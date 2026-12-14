@@ -8,6 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
+	"worldline/internal/config"
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
@@ -176,7 +177,8 @@ func TestV0144CravingNoticeAutoInvestJobSearchAndRetire(t *testing.T) {
 		t.Fatalf("NewPlayableModernEngine JPN: %v", err)
 	}
 	mJPY := NewModel(engJPY, Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	mJPY.AutoInvestMode = 2 // Index Fund (15%)
+	mJPY.AutoInvestMode = 2 // Index Fund
+	mJPY.AutoInvestBasis = config.AutoInvestBasisCashSurplus
 	mJPY.runMonthlyAutoInvest()
 
 	mktsAfterEq := engJPY.QueryMarkets("en", 0, 0)

@@ -408,3 +408,60 @@ func TestV142MNCRegistryAndPackCheckValidation(t *testing.T) {
 		t.Fatalf("expected packcheck error on invalid MNC fields, got: %v", errCheck)
 	}
 }
+
+func TestPackcheckCatchesV104GraphSpecSlotAndStoryletErrors(t *testing.T) {
+	t.Parallel()
+
+	badFS := fstest.MapFS{
+		"p1/pack.yaml":    {Data: []byte("id: p1\nversion: 1\ndepends_on: []\n")},
+		"p1/sectors.yaml": {Data: []byte("sectors:\n  - id: tech\n    name_key: s.tech\n    base_price_usd: 1000\n    market_depth_usd: 10000\n")},
+		"p1/faculties.yaml": {Data: []byte(
+			"faculties:\n  - id: cs_ict\n    isced_f_code: '061'\n    pack_tier: core\n    name_key: f.name\n    short_key: f.short\n    duration_mult: 1.0\n    tuition_mult: 1.0\n    allowed_tiers: [bachelors]\n    specializations:\n      - id: orphan_spec\n        name_key: sp.name\n        bonus_tag: ''\n        odds_bonus: 0\n",
+		)},
+		"p1/careers.yaml": {Data: []byte(
+			"careers:\n" +
+				"  - id: c1\n    sector_id: tech\n    track_id: tech\n    branch: core\n    rung: 1\n    next_ic_career_id: c2_mgmt\n    next_mgmt_career_id: c2_ic\n    required_majors: [cs_ict]\n    name_key: c.name\n    wage_mult: 1.0\n    bandwidth_cost: 40\n    remote_tier: onsite\n" +
+				"  - id: c2_mgmt\n    sector_id: tech\n    track_id: tech\n    branch: management\n    rung: 2\n    name_key: c.name\n    wage_mult: 1.2\n    bandwidth_cost: 42\n    remote_tier: onsite\n" +
+				"  - id: c2_ic\n    sector_id: tech\n    track_id: science\n    branch: ic\n    rung: 1\n    name_key: c.name\n    wage_mult: 1.2\n    bandwidth_cost: 42\n    remote_tier: onsite\n",
+		)},
+		"p1/items.yaml": {Data: []byte(
+			"items:\n" +
+				"  - id: i1\n    name_key: c.name\n    category: gear\n    surface: store\n    store_aisle: hobby_fitness\n    slot: same_slot\n    pricing_model: global_hardware\n    base_price: 1000\n    liquidity: 0.5\n    effects:\n      hobby_speed_bonus: 0.10\n      hobby_domains: [sports]\n" +
+				"  - id: i2\n    name_key: c.name\n    category: gear\n    surface: store\n    store_aisle: hobby_fitness\n    slot: same_slot\n    pricing_model: global_hardware\n    base_price: 1500\n    liquidity: 0.5\n    effects:\n      hobby_speed_bonus: 0.12\n      hobby_domains: [martial_arts]\n",
+		)},
+		"p1/storylets.yaml": {Data: []byte(
+			"storylets:\n  - id: st1\n    title_key: c.name\n    body_key: c.name\n    category: life\n    target_role: ghost_role\n    require_partner_stage: situationship\n    required_owned_items: [ghost_item]\n    choices:\n      - id: ok\n        label_key: c.name\n",
+		)},
+		"p1/locale/en.yaml": {Data: []byte(
+			"strings:\n  s.tech:\n    text: Tech\n  f.name:\n    text: Computing\n  f.short:\n    text: CS\n  sp.name:\n    text: Spec\n  c.name:\n    text: Role\n  modern.career_track.tech:\n    text: Tech\n  modern.career_track.science:\n    text: Science\n",
+		)},
+		"p1/locale/ru.yaml": {Data: []byte(
+			"strings:\n  s.tech:\n    text: Тех\n  f.name:\n    text: Информатика\n  f.short:\n    text: ИТ\n  sp.name:\n    text: Спец\n  c.name:\n    text: Роль\n  modern.career_track.tech:\n    text: Технологии\n  modern.career_track.science:\n    text: Наука\n",
+		)},
+	}
+	b, err := packs.LoadFromFS(badFS, []string{"p1"})
+	if err != nil {
+		t.Fatalf("LoadFromFS badFS: %v", err)
+	}
+	err = packs.Check(b)
+	if err == nil {
+		t.Fatal("expected packcheck error for career fork, orphaned spec, slot collision, and storylet refs")
+	}
+	msg := err.Error()
+	for _, want := range []string{
+		"targets non-ic branch",
+		"targets non-management branch",
+		"crosses track",
+		"does not increase rung",
+		"missing bonus_tag or positive odds_bonus",
+		"is orphaned",
+		"conflicting hobby_domains",
+		"unknown target_role",
+		"unknown required_owned_items",
+		"invalid require_partner_stage",
+	} {
+		if !strings.Contains(msg, want) {
+			t.Fatalf("expected error mentioning %q, got:\n%s", want, msg)
+		}
+	}
+}

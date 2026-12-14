@@ -276,6 +276,7 @@ type EquityRow struct {
 	Beta                    float64
 	Volatility              float64
 	DividendYieldPct        float64
+	PE                      float64
 	RateSensitivity         float64
 	MarketDepthUSD          kernel.Amount
 	IsCompanyListing        bool
@@ -1176,6 +1177,9 @@ type SocialContactRow struct {
 	IsCivilUnion        bool
 	HostLawChip         string
 	CoParentName        string
+	DeathCauseKey       string
+	DeathCauseText      string
+	DeathYear           int
 }
 
 // SocialView projects living contacts, living cohort peers, online dating status, and deceased Memorial records.
@@ -1760,6 +1764,19 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			}
 		}
 
+		var deathCauseKey, deathCauseText string
+		var deathYear int
+		if !ent.Alive {
+			deathCauseKey = pc.DeathCauseKey
+			if deathCauseKey == "" {
+				deathCauseKey = modern.DeathCauseUnknown
+			}
+			deathCauseText = e.RenderTextRef(lang, kernel.NewTextRef("modern.death_cause."+deathCauseKey, nil))
+			if pc.DeathTick > 0 {
+				deathYear = ws.Clock.Year(pc.DeathTick)
+			}
+		}
+
 		row := SocialContactRow{
 			PersonID:            otherID,
 			Name:                e.RenderTextRef(lang, ent.NameRef),
@@ -1834,6 +1851,9 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			IsCivilUnion:        rel.Kind == kernel.RelCivilPartner,
 			HostLawChip:         lawChip,
 			CoParentName:        coParentName,
+			DeathCauseKey:       deathCauseKey,
+			DeathCauseText:      deathCauseText,
+			DeathYear:           deathYear,
 		}
 		if ent.Alive && !row.IsPeer {
 			row.AvailableActions = e.buildContactActionHints(lang, rel, actorPC, row)
@@ -2332,13 +2352,23 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 		return v
 	}
 	v.Alive = actor.Alive
-	v.Health = actor.BaseStats["core:stat:health"]
-	v.Stress = actor.BaseStats["core:stat:stress"]
-	v.Education = ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
-	v.Reputation = ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:reputation", actor.BaseStats["core:stat:reputation"], -100, 100, true)
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	scopes := []kernel.EntityID{0}
+	if hasPC {
+		if pc.ResidenceCountryID != 0 {
+			scopes = append(scopes, pc.ResidenceCountryID)
+		}
+		if pc.ResidenceCityID != 0 {
+			scopes = append(scopes, pc.ResidenceCityID)
+		}
+	}
+	scopes = append(scopes, actor.ID)
+	v.Health = ws.Modifiers.EvalValue(scopes, "core:stat:health", actor.BaseStats["core:stat:health"], 0, 100, true)
+	v.Stress = ws.Modifiers.EvalValue(scopes, "core:stat:stress", actor.BaseStats["core:stat:stress"], 0, 100, true)
+	v.Education = ws.Modifiers.EvalValue(scopes, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
+	v.Reputation = ws.Modifiers.EvalValue(scopes, "core:stat:reputation", actor.BaseStats["core:stat:reputation"], -100, 100, true)
 	v.NetWorthUSD = e.NetWorthUSD(actor.ID)
 
-	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
 	if hasPC {
 		v.FullName = e.RenderTextRef(lang, actor.NameRef)
 		v.Nationality = e.resolveDisplayNationality(lang, ws, pc)
@@ -2417,6 +2447,7 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 					sharedHousing := modern.HasSharedHousingPartner(ws, e.Components, actor.ID, pc.ResidenceCityID)
 					agg := e.itemAggregateEffects(ws, actor.ID)
 					rentL, livL, _ := household.EstimateMonthlyLivingCostWithHousehold(ws, city, cc, pc, ownsPrimary, sharedHousing, agg)
+					livL = household.ApplyGardeningLivingDiscount(livL, e.actorHobbies(ws, actor))
 					if pc.PrimaryLeaseContractID != 0 {
 						if lc := ws.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {
 							rentL = modern.ConvertCurrencyFX(ws, lc.Amount, lc.Resource, cc.Currency)
@@ -4298,6 +4329,15 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 		if mc.IsCompanyListing && mc.FounderID == actorID && ws.Clock.Tick < mc.FounderLockupUntil {
 			lockLeft = int(mc.FounderLockupUntil - ws.Clock.Tick)
 		}
+		var peRatio float64
+		if !modern.IsNonDividendAssetClass(cls) {
+			if divYieldPct > 0 {
+				earnMult := 1.0 + clampFloat(float64(mc.LastEarningsSurpriseBps)/10_000.0, -0.35, 0.50)
+				peRatio = clampFloat(40.0/(divYieldPct*earnMult), 6.0, 95.0)
+			} else {
+				peRatio = clampFloat(mc.Beta*18.0, 10.0, 80.0)
+			}
+		}
 		equities = append(equities, EquityRow{
 			MarketID:                mid,
 			Name:                    e.RenderTextRef(lang, ent.NameRef),
@@ -4314,6 +4354,7 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 			Beta:                    mc.Beta,
 			Volatility:              vol,
 			DividendYieldPct:        divYieldPct,
+			PE:                      peRatio,
 			RateSensitivity:         mc.RateSensitivity,
 			MarketDepthUSD:          mc.MarketDepthUSD,
 			IsCompanyListing:        mc.IsCompanyListing,
@@ -5284,7 +5325,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 		}
 		techWaiver := modern.HasTechHobbySynergy(hobAct) && (cdef.ID == "it_support_tech" || cdef.ID == "junior_developer")
 		degBlocked := cdef.RequiredDegree != "" && !techWaiver && !modern.SatisfiesDegree(earnedDegrees, actorDegrees, cdef.RequiredDegree, "", workISO3, hasMeister)
-		mm := modern.EvaluateCareerMajorMatch(cdef, earnedDegrees, actorDegrees, workISO3, hasMeister)
+		mm := modern.EvaluateCareerMajorMatchWithFaculties(cdef, earnedDegrees, actorDegrees, workISO3, hasMeister, e.Bundle.FacultyList())
 		expMatch := modern.EvaluateCareerExperienceMatch(cdef, effHist, activeCar, earnedDegrees, actorDegrees, activeTags, workISO3, hasMeister, ws.Clock.Tick)
 		majorBlocked := mm.HardBlocked
 		licBlocked := cdef.RequiredCredTag != "" && !slices.Contains(activeTags, cdef.RequiredCredTag)
@@ -7373,4 +7414,412 @@ func (e *Engine) formatMemorialSubtitle(lang string, actor *kernel.Entity, pc mo
 		return fmt.Sprintf("In memory of %s — lived %d %s", fullName, ageYears, unit)
 	}
 	return fmt.Sprintf("%s retired at age %d — choose your legacy", fullName, ageYears)
+}
+
+// AssetLiquidationPreset describes one quantity preset in the Markets [S] Liquidation Modal.
+type AssetLiquidationPreset struct {
+	PresetKey   string
+	Label       string
+	Millis      int64
+	GrossLocal  kernel.Amount
+	GrossText   string
+	LockedClamp bool
+}
+
+// AssetLiquidationView projects sellable shares, IPO/collateral locks, and batch-liquidation totals.
+type AssetLiquidationView struct {
+	MarketID                 kernel.EntityID
+	AssetName                string
+	Ticker                   string
+	Currency                 kernel.ResourceID
+	OwnedSharesMillis        int64
+	MaxSellableMillis        int64
+	LockReason               string
+	LockMonthsLeft           int
+	LockBadgeText            string
+	Presets                  []AssetLiquidationPreset
+	AllHoldingsSellableCount int
+	AllHoldingsGrossLocal    kernel.Amount
+	AllHoldingsGrossText     string
+}
+
+// QueryAssetLiquidationOptions computes safe selling presets (1 share/remainder, 25%, 50%, Max Sellable)
+// clamped against 6m IPO founder lockups and SBLOC 50% LTV collateral floors, plus Sell All totals.
+func (e *Engine) QueryAssetLiquidationOptions(lang string, marketID kernel.EntityID) AssetLiquidationView {
+	ru := lang == "ru"
+	pick := func(en, r string) string {
+		if ru {
+			return r
+		}
+		return en
+	}
+	v := AssetLiquidationView{
+		MarketID: marketID,
+		Currency: kernel.ReserveCurrency,
+	}
+	if e == nil || e.State == nil || e.State.ActiveActorID == 0 {
+		return v
+	}
+	ws := e.State
+	actorID := ws.ActiveActorID
+
+	// Compute portfolio-wide sellable holdings above lockups/collateral floors.
+	_, _, _, resCC, geoErr := e.activeActorContext(ws)
+	portCcy := kernel.ReserveCurrency
+	if geoErr == nil && resCC.Currency != "" {
+		portCcy = resCC.Currency
+	}
+	for _, mid := range ws.Entities.ByKind(kernel.KindMarket) {
+		mEnt := ws.Entities.Get(mid)
+		if mEnt == nil || !mEnt.Alive {
+			continue
+		}
+		mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, e.Components, modern.CompMarket)
+		if !okM || mc.Price <= 0 {
+			continue
+		}
+		maxM, _, _ := ComputeMaxSellableAssetMillis(ws, e.Components, actorID, mid)
+		if maxM <= 0 {
+			continue
+		}
+		if gross, gErr := kernel.MulDiv(mc.Price, maxM, 1000); gErr == nil && gross > 0 {
+			v.AllHoldingsSellableCount++
+			v.AllHoldingsGrossLocal += modern.ConvertCurrencyFX(ws, gross, mc.Currency, portCcy)
+		}
+	}
+	v.AllHoldingsGrossText = e.FormatDisplayMoney(v.AllHoldingsGrossLocal, portCcy)
+
+	if marketID == 0 {
+		return v
+	}
+	mEnt := ws.Entities.Get(marketID)
+	if mEnt == nil || !mEnt.Alive {
+		return v
+	}
+	mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, e.Components, modern.CompMarket)
+	if !okM {
+		return v
+	}
+	v.AssetName = e.RenderTextRef(lang, mEnt.NameRef)
+	v.Ticker = mc.Ticker
+	v.Currency = mc.Currency
+
+	var ownedMillis int64
+	for _, rid := range ws.Graph.FindBetween(actorID, marketID, kernel.RelOwns) {
+		rel := ws.Graph.Get(rid)
+		if rel == nil {
+			continue
+		}
+		m := int64(math.Round(rel.Meta["qty_millis"]))
+		if m <= 0 {
+			m = int64(math.Round(rel.Meta["qty"])) * 1000
+		}
+		ownedMillis += m
+	}
+	v.OwnedSharesMillis = ownedMillis
+
+	maxSell, lockReason, lockMo := ComputeMaxSellableAssetMillis(ws, e.Components, actorID, marketID)
+	v.MaxSellableMillis = maxSell
+	v.LockReason = lockReason
+	v.LockMonthsLeft = lockMo
+	switch lockReason {
+	case "ipo_lockup":
+		v.LockBadgeText = pick(
+			fmt.Sprintf("IPO Lockup (%dm left)", lockMo),
+			fmt.Sprintf("Блокировка IPO (ещё %d мес.)", lockMo),
+		)
+	case "sbloc_collateral":
+		v.LockBadgeText = pick(
+			"Clamped to SBLOC 50% LTV collateral headroom",
+			"Ограничено залогом портфеля (макс. 50% LTV)",
+		)
+	}
+
+	if ownedMillis <= 0 {
+		return v
+	}
+	makePreset := func(key, label string, rawMillis int64, clamped bool) AssetLiquidationPreset {
+		m := rawMillis
+		if m > maxSell {
+			m = maxSell
+			clamped = true
+		}
+		if m < 0 {
+			m = 0
+		}
+		var gross kernel.Amount
+		if mc.Price > 0 && m > 0 {
+			if g, errG := kernel.MulDiv(mc.Price, m, 1000); errG == nil {
+				gross = g
+			}
+		}
+		return AssetLiquidationPreset{
+			PresetKey:   key,
+			Label:       label,
+			Millis:      m,
+			GrossLocal:  gross,
+			GrossText:   e.FormatDisplayMoney(gross, mc.Currency),
+			LockedClamp: clamped || (maxSell < ownedMillis && m == maxSell),
+		}
+	}
+
+	if ownedMillis < 1000 {
+		remLabel := fmt.Sprintf("Remainder (%.3f sh.)", float64(ownedMillis)/1000.0)
+		if ru {
+			remLabel = fmt.Sprintf("Остаток (%.3f шт.)", float64(ownedMillis)/1000.0)
+		}
+		v.Presets = append(v.Presets, makePreset("remainder", remLabel, ownedMillis, false))
+	} else {
+		oneLabel := pick("1 share", "1 акция")
+		v.Presets = append(v.Presets, makePreset("1_share", oneLabel, 1000, false))
+		p25 := max((ownedMillis*25)/100, 1)
+		p50 := max((ownedMillis*50)/100, 1)
+		v.Presets = append(v.Presets, makePreset("25_pct", "25%", p25, false))
+		v.Presets = append(v.Presets, makePreset("50_pct", "50%", p50, false))
+		maxLabel := fmt.Sprintf("Max Sellable (%.2f sh.)", float64(maxSell)/1000.0)
+		if ru {
+			maxLabel = fmt.Sprintf("Макс. к продаже (%.2f шт.)", float64(maxSell)/1000.0)
+		}
+		v.Presets = append(v.Presets, makePreset("max_sellable", maxLabel, maxSell, maxSell < ownedMillis))
+	}
+	return v
+}
+
+// LifestyleOptionRow projects one selectable tier inside LifestyleModal [S].
+type LifestyleOptionRow struct {
+	Tier             string
+	Label            string
+	MonthlyCostLocal kernel.Amount
+	MonthlyCostText  string
+	BWCost           int
+	StressDelta      float64
+	HealthCueText    string
+	RepCueText       string
+	Current          bool
+	Unaffordable     bool
+}
+
+// QueryLifestyleOptions projects all 5 canonical lifestyle tiers with real localized upkeep & deltas.
+func (e *Engine) QueryLifestyleOptions(lang string) []LifestyleOptionRow {
+	ru := lang == "ru"
+	pick := func(en, r string) string {
+		if ru {
+			return r
+		}
+		return en
+	}
+	if e == nil || e.State == nil || e.State.ActiveActorID == 0 {
+		return nil
+	}
+	ws := e.State
+	actor, pc, city, cc, err := e.activeActorContext(ws)
+	if err != nil {
+		return nil
+	}
+	cashLocal := ws.Ledger.Balance(actor.ID, cc.Currency)
+	ownsPrimary := e.actorOwnsPrimaryHome(actor.ID, pc.ResidenceCityID)
+	sharedHousing := modern.HasSharedHousingPartner(ws, e.Components, actor.ID, pc.ResidenceCityID)
+	agg := e.itemAggregateEffects(ws, actor.ID)
+	hobPtr := e.actorHobbies(ws, actor)
+
+	var leaseRent kernel.Amount
+	if pc.PrimaryLeaseContractID != 0 {
+		if lc := ws.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {
+			leaseRent = modern.ConvertCurrencyFX(ws, lc.Amount, lc.Resource, cc.Currency)
+		}
+	}
+
+	tiers := []struct {
+		tier   string
+		bw     int
+		stress float64
+		hpCue  string
+		repCue string
+	}{
+		{
+			tier:   modern.LifestyleFrugal,
+			bw:     8,
+			stress: 3.0,
+			hpCue:  pick("0", "0"),
+			repCue: pick("Minimal budget", "Миним. статус"),
+		},
+		{
+			tier:   modern.LifestyleModest,
+			bw:     5,
+			stress: 0.0,
+			hpCue:  pick("0", "0"),
+			repCue: pick("Balanced baseline", "Стандарт"),
+		},
+		{
+			tier:   modern.LifestyleComfortable,
+			bw:     6,
+			stress: -2.0,
+			hpCue:  pick("+0.25/mo buffer", "+0.25/мес. буфер"),
+			repCue: pick("Warm hosting", "Уют и гости"),
+		},
+		{
+			tier:   modern.LifestyleLuxury,
+			bw:     12,
+			stress: -3.5,
+			hpCue:  pick("+0.25/mo buffer", "+0.25/мес. буфер"),
+			repCue: pick("+Elite prestige", "+Престиж"),
+		},
+		{
+			tier:   modern.LifestyleUltra,
+			bw:     15,
+			stress: -4.5,
+			hpCue:  pick("+0.25/mo buffer", "+0.25/мес. буфер"),
+			repCue: pick("+Ultra status & events", "+Ультра-статус"),
+		},
+	}
+
+	out := make([]LifestyleOptionRow, 0, len(tiers))
+	for _, spec := range tiers {
+		probePC := pc
+		probePC.LifestyleTier = spec.tier
+		_, livEst, totEst := household.EstimateMonthlyLivingCostWithHousehold(ws, city, cc, probePC, ownsPrimary, sharedHousing, agg)
+		adjLiv := household.ApplyGardeningLivingDiscount(livEst, hobPtr)
+		if adjLiv < livEst {
+			totEst -= (livEst - adjLiv)
+		}
+		if leaseRent > 0 {
+			totEst = leaseRent + adjLiv
+		}
+		out = append(out, LifestyleOptionRow{
+			Tier:             spec.tier,
+			Label:            e.RenderTextRef(lang, kernel.NewTextRef("modern.lifestyle."+spec.tier, nil)),
+			MonthlyCostLocal: totEst,
+			MonthlyCostText:  e.FormatDisplayMoney(totEst, cc.Currency),
+			BWCost:           spec.bw,
+			StressDelta:      spec.stress,
+			HealthCueText:    spec.hpCue,
+			RepCueText:       spec.repCue,
+			Current:          pc.LifestyleTier == spec.tier || (pc.LifestyleTier == "" && spec.tier == modern.LifestyleModest),
+			Unaffordable:     cashLocal < totEst,
+		})
+	}
+	return out
+}
+
+// ChroniclePageView holds a filtered and paginated slice of the Chronicle reverse-chronological log.
+type ChroniclePageView struct {
+	Category   string
+	Offset     int
+	Limit      int
+	TotalCount int
+	Rows       []ChronicleRow
+}
+
+func matchesChronicleCategory(entry kernel.ChronicleEntry, cat string) bool {
+	switch cat {
+	case "", "all":
+		return !isWorldNewsEntry(entry)
+	case "everything":
+		return true
+	case "career":
+		return entry.Category == "career" || entry.Category == "education" || entry.Category == "study" || entry.Category == "tech"
+	case "finance":
+		return entry.Category == "finance" || entry.Category == "market" || entry.Category == "economy" || entry.Category == "business" || entry.Category == "item" || entry.Category == "autopilot"
+	case "family":
+		return entry.Category == "family" || entry.Category == "social" || entry.Category == "life" || entry.Category == "hobby"
+	case "health":
+		return entry.Category == "health"
+	case "world":
+		return isWorldNewsEntry(entry)
+	default:
+		return entry.Category == cat
+	}
+}
+
+// QueryChroniclePage returns filtered, paginated reverse-chronological Chronicle rows.
+func (e *Engine) QueryChroniclePage(lang, category string, offset, limit int) ChroniclePageView {
+	if category == "" {
+		category = "all"
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	if limit <= 0 {
+		limit = 24
+	}
+	v := ChroniclePageView{
+		Category: category,
+		Offset:   offset,
+		Limit:    limit,
+	}
+	if e == nil || e.State == nil {
+		return v
+	}
+	ws := e.State
+	var matched []int
+	for i := len(ws.Chronicle) - 1; i >= 0; i-- {
+		if matchesChronicleCategory(ws.Chronicle[i], category) {
+			matched = append(matched, i)
+		}
+	}
+	v.TotalCount = len(matched)
+	if offset >= v.TotalCount {
+		return v
+	}
+	end := min(offset+limit, v.TotalCount)
+	v.Rows = make([]ChronicleRow, 0, end-offset)
+	for _, idx := range matched[offset:end] {
+		entry := ws.Chronicle[idx]
+		cause := ""
+		if entry.Cause != nil {
+			cause = e.RenderTextRefAtTick(lang, *entry.Cause, entry.Tick)
+		}
+		v.Rows = append(v.Rows, ChronicleRow{
+			Tick:     entry.Tick,
+			Date:     ws.Clock.FormatLang(entry.Tick, lang),
+			Category: entry.Category,
+			Tone:     chronicleTone(entry.Text.Key),
+			Text:     e.RenderTextRefAtTick(lang, entry.Text, entry.Tick),
+			Cause:    cause,
+		})
+	}
+	return v
+}
+
+// EthnicityOptionRow projects one selectable heritage ethnicity for the Custom Birth Launch Wizard.
+type EthnicityOptionRow struct {
+	EthnicityID string
+	Label       string
+	WeightBps   int
+}
+
+// QueryCountryEthnicities returns deterministic sorted ethnicity options for cityDefID / iso3.
+func QueryCountryEthnicities(lang, iso3, cityDefID string) []EthnicityOptionRow {
+	weights, ok := statsdb.CityEthnicityWeights(cityDefID)
+	if !ok || len(weights) == 0 {
+		weights, ok = statsdb.CountryEthnicityWeights(iso3)
+	}
+	if !ok || len(weights) == 0 {
+		return nil
+	}
+	sorted := make([]statsdb.EthnicityWeight, len(weights))
+	copy(sorted, weights)
+	slices.SortFunc(sorted, func(a, b statsdb.EthnicityWeight) int {
+		if a.WeightBPS != b.WeightBPS {
+			return cmp.Compare(b.WeightBPS, a.WeightBPS)
+		}
+		return strings.Compare(a.EthnicityID, b.EthnicityID)
+	})
+	rows := make([]EthnicityOptionRow, 0, len(sorted))
+	for _, w := range sorted {
+		label := w.EthnicityID
+		if spec, found := statsdb.LookupEthnicity(w.EthnicityID); found {
+			if lang == "ru" && spec.LabelRU != "" {
+				label = spec.LabelRU
+			} else if spec.LabelEN != "" {
+				label = spec.LabelEN
+			}
+		}
+		rows = append(rows, EthnicityOptionRow{
+			EthnicityID: w.EthnicityID,
+			Label:       label,
+			WeightBps:   w.WeightBPS,
+		})
+	}
+	return rows
 }

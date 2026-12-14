@@ -221,6 +221,8 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	}
 	if odDied {
 		ent.Alive = false
+		pc.DeathTick = ws.Clock.Tick
+		pcChanged = true
 		pidStr := strconv.FormatUint(uint64(pid), 10)
 		ws.Modifiers.RemoveByID("acute_eff:" + pidStr)
 		ws.Modifiers.RemoveByID("injury_eff:" + pidStr)
@@ -258,8 +260,10 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	// 6 & 7 & 8. Morbidity rolls, post-45 aging wear, and WHO Gompertz-Makeham mortality (H1, Age 0+).
 	ownedPrimary := hasPrimaryHome(ws, ctx.Components, pid)
 	sectorID := ""
+	trackID := ""
 	if employed {
 		sectorID = car.SectorID
+		trackID = car.TrackID
 	}
 	var sportsInjDelta, sportsNCDDelta float64
 	if hob, hasHob, _ := kernel.BorrowComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); hasHob {
@@ -291,7 +295,9 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 		Profile:             prof,
 		Employed:            employed,
 		SectorID:            sectorID,
+		TrackID:             trackID,
 		InjuryLogOdds:       agg.InjuryRiskLogOdds,
+		HasHomeMedical:      agg.HasHomeMedical,
 		SportsInjuryOdds:    sportsInjDelta,
 		SportsNCDOdds:       sportsNCDDelta,
 		AcuteHazardMult:     acuteHazardMult,
@@ -339,6 +345,7 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 
 	if outcome.Died {
 		ent.Alive = false
+		pc.DeathTick = ws.Clock.Tick
 		pidStr := strconv.FormatUint(uint64(pid), 10)
 		ws.Modifiers.RemoveByID("acute_eff:" + pidStr)
 		ws.Modifiers.RemoveByID("injury_eff:" + pidStr)
@@ -393,7 +400,9 @@ type morbidityStepInput struct {
 	Profile             modern.CountryHealthProfile
 	Employed            bool
 	SectorID            string
+	TrackID             string
 	InjuryLogOdds       float64
+	HasHomeMedical      bool
 	SportsInjuryOdds    float64
 	SportsNCDOdds       float64
 	AcuteHazardMult     float64
@@ -433,7 +442,7 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 	if rng == nil {
 		rng = kernel.SplitRNG(in.Seed, "health_step", ent.ID, in.Tick)
 	}
-	var fBuf [6]statsdb.LogOddsFactor
+	var fBuf [8]statsdb.LogOddsFactor
 
 	if in.RollMorbidity && pc.AgeYears >= 1 && pc.LegalStatus != modern.LegalStatusIncarcerated {
 		screeningDelta := 0.0
@@ -468,6 +477,9 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			if modern.HasActiveHabitStage(hc, modern.HabitSmoking, modern.HabitStageDependent) {
 				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.habit.kind.smoking", LogOddsDelta: 0.30})
 			}
+			if in.HasHomeMedical {
+				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.home_medical_monitor", LogOddsDelta: -0.20})
+			}
 			pAcute := statsdb.ComputeLogOddsProb(baseCMNN, factors, 0.005, 0.65)
 			if in.AcuteHazardMult > 0 && in.AcuteHazardMult != 1.0 {
 				pAcute = clamp(pAcute*in.AcuteHazardMult, 0.004, 0.65)
@@ -500,7 +512,7 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 				statsdb.LogOddsFactor{LabelKey: "modern.factor.transport", LogOddsDelta: in.InjuryLogOdds},
 				statsdb.LogOddsFactor{LabelKey: "modern.factor.screening", LogOddsDelta: screeningDelta * 0.35},
 			)
-			if in.Employed && (in.SectorID == "manufacturing" || in.SectorID == "trades" || in.SectorID == "logistics") {
+			if in.Employed && (in.TrackID == "trades" || in.TrackID == "public_safety" || in.TrackID == "transport") {
 				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.physical_job", LogOddsDelta: 0.45})
 			}
 			if pc.BandwidthUsed > pc.BandwidthCap {
@@ -566,6 +578,9 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			}
 			if in.SportsNCDOdds < 0 {
 				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.sports_protective", LogOddsDelta: in.SportsNCDOdds})
+			}
+			if in.HasHomeMedical {
+				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.home_medical_monitor", LogOddsDelta: -0.20})
 			}
 			pChron := statsdb.ComputeLogOddsProb(baseChronic, factors, 0.001, 0.25)
 			if in.ChronicHazardMult > 0 && in.ChronicHazardMult != 1.0 {

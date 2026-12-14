@@ -56,6 +56,7 @@ type ItemAggregateEffects struct {
 	HasFitnessGear        bool
 	HasArtsGear           bool
 	HasMakerGear          bool
+	HasHomeMedical        bool
 }
 
 // HobbySpeedMultiplier returns the clamped skill-gain multiplier (1.0..1.35) for a hobby domain and discipline.
@@ -648,6 +649,8 @@ func AggregateActorItemEffects(
 				out.HasArtsGear = true
 			case "maker_gear":
 				out.HasMakerGear = true
+			case "home_medical":
+				out.HasHomeMedical = true
 			}
 		}
 	}

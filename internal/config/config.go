@@ -25,6 +25,18 @@ const (
 
 const configFileHeader = "# Worldline persistent user settings (edit via [F2] Settings or directly).\n"
 
+// Canonical AutoInvest mode and calculation basis constants.
+const (
+	AutoInvestModeOff      = "off"
+	AutoInvestModeBonds    = "bonds"
+	AutoInvestModeIndex    = "index"
+	AutoInvestModeTech     = "tech"
+	AutoInvestModeBalanced = "balanced_50_50"
+
+	AutoInvestBasisNetIncome   = "net_income"
+	AutoInvestBasisCashSurplus = "cash_surplus"
+)
+
 // AutopilotMilestones stores default life-beat pause checkboxes persisted in config.yaml.
 type AutopilotMilestones struct {
 	MarriageOrProposal      bool `yaml:"marriage_or_proposal"`
@@ -40,26 +52,29 @@ type AutopilotMilestones struct {
 // Config stores persistent user presentation and UX defaults across interactive sessions.
 // Simulation packages never read Config directly, preserving 100% deterministic headless execution.
 type Config struct {
-	SchemaVersion          int                 `yaml:"schema_version"`
-	Language               string              `yaml:"language"`                 // "en" | "ru"
-	DisplayCurrency        string              `yaml:"display_currency"`         // "local" | "usd" | "eur" | "gbp" | "rub" | "jpy" | "chf" | "cny"
-	MeasurementUnits       string              `yaml:"measurement_units"`        // "metric" | "imperial"
-	ASCIIMode              bool                `yaml:"ascii_mode"`               // true forces 7-bit ASCII borders/icons
-	NerdFonts              bool                `yaml:"nerd_fonts"`               // true enables patched Nerd Font glyphs (unless ascii_mode=true)
-	DefaultCadence         string              `yaml:"default_cadence"`          // "1m" | "3m" | "12m"
-	StorytellerPreset      string              `yaml:"storyteller_preset"`       // "calm" | "balanced" | "intense"
-	DefaultBirthRegion     string              `yaml:"default_birth_region"`     // "whole_world" | "europe" | "asia" | "africa" | "americas" | "mena" | "core_6"
-	ProMarketsMode         bool                `yaml:"pro_markets_mode"`         // false = Easy Investing, true = Pro Manual 36-index
-	AutoInvestMode         string              `yaml:"auto_invest_mode"`         // "off" | "bonds" | "index" | "tech"
-	LogFileMode            string              `yaml:"log_file_mode"`            // "default" | "off" (or explicit custom path)
-	AutopilotDefault       bool                `yaml:"autopilot_default"`        // arm whole-character Autopilot on new life start
-	AutopilotPreset        string              `yaml:"autopilot_preset"`         // "personality_driven" | "cautious" | "ambitious" | "balanced" | "underworld"
-	AutopilotMilestoneMode string              `yaml:"autopilot_milestone_mode"` // "all" | "standard" | "minimal" | "off" | "custom"
-	AutopilotMilestones    AutopilotMilestones `yaml:"autopilot_milestones"`
-	PronounPolicy          string              `yaml:"pronoun_policy,omitempty"` // "current" | "historical"
-	ColorMode              string              `yaml:"color_mode,omitempty"`     // "default" | "colorblind_okabe_ito" | "high_contrast"
-	ColorPolarity          string              `yaml:"color_polarity,omitempty"` // "auto" | "dark" | "light"
-	MouseEnabled           bool                `yaml:"mouse_enabled"`            // true enables terminal mouse capture
+	SchemaVersion           int                 `yaml:"schema_version"`
+	Language                string              `yaml:"language"`                             // "en" | "ru"
+	DisplayCurrency         string              `yaml:"display_currency"`                     // "local" | "usd" | "eur" | "gbp" | "rub" | "jpy" | "chf" | "cny"
+	MeasurementUnits        string              `yaml:"measurement_units"`                    // "metric" | "imperial"
+	ASCIIMode               bool                `yaml:"ascii_mode"`                           // true forces 7-bit ASCII borders/icons
+	NerdFonts               bool                `yaml:"nerd_fonts"`                           // true enables patched Nerd Font glyphs (unless ascii_mode=true)
+	DefaultCadence          string              `yaml:"default_cadence"`                      // "1m" | "3m" | "12m"
+	StorytellerPreset       string              `yaml:"storyteller_preset"`                   // "calm" | "balanced" | "intense"
+	DefaultBirthRegion      string              `yaml:"default_birth_region"`                 // "whole_world" | "europe" | "asia" | "africa" | "americas" | "mena" | "core_6"
+	ProMarketsMode          bool                `yaml:"pro_markets_mode"`                     // false = Easy Investing, true = Pro Manual 36-index
+	AutoInvestMode          string              `yaml:"auto_invest_mode"`                     // "off" | "bonds" | "index" | "tech" | "balanced_50_50"
+	AutoInvestBasis         string              `yaml:"auto_invest_basis,omitempty"`          // "net_income" | "cash_surplus"
+	AutoInvestPct           int                 `yaml:"auto_invest_pct,omitempty"`            // 5 | 10 | 15 | 25 | 50 | 75
+	AutoInvestReserveMonths int                 `yaml:"auto_invest_reserve_months,omitempty"` // 3 | 6 | 12 | 24
+	LogFileMode             string              `yaml:"log_file_mode"`                        // "default" | "off" (or explicit custom path)
+	AutopilotDefault        bool                `yaml:"autopilot_default"`                    // arm whole-character Autopilot on new life start
+	AutopilotPreset         string              `yaml:"autopilot_preset"`                     // "personality_driven" | "cautious" | "ambitious" | "balanced" | "underworld"
+	AutopilotMilestoneMode  string              `yaml:"autopilot_milestone_mode"`             // "all" | "standard" | "minimal" | "off" | "custom"
+	AutopilotMilestones     AutopilotMilestones `yaml:"autopilot_milestones"`
+	PronounPolicy           string              `yaml:"pronoun_policy,omitempty"` // "current" | "historical"
+	ColorMode               string              `yaml:"color_mode,omitempty"`     // "default" | "colorblind_okabe_ito" | "high_contrast"
+	ColorPolarity           string              `yaml:"color_polarity,omitempty"` // "auto" | "dark" | "light"
+	MouseEnabled            bool                `yaml:"mouse_enabled"`            // true enables terminal mouse capture
 }
 
 // DefaultAutopilotMilestones returns the "standard" pause-on-milestone defaults.
@@ -106,26 +121,29 @@ func AutopilotMilestonesForMode(mode string) AutopilotMilestones {
 // Default returns the built-in Worldline configuration defaults.
 func Default() Config {
 	return Config{
-		SchemaVersion:          CurrentSchemaVersion,
-		Language:               "en",
-		DisplayCurrency:        "local",
-		MeasurementUnits:       "metric",
-		ASCIIMode:              false,
-		NerdFonts:              false,
-		DefaultCadence:         "3m",
-		StorytellerPreset:      "balanced",
-		DefaultBirthRegion:     "whole_world",
-		ProMarketsMode:         false,
-		AutoInvestMode:         "off",
-		LogFileMode:            "default",
-		AutopilotDefault:       false,
-		AutopilotPreset:        "personality_driven",
-		AutopilotMilestoneMode: "standard",
-		AutopilotMilestones:    DefaultAutopilotMilestones(),
-		PronounPolicy:          "current",
-		ColorMode:              "default",
-		ColorPolarity:          "auto",
-		MouseEnabled:           true,
+		SchemaVersion:           CurrentSchemaVersion,
+		Language:                "en",
+		DisplayCurrency:         "local",
+		MeasurementUnits:        "metric",
+		ASCIIMode:               false,
+		NerdFonts:               false,
+		DefaultCadence:          "3m",
+		StorytellerPreset:       "balanced",
+		DefaultBirthRegion:      "whole_world",
+		ProMarketsMode:          false,
+		AutoInvestMode:          AutoInvestModeOff,
+		AutoInvestBasis:         AutoInvestBasisNetIncome,
+		AutoInvestPct:           15,
+		AutoInvestReserveMonths: 6,
+		LogFileMode:             "default",
+		AutopilotDefault:        false,
+		AutopilotPreset:         "personality_driven",
+		AutopilotMilestoneMode:  "standard",
+		AutopilotMilestones:     DefaultAutopilotMilestones(),
+		PronounPolicy:           "current",
+		ColorMode:               "default",
+		ColorPolarity:           "auto",
+		MouseEnabled:            true,
 	}
 }
 
@@ -169,7 +187,22 @@ func BirthRegionOptions() []string {
 
 // AutoInvestOptions returns the canonical AutoInvestMode enum values in UI cycle order.
 func AutoInvestOptions() []string {
-	return []string{"off", "bonds", "index", "tech"}
+	return []string{AutoInvestModeOff, AutoInvestModeBonds, AutoInvestModeIndex, AutoInvestModeTech, AutoInvestModeBalanced}
+}
+
+// AutoInvestBasisOptions returns the canonical AutoInvestBasis enum values in UI cycle order.
+func AutoInvestBasisOptions() []string {
+	return []string{AutoInvestBasisNetIncome, AutoInvestBasisCashSurplus}
+}
+
+// AutoInvestPctOptions returns the canonical AutoInvestPct presets in UI cycle order.
+func AutoInvestPctOptions() []int {
+	return []int{5, 10, 15, 25, 50, 75}
+}
+
+// AutoInvestReserveMonthsOptions returns the canonical AutoInvestReserveMonths presets in UI cycle order.
+func AutoInvestReserveMonthsOptions() []int {
+	return []int{3, 6, 12, 24}
 }
 
 // AutopilotPresetOptions returns canonical AutopilotPreset values in UI cycle order.
@@ -245,15 +278,27 @@ func (c Config) Normalized() Config {
 	}
 
 	switch strings.ToLower(strings.TrimSpace(out.AutoInvestMode)) {
-	case "bonds", "1":
-		out.AutoInvestMode = "bonds"
-	case "index", "2":
-		out.AutoInvestMode = "index"
-	case "tech", "3":
-		out.AutoInvestMode = "tech"
+	case AutoInvestModeBonds, "1":
+		out.AutoInvestMode = AutoInvestModeBonds
+	case AutoInvestModeIndex, "2":
+		out.AutoInvestMode = AutoInvestModeIndex
+	case AutoInvestModeTech, "3":
+		out.AutoInvestMode = AutoInvestModeTech
+	case AutoInvestModeBalanced, "balanced", "4":
+		out.AutoInvestMode = AutoInvestModeBalanced
 	default:
-		out.AutoInvestMode = "off"
+		out.AutoInvestMode = AutoInvestModeOff
 	}
+
+	switch strings.ToLower(strings.TrimSpace(out.AutoInvestBasis)) {
+	case AutoInvestBasisCashSurplus:
+		out.AutoInvestBasis = AutoInvestBasisCashSurplus
+	default:
+		out.AutoInvestBasis = AutoInvestBasisNetIncome
+	}
+
+	out.AutoInvestPct = snapPresetInt(out.AutoInvestPct, AutoInvestPctOptions(), 15)
+	out.AutoInvestReserveMonths = snapPresetInt(out.AutoInvestReserveMonths, AutoInvestReserveMonthsOptions(), 6)
 
 	logMode := strings.TrimSpace(out.LogFileMode)
 	switch strings.ToLower(logMode) {
@@ -310,31 +355,61 @@ func (c Config) Normalized() Config {
 	return out
 }
 
-// AutoInvestIndex converts AutoInvestMode into the 0..3 index used by TUI Markets.
+func snapPresetInt(val int, presets []int, fallback int) int {
+	if val <= 0 || len(presets) == 0 {
+		return fallback
+	}
+	best := presets[0]
+	bestDist := absInt(val - best)
+	for _, p := range presets[1:] {
+		if p == val {
+			return p
+		}
+		d := absInt(val - p)
+		if d < bestDist {
+			best = p
+			bestDist = d
+		}
+	}
+	return best
+}
+
+func absInt(x int) int {
+	if x < 0 {
+		return -x
+	}
+	return x
+}
+
+// AutoInvestIndex converts AutoInvestMode into the 0..4 index used by TUI Markets.
 func (c Config) AutoInvestIndex() int {
 	switch c.Normalized().AutoInvestMode {
-	case "bonds":
+	case AutoInvestModeBonds:
 		return 1
-	case "index":
+	case AutoInvestModeIndex:
 		return 2
-	case "tech":
+	case AutoInvestModeTech:
 		return 3
+	case AutoInvestModeBalanced:
+		return 4
 	default:
 		return 0
 	}
 }
 
-// AutoInvestModeFromIndex converts a 0..3 TUI AutoInvestMode index into the canonical config string.
+// AutoInvestModeFromIndex converts a 0..4 TUI AutoInvestMode index into the canonical config string.
 func AutoInvestModeFromIndex(idx int) string {
 	switch idx {
 	case 1:
-		return "bonds"
+		return AutoInvestModeBonds
 	case 2:
-		return "index"
+		return AutoInvestModeIndex
 	case 3:
-		return "tech"
+		return AutoInvestModeTech
+	case 4:
+		return AutoInvestModeBalanced
 	default:
-		return "off"
+		return AutoInvestModeOff
 	}
 }
 

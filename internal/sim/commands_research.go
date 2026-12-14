@@ -236,8 +236,16 @@ func (h *publishPaperHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if lb := modern.LuckOddsBias(pc.Innate, pc.CongenitalTraits); lb != 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.luck", Delta: lb})
 	}
-	if agg := h.eng.itemAggregateEffects(state, actor.ID); agg.ResearchOddsBonus > 0 {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.cred_match", Delta: agg.ResearchOddsBonus})
+	if agg := h.eng.itemAggregateEffects(state, actor.ID); agg.ResearchOddsBonus > 0 || agg.HasMakerGear {
+		bonus := agg.ResearchOddsBonus
+		key := "modern.odds.cred_match"
+		if agg.HasMakerGear {
+			bonus += 0.05
+			if agg.ResearchOddsBonus <= 0 {
+				key = "modern.odds.pro_gear"
+			}
+		}
+		factors = append(factors, statsdb.OddsFactor{LabelKey: key, Delta: bonus})
 	}
 	var advisorRelID kernel.RelationID
 	if advisorRel != nil {
@@ -492,8 +500,16 @@ func (h *filePatentHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	if lb := modern.LuckOddsBias(pc.Innate, pc.CongenitalTraits); lb != 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.luck", Delta: lb})
 	}
-	if agg := h.eng.itemAggregateEffects(state, actor.ID); agg.ResearchOddsBonus > 0 {
-		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.cred_match", Delta: agg.ResearchOddsBonus})
+	if agg := h.eng.itemAggregateEffects(state, actor.ID); agg.ResearchOddsBonus > 0 || agg.HasMakerGear {
+		bonus := agg.ResearchOddsBonus
+		key := "modern.odds.cred_match"
+		if agg.HasMakerGear {
+			bonus += 0.05
+			if agg.ResearchOddsBonus <= 0 {
+				key = "modern.odds.pro_gear"
+			}
+		}
+		factors = append(factors, statsdb.OddsFactor{LabelKey: key, Delta: bonus})
 	}
 	odds := statsdb.ComputeOdds(0.48, factors)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
@@ -797,6 +813,9 @@ func (h *spinoutDeepTechHandler) Plan(state *kernel.WorldState, payload json.Raw
 	}
 	if earnedBias := modern.EarnedTraitOddsBias(pc.EarnedTraits, "business"); earnedBias != 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.earned_traits", Delta: earnedBias})
+	}
+	if aggSpin := h.eng.itemAggregateEffects(state, actor.ID); aggSpin.HasMakerGear {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.pro_gear", Delta: 0.05})
 	}
 	var invID kernel.EntityID
 	var invEqBps int64

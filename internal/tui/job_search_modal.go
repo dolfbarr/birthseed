@@ -1,7 +1,9 @@
 package tui
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -12,6 +14,39 @@ import (
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 )
+
+func (m *Model) filteredSortedJobCareers(rows []sim.CareerOptionRow) []sim.CareerOptionRow {
+	if !m.JobSearchEligOnly && m.JobSearchSortMode == 0 {
+		return rows
+	}
+	var out []sim.CareerOptionRow
+	for _, r := range rows {
+		blocked := r.MobilityBlocked || r.DegreeBlocked || r.MajorBlocked || r.LicenseBlocked
+		if m.JobSearchEligOnly && blocked {
+			continue
+		}
+		out = append(out, r)
+	}
+	switch m.JobSearchSortMode {
+	case 1: // Salary desc
+		slices.SortStableFunc(out, func(a, b sim.CareerOptionRow) int {
+			return cmp.Compare(b.WageMult, a.WageMult)
+		})
+	case 2: // Eligible first, then Salary desc
+		slices.SortStableFunc(out, func(a, b sim.CareerOptionRow) int {
+			ab := a.MobilityBlocked || a.DegreeBlocked || a.MajorBlocked || a.LicenseBlocked
+			bb := b.MobilityBlocked || b.DegreeBlocked || b.MajorBlocked || b.LicenseBlocked
+			if ab != bb {
+				if ab {
+					return 1
+				}
+				return -1
+			}
+			return cmp.Compare(b.WageMult, a.WageMult)
+		})
+	}
+	return out
+}
 
 // OpenJobSearchModal opens the on-demand Job Search & Open Vacancies modal (RTM #44).
 func (m *Model) OpenJobSearchModal() {
@@ -47,7 +82,8 @@ func (m *Model) handleJobSearchModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case "down":
-		if m.CareerCursor+1 < len(ch.Careers) {
+		careers := m.filteredSortedJobCareers(ch.Careers)
+		if m.CareerCursor+1 < len(careers) {
 			m.CareerCursor++
 			m.JobModalNotice = ""
 		}
@@ -57,7 +93,8 @@ func (m *Model) handleJobSearchModalKey(key string) (tea.Model, tea.Cmd) {
 		m.JobModalNotice = ""
 		return m, nil
 	case "pgdown":
-		m.CareerCursor = minInt(m.CareerCursor+5, maxInt(len(ch.Careers)-1, 0))
+		careers := m.filteredSortedJobCareers(ch.Careers)
+		m.CareerCursor = minInt(m.CareerCursor+5, maxInt(len(careers)-1, 0))
 		m.JobModalNotice = ""
 		return m, nil
 	case "home":
@@ -65,7 +102,18 @@ func (m *Model) handleJobSearchModalKey(key string) (tea.Model, tea.Cmd) {
 		m.JobModalNotice = ""
 		return m, nil
 	case "end":
-		m.CareerCursor = maxInt(len(ch.Careers)-1, 0)
+		careers := m.filteredSortedJobCareers(ch.Careers)
+		m.CareerCursor = maxInt(len(careers)-1, 0)
+		m.JobModalNotice = ""
+		return m, nil
+	case "s":
+		m.JobSearchSortMode = (m.JobSearchSortMode + 1) % 3
+		m.CareerCursor = 0
+		m.JobModalNotice = ""
+		return m, nil
+	case "e":
+		m.JobSearchEligOnly = !m.JobSearchEligOnly
+		m.CareerCursor = 0
 		m.JobModalNotice = ""
 		return m, nil
 	case "h":
@@ -154,11 +202,12 @@ func (m *Model) handleJobSearchModalKey(key string) (tea.Model, tea.Cmd) {
 		m.JobModalNotice = ""
 		return m, nil
 	case "enter":
-		if len(ch.Careers) == 0 {
+		careers := m.filteredSortedJobCareers(ch.Careers)
+		if len(careers) == 0 {
 			return m.handleJobSearchModalKey("h")
 		}
-		idx := clampInt(m.CareerCursor, 0, len(ch.Careers)-1)
-		role := ch.Careers[idx]
+		idx := clampInt(m.CareerCursor, 0, len(careers)-1)
+		role := careers[idx]
 		raw, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: role.DefID})
 		env := kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: raw}
 		prev := m.Engine.Preview(m.Lang, env)
@@ -180,8 +229,9 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 96
 	ch := m.Engine.QueryCharacter(m.Lang)
-	if len(ch.Careers) > 0 {
-		m.CareerCursor = clampInt(m.CareerCursor, 0, len(ch.Careers)-1)
+	careers := m.filteredSortedJobCareers(ch.Careers)
+	if len(careers) > 0 {
+		m.CareerCursor = clampInt(m.CareerCursor, 0, len(careers)-1)
 	} else {
 		m.CareerCursor = 0
 	}
@@ -271,6 +321,21 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 		fieldStyle = m.Theme.Badge
 	}
 
+	sortLbl := pickLang(ru, "Default", "Умолч.")
+	switch m.JobSearchSortMode {
+	case 1:
+		sortLbl = pickLang(ru, "Salary", "Доход")
+	case 2:
+		sortLbl = pickLang(ru, "Elig.", "Дост.")
+	}
+	sortBtn := fmt.Sprintf(pickLang(ru, "[S: %s]", "[S: %s]"), sortLbl)
+	eligBtn := pickLang(ru, "[E: All]", "[E: Все]")
+	eligStyle := m.Theme.Muted
+	if m.JobSearchEligOnly {
+		eligBtn = pickLang(ru, "[E: Elig]", "[E: Дост]")
+		eligStyle = m.Theme.Positive
+	}
+
 	filterRelY := len(lines)
 	btnSep := "  "
 	if compact {
@@ -278,7 +343,7 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 	}
 	sepW := ansi.StringWidth(btnSep)
 	fx := 0
-	for _, b := range []struct {
+	barBtns := []struct {
 		text  string
 		key   string
 		style lipgloss.Style
@@ -286,19 +351,26 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 		{huntBtn, "h", huntStyle},
 		{fieldBtn, "t", fieldStyle},
 		{branchBtn, "k", m.Theme.Muted},
-	} {
+		{sortBtn, "s", m.Theme.Badge},
+		{eligBtn, "e", eligStyle},
+	}
+	var barRendered []string
+	for _, b := range barBtns {
 		bw := ansi.StringWidth(b.text)
 		kCopy := b.key
-		hits = append(hits, hitSpec{
-			relX: fx, relY: filterRelY, w: bw,
-			cb: func(mod *Model) tea.Cmd {
-				_, cmd := mod.handleJobSearchModalKey(kCopy)
-				return cmd
-			},
-		})
+		if fx < innerW {
+			hits = append(hits, hitSpec{
+				relX: fx, relY: filterRelY, w: minInt(bw, innerW-fx),
+				cb: func(mod *Model) tea.Cmd {
+					_, cmd := mod.handleJobSearchModalKey(kCopy)
+					return cmd
+				},
+			})
+		}
+		barRendered = append(barRendered, b.style.Render(b.text))
 		fx += bw + sepW
 	}
-	filterBar := huntStyle.Render(huntBtn) + btnSep + fieldStyle.Render(fieldBtn) + btnSep + m.Theme.Muted.Render(branchBtn)
+	filterBar := strings.Join(barRendered, btnSep)
 	lines = append(lines,
 		FitWidth(filterBar, innerW),
 		m.Theme.RuleLine(innerW),
@@ -308,15 +380,19 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 	if ch.JobSearchFilterHint != "" {
 		maxRows = maxInt(maxRows-1, 3)
 	}
-	if len(ch.Careers) == 0 {
+	if len(careers) == 0 {
 		maxRows = clampInt(height-10, 4, 12)
 	}
 
-	if len(ch.Careers) == 0 {
+	if len(careers) == 0 {
 		ctaMsg := pickLang(ru,
 			"No active vacancies listed — press [H] to start Job Search and discover open roles in your city.",
 			"Список вакансий пуст — нажмите [H], чтобы запустить поиск работы и найти актуальные предложения.")
-		if ch.JobSearchTargetTrack != "" {
+		if m.JobSearchEligOnly && len(ch.Careers) > 0 {
+			ctaMsg = pickLang(ru,
+				"No eligible vacancies under current filter — press [E] to show all roles.",
+				"Нет подходящих вакансий по фильтру — нажмите [E], чтобы показать все.")
+		} else if ch.JobSearchTargetTrack != "" {
 			ctaMsg = pickLang(ru,
 				fmt.Sprintf("No unlocked vacancies match %s — press [T] for Auto or [K] to change level.", ch.JobSearchTargetTrackText),
 				fmt.Sprintf("В сфере «%s» пока нет открытых вакансий — нажмите [T] (Авто) или [K] для смены ветки.", ch.JobSearchTargetTrackText))
@@ -357,8 +433,8 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 			startIdx = m.CareerCursor - maxRows + 1
 		}
 		rendered := 0
-		for i := startIdx; i < len(ch.Careers) && rendered < maxRows; i++ {
-			role := ch.Careers[i]
+		for i := startIdx; i < len(careers) && rendered < maxRows; i++ {
+			role := careers[i]
 			prefix := "  "
 			if i == m.CareerCursor {
 				prefix = "> "
@@ -412,8 +488,8 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 			lines = append(lines, FitWidth("", innerW))
 			rendered++
 		}
-		if m.CareerCursor >= 0 && m.CareerCursor < len(ch.Careers) {
-			selRole := ch.Careers[m.CareerCursor]
+		if m.CareerCursor >= 0 && m.CareerCursor < len(careers) {
+			selRole := careers[m.CareerCursor]
 			lines = append(lines, m.Theme.RuleLine(innerW))
 			detailTitle := selRole.Name
 			if selRole.GradeBadge != "" {

@@ -5089,6 +5089,184 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 	}
 
+	// 102a-102f: v1.0.4 Showcase Shots (V101 QoL, V102 [W] Inspector + Stitch f_w, V10X Hooks & Custom Birth).
+	if eng104, err104 := sim.NewPlayableModernEngine(10400, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 34, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 100_000_000, StartingEducation: 88,
+		BiologicalSex: modern.BioSexFemale, GenderIdentity: modern.GenderWoman, RomanticOrientation: modern.OrientHetero,
+	}); err104 == nil {
+		eng104.State.PendingInterrupts = nil
+		for i := 0; i < 6; i++ {
+			_, _ = eng104.Advance(1)
+			eng104.State.PendingInterrupts = nil
+		}
+		ws104 := eng104.State
+		act104 := ws104.Entities.Get(ws104.ActiveActorID)
+		pc104, _, _ := kernel.GetComponent[modern.PersonComponent](act104, eng104.Components, modern.CompPerson)
+		pc104.BandwidthUsed = pc104.BandwidthCap + 4
+		_ = kernel.SetComponent(act104, eng104.Components, modern.CompPerson, pc104)
+		act104.BaseStats["core:stat:stress"] = 66
+		act104.BaseStats["core:stat:health"] = 78
+
+		deadKin := ws104.Entities.Add(kernel.Entity{
+			Kind: kernel.KindPerson, Alive: false,
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam("Arthur Hale"), "ru": kernel.StrParam("Артур Хейл"),
+			}),
+		})
+		_ = kernel.SetComponent(deadKin, eng104.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN: "Arthur Hale", FullNameRU: "Артур Хейл", AgeYears: 79,
+			BirthTick:     pc104.BirthTick - 45*12,
+			BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan,
+			ResidenceCityID: pc104.ResidenceCityID, ResidenceCountryID: pc104.ResidenceCountryID,
+			DeathCauseKey: modern.DeathCauseCardiovascular, DeathTick: max(ws104.Clock.Tick-2, 1),
+		})
+		ws104.Graph.Add(kernel.Relation{From: act104.ID, To: deadKin.ID, Kind: kernel.RelGrandparent, Strength: 75, CreatedAt: 1})
+
+		var eqID104 kernel.EntityID
+		if mk104 := eng104.QueryMarkets("en", 0, 25); len(mk104.Equities) > 0 {
+			eqID104 = mk104.Equities[0].MarketID
+			rawBuy, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: eqID104, Qty: 15})
+			_, _ = eng104.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: rawBuy})
+		}
+		rawMon, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "home_medical_monitor"})
+		_, _ = eng104.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawMon})
+		rawBiz, _ := sim.MarshalPayload(sim.StartBusinessPayload{SectorID: "tech", SeedCapital: 2_000_000, HireManager: false})
+		_, _ = eng104.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawBiz})
+
+		for i := 0; i < 28; i++ {
+			ws104.Chronicle = append(ws104.Chronicle, kernel.ChronicleEntry{
+				Tick:     max(ws104.Clock.Tick-kernel.Tick(i), 1),
+				Seq:      ws104.NextChronicleSeq(),
+				ActorID:  act104.ID,
+				Category: "finance",
+				Text: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+					"en": kernel.StrParam(fmt.Sprintf("Portfolio dividend settlement batch #%d settled cleanly.", 28-i)),
+					"ru": kernel.StrParam(fmt.Sprintf("Зачислена квартальная дивидендная выплата №%d.", 28-i)),
+				}),
+			})
+		}
+
+		// 102a: Vital & Status Causality Inspector ([W]) EN & RU (120x36).
+		m104 := tui.NewModel(eng104, tui.Options{Lang: "en", ForceColorUnicode: true, ProMarketsMode: true, Width: 120, Height: 36})
+		m104.ShowLaunchFork = false
+		m104.LastDelta = tui.TurnDelta{HasData: true, HealthDiff: -2.0, StressDiff: 5.5, NetWorthDiff: 120_000}
+		m104.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		m104.OpenStatusModal(0)
+		shots = append(shots, shotSpec{
+			Name:   "102a_v104_status_inspector_en_120x36",
+			Title:  "worldline — 102a v1.0.4 Vital & Status Causality Inspector [en 120x36]",
+			Lang:   "en",
+			Width:  120,
+			Height: 36,
+			Frame:  m104.RenderFrame(),
+		})
+		m104.Lang = "ru"
+		m104.StatusModalTab = 2 // Stress & Equilibrium (55/78/95 breakdown)
+		shots = append(shots, shotSpec{
+			Name:   "102a_v104_status_inspector_ru_120x36",
+			Title:  "worldline — 102a v1.0.4 Инспектор стресса и равновесия [ru 120x36]",
+			Lang:   "ru",
+			Width:  120,
+			Height: 36,
+			Frame:  m104.RenderFrame(),
+		})
+		m104.ShowStatusModal = false
+
+		// 102b: Portfolio Liquidation [S] (EN) & Auto-Invest Config [A] (RU).
+		m104.Lang = "en"
+		m104.ActiveTab = tui.TabMarkets
+		m104.OpenLiquidationModal(eqID104)
+		shots = append(shots, shotSpec{
+			Name:   "102b_v104_liquidation_en_120x36",
+			Title:  "worldline — 102b v1.0.4 Share Liquidation Modal [en 120x36]",
+			Lang:   "en",
+			Width:  120,
+			Height: 36,
+			Frame:  m104.RenderFrame(),
+		})
+		m104.ShowLiquidationModal = false
+
+		m104.Lang = "ru"
+		m104.OpenAutoInvestModal()
+		shots = append(shots, shotSpec{
+			Name:   "102b_v104_autoinvest_ru_120x36",
+			Title:  "worldline — 102b v1.0.4 Настройка автоинвестирования [ru 120x36]",
+			Lang:   "ru",
+			Width:  120,
+			Height: 36,
+			Frame:  m104.RenderFrame(),
+		})
+		m104.ShowAutoInvestModal = false
+
+		// 102c: Direct 5-Tier Lifestyle Modal (EN).
+		m104.Lang = "en"
+		m104.ActiveTab = tui.TabDesk
+		m104.OpenLifestyleModal()
+		m104.LifestyleCursor = 3
+		shots = append(shots, shotSpec{
+			Name:   "102c_v104_lifestyle_modal_en_120x36",
+			Title:  "worldline — 102c v1.0.4 Direct 5-Tier Lifestyle Selector [en 120x36]",
+			Lang:   "en",
+			Width:  120,
+			Height: 36,
+			Frame:  m104.RenderFrame(),
+		})
+		m104.ShowLifestyleModal = false
+
+		// 102d: Memorial Cause of Death + Inspector Drawer (RU).
+		m104.Lang = "ru"
+		m104.ActiveTab = tui.TabSocial
+		soc104 := m104.Engine.QuerySocial("ru")
+		m104.SocialCursor = max(len(soc104.Contacts)+len(soc104.Peers), 0)
+		m104.ShowDrawer = true
+		shots = append(shots, shotSpec{
+			Name:   "102d_v104_drawer_memorial_ru_120x36",
+			Title:  "worldline — 102d v1.0.4 Память: причина смерти и Инспектор [ru 120x36]",
+			Lang:   "ru",
+			Width:  120,
+			Height: 36,
+			Frame:  m104.RenderFrame(),
+		})
+
+		// 102e: Life Desk Chronicle Filter Strip, Pagination & HUD Deltas (EN).
+		m104.Lang = "en"
+		m104.ActiveTab = tui.TabDesk
+		m104.ShowDrawer = true
+		m104.ChronicleCategory = "finance"
+		m104.ChroniclePageOffset = 0
+		shots = append(shots, shotSpec{
+			Name:   "102e_v104_chronicle_filter_en_120x36",
+			Title:  "worldline — 102e v1.0.4 Chronicle Filter, Pager & HUD Deltas [en 120x36]",
+			Lang:   "en",
+			Width:  120,
+			Height: 36,
+			Frame:  m104.RenderFrame(),
+		})
+	}
+
+	// 102f: Custom Birth Overrides Explorer (EN 120x36).
+	if eng104L, err104L := sim.NewModernEngine(10401, kernel.CadenceMonthly); err104L == nil {
+		m104L := tui.NewModel(eng104L, tui.Options{
+			Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36, StartOnFork: true, Seed: 10401,
+		})
+		m104L.LaunchMode = modern.LaunchModeCustomBirth
+		m104L.LaunchSearchQuery = "berlin"
+		m104L.Update(tea.KeyMsg{Type: tea.KeyCtrlE})
+		m104L.Update(tea.KeyMsg{Type: tea.KeyCtrlY})
+		m104L.Update(tea.KeyMsg{Type: tea.KeyCtrlU})
+		m104L.Update(tea.KeyMsg{Type: tea.KeyCtrlO})
+		m104L.Update(tea.KeyMsg{Type: tea.KeyCtrlK})
+		shots = append(shots, shotSpec{
+			Name:   "102f_v104_custom_birth_overrides_en_120x36",
+			Title:  "worldline — 102f v1.0.4 Custom Birth Heritage/Belief/Cash Overrides [en 120x36]",
+			Lang:   "en",
+			Width:  120,
+			Height: 36,
+			Frame:  m104L.RenderFrame(),
+		})
+	}
+
 	return shots, nil
 }
 

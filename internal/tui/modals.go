@@ -111,8 +111,10 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	}
 	var regionHits []regionHitSpec
 	var cityHits []cityHitSpec
-	var famHitX, famHitW, genHitX, genHitW, famRelY int
+	var famHitX, famHitW, genHitX, genHitW, famRelY, genRelY int
 	famRelY = -1
+	genRelY = -1
+	var customChipHits []customBirthChipHit
 
 	regions := m.Engine.QueryBirthRegions()
 	activeKey := sim.NormalizeBirthRegion(m.LaunchBirthRegion)
@@ -204,7 +206,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		return out, rHits
 	}
 
-	buildSandboxLines := func(colW int, active bool, maxRows int) ([]string, []cityHitSpec, int) {
+	buildSandboxLines := func(colW int, active bool, maxRows int) ([]string, []cityHitSpec, int, int, int, bool) {
 		var out []string
 		var cHits []cityHitSpec
 		rightMeta := pickLang(ru,
@@ -261,11 +263,23 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		famText := m.Theme.Label.Render(pickLang(ru, "[Ctrl+B] Family: ", "[Ctrl+B] Семья: ")) + m.Theme.Badge.Render(famLabel)
 		genText := m.Theme.Label.Render(pickLang(ru, "[Ctrl+G] Gender: ", "[Ctrl+G] Пол: ")) + m.Theme.Badge.Render(genderLabel)
 		famRel := len(out)
+		genRel := famRel
+		famWrapped := false
 		if ansi.StringWidth(famPlain)+3+ansi.StringWidth(genPlain) <= colW {
 			out = append(out, FitWidth(famText+" · "+genText, colW))
 		} else {
+			genRel = famRel + 1
+			famWrapped = true
 			out = append(out, FitWidth(famText, colW), FitWidth(genText, colW))
 		}
+		ethLbl, relLbl, obsLbl, oriLbl, cashLbl := m.customBirthOverrideLabels(matches, ru)
+		chipsLine1 := fmt.Sprintf("[^E] %s · [^Y] %s · [^U] %s", ethLbl, relLbl, obsLbl)
+		chipsLine2 := fmt.Sprintf("[^O] %s · [^K] %s", oriLbl, cashLbl)
+		chipBaseRel := len(out)
+		out = append(out,
+			m.Theme.Muted.Render(FitWidth(TruncateTail(chipsLine1, colW, m.Theme.ASCII), colW)),
+			m.Theme.Muted.Render(FitWidth(TruncateTail(chipsLine2, colW, m.Theme.ASCII), colW)),
+		)
 
 		if wide && len(matches) > 0 && m.LaunchCityCursor < len(matches) {
 			selCity := matches[m.LaunchCityCursor]
@@ -333,7 +347,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 				cHits = append(cHits, cityHitSpec{hit: boxHit{x: 0, relY: relY, w: colW}, idx: i})
 			}
 		}
-		return out, cHits, famRel
+		return out, cHits, famRel, genRel, chipBaseRel, famWrapped
 	}
 
 	var hintText string
@@ -350,7 +364,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		rightW := innerW - leftW - gutter
 		maxCityRows := clampInt(height-22, 5, 8)
 		leftCol, lHits := buildRegionLines(leftW, m.LaunchMode == modern.LaunchModeRandomBirth)
-		rightCol, rHits, rFamRel := buildSandboxLines(rightW, m.LaunchMode == modern.LaunchModeCustomBirth, maxCityRows)
+		rightCol, rHits, rFamRel, rGenRel, rChipRel, rWrapped := buildSandboxLines(rightW, m.LaunchMode == modern.LaunchModeCustomBirth, maxCityRows)
 		splitStartY := len(lines)
 		splitStr := kit.RenderSplitPane(leftCol, rightCol, kit.SplitMetrics{
 			Stacked: false,
@@ -372,10 +386,18 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 			})
 		}
 		famRelY = splitStartY + rFamRel
+		genRelY = splitStartY + rGenRel
 		famHitX = leftW + gutter
-		famHitW = rightW / 2
-		genHitX = leftW + gutter + famHitW
-		genHitW = rightW - famHitW
+		if rWrapped {
+			famHitW = rightW
+			genHitX = leftW + gutter
+			genHitW = rightW
+		} else {
+			famHitW = rightW / 2
+			genHitX = leftW + gutter + famHitW
+			genHitW = rightW - famHitW
+		}
+		customChipHits = append(customChipHits, m.buildCustomBirthHitRects(leftW+gutter, splitStartY+rChipRel, rightW)...)
 	} else {
 		if !compactH {
 			lines = append(lines, "")
@@ -391,8 +413,8 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 				})
 			}
 		} else {
-			maxRows := clampInt(height-16, 4, 10)
-			sbLines, cHits, cFamRel := buildSandboxLines(innerW, true, maxRows)
+			maxRows := clampInt(height-18, 3, 10)
+			sbLines, cHits, cFamRel, cGenRel, cChipRel, cWrapped := buildSandboxLines(innerW, true, maxRows)
 			lines = append(lines, sbLines...)
 			for _, ch := range cHits {
 				cityHits = append(cityHits, cityHitSpec{
@@ -401,10 +423,18 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 				})
 			}
 			famRelY = baseY + cFamRel
+			genRelY = baseY + cGenRel
 			famHitX = 0
-			famHitW = innerW / 2
-			genHitX = famHitW
-			genHitW = innerW - famHitW
+			if cWrapped {
+				famHitW = innerW
+				genHitX = 0
+				genHitW = innerW
+			} else {
+				famHitW = innerW / 2
+				genHitX = famHitW
+				genHitW = innerW - famHitW
+			}
+			customChipHits = append(customChipHits, m.buildCustomBirthHitRects(0, baseY+cChipRel, innerW)...)
 		}
 	}
 
@@ -486,16 +516,25 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	}
 	if famRelY >= 0 {
 		y := startY + famRelY
+		gy := startY + genRelY
 		m.addHit(startX+famHitX, y, minInt(startX+famHitX+maxInt(famHitW-1, 0), width-1), y, func(mod *Model) tea.Cmd {
 			mod.LaunchMode = modern.LaunchModeCustomBirth
 			mod.cycleLaunchFamilyClass()
 			return nil
 		})
-		m.addHit(startX+genHitX, y, minInt(startX+genHitX+maxInt(genHitW-1, 0), width-1), y, func(mod *Model) tea.Cmd {
+		m.addHit(startX+genHitX, gy, minInt(startX+genHitX+maxInt(genHitW-1, 0), width-1), gy, func(mod *Model) tea.Cmd {
 			mod.LaunchMode = modern.LaunchModeCustomBirth
 			mod.cycleLaunchGender()
 			return nil
 		})
+	}
+	for _, ch := range customChipHits {
+		cy := startY + ch.relY
+		cx1 := startX + ch.x
+		cx2 := minInt(cx1+maxInt(ch.w-1, 0), width-1)
+		if cy < height {
+			m.addHit(cx1, cy, cx2, cy, ch.cb)
+		}
 	}
 	sw := ansi.StringWidth(startBtn)
 	rw := ansi.StringWidth(rerollBtn)
@@ -915,7 +954,11 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 	// Reserve space for header (2 rows) and footer (divider + buttons + optional family toggle/toast).
 	toast := m.effectiveToast()
 	showFamToggle, famOn := m.canTogglePreviewFamily()
-	reservedRows := 4
+	optLines, optRelHits := renderPreviewOptionLines(m, innerW)
+	reservedRows := 4 + len(optLines)
+	if len(optLines) > 0 {
+		reservedRows++ // separator rule
+	}
 	if showFamToggle {
 		reservedRows++
 	}
@@ -952,6 +995,12 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 
 	var allLines []string
 	allLines = append(allLines, headerRow, headerRule)
+	optRelBaseY := len(allLines)
+	if len(optLines) > 0 {
+		allLines = append(allLines, optLines...)
+		allLines = append(allLines, m.Theme.RuleLine(innerW))
+	}
+	bodyRelY := len(allLines)
 	allLines = append(allLines, strings.Split(paneRendered, "\n")...)
 	allLines = append(allLines, m.Theme.RuleLine(innerW))
 	if showScrollHint {
@@ -982,7 +1031,13 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 	startX := boxLeft + 1 + padX
 	startY := boxTop + 1 + padY
 
-	m.registerPaneRect("preview_body", startX, startY+2, startX+innerW-1, startY+2+bodyH-1, maxOff)
+	m.registerPaneRect("preview_body", startX, startY+bodyRelY, startX+innerW-1, startY+bodyRelY+bodyH-1, maxOff)
+	for _, oh := range optRelHits {
+		oy := startY + optRelBaseY + oh.relY
+		ox1 := startX + oh.relX
+		ox2 := minInt(ox1+oh.w-1, width-1)
+		m.addHit(ox1, oy, ox2, oy, oh.cb)
+	}
 
 	minW := ansi.StringWidth(minBtn)
 	m.addHit(startX+maxInt(innerW-minW, 0), startY, startX+innerW-1, startY, func(mod *Model) tea.Cmd {
@@ -1118,6 +1173,8 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Buy Shares", "Покупка акций")
 	case sim.CmdSellAsset:
 		return pickLang(ru, "Sell Shares", "Продажа акций")
+	case sim.CmdSellAllAssets:
+		return pickLang(ru, "Sell All Holdings", "Продать весь портфель")
 	case sim.CmdBuyBond:
 		return pickLang(ru, "Buy Government Bond", "Покупка гособлигаций")
 	case sim.CmdSellBond:

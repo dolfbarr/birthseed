@@ -66,6 +66,7 @@ func Check(b *LoadedBundle) error {
 	for _, id := range itemIDs {
 		errs = append(errs, checkItemDef(id, b.Items[id], b)...)
 	}
+	errs = append(errs, checkItemSlotCollisions(itemIDs, b)...)
 
 	errs = append(errs, checkGeographyAndSectors(b)...)
 	errs = append(errs, checkMNCs(b)...)
@@ -200,6 +201,54 @@ func checkItemDef(id string, it kernel.ItemDef, b *LoadedBundle) []string {
 	return errs
 }
 
+func checkItemSlotCollisions(itemIDs []string, b *LoadedBundle) []string {
+	var errs []string
+	bySlot := make(map[string][]string)
+	for _, id := range itemIDs {
+		it := b.Items[id]
+		if it.Slot == "" {
+			continue
+		}
+		bySlot[it.Slot] = append(bySlot[it.Slot], id)
+	}
+	slots := make([]string, 0, len(bySlot))
+	for s := range bySlot {
+		slots = append(slots, s)
+	}
+	slices.Sort(slots)
+	for _, slot := range slots {
+		ids := bySlot[slot]
+		if len(ids) < 2 {
+			continue
+		}
+		for i := 0; i < len(ids); i++ {
+			a := b.Items[ids[i]]
+			for j := i + 1; j < len(ids); j++ {
+				c := b.Items[ids[j]]
+				if len(a.Effects.HobbyDomains) == 0 && len(c.Effects.HobbyDomains) == 0 {
+					continue
+				}
+				lo, hi := a, c
+				if c.BasePrice < a.BasePrice {
+					lo, hi = c, a
+				}
+				subset := true
+				for _, dom := range lo.Effects.HobbyDomains {
+					if !slices.Contains(hi.Effects.HobbyDomains, dom) {
+						subset = false
+						break
+					}
+				}
+				equalPriceConflict := a.BasePrice == c.BasePrice && len(lo.Effects.HobbyDomains) != len(hi.Effects.HobbyDomains)
+				if !subset || equalPriceConflict {
+					errs = append(errs, fmt.Sprintf("items %q and %q share slot %q with conflicting hobby_domains (%v vs %v)", ids[i], ids[j], slot, a.Effects.HobbyDomains, c.Effects.HobbyDomains))
+				}
+			}
+		}
+	}
+	return errs
+}
+
 func checkGeographyAndSectors(b *LoadedBundle) []string {
 	var errs []string
 	for _, c := range b.CountryList() {
@@ -259,6 +308,13 @@ func checkMNCs(b *LoadedBundle) []string {
 			errs = append(errs, fmt.Sprintf("mnc %q missing hq_iso3 or footprint_iso3s", m.ID))
 		}
 		for _, cID := range m.FootprintCities {
+			if strings.HasPrefix(cID, "world:city:") {
+				slug := strings.TrimPrefix(cID, "world:city:")
+				if len(slug) < 5 || !strings.Contains(slug, "_") {
+					errs = append(errs, fmt.Sprintf("mnc %q has malformed footprint_city %q", m.ID, cID))
+				}
+				continue
+			}
 			if _, ok := b.Cities[cID]; !ok {
 				errs = append(errs, fmt.Sprintf("mnc %q references unknown footprint_city %q", m.ID, cID))
 			}
@@ -299,14 +355,26 @@ func checkFaculties(b *LoadedBundle) []string {
 	}
 	if len(b.Faculties) > 0 && len(b.Careers) > 0 {
 		referencedFacs := make(map[string]bool, len(b.Faculties))
+		referencedSpecs := make(map[string]bool)
 		for _, c := range b.CareerList() {
 			for _, maj := range c.RequiredMajors {
 				referencedFacs[maj] = true
+			}
+			for _, sp := range c.PreferredSpecs {
+				referencedSpecs[sp] = true
 			}
 		}
 		for _, f := range b.FacultyList() {
 			if !referencedFacs[f.ID] {
 				errs = append(errs, fmt.Sprintf("faculty %q is not referenced by any career required_majors", f.ID))
+			}
+			for _, sp := range f.Specializations {
+				if sp.BonusTag == "" || sp.OddsBonus <= 0 {
+					errs = append(errs, fmt.Sprintf("specialization %q.%q missing bonus_tag or positive odds_bonus", f.ID, sp.ID))
+				}
+				if f.ID != "medicine_clinical" && !referencedSpecs[sp.ID] {
+					errs = append(errs, fmt.Sprintf("specialization %q.%q is orphaned (0 career preferred_specs)", f.ID, sp.ID))
+				}
 			}
 		}
 	}
@@ -402,18 +470,50 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 			}
 		}
 		if c.NextCareerID != "" {
-			if _, ok := b.Careers[c.NextCareerID]; !ok {
+			if nxt, ok := b.Careers[c.NextCareerID]; !ok {
 				errs = append(errs, fmt.Sprintf("career %q references unknown next_career_id %q", c.ID, c.NextCareerID))
+			} else {
+				if c.TrackID != "" && nxt.TrackID != "" && nxt.TrackID != c.TrackID {
+					errs = append(errs, fmt.Sprintf("career %q next_career_id %q crosses track (%q -> %q)", c.ID, c.NextCareerID, c.TrackID, nxt.TrackID))
+				}
+				if c.Rung > 0 && nxt.Rung > 0 && nxt.Rung <= c.Rung {
+					errs = append(errs, fmt.Sprintf("career %q next_career_id %q does not increase rung (%d -> %d)", c.ID, c.NextCareerID, c.Rung, nxt.Rung))
+				}
 			}
 		}
-		if c.NextICCareerID != "" {
-			if _, ok := b.Careers[c.NextICCareerID]; !ok {
-				errs = append(errs, fmt.Sprintf("career %q references unknown next_ic_career_id %q", c.ID, c.NextICCareerID))
+		if c.NextICCareerID != "" || c.NextMgmtCareerID != "" {
+			if c.NextICCareerID == "" || c.NextMgmtCareerID == "" {
+				errs = append(errs, fmt.Sprintf("career %q must define both next_ic_career_id and next_mgmt_career_id", c.ID))
 			}
-		}
-		if c.NextMgmtCareerID != "" {
-			if _, ok := b.Careers[c.NextMgmtCareerID]; !ok {
-				errs = append(errs, fmt.Sprintf("career %q references unknown next_mgmt_career_id %q", c.ID, c.NextMgmtCareerID))
+			if c.NextICCareerID != "" {
+				if nxt, ok := b.Careers[c.NextICCareerID]; !ok {
+					errs = append(errs, fmt.Sprintf("career %q references unknown next_ic_career_id %q", c.ID, c.NextICCareerID))
+				} else {
+					if c.TrackID != "" && nxt.TrackID != "" && nxt.TrackID != c.TrackID {
+						errs = append(errs, fmt.Sprintf("career %q next_ic_career_id %q crosses track (%q -> %q)", c.ID, c.NextICCareerID, c.TrackID, nxt.TrackID))
+					}
+					if c.Rung > 0 && nxt.Rung > 0 && nxt.Rung <= c.Rung {
+						errs = append(errs, fmt.Sprintf("career %q next_ic_career_id %q does not increase rung (%d -> %d)", c.ID, c.NextICCareerID, c.Rung, nxt.Rung))
+					}
+					if nxt.Branch != modern.BranchIC {
+						errs = append(errs, fmt.Sprintf("career %q next_ic_career_id %q targets non-ic branch %q", c.ID, c.NextICCareerID, nxt.Branch))
+					}
+				}
+			}
+			if c.NextMgmtCareerID != "" {
+				if nxt, ok := b.Careers[c.NextMgmtCareerID]; !ok {
+					errs = append(errs, fmt.Sprintf("career %q references unknown next_mgmt_career_id %q", c.ID, c.NextMgmtCareerID))
+				} else {
+					if c.TrackID != "" && nxt.TrackID != "" && nxt.TrackID != c.TrackID {
+						errs = append(errs, fmt.Sprintf("career %q next_mgmt_career_id %q crosses track (%q -> %q)", c.ID, c.NextMgmtCareerID, c.TrackID, nxt.TrackID))
+					}
+					if c.Rung > 0 && nxt.Rung > 0 && nxt.Rung <= c.Rung {
+						errs = append(errs, fmt.Sprintf("career %q next_mgmt_career_id %q does not increase rung (%d -> %d)", c.ID, c.NextMgmtCareerID, c.Rung, nxt.Rung))
+					}
+					if nxt.Branch != modern.BranchManagement {
+						errs = append(errs, fmt.Sprintf("career %q next_mgmt_career_id %q targets non-management branch %q", c.ID, c.NextMgmtCareerID, nxt.Branch))
+					}
+				}
 			}
 		}
 		errs = append(errs, checkLocaleKeyExists(b.Catalog, "career", c.ID, c.NameKey)...)
@@ -500,6 +600,23 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 		}
 		if st.MinParentAge < 0 || st.MinPublications < 0 {
 			errs = append(errs, fmt.Sprintf("storylet %q has negative min_parent_age (%d) or min_publications (%d)", st.ID, st.MinParentAge, st.MinPublications))
+		}
+		if st.TargetRole != "" && len(b.Careers) > 0 {
+			if _, ok := b.Careers[st.TargetRole]; !ok {
+				errs = append(errs, fmt.Sprintf("storylet %q references unknown target_role %q", st.ID, st.TargetRole))
+			}
+		}
+		for _, reqItem := range st.RequiredOwnedItems {
+			if len(b.Items) > 0 {
+				if _, okItem := b.Items[reqItem]; !okItem && !grantedItemTags[reqItem] {
+					errs = append(errs, fmt.Sprintf("storylet %q references unknown required_owned_items entry %q", st.ID, reqItem))
+				}
+			}
+		}
+		switch st.RequirePartnerStage {
+		case "", "acquaintance", "dating", "exclusive", "cohabiting", "engaged", "married", "casual", "steady", "long_term_cohab":
+		default:
+			errs = append(errs, fmt.Sprintf("storylet %q has invalid require_partner_stage %q", st.ID, st.RequirePartnerStage))
 		}
 		if len(st.Choices) == 0 {
 			errs = append(errs, fmt.Sprintf("storylet %q must define at least one choice", st.ID))

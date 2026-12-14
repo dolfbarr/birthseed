@@ -4,175 +4,175 @@ mncs:
     hq_iso3: "USA"
     sector_id: "tech"
     footprint_iso3s: ["USA", "IRL", "DEU", "CHE", "SGP", "JPN", "IND"]
-    footprint_cities: ["modern:city:nyc", "modern:city:austin", "modern:city:berlin", "modern:city:tokyo", "modern:city:singapore"]
+    footprint_cities: ["modern:city:nyc", "modern:city:austin", "world:city:usa_san_francisco", "world:city:irl_dublin", "modern:city:berlin", "world:city:che_zurich", "modern:city:singapore", "modern:city:tokyo", "world:city:ind_bengaluru"]
   - id: "mnc:citrus_devices"
     name_key: "modern.mnc.citrus_devices"
     hq_iso3: "USA"
     sector_id: "tech"
     footprint_iso3s: ["USA", "GBR", "DEU", "JPN", "SGP", "CHN"]
-    footprint_cities: ["modern:city:nyc", "modern:city:austin", "modern:city:berlin", "modern:city:tokyo", "modern:city:singapore"]
+    footprint_cities: ["modern:city:nyc", "modern:city:austin", "world:city:usa_san_francisco", "world:city:gbr_london", "modern:city:berlin", "world:city:deu_munich", "modern:city:tokyo", "modern:city:singapore", "world:city:chn_shenzhen", "world:city:chn_shanghai"]
   - id: "mnc:prism_search"
     name_key: "modern.mnc.prism_search"
     hq_iso3: "USA"
     sector_id: "tech"
     footprint_iso3s: ["USA", "GBR", "CHE", "IRL", "DEU", "JPN", "SGP"]
-    footprint_cities: ["modern:city:nyc", "modern:city:austin", "modern:city:berlin", "modern:city:frankfurt", "modern:city:tokyo", "modern:city:singapore"]
+    footprint_cities: ["modern:city:nyc", "modern:city:austin", "world:city:usa_san_francisco", "world:city:gbr_london", "world:city:che_zurich", "world:city:irl_dublin", "modern:city:berlin", "modern:city:frankfurt", "modern:city:tokyo", "modern:city:singapore"]
   - id: "mnc:nordlink_telecom"
     name_key: "modern.mnc.nordlink_telecom"
     hq_iso3: "SWE"
     sector_id: "tech"
     footprint_iso3s: ["SWE", "DEU", "EST", "GBR", "USA", "SGP", "TUR"]
-    footprint_cities: ["modern:city:berlin", "modern:city:frankfurt", "modern:city:nyc", "modern:city:singapore", "modern:city:istanbul"]
+    footprint_cities: ["world:city:swe_stockholm", "modern:city:berlin", "modern:city:frankfurt", "world:city:est_tallinn", "world:city:gbr_london", "modern:city:nyc", "modern:city:singapore", "modern:city:istanbul"]
   - id: "mnc:monolith_bancorp"
     name_key: "modern.mnc.monolith_bancorp"
     hq_iso3: "USA"
     sector_id: "finance"
     footprint_iso3s: ["USA", "GBR", "DEU", "CHE", "SGP", "JPN", "ARE"]
-    footprint_cities: ["modern:city:nyc", "modern:city:frankfurt", "modern:city:tokyo", "modern:city:singapore"]
+    footprint_cities: ["modern:city:nyc", "world:city:usa_chicago", "world:city:gbr_london", "modern:city:frankfurt", "world:city:che_zurich", "modern:city:singapore", "modern:city:tokyo", "world:city:are_dubai"]
   - id: "mnc:helvetia_trust"
     name_key: "modern.mnc.helvetia_trust"
     hq_iso3: "CHE"
     sector_id: "finance"
     footprint_iso3s: ["CHE", "GBR", "DEU", "USA", "SGP", "ARE"]
-    footprint_cities: ["modern:city:frankfurt", "modern:city:nyc", "modern:city:singapore"]
+    footprint_cities: ["world:city:che_zurich", "world:city:che_geneva", "world:city:gbr_london", "modern:city:frankfurt", "modern:city:nyc", "modern:city:singapore", "world:city:are_dubai"]
   - id: "mnc:aegis_clearing"
     name_key: "modern.mnc.aegis_clearing"
     hq_iso3: "GBR"
     sector_id: "finance"
     footprint_iso3s: ["GBR", "USA", "DEU", "SGP", "JPN", "NGA"]
-    footprint_cities: ["modern:city:nyc", "modern:city:frankfurt", "modern:city:singapore", "modern:city:tokyo", "modern:city:lagos"]
+    footprint_cities: ["world:city:gbr_london", "modern:city:nyc", "modern:city:frankfurt", "modern:city:singapore", "modern:city:tokyo", "modern:city:lagos"]
   - id: "mnc:solaris_fintech"
     name_key: "modern.mnc.solaris_fintech"
     hq_iso3: "DEU"
     sector_id: "finance"
     footprint_iso3s: ["DEU", "ESP", "PRT", "GBR", "USA", "TUR"]
-    footprint_cities: ["modern:city:berlin", "modern:city:frankfurt", "modern:city:nyc", "modern:city:istanbul"]
+    footprint_cities: ["modern:city:berlin", "modern:city:frankfurt", "world:city:esp_madrid", "world:city:prt_lisbon", "world:city:gbr_london", "modern:city:nyc", "modern:city:istanbul"]
   - id: "mnc:boreal_petroleum"
     name_key: "modern.mnc.boreal_petroleum"
     hq_iso3: "NLD"
     sector_id: "energy"
     footprint_iso3s: ["NLD", "GBR", "USA", "ARE", "SGP", "NGA"]
-    footprint_cities: ["modern:city:austin", "modern:city:singapore", "modern:city:lagos"]
+    footprint_cities: ["world:city:nld_amsterdam", "world:city:nld_rotterdam", "world:city:gbr_london", "modern:city:austin", "world:city:are_abu_dhabi", "modern:city:singapore", "modern:city:lagos"]
   - id: "mnc:pelican_lng"
     name_key: "modern.mnc.pelican_lng"
     hq_iso3: "USA"
     sector_id: "energy"
     footprint_iso3s: ["USA", "GBR", "ARE", "SGP", "NGA", "TUR"]
-    footprint_cities: ["modern:city:austin", "modern:city:singapore", "modern:city:lagos", "modern:city:istanbul"]
+    footprint_cities: ["modern:city:austin", "world:city:gbr_london", "world:city:are_dubai", "modern:city:singapore", "modern:city:lagos", "modern:city:istanbul"]
   - id: "mnc:helios_renewables"
     name_key: "modern.mnc.helios_renewables"
     hq_iso3: "ESP"
     sector_id: "energy"
     footprint_iso3s: ["ESP", "DEU", "PRT", "GBR", "USA", "TUR"]
-    footprint_cities: ["modern:city:berlin", "modern:city:austin", "modern:city:istanbul"]
+    footprint_cities: ["world:city:esp_madrid", "world:city:esp_barcelona", "modern:city:berlin", "world:city:prt_lisbon", "world:city:gbr_london", "modern:city:austin", "modern:city:istanbul"]
   - id: "mnc:nippon_powergrid"
     name_key: "modern.mnc.nippon_powergrid"
     hq_iso3: "JPN"
     sector_id: "energy"
     footprint_iso3s: ["JPN", "SGP", "AUS", "USA", "DEU"]
-    footprint_cities: ["modern:city:tokyo", "modern:city:singapore", "modern:city:austin", "modern:city:berlin"]
+    footprint_cities: ["modern:city:tokyo", "world:city:jpn_osaka", "modern:city:singapore", "world:city:aus_sydney", "modern:city:austin", "modern:city:berlin"]
   - id: "mnc:omnibox_retail"
     name_key: "modern.mnc.omnibox_retail"
     hq_iso3: "USA"
     sector_id: "consumer"
     footprint_iso3s: ["USA", "GBR", "DEU", "JPN", "TUR", "SGP"]
-    footprint_cities: ["modern:city:nyc", "modern:city:austin", "modern:city:berlin", "modern:city:tokyo", "modern:city:istanbul", "modern:city:singapore"]
+    footprint_cities: ["modern:city:nyc", "modern:city:austin", "world:city:gbr_london", "modern:city:berlin", "modern:city:tokyo", "modern:city:istanbul", "modern:city:singapore"]
   - id: "mnc:kurogane_motors"
     name_key: "modern.mnc.kurogane_motors"
     hq_iso3: "JPN"
     sector_id: "consumer"
     footprint_iso3s: ["JPN", "DEU", "USA", "GBR", "TUR"]
-    footprint_cities: ["modern:city:tokyo", "modern:city:berlin", "modern:city:austin", "modern:city:istanbul"]
+    footprint_cities: ["modern:city:tokyo", "world:city:jpn_osaka", "modern:city:berlin", "world:city:deu_munich", "modern:city:austin", "world:city:gbr_manchester", "modern:city:istanbul"]
   - id: "mnc:nordhaus_living"
     name_key: "modern.mnc.nordhaus_living"
     hq_iso3: "SWE"
     sector_id: "consumer"
     footprint_iso3s: ["SWE", "DEU", "GBR", "USA", "JPN", "TUR"]
-    footprint_cities: ["modern:city:berlin", "modern:city:nyc", "modern:city:tokyo", "modern:city:istanbul"]
+    footprint_cities: ["world:city:swe_stockholm", "modern:city:berlin", "world:city:gbr_london", "modern:city:nyc", "modern:city:tokyo", "modern:city:istanbul"]
   - id: "mnc:veritas_foods"
     name_key: "modern.mnc.veritas_foods"
     hq_iso3: "CHE"
     sector_id: "consumer"
     footprint_iso3s: ["CHE", "DEU", "GBR", "USA", "SGP", "NGA"]
-    footprint_cities: ["modern:city:frankfurt", "modern:city:nyc", "modern:city:singapore", "modern:city:lagos"]
+    footprint_cities: ["world:city:che_zurich", "modern:city:frankfurt", "world:city:gbr_london", "modern:city:nyc", "modern:city:singapore", "modern:city:lagos"]
   - id: "mnc:helix_biopharma"
     name_key: "modern.mnc.helix_biopharma"
     hq_iso3: "CHE"
     sector_id: "healthcare"
     footprint_iso3s: ["CHE", "DEU", "USA", "GBR", "JPN", "SGP"]
-    footprint_cities: ["modern:city:berlin", "modern:city:frankfurt", "modern:city:nyc", "modern:city:tokyo", "modern:city:singapore"]
+    footprint_cities: ["world:city:che_basel", "modern:city:berlin", "modern:city:frankfurt", "modern:city:nyc", "world:city:gbr_london", "modern:city:tokyo", "modern:city:singapore"]
   - id: "mnc:aether_genomics"
     name_key: "modern.mnc.aether_genomics"
     hq_iso3: "GBR"
     sector_id: "healthcare"
     footprint_iso3s: ["GBR", "USA", "DEU", "JPN", "SGP"]
-    footprint_cities: ["modern:city:nyc", "modern:city:austin", "modern:city:berlin", "modern:city:tokyo", "modern:city:singapore"]
+    footprint_cities: ["world:city:gbr_london", "modern:city:nyc", "modern:city:austin", "modern:city:berlin", "modern:city:tokyo", "modern:city:singapore"]
   - id: "mnc:vita_medtech"
     name_key: "modern.mnc.vita_medtech"
     hq_iso3: "DEU"
     sector_id: "healthcare"
     footprint_iso3s: ["DEU", "CHE", "USA", "PRT", "TUR"]
-    footprint_cities: ["modern:city:berlin", "modern:city:frankfurt", "modern:city:nyc", "modern:city:istanbul"]
+    footprint_cities: ["modern:city:berlin", "modern:city:frankfurt", "world:city:che_zurich", "modern:city:nyc", "world:city:prt_lisbon", "modern:city:istanbul"]
   - id: "mnc:sakura_therapeutics"
     name_key: "modern.mnc.sakura_therapeutics"
     hq_iso3: "JPN"
     sector_id: "healthcare"
     footprint_iso3s: ["JPN", "SGP", "USA", "DEU"]
-    footprint_cities: ["modern:city:tokyo", "modern:city:singapore", "modern:city:nyc", "modern:city:berlin"]
+    footprint_cities: ["modern:city:tokyo", "world:city:jpn_osaka", "modern:city:singapore", "modern:city:nyc", "modern:city:berlin"]
   - id: "mnc:apex_advisory"
     name_key: "modern.mnc.apex_advisory"
     hq_iso3: "USA"
     sector_id: "legal"
     footprint_iso3s: ["USA", "GBR", "DEU", "CHE", "SGP", "ARE"]
-    footprint_cities: ["modern:city:nyc", "modern:city:frankfurt", "modern:city:singapore"]
+    footprint_cities: ["modern:city:nyc", "world:city:usa_chicago", "world:city:gbr_london", "modern:city:frankfurt", "world:city:che_zurich", "modern:city:singapore", "world:city:are_dubai"]
   - id: "mnc:lexbridge_chambers"
     name_key: "modern.mnc.lexbridge_chambers"
     hq_iso3: "GBR"
     sector_id: "legal"
     footprint_iso3s: ["GBR", "DEU", "USA", "SGP", "JPN", "NGA"]
-    footprint_cities: ["modern:city:frankfurt", "modern:city:nyc", "modern:city:singapore", "modern:city:tokyo", "modern:city:lagos"]
+    footprint_cities: ["world:city:gbr_london", "modern:city:frankfurt", "modern:city:nyc", "modern:city:singapore", "modern:city:tokyo", "modern:city:lagos"]
   - id: "mnc:verdicta_audit"
     name_key: "modern.mnc.verdicta_audit"
     hq_iso3: "NLD"
     sector_id: "legal"
     footprint_iso3s: ["NLD", "DEU", "ESP", "PRT", "USA", "TUR"]
-    footprint_cities: ["modern:city:berlin", "modern:city:frankfurt", "modern:city:nyc", "modern:city:istanbul"]
+    footprint_cities: ["world:city:nld_amsterdam", "modern:city:berlin", "modern:city:frankfurt", "world:city:esp_madrid", "world:city:prt_lisbon", "modern:city:nyc", "modern:city:istanbul"]
   - id: "mnc:pax_arbitration"
     name_key: "modern.mnc.pax_arbitration"
     hq_iso3: "CHE"
     sector_id: "legal"
     footprint_iso3s: ["CHE", "DEU", "SGP", "USA", "ARE"]
-    footprint_cities: ["modern:city:frankfurt", "modern:city:singapore", "modern:city:nyc"]
+    footprint_cities: ["world:city:che_geneva", "world:city:che_zurich", "modern:city:frankfurt", "modern:city:singapore", "modern:city:nyc", "world:city:are_dubai"]
   - id: "mnc:vanguard_aerospace"
     name_key: "modern.mnc.vanguard_aerospace"
     hq_iso3: "USA"
     sector_id: "defense"
     footprint_iso3s: ["USA", "GBR", "DEU", "JPN", "TUR"]
-    footprint_cities: ["modern:city:austin", "modern:city:nyc", "modern:city:frankfurt", "modern:city:tokyo", "modern:city:istanbul"]
+    footprint_cities: ["modern:city:austin", "modern:city:nyc", "world:city:gbr_london", "modern:city:frankfurt", "modern:city:tokyo", "modern:city:istanbul", "world:city:tur_ankara"]
   - id: "mnc:euroshield_dynamics"
     name_key: "modern.mnc.euroshield_dynamics"
     hq_iso3: "DEU"
     sector_id: "defense"
     footprint_iso3s: ["DEU", "FRA", "GBR", "ESP", "TUR"]
-    footprint_cities: ["modern:city:berlin", "modern:city:frankfurt", "modern:city:istanbul"]
+    footprint_cities: ["modern:city:berlin", "modern:city:frankfurt", "world:city:deu_munich", "world:city:fra_paris", "world:city:gbr_london", "world:city:esp_madrid", "modern:city:istanbul"]
   - id: "mnc:bastion_maritime"
     name_key: "modern.mnc.bastion_maritime"
     hq_iso3: "GBR"
     sector_id: "defense"
     footprint_iso3s: ["GBR", "USA", "SGP", "JPN", "AUS"]
-    footprint_cities: ["modern:city:nyc", "modern:city:singapore", "modern:city:tokyo"]
+    footprint_cities: ["world:city:gbr_edinburgh", "modern:city:nyc", "modern:city:singapore", "modern:city:tokyo", "world:city:aus_sydney"]
   - id: "mnc:kestrel_avionics"
     name_key: "modern.mnc.kestrel_avionics"
     hq_iso3: "FRA"
     sector_id: "defense"
     footprint_iso3s: ["FRA", "DEU", "USA", "SGP", "ARE"]
-    footprint_cities: ["modern:city:frankfurt", "modern:city:austin", "modern:city:singapore"]
+    footprint_cities: ["world:city:fra_paris", "world:city:fra_lyon", "modern:city:frankfurt", "modern:city:austin", "modern:city:singapore", "world:city:are_abu_dhabi"]
   - id: "mnc:meridian_properties"
     name_key: "modern.mnc.meridian_properties"
     hq_iso3: "USA"
     sector_id: "real_estate"
     footprint_iso3s: ["USA", "GBR", "DEU", "SGP", "JPN"]
-    footprint_cities: ["modern:city:nyc", "modern:city:austin", "modern:city:berlin", "modern:city:singapore", "modern:city:tokyo"]
+    footprint_cities: ["modern:city:nyc", "modern:city:austin", "world:city:gbr_london", "modern:city:berlin", "modern:city:singapore", "modern:city:tokyo"]
   - id: "mnc:atlas_reit"
     name_key: "modern.mnc.atlas_reit"
     hq_iso3: "SGP"
@@ -184,10 +184,10 @@ mncs:
     hq_iso3: "GBR"
     sector_id: "real_estate"
     footprint_iso3s: ["GBR", "ARE", "ESP", "USA", "NGA"]
-    footprint_cities: ["modern:city:nyc", "modern:city:lagos"]
+    footprint_cities: ["world:city:gbr_london", "world:city:are_dubai", "world:city:esp_barcelona", "modern:city:nyc", "modern:city:lagos"]
   - id: "mnc:rheinbau_estates"
     name_key: "modern.mnc.rheinbau_estates"
     hq_iso3: "DEU"
     sector_id: "real_estate"
     footprint_iso3s: ["DEU", "CHE", "AUT", "HRV", "TUR"]
-    footprint_cities: ["modern:city:berlin", "modern:city:frankfurt", "modern:city:istanbul"]
+    footprint_cities: ["modern:city:berlin", "modern:city:frankfurt", "world:city:che_zurich", "world:city:aut_vienna", "world:city:hrv_zagreb", "modern:city:istanbul"]

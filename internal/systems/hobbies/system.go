@@ -140,9 +140,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if r.Domain == modern.HobbyDomainSports && pc.AgeYears >= 6 {
 				sportsHealthDelta = 0.20
 			}
-			if pc.AgeYears >= 6 && (r.Discipline == modern.HobbyMartialArts || r.Discipline == modern.HobbyHikingOutdoors) && !r.InjuryPaused {
+			if pc.AgeYears >= 6 && r.Discipline == modern.HobbyHikingOutdoors && !r.InjuryPaused {
 				if civicHealthDelta < 0.15 {
 					civicHealthDelta = 0.15
+				}
+			}
+			if pc.AgeYears >= 6 && r.Discipline == modern.HobbyGardening && !r.InjuryPaused {
+				if civicHealthDelta < 0.10 {
+					civicHealthDelta = 0.10
 				}
 			}
 			if pc.AgeYears >= 12 && r.Discipline == modern.HobbyVolunteering {

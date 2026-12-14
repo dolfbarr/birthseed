@@ -217,7 +217,7 @@ func (e *Engine) resolveTargetCountrySnapshot(state *kernel.WorldState, iso3 str
 	return targetCountrySnapshot{}, false
 }
 
-func inferVisaQualAndSector(pc modern.PersonComponent, car modern.CareerComponent, edu float64, targetISO string) (qualTier int, hasLocalDeg bool, sectorID string, peakRung int) {
+func inferVisaQualAndSector(pc modern.PersonComponent, car modern.CareerComponent, edu float64, targetISO string) (qualTier int, hasLocalDeg bool, sectorID, trackID string, peakRung int) {
 	peakRung = car.Rung
 	for _, tr := range pc.CareerHistory {
 		if tr.PeakRung > peakRung {
@@ -263,23 +263,33 @@ func inferVisaQualAndSector(pc modern.PersonComponent, car modern.CareerComponen
 	}
 	if car.EmployerID != 0 && car.SectorID != "" {
 		sectorID = car.SectorID
+		trackID = car.TrackID
 	} else {
 		switch {
+		case strings.Contains(bestMajor, "natural_sci"):
+			sectorID = "tech"
+			trackID = "science"
 		case strings.Contains(bestMajor, "cs"), strings.Contains(bestMajor, "eng"), strings.Contains(bestMajor, "tech"):
 			sectorID = "tech"
+			trackID = "tech"
 		case strings.Contains(bestMajor, "econ"), strings.Contains(bestMajor, "fin"), strings.Contains(bestMajor, "bus"):
 			sectorID = "finance"
+			trackID = "finance"
 		case strings.Contains(bestMajor, "med"), strings.Contains(bestMajor, "health"), strings.Contains(bestMajor, "nurs"):
 			sectorID = "healthcare"
+			trackID = "medicine"
 		case strings.Contains(bestMajor, "law"), strings.Contains(bestMajor, "legal"):
 			sectorID = "legal"
+			trackID = "law"
 		case strings.Contains(bestMajor, "sci"), strings.Contains(bestMajor, "bio"), strings.Contains(bestMajor, "phys"), strings.Contains(bestMajor, "chem"):
-			sectorID = "science"
+			sectorID = "tech"
+			trackID = "science"
 		default:
 			sectorID = "consumer"
+			trackID = "consumer"
 		}
 	}
-	return qualTier, hasLocalDeg, sectorID, peakRung
+	return qualTier, hasLocalDeg, sectorID, trackID, peakRung
 }
 
 type applyVisaPlan struct {
@@ -387,7 +397,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		car, _, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
 		edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 		rep := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:reputation", actor.BaseStats["core:stat:reputation"], -100, 100, true)
-		qTier, hasLocDeg, secID, peakRung := inferVisaQualAndSector(pc, car, edu, iso)
+		qTier, hasLocDeg, secID, trkID, peakRung := inferVisaQualAndSector(pc, car, edu, iso)
 		if qTier < 1 {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusPrereq,
@@ -417,6 +427,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			SanctionRisk:     resCC.SanctionRisk,
 			VisaCrimStrict:   langProf.VisaCriminalStrictness,
 			SectorID:         sectorID,
+			TrackID:          trkID,
 			PassportBoost:    passBoost,
 			HasPostStudyWork: av != nil && av.Kind == modern.VisaPostStudyWork,
 			CriminalRecord:   pc.CriminalRecord,

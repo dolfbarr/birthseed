@@ -131,6 +131,7 @@ func checkWorldDataZeroDrift(b *LoadedBundle, snap WorldDataSyncSnapshot) error 
 	errs = append(errs, checkSyncCardinality(b, snap, activeCountries, citiesByCountry, activeCities)...)
 	errs = append(errs, checkSyncCoreCountries(b, byISO)...)
 	errs = append(errs, checkSyncCoreCities(b, cityByID)...)
+	errs = append(errs, checkSyncMNCFootprintCities(b, cityByID)...)
 	errs = append(errs, checkSyncAuthenticCities(snap.Cities, byISO)...)
 	errs = append(errs, checkSyncV3Invariants(snap)...)
 	errs = append(errs, checkSyncDigest(snap)...)
@@ -425,6 +426,21 @@ func checkSyncV3Invariants(snap WorldDataSyncSnapshot) []string {
 	}
 	if !hasPew || !hasWVS || !hasWHO {
 		errs = append(errs, fmt.Sprintf("missing mandatory open-data attributions pew_grl=%v wvs_wave7=%v who_gisah=%v", hasPew, hasWVS, hasWHO))
+	}
+	return errs
+}
+
+func checkSyncMNCFootprintCities(b *LoadedBundle, cityByID map[string]WorldDataSyncCity) []string {
+	if b == nil {
+		return nil
+	}
+	var errs []string
+	for _, m := range b.MNCList() {
+		for _, cID := range m.FootprintCities {
+			if _, ok := cityByID[cID]; !ok {
+				errs = append(errs, fmt.Sprintf("mnc %s footprint_city %q missing from worlddata cities", m.ID, cID))
+			}
+		}
 	}
 	return errs
 }

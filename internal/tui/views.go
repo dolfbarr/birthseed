@@ -121,37 +121,50 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 			break
 		}
 	}
-	var easyBtn, buyBtn, sellBtn, bondBtn, tenorBtn, sellBondBtn string
+	buySz := m.marketBuyPresetLabel(ru)
+	var easyBtn, buyBtn, sizeBtn, sellBtn, autoBtn, bondBtn, tenorBtn, sellBondBtn string
 	sep := "  "
 	if compact {
 		sep = " "
 		easyBtn = pickLang(ru, "[M: Easy]", "[M: Прост.]")
-		buyBtn = pickLang(ru, "[B: Buy]", "[B: Куп.]")
+		buyBtn = fmt.Sprintf(pickLang(ru, "[B: Buy %s]", "[B: Куп. %s]"), buySz)
+		sizeBtn = "[Z]"
 		sellBtn = pickLang(ru, "[S: Sell]", "[S: Прод.]")
+		autoBtn = "[A]"
 		bondBtn = pickLang(ru, "[O: Bond]", "[O: Обл.]")
 		tenorBtn = fmt.Sprintf("[T: %s]", tenorLbl)
 		sellBondBtn = pickLang(ru, "[X: SellB]", "[X: Пр.обл]")
 	} else {
 		easyBtn = pickLang(ru, "[M: Easy Mode]", "[M: Простой режим]")
-		buyBtn = pickLang(ru, "[B: Buy 1]", "[B: Купить 1]")
-		sellBtn = pickLang(ru, "[S: Sell 1]", "[S: Продать 1]")
+		buyBtn = fmt.Sprintf(pickLang(ru, "[B: Buy %s]", "[B: Купить %s]"), buySz)
+		sizeBtn = pickLang(ru, "[Z: Size]", "[Z: Объём]")
+		sellBtn = pickLang(ru, "[S: Sell]", "[S: Продать]")
+		autoBtn = pickLang(ru, "[A: Auto]", "[A: Авто]")
 		bondBtn = pickLang(ru, "[O: Buy Bond]", "[O: Купить обл.]")
 		tenorBtn = fmt.Sprintf("[T: %s]", tenorLbl)
 		sellBondBtn = pickLang(ru, "[X: Sell Bond]", "[X: Прод. обл.]")
 	}
-	if totalWideW := ansi.StringWidth(easyBtn) + ansi.StringWidth(buyBtn) + ansi.StringWidth(sellBtn) + ansi.StringWidth(bondBtn) + ansi.StringWidth(tenorBtn) + ansi.StringWidth(sellBondBtn) + 10; !compact && totalWideW > width {
+	if totalWideW := ansi.StringWidth(easyBtn) + ansi.StringWidth(buyBtn) + ansi.StringWidth(sizeBtn) + ansi.StringWidth(sellBtn) + ansi.StringWidth(autoBtn) + ansi.StringWidth(bondBtn) + ansi.StringWidth(tenorBtn) + ansi.StringWidth(sellBondBtn) + 14; !compact && totalWideW > width {
 		sep = " "
-		if ansi.StringWidth(easyBtn)+ansi.StringWidth(buyBtn)+ansi.StringWidth(sellBtn)+ansi.StringWidth(bondBtn)+ansi.StringWidth(tenorBtn)+ansi.StringWidth(sellBondBtn)+5 > width {
+		if ansi.StringWidth(easyBtn)+ansi.StringWidth(buyBtn)+ansi.StringWidth(sizeBtn)+ansi.StringWidth(sellBtn)+ansi.StringWidth(autoBtn)+ansi.StringWidth(bondBtn)+ansi.StringWidth(tenorBtn)+ansi.StringWidth(sellBondBtn)+7 > width {
 			easyBtn = pickLang(ru, "[M: Easy]", "[M: Прост.]")
-			buyBtn = pickLang(ru, "[B: Buy]", "[B: Куп.]")
+			buyBtn = fmt.Sprintf(pickLang(ru, "[B: Buy %s]", "[B: Куп.%s]"), buySz)
+			sizeBtn = "[Z]"
 			sellBtn = pickLang(ru, "[S: Sell]", "[S: Прод.]")
+			autoBtn = "[A]"
 			bondBtn = pickLang(ru, "[O: Bond]", "[O: Обл.]")
 			sellBondBtn = pickLang(ru, "[X: SellB]", "[X: Пр.обл]")
 		}
 	}
-	canSellSelected := m.MarketCursor < len(mkts.Equities) && mkts.Equities[m.MarketCursor].OwnedMillis > 0
+	var hasAnyEquity bool
+	for _, eq := range mkts.Equities {
+		if eq.OwnedMillis > 0 {
+			hasAnyEquity = true
+			break
+		}
+	}
 	sellStyle := m.Theme.Locked
-	if canSellSelected {
+	if hasAnyEquity {
 		sellStyle = m.Theme.Warning
 	} else {
 		sellBtn = disabledBtnLabel(sellBtn)
@@ -165,7 +178,9 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 	hint := ClampLine(
 		m.Theme.Badge.Render(easyBtn)+sep+
 			m.Theme.Positive.Render(buyBtn)+sep+
+			m.Theme.Muted.Render(sizeBtn)+sep+
 			sellStyle.Render(sellBtn)+sep+
+			m.Theme.Badge.Render(autoBtn)+sep+
 			m.Theme.Badge.Render(bondBtn)+sep+
 			m.Theme.Positive.Render(tenorBtn)+sep+
 			sellBondStyle.Render(sellBondBtn),
@@ -183,14 +198,26 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 		return cmd
 	})
 	bx += bw + sepW
+	zw := ansi.StringWidth(sizeBtn)
+	m.addHit(bx, topY, bx+zw-1, topY, func(mod *Model) tea.Cmd {
+		_, cmd := mod.handleMarketsKey("z")
+		return cmd
+	})
+	bx += zw + sepW
 	sw := ansi.StringWidth(sellBtn)
-	if canSellSelected {
+	if hasAnyEquity {
 		m.addHit(bx, topY, bx+sw-1, topY, func(mod *Model) tea.Cmd {
 			_, cmd := mod.handleMarketsKey("s")
 			return cmd
 		})
 	}
 	bx += sw + sepW
+	aw := ansi.StringWidth(autoBtn)
+	m.addHit(bx, topY, bx+aw-1, topY, func(mod *Model) tea.Cmd {
+		_, cmd := mod.handleMarketsKey("a")
+		return cmd
+	})
+	bx += aw + sepW
 	ow := ansi.StringWidth(bondBtn)
 	m.addHit(bx, topY, bx+ow-1, topY, func(mod *Model) tea.Cmd {
 		_, cmd := mod.handleMarketsKey("o")
@@ -213,20 +240,49 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 
 	panelH := maxInt(bodyHeight-1, 8)
 	buildEquities := func(innerW, innerH int) ([]string, []clickRegion, int, int) {
+		visEq := m.visibleMarketEquities(mkts)
+		secPill := fmt.Sprintf("[H: %s]", TruncateTail(m.marketSectorFilterLabel(ru), maxInt(innerW/4, 8), m.Theme.ASCII))
+		sortPill := fmt.Sprintf("[Y: %s]", m.marketSortLabel(ru))
+		toolsPlain := secPill + " " + sortPill
+		toolsW := ansi.StringWidth(toolsPlain)
 		titleLine := m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.markets.equities"), innerW, m.Theme.ASCII))
-		hasPinnedFooter := innerH >= 11 && len(mkts.Equities) > 0
+		if innerW >= toolsW+10 {
+			titleLine = joinLeftRightOpt(
+				m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.markets.equities"), maxInt(innerW-toolsW-1, 8), m.Theme.ASCII)),
+				m.Theme.Badge.Render(secPill)+" "+m.Theme.Muted.Render(sortPill),
+				innerW,
+				m.Theme.ASCII,
+			)
+			secW := ansi.StringWidth(secPill)
+			sortW := ansi.StringWidth(sortPill)
+			secX := 2 + innerW - toolsW
+			sortX := secX + secW + 1
+			titleY := topY + 2
+			m.addHit(secX, titleY, minInt(secX+secW-1, 2+innerW-1), titleY, func(mod *Model) tea.Cmd {
+				_, cmd := mod.handleMarketsKey("h")
+				return cmd
+			})
+			m.addHit(sortX, titleY, minInt(sortX+sortW-1, 2+innerW-1), titleY, func(mod *Model) tea.Cmd {
+				_, cmd := mod.handleMarketsKey("y")
+				return cmd
+			})
+		}
+		hasPinnedFooter := innerH >= 11 && len(visEq) > 0
 		footerH := 0
 		if hasPinnedFooter {
 			footerH = 4
 		}
 		bodyH := maxInt(innerH-1-footerH, 3)
-		if len(mkts.Equities) > 0 {
-			m.MarketCursor = clampInt(m.MarketCursor, 0, len(mkts.Equities)-1)
+		if len(visEq) > 0 {
+			m.MarketCursor = clampInt(m.MarketCursor, 0, len(visEq)-1)
 		} else {
 			m.MarketCursor = 0
 		}
 
 		renderEqTable := func(w int) ([]string, []PaneHit) {
+			if len(visEq) == 0 {
+				return WrapStyledLines(pickLang(ru, "No equities match sector filter [H].", "Нет акций в выбранном секторе [H]."), w, m.Theme.Muted), nil
+			}
 			sparkW := 10
 			if w < 54 {
 				sparkW = 8
@@ -242,8 +298,8 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 				deltaHdr,
 				pickLang(ru, "Qty", "Шт."),
 			}
-			rows := make([][]string, len(mkts.Equities))
-			for i, eq := range mkts.Equities {
+			rows := make([][]string, len(visEq))
+			for i, eq := range visEq {
 				prefix := "  "
 				if !m.MarketsFocusBonds && i == m.MarketCursor {
 					prefix = "> "
@@ -267,8 +323,8 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 				if !m.MarketsFocusBonds && row == m.MarketCursor {
 					return m.Theme.Selected
 				}
-				if row >= 0 && row < len(mkts.Equities) {
-					d := mkts.Equities[row].DeltaPct
+				if row >= 0 && row < len(visEq) {
+					d := visEq[row].DeltaPct
 					if col == 2 || col == 3 {
 						if d > 0.05 {
 							return m.Theme.Positive
@@ -290,7 +346,7 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 			tLines := strings.Split(tbl, "\n")
 			var hits []PaneHit
 			if w >= 32 {
-				for i := range mkts.Equities {
+				for i := range visEq {
 					lineIdx := 2 + i
 					if lineIdx < len(tLines) {
 						idxCopy := i
@@ -314,7 +370,7 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 		}
 		reqOff := m.paneOffset("markets_equities")
 		targetLine := 2 + m.MarketCursor
-		if !m.MarketsFocusBonds && innerW >= 32 && len(mkts.Equities) > 0 && bodyH > 2 {
+		if !m.MarketsFocusBonds && innerW >= 32 && len(visEq) > 0 && bodyH > 2 {
 			reqOff = m.ensureCursorVisible("markets_equities", m.MarketCursor, targetLine, targetLine, bodyH)
 		}
 		rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
@@ -330,7 +386,7 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 		out := append([]string{titleLine}, strings.Split(rendered, "\n")...)
 		if hasPinnedFooter {
 			ch := m.cachedCharacter()
-			eq := mkts.Equities[m.MarketCursor]
+			eq := visEq[m.MarketCursor]
 			posStyle := m.Theme.Muted
 			posValStr := fmt.Sprintf("0 (%s)", m.formatMoney(0, eq.Currency))
 			if eq.OwnedMillis > 0 {
@@ -390,7 +446,9 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 			default:
 				line3 = ClampLine(
 					m.Theme.Label.Render(pickLang(ru, "Auto-Invest: ", "Автоинвест: "))+
-						m.Theme.Badge.Render(autoInvestLabel(m.AutoInvestMode, ru)),
+						m.Theme.Badge.Render(m.autoInvestRuleSummary(ru))+
+						m.Theme.Label.Render(pickLang(ru, " · Size: ", " · Объём: "))+
+						m.Theme.Value.Render(buySz),
 					innerW,
 				)
 			}
@@ -800,7 +858,7 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	canEnroll := ch.EnrolledDegree == ""
 	canRetire := ch.AgeYears >= 55
 
-	var jobsBtn, degBtn, licBtn, lifeBtn, penBtn, colaBtn, unionBtn, resignBtn, retBtn string
+	var jobsBtn, degBtn, licBtn, lifeBtn, penBtn, resBtn, hobBtn, colaBtn, unionBtn, resignBtn, retBtn string
 	sep := "  "
 	if compact {
 		sep = " "
@@ -815,6 +873,8 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 		licBtn = pickLang(ru, "[L: Certs]", "[L: Лиц.]")
 		lifeBtn = pickLang(ru, "[S: Life]", "[S: Быт]")
 		penBtn = pickLang(ru, "[P:Pen]", "[P:Пен]")
+		resBtn = pickLang(ru, "[Y:Sci]", "[Y:Нау]")
+		hobBtn = pickLang(ru, "[O:Hob]", "[O:Хоб]")
 		if ch.Employed {
 			colaBtn = pickLang(ru, "[N: COLA]", "[N: Индекс.]")
 		}
@@ -839,6 +899,8 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 		licBtn = m.tr("ui.career.licenses_btn")
 		lifeBtn = pickLang(ru, "[S: Lifestyle]", "[S: Уровень жизни]")
 		penBtn = "[" + m.tr("ui.career.pension_btn") + "]"
+		resBtn = pickLang(ru, "[Y: Research]", "[Y: Наука]")
+		hobBtn = pickLang(ru, "[O: Hobbies]", "[O: Хобби]")
 		if ch.Employed {
 			colaBtn = pickLang(ru, "[N: COLA Raise]", "[N: Индексация]")
 		}
@@ -908,6 +970,10 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	if retBtn != "" {
 		btns = append(btns, actionBtn{retBtn, "x", retStyle, canRetire})
 	}
+	btns = append(btns,
+		actionBtn{resBtn, "y", m.Theme.Badge, true},
+		actionBtn{hobBtn, "o", m.Theme.Badge, true},
+	)
 	rowWidth := func(sepLen int) int {
 		if len(btns) == 0 {
 			return 0
@@ -929,6 +995,10 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 					btns[idx].text = pickLang(ru, "[S: Life]", "[S: Быт]")
 				case "p":
 					btns[idx].text = pickLang(ru, "[P:Pen]", "[P:Пен]")
+				case "y":
+					btns[idx].text = pickLang(ru, "[Y:Sci]", "[Y:Нау]")
+				case "o":
+					btns[idx].text = pickLang(ru, "[O:Hob]", "[O:Хоб]")
 				}
 			}
 		}
@@ -1205,13 +1275,14 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	visasBtn := m.tr("ui.world.visas_btn")
 	ictBtn := m.tr("ui.world.btn_ict")
 	civicBtn := m.tr("ui.world.btn_civic")
+	lobbyBtn := pickLang(ru, "[Y: Lobby]", "[Y: Лобби]")
 	forkBtn := pickLang(ru, "[K: Fork]", "[K: Ветка]")
 	diffBtn := pickLang(ru, "[D: Compare]", "[D: Сравнить]")
 	sep := "  "
 	calcW := func(s string) int { return ansi.StringWidth(s) }
 	rowWidth := func(sepLen int) int {
-		n := 5
-		wSum := calcW(searchBtn) + calcW(moveBtn) + calcW(buyREBtn) + calcW(visasBtn) + calcW(ictBtn) + calcW(civicBtn)
+		n := 6
+		wSum := calcW(searchBtn) + calcW(moveBtn) + calcW(buyREBtn) + calcW(visasBtn) + calcW(ictBtn) + calcW(civicBtn) + calcW(lobbyBtn)
 		if m.IsSandboxMode() {
 			n += 2
 			wSum += calcW(forkBtn) + calcW(diffBtn)
@@ -1224,6 +1295,7 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 			searchBtn = pickLang(ru, "[G: Cities]", "[G: Города]")
 			buyREBtn = pickLang(ru, "[M: RE]", "[M: Дом]")
 			ictBtn = "[T: ICT]"
+			lobbyBtn = pickLang(ru, "[Y: Lob]", "[Y: Лоб]")
 			forkBtn = pickLang(ru, "[K:Fk]", "[K:Вт]")
 			diffBtn = pickLang(ru, "[D:Df]", "[D:Ср]")
 		}
@@ -1236,6 +1308,7 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 		visasBtn = pickLang(ru, "[V:Visa]", "[V:Визы]")
 		ictBtn = "[T:ICT]"
 		civicBtn = pickLang(ru, "[O:Civ]", "[O:Гос]")
+		lobbyBtn = pickLang(ru, "[Y:Lob]", "[Y:Лоб]")
 		forkBtn = pickLang(ru, "[K:Fk]", "[K:Вт]")
 		diffBtn = pickLang(ru, "[D:Df]", "[D:Ср]")
 	}
@@ -1256,9 +1329,9 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	}
 	var bar string
 	if m.IsSandboxMode() {
-		bar = m.Theme.Badge.Render(searchBtn) + sep + moveStyle.Render(moveBtn) + sep + m.Theme.Badge.Render(buyREBtn) + sep + m.Theme.Badge.Render(visasBtn) + sep + ictStyle.Render(ictBtn) + sep + m.Theme.Badge.Render(civicBtn) + sep + m.Theme.Badge.Render(forkBtn) + sep + m.Theme.Muted.Render(diffBtn)
+		bar = m.Theme.Badge.Render(searchBtn) + sep + moveStyle.Render(moveBtn) + sep + m.Theme.Badge.Render(buyREBtn) + sep + m.Theme.Badge.Render(visasBtn) + sep + ictStyle.Render(ictBtn) + sep + m.Theme.Badge.Render(civicBtn) + sep + m.Theme.Badge.Render(lobbyBtn) + sep + m.Theme.Badge.Render(forkBtn) + sep + m.Theme.Muted.Render(diffBtn)
 	} else {
-		bar = m.Theme.Badge.Render(searchBtn) + sep + moveStyle.Render(moveBtn) + sep + m.Theme.Badge.Render(buyREBtn) + sep + m.Theme.Badge.Render(visasBtn) + sep + ictStyle.Render(ictBtn) + sep + m.Theme.Badge.Render(civicBtn)
+		bar = m.Theme.Badge.Render(searchBtn) + sep + moveStyle.Render(moveBtn) + sep + m.Theme.Badge.Render(buyREBtn) + sep + m.Theme.Badge.Render(visasBtn) + sep + ictStyle.Render(ictBtn) + sep + m.Theme.Badge.Render(civicBtn) + sep + m.Theme.Badge.Render(lobbyBtn)
 	}
 	hint := ClampLine(bar, width)
 
@@ -1294,8 +1367,13 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	if ax < width {
 		m.addHit(ax, topY, minInt(ax+cw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleWorldKey("o"); return cmd })
 	}
+	ax += cw + sepW
+	lw := ansi.StringWidth(lobbyBtn)
+	if ax < width {
+		m.addHit(ax, topY, minInt(ax+lw-1, width-1), topY, func(mod *Model) tea.Cmd { _, cmd := mod.handleWorldKey("y"); return cmd })
+	}
 	if m.IsSandboxMode() {
-		ax += cw + sepW
+		ax += lw + sepW
 		fw := ansi.StringWidth(forkBtn)
 		if ax < width {
 			m.addHit(ax, topY, minInt(ax+fw-1, width-1), topY, func(mod *Model) tea.Cmd { mod.ForkTimeline(); return nil })

@@ -109,13 +109,23 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 		m.ShowCreditModal = false
 		m.CreditNotice = ""
 		return m, m.queuePreview(env)
+	case "z":
+		m.CreditPrepayPresetIdx = (m.CreditPrepayPresetIdx + 1) % 4
+		m.CreditNotice = ""
+		return m, nil
+	case "1", "2", "3", "4":
+		m.CreditPrepayPresetIdx = int(key[0] - '1')
+		m.CreditNotice = ""
+		return m, nil
 	case "p":
 		if len(loans) == 0 {
 			m.CreditNotice = pickLang(ru, "No active loan to prepay.", "Нет активного займа для досрочного погашения.")
 			return m, nil
 		}
 		sel := loans[m.CreditCursor]
-		pay := sel.RemainingPrincipal / 10
+		pcts := [4]kernel.Amount{10, 25, 50, 100}
+		pct := pcts[clampInt(m.CreditPrepayPresetIdx, 0, 3)]
+		pay := (sel.RemainingPrincipal * pct) / 100
 		if pay < 10_000 {
 			pay = sel.RemainingPrincipal
 		}
@@ -431,8 +441,11 @@ func (m *Model) RenderCreditModal(width, height int) string {
 			pickLang(ru, "Choose an action below to preview & confirm.", "Выберите действие ниже для предпросмотра."), innerW)))
 	}
 
+	pcts := [4]int{10, 25, 50, 100}
+	prePct := pcts[clampInt(m.CreditPrepayPresetIdx, 0, 3)]
 	refiBtn := pickLang(ru, "[R: Refinance]", "[R: Рефинанс.]")
-	preBtn := pickLang(ru, "[P: Prepay 10%]", "[P: Погасить 10%]")
+	preBtn := fmt.Sprintf(pickLang(ru, "[P: Prepay %d%%]", "[P: Погасить %d%%]"), prePct)
+	sizeBtn := fmt.Sprintf("[Z: %d%%]", prePct)
 	drawBtn := pickLang(ru, "[D: Draw Line]", "[D: Взять с линии]")
 	repBtn := pickLang(ru, "[Y: Repay Line]", "[Y: Погасить линию]")
 	sbDrawBtn := pickLang(ru, "[S: Draw SBLOC]", "[S: Залог+]")
@@ -440,7 +453,8 @@ func (m *Model) RenderCreditModal(width, height int) string {
 	closeBtn := pickLang(ru, "[Esc]", "[Esc]")
 	if compact {
 		refiBtn = pickLang(ru, "[R:Refi]", "[R:Реф.]")
-		preBtn = pickLang(ru, "[P:Prepay]", "[P:Погас.]")
+		preBtn = fmt.Sprintf(pickLang(ru, "[P:%d%%]", "[P:%d%%]"), prePct)
+		sizeBtn = "[Z]"
 		drawBtn = pickLang(ru, "[D:Draw]", "[D:Снять]")
 		repBtn = pickLang(ru, "[Y:Repay]", "[Y:Линия]")
 		sbDrawBtn = pickLang(ru, "[S:SBLOC+]", "[S:Залог+]")
@@ -473,6 +487,7 @@ func (m *Model) RenderCreditModal(width, height int) string {
 	} else {
 		addActTo(btnRelY, &barStrs, &bx, preBtn, m.Theme.Locked, "p")
 	}
+	addActTo(btnRelY, &barStrs, &bx, sizeBtn, m.Theme.Muted, "z")
 	if ch.CreditLineLimitLocal > ch.CreditLineUsedLocal && ch.BankruptMonthsLeft == 0 {
 		addActTo(btnRelY, &barStrs, &bx, drawBtn, m.Theme.Badge, "d")
 	} else {

@@ -266,6 +266,7 @@ func (s *System) tickSchemaV3Disasters(ctx *kernel.TickContext) {
 					actor.BaseStats[statHealth] = 0
 					actor.Alive = false
 					pc.DeathCauseKey = modern.DeathCauseNaturalDisaster
+					pc.DeathTick = ws.Clock.Tick
 					pcDirty = true
 					ws.Modifiers.RemoveByID(fmt.Sprintf("acute_eff:%d", actor.ID))
 					ws.Modifiers.RemoveByID(fmt.Sprintf("injury_eff:%d", actor.ID))

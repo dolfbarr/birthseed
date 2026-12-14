@@ -209,7 +209,7 @@ func (s *System) tryAnnualPromotion(
 				return false
 			}
 			if nextDef.MajorGateMode == modern.MajorGateHard {
-				mm := modern.EvaluateCareerMajorMatch(nextDef, pc.EarnedDegrees, pc.Degrees, workISO3, hasMeister)
+				mm := modern.EvaluateCareerMajorMatchWithFaculties(nextDef, pc.EarnedDegrees, pc.Degrees, workISO3, hasMeister, s.facultyList)
 				if mm.HardBlocked {
 					return false
 				}
@@ -466,7 +466,7 @@ func (s *System) tickJobSearchAndInterviews(
 	if tCtryEnt != nil {
 		unemp = tCtryEnt.BaseStats["modern:stat:unemployment"]
 	}
-	mm := modern.EvaluateCareerMajorMatch(cand, pc.EarnedDegrees, pc.Degrees, tCC.ISO3, hasMeister)
+	mm := modern.EvaluateCareerMajorMatchWithFaculties(cand, pc.EarnedDegrees, pc.Degrees, tCC.ISO3, hasMeister, s.facultyList)
 	expMatch := modern.EvaluateCareerExperienceMatch(cand, pc.CareerHistory, career, pc.EarnedDegrees, pc.Degrees, activeTags, tCC.ISO3, hasMeister, ws.Clock.Tick)
 	netScore := modern.ComputeDomainNetworkScore(ws, ent.ID, "career", cand.SectorID, targetCityID)
 	netInviteDelta := math.Min(0.12, netScore*0.12)
@@ -490,7 +490,7 @@ func (s *System) tickJobSearchAndInterviews(
 	if pc.HousingMode == modern.HousingEmergency {
 		housingDelta = -0.12 + math.Min(0.08, (modern.CrisisRecoveryMultiplier(pc.CrisisAdaptation)-1.0)*0.06)
 	}
-	_, crimLogDelta := modern.EvaluateCriminalCareerImpact(pc.CriminalRecord, cand.SectorID, cand.Rung, prisonEdu)
+	_, crimLogDelta := modern.EvaluateCriminalCareerImpactForTrack(pc.CriminalRecord, cand.SectorID, cand.TrackID, cand.Rung, prisonEdu)
 	crimInviteDelta := crimLogDelta * 0.25
 	if uniDelta := modern.UniTierHiringDeltaForWorkISO(pc.EarnedDegrees, cand.Rung, tCC.ISO3); uniDelta != 0 || itemInviteDelta != 0 || netInviteDelta > 0 || unionDelta > 0 || housingDelta != 0 || crimInviteDelta != 0 {
 		pInvite = math.Max(0.08, math.Min(0.85, pInvite+uniDelta+itemInviteDelta+netInviteDelta+unionDelta+housingDelta+crimInviteDelta))
@@ -580,7 +580,7 @@ func (s *System) pickInterviewCandidate(
 		if c.RequiredDegree != "" && !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, c.RequiredDegree, "", workISO3, hasMeister) {
 			continue
 		}
-		mm := modern.EvaluateCareerMajorMatch(c, pc.EarnedDegrees, pc.Degrees, workISO3, hasMeister)
+		mm := modern.EvaluateCareerMajorMatchWithFaculties(c, pc.EarnedDegrees, pc.Degrees, workISO3, hasMeister, s.facultyList)
 		if mm.HardBlocked {
 			continue
 		}
@@ -590,7 +590,7 @@ func (s *System) pickInterviewCandidate(
 		if c.MinEducation > edu+18 {
 			continue
 		}
-		if crimBlocked, _ := modern.EvaluateCriminalCareerImpact(pc.CriminalRecord, c.SectorID, c.Rung, prisonEdu); crimBlocked {
+		if crimBlocked, _ := modern.EvaluateCriminalCareerImpactForTrack(pc.CriminalRecord, c.SectorID, c.TrackID, c.Rung, prisonEdu); crimBlocked {
 			continue
 		}
 		broad = append(broad, c)

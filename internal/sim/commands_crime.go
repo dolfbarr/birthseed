@@ -1828,6 +1828,7 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 		if fatal {
 			actor.Alive = false
 			pc.DeathCauseKey = modern.DeathCauseSyndicateRetaliation
+			pc.DeathTick = ws.Clock.Tick
 			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 			cause := kernel.NewTextRef("modern.death_cause."+modern.DeathCauseSyndicateRetaliation, nil)
 			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.death", map[string]kernel.ParamValue{

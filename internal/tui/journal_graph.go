@@ -70,12 +70,13 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 		// Synthesize a single current point so newly born characters always have a valid graph.
 		hud := m.cachedHUD()
 		pts = []modern.JournalPoint{{
-			Tick:      hud.Tick,
-			AgeYears:  hud.AgeYears,
-			Health:    hud.Health,
-			Stress:    hud.Stress,
-			Education: hud.Education,
-			CashUSD:   hud.NetWorthUSD,
+			Tick:        hud.Tick,
+			AgeYears:    hud.AgeYears,
+			Health:      hud.Health,
+			Stress:      hud.Stress,
+			Education:   hud.Education,
+			CashUSD:     hud.NetWorthUSD,
+			NetWorthUSD: hud.NetWorthUSD,
 		}}
 	}
 	m.GraphCursor = clampInt(m.GraphCursor, 0, len(pts)-1)
@@ -99,7 +100,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 		healthVals[i] = kernel.Amount(p.Health * 100)
 		stressVals[i] = kernel.Amount(p.Stress * 100)
 		eduVals[i] = kernel.Amount(p.Education * 100)
-		cashVals[i] = p.CashUSD
+		cashVals[i] = p.EffectiveNetWorthUSD()
 	}
 
 	lblW := 14
@@ -112,7 +113,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 		if ru {
 			lbl = ruLbl
 		}
-		bar := renderFixedRangeSpark(vals, chartW, m.Theme.ASCII, enLbl != "Cash")
+		bar := renderFixedRangeSpark(vals, chartW, m.Theme.ASCII, enLbl != "Net Worth")
 		return m.Theme.ClampLine(
 			m.Theme.Label.Render(m.Theme.FitWidth(lbl, lblW))+" "+style.Render(bar)+"  "+m.Theme.Value.Render(m.Theme.FitWidth(curText, valW)),
 			innerW,
@@ -126,12 +127,13 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	markerLine := m.Theme.Label.Render(m.Theme.FitWidth(pickLang(ru, "Period", "Период"), lblW)) + " " + m.Theme.Badge.Render(m.Theme.FitWidth(markerStr, chartW))
 
 	dateStr := m.Engine.State.Clock.FormatLang(selPt.Tick, m.Lang)
+	nwText := m.formatMoney(selPt.EffectiveNetWorthUSD(), kernel.ReserveCurrency)
 	cashText := m.formatMoney(selPt.CashUSD, kernel.ReserveCurrency)
-	snapSummary := fmt.Sprintf("%s  ·  Age %d  ·  Health %.0f  ·  Stress %.0f  ·  Education %.0f  ·  Cash %s",
-		dateStr, selPt.AgeYears, selPt.Health, selPt.Stress, selPt.Education, cashText)
+	snapSummary := fmt.Sprintf("%s  ·  Age %d  ·  Health %.0f  ·  Stress %.0f  ·  Net Worth %s  ·  Cash %s",
+		dateStr, selPt.AgeYears, selPt.Health, selPt.Stress, nwText, cashText)
 	if ru {
-		snapSummary = fmt.Sprintf("%s  ·  Возраст %d  ·  Здоровье %.0f  ·  Стресс %.0f  ·  Образование %.0f  ·  Деньги %s",
-			dateStr, selPt.AgeYears, selPt.Health, selPt.Stress, selPt.Education, cashText)
+		snapSummary = fmt.Sprintf("%s  ·  Возраст %d  ·  Здоровье %.0f  ·  Стресс %.0f  ·  Капитал %s  ·  Нал. %s",
+			dateStr, selPt.AgeYears, selPt.Health, selPt.Stress, nwText, cashText)
 	}
 
 	// Filter personal chronicle entries around the selected period (+/- 6 months window).
@@ -170,7 +172,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 		makeSeriesLine("Health", "Здоровье", healthVals, fmt.Sprintf("%.0f / 100", selPt.Health), m.Theme.Positive),
 		makeSeriesLine("Stress", "Стресс", stressVals, fmt.Sprintf("%.0f / 100", selPt.Stress), m.Theme.Warning),
 		makeSeriesLine("Education", "Образование", eduVals, fmt.Sprintf("%.0f / 100", selPt.Education), m.Theme.Badge),
-		makeSeriesLine("Cash", "Накопления", cashVals, cashText, m.Theme.Value),
+		makeSeriesLine("Net Worth", "Капитал", cashVals, nwText, m.Theme.Value),
 		markerLine,
 		rule,
 	}

@@ -371,6 +371,12 @@ strings:
     text: "Markets Default View"
   ui.settings.autoinvest:
     text: "Monthly Auto-Invest"
+  ui.settings.autoinvest_basis:
+    text: "Auto-Invest Basis"
+  ui.settings.autoinvest_pct:
+    text: "Auto-Invest Rate"
+  ui.settings.autoinvest_reserve:
+    text: "Cash Reserve Floor"
   ui.settings.log:
     text: "Debug Run Log"
   ui.settings.autopilot_default:

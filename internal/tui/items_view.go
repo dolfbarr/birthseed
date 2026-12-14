@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"worldline/internal/config"
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
@@ -142,6 +143,14 @@ func localizedItemSlot(slot string, ru bool) string {
 		return pickLang(ru, "Security Detail", "Личная охрана")
 	case "wealth_manager":
 		return pickLang(ru, "Wealth Manager", "Управляющий капиталом")
+	case "martial_arts_gear":
+		return pickLang(ru, "Martial Arts Gear", "Экипировка единоборств")
+	case "camera_gear":
+		return pickLang(ru, "Photography Gear", "Фототехника")
+	case "garden_gear":
+		return pickLang(ru, "Garden & Greenhouse", "Сад и теплица")
+	case "sailing_craft":
+		return pickLang(ru, "Sailing Craft", "Парусное судно")
 	default:
 		return slot
 	}
@@ -758,7 +767,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 // with a one-click [M: Pro Manual] switch for advanced traders.
 func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int, compact bool, topY int, ru bool) string {
 	proBtn := fmt.Sprintf(pickLang(ru, "[M: Pro Manual (%d Markets)]", "[M: Профи-режим (%d рынков)]"), len(mkts.Equities))
-	autoLbl := fmt.Sprintf("[A: %s: %s]", pickLang(ru, "Auto-Invest", "Автоинвест"), autoInvestLabel(m.AutoInvestMode, ru))
+	autoLbl := fmt.Sprintf("[A: %s: %s]", pickLang(ru, "Auto-Invest", "Автоинвест"), m.autoInvestRuleSummary(ru))
 	sellBtn := pickLang(ru, "[S: Sell Holding]", "[S: Продать актив]")
 
 	var barParts []string
@@ -771,7 +780,7 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 	}
 	addBtn(proBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { mod.ProMarketsMode = true; return nil })
 	addBtn(autoLbl, m.Theme.Positive, func(mod *Model) tea.Cmd {
-		mod.AutoInvestMode = (mod.AutoInvestMode + 1) % 4
+		mod.OpenAutoInvestModal()
 		return nil
 	})
 	hasHoldings := false
@@ -822,6 +831,7 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 			var b []string
 			if innerH > 10 {
 				b = append(b, WrapStyledLines(fmt.Sprintf(pickLang(ru, "Simple guided options. Switch to Pro Manual [M] for all %d markets.", "Простые фонды. Нажмите [M] для ручной торговли по всем %d рынкам."), len(mkts.Equities)), w, m.Theme.Muted)...)
+				b = append(b, WrapStyledLines(pickLang(ru, "Auto-Invest: ", "Автоинвест: ")+m.autoInvestRuleSummary(ru), w, m.Theme.Badge)...)
 				b = append(b, "")
 			}
 			var hits []PaneHit
@@ -1017,14 +1027,38 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 func autoInvestLabel(mode int, ru bool) string {
 	switch mode {
 	case 1:
-		return pickLang(ru, "Safe Bonds (15%)", "Облигации (15%)")
+		return pickLang(ru, "Safe Bonds", "Облигации")
 	case 2:
-		return pickLang(ru, "Index Fund (15%)", "Индекс (15%)")
+		return pickLang(ru, "Index Fund", "Индекс")
 	case 3:
-		return pickLang(ru, "Tech Growth (15%)", "Технологии (15%)")
+		return pickLang(ru, "Tech Growth", "Технологии")
+	case 4:
+		return pickLang(ru, "Balanced 50/50", "Баланс 50/50")
 	default:
 		return pickLang(ru, "Off", "Выкл")
 	}
+}
+
+func (m *Model) autoInvestRuleSummary(ru bool) string {
+	mode := clampInt(m.AutoInvestMode, 0, 4)
+	if mode == 0 {
+		return pickLang(ru, "Off", "Выкл")
+	}
+	defCfg := config.Default()
+	pct := m.AutoInvestPct
+	if pct <= 0 {
+		pct = defCfg.AutoInvestPct
+	}
+	resMo := m.AutoInvestReserveMonths
+	if resMo <= 0 {
+		resMo = defCfg.AutoInvestReserveMonths
+	}
+	basisShort := pickLang(ru, "Net", "Дох.")
+	if m.AutoInvestBasis == config.AutoInvestBasisCashSurplus {
+		basisShort = pickLang(ru, "Surplus", "Сверхрез.")
+	}
+	moTag := pickLang(ru, "m", "м")
+	return fmt.Sprintf("%s %d%% %s (%d%s)", autoInvestLabel(mode, ru), pct, basisShort, resMo, moTag)
 }
 
 func convertLocalMinorAmount(amt kernel.Amount, fromCcy, toCcy kernel.ResourceID, fxMap map[kernel.ResourceID]float64) kernel.Amount {
@@ -1162,6 +1196,46 @@ func (m *Model) triggerEasyInvest(idx int, mkts sim.MarketsView) tea.Cmd {
 	return m.queuePreview(env)
 }
 
+func (m *Model) computeAutoInvestOrderBudget(hud sim.HUDView) (reserve, budgetLocal, netCF kernel.Amount) {
+	fxMap := m.fxRatesMap()
+	localFX := 1.0
+	if fxMap != nil && fxMap[hud.CashCurrency] > 0 {
+		localFX = fxMap[hud.CashCurrency]
+	}
+	defCfg := config.Default()
+	resMonths := m.AutoInvestReserveMonths
+	if resMonths <= 0 {
+		resMonths = defCfg.AutoInvestReserveMonths
+	}
+	pct := m.AutoInvestPct
+	if pct <= 0 {
+		pct = defCfg.AutoInvestPct
+	}
+	minReserve := kernel.Amount(math.Round(300_000 * localFX))
+	reserve = (hud.MonthlyRentLocal + hud.MonthlyLivingLocal) * kernel.Amount(resMonths)
+	if reserve < minReserve {
+		reserve = minReserve
+	}
+	if m.Engine != nil {
+		netCF = m.Engine.QueryCashflow(m.Lang).NetMonthlySurplus
+	}
+	if hud.CashLocal <= reserve {
+		return reserve, 0, netCF
+	}
+	headroom := hud.CashLocal - reserve
+	if m.AutoInvestBasis == config.AutoInvestBasisCashSurplus {
+		return reserve, (headroom * kernel.Amount(pct)) / 100, netCF
+	}
+	if netCF <= 0 {
+		return reserve, 0, netCF
+	}
+	budget := (netCF * kernel.Amount(pct)) / 100
+	if budget > headroom {
+		budget = headroom
+	}
+	return reserve, budget, netCF
+}
+
 func (m *Model) runMonthlyAutoInvest() {
 	if m.AutoInvestMode <= 0 || m.Engine == nil || m.Engine.State == nil {
 		return
@@ -1175,16 +1249,7 @@ func (m *Model) runMonthlyAutoInvest() {
 	if fxMap != nil && fxMap[hud.CashCurrency] > 0 {
 		localFX = fxMap[hud.CashCurrency]
 	}
-	minReserve := kernel.Amount(math.Round(300_000 * localFX))
-	reserve := (hud.MonthlyRentLocal + hud.MonthlyLivingLocal) * 3
-	if reserve < minReserve {
-		reserve = minReserve
-	}
-	if hud.CashLocal <= reserve {
-		return
-	}
-	surplus := hud.CashLocal - reserve
-	budgetLocal := surplus * 15 / 100
+	_, budgetLocal, _ := m.computeAutoInvestOrderBudget(hud)
 	minOrder := kernel.Amount(math.Round(1_000 * localFX))
 	if minOrder < 1 {
 		minOrder = 1
@@ -1193,6 +1258,25 @@ func (m *Model) runMonthlyAutoInvest() {
 		return
 	}
 	mkts := m.cachedMarkets()
+	if m.AutoInvestMode == 4 { // Balanced 50/50: 50% Safe Bonds + 50% Index Fund
+		bondBudget := budgetLocal / 2
+		idxBudget := budgetLocal - bondBudget
+		if bondBudget >= minOrder {
+			if env, ok := m.easyInvestCommandWithBudget(0, mkts, bondBudget); ok {
+				if _, err := m.Engine.Apply(env); err != nil {
+					m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
+				}
+			}
+		}
+		if idxBudget >= minOrder {
+			if env, ok := m.easyInvestCommandWithBudget(1, mkts, idxBudget); ok {
+				if _, err := m.Engine.Apply(env); err != nil {
+					m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
+				}
+			}
+		}
+		return
+	}
 	env, ok := m.easyInvestCommandWithBudget(m.AutoInvestMode-1, mkts, budgetLocal)
 	if !ok {
 		return

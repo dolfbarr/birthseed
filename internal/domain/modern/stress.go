@@ -338,44 +338,162 @@ type OngoingStressOutput struct {
 	EffectiveTarget      float64
 }
 
+// VitalDriver represents a single localized causal driver of Health, Stress, Bandwidth, or Efficiency.
+type VitalDriver struct {
+	Key      string         `json:"key"`
+	Label    kernel.TextRef `json:"label"`
+	Delta    float64        `json:"delta"`
+	Category string         `json:"category"` // "health" | "stress" | "bandwidth" | "efficiency"
+	Unit     string         `json:"unit"`     // "hp/mo" | "stress" | "bw" | "mult"
+	Severity string         `json:"severity"` // "positive" | "warning" | "negative" | "neutral"
+}
+
+// OngoingStressBreakdown decomposes OngoingStressOutput into itemized deterministic drivers.
+type OngoingStressBreakdown struct {
+	Output        OngoingStressOutput
+	StressDrivers []VitalDriver
+	FloorDrivers  []VitalDriver
+	BWDrivers     []VitalDriver
+	SocialBuffer  float64
+	ItemOffset    float64
+	TraumaLoad    float64
+}
+
+func stressDriverSeverity(delta float64) string {
+	switch {
+	case delta < -0.01:
+		return "positive"
+	case delta >= 10.0:
+		return "negative"
+	case delta > 0.01:
+		return "warning"
+	default:
+		return "neutral"
+	}
+}
+
+func appendStressDriver(list *[]VitalDriver, key, labelKey string, delta float64) {
+	if math.Abs(delta) < 1e-9 {
+		return
+	}
+	*list = append(*list, VitalDriver{
+		Key:      key,
+		Label:    kernel.NewTextRef(labelKey, nil),
+		Delta:    delta,
+		Category: "stress",
+		Unit:     "stress",
+		Severity: stressDriverSeverity(delta),
+	})
+}
+
+func appendBWDriver(list *[]VitalDriver, key, labelKey string, bw int) {
+	if bw == 0 {
+		return
+	}
+	sev := "neutral"
+	if bw >= 12 {
+		sev = "warning"
+	}
+	*list = append(*list, VitalDriver{
+		Key:      key,
+		Label:    kernel.NewTextRef(labelKey, nil),
+		Delta:    float64(bw),
+		Category: "bandwidth",
+		Unit:     "bw",
+		Severity: sev,
+	})
+}
+
 // OngoingStressLoad computes exact deterministic monthly ambient stress and auxiliary bandwidth components.
 func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
-	var out OngoingStressOutput
+	return OngoingStressLoadWithBreakdown(in).Output
+}
+
+// OngoingStressLoadWithBreakdown computes OngoingStressOutput plus itemized driver rows for diagnostics parity.
+func OngoingStressLoadWithBreakdown(in OngoingStressInput) OngoingStressBreakdown {
+	var bd OngoingStressBreakdown
+	out := &bd.Output
 
 	effTrauma, traumaBW := EffectiveTraumaLoad(in.ActiveTraumas, in.Tick)
+	bd.TraumaLoad = effTrauma
 	out.TraumaBWPenalty = traumaBW
+	appendBWDriver(&bd.BWDrivers, "bw_trauma", "modern.vital.driver.bw_trauma", traumaBW)
 
 	if in.LegalStatus == LegalStatusIncarcerated {
 		out.NonSuppressibleFloor = math.Max(62.0, effTrauma)
+		if effTrauma > 62.0 {
+			bd.FloorDrivers = append(bd.FloorDrivers, VitalDriver{
+				Key:      "trauma_floor",
+				Label:    kernel.NewTextRef("modern.vital.driver.trauma_floor", nil),
+				Delta:    effTrauma,
+				Category: "stress",
+				Unit:     "stress",
+				Severity: "negative",
+			})
+		} else {
+			bd.FloorDrivers = append(bd.FloorDrivers, VitalDriver{
+				Key:      "incarcerated_floor",
+				Label:    kernel.NewTextRef("modern.vital.driver.incarcerated_floor", nil),
+				Delta:    62.0,
+				Category: "stress",
+				Unit:     "stress",
+				Severity: "negative",
+			})
+		}
 	} else {
 		out.NonSuppressibleFloor = effTrauma
+		if effTrauma > 0 {
+			bd.FloorDrivers = append(bd.FloorDrivers, VitalDriver{
+				Key:      "trauma_floor",
+				Label:    kernel.NewTextRef("modern.vital.driver.trauma_floor", nil),
+				Delta:    effTrauma,
+				Category: "stress",
+				Unit:     "stress",
+				Severity: "negative",
+			})
+		}
 	}
 	if in.EmergencyHousing {
 		out.NonSuppressibleFloor += 9.0
+		bd.FloorDrivers = append(bd.FloorDrivers, VitalDriver{
+			Key:      "emergency_housing_floor",
+			Label:    kernel.NewTextRef("modern.vital.driver.emergency_housing_floor", nil),
+			Delta:    9.0,
+			Category: "stress",
+			Unit:     "stress",
+			Severity: "negative",
+		})
 	}
 
 	if in.AgeYears < 18 {
 		switch {
 		case in.AgeYears < 6:
 			out.WorkLifeAmbient = 4.0
+			appendStressDriver(&bd.StressDrivers, "childhood_base", "modern.vital.driver.childhood_base", 4.0)
 		case in.SchoolStatus != SchoolStatusNotEnrolled:
+			schoolBase := 16.0
 			if in.AgeYears < 12 {
-				out.WorkLifeAmbient = 10.0
-			} else {
-				out.WorkLifeAmbient = 16.0
+				schoolBase = 10.0
 			}
+			out.WorkLifeAmbient = schoolBase
+			appendStressDriver(&bd.StressDrivers, "school_load", "modern.vital.driver.school_load", schoolBase)
 			if in.Focus != kernel.FocusRecover {
 				out.WorkLifeAmbient += 4.0
+				appendStressDriver(&bd.StressDrivers, "focus", "modern.vital.driver.focus", 4.0)
 			}
 		default:
 			out.WorkLifeAmbient = 6.0
+			appendStressDriver(&bd.StressDrivers, "childhood_base", "modern.vital.driver.childhood_base", 6.0)
 		}
 		if in.ActiveSideHustle {
 			out.WorkLifeAmbient += 6.0
+			appendStressDriver(&bd.StressDrivers, "side_hustle", "modern.vital.driver.side_hustle", 6.0)
 		}
 		socialBuf := -0.75 * float64(min(max(in.SocialSupportContacts, 0), 4))
+		bd.SocialBuffer = socialBuf
+		appendStressDriver(&bd.StressDrivers, "social_support", "modern.vital.driver.social_support", socialBuf)
 		out.EffectiveTarget = clampApt(out.WorkLifeAmbient+out.NonSuppressibleFloor+socialBuf, out.NonSuppressibleFloor, 92.0)
-		return out
+		return bd
 	}
 
 	// Adult baseline life admin & retirement floor.
@@ -386,27 +504,35 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 		} else {
 			workAmb = 30.0
 		}
+		appendStressDriver(&bd.StressDrivers, "retirement_baseline", "modern.vital.driver.retirement_baseline", workAmb)
+	} else {
+		appendStressDriver(&bd.StressDrivers, "adult_baseline", "modern.vital.driver.adult_baseline", workAmb)
 	}
 
 	if in.Employed && !in.OnSabbatical && !in.OnParentalLeave && !in.OnServicePause {
+		var jobLoad float64
 		switch {
 		case in.CareerRung >= 6:
-			workAmb += 30.0
+			jobLoad = 30.0
 		case in.CareerRung == 5:
-			workAmb += 26.0
+			jobLoad = 26.0
 		case in.CareerRung == 4:
-			workAmb += 22.0
+			jobLoad = 22.0
 		case in.CareerRung == 3:
-			workAmb += 18.0
+			jobLoad = 18.0
 		default:
-			workAmb += 14.0
+			jobLoad = 14.0
 		}
+		workAmb += jobLoad
+		appendStressDriver(&bd.StressDrivers, "career_load", "modern.vital.driver.career_load", jobLoad)
 		if in.CareerBranch == BranchManagement {
 			workAmb += 3.0
+			appendStressDriver(&bd.StressDrivers, "mgmt_load", "modern.vital.driver.mgmt_load", 3.0)
 		}
 	}
 
 	// Businesses (self-managed and GM-managed) + concurrent hybrid switch penalties.
+	var selfBizAmb float64
 	for k := 1; k <= in.SelfManagedBizCount; k++ {
 		hc := 4
 		if k-1 < len(in.SelfManagedHeadcounts) && in.SelfManagedHeadcounts[k-1] > 0 {
@@ -426,38 +552,56 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 		}
 		out.BusinessBW += bw
 		workAmb += amb
+		selfBizAmb += amb
 	}
+	appendStressDriver(&bd.StressDrivers, "self_business", "modern.vital.driver.self_business", selfBizAmb)
+
+	var gmBizAmb float64
 	for j := 1; j <= in.GMManagedBizCount; j++ {
 		out.BusinessBW += GMManagedBusinessBW(j)
 		step := j - 1
 		if step > 6 {
 			step = 6
 		}
-		workAmb += 5.0 + 1.5*float64(step)
+		amb := 5.0 + 1.5*float64(step)
+		workAmb += amb
+		gmBizAmb += amb
 	}
-	if in.SelfManagedBizCount > 0 {
-		workAmb += 4.0*float64(max(in.BizDistressCount, 0)) + 5.0*float64(max(in.BizRivalReactionCount, 0))
-	} else if in.GMManagedBizCount > 0 {
-		workAmb += 3.0*float64(max(in.BizDistressCount, 0)) + 3.0*float64(max(in.BizRivalReactionCount, 0))
-	}
-	workAmb += 3.0 * float64(max(in.BizDebtCount, 0))
+	appendStressDriver(&bd.StressDrivers, "gm_business", "modern.vital.driver.gm_business", gmBizAmb)
+	appendBWDriver(&bd.BWDrivers, "bw_businesses", "modern.vital.driver.bw_businesses", out.BusinessBW)
 
+	var bizDisRivAmb float64
+	if in.SelfManagedBizCount > 0 {
+		bizDisRivAmb = 4.0*float64(max(in.BizDistressCount, 0)) + 5.0*float64(max(in.BizRivalReactionCount, 0))
+	} else if in.GMManagedBizCount > 0 {
+		bizDisRivAmb = 3.0*float64(max(in.BizDistressCount, 0)) + 3.0*float64(max(in.BizRivalReactionCount, 0))
+	}
+	workAmb += bizDisRivAmb
+	appendStressDriver(&bd.StressDrivers, "biz_distress_rivals", "modern.vital.driver.biz_distress_rivals", bizDisRivAmb)
+
+	bizDebtAmb := 3.0 * float64(max(in.BizDebtCount, 0))
+	workAmb += bizDebtAmb
+	appendStressDriver(&bd.StressDrivers, "biz_debt", "modern.vital.driver.biz_debt", bizDebtAmb)
+
+	var switchAmb float64
 	if in.Employed && !in.OnSabbatical && !in.OnParentalLeave && !in.OnServicePause {
 		switch {
 		case in.SelfManagedBizCount >= 2:
 			out.ConcurrentSwitchBW += 16
-			workAmb += 8.0
+			switchAmb = 8.0
 		case in.SelfManagedBizCount == 1:
 			out.ConcurrentSwitchBW += 10
-			workAmb += 8.0
+			switchAmb = 8.0
 		case in.GMManagedBizCount >= 3:
 			out.ConcurrentSwitchBW += 6
-			workAmb += 4.0
+			switchAmb = 4.0
 		case in.GMManagedBizCount >= 1:
 			out.ConcurrentSwitchBW += 4
-			workAmb += 4.0
+			switchAmb = 4.0
 		}
 	}
+	workAmb += switchAmb
+	appendStressDriver(&bd.StressDrivers, "concurrent_switch", "modern.vital.driver.concurrent_switch", switchAmb)
 
 	if in.ActiveSideHustle {
 		add := in.SideHustleAmbientStress
@@ -465,25 +609,31 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 			add = 7.0
 		}
 		workAmb += add
+		appendStressDriver(&bd.StressDrivers, "side_hustle", "modern.vital.driver.side_hustle", add)
 		if in.Employed {
 			out.ConcurrentSwitchBW += 4
 		}
 	}
 	if in.EnrolledDegree != "" && !in.OnServicePause {
-		workAmb += 12.0
+		degAmb := 12.0
 		if in.HasMinor {
-			workAmb += 2.0
+			degAmb += 2.0
 		}
+		workAmb += degAmb
+		appendStressDriver(&bd.StressDrivers, "enrolled_degree", "modern.vital.driver.enrolled_degree", degAmb)
 		if in.Employed {
 			out.ConcurrentSwitchBW += 6
 		}
 	}
+	appendBWDriver(&bd.BWDrivers, "bw_concurrent_switch", "modern.vital.driver.bw_concurrent_switch", out.ConcurrentSwitchBW)
+
 	if in.JobSearchActive {
+		jsAmb := 4.0
 		if in.Employed {
-			workAmb += 6.0
-		} else {
-			workAmb += 4.0
+			jsAmb = 6.0
 		}
+		workAmb += jsAmb
+		appendStressDriver(&bd.StressDrivers, "job_search", "modern.vital.driver.job_search", jsAmb)
 	}
 	if !in.Retired && !in.OnServicePause && in.EnrolledDegree == "" && !in.Employed && in.SelfManagedBizCount == 0 && in.GMManagedBizCount == 0 && in.UnemployedMonths > 0 {
 		var stigma float64
@@ -501,42 +651,52 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 			stigma *= 0.50
 		}
 		workAmb += stigma
+		appendStressDriver(&bd.StressDrivers, "unemployment_stigma", "modern.vital.driver.unemployment_stigma", stigma)
 	}
 
-	workAmb += 3.0*float64(max(in.SelfRentalCount, 0)) + 2.0*float64(max(in.VacantRentalCount, 0)) + 1.0*float64(max(in.AgencyRentalCount, 0))
+	rentalAmb := 3.0*float64(max(in.SelfRentalCount, 0)) + 2.0*float64(max(in.VacantRentalCount, 0)) + 1.0*float64(max(in.AgencyRentalCount, 0))
+	workAmb += rentalAmb
+	appendStressDriver(&bd.StressDrivers, "rentals", "modern.vital.driver.rentals", rentalAmb)
 
+	var lifeAmb float64
 	switch in.LifestyleTier {
 	case LifestyleFrugal:
-		workAmb += 3.0
+		lifeAmb = 3.0
 	case LifestyleComfortable:
 		if !in.UpkeepShortfall {
-			workAmb -= 2.0
+			lifeAmb = -2.0
 		}
 	case LifestyleLuxury:
 		if !in.UpkeepShortfall {
-			workAmb -= 3.5
+			lifeAmb = -3.5
 		}
 	case LifestyleUltra:
 		if !in.UpkeepShortfall {
-			workAmb -= 4.5
+			lifeAmb = -4.5
 		}
 	}
+	workAmb += lifeAmb
+	appendStressDriver(&bd.StressDrivers, "lifestyle", "modern.vital.driver.lifestyle", lifeAmb)
 
+	var housingAmb float64
 	switch in.HousingMode {
 	case HousingParents:
 		if in.AgeYears >= 25 {
-			workAmb += 0.8
+			housingAmb = 0.8
 		}
 	case HousingRoommates:
-		workAmb += 2.5
+		housingAmb = 2.5
 	case HousingRent, HousingOwnedPrimary:
 		switch in.HousingTier {
 		case TierFamily, TierSuburban:
-			workAmb -= 1.0
+			housingAmb = -1.0
 		case TierPenthouse:
-			workAmb -= 3.0
+			housingAmb = -3.0
 		}
 	}
+	workAmb += housingAmb
+	appendStressDriver(&bd.StressDrivers, "housing", "modern.vital.driver.housing", housingAmb)
+
 	if in.OvercrowdedSlots > 0 {
 		overRate := 2.0
 		if in.HousingMode == HousingRoommates {
@@ -544,51 +704,67 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 		} else if in.HousingTier == TierStudio {
 			overRate = 3.0
 		}
-		workAmb += overRate * float64(in.OvercrowdedSlots)
+		crowdAmb := overRate * float64(in.OvercrowdedSlots)
+		workAmb += crowdAmb
+		appendStressDriver(&bd.StressDrivers, "overcrowding", "modern.vital.driver.overcrowding", crowdAmb)
 	}
 
+	var focusAmb float64
 	switch in.Focus {
 	case kernel.FocusGrindCareer:
-		workAmb += 10.0
+		focusAmb = 10.0
 	case kernel.FocusUpskill:
-		workAmb += 6.0
+		focusAmb = 6.0
 	case kernel.FocusNetwork:
-		workAmb += 4.0
+		focusAmb = 4.0
 	case kernel.FocusScoutDeals:
-		workAmb += 6.0
+		focusAmb = 6.0
 	case kernel.FocusRecover:
 		// Recovery focus imposes zero work-life strain bonus.
 	}
+	workAmb += focusAmb
+	appendStressDriver(&bd.StressDrivers, "focus", "modern.vital.driver.focus", focusAmb)
 
 	if in.UpkeepShortfall {
 		workAmb += 8.0
+		appendStressDriver(&bd.StressDrivers, "upkeep_shortfall", "modern.vital.driver.upkeep_shortfall", 8.0)
 	}
 	if in.HasArrears {
 		workAmb += 10.0
+		appendStressDriver(&bd.StressDrivers, "arrears", "modern.vital.driver.arrears", 10.0)
 	}
 	if in.LegalStatus == LegalStatusIndicted {
 		workAmb += 12.0
+		appendStressDriver(&bd.StressDrivers, "indicted", "modern.vital.driver.indicted", 12.0)
 	}
 	if in.Conscripted {
+		var conAmb float64
 		switch {
 		case in.ConscriptionWeekend:
-			workAmb += 3.0
+			conAmb = 3.0
 		case in.ConscriptionCivilian:
-			workAmb += 5.0
+			conAmb = 5.0
 		case in.ConscriptionHarshness > 0:
-			workAmb += clampApt(8.0+(in.ConscriptionHarshness-0.6)*8.0, 8.0, 18.0)
+			conAmb = clampApt(8.0+(in.ConscriptionHarshness-0.6)*8.0, 8.0, 18.0)
 		default:
-			workAmb += 14.0
+			conAmb = 14.0
 		}
+		workAmb += conAmb
+		appendStressDriver(&bd.StressDrivers, "conscription", "modern.vital.driver.conscription", conAmb)
 	}
 	if in.LDRActive {
 		workAmb += 5.0
+		appendStressDriver(&bd.StressDrivers, "ldr", "modern.vital.driver.ldr", 5.0)
 	}
 
 	childBW, childAmb := ComputeChildBurden(in.MinorChildAgesMonths, in.SingleParent, in.GrandparentSupport, in.ChildCareTier)
 	out.ChildBW = childBW
 	workAmb += childAmb
+	appendBWDriver(&bd.BWDrivers, "bw_children", "modern.vital.driver.bw_children", childBW)
+	appendStressDriver(&bd.StressDrivers, "childcare", "modern.vital.driver.childcare", childAmb)
+
 	workAmb += in.HealthAmbientStressOffset
+	appendStressDriver(&bd.StressDrivers, "health_ambient", "modern.vital.driver.health_ambient", in.HealthAmbientStressOffset)
 
 	if workAmb < 0 {
 		workAmb = 0
@@ -597,8 +773,13 @@ func OngoingStressLoad(in OngoingStressInput) OngoingStressOutput {
 
 	socialBuf := -0.75 * float64(min(max(in.SocialSupportContacts, 0), 4))
 	itemOff := clampApt(in.ItemStressOffset, MaxItemStressModifier, 0.0)
+	bd.SocialBuffer = socialBuf
+	bd.ItemOffset = itemOff
+	appendStressDriver(&bd.StressDrivers, "social_support", "modern.vital.driver.social_support", socialBuf)
+	appendStressDriver(&bd.StressDrivers, "item_ambient", "modern.vital.driver.item_ambient", itemOff)
+
 	out.EffectiveTarget = clampApt(out.WorkLifeAmbient+out.NonSuppressibleFloor+socialBuf+itemOff, out.NonSuppressibleFloor, 92.0)
-	return out
+	return bd
 }
 
 // BereavementShockParams computes acute stress shock and decaying StressTrauma parameters per kin bond.

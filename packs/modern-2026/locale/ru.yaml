@@ -2246,7 +2246,7 @@ strings:
   modern.story.bereavement.title:
     text: "Утрата: {{.Name}}"
   modern.story.bereavement.body:
-    text: "{{g:Name:Ушёл|Ушла|Ушло|Ушли}} из жизни близкий человек — {{.Name}} ({{.Relation}}, {{.Age}} {{pl:Age:год|года|лет}}). Выберите, как вы и ваша семья проживёте эти дни."
+    text: "{{g:Name:Ушёл|Ушла|Ушло|Ушли}} из жизни близкий человек — {{.Name}} ({{.Relation}}, {{.Age}} {{pl:Age:год|года|лет}}; причина: {{.Cause}}). Выберите, как вы и ваша семья проживёте эти дни."
   modern.story.bereavement.choice_leave:
     text: "Взять отпуск по утрате и сделать паузу"
   modern.story.bereavement.choice_family:
@@ -2338,7 +2338,7 @@ strings:
   modern.childcare.nanny:
     text: "Личная няня"
   modern.chron.relative_died:
-    text: "{{.Name}} {{g:Name:ушёл|ушла|ушло|ушли}} из жизни в возрасте {{.Age}} {{pl:Age:года|лет|лет}}."
+    text: "{{.Name}} {{g:Name:ушёл|ушла|ушло|ушли}} из жизни в возрасте {{.Age}} {{pl:Age:года|лет|лет}} (причина: {{.Cause}})."
   modern.chron.trust_revealed:
     text: "Открыта информация о семейном траст-фонде на {{.Amount}} (разблокировка в {{.Age}} {{pl:Age:год|года|лет}})."
   modern.chron.trust_unlocked:
@@ -7462,3 +7462,189 @@ strings:
     text: "Начат ежемесячный курс поддерживающих препаратов."
   modern.chron.psych_med_paused:
     text: "Ежемесячный курс поддерживающих препаратов приостановлен."
+  modern.mod.afterglow:
+    text: "Позитивный импульс"
+  modern.mod.item_stress_ambient:
+    text: "Комфорт и снаряжение"
+  modern.mod.item_stress_cap:
+    text: "Предел защиты вещей (макс. -5.0)"
+  modern.factor.home_medical_monitor:
+    text: "Домашний медомонитор"
+  modern.chron.sell_all_assets:
+    text: "Продано {{.Count}} {{pl:Count:позиция|позиции|позиций}} акций на сумму {{.Amount}} чистой выручки."
+  modern.delta.sell_all_assets:
+    text: "Пакетная продажа акций"
+  modern.delta.cap_gains_tax:
+    text: "Налог на прирост капитала ({{.Currency}})"
+  modern.vital.driver.incarcerated_floor:
+    text: "Нижний порог заключения"
+  modern.vital.driver.trauma_floor:
+    text: "Порог активной травмы"
+  modern.vital.driver.emergency_housing_floor:
+    text: "Порог экстренного жилья"
+  modern.vital.driver.childhood_base:
+    text: "Детский повседневный ритм"
+  modern.vital.driver.school_load:
+    text: "Школьная и учебная нагрузка"
+  modern.vital.driver.adult_baseline:
+    text: "Базовые взрослые заботы"
+  modern.vital.driver.retirement_baseline:
+    text: "Пенсионный базовый фон"
+  modern.vital.driver.career_load:
+    text: "Нагрузка основной работы"
+  modern.vital.driver.mgmt_load:
+    text: "Управленческая ответственность"
+  modern.vital.driver.self_business:
+    text: "Операционное управление бизнесом"
+  modern.vital.driver.gm_business:
+    text: "Контроль бизнеса с директором"
+  modern.vital.driver.biz_distress_rivals:
+    text: "Убытки и конкуренты бизнеса"
+  modern.vital.driver.biz_debt:
+    text: "Долговая нагрузка бизнеса"
+  modern.vital.driver.concurrent_switch:
+    text: "Совмещение найма и бизнеса"
+  modern.vital.driver.side_hustle:
+    text: "Активная подработка"
+  modern.vital.driver.enrolled_degree:
+    text: "Учёба в вузе или колледже"
+  modern.vital.driver.job_search:
+    text: "Активный поиск работы"
+  modern.vital.driver.unemployment_stigma:
+    text: "Давление длительной безработицы"
+  modern.vital.driver.rentals:
+    text: "Управление арендным жильём"
+  modern.vital.driver.lifestyle:
+    text: "Комфорт образа жизни"
+  modern.vital.driver.housing:
+    text: "Качество жилищных условий"
+  modern.vital.driver.overcrowding:
+    text: "Теснота в жилье"
+  modern.vital.driver.focus:
+    text: "Выбранный фокус месяца"
+  modern.vital.driver.upkeep_shortfall:
+    text: "Дефицит бюджета на жизнь"
+  modern.vital.driver.arrears:
+    text: "Просрочка по платежам"
+  modern.vital.driver.indicted:
+    text: "Уголовное обвинение"
+  modern.vital.driver.conscription:
+    text: "Срочная служба по призыву"
+  modern.vital.driver.ldr:
+    text: "Отношения на расстоянии"
+  modern.vital.driver.childcare:
+    text: "Уход и воспитание детей"
+  modern.vital.driver.health_ambient:
+    text: "Психика, отпуск и уход за близкими"
+  modern.vital.driver.social_support:
+    text: "Поддержка близких и друзей"
+  modern.vital.driver.item_ambient:
+    text: "Защита вещами и комфортом"
+  modern.vital.driver.nomad_burnout:
+    text: "Усталость от частых переездов"
+  modern.vital.driver.night_school:
+    text: "Вечернее обучение"
+  modern.vital.driver.separation_stress:
+    text: "Напряжение раздельного проживания"
+  modern.vital.driver.overload_stress:
+    text: "Стресс от перегрузки внимания"
+  modern.vital.driver.bw_job:
+    text: "Основная занятость"
+  modern.vital.driver.bw_businesses:
+    text: "Управление бизнесом"
+  modern.vital.driver.bw_concurrent_switch:
+    text: "Переключение между делами"
+  modern.vital.driver.bw_children:
+    text: "Дети и забота о семье"
+  modern.vital.driver.bw_trauma:
+    text: "Отток сил из-за травмы"
+  modern.vital.driver.bw_degree:
+    text: "Учебная программа"
+  modern.vital.driver.bw_side_hustle:
+    text: "Время на подработку"
+  modern.vital.driver.bw_hobbies:
+    text: "Активные хобби"
+  modern.vital.driver.bw_social:
+    text: "Круги общения и контакты"
+  modern.vital.driver.bw_injuries:
+    text: "Травмы и хроническая усталость"
+  modern.vital.driver.bw_mental_health:
+    text: "Психологическая нагрузка"
+  modern.vital.driver.bw_lifestyle:
+    text: "Поддержание уровня жизни"
+  modern.vital.driver.bw_commute_save:
+    text: "Экономия транспорта на дорогу"
+  modern.vital.driver.bw_domestic_save:
+    text: "Экономия бытовой техники и помощи"
+  modern.vital.driver.bw_emergency_housing:
+    text: "Бытовые трудности экстренного жилья"
+  modern.vital.driver.bw_congregation:
+    text: "Религиозная община"
+  modern.vital.driver.hp_aging:
+    text: "Возрастной износ (45+)"
+  modern.vital.driver.hp_acute:
+    text: "Острые болезни и лечение"
+  modern.vital.driver.hp_chronic_uncontrolled:
+    text: "Неконтролируемая хроника"
+  modern.vital.driver.hp_habits:
+    text: "Вред курения и зависимостей"
+  modern.vital.driver.hp_stress_burnout:
+    text: "Высокий стресс и выгорание"
+  modern.vital.driver.hp_health_neglect:
+    text: "Недавнее пренебрежение здоровьем"
+  modern.vital.driver.hp_overload_strain:
+    text: "Длительная перегрузка (3+ мес.)"
+  modern.vital.driver.hp_emergency_housing:
+    text: "Условия экстренного жилья"
+  modern.vital.driver.hp_focus_recover:
+    text: "Восстановление в режиме отдыха"
+  modern.vital.driver.hp_item_regen:
+    text: "Медтехника и домашний уход"
+  modern.vital.driver.hp_hobbies:
+    text: "Спорт и активные хобби"
+  modern.vital.driver.hp_gardening:
+    text: "Садоводство и свежий воздух"
+  modern.vital.driver.hp_horse:
+    text: "Уход за лошадью и верховая езда"
+  modern.vital.driver.hp_prison:
+    text: "Условия содержания под стражей"
+  modern.vital.driver.hp_conscription:
+    text: "Армейская физическая подготовка"
+  modern.vital.driver.hp_biotech:
+    text: "Поддержка биотехнологий долголетия"
+  modern.vital.driver.hp_wear_mult:
+    text: "Множитель износа тела"
+  modern.vital.driver.eff_base:
+    text: "Базовая продуктивность"
+  modern.story.tech_staff_design_review.title:
+    text: "Межкомандное архитектурное ревью"
+  modern.story.tech_staff_design_review.body:
+    text: "На позиции старшего штатного инженера вам поручили провести архитектурный разбор конкурирующих проектных предложений."
+  modern.story.tech_staff_design_review.choice_mentor:
+    text: "Провести спокойный и чёткий разбор"
+  modern.story.gear_camera_street_assignment.title:
+    text: "Прогулка с фотокамерой"
+  modern.story.gear_camera_street_assignment.body:
+    text: "Закатный свет красиво ложится на набережную, когда вы берёте свою зеркальную камеру для вечерней съёмки."
+  modern.story.gear_camera_street_assignment.choice_shoot:
+    text: "Снять и отобрать городскую серию"
+  modern.story.ldr_partner_strain_checkin.title:
+    text: "Напряжение из-за расстояния"
+  modern.story.ldr_partner_strain_checkin.body:
+    text: "Недели в разных часовых поясах усилили усталость в отношениях с партнёром на этапе свиданий."
+  modern.story.ldr_partner_strain_checkin.choice_call:
+    text: "Выделить спокойный вечер для долгого разговора"
+  modern.story.prison_library_resilience.title:
+    text: "Тихий час в библиотеке"
+  modern.story.prison_library_resilience.body:
+    text: "Спокойный угол тюремной библиотеки помогает читать и сохранять ясность ума вопреки давлению."
+  modern.story.prison_library_resilience.choice_read:
+    text: "Учиться по учебникам и вести дневник"
+  ui.vitals.title:
+    text: "Диагностика состояния и причин"
+  ui.lifestyle.title:
+    text: "Выбор уровня жизни"
+  ui.autoinvest.title:
+    text: "Настройка авто-инвестиций"
+  ui.liquidation.title:
+    text: "Продажа активов портфеля"

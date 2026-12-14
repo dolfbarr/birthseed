@@ -3,7 +3,10 @@ package tui
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -226,8 +229,37 @@ func (m *Model) handleLifeReviewModalKey(key string) (tea.Model, tea.Cmd) {
 		m.LifeReviewScroll = 9999
 	case "l":
 		m.ToggleLang()
+	case "s":
+		m.exportDossierFromModal()
 	}
 	return m, nil
+}
+
+func (m *Model) exportDossierFromModal() {
+	ru := m.Lang == "ru"
+	if m.Engine == nil || m.Engine.State == nil {
+		return
+	}
+	md, err := m.Engine.ExportDossierMarkdown(m.Lang)
+	if err != nil {
+		m.SetToast(m.Engine.FormatCommandError(m.Lang, err), ToastError)
+		return
+	}
+	dir := strings.TrimSpace(m.BookSaveDir)
+	if dir == "" && strings.TrimSpace(m.ConfigPath) != "" {
+		dir = filepath.Dir(m.ConfigPath)
+	}
+	if dir == "" {
+		dir = os.TempDir()
+	}
+	_ = os.MkdirAll(dir, 0o750)
+	outName := fmt.Sprintf("worldline_dossier_%d_%s.md", m.Engine.State.ActiveActorID, time.Now().Format("20060102_150405"))
+	outPath := filepath.Join(dir, outName)
+	if wErr := os.WriteFile(outPath, []byte(md), 0o600); wErr != nil {
+		m.SetToast(pickLang(ru, "Export failed: ", "Ошибка экспорта: ")+wErr.Error(), ToastError)
+		return
+	}
+	m.SetToast(pickLang(ru, "Exported dossier: ", "Досье сохранено: ")+outPath, ToastSuccess)
 }
 
 // RenderTimelineDiffModal renders the 2-Branch Visual Timeline Diff overlay with LCA Fork Point,
@@ -694,13 +726,29 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 	if maxOff > 0 {
 		scrollInfo = fmt.Sprintf("  (%d/%d)", m.LifeReviewScroll+1, maxOff+1)
 	}
-	lines = append(lines, rule, m.Theme.JoinLeftRight(m.Theme.Footer.Render(m.tr("ui.review.footer")), m.Theme.Muted.Render(scrollInfo), innerW))
+	exportBtn := pickLang(ru, "[S: Export MD]", "[S: Экспорт MD]")
+	footStr := m.tr("ui.review.footer")
+	if toast := m.effectiveToast(); !toast.IsEmpty() {
+		lines = append(lines, rule, kit.RenderToastBanner(toast, innerW, m.Theme))
+	} else {
+		lines = append(lines, rule)
+	}
+	footLineRelY := len(lines)
+	rightFoot := m.Theme.Positive.Render(exportBtn) + m.Theme.Muted.Render(scrollInfo)
+	rwFoot := ansi.StringWidth(exportBtn) + ansi.StringWidth(scrollInfo)
+	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(TruncateTail(footStr, maxInt(innerW-rwFoot-2, 12), m.Theme.ASCII)), rightFoot, innerW))
 
 	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), reviewFM, width, height, false, m.Theme)
 	m.registerPaneRect("life_dossier", startX, startY+2, minInt(startX+innerW-1, width-1), minInt(startY+2+maxInt(maxBodyLines-1, 0), height-1), maxOff)
 	cw := ansi.StringWidth(closeBtn)
 	m.addHit(startX+maxInt(innerW-cw, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
 		return mod.closeModal("life_review")
+	})
+	ew := ansi.StringWidth(exportBtn)
+	ex1 := startX + maxInt(innerW-rwFoot, 0)
+	m.addHit(ex1, startY+footLineRelY, minInt(ex1+ew-1, width-1), startY+footLineRelY, func(mod *Model) tea.Cmd {
+		mod.exportDossierFromModal()
+		return nil
 	})
 	return m.Theme.ClampFrame(placed, width, height)
 }

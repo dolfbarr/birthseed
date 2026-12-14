@@ -347,6 +347,7 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 	sharedHousing := modern.HasSharedHousingPartner(ws, e.Components, actor.ID, pc.ResidenceCityID)
 	agg := e.itemAggregateEffects(ws, actor.ID)
 	rentEst, livingEst, _ := household.EstimateMonthlyLivingCostWithHousehold(ws, city, cc, pc, ownsPrimary, sharedHousing, agg)
+	livingEst = household.ApplyGardeningLivingDiscount(livingEst, e.actorHobbies(ws, actor))
 	var leaseContractRent kernel.Amount
 	if pc.PrimaryLeaseContractID != 0 {
 		if lc := ws.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {

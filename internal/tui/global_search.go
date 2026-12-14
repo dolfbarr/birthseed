@@ -11,6 +11,30 @@ import (
 	"worldline/internal/tui/kit"
 )
 
+func (m *Model) filteredGlobalCities(limit int) []sim.GlobalCityRow {
+	if m.Engine == nil {
+		return nil
+	}
+	if m.GlobalSearchRegionFilter == "" {
+		return m.Engine.SearchGlobalCities(m.Lang, m.GlobalSearchQuery, limit)
+	}
+	raw := m.Engine.SearchGlobalCities(m.Lang, m.GlobalSearchQuery, 2000)
+	var out []sim.GlobalCityRow
+	for _, ci := range raw {
+		if m.GlobalSearchRegionFilter == "core" && !ci.Promoted {
+			continue
+		}
+		if m.GlobalSearchRegionFilter == "world" && ci.Promoted {
+			continue
+		}
+		out = append(out, ci)
+		if len(out) >= limit {
+			break
+		}
+	}
+	return out
+}
+
 // OpenGlobalSearch opens the Layer-1 bilingual 1,080-city SimLOD search & promotion overlay.
 func (m *Model) OpenGlobalSearch() {
 	m.openModal("global_search")
@@ -35,10 +59,14 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.KeyDown, tea.KeyCtrlN:
-		matches := m.Engine.SearchGlobalCities(m.Lang, m.GlobalSearchQuery, 30)
+		matches := m.filteredGlobalCities(30)
 		if m.GlobalSearchCursor+1 < len(matches) {
 			m.GlobalSearchCursor++
 		}
+		return m, nil
+	case tea.KeyCtrlR:
+		m.GlobalSearchRegionFilter = cycleOptionIndex([]string{"", "core", "world"}, m.GlobalSearchRegionFilter, 1)
+		m.GlobalSearchCursor = 0
 		return m, nil
 	case tea.KeyBackspace, tea.KeyCtrlH:
 		runes := []rune(m.GlobalSearchQuery)
@@ -48,7 +76,7 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.KeyEnter:
-		matches := m.Engine.SearchGlobalCities(m.Lang, m.GlobalSearchQuery, 30)
+		matches := m.filteredGlobalCities(30)
 		m.GlobalSearchQuery = ""
 		if len(matches) == 0 {
 			m.GlobalSearchCursor = 0
@@ -63,7 +91,7 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		raw, _ := sim.MarshalPayload(sim.PromoteAndRelocatePayload{GlobalCityID: chosen.CityID})
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdPromoteAndRelocate, Payload: raw})
 	case tea.KeyCtrlV:
-		matches := m.Engine.SearchGlobalCities(m.Lang, m.GlobalSearchQuery, 30)
+		matches := m.filteredGlobalCities(30)
 		targetISO := ""
 		if len(matches) > 0 {
 			idx := minInt(maxInt(m.GlobalSearchCursor, 0), len(matches)-1)
@@ -108,7 +136,7 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 	maxRows := clampInt(height-9-2*fm.PadV, 5, 14)
 
 	summary := m.Engine.QuerySimLODSummary()
-	matches := m.Engine.SearchGlobalCities(m.Lang, m.GlobalSearchQuery, 30)
+	matches := m.filteredGlobalCities(30)
 	if m.GlobalSearchCursor >= len(matches) {
 		m.GlobalSearchCursor = maxInt(len(matches)-1, 0)
 	}
@@ -197,6 +225,14 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 	enterBtn := pickLang(ru, "[Enter: Relocate]", "[Enter: Переехать]")
 	escBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 	visasBtn := pickLang(ru, "[Ctrl+V: Visas]", "[Ctrl+V: Визы]")
+	tierVal := pickLang(ru, "All", "Все")
+	switch m.GlobalSearchRegionFilter {
+	case "core":
+		tierVal = pickLang(ru, "Core", "База")
+	case "world":
+		tierVal = pickLang(ru, "World", "Мир")
+	}
+	tierBtn := fmt.Sprintf("[Ctrl+R: %s]", tierVal)
 	type actHit struct {
 		x1, x2 int
 		fn     func(*Model) tea.Cmd
@@ -204,12 +240,17 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 	var footHits []actHit
 	buttons := []kit.ActionButton{
 		{Label: enterBtn, Style: m.Theme.Positive, Disabled: len(matches) == 0},
+		{Label: tierBtn, Style: m.Theme.Badge},
 		{Label: escBtn, Style: m.Theme.Muted},
 		{Label: visasBtn, Style: m.Theme.Badge},
 	}
 	btnFns := []func(*Model) tea.Cmd{
 		func(mod *Model) tea.Cmd {
 			_, cmd := mod.handleGlobalSearchKey(tea.KeyMsg{Type: tea.KeyEnter})
+			return cmd
+		},
+		func(mod *Model) tea.Cmd {
+			_, cmd := mod.handleGlobalSearchKey(tea.KeyMsg{Type: tea.KeyCtrlR})
 			return cmd
 		},
 		func(mod *Model) tea.Cmd {

@@ -1296,7 +1296,14 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 			Detail: quote.BlockReason,
 		}
 	}
-	accompanyFamily := p.AccompanyFamily || p.PartnerPlan == "move_together"
+	partnerPlan := p.PartnerPlan
+	if partnerPlan != "" && partnerPlan != "move_together" && partnerPlan != "long_distance" && partnerPlan != "split_up" {
+		return ActionPlan{}, fmt.Errorf("%w: unknown promote_and_relocate partner_plan %q", ErrInvalidCommand, p.PartnerPlan)
+	}
+	accompanyFamily := p.AccompanyFamily || partnerPlan == "move_together"
+	if p.AccompanyFamily && partnerPlan == "" {
+		partnerPlan = "move_together"
+	}
 	moveCost := quote.MoveCostLocal
 	if targetCity.CountryISO3 != "" && targetCountry.EntityID != pc.ResidenceCountryID && accompanyFamily && h.eng.HasAccompanyingEligibleFamily() {
 		moveCost = kernel.Amount(math.Round(float64(moveCost) * modern.FamilyFinancialMultiplier(true)))
@@ -1337,10 +1344,29 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 			Delta:  "-" + h.eng.FormatDisplayMoney(quote.EstExitTaxLocal, cc.Currency),
 		})
 	}
+	oddsDTO := &wire.OddsBreakdownDTO{Deterministic: true, BaseRate: 1.0, FinalOdds: 1.0}
+	if partnerPlan == "move_together" {
+		if pRel, pEnt := activeHouseholdPartnerRel(state, h.eng.Components, actor.ID); pRel != nil && pEnt != nil {
+			pPC, _, _ := kernel.GetComponent[modern.PersonComponent](pEnt, h.eng.Components, modern.CompPerson)
+			pCar, hasPCar, _ := kernel.GetComponent[modern.CareerComponent](pEnt, h.eng.Components, modern.CompCareer)
+			pRung := 0
+			if hasPCar && pCar.EmployerID != 0 {
+				pRung = pCar.Rung
+			}
+			wageRatio := 1.0
+			if fromCityEnt := state.Entities.Get(pc.ResidenceCityID); fromCityEnt != nil {
+				if fc, okF, _ := kernel.GetComponent[modern.CityComponent](fromCityEnt, h.eng.Components, modern.CompCity); okF && fc.MedianFormalWage > 0 && targetCity.MedianFormalWage > 0 {
+					wageRatio = float64(targetCity.MedianFormalWage) / float64(fc.MedianFormalWage)
+				}
+			}
+			res := modern.ComputePartnerRelocateOdds(modern.RelationStage(pRel), pRel.Strength, wageRatio, pRung, pPC.Traits)
+			oddsDTO = oddsFromResult(h.eng, "en", res)
+		}
+	}
 	return ActionPlan{
 		CommandType:      CmdPromoteAndRelocate,
 		GuaranteedDeltas: deltas,
-		Odds:             &wire.OddsBreakdownDTO{Deterministic: true, BaseRate: 1.0, FinalOdds: 1.0},
+		Odds:             oddsDTO,
 		InternalData: promoteRelocPlan{
 			GlobalCityID:    targetCity.ID,
 			CountryISO3:     targetCity.CountryISO3,
@@ -1348,8 +1374,8 @@ func (h *promoteAndRelocateHandler) Plan(state *kernel.WorldState, payload json.
 			ActorID:         actor.ID,
 			MoveCostLocal:   moveCost,
 			Currency:        quote.MoveCostCcy,
-			PartnerPlan:     p.PartnerPlan,
-			AccompanyFamily: p.AccompanyFamily,
+			PartnerPlan:     partnerPlan,
+			AccompanyFamily: accompanyFamily,
 		},
 	}, nil
 }

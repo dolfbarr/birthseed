@@ -593,6 +593,82 @@ func init() {
 			render: func(m *Model, w, h int) string { return m.RenderMortgageModal(w, h) },
 		},
 		{
+			id:            "autoinvest",
+			minimizable:   true,
+			blockingClock: true,
+			isActive:      func(m *Model) bool { return m.ShowAutoInvestModal },
+			setActive:     func(m *Model, on bool) { m.ShowAutoInvestModal = on },
+			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Auto-Invest", "Автоинвест") },
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleAutoInvestModalKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				m.AutoInvestCursor = (m.AutoInvestCursor + delta + autoInvestModalRows) % autoInvestModalRows
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderAutoInvestModal(w, h) },
+		},
+		{
+			id:            "liquidation",
+			minimizable:   true,
+			blockingClock: true,
+			isActive:      func(m *Model) bool { return m.ShowLiquidationModal },
+			setActive:     func(m *Model, on bool) { m.ShowLiquidationModal = on },
+			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Sell Shares", "Продажа акций") },
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleLiquidationModalKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				if m.Engine != nil {
+					total := liquidationOptionCount(m.Engine.QueryAssetLiquidationOptions(m.Lang, m.LiquidationMarketID))
+					if total > 0 {
+						m.LiquidationCursor = clampInt(m.LiquidationCursor+delta, 0, total-1)
+					}
+				}
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderLiquidationModal(w, h) },
+		},
+		{
+			id:            "lifestyle",
+			minimizable:   true,
+			blockingClock: true,
+			isActive:      func(m *Model) bool { return m.ShowLifestyleModal },
+			setActive:     func(m *Model, on bool) { m.ShowLifestyleModal = on },
+			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Lifestyle", "Уровень жизни") },
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleLifestyleModalKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				if m.Engine != nil {
+					opts := m.Engine.QueryLifestyleOptions(m.Lang)
+					if len(opts) > 0 {
+						m.LifestyleCursor = clampInt(m.LifestyleCursor+delta, 0, len(opts)-1)
+					}
+				}
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderLifestyleModal(w, h) },
+		},
+		{
+			id:            "status_inspector",
+			minimizable:   true,
+			blockingClock: true,
+			isActive:      func(m *Model) bool { return m.ShowStatusModal },
+			setActive:     func(m *Model, on bool) { m.ShowStatusModal = on },
+			title: func(_ *Model, ru bool) string {
+				return pickLang(ru, "Status Inspector", "Инспектор состояния")
+			},
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleStatusModalKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				m.scrollPane("status_inspector_body", delta*3, m.maxOffsetForPane("status_inspector_body"))
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderStatusModal(w, h) },
+		},
+		{
 			id:            "preview",
 			minimizable:   true,
 			blockingClock: true,
@@ -1093,6 +1169,9 @@ func (m *Model) handleCompactDrawerKey(key string) (tea.Model, tea.Cmd) {
 	case "esc", "i":
 		m.ShowDrawer = false
 		m.clearHits()
+	case "w":
+		m.ShowDrawer = false
+		m.OpenStatusModal(0)
 	case "l":
 		m.ToggleLang()
 	case "up", "k":

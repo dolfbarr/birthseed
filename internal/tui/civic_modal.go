@@ -91,6 +91,11 @@ func (m *Model) handleCivicModalKey(key string) (tea.Model, tea.Cmd) {
 		m.ShowCivicModal = false
 		m.CivicNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdAcceptIllicitCampaignFunds, Payload: raw})
+	case "y":
+		raw, _ := sim.MarshalPayload(sim.LobbyPolicyPayload{Target: sim.LobbyTargetTaxRelief})
+		m.ShowCivicModal = false
+		m.CivicNotice = ""
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdLobbyPolicy, Payload: raw})
 	case "enter":
 		if m.CivicTab == 0 {
 			if len(cv.Ladder) == 0 {
@@ -370,6 +375,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 		bx += bw + 1
 	}
 	addBtn("["+m.tr("ui.civic.btn_apply")+"]", m.Theme.Positive, "enter")
+	addBtn(pickLang(ru, "[Y: Lobby Policy]", "[Y: Лоббировать]"), m.Theme.Badge, "y")
 	illSt := m.Theme.Locked
 	if cv.CanAcceptIllicit {
 		illSt = m.Theme.Warning

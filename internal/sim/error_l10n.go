@@ -383,6 +383,10 @@ func (e *Engine) classifyCommandError(lang string, err error) (wire.ActionAvaila
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Engagement", PrereqTextRU: "Помолвка"})
 	case strings.Contains(lower, "parent_care_requires_living_parent"):
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Living parent", PrereqTextRU: "Живой родитель"})
+	case strings.Contains(lower, "no_living_sibling"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Living sibling", PrereqTextRU: "Брат/сестра"})
+	case strings.Contains(lower, "hobby_not_competitive"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Competitive hobby", PrereqTextRU: "Соревновательное"})
 	case strings.Contains(lower, "hobby_club_requires_active_hobby"):
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Active hobby", PrereqTextRU: "Активное хобби"})
 	case strings.Contains(lower, "train_pet_requires_pet"):
@@ -1329,6 +1333,10 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Insufficient funds to pay for the selected elderly parent caregiving plan.", "Недостаточно средств для оплаты выбранного формата ухода за пожилыми родителями.")
 	case strings.Contains(lower, "parent_care_requires_living_parent"):
 		return pick("Elderly parent caregiving applies only while you have a living parent.", "Уход за родителями доступен только при наличии живых родителей.")
+	case strings.Contains(lower, "no_living_sibling"):
+		return pick("Sibling care split requires at least one living sibling.", "Разделение ухода с родственниками требует наличия хотя бы одного живого брата или сестры.")
+	case strings.Contains(lower, "hobby_not_competitive"):
+		return pick("Only sports, arts, and technical hobbies participate in cash competitions.", "В денежных соревнованиях участвуют только спортивные, творческие и технические хобби.")
 	case strings.Contains(lower, "parent_care_already_set"):
 		return pick("That parent caregiving arrangement is already active.", "Этот формат ухода за родителями уже выбран.")
 	case strings.Contains(lower, "hobby_club_requires_active_hobby"):

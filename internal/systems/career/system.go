@@ -382,7 +382,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if agg.WorkPerfMonthly > 0 {
 				career.Performance = clamp(career.Performance+agg.WorkPerfMonthly, 0, 100)
 			}
-			if !agg.HasGridResilient && (career.RemoteTier != modern.RemoteOnsite || career.SectorID == "tech" || career.SectorID == "finance" || career.SectorID == "science" || career.SectorID == "legal") {
+			if !agg.HasGridResilient && (career.RemoteTier != modern.RemoteOnsite || career.SectorID == "tech" || career.SectorID == "finance" || career.TrackID == "science" || career.SectorID == "legal") {
 				if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil && cEnt.BaseStats != nil {
 					if stab, hasStab := cEnt.BaseStats["modern:stat:stability"]; hasStab && stab < 62 {
 						career.Performance = clamp(career.Performance-0.25, 0, 100)
@@ -1140,6 +1140,9 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 		case modern.SideHustleGigDelivery:
 			if agg.HasVehicle {
 				hustleBps = 12_500
+				if agg.HasEVDrivetrain {
+					hustleBps += 500
+				}
 			} else if agg.HasActiveCommute {
 				hustleBps = 11_200
 			}
@@ -1149,7 +1152,7 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 				mult += 0.15
 				for _, deg := range pc.EarnedDegrees {
 					switch deg.MajorID {
-					case "cs_ict", "natural_sciences", "medicine", "education_pedagogy", "math_stats", "engineering_manufacturing":
+					case "cs_ict", "natural_sciences", "medicine_clinical", "education_pedagogy", "elec_energy_eng", "civil_mech_eng", "pharmacy_nursing", "agri_biotech_vet", "economics_finance":
 						mult += 0.15
 					}
 					if mult >= 1.45 {
@@ -1162,6 +1165,9 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 			mult := 0.50
 			if agg.HasVehicle {
 				mult = 1.25
+				if agg.HasEVDrivetrain {
+					mult += 0.05
+				}
 				if agg.HasStatus {
 					mult = 1.35
 				}
@@ -1172,8 +1178,16 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 			credTags := s.activeCredTags(ctx, ent, cc.ISO3)
 			hasTradeCred := slices.Contains(credTags, "trade_certified")
 			if !hasTradeCred {
-				if car, okC, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okC && (car.TrackID == "trades" || car.TrackID == "engineering") {
+				if car, okC, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okC && (car.TrackID == "trades" || car.TrackID == "energy" || car.TrackID == "real_estate") {
 					hasTradeCred = true
+				}
+			}
+			if !hasTradeCred {
+				for _, deg := range pc.EarnedDegrees {
+					if deg.MajorID == "applied_trades" || deg.MajorID == "civil_mech_eng" || deg.MajorID == "elec_energy_eng" {
+						hasTradeCred = true
+						break
+					}
 				}
 			}
 			if hasTradeCred {
@@ -1188,7 +1202,7 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 			if hc, okH, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); okH {
 				maxSkill := 0.0
 				for _, hr := range hc.Hobbies {
-					if hr.Discipline == modern.HobbyFilmmaking || hr.Discipline == modern.HobbyWriting || hr.Discipline == modern.HobbyDesign {
+					if hr.Discipline == modern.HobbyFilmmaking || hr.Discipline == modern.HobbyWriting || hr.Discipline == modern.HobbyDesign || hr.Discipline == modern.HobbyPhotography {
 						if hr.Skill > maxSkill {
 							maxSkill = hr.Skill
 						}

@@ -44,12 +44,23 @@ func (e *Engine) renderTextRefDepth(lang string, ref kernel.TextRef, atTick kern
 		}
 	}
 
-	if len(ref.Params) > 0 {
-		params, pluralN := e.ResolveTextRefParamsAtTick(lang, ref, atTick, depth)
+	resolveRef := ref
+	if ref.Key == "modern.chron.relative_died" || ref.Key == "modern.story.bereavement.body" {
+		if _, hasCause := ref.Params["Cause"]; !hasCause {
+			clonedParams := make(map[string]kernel.ParamValue, len(ref.Params)+1)
+			for k, v := range ref.Params {
+				clonedParams[k] = v
+			}
+			clonedParams["Cause"] = kernel.RefParam(kernel.NewTextRef("modern.death_cause."+modern.DeathCauseUnknown, nil))
+			resolveRef = kernel.TextRef{Key: ref.Key, Params: clonedParams}
+		}
+	}
+	if len(resolveRef.Params) > 0 {
+		params, pluralN := e.ResolveTextRefParamsAtTick(lang, resolveRef, atTick, depth)
 		rctx.Params = params
 		rctx.PluralN = pluralN
 	}
-	return e.Bundle.Catalog.RenderCtx(lang, ref.Key, rctx)
+	return e.Bundle.Catalog.RenderCtx(lang, resolveRef.Key, rctx)
 }
 
 // ResolveTextRefParamsAtTick converts kernel.TextRef parameters into localized i18n.Params

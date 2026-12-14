@@ -101,6 +101,23 @@ func (h *setParentCareHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			Detail:       "parent_care_requires_living_parent",
 		}
 	}
+	if mode == modern.ParentCareSiblingSplit {
+		hasLivingSibling := false
+		for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelSibling) {
+			if sEnt := state.Entities.Get(edge.OtherEnd(actor.ID)); sEnt != nil && sEnt.Alive {
+				hasLivingSibling = true
+				break
+			}
+		}
+		if !hasLivingSibling {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Living sibling",
+				PrereqTextRU: "Брат/сестра",
+				Detail:       "no_living_sibling",
+			}
+		}
+	}
 	prevMode := modern.NormalizeParentCareMode(pc.ParentCareMode)
 	if prevMode == mode {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "parent_care_already_set"}

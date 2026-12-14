@@ -320,7 +320,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 		if len(sum.JournalHistory) > 1 {
 			cashHist := make([]kernel.Amount, len(sum.JournalHistory))
 			for i, pt := range sum.JournalHistory {
-				cashHist[i] = pt.CashUSD
+				cashHist[i] = pt.EffectiveNetWorthUSD()
 			}
 			spark := strings.TrimSpace(renderFixedRangeSpark(cashHist, minInt(maxInt(colW-18, 12), 28), m.Theme.ASCII, false))
 			lines = append(lines, ClampLine(m.Theme.Label.Render(pickLang(ru, "Wealth Curve: ", "Кривая капитала: "))+m.Theme.Badge.Render(spark), colW))

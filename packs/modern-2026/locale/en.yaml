@@ -2244,7 +2244,7 @@ strings:
   modern.story.bereavement.title:
     text: "In Memory of {{.Name}}"
   modern.story.bereavement.body:
-    text: "Your {{.Relation}}, {{.Name}} (age {{.Age}}), has passed away. Take time to decide how you and your family will honor their memory."
+    text: "Your {{.Relation}}, {{.Name}} (age {{.Age}}), has passed away (cause: {{.Cause}}). Take time to decide how you and your family will honor their memory."
   modern.story.bereavement.choice_leave:
     text: "Take time off work to mourn"
   modern.story.bereavement.choice_family:
@@ -2336,7 +2336,7 @@ strings:
   modern.childcare.nanny:
     text: "Private Nanny"
   modern.chron.relative_died:
-    text: "{{.Name}} passed away at age {{.Age}}."
+    text: "{{.Name}} passed away at age {{.Age}} (cause: {{.Cause}})."
   modern.chron.trust_revealed:
     text: "Learned about a family trust fund of {{.Amount}} unlocking at age {{.Age}}."
   modern.chron.trust_unlocked:
@@ -7460,3 +7460,189 @@ strings:
     text: "Started monthly psychiatric medication protocol."
   modern.chron.psych_med_paused:
     text: "Paused monthly psychiatric medication."
+  modern.mod.afterglow:
+    text: "Hedonic Afterglow"
+  modern.mod.item_stress_ambient:
+    text: "Gear & Comfort Relief"
+  modern.mod.item_stress_cap:
+    text: "Gear Relief Cap (-5.0 max)"
+  modern.factor.home_medical_monitor:
+    text: "Home Medical Monitor"
+  modern.chron.sell_all_assets:
+    text: "Liquidated {{.Count}} equity {{pl:Count:position|positions}} for {{.Amount}} net proceeds."
+  modern.delta.sell_all_assets:
+    text: "Batch Equity Liquidation"
+  modern.delta.cap_gains_tax:
+    text: "Capital Gains Tax ({{.Currency}})"
+  modern.vital.driver.incarcerated_floor:
+    text: "Incarceration Baseline Floor"
+  modern.vital.driver.trauma_floor:
+    text: "Active Trauma Stress Floor"
+  modern.vital.driver.emergency_housing_floor:
+    text: "Emergency Housing Floor"
+  modern.vital.driver.childhood_base:
+    text: "Childhood Daily Routine"
+  modern.vital.driver.school_load:
+    text: "School & Study Load"
+  modern.vital.driver.adult_baseline:
+    text: "Adult Life Administration"
+  modern.vital.driver.retirement_baseline:
+    text: "Retirement Baseline"
+  modern.vital.driver.career_load:
+    text: "Career Role Pressure"
+  modern.vital.driver.mgmt_load:
+    text: "Management Oversight"
+  modern.vital.driver.self_business:
+    text: "Self-Managed Business Load"
+  modern.vital.driver.gm_business:
+    text: "GM-Managed Business Oversight"
+  modern.vital.driver.biz_distress_rivals:
+    text: "Business Distress & Rivals"
+  modern.vital.driver.biz_debt:
+    text: "Business Debt Service Pressure"
+  modern.vital.driver.concurrent_switch:
+    text: "Job & Business Switching Penalty"
+  modern.vital.driver.side_hustle:
+    text: "Active Side Hustle"
+  modern.vital.driver.enrolled_degree:
+    text: "Enrolled Degree Workload"
+  modern.vital.driver.job_search:
+    text: "Active Job Search"
+  modern.vital.driver.unemployment_stigma:
+    text: "Prolonged Unemployment Strain"
+  modern.vital.driver.rentals:
+    text: "Rental Property Management"
+  modern.vital.driver.lifestyle:
+    text: "Lifestyle Tier Comfort"
+  modern.vital.driver.housing:
+    text: "Housing Quality Effect"
+  modern.vital.driver.overcrowding:
+    text: "Household Overcrowding"
+  modern.vital.driver.focus:
+    text: "Active Monthly Focus Mode"
+  modern.vital.driver.upkeep_shortfall:
+    text: "Living Cost Shortfall"
+  modern.vital.driver.arrears:
+    text: "Overdue Debt Arrears"
+  modern.vital.driver.indicted:
+    text: "Active Criminal Indictment"
+  modern.vital.driver.conscription:
+    text: "Mandatory Military Service"
+  modern.vital.driver.ldr:
+    text: "Long-Distance Relationship Strain"
+  modern.vital.driver.childcare:
+    text: "Minor Dependents & Childcare"
+  modern.vital.driver.health_ambient:
+    text: "Mental Health, Leave & Caregiving"
+  modern.vital.driver.social_support:
+    text: "Close Social Support Buffer"
+  modern.vital.driver.item_ambient:
+    text: "Gear & Comfort Stress Buffer"
+  modern.vital.driver.nomad_burnout:
+    text: "Frequent Cross-Border Move Fatigue"
+  modern.vital.driver.night_school:
+    text: "Evening School Schedule"
+  modern.vital.driver.separation_stress:
+    text: "Trial Separation Strain"
+  modern.vital.driver.overload_stress:
+    text: "Bandwidth Overload Stress"
+  modern.vital.driver.bw_job:
+    text: "Primary Job Commitment"
+  modern.vital.driver.bw_businesses:
+    text: "Business Operations"
+  modern.vital.driver.bw_concurrent_switch:
+    text: "Role Context-Switching"
+  modern.vital.driver.bw_children:
+    text: "Children & Parenting"
+  modern.vital.driver.bw_trauma:
+    text: "Active Trauma Bandwidth Drag"
+  modern.vital.driver.bw_degree:
+    text: "University Coursework"
+  modern.vital.driver.bw_side_hustle:
+    text: "Side Hustle Time"
+  modern.vital.driver.bw_hobbies:
+    text: "Active Hobbies"
+  modern.vital.driver.bw_social:
+    text: "Social Circles & VIP Pins"
+  modern.vital.driver.bw_injuries:
+    text: "Injuries & Chronic Fatigue"
+  modern.vital.driver.bw_mental_health:
+    text: "Mental Health Burden"
+  modern.vital.driver.bw_lifestyle:
+    text: "Lifestyle Maintenance"
+  modern.vital.driver.bw_commute_save:
+    text: "Commute & Mobility Savings"
+  modern.vital.driver.bw_domestic_save:
+    text: "Home Appliance & Help Savings"
+  modern.vital.driver.bw_emergency_housing:
+    text: "Emergency Housing Disruption"
+  modern.vital.driver.bw_congregation:
+    text: "Religious Congregation"
+  modern.vital.driver.hp_aging:
+    text: "Biological Aging Wear (45+)"
+  modern.vital.driver.hp_acute:
+    text: "Acute Illness & Care Balance"
+  modern.vital.driver.hp_chronic_uncontrolled:
+    text: "Uncontrolled Chronic Conditions"
+  modern.vital.driver.hp_habits:
+    text: "Smoking, Alcohol & Substance Wear"
+  modern.vital.driver.hp_stress_burnout:
+    text: "High Stress & Chronic Burnout"
+  modern.vital.driver.hp_health_neglect:
+    text: "Recent Health Neglect"
+  modern.vital.driver.hp_overload_strain:
+    text: "Sustained Overload Strain (3m+)"
+  modern.vital.driver.hp_emergency_housing:
+    text: "Emergency Housing Exposure"
+  modern.vital.driver.hp_focus_recover:
+    text: "Recover Focus Regeneration"
+  modern.vital.driver.hp_item_regen:
+    text: "Health Gear & Home Monitor"
+  modern.vital.driver.hp_hobbies:
+    text: "Active Sport & Outdoor Hobbies"
+  modern.vital.driver.hp_gardening:
+    text: "Gardening & Fresh Produce"
+  modern.vital.driver.hp_horse:
+    text: "Horse Care & Riding"
+  modern.vital.driver.hp_prison:
+    text: "Custody / Pretrial Environment"
+  modern.vital.driver.hp_conscription:
+    text: "Military Conditioning"
+  modern.vital.driver.hp_biotech:
+    text: "Longevity Biotech Cushion"
+  modern.vital.driver.hp_wear_mult:
+    text: "Physique Wear Multiplier"
+  modern.vital.driver.eff_base:
+    text: "Baseline Cognitive Efficiency"
+  modern.story.tech_staff_design_review.title:
+    text: "Cross-Team Architecture Review"
+  modern.story.tech_staff_design_review.body:
+    text: "As a Staff Software Engineer, you are asked to chair an architecture review resolving competing platform proposals."
+  modern.story.tech_staff_design_review.choice_mentor:
+    text: "Lead a calm design walkthrough"
+  modern.story.gear_camera_street_assignment.title:
+    text: "City Light Photography Walk"
+  modern.story.gear_camera_street_assignment.body:
+    text: "Golden hour hits the waterfront right as you pack your DSLR camera kit for a spontaneous photo essay."
+  modern.story.gear_camera_street_assignment.choice_shoot:
+    text: "Capture and curate a neighborhood series"
+  modern.story.ldr_partner_strain_checkin.title:
+    text: "Distance Strain Check-In"
+  modern.story.ldr_partner_strain_checkin.body:
+    text: "Weeks apart across time zones have pushed relationship strain higher with your dating partner."
+  modern.story.ldr_partner_strain_checkin.choice_call:
+    text: "Set aside an unhurried evening call"
+  modern.story.prison_library_resilience.title:
+    text: "Quiet Hour in the Library"
+  modern.story.prison_library_resilience.body:
+    text: "A quiet corner of the correctional library lets you read and steady your focus despite custody pressures."
+  modern.story.prison_library_resilience.choice_read:
+    text: "Study textbooks and keep a steady journal"
+  ui.vitals.title:
+    text: "Vital & Status Causality Inspector"
+  ui.lifestyle.title:
+    text: "Select Lifestyle Tier"
+  ui.autoinvest.title:
+    text: "Monthly Auto-Invest Settings"
+  ui.liquidation.title:
+    text: "Liquidate Portfolio Holdings"

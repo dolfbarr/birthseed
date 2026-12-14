@@ -536,10 +536,10 @@ func ForeignJobLanguageLogDelta(fluencies map[string]float64, targetISO3, sector
 	}
 	prof := CountryLanguageProfileForISO(targetISO3)
 	enScore := fluencies[LangEnglish]
-	if (sectorID == "tech" || sectorID == "finance" || sectorID == "science") && prof.EnglishTier == EnglishTierHigh && enScore >= 75.0 {
+	if (sectorID == "tech" || sectorID == "finance") && prof.EnglishTier == EnglishTierHigh && enScore >= 75.0 {
 		return -0.25
 	}
-	if sectorID == "legal" || sectorID == "healthcare" || sectorID == "public_policy" {
+	if sectorID == "legal" || sectorID == "healthcare" {
 		return -1.45
 	}
 	return -0.95
