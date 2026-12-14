@@ -373,17 +373,23 @@ func shouldStartNewChapter(cur []narrativeUnit, next narrativeUnit) bool {
 	if next.tier == Tier3TurningPoint {
 		switch next.slug {
 		case "relocated", "ict_transferred", "expat_posting_relocated",
-			"naturalized", "asylum_granted", "visa_deported",
+			"naturalized", "asylum_granted", "visa_deported", "climate_tps_granted",
 			"witness_protection_active", "witsec_protocol_breach",
 			"business_started", "business_exit", "firm_bankrupt", "bankruptcy_filed",
+			"firm_acquired", "strategic_buyout_accepted", "company_ipo", "angel_exit_win",
+			"philanthropist_earned", "foundation_established", "charity_legacy_bequest",
+			"disaster_major", "disaster_tsunami",
 			"entered_emergency_housing", "incarcerated", "plea_accepted",
 			"trial_convicted_case", "rico_convicted", "prison_escape_success",
+			"civil_lawsuit_won", "civil_lawsuit_lost",
 			"civic_elected", "civic_appointed", "civic_scandal_impeached",
+			"dynasty_succeeded", "bucket_list_all_completed",
 			"retired", "passed_to_heir", "death":
 			return true
 		case "married", "civil_union_registered", "divorced", "divorced_settlement",
 			"child_born", "child_born_solo", "child_born_marital", "child_born_v122",
-			"surrogacy_completed", "adoption_completed":
+			"surrogacy_completed", "adoption_completed",
+			"wedding_ceremony", "funeral_rites":
 			return dominantArchetype(cur) != ArchLoveFamily
 		}
 	}

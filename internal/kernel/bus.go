@@ -141,6 +141,17 @@ func IsWorldNewsEntry(entry ChronicleEntry) bool {
 		"modern.chron.bond_bought",
 		"modern.chron.bond_sold",
 		"modern.chron.bond_matured",
+		"modern.chron.cd_opened",
+		"modern.chron.cd_matured",
+		"modern.chron.cd_redeemed_early",
+		"modern.chron.offshore_yield",
+		"modern.chron.angel_invested",
+		"modern.chron.angel_exit_win",
+		"modern.chron.angel_writeoff",
+		"modern.chron.lp_committed",
+		"modern.chron.lp_call_paid",
+		"modern.chron.lp_call_shortfall",
+		"modern.chron.lp_matured",
 		"modern.chron.world_inflation_hit",
 		"modern.chron.world_boom_hit",
 		"modern.chron.world_recession_hit",
@@ -159,7 +170,8 @@ func IsWorldNewsEntry(entry ChronicleEntry) bool {
 		"modern.chron.country_promoted",
 		"modern.chron.macro_shock_started",
 		"modern.chron.macro_shock_ended",
-		"modern.chron.sovereign_haircut":
+		"modern.chron.sovereign_haircut",
+		"modern.chron.world_disaster":
 		return true
 	}
 	if strings.HasPrefix(entry.Text.Key, "modern.chron.civic_") {

@@ -23,6 +23,7 @@ func TestV0195WorldNewsExclusionAndPersonalRetention(t *testing.T) {
 		{Category: "macro", Text: kernel.NewTextRef("modern.chron.country_promoted", nil)},
 		{Category: "macro", Text: kernel.NewTextRef("modern.chron.macro_shock_started", nil)},
 		{Category: "market", Text: kernel.NewTextRef("modern.chron.firm_bankrupt", nil)},
+		{Category: "world", Text: kernel.NewTextRef("modern.chron.world_disaster", nil)},
 	}
 	for _, e := range worldCases {
 		if !kernel.IsWorldNewsEntry(e) {
@@ -39,6 +40,17 @@ func TestV0195WorldNewsExclusionAndPersonalRetention(t *testing.T) {
 		{Category: "market", Text: kernel.NewTextRef("modern.chron.bond_bought", nil)},
 		{Category: "market", Text: kernel.NewTextRef("modern.chron.bond_sold", nil)},
 		{Category: "market", Text: kernel.NewTextRef("modern.chron.bond_matured", nil)},
+		{Category: "market", Text: kernel.NewTextRef("modern.chron.cd_matured", nil)},
+		{Category: "market", Text: kernel.NewTextRef("modern.chron.cd_redeemed_early", nil)},
+		{Category: "market", Text: kernel.NewTextRef("modern.chron.angel_invested", nil)},
+		{Category: "market", Text: kernel.NewTextRef("modern.chron.angel_exit_win", nil)},
+		{Category: "market", Text: kernel.NewTextRef("modern.chron.angel_writeoff", nil)},
+		{Category: "market", Text: kernel.NewTextRef("modern.chron.lp_committed", nil)},
+		{Category: "market", Text: kernel.NewTextRef("modern.chron.lp_call_paid", nil)},
+		{Category: "market", Text: kernel.NewTextRef("modern.chron.lp_call_shortfall", nil)},
+		{Category: "market", Text: kernel.NewTextRef("modern.chron.lp_matured", nil)},
+		{Category: "health", Text: kernel.NewTextRef("modern.chron.psych_med_started", nil)},
+		{Category: "health", Text: kernel.NewTextRef("modern.chron.psych_med_paused", nil)},
 		{Category: "world", Text: kernel.NewTextRef("modern.chron.world_inflation_hit", nil)},
 		{Category: "world", Text: kernel.NewTextRef("modern.chron.world_boom_hit", nil)},
 		{Category: "world", Text: kernel.NewTextRef("modern.chron.world_recession_hit", nil)},
@@ -269,6 +281,68 @@ func TestV0195VoicesGendersPunctuationAndTemplateParity(t *testing.T) {
 	if len(liveSlugs) < 75 {
 		t.Fatalf("expected >= 75 live styled chron.book.* event slugs, got %d", len(liveSlugs))
 	}
+
+	// v0.21.4 Book Chronicle parity: verify all v0.20-v0.21 agg groups, milestone slugs, and 1p/2p/3p pronoun rendering.
+	for _, grp := range []string{"study", "career", "finance", "social", "lifestyle", "migration", "legacy", "health"} {
+		k := "chron.book.agg." + grp + ".v0"
+		for _, lang := range []string{"en", "ru"} {
+			if out := cat.RenderCtx(lang, k, i18n.RenderContext{ActorGender: i18n.GenderMasc, Params: synthAll[lang], PluralN: int64Ptr(3)}); out == "" || out == k || i18n.HasUnresolvedMarkers(out) {
+				t.Fatalf("missing or broken agg template %s (%s): %q", k, lang, out)
+			}
+		}
+	}
+	v021ReqSlugs := []string{
+		"milestone_birthday", "wedding_ceremony", "honeymoon", "parent_care_changed", "funeral_rites",
+		"estate_dispute_resolved", "hobby_club_attended", "pet_trained", "pet_therapy_certified", "pet_show_win",
+		"vacation_dest", "gap_year_started", "psych_med_started", "psych_med_paused",
+		"bucket_goal_completed", "bucket_list_all_completed", "civil_lawsuit_filed", "civil_lawsuit_settled",
+		"civil_lawsuit_won", "civil_lawsuit_lost", "mh_condition_onset", "mh_condition_remitted",
+	}
+	for _, sl := range v021ReqSlugs {
+		if !liveSlugs[sl] {
+			t.Fatalf("expected v0.21+ live styled template chron.book.%s.v0", sl)
+		}
+	}
+
+	pronounVoices := []struct {
+		lang   string
+		actor  string
+		obj    string
+		gender i18n.Gender
+	}{
+		{"en", "I", "me", i18n.GenderMasc},
+		{"en", "you", "you", i18n.GenderPlural},
+		{"en", "he", "him", i18n.GenderMasc},
+		{"en", "she", "her", i18n.GenderFem},
+		{"ru", "я", "меня", i18n.GenderMasc},
+		{"ru", "вы", "вас", i18n.GenderPlural},
+		{"ru", "он", "него", i18n.GenderMasc},
+		{"ru", "она", "неё", i18n.GenderFem},
+	}
+	pronounBadSubs := []string{
+		"for I.", "for he.", "for she.", "to he.", "to she.", "on I's", "on he's", "on she's", "against I ", "against he ", "against she ", "reminding he ", "reminding she ", "reminding I ",
+		"для я ", "для он ", "для она ", "для вы ", "у я ", "у он ", "у она ", "у вы ", "принёс он ", "выплатил он ", "выплатил она ", "компенсировала он ", "компенсировала она ",
+	}
+	for _, pv := range pronounVoices {
+		pMap := make(map[string]i18n.Param, len(synthAll[pv.lang]))
+		for pk, pval := range synthAll[pv.lang] {
+			pMap[pk] = pval
+		}
+		pMap["Actor"] = i18n.Param{Text: pv.actor, Class: i18n.ClassPersonFull, Gender: pv.gender, Animate: true}
+		pMap["ActorFirst"] = pMap["Actor"]
+		pMap["ActorObj"] = i18n.Param{Text: pv.obj, Gender: pv.gender, Animate: true}
+		for _, k := range enKeys {
+			rendered := cat.RenderCtx(pv.lang, k, i18n.RenderContext{ActorGender: pv.gender, Params: pMap, PluralN: int64Ptr(2)})
+			if rendered == "" || i18n.HasUnresolvedMarkers(rendered) {
+				t.Fatalf("pronoun template failure lang=%s actor=%q key=%s: %q", pv.lang, pv.actor, k, rendered)
+			}
+			for _, bad := range pronounBadSubs {
+				if strings.Contains(rendered, bad) {
+					t.Fatalf("pronoun agreement defect %q in key=%s (%s actor=%q): %q", bad, k, pv.lang, pv.actor, rendered)
+				}
+			}
+		}
+	}
 }
 
 func collectChronBookKeys(all []string) []string {
@@ -357,6 +431,8 @@ func synthAllBookParams(cat *i18n.Catalog) map[string]map[string]i18n.Param {
 			"Species":    {Text: "собака"},
 			"Discipline": {Text: "Живопись"},
 			"Tier":       {Text: "Финал"},
+			"Style":      {Text: "Курорт"},
+			"Cost":       {Text: "$2,400"},
 			"Preset":     {Text: "Завещание"},
 			"Qty":        {Text: "+10"},
 			"Pct":        {Text: "10", IntVal: 10, HasInt: true},
@@ -403,6 +479,7 @@ func synthAllBookParams(cat *i18n.Catalog) map[string]map[string]i18n.Param {
 		}
 		if lang == "en" {
 			m["Focus"] = i18n.Param{Text: "Education"}
+			m["Style"] = i18n.Param{Text: "Resort"}
 			m["Deal"] = i18n.Param{Text: "HyperLocal"}
 			m["Fund"] = i18n.Param{Text: "Apex Frontier VC"}
 			m["Severity"] = i18n.Param{Text: "Major"}

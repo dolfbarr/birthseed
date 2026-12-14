@@ -48,8 +48,7 @@ var beatRules = map[string]beatRule{
 	"modern.chron.cd_opened":                {tier: Tier0Noise},
 	"modern.chron.offshore_yield":           {tier: Tier0Noise},
 	"modern.chron.foundation_grant_annual":  {tier: Tier0Noise},
-	"modern.chron.psych_med_started":        {tier: Tier0Noise},
-	"modern.chron.psych_med_paused":         {tier: Tier0Noise},
+	"modern.chron.world_disaster":           {tier: Tier0Noise},
 
 	// Tier 3: pivotal life turning points capable of anchoring chapters.
 	"modern.chron.born":                         {tier: Tier3TurningPoint, slug: "born", arch: ArchChildhood, tone: "good"},
@@ -257,6 +256,8 @@ var beatRules = map[string]beatRule{
 	"modern.chron.civil_lawsuit_lost":        {tier: Tier3TurningPoint, slug: "civil_lawsuit_lost", aggGroup: "legal", arch: ArchCrisisTrial, tone: "bad"},
 	"modern.chron.mh_condition_onset":        {tier: Tier2Milestone, slug: "mh_condition_onset", aggGroup: "health", arch: ArchCrisisTrial, tone: "bad"},
 	"modern.chron.mh_condition_remitted":     {tier: Tier2Milestone, slug: "mh_condition_remitted", aggGroup: "health", arch: ArchAutumnWisdom, tone: "good"},
+	"modern.chron.psych_med_started":         {tier: Tier2Milestone, slug: "psych_med_started", arch: ArchAutumnWisdom, tone: "good"},
+	"modern.chron.psych_med_paused":          {tier: Tier1Routine, slug: "psych_med_paused", aggGroup: "health", arch: ArchCrisisTrial, tone: "bad"},
 }
 
 type classifiedBeat struct {

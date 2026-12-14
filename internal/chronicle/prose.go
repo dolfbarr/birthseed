@@ -427,7 +427,8 @@ func collectProperNouns(params map[string]i18n.Param, actorFull, actorFirst stri
 	}
 	for _, k := range []string{
 		"Target", "Child", "Name", "Partner", "Heir", "Parent", "Alias",
-		"City", "Country", "Business", "Firm", "Syndicate", "Wave", "Market", "Patent",
+		"Cofounder", "Relative", "Spouse", "Ancestor",
+		"City", "Country", "Business", "Firm", "Syndicate", "Wave", "Market", "Patent", "Deal", "Fund",
 	} {
 		if p, ok := params[k]; ok && p.Text != "" {
 			add(p.Text)

@@ -445,7 +445,7 @@ func emitWorldDisasterHeadline(ctx *kernel.TickContext, resCountryID kernel.Enti
 		return
 	}
 	pick := cands[wRng.IntN(len(cands))]
-	ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.world_disaster", map[string]kernel.ParamValue{
+	ctx.RecordWorldChronicle("world", kernel.NewTextRef("modern.chron.world_disaster", map[string]kernel.ParamValue{
 		"Country": kernel.EntityParam(pick.countryID),
 		"City":    kernel.EntityParam(pick.cityID),
 		"Kind":    kernel.RefParam(kernel.NewTextRef("modern.hazard."+pick.channel, nil)),

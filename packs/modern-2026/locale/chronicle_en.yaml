@@ -124,6 +124,22 @@ strings:
     forms:
       one: "{{.Actor}} tended to {{.Count}} everyday family and social tie."
       other: "{{.Actor}} nurtured {{.Count}} everyday family and community ties."
+  chron.book.agg.lifestyle.v0:
+    forms:
+      one: "{{.Actor}} took {{.Count}} restorative journey away from routine."
+      other: "{{.Actor}} stamped passport pages across {{.Count}} restorative journeys abroad."
+  chron.book.agg.migration.v0:
+    forms:
+      one: "{{.Actor}} tracked {{.Count}} family move across cities."
+      other: "{{.Actor}} watched relatives put down roots across {{.Count}} household relocations."
+  chron.book.agg.legacy.v0:
+    forms:
+      one: "{{.Actor}} stewarded {{.Count}} long-horizon heirloom decision."
+      other: "{{.Actor}} shaped family provenance through {{.Count}} generational legacy steps."
+  chron.book.agg.health.v0:
+    forms:
+      one: "{{.Actor}} adjusted {{.Count}} clinical wellness routine."
+      other: "{{.Actor}} navigated {{.Count}} recurring health and treatment adjustments."
 
   # High-Impact Literary Event Pools (v0..v2)
   chron.book.born.v0:
@@ -284,7 +300,7 @@ strings:
   chron.book.side_hustle_incorporated.v0:
     text: "After proving steady demand on nights and weekends, {{.Actor}} incorporated a {{.Hustle}} sideline into {{.Business}}."
   chron.book.practice_malpractice_claim.v0:
-    text: "A regulatory and malpractice settlement tested {{.Firm}}, reminding {{.Actor}} of the stakes of independent practice."
+    text: "Facing a regulatory malpractice settlement at {{.Firm}}, {{.Actor}} weighed the steep stakes of independent practice."
   chron.book.parent_estate_settled.v0:
     text: "With probate complete on {{.Parent}}'s estate, {{.Actor}} received a share of {{.Amount}}."
   chron.book.will_updated.v0:
@@ -490,9 +506,9 @@ strings:
   chron.book.lp_call_paid.v0:
     text: "{{.Actor}} met a {{.Amount}} capital call into {{.Fund}}."
   chron.book.lp_call_shortfall.v0:
-    text: "Missing a scheduled call in {{.Fund}} forced a 15% dilution penalty on {{.Actor}}'s stake."
+    text: "Missing a scheduled capital call in {{.Fund}}, {{.Actor}} absorbed a 15% stake dilution penalty."
   chron.book.lp_matured.v0:
-    text: "Closing out its multi-year cycle, {{.Fund}} returned {{.Amount}} to {{.Actor}}."
+    text: "As {{.Fund}} wrapped up its cycle, {{.Actor}} collected {{.Amount}} in final distributions."
   chron.book.sbloc_drawn.v0:
     text: "{{.Actor}} drew {{.Amount}} against liquid securities rather than selling assets."
   chron.book.sbloc_repaid.v0:
@@ -507,9 +523,57 @@ strings:
   chron.book.disaster_tsunami.v0:
     text: "Coastal sirens echoed across {{.City}} as {{.Actor}} braced for tsunami surges following major tremors."
   chron.book.disaster_insurance_payout.v0:
-    text: "Disaster insurers settled {{.Amount}} toward losses in {{.City}} for {{.Actor}}."
+    text: "After disaster losses in {{.City}}, {{.Actor}} collected {{.Amount}} in insurance compensation."
   chron.book.climate_tps_granted.v0:
-    text: "Severe natural hazard disruption in {{.Country}} opened a {{.Months}}-month Climate TPS asylum window for {{.Actor}}."
+    text: "Following severe natural hazards in {{.Country}}, {{.Actor}} received a {{.Months}}-month Climate TPS asylum window."
+  chron.book.milestone_birthday.v0:
+    text: "Turning {{.Age}}, {{.Actor}} paused to celebrate a milestone birthday and take stock of the years ahead."
+  chron.book.milestone_birthday.v1:
+    text: "{{.Actor}} marked age {{.Age}} among close company, trading everyday rush for a night of milestone celebration."
+  chron.book.wedding_ceremony.v0:
+    text: "With vows exchanged in a {{.Tier}} ceremony, {{.Actor}} and {{.Target}} celebrated marriage before family and friends."
+  chron.book.wedding_ceremony.v1:
+    text: "{{.Actor}} and {{.Target}} sealed their union with a {{.Tier}} wedding that lit up the season."
+  chron.book.honeymoon.v0:
+    text: "Leaving routines behind, {{.Actor}} set out on a honeymoon journey with {{.Target}}."
+  chron.book.honeymoon.v1:
+    text: "{{.Actor}} and {{.Target}} carved out sunlit honeymoon days together far from work and ledgers."
+  chron.book.parent_care_changed.v0:
+    text: "Stepping into the sandwich generation, {{.Actor}} reorganized aging-parent care under a new plan ({{.Mode}})."
+  chron.book.parent_care_changed.v1:
+    text: "{{.Actor}} adjusted caregiving arrangements for aging parents to {{.Mode}}."
+  chron.book.funeral_rites.v0:
+    text: "In quiet solidarity, {{.Actor}} held memorial rites honoring the life of {{.Target}}."
+  chron.book.funeral_rites.v1:
+    text: "{{.Actor}} gathered loved ones to say a formal goodbye to {{.Target}}."
+  chron.book.estate_dispute_resolved.v0:
+    text: "Closing a tense family chapter, {{.Actor}} settled a sibling probate dispute over the estate."
+  chron.book.estate_dispute_resolved.v1:
+    text: "{{.Actor}} brought protracted family inheritance disagreements to a formal resolution."
+  chron.book.hobby_club_attended.v0:
+    text: "{{.Actor}} spent an energizing evening at a local {{.Discipline}} club gathering."
+  chron.book.hobby_club_attended.v1:
+    text: "Seeking camaraderie outside work, {{.Actor}} joined fellow enthusiasts at the {{.Discipline}} club."
+  chron.book.pet_trained.v0:
+    text: "With patience and treats, {{.Actor}} guided companion {{.Name}} through another obedience milestone."
+  chron.book.pet_trained.v1:
+    text: "{{.Actor}} reinforced steady household bond and discipline during training with {{.Name}}."
+  chron.book.pet_therapy_certified.v0:
+    text: "Months of calm conditioning paid off as {{.Actor}} saw {{.Name}} earn official therapy-animal certification."
+  chron.book.pet_therapy_certified.v1:
+    text: "Passing temperament trials, {{.Actor}}'s companion {{.Name}} earned certified therapy-animal status."
+  chron.book.pet_show_win.v0:
+    text: "Stepping out of the ring with pride, {{.Actor}} celebrated {{.Name}}'s ribbon win at the regional pet show."
+  chron.book.pet_show_win.v1:
+    text: "{{.Actor}} watched {{.Name}} claim top judges' marks and a prize ribbon at the regional show."
+  chron.book.vacation_dest.v0:
+    text: "Packing a bag for {{.Country}} ({{.Style}}, {{.Cost}}), {{.Actor}} traded deadlines for a fresh horizon."
+  chron.book.vacation_dest.v1:
+    text: "{{.Actor}} added a stamp from {{.Country}} on a {{.Style}} trip ({{.Cost}}), returning with clearer perspective."
+  chron.book.gap_year_started.v0:
+    text: "Choosing exploration over an immediate desk, {{.Actor}} launched an intentional post-school gap year."
+  chron.book.gap_year_started.v1:
+    text: "Before committing to a career track, {{.Actor}} set out on a formative gap year of travel and growth."
   chron.book.npc_married.v0:
     text: "{{.Relative}} tied the knot with {{.Spouse}}, widening the extended family tree."
   chron.book.npc_child_born.v0:
@@ -533,7 +597,7 @@ strings:
   chron.book.civil_lawsuit_won.v0:
     text: "{{.Actor}} won a decisive civil court verdict regarding {{.Kind}}."
   chron.book.civil_lawsuit_lost.v0:
-    text: "An adverse civil court verdict went against {{.Actor}} in {{.Kind}}."
+    text: "{{.Actor}} suffered an adverse civil court verdict in {{.Kind}}."
   chron.book.mh_condition_onset.v0:
     text: "{{.Actor}} began struggling with a serious mental health condition ({{.Kind}})."
   chron.book.mh_condition_remitted.v0:
