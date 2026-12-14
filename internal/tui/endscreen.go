@@ -325,20 +325,39 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			spark := strings.TrimSpace(renderFixedRangeSpark(cashHist, minInt(maxInt(colW-18, 12), 28), m.Theme.ASCII, false))
 			lines = append(lines, ClampLine(m.Theme.Label.Render(pickLang(ru, "Wealth Curve: ", "Кривая капитала: "))+m.Theme.Badge.Render(spark), colW))
 		}
-		maxM := 5
+		maxM := 4
+		if height >= 34 {
+			maxM = 5
+		}
 		if compact || height <= 25 {
 			maxM = 2
 		}
 		if len(sum.Milestones) > 0 {
-			lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Key Moments", "Ключевые события"), colW, m.Theme.ASCII)))
-			msItems := make([]string, 0, minInt(len(sum.Milestones), maxM))
+			lines = append(lines, m.Theme.RuleLine(colW), m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Key Moments", "Ключевые события"), colW, m.Theme.ASCII)))
+			rail := "┃ "
+			if m.Theme.ASCII {
+				rail = "| "
+			}
+			innerMsW := maxInt(colW-2, 12)
 			for i, ms := range sum.Milestones {
 				if i >= maxM {
 					break
 				}
-				msItems = append(msItems, fmt.Sprintf("%s — %s", ms.Date, ms.Text))
+				railSt := m.Theme.RailAccent
+				valSt := m.Theme.Value
+				switch ms.Tone {
+				case "good":
+					railSt = m.Theme.RailPositive
+					valSt = m.Theme.Positive
+				case "bad":
+					railSt = m.Theme.RailNegative
+					valSt = m.Theme.Negative
+				}
+				msg := fmt.Sprintf("%s — %s", ms.Date, ms.Text)
+				for _, wl := range WrapStyledLines(msg, innerMsW, valSt) {
+					lines = append(lines, ClampLine(railSt.Render(rail)+wl, colW))
+				}
 			}
-			lines = append(lines, NewStyledList(msItems, colW, m.Theme, m.Theme.Badge, m.Theme.Muted)...)
 		}
 		return lines
 	}
@@ -428,6 +447,43 @@ func (m *Model) RenderEndScreen(width, height int) string {
 		return hdr, paneRendered, relHits, maxOff, paneH
 	}
 
+	// Build Pinned Heirloom & Estate Transfer summary for Right Column.
+	buildTransferBlock := func(colW int) []string {
+		estOv := m.Engine.QueryEstateOverview(m.Lang)
+		itemsView := m.Engine.QueryItems(m.Lang)
+		var heirloomNames []string
+		for _, it := range itemsView.OwnedItems {
+			if it.IsHeirloom {
+				lbl := it.Name
+				if it.HeirloomGenCount > 1 {
+					lbl = fmt.Sprintf("%s (G%d)", it.Name, it.HeirloomGenCount)
+				}
+				heirloomNames = append(heirloomNames, lbl)
+			}
+		}
+		heirloomSummary := pickLang(ru, "None stored", "Нет реликвий")
+		if len(heirloomNames) > 0 {
+			if len(heirloomNames) <= 2 {
+				heirloomSummary = strings.Join(heirloomNames, ", ")
+			} else {
+				heirloomSummary = fmt.Sprintf("%s, %s (+%d)", heirloomNames[0], heirloomNames[1], len(heirloomNames)-2)
+			}
+		}
+		transferBody := []string{
+			fmt.Sprintf("%s: %s · %s", pickLang(ru, "Will", "Воля"), estOv.WillPresetLabel, estOv.HeirshipLabel),
+			fmt.Sprintf("%s: %s", pickLang(ru, "Heirlooms", "Реликвии"), heirloomSummary),
+		}
+		out := []string{m.Theme.RuleLine(colW)}
+		return append(out, RenderRailCard(
+			pickLang(ru, "Heirloom & Transfer", "Реликвии и передача"),
+			transferBody,
+			colW,
+			m.Theme.RailAccent,
+			m.Theme.Badge,
+			m.Theme.ASCII,
+		)...)
+	}
+
 	var bodyBlock string
 	var leftW int
 	var bioLineCount int
@@ -440,24 +496,34 @@ func (m *Model) RenderEndScreen(width, height int) string {
 		bioLines := buildBio(innerW)
 		bioLineCount = len(bioLines)
 		maxAvailHeirs := maxInt(height-bioLineCount-9-2*padV, 2)
-		heirHdr, heirRendered, relHits, maxOff, hPaneH := renderHeirsPane(innerW, minInt(maxAvailHeirs, 4))
+		var transferBlock []string
+		heirHBudget := minInt(maxAvailHeirs, 4)
+		if height >= 26 && maxAvailHeirs >= 6 {
+			transferBlock = buildTransferBlock(innerW)
+			heirHBudget = maxInt(minInt(maxAvailHeirs-len(transferBlock), 4), 2)
+		}
+		heirHdr, heirRendered, relHits, maxOff, hPaneH := renderHeirsPane(innerW, heirHBudget)
 		heirHdrLen = len(heirHdr)
 		heirPaneH = hPaneH
 		heirMaxOff = maxOff
 		heirRelHits = relHits
 		heirFull := append(append([]string(nil), heirHdr...), strings.Split(heirRendered, "\n")...)
+		heirFull = append(heirFull, transferBlock...)
 		bodyBlock = strings.Join(bioLines, "\n") + "\n" + rule + "\n" + strings.Join(heirFull, "\n")
 	} else {
 		leftW = innerW * 50 / 100
 		rightW = innerW - leftW - 2
 		bioLines := buildBio(leftW)
-		targetH := maxInt(len(bioLines)-2, 6)
+		transferBlock := buildTransferBlock(rightW)
+		availRightH := maxInt(height-9-2*padV-2, 6)
+		targetH := maxInt(minInt(len(bioLines)-2, availRightH)-len(transferBlock), 4)
 		heirHdr, heirRendered, relHits, maxOff, hPaneH := renderHeirsPane(rightW, targetH)
 		heirHdrLen = len(heirHdr)
 		heirPaneH = hPaneH
 		heirMaxOff = maxOff
 		heirRelHits = relHits
 		heirFull := append(append([]string(nil), heirHdr...), strings.Split(heirRendered, "\n")...)
+		heirFull = append(heirFull, transferBlock...)
 		bodyBlock = kit.RenderSplitPane(bioLines, heirFull, kit.SplitMetrics{
 			Stacked: false,
 			LeftW:   leftW,
@@ -512,7 +578,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 		allLines = append(allLines, kit.RenderToastBanner(toast, innerW, m.Theme))
 	}
 
-	modal := m.Theme.ModalBox.Padding(padV, padX).Width(boxW).Render(strings.Join(allLines, "\n"))
+	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(allLines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
 	// Register clickable hit-boxes and scrollable pane bounds for heirs and action buttons.

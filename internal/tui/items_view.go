@@ -724,8 +724,8 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		catOriginY := topY + 1 + topH + 1 + cHdrN
 		m.registerPaneHits(2, catOriginY, cRelHits)
 		m.registerPaneRect("items_catalog", 2, catOriginY, width-3, catOriginY+cListH-1, cMaxOff)
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(oH).Render(strings.Join(oLines, "\n"))
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(cH).Render(strings.Join(cLines, "\n"))
+		topBox := m.Theme.RenderPanel(width-2, oH, strings.Join(oLines, "\n"))
+		botBox := m.Theme.RenderPanel(width-2, cH, strings.Join(cLines, "\n"))
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
@@ -749,8 +749,8 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	catOriginY := topY + 2 + cHdrN
 	m.registerPaneHits(leftW+3, catOriginY, cRelHits)
 	m.registerPaneRect("items_catalog", leftW+3, catOriginY, width-3, catOriginY+cListH-1, cMaxOff)
-	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(oLines, "\n"))
-	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(cLines, "\n"))
+	leftBox := m.Theme.RenderPanel(leftW-2, innerH, strings.Join(oLines, "\n"))
+	rightBox := m.Theme.RenderPanel(rightW-2, innerH, strings.Join(cLines, "\n"))
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
 }
 
@@ -996,8 +996,8 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 		m.registerPaneRect("easy_funds", 2, topY+3, width-3, topY+1+fH, fMaxOff)
 		pOriginY := topY + 1 + topH + 2
 		m.registerPaneRect("easy_portfolio", 2, pOriginY, width-3, topY+1+topH+pH, pMaxOff)
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(fH).Render(strings.Join(fLines, "\n"))
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(pH).Render(strings.Join(pLines, "\n"))
+		topBox := m.Theme.RenderPanel(width-2, fH, strings.Join(fLines, "\n"))
+		botBox := m.Theme.RenderPanel(width-2, pH, strings.Join(pLines, "\n"))
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
@@ -1009,8 +1009,8 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 	m.registerPaneHits(2, topY+3, fRelHits)
 	m.registerPaneRect("easy_funds", 2, topY+3, leftW-3, topY+1+innerH, fMaxOff)
 	m.registerPaneRect("easy_portfolio", leftW+3, topY+3, width-3, topY+1+innerH, pMaxOff)
-	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(fLines, "\n"))
-	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(pLines, "\n"))
+	leftBox := m.Theme.RenderPanel(leftW-2, innerH, strings.Join(fLines, "\n"))
+	rightBox := m.Theme.RenderPanel(rightW-2, innerH, strings.Join(pLines, "\n"))
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
 }
 

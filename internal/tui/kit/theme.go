@@ -64,6 +64,9 @@ type Theme struct {
 	ColorMode ColorMode
 	Polarity  ColorPolarity
 
+	SurfaceBG lipgloss.TerminalColor
+	ChromeBG  lipgloss.TerminalColor
+
 	Brand      lipgloss.Style
 	CharName   lipgloss.Style
 	TabActive  lipgloss.Style
@@ -79,6 +82,7 @@ type Theme struct {
 	Selected   lipgloss.Style
 	PanelTitle lipgloss.Style
 	PanelBox   lipgloss.Style
+	DrawerBox  lipgloss.Style
 	ModalBox   lipgloss.Style
 	IntrBox    lipgloss.Style
 	Locked     lipgloss.Style
@@ -90,6 +94,7 @@ type Theme struct {
 	RailPositive  lipgloss.Style
 	RailNegative  lipgloss.Style
 	RailWarning   lipgloss.Style
+	RailAccent    lipgloss.Style
 	PillMuted     lipgloss.Style
 	PillOK        lipgloss.Style
 	PillWarn      lipgloss.Style
@@ -176,6 +181,7 @@ func NewThemeWithOptions(opts ThemeOptions) Theme {
 			Selected:      lipgloss.NewStyle().Reverse(true),
 			PanelTitle:    lipgloss.NewStyle().Bold(true),
 			PanelBox:      lipgloss.NewStyle().Border(border).Padding(0, 1),
+			DrawerBox:     lipgloss.NewStyle().Border(border).Padding(0, 1),
 			ModalBox:      lipgloss.NewStyle().Border(border).Padding(1, 2),
 			IntrBox:       lipgloss.NewStyle().Border(border).Padding(1, 2),
 			Locked:        lipgloss.NewStyle(),
@@ -186,6 +192,7 @@ func NewThemeWithOptions(opts ThemeOptions) Theme {
 			RailPositive:  lipgloss.NewStyle().Bold(true),
 			RailNegative:  lipgloss.NewStyle().Bold(true).Underline(true),
 			RailWarning:   lipgloss.NewStyle().Bold(true).Italic(true),
+			RailAccent:    lipgloss.NewStyle().Bold(true).Underline(true),
 			PillMuted:     lipgloss.NewStyle().Padding(0, 1),
 			PillOK:        lipgloss.NewStyle().Bold(true).Padding(0, 1),
 			PillWarn:      lipgloss.NewStyle().Bold(true).Italic(true).Padding(0, 1),
@@ -196,6 +203,8 @@ func NewThemeWithOptions(opts ThemeOptions) Theme {
 	}
 
 	pal := resolvePalette(mode)
+	surfaceBG := resolveColor(pal.surfaceL, pal.surfaceD, pol)
+	chromeBG := resolveColor(pal.chromeL, pal.chromeD, pol)
 	accent := resolveColor(pal.accentL, pal.accentD, pol)
 	brandBg := resolveColor(pal.brandBgL, pal.brandBgD, pol)
 	brandFg := resolveColor(pal.brandFgL, pal.brandFgD, pol)
@@ -232,6 +241,8 @@ func NewThemeWithOptions(opts ThemeOptions) Theme {
 		NoColor:       false,
 		ColorMode:     mode,
 		Polarity:      pol,
+		SurfaceBG:     surfaceBG,
+		ChromeBG:      chromeBG,
 		Brand:         lipgloss.NewStyle().Bold(true).Foreground(brandFg).Background(brandBg).Padding(0, 1),
 		CharName:      lipgloss.NewStyle().Bold(true).Foreground(textCol),
 		TabActive:     lipgloss.NewStyle().Bold(true).Foreground(accent).Underline(true),
@@ -246,17 +257,19 @@ func NewThemeWithOptions(opts ThemeOptions) Theme {
 		Critical:      lipgloss.NewStyle().Bold(true).Foreground(critFg).Background(critBg).Padding(0, 1),
 		Selected:      lipgloss.NewStyle().Bold(true).Foreground(selFg).Background(selBg),
 		PanelTitle:    lipgloss.NewStyle().Bold(true).Foreground(accent),
-		PanelBox:      lipgloss.NewStyle().Border(border).BorderForeground(borderCol).Padding(0, 1),
-		ModalBox:      lipgloss.NewStyle().Border(border).BorderForeground(accent).Padding(1, 2),
-		IntrBox:       lipgloss.NewStyle().Border(border).BorderForeground(negCol).Padding(1, 2),
+		PanelBox:      lipgloss.NewStyle().Border(border).BorderForeground(borderCol).Background(surfaceBG).Padding(0, 1),
+		DrawerBox:     lipgloss.NewStyle().Border(border).BorderForeground(accent).Background(surfaceBG).Padding(0, 1),
+		ModalBox:      lipgloss.NewStyle().Border(border).BorderForeground(accent).Background(surfaceBG).Padding(1, 2),
+		IntrBox:       lipgloss.NewStyle().Border(border).BorderForeground(negCol).Background(surfaceBG).Padding(1, 2),
 		Locked:        lipgloss.NewStyle().Foreground(lockedCol),
 		Badge:         lipgloss.NewStyle().Bold(true).Foreground(accent),
-		Footer:        lipgloss.NewStyle().Foreground(mutedCol),
+		Footer:        lipgloss.NewStyle().Foreground(labelCol),
 		SectionHeader: lipgloss.NewStyle().Bold(true).Foreground(secHdrCol),
 		TableHeader:   lipgloss.NewStyle().Bold(true).Foreground(tblHdrCol),
 		RailPositive:  lipgloss.NewStyle().Foreground(railPosCol),
 		RailNegative:  lipgloss.NewStyle().Foreground(railNegCol),
 		RailWarning:   lipgloss.NewStyle().Foreground(railWarnCol),
+		RailAccent:    lipgloss.NewStyle().Foreground(accent),
 		PillMuted:     lipgloss.NewStyle().Foreground(labelCol).Background(pillMutedBg).Padding(0, 1),
 		PillOK:        lipgloss.NewStyle().Bold(true).Foreground(posCol).Background(pillOkBg).Padding(0, 1),
 		PillWarn:      lipgloss.NewStyle().Bold(true).Foreground(warnCol).Background(pillWarnBg).Padding(0, 1),
@@ -264,6 +277,143 @@ func NewThemeWithOptions(opts ThemeOptions) Theme {
 		ScrollRail:    lipgloss.NewStyle().Foreground(scrollRailCol),
 		ScrollThumb:   lipgloss.NewStyle().Foreground(scrollThumbCol),
 	}
+}
+
+func bgEscapeSeq(c lipgloss.TerminalColor) string {
+	if c == nil {
+		return ""
+	}
+	probe := lipgloss.NewStyle().Background(c).Render(" ")
+	idx := strings.IndexByte(probe, ' ')
+	if idx <= 0 {
+		return ""
+	}
+	return probe[:idx]
+}
+
+// paintLinesWithBG applies bgSeq across every line and restores bgSeq immediately after any inner reset
+// (\x1b[0m, \x1b[m, or SGR 49 background reset) so nested styles never punch transparent canvas holes.
+func paintLinesWithBG(content string, bgSeq string) string {
+	if bgSeq == "" {
+		return content
+	}
+	lines := strings.Split(content, "\n")
+	for i, ln := range lines {
+		var sb strings.Builder
+		sb.Grow(len(ln) + len(bgSeq)*2 + 8)
+		sb.WriteString(bgSeq)
+		for j := 0; j < len(ln); {
+			if ln[j] == '\x1b' && j+1 < len(ln) && ln[j+1] == '[' {
+				end := j + 2
+				for end < len(ln) && (ln[end] < 0x40 || ln[end] > 0x7E) {
+					end++
+				}
+				if end < len(ln) {
+					seq := ln[j : end+1]
+					sb.WriteString(seq)
+					if ln[end] == 'm' && sgrResetsBackground(ln[j+2:end]) {
+						sb.WriteString(bgSeq)
+					}
+					j = end + 1
+					continue
+				}
+			}
+			sb.WriteByte(ln[j])
+			j++
+		}
+		sb.WriteString("\x1b[0m")
+		lines[i] = sb.String()
+	}
+	return strings.Join(lines, "\n")
+}
+
+func sgrResetsBackground(params string) bool {
+	if params == "" {
+		return true
+	}
+	parts := strings.Split(params, ";")
+	resetsBG := false
+	for i := 0; i < len(parts); i++ {
+		p := parts[i]
+		switch p {
+		case "", "0", "49":
+			resetsBG = true
+		case "7":
+			resetsBG = false
+		case "38", "48":
+			if p == "48" {
+				resetsBG = false
+			}
+			if i+1 < len(parts) {
+				switch parts[i+1] {
+				case "2":
+					i += 4
+				case "5":
+					i += 2
+				}
+			}
+		default:
+			if len(p) == 2 && p[0] == '4' && p[1] >= '0' && p[1] <= '7' {
+				resetsBG = false
+			} else if len(p) == 3 && p[0] == '1' && p[1] == '0' && p[2] >= '0' && p[2] <= '7' {
+				resetsBG = false
+			}
+		}
+	}
+	return resetsBG
+}
+
+// PaintSurface fills content lines with the theme's panel/modal surface background while preserving explicit child backgrounds.
+func (t Theme) PaintSurface(content string) string {
+	if t.NoColor || t.SurfaceBG == nil {
+		return content
+	}
+	return paintLinesWithBG(content, bgEscapeSeq(t.SurfaceBG))
+}
+
+// PaintChromeLine fits line strictly to width cells and paints it with the theme's HUD/footer bar chrome background.
+func (t Theme) PaintChromeLine(line string, width int) string {
+	fitted := t.FitWidth(line, width)
+	if t.NoColor || t.ChromeBG == nil {
+		return fitted
+	}
+	return paintLinesWithBG(fitted, bgEscapeSeq(t.ChromeBG))
+}
+
+// RenderPanel renders content inside PanelBox with calibrated Stitch surface elevation.
+func (t Theme) RenderPanel(width, height int, content string) string {
+	st := t.PanelBox
+	if width > 0 {
+		st = st.Width(width)
+	}
+	if height > 0 {
+		st = st.Height(height)
+	}
+	return st.Render(t.PaintSurface(content))
+}
+
+// RenderDrawer renders content inside the accented DrawerBox with calibrated Stitch surface elevation.
+func (t Theme) RenderDrawer(width, height int, content string) string {
+	st := t.DrawerBox
+	if width > 0 {
+		st = st.Width(width)
+	}
+	if height > 0 {
+		st = st.Height(height)
+	}
+	return st.Render(t.PaintSurface(content))
+}
+
+// RenderModalSurface renders modal content inside ModalBox/IntrBox with calibrated padding and surface elevation.
+func (t Theme) RenderModalSurface(boxW, padV, padX int, urgent bool, content string) string {
+	boxStyle := t.ModalBox
+	if urgent {
+		boxStyle = t.IntrBox
+	}
+	if boxW > 0 {
+		boxStyle = boxStyle.Width(boxW)
+	}
+	return boxStyle.Padding(padV, padX).Render(t.PaintSurface(content))
 }
 
 func resolveColor(light, dark lipgloss.CompleteColor, pol ColorPolarity) lipgloss.TerminalColor {
@@ -278,6 +428,8 @@ func resolveColor(light, dark lipgloss.CompleteColor, pol ColorPolarity) lipglos
 }
 
 type themePalette struct {
+	surfaceL, surfaceD         lipgloss.CompleteColor
+	chromeL, chromeD           lipgloss.CompleteColor
 	accentL, accentD           lipgloss.CompleteColor
 	brandBgL, brandBgD         lipgloss.CompleteColor
 	brandFgL, brandFgD         lipgloss.CompleteColor
@@ -311,17 +463,21 @@ func cc(tc, a256, ansi16 string) lipgloss.CompleteColor {
 
 func resolvePalette(mode ColorMode) themePalette {
 	base := themePalette{
+		surfaceL:     cc("#FFFFFF", "231", ""),
+		surfaceD:     cc("#0F172A", "234", ""),
+		chromeL:      cc("#F1F5F9", "255", ""),
+		chromeD:      cc("#111827", "233", ""),
 		accentL:      cc("#0369A1", "25", "4"),
 		accentD:      cc("#38BDF8", "75", "14"),
 		brandBgL:     cc("#0369A1", "25", "4"),
 		brandBgD:     cc("#0EA5E9", "39", "14"),
 		brandFgL:     cc("#FFFFFF", "15", "15"),
 		brandFgD:     cc("#0B1120", "16", "0"),
-		posL:         cc("#15803D", "28", "2"),
+		posL:         cc("#166534", "28", "2"),
 		posD:         cc("#4ADE80", "84", "10"),
 		negL:         cc("#B91C1C", "124", "1"),
 		negD:         cc("#F87171", "203", "9"),
-		warnL:        cc("#B45309", "130", "3"),
+		warnL:        cc("#92400E", "130", "3"),
 		warnD:        cc("#FBBF24", "220", "11"),
 		critBgL:      cc("#B91C1C", "124", "1"),
 		critBgD:      cc("#EF4444", "196", "9"),
@@ -329,7 +485,7 @@ func resolvePalette(mode ColorMode) themePalette {
 		critFgD:      cc("#0B1120", "16", "0"),
 		labelL:       cc("#475569", "240", "8"),
 		labelD:       cc("#94A3B8", "246", "7"),
-		mutedL:       cc("#64748B", "242", "8"),
+		mutedL:       cc("#526277", "242", "8"),
 		mutedD:       cc("#94A3B8", "246", "7"),
 		lockedL:      cc("#475569", "240", "8"),
 		lockedD:      cc("#94A3B8", "246", "7"),
@@ -345,17 +501,17 @@ func resolvePalette(mode ColorMode) themePalette {
 		secHdrD:      cc("#E2E8F0", "254", "15"),
 		tblHdrL:      cc("#475569", "240", "8"),
 		tblHdrD:      cc("#94A3B8", "246", "7"),
-		railPosL:     cc("#15803D", "28", "2"),
+		railPosL:     cc("#166534", "28", "2"),
 		railPosD:     cc("#34D399", "79", "10"),
 		railNegL:     cc("#B91C1C", "124", "1"),
 		railNegD:     cc("#F87171", "203", "9"),
-		railWarnL:    cc("#B45309", "130", "3"),
+		railWarnL:    cc("#92400E", "130", "3"),
 		railWarnD:    cc("#FBBF24", "220", "11"),
-		pillMutedBgL: cc("#E2E8F0", "254", "7"),
+		pillMutedBgL: cc("#CBD5E1", "252", "7"),
 		pillMutedBgD: cc("#1E293B", "235", "8"),
-		pillOkBgL:    cc("#DCFCE7", "194", "7"),
+		pillOkBgL:    cc("#ECFDF5", "194", "7"),
 		pillOkBgD:    cc("#14532D", "22", "0"),
-		pillWarnBgL:  cc("#FEF3C7", "230", "7"),
+		pillWarnBgL:  cc("#FFFBEB", "230", "7"),
 		pillWarnBgD:  cc("#451A03", "52", "0"),
 		scrollRailL:  cc("#CBD5E1", "252", "7"),
 		scrollRailD:  cc("#334155", "237", "8"),
@@ -391,7 +547,15 @@ func resolvePalette(mode ColorMode) themePalette {
 		base.selBgD = cc("#1E293B", "235", "8")
 		base.selFgL = cc("#0F172A", "16", "0")
 		base.selFgD = cc("#F8FAFC", "15", "15")
+		base.pillOkBgL = cc("#E0F2FE", "195", "7")
+		base.pillOkBgD = cc("#082F49", "24", "0")
+		base.pillWarnBgL = cc("#FEF9C3", "230", "7")
+		base.pillWarnBgD = cc("#422006", "58", "0")
 	case ColorModeHighContrast:
+		base.surfaceL = cc("#FFFFFF", "231", "")
+		base.surfaceD = cc("#000000", "16", "")
+		base.chromeL = cc("#F1F5F9", "255", "")
+		base.chromeD = cc("#000000", "16", "")
 		base.accentL = cc("#004488", "24", "4")
 		base.accentD = cc("#7DD3FC", "117", "14")
 		base.brandBgL = cc("#004488", "24", "4")
@@ -424,6 +588,12 @@ func resolvePalette(mode ColorMode) themePalette {
 		base.mutedD = cc("#CBD5E1", "252", "7")
 		base.textL = cc("#000000", "16", "0")
 		base.textD = cc("#FFFFFF", "15", "15")
+		base.pillMutedBgL = cc("#E2E8F0", "254", "7")
+		base.pillMutedBgD = cc("#1E293B", "235", "8")
+		base.pillOkBgL = cc("#ECFDF5", "194", "7")
+		base.pillOkBgD = cc("#052E16", "22", "0")
+		base.pillWarnBgL = cc("#FFFBEB", "230", "7")
+		base.pillWarnBgD = cc("#422006", "52", "0")
 	case ColorModeDefault:
 	}
 	return base

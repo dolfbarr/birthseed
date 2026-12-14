@@ -140,25 +140,29 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	sepDot := m.Theme.Muted.Render(" · ")
 	var netSeg, savSeg, passSeg, dtiSeg, runSeg string
 	if compact {
-		netSeg = surplusStyle.Render(fmt.Sprintf("%s:%s%s%s", pickLang(ru, "Net", "Итог"), surplusSign, m.formatMoney(cf.NetMonthlySurplus, cf.Currency), surplusCue))
-		savSeg = savStyle.Render(fmt.Sprintf("%s:%.0f%%%s", pickLang(ru, "Sav", "Сбер."), cf.SavingsRatePct, savCue))
-		passSeg = passStyle.Render(fmt.Sprintf("%s:%.0f%%%s", pickLang(ru, "Pass", "Пасс."), cf.PassiveCoveragePct, passCue))
-		dtiSeg = dtiStyle.Render(fmt.Sprintf("DTI:%.0f%%%s", cf.DTIPct, dtiCue))
-		runSeg = runStyle.Render(fmt.Sprintf("%s:%s%s", pickLang(ru, "Run", "Запас"), runwayTxt, runCue))
+		netSeg = m.Theme.Label.Render(pickLang(ru, "Net:", "Итог:")) + surplusStyle.Render(fmt.Sprintf("%s%s%s", surplusSign, m.formatMoney(cf.NetMonthlySurplus, cf.Currency), surplusCue))
+		savSeg = m.Theme.Label.Render(pickLang(ru, "Sav:", "Сбер.:")) + savStyle.Render(fmt.Sprintf("%.0f%%%s", cf.SavingsRatePct, savCue))
+		passSeg = m.Theme.Label.Render(pickLang(ru, "Pass:", "Пасс.:")) + passStyle.Render(fmt.Sprintf("%.0f%%%s", cf.PassiveCoveragePct, passCue))
+		dtiSeg = m.Theme.Label.Render("DTI:") + dtiStyle.Render(fmt.Sprintf("%.0f%%%s", cf.DTIPct, dtiCue))
+		runSeg = m.Theme.Label.Render(pickLang(ru, "Run:", "Запас:")) + runStyle.Render(fmt.Sprintf("%s%s", runwayTxt, runCue))
 	} else {
-		netSeg = surplusStyle.Render(fmt.Sprintf("%s: %s%s%s", pickLang(ru, "Net/mo", "Баланс/мес"), surplusSign, m.formatMoney(cf.NetMonthlySurplus, cf.Currency), surplusCue))
-		savSeg = savStyle.Render(fmt.Sprintf("%s: %.0f%%%s", pickLang(ru, "Savings", "Сбережения"), cf.SavingsRatePct, savCue))
-		passSeg = passStyle.Render(fmt.Sprintf("%s: %.0f%%%s", pickLang(ru, "Passive Cov.", "Пассив."), cf.PassiveCoveragePct, passCue))
-		dtiSeg = dtiStyle.Render(fmt.Sprintf("DTI: %.0f%%%s", cf.DTIPct, dtiCue))
-		runSeg = runStyle.Render(fmt.Sprintf("%s: %s%s", pickLang(ru, "Runway", "Запас"), runwayTxt, runCue))
+		netSeg = m.Theme.Label.Render(pickLang(ru, "Net/mo: ", "Баланс/мес: ")) + surplusStyle.Render(fmt.Sprintf("%s%s%s", surplusSign, m.formatMoney(cf.NetMonthlySurplus, cf.Currency), surplusCue))
+		savSeg = m.Theme.Label.Render(pickLang(ru, "Savings: ", "Сбережения: ")) + savStyle.Render(fmt.Sprintf("%.0f%%%s", cf.SavingsRatePct, savCue))
+		passSeg = m.Theme.Label.Render(pickLang(ru, "Passive Cov.: ", "Пассив.: ")) + passStyle.Render(fmt.Sprintf("%.0f%%%s", cf.PassiveCoveragePct, passCue))
+		dtiSeg = m.Theme.Label.Render("DTI: ") + dtiStyle.Render(fmt.Sprintf("%.0f%%%s", cf.DTIPct, dtiCue))
+		runSeg = m.Theme.Label.Render(pickLang(ru, "Runway: ", "Запас: ")) + runStyle.Render(fmt.Sprintf("%s%s", runwayTxt, runCue))
 	}
-	kpiLine := ClampLine(netSeg+sepDot+savSeg+sepDot+passSeg+sepDot+dtiSeg+sepDot+runSeg, width)
+	kpiLine := m.Theme.PaintChromeLine(ClampLine(netSeg+sepDot+savSeg+sepDot+passSeg+sepDot+dtiSeg+sepDot+runSeg, width), width)
 
 	panelH := maxInt(bodyHeight-2, 6)
 	buildInflowPane := func(innerW, innerH int) ([]string, int) {
-		titleLine := m.Theme.PanelTitle.Render(TruncateTail(
-			fmt.Sprintf("%s (%s)", pickLang(ru, "Monthly Inflows", "Доходы в месяц"), m.formatMoney(cf.TotalGrossInflow, cf.Currency)),
-			innerW, m.Theme.ASCII))
+		inAmt := fmt.Sprintf(" (+%s)", m.formatMoney(cf.TotalGrossInflow, cf.Currency))
+		titleCap := maxInt(innerW-ansi.StringWidth(inAmt), 8)
+		titleLine := ClampLine(
+			m.Theme.PanelTitle.Render(TruncateTail(pickLang(ru, "Monthly Inflows", "Доходы в месяц"), titleCap, m.Theme.ASCII))+
+				m.Theme.Positive.Render(inAmt),
+			innerW,
+		)
 		bodyH := maxInt(innerH-1, 1)
 		buildBody := func(w int) []string {
 			var b []string
@@ -174,7 +178,7 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 				row := joinLeftRightOpt("  "+ln.Label, "+"+m.formatMoney(ln.AmountLocal, cf.Currency), w, m.Theme.ASCII)
 				b = append(b, m.Theme.Value.Render(FitWidth(row, w)))
 			}
-			b = append(b, "")
+			b = append(b, "", m.Theme.RuleLine(w))
 			b = append(b, m.Theme.SectionHeader.Render(TruncateTail(
 				fmt.Sprintf("%s (%s)", pickLang(ru, "Passive Income", "Пассивный доход"), m.formatMoney(cf.TotalPassiveInflow, cf.Currency)),
 				w, m.Theme.ASCII)))
@@ -204,15 +208,22 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	}
 
 	buildOutflowPane := func(innerW, innerH int) ([]string, int) {
-		titleLine := m.Theme.PanelTitle.Render(TruncateTail(
-			fmt.Sprintf("%s (%s)", pickLang(ru, "Monthly Outflows", "Расходы в месяц"), m.formatMoney(cf.TotalOutflow, cf.Currency)),
-			innerW, m.Theme.ASCII))
+		outAmt := fmt.Sprintf(" (-%s)", m.formatMoney(cf.TotalOutflow, cf.Currency))
+		titleCap := maxInt(innerW-ansi.StringWidth(outAmt), 8)
+		titleLine := ClampLine(
+			m.Theme.PanelTitle.Render(TruncateTail(pickLang(ru, "Monthly Outflows", "Расходы в месяц"), titleCap, m.Theme.ASCII))+
+				m.Theme.Negative.Render(outAmt),
+			innerW,
+		)
 		bodyH := maxInt(innerH-1, 1)
 		buildBody := func(w int) []string {
 			var b []string
 			appendGroup := func(hdr string, items []sim.CashflowLine, st lipgloss.Style) {
 				if len(items) == 0 {
 					return
+				}
+				if len(b) > 0 {
+					b = append(b, m.Theme.RuleLine(w))
 				}
 				b = append(b, m.Theme.SectionHeader.Render(TruncateTail(hdr, w, m.Theme.ASCII)))
 				for _, ln := range items {
@@ -264,8 +275,8 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 		outLines, outMaxOff := buildOutflowPane(innerW, outH)
 		m.registerPaneRect("cashflow_in", 2, topY+4, width-3, topY+2+inH, inMaxOff)
 		m.registerPaneRect("cashflow_out", 2, topY+2+topH+2, width-3, topY+2+topH+outH, outMaxOff)
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(inH).Render(strings.Join(inLines, "\n"))
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(outH).Render(strings.Join(outLines, "\n"))
+		topBox := m.Theme.RenderPanel(width-2, inH, strings.Join(inLines, "\n"))
+		botBox := m.Theme.RenderPanel(width-2, outH, strings.Join(outLines, "\n"))
 		return hint + "\n" + kpiLine + "\n" + topBox + "\n" + botBox
 	}
 
@@ -276,7 +287,7 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	outLines, outMaxOff := buildOutflowPane(rightW-4, innerH)
 	m.registerPaneRect("cashflow_in", 2, topY+4, leftW-3, topY+2+innerH, inMaxOff)
 	m.registerPaneRect("cashflow_out", leftW+3, topY+4, width-3, topY+2+innerH, outMaxOff)
-	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(inLines, "\n"))
-	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(outLines, "\n"))
+	leftBox := m.Theme.RenderPanel(leftW-2, innerH, strings.Join(inLines, "\n"))
+	rightBox := m.Theme.RenderPanel(rightW-2, innerH, strings.Join(outLines, "\n"))
 	return hint + "\n" + kpiLine + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
 }

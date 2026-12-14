@@ -1894,6 +1894,41 @@ func (m *Model) CycleIconMode() {
 	}
 }
 
+func colorPolarityLabel(pol ColorPolarity, ru bool) string {
+	switch pol {
+	case PolarityDark:
+		return pickLang(ru, "Dark", "Тёмн.")
+	case PolarityLight:
+		return pickLang(ru, "Light", "Светл.")
+	default:
+		return pickLang(ru, "Auto", "Авто")
+	}
+}
+
+// CycleColorPolarity cycles terminal polarity Auto -> Dark -> Light -> Auto and rebuilds the Theme.
+func (m *Model) CycleColorPolarity() {
+	switch m.ColorPolarity {
+	case PolarityAuto:
+		m.ColorPolarity = PolarityDark
+	case PolarityDark:
+		m.ColorPolarity = PolarityLight
+	default:
+		m.ColorPolarity = PolarityAuto
+	}
+	m.Theme = NewThemeWithOptions(ThemeOptions{
+		ASCII:             m.IconMode == IconASCII,
+		ForceColorUnicode: m.ForceColorUnicode,
+		ColorMode:         m.ColorMode,
+		Polarity:          m.ColorPolarity,
+	})
+	lbl := colorPolarityLabel(m.ColorPolarity, m.Lang == "ru")
+	if m.Lang == "ru" {
+		m.SetToast("Тема: "+lbl, ToastInfo)
+	} else {
+		m.SetToast("Theme: "+lbl, ToastInfo)
+	}
+}
+
 func (m *Model) isActorDeceased() bool {
 	if m.Engine == nil || m.Engine.State == nil || m.Engine.State.ActiveActorID == 0 {
 		return false
@@ -2388,6 +2423,8 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "l":
 		m.ToggleLang()
+	case "t":
+		m.CycleColorPolarity()
 	case "v":
 		m.CycleIconMode()
 	case "tab", "shift+tab":
@@ -2416,6 +2453,9 @@ func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case tea.KeyF2:
 		m.OpenSettingsModal()
+		return m, nil
+	case tea.KeyCtrlT:
+		m.CycleColorPolarity()
 		return m, nil
 	case tea.KeyTab, tea.KeyShiftTab:
 		m.LaunchMode = modern.LaunchModeRandomBirth
@@ -4513,18 +4553,19 @@ func (m *Model) RenderFrame() string {
 	mainW := w
 	drawerW := 0
 	if m.ShowDrawer && !compact {
-		drawerW = 34
+		drawerW = 33
 		if w < 116 {
-			drawerW = 30
+			drawerW = 28
 		}
 		mainW = w - drawerW - 1
 	}
 	bodyCompact := compact || mainW < CompactBreakpointW
+	deskCompact := compact || mainW < 80
 
 	var body string
 	switch m.normalizedView() {
 	case viewLife:
-		body = m.RenderLifeView(hud, mainW, bodyH, bodyCompact)
+		body = m.RenderLifeView(hud, mainW, bodyH, deskCompact)
 	case viewCareerMoney:
 		body = m.RenderCareerMoneyView(hud, mainW, bodyH, bodyCompact)
 	case viewPeopleWorld:
@@ -4558,6 +4599,16 @@ func (m *Model) RenderFrame() string {
 		footerRight = renderedToast + "  " + verTag
 		availHintsW = maxInt(w-ansi.StringWidth(footerRight)-2, 0)
 	}
+	if footerKey == "ui.footer.hints" && ansi.StringWidth(footerHintsRaw) > availHintsW {
+		footerHintsRaw = m.tr("ui.footer.hints_compact")
+	}
+	if ansi.StringWidth(footerHintsRaw) > availHintsW {
+		ultraHints := "[Space] · [.] · [/] · [F2] · [?]"
+		if ansi.StringWidth(ultraHints) > availHintsW {
+			ultraHints = "[.] [/] [F2] [?]"
+		}
+		footerHintsRaw = ultraHints
+	}
 
 	trimmedHints := TruncateTail(footerHintsRaw, availHintsW, m.Theme.ASCII)
 	footerLeft := m.Theme.Footer.Render(trimmedHints)
@@ -4588,7 +4639,7 @@ func (m *Model) RenderFrame() string {
 			})
 		}
 	}
-	footer := m.Theme.JoinLeftRight(footerLeft, footerRight, w)
+	footer := m.Theme.PaintChromeLine(m.Theme.JoinLeftRight(footerLeft, footerRight, w), w)
 
 	return finish(strings.Join([]string{hudStr, body, footer}, "\n"))
 }

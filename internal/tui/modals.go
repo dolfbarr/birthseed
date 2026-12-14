@@ -24,7 +24,7 @@ func (m *Model) RenderTooSmallGate(width, height int) string {
 		"H": kernel.IntParam(int64(height)),
 	}))
 	boxW := minInt(maxInt(width-4, 24), 56)
-	box := m.Theme.ModalBox.Width(boxW).Render(title + "\n\n" + body)
+	box := m.Theme.RenderModalSurface(boxW, 1, 2, false, title+"\n\n"+body)
 	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box), width, height)
 }
 
@@ -34,9 +34,17 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	sum := m.Engine.QuerySimLODSummary()
-	boxW := minInt(width-4, 94)
-	innerW := maxInt(boxW-6, 40)
+	wide := width >= 96 && height >= 26
 	compactH := height <= 25
+	padV, padX := 1, 2
+	if compactH {
+		padV, padX = 0, 1
+	}
+	boxW := minInt(width-4, 94)
+	if wide {
+		boxW = minInt(width-4, 112)
+	}
+	innerW := maxInt(boxW-2*padX, 40)
 
 	trueMark := "( ) "
 	customMark := "( ) "
@@ -56,16 +64,24 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	if ru {
 		worldBadge = fmt.Sprintf("%d стран · %d гор.", sum.TotalCountries, sum.TotalCities)
 	}
+	themeKey := "[T: " + colorPolarityLabel(m.ColorPolarity, ru) + "]"
+	if m.LaunchMode == modern.LaunchModeCustomBirth {
+		themeKey = "[Ctrl+T: " + colorPolarityLabel(m.ColorPolarity, ru) + "]"
+		if !wide && innerW < 80 {
+			themeKey = "[^T:" + colorPolarityLabel(m.ColorPolarity, ru) + "]"
+		}
+	}
+	rightTop := m.Theme.Muted.Render(worldBadge) + "  " + m.Theme.Badge.Render(themeKey)
 	lines := []string{
 		m.Theme.JoinLeftRight(
 			m.Theme.Brand.Render("WORLDLINE")+"  "+m.Theme.PanelTitle.Render(m.tr("ui.launch.title")),
-			m.Theme.Muted.Render(worldBadge),
+			rightTop,
 			innerW,
 		),
 		m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s  ·  v%s  ·  Seed #%d", m.tr("ui.launch.subtitle"), sim.SimVersion, m.Seed), innerW)),
 	}
 	if !compactH {
-		lines = append(lines, "")
+		lines = append(lines, m.Theme.RuleLine(innerW))
 	}
 
 	mode1RelY := len(lines)
@@ -82,29 +98,45 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	}
 	mode2RelY := mode1RelY + 1
 
-	type rowHit struct {
-		relY int
-		idx  int
+	type boxHit struct {
+		x, relY, w int
 	}
-	var regionHits []rowHit
-	var cityHits []rowHit
-	famRelY := -1
+	type regionHitSpec struct {
+		hit boxHit
+		idx int
+	}
+	type cityHitSpec struct {
+		hit boxHit
+		idx int
+	}
+	var regionHits []regionHitSpec
+	var cityHits []cityHitSpec
+	var famHitX, famHitW, genHitX, genHitW, famRelY int
+	famRelY = -1
 
-	var hintText string
-	if m.LaunchMode == modern.LaunchModeRandomBirth {
-		if !compactH {
-			lines = append(lines, "")
+	regions := m.Engine.QueryBirthRegions()
+	activeKey := sim.NormalizeBirthRegion(m.LaunchBirthRegion)
+	matches := m.Engine.QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
+	m.LaunchCityCursor = clampInt(m.LaunchCityCursor, 0, maxInt(len(matches)-1, 0))
+
+	buildRegionLines := func(colW int, active bool) ([]string, []regionHitSpec) {
+		hdrStyle := m.Theme.PanelTitle
+		if !active {
+			hdrStyle = m.Theme.SectionHeader
 		}
-		lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.launch.region_label")+":", innerW)))
-		regions := m.Engine.QueryBirthRegions()
-		activeKey := sim.NormalizeBirthRegion(m.LaunchBirthRegion)
+		out := []string{hdrStyle.Render(FitWidth(m.tr("ui.launch.region_label")+":", colW))}
+		var rHits []regionHitSpec
+		var selRegionTops []string
+		var selRegionName string
+		var selRegionCountries int
 		for i, r := range regions {
-			if r.Key == activeKey {
+			isSel := r.Key == activeKey
+			if isSel {
 				m.LaunchRegionCursor = i
 			}
 			prefix := "  "
 			mark := "[ ] "
-			if r.Key == activeKey {
+			if isSel {
 				prefix = "> "
 				mark = "[●] "
 				if m.Theme.ASCII {
@@ -114,7 +146,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 			name := m.tr("ui.launch.region." + r.Key)
 			left := fmt.Sprintf("%s%s%s (%d)", prefix, mark, name, r.CountryCount)
 			topN := 3
-			if innerW < 76 {
+			if colW < 76 {
 				topN = 2
 			}
 			if len(r.TopShares) < topN {
@@ -125,25 +157,56 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 				parts = append(parts, fmt.Sprintf("%s %.0f%%", r.TopShares[j].ISO3, r.TopShares[j].SharePct))
 			}
 			right := ""
-			if len(parts) > 0 {
-				right = pickLang(ru, "Top: ", "Топ: ") + strings.Join(parts, ", ")
+			if len(parts) > 0 && colW >= 44 {
+				topPrefix := pickLang(ru, "Top: ", "Топ: ")
+				if colW < 54 {
+					topPrefix = ""
+				}
+				right = topPrefix + strings.Join(parts, ", ")
 			}
-			row := FitWidth(m.Theme.JoinLeftRight(left, right, innerW), innerW)
-			relY := len(lines)
-			if r.Key == activeKey {
-				lines = append(lines, m.Theme.Selected.Render(row))
-			} else {
-				lines = append(lines, m.Theme.Value.Render(row))
+			if isSel {
+				selRegionName = name
+				selRegionCountries = r.CountryCount
+				for j := 0; j < len(r.TopShares) && j < 4; j++ {
+					selRegionTops = append(selRegionTops, fmt.Sprintf("%s %.0f%%", r.TopShares[j].ISO3, r.TopShares[j].SharePct))
+				}
 			}
-			regionHits = append(regionHits, rowHit{relY: relY, idx: i})
+			row := FitWidth(m.Theme.JoinLeftRight(left, right, colW), colW)
+			relY := len(out)
+			switch {
+			case active && isSel:
+				out = append(out, m.Theme.Selected.Render(row))
+			case active:
+				out = append(out, m.Theme.Value.Render(row))
+			case isSel:
+				out = append(out, m.Theme.Badge.Render(row))
+			default:
+				out = append(out, m.Theme.Muted.Render(row))
+			}
+			rHits = append(rHits, regionHitSpec{hit: boxHit{x: 0, relY: relY, w: colW}, idx: i})
 		}
-		hintText = m.tr("ui.launch.hint_random")
-	} else {
-		if !compactH {
-			lines = append(lines, "")
+		if wide && selRegionName != "" {
+			railSt := m.Theme.ScrollRail
+			titleSt := m.Theme.Muted
+			if active {
+				railSt = m.Theme.RailAccent
+				titleSt = m.Theme.Badge
+			}
+			cardBody := []string{
+				fmt.Sprintf("%d %s · %s",
+					selRegionCountries,
+					pickLang(ru, "countries weighted by UN WPP 2024 births", "стран по весу рождаемости ООН WPP 2024"),
+					strings.Join(selRegionTops, ", ")),
+			}
+			out = append(out, "")
+			out = append(out, RenderRailCard(selRegionName, cardBody, colW, railSt, titleSt, m.Theme.ASCII)...)
 		}
-		matches := m.Engine.QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
-		m.LaunchCityCursor = clampInt(m.LaunchCityCursor, 0, maxInt(len(matches)-1, 0))
+		return out, rHits
+	}
+
+	buildSandboxLines := func(colW int, active bool, maxRows int) ([]string, []cityHitSpec, int) {
+		var out []string
+		var cHits []cityHitSpec
 		rightMeta := pickLang(ru,
 			fmt.Sprintf("Quick-select · %d total", sum.TotalCities),
 			fmt.Sprintf("Быстрый выбор · %d всего", sum.TotalCities))
@@ -156,23 +219,33 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 					fmt.Sprintf("Найдено: %d", len(matches)))
 			}
 		}
-		lines = append(lines, m.Theme.JoinLeftRight(
-			m.Theme.PanelTitle.Render(m.tr("ui.launch.city_label")+":"),
+		hdrSt := m.Theme.PanelTitle
+		if !active {
+			hdrSt = m.Theme.SectionHeader
+		}
+		out = append(out, m.Theme.JoinLeftRight(
+			hdrSt.Render(m.tr("ui.launch.city_label")+":"),
 			m.Theme.Muted.Render(rightMeta),
-			innerW,
+			colW,
 		))
 
 		var inputLine string
 		if m.LaunchSearchQuery == "" {
-			inputLine = m.Theme.Badge.Render("> ") + m.Theme.Muted.Render(FitWidth(m.tr("ui.launch.search_placeholder"), innerW-2))
+			inputLine = m.Theme.Badge.Render("> ") + m.Theme.Muted.Render(FitWidth(m.tr("ui.launch.search_placeholder"), colW-2))
 		} else {
-			inputLine = m.Theme.Badge.Render("> ") + m.Theme.CharName.Render(FitWidth(m.LaunchSearchQuery+"_", innerW-2))
+			inputLine = m.Theme.Badge.Render("> ") + m.Theme.CharName.Render(FitWidth(m.LaunchSearchQuery+"_", colW-2))
 		}
-		lines = append(lines, inputLine)
+		out = append(out, inputLine)
 
 		famLabel := pickLang(ru, "Auto (Country Distribution)", "Авто (по стране)")
+		if wide && m.LaunchFamilyClass == "" {
+			famLabel = pickLang(ru, "Auto", "Авто")
+		}
 		if m.LaunchFamilyClass != "" {
 			famLabel = m.tr("modern.background." + m.LaunchFamilyClass)
+		}
+		if wide && ansi.StringWidth(famLabel) > 20 {
+			famLabel = TruncateTail(famLabel, 20, m.Theme.ASCII)
 		}
 		genderLabel := pickLang(ru, "Random", "Случайный")
 		switch m.LaunchGender {
@@ -183,14 +256,41 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		case modern.GenderNonBinary:
 			genderLabel = pickLang(ru, "Non-Binary", "Небинарный")
 		}
+		famPlain := pickLang(ru, "[Ctrl+B] Family: ", "[Ctrl+B] Семья: ") + famLabel
+		genPlain := pickLang(ru, "[Ctrl+G] Gender: ", "[Ctrl+G] Пол: ") + genderLabel
 		famText := m.Theme.Label.Render(pickLang(ru, "[Ctrl+B] Family: ", "[Ctrl+B] Семья: ")) + m.Theme.Badge.Render(famLabel)
 		genText := m.Theme.Label.Render(pickLang(ru, "[Ctrl+G] Gender: ", "[Ctrl+G] Пол: ")) + m.Theme.Badge.Render(genderLabel)
-		famRelY = len(lines)
-		lines = append(lines, FitWidth(famText+"  ·  "+genText, innerW))
+		famRel := len(out)
+		if ansi.StringWidth(famPlain)+3+ansi.StringWidth(genPlain) <= colW {
+			out = append(out, FitWidth(famText+" · "+genText, colW))
+		} else {
+			out = append(out, FitWidth(famText, colW), FitWidth(genText, colW))
+		}
 
-		maxRows := clampInt(height-16, 4, 10)
+		if wide && len(matches) > 0 && m.LaunchCityCursor < len(matches) {
+			selCity := matches[m.LaunchCityCursor]
+			wageTxt := m.formatMoney(selCity.MedianFormalWage, kernel.ResourceID(strings.ToLower(selCity.CurrencyCode)))
+			tierTag := pickLang(ru, "World Tier", "Мировой уровень")
+			if selCity.Promoted {
+				tierTag = pickLang(ru, "Core Tier", "Базовый уровень")
+			}
+			railSt := m.Theme.ScrollRail
+			titleSt := m.Theme.Muted
+			if active {
+				railSt = m.Theme.RailAccent
+				titleSt = m.Theme.Badge
+			}
+			cardTitle := fmt.Sprintf("%s, %s (%s)", selCity.CityName, selCity.CountryName, selCity.CountryISO3)
+			cardBody := []string{
+				fmt.Sprintf("%s: %s%s · %s · %s",
+					pickLang(ru, "Median", "Медиана"), wageTxt, pickLang(ru, "/mo", "/мес."),
+					costOfLivingWord(selCity.COLMult, ru), tierTag),
+			}
+			out = append(out, RenderRailCard(cardTitle, cardBody, colW, railSt, titleSt, m.Theme.ASCII)...)
+		}
+
 		if len(matches) == 0 {
-			lines = append(lines, m.Theme.Muted.Render(FitWidth("  "+m.tr("ui.launch.search_empty"), innerW)))
+			out = append(out, m.Theme.Muted.Render(FitWidth("  "+m.tr("ui.launch.search_empty"), colW)))
 		} else {
 			start := 0
 			if m.LaunchCityCursor >= maxRows {
@@ -213,22 +313,99 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 				right := fmt.Sprintf("%s%s · %s %s",
 					wageTxt, perMo,
 					costOfLivingWord(ci.COLMult, ru), tag)
-				if innerW < 76 {
+				if colW < 76 {
 					right = fmt.Sprintf("%s%s %s", wageTxt, perMo, tag)
 				}
-				row := FitWidth(m.Theme.JoinLeftRight(left, right, innerW), innerW)
-				relY := len(lines)
-				if i == m.LaunchCityCursor {
-					lines = append(lines, m.Theme.Selected.Render(row))
-				} else if ci.Promoted {
-					lines = append(lines, m.Theme.Positive.Render(row))
-				} else {
-					lines = append(lines, m.Theme.Value.Render(row))
+				row := FitWidth(m.Theme.JoinLeftRight(left, right, colW), colW)
+				relY := len(out)
+				switch {
+				case active && i == m.LaunchCityCursor:
+					out = append(out, m.Theme.Selected.Render(row))
+				case active && ci.Promoted:
+					out = append(out, m.Theme.Positive.Render(row))
+				case active:
+					out = append(out, m.Theme.Value.Render(row))
+				case i == m.LaunchCityCursor:
+					out = append(out, m.Theme.Badge.Render(row))
+				default:
+					out = append(out, m.Theme.Muted.Render(row))
 				}
-				cityHits = append(cityHits, rowHit{relY: relY, idx: i})
+				cHits = append(cHits, cityHitSpec{hit: boxHit{x: 0, relY: relY, w: colW}, idx: i})
 			}
 		}
+		return out, cHits, famRel
+	}
+
+	var hintText string
+	if m.LaunchMode == modern.LaunchModeRandomBirth {
+		hintText = m.tr("ui.launch.hint_random")
+	} else {
 		hintText = m.tr("ui.launch.hint_sandbox")
+	}
+
+	if wide {
+		lines = append(lines, m.Theme.RuleLine(innerW))
+		leftW := innerW * 43 / 100
+		gutter := 2
+		rightW := innerW - leftW - gutter
+		maxCityRows := clampInt(height-22, 5, 8)
+		leftCol, lHits := buildRegionLines(leftW, m.LaunchMode == modern.LaunchModeRandomBirth)
+		rightCol, rHits, rFamRel := buildSandboxLines(rightW, m.LaunchMode == modern.LaunchModeCustomBirth, maxCityRows)
+		splitStartY := len(lines)
+		splitStr := kit.RenderSplitPane(leftCol, rightCol, kit.SplitMetrics{
+			Stacked: false,
+			LeftW:   leftW,
+			RightW:  rightW,
+			Gutter:  gutter,
+		}, m.Theme)
+		lines = append(lines, strings.Split(splitStr, "\n")...)
+		for _, rh := range lHits {
+			regionHits = append(regionHits, regionHitSpec{
+				hit: boxHit{x: 0, relY: splitStartY + rh.hit.relY, w: leftW},
+				idx: rh.idx,
+			})
+		}
+		for _, ch := range rHits {
+			cityHits = append(cityHits, cityHitSpec{
+				hit: boxHit{x: leftW + gutter, relY: splitStartY + ch.hit.relY, w: rightW},
+				idx: ch.idx,
+			})
+		}
+		famRelY = splitStartY + rFamRel
+		famHitX = leftW + gutter
+		famHitW = rightW / 2
+		genHitX = leftW + gutter + famHitW
+		genHitW = rightW - famHitW
+	} else {
+		if !compactH {
+			lines = append(lines, "")
+		}
+		baseY := len(lines)
+		if m.LaunchMode == modern.LaunchModeRandomBirth {
+			regLines, rHits := buildRegionLines(innerW, true)
+			lines = append(lines, regLines...)
+			for _, rh := range rHits {
+				regionHits = append(regionHits, regionHitSpec{
+					hit: boxHit{x: 0, relY: baseY + rh.hit.relY, w: innerW},
+					idx: rh.idx,
+				})
+			}
+		} else {
+			maxRows := clampInt(height-16, 4, 10)
+			sbLines, cHits, cFamRel := buildSandboxLines(innerW, true, maxRows)
+			lines = append(lines, sbLines...)
+			for _, ch := range cHits {
+				cityHits = append(cityHits, cityHitSpec{
+					hit: boxHit{x: 0, relY: baseY + ch.hit.relY, w: innerW},
+					idx: ch.idx,
+				})
+			}
+			famRelY = baseY + cFamRel
+			famHitX = 0
+			famHitW = innerW / 2
+			genHitX = famHitW
+			genHitW = innerW - famHitW
+		}
 	}
 
 	startBtn := pickLang(ru, "[> Begin Life (Age 0)]", "[> Начать жизнь (0 лет)]")
@@ -242,7 +419,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		settingsBtn = m.tr("ui.settings.nav_btn_compact")
 	}
 	if !compactH {
-		lines = append(lines, "")
+		lines = append(lines, m.Theme.RuleLine(innerW))
 	}
 	btnRelY := len(lines)
 	btnSep := "  "
@@ -255,18 +432,25 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		FitWidth(btnLine, innerW),
 		m.Theme.Footer.Render(FitWidth(hintText, innerW)),
 	)
-	if m.StatusMsg != "" {
+	if toast := m.effectiveToast(); !toast.IsEmpty() {
+		lines = append(lines, ClampLine(kit.RenderToastBanner(toast, innerW, m.Theme), innerW))
+	} else if m.StatusMsg != "" {
 		lines = append(lines, m.Theme.Warning.Render(FitWidth(m.StatusMsg, innerW)))
 	}
 
-	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
+	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
 	modalH := strings.Count(modal, "\n") + 1
 	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 3
-	startY := maxInt((height-modalH)/2, 0) + 2
+	startX := maxInt((width-modalW)/2, 0) + 1 + padX
+	startY := maxInt((height-modalH)/2, 0) + 1 + padV
 
+	themeBtnW := ansi.StringWidth(themeKey)
+	m.addHit(startX+maxInt(innerW-themeBtnW, 0), startY, startX+innerW-1, startY, func(mod *Model) tea.Cmd {
+		mod.CycleColorPolarity()
+		return nil
+	})
 	m.addHit(startX, startY+mode1RelY, startX+innerW-1, startY+mode1RelY, func(mod *Model) tea.Cmd {
 		mod.LaunchMode = modern.LaunchModeRandomBirth
 		mod.StatusMsg = ""
@@ -280,28 +464,35 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	})
 	for _, rh := range regionHits {
 		idx := rh.idx
-		y := startY + rh.relY
-		m.addHit(startX, y, startX+innerW-1, y, func(mod *Model) tea.Cmd {
+		y := startY + rh.hit.relY
+		x1 := startX + rh.hit.x
+		x2 := minInt(x1+rh.hit.w-1, width-1)
+		m.addHit(x1, y, x2, y, func(mod *Model) tea.Cmd {
+			mod.LaunchMode = modern.LaunchModeRandomBirth
 			mod.selectLaunchBirthRegion(idx)
 			return nil
 		})
 	}
 	for _, ch := range cityHits {
 		idx := ch.idx
-		y := startY + ch.relY
-		m.addHit(startX, y, startX+innerW-1, y, func(mod *Model) tea.Cmd {
+		y := startY + ch.hit.relY
+		x1 := startX + ch.hit.x
+		x2 := minInt(x1+ch.hit.w-1, width-1)
+		m.addHit(x1, y, x2, y, func(mod *Model) tea.Cmd {
+			mod.LaunchMode = modern.LaunchModeCustomBirth
 			mod.LaunchCityCursor = idx
 			return nil
 		})
 	}
 	if famRelY >= 0 {
 		y := startY + famRelY
-		halfW := innerW / 2
-		m.addHit(startX, y, startX+maxInt(halfW-1, 0), y, func(mod *Model) tea.Cmd {
+		m.addHit(startX+famHitX, y, minInt(startX+famHitX+maxInt(famHitW-1, 0), width-1), y, func(mod *Model) tea.Cmd {
+			mod.LaunchMode = modern.LaunchModeCustomBirth
 			mod.cycleLaunchFamilyClass()
 			return nil
 		})
-		m.addHit(startX+halfW, y, startX+innerW-1, y, func(mod *Model) tea.Cmd {
+		m.addHit(startX+genHitX, y, minInt(startX+genHitX+maxInt(genHitW-1, 0), width-1), y, func(mod *Model) tea.Cmd {
+			mod.LaunchMode = modern.LaunchModeCustomBirth
 			mod.cycleLaunchGender()
 			return nil
 		})
@@ -470,10 +661,8 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 	ru := m.Lang == "ru"
 	compactV := height <= 25
 	padY, padX := 1, 2
-	boxStyle := m.Theme.ModalBox
 	if compactV {
 		padY, padX = 0, 1
-		boxStyle = m.Theme.ModalBox.Padding(0, 1)
 	}
 	boxW := clampInt(width-14, 72, 92)
 	if width < CompactBreakpointW {
@@ -486,13 +675,19 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 
 	dur := prev.DurationMonths
 	durText := m.tr("ui.preview.exec_time_instant")
+	durStyle := m.Theme.PillMuted
 	if dur > 0 {
-		durText = m.trParams("ui.preview.exec_time_months", map[string]kernel.ParamValue{
+		timedIcon := "◷ "
+		if m.Theme.ASCII {
+			timedIcon = "[T] "
+		}
+		durText = timedIcon + m.trParams("ui.preview.exec_time_months", map[string]kernel.ParamValue{
 			"Dur": kernel.StrParam(sim.FormatHumanDuration(dur, m.Lang)),
 		})
+		durStyle = m.Theme.PillWarn
 	}
 	minBtn := m.tr("ui.dock.minimize_btn")
-	durPill := m.Theme.PillMuted.Render(durText)
+	durPill := durStyle.Render(durText)
 	headerRight := durPill + " " + m.Theme.Badge.Render(minBtn)
 	headerTitle := m.Theme.PanelTitle.Render(fmt.Sprintf("%s — %s", m.tr("ui.preview.title"), humanCommandTitle(prev.CommandType, ru)))
 	headerRow := m.Theme.JoinLeftRight(headerTitle, headerRight, innerW)
@@ -567,7 +762,7 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 		}
 
 		// Zone 3: Transparent Odds Breakdown
-		b = append(b, "", m.Theme.SectionHeader.Render(m.tr("ui.preview.odds")))
+		b = append(b, m.Theme.RuleLine(contentW), m.Theme.SectionHeader.Render(m.tr("ui.preview.odds")))
 		if prev.Odds == nil || prev.Odds.Deterministic {
 			meterW := clampInt(contentW/3, 10, 20)
 			meter := RenderMeter(1.0, meterW, m.Theme, "positive")
@@ -606,8 +801,12 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 			if len(posFactors) == 0 && len(negFactors) == 0 {
 				b = append(b, "  "+m.Theme.Muted.Render(m.tr("ui.preview.no_factors")))
 			} else if contentW >= 68 {
-				colW := (contentW - 2) / 2
-				rightW := contentW - 2 - colW
+				divStr := " │ "
+				if m.Theme.ASCII {
+					divStr = " | "
+				}
+				colW := (contentW - 3) / 2
+				rightW := contentW - 3 - colW
 				leftBlock := []string{m.Theme.Positive.Render(ClampLine(m.tr("ui.preview.drivers_pos"), colW))}
 				if len(posFactors) == 0 {
 					leftBlock = append(leftBlock, m.Theme.Muted.Render("—"))
@@ -635,7 +834,7 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 					if r < len(rightBlock) {
 						rStr = rightBlock[r]
 					}
-					b = append(b, ClampLine(FitWidth(lStr, colW)+"  "+rStr, contentW))
+					b = append(b, ClampLine(FitWidth(lStr, colW)+m.Theme.ScrollRail.Render(divStr)+rStr, contentW))
 				}
 			} else {
 				if len(posFactors) > 0 {
@@ -686,21 +885,41 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 		}
 
 		// Zone 4: Success / Failure Outcomes
-		if len(prev.OnSuccess) > 0 {
+		if len(prev.OnSuccess) > 0 && len(prev.OnFailure) > 0 && contentW >= 64 {
+			gap := 1
+			leftOutW := (contentW - gap) / 2
+			rightOutW := contentW - gap - leftOutW
+			sm := kit.SplitMetrics{
+				Stacked: false,
+				LeftW:   leftOutW,
+				RightW:  rightOutW,
+				Gutter:  gap,
+			}
+			succCard := RenderRailCard(m.tr("ui.preview.outcome_success"), formatOutcomeLines(prev.OnSuccess), sm.LeftW, m.Theme.RailPositive, m.Theme.Positive, m.Theme.ASCII)
+			failCard := RenderRailCard(m.tr("ui.preview.outcome_failure"), formatOutcomeLines(prev.OnFailure), sm.RightW, m.Theme.RailNegative, m.Theme.Negative, m.Theme.ASCII)
 			b = append(b, "")
-			b = append(b, RenderRailCard(m.tr("ui.preview.outcome_success"), formatOutcomeLines(prev.OnSuccess), contentW, m.Theme.RailPositive, m.Theme.Positive, m.Theme.ASCII)...)
-		}
-		if len(prev.OnFailure) > 0 {
-			b = append(b, "")
-			b = append(b, RenderRailCard(m.tr("ui.preview.outcome_failure"), formatOutcomeLines(prev.OnFailure), contentW, m.Theme.RailNegative, m.Theme.Negative, m.Theme.ASCII)...)
+			b = append(b, strings.Split(kit.RenderSplitPane(succCard, failCard, sm, m.Theme), "\n")...)
+		} else {
+			if len(prev.OnSuccess) > 0 {
+				b = append(b, "")
+				b = append(b, RenderRailCard(m.tr("ui.preview.outcome_success"), formatOutcomeLines(prev.OnSuccess), contentW, m.Theme.RailPositive, m.Theme.Positive, m.Theme.ASCII)...)
+			}
+			if len(prev.OnFailure) > 0 {
+				b = append(b, "")
+				b = append(b, RenderRailCard(m.tr("ui.preview.outcome_failure"), formatOutcomeLines(prev.OnFailure), contentW, m.Theme.RailNegative, m.Theme.Negative, m.Theme.ASCII)...)
+			}
 		}
 		return b
 	}
 
-	// Reserve space for header (2 rows) and footer (divider + buttons + optional family toggle).
+	// Reserve space for header (2 rows) and footer (divider + buttons + optional family toggle/toast).
+	toast := m.effectiveToast()
 	showFamToggle, famOn := m.canTogglePreviewFamily()
 	reservedRows := 4
 	if showFamToggle {
+		reservedRows++
+	}
+	if !toast.IsEmpty() {
 		reservedRows++
 	}
 	maxBodyCap := maxInt(height-2-2*padY-reservedRows, 4)
@@ -747,10 +966,13 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 			allLines = append(allLines, m.Theme.Badge.Render(ClampLine(m.tr("ui.preview.family_stay_home"), innerW)))
 		}
 	}
+	if !toast.IsEmpty() {
+		allLines = append(allLines, ClampLine(kit.RenderToastBanner(toast, innerW, m.Theme), innerW))
+	}
 	btnRelY := len(allLines)
 	allLines = append(allLines, ClampLine(btnLine, innerW))
 
-	modal := boxStyle.Width(boxW).Render(strings.Join(allLines, "\n"))
+	modal := m.Theme.RenderModalSurface(boxW, padY, padX, false, strings.Join(allLines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
 	modalW := lipgloss.Width(modal)

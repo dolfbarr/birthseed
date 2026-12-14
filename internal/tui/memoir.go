@@ -344,7 +344,7 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 		allLines = append(allLines, m.Theme.Positive.Render(TruncateTail(m.StatusMsg, innerW, m.Theme.ASCII)))
 	}
 
-	modal := m.Theme.ModalBox.Padding(padY, padX).Width(boxW).Render(strings.Join(allLines, "\n"))
+	modal := m.Theme.RenderModalSurface(boxW, padY, padX, false, strings.Join(allLines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
 	modalW := lipgloss.Width(modal)

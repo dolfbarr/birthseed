@@ -939,7 +939,7 @@ func (m *Model) renderSyndicateModalTab(
 		cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCrimeModalKey("esc"); return cmd },
 	})
 
-	modal := m.Theme.ModalBox.Padding(padV, padX).Width(boxW).Render(strings.Join(lines, "\n"))
+	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 	modalH := strings.Count(modal, "\n") + 1
 	modalW := lipgloss.Width(modal)
@@ -1194,7 +1194,7 @@ func (m *Model) renderCivilModalTab(
 		crimeHitSpec{relX: maxInt(innerW-xw, 0), relY: btnY, w: xw, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCivilModalKey("esc"); return cmd }},
 	)
 
-	modal := m.Theme.ModalBox.Padding(padV, padX).Width(boxW).Render(strings.Join(lines, "\n"))
+	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 	modalH := strings.Count(modal, "\n") + 1
 	modalW := lipgloss.Width(modal)
@@ -1221,7 +1221,7 @@ func (m *Model) finalizeModalPlacement(
 	hits []crimeHitSpec,
 	boxW, padV, padX, width, height int,
 ) string {
-	modal := m.Theme.ModalBox.Padding(padV, padX).Width(boxW).Render(strings.Join(lines, "\n"))
+	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 	modalH := strings.Count(modal, "\n") + 1
 	modalW := lipgloss.Width(modal)

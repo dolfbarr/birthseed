@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -36,7 +37,7 @@ func (m *Model) RenderCareerMoneyView(hud sim.HUDView, width, bodyHeight int, co
 				pickLang(ru, "Current Age", "Текущий возраст"), hud.AgeYears,
 				pickLang(ru, "Education", "Образование"), hud.Education), innerW)),
 		}
-		box := m.Theme.PanelBox.Width(boxW).Render(strings.Join(lines, "\n"))
+		box := m.Theme.RenderPanel(boxW, 0, strings.Join(lines, "\n"))
 		return lipgloss.Place(width, bodyHeight, lipgloss.Center, lipgloss.Center, box)
 	}
 
@@ -211,9 +212,14 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 	}
 
 	panelH := maxInt(bodyHeight-1, 8)
-	buildEquities := func(innerW, innerH int) ([]string, []clickRegion, int) {
+	buildEquities := func(innerW, innerH int) ([]string, []clickRegion, int, int) {
 		titleLine := m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.markets.equities"), innerW, m.Theme.ASCII))
-		bodyH := maxInt(innerH-1, 1)
+		hasPinnedFooter := innerH >= 11 && len(mkts.Equities) > 0
+		footerH := 0
+		if hasPinnedFooter {
+			footerH = 4
+		}
+		bodyH := maxInt(innerH-1-footerH, 3)
 		if len(mkts.Equities) > 0 {
 			m.MarketCursor = clampInt(m.MarketCursor, 0, len(mkts.Equities)-1)
 		} else {
@@ -222,7 +228,7 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 
 		renderEqTable := func(w int) ([]string, []PaneHit) {
 			sparkW := 10
-			if w < 58 {
+			if w < 54 {
 				sparkW = 8
 			}
 			deltaHdr := pickLang(ru, "Δ", "Изм.")
@@ -261,16 +267,23 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 				if !m.MarketsFocusBonds && row == m.MarketCursor {
 					return m.Theme.Selected
 				}
-				if col == 3 && row >= 0 && row < len(mkts.Equities) {
-					if mkts.Equities[row].DeltaPct > 0.05 {
-						return m.Theme.Positive
+				if row >= 0 && row < len(mkts.Equities) {
+					d := mkts.Equities[row].DeltaPct
+					if col == 2 || col == 3 {
+						if d > 0.05 {
+							return m.Theme.Positive
+						}
+						if d < -0.05 {
+							return m.Theme.Negative
+						}
+						if col == 2 {
+							return m.Theme.Badge
+						}
+						return m.Theme.Muted
 					}
-					if mkts.Equities[row].DeltaPct < -0.05 {
-						return m.Theme.Negative
+					if d > 0.05 {
+						return m.Theme.Value
 					}
-				}
-				if row >= 0 && row < len(mkts.Equities) && mkts.Equities[row].DeltaPct > 0.05 {
-					return m.Theme.Value
 				}
 				return m.Theme.Muted
 			})
@@ -314,7 +327,76 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 			ShowRail: true,
 		}, m.Theme)
 		m.setPaneOffset("markets_equities", actOff)
-		return append([]string{titleLine}, strings.Split(rendered, "\n")...), relHits, maxOff
+		out := append([]string{titleLine}, strings.Split(rendered, "\n")...)
+		if hasPinnedFooter {
+			ch := m.cachedCharacter()
+			eq := mkts.Equities[m.MarketCursor]
+			posStyle := m.Theme.Muted
+			posValStr := fmt.Sprintf("0 (%s)", m.formatMoney(0, eq.Currency))
+			if eq.OwnedMillis > 0 {
+				posStyle = m.Theme.Value
+				qtyStr := fmt.Sprintf("%.1f", float64(eq.OwnedMillis)/1000.0)
+				if eq.OwnedMillis%1000 == 0 {
+					qtyStr = fmt.Sprintf("%d", eq.OwnedMillis/1000)
+				}
+				ownedVal := kernel.Amount(math.Round(float64(eq.Price) * float64(eq.OwnedMillis) / 1000.0))
+				posValStr = fmt.Sprintf("%s (%s)", qtyStr, m.formatMoney(ownedVal, eq.Currency))
+			}
+			selLbl := pickLang(ru, "Selected: ", "Выбрано: ")
+			posLbl := pickLang(ru, " · Pos: ", " · Поз.: ")
+			nameBudget := maxInt(innerW-ansi.StringWidth(selLbl)-ansi.StringWidth(posLbl)-ansi.StringWidth(posValStr), 8)
+			line1 := ClampLine(
+				m.Theme.Label.Render(selLbl)+
+					m.Theme.Badge.Render(TruncateTail(eq.Name, nameBudget, m.Theme.ASCII))+
+					m.Theme.Label.Render(posLbl)+
+					posStyle.Render(posValStr),
+				innerW,
+			)
+			line2 := ClampLine(
+				m.Theme.Label.Render(pickLang(ru, "Div Yield: ", "Див. дох.: "))+
+					m.Theme.Positive.Render(fmt.Sprintf("%.1f%%", eq.DividendYieldPct))+
+					m.Theme.Label.Render(pickLang(ru, " · Vol: ", " · Волат.: "))+
+					m.Theme.Value.Render(fmt.Sprintf("%.0f%%", eq.Volatility*100.0))+
+					m.Theme.Label.Render(pickLang(ru, " · Beta: ", " · Бета: "))+
+					m.Theme.Badge.Render(fmt.Sprintf("%.2f", eq.Beta)),
+				innerW,
+			)
+			var line3 string
+			switch {
+			case ch.SBLOCUsedLocal > 0 || ch.SBLOCLimitLocal > 0:
+				creditSt := m.Theme.Badge
+				if ch.SBLOCLTVPct >= 55 {
+					creditSt = m.Theme.Warning
+				}
+				if ru {
+					line3 = ClampLine(
+						m.Theme.Label.Render("Кредит под залог: ")+
+							creditSt.Render(fmt.Sprintf("%s/%s (долг %.0f%%)", ch.SBLOCUsedText, ch.SBLOCLimitText, ch.SBLOCLTVPct)),
+						innerW,
+					)
+				} else {
+					line3 = ClampLine(
+						m.Theme.Label.Render("SBLOC: ")+
+							creditSt.Render(fmt.Sprintf("%s/%s (LTV %.0f%%)", ch.SBLOCUsedText, ch.SBLOCLimitText, ch.SBLOCLTVPct)),
+						innerW,
+					)
+				}
+			case eq.FounderLockupLeft > 0:
+				line3 = ClampLine(
+					m.Theme.Label.Render(pickLang(ru, "Founder lockup: ", "Блокировка основателя: "))+
+						m.Theme.Warning.Render(sim.FormatHumanDuration(eq.FounderLockupLeft, m.Lang)),
+					innerW,
+				)
+			default:
+				line3 = ClampLine(
+					m.Theme.Label.Render(pickLang(ru, "Auto-Invest: ", "Автоинвест: "))+
+						m.Theme.Badge.Render(autoInvestLabel(m.AutoInvestMode, ru)),
+					innerW,
+				)
+			}
+			out = append(out, m.Theme.RuleLine(innerW), line1, line2, line3)
+		}
+		return out, relHits, maxOff, bodyH
 	}
 
 	buildBonds := func(innerW, innerH int) ([]string, []clickRegion, int) {
@@ -365,9 +447,33 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 						m.formatMoney(valShow, bd.Currency),
 					}
 				}
-				tbl := NewBorderlessTable(headers, rows, w, m.Theme, map[int]bool{1: true, 2: true}, func(row, _ int) lipgloss.Style {
+				var curTick kernel.Tick
+				if m.Engine != nil && m.Engine.State != nil {
+					curTick = m.Engine.State.Clock.Tick
+				}
+				tbl := NewBorderlessTable(headers, rows, w, m.Theme, map[int]bool{1: true, 2: true}, func(row, col int) lipgloss.Style {
 					if m.MarketsFocusBonds && row == m.BondCursor {
 						return m.Theme.Selected
+					}
+					if row >= 0 && row < len(mkts.Bonds) {
+						bd := mkts.Bonds[row]
+						if col == 1 {
+							if bd.MoratoriumUntilTick > curTick || bd.HaircutCount > 0 {
+								return m.Theme.Warning
+							}
+							return m.Theme.Positive
+						}
+						if col == 2 {
+							if bd.OwnedPrincipal > 0 {
+								if bd.OwnedMarketValue > bd.OwnedPrincipal {
+									return m.Theme.Positive
+								}
+								if bd.OwnedMarketValue < bd.OwnedPrincipal {
+									return m.Theme.Negative
+								}
+							}
+							return m.Theme.Value
+						}
 					}
 					return m.Theme.Value
 				})
@@ -658,29 +764,29 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 		innerW := maxInt(width-4, 20)
 		eqH := maxInt(topH-2, 4)
 		bH := maxInt(botH-2, 3)
-		eqLines, eqRelHits, eqMaxOff := buildEquities(innerW, eqH)
+		eqLines, eqRelHits, eqMaxOff, eqPaneH := buildEquities(innerW, eqH)
 		bLines, bRelHits, bMaxOff := buildBonds(innerW, bH)
 		m.registerPaneHits(2, topY+3, eqRelHits)
-		m.registerPaneRect("markets_equities", 2, topY+3, width-3, topY+1+eqH, eqMaxOff)
+		m.registerPaneRect("markets_equities", 2, topY+3, width-3, topY+2+eqPaneH, eqMaxOff)
 		bOriginY := topY + 1 + topH + 2
 		m.registerPaneHits(2, bOriginY, bRelHits)
 		m.registerPaneRect("markets_bonds", 2, bOriginY, width-3, topY+1+topH+bH, bMaxOff)
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(eqH).Render(strings.Join(eqLines, "\n"))
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(bH).Render(strings.Join(bLines, "\n"))
+		topBox := m.Theme.RenderPanel(width-2, eqH, strings.Join(eqLines, "\n"))
+		botBox := m.Theme.RenderPanel(width-2, bH, strings.Join(bLines, "\n"))
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
 	leftW := width * 62 / 100
 	rightW := width - leftW - 1
 	innerH := maxInt(panelH-2, 4)
-	eqLines, eqRelHits, eqMaxOff := buildEquities(leftW-4, innerH)
+	eqLines, eqRelHits, eqMaxOff, eqPaneH := buildEquities(leftW-4, innerH)
 	bLines, bRelHits, bMaxOff := buildBonds(rightW-4, innerH)
 	m.registerPaneHits(2, topY+3, eqRelHits)
-	m.registerPaneRect("markets_equities", 2, topY+3, leftW-3, topY+1+innerH, eqMaxOff)
+	m.registerPaneRect("markets_equities", 2, topY+3, leftW-3, topY+2+eqPaneH, eqMaxOff)
 	m.registerPaneHits(leftW+3, topY+3, bRelHits)
 	m.registerPaneRect("markets_bonds", leftW+3, topY+3, width-3, topY+1+innerH, bMaxOff)
-	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(eqLines, "\n"))
-	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(bLines, "\n"))
+	leftBox := m.Theme.RenderPanel(leftW-2, innerH, strings.Join(eqLines, "\n"))
+	rightBox := m.Theme.RenderPanel(rightW-2, innerH, strings.Join(bLines, "\n"))
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
 }
 
@@ -1070,8 +1176,8 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 		rOriginY := topY + 1 + topH + 2
 		m.registerPaneHits(2, rOriginY, rRelHits)
 		m.registerPaneRect("career_resume", 2, rOriginY, width-3, topY+1+topH+rH, rMaxOff)
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(pH).Render(strings.Join(pLines, "\n"))
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(rH).Render(strings.Join(rLines, "\n"))
+		topBox := m.Theme.RenderPanel(width-2, pH, strings.Join(pLines, "\n"))
+		botBox := m.Theme.RenderPanel(width-2, rH, strings.Join(rLines, "\n"))
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
@@ -1083,8 +1189,8 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	m.registerPaneRect("career_profile", 2, topY+3, leftW-3, topY+1+innerH, pMaxOff)
 	m.registerPaneHits(leftW+3, topY+3, rRelHits)
 	m.registerPaneRect("career_resume", leftW+3, topY+3, width-3, topY+1+innerH, rMaxOff)
-	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(pLines, "\n"))
-	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(rLines, "\n"))
+	leftBox := m.Theme.RenderPanel(leftW-2, innerH, strings.Join(pLines, "\n"))
+	rightBox := m.Theme.RenderPanel(rightW-2, innerH, strings.Join(rLines, "\n"))
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
 }
 
@@ -1216,6 +1322,7 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 			if ru {
 				headers = []string{"Страна", "Рост", "Инфл.", "Ставка", "Политика"}
 			}
+			hud := m.cachedHUD()
 			rows := make([][]string, 0, len(world.Countries))
 			for _, c := range world.Countries {
 				inflMark := ""
@@ -1227,8 +1334,12 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 				case c.Inflation > 0.035:
 					inflMark = "~"
 				}
+				cName := "  " + c.Name
+				if c.ISO3 == hud.CountryISO3 {
+					cName = "> " + c.Name
+				}
 				rows = append(rows, []string{
-					c.Name,
+					cName,
 					fmt.Sprintf("%+.1f%%", c.GDPGrowth*100),
 					fmt.Sprintf("%.1f%%%s", c.Inflation*100, inflMark),
 					fmt.Sprintf("%.1f%%", c.PolicyRate*100),
@@ -1241,6 +1352,9 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 					return m.Theme.Value
 				}
 				c := world.Countries[row]
+				if c.ISO3 == hud.CountryISO3 {
+					return m.Theme.Selected
+				}
 				switch col {
 				case 1:
 					if c.GDPGrowth >= 0.02 {
@@ -1443,9 +1557,6 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 				pickLang(ru, "Language", "Язык"), langLbl,
 				pickLang(ru, "Access", "Доступ"), sel.VisaStatusText,
 			)
-			lines = append(lines, m.Theme.RuleLine(contentW))
-			lines = append(lines, WrapStyledLines(line1, contentW, m.Theme.Badge)...)
-			lines = append(lines, WrapStyledLines(line2, contentW, m.Theme.Muted)...)
 			hazLine := fmt.Sprintf("%s %.0f%% · %s %.1f%% · %s %.1f%% · %s %.1f%% · %s %.1f%%",
 				m.tr("ui.hazard.resilience"), sel.BuildingCodeResilience*100,
 				m.tr("ui.hazard.seismic_short"), sel.SeismicAnnualProb*100,
@@ -1456,14 +1567,30 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 			if sel.CoastalTsunamiRisk {
 				hazLine += " · [" + m.tr("ui.hazard.tsunami_zone") + "]"
 			}
-			lines = append(lines, WrapStyledLines(hazLine, contentW, m.Theme.Muted)...)
+			railSt := m.Theme.RailAccent
+			titleSt := m.Theme.Badge
+			switch {
+			case sel.ActiveDisasterKind != "" && sel.ActiveDisasterMonthsLeft > 0:
+				railSt = m.Theme.RailNegative
+				titleSt = m.Theme.Negative
+			case !sel.IsCurrent && sel.EligibleNow && sel.CanAffordUpfront:
+				railSt = m.Theme.RailPositive
+				titleSt = m.Theme.Positive
+			case !sel.IsCurrent:
+				railSt = m.Theme.RailWarning
+				titleSt = m.Theme.Warning
+			}
+			relocTitle := fmt.Sprintf("%s: %s", pickLang(ru, "Relocation Target", "Цель переезда"), sel.Name)
+			relocBody := []string{line1, line2, hazLine}
 			if sel.ActiveDisasterKind != "" && sel.ActiveDisasterMonthsLeft > 0 {
 				alertTxt := m.trParams("ui.hazard.active_banner", map[string]kernel.ParamValue{
 					"Kind":   kernel.RefParam(kernel.NewTextRef("modern.hazard."+sel.ActiveDisasterKind, nil)),
 					"Months": kernel.IntParam(int64(sel.ActiveDisasterMonthsLeft)),
 				})
-				lines = append(lines, WrapStyledLines(alertTxt, contentW, m.Theme.Critical)...)
+				relocBody = append(relocBody, alertTxt)
 			}
+			lines = append(lines, m.Theme.RuleLine(contentW))
+			lines = append(lines, RenderRailCard(relocTitle, relocBody, contentW, railSt, titleSt, m.Theme.ASCII)...)
 		}
 
 		lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.life.world_news"), contentW, m.Theme.ASCII)))
@@ -1519,8 +1646,8 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 		m.registerPaneRect("world_macro", 2, topY+3, width-3, topY+1+mInnerH, mMaxOff)
 		m.registerPaneHits(2, topY+1+topH+2, cRelHits)
 		m.registerPaneRect("world_cities", 2, topY+1+topH+2, width-3, topY+1+topH+cInnerH, cMaxOff)
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(mInnerH).Render(mTitle + "\n" + mRendered)
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(cInnerH).Render(cTitle + "\n" + cRendered)
+		topBox := m.Theme.RenderPanel(width-2, mInnerH, mTitle+"\n"+mRendered)
+		botBox := m.Theme.RenderPanel(width-2, cInnerH, cTitle+"\n"+cRendered)
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
@@ -1536,8 +1663,8 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	m.registerPaneRect("world_macro", 2, topY+3, leftW-3, topY+1+innerH, mMaxOff)
 	m.registerPaneHits(leftW+3, topY+3, cRelHits)
 	m.registerPaneRect("world_cities", leftW+3, topY+3, width-3, topY+1+innerH, cMaxOff)
-	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(mTitle + "\n" + mRendered)
-	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(cTitle + "\n" + cRendered)
+	leftBox := m.Theme.RenderPanel(leftW-2, innerH, mTitle+"\n"+mRendered)
+	rightBox := m.Theme.RenderPanel(rightW-2, innerH, cTitle+"\n"+cRendered)
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
 }
 

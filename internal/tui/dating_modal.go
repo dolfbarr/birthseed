@@ -495,8 +495,7 @@ func (m *Model) RenderDatingModal(width, height int) string {
 		},
 	)
 
-	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
-	modal := modalStyle.Render(strings.Join(lines, "\n"))
+	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
 	modalH := strings.Count(modal, "\n") + 1

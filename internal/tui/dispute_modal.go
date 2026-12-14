@@ -157,7 +157,7 @@ func (m *Model) RenderDisputeModal(width, height int) string {
 			relX: maxInt(innerW-cw, 0), relY: footY, w: cw,
 			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleDisputeModalKey("esc"); return cmd },
 		})
-		modal := m.Theme.ModalBox.Padding(padV, padX).Width(boxW).Render(strings.Join(lines, "\n"))
+		modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
 		placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 		modalH := strings.Count(modal, "\n") + 1
 		modalW := lipgloss.Width(modal)
@@ -336,8 +336,7 @@ func (m *Model) RenderDisputeModal(width, height int) string {
 		},
 	)
 
-	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
-	modal := modalStyle.Render(strings.Join(lines, "\n"))
+	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
 	modalH := strings.Count(modal, "\n") + 1

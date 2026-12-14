@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-14
+
+### Added
+- **Stitch Visual Design System Overhaul & Multi-Locale Layout Hardening (`internal/tui/kit`, `internal/tui`, `internal/sim`, `tools/tuishot`)**:
+  - Standardized Obsidian Dark & Light polarity surface tokens (`SurfaceBG #0F172A` / `#FFFFFF`, `ChromeBG #111827` / `#F1F5F9`, transparent outer terminal canvas), `#38BDF8` active accents & Inspector Drawer borders, WCAG AA `Locked` readability (`#94A3B8` Dark / `#475569` Light), tuned Light/Dark Okabe-Ito pills, High Contrast AAA (`>= 7:1`), and typographic `NO_COLOR`.
+  - Added SGR-reset-aware `PaintSurface`, `PaintChromeLine`, `RenderPanel`, `RenderDrawer`, and `RenderModalSurface` helpers in `internal/tui/kit` and rolled calibrated surface elevation out across all dashboard panels and 25+ modal overlays.
+  - Added HUD Line 2 Stitch status pills with tight padding fallback, Bandwidth Load (`Load` / `Нагр`) indicator, preserved `Rep`/`Реп.` across `80x24`–`120x36`, and clickable `Health`/`Stress`/`Load` hitboxes toggling the docked Inspector Drawer.
+  - Added Pro Markets pinned 3-line `Selected Asset` summary footer (`c1_2`) with yield/volatility/beta and localized SBLOC/lockup/auto-invest metrics, World Macro current-country selection (`>`), `Relocation Target` rail card, and `† Memorial Dossier` inspection card.
+  - Added dedicated `┃ Block Reason` warning strip to `ActionsHub`, live 2-column 186-country `LaunchScreen` Explorer with `[T]` / `[Ctrl+T]` polarity switching (`CycleColorPolarity`), `EndScreen` `┃ Key Moments` & pinned `Heirloom & Transfer` block, Light polarity SVG/PNG support in `tools/tuishot`, and `SimVersion = "1.0.3"`.
+
+### Changed
+- **3-Pane Life Desk, Modals, Cashflow & Russian Footer Layout (`internal/tui`, `packs/core/locale/ru.yaml`, `docs/design/VISUAL_GUIDELINES.md`)**:
+  - Updated `[1] Life Desk` responsive threshold (`mainW >= 80`, docked drawer width `33`/`28`) to keep the 3-pane `About You` + `Life Story` + `Inspect Drawer` workspace legible at `120x36`, added clickable `[I: Drawer]` / `[I: Детали]` header toggle, section dividers, and `┃` left-rail event cards.
+  - Updated `RenderActionPreviewModal` with `◷` timed badges, `│` driver/penalty column divider, side-by-side `kit.RenderSplitPane` outcomes, and non-destructive modal `Toast` banner; overhauled `Cashflow`, `Social` (`★` VIP pins, selected `†` Memorial), and tight `ru.yaml` Row 36 footer bindings (`<= 118` visible cols on `120x36`).
+  - Reconciled [VISUAL_GUIDELINES.md](docs/design/VISUAL_GUIDELINES.md) with all `v1.0.3` surface tokens, responsive breakpoints, and visual verification shots (`101a`–`101f`).
+
 ## [1.0.2] - 2026-12-14
 
 ### Added

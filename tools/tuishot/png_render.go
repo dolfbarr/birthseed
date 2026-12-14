@@ -104,6 +104,11 @@ func loadFirstFace(paths []string, size float64) font.Face {
 // RenderANSIToPNG rasterizes a true-color ANSI terminal frame directly to PNG bytes in pure Go
 // using DejaVu Sans Mono (full Latin, Cyrillic, box-drawing, currency, and Unicode sparkline glyphs).
 func RenderANSIToPNG(ansiFrame, title string, cols, rows int) ([]byte, error) {
+	return RenderANSIToPNGWithPolarity(ansiFrame, title, cols, rows, false)
+}
+
+// RenderANSIToPNGWithPolarity rasterizes a true-color ANSI terminal frame to PNG with Dark or Light frame polarity.
+func RenderANSIToPNGWithPolarity(ansiFrame, title string, cols, rows int, lightBG bool) ([]byte, error) {
 	fb, err := loadMonoFonts()
 	if err != nil {
 		return nil, err
@@ -125,12 +130,21 @@ func RenderANSIToPNG(ansiFrame, title string, cols, rows int) ([]byte, error) {
 	img := image.NewRGBA(image.Rect(0, 0, imgW, imgH))
 	canvasBG := parseHexColor(defaultCanvasBG)
 	chromeBG := parseHexColor(defaultChromeBG)
+	dividerBG := parseHexColor("#1E293B")
+	titleFG := parseHexColor(defaultTitleFG)
 	defaultFG := parseHexColor(defaultTextFG)
+	if lightBG {
+		canvasBG = parseHexColor(lightCanvasBG)
+		chromeBG = parseHexColor(lightChromeBG)
+		dividerBG = parseHexColor("#CBD5E1")
+		titleFG = parseHexColor(lightTitleFG)
+		defaultFG = parseHexColor(lightTextFG)
+	}
 
-	// Fill dark terminal canvas and title bar chrome.
+	// Fill terminal canvas and title bar chrome.
 	draw.Draw(img, img.Bounds(), &image.Uniform{C: canvasBG}, image.Point{}, draw.Src)
 	draw.Draw(img, image.Rect(0, 0, imgW, titleBar), &image.Uniform{C: chromeBG}, image.Point{}, draw.Src)
-	draw.Draw(img, image.Rect(0, titleBar-1, imgW, titleBar), &image.Uniform{C: parseHexColor("#1E293B")}, image.Point{}, draw.Src)
+	draw.Draw(img, image.Rect(0, titleBar-1, imgW, titleBar), &image.Uniform{C: dividerBG}, image.Point{}, draw.Src)
 
 	// Traffic-light dots in chrome.
 	drawCircle(img, 20, titleBar/2, 5, parseHexColor("#EF4444"))
@@ -140,7 +154,7 @@ func RenderANSIToPNG(ansiFrame, title string, cols, rows int) ([]byte, error) {
 	// Centered title bar text.
 	titleDrawer := &font.Drawer{
 		Dst:  img,
-		Src:  image.NewUniform(parseHexColor("#94A3B8")),
+		Src:  image.NewUniform(titleFG),
 		Face: fb.regular,
 	}
 	tw := titleDrawer.MeasureString(title).Round()

@@ -147,6 +147,16 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	// Build Character Profile + Monthly Budget + Clickable Focus panel inside ScrollablePane.
 	buildCharacterPanel := func(innerW, innerH int) ([]string, []clickRegion, int) {
 		titleLine := m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.life.about"), innerW, m.Theme.ASCII))
+		if !m.ShowDrawer && innerW >= 24 {
+			drawerBtn := pickLang(ru, "[I: Drawer]", "[I: Детали]")
+			titleCap := maxInt(innerW-ansi.StringWidth(drawerBtn)-1, 8)
+			titleLine = joinLeftRightOpt(
+				m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.life.about"), titleCap, m.Theme.ASCII)),
+				m.Theme.Badge.Render(drawerBtn),
+				innerW,
+				m.Theme.ASCII,
+			)
+		}
 		bodyH := maxInt(innerH-1, 1)
 		buildBody := func(w int) ([]string, []PaneHit) {
 			var b []string
@@ -377,7 +387,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				b = append(b, RenderWrappedKV(pickLang(ru, "Dynasty", "Династия"), dynVal, w, m.Theme.Label, m.Theme.Badge)...)
 			}
 
-			b = append(b, "")
+			b = append(b, m.Theme.RuleLine(w))
 			if ch.AgeYears >= 18 {
 				b = append(b, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.life.budget"), w, m.Theme.ASCII)))
 				perMo := pickLang(ru, "/mo", "/мес.")
@@ -463,7 +473,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				b = append(b, WrapStyledLines(pickLang(ru, "Supported by family until age 18.", "На обеспечении семьи до 18 лет."), w, m.Theme.Muted)...)
 			}
 
-			b = append(b, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.life.focus"), w, m.Theme.ASCII)))
+			b = append(b, m.Theme.RuleLine(w), m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.life.focus"), w, m.Theme.ASCII)))
 			for _, f := range focusOptions() {
 				lbl := m.tr("core.focus." + string(f))
 				mark := "  "
@@ -588,6 +598,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	var storyMeta storyPaneMeta
 	buildStoryAndOpps := func(innerW, innerH int) []string {
 		graphHint := "[" + m.tr("ui.hud.graph_btn") + " · J]"
+		if innerW < 56 {
+			graphHint = pickLang(ru, "[Graph · J]", "[График · J]")
+		}
 		var hdr string
 		if compact {
 			storyTitle := m.tr("ui.life.journal")
@@ -643,6 +656,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				storyTitle = m.tr("ui.life.book")
 			}
 			bookBtn := m.tr("ui.life.book_hint")
+			if innerW < 56 {
+				bookBtn = m.tr("ui.life.book_compact_hint")
+			}
 			rightTools := m.Theme.Badge.Render(bookBtn) + " " + m.Theme.Badge.Render(graphHint)
 			hdr = joinLeftRightOpt(
 				m.Theme.PanelTitle.Render(storyTitle),
@@ -763,26 +779,40 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				return WrapStyledLines(emptyMsg, w, m.Theme.Muted)
 			}
 			var fLines []string
+			rail := "┃ "
+			if m.Theme.ASCII {
+				rail = "| "
+			}
+			innerFeedW := maxInt(w-2, 10)
 			for _, c := range feedItems {
 				tag := humanCategoryLabel(c.Category, ru)
 				toneMark := ""
 				style := m.Theme.Value
+				railStyle := m.Theme.ScrollRail
 				switch {
 				case c.Tone == "good":
 					toneMark = m.Icons.Good
 					style = m.Theme.Positive
+					railStyle = m.Theme.RailPositive
 				case c.Tone == "bad":
 					toneMark = m.Icons.Bad
 					style = m.Theme.Negative
+					railStyle = m.Theme.RailNegative
 				case c.Category == "world" || c.Category == "tech":
 					style = m.Theme.Badge
+					railStyle = m.Theme.RailAccent
 				case c.Category == "health":
 					style = m.Theme.Warning
+					railStyle = m.Theme.RailWarning
 				}
 				prefix := fmt.Sprintf("%s%s · %s — ", toneMark, c.Date, tag)
-				fLines = append(fLines, RenderWrappedBullet(prefix, c.Text, w, style, style)...)
+				for _, line := range RenderWrappedBullet(prefix, c.Text, innerFeedW, style, style) {
+					fLines = append(fLines, ClampLine(railStyle.Render(rail)+line, w))
+				}
 				if c.Cause != "" {
-					fLines = append(fLines, RenderWrappedBullet("   ", c.Cause, w, m.Theme.Muted, m.Theme.Muted)...)
+					for _, line := range RenderWrappedBullet(" ", c.Cause, innerFeedW, m.Theme.Muted, m.Theme.Muted) {
+						fLines = append(fLines, ClampLine(railStyle.Render(rail)+line, w))
+					}
 				}
 			}
 			return fLines
@@ -977,8 +1007,8 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				pickLang(ru, "Living", "Быт"), m.formatMoney(ch.MonthlyRentLocal+ch.MonthlyLivingLocal, hud.CashCurrency),
 				pickLang(ru, "Net", "Итог"), m.formatMoney(net, hud.CashCurrency))
 		}
-		topStrip := ClampLine(m.Theme.CharName.Render(TruncateTail(summary1, width, m.Theme.ASCII)), width) + "\n" +
-			joinLeftRightOpt(m.Theme.Muted.Render(budgetTxt), m.Theme.Badge.Render(focusPill), width, m.Theme.ASCII)
+		topStrip := m.Theme.PaintChromeLine(ClampLine(m.Theme.CharName.Render(TruncateTail(summary1, width, m.Theme.ASCII)), width), width) + "\n" +
+			m.Theme.PaintChromeLine(joinLeftRightOpt(m.Theme.Muted.Render(budgetTxt), m.Theme.Badge.Render(focusPill), width, m.Theme.ASCII), width)
 
 		boxH := maxInt(bodyHeight-4, 6)
 		innerW := maxInt(width-4, 24)
@@ -988,7 +1018,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			y := bodyTopY + 3 + rh.relY // 2 strip lines + 1 box top border
 			m.addHit(2+rh.xStart, y, minInt(2+rh.xEnd, width-3), y, rh.action)
 		}
-		storyBox := m.Theme.PanelBox.Width(width - 2).Height(boxH).Render(strings.Join(storyLines, "\n"))
+		storyBox := m.Theme.RenderPanel(width-2, boxH, strings.Join(storyLines, "\n"))
 		return topStrip + "\n" + storyBox
 	}
 
@@ -1018,6 +1048,15 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 	rightLines := buildStoryAndOpps(rightW-4, innerH)
 
 	// Register pane hits (origin Y = bodyTopY+2 since title row is at bodyTopY+1).
+	if !m.ShowDrawer && leftW-4 >= 24 {
+		drawerBtnW := ansi.StringWidth(pickLang(ru, "[I: Drawer]", "[I: Детали]"))
+		btnX1 := maxInt(2+(leftW-4)-drawerBtnW, 2)
+		btnX2 := minInt(leftW-3, 2+(leftW-4)-1)
+		m.addHit(btnX1, bodyTopY+1, btnX2, bodyTopY+1, func(mod *Model) tea.Cmd {
+			mod.ShowDrawer = !mod.ShowDrawer
+			return nil
+		})
+	}
 	m.registerPaneHits(2, bodyTopY+2, charHits)
 	m.registerPaneRect("desk_char", 2, bodyTopY+2, leftW-3, bodyTopY+1+charInnerH, charMaxOff)
 	newsBodyStartY := bodyTopY + charInnerH + 4
@@ -1029,10 +1068,10 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		m.addHit(leftW+3+rh.xStart, y, minInt(leftW+3+rh.xEnd, width-3), y, rh.action)
 	}
 
-	charBox := m.Theme.PanelBox.Width(leftW - 2).Height(charInnerH).Render(strings.Join(charLines, "\n"))
-	newsBox := m.Theme.PanelBox.Width(leftW - 2).Height(newsInnerH).Render(strings.Join(newsLines, "\n"))
+	charBox := m.Theme.RenderPanel(leftW-2, charInnerH, strings.Join(charLines, "\n"))
+	newsBox := m.Theme.RenderPanel(leftW-2, newsInnerH, strings.Join(newsLines, "\n"))
 	leftCol := lipgloss.JoinVertical(lipgloss.Left, charBox, newsBox)
-	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(rightLines, "\n"))
+	rightBox := m.Theme.RenderPanel(rightW-2, innerH, strings.Join(rightLines, "\n"))
 	return lipgloss.JoinHorizontal(lipgloss.Top, leftCol, " ", rightBox)
 }
 

@@ -618,6 +618,34 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 	prevHubCur, hadPrevHubCur := m.paneMaxOffsets["__cur_hub"]
 	hubCurChanged := !hadPrevHubCur || prevHubCur != m.HubActionCursor
 
+	blockText := strings.TrimSpace(m.HubNotice)
+	if blockText == "" && len(rows) > 0 {
+		sel := rows[clampInt(m.HubActionCursor, 0, len(rows)-1)]
+		if sel.Status != wire.ActionStatusReady && sel.BlockReason != "" {
+			blockText = sel.BlockReason
+		}
+	}
+	var blockLines []string
+	if blockText != "" {
+		rail := "┃ "
+		if m.Theme.ASCII {
+			rail = "| "
+		}
+		blockW := maxInt(innerW-2, 10)
+		wrapped := WrapPlain(blockText, blockW)
+		maxBlockLines := 2
+		if height <= 26 {
+			maxBlockLines = 1
+		}
+		if len(wrapped) > maxBlockLines {
+			wrapped = append([]string(nil), wrapped[:maxBlockLines]...)
+			wrapped[maxBlockLines-1] = TruncateTail(wrapped[maxBlockLines-1], blockW, m.Theme.ASCII)
+		}
+		for _, wl := range wrapped {
+			blockLines = append(blockLines, ClampLine(m.Theme.RailWarning.Render(rail)+m.Theme.Warning.Render(wl), innerW))
+		}
+	}
+
 	renderActionRow := func(act sim.ActionRowView, rowW int, selected bool) string {
 		prefix := "  "
 		if selected {
@@ -694,7 +722,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 		}
 		lines = append(lines, ruleLine)
 
-		maxVisible := clampInt(height-11, 5, 11)
+		maxVisible := clampInt(height-11-len(blockLines), 4, 11)
 		if hubCurChanged {
 			if m.HubActionCursor < m.HubScroll {
 				m.HubScroll = m.HubActionCursor
@@ -739,7 +767,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 		lines = append(lines, ruleLine)
 		leftW := 31
 		rightW := maxInt(innerW-leftW-3, 36)
-		bodyRows := clampInt(height-13, 10, 16)
+		bodyRows := clampInt(height-13-len(blockLines), 8, 16)
 		if hubCurChanged {
 			if m.HubActionCursor < m.HubScroll {
 				m.HubScroll = m.HubActionCursor
@@ -819,28 +847,16 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 	}
 
 	lines = append(lines, ruleLine)
-	// Footer notice: explicit clicked block reason OR selected blocked action reason OR controls hint.
-	footerText := m.HubNotice
-	footerStyle := m.Theme.Warning
-	if footerText == "" && len(rows) > 0 {
-		sel := rows[clampInt(m.HubActionCursor, 0, len(rows)-1)]
-		if sel.Status != wire.ActionStatusReady && sel.BlockReason != "" {
-			footerText = sel.BlockReason
-			footerStyle = m.Theme.Warning
-		}
+	if len(blockLines) > 0 {
+		lines = append(lines, blockLines...)
 	}
-	if footerText == "" {
-		if innerW < 84 {
-			footerText = m.tr("ui.hub.footer_compact")
-		} else {
-			footerText = m.tr("ui.hub.footer")
-		}
-		footerStyle = m.Theme.Footer
+	footerText := m.tr("ui.hub.footer")
+	if innerW < 84 {
+		footerText = m.tr("ui.hub.footer_compact")
 	}
-	lines = append(lines, footerStyle.Render(FitWidth(footerText, innerW)))
+	lines = append(lines, m.Theme.Footer.Render(FitWidth(footerText, innerW)))
 
-	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
-	modal := modalStyle.Render(strings.Join(lines, "\n"))
+	modal := m.Theme.RenderModalSurface(boxW, padV, padX, false, strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
 
 	modalH := strings.Count(modal, "\n") + 1

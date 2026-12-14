@@ -1,6 +1,6 @@
 # Worldline
 
-A deterministic, offline, pure-Go economic and life simulation kernel (`v1.0.2`, `SimVersion = "1.0.2"`) with a bilingual (`en`/`ru`), mouse-enabled Bubble Tea TUI, Age-0-to-Succession lifecycle, and branching SQLite timelines.
+A deterministic, offline, pure-Go economic and life simulation kernel (`v1.0.3`, `SimVersion = "1.0.3"`) with a bilingual (`en`/`ru`), mouse-enabled Bubble Tea TUI, Age-0-to-Succession lifecycle, and branching SQLite timelines.
 
 ## Architecture & Documentation
 

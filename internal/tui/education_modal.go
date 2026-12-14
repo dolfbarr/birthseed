@@ -517,10 +517,8 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	ru := m.Lang == "ru"
 	compactV := height <= 25
 	padY, padX := 1, 2
-	boxStyle := m.Theme.ModalBox
 	if compactV {
 		padY, padX = 0, 1
-		boxStyle = m.Theme.ModalBox.Padding(0, 1)
 	}
 	cat := m.Engine.QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
 	boxW := minInt(width-4, 88)
@@ -955,7 +953,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	m.setPaneOffset("edu_body", actOff)
 
 	lines := append(hdrLines, strings.Split(paneRendered, "\n")...)
-	box := boxStyle.Width(boxW).Render(strings.Join(lines, "\n"))
+	box := m.Theme.RenderModalSurface(boxW, padY, padX, false, strings.Join(lines, "\n"))
 	boxRenderedW := lipgloss.Width(box)
 	boxH := len(strings.Split(box, "\n"))
 	boxX := maxInt((width-boxRenderedW)/2, 0)
