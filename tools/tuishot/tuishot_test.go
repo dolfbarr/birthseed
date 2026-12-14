@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
@@ -48,5 +49,45 @@ func TestRenderANSIToSVGAndRunSVGOnly(t *testing.T) {
 	// Bad flag returns exit 2.
 	if code := run([]string{"--bad-flag"}, &buf); code != 2 {
 		t.Fatalf("expected exit 2 on invalid flag, got %d", code)
+	}
+}
+
+func TestRenderANSIToPNGNoChrome(t *testing.T) {
+	t.Parallel()
+
+	sample := "\x1b[1;38;2;56;189;248mBIRTHSEED\x1b[0m\nline2"
+	framedBytes, err := RenderANSIToPNGWithOptions(sample, "ignored", 40, 4, false, false)
+	if err != nil {
+		t.Fatalf("framed png: %v", err)
+	}
+	framelessBytes, err := RenderANSIToPNGWithOptions(sample, "ignored", 40, 4, false, true)
+	if err != nil {
+		t.Fatalf("frameless png: %v", err)
+	}
+	framedCfg, err := png.DecodeConfig(bytes.NewReader(framedBytes))
+	if err != nil {
+		t.Fatalf("decode framed config: %v", err)
+	}
+	framelessCfg, err := png.DecodeConfig(bytes.NewReader(framelessBytes))
+	if err != nil {
+		t.Fatalf("decode frameless config: %v", err)
+	}
+	if framelessCfg.Width != framedCfg.Width {
+		t.Fatalf("expected matching width %d, got %d", framedCfg.Width, framelessCfg.Width)
+	}
+	if framelessCfg.Height != framedCfg.Height-32 {
+		t.Fatalf("expected frameless height %d (framed %d - 32), got %d", framedCfg.Height-32, framedCfg.Height, framelessCfg.Height)
+	}
+
+	lightFramelessBytes, err := RenderANSIToPNGWithOptions(sample, "ignored", 40, 4, true, true)
+	if err != nil {
+		t.Fatalf("light frameless png: %v", err)
+	}
+	lightCfg, err := png.DecodeConfig(bytes.NewReader(lightFramelessBytes))
+	if err != nil {
+		t.Fatalf("decode light frameless config: %v", err)
+	}
+	if lightCfg.Width != framelessCfg.Width || lightCfg.Height != framelessCfg.Height {
+		t.Fatalf("expected light dimensions %dx%d, got %dx%d", framelessCfg.Width, framelessCfg.Height, lightCfg.Width, lightCfg.Height)
 	}
 }

@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- **Promo Portal Screenshots**: Replaced the 8 showcase images in [site/assets/shots/](site/assets/shots/) with fresh `v1.0.6` captures of the real TUI rendered without the synthetic window title bar, traffic-light dots, or internal shot labels; `tools/tuishot` gains a `--no-chrome` flag for frameless PNG output.
+
 ## [1.0.6] - 2026-12-14
 
 ### Added

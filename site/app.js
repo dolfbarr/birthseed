@@ -12,56 +12,56 @@
       alt: 'Birthseed 3-Pane Life Desk TUI with Inspect Drawer in Obsidian Dark theme',
       captionEn: 'Life Desk (120x36, EN) · About You, Life Story chronicle & contextual Inspect Drawer [i].',
       captionRu: 'Главный экран (120x36, EN) · Профиль, хроника жизни и контекстный инспектор [i].',
-      meta: 'SHOT: desk_en.png · 1236x852'
+      meta: 'SHOT: desk_en.png · 1236x820'
     },
     desk_light: {
       src: './assets/shots/desk_light.png',
       alt: 'Birthseed 3-Pane Life Desk TUI in Light Terminal Polarity',
       captionEn: 'Light Terminal Polarity (120x36, EN) · High-contrast daylight surface tokens.',
       captionRu: 'Светлая палитра (120x36, EN) · Контрастная дневная тема терминала.',
-      meta: 'SHOT: desk_light.png · 1236x852'
+      meta: 'SHOT: desk_light.png · 1236x820'
     },
     desk_okabe: {
       src: './assets/shots/desk_okabe_ito.png',
       alt: 'Birthseed Life Desk rendered with Okabe-Ito colorblind-safe palette',
       captionEn: 'Okabe-Ito Palette (120x36, EN) · Colorblind-safe semantic status & graph hues.',
       captionRu: 'Палитра Окабэ–Ито (120x36, EN) · Цветобезопасные семантические индикаторы.',
-      meta: 'SHOT: desk_okabe_ito.png · 1236x852'
+      meta: 'SHOT: desk_okabe_ito.png · 1236x820'
     },
     markets: {
       src: './assets/shots/markets.png',
       alt: 'Birthseed Pro Markets view showing equities, sparklines, sovereign bonds and selected asset footer',
       captionEn: 'Pro Markets (120x36, EN) · Equities, 24m sparklines, bonds, CDs, VC/PE & pinned asset summary.',
       captionRu: 'Про-рынки (120x36, EN) · Акции, спарклайны, облигации, депозиты и сводка по активу.',
-      meta: 'SHOT: markets.png · 1236x852'
+      meta: 'SHOT: markets.png · 1236x820'
     },
     preview: {
       src: './assets/shots/preview.png',
       alt: 'Birthseed Action Preview modal displaying deterministic deltas and odds breakdown',
       captionEn: 'Action Preview (120x36, EN) · Transparent guaranteed deltas, probability drivers & branch outcomes.',
       captionRu: 'Предпросмотр действия (120x36, EN) · Точные дельты, факторы шансов и исходы.',
-      meta: 'SHOT: preview.png · 1236x852'
+      meta: 'SHOT: preview.png · 1236x820'
     },
     vital: {
       src: './assets/shots/vital_inspector.png',
       alt: 'Birthseed [W] Vital and Status Causality Inspector showing 4-column summary and drivers',
       captionEn: 'Vital & Status Inspector [W] (120x36, EN) · Bio-age, Stress equilibrium (55/78/95), BW & drivers.',
       captionRu: 'Инспектор здоровья [W] (120x36, EN) · Биовозраст, равновесие стресса (55/78/95) и нагрузка.',
-      meta: 'SHOT: vital_inspector.png · 1236x852'
+      meta: 'SHOT: vital_inspector.png · 1236x820'
     },
     launch: {
       src: './assets/shots/launch_en.png',
       alt: 'Birthseed 186-country and 1,116-city Sandbox birthplace explorer with custom overrides',
       captionEn: '186-Country Explorer (120x36, EN) · Weighted UN WPP birth distribution & custom origin overrides.',
       captionRu: 'Выбор страны из 186 (120x36, EN) · Мировое распределение рождений и настройки старта.',
-      meta: 'SHOT: launch_en.png · 1236x852'
+      meta: 'SHOT: launch_en.png · 1236x820'
     },
     desk_ru: {
       src: './assets/shots/desk_ru.png',
       alt: 'Birthseed full Russian Cyrillic interface showing inflected Chronicle and localized HUD',
       captionEn: 'Russian Localization (120x36, RU) · Full Cyrillic HUD, declensions & morphology-aware Chronicle.',
       captionRu: 'Русская локализация (120x36, RU) · Полная кириллица, склонения ролей и хроника.',
-      meta: 'SHOT: desk_ru.png · 1236x852'
+      meta: 'SHOT: desk_ru.png · 1236x820'
     }
   };
 
