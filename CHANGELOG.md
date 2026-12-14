@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- **Education Modal PhD Keyboard & Wheel Navigation (`internal/tui`)**:
+  - Updated `EducationModal` Step 1 (`handleEducationModalKey`, `RenderEducationModal`) and mouse wheel navigation (`mouse.go`) to traverse degree tiers in the exact visual hierarchy order (`Vocational -> Bachelor's -> Master's -> PhD -> MBA -> Professional`) rather than raw `Degrees` slice order so PhD (`Докторантура` / `Аспирантура`) is directly reachable below Master's via `Up`/`Down`/`Home`/`End` and wheel scroll; prioritized selected cursor highlight on locked rows, auto-scrolled `edu_body` to keep keyboard-selected rows visible on `80x24` terminals, and routed wheel queries through `m.EduTargetISO` for Study Abroad (`v101_edu_keyboard_test.go`).
+
 ## [1.0.0] - 2026-12-14
 
 ### Changed

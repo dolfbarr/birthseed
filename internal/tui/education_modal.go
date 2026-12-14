@@ -220,6 +220,74 @@ func resolveActiveEduPayMode(modes []eduPayModeOption, selected string, legacyLo
 	return 0, modes[0]
 }
 
+func eduTierVisualOrder(degrees []sim.DegreeOptionRow) []int {
+	if len(degrees) == 0 {
+		return nil
+	}
+	byTier := make(map[string]int, len(degrees))
+	for i, d := range degrees {
+		if _, exists := byTier[d.Tier]; !exists {
+			byTier[d.Tier] = i
+		}
+	}
+	used := make([]bool, len(degrees))
+	order := make([]int, 0, len(degrees))
+	claim := func(tier string) bool {
+		idx, ok := byTier[tier]
+		if !ok || used[idx] {
+			return false
+		}
+		used[idx] = true
+		order = append(order, idx)
+		return true
+	}
+
+	claim(modern.DegreeVocational)
+	if claim(modern.DegreeBachelors) {
+		if claim(modern.DegreeMasters) {
+			claim(modern.DegreePhD)
+		}
+		claim(modern.DegreeMBA)
+		claim(modern.DegreePhD)
+	}
+	if claim(modern.DegreeProfessional) {
+		claim(modern.DegreePhD)
+	}
+	for i := range degrees {
+		if !used[i] {
+			order = append(order, i)
+		}
+	}
+	return order
+}
+
+func stepEduTierCursor(degrees []sim.DegreeOptionRow, currentIdx, delta int) int {
+	order := eduTierVisualOrder(degrees)
+	if len(order) == 0 {
+		return 0
+	}
+	cur := clampInt(currentIdx, 0, len(degrees)-1)
+	pos := 0
+	for i, idx := range order {
+		if idx == cur {
+			pos = i
+			break
+		}
+	}
+	return order[clampInt(pos+delta, 0, len(order)-1)]
+}
+
+func (m *Model) setEduTierCursor(next int) {
+	if next == m.EduTierCursor {
+		return
+	}
+	m.EduTierCursor = next
+	m.EduFacultyCursor = 0
+	m.EduUniCursor = 0
+	m.EduSpecCursor = 0
+	m.EduPayMode = ""
+}
+
 func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 	cat := m.Engine.QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
 	if len(cat.Degrees) == 0 || len(cat.Faculties) == 0 {
@@ -272,13 +340,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 	case "up":
 		switch m.EduStep {
 		case 0:
-			if m.EduTierCursor > 0 {
-				m.EduTierCursor--
-				m.EduFacultyCursor = 0
-				m.EduUniCursor = 0
-				m.EduSpecCursor = 0
-				m.EduPayMode = ""
-			}
+			m.setEduTierCursor(stepEduTierCursor(cat.Degrees, m.EduTierCursor, -1))
 		case 1:
 			if m.EduFacultyCursor > 0 {
 				m.EduFacultyCursor--
@@ -300,13 +362,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 	case "down":
 		switch m.EduStep {
 		case 0:
-			if m.EduTierCursor+1 < len(cat.Degrees) {
-				m.EduTierCursor++
-				m.EduFacultyCursor = 0
-				m.EduUniCursor = 0
-				m.EduSpecCursor = 0
-				m.EduPayMode = ""
-			}
+			m.setEduTierCursor(stepEduTierCursor(cat.Degrees, m.EduTierCursor, 1))
 		case 1:
 			if m.EduFacultyCursor+1 < len(eligFacs) {
 				m.EduFacultyCursor++
@@ -342,7 +398,12 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case "home":
-		if m.EduStep == 1 {
+		switch m.EduStep {
+		case 0:
+			if order := eduTierVisualOrder(cat.Degrees); len(order) > 0 {
+				m.setEduTierCursor(order[0])
+			}
+		case 1:
 			m.EduFacultyCursor = 0
 			m.EduUniCursor = 0
 			m.EduSpecCursor = 0
@@ -350,7 +411,12 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case "end":
-		if m.EduStep == 1 {
+		switch m.EduStep {
+		case 0:
+			if order := eduTierVisualOrder(cat.Degrees); len(order) > 0 {
+				m.setEduTierCursor(order[len(order)-1])
+			}
+		case 1:
 			m.EduFacultyCursor = maxInt(len(eligFacs)-1, 0)
 			m.EduUniCursor = 0
 			m.EduSpecCursor = 0
@@ -536,13 +602,14 @@ func (m *Model) RenderEducationModal(width, height int) string {
 		m.Theme.RuleLine(innerW),
 	}
 
-	buildEduBody := func(w int) ([]string, []PaneHit) {
+	buildEduBody := func(w int) ([]string, []PaneHit, int, int) {
 		var body []string
 		var hits []PaneHit
+		selStart, selEnd := -1, -1
 
 		if len(cat.Degrees) == 0 || len(cat.Faculties) == 0 {
 			body = append(body, WrapStyledLines(pickLang(ru, "No programs available.", "Нет доступных программ."), w, m.Theme.Warning)...)
-			return body, hits
+			return body, hits, selStart, selEnd
 		}
 		m.EduTierCursor = clampInt(m.EduTierCursor, 0, len(cat.Degrees)-1)
 		selDeg := cat.Degrees[m.EduTierCursor]
@@ -639,13 +706,16 @@ func (m *Model) RenderEducationModal(width, height int) string {
 					prefW := ansi.StringWidth(treePref)
 					lbl, elig := formatDeg(tokenIdx, d)
 					st := m.Theme.Value
-					if !elig {
-						st = m.Theme.Locked
-					} else if tokenIdx == m.EduTierCursor {
+					if tokenIdx == m.EduTierCursor {
 						st = m.Theme.Selected
+					} else if !elig {
+						st = m.Theme.Locked
 					}
 					wrapped := WrapPlain(lbl, maxInt(w-prefW, 12))
 					idxCopy := tokenIdx
+					if tokenIdx == m.EduTierCursor {
+						selStart = len(body)
+					}
 					for li, wl := range wrapped {
 						lead := treePref
 						if li > 0 {
@@ -667,6 +737,9 @@ func (m *Model) RenderEducationModal(width, height int) string {
 							})
 						}
 						body = append(body, ClampLine(m.Theme.ScrollRail.Render(lead)+st.Render(wl), w))
+					}
+					if tokenIdx == m.EduTierCursor {
+						selEnd = len(body) - 1
 					}
 				} else {
 					body = append(body, ClampLine(rawLn, w))
@@ -755,12 +828,16 @@ func (m *Model) RenderEducationModal(width, height int) string {
 					},
 				})
 				if i == m.EduUniCursor {
+					selStart = len(body)
 					body = append(body, m.Theme.Selected.Render(row))
 				} else {
 					body = append(body, m.Theme.Value.Render(row))
 				}
 				if verbosePayoff {
 					body = append(body, WrapStyledLines("    "+u.PayoffLine, w, m.Theme.Muted)...)
+				}
+				if i == m.EduUniCursor {
+					selEnd = len(body) - 1
 				}
 			}
 			if !verbosePayoff && len(unis) > 0 {
@@ -791,6 +868,9 @@ func (m *Model) RenderEducationModal(width, height int) string {
 				if i == m.EduSpecCursor {
 					st = m.Theme.Selected
 				}
+				if i == m.EduSpecCursor {
+					selStart = len(body)
+				}
 				for _, wl := range WrapPlain(prefix+sp.Name, w) {
 					hits = append(hits, PaneHit{
 						LineIdx: len(body), X1: 0, X2: w - 1,
@@ -800,6 +880,9 @@ func (m *Model) RenderEducationModal(width, height int) string {
 						},
 					})
 					body = append(body, st.Render(wl))
+				}
+				if i == m.EduSpecCursor {
+					selEnd = len(body) - 1
 				}
 			}
 			body = append(body, "")
@@ -843,22 +926,30 @@ func (m *Model) RenderEducationModal(width, height int) string {
 			body = append(body, "")
 			body = append(body, WrapStyledLines(m.StatusMsg, w, m.Theme.Warning)...)
 		}
-		return body, hits
+		return body, hits, selStart, selEnd
 	}
 
 	maxBodyCap := maxInt(height-2-2*padY-len(hdrLines), 4)
-	bodyLines, paneHits := buildEduBody(innerW)
+	bodyLines, paneHits, selStart, selEnd := buildEduBody(innerW)
 	if len(bodyLines) > maxBodyCap && innerW >= 8 {
-		bodyLines, paneHits = buildEduBody(innerW - 1)
+		bodyLines, paneHits, selStart, selEnd = buildEduBody(innerW - 1)
 	}
 	bodyH := clampInt(len(bodyLines), 1, maxBodyCap)
+	off := m.paneOffset("edu_body")
+	if selStart >= 0 && selEnd >= selStart {
+		if selStart < off {
+			off = selStart
+		} else if selEnd >= off+bodyH {
+			off = maxInt(selEnd-bodyH+1, 0)
+		}
+	}
 	paneRendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 		ID:       "edu_body",
 		Width:    innerW,
 		Height:   bodyH,
 		Lines:    bodyLines,
 		Hits:     paneHits,
-		Offset:   m.paneOffset("edu_body"),
+		Offset:   off,
 		ShowRail: true,
 	}, m.Theme)
 	m.setPaneOffset("edu_body", actOff)
