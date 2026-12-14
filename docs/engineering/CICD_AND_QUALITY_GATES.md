@@ -43,7 +43,7 @@ Enforced on **every iteration** via `scripts/check_coverage.sh` (only packages p
 - **Empirical Calibration & Balance Gates (`make calibrate-ci`, `make balance-strict`)**: 10,000-seed Monte Carlo demographic/economic calibration checks (`tools/balance -calibrate-ci`) and strict ceiling verification.
 - **Offline Data ETL Gate (`make ingest`)**: Builds and verifies `worlddata.sqlite` Schema v3 against pack data (`tools/ingest --verify --strict-sync`).
 - **Playthrough Gate (`make playthrough`)**: Scripted 6-scenario multi-year QA suite (including Full-Earth integration and Age 0-to-25 Lifecycle + Succession) outputting telemetry and diaries under `docs/playthroughs/`.
-- **Visual TUI Screenshot Gate (`make shots`)**: Headless `tools/tuishot` generates 283 real-app PNGs across `en`/`ru` and `120x36`/`100x30`/`80x24`; every new/modified PNG is visually inspected before closing any UI PR.
+- **Visual TUI Screenshot Gate (`make shots`)**: Headless `tools/tuishot` generates 309 real-app PNGs across `en`/`ru` and `120x36`/`100x30`/`80x24`; every new/modified PNG is visually inspected before closing any UI PR.
 
 ## 4. GitHub Actions CI (`.github/workflows/ci.yml`)
 

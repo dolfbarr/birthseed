@@ -166,18 +166,19 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				b = append(b, WrapStyledLines(ch.ChurchTaxNotice, w, m.Theme.Warning)...)
 			}
 			if hud.ActiveDisasterKind != "" && hud.ActiveDisasterMonthsLeft > 0 {
-				disTxt := m.trParams("ui.hazard.active_banner", map[string]kernel.ParamValue{
-					"Kind":   kernel.RefParam(kernel.NewTextRef("modern.hazard."+hud.ActiveDisasterKind, nil)),
-					"Months": kernel.IntParam(int64(hud.ActiveDisasterMonthsLeft)),
-				})
-				b = append(b, RenderWrappedKV(pickLang(ru, "Disaster", "Бедствие"), disTxt, w, m.Theme.Label, m.Theme.Critical)...)
+				disTxt := fmt.Sprintf("%s (%d%s)",
+					m.tr("modern.hazard."+hud.ActiveDisasterKind),
+					hud.ActiveDisasterMonthsLeft,
+					pickLang(ru, "m", " мес."),
+				)
+				b = append(b, RenderWrappedKV(pickLang(ru, "Active Disaster", "Бедствие"), disTxt, w, m.Theme.Label, m.Theme.Critical)...)
 			}
 			if hud.ClimateTPSMonthsLeft > 0 {
 				tpsTxt := m.trParams("ui.mob.climate_tps_active", map[string]kernel.ParamValue{
 					"Country": kernel.StrParam(hud.ClimateTPSOriginISO3),
 					"Months":  kernel.IntParam(int64(hud.ClimateTPSMonthsLeft)),
 				})
-				b = append(b, RenderWrappedKV(pickLang(ru, "Climate TPS", "Климат-защита"), tpsTxt, w, m.Theme.Label, m.Theme.Positive)...)
+				b = append(b, RenderWrappedKV(pickLang(ru, "Asylum", "Убежище"), tpsTxt, w, m.Theme.Label, m.Theme.Positive)...)
 			}
 			birthOrigin := fmt.Sprintf("%s %s", pickLang(ru, "Born in", "Родом из"), ch.BirthCityName)
 			if ch.BirthOriginText != "" {

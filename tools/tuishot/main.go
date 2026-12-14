@@ -4177,6 +4177,171 @@ func CaptureAllShots() ([]shotSpec, error) {
 		}
 	}
 
+	// --- v0.21.0 Shots (Schema v3 Multi-Hazard Cities, Disasters, Climate TPS & Regional QBN Storylets) ---
+	if eng210, err := sim.NewPlayableModernEngine(2026210, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 31, CountryISO3: "JPN", CityDefID: "modern:city:tokyo",
+		StartingCashUSD: 6_500_000, StartingEducation: 88,
+	}); err == nil {
+		ws210 := eng210.State
+		for i := 0; i < 8 && len(ws210.PendingInterrupts) > 0; i++ {
+			intr := ws210.PendingInterrupts[0]
+			if len(intr.Choices) == 0 {
+				break
+			}
+			rawR, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+			_, _ = eng210.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawR})
+		}
+		_, _ = eng210.Advance(1)
+		for i := 0; i < 8 && len(ws210.PendingInterrupts) > 0; i++ {
+			intr := ws210.PendingInterrupts[0]
+			if len(intr.Choices) == 0 {
+				break
+			}
+			rawR, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+			_, _ = eng210.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawR})
+		}
+		act210 := ws210.Entities.Get(ws210.ActiveActorID)
+		pc210, _, _ := kernel.GetComponent[modern.PersonComponent](act210, eng210.Components, modern.CompPerson)
+		pc210.ClimateTPSUntilTick = ws210.Clock.Tick + 11
+		pc210.ClimateTPSOriginISO3 = "JPN"
+		_ = kernel.SetComponent(act210, eng210.Components, modern.CompPerson, pc210)
+
+		if cEnt := ws210.Entities.Get(pc210.ResidenceCityID); cEnt != nil {
+			if ci, okCi, _ := kernel.GetComponent[modern.CityComponent](cEnt, eng210.Components, modern.CompCity); okCi {
+				ci.SeismicAnnualProb = 0.048
+				ci.CycloneAnnualProb = 0.210
+				ci.FloodAnnualProb = 0.145
+				ci.DroughtHeatAnnualProb = 0.055
+				ci.CoastalTsunamiRisk = true
+				ci.BuildingCodeResilience = 0.88
+				ci.ActiveDisasterKind = modern.HazardCyclone
+				ci.ActiveDisasterUntilTick = ws210.Clock.Tick + 3
+				_ = kernel.SetComponent(cEnt, eng210.Components, modern.CompCity, ci)
+			}
+		}
+
+		m210 := tui.NewModel(eng210, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m210.ShowLaunchFork = false
+
+		// 96a. 4 shots: TabWorld World Cities + City Inspector Drawer with Schema v3 multi-hazard profile & active disaster across EN/RU and 120x36 / 80x24.
+		m210.ActiveTab = tui.TabWorld
+		m210.WorldSubTab = 1
+		world210 := eng210.QueryWorld("en")
+		tokyoIdx := 0
+		for idx, c := range world210.Cities {
+			if c.CityID == pc210.ResidenceCityID {
+				tokyoIdx = idx
+				break
+			}
+		}
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m210.ShowDrawer = vp[0] == 120
+			m210.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			if tokyoIdx > 0 {
+				m210.CityCursor = 0
+				_ = m210.RenderFrame()
+			}
+			m210.CityCursor = tokyoIdx
+			for _, lang := range []string{"en", "ru"} {
+				m210.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("96_v0210_city_hazards_disaster_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 96 v0.21.0 Schema v3 City Hazards & Active Disaster [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m210.RenderFrame(),
+				})
+			}
+		}
+		m210.ShowDrawer = false
+
+		// 96b. 4 shots: Procedural Tsunami Evacuation Disaster Interrupt across EN/RU and 120x36 / 100x30.
+		m210.ActiveTab = tui.TabDesk
+		ws210.PendingInterrupts = []kernel.PendingInterrupt{{
+			ID:         "shot_intr_tsunami_210",
+			StoryletID: modern.StoryletDisasterTsunamiEvac,
+			Tick:       ws210.Clock.Tick,
+			PhaseOrder: int(kernel.PhaseEvents),
+			EventSeq:   ws210.NextEventSeq(),
+			Title:      kernel.NewTextRef("modern.story.disaster_tsunami_evac.title", nil),
+			Body: kernel.NewTextRef("modern.story.disaster_tsunami_evac.body", map[string]kernel.ParamValue{
+				"City": kernel.EntityParam(pc210.ResidenceCityID),
+			}),
+			Choices: []kernel.InterruptChoice{
+				{ID: "shelter_rebuild", Label: kernel.NewTextRef("modern.story.disaster.choice_foot_evac", nil)},
+				{ID: "evacuate", Label: kernel.NewTextRef("modern.story.disaster.choice_evacuate_highground", nil)},
+				{ID: "mutual_aid", Label: kernel.NewTextRef("modern.story.disaster.choice_aid_neighbors", nil)},
+			},
+		}}
+		m210.ShowInterrupt = true
+		m210.InterruptCursor = 0
+		for _, vp := range [][2]int{{120, 36}, {100, 30}} {
+			m210.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m210.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("96_v0210_disaster_tsunami_interrupt_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 96 v0.21.0 Tsunami Evacuation Disaster Interrupt [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m210.RenderFrame(),
+				})
+			}
+		}
+		m210.ShowInterrupt = false
+		ws210.PendingInterrupts = nil
+
+		// 96c. 2 shots: Mobility Modal with Climate TPS Humanitarian Asylum Active banner + HUD pill across EN/RU at 120x36.
+		m210.OpenMobilityModal("DEU")
+		m210.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		for _, lang := range []string{"en", "ru"} {
+			m210.Lang = lang
+			shots = append(shots, shotSpec{
+				Name:   fmt.Sprintf("96_v0210_mobility_climate_tps_%s_120x36", lang),
+				Title:  fmt.Sprintf("worldline — 96 v0.21.0 Climate TPS Humanitarian Asylum Banner [%s 120x36]", lang),
+				Lang:   lang,
+				Width:  120,
+				Height: 36,
+				Frame:  m210.RenderFrame(),
+			})
+		}
+		m210.ShowMobilityModal = false
+
+		// 96d. 2 shots: Regional QBN Storylet Modal (East Asia Lunar Lantern Reunion) across EN/RU at 120x36.
+		ws210.PendingInterrupts = []kernel.PendingInterrupt{{
+			ID:         "shot_intr_reg_ea_210",
+			StoryletID: "reg_ea_lunar_lantern_reunion",
+			Tick:       ws210.Clock.Tick,
+			PhaseOrder: int(kernel.PhaseEvents),
+			EventSeq:   ws210.NextEventSeq(),
+			Title:      kernel.NewTextRef("modern.story.reg_ea_lunar_lantern_reunion.title", nil),
+			Body:       kernel.NewTextRef("modern.story.reg_ea_lunar_lantern_reunion.body", nil),
+			Choices: []kernel.InterruptChoice{
+				{ID: "dumpling_table", Label: kernel.NewTextRef("modern.story.reg_ea_lunar_lantern_reunion.choice_dumplings", nil)},
+				{ID: "red_envelopes", Label: kernel.NewTextRef("modern.story.reg_ea_lunar_lantern_reunion.choice_envelopes", nil)},
+				{ID: "watch_lanterns", Label: kernel.NewTextRef("modern.story.reg_ea_lunar_lantern_reunion.choice_lanterns", nil)},
+			},
+		}}
+		m210.ShowInterrupt = true
+		m210.InterruptCursor = 0
+		m210.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		for _, lang := range []string{"en", "ru"} {
+			m210.Lang = lang
+			shots = append(shots, shotSpec{
+				Name:   fmt.Sprintf("96_v0210_qbn_regional_storylet_%s_120x36", lang),
+				Title:  fmt.Sprintf("worldline — 96 v0.21.0 Regional QBN Storylet: Lunar Lantern Reunion [%s 120x36]", lang),
+				Lang:   lang,
+				Width:  120,
+				Height: 36,
+				Frame:  m210.RenderFrame(),
+			})
+		}
+		m210.ShowInterrupt = false
+		ws210.PendingInterrupts = nil
+	}
+
 	return shots, nil
 }
 

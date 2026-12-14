@@ -625,10 +625,12 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					kv("Host Language", "Язык страны", fmt.Sprintf("%s · %s (%.0f%%)", ci.HostLangName, ci.HostLangCEFR, ci.HostLangFluency))
 				}
 				if ci.ActiveDisasterKind != "" && ci.ActiveDisasterMonthsLeft > 0 {
-					kv("Active Disaster", "Бедствие", m.trParams("ui.hazard.active_banner", map[string]kernel.ParamValue{
-						"Kind":   kernel.RefParam(kernel.NewTextRef("modern.hazard."+ci.ActiveDisasterKind, nil)),
-						"Months": kernel.IntParam(int64(ci.ActiveDisasterMonthsLeft)),
-					}), m.Theme.Critical)
+					disVal := fmt.Sprintf("%s (%d%s)",
+						m.tr("modern.hazard."+ci.ActiveDisasterKind),
+						ci.ActiveDisasterMonthsLeft,
+						pickLang(ru, "m", " мес."),
+					)
+					kv("Active Disaster", "Бедствие", disVal, m.Theme.Critical)
 				}
 				if ci.BuildingCodeResilience > 0 {
 					kv("Building Code", "Сейсмостойкость", fmt.Sprintf("%.0f%%", ci.BuildingCodeResilience*100))
