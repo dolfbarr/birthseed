@@ -4,7 +4,7 @@ import (
 	"math"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // WealthTier classifies the sampled household starting wealth stratum in the 3-part mixture.

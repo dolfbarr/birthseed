@@ -8,9 +8,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 const estateModalRowCount = 10

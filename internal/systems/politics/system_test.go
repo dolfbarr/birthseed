@@ -4,9 +4,9 @@ import (
 	"reflect"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/politics"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/politics"
 )
 
 func TestPoliticsElectionsDynamicTaxesCapitalControlsAndDeterminism(t *testing.T) {

@@ -1,35 +1,49 @@
-WORLDLINE END-USER LICENSE AGREEMENT (SOURCE-AVAILABLE)
+BIRTHSEED END-USER LICENSE AGREEMENT (RETAIL & SOURCE-AVAILABLE)
 Copyright (c) 2026 Dolf Barr. All rights reserved.
 
 IMPORTANT - READ CAREFULLY:
 This End-User License Agreement ("EULA") is a legal agreement between you
 (either an individual or a single entity, "You") and Dolf Barr ("Licensor")
-for Worldline, including its source code, data packs, documentation, and
-pre-compiled binaries or packages (collectively, the "SOFTWARE PRODUCT").
+for Birthseed, including its pre-compiled binaries, installers, data packs,
+documentation, and source code (collectively, the "SOFTWARE PRODUCT").
 
 The SOFTWARE PRODUCT is licensed, not sold, and is protected by copyright laws
 and international copyright treaties, as well as other intellectual property
-laws and treaties. By cloning, building, installing, copying, or otherwise
-using the SOFTWARE PRODUCT, You agree to be bound by the terms of this EULA.
+laws and treaties. By downloading, installing, cloning, compiling, or running
+the SOFTWARE PRODUCT, You agree to be bound by this EULA.
 
 -------------------------------------------------------------------------------
-1. GRANT OF LICENSE (PERSONAL COMPILATION AND USE)
+1. GRANT OF LICENSE (OFFICIAL DISTRIBUTIONS & PERSONAL SOURCE COMPILATION)
 -------------------------------------------------------------------------------
-(a) Personal Source Compilation & Execution.
-    Licensor grants You a personal, non-exclusive, non-transferable, revocable
-    license to clone, inspect, modify, and compile the source code of the
-    SOFTWARE PRODUCT strictly for Your own personal, non-commercial use on
-    computers You own or control.
+(a) Official Pre-Compiled Distributions (Retail & GitHub Releases).
+    Subject to Your compliance with this EULA, Licensor grants You a personal,
+    non-exclusive, non-transferable, non-commercial license to install and
+    execute official pre-compiled builds of the SOFTWARE PRODUCT provided by
+    Licensor or explicitly authorized storefronts (e.g., GitHub Releases, Steam,
+    or itch.io) for Your personal entertainment and non-commercial use.
 
-(b) Official Pre-Compiled Distributions.
-    Pre-compiled executable builds, installers, and store distributions (such
-    as official GitHub Releases, Steam, or itch.io editions) are provided solely
-    by Licensor or explicitly authorized distributors under the terms
-    accompanying those distributions.
+(b) Personal Source Compilation & Repository Use.
+    Under the repository LICENSE, Licensor grants You a personal, non-exclusive,
+    non-transferable, revocable license to clone, inspect, modify, and compile
+    the source code strictly for Your own personal, non-commercial use.
 
-(c) Backup Copies.
-    You may make copies of the SOFTWARE PRODUCT solely as necessary for Your own
-    personal backup and archival purposes.
+(c) Statutory Rights, Backup, Observation & Interoperability Savings.
+    Nothing in this EULA limits or excludes any mandatory, non-waivable
+    statutory rights granted to You under applicable consumer protection or
+    copyright law, including: (i) making a necessary archival/backup copy;
+    (ii) observing, studying, or testing the functioning of the software;
+    (iii) error correction or interoperability steps strictly permitted by
+    mandatory law where required information is not otherwise available; and
+    (iv) mandatory statutory consumer warranty, withdrawal, or refund rights
+    in Your jurisdiction.
+
+(d) Platform Subscriber Agreement Precedence.
+    If You acquire or launch an official build through a third-party digital
+    distribution platform (such as Steam or itch.io), that platform's subscriber
+    or terms-of-service agreement governs platform account services, billing,
+    DRM/cloud features, and platform refunds, and prevails solely with respect
+    to those platform services without limiting Licensor's intellectual property
+    protections hereunder.
 
 -------------------------------------------------------------------------------
 2. RESTRICTIONS ON REDISTRIBUTION AND COMMERCIAL EXPLOITATION
@@ -37,67 +51,87 @@ using the SOFTWARE PRODUCT, You agree to be bound by the terms of this EULA.
 (a) No Redistribution of Binaries or Derivatives.
     Except as expressly permitted by a separate written commercial agreement
     signed by Licensor, You may NOT distribute, publish, sell, sublicense,
-    rent, lease, lend, or transfer compiled binaries, installers, packages, or
-    modified/derivative builds of the SOFTWARE PRODUCT to any third party,
+    rent, lease, lend, or transfer pre-compiled binaries, installers, packages,
+    or modified/derivative builds of the SOFTWARE PRODUCT to any third party,
     whether for a fee or free of charge.
 
 (b) No Commercial Exploitation.
     You may NOT monetize, resell, bundle into a commercial product, publish on
-    any commercial storefront (including Steam, itch.io, mobile app stores, or
-    console stores), or offer as a hosted commercial service any build or
-    derivative of the SOFTWARE PRODUCT without prior written authorization from
-    Licensor.
+    any commercial storefront, or offer as a hosted commercial service any build
+    or derivative of the SOFTWARE PRODUCT without prior written authorization
+    from Licensor.
 
 (c) Maintenance of Copyright and Legal Notices.
     You must NOT remove or alter any copyright notices, this EULA, LICENSE,
-    NOTICE, or THIRD_PARTY_NOTICES.md on any copy of the SOFTWARE PRODUCT.
+    NOTICE, PRIVACY.md, or THIRD_PARTY_NOTICES.md on any copy of the SOFTWARE
+    PRODUCT.
 
 (d) Trademarks and Branding.
-    The name "Worldline", associated logos, store artwork, and branding remain
+    The name "Birthseed", associated logos, store artwork, and branding remain
     the exclusive property of Licensor. This EULA does not grant You any
     trademark rights.
 
 -------------------------------------------------------------------------------
-3. CONTRIBUTIONS
+3. AGE ELIGIBILITY, FICTION & NON-ADVICE DISCLAIMER
+-------------------------------------------------------------------------------
+(a) Age Eligibility & Mature Simulation Themes (18+).
+    Birthseed simulates adult life domains including taxation, criminal justice,
+    civil litigation, financial risk, adult relationships, morbidity, mortality,
+    and controlled-substance harm mechanics. By installing or using the SOFTWARE
+    PRODUCT, You confirm that You meet the minimum legal age of majority or
+    digital consent required in Your jurisdiction (recommended 18+ mature
+    audience) or have verifiable parental/guardian authorization where
+    applicable under local law.
+
+(b) Fiction & Non-Advice Disclaimer.
+    Birthseed is a work of fiction. All corporations, characters, institutions,
+    and events in the simulation are fictional; any resemblance to real entities
+    or persons is coincidental. Tax, legal, immigration, financial, actuarial,
+    and medical calculations in Birthseed are simplified simulation models for
+    gameplay purposes ONLY and do NOT constitute professional legal, tax,
+    financial, immigration, or medical advice.
+
+-------------------------------------------------------------------------------
+4. CONTRIBUTIONS
 -------------------------------------------------------------------------------
 If You submit source code, patches, packs, translations, documentation, or
 other contributions ("Contributions") to this repository or to Licensor, You
 grant Licensor a perpetual, worldwide, non-exclusive, no-charge, royalty-free,
 irrevocable, sublicensable license to reproduce, modify, prepare derivative
 works of, distribute, and commercially exploit Your Contributions under this
-EULA or any other license (including proprietary and platform-SDK-integrated
-distributions such as Steam). You represent that You have the legal authority
-to grant these rights.
+EULA, LICENSE, or any commercial/platform-SDK distribution agreement. You
+represent that You have the legal authority to grant these rights.
 
 -------------------------------------------------------------------------------
-4. THIRD-PARTY SOFTWARE AND OPEN-DATA DATASETS
+5. THIRD-PARTY SOFTWARE AND OPEN-DATA DATASETS
 -------------------------------------------------------------------------------
-Third-party libraries compiled into or used by the SOFTWARE PRODUCT (including
-Go modules licensed under MIT, BSD-3-Clause, and Apache-2.0) and third-party
-statistical/geographic open-data datasets (such as CC BY 4.0, CC BY 3.0 IGO,
-and Public Domain works) remain governed by their respective upstream licenses
-and attribution notices documented in NOTICE and THIRD_PARTY_NOTICES.md.
+Third-party Go modules compiled into the SOFTWARE PRODUCT (MIT, BSD-3-Clause,
+and Apache-2.0) and clean-room statistical/geographic open-data datasets
+(Public Domain, CC0, CC BY 3.0 IGO, CC BY 4.0, and CC BY) remain governed by
+their respective upstream licenses and attribution notices documented in
+NOTICE and THIRD_PARTY_NOTICES.md.
 
-CC BY 4.0 / CC BY 3.0 IGO Non-Restriction Carve-Out: Nothing in this EULA or
-any commercial agreement applies any legal terms or technological measures that
-legally restrict others from doing anything the respective Creative Commons
-licenses permit with respect to those underlying open-data datasets alone.
+CC BY 4.0 / CC BY 3.0 IGO Non-Restriction Carve-Out: Nothing in this EULA,
+LICENSE, or any commercial distribution terms imposes any legal terms or
+effective technological measures that legally restrict recipients from doing
+anything the respective Creative Commons licenses permit with respect to those
+underlying open-data datasets alone.
 
 -------------------------------------------------------------------------------
-5. TERMINATION, OWNERSHIP, AND DISCLAIMER OF WARRANTY
+6. TERMINATION, OWNERSHIP, AND DISCLAIMER OF WARRANTY
 -------------------------------------------------------------------------------
 (a) Termination. Without prejudice to any other rights, Licensor may terminate
-    this EULA automatically if You fail to comply with its terms and conditions.
-    Upon termination, You must destroy all copies of the SOFTWARE PRODUCT and
-    all component parts in Your possession.
+    this EULA automatically if You materially breach its terms. Upon termination,
+    You must destroy all copies of the SOFTWARE PRODUCT in Your possession.
 
 (b) Ownership. All title and intellectual property rights in and to the
     SOFTWARE PRODUCT remain owned by Licensor or its suppliers.
 
-(c) Disclaimer of Warranty. TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW,
-    THE SOFTWARE PRODUCT IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
-    EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF
-    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, OR NONINFRINGEMENT.
-    IN NO EVENT SHALL LICENSOR BE LIABLE FOR ANY SPECIAL, INCIDENTAL, INDIRECT,
-    OR CONSEQUENTIAL DAMAGES WHATSOEVER ARISING OUT OF THE USE OF OR INABILITY
-    TO USE THE SOFTWARE PRODUCT.
+(c) Disclaimer of Warranty & Limitation of Liability. EXCEPT TO THE EXTENT
+    PROHIBITED BY MANDATORY STATUTORY CONSUMER LAW IN YOUR JURISDICTION, THE
+    SOFTWARE PRODUCT IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND, EXPRESS
+    OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, OR NONINFRINGEMENT, AND IN
+    NO EVENT SHALL LICENSOR BE LIABLE FOR ANY SPECIAL, INCIDENTAL, INDIRECT, OR
+    CONSEQUENTIAL DAMAGES ARISING OUT OF THE USE OF OR INABILITY TO USE THE
+    SOFTWARE PRODUCT.

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Canonical hobby domains, engagement tiers, disciplines, and anti-exploit limits (v0.11.2).

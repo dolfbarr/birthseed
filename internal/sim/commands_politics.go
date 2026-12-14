@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"math"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
-	"worldline/internal/statsdb"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
+	"birthseed/internal/statsdb"
 )
 
 // CmdLobbyPolicy lobbies the residence country's political coalition for tax relief, easing capital controls,

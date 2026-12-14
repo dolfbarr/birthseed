@@ -6,7 +6,7 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // CurrentLoad returns the decayed ambient stress load contributed by this trauma at tick.
@@ -87,7 +87,7 @@ func StressEventShockWithEarned(baseShock float64, inn InnateAttributes, cong, e
 	return out
 }
 
-// BandwidthOverloadStress computes monthly stress accumulation along the WHO/ILO-calibrated convex curve.
+// BandwidthOverloadStress computes monthly stress accumulation along the OECD/ILO-calibrated convex curve.
 func BandwidthOverloadStress(bwUsed, bwCap int, inn InnateAttributes, cong []string, crisisAdaptation float64) float64 {
 	if bwUsed <= bwCap {
 		return 0

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/storage"
+	"birthseed/internal/storage"
 )
 
 func TestWorldDataV3SchemaRefTablesDigestAndLicenseAudit(t *testing.T) {
@@ -15,13 +15,29 @@ func TestWorldDataV3SchemaRefTablesDigestAndLicenseAudit(t *testing.T) {
 	ctx := context.Background()
 	countries, cities, hist, attrs := storage.DefaultFullEarthDataset()
 
-	if len(attrs) != 24 {
-		t.Fatalf("expected 24 license-clean attributions, got %d", len(attrs))
+	if len(attrs) != 25 {
+		t.Fatalf("expected 25 license-clean attributions, got %d", len(attrs))
+	}
+	allowedLicenses := map[string]bool{
+		"Public Domain": true,
+		"CC0":           true,
+		"CC BY 3.0 IGO": true,
+		"CC BY 4.0":     true,
+		"CC BY":         true,
 	}
 	for _, a := range attrs {
-		low := strings.ToLower(a.SourceID + " " + a.Name + " " + a.Citation)
-		if strings.Contains(low, "em-dat") || strings.Contains(low, "emdat") || strings.Contains(low, "swiss re") {
-			t.Fatalf("prohibited non-commercial/proprietary source attribution found: %+v", a)
+		if !allowedLicenses[a.License] {
+			t.Fatalf("attribution %q carries non-allowlisted license %q", a.SourceID, a.License)
+		}
+		low := strings.ToLower(a.SourceID + " " + a.Name + " " + a.URL + " " + a.Citation)
+		for _, bad := range []string{
+			"em-dat", "emdat", "swiss", "ilga", "equaldex", "wvs", "pew",
+			"williams", "who_gisah", "who_gho", "unesco_uis", "unodc",
+			"bis_opendata", "v_dem", "v-dem", "ef_epi", "world_prison", "world_policy",
+		} {
+			if strings.Contains(low, bad) {
+				t.Fatalf("prohibited non-commercial/proprietary source attribution found (%s): %+v", bad, a)
+			}
 		}
 	}
 

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Canonical healthcare funding regimes used by PPP insurance pricing and medical copays.
@@ -74,7 +74,7 @@ func (e ItemAggregateEffects) HobbySpeedMultiplier(domain, discipline string) fl
 }
 
 // CountryHealthcareRegime classifies national healthcare financing into universal,
-// mixed employer-linked, or primarily out-of-pocket regimes via the canonical WHO-GHED table.
+// mixed employer-linked, or primarily out-of-pocket regimes via the country health financing table.
 func CountryHealthcareRegime(iso3 string, gdpPerCapitaUSD int64) string {
 	prof := HealthProfileForISO(strings.ToUpper(strings.TrimSpace(iso3)), "", float64(gdpPerCapitaUSD), 75)
 	return HealthRegimePricingTier(prof.Regime)

@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
 )
 
 // v0.21.1 command types (parent care, hobby club meetups, pet training/certification/shows).

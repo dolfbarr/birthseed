@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"worldline/internal/sim"
-	"worldline/internal/storage"
-	"worldline/packs"
+	"birthseed/internal/sim"
+	"birthseed/internal/storage"
+	"birthseed/packs"
 )
 
 func run(args []string, out io.Writer) int {
@@ -39,7 +39,14 @@ func run(args []string, out io.Writer) int {
 	packsDir := fs.String("packs-dir", "", "optional packs directory for strict zero-drift sync check")
 	strictSync := fs.Bool("strict-sync", true, "enforce packs.CheckWithWorldData zero-drift guard when no overrides supplied")
 	verify := fs.Bool("verify", true, "re-open generated worlddata.sqlite in immutable mode and assert v3 invariants")
+	allowNonCommercial := fs.Bool("non-commercial-research", false, "opt-in gate required when using legacy non-commercial research override flags")
 	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+
+	if !*allowNonCommercial && (*bisRatesPath != "" || *unescoPriPath != "" || *unescoSecPath != "" ||
+		*unescoTerPath != "" || *whoLEPath != "" || *unodcPath != "") {
+		_, _ = fmt.Fprintln(out, "error: legacy non-commercial research override flags (--bis-rates, --unesco-*, --who-le, --unodc-homicide) require explicit --non-commercial-research opt-in")
 		return 2
 	}
 

@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 const (
@@ -2213,7 +2213,7 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 		}
 	}
 
-	// Childhood & coming-of-age transitions with UNESCO-calibrated stochastic school attendance & child outcomes.
+	// Childhood & coming-of-age transitions with OECD/Eurostat/NCES-calibrated stochastic school attendance & child outcomes.
 	isActiveChild := func() bool {
 		return ws.ActiveActorID != 0 && ent.ID != ws.ActiveActorID && len(ws.Graph.FindBetween(ws.ActiveActorID, ent.ID, kernel.RelChild)) > 0
 	}

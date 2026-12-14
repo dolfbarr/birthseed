@@ -3,9 +3,9 @@ package markets_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/markets"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/markets"
 )
 
 func TestV0202CompanyIPOQuarterlyEarningsReporting(t *testing.T) {

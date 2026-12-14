@@ -5,8 +5,8 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 // ComputeWelfareShield approximates national child-benefit and social-floor protection in [0.05, 0.85].

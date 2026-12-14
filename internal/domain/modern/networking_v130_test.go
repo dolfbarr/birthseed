@@ -3,7 +3,7 @@ package modern
 import (
 	"testing"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 func TestSocialCirclesBWPinsAndFocusSynergies(t *testing.T) {

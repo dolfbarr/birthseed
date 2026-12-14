@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
 )
 
 // ActionCategoryID identifies one of the 8 canonical Actions Hub domain categories.
@@ -1618,7 +1618,7 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Order:    60,
 		Kind:     ActionKindCommand,
 		Title:    pick("Try to Conceive (Natural TTC)", "Планировать зачатие (Естественно)"),
-		Subtitle: pick("Ages 18-58 · ACOG monthly odds · unlocks 9m pregnancy", "18-58 лет · шансы ACOG · 9 мес. беременность"),
+		Subtitle: pick("Ages 18-58 · Age-calibrated monthly odds · unlocks 9m pregnancy", "18-58 лет · Возрастные ежемесячные шансы · 9 мес. беременность"),
 		Keywords: "child baby ttc conceive family parent heir ребёнок зачатие семья дети",
 		Command:  hubCmd(CmdHaveChild, HaveChildPayload{}),
 	})

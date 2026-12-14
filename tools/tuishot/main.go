@@ -12,10 +12,10 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/tui"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/tui"
 )
 
 type shotSpec struct {
@@ -98,7 +98,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 		shots = append(shots, shotSpec{
 			Name:   "01_dossier_" + lang + "_120x36",
-			Title:  fmt.Sprintf("worldline — 01 Launch Random Birth [%s 120x36]", lang),
+			Title:  fmt.Sprintf("birthseed — 01 Launch Random Birth [%s 120x36]", lang),
 			Lang:   lang,
 			Width:  120,
 			Height: 36,
@@ -112,7 +112,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		}
 		shots = append(shots, shotSpec{
 			Name:   "01b_launch_sandbox_" + lang + "_120x36",
-			Title:  fmt.Sprintf("worldline — 01b Launch Sandbox Picker [%s 120x36]", lang),
+			Title:  fmt.Sprintf("birthseed — 01b Launch Sandbox Picker [%s 120x36]", lang),
 			Lang:   lang,
 			Width:  120,
 			Height: 36,
@@ -122,7 +122,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 		shots = append(shots, shotSpec{
 			Name:   "01c_launch_sandbox_" + lang + "_80x24",
-			Title:  fmt.Sprintf("worldline — 01c Launch Sandbox Compact [%s 80x24]", lang),
+			Title:  fmt.Sprintf("birthseed — 01c Launch Sandbox Compact [%s 80x24]", lang),
 			Lang:   lang,
 			Width:  80,
 			Height: 24,
@@ -184,17 +184,17 @@ func CaptureAllShots() ([]shotSpec, error) {
 	// 2. Desk Command Center (en 120x36, ru 120x36, ru 100x30).
 	m.ActiveTab = tui.TabDesk
 	shots = append(shots, shotSpec{
-		Name: "02_desk_en_120x36", Title: "worldline — 02 Desk [en 120x36]",
+		Name: "02_desk_en_120x36", Title: "birthseed — 02 Desk [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "02_desk_ru_120x36", Title: "worldline — 02 Desk [ru 120x36]",
+		Name: "02_desk_ru_120x36", Title: "birthseed — 02 Desk [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	shots = append(shots, shotSpec{
-		Name: "02_desk_ru_100x30", Title: "worldline — 02 Desk [ru 100x30]",
+		Name: "02_desk_ru_100x30", Title: "birthseed — 02 Desk [ru 100x30]",
 		Lang: "ru", Width: 100, Height: 30, Frame: m.RenderFrame(),
 	})
 
@@ -203,12 +203,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	m.ActiveTab = tui.TabMarkets
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "03_markets_en_120x36", Title: "worldline — 03 Markets [en 120x36]",
+		Name: "03_markets_en_120x36", Title: "birthseed — 03 Markets [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "03_markets_ru_120x36", Title: "worldline — 03 Markets [ru 120x36]",
+		Name: "03_markets_ru_120x36", Title: "birthseed — 03 Markets [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 
@@ -255,23 +255,23 @@ func CaptureAllShots() ([]shotSpec, error) {
 	m.ActiveTab = tui.TabCareer
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "18_career_grades_en_120x36", Title: "worldline — 18 Career Resume & Field Matching [en 120x36]",
+		Name: "18_career_grades_en_120x36", Title: "birthseed — 18 Career Resume & Field Matching [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "18_career_grades_ru_120x36", Title: "worldline — 18 Career Resume & Field Matching [ru 120x36]",
+		Name: "18_career_grades_ru_120x36", Title: "birthseed — 18 Career Resume & Field Matching [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "18c_career_resume_en_80x24", Title: "worldline — 18c Career Compact [en 80x24]",
+		Name: "18c_career_resume_en_80x24", Title: "birthseed — 18c Career Compact [en 80x24]",
 		Lang: "en", Width: 80, Height: 24, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "18c_career_resume_ru_80x24", Title: "worldline — 18c Career Compact [ru 80x24]",
+		Name: "18c_career_resume_ru_80x24", Title: "birthseed — 18c Career Compact [ru 80x24]",
 		Lang: "ru", Width: 80, Height: 24, Frame: m.RenderFrame(),
 	})
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
@@ -279,26 +279,26 @@ func CaptureAllShots() ([]shotSpec, error) {
 	rawApply, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "staff_engineer", RemoteTier: modern.RemoteGlobal})
 	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawApply})
 	shots = append(shots, shotSpec{
-		Name: "04_preview_modal_en_120x36", Title: "worldline — 04 Action Preview [en 120x36]",
+		Name: "04_preview_modal_en_120x36", Title: "birthseed — 04 Action Preview [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawApply})
 	shots = append(shots, shotSpec{
-		Name: "04_preview_modal_ru_120x36", Title: "worldline — 04 Action Preview [ru 120x36]",
+		Name: "04_preview_modal_ru_120x36", Title: "birthseed — 04 Action Preview [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	m.Lang = "en"
 	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawApply})
 	shots = append(shots, shotSpec{
-		Name: "04b_preview_modal_en_80x24", Title: "worldline — 04b Action Preview [en 80x24]",
+		Name: "04b_preview_modal_en_80x24", Title: "birthseed — 04b Action Preview [en 80x24]",
 		Lang: "en", Width: 80, Height: 24, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawApply})
 	shots = append(shots, shotSpec{
-		Name: "04b_preview_modal_ru_80x24", Title: "worldline — 04b Action Preview [ru 80x24]",
+		Name: "04b_preview_modal_ru_80x24", Title: "birthseed — 04b Action Preview [ru 80x24]",
 		Lang: "ru", Width: 80, Height: 24, Frame: m.RenderFrame(),
 	})
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
@@ -322,12 +322,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	})
 	m.ShowInterrupt = false
 	shots = append(shots, shotSpec{
-		Name: "05_interrupt_locked_desk_en_120x36", Title: "worldline — 05 Interrupt Locked Desk [en 120x36]",
+		Name: "05_interrupt_locked_desk_en_120x36", Title: "birthseed — 05 Interrupt Locked Desk [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.ShowInterrupt = true
 	shots = append(shots, shotSpec{
-		Name: "05_interrupt_modal_en_120x36", Title: "worldline — 05 Interrupt Modal [en 120x36]",
+		Name: "05_interrupt_modal_en_120x36", Title: "birthseed — 05 Interrupt Modal [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.ShowInterrupt = false
@@ -338,12 +338,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	m.ForkTimeline()
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "06_world_timelines_en_120x36", Title: "worldline — 06 World & Timelines [en 120x36]",
+		Name: "06_world_timelines_en_120x36", Title: "birthseed — 06 World & Timelines [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "06_world_timelines_ru_120x36", Title: "worldline — 06 World & Timelines [ru 120x36]",
+		Name: "06_world_timelines_ru_120x36", Title: "birthseed — 06 World & Timelines [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 
@@ -418,12 +418,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	m.OpenTimelineDiff()
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "07_timeline_diff_en_120x36", Title: "worldline — 07 Timeline Diff [en 120x36]",
+		Name: "07_timeline_diff_en_120x36", Title: "birthseed — 07 Timeline Diff [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "07_timeline_diff_ru_120x36", Title: "worldline — 07 Timeline Diff [ru 120x36]",
+		Name: "07_timeline_diff_ru_120x36", Title: "birthseed — 07 Timeline Diff [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.ShowDiff = false
@@ -436,12 +436,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	m.ShowDrawer = true
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "08_business_drawer_en_120x36", Title: "worldline — 08 Business & Drawer [en 120x36]",
+		Name: "08_business_drawer_en_120x36", Title: "birthseed — 08 Business & Drawer [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "08_business_drawer_ru_120x36", Title: "worldline — 08 Business & Drawer [ru 120x36]",
+		Name: "08_business_drawer_ru_120x36", Title: "birthseed — 08 Business & Drawer [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 
@@ -457,12 +457,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	m.SocialCursor = 1 // Highlight a contact while Memorial renders cleanly at bottom of Family & Friends
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "09_social_peers_en_120x36", Title: "worldline — 09 Social & Peers [en 120x36]",
+		Name: "09_social_peers_en_120x36", Title: "birthseed — 09 Social & Peers [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "09_social_peers_ru_120x36", Title: "worldline — 09 Social & Peers [ru 120x36]",
+		Name: "09_social_peers_ru_120x36", Title: "birthseed — 09 Social & Peers [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	if tempDeadID != 0 {
@@ -477,18 +477,18 @@ func CaptureAllShots() ([]shotSpec, error) {
 	m.ActiveTab = tui.TabDesk
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "10_compact_desk_en_80x24", Title: "worldline — 10 Compact Desk [en 80x24]",
+		Name: "10_compact_desk_en_80x24", Title: "birthseed — 10 Compact Desk [en 80x24]",
 		Lang: "en", Width: 80, Height: 24, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "10_compact_desk_ru_80x24", Title: "worldline — 10 Compact Desk [ru 80x24]",
+		Name: "10_compact_desk_ru_80x24", Title: "birthseed — 10 Compact Desk [ru 80x24]",
 		Lang: "ru", Width: 80, Height: 24, Frame: m.RenderFrame(),
 	})
 	m.ActiveTab = tui.TabMarkets
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "11_compact_markets_en_80x24", Title: "worldline — 11 Compact Markets [en 80x24]",
+		Name: "11_compact_markets_en_80x24", Title: "birthseed — 11 Compact Markets [en 80x24]",
 		Lang: "en", Width: 80, Height: 24, Frame: m.RenderFrame(),
 	})
 
@@ -499,25 +499,25 @@ func CaptureAllShots() ([]shotSpec, error) {
 	m.OpenActionsHub()
 	m.HubCategoryIdx = 0
 	shots = append(shots, shotSpec{
-		Name: "12_actions_hub_en_120x36", Title: "worldline — 12 Actions Hub [en 120x36]",
+		Name: "12_actions_hub_en_120x36", Title: "birthseed — 12 Actions Hub [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	m.HubCategoryIdx = 4 // Housing, Credit & Shop in Russian
 	shots = append(shots, shotSpec{
-		Name: "12_actions_hub_ru_120x36", Title: "worldline — 12 Actions Hub [ru 120x36]",
+		Name: "12_actions_hub_ru_120x36", Title: "birthseed — 12 Actions Hub [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	m.Lang = "en"
 	m.HubCategoryIdx = 0
 	shots = append(shots, shotSpec{
-		Name: "12b_actions_hub_compact_en_80x24", Title: "worldline — 12b Actions Hub Compact [en 80x24]",
+		Name: "12b_actions_hub_compact_en_80x24", Title: "birthseed — 12b Actions Hub Compact [en 80x24]",
 		Lang: "en", Width: 80, Height: 24, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "12b_actions_hub_compact_ru_80x24", Title: "worldline — 12b Actions Hub Compact [ru 80x24]",
+		Name: "12b_actions_hub_compact_ru_80x24", Title: "birthseed — 12b Actions Hub Compact [ru 80x24]",
 		Lang: "ru", Width: 80, Height: 24, Frame: m.RenderFrame(),
 	})
 	m.ShowActionsHub = false
@@ -529,14 +529,14 @@ func CaptureAllShots() ([]shotSpec, error) {
 	m.OpenGlobalSearch()
 	m.GlobalSearchQuery = "belg"
 	shots = append(shots, shotSpec{
-		Name: "13_global_search_en_120x36", Title: "worldline — 13 World Cities Search [en 120x36]",
+		Name: "13_global_search_en_120x36", Title: "birthseed — 13 World Cities Search [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	m.OpenGlobalSearch()
 	m.GlobalSearchQuery = "белг"
 	shots = append(shots, shotSpec{
-		Name: "13_global_search_ru_120x36", Title: "worldline — 13 World Cities Search [ru 120x36]",
+		Name: "13_global_search_ru_120x36", Title: "birthseed — 13 World Cities Search [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.ShowGlobalSearch = false
@@ -551,12 +551,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	m.ItemCatalogCursor = 0
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "17_items_shop_en_120x36", Title: "worldline — 17 My Stuff & Shop [en 120x36]",
+		Name: "17_items_shop_en_120x36", Title: "birthseed — 17 My Stuff & Shop [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "17_items_shop_ru_120x36", Title: "worldline — 17 My Stuff & Shop [ru 120x36]",
+		Name: "17_items_shop_ru_120x36", Title: "birthseed — 17 My Stuff & Shop [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 
@@ -576,12 +576,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	m.OpenOpportunityModal("shot_opp_cultural")
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "14_opportunity_modal_en_120x36", Title: "worldline — 14 Opportunity Modal [en 120x36]",
+		Name: "14_opportunity_modal_en_120x36", Title: "birthseed — 14 Opportunity Modal [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "14_opportunity_modal_ru_120x36", Title: "worldline — 14 Opportunity Modal [ru 120x36]",
+		Name: "14_opportunity_modal_ru_120x36", Title: "birthseed — 14 Opportunity Modal [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.ActiveOppID = ""
@@ -590,12 +590,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	m.OpenJournalGraph()
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "15_journal_graph_en_120x36", Title: "worldline — 15 Journal Progress Graph [en 120x36]",
+		Name: "15_journal_graph_en_120x36", Title: "birthseed — 15 Journal Progress Graph [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "15_journal_graph_ru_120x36", Title: "worldline — 15 Journal Progress Graph [ru 120x36]",
+		Name: "15_journal_graph_ru_120x36", Title: "birthseed — 15 Journal Progress Graph [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.ShowJournalGraph = false
@@ -605,12 +605,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	m.ShowEndScreen = true
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "16_end_succession_en_120x36", Title: "worldline — 16 End of Life & Succession [en 120x36]",
+		Name: "16_end_succession_en_120x36", Title: "birthseed — 16 End of Life & Succession [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "16_end_succession_ru_120x36", Title: "worldline — 16 End of Life & Succession [ru 120x36]",
+		Name: "16_end_succession_ru_120x36", Title: "birthseed — 16 End of Life & Succession [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
 	m.ShowEndScreen = false
@@ -630,12 +630,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mEdu := tui.NewModel(engHS, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
 	mEdu.OpenEducationModal()
 	shots = append(shots, shotSpec{
-		Name: "19_edu_modal_locked_en_120x36", Title: "worldline — 19 Education Modal Step 1 [en 120x36]",
+		Name: "19_edu_modal_locked_en_120x36", Title: "birthseed — 19 Education Modal Step 1 [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mEdu.RenderFrame(),
 	})
 	mEdu.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "19_edu_modal_locked_ru_120x36", Title: "worldline — 19 Education Modal Step 1 [ru 120x36]",
+		Name: "19_edu_modal_locked_ru_120x36", Title: "birthseed — 19 Education Modal Step 1 [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mEdu.RenderFrame(),
 	})
 
@@ -644,23 +644,23 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mEdu.EduFacultyCursor = 11 // highlight expanded faculty (#12) to show full 18-faculty list & compact scroll window
 	mEdu.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "19b_edu_modal_faculties_en_120x36", Title: "worldline — 19b 18 Faculties Picker [en 120x36]",
+		Name: "19b_edu_modal_faculties_en_120x36", Title: "birthseed — 19b 18 Faculties Picker [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mEdu.RenderFrame(),
 	})
 	mEdu.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "19b_edu_modal_faculties_ru_120x36", Title: "worldline — 19b 18 Faculties Picker [ru 120x36]",
+		Name: "19b_edu_modal_faculties_ru_120x36", Title: "birthseed — 19b 18 Faculties Picker [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mEdu.RenderFrame(),
 	})
 	mEdu.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	mEdu.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "19c_edu_modal_faculties_en_80x24", Title: "worldline — 19c 18 Faculties Compact [en 80x24]",
+		Name: "19c_edu_modal_faculties_en_80x24", Title: "birthseed — 19c 18 Faculties Compact [en 80x24]",
 		Lang: "en", Width: 80, Height: 24, Frame: mEdu.RenderFrame(),
 	})
 	mEdu.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "19c_edu_modal_faculties_ru_80x24", Title: "worldline — 19c 18 Faculties Compact [ru 80x24]",
+		Name: "19c_edu_modal_faculties_ru_80x24", Title: "birthseed — 19c 18 Faculties Compact [ru 80x24]",
 		Lang: "ru", Width: 80, Height: 24, Frame: mEdu.RenderFrame(),
 	})
 
@@ -714,12 +714,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mV10.OpenSettingsModal()
 	mV10.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "20_settings_en_120x36", Title: "worldline — 20 Settings Modal [en 120x36]",
+		Name: "20_settings_en_120x36", Title: "birthseed — 20 Settings Modal [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
 	mV10.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "20_settings_ru_120x36", Title: "worldline — 20 Settings Modal [ru 120x36]",
+		Name: "20_settings_ru_120x36", Title: "birthseed — 20 Settings Modal [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
 	mV10.ShowSettings = false
@@ -728,12 +728,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mV10.OpenMortgageModal()
 	mV10.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "21_mortgage_modal_en_120x36", Title: "worldline — 21 Mortgage Modal [en 120x36]",
+		Name: "21_mortgage_modal_en_120x36", Title: "birthseed — 21 Mortgage Modal [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
 	mV10.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "21_mortgage_modal_ru_120x36", Title: "worldline — 21 Mortgage Modal [ru 120x36]",
+		Name: "21_mortgage_modal_ru_120x36", Title: "birthseed — 21 Mortgage Modal [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
 
@@ -742,13 +742,13 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mV10.MinimizeActiveModal()
 	mV10.ActiveTab = tui.TabDesk
 	shots = append(shots, shotSpec{
-		Name: "22_minimized_dock_en_120x36", Title: "worldline — 22 Minimized Dock [en 120x36]",
+		Name: "22_minimized_dock_en_120x36", Title: "birthseed — 22 Minimized Dock [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
 	mV10.Lang = "ru"
 	mV10.StatusMsg = ""
 	shots = append(shots, shotSpec{
-		Name: "22_minimized_dock_ru_120x36", Title: "worldline — 22 Minimized Dock [ru 120x36]",
+		Name: "22_minimized_dock_ru_120x36", Title: "birthseed — 22 Minimized Dock [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
 	mV10.MinimizedModals = nil
@@ -759,12 +759,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mV10.OpenJobSearchModal()
 	mV10.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "23_job_search_modal_en_120x36", Title: "worldline — 23 Job Search Modal [en 120x36]",
+		Name: "23_job_search_modal_en_120x36", Title: "birthseed — 23 Job Search Modal [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
 	mV10.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "23_job_search_modal_ru_120x36", Title: "worldline — 23 Job Search Modal [ru 120x36]",
+		Name: "23_job_search_modal_ru_120x36", Title: "birthseed — 23 Job Search Modal [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
 	mV10.ShowJobSearchModal = false
@@ -773,18 +773,18 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mV10.OpenLifeReview()
 	mV10.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "24_native_dossier_en_120x36", Title: "worldline — 24 Native TUI Life Dossier [en 120x36]",
+		Name: "24_native_dossier_en_120x36", Title: "birthseed — 24 Native TUI Life Dossier [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
 	mV10.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "24_native_dossier_ru_120x36", Title: "worldline — 24 Native TUI Life Dossier [ru 120x36]",
+		Name: "24_native_dossier_ru_120x36", Title: "birthseed — 24 Native TUI Life Dossier [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
 	mV10.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	mV10.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "24b_native_dossier_en_80x24", Title: "worldline — 24b Native TUI Life Dossier [en 80x24]",
+		Name: "24b_native_dossier_en_80x24", Title: "birthseed — 24b Native TUI Life Dossier [en 80x24]",
 		Lang: "en", Width: 80, Height: 24, Frame: mV10.RenderFrame(),
 	})
 	mV10.ShowLifeReview = false
@@ -796,12 +796,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mV10.ActiveTab = tui.TabDesk
 	mV10.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "25_autohide_life_en_120x36", Title: "worldline — 25 Auto-Hide Life Desk [en 120x36]",
+		Name: "25_autohide_life_en_120x36", Title: "birthseed — 25 Auto-Hide Life Desk [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
 	mV10.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "25_autohide_life_ru_120x36", Title: "worldline — 25 Auto-Hide Life Desk [ru 120x36]",
+		Name: "25_autohide_life_ru_120x36", Title: "birthseed — 25 Auto-Hide Life Desk [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
 
@@ -824,12 +824,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	_, _ = mEduTiers.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	_, _ = mEduTiers.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	shots = append(shots, shotSpec{
-		Name: "26_v0102_edu_tiers_en_120x36", Title: "worldline — 26 University Tiers & Seats [en 120x36]",
+		Name: "26_v0102_edu_tiers_en_120x36", Title: "birthseed — 26 University Tiers & Seats [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mEduTiers.RenderFrame(),
 	})
 	mEduTiers.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "26_v0102_edu_tiers_ru_120x36", Title: "worldline — 26 University Tiers & Seats [ru 120x36]",
+		Name: "26_v0102_edu_tiers_ru_120x36", Title: "birthseed — 26 University Tiers & Seats [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mEduTiers.RenderFrame(),
 	})
 
@@ -843,13 +843,13 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mFam.LaunchFamilyClass = modern.FamilyClassAffluent
 	mFam.LaunchSearchQuery = "berlin"
 	shots = append(shots, shotSpec{
-		Name: "27_v0102_sandbox_family_en_120x36", Title: "worldline — 27 Sandbox Family Selector [en 120x36]",
+		Name: "27_v0102_sandbox_family_en_120x36", Title: "birthseed — 27 Sandbox Family Selector [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mFam.RenderFrame(),
 	})
 	mFam.Lang = "ru"
 	mFam.LaunchSearchQuery = "берлин"
 	shots = append(shots, shotSpec{
-		Name: "27_v0102_sandbox_family_ru_120x36", Title: "worldline — 27 Sandbox Family Selector [ru 120x36]",
+		Name: "27_v0102_sandbox_family_ru_120x36", Title: "birthseed — 27 Sandbox Family Selector [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mFam.RenderFrame(),
 	})
 
@@ -889,12 +889,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mAuto.ShowLaunchFork = false
 	mAuto.OpenAutopilotModal()
 	shots = append(shots, shotSpec{
-		Name: "28_v0103_autopilot_modal_en_120x36", Title: "worldline — 28 Autopilot Temperament & Guardrails [en 120x36]",
+		Name: "28_v0103_autopilot_modal_en_120x36", Title: "birthseed — 28 Autopilot Temperament & Guardrails [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mAuto.RenderFrame(),
 	})
 	mAuto.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "28_v0103_autopilot_modal_ru_120x36", Title: "worldline — 28 Autopilot Temperament & Guardrails [ru 120x36]",
+		Name: "28_v0103_autopilot_modal_ru_120x36", Title: "birthseed — 28 Autopilot Temperament & Guardrails [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mAuto.RenderFrame(),
 	})
 
@@ -902,12 +902,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mAuto.ActiveTab = tui.TabDesk
 	mAuto.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "29_v0103_autopilot_hud_trace_en_120x36", Title: "worldline — 29 Autopilot HUD & Chronicle Trace [en 120x36]",
+		Name: "29_v0103_autopilot_hud_trace_en_120x36", Title: "birthseed — 29 Autopilot HUD & Chronicle Trace [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mAuto.RenderFrame(),
 	})
 	mAuto.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "29_v0103_autopilot_hud_trace_ru_120x36", Title: "worldline — 29 Autopilot HUD & Chronicle Trace [ru 120x36]",
+		Name: "29_v0103_autopilot_hud_trace_ru_120x36", Title: "birthseed — 29 Autopilot HUD & Chronicle Trace [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mAuto.RenderFrame(),
 	})
 
@@ -942,30 +942,30 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mShopV105.ShowLaunchFork = false
 	mShopV105.OpenCredentialsModal()
 	shots = append(shots, shotSpec{
-		Name: "30_v0105_credentials_modal_en_120x36", Title: "worldline — 30 Licenses & Certs Modal [en 120x36]",
+		Name: "30_v0105_credentials_modal_en_120x36", Title: "birthseed — 30 Licenses & Certs Modal [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mShopV105.RenderFrame(),
 	})
 	mShopV105.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "30_v0105_credentials_modal_ru_120x36", Title: "worldline — 30 Licenses & Certs Modal [ru 120x36]",
+		Name: "30_v0105_credentials_modal_ru_120x36", Title: "birthseed — 30 Licenses & Certs Modal [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mShopV105.RenderFrame(),
 	})
 	mShopV105.Lang = "en"
 	mShopV105.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	shots = append(shots, shotSpec{
-		Name: "30b_v0105_credentials_en_80x24", Title: "worldline — 30b Licenses & Certs Modal [en 80x24]",
+		Name: "30b_v0105_credentials_en_80x24", Title: "birthseed — 30b Licenses & Certs Modal [en 80x24]",
 		Lang: "en", Width: 80, Height: 24, Frame: mShopV105.RenderFrame(),
 	})
 	mShopV105.ShowCredentialsModal = false
 	mShopV105.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	mShopV105.OpenPlansModal()
 	shots = append(shots, shotSpec{
-		Name: "31_v0105_plans_modal_en_120x36", Title: "worldline — 31 Plans & Insurance Modal [en 120x36]",
+		Name: "31_v0105_plans_modal_en_120x36", Title: "birthseed — 31 Plans & Insurance Modal [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mShopV105.RenderFrame(),
 	})
 	mShopV105.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "31_v0105_plans_modal_ru_120x36", Title: "worldline — 31 Plans & Insurance Modal [ru 120x36]",
+		Name: "31_v0105_plans_modal_ru_120x36", Title: "birthseed — 31 Plans & Insurance Modal [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mShopV105.RenderFrame(),
 	})
 
@@ -1006,12 +1006,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mHealth.Lang = "en"
 	mHealth.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
-		Name: "32_v0110_health_desk_drawer_en_120x36", Title: "worldline — 32 Health, Morbidity & Pets Drawer [en 120x36]",
+		Name: "32_v0110_health_desk_drawer_en_120x36", Title: "birthseed — 32 Health, Morbidity & Pets Drawer [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mHealth.RenderFrame(),
 	})
 	mHealth.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "32_v0110_health_desk_drawer_ru_120x36", Title: "worldline — 32 Health, Morbidity & Pets Drawer [ru 120x36]",
+		Name: "32_v0110_health_desk_drawer_ru_120x36", Title: "birthseed — 32 Health, Morbidity & Pets Drawer [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mHealth.RenderFrame(),
 	})
 
@@ -1019,19 +1019,19 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mHealth.Lang = "en"
 	mHealth.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
-		Name: "32c_v0110_health_char_en_120x36", Title: "worldline — 32c Health, Leave & Pets Character Panel [en 120x36]",
+		Name: "32c_v0110_health_char_en_120x36", Title: "birthseed — 32c Health, Leave & Pets Character Panel [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mHealth.RenderFrame(),
 	})
 	mHealth.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "32c_v0110_health_char_ru_120x36", Title: "worldline — 32c Health, Leave & Pets Character Panel [ru 120x36]",
+		Name: "32c_v0110_health_char_ru_120x36", Title: "birthseed — 32c Health, Leave & Pets Character Panel [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mHealth.RenderFrame(),
 	})
 
 	mHealth.Lang = "en"
 	mHealth.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	shots = append(shots, shotSpec{
-		Name: "32b_v0110_health_desk_en_80x24", Title: "worldline — 32b Compact Health & Pets Desk [en 80x24]",
+		Name: "32b_v0110_health_desk_en_80x24", Title: "birthseed — 32b Compact Health & Pets Desk [en 80x24]",
 		Lang: "en", Width: 80, Height: 24, Frame: mHealth.RenderFrame(),
 	})
 
@@ -1054,12 +1054,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mHealth.ShowInterrupt = true
 	mHealth.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "33_v0110_health_interrupt_en_120x36", Title: "worldline — 33 Severe Acute Health Decision [en 120x36]",
+		Name: "33_v0110_health_interrupt_en_120x36", Title: "birthseed — 33 Severe Acute Health Decision [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mHealth.RenderFrame(),
 	})
 	mHealth.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "33_v0110_health_interrupt_ru_120x36", Title: "worldline — 33 Severe Acute Health Decision [ru 120x36]",
+		Name: "33_v0110_health_interrupt_ru_120x36", Title: "birthseed — 33 Severe Acute Health Decision [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mHealth.RenderFrame(),
 	})
 
@@ -1110,12 +1110,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mHab.ShowInterrupt = true
 	mHab.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
-		Name: "34_v0111_craving_modal_en_120x36", Title: "worldline — 34 Craving Temptation Odds Modal [en 120x36]",
+		Name: "34_v0111_craving_modal_en_120x36", Title: "birthseed — 34 Craving Temptation Odds Modal [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mHab.RenderFrame(),
 	})
 	mHab.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "34_v0111_craving_modal_ru_120x36", Title: "worldline — 34 Craving Temptation Odds Modal [ru 120x36]",
+		Name: "34_v0111_craving_modal_ru_120x36", Title: "birthseed — 34 Craving Temptation Odds Modal [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mHab.RenderFrame(),
 	})
 
@@ -1125,12 +1125,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mHab.ShowDrawer = true
 	mHab.Lang = "en"
 	shots = append(shots, shotSpec{
-		Name: "35_v0111_habits_drawer_en_120x36", Title: "worldline — 35 Habits & Youth Conduct Drawer [en 120x36]",
+		Name: "35_v0111_habits_drawer_en_120x36", Title: "birthseed — 35 Habits & Youth Conduct Drawer [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mHab.RenderFrame(),
 	})
 	mHab.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "35_v0111_habits_drawer_ru_120x36", Title: "worldline — 35 Habits & Youth Conduct Drawer [ru 120x36]",
+		Name: "35_v0111_habits_drawer_ru_120x36", Title: "birthseed — 35 Habits & Youth Conduct Drawer [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mHab.RenderFrame(),
 	})
 
@@ -1207,12 +1207,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mHob.PaneScroll = map[string]int{"inspect_drawer": 15}
 	mHob.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
-		Name: "36_v0112_hobbies_desk_drawer_en_120x36", Title: "worldline — 36 Hobbies & Pathways Desk + Drawer [en 120x36]",
+		Name: "36_v0112_hobbies_desk_drawer_en_120x36", Title: "birthseed — 36 Hobbies & Pathways Desk + Drawer [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mHob.RenderFrame(),
 	})
 	mHob.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "36_v0112_hobbies_desk_drawer_ru_120x36", Title: "worldline — 36 Hobbies & Pathways Desk + Drawer [ru 120x36]",
+		Name: "36_v0112_hobbies_desk_drawer_ru_120x36", Title: "birthseed — 36 Hobbies & Pathways Desk + Drawer [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mHob.RenderFrame(),
 	})
 
@@ -1221,12 +1221,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mHob.Lang = "en"
 	mHob.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
-		Name: "36b_v0112_hobbies_char_en_120x36", Title: "worldline — 36b Hobbies Compact Life Strip [en 120x36]",
+		Name: "36b_v0112_hobbies_char_en_120x36", Title: "birthseed — 36b Hobbies Compact Life Strip [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mHob.RenderFrame(),
 	})
 	mHob.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "36b_v0112_hobbies_char_ru_120x36", Title: "worldline — 36b Hobbies Compact Life Strip [ru 120x36]",
+		Name: "36b_v0112_hobbies_char_ru_120x36", Title: "birthseed — 36b Hobbies Compact Life Strip [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mHob.RenderFrame(),
 	})
 
@@ -1235,12 +1235,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mHob.Lang = "en"
 	mHob.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
-		Name: "37_v0112_pro_athlete_career_en_120x36", Title: "worldline — 37 Pro Athlete & Pathways Career [en 120x36]",
+		Name: "37_v0112_pro_athlete_career_en_120x36", Title: "birthseed — 37 Pro Athlete & Pathways Career [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mHob.RenderFrame(),
 	})
 	mHob.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "37_v0112_pro_athlete_career_ru_120x36", Title: "worldline — 37 Pro Athlete & Pathways Career [ru 120x36]",
+		Name: "37_v0112_pro_athlete_career_ru_120x36", Title: "birthseed — 37 Pro Athlete & Pathways Career [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mHob.RenderFrame(),
 	})
 
@@ -1365,12 +1365,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	}
 	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
-		Name: "38_v0120_contacts_courtship_en_120x36", Title: "worldline — 38 Categorized Contacts & Compatibility [en 120x36]",
+		Name: "38_v0120_contacts_courtship_en_120x36", Title: "birthseed — 38 Categorized Contacts & Compatibility [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 	mRom.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "38_v0120_contacts_courtship_ru_120x36", Title: "worldline — 38 Categorized Contacts & Compatibility [ru 120x36]",
+		Name: "38_v0120_contacts_courtship_ru_120x36", Title: "birthseed — 38 Categorized Contacts & Compatibility [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 
@@ -1378,12 +1378,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mRom.Lang = "en"
 	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
-		Name: "39_v0120_online_dating_modal_en_120x36", Title: "worldline — 39 Online Dating Profile Modal [en 120x36]",
+		Name: "39_v0120_online_dating_modal_en_120x36", Title: "birthseed — 39 Online Dating Profile Modal [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 	mRom.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "39_v0120_online_dating_modal_ru_120x36", Title: "worldline — 39 Online Dating Profile Modal [ru 120x36]",
+		Name: "39_v0120_online_dating_modal_ru_120x36", Title: "birthseed — 39 Online Dating Profile Modal [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 
@@ -1410,12 +1410,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mRom.Lang = "en"
 	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
-		Name: "40_v0121_dispute_reconciliation_en_120x36", Title: "worldline — 40 Active Dispute & Reconciliation Modal [en 120x36]",
+		Name: "40_v0121_dispute_reconciliation_en_120x36", Title: "birthseed — 40 Active Dispute & Reconciliation Modal [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 	mRom.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "40_v0121_dispute_reconciliation_ru_120x36", Title: "worldline — 40 Active Dispute & Reconciliation Modal [ru 120x36]",
+		Name: "40_v0121_dispute_reconciliation_ru_120x36", Title: "birthseed — 40 Active Dispute & Reconciliation Modal [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 
@@ -1426,12 +1426,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mRom.Lang = "en"
 	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
-		Name: "41_v0121_household_finance_modal_en_120x36", Title: "worldline — 41 Household Finance 4-Scheme Modal [en 120x36]",
+		Name: "41_v0121_household_finance_modal_en_120x36", Title: "birthseed — 41 Household Finance 4-Scheme Modal [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 	mRom.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "41_v0121_household_finance_modal_ru_120x36", Title: "worldline — 41 Household Finance 4-Scheme Modal [ru 120x36]",
+		Name: "41_v0121_household_finance_modal_ru_120x36", Title: "birthseed — 41 Household Finance 4-Scheme Modal [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 
@@ -1464,12 +1464,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mRom.Lang = "en"
 	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
-		Name: "42_v0122_expanded_relationships_poly_affair_en_120x36", Title: "worldline — 42 Expanded Relationships (Poly, Secret Affair, Expecting) [en 120x36]",
+		Name: "42_v0122_expanded_relationships_poly_affair_en_120x36", Title: "birthseed — 42 Expanded Relationships (Poly, Secret Affair, Expecting) [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 	mRom.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "42_v0122_expanded_relationships_poly_affair_ru_120x36", Title: "worldline — 42 Расширенные отношения (поли, роман, ожидание) [ru 120x36]",
+		Name: "42_v0122_expanded_relationships_poly_affair_ru_120x36", Title: "birthseed — 42 Расширенные отношения (поли, роман, ожидание) [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 
@@ -1479,12 +1479,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mRom.Lang = "en"
 	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
-		Name: "43_v0122_contraception_modal_en_120x36", Title: "worldline — 43 Contraception & Family Planning Modal [en 120x36]",
+		Name: "43_v0122_contraception_modal_en_120x36", Title: "birthseed — 43 Contraception & Family Planning Modal [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 	mRom.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "43_v0122_contraception_modal_ru_120x36", Title: "worldline — 43 Модальное окно контрацепции [ru 120x36]",
+		Name: "43_v0122_contraception_modal_ru_120x36", Title: "birthseed — 43 Модальное окно контрацепции [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 
@@ -1514,12 +1514,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mRom.Lang = "en"
 	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
-		Name: "44_v0130_social_circles_modal_en_120x36", Title: "worldline — 44 Social Circles & Priorities Modal [en 120x36]",
+		Name: "44_v0130_social_circles_modal_en_120x36", Title: "birthseed — 44 Social Circles & Priorities Modal [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 	mRom.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "44_v0130_social_circles_modal_ru_120x36", Title: "worldline — 44 Круги общения и приоритеты [ru 120x36]",
+		Name: "44_v0130_social_circles_modal_ru_120x36", Title: "birthseed — 44 Круги общения и приоритеты [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 
@@ -1535,12 +1535,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 	mRom.Lang = "en"
 	mRom.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
-		Name: "45_v0130_people_networking_vip_en_120x36", Title: "worldline — 45 People Networking, VIP Pins & Labeled Finances [en 120x36]",
+		Name: "45_v0130_people_networking_vip_en_120x36", Title: "birthseed — 45 People Networking, VIP Pins & Labeled Finances [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 	mRom.Lang = "ru"
 	shots = append(shots, shotSpec{
-		Name: "45_v0130_people_networking_vip_ru_120x36", Title: "worldline — 45 Люди: нетворкинг, VIP и статусы финансов [ru 120x36]",
+		Name: "45_v0130_people_networking_vip_ru_120x36", Title: "birthseed — 45 Люди: нетворкинг, VIP и статусы финансов [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 
@@ -1604,12 +1604,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		mID.IdentityModalCursor = 4 // highlight Church Tax opt-out in DEU Berlin
 		mID.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "46_v0131_identity_beliefs_modal_en_120x36", Title: "worldline — 46 Identity, Heritage, Beliefs & Host Law [en 120x36]",
+			Name: "46_v0131_identity_beliefs_modal_en_120x36", Title: "birthseed — 46 Identity, Heritage, Beliefs & Host Law [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: mID.RenderFrame(),
 		})
 		mID.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "46_v0131_identity_beliefs_modal_ru_120x36", Title: "worldline — 46 Идентичность, наследие, убеждения и закон [ru 120x36]",
+			Name: "46_v0131_identity_beliefs_modal_ru_120x36", Title: "birthseed — 46 Идентичность, наследие, убеждения и закон [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: mID.RenderFrame(),
 		})
 
@@ -1629,12 +1629,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		mID.Lang = "en"
 		mID.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "47_v0131_people_heritage_law_en_120x36", Title: "worldline — 47 People Heritage, Beliefs & Civil Union Law [en 120x36]",
+			Name: "47_v0131_people_heritage_law_en_120x36", Title: "birthseed — 47 People Heritage, Beliefs & Civil Union Law [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: mID.RenderFrame(),
 		})
 		mID.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "47_v0131_people_heritage_law_ru_120x36", Title: "worldline — 47 Люди: наследие, убеждения и гражд. союз [ru 120x36]",
+			Name: "47_v0131_people_heritage_law_ru_120x36", Title: "birthseed — 47 Люди: наследие, убеждения и гражд. союз [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: mID.RenderFrame(),
 		})
 	}
@@ -1691,12 +1691,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		mFP.FamilyPlanPrepIdx = 1     // Comprehensive NIPT Care
 		mFP.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "48_v0132_family_plan_modal_en_120x36", Title: "worldline — 48 Family Planning & Reproduction Modal [en 120x36]",
+			Name: "48_v0132_family_plan_modal_en_120x36", Title: "birthseed — 48 Family Planning & Reproduction Modal [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: mFP.RenderFrame(),
 		})
 		mFP.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "48_v0132_family_plan_modal_ru_120x36", Title: "worldline — 48 Планирование семьи и репродукция [ru 120x36]",
+			Name: "48_v0132_family_plan_modal_ru_120x36", Title: "birthseed — 48 Планирование семьи и репродукция [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: mFP.RenderFrame(),
 		})
 
@@ -1714,12 +1714,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		mFP.Lang = "en"
 		mFP.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "49_v0132_pregnancy_parental_leave_desk_en_120x36", Title: "worldline — 49 Parental Leave, Adoption & Family Status [en 120x36]",
+			Name: "49_v0132_pregnancy_parental_leave_desk_en_120x36", Title: "birthseed — 49 Parental Leave, Adoption & Family Status [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: mFP.RenderFrame(),
 		})
 		mFP.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "49_v0132_pregnancy_parental_leave_desk_ru_120x36", Title: "worldline — 49 Декрет, усыновление и статус семьи [ru 120x36]",
+			Name: "49_v0132_pregnancy_parental_leave_desk_ru_120x36", Title: "birthseed — 49 Декрет, усыновление и статус семьи [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: mFP.RenderFrame(),
 		})
 	}
@@ -1778,12 +1778,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		mEst.OpenEstateModal()
 		mEst.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "50_v0133_estate_wills_modal_en_120x36", Title: "worldline — 50 Formal Wills, Forced Heirship & Term Life [en 120x36]",
+			Name: "50_v0133_estate_wills_modal_en_120x36", Title: "birthseed — 50 Formal Wills, Forced Heirship & Term Life [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: mEst.RenderFrame(),
 		})
 		mEst.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "50_v0133_estate_wills_modal_ru_120x36", Title: "worldline — 50 Завещание, обязательная доля и страховка [ru 120x36]",
+			Name: "50_v0133_estate_wills_modal_ru_120x36", Title: "birthseed — 50 Завещание, обязательная доля и страховка [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: mEst.RenderFrame(),
 		})
 
@@ -1797,12 +1797,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		mEst.Lang = "en"
 		mEst.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "51_v0133_minor_heir_endscreen_handover_en_120x36", Title: "worldline — 51 End Screen Minor Guardianship Trust & Heir [en 120x36]",
+			Name: "51_v0133_minor_heir_endscreen_handover_en_120x36", Title: "birthseed — 51 End Screen Minor Guardianship Trust & Heir [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: mEst.RenderFrame(),
 		})
 		mEst.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "51_v0133_minor_heir_endscreen_handover_ru_120x36", Title: "worldline — 51 Итоги жизни и детский траст наследника [ru 120x36]",
+			Name: "51_v0133_minor_heir_endscreen_handover_ru_120x36", Title: "birthseed — 51 Итоги жизни и детский траст наследника [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: mEst.RenderFrame(),
 		})
 	}
@@ -1835,12 +1835,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		mMob.Lang = "en"
 		mMob.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "52_v0140_world_relocation_prices_en_120x36", Title: "worldline — 52 World Relocation Prices & Visa Status [en 120x36]",
+			Name: "52_v0140_world_relocation_prices_en_120x36", Title: "birthseed — 52 World Relocation Prices & Visa Status [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: mMob.RenderFrame(),
 		})
 		mMob.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "52_v0140_world_relocation_prices_ru_120x36", Title: "worldline — 52 Мир: цены переезда и статус виз [ru 120x36]",
+			Name: "52_v0140_world_relocation_prices_ru_120x36", Title: "birthseed — 52 Мир: цены переезда и статус виз [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: mMob.RenderFrame(),
 		})
 
@@ -1850,12 +1850,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		mMob.Lang = "en"
 		mMob.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "53_v0140_visas_citizenship_modal_en_120x36", Title: "worldline — 53 Visas, Residency & Citizenship Modal [en 120x36]",
+			Name: "53_v0140_visas_citizenship_modal_en_120x36", Title: "birthseed — 53 Visas, Residency & Citizenship Modal [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: mMob.RenderFrame(),
 		})
 		mMob.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "53_v0140_visas_citizenship_modal_ru_120x36", Title: "worldline — 53 Визы, ВНЖ и гражданство [ru 120x36]",
+			Name: "53_v0140_visas_citizenship_modal_ru_120x36", Title: "birthseed — 53 Визы, ВНЖ и гражданство [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: mMob.RenderFrame(),
 		})
 
@@ -1865,12 +1865,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		mMob.Lang = "en"
 		mMob.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "54_v0140_languages_courses_modal_en_120x36", Title: "worldline — 54 Languages & Courses Modal [en 120x36]",
+			Name: "54_v0140_languages_courses_modal_en_120x36", Title: "birthseed — 54 Languages & Courses Modal [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: mMob.RenderFrame(),
 		})
 		mMob.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "54_v0140_languages_courses_modal_ru_120x36", Title: "worldline — 54 Языки и курсы [ru 120x36]",
+			Name: "54_v0140_languages_courses_modal_ru_120x36", Title: "birthseed — 54 Языки и курсы [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: mMob.RenderFrame(),
 		})
 	}
@@ -1953,12 +1953,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m141.Lang = "en"
 		m141.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "55_v0141_study_abroad_modal_en_120x36", Title: "worldline — 55 Study Abroad Country Picker & Tuition [en 120x36]",
+			Name: "55_v0141_study_abroad_modal_en_120x36", Title: "birthseed — 55 Study Abroad Country Picker & Tuition [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m141.RenderFrame(),
 		})
 		m141.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "55_v0141_study_abroad_modal_ru_120x36", Title: "worldline — 55 Обучение за рубежом и стоимость [ru 120x36]",
+			Name: "55_v0141_study_abroad_modal_ru_120x36", Title: "birthseed — 55 Обучение за рубежом и стоимость [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m141.RenderFrame(),
 		})
 		m141.ShowEducationModal = false
@@ -1975,13 +1975,13 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m141.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawRel141})
 		m141.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "56_v0141_family_preview_toggle_en_120x36", Title: "worldline — 56 Accompanying Family Preview Toggle (+35%) [en 120x36]",
+			Name: "56_v0141_family_preview_toggle_en_120x36", Title: "birthseed — 56 Accompanying Family Preview Toggle (+35%) [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m141.RenderFrame(),
 		})
 		m141.Lang = "ru"
 		m141.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: rawRel141})
 		shots = append(shots, shotSpec{
-			Name: "56_v0141_family_preview_toggle_ru_120x36", Title: "worldline — 56 Переезд с семьёй (+35%) в окне предпросмотра [ru 120x36]",
+			Name: "56_v0141_family_preview_toggle_ru_120x36", Title: "birthseed — 56 Переезд с семьёй (+35%) в окне предпросмотра [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m141.RenderFrame(),
 		})
 		m141.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -1998,12 +1998,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m141.Lang = "en"
 		m141.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "57_v0141_whv_spouse_visas_modal_en_120x36", Title: "worldline — 57 Working Holiday & Spouse/Family Visas [en 120x36]",
+			Name: "57_v0141_whv_spouse_visas_modal_en_120x36", Title: "birthseed — 57 Working Holiday & Spouse/Family Visas [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m141.RenderFrame(),
 		})
 		m141.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "57_v0141_whv_spouse_visas_modal_ru_120x36", Title: "worldline — 57 Визы Work & Travel и семейная виза [ru 120x36]",
+			Name: "57_v0141_whv_spouse_visas_modal_ru_120x36", Title: "birthseed — 57 Визы Work & Travel и семейная виза [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m141.RenderFrame(),
 		})
 	}
@@ -2080,12 +2080,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m142.Lang = "en"
 		m142.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "58_v0142_world_mnc_transfer_en_120x36", Title: "worldline — 58 World & Cities MNC Hub & Intra-Company Transfer [en 120x36]",
+			Name: "58_v0142_world_mnc_transfer_en_120x36", Title: "birthseed — 58 World & Cities MNC Hub & Intra-Company Transfer [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m142.RenderFrame(),
 		})
 		m142.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "58_v0142_world_mnc_transfer_ru_120x36", Title: "worldline — 58 Мир и города: хабы MNC и перевод по работе [ru 120x36]",
+			Name: "58_v0142_world_mnc_transfer_ru_120x36", Title: "birthseed — 58 Мир и города: хабы MNC и перевод по работе [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m142.RenderFrame(),
 		})
 
@@ -2096,13 +2096,13 @@ func CaptureAllShots() ([]shotSpec, error) {
 			m142.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdRequestICT, Payload: rawICT142})
 			m142.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 			shots = append(shots, shotSpec{
-				Name: "59_v0142_ict_preview_family_en_120x36", Title: "worldline — 59 MNC Intra-Company Transfer Preview & Family Toggle [en 120x36]",
+				Name: "59_v0142_ict_preview_family_en_120x36", Title: "birthseed — 59 MNC Intra-Company Transfer Preview & Family Toggle [en 120x36]",
 				Lang: "en", Width: 120, Height: 36, Frame: m142.RenderFrame(),
 			})
 			m142.Lang = "ru"
 			m142.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdRequestICT, Payload: rawICT142})
 			shots = append(shots, shotSpec{
-				Name: "59_v0142_ict_preview_family_ru_120x36", Title: "worldline — 59 Предпросмотр перевода MNC с семьёй [ru 120x36]",
+				Name: "59_v0142_ict_preview_family_ru_120x36", Title: "birthseed — 59 Предпросмотр перевода MNC с семьёй [ru 120x36]",
 				Lang: "ru", Width: 120, Height: 36, Frame: m142.RenderFrame(),
 			})
 			m142.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -2115,12 +2115,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m142.Lang = "en"
 		m142.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "60_v0142_digital_nomad_visas_tax_en_120x36", Title: "worldline — 60 Digital Nomad Visa, Expat Tax & Nomad Burnout [en 120x36]",
+			Name: "60_v0142_digital_nomad_visas_tax_en_120x36", Title: "birthseed — 60 Digital Nomad Visa, Expat Tax & Nomad Burnout [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m142.RenderFrame(),
 		})
 		m142.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "60_v0142_digital_nomad_visas_tax_ru_120x36", Title: "worldline — 60 Виза цифрового кочевника, налоговый режим и выгорание [ru 120x36]",
+			Name: "60_v0142_digital_nomad_visas_tax_ru_120x36", Title: "birthseed — 60 Виза цифрового кочевника, налоговый режим и выгорание [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m142.RenderFrame(),
 		})
 	}
@@ -2163,12 +2163,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 			m143.ShowInterrupt = true
 			m143.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 			shots = append(shots, shotSpec{
-				Name: "61_v0143_conscription_callup_en_120x36", Title: "worldline — 61 Compulsory Military Call-Up Notice & Deferment/Buyout [en 120x36]",
+				Name: "61_v0143_conscription_callup_en_120x36", Title: "birthseed — 61 Compulsory Military Call-Up Notice & Deferment/Buyout [en 120x36]",
 				Lang: "en", Width: 120, Height: 36, Frame: m143.RenderFrame(),
 			})
 			m143.Lang = "ru"
 			shots = append(shots, shotSpec{
-				Name: "61_v0143_conscription_callup_ru_120x36", Title: "worldline — 61 Повестка на срочную военную службу, отсрочка и откуп [ru 120x36]",
+				Name: "61_v0143_conscription_callup_ru_120x36", Title: "birthseed — 61 Повестка на срочную военную службу, отсрочка и откуп [ru 120x36]",
 				Lang: "ru", Width: 120, Height: 36, Frame: m143.RenderFrame(),
 			})
 
@@ -2179,12 +2179,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 			m143.ActiveTab = tui.TabDesk
 			m143.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 			shots = append(shots, shotSpec{
-				Name: "62_v0143_conscription_active_service_en_120x36", Title: "worldline — 62 Desk Active Military Service Status & Pause [en 120x36]",
+				Name: "62_v0143_conscription_active_service_en_120x36", Title: "birthseed — 62 Desk Active Military Service Status & Pause [en 120x36]",
 				Lang: "en", Width: 120, Height: 36, Frame: m143.RenderFrame(),
 			})
 			m143.Lang = "ru"
 			shots = append(shots, shotSpec{
-				Name: "62_v0143_conscription_active_service_ru_120x36", Title: "worldline — 62 Статус срочной военной службы в профиле [ru 120x36]",
+				Name: "62_v0143_conscription_active_service_ru_120x36", Title: "birthseed — 62 Статус срочной военной службы в профиле [ru 120x36]",
 				Lang: "ru", Width: 120, Height: 36, Frame: m143.RenderFrame(),
 			})
 		}
@@ -2250,24 +2250,24 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m150.ActiveTab = tui.TabCashflow
 		m150.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "63_v0150_cashflow_tab_en_120x36", Title: "worldline — 63 Monthly Cashflow & Passive Coverage Tab [en 120x36]",
+			Name: "63_v0150_cashflow_tab_en_120x36", Title: "birthseed — 63 Monthly Cashflow & Passive Coverage Tab [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m150.RenderFrame(),
 		})
 		m150.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "63_v0150_cashflow_tab_ru_120x36", Title: "worldline — 63 Вкладка ежемесячного денежного потока [ru 120x36]",
+			Name: "63_v0150_cashflow_tab_ru_120x36", Title: "birthseed — 63 Вкладка ежемесячного денежного потока [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m150.RenderFrame(),
 		})
 
 		m150.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 		m150.Lang = "en"
 		shots = append(shots, shotSpec{
-			Name: "63b_v0150_cashflow_tab_en_80x24", Title: "worldline — 63b Monthly Cashflow Compact (5 Sub-Tabs Fit) [en 80x24]",
+			Name: "63b_v0150_cashflow_tab_en_80x24", Title: "birthseed — 63b Monthly Cashflow Compact (5 Sub-Tabs Fit) [en 80x24]",
 			Lang: "en", Width: 80, Height: 24, Frame: m150.RenderFrame(),
 		})
 		m150.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "63b_v0150_cashflow_tab_ru_80x24", Title: "worldline — 63b Денежный поток (компактный режим 80x24) [ru 80x24]",
+			Name: "63b_v0150_cashflow_tab_ru_80x24", Title: "birthseed — 63b Денежный поток (компактный режим 80x24) [ru 80x24]",
 			Lang: "ru", Width: 80, Height: 24, Frame: m150.RenderFrame(),
 		})
 
@@ -2275,12 +2275,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m150.OpenHousingModal()
 		m150.Lang = "en"
 		shots = append(shots, shotSpec{
-			Name: "64_v0150_housing_modal_en_120x36", Title: "worldline — 64 Housing & Residential Lease Selector [en 120x36]",
+			Name: "64_v0150_housing_modal_en_120x36", Title: "birthseed — 64 Housing & Residential Lease Selector [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m150.RenderFrame(),
 		})
 		m150.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "64_v0150_housing_modal_ru_120x36", Title: "worldline — 64 Выбор жилья и аренды [ru 120x36]",
+			Name: "64_v0150_housing_modal_ru_120x36", Title: "birthseed — 64 Выбор жилья и аренды [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m150.RenderFrame(),
 		})
 		m150.ShowHousingModal = false
@@ -2288,12 +2288,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m150.OpenCreditModal()
 		m150.Lang = "en"
 		shots = append(shots, shotSpec{
-			Name: "65_v0150_credit_loans_modal_en_120x36", Title: "worldline — 65 Credit Profile, Active Loans & Credit Line [en 120x36]",
+			Name: "65_v0150_credit_loans_modal_en_120x36", Title: "birthseed — 65 Credit Profile, Active Loans & Credit Line [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m150.RenderFrame(),
 		})
 		m150.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "65_v0150_credit_loans_modal_ru_120x36", Title: "worldline — 65 Кредитный профиль, займы и кредитная линия [ru 120x36]",
+			Name: "65_v0150_credit_loans_modal_ru_120x36", Title: "birthseed — 65 Кредитный профиль, займы и кредитная линия [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m150.RenderFrame(),
 		})
 		m150.ShowCreditModal = false
@@ -2306,12 +2306,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m150.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		m150.Lang = "en"
 		shots = append(shots, shotSpec{
-			Name: "66_v0151_store_hobby_aisle_en_120x36", Title: "worldline — 66 Hobby & Fitness Store Aisle & Pills [en 120x36]",
+			Name: "66_v0151_store_hobby_aisle_en_120x36", Title: "birthseed — 66 Hobby & Fitness Store Aisle & Pills [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m150.RenderFrame(),
 		})
 		m150.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "66_v0151_store_hobby_aisle_ru_120x36", Title: "worldline — 66 Отдел «Хобби и спорт» и фильтры [ru 120x36]",
+			Name: "66_v0151_store_hobby_aisle_ru_120x36", Title: "birthseed — 66 Отдел «Хобби и спорт» и фильтры [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m150.RenderFrame(),
 		})
 		m150.ItemAisleFilter = ""
@@ -2333,12 +2333,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m150.ShowInterrupt = true
 		m150.Lang = "en"
 		shots = append(shots, shotSpec{
-			Name: "67_v0151_desire_storylet_en_120x36", Title: "worldline — 67 Organic Desire Storylet Modal [en 120x36]",
+			Name: "67_v0151_desire_storylet_en_120x36", Title: "birthseed — 67 Organic Desire Storylet Modal [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m150.RenderFrame(),
 		})
 		m150.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "67_v0151_desire_storylet_ru_120x36", Title: "worldline — 67 Сюжетное событие желания персонажа [ru 120x36]",
+			Name: "67_v0151_desire_storylet_ru_120x36", Title: "birthseed — 67 Сюжетное событие желания персонажа [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m150.RenderFrame(),
 		})
 		m150.ShowInterrupt = false
@@ -2433,12 +2433,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m160.ShowDrawer = false
 		m160.Lang = "en"
 		shots = append(shots, shotSpec{
-			Name: "68_v0160_macro_shocks_world_en_120x36", Title: "worldline — 68 Global Macro Shocks & Credit Spread [en 120x36]",
+			Name: "68_v0160_macro_shocks_world_en_120x36", Title: "birthseed — 68 Global Macro Shocks & Credit Spread [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m160.RenderFrame(),
 		})
 		m160.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "68_v0160_macro_shocks_world_ru_120x36", Title: "worldline — 68 Мировые макрошоки и кредитный спред [ru 120x36]",
+			Name: "68_v0160_macro_shocks_world_ru_120x36", Title: "birthseed — 68 Мировые макрошоки и кредитный спред [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m160.RenderFrame(),
 		})
 
@@ -2451,12 +2451,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m160.BondTenorMonths = 120
 		m160.Lang = "en"
 		shots = append(shots, shotSpec{
-			Name: "69_v0160_duration_bonds_markets_en_120x36", Title: "worldline — 69 Duration Sovereign Bonds & Equity Volatility [en 120x36]",
+			Name: "69_v0160_duration_bonds_markets_en_120x36", Title: "birthseed — 69 Duration Sovereign Bonds & Equity Volatility [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m160.RenderFrame(),
 		})
 		m160.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "69_v0160_duration_bonds_markets_ru_120x36", Title: "worldline — 69 Дюрация гособлигаций и волатильность акций [ru 120x36]",
+			Name: "69_v0160_duration_bonds_markets_ru_120x36", Title: "birthseed — 69 Дюрация гособлигаций и волатильность акций [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m160.RenderFrame(),
 		})
 		m160.ShowDrawer = false
@@ -2465,12 +2465,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m160.ActiveTab = tui.TabCareer
 		m160.Lang = "en"
 		shots = append(shots, shotSpec{
-			Name: "70_v0160_cola_union_career_en_120x36", Title: "worldline — 70 Inflation COLA Negotiation & Trade Union [en 120x36]",
+			Name: "70_v0160_cola_union_career_en_120x36", Title: "birthseed — 70 Inflation COLA Negotiation & Trade Union [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m160.RenderFrame(),
 		})
 		m160.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "70_v0160_cola_union_career_ru_120x36", Title: "worldline — 70 Индексация инфляции (COLA) и профсоюз [ru 120x36]",
+			Name: "70_v0160_cola_union_career_ru_120x36", Title: "birthseed — 70 Индексация инфляции (COLA) и профсоюз [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m160.RenderFrame(),
 		})
 	}
@@ -2504,12 +2504,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m161 := tui.NewModel(eng161, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
 		m161.ActiveTab = tui.TabDesk
 		shots = append(shots, shotSpec{
-			Name: "71_v0161_emergency_housing_welfare_desk_en_120x36", Title: "worldline — 71 Emergency Housing & 5-Tier Welfare Safety Net [en 120x36]",
+			Name: "71_v0161_emergency_housing_welfare_desk_en_120x36", Title: "birthseed — 71 Emergency Housing & 5-Tier Welfare Safety Net [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m161.RenderFrame(),
 		})
 		m161.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "71_v0161_emergency_housing_welfare_desk_ru_120x36", Title: "worldline — 71 Кризисное жильё и государственная соцзащита [ru 120x36]",
+			Name: "71_v0161_emergency_housing_welfare_desk_ru_120x36", Title: "birthseed — 71 Кризисное жильё и государственная соцзащита [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m161.RenderFrame(),
 		})
 
@@ -2540,12 +2540,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m161.Lang = "en"
 		m161.OpenCreditModal()
 		shots = append(shots, shotSpec{
-			Name: "72_v0161_bankruptcy_credit_modal_en_120x36", Title: "worldline — 72 Personal Bankruptcy Credit Modal & Subsistence Floor [en 120x36]",
+			Name: "72_v0161_bankruptcy_credit_modal_en_120x36", Title: "birthseed — 72 Personal Bankruptcy Credit Modal & Subsistence Floor [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m161.RenderFrame(),
 		})
 		m161.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "72_v0161_bankruptcy_credit_modal_ru_120x36", Title: "worldline — 72 Кредитный профиль при личном банкротстве [ru 120x36]",
+			Name: "72_v0161_bankruptcy_credit_modal_ru_120x36", Title: "birthseed — 72 Кредитный профиль при личном банкротстве [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m161.RenderFrame(),
 		})
 		m161.ShowCreditModal = false
@@ -2576,12 +2576,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m162 := tui.NewModel(eng162, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
 		m162.OpenRetirementModal()
 		shots = append(shots, shotSpec{
-			Name: "73_v0162_retirement_modal_en_120x36", Title: "worldline — 73 State Pension & Tax-Advantaged Retirement Modal [en 120x36]",
+			Name: "73_v0162_retirement_modal_en_120x36", Title: "birthseed — 73 State Pension & Tax-Advantaged Retirement Modal [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m162.RenderFrame(),
 		})
 		m162.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "73_v0162_retirement_modal_ru_120x36", Title: "worldline — 73 Модальное окно госпенсии и пенсионных счетов [ru 120x36]",
+			Name: "73_v0162_retirement_modal_ru_120x36", Title: "birthseed — 73 Модальное окно госпенсии и пенсионных счетов [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m162.RenderFrame(),
 		})
 		m162.ShowRetirementModal = false
@@ -2612,12 +2612,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m162r := tui.NewModel(eng162r, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
 		m162r.ActiveTab = tui.TabDesk
 		shots = append(shots, shotSpec{
-			Name: "74_v0162_retired_pension_desk_en_120x36", Title: "worldline — 74 Retired Desk State Pension & Retirement Balance [en 120x36]",
+			Name: "74_v0162_retired_pension_desk_en_120x36", Title: "birthseed — 74 Retired Desk State Pension & Retirement Balance [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m162r.RenderFrame(),
 		})
 		m162r.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "74_v0162_retired_pension_desk_ru_120x36", Title: "worldline — 74 Пенсия и пенсионный счёт на главной панели [ru 120x36]",
+			Name: "74_v0162_retired_pension_desk_ru_120x36", Title: "birthseed — 74 Пенсия и пенсионный счёт на главной панели [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m162r.RenderFrame(),
 		})
 	}
@@ -2643,12 +2643,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m170.CrimeCursor = 1 // Burglary
 		m170.OpenCrimeModal()
 		shots = append(shots, shotSpec{
-			Name: "75_v0170_crime_modal_en_120x36", Title: "worldline — 75 Underworld Operations, Laundering & Criminal Record Modal [en 120x36]",
+			Name: "75_v0170_crime_modal_en_120x36", Title: "birthseed — 75 Underworld Operations, Laundering & Criminal Record Modal [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m170.RenderFrame(),
 		})
 		m170.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "75_v0170_crime_modal_ru_120x36", Title: "worldline — 75 Модальное окно теневых операций и правосудия [ru 120x36]",
+			Name: "75_v0170_crime_modal_ru_120x36", Title: "birthseed — 75 Модальное окно теневых операций и правосудия [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m170.RenderFrame(),
 		})
 		m170.ShowCrimeModal = false
@@ -2658,13 +2658,13 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m170.Lang = "en"
 		m170.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdCommitOffense, Payload: rawBurgShot})
 		shots = append(shots, shotSpec{
-			Name: "76_v0170_crime_preview_dual_odds_en_120x36", Title: "worldline — 76 Dual-Odds Criminal Operation Preview (Success & Arrest Risk) [en 120x36]",
+			Name: "76_v0170_crime_preview_dual_odds_en_120x36", Title: "birthseed — 76 Dual-Odds Criminal Operation Preview (Success & Arrest Risk) [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m170.RenderFrame(),
 		})
 		m170.Lang = "ru"
 		m170.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdCommitOffense, Payload: rawBurgShot})
 		shots = append(shots, shotSpec{
-			Name: "76_v0170_crime_preview_dual_odds_ru_120x36", Title: "worldline — 76 Предпросмотр операции: шанс успеха и риск ареста [ru 120x36]",
+			Name: "76_v0170_crime_preview_dual_odds_ru_120x36", Title: "birthseed — 76 Предпросмотр операции: шанс успеха и риск ареста [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m170.RenderFrame(),
 		})
 		m170.ActivePreview = nil
@@ -2680,12 +2680,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m170.OpenCrimeModal()
 		m170.Lang = "en"
 		shots = append(shots, shotSpec{
-			Name: "77_v0170_prison_loop_desk_en_120x36", Title: "worldline — 77 Active Prison Loop, Standing Routines & Custody Telemetry [en 120x36]",
+			Name: "77_v0170_prison_loop_desk_en_120x36", Title: "birthseed — 77 Active Prison Loop, Standing Routines & Custody Telemetry [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m170.RenderFrame(),
 		})
 		m170.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "77_v0170_prison_loop_desk_ru_120x36", Title: "worldline — 77 Исправительное учреждение и режимы срока [ru 120x36]",
+			Name: "77_v0170_prison_loop_desk_ru_120x36", Title: "birthseed — 77 Исправительное учреждение и режимы срока [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m170.RenderFrame(),
 		})
 		m170.ShowCrimeModal = false
@@ -2737,12 +2737,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m171.CrimeTab = 1
 		m171.OpenCrimeModal()
 		shots = append(shots, shotSpec{
-			Name: "78_v0171_syndicate_modal_en_120x36", Title: "worldline — 78 Syndicate Hierarchy, Front Rackets & Bribery Modal [en 120x36]",
+			Name: "78_v0171_syndicate_modal_en_120x36", Title: "birthseed — 78 Syndicate Hierarchy, Front Rackets & Bribery Modal [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m171.RenderFrame(),
 		})
 		m171.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "78_v0171_syndicate_modal_ru_120x36", Title: "worldline — 78 Синдикат, схемы через бизнес и подкуп властей [ru 120x36]",
+			Name: "78_v0171_syndicate_modal_ru_120x36", Title: "birthseed — 78 Синдикат, схемы через бизнес и подкуп властей [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m171.RenderFrame(),
 		})
 		m171.ShowCrimeModal = false
@@ -2759,12 +2759,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m171.ShowInterrupt = true
 		m171.Lang = "en"
 		shots = append(shots, shotSpec{
-			Name: "79_v0171_rico_indictment_modal_en_120x36", Title: "worldline — 79 Federal RICO Conspiracy Indictment Decision Modal [en 120x36]",
+			Name: "79_v0171_rico_indictment_modal_en_120x36", Title: "birthseed — 79 Federal RICO Conspiracy Indictment Decision Modal [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m171.RenderFrame(),
 		})
 		m171.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "79_v0171_rico_indictment_modal_ru_120x36", Title: "worldline — 79 Федеральное обвинение по делу ОПС (РИКО) [ru 120x36]",
+			Name: "79_v0171_rico_indictment_modal_ru_120x36", Title: "birthseed — 79 Федеральное обвинение по делу ОПС (РИКО) [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m171.RenderFrame(),
 		})
 
@@ -2778,12 +2778,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m171W := tui.NewModel(eng171, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
 		m171W.ActiveTab = tui.TabDesk
 		shots = append(shots, shotSpec{
-			Name: "80_v0171_witsec_relocated_desk_en_120x36", Title: "worldline — 80 Post-WITSEC Relocated Alias Life Desk & HUD Pill [en 120x36]",
+			Name: "80_v0171_witsec_relocated_desk_en_120x36", Title: "birthseed — 80 Post-WITSEC Relocated Alias Life Desk & HUD Pill [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m171W.RenderFrame(),
 		})
 		m171W.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "80_v0171_witsec_relocated_desk_ru_120x36", Title: "worldline — 80 Жизнь под программой защиты свидетелей [ru 120x36]",
+			Name: "80_v0171_witsec_relocated_desk_ru_120x36", Title: "birthseed — 80 Жизнь под программой защиты свидетелей [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m171W.RenderFrame(),
 		})
 	}
@@ -2821,12 +2821,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m172.CivicCursor = 2
 		m172.OpenCivicModal()
 		shots = append(shots, shotSpec{
-			Name: "81_v0172_civic_modal_en_120x36", Title: "worldline — 81 Civic Office Ladder & Electoral Campaign Modal [en 120x36]",
+			Name: "81_v0172_civic_modal_en_120x36", Title: "birthseed — 81 Civic Office Ladder & Electoral Campaign Modal [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m172.RenderFrame(),
 		})
 		m172.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "81_v0172_civic_modal_ru_120x36", Title: "worldline — 81 Политическая лестница и избирательная кампания [ru 120x36]",
+			Name: "81_v0172_civic_modal_ru_120x36", Title: "birthseed — 81 Политическая лестница и избирательная кампания [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m172.RenderFrame(),
 		})
 
@@ -2835,12 +2835,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m172.CivicCursor = 0
 		m172.OpenCivicModal()
 		shots = append(shots, shotSpec{
-			Name: "82_v0172_civic_policy_modal_en_120x36", Title: "worldline — 82 Campaign Operations & National Policy Levers Modal [en 120x36]",
+			Name: "82_v0172_civic_policy_modal_en_120x36", Title: "birthseed — 82 Campaign Operations & National Policy Levers Modal [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m172.RenderFrame(),
 		})
 		m172.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "82_v0172_civic_policy_modal_ru_120x36", Title: "worldline — 82 Штаб кампании и законодательные рычаги [ru 120x36]",
+			Name: "82_v0172_civic_policy_modal_ru_120x36", Title: "birthseed — 82 Штаб кампании и законодательные рычаги [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m172.RenderFrame(),
 		})
 
@@ -2851,12 +2851,12 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m172.ShowInterrupt = true
 		m172.Lang = "en"
 		shots = append(shots, shotSpec{
-			Name: "83_v0172_scandal_hearing_en_120x36", Title: "worldline — 83 Ethics Inquiry & Political Scandal Interrupt Modal [en 120x36]",
+			Name: "83_v0172_scandal_hearing_en_120x36", Title: "birthseed — 83 Ethics Inquiry & Political Scandal Interrupt Modal [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m172.RenderFrame(),
 		})
 		m172.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "83_v0172_scandal_hearing_ru_120x36", Title: "worldline — 83 Парламентское расследование и политический скандал [ru 120x36]",
+			Name: "83_v0172_scandal_hearing_ru_120x36", Title: "birthseed — 83 Парламентское расследование и политический скандал [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m172.RenderFrame(),
 		})
 	}
@@ -2903,7 +2903,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 
 		m180 := tui.NewModel(eng180, tui.Options{Lang: "ru", ForceColorUnicode: true, Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
-			Name: "84_v0180_rumorph_desk_ru_120x36", Title: "worldline — 84 Русская 6-падежная морфология (Пульт жизни) [ru 120x36]",
+			Name: "84_v0180_rumorph_desk_ru_120x36", Title: "birthseed — 84 Русская 6-падежная морфология (Пульт жизни) [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m180.RenderFrame(),
 		})
 
@@ -2913,7 +2913,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		_ = kernel.SetComponent(act180, eng180.Components, modern.CompPerson, pc180)
 		m180.ShowEndScreen = true
 		shots = append(shots, shotSpec{
-			Name: "85_v0180_rumorph_memorial_ru_120x36", Title: "worldline — 85 Русская морфология: памятный экран [ru 120x36]",
+			Name: "85_v0180_rumorph_memorial_ru_120x36", Title: "birthseed — 85 Русская морфология: памятный экран [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m180.RenderFrame(),
 		})
 	}
@@ -2960,24 +2960,24 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m181.ActiveTab = tui.TabDesk
 		m181.ToggleBookMode()
 		shots = append(shots, shotSpec{
-			Name: "86_v0181_book_desk_en_120x36", Title: "worldline — 86 Book-Style Life Chronicle (Desk Book Mode) [en 120x36]",
+			Name: "86_v0181_book_desk_en_120x36", Title: "birthseed — 86 Book-Style Life Chronicle (Desk Book Mode) [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m181.RenderFrame(),
 		})
 		m181.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "86_v0181_book_desk_ru_120x36", Title: "worldline — 86 Книга жизни (Режим книги) [ru 120x36]",
+			Name: "86_v0181_book_desk_ru_120x36", Title: "birthseed — 86 Книга жизни (Режим книги) [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m181.RenderFrame(),
 		})
 
 		m181.OpenMemoirReader()
 		m181.Lang = "en"
 		shots = append(shots, shotSpec{
-			Name: "87_v0181_memoir_reader_en_120x36", Title: "worldline — 87 Book-Style Memoir Reader Modal [en 120x36]",
+			Name: "87_v0181_memoir_reader_en_120x36", Title: "birthseed — 87 Book-Style Memoir Reader Modal [en 120x36]",
 			Lang: "en", Width: 120, Height: 36, Frame: m181.RenderFrame(),
 		})
 		m181.Lang = "ru"
 		shots = append(shots, shotSpec{
-			Name: "87_v0181_memoir_reader_ru_120x36", Title: "worldline — 87 Читалка мемуаров и хроники жизни [ru 120x36]",
+			Name: "87_v0181_memoir_reader_ru_120x36", Title: "birthseed — 87 Читалка мемуаров и хроники жизни [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m181.RenderFrame(),
 		})
 	}
@@ -3036,7 +3036,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m194.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("88_v0194_hud_cadence_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 88 v0.19.4 Quarterly Cadence HUD [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 88 v0.19.4 Quarterly Cadence HUD [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3056,7 +3056,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m194.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("88_v0194_crime_pickers_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 88 v0.19.4 Crime Pickers & RICO Tooltip [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 88 v0.19.4 Crime Pickers & RICO Tooltip [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3073,7 +3073,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			m194.Lang = lang
 			shots = append(shots, shotSpec{
 				Name:  fmt.Sprintf("88_v0194_crime_syndicate_%s_80x24", lang),
-				Title: fmt.Sprintf("worldline — 88 v0.19.4 Syndicate Crew/Bribe Pickers [%s 80x24]", lang),
+				Title: fmt.Sprintf("birthseed — 88 v0.19.4 Syndicate Crew/Bribe Pickers [%s 80x24]", lang),
 				Lang:  lang, Width: 80, Height: 24, Frame: m194.RenderFrame(),
 			})
 		}
@@ -3088,7 +3088,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			m194.Lang = lang
 			shots = append(shots, shotSpec{
 				Name:  fmt.Sprintf("88_v0194_civic_tab1_%s_80x24", lang),
-				Title: fmt.Sprintf("worldline — 88 v0.19.4 Civic Policy Scrollable Pane [%s 80x24]", lang),
+				Title: fmt.Sprintf("birthseed — 88 v0.19.4 Civic Policy Scrollable Pane [%s 80x24]", lang),
 				Lang:  lang, Width: 80, Height: 24, Frame: m194.RenderFrame(),
 			})
 		}
@@ -3101,7 +3101,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			m194.Lang = lang
 			shots = append(shots, shotSpec{
 				Name:  fmt.Sprintf("88_v0194_mortgage_bar_%s_80x24", lang),
-				Title: fmt.Sprintf("worldline — 88 v0.19.4 Mortgage 4-Hitbox Bar & DTI Tooltip [%s 80x24]", lang),
+				Title: fmt.Sprintf("birthseed — 88 v0.19.4 Mortgage 4-Hitbox Bar & DTI Tooltip [%s 80x24]", lang),
 				Lang:  lang, Width: 80, Height: 24, Frame: m194.RenderFrame(),
 			})
 		}
@@ -3115,7 +3115,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			m194.Lang = lang
 			shots = append(shots, shotSpec{
 				Name:  fmt.Sprintf("88_v0194_identity_name_%s_120x36", lang),
-				Title: fmt.Sprintf("worldline — 88 v0.19.4 Identity Legal Name & Discreet Row [%s 120x36]", lang),
+				Title: fmt.Sprintf("birthseed — 88 v0.19.4 Identity Legal Name & Discreet Row [%s 120x36]", lang),
 				Lang:  lang, Width: 120, Height: 36, Frame: m194.RenderFrame(),
 			})
 		}
@@ -3140,7 +3140,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			}
 			shots = append(shots, shotSpec{
 				Name:  fmt.Sprintf("88_v0194_dossier_sections_%s_120x36", lang),
-				Title: fmt.Sprintf("worldline — 88 v0.19.4 Life Dossier Justice/Civic/Pension [%s 120x36]", lang),
+				Title: fmt.Sprintf("birthseed — 88 v0.19.4 Life Dossier Justice/Civic/Pension [%s 120x36]", lang),
 				Lang:  lang, Width: 120, Height: 36, Frame: m194.RenderFrame(),
 			})
 		}
@@ -3234,7 +3234,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m195.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("89_v0195_identity_pronoun_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 89 v0.19.5 Identity Pronoun Policy [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 89 v0.19.5 Identity Pronoun Policy [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3253,7 +3253,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m195.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("89_v0195_settings_pronoun_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 89 v0.19.5 Settings Chronicle Pronouns [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 89 v0.19.5 Settings Chronicle Pronouns [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3275,7 +3275,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m195.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("89_v0195_book_memoir_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 89 v0.19.5 Book Memoir Reader [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 89 v0.19.5 Book Memoir Reader [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3338,7 +3338,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m200.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("90_v0200_education_hospitality_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 90 v0.20.0 Education 19th Faculty [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 90 v0.20.0 Education 19th Faculty [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3356,7 +3356,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m200.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("90_v0200_job_search_tracks_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 90 v0.20.0 Job Search 23 Tracks [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 90 v0.20.0 Job Search 23 Tracks [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3375,7 +3375,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m200.PaneScroll = map[string]int{"inspect_drawer": 15}
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("90_v0200_hobbies_esports_drawer_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 90 v0.20.0 Hobbies Inspector Drawer [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 90 v0.20.0 Hobbies Inspector Drawer [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3464,7 +3464,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m201.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("91_v0201_business_archetypes_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 91 v0.20.1 Business Archetypes & Practice [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 91 v0.20.1 Business Archetypes & Practice [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3483,7 +3483,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m201.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("91_v0201_franchisor_drawer_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 91 v0.20.1 Franchisor & Inspect Drawer [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 91 v0.20.1 Franchisor & Inspect Drawer [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3514,7 +3514,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m201.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("91_v0201_hustles_incorporate_hub_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 91 v0.20.1 Hustles & Incorporate Hub [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 91 v0.20.1 Hustles & Incorporate Hub [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3627,7 +3627,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m202.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("92_v0202_biz_captable_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 92 v0.20.2 Business & CapTable Drawer [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 92 v0.20.2 Business & CapTable Drawer [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3669,7 +3669,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			m202.Lang = lang
 			shots = append(shots, shotSpec{
 				Name:   fmt.Sprintf("92_v0202_buyout_offer_%s_120x36", lang),
-				Title:  fmt.Sprintf("worldline — 92 v0.20.2 Strategic Buyout Offer [%s 120x36]", lang),
+				Title:  fmt.Sprintf("birthseed — 92 v0.20.2 Strategic Buyout Offer [%s 120x36]", lang),
 				Lang:   lang,
 				Width:  120,
 				Height: 36,
@@ -3701,7 +3701,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m202.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("92_v0202_ipo_markets_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 92 v0.20.2 IPO Markets & Drawer [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 92 v0.20.2 IPO Markets & Drawer [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3790,7 +3790,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m203.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("93_v0203_ultra_luxury_store_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 93 v0.20.3 Ultra-Luxury Store & Collectibles [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 93 v0.20.3 Ultra-Luxury Store & Collectibles [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3811,7 +3811,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m203.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("93_v0203_markets_etf_cd_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 93 v0.20.3 Global Benchmarks, CDs & Offshore Yield [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 93 v0.20.3 Global Benchmarks, CDs & Offshore Yield [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3829,7 +3829,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			m203.Lang = lang
 			shots = append(shots, shotSpec{
 				Name:   fmt.Sprintf("93_v0203_easy_investing_cd_%s_120x36", lang),
-				Title:  fmt.Sprintf("worldline — 93 v0.20.3 Easy Investing, ETF & CD Portfolio [%s 120x36]", lang),
+				Title:  fmt.Sprintf("birthseed — 93 v0.20.3 Easy Investing, ETF & CD Portfolio [%s 120x36]", lang),
 				Lang:   lang,
 				Width:  120,
 				Height: 36,
@@ -3972,7 +3972,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m204.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("94_v0204_foreign_mortgage_modal_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 94 v0.20.4 Global Foreign RE Configurator [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 94 v0.20.4 Global Foreign RE Configurator [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -3995,7 +3995,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m204.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("94_v0204_portfolio_vacation_flip_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 94 v0.20.4 Vacation Home, Multifamily & Flipping [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 94 v0.20.4 Vacation Home, Multifamily & Flipping [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -4021,7 +4021,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m204.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("94_v0204_world_foreign_re_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 94 v0.20.4 World Tab Buy RE & City Foreign RE Drawer [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 94 v0.20.4 World Tab Buy RE & City Foreign RE Drawer [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -4114,7 +4114,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m205.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("95_v0205_sbloc_credit_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 95 v0.20.5 SBLOC Portfolio Credit & LTV Meter [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 95 v0.20.5 SBLOC Portfolio Credit & LTV Meter [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -4133,7 +4133,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m205.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("95_v0205_estate_charity_trusts_foundation_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 95 v0.20.5 Estate, Child Trusts & Family Foundation [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 95 v0.20.5 Estate, Child Trusts & Family Foundation [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -4168,7 +4168,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				}
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("95_v0205_markets_angel_lp_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 95 v0.20.5 Private Markets: Angel & VC/PE LP [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 95 v0.20.5 Private Markets: Angel & VC/PE LP [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -4247,7 +4247,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m210.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("96_v0210_city_hazards_disaster_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 96 v0.21.0 Schema v3 City Hazards & Active Disaster [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 96 v0.21.0 Schema v3 City Hazards & Active Disaster [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -4283,7 +4283,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m210.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("96_v0210_disaster_tsunami_interrupt_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 96 v0.21.0 Tsunami Evacuation Disaster Interrupt [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 96 v0.21.0 Tsunami Evacuation Disaster Interrupt [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -4301,7 +4301,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			m210.Lang = lang
 			shots = append(shots, shotSpec{
 				Name:   fmt.Sprintf("96_v0210_mobility_climate_tps_%s_120x36", lang),
-				Title:  fmt.Sprintf("worldline — 96 v0.21.0 Climate TPS Humanitarian Asylum Banner [%s 120x36]", lang),
+				Title:  fmt.Sprintf("birthseed — 96 v0.21.0 Climate TPS Humanitarian Asylum Banner [%s 120x36]", lang),
 				Lang:   lang,
 				Width:  120,
 				Height: 36,
@@ -4332,7 +4332,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			m210.Lang = lang
 			shots = append(shots, shotSpec{
 				Name:   fmt.Sprintf("96_v0210_qbn_regional_storylet_%s_120x36", lang),
-				Title:  fmt.Sprintf("worldline — 96 v0.21.0 Regional QBN Storylet: Lunar Lantern Reunion [%s 120x36]", lang),
+				Title:  fmt.Sprintf("birthseed — 96 v0.21.0 Regional QBN Storylet: Lunar Lantern Reunion [%s 120x36]", lang),
 				Lang:   lang,
 				Width:  120,
 				Height: 36,
@@ -4424,7 +4424,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m211.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("97_v0211_wedding_modal_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 97 v0.21.1 Wedding & Ceremony Planner [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 97 v0.21.1 Wedding & Ceremony Planner [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -4444,7 +4444,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m211.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("97_v0211_travel_modal_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 97 v0.21.1 Global Travel & Passport Planner [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 97 v0.21.1 Global Travel & Passport Planner [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -4462,7 +4462,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			m211.Lang = lang
 			shots = append(shots, shotSpec{
 				Name:   fmt.Sprintf("97_v0211_desk_pets_hobbies_stamps_%s_120x36", lang),
-				Title:  fmt.Sprintf("worldline — 97 v0.21.1 Pets, Hobbies, Parent Care & Passport Stamps [%s 120x36]", lang),
+				Title:  fmt.Sprintf("birthseed — 97 v0.21.1 Pets, Hobbies, Parent Care & Passport Stamps [%s 120x36]", lang),
 				Lang:   lang,
 				Width:  120,
 				Height: 36,
@@ -4494,7 +4494,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			m211.Lang = lang
 			shots = append(shots, shotSpec{
 				Name:   fmt.Sprintf("97_v0211_milestone_birthday_interrupt_%s_120x36", lang),
-				Title:  fmt.Sprintf("worldline — 97 v0.21.1 Milestone Birthday 40 Interrupt [%s 120x36]", lang),
+				Title:  fmt.Sprintf("birthseed — 97 v0.21.1 Milestone Birthday 40 Interrupt [%s 120x36]", lang),
 				Lang:   lang,
 				Width:  120,
 				Height: 36,
@@ -4598,7 +4598,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m212.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("98_v0212_family_tree_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 98 v0.21.2 5-Tier Family Tree Modal [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 98 v0.21.2 5-Tier Family Tree Modal [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -4616,7 +4616,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m212.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("98_v0212_dynasty_lineage_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 98 v0.21.2 3-Gen Dynasty Lineage [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 98 v0.21.2 3-Gen Dynasty Lineage [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -4637,7 +4637,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m212.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("98_v0212_heirlooms_items_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 98 v0.21.2 Heirlooms & Provenance [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 98 v0.21.2 Heirlooms & Provenance [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -4711,7 +4711,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m213.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("99_v0213_bucket_list_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 99 v0.21.3 Bucket List Modal [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 99 v0.21.3 Bucket List Modal [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -4731,7 +4731,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m213.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("99_v0213_civil_court_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 99 v0.21.3 Civil Litigation Docket [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 99 v0.21.3 Civil Litigation Docket [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -4762,7 +4762,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				}
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("99_v0213_mental_health_drawer_%s_%dx%d", lang, vp[0], vp[1]),
-					Title:  fmt.Sprintf("worldline — 99 v0.21.3 Mental Health & Drawer [%s %dx%d]", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("birthseed — 99 v0.21.3 Mental Health & Drawer [%s %dx%d]", lang, vp[0], vp[1]),
 					Lang:   lang,
 					Width:  vp[0],
 					Height: vp[1],
@@ -4922,7 +4922,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				m214.Lang = lang
 				shots = append(shots, shotSpec{
 					Name:   fmt.Sprintf("100%s_%s_100x30", suffix, lang),
-					Title:  fmt.Sprintf("worldline — 100 %s [%s 100x30]", title, lang),
+					Title:  fmt.Sprintf("birthseed — 100 %s [%s 100x30]", title, lang),
 					Lang:   lang,
 					Width:  100,
 					Height: 30,
@@ -4985,7 +4985,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m103Dark.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
 			Name:   "101a_v103_desk_drawer_en_120x36",
-			Title:  "worldline — 101a v1.0.3 Stitch 3-Pane Desk & Drawer [en 120x36]",
+			Title:  "birthseed — 101a v1.0.3 Stitch 3-Pane Desk & Drawer [en 120x36]",
 			Lang:   "en",
 			Width:  120,
 			Height: 36,
@@ -5001,7 +5001,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m103Light.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
 			Name:    "101b_v103_desk_light_en_120x36",
-			Title:   "worldline — 101b v1.0.3 Stitch Light Polarity Desk [en 120x36]",
+			Title:   "birthseed — 101b v1.0.3 Stitch Light Polarity Desk [en 120x36]",
 			Lang:    "en",
 			Width:   120,
 			Height:  36,
@@ -5018,7 +5018,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m103CB.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
 			Name:   "101c_v103_desk_okabe_ito_en_120x36",
-			Title:  "worldline — 101c v1.0.3 Okabe-Ito Palette Desk [en 120x36]",
+			Title:  "birthseed — 101c v1.0.3 Okabe-Ito Palette Desk [en 120x36]",
 			Lang:   "en",
 			Width:  120,
 			Height: 36,
@@ -5032,7 +5032,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m103Mkt.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
 			Name:   "101d_v103_markets_footer_en_120x36",
-			Title:  "worldline — 101d v1.0.3 Pro Markets Selected Asset Footer [en 120x36]",
+			Title:  "birthseed — 101d v1.0.3 Pro Markets Selected Asset Footer [en 120x36]",
 			Lang:   "en",
 			Width:  120,
 			Height: 36,
@@ -5058,7 +5058,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m103L.LaunchSearchQuery = "токио"
 		shots = append(shots, shotSpec{
 			Name:   "101e_v103_launch_explorer_ru_120x36",
-			Title:  "worldline — 101e v1.0.3 2-Col Launch Explorer [ru 120x36]",
+			Title:  "birthseed — 101e v1.0.3 2-Col Launch Explorer [ru 120x36]",
 			Lang:   "ru",
 			Width:  120,
 			Height: 36,
@@ -5081,7 +5081,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m103H.HubNotice = "Insufficient liquid cash or prerequisite credential for selected action"
 		shots = append(shots, shotSpec{
 			Name:   "101f_v103_actions_hub_blocked_en_80x24",
-			Title:  "worldline — 101f v1.0.3 ActionsHub Block Strip [en 80x24]",
+			Title:  "birthseed — 101f v1.0.3 ActionsHub Block Strip [en 80x24]",
 			Lang:   "en",
 			Width:  80,
 			Height: 24,
@@ -5155,7 +5155,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m104.OpenStatusModal(0)
 		shots = append(shots, shotSpec{
 			Name:   "102a_v104_status_inspector_en_120x36",
-			Title:  "worldline — 102a v1.0.4 Vital & Status Causality Inspector [en 120x36]",
+			Title:  "birthseed — 102a v1.0.4 Vital & Status Causality Inspector [en 120x36]",
 			Lang:   "en",
 			Width:  120,
 			Height: 36,
@@ -5165,7 +5165,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m104.StatusModalTab = 2 // Stress & Equilibrium (55/78/95 breakdown)
 		shots = append(shots, shotSpec{
 			Name:   "102a_v104_status_inspector_ru_120x36",
-			Title:  "worldline — 102a v1.0.4 Инспектор стресса и равновесия [ru 120x36]",
+			Title:  "birthseed — 102a v1.0.4 Инспектор стресса и равновесия [ru 120x36]",
 			Lang:   "ru",
 			Width:  120,
 			Height: 36,
@@ -5179,7 +5179,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m104.OpenLiquidationModal(eqID104)
 		shots = append(shots, shotSpec{
 			Name:   "102b_v104_liquidation_en_120x36",
-			Title:  "worldline — 102b v1.0.4 Share Liquidation Modal [en 120x36]",
+			Title:  "birthseed — 102b v1.0.4 Share Liquidation Modal [en 120x36]",
 			Lang:   "en",
 			Width:  120,
 			Height: 36,
@@ -5191,7 +5191,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m104.OpenAutoInvestModal()
 		shots = append(shots, shotSpec{
 			Name:   "102b_v104_autoinvest_ru_120x36",
-			Title:  "worldline — 102b v1.0.4 Настройка автоинвестирования [ru 120x36]",
+			Title:  "birthseed — 102b v1.0.4 Настройка автоинвестирования [ru 120x36]",
 			Lang:   "ru",
 			Width:  120,
 			Height: 36,
@@ -5206,7 +5206,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m104.LifestyleCursor = 3
 		shots = append(shots, shotSpec{
 			Name:   "102c_v104_lifestyle_modal_en_120x36",
-			Title:  "worldline — 102c v1.0.4 Direct 5-Tier Lifestyle Selector [en 120x36]",
+			Title:  "birthseed — 102c v1.0.4 Direct 5-Tier Lifestyle Selector [en 120x36]",
 			Lang:   "en",
 			Width:  120,
 			Height: 36,
@@ -5222,7 +5222,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m104.ShowDrawer = true
 		shots = append(shots, shotSpec{
 			Name:   "102d_v104_drawer_memorial_ru_120x36",
-			Title:  "worldline — 102d v1.0.4 Память: причина смерти и Инспектор [ru 120x36]",
+			Title:  "birthseed — 102d v1.0.4 Память: причина смерти и Инспектор [ru 120x36]",
 			Lang:   "ru",
 			Width:  120,
 			Height: 36,
@@ -5237,7 +5237,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m104.ChroniclePageOffset = 0
 		shots = append(shots, shotSpec{
 			Name:   "102e_v104_chronicle_filter_en_120x36",
-			Title:  "worldline — 102e v1.0.4 Chronicle Filter, Pager & HUD Deltas [en 120x36]",
+			Title:  "birthseed — 102e v1.0.4 Chronicle Filter, Pager & HUD Deltas [en 120x36]",
 			Lang:   "en",
 			Width:  120,
 			Height: 36,
@@ -5259,7 +5259,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m104L.Update(tea.KeyMsg{Type: tea.KeyCtrlK})
 		shots = append(shots, shotSpec{
 			Name:   "102f_v104_custom_birth_overrides_en_120x36",
-			Title:  "worldline — 102f v1.0.4 Custom Birth Heritage/Belief/Cash Overrides [en 120x36]",
+			Title:  "birthseed — 102f v1.0.4 Custom Birth Heritage/Belief/Cash Overrides [en 120x36]",
 			Lang:   "en",
 			Width:  120,
 			Height: 36,

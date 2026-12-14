@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 func v0130SpawnTypedContact(t *testing.T, eng *sim.Engine, name, kind string, strength, inf, favor float64, tags []string) kernel.EntityID {

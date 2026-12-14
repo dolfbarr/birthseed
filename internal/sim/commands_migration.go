@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
 )
 
 // v0.14.0 - v0.14.2 Global Mobility, Visa, Naturalization, Language & MNC command names.
@@ -2179,7 +2179,7 @@ func (h *requestICTHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 
 	footprint := slices.Clone(empFC.MNCFootprintISO3s)
 	if len(footprint) == 0 && h.eng.Bundle != nil {
-		if mdef, okM := h.eng.Bundle.MNCs[empFC.MNCGroupID]; okM {
+		if mdef, okM := h.eng.Bundle.LookupMNC(empFC.MNCGroupID); okM {
 			footprint = slices.Clone(mdef.FootprintISO3s)
 		}
 	}

@@ -4,8 +4,8 @@ import (
 	"math"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 type pricingCatalog map[string]kernel.ItemDef

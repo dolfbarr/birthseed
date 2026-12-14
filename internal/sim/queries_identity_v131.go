@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/statsdb"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/statsdb"
 )
 
 // HostLawDTO projects pure display-ready 5-axis family, union, surrogacy, LGR & care law summaries for TUI without importing modern.

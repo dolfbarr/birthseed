@@ -8,8 +8,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 // OpenBucketListModal opens the v0.21.3 Lifetime Bucket List & Aspirations modal.

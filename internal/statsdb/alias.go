@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math/bits"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 var (

@@ -4,9 +4,9 @@ import (
 	"slices"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/social"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/social"
 )
 
 func TestSocialSystemSimpleActorPolicyMilestonesAndSupport(t *testing.T) {

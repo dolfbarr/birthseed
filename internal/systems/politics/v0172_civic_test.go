@@ -3,9 +3,9 @@ package politics_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/politics"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/politics"
 )
 
 func setupCivicWorld(iso string, ccy kernel.ResourceID, seed uint64) (*kernel.WorldState, *kernel.ComponentRegistry, kernel.EntityID, kernel.EntityID, kernel.EntityID, kernel.EntityID, kernel.EntityID) {
@@ -73,7 +73,7 @@ func setupCivicWorld(iso string, ccy kernel.ResourceID, seed uint64) (*kernel.Wo
 func TestCivicRegimeCyclesCampaignResolutionSalaryScandalAndRedenom(t *testing.T) {
 	t.Parallel()
 
-	// 1. V-Dem OPB / MDP / MJA regime cadences do not suffer western Coalition flips.
+	// 1. OPB / MDP / MJA regime cadences do not suffer multi-party Coalition flips.
 	for _, tc := range []struct {
 		iso       string
 		wantTrack string

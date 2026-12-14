@@ -3,7 +3,7 @@ package kernel_test
 import (
 	"testing"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 func TestSelectiveChronicleRetentionAndActorStamp(t *testing.T) {

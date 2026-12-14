@@ -4,8 +4,8 @@ import (
 	"math"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func TestHousingCreditTierSpecsValuationAndAmortization(t *testing.T) {

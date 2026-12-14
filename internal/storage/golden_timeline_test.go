@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"worldline/internal/storage"
+	"birthseed/internal/storage"
 )
 
 type goldenTimelineManifest struct {

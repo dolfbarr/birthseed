@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {

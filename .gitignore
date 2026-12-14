@@ -1,7 +1,7 @@
 # Binaries & build artifacts
 /bin/
 /dist/
-/worldline
+/birthseed
 *.exe
 *.test
 *.out

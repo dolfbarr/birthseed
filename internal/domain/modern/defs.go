@@ -1,6 +1,6 @@
 package modern
 
-import "worldline/internal/kernel"
+import "birthseed/internal/kernel"
 
 // Canonical remote-work tiers for jobs.
 const (

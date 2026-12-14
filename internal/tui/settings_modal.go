@@ -7,12 +7,12 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/config"
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/tui/kit"
+	"birthseed/internal/config"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 const settingsRowCount = 20

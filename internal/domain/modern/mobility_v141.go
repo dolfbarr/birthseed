@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // StudentWorkPolicy defines country-specific international student term-time work limits,

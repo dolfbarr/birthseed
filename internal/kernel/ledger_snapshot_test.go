@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 func newTestResources() []kernel.ResourceDef {
@@ -266,5 +266,30 @@ func TestValidateEnvelopeBoundsAndUpcasterPipeline(t *testing.T) {
 	up, err := reg.ValidateEnvelope("test:up", kernel.ComponentEnvelope{SchemaVersion: 1, Payload: json.RawMessage(`{"legacy":true}`)})
 	if err != nil || up.SchemaVersion != 2 {
 		t.Fatalf("expected clean v1->v2 component upcast, got %+v err=%v", up, err)
+	}
+}
+
+func TestDecodeSnapshotReaderAndMaxSnapshotBytesCap(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	ws := kernel.NewWorldState(77, kernel.DefaultMonthlyCalendar(), newTestResources(), 9001, 9002, 9003)
+	meta := kernel.SnapshotMeta{SimVersion: "1.0.5", PackSimHash: "h", WorldDataHash: "wd"}
+	raw, err := kernel.EncodeSnapshot(ws, meta, reg)
+	if err != nil {
+		t.Fatalf("EncodeSnapshot: %v", err)
+	}
+
+	gotWS, gotEnv, err := kernel.DecodeSnapshotReader(bytes.NewReader(raw), reg, nil)
+	if err != nil || gotEnv.SimVersion != "1.0.5" || gotWS.RNG == nil {
+		t.Fatalf("DecodeSnapshotReader failed: env=%+v err=%v", gotEnv, err)
+	}
+
+	oversized := make([]byte, kernel.MaxSnapshotBytes+1)
+	if _, _, err := kernel.DecodeSnapshotReader(bytes.NewReader(oversized), reg, nil); !errors.Is(err, kernel.ErrSnapshotTooLarge) {
+		t.Fatalf("expected ErrSnapshotTooLarge from DecodeSnapshotReader, got %v", err)
+	}
+	if _, _, err := kernel.DecodeSnapshotWithUpcasters(oversized, reg, nil); !errors.Is(err, kernel.ErrSnapshotTooLarge) {
+		t.Fatalf("expected ErrSnapshotTooLarge from DecodeSnapshotWithUpcasters, got %v", err)
 	}
 }

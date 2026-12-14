@@ -7,15 +7,15 @@ import (
 	"fmt"
 	"slices"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
-	"worldline/internal/storage"
-	"worldline/packs"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
+	"birthseed/internal/storage"
+	"birthseed/packs"
 )
 
-const SimVersion = "1.0.4"
+const SimVersion = "1.0.5"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -488,6 +488,7 @@ func (e *Engine) LoadSnapshot(raw []byte) (kernel.SnapshotEnvelope, error) {
 	e.reconcilePensionsOnLoad(env.SimVersion)
 	e.reconcileCrimeGovernanceOnLoad(env.SimVersion)
 	e.reconcileWorldDataV3OnLoad(env.SimVersion)
+	e.reconcileLegacyMNCsOnLoad()
 	e.reconcileV0204RealEstateOnLoad()
 	e.reconcileV0205WealthOnLoad()
 	if err := ensureGlobalBenchmarkMarkets(e.State, e.Components); err != nil {
@@ -551,6 +552,32 @@ func appendChronicleSince(dst []kernel.ChronicleEntry, entries []kernel.Chronicl
 	}
 	*sinceSeq = maxSeq
 	return dst
+}
+
+func (e *Engine) reconcileLegacyMNCsOnLoad() {
+	if e == nil || e.State == nil || e.State.Entities == nil || e.Bundle == nil {
+		return
+	}
+	ws := e.State
+	for _, kind := range []kernel.EntityKind{kernel.KindFirm, kernel.KindBusiness} {
+		for _, eid := range ws.Entities.ByKind(kind) {
+			ent := ws.Entities.Get(eid)
+			if ent == nil {
+				continue
+			}
+			if ent.NameRef.Key != "" {
+				if nextKey := e.Bundle.CanonicalizeMNCNameKey(ent.NameRef.Key); nextKey != ent.NameRef.Key {
+					ent.NameRef.Key = nextKey
+				}
+			}
+			if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](ent, e.Components, modern.CompFirm); hasF && fc.MNCGroupID != "" {
+				if nextID := e.Bundle.CanonicalizeMNCID(fc.MNCGroupID); nextID != fc.MNCGroupID {
+					fc.MNCGroupID = nextID
+					_ = kernel.SetComponent(ent, e.Components, modern.CompFirm, fc)
+				}
+			}
+		}
+	}
 }
 
 func (e *Engine) activeActorSnapshot() (alive bool, ageYears int) {

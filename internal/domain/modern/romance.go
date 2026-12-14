@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Identity, orientation, and transition enums (lightweight v0.12.0 landing, full transition UX v0.13.1).

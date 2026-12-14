@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/systems/techwaves"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/systems/techwaves"
 )
 
 func TestV090All18FacultiesAnd54SpecializationsEnrollment(t *testing.T) {

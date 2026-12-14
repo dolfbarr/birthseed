@@ -5,9 +5,9 @@ import (
 	"math"
 	"strconv"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/statsdb"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/statsdb"
 )
 
 const (
@@ -19,7 +19,7 @@ const (
 	chronicMedMonthlyUSD kernel.Amount = 4_500  // $45/mo baseline maintenance meds
 )
 
-// System simulates WHO-calibrated acute CMNN morbidity, injuries, chronic NCDs,
+// System simulates empirical acute CMNN morbidity, injuries, chronic NCDs,
 // preventive screening dampers, therapy, pets, sabbaticals/medical leaves, aging wear,
 // and raw Age 0+ Gompertz-Makeham mortality for both active protagonists and NPCs.
 type System struct{}
@@ -257,7 +257,7 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 		hcChanged = true
 	}
 
-	// 6 & 7 & 8. Morbidity rolls, post-45 aging wear, and WHO Gompertz-Makeham mortality (H1, Age 0+).
+	// 6 & 7 & 8. Morbidity rolls, post-45 aging wear, and Gompertz-Makeham mortality (H1, Age 0+).
 	ownedPrimary := hasPrimaryHome(ws, ctx.Components, pid)
 	sectorID := ""
 	trackID := ""
@@ -616,7 +616,7 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 		ent.BaseStats[statHealth] = hp
 	}
 
-	// Raw WHO Gompertz-Makeham mortality hazard (Age 0+, zero <50 shield).
+	// Raw Gompertz-Makeham mortality hazard (Age 0+, zero <50 shield).
 	le := 78.0
 	if in.Country != nil && in.Country.LifeExpectancy > 40 {
 		le = in.Country.LifeExpectancy
@@ -636,7 +636,7 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 }
 
 // SimulateWHOCohortLifespanYears simulates one deterministic Age 0 -> death lifecycle using
-// the live WHO morbidity, post-45 aging wear, and Gompertz-Makeham mortality pipeline.
+// the live morbidity, post-45 aging wear, and Gompertz-Makeham mortality pipeline.
 func SimulateWHOCohortLifespanYears(cc modern.CountryComponent, lambda, alpha float64, seed uint64, entityID kernel.EntityID) float64 {
 	prof := modern.HealthProfileFor(cc)
 	if lambda <= 0 || alpha <= 0 {

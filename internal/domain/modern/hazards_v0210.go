@@ -4,7 +4,7 @@ import (
 	"math"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Schema v3 natural disaster channels, severities, and Climate TPS window constants.

@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/storage"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/storage"
 )
 
 func TestRetireAndLifeReviewMarkdown(t *testing.T) {
@@ -113,13 +113,13 @@ func TestRetireAndLifeReviewMarkdown(t *testing.T) {
 			t.Fatalf("Life Review (%s) contains unresolved placeholder:\n%s", lang, md)
 		}
 		if lang == "en" {
-			for _, want := range []string{"# Worldline — Life Review", "Retired", "## Career & Lifestyle", "## Businesses & Real Estate", "## Financial Portfolio", "## Family, Network & Cohort Peers", "## Chronicle Highlights"} {
+			for _, want := range []string{"# Birthseed — Life Review", "Retired", "## Career & Lifestyle", "## Businesses & Real Estate", "## Financial Portfolio", "## Family, Network & Cohort Peers", "## Chronicle Highlights"} {
 				if !strings.Contains(md, want) {
 					t.Fatalf("EN Life Review missing %q:\n%s", want, md)
 				}
 			}
 		} else {
-			for _, want := range []string{"# Worldline — Итоги жизни", "На пенсии", "## Карьера и образ жизни", "## Бизнес и недвижимость", "## Финансовый портфель", "## Семья, контакты и сверстники", "## Хроника ключевых событий"} {
+			for _, want := range []string{"# Birthseed — Итоги жизни", "На пенсии", "## Карьера и образ жизни", "## Бизнес и недвижимость", "## Финансовый портфель", "## Семья, контакты и сверстники", "## Хроника ключевых событий"} {
 				if !strings.Contains(md, want) {
 					t.Fatalf("RU Life Review missing %q:\n%s", want, md)
 				}

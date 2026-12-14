@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 // CountryPensionRow summarizes accrued pension credits and payout projection for one worked country.

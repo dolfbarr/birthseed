@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // AcuteEpisode represents a time-bounded infectious, viral, or cardiac acute health crisis.
@@ -129,7 +129,7 @@ type PetRecord struct {
 	LastTrainTick    kernel.Tick `json:"last_train_tick,omitempty"`
 }
 
-// HealthComponent tracks WHO morbidity channels, biological aging, wellness, sabbaticals, and pets.
+// HealthComponent tracks morbidity channels, biological aging, wellness, sabbaticals, and pets.
 type HealthComponent struct {
 	Acute                    *AcuteEpisode      `json:"acute,omitempty"`
 	Injury                   *InjuryCondition   `json:"injury,omitempty"`
@@ -294,7 +294,7 @@ type gompertzVal struct {
 var gompertzParamCache sync.Map
 
 // SolveGompertzParams solves national Makeham background mortality (lambda) and Gompertz senescence scale (alpha)
-// calibrated to WHO LifeExpectancy and IllnessRiskMult via deterministic 24-iteration bisection (pure-memoized).
+// calibrated to UN WPP 2024 LifeExpectancy and IllnessRiskMult via deterministic 24-iteration bisection (pure-memoized).
 func SolveGompertzParams(lifeExp, illnessRiskMult float64) (lambda, alpha float64) {
 	if lifeExp < 45 {
 		lifeExp = 45
@@ -311,7 +311,7 @@ func SolveGompertzParams(lifeExp, illnessRiskMult float64) (lambda, alpha float6
 		return v.lambda, v.alpha
 	}
 	// Monotonic LE-scaled morbidity wear offset ensures both low-e0 (lambda-dominated) and high-e0
-	// (chronic NCD + post-45 wear) cohorts converge within WHO +/- 1.5y.
+	// (chronic NCD + post-45 wear) cohorts converge within +/- 1.5y of target life expectancy.
 	morbOffset := 0.8 + clampApt((lifeExp-52.0)*0.105, 0.0, 4.4)
 	targetLE := lifeExp + morbOffset
 	lambda = clampApt(0.00038*math.Pow(illnessRiskMult, 2.1), 0.00020, 0.00420)
@@ -343,7 +343,7 @@ func SolveGompertzParams(lifeExp, illnessRiskMult float64) (lambda, alpha float6
 	return lambda, alpha
 }
 
-// ComputeMonthlyMortalityHazard computes the raw WHO Gompertz-Makeham per-tick mortality probability q_tick (H1, Age 0+).
+// ComputeMonthlyMortalityHazard computes the raw Gompertz-Makeham per-tick mortality probability q_tick (H1, Age 0+).
 func ComputeMonthlyMortalityHazard(
 	cc CountryComponent,
 	ent *kernel.Entity,

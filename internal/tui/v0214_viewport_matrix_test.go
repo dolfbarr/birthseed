@@ -7,11 +7,11 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/tui"
-	"worldline/internal/tui/kit"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/tui"
+	"birthseed/internal/tui/kit"
 )
 
 func assertFrameAndASCII(t *testing.T, label, frame string, w, h int, ascii bool) {

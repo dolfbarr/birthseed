@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"strings"
 
-	"worldline/internal/chronicle"
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
+	"birthseed/internal/chronicle"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
 )
 
 // BuildLifeBook deterministically synthesizes the active character's chaptered literary Life Book.

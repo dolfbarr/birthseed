@@ -92,15 +92,15 @@ if missing_pkgs:
     sys.exit(1)
 
 def threshold_for(pkg: str) -> float:
-    if pkg == "worldline/internal/kernel":
+    if pkg == "birthseed/internal/kernel":
         return 90.0
-    if pkg == "worldline/internal/config":
+    if pkg == "birthseed/internal/config":
         return 85.0
-    if pkg.startswith("worldline/internal/tui"):
+    if pkg.startswith("birthseed/internal/tui"):
         return 75.0
-    if pkg.startswith("worldline/cmd/"):
+    if pkg.startswith("birthseed/cmd/"):
         return 70.0
-    if pkg.startswith("worldline/tools/"):
+    if pkg.startswith("birthseed/tools/"):
         return 60.0
     return 85.0
 

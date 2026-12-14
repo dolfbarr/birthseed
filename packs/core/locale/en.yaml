@@ -55,12 +55,16 @@ strings:
     text: "Birth City (Sandbox Mode)"
   ui.launch.hint:
     text: "[Click / Tab] Mode · [↑/↓] City · [R] New Seed · [L] EN/RU · [Enter] Begin Life"
+  ui.launch.disclaimer:
+    text: "Fiction & simulation only (18+ themes) · Not professional advice · See --licenses"
   ui.too_small.title:
     text: "Terminal Viewport Too Small"
   ui.too_small.body:
     text: "Resize terminal to at least 80x24 (current {{.W}}x{{.H}})."
   ui.help.title:
-    text: "WORLDLINE — Controls & Simulation Reference"
+    text: "BIRTHSEED — Controls & Simulation Reference"
+  ui.help.disclaimer:
+    text: "Disclaimer (18+ Mature Simulation): Birthseed is a work of fiction. All corporations, characters, and events are fictional. Tax, legal, immigration, financial, and medical mechanics are simplified simulation models and do not constitute professional advice. Run 'birthseed --licenses' for license and open-data notices."
   ui.help.footer:
     text: "Press [?] or [Esc] to close · Cyrillic ЙЦУКЕН shortcuts supported"
   ui.preview.title:
@@ -220,7 +224,7 @@ strings:
   ui.status.incarcerated:
     text: "CUSTODY"
   ui.globalsearch.title:
-    text: "World Cities"
+    text: "Countries & Territories (ISO 3166-1)"
   ui.globalsearch.placeholder:
     text: "Type city, country, or ISO3 (EN/RU)..."
   ui.globalsearch.empty:
@@ -854,7 +858,7 @@ strings:
   ui.crime.btn_expunge:
     text: "E: Expunge"
   ui.crime.btn_ged:
-    text: "1: GED / Cert Study"
+    text: "1: Equivalency / Cert Study"
   ui.crime.btn_work:
     text: "2: Workshop"
   ui.crime.btn_pt:

@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"worldline/internal/domain/modern"
+	"birthseed/internal/domain/modern"
 )
 
 func TestHabitRelapseCurveAndCravingCouplingInvariant(t *testing.T) {
@@ -153,5 +153,20 @@ func TestHabitHelpersCostsBioAgeTraitsAndDeathCauses(t *testing.T) {
 	})
 	if modern.HasTrait(reformed, modern.EarnedReckless) || modern.HasTrait(reformed, modern.EarnedAddicted) {
 		t.Fatalf("expected reform/sobriety to clear reckless & addicted, got %v", reformed)
+	}
+
+	// WS2: HabitSubstance must yield stressDelta >= 0 and non-positive health/rep across all stages & exposures.
+	for _, stage := range []string{modern.HabitStageCasual, modern.HabitStageDependent, modern.HabitStageRemission} {
+		for _, exp := range []int{0, 6, 12, 24, 60} {
+			s, h, r, eff := modern.HabitToleranceStressAndWear(modern.HabitTrackState{
+				Kind:           modern.HabitSubstance,
+				Stage:          stage,
+				ExposureMonths: exp,
+				WithdrawalLeft: 2,
+			})
+			if s < 0 || h > 0 || r > 0 || eff < 0 {
+				t.Fatalf("WS2 violated on HabitSubstance stage=%s exp=%d: s=%.2f h=%.2f r=%.2f eff=%.2f", stage, exp, s, h, r, eff)
+			}
+		}
 	}
 }

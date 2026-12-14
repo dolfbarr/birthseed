@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 const bankruptcyTermTicks = 36

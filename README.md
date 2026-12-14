@@ -1,6 +1,6 @@
-# Worldline
+# Birthseed
 
-A deterministic, offline, pure-Go economic and life simulation kernel (`v1.0.4`, `SimVersion = "1.0.4"`) with a bilingual (`en`/`ru`), mouse-enabled Bubble Tea TUI, Age-0-to-Succession lifecycle, and branching SQLite timelines.
+A deterministic, offline, pure-Go economic and life simulation kernel (`v1.0.5`, `SimVersion = "1.0.5"`) with a bilingual (`en`/`ru`), mouse-enabled Bubble Tea TUI, Age-0-to-Succession lifecycle, and branching SQLite timelines.
 
 ## Architecture & Documentation
 
@@ -28,11 +28,12 @@ A deterministic, offline, pure-Go economic and life simulation kernel (`v1.0.4`,
 ## Quick Commands
 
 ```bash
-make build       # compile native standalone binary to bin/worldline
+make build       # compile native standalone binary to bin/birthseed
 make build-all   # cross-compile release binaries to dist/ (linux/darwin/windows)
 make run         # build and launch interactive bilingual TUI (supports --currency, --units, --export-bio)
 make playtest    # launch isolated local playtest profile
 make check       # format check, vet, golangci-lint (incl. DAG depguard), race tests, coverage gate
+make vulncheck   # scan Go module dependencies against the Go vulnerability database
 make test        # go test -race ./...
 make cover       # per-package statement coverage enforcement
 make soak        # 100-year multi-seed economic & active-bot soak tests
@@ -45,11 +46,19 @@ make calibrate-ci   # 10,000-seed empirical calibration CI gate
 make ingest      # build and verify offline worlddata.sqlite Schema v3 database
 ```
 
-## License
+Run `./bin/birthseed --licenses` (or `--notices`) anytime to display the bundled EULA, repository license, Apache-2.0 `NOTICE`, third-party Go & clean-room open-data attributions, and offline privacy contract.
+
+## Fiction & Non-Advice Disclaimer
+
+Birthseed is a stylized, procedural work of interactive fiction built for entertainment and systems exploration. All characters, multinational employers (`mncs.yaml`), career progressions, market curves, geopolitical indicators, and life outcomes are simulated abstractions and **do not constitute medical, psychological, financial, investment, legal, or tax advice**, nor do they reflect real-world organizations or sovereign policy endorsements.
+
+## Privacy & License
+
+Birthseed is **100% offline** with zero telemetry, zero analytics, and zero network requests at runtime; see [`PRIVACY.md`](PRIVACY.md) for exact XDG file storage and cloud-sync exclusion rules.
 
 Copyright (c) 2026 Dolf Barr. All rights reserved.
 
-Worldline is **source-available** software distributed under [`EULA.txt`](EULA.txt) (summarized in [`LICENSE`](LICENSE)):
-- You may inspect, modify, and compile the source code for **personal, non-commercial use**.
+Birthseed is **source-available** software distributed under [`EULA.txt`](EULA.txt) (summarized in [`LICENSE`](LICENSE)):
+- You may inspect, modify, and compile the source code for **personal, non-commercial use** (subject to the Non-Restriction Carve-Out for unmodified underlying open-source and open-data components).
 - You may **not** redistribute compiled binaries or commercially exploit derivative builds without a separate written agreement from the Licensor.
-- Third-party open-source dependencies (`MIT`, `BSD-3-Clause`, `Apache-2.0`) and open-data dataset attributions (`CC BY 4.0`, `CC BY 3.0 IGO`, Public Domain) are documented in [`NOTICE`](NOTICE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+- Third-party open-source dependencies (`MIT`, `BSD-3-Clause`, `Apache-2.0`) and clean-room open-data dataset attributions (`CC BY 4.0`, `CC BY 3.0 IGO`, Public Domain) are documented in [`NOTICE`](NOTICE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

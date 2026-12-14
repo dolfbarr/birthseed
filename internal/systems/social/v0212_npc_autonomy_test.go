@@ -3,10 +3,10 @@ package social_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/statsdb"
-	"worldline/internal/systems/social"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/statsdb"
+	"birthseed/internal/systems/social"
 )
 
 func TestSocialV0212AutonomousNPCLifeCapsAndKinWiring(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/sim"
+	"birthseed/internal/sim"
 )
 
 func (m *Model) handleCashflowKey(key string) (tea.Model, tea.Cmd) {

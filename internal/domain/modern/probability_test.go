@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"worldline/internal/domain/modern"
+	"birthseed/internal/domain/modern"
 )
 
 func TestAnnualToTickHazardAndComputeLogOdds(t *testing.T) {

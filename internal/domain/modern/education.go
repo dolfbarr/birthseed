@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"slices"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Canonical school enrollment statuses for PersonComponent.SchoolStatus (v0.6).
@@ -224,7 +224,7 @@ func schoolGapWealthMultiplier(wealthTier string, childLabourRate float64, schoo
 	return wMult
 }
 
-// PrimaryEnrollChance computes the UNESCO-calibrated probability of enrolling in primary school at Age 6
+// PrimaryEnrollChance computes the clean-room calibrated probability of enrolling in primary school at Age 6
 // using non-enrollment gap scaling (1 - (1 - p_country) * wMult) so OECD low-wealth attendance stays >= 95%.
 func PrimaryEnrollChance(countryRate float64, wealthTier string, childLabourRate float64, schoolPlan string) float64 {
 	if countryRate <= 0 {
@@ -235,7 +235,7 @@ func PrimaryEnrollChance(countryRate float64, wealthTier string, childLabourRate
 	return clampApt(1.0-gap*wMult, 0.25, 0.995)
 }
 
-// SecondaryEnrollChance computes the UNESCO-calibrated probability of entering secondary school at Age 12.
+// SecondaryEnrollChance computes the clean-room calibrated probability of entering secondary school at Age 12.
 func SecondaryEnrollChance(countryRate float64, wealthTier string, childLabourRate float64, schoolPlan string, completedPrimary bool) float64 {
 	if countryRate <= 0 {
 		countryRate = 0.85

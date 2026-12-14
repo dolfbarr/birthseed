@@ -5,7 +5,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"worldline/packs"
+	"birthseed/packs"
 )
 
 func TestV0210LoaderDuplicateStoryletAndQBNPackcheck(t *testing.T) {

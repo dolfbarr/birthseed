@@ -3,9 +3,9 @@ package legal_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/legal"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/legal"
 )
 
 func TestV0171WitnessProtectionStipendBreachAndRICOIndictment(t *testing.T) {

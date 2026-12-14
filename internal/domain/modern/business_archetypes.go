@@ -4,7 +4,7 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Canonical business operating archetypes (v0.20.1).

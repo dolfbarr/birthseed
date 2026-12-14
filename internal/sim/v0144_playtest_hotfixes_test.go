@@ -4,11 +4,11 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/statsdb"
-	"worldline/internal/systems/household"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/statsdb"
+	"birthseed/internal/systems/household"
 )
 
 func TestV0144PlaytestHotfixesSimContracts(t *testing.T) {

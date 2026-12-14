@@ -25,7 +25,7 @@ func TestRunGeneratesBalanceDocument(t *testing.T) {
 	doc := string(raw)
 
 	required := []string{
-		"# Worldline Balance Curves & Ceilings",
+		"# Birthseed Balance Curves & Ceilings",
 		"xychart-beta",
 		"## 1. Career Income Ceilings by City (USD)",
 		"## 2. Living Costs vs Net Income by City & Lifestyle",
@@ -61,7 +61,7 @@ func TestRunInvalidFlagReturnsTwo(t *testing.T) {
 }
 
 func TestCurveHelpersBoundsAndMonotonicity(t *testing.T) {
-	// Education curve monotonicity & calibrated UNESCO/OECD speeds (never capping at 100 in high school).
+	// Education curve monotonicity & calibrated OECD/Eurostat speeds (never capping at 100 in high school).
 	if got := simulateEducation(18, "passive"); got < 24.0 || got > 28.0 {
 		t.Fatalf("expected passive age-18 education ~25.9, got %.2f", got)
 	}

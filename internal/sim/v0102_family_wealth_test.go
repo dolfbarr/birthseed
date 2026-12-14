@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 func TestV0102BirthFamilyWealthCareersTrustsAndChildCareCommand(t *testing.T) {

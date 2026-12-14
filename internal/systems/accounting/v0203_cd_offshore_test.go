@@ -3,9 +3,9 @@ package accounting_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/accounting"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/accounting"
 )
 
 func TestV0203FixedDepositsMaturityRedenomAndOffshoreYieldConservation(t *testing.T) {

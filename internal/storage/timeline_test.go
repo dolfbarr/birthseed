@@ -2,6 +2,7 @@ package storage_test
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -12,8 +13,8 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"worldline/internal/kernel"
-	"worldline/internal/storage"
+	"birthseed/internal/kernel"
+	"birthseed/internal/storage"
 )
 
 func TestTimelineStoreForkLineageIsolationAndAsyncKeyframes(t *testing.T) {
@@ -486,5 +487,47 @@ func TestFlushAsyncKeyframesListTimelinesAndChronicleLimit(t *testing.T) {
 	latest2, err := store.QueryChronicle(ctx, "root", 2)
 	if err != nil || len(latest2) != 2 || latest2[0].Seq != 4 || latest2[1].Seq != 5 {
 		t.Fatalf("expected latest 2 entries [4, 5], got %+v err=%v", latest2, err)
+	}
+}
+
+func TestTimelineStoreURIEscapingAndDecompressGzipCap(t *testing.T) {
+	t.Parallel()
+
+	// 1. SQLite URI special characters (?, #, %) in directory name must not hijack writer DSN (?mode=ro).
+	trickyDir := filepath.Join(t.TempDir(), "save?mode=ro#frag%25dir")
+	ctx := context.Background()
+	store, err := storage.OpenTimelineStore(ctx, trickyDir)
+	if err != nil {
+		t.Fatalf("OpenTimelineStore tricky URI dir: %v", err)
+	}
+	defer func() { _ = store.Close() }()
+
+	if err := store.CreateTimeline(ctx, storage.TimelineMeta{
+		ID:          "root",
+		Name:        "Root",
+		Seed:        7,
+		PackSimHash: "h1",
+		Packs:       []string{"core"},
+	}, []byte(`{"tick":0}`)); err != nil {
+		t.Fatalf("CreateTimeline inside tricky URI dir failed: %v", err)
+	}
+
+	// 2. Gzip stream expanding beyond MaxDecompressedSnapshotBytes must fail cleanly.
+	var gzBuf bytes.Buffer
+	gw, err := gzip.NewWriterLevel(&gzBuf, gzip.BestSpeed)
+	if err != nil {
+		t.Fatalf("gzip writer: %v", err)
+	}
+	zeroChunk := make([]byte, 1<<20)
+	for i := 0; i <= storage.MaxDecompressedSnapshotBytes/(1<<20); i++ {
+		if _, err := gw.Write(zeroChunk); err != nil {
+			t.Fatalf("gzip write chunk %d: %v", i, err)
+		}
+	}
+	if err := gw.Close(); err != nil {
+		t.Fatalf("gzip close: %v", err)
+	}
+	if _, err := storage.DecompressGzip(gzBuf.Bytes()); !errors.Is(err, storage.ErrSnapshotTooLarge) {
+		t.Fatalf("expected ErrSnapshotTooLarge on oversized gzip payload, got %v", err)
 	}
 }

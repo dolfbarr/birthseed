@@ -57,12 +57,16 @@ strings:
     text: "Город рождения (Песочница)"
   ui.launch.hint:
     text: "[Клик / Tab] Режим · [↑/↓] Город · [R/К] Новый сид · [L/Д] EN/RU · [Enter] Начать"
+  ui.launch.disclaimer:
+    text: "Художественная симуляция (18+) · Не является проф. консультацией · См. --licenses"
   ui.too_small.title:
     text: "Окно терминала слишком мало"
   ui.too_small.body:
     text: "Увеличьте размер минимум до 80x24 (сейчас {{.W}}x{{.H}})."
   ui.help.title:
-    text: "WORLDLINE — Управление и справка"
+    text: "BIRTHSEED — Управление и справка"
+  ui.help.disclaimer:
+    text: "Отказ от ответственности (18+): Birthseed — художественная симуляция. Все компании, персонажи и события вымышлены. Налоговые, правовые, миграционные, финансовые и медицинские расчёты являются упрощёнными игровыми моделями и не являются профессиональной консультацией. Подробности лицензий: --licenses."
   ui.help.footer:
     text: "Нажмите [?] или [Esc] для закрытия · Горячие клавиши ЙЦУКЕН работают"
   ui.preview.title:
@@ -222,7 +226,7 @@ strings:
   ui.status.incarcerated:
     text: "ТЮРЬМА"
   ui.globalsearch.title:
-    text: "Города мира"
+    text: "Страны и территории (ISO 3166-1)"
   ui.globalsearch.placeholder:
     text: "Введите город, страну или ISO3 (RU/EN)..."
   ui.globalsearch.empty:

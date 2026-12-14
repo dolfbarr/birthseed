@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/statsdb"
-	"worldline/internal/storage"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/statsdb"
+	"birthseed/internal/storage"
 )
 
 func TestV081Full186CountryCultureNationalityAndCore6BirthParity(t *testing.T) {

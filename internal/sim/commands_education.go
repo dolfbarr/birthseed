@@ -7,10 +7,10 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
-	"worldline/internal/statsdb"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
+	"birthseed/internal/statsdb"
 )
 
 // v0.6/v0.8 Structured Education, Child Schooling, Active Job-Search & Tiered Campaign commands.

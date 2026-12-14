@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 func v0142EmployActorAtCitySector(t *testing.T, eng *sim.Engine, cityID kernel.EntityID, sectorID, roleDefID, remoteTier string, rung, tenureMo int, perf float64) kernel.EntityID {

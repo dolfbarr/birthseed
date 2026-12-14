@@ -11,9 +11,9 @@ import (
 func TestRenderANSIToSVGAndRunSVGOnly(t *testing.T) {
 	t.Parallel()
 
-	sample := "\x1b[1;38;2;56;189;248;48;2;15;23;42mWORLDLINE\x1b[0m \x1b[2;4;38;5;244mПульт\x1b[0m \x1b[7;32m▁▂▃▄▅▆▇█\x1b[0m\n\x1b[91;100mAlert\x1b[22;24;27;39;49m"
+	sample := "\x1b[1;38;2;56;189;248;48;2;15;23;42mBIRTHSEED\x1b[0m \x1b[2;4;38;5;244mПульт\x1b[0m \x1b[7;32m▁▂▃▄▅▆▇█\x1b[0m\n\x1b[91;100mAlert\x1b[22;24;27;39;49m"
 	svg := RenderANSIToSVG(sample, "test-title", 40, 4)
-	if !strings.HasPrefix(svg, "<svg ") || !strings.Contains(svg, "WORLDLINE") || !strings.Contains(svg, "Пульт") || !strings.Contains(svg, "▁▂▃▄▅▆▇█") {
+	if !strings.HasPrefix(svg, "<svg ") || !strings.Contains(svg, "BIRTHSEED") || !strings.Contains(svg, "Пульт") || !strings.Contains(svg, "▁▂▃▄▅▆▇█") {
 		t.Fatalf("invalid rendered SVG:\n%s", svg)
 	}
 	if strings.Contains(svg, "\x1b[") {

@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
-	"worldline/internal/statsdb"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
+	"birthseed/internal/statsdb"
 )
 
 // Canonical v0.11.2 Hobbies, Youth Teams & Pro Pathways command types.

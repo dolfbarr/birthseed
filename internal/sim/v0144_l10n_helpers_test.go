@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func TestV0144SimL10nHelpersAndCoverageBranches(t *testing.T) {

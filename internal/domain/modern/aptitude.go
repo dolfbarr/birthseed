@@ -4,7 +4,7 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Canonical congenital talents, physical conditions, and fortune archetypes (v0.5).

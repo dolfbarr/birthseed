@@ -9,11 +9,11 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/tui"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/tui"
 )
 
 func buildRichBookTestModel(t *testing.T, lang string) (*tui.Model, []kernel.ChronicleEntry) {
@@ -164,8 +164,8 @@ func TestV0181MemoirReaderViewportsSaveAndEndScreen(t *testing.T) {
 					t.Fatalf("MemoirReader %s %dx%d line %d width %d > %d: %q", lang, w, h, li, cw, w, fl)
 				}
 			}
-			if !strings.Contains(plain, "WORLDLINE") {
-				t.Fatalf("expected WORLDLINE modal header in %s %dx%d", lang, w, h)
+			if !strings.Contains(plain, "BIRTHSEED") {
+				t.Fatalf("expected BIRTHSEED modal header in %s %dx%d", lang, w, h)
 			}
 		}
 	}

@@ -5,7 +5,7 @@ import (
 	"math"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Offense tiers and identifiers (T1–T3, CRIME_JUSTICE_HAZARDS_SPEC §1.2).

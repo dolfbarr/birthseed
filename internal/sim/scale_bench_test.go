@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/storage"
-	"worldline/internal/systems/macro"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/storage"
+	"birthseed/internal/systems/macro"
 )
 
 // BenchmarkScale100RegionsWithSQLite validates the Day-1 scaling target (< 10ms/tick) with:

@@ -5,7 +5,7 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // ResidentialTierSpec defines shelter cost, physical size, household capacity, and credit requirements per residential tier.

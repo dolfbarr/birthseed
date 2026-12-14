@@ -4,7 +4,7 @@ import (
 	"math"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // MilestoneBirthdayAges lists chronological life milestones that trigger reflection and celebration beats.

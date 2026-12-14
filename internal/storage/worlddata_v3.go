@@ -635,7 +635,7 @@ func WriteWorldDataSQLiteV3(ctx context.Context, dbPath string, bundle WorldData
 	tmpPath := dbPath + ".tmp"
 	_ = os.Remove(tmpPath)
 
-	dsn := fmt.Sprintf("file:%s?_pragma=journal_mode(DELETE)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)", tmpPath)
+	dsn := sqliteFileURI(tmpPath, "_pragma=journal_mode(DELETE)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)")
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return fmt.Errorf("open temp worlddata sqlite: %w", err)

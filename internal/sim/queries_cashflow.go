@@ -3,9 +3,9 @@ package sim
 import (
 	"math"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/household"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/household"
 )
 
 // CashflowLine projects one normalized itemized monthly inflow/outflow row in residence currency.

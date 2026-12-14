@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
 )
 
 // v0.21.3 two-phase command identifiers (Bucket List, Civil Lawsuits & Granular Mental Health).

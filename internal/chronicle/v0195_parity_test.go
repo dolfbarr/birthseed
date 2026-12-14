@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/chronicle"
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
+	"birthseed/internal/chronicle"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
 )
 
 func TestV0195WorldNewsExclusionAndPersonalRetention(t *testing.T) {

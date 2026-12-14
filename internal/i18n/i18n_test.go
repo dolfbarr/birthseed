@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"worldline/internal/i18n"
+	"birthseed/internal/i18n"
 )
 
 func TestCLDRPluralCategoriesAndRendering(t *testing.T) {

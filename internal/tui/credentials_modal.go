@@ -8,8 +8,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 // OpenCredentialsModal opens the dedicated Surface 2 modal for Statutory Licenses,

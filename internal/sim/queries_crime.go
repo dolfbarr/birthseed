@@ -5,8 +5,8 @@ import (
 	"math"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 // OffenseRowView projects one T1–T3 criminal operation for Crime & Legal UI surfaces.

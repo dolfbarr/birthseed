@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/systems/household"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/systems/household"
 )
 
 // TestPostRedenominationWageAndOpportunityScaling guards against the Lagos millionaire bug:
@@ -98,7 +98,7 @@ func TestRunLoggerRecordsCommandsRedenomAndDeath(t *testing.T) {
 	t.Parallel()
 
 	// Verify file open/close helper and DefaultRunLogPath.
-	if p := sim.DefaultRunLogPath(); !strings.HasSuffix(p, filepath.Join("worldline", "logs", "latest.log")) {
+	if p := sim.DefaultRunLogPath(); !strings.HasSuffix(p, filepath.Join("birthseed", "logs", "latest.log")) {
 		t.Fatalf("unexpected default log path: %q", p)
 	}
 	logFile := filepath.Join(t.TempDir(), "sub", "run.log")
@@ -225,5 +225,53 @@ func TestRunLoggerLogsLayoffInterruptAndResolution(t *testing.T) {
 		if !strings.Contains(out, needle) {
 			t.Errorf("run log missing %q:\n%s", needle, out)
 		}
+	}
+}
+
+func TestLegacyDataDirAndNonDestructiveMigration(t *testing.T) {
+	xdg := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", xdg)
+	if got := sim.DefaultDataDir(); got != filepath.Join(xdg, "birthseed") {
+		t.Fatalf("DefaultDataDir=%q", got)
+	}
+	if got := sim.LegacyDefaultDataDir(); got != filepath.Join(xdg, "worldline") {
+		t.Fatalf("LegacyDefaultDataDir=%q", got)
+	}
+
+	legacyDir := filepath.Join(xdg, "worldline")
+	primaryDir := filepath.Join(xdg, "birthseed")
+	legacyDB := filepath.Join(legacyDir, "state", "timelines.sqlite")
+	legacyWAL := legacyDB + "-wal"
+	if err := os.MkdirAll(filepath.Dir(legacyDB), 0o750); err != nil {
+		t.Fatalf("mkdir legacy: %v", err)
+	}
+	wantDB := []byte("sqlite-legacy-db-bytes")
+	wantWAL := []byte("sqlite-legacy-wal-bytes")
+	if err := os.WriteFile(legacyDB, wantDB, 0o600); err != nil {
+		t.Fatalf("write legacy db: %v", err)
+	}
+	if err := os.WriteFile(legacyWAL, wantWAL, 0o600); err != nil {
+		t.Fatalf("write legacy wal: %v", err)
+	}
+
+	migrated, err := sim.MigrateLegacyTimelineStoreIfNeeded(primaryDir, legacyDir)
+	if err != nil || !migrated {
+		t.Fatalf("expected initial migration true, got migrated=%v err=%v", migrated, err)
+	}
+	gotDB, err := os.ReadFile(filepath.Join(primaryDir, "state", "timelines.sqlite"))
+	if err != nil || !bytes.Equal(gotDB, wantDB) {
+		t.Fatalf("migrated db mismatch: err=%v len=%d", err, len(gotDB))
+	}
+	gotWAL, err := os.ReadFile(filepath.Join(primaryDir, "state", "timelines.sqlite-wal"))
+	if err != nil || !bytes.Equal(gotWAL, wantWAL) {
+		t.Fatalf("migrated wal mismatch: err=%v len=%d", err, len(gotWAL))
+	}
+	// Legacy files stay intact and untouched.
+	if stillLeg, err := os.ReadFile(legacyDB); err != nil || !bytes.Equal(stillLeg, wantDB) {
+		t.Fatalf("legacy db should remain unmodified: err=%v", err)
+	}
+	// Running migration again must be a no-op because primary now exists.
+	if migratedAgain, err := sim.MigrateLegacyTimelineStoreIfNeeded(primaryDir, legacyDir); err != nil || migratedAgain {
+		t.Fatalf("expected second migration false/nil, got %v err=%v", migratedAgain, err)
 	}
 }

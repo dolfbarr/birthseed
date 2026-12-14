@@ -5,13 +5,13 @@ import (
 	"testing"
 	"unicode"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n/rumorph"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/statsdb"
-	"worldline/internal/storage"
-	"worldline/packs"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n/rumorph"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/statsdb"
+	"birthseed/internal/storage"
+	"birthseed/packs"
 )
 
 func TestAll186CountriesEthnicityCoverage(t *testing.T) {

@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
 )
 
 const (
@@ -101,6 +101,15 @@ type WorldDataSyncWeightGroup struct {
 	SumBPS   int
 }
 
+// WorldDataSyncAttribution carries license and provenance metadata for commercial-compliance gating.
+type WorldDataSyncAttribution struct {
+	SourceID string
+	Name     string
+	License  string
+	URL      string
+	Citation string
+}
+
 // WorldDataSyncSnapshot carries Schema v3 tables into packs without violating storage_isolation.
 type WorldDataSyncSnapshot struct {
 	SchemaVersion        int
@@ -110,6 +119,7 @@ type WorldDataSyncSnapshot struct {
 	Cities               []WorldDataSyncCity
 	WeightGroups         []WorldDataSyncWeightGroup
 	AttributionSourceIDs []string
+	Attributions         []WorldDataSyncAttribution
 }
 
 // CheckWithWorldData runs Check(b) plus the 5-stage Zero-Drift Sync Guard against Schema v3 worlddata.
@@ -409,25 +419,103 @@ func checkSyncV3Invariants(snap WorldDataSyncSnapshot) []string {
 	if len(snap.AttributionSourceIDs) < 15 {
 		errs = append(errs, fmt.Sprintf("expected >= 15 license-clean data_attributions, got %d", len(snap.AttributionSourceIDs)))
 	}
-	hasPew, hasWVS, hasWHO := false, false, false
+	if len(snap.Attributions) < 15 {
+		errs = append(errs, fmt.Sprintf("expected >= 15 licensed attribution records, got %d", len(snap.Attributions)))
+	}
 	for _, src := range snap.AttributionSourceIDs {
-		low := strings.ToLower(src)
-		if strings.Contains(low, "emdat") || strings.Contains(low, "em-dat") || strings.Contains(low, "swiss") {
-			errs = append(errs, fmt.Sprintf("prohibited non-commercial/proprietary attribution source_id %q", src))
-		}
-		switch low {
-		case "pew_grl":
-			hasPew = true
-		case "wvs_wave7":
-			hasWVS = true
-		case "who_gisah":
-			hasWHO = true
+		if tok := findBannedAttributionToken(src); tok != "" {
+			errs = append(errs, fmt.Sprintf("prohibited non-commercial/proprietary attribution source_id %q (matched %q)", src, tok))
 		}
 	}
-	if !hasPew || !hasWVS || !hasWHO {
-		errs = append(errs, fmt.Sprintf("missing mandatory open-data attributions pew_grl=%v wvs_wave7=%v who_gisah=%v", hasPew, hasWVS, hasWHO))
+	hasWB, hasWPP, hasILO, hasOECD := false, false, false, false
+	for _, attr := range snap.Attributions {
+		if !isApprovedCommercialLicense(attr.License) {
+			errs = append(errs, fmt.Sprintf("attribution %q carries unapproved/non-commercial license %q", attr.SourceID, attr.License))
+		}
+		meta := attr.SourceID + " " + attr.Name + " " + attr.License + " " + attr.URL + " " + attr.Citation
+		if tok := findBannedAttributionToken(meta); tok != "" {
+			errs = append(errs, fmt.Sprintf("prohibited non-commercial/proprietary attribution %q (matched %q)", attr.SourceID, tok))
+		}
+		switch strings.ToLower(strings.TrimSpace(attr.SourceID)) {
+		case "worldbank_v2":
+			hasWB = true
+		case "un_wpp_2024":
+			hasWPP = true
+		case "ilostat":
+			hasILO = true
+		case "oecd_sdmx":
+			hasOECD = true
+		}
+	}
+	if !hasWB || !hasWPP || !hasILO || !hasOECD {
+		errs = append(errs, fmt.Sprintf("missing required clean-room baseline attributions worldbank_v2=%v un_wpp_2024=%v ilostat=%v oecd_sdmx=%v",
+			hasWB, hasWPP, hasILO, hasOECD))
 	}
 	return errs
+}
+
+var approvedCommercialLicenses = map[string]bool{
+	"Public Domain": true,
+	"CC0":           true,
+	"CC BY 3.0 IGO": true,
+	"CC BY 4.0":     true,
+	"CC BY":         true,
+}
+
+func isApprovedCommercialLicense(license string) bool {
+	trimmed := strings.TrimSpace(license)
+	if trimmed == "" {
+		return false
+	}
+	low := strings.ToLower(trimmed)
+	for _, bad := range []string{
+		"by-nc", "-nc", "nc-", "non-commercial", "noncommercial",
+		"by-sa", "sharealike", "share-alike",
+		"by-nd", "noders", "no-derivatives",
+		"all rights reserved", "proprietary", "scientific use", "open access terms",
+	} {
+		if strings.Contains(low, bad) {
+			return false
+		}
+	}
+	parts := strings.Split(trimmed, "/")
+	if len(parts) == 0 {
+		return false
+	}
+	for _, part := range parts {
+		if !approvedCommercialLicenses[strings.TrimSpace(part)] {
+			return false
+		}
+	}
+	return true
+}
+
+func findBannedAttributionToken(text string) string {
+	low := strings.ToLower(strings.TrimSpace(text))
+	if low == "" {
+		return ""
+	}
+	for _, bad := range []string{
+		"non-commercial", "noncommercial", "by-nc", "by-sa", "by-nd",
+		"-nc-", "_nc_", "emdat", "em-dat", "swiss",
+		"ilga", "equaldex", "wvs", "pew", "williams",
+		"who_gisah", "who_gho", "unesco_uis", "unodc", "bis_opendata",
+		"v_dem", "v-dem", "ef_epi", "world_prison", "world_policy",
+		"ethnologue", "human dignity",
+	} {
+		if strings.Contains(low, bad) {
+			return bad
+		}
+	}
+	tokens := strings.FieldsFunc(low, func(r rune) bool {
+		return (r < 'a' || r > 'z') && (r < '0' || r > '9')
+	})
+	for _, tok := range tokens {
+		if tok == "nc" {
+			return "nc"
+		}
+	}
+	return ""
 }
 
 func checkSyncMNCFootprintCities(b *LoadedBundle, cityByID map[string]WorldDataSyncCity) []string {

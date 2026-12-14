@@ -8,11 +8,11 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/statsdb"
-	"worldline/internal/storage"
-	"worldline/packs"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/statsdb"
+	"birthseed/internal/storage"
+	"birthseed/packs"
 )
 
 // BuildFullWorldDataBundleV3 builds the canonical 186-country, 1,116-city Schema v3 bundle
@@ -495,8 +495,16 @@ func BuildPackSyncSnapshot(b storage.WorldDataBundleV3, expectedDigest string) p
 	}
 
 	attrIDs := make([]string, 0, len(b.Attributions))
+	syncAttrs := make([]packs.WorldDataSyncAttribution, 0, len(b.Attributions))
 	for _, a := range b.Attributions {
 		attrIDs = append(attrIDs, a.SourceID)
+		syncAttrs = append(syncAttrs, packs.WorldDataSyncAttribution{
+			SourceID: a.SourceID,
+			Name:     a.Name,
+			License:  a.License,
+			URL:      a.URL,
+			Citation: a.Citation,
+		})
 	}
 	digest := b.SchemaDigest
 	if digest == "" {
@@ -510,6 +518,7 @@ func BuildPackSyncSnapshot(b storage.WorldDataBundleV3, expectedDigest string) p
 		Cities:               syncCities,
 		WeightGroups:         collectSyncWeightGroups(b.Refs),
 		AttributionSourceIDs: attrIDs,
+		Attributions:         syncAttrs,
 	}
 }
 

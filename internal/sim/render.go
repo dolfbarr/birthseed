@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
 )
 
 // RenderTextRef recursively resolves a language-agnostic kernel.TextRef into localized copy for lang.

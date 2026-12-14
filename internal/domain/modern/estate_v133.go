@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Canonical v0.13.3 will presets, forced heirship regimes, custody tags, term-life constants, and storylet IDs.
@@ -664,7 +664,7 @@ func TermLifeFaceAmount(tier string, scaledMonthlyMedianWage kernel.Amount) kern
 	return amt
 }
 
-// ComputeTermLifeMonthlyPremium returns actuarial monthly term-life premium calibrated to WHO/SOA mortality bands.
+// ComputeTermLifeMonthlyPremium returns actuarial monthly term-life premium calibrated to UN WPP / SOA mortality bands.
 func ComputeTermLifeMonthlyPremium(faceLocal kernel.Amount, ageYears int, smoker, chronicUncontrolled bool) kernel.Amount {
 	if faceLocal <= 0 {
 		return 0

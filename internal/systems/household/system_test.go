@@ -3,9 +3,9 @@ package household_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/household"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/household"
 )
 
 func TestHouseholdBandwidthBurnoutBankruptcyVisibilityAndAging(t *testing.T) {
@@ -352,7 +352,7 @@ func TestHouseholdSoftCapSchoolingAndChildhoodTalentDiscovery(t *testing.T) {
 func TestHouseholdPerCountrySchoolEnrollmentDegreesAndChildUni(t *testing.T) {
 	t.Parallel()
 
-	// 1. Verify UNESCO per-country disparity across 200 simulated Age-6 rolls: Germany >> Nigeria low-income.
+	// 1. Verify per-country schooling disparity across 120 simulated Age-6 rolls: Germany >> Nigeria low-income.
 	runEnrollmentCohort := func(primaryRate, childLab float64, wealthTier, plan string) int {
 		enrolled := 0
 		for seed := uint64(1); seed <= 120; seed++ {
@@ -390,7 +390,7 @@ func TestHouseholdPerCountrySchoolEnrollmentDegreesAndChildUni(t *testing.T) {
 	ngaLowEnrolled := runEnrollmentCohort(0.68, 0.31, "bottom", modern.ChildSchoolPublic)
 	ngaPrivateEnrolled := runEnrollmentCohort(0.68, 0.31, "bottom", modern.ChildSchoolPrivate)
 	if deuEnrolled < 110 || ngaLowEnrolled > 85 || ngaLowEnrolled < 20 || ngaPrivateEnrolled <= ngaLowEnrolled+15 {
-		t.Fatalf("unexpected UNESCO enrollment rates out of 120: deu=%d ngaLow=%d ngaPriv=%d",
+		t.Fatalf("unexpected schooling enrollment rates out of 120: deu=%d ngaLow=%d ngaPriv=%d",
 			deuEnrolled, ngaLowEnrolled, ngaPrivateEnrolled)
 	}
 

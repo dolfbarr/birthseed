@@ -3,7 +3,7 @@ package tui
 import (
 	tea "github.com/charmbracelet/bubbletea"
 
-	"worldline/internal/tui/kit"
+	"birthseed/internal/tui/kit"
 )
 
 // PaneHit describes a clickable line band inside a scrollable pane in pre-scroll content line coordinates.

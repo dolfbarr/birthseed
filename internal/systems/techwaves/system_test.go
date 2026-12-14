@@ -3,9 +3,9 @@ package techwaves_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/techwaves"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/techwaves"
 )
 
 func TestTechWavesProgressionSectorShiftsLongevityAndDeterminism(t *testing.T) {

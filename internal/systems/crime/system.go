@@ -5,8 +5,8 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 // System handles illicit heat decay, solo underground rackets, delayed T2/T3 investigations,

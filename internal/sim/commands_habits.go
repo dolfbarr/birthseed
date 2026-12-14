@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
 )
 
 // Canonical v0.11.1 Habits, Cessation & Youth Conduct command types.
@@ -559,7 +559,7 @@ func (e *Engine) resolveHabitCraving(ctx *kernel.TickContext, storyletID, choice
 	}
 
 	if choiceID == "give_in_lapse" {
-		revert(-6.0)
+		revert(0.0)
 		return
 	}
 
@@ -747,9 +747,9 @@ func (e *Engine) formatHabitInterruptEffects(lang, storyletID, choiceID string) 
 	if kind, ok := modern.HabitKindFromCravingStorylet(storyletID); ok {
 		if choiceID == "give_in_lapse" {
 			if ru {
-				return "Стресс -6 · Гарантированный срыв (сброс серии трезвости)"
+				return "Гарантированный срыв (сброс серии трезвости)"
 			}
-			return "Stress -6 · Guaranteed relapse (resets sobriety streak)"
+			return "Guaranteed relapse (resets sobriety streak)"
 		}
 		actor := e.State.Entities.Get(e.State.ActiveActorID)
 		if actor == nil {

@@ -3,9 +3,9 @@ package crime_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/crime"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/crime"
 )
 
 func TestCrimeSystemSyndicateRacketsTributeBribesInformantsAndEvents(t *testing.T) {

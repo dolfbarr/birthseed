@@ -3,9 +3,9 @@ package events_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/events"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/events"
 )
 
 func TestV0210QBNPredicatesWeightedCompetitionAndExtendedHooks(t *testing.T) {

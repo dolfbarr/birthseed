@@ -12,19 +12,31 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
 	_ "modernc.org/sqlite" // Pure-Go SQLite driver (zero CGO)
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
+
+// MaxDecompressedSnapshotBytes caps single decompressed snapshot payloads (64 MiB).
+const MaxDecompressedSnapshotBytes = 64 << 20
 
 var (
 	ErrTimelineNotFound = errors.New("storage: timeline not found")
 	ErrKeyframeNotFound = errors.New("storage: keyframe not found")
 	ErrPackHashMismatch = errors.New("storage: timeline pack_sim_hash mismatch")
+	ErrSnapshotTooLarge = errors.New("storage: decompressed snapshot exceeds maximum size")
 )
+
+var sqliteURIPathEscaper = strings.NewReplacer("%", "%25", "?", "%3F", "#", "%23")
+
+func sqliteFileURI(dbPath, query string) string {
+	escaped := sqliteURIPathEscaper.Replace(filepath.ToSlash(filepath.Clean(dbPath)))
+	return "file:" + escaped + "?" + query
+}
 
 // TimelineMeta describes one node in the Git-like branching timeline tree.
 type TimelineMeta struct {
@@ -103,9 +115,9 @@ func OpenTimelineStore(ctx context.Context, dataDir string) (*TimelineStore, err
 		applyBtrfsNoCOW(stateDir)
 	}
 
-	writerDSN := fmt.Sprintf(
-		"file:%s?_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)&_pragma=journal_size_limit(67108864)",
+	writerDSN := sqliteFileURI(
 		dbPath,
+		"_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)&_pragma=journal_size_limit(67108864)",
 	)
 	writer, err := sql.Open("sqlite", writerDSN)
 	if err != nil {
@@ -119,9 +131,9 @@ func OpenTimelineStore(ctx context.Context, dataDir string) (*TimelineStore, err
 		return nil, err
 	}
 
-	readerDSN := fmt.Sprintf(
-		"file:%s?mode=ro&_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)",
+	readerDSN := sqliteFileURI(
 		dbPath,
+		"mode=ro&_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)",
 	)
 	reader, err := sql.Open("sqlite", readerDSN)
 	if err != nil {
@@ -780,9 +792,12 @@ func decompressGzip(gz []byte) ([]byte, error) {
 		return nil, fmt.Errorf("init gzip reader: %w", err)
 	}
 	defer func() { _ = gr.Close() }()
-	out, err := io.ReadAll(gr)
+	out, err := io.ReadAll(io.LimitReader(gr, MaxDecompressedSnapshotBytes+1))
 	if err != nil {
 		return nil, fmt.Errorf("gzip read: %w", err)
+	}
+	if int64(len(out)) > MaxDecompressedSnapshotBytes {
+		return nil, fmt.Errorf("%w: exceeds %d bytes", ErrSnapshotTooLarge, MaxDecompressedSnapshotBytes)
 	}
 	return out, nil
 }

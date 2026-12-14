@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func TestCivic186CountryMatrixAndHydration(t *testing.T) {
@@ -32,7 +32,7 @@ func TestCivic186CountryMatrixAndHydration(t *testing.T) {
 		}
 	}
 
-	// Verify representative anchors across all 5 V-Dem archetypes + semi-constitutional hybrid.
+	// Verify representative anchors across all 5 civic archetypes + semi-constitutional hybrid.
 	cases := []struct {
 		iso       string
 		track     string

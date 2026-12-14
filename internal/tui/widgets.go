@@ -9,8 +9,8 @@ import (
 	"github.com/charmbracelet/lipgloss/tree"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/sim/wire"
-	"worldline/internal/tui/kit"
+	"birthseed/internal/sim/wire"
+	"birthseed/internal/tui/kit"
 )
 
 // NewBorderlessTable renders a borderless structured data table using lipgloss/table with header divider only.

@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Canonical English proficiency tiers (EF EPI 2024 + official status) and visa criminal strictness tiers.
+// Canonical English proficiency tiers (CIA World Factbook / Unicode CLDR / Eurostat edat_aes_l21 / OECD) and visa criminal strictness tiers.
 const (
 	EnglishTierHigh     = "high"
 	EnglishTierModerate = "moderate"
@@ -107,7 +107,7 @@ func AllGlobalMacroLanguages() []string {
 	return out
 }
 
-// CountryLanguageProfile stores deterministic national language(s), EF EPI English tier, and visa criminal strictness.
+// CountryLanguageProfile stores deterministic national language(s), English proficiency tier, and visa criminal strictness.
 type CountryLanguageProfile struct {
 	PrimaryLangs           []string
 	EnglishTier            string
@@ -360,7 +360,7 @@ func init() {
 	}
 }
 
-// CountryLanguageProfileForISO returns deterministic national languages, EF EPI tier, and visa criminal strictness.
+// CountryLanguageProfileForISO returns deterministic national languages, English tier, and visa criminal strictness.
 func CountryLanguageProfileForISO(iso3 string) CountryLanguageProfile {
 	if prof, ok := countryLanguageCache[iso3]; ok {
 		return prof
@@ -395,7 +395,7 @@ func LanguagesMatch(a, b string) bool {
 	return bcms(isoA) && bcms(isoB)
 }
 
-// TargetAge18EnglishBaseline returns expected age-18 English fluency [0..100] from country EF EPI tier, INT, and schooling.
+// TargetAge18EnglishBaseline returns expected age-18 English fluency [0..100] from country English tier, INT, and schooling.
 func TargetAge18EnglishBaseline(iso3 string, innateINT int, schoolPlan string) float64 {
 	prof := CountryLanguageProfileForISO(iso3)
 	if slices.Contains(prof.PrimaryLangs, LangEnglish) {

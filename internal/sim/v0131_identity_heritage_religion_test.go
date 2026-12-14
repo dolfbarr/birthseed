@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/statsdb"
-	"worldline/internal/storage"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/statsdb"
+	"birthseed/internal/storage"
 )
 
 func TestAll186IdentityFamilyLawAndReligionAndEthnicityCoveredV131(t *testing.T) {
@@ -32,7 +32,7 @@ func TestAll186IdentityFamilyLawAndReligionAndEthnicityCoveredV131(t *testing.T)
 			t.Fatalf("missing IdentityFamilyLawFor(%s)", c.ISO3)
 		}
 		if law.SocialAcceptanceBand < 1 || law.SocialAcceptanceBand > 5 {
-			t.Fatalf("invalid GAI band on %s: %d", c.ISO3, law.SocialAcceptanceBand)
+			t.Fatalf("invalid acceptance band on %s: %d", c.ISO3, law.SocialAcceptanceBand)
 		}
 		switch law.UnionTier {
 		case modern.UnionMarriageEqual:

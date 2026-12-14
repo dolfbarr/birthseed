@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // AutopilotPreset configures the whole-character decision temperament overlay.

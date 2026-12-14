@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Canonical 5-tier 186-country Welfare & Social Safety Net classifications (v0.16.1, Triage A3).

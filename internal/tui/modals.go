@@ -9,11 +9,11 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/sim/wire"
-	"worldline/internal/tui/kit"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/sim/wire"
+	"birthseed/internal/tui/kit"
 )
 
 // RenderTooSmallGate renders the fullscreen guard whenever terminal dimensions are below 80x24.
@@ -74,7 +74,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	rightTop := m.Theme.Muted.Render(worldBadge) + "  " + m.Theme.Badge.Render(themeKey)
 	lines := []string{
 		m.Theme.JoinLeftRight(
-			m.Theme.Brand.Render("WORLDLINE")+"  "+m.Theme.PanelTitle.Render(m.tr("ui.launch.title")),
+			m.Theme.Brand.Render("BIRTHSEED")+"  "+m.Theme.PanelTitle.Render(m.tr("ui.launch.title")),
 			rightTop,
 			innerW,
 		),
@@ -462,6 +462,9 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		FitWidth(btnLine, innerW),
 		m.Theme.Footer.Render(FitWidth(hintText, innerW)),
 	)
+	if !compactH {
+		lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.launch.disclaimer"), innerW)))
+	}
 	if toast := m.effectiveToast(); !toast.IsEmpty() {
 		lines = append(lines, ClampLine(kit.RenderToastBanner(toast, innerW, m.Theme), innerW))
 	} else if m.StatusMsg != "" {

@@ -3,9 +3,9 @@ package business_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/business"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/business"
 )
 
 func TestBusinessLeversRivalReactionsValuationAndRentalVacancy(t *testing.T) {

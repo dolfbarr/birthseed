@@ -4,8 +4,8 @@ import (
 	"container/list"
 	"sync"
 
-	"worldline/internal/kernel"
-	"worldline/internal/storage"
+	"birthseed/internal/kernel"
+	"birthseed/internal/storage"
 )
 
 const defaultSnapshotCacheMaxBytes = 16 * 1024 * 1024 // 16 MiB compressed LRU cap

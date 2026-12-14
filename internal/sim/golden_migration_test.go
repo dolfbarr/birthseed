@@ -15,10 +15,10 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/chronicle"
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/chronicle"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 type goldenFixtureDigest struct {
@@ -420,7 +420,7 @@ func assertNoTemplateOrKeyLeak(t *testing.T, lang, path string, rv reflect.Value
 		}
 	case reflect.Struct:
 		rt := rv.Type()
-		if rt.PkgPath() == "worldline/internal/kernel" && rt.Name() == "TextRef" {
+		if rt.PkgPath() == "birthseed/internal/kernel" && rt.Name() == "TextRef" {
 			return // raw TextRef struct intentionally stores an unrendered Key alongside rendered siblings
 		}
 		for i := 0; i < rv.NumField(); i++ {

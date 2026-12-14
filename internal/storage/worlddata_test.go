@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/storage"
+	"birthseed/internal/storage"
 )
 
 func TestWorldDataStoreWriteReadImmutableAndSearch(t *testing.T) {
@@ -125,7 +125,7 @@ func TestDefaultFullEarthDatasetRoundTrip(t *testing.T) {
 
 	ctx := context.Background()
 	countries, cities, hist, attrs := storage.DefaultFullEarthDataset()
-	if len(countries) < 175 || len(cities) < 1050 || len(hist) < 200 || len(attrs) != 24 {
+	if len(countries) < 175 || len(cities) < 1050 || len(hist) < 200 || len(attrs) != 25 {
 		t.Fatalf("unexpected dataset sizes: countries=%d cities=%d hist=%d attrs=%d",
 			len(countries), len(cities), len(hist), len(attrs))
 	}
@@ -254,8 +254,12 @@ func TestV081UNWPPBirthCalibrationRegionClassifierAndTop15Cities(t *testing.T) {
 			cityByID["modern:city:tokyo"].SeismicAnnualProb, cityByID["world:city:usa_san_francisco"].SeismicAnnualProb, cityByID["modern:city:nyc"].SeismicAnnualProb)
 	}
 	if byISO["IDN"].HomicideRatePer100K > 1.0 || byISO["CHN"].HomicideRatePer100K > 1.0 || byISO["ZAF"].HomicideRatePer100K < 30.0 {
-		t.Fatalf("unexpected UNODC v3 homicide rates: IDN=%v CHN=%v ZAF=%v",
+		t.Fatalf("unexpected v3 homicide rates: IDN=%v CHN=%v ZAF=%v",
 			byISO["IDN"].HomicideRatePer100K, byISO["CHN"].HomicideRatePer100K, byISO["ZAF"].HomicideRatePer100K)
+	}
+	if !cityByID["world:city:cyp_nicosia"].IsCapital || cityByID["world:city:cyp_limassol"].IsCapital {
+		t.Fatalf("expected CYP capital to be world:city:cyp_nicosia, got nicosia=%v limassol=%v",
+			cityByID["world:city:cyp_nicosia"].IsCapital, cityByID["world:city:cyp_limassol"].IsCapital)
 	}
 	if byISO["IND"].ChildLabourRate > 0.06 || byISO["IND"].InformalEmpRate < 0.70 {
 		t.Fatalf("expected IND child labour <=0.06 and informal >=0.70, got child=%v informal=%v",

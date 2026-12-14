@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 // MobilityQuoteTarget abstracts an active KindCity/CountryComponent or a SimLODCity/Country

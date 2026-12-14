@@ -10,12 +10,12 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
-	"worldline/internal/statsdb"
-	"worldline/internal/systems/household"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
+	"birthseed/internal/statsdb"
+	"birthseed/internal/systems/household"
 )
 
 // HUDView is the top-bar projection consumed by TUI/Web/Godot clients.
@@ -182,7 +182,7 @@ type YouthConductView struct {
 	DisciplinaryStrikes int
 }
 
-// HealthSummaryView projects active WHO health, biological age, leave, sabbatical, habits, and pet telemetry.
+// HealthSummaryView projects active health, biological age, leave, sabbatical, habits, and pet telemetry.
 type HealthSummaryView struct {
 	HealthcareRegimeText    string
 	PaidSickTierText        string

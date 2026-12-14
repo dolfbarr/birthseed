@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
+	"birthseed/internal/domain/modern"
 )
 
 func TestAutopilotMonteCarloSmokeAndStrictEvaluation(t *testing.T) {

@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/sim/wire"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/sim/wire"
 )
 
 func v0112CheckPreviewParityAndApply(t *testing.T, eng *sim.Engine, cmdType string, payload any) sim.ActionPlan {

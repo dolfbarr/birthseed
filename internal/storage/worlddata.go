@@ -72,7 +72,7 @@ type WorldCountryRecord struct {
 	HousingOverburdenRate float64 `json:"housing_overburden_rate"`
 	InsurancePenetration  float64 `json:"insurance_penetration"`
 
-	// v3 UNODC / TI / WGI Crime & Governance.
+	// v3 Eurostat / FBI UCR & BJS / OECD / TI CPI / WGI Crime & Governance.
 	HomicideRatePer100K       float64 `json:"homicide_rate_per_100k"`
 	ViolentVictimizationRate  float64 `json:"violent_victimization_rate"`
 	PropertyVictimizationRate float64 `json:"property_victimization_rate"`
@@ -83,7 +83,7 @@ type WorldCountryRecord struct {
 	// v3 Education Completion.
 	UpperSecCompletionRate float64 `json:"upper_sec_completion_rate"`
 
-	// v3 WHO / UN WPP Epidemiology & Demographics.
+	// v3 UN DESA WPP 2024 / OECD Health / Eurostat / U.S. CDC Epidemiology & Demographics.
 	CMNNHazardMult    float64 `json:"cmnn_hazard_mult"`
 	NCDHazardMult     float64 `json:"ncd_hazard_mult"`
 	TobaccoPrev       float64 `json:"tobacco_prev"`
@@ -354,7 +354,7 @@ func OpenWorldDataStore(ctx context.Context, dbPath string) (*WorldDataStore, er
 	if _, err := os.Stat(dbPath); err != nil {
 		return nil, fmt.Errorf("stat worlddata %s: %w", dbPath, err)
 	}
-	dsn := fmt.Sprintf("file:%s?mode=ro&immutable=1&_pragma=temp_store(MEMORY)", dbPath)
+	dsn := sqliteFileURI(dbPath, "mode=ro&immutable=1&_pragma=temp_store(MEMORY)")
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("open immutable worlddata: %w", err)

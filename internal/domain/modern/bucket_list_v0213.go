@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Lifetime Bucket-List categories and player selection constraints (v0.21.3).

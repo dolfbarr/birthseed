@@ -4,8 +4,8 @@ import (
 	"math"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func setupHealthTestWorld(seed uint64) (*kernel.WorldState, *kernel.ComponentRegistry, kernel.EntityID, kernel.EntityID, kernel.EntityID) {
@@ -73,9 +73,9 @@ func TestGompertzMorbidityCohortLifeExpectancy(t *testing.T) {
 			}
 			simMean := totalYears / float64(cohortN)
 			diff := math.Abs(simMean - cSpec.le)
-			t.Logf("%s WHO e0=%.2fy simMean=%.2fy (diff=%+.2fy)", cSpec.iso, cSpec.le, simMean, simMean-cSpec.le)
+			t.Logf("%s WPP e0=%.2fy simMean=%.2fy (diff=%+.2fy)", cSpec.iso, cSpec.le, simMean, simMean-cSpec.le)
 			if diff > 1.5 {
-				t.Errorf("%s WHO cohort e0 mismatch (N=%d): simMean=%.2fy WHO=%.2fy (diff=%.2fy > 1.5y)",
+				t.Errorf("%s cohort e0 mismatch (N=%d): simMean=%.2fy target=%.2fy (diff=%.2fy > 1.5y)",
 					cSpec.iso, cohortN, simMean, cSpec.le, diff)
 			}
 		})

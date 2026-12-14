@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
 )
 
 // Canonical v0.11.0 Health, Wellness, Leave & Pet command types.
@@ -70,7 +70,7 @@ func (e *Engine) registerHealthCommands() {
 	e.RegisterCommand(CmdTrainPet, &trainPetHandler{eng: e})
 }
 
-// reconcileCountriesForHealthOnLoad backfills v0.11.0 WHO healthcare/morbidity metadata
+// reconcileCountriesForHealthOnLoad backfills v0.11.0 healthcare/morbidity metadata
 // onto legacy snapshots deterministically when missing on active or SimLOD countries.
 func (e *Engine) reconcileCountriesForHealthOnLoad(simVersion string) {
 	if e == nil || e.State == nil || e.State.Entities == nil {

@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"worldline/internal/storage"
+	"birthseed/internal/storage"
 )
 
 // BLSOccupationBand holds empirical 10th/50th/90th percentile annual wages (USD)

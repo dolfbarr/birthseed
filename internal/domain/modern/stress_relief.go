@@ -5,7 +5,7 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Stress relief saturation bounds and per-tick anti-exploit caps (v0.10.2).

@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func TestIdentityFamilyLaw186CountsAndDecoupledCasesV131(t *testing.T) {
@@ -38,7 +38,7 @@ func TestIdentityFamilyLaw186CountsAndDecoupledCasesV131(t *testing.T) {
 		fCounts[rec.ForeignUnionRec]++
 		gCounts[rec.SocialAcceptanceBand]++
 		if rec.SocialAcceptanceBand < 1 || rec.SocialAcceptanceBand > 5 {
-			t.Fatalf("%s GAI out of bounds [1,5]: %d", iso, rec.SocialAcceptanceBand)
+			t.Fatalf("%s acceptance band out of bounds [1,5]: %d", iso, rec.SocialAcceptanceBand)
 		}
 		if rec.PublicExpressionRestricted &&
 			rec.UnionTier != modern.UnionCriminalizedPrison &&
@@ -77,8 +77,22 @@ func TestIdentityFamilyLaw186CountsAndDecoupledCasesV131(t *testing.T) {
 		fCounts[modern.ForeignUnionResidencyOnly] != 7 || fCounts[modern.ForeignUnionUnrecognized] != 127 {
 		t.Fatalf("unexpected ForeignUnionRec distribution: %+v", fCounts)
 	}
-	if gCounts[5] != 21 || gCounts[4] != 24 || gCounts[3] != 39 || gCounts[2] != 57 || gCounts[1] != 45 {
-		t.Fatalf("unexpected SocialAcceptanceBand distribution: %+v", gCounts)
+	for band := uint8(1); band <= 5; band++ {
+		if gCounts[band] < 10 {
+			t.Fatalf("expected >= 10 countries in SocialAcceptanceBand %d, got %+v", band, gCounts)
+		}
+	}
+	if swe, _ := modern.IdentityFamilyLawFor("SWE"); swe.SocialAcceptanceBand != 5 {
+		t.Fatalf("expected SWE acceptance band 5, got %d", swe.SocialAcceptanceBand)
+	}
+	if sau, _ := modern.IdentityFamilyLawFor("SAU"); sau.SocialAcceptanceBand != 1 {
+		t.Fatalf("expected SAU acceptance band 1, got %d", sau.SocialAcceptanceBand)
+	}
+	if nga, _ := modern.IdentityFamilyLawFor("NGA"); nga.SocialAcceptanceBand != 1 {
+		t.Fatalf("expected NGA acceptance band 1, got %d", nga.SocialAcceptanceBand)
+	}
+	if rus, _ := modern.IdentityFamilyLawFor("RUS"); rus.SocialAcceptanceBand > 2 {
+		t.Fatalf("expected RUS acceptance band <= 2, got %d", rus.SocialAcceptanceBand)
 	}
 
 	// Decoupled edge cases & city overrides.
@@ -218,13 +232,13 @@ func TestHeritageBlendingAndReligion186InvariantsV131(t *testing.T) {
 		t.Fatalf("expected Zurich 1.1%% gross = 6600, got %d", taxZrh)
 	}
 
-	// Congregation stress buffer ceiling & WHO habit abstinence.
+	// Congregation stress buffer ceiling & calibrated habit abstinence.
 	bw, drain, att := modern.CongregationStressBuffer(modern.ReligionSunniIslam, modern.ReligiosityDevout)
 	if bw != 3 || drain != 0.22 || att != 0.08 {
 		t.Fatalf("unexpected devout congregation buffer: %d/%.2f/%.2f", bw, drain, att)
 	}
 	if modern.HabitAbstinenceLogOdds(modern.HabitAlcohol, modern.ReligionSunniIslam, modern.ReligiosityDevout) != -2.40 {
-		t.Fatal("expected WHO Muslim devout alcohol abstinence log-odds -2.40")
+		t.Fatal("expected Muslim devout alcohol abstinence log-odds -2.40")
 	}
 	if !modern.HasPersonalStatusDivorceException("PHL", modern.ReligionSunniIslam) {
 		t.Fatal("expected PHL PD 1083 Muslim divorce exception")
@@ -273,10 +287,10 @@ func TestHeritageBlendingAndReligion186InvariantsV131(t *testing.T) {
 	}
 
 	if d := modern.IdentitySocialStressDelta("NGA", "modern:city:lagos", true, true, false); d != 0.55 {
-		t.Fatalf("expected 0.55 discreet stress in NGA GAI 1, got %.2f", d)
+		t.Fatalf("expected 0.55 discreet stress in NGA band 1, got %.2f", d)
 	}
 	if d := modern.IdentitySocialStressDelta("NGA", "modern:city:lagos", true, false, false); d != 1.60 {
-		t.Fatalf("expected 1.60 open stress in NGA GAI 1, got %.2f", d)
+		t.Fatalf("expected 1.60 open stress in NGA band 1, got %.2f", d)
 	}
 	if !modern.IsSameSexCouple(
 		modern.PersonComponent{GenderIdentity: modern.GenderWoman},

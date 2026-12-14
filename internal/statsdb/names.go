@@ -3,7 +3,7 @@ package statsdb
 import (
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // GeneratedIdentity holds culturally authentic bilingual name and nationality fields.

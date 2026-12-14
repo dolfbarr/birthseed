@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func TestAllConscriptionPoliciesTierCountsAndBounds(t *testing.T) {

@@ -3,9 +3,9 @@ package agents_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/agents"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/agents"
 )
 
 func TestAgentsSystemBankruptcyCleanupBirthAndRedenomination(t *testing.T) {

@@ -1,6 +1,6 @@
 package modern
 
-import "worldline/internal/kernel"
+import "birthseed/internal/kernel"
 
 // ComputeCOLAGap returns trailing uncompensated consumer-price erosion since the last COLA baseline.
 func ComputeCOLAGap(currentCPI, lastCOLACPI float64) float64 {

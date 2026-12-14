@@ -4,9 +4,9 @@ import (
 	"math"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 func TestV0191LayoffEPLAndSectorVolatilitySync(t *testing.T) {

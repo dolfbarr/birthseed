@@ -7,9 +7,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/config"
-	"worldline/internal/sim"
-	"worldline/internal/tui/kit"
+	"birthseed/internal/config"
+	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 const autoInvestModalRows = 4

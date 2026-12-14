@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"slices"
 )
 
@@ -15,6 +16,8 @@ const (
 	SnapshotFormatVersion = 3
 	// MinSupportedSnapshotFormatVersion is the oldest SnapshotEnvelope format accepted via upcasters.
 	MinSupportedSnapshotFormatVersion = 3
+	// MaxSnapshotBytes bounds raw JSON snapshot decoding payloads (64 MiB).
+	MaxSnapshotBytes = 64 << 20
 )
 
 // SnapshotEnvelopeUpcaster migrates a checksum-verified SnapshotEnvelope from FormatVersion v toward SnapshotFormatVersion.
@@ -25,6 +28,7 @@ var defaultSnapshotEnvelopeUpcasters = map[int]SnapshotEnvelopeUpcaster{}
 var (
 	ErrUnsupportedSnapshotVersion = errors.New("kernel: unsupported snapshot format version")
 	ErrSnapshotChecksumMismatch   = errors.New("kernel: snapshot checksum mismatch")
+	ErrSnapshotTooLarge           = errors.New("kernel: snapshot exceeds maximum allowed size")
 )
 
 // SnapshotEnvelope is the canonical versioned wire/storage wrapper for WorldState keyframes.
@@ -78,7 +82,7 @@ func computeSnapshotChecksum(env SnapshotEnvelope) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-var snapshotStateSentinel = []byte(`"__WORLDLINE_STATE__"`)
+var snapshotStateSentinel = []byte(`"__BIRTHSEED_STATE__"`)
 
 // EncodeSnapshot serializes state into a canonical, checksum-protected SnapshotEnvelope JSON payload.
 func EncodeSnapshot(state *WorldState, meta SnapshotMeta, reg *ComponentRegistry) ([]byte, error) {
@@ -133,6 +137,25 @@ func DecodeSnapshot(data []byte, reg *ComponentRegistry) (*WorldState, SnapshotE
 	return DecodeSnapshotWithUpcasters(data, reg, defaultSnapshotEnvelopeUpcasters)
 }
 
+// DecodeSnapshotReader reads a bounded snapshot envelope stream (<= MaxSnapshotBytes) and decodes it.
+func DecodeSnapshotReader(
+	r io.Reader,
+	reg *ComponentRegistry,
+	upcasters map[int]SnapshotEnvelopeUpcaster,
+) (*WorldState, SnapshotEnvelope, error) {
+	if r == nil {
+		return nil, SnapshotEnvelope{}, fmt.Errorf("kernel: nil snapshot reader")
+	}
+	raw, err := io.ReadAll(io.LimitReader(r, MaxSnapshotBytes+1))
+	if err != nil {
+		return nil, SnapshotEnvelope{}, fmt.Errorf("read snapshot: %w", err)
+	}
+	if int64(len(raw)) > MaxSnapshotBytes {
+		return nil, SnapshotEnvelope{}, fmt.Errorf("%w: exceeds %d bytes", ErrSnapshotTooLarge, MaxSnapshotBytes)
+	}
+	return DecodeSnapshotWithUpcasters(raw, reg, upcasters)
+}
+
 // DecodeSnapshotWithUpcasters verifies the raw envelope checksum first, runs registered format-version
 // upcasters toward SnapshotFormatVersion, validates sorted component envelopes, and rebuilds indexes.
 func DecodeSnapshotWithUpcasters(
@@ -140,6 +163,9 @@ func DecodeSnapshotWithUpcasters(
 	reg *ComponentRegistry,
 	upcasters map[int]SnapshotEnvelopeUpcaster,
 ) (*WorldState, SnapshotEnvelope, error) {
+	if int64(len(data)) > MaxSnapshotBytes {
+		return nil, SnapshotEnvelope{}, fmt.Errorf("%w: %d > %d", ErrSnapshotTooLarge, len(data), MaxSnapshotBytes)
+	}
 	var env SnapshotEnvelope
 	if err := json.Unmarshal(data, &env); err != nil {
 		return nil, env, fmt.Errorf("decode snapshot envelope: %w", err)

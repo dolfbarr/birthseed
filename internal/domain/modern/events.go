@@ -1,6 +1,6 @@
 package modern
 
-import "worldline/internal/kernel"
+import "birthseed/internal/kernel"
 
 // Canonical domain event type constants emitted over kernel.EventBus.
 const (

@@ -4,7 +4,7 @@ import (
 	"math"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Prenatal preparation tiers and pregnancy origin constants (v0.13.2).
@@ -66,7 +66,7 @@ type AdoptionState struct {
 	Currency        kernel.ResourceID `json:"currency,omitempty"`
 }
 
-// MonthlyTTCConceptionProb computes monthly clinical fecundability for planned natural Trying-to-Conceive (ACOG/ASRM).
+// MonthlyTTCConceptionProb computes monthly clinical fecundability for planned natural Trying-to-Conceive (age-calibrated curve).
 func MonthlyTTCConceptionProb(ageYears int, health, stress float64) float64 {
 	fAge := ageFecundabilityFactor(ageYears)
 	if fAge <= 0 {

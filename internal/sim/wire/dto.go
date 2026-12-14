@@ -3,7 +3,7 @@ package wire
 import (
 	"strconv"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // MoneyDTO encodes fixed-point Amount as a decimal string to prevent JavaScript float64 >2^53 truncation.

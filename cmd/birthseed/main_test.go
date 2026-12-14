@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/config"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/tui"
+	"birthseed/internal/config"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/tui"
 )
 
 func TestRunVersionFlag(t *testing.T) {
@@ -22,9 +22,34 @@ func TestRunVersionFlag(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("expected exit code 0, got %d", code)
 	}
-	want := "worldline " + sim.SimVersion
+	want := "birthseed " + sim.SimVersion
 	if !strings.Contains(buf.String(), want) {
 		t.Fatalf("expected version banner %q, got %q", want, buf.String())
+	}
+}
+
+func TestRunLicensesAndNoticesFlags(t *testing.T) {
+	t.Parallel()
+
+	for _, flagName := range []string{"--licenses", "--notices"} {
+		var buf bytes.Buffer
+		code := run([]string{flagName}, &buf, nil)
+		if code != 0 {
+			t.Fatalf("%s expected exit code 0, got %d", flagName, code)
+		}
+		out := buf.String()
+		for _, want := range []string{
+			"Repository License (LICENSE)",
+			"End-User License Agreement (EULA.txt)",
+			"Third-Party Software & Clean-Room Open-Data Notices (THIRD_PARTY_NOTICES.md)",
+			"Offline Privacy Policy (PRIVACY.md)",
+			"Apache License, Version 2.0",
+			"BIRTHSEED END-USER LICENSE AGREEMENT",
+		} {
+			if !strings.Contains(out, want) {
+				t.Fatalf("%s output missing %q", flagName, want)
+			}
+		}
 	}
 }
 
@@ -248,7 +273,7 @@ func TestRunDefaultRunLoggerCreatesLatestLogOnNilLauncher(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("expected exit code 0, got %d out=%q", code, buf.String())
 	}
-	wantLog := filepath.Join(xdgData, "worldline", "logs", "latest.log")
+	wantLog := filepath.Join(xdgData, "birthseed", "logs", "latest.log")
 	if !capturedHasRunLog || capturedLogPath != wantLog {
 		t.Fatalf("expected active default RunLogger at %q (hasRunLog=%v), got %q", wantLog, capturedHasRunLog, capturedLogPath)
 	}
@@ -384,5 +409,57 @@ func TestRunAccessibilityFlagsMouseAndNonTTYGuard(t *testing.T) {
 	err := runBubbleTea(got)
 	if err == nil || !strings.Contains(err.Error(), "--headless-sim") {
 		t.Fatalf("expected explicit non-TTY diagnostic error mentioning --headless-sim, got %v", err)
+	}
+}
+
+func TestRunCLIPathSanitizationAndLegacyConfigFallback(t *testing.T) {
+	for _, tc := range [][]string{
+		{"--config", "../escape.yaml"},
+		{"--config", "/tmp/bad\x00cfg.yaml"},
+		{"--log-file", "../logs/escape.log"},
+		{"--log-file", "/tmp/bad\nline.log"},
+		{"--data-dir", "../state"},
+		{"--headless-sim", "4", "--export-bio", "../bio.md"},
+		{"--headless-sim", "4", "--export-bio", "/tmp/bad\x7fbio.md"},
+	} {
+		var buf bytes.Buffer
+		if code := run(tc, &buf, nil); code != 2 {
+			t.Fatalf("expected exit 2 for unsafe path args %v, got %d out=%q", tc, code, buf.String())
+		}
+	}
+
+	// Read-only legacy ~/.config/worldline/config.yaml fallback when birthseed config is missing.
+	xdgCfg := t.TempDir()
+	xdgData := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", xdgCfg)
+	t.Setenv("XDG_DATA_HOME", xdgData)
+
+	legacyCfgPath := filepath.Join(xdgCfg, "worldline", "config.yaml")
+	if err := os.MkdirAll(filepath.Dir(legacyCfgPath), 0o750); err != nil {
+		t.Fatalf("mkdir legacy cfg: %v", err)
+	}
+	legacyBody := "schema_version: 2\nlanguage: ru\nlog_file_mode: off\n"
+	if err := os.WriteFile(legacyCfgPath, []byte(legacyBody), 0o600); err != nil {
+		t.Fatalf("write legacy cfg: %v", err)
+	}
+
+	var buf bytes.Buffer
+	var got *tui.Model
+	code := run([]string{"--seed", "55", "--data-dir", "off"}, &buf, func(m *tui.Model) error {
+		got = m
+		return nil
+	})
+	if code != 0 || got == nil {
+		t.Fatalf("legacy XDG fallback launch failed: code=%d out=%q", code, buf.String())
+	}
+	wantPrimary := filepath.Join(xdgCfg, "birthseed", "config.yaml")
+	if got.Lang != "ru" || got.ConfigPath != wantPrimary {
+		t.Fatalf("expected lang=ru from legacy fallback and ConfigPath=%q, got lang=%s path=%q", wantPrimary, got.Lang, got.ConfigPath)
+	}
+	if _, statErr := os.Stat(wantPrimary); !os.IsNotExist(statErr) {
+		t.Fatalf("fallback read must not create primary config yet")
+	}
+	if rawAfter, _ := os.ReadFile(legacyCfgPath); string(rawAfter) != legacyBody {
+		t.Fatalf("legacy config was modified on disk: %q", string(rawAfter))
 	}
 }

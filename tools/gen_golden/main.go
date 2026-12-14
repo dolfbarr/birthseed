@@ -15,11 +15,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"worldline/internal/config"
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/storage"
+	"birthseed/internal/config"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/storage"
 )
 
 type fixtureDigest struct {
@@ -657,7 +657,7 @@ func buildItemV1Upcast() ([]byte, error) {
 }
 
 func buildGoldenSQLite(root *os.Root, fileName string) error {
-	tmpDir, err := os.MkdirTemp("", "worldline-golden-sqlite-*")
+	tmpDir, err := os.MkdirTemp("", "birthseed-golden-sqlite-*")
 	if err != nil {
 		return err
 	}

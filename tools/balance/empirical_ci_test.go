@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/packs"
+	"birthseed/packs"
 )
 
 func TestEmpiricalCalibrationCIPassesAndDetectsFailures(t *testing.T) {
@@ -36,7 +36,7 @@ func TestEmpiricalCalibrationCIPassesAndDetectsFailures(t *testing.T) {
 		"`oecd_epl_layoff_ordering`",
 		"`bachelors_4y_completion`",
 		"`phd_4y_completion`",
-		"`core6_who_lifespan`",
+		"`core6_wpp_lifespan`",
 		"`us_rental_vacancy_rate`",
 		"`irs_tiered_audit_rates`",
 		"`us_job_finding_cyclicality`",

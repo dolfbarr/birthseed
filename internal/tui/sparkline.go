@@ -1,8 +1,8 @@
 package tui
 
 import (
-	"worldline/internal/kernel"
-	"worldline/internal/tui/kit"
+	"birthseed/internal/kernel"
+	"birthseed/internal/tui/kit"
 )
 
 // RenderSparkline renders an 8-level clamped sparkline of width cells with Unicode block elements

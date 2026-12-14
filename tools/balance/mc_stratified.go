@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/sim"
-	"worldline/internal/storage"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/sim"
+	"birthseed/internal/storage"
 )
 
 // IncomeTierID identifies one of the 4 World Bank non-Core-6 income stratification tiers.
@@ -31,7 +31,7 @@ var AllIncomeTiers = []IncomeTierID{
 	IncomeTierHigh,
 }
 
-// AllMacroRegionsMC enumerates all 7 Worldline macro-regions for non-Core-6 geographic stratification.
+// AllMacroRegionsMC enumerates all 7 Birthseed macro-regions for non-Core-6 geographic stratification.
 var AllMacroRegionsMC = []string{
 	"north_america",
 	"europe",

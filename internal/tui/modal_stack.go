@@ -5,8 +5,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/tui/kit"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/tui/kit"
 )
 
 type modalSpec struct {

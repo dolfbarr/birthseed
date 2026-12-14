@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func TestH2HybridRelapseAndCravingQueueing(t *testing.T) {
@@ -401,5 +401,36 @@ func TestTutoredYouthTruancyDecayAndNoGeoFallback(t *testing.T) {
 	ws.Clock.Tick++
 	if err := sys.Tick(ctx); err != nil {
 		t.Fatalf("no-geo tick: %v", err)
+	}
+
+	// WS2: HabitSubstance must never initiate below AgeYears 18 even with BadCompanyLevel == 2 and Stress == 100.
+	for _, age := range []int{15, 16, 17} {
+		wsMinor, regMinor, _, cMinor, ciMinor := setupHealthTestWorld(11199 + uint64(age))
+		minor := wsMinor.Entities.Add(kernel.Entity{
+			Kind:      kernel.KindPerson,
+			Alive:     true,
+			BaseStats: map[kernel.StatID]float64{statHealth: 80, statStress: 100},
+		})
+		_ = kernel.SetComponent(minor, regMinor, modern.CompPerson, modern.PersonComponent{
+			AgeYears:             age,
+			Innate:               modern.DefaultInnateAttributes(),
+			ResidenceCountryID:   cMinor,
+			ResidenceCityID:      ciMinor,
+			CitizenshipCountryID: cMinor,
+		})
+		_ = kernel.SetComponent(minor, regMinor, modern.CompHealth, modern.HealthComponent{
+			YouthConduct: modern.YouthConductState{BadCompanyLevel: 2},
+		})
+		for tick := kernel.Tick(1); tick <= 120; tick++ {
+			wsMinor.Clock.Tick = tick
+			minor.BaseStats[statStress] = 100
+			if err := sys.Tick(&kernel.TickContext{State: wsMinor, Bus: kernel.NewEventBus(), Components: regMinor}); err != nil {
+				t.Fatalf("minor tick %d: %v", tick, err)
+			}
+			hcM, _, _ := kernel.GetComponent[modern.HealthComponent](minor, regMinor, modern.CompHealth)
+			if trk, ok := modern.GetHabit(&hcM, modern.HabitSubstance); ok && trk.Stage != modern.HabitStageNone {
+				t.Fatalf("HabitSubstance initiated at age %d < 18: %+v", age, trk)
+			}
+		}
 	}
 }

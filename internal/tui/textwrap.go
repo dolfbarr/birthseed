@@ -3,7 +3,7 @@ package tui
 import (
 	"github.com/charmbracelet/lipgloss"
 
-	"worldline/internal/tui/kit"
+	"birthseed/internal/tui/kit"
 )
 
 // KVItem represents a labeled key-value pair for multi-column or stacked wrapped rendering.

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Closed 4 Household Finance schemes (v0.12.1 + Audit #2 Partner-Supported).

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"slices"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 // EstateCandidateDTO represents a sorted candidate person for Primary Heir or Minor Guardian selection.

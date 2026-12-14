@@ -1,8 +1,9 @@
-.PHONY: all build build-all run playtest fmt fmt-check vet lint test determinism cover soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
+.PHONY: all build build-all run playtest fmt fmt-check vet lint vulncheck test determinism cover soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
 GOFUMPT ?= gofumpt
+GOVULNCHECK ?= govulncheck
 COVERAGE_FILE ?= coverage.out
 BIN_DIR ?= bin
 DIST_DIR ?= dist
@@ -11,19 +12,19 @@ all: check
 
 build:
 	@mkdir -p $(BIN_DIR)
-	CGO_ENABLED=0 $(GO) build -trimpath -ldflags="-s -w" -o $(BIN_DIR)/worldline ./cmd/worldline
+	CGO_ENABLED=0 $(GO) build -trimpath -ldflags="-s -w" -o $(BIN_DIR)/birthseed ./cmd/birthseed
 
 build-all:
 	@mkdir -p $(DIST_DIR)
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-linux-amd64 ./cmd/worldline
-	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-linux-arm64 ./cmd/worldline
-	CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-darwin-amd64 ./cmd/worldline
-	CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-darwin-arm64 ./cmd/worldline
-	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-windows-amd64.exe ./cmd/worldline
-	CGO_ENABLED=0 GOOS=windows GOARCH=arm64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-windows-arm64.exe ./cmd/worldline
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/birthseed-linux-amd64 ./cmd/birthseed
+	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/birthseed-linux-arm64 ./cmd/birthseed
+	CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/birthseed-darwin-amd64 ./cmd/birthseed
+	CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/birthseed-darwin-arm64 ./cmd/birthseed
+	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/birthseed-windows-amd64.exe ./cmd/birthseed
+	CGO_ENABLED=0 GOOS=windows GOARCH=arm64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/birthseed-windows-arm64.exe ./cmd/birthseed
 
 run:
-	$(GO) run ./cmd/worldline $(ARGS)
+	$(GO) run ./cmd/birthseed $(ARGS)
 
 playtest:
 	./scripts/playtest.sh $(ARGS)
@@ -44,6 +45,13 @@ vet:
 
 lint: fmt-check vet
 	$(GOLANGCI_LINT) run ./...
+
+vulncheck:
+	@if command -v $(GOVULNCHECK) >/dev/null 2>&1; then \
+		$(GOVULNCHECK) ./...; \
+	else \
+		$(GO) run golang.org/x/vuln/cmd/govulncheck@latest ./...; \
+	fi
 
 test:
 	$(GO) test -race -timeout=20m ./...
