@@ -99,7 +99,7 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 		e.resolveFamilyPovertyWorkPressure(ctx, choiceID)
 		return
 	case modern.StoryletBereavementMourning:
-		e.resolveBereavementMourning(ctx, choiceID)
+		e.resolveBereavementMourning(ctx, intr, choiceID)
 		return
 	case modern.StoryletStressBreakTier1:
 		e.resolveStressBreak(ctx, 1, choiceID)
@@ -117,13 +117,13 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 		e.resolveHealthInjurySevere(ctx, choiceID)
 		return
 	case modern.StoryletPetVetEmergency:
-		e.resolvePetVetEmergency(ctx, choiceID)
+		e.resolvePetVetEmergency(ctx, intr, choiceID)
 		return
 	case modern.StoryletPetMourningBeat:
 		e.resolvePetMourningBeat(ctx, choiceID)
 		return
 	case modern.StoryletPetCareWarning:
-		e.resolvePetCareWarning(ctx, choiceID)
+		e.resolvePetCareWarning(ctx, intr, choiceID)
 		return
 	case modern.StoryletHabitCravingSmoking, modern.StoryletHabitCravingAlcohol, modern.StoryletHabitCravingSubstance:
 		e.resolveHabitCraving(ctx, storyletID, choiceID)
@@ -182,6 +182,11 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 		return
 	case modern.StoryletDisasterStrike, modern.StoryletDisasterTsunamiEvac:
 		e.resolveDisasterStoryletChoice(ctx, intr, choiceID)
+		return
+	case modern.StoryletMilestoneBirthday, modern.StoryletSandwichCaregiving,
+		modern.StoryletFuneralRites, modern.StoryletEstateSiblingDispute,
+		modern.StoryletGapYearCrossroads:
+		e.resolveV0211StoryletChoice(ctx, intr, choiceID)
 		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
@@ -5552,7 +5557,7 @@ func (e *Engine) resolveEmergencyOutreachRescue(ctx *kernel.TickContext, choiceI
 	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
 }
 
-func (e *Engine) resolveBereavementMourning(ctx *kernel.TickContext, choiceID string) {
+func (e *Engine) resolveBereavementMourning(ctx *kernel.TickContext, intr kernel.PendingInterrupt, choiceID string) {
 	ws := ctx.State
 	actor, pc, _, _, err := e.activeActorContext(ws)
 	if err != nil {
@@ -5611,6 +5616,23 @@ func (e *Engine) resolveBereavementMourning(ctx *kernel.TickContext, choiceID st
 		addCopingTrait(&pc, modern.CopingWorkaholicNumbing)
 	}
 	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+	if intr.TargetID != 0 && pc.AgeYears >= 16 && pc.LegalStatus != modern.LegalStatusIncarcerated && !hasPendingStoryletSim(ws, modern.StoryletFuneralRites) {
+		ws.EnqueueInterrupt(kernel.PendingInterrupt{
+			ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletFuneralRites, intr.TargetID, ws.Clock.Tick),
+			StoryletID: modern.StoryletFuneralRites,
+			Tick:       ws.Clock.Tick,
+			PhaseOrder: int(kernel.PhasePlayer),
+			EventSeq:   ws.NextEventSeq(),
+			TargetID:   intr.TargetID,
+			Title:      kernel.NewTextRef("modern.story.funeral_rites.title", map[string]kernel.ParamValue{"Target": kernel.EntityParam(intr.TargetID)}),
+			Body:       kernel.NewTextRef("modern.story.funeral_rites.body", map[string]kernel.ParamValue{"Target": kernel.EntityParam(intr.TargetID)}),
+			Choices: []kernel.InterruptChoice{
+				{ID: "simple_memorial", Label: kernel.NewTextRef("modern.story.funeral_rites.choice_simple", nil)},
+				{ID: "religious_funeral", Label: kernel.NewTextRef("modern.story.funeral_rites.choice_religious", nil)},
+				{ID: "celebration_of_life", Label: kernel.NewTextRef("modern.story.funeral_rites.choice_celebration", nil)},
+			},
+		})
+	}
 }
 
 func (e *Engine) resolveStressBreak(ctx *kernel.TickContext, tier int, choiceID string) {

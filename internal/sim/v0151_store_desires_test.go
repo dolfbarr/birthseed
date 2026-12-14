@@ -29,11 +29,11 @@ func TestV0151RemoteReadyProGearStatusHooksAndQueryCatalog(t *testing.T) {
 	ws := eng.State
 	actor := ws.Entities.Get(ws.ActiveActorID)
 
-	// 1. Verify QueryItems / QueryCredentials / QuerySubscriptions expose 40 store items across 6 aisles, 16 credentials, and 13 subscriptions.
+	// 1. Verify QueryItems / QueryCredentials / QuerySubscriptions expose 44 store items across 6 aisles, 16 credentials, and 13 subscriptions.
 	for _, lang := range []string{"en", "ru"} {
 		iv := eng.QueryItems(lang)
-		if len(iv.Catalog) != 40 {
-			t.Fatalf("[%s] expected 40 store catalog items, got %d", lang, len(iv.Catalog))
+		if len(iv.Catalog) != 44 {
+			t.Fatalf("[%s] expected 44 store catalog items, got %d", lang, len(iv.Catalog))
 		}
 		cv := eng.QueryCredentials(lang, true)
 		if len(cv.Licenses)+len(cv.Certifications) != 16 {

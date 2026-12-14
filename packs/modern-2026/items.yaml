@@ -642,6 +642,82 @@ items:
       hobby_speed_bonus: 0.14
       hobby_domains: ["tech", "robotics", "coding"]
 
+  - id: "martial_arts_gi"
+    name_key: "modern.item.martial_arts_gi"
+    category: "gear"
+    surface: "store"
+    store_aisle: "hobby_fitness"
+    slot: "fitness_gear"
+    pricing_model: "regional_indexed"
+    base_price: 18000
+    upkeep_per_month: 200
+    depreciation_per_month: 0.012
+    liquidity: 0.40
+    required_min_age: 8
+    granted_tags: ["fitness_gear"]
+    granted_modifiers: []
+    effects:
+      health_regen_monthly: 0.10
+      hobby_speed_bonus: 0.14
+      hobby_domains: ["martial_arts"]
+
+  - id: "sailboat_dinghy"
+    name_key: "modern.item.sailboat_dinghy"
+    category: "gear"
+    surface: "store"
+    store_aisle: "hobby_fitness"
+    slot: "marine_vessel"
+    pricing_model: "asset_tier"
+    base_price: 220000
+    upkeep_per_month: 8500
+    depreciation_per_month: 0.008
+    liquidity: 0.45
+    required_min_age: 16
+    granted_tags: ["marine_vessel"]
+    granted_modifiers: []
+    effects:
+      hobby_speed_bonus: 0.16
+      hobby_domains: ["sailing"]
+      ambient_stress_offset: -0.9
+      ambient_stress_cond: "active_sports_hobby"
+
+  - id: "dslr_camera_kit"
+    name_key: "modern.item.dslr_camera_kit"
+    category: "gear"
+    surface: "store"
+    store_aisle: "hobby_fitness"
+    slot: "arts_gear"
+    pricing_model: "global_hardware"
+    base_price: 95000
+    upkeep_per_month: 1200
+    depreciation_per_month: 0.015
+    liquidity: 0.55
+    required_min_age: 14
+    granted_tags: ["arts_gear"]
+    granted_modifiers: []
+    effects:
+      hobby_speed_bonus: 0.14
+      hobby_domains: ["photography", "filmmaking_streaming"]
+
+  - id: "garden_greenhouse_kit"
+    name_key: "modern.item.garden_greenhouse_kit"
+    category: "gear"
+    surface: "store"
+    store_aisle: "hobby_fitness"
+    slot: "utility"
+    pricing_model: "regional_indexed"
+    base_price: 52000
+    upkeep_per_month: 1500
+    depreciation_per_month: 0.010
+    liquidity: 0.35
+    required_min_age: 18
+    granted_tags: ["health_wellness"]
+    granted_modifiers: []
+    effects:
+      hobby_speed_bonus: 0.14
+      hobby_domains: ["civic_lifestyle", "gardening", "hiking_outdoors"]
+      ambient_stress_offset: -0.8
+
   # --- Aisle 6: ultra_luxury ---
   - id: "tourbillon_watch"
     name_key: "modern.item.tourbillon_watch"

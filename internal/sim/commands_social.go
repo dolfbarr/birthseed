@@ -31,6 +31,7 @@ func (e *Engine) registerSocialCommands() {
 	e.RegisterCommand(CmdDivorce, &divorceHandler{eng: e})
 	e.RegisterCommand(CmdHaveChild, &haveChildHandler{eng: e})
 	e.RegisterCommand(CmdSetChildCare, &setChildCareHandler{eng: e})
+	e.RegisterCommand(CmdSetParentCare, &setParentCareHandler{eng: e})
 	e.RegisterCommand(CmdSwitchActor, &switchActorHandler{eng: e})
 	e.RegisterCommand(CmdPassToHeir, &passToHeirHandler{eng: e})
 	registerRomanceCommands(e)
@@ -281,23 +282,29 @@ func (h *socialActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 // --- 2. Marry ---
 
 type MarryPayload struct {
-	TargetID kernel.EntityID `json:"target_id"`
-	Prenup   bool            `json:"prenup,omitempty"`
+	TargetID    kernel.EntityID `json:"target_id"`
+	Prenup      bool            `json:"prenup,omitempty"`
+	WeddingTier string          `json:"wedding_tier,omitempty"` // courthouse | modest | lavish
+	Honeymoon   bool            `json:"honeymoon,omitempty"`
 }
 
 type marryPlan struct {
-	ActorID     kernel.EntityID
-	TargetID    kernel.EntityID
-	PartnerRel  kernel.RelationID
-	CityID      kernel.EntityID
-	CtryID      kernel.EntityID
-	Currency    kernel.ResourceID
-	TreasuryID  kernel.EntityID
-	HHPoolID    kernel.EntityID
-	DepthUSD    kernel.Amount
-	PrenupFee   kernel.Amount
-	RegFee      kernel.Amount
-	ApplyPrenup bool
+	ActorID      kernel.EntityID
+	TargetID     kernel.EntityID
+	PartnerRel   kernel.RelationID
+	CityID       kernel.EntityID
+	CtryID       kernel.EntityID
+	Currency     kernel.ResourceID
+	TreasuryID   kernel.EntityID
+	HHPoolID     kernel.EntityID
+	DepthUSD     kernel.Amount
+	PrenupFee    kernel.Amount
+	RegFee       kernel.Amount
+	WeddingTier  string
+	Honeymoon    bool
+	CeremonyFee  kernel.Amount
+	HoneymoonFee kernel.Amount
+	ApplyPrenup  bool
 }
 
 type marryHandler struct{ eng *Engine }
@@ -430,11 +437,21 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 	if applyPrenup {
 		prenupFee = prenupDraftFee(state, city, cc)
 	}
-	totalCashOut := prenupFee + regFee
+	weddingTier := modern.NormalizeWeddingTier(p.WeddingTier)
+	var ceremonyFee, honeymoonFee kernel.Amount
+	if cerUSD := modern.WeddingCeremonyUSD(weddingTier); cerUSD > 0 {
+		ceremonyFee, _ = h.eng.actorHealthServiceCost(state, actor, &city, &cc, cerUSD, false)
+	}
+	if p.Honeymoon {
+		honeymoonFee, _ = h.eng.actorHealthServiceCost(state, actor, &city, &cc, modern.HoneymoonBaseUSD, false)
+	}
+	totalCashOut := prenupFee + regFee + ceremonyFee + honeymoonFee
 	if totalCashOut > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, totalCashOut) {
 		detail := "insufficient funds for prenuptial drafting"
-		if regFee > 0 && prenupFee == 0 {
+		if regFee > 0 && prenupFee == 0 && ceremonyFee == 0 && honeymoonFee == 0 {
 			detail = "insufficient funds for foreign marriage registration"
+		} else if ceremonyFee+honeymoonFee > 0 {
+			detail = "insufficient funds for wedding ceremony"
 		}
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
@@ -468,18 +485,22 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 		GuaranteedDeltas: deltas,
 		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: marryPlan{
-			ActorID:     actor.ID,
-			TargetID:    p.TargetID,
-			PartnerRel:  rel.ID,
-			CityID:      pc.ResidenceCityID,
-			CtryID:      pc.ResidenceCountryID,
-			Currency:    cc.Currency,
-			TreasuryID:  cc.TreasuryID,
-			HHPoolID:    cc.HouseholdPoolID,
-			DepthUSD:    city.MonthlyDepthUSD,
-			PrenupFee:   prenupFee,
-			RegFee:      regFee,
-			ApplyPrenup: applyPrenup,
+			ActorID:      actor.ID,
+			TargetID:     p.TargetID,
+			PartnerRel:   rel.ID,
+			CityID:       pc.ResidenceCityID,
+			CtryID:       pc.ResidenceCountryID,
+			Currency:     cc.Currency,
+			TreasuryID:   cc.TreasuryID,
+			HHPoolID:     cc.HouseholdPoolID,
+			DepthUSD:     city.MonthlyDepthUSD,
+			PrenupFee:    prenupFee,
+			RegFee:       regFee,
+			WeddingTier:  weddingTier,
+			Honeymoon:    p.Honeymoon,
+			CeremonyFee:  ceremonyFee,
+			HoneymoonFee: honeymoonFee,
+			ApplyPrenup:  applyPrenup,
 		},
 	}, nil
 }
@@ -506,6 +527,24 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 			depth = 1_000_000_000
 		}
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.Currency, p.RegFee, depth, "legal:foreign_marriage_reg"); err != nil {
+			return err
+		}
+	}
+	if p.CeremonyFee > 0 && p.HHPoolID != 0 {
+		depth := p.DepthUSD
+		if depth <= 0 {
+			depth = 1_000_000_000
+		}
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.CeremonyFee, depth, "life:wedding_ceremony"); err != nil {
+			return err
+		}
+	}
+	if p.HoneymoonFee > 0 && p.HHPoolID != 0 {
+		depth := p.DepthUSD
+		if depth <= 0 {
+			depth = 1_000_000_000
+		}
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.HoneymoonFee, depth, "life:honeymoon"); err != nil {
 			return err
 		}
 	}
@@ -558,13 +597,18 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 		modern.MetaStageSince:        float64(ws.Clock.Tick),
 		modern.MetaLastInteractTick:  float64(ws.Clock.Tick),
 	}
+	isRemarriage := len(ws.Graph.Outgoing(p.ActorID, kernel.RelExSpouse)) > 0
+	bondBonus := modern.WeddingBondDelta(p.WeddingTier)
 	ws.Graph.Add(kernel.Relation{
 		From: p.ActorID, To: spouseID, Kind: kernel.RelSpouse,
-		Symmetric: true, Strength: clampFloat(oldStrength, 80, 100), CreatedAt: ws.Clock.Tick,
+		Symmetric: true, Strength: clampFloat(math.Max(oldStrength, 80)+bondBonus, 80, 100), CreatedAt: ws.Clock.Tick,
 		Tags: preservedTags,
 		Meta: meta,
 	})
 	if actor := ws.Entities.Get(p.ActorID); actor != nil {
+		if repDelta := modern.WeddingReputationDelta(p.WeddingTier); repDelta > 0 {
+			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+repDelta, -100, 100)
+		}
 		if syncAutoPausedDatingProfile(ws, ctx.Components, actor) {
 			ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.dating_profile_paused", nil), nil)
 		}
@@ -609,6 +653,10 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 			}
 		}
 	}
+	shock := modern.ReliefShockMarriage(isRemarriage)
+	mult := modern.WeddingReliefMultiplier(p.WeddingTier, p.Honeymoon)
+	shock.ImmediateDelta *= mult
+	shock.AfterglowPeak *= mult
 	ctx.Bus.Emit(kernel.Event{
 		Type:     modern.EventReliefShock,
 		Tick:     ws.Clock.Tick,
@@ -617,12 +665,23 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 		Payload: modern.ReliefShockPayload{
 			PersonID: p.ActorID,
 			Key:      "marriage",
-			Shock:    modern.ReliefShockMarriage(false),
+			Shock:    shock,
 		},
 	})
 	ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.married", map[string]kernel.ParamValue{
 		"Target": kernel.EntityParam(spouseID),
 	}), nil)
+	if p.WeddingTier != "" && p.WeddingTier != modern.WeddingTierCourthouse {
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.wedding_ceremony", map[string]kernel.ParamValue{
+			"Tier":   kernel.RefParam(kernel.NewTextRef("modern.wedding.tier."+p.WeddingTier, nil)),
+			"Target": kernel.EntityParam(spouseID),
+		}), nil)
+	}
+	if p.Honeymoon {
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.honeymoon", map[string]kernel.ParamValue{
+			"Target": kernel.EntityParam(spouseID),
+		}), nil)
+	}
 	return nil
 }
 

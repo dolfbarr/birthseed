@@ -311,7 +311,7 @@ func TripReliefShock(style string, hasVacHome bool) ReliefEventShock {
 		AfterglowPeak:  peak,
 		HalfLifeMonths: halfLife,
 		MaxMonths:      maxMo,
-		Source:         kernel.NewTextRef("modern.relief.vacation", nil),
+		Source:         kernel.NewTextRef("modern.delta.vacation", nil),
 	}
 }
 

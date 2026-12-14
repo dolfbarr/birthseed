@@ -42,6 +42,7 @@ var (
 		"LangID": true, "ActiveCourseLangID": true, "HostLangID": true,
 		"CountryMaxTier": true, "TuitionRegime": true, "LaunchMode": true, "RelationTag": true,
 		"PropertyClass": true, "PropertyTier": true, "UseMode": true, "HousingMode": true, "HousingTier": true,
+		"ParentCareMode": true, "Species": true, "VisitedISO3s": true,
 		"TargetCityDefID": true, "CityDefID": true,
 		"LoanKind": true, "RateType": true, "Class": true, "Tier": true, "UnionSectorID": true,
 		"WrapperArch": true, "WrapperKey": true, "TaxTreatment": true,

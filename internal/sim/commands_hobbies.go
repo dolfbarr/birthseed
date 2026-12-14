@@ -50,6 +50,7 @@ func (e *Engine) registerHobbyCommands() {
 	e.RegisterCommand(CmdDropHobby, &dropHobbyHandler{eng: e})
 	e.RegisterCommand(CmdPublishWork, &publishWorkHandler{eng: e})
 	e.RegisterCommand(CmdEnterCompetition, &enterCompetitionHandler{eng: e})
+	e.RegisterCommand(CmdAttendHobbyClub, &attendHobbyClubHandler{eng: e})
 }
 
 func (e *Engine) actorHobbies(state *kernel.WorldState, actor *kernel.Entity) *modern.HobbiesComponent {

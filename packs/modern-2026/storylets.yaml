@@ -4398,3 +4398,280 @@ storylets:
         label_key: "modern.story.reg_lao_neighborhood_plaza_feria.choice_plaza"
         rel_strength_delta: 3
         emit_relief_shock: "community_bond"
+  - id: "hobby_martial_arts_belt_grading"
+    title_key: "modern.story.hobby_martial_arts_belt_grading.title"
+    body_key: "modern.story.hobby_martial_arts_belt_grading.body"
+    category: "culture"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 12
+    allow_retired: true
+    require_active_hobby: "martial_arts"
+    min_hobby_skill: 30
+    weight: 0.08
+    choices:
+      - id: "free_kata_test"
+        label_key: "modern.story.hobby_martial_arts_belt_grading.choice_kata"
+        cost_usd: 0
+        cash_delta_usd: 0
+        health_delta: 2
+        emit_relief_shock: "milestone_joy"
+      - id: "private_dojo_seminar"
+        label_key: "modern.story.hobby_martial_arts_belt_grading.choice_seminar"
+        cost_usd: 15000
+        cash_delta_usd: -15000
+        reputation_delta: 3
+        health_delta: 2
+      - id: "sparring_partner_session"
+        label_key: "modern.story.hobby_martial_arts_belt_grading.choice_sparring"
+        cost_usd: 0
+        cash_delta_usd: 0
+        rel_strength_delta: 3
+        emit_relief_shock: "community_bond"
+  - id: "hobby_martial_arts_morning_forms"
+    title_key: "modern.story.hobby_martial_arts_morning_forms.title"
+    body_key: "modern.story.hobby_martial_arts_morning_forms.body"
+    category: "culture"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 10
+    allow_retired: true
+    require_active_hobby: "martial_arts"
+    min_hobby_skill: 15
+    weight: 0.26
+    choices:
+      - id: "practice"
+        label_key: "modern.story.hobby_martial_arts_morning_forms.choice_practice"
+        health_delta: 2
+        emit_relief_shock: "nature_retreat"
+  - id: "hobby_sailing_coastal_regatta"
+    title_key: "modern.story.hobby_sailing_coastal_regatta.title"
+    body_key: "modern.story.hobby_sailing_coastal_regatta.body"
+    category: "culture"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 16
+    allow_retired: true
+    require_active_hobby: "sailing"
+    min_hobby_skill: 35
+    weight: 0.08
+    choices:
+      - id: "club_crew_slot"
+        label_key: "modern.story.hobby_sailing_coastal_regatta.choice_crew"
+        cost_usd: 0
+        cash_delta_usd: 0
+        rel_strength_delta: 3
+        emit_relief_shock: "community_bond"
+      - id: "charter_race_rig"
+        label_key: "modern.story.hobby_sailing_coastal_regatta.choice_charter"
+        cost_usd: 25000
+        cash_delta_usd: -25000
+        reputation_delta: 4
+        emit_relief_shock: "milestone_joy"
+      - id: "shore_signal_duty"
+        label_key: "modern.story.hobby_sailing_coastal_regatta.choice_shore"
+        cost_usd: 0
+        cash_delta_usd: 0
+        stress_delta: -3
+        emit_relief_shock: "nature_retreat"
+  - id: "hobby_sailing_harbor_sunset"
+    title_key: "modern.story.hobby_sailing_harbor_sunset.title"
+    body_key: "modern.story.hobby_sailing_harbor_sunset.body"
+    category: "culture"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 16
+    allow_retired: true
+    require_active_hobby: "sailing"
+    min_hobby_skill: 15
+    weight: 0.26
+    choices:
+      - id: "sail"
+        label_key: "modern.story.hobby_sailing_harbor_sunset.choice_sail"
+        stress_delta: -4
+        emit_relief_shock: "nature_retreat"
+  - id: "hobby_photography_gallery_open"
+    title_key: "modern.story.hobby_photography_gallery_open.title"
+    body_key: "modern.story.hobby_photography_gallery_open.body"
+    category: "culture"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 16
+    allow_retired: true
+    require_active_hobby: "photography"
+    min_hobby_skill: 35
+    weight: 0.08
+    choices:
+      - id: "community_zine"
+        label_key: "modern.story.hobby_photography_gallery_open.choice_zine"
+        cost_usd: 0
+        cash_delta_usd: 0
+        reputation_delta: 2
+        emit_relief_shock: "creative_flow"
+      - id: "archival_prints_show"
+        label_key: "modern.story.hobby_photography_gallery_open.choice_archival"
+        cost_usd: 18000
+        cash_delta_usd: -18000
+        reputation_delta: 4
+        emit_relief_shock: "milestone_joy"
+      - id: "portrait_exchange"
+        label_key: "modern.story.hobby_photography_gallery_open.choice_portraits"
+        cost_usd: 0
+        cash_delta_usd: 0
+        rel_strength_delta: 4
+        emit_relief_shock: "community_bond"
+  - id: "hobby_photography_golden_hour"
+    title_key: "modern.story.hobby_photography_golden_hour.title"
+    body_key: "modern.story.hobby_photography_golden_hour.body"
+    category: "culture"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 14
+    allow_retired: true
+    require_active_hobby: "photography"
+    min_hobby_skill: 15
+    weight: 0.26
+    choices:
+      - id: "shoot"
+        label_key: "modern.story.hobby_photography_golden_hour.choice_shoot"
+        stress_delta: -3
+        emit_relief_shock: "creative_flow"
+  - id: "hobby_gardening_seed_swap"
+    title_key: "modern.story.hobby_gardening_seed_swap.title"
+    body_key: "modern.story.hobby_gardening_seed_swap.body"
+    category: "culture"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 16
+    allow_retired: true
+    require_active_hobby: "gardening"
+    min_hobby_skill: 25
+    weight: 0.08
+    choices:
+      - id: "compost_circle"
+        label_key: "modern.story.hobby_gardening_seed_swap.choice_compost"
+        cost_usd: 0
+        cash_delta_usd: 0
+        rel_strength_delta: 3
+        emit_relief_shock: "community_bond"
+      - id: "heritage_graft_kit"
+        label_key: "modern.story.hobby_gardening_seed_swap.choice_graft"
+        cost_usd: 9000
+        cash_delta_usd: -9000
+        health_delta: 2
+        emit_relief_shock: "nature_retreat"
+      - id: "neighbor_bouquet"
+        label_key: "modern.story.hobby_gardening_seed_swap.choice_bouquet"
+        cost_usd: 0
+        cash_delta_usd: 0
+        rel_strength_delta: 4
+        emit_relief_shock: "family_warmth"
+  - id: "hobby_gardening_first_bloom"
+    title_key: "modern.story.hobby_gardening_first_bloom.title"
+    body_key: "modern.story.hobby_gardening_first_bloom.body"
+    category: "culture"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 14
+    allow_retired: true
+    require_active_hobby: "gardening"
+    min_hobby_skill: 15
+    weight: 0.26
+    choices:
+      - id: "tend"
+        label_key: "modern.story.hobby_gardening_first_bloom.choice_tend"
+        stress_delta: -4
+        emit_relief_shock: "nature_retreat"
+  - id: "hobby_volunteering_relief_drive"
+    title_key: "modern.story.hobby_volunteering_relief_drive.title"
+    body_key: "modern.story.hobby_volunteering_relief_drive.body"
+    category: "culture"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 16
+    allow_retired: true
+    require_active_hobby: "volunteering"
+    min_hobby_skill: 25
+    weight: 0.08
+    choices:
+      - id: "pack_pantry_boxes"
+        label_key: "modern.story.hobby_volunteering_relief_drive.choice_pantry"
+        cost_usd: 0
+        cash_delta_usd: 0
+        reputation_delta: 3
+        emit_relief_shock: "civic_pride"
+      - id: "sponsor_kitchen_supplies"
+        label_key: "modern.story.hobby_volunteering_relief_drive.choice_sponsor"
+        cost_usd: 12000
+        cash_delta_usd: -12000
+        reputation_delta: 5
+        emit_relief_shock: "community_bond"
+      - id: "coordinate_roster"
+        label_key: "modern.story.hobby_volunteering_relief_drive.choice_roster"
+        cost_usd: 0
+        cash_delta_usd: 0
+        rel_strength_delta: 3
+        emit_relief_shock: "community_bond"
+  - id: "hobby_volunteering_mentor_hour"
+    title_key: "modern.story.hobby_volunteering_mentor_hour.title"
+    body_key: "modern.story.hobby_volunteering_mentor_hour.body"
+    category: "culture"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 16
+    allow_retired: true
+    require_active_hobby: "volunteering"
+    min_hobby_skill: 15
+    weight: 0.26
+    choices:
+      - id: "mentor"
+        label_key: "modern.story.hobby_volunteering_mentor_hour.choice_mentor"
+        reputation_delta: 2
+        emit_relief_shock: "civic_pride"
+  - id: "hobby_hiking_ridge_traverse"
+    title_key: "modern.story.hobby_hiking_ridge_traverse.title"
+    body_key: "modern.story.hobby_hiking_ridge_traverse.body"
+    category: "culture"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 16
+    allow_retired: true
+    require_active_hobby: "hiking_outdoors"
+    min_hobby_skill: 30
+    weight: 0.08
+    choices:
+      - id: "day_trail_loop"
+        label_key: "modern.story.hobby_hiking_ridge_traverse.choice_loop"
+        cost_usd: 0
+        cash_delta_usd: 0
+        health_delta: 2
+        emit_relief_shock: "nature_retreat"
+      - id: "guided_hut_overnight"
+        label_key: "modern.story.hobby_hiking_ridge_traverse.choice_hut"
+        cost_usd: 16000
+        cash_delta_usd: -16000
+        stress_delta: -6
+        health_delta: 3
+        emit_relief_shock: "nature_retreat"
+      - id: "trail_stewardship"
+        label_key: "modern.story.hobby_hiking_ridge_traverse.choice_steward"
+        cost_usd: 0
+        cash_delta_usd: 0
+        reputation_delta: 2
+        emit_relief_shock: "civic_pride"
+  - id: "hobby_hiking_pine_overlook"
+    title_key: "modern.story.hobby_hiking_pine_overlook.title"
+    body_key: "modern.story.hobby_hiking_pine_overlook.body"
+    category: "culture"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 12
+    allow_retired: true
+    require_active_hobby: "hiking_outdoors"
+    min_hobby_skill: 15
+    weight: 0.26
+    choices:
+      - id: "hike"
+        label_key: "modern.story.hobby_hiking_pine_overlook.choice_hike"
+        health_delta: 2
+        emit_relief_shock: "nature_retreat"

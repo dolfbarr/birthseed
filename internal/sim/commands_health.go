@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -33,15 +34,16 @@ const (
 	vacationDomUSD    kernel.Amount = 65_000  // $650 domestic
 	vacationAbrUSD    kernel.Amount = 220_000 // $2,200 abroad
 	sabbaticalAbrUSD  kernel.Amount = 120_000 // $1,200 travel deposit if abroad
-	dogAdoptFeeUSD    kernel.Amount = 25_000  // $250
-	catAdoptFeeUSD    kernel.Amount = 15_000  // $150
 	vetEmergencyUSD   kernel.Amount = 120_000 // $1,200 full vet surgery
 	vetBasicUSD       kernel.Amount = 25_000  // $250 basic care
 	petCatchupUSD     kernel.Amount = 20_000  // $200 overdue supplies
 )
 
 type VacationPayload struct {
-	Mode string `json:"mode,omitempty"` // domestic | abroad
+	Mode       string `json:"mode,omitempty"`        // domestic | abroad
+	TargetISO3 string `json:"target_iso3,omitempty"` // destination country ISO3
+	TripStyle  string `json:"trip_style,omitempty"`  // budget | standard | luxury
+	Companions string `json:"companions,omitempty"`  // solo | partner | family
 }
 
 type SabbaticalPayload struct {
@@ -54,7 +56,8 @@ type MedicalLeavePayload struct {
 }
 
 type AdoptPetPayload struct {
-	Species string `json:"species,omitempty"` // dog | cat
+	Species string `json:"species,omitempty"` // dog | cat | bird | small_pet | horse
+	Origin  string `json:"origin,omitempty"`  // shelter | breeder
 }
 
 func (e *Engine) registerHealthCommands() {
@@ -65,6 +68,7 @@ func (e *Engine) registerHealthCommands() {
 	e.RegisterCommand(CmdEndSabbaticalEarly, &endSabbaticalEarlyHandler{eng: e})
 	e.RegisterCommand(CmdTakeMedicalLeave, &takeMedicalLeaveHandler{eng: e})
 	e.RegisterCommand(CmdAdoptPet, &adoptPetHandler{eng: e})
+	e.RegisterCommand(CmdTrainPet, &trainPetHandler{eng: e})
 }
 
 func shouldReconcilePreV0110(simVersion string) bool {
@@ -412,8 +416,13 @@ type vacationPlan struct {
 	HHPoolID        kernel.EntityID
 	Currency        kernel.ResourceID
 	Mode            string
+	TargetISO3      string
+	TargetNameRef   kernel.TextRef
+	TripStyle       string
+	Companions      string
 	CostLocal       kernel.Amount
 	HasVacationHome bool
+	VisaRequired    bool
 }
 
 type takeVacationHandler struct{ eng *Engine }
@@ -422,12 +431,6 @@ func (h *takeVacationHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	var p VacationPayload
 	if len(payload) > 0 {
 		_ = json.Unmarshal(payload, &p)
-	}
-	mode := "domestic"
-	baseUSD := vacationDomUSD
-	if strings.EqualFold(p.Mode, "abroad") {
-		mode = "abroad"
-		baseUSD = vacationAbrUSD
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -442,7 +445,43 @@ func (h *takeVacationHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if rem := remainingCooldown(pc, vacationCooldownKey, state.Clock.Tick); rem > 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: int(rem), Detail: "vacation cooldown active"}
 	}
-	costLocal, _ := h.eng.actorHealthServiceCost(state, actor, &city, &cc, baseUSD, false)
+
+	targetISO3 := strings.ToUpper(strings.TrimSpace(p.TargetISO3))
+	isDomestic := true
+	mode := "domestic"
+	var targetCC *modern.CountryComponent
+	var targetNameRef kernel.TextRef
+	if targetISO3 != "" {
+		found := false
+		for _, cid := range state.Entities.ByKind(kernel.KindCountry) {
+			cEnt := state.Entities.Get(cid)
+			if cEnt == nil {
+				continue
+			}
+			if tc, okC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, h.eng.Components, modern.CompCountry); okC && strings.EqualFold(tc.ISO3, targetISO3) {
+				targetISO3 = strings.ToUpper(tc.ISO3)
+				tcCopy := tc
+				targetCC = &tcCopy
+				targetNameRef = cEnt.NameRef
+				found = true
+				break
+			}
+		}
+		if !found {
+			return ActionPlan{}, fmt.Errorf("%w: unknown destination country %q", ErrInvalidCommand, p.TargetISO3)
+		}
+		isDomestic = strings.EqualFold(targetISO3, cc.ISO3)
+		if !isDomestic {
+			mode = "abroad"
+		}
+	} else if strings.EqualFold(p.Mode, "abroad") {
+		isDomestic = false
+		mode = "abroad"
+	}
+
+	style := modern.NormalizeTripStyle(p.TripStyle)
+	companions := modern.NormalizeTripCompanions(p.Companions)
+
 	hasVacHome := false
 	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
 		if pEnt := state.Entities.Get(edge.To); pEnt != nil && pEnt.Alive && pEnt.Kind == kernel.KindProperty {
@@ -452,11 +491,25 @@ func (h *takeVacationHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			}
 		}
 	}
-	if hasVacHome && costLocal > 0 {
-		if disc, mErr := kernel.MulDiv(costLocal, 25, 100); mErr == nil {
-			costLocal = disc
+	baseUSD := modern.ComputeDestinationTripUSD(isDomestic, style, companions, hasVacHome)
+	visaReq := false
+	if !isDomestic && targetCC != nil {
+		citISO := resolveCountryISO3(state, h.eng.Components, pc.CitizenshipCountryID)
+		cits := modern.EffectiveCitizenships(pc, citISO)
+		needsVisa, visaFeeUSD, blocked := modern.RequiresTouristVisa(cits, targetISO3, targetCC.GDPPerCapitaUSD)
+		if blocked {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqTextEN: "Entry Restricted", PrereqTextRU: "Въезд ограничен",
+				Detail: "tourist travel blocked for destination",
+			}
+		}
+		if needsVisa {
+			visaReq = true
+			baseUSD += visaFeeUSD
 		}
 	}
+	costLocal, _ := h.eng.actorHealthServiceCost(state, actor, &city, &cc, baseUSD, false)
 	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, costLocal) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusNeedCash, RequiredMinor: costLocal, RequiredCcy: cc.Currency,
@@ -482,7 +535,10 @@ func (h *takeVacationHandler) Plan(state *kernel.WorldState, payload json.RawMes
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: vacationPlan{
-			ActorID: actor.ID, HHPoolID: cc.HouseholdPoolID, Currency: cc.Currency, Mode: mode, CostLocal: costLocal, HasVacationHome: hasVacHome,
+			ActorID: actor.ID, HHPoolID: cc.HouseholdPoolID, Currency: cc.Currency,
+			Mode: mode, TargetISO3: targetISO3, TargetNameRef: targetNameRef,
+			TripStyle: style, Companions: companions,
+			CostLocal: costLocal, HasVacationHome: hasVacHome, VisaRequired: visaReq,
 		},
 	}, nil
 }
@@ -507,19 +563,31 @@ func (h *takeVacationHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		pc.CommandCooldowns = make(map[string]kernel.Tick)
 	}
 	pc.CommandCooldowns[vacationCooldownKey] = ws.Clock.Tick + 6
+	pc.TripsTaken++
+	if p.TargetISO3 != "" && !slices.Contains(pc.VisitedISO3s, p.TargetISO3) {
+		pc.VisitedISO3s = append(pc.VisitedISO3s, p.TargetISO3)
+	}
 	_ = kernel.SetComponent(actor, h.eng.Components, modern.CompPerson, pc)
 
 	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
 	hc.LastVacationTick = ws.Clock.Tick
 	_ = kernel.SetComponent(actor, h.eng.Components, modern.CompHealth, hc)
 
-	imm, glow := -10.0, -6.0
-	if p.Mode == "abroad" {
-		imm, glow = -16.0, -9.0
+	switch p.Companions {
+	case modern.TripCompPartner:
+		for _, rk := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
+			adjustRelKindStrength(ws, actor.ID, rk, 4)
+		}
+	case modern.TripCompFamily:
+		for _, rk := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelChild} {
+			adjustRelKindStrength(ws, actor.ID, rk, 3)
+		}
 	}
-	if p.HasVacationHome {
-		imm -= 3.0
-	}
+
+	shock := modern.TripReliefShock(p.TripStyle, p.HasVacationHome)
+	shock.ID = "vacation_" + p.Mode
+	shock.Channel = "vacation"
+	shock.Source = kernel.NewTextRef("modern.delta.vacation", nil)
 	ctx.Bus.Emit(kernel.Event{
 		Type:     modern.EventReliefShock,
 		Tick:     ws.Clock.Tick,
@@ -528,21 +596,21 @@ func (h *takeVacationHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		Payload: modern.ReliefShockPayload{
 			PersonID: p.ActorID,
 			Key:      "vacation_" + p.Mode,
-			Shock: modern.ReliefEventShock{
-				ID:             "vacation_" + p.Mode,
-				Channel:        "vacation",
-				ImmediateDelta: imm,
-				AfterglowPeak:  glow,
-				HalfLifeMonths: 2.0,
-				MaxMonths:      4,
-				Source:         kernel.NewTextRef("modern.delta.vacation", nil),
-			},
+			Shock:    shock,
 		},
 	})
-	ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.vacation", map[string]kernel.ParamValue{
-		"Mode": kernel.StrParam(p.Mode),
-		"Cost": kernel.MoneyValParam(p.CostLocal, p.Currency),
-	}), nil)
+	if p.TargetISO3 != "" {
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.vacation_dest", map[string]kernel.ParamValue{
+			"Country": kernel.RefParam(p.TargetNameRef),
+			"Style":   kernel.RefParam(kernel.NewTextRef("modern.trip.style."+p.TripStyle, nil)),
+			"Cost":    kernel.MoneyValParam(p.CostLocal, p.Currency),
+		}), nil)
+	} else {
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.vacation", map[string]kernel.ParamValue{
+			"Mode": kernel.StrParam(p.Mode),
+			"Cost": kernel.MoneyValParam(p.CostLocal, p.Currency),
+		}), nil)
+	}
 	return nil
 }
 
@@ -809,6 +877,7 @@ type adoptPetPlan struct {
 	HHPoolID  kernel.EntityID
 	Currency  kernel.ResourceID
 	Species   string
+	Origin    string
 	FeeLocal  kernel.Amount
 	PrevCount int
 }
@@ -820,11 +889,21 @@ func (h *adoptPetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if len(payload) > 0 {
 		_ = json.Unmarshal(payload, &p)
 	}
-	species := "dog"
-	baseFeeUSD := dogAdoptFeeUSD
-	if strings.EqualFold(p.Species, "cat") {
-		species = "cat"
-		baseFeeUSD = catAdoptFeeUSD
+	species := strings.ToLower(strings.TrimSpace(p.Species))
+	if species == "" {
+		species = modern.PetSpeciesDog
+	}
+	if !modern.IsValidPetSpecies(species) {
+		return ActionPlan{}, fmt.Errorf("%w: unsupported pet species %q", ErrInvalidCommand, p.Species)
+	}
+	origin := modern.PetOriginShelter
+	if strings.EqualFold(strings.TrimSpace(p.Origin), modern.PetOriginBreeder) {
+		origin = modern.PetOriginBreeder
+	}
+	spec := modern.PetSpeciesSpec(species)
+	baseFeeUSD := spec.ShelterFeeUSD
+	if origin == modern.PetOriginBreeder {
+		baseFeeUSD = spec.BreederFeeUSD
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -847,18 +926,23 @@ func (h *adoptPetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 			Detail: "insufficient cash for pet adoption fee",
 		}
 	}
+	spEN := h.eng.RenderTextRef("en", kernel.NewTextRef("modern.pet.species."+species, nil))
+	spRU := h.eng.RenderTextRef("ru", kernel.NewTextRef("modern.pet.species."+species, nil))
+	costStr := h.eng.FormatDisplayMoney(feeLocal, cc.Currency)
 	return ActionPlan{
 		CommandType: CmdAdoptPet,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:  kernel.NewTextRef("modern.delta.pet", nil),
-			Before: fmt.Sprintf("%d/2", len(hc.Pets)),
-			After:  fmt.Sprintf("%d/2 (%s)", len(hc.Pets)+1, species),
-			Delta:  "+1 pet (-" + h.eng.FormatDisplayMoney(feeLocal, cc.Currency) + ")",
+			Label:    kernel.NewTextRef("modern.delta.pet", nil),
+			Before:   fmt.Sprintf("%d/2", len(hc.Pets)),
+			After:    fmt.Sprintf("%d/2 (%s)", len(hc.Pets)+1, spEN),
+			AfterRef: bilingualRef(fmt.Sprintf("%d/2 (%s)", len(hc.Pets)+1, spEN), fmt.Sprintf("%d/2 (%s)", len(hc.Pets)+1, spRU)),
+			Delta:    "+1 pet (-" + costStr + ")",
+			DeltaRef: bilingualRef("+1 pet (-"+costStr+")", "+1 питомец (-"+costStr+")"),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: adoptPetPlan{
 			ActorID: actor.ID, HHPoolID: cc.HouseholdPoolID, Currency: cc.Currency,
-			Species: species, FeeLocal: feeLocal, PrevCount: len(hc.Pets),
+			Species: species, Origin: origin, FeeLocal: feeLocal, PrevCount: len(hc.Pets),
 		},
 	}, nil
 }
@@ -883,10 +967,9 @@ func (h *adoptPetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	rng := kernel.SplitRNG(ws.Seed, fmt.Sprintf("pet_adopt_%d", hc.PetSeq), p.ActorID, ws.Clock.Tick)
 	nameIdx := rng.IntN(6)
 	nameKey := fmt.Sprintf("modern.pet.name.%s.%d", p.Species, nameIdx)
-	lifespan := 120 + rng.IntN(49) // 120..168 dog
-	if p.Species == "cat" {
-		lifespan = 144 + rng.IntN(49) // 144..192 cat
-	}
+	spec := modern.PetSpeciesSpec(p.Species)
+	span := max(1, spec.MaxLifeMonths-spec.MinLifeMonths+1)
+	lifespan := spec.MinLifeMonths + rng.IntN(span)
 	rec := modern.PetRecord{
 		ID:             fmt.Sprintf("pet_%d_%d", ws.Clock.Tick, hc.PetSeq),
 		Species:        p.Species,
@@ -895,6 +978,7 @@ func (h *adoptPetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		LifespanMonths: lifespan,
 		Health:         95.0,
 		AdoptedAtTick:  ws.Clock.Tick,
+		Origin:         p.Origin,
 	}
 	hc.Pets = append(hc.Pets, rec)
 	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompHealth, hc); err != nil {
@@ -1033,7 +1117,16 @@ func (e *Engine) resolveHealthInjurySevere(ctx *kernel.TickContext, choiceID str
 	_ = kernel.SetComponent(actor, e.Components, modern.CompHealth, hc)
 }
 
-func (e *Engine) resolvePetVetEmergency(ctx *kernel.TickContext, choiceID string) {
+func targetPetIndex(pets []modern.PetRecord, intr kernel.PendingInterrupt) int {
+	for i, pet := range pets {
+		if pet.ID != "" && strings.Contains(intr.ID, pet.ID) {
+			return i
+		}
+	}
+	return 0
+}
+
+func (e *Engine) resolvePetVetEmergency(ctx *kernel.TickContext, intr kernel.PendingInterrupt, choiceID string) {
 	ws := ctx.State
 	actor := ws.Entities.Get(ws.ActiveActorID)
 	if actor == nil || !actor.Alive {
@@ -1044,15 +1137,16 @@ func (e *Engine) resolvePetVetEmergency(ctx *kernel.TickContext, choiceID string
 	if len(hc.Pets) == 0 {
 		return
 	}
+	idx := targetPetIndex(hc.Pets, intr)
 	switch choiceID {
 	case "pay_vet":
-		hc.Pets[0].Health = clampFloat(hc.Pets[0].Health+25, 0, 100)
+		hc.Pets[idx].Health = clampFloat(hc.Pets[idx].Health+25, 0, 100)
 		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-4, 0, 100)
 	case "basic_care":
-		hc.Pets[0].Health = clampFloat(hc.Pets[0].Health+5, 0, 100)
+		hc.Pets[idx].Health = clampFloat(hc.Pets[idx].Health+5, 0, 100)
 	default: // rehome
-		pet := hc.Pets[0]
-		hc.Pets = hc.Pets[1:]
+		pet := hc.Pets[idx]
+		hc.Pets = append(hc.Pets[:idx], hc.Pets[idx+1:]...)
 		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+6, 0, 100)
 		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.pet_rehomed", map[string]kernel.ParamValue{
 			"Name": kernel.RefParam(kernel.NewTextRef(pet.NameKey, nil)),
@@ -1079,7 +1173,7 @@ func (e *Engine) resolvePetMourningBeat(ctx *kernel.TickContext, choiceID string
 	}
 }
 
-func (e *Engine) resolvePetCareWarning(ctx *kernel.TickContext, choiceID string) {
+func (e *Engine) resolvePetCareWarning(ctx *kernel.TickContext, intr kernel.PendingInterrupt, choiceID string) {
 	ws := ctx.State
 	actor := ws.Entities.Get(ws.ActiveActorID)
 	if actor == nil || !actor.Alive {
@@ -1090,6 +1184,7 @@ func (e *Engine) resolvePetCareWarning(ctx *kernel.TickContext, choiceID string)
 	if len(hc.Pets) == 0 {
 		return
 	}
+	idx := targetPetIndex(hc.Pets, intr)
 	switch choiceID {
 	case "catch_up":
 		for i := range hc.Pets {
@@ -1097,13 +1192,13 @@ func (e *Engine) resolvePetCareWarning(ctx *kernel.TickContext, choiceID string)
 			hc.Pets[i].Health = clampFloat(hc.Pets[i].Health+12, 0, 100)
 		}
 	case "rehome_pet":
-		pet := hc.Pets[0]
-		hc.Pets = hc.Pets[1:]
+		pet := hc.Pets[idx]
+		hc.Pets = append(hc.Pets[:idx], hc.Pets[idx+1:]...)
 		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.pet_rehomed", map[string]kernel.ParamValue{
 			"Name": kernel.RefParam(kernel.NewTextRef(pet.NameKey, nil)),
 		}), nil)
 	default: // defer
-		hc.Pets[0].Health = clampFloat(hc.Pets[0].Health-10, 0, 100)
+		hc.Pets[idx].Health = clampFloat(hc.Pets[idx].Health-10, 0, 100)
 	}
 	_ = kernel.SetComponent(actor, e.Components, modern.CompHealth, hc)
 }

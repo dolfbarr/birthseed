@@ -183,6 +183,53 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		case "mutual_aid":
 			cand.Outcome = modern.OutcomeVector{SocialDelta: 2.5, StressDelta: -3.5, AffinityTraits: []string{"gregarious", "diligent"}}
 		}
+	case modern.StoryletMilestoneBirthday:
+		switch ch.ID {
+		case "quiet_reflection":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -4, AffinityTraits: []string{"introspective", "cautious"}}
+		case "family_dinner":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -8, SocialDelta: 4, CashCostUSD: 25_000}
+		case "milestone_party":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -12, SocialDelta: 7, CashCostUSD: 120_000, AffinityTraits: []string{"gregarious"}}
+		}
+	case modern.StoryletSandwichCaregiving:
+		switch ch.ID {
+		case "family_hands_on":
+			cand.Outcome = modern.OutcomeVector{StressDelta: 1.5, BandwidthDelta: 8}
+		case "assisted_facility":
+			costUSD := kernel.Amount(math.Round(float64(prof.MedianWageUSD) * 0.38))
+			cand.Outcome = modern.OutcomeVector{StressDelta: -1.5, BandwidthDelta: 2, CashCostUSD: costUSD}
+		case "sibling_split":
+			costUSD := kernel.Amount(math.Round(float64(prof.MedianWageUSD) * 0.18))
+			cand.Outcome = modern.OutcomeVector{StressDelta: -0.5, BandwidthDelta: 4, CashCostUSD: costUSD}
+		}
+	case modern.StoryletFuneralRites:
+		switch ch.ID {
+		case "simple_memorial":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -4, SocialDelta: 2}
+		case "religious_funeral":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -8, SocialDelta: 8, CashCostUSD: modern.FuneralReligiousBaseUSD}
+		case "celebration_of_life":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -9, SocialDelta: 6, CashCostUSD: modern.FuneralCelebrationBaseUSD}
+		}
+	case modern.StoryletEstateSiblingDispute:
+		switch ch.ID {
+		case "split_amicably":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 6, StressDelta: -3}
+		case "litigate_probate":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: -10, RiskExposure: 1.5, CashCostUSD: modern.EstateLitigationFeeBaseUSD}
+		case "buy_out_sibling":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 2, CashCostUSD: 60_000}
+		}
+	case modern.StoryletGapYearCrossroads:
+		switch ch.ID {
+		case "stay_home_path":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -2}
+		case "working_holiday_year":
+			cand.Outcome = modern.OutcomeVector{EducationDelta: 2, SocialDelta: 4, StressDelta: -6, CashCostUSD: modern.GapYearWHVBaseUSD}
+		case "nomad_backpacking":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 3, StressDelta: -8, CashCostUSD: modern.GapYearNomadBaseUSD}
+		}
 	case modern.StoryletJobInterviewScreen:
 		switch ch.ID {
 		case "prepare_thoroughly":

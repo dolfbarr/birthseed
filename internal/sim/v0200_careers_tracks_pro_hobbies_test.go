@@ -97,8 +97,8 @@ func TestV0200CareersTracksPreferredSpecsMedicineSplitAndProHobbies(t *testing.T
 	if got := len(modern.CanonicalCareerTracks()); got != 23 {
 		t.Fatalf("expected 23 canonical career tracks, got %d", got)
 	}
-	if got := len(modern.AllHobbyDisciplines()); got != 13 {
-		t.Fatalf("expected 13 canonical hobby disciplines, got %d", got)
+	if got := len(modern.AllHobbyDisciplines()); got != 19 {
+		t.Fatalf("expected 19 canonical hobby disciplines, got %d", got)
 	}
 
 	// 1. Hospitality faculty (19th) enrollment & real PreferredSpecs specialization matching.

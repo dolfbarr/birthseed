@@ -733,6 +733,34 @@ func (e *Engine) resolveV0133EstateStoryletChoice(ctx *kernel.TickContext, intr 
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-3, 0, 100)
 			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+1, -100, 100)
 		}
+		if sibID := lowestLivingRelID(ws, actor.ID, kernel.RelSibling); intr.TargetID != 0 && sibID != 0 && !hasPendingStoryletSim(ws, modern.StoryletEstateSiblingDispute) {
+			hasFormalWill := false
+			if socEstate, okSoc, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, ctx.Components, modern.CompSocial); okSoc {
+				hasFormalWill = modern.NormalizeWillPreset(socEstate.Will.Preset) != modern.WillPresetIntestate
+			}
+			disputeProb := 0.42
+			if hasFormalWill {
+				disputeProb = 0.22
+			}
+			if kernel.SplitRNG(ws.Seed, "estate_sibling_dispute", intr.TargetID, ws.Clock.Tick).Float64() < disputeProb {
+				ws.EnqueueInterrupt(kernel.PendingInterrupt{
+					ID:                fmt.Sprintf("intr_%s_%d_%d", modern.StoryletEstateSiblingDispute, intr.TargetID, ws.Clock.Tick),
+					StoryletID:        modern.StoryletEstateSiblingDispute,
+					Tick:              ws.Clock.Tick,
+					PhaseOrder:        int(kernel.PhasePlayer),
+					EventSeq:          ws.NextEventSeq(),
+					TargetID:          intr.TargetID,
+					SecondaryTargetID: sibID,
+					Title:             kernel.NewTextRef("modern.story.estate_sibling_dispute.title", map[string]kernel.ParamValue{"Sibling": kernel.EntityParam(sibID)}),
+					Body:              kernel.NewTextRef("modern.story.estate_sibling_dispute.body", map[string]kernel.ParamValue{"Sibling": kernel.EntityParam(sibID)}),
+					Choices: []kernel.InterruptChoice{
+						{ID: "split_amicably", Label: kernel.NewTextRef("modern.story.estate_sibling_dispute.choice_split", nil)},
+						{ID: "litigate_probate", Label: kernel.NewTextRef("modern.story.estate_sibling_dispute.choice_litigate", nil)},
+						{ID: "buy_out_sibling", Label: kernel.NewTextRef("modern.story.estate_sibling_dispute.choice_buyout", nil)},
+					},
+				})
+			}
+		}
 	case modern.StoryletFamilyBusinessHandover:
 		bizID := intr.TargetID
 		if bizID == 0 {

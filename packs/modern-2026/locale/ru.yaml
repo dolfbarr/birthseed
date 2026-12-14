@@ -7006,3 +7006,269 @@ strings:
     text: "Мастера, книжные лотки и тележки с горячими угощениями заполнили солнечную площадь."
   modern.story.reg_lao_neighborhood_plaza_feria.choice_plaza:
     text: "Пройтись по ярмарочным рядам с друзьями"
+  modern.hobby.domain.civic_lifestyle:
+    text: "Природа и общество"
+  modern.hobby.discipline.martial_arts:
+    text: "Боевые искусства"
+  modern.hobby.discipline.sailing:
+    text: "Парусный спорт"
+  modern.hobby.discipline.photography:
+    text: "Фотография"
+  modern.hobby.discipline.gardening:
+    text: "Садоводство"
+  modern.hobby.discipline.volunteering:
+    text: "Волонтёрство"
+  modern.hobby.discipline.hiking_outdoors:
+    text: "Походы и природа"
+  modern.friend_ctx.hobby_civic_lifestyle:
+    text: "Клуб природы и волонтёрства"
+  modern.friend_ctx.language_exchange:
+    text: "Языковой тандем"
+  modern.pet.species.bird:
+    text: "птица"
+  modern.pet.species.small_pet:
+    text: "мелкий питомец"
+  modern.pet.species.horse:
+    text: "лошадь"
+  modern.pet.origin.shelter:
+    text: "Приют"
+  modern.pet.origin.breeder:
+    text: "Заводчик"
+  modern.pet.name.bird.0:
+    text: "Кеша"
+  modern.pet.name.bird.1:
+    text: "Рио"
+  modern.pet.name.bird.2:
+    text: "Луч"
+  modern.pet.name.bird.3:
+    text: "Пип"
+  modern.pet.name.bird.4:
+    text: "Эхо"
+  modern.pet.name.bird.5:
+    text: "Зигги"
+  modern.pet.name.small_pet.0:
+    text: "Клевер"
+  modern.pet.name.small_pet.1:
+    text: "Орешек"
+  modern.pet.name.small_pet.2:
+    text: "Пушок"
+  modern.pet.name.small_pet.3:
+    text: "Моти"
+  modern.pet.name.small_pet.4:
+    text: "Бусинка"
+  modern.pet.name.small_pet.5:
+    text: "Рыжик"
+  modern.pet.name.horse.0:
+    text: "Аполлон"
+  modern.pet.name.horse.1:
+    text: "Ива"
+  modern.pet.name.horse.2:
+    text: "Буран"
+  modern.pet.name.horse.3:
+    text: "Искра"
+  modern.pet.name.horse.4:
+    text: "Атлас"
+  modern.pet.name.horse.5:
+    text: "Веста"
+  modern.parent_care.none:
+    text: "Независимое проживание"
+  modern.parent_care.family_hands_on:
+    text: "Личный уход в семье"
+  modern.parent_care.assisted_facility:
+    text: "Профильный пансионат"
+  modern.parent_care.sibling_split:
+    text: "Разделённый уход"
+  modern.wedding.tier.courthouse:
+    text: "Роспись в ЗАГСе"
+  modern.wedding.tier.modest:
+    text: "Камерная свадьба"
+  modern.wedding.tier.lavish:
+    text: "Пышное торжество"
+  modern.trip.style.budget:
+    text: "Бюджетный бэкпэкинг"
+  modern.trip.style.standard:
+    text: "Стандартный тур"
+  modern.trip.style.luxury:
+    text: "Люкс-отдых"
+  modern.delta.parent_care:
+    text: "Уход за родителями"
+  modern.delta.hobby_skill:
+    text: "Навык хобби"
+  modern.item.martial_arts_gi:
+    text: "Кимоно и маты для единоборств"
+  modern.item.sailboat_dinghy:
+    text: "Прибрежный гоночный швертбот"
+  modern.item.dslr_camera_kit:
+    text: "Профессиональная фотокамера с оптикой"
+  modern.item.garden_greenhouse_kit:
+    text: "Домашняя теплица и походное снаряжение"
+  modern.chron.milestone_birthday:
+    text: "Отметили знаковую дату: исполнилось {{.Age}}."
+  modern.chron.wedding_ceremony:
+    text: "Провели церемонию ({{.Tier}}) с {{.Target}}."
+  modern.chron.honeymoon:
+    text: "Отправились в свадебное путешествие с {{.Target}}."
+  modern.chron.parent_care_changed:
+    text: "Изменили формат заботы о пожилых родителях: {{.Mode}}."
+  modern.chron.funeral_rites:
+    text: "Провели прощальную церемонию памяти {{.Target}}."
+  modern.chron.estate_dispute_resolved:
+    text: "Урегулировали семейный спор по разделу наследства."
+  modern.chron.hobby_club_attended:
+    text: "Посетили встречу местного клуба по направлению «{{.Discipline}}»."
+  modern.chron.pet_trained:
+    text: "Провели занятие по послушанию для питомца {{.Name}}."
+  modern.chron.pet_therapy_certified:
+    text: "{{.Name}} получил статус сертифицированного животного-терапевта."
+  modern.chron.pet_show_win:
+    text: "{{.Name}} завоевал награду на региональной выставке питомцев!"
+  modern.chron.vacation_dest:
+    text: "Совершили поездку в страну «{{.Country}}» ({{.Style}}, {{.Cost}}): штамп в паспорте."
+  modern.chron.gap_year_started:
+    text: "Открыли свободный год путешествий и поиска себя после школы."
+  modern.story.milestone_birthday.title:
+    text: "Юбилейная веха: {{.Age}}"
+  modern.story.milestone_birthday.body:
+    text: "Рубеж {{.Age}} ощущается как важная новая глава вашей жизни. Как отметите эту дату?"
+  modern.story.milestone_birthday.choice_quiet:
+    text: "Провести тихий вечер наедине с мыслями"
+  modern.story.milestone_birthday.choice_dinner:
+    text: "Собрать близких за тёплым семейным ужином"
+  modern.story.milestone_birthday.choice_party:
+    text: "Устроить большой памятный праздник с друзьями"
+  modern.story.sandwich_caregiving.title:
+    text: "Забота о пожилом родителе"
+  modern.story.sandwich_caregiving.body:
+    text: "{{.Parent}} теперь нуждается в регулярном присмотре и бытовой помощи. Какой режим выберет семья?"
+  modern.story.sandwich_caregiving.choice_hands_on:
+    text: "Взять личный уход на себя"
+  modern.story.sandwich_caregiving.choice_facility:
+    text: "Оплатить комфортный профильный пансионат"
+  modern.story.sandwich_caregiving.choice_sibling:
+    text: "Разделить расходы и дежурства с родными"
+  modern.story.funeral_rites.title:
+    text: "Прощание и память"
+  modern.story.funeral_rites.body:
+    text: "Близкие собираются вместе, чтобы достойно организовать прощальную церемонию в память о {{.Target}}."
+  modern.story.funeral_rites.choice_simple:
+    text: "Скромное семейное прощание в узком кругу"
+  modern.story.funeral_rites.choice_religious:
+    text: "Провести традиционную торжественную службу"
+  modern.story.funeral_rites.choice_celebration:
+    text: "Организовать тёплый вечер воспоминаний"
+  modern.story.estate_sibling_dispute.title:
+    text: "Наследственный спор с роднёй"
+  modern.story.estate_sibling_dispute.body:
+    text: "{{.Sibling}} оспаривает справедливую оценку и распределение семейного имущества."
+  modern.story.estate_sibling_dispute.choice_split:
+    text: "Разделить наследство мирно поровну"
+  modern.story.estate_sibling_dispute.choice_litigate:
+    text: "Передать спор об имуществе в суд"
+  modern.story.estate_sibling_dispute.choice_buyout:
+    text: "Выплатить отступные и быстро закрыть вопрос"
+  modern.story.gap_year_crossroads.title:
+    text: "Свободный год после школы"
+  modern.story.gap_year_crossroads.body:
+    text: "Прежде чем уйти с головой в университет или карьеру, у вас есть редкое окно увидеть мир."
+  modern.story.gap_year_crossroads.choice_stay:
+    text: "Остаться дома и подкопить средства"
+  modern.story.gap_year_crossroads.choice_whv:
+    text: "Поехать на год по визе WHV за рубеж"
+  modern.story.gap_year_crossroads.choice_nomad:
+    text: "Отправиться в рюкзачный тур за новыми штампами"
+  modern.story.hobby_martial_arts_belt_grading.title:
+    text: "Аттестация на пояс в додзё"
+  modern.story.hobby_martial_arts_belt_grading.body:
+    text: "Старший наставник приглашает учеников выйти на татами для сдачи экзамена на следующий пояс."
+  modern.story.hobby_martial_arts_belt_grading.choice_kata:
+    text: "Пройти базовую проверку техники бесплатно"
+  modern.story.hobby_martial_arts_belt_grading.choice_seminar:
+    text: "Посетить выездной мастер-класс сэнсэя"
+  modern.story.hobby_martial_arts_belt_grading.choice_sparring:
+    text: "Отработать спарринги с одноклубниками"
+  modern.story.hobby_martial_arts_morning_forms.title:
+    text: "Рассветные формы на татами"
+  modern.story.hobby_martial_arts_morning_forms.body:
+    text: "Тишина утреннего зала и ровное дыхание возвращают ясность ума ещё до начала рабочего дня."
+  modern.story.hobby_martial_arts_morning_forms.choice_practice:
+    text: "Провести неспешную утреннюю разминку"
+  modern.story.hobby_sailing_coastal_regatta.title:
+    text: "Прибрежная парусная регата"
+  modern.story.hobby_sailing_coastal_regatta.body:
+    text: "Устойчивый морской ветер превращает сезонную клубную гонку в увлекательное испытание тактики."
+  modern.story.hobby_sailing_coastal_regatta.choice_crew:
+    text: "Войти в экипаж яхты знакомых по клубу"
+  modern.story.hobby_sailing_coastal_regatta.choice_charter:
+    text: "Зафрахтовать спортивный швертбот на гонку"
+  modern.story.hobby_sailing_coastal_regatta.choice_shore:
+    text: "Дежурить наблюдателем ветра у берега"
+  modern.story.hobby_sailing_harbor_sunset.title:
+    text: "Закатный галс за волнорезом"
+  modern.story.hobby_sailing_harbor_sunset.body:
+    text: "Солёные брызги и упругий ветер в парусах мгновенно смывают накопившуюся суету недели."
+  modern.story.hobby_sailing_harbor_sunset.choice_sail:
+    text: "Проверить настройку парусов на тихой воде"
+  modern.story.hobby_photography_gallery_open.title:
+    text: "Выставка локальной фотолаборатории"
+  modern.story.hobby_photography_gallery_open.body:
+    text: "Независимая городская галерея приглашает фотографов представить авторскую серию отпечатков."
+  modern.story.hobby_photography_gallery_open.choice_zine:
+    text: "Добавить уличные кадры в общий альманах"
+  modern.story.hobby_photography_gallery_open.choice_archival:
+    text: "Оформить крупноформатную архивную печать"
+  modern.story.hobby_photography_gallery_open.choice_portraits:
+    text: "Устроить обмен портретными съёмками"
+  modern.story.hobby_photography_golden_hour.title:
+    text: "Прогулка в золотой час"
+  modern.story.hobby_photography_golden_hour.body:
+    text: "Косые вечерние лучи превращают привычные кирпичные кварталы и переходы в выразительные этюды."
+  modern.story.hobby_photography_golden_hour.choice_shoot:
+    text: "Пройтись с камерой вслед за вечерним светом"
+  modern.story.hobby_gardening_seed_swap.title:
+    text: "Весенний обмен редкими семенами"
+  modern.story.hobby_gardening_seed_swap.body:
+    text: "Соседские садоводы собрались у деревянных столов с рассадой, черенками и советами по почве."
+  modern.story.hobby_gardening_seed_swap.choice_compost:
+    text: "Обменяться черенками и опытом компоста"
+  modern.story.hobby_gardening_seed_swap.choice_graft:
+    text: "Приобрести редкие саженцы и шпалеры"
+  modern.story.hobby_gardening_seed_swap.choice_bouquet:
+    text: "Принести свежие букеты для близких друзей"
+  modern.story.hobby_gardening_first_bloom.title:
+    text: "Первые утренние бутоны"
+  modern.story.hobby_gardening_first_bloom.body:
+    text: "Утренняя роса блестит на аккуратных грядках, где наконец раскрылись первые сортовые побеги."
+  modern.story.hobby_gardening_first_bloom.choice_tend:
+    text: "Неспешно полить грядки с чашкой чая"
+  modern.story.hobby_volunteering_relief_drive.title:
+    text: "Квартальный сбор продовольственной помощи"
+  modern.story.hobby_volunteering_relief_drive.body:
+    text: "Координаторы волонтёров просят помочь с комплектацией горячих наборов на эти выходные."
+  modern.story.hobby_volunteering_relief_drive.choice_pantry:
+    text: "Собрать и отсортировать продуктовые наборы"
+  modern.story.hobby_volunteering_relief_drive.choice_sponsor:
+    text: "Закупить свежие овощи для благотворительной кухни"
+  modern.story.hobby_volunteering_relief_drive.choice_roster:
+    text: "Координировать график волонтёров-водителей"
+  modern.story.hobby_volunteering_mentor_hour.title:
+    text: "Час наставничества для подростков"
+  modern.story.hobby_volunteering_mentor_hour.body:
+    text: "Помощь школьникам района с эссе и задачами приносит живое чувство пользы и единства."
+  modern.story.hobby_volunteering_mentor_hour.choice_mentor:
+    text: "Провести вечер за разбором учебных проектов"
+  modern.story.hobby_hiking_ridge_traverse.title:
+    text: "Траверс горного хребта"
+  modern.story.hobby_hiking_ridge_traverse.body:
+    text: "Устойчивый антициклон открывает редкое окно ясной погоды на живописном высокогорном маршруте."
+  modern.story.hobby_hiking_ridge_traverse.choice_loop:
+    text: "Пройти однодневный круговой маршрут налегке"
+  modern.story.hobby_hiking_ridge_traverse.choice_hut:
+    text: "Забронировать ночёвку в высокогорном приюте"
+  modern.story.hobby_hiking_ridge_traverse.choice_steward:
+    text: "Помочь лесничим расчистить поваленные ветви"
+  modern.story.hobby_hiking_pine_overlook.title:
+    text: "Смотровая площадка среди сосен"
+  modern.story.hobby_hiking_pine_overlook.body:
+    text: "Ветер шумит в хвойных кронах над туманной долиной, а городской гул остаётся далеко внизу."
+  modern.story.hobby_hiking_pine_overlook.choice_hike:
+    text: "Задержаться на гранитной террасе до заката"

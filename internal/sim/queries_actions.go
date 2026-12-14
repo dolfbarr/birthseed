@@ -834,6 +834,17 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			MinAge:   18,
 		},
 		{
+			ID:       "wellness:travel_planner",
+			Category: ActionCatWellness,
+			Order:    77,
+			Kind:     ActionKindIntent,
+			Title:    pick("Destination Travel & Passport Planner", "Туризм и планировщик поездок по миру"),
+			Subtitle: pick("Choose destination, budget/luxury style & companions for passport stamps", "Выбор страны, класса поездки и компании для штампов в загранпаспорте"),
+			Keywords: "travel destination tourism passport stamps trip туризм путешествие паспорт виза",
+			IntentID: "open_travel_modal",
+			MinAge:   18,
+		},
+		{
 			ID:       "wellness:sabbatical_start",
 			Category: ActionCatWellness,
 			Order:    80,
@@ -882,10 +893,54 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Category: ActionCatWellness,
 			Order:    110,
 			Kind:     ActionKindCommand,
-			Title:    pick("Adopt a Cat (+3 BW · Stress Buffer)", "Завести кошку (+3 нагр. · буфер стресса)"),
+			Title:    pick("Adopt a Cat (+2 BW · Stress Buffer)", "Завести кошку (+2 нагр. · буфер стресса)"),
 			Subtitle: pick("Lower monthly upkeep · Calm companion support", "Ниже расходы в месяц · Спокойная поддержка"),
 			Keywords: "adopt pet cat companion кошка питомец",
 			Command:  hubCmd(CmdAdoptPet, AdoptPetPayload{Species: "cat"}),
+			MinAge:   16,
+		},
+		{
+			ID:       "wellness:adopt_bird",
+			Category: ActionCatWellness,
+			Order:    112,
+			Kind:     ActionKindCommand,
+			Title:    pick("Adopt a Companion Bird (+1 BW)", "Завести птицу (+1 нагр.)"),
+			Subtitle: pick("Low monthly cost & long lifespan companion", "Низкие траты в месяц и долгая жизнь питомца"),
+			Keywords: "adopt pet bird parrot companion птица попугай питомец",
+			Command:  hubCmd(CmdAdoptPet, AdoptPetPayload{Species: modern.PetSpeciesBird}),
+			MinAge:   16,
+		},
+		{
+			ID:       "wellness:adopt_small_pet",
+			Category: ActionCatWellness,
+			Order:    114,
+			Kind:     ActionKindCommand,
+			Title:    pick("Adopt a Small Pet (+1 BW)", "Завести мелкого питомца (+1 нагр.)"),
+			Subtitle: pick("Budget friendly rabbit or guinea pig companion", "Бюджетный кролик или морская свинка"),
+			Keywords: "adopt pet rabbit hamster small питомец кролик хомяк",
+			Command:  hubCmd(CmdAdoptPet, AdoptPetPayload{Species: modern.PetSpeciesSmallPet}),
+			MinAge:   16,
+		},
+		{
+			ID:       "wellness:adopt_horse",
+			Category: ActionCatWellness,
+			Order:    116,
+			Kind:     ActionKindCommand,
+			Title:    pick("Adopt / Board a Riding Horse (+6 BW)", "Завести лошадь (+6 нагр.)"),
+			Subtitle: pick("Luxury equestrian care · +0.25/mo Health wellness boost", "Престижная верховая езда · +0.25/мес. к здоровью"),
+			Keywords: "adopt horse equestrian pet riding лошадь конный питомец",
+			Command:  hubCmd(CmdAdoptPet, AdoptPetPayload{Species: modern.PetSpeciesHorse}),
+			MinAge:   16,
+		},
+		{
+			ID:       "wellness:train_pet",
+			Category: ActionCatWellness,
+			Order:    118,
+			Kind:     ActionKindCommand,
+			Title:    pick("Train Companion Pet (Obedience)", "Тренировать питомца (послушание)"),
+			Subtitle: pick("+18 Training skill (3m cooldown) · Unlocks therapy cert & shows", "+18 к дрессировке (раз в 3 мес.) · открывает выставки и терапию"),
+			Keywords: "train pet obedience therapy show дрессировка питомец выставка",
+			Command:  hubCmd(CmdTrainPet, TrainPetPayload{Mode: "obedience"}),
 			MinAge:   16,
 		},
 	}
@@ -1003,6 +1058,17 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Command:  hubCmd(CmdEnterCompetition, nil),
 			MinAge:   10,
 		},
+		{
+			ID:       "hobby:attend_club",
+			Category: ActionCatWellness,
+			Order:    245,
+			Kind:     ActionKindCommand,
+			Title:    pick("Attend Local Hobby Club / Meetup", "Посетить клуб по интересам"),
+			Subtitle: pick("3m cooldown · builds skill, lowers stress & deepens local bonds", "Раз в 3 мес. · качает навык, снимает стресс и сближает с друзьями"),
+			Keywords: "hobby club meetup community volunteer клуб хобби встреча",
+			Command:  hubCmd(CmdAttendHobbyClub, AttendHobbyClubPayload{}),
+			MinAge:   12,
+		},
 	}...)
 	for i, disc := range modern.AllHobbyDisciplines() {
 		spec, _ := modern.HobbySpecFor(disc)
@@ -1032,6 +1098,18 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 		case modern.HobbyCulinary:
 			subEN = "6 BW/mo · culinary craft, works & +10% Hospitality Chef/GM hiring"
 			subRU = "6 нагр./мес. · кулинария, публикации и +10% к найму в гостеприимстве"
+		case modern.HobbyMartialArts:
+			subEN = "6 BW/mo · +0.15/mo Health, sports discipline & personal resilience"
+			subRU = "6 нагр./мес. · +0.15/мес. к здоровью, дисциплина и боевые искусства"
+		case modern.HobbySailing:
+			subEN = "6 BW/mo · offshore seamanship, coastal races & sports prestige"
+			subRU = "6 нагр./мес. · парусный спорт, регаты и морской престиж"
+		case modern.HobbyPhotography:
+			subEN = "6 BW/mo · creative exhibitions, royalties & artistic portfolio"
+			subRU = "6 нагр./мес. · фотовыставки, публикации и творческое портфолио"
+		case modern.HobbyGardening, modern.HobbyVolunteering, modern.HobbyHikingOutdoors:
+			subEN = "6 BW/mo · civic & outdoor balance, social goodwill & stress buffer"
+			subRU = "6 нагр./мес. · сад, волонтёрство или походы для баланса и репутации"
 		}
 		specs = append(specs, ActionSpec{
 			ID:       "wellness:hobby_" + disc,
@@ -1445,6 +1523,22 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	}
 	specs = append(specs, marrySpec)
 
+	weddingPlanSpec := ActionSpec{
+		ID:       "people:wedding_planner",
+		Category: ActionCatPeople,
+		Order:    42,
+		Kind:     ActionKindIntent,
+		Title:    pick("Wedding Ceremony & Honeymoon Planner", "Планировщик свадьбы и медового месяца"),
+		Subtitle: pick("Choose Courthouse, Modest or Lavish tier & honeymoon destination", "Выбор формата церемонии (ЗАГС, скромная, пышная) и медового месяца"),
+		Keywords: "wedding planner ceremony honeymoon tier свадьба церемония медовый месяц",
+		IntentID: "open_wedding_modal",
+		MinAge:   18,
+	}
+	if marryTargetID == 0 {
+		weddingPlanSpec.OverrideBlocked = marrySpec.OverrideBlocked
+	}
+	specs = append(specs, weddingPlanSpec)
+
 	if spouseID != 0 && spouseStage != modern.StageSeparated {
 		specs = append(specs, ActionSpec{
 			ID:       "people:separate",
@@ -1551,6 +1645,45 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		}
 	}
 	specs = append(specs, careSpec)
+
+	nextParentCare := modern.ParentCareHandsOn
+	switch chCare.ParentCareMode {
+	case modern.ParentCareHandsOn:
+		nextParentCare = modern.ParentCareSiblingSplit
+	case modern.ParentCareSiblingSplit:
+		nextParentCare = modern.ParentCareFacility
+	case modern.ParentCareFacility:
+		nextParentCare = modern.ParentCareNone
+	}
+	nextParentText := e.RenderTextRef(lang, kernel.NewTextRef("modern.parent_care."+nextParentCare, nil))
+	parentCareSpec := ActionSpec{
+		ID:       "people:parent_care",
+		Category: ActionCatPeople,
+		Order:    77,
+		Kind:     ActionKindCommand,
+		Title:    pick("Aging Parent Care -> "+nextParentText, "Уход за родителями -> "+nextParentText),
+		Subtitle: pick("Current: "+chCare.ParentCareText, "Текущий: "+chCare.ParentCareText),
+		Keywords: "parent care elderly sandwich caregiving facility уход родители пожилые пансионат",
+		Command:  hubCmd(CmdSetParentCare, SetParentCarePayload{Mode: nextParentCare}),
+		MinAge:   18,
+	}
+	hasLivingParent := false
+	if e.State != nil && e.State.ActiveActorID != 0 {
+		for _, edge := range e.State.Graph.Outgoing(e.State.ActiveActorID, kernel.RelParent) {
+			if pEnt := e.State.Entities.Get(edge.OtherEnd(e.State.ActiveActorID)); pEnt != nil && pEnt.Alive {
+				hasLivingParent = true
+				break
+			}
+		}
+	}
+	if !hasLivingParent {
+		parentCareSpec.Subtitle = pick("Requires at least one living parent", "Требуется хотя бы один живой родитель")
+		parentCareSpec.OverrideBlocked = &ActionBlockedError{
+			Status: wire.ActionStatusPrereq, PrereqTextEN: "Living parent", PrereqTextRU: "Живой родитель",
+			Detail: "parent_care_requires_living_parent",
+		}
+	}
+	specs = append(specs, parentCareSpec)
 
 	// 8. Wills, Estate, Guardianship & Term Life (v0.13.3)
 	estOv := e.QueryEstateOverview(lang)

@@ -7004,3 +7004,269 @@ strings:
     text: "Artisans, bookstalls, and fresh tamale carts lined the sunlit central plaza."
   modern.story.reg_lao_neighborhood_plaza_feria.choice_plaza:
     text: "Stroll plaza stalls with local friends"
+  modern.hobby.domain.civic_lifestyle:
+    text: "Civic & Outdoors"
+  modern.hobby.discipline.martial_arts:
+    text: "Martial Arts"
+  modern.hobby.discipline.sailing:
+    text: "Sailing"
+  modern.hobby.discipline.photography:
+    text: "Photography"
+  modern.hobby.discipline.gardening:
+    text: "Gardening"
+  modern.hobby.discipline.volunteering:
+    text: "Volunteering"
+  modern.hobby.discipline.hiking_outdoors:
+    text: "Hiking & Outdoors"
+  modern.friend_ctx.hobby_civic_lifestyle:
+    text: "Outdoor & Volunteer Circle"
+  modern.friend_ctx.language_exchange:
+    text: "Language Exchange Partner"
+  modern.pet.species.bird:
+    text: "bird"
+  modern.pet.species.small_pet:
+    text: "small pet"
+  modern.pet.species.horse:
+    text: "horse"
+  modern.pet.origin.shelter:
+    text: "Shelter"
+  modern.pet.origin.breeder:
+    text: "Breeder"
+  modern.pet.name.bird.0:
+    text: "Kiwi"
+  modern.pet.name.bird.1:
+    text: "Rio"
+  modern.pet.name.bird.2:
+    text: "Sunny"
+  modern.pet.name.bird.3:
+    text: "Pippin"
+  modern.pet.name.bird.4:
+    text: "Echo"
+  modern.pet.name.bird.5:
+    text: "Ziggy"
+  modern.pet.name.small_pet.0:
+    text: "Clover"
+  modern.pet.name.small_pet.1:
+    text: "Hazel"
+  modern.pet.name.small_pet.2:
+    text: "Nibbles"
+  modern.pet.name.small_pet.3:
+    text: "Mochi"
+  modern.pet.name.small_pet.4:
+    text: "Thumper"
+  modern.pet.name.small_pet.5:
+    text: "Pip"
+  modern.pet.name.horse.0:
+    text: "Apollo"
+  modern.pet.name.horse.1:
+    text: "Willow"
+  modern.pet.name.horse.2:
+    text: "Storm"
+  modern.pet.name.horse.3:
+    text: "Freya"
+  modern.pet.name.horse.4:
+    text: "Atlas"
+  modern.pet.name.horse.5:
+    text: "Vesta"
+  modern.parent_care.none:
+    text: "Independent"
+  modern.parent_care.family_hands_on:
+    text: "Hands-On Family Care"
+  modern.parent_care.assisted_facility:
+    text: "Assisted Living Facility"
+  modern.parent_care.sibling_split:
+    text: "Shared Sibling Support"
+  modern.wedding.tier.courthouse:
+    text: "Courthouse Ceremony"
+  modern.wedding.tier.modest:
+    text: "Modest Celebration"
+  modern.wedding.tier.lavish:
+    text: "Lavish Grand Wedding"
+  modern.trip.style.budget:
+    text: "Budget Backpacker"
+  modern.trip.style.standard:
+    text: "Standard Getaway"
+  modern.trip.style.luxury:
+    text: "Luxury Retreat"
+  modern.delta.parent_care:
+    text: "Parent Care"
+  modern.delta.hobby_skill:
+    text: "Hobby Skill"
+  modern.item.martial_arts_gi:
+    text: "Heavyweight Martial Arts Gi & Mats"
+  modern.item.sailboat_dinghy:
+    text: "Coastal Racing Dinghy Sailboat"
+  modern.item.dslr_camera_kit:
+    text: "Full-Frame Mirror Camera Kit"
+  modern.item.garden_greenhouse_kit:
+    text: "Backyard Cedar Greenhouse & Trail Kit"
+  modern.chron.milestone_birthday:
+    text: "Celebrated a milestone birthday upon turning {{.Age}}."
+  modern.chron.wedding_ceremony:
+    text: "Held a {{.Tier}} wedding ceremony with {{.Target}}."
+  modern.chron.honeymoon:
+    text: "Departed on a celebratory honeymoon with {{.Target}}."
+  modern.chron.parent_care_changed:
+    text: "Updated elderly parent caregiving plan to {{.Mode}}."
+  modern.chron.funeral_rites:
+    text: "Held memorial rites honoring {{.Target}}."
+  modern.chron.estate_dispute_resolved:
+    text: "Resolved a sibling probate dispute over the family estate."
+  modern.chron.hobby_club_attended:
+    text: "Attended a local {{.Discipline}} club gathering."
+  modern.chron.pet_trained:
+    text: "Completed obedience training session with {{.Name}}."
+  modern.chron.pet_therapy_certified:
+    text: "{{.Name}} earned official certified therapy-animal status."
+  modern.chron.pet_show_win:
+    text: "{{.Name}} took home an award ribbon at the regional show!"
+  modern.chron.vacation_dest:
+    text: "Traveled to {{.Country}} ({{.Style}}, {{.Cost}}) and added a passport stamp."
+  modern.chron.gap_year_started:
+    text: "Began an intentional post-school Gap Year adventure."
+  modern.story.milestone_birthday.title:
+    text: "Milestone Year: Turning {{.Age}}"
+  modern.story.milestone_birthday.body:
+    text: "Reaching age {{.Age}} feels like a genuine chapter marker in your life story. How will you mark the occasion?"
+  modern.story.milestone_birthday.choice_quiet:
+    text: "Take a quiet evening of personal reflection"
+  modern.story.milestone_birthday.choice_dinner:
+    text: "Host an intimate dinner with close family"
+  modern.story.milestone_birthday.choice_party:
+    text: "Throw a memorable milestone celebration"
+  modern.story.sandwich_caregiving.title:
+    text: "Aging Parent Needs Support"
+  modern.story.sandwich_caregiving.body:
+    text: "{{.Parent}} needs steadier day-to-day help and check-ins now. How will your household organize care?"
+  modern.story.sandwich_caregiving.choice_hands_on:
+    text: "Provide hands-on personal caregiving"
+  modern.story.sandwich_caregiving.choice_facility:
+    text: "Fund a licensed assisted living residence"
+  modern.story.sandwich_caregiving.choice_sibling:
+    text: "Split costs and alternating visits with family"
+  modern.story.funeral_rites.title:
+    text: "Memorial & Final Rites"
+  modern.story.funeral_rites.body:
+    text: "Relatives gather to finalize memorial arrangements in honor of {{.Target}}."
+  modern.story.funeral_rites.choice_simple:
+    text: "Hold a quiet private family memorial"
+  modern.story.funeral_rites.choice_religious:
+    text: "Arrange a traditional formal service"
+  modern.story.funeral_rites.choice_celebration:
+    text: "Host a warm celebration of life gathering"
+  modern.story.estate_sibling_dispute.title:
+    text: "Contested Estate Settlement"
+  modern.story.estate_sibling_dispute.body:
+    text: "{{.Sibling}} disputes the valuation and division of heirlooms and inherited assets."
+  modern.story.estate_sibling_dispute.choice_split:
+    text: "Divide everything amicably 50/50"
+  modern.story.estate_sibling_dispute.choice_litigate:
+    text: "Take the probate claim before the court"
+  modern.story.estate_sibling_dispute.choice_buyout:
+    text: "Offer a direct cash buyout to settle fast"
+  modern.story.gap_year_crossroads.title:
+    text: "Post-School Gap Year Crossroads"
+  modern.story.gap_year_crossroads.body:
+    text: "Before locking yourself into a multi-year career or university track, you have a rare window to see the world."
+  modern.story.gap_year_crossroads.choice_stay:
+    text: "Stay home and save cash locally"
+  modern.story.gap_year_crossroads.choice_whv:
+    text: "Take a 12-month Working Holiday abroad"
+  modern.story.gap_year_crossroads.choice_nomad:
+    text: "Backpack across borders for passport stamps"
+  modern.story.hobby_martial_arts_belt_grading.title:
+    text: "Dojo Belt Examination"
+  modern.story.hobby_martial_arts_belt_grading.body:
+    text: "Your head instructor invites senior students to step onto the mat for formal belt progression."
+  modern.story.hobby_martial_arts_belt_grading.choice_kata:
+    text: "Demonstrate forms during standard open grading"
+  modern.story.hobby_martial_arts_belt_grading.choice_seminar:
+    text: "Attend a visiting grandmaster clinic"
+  modern.story.hobby_martial_arts_belt_grading.choice_sparring:
+    text: "Sharpen technique in evening sparring circles"
+  modern.story.hobby_martial_arts_morning_forms.title:
+    text: "Dawn Forms on the Mat"
+  modern.story.hobby_martial_arts_morning_forms.body:
+    text: "Empty morning dojo floors and steady breathwork bring crisp physical focus before work begins."
+  modern.story.hobby_martial_arts_morning_forms.choice_practice:
+    text: "Run unhurried kata sequences before work"
+  modern.story.hobby_sailing_coastal_regatta.title:
+    text: "Weekend Coastal Regatta"
+  modern.story.hobby_sailing_coastal_regatta.body:
+    text: "Steady offshore gusts turn the seasonal harbor regatta into an inviting tactical test on open water."
+  modern.story.hobby_sailing_coastal_regatta.choice_crew:
+    text: "Crew a club member's racing sloop"
+  modern.story.hobby_sailing_coastal_regatta.choice_charter:
+    text: "Enter your own chartered dinghy hull"
+  modern.story.hobby_sailing_coastal_regatta.choice_shore:
+    text: "Volunteer as finish-line wind spotter"
+  modern.story.hobby_sailing_harbor_sunset.title:
+    text: "Evening Harbor Reach"
+  modern.story.hobby_sailing_harbor_sunset.body:
+    text: "Salt spray and steady tiller balance sweep away weeks of mental clutter outside the breakwater."
+  modern.story.hobby_sailing_harbor_sunset.choice_sail:
+    text: "Trim sails along the calm outer buoy"
+  modern.story.hobby_photography_gallery_open.title:
+    text: "Local Darkroom Showcase"
+  modern.story.hobby_photography_gallery_open.body:
+    text: "An independent neighborhood space asks regional photographers to submit a curated print series."
+  modern.story.hobby_photography_gallery_open.choice_zine:
+    text: "Contribute street prints to the shared zine"
+  modern.story.hobby_photography_gallery_open.choice_archival:
+    text: "Frame large archival gallery editions"
+  modern.story.hobby_photography_gallery_open.choice_portraits:
+    text: "Swap studio portrait sessions with peers"
+  modern.story.hobby_photography_golden_hour.title:
+    text: "Golden Hour Street Walk"
+  modern.story.hobby_photography_golden_hour.body:
+    text: "Warm slant-light turns ordinary brick corners and transit platforms into quiet compositions."
+  modern.story.hobby_photography_golden_hour.choice_shoot:
+    text: "Follow shadows for an unhurried photo walk"
+  modern.story.hobby_gardening_seed_swap.title:
+    text: "Spring Heritage Seed Swap"
+  modern.story.hobby_gardening_seed_swap.body:
+    text: "Neighborhood growers gather around wooden trestles trading heirloom tomato starts, cuttings, and compost tips."
+  modern.story.hobby_gardening_seed_swap.choice_compost:
+    text: "Trade cuttings and soil tips with neighbors"
+  modern.story.hobby_gardening_seed_swap.choice_graft:
+    text: "Pick up rare orchard rootstock & trellises"
+  modern.story.hobby_gardening_seed_swap.choice_bouquet:
+    text: "Bring fresh garden stems for friends"
+  modern.story.hobby_gardening_first_bloom.title:
+    text: "First Morning Bloom"
+  modern.story.hobby_gardening_first_bloom.body:
+    text: "Dew glistens across freshly pruned beds as your earliest heirloom seedlings finally open."
+  modern.story.hobby_gardening_first_bloom.choice_tend:
+    text: "Water beds gently with morning tea"
+  modern.story.hobby_volunteering_relief_drive.title:
+    text: "Neighborhood Pantry Relief Drive"
+  modern.story.hobby_volunteering_relief_drive.body:
+    text: "Weekend volunteer coordinators face a surging demand for hot meals and organized pantry boxes."
+  modern.story.hobby_volunteering_relief_drive.choice_pantry:
+    text: "Sort and pack neighborhood food crates"
+  modern.story.hobby_volunteering_relief_drive.choice_sponsor:
+    text: "Fund extra fresh produce for the kitchen"
+  modern.story.hobby_volunteering_relief_drive.choice_roster:
+    text: "Coordinate Saturday delivery drivers"
+  modern.story.hobby_volunteering_mentor_hour.title:
+    text: "Youth Civic Tutoring Hour"
+  modern.story.hobby_volunteering_mentor_hour.body:
+    text: "An hour helping neighborhood teenagers review essays and math sets leaves everyone brighter."
+  modern.story.hobby_volunteering_mentor_hour.choice_mentor:
+    text: "Spend the afternoon coaching local students"
+  modern.story.hobby_hiking_ridge_traverse.title:
+    text: "Alpine Ridge Traverse"
+  modern.story.hobby_hiking_ridge_traverse.body:
+    text: "Clear high-pressure weather opens a rare crisp weekend along the scenic high-country crest trail."
+  modern.story.hobby_hiking_ridge_traverse.choice_loop:
+    text: "Complete a brisk dawn-to-dusk day loop"
+  modern.story.hobby_hiking_ridge_traverse.choice_hut:
+    text: "Book a guided high-ridge cabin stay"
+  modern.story.hobby_hiking_ridge_traverse.choice_steward:
+    text: "Join trail crew clearing fallen timber"
+  modern.story.hobby_hiking_pine_overlook.title:
+    text: "Quiet Pine Ridge Overlook"
+  modern.story.hobby_hiking_pine_overlook.body:
+    text: "Wind murmurs through evergreens high above the valley mist as city noise drops completely away."
+  modern.story.hobby_hiking_pine_overlook.choice_hike:
+    text: "Linger on the granite overlook before dusk"

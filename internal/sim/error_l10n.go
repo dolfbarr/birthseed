@@ -381,6 +381,16 @@ func (e *Engine) classifyCommandError(lang string, err error) (wire.ActionAvaila
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Engaged partner", PrereqTextRU: "Помолвка"})
 	case strings.Contains(lower, "marry_requires_engagement"):
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Engagement", PrereqTextRU: "Помолвка"})
+	case strings.Contains(lower, "parent_care_requires_living_parent"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Living parent", PrereqTextRU: "Живой родитель"})
+	case strings.Contains(lower, "hobby_club_requires_active_hobby"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Active hobby", PrereqTextRU: "Активное хобби"})
+	case strings.Contains(lower, "train_pet_requires_pet"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Owned pet", PrereqTextRU: "Питомец"})
+	case strings.Contains(lower, "pet_therapy_requires_skill_50"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Training >= 50", PrereqTextRU: "Дрессировка >= 50"})
+	case strings.Contains(lower, "pet_show_requires_skill_40"):
+		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Training >= 40", PrereqTextRU: "Дрессировка >= 40"})
 	case strings.Contains(lower, "already_in_exclusive_relationship"):
 		return e.formatActionBlockedMeta(lang, &ActionBlockedError{Status: wire.ActionStatusCompleted, PrereqTextEN: "Exclusive", PrereqTextRU: "В паре"})
 	case strings.Contains(lower, "aromantic_dating_blocked"):
@@ -1299,6 +1309,30 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Private market investments are unavailable while incarcerated or bankrupt.", "Частные инвестиции недоступны в заключении или в статусе банкрота.")
 	case strings.Contains(lower, "insufficient funds for charitable gift"), strings.Contains(lower, "insufficient funds to endow foundation"), strings.Contains(lower, "insufficient funds for child trust"), strings.Contains(lower, "insufficient cash for angel ticket"), strings.Contains(lower, "insufficient cash for initial lp capital call"):
 		return pick("Not enough liquid cash on hand for this wealth allocation.", "Недостаточно свободных средств для проведения этой операции.")
+	case strings.Contains(lower, "insufficient funds for wedding ceremony"):
+		return pick("Not enough liquid cash on hand for the selected wedding ceremony or honeymoon.", "Недостаточно средств для оплаты выбранного формата свадьбы или медового месяца.")
+	case strings.Contains(lower, "insufficient funds for parent care arrangement"):
+		return pick("Insufficient funds to pay for the selected elderly parent caregiving plan.", "Недостаточно средств для оплаты выбранного формата ухода за пожилыми родителями.")
+	case strings.Contains(lower, "parent_care_requires_living_parent"):
+		return pick("Elderly parent caregiving applies only while you have a living parent.", "Уход за родителями доступен только при наличии живых родителей.")
+	case strings.Contains(lower, "parent_care_already_set"):
+		return pick("That parent caregiving arrangement is already active.", "Этот формат ухода за родителями уже выбран.")
+	case strings.Contains(lower, "hobby_club_requires_active_hobby"):
+		return pick("Join or keep at least one active hobby before attending club meetups.", "Сначала начните или возобновите хотя бы одно активное хобби.")
+	case strings.Contains(lower, "insufficient cash for hobby club meetup"):
+		return pick("Insufficient funds for hobby club dues.", "Недостаточно средств для клубного взноса.")
+	case strings.Contains(lower, "train_pet_requires_pet"):
+		return pick("Adopt a companion pet before scheduling training.", "Сначала заведите питомца, чтобы начать тренировки.")
+	case strings.Contains(lower, "pet_therapy_species_ineligible"):
+		return pick("Therapy animal certification is open only to dogs, cats, and horses.", "Сертификация животных-терапевтов доступна только для собак, кошек и лошадей.")
+	case strings.Contains(lower, "pet_already_therapy_certified"):
+		return pick("This companion pet already holds a therapy certification.", "Этот питомец уже имеет сертификат животного-терапевта.")
+	case strings.Contains(lower, "pet_therapy_requires_skill_50"):
+		return pick("Complete obedience training to reach Training skill 50 before therapy evaluation.", "Доведите навык дрессировки до 50 перед экзаменом на животного-терапевта.")
+	case strings.Contains(lower, "pet_show_requires_skill_40"):
+		return pick("Reach Training skill 40 before entering regional pet shows.", "Доведите навык дрессировки до 40 перед участием в выставке питомцев.")
+	case strings.Contains(lower, "insufficient cash for pet training"):
+		return pick("Insufficient funds to pay for pet training or show entry.", "Недостаточно средств для оплаты дрессировки или участия в выставке.")
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg

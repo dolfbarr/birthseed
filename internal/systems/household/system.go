@@ -2148,7 +2148,8 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 			if pc.LegalStatus != modern.LegalStatusIncarcerated {
 				if mAge, okM := modern.NextCrossedBirthdayMilestone(prevAge, age, pc.LastBirthdayMilestoneAge); okM {
 					pc.LastBirthdayMilestoneAge = mAge
-					if !hasPendingHouseholdStorylet(ws, modern.StoryletMilestoneBirthday) {
+					// Age 18 already pauses for coming_of_age; milestone interrupts start at 21+.
+					if mAge > 18 && !hasPendingHouseholdStorylet(ws, modern.StoryletMilestoneBirthday) {
 						ws.EnqueueInterrupt(kernel.PendingInterrupt{
 							ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletMilestoneBirthday, mAge, ws.Clock.Tick),
 							StoryletID: modern.StoryletMilestoneBirthday,
@@ -2170,7 +2171,12 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 		}
 	}
 	if ent.Alive && ent.ID == ws.ActiveActorID && pc.LegalStatus != modern.LegalStatusIncarcerated {
-		if pc.AgeYears >= 18 && pc.AgeYears <= 21 && pc.EnrolledDegree == "" && !pc.GapYearPrompted && ws.Clock.Tick > pc.BirthTick+18*12+1 {
+		if pc.AgeYears >= 18 && pc.AgeYears <= 21 && pc.EnrolledDegree == "" &&
+			len(pc.Degrees) == 0 && len(pc.EarnedDegrees) == 0 &&
+			pc.Conscription.Status != modern.ConscriptionStatusDeferred &&
+			!modern.IsInAnyActiveConscription(pc.Conscription) &&
+			len(ws.PendingInterrupts) == 0 &&
+			!pc.GapYearPrompted && ws.Clock.Tick > pc.BirthTick+18*12+1 {
 			pc.GapYearPrompted = true
 			if !hasPendingHouseholdStorylet(ws, modern.StoryletGapYearCrossroads) {
 				ws.EnqueueInterrupt(kernel.PendingInterrupt{

@@ -72,6 +72,23 @@ func Check(b *LoadedBundle) error {
 	errs = append(errs, checkFaculties(b)...)
 	errs = append(errs, checkCareersAndStorylets(b)...)
 	errs = append(errs, checkLocales(b.Catalog)...)
+	if b.Catalog != nil && b.Catalog.HasKey("en", "modern.pet.species.dog") {
+		for _, sp := range modern.AllPetSpecies() {
+			if !modern.IsValidPetSpecies(sp) {
+				errs = append(errs, fmt.Sprintf("canonical pet species %q failed IsValidPetSpecies", sp))
+			}
+			errs = append(errs, checkLocaleKeyExists(b.Catalog, "pet_species", sp, "modern.pet.species."+sp)...)
+		}
+		for _, disc := range modern.AllHobbyDisciplines() {
+			spec, ok := modern.HobbySpecFor(disc)
+			if !ok {
+				errs = append(errs, fmt.Sprintf("canonical hobby %q missing spec", disc))
+				continue
+			}
+			errs = append(errs, checkLocaleKeyExists(b.Catalog, "hobby_discipline", disc, "modern.hobby.discipline."+disc)...)
+			errs = append(errs, checkLocaleKeyExists(b.Catalog, "hobby_domain", spec.Domain, "modern.hobby.domain."+spec.Domain)...)
+		}
+	}
 
 	if len(errs) > 0 {
 		return fmt.Errorf("packcheck failed (%d issue(s)):\n- %s", len(errs), strings.Join(errs, "\n- "))

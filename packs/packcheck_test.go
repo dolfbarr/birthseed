@@ -7,6 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	modernDom "worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/packs"
 )
@@ -105,8 +106,8 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 			subCnt++
 		}
 	}
-	if storeCnt != 40 || credCnt != 16 || subCnt != 13 {
-		t.Fatalf("expected 40 store / 16 credential / 13 subscription items, got %d / %d / %d", storeCnt, credCnt, subCnt)
+	if storeCnt != 44 || credCnt != 16 || subCnt != 13 {
+		t.Fatalf("expected 44 store / 16 credential / 13 subscription items, got %d / %d / %d", storeCnt, credCnt, subCnt)
 	}
 	if bike := modern.Items["city_bicycle"]; bike.Slot != "micro_mobility" {
 		t.Fatalf("expected city_bicycle slot=micro_mobility, got %q", bike.Slot)
@@ -132,6 +133,12 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 		if c.WealthParetoAlpha < 1.25 || c.WealthParetoAlpha > 2.35 {
 			t.Fatalf("country %s wealth_pareto_alpha %v out of [1.25, 2.35]", c.ID, c.WealthParetoAlpha)
 		}
+	}
+	if len(modernDom.AllPetSpecies()) != 5 || !modernDom.IsValidPetSpecies(modernDom.PetSpeciesHorse) || modernDom.IsValidPetSpecies("unicorn") {
+		t.Fatalf("unexpected pet species validation")
+	}
+	if _, ok := modern.Storylets["hobby_martial_arts_belt_grading"]; !ok {
+		t.Fatal("expected hobby_martial_arts_belt_grading storylet in modern-2026 pack")
 	}
 }
 

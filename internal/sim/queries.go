@@ -136,13 +136,30 @@ type ChronicleRow struct {
 
 // PetRow projects one active companion animal for Desk & Drawer views.
 type PetRow struct {
-	ID              string
-	Species         string
-	SpeciesText     string
-	Name            string
-	AgeMonths       int
-	Health          float64
-	ShortfallMonths int
+	ID               string
+	Species          string
+	SpeciesText      string
+	Name             string
+	Origin           string
+	OriginText       string
+	AgeMonths        int
+	Health           float64
+	ShortfallMonths  int
+	TrainingSkill    float64
+	TherapyCertified bool
+	ShowAwards       int
+}
+
+// TravelDestinationRow projects one global tourism destination and current visa/passport status.
+type TravelDestinationRow struct {
+	ISO3          string
+	CountryName   string
+	Currency      kernel.ResourceID
+	VisaRequired  bool
+	IsDomestic    bool
+	Visited       bool
+	BaseCostLocal kernel.Amount
+	BaseCostText  string
 }
 
 // HabitRow projects one active or recovering habit/substance track.
@@ -189,6 +206,10 @@ type HealthSummaryView struct {
 	ParentalLeaveMonthsLeft int
 	ParentalLeavePayPct     int
 	AcquiredMobilityLimit   bool
+	ParentCareMode          string
+	ParentCareText          string
+	VisitedISO3s            []string
+	TripsTaken              int
 	Pets                    []PetRow
 	Habits                  []HabitRow
 	YouthConduct            YouthConductView
@@ -749,6 +770,10 @@ type CharacterView struct {
 	CanIncorporateSideHustle   bool
 	ChildCareTier              string
 	ChildCareTierText          string
+	ParentCareMode             string
+	ParentCareText             string
+	VisitedISO3s               []string
+	TripsTaken                 int
 	TaxRetainerActive          bool
 	LifeStage                  string
 	LifeStageText              string
@@ -4027,6 +4052,9 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 	if summary := e.formatDisasterInterruptEffects(lang, storyletID, choiceID); summary != "" {
 		return summary
 	}
+	if summary := e.formatV0211InterruptEffects(lang, storyletID, choiceID); summary != "" {
+		return summary
+	}
 	if e.Bundle == nil {
 		return ""
 	}
@@ -4694,6 +4722,11 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			}
 			v.ChildCareTier = careTier
 			v.ChildCareTierText = e.RenderTextRef(lang, kernel.NewTextRef("modern.childcare."+careTier, nil))
+			pcMode := modern.NormalizeParentCareMode(pc.ParentCareMode)
+			v.ParentCareMode = pcMode
+			v.ParentCareText = e.RenderTextRef(lang, kernel.NewTextRef("modern.parent_care."+pcMode, nil))
+			v.VisitedISO3s = slices.Clone(pc.VisitedISO3s)
+			v.TripsTaken = pc.TripsTaken
 			v.TaxRetainerActive = pc.TaxRetainerActive || actorHasTaxRetainerItem(ws, e.Components, actor.ID)
 			if bEnt := ws.Entities.Get(pc.BirthCityID); bEnt != nil {
 				v.BirthCityName = e.RenderTextRef(lang, bEnt.NameRef)
@@ -6316,6 +6349,9 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 	if costLocal, ccy, poolID := e.disasterInterruptCostLocal(e.State, storyletID, choiceID); costLocal > 0 && poolID != 0 {
 		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 	}
+	if costLocal, ccy, poolID := e.v0211InterruptCostLocal(e.State, storyletID, choiceID); costLocal > 0 && poolID != 0 {
+		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
+	}
 	if len(e.State.PendingInterrupts) > 0 && e.State.PendingInterrupts[0].StoryletID == storyletID {
 		if costLocal, ccy, poolID := e.businessInterruptCostLocal(e.State, e.State.PendingInterrupts[0], choiceID); costLocal > 0 && poolID != 0 {
 			return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
@@ -6391,6 +6427,7 @@ func (e *Engine) buildHealthSummary(lang string, actor *kernel.Entity, pc modern
 	ws := e.State
 	prof := modern.HealthProfileFor(cc)
 	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth)
+	careMode := modern.NormalizeParentCareMode(pc.ParentCareMode)
 	v := HealthSummaryView{
 		HealthcareRegimeText:  e.RenderTextRef(lang, kernel.NewTextRef("modern.healthcare.regime."+prof.Regime, nil)),
 		PaidSickTierText:      e.RenderTextRef(lang, kernel.NewTextRef("modern.healthcare.paid_sick."+prof.PaidSickTier, nil)),
@@ -6398,6 +6435,10 @@ func (e *Engine) buildHealthSummary(lang string, actor *kernel.Entity, pc modern
 		TherapyActive:         hc.TherapyActive,
 		TherapyStreakMonths:   hc.TherapyStreakMonths,
 		AcquiredMobilityLimit: hc.AcquiredMobilityImpaired,
+		ParentCareMode:        careMode,
+		ParentCareText:        e.RenderTextRef(lang, kernel.NewTextRef("modern.parent_care."+careMode, nil)),
+		VisitedISO3s:          slices.Clone(pc.VisitedISO3s),
+		TripsTaken:            pc.TripsTaken,
 	}
 	if hc.MorbidityDamperUntilTick > ws.Clock.Tick {
 		v.ScreeningDamperMonths = int(hc.MorbidityDamperUntilTick - ws.Clock.Tick)
@@ -6439,14 +6480,23 @@ func (e *Engine) buildHealthSummary(lang string, actor *kernel.Entity, pc modern
 		))
 	}
 	for _, p := range hc.Pets {
+		origin := modern.PetOriginShelter
+		if p.Origin == modern.PetOriginBreeder {
+			origin = modern.PetOriginBreeder
+		}
 		v.Pets = append(v.Pets, PetRow{
-			ID:              p.ID,
-			Species:         p.Species,
-			SpeciesText:     e.RenderTextRef(lang, kernel.NewTextRef("modern.pet.species."+p.Species, nil)),
-			Name:            e.RenderTextRef(lang, kernel.NewTextRef(p.NameKey, nil)),
-			AgeMonths:       p.AgeMonths,
-			Health:          p.Health,
-			ShortfallMonths: p.ShortfallMonths,
+			ID:               p.ID,
+			Species:          p.Species,
+			SpeciesText:      e.RenderTextRef(lang, kernel.NewTextRef("modern.pet.species."+p.Species, nil)),
+			Name:             e.RenderTextRef(lang, kernel.NewTextRef(p.NameKey, nil)),
+			Origin:           origin,
+			OriginText:       e.RenderTextRef(lang, kernel.NewTextRef("modern.pet.origin."+origin, nil)),
+			AgeMonths:        p.AgeMonths,
+			Health:           p.Health,
+			ShortfallMonths:  p.ShortfallMonths,
+			TrainingSkill:    p.TrainingSkill,
+			TherapyCertified: p.TherapyCertified,
+			ShowAwards:       p.ShowAwards,
 		})
 	}
 	if hc.RehabUntilTick > ws.Clock.Tick {
@@ -7149,6 +7199,74 @@ func (e *Engine) resolveDisplayNationality(lang string, ws *kernel.WorldState, p
 		}
 	}
 	return nat
+}
+
+// QueryTravelCatalog returns deterministically sorted countries with tourist-visa requirement and base local pricing.
+func (e *Engine) QueryTravelCatalog(lang string) []TravelDestinationRow {
+	if e == nil || e.State == nil {
+		return nil
+	}
+	ws := e.State
+	actor, pc, city, resCC, err := e.activeActorContext(ws)
+	if err != nil {
+		return nil
+	}
+	citISO := resolveCountryISO3(ws, e.Components, pc.CitizenshipCountryID)
+	cits := modern.EffectiveCitizenships(pc, citISO)
+	hasVacHome := false
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		if pEnt := ws.Entities.Get(edge.To); pEnt != nil && pEnt.Alive && pEnt.Kind == kernel.KindProperty {
+			if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, e.Components, modern.CompProperty); okP && modern.NormalizePropertyUseMode(prop) == modern.PropUseVacation {
+				hasVacHome = true
+				break
+			}
+		}
+	}
+	rows := make([]TravelDestinationRow, 0, len(ws.Entities.ByKind(kernel.KindCountry)))
+	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+		cEnt := ws.Entities.Get(cid)
+		if cEnt == nil {
+			continue
+		}
+		cc, okC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry)
+		if !okC || cc.ISO3 == "" {
+			continue
+		}
+		isDom := strings.EqualFold(cc.ISO3, resCC.ISO3)
+		visaReq := false
+		baseUSD := modern.ComputeDestinationTripUSD(isDom, modern.TripStyleStandard, modern.TripCompSolo, hasVacHome)
+		if !isDom {
+			needsVisa, visaFeeUSD, blocked := modern.RequiresTouristVisa(cits, cc.ISO3, cc.GDPPerCapitaUSD)
+			if blocked {
+				continue
+			}
+			if needsVisa {
+				visaReq = true
+				baseUSD += visaFeeUSD
+			}
+		}
+		costLocal, _ := e.actorHealthServiceCost(ws, actor, &city, &resCC, baseUSD, false)
+		rows = append(rows, TravelDestinationRow{
+			ISO3:          strings.ToUpper(cc.ISO3),
+			CountryName:   e.RenderTextRef(lang, cEnt.NameRef),
+			Currency:      cc.Currency,
+			VisaRequired:  visaReq,
+			IsDomestic:    isDom,
+			Visited:       slices.Contains(pc.VisitedISO3s, strings.ToUpper(cc.ISO3)),
+			BaseCostLocal: costLocal,
+			BaseCostText:  e.FormatDisplayMoney(costLocal, resCC.Currency),
+		})
+	}
+	slices.SortFunc(rows, func(a, b TravelDestinationRow) int {
+		if a.IsDomestic != b.IsDomestic {
+			if a.IsDomestic {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(a.ISO3, b.ISO3)
+	})
+	return rows
 }
 
 func (e *Engine) formatMemorialSubtitle(lang string, actor *kernel.Entity, pc modern.PersonComponent, fullName string, ageYears int, alive bool) string {
