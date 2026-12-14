@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 // ApplyV0102StressTick runs monthly v0.10.2 stress accumulation, OU recovery homeostasis,
@@ -58,7 +58,7 @@ func ApplyV0102StressTick(
 		}
 		stress += overload
 		if pc.StrainLevel >= 3 {
-			// WHO/ILO sustained long-hours cardiovascular wear even before Stress hits 70.
+			// OECD/ILO sustained long-hours cardiovascular wear even before Stress hits 70.
 			health = clamp(health-0.35*healthWearMult, 0, 100)
 			if !pc.ChronicBurnout {
 				pc.ChronicBurnout = true

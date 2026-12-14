@@ -1,8 +1,8 @@
 package household
 
 import (
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func congregationBufferIfFit(pc *modern.PersonComponent, usedBW int) (congBW int, mainDrain, atten float64) {

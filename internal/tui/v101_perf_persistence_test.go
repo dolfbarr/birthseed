@@ -11,10 +11,10 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/storage"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/storage"
 )
 
 func TestSnapshotCacheBoundedEvictionAndNearestLookup(t *testing.T) {

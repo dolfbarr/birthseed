@@ -3,9 +3,9 @@ package social
 import (
 	"slices"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/statsdb"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/statsdb"
 )
 
 func countLivingPersons(ws *kernel.WorldState) int {

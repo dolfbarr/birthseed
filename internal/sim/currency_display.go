@@ -5,10 +5,10 @@ import (
 	"math"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
-	"worldline/internal/storage"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
+	"birthseed/internal/storage"
 )
 
 // DisplayCurrencyLocal disables display conversion and renders amounts in their native currency.

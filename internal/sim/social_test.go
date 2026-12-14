@@ -4,10 +4,10 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/statsdb"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/statsdb"
 )
 
 func TestSocialGraphFamilyDivorcePeersSwitchActorAndPassToHeir(t *testing.T) {

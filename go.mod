@@ -1,4 +1,4 @@
-module worldline
+module birthseed
 
 go 1.27
 

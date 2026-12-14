@@ -11,11 +11,11 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/config"
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/tui/kit"
+	"birthseed/internal/config"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 func v104KeyRune(r rune) tea.KeyMsg {
@@ -665,7 +665,7 @@ func TestV104_V10XDeadHooksPayloadsPickersFiltersCustomBirthUI(t *testing.T) {
 	m.BookSaveDir = exportDir
 	m.OpenLifeReview()
 	m.Update(v104KeyRune('s'))
-	files, _ := filepath.Glob(filepath.Join(exportDir, "worldline_dossier_*.md"))
+	files, _ := filepath.Glob(filepath.Join(exportDir, "birthseed_dossier_*.md"))
 	if len(files) == 0 {
 		t.Fatalf("expected LifeReview [S] to write markdown dossier in %s", exportDir)
 	}

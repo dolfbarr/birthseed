@@ -3,10 +3,10 @@ package sim_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/storage"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/storage"
 )
 
 func civicMustApply(t *testing.T, eng *sim.Engine, cmdType string, payload any) {

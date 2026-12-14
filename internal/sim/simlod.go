@@ -11,13 +11,13 @@ import (
 	"strings"
 	"sync"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
-	"worldline/internal/statsdb"
-	"worldline/internal/storage"
-	"worldline/internal/systems/macro"
-	"worldline/internal/systems/simlod"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
+	"birthseed/internal/statsdb"
+	"birthseed/internal/storage"
+	"birthseed/internal/systems/macro"
+	"birthseed/internal/systems/simlod"
 )
 
 // Canonical Launch Screen birth-region filter identifiers (v0.8.1).
@@ -239,7 +239,7 @@ func cachedDefaultSimLODStaticMaps() (map[string]modern.SimLODCountry, map[strin
 }
 
 // InitSimLODDefault initializes the full 180-country / 1,080-city SimLOD statistical cohort pool
-// from the curated offline World Bank / BIS / GeoNames baseline dataset.
+// from the curated offline World Bank / UN WPP 2024 / FRED / GeoNames baseline dataset.
 func (e *Engine) InitSimLODDefault() error {
 	ensureDefaultSimLODBaseline()
 	lodCountries := slices.Clone(simLODBaselineCountries)

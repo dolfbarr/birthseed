@@ -3,14 +3,14 @@ package modern_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func TestSchoolEnrollmentProbabilitiesAndPlans(t *testing.T) {
 	t.Parallel()
 
-	// UNESCO disparity: Germany high-income vs Nigeria bottom-income with child labour pressure.
+	// Schooling disparity: Germany high-income vs Nigeria bottom-income with child labour pressure.
 	deuTop := modern.PrimaryEnrollChance(0.99, "top", 0.01, modern.ChildSchoolPublic)
 	ngaLow := modern.PrimaryEnrollChance(0.68, "bottom", 0.31, modern.ChildSchoolPublic)
 	ngaPriv := modern.PrimaryEnrollChance(0.68, "bottom", 0.31, modern.ChildSchoolPrivate)

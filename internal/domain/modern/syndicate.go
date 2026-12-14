@@ -5,7 +5,7 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Organized crime archetype identifiers (ORGANIZED_CRIME_SPEC §2.2).

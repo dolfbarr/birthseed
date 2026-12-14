@@ -3,8 +3,8 @@ package chronicle
 import (
 	"strings"
 
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
 )
 
 // VoiceMode controls grammatical person used when synthesizing memoir prose.

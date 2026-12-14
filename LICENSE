@@ -1,19 +1,41 @@
-Worldline Source-Available License
+Birthseed Source-Available Repository License
 Copyright (c) 2026 Dolf Barr. All rights reserved.
 
-This repository is licensed under the Worldline End-User License Agreement
-(Source-Available), located in EULA.txt in the root of this repository.
+This repository grants access to the Birthseed source code under the terms
+summarized below and set out in full in EULA.txt:
 
-Summary of Terms:
-1. Source-Available Personal Use: You may clone, inspect, modify, and compile
-   the source code strictly for your own personal, non-commercial use.
-2. No Third-Party Redistribution: You may NOT redistribute compiled binaries,
-   modified builds, or derivative applications to third parties without a
-   separate written license from the Licensor (Dolf Barr).
-3. Commercial Distributions: Official binaries and storefront editions (such as
-   GitHub Releases and Steam) are distributed exclusively by Dolf Barr.
-4. Third-Party Components & Open Data: Required upstream open-source software
-   licenses and open-data dataset attributions are listed in NOTICE and
+1. Personal Non-Commercial Source Access:
+   You may clone, inspect, modify, and compile the Birthseed source code
+   strictly for your own personal, non-commercial use on devices You own or
+   control.
+
+2. Statutory Rights Savings:
+   Nothing in this License or EULA.txt restricts mandatory statutory rights that
+   cannot be waived under applicable law, including making essential archival/
+   backup copies, observing, studying, or testing the functioning of the program,
+   or performing error correction and interface interoperability actions strictly
+   to the extent mandated by applicable statutory law.
+
+3. No Unauthorized Binary Redistribution or Commercial Exploitation:
+   You may NOT redistribute compiled binaries, installers, packages, or
+   derivative builds to third parties, or commercially exploit the software,
+   without a separate written commercial license from the Licensor (Dolf Barr).
+
+4. Official Pre-Compiled & Commercial Distributions:
+   Official pre-compiled releases (GitHub Releases and digital storefronts)
+   are governed by EULA.txt (and, where applicable, the distributing platform's
+   subscriber agreement).
+
+5. Contributions:
+   By submitting pull requests, patches, packs, translations, or documentation,
+   You grant Licensor a perpetual, worldwide, royalty-free, irrevocable,
+   sublicensable license to reproduce, modify, distribute, and commercially
+   exploit those contributions across source and official binary editions.
+
+6. Third-Party Software & Open Data:
+   Compiled third-party Go modules (MIT, BSD-3-Clause, Apache-2.0) and
+   clean-room statistical open-data attributions (Public Domain, CC0,
+   CC BY 3.0 IGO, CC BY 4.0, CC BY) are documented in NOTICE and
    THIRD_PARTY_NOTICES.md.
 
-Refer to EULA.txt for the full legally binding license terms.
+Refer to EULA.txt for the full legally binding End-User License Agreement.

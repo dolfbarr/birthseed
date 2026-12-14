@@ -6,21 +6,25 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/config"
+	"birthseed/internal/config"
 )
 
 func TestDefaultPathUsesXDGAndHomeFallback(t *testing.T) {
 	xdg := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", xdg)
-	want := filepath.Join(xdg, "worldline", "config.yaml")
+	want := filepath.Join(xdg, "birthseed", "config.yaml")
 	if got := config.DefaultPath(); got != want {
 		t.Fatalf("DefaultPath XDG: got %q, want %q", got, want)
+	}
+	wantLegacy := filepath.Join(xdg, "worldline", "config.yaml")
+	if got := config.LegacyDefaultPath(); got != wantLegacy {
+		t.Fatalf("LegacyDefaultPath XDG: got %q, want %q", got, wantLegacy)
 	}
 
 	home := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("HOME", home)
-	wantHome := filepath.Join(home, ".config", "worldline", "config.yaml")
+	wantHome := filepath.Join(home, ".config", "birthseed", "config.yaml")
 	if got := config.DefaultPath(); got != wantHome {
 		t.Fatalf("DefaultPath HOME: got %q, want %q", got, wantHome)
 	}
@@ -47,7 +51,7 @@ func TestConfigRoundTripAndAtomicSavePermissions(t *testing.T) {
 		AutoInvestBasis:         config.AutoInvestBasisCashSurplus,
 		AutoInvestPct:           25,
 		AutoInvestReserveMonths: 12,
-		LogFileMode:             "/tmp/custom-worldline.log",
+		LogFileMode:             "/tmp/custom-birthseed.log",
 		AutopilotDefault:        true,
 		AutopilotPreset:         "ambitious",
 		AutopilotMilestoneMode:  "minimal",
@@ -259,5 +263,81 @@ func TestConfigEnumsAndAutoInvestHelpers(t *testing.T) {
 	}
 	if def := (config.Config{ColorMode: "bogus", ColorPolarity: "bogus"}).Normalized(); def.ColorMode != "default" || def.ColorPolarity != "auto" {
 		t.Fatalf("invalid accessibility options must fallback to defaults: %+v", def)
+	}
+}
+
+func TestConfigHardeningAndLegacyFallback(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+
+	// 1. Unknown field rejected under schema <= CurrentSchemaVersion.
+	unknownPath := filepath.Join(dir, "unknown.yaml")
+	if err := os.WriteFile(unknownPath, []byte("schema_version: 2\nlanguage: en\nunexpected_key: true\n"), 0o600); err != nil {
+		t.Fatalf("write unknown field yaml: %v", err)
+	}
+	if _, st, err := config.Load(unknownPath); err == nil || st != config.LoadCorrupt {
+		t.Fatalf("expected LoadCorrupt for unknown YAML field, got st=%v err=%v", st, err)
+	}
+
+	// 2. Oversized config (> MaxConfigBytes) rejected.
+	bigPath := filepath.Join(dir, "huge.yaml")
+	hugeBody := "# " + strings.Repeat("x", config.MaxConfigBytes+64) + "\nlanguage: en\n"
+	if err := os.WriteFile(bigPath, []byte(hugeBody), 0o600); err != nil {
+		t.Fatalf("write huge yaml: %v", err)
+	}
+	if _, st, err := config.Load(bigPath); err == nil || st != config.LoadCorrupt || !strings.Contains(err.Error(), "exceeds maximum") {
+		t.Fatalf("expected size-capped LoadCorrupt, got st=%v err=%v", st, err)
+	}
+
+	// 3. Empty / comment-only YAML succeeds with defaults.
+	emptyPath := filepath.Join(dir, "comments.yaml")
+	if err := os.WriteFile(emptyPath, []byte("# Comment only\n\n"), 0o600); err != nil {
+		t.Fatalf("write empty yaml: %v", err)
+	}
+	if got, st, err := config.Load(emptyPath); err != nil || st != config.LoadOK || got != config.Default() {
+		t.Fatalf("expected comment-only config to load defaults cleanly, got cfg=%+v st=%v err=%v", got, st, err)
+	}
+
+	// 4. Future schema_version > CurrentSchemaVersion allows unknown future keys and returns LoadNewerSchema.
+	futurePath := filepath.Join(dir, "future.yaml")
+	if err := os.WriteFile(futurePath, []byte("schema_version: 99\nlanguage: ru\nfuture_feature: enabled\n"), 0o600); err != nil {
+		t.Fatalf("write future yaml: %v", err)
+	}
+	futCfg, futSt, futErr := config.Load(futurePath)
+	if futErr == nil || futSt != config.LoadNewerSchema || futCfg.Language != "ru" {
+		t.Fatalf("expected LoadNewerSchema preserving known values, got cfg=%+v st=%v err=%v", futCfg, futSt, futErr)
+	}
+
+	// 5. Legacy read-only fallback when primary missing, and primary takes precedence once present.
+	primaryPath := filepath.Join(dir, "birthseed", "config.yaml")
+	legacyPath := filepath.Join(dir, "worldline", "config.yaml")
+	if err := os.MkdirAll(filepath.Dir(legacyPath), 0o750); err != nil {
+		t.Fatalf("mkdir legacy: %v", err)
+	}
+	legacyBody := "schema_version: 2\nlanguage: ru\nmouse_enabled: false\n"
+	if err := os.WriteFile(legacyPath, []byte(legacyBody), 0o600); err != nil {
+		t.Fatalf("write legacy: %v", err)
+	}
+	gotLeg, legSt, usedLeg, legErr := config.LoadWithLegacyFallback(primaryPath, legacyPath)
+	if legErr != nil || legSt != config.LoadOK || !usedLeg || gotLeg.Language != "ru" || gotLeg.MouseEnabled {
+		t.Fatalf("unexpected legacy fallback result: cfg=%+v st=%v used=%v err=%v", gotLeg, legSt, usedLeg, legErr)
+	}
+	if _, statErr := os.Stat(primaryPath); !os.IsNotExist(statErr) {
+		t.Fatalf("legacy fallback must not auto-create primary config")
+	}
+	rawLeg, _ := os.ReadFile(legacyPath)
+	if string(rawLeg) != legacyBody {
+		t.Fatalf("legacy config was mutated: %q", string(rawLeg))
+	}
+
+	primCfg := config.Default()
+	primCfg.Language = "en"
+	if err := config.Save(primaryPath, primCfg); err != nil {
+		t.Fatalf("Save primary: %v", err)
+	}
+	gotPrim, primSt, usedPrim, primErr := config.LoadWithLegacyFallback(primaryPath, legacyPath)
+	if primErr != nil || primSt != config.LoadOK || usedPrim || gotPrim.Language != "en" {
+		t.Fatalf("primary config should win over legacy: cfg=%+v st=%v used=%v err=%v", gotPrim, primSt, usedPrim, primErr)
 	}
 }

@@ -1,8 +1,8 @@
 package politics
 
 import (
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 const (
@@ -10,7 +10,7 @@ const (
 	ElectionCycleTicks kernel.Tick = 48
 )
 
-// System simulates V-Dem calibrated national election/congress cycles, personal civic offices,
+// System simulates IPU Parline / constitutional national election/congress cycles, personal civic offices,
 // campaign resolutions, dynamic tax regime shifts, emergency capital controls, and lobbying decay.
 type System struct{}
 
@@ -118,7 +118,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			dirty = true
 		}
 
-		// Scheduled national election / congress / royal-reshuffle cycle respecting V-Dem CivicTrack.
+		// Scheduled national election / congress / royal-reshuffle cycle respecting constitutional CivicTrack.
 		if ws.Clock.Tick >= cc.NextElectionTick {
 			rng := kernel.SplitRNG(ws.Seed, "politics_election", cid, ws.Clock.Tick)
 			var nextCoalition string

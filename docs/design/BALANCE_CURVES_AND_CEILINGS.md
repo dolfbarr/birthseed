@@ -1,10 +1,10 @@
-# Worldline Balance Curves & Ceilings
+# Birthseed Balance Curves & Ceilings
 
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `2f2f4f6e79e173cc`
-- **Scope**: 6 countries, 8 cities, 175 careers, 8 sectors, 19 faculties, 73 durable items, 152 storylets
+- **Pack SimHash**: `3368c73029ea7554`
+- **Scope**: 6 countries, 8 cities, 175 careers, 8 sectors, 19 faculties, 73 durable items, 156 storylets
 
 ## 1. Career Income Ceilings by City (USD)
 
@@ -64,7 +64,7 @@ xychart-beta
 | Deck Cadet | `transport` | Entry | `vocational` | 30 | 0.95x | 46 | `onsite` | $6,460 | $4,234 | $276 |
 | Defense Systems Technician | `defense` | Entry | `vocational` | 30 | 0.98x | 44 | `onsite` | $6,664 | $4,367 | $285 |
 | Firefighter & Rescue Specialist | `public_safety` | Middle | `vocational` | 30 | 1.06x | 48 | `onsite` | $7,208 | $4,724 | $308 |
-| Hotel Front Desk Lead | `hospitality` | Middle | `vocational` | 30 | 0.96x | 44 | `onsite` | $6,528 | $4,278 | $279 |
+| Hotel Front Desk Lead | `hospitality` | Mgmt · Middle | `vocational` | 30 | 0.96x | 44 | `onsite` | $6,528 | $4,278 | $279 |
 | National Chess Master | `strategy` | Entry | `-` | 30 | 1.15x | 42 | `global` | $7,820 | $5,125 | $334 |
 | Published Author / Touring Musician | `creative` | Middle | `-` | 30 | 1.65x | 44 | `global` | $11.2K | $7,353 | $479 |
 | Sous Chef | `hospitality` | IC · Middle | `vocational` | 30 | 1.04x | 48 | `onsite` | $7,072 | $4,635 | $302 |
@@ -297,7 +297,7 @@ xychart-beta
 
 ## 4. Education Progression (`0-100`) & Gear Modifier Ceiling
 
-Deterministic monthly Education gains from birth (`Age 0`, `Edu = 0`, UNESCO/OECD calibrated):
+Deterministic monthly Education gains from birth (`Age 0`, `Edu = 0`, OECD/Eurostat/NCES calibrated):
 - **Schooling** (`internal/systems/household/system.go`): `+0.18 / month` for ages `6..17` (`+2.16 / yr` = `25.9` by Age 18 passively).
 - **Focus: Work Hard** (`age < 18`): `+0.10 / month` extra (`+0.28 / mo` total with school).
 - **Focus: Study & Learn**: `+0.16 / month` youth (`+0.34 / mo` with school = `~49` by Age 18, never 100 in high school), `+0.55 / month` adult (`+6.6 / yr`).
@@ -376,12 +376,12 @@ xychart-beta
 | Ergonomic Desk & Chair | `store` | `regional_indexed` | $480 | $0 | -2 BW Remote, -1.5 AmbientStress |
 | Studio Instrument & Audio Kit | `store` | `regional_indexed` | $480 | $6 | Tags: arts_gear |
 | Backyard Cedar Greenhouse & Trail Kit | `store` | `regional_indexed` | $520 | $15 | -0.8 AmbientStress |
-| Project Management Cert (PMP) | `credential` | `exam_fee` | $550 | $0 | +3 Rep |
+| Project Management Certification | `credential` | `exam_fee` | $550 | $0 | +3 Rep |
 | Pharmacy / Dental / RN Board License | `credential` | `exam_fee` | $600 | $0 | +4 Rep |
 | Mid-Range Smartphone | `store` | `global_hardware` | $600 | $25 | Tags: connected_mobile |
 | Kitchen Appliance Set | `store` | `regional_indexed` | $650 | $8 | Tags: home_cooking |
 | Clinical Psychologist License | `credential` | `exam_fee` | $900 | $0 | +4 Rep |
-| Veterinary Board License (NAVLE) | `credential` | `exam_fee` | $900 | $0 | +4 Rep |
+| Veterinary Board License | `credential` | `exam_fee` | $900 | $0 | +4 Rep |
 | Full-Frame Mirror Camera Kit | `store` | `global_hardware` | $950 | $12 | Tags: arts_gear |
 | Home Desktop PC | `store` | `global_hardware` | $950 | $5 | +9% Study, +0.30/mo Perf, +10% Freelance, -2 BW Remote |
 | Chartered / PE / Meister License | `credential` | `exam_fee` | $950 | $0 | +4 Rep |
@@ -389,7 +389,7 @@ xychart-beta
 | CPA / Chartered Accountant | `credential` | `exam_fee` | $1,200 | $0 | +4 Rep |
 | Flagship Smartphone Pro | `store` | `global_hardware` | $1,200 | $35 | +2 Rep |
 | Bar Admission / Legal License | `credential` | `exam_fee` | $1,350 | $0 | +5 Rep |
-| Registered Architect License (ARB / NCARB) | `credential` | `exam_fee` | $1,600 | $0 | +5 Rep |
+| Registered Architect License | `credential` | `exam_fee` | $1,600 | $0 | +5 Rep |
 | Clinical Board Sub-Specialty | `credential` | `exam_fee` | $1,800 | $0 | +5 Rep |
 | Solar Inverter Kit | `store` | `global_hardware` | $1,800 | $10 | -5% Util, -2.5 AmbientStress |
 | Home Diagnostics Monitor | `store` | `global_hardware` | $2,200 | $40 | Tags: home_medical, health_wellness |
@@ -399,7 +399,7 @@ xychart-beta
 | Electric Commuter Bike | `store` | `global_hardware` | $2,500 | $20 | -2 BW Commute |
 | Pro Workstation | `store` | `global_hardware` | $2,600 | $15 | +4 Rep, +12% Study, +0.60/mo Perf, +20% Freelance, -2 BW Remote |
 | Whole-Home Air & Water Filter | `store` | `global_hardware` | $3,200 | $55 | Tags: health_wellness |
-| CFA Investment Charter | `credential` | `exam_fee` | $3,400 | $0 | +5 Rep |
+| Chartered Investment Analyst | `credential` | `exam_fee` | $3,400 | $0 | +5 Rep |
 | Commercial Pilot ATPL / Maritime License | `credential` | `exam_fee` | $4,200 | $0 | +5 Rep |
 | Biometric Sleep Recovery Bed | `store` | `global_hardware` | $4,800 | $45 | -0.7 AmbientStress |
 | Smart Home Security Suite | `store` | `global_hardware` | $5,500 | $90 | Tags: home_security |
@@ -488,9 +488,9 @@ Edit any file below and run `make balance` to regenerate all charts and tables:
 
 ## 8. Open-Data Country Calibration Baselines (`worlddata.sqlite` v3)
 
-Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informal employment), WHO GHO (morbidity/life expectancy), USGS/NOAA/WRI (multi-hazard), and UNODC (intentional homicide) via `make ingest` (`tools/ingest`):
+Calibrated offline from OECD Education / Eurostat / U.S. NCES (enrollment), ILOSTAT (child labour & informal employment), UN WPP 2024 / OECD Health / U.S. CDC (morbidity/life expectancy), USGS/NOAA/WRI (multi-hazard), and Eurostat / U.S. BJS & FBI UCR (intentional homicide) via `make ingest` (`tools/ingest`):
 
-| Country | ISO3 | Primary School | Secondary School | Tertiary | Child Labour | Informal Emp | WHO Illness Risk | UNODC Homicide / 100k |
+| Country | ISO3 | Primary School | Secondary School | Tertiary | Child Labour | Informal Emp | Health Risk | Homicide / 100k |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | United States | USA | 99.0% | 97.0% | 78.0% | 1.0% | 10.0% | 0.92x | 5.80 |
 | Germany | DEU | 99.0% | 98.0% | 72.0% | 1.0% | 10.0% | 0.78x | 0.80 |
@@ -510,50 +510,9 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informa
 | Turkey | 90.4% | 96.2% | 98.6% | 77.0% | 91.0% | 94.2% |
 | Nigeria | 26.9% | 76.0% | 91.0% | 15.0% | 65.5% | 73.7% |
 
-## 9. Monte Carlo 7-Archetype Calibration Summary
-
-- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `36.883s` (`workers=8`)
-- **SFC Conservation / NaN Errors**: `0` / `0`
-
-### Archetype Outcome Envelopes (`p10 / p50 / p90`)
-
-| Archetype | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Death NW p50 | Burnout% | Bankrupt% | Max Rung p50 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `grinder` | 23.4 / 24.8 / 28.8 | $6,233 / $12.7K / $71.5K | $12.7K | 97.5% | 0.0% | 3.0 |
-| `balanced` | 59.0 / 75.8 / 86.2 | $22.9K / $186.2K / $2.37M | $186.2K | 10.0% | 0.0% | 3.0 |
-| `hedonist` | 56.7 / 76.3 / 91.3 | $19.0K / $71.2K / $270.5K | $60.8K | 10.0% | 0.0% | 2.0 |
-| `risk_founder` | 25.1 / 27.2 / 29.7 | $3,413 / $12.2K / $23.1K | $7,976 | 97.5% | 0.0% | 2.0 |
-| `frugal_investor` | 40.8 / 52.7 / 83.2 | $26.7K / $131.1K / $1.38M | $131.1K | 65.0% | 0.0% | 3.0 |
-| `disadvantaged_birth` | 42.0 / 60.3 / 68.8 | $97.3K / $195.0K / $283.5K | $195.0K | 17.5% | 0.0% | 3.0 |
-| `adversarial_exploit_bot` | 45.2 / 76.7 / 85.4 | $8,542 / $31.7K / $286.1K | $10.7K | 20.0% | 0.0% | 2.0 |
-
-### Balanced Archetype Life-Stage Calibration (`p10 / p50 / p90`)
-
-| Milestone | Stress (p10/p50/p90) | Net Worth USD (p10/p50/p90) |
-| --- | ---: | ---: |
-| Age 18 | 8.3 / 30.0 / 35.3 | $309 / $799 / $2,780 |
-| Age 30 | 10.4 / 21.5 / 41.3 | $11.2K / $34.2K / $192.2K |
-| Age 45 | 0.8 / 27.4 / 43.7 | $14.2K / $87.9K / $589.3K |
-| Age 65 | 33.0 / 38.8 / 45.5 | $21.9K / $191.2K / $1.31M |
-
-
-## 10. Whole-Character Autopilot 5-Preset Monte Carlo Summary
-
-- **Sample Size**: `40` seeds × `5` presets (`200` total full lives) in `1m7.697s` (`workers=8`)
-- **SFC Conservation / NaN Errors**: `0` / `0`
-
-| Preset | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% | Max Rung p50 | Degree% | Biz% |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `personality_driven` | 38.3 / 70.8 / 85.0 | $7,220 / $1.12M / $8.28M | 45.0% | 0.0% | 6.0 | 97.5% | 10.0% |
-| `cautious` | 41.2 / 63.6 / 81.2 | $2,532 / $52.9K / $7.44M | 25.0% | 0.0% | 6.0 | 77.5% | 0.0% |
-| `ambitious` | 28.2 / 55.4 / 86.6 | $1,700 / $91.0K / $7.18M | 77.5% | 0.0% | 6.0 | 87.5% | 22.5% |
-| `balanced` | 32.1 / 73.9 / 90.8 | $1,887 / $1.38M / $8.55M | 62.5% | 0.0% | 6.0 | 95.0% | 20.0% |
-| `underworld` | 28.5 / 62.2 / 86.0 | $1,252 / $60.6K / $1.51M | 82.5% | 0.0% | 6.0 | 92.5% | 25.0% |
-
-
 ## 11. Empirical Population-Moment Calibration Gate (N = 10,000)
 
-- **Sample Size**: `N = 10000` cohorts/workers per check in `3.399s` (`workers=8`)
+- **Sample Size**: `N = 10000` cohorts/workers per check in `3.882s` (`workers=8`)
 
 | Moment | Primary Source | Measured | Target Band | Status | Detail |
 | --- | --- | ---: | --- | :---: | --- |
@@ -564,41 +523,10 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informa
 | `bachelors_4y_completion` | NCES / OECD | 68.79% | [58.00, 75.00]% | PASS | BS 4y cohort completion 68.79% |
 | `phd_4y_completion` | CGS | 63.73% | [50.00, 65.00]% | PASS | PhD 4y cohort completion 63.73% |
 | `promotion_monotonic_decay` | BLS / LinkedIn | 35.89pp | [0.01, 90.00]pp | PASS | L1=48.82% > L2=35.71% > L3=25.27% > L4=12.93% |
-| `oecd_low_wealth_primary` | UNESCO / OECD | 98.62% | [95.00, 100.00]% | PASS | USA/DEU/JPN/SGP extreme-poverty public 98.62% |
-| `nga_primary_wealth_gradient` | UNESCO | 63.91pp | [40.00, 90.00]pp | PASS | NGA ext_pov=27.49% (<45%) vs affluent=91.40% (>85%) |
-| `core6_who_lifespan` | WHO WPP | 1.01y | [0.00, 2.00]y | PASS | USA=78.1(79.1y) DEU=81.8(81.4y) JPN=84.1(84.8y) SGP=83.8(84.1y) TUR=77.4(78.2y) NGA=55.7(55.4y) |
+| `oecd_low_wealth_primary` | OECD / Eurostat / NCES | 98.62% | [95.00, 100.00]% | PASS | USA/DEU/JPN/SGP extreme-poverty public 98.62% |
+| `nga_primary_wealth_gradient` | World Bank WDI / DHS | 63.91pp | [40.00, 90.00]pp | PASS | NGA ext_pov=27.49% (<45%) vs affluent=91.40% (>85%) |
+| `core6_wpp_lifespan` | UN WPP 2024 | 1.01y | [0.00, 2.00]y | PASS | USA=78.1(79.1y) DEU=81.8(81.4y) JPN=84.1(84.8y) SGP=83.8(84.1y) TUR=77.4(78.2y) NGA=55.7(55.4y) |
 | `us_rental_vacancy_rate` | US Census HVS | 6.59% | [5.50, 8.50]% | PASS | 10y steady-state rental vacancy 6.59% |
 | `irs_tiered_audit_rates` | IRS TY2021 | 6.21% | [5.50, 7.80]% | PASS | $1M=1.07% [0.5-1.5], $5M=4.03% [3.0-5.0], $10M=6.21% [5.5-7.8] |
 | `us_job_finding_cyclicality` | BLS CPS / Shimer | 23.02pp | [15.00, 35.00]pp | PASS | exp(4%)=44.02% [40-46], rec(10.5%)=21.00% [10-25], gap=23.02pp |
-
-
-## 12. Stratified Non-Core-6 Regional Income-Tier Monte Carlo Summary
-
-- **Sample Size**: `20` seeds × `4` WB income tiers (`80` lives), 7 macro-regions, and 7 `BaseFX > 10,000` nations in `33.909s` (`workers=8`)
-- **SFC Conservation / NaN Errors**: `0` / `0`
-
-| Income Stratum (Non-Core-6) | Countries | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `low` | 18 | 51.6 / 70.6 / 82.2 | $10.4K / $52.5K / $76.6K | 15.0% | 0.0% |
-| `lower_middle` | 20 | 51.9 / 71.5 / 82.2 | $14.7K / $59.4K / $115.0K | 15.0% | 0.0% |
-| `upper_middle` | 20 | 65.9 / 84.2 / 92.6 | $62.7K / $251.8K / $720.3K | 20.0% | 0.0% |
-| `high` | 20 | 47.6 / 79.2 / 94.2 | $814.7K / $2.74M / $9.90M | 5.0% | 0.0% |
-
-### 12.1 7-Macro-Region Non-Core-6 Stratification
-
-| Macro-Region | Countries | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `north_america` | 3 | 72.5 / 86.1 / 90.4 | $2.01M / $2.76M / $3.13M | 0.0% | 0.0% |
-| `europe` | 12 | 66.6 / 76.3 / 99.7 | $188.8K / $1.08M / $5.61M | 33.3% | 0.0% |
-| `east_asia` | 12 | 60.5 / 78.1 / 92.3 | $58.8K / $1.05M / $8.05M | 50.0% | 0.0% |
-| `south_southeast_asia` | 12 | 45.6 / 77.2 / 89.8 | $41.7K / $249.6K / $11.10M | 16.7% | 0.0% |
-| `mena` | 12 | 67.7 / 78.8 / 95.2 | $19.7K / $134.8K / $17.13M | 16.7% | 0.0% |
-| `sub_saharan_africa` | 12 | 43.8 / 64.0 / 75.7 | $22.0K / $56.1K / $110.7K | 0.0% | 0.0% |
-| `latin_america_oceania` | 12 | 66.1 / 80.8 / 86.3 | $53.6K / $1.14M / $11.00M | 8.3% | 0.0% |
-
-### 12.2 `BaseFX > 10,000` Sovereign Currency Stress Cohort
-
-| Cohort | Countries | Seeds | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `BaseFX > 10,000` (`IDN/VNM/UZB/LBN/IRN/SYR/LAO`) | 7 | 14 | 44.2 / 74.5 / 88.0 | $14.0K / $39.6K / $336.1K | 21.4% | 0.0% |
 

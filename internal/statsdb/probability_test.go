@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"worldline/internal/statsdb"
+	"birthseed/internal/statsdb"
 )
 
 func TestProbabilityWrappers(t *testing.T) {

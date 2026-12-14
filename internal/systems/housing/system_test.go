@@ -3,9 +3,9 @@ package housing_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/housing"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/housing"
 )
 
 func TestHousingValuationSyncLeaseRenewalInsuranceClaimAndConservation(t *testing.T) {

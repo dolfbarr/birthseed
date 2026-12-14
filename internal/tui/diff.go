@@ -12,10 +12,10 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/storage"
-	"worldline/internal/tui/kit"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/storage"
+	"birthseed/internal/tui/kit"
 )
 
 // OpenTimelineDiff opens the 2-Branch Visual Timeline Diff modal (Sandbox mode only).
@@ -253,7 +253,7 @@ func (m *Model) exportDossierFromModal() {
 		dir = os.TempDir()
 	}
 	_ = os.MkdirAll(dir, 0o750)
-	outName := fmt.Sprintf("worldline_dossier_%d_%s.md", m.Engine.State.ActiveActorID, time.Now().Format("20060102_150405"))
+	outName := fmt.Sprintf("birthseed_dossier_%d_%s.md", m.Engine.State.ActiveActorID, time.Now().Format("20060102_150405"))
 	outPath := filepath.Join(dir, outName)
 	if wErr := os.WriteFile(outPath, []byte(md), 0o600); wErr != nil {
 		m.SetToast(pickLang(ru, "Export failed: ", "Ошибка экспорта: ")+wErr.Error(), ToastError)
@@ -461,7 +461,7 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 		badge = pickLang(ru, "FINAL LIFE REVIEW", "ИТОГИ ЖИЗНИ")
 	}
 	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	titleLeft := m.Theme.Brand.Render("WORLDLINE") + "  " + m.Theme.PanelTitle.Render(m.tr("ui.review.title"))
+	titleLeft := m.Theme.Brand.Render("BIRTHSEED") + "  " + m.Theme.PanelTitle.Render(m.tr("ui.review.title"))
 	titleRight := m.Theme.Badge.Render("["+badge+"]") + " " + m.Theme.Muted.Render(closeBtn)
 	headerLine := joinLeftRightOpt(titleLeft, titleRight, innerW, m.Theme.ASCII)
 

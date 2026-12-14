@@ -8,8 +8,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 // OpenRetirementModal opens the National State Pension & Tax-Advantaged Retirement modal.

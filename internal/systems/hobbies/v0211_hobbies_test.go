@@ -3,8 +3,8 @@ package hobbies
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func TestHobbiesV0211CivicLifestyleMartialArtsSailingPhotography(t *testing.T) {

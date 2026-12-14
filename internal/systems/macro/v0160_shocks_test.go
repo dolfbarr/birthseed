@@ -3,9 +3,9 @@ package macro_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/macro"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/macro"
 )
 
 func TestMacroRegimeShocksHaircutTariffExpiryAndHousingCycles(t *testing.T) {

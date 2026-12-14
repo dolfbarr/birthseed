@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-BIN="$ROOT/bin/worldline"
+BIN="$ROOT/bin/birthseed"
 REBUILD=0
 HELP=0
 STOP_WRAPPER_PARSE=0
@@ -35,12 +35,12 @@ done
 if [[ "$HELP" -eq 1 ]]; then
   cat <<'EOF'
 Usage:
-  .worktrees/playtest-v0105-v0143/scripts/playtest.sh [en|ru] [--rebuild] [worldline flags...]
-  ./scripts/playtest.sh [en|ru] [--rebuild] [worldline flags...]
+  .worktrees/playtest-v0105-v0143/scripts/playtest.sh [en|ru] [--rebuild] [birthseed flags...]
+  ./scripts/playtest.sh [en|ru] [--rebuild] [birthseed flags...]
 
 Wrapper options:
   en | ru     Shorthand for --lang en | --lang ru (before --)
-  --rebuild   Force rebuild of bin/worldline via make build
+  --rebuild   Force rebuild of bin/birthseed via make build
   -h, --help  Show this wrapper help and binary flags
 EOF
   if [[ -x "$BIN" ]]; then

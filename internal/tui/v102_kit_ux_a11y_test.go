@@ -8,11 +8,11 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/config"
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/tui/kit"
+	"birthseed/internal/config"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 func newV102TestModel(t *testing.T, lang string, w, h int) *Model {
@@ -328,7 +328,7 @@ func TestV102MarketsStoreCashflowHelpToastAndSettingsA11y(t *testing.T) {
 	t.Parallel()
 
 	m := newV102TestModel(t, "en", 80, 24)
-	m.LogPath = "/tmp/worldline-test.log"
+	m.LogPath = "/tmp/birthseed-test.log"
 
 	// Help at 80x24 with LogPath renders cleanly inside <= 24 lines and registers scrollable help_body.
 	m.openModal("help")

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Component IDs for strongly typed domain payloads stored in Entity.Components.

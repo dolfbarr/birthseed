@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 func v0121CreateEngagedPartner(t *testing.T, eng *sim.Engine, salary kernel.Amount, cashUSD kernel.Amount, traits []string, foreignISO string) kernel.EntityID {

@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"worldline/internal/storage"
+	"birthseed/internal/storage"
 )
 
 // ParseWorldBankJSON parses World Bank Open Data API v2 paginated JSON ([meta, rows])
@@ -290,7 +290,7 @@ func iso2ToISO3(code string) string {
 	return ""
 }
 
-// iso2ToISO3Table covers 100% of the 186 Worldline sovereigns plus standard ISO-3166-1 alpha-2 aliases.
+// iso2ToISO3Table covers 100% of the 186 Birthseed sovereigns plus standard ISO-3166-1 alpha-2 aliases.
 var iso2ToISO3Table = map[string]string{
 	"AD": "AND", "AE": "ARE", "AF": "AFG", "AG": "ATG", "AL": "ALB", "AM": "ARM",
 	"AO": "AGO", "AR": "ARG", "AT": "AUT", "AU": "AUS", "AZ": "AZE", "BA": "BIH",

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"math"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 // FamilyPlanOverviewDTO projects all v0.13.2 fertility, pregnancy, prenatal, ART/adoption queue, and parental leave details for TUI/queries.

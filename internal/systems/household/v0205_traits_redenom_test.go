@@ -4,9 +4,9 @@ import (
 	"slices"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/household"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/household"
 )
 
 func TestV0205PermanentEarnedTraitsAndRedenomination(t *testing.T) {

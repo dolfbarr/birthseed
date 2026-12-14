@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/chronicle"
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/storage"
+	"birthseed/internal/chronicle"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/storage"
 )
 
 func TestV0181ChronicleRetentionAutopilotAndBootstrap(t *testing.T) {

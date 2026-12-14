@@ -4,13 +4,13 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
-	"worldline/internal/i18n/rumorph"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/statsdb"
-	"worldline/internal/storage"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
+	"birthseed/internal/i18n/rumorph"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/statsdb"
+	"birthseed/internal/storage"
 )
 
 func TestV0180FullEarth186CountriesAnd1116CitiesMorphology(t *testing.T) {

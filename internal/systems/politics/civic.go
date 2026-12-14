@@ -4,8 +4,8 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {

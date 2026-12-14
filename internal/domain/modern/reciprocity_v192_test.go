@@ -3,7 +3,7 @@ package modern_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
+	"birthseed/internal/domain/modern"
 )
 
 func TestLicenseReciprocityMatrixAndBlocsMask(t *testing.T) {

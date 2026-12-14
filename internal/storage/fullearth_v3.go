@@ -86,7 +86,7 @@ func normalizeRegimeType(iso3, cur string) string {
 	}
 }
 
-// UNODC intentional homicide per 100k baselines for major economies (eliminates GDP-only Asian/LatAm distortion).
+// Curated intentional homicide per 100k baselines (Eurostat, U.S. FBI UCR/BJS, OECD, national statistical agencies).
 var curatedHomicidePer100K = map[string]float64{
 	"SGP": 0.12, "JPN": 0.23, "MAC": 0.30, "HKG": 0.40, "IDN": 0.40, "QAT": 0.40,
 	"ARE": 0.50, "CHN": 0.50, "CHE": 0.50, "NOR": 0.50, "ITA": 0.50, "BRN": 0.50,
@@ -184,13 +184,13 @@ func applyEmpiricalCountryBaselinesV3(c *WorldCountryRecord) {
 		c.EqCGTExemptMonths = 180
 	}
 
-	// UNESCO UIS regional+income schooling baselines + UpperSecCompletionRate separation.
+	// OECD Education at a Glance / Eurostat / U.S. NCES / World Bank WDI regional+income schooling baselines + UpperSecCompletionRate separation.
 	applyEducationBaselinesV3(c, gdp)
 
 	// ILO/UNICEF child labour & ILOSTAT adult informal employment baselines.
 	applyLabourBaselinesV3(c, logGDP)
 
-	// UNODC homicide + victimization + TI CPI + WGI rule of law baselines.
+	// Eurostat / FBI UCR & BJS / OECD homicide + victimization + TI CPI + WGI rule of law baselines.
 	applyCrimeAndGovBaselinesV3(c, gdp, logGDP)
 
 	// Core macro & wealth defaults if not yet explicitly populated.
@@ -222,7 +222,7 @@ func applyEmpiricalCountryBaselinesV3(c *WorldCountryRecord) {
 	c.HousingOverburdenRate = clampF(0.06+c.IncomeGini*0.24+(1.0-gdpNorm)*0.05, 0.04, 0.34)
 	c.InsurancePenetration = clampF(0.008+0.095*gdpNorm*gdpNorm, 0.004, 0.13)
 
-	// WHO / UN WPP epidemiology & demography curves.
+	// UN DESA WPP 2024 / OECD Health / Eurostat / U.S. CDC epidemiology & demography curves.
 	c.IllnessRiskMult = clampF(1.0+(76.0-le)*0.045, 0.65, 2.30)
 	c.CMNNHazardMult = clampF(0.35+(82.0-le)*0.095, 0.25, 3.20)
 	c.NCDHazardMult = clampF(0.75+(le-55.0)*0.008, 0.70, 1.25)

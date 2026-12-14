@@ -8,9 +8,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 // OpenCivilCourtModal opens the Crime & Legal modal directly to the v0.21.3 Civil Litigation Docket tab.
@@ -328,7 +328,7 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 		meterW := clampInt(innerW/3, 10, 22)
 		bar := RenderMeter(pct, meterW, m.Theme, "warning")
 
-		gedLbl := pickLang(ru, "GED", "Аттестат")
+		gedLbl := pickLang(ru, "Diploma", "Аттестат")
 		progLine := fmt.Sprintf("%s: %d/%d %s  %s · %s: %.0f%% · %s %d/12",
 			m.tr("ui.crime.prison_progress"), cv.ServedMonths, totalSentence, moUnit,
 			bar, m.tr("ui.crime.good_behavior"), cv.GoodBehavior, gedLbl, minInt(cv.StudyMonths, 12))

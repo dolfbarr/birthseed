@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/i18n"
-	"worldline/internal/i18n/rumorph"
+	"birthseed/internal/i18n"
+	"birthseed/internal/i18n/rumorph"
 )
 
 func TestExtendedTemplateDSLAndPlaceholders(t *testing.T) {

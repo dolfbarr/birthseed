@@ -8,8 +8,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
 )
 
 // Canonical built-in command types.

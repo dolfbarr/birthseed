@@ -6,7 +6,7 @@ import (
 	"math"
 	"testing"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 func TestSafeAddSubAndMulDiv128(t *testing.T) {

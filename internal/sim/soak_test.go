@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/systems/macro"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/systems/macro"
 )
 
 // TestSoak100Years is the Commit-5 HARD GATE:

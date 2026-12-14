@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strconv"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/statsdb"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/statsdb"
 )
 
 func tickHabitsAndYouth(
@@ -73,9 +73,7 @@ func tickHabitsAndYouth(
 		}
 		for _, c := range candidates {
 			if pc.AgeYears < c.minAge {
-				if c.kind != modern.HabitSubstance || hc.YouthConduct.BadCompanyLevel < 2 || pc.AgeYears < 15 {
-					continue
-				}
+				continue
 			}
 			cur, exists := modern.GetHabit(hc, c.kind)
 			if exists && cur.Stage != modern.HabitStageNone {

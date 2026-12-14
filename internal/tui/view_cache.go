@@ -1,10 +1,10 @@
 package tui
 
 import (
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/sim/wire"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/sim/wire"
 )
 
 type tuiViewCacheKey struct {

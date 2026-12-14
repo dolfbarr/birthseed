@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"worldline/internal/domain/modern"
+	"birthseed/internal/domain/modern"
 )
 
 func TestV0200PreferredSpecsAndNewTrackHelpers(t *testing.T) {

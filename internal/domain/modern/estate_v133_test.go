@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 func TestForcedHeirshipMatchesAll186Sovereigns(t *testing.T) {

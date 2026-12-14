@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/storage"
+	"birthseed/internal/storage"
 )
 
 func TestISO2ToISO3CoversAll186CountriesAndV3Parsers(t *testing.T) {
@@ -56,6 +56,7 @@ func TestISO2ToISO3CoversAll186CountriesAndV3Parsers(t *testing.T) {
 	buf.Reset()
 	code := run([]string{
 		"--out", dbCustom,
+		"--non-commercial-research",
 		"--usgs-catalog", usgsCat,
 		"--noaa-ibtracs", ibtracs,
 		"--unodc-homicide", unodc,

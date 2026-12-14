@@ -5,9 +5,9 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/statsdb"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/statsdb"
 )
 
 // Interrupt storylet and choice identifiers for tax/compliance enforcement hearings.
@@ -239,7 +239,7 @@ func tickActivePrisonLoop(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 			ent.Tags["prison_ged"] = true
 			if ent.ID == ws.ActiveActorID {
 				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.prison_study_done", map[string]kernel.ParamValue{
-					"Cert": kernel.StrParam("GED"),
+					"Cert": kernel.RefParam(kernel.NewTextRef("modern.prison.cert.equivalency", nil)),
 				}), nil)
 			}
 		}

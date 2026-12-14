@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"worldline/internal/i18n/rumorph"
+	"birthseed/internal/i18n/rumorph"
 )
 
 func TestInflectPersonsSurnamesToponymsAndRoles(t *testing.T) {

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"maps"
 	"os"
@@ -17,11 +18,13 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
-	"worldline/internal/i18n/rumorph"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
+	"birthseed/internal/i18n/rumorph"
+	"birthseed/internal/kernel"
 )
+
+const MaxPackYAMLBytes = 16 << 20
 
 var ErrPackCycle = errors.New("packs: cyclic pack dependency detected")
 
@@ -107,9 +110,10 @@ type SectorDef struct {
 	MarketDepthUSD       kernel.Amount `yaml:"market_depth_usd" json:"market_depth_usd"`
 }
 
-// MNCDef defines one satirical global multinational analogue from mncs.yaml (v0.14.2).
+// MNCDef defines one fictional global multinational analogue from mncs.yaml (v0.14.2).
 type MNCDef struct {
 	ID              string   `yaml:"id" json:"id"`
+	LegacyIDs       []string `yaml:"legacy_ids,omitempty" json:"legacy_ids,omitempty"`
 	NameKey         string   `yaml:"name_key" json:"name_key"`
 	HQISO3          string   `yaml:"hq_iso3" json:"hq_iso3"`
 	SectorID        string   `yaml:"sector_id" json:"sector_id"`
@@ -188,14 +192,16 @@ type LoadedBundle struct {
 	simHash    string
 	localeHash string
 
-	cachedResources []kernel.ResourceDef
-	cachedCountries []CountryDef
-	cachedCities    []CityDef
-	cachedSectors   []SectorDef
-	cachedFaculties []modern.FacultyDef
-	cachedCareers   []modern.CareerDef
-	cachedStorylets []modern.StoryletDef
-	cachedMNCs      []MNCDef
+	cachedResources   []kernel.ResourceDef
+	cachedCountries   []CountryDef
+	cachedCities      []CityDef
+	cachedSectors     []SectorDef
+	cachedFaculties   []modern.FacultyDef
+	cachedCareers     []modern.CareerDef
+	cachedStorylets   []modern.StoryletDef
+	cachedMNCs        []MNCDef
+	legacyMNCAliases  map[string]string
+	legacyMNCNameKeys map[string]string
 }
 
 func (b *LoadedBundle) StatDef(id kernel.StatID) (kernel.StatDef, bool) {
@@ -254,6 +260,51 @@ func (b *LoadedBundle) populateListCaches() {
 	b.cachedCareers = sortedMapValues(b.Careers)
 	b.cachedStorylets = sortedMapValues(b.Storylets)
 	b.cachedMNCs = sortedMapValues(b.MNCs)
+	b.legacyMNCAliases = make(map[string]string)
+	b.legacyMNCNameKeys = make(map[string]string)
+	for _, m := range b.cachedMNCs {
+		for _, legacyID := range m.LegacyIDs {
+			lid := strings.TrimSpace(legacyID)
+			if lid == "" {
+				continue
+			}
+			b.legacyMNCAliases[lid] = m.ID
+			if slug, ok := strings.CutPrefix(lid, "mnc:"); ok && slug != "" && m.NameKey != "" {
+				b.legacyMNCNameKeys["modern.mnc."+slug] = m.NameKey
+			}
+		}
+	}
+}
+
+// CanonicalizeMNCID resolves legacy pre-v1.0.5 MNC identifiers to their canonical v1.0.5 ID.
+func (b *LoadedBundle) CanonicalizeMNCID(id string) string {
+	if b == nil {
+		return id
+	}
+	if next, ok := b.legacyMNCAliases[id]; ok && next != "" {
+		return next
+	}
+	return id
+}
+
+// CanonicalizeMNCNameKey resolves legacy pre-v1.0.5 modern.mnc.* locale keys to canonical keys.
+func (b *LoadedBundle) CanonicalizeMNCNameKey(key string) string {
+	if b == nil {
+		return key
+	}
+	if next, ok := b.legacyMNCNameKeys[key]; ok && next != "" {
+		return next
+	}
+	return key
+}
+
+// LookupMNC resolves an MNC definition by canonical or legacy pre-v1.0.5 ID.
+func (b *LoadedBundle) LookupMNC(id string) (MNCDef, bool) {
+	if b == nil {
+		return MNCDef{}, false
+	}
+	def, ok := b.MNCs[b.CanonicalizeMNCID(id)]
+	return def, ok
 }
 
 // ResourceList returns all registered resources sorted canonically by ResourceID.
@@ -508,31 +559,33 @@ func (b *LoadedBundle) Clone() *LoadedBundle {
 		return nil
 	}
 	return &LoadedBundle{
-		Order:           slices.Clone(b.Order),
-		Manifests:       maps.Clone(b.Manifests),
-		Calendar:        b.Calendar,
-		Stats:           maps.Clone(b.Stats),
-		Resources:       maps.Clone(b.Resources),
-		Items:           maps.Clone(b.Items),
-		Countries:       maps.Clone(b.Countries),
-		Cities:          maps.Clone(b.Cities),
-		Bilateral:       slices.Clone(b.Bilateral),
-		Sectors:         maps.Clone(b.Sectors),
-		Faculties:       maps.Clone(b.Faculties),
-		Careers:         maps.Clone(b.Careers),
-		Storylets:       maps.Clone(b.Storylets),
-		MNCs:            maps.Clone(b.MNCs),
-		Catalog:         b.Catalog.Clone(),
-		simHash:         b.simHash,
-		localeHash:      b.localeHash,
-		cachedResources: slices.Clone(b.cachedResources),
-		cachedCountries: slices.Clone(b.cachedCountries),
-		cachedCities:    slices.Clone(b.cachedCities),
-		cachedSectors:   slices.Clone(b.cachedSectors),
-		cachedFaculties: slices.Clone(b.cachedFaculties),
-		cachedCareers:   slices.Clone(b.cachedCareers),
-		cachedStorylets: slices.Clone(b.cachedStorylets),
-		cachedMNCs:      slices.Clone(b.cachedMNCs),
+		Order:             slices.Clone(b.Order),
+		Manifests:         maps.Clone(b.Manifests),
+		Calendar:          b.Calendar,
+		Stats:             maps.Clone(b.Stats),
+		Resources:         maps.Clone(b.Resources),
+		Items:             maps.Clone(b.Items),
+		Countries:         maps.Clone(b.Countries),
+		Cities:            maps.Clone(b.Cities),
+		Bilateral:         slices.Clone(b.Bilateral),
+		Sectors:           maps.Clone(b.Sectors),
+		Faculties:         maps.Clone(b.Faculties),
+		Careers:           maps.Clone(b.Careers),
+		Storylets:         maps.Clone(b.Storylets),
+		MNCs:              maps.Clone(b.MNCs),
+		Catalog:           b.Catalog.Clone(),
+		simHash:           b.simHash,
+		localeHash:        b.localeHash,
+		cachedResources:   slices.Clone(b.cachedResources),
+		cachedCountries:   slices.Clone(b.cachedCountries),
+		cachedCities:      slices.Clone(b.cachedCities),
+		cachedSectors:     slices.Clone(b.cachedSectors),
+		cachedFaculties:   slices.Clone(b.cachedFaculties),
+		cachedCareers:     slices.Clone(b.cachedCareers),
+		cachedStorylets:   slices.Clone(b.cachedStorylets),
+		cachedMNCs:        slices.Clone(b.cachedMNCs),
+		legacyMNCAliases:  maps.Clone(b.legacyMNCAliases),
+		legacyMNCNameKeys: maps.Clone(b.legacyMNCNameKeys),
 	}
 }
 
@@ -582,9 +635,17 @@ func LoadFromDir(rootDir string, packDirs []string) (*LoadedBundle, error) {
 }
 
 func decodeStrictYAML(fsys fs.FS, filePath string, dst any) error {
-	raw, err := fs.ReadFile(fsys, filePath)
+	f, err := fsys.Open(filePath)
 	if err != nil {
 		return err
+	}
+	defer func() { _ = f.Close() }()
+	raw, err := io.ReadAll(io.LimitReader(f, MaxPackYAMLBytes+1))
+	if err != nil {
+		return err
+	}
+	if len(raw) > MaxPackYAMLBytes {
+		return fmt.Errorf("pack yaml %s exceeds max size %d bytes", filePath, MaxPackYAMLBytes)
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(raw))
 	dec.KnownFields(true)

@@ -1,6 +1,6 @@
 package modern
 
-// Canonical 4 WHO-GHED national healthcare financing regimes (v0.11.0).
+// Canonical 4 national healthcare financing regimes (OECD Health / Eurostat / World Bank WDI).
 const (
 	HealthRegimeUTF = "utf" // Universal Tax-Funded (Beveridge / NHS)
 	HealthRegimeUSI = "usi" // Universal Social Insurance (Bismarck / NHI)
@@ -8,7 +8,7 @@ const (
 	HealthRegimeHOP = "hop" // High Out-of-Pocket
 )
 
-// Canonical 3 ILO / WORLD statutory paid sick leave protection tiers.
+// Canonical 3 ILO WSPR / U.S. SSA SSPTW / OECD statutory paid sick leave protection tiers.
 const (
 	PaidSickComprehensive = "comprehensive"
 	PaidSickModerate      = "moderate"
@@ -255,7 +255,7 @@ func HealthProfileFor(cc CountryComponent) CountryHealthProfile {
 	return prof
 }
 
-// HealthProfileForISO returns deterministic WHO-calibrated health baselines for any ISO3 sovereign.
+// HealthProfileForISO returns deterministic health baselines (OECD Health / Eurostat / U.S. CDC / UN WPP 2024) for any ISO3 sovereign.
 func HealthProfileForISO(iso3, region string, gdpPerCapita, lifeExp float64) CountryHealthProfile {
 	if base, ok := countryHealthTable[iso3]; ok {
 		if region != "" {
@@ -294,7 +294,7 @@ func HealthProfileForISO(iso3, region string, gdpPerCapita, lifeExp float64) Cou
 	}
 }
 
-// HealthRegimePricingTier adapts the 4 WHO healthcare regimes to the 3 v0.10.5 insurance pricing tiers.
+// HealthRegimePricingTier adapts the 4 healthcare regimes to the 3 v0.10.5 insurance pricing tiers.
 func HealthRegimePricingTier(regime string) string {
 	switch regime {
 	case HealthRegimeUTF, HealthRegimeUSI:

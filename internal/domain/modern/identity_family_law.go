@@ -74,8 +74,70 @@ type CountryIdentityFamilyLaw struct {
 	ExtraterritorialSurrBan    bool                        `json:"extraterritorial_surr_ban,omitempty"`
 	GenderLGR                  GenderLGRTier               `json:"gender_lgr"`
 	GenderMed                  GenderMedTier               `json:"gender_med"`
-	SocialAcceptanceBand       uint8                       `json:"social_acceptance_band"` // 1..5 (Williams GAI)
+	SocialAcceptanceBand       uint8                       `json:"social_acceptance_band"` // 1..5 clean-room composite band
 	CityUnionOverrides         map[string]SameSexUnionTier `json:"city_union_overrides,omitempty"`
+}
+
+func deriveSocialAcceptanceBand(
+	iso3 string,
+	u SameSexUnionTier,
+	exprRestr bool,
+	p SameSexParentingTier,
+	lgr GenderLGRTier,
+	med GenderMedTier,
+) uint8 {
+	score := 0.0
+	switch u {
+	case UnionMarriageEqual:
+		score += 3.0
+	case UnionCivilUnion:
+		score += 2.0
+	case UnionUnrecognizedLegal:
+		score += 1.0
+	case UnionCriminalizedPrison:
+		score -= 1.5
+	case UnionCriminalizedCapital:
+		score -= 2.5
+	}
+	switch p {
+	case ParentingJointAdoptionART:
+		score += 0.8
+	case ParentingStepchildLimited:
+		score += 0.3
+	case ParentingProhibited:
+	}
+	switch lgr {
+	case GenderLGRSelfID:
+		score += 0.7
+	case GenderLGRMedGated:
+		score += 0.3
+	case GenderLGRRestricted:
+	}
+	switch med {
+	case GenderMedAccessible:
+		score += 0.5
+	case GenderMedClinicalGated:
+		score += 0.2
+	case GenderMedBanned:
+	}
+	if exprRestr || u == UnionCriminalizedPrison || u == UnionCriminalizedCapital {
+		score -= 1.2
+	}
+	if gov, ok := curatedGovernanceByISO[iso3]; ok {
+		score += (gov.ruleOfLaw/100.0 - 0.50) * 1.2
+	}
+	switch {
+	case score >= 4.80:
+		return 5
+	case score >= 3.30:
+		return 4
+	case score >= 1.35:
+		return 3
+	case score >= 0.25:
+		return 2
+	default:
+		return 1
+	}
 }
 
 func makeLaw(
@@ -86,7 +148,6 @@ func makeLaw(
 	s SurrogacyRegime,
 	lgr GenderLGRTier,
 	med GenderMedTier,
-	gai uint8,
 	frec ForeignUnionRecognition,
 ) CountryIdentityFamilyLaw {
 	rec := CountryIdentityFamilyLaw{
@@ -98,7 +159,7 @@ func makeLaw(
 		Surrogacy:                  s,
 		GenderLGR:                  lgr,
 		GenderMed:                  med,
-		SocialAcceptanceBand:       gai,
+		SocialAcceptanceBand:       deriveSocialAcceptanceBand(iso3, u, exprRestr, p, lgr, med),
 	}
 	if iso3 == "ITA" {
 		rec.ExtraterritorialSurrBan = true
@@ -143,204 +204,204 @@ const (
 
 var identityFamilyLawByISO3 = map[string]CountryIdentityFamilyLaw{
 	// North America (4)
-	"CAN": makeLaw("CAN", me, false, ja, surAlt, lgrS, medA, 5, recFM),
-	"MEX": makeLaw("MEX", me, false, ja, surCom, lgrS, medA, 4, recFM),
-	"PRI": makeLaw("PRI", me, false, ja, surCom, lgrM, medA, 4, recFM),
-	"USA": makeLaw("USA", me, false, ja, surCom, lgrM, medA, 4, recFM),
+	"CAN": makeLaw("CAN", me, false, ja, surAlt, lgrS, medA, recFM),
+	"MEX": makeLaw("MEX", me, false, ja, surCom, lgrS, medA, recFM),
+	"PRI": makeLaw("PRI", me, false, ja, surCom, lgrM, medA, recFM),
+	"USA": makeLaw("USA", me, false, ja, surCom, lgrM, medA, recFM),
 
 	// Europe (47)
-	"ALB": makeLaw("ALB", ul, false, pr, surBan, lgrR, medG, 2, recUN),
-	"AND": makeLaw("AND", me, false, ja, surBan, lgrM, medG, 5, recFM),
-	"ARM": makeLaw("ARM", ul, false, pr, surHet, lgrR, medB, 1, recUN),
-	"AUT": makeLaw("AUT", me, false, ja, surBan, lgrS, medA, 4, recFM),
-	"AZE": makeLaw("AZE", ul, true, pr, surBan, lgrR, medB, 1, recUN),
-	"BEL": makeLaw("BEL", me, false, ja, surAlt, lgrS, medA, 5, recFM),
-	"BGR": makeLaw("BGR", ul, true, pr, surBan, lgrR, medG, 3, recRO),
-	"BIH": makeLaw("BIH", ul, false, pr, surBan, lgrM, medG, 2, recUN),
-	"BLR": makeLaw("BLR", ul, true, pr, surHet, lgrM, medG, 2, recUN),
-	"CHE": makeLaw("CHE", me, false, ja, surBan, lgrS, medA, 5, recFM),
-	"CYP": makeLaw("CYP", cu, false, sl, surHet, lgrR, medG, 3, recCU),
-	"CZE": makeLaw("CZE", cu, false, sl, surHet, lgrM, medG, 4, recCU),
-	"DEU": makeLaw("DEU", me, false, ja, surBan, lgrS, medA, 5, recFM),
-	"DNK": makeLaw("DNK", me, false, ja, surAlt, lgrS, medA, 5, recFM),
-	"ESP": makeLaw("ESP", me, false, ja, surBan, lgrS, medA, 5, recFM),
-	"EST": makeLaw("EST", me, false, ja, surBan, lgrM, medG, 4, recFM),
-	"FIN": makeLaw("FIN", me, false, ja, surBan, lgrS, medA, 5, recFM),
-	"FRA": makeLaw("FRA", me, false, ja, surBan, lgrM, medA, 5, recFM),
-	"GBR": makeLaw("GBR", me, false, ja, surAlt, lgrM, medG, 5, recFM),
-	"GEO": makeLaw("GEO", ul, true, pr, surHet, lgrR, medB, 2, recUN),
-	"GRC": makeLaw("GRC", me, false, ja, surHet, lgrM, medG, 4, recFM),
-	"HRV": makeLaw("HRV", cu, false, ja, surBan, lgrM, medG, 3, recCU),
-	"HUN": makeLaw("HUN", cu, true, pr, surBan, lgrR, medG, 3, recCU),
-	"IRL": makeLaw("IRL", me, false, ja, surAlt, lgrS, medA, 5, recFM),
-	"ISL": makeLaw("ISL", me, false, ja, surBan, lgrS, medA, 5, recFM),
-	"ITA": makeLaw("ITA", cu, false, sl, surBan, lgrM, medG, 4, recCU),
-	"LIE": makeLaw("LIE", me, false, ja, surBan, lgrM, medG, 5, recFM),
-	"LTU": makeLaw("LTU", cu, false, sl, surBan, lgrM, medG, 3, recCU),
-	"LUX": makeLaw("LUX", me, false, ja, surBan, lgrS, medA, 5, recFM),
-	"LVA": makeLaw("LVA", cu, false, sl, surBan, lgrM, medG, 3, recCU),
-	"MCO": makeLaw("MCO", cu, false, sl, surBan, lgrM, medG, 4, recCU),
-	"MDA": makeLaw("MDA", ul, false, pr, surBan, lgrM, medG, 1, recUN),
-	"MKD": makeLaw("MKD", ul, false, pr, surHet, lgrR, medG, 2, recUN),
-	"MLT": makeLaw("MLT", me, false, ja, surBan, lgrS, medA, 5, recFM),
-	"MNE": makeLaw("MNE", cu, false, sl, surBan, lgrM, medG, 3, recCU),
-	"NLD": makeLaw("NLD", me, false, ja, surAlt, lgrM, medA, 5, recFM),
-	"NOR": makeLaw("NOR", me, false, ja, surBan, lgrS, medA, 5, recFM),
-	"POL": makeLaw("POL", ul, false, pr, surBan, lgrM, medG, 3, recRO),
-	"PRT": makeLaw("PRT", me, false, ja, surAlt, lgrS, medA, 4, recFM),
-	"ROU": makeLaw("ROU", ul, false, pr, surBan, lgrM, medG, 3, recRO),
-	"RUS": makeLaw("RUS", ul, true, pr, surHet, lgrR, medB, 2, recUN),
-	"SMR": makeLaw("SMR", cu, false, sl, surBan, lgrM, medG, 4, recCU),
-	"SRB": makeLaw("SRB", ul, false, pr, surBan, lgrM, medG, 3, recUN),
-	"SVK": makeLaw("SVK", ul, false, pr, surBan, lgrM, medG, 3, recRO),
-	"SVN": makeLaw("SVN", me, false, ja, surBan, lgrM, medG, 4, recFM),
-	"SWE": makeLaw("SWE", me, false, ja, surBan, lgrS, medA, 5, recFM),
-	"UKR": makeLaw("UKR", ul, false, pr, surHet, lgrM, medG, 3, recUN),
+	"ALB": makeLaw("ALB", ul, false, pr, surBan, lgrR, medG, recUN),
+	"AND": makeLaw("AND", me, false, ja, surBan, lgrM, medG, recFM),
+	"ARM": makeLaw("ARM", ul, false, pr, surHet, lgrR, medB, recUN),
+	"AUT": makeLaw("AUT", me, false, ja, surBan, lgrS, medA, recFM),
+	"AZE": makeLaw("AZE", ul, true, pr, surBan, lgrR, medB, recUN),
+	"BEL": makeLaw("BEL", me, false, ja, surAlt, lgrS, medA, recFM),
+	"BGR": makeLaw("BGR", ul, true, pr, surBan, lgrR, medG, recRO),
+	"BIH": makeLaw("BIH", ul, false, pr, surBan, lgrM, medG, recUN),
+	"BLR": makeLaw("BLR", ul, true, pr, surHet, lgrM, medG, recUN),
+	"CHE": makeLaw("CHE", me, false, ja, surBan, lgrS, medA, recFM),
+	"CYP": makeLaw("CYP", cu, false, sl, surHet, lgrR, medG, recCU),
+	"CZE": makeLaw("CZE", cu, false, sl, surHet, lgrM, medG, recCU),
+	"DEU": makeLaw("DEU", me, false, ja, surBan, lgrS, medA, recFM),
+	"DNK": makeLaw("DNK", me, false, ja, surAlt, lgrS, medA, recFM),
+	"ESP": makeLaw("ESP", me, false, ja, surBan, lgrS, medA, recFM),
+	"EST": makeLaw("EST", me, false, ja, surBan, lgrM, medG, recFM),
+	"FIN": makeLaw("FIN", me, false, ja, surBan, lgrS, medA, recFM),
+	"FRA": makeLaw("FRA", me, false, ja, surBan, lgrM, medA, recFM),
+	"GBR": makeLaw("GBR", me, false, ja, surAlt, lgrM, medG, recFM),
+	"GEO": makeLaw("GEO", ul, true, pr, surHet, lgrR, medB, recUN),
+	"GRC": makeLaw("GRC", me, false, ja, surHet, lgrM, medG, recFM),
+	"HRV": makeLaw("HRV", cu, false, ja, surBan, lgrM, medG, recCU),
+	"HUN": makeLaw("HUN", cu, true, pr, surBan, lgrR, medG, recCU),
+	"IRL": makeLaw("IRL", me, false, ja, surAlt, lgrS, medA, recFM),
+	"ISL": makeLaw("ISL", me, false, ja, surBan, lgrS, medA, recFM),
+	"ITA": makeLaw("ITA", cu, false, sl, surBan, lgrM, medG, recCU),
+	"LIE": makeLaw("LIE", me, false, ja, surBan, lgrM, medG, recFM),
+	"LTU": makeLaw("LTU", cu, false, sl, surBan, lgrM, medG, recCU),
+	"LUX": makeLaw("LUX", me, false, ja, surBan, lgrS, medA, recFM),
+	"LVA": makeLaw("LVA", cu, false, sl, surBan, lgrM, medG, recCU),
+	"MCO": makeLaw("MCO", cu, false, sl, surBan, lgrM, medG, recCU),
+	"MDA": makeLaw("MDA", ul, false, pr, surBan, lgrM, medG, recUN),
+	"MKD": makeLaw("MKD", ul, false, pr, surHet, lgrR, medG, recUN),
+	"MLT": makeLaw("MLT", me, false, ja, surBan, lgrS, medA, recFM),
+	"MNE": makeLaw("MNE", cu, false, sl, surBan, lgrM, medG, recCU),
+	"NLD": makeLaw("NLD", me, false, ja, surAlt, lgrM, medA, recFM),
+	"NOR": makeLaw("NOR", me, false, ja, surBan, lgrS, medA, recFM),
+	"POL": makeLaw("POL", ul, false, pr, surBan, lgrM, medG, recRO),
+	"PRT": makeLaw("PRT", me, false, ja, surAlt, lgrS, medA, recFM),
+	"ROU": makeLaw("ROU", ul, false, pr, surBan, lgrM, medG, recRO),
+	"RUS": makeLaw("RUS", ul, true, pr, surHet, lgrR, medB, recUN),
+	"SMR": makeLaw("SMR", cu, false, sl, surBan, lgrM, medG, recCU),
+	"SRB": makeLaw("SRB", ul, false, pr, surBan, lgrM, medG, recUN),
+	"SVK": makeLaw("SVK", ul, false, pr, surBan, lgrM, medG, recRO),
+	"SVN": makeLaw("SVN", me, false, ja, surBan, lgrM, medG, recFM),
+	"SWE": makeLaw("SWE", me, false, ja, surBan, lgrS, medA, recFM),
+	"UKR": makeLaw("UKR", ul, false, pr, surHet, lgrM, medG, recUN),
 
 	// East & Central Asia (13)
-	"CHN": makeLaw("CHN", ul, true, pr, surBan, lgrM, medG, 3, recUN),
-	"HKG": makeLaw("HKG", ul, false, sl, surHet, lgrM, medG, 4, recRO),
-	"JPN": makeLaw("JPN", cu, false, sl, surBan, lgrM, medG, 4, recRO),
-	"KAZ": makeLaw("KAZ", ul, false, pr, surHet, lgrM, medG, 2, recUN),
-	"KGZ": makeLaw("KGZ", ul, true, pr, surHet, lgrR, medB, 1, recUN),
-	"KOR": makeLaw("KOR", ul, false, pr, surBan, lgrM, medG, 3, recUN),
-	"MAC": makeLaw("MAC", ul, false, pr, surBan, lgrM, medG, 4, recUN),
-	"MNG": makeLaw("MNG", ul, false, pr, surBan, lgrR, medG, 2, recUN),
-	"PRK": makeLaw("PRK", ul, true, pr, surBan, lgrR, medB, 1, recUN),
-	"TJK": makeLaw("TJK", ul, true, pr, surBan, lgrR, medB, 1, recUN),
-	"TKM": makeLaw("TKM", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"TWN": makeLaw("TWN", me, false, ja, surBan, lgrM, medA, 4, recFM),
-	"UZB": makeLaw("UZB", cp, true, pr, surBan, lgrR, medB, 1, recUN),
+	"CHN": makeLaw("CHN", ul, true, pr, surBan, lgrM, medG, recUN),
+	"HKG": makeLaw("HKG", ul, false, sl, surHet, lgrM, medG, recRO),
+	"JPN": makeLaw("JPN", cu, false, sl, surBan, lgrM, medG, recRO),
+	"KAZ": makeLaw("KAZ", ul, false, pr, surHet, lgrM, medG, recUN),
+	"KGZ": makeLaw("KGZ", ul, true, pr, surHet, lgrR, medB, recUN),
+	"KOR": makeLaw("KOR", ul, false, pr, surBan, lgrM, medG, recUN),
+	"MAC": makeLaw("MAC", ul, false, pr, surBan, lgrM, medG, recUN),
+	"MNG": makeLaw("MNG", ul, false, pr, surBan, lgrR, medG, recUN),
+	"PRK": makeLaw("PRK", ul, true, pr, surBan, lgrR, medB, recUN),
+	"TJK": makeLaw("TJK", ul, true, pr, surBan, lgrR, medB, recUN),
+	"TKM": makeLaw("TKM", cp, true, pr, surBan, lgrR, medB, recUN),
+	"TWN": makeLaw("TWN", me, false, ja, surBan, lgrM, medA, recFM),
+	"UZB": makeLaw("UZB", cp, true, pr, surBan, lgrR, medB, recUN),
 
 	// South & Southeast Asia (19)
-	"AFG": makeLaw("AFG", cc, true, pr, surBan, lgrR, medB, 1, recUN),
-	"BGD": makeLaw("BGD", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"BRN": makeLaw("BRN", cc, true, pr, surBan, lgrR, medB, 1, recUN),
-	"BTN": makeLaw("BTN", ul, false, pr, surBan, lgrR, medG, 3, recUN),
-	"IDN": makeLaw("IDN", ul, true, pr, surBan, lgrM, medG, 2, recUN),
-	"IND": makeLaw("IND", ul, false, pr, surHet, lgrM, medG, 3, recUN),
-	"KHM": makeLaw("KHM", ul, false, pr, surBan, lgrR, medG, 3, recUN),
-	"LAO": makeLaw("LAO", ul, false, pr, surBan, lgrR, medG, 3, recUN),
-	"LKA": makeLaw("LKA", cp, true, pr, surBan, lgrM, medG, 2, recUN),
-	"MDV": makeLaw("MDV", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"MMR": makeLaw("MMR", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"MYS": makeLaw("MYS", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"NPL": makeLaw("NPL", me, false, sl, surBan, lgrM, medG, 3, recFM),
-	"PAK": makeLaw("PAK", cp, true, pr, surBan, lgrM, medB, 1, recUN),
-	"PHL": makeLaw("PHL", ul, false, pr, surBan, lgrR, medG, 4, recUN),
-	"SGP": makeLaw("SGP", ul, false, pr, surBan, lgrM, medG, 3, recUN),
-	"THA": makeLaw("THA", me, false, ja, surHet, lgrR, medA, 4, recFM),
-	"TLS": makeLaw("TLS", ul, false, pr, surBan, lgrR, medG, 3, recUN),
-	"VNM": makeLaw("VNM", ul, false, pr, surHet, lgrM, medG, 3, recUN),
+	"AFG": makeLaw("AFG", cc, true, pr, surBan, lgrR, medB, recUN),
+	"BGD": makeLaw("BGD", cp, true, pr, surBan, lgrR, medB, recUN),
+	"BRN": makeLaw("BRN", cc, true, pr, surBan, lgrR, medB, recUN),
+	"BTN": makeLaw("BTN", ul, false, pr, surBan, lgrR, medG, recUN),
+	"IDN": makeLaw("IDN", ul, true, pr, surBan, lgrM, medG, recUN),
+	"IND": makeLaw("IND", ul, false, pr, surHet, lgrM, medG, recUN),
+	"KHM": makeLaw("KHM", ul, false, pr, surBan, lgrR, medG, recUN),
+	"LAO": makeLaw("LAO", ul, false, pr, surBan, lgrR, medG, recUN),
+	"LKA": makeLaw("LKA", cp, true, pr, surBan, lgrM, medG, recUN),
+	"MDV": makeLaw("MDV", cp, true, pr, surBan, lgrR, medB, recUN),
+	"MMR": makeLaw("MMR", cp, true, pr, surBan, lgrR, medB, recUN),
+	"MYS": makeLaw("MYS", cp, true, pr, surBan, lgrR, medB, recUN),
+	"NPL": makeLaw("NPL", me, false, sl, surBan, lgrM, medG, recFM),
+	"PAK": makeLaw("PAK", cp, true, pr, surBan, lgrM, medB, recUN),
+	"PHL": makeLaw("PHL", ul, false, pr, surBan, lgrR, medG, recUN),
+	"SGP": makeLaw("SGP", ul, false, pr, surBan, lgrM, medG, recUN),
+	"THA": makeLaw("THA", me, false, ja, surHet, lgrR, medA, recFM),
+	"TLS": makeLaw("TLS", ul, false, pr, surBan, lgrR, medG, recUN),
+	"VNM": makeLaw("VNM", ul, false, pr, surHet, lgrM, medG, recUN),
 
 	// Middle East & North Africa (22)
-	"ARE": makeLaw("ARE", cc, true, pr, surBan, lgrR, medB, 1, recUN),
-	"BHR": makeLaw("BHR", ul, true, pr, surBan, lgrR, medB, 2, recUN),
-	"DZA": makeLaw("DZA", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"EGY": makeLaw("EGY", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"IRN": makeLaw("IRN", cc, true, pr, surHet, lgrM, medG, 1, recUN),
-	"IRQ": makeLaw("IRQ", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"ISR": makeLaw("ISR", cu, false, ja, surAlt, lgrM, medA, 4, recFM),
-	"JOR": makeLaw("JOR", ul, true, pr, surBan, lgrR, medB, 1, recUN),
-	"KWT": makeLaw("KWT", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"LBN": makeLaw("LBN", cp, true, pr, surBan, lgrM, medG, 2, recUN),
-	"LBY": makeLaw("LBY", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"MAR": makeLaw("MAR", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"MRT": makeLaw("MRT", cc, true, pr, surBan, lgrR, medB, 1, recUN),
-	"OMN": makeLaw("OMN", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"PSE": makeLaw("PSE", ul, true, pr, surBan, lgrR, medB, 1, recUN),
-	"QAT": makeLaw("QAT", cc, true, pr, surBan, lgrR, medB, 1, recUN),
-	"SAU": makeLaw("SAU", cc, true, pr, surBan, lgrR, medB, 1, recUN),
-	"SDN": makeLaw("SDN", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"SYR": makeLaw("SYR", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"TUN": makeLaw("TUN", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"TUR": makeLaw("TUR", ul, true, pr, surBan, lgrM, medG, 2, recUN),
-	"YEM": makeLaw("YEM", cc, true, pr, surBan, lgrR, medB, 1, recUN),
+	"ARE": makeLaw("ARE", cc, true, pr, surBan, lgrR, medB, recUN),
+	"BHR": makeLaw("BHR", ul, true, pr, surBan, lgrR, medB, recUN),
+	"DZA": makeLaw("DZA", cp, true, pr, surBan, lgrR, medB, recUN),
+	"EGY": makeLaw("EGY", cp, true, pr, surBan, lgrR, medB, recUN),
+	"IRN": makeLaw("IRN", cc, true, pr, surHet, lgrM, medG, recUN),
+	"IRQ": makeLaw("IRQ", cp, true, pr, surBan, lgrR, medB, recUN),
+	"ISR": makeLaw("ISR", cu, false, ja, surAlt, lgrM, medA, recFM),
+	"JOR": makeLaw("JOR", ul, true, pr, surBan, lgrR, medB, recUN),
+	"KWT": makeLaw("KWT", cp, true, pr, surBan, lgrR, medB, recUN),
+	"LBN": makeLaw("LBN", cp, true, pr, surBan, lgrM, medG, recUN),
+	"LBY": makeLaw("LBY", cp, true, pr, surBan, lgrR, medB, recUN),
+	"MAR": makeLaw("MAR", cp, true, pr, surBan, lgrR, medB, recUN),
+	"MRT": makeLaw("MRT", cc, true, pr, surBan, lgrR, medB, recUN),
+	"OMN": makeLaw("OMN", cp, true, pr, surBan, lgrR, medB, recUN),
+	"PSE": makeLaw("PSE", ul, true, pr, surBan, lgrR, medB, recUN),
+	"QAT": makeLaw("QAT", cc, true, pr, surBan, lgrR, medB, recUN),
+	"SAU": makeLaw("SAU", cc, true, pr, surBan, lgrR, medB, recUN),
+	"SDN": makeLaw("SDN", cp, true, pr, surBan, lgrR, medB, recUN),
+	"SYR": makeLaw("SYR", cp, true, pr, surBan, lgrR, medB, recUN),
+	"TUN": makeLaw("TUN", cp, true, pr, surBan, lgrR, medB, recUN),
+	"TUR": makeLaw("TUR", ul, true, pr, surBan, lgrM, medG, recUN),
+	"YEM": makeLaw("YEM", cc, true, pr, surBan, lgrR, medB, recUN),
 
 	// Latin America, Caribbean & Oceania (40)
-	"ARG": makeLaw("ARG", me, false, ja, surAlt, lgrS, medA, 4, recFM),
-	"ATG": makeLaw("ATG", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"AUS": makeLaw("AUS", me, false, ja, surAlt, lgrS, medA, 5, recFM),
-	"BHS": makeLaw("BHS", ul, false, pr, surBan, lgrR, medG, 3, recUN),
-	"BLZ": makeLaw("BLZ", ul, false, pr, surBan, lgrR, medG, 2, recUN),
-	"BOL": makeLaw("BOL", cu, false, sl, surBan, lgrM, medG, 3, recCU),
-	"BRA": makeLaw("BRA", me, false, ja, surAlt, lgrS, medA, 4, recFM),
-	"BRB": makeLaw("BRB", ul, false, pr, surBan, lgrR, medG, 3, recUN),
-	"CHL": makeLaw("CHL", me, false, ja, surBan, lgrS, medA, 4, recFM),
-	"COL": makeLaw("COL", me, false, ja, surCom, lgrS, medA, 4, recFM),
-	"CRI": makeLaw("CRI", me, false, ja, surBan, lgrS, medA, 4, recFM),
-	"CUB": makeLaw("CUB", me, false, ja, surAlt, lgrS, medA, 3, recFM),
-	"DMA": makeLaw("DMA", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"DOM": makeLaw("DOM", ul, false, pr, surBan, lgrR, medG, 3, recUN),
-	"ECU": makeLaw("ECU", me, false, sl, surBan, lgrS, medA, 3, recFM),
-	"FJI": makeLaw("FJI", ul, false, pr, surBan, lgrR, medG, 3, recUN),
-	"GRD": makeLaw("GRD", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"GTM": makeLaw("GTM", ul, false, pr, surBan, lgrR, medG, 2, recUN),
-	"GUY": makeLaw("GUY", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"HND": makeLaw("HND", ul, false, pr, surBan, lgrR, medG, 2, recUN),
-	"HTI": makeLaw("HTI", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"JAM": makeLaw("JAM", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"KNA": makeLaw("KNA", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"LCA": makeLaw("LCA", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"NIC": makeLaw("NIC", ul, false, pr, surBan, lgrR, medG, 2, recUN),
-	"NZL": makeLaw("NZL", me, false, ja, surAlt, lgrS, medA, 5, recFM),
-	"PAN": makeLaw("PAN", ul, false, pr, surBan, lgrM, medG, 3, recUN),
-	"PER": makeLaw("PER", ul, false, pr, surBan, lgrM, medG, 3, recUN),
-	"PNG": makeLaw("PNG", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"PRY": makeLaw("PRY", ul, false, pr, surBan, lgrR, medG, 2, recUN),
-	"SLB": makeLaw("SLB", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"SLV": makeLaw("SLV", ul, false, pr, surBan, lgrR, medG, 2, recUN),
-	"SUR": makeLaw("SUR", ul, false, pr, surBan, lgrR, medG, 3, recUN),
-	"TON": makeLaw("TON", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"TTO": makeLaw("TTO", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"URY": makeLaw("URY", me, false, ja, surAlt, lgrS, medA, 5, recFM),
-	"VCT": makeLaw("VCT", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"VEN": makeLaw("VEN", ul, false, pr, surBan, lgrR, medG, 3, recUN),
-	"VUT": makeLaw("VUT", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"WSM": makeLaw("WSM", cp, true, pr, surBan, lgrR, medB, 2, recUN),
+	"ARG": makeLaw("ARG", me, false, ja, surAlt, lgrS, medA, recFM),
+	"ATG": makeLaw("ATG", ul, false, pr, surBan, lgrR, medB, recUN),
+	"AUS": makeLaw("AUS", me, false, ja, surAlt, lgrS, medA, recFM),
+	"BHS": makeLaw("BHS", ul, false, pr, surBan, lgrR, medG, recUN),
+	"BLZ": makeLaw("BLZ", ul, false, pr, surBan, lgrR, medG, recUN),
+	"BOL": makeLaw("BOL", cu, false, sl, surBan, lgrM, medG, recCU),
+	"BRA": makeLaw("BRA", me, false, ja, surAlt, lgrS, medA, recFM),
+	"BRB": makeLaw("BRB", ul, false, pr, surBan, lgrR, medG, recUN),
+	"CHL": makeLaw("CHL", me, false, ja, surBan, lgrS, medA, recFM),
+	"COL": makeLaw("COL", me, false, ja, surCom, lgrS, medA, recFM),
+	"CRI": makeLaw("CRI", me, false, ja, surBan, lgrS, medA, recFM),
+	"CUB": makeLaw("CUB", me, false, ja, surAlt, lgrS, medA, recFM),
+	"DMA": makeLaw("DMA", ul, false, pr, surBan, lgrR, medB, recUN),
+	"DOM": makeLaw("DOM", ul, false, pr, surBan, lgrR, medG, recUN),
+	"ECU": makeLaw("ECU", me, false, sl, surBan, lgrS, medA, recFM),
+	"FJI": makeLaw("FJI", ul, false, pr, surBan, lgrR, medG, recUN),
+	"GRD": makeLaw("GRD", cp, true, pr, surBan, lgrR, medB, recUN),
+	"GTM": makeLaw("GTM", ul, false, pr, surBan, lgrR, medG, recUN),
+	"GUY": makeLaw("GUY", cp, true, pr, surBan, lgrR, medB, recUN),
+	"HND": makeLaw("HND", ul, false, pr, surBan, lgrR, medG, recUN),
+	"HTI": makeLaw("HTI", ul, false, pr, surBan, lgrR, medB, recUN),
+	"JAM": makeLaw("JAM", cp, true, pr, surBan, lgrR, medB, recUN),
+	"KNA": makeLaw("KNA", ul, false, pr, surBan, lgrR, medB, recUN),
+	"LCA": makeLaw("LCA", ul, false, pr, surBan, lgrR, medB, recUN),
+	"NIC": makeLaw("NIC", ul, false, pr, surBan, lgrR, medG, recUN),
+	"NZL": makeLaw("NZL", me, false, ja, surAlt, lgrS, medA, recFM),
+	"PAN": makeLaw("PAN", ul, false, pr, surBan, lgrM, medG, recUN),
+	"PER": makeLaw("PER", ul, false, pr, surBan, lgrM, medG, recUN),
+	"PNG": makeLaw("PNG", cp, true, pr, surBan, lgrR, medB, recUN),
+	"PRY": makeLaw("PRY", ul, false, pr, surBan, lgrR, medG, recUN),
+	"SLB": makeLaw("SLB", cp, true, pr, surBan, lgrR, medB, recUN),
+	"SLV": makeLaw("SLV", ul, false, pr, surBan, lgrR, medG, recUN),
+	"SUR": makeLaw("SUR", ul, false, pr, surBan, lgrR, medG, recUN),
+	"TON": makeLaw("TON", cp, true, pr, surBan, lgrR, medB, recUN),
+	"TTO": makeLaw("TTO", cp, true, pr, surBan, lgrR, medB, recUN),
+	"URY": makeLaw("URY", me, false, ja, surAlt, lgrS, medA, recFM),
+	"VCT": makeLaw("VCT", cp, true, pr, surBan, lgrR, medB, recUN),
+	"VEN": makeLaw("VEN", ul, false, pr, surBan, lgrR, medG, recUN),
+	"VUT": makeLaw("VUT", ul, false, pr, surBan, lgrR, medB, recUN),
+	"WSM": makeLaw("WSM", cp, true, pr, surBan, lgrR, medB, recUN),
 
 	// Sub-Saharan Africa (41)
-	"AGO": makeLaw("AGO", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"BDI": makeLaw("BDI", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"BEN": makeLaw("BEN", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"BFA": makeLaw("BFA", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"BWA": makeLaw("BWA", ul, false, pr, surBan, lgrS, medG, 3, recUN),
-	"CIV": makeLaw("CIV", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"CMR": makeLaw("CMR", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"COD": makeLaw("COD", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"COG": makeLaw("COG", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"CPV": makeLaw("CPV", ul, false, pr, surBan, lgrR, medG, 3, recUN),
-	"DJI": makeLaw("DJI", ul, true, pr, surBan, lgrR, medB, 1, recUN),
-	"ETH": makeLaw("ETH", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"GAB": makeLaw("GAB", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"GHA": makeLaw("GHA", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"GIN": makeLaw("GIN", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"GMB": makeLaw("GMB", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"KEN": makeLaw("KEN", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"LBR": makeLaw("LBR", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"LSO": makeLaw("LSO", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"MDG": makeLaw("MDG", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"MLI": makeLaw("MLI", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"MOZ": makeLaw("MOZ", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"MUS": makeLaw("MUS", ul, false, pr, surBan, lgrR, medG, 3, recUN),
-	"MWI": makeLaw("MWI", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"NAM": makeLaw("NAM", ul, false, pr, surBan, lgrM, medG, 3, recRO),
-	"NER": makeLaw("NER", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"NGA": makeLaw("NGA", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"RWA": makeLaw("RWA", ul, false, pr, surBan, lgrR, medB, 2, recUN),
-	"SEN": makeLaw("SEN", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"SLE": makeLaw("SLE", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"SOM": makeLaw("SOM", cc, true, pr, surBan, lgrR, medB, 1, recUN),
-	"SSD": makeLaw("SSD", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"SWZ": makeLaw("SWZ", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"SYC": makeLaw("SYC", ul, false, pr, surBan, lgrR, medG, 3, recUN),
-	"TCD": makeLaw("TCD", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"TGO": makeLaw("TGO", cp, true, pr, surBan, lgrR, medB, 2, recUN),
-	"TZA": makeLaw("TZA", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"UGA": makeLaw("UGA", cc, true, pr, surBan, lgrR, medB, 1, recUN),
-	"ZAF": makeLaw("ZAF", me, false, ja, surAlt, lgrM, medA, 3, recFM),
-	"ZMB": makeLaw("ZMB", cp, true, pr, surBan, lgrR, medB, 1, recUN),
-	"ZWE": makeLaw("ZWE", cp, true, pr, surBan, lgrR, medB, 1, recUN),
+	"AGO": makeLaw("AGO", ul, false, pr, surBan, lgrR, medB, recUN),
+	"BDI": makeLaw("BDI", cp, true, pr, surBan, lgrR, medB, recUN),
+	"BEN": makeLaw("BEN", ul, false, pr, surBan, lgrR, medB, recUN),
+	"BFA": makeLaw("BFA", cp, true, pr, surBan, lgrR, medB, recUN),
+	"BWA": makeLaw("BWA", ul, false, pr, surBan, lgrS, medG, recUN),
+	"CIV": makeLaw("CIV", ul, false, pr, surBan, lgrR, medB, recUN),
+	"CMR": makeLaw("CMR", cp, true, pr, surBan, lgrR, medB, recUN),
+	"COD": makeLaw("COD", ul, false, pr, surBan, lgrR, medB, recUN),
+	"COG": makeLaw("COG", ul, false, pr, surBan, lgrR, medB, recUN),
+	"CPV": makeLaw("CPV", ul, false, pr, surBan, lgrR, medG, recUN),
+	"DJI": makeLaw("DJI", ul, true, pr, surBan, lgrR, medB, recUN),
+	"ETH": makeLaw("ETH", cp, true, pr, surBan, lgrR, medB, recUN),
+	"GAB": makeLaw("GAB", ul, false, pr, surBan, lgrR, medB, recUN),
+	"GHA": makeLaw("GHA", cp, true, pr, surBan, lgrR, medB, recUN),
+	"GIN": makeLaw("GIN", cp, true, pr, surBan, lgrR, medB, recUN),
+	"GMB": makeLaw("GMB", cp, true, pr, surBan, lgrR, medB, recUN),
+	"KEN": makeLaw("KEN", cp, true, pr, surBan, lgrR, medB, recUN),
+	"LBR": makeLaw("LBR", cp, true, pr, surBan, lgrR, medB, recUN),
+	"LSO": makeLaw("LSO", ul, false, pr, surBan, lgrR, medB, recUN),
+	"MDG": makeLaw("MDG", ul, false, pr, surBan, lgrR, medB, recUN),
+	"MLI": makeLaw("MLI", cp, true, pr, surBan, lgrR, medB, recUN),
+	"MOZ": makeLaw("MOZ", ul, false, pr, surBan, lgrR, medB, recUN),
+	"MUS": makeLaw("MUS", ul, false, pr, surBan, lgrR, medG, recUN),
+	"MWI": makeLaw("MWI", cp, true, pr, surBan, lgrR, medB, recUN),
+	"NAM": makeLaw("NAM", ul, false, pr, surBan, lgrM, medG, recRO),
+	"NER": makeLaw("NER", ul, false, pr, surBan, lgrR, medB, recUN),
+	"NGA": makeLaw("NGA", cp, true, pr, surBan, lgrR, medB, recUN),
+	"RWA": makeLaw("RWA", ul, false, pr, surBan, lgrR, medB, recUN),
+	"SEN": makeLaw("SEN", cp, true, pr, surBan, lgrR, medB, recUN),
+	"SLE": makeLaw("SLE", cp, true, pr, surBan, lgrR, medB, recUN),
+	"SOM": makeLaw("SOM", cc, true, pr, surBan, lgrR, medB, recUN),
+	"SSD": makeLaw("SSD", cp, true, pr, surBan, lgrR, medB, recUN),
+	"SWZ": makeLaw("SWZ", cp, true, pr, surBan, lgrR, medB, recUN),
+	"SYC": makeLaw("SYC", ul, false, pr, surBan, lgrR, medG, recUN),
+	"TCD": makeLaw("TCD", cp, true, pr, surBan, lgrR, medB, recUN),
+	"TGO": makeLaw("TGO", cp, true, pr, surBan, lgrR, medB, recUN),
+	"TZA": makeLaw("TZA", cp, true, pr, surBan, lgrR, medB, recUN),
+	"UGA": makeLaw("UGA", cc, true, pr, surBan, lgrR, medB, recUN),
+	"ZAF": makeLaw("ZAF", me, false, ja, surAlt, lgrM, medA, recFM),
+	"ZMB": makeLaw("ZMB", cp, true, pr, surBan, lgrR, medB, recUN),
+	"ZWE": makeLaw("ZWE", cp, true, pr, surBan, lgrR, medB, recUN),
 }
 
 // IdentityFamilyLawFor returns the exact 5-axis family and identity law profile for iso3.
@@ -511,7 +572,7 @@ func EligibleForSOGIESCAsylum(originISO3, cityDefID, bioSex, genderID, orientati
 	return true, logOddsBoost
 }
 
-// IdentitySocialStressDelta computes sociological host-climate stress delta for GAI bands 1..5 (§2.5 / §4.3).
+// IdentitySocialStressDelta computes sociological host-climate stress delta for acceptance bands 1..5.
 func IdentitySocialStressDelta(iso3, cityDefID string, hasSameSexPartner, discreetMode, transitionedNonCis bool) float64 {
 	if !hasSameSexPartner && !transitionedNonCis {
 		return 0

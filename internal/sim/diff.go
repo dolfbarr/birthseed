@@ -7,9 +7,9 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/storage"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/storage"
 )
 
 // TimelineBranchInput provides snapshot and ancestry metadata for comparing two timeline branches in memory.

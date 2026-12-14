@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Equity holder roles, funding stages, and deterministic v0.20.2 entrepreneurship thresholds.

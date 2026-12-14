@@ -3,8 +3,8 @@ package social_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func TestV0170B6aCirclePriorityAndIdlePrisonContactPruning(t *testing.T) {

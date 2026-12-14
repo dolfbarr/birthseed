@@ -1,10 +1,39 @@
 # Changelog
 
-All notable user-visible changes to Worldline are documented in this file.
+All notable user-visible changes to Birthseed (formerly Worldline) are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.0.5] - 2026-12-14
+
+### Added
+- **Clean-Room Open-Data Verification & Attribution Compliance (`internal/storage`, `packs`, `tools/ingest`)**:
+  - Replaced all non-commercial / restrictive dataset references across compiled WorldData catalogs, runtime attribution registries, calibration pipelines, and engineering docs with 25 commercial-safe open-data sources (`Public Domain`, `CC BY 4.0`, `CC BY 3.0 IGO`).
+  - Added positive commercial license allowlist validation (`isApprovedCommercialLicense`) and word-boundary restricted-token checks inside `packs/packcheck_sync.go` (`--strict-sync`).
+  - Gated legacy optional ingestion override flags in `tools/ingest` behind `--non-commercial-research` so default clean-room builds rely strictly on verified open datasets.
+  - Corrected Cyprus (`CYP`) primary capital index `0` to `Nicosia` (`Никосия`).
+- **Licensing, Privacy & CLI Compliance (`LICENSE`, `EULA.txt`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `PRIVACY.md`, `cmd/birthseed`)**:
+  - Separated proprietary product terms (`EULA.txt`, summarized in `LICENSE`) with an explicit Non-Restriction Carve-Out preserving unmodified third-party open-source and open-data rights.
+  - Added `PRIVACY.md` documenting 100% offline execution, XDG local storage permissions (`0600`/`0750`), legacy read-only XDG fallback, and cloud-sync exclusions (`logs/latest.log` and transient SQLite WAL/SHM sidecars excluded).
+  - Embedded legal & privacy notices via the root `birthseed` Go package and exposed `--licenses` / `--notices` flags on `birthseed`.
+- **Legacy Save Alias Canonicalization & Content Disclaimers (`packs/modern-2026`, `packs/core`, `internal/sim`, `internal/tui`)**:
+  - Added deterministic `LegacyIDs` and company name canonicalization in `packs.PackBundle` and `Engine.LoadSnapshot()` so pre-v1.0.5 timelines referencing legacy corporate identifiers migrate seamlessly to the 7 renamed fictional employers (`spreekass_fintech`, `alpen_biopharma`, `limmat_trust`, `talonridge_aerospace`, `silva_foods`, `beaconhall_advisory`, `skandgrid_telecom`).
+  - Standardized territory selector title to `Countries & Territories (ISO 3166-1)` / `Страны и территории (ISO 3166-1)` and added EN/RU Fiction & Non-Advice disclaimers in Launch Screen (`ui.launch.disclaimer`) and Help (`ui.help.disclaimer`).
+
+### Changed
+- **Product & Module Rename (`worldline` -> `birthseed`, `SimVersion = "1.0.5"`)**:
+  - Renamed Go module (`module birthseed`), CLI entrypoint (`cmd/birthseed`), release/CI binary names, screenshot headers, exported Life Review / dossier headings, and primary XDG paths (`~/.config/birthseed/`, `~/.local/share/birthseed/`), while preserving read-only compatibility fallback from `~/.config/worldline/config.yaml` and non-destructive migration from `~/.local/share/worldline/state/timelines.sqlite`.
+- **Age-Rating Alignment & Fictional Mark Hygiene (`internal/domain/modern`, `internal/systems/health`, `packs`)**:
+  - Aligned `HabitSubstance` stress mechanics so active substance habits never reduce ongoing stress (`stressDelta >= 0`), removed `-6` relapse stress relief on `give_in_lapse`, enforced strict `AgeYears >= 18` eligibility for substance habit initiation, and kept `youth_peer_smoke_drink` peer pressure choices non-rewarding (`stress_delta: 0`).
+  - Genericized 8 third-party exam, credential, and regulatory badge labels across English and Russian packs, UI modals, and telemetry strings (`G.E.D.` -> `Equivalency / Cert Study`, `CE / FDA` -> `Regional Safety Clearance`, etc.).
+
+### Security
+- **Supply-Chain, Config, Snapshot & SQLite Hardening (`.github/`, `Makefile`, `internal/config`, `internal/kernel`, `internal/storage`, `cmd/birthseed`)**:
+  - Added `.github/dependabot.yml`, pinned all GitHub Actions in `.github/workflows/{verify,release}.yml` to immutable 40-character commit SHAs, added `make vulncheck` (`govulncheck ./...`) and CI vulnerability job, and bundled `PRIVACY.md` in release archives.
+  - Bounded `config.yaml` reads to `MaxConfigBytes` (`1 MiB`) with `KnownFields(true)` strict parsing (preserving future-schema forward compatibility), bounded pack YAML reads (`16 MiB`), and capped raw/decompressed snapshot payloads (`64 MiB`).
+  - Escaped SQLite `file:` URI special characters (`%`, `?`, `#`) across all storage opens and rejected path traversal (`..`) and control characters across `--config`, `--log-file`, `--data-dir`, and `--export-bio` CLI flags while applying `0600` permissions before writing atomic exports.
 
 ## [1.0.4] - 2026-12-14
 

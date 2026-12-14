@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"math"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
 )
 
 // v0.20.5 Philanthropy, Endowed Private Foundations, Child Trusts, Angel/VC LP & SBLOC commands.

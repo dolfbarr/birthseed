@@ -4,13 +4,13 @@ import (
 	"math"
 	"testing"
 
-	"worldline/internal/domain/modern"
+	"birthseed/internal/domain/modern"
 )
 
 func TestV0191EducationAndSchoolGapCalibration(t *testing.T) {
 	t.Parallel()
 
-	// Gap-scaled UNESCO/OECD enrollment keeps bottom-wealth primary >= 95% in low-gap countries
+	// Gap-scaled OECD/Eurostat/NCES enrollment keeps bottom-wealth primary >= 95% in low-gap countries
 	// while preserving steep poverty stratification in high-gap countries.
 	for _, tc := range []struct {
 		iso     string

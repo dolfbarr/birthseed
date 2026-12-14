@@ -6,11 +6,11 @@ import (
 	"math"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
-	"worldline/internal/statsdb"
-	"worldline/internal/systems/business"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
+	"birthseed/internal/statsdb"
+	"birthseed/internal/systems/business"
 )
 
 // v0.1b Business & Real Estate two-phase commands.

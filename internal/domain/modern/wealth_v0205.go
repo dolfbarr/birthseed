@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Philanthropy, Private Foundations, Child Trusts, Angel Investing & VC/PE LP constants (v0.20.5).

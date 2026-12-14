@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"worldline/internal/i18n"
+	"birthseed/internal/i18n"
 )
 
 func TestUnitsFormattingMetricAndImperialBilingual(t *testing.T) {

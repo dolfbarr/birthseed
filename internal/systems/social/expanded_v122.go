@@ -5,8 +5,8 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func (s *System) tickExpandedRelationships(ctx *kernel.TickContext) error {
@@ -58,7 +58,7 @@ func (s *System) tickExpandedRelationships(ctx *kernel.TickContext) error {
 		return err
 	}
 
-	// 4. Planned Trying-to-Conceive (ACOG/ASRM fecundability).
+	// 4. Planned Trying-to-Conceive (age-calibrated fecundability).
 	plannedPartnerID, err := s.tickPlannedTTCV132(ctx, actor, &actorPC)
 	if err != nil {
 		return err

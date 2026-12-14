@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func (e *Engine) resolveConscriptionCallup(ctx *kernel.TickContext, intr kernel.PendingInterrupt, choiceID string) {

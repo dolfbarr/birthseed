@@ -1,8 +1,8 @@
 package household
 
 import (
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func hasLivingPartnerForCircles(ws *kernel.WorldState, pid kernel.EntityID) bool {

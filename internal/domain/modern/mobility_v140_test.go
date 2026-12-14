@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 func TestV0140LanguageAndMobility186Parity(t *testing.T) {

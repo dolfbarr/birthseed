@@ -3,7 +3,7 @@ package modern
 import (
 	"slices"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Granular mental health chronic track identifiers and treatment parameters (v0.21.3).

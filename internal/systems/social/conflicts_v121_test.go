@@ -3,9 +3,9 @@ package social_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/social"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/social"
 )
 
 func setupSocialConflictFixture(t *testing.T, seed uint64) (*kernel.WorldState, *kernel.ComponentRegistry, *social.System, kernel.EntityID, kernel.EntityID, kernel.EntityID, kernel.EntityID) {

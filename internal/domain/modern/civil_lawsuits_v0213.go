@@ -3,7 +3,7 @@ package modern
 import (
 	"slices"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Non-criminal Civil Lawsuit constants, choices, roles, and bounds (v0.21.3).

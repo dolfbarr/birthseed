@@ -13,9 +13,9 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
-	"worldline/packs"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
+	"birthseed/packs"
 )
 
 func TestL10nASTAllCodeKeysExistAndMatchParams(t *testing.T) {

@@ -3,9 +3,9 @@ package simlod_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/simlod"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/simlod"
 )
 
 func TestV0161SimLODHydratesWelfareTier(t *testing.T) {

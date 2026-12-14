@@ -7,9 +7,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/tui/kit"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 // OpenLifestyleModal opens the direct 5-tier Lifestyle selector from Desk [S], Career [S], or Actions Hub.

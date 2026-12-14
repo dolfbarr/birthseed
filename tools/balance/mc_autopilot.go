@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 // AllAutopilotPresetsMC enumerates all 5 Autopilot temperament presets benchmarked in Monte Carlo.

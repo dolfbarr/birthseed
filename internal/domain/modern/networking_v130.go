@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Closed 5 Social Circle keys and 4 Priority Tiers.

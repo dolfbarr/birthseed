@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/kernel"
-	"worldline/internal/statsdb"
+	"birthseed/internal/kernel"
+	"birthseed/internal/statsdb"
 )
 
 func TestGenerateIdentityDeterminismAndCulturalCoverage(t *testing.T) {

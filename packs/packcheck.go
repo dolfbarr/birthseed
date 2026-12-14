@@ -8,9 +8,9 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
 )
 
 const (
@@ -297,9 +297,24 @@ func checkGeographyAndSectors(b *LoadedBundle) []string {
 
 func checkMNCs(b *LoadedBundle) []string {
 	var errs []string
+	seenLegacy := make(map[string]string)
 	for _, m := range b.MNCList() {
 		if strings.TrimSpace(m.ID) == "" {
 			errs = append(errs, "mnc entry has empty id")
+		}
+		for _, legacyID := range m.LegacyIDs {
+			lid := strings.TrimSpace(legacyID)
+			if lid == "" || !strings.HasPrefix(lid, "mnc:") {
+				errs = append(errs, fmt.Sprintf("mnc %q has invalid legacy_id %q", m.ID, legacyID))
+				continue
+			}
+			if _, activeConflict := b.MNCs[lid]; activeConflict {
+				errs = append(errs, fmt.Sprintf("mnc %q legacy_id %q collides with active mnc id", m.ID, lid))
+			}
+			if prev, dup := seenLegacy[lid]; dup {
+				errs = append(errs, fmt.Sprintf("mnc %q duplicates legacy_id %q already claimed by %q", m.ID, lid, prev))
+			}
+			seenLegacy[lid] = m.ID
 		}
 		if _, ok := b.Sectors[m.SectorID]; !ok {
 			errs = append(errs, fmt.Sprintf("mnc %q references unknown sector_id %q", m.ID, m.SectorID))
@@ -760,7 +775,8 @@ func checkLocales(cat *i18n.Catalog) []string {
 }
 
 var allowedRULatinTokens = map[string]bool{
-	"worldline": true,
+	"birthseed": true,
+	"licenses":  true,
 	"en":        true,
 	"ru":        true,
 	"ctrl":      true,
@@ -832,11 +848,8 @@ var allowedRULatinTokens = map[string]bool{
 	"ma":        true,
 	"ms":        true,
 	"bl":        true,
-	"arb":       true,
 	"atpl":      true,
-	"cfa":       true,
 	"cpa":       true,
-	"pmp":       true,
 	"llp":       true,
 	"reit":      true,
 	"ag":        true,

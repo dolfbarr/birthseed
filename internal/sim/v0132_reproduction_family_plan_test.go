@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/sim/wire"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/sim/wire"
 )
 
 func TestV0132FamilyPlanCommandsStoryletsQueriesAndLawGates(t *testing.T) {
@@ -45,7 +45,7 @@ func TestV0132FamilyPlanCommandsStoryletsQueriesAndLawGates(t *testing.T) {
 	snapBefore, _ := eng.EncodeSnapshot()
 	prevTTC := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdFamilyPlan, Payload: rawTTC})
 	if !prevTTC.Valid || prevTTC.Odds == nil || prevTTC.Odds.BaseRate <= 0 {
-		t.Fatalf("expected valid toggle_ttc preview with ACOG odds, got %+v", prevTTC)
+		t.Fatalf("expected valid toggle_ttc preview with monthly fertility odds, got %+v", prevTTC)
 	}
 	snapAfter, _ := eng.EncodeSnapshot()
 	if !bytes.Equal(snapBefore, snapAfter) {

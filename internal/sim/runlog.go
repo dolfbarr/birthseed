@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -9,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 // RunLogger records passive structured telemetry (seed, commands, yearly snapshots,
@@ -25,9 +26,10 @@ type RunLogger struct {
 	loggedDeath bool
 }
 
-// DefaultDataDir returns the standard XDG user data directory (~/.local/share/worldline).
-func DefaultDataDir() string {
-	base := os.Getenv("XDG_DATA_HOME")
+const maxLegacyTimelineDBBytes = 256 << 20
+
+func dataDirForApp(appDir string) string {
+	base := strings.TrimSpace(os.Getenv("XDG_DATA_HOME"))
 	if base == "" {
 		if home, err := os.UserHomeDir(); err == nil && home != "" {
 			base = filepath.Join(home, ".local", "share")
@@ -35,12 +37,108 @@ func DefaultDataDir() string {
 			base = "."
 		}
 	}
-	return filepath.Join(base, "worldline")
+	return filepath.Join(base, appDir)
 }
 
-// DefaultRunLogPath returns the standard XDG user log path (~/.local/share/worldline/logs/latest.log).
+// DefaultDataDir returns the standard XDG user data directory (~/.local/share/birthseed).
+func DefaultDataDir() string {
+	return dataDirForApp("birthseed")
+}
+
+// LegacyDefaultDataDir returns the pre-v1.0.5 XDG data directory (~/.local/share/worldline).
+func LegacyDefaultDataDir() string {
+	return dataDirForApp("worldline")
+}
+
+// DefaultRunLogPath returns the standard XDG user log path (~/.local/share/birthseed/logs/latest.log).
 func DefaultRunLogPath() string {
 	return filepath.Join(DefaultDataDir(), "logs", "latest.log")
+}
+
+// MigrateLegacyTimelineStoreIfNeeded non-destructively copies legacy state/timelines.sqlite
+// (and optional -wal) into primaryDataDir/state/timelines.sqlite if primary does not yet exist.
+func MigrateLegacyTimelineStoreIfNeeded(primaryDataDir, legacyDataDir string) (bool, error) {
+	cleanPrimary := filepath.Clean(strings.TrimSpace(primaryDataDir))
+	cleanLegacy := filepath.Clean(strings.TrimSpace(legacyDataDir))
+	if cleanPrimary == "" || cleanPrimary == "." || cleanLegacy == "" || cleanLegacy == "." || cleanPrimary == cleanLegacy {
+		return false, nil
+	}
+	targetDB := filepath.Join(cleanPrimary, "state", "timelines.sqlite")
+	if _, err := os.Stat(targetDB); err == nil {
+		return false, nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return false, fmt.Errorf("stat primary timeline db %s: %w", targetDB, err)
+	}
+
+	legacyDB := filepath.Join(cleanLegacy, "state", "timelines.sqlite")
+	legacyInfo, err := os.Stat(legacyDB)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return false, nil
+		}
+		return false, fmt.Errorf("stat legacy timeline db %s: %w", legacyDB, err)
+	}
+	if legacyInfo.IsDir() {
+		return false, nil
+	}
+	if err := copyFileAtomicReadOnly(legacyDB, targetDB, maxLegacyTimelineDBBytes); err != nil {
+		return false, err
+	}
+
+	legacyWAL := legacyDB + "-wal"
+	if walInfo, walErr := os.Stat(legacyWAL); walErr == nil && !walInfo.IsDir() && walInfo.Size() > 0 {
+		_ = copyFileAtomicReadOnly(legacyWAL, targetDB+"-wal", maxLegacyTimelineDBBytes)
+	}
+	return true, nil
+}
+
+func copyFileAtomicReadOnly(src, dst string, maxBytes int64) error {
+	dir := filepath.Dir(dst)
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return fmt.Errorf("create target dir %s: %w", dir, err)
+	}
+	in, err := os.Open(src) // #nosec G304 -- trusted internal XDG path migration
+	if err != nil {
+		return fmt.Errorf("open source %s: %w", src, err)
+	}
+	defer func() { _ = in.Close() }()
+
+	tmp, err := os.CreateTemp(dir, ".migrate-*.tmp")
+	if err != nil {
+		return fmt.Errorf("create temp file in %s: %w", dir, err)
+	}
+	tmpName := tmp.Name()
+	cleanup := func() { _ = os.Remove(tmpName) }
+	if err := tmp.Chmod(0o600); err != nil {
+		_ = tmp.Close()
+		cleanup()
+		return fmt.Errorf("chmod temp file: %w", err)
+	}
+	n, err := io.Copy(tmp, io.LimitReader(in, maxBytes+1))
+	if err != nil {
+		_ = tmp.Close()
+		cleanup()
+		return fmt.Errorf("copy legacy file: %w", err)
+	}
+	if n > maxBytes {
+		_ = tmp.Close()
+		cleanup()
+		return fmt.Errorf("legacy file %s exceeds maximum migration size %d", src, maxBytes)
+	}
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		cleanup()
+		return fmt.Errorf("sync migrated file: %w", err)
+	}
+	if err := tmp.Close(); err != nil {
+		cleanup()
+		return fmt.Errorf("close migrated file: %w", err)
+	}
+	if err := os.Rename(tmpName, dst); err != nil {
+		cleanup()
+		return fmt.Errorf("rename migrated file to %s: %w", dst, err)
+	}
+	return nil
 }
 
 // OpenRunLogger opens or truncates path (creating parent directories with 0750 perms)

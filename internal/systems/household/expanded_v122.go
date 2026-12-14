@@ -3,8 +3,8 @@ package household
 import (
 	"math"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func (s *System) v122ExpandedRelationshipBW(ws *kernel.WorldState, pid kernel.EntityID, pc *modern.PersonComponent) int {

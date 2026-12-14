@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 func TestV0111HabitCommandsInterruptsOddsYouthAndAutopilot(t *testing.T) {
@@ -156,12 +156,19 @@ func TestV0111HabitCommandsInterruptsOddsYouthAndAutopilot(t *testing.T) {
 			if fx == "" || (chID != "give_in_lapse" && !strings.Contains(fx, "%")) {
 				t.Fatalf("unexpected craving FormatInterruptChoiceEffects(%s, %s) = %q", lang, chID, fx)
 			}
+			if chID == "give_in_lapse" && (strings.Contains(fx, "Stress -6") || strings.Contains(fx, "Стресс -6")) {
+				t.Fatalf("give_in_lapse must not advertise stress relief: %q", fx)
+			}
 		}
 	}
+	stressBeforeLapse := actor.BaseStats["core:stat:stress"]
 	mustApply(t, eng, sim.CmdResolveInterrupt, sim.ResolveInterruptPayload{
 		InterruptID: "test_craving_alc",
 		ChoiceID:    "give_in_lapse",
 	})
+	if actor.BaseStats["core:stat:stress"] < stressBeforeLapse {
+		t.Fatalf("expected give_in_lapse stress >= %.2f, got %.2f", stressBeforeLapse, actor.BaseStats["core:stat:stress"])
+	}
 	hcAfterLapse, _, _ := kernel.GetComponent[modern.HealthComponent](actor, eng.Components, modern.CompHealth)
 	alcNow, _ := modern.GetHabit(&hcAfterLapse, modern.HabitAlcohol)
 	if alcNow.Stage == modern.HabitStageRemission {
@@ -534,5 +541,19 @@ func TestV0111HabitsEdgeBranchesAndInpatientRehab(t *testing.T) {
 	mustApply(t, engIn, sim.CmdDistancePeer, nil)
 	if prev := engIn.Preview("en", kernel.CommandEnvelope{Type: sim.CmdDistancePeer}); prev.Valid {
 		t.Fatal("expected CmdDistancePeer blocked on 3m cooldown")
+	}
+
+	// WS2: youth_peer_smoke_drink try_with_peers must carry zero negative stress relief and zero positive reputation.
+	for _, st := range engIn.Bundle.Storylets {
+		if st.ID != "youth_peer_smoke_drink" {
+			continue
+		}
+		for _, ch := range st.Choices {
+			if ch.ID == "try_with_peers" {
+				if ch.StressDelta < 0 || ch.ReputationDelta > 0 {
+					t.Fatalf("youth_peer_smoke_drink try_with_peers must not reward stress/rep: %+v", ch)
+				}
+			}
+		}
 	}
 }

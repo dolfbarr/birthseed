@@ -3,8 +3,8 @@ package health
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func TestHealthV0211FiveSpeciesPetUpkeepAndHorseHealthBonus(t *testing.T) {

@@ -4,9 +4,9 @@ import (
 	"cmp"
 	"slices"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 // ArchetypeID identifies one of the 7 canonical Monte Carlo calibration player archetypes.

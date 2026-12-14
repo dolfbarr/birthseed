@@ -10,7 +10,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/sim/wire"
+	"birthseed/internal/sim/wire"
 )
 
 // ToggleBookMode switches the Desk Life Story pane between chronological Log and Book chapters.
@@ -49,10 +49,10 @@ func (m *Model) resolveBiographySaveDir() string {
 		return custom
 	}
 	if xdg := strings.TrimSpace(os.Getenv("XDG_DATA_HOME")); xdg != "" {
-		return filepath.Join(xdg, "worldline", "biographies")
+		return filepath.Join(xdg, "birthseed", "biographies")
 	}
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		return filepath.Join(home, ".local", "share", "worldline", "biographies")
+		return filepath.Join(home, ".local", "share", "birthseed", "biographies")
 	}
 	return filepath.Join(".", "biographies")
 }
@@ -176,9 +176,9 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 	}
 
 	saveBtn := m.tr("ui.book.btn_save")
-	hdrLeft := m.Theme.Brand.Render("WORLDLINE") + "  " + m.Theme.PanelTitle.Render(TruncateTail(book.Title, maxInt(innerW-28, 18), m.Theme.ASCII))
+	hdrLeft := m.Theme.Brand.Render("BIRTHSEED") + "  " + m.Theme.PanelTitle.Render(TruncateTail(book.Title, maxInt(innerW-28, 18), m.Theme.ASCII))
 	if book.Title == "" {
-		hdrLeft = m.Theme.Brand.Render("WORLDLINE") + "  " + m.Theme.PanelTitle.Render(m.tr("ui.book.title"))
+		hdrLeft = m.Theme.Brand.Render("BIRTHSEED") + "  " + m.Theme.PanelTitle.Render(m.tr("ui.book.title"))
 	}
 	hdrLine := joinLeftRightOpt(hdrLeft, m.Theme.Positive.Render(saveBtn), innerW, m.Theme.ASCII)
 	subLine := m.Theme.Muted.Render(TruncateTail(book.Subtitle, innerW, m.Theme.ASCII))

@@ -3,7 +3,7 @@ package modern
 import (
 	"math"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // NormalizeBondTenor maps arbitrary tenor inputs onto canonical 1Y (12m), 5Y (60m), or 10Y (120m) maturities.

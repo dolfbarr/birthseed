@@ -3,8 +3,8 @@ package modern_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func TestV08NationalDegreeProfilesDurationsTuitionAndLocaleKeys(t *testing.T) {

@@ -8,10 +8,10 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
 )
 
 const (
@@ -604,7 +604,7 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 	var b strings.Builder
 	actorName := e.RenderTextRef(lang, actor.NameRef)
 	if ru {
-		fmt.Fprintf(&b, "# Worldline — Итоги жизни (%s)\n\n", actorName)
+		fmt.Fprintf(&b, "# Birthseed — Итоги жизни (%s)\n\n", actorName)
 		fmt.Fprintf(&b, "- **Статус:** %s\n", status)
 		if deathCauseText != "" {
 			fmt.Fprintf(&b, "- **Причина смерти:** %s\n", deathCauseText)
@@ -622,7 +622,7 @@ func (e *Engine) ExportDossierMarkdown(lang string) (string, error) {
 		fmt.Fprintf(&b, "- **Здоровье / Стресс:** %.0f / %.0f\n", hud.Health, hud.Stress)
 		fmt.Fprintf(&b, "- **Образование / Репутация / Кредитный рейтинг:** %.0f / %.0f / %.0f\n\n", ch.Education, ch.Reputation, ch.CreditScore)
 	} else {
-		fmt.Fprintf(&b, "# Worldline — Life Review (%s)\n\n", actorName)
+		fmt.Fprintf(&b, "# Birthseed — Life Review (%s)\n\n", actorName)
 		fmt.Fprintf(&b, "- **Status:** %s\n", status)
 		if deathCauseText != "" {
 			fmt.Fprintf(&b, "- **Cause of Death:** %s\n", deathCauseText)

@@ -9,11 +9,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/storage"
-	"worldline/internal/systems/macro"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/storage"
+	"birthseed/internal/systems/macro"
 )
 
 // ScenarioReport captures invariant pass/fail status and pacing telemetry for one automated playthrough.
@@ -74,7 +74,7 @@ func run(args []string, out io.Writer) int {
 	return 0
 }
 
-// RunAllScenarios executes the 12 canonical Worldline playthrough QA scenarios.
+// RunAllScenarios executes the 12 canonical Birthseed playthrough QA scenarios.
 func RunAllScenarios() []ScenarioReport {
 	return []ScenarioReport{
 		runLagosBootstrap(),
@@ -376,7 +376,7 @@ func runIstanbulRedenomination() ScenarioReport {
 
 func runForkAndDivergence() ScenarioReport {
 	rep := ScenarioReport{Name: "4. Fork & Divergence + Retroactive EN/RU Parity (6y)", Passed: true}
-	tmpDir, err := os.MkdirTemp("", "worldline-playthrough-*")
+	tmpDir, err := os.MkdirTemp("", "birthseed-playthrough-*")
 	if err != nil {
 		rep.Passed = false
 		rep.FailureReason = err.Error()
@@ -679,7 +679,7 @@ func runAge0LifecycleAndSuccession() ScenarioReport {
 // FormatMarkdownReport renders all scenario results into a persistent Markdown QA report.
 func FormatMarkdownReport(reports []ScenarioReport) string {
 	var sb strings.Builder
-	sb.WriteString("# Worldline Automated Playthrough QA Report\n\n")
+	sb.WriteString("# Birthseed Automated Playthrough QA Report\n\n")
 	sb.WriteString("| Scenario | Status | Ticks | Final Age | Start NW (USD) | Final NW (USD) | Peak Stress | Opps | Interrupts | Unresolved i18n |\n")
 	sb.WriteString("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|\n")
 	for _, r := range reports {

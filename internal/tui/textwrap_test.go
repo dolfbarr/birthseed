@@ -6,7 +6,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/sim/wire"
+	"birthseed/internal/sim/wire"
 )
 
 func TestTextWrapAndTruncateTailCyrillicSafety(t *testing.T) {

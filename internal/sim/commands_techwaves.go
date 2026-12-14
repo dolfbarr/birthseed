@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
-	"worldline/internal/systems/techwaves"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
+	"birthseed/internal/systems/techwaves"
 )
 
 // CmdBiotechTherapy purchases a cellular longevity protocol extending effective lifespan

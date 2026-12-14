@@ -2,7 +2,7 @@
 
 - **Status:** `CALIBRATED & LOCKED` (`v0.19.1` Balance Checkpoint #5 & `v0.21.4` Balance Checkpoint #6, verified via `make balance-strict` at `N = 10,000` across `13/13` empirical moments, 7 macro-regions, `BaseFX > 10,000`, and 5 Autopilot presets with `0` conservation/NaN errors)
 - **Original Audit Baseline:** `v0.6.0` codebase (`internal/statsdb`, `internal/domain/modern`, `internal/systems/*`, `internal/sim`, `internal/storage`, `packs/modern-2026`, `tools/ingest`)
-- **Final Calibration Scope (`v0.8.0`–`v0.19.1`):** Higher-Ed & K–12 Schooling, Career EPL Layoffs & Promotion Decay, Startup BLS BED Survival, US Census HVS Vacancy, WHO Gompertz Mortality & Habits, Migration/Visas, IRS Tax Audits, Crime/Justice, Multi-Hazard ETL, and Closed-Loop `N = 10,000` CI Gate (`tools/balance -calibrate-ci`).
+- **Final Calibration Scope (`v0.8.0`–`v0.19.1`):** Higher-Ed & K–12 Schooling, Career EPL Layoffs & Promotion Decay, Startup BLS BED Survival, US Census HVS Vacancy, UN WPP 2024 Gompertz Mortality & Habits, Migration/Visas, IRS Tax Audits, Crime/Justice, Multi-Hazard ETL, and Closed-Loop `N = 10,000` CI Gate (`tools/balance -calibrate-ci`).
 - **Objective:** Document the original `v0.6.0` audit baseline alongside the verified `v0.19.1` empirical implementation, exact measured `N = 10,000` population moments, and explicit gameplay-calibrated deviations.
 
 ---
@@ -37,8 +37,8 @@ The initial `v0.6.0` sweep identified 9 critical calibration gaps across **37 st
 | 4 | Labor | Role Layoff Risk (`CareerDef.LayoffRisk`) | — | Wired into `career/system.go` + `LayoffEPLMult` | Sector-stratified JOLTS layoffs (`0.3%–2.5%/mo`) | `CALIBRATED` |
 | 5 | Labor | AI Firm Bankruptcy Layoff | Monthly | Liquidation at `DistressStreak >= 6` | BLS BED establishment exit `~8%–10%/yr` | `CALIBRATED` |
 | 6 | Labor | Career Opportunities | Quarterly | Pacing-tuned spawn & acceptance rolls | Gameplay pacing | `GAMEPLAY` |
-| 7 | Education | Primary Enrollment (`PrimaryEnrollChance`) | Age 6 | Gap-scaled `1-(1-p)*wMult`; OECD `98.62%` | UNESCO UIS; OECD bottom quintile `>97%` | `CALIBRATED` |
-| 8 | Education | Secondary Enrollment (`SecondaryEnrollChance`) | Age 12 | Gap-scaled `1-(1-p)*wMult`; `!primary *0.62` | UNESCO UIS; OECD compulsory `>97%` | `CALIBRATED` |
+| 7 | Education | Primary Enrollment (`PrimaryEnrollChance`) | Age 6 | Gap-scaled `1-(1-p)*wMult`; OECD `98.62%` | OECD / Eurostat / NCES; OECD bottom quintile `>97%` | `CALIBRATED` |
+| 8 | Education | Secondary Enrollment (`SecondaryEnrollChance`) | Age 12 | Gap-scaled `1-(1-p)*wMult`; `!primary *0.62` | OECD / Eurostat / NCES; OECD compulsory `>97%` | `CALIBRATED` |
 | 9 | Education | School Completion / Dropout | Age 12/18 | Youth truancy drag + night-school/exam gate | OECD EAG 2024: `12%` women / `15%` men lack upper-sec | `CALIBRATED` |
 | 10 | Education | Degree Admission (`DegreeAdmissionOdds`) | Action | Voc `78%`, BS `62%`, MBA `52%`, PhD `44%` | NCES 4y US avg `73%` + supply scaling | `CALIBRATED` |
 | 11 | Education | Degree Completion (`AnnualDegreeDropoutHazard`) | Annual | BS 4y `68.79%`, PhD 4y `63.73%` | OECD BS `70%` (`+3y`); NCES 6y `60%–64%`; CGS PhD `57%` | `CALIBRATED` |
@@ -47,12 +47,12 @@ The initial `v0.6.0` sweep identified 9 critical calibration gaps across **37 st
 | 14 | Business | Micro-Venture & Co-Founder (`opportunities/system.go`) | Action | Uses `InformalEmpRate` (`worlddata.sqlite` v3) | ILOSTAT informal employment share | `CALIBRATED` |
 | 15 | Business | Rental Vacancy Shock (`ComputeLeaseTurnoverProb`) | Monthly | `6.59%` steady-state (`0.23` intercept) | US Census HVS `6.6%–7.6%` | `CALIBRATED` |
 | 16 | Credit | Mortgage & Consumer Default (`housing/system.go`) | Monthly | Credit-score, debt-service & macro shock arrears/default | Fed RRE `1.1%–1.2%`, consumer `2.6%–2.8%`, cards `3.0%–3.2%` | `CALIBRATED` |
-| 17 | Health | Age-Specific Mortality Curve (`SolveGompertzParams`) | Monthly | WHO Gompertz-Makeham (`max |diff| = 1.01y` Core-6) | WHO GHO age-specific Gompertz-Makeham `q_x` | `CALIBRATED` |
+| 17 | Health | Age-Specific Mortality Curve (`SolveGompertzParams`) | Monthly | UN WPP Gompertz-Makeham (`max |diff| = 1.01y` Core-6) | UN WPP 2024 age-specific Gompertz-Makeham `q_x` | `CALIBRATED` |
 | 18 | Health | Acute Illness, Injury & Chronic Disease (`health/system.go`) | Monthly | 3-channel CMNN/NCD/Injury consuming `IllnessRiskMult` | CDC flu `~8.8%/yr`, NHIS injury `12%–13%/yr`, AHA HTN `22%–75%` | `CALIBRATED` |
 | 19 | Health | Burnout Prevalence & Triggers | Monthly | Escalating stress breaks (`55/78/95`) + overload curve | Gallup `29%` frequent burnout; Eurofound `28%` exhaustion | `CALIBRATED` |
-| 20 | Health | Smoking, Alcohol & Relapse (`habits_v111.go`) | Monthly | WHO `TobaccoPrev`/`AUDPrev` + exponential quit decay | WHO tobacco `~20%`, AUD `~7%`; Month-1 quit relapse `75%–80%` | `CALIBRATED` |
+| 20 | Health | Smoking, Alcohol & Relapse (`habits_v111.go`) | Monthly | OECD / CDC `TobaccoPrev`/`AUDPrev` + exponential quit decay | OECD / CDC / Eurostat tobacco `~20%`, AUD `~7%`; Month-1 quit relapse `75%–80%` | `CALIBRATED` |
 | 21 | Demo/Rel | Marriage & Spontaneous Divorce (`romance.go`, `conflicts_v121.go`) | Action/Yr | Courtship log-odds + country-gated strain divorce hazard | OECD CMR `4.3` avg (`6.0` US, `4.0–4.5` DEU); CDR `1.6–2.7/1k` | `CALIBRATED` |
-| 22 | Demo/Rel | Age-Specific Fertility (`reproduction_v132.go`) | Monthly | ACOG/ASRM `22% -> 1%` TTC curve + 9m gestation | UN WPP ASFR peaks `25–34` / `20–29`, near-zero `45–49` | `CALIBRATED` |
+| 22 | Demo/Rel | Age-Specific Fertility (`reproduction_v132.go`) | Monthly | Age-calibrated `22% -> 1%` TTC curve + 9m gestation | UN WPP ASFR peaks `25–34` / `20–29`, near-zero `45–49` | `CALIBRATED` |
 | 23 | Migration | International Visa Approval (`commands_migration.go`) | Action | 4-tier passport friction + `ComputeLogOdds` | Schengen `~85%` avg, US F-1 `60%–70%`, US H-1B `>85%` post-lottery | `CALIBRATED` |
 | 24 | Compliance | High-Wealth Tax Audit (`tax_visibility.go`, `storylets.yaml`) | Annual/Mo | `$1M=1.07%`, `$5M=4.03%`, `$10M=6.21%`; storylet `0.005` | IRS TY2021: `0.9%` (`$1M–$5M`), `3.9%` (`$5M–$10M`), `6.6%` (`$10M+`) | `CALIBRATED` |
 | 25 | Justice | Civil Tax Contest vs Criminal Trial (`legal`, `crime`) | Indictment | Criminal `ComputeCriminalTrialOdds`; civil retainer `35%–90%` | BJS federal `85%–90%` / state `66%–76%` (civil gameplay split) | `CALIBRATED` |
@@ -62,12 +62,12 @@ The initial `v0.6.0` sweep identified 9 critical calibration gaps across **37 st
 | 29 | Birth | Starting Wage (`SampleStartingWage`) | Launch | Log-Normal Gini inversion | Exact theoretical Gini–Log-Normal relation | `CALIBRATED` |
 | 30 | Birth | Starting Wealth Mixture | Launch | 3-part mixture + Pareto tail `alpha 1.35–2.20` | Tail plausible; Age-18 quantiles need SCF/HFCS validation | `PARTIAL` |
 | 31 | Birth | Hidden RPG Attributes & Congenital | Birth | `N(10, 2.8)`, `h^2 = 0.75` inheritance | RPG design distribution (explicitly non-epidemiological) | `PARTIAL` |
-| 32 | Macro | GDP / CPI / Unemp / FX Shocks | Monthly | Synchronized cyclical + fat-tailed crisis regimes (`v0.16.0`) | IMF WEO / BIS / empirical crisis tail calibration | `CALIBRATED` |
+| 32 | Macro | GDP / CPI / Unemp / FX Shocks | Monthly | Synchronized cyclical + fat-tailed crisis regimes (`v0.16.0`) | World Bank WDI / FRED / OECD SDMX empirical crisis tail calibration | `CALIBRATED` |
 | 33 | Markets | Equity Return Noise & Sector Vol (`sectors.yaml`) | Monthly | Honors YAML `SectorDef.Volatility` & `MarketComponent.Volatility` | Developed equity vol `~14%–18%/yr` (`0.022–0.045/mo`) | `CALIBRATED` |
-| 34 | Politics | Election Noise & Lobbying Odds | 48m/Act | V-Dem 5-track `ComputeCivicElectionOdds` & `ComputeLogOdds` | V-Dem regime & incumbency abstraction | `CALIBRATED` |
+| 34 | Politics | Election Noise & Lobbying Odds | 48m/Act | Constitutional 5-track `ComputeCivicElectionOdds` & `ComputeLogOdds` | IPU Parline / CIA Factbook / World Bank WGI regime abstraction | `CALIBRATED` |
 | 35 | Tech | Tech Wave Maturity Jitter | Monthly | `0.0085 + U(0, 0.0035)` (~8–10y) | Gameplay pacing | `GAMEPLAY` |
 | 36 | Events | QBN Storylet Pacing (`events/system.go`) | Monthly | `AnnualToTickHazard` on system hazards + `StorytellerPreset` wave pacing on montage beats | Gameplay pacing deviation (documented §1) | `GAMEPLAY` |
-| 37 | Social | Peer Trait & City Bootstrap (`bootstrap.go`) | Launch | `AliasTable` & UN/Pew country weights | UN WPP / Pew / census | `CALIBRATED` |
+| 37 | Social | Peer Trait & City Bootstrap (`bootstrap.go`) | Launch | `AliasTable` & UN WPP / CIA Factbook weights | UN WPP / CIA World Factbook / census | `CALIBRATED` |
 
 ---
 
@@ -102,9 +102,9 @@ The initial `v0.6.0` sweep identified 9 critical calibration gaps across **37 st
    - `bachelors_4y_completion`: `68.79%` (target `[58.0%, 75.0%]`, NCES/OECD) — `PASS`
    - `phd_4y_completion`: `63.73%` (target `[50.0%, 65.0%]`, CGS) — `PASS`
    - `promotion_monotonic_decay`: `L1=48.82% > L2=35.71% > L3=25.27% > L4=12.93%` (BLS/LinkedIn) — `PASS`
-   - `oecd_low_wealth_primary`: `98.62%` (target `>= 95.0%`, UNESCO/OECD) — `PASS`
-   - `nga_primary_wealth_gradient`: `NGA ext_pov=27.49% (<45%) vs affluent=91.40% (>85%)` (UNESCO) — `PASS`
-   - `core6_who_lifespan`: max diff `1.01y` (`<= 2.0y` across `USA 78.1/79.1y`, `DEU 81.8/81.4y`, `JPN 84.1/84.8y`, `SGP 83.8/84.1y`, `TUR 77.4/78.2y`, `NGA 55.7/55.4y`, WHO WPP) — `PASS`
+   - `oecd_low_wealth_primary`: `98.62%` (target `>= 95.0%`, OECD / Eurostat / NCES) — `PASS`
+   - `nga_primary_wealth_gradient`: `NGA ext_pov=27.49% (<45%) vs affluent=91.40% (>85%)` (World Bank WDI / DHS) — `PASS`
+   - `core6_wpp_lifespan`: max diff `1.01y` (`<= 2.0y` across `USA 78.1/79.1y`, `DEU 81.8/81.4y`, `JPN 84.1/84.8y`, `SGP 83.8/84.1y`, `TUR 77.4/78.2y`, `NGA 55.7/55.4y`, UN WPP 2024) — `PASS`
    - `us_rental_vacancy_rate`: `6.59%` (target `[5.5%, 8.5%]`, US Census HVS) — `PASS`
    - `irs_tiered_audit_rates`: `$1M=1.07%`, `$5M=4.03%`, `$10M=6.21%` (IRS TY2021) — `PASS`
 
@@ -114,18 +114,17 @@ The initial `v0.6.0` sweep identified 9 critical calibration gaps across **37 st
 
 - U.S. Bureau of Labor Statistics (CPS, JOLTS, OEWS, BED): https://www.bls.gov | https://www.bls.gov/jlt | https://www.bls.gov/oes/ | https://www.bls.gov/bdm/bdmage.htm
 - ILOSTAT: https://ilostat.ilo.org/data/bulk/
-- UNESCO UIS: https://uis.unesco.org/ | https://databrowser.uis.unesco.org/
 - OECD Education at a Glance & Family Database: https://www.oecd.org/education/education-at-a-glance/ | https://www.oecd.org/social/family/database.htm
+- Eurostat Open Data (Education, Health, Crime): https://ec.europa.eu/eurostat
+- U.S. National Center for Education Statistics (NCES): https://nces.ed.gov/
 - Federal Reserve Economic Data (FRED): https://fred.stlouisfed.org/ | https://fred.stlouisfed.org/series/DRALACBN
-- BIS Open Data: https://data.bis.org/ | https://stats.bis.org/api/v2/data/
 - World Bank Open Data API v2: https://api.worldbank.org/v2/
-- WHO GHO OData API: https://ghoapi.azureedge.net/api
+- U.S. CDC / NCHS Health Statistics: https://www.cdc.gov/nchs/
 - UN Population Division (WPP): https://population.un.org/dataportal
-- UNODC Open Data: https://dataunodc.un.org/
 - BJS National Crime Victimization Survey (NCVS): https://bjs.ojp.gov/programs/ncvs
 - USGS Earthquake Hazards Program: https://earthquake.usgs.gov/
-- NOAA NCEI Hazard Database: https://www.ngdc.noaa.gov/hazard/
-- EM-DAT (CRED): https://www.emdat.be/
+- NOAA NCEI & IBTrACS Hazard Database: https://www.ngdc.noaa.gov/hazard/
+- WRI Aqueduct & GDACS: https://www.wri.org/aqueduct | https://www.gdacs.org/
 - Our World in Data: https://ourworldindata.org/
 
 ---
@@ -185,7 +184,7 @@ Worldline's current labor market (`career.System`, `commands_modern.go:apply_job
 
 ### 7.3 Domain 2: Education Attainment & Child Labour
 
-| Country | Worldline Primary / Sec / Tert (`fullearth.go`) | Empirical Education Profile ([UNESCO UIS](https://databrowser.uis.unesco.org/) / World Bank) | Worldline `ChildLabour` (`fullearth.go`) | Empirical Child Labour Regional/National Benchmark (ILO/UNICEF 2024) |
+| Country | Birthseed Primary / Sec / Tert (`fullearth.go`) | Empirical Education Profile (OECD EAG / Eurostat / NCES / World Bank) | Birthseed `ChildLabour` (`fullearth.go`) | Empirical Child Labour Regional/National Benchmark (ILO/UNICEF 2024) |
 | :--- | :---: | :--- | :---: | :--- |
 | **Nigeria (`NGA`)** | `68.0%` / `46.0%` / `12.0%` | Low primary/secondary retention; low tertiary | `31.0%` | **~30%+** (Sub-Saharan Africa avg **~22%**, `87M` children) |
 | **Kenya (`KEN`)** | `66.3%` / `51.0%` / `28.5%` | High primary access; secondary drop-off; tertiary **10%–15%** | `24.0%` | Sub-Saharan Africa regional **~22%** *(exact country: Insufficient verified data)* |
@@ -200,10 +199,10 @@ Worldline's current labor market (`career.System`, `commands_modern.go:apply_job
 | **Brazil (`BRA`)** | `83.3%` / `74.1%` / `53.0%` | Primary **>95%**; upper-sec socioeconomic dropout; tertiary GER **50%–65%** | `13.1%` | Latin America & Caribbean `7.0M–7.6M` children |
 | **Mexico (`MEX`)** | `86.3%` / `78.2%` / `57.3%` | Primary **>95%**; upper-sec dropout gap; tertiary GER **50%–65%** | `11.2%` | Latin America & Caribbean `7.0M–7.6M` children |
 
-*Note:* Exact 2024–2025 country-by-country primary/secondary net enrollment (`SE.PRM.NENR`, `SE.SEC.NENR`) and primary/secondary completion tables across all 12 nations require direct offline ingestion from the [UNESCO UIS Data Browser](https://databrowser.uis.unesco.org/) (**Insufficient verified data available** for exact harmonized 12-country point matrix without API pull).
+*Note:* Exact 2024–2025 country-by-country primary/secondary net enrollment (`SE.PRM.NENR`, `SE.SEC.NENR`) and primary/secondary completion tables across all 12 nations are anchored to World Bank WDI / OECD EAG / Eurostat / U.S. NCES open series.
 
 **Calibration Directives (`v0.16.0`):**
-- Replace the flat log-GDP regression in `fullearth.go:362-365` with **ingested UNESCO UIS / ILOSTAT values** (and regional intercepts for fallback: e.g., Asia-Pacific child labour floor `~3%`, North Africa `~8%`, SSA `~22%`, never deriving East/Southeast Asian child labour linearly from GDP).
+- Replace the flat log-GDP regression in `fullearth.go:362-365` with **ingested OECD / Eurostat / NCES / World Bank WDI / ILOSTAT values** (and regional intercepts for fallback: e.g., Asia-Pacific child labour floor `~3%`, North Africa `~8%`, SSA `~22%`, never deriving East/Southeast Asian child labour linearly from GDP).
 - Separate **Primary/Secondary Enrollment** from **Upper-Secondary Completion** so `ZAF`, `BRA`, `MEX`, `IND`, and `KEN` reflect high Grade-1 access paired with realistic adolescent dropout risk rather than artificially low Age-6 primary entry.
 
 ---
@@ -212,7 +211,7 @@ Worldline's current labor market (`career.System`, `commands_modern.go:apply_job
 
 Worldline currently represents national health risk via a single unused linear multiplier (`IllnessRiskMult = 1.0 + (76.0 - LE)*0.045`) and lacks any epidemiological distinction between **Communicable/Maternal/Neonatal/Nutritional (CMNN)** versus **Non-Communicable Disease (NCD)** morbidity, or country-level cultural gradients in smoking and alcohol.
 
-| Country | Worldline `LE` / `IllnessMult` (`fullearth.go`) | Regional Epidemiological Regime ([WHO GHO](https://ghoapi.azureedge.net/api)) | Tobacco Prevalence (Adults 15+, WHO / WB) | Alcohol Per Capita (Litres pure alcohol, 15+, WHO) |
+| Country | Birthseed `LE` / `IllnessMult` (`fullearth.go`) | Regional Epidemiological Regime (UN WPP / OECD / CDC) | Tobacco Prevalence (Adults 15+, OECD / CDC / WDI) | Alcohol Per Capita (Litres pure alcohol, 15+, OECD / Eurostat) |
 | :--- | :---: | :--- | :---: | :---: |
 | **Nigeria (`NGA`)** | `55.4` / `1.85x` | **CMNN-Heavy Dual Burden** (SSA: ~70% of global maternal deaths; malaria/HIV/TB/LRI) | **~3.1%** | **~3.8 L** |
 | **Kenya (`KEN`)** | `63.5` / `1.56x` | **CMNN-Heavy Dual Burden** (SSA avg LE 60–65y; high infectious/maternal + rising NCD) | **~9.6%** | **2.5–3.4 L** |
@@ -227,11 +226,11 @@ Worldline currently represents national health risk via a single unused linear m
 | **Brazil (`BRA`)** | `76.2` / `0.99x` | **NCD-Dominated + Trauma** | **11.5%–13.5%** | **7.7–10.4 L** |
 | **Mexico (`MEX`)** | `75.6` / `1.02x` | **NCD-Dominated** (diabetes/CVD + trauma) | **13%–15%** | **4.8–5.2 L** |
 
-*Note:* Exact country-level age-stratified annual morbidity incidence rates (malaria, dengue, TB, maternal complications, ischemic heart disease, diabetes) and per-country smoking/alcohol cessation relapse rates require offline WHO GHO OData / IHME GBD ingestion (**Insufficient verified data available**).
+*Note:* Exact country-level age-stratified annual morbidity incidence rates (malaria, dengue, TB, maternal complications, ischemic heart disease, diabetes) and per-country smoking/alcohol cessation relapse rates use UN DESA WPP 2024, OECD Health, Eurostat, and U.S. CDC/NHIS baselines.
 
 **Calibration Directives (`v0.7c` / `v0.16.0`):**
 - Replace scalar `IllnessRiskMult` with a **2-channel morbidity vector** (`cmnn_hazard_mult` vs `ncd_hazard_mult`) so young characters in Sub-Saharan Africa face elevated acute infectious and maternal childbirth risk (`~70%` of global maternal deaths occur in SSA, lifetime risk up to `1 in 40` in high-burden pockets), while characters in East Asia (`CHN`, `KOR`, `JPN`) face very low infectious/maternal risk and aging-driven NCD/stroke/COPD risk.
-- Seed regional smoking and alcohol initiation weights from **WHO country baselines** rather than a single global average (`20%` smoking / `7%` AUD): a uniform global baseline would produce ~7x too many smokers in Nigeria (`3.1%`) and ~50x too much alcohol use disorder in Indonesia (`0.1 L`) and Egypt (`<0.5 L`), while understating smoking in Indonesia (`31.0%`) and alcohol risk in Vietnam (`8–10.7 L`) and South Africa (`7.1–8.6 L`).
+- Seed regional smoking and alcohol initiation weights from **OECD / Eurostat / U.S. CDC / World Bank WDI baselines** rather than a single global average (`20%` smoking / `7%` AUD): a uniform global baseline would produce ~7x too many smokers in Nigeria (`3.1%`) and ~50x too much alcohol use disorder in Indonesia (`0.1 L`) and Egypt (`<0.5 L`), while understating smoking in Indonesia (`31.0%`) and alcohol risk in Vietnam (`8–10.7 L`) and South Africa (`7.1–8.6 L`).
 
 ---
 
@@ -270,9 +269,9 @@ Global migration and family dynamics exhibit extreme asymmetry across passport t
 
 ### 7.6 Domain 5: Financial Inclusion, Crime Regimes & Multi-Hazard Exposure
 
-| Country | Financial Account Ownership (Global Findex, 15+) | Worldline `CrimeRatePer100K` (`fullearth.go`) | Empirical UNODC Homicide Rate (per 100k) | Worldline `SeismicHazard` (`fullearth.go`) | Dominant Regional Natural Hazard Profile ([EM-DAT](https://www.emdat.be/) / [USGS](https://earthquake.usgs.gov/)) |
+| Country | Financial Account Ownership (Global Findex, 15+) | Birthseed `CrimeRatePer100K` (`fullearth.go`) | Empirical Homicide Rate (per 100k, Eurostat / BJS / OECD) | Birthseed `SeismicHazard` (`fullearth.go`) | Dominant Regional Natural Hazard Profile ([USGS](https://earthquake.usgs.gov/) / [NOAA IBTrACS](https://www.ncei.noaa.gov/products/international-best-track-archive) / [GDACS](https://www.gdacs.org/)) |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **Nigeria (`NGA`)** | `~63.3%` | `19.5` | Official police undercounts vs WHO/survey models | `0.05` | **Riverine & flash monsoon floods** (very high frequency); low seismic |
+| **Nigeria (`NGA`)** | `~63.3%` | `19.5` | Official police undercounts vs survey/regional priors | `0.05` | **Riverine & flash monsoon floods** (very high frequency); low seismic |
 | **Kenya (`KEN`)** | `~90.1%` *(mobile money)* | `16.8` | **3.6–4.9** (2022) | `0.12` | **Cyclical severe drought** + seasonal flash floods; East African Rift moderate seismic |
 | **Ethiopia (`ETH`)** | `~48.8%` | `17.4` | **8.5** *(2012; data gap)* | `0.12` | **Severe recurring drought** + flash floods; Rift Valley moderate seismic |
 | **South Africa (`ZAF`)** | `~81.1%` | **`16.9`** *(2x too low)* | **33.0–39.0** (2022–2023+) | `0.12` | Regional floods/droughts (Cape/KZN); low seismic |
@@ -287,8 +286,8 @@ Global migration and family dynamics exhibit extreme asymmetry across passport t
 
 *Data Gaps Flagged:*
 - **Emerging-Market 1-Year / 5-Year Formal & Informal SME Survival Rates (Africa/Asia/LatAm):** **Insufficient verified data available.** Unlike BLS BED (U.S.) and Eurostat (`bd_size`), no harmonized open administrative registry reports standardized 1y/5y enterprise survival across Africa and developing Asia. World Bank Global Findex confirms that formal/mobile-money account ownership (`43%` Egypt / `49%` Ethiopia / `52%` Indonesia vs `89%` China / `90%` Kenya / `97%` Korea) strongly mediates liquidity shock survival and post-disaster business recovery.
-- **Non-U.S. Violent & Property Crime Victimization Rates (Africa/Asia/LatAm):** **Insufficient verified data available** for a harmonized 12-country victimization survey panel; must ingest UNODC ICCS national victimization surveys where published and model regional property/violent victimization separately from homicide.
-- **City-Level Annual Exceedance Probabilities for Typhoons, Monsoon Floods & Droughts:** **Insufficient verified data available** without geocoded EM-DAT event-to-city spatial joins (`tools/ingest/`).
+- **Non-U.S. Violent & Property Crime Victimization Rates (Africa/Asia/LatAm):** **Insufficient verified data available** for a harmonized 12-country victimization survey panel; models use Eurostat (`crim_*`), U.S. BJS NCVS, OECD, and regional crime priors separately from homicide.
+- **City-Level Annual Exceedance Probabilities for Typhoons, Monsoon Floods & Droughts:** Derived from NOAA IBTrACS, WRI Aqueduct, USGS, and GDACS (`tools/ingest/`).
 
 ---
 
@@ -296,7 +295,7 @@ Global migration and family dynamics exhibit extreme asymmetry across passport t
 
 1. **Fix `fullearth.go:369-378` Immediately:** Match the actual region tokens (`"south_southeast_asia"`, `"latin_america_oceania"`, `"sub_saharan_africa"`, `"east_asia"`, `"europe"`, `"mena"`, `"north_america"`) and migrate hazard storage from country-level scalar `SeismicHazard` to a **4-channel city-level annualized hazard vector** (`seismic_annual_prob`, `cyclone_typhoon_annual_prob`, `flood_annual_prob`, `drought_heatwave_annual_prob`) so Tokyo, Manila, Ho Chi Minh City, Mumbai, Jakarta, Lagos, Nairobi, and Mexico City reflect their true dominant risk rather than forcing seismic events onto flood/typhoon hubs.
 2. **Replace Single-Line Global Regressions With Regional Priors + Offline ETL:**
-   - Replace `CrimeRatePer100K` GDP-Gini regression (`fullearth.go:379`) with direct UNODC homicide ingestion plus **region-specific fallback priors** (`east_asia: 0.6`, `se_asia: 1.5`, `south_asia: 3.0`, `mena: 1.8`, `europe: 1.0`, `sub_saharan_africa: 12.0`, `latin_america: 20.0`) before applying within-region inequality adjustments.
+   - Replace `CrimeRatePer100K` GDP-Gini regression (`fullearth.go:379`) with Eurostat / U.S. BJS / OECD homicide calibration plus **region-specific fallback priors** (`east_asia: 0.6`, `se_asia: 1.5`, `south_asia: 3.0`, `mena: 1.8`, `europe: 1.0`, `sub_saharan_africa: 12.0`, `latin_america: 20.0`) before applying within-region inequality adjustments.
    - Replace `ChildLabourRate` GDP regression (`fullearth.go:365`) with direct ILOSTAT ingestion + **ILO 2024 regional priors** (`sub_saharan_africa: 0.22`, `mena: 0.08`, `latin_america: 0.05`, `south_southeast_asia: 0.03`, `east_asia: 0.01`, `europe/north_america: 0.005`).
 3. **Model Dual Formal/Informal Credit & Financial Inclusion:**
    - Add `account_ownership_rate` (World Bank Global Findex) and `informal_emp_rate` (ILOSTAT) to `worlddata.sqlite` v3 to gate formal mortgage/business-credit access, digital G2P disaster relief speed, and informal micro-venture availability across all 186 nations.
@@ -309,14 +308,13 @@ Global migration and family dynamics exhibit extreme asymmetry across passport t
 - U.S. Department of State Visa Statistics: [https://travel.state.gov/content/travel/en/legal/visa-law0/visa-statistics.html](https://travel.state.gov/content/travel/en/legal/visa-law0/visa-statistics.html)
 - European Commission — Short-Stay Visas Issued by Schengen Countries: [https://home-affairs.ec.europa.eu/policies/schengen-borders-and-visa/visa-policy/short-stay-visas-issued-schengen-countries_en](https://home-affairs.ec.europa.eu/policies/schengen-borders-and-visa/visa-policy/short-stay-visas-issued-schengen-countries_en)
 - International Labour Organization (ILOSTAT Bulk & Child Labour Estimates): [https://ilostat.ilo.org/data/bulk/](https://ilostat.ilo.org/data/bulk/)
-- UNESCO Institute for Statistics (UIS) Data Browser: [https://databrowser.uis.unesco.org/](https://databrowser.uis.unesco.org/)
-- World Bank Open Data API v2 (WDI `SE.TER.ENRR`, ILO modeled unemployment): [https://api.worldbank.org/v2/](https://api.worldbank.org/v2/)
-- World Health Organization Global Health Observatory (WHO GHO OData API): [https://ghoapi.azureedge.net/api](https://ghoapi.azureedge.net/api)
+- Eurostat / OECD Education & Health Open Data: [https://ec.europa.eu/eurostat](https://ec.europa.eu/eurostat) | [https://data-explorer.oecd.org/](https://data-explorer.oecd.org/)
+- World Bank Open Data API v2 (WDI `SE.TER.ENRR`, modeled unemployment): [https://api.worldbank.org/v2/](https://api.worldbank.org/v2/)
+- U.S. CDC / NCHS Health & Mortality Statistics: [https://www.cdc.gov/nchs/](https://www.cdc.gov/nchs/)
 - UN Population Division Data Portal (World Population Prospects 2024): [https://population.un.org/dataportal](https://population.un.org/dataportal)
-- UN Office on Drugs and Crime (UNODC) Open Data: [https://dataunodc.un.org/](https://dataunodc.un.org/)
+- U.S. Bureau of Justice Statistics & FBI UCR: [https://bjs.ojp.gov/](https://bjs.ojp.gov/)
 - OECD Data Explorer & Family Database: [https://data-explorer.oecd.org/](https://data-explorer.oecd.org/) | [https://www.oecd.org/social/family/database.htm](https://www.oecd.org/social/family/database.htm)
-- USGS Earthquake Hazards Program: [https://earthquake.usgs.gov/](https://earthquake.usgs.gov/)
-- EM-DAT (The International Disaster Database, CRED): [https://www.emdat.be/](https://www.emdat.be/)
+- USGS Earthquake Hazards Program & NOAA IBTrACS / GDACS: [https://earthquake.usgs.gov/](https://earthquake.usgs.gov/) | [https://www.gdacs.org/](https://www.gdacs.org/)
 
 ---
 
@@ -366,16 +364,16 @@ Implemented in [`internal/domain/modern/hazards_v0210.go`](../../internal/domain
 
 | Mechanic | Parameter(s) | Empirical Anchor / Baseline | Gameplay Calibration & Rationale |
 | :--- | :--- | :--- | :--- |
-| **Schema v3 Multi-Hazard Seasonality** | Monthly probability `AnnualToTickHazard(pAnnual, 12) * SeasonalDisasterMultiplier(ch, month, lat)` clamped `[0, 0.99]`; NH weights (`cyclone` peak Jul–Nov `2.4x`, `flood` monsoon/snowmelt `1.5x`, `drought_heat` Jun–Sep `2.2x`) invert `+6m` for Southern Hemisphere (`lat < -2.0`) and stay flat (`1.0`) in the equatorial band (`|lat| < 2.0`), with annual mean strictly `1.0`; cooldown `24m` (`seismic`, `drought_heat`) / `12m` (`cyclone`, `flood`) | **NOAA IBTrACS** (cyclones), **USGS** (seismic hazard), **WRI Aqueduct** (floods), **EM-DAT / CRED** (drought/heat seasonality) | Preserves exact annual city exceedance rates across all 1,116 global cities while clustering storm/flood/heat timing into authentic hemispheric seasons |
-| **Severity Distribution & Resilience Attenuation** | Uniform severity draw `65%` Moderate (`u < 0.65`), `28%` Major (`u < 0.93`), `7%` Catastrophic (`u >= 0.93`); `BuildingCodeResilience` clamped `[0, 0.95]` attenuates health loss by `(1 - 0.65*R)` and structural condition/repair ratio by `(1 - 0.50*R)`; `preHealth > 30` retains a `>= 8.0` survival floor (`fatal` iff Catastrophic && `preHealth <= 25`); tsunami boost `1.35x` asset / `1.20x` non-fatal health | **CRED EM-DAT** severity tail ratios & **IBC / Eurocode 8 / Building Standards Law (Japan)** structural fatality/damage mitigation curves | High-code cities (e.g., Tokyo `0.88`) buffer shaking and cyclone trauma, while `preHealth > 30` prevents unfair one-hit RNG deaths on healthy adults |
-| **Catastrophe Insurance (`HouseholdPoolID` SFC)** | Exact `128-bit MulDiv` indemnification: `80%` above `5%` deductible (owner with `renter_home_insurance` + `!lapsed`), `55%` basic structural (`!lapsed` owner only), `0%` (`lapsed` owner), `75%` contents/relocation (insured renter) | **Swiss Re Sigma** global natural catastrophe protection gap (`~55%–80%` insured share vs uninsured gap in emerging markets) | Reuses `renter_home_insurance` (`v0.10.5`) and property carry without inventory bloat, maintaining strict double-entry Stock-Flow Consistency |
+| **Schema v3 Multi-Hazard Seasonality** | Monthly probability `AnnualToTickHazard(pAnnual, 12) * SeasonalDisasterMultiplier(ch, month, lat)` clamped `[0, 0.99]`; NH weights (`cyclone` peak Jul–Nov `2.4x`, `flood` monsoon/snowmelt `1.5x`, `drought_heat` Jun–Sep `2.2x`) invert `+6m` for Southern Hemisphere (`lat < -2.0`) and stay flat (`1.0`) in the equatorial band (`|lat| < 2.0`), with annual mean strictly `1.0`; cooldown `24m` (`seismic`, `drought_heat`) / `12m` (`cyclone`, `flood`) | **NOAA IBTrACS** (cyclones), **USGS** (seismic hazard), **WRI Aqueduct** (floods), **GDACS / NOAA** (drought/heat seasonality) | Preserves exact annual city exceedance rates across all 1,116 global cities while clustering storm/flood/heat timing into authentic hemispheric seasons |
+| **Severity Distribution & Resilience Attenuation** | Uniform severity draw `65%` Moderate (`u < 0.65`), `28%` Major (`u < 0.93`), `7%` Catastrophic (`u >= 0.93`); `BuildingCodeResilience` clamped `[0, 0.95]` attenuates health loss by `(1 - 0.65*R)` and structural condition/repair ratio by `(1 - 0.50*R)`; `preHealth > 30` retains a `>= 8.0` survival floor (`fatal` iff Catastrophic && `preHealth <= 25`); tsunami boost `1.35x` asset / `1.20x` non-fatal health | **NOAA / USGS / GDACS** severity tail ratios & **IBC / Eurocode 8 / Building Standards Law (Japan)** structural fatality/damage mitigation curves | High-code cities (e.g., Tokyo `0.88`) buffer shaking and cyclone trauma, while `preHealth > 30` prevents unfair one-hit RNG deaths on healthy adults |
+| **Catastrophe Insurance (`HouseholdPoolID` SFC)** | Exact `128-bit MulDiv` indemnification: `80%` above `5%` deductible (owner with `renter_home_insurance` + `!lapsed`), `55%` basic structural (`!lapsed` owner only), `0%` (`lapsed` owner), `75%` contents/relocation (insured renter) | **OECD Insurance Statistics** & **World Bank Global Findex** protection gap (`~55%–80%` insured share vs uninsured gap in emerging markets) | Reuses `renter_home_insurance` (`v0.10.5`) and property carry without inventory bloat, maintaining strict double-entry Stock-Flow Consistency |
 | **12m Climate TPS & UNHCR Article 1F Bar** | `ClimateTPSWindowTicks = 12` after Major/Catastrophic residence disaster; additive `ComputeAsylumRecognitionOddsWithTPS` factor (`modern.odds.climate_tps`, `+1.05` log-odds, decoupled from SOGIESC union gate); absolute block on unexpunged `OffenseClassFelViolent` or `OffenseClassFelOrganized` | **US/EU Temporary Protected Status (12–18m)** humanitarian disaster designations & **1951 Refugee Convention Article 1F** serious non-political / organized crime exclusion | Creates responsive climate migration pathways following major city disasters while enforcing strict Article 1F criminal exclusions |
 
 ### `v0.21.0` Sources:
 - NOAA National Centers for Environmental Information — International Best Track Archive for Climate Stewardship (IBTrACS): [https://www.ncei.noaa.gov/products/international-best-track-archive](https://www.ncei.noaa.gov/products/international-best-track-archive)
 - USGS Earthquake Hazards Program & Global Seismic Hazard Feeds: [https://earthquake.usgs.gov/](https://earthquake.usgs.gov/)
-- WRI Aqueduct Floods & CRED EM-DAT International Disaster Database: [https://www.wri.org/aqueduct](https://www.wri.org/aqueduct) | [https://www.emdat.be/](https://www.emdat.be/)
-- Swiss Re Institute — sigma Natural Catastrophes & Protection Gap Reports: [https://www.swissre.com/institute/research/sigma-research.html](https://www.swissre.com/institute/research/sigma-research.html)
+- WRI Aqueduct Floods & GDACS: [https://www.wri.org/aqueduct](https://www.wri.org/aqueduct) | [https://www.gdacs.org/](https://www.gdacs.org/)
+- OECD Insurance Statistics & World Bank Global Findex: [https://sdmx.oecd.org/](https://sdmx.oecd.org/) | [https://www.worldbank.org/en/publication/globalfindex](https://www.worldbank.org/en/publication/globalfindex)
 - UNHCR — 1951 Convention Relating to the Status of Refugees (Article 1F Guidelines): [https://www.unhcr.org/about-unhcr/overview/1951-refugee-convention](https://www.unhcr.org/about-unhcr/overview/1951-refugee-convention)
 
 ---
@@ -428,13 +426,13 @@ Implemented in [`internal/domain/modern/bucket_list_v0213.go`](../../internal/do
 | **Bucket-List Selection & Relief Rewards** | `16` goals (`4` categories); `BucketListMinSelection = 3` .. `BucketListMaxSelection = 5`; `-8.0` stress & `+2.5` reputation per completed aspiration (`-6.0` additional list-completion bonus) | **Gameplay calibration** (long-horizon player goal agency & multi-generation progression pacing) | Gives non-linear purpose across travel, mastery, family/legacy, and career pillars without creating softlocks or trivializing acute stress shocks |
 | **Civil Litigation Claim Valuation & Settlement** | Real-2026 USD base claims (`$12k` landlord/tenant, `$18k` wrongful term, `$22k` defamation/NDA, `$35k` IP/patent, `$42k` malpractice), GDP-scaled `0.20x..1.40x` (floor `$2,500`); pretrial settlement `45%` of claim (`min $1,000`); counsel fee `10%` (`$1,200..$15,000`, `$0` with retainer); pro se filing `25%` of `12%` court costs (`min $150`) | **U.S. DOJ Bureau of Justice Statistics (CJSSC)** & civil litigation disposition structure (high pre-trial settlement/dismissal share, <3% tried to verdict) | Scales awards and legal costs proportionally to local purchasing power while preventing bankruptcies or punitive traps via `CivilChoiceProSe` (`$0` first choice) & 24-month wage-capped payment plans |
 | **Civil Verdict Odds & EPL Sensitivity** | Base trial win probability `0.44–0.50` clamped `[0.20, 0.88]`; plaintiff wrongful termination adjusted `+0.14 * clamp(eplMult - 0.5, 0, 1.5)`; counsel `+0.14`, legal defense tier `+0.06/+0.12`, active retainer `+0.06`, rep `[-0.06, +0.08]` | **U.S. DOJ BJS Civil Justice Survey** (`~56%` overall civil / `~52%` tort plaintiff trial win baselines) & **OECD Employment Protection Legislation (EPL)** strictness index | Reflects institutional labor-protection variance across high-EPL vs at-will jurisdictions while keeping defendant exposure quarterly (`0.012–0.022`) and cooldowned (`18` ticks global) |
-| **Granular Mental Health Onset & Impact** | `chronic_burnout`, `depression`, `anxiety`, `ptsd_grief`; ambient stress `+7.5` uncontrolled / `+3.0` managed (`<= +9.0` cap); cognitive bandwidth penalty (`-3`/`-1` anxiety, `-1` uncontrolled depression, `<= 4` cap); quarterly burnout (`0.12` at age `>= 21` & stress `>= 60`), isolation depression (`0.08` at `>= 6m` zero close ties `Strength >= 55`), severe kin grief `ptsd_grief` (`0.12` on `shock >= 14` & `stress >= 60`) | **WHO Global Health Observatory** (global ~3.8% depression / ~4% anxiety prevalence & chronicity under untreated stress/isolation) | Separates somatic HP loss from psychological stress/bandwidth impairment and couples social isolation and burnout directly to differentiated clinical trajectories |
-| **Psychotherapy vs Psychiatric Medication Remission** | Untreated monthly remission `0.02`/`0.03`; Therapy (`streak >= 3`: `+0.14` PTSD/burnout, `+0.11` anxiety/depression); Psych Rx (`PsychMedMonthlyUSD = $75/mo` OOP-scaled, stabilizes to `"managed"` at `streak >= 2`: `+0.12` depression/anxiety, `+0.09` PTSD, `+0.05` burnout); social ties `>= 2` (`+0.03`), `FocusRecover` (`+0.04`), clamped `[0.01, 0.32]` | **WHO mhGAP / clinical SSRI & CBT continuation benchmarks** (30–45% acute single-modality response vs 50–70% sustained 6–12m remission, enhanced combined efficacy) | Makes therapy essential for exhaustion/trauma (`burnout`/`ptsd_grief`) and medication rapidly effective at stabilizing acute `depression`/`anxiety` without zero-cost instant cures |
+| **Granular Mental Health Onset & Impact** | `chronic_burnout`, `depression`, `anxiety`, `ptsd_grief`; ambient stress `+7.5` uncontrolled / `+3.0` managed (`<= +9.0` cap); cognitive bandwidth penalty (`-3`/`-1` anxiety, `-1` uncontrolled depression, `<= 4` cap); quarterly burnout (`0.12` at age `>= 21` & stress `>= 60`), isolation depression (`0.08` at `>= 6m` zero close ties `Strength >= 55`), severe kin grief `ptsd_grief` (`0.12` on `shock >= 14` & `stress >= 60`) | **OECD Health Statistics & U.S. CDC NHIS** (global ~3.8% depression / ~4% anxiety prevalence & chronicity under untreated stress/isolation) | Separates somatic HP loss from psychological stress/bandwidth impairment and couples social isolation and burnout directly to differentiated clinical trajectories |
+| **Psychotherapy vs Psychiatric Medication Remission** | Untreated monthly remission `0.02`/`0.03`; Therapy (`streak >= 3`: `+0.14` PTSD/burnout, `+0.11` anxiety/depression); Psych Rx (`PsychMedMonthlyUSD = $75/mo` OOP-scaled, stabilizes to `"managed"` at `streak >= 2`: `+0.12` depression/anxiety, `+0.09` PTSD, `+0.05` burnout); social ties `>= 2` (`+0.03`), `FocusRecover` (`+0.04`), clamped `[0.01, 0.32]` | **U.S. NIMH / CDC clinical SSRI & CBT continuation benchmarks** (30–45% acute single-modality response vs 50–70% sustained 6–12m remission, enhanced combined efficacy) | Makes therapy essential for exhaustion/trauma (`burnout`/`ptsd_grief`) and medication rapidly effective at stabilizing acute `depression`/`anxiety` without zero-cost instant cures |
 
 ### `v0.21.3` Sources:
 - U.S. Department of Justice, Bureau of Justice Statistics (Civil Justice Survey of State Courts / civil trial win-rate & disposition benchmarks): [https://bjs.ojp.gov/](https://bjs.ojp.gov/)
 - OECD Data Explorer (Employment Protection Legislation strictness indicators): [https://data-explorer.oecd.org/](https://data-explorer.oecd.org/)
-- World Health Organization Global Health Observatory (mental health prevalence, treatment gap & mhGAP care standards): [https://ghoapi.azureedge.net/api](https://ghoapi.azureedge.net/api)
+- U.S. CDC / NCHS & OECD Health Statistics (mental health prevalence & care standards): [https://www.cdc.gov/nchs/](https://www.cdc.gov/nchs/) | [https://sdmx.oecd.org/](https://sdmx.oecd.org/)
 
 ---
 

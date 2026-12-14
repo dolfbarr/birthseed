@@ -18,7 +18,7 @@ type CountryGovernanceProfile struct {
 	ISO3                     string
 	CorruptionIndex          float64 // 0..100 (higher = cleaner Transparency CPI proxy)
 	RuleOfLaw                float64 // 0..100
-	EnforcementClearanceMult float64 // [0.55, 1.45] UNODC/policing capacity multiplier
+	EnforcementClearanceMult float64 // [0.55, 1.45] Eurostat / U.S. BJS / FBI UCR / OECD policing capacity multiplier
 	SentencingTier           string  // rehabilitative | standard | punitive
 	SentencingMult           float64 // 0.65 | 1.00 | 1.60
 	VisaCrimStrict           string  // strict | moderate | lenient

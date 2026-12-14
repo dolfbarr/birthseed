@@ -3,9 +3,9 @@ package sim_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 func TestOwnedBusinessLifecycleCovenantsExitAndRentalOccupancyLock(t *testing.T) {

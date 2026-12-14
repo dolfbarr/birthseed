@@ -11,9 +11,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/sim"
-	"worldline/internal/sim/wire"
-	"worldline/internal/tui/kit"
+	"birthseed/internal/sim"
+	"birthseed/internal/sim/wire"
+	"birthseed/internal/tui/kit"
 )
 
 // OpenActionsHub opens the 8-category clickable Actions Hub, remembering the last visited category within the session.

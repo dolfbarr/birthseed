@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"worldline/internal/config"
+	"birthseed/internal/config"
 )
 
 type goldenManifestDigestOnly struct {

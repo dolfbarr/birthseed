@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 type sampleCompV2 struct {

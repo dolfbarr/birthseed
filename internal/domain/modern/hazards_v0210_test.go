@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func TestHazardCooldownTicksAndSeverityRoll(t *testing.T) {

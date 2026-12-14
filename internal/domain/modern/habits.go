@@ -5,7 +5,7 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Canonical habit/substance tracks, stages, storylets, and bad-company relation tags (v0.11.1).
@@ -302,9 +302,9 @@ func HabitToleranceStressAndWear(h HabitTrackState) (stressDelta, healthDelta, r
 	case HabitSubstance:
 		switch h.Stage {
 		case HabitStageCasual:
-			return -5.0 + 7.0*t, -1.20, -0.5, 0.15
+			return 2.0 + 3.0*t, -1.20, -0.5, 0.15
 		case HabitStageDependent:
-			return -7.0 + 9.0*t, -2.40, -2.0, 0.35
+			return 4.0 + 5.0*t, -2.40, -2.0, 0.35
 		case HabitStageRemission:
 			if h.WithdrawalLeft > 0 {
 				return 14.0, 0, 0, 0

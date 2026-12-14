@@ -1,6 +1,6 @@
 package tui
 
-import "worldline/internal/tui/kit"
+import "birthseed/internal/tui/kit"
 
 // IconMode and IconSet alias internal/tui/kit glyph configuration.
 type (

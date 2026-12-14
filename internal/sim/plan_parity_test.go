@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 // TestPlanExecuteGuaranteedDeltaParity enforces the unified two-phase Plan/Execute contract:

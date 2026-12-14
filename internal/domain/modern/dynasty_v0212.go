@@ -3,7 +3,7 @@ package modern
 import (
 	"slices"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Autonomous NPC population, fertility, and sovereign bond caps (v0.21.2).

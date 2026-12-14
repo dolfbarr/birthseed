@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/storage"
+	"birthseed/internal/storage"
 )
 
 func TestFullEarthDatasetAndOfflineIngestCLI(t *testing.T) {
@@ -57,8 +57,14 @@ func TestFullEarthDatasetAndOfflineIngestCLI(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
+	// Legacy non-commercial override flags require explicit opt-in.
+	if blockedCode := run([]string{"--out", dbPath, "--bis-rates", bisCSV}, &buf); blockedCode != 2 {
+		t.Fatalf("expected exit 2 when passing --bis-rates without --non-commercial-research, got %d", blockedCode)
+	}
+	buf.Reset()
 	code := run([]string{
 		"--out", dbPath,
+		"--non-commercial-research",
 		"--wb-gdp", wbGDP,
 		"--wb-cpi", wbCPI,
 		"--wb-unemp", wbUnemp,
@@ -116,8 +122,8 @@ func TestFullEarthDatasetAndOfflineIngestCLI(t *testing.T) {
 		t.Fatalf("expected merged OWID 1850 row for DEU, got %+v err=%v", hist, err)
 	}
 	attrs, err := store.Attributions(ctx)
-	if err != nil || len(attrs) != 24 {
-		t.Fatalf("expected 24 open-data attributions, got %d err=%v", len(attrs), err)
+	if err != nil || len(attrs) != 25 {
+		t.Fatalf("expected 25 open-data attributions, got %d err=%v", len(attrs), err)
 	}
 
 	// Error handling paths.
@@ -183,6 +189,7 @@ func TestV04OpenDataParsersAndCalibrationOverrides(t *testing.T) {
 	var buf bytes.Buffer
 	code := run([]string{
 		"--out", dbPath,
+		"--non-commercial-research",
 		"--unesco-primary", unescoPri,
 		"--unesco-secondary", unescoSec,
 		"--unesco-tertiary", unescoTer,

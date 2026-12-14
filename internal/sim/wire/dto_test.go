@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
 )
 
 func TestMoneyDTOPreservesPrecisionAsJSONString(t *testing.T) {

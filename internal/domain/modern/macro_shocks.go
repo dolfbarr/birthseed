@@ -3,7 +3,7 @@ package modern
 import (
 	"slices"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Canonical macro shock regime kinds (v0.16.0).

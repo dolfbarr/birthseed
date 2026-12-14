@@ -5,7 +5,7 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // CanonicalCareerTracks returns the 23 canonical modern-2026 career tracks in deterministic display order.

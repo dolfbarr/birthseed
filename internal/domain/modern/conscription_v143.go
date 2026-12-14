@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Conscription tiers, eligibility rules, status values, storylets, and entity tags (v0.14.3).

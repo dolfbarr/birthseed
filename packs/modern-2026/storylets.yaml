@@ -1335,10 +1335,10 @@ storylets:
         label_key: "modern.story.youth_peer_smoke_drink.choice_try"
         cost_usd: 0
         cash_delta_usd: 0
-        stress_delta: -3
+        stress_delta: 0
         health_delta: -2
         education_delta: 0
-        reputation_delta: 3
+        reputation_delta: 0
         credit_delta: 0
   - id: "youth_shoplift_dare"
     title_key: "modern.story.youth_shoplift_dare.title"

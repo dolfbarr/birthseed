@@ -1,14 +1,19 @@
 package config
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"gopkg.in/yaml.v3"
 )
+
+// MaxConfigBytes bounds user config.yaml reads (1 MiB).
+const MaxConfigBytes = 1 << 20
 
 // CurrentSchemaVersion identifies the persisted config.yaml schema format.
 const CurrentSchemaVersion = 2
@@ -23,7 +28,7 @@ const (
 	LoadNewerSchema
 )
 
-const configFileHeader = "# Worldline persistent user settings (edit via [F2] Settings or directly).\n"
+const configFileHeader = "# Birthseed persistent user settings (edit via [F2] Settings or directly).\n"
 
 // Canonical AutoInvest mode and calculation basis constants.
 const (
@@ -118,7 +123,7 @@ func AutopilotMilestonesForMode(mode string) AutopilotMilestones {
 	}
 }
 
-// Default returns the built-in Worldline configuration defaults.
+// Default returns the built-in Birthseed configuration defaults.
 func Default() Config {
 	return Config{
 		SchemaVersion:           CurrentSchemaVersion,
@@ -147,8 +152,7 @@ func Default() Config {
 	}
 }
 
-// DefaultPath resolves $XDG_CONFIG_HOME/worldline/config.yaml with ~/.config/worldline/config.yaml fallback.
-func DefaultPath() string {
+func configPathForApp(appDir string) string {
 	base := strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME"))
 	if base == "" {
 		if home, err := os.UserHomeDir(); err == nil && home != "" {
@@ -157,7 +161,35 @@ func DefaultPath() string {
 			base = "."
 		}
 	}
-	return filepath.Join(base, "worldline", "config.yaml")
+	return filepath.Join(base, appDir, "config.yaml")
+}
+
+// DefaultPath resolves $XDG_CONFIG_HOME/birthseed/config.yaml with ~/.config/birthseed/config.yaml fallback.
+func DefaultPath() string {
+	return configPathForApp("birthseed")
+}
+
+// LegacyDefaultPath resolves the read-only pre-v1.0.5 $XDG_CONFIG_HOME/worldline/config.yaml path.
+func LegacyDefaultPath() string {
+	return configPathForApp("worldline")
+}
+
+// LoadWithLegacyFallback reads primary first; if missing, falls back read-only to legacy without mutating legacy.
+func LoadWithLegacyFallback(primary, legacy string) (Config, LoadStatus, bool, error) {
+	cfg, status, err := Load(primary)
+	if status != LoadMissing {
+		return cfg, status, false, err
+	}
+	cleanLegacy := filepath.Clean(strings.TrimSpace(legacy))
+	cleanPrimary := filepath.Clean(strings.TrimSpace(primary))
+	if cleanLegacy == "" || cleanLegacy == "." || cleanLegacy == cleanPrimary {
+		return cfg, status, false, err
+	}
+	legacyCfg, legacyStatus, legacyErr := Load(cleanLegacy)
+	if legacyStatus == LoadMissing {
+		return Default(), LoadMissing, false, nil
+	}
+	return legacyCfg, legacyStatus, true, legacyErr
 }
 
 // DisplayCurrencies returns the canonical supported DisplayCurrency enum values in UI cycle order.
@@ -422,20 +454,51 @@ func Load(path string) (Config, LoadStatus, error) {
 	if clean == "" || clean == "." {
 		return Default(), LoadMissing, nil
 	}
-	raw, err := os.ReadFile(clean)
+	f, err := os.Open(clean)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return Default(), LoadMissing, nil
 		}
+		return Default(), LoadCorrupt, fmt.Errorf("open config %s: %w", clean, err)
+	}
+	defer func() { _ = f.Close() }()
+
+	info, err := f.Stat()
+	if err != nil {
+		return Default(), LoadCorrupt, fmt.Errorf("stat config %s: %w", clean, err)
+	}
+	if info.IsDir() {
+		return Default(), LoadCorrupt, fmt.Errorf("read config %s: path is a directory", clean)
+	}
+
+	raw, err := io.ReadAll(io.LimitReader(f, MaxConfigBytes+1))
+	if err != nil {
 		return Default(), LoadCorrupt, fmt.Errorf("read config %s: %w", clean, err)
 	}
-	cfg := Default()
-	if err := yaml.Unmarshal(raw, &cfg); err != nil {
+	if int64(len(raw)) > MaxConfigBytes {
+		return Default(), LoadCorrupt, fmt.Errorf("config %s exceeds maximum %d bytes", clean, MaxConfigBytes)
+	}
+
+	var header struct {
+		SchemaVersion int `yaml:"schema_version"`
+	}
+	if err := yaml.Unmarshal(raw, &header); err != nil {
 		return Default(), LoadCorrupt, fmt.Errorf("parse config %s: %w", clean, err)
 	}
-	incomingSchema := cfg.SchemaVersion
-	if incomingSchema > CurrentSchemaVersion {
-		return cfg.Normalized(), LoadNewerSchema, fmt.Errorf("config schema_version %d exceeds supported %d", incomingSchema, CurrentSchemaVersion)
+
+	cfg := Default()
+	dec := yaml.NewDecoder(bytes.NewReader(raw))
+	if header.SchemaVersion <= CurrentSchemaVersion {
+		dec.KnownFields(true)
+	}
+	if err := dec.Decode(&cfg); err != nil {
+		if errors.Is(err, io.EOF) {
+			return Default(), LoadOK, nil
+		}
+		return Default(), LoadCorrupt, fmt.Errorf("parse config %s: %w", clean, err)
+	}
+	if cfg.SchemaVersion > CurrentSchemaVersion {
+		return cfg.Normalized(), LoadNewerSchema, fmt.Errorf("config schema_version %d exceeds supported %d", cfg.SchemaVersion, CurrentSchemaVersion)
 	}
 	return cfg.Normalized(), LoadOK, nil
 }

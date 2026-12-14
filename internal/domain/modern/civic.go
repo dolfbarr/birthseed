@@ -6,10 +6,10 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
-// V-Dem calibrated country civic regime archetypes (GLOBAL_186_LEGAL_CIVIC_LANG_SPEC §4.1).
+// Constitutional country civic regime archetypes (IPU Parline / CIA World Factbook / World Bank WGI).
 const (
 	CivicTrackCPARM = "competitive_parliamentary"
 	CivicTrackCPRES = "competitive_presidential"
@@ -55,7 +55,7 @@ const (
 	StoryletCivicCoupReshuffle = "civic_coup_reshuffle"
 )
 
-// CountryCivicProfile stores V-Dem civic track, semi-constitutional hybrid flag, election cycle length, and term limits.
+// CountryCivicProfile stores civic track, semi-constitutional hybrid flag, election cycle length, and term limits.
 type CountryCivicProfile struct {
 	ISO3               string
 	CivicTrack         string
@@ -275,7 +275,7 @@ var civicProfileByISO = map[string]rawCivicSpec{
 	"ZWE": {CivicTrackMDP, 2, 60, false, 0},
 }
 
-// AllCivicProfileISO3s returns all 186 ISO3 codes covered by the V-Dem civic matrix sorted lexicographically.
+// AllCivicProfileISO3s returns all 186 ISO3 codes covered by the civic matrix sorted lexicographically.
 func AllCivicProfileISO3s() []string {
 	out := make([]string, 0, len(civicProfileByISO))
 	for k := range civicProfileByISO {
@@ -285,7 +285,7 @@ func AllCivicProfileISO3s() []string {
 	return out
 }
 
-// CivicProfileForISO returns the deterministic V-Dem civic regime profile for any ISO3 nation.
+// CivicProfileForISO returns the deterministic civic regime profile for any ISO3 nation.
 func CivicProfileForISO(iso3 string) CountryCivicProfile {
 	u := strings.ToUpper(strings.TrimSpace(iso3))
 	if u == "" {
@@ -435,7 +435,7 @@ func CivicSalaryWageMult(rung int) float64 {
 	}
 }
 
-// CivicTitleKey maps country V-Dem civic track and rung (1..4) to its canonical i18n title key.
+// CivicTitleKey maps country civic track and rung (1..4) to its canonical i18n title key.
 func CivicTitleKey(civicTrack string, semiConst bool, rung int) string {
 	if rung <= 0 {
 		return "modern.civic.title.candidate"

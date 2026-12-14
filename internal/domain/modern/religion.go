@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // ReligionID identifies one of the 12 canonical macro religious/worldview affiliations (RELIGION_BELIEF_SPEC §1.1).
@@ -840,7 +840,7 @@ func CongregationStressBuffer(rel ReligionID, obs ReligiosityLevel) (bwCost int,
 	}
 }
 
-// HabitAbstinenceLogOdds returns WHO-calibrated initiation log-odds deltas for smoking/alcohol/substance (§3.3B).
+// HabitAbstinenceLogOdds returns calibrated initiation log-odds deltas for smoking/alcohol/substance (§3.3B).
 func HabitAbstinenceLogOdds(habitKind string, rel ReligionID, obs ReligiosityLevel) float64 {
 	if rel == "" || obs == "" {
 		return 0

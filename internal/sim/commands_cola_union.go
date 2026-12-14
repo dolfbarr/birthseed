@@ -6,9 +6,9 @@ import (
 	"math"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
 )
 
 func macroCreditHooks(state *kernel.WorldState, comps *kernel.ComponentRegistry, countryID kernel.EntityID) (spreadAdd float64, creditCrisis, tradeWar bool) {

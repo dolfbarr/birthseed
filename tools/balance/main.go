@@ -12,12 +12,12 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/storage"
-	"worldline/internal/systems/business"
-	"worldline/internal/systems/household"
-	"worldline/packs"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/storage"
+	"birthseed/internal/systems/business"
+	"birthseed/internal/systems/household"
+	"birthseed/packs"
 )
 
 type cityIncomeMetrics struct {
@@ -195,7 +195,7 @@ func BuildReport(bundle *packs.LoadedBundle) string {
 	careers := sortedCareersByMinEdu(bundle)
 	items := sortedItemsByPrice(bundle)
 
-	b.WriteString("# Worldline Balance Curves & Ceilings\n\n")
+	b.WriteString("# Birthseed Balance Curves & Ceilings\n\n")
 	b.WriteString("Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).\n")
 	b.WriteString("Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.\n\n")
 	_, _ = fmt.Fprintf(&b, "- **Pack SimHash**: `%s`\n", bundle.SimPackHash()[:16])
@@ -639,7 +639,7 @@ func writeBusinessRows(b *bytes.Buffer, label string, pts []businessPoint) {
 
 func writeEducationSection(b *bytes.Buffer, bundle *packs.LoadedBundle, careers []modern.CareerDef, items []kernel.ItemDef) {
 	b.WriteString("## 4. Education Progression (`0-100`) & Gear Modifier Ceiling\n\n")
-	b.WriteString("Deterministic monthly Education gains from birth (`Age 0`, `Edu = 0`, UNESCO/OECD calibrated):\n")
+	b.WriteString("Deterministic monthly Education gains from birth (`Age 0`, `Edu = 0`, OECD/Eurostat/NCES calibrated):\n")
 	b.WriteString("- **Schooling** (`internal/systems/household/system.go`): `+0.18 / month` for ages `6..17` (`+2.16 / yr` = `25.9` by Age 18 passively).\n")
 	b.WriteString("- **Focus: Work Hard** (`age < 18`): `+0.10 / month` extra (`+0.28 / mo` total with school).\n")
 	b.WriteString("- **Focus: Study & Learn**: `+0.16 / month` youth (`+0.34 / mo` with school = `~49` by Age 18, never 100 in high school), `+0.55 / month` adult (`+6.6 / yr`).\n\n")
@@ -1076,8 +1076,8 @@ func writeKnobsIndexSection(b *bytes.Buffer) {
 
 func writeOpenDataCountryBaselinesSection(b *bytes.Buffer) {
 	b.WriteString("\n## 8. Open-Data Country Calibration Baselines (`worlddata.sqlite` v3)\n\n")
-	b.WriteString("Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informal employment), WHO GHO (morbidity/life expectancy), USGS/NOAA/WRI (multi-hazard), and UNODC (intentional homicide) via `make ingest` (`tools/ingest`):\n\n")
-	b.WriteString("| Country | ISO3 | Primary School | Secondary School | Tertiary | Child Labour | Informal Emp | WHO Illness Risk | UNODC Homicide / 100k |\n")
+	b.WriteString("Calibrated offline from OECD Education / Eurostat / U.S. NCES (enrollment), ILOSTAT (child labour & informal employment), UN WPP 2024 / OECD Health / U.S. CDC (morbidity/life expectancy), USGS/NOAA/WRI (multi-hazard), and Eurostat / U.S. BJS & FBI UCR (intentional homicide) via `make ingest` (`tools/ingest`):\n\n")
+	b.WriteString("| Country | ISO3 | Primary School | Secondary School | Tertiary | Child Labour | Informal Emp | Health Risk | Homicide / 100k |\n")
 	b.WriteString("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n")
 	countries, _, _, _ := storage.DefaultFullEarthDataset()
 	coreOrder := map[string]int{"USA": 1, "DEU": 2, "JPN": 3, "SGP": 4, "TUR": 5, "NGA": 6}

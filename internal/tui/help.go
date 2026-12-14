@@ -6,7 +6,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/tui/kit"
+	"birthseed/internal/tui/kit"
 )
 
 // RenderHelpOverlay renders the bilingual [?] / [F1] help modal centered in the viewport.
@@ -50,6 +50,8 @@ func (m *Model) RenderHelpOverlay(width, height int) string {
 			"  [? / F1]     Toggle Help · [Q x2 / Ctrl+C] Quit",
 		}
 	}
+	disclaimer := "  " + m.tr("ui.help.disclaimer")
+	bodySrc = append(bodySrc, "", disclaimer)
 	if m.LogPath != "" {
 		logPrefix := pickLang(ru, "  Log: ", "  Лог: ")
 		bodySrc = append(bodySrc, "", logPrefix+m.LogPath)
@@ -62,7 +64,7 @@ func (m *Model) RenderHelpOverlay(width, height int) string {
 			bodyLines = append(bodyLines, "")
 			continue
 		}
-		if strings.HasPrefix(raw, "  Log: ") || strings.HasPrefix(raw, "  Лог: ") {
+		if raw == disclaimer || strings.HasPrefix(raw, "  Log: ") || strings.HasPrefix(raw, "  Лог: ") {
 			bodyLines = append(bodyLines, WrapStyledLines(raw, lineW, m.Theme.Muted)...)
 		} else {
 			bodyLines = append(bodyLines, WrapStyledLines(raw, lineW, m.Theme.Value)...)

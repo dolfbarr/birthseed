@@ -3,7 +3,7 @@ package tui
 import (
 	tea "github.com/charmbracelet/bubbletea"
 
-	"worldline/internal/tui/kit"
+	"birthseed/internal/tui/kit"
 )
 
 // clickRegion maps a rendered screen rectangle (inclusive 0-based terminal cells) to a mouse click action.

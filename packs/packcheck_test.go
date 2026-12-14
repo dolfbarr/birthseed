@@ -7,9 +7,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	modernDom "worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/packs"
+	modernDom "birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/packs"
 )
 
 func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
@@ -397,15 +397,47 @@ func TestV142MNCRegistryAndPackCheckValidation(t *testing.T) {
 		t.Fatalf("expected >= 8 MNCs operating in modern:city:nyc, got %d", len(nycMNCs))
 	}
 
+	for _, tc := range []struct {
+		legacy string
+		want   string
+	}{
+		{"mnc:solaris_fintech", "mnc:spreekass_fintech"},
+		{"mnc:helix_biopharma", "mnc:alpen_biopharma"},
+		{"mnc:helvetia_trust", "mnc:limmat_trust"},
+		{"mnc:vanguard_aerospace", "mnc:talonridge_aerospace"},
+		{"mnc:veritas_foods", "mnc:silva_foods"},
+		{"mnc:apex_advisory", "mnc:beaconhall_advisory"},
+		{"mnc:nordlink_telecom", "mnc:skandgrid_telecom"},
+	} {
+		if got := b.CanonicalizeMNCID(tc.legacy); got != tc.want {
+			t.Fatalf("CanonicalizeMNCID(%q) = %q, want %q", tc.legacy, got, tc.want)
+		}
+		if def, ok := b.LookupMNC(tc.legacy); !ok || def.ID != tc.want {
+			t.Fatalf("LookupMNC(%q) = (%+v, %v), want %q", tc.legacy, def, ok, tc.want)
+		}
+	}
+
 	b.MNCs["mnc:broken"] = packs.MNCDef{
 		ID:              "",
+		LegacyIDs:       []string{"mnc:solaris_fintech", "mnc:stratos_cloudworks", "bad"},
 		SectorID:        "nonexistent_sector",
 		FootprintCities: []string{"modern:city:atlantis"},
 		NameKey:         "missing.mnc.key",
 	}
 	errCheck := packs.Check(b)
-	if errCheck == nil || !strings.Contains(errCheck.Error(), "nonexistent_sector") || !strings.Contains(errCheck.Error(), "modern:city:atlantis") {
+	if errCheck == nil || !strings.Contains(errCheck.Error(), "nonexistent_sector") ||
+		!strings.Contains(errCheck.Error(), "modern:city:atlantis") ||
+		!strings.Contains(errCheck.Error(), "duplicates legacy_id") ||
+		!strings.Contains(errCheck.Error(), "collides with active mnc id") ||
+		!strings.Contains(errCheck.Error(), "invalid legacy_id") {
 		t.Fatalf("expected packcheck error on invalid MNC fields, got: %v", errCheck)
+	}
+
+	oversizedFS := fstest.MapFS{
+		"big/pack.yaml": {Data: []byte(strings.Repeat(" ", packs.MaxPackYAMLBytes+32))},
+	}
+	if _, err := packs.LoadFromFS(oversizedFS, []string{"big"}); err == nil || !strings.Contains(err.Error(), "exceeds max size") {
+		t.Fatalf("expected oversized pack yaml rejection, got: %v", err)
 	}
 }
 

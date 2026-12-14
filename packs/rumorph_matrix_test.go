@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/i18n"
-	"worldline/packs"
+	"birthseed/internal/i18n"
+	"birthseed/packs"
 )
 
 func TestRussianMorphologyFullCatalogMatrix(t *testing.T) {

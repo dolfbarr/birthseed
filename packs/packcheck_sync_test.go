@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/packs"
+	"birthseed/internal/domain/modern"
+	"birthseed/packs"
 )
 
 func buildValidSyncSnapshotForPackTest(b *packs.LoadedBundle) packs.WorldDataSyncSnapshot {
@@ -228,9 +228,23 @@ func buildValidSyncSnapshotForPackTest(b *packs.LoadedBundle) packs.WorldDataSyn
 		}
 	}
 
-	attrs := []string{"pew_grl", "wvs_wave7", "who_gisah"}
-	for len(attrs) < 15 {
-		attrs = append(attrs, fmt.Sprintf("open_src_%02d", len(attrs)))
+	attrIDs := []string{"worldbank_v2", "un_wpp_2024", "ilostat", "oecd_sdmx"}
+	attrs := []packs.WorldDataSyncAttribution{
+		{SourceID: "worldbank_v2", Name: "World Bank WDI", License: "CC BY 4.0", URL: "https://api.worldbank.org/v2/", Citation: "World Bank Open Data"},
+		{SourceID: "un_wpp_2024", Name: "UN DESA WPP 2024", License: "CC BY 3.0 IGO", URL: "https://population.un.org/wpp/", Citation: "UN Population Division"},
+		{SourceID: "ilostat", Name: "ILOSTAT", License: "CC BY 4.0", URL: "https://ilostat.ilo.org/data/bulk/", Citation: "ILO Open Access"},
+		{SourceID: "oecd_sdmx", Name: "OECD SDMX", License: "CC BY 4.0", URL: "https://sdmx.oecd.org/", Citation: "OECD Open Access"},
+	}
+	for len(attrIDs) < 15 {
+		id := fmt.Sprintf("open_src_%02d", len(attrIDs))
+		attrIDs = append(attrIDs, id)
+		attrs = append(attrs, packs.WorldDataSyncAttribution{
+			SourceID: id,
+			Name:     "Clean Open Source",
+			License:  "Public Domain",
+			URL:      "https://example.org/",
+			Citation: "Verified commercial-safe statistical table.",
+		})
 	}
 	return packs.WorldDataSyncSnapshot{
 		SchemaVersion:        3,
@@ -238,7 +252,8 @@ func buildValidSyncSnapshotForPackTest(b *packs.LoadedBundle) packs.WorldDataSyn
 		ExpectedDigest:       "0123456789abcdef",
 		Countries:            countries,
 		Cities:               cities,
-		AttributionSourceIDs: attrs,
+		AttributionSourceIDs: attrIDs,
+		Attributions:         attrs,
 		WeightGroups: []packs.WorldDataSyncWeightGroup{
 			{Kind: "country_ethnicity", ScopeID: "USA", RowCount: 8, SumBPS: modern.HeritageTotalBPS},
 		},
@@ -327,9 +342,41 @@ func TestCheckWithWorldDataPassesAndCatchesAllDrift(t *testing.T) {
 		{"invalid weight group sum", func(s *packs.WorldDataSyncSnapshot) { s.WeightGroups[0].SumBPS = 9900 }},
 		{"too few & prohibited attributions", func(s *packs.WorldDataSyncSnapshot) {
 			s.AttributionSourceIDs = []string{"emdat_cred"}
+			s.Attributions = nil
 		}},
-		{"missing mandatory open attribution", func(s *packs.WorldDataSyncSnapshot) {
+		{"missing required clean-room baseline attribution", func(s *packs.WorldDataSyncSnapshot) {
 			s.AttributionSourceIDs[0] = "other_src"
+			s.Attributions[0].SourceID = "other_src"
+		}},
+		{"reject non-commercial BY-NC license", func(s *packs.WorldDataSyncSnapshot) {
+			s.Attributions[4].License = "CC BY-NC 4.0"
+		}},
+		{"reject share-alike BY-SA license", func(s *packs.WorldDataSyncSnapshot) {
+			s.Attributions[4].License = "CC BY-SA 4.0"
+		}},
+		{"reject no-derivatives BY-ND license", func(s *packs.WorldDataSyncSnapshot) {
+			s.Attributions[4].License = "CC BY-ND 4.0"
+		}},
+		{"reject proprietary/unlisted license", func(s *packs.WorldDataSyncSnapshot) {
+			s.Attributions[4].License = "Custom Research Terms"
+		}},
+		{"reject empty license", func(s *packs.WorldDataSyncSnapshot) {
+			s.Attributions[4].License = ""
+		}},
+		{"reject standalone NC token in source metadata", func(s *packs.WorldDataSyncSnapshot) {
+			s.Attributions[4].Citation = "Restricted NC dataset"
+		}},
+		{"reject banned source tokens", func(s *packs.WorldDataSyncSnapshot) {
+			s.Attributions[4].SourceID = "ilga_world"
+			s.Attributions[5].SourceID = "pew_grl"
+			s.Attributions[6].SourceID = "wvs_wave7"
+			s.Attributions[7].SourceID = "who_gisah"
+			s.Attributions[8].SourceID = "williams_gai"
+			s.Attributions[9].SourceID = "unesco_uis"
+			s.Attributions[10].SourceID = "unodc"
+			s.Attributions[11].SourceID = "bis_opendata"
+			s.Attributions[12].SourceID = "ef_epi"
+			s.Attributions[13].SourceID = "world_policy"
 		}},
 		{"v0.19.2 186 field violations", func(s *packs.WorldDataSyncSnapshot) {
 			s.Countries[0].EduFamily = modern.EduRegionGlobal

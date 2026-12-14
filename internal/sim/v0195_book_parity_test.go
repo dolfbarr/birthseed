@@ -4,11 +4,11 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/chronicle"
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/chronicle"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 func TestV0195RecordWorldChronicleRetentionAndDeskSeparation(t *testing.T) {

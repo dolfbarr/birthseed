@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode"
 
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
 )
 
 type proseRenderer struct {

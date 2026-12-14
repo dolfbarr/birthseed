@@ -9,9 +9,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 // RenderHUD renders the clean 2-line human-readable header + 3-view navigation bar (3 lines total, Y=0..2),
@@ -20,8 +20,8 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	compact := width < CompactBreakpointW
 	ru := m.Lang == "ru"
 
-	// Line 1 (Y=0): WORLDLINE · Date · Age X (Stage) · City   [▶ Playing] [1x][2x][4x] [Graph] [EN]
-	brand := m.Theme.Brand.Render("WORLDLINE")
+	// Line 1 (Y=0): BIRTHSEED · Date · Age X (Stage) · City   [▶ Playing] [1x][2x][4x] [Graph] [EN]
+	brand := m.Theme.Brand.Render("BIRTHSEED")
 	ageLabel := fmt.Sprintf("Age %d", hud.AgeYears)
 	if ru {
 		ageLabel = fmt.Sprintf("%d л.", hud.AgeYears)

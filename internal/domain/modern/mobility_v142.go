@@ -4,7 +4,7 @@ import (
 	"math"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // DigitalNomadPolicy encodes real-world DNV income/savings gates, permit duration,

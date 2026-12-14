@@ -7,10 +7,10 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
-	"worldline/internal/systems/business"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
+	"birthseed/internal/systems/business"
 )
 
 // v0.20.2 Deep Entrepreneurship commands: Co-Founders, CapTable Funding Rounds, M&A LBOs & IPOs.

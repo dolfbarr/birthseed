@@ -17,8 +17,9 @@ mncs:
     sector_id: "tech"
     footprint_iso3s: ["USA", "GBR", "CHE", "IRL", "DEU", "JPN", "SGP"]
     footprint_cities: ["modern:city:nyc", "modern:city:austin", "world:city:usa_san_francisco", "world:city:gbr_london", "world:city:che_zurich", "world:city:irl_dublin", "modern:city:berlin", "modern:city:frankfurt", "modern:city:tokyo", "modern:city:singapore"]
-  - id: "mnc:nordlink_telecom"
-    name_key: "modern.mnc.nordlink_telecom"
+  - id: "mnc:skandgrid_telecom"
+    legacy_ids: ["mnc:nordlink_telecom"]
+    name_key: "modern.mnc.skandgrid_telecom"
     hq_iso3: "SWE"
     sector_id: "tech"
     footprint_iso3s: ["SWE", "DEU", "EST", "GBR", "USA", "SGP", "TUR"]
@@ -29,8 +30,9 @@ mncs:
     sector_id: "finance"
     footprint_iso3s: ["USA", "GBR", "DEU", "CHE", "SGP", "JPN", "ARE"]
     footprint_cities: ["modern:city:nyc", "world:city:usa_chicago", "world:city:gbr_london", "modern:city:frankfurt", "world:city:che_zurich", "modern:city:singapore", "modern:city:tokyo", "world:city:are_dubai"]
-  - id: "mnc:helvetia_trust"
-    name_key: "modern.mnc.helvetia_trust"
+  - id: "mnc:limmat_trust"
+    legacy_ids: ["mnc:helvetia_trust"]
+    name_key: "modern.mnc.limmat_trust"
     hq_iso3: "CHE"
     sector_id: "finance"
     footprint_iso3s: ["CHE", "GBR", "DEU", "USA", "SGP", "ARE"]
@@ -41,8 +43,9 @@ mncs:
     sector_id: "finance"
     footprint_iso3s: ["GBR", "USA", "DEU", "SGP", "JPN", "NGA"]
     footprint_cities: ["world:city:gbr_london", "modern:city:nyc", "modern:city:frankfurt", "modern:city:singapore", "modern:city:tokyo", "modern:city:lagos"]
-  - id: "mnc:solaris_fintech"
-    name_key: "modern.mnc.solaris_fintech"
+  - id: "mnc:spreekass_fintech"
+    legacy_ids: ["mnc:solaris_fintech"]
+    name_key: "modern.mnc.spreekass_fintech"
     hq_iso3: "DEU"
     sector_id: "finance"
     footprint_iso3s: ["DEU", "ESP", "PRT", "GBR", "USA", "TUR"]
@@ -89,14 +92,16 @@ mncs:
     sector_id: "consumer"
     footprint_iso3s: ["SWE", "DEU", "GBR", "USA", "JPN", "TUR"]
     footprint_cities: ["world:city:swe_stockholm", "modern:city:berlin", "world:city:gbr_london", "modern:city:nyc", "modern:city:tokyo", "modern:city:istanbul"]
-  - id: "mnc:veritas_foods"
-    name_key: "modern.mnc.veritas_foods"
+  - id: "mnc:silva_foods"
+    legacy_ids: ["mnc:veritas_foods"]
+    name_key: "modern.mnc.silva_foods"
     hq_iso3: "CHE"
     sector_id: "consumer"
     footprint_iso3s: ["CHE", "DEU", "GBR", "USA", "SGP", "NGA"]
     footprint_cities: ["world:city:che_zurich", "modern:city:frankfurt", "world:city:gbr_london", "modern:city:nyc", "modern:city:singapore", "modern:city:lagos"]
-  - id: "mnc:helix_biopharma"
-    name_key: "modern.mnc.helix_biopharma"
+  - id: "mnc:alpen_biopharma"
+    legacy_ids: ["mnc:helix_biopharma"]
+    name_key: "modern.mnc.alpen_biopharma"
     hq_iso3: "CHE"
     sector_id: "healthcare"
     footprint_iso3s: ["CHE", "DEU", "USA", "GBR", "JPN", "SGP"]
@@ -119,8 +124,9 @@ mncs:
     sector_id: "healthcare"
     footprint_iso3s: ["JPN", "SGP", "USA", "DEU"]
     footprint_cities: ["modern:city:tokyo", "world:city:jpn_osaka", "modern:city:singapore", "modern:city:nyc", "modern:city:berlin"]
-  - id: "mnc:apex_advisory"
-    name_key: "modern.mnc.apex_advisory"
+  - id: "mnc:beaconhall_advisory"
+    legacy_ids: ["mnc:apex_advisory"]
+    name_key: "modern.mnc.beaconhall_advisory"
     hq_iso3: "USA"
     sector_id: "legal"
     footprint_iso3s: ["USA", "GBR", "DEU", "CHE", "SGP", "ARE"]
@@ -143,8 +149,9 @@ mncs:
     sector_id: "legal"
     footprint_iso3s: ["CHE", "DEU", "SGP", "USA", "ARE"]
     footprint_cities: ["world:city:che_geneva", "world:city:che_zurich", "modern:city:frankfurt", "modern:city:singapore", "modern:city:nyc", "world:city:are_dubai"]
-  - id: "mnc:vanguard_aerospace"
-    name_key: "modern.mnc.vanguard_aerospace"
+  - id: "mnc:talonridge_aerospace"
+    legacy_ids: ["mnc:vanguard_aerospace"]
+    name_key: "modern.mnc.talonridge_aerospace"
     hq_iso3: "USA"
     sector_id: "defense"
     footprint_iso3s: ["USA", "GBR", "DEU", "JPN", "TUR"]

@@ -3,10 +3,10 @@ package sim_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/systems/macro"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/systems/macro"
 )
 
 func TestModernEconomyIntegrationFeedbackLoops(t *testing.T) {

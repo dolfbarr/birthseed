@@ -3,9 +3,9 @@ package legal_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/legal"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/legal"
 )
 
 func newLegalV0170World(t *testing.T, iso3 string) (*kernel.WorldState, *kernel.ComponentRegistry, *kernel.Entity, *kernel.Entity) {

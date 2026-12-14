@@ -1147,7 +1147,7 @@ strings:
   modern.item.bar_exam_license:
     text: "Статус адвоката (квалификационный экзамен)"
   modern.item.cfa_charter:
-    text: "Сертификат CFA (Инвестиции)"
+    text: "Инвестиционный аналитик (Сертификат)"
   modern.item.pe_engineering_license:
     text: "Лицензия дипломированного инженера"
   # 8 базовых факультетов и 24 специализации
@@ -1896,7 +1896,7 @@ strings:
   ui.launch.mode_true:
     text: "Случайное рождение (ООН WPP 2024 · 0 лет)"
   ui.launch.mode_custom:
-    text: "Песочница (186 стран / 1 116 городов и таймлайны)"
+    text: "Песочница (186 стран и территорий · ISO 3166-1)"
   ui.launch.region_label:
     text: "Регион рождения (по числу рождений в год)"
   ui.launch.region.whole_world:
@@ -2100,7 +2100,7 @@ strings:
   modern.item.allied_health_license:
     text: "Лицензия фармацевта / медсестры"
   modern.item.architect_license:
-    text: "Лицензия архитектора (ARB)"
+    text: "Лицензия архитектора"
   modern.item.clinical_psych_license:
     text: "Лицензия клин. психолога"
   modern.item.teaching_license:
@@ -2544,7 +2544,7 @@ strings:
   modern.item.cpa_charter:
     text: "Лицензия CPA / Главбух"
   modern.item.pmp_cert:
-    text: "Сертификат PMP (Управление)"
+    text: "Сертификат управления проектами"
   modern.item.trade_master_cert:
     text: "Допуск мастера (ТБ и сервис)"
   modern.item.clinical_specialty_cert:
@@ -2902,7 +2902,7 @@ strings:
   modern.story.habit_craving_smoking.choice_support:
     text: "Опереться на психотерапию и близких"
   modern.story.habit_craving_smoking.choice_lapse:
-    text: "Купить пачку ради снятия напряжения"
+    text: "Купить пачку и сорваться"
   modern.story.habit_craving_alcohol.title:
     text: "Острая тяга: Алкоголь"
   modern.story.habit_craving_alcohol.body:
@@ -4769,16 +4769,16 @@ strings:
     text: "Цитрус Девайсез Корп."
   modern.mnc.prism_search:
     text: "Призм Алфабетикс"
-  modern.mnc.nordlink_telecom:
-    text: "НордЛинк Кор Системс"
+  modern.mnc.skandgrid_telecom:
+    text: "СкандГрид Кор Системс"
   modern.mnc.monolith_bancorp:
     text: "Монолит Глобал Бэнкорп"
-  modern.mnc.helvetia_trust:
-    text: "Гельвеция Меридиан Банк"
+  modern.mnc.limmat_trust:
+    text: "Лиммат Фидуциари Банк"
   modern.mnc.aegis_clearing:
     text: "Эгида Интербанк Клиринг"
-  modern.mnc.solaris_fintech:
-    text: "Солярис КроссПэй AG"
+  modern.mnc.spreekass_fintech:
+    text: "ШпрееКасс Клиринг AG"
   modern.mnc.boreal_petroleum:
     text: "Бореал Энерджи энд Грид"
   modern.mnc.pelican_lng:
@@ -4793,26 +4793,26 @@ strings:
     text: "Куроганэ Мобилити Групп"
   modern.mnc.nordhaus_living:
     text: "НордХаус Модулар Ливинг"
-  modern.mnc.veritas_foods:
-    text: "Веритас Ботаникал Фудс"
-  modern.mnc.helix_biopharma:
-    text: "Геликс БиоФарма AG"
+  modern.mnc.silva_foods:
+    text: "Сильва Ботаникал Фудс"
+  modern.mnc.alpen_biopharma:
+    text: "Альпен БиоТерапевтикс AG"
   modern.mnc.aether_genomics:
     text: "Эфир Геномикс Лтд."
   modern.mnc.vita_medtech:
     text: "ВитаФлоу Диагностикс"
   modern.mnc.sakura_therapeutics:
     text: "Сакура Селлулар Лабс"
-  modern.mnc.apex_advisory:
-    text: "Апекс Глобал Партнерс LLP"
+  modern.mnc.beaconhall_advisory:
+    text: "БиконХолл Партнерс LLP"
   modern.mnc.lexbridge_chambers:
     text: "ЛексБридж Кросс-Бордер"
   modern.mnc.verdicta_audit:
     text: "Вердикта Аудит энд Такс"
   modern.mnc.pax_arbitration:
     text: "Пакс Интернэшнл Каунсел"
-  modern.mnc.vanguard_aerospace:
-    text: "Вангард АэроСистемс"
+  modern.mnc.talonridge_aerospace:
+    text: "ТэлонРидж АэроСистемс"
   modern.mnc.euroshield_dynamics:
     text: "ЕвроШилд Мехатроникс"
   modern.mnc.bastion_maritime:
@@ -4880,7 +4880,7 @@ strings:
   ui.mob.tax_regime.progressive_developing:
     text: "Прогрессивный"
   ui.mob.expat_regime.beckham:
-    text: "Режим Бекхэма (24%)"
+    text: "Испанский спецрежим для экспатов (24%)"
   ui.mob.expat_regime.ifici:
     text: "Льгота для специалистов (20%)"
   ui.mob.expat_regime.thirty_pct:
@@ -5471,6 +5471,8 @@ strings:
     text: "Тюремное подполье"
   modern.prison.routine.prison_ged_study.desc:
     text: "Учёба +0.8, режим +1.5, стресс -1/мес (аттестат 12м)"
+  modern.prison.cert.equivalency:
+    text: "аттестат об образовании"
   modern.prison.routine.prison_workshop.desc:
     text: "Режим +2/мес, ставка $120/мес, стресс +0.5/мес"
   modern.prison.routine.prison_yard_pt.desc:

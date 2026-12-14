@@ -5,8 +5,8 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 func scaleTaintedFirmsOnRedenom(ws *kernel.WorldState, reg *kernel.ComponentRegistry, factor int64) {

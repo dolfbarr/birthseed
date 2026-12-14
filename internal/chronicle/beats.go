@@ -3,7 +3,7 @@ package chronicle
 import (
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 type beatRule struct {

@@ -6,10 +6,10 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"worldline/internal/chronicle"
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
-	"worldline/packs"
+	"birthseed/internal/chronicle"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
+	"birthseed/packs"
 )
 
 func loadTestCatalog(t *testing.T) *i18n.Catalog {

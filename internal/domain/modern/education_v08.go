@@ -4,7 +4,7 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // National education region profiles for SimLOD fallbacks (v0.8.0 ISCED 2011).
@@ -347,7 +347,7 @@ func HasMeisterParity(earned []EarnedDegree, actorTags []string, residenceISO3 s
 	return false
 }
 
-// SatisfiesDegree evaluates UNESCO ISCED 2011 tier equivalence with optional faculty constraint and Meister parity.
+// SatisfiesDegree evaluates ISCED 2011 tier equivalence with optional faculty constraint and Meister parity.
 func SatisfiesDegree(earned []EarnedDegree, legacy []string, requiredTier, requiredMajor, workISO3 string, hasMeister bool) bool {
 	if requiredTier == "" {
 		return true

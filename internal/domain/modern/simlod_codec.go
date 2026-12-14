@@ -6,7 +6,7 @@ import (
 	"maps"
 	"sync"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 var (

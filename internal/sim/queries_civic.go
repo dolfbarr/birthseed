@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"math"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
 )
 
 // CivicLadderRow projects one Rung 1..4 public office tier with live Plan() eligibility and odds.
@@ -89,7 +89,7 @@ type CivicOfficeView struct {
 	Policies             []CivicPolicyRow
 }
 
-// QueryCivicOffice projects current civic officeholding, active campaign, V-Dem track, and policy levers.
+// QueryCivicOffice projects current civic officeholding, active campaign, constitutional track, and policy levers.
 func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 	ru := lang == "ru"
 	pick := func(en, r string) string {

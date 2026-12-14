@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Storyteller pacing preset constants controlling narrative gaps, cooldowns, and opportunity cadence.

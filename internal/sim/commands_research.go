@@ -6,11 +6,11 @@ import (
 	"math"
 	"slices"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim/wire"
-	"worldline/internal/statsdb"
-	"worldline/internal/systems/techwaves"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
+	"birthseed/internal/statsdb"
+	"birthseed/internal/systems/techwaves"
 )
 
 // v0.9.0 Academic Publishing, IP Patents & Deep-Tech Spinout two-phase commands.

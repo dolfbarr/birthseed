@@ -16,11 +16,12 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 
-	"worldline/internal/config"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/storage"
-	"worldline/internal/tui"
+	"birthseed"
+	"birthseed/internal/config"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/storage"
+	"birthseed/internal/tui"
 )
 
 type tuiLauncher func(m *tui.Model) error
@@ -40,10 +41,12 @@ func defaultIsInteractiveTTY() bool {
 }
 
 func run(args []string, out io.Writer, launcher tuiLauncher) int {
-	fs := flag.NewFlagSet("worldline", flag.ContinueOnError)
+	fs := flag.NewFlagSet("birthseed", flag.ContinueOnError)
 	fs.SetOutput(out)
 
 	showVersion := fs.Bool("version", false, "print version and exit")
+	showLicenses := fs.Bool("licenses", false, "print license, EULA, notices, and privacy policy and exit")
+	showNotices := fs.Bool("notices", false, "alias for --licenses")
 	seed := fs.Uint64("seed", 42, "deterministic world seed")
 	cadenceStr := fs.String("cadence", "3m", "turn cadence (1m, 3m, 12m)")
 	lang := fs.String("lang", "en", "display language (en, ru)")
@@ -54,10 +57,10 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	noMouse := fs.Bool("no-mouse", false, "disable terminal mouse capture (preserves native terminal selection)")
 	currency := fs.String("currency", "", "display currency override (local, usd, eur, gbp, rub, jpy, chf, cny)")
 	units := fs.String("units", "", "measurement units override (metric, imperial)")
-	configPath := fs.String("config", "", "path to persistent config.yaml (default ~/.config/worldline/config.yaml)")
+	configPath := fs.String("config", "", "path to persistent config.yaml (default ~/.config/birthseed/config.yaml)")
 	noConfig := fs.Bool("no-config", false, "ignore disk config.yaml and disable saving settings")
-	logFile := fs.String("log-file", "", "debug run log path (default ~/.local/share/worldline/logs/latest.log; pass 'off' to disable)")
-	dataDirFlag := fs.String("data-dir", "", "persistent SQLite state directory (default ~/.local/share/worldline; pass 'off' to disable)")
+	logFile := fs.String("log-file", "", "debug run log path (default ~/.local/share/birthseed/logs/latest.log; pass 'off' to disable)")
+	dataDirFlag := fs.String("data-dir", "", "persistent SQLite state directory (default ~/.local/share/birthseed; pass 'off' to disable)")
 	headlessTicks := fs.Int64("headless-sim", 0, "run headless simulation for N atomic ticks and print summary")
 	simBatch := fs.Int("sim-batch", 0, "run multi-seed batch simulation across N seeds")
 	batchTicks := fs.Int64("ticks", 120, "ticks per seed when --sim-batch is set")
@@ -72,7 +75,11 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		explicit[f.Name] = true
 	})
 	if *showVersion {
-		_, _ = fmt.Fprintf(out, "worldline %s\n", sim.SimVersion)
+		_, _ = fmt.Fprintf(out, "birthseed %s\n", sim.SimVersion)
+		return 0
+	}
+	if *showLicenses || *showNotices {
+		_, _ = io.WriteString(out, birthseed.FormatLicensesOutput())
 		return 0
 	}
 
@@ -106,6 +113,49 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		}
 	}
 
+	var cleanConfigPath string
+	if explicit["config"] && strings.TrimSpace(*configPath) != "" {
+		var pErr error
+		cleanConfigPath, pErr = sanitizeCLIPath(*configPath)
+		if pErr != nil {
+			_, _ = fmt.Fprintf(out, "error: invalid --config path: %v\n", pErr)
+			return 2
+		}
+	}
+	var cleanLogFlag string
+	if explicit["log-file"] {
+		if low := strings.ToLower(strings.TrimSpace(*logFile)); low != "" && low != "off" && low != "default" {
+			var pErr error
+			cleanLogFlag, pErr = sanitizeCLIPath(*logFile)
+			if pErr != nil {
+				_, _ = fmt.Fprintf(out, "error: invalid --log-file path: %v\n", pErr)
+				return 2
+			}
+		} else if low != "" {
+			cleanLogFlag = low
+		}
+	}
+	var cleanDataDir string
+	if explicit["data-dir"] {
+		if low := strings.ToLower(strings.TrimSpace(*dataDirFlag)); low != "" && low != "off" && low != "default" {
+			var pErr error
+			cleanDataDir, pErr = sanitizeCLIPath(*dataDirFlag)
+			if pErr != nil {
+				_, _ = fmt.Fprintf(out, "error: invalid --data-dir path: %v\n", pErr)
+				return 2
+			}
+		}
+	}
+	cleanExportBio := strings.TrimSpace(*exportBio)
+	if explicit["export-bio"] && strings.ToLower(cleanExportBio) != "" && strings.ToLower(cleanExportBio) != "auto" {
+		var pErr error
+		cleanExportBio, pErr = sanitizeCLIPath(*exportBio)
+		if pErr != nil {
+			_, _ = fmt.Fprintf(out, "error: invalid --export-bio path: %v\n", pErr)
+			return 2
+		}
+	}
+
 	isHeadless := *simBatch > 0 || *headlessTicks > 0
 	cfg := config.Default()
 	resolvedConfigPath := ""
@@ -113,11 +163,18 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	configReadOnly := false
 	shouldLoadDisk := (!*noConfig) && (!isHeadless || explicit["config"])
 	if shouldLoadDisk {
-		resolvedConfigPath = strings.TrimSpace(*configPath)
-		if resolvedConfigPath == "" {
+		var (
+			loaded config.Config
+			status config.LoadStatus
+			lErr   error
+		)
+		if cleanConfigPath != "" {
+			resolvedConfigPath = cleanConfigPath
+			loaded, status, lErr = config.Load(resolvedConfigPath)
+		} else {
 			resolvedConfigPath = config.DefaultPath()
+			loaded, status, _, lErr = config.LoadWithLegacyFallback(resolvedConfigPath, config.LegacyDefaultPath())
 		}
-		loaded, status, lErr := config.Load(resolvedConfigPath)
 		cfg = loaded
 		switch status {
 		case config.LoadCorrupt:
@@ -156,7 +213,11 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		cfg.MeasurementUnits = strings.ToLower(strings.TrimSpace(*units))
 	}
 	if explicit["log-file"] {
-		cfg.LogFileMode = *logFile
+		if cleanLogFlag != "" {
+			cfg.LogFileMode = cleanLogFlag
+		} else {
+			cfg.LogFileMode = *logFile
+		}
 	}
 	if explicit["color-mode"] {
 		cfg.ColorMode = strings.ToLower(strings.TrimSpace(*colorMode))
@@ -191,7 +252,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		return runBatch(*seed, *simBatch, *batchTicks, cadence, out)
 	}
 	if *headlessTicks > 0 {
-		return runHeadless(*seed, *headlessTicks, cadence, cfg.Language, *exportBio, bioFmt, out)
+		return runHeadless(*seed, *headlessTicks, cadence, cfg.Language, cleanExportBio, bioFmt, out)
 	}
 
 	effectiveSeed := *seed
@@ -217,7 +278,10 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 			}
 		}
 		if targetPath != "" {
-			if rl, lErr := sim.OpenRunLogger(targetPath); lErr == nil {
+			cleanTarget, sErr := sanitizeCLIPath(targetPath)
+			if sErr != nil {
+				_, _ = fmt.Fprintf(out, "warning: ignoring unsafe log-file path %q: %v\n", targetPath, sErr)
+			} else if rl, lErr := sim.OpenRunLogger(cleanTarget); lErr == nil {
 				rl.Logf("START", "version=%s seed=%d lang=%s currency=%s units=%s ascii=%v nerd_fonts=%v pack=%s",
 					sim.SimVersion, effectiveSeed, cfg.Language, cfg.DisplayCurrency, cfg.MeasurementUnits,
 					cfg.ASCIIMode, cfg.NerdFonts, eng.Bundle.SimPackHash()[:12])
@@ -225,23 +289,36 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 				runLog = rl
 				resolvedLogPath = rl.Path()
 				defer func() { _ = rl.Close() }()
+			} else if explicit["log-file"] {
+				_, _ = fmt.Fprintf(out, "warning: failed to open log file %s: %v\n", cleanTarget, lErr)
 			}
 		}
 	}
 
 	var timelineStore *storage.TimelineStore
 	resolvedDataDir := strings.TrimSpace(*dataDirFlag)
-	switch resolvedDataDir {
+	useDefaultDataDir := false
+	switch strings.ToLower(resolvedDataDir) {
 	case "off":
 		resolvedDataDir = ""
 	case "", "default":
 		if launcher == nil {
 			resolvedDataDir = sim.DefaultDataDir()
+			useDefaultDataDir = true
 		} else {
 			resolvedDataDir = ""
 		}
+	default:
+		if cleanDataDir != "" {
+			resolvedDataDir = cleanDataDir
+		}
 	}
 	if resolvedDataDir != "" {
+		if useDefaultDataDir {
+			if _, mErr := sim.MigrateLegacyTimelineStoreIfNeeded(resolvedDataDir, sim.LegacyDefaultDataDir()); mErr != nil && configWarning == "" {
+				configWarning = fmt.Sprintf("Legacy timeline migration skipped (%v)", mErr)
+			}
+		}
 		st, sErr := storage.OpenTimelineStore(context.Background(), resolvedDataDir)
 		if sErr != nil {
 			if explicit["data-dir"] {
@@ -398,24 +475,52 @@ func writeBiographyAtomic(target, defName string, data []byte) (string, error) {
 	}
 	tmpName := tmp.Name()
 	cleanup := func() { _ = os.Remove(tmpName) }
+	if err := tmp.Chmod(0o600); err != nil {
+		_ = tmp.Close()
+		cleanup()
+		return "", fmt.Errorf("chmod temp biography: %w", err)
+	}
 	if _, err := tmp.Write(data); err != nil {
 		_ = tmp.Close()
 		cleanup()
 		return "", fmt.Errorf("write temp biography: %w", err)
 	}
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		cleanup()
+		return "", fmt.Errorf("sync temp biography: %w", err)
+	}
 	if err := tmp.Close(); err != nil {
 		cleanup()
 		return "", fmt.Errorf("close temp biography: %w", err)
-	}
-	if err := os.Chmod(tmpName, 0o600); err != nil {
-		cleanup()
-		return "", fmt.Errorf("chmod temp biography: %w", err)
 	}
 	if err := os.Rename(tmpName, resolved); err != nil {
 		cleanup()
 		return "", fmt.Errorf("rename biography file: %w", err)
 	}
 	return resolved, nil
+}
+
+func sanitizeCLIPath(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", fmt.Errorf("path must not be empty")
+	}
+	for _, r := range trimmed {
+		if r < 0x20 || r == 0x7f {
+			return "", fmt.Errorf("path contains control characters")
+		}
+	}
+	norm := strings.ReplaceAll(trimmed, "\\", "/")
+	for _, seg := range strings.Split(norm, "/") {
+		if seg == ".." {
+			return "", fmt.Errorf("path traversal ('..') is not allowed: %q", trimmed)
+		}
+	}
+	if strings.HasSuffix(trimmed, "/") || strings.HasSuffix(trimmed, "\\") {
+		return trimmed, nil
+	}
+	return filepath.Clean(trimmed), nil
 }
 
 func runBatch(baseSeed uint64, count int, ticks int64, cadence kernel.TurnCadence, out io.Writer) int {

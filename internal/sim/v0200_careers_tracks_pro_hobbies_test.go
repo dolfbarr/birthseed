@@ -9,10 +9,10 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n/rumorph"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n/rumorph"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 func v0200CheckPreviewParityAndApply(t *testing.T, eng *sim.Engine, cmdType string, payload any) sim.ActionPlan {

@@ -4,10 +4,10 @@ import (
 	"slices"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/storage"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/storage"
 )
 
 func TestAll186CountriesTuitionAndQualityCoverage(t *testing.T) {

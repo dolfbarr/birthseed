@@ -3,8 +3,8 @@ package statsdb_test
 import (
 	"testing"
 
-	"worldline/internal/kernel"
-	"worldline/internal/statsdb"
+	"birthseed/internal/kernel"
+	"birthseed/internal/statsdb"
 )
 
 func TestEthnicity186CoverageCitiesPoolsAndInflectionV131(t *testing.T) {

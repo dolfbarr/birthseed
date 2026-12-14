@@ -3,7 +3,7 @@ package modern
 import (
 	"math"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // NominalScale returns the currency-epoch-adjusted CPI multiplier (CPIIndex / RedenomFactor),

@@ -5,7 +5,7 @@ import (
 	"math"
 	"strings"
 
-	"worldline/internal/kernel"
+	"birthseed/internal/kernel"
 )
 
 // Closed relationship mode constants stored in Relation.Tags as "rel_mode:<mode>".
@@ -235,7 +235,7 @@ func ValidateSingleRomanticEdgePerPair(ws *kernel.WorldState, a, b kernel.Entity
 	return nil
 }
 
-// SocialAcceptanceBandForISO returns empirical GAI acceptance band (1=most restrictive .. 5=most open) across all 186 sovereigns.
+// SocialAcceptanceBandForISO returns clean-room social acceptance band (1=most restrictive .. 5=most open) across all 186 sovereigns.
 func SocialAcceptanceBandForISO(iso3 string) int {
 	if law, ok := IdentityFamilyLawFor(strings.ToUpper(strings.TrimSpace(iso3))); ok && law.SocialAcceptanceBand >= 1 && law.SocialAcceptanceBand <= 5 {
 		return int(law.SocialAcceptanceBand)

@@ -8,9 +8,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/tui/kit"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 func (m *Model) handleEndScreenKey(key string) (tea.Model, tea.Cmd) {
@@ -567,7 +567,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	}
 
 	allLines := []string{
-		m.Theme.JoinLeftRight(m.Theme.Brand.Render("WORLDLINE")+"  "+m.Theme.PanelTitle.Render(m.tr(titleKey)), m.Theme.Muted.Render(subtitle), innerW),
+		m.Theme.JoinLeftRight(m.Theme.Brand.Render("BIRTHSEED")+"  "+m.Theme.PanelTitle.Render(m.tr(titleKey)), m.Theme.Muted.Render(subtitle), innerW),
 		rule,
 		bodyBlock,
 		rule,

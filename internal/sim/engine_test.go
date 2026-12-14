@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 type testPulseSystem struct {

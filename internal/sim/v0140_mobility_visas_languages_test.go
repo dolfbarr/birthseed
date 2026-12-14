@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 )
 
 func v0140ActorPC(t *testing.T, eng *sim.Engine) (*kernel.Entity, modern.PersonComponent) {

@@ -14,14 +14,14 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"worldline/internal/config"
-	"worldline/internal/domain/modern"
-	"worldline/internal/i18n"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/sim/wire"
-	"worldline/internal/storage"
-	"worldline/internal/tui/kit"
+	"birthseed/internal/config"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/i18n"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/sim/wire"
+	"birthseed/internal/storage"
+	"birthseed/internal/tui/kit"
 )
 
 // Tab enumerates logical views (rendered as 3 simplified top-level tabs: Life, Career & Money, People & World).

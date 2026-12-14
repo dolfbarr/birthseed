@@ -1,6 +1,6 @@
 package statsdb
 
-import "worldline/internal/domain/modern"
+import "birthseed/internal/domain/modern"
 
 // LogOddsFactor aliases modern.LogOddsFactor to preserve DAG separation across packages.
 type LogOddsFactor = modern.LogOddsFactor

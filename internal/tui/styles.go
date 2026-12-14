@@ -3,7 +3,7 @@ package tui
 import (
 	"strings"
 
-	"worldline/internal/tui/kit"
+	"birthseed/internal/tui/kit"
 )
 
 // Theme, ColorMode, ColorPolarity, ThemeOptions, Toast, and ToastLevel alias kit types

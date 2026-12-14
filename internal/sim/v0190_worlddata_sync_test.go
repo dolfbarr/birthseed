@@ -5,11 +5,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/sim"
-	"worldline/internal/storage"
-	"worldline/packs"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/storage"
+	"birthseed/packs"
 )
 
 func TestV0190ZeroDriftSyncGuardAndSQLiteV3RoundTrip(t *testing.T) {

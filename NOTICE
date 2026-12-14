@@ -1,11 +1,11 @@
-Worldline
+Birthseed
 Copyright (c) 2026 Dolf Barr. All rights reserved.
 
-Worldline is licensed under the Worldline End-User License Agreement
-(Source-Available), provided in EULA.txt and summarized in LICENSE.
-
+Birthseed source code is governed by LICENSE (source-available personal use)
+and official binary distributions are governed by EULA.txt.
+See PRIVACY.md for strict offline execution and local data handling details.
 See THIRD_PARTY_NOTICES.md for third-party open-source software notices and
-open-data dataset attributions.
+clean-room open-data dataset attributions.
 
 ===============================================================================
 Third-Party Apache-2.0 Required Notices (Section 4(d))

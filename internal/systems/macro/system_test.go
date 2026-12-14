@@ -3,10 +3,10 @@ package macro_test
 import (
 	"testing"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/systems/macro"
-	"worldline/internal/systems/policy"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/macro"
+	"birthseed/internal/systems/policy"
 )
 
 func TestMacroSystemCycleZLBAndRedenomination(t *testing.T) {

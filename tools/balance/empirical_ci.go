@@ -8,12 +8,12 @@ import (
 	"sync"
 	"time"
 
-	"worldline/internal/domain/modern"
-	"worldline/internal/kernel"
-	"worldline/internal/storage"
-	"worldline/internal/systems/health"
-	"worldline/internal/systems/household"
-	"worldline/packs"
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/storage"
+	"birthseed/internal/systems/health"
+	"birthseed/internal/systems/household"
+	"birthseed/packs"
 )
 
 // EmpiricalMomentResult captures one population-moment verification check at sample size N.
@@ -234,7 +234,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 	}
 	promoOrdered := promoRates[0] > promoRates[1] && promoRates[1] > promoRates[2] && promoRates[2] > promoRates[3] && promoRates[3] > 0
 
-	// 8. UNESCO / OECD low-wealth primary enrollment across USA, DEU, JPN, SGP (>= 95%).
+	// 8. OECD / Eurostat / NCES low-wealth primary enrollment across USA, DEU, JPN, SGP (>= 95%).
 	oecdISOs := []string{"USA", "DEU", "JPN", "SGP"}
 	oecdPrimCnt := parallelIntReduce(n, workers, func(lo, hi int) int {
 		cnt := 0
@@ -250,7 +250,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 	})
 	oecdPrimPct := 100.0 * float64(oecdPrimCnt) / float64(n)
 
-	// 9. UNESCO NGA primary wealth gradient: Extreme Poverty < 45% vs Affluent > 85%.
+	// 9. Clean-room NGA primary wealth gradient: Extreme Poverty < 45% vs Affluent > 85%.
 	ngaPrimRate, ngaChildLab := lookupSchoolCountry(bundle, wdByISO, "NGA")
 	ngaExtCnt, ngaAffCnt := parallelIntPairReduce(n, workers, func(lo, hi int) (int, int) {
 		pExt := modern.PrimaryEnrollChance(ngaPrimRate, modern.FamilyClassExtremePoverty, ngaChildLab, modern.ChildSchoolPublic)
@@ -270,7 +270,7 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 	ngaExtPct := 100.0 * float64(ngaExtCnt) / float64(n)
 	ngaAffPct := 100.0 * float64(ngaAffCnt) / float64(n)
 
-	// 10. WHO WPP Core-6 Gompertz-Makeham cohort lifespan fidelity (max |mean - LifeExpectancy| <= 2.0y).
+	// 10. UN WPP 2024 Core-6 Gompertz-Makeham cohort lifespan fidelity (max |mean - LifeExpectancy| <= 2.0y).
 	coreOrder := []string{"USA", "DEU", "JPN", "SGP", "TUR", "NGA"}
 	core6 := make([]empCore6Spec, 0, len(coreOrder))
 	maxLEDiff := 0.0
@@ -488,19 +488,19 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 			Detail: fmt.Sprintf("L1=%.2f%% > L2=%.2f%% > L3=%.2f%% > L4=%.2f%%", promoRates[0], promoRates[1], promoRates[2], promoRates[3]),
 		},
 		{
-			Name: "oecd_low_wealth_primary", Source: "UNESCO / OECD", SampleSize: n,
+			Name: "oecd_low_wealth_primary", Source: "OECD / Eurostat / NCES", SampleSize: n,
 			Measured: oecdPrimPct, TargetMin: 95.0, TargetMax: 100.0, Unit: "%",
 			Passed: oecdPrimPct >= 95.0 && oecdPrimPct <= 100.0,
 			Detail: fmt.Sprintf("USA/DEU/JPN/SGP extreme-poverty public %.2f%%", oecdPrimPct),
 		},
 		{
-			Name: "nga_primary_wealth_gradient", Source: "UNESCO", SampleSize: n,
+			Name: "nga_primary_wealth_gradient", Source: "World Bank WDI / DHS", SampleSize: n,
 			Measured: ngaAffPct - ngaExtPct, TargetMin: 40.0, TargetMax: 90.0, Unit: "pp",
 			Passed: ngaExtPct < 45.0 && ngaAffPct > 85.0,
 			Detail: fmt.Sprintf("NGA ext_pov=%.2f%% (<45%%) vs affluent=%.2f%% (>85%%)", ngaExtPct, ngaAffPct),
 		},
 		{
-			Name: "core6_who_lifespan", Source: "WHO WPP", SampleSize: n,
+			Name: "core6_wpp_lifespan", Source: "UN WPP 2024", SampleSize: n,
 			Measured: maxLEDiff, TargetMin: 0.0, TargetMax: 2.0, Unit: "y",
 			Passed: maxLEDiff <= 2.0,
 			Detail: coreDetail,

@@ -1147,7 +1147,7 @@ strings:
   modern.item.bar_exam_license:
     text: "Bar Admission / Legal License"
   modern.item.cfa_charter:
-    text: "CFA Investment Charter"
+    text: "Chartered Investment Analyst"
   modern.item.pe_engineering_license:
     text: "Chartered / PE / Meister License"
   # Core 8 Academic Faculties & 24 Sub-Specializations
@@ -1896,7 +1896,7 @@ strings:
   ui.launch.mode_true:
     text: "Random Birthplace (UN WPP 2024 · Age 0)"
   ui.launch.mode_custom:
-    text: "Sandbox Mode (186 Countries / 1,116 Cities & Timelines)"
+    text: "Sandbox Mode (186 Countries & Territories · ISO 3166-1)"
   ui.launch.region_label:
     text: "Birth Region (Weighted by Annual Births)"
   ui.launch.region.whole_world:
@@ -2098,13 +2098,13 @@ strings:
   modern.item.allied_health_license:
     text: "Pharmacy / Dental / RN Board License"
   modern.item.architect_license:
-    text: "Registered Architect License (ARB / NCARB)"
+    text: "Registered Architect License"
   modern.item.clinical_psych_license:
     text: "Clinical Psychologist License"
   modern.item.teaching_license:
     text: "State Teaching Certification"
   modern.item.vet_board_license:
-    text: "Veterinary Board License (NAVLE)"
+    text: "Veterinary Board License"
   modern.item.atpl_pilot_license:
     text: "Commercial Pilot ATPL / Maritime License"
   # Expanded Career Tracks & 23 New Career Titles
@@ -2542,7 +2542,7 @@ strings:
   modern.item.cpa_charter:
     text: "CPA / Chartered Accountant"
   modern.item.pmp_cert:
-    text: "Project Management Cert (PMP)"
+    text: "Project Management Certification"
   modern.item.trade_master_cert:
     text: "Commercial Trade & Safety Ticket"
   modern.item.clinical_specialty_cert:
@@ -2900,7 +2900,7 @@ strings:
   modern.story.habit_craving_smoking.choice_support:
     text: "Call your support network / therapist"
   modern.story.habit_craving_smoking.choice_lapse:
-    text: "Buy a pack for quick relief"
+    text: "Buy a pack and break the streak"
   modern.story.habit_craving_alcohol.title:
     text: "Sharp Craving: Alcohol"
   modern.story.habit_craving_alcohol.body:
@@ -4767,16 +4767,16 @@ strings:
     text: "Citrus Devices Corp."
   modern.mnc.prism_search:
     text: "Prism Alphabetics"
-  modern.mnc.nordlink_telecom:
-    text: "NordLink Core Systems"
+  modern.mnc.skandgrid_telecom:
+    text: "SkandGrid Core Systems"
   modern.mnc.monolith_bancorp:
     text: "Monolith Global Bancorp"
-  modern.mnc.helvetia_trust:
-    text: "Helvetia Meridian Bank"
+  modern.mnc.limmat_trust:
+    text: "Limmat Fiduciary Bank"
   modern.mnc.aegis_clearing:
     text: "Aegis Interbank Clearing"
-  modern.mnc.solaris_fintech:
-    text: "Solaris CrossPay AG"
+  modern.mnc.spreekass_fintech:
+    text: "SpreeKass Clearing AG"
   modern.mnc.boreal_petroleum:
     text: "Boreal Energy & Grid"
   modern.mnc.pelican_lng:
@@ -4791,26 +4791,26 @@ strings:
     text: "Kurogane Mobility Group"
   modern.mnc.nordhaus_living:
     text: "NordHaus Modular Living"
-  modern.mnc.veritas_foods:
-    text: "Veritas Botanical Foods"
-  modern.mnc.helix_biopharma:
-    text: "Helix BioPharma AG"
+  modern.mnc.silva_foods:
+    text: "Silva Botanical Foods"
+  modern.mnc.alpen_biopharma:
+    text: "Alpen BioTherapeutics AG"
   modern.mnc.aether_genomics:
     text: "Aether Genomics Ltd."
   modern.mnc.vita_medtech:
     text: "VitaFlow Diagnostics"
   modern.mnc.sakura_therapeutics:
     text: "Sakura Cellular Labs"
-  modern.mnc.apex_advisory:
-    text: "Apex Global Partners LLP"
+  modern.mnc.beaconhall_advisory:
+    text: "BeaconHall Partners LLP"
   modern.mnc.lexbridge_chambers:
     text: "LexBridge Cross-Border"
   modern.mnc.verdicta_audit:
     text: "Verdicta Assurance & Tax"
   modern.mnc.pax_arbitration:
     text: "Pax International Counsel"
-  modern.mnc.vanguard_aerospace:
-    text: "Vanguard AeroSystems"
+  modern.mnc.talonridge_aerospace:
+    text: "TalonRidge AeroSystems"
   modern.mnc.euroshield_dynamics:
     text: "EuroShield Mechatronics"
   modern.mnc.bastion_maritime:
@@ -4878,7 +4878,7 @@ strings:
   ui.mob.tax_regime.progressive_developing:
     text: "Progressive"
   ui.mob.expat_regime.beckham:
-    text: "Ley Beckham (24%)"
+    text: "Spanish Impatriate Tax Regime (24%)"
   ui.mob.expat_regime.ifici:
     text: "IFICI / NHR 2.0 (20%)"
   ui.mob.expat_regime.thirty_pct:
@@ -5440,7 +5440,7 @@ strings:
   modern.crime.offense.corporate_embezzlement:
     text: "T3: Corporate Embezzlement"
   modern.crime.offense.corporate_embezzlement.desc:
-    text: "Skim payroll or vendor invoices (+50%/yr delayed ACFE audit risk, 12 BW)."
+    text: "Skim payroll or vendor invoices (+50%/yr delayed forensic audit risk, 12 BW)."
   modern.crime.offense.insider_trading:
     text: "T3: Insider Trading"
   modern.crime.offense.insider_trading.desc:
@@ -5460,7 +5460,7 @@ strings:
   modern.crime.class.felony_white_collar:
     text: "White-Collar Felony"
   modern.prison.routine.prison_ged_study:
-    text: "GED / Vocational Study"
+    text: "High School Equivalency / Vocational Study"
   modern.prison.routine.prison_workshop:
     text: "Prison Workshop"
   modern.prison.routine.prison_yard_pt:
@@ -5468,7 +5468,9 @@ strings:
   modern.prison.routine.prison_hustle:
     text: "Cellblock Hustle"
   modern.prison.routine.prison_ged_study.desc:
-    text: "Education +0.8, Behavior +1.5, Stress -1/mo (GED at 12m)"
+    text: "Education +0.8, Behavior +1.5, Stress -1/mo (diploma at 12m)"
+  modern.prison.cert.equivalency:
+    text: "High School Equivalency"
   modern.prison.routine.prison_workshop.desc:
     text: "Behavior +2/mo, $120/mo stipend, Stress +0.5/mo"
   modern.prison.routine.prison_yard_pt.desc:
