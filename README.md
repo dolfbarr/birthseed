@@ -37,7 +37,7 @@ make test        # go test -race ./...
 make cover       # per-package statement coverage enforcement
 make soak        # 100-year multi-seed economic & active-bot soak tests
 make bench       # 100-region / 1,000-actor / 10,000-modifier SQLite benchmark
-make playthrough # scripted 6-scenario multi-year playthrough QA suite
+make playthrough # scripted 12-scenario multi-year playthrough QA suite
 make shots       # headless real-app TUI PNG screenshots (en/ru x viewports)
 make balance     # regenerate Mermaid balance charts & ceilings from live pack data
 make balance-strict # strict balance validation across career/economy ceilings

@@ -1,6 +1,6 @@
 # Worldline Empirical Probability Calibration Audit (`v0.19.0–v0.19.1`)
 
-- **Status:** `CALIBRATED & LOCKED` (`v0.19.1` Balance Checkpoint #5, verified via `make calibrate-ci` at `N = 10,000` with `0` conservation/NaN errors)
+- **Status:** `CALIBRATED & LOCKED` (`v0.19.1` Balance Checkpoint #5 & `v0.21.4` Balance Checkpoint #6, verified via `make balance-strict` at `N = 10,000` across `13/13` empirical moments, 7 macro-regions, `BaseFX > 10,000`, and 5 Autopilot presets with `0` conservation/NaN errors)
 - **Original Audit Baseline:** `v0.6.0` codebase (`internal/statsdb`, `internal/domain/modern`, `internal/systems/*`, `internal/sim`, `internal/storage`, `packs/modern-2026`, `tools/ingest`)
 - **Final Calibration Scope (`v0.8.0`–`v0.19.1`):** Higher-Ed & K–12 Schooling, Career EPL Layoffs & Promotion Decay, Startup BLS BED Survival, US Census HVS Vacancy, WHO Gompertz Mortality & Habits, Migration/Visas, IRS Tax Audits, Crime/Justice, Multi-Hazard ETL, and Closed-Loop `N = 10,000` CI Gate (`tools/balance -calibrate-ci`).
 - **Objective:** Document the original `v0.6.0` audit baseline alongside the verified `v0.19.1` empirical implementation, exact measured `N = 10,000` population moments, and explicit gameplay-calibrated deviations.
@@ -31,7 +31,7 @@ The initial `v0.6.0` sweep identified 9 critical calibration gaps across **37 st
 
 | # | Domain | Mechanism / Symbol | Cadence | Current Worldline | Empirical Benchmark | Status |
 | ---: | :--- | :--- | :--- | :--- | :--- | :---: |
-| 1 | Labor | Job Application Hiring (`apply_job`) | 1m action | `Base 0.55`, weak linear recession delta | Monthly U->E `40%–45%` growth / `10%–25%` recession (BLS CPS/Shimer) | `UNCALIBRATED` |
+| 1 | Labor | Job Application Hiring (`apply_job`) | 1m action | `ComputeInterviewOdds` (`Base 0.42`, piecewise BLS cyclical slope; exp `4%` = `44.02%` / rec `10.5%` = `21.00%`, unified Preview/Panel parity) | Monthly U->E `40%–45%` growth / `10%–25%` recession (BLS CPS/Shimer) | `CALIBRATED` |
 | 2 | Labor | Annual Rung Promotion (`PromotionChanceForRung`) | Annual | `ComputeLogOddsProb` rung decay `L1 48.8% -> L4 12.9%` | Managerial promo `5.5%–7.3%/yr` (ADP); declines by rung (NLSY) | `CALIBRATED` |
 | 3 | Labor | Monthly Layoff Hazard (`LayoffHazardWithRoleAndEPL`) | Monthly | `11.33%/yr` US healthy baseline (`epl=0.45`) | BLS JOLTS nonfarm layoffs `0.9%–1.2%/mo` (`~12%–14%/yr`) | `CALIBRATED` |
 | 4 | Labor | Role Layoff Risk (`CareerDef.LayoffRisk`) | — | Wired into `career/system.go` + `LayoffEPLMult` | Sector-stratified JOLTS layoffs (`0.3%–2.5%/mo`) | `CALIBRATED` |
@@ -435,3 +435,18 @@ Implemented in [`internal/domain/modern/bucket_list_v0213.go`](../../internal/do
 - U.S. Department of Justice, Bureau of Justice Statistics (Civil Justice Survey of State Courts / civil trial win-rate & disposition benchmarks): [https://bjs.ojp.gov/](https://bjs.ojp.gov/)
 - OECD Data Explorer (Employment Protection Legislation strictness indicators): [https://data-explorer.oecd.org/](https://data-explorer.oecd.org/)
 - World Health Organization Global Health Observatory (mental health prevalence, treatment gap & mhGAP care standards): [https://ghoapi.azureedge.net/api](https://ghoapi.azureedge.net/api)
+
+---
+
+## 14. `v0.21.4` Pre-`v1.0.0` Balance Lock #6 & IPO Earnings Calibration
+
+Implemented in [`internal/domain/modern/career_experience.go`](../../internal/domain/modern/career_experience.go), [`internal/sim/commands_career_v08.go`](../../internal/sim/commands_career_v08.go), [`internal/sim/commands_modern.go`](../../internal/sim/commands_modern.go), [`internal/systems/markets/system.go`](../../internal/systems/markets/system.go), and [`tools/balance/`](../../tools/balance/empirical_ci.go):
+
+| Mechanic | Parameter(s) | Empirical Anchor / Baseline | Gameplay Calibration & Rationale |
+| :--- | :--- | :--- | :--- |
+| **Cyclical Job-Finding Odds (`apply_job`)** | `ComputeInterviewOdds`: `baseRate = 0.42`, piecewise unemployment slope (`-2.0*(Unemp-0.05)` below `5%`, `-3.8*(Unemp-0.05)` above `5%`), unified `CriminalLogDelta`, `LanguageLogDelta`, and `UnionBonus` (`+0.18` log-odds) shared across `applyJobHandler.Plan` and `resolveJobInterviewPanel`; verified `us_job_finding_cyclicality` (`exp(4%) = 44.02%`, `rec(10.5%) = 21.00%`, gap `23.02pp`) | **[U.S. Bureau of Labor Statistics (CPS)](https://www.bls.gov)** & Shimer monthly unemployed-to-employed (`U->E`) finding cyclicality (`40%–45%` expansion, `10%–25%` recession) | Eliminates Preview-vs-Interview-Panel drift for criminal record, language friction, and union membership while matching empirical macro hiring cyclicality at `N = 10,000` |
+| **Stratified Global & High-FX Solvency** | `AllMacroRegionsMC` (7 macro-regions, `0.0%` bankruptcies across all regions), `high_fx(>10k)` cohort (`7` sovereigns `BaseFX > 10,000`, `life = 44.2 / 74.5 / 88.0`, `peakNW = $14.0K / $39.6K / $336.1K`, `0.0%` bankruptcies), and `AutopilotPresetUnderworld` (`life = 28.5 / 62.2 / 86.0`, `burnout = 82.5%`, `bankrupt = 0.0%`) | **Pre-`v1.0.0` Balance Checkpoint #6** (`tools/balance -calibrate-ci -n 10000 -mc -seeds 40 -autopilot-mc -strict`) | Proves 186-country macroeconomic stability, atomic 1,000:1 redenomination invariance, and viable syndicate/underworld paths with `0` conservation/NaN errors |
+| **IPO Quarterly Earnings Centering** | `markets/system.go`: `rawBps = ((gdp - 0.025)*0.5 + zEarn*0.055) * 10_000` replacing `(gdp*4.0 + zEarn*0.055)` | **Gameplay calibration** (prevents `4x` GDP quarterly double-compounding atop monthly macro beta drift) | Preserves modest fundamental outperformance in high-growth regimes and negative tilt during recessions while bounding long-horizon IPO valuations (`TestV0214CompanyIPOQuarterlyEarningsDriftBounded`) |
+
+### `v0.21.4` Sources:
+- U.S. Bureau of Labor Statistics — Current Population Survey (Labor Force Flows / monthly `U->E` hiring cyclicality): [https://www.bls.gov](https://www.bls.gov)

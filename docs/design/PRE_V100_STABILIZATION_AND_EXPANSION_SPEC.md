@@ -188,7 +188,7 @@ An exhaustive audit of `v0.19.2` established four empirical categories of gaps b
 - [x] **`v0.21.2`:** Autonomous NPC marriages/births/careers/moves + `RelGrandchild`/`RelNieceNephew`/`RelCousin`/`RelInLaw` + Generation tracking/heirlooms + TUI Family Tree
 - [x] **`v0.21.3`:** Lifetime Bucket List & Aspirations + Non-criminal Civil Lawsuits + Granular Mental Health states
   - Added 16 canonical Bucket List goals (`BucketListMinSelection = 3`..`5`) with `CmdToggleBucketGoal`, non-criminal civil litigation engine (`CivilCase`, `CmdFileCivilLawsuit`, `CmdSettleCivilLawsuit`, `$0` pro-se fallback, criminal `LegalStatus` isolation), 4 granular mental health tracks (`chronic_burnout`, `depression`, `anxiety`, `ptsd_grief`) + `CmdTogglePsychMed`, TUI `BucketListModal` (`[G]`), Civil Litigation Docket tab (`[C]`), Psychiatric Rx/Social-Isolation HUD/Drawer/EndScreen parity, and `347` PNGs (`SimVersion = "0.21.3"`).
-- [ ] **`v0.21.4`:** 12-scenario `cmd/playthrough` + Stratified Balance Checkpoint #6 + `v0.20`–`v0.21` Book templates + full `80x24`/`120x36` `tuishot` & `make check` pre-`v1.0.0` sign-off
+- [x] **`v0.21.4`:** 12-scenario `cmd/playthrough` (`12/12 PASS`, `unresolved=0`) + Stratified Balance Checkpoint #6 (`13/13` Empirical CI, 7 macro-regions + `BaseFX > 10,000` + Underworld MC PASS, `0` conservation/NaN errors) + `v0.20`–`v0.21` Book templates & IPO earnings compounding fix + `100x30` TUI viewport matrix & `361` PNGs (`SimVersion = "0.21.4"`)
 
 ---
 
@@ -198,6 +198,6 @@ Every release `v0.19.3` through `v0.21.4` ships from an isolated `.worktrees/<br
 
 1. **Core Quality & Determinism**: `make check` (`gofumpt -l` empty, `go vet ./...` clean, `golangci-lint run ./...` = `0 issues`, `go test -race ./...` PASS across all packages, `TestDeterminism -count=5` PASS, `scripts/check_coverage.sh` PASS: `kernel >= 90%`, `config/statsdb/i18n/storage/packs/systems/*/sim/domain/modern >= 85%`, `tui >= 75%`, `cmd >= 70%`, `tools >= 60%`).
 2. **Data & Pack Parity**: `go run ./tools/ingest --out /tmp/worlddata_smoke.sqlite --verify --strict-sync` (`exit 0`, zero drift via `packs.CheckWithWorldData`).
-3. **Empirical Calibration & Balance**: `go run ./tools/balance -calibrate-ci -n 10000 -mc -seeds 40 -autopilot-mc -workers 8 -strict` (`exit 0`, 12/12 moments PASS, `conservationErr=0`, `nanErr=0`, stratified non-Core-6 checks PASS post-`v0.19.4`).
+3. **Empirical Calibration & Balance**: `go run ./tools/balance -calibrate-ci -n 10000 -mc -seeds 40 -autopilot-mc -workers 8 -strict` (`exit 0`, `13/13` moments PASS, `conservationErr=0`, `nanErr=0`, stratified 7-region & `BaseFX > 10,000` checks PASS).
 4. **Headless Playthrough & Visual Verification**: `make playthrough` (`6/6 PASS` through `v0.21.3`, `12/12 PASS` from `v0.21.4`, `unresolved=0`) plus `make shots` visually inspected at both `120x36` and `80x24` across EN/RU locales whenever TUI views change.
 5. **Continuous Integration (`.github/workflows/ci.yml`, starting `v0.19.4`)**: Executes `lint`, `test-and-coverage`, `determinism-and-soak`, `tui-visual-shots`, `build-binaries`, and strict `calibrate-ci` + `mc` + `playthrough` jobs on every push/PR to `main`.

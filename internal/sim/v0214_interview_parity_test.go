@@ -115,9 +115,10 @@ func TestV0214ApplyJobPreviewVsPanelParity(t *testing.T) {
 		for len(ws.PendingInterrupts) > 0 {
 			intr := ws.PendingInterrupts[0]
 			choice := intr.Choices[len(intr.Choices)-1].ID
-			if intr.StoryletID == modern.StoryletJobInterviewScreen {
+			switch intr.StoryletID {
+			case modern.StoryletJobInterviewScreen:
 				choice = "wing_it"
-			} else if intr.StoryletID == modern.StoryletJobInterviewPanel {
+			case modern.StoryletJobInterviewPanel:
 				choice = "steady_textbook"
 			}
 			rPay, _ := MarshalPayload(ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: choice})

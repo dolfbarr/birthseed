@@ -6,6 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.21.4] - 2026-12-14
+
+### Calibrated
+- **Pre-`v1.0.0` Balance Lock #6 (`internal/domain/modern`, `internal/sim`, `tools/balance`)**:
+  - Calibrated `ComputeInterviewOdds` (`apply_job`) in `internal/domain/modern/career_experience.go` (`baseRate = 0.42`, piecewise BLS CPS cyclical slope `-2.0*(Unemp-0.05)` below `5%` and `-3.8*(Unemp-0.05)` above `5%`) yielding `44.02%` job-finding in expansions (`4%` unemp) vs `21.00%` in recessions (`10.5%` unemp, `23.02pp` gap), and unified `CriminalLogDelta`, `LanguageLogDelta`, and `UnionBonus` across `apply_job` Preview and the 3-stage Interview Panel (`resolveJobInterviewPanel`).
+  - Expanded `tools/balance -calibrate-ci -mc -autopilot-mc -strict` with the 13th Empirical Population-Moment CI check (`us_job_finding_cyclicality`, `13/13 PASS`), 7-macro-region stratification (`AllMacroRegionsMC`, `0.0%` bankruptcies across all 7 regions), the 7-country `BaseFX > 10,000` cohort (`0.0%` bankruptcies), and `AutopilotPresetUnderworld` strict bounds (`82.5%` burnout, `0.0%` bankruptcies, `0` conservation/NaN errors).
+
+### Fixed
+- **IPO Quarterly Earnings Compounding & Chronicle Routing (`internal/systems/markets`, `internal/kernel`, `internal/systems/events`, `packs/modern-2026/locale`)**:
+  - Centered quarterly IPO corporate earnings surprises on `2.5%` trend growth (`(gdp-0.025)*0.5 + zEarn*0.055`) in `internal/systems/markets/system.go` to prevent multi-year hyper-compounding while preserving realistic macro sensitivity (`TestV0214CompanyIPOQuarterlyEarningsDriftBounded`).
+  - Excluded 11 personal `"market"` chronicle keys from `IsWorldNewsEntry` in `internal/kernel/bus.go` and routed `"modern.chron.world_disaster"` through `ctx.RecordWorldChronicle` (`IsWorldNewsEntry == true`).
+  - Fixed `ActorObj` nominative/oblique EN phrasings, `:dat`/`:gen` RU pronoun defects, and `cofounder_dispute_*` RU agreement in `packs/modern-2026/locale/chronicle_{en,ru}.yaml`.
+
+### Added
+- **Book Chronicle Completeness, 12 Playthrough Scenarios & `100x30` TUI Audit (`internal/chronicle`, `cmd/playthrough`, `internal/tui`, `tools/tuishot`)**:
+  - Added `v0`/`v1` literary templates for 12 `v0.21.1` chronicle keys, 4 `chron.book.agg.*` pools (`lifestyle`, `migration`, `legacy`, `health`), promoted `psych_med_started`/`psych_med_paused`, and expanded `collectProperNouns`/`shouldStartNewChapter` slugs across `v0.20`–`v0.21`.
+  - Expanded `cmd/playthrough` from 6 to **12 E2E QA scenarios** (`12/12 PASS`, `unresolved=0`), adding coverage for Pensions/Retirement/Bucket List, Bankruptcy/Welfare/Granular Mental Health, Crime/RICO/WITSEC/Civil Isolation, Civic Politics/Schema v3 Disasters, Ho Chi Minh City `BaseFX > 10,000` M&A/IPO, and 3-Generation Dynasty/Heirlooms/Philanthropy/Life Books.
+  - Added `TestV0214FullViewportMatrix` covering `{120x36, 100x30, 80x24}` x `en`/`ru` x `Unicode`/`ASCII`, captured `16` new `100*_v0214_*_100x30.png` screenshots, pruned 2 stale `12_palette_*` PNGs (`361` active PNGs total), and bumped `SimVersion = "0.21.4"`.
+
 ## [0.21.3] - 2026-12-14
 
 ### Added

@@ -40,10 +40,10 @@ Enforced on **every iteration** via `scripts/check_coverage.sh` (only packages p
   - `make run`: compiles `bin/worldline` and launches the interactive TUI.
 - **Soak Gate (`make soak`)**: `TestSoak100Years` and `TestSoakActiveBot100Years` (10 seeds x 1,200 ticks, zero panics, zero NaNs/Infs, strict `VerifyConservation()`, forced hyperinflation redenomination).
 - **Scale Benchmark (`make bench`)**: `BenchmarkScale100RegionsWithSQLite` targeting `< 10ms/tick` with 100 regions, 1,000 actors, 10,000 active modifiers, batched SQLite writes, and async keyframes.
-- **Empirical Calibration & Balance Gates (`make calibrate-ci`, `make balance-strict`)**: 10,000-seed Monte Carlo demographic/economic calibration checks (`tools/balance -calibrate-ci`) and strict ceiling verification.
+- **Empirical Calibration & Balance Gates (`make calibrate-ci`, `make balance-strict`)**: 10,000-seed Monte Carlo demographic/economic calibration checks (`tools/balance -calibrate-ci`, `13` empirical population moments), 7-macro-region & `BaseFX > 10,000` stratification, 5-preset Autopilot MC (incl. `underworld`), and strict ceiling verification.
 - **Offline Data ETL Gate (`make ingest`)**: Builds and verifies `worlddata.sqlite` Schema v3 against pack data (`tools/ingest --verify --strict-sync`).
-- **Playthrough Gate (`make playthrough`)**: Scripted 6-scenario multi-year QA suite (including Full-Earth integration and Age 0-to-25 Lifecycle + Succession) outputting telemetry and diaries under `docs/playthroughs/`.
-- **Visual TUI Screenshot Gate (`make shots`)**: Headless `tools/tuishot` generates 347 real-app PNGs across `en`/`ru` and `120x36`/`100x30`/`80x24`; every new/modified PNG is visually inspected before closing any UI PR.
+- **Playthrough Gate (`make playthrough`)**: Scripted 12-scenario multi-year QA suite (covering Core-6, Full-Earth integration, Age 0-to-25 Lifecycle + Succession, Pensions/Bucket List, Bankruptcy/Mental Health, RICO/WITSEC/Civil Isolation, Politics/Disasters, HCMC `BaseFX > 10,000` M&A/IPO, and 3-Gen Dynasty) outputting telemetry under `docs/playthroughs/`.
+- **Visual TUI Screenshot Gate (`make shots`)**: Headless `tools/tuishot` generates 361 real-app PNGs across `en`/`ru` and `120x36`/`100x30`/`80x24`; every new/modified PNG is visually inspected before closing any UI PR.
 
 ## 4. GitHub Actions CI (`.github/workflows/ci.yml`)
 
