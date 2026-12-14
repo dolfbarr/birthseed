@@ -4772,6 +4772,220 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m213.ShowDrawer = false
 	}
 
+	// 100. v0.21.4 Pre-v1.0.0 100x30 Viewport Audit Matrix (16 shots).
+	if eng214, err214 := sim.NewPlayableModernEngine(21400, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 38, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 35_000_000, StartingEducation: 90,
+		BiologicalSex: modern.BioSexFemale, GenderIdentity: modern.GenderWoman, RomanticOrientation: modern.OrientHetero,
+	}); err214 == nil {
+		ws214 := eng214.State
+		drain214 := func() {
+			for i := 0; i < 8 && len(ws214.PendingInterrupts) > 0; i++ {
+				intr := ws214.PendingInterrupts[0]
+				if len(intr.Choices) == 0 {
+					break
+				}
+				rawR, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+				_, _ = eng214.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawR})
+			}
+		}
+		drain214()
+		for t := 0; t < 6; t++ {
+			_, _ = eng214.Advance(1)
+			drain214()
+		}
+		ws214.PendingInterrupts = nil
+
+		act214 := ws214.Entities.Get(ws214.ActiveActorID)
+		act214.BaseStats["core:stat:reputation"] = 72
+		pc214, _, _ := kernel.GetComponent[modern.PersonComponent](act214, eng214.Components, modern.CompPerson)
+		pc214.LastLayoffInvoluntary = true
+		pc214.LastLayoffTick = ws214.Clock.Tick
+		pc214.VisitedISO3s = []string{"USA", "DEU", "JPN", "FRA", "GBR"}
+		pc214.TripsTaken = 5
+		pc214.TaxRetainerActive = true
+		pc214.DynastySurnameEN = "Mercer"
+		pc214.DynastySurnameRU = "Мерсер"
+		pc214.DynastyGeneration = 3
+		pc214.DynastyLineage = []modern.AncestorRecord{
+			{
+				EntityID: 901, Generation: 1, FullNameEN: "Arthur Mercer", FullNameRU: "Артур Мерсер",
+				BirthTick: -62 * 12, EndTick: -18 * 12, DeathCauseKey: modern.DeathCauseOldAge,
+				FinalNetWorthUSD: 18_500_000, CountryISO3: "USA",
+			},
+			{
+				EntityID: 902, Generation: 2, FullNameEN: "Claire Mercer", FullNameRU: "Клэр Мерсер",
+				BirthTick: -38 * 12, EndTick: -2 * 12, DeathCauseKey: modern.DeathCauseCardiovascular,
+				FinalNetWorthUSD: 34_200_000, CountryISO3: "USA",
+			},
+		}
+		pc214.BucketList = []modern.BucketGoalRecord{
+			{GoalID: "visit_5_countries", SelectedTick: 1, Completed: true, CompletedTick: ws214.Clock.Tick},
+			{GoalID: "visit_12_countries", SelectedTick: 1},
+			{GoalID: "reach_executive", SelectedTick: 1},
+			{GoalID: "own_primary_home", SelectedTick: 1},
+		}
+		pc214.CivilHistory = []modern.CivilLawsuitRecord{
+			{CaseID: "civ_hist_1", Kind: modern.CivilKindLandlordTenant, Role: modern.CivilRolePlaintiff, Outcome: modern.CivilOutcomeWon, NetDeltaUSD: 1_500_000, ResolvedTick: 1},
+			{CaseID: "civ_hist_2", Kind: modern.CivilKindIPPatent, Role: modern.CivilRoleDefendant, Outcome: modern.CivilOutcomeSettled, NetDeltaUSD: -1_575_000, ResolvedTick: 1},
+		}
+		_ = kernel.SetComponent(act214, eng214.Components, modern.CompPerson, pc214)
+
+		addShotKin214 := func(nameEN, nameRU, relKind, stage string, age int, alive bool) {
+			ent := ws214.Entities.Add(kernel.Entity{
+				Kind:  kernel.KindPerson,
+				Alive: alive,
+				NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+					"en": kernel.StrParam(nameEN), "ru": kernel.StrParam(nameRU),
+				}),
+			})
+			_ = kernel.SetComponent(ent, eng214.Components, modern.CompPerson, modern.PersonComponent{
+				FullNameEN: nameEN, FullNameRU: nameRU, AgeYears: age,
+				BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan,
+				ResidenceCityID: pc214.ResidenceCityID, ResidenceCountryID: pc214.ResidenceCountryID,
+			})
+			rel := kernel.Relation{From: act214.ID, To: ent.ID, Kind: relKind, Strength: 84, CreatedAt: 1}
+			if stage != "" {
+				modern.SetRelationStage(&rel, stage, 1)
+			}
+			ws214.Graph.Add(rel)
+		}
+		addShotKin214("Eleanor Mercer", "Элеонора Мерсер", kernel.RelGrandparent, "", 84, false)
+		addShotKin214("Robert Mercer", "Роберт Мерсер", kernel.RelParent, "", 64, true)
+		addShotKin214("David Hall", "Дэвид Холл", kernel.RelSpouse, modern.StageMarried, 39, true)
+		addShotKin214("Lucas Mercer", "Лукас Мерсер", kernel.RelSibling, "", 36, true)
+		addShotKin214("Emily Hall", "Эмили Холл", kernel.RelChild, "", 21, true)
+		addShotKin214("Sofia Hayes", "София Хейс", kernel.RelNieceNephew, "", 12, true)
+		addShotKin214("Liam Hall", "Лиам Холл", kernel.RelGrandchild, "", 2, true)
+
+		rawWatch214, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "luxury_watch"})
+		_, _ = eng214.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawWatch214})
+		for _, edge := range ws214.Graph.Outgoing(act214.ID, kernel.RelOwns) {
+			if it := ws214.Entities.Get(edge.To); it != nil && it.Kind == kernel.KindItem {
+				if ic, ok, _ := kernel.GetComponent[modern.ItemComponent](it, eng214.Components, modern.CompItem); ok && ic.DefID == "luxury_watch" {
+					rawHeir, _ := sim.MarshalPayload(sim.DesignateHeirloomPayload{ItemEntityID: it.ID})
+					_, _ = eng214.Apply(kernel.CommandEnvelope{Type: sim.CmdDesignateHeirloom, Payload: rawHeir})
+					ic, _, _ = kernel.GetComponent[modern.ItemComponent](it, eng214.Components, modern.CompItem)
+					ic.HeirloomGenCount = 3
+					_ = kernel.SetComponent(it, eng214.Components, modern.CompItem, ic)
+					break
+				}
+			}
+		}
+
+		rawDef214, _ := sim.MarshalPayload(sim.FileCivilLawsuitPayload{Kind: modern.CivilKindDefamationNDA, RetainCounsel: true})
+		_, _ = eng214.Apply(kernel.CommandEnvelope{Type: sim.CmdFileCivilLawsuit, Payload: rawDef214})
+
+		hc214, _, _ := kernel.GetComponent[modern.HealthComponent](act214, eng214.Components, modern.CompHealth)
+		hc214.Chronics = append(hc214.Chronics,
+			modern.ChronicCondition{Kind: modern.MHKindChronicBurnout, Stage: "managed", Severity: 0.50, OnsetTick: 1},
+			modern.ChronicCondition{Kind: modern.MHKindAnxiety, Stage: "uncontrolled", Severity: 0.45, OnsetTick: 1},
+		)
+		hc214.SocialIsolationMonths = 4
+		_ = kernel.SetComponent(act214, eng214.Components, modern.CompHealth, hc214)
+		_, _ = eng214.Apply(kernel.CommandEnvelope{Type: sim.CmdTogglePsychMed})
+		_, _ = eng214.Apply(kernel.CommandEnvelope{Type: sim.CmdAttendTherapy})
+
+		bi214 := func(en, ru string) kernel.ParamValue {
+			return kernel.RefParam(kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam(en), "ru": kernel.StrParam(ru),
+			}))
+		}
+		filteredChron := make([]kernel.ChronicleEntry, 0, len(ws214.Chronicle)+8)
+		filteredChron = append(filteredChron,
+			kernel.ChronicleEntry{Tick: pc214.BirthTick, Seq: ws214.NextChronicleSeq(), ActorID: act214.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.born", map[string]kernel.ParamValue{"City": bi214("New York", "Нью-Йорк"), "Country": bi214("United States", "США")})},
+			kernel.ChronicleEntry{Tick: pc214.BirthTick + 72, Seq: ws214.NextChronicleSeq(), ActorID: act214.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.started_school", map[string]kernel.ParamValue{"City": bi214("New York", "Нью-Йорк")})},
+			kernel.ChronicleEntry{Tick: pc214.BirthTick + 216, Seq: ws214.NextChronicleSeq(), ActorID: act214.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.came_of_age", map[string]kernel.ParamValue{"Age": kernel.IntParam(18), "City": bi214("New York", "Нью-Йорк")})},
+			kernel.ChronicleEntry{Tick: pc214.BirthTick + 264, Seq: ws214.NextChronicleSeq(), ActorID: act214.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.degree_graduated", map[string]kernel.ParamValue{"Degree": bi214("MSc Data Science", "магистр анализа данных")})},
+			kernel.ChronicleEntry{Tick: pc214.BirthTick + 288, Seq: ws214.NextChronicleSeq(), ActorID: act214.ID, Category: "career", Text: kernel.NewTextRef("modern.chron.hired", map[string]kernel.ParamValue{"Role": bi214("Principal Architect", "главный архитектор"), "Remote": bi214("hybrid", "гибрид")})},
+			kernel.ChronicleEntry{Tick: pc214.BirthTick + 360, Seq: ws214.NextChronicleSeq(), ActorID: act214.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.milestone_birthday", map[string]kernel.ParamValue{"Age": kernel.IntParam(30)})},
+		)
+		for _, ce := range ws214.Chronicle {
+			if ce.Text.Key == "modern.chron.reunion_25" {
+				continue
+			}
+			filteredChron = append(filteredChron, ce)
+		}
+		filteredChron = append(filteredChron,
+			kernel.ChronicleEntry{Tick: 1, Seq: ws214.NextChronicleSeq(), ActorID: act214.ID, Category: "travel", Text: kernel.NewTextRef("modern.chron.vacation_dest", map[string]kernel.ParamValue{"Country": bi214("Japan", "Япония"), "Style": bi214("standard", "стандартный"), "Cost": kernel.MoneyValParam(220_000, kernel.ReserveCurrency)})},
+			kernel.ChronicleEntry{Tick: 4, Seq: ws214.NextChronicleSeq(), ActorID: act214.ID, Category: "life", Text: kernel.NewTextRef("modern.chron.bucket_goal_completed", map[string]kernel.ParamValue{"Goal": bi214("Visit 5 Countries", "Посетить 5 стран")})},
+		)
+		ws214.Chronicle = filteredChron
+
+		m214 := tui.NewModel(eng214, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 100, Height: 30})
+		m214.ShowLaunchFork = false
+		m214.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+
+		add100x30 := func(suffix, title string) {
+			for _, lang := range []string{"en", "ru"} {
+				m214.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("100%s_%s_100x30", suffix, lang),
+					Title:  fmt.Sprintf("worldline — 100 %s [%s 100x30]", title, lang),
+					Lang:   lang,
+					Width:  100,
+					Height: 30,
+					Frame:  m214.RenderFrame(),
+				})
+			}
+		}
+
+		// 100a: Desk + Inspector Drawer (2 shots).
+		m214.ActiveTab = tui.TabDesk
+		m214.ShowDrawer = true
+		add100x30("a_v0214_desk", "v0.21.4 Desk & Drawer")
+		m214.ShowDrawer = false
+
+		// 100b: Actions Hub (2 shots).
+		m214.OpenActionsHub()
+		m214.HubCategoryIdx = 0
+		add100x30("b_v0214_actions_hub", "v0.21.4 Actions Hub")
+		m214.ShowActionsHub = false
+
+		// 100c: Markets (2 shots).
+		m214.ActiveTab = tui.TabMarkets
+		m214.ProMarketsMode = true
+		add100x30("c_v0214_markets", "v0.21.4 Markets")
+
+		// 100d: Book Memoir Reader (2 shots).
+		m214.ActiveTab = tui.TabDesk
+		m214.OpenMemoirReader()
+		if bk214 := eng214.QueryLifeBook("en"); len(bk214.Chapters) > 1 {
+			m214.BookChapterIdx = len(bk214.Chapters) - 1
+		}
+		add100x30("d_v0214_book_memoir", "v0.21.4 Memoir Reader")
+		m214.ShowMemoirReader = false
+
+		// 100e: 5-Tier Family Tree Modal (2 shots).
+		m214.OpenFamilyTreeModal(false)
+		m214.FamilyTreeTab = 0
+		m214.FamilyTreeCursor = 2
+		add100x30("e_v0214_family_tree", "v0.21.4 Family Tree")
+		m214.ShowFamilyTreeModal = false
+
+		// 100f: Bucket List Modal (2 shots).
+		m214.OpenBucketListModal(false)
+		m214.BucketListCursor = 1
+		add100x30("f_v0214_bucket_list", "v0.21.4 Bucket List")
+		m214.ShowBucketListModal = false
+
+		// 100g: Civil Litigation Docket Modal (2 shots).
+		m214.CivilRetainCounsel = true
+		m214.OpenCivilCourtModal()
+		m214.CrimeCursor = 1
+		add100x30("g_v0214_civil_court", "v0.21.4 Civil Court")
+		m214.ShowCrimeModal = false
+
+		// 100h: End of Life & Succession Screen (2 shots).
+		act214.Alive = false
+		pc214.DeathCauseKey = modern.DeathCauseCardiovascular
+		_ = kernel.SetComponent(act214, eng214.Components, modern.CompPerson, pc214)
+		m214.ShowEndScreen = true
+		m214.EndHeirCursor = 0
+		add100x30("h_v0214_end_screen", "v0.21.4 End Screen")
+		m214.ShowEndScreen = false
+	}
+
 	return shots, nil
 }
 
