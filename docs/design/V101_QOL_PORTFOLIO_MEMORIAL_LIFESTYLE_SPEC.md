@@ -1,7 +1,7 @@
-# Worldline `v1.0.1` Technical Specification: Portfolio Controls, Configurable Auto-Invest, Deceased Contact Causes & Direct Lifestyle Picker
+# Worldline Post-GA QoL Technical Specification: Portfolio Controls, Configurable Auto-Invest, Deceased Contact Causes & Direct Lifestyle Picker
 
-- **Status:** Planned (`v1.0.1` — Post-GA QoL Patch)
-- **Target Release:** `v1.0.1` (`Portfolio Controls, Configurable Auto-Invest, Deceased Contact Causes & Direct Lifestyle Picker`)
+- **Status:** Planned (`v1.0.3` — Post-GA QoL Patch; re-sequenced behind `v1.0.1` Golden/SQLite Foundation & `v1.0.2` TUI UI-Kit Unification)
+- **Target Release:** `v1.0.3` (`QoL Upgrades, Vital Causality Inspector & v1.0.0 Dead Hooks` — originally drafted under `V101` identifier)
 - **Codebase Anchors:**
   - `internal/tui/{model,items_view,settings_modal,views_v01b,drawer,desk,modals}.go`
   - `internal/config/config.go`

@@ -1,7 +1,7 @@
-# Worldline Performance, Memory, Startup & SQLite Persistence Specification (`v1.0.3`)
+# Worldline Performance, Memory, Startup & SQLite Persistence Specification (`v1.0.1`)
 
-- **Status:** Audited (`2026-12-14`) & Scheduled for `v1.0.3` (`Performance, SQLite Timeline Persistence & Golden Save Migration`)
-- **Target Release:** `v1.0.3`
+- **Status:** Audited (`2026-12-14`) & Promoted to `v1.0.1` (`Golden Saves, Performance & SQLite Persistence`) — *prerequisite before any simulation or UI schema changes*
+- **Target Release:** `v1.0.1` (Companion: [`GOLDEN_SAVE_MIGRATION_SPEC.md`](GOLDEN_SAVE_MIGRATION_SPEC.md))
 - **Primary Packages:** `cmd/worldline`, `internal/tui`, `internal/storage`, `internal/kernel`, `internal/sim`, `internal/domain/modern`, `internal/systems/*`, `packs`
 - **Hard Invariants:**
   - Zero regressions in bit-exact PRNG determinism (`go test -race -count=5 ./internal/sim -run TestDeterminism`).

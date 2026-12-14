@@ -1,6 +1,6 @@
-# Worldline Accessibility & Cross-Terminal Compatibility Audit (Backlog #5)
+# Worldline Accessibility & Cross-Terminal Compatibility Audit (`v1.0.2`)
 
-- **Status:** Audited (`2026-12-14`) & Tracked in [`ROADMAP.md`](../architecture/ROADMAP.md) §5 Deferred Backlog #5 *(Lower Priority — aligns naturally with TUI UI-Kit unification)*
+- **Status:** Audited (`2026-12-14`) & Promoted from Backlog #5 into `v1.0.2` alongside [`TUI_UI_KIT_UNIFICATION_SPEC.md`](TUI_UI_KIT_UNIFICATION_SPEC.md)
 - **Primary Packages:** `cmd/worldline`, `internal/config`, `internal/tui`, `packs/core/locale`, `docs/design/VISUAL_GUIDELINES.md`
 - **Pinned Terminal Stack (`go.mod`):** `bubbletea v1.3.11`, `lipgloss v1.1.1`, `termenv v0.16.0`
 

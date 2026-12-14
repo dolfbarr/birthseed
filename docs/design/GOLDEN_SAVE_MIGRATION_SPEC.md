@@ -1,9 +1,9 @@
-# Worldline Golden Save Migration & Forward/Backward Compatibility Specification (`v1.0.3`)
+# Worldline Golden Save Migration & Forward/Backward Compatibility Specification (`v1.0.1`)
 
-- **Status:** Audited (`2026-12-14`) & Scheduled for `v1.0.3` (`Performance, SQLite Timeline Persistence & Golden Save Migration`)
+- **Status:** Audited (`2026-12-14`) & Promoted to `v1.0.1` (`Golden Saves, Performance & SQLite Persistence`) — *must freeze canonical `v1.0.0` fixtures first before any `v1.0.2+` sim/UI changes*
 - **Baseline Commit:** `v1.0.0` GA (`e0e81f612a926d13968d83f51b4a237af24929cf`, tag `v1.0.0` `f7085d9ca8424cb189cf643b1009bdd3c5bc1ba8`; `main` schema unchanged at `e01746a`)
 - **Primary Packages:** `internal/kernel`, `internal/domain/modern`, `internal/sim`, `internal/storage`, `internal/config`, `tools/gen_golden`, `testdata/golden/v1.0.0`
-- **Core Rule:** Freeze canonical `v1.0.0` golden fixtures **before** any `v1.0.1+` simulation/UI changes land, and never regenerate golden binaries automatically inside `go test`.
+- **Core Rule:** Freeze canonical `v1.0.0` golden fixtures **before** any `v1.0.2+` simulation/UI changes land, and never regenerate golden binaries automatically inside `go test`.
 
 ---
 
