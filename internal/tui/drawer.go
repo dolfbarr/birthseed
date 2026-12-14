@@ -10,6 +10,7 @@ import (
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
+	"worldline/internal/tui/kit"
 )
 
 // InspectKind discriminates typed targets rendered by the cross-tab [i] Inspect Drawer.
@@ -129,18 +130,14 @@ func (m *Model) RenderInspectDrawerDocked(width, height int) string {
 
 // RenderInspectDrawerOverlay renders the centered Inspect Drawer overlay for Compact (80x24) viewports.
 func (m *Model) RenderInspectDrawerOverlay(width, height int) string {
-	boxW := minInt(width-4, 72)
-	innerW := maxInt(boxW-6, 24)
-	innerH := maxInt(height-6, 10)
+	fm := kit.ComputeModalFrame(width, height, 72, 72)
+	innerW := fm.InnerW
+	innerH := maxInt(fm.MaxBodyH-2, 10)
 	lines, maxOff := m.buildInspectDrawerLines(innerW, innerH)
-	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
-	modalW := lipgloss.Width(modal)
-	modalH := lipgloss.Height(modal)
-	boxX := maxInt((width-modalW)/2, 0)
-	boxY := maxInt((height-modalH)/2, 0)
+	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
 	paneH := maxInt(innerH-4, 2)
-	m.registerPaneRect("inspect_drawer", boxX+3, boxY+5, boxX+2+innerW, boxY+4+paneH, maxOff)
-	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal), width, height)
+	m.registerPaneRect("inspect_drawer", startX, startY+3, minInt(startX+innerW-1, width-1), minInt(startY+3+paneH-1, height-1), maxOff)
+	return m.Theme.ClampFrame(placed, width, height)
 }
 
 func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
@@ -149,7 +146,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 	header := []string{
 		m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.drawer.title"), innerW)),
 		m.Theme.Badge.Render(TruncateTail(target.Title, innerW, m.Theme.ASCII)),
-		m.Theme.Rule.Render(m.Theme.RuleLine(innerW)),
+		m.Theme.RuleLine(innerW),
 	}
 	footerLine := m.Theme.Muted.Render(TruncateTail(m.tr("ui.drawer.close"), innerW, m.Theme.ASCII))
 
@@ -236,7 +233,12 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					kv("Dividend", "Дивиденд", fmt.Sprintf("%s (%.1f%%)", m.formatMoney(eq.QuarterlyDividend, eq.Currency), eq.DividendYieldPct))
 				}
 				volFmt := "σ %.1f%% · β %.2f"
-				kv("Vol · β", "Риск · β", fmt.Sprintf(volFmt, eq.Volatility*100.0, eq.Beta))
+				volKey := "Vol · β"
+				if m.Theme.ASCII {
+					volFmt = "sd %.1f%% | b %.2f"
+					volKey = "Vol | b"
+				}
+				kv(volKey, "Риск/β", fmt.Sprintf(volFmt, eq.Volatility*100.0, eq.Beta))
 				kv("Owned", "В портфеле", fmt.Sprintf("%.1f (%s)", float64(eq.OwnedMillis)/1000.0, m.formatMoney(ownedVal, eq.Currency)))
 				body = append(body, m.Theme.Value.Render(TruncateTail(RenderSparkline(eq.History, minInt(contentW, 20), m.Theme.ASCII), contentW, m.Theme.ASCII)))
 				break
@@ -557,7 +559,11 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				if p.Compatibility > 0 && p.IsRomanticEligible {
 					compStr := fmt.Sprintf("%.0f%%", p.Compatibility)
 					if p.CompatUncertainty > 0.5 {
-						compStr += fmt.Sprintf(" (±%.0f)", p.CompatUncertainty)
+						pmSym := "±"
+						if m.Theme.ASCII {
+							pmSym = "+/-"
+						}
+						compStr += fmt.Sprintf(" (%s%.0f)", pmSym, p.CompatUncertainty)
 					}
 					if p.CompatTierText != "" {
 						compStr += " · " + p.CompatTierText

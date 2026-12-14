@@ -29,10 +29,8 @@ func (m *Model) handleRetirementModalKey(key string) (tea.Model, tea.Cmd) {
 	rv := m.Engine.QueryRetirement(m.Lang)
 	ru := m.Lang == "ru"
 	switch key {
-	case "esc", "q":
-		m.ShowRetirementModal = false
-		m.RetirementNotice = ""
-		return m, m.maybeResumeAutoPlay()
+	case "esc":
+		return m, m.closeModal("retirement")
 	case "tab":
 		m.MinimizeActiveModal()
 		return m, nil
@@ -137,7 +135,7 @@ func (m *Model) RenderRetirementModal(width, height int) string {
 	var hits []hitSpec
 
 	lines := []string{
-		joinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
+		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
 		m.Theme.RuleLine(innerW),
 	}
 	minW := ansi.StringWidth(minBtn)
@@ -305,7 +303,7 @@ func (m *Model) RenderRetirementModal(width, height int) string {
 	addBarBtn(btnW, wSt, "w")
 
 	leftBar := strings.Join(barParts, " ")
-	lines = append(lines, FitWidth(joinLeftRight(leftBar, m.Theme.Muted.Render(btnEsc), innerW), innerW))
+	lines = append(lines, FitWidth(m.Theme.JoinLeftRight(leftBar, m.Theme.Muted.Render(btnEsc), innerW), innerW))
 	xw := ansi.StringWidth(btnEsc)
 	hits = append(hits, hitSpec{
 		relX: maxInt(innerW-xw, 0), relY: btnY, w: xw,

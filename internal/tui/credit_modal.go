@@ -264,7 +264,7 @@ func (m *Model) RenderCreditModal(width, height int) string {
 	var hits []hitSpec
 
 	lines := []string{
-		joinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
+		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
 		m.Theme.RuleLine(innerW),
 	}
 	minW := ansi.StringWidth(minBtn)
@@ -294,20 +294,23 @@ func (m *Model) RenderCreditModal(width, height int) string {
 		lines = append(lines, m.Theme.Value.Render(FitWidth(sbHead, innerW)))
 		ltvRatio := ch.SBLOCLTVPct / 100.0
 		tone := "positive"
+		ltvTag := pickLang(ru, "[OK]", "[ОК]")
 		if ch.SBLOCLTVPct >= 70.0 {
 			tone = "negative"
+			ltvTag = pickLang(ru, "[CALL!]", "[СБРОС!]")
 		} else if ch.SBLOCLTVPct >= 45.0 {
 			tone = "warning"
+			ltvTag = pickLang(ru, "[WARN]", "[ВНИМ]")
 		}
-		barW := minInt(maxInt(innerW-38, 8), 20)
+		barW := minInt(maxInt(innerW-44, 8), 18)
 		if compact {
-			barW = minInt(maxInt(innerW-38, 6), 12)
+			barW = minInt(maxInt(innerW-44, 6), 10)
 		}
 		bar := RenderMeter(ltvRatio, barW, m.Theme, tone)
 		ltvLine := fmt.Sprintf(pickLang(ru,
-			"LTV %.1f%% [%s] 50%% Draw · Call 70%%",
-			"Долг/залог %.1f%% [%s] 50%% · Сброс 70%%"),
-			ch.SBLOCLTVPct, bar)
+			"LTV %.1f%% %s [%s] 50%% Draw · Call 70%%",
+			"Долг/залог %.1f%% %s [%s] 50%% · Сброс 70%%"),
+			ch.SBLOCLTVPct, ltvTag, bar)
 		lines = append(lines, ClampLine(ltvLine, innerW))
 	} else {
 		sbHint := fmt.Sprintf(pickLang(ru,
@@ -503,7 +506,7 @@ func (m *Model) RenderCreditModal(width, height int) string {
 		addActTo(btn2RelY, &barStrs2, &bx2, bkBtn, m.Theme.Warning, "b")
 	}
 	leftBar2 := strings.Join(barStrs2, btnSep)
-	lines = append(lines, FitWidth(joinLeftRight(leftBar2, m.Theme.Muted.Render(closeBtn), innerW), innerW))
+	lines = append(lines, FitWidth(m.Theme.JoinLeftRight(leftBar2, m.Theme.Muted.Render(closeBtn), innerW), innerW))
 	cw := ansi.StringWidth(closeBtn)
 	hits = append(hits, hitSpec{
 		relX: maxInt(innerW-cw, 0), relY: btn2RelY, w: cw,

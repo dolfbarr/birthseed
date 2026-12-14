@@ -82,10 +82,8 @@ func (m *Model) handleWeddingModalKey(key string) (tea.Model, tea.Cmd) {
 	m.WeddingTierIdx = clampInt(m.WeddingTierIdx, 0, len(weddingTierOrder)-1)
 
 	switch key {
-	case "esc", "q":
-		m.ShowWeddingModal = false
-		m.WeddingNotice = ""
-		return m, m.maybeResumeAutoPlay()
+	case "esc":
+		return m, m.closeModal("wedding")
 	case "tab":
 		m.MinimizeActiveModal()
 		return m, nil
@@ -328,30 +326,29 @@ func (m *Model) RenderWeddingModal(width, height int) string {
 	paneRelY := len(lines)
 	lines = append(lines, strings.Split(paneRendered, "\n")...)
 	lines = append(lines, m.Theme.RuleLine(innerW))
-	if m.WeddingNotice != "" {
-		lines = append(lines, WrapStyledLines(m.WeddingNotice, innerW, m.Theme.Warning)...)
-	} else {
-		applyBtn := pickLang(ru, "[Enter: Confirm]", "[Enter: Подтвердить]")
-		closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-		rightBtns := applyBtn + " " + closeBtn
-		footRelY := len(lines)
-		footTxt := TruncateTail(pickLang(ru, "Up/Down Row · Left/Right Option · Tab Min", "Вверх/Вниз · Влево/Вправо · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
-		lines = append(lines, joinLeftRightOpt(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(applyBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW, m.Theme.ASCII))
-		rw := ansi.StringWidth(rightBtns)
-		aw := ansi.StringWidth(applyBtn)
-		cw := ansi.StringWidth(closeBtn)
-		rightX := maxInt(innerW-rw, 0)
-		hits = append(hits,
-			hitSpec{
-				relX: rightX, relY: footRelY, w: aw,
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleWeddingModalKey("enter"); return cmd },
-			},
-			hitSpec{
-				relX: rightX + aw + 1, relY: footRelY, w: cw,
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleWeddingModalKey("esc"); return cmd },
-			},
-		)
+	if banner := m.renderNoticeBanner(m.WeddingNotice, innerW); banner != "" {
+		lines = append(lines, banner)
 	}
+	applyBtn := pickLang(ru, "[Enter: Confirm]", "[Enter: Подтвердить]")
+	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	rightBtns := applyBtn + " " + closeBtn
+	footRelY := len(lines)
+	footTxt := TruncateTail(pickLang(ru, "Up/Down Row · Left/Right Option · Tab Min", "Вверх/Вниз · Влево/Вправо · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
+	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(applyBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW))
+	rw := ansi.StringWidth(rightBtns)
+	aw := ansi.StringWidth(applyBtn)
+	cw := ansi.StringWidth(closeBtn)
+	rightX := maxInt(innerW-rw, 0)
+	hits = append(hits,
+		hitSpec{
+			relX: rightX, relY: footRelY, w: aw,
+			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleWeddingModalKey("enter"); return cmd },
+		},
+		hitSpec{
+			relX: rightX + aw + 1, relY: footRelY, w: cw,
+			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleWeddingModalKey("esc"); return cmd },
+		},
+	)
 
 	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
 	modal := modalStyle.Render(strings.Join(lines, "\n"))
@@ -411,9 +408,8 @@ func (m *Model) OpenTravelModal(targetISO string) {
 func (m *Model) handleTravelModalKey(key string) (tea.Model, tea.Cmd) {
 	ru := m.Lang == "ru"
 	if m.Engine == nil {
-		if key == "esc" || key == "q" {
-			m.ShowTravelModal = false
-			return m, m.maybeResumeAutoPlay()
+		if key == "esc" {
+			return m, m.closeModal("travel")
 		}
 		return m, nil
 	}
@@ -427,10 +423,8 @@ func (m *Model) handleTravelModalKey(key string) (tea.Model, tea.Cmd) {
 	m.TravelCompIdx = clampInt(m.TravelCompIdx, 0, len(travelCompOrder)-1)
 
 	switch key {
-	case "esc", "q":
-		m.ShowTravelModal = false
-		m.TravelNotice = ""
-		return m, m.maybeResumeAutoPlay()
+	case "esc":
+		return m, m.closeModal("travel")
 	case "tab":
 		m.MinimizeActiveModal()
 		return m, nil
@@ -665,30 +659,29 @@ func (m *Model) RenderTravelModal(width, height int) string {
 	paneRelY := len(lines)
 	lines = append(lines, strings.Split(paneRendered, "\n")...)
 	lines = append(lines, m.Theme.RuleLine(innerW))
-	if m.TravelNotice != "" {
-		lines = append(lines, WrapStyledLines(m.TravelNotice, innerW, m.Theme.Warning)...)
-	} else {
-		applyBtn := pickLang(ru, "[Enter: Book Trip]", "[Enter: Поехать]")
-		closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-		rightBtns := applyBtn + " " + closeBtn
-		footRelY := len(lines)
-		footTxt := TruncateTail(pickLang(ru, "Up/Down Dest · Left/Right Style · [/] Group · Tab Min", "Вверх/Вниз · Влево/Вправо Стиль · [/] Группа · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
-		lines = append(lines, joinLeftRightOpt(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(applyBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW, m.Theme.ASCII))
-		rw := ansi.StringWidth(rightBtns)
-		aw := ansi.StringWidth(applyBtn)
-		cw := ansi.StringWidth(closeBtn)
-		rightX := maxInt(innerW-rw, 0)
-		hits = append(hits,
-			hitSpec{
-				relX: rightX, relY: footRelY, w: aw,
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleTravelModalKey("enter"); return cmd },
-			},
-			hitSpec{
-				relX: rightX + aw + 1, relY: footRelY, w: cw,
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleTravelModalKey("esc"); return cmd },
-			},
-		)
+	if banner := m.renderNoticeBanner(m.TravelNotice, innerW); banner != "" {
+		lines = append(lines, banner)
 	}
+	applyBtn := pickLang(ru, "[Enter: Book Trip]", "[Enter: Поехать]")
+	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	rightBtns := applyBtn + " " + closeBtn
+	footRelY := len(lines)
+	footTxt := TruncateTail(pickLang(ru, "Up/Down Dest · Left/Right Style · [/] Group · Tab Min", "Вверх/Вниз · Влево/Вправо Стиль · [/] Группа · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
+	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(applyBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW))
+	rw := ansi.StringWidth(rightBtns)
+	aw := ansi.StringWidth(applyBtn)
+	cw := ansi.StringWidth(closeBtn)
+	rightX := maxInt(innerW-rw, 0)
+	hits = append(hits,
+		hitSpec{
+			relX: rightX, relY: footRelY, w: aw,
+			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleTravelModalKey("enter"); return cmd },
+		},
+		hitSpec{
+			relX: rightX + aw + 1, relY: footRelY, w: cw,
+			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleTravelModalKey("esc"); return cmd },
+		},
+	)
 
 	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
 	modal := modalStyle.Render(strings.Join(lines, "\n"))

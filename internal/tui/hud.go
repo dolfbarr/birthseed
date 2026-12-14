@@ -50,7 +50,11 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		playBtnRaw = fmt.Sprintf("[%s%s]", playGlyph, playTxt)
 	}
 	if compact {
-		playBtnRaw = fmt.Sprintf("[%s]", strings.TrimRight(playGlyph, " "))
+		if m.IconMode == IconNerd {
+			playBtnRaw = fmt.Sprintf("[%s]", playGlyph)
+		} else {
+			playBtnRaw = fmt.Sprintf("[%s]", strings.TrimRight(playGlyph, " "))
+		}
 	}
 	playBtn := playStyle.Render(playBtnRaw)
 
@@ -134,29 +138,29 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	cashLbl := m.tr("hud.cash")
 	nwLbl := m.tr("ui.hud.net_worth")
 
-	hpStyle := m.Theme.Positive
+	hpStyle, hpTag := m.Theme.Positive, ""
 	if hud.Health < 40 {
-		hpStyle = m.Theme.Negative
+		hpStyle, hpTag = m.Theme.Negative, "!"
 	} else if hud.Health < 65 {
-		hpStyle = m.Theme.Warning
+		hpStyle, hpTag = m.Theme.Warning, "~"
 	}
-	stStyle := m.Theme.Positive
+	stStyle, stTag := m.Theme.Positive, ""
 	if hud.Stress >= 75 {
-		stStyle = m.Theme.Negative
+		stStyle, stTag = m.Theme.Negative, "!"
 	} else if hud.Stress >= 50 {
-		stStyle = m.Theme.Warning
+		stStyle, stTag = m.Theme.Warning, "~"
 	}
-	repStyle := m.Theme.Value
+	repStyle, repTag := m.Theme.Value, ""
 	if hud.Reputation >= 30 {
 		repStyle = m.Theme.Positive
 	} else if hud.Reputation < -10 {
-		repStyle = m.Theme.Negative
+		repStyle, repTag = m.Theme.Negative, "!"
 	}
-	eduStyle := m.Theme.Value
+	eduStyle, eduTag := m.Theme.Value, ""
 	if hud.Education >= 70 {
 		eduStyle = m.Theme.Positive
 	} else if hud.Education < 30 {
-		eduStyle = m.Theme.Warning
+		eduStyle, eduTag = m.Theme.Warning, "~"
 	}
 	repPct := (hud.Reputation + 100.0) / 2.0
 
@@ -170,19 +174,22 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		onClick  func(*Model) tea.Cmd
 	}
 	var pills []pillSpec
+	addPill := func(rendered string, priority int, compact string, style lipgloss.Style, hasStyle bool, onClick func(*Model) tea.Cmd) {
+		pills = append(pills, pillSpec{
+			rendered: rendered,
+			rawW:     ansi.StringWidth(rendered),
+			priority: priority,
+			compact:  compact,
+			style:    style,
+			hasStyle: hasStyle,
+			onClick:  onClick,
+		})
+	}
 	if len(m.MinimizedModals) > 0 {
 		pausedRaw := fmt.Sprintf("[%s: %d]", m.tr("ui.dock.paused_badge"), len(m.MinimizedModals))
-		pills = append(pills, pillSpec{
-			rendered: m.Theme.Warning.Render(pausedRaw),
-			rawW:     ansi.StringWidth(pausedRaw),
-			priority: 3,
-			compact:  fmt.Sprintf("[%d]", len(m.MinimizedModals)),
-			style:    m.Theme.Warning,
-			hasStyle: true,
-			onClick: func(mod *Model) tea.Cmd {
-				mod.ReopenMinimizedModal(0)
-				return nil
-			},
+		addPill(m.Theme.Warning.Render(pausedRaw), 3, fmt.Sprintf("[%d]", len(m.MinimizedModals)), m.Theme.Warning, true, func(mod *Model) tea.Cmd {
+			mod.ReopenMinimizedModal(0)
+			return nil
 		})
 	}
 	compactAuto := width < 96
@@ -192,27 +199,20 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		if compactAuto {
 			autoRaw = m.tr("ui.hud.auto_pause_compact")
 		}
-		pills = append(pills, pillSpec{
-			rendered: m.Theme.Warning.Render(autoRaw),
-			rawW:     ansi.StringWidth(autoRaw),
-			priority: 3,
-			compact:  m.tr("ui.hud.auto_pause_compact"),
-			style:    m.Theme.Warning,
-			hasStyle: true,
-			onClick: func(mod *Model) tea.Cmd {
-				if mod.Engine != nil && mod.Engine.State != nil && len(mod.Engine.State.PendingInterrupts) > 0 {
-					mod.Playing = false
-					mod.ShowInterrupt = true
-					mod.InterruptCursor = 0
-					return nil
-				}
-				return mod.ResumeAutopilotFromPause()
-			},
+		addPill(m.Theme.Warning.Render(autoRaw), 3, m.tr("ui.hud.auto_pause_compact"), m.Theme.Warning, true, func(mod *Model) tea.Cmd {
+			if mod.Engine != nil && mod.Engine.State != nil && len(mod.Engine.State.PendingInterrupts) > 0 {
+				mod.Playing = false
+				mod.ShowInterrupt = true
+				mod.InterruptCursor = 0
+				mod.clearHits()
+				return nil
+			}
+			return mod.ResumeAutopilotFromPause()
 		})
 	case hud.AutopilotEnabled:
 		autoRaw := m.tr("ui.hud.auto_pers")
 		if compactAuto {
-			autoRaw = m.tr("ui.hud.auto_compact")
+			autoRaw = m.tr("ui.hud.auto_on_compact")
 		} else {
 			switch modern.NormalizeAutopilotPreset(hud.AutopilotPreset) {
 			case modern.AutopilotPresetPersonality:
@@ -226,182 +226,101 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 				autoRaw = m.tr("ui.hud.auto_underworld")
 			}
 		}
-		pills = append(pills, pillSpec{
-			rendered: m.Theme.Positive.Render(autoRaw),
-			rawW:     ansi.StringWidth(autoRaw),
-			priority: 3,
-			compact:  m.tr("ui.hud.auto_compact"),
-			style:    m.Theme.Positive,
-			hasStyle: true,
-			onClick:  func(mod *Model) tea.Cmd { return mod.ToggleAutopilot() },
-		})
+		addPill(m.Theme.Positive.Render(autoRaw), 3, m.tr("ui.hud.auto_on_compact"), m.Theme.Positive, true, func(mod *Model) tea.Cmd { return mod.ToggleAutopilot() })
 	default:
 		autoRaw := m.tr("ui.hud.auto_off")
 		if compactAuto {
-			autoRaw = m.tr("ui.hud.auto_compact")
+			autoRaw = m.tr("ui.hud.auto_off_compact")
 		}
-		pills = append(pills, pillSpec{
-			rendered: m.Theme.Muted.Render(autoRaw),
-			rawW:     ansi.StringWidth(autoRaw),
-			priority: 2,
-			compact:  m.tr("ui.hud.auto_compact"),
-			style:    m.Theme.Muted,
-			hasStyle: true,
-			onClick:  func(mod *Model) tea.Cmd { return mod.ToggleAutopilot() },
-		})
+		addPill(m.Theme.Muted.Render(autoRaw), 2, m.tr("ui.hud.auto_off_compact"), m.Theme.Muted, true, func(mod *Model) tea.Cmd { return mod.ToggleAutopilot() })
 	}
 	if m.IsSandboxMode() {
 		sbRaw := pickLang(ru, "[Sandbox]", "[Песочница]")
-		pills = append(pills, pillSpec{
-			rendered: m.Theme.Muted.Render(sbRaw),
-			rawW:     ansi.StringWidth(sbRaw),
-			priority: 0,
-			compact:  pickLang(ru, "[SB]", "[Пс.]"),
-			style:    m.Theme.Muted,
-			hasStyle: true,
-		})
+		addPill(m.Theme.Muted.Render(sbRaw), 0, pickLang(ru, "[SB]", "[Пс.]"), m.Theme.Muted, true, nil)
 	}
 	if len(m.DecisionQueue) > 0 {
 		qRaw := fmt.Sprintf("[%s: %d]", pickLang(ru, "Queue", "Очередь"), len(m.DecisionQueue))
-		pills = append(pills, pillSpec{
-			rendered: m.Theme.Badge.Render(qRaw),
-			rawW:     ansi.StringWidth(qRaw),
-			priority: 1,
-			compact:  fmt.Sprintf("[%s:%d]", pickLang(ru, "Q", "О"), len(m.DecisionQueue)),
-			style:    m.Theme.Badge,
-			hasStyle: true,
+		addPill(m.Theme.Badge.Render(qRaw), 1, fmt.Sprintf("[%s:%d]", pickLang(ru, "Q", "О"), len(m.DecisionQueue)), m.Theme.Badge, true, func(mod *Model) tea.Cmd {
+			mod.ActiveTab = TabDesk
+			mod.FocusedPaneIdx = 0
+			mod.clearHits()
+			mod.SetToast(pickLang(mod.Lang == "ru", "Planned Queue: press [X] or click a row to cancel.", "Очередь решений: нажмите [X] или кликните строку для отмены."), ToastInfo)
+			return nil
 		})
 	}
 	if hud.PendingInterrupts > 0 {
 		pillTxt := fmt.Sprintf("! %d", hud.PendingInterrupts)
-		rend := m.Theme.Critical.Render(pillTxt)
-		pills = append(pills, pillSpec{
-			rendered: rend,
-			rawW:     ansi.StringWidth(rend),
-			priority: 4,
-			onClick: func(mod *Model) tea.Cmd {
-				mod.Playing = false
-				mod.ShowInterrupt = true
-				mod.InterruptCursor = 0
-				return nil
-			},
+		addPill(m.Theme.Critical.Render(pillTxt), 4, "", m.Theme.Critical, false, func(mod *Model) tea.Cmd {
+			mod.Playing = false
+			mod.ShowInterrupt = true
+			mod.InterruptCursor = 0
+			mod.clearHits()
+			return nil
 		})
 	}
 	if hud.ChronicBurnout {
 		t := m.tr("ui.status.burnout")
-		pills = append(pills, pillSpec{
-			rendered: m.Theme.Warning.Render(t),
-			rawW:     ansi.StringWidth(t),
-			priority: 1,
-			compact:  pickLang(ru, "BURN", "ВЫГ."),
-			style:    m.Theme.Warning,
-			hasStyle: true,
-		})
+		addPill(m.Theme.Warning.Render(t), 1, pickLang(ru, "BURN", "ВЫГ."), m.Theme.Warning, true, nil)
 	}
 	if hud.EmergencyHousing {
 		t := m.tr("ui.status.emergency")
-		pills = append(pills, pillSpec{
-			rendered: m.Theme.Critical.Render(t),
-			rawW:     ansi.StringWidth(t),
-			priority: 3,
-			compact:  pickLang(ru, "EMRG", "ЧП"),
-			style:    m.Theme.Critical,
-			hasStyle: true,
-		})
+		addPill(m.Theme.Critical.Render(t), 3, pickLang(ru, "EMRG", "ЧП"), m.Theme.Critical, true, nil)
 	}
 	if hud.WelfareActive {
 		t := m.tr("ui.career.welfare")
-		pills = append(pills, pillSpec{
-			rendered: m.Theme.Positive.Render(t),
-			rawW:     ansi.StringWidth(t),
-			priority: 1,
-			compact:  pickLang(ru, "WLFR", "ПОС."),
-			style:    m.Theme.Positive,
-			hasStyle: true,
-		})
+		addPill(m.Theme.Positive.Render(t), 1, pickLang(ru, "WLFR", "ПОС."), m.Theme.Positive, true, nil)
 	}
 	if hud.Bankrupt {
 		t := m.tr("ui.status.bankrupt")
-		pills = append(pills, pillSpec{
-			rendered: m.Theme.Warning.Render(t),
-			rawW:     ansi.StringWidth(t),
-			priority: 1,
-			compact:  pickLang(ru, "BNKR", "БАНКР"),
-			style:    m.Theme.Warning,
-			hasStyle: true,
-		})
+		addPill(m.Theme.Warning.Render(t), 1, pickLang(ru, "BNKR", "БАНКР"), m.Theme.Warning, true, nil)
 	}
 	openCrime := func(mod *Model) tea.Cmd { mod.OpenCrimeModal(); return nil }
 	switch hud.LegalStatus {
 	case modern.LegalStatusIncarcerated:
-		t := m.tr("ui.status.incarcerated")
-		rend := m.Theme.Critical.Render(t)
-		pills = append(pills, pillSpec{rendered: rend, rawW: ansi.StringWidth(rend), priority: 3, onClick: openCrime})
+		addPill(m.Theme.Critical.Render(m.tr("ui.status.incarcerated")), 3, "", m.Theme.Critical, false, openCrime)
 	case modern.LegalStatusArrested:
-		t := m.tr("modern.legal.arrested")
-		rend := m.Theme.Critical.Render(t)
-		pills = append(pills, pillSpec{rendered: rend, rawW: ansi.StringWidth(rend), priority: 3, onClick: openCrime})
+		addPill(m.Theme.Critical.Render(m.tr("modern.legal.arrested")), 3, "", m.Theme.Critical, false, openCrime)
 	case modern.LegalStatusFugitive:
-		t := m.tr("modern.legal.fugitive")
-		rend := m.Theme.Critical.Render(t)
-		pills = append(pills, pillSpec{rendered: rend, rawW: ansi.StringWidth(rend), priority: 3, onClick: openCrime})
+		addPill(m.Theme.Critical.Render(m.tr("modern.legal.fugitive")), 3, "", m.Theme.Critical, false, openCrime)
 	case modern.LegalStatusParole:
 		t := fmt.Sprintf("%s %d%s", m.tr("modern.legal.parole"), maxInt(hud.ParoleMonthsLeft, 0), pickLang(ru, "m", "м"))
-		pills = append(pills, pillSpec{rendered: m.Theme.Warning.Render(t), rawW: ansi.StringWidth(t), priority: 2, onClick: openCrime})
+		addPill(m.Theme.Warning.Render(t), 2, "", m.Theme.Warning, false, openCrime)
 	case modern.LegalStatusIndicted:
-		t := m.tr("ui.status.indicted")
-		rend := m.Theme.Critical.Render(t)
-		pills = append(pills, pillSpec{rendered: rend, rawW: ansi.StringWidth(rend), priority: 3, onClick: openCrime})
+		addPill(m.Theme.Critical.Render(m.tr("ui.status.indicted")), 3, "", m.Theme.Critical, false, openCrime)
 	case modern.LegalStatusUnderAudit:
-		t := m.tr("ui.status.audit")
-		pills = append(pills, pillSpec{rendered: m.Theme.Warning.Render(t), rawW: ansi.StringWidth(t), priority: 2, onClick: openCrime})
+		addPill(m.Theme.Warning.Render(m.tr("ui.status.audit")), 2, "", m.Theme.Warning, false, openCrime)
 	}
 	if hud.IllicitHeat >= 35 {
 		ht := fmt.Sprintf("%s %.0f%%", pickLang(ru, "Heat", "Розыск"), hud.IllicitHeat)
-		pills = append(pills, pillSpec{rendered: m.Theme.Warning.Render(ht), rawW: ansi.StringWidth(ht), priority: 1, onClick: openCrime})
+		addPill(m.Theme.Warning.Render(ht), 1, "", m.Theme.Warning, false, openCrime)
 	}
 	if hud.InWitnessProtection {
 		wt := pickLang(ru, "WITSEC", "Защита")
-		pills = append(pills, pillSpec{rendered: m.Theme.Positive.Render(wt), rawW: ansi.StringWidth(wt), priority: 2, onClick: openCrime})
+		addPill(m.Theme.Positive.Render(wt), 2, "", m.Theme.Positive, false, openCrime)
 	} else if hud.WiretapPct >= 50 {
 		wt := fmt.Sprintf("%s %d%%", pickLang(ru, "Wire", "Прослушка"), hud.WiretapPct)
-		pills = append(pills, pillSpec{rendered: m.Theme.Critical.Render(wt), rawW: ansi.StringWidth(wt), priority: 2, onClick: openCrime})
+		addPill(m.Theme.Critical.Render(wt), 2, "", m.Theme.Critical, false, openCrime)
 	}
 	openCivic := func(mod *Model) tea.Cmd { mod.OpenCivicModal(); return nil }
 	if hud.CivicRung > 0 && hud.CivicTitleText != "" {
 		cPill := fmt.Sprintf("%s %.0f%%", hud.CivicTitleText, hud.CivicApproval)
-		pills = append(pills, pillSpec{rendered: m.Theme.Positive.Render(cPill), rawW: ansi.StringWidth(cPill), priority: 1, compact: fmt.Sprintf("R%d", hud.CivicRung), style: m.Theme.Positive, hasStyle: true, onClick: openCivic})
+		addPill(m.Theme.Positive.Render(cPill), 1, fmt.Sprintf("R%d", hud.CivicRung), m.Theme.Positive, true, openCivic)
 	} else if hud.CivicCampaignActive {
 		cPill := pickLang(ru, "Running", "Выборы")
-		pills = append(pills, pillSpec{rendered: m.Theme.Badge.Render(cPill), rawW: ansi.StringWidth(cPill), priority: 1, onClick: openCivic})
+		addPill(m.Theme.Badge.Render(cPill), 1, "", m.Theme.Badge, false, openCivic)
 	}
 	if hud.ActiveDisasterKind != "" && hud.ActiveDisasterMonthsLeft > 0 {
 		dt := m.trParams("ui.hud.disaster_pill", map[string]kernel.ParamValue{
 			"Kind":   kernel.RefParam(kernel.NewTextRef("modern.hazard."+hud.ActiveDisasterKind, nil)),
 			"Months": kernel.IntParam(int64(hud.ActiveDisasterMonthsLeft)),
 		})
-		pills = append(pills, pillSpec{
-			rendered: m.Theme.Critical.Render(dt),
-			rawW:     ansi.StringWidth(dt),
-			priority: 2,
-			compact:  pickLang(ru, "HAZ", "ЧС"),
-			style:    m.Theme.Critical,
-			hasStyle: true,
-		})
+		addPill(m.Theme.Critical.Render(dt), 2, pickLang(ru, "HAZ", "ЧС"), m.Theme.Critical, true, nil)
 	}
 	if hud.ClimateTPSMonthsLeft > 0 {
 		tp := m.trParams("ui.hud.tps_pill", map[string]kernel.ParamValue{
 			"Months": kernel.IntParam(int64(hud.ClimateTPSMonthsLeft)),
 		})
-		pills = append(pills, pillSpec{
-			rendered: m.Theme.Positive.Render(tp),
-			rawW:     ansi.StringWidth(tp),
-			priority: 1,
-			compact:  fmt.Sprintf(pickLang(ru, "TPS%d", "ВЗ%d"), hud.ClimateTPSMonthsLeft),
-			style:    m.Theme.Positive,
-			hasStyle: true,
-			onClick:  func(mod *Model) tea.Cmd { mod.OpenMobilityModal(""); return nil },
-		})
+		addPill(m.Theme.Positive.Render(tp), 1, fmt.Sprintf(pickLang(ru, "TPS%d", "ВЗ%d"), hud.ClimateTPSMonthsLeft), m.Theme.Positive, true, func(mod *Model) tea.Cmd { mod.OpenMobilityModal(""); return nil })
 	}
 	renderRightPills := func() (string, int) {
 		pillRendered := make([]string, len(pills))
@@ -424,24 +343,24 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		var parts []string
 		if withCoreGauges {
 			parts = append(parts,
-				fmt.Sprintf("%s%s %s %.0f", m.Icons.Health, m.Theme.Label.Render(hpS), hpStyle.Render(RenderGauge4(hud.Health, m.Theme.ASCII)), hud.Health),
-				fmt.Sprintf("%s%s %s %.0f", m.Icons.Stress, m.Theme.Label.Render(stS), stStyle.Render(RenderGauge4(hud.Stress, m.Theme.ASCII)), hud.Stress),
+				fmt.Sprintf("%s%s %s %.0f%s", m.Icons.Health, m.Theme.Label.Render(hpS), hpStyle.Render(RenderGauge4(hud.Health, m.Theme.ASCII)), hud.Health, hpTag),
+				fmt.Sprintf("%s%s %s %.0f%s", m.Icons.Stress, m.Theme.Label.Render(stS), stStyle.Render(RenderGauge4(hud.Stress, m.Theme.ASCII)), hud.Stress, stTag),
 			)
 		} else {
 			parts = append(parts,
-				fmt.Sprintf("%s %s", m.Theme.Label.Render(hpS), hpStyle.Render(fmt.Sprintf("%.0f", hud.Health))),
-				fmt.Sprintf("%s %s", m.Theme.Label.Render(stS), stStyle.Render(fmt.Sprintf("%.0f", hud.Stress))),
+				fmt.Sprintf("%s %s", m.Theme.Label.Render(hpS), hpStyle.Render(fmt.Sprintf("%.0f%s", hud.Health, hpTag))),
+				fmt.Sprintf("%s %s", m.Theme.Label.Render(stS), stStyle.Render(fmt.Sprintf("%.0f%s", hud.Stress, stTag))),
 			)
 		}
 		if withAllGauges {
 			parts = append(parts,
-				fmt.Sprintf("%s%s %s %.0f", m.Icons.Education, m.Theme.Label.Render(eduS), eduStyle.Render(RenderGauge4(hud.Education, m.Theme.ASCII)), hud.Education),
-				fmt.Sprintf("%s%s %s %.0f", m.Icons.Reputation, m.Theme.Label.Render(repS), repStyle.Render(RenderGauge4(repPct, m.Theme.ASCII)), hud.Reputation),
+				fmt.Sprintf("%s%s %s %.0f%s", m.Icons.Education, m.Theme.Label.Render(eduS), eduStyle.Render(RenderGauge4(hud.Education, m.Theme.ASCII)), hud.Education, eduTag),
+				fmt.Sprintf("%s%s %s %.0f%s", m.Icons.Reputation, m.Theme.Label.Render(repS), repStyle.Render(RenderGauge4(repPct, m.Theme.ASCII)), hud.Reputation, repTag),
 			)
 		} else {
 			parts = append(parts,
-				fmt.Sprintf("%s %s", m.Theme.Label.Render(eduS), eduStyle.Render(fmt.Sprintf("%.0f", hud.Education))),
-				fmt.Sprintf("%s %s", m.Theme.Label.Render(repS), repStyle.Render(fmt.Sprintf("%.0f", hud.Reputation))),
+				fmt.Sprintf("%s %s", m.Theme.Label.Render(eduS), eduStyle.Render(fmt.Sprintf("%.0f%s", hud.Education, eduTag))),
+				fmt.Sprintf("%s %s", m.Theme.Label.Render(repS), repStyle.Render(fmt.Sprintf("%.0f%s", hud.Reputation, repTag))),
 			)
 		}
 		parts = append(parts, fmt.Sprintf("%s%s %s", m.Icons.Cash, m.Theme.Label.Render(cashS), m.Theme.Value.Render(moneyStr)))
@@ -454,12 +373,12 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	buildCompactLine2 := func(hpS, stS string, includeRep bool, cashLblTxt, nwLblTxt string) string {
 		eduShort := pickLang(ru, "Edu", "Обр.")
 		parts2 := []string{
-			fmt.Sprintf("%s %s", m.Theme.Label.Render(hpS), hpStyle.Render(fmt.Sprintf("%.0f", hud.Health))),
-			fmt.Sprintf("%s %s", m.Theme.Label.Render(stS), stStyle.Render(fmt.Sprintf("%.0f", hud.Stress))),
-			fmt.Sprintf("%s %s", m.Theme.Label.Render(eduShort), eduStyle.Render(fmt.Sprintf("%.0f", hud.Education))),
+			fmt.Sprintf("%s %s", m.Theme.Label.Render(hpS), hpStyle.Render(fmt.Sprintf("%.0f%s", hud.Health, hpTag))),
+			fmt.Sprintf("%s %s", m.Theme.Label.Render(stS), stStyle.Render(fmt.Sprintf("%.0f%s", hud.Stress, stTag))),
+			fmt.Sprintf("%s %s", m.Theme.Label.Render(eduShort), eduStyle.Render(fmt.Sprintf("%.0f%s", hud.Education, eduTag))),
 		}
 		if includeRep {
-			parts2 = append(parts2, fmt.Sprintf("%s %s", m.Theme.Label.Render(repLbl), repStyle.Render(fmt.Sprintf("%.0f", hud.Reputation))))
+			parts2 = append(parts2, fmt.Sprintf("%s %s", m.Theme.Label.Render(repLbl), repStyle.Render(fmt.Sprintf("%.0f%s", hud.Reputation, repTag))))
 		}
 		cashSeg := m.Theme.Value.Render(moneyStr)
 		if cashLblTxt != "" {
@@ -534,7 +453,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 			for i := range pills {
 				if pills[i].priority == maxPri && pills[i].compact != "" && pills[i].hasStyle {
 					pills[i].rendered = pills[i].style.Render(pills[i].compact)
-					pills[i].rawW = ansi.StringWidth(pills[i].compact)
+					pills[i].rawW = ansi.StringWidth(pills[i].rendered)
 					pills[i].compact = ""
 					changed = true
 				}
@@ -604,18 +523,16 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		settingsRaw = m.tr("ui.settings.nav_btn_compact")
 	}
 	right3 := m.Theme.Badge.Render(actionsRaw) + " " + m.Theme.Muted.Render(settingsRaw)
-	line3 := joinLeftRight(tabStrip, right3, width)
+	line3 := m.Theme.JoinLeftRight(tabStrip, right3, width)
 	actW := ansi.StringWidth(actionsRaw)
 	setW := ansi.StringWidth(settingsRaw)
 	right3W := actW + 1 + setW
 	if r3x := width - right3W; r3x >= 0 {
 		m.addHit(r3x, 2, r3x+actW-1, 2, func(mod *Model) tea.Cmd {
-			mod.Playing = false
 			mod.OpenActionsHub()
 			return nil
 		})
 		m.addHit(r3x+actW+1, 2, minInt(r3x+actW+setW, width-1), 2, func(mod *Model) tea.Cmd {
-			mod.Playing = false
 			mod.OpenSettingsModal()
 			return nil
 		})
@@ -634,10 +551,6 @@ func (m *Model) tr(key string) string {
 
 func (m *Model) trParams(key string, params map[string]kernel.ParamValue) string {
 	return m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef(key, params))
-}
-
-func joinLeftRight(left, right string, width int) string {
-	return joinLeftRightOpt(left, right, width, false)
 }
 
 func joinLeftRightOpt(left, right string, width int, ascii bool) string {

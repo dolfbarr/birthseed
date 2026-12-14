@@ -118,10 +118,8 @@ func (m *Model) handleFamilyPlanModalKey(key string) (tea.Model, tea.Cmd) {
 	m.FamilyPlanModalCursor = clampInt(m.FamilyPlanModalCursor, 0, familyPlanModalRowCount-1)
 
 	switch key {
-	case "esc", "q":
-		m.ShowFamilyPlanModal = false
-		m.FamilyPlanNotice = ""
-		return m, nil
+	case "esc":
+		return m, m.closeModal("family_plan")
 	case "tab":
 		m.MinimizeActiveModal()
 		return m, nil
@@ -141,7 +139,7 @@ func (m *Model) handleFamilyPlanModalKey(key string) (tea.Model, tea.Cmd) {
 		m.cycleFamilyPlanOption(1)
 		m.FamilyPlanNotice = ""
 		return m, nil
-	case "enter", " ", "space":
+	case "enter":
 		if m.Engine == nil {
 			return m, nil
 		}
@@ -384,30 +382,29 @@ func (m *Model) RenderFamilyPlanModal(width, height int) string {
 	paneRelY := len(lines)
 	lines = append(lines, strings.Split(paneRendered, "\n")...)
 	lines = append(lines, m.Theme.RuleLine(innerW))
-	if m.FamilyPlanNotice != "" {
-		lines = append(lines, WrapStyledLines(m.FamilyPlanNotice, innerW, m.Theme.Warning)...)
-	} else {
-		applyBtn := pickLang(ru, "[Enter: Select]", "[Enter: Выбрать]")
-		closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-		rightBtns := applyBtn + " " + closeBtn
-		footRelY := len(lines)
-		footTxt := TruncateTail(pickLang(ru, "Up/Down Row · Left/Right Cycle · Tab Min", "Вверх/Вниз · Влево/Вправо · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
-		lines = append(lines, joinLeftRightOpt(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(applyBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW, m.Theme.ASCII))
-		rw := ansi.StringWidth(rightBtns)
-		aw := ansi.StringWidth(applyBtn)
-		cw := ansi.StringWidth(closeBtn)
-		rightX := maxInt(innerW-rw, 0)
-		hits = append(hits,
-			hitSpec{
-				relX: rightX, relY: footRelY, w: aw,
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleFamilyPlanModalKey("enter"); return cmd },
-			},
-			hitSpec{
-				relX: rightX + aw + 1, relY: footRelY, w: cw,
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleFamilyPlanModalKey("esc"); return cmd },
-			},
-		)
+	if banner := m.renderNoticeBanner(m.FamilyPlanNotice, innerW); banner != "" {
+		lines = append(lines, banner)
 	}
+	applyBtn := pickLang(ru, "[Enter: Select]", "[Enter: Выбрать]")
+	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	rightBtns := applyBtn + " " + closeBtn
+	footRelY := len(lines)
+	footTxt := TruncateTail(pickLang(ru, "Up/Down Row · Left/Right Cycle · Tab Min", "Вверх/Вниз · Влево/Вправо · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
+	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(applyBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW))
+	rw := ansi.StringWidth(rightBtns)
+	aw := ansi.StringWidth(applyBtn)
+	cw := ansi.StringWidth(closeBtn)
+	rightX := maxInt(innerW-rw, 0)
+	hits = append(hits,
+		hitSpec{
+			relX: rightX, relY: footRelY, w: aw,
+			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleFamilyPlanModalKey("enter"); return cmd },
+		},
+		hitSpec{
+			relX: rightX + aw + 1, relY: footRelY, w: cw,
+			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleFamilyPlanModalKey("esc"); return cmd },
+		},
+	)
 
 	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
 	modal := modalStyle.Render(strings.Join(lines, "\n"))

@@ -6,6 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-14
+
+### Added
+- **Standalone UI-Kit Package (`internal/tui/kit`) & `depguard` Boundary (`.golangci.yml`)**:
+  - Extracted reusable TUI infrastructure into `internal/tui/kit` (strictly restricted by `depguard` to Go stdlib and Charmbracelet): unified `Modal`, `ModalStack`, `MinimizedDock`, responsive frame helpers (`ComputeModalFrame`, `RenderModalBox`, `ModalShell`), 2-column `SplitPane`, `ActionBar`, `TabStrip`, `SettingRow`, typed non-destructive `Toast`/`RenderToastBanner`, `ScrollTracker.EnsureCursorVisible`, and `SanitizeASCIIFrame`/`HasNonASCIIChrome`.
+- **Accessibility, Terminal Compatibility & Mouse Toggle (`cmd/worldline`, `internal/config`, `internal/tui`, `packs`)**:
+  - Added `--color-mode` (`default`, `colorblind_okabe_ito`, `high_contrast`), `--theme` (`auto`, `dark`, `light`), `--no-mouse`, matching persisted `config.yaml` fields (`color_mode`, `color_polarity`, `mouse_enabled`) at Schema v2, and appended Settings rows `14`–`16` (`ColorMode`, `ColorPolarity`, live `MouseEnabled` `tea.DisableMouse`/`EnableMouseCellMotion`).
+  - Added non-TTY startup pre-flight validation pointing redirected invocations to `--headless-sim`/`--sim-batch`, Foot `TERM=foot*` TrueColor detection, calibrated `NO_COLOR` styling without `Faint`, and 7 non-color cues (`[Auto+]`/`[Auto-]` EN & `[Авт+]`/`[Авт-]` RU, Life Book `Good`/`Bad` bullets, HUD Line 2 `!`/`~`, Macro Inflation `!`/`v`/`~`, `MeterBandTag` & SBLOC LTV state tags, `(x)` disabled action buttons, and independent Cashflow per-KPI cues/styles).
+
+### Changed
+- **Unified Modal Z-Order, Focus, & Keyboard Navigation (`internal/tui`, `internal/sim`, `docs/design/VISUAL_GUIDELINES.md`)**:
+  - Unified `RenderFrame`, `Update`, and `handleWheel` through canonical `ModalStack` order (`modal_stack.go`) with inter-frame hitbox clearing on modal/tab transitions (`clearHits`), non-destructive toast banners above footer action buttons across 15 modals, non-suppressed bottom status toast visibility across `80x24` and `120x36`, scrollable `HelpOverlay` at `80x24`, and reconciled documentation in [VISUAL_GUIDELINES.md](docs/design/VISUAL_GUIDELINES.md).
+  - Replaced premature single-key `q` exits with 2-step `q` confirmation on Launch/Main/End screens, guarded `Alt+q` via `msg.Alt`, removed bare `q` dismissal from 17 modals, removed `Space` immediate-execute from 6 modals (`Estate`, `FamilyPlan`, `Identity`, `Dispute`, `JobSearch`, `Mobility`), wired `Ctrl+L` inside modals, `Mobility` `1`/`2` sub-tab keys, `[`/`]` secondary pane focus cycling, `[X]`/`[Backspace]` decision queue cancellation, `[N]` compact news toggle, `[Ctrl+G]` Global Search, `[Alt+A]` secondary Autopilot shortcut, and `[K]` shortcut on `sys:fork_timeline`.
+
+### Fixed
+- **TUI Hitboxes, Wheel Scrolling, ЙЦУКЕН Parity & ASCII Chrome Purity (`internal/tui`)**:
+  - Fixed HUD Line 2 right-pill `rawW` width measurements, wired `[Queue: N]` HUD click handler, preserved compact Nerd Font trailing spaces, removed premature `Playing = false` on background clicks, and restored `maybeResumeAutoPlay()` on `Estate`, `FamilyPlan`, `Autopilot`, `Settings`, `JournalGraph`, and `GlobalSearch` closes.
+  - Fixed `GlobalSearch` footer 3-button hitbox separation and 0-match `Enter` auto-play resume; migrated Store Catalog onto `RenderScrollablePane("items_catalog")`; fixed wheel-vs-cursor snap fight (`EnsureCursorVisible`), `Pro Markets` single active cursor (`MarketsFocusBonds`), `Selected` precedence over `Locked` rows, `cashflow_out` compact `Y1` hitbox, `ActionsHub` Windows `Space`/`Ctrl+H`/SGR mouse-fragment paste filtering, Cyrillic `ж`/`э`/`ё` mappings, double-rendered `RuleLine` styling, `EndScreen.RestartNewLife()` state resets, and `--ascii` Chrome sanitization.
+
 ## [1.0.1] - 2026-12-14
 
 ### Added

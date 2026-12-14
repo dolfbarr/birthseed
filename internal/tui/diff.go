@@ -12,6 +12,7 @@ import (
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 	"worldline/internal/storage"
+	"worldline/internal/tui/kit"
 )
 
 // OpenTimelineDiff opens the 2-Branch Visual Timeline Diff modal (Sandbox mode only).
@@ -177,7 +178,7 @@ func (m *Model) resolveTimelineDiff() (sim.TimelineDiffDTO, error) {
 
 func (m *Model) handleDiffModalKey(key string) (tea.Model, tea.Cmd) {
 	switch key {
-	case "esc", "d", "q":
+	case "esc", "d":
 		m.ShowDiff = false
 		return m, m.maybeResumeAutoPlay()
 	case "m":
@@ -205,7 +206,7 @@ func (m *Model) handleDiffModalKey(key string) (tea.Model, tea.Cmd) {
 
 func (m *Model) handleLifeReviewModalKey(key string) (tea.Model, tea.Cmd) {
 	switch key {
-	case "esc", "e", "q":
+	case "esc", "e":
 		m.ShowLifeReview = false
 		m.LifeReviewScroll = 0
 		return m, m.maybeResumeAutoPlay()
@@ -233,15 +234,9 @@ func (m *Model) handleLifeReviewModalKey(key string) (tea.Model, tea.Cmd) {
 // Common-Tick USD vs [M] Latest Heads toggle, Actor/Macro metric deltas, and Only-in-A / Only-in-B entities.
 func (m *Model) RenderTimelineDiffModal(width, height int) string {
 	m.clearHits()
-	boxW := minInt(width-4, 114)
-	if boxW < 70 {
-		boxW = width - 2
-	}
-	innerW := boxW - 6
-	maxContentH := height - 6
-	if maxContentH < 14 {
-		maxContentH = 14
-	}
+	fm := kit.ComputeModalFrame(width, height, 114, 78)
+	innerW := fm.InnerW
+	maxContentH := maxInt(fm.MaxBodyH-2, 12)
 
 	diff, err := m.resolveTimelineDiff()
 	if err != nil {
@@ -252,8 +247,8 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 			"",
 			m.Theme.Footer.Render(m.tr("ui.diff.footer")),
 		}
-		modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(errLines, "\n"))
-		return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal), width, height)
+		placed, _, _, _, _ := kit.RenderModalBox(strings.Join(errLines, "\n"), fm, width, height, false, m.Theme)
+		return m.Theme.ClampFrame(placed, width, height)
 	}
 
 	modeText := m.tr("ui.diff.mode_common")
@@ -270,7 +265,7 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 
 	ctxA := fmt.Sprintf("A: %s (t=%d · %s) — %s", diff.BranchAName, diff.ComparedTickA, diff.ComparedDateA, diff.ContextA)
 	ctxB := fmt.Sprintf("B: %s (t=%d · %s) — %s", diff.BranchBName, diff.ComparedTickB, diff.ComparedDateB, diff.ContextB)
-	rule := m.Theme.Rule.Render(m.Theme.RuleLine(innerW))
+	rule := m.Theme.RuleLine(innerW)
 
 	pinnedTop := []string{headerLine}
 	pinnedTop = append(pinnedTop, WrapStyledLines(ctxA, innerW, m.Theme.Value)...)
@@ -342,9 +337,12 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 		macroLines = append(macroLines, strings.Split(tbl, "\n")...)
 	}
 
-	topLeft := lipgloss.NewStyle().Width(leftW).Render(strings.Join(metricLines, "\n"))
-	topRight := lipgloss.NewStyle().Width(rightW).Render(strings.Join(macroLines, "\n"))
-	topBlock := lipgloss.JoinHorizontal(lipgloss.Top, topLeft, "  ", topRight)
+	topBlock := kit.RenderSplitPane(metricLines, macroLines, kit.SplitMetrics{
+		Stacked: false,
+		LeftW:   leftW,
+		RightW:  rightW,
+		Gutter:  2,
+	}, m.Theme)
 
 	// Bottom split: Only in A vs Only in B (50/50 split).
 	halfW := (contentW - 2) / 2
@@ -368,11 +366,14 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 		}
 	}
 
-	botLeft := lipgloss.NewStyle().Width(halfW).Render(strings.Join(onlyALines, "\n"))
-	botRight := lipgloss.NewStyle().Width(rightHalfW).Render(strings.Join(onlyBLines, "\n"))
-	botBlock := lipgloss.JoinHorizontal(lipgloss.Top, botLeft, "  ", botRight)
+	botBlock := kit.RenderSplitPane(onlyALines, onlyBLines, kit.SplitMetrics{
+		Stacked: false,
+		LeftW:   halfW,
+		RightW:  rightHalfW,
+		Gutter:  2,
+	}, m.Theme)
 
-	contentRule := m.Theme.Rule.Render(m.Theme.RuleLine(contentW))
+	contentRule := m.Theme.RuleLine(contentW)
 	scrollContent := append(strings.Split(topBlock, "\n"), contentRule)
 	scrollContent = append(scrollContent, strings.Split(botBlock, "\n")...)
 
@@ -396,13 +397,10 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 	allLines = append(allLines, strings.Split(paneRendered, "\n")...)
 	allLines = append(allLines, "", m.Theme.Footer.Render(TruncateTail(m.tr("ui.diff.footer"), innerW, m.Theme.ASCII)))
 
-	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(allLines, "\n"))
-	modalW := lipgloss.Width(modal)
-	modalH := lipgloss.Height(modal)
-	startX := maxInt((width-modalW)/2, 0) + 3
-	paneY := maxInt((height-modalH)/2, 0) + 2 + len(pinnedTop)
-	m.registerPaneRect("timeline_diff", startX, paneY, startX+innerW-1, paneY+maxInt(paneH-1, 0), maxOff)
-	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal), width, height)
+	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(allLines, "\n"), fm, width, height, false, m.Theme)
+	paneY := startY + len(pinnedTop)
+	m.registerPaneRect("timeline_diff", startX, paneY, minInt(startX+innerW-1, width-1), minInt(paneY+maxInt(paneH-1, 0), height-1), maxOff)
+	return m.Theme.ClampFrame(placed, width, height)
 }
 
 // RenderLifeReviewModal renders the styled native Lipgloss Life Dossier overlay backed by sim.LifeReviewView
@@ -410,23 +408,17 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 func (m *Model) RenderLifeReviewModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	compact := width < 96 || height <= 25
-	boxW := minInt(width-4, 102)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 78)
-		padV, padX = 0, 1
-	}
-	innerW := maxInt(boxW-2-2*padX, 40)
-	maxBodyLines := maxInt(height-6-2*padV, 8)
+	reviewFM := kit.ComputeModalFrame(width, height, 102, 78)
+	innerW := reviewFM.InnerW
+	maxBodyLines := maxInt(reviewFM.MaxBodyH-2, 8)
 
-	rule := m.Theme.Rule.Render(m.Theme.RuleLine(innerW))
+	rule := m.Theme.RuleLine(innerW)
 	thinChar := "·"
 	if m.Theme.ASCII {
 		thinChar = "."
 	}
 	contentW := maxInt(innerW-2, 36)
-	contentRule := m.Theme.Rule.Render(m.Theme.RuleLine(contentW))
+	contentRule := m.Theme.RuleLine(contentW)
 	thinRule := m.Theme.Rule.Render(strings.Repeat(thinChar, contentW))
 
 	view, err := m.Engine.BuildLifeReviewView(m.Lang)
@@ -702,22 +694,13 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 	if maxOff > 0 {
 		scrollInfo = fmt.Sprintf("  (%d/%d)", m.LifeReviewScroll+1, maxOff+1)
 	}
-	lines = append(lines, rule, joinLeftRightOpt(m.Theme.Footer.Render(m.tr("ui.review.footer")), m.Theme.Muted.Render(scrollInfo), innerW, m.Theme.ASCII))
+	lines = append(lines, rule, m.Theme.JoinLeftRight(m.Theme.Footer.Render(m.tr("ui.review.footer")), m.Theme.Muted.Render(scrollInfo), innerW))
 
-	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
-	modal := modalStyle.Render(strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-
-	modalH := lipgloss.Height(modal)
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-	m.registerPaneRect("life_dossier", startX, startY+2, startX+innerW-1, startY+2+maxInt(maxBodyLines-1, 0), maxOff)
+	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), reviewFM, width, height, false, m.Theme)
+	m.registerPaneRect("life_dossier", startX, startY+2, minInt(startX+innerW-1, width-1), minInt(startY+2+maxInt(maxBodyLines-1, 0), height-1), maxOff)
 	cw := ansi.StringWidth(closeBtn)
 	m.addHit(startX+maxInt(innerW-cw, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
-		mod.ShowLifeReview = false
-		mod.LifeReviewScroll = 0
-		return mod.maybeResumeAutoPlay()
+		return mod.closeModal("life_review")
 	})
-	return ClampFrame(placed, width, height)
+	return m.Theme.ClampFrame(placed, width, height)
 }

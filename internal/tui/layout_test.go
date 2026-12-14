@@ -377,10 +377,14 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
-	// Cyrillic 'й' -> 'q' quits cleanly.
+	// Cyrillic 'й' -> 'q' triggers 2-step quit confirmation and confirms on second press.
+	m.Update(keyRune('й'))
+	if m.Quitting || !m.QuitConfirmPending {
+		t.Fatalf("expected 1st Cyrillic 'й' to arm quit confirmation, quitting=%v pending=%v", m.Quitting, m.QuitConfirmPending)
+	}
 	m.Update(keyRune('й'))
 	if !m.Quitting || m.View() != "" {
-		t.Fatal("expected Cyrillic 'й' to quit cleanly")
+		t.Fatal("expected 2nd Cyrillic 'й' to quit cleanly")
 	}
 }
 

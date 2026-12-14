@@ -3290,7 +3290,7 @@ func provideSystemActions(e *Engine, lang string, _ ActionHubContext) []ActionSp
 			Title:       pick("Fork Alternate Timeline (Sandbox)", "Создать ветку времени (Песочница)"),
 			Subtitle:    pick("Branch history to test alternate life choices", "Разветвить историю для проверки другого пути"),
 			Keywords:    "fork branch timeline multiverse sandbox ветка время развилка песочница",
-			Shortcut:    "[F]",
+			Shortcut:    "[K]",
 			IntentID:    "fork_timeline",
 			SandboxOnly: true,
 		},

@@ -5,12 +5,24 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 	"worldline/internal/tui"
+	"worldline/internal/tui/kit"
 )
+
+func assertFrameAndASCII(t *testing.T, label, frame string, w, h int, ascii bool) {
+	t.Helper()
+	assertFrameGeometry(t, label, frame, w, h)
+	if ascii {
+		if bad, ch := kit.HasNonASCIIChrome(frame); bad {
+			t.Fatalf("[%s] leaked non-ASCII chrome rune %q (%U) in --ascii mode:\n%s", label, ch, ch, ansi.Strip(frame))
+		}
+	}
+}
 
 func buildPopulatedV0214ViewportEngine(t *testing.T, seed uint64) *sim.Engine {
 	t.Helper()
@@ -185,9 +197,9 @@ func TestV0214FullViewportMatrix(t *testing.T) {
 				m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
 				m.ShowLaunchFork = true
 				m.LaunchMode = modern.LaunchModeRandomBirth
-				assertFrameGeometry(t, fmt.Sprintf("launch_random/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h)
+				assertFrameAndASCII(t, fmt.Sprintf("launch_random/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 				m.LaunchMode = modern.LaunchModeCustomBirth
-				assertFrameGeometry(t, fmt.Sprintf("launch_custom/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h)
+				assertFrameAndASCII(t, fmt.Sprintf("launch_custom/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 			}
 			m.ShowLaunchFork = false
 			m.Playing = false
@@ -200,47 +212,47 @@ func TestV0214FullViewportMatrix(t *testing.T) {
 					m.ActiveTab = tab
 					if tab == tui.TabMarkets {
 						m.ProMarketsMode = false
-						assertFrameGeometry(t, fmt.Sprintf("tab_markets_easy/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h)
+						assertFrameAndASCII(t, fmt.Sprintf("tab_markets_easy/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 						m.ProMarketsMode = true
 					}
-					assertFrameGeometry(t, fmt.Sprintf("tab_%d/%s/%s/%s", int(tab), lang, modeName, vp.name), m.View(), vp.w, vp.h)
+					assertFrameAndASCII(t, fmt.Sprintf("tab_%d/%s/%s/%s", int(tab), lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 				}
 
 				m.ActiveTab = tui.TabDesk
 				m.ShowDrawer = true
-				assertFrameGeometry(t, fmt.Sprintf("drawer/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h)
+				assertFrameAndASCII(t, fmt.Sprintf("drawer/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 				m.ShowDrawer = false
 
 				m.OpenActionsHub()
 				for cat := 0; cat < 3; cat++ {
 					m.HubCategoryIdx = cat
-					assertFrameGeometry(t, fmt.Sprintf("actions_hub_c%d/%s/%s/%s", cat, lang, modeName, vp.name), m.View(), vp.w, vp.h)
+					assertFrameAndASCII(t, fmt.Sprintf("actions_hub_c%d/%s/%s/%s", cat, lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 				}
 				m.ShowActionsHub = false
 
 				m.OpenFamilyTreeModal(false)
 				m.FamilyTreeTab = 0
-				assertFrameGeometry(t, fmt.Sprintf("family_tree_0/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h)
+				assertFrameAndASCII(t, fmt.Sprintf("family_tree_0/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 				m.FamilyTreeTab = 1
-				assertFrameGeometry(t, fmt.Sprintf("family_tree_1/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h)
+				assertFrameAndASCII(t, fmt.Sprintf("family_tree_1/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 				m.ShowFamilyTreeModal = false
 
 				m.OpenBucketListModal(false)
-				assertFrameGeometry(t, fmt.Sprintf("bucket_list/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h)
+				assertFrameAndASCII(t, fmt.Sprintf("bucket_list/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 				m.ShowBucketListModal = false
 
 				m.OpenCivilCourtModal()
-				assertFrameGeometry(t, fmt.Sprintf("civil_court/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h)
+				assertFrameAndASCII(t, fmt.Sprintf("civil_court/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 				m.ShowCrimeModal = false
 				m.CrimeTab = 0
 
 				m.ActiveTab = tui.TabDesk
 				m.ShowBookMode = true
-				assertFrameGeometry(t, fmt.Sprintf("book_mode/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h)
+				assertFrameAndASCII(t, fmt.Sprintf("book_mode/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 				m.ShowBookMode = false
 
 				m.OpenMemoirReader()
-				assertFrameGeometry(t, fmt.Sprintf("memoir_reader/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h)
+				assertFrameAndASCII(t, fmt.Sprintf("memoir_reader/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 				m.ShowMemoirReader = false
 			}
 
@@ -253,7 +265,7 @@ func TestV0214FullViewportMatrix(t *testing.T) {
 			m.ShowEndScreen = true
 			for _, vp := range viewports {
 				m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
-				assertFrameGeometry(t, fmt.Sprintf("end_screen/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h)
+				assertFrameAndASCII(t, fmt.Sprintf("end_screen/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 			}
 			m.ShowEndScreen = false
 		}

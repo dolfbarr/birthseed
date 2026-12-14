@@ -13,6 +13,7 @@ import (
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 	"worldline/internal/sim/wire"
+	"worldline/internal/tui/kit"
 )
 
 // RenderTooSmallGate renders the fullscreen guard whenever terminal dimensions are below 80x24.
@@ -56,7 +57,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		worldBadge = fmt.Sprintf("%d стран · %d гор.", sum.TotalCountries, sum.TotalCities)
 	}
 	lines := []string{
-		joinLeftRight(
+		m.Theme.JoinLeftRight(
 			m.Theme.Brand.Render("WORLDLINE")+"  "+m.Theme.PanelTitle.Render(m.tr("ui.launch.title")),
 			m.Theme.Muted.Render(worldBadge),
 			innerW,
@@ -127,7 +128,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 			if len(parts) > 0 {
 				right = pickLang(ru, "Top: ", "Топ: ") + strings.Join(parts, ", ")
 			}
-			row := FitWidth(joinLeftRight(left, right, innerW), innerW)
+			row := FitWidth(m.Theme.JoinLeftRight(left, right, innerW), innerW)
 			relY := len(lines)
 			if r.Key == activeKey {
 				lines = append(lines, m.Theme.Selected.Render(row))
@@ -155,7 +156,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 					fmt.Sprintf("Найдено: %d", len(matches)))
 			}
 		}
-		lines = append(lines, joinLeftRight(
+		lines = append(lines, m.Theme.JoinLeftRight(
 			m.Theme.PanelTitle.Render(m.tr("ui.launch.city_label")+":"),
 			m.Theme.Muted.Render(rightMeta),
 			innerW,
@@ -215,7 +216,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 				if innerW < 76 {
 					right = fmt.Sprintf("%s%s %s", wageTxt, perMo, tag)
 				}
-				row := FitWidth(joinLeftRight(left, right, innerW), innerW)
+				row := FitWidth(m.Theme.JoinLeftRight(left, right, innerW), innerW)
 				relY := len(lines)
 				if i == m.LaunchCityCursor {
 					lines = append(lines, m.Theme.Selected.Render(row))
@@ -357,8 +358,8 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 	}
 
 	hud := m.cachedHUD()
-	boxW := minInt(width-6, 82)
-	innerW := boxW - 6
+	fm := kit.ComputeModalFrame(width, height, 82, 78)
+	innerW := fm.InnerW
 	ruleChar := "─"
 	if m.Theme.ASCII {
 		ruleChar = "-"
@@ -370,7 +371,7 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 	}
 	minBtn := m.tr("ui.dock.minimize_btn")
 	lines := []string{
-		joinLeftRight(
+		m.Theme.JoinLeftRight(
 			m.Theme.PanelTitle.Render(m.tr("ui.opp_modal.title"))+" "+m.Theme.Muted.Render("["+badgeTxt+"]"),
 			m.Theme.Badge.Render(minBtn),
 			innerW,
@@ -409,10 +410,10 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 		row := FitWidth(fmt.Sprintf("%s[%d] %s%s", prefix, i+1, ch.Label, lockTag), innerW)
 		sub := FitWidth("      "+ch.Summary, innerW)
 		switch {
-		case !ch.Affordable:
-			lines = append(lines, m.Theme.Locked.Render(row), m.Theme.Muted.Render(sub))
 		case i == m.OppChoiceCursor:
 			lines = append(lines, m.Theme.Selected.Render(row), m.Theme.Value.Render(sub))
+		case !ch.Affordable:
+			lines = append(lines, m.Theme.Locked.Render(row), m.Theme.Muted.Render(sub))
 		default:
 			lines = append(lines, m.Theme.Value.Render(row), m.Theme.Muted.Render(sub))
 		}
@@ -433,13 +434,7 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 		lines = append(lines, m.Theme.Warning.Render(FitWidth(m.StatusMsg, innerW)))
 	}
 
-	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-
-	modalW := lipgloss.Width(modal)
-	modalH := strings.Count(modal, "\n") + 1
-	startX := maxInt((width-modalW)/2, 0) + 3
-	startY := maxInt((height-modalH)/2, 0) + 2
+	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
 	minW := ansi.StringWidth(minBtn)
 	m.addHit(startX+maxInt(innerW-minW, 0), startY, startX+innerW-1, startY, func(mod *Model) tea.Cmd {
 		mod.MinimizeActiveModal()
@@ -497,10 +492,10 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 		})
 	}
 	minBtn := m.tr("ui.dock.minimize_btn")
-	durPill := m.Theme.PillMuted.Padding(0, 1).Render(durText)
+	durPill := m.Theme.PillMuted.Render(durText)
 	headerRight := durPill + " " + m.Theme.Badge.Render(minBtn)
 	headerTitle := m.Theme.PanelTitle.Render(fmt.Sprintf("%s — %s", m.tr("ui.preview.title"), humanCommandTitle(prev.CommandType, ru)))
-	headerRow := joinLeftRight(headerTitle, headerRight, innerW)
+	headerRow := m.Theme.JoinLeftRight(headerTitle, headerRight, innerW)
 	headerRule := m.Theme.RuleLine(innerW)
 
 	confirmIcon := "✓ "
@@ -576,7 +571,8 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 		if prev.Odds == nil || prev.Odds.Deterministic {
 			meterW := clampInt(contentW/3, 10, 20)
 			meter := RenderMeter(1.0, meterW, m.Theme, "positive")
-			b = append(b, ClampLine(meter+"  "+m.Theme.Positive.Render(m.tr("ui.preview.deterministic")), contentW))
+			okTag := kit.MeterBandTag("positive", ru)
+			b = append(b, ClampLine(meter+" "+m.Theme.Positive.Render(okTag)+"  "+m.Theme.Positive.Render(m.tr("ui.preview.deterministic")), contentW))
 		} else {
 			finalOdds := prev.Odds.FinalOdds
 			tone := "negative"
@@ -591,9 +587,10 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 			}
 			meterW := clampInt(contentW/3, 10, 20)
 			meter := RenderMeter(finalOdds, meterW, m.Theme, tone)
+			bandTag := kit.MeterBandTag(tone, ru)
 			chanceStr := fmt.Sprintf("%s: %.0f%%", m.tr("ui.preview.odds_label"), finalOdds*100)
 			baseStr := fmt.Sprintf("(%s %.0f%%)", pickLang(ru, "base", "база"), prev.Odds.BaseRate*100)
-			b = append(b, ClampLine(pctStyle.Render(chanceStr)+"  "+meter+"  "+m.Theme.Muted.Render(baseStr), contentW))
+			b = append(b, ClampLine(pctStyle.Render(chanceStr)+"  "+meter+" "+pctStyle.Render(bandTag)+"  "+m.Theme.Muted.Render(baseStr), contentW))
 
 			var posFactors, negFactors []wire.OddsFactorDTO
 			for _, f := range prev.Odds.Factors {
@@ -671,9 +668,10 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 			}
 			rMeterW := clampInt(contentW/3, 10, 20)
 			rMeter := RenderMeter(riskPct, rMeterW, m.Theme, rTone)
+			rTag := kit.MeterBandTag(rTone, ru)
 			rLine := fmt.Sprintf("%s: %.0f%%", m.tr("ui.preview.risk_odds"), riskPct*100)
 			rBase := fmt.Sprintf("(%s %.0f%%)", pickLang(ru, "base", "база"), prev.RiskOdds.BaseRate*100)
-			b = append(b, "", ClampLine(rStyle.Render(rLine)+"  "+rMeter+"  "+m.Theme.Muted.Render(rBase), contentW))
+			b = append(b, "", ClampLine(rStyle.Render(rLine)+"  "+rMeter+" "+rStyle.Render(rTag)+"  "+m.Theme.Muted.Render(rBase), contentW))
 			for _, rf := range prev.RiskOdds.Factors {
 				if math.Abs(rf.Delta) < 0.005 {
 					continue
@@ -806,14 +804,14 @@ func (m *Model) RenderActionPreviewModal(prev wire.ActionPreviewDTO, width, heig
 // RenderInterruptModal renders the blocking Life Event decision dialog with wrapped text, real effects, and clickable options.
 func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height int) string {
 	m.clearHits()
-	boxW := minInt(width-6, 80)
-	innerW := boxW - 6
+	fm := kit.ComputeModalFrame(width, height, 80, 76)
+	innerW := fm.InnerW
 
 	title := m.Engine.RenderTextRef(m.Lang, intr.Title)
 	body := m.Engine.RenderTextRef(m.Lang, intr.Body)
 	minBtn := m.tr("ui.dock.minimize_btn")
 	lines := []string{
-		joinLeftRight(m.Theme.Critical.Render(m.tr("ui.interrupt.title")), m.Theme.Badge.Render(minBtn), innerW),
+		m.Theme.JoinLeftRight(m.Theme.Critical.Render(m.tr("ui.interrupt.title")), m.Theme.Badge.Render(minBtn), innerW),
 		"",
 		m.Theme.PanelTitle.Render(FitWidth(title, innerW)),
 	}
@@ -845,10 +843,10 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 		}
 		y1 := len(lines)
 		row := FitWidth(fmt.Sprintf("%s[%d] %s%s", prefix, i+1, m.Engine.RenderTextRef(m.Lang, ch.Label), lockTag), innerW)
-		if !selectable {
-			lines = append(lines, m.Theme.Locked.Render(row))
-		} else if i == m.InterruptCursor {
+		if i == m.InterruptCursor {
 			lines = append(lines, m.Theme.Selected.Render(row))
+		} else if !selectable {
+			lines = append(lines, m.Theme.Locked.Render(row))
 		} else {
 			lines = append(lines, m.Theme.Value.Render(row))
 		}
@@ -875,13 +873,7 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 		lines = append(lines, "", m.Theme.Warning.Render(FitWidth(m.StatusMsg, innerW)))
 	}
 	lines = append(lines, "", m.Theme.Footer.Render(FitWidth(m.tr("ui.interrupt.choose"), innerW)))
-	modal := m.Theme.IntrBox.Width(boxW).Render(strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-
-	modalW := lipgloss.Width(modal)
-	modalH := strings.Count(modal, "\n") + 1
-	startX := maxInt((width-modalW)/2, 0) + 3
-	startY := maxInt((height-modalH)/2, 0) + 2
+	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, true, m.Theme)
 	minW := ansi.StringWidth(minBtn)
 	m.addHit(startX+maxInt(innerW-minW, 0), startY, startX+innerW-1, startY, func(mod *Model) tea.Cmd {
 		mod.MinimizeActiveModal()

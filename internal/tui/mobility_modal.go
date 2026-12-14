@@ -142,9 +142,8 @@ func (m *Model) mobilityRowCount() int {
 func (m *Model) handleMobilityModalKey(key string) (tea.Model, tea.Cmd) {
 	ru := m.Lang == "ru"
 	if m.Engine == nil {
-		if key == "esc" || key == "q" {
-			m.ShowMobilityModal = false
-			return m, m.maybeResumeAutoPlay()
+		if key == "esc" {
+			return m, m.closeModal("mobility")
 		}
 		return m, nil
 	}
@@ -158,10 +157,8 @@ func (m *Model) handleMobilityModalKey(key string) (tea.Model, tea.Cmd) {
 	}
 
 	switch key {
-	case "esc", "q":
-		m.ShowMobilityModal = false
-		m.MobilityNotice = ""
-		return m, m.maybeResumeAutoPlay()
+	case "esc":
+		return m, m.closeModal("mobility")
 	case "tab":
 		m.MinimizeActiveModal()
 		return m, nil
@@ -177,6 +174,18 @@ func (m *Model) handleMobilityModalKey(key string) (tea.Model, tea.Cmd) {
 			m.MobilityNotice = ""
 		}
 		return m, nil
+	case "1":
+		m.MobilitySection = 0
+		m.MobilityCursor = 0
+		m.MobilityNotice = ""
+		m.setPaneOffset("mobility_modal_body", 0)
+		return m, nil
+	case "2":
+		m.MobilitySection = 1
+		m.MobilityCursor = 0
+		m.MobilityNotice = ""
+		m.setPaneOffset("mobility_modal_body", 0)
+		return m, nil
 	case "left", "h", "right", "l":
 		m.MobilitySection = (m.MobilitySection + 1) % 2
 		m.MobilityCursor = 0
@@ -189,7 +198,7 @@ func (m *Model) handleMobilityModalKey(key string) (tea.Model, tea.Cmd) {
 	case "]":
 		m.cycleMobilityTargetCountry(1)
 		return m, nil
-	case "enter", " ", "space":
+	case "enter":
 		if rowCount == 0 {
 			return m, nil
 		}
@@ -470,6 +479,9 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 			hostMark := ""
 			if lr.IsHostPrimary {
 				hostMark = " ★"
+				if m.Theme.ASCII {
+					hostMark = " *"
+				}
 			}
 			leftTxt := fmt.Sprintf("%s%s (%s %.0f%% · %s %.1fx)%s", prefix, lr.Name, lr.CEFR, lr.Fluency, pickLang(ru, "FSI", "Сложн."), lr.FSIDifficulty, hostMark)
 			badge := fmt.Sprintf("+%.1f%s · %s", lr.MonthlyGain, pickLang(ru, "/m", "/мес"), lr.TuitionText)
@@ -536,31 +548,30 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 	paneRelY := len(lines)
 	lines = append(lines, strings.Split(paneRendered, "\n")...)
 	lines = append(lines, m.Theme.RuleLine(innerW))
-	if m.MobilityNotice != "" {
-		lines = append(lines, WrapStyledLines(m.MobilityNotice, innerW, m.Theme.Warning)...)
-	} else {
-		applyBtn := pickLang(ru, "[Enter: Select]", "[Enter: Выбрать]")
-		closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-		rightBtns := applyBtn + " " + closeBtn
-		footRelY := len(lines)
-		footHint := pickLang(ru, "Up/Down Row · Left/Right Tab · [/] Country · Tab Min", "Вверх/Вниз · Влево/Вправо · [/] Страна · Tab Свернуть")
-		footTxt := TruncateTail(footHint, maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
-		lines = append(lines, joinLeftRightOpt(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(applyBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW, m.Theme.ASCII))
-		btnW := ansi.StringWidth(rightBtns)
-		aw := ansi.StringWidth(applyBtn)
-		cw := ansi.StringWidth(closeBtn)
-		rightX := maxInt(innerW-btnW, 0)
-		hits = append(hits,
-			hitSpec{
-				relX: rightX, relY: footRelY, w: aw,
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleMobilityModalKey("enter"); return cmd },
-			},
-			hitSpec{
-				relX: rightX + aw + 1, relY: footRelY, w: cw,
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleMobilityModalKey("esc"); return cmd },
-			},
-		)
+	if banner := m.renderNoticeBanner(m.MobilityNotice, innerW); banner != "" {
+		lines = append(lines, banner)
 	}
+	applyBtn := pickLang(ru, "[Enter: Select]", "[Enter: Выбрать]")
+	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	rightBtns := applyBtn + " " + closeBtn
+	footRelY := len(lines)
+	footHint := pickLang(ru, "Up/Down Row · Left/Right Tab · [/] Country · Tab Min", "Вверх/Вниз · Влево/Вправо · [/] Страна · Tab Свернуть")
+	footTxt := TruncateTail(footHint, maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
+	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(applyBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW))
+	btnW := ansi.StringWidth(rightBtns)
+	aw := ansi.StringWidth(applyBtn)
+	cw := ansi.StringWidth(closeBtn)
+	rightX := maxInt(innerW-btnW, 0)
+	hits = append(hits,
+		hitSpec{
+			relX: rightX, relY: footRelY, w: aw,
+			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleMobilityModalKey("enter"); return cmd },
+		},
+		hitSpec{
+			relX: rightX + aw + 1, relY: footRelY, w: cw,
+			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleMobilityModalKey("esc"); return cmd },
+		},
+	)
 
 	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
 	modal := modalStyle.Render(strings.Join(lines, "\n"))

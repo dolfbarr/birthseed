@@ -225,9 +225,14 @@ func TestV0144CravingNoticeAutoInvestJobSearchAndRetire(t *testing.T) {
 	if len(chJob.Careers) == 0 {
 		t.Fatal("expected at least one unlocked career track in JobSearchModal")
 	}
+	// Space must not immediate-execute CmdApplyJob; Enter triggers the action preview.
 	_, _ = mJob.Update(tea.KeyMsg{Type: tea.KeySpace})
+	if mJob.ActivePreview != nil {
+		t.Fatalf("expected Space in JobSearchModal not to immediate-execute CmdApplyJob, active=%+v", mJob.ActivePreview)
+	}
+	_, _ = mJob.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if mJob.ActivePreview == nil || mJob.ActivePreview.CommandType != sim.CmdApplyJob {
-		t.Fatalf("expected Space in JobSearchModal to open CmdApplyJob preview, active=%+v notice=%q", mJob.ActivePreview, mJob.JobModalNotice)
+		t.Fatalf("expected Enter in JobSearchModal to open CmdApplyJob preview, active=%+v notice=%q", mJob.ActivePreview, mJob.JobModalNotice)
 	}
 	_, _ = mJob.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	if mJob.ShowJobSearchModal {

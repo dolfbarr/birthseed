@@ -33,10 +33,8 @@ func (m *Model) OpenCivicModal() {
 func (m *Model) handleCivicModalKey(key string) (tea.Model, tea.Cmd) {
 	cv := m.Engine.QueryCivicOffice(m.Lang)
 	switch key {
-	case "esc", "q":
-		m.ShowCivicModal = false
-		m.CivicNotice = ""
-		return m, m.maybeResumeAutoPlay()
+	case "esc":
+		return m, m.closeModal("civic")
 	case "tab":
 		m.MinimizeActiveModal()
 		return m, nil
@@ -139,7 +137,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 
 	var hits []crimeHitSpec
 	lines := []string{
-		joinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
+		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
 		m.Theme.RuleLine(innerW),
 	}
 	minW := ansi.StringWidth(minBtn)
@@ -384,7 +382,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 	addBtn("["+m.tr("ui.civic.btn_resign")+"]", resSt, "x")
 
 	btnEsc := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	lines = append(lines, FitWidth(joinLeftRight(strings.Join(barParts, " "), m.Theme.Muted.Render(btnEsc), innerW), innerW))
+	lines = append(lines, FitWidth(m.Theme.JoinLeftRight(strings.Join(barParts, " "), m.Theme.Muted.Render(btnEsc), innerW), innerW))
 	xw := ansi.StringWidth(btnEsc)
 	hits = append(hits, crimeHitSpec{
 		relX: maxInt(innerW-xw, 0), relY: btnY, w: xw,

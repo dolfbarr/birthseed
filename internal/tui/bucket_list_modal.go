@@ -29,7 +29,7 @@ func (m *Model) handleBucketListModalKey(key string) (tea.Model, tea.Cmd) {
 	m.BucketListCursor = clampInt(m.BucketListCursor, 0, maxIdx)
 
 	switch key {
-	case "esc", "q", "g":
+	case "esc", "g":
 		m.ShowBucketListModal = false
 		retEnd := m.BucketListReturnToEnd
 		m.BucketListReturnToEnd = false

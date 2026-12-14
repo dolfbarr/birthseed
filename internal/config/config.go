@@ -57,6 +57,9 @@ type Config struct {
 	AutopilotMilestoneMode string              `yaml:"autopilot_milestone_mode"` // "all" | "standard" | "minimal" | "off" | "custom"
 	AutopilotMilestones    AutopilotMilestones `yaml:"autopilot_milestones"`
 	PronounPolicy          string              `yaml:"pronoun_policy,omitempty"` // "current" | "historical"
+	ColorMode              string              `yaml:"color_mode,omitempty"`     // "default" | "colorblind_okabe_ito" | "high_contrast"
+	ColorPolarity          string              `yaml:"color_polarity,omitempty"` // "auto" | "dark" | "light"
+	MouseEnabled           bool                `yaml:"mouse_enabled"`            // true enables terminal mouse capture
 }
 
 // DefaultAutopilotMilestones returns the "standard" pause-on-milestone defaults.
@@ -120,6 +123,9 @@ func Default() Config {
 		AutopilotMilestoneMode: "standard",
 		AutopilotMilestones:    DefaultAutopilotMilestones(),
 		PronounPolicy:          "current",
+		ColorMode:              "default",
+		ColorPolarity:          "auto",
+		MouseEnabled:           true,
 	}
 }
 
@@ -179,6 +185,16 @@ func AutopilotMilestoneModeOptions() []string {
 // PronounPolicyOptions returns canonical PronounPolicy values in UI cycle order.
 func PronounPolicyOptions() []string {
 	return []string{"current", "historical"}
+}
+
+// ColorModeOptions returns canonical ColorMode values in UI cycle order.
+func ColorModeOptions() []string {
+	return []string{"default", "colorblind_okabe_ito", "high_contrast"}
+}
+
+// ColorPolarityOptions returns canonical ColorPolarity values in UI cycle order.
+func ColorPolarityOptions() []string {
+	return []string{"auto", "dark", "light"}
 }
 
 // Normalized returns a copy of c with all unknown or empty enum values safely defaulted.
@@ -271,6 +287,24 @@ func (c Config) Normalized() Config {
 		out.PronounPolicy = "historical"
 	default:
 		out.PronounPolicy = "current"
+	}
+
+	switch strings.ToLower(strings.TrimSpace(out.ColorMode)) {
+	case "colorblind_okabe_ito", "okabe_ito", "colorblind":
+		out.ColorMode = "colorblind_okabe_ito"
+	case "high_contrast", "high-contrast", "aaa":
+		out.ColorMode = "high_contrast"
+	default:
+		out.ColorMode = "default"
+	}
+
+	switch strings.ToLower(strings.TrimSpace(out.ColorPolarity)) {
+	case "dark":
+		out.ColorPolarity = "dark"
+	case "light":
+		out.ColorPolarity = "light"
+	default:
+		out.ColorPolarity = "auto"
 	}
 
 	return out
