@@ -140,6 +140,15 @@ func (m *Model) RestartNewLife() {
 	m.EstateFoundationFocusIdx = 0
 	m.PrivateDealCursor = 0
 	m.ShowMobilityModal = false
+	m.ShowWeddingModal = false
+	m.WeddingTargetID = 0
+	m.WeddingTierIdx = 0
+	m.WeddingHoneymoon = false
+	m.WeddingPrenup = false
+	m.ShowTravelModal = false
+	m.TravelCursor = 0
+	m.TravelStyleIdx = 1
+	m.TravelCompIdx = 0
 	m.ShowCrimeModal = false
 	m.CrimeTab = 0
 	m.ShowCivicModal = false

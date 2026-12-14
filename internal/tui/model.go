@@ -125,6 +125,8 @@ const (
 	MinimizedRetirement
 	MinimizedCrime
 	MinimizedCivic
+	MinimizedWedding
+	MinimizedTravel
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -198,6 +200,14 @@ type MinimizedModal struct {
 	MobilityTargetISO        string
 	MobilitySection          int
 	MobilityCursor           int
+	WeddingTargetID          kernel.EntityID
+	WeddingCursor            int
+	WeddingTierIdx           int
+	WeddingHoneymoon         bool
+	WeddingPrenup            bool
+	TravelCursor             int
+	TravelStyleIdx           int
+	TravelCompIdx            int
 }
 
 // Options configures TUI Model construction.
@@ -439,6 +449,18 @@ type Model struct {
 	MobilitySection          int
 	MobilityCursor           int
 	MobilityNotice           string
+	ShowWeddingModal         bool
+	WeddingTargetID          kernel.EntityID
+	WeddingCursor            int
+	WeddingTierIdx           int
+	WeddingHoneymoon         bool
+	WeddingPrenup            bool
+	WeddingNotice            string
+	ShowTravelModal          bool
+	TravelCursor             int
+	TravelStyleIdx           int
+	TravelCompIdx            int
+	TravelNotice             string
 	SocialShowPeers          bool
 	ShowGlobalSearch         bool
 	GlobalSearchQuery        string
@@ -565,6 +587,7 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 		PronounPolicy:          apCfg.PronounPolicy,
 		ProMarketsMode:         opts.ProMarketsMode,
 		AutoInvestMode:         clampInt(opts.AutoInvestMode, 0, 3),
+		TravelStyleIdx:         1,
 		ShowLaunchFork:         opts.StartOnFork || (eng != nil && eng.State.ActiveActorID == 0),
 		LaunchMode:             modern.LaunchModeRandomBirth,
 		LaunchBirthRegion:      birthReg,
@@ -876,6 +899,30 @@ func (m *Model) MinimizeActiveModal() {
 			MobilityCursor:    m.MobilityCursor,
 		})
 		m.ShowMobilityModal = false
+	case m.ShowWeddingModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:             MinimizedWedding,
+			RefID:            "wedding_modal",
+			TitleEN:          "Wedding & Ceremony Planner",
+			TitleRU:          "Планировщик свадьбы",
+			WeddingTargetID:  m.WeddingTargetID,
+			WeddingCursor:    m.WeddingCursor,
+			WeddingTierIdx:   m.WeddingTierIdx,
+			WeddingHoneymoon: m.WeddingHoneymoon,
+			WeddingPrenup:    m.WeddingPrenup,
+		})
+		m.ShowWeddingModal = false
+	case m.ShowTravelModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:           MinimizedTravel,
+			RefID:          "travel_modal",
+			TitleEN:        "Global Travel & Passport Planner",
+			TitleRU:        "Туризм и штампы в паспорте",
+			TravelCursor:   m.TravelCursor,
+			TravelStyleIdx: m.TravelStyleIdx,
+			TravelCompIdx:  m.TravelCompIdx,
+		})
+		m.ShowTravelModal = false
 	case m.ShowEducationModal:
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedEducation,
@@ -1081,6 +1128,20 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.MobilitySection = mm.MobilitySection
 		m.MobilityCursor = mm.MobilityCursor
 		m.MobilityNotice = ""
+	case MinimizedWedding:
+		m.ShowWeddingModal = true
+		m.WeddingTargetID = mm.WeddingTargetID
+		m.WeddingCursor = mm.WeddingCursor
+		m.WeddingTierIdx = mm.WeddingTierIdx
+		m.WeddingHoneymoon = mm.WeddingHoneymoon
+		m.WeddingPrenup = mm.WeddingPrenup
+		m.WeddingNotice = ""
+	case MinimizedTravel:
+		m.ShowTravelModal = true
+		m.TravelCursor = mm.TravelCursor
+		m.TravelStyleIdx = mm.TravelStyleIdx
+		m.TravelCompIdx = mm.TravelCompIdx
+		m.TravelNotice = ""
 	}
 }
 
@@ -1143,6 +1204,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.ShowLaunchFork && m.LaunchMode == modern.LaunchModeCustomBirth &&
 			m.ActivePreview == nil && m.PendingCmd == nil && !m.ShowEducationModal &&
 			!m.ShowMortgageModal && !m.ShowHousingModal && !m.ShowCreditModal && !m.ShowRetirementModal && !m.ShowCrimeModal && !m.ShowCivicModal && !m.ShowJobSearchModal &&
+			!m.ShowWeddingModal && !m.ShowTravelModal &&
 			m.ActiveOppID == "" && !m.ShowInterrupt && m.ViewportTier() != TierTooSmall {
 			return m.handleLaunchSandboxKey(msg)
 		}
@@ -1156,7 +1218,7 @@ func (m *Model) isModalBlockingClock() bool {
 		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowHousingModal || m.ShowCreditModal || m.ShowRetirementModal || m.ShowCrimeModal || m.ShowCivicModal || m.ShowJobSearchModal ||
 		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
 		m.ShowFinanceModal || m.ShowDisputeModal || m.ShowContraceptionModal ||
-		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEstateModal || m.ShowMobilityModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
+		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEstateModal || m.ShowMobilityModal || m.ShowWeddingModal || m.ShowTravelModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
 		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview || m.ShowMemoirReader ||
 		m.ActivePreview != nil || m.PendingCmd != nil || len(m.MinimizedModals) > 0 {
 		return true
@@ -1465,6 +1527,12 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowMobilityModal {
 		return m.handleMobilityModalKey(key)
+	}
+	if m.ShowWeddingModal {
+		return m.handleWeddingModalKey(key)
+	}
+	if m.ShowTravelModal {
+		return m.handleTravelModalKey(key)
 	}
 	if m.ShowEducationModal {
 		return m.handleEducationModalKey(key)
@@ -4104,6 +4172,12 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowMobilityModal {
 		return m.RenderMobilityModal(w, h)
+	}
+	if m.ShowWeddingModal {
+		return m.RenderWeddingModal(w, h)
+	}
+	if m.ShowTravelModal {
+		return m.RenderTravelModal(w, h)
 	}
 	if m.ShowEducationModal {
 		return m.RenderEducationModal(w, h)

@@ -780,12 +780,26 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 			lines = append(lines, RenderWrappedKV(pickLang(ru, "Portfolio Line", "Залог портфеля")+":", fmt.Sprintf("%s (%.1f%%)", ch.SBLOCUsedText, ch.SBLOCLTVPct), innerW, m.Theme.Label, m.Theme.Warning)...)
 		}
 	}
+	if ch.ParentCareMode != "" && ch.ParentCareMode != modern.ParentCareNone && ch.ParentCareText != "" {
+		lines = append(lines, RenderWrappedKV(pickLang(ru, "Parent Care:", "Уход за род.:"), ch.ParentCareText, innerW, m.Theme.Label, m.Theme.Badge)...)
+	}
 	petsVal := m.tr("ui.health.none")
 	petsStyle := m.Theme.Muted
 	if len(ch.Health.Pets) > 0 {
 		petParts := make([]string, 0, len(ch.Health.Pets))
 		for _, p := range ch.Health.Pets {
-			petParts = append(petParts, fmt.Sprintf("%s (%s, %.0f%%)", p.Name, p.SpeciesText, p.Health))
+			extra := []string{p.SpeciesText}
+			if p.OriginText != "" {
+				extra = append(extra, p.OriginText)
+			}
+			extra = append(extra, fmt.Sprintf("%.0f%%", p.Health))
+			if p.TherapyCertified {
+				extra = append(extra, pickLang(ru, "Therapy", "Терапия"))
+			}
+			if p.ShowAwards > 0 {
+				extra = append(extra, fmt.Sprintf("%s %d", pickLang(ru, "Awards", "Наград"), p.ShowAwards))
+			}
+			petParts = append(petParts, fmt.Sprintf("%s (%s)", p.Name, strings.Join(extra, ", ")))
 		}
 		petsVal = strings.Join(petParts, ", ")
 		petsStyle = m.Theme.Badge
@@ -921,6 +935,13 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 		passVal = strings.Join(mobOv.Passports, ", ")
 	}
 	lines = append(lines, RenderWrappedKV(pickLang(ru, "Passports:", "Паспорта:"), passVal, innerW, m.Theme.Label, m.Theme.Value)...)
+	if ch.TripsTaken > 0 || len(ch.VisitedISO3s) > 0 {
+		stamps := "—"
+		if len(ch.VisitedISO3s) > 0 {
+			stamps = strings.Join(ch.VisitedISO3s, ", ")
+		}
+		lines = append(lines, RenderWrappedKV(pickLang(ru, "Travel Stamps:", "Штампы в паспорте:"), fmt.Sprintf("%d · %s", ch.TripsTaken, stamps), innerW, m.Theme.Label, m.Theme.Positive)...)
+	}
 	if mobOv.TaxResidencyISO3 != "" {
 		lines = append(lines, RenderWrappedKV(pickLang(ru, "Tax Residency:", "Налог. резд.:"), mobOv.TaxResidencyISO3, innerW, m.Theme.Label, m.Theme.Value)...)
 	}

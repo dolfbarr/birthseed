@@ -293,6 +293,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			if len(careParts) > 0 {
 				b = append(b, RenderWrappedKV(pickLang(ru, "Care", "Уход"), strings.Join(careParts, " · "), w, m.Theme.Label, m.Theme.Badge)...)
 			}
+			if ch.ParentCareMode != "" && ch.ParentCareMode != modern.ParentCareNone && ch.ParentCareText != "" {
+				b = append(b, RenderWrappedKV(pickLang(ru, "Parent Care", "Уход за род."), ch.ParentCareText, w, m.Theme.Label, m.Theme.Badge)...)
+			}
 			fpOv := m.Engine.QueryFamilyPlanOverview(m.Lang)
 			if fpOv.IsPregnant || fpOv.TryingToConceive || fpOv.QueueSummaryText != "" {
 				b = append(b, RenderWrappedKV(pickLang(ru, "Family Plan", "Семья"), fpOv.StatusSummaryText, w, m.Theme.Label, m.Theme.Positive)...)
@@ -300,7 +303,15 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			if len(ch.Health.Pets) > 0 {
 				petParts := make([]string, 0, len(ch.Health.Pets))
 				for _, p := range ch.Health.Pets {
-					petParts = append(petParts, fmt.Sprintf("%s (%s, %.0f%%)", p.Name, p.SpeciesText, p.Health))
+					entry := fmt.Sprintf("%s (%s, %.0f%%", p.Name, p.SpeciesText, p.Health)
+					if p.TherapyCertified {
+						entry += " · " + pickLang(ru, "Therapy", "Терапия")
+					}
+					if p.ShowAwards > 0 {
+						entry += fmt.Sprintf(" · %s:%d", pickLang(ru, "Awards", "Награды"), p.ShowAwards)
+					}
+					entry += ")"
+					petParts = append(petParts, entry)
 				}
 				b = append(b, RenderWrappedKV(pickLang(ru, "Pets", "Питомцы"), strings.Join(petParts, ", "), w, m.Theme.Label, m.Theme.Badge)...)
 			} else if ch.AgeYears >= 16 {
@@ -344,6 +355,13 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					}))
 				}
 				b = append(b, RenderWrappedKV(m.tr("ui.hobbies.title"), strings.Join(hobParts, " · "), w, m.Theme.Label, m.Theme.Badge)...)
+			}
+			if ch.TripsTaken > 0 || len(ch.VisitedISO3s) > 0 {
+				stamps := "—"
+				if len(ch.VisitedISO3s) > 0 {
+					stamps = strings.Join(ch.VisitedISO3s, ", ")
+				}
+				b = append(b, RenderWrappedKV(pickLang(ru, "Travel Stamps", "Штампы в паспорте"), fmt.Sprintf("%d · %s", ch.TripsTaken, stamps), w, m.Theme.Label, m.Theme.Positive)...)
 			}
 
 			b = append(b, "")

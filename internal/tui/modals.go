@@ -1198,6 +1198,12 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Draw Portfolio Credit Line (SBLOC)", "Займ под залог портфеля")
 	case sim.CmdRepaySBLOC:
 		return pickLang(ru, "Repay Portfolio Credit Line (SBLOC)", "Погасить займ под портфель")
+	case sim.CmdSetParentCare:
+		return pickLang(ru, "Aging Parent Care Plan", "Уход за пожилыми родителями")
+	case sim.CmdAttendHobbyClub:
+		return pickLang(ru, "Attend Hobby Club Meetup", "Встреча клуба по интересам")
+	case sim.CmdTrainPet:
+		return pickLang(ru, "Pet Training & Shows", "Дрессировка и выставки питомца")
 	default:
 		return cmdType
 	}

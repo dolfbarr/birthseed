@@ -4342,6 +4342,168 @@ func CaptureAllShots() ([]shotSpec, error) {
 		ws210.PendingInterrupts = nil
 	}
 
+	// --- v0.21.1 Shots (Milestones, Wedding Tiers, Travel & Stamps, 6 New Hobbies, 5-Species Pets) ---
+	if eng211, err := sim.NewPlayableModernEngine(2026211, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 39, CountryISO3: "USA", CityDefID: "modern:city:new_york",
+		StartingCashUSD: 14_000_000, StartingEducation: 86,
+	}); err == nil {
+		ws211 := eng211.State
+		for i := 0; i < 8 && len(ws211.PendingInterrupts) > 0; i++ {
+			intr := ws211.PendingInterrupts[0]
+			if len(intr.Choices) == 0 {
+				break
+			}
+			rawR, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+			_, _ = eng211.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawR})
+		}
+		act211 := ws211.Entities.Get(ws211.ActiveActorID)
+		pc211, _, _ := kernel.GetComponent[modern.PersonComponent](act211, eng211.Components, modern.CompPerson)
+		pc211.ParentCareMode = modern.ParentCareHandsOn
+		pc211.VisitedISO3s = []string{"JPN", "FRA", "ITA"}
+		pc211.TripsTaken = 4
+		_ = kernel.SetComponent(act211, eng211.Components, modern.CompPerson, pc211)
+
+		hc211, _, _ := kernel.GetComponent[modern.HealthComponent](act211, eng211.Components, modern.CompHealth)
+		hc211.Pets = []modern.PetRecord{
+			{
+				ID: "pet_211_1", Species: modern.PetSpeciesDog, NameKey: "modern.pet.name.dog.1",
+				Origin: modern.PetOriginShelter, Health: 96, TrainingSkill: 88, TherapyCertified: true, ShowAwards: 2,
+			},
+			{
+				ID: "pet_211_2", Species: modern.PetSpeciesHorse, NameKey: "modern.pet.name.horse.2",
+				Origin: modern.PetOriginBreeder, Health: 92, TrainingSkill: 70, ShowAwards: 1,
+			},
+		}
+		_ = kernel.SetComponent(act211, eng211.Components, modern.CompHealth, hc211)
+		_ = kernel.SetComponent(act211, eng211.Components, modern.CompHobbies, modern.HobbiesComponent{
+			Hobbies: []modern.HobbyRecord{
+				{Discipline: modern.HobbyMartialArts, Domain: modern.HobbyDomainSports, Tier: modern.HobbyTierCompetitive, PeakTier: modern.HobbyTierCompetitive, Skill: 68, Active: true, BandwidthCost: 8},
+				{Discipline: modern.HobbySailing, Domain: modern.HobbyDomainCivicLifestyle, Tier: modern.HobbyTierCasual, PeakTier: modern.HobbyTierCasual, Skill: 46, Active: true, BandwidthCost: 6},
+			},
+		})
+
+		partner211 := ws211.Entities.Add(kernel.Entity{
+			Kind:  kernel.KindPerson,
+			Alive: true,
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam("Elena Vance"),
+				"ru": kernel.StrParam("Елена Ванс"),
+			}),
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 88, "core:stat:education": 82},
+		})
+		_ = kernel.SetComponent(partner211, eng211.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN: "Elena Vance", FullNameRU: "Елена Ванс",
+			BirthTick: pc211.BirthTick, AgeYears: pc211.AgeYears,
+			BiologicalSex: modern.BioSexFemale, GenderIdentity: modern.GenderWoman,
+			ResidenceCountryID: pc211.ResidenceCountryID, ResidenceCityID: pc211.ResidenceCityID,
+			CitizenshipCountryID: pc211.CitizenshipCountryID, BandwidthCap: 100,
+		})
+		rel211 := kernel.Relation{
+			From: act211.ID, To: partner211.ID, Kind: kernel.RelPartner, Symmetric: true, Strength: 88, CreatedAt: 1,
+			Tags: []string{modern.StageEngaged, "origin:" + modern.OriginMutual},
+		}
+		modern.SetRelationStage(&rel211, modern.StageEngaged, 1)
+		ws211.Graph.Add(rel211)
+		rel211Rev := rel211
+		rel211Rev.From, rel211Rev.To = partner211.ID, act211.ID
+		ws211.Graph.Add(rel211Rev)
+
+		m211 := tui.NewModel(eng211, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m211.ShowLaunchFork = false
+
+		// 97a. 4 shots: Wedding & Ceremony Planner Modal across EN/RU and 120x36 / 80x24.
+		m211.OpenWeddingModal(partner211.ID)
+		m211.WeddingTierIdx = 2
+		m211.WeddingHoneymoon = true
+		m211.WeddingPrenup = true
+		m211.WeddingCursor = 1
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m211.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m211.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("97_v0211_wedding_modal_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 97 v0.21.1 Wedding & Ceremony Planner [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m211.RenderFrame(),
+				})
+			}
+		}
+		m211.ShowWeddingModal = false
+
+		// 97b. 4 shots: Global Travel & Passport Planner Modal across EN/RU and 120x36 / 80x24.
+		m211.OpenTravelModal("JPN")
+		m211.TravelStyleIdx = 2
+		m211.TravelCompIdx = 1
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m211.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m211.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("97_v0211_travel_modal_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 97 v0.21.1 Global Travel & Passport Planner [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m211.RenderFrame(),
+				})
+			}
+		}
+		m211.ShowTravelModal = false
+
+		// 97c. 2 shots: Desk + Inspector Drawer with Therapy Pets, New Hobbies, Parent Care & Passport Stamps (EN/RU 120x36).
+		m211.ActiveTab = tui.TabDesk
+		m211.ShowDrawer = true
+		m211.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		for _, lang := range []string{"en", "ru"} {
+			m211.Lang = lang
+			shots = append(shots, shotSpec{
+				Name:   fmt.Sprintf("97_v0211_desk_pets_hobbies_stamps_%s_120x36", lang),
+				Title:  fmt.Sprintf("worldline — 97 v0.21.1 Pets, Hobbies, Parent Care & Passport Stamps [%s 120x36]", lang),
+				Lang:   lang,
+				Width:  120,
+				Height: 36,
+				Frame:  m211.RenderFrame(),
+			})
+		}
+		m211.ShowDrawer = false
+
+		// 97d. 2 shots: Milestone Birthday 40 Interrupt Modal across EN/RU at 120x36.
+		ws211.PendingInterrupts = []kernel.PendingInterrupt{{
+			ID:         "shot_intr_milestone_40_211",
+			StoryletID: modern.StoryletMilestoneBirthday,
+			Tick:       ws211.Clock.Tick,
+			PhaseOrder: int(kernel.PhasePlayer),
+			EventSeq:   ws211.NextEventSeq(),
+			Amount:     40,
+			Title:      kernel.NewTextRef("modern.story.milestone_birthday.title", map[string]kernel.ParamValue{"Age": kernel.IntParam(40)}),
+			Body:       kernel.NewTextRef("modern.story.milestone_birthday.body", map[string]kernel.ParamValue{"Age": kernel.IntParam(40)}),
+			Choices: []kernel.InterruptChoice{
+				{ID: "quiet_reflection", Label: kernel.NewTextRef("modern.story.milestone_birthday.choice_quiet", nil)},
+				{ID: "family_dinner", Label: kernel.NewTextRef("modern.story.milestone_birthday.choice_dinner", nil)},
+				{ID: "milestone_party", Label: kernel.NewTextRef("modern.story.milestone_birthday.choice_party", nil)},
+			},
+		}}
+		m211.ShowInterrupt = true
+		m211.InterruptCursor = 2
+		m211.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		for _, lang := range []string{"en", "ru"} {
+			m211.Lang = lang
+			shots = append(shots, shotSpec{
+				Name:   fmt.Sprintf("97_v0211_milestone_birthday_interrupt_%s_120x36", lang),
+				Title:  fmt.Sprintf("worldline — 97 v0.21.1 Milestone Birthday 40 Interrupt [%s 120x36]", lang),
+				Lang:   lang,
+				Width:  120,
+				Height: 36,
+				Frame:  m211.RenderFrame(),
+			})
+		}
+		m211.ShowInterrupt = false
+		ws211.PendingInterrupts = nil
+	}
+
 	return shots, nil
 }
 

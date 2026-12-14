@@ -232,6 +232,19 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		m.MobilityNotice = ""
 		return m, nil
 	}
+	if m.ShowWeddingModal {
+		m.WeddingCursor = clampInt(m.WeddingCursor+delta, 0, weddingModalRowCount-1)
+		m.WeddingNotice = ""
+		return m, nil
+	}
+	if m.ShowTravelModal {
+		dests := m.Engine.QueryTravelCatalog(m.Lang)
+		if len(dests) > 0 {
+			m.TravelCursor = clampInt(m.TravelCursor+delta, 0, len(dests)-1)
+		}
+		m.TravelNotice = ""
+		return m, nil
+	}
 	if m.ShowEducationModal {
 		cat := m.Engine.QueryEducationCatalog(m.Lang)
 		if len(cat.Degrees) > 0 && len(cat.Faculties) > 0 {

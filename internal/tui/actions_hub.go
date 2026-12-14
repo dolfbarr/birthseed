@@ -464,6 +464,11 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 			targetISO = w.Cities[m.CityCursor].CountryISO3
 		}
 		m.OpenMobilityModal(targetISO)
+	case "open_wedding_modal":
+		m.ActiveTab = TabSocial
+		m.OpenWeddingModal(0)
+	case "open_travel_modal":
+		m.OpenTravelModal("")
 	case "open_global_search":
 		m.OpenGlobalSearch()
 	case "open_settings":

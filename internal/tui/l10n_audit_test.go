@@ -78,6 +78,7 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			"credit_line", "sbloc", "commercial_office", "commercial_retail", "commercial_warehouse", "auto_loan",
 			"child_trust", "charity_legacy", "philanthropist", "vc_growth", "pe_buyout", "sbloc_collateral_locked",
 			"drought_heat", "natural_disaster", "asylum_article_1f_bar",
+			"family_hands_on", "assisted_facility", "sibling_split", "therapy_cert", "enter_show", "civic_lifestyle",
 			"Cryo=true", "Cryo=false", "(а)", "(ась)", "UTF-free", "ВМФ",
 		} {
 			if strings.Contains(plain, badTok) {
@@ -120,6 +121,8 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			{"ContraceptionModal", func() { m.OpenContraceptionModal() }, func() { m.ShowContraceptionModal = false }},
 			{"EstateModal", func() { m.OpenEstateModal() }, func() { m.ShowEstateModal = false }},
 			{"MobilityModal", func() { m.OpenMobilityModal("USA") }, func() { m.ShowMobilityModal = false }},
+			{"WeddingModal", func() { m.OpenWeddingModal(0) }, func() { m.ShowWeddingModal = false }},
+			{"TravelModal", func() { m.OpenTravelModal("") }, func() { m.ShowTravelModal = false }},
 			{"EducationModal", func() { m.OpenEducationModal() }, func() { m.ShowEducationModal = false }},
 			{"CredentialsModal", func() { m.OpenCredentialsModal() }, func() { m.ShowCredentialsModal = false }},
 			{"PlansModal", func() { m.OpenPlansModal() }, func() { m.ShowPlansModal = false }},
