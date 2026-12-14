@@ -486,11 +486,11 @@ func TestAutopilotMilestonePausesAndResume(t *testing.T) {
 		t.Fatalf("expected crisis milestone pause, got %+v", res4)
 	}
 
-	// 5. MarriageOrProposal interrupt pause (`personal_relationship_spark`).
+	// 5. MarriageOrProposal interrupt pause (`modern.StoryletRomanceFirstSpark`).
 	eng5, _ := newArmedEngine(555)
 	eng5.State.PendingInterrupts = []kernel.PendingInterrupt{{
 		ID:         "marriage_ms_1",
-		StoryletID: "personal_relationship_spark",
+		StoryletID: modern.StoryletRomanceFirstSpark,
 		Title:      kernel.NewTextRef("modern.story.burnout.title", nil),
 		Choices:    []kernel.InterruptChoice{{ID: "connect", Label: kernel.NewTextRef("modern.story.burnout.choice_rest", nil)}},
 	}}
@@ -619,7 +619,7 @@ func TestAutopilotEdgePathsPauseClearGraduationAndPruning(t *testing.T) {
 	enableAutopilotForTest(t, eng, modern.AutopilotPresetBalanced, modern.MilestoneGuardrailsForMode(modern.MilestoneModeAll))
 	eng.State.PendingInterrupts = []kernel.PendingInterrupt{{
 		ID:         "mar_choice_1",
-		StoryletID: "personal_relationship_spark",
+		StoryletID: modern.StoryletRomanceFirstSpark,
 		Title:      kernel.NewTextRef("modern.story.burnout.title", nil),
 		Choices:    []kernel.InterruptChoice{{ID: "propose", Label: kernel.NewTextRef("modern.story.burnout.choice_rest", nil)}},
 	}}

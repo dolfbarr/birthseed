@@ -614,16 +614,26 @@ func (e *Engine) reconcileWorldDataV3OnLoad(_ string) {
 			continue
 		}
 		wd, okWD := cityByID[ent.DefID]
-		if !okWD || ci.BuildingCodeResilience > 0 {
+		if !okWD {
 			continue
 		}
-		ci.SeismicAnnualProb = wd.SeismicAnnualProb
-		ci.CycloneAnnualProb = wd.CycloneAnnualProb
-		ci.FloodAnnualProb = wd.FloodAnnualProb
-		ci.DroughtHeatAnnualProb = wd.DroughtHeatAnnualProb
-		ci.CoastalTsunamiRisk = wd.CoastalTsunamiRisk
-		ci.BuildingCodeResilience = wd.BuildingCodeResilience
-		_ = kernel.SetComponent(ent, e.Components, modern.CompCity, ci)
+		cityChanged := false
+		if ci.BuildingCodeResilience <= 0 {
+			ci.SeismicAnnualProb = wd.SeismicAnnualProb
+			ci.CycloneAnnualProb = wd.CycloneAnnualProb
+			ci.FloodAnnualProb = wd.FloodAnnualProb
+			ci.DroughtHeatAnnualProb = wd.DroughtHeatAnnualProb
+			ci.CoastalTsunamiRisk = wd.CoastalTsunamiRisk
+			ci.BuildingCodeResilience = wd.BuildingCodeResilience
+			cityChanged = true
+		}
+		if ci.Latitude == 0 && wd.Latitude != 0 {
+			ci.Latitude = wd.Latitude
+			cityChanged = true
+		}
+		if cityChanged {
+			_ = kernel.SetComponent(ent, e.Components, modern.CompCity, ci)
+		}
 	}
 
 	e.reconcileSimLODWorldDataV3(countryByISO, cityByID)

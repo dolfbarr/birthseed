@@ -315,9 +315,10 @@ func matchesInterruptMilestone(head kernel.PendingInterrupt, g modern.MilestoneG
 	case "health_scare", "burnout_warning", "stress_overwork_crisis", "bankruptcy_restructure",
 		modern.StoryletStressBreakTier2, modern.StoryletStressBreakTier3,
 		modern.StoryletHealthAcuteSevere, modern.StoryletHealthInjurySevere,
-		modern.StoryletHabitOverdoseCrisis, modern.StoryletYouthExpulsion, "autopilot_guardrail":
+		modern.StoryletHabitOverdoseCrisis, modern.StoryletYouthExpulsion, "autopilot_guardrail",
+		modern.StoryletDisasterStrike, modern.StoryletDisasterTsunamiEvac:
 		return g.ChronicIllnessOrCrisis, "modern.autopilot.pause.crisis"
-	case "personal_relationship_spark", modern.StoryletRomanceFirstSpark:
+	case modern.StoryletRomanceFirstSpark:
 		return g.MarriageOrProposal, "modern.autopilot.pause.marriage"
 	}
 	if pc.PendingLayoff != nil && g.LayoffOrTermination {

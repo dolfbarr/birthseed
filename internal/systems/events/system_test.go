@@ -215,11 +215,11 @@ func TestEventsNarrativePacingGapAndRequireEmployed(t *testing.T) {
 	})
 	ctx := &kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}
 
-	// 1. Unemployed actor must NOT trigger career_only; life_event_1 fires and sets 12-month global pacing gap.
+	// 1. Unemployed actor must NOT trigger career_only; one of life_event_1/life_event_2 fires (weighted competition, no alphabetical shadowing) and sets 12-month global pacing gap.
 	ws.Clock.Tick = 1
 	_ = sys.Tick(ctx)
-	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != "life_event_1" {
-		t.Fatalf("expected life_event_1 (skipping career_only when unemployed), got %+v", ws.PendingInterrupts)
+	if len(ws.PendingInterrupts) != 1 || (ws.PendingInterrupts[0].StoryletID != "life_event_1" && ws.PendingInterrupts[0].StoryletID != "life_event_2") {
+		t.Fatalf("expected life_event_1 or life_event_2 (skipping career_only when unemployed), got %+v", ws.PendingInterrupts)
 	}
 
 	// 2. Within 12 months (tick 5), life_event_2 is suppressed by global narrative pacing gap!
@@ -333,19 +333,24 @@ func TestEventsPredicatesOneShotAndStorytellerPresets(t *testing.T) {
 	ws.StorytellerPreset = modern.PresetCalm
 	ws.Clock.Tick = 1
 	_ = gapSys.Tick(ctx)
-	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != "ev1" {
-		t.Fatalf("expected ev1 on tick 1 under calm preset, got %+v", ws.PendingInterrupts)
+	if len(ws.PendingInterrupts) != 1 || (ws.PendingInterrupts[0].StoryletID != "ev1" && ws.PendingInterrupts[0].StoryletID != "ev2") {
+		t.Fatalf("expected ev1 or ev2 on tick 1 under calm preset, got %+v", ws.PendingInterrupts)
 	}
+	firstEv := ws.PendingInterrupts[0].StoryletID
 	ws.PendingInterrupts = nil
 	ws.Clock.Tick = 12 // < 1+18 calm gap
 	_ = gapSys.Tick(ctx)
 	if len(ws.PendingInterrupts) != 0 {
-		t.Fatalf("expected calm 18m gap to hold back ev2 at tick 12, got %+v", ws.PendingInterrupts)
+		t.Fatalf("expected calm 18m gap to hold back second event at tick 12, got %+v", ws.PendingInterrupts)
 	}
 	ws.Clock.Tick = 19 // >= 1+18
 	_ = gapSys.Tick(ctx)
-	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != "ev2" {
-		t.Fatalf("expected ev2 at tick 19 after calm gap, got %+v", ws.PendingInterrupts)
+	wantSecond := "ev2"
+	if firstEv == "ev2" {
+		wantSecond = "ev1"
+	}
+	if len(ws.PendingInterrupts) != 1 || ws.PendingInterrupts[0].StoryletID != wantSecond {
+		t.Fatalf("expected %s at tick 19 after calm gap, got %+v", wantSecond, ws.PendingInterrupts)
 	}
 }
 

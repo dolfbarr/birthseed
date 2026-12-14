@@ -306,6 +306,7 @@ type applyVisaPlan struct {
 	AsylumOriginISO3      string
 	AsylumOriginCityDefID string
 	AsylumTravelCost      kernel.Amount
+	AsylumClimateTPS      bool
 	QualifyingPropertyID  kernel.EntityID
 }
 
@@ -341,7 +342,18 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	}
 	mobProf := modern.CountryMobilityProfileForISO(iso, tgt.GDPPerCapitaUSD)
 	langProf := modern.CountryLanguageProfileForISO(iso)
-	if p.Kind != modern.VisaAsylum && len(pc.CriminalRecord) > 0 {
+	if p.Kind == modern.VisaAsylum {
+		for _, rec := range pc.CriminalRecord {
+			if !rec.Expunged && (rec.Class == modern.OffenseClassFelViolent || rec.Class == modern.OffenseClassFelOrganized) {
+				return ActionPlan{}, &ActionBlockedError{
+					Status:       wire.ActionStatusBlocked,
+					PrereqTextEN: "Article 1F Bar",
+					PrereqTextRU: "Барьер ст. 1F",
+					Detail:       "asylum_article_1f_bar",
+				}
+			}
+		}
+	} else if len(pc.CriminalRecord) > 0 {
 		if crimBar, _ := modern.EvaluateCriminalVisaImpact(pc.CriminalRecord, langProf.VisaCriminalStrictness, state.Clock.Tick); crimBar {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusBlocked,
@@ -361,6 +373,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	var feeLocal, lockLocal, travelLocal, fundsProofLocal kernel.Amount
 	var oddsRes modern.LogOddsResult
 	var sectorID, origISO, origCityDef string
+	var asylumClimateTPS bool
 	var sponsorSpouseID, qualifyingPropID kernel.EntityID
 	var whvDurMo, dnvDurMo, dnvRenewLeft int
 	var whvSWT bool
@@ -564,21 +577,21 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		if rcEnt := state.Entities.Get(pc.ResidenceCityID); rcEnt != nil {
 			resCityDef = rcEnt.DefID
 		}
-		eligRes, sogRes, boostRes := modern.EligibleForAsylumPathway(resCC.ISO3, resCityDef, resStab, resCC.SanctionRisk, pc)
+		eligRes, sogRes, tpsRes, boostRes := modern.EligibleForAsylumPathwayAtTick(resCC.ISO3, resCityDef, resStab, resCC.SanctionRisk, pc, state.Clock.Tick)
 		origISO = resCC.ISO3
 		origCityDef = resCityDef
-		finalSog, finalBoost, finalStab, finalSanc := sogRes, boostRes, resStab, resCC.SanctionRisk
+		finalSog, finalTPS, finalBoost, finalStab, finalSanc := sogRes, tpsRes, boostRes, resStab, resCC.SanctionRisk
 		if !eligRes && citISO != "" && !strings.EqualFold(citISO, resCC.ISO3) {
 			citStab := 70.0
 			if cEnt := state.Entities.Get(pc.CitizenshipCountryID); cEnt != nil {
 				citStab = cEnt.BaseStats["modern:stat:stability"]
 			}
-			eligCit, sogCit, boostCit := modern.EligibleForAsylumPathway(citISO, "", citStab, 0, pc)
+			eligCit, sogCit, tpsCit, boostCit := modern.EligibleForAsylumPathwayAtTick(citISO, "", citStab, 0, pc, state.Clock.Tick)
 			if eligCit {
 				eligRes = true
 				origISO = citISO
 				origCityDef = ""
-				finalSog, finalBoost, finalStab, finalSanc = sogCit, boostCit, citStab, 0
+				finalSog, finalTPS, finalBoost, finalStab, finalSanc = sogCit, tpsCit, boostCit, citStab, 0
 			}
 		}
 		if !eligRes {
@@ -601,7 +614,8 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		if !canAffordWithAutoFX(state, actor.ID, resCC.Currency, resCC.Currency, travelLocal) {
 			travelLocal = 0
 		}
-		oddsRes = modern.ComputeAsylumRecognitionOdds(finalStab, finalSanc, finalSog, finalBoost)
+		asylumClimateTPS = finalTPS
+		oddsRes = modern.ComputeAsylumRecognitionOddsWithTPS(finalStab, finalSanc, finalSog, finalTPS, finalBoost)
 
 	case modern.VisaDigitalNomad:
 		if hasBloc, _ := modern.SharesMobilityBloc(modern.EffectiveCitizenships(pc, citISO), iso); hasBloc || (av != nil && (av.Kind == modern.VisaDigitalNomad || av.Kind == modern.VisaPermanentRes)) {
@@ -805,6 +819,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			AsylumOriginISO3:      origISO,
 			AsylumOriginCityDefID: origCityDef,
 			AsylumTravelCost:      travelLocal,
+			AsylumClimateTPS:      asylumClimateTPS,
 			QualifyingPropertyID:  qualifyingPropID,
 		},
 	}, nil
@@ -880,6 +895,7 @@ func (h *applyVisaHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 			AdjudicationTick:      ws.Clock.Tick + 4,
 			AsylumOriginISO3:      p.AsylumOriginISO3,
 			AsylumOriginCityDefID: p.AsylumOriginCityDefID,
+			IsClimateTPS:          p.AsylumClimateTPS,
 		})
 		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 			return err

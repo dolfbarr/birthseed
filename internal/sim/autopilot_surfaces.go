@@ -173,6 +173,16 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 
 	// Dynamic procedural storylet choice mappings.
 	switch head.StoryletID {
+	case modern.StoryletDisasterStrike, modern.StoryletDisasterTsunamiEvac:
+		switch ch.ID {
+		case "evacuate":
+			cand.Outcome = modern.OutcomeVector{HealthDelta: 3, StressDelta: -4, CashCostUSD: 35_000}
+			cand.IsEssential = true
+		case "shelter_rebuild":
+			cand.Outcome = modern.OutcomeVector{HealthDelta: 1, StressDelta: -1.5, NetWorthDeltaUSD: 2_000}
+		case "mutual_aid":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 2.5, StressDelta: -3.5, AffinityTraits: []string{"gregarious", "diligent"}}
+		}
 	case modern.StoryletJobInterviewScreen:
 		switch ch.ID {
 		case "prepare_thoroughly":

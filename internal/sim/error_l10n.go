@@ -837,6 +837,8 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Citizenship naturalization requires completing the statutory residency duration.", "Для натурализации необходимо прожить в стране установленный законом срок.")
 	case strings.Contains(lower, "asylum_requires_crisis_or_persecution"):
 		return pick("Humanitarian asylum requires documented crisis instability or severe state persecution.", "Гуманитарное убежище доступно только при кризисе или документированном преследовании на родине.")
+	case strings.Contains(lower, "asylum_article_1f_bar"):
+		return pick("Humanitarian asylum is barred under UNHCR Article 1F for unexpunged violent or organized felonies.", "По статье 1F Конвенции ООН убежище недоступно при непогашенной судимости за насильственные или организованные тяжкие преступления.")
 	case strings.Contains(lower, "asylum_destination_unsafe"):
 		return pick("Target country is not an eligible safe destination for your asylum claim.", "Выбранная страна не подходит в качестве безопасного убежища для данного прошения.")
 	case strings.Contains(lower, "classroom language cap c1"):

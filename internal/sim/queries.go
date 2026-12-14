@@ -92,6 +92,10 @@ type HUDView struct {
 	AutopilotMilestones        modern.MilestoneGuardrails
 	AutopilotPausedReasonKey   string
 	AutopilotPausedNote        string
+	ActiveDisasterKind         string
+	ActiveDisasterMonthsLeft   int
+	ClimateTPSMonthsLeft       int
+	ClimateTPSOriginISO3       string
 }
 
 // OpportunityChoiceRow describes one selectable choice inside the multi-option Opportunity Dialog.
@@ -939,48 +943,56 @@ type CountryRow struct {
 
 // CityRow projects one city row for relocation on Tab 6 (World).
 type CityRow struct {
-	CityID               kernel.EntityID
-	DefID                string
-	Name                 string
-	CountryISO3          string
-	Currency             kernel.ResourceID
-	Symbol               string
-	Population           int64
-	MedianWage           kernel.Amount
-	COLMult              float64
-	COLDeltaPct          float64
-	PropertyIndex        float64
-	RentIndex            float64
-	IsCurrent            bool
-	DistanceKm           float64
-	DistanceText         string
-	MoveCostLocal        kernel.Amount
-	MoveCostText         string
-	VisaFeeLocal         kernel.Amount
-	VisaFeeText          string
-	EstExitTaxLocal      kernel.Amount
-	EstExitTaxCcy        kernel.ResourceID
-	EstExitTaxText       string
-	TotalUpfrontLocal    kernel.Amount
-	TotalUpfrontText     string
-	VisaStatus           string
-	VisaStatusText       string
-	BlocName             string
-	BestVisaKind         string
-	BestVisaText         string
-	HostLangID           string
-	HostLangName         string
-	HostLangFluency      float64
-	HostLangCEFR         string
-	CanAffordUpfront     bool
-	EligibleNow          bool
-	BlockReason          string
-	IsMNCHub             bool
-	CanRequestICT        bool
-	ICTBlockReason       string
-	ForeignStampDutyPct  float64
-	NonResidentMaxLTVPct int
-	GoldenVisaREEligible bool
+	CityID                   kernel.EntityID
+	DefID                    string
+	Name                     string
+	CountryISO3              string
+	Currency                 kernel.ResourceID
+	Symbol                   string
+	Population               int64
+	MedianWage               kernel.Amount
+	COLMult                  float64
+	COLDeltaPct              float64
+	PropertyIndex            float64
+	RentIndex                float64
+	IsCurrent                bool
+	DistanceKm               float64
+	DistanceText             string
+	MoveCostLocal            kernel.Amount
+	MoveCostText             string
+	VisaFeeLocal             kernel.Amount
+	VisaFeeText              string
+	EstExitTaxLocal          kernel.Amount
+	EstExitTaxCcy            kernel.ResourceID
+	EstExitTaxText           string
+	TotalUpfrontLocal        kernel.Amount
+	TotalUpfrontText         string
+	VisaStatus               string
+	VisaStatusText           string
+	BlocName                 string
+	BestVisaKind             string
+	BestVisaText             string
+	HostLangID               string
+	HostLangName             string
+	HostLangFluency          float64
+	HostLangCEFR             string
+	CanAffordUpfront         bool
+	EligibleNow              bool
+	BlockReason              string
+	IsMNCHub                 bool
+	CanRequestICT            bool
+	ICTBlockReason           string
+	ForeignStampDutyPct      float64
+	NonResidentMaxLTVPct     int
+	GoldenVisaREEligible     bool
+	SeismicAnnualProb        float64
+	CycloneAnnualProb        float64
+	FloodAnnualProb          float64
+	DroughtHeatAnnualProb    float64
+	CoastalTsunamiRisk       bool
+	BuildingCodeResilience   float64
+	ActiveDisasterKind       string
+	ActiveDisasterMonthsLeft int
 }
 
 // ActiveShockRow projects one live macro shock regime on Tab 6 (World).
@@ -2318,6 +2330,14 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 		if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
 			v.CityName = e.RenderTextRef(lang, cityEnt.NameRef)
 			city, hasCity, _ = kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity)
+			if hasCity && city.ActiveDisasterKind != "" && city.ActiveDisasterUntilTick > ws.Clock.Tick {
+				v.ActiveDisasterKind = city.ActiveDisasterKind
+				v.ActiveDisasterMonthsLeft = int(city.ActiveDisasterUntilTick - ws.Clock.Tick)
+			}
+		}
+		if pc.ClimateTPSUntilTick > ws.Clock.Tick {
+			v.ClimateTPSMonthsLeft = int(pc.ClimateTPSUntilTick - ws.Clock.Tick)
+			v.ClimateTPSOriginISO3 = pc.ClimateTPSOriginISO3
 		}
 		if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 			v.CountryName = e.RenderTextRef(lang, cEnt.NameRef)
@@ -2519,7 +2539,8 @@ func chronicleTone(key string) string {
 		"modern.chron.franchise_network_launched", "modern.chron.side_hustle_incorporated",
 		"modern.chron.cofounder_recruited", "modern.chron.funding_round_closed",
 		"modern.chron.firm_acquired", "modern.chron.strategic_buyout_accepted",
-		"modern.chron.company_ipo":
+		"modern.chron.company_ipo",
+		"modern.chron.disaster_insurance_payout", "modern.chron.climate_tps_granted":
 		return "good"
 	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.bankruptcy_filed",
 		"modern.chron.entered_emergency_housing", "modern.chron.nw_crash_shock",
@@ -2547,7 +2568,9 @@ func chronicleTone(key string) string {
 		"modern.chron.youth_bad_peer", "modern.chron.youth_expelled",
 		"modern.chron.hobby_robotics_paused", "modern.chron.pro_athlete_aging_cut",
 		"modern.chron.esports_aging_cut", "modern.chron.practice_malpractice_claim",
-		"modern.chron.cofounder_dispute_departed":
+		"modern.chron.cofounder_dispute_departed",
+		"modern.chron.disaster_moderate", "modern.chron.disaster_major",
+		"modern.chron.disaster_tsunami", "modern.chron.world_disaster":
 		return "bad"
 	default:
 		return ""
@@ -4001,6 +4024,9 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 	if summary := e.formatConscriptionInterruptEffects(lang, storyletID, choiceID); summary != "" {
 		return summary
 	}
+	if summary := e.formatDisasterInterruptEffects(lang, storyletID, choiceID); summary != "" {
+		return summary
+	}
 	if e.Bundle == nil {
 		return ""
 	}
@@ -4074,6 +4100,22 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 			parts = append(parts, "Фокус: Отдых")
 		} else {
 			parts = append(parts, "Focus: Rest")
+		}
+	}
+	addDelta(ch.RelStrengthDelta, "Bonds", "Отношения")
+	addDelta(ch.PropertyConditionDelta, "Property Cond", "Сост. жилья")
+	if ch.BusinessProdDelta != 0 {
+		name := "Productivity"
+		if ru {
+			name = "Продуктивность"
+		}
+		parts = append(parts, fmt.Sprintf("%s %+.0f%%", name, ch.BusinessProdDelta*100))
+	}
+	if ch.EmitReliefShock != "" {
+		if ru {
+			parts = append(parts, "Длительное восстановление")
+		} else {
+			parts = append(parts, "Recovery Afterglow")
 		}
 	}
 	if len(parts) == 0 {
@@ -5478,49 +5520,63 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 				ictBlockReason = prevICT.ErrorText
 			}
 		}
+		activeDisKind := ""
+		activeDisMonths := 0
+		if ci.ActiveDisasterKind != "" && ci.ActiveDisasterUntilTick > ws.Clock.Tick {
+			activeDisKind = ci.ActiveDisasterKind
+			activeDisMonths = int(ci.ActiveDisasterUntilTick - ws.Clock.Tick)
+		}
 		cities = append(cities, CityRow{
-			CityID:               cityID,
-			DefID:                ent.DefID,
-			Name:                 e.RenderTextRef(lang, ent.NameRef),
-			CountryISO3:          cityISO,
-			Currency:             ccy,
-			Symbol:               e.currencySymbol(ccy),
-			Population:           ci.Population,
-			MedianWage:           modern.ScaledNominalAmount(ci.MedianFormalWage, cpi, ws.RedenomFactor[ccy]),
-			COLMult:              ci.CostOfLivingMult,
-			COLDeltaPct:          q.COLDeltaPct,
-			PropertyIndex:        ci.PropertyIndex,
-			RentIndex:            ci.RentIndex,
-			IsCurrent:            cityID == curCityID,
-			DistanceKm:           distKm,
-			DistanceText:         distText,
-			MoveCostLocal:        q.MoveCostLocal,
-			MoveCostText:         e.FormatDisplayMoney(q.MoveCostLocal, q.MoveCostCcy),
-			VisaFeeLocal:         q.VisaFeeLocal,
-			VisaFeeText:          visaFeeTxt,
-			EstExitTaxLocal:      q.EstExitTaxLocal,
-			EstExitTaxCcy:        q.EstExitTaxCcy,
-			EstExitTaxText:       exitTaxTxt,
-			TotalUpfrontLocal:    q.TotalUpfrontLocal,
-			TotalUpfrontText:     e.FormatDisplayMoney(q.TotalUpfrontLocal, q.TotalUpfrontCcy),
-			VisaStatus:           q.VisaStatus,
-			VisaStatusText:       e.formatVisaStatusText(lang, q.VisaStatus, q.BlocName, activeVisa),
-			BlocName:             q.BlocName,
-			BestVisaKind:         q.BestVisaKind,
-			BestVisaText:         bestVisaTxt,
-			HostLangID:           q.HostLangID,
-			HostLangName:         e.formatLanguageName(lang, q.HostLangID),
-			HostLangFluency:      q.HostLangFluency,
-			HostLangCEFR:         modern.CEFRBand(q.HostLangFluency),
-			CanAffordUpfront:     q.CanAffordUpfront,
-			EligibleNow:          q.EligibleNow,
-			BlockReason:          e.FormatCommandErrorText(lang, q.BlockReason),
-			IsMNCHub:             isMNCHub,
-			CanRequestICT:        canReqICT,
-			ICTBlockReason:       ictBlockReason,
-			ForeignStampDutyPct:  e.cityForeignStampPct(ws, cityISO),
-			NonResidentMaxLTVPct: e.cityForeignMaxLTV(ws, cityISO),
-			GoldenVisaREEligible: modern.CountryMobilityProfileForISO(cityISO, 45_000).GoldenVisaAllowRealEstate,
+			CityID:                   cityID,
+			DefID:                    ent.DefID,
+			Name:                     e.RenderTextRef(lang, ent.NameRef),
+			CountryISO3:              cityISO,
+			Currency:                 ccy,
+			Symbol:                   e.currencySymbol(ccy),
+			Population:               ci.Population,
+			MedianWage:               modern.ScaledNominalAmount(ci.MedianFormalWage, cpi, ws.RedenomFactor[ccy]),
+			COLMult:                  ci.CostOfLivingMult,
+			COLDeltaPct:              q.COLDeltaPct,
+			PropertyIndex:            ci.PropertyIndex,
+			RentIndex:                ci.RentIndex,
+			IsCurrent:                cityID == curCityID,
+			DistanceKm:               distKm,
+			DistanceText:             distText,
+			MoveCostLocal:            q.MoveCostLocal,
+			MoveCostText:             e.FormatDisplayMoney(q.MoveCostLocal, q.MoveCostCcy),
+			VisaFeeLocal:             q.VisaFeeLocal,
+			VisaFeeText:              visaFeeTxt,
+			EstExitTaxLocal:          q.EstExitTaxLocal,
+			EstExitTaxCcy:            q.EstExitTaxCcy,
+			EstExitTaxText:           exitTaxTxt,
+			TotalUpfrontLocal:        q.TotalUpfrontLocal,
+			TotalUpfrontText:         e.FormatDisplayMoney(q.TotalUpfrontLocal, q.TotalUpfrontCcy),
+			VisaStatus:               q.VisaStatus,
+			VisaStatusText:           e.formatVisaStatusText(lang, q.VisaStatus, q.BlocName, activeVisa),
+			BlocName:                 q.BlocName,
+			BestVisaKind:             q.BestVisaKind,
+			BestVisaText:             bestVisaTxt,
+			HostLangID:               q.HostLangID,
+			HostLangName:             e.formatLanguageName(lang, q.HostLangID),
+			HostLangFluency:          q.HostLangFluency,
+			HostLangCEFR:             modern.CEFRBand(q.HostLangFluency),
+			CanAffordUpfront:         q.CanAffordUpfront,
+			EligibleNow:              q.EligibleNow,
+			BlockReason:              e.FormatCommandErrorText(lang, q.BlockReason),
+			IsMNCHub:                 isMNCHub,
+			CanRequestICT:            canReqICT,
+			ICTBlockReason:           ictBlockReason,
+			ForeignStampDutyPct:      e.cityForeignStampPct(ws, cityISO),
+			NonResidentMaxLTVPct:     e.cityForeignMaxLTV(ws, cityISO),
+			GoldenVisaREEligible:     modern.CountryMobilityProfileForISO(cityISO, 45_000).GoldenVisaAllowRealEstate,
+			SeismicAnnualProb:        ci.SeismicAnnualProb,
+			CycloneAnnualProb:        ci.CycloneAnnualProb,
+			FloodAnnualProb:          ci.FloodAnnualProb,
+			DroughtHeatAnnualProb:    ci.DroughtHeatAnnualProb,
+			CoastalTsunamiRisk:       ci.CoastalTsunamiRisk,
+			BuildingCodeResilience:   ci.BuildingCodeResilience,
+			ActiveDisasterKind:       activeDisKind,
+			ActiveDisasterMonthsLeft: activeDisMonths,
 		})
 	}
 	worldChron := make([]ChronicleRow, 0, 24)
@@ -6192,12 +6248,45 @@ func (e *Engine) IsInterruptChoiceBlocked(storyletID, choiceID string) bool {
 	if !hasPC {
 		return false
 	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth)
 	for _, ch := range st.Choices {
 		if ch.ID == choiceID {
-			return ch.IsBlockedByCongenital(pc.CongenitalTraits)
+			return ch.IsBlockedByMobilityOrCongenital(pc.CongenitalTraits, &hc)
 		}
 	}
 	return false
+}
+
+func (e *Engine) formatDisasterInterruptEffects(lang, storyletID, choiceID string) string {
+	if storyletID != modern.StoryletDisasterStrike && storyletID != modern.StoryletDisasterTsunamiEvac {
+		return ""
+	}
+	ru := lang == "ru"
+	switch choiceID {
+	case "evacuate":
+		if cost, ccy, _ := e.disasterInterruptCostLocal(e.State, storyletID, choiceID); cost > 0 {
+			costTxt := e.FormatDisplayMoney(cost, ccy)
+			if ru {
+				return "Стоимость " + costTxt + " · Здоровье +2 · Стресс -4"
+			}
+			return "Cost " + costTxt + " · Health +2 · Stress -4"
+		}
+		if ru {
+			return "Здоровье +2 · Стресс -4"
+		}
+		return "Health +2 · Stress -4"
+	case "shelter_rebuild":
+		if ru {
+			return "Бесплатно · Стресс -2 · Сост. жилья +3"
+		}
+		return "Free · Stress -2 · Property Cond +3"
+	case "mutual_aid":
+		if ru {
+			return "Бесплатно · Репутация +3 · Отношения +2 · Восстановление"
+		}
+		return "Free · Reputation +3 · Bonds +2 · Recovery Afterglow"
+	}
+	return ""
 }
 
 // CanAffordInterruptChoice reports whether the active actor has sufficient cash (including AutoFX)
@@ -6222,6 +6311,9 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 	}
 	if costLocal, ccy, poolID := e.crimeInterruptCostLocal(e.State, e.State.Entities.Get(e.State.ActiveActorID), storyletID, choiceID); costLocal > 0 && poolID != 0 {
+		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
+	}
+	if costLocal, ccy, poolID := e.disasterInterruptCostLocal(e.State, storyletID, choiceID); costLocal > 0 && poolID != 0 {
 		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 	}
 	if len(e.State.PendingInterrupts) > 0 && e.State.PendingInterrupts[0].StoryletID == storyletID {

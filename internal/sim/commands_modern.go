@@ -180,6 +180,9 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 		modern.StoryletREMunicipalRezoning, modern.StoryletREVocationSTRReg:
 		e.resolveRealEstateStoryletChoice(ctx, intr, choiceID)
 		return
+	case modern.StoryletDisasterStrike, modern.StoryletDisasterTsunamiEvac:
+		e.resolveDisasterStoryletChoice(ctx, intr, choiceID)
+		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
@@ -293,6 +296,7 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 			}
 		}
 	}
+	e.applyStoryletExtendedHooks(ctx, actor, chosen)
 }
 
 func (e *Engine) desireChoiceCommand(state *kernel.WorldState, chosen *modern.StoryletChoiceDef) (kernel.CommandEnvelope, bool, bool) {
@@ -5677,4 +5681,151 @@ func (e *Engine) resolveStressBreak(ctx *kernel.TickContext, tier int, choiceID 
 		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-8, 0, 100)
 	}
 	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+}
+
+func (e *Engine) applyStoryletExtendedHooks(ctx *kernel.TickContext, actor *kernel.Entity, chosen *modern.StoryletChoiceDef) {
+	if ctx == nil || ctx.State == nil || actor == nil || !actor.Alive || chosen == nil {
+		return
+	}
+	ws := ctx.State
+	if chosen.RelStrengthDelta != 0 && ws.Graph != nil {
+		for _, rk := range []string{
+			kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner,
+			kernel.RelParent, kernel.RelChild, kernel.RelFriend,
+		} {
+			adjustRelKindStrength(ws, actor.ID, rk, chosen.RelStrengthDelta)
+		}
+	}
+	if chosen.EmitReliefShock != "" && ctx.Bus != nil {
+		if shock, ok := modern.ReliefShockForStoryletPreset(chosen.EmitReliefShock); ok {
+			ctx.Bus.Emit(kernel.Event{
+				Type:     modern.EventReliefShock,
+				Tick:     ws.Clock.Tick,
+				Seq:      ws.NextEventSeq(),
+				SourceID: actor.ID,
+				Payload: modern.ReliefShockPayload{
+					PersonID: actor.ID,
+					Key:      "storylet:" + chosen.EmitReliefShock,
+					Shock:    shock,
+				},
+			})
+		}
+	}
+	if (chosen.PropertyConditionDelta != 0 || chosen.BusinessProdDelta != 0) && ws.Graph != nil {
+		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			target := ws.Entities.Get(edge.To)
+			if target == nil || !target.Alive {
+				continue
+			}
+			if chosen.PropertyConditionDelta != 0 && target.Kind == kernel.KindProperty {
+				if prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](target, e.Components, modern.CompProperty); ok {
+					if prop.Condition <= 0 {
+						prop.Condition = 100
+					}
+					prop.Condition = clampFloat(prop.Condition+chosen.PropertyConditionDelta, 20, 100)
+					_ = kernel.SetComponent(target, e.Components, modern.CompProperty, prop)
+				}
+			}
+			if chosen.BusinessProdDelta != 0 && (target.Kind == kernel.KindBusiness || target.Kind == kernel.KindFirm) {
+				if fc, ok, _ := kernel.GetComponent[modern.FirmComponent](target, e.Components, modern.CompFirm); ok {
+					if fc.Productivity <= 0 {
+						fc.Productivity = 1.0
+					}
+					fc.Productivity = clampFloat(fc.Productivity+chosen.BusinessProdDelta, 0.25, 2.50)
+					_ = kernel.SetComponent(target, e.Components, modern.CompFirm, fc)
+				}
+			}
+		}
+	}
+}
+
+func (e *Engine) disasterInterruptCostLocal(ws *kernel.WorldState, storyletID, choiceID string) (kernel.Amount, kernel.ResourceID, kernel.EntityID) {
+	if e == nil || ws == nil || (storyletID != modern.StoryletDisasterStrike && storyletID != modern.StoryletDisasterTsunamiEvac) {
+		return 0, "", 0
+	}
+	if choiceID != "evacuate" {
+		return 0, "", 0
+	}
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return 0, "", 0
+	}
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	if !hasPC {
+		return 0, "", 0
+	}
+	cEnt := ws.Entities.Get(pc.ResidenceCountryID)
+	if cEnt == nil {
+		return 0, "", 0
+	}
+	cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry)
+	if !hasCC || cc.HouseholdPoolID == 0 || cc.Currency == "" {
+		return 0, "", 0
+	}
+	fx := ws.Ledger.FXRates[cc.Currency]
+	if fx <= 0 {
+		fx = 1.0
+	}
+	localAmt := modern.ScaleUSDReal2026ToLocal(35_000, modern.USCPIIndex(ws, e.Components), fx)
+	if localAmt < 100 {
+		localAmt = 100
+	}
+	return localAmt, cc.Currency, cc.HouseholdPoolID
+}
+
+func (e *Engine) resolveDisasterStoryletChoice(ctx *kernel.TickContext, intr kernel.PendingInterrupt, choiceID string) {
+	if e == nil || ctx == nil || ctx.State == nil {
+		return
+	}
+	ws := ctx.State
+	actor, pc, _, cc, err := e.activeActorContext(ws)
+	if err != nil {
+		return
+	}
+	switch choiceID {
+	case "evacuate":
+		if cost, ccy, poolID := e.disasterInterruptCostLocal(ws, intr.StoryletID, choiceID); cost > 0 && poolID != 0 {
+			_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, poolID, ccy, ccy, cost, 1_000_000_000, "disaster:evacuate")
+		}
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-4.0, 0, 100)
+		hpBoost := 2.0
+		if intr.StoryletID == modern.StoryletDisasterTsunamiEvac {
+			hpBoost = 3.0
+		}
+		actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]+hpBoost, 0, 100)
+	case "shelter_rebuild":
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-1.5, 0, 100)
+		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			target := ws.Entities.Get(edge.To)
+			if target == nil || !target.Alive || target.Kind != kernel.KindProperty {
+				continue
+			}
+			if prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](target, e.Components, modern.CompProperty); ok && prop.CityID == pc.ResidenceCityID {
+				if prop.Condition <= 0 {
+					prop.Condition = 100
+				}
+				prop.Condition = clampFloat(prop.Condition+3.0, 20, 100)
+				_ = kernel.SetComponent(target, e.Components, modern.CompProperty, prop)
+			}
+		}
+	case "mutual_aid":
+		addSoftCapStatDelta(actor, pc, true, "core:stat:reputation", 2.5)
+		adjustRelKindStrength(ws, actor.ID, kernel.RelFriend, 2.0)
+		if ctx.Bus != nil {
+			if shock, ok := modern.ReliefShockForStoryletPreset("community_bond"); ok {
+				ctx.Bus.Emit(kernel.Event{
+					Type:     modern.EventReliefShock,
+					Tick:     ws.Clock.Tick,
+					Seq:      ws.NextEventSeq(),
+					SourceID: actor.ID,
+					Payload: modern.ReliefShockPayload{
+						PersonID: actor.ID,
+						Key:      "disaster:mutual_aid",
+						Shock:    shock,
+					},
+				})
+			}
+		}
+	}
+	_ = cc
 }

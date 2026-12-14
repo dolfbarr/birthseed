@@ -869,6 +869,7 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 			DroughtHeatAnnualProb:  ci.DroughtHeatAnnualProb,
 			CoastalTsunamiRisk:     ci.CoastalTsunamiRisk,
 			BuildingCodeResilience: ci.BuildingCodeResilience,
+			Latitude:               ci.Latitude,
 		}); err != nil {
 			return 0, err
 		}
@@ -1039,6 +1040,7 @@ func (e *Engine) PromoteCityToActive(cityDefID string) (kernel.EntityID, kernel.
 		DroughtHeatAnnualProb:  ci.DroughtHeatAnnualProb,
 		CoastalTsunamiRisk:     ci.CoastalTsunamiRisk,
 		BuildingCodeResilience: ci.BuildingCodeResilience,
+		Latitude:               ci.Latitude,
 	}); err != nil {
 		return 0, 0, err
 	}

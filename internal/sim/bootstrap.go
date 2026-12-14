@@ -312,6 +312,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 			DroughtHeatAnnualProb:  wdCi.DroughtHeatAnnualProb,
 			CoastalTsunamiRisk:     wdCi.CoastalTsunamiRisk,
 			BuildingCodeResilience: wdCi.BuildingCodeResilience,
+			Latitude:               wdCi.Latitude,
 		}); err != nil {
 			return nil, err
 		}

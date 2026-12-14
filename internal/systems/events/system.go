@@ -42,39 +42,55 @@ func (*System) Name() string        { return "events" }
 func (*System) Phase() kernel.Phase { return kernel.PhaseEvents }
 
 type storyletEvalCtx struct {
-	age                 int
-	stress              float64
-	health              float64
-	education           float64
-	reputation          float64
-	residencyMonths     int
-	nwUSD               kernel.Amount
-	isBankrupt          bool
-	isEmployed          bool
-	careerRung          int
-	isBusinessOwner     bool
-	isStudent           bool
-	enrolledSchool      bool
-	enrolledDegree      bool
-	retired             bool
-	incarcerated        bool
-	married             bool
-	firedOneShots       []string
-	ownedItems          map[string]bool
-	actorTags           map[string]bool
-	activeCredTags      []string
-	congenital          []string
-	badCompanyLevel     int
-	truancyScore        float64
-	partnerStages       map[string]bool
-	maxRelStrain        float64
-	hasLDR              bool
-	petCount            int
-	activeHobbyCount    int
-	hasPartnerOrDating  bool
-	ownsPrimaryHome     bool
-	hasVehicleOrTransit bool
-	housingMode         string
+	age                      int
+	stress                   float64
+	health                   float64
+	education                float64
+	reputation               float64
+	residencyMonths          int
+	nwUSD                    kernel.Amount
+	isBankrupt               bool
+	isEmployed               bool
+	careerRung               int
+	isBusinessOwner          bool
+	isStudent                bool
+	enrolledSchool           bool
+	enrolledDegree           bool
+	retired                  bool
+	incarcerated             bool
+	married                  bool
+	firedOneShots            []string
+	ownedItems               map[string]bool
+	actorTags                map[string]bool
+	activeCredTags           []string
+	congenital               []string
+	badCompanyLevel          int
+	truancyScore             float64
+	partnerStages            map[string]bool
+	maxRelStrain             float64
+	hasLDR                   bool
+	petCount                 int
+	activeHobbyCount         int
+	hasPartnerOrDating       bool
+	ownsPrimaryHome          bool
+	hasVehicleOrTransit      bool
+	housingMode              string
+	region                   string
+	iso3                     string
+	month                    int
+	activeMacroShocks        map[string]bool
+	inflation                float64
+	gdpGrowth                float64
+	hasLivingParents         bool
+	maxParentAge             int
+	hasChildren              bool
+	ownsRentalProperty       bool
+	sectorID                 string
+	publications             int
+	hasCivicOffice           bool
+	syndicateRank            int
+	activeHobbies            map[string]float64
+	acquiredMobilityImpaired bool
 }
 
 func (s *System) Tick(ctx *kernel.TickContext) error {
@@ -126,12 +142,20 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 	}
 
-	// 2. Focus-only QBN evaluation in sorted ID order (at most 1 critical interrupt per tick,
-	// with preset-modulated wave pacing gap between non-crisis/non-health narrative modals).
+	// 2. Focus-only QBN evaluation in sorted ID order:
+	// - Ambient storylets resolve independently;
+	// - Eligible critical storylets compete via weighted probability (preventing alphabetical shadowing),
+	//   prioritizing acute crises/health over general narrative beats which respect the global pacing gap.
 	sc := modern.StorytellerConfigFor(ws.StorytellerPreset)
 	evalCtx := buildEvalCtx(ctx, actor, pc, stress, health, nwUSD)
 
-	criticalFired := false
+	type weightedCandidate struct {
+		st     modern.StoryletDef
+		weight float64
+	}
+	var crisisCandidates, narrativeCandidates []weightedCandidate
+	narrativeGapClear := ws.StoryletCooldowns[globalNarrativeCooldownKey] <= ws.Clock.Tick
+
 	for _, st := range s.storylets {
 		if st.ManualTrigger {
 			continue
@@ -145,12 +169,6 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if !matchesStorylet(st, evalCtx) {
 			continue
 		}
-		if st.Critical && criticalFired {
-			continue
-		}
-		if st.Critical && !isCrisisOrHealthStorylet(st) && ws.StoryletCooldowns[globalNarrativeCooldownKey] > ws.Clock.Tick {
-			continue
-		}
 		weight := st.Weight
 		if weight <= 0 {
 			weight = 0.25
@@ -159,13 +177,19 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if st.ID == "youth_peer_smoke_drink" && evalCtx.badCompanyLevel >= 1 {
 			weight *= 2.5
 		}
-		if !st.Critical && ws.RNG.Float64() >= weight*0.12 {
-			continue
-		}
-		if st.Critical && ws.RNG.Float64() >= weight {
+
+		if st.Critical {
+			if isCrisisOrHealthStorylet(st) {
+				crisisCandidates = append(crisisCandidates, weightedCandidate{st: st, weight: weight})
+			} else if narrativeGapClear {
+				narrativeCandidates = append(narrativeCandidates, weightedCandidate{st: st, weight: weight})
+			}
 			continue
 		}
 
+		if ws.RNG.Float64() >= weight*0.12 {
+			continue
+		}
 		cooldown := st.CooldownTicks
 		if cooldown <= 0 {
 			cooldown = 12
@@ -182,7 +206,58 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 		}
 
-		if st.Critical {
+		// Ambient storylet resolves immediately via its first choice and logs to Chronicle.
+		if len(st.Choices) > 0 {
+			ch := st.Choices[0]
+			applyAmbientChoice(ctx, actor, &pc, ch)
+		}
+		ctx.RecordChronicle(st.Category, kernel.NewTextRef("modern.chron.storylet", map[string]kernel.ParamValue{
+			"Title": kernel.RefParam(kernel.NewTextRef(st.TitleKey, nil)),
+		}), nil)
+	}
+
+	pool := crisisCandidates
+	if len(pool) == 0 {
+		pool = narrativeCandidates
+	}
+	if len(pool) > 0 {
+		prodFail := 1.0
+		totalW := 0.0
+		for _, c := range pool {
+			capped := c.weight
+			if capped > 1.0 {
+				capped = 1.0
+			}
+			prodFail *= 1.0 - capped
+			totalW += c.weight
+		}
+		pFire := 1.0 - prodFail
+		if totalW > 0 && ws.RNG.Float64() < pFire {
+			target := ws.RNG.Float64() * totalW
+			winner := pool[len(pool)-1]
+			acc := 0.0
+			for _, c := range pool {
+				acc += c.weight
+				if acc >= target {
+					winner = c
+					break
+				}
+			}
+			st := winner.st
+			cooldown := st.CooldownTicks
+			if cooldown <= 0 {
+				cooldown = 12
+			}
+			scaledCD := kernel.Tick(math.Round(float64(cooldown) * sc.StoryletCooldownMult))
+			if scaledCD < 1 {
+				scaledCD = 1
+			}
+			ws.StoryletCooldowns[st.ID] = ws.Clock.Tick + scaledCD
+
+			if st.OneShot && !slices.Contains(pc.FiredOneShotStorylets, st.ID) {
+				pc.FiredOneShotStorylets = append(pc.FiredOneShotStorylets, st.ID)
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+			}
 			if !isCrisisOrHealthStorylet(st) {
 				ws.StoryletCooldowns[globalNarrativeCooldownKey] = ws.Clock.Tick + sc.NarrativeGapTicks
 			}
@@ -203,21 +278,13 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				Body:       kernel.NewTextRef(st.BodyKey, nil),
 				Choices:    choices,
 			})
-			criticalFired = true
-		} else {
-			// Ambient storylet resolves immediately via its first choice and logs to Chronicle.
-			if len(st.Choices) > 0 {
-				ch := st.Choices[0]
-				applyAmbientChoice(ctx, actor, &pc, ch)
-			}
-			ctx.RecordChronicle(st.Category, kernel.NewTextRef("modern.chron.storylet", map[string]kernel.ParamValue{
-				"Title": kernel.RefParam(kernel.NewTextRef(st.TitleKey, nil)),
-			}), nil)
 		}
 	}
 
 	// 3. World-reflects-character reactive events tied directly to the protagonist's home country, city, and sector.
 	emitCharacterWorldEvents(ctx, actor, pc)
+	// 4. Schema v3 multi-channel natural disasters across residence, owned properties, and owned firms.
+	s.tickSchemaV3Disasters(ctx)
 	return nil
 }
 
@@ -225,6 +292,8 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 	ws := ctx.State
 	isBizOwner := false
 	ownsPrimaryHome := false
+	ownsRentalProperty := false
+	ownedBizSector := ""
 	ownedItems := make(map[string]bool)
 	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
 		target := ws.Entities.Get(edge.To)
@@ -234,9 +303,18 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		switch target.Kind {
 		case kernel.KindBusiness, kernel.KindFirm:
 			isBizOwner = true
+			if ownedBizSector == "" {
+				if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](target, ctx.Components, modern.CompFirm); okF && fc.SectorID != "" {
+					ownedBizSector = fc.SectorID
+				}
+			}
 		case kernel.KindProperty:
-			if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](target, ctx.Components, modern.CompProperty); okP && prop.IsPrimary {
-				ownsPrimaryHome = true
+			if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](target, ctx.Components, modern.CompProperty); okP {
+				if prop.IsPrimary {
+					ownsPrimaryHome = true
+				} else if prop.UseMode == modern.PropUseRental || prop.UseMode == modern.PropUseCommercialRent || prop.UseMode == "" {
+					ownsRentalProperty = true
+				}
 			}
 		case kernel.KindItem:
 			if ic, hasIC, _ := kernel.GetComponent[modern.ItemComponent](target, ctx.Components, modern.CompItem); hasIC && ic.DefID != "" && ic.IsActivePaid() {
@@ -247,11 +325,16 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 	}
 	hasCareer := false
 	careerRung := 0
+	sectorID := ""
 	var carPtr *modern.CareerComponent
 	if car, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); ok && car.EmployerID != 0 {
 		hasCareer = true
 		careerRung = car.Rung
+		sectorID = car.SectorID
 		carPtr = &car
+	}
+	if sectorID == "" {
+		sectorID = ownedBizSector
 	}
 	married := false
 	hasPartnerOrDating := false
@@ -283,15 +366,36 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 	if socProf, okSoc, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, ctx.Components, modern.CompSocial); okSoc && socProf.DatingProfile.Active {
 		hasPartnerOrDating = true
 	}
+	hasLivingParents := false
+	maxParentAge := 0
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelParent) {
+		if pEnt := ws.Entities.Get(edge.OtherEnd(actor.ID)); pEnt != nil && pEnt.Alive {
+			hasLivingParents = true
+			if ppc, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson); okP && ppc.AgeYears > maxParentAge {
+				maxParentAge = ppc.AgeYears
+			}
+		}
+	}
+	hasChildren := false
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelChild) {
+		if cEnt := ws.Entities.Get(edge.OtherEnd(actor.ID)); cEnt != nil && cEnt.Alive {
+			hasChildren = true
+			break
+		}
+	}
 	enrolledSchool := pc.AgeYears >= 6 && pc.AgeYears < 18 &&
 		(pc.SchoolStatus == modern.SchoolStatusEnrolled || pc.SchoolStatus == modern.SchoolStatusNightSchool)
 	enrolledDegree := pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0
-	var iso3 string
+	var iso3, region string
+	var inflation, gdpGrowth float64
 	var cityPtr *modern.CityComponent
 	var ccPtr *modern.CountryComponent
 	if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+		inflation = cEnt.BaseStats["modern:stat:inflation"]
+		gdpGrowth = cEnt.BaseStats["modern:stat:gdp_growth"]
 		if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okCC {
-			iso3 = cc.ISO3
+			iso3 = strings.ToUpper(strings.TrimSpace(cc.ISO3))
+			region = modern.HealthProfileFor(cc).Region
 			ccPtr = &cc
 		}
 	}
@@ -303,53 +407,94 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 	agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, actor.ID, cityPtr, ccPtr, &pc, carPtr)
 	var badCo, petCount int
 	var truancy float64
+	var acquiredMobilityImpaired bool
 	if hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](actor, ctx.Components, modern.CompHealth); hasHC {
 		badCo = hc.YouthConduct.BadCompanyLevel
 		truancy = hc.YouthConduct.TruancyScore
 		petCount = len(hc.Pets)
+		acquiredMobilityImpaired = hc.AcquiredMobilityImpaired
 	}
 	activeHobbyCount := 0
+	activeHobbies := make(map[string]float64)
 	if hob, hasHob, _ := kernel.GetComponent[modern.HobbiesComponent](actor, ctx.Components, modern.CompHobbies); hasHob {
 		for _, hr := range hob.Hobbies {
 			if hr.Active {
 				activeHobbyCount++
+				if hr.Discipline != "" {
+					activeHobbies[hr.Discipline] = hr.Skill
+				}
 			}
 		}
 	}
+	activeMacroShocks := make(map[string]bool)
+	if _, mr, hasMR := modern.FindMacroRegime(ws, ctx.Components); hasMR {
+		for _, sh := range []string{
+			modern.ShockEnergy,
+			modern.ShockCreditCrisis,
+			modern.ShockTradeWar,
+			modern.ShockSovereignHaircut,
+			modern.ShockHousingBoom,
+			modern.ShockHousingBust,
+		} {
+			if _, okS := modern.HasActiveShock(mr, sh, pc.ResidenceCountryID); okS {
+				activeMacroShocks[sh] = true
+			}
+		}
+	}
+	syndicateRank := 0
+	if syn, okSyn, _ := kernel.GetComponent[modern.SyndicateProfileComponent](actor, ctx.Components, modern.CompSyndicate); okSyn {
+		syndicateRank = syn.Rank
+	}
 	return storyletEvalCtx{
-		age:                 pc.AgeYears,
-		stress:              stress,
-		health:              health,
-		education:           actor.BaseStats[statEducation],
-		reputation:          actor.BaseStats[statReputation],
-		residencyMonths:     pc.ResidencyMonths,
-		nwUSD:               nwUSD,
-		isBankrupt:          ws.Clock.Tick < pc.BankruptUntilTick,
-		isEmployed:          hasCareer || isBizOwner,
-		careerRung:          careerRung,
-		isBusinessOwner:     isBizOwner,
-		enrolledSchool:      enrolledSchool,
-		enrolledDegree:      enrolledDegree,
-		isStudent:           enrolledSchool || enrolledDegree,
-		retired:             pc.Retired,
-		incarcerated:        pc.LegalStatus == modern.LegalStatusIncarcerated,
-		married:             married,
-		firedOneShots:       pc.FiredOneShotStorylets,
-		ownedItems:          ownedItems,
-		actorTags:           actor.Tags,
-		activeCredTags:      modern.ActiveCredTags(ws, ctx.Components, ctx.Catalog, actor, iso3),
-		congenital:          pc.CongenitalTraits,
-		badCompanyLevel:     badCo,
-		truancyScore:        truancy,
-		partnerStages:       partnerStages,
-		maxRelStrain:        maxStrain,
-		hasLDR:              hasLDR,
-		petCount:            petCount,
-		activeHobbyCount:    activeHobbyCount,
-		hasPartnerOrDating:  hasPartnerOrDating,
-		ownsPrimaryHome:     ownsPrimaryHome,
-		hasVehicleOrTransit: agg.HasVehicle || agg.HasActiveCommute || agg.HasTransitPass,
-		housingMode:         pc.HousingMode,
+		age:                      pc.AgeYears,
+		stress:                   stress,
+		health:                   health,
+		education:                actor.BaseStats[statEducation],
+		reputation:               actor.BaseStats[statReputation],
+		residencyMonths:          pc.ResidencyMonths,
+		nwUSD:                    nwUSD,
+		isBankrupt:               ws.Clock.Tick < pc.BankruptUntilTick,
+		isEmployed:               hasCareer || isBizOwner,
+		careerRung:               careerRung,
+		isBusinessOwner:          isBizOwner,
+		enrolledSchool:           enrolledSchool,
+		enrolledDegree:           enrolledDegree,
+		isStudent:                enrolledSchool || enrolledDegree,
+		retired:                  pc.Retired,
+		incarcerated:             pc.LegalStatus == modern.LegalStatusIncarcerated,
+		married:                  married,
+		firedOneShots:            pc.FiredOneShotStorylets,
+		ownedItems:               ownedItems,
+		actorTags:                actor.Tags,
+		activeCredTags:           modern.ActiveCredTags(ws, ctx.Components, ctx.Catalog, actor, iso3),
+		congenital:               pc.CongenitalTraits,
+		badCompanyLevel:          badCo,
+		truancyScore:             truancy,
+		partnerStages:            partnerStages,
+		maxRelStrain:             maxStrain,
+		hasLDR:                   hasLDR,
+		petCount:                 petCount,
+		activeHobbyCount:         activeHobbyCount,
+		hasPartnerOrDating:       hasPartnerOrDating,
+		ownsPrimaryHome:          ownsPrimaryHome,
+		hasVehicleOrTransit:      agg.HasVehicle || agg.HasActiveCommute || agg.HasTransitPass,
+		housingMode:              pc.HousingMode,
+		region:                   region,
+		iso3:                     iso3,
+		month:                    ws.Clock.SubUnit(ws.Clock.Tick),
+		activeMacroShocks:        activeMacroShocks,
+		inflation:                inflation,
+		gdpGrowth:                gdpGrowth,
+		hasLivingParents:         hasLivingParents,
+		maxParentAge:             maxParentAge,
+		hasChildren:              hasChildren,
+		ownsRentalProperty:       ownsRentalProperty,
+		sectorID:                 sectorID,
+		publications:             pc.PublicationsCount,
+		hasCivicOffice:           pc.CivicOffice != nil && pc.CivicOffice.Rung > 0,
+		syndicateRank:            syndicateRank,
+		activeHobbies:            activeHobbies,
+		acquiredMobilityImpaired: acquiredMobilityImpaired,
 	}
 }
 
@@ -479,7 +624,7 @@ func isCrisisOrHealthStorylet(st modern.StoryletDef) bool {
 	if strings.HasPrefix(st.ID, "desire_") {
 		return false
 	}
-	return st.Category == "health" || st.RequireBankrupt || st.MinStress > 0 || st.MaxHealth > 0 || st.MinNetWorthUSD > 0
+	return st.Category == "health" || st.RequireBankrupt || st.MinStress > 0 || st.MaxHealth > 0
 }
 
 func isActorEmployedOrBusinessOwner(ctx *kernel.TickContext, actor *kernel.Entity) bool {
@@ -508,8 +653,92 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 	if !st.AllowIncarcerated && c.incarcerated {
 		return false
 	}
-	if !st.AllowRetired && c.retired {
+	if st.RequireRetired {
+		if !c.retired {
+			return false
+		}
+	} else if !st.AllowRetired && c.retired {
 		return false
+	}
+	if len(st.RequireRegions) > 0 && !slices.Contains(st.RequireRegions, c.region) {
+		return false
+	}
+	if len(st.RequireISO3s) > 0 {
+		matchedISO := false
+		for _, iso := range st.RequireISO3s {
+			if strings.EqualFold(iso, c.iso3) {
+				matchedISO = true
+				break
+			}
+		}
+		if !matchedISO {
+			return false
+		}
+	}
+	if len(st.RequireMonthIn) > 0 && !slices.Contains(st.RequireMonthIn, c.month) {
+		return false
+	}
+	if len(st.RequireMacroShocks) > 0 {
+		matchedShock := false
+		for _, sh := range st.RequireMacroShocks {
+			if c.activeMacroShocks[sh] {
+				matchedShock = true
+				break
+			}
+		}
+		if !matchedShock {
+			return false
+		}
+	}
+	if st.MinInflation > 0 && c.inflation < st.MinInflation {
+		return false
+	}
+	if st.MaxGDPGrowth != nil && c.gdpGrowth > *st.MaxGDPGrowth {
+		return false
+	}
+	if st.RequireLivingParents && !c.hasLivingParents {
+		return false
+	}
+	if st.MinParentAge > 0 && (!c.hasLivingParents || c.maxParentAge < st.MinParentAge) {
+		return false
+	}
+	if st.RequireHasChildren && !c.hasChildren {
+		return false
+	}
+	if st.RequireOwnsRentalProperty && !c.ownsRentalProperty {
+		return false
+	}
+	if len(st.RequireSectorIDs) > 0 && !slices.Contains(st.RequireSectorIDs, c.sectorID) {
+		return false
+	}
+	if st.MinPublications > 0 && c.publications < st.MinPublications {
+		return false
+	}
+	if st.RequireCivicOffice && !c.hasCivicOffice {
+		return false
+	}
+	if st.MinSyndicateRank > 0 && c.syndicateRank < st.MinSyndicateRank {
+		return false
+	}
+	if st.RequireActiveHobby != "" {
+		sk, ok := c.activeHobbies[st.RequireActiveHobby]
+		if !ok {
+			return false
+		}
+		if st.MinHobbySkill > 0 && sk < st.MinHobbySkill {
+			return false
+		}
+	} else if st.MinHobbySkill > 0 {
+		matchedHobby := false
+		for _, sk := range c.activeHobbies {
+			if sk >= st.MinHobbySkill {
+				matchedHobby = true
+				break
+			}
+		}
+		if !matchedHobby {
+			return false
+		}
 	}
 	if st.MinAge > 0 && c.age < st.MinAge {
 		return false
@@ -602,10 +831,8 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 	if st.RequireLDR && !c.hasLDR {
 		return false
 	}
-	for _, blocked := range st.BlocksCongenitalTraits {
-		if modern.HasTrait(c.congenital, blocked) {
-			return false
-		}
+	if modern.HasCongenitalOrMobilityBlock(st.BlocksCongenitalTraits, c.congenital, c.acquiredMobilityImpaired) {
+		return false
 	}
 	if len(st.RequiredOwnedItems) > 0 {
 		matchedItem := false
@@ -679,6 +906,64 @@ func applyAmbientChoice(ctx *kernel.TickContext, actor *kernel.Entity, pc *moder
 				amt := modern.ScaleUSDReal2026ToLocal(ch.CashDeltaUSD, modern.USCPIIndex(ws, ctx.Components), fx)
 				if amt > 0 {
 					_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, actor.ID, cc.Currency, amt, "storylet:windfall", true)
+				}
+			}
+		}
+	}
+	applyAmbientExtendedHooks(ctx, actor, ch)
+}
+
+func applyAmbientExtendedHooks(ctx *kernel.TickContext, actor *kernel.Entity, ch modern.StoryletChoiceDef) {
+	ws := ctx.State
+	if ch.RelStrengthDelta != 0 && ws.Graph != nil {
+		for _, rk := range []string{
+			kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner,
+			kernel.RelParent, kernel.RelChild, kernel.RelFriend,
+		} {
+			for _, rel := range ws.Graph.Outgoing(actor.ID, rk) {
+				if target := ws.Entities.Get(rel.OtherEnd(actor.ID)); target != nil && target.Alive {
+					rel.Strength = clamp(rel.Strength+ch.RelStrengthDelta, 0, 100)
+				}
+			}
+		}
+	}
+	if ch.EmitReliefShock != "" && ctx.Bus != nil {
+		if shock, ok := modern.ReliefShockForStoryletPreset(ch.EmitReliefShock); ok {
+			ctx.Bus.Emit(kernel.Event{
+				Type:     modern.EventReliefShock,
+				Tick:     ws.Clock.Tick,
+				Seq:      ws.NextEventSeq(),
+				SourceID: actor.ID,
+				Payload: modern.ReliefShockPayload{
+					PersonID: actor.ID,
+					Key:      "storylet:" + ch.EmitReliefShock,
+					Shock:    shock,
+				},
+			})
+		}
+	}
+	if ch.PropertyConditionDelta != 0 || ch.BusinessProdDelta != 0 {
+		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			target := ws.Entities.Get(edge.To)
+			if target == nil || !target.Alive {
+				continue
+			}
+			if ch.PropertyConditionDelta != 0 && target.Kind == kernel.KindProperty {
+				if prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](target, ctx.Components, modern.CompProperty); ok {
+					if prop.Condition <= 0 {
+						prop.Condition = 100
+					}
+					prop.Condition = clamp(prop.Condition+ch.PropertyConditionDelta, 20, 100)
+					_ = kernel.SetComponent(target, ctx.Components, modern.CompProperty, prop)
+				}
+			}
+			if ch.BusinessProdDelta != 0 && (target.Kind == kernel.KindBusiness || target.Kind == kernel.KindFirm) {
+				if fc, ok, _ := kernel.GetComponent[modern.FirmComponent](target, ctx.Components, modern.CompFirm); ok {
+					if fc.Productivity <= 0 {
+						fc.Productivity = 1.0
+					}
+					fc.Productivity = clamp(fc.Productivity+ch.BusinessProdDelta, 0.25, 2.50)
+					_ = kernel.SetComponent(target, ctx.Components, modern.CompFirm, fc)
 				}
 			}
 		}

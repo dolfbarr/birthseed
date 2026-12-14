@@ -260,10 +260,10 @@ func (e *Engine) EstimateCityMobilityQuote(state *kernel.WorldState, actorID ker
 		if fCountryEnt := state.Entities.Get(pc.ResidenceCountryID); fCountryEnt != nil {
 			fromStab = fCountryEnt.BaseStats["modern:stat:stability"]
 		}
-		eligAsylum, _, _ := modern.EligibleForAsylumPathway(resISO, fromCityDefID, fromStab, fromCC.SanctionRisk, pc)
+		eligAsylum, _, _, _ := modern.EligibleForAsylumPathwayAtTick(resISO, fromCityDefID, fromStab, fromCC.SanctionRisk, pc, state.Clock.Tick)
 		if !eligAsylum && citISO != "" && citISO != resISO {
 			if citEnt := state.Entities.Get(pc.CitizenshipCountryID); citEnt != nil {
-				eligAsylum, _, _ = modern.EligibleForAsylumPathway(citISO, "", citEnt.BaseStats["modern:stat:stability"], 0, pc)
+				eligAsylum, _, _, _ = modern.EligibleForAsylumPathwayAtTick(citISO, "", citEnt.BaseStats["modern:stat:stability"], 0, pc, state.Clock.Tick)
 			}
 		}
 		liquidUSD := modern.ComputeLiquidUSD(state, actor.ID)
@@ -487,6 +487,9 @@ type MobilityOverviewDTO struct {
 	NatReqMonths         int
 	IsSameOrBloc         bool
 	DualAllowed          bool
+	ClimateTPSActive     bool
+	ClimateTPSMonthsLeft int
+	ClimateTPSOriginISO3 string
 	ActiveVisas          []VisaStatusRow
 	Pathways             []MobilityVisaPathwayDTO
 	ActiveCourseLangID   string
@@ -605,6 +608,11 @@ func (e *Engine) QueryMobilityOverview(lang, targetISO3 string) MobilityOverview
 	out.PRReqMonths = mobProf.PRYears * 12
 	out.NatReqMonths = mobProf.NaturalizationYears * 12
 	out.DualAllowed = mobProf.DualCitizenshipAllowed
+	if pc.ClimateTPSUntilTick > ws.Clock.Tick {
+		out.ClimateTPSActive = true
+		out.ClimateTPSMonthsLeft = int(pc.ClimateTPSUntilTick - ws.Clock.Tick)
+		out.ClimateTPSOriginISO3 = pc.ClimateTPSOriginISO3
+	}
 	if pc.CountryStayMonths != nil {
 		out.StayMonthsInTarget = pc.CountryStayMonths[iso]
 	}
