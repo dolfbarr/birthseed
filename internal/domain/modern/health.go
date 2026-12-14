@@ -31,9 +31,9 @@ type InjuryCondition struct {
 	StartedAtTick kernel.Tick `json:"started_at_tick"`
 }
 
-// ChronicCondition stores one chronic illness track and screening stage.
+// ChronicCondition stores one chronic illness or granular mental health track and screening stage.
 type ChronicCondition struct {
-	Kind            string      `json:"kind"`  // hypertension, cardiovascular, copd, diabetes_t2, mental_health
+	Kind            string      `json:"kind"`  // hypertension, cardiovascular, copd, diabetes_t2, chronic_burnout, depression, anxiety, ptsd_grief, mental_health
 	Stage           string      `json:"stage"` // undiagnosed | managed | uncontrolled
 	Severity        float64     `json:"severity"`
 	OnsetTick       kernel.Tick `json:"onset_tick"`
@@ -155,6 +155,9 @@ type HealthComponent struct {
 	LastVacationTick         kernel.Tick        `json:"last_vacation_tick,omitempty"`
 	MorbidityDamperUntilTick kernel.Tick        `json:"morbidity_damper_until_tick,omitempty"`
 	PetSeq                   int                `json:"pet_seq,omitempty"`
+	PsychMedActive           bool               `json:"psych_med_active,omitempty"`
+	PsychMedStreakMonths     int                `json:"psych_med_streak_months,omitempty"`
+	SocialIsolationMonths    int                `json:"social_isolation_months,omitempty"`
 }
 
 // HasMobilityLimitation returns true if the actor has either congenital or trauma-acquired mobility impairment.

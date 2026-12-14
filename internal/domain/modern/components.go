@@ -885,6 +885,12 @@ type PersonComponent struct {
 	DynastyFounderID   kernel.EntityID  `json:"dynasty_founder_id,omitempty"`
 	DynastyFoundedTick kernel.Tick      `json:"dynasty_founded_tick,omitempty"`
 	DynastyLineage     []AncestorRecord `json:"dynasty_lineage,omitempty"`
+
+	// v0.21.3 Bucket List & Aspirations, and Non-Criminal Civil Lawsuits (omitempty for snapshot compat).
+	BucketList       []BucketGoalRecord     `json:"bucket_list,omitempty"`
+	ActiveCivilCases []CivilLawsuit         `json:"active_civil_cases,omitempty"`
+	CivilHistory     []CivilLawsuitRecord   `json:"civil_history,omitempty"`
+	CivilCooldowns   map[string]kernel.Tick `json:"civil_cooldowns,omitempty"`
 }
 
 // AncestorRecord captures one predecessor generation summary preserved along the dynasty lineage (v0.21.2).
@@ -900,6 +906,40 @@ type AncestorRecord struct {
 	PeakCareerDefID  string          `json:"peak_career_def_id,omitempty"`
 	CountryISO3      string          `json:"country_iso3,omitempty"`
 	HeirID           kernel.EntityID `json:"heir_id,omitempty"`
+	BucketCompleted  int             `json:"bucket_completed,omitempty"`
+	BucketTotal      int             `json:"bucket_total,omitempty"`
+}
+
+// BucketGoalRecord persists one selected lifetime aspiration and completion state (v0.21.3).
+type BucketGoalRecord struct {
+	GoalID        string      `json:"goal_id"`
+	SelectedTick  kernel.Tick `json:"selected_tick,omitempty"`
+	Completed     bool        `json:"completed,omitempty"`
+	CompletedTick kernel.Tick `json:"completed_tick,omitempty"`
+}
+
+// CivilLawsuit tracks an active non-criminal civil docket proceeding independent of criminal LegalStatus (v0.21.3).
+type CivilLawsuit struct {
+	CaseID          string        `json:"case_id"`
+	Kind            string        `json:"kind"`
+	Role            string        `json:"role"` // plaintiff | defendant
+	CountryISO3     string        `json:"country_iso3"`
+	ClaimUSD        kernel.Amount `json:"claim_usd"`
+	SettlementUSD   kernel.Amount `json:"settlement_usd"`
+	RetainedCounsel bool          `json:"retained_counsel,omitempty"`
+	FiledTick       kernel.Tick   `json:"filed_tick"`
+	ResolveTick     kernel.Tick   `json:"resolve_tick"`
+	WinOdds         float64       `json:"win_odds"`
+}
+
+// CivilLawsuitRecord archives one resolved non-criminal civil dispute outcome (v0.21.3).
+type CivilLawsuitRecord struct {
+	CaseID       string        `json:"case_id"`
+	Kind         string        `json:"kind"`
+	Role         string        `json:"role"`
+	Outcome      string        `json:"outcome"` // won | lost | settled
+	NetDeltaUSD  kernel.Amount `json:"net_delta_usd,omitempty"`
+	ResolvedTick kernel.Tick   `json:"resolved_tick"`
 }
 
 // CivicOfficeState persists personal elected/appointed civic office, active electoral campaign & scandal state.

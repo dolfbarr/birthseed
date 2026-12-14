@@ -247,6 +247,14 @@ var beatRules = map[string]beatRule{
 	"modern.chron.heirloom_designated":       {tier: Tier2Milestone, slug: "heirloom_designated", aggGroup: "legacy", arch: ArchVentureWealth, tone: "good"},
 	"modern.chron.heirloom_unmarked":         {tier: Tier1Routine, slug: "heirloom_unmarked", aggGroup: "legacy", arch: ArchVentureWealth},
 	"modern.chron.dynasty_succeeded":         {tier: Tier3TurningPoint, slug: "dynasty_succeeded", aggGroup: "legacy", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.bucket_goal_completed":     {tier: Tier2Milestone, slug: "bucket_goal_completed", aggGroup: "legacy", arch: ArchAutumnWisdom, tone: "good"},
+	"modern.chron.bucket_list_all_completed": {tier: Tier3TurningPoint, slug: "bucket_list_all_completed", aggGroup: "legacy", arch: ArchAutumnWisdom, tone: "good"},
+	"modern.chron.civil_lawsuit_filed":       {tier: Tier2Milestone, slug: "civil_lawsuit_filed", aggGroup: "legal", arch: ArchCrisisTrial},
+	"modern.chron.civil_lawsuit_settled":     {tier: Tier2Milestone, slug: "civil_lawsuit_settled", aggGroup: "legal", arch: ArchCrisisTrial},
+	"modern.chron.civil_lawsuit_won":         {tier: Tier3TurningPoint, slug: "civil_lawsuit_won", aggGroup: "legal", arch: ArchCareerAscent, tone: "good"},
+	"modern.chron.civil_lawsuit_lost":        {tier: Tier3TurningPoint, slug: "civil_lawsuit_lost", aggGroup: "legal", arch: ArchCrisisTrial, tone: "bad"},
+	"modern.chron.mh_condition_onset":        {tier: Tier2Milestone, slug: "mh_condition_onset", aggGroup: "health", arch: ArchCrisisTrial, tone: "bad"},
+	"modern.chron.mh_condition_remitted":     {tier: Tier2Milestone, slug: "mh_condition_remitted", aggGroup: "health", arch: ArchAutumnWisdom, tone: "good"},
 }
 
 type classifiedBeat struct {
