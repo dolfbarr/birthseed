@@ -689,7 +689,7 @@ Every visual refinement inspired by Google Stitch outputs MUST pass Worldline's 
 4. **Charmbracelet TUI Stack (`v1.3.11` / `v1.1.1` / `v1.0.1`):** [github.com/charmbracelet/bubbletea](https://github.com/charmbracelet/bubbletea), [github.com/charmbracelet/lipgloss](https://github.com/charmbracelet/lipgloss), [github.com/charmbracelet/bubbles](https://github.com/charmbracelet/bubbles), [github.com/charmbracelet/x/tree/main/ansi](https://github.com/charmbracelet/x/tree/main/ansi).
 5. **WCAG 2.1 Contrast & Terminal Color Standards:** [w3.org/TR/WCAG21/#contrast-minimum](https://www.w3.org/TR/WCAG21/#contrast-minimum) & [no-color.org](https://no-color.org/).
 
-### Authoritative Local Repository Sources (`/home/dolf/Projects/dolfbarr/worldline`)
+### Authoritative Local Repository Sources (`worldline`)
 - `docs/design/VISUAL_GUIDELINES.md:9-78`
 - `docs/design/TUI_CRAFT_AND_READABILITY_SPEC.md:15-54, 197-349, 412-520`
 - `docs/design/ACCESSIBILITY_AND_TERMINAL_COMPAT_AUDIT.md`

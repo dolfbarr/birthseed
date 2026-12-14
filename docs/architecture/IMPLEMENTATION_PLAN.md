@@ -4,7 +4,7 @@
 
 ## Goal Description
 
-Build **Worldline** at `/home/dolf/Projects/dolfbarr/worldline`: a 100% deterministic, offline, pure-Go simulation engine and bilingual (`en`/`ru`) text sandbox engineered to scale from a soak-proven `v0.1a/v0.1b` vertical slice to **170+ countries, 1,000+ cities, dozens of sectors, tens of thousands of entities, and branching timeline trees** without schema or core rewrites.
+Build **Worldline**: a 100% deterministic, offline, pure-Go simulation engine and bilingual (`en`/`ru`) text sandbox engineered to scale from a soak-proven `v0.1a/v0.1b` vertical slice to **170+ countries, 1,000+ cities, dozens of sectors, tens of thousands of entities, and branching timeline trees** without schema or core rewrites.
 
 This plan integrates every finding from the 6-agent adversarial review ([REVIEW_REPORT.md](./REVIEW_REPORT.md)), closing all kernel determinism, macroeconomic arbitrage, SQLite/Btrfs storage, core-loop scarcity, Russian `i18n`/ЙЦУКЕН input, viewport geometry, and milestone-sequencing gaps.
 
@@ -14,7 +14,7 @@ This plan integrates every finding from the 6-agent adversarial review ([REVIEW_
 
 > [!IMPORTANT]
 > **Repository & Starter Geography**:
-> - Target repo: `/home/dolf/Projects/dolfbarr/worldline` (`module worldline`, Go `1.27.4` verified locally).
+> - Target module: `module worldline` (Go `1.27.4` toolchain verified).
 > - Canonical 1:1 6-country / 8-city / 6-currency pack (`packs/modern-2026/geography.yaml`, with explicit `annual_births`, `median_formal_wage`, `income_gini`, `wealth_gini`, and `tz_offset`):
 >   - `USA` (`USD`): `New York`, `Austin`
 >   - `Germany` (`EUR`): `Berlin`, `Frankfurt`
@@ -159,7 +159,7 @@ flowchart TD
 
 ## 5. In-Repo Documentation, Pipelines, Quality Gates, Role Skills & Visual QA Loop
 
-All plans, ADRs, engineering standards, CI/CD pipelines, role skills, playthrough logs, and TUI screenshots live **inside `/home/dolf/Projects/dolfbarr/worldline`** under Git version control.
+All plans, ADRs, engineering standards, CI/CD pipelines, role skills, playthrough logs, and TUI screenshots live **inside the repository** under Git version control.
 
 ### 5.1 Repository Documentation Tree (`docs/`)
 - `AGENTS.md` — Repo-root operational rules auto-loaded by Antigravity (package DAG rules, determinism invariants, Go conventions, worktree/branch discipline, coverage gates).
@@ -189,7 +189,7 @@ Verified local toolchain: `go 1.27.4`, `git`, `gh`, `golangci-lint`, `gofumpt`, 
   6. **TUI Screenshot Artifact Upload**: CI runs `tools/tuishot` headlessly and uploads PNG screenshots as workflow artifacts on every UI PR.
 
 ### 5.3 Repo-Local Antigravity Role Skills (`.agents/skills/`)
-Discovered automatically by Antigravity whenever operating inside `/home/dolf/Projects/dolfbarr/worldline`:
+Discovered automatically by Antigravity whenever operating inside this repository:
 1. **`.agents/skills/worldline-orchestrator/SKILL.md` (`Orchestrator`)**:
    - Owns atomic iteration execution. Breaks each milestone into small, reviewable slices, creates an isolated worktree branch, dispatches subagents in order (**Blind Tester -> Implementer -> Quality Gate -> Playthrough QA / TUI Screenshot QA -> Adversarial Auditor**), blocks merge until all gates + coverage pass, and writes clean Conventional Commits + `gh pr` descriptions.
 2. **`.agents/skills/worldline-kernel-dev/SKILL.md` (`Kernel & Systems Implementer`)**:
@@ -219,7 +219,7 @@ Discovered automatically by Antigravity whenever operating inside `/home/dolf/Pr
 
 ## 6. Phased Execution Plan (14 Atomic Commits via Orchestrator)
 
-Repository: `/home/dolf/Projects/dolfbarr/worldline`
+Repository: `worldline`
 
 ### Phase `v0.1a` — Foundation, Playable Economic Core, Day-1 Invariants & 4-Tab TUI (9 Commits)
 

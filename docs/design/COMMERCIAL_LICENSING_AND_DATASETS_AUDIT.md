@@ -20,7 +20,7 @@ However, **Worldline cannot be distributed commercially as-is** due to three ver
 
 ## 1. Go Module Dependency Audit (`go.mod` & `go.sum`)
 
-Every module in `go.mod` was verified against its local `LICENSE*`, `NOTICE`, and `README.md` files under `/home/dolf/.local/share/go/pkg/mod`, and binary linkage was verified via `go list -deps ./cmd/worldline` and `go mod why -m`.
+Every module in `go.mod` was verified against its local `LICENSE*`, `NOTICE`, and `README.md` files under `$GOMODCACHE`, and binary linkage was verified via `go list -deps ./cmd/worldline` and `go mod why -m`.
 
 ### 1.1 Copyleft Audit: Zero Compiled Copyleft Dependencies
 - **0 GPL / LGPL / AGPL / MPL packages** are compiled into `./cmd/worldline` or any test binary across Linux, macOS, and Windows.
@@ -162,10 +162,9 @@ Additionally clean `docs/engineering/PROBABILITY_CALIBRATION.md` (`lines 65, 128
 
 ### 3.3 Root & Release Legal Artifacts Checklist
 
-1. **Root `LICENSE` Decision (User Alignment Required):**
-   - **Option A — Proprietary Commercial + EULA:** Keep source private or distribute binaries strictly under a commercial `LICENSE`/`EULA.txt`; cleanest Steam/itch.io revenue protection (requires removing `unesco_uis` / `v_dem` CC BY-SA & all NC datasets).
-   - **Option B — Dual License (`AGPL-3.0-only` + Commercial):** Public source under `AGPL-3.0-only` + paid Commercial License for proprietary forks/OEMs/B2B embedding (requires external contributor CLA).
-   - **Option C — Source-Available (`BSL 1.1` or `PolyForm Noncommercial 1.0.0`):** Public source for community auditing/modding; commercial redistribution restricted without paid license (`BSL 1.1` converts to permissive open source after 3–4 years; still requires stripping upstream NC datasets if selling binaries commercially).
+1. **Root `LICENSE` & `EULA.txt` Decision (Locked `2026-12-14`):**
+   - **Selected Model — Source-Available `EULA.txt` (Aseprite Model):** Root [`EULA.txt`](../../EULA.txt) and [`LICENSE`](../../LICENSE) permit cloning and compiling from source strictly for personal, non-commercial use while reserving commercial distribution, pre-compiled releases, and storefront sales (`GitHub Releases`, `Steam`, `itch.io`) exclusively to Dolf Barr (with contributor PR grant in Section 3). Stripping all NC/SA/proprietary datasets in `v1.0.5` remains mandatory before commercial Steam distribution.
+   - *(Archived Alternatives Considered: Proprietary closed source, Dual License `AGPL-3.0-only` + Commercial, `BSL 1.1` / `FSL-1.1` time-delayed source-available.)*
 2. **Root `NOTICE` (Apache-2.0 §4(d)):**
    - Worldline copyright notice + verbatim `gopkg.in/yaml.v3@v3.0.1/NOTICE` (`Copyright 2011-2016 Canonical Ltd.`) + pointer to `THIRD_PARTY_NOTICES.md`.
 3. **Root `THIRD_PARTY_NOTICES.md`:**

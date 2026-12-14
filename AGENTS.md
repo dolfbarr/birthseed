@@ -1,6 +1,6 @@
 # Worldline Repository Engineering Rules (`AGENTS.md`)
 
-These rules apply automatically to all agents operating inside `/home/dolf/Projects/dolfbarr/worldline`.
+These rules apply automatically to all agents operating inside this Worldline repository root.
 
 ---
 

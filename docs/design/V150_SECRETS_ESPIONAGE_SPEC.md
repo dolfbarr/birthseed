@@ -1,7 +1,7 @@
 # Technical Specification: Worldline `v1.5.0` — Secrets, Fog-of-War & Espionage (`internal/systems/secrets`)
 
 - **Target Release:** `v1.5.0` *(Note: `docs/architecture/ROADMAP.md` originally tracked this backlog item as `v1.3.0`, and `docs/architecture/IMPLEMENTATION_PLAN.md:288` listed `internal/systems/secrets` under `v0.3+`; it is scheduled as `v1.5.0` on top of the shipped `v1.0.0` GA kernel and post-`v1.0.0` golden-save/UI-Kit/professions/aptitude/dynasty/business milestones.)*
-- **Repository Root:** `/home/dolf/Projects/dolfbarr/worldline`
+- **Repository Root:** `worldline`
 - **Primary Packages:** `internal/domain/modern`, `internal/systems/secrets`, `internal/systems/{legal,politics,markets,social,business,crime,events,household}`, `internal/sim`, `internal/tui`, `packs/modern-2026`, `cmd/playthrough`
 - **Kernel Modifications Required:** **Zero** (`ADR-0001-universal-kernel.md:37`; `SnapshotFormatVersion` remains `3` at `internal/kernel/snapshot.go:11`).
 

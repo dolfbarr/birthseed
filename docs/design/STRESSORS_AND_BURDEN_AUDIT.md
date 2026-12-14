@@ -1,6 +1,6 @@
 # Worldline Stressors, Concurrent Overload & Grief Model Specification
 
-- **Audit Baseline:** `SimVersion = "0.8.1"` (`main`, `/home/dolf/Projects/dolfbarr/worldline`)
+- **Audit Baseline:** `SimVersion = "0.8.1"` (`main`)
 - **Roadmap Alignment:** `v0.8.2` – `v0.19.2` (`docs/architecture/ROADMAP.md`)
 - **Balance Contract:** `docs/design/BALANCE_METHODOLOGY_RESEARCH.md` (Part 3 KPI Envelopes & Part 4 Locked Decisions #1–#6)
 - **Architectural Constraints:** Zero `internal/kernel` rewrites, strict acyclic package DAG (`internal/systems/*` never import each other; cross-system propagation runs exclusively over `kernel.EventBus`), 100% bit-exact determinism (zero unsorted map iteration, zero global `math/rand`), exact 128-bit `kernel.Amount` SFC ledger conservation, and language-agnostic `kernel.TextRef` provenance.

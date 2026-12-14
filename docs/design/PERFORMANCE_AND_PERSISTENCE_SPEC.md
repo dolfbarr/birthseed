@@ -13,7 +13,7 @@
 
 ## Executive Summary & Live Measured Baselines
 
-All empirical measurements below were captured on `linux/amd64` (AMD Ryzen 9 7945HX, Go `1.27.4` at `/home/dolf/.local/share/mise/installs/go/latest/bin/go`). Projected heap numbers over 100 years / 3 generations are analytical projections derived directly from measured per-snapshot struct sizes and loop multiplicities.
+All empirical measurements below were captured on `linux/amd64` (AMD Ryzen 9 7945HX, Go `1.27.4`). Projected heap numbers over 100 years / 3 generations are analytical projections derived directly from measured per-snapshot struct sizes and loop multiplicities.
 
 | Benchmark / Probe | Measured Baseline | Target / Reference | Status |
 | :--- | :--- | :--- | :--- |

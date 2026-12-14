@@ -1,7 +1,7 @@
 # Worldline `v1.4.0` Technical Specification: Business Endgame, Family Office, Living Geopolitics & Diaspora Networks
 
 - **Target Release:** `v1.4.0`
-- **Baseline:** Verified against `/home/dolf/Projects/dolfbarr/worldline` (`SimVersion = "1.0.0"`, `internal/sim/engine.go:18`; `SnapshotFormatVersion = 3`, `internal/kernel/snapshot.go:11`).
+- **Baseline:** Verified against `worldline` repository (`SimVersion = "1.0.0"`, `internal/sim/engine.go:18`; `SnapshotFormatVersion = 3`, `internal/kernel/snapshot.go:11`).
 - **Architectural Invariants:** Acyclic 11-layer package DAG (`kernel` -> `domain/modern` -> `systems/*` [zero cross-system imports] -> `sim` -> `tui`), strict double-entry Stock-Flow Consistency (`Ledger.VerifyConservation()`), 128-bit integer `kernel.MulDiv` arithmetic, deterministic sorted iteration with `kernel.SplitRNG`, two-phase `Plan`/`Execute` commands, `TextRef` language-agnostic state, and locked wealth ceilings (`$1M-$4M` salaried, `$2M-$10M` investor, `$10M-$50M` business, rare `$100M+`, [`ROADMAP.md`](../architecture/ROADMAP.md)).
 
 ---

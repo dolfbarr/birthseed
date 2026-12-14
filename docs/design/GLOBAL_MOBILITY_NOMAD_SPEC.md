@@ -498,24 +498,24 @@ All five design boundaries for `v0.14.0` – `v0.14.2` are signed off and locked
 ## Sources
 
 ### Codebase References
-- `/home/dolf/Projects/dolfbarr/worldline/internal/sim/commands_modern.go` (`applyJobHandler`, `relocateHandler`, `acceptOpportunityHandler`)
-- `/home/dolf/Projects/dolfbarr/worldline/internal/sim/commands_education.go` (`job_hunt` Dream opportunity generation)
-- `/home/dolf/Projects/dolfbarr/worldline/internal/sim/simlod.go` (`PromoteCountryToActive`, `promoteAndRelocateHandler`)
-- `/home/dolf/Projects/dolfbarr/worldline/internal/sim/queries.go` (`WorldView`, `CityRow`, `QueryWorld`, opportunity preview projections)
-- `/home/dolf/Projects/dolfbarr/worldline/internal/tui/views_v01b.go` (`RenderPeopleWorldView`)
-- `/home/dolf/Projects/dolfbarr/worldline/internal/tui/views.go` (`RenderWorldTab`)
-- `/home/dolf/Projects/dolfbarr/worldline/internal/tui/global_search.go` (`RenderGlobalSearchModal`)
-- `/home/dolf/Projects/dolfbarr/worldline/internal/systems/career/system.go` (3-rule tax residency, payroll, promotions, layoffs)
-- `/home/dolf/Projects/dolfbarr/worldline/internal/systems/household/system.go` (degree progression, bandwidth/strain, living costs)
-- `/home/dolf/Projects/dolfbarr/worldline/internal/systems/opportunities/system.go` (`cultural_exchange`, `expat_posting` generation)
-- `/home/dolf/Projects/dolfbarr/worldline/internal/systems/social/system.go` (relationship decay, organic friends)
-- `/home/dolf/Projects/dolfbarr/worldline/internal/systems/legal/system.go` (compliance risk & tax enforcement)
-- `/home/dolf/Projects/dolfbarr/worldline/internal/domain/modern/components.go` & `education.go`
-- `/home/dolf/Projects/dolfbarr/worldline/internal/storage/fullearth.go` & `worlddata.go`
-- `/home/dolf/Projects/dolfbarr/worldline/docs/design/GLOBAL_186_LEGAL_CIVIC_LANG_SPEC.md`
-- `/home/dolf/Projects/dolfbarr/worldline/docs/design/EVENTS_ELIGIBILITY_AUDIT.md`
-- `/home/dolf/Projects/dolfbarr/worldline/docs/engineering/PROBABILITY_CALIBRATION.md`
-- `/home/dolf/Projects/dolfbarr/worldline/docs/architecture/ROADMAP.md`
+- `internal/sim/commands_modern.go` (`applyJobHandler`, `relocateHandler`, `acceptOpportunityHandler`)
+- `internal/sim/commands_education.go` (`job_hunt` Dream opportunity generation)
+- `internal/sim/simlod.go` (`PromoteCountryToActive`, `promoteAndRelocateHandler`)
+- `internal/sim/queries.go` (`WorldView`, `CityRow`, `QueryWorld`, opportunity preview projections)
+- `internal/tui/views_v01b.go` (`RenderPeopleWorldView`)
+- `internal/tui/views.go` (`RenderWorldTab`)
+- `internal/tui/global_search.go` (`RenderGlobalSearchModal`)
+- `internal/systems/career/system.go` (3-rule tax residency, payroll, promotions, layoffs)
+- `internal/systems/household/system.go` (degree progression, bandwidth/strain, living costs)
+- `internal/systems/opportunities/system.go` (`cultural_exchange`, `expat_posting` generation)
+- `internal/systems/social/system.go` (relationship decay, organic friends)
+- `internal/systems/legal/system.go` (compliance risk & tax enforcement)
+- `internal/domain/modern/components.go` & `education.go`
+- `internal/storage/fullearth.go` & `worlddata.go`
+- `docs/design/GLOBAL_186_LEGAL_CIVIC_LANG_SPEC.md`
+- `docs/design/EVENTS_ELIGIBILITY_AUDIT.md`
+- `docs/engineering/PROBABILITY_CALIBRATION.md`
+- `docs/architecture/ROADMAP.md`
 
 ### Authoritative Real-World Immigration & Tax Sources
 - European Commission — Directorate-General for Migration and Home Affairs (EU Blue Card Directive (EU) 2021/1883, ICT Directive 2014/66/EU, Schengen Short-Stay Visa Statistics): https://home-affairs.ec.europa.eu

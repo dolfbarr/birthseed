@@ -2,7 +2,7 @@
 
 - **Target Document Path:** `docs/design/V082_RESUME_EXPERIENCE_JOB_MATCHING_SPEC.md`
 - **Status:** Locked (`A / A / B` User Sign-Off — Implementation Active on `feat/v082-resume-job-matching`)
-- **Baseline Audited:** `v0.8.1` live tree (`/home/dolf/Projects/dolfbarr/worldline`)
+- **Baseline Audited:** `v0.8.1` live tree
 - **Hard Invariants:** Zero kernel rewrites, bit-exact determinism (`SplitRNG`, sorted slices/IDs), backward-compatible `omitempty` JSON save schema, strict SFC conservation, `100%` EN/RU `packcheck` parity, and `80×24` cell-width compliance (`ansi.StringWidth`).
 
 ---

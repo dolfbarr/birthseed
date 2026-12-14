@@ -44,3 +44,12 @@ make balance-strict # strict balance validation across career/economy ceilings
 make calibrate-ci   # 10,000-seed empirical calibration CI gate
 make ingest      # build and verify offline worlddata.sqlite Schema v3 database
 ```
+
+## License
+
+Copyright (c) 2026 Dolf Barr. All rights reserved.
+
+Worldline is **source-available** software distributed under [`EULA.txt`](EULA.txt) (summarized in [`LICENSE`](LICENSE)):
+- You may inspect, modify, and compile the source code for **personal, non-commercial use**.
+- You may **not** redistribute compiled binaries or commercially exploit derivative builds without a separate written agreement from the Licensor.
+- Third-party open-source dependencies (`MIT`, `BSD-3-Clause`, `Apache-2.0`) and open-data dataset attributions (`CC BY 4.0`, `CC BY 3.0 IGO`, Public Domain) are documented in [`NOTICE`](NOTICE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

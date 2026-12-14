@@ -1,7 +1,7 @@
 # Worldline `v1.6.0` Technical Specification: Replayability, Scenarios, Decision Planners & Commercial Distribution/Code-Signing
 
 - **Target Release:** `v1.6.0` (`SimVersion = "1.6.0"`)
-- **Codebase Baseline:** `/home/dolf/Projects/dolfbarr/worldline` (`v1.0.0` GA at `internal/sim/engine.go:18`; assumes prerequisite post-`v1.0.0` infrastructure from `v1.0.1` `TimelineStore` wiring & `v1.0.4` clean-room legal artifacts `LICENSE`/`NOTICE`/`THIRD_PARTY_NOTICES.md`)
+- **Codebase Baseline:** `worldline` repository (`v1.0.0` GA at `internal/sim/engine.go:18`; assumes prerequisite post-`v1.0.0` infrastructure from `v1.0.1` `TimelineStore` wiring & `v1.0.4`/`v1.0.5` clean-room legal artifacts `LICENSE`/`EULA.txt`/`NOTICE`/`THIRD_PARTY_NOTICES.md`)
 - **Primary Packages:** `internal/kernel`, `internal/domain/modern`, `internal/sim`, `internal/storage`, `internal/config`, `internal/tui`, `packs/modern-2026`, `packs`, `cmd/worldline`, `.github/workflows/{release,verify}.yml`, `packaging/`
 - **Hard Architectural Invariants:**
   - Zero `depguard` DAG violations (`.golangci.yml:20-146`): `internal/domain/modern` imports only `internal/kernel`; `internal/storage` never imports `internal/sim`, `internal/systems`, or `internal/tui`; `internal/systems/*` never import `internal/sim`, `internal/storage`, `internal/tui`, `internal/i18n`, `packs`, or `gopkg.in/yaml.v3`.

@@ -2,7 +2,7 @@
 
 - **Branch:** `feat/v0144-playtest-hotfixes-i18n-narrative` *(post-merge of `playtest/v0105-v0143` at `9347637`)*
 - **Version:** `worldline 0.15.1` (resolved `v0.14.4` batch, `PT-008` real-estate/insurance slice in `v0.15.0`, and `PT-007` Desire Deck & `PT-008(b)` Consumer Store catalog overhaul in `v0.15.1`)
-- **Worktree:** `/home/dolf/Projects/dolfbarr/worldline/.worktrees/feat-v0144-playtest-hotfixes-i18n-narrative`
+- **Worktree:** `.worktrees/feat-v0144-playtest-hotfixes-i18n-narrative`
 - **Status Legend:** `[Open]` | `[Triaged]` | `[Scheduled]` | `[Partial]` | `[Fixed]`
 
 ---
@@ -41,7 +41,7 @@
 ### PT-002 [Fixed in v0.14.4] — Excessive layoff frequency during normal play
 - **Category:** Balance / Simulation (`agents`, `career`, `modern`)
 - **Reported:** Layoffs occur noticeably too frequently during routine career progression.
-- **Run-Log Corroboration (`/home/dolf/.local/share/worldline/logs/latest.log`):** Logged `22` `career_layoff_notice` events across `31.25` career years (`3` in Klaipeda at ticks `258`, `262`, `270`; `19` in Berlin across ticks `374`–`633`, including `1–2m` tenures `261->262`, `386->387`, `408->410`, and `569->571`).
+- **Run-Log Corroboration (`~/.local/share/worldline/logs/latest.log`):** Logged `22` `career_layoff_notice` events across `31.25` career years (`3` in Klaipeda at ticks `258`, `262`, `270`; `19` in Berlin across ticks `374`–`633`, including `1–2m` tenures `261->262`, `386->387`, `408->410`, and `569->571`).
 - **Verified Code References (All Layoff & Job-Loss Paths):**
   1. **Monthly Restructuring Layoff Roll (`career.System.Tick` -> `modern.LayoffHazard`):**
      - `internal/domain/modern/education.go:458-474` (`LayoffHazard`), `internal/domain/modern/aptitude.go:212-222` (`LuckOddsBias`), `internal/domain/modern/mobility_v142.go:289-303` (`TimezoneDesyncPenalty`)
@@ -173,7 +173,7 @@
 ### PT-006 [Fixed in v0.14.4] — Bereavement event (`"Утрата близкого человека"`) omits who died and relationship
 - **Category:** UI / Localization (`household/stress_strain`, `locale`)
 - **Reported:** Blocking bereavement modal (`"Утрата близкого человека"` / `"Family Bereavement"`) displays generic loss copy with no indication of which family member died or their relationship.
-- **Run-Log Corroboration (`/home/dolf/.local/share/worldline/logs/latest.log`):** `family_bereavement_estate` and `bereavement_mourning` interrupts logged at ticks `508`, `524`, and `891`.
+- **Run-Log Corroboration (`~/.local/share/worldline/logs/latest.log`):** `family_bereavement_estate` and `bereavement_mourning` interrupts logged at ticks `508`, `524`, and `891`.
 - **Verified Code References:**
   - `internal/systems/household/stress_strain.go:295-380` (`HandlePersonDied`):
     - Resolves exact `matchedKind` (`RelChild`, `RelSpouse`, `RelCivilPartner`, `RelParent`, `RelSibling`, etc.) and receives deceased `p.PersonID` + `p.AgeYears` (`:314-332`).
@@ -230,7 +230,7 @@
 - **Reported:**
   - (a) Home purchase exists, but the player cannot choose *which* specific property or housing tier/size to buy in `[5] Items` / `MortgageModal`.
   - (b) The 14 `v0.10.5` consumer store items (`packs/modern-2026/items.yaml:7-298`) feel odd and incomplete, and `docs/architecture/ROADMAP.md` lists no follow-up consumer store rework after `v0.10.5`.
-- **Run-Log Corroboration (`/home/dolf/.local/share/worldline/logs/latest.log`):** At `tick=533`, `type=buy_item status=err` failed with `slot "transport" already occupied by "city_bicycle"`.
+- **Run-Log Corroboration (`~/.local/share/worldline/logs/latest.log`):** At `tick=533`, `type=buy_item status=err` failed with `slot "transport" already occupied by "city_bicycle"`.
 - **Verified Code & Spec References:**
   1. **(a) No property type/tier selection in purchase flow:**
      - `EstimateCityHomeQuote` (`internal/sim/commands_modern.go:3542-3605`) computes **one** uniform residential home price per city (`60.0 * scaledWage * clamp(PropertyIndex, 0.45, 3.50)` at `:3557-3561`) and **one** estimated floor area (`estimateCityUnitFloorAreaSqm(city.PropertyIndex)` at `:3562`), returning only 3 down-payment presets (`20%`, `30%`, `50%` at `:3569`).
@@ -393,7 +393,7 @@
 ### PT-013 [Fixed in v0.14.4] — Gender identity cannot be changed in `Identity & Beliefs`, and is unsearchable via `"gender"`/`"гендер"`/`"пол"`
 - **Category:** UI / Social / Identity (`queries_actions`, `identity_modal`, `commands_identity_v131`, `modals`)
 - **Reported:** Player could not find identity transition by searching `"gender"` / `"гендер"` / `"пол"` in Actions Hub, and running the transition control inside `Identity & Beliefs` succeeded without changing gender.
-- **Run-Log Corroboration (`/home/dolf/.local/share/worldline/logs/latest.log`):** `type=transition_step status=ok` executed `3x` (ticks `722`, `736`, `763`) with omitted `TargetGender`.
+- **Run-Log Corroboration (`~/.local/share/worldline/logs/latest.log`):** `type=transition_step status=ok` executed `3x` (ticks `722`, `736`, `763`) with omitted `TargetGender`.
 - **Verified Code References:**
   1. **Unsearchable in Actions Hub (`internal/sim/queries_actions.go:1208-1217`):**
      - `life:identity_beliefs` is registered under `ActionCatPeople` (`Order: 36`), and its `Keywords` (`:1215`: `"identity heritage religion belief faith transition discreet civil union идентичность наследие религия убеждения закон"`) omit `"gender"`, `"sex"`, `"orientation"`, `"гендер"`, `"пол"`, and `"ориентация"`.
@@ -462,7 +462,7 @@
 ### PT-016 [Fixed in v0.14.4 — CRITICAL] — ZLB deflation positive-feedback loop (`cpi=0.38 -> 0.05`) & shared-currency double FX update (`fx=0.99 -> 7.96`)
 - **Category:** Macro Simulation / Economy (`macro`, `policy`, `simlod`, `fullearth`, `household`, `soak_test`)
 - **Severity:** CRITICAL
-- **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
+- **Reported / Run-Log Observation (`~/.local/share/worldline/logs/latest.log`):**
   - `eur` FX appreciated/depreciated asymmetrically across long runs: `fx=0.99` in Klaipeda (`tick=12`) -> `fx=1.78, cpi=0.38` on relocation to Berlin (`tick=351`) -> `fx=5.13..5.21, cpi=0.11` (`ticks 719..731`) -> `fx=7.96` (`tick=909`) -> `fx=7.92, cpi=0.05, living=€55` (`tick=950`, collapsing real monthly living expenses to `€55`).
 - **Verified Code References:**
   1. **ZLB deflation positive-feedback sign & Taylor-rule lag (`internal/systems/macro/system.go:75-105`, `internal/systems/policy/system.go:42-51`, `packs/modern-2026/geography.yaml:32-44`):**
@@ -485,7 +485,7 @@
 
 ### PT-017 [Fixed in v0.14.4] — Silent `resist_craving` relapse failure, back-to-back craving prompts (`ticks 887..888`) & Age-79 `substance_overdose` misattribution
 - **Category:** Health / UX (`commands_habits`, `health/habits`, `domain/modern/habits`, `domain/modern/health`)
-- **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
+- **Reported / Run-Log Observation (`~/.local/share/worldline/logs/latest.log`):**
   - After `quit_habit` (`tick=632`), `habit_craving_substance` triggered `10x` across ticks `647..896`, including back-to-back on consecutive ticks `887` and `888` (`:1217-1221`). At `tick=896` (`:1232-1233`), `resist_craving` silently failed and relapsed into dependent wear (`-2.4/mo` HP down to `38`, `-2/mo` Rep from `100` to `9`), terminating at `[DEATH] tick=950 age=79 cause=substance_overdose detail="Acute substance toxicity"` (`:1303`) while `hp=38, intr=0`.
 - **Verified Code References:**
   - `internal/sim/commands_habits.go:543-588` (`resolveHabitCraving`): when `resist_craving` fails `roll < resistRes.FinalOdds` (`:571`), line `:587` executes `revert(8.0)` (setting `HabitStageDependent`, resetting `MonthsSober = 0`, logging `modern.chron.habit_relapsed`), without displaying any failure modal, toast, or `StatusMsg` warning to alert the player that resistance failed.
@@ -503,7 +503,7 @@
 
 ### PT-018 [Fixed in v0.14.4] — `AutoInvestMode` (`buy_asset`) spams every tick (`489/836` cmds), ignores `"15%"` sizing (`Qty: 1`), uses unscaled `300_000` floor & cross-FX leaks
 - **Category:** UI / Markets (`model`, `items_view`, `commands_modern`)
-- **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
+- **Reported / Run-Log Observation (`~/.local/share/worldline/logs/latest.log`):**
   - `489` out of `836` logged `[CMD]` entries (`58.5%`) were `type=buy_asset status=ok`, firing continuously every tick with cash above reserve (e.g., consecutive ticks `898..949`).
 - **Verified Code References:**
   - `internal/tui/model.go:2934-2936` (`advanceTicks`): executes `m.runMonthlyAutoInvest()` on every tick batch when `len(ws.PendingInterrupts) == 0`.
@@ -521,7 +521,7 @@
 
 ### PT-019 [Fixed in v0.14.4] — `hp=0` zombie survival across `15` logged ticks (`ticks 605..647`)
 - **Category:** Health / Simulation Order (`bootstrap`, `household/system`, `health/system`, `runlog`)
-- **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
+- **Reported / Run-Log Observation (`~/.local/share/worldline/logs/latest.log`):**
   - Actor survived at `hp=0` across `15` logged ticks from `tick=605` to `tick=647` (`ticks 605, 607, 608, 612, 613, 617, 619, 622, 623, 624, 625, 627, 629, 633, 647`, fluctuating alongside `hp=1` at `tick=635` before recovering to `hp=9` at `tick=662`).
 - **Verified Code References:**
   - `internal/sim/bootstrap.go:434-435`: registers `householdSys` (`:434`) before `healthSys` (`:435`).
@@ -536,7 +536,7 @@
 
 ### PT-020 [Fixed in v0.14.4] — `DecisionQueue` vs organic interview race (`tick=351` `apply_job` error) & `JobSearchModal` filter churn (`21x` `toggle_job_search`)
 - **Category:** UI / Career (`job_search_modal`, `model`, `commands`, `commands_modern`)
-- **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
+- **Reported / Run-Log Observation (`~/.local/share/worldline/logs/latest.log`):**
   - At `tick=350` (`lines 245-265`), `type=toggle_job_search status=ok` logged `21` consecutive commands while adjusting job filters; on `tick=351` (`lines 266-269`), an organic `job_interview_screen` interrupt fired and resolved (`:268`), immediately followed by `type=apply_job status=err err="sim: invalid command payload: interview already in progress"` (`:269`).
 - **Verified Code References:**
   - `internal/tui/job_search_modal.go:71-155` & `internal/tui/model.go:2240-2253`: pressing `[H]`, `[T]`, or `[K]` in `JobSearchModal` executes `m.Engine.Apply(CmdToggleJobSearch)` immediately (`job_search_modal.go:92,127,149`) on every filter keypress.
@@ -551,7 +551,7 @@
 
 ### PT-021 [Fixed in v0.14.4] — `windfall_consulting` fires unemployed through age `78` (`sal=€0`) & `CmdRetire` forces End Screen
 - **Category:** Narrative / UI / Economy (`storylets.yaml`, `events`, `queries`, `model`, `lifereview`)
-- **Reported / Run-Log Observation (`/home/dolf/.local/share/worldline/logs/latest.log`):**
+- **Reported / Run-Log Observation (`~/.local/share/worldline/logs/latest.log`):**
   - `windfall_consulting` fired `16x` across the run, including `10x` while `sal=€0` from age `55` up to age `78` (`ticks 666, 695, 719, 772, 810, 851, 871, 897, 925, 943`), because owning an active business satisfied `require_employed` (`sal=€0` in HUD) while the actor remained unretired to avoid triggering End Screen.
 - **Verified Code References:**
   - `packs/modern-2026/storylets.yaml:326-341` (`windfall_consulting`): declares `require_employed: true` (`:340`) with `max_age: 0` (`:333`, unbounded).
