@@ -96,6 +96,13 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 			return InspectTarget{Kind: InspectBusiness, EntityID: bz.BusinessID, Title: bz.Name}
 		}
 	case TabSocial:
+		if m.WorldSubTab == worldSubWorld {
+			w := m.Engine.QueryWorld(m.Lang)
+			if m.CityCursor >= 0 && m.CityCursor < len(w.Cities) {
+				ci := w.Cities[m.CityCursor]
+				return InspectTarget{Kind: InspectCity, EntityID: ci.CityID, Title: ci.Name}
+			}
+		}
 		soc := m.Engine.QuerySocial(m.Lang)
 		all := append(append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...), soc.Memorial...)
 		if m.SocialCursor >= 0 && m.SocialCursor < len(all) {
@@ -616,6 +623,24 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				}
 				if ci.HostLangName != "" {
 					kv("Host Language", "Язык страны", fmt.Sprintf("%s · %s (%.0f%%)", ci.HostLangName, ci.HostLangCEFR, ci.HostLangFluency))
+				}
+				if ci.ActiveDisasterKind != "" && ci.ActiveDisasterMonthsLeft > 0 {
+					kv("Active Disaster", "Бедствие", m.trParams("ui.hazard.active_banner", map[string]kernel.ParamValue{
+						"Kind":   kernel.RefParam(kernel.NewTextRef("modern.hazard."+ci.ActiveDisasterKind, nil)),
+						"Months": kernel.IntParam(int64(ci.ActiveDisasterMonthsLeft)),
+					}), m.Theme.Critical)
+				}
+				if ci.BuildingCodeResilience > 0 {
+					kv("Building Code", "Сейсмостойкость", fmt.Sprintf("%.0f%%", ci.BuildingCodeResilience*100))
+				}
+				hazStr := fmt.Sprintf("%s %.1f%% · %s %.1f%% · %s %.1f%% · %s %.1f%%",
+					m.tr("ui.hazard.seismic_short"), ci.SeismicAnnualProb*100,
+					m.tr("ui.hazard.cyclone_short"), ci.CycloneAnnualProb*100,
+					m.tr("ui.hazard.flood_short"), ci.FloodAnnualProb*100,
+					m.tr("ui.hazard.heat_short"), ci.DroughtHeatAnnualProb*100)
+				kv("Hazards (/yr)", "Риски (/год)", hazStr)
+				if ci.CoastalTsunamiRisk {
+					kv("Tsunami Risk", "Угроза цунами", m.tr("ui.hazard.tsunami_zone"), m.Theme.Warning)
 				}
 				if ci.BlockReason != "" {
 					kv("Block Reason", "Причина", ci.BlockReason, m.Theme.Warning)

@@ -375,6 +375,34 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		cPill := pickLang(ru, "Running", "Выборы")
 		pills = append(pills, pillSpec{rendered: m.Theme.Badge.Render(cPill), rawW: ansi.StringWidth(cPill), priority: 1, onClick: openCivic})
 	}
+	if hud.ActiveDisasterKind != "" && hud.ActiveDisasterMonthsLeft > 0 {
+		dt := m.trParams("ui.hud.disaster_pill", map[string]kernel.ParamValue{
+			"Kind":   kernel.RefParam(kernel.NewTextRef("modern.hazard."+hud.ActiveDisasterKind, nil)),
+			"Months": kernel.IntParam(int64(hud.ActiveDisasterMonthsLeft)),
+		})
+		pills = append(pills, pillSpec{
+			rendered: m.Theme.Critical.Render(dt),
+			rawW:     ansi.StringWidth(dt),
+			priority: 2,
+			compact:  pickLang(ru, "HAZ", "ЧС"),
+			style:    m.Theme.Critical,
+			hasStyle: true,
+		})
+	}
+	if hud.ClimateTPSMonthsLeft > 0 {
+		tp := m.trParams("ui.hud.tps_pill", map[string]kernel.ParamValue{
+			"Months": kernel.IntParam(int64(hud.ClimateTPSMonthsLeft)),
+		})
+		pills = append(pills, pillSpec{
+			rendered: m.Theme.Positive.Render(tp),
+			rawW:     ansi.StringWidth(tp),
+			priority: 1,
+			compact:  fmt.Sprintf(pickLang(ru, "TPS%d", "ВЗ%d"), hud.ClimateTPSMonthsLeft),
+			style:    m.Theme.Positive,
+			hasStyle: true,
+			onClick:  func(mod *Model) tea.Cmd { mod.OpenMobilityModal(""); return nil },
+		})
+	}
 	renderRightPills := func() (string, int) {
 		pillRendered := make([]string, len(pills))
 		for i, p := range pills {

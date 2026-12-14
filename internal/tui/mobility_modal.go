@@ -326,6 +326,13 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 		pickLang(ru, "Permits", "Визы"), visasLine,
 	)
 	lines = append(lines, WrapStyledLines(summary2, innerW, m.Theme.Value)...)
+	if ov.ClimateTPSActive && ov.ClimateTPSMonthsLeft > 0 {
+		tpsLine := m.trParams("ui.mob.climate_tps_active", map[string]kernel.ParamValue{
+			"Country": kernel.StrParam(ov.ClimateTPSOriginISO3),
+			"Months":  kernel.IntParam(int64(ov.ClimateTPSMonthsLeft)),
+		})
+		lines = append(lines, WrapStyledLines(tpsLine, innerW, m.Theme.Positive)...)
+	}
 
 	tab0Lbl := pickLang(ru, "[1] Visas & Citizenship", "[1] Визы и гражданство")
 	tab1Lbl := pickLang(ru, "[2] Languages & Courses", "[2] Языки и курсы")

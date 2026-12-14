@@ -77,6 +77,7 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			"mf_4plex", "mf_12unit", "mf_40unit", "land_small_plot", "land_cropland", "land_timberland",
 			"credit_line", "sbloc", "commercial_office", "commercial_retail", "commercial_warehouse", "auto_loan",
 			"child_trust", "charity_legacy", "philanthropist", "vc_growth", "pe_buyout", "sbloc_collateral_locked",
+			"drought_heat", "natural_disaster", "asylum_article_1f_bar",
 			"Cryo=true", "Cryo=false", "(а)", "(ась)", "UTF-free", "ВМФ",
 		} {
 			if strings.Contains(plain, badTok) {
@@ -90,6 +91,7 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 				"Screen Scheduled", "Final Panel", "[Veteran]", "(Pending)",
 				"Max DTI", "5/1 ARM",
 				"SBLOC", "Max LTV", "Call 70%",
+				"Climate TPS", "Active Disaster", "Tsunami Risk", "Building Code",
 				"ACOG", "Крио=true", "Крио=false",
 			} {
 				if strings.Contains(plain, enLeak) {

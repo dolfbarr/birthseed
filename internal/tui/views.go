@@ -1351,6 +1351,12 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 			if ci.IsMNCHub {
 				clauses = append(clauses, "["+m.tr("ui.world.mnc_hub_tag")+"]")
 			}
+			if ci.ActiveDisasterKind != "" && ci.ActiveDisasterMonthsLeft > 0 {
+				clauses = append(clauses, "["+m.trParams("ui.hazard.active_world_badge", map[string]kernel.ParamValue{
+					"Kind":   kernel.RefParam(kernel.NewTextRef("modern.hazard."+ci.ActiveDisasterKind, nil)),
+					"Months": kernel.IntParam(int64(ci.ActiveDisasterMonthsLeft)),
+				})+"]")
+			}
 			if !ci.IsCurrent && ci.EligibleNow {
 				if ci.CanAffordUpfront {
 					clauses = append(clauses, pickLang(ru, "[Ready]", "[Готово]"))
@@ -1415,6 +1421,24 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 			lines = append(lines, m.Theme.Rule.Render(m.Theme.RuleLine(contentW)))
 			lines = append(lines, WrapStyledLines(line1, contentW, m.Theme.Badge)...)
 			lines = append(lines, WrapStyledLines(line2, contentW, m.Theme.Muted)...)
+			hazLine := fmt.Sprintf("%s %.0f%% · %s %.1f%% · %s %.1f%% · %s %.1f%% · %s %.1f%%",
+				m.tr("ui.hazard.resilience"), sel.BuildingCodeResilience*100,
+				m.tr("ui.hazard.seismic_short"), sel.SeismicAnnualProb*100,
+				m.tr("ui.hazard.cyclone_short"), sel.CycloneAnnualProb*100,
+				m.tr("ui.hazard.flood_short"), sel.FloodAnnualProb*100,
+				m.tr("ui.hazard.heat_short"), sel.DroughtHeatAnnualProb*100,
+			)
+			if sel.CoastalTsunamiRisk {
+				hazLine += " · [" + m.tr("ui.hazard.tsunami_zone") + "]"
+			}
+			lines = append(lines, WrapStyledLines(hazLine, contentW, m.Theme.Muted)...)
+			if sel.ActiveDisasterKind != "" && sel.ActiveDisasterMonthsLeft > 0 {
+				alertTxt := m.trParams("ui.hazard.active_banner", map[string]kernel.ParamValue{
+					"Kind":   kernel.RefParam(kernel.NewTextRef("modern.hazard."+sel.ActiveDisasterKind, nil)),
+					"Months": kernel.IntParam(int64(sel.ActiveDisasterMonthsLeft)),
+				})
+				lines = append(lines, WrapStyledLines(alertTxt, contentW, m.Theme.Critical)...)
+			}
 		}
 
 		lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.life.world_news"), contentW, m.Theme.ASCII)))
