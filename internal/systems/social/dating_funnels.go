@@ -763,6 +763,18 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 		}
 		cands = append(cands, funnelCand{key: "nightlife", origin: modern.OriginNightlife, relKind: kernel.RelAcquaintance, chance: ch, ageDeltaLo: -5, ageDeltaHi: 7})
 	}
+	resISO := "USA"
+	if pc.ResidenceCountryID != 0 {
+		if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+			if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okCC && cc.ISO3 != "" {
+				resISO = cc.ISO3
+			}
+		}
+	}
+	_, hostLangScore := modern.HostLanguageFluency(pc.LanguageFluencies, resISO)
+	if (pc.ActiveLanguageCourse != "" || hostLangScore < 85.0) && livingAcq < maxAcqContacts {
+		cands = append(cands, funnelCand{key: "language_exchange", origin: modern.OriginMutual, relKind: kernel.RelAcquaintance, chance: 0.14, ageDeltaLo: -6, ageDeltaHi: 8})
+	}
 	if len(cands) == 0 && ws.Focus == kernel.FocusNetwork && livingFriends < maxLivingFriends {
 		cands = append(cands, funnelCand{key: "community", origin: modern.OriginMutual, relKind: kernel.RelFriend, chance: 0.15, ageDeltaLo: -4, ageDeltaHi: 7})
 	}
@@ -914,6 +926,22 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 		},
 		CreatedAt: ws.Clock.Tick,
 	})
+	if picked.key == "language_exchange" {
+		targetLang := pc.ActiveLanguageCourse
+		if targetLang == "" {
+			hostLangID, _ := modern.HostLanguageFluency(pc.LanguageFluencies, iso)
+			targetLang = hostLangID
+		}
+		if targetLang != "" {
+			if pc.LanguageFluencies == nil {
+				pc.LanguageFluencies = make(map[string]float64, 4)
+			}
+			nextScore := clampVal(pc.LanguageFluencies[targetLang]+1.5, 0, 100)
+			pc.LanguageFluencies[targetLang] = nextScore
+			modern.RecordB2Achieved(&pc, targetLang, nextScore)
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+		}
+	}
 	if picked.relKind == kernel.RelFriend {
 		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.new_friend", map[string]kernel.ParamValue{
 			"Context": kernel.RefParam(kernel.NewTextRef("modern.friend_ctx."+picked.key, nil)),

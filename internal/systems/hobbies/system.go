@@ -7,7 +7,10 @@ import (
 	"worldline/internal/kernel"
 )
 
-const statHealth kernel.StatID = "core:stat:health"
+const (
+	statHealth     kernel.StatID = "core:stat:health"
+	statReputation kernel.StatID = "core:stat:reputation"
+)
 
 // System advances active hobbies, robotics hardware upkeep, sports injury pauses,
 // gentle physical wellness gains, athletic scholarship tracking, and quarterly creative royalty decay.
@@ -105,6 +108,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 		changed := false
 		sportsHealthDelta := 0.0
+		civicHealthDelta := 0.0
+		volRepDelta := 0.0
 		for i := range hob.Hobbies {
 			r := &hob.Hobbies[i]
 			if !r.Active {
@@ -135,14 +140,31 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if r.Domain == modern.HobbyDomainSports && pc.AgeYears >= 6 {
 				sportsHealthDelta = 0.20
 			}
+			if pc.AgeYears >= 6 && (r.Discipline == modern.HobbyMartialArts || r.Discipline == modern.HobbyHikingOutdoors) && !r.InjuryPaused {
+				if civicHealthDelta < 0.15 {
+					civicHealthDelta = 0.15
+				}
+			}
+			if pc.AgeYears >= 12 && r.Discipline == modern.HobbyVolunteering {
+				volRepDelta = 0.15
+			}
 			changed = true
 		}
 
-		if sportsHealthDelta > 0 {
+		hpGain := math.Max(sportsHealthDelta, civicHealthDelta)
+		if hpGain > 0 {
 			if curHP, ok := ent.BaseStats[statHealth]; ok && curHP < 92.0 {
-				nextHP := math.Min(92.0, curHP+sportsHealthDelta)
+				nextHP := math.Min(92.0, curHP+hpGain)
 				if nextHP > curHP {
 					ent.BaseStats[statHealth] = nextHP
+				}
+			}
+		}
+		if volRepDelta > 0 {
+			if curRep, ok := ent.BaseStats[statReputation]; ok && curRep < 40.0 {
+				nextRep := math.Min(40.0, curRep+volRepDelta)
+				if nextRep > curRep {
+					ent.BaseStats[statReputation] = nextRep
 				}
 			}
 		}

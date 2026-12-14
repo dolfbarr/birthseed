@@ -305,6 +305,24 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if err := ApplyV0102StressTick(ctx, ent, &pc, stressIn, buf); err != nil {
 			return err
 		}
+		if ws.Clock.Tick > 0 && ws.Clock.Tick%3 == 0 {
+			if hcBond, hasHCBond, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth); hasHCBond && modern.HasActivePaidPet(&hcBond) {
+				for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelChild) {
+					if cEnt := ws.Entities.Get(edge.OtherEnd(ent.ID)); cEnt != nil && cEnt.Alive {
+						if cpc, okC, _ := kernel.GetComponent[modern.PersonComponent](cEnt, ctx.Components, modern.CompPerson); okC && cpc.AgeYears >= 3 && cpc.AgeYears <= 17 {
+							edge.Strength = clamp(edge.Strength+0.5, 0, 95)
+						}
+					}
+				}
+				for _, rk := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
+					for _, edge := range ws.Graph.Outgoing(ent.ID, rk) {
+						if pEnt := ws.Entities.Get(edge.OtherEnd(ent.ID)); pEnt != nil && pEnt.Alive {
+							edge.Strength = clamp(edge.Strength+0.5, 0, 95)
+						}
+					}
+				}
+			}
+		}
 		for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
 			for _, edge := range ws.Graph.Outgoing(ent.ID, kind) {
 				if spEnt := ws.Entities.Get(edge.OtherEnd(ent.ID)); spEnt != nil && spEnt.Alive {
@@ -889,7 +907,7 @@ func (s *System) buildStressContext(
 				used += 4
 			}
 			if len(hcPtr.Pets) > 0 {
-				used += 3 * len(hcPtr.Pets)
+				used += modern.TotalPetsBandwidth(hcPtr)
 			}
 			if hcPtr.Injury != nil && hcPtr.Injury.BandwidthPen > 0 {
 				used += hcPtr.Injury.BandwidthPen
@@ -898,6 +916,7 @@ func (s *System) buildStressContext(
 				used += 40
 			}
 		}
+		used += modern.ParentCareBandwidth(pc.ParentCareMode)
 		hobAct, hasHobAct, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
 		if hasHobAct {
 			used += modern.ActiveHobbiesBandwidth(&hobAct)
@@ -1175,6 +1194,7 @@ func (s *System) buildStressContext(
 		mainSum += hMain
 		stressIn.HealthAmbientStressOffset += compPress
 	}
+	stressIn.HealthAmbientStressOffset += modern.ParentCareStressDelta(pc.ParentCareMode)
 	if pc.TherapyBufferUntilTick > ws.Clock.Tick {
 		therapyAtten = 0.12
 		mainSum += 0.30
@@ -1182,7 +1202,10 @@ func (s *System) buildStressContext(
 	if hasPrimary || spouseOwnsPrimary {
 		housingAtten = 0.05
 	}
-	if modern.HasActivePaidPet(hcPtr) {
+	if modern.HasTherapyPet(hcPtr) {
+		petAtten = 0.09
+		mainSum += 0.15
+	} else if modern.HasActivePaidPet(hcPtr) {
 		petAtten = 0.05
 	}
 	if modern.HasTrait(pc.EarnedTraits, modern.EarnedResilient) || modern.HasTrait(pc.EarnedTraits, modern.EarnedDisciplined) {
@@ -1450,6 +1473,31 @@ func (s *System) payMonthlyUpkeep(
 	s.applyActorV122ExpandedUpkeep(ctx, ent, *pc, city, cc, depth)
 	s.payHighCircleUpkeep(ctx, ent, *pc, city, cc, depth)
 	s.payCongregationUpkeep(ctx, ent, *pc, city, cc, depth)
+	if pc.ParentCareMode != "" && pc.ParentCareMode != modern.ParentCareNone {
+		hasLivingParent := false
+		for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelParent) {
+			if pEnt := ws.Entities.Get(edge.OtherEnd(ent.ID)); pEnt != nil && pEnt.Alive {
+				hasLivingParent = true
+				break
+			}
+		}
+		if !hasLivingParent {
+			pc.ParentCareMode = modern.ParentCareNone
+		} else {
+			scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+			careCost := modern.ParentCareMonthlyCostLocal(pc.ParentCareMode, scaledWage)
+			if careCost > 0 {
+				if payErr := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, careCost, depth, "life:parent_care"); payErr != nil {
+					pc.ParentCareMode = modern.ParentCareHandsOn
+					if ent.ID == ws.ActiveActorID {
+						ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.parent_care_changed", map[string]kernel.ParamValue{
+							"Mode": kernel.RefParam(kernel.NewTextRef("modern.parent_care."+pc.ParentCareMode, nil)),
+						}), nil)
+					}
+				}
+			}
+		}
+	}
 
 	var carPtr *modern.CareerComponent
 	if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
@@ -2097,11 +2145,107 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 		updateEarnedTraits(ctx, ent, pc)
 		if ent.ID == ws.ActiveActorID {
 			ProcessConscriptionBirthday(ctx, ent, pc, city, cc, hasGeo)
+			if pc.LegalStatus != modern.LegalStatusIncarcerated {
+				if mAge, okM := modern.NextCrossedBirthdayMilestone(prevAge, age, pc.LastBirthdayMilestoneAge); okM {
+					pc.LastBirthdayMilestoneAge = mAge
+					if !hasPendingHouseholdStorylet(ws, modern.StoryletMilestoneBirthday) {
+						ws.EnqueueInterrupt(kernel.PendingInterrupt{
+							ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletMilestoneBirthday, mAge, ws.Clock.Tick),
+							StoryletID: modern.StoryletMilestoneBirthday,
+							Tick:       ws.Clock.Tick,
+							PhaseOrder: int(kernel.PhasePlayer),
+							EventSeq:   ws.NextEventSeq(),
+							Amount:     kernel.Amount(mAge),
+							Title:      kernel.NewTextRef("modern.story.milestone_birthday.title", map[string]kernel.ParamValue{"Age": kernel.IntParam(int64(mAge))}),
+							Body:       kernel.NewTextRef("modern.story.milestone_birthday.body", map[string]kernel.ParamValue{"Age": kernel.IntParam(int64(mAge))}),
+							Choices: []kernel.InterruptChoice{
+								{ID: "quiet_reflection", Label: kernel.NewTextRef("modern.story.milestone_birthday.choice_quiet", nil)},
+								{ID: "family_dinner", Label: kernel.NewTextRef("modern.story.milestone_birthday.choice_dinner", nil)},
+								{ID: "milestone_party", Label: kernel.NewTextRef("modern.story.milestone_birthday.choice_party", nil)},
+							},
+						})
+					}
+				}
+			}
+		}
+	}
+	if ent.Alive && ent.ID == ws.ActiveActorID && pc.LegalStatus != modern.LegalStatusIncarcerated {
+		if pc.AgeYears >= 18 && pc.AgeYears <= 21 && pc.EnrolledDegree == "" && !pc.GapYearPrompted && ws.Clock.Tick > pc.BirthTick+18*12+1 {
+			pc.GapYearPrompted = true
+			if !hasPendingHouseholdStorylet(ws, modern.StoryletGapYearCrossroads) {
+				ws.EnqueueInterrupt(kernel.PendingInterrupt{
+					ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletGapYearCrossroads, ws.Clock.Tick),
+					StoryletID: modern.StoryletGapYearCrossroads,
+					Tick:       ws.Clock.Tick,
+					PhaseOrder: int(kernel.PhasePlayer),
+					EventSeq:   ws.NextEventSeq(),
+					Title:      kernel.NewTextRef("modern.story.gap_year_crossroads.title", nil),
+					Body:       kernel.NewTextRef("modern.story.gap_year_crossroads.body", nil),
+					Choices: []kernel.InterruptChoice{
+						{ID: "stay_home_path", Label: kernel.NewTextRef("modern.story.gap_year_crossroads.choice_stay", nil)},
+						{ID: "working_holiday_year", Label: kernel.NewTextRef("modern.story.gap_year_crossroads.choice_whv", nil)},
+						{ID: "nomad_backpacking", Label: kernel.NewTextRef("modern.story.gap_year_crossroads.choice_nomad", nil)},
+					},
+				})
+			}
+		}
+		if pc.AgeYears >= 24 && !pc.ParentCarePrompted {
+			if parentID := elderlyLivingParentID(ws, ctx.Components, ent.ID); parentID != 0 {
+				pc.ParentCarePrompted = true
+				if !hasPendingHouseholdStorylet(ws, modern.StoryletSandwichCaregiving) {
+					ws.EnqueueInterrupt(kernel.PendingInterrupt{
+						ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletSandwichCaregiving, parentID, ws.Clock.Tick),
+						StoryletID: modern.StoryletSandwichCaregiving,
+						Tick:       ws.Clock.Tick,
+						PhaseOrder: int(kernel.PhasePlayer),
+						EventSeq:   ws.NextEventSeq(),
+						TargetID:   parentID,
+						Title:      kernel.NewTextRef("modern.story.sandwich_caregiving.title", map[string]kernel.ParamValue{"Parent": kernel.EntityParam(parentID)}),
+						Body:       kernel.NewTextRef("modern.story.sandwich_caregiving.body", map[string]kernel.ParamValue{"Parent": kernel.EntityParam(parentID)}),
+						Choices: []kernel.InterruptChoice{
+							{ID: "family_hands_on", Label: kernel.NewTextRef("modern.story.sandwich_caregiving.choice_hands_on", nil)},
+							{ID: "assisted_facility", Label: kernel.NewTextRef("modern.story.sandwich_caregiving.choice_facility", nil)},
+							{ID: "sibling_split", Label: kernel.NewTextRef("modern.story.sandwich_caregiving.choice_sibling", nil)},
+						},
+					})
+				}
+			}
 		}
 	}
 	if hasGeo && ent.Alive && len(pc.TrustFunds) > 0 {
 		ProcessTrustFundsTick(ctx, ent, pc, prevAge, cc)
 	}
+}
+
+func hasPendingHouseholdStorylet(ws *kernel.WorldState, storyletID string) bool {
+	if ws == nil || storyletID == "" {
+		return false
+	}
+	for _, intr := range ws.PendingInterrupts {
+		if intr.StoryletID == storyletID {
+			return true
+		}
+	}
+	return false
+}
+
+func elderlyLivingParentID(ws *kernel.WorldState, comps *kernel.ComponentRegistry, pid kernel.EntityID) kernel.EntityID {
+	if ws == nil || comps == nil {
+		return 0
+	}
+	var bestID kernel.EntityID
+	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelParent) {
+		pEnt := ws.Entities.Get(edge.OtherEnd(pid))
+		if pEnt == nil || !pEnt.Alive {
+			continue
+		}
+		if ppc, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, comps, modern.CompPerson); okP && ppc.AgeYears >= 74 {
+			if bestID == 0 || pEnt.ID < bestID {
+				bestID = pEnt.ID
+			}
+		}
+	}
+	return bestID
 }
 
 func recordSchoolExam(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, examKey string, honorsTarget float64) {

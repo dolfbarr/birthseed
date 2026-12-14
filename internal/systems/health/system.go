@@ -16,8 +16,6 @@ const (
 
 	therapyMonthlyUSD    kernel.Amount = 14_000 // $140/mo baseline
 	chronicMedMonthlyUSD kernel.Amount = 4_500  // $45/mo baseline maintenance meds
-	dogUpkeepMonthlyUSD  kernel.Amount = 9_500  // $95/mo dog upkeep
-	catUpkeepMonthlyUSD  kernel.Amount = 6_000  // $60/mo cat upkeep
 )
 
 // System simulates WHO-calibrated acute CMNN morbidity, injuries, chronic NCDs,
@@ -187,6 +185,14 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	// 3. Companion pets: monthly aging, SFC upkeep, shortfalls, vet emergencies, end-of-life mourning.
 	if len(hc.Pets) > 0 {
 		hc.Pets = tickPets(ctx, ent, &pc, hc.Pets, cityPtr, ccPtr, hasGeo, isActive)
+		for _, pet := range hc.Pets {
+			if pet.Species == modern.PetSpeciesHorse && pet.ShortfallMonths == 0 && pet.Health >= 40 {
+				if curHP, okHP := ent.BaseStats[statHealth]; okHP && curHP < 92.0 {
+					ent.BaseStats[statHealth] = math.Min(92.0, curHP+0.25)
+				}
+				break
+			}
+		}
 		hcChanged = true
 		pcChanged = true
 	}
@@ -680,10 +686,7 @@ func tickPets(
 	alive := make([]modern.PetRecord, 0, len(pets))
 	for _, pet := range pets {
 		pet.AgeMonths++
-		baseUSD := catUpkeepMonthlyUSD
-		if pet.Species == "dog" {
-			baseUSD = dogUpkeepMonthlyUSD
-		}
+		baseUSD := modern.PetSpeciesSpec(pet.Species).UpkeepUSD
 		costLocal := kernel.Amount(0)
 		if hasGeo && cc.Currency != "" && cc.HouseholdPoolID != 0 {
 			costLocal = modern.ComputeHealthServiceCostLocal(ws, ctx.Components, city, cc, baseUSD, 1.0)
