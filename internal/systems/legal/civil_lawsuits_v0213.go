@@ -207,6 +207,8 @@ func tickCivilLawsuits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.P
 					hasDisrepairRental = true
 				}
 			}
+		default:
+			// Other owned entities do not generate practice, rental, or IP civil exposure.
 		}
 	}
 

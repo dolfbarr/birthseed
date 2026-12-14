@@ -149,7 +149,7 @@ func (s *System) tickGranularMentalHealthRemissionAndOnset(
 				continue // Handled above for exact backward parity
 			}
 			// Chronic burnout requires overload to clear or active treatment before remitting past managed.
-			if mh.Kind == modern.MHKindChronicBurnout && mh.Stage == "managed" && pc.ChronicBurnout && !hc.TherapyActive {
+			if mh.Kind == modern.MHKindChronicBurnout && mh.Stage == "managed" && pc.ChronicBurnout && !hc.TherapyActive && !onRecoveryFocus {
 				continue
 			}
 			odds := modern.MentalHealthMonthlyRemissionOdds(
@@ -201,10 +201,10 @@ func (s *System) tickGranularMentalHealthRemissionAndOnset(
 				}
 			}
 		}
-		if pc.ChronicBurnout && pc.AgeYears >= 21 {
+		if pc.ChronicBurnout && pc.AgeYears >= 21 && stress >= 60 {
 			if _, exists := modern.HasChronic(hc, modern.MHKindChronicBurnout); !exists {
 				rng := kernel.SplitRNG(ws.Seed, "mh_burnout_chr", pid, ws.Clock.Tick)
-				if rng.Float64() < 0.30 {
+				if rng.Float64() < 0.12 {
 					hc.Chronics = modern.UpsertChronic(hc.Chronics, modern.ChronicCondition{
 						Kind:      modern.MHKindChronicBurnout,
 						Stage:     "undiagnosed",

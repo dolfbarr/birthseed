@@ -151,7 +151,7 @@ An exhaustive audit of `v0.19.2` established four empirical categories of gaps b
 - Extended `internal/systems/social` with quarterly `tickAutonomousNPCLife` (`SplitRNG` `"npc_autonomy"`): NPC marriage/partnering (`WireInLawEdges`, SFC `HouseholdPoolID` seeding), reproduction (`WireExtendedKinEdges`, cap `2` children, global `44`-person cap), career promotions/Age-65 retirement, widowhood sync, and relocation, alongside zero-RNG reciprocal birth-family edges in `spawnBirthFamily`.
 - Added `kernel.RelGrandchild`, `kernel.RelNieceNephew`, `kernel.RelCousin`, and `kernel.RelInLaw` (`kernel/graph.go`), unified incest/in-law guards (`HasForbiddenRomanticEdge`), `CmdDesignateHeirloom` sell-lock & modifier migration, `DynastyLineage` `AncestorRecord` succession across 3+ generations (including minor grandchild guardianship) in `CmdPassToHeir`, `QueryFamilyTree` (`-2..+2` tiers), and navigable TUI `FamilyTreeModal` + heirloom badges/Desk/Drawer provenance (`335` PNGs, `SimVersion = "0.21.2"`).
 
-#### `v0.21.3` — Bucket List, Civil Lawsuits & Granular Mental Health (`M`)
+#### `v0.21.3` — Bucket List, Civil Lawsuits & Granular Mental Health (`M`, **Done**)
 - Add **Lifetime Bucket-List & Aspirations Tracker** (3–5 player-selected milestones across Travel, Mastery, Family/Legacy, and Career/Civic driving relief shocks, Book milestones, and end-of-life Life Review evaluation).
 - Add **Non-Criminal Civil Lawsuits (`internal/systems/legal`)**: wrongful termination, medical malpractice (for private practice / physicians), landlord/tenant contract breach, IP/patent infringement, and defamation/NDA disputes with settlement vs litigation mechanics.
 - Replace monolithic `"mental_health"` chronic flag (`health.go:33-40`) with **Granular Mental Health States** (`chronic_burnout`, `depression`, `anxiety`, `ptsd_grief`), differentiating psychotherapy vs medication/clinic treatment, recovery trajectories, and social-isolation feedback loops.
@@ -186,7 +186,8 @@ An exhaustive audit of `v0.19.2` established four empirical categories of gaps b
 - [x] **`v0.21.0`:** QBN predicate/hook extension + Schema v3 6-channel Natural Disaster engine + insurance/climate TPS asylum + 60–75 domain & regional storylets
 - [x] **`v0.21.1`:** Milestone birthdays + Wedding tiers + Aging-parent care + Funerals/inheritance disputes + 6 new hobbies (`civic_lifestyle`) & clubs + 5-species pets/shelter/training + Destination tourism & Gap Year
 - [x] **`v0.21.2`:** Autonomous NPC marriages/births/careers/moves + `RelGrandchild`/`RelNieceNephew`/`RelCousin`/`RelInLaw` + Generation tracking/heirlooms + TUI Family Tree
-- [ ] **`v0.21.3`:** Lifetime Bucket List & Aspirations + Non-criminal Civil Lawsuits + Granular Mental Health states
+- [x] **`v0.21.3`:** Lifetime Bucket List & Aspirations + Non-criminal Civil Lawsuits + Granular Mental Health states
+  - Added 16 canonical Bucket List goals (`BucketListMinSelection = 3`..`5`) with `CmdToggleBucketGoal`, non-criminal civil litigation engine (`CivilCase`, `CmdFileCivilLawsuit`, `CmdSettleCivilLawsuit`, `$0` pro-se fallback, criminal `LegalStatus` isolation), 4 granular mental health tracks (`chronic_burnout`, `depression`, `anxiety`, `ptsd_grief`) + `CmdTogglePsychMed`, TUI `BucketListModal` (`[G]`), Civil Litigation Docket tab (`[C]`), Psychiatric Rx/Social-Isolation HUD/Drawer/EndScreen parity, and `347` PNGs (`SimVersion = "0.21.3"`).
 - [ ] **`v0.21.4`:** 12-scenario `cmd/playthrough` + Stratified Balance Checkpoint #6 + `v0.20`–`v0.21` Book templates + full `80x24`/`120x36` `tuishot` & `make check` pre-`v1.0.0` sign-off
 
 ---

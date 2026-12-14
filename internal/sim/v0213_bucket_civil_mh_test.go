@@ -49,6 +49,9 @@ func TestV0213BucketListCommandsProgressionAndDynastySnapshot(t *testing.T) {
 			unselectedIDs = append(unselectedIDs, g.GoalID)
 		}
 	}
+	if len(unselectedIDs) != 16-modern.BucketListMinSelection {
+		t.Fatalf("expected %d unselected goals initially, got %d", 16-modern.BucketListMinSelection, len(unselectedIDs))
+	}
 	rawDrop, _ := sim.MarshalPayload(sim.ToggleBucketGoalPayload{GoalID: firstSelected})
 	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdToggleBucketGoal, Payload: rawDrop}); prev.Valid {
 		t.Fatalf("expected dropping below %d bucket goals to be blocked", modern.BucketListMinSelection)

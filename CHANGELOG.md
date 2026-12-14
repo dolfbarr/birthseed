@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.21.3] - 2026-12-14
+
+### Added
+- **Lifetime Bucket-List & Aspirations Tracker (`internal/domain/modern`, `internal/systems/household`, `internal/sim`, `internal/tui`)**:
+  - Added 16 canonical lifetime aspirations across 4 pillars (`travel`, `mastery`, `family_legacy`, `career_civic`) evaluated deterministically against live protagonist state with `3`–`5` active goals (`BucketListMinSelection = 3`, `BucketListMaxSelection = 5`), `DefaultBucketListForPerson` onboarding, permanent lock + `-8.0` stress relief / `+2.5` reputation (`-6.0` list completion bonus) upon fulfillment, two-phase `CmdToggleBucketGoal`, `QueryBucketList`, Life Review inclusion, Chronicle beats, and interactive `BucketListModal` (`[G]`, Actions Hub, EndScreen).
+- **Non-Criminal Civil Lawsuits (`internal/domain/modern`, `internal/systems/legal`, `internal/sim`, `internal/tui`)**:
+  - Added non-criminal civil litigation across 5 categories (`wrongful_termination`, `medical_malpractice`, `landlord_tenant_breach`, `ip_patent_infringement`, `defamation_nda`), isolated strictly from criminal `PersonComponent.LegalStatus`, featuring quarterly defendant claims, plaintiff `CmdFileCivilLawsuit` & pretrial `CmdSettleCivilLawsuit`, GDP/income-scaled claim valuation, counsel retainer option, zero-cash `pro_se_or_plan` fallback (`Choices[0]`), 24-month capped judgment contracts (`PriorityUnsecuredDebt`), OECD EPL-adjusted win odds `[0.20, 0.88]`, `QueryCivilLawsuits`, and a third `Civil Litigation Docket` tab inside `CrimeModal`.
+- **Granular Mental Health States & Dual Treatment Paths (`internal/domain/modern`, `internal/systems/health`, `internal/systems/household`, `internal/sim`, `internal/tui`)**:
+  - Replaced monolithic `"mental_health"` chronic generation with 4 clinical tracks (`chronic_burnout`, `depression`, `anxiety`, `ptsd_grief`) preserving legacy `"mental_health"` read parity, modeling adult `SocialIsolationMonths` feedback (`countCloseLivingContacts`), severe primary-kin grief `ptsd_grief` onset, `MentalHealthAmbientStressOffset` / `MentalHealthBandwidthPenalty`, two-phase `CmdTogglePsychMed` (`$75/mo` OOP-scaled medication course), differentiated psychotherapy vs SSRI remission odds (`MentalHealthMonthlyRemissionOdds`), `MentalHealthHints` treatment guidance in Desk/Drawer/Health views, and `12` new `99_v0213_*` `tuishot` screenshots (`347` total).
+
 ## [0.21.2] - 2026-12-14
 
 ### Added

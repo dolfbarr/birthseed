@@ -1147,9 +1147,10 @@ func (m *Model) renderCivilModalTab(
 			h := cl.History[i]
 			hLine := fmt.Sprintf("  %s · %s · %s (%s)", h.KindText, h.OutcomeText, h.NetDeltaText, h.DateText)
 			hSt := m.Theme.Muted
-			if h.Outcome == modern.CivilOutcomeWon {
+			switch h.Outcome {
+			case modern.CivilOutcomeWon:
 				hSt = m.Theme.Positive
-			} else if h.Outcome == modern.CivilOutcomeLost {
+			case modern.CivilOutcomeLost:
 				hSt = m.Theme.Critical
 			}
 			bLines = append(bLines, hSt.Render(FitWidth(hLine, bodyW)))

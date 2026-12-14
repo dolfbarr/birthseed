@@ -228,7 +228,7 @@ func (h *toggleBucketGoalHandler) Plan(state *kernel.WorldState, payload json.Ra
 
 	enable := idx < 0
 	curLen := len(pc.BucketList)
-	nextLen := curLen
+	var nextLen int
 	deltaTxt := "+1"
 	if enable {
 		if curLen >= modern.BucketListMaxSelection {

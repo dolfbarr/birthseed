@@ -3390,7 +3390,7 @@ func (e *Engine) runProactiveSocialAndFamily(
 						}
 					}
 				}
-				if *executed < maxCmds && !hcMH.TherapyActive && prof.RunwayMonths >= 3.0 {
+				if *executed < maxCmds && !hcMH.TherapyActive && prof.RunwayMonths >= 3.0 && prof.BWHeadroom >= 4 {
 					env := kernel.CommandEnvelope{Type: CmdAttendTherapy}
 					if e.Preview("en", env).Valid {
 						ref := kernel.NewTextRef("modern.delta.therapy", nil)
@@ -3398,7 +3398,7 @@ func (e *Engine) runProactiveSocialAndFamily(
 							modern.ScoreCandidate(prof, modern.DecisionCandidate{ID: "hold", Hysteresis: 0.35, Label: kernel.NewTextRef("modern.autopilot.driver.balanced_baseline", nil)}),
 							modern.ScoreCandidate(prof, modern.DecisionCandidate{
 								ID: "therapy", Label: ref,
-								Outcome: modern.OutcomeVector{StressDelta: -8, HealthDelta: 3, CashCostUSD: therapySessionUSD},
+								Outcome: modern.OutcomeVector{StressDelta: -8, HealthDelta: 3, BandwidthDelta: 4, CashCostUSD: therapySessionUSD},
 							}),
 						}
 						if tryExec("autopilot:pro:therapy", cands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
@@ -3408,12 +3408,20 @@ func (e *Engine) runProactiveSocialAndFamily(
 						}
 					}
 				}
-			} else if hcMH.PsychMedActive {
-				dis := false
-				rawM, _ := MarshalPayload(TogglePsychMedPayload{Enable: &dis})
-				env := kernel.CommandEnvelope{Type: CmdTogglePsychMed, Payload: rawM}
-				if e.Preview("en", env).Valid {
-					_, _ = e.Apply(env)
+			} else {
+				if hcMH.PsychMedActive {
+					dis := false
+					rawM, _ := MarshalPayload(TogglePsychMedPayload{Enable: &dis})
+					env := kernel.CommandEnvelope{Type: CmdTogglePsychMed, Payload: rawM}
+					if e.Preview("en", env).Valid {
+						_, _ = e.Apply(env)
+					}
+				}
+				if hcMH.TherapyActive && prof.Stress < 55 {
+					env := kernel.CommandEnvelope{Type: CmdAttendTherapy}
+					if e.Preview("en", env).Valid {
+						_, _ = e.Apply(env)
+					}
 				}
 			}
 		}
