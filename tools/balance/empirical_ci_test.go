@@ -18,10 +18,10 @@ func TestEmpiricalCalibrationCIPassesAndDetectsFailures(t *testing.T) {
 		t.Fatalf("LoadEmbeddedModern: %v", err)
 	}
 	sum := RunEmpiricalCalibrationCI(bundle, 2000, 4)
-	if len(sum.Moments) != 12 {
-		t.Fatalf("expected 12 empirical calibration moments, got %d", len(sum.Moments))
+	if len(sum.Moments) != 13 {
+		t.Fatalf("expected 13 empirical calibration moments, got %d", len(sum.Moments))
 	}
-	if len(sortedMomentNames(sum)) != 12 {
+	if len(sortedMomentNames(sum)) != 13 {
 		t.Fatal("unexpected sorted moment names length")
 	}
 	if viols := EvaluateEmpiricalCIStrict(sum); len(viols) > 0 {
@@ -39,6 +39,7 @@ func TestEmpiricalCalibrationCIPassesAndDetectsFailures(t *testing.T) {
 		"`core6_who_lifespan`",
 		"`us_rental_vacancy_rate`",
 		"`irs_tiered_audit_rates`",
+		"`us_job_finding_cyclicality`",
 		"PASS",
 	} {
 		if !strings.Contains(md, needle) {

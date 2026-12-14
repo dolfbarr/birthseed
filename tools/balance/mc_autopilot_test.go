@@ -56,11 +56,11 @@ func TestEvaluateAutopilotStrictFailureBranches(t *testing.T) {
 			modern.AutopilotPresetCautious:    {Preset: modern.AutopilotPresetCautious, Seeds: 40, LifespanP50: 40, BurnoutPct: 75, MaxRungP50: 2},
 			modern.AutopilotPresetAmbitious:   {Preset: modern.AutopilotPresetAmbitious, Seeds: 40, LifespanP50: 40, BusinessPct: 0, MaxRungP50: 2},
 			modern.AutopilotPresetBalanced:    {Preset: modern.AutopilotPresetBalanced, Seeds: 40, LifespanP50: 68, BurnoutPct: 90},
-			modern.AutopilotPresetUnderworld:  {Preset: modern.AutopilotPresetUnderworld, Seeds: 40, LifespanP50: 35},
+			modern.AutopilotPresetUnderworld:  {Preset: modern.AutopilotPresetUnderworld, Seeds: 40, LifespanP50: 35, BurnoutPct: 98, BankruptcyPct: 40},
 		},
 	}
 	fails := EvaluateAutopilotStrict(bad)
-	if len(fails) < 9 {
-		t.Fatalf("expected >= 9 strict failure reasons including 5-preset burnout/underworld checks, got %v", fails)
+	if len(fails) < 11 {
+		t.Fatalf("expected >= 11 strict failure reasons including 5-preset burnout/underworld checks, got %v", fails)
 	}
 }

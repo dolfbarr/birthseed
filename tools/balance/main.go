@@ -112,6 +112,18 @@ func run(args []string, out io.Writer) int {
 				fmtUSD(r.PeakNWP10USD), fmtUSD(r.PeakNWP50USD), fmtUSD(r.PeakNWP90USD),
 				r.BurnoutPct, r.BankruptcyPct)
 		}
+		for _, reg := range AllMacroRegionsMC {
+			r := ss.Regions[reg]
+			_, _ = fmt.Fprintf(out, "  region:%-17s cty=%d life=%.1f/%.1f/%.1f peakNW=%s/%s/%s bankrupt=%.1f%%\n",
+				reg, r.CountriesSampled, r.LifespanP10, r.LifespanP50, r.LifespanP90,
+				fmtUSD(r.PeakNWP10USD), fmtUSD(r.PeakNWP50USD), fmtUSD(r.PeakNWP90USD),
+				r.BankruptcyPct)
+		}
+		hr := ss.HighFXResult
+		_, _ = fmt.Fprintf(out, "  high_fx(>10k)            cty=%d life=%.1f/%.1f/%.1f peakNW=%s/%s/%s bankrupt=%.1f%%\n",
+			hr.CountriesSampled, hr.LifespanP10, hr.LifespanP50, hr.LifespanP90,
+			fmtUSD(hr.PeakNWP10USD), fmtUSD(hr.PeakNWP50USD), fmtUSD(hr.PeakNWP90USD),
+			hr.BankruptcyPct)
 		if *strictFlag {
 			strictViolations = append(strictViolations, EvaluateStratifiedStrict(ss)...)
 		}

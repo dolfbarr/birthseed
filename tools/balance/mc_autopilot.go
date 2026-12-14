@@ -56,7 +56,7 @@ type AutopilotPresetSummary struct {
 	NaNOrPanicErrors   int
 }
 
-// AutopilotMCSummary holds the full 4-preset Autopilot Monte Carlo report.
+// AutopilotMCSummary holds the full 5-preset Autopilot Monte Carlo report.
 type AutopilotMCSummary struct {
 	Config             MonteCarloConfig
 	Elapsed            time.Duration
@@ -296,6 +296,7 @@ func EvaluateAutopilotStrict(s AutopilotMCSummary) []string {
 	amb := s.Presets[modern.AutopilotPresetAmbitious]
 	pers := s.Presets[modern.AutopilotPresetPersonality]
 	bal := s.Presets[modern.AutopilotPresetBalanced]
+	under := s.Presets[modern.AutopilotPresetUnderworld]
 	if s.Config.Seeds >= 20 {
 		if pers.Seeds > 0 && pers.BurnoutPct > 50.0 {
 			failures = append(failures, fmt.Sprintf("autopilot personality burnout (%.1f%%) exceeds 50.0%% ceiling", pers.BurnoutPct))
@@ -308,6 +309,24 @@ func EvaluateAutopilotStrict(s AutopilotMCSummary) []string {
 		}
 		if amb.Seeds > 0 && amb.BusinessPct < 10.0 {
 			failures = append(failures, fmt.Sprintf("autopilot ambitious business launch rate (%.1f%%) fell below 10.0%% floor", amb.BusinessPct))
+		}
+		if under.Seeds > 0 {
+			if under.BurnoutPct > 95.0 {
+				failures = append(failures, fmt.Sprintf("autopilot underworld burnout (%.1f%%) exceeds 95.0%% ceiling", under.BurnoutPct))
+			}
+			if under.BankruptcyPct > 35.0 {
+				failures = append(failures, fmt.Sprintf("autopilot underworld bankruptcy (%.1f%%) exceeds 35.0%% ceiling", under.BankruptcyPct))
+			}
+			if caut.Seeds > 0 && under.BurnoutPct <= caut.BurnoutPct {
+				failures = append(failures, fmt.Sprintf("autopilot underworld burnout (%.1f%%) expected > cautious (%.1f%%)", under.BurnoutPct, caut.BurnoutPct))
+			}
+			if caut.Seeds > 0 &&
+				under.MaxRungP50 == caut.MaxRungP50 &&
+				under.PeakNWP50USD == caut.PeakNWP50USD &&
+				under.BurnoutPct == caut.BurnoutPct &&
+				under.LifespanP50 == caut.LifespanP50 {
+				failures = append(failures, "autopilot underworld and cautious presets produced identical distributions")
+			}
 		}
 	}
 	if caut.Seeds > 0 && amb.Seeds > 0 {

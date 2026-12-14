@@ -699,9 +699,12 @@ type InterviewOddsInput struct {
 	VeteranHiringBonus float64
 	PrepBonus          float64 // 0 on apply_job Preview; iv.PrepBonus on Stage 2 Panel
 	PitchDelta         float64 // 0 on apply_job Preview; pitch alignment on Stage 2 Panel
+	CriminalLogDelta   float64 // log-odds shift from EvaluateCriminalCareerImpact
+	LanguageLogDelta   float64 // log-odds penalty (< 0) from ForeignJobLanguageLogDelta
+	UnionBonus         float64 // additive bonus (> 0) from UnionInterviewBonus
 }
 
-// InterviewOddsResult holds the unified transparent probability breakdown clamped to [0.05, 0.95].
+// InterviewOddsResult holds the unified transparent probability breakdown clamped to [0.03, 0.95].
 type InterviewOddsResult struct {
 	BaseRate  float64
 	Factors   []InterviewOddsFactor
@@ -709,12 +712,20 @@ type InterviewOddsResult struct {
 }
 
 // ComputeInterviewOdds is the single source of truth shared by apply_job.Plan (Preview) and Stage 2 Panel resolution.
+// Base hiring rate (0.42) and piecewise cyclical unemployment slope track BLS CPS / Shimer U->E job-finding bounds
+// (~40%–45% in expansions near 4%–5% unemployment, ~10%–25% in 10%+ unemployment recessions).
 func ComputeInterviewOdds(in InterviewOddsInput) InterviewOddsResult {
-	const baseRate = 0.54
+	const baseRate = 0.42
+	var macroDelta float64
+	if in.Unemp <= 0.05 {
+		macroDelta = clampApt(-(in.Unemp-0.05)*2.0, 0.0, 0.06)
+	} else {
+		macroDelta = clampApt(-(in.Unemp-0.05)*3.8, -0.34, 0.0)
+	}
 	factors := []InterviewOddsFactor{
 		{LabelKey: "modern.odds.education", Delta: clampApt((in.Edu-in.Career.MinEducation)*0.011, -0.30, 0.26)},
 		{LabelKey: "modern.odds.reputation", Delta: clampApt(in.Rep*0.004, -0.15, 0.20)},
-		{LabelKey: "modern.odds.macro_unemp", Delta: clampApt(-(in.Unemp-0.05)*1.5, -0.25, 0.10)},
+		{LabelKey: "modern.odds.macro_unemp", Delta: macroDelta},
 	}
 	switch in.RemoteTier {
 	case RemoteRegional:
@@ -781,10 +792,28 @@ func ComputeInterviewOdds(in InterviewOddsInput) InterviewOddsResult {
 			sum += f.Delta
 		}
 	}
+	p := clampApt(sum, 0.05, 0.95)
+	if in.CriminalLogDelta != 0 {
+		eta := math.Log(p/(1.0-p)) + in.CriminalLogDelta
+		pNew := clampApt(1.0/(1.0+math.Exp(-eta)), 0.03, 0.95)
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.criminal_record", Delta: pNew - p})
+		p = pNew
+	}
+	if in.LanguageLogDelta < 0 {
+		eta := math.Log(p/(1.0-p)) + in.LanguageLogDelta
+		pNew := clampApt(1.0/(1.0+math.Exp(-eta)), 0.03, 0.95)
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.lang_barrier", Delta: pNew - p})
+		p = pNew
+	}
+	if in.UnionBonus > 0 {
+		pNew := clampApt(p+in.UnionBonus, 0.03, 0.95)
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.union_member", Delta: pNew - p})
+		p = pNew
+	}
 	return InterviewOddsResult{
 		BaseRate:  baseRate,
 		Factors:   factors,
-		FinalOdds: clampApt(sum, 0.05, 0.95),
+		FinalOdds: p,
 	}
 }
 

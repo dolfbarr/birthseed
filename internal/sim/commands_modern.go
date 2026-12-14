@@ -2478,6 +2478,19 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if jobTrack == "" {
 		jobTrack = cdef.SectorID
 	}
+	prisonEdu := actor.Tags["prison_ged"] || (pc.PrisonState != nil && pc.PrisonState.PrisonEduCompleted)
+	crimBlocked, crimDelta := modern.EvaluateCriminalCareerImpact(pc.CriminalRecord, cdef.SectorID, cdef.Rung, prisonEdu)
+	if crimBlocked {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Record Barred",
+			PrereqTextRU: "Судимость",
+			Detail:       "criminal_record_sector_blocked",
+		}
+	}
+	langDelta := modern.ForeignJobLanguageLogDelta(pc.LanguageFluencies, tCC.ISO3, cdef.SectorID)
+	unionBonus := modern.UnionInterviewBonus(pc.UnionActive, pc.UnionSectorID, cdef.SectorID)
+
 	odds := h.eng.computeInterviewOdds(modern.InterviewOddsInput{
 		Edu:                edu,
 		Rep:                rep,
@@ -2496,51 +2509,16 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		VeteranHiringBonus: modern.VeteranInterviewBonus(actor.Tags, tCC.ISO3, jobTrack),
 		PrepBonus:          0,
 		PitchDelta:         0,
+		CriminalLogDelta:   crimDelta,
+		LanguageLogDelta:   langDelta,
+		UnionBonus:         unionBonus,
 	})
 
-	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors)+2)
+	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
 	for _, f := range odds.Factors {
 		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
 			Source: wire.LocalizedText{Key: f.LabelKey, Text: h.eng.RenderTextRef("en", kernel.NewTextRef(f.LabelKey, nil))},
 			Delta:  f.Delta,
-		})
-	}
-	prisonEdu := actor.Tags["prison_ged"] || (pc.PrisonState != nil && pc.PrisonState.PrisonEduCompleted)
-	if crimBlocked, crimDelta := modern.EvaluateCriminalCareerImpact(pc.CriminalRecord, cdef.SectorID, cdef.Rung, prisonEdu); crimBlocked {
-		return ActionPlan{}, &ActionBlockedError{
-			Status:       wire.ActionStatusPrereq,
-			PrereqTextEN: "Record Barred",
-			PrereqTextRU: "Судимость",
-			Detail:       "criminal_record_sector_blocked",
-		}
-	} else if crimDelta != 0 {
-		p0 := clampFloat(odds.FinalOdds, 0.05, 0.95)
-		eta := math.Log(p0/(1.0-p0)) + crimDelta
-		pNew := clampFloat(1.0/(1.0+math.Exp(-eta)), 0.03, 0.95)
-		dProb := pNew - odds.FinalOdds
-		odds.FinalOdds = pNew
-		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
-			Source: wire.LocalizedText{Key: "modern.odds.criminal_record", Text: h.eng.RenderTextRef("en", kernel.NewTextRef("modern.odds.criminal_record", nil))},
-			Delta:  dProb,
-		})
-	}
-	if langDelta := modern.ForeignJobLanguageLogDelta(pc.LanguageFluencies, tCC.ISO3, cdef.SectorID); langDelta < 0 {
-		p0 := clampFloat(odds.FinalOdds, 0.05, 0.95)
-		eta := math.Log(p0/(1.0-p0)) + langDelta
-		pNew := clampFloat(1.0/(1.0+math.Exp(-eta)), 0.03, 0.95)
-		dProb := pNew - odds.FinalOdds
-		odds.FinalOdds = pNew
-		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
-			Source: wire.LocalizedText{Key: "modern.odds.lang_barrier", Text: h.eng.RenderTextRef("en", kernel.NewTextRef("modern.odds.lang_barrier", nil))},
-			Delta:  dProb,
-		})
-	}
-	if unionBonus := modern.UnionInterviewBonus(pc.UnionActive, pc.UnionSectorID, cdef.SectorID); unionBonus > 0 {
-		pPrev := odds.FinalOdds
-		odds.FinalOdds = clampFloat(odds.FinalOdds+unionBonus, 0.03, 0.95)
-		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
-			Source: wire.LocalizedText{Key: "modern.odds.union_member", Text: h.eng.RenderTextRef("en", kernel.NewTextRef("modern.odds.union_member", nil))},
-			Delta:  odds.FinalOdds - pPrev,
 		})
 	}
 

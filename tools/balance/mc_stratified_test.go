@@ -71,11 +71,27 @@ func TestStratifiedMonteCarloSmokeAndMarkdown(t *testing.T) {
 			t.Fatalf("missing tier %s in markdown:\n%s", tier, md)
 		}
 	}
+	for _, reg := range AllMacroRegionsMC {
+		r, ok := sum.Regions[reg]
+		if !ok || r.Seeds == 0 {
+			t.Fatalf("expected macro-region %s runs in stratified MC, got %+v", reg, r)
+		}
+		if !strings.Contains(md, reg) {
+			t.Fatalf("missing macro-region %s in markdown:\n%s", reg, md)
+		}
+	}
+	if sum.HighFXCountries < 7 || sum.HighFXResult.Seeds < 7 || !strings.Contains(md, "BaseFX > 10,000") {
+		t.Fatalf("expected >= 7 BaseFX > 10,000 countries in stratified MC, got countries=%d res=%+v", sum.HighFXCountries, sum.HighFXResult)
+	}
 }
 
 func TestEvaluateStratifiedStrictFailureBranches(t *testing.T) {
 	t.Parallel()
 
+	badRegions := make(map[string]StratifiedTierSummary, len(AllMacroRegionsMC))
+	for _, reg := range AllMacroRegionsMC {
+		badRegions[reg] = StratifiedTierSummary{Tier: IncomeTierID(reg), Seeds: 12, LifespanP50: 35, LifespanP90: 106, BankruptcyPct: 40}
+	}
 	bad := StratifiedMCSummary{
 		Config:             MonteCarloConfig{Seeds: 20, Workers: 4},
 		ConservationErrors: 1,
@@ -87,18 +103,20 @@ func TestEvaluateStratifiedStrictFailureBranches(t *testing.T) {
 			// IncomeTierHigh also low NW and low lifespan
 			IncomeTierHigh: {Tier: IncomeTierHigh, Seeds: 20, LifespanP50: 50, PeakNWP50USD: 20000},
 		},
+		Regions:      badRegions,
+		HighFXResult: StratifiedTierSummary{Tier: "high_fx", Seeds: 14, LifespanP50: 40, LifespanP90: 106, BankruptcyPct: 40},
 	}
 	viols := EvaluateStratifiedStrict(bad)
-	if len(viols) < 7 {
-		t.Fatalf("expected >= 7 strict stratified violations, got %v", viols)
+	if len(viols) < 20 {
+		t.Fatalf("expected >= 20 strict stratified violations across tiers, regions, and HighFX, got %v", viols)
 	}
 
 	missing := StratifiedMCSummary{
 		Config: MonteCarloConfig{Seeds: 2, Workers: 1},
 		Tiers:  map[IncomeTierID]StratifiedTierSummary{},
 	}
-	if len(EvaluateStratifiedStrict(missing)) != 4 {
-		t.Fatalf("expected 4 missing-tier failures, got %v", EvaluateStratifiedStrict(missing))
+	if len(EvaluateStratifiedStrict(missing)) != 12 {
+		t.Fatalf("expected 12 missing-stratum failures (4 tiers + 7 regions + 1 highFX), got %v", EvaluateStratifiedStrict(missing))
 	}
 }
 

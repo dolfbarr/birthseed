@@ -468,7 +468,11 @@ func (e *Engine) computeInterviewOdds(in modern.InterviewOddsInput) statsdb.Odds
 	for _, f := range res.Factors {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: f.LabelKey, Delta: f.Delta})
 	}
-	return statsdb.ComputeOdds(res.BaseRate, factors)
+	return statsdb.OddsResult{
+		BaseRate:  res.BaseRate,
+		Factors:   factors,
+		FinalOdds: res.FinalOdds,
+	}
 }
 
 func (e *Engine) refreshJobBoard(ws *kernel.WorldState, actor *kernel.Entity, pc *modern.PersonComponent, activeCar modern.CareerComponent, rngTag string) {
@@ -793,6 +797,10 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 	if ivTrack == "" {
 		ivTrack = cdef.SectorID
 	}
+	prisonEdu := actor.Tags["prison_ged"] || (pc.PrisonState != nil && pc.PrisonState.PrisonEduCompleted)
+	_, crimDelta := modern.EvaluateCriminalCareerImpact(pc.CriminalRecord, cdef.SectorID, cdef.Rung, prisonEdu)
+	langDelta := modern.ForeignJobLanguageLogDelta(pc.LanguageFluencies, workISO3, cdef.SectorID)
+	unionBonus := modern.UnionInterviewBonus(pc.UnionActive, pc.UnionSectorID, cdef.SectorID)
 	odds := e.computeInterviewOdds(modern.InterviewOddsInput{
 		Edu:                edu,
 		Rep:                rep,
@@ -811,6 +819,9 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 		VeteranHiringBonus: modern.VeteranInterviewBonus(actor.Tags, workISO3, ivTrack),
 		PrepBonus:          iv.PrepBonus,
 		PitchDelta:         pitchDelta,
+		CriminalLogDelta:   crimDelta,
+		LanguageLogDelta:   langDelta,
+		UnionBonus:         unionBonus,
 	})
 
 	if ws.RNG.Float64() >= odds.FinalOdds {

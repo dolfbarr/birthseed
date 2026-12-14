@@ -379,6 +379,24 @@ func TestExperienceOddsTransferableMgmtAndUnifiedInterviewOdds(t *testing.T) {
 	if withPubScore <= noPubScore {
 		t.Fatalf("expected publication synergy to boost ScoreCareerRelevance: noPub=%v withPub=%v", noPubScore, withPubScore)
 	}
+
+	// v0.21.4 BLS CPS / Shimer cyclicality calibration & log-odds parity factors.
+	neutralRole := modern.CareerDef{ID: "neutral_role", SectorID: "consumer", MinEducation: 40, RemoteTier: modern.RemoteOnsite}
+	expOdds := modern.ComputeInterviewOdds(modern.InterviewOddsInput{Edu: 40, Rep: 0, Unemp: 0.04, Career: neutralRole})
+	recOdds := modern.ComputeInterviewOdds(modern.InterviewOddsInput{Edu: 40, Rep: 0, Unemp: 0.105, Career: neutralRole})
+	if expOdds.FinalOdds < 0.40 || expOdds.FinalOdds > 0.46 {
+		t.Fatalf("expected neutral expansion hiring odds in [0.40, 0.46], got %.4f", expOdds.FinalOdds)
+	}
+	if recOdds.FinalOdds < 0.10 || recOdds.FinalOdds > 0.25 {
+		t.Fatalf("expected neutral recession hiring odds in [0.10, 0.25], got %.4f", recOdds.FinalOdds)
+	}
+	shifted := modern.ComputeInterviewOdds(modern.InterviewOddsInput{
+		Edu: 60, Rep: 10, Unemp: 0.04, Career: neutralRole,
+		CriminalLogDelta: -0.60, LanguageLogDelta: -0.45, UnionBonus: 0.04,
+	})
+	if shifted.FinalOdds >= modern.ComputeInterviewOdds(modern.InterviewOddsInput{Edu: 60, Rep: 10, Unemp: 0.04, Career: neutralRole}).FinalOdds {
+		t.Fatalf("expected criminal & language log penalties to reduce final odds despite union bonus, got %.4f", shifted.FinalOdds)
+	}
 }
 
 func TestV0101EducationAndCareerEntryHotfix(t *testing.T) {

@@ -29,7 +29,7 @@ type EmpiricalMomentResult struct {
 	Detail     string
 }
 
-// EmpiricalCISummary holds all 12 empirical population-moment calibration gate results.
+// EmpiricalCISummary holds all 13 empirical population-moment calibration gate results.
 type EmpiricalCISummary struct {
 	SampleSize int
 	Workers    int
@@ -46,7 +46,7 @@ type empCore6Spec struct {
 	med  float64
 }
 
-// RunEmpiricalCalibrationCI runs N-sample stochastic Monte Carlo cohorts across all 12
+// RunEmpiricalCalibrationCI runs N-sample stochastic Monte Carlo cohorts across all 13
 // calibrated population moments using deterministic SplitRNG seeds.
 func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) EmpiricalCISummary {
 	if n < 100 {
@@ -412,6 +412,34 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 		}
 	}
 
+	// 13. BLS CPS / Shimer cyclical monthly job-finding rate (apply_job: expansion Unemp=4% vs recession Unemp=10.5%).
+	empNeutralRole := modern.CareerDef{
+		ID: "empirical_neutral_role", SectorID: "consumer", MinEducation: 40, RemoteTier: modern.RemoteOnsite,
+	}
+	expHireProb := modern.ComputeInterviewOdds(modern.InterviewOddsInput{
+		Edu: 40, Rep: 0, Unemp: 0.04, Career: empNeutralRole,
+	}).FinalOdds
+	recHireProb := modern.ComputeInterviewOdds(modern.InterviewOddsInput{
+		Edu: 40, Rep: 0, Unemp: 0.105, Career: empNeutralRole,
+	}).FinalOdds
+	expHireCnt, recHireCnt := parallelIntPairReduce(n, workers, func(lo, hi int) (int, int) {
+		cExp, cRec := 0, 0
+		for i := lo; i < hi; i++ {
+			rng := kernel.SplitRNG(910_060, "emp_apply_job", seedEntity(i), 0)
+			if rng.Float64() < expHireProb {
+				cExp++
+			}
+			if rng.Float64() < recHireProb {
+				cRec++
+			}
+		}
+		return cExp, cRec
+	})
+	expHirePct := 100.0 * float64(expHireCnt) / float64(n)
+	recHirePct := 100.0 * float64(recHireCnt) / float64(n)
+	hireGapPP := expHirePct - recHirePct
+	hireOK := expHirePct >= 40.0 && expHirePct <= 46.0 && recHirePct >= 10.0 && recHirePct <= 25.0 && hireGapPP >= 15.0
+
 	coreDetail := fmt.Sprintf("USA=%.1f(%.1fy) DEU=%.1f(%.1fy) JPN=%.1f(%.1fy) SGP=%.1f(%.1fy) TUR=%.1f(%.1fy) NGA=%.1f(%.1fy)",
 		core6[0].mean, core6[0].le, core6[1].mean, core6[1].le, core6[2].mean, core6[2].le,
 		core6[3].mean, core6[3].le, core6[4].mean, core6[4].le, core6[5].mean, core6[5].le)
@@ -489,6 +517,12 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 			Passed: auditOK,
 			Detail: fmt.Sprintf("$1M=%.2f%% [0.5-1.5], $5M=%.2f%% [3.0-5.0], $10M=%.2f%% [5.5-7.8]", auditRates[0], auditRates[1], auditRates[2]),
 		},
+		{
+			Name: "us_job_finding_cyclicality", Source: "BLS CPS / Shimer", SampleSize: n,
+			Measured: hireGapPP, TargetMin: 15.0, TargetMax: 35.0, Unit: "pp",
+			Passed: hireOK,
+			Detail: fmt.Sprintf("exp(4%%)=%.2f%% [40-46], rec(10.5%%)=%.2f%% [10-25], gap=%.2fpp", expHirePct, recHirePct, hireGapPP),
+		},
 	}
 
 	return EmpiricalCISummary{
@@ -502,8 +536,8 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 // EvaluateEmpiricalCIStrict returns strict invariant failure strings for any failing population moment.
 func EvaluateEmpiricalCIStrict(s EmpiricalCISummary) []string {
 	var failures []string
-	if len(s.Moments) < 12 {
-		failures = append(failures, fmt.Sprintf("expected 12 empirical calibration moments, got %d", len(s.Moments)))
+	if len(s.Moments) < 13 {
+		failures = append(failures, fmt.Sprintf("expected 13 empirical calibration moments, got %d", len(s.Moments)))
 	}
 	for _, m := range s.Moments {
 		if !m.Passed {
