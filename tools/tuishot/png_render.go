@@ -109,6 +109,11 @@ func RenderANSIToPNG(ansiFrame, title string, cols, rows int) ([]byte, error) {
 
 // RenderANSIToPNGWithPolarity rasterizes a true-color ANSI terminal frame to PNG with Dark or Light frame polarity.
 func RenderANSIToPNGWithPolarity(ansiFrame, title string, cols, rows int, lightBG bool) ([]byte, error) {
+	return RenderANSIToPNGWithOptions(ansiFrame, title, cols, rows, lightBG, false)
+}
+
+// RenderANSIToPNGWithOptions rasterizes a true-color ANSI terminal frame to PNG with optional polarity and frameless output.
+func RenderANSIToPNGWithOptions(ansiFrame, title string, cols, rows int, lightBG, noChrome bool) ([]byte, error) {
 	fb, err := loadMonoFonts()
 	if err != nil {
 		return nil, err
@@ -120,46 +125,54 @@ func RenderANSIToPNGWithPolarity(ansiFrame, title string, cols, rows int, lightB
 	}
 
 	const (
-		padX     = 18
-		padY     = 14
-		titleBar = 32
+		padX = 18
+		padY = 14
 	)
+	titleBar := 32
+	if noChrome {
+		titleBar = 0
+	}
 	imgW := padX*2 + cols*fb.cellW
 	imgH := titleBar + padY*2 + rows*fb.cellH
 
 	img := image.NewRGBA(image.Rect(0, 0, imgW, imgH))
 	canvasBG := parseHexColor(defaultCanvasBG)
-	chromeBG := parseHexColor(defaultChromeBG)
-	dividerBG := parseHexColor("#1E293B")
-	titleFG := parseHexColor(defaultTitleFG)
 	defaultFG := parseHexColor(defaultTextFG)
 	if lightBG {
 		canvasBG = parseHexColor(lightCanvasBG)
-		chromeBG = parseHexColor(lightChromeBG)
-		dividerBG = parseHexColor("#CBD5E1")
-		titleFG = parseHexColor(lightTitleFG)
 		defaultFG = parseHexColor(lightTextFG)
 	}
 
-	// Fill terminal canvas and title bar chrome.
+	// Fill terminal canvas.
 	draw.Draw(img, img.Bounds(), &image.Uniform{C: canvasBG}, image.Point{}, draw.Src)
-	draw.Draw(img, image.Rect(0, 0, imgW, titleBar), &image.Uniform{C: chromeBG}, image.Point{}, draw.Src)
-	draw.Draw(img, image.Rect(0, titleBar-1, imgW, titleBar), &image.Uniform{C: dividerBG}, image.Point{}, draw.Src)
 
-	// Traffic-light dots in chrome.
-	drawCircle(img, 20, titleBar/2, 5, parseHexColor("#EF4444"))
-	drawCircle(img, 36, titleBar/2, 5, parseHexColor("#F59E0B"))
-	drawCircle(img, 52, titleBar/2, 5, parseHexColor("#10B981"))
+	if !noChrome {
+		chromeBG := parseHexColor(defaultChromeBG)
+		dividerBG := parseHexColor("#1E293B")
+		titleFG := parseHexColor(defaultTitleFG)
+		if lightBG {
+			chromeBG = parseHexColor(lightChromeBG)
+			dividerBG = parseHexColor("#CBD5E1")
+			titleFG = parseHexColor(lightTitleFG)
+		}
+		draw.Draw(img, image.Rect(0, 0, imgW, titleBar), &image.Uniform{C: chromeBG}, image.Point{}, draw.Src)
+		draw.Draw(img, image.Rect(0, titleBar-1, imgW, titleBar), &image.Uniform{C: dividerBG}, image.Point{}, draw.Src)
 
-	// Centered title bar text.
-	titleDrawer := &font.Drawer{
-		Dst:  img,
-		Src:  image.NewUniform(titleFG),
-		Face: fb.regular,
+		// Traffic-light dots in chrome.
+		drawCircle(img, 20, titleBar/2, 5, parseHexColor("#EF4444"))
+		drawCircle(img, 36, titleBar/2, 5, parseHexColor("#F59E0B"))
+		drawCircle(img, 52, titleBar/2, 5, parseHexColor("#10B981"))
+
+		// Centered title bar text.
+		titleDrawer := &font.Drawer{
+			Dst:  img,
+			Src:  image.NewUniform(titleFG),
+			Face: fb.regular,
+		}
+		tw := titleDrawer.MeasureString(title).Round()
+		titleDrawer.Dot = fixed.P((imgW-tw)/2, titleBar/2+fb.ascent/2-2)
+		titleDrawer.DrawString(title)
 	}
-	tw := titleDrawer.MeasureString(title).Round()
-	titleDrawer.Dot = fixed.P((imgW-tw)/2, titleBar/2+fb.ascent/2-2)
-	titleDrawer.DrawString(title)
 
 	// Render every ANSI terminal row cell-by-cell on exact monospace grid.
 	for rowIdx, line := range lines {

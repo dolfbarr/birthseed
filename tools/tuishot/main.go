@@ -33,6 +33,7 @@ func run(args []string, out io.Writer) int {
 	fs.SetOutput(out)
 	outDir := fs.String("out", "docs/playthroughs/screenshots", "output directory for rendered PNG/SVG screenshots")
 	svgOnly := fs.Bool("svg-only", false, "write SVG frames only without rasterizing PNGs")
+	noChrome := fs.Bool("no-chrome", false, "omit synthetic window title bar and traffic-light chrome in PNG output")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -63,7 +64,7 @@ func run(args []string, out io.Writer) int {
 			_, _ = fmt.Fprintf(out, "captured %s (%dx%d %s)\n", svgPath, s.Width, s.Height, s.Lang)
 			continue
 		}
-		pngBytes, err := RenderANSIToPNGWithPolarity(s.Frame, s.Title, s.Width, s.Height, s.LightBG)
+		pngBytes, err := RenderANSIToPNGWithOptions(s.Frame, s.Title, s.Width, s.Height, s.LightBG, *noChrome)
 		if err != nil {
 			_, _ = fmt.Fprintf(out, "render png %s: %v\n", s.Name, err)
 			return 1
