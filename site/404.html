@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Birthseed — 404 Not Found</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('birthseed_theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+        var l = localStorage.getItem('birthseed_lang');
+        if (l === 'en' || l === 'ru') {
+          document.documentElement.lang = l;
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="chrome-bar">
+    <div class="container chrome-inner">
+      <div class="brand-group">
+        <a class="brand-badge mono-kpi" href="./">[ BIRTHSEED ]</a>
+        <a class="ctrl-btn mono" href="./" data-i18n="nav.back">[ &larr; Back to Portal ]</a>
+      </div>
+      <div class="chrome-controls mono">
+        <button class="ctrl-btn" id="lang-toggle" type="button">[EN | RU]</button>
+        <button class="ctrl-btn is-accent" id="theme-toggle" type="button">[Theme: Auto]</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="doc-shell container">
+    <section class="doc-card">
+      <div class="doc-section">
+        <span class="doc-badge mono" data-i18n="notfound.badge">[EXIT CODE 404 · UNKNOWN ROUTE]</span>
+        <h1 class="doc-h1" data-i18n="notfound.title">Route not found on this portal</h1>
+        <p class="hero-lead" style="margin-top: 12px;" data-i18n="notfound.body">
+          The requested path does not exist in this static Birthseed release portal. Return to the main download portal or open the offline Privacy Policy.
+        </p>
+        <div class="cta-row" style="margin-top: 20px;">
+          <a class="btn-primary mono-kpi" href="./" data-i18n="notfound.portal">[Return to Portal]</a>
+          <a class="btn-secondary mono-kpi" href="./privacy.html" data-i18n="notfound.privacy">[Privacy Policy]</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner mono">
+      <div class="footer-meta">
+        <span class="footer-copy" data-i18n="footer.copy">&copy; 2026 Birthseed &middot; Dolf Barr. Deterministic Pure-Go Simulation Engine.</span>
+      </div>
+      <div class="footer-links">
+        <a href="./privacy.html" data-i18n="footer.privacy">Privacy Policy</a>
+        <a href="https://github.com/dolfbarr/birthseed" rel="noopener noreferrer" target="_blank">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

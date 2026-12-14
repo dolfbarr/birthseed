@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "1.0.5"
+const SimVersion = "1.0.6"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")

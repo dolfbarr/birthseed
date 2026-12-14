@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-14
+
+### Added
+- **Bilingual Promo Portal & Download Hub (`site/`)**: Static zero-dependency GitHub Pages landing portal ([index.html](site/index.html), [app.js](site/app.js), [styles.css](site/styles.css)) featuring OS-aware GitHub Releases download selection, interactive live-rendered TUI gallery (`en`/`ru` + light/Okabe-Ito palettes), dark/light theme & `EN`/`RU` language toggles, `SHA256SUMS.txt` verification snippets, and branded [404 page](site/404.html).
+- **Hosted Privacy Policy (`site/privacy.html`)**: Public web counterpart of [PRIVACY.md](PRIVACY.md) detailing Birthseed's offline zero-telemetry architecture, XDG paths, `--no-config --data-dir=off --log-file=off` ephemeral flags, and local-only browser storage (`localStorage` UI preferences + read-only GitHub Releases API check).
+- **Automated GitHub Pages Deployment (`.github/workflows/pages.yml`)**: SHA-pinned workflow publishing `site/` on pushes touching portal files and on `v*` release tags.
+
+### Changed
+- **Simulation Engine Version & Go Toolchain**: Bumped `SimVersion` to `"1.0.6"`, updated [README.md](README.md) with portal and hosted Privacy Policy links, and bumped minimum Go toolchain in [go.mod](go.mod) to `1.27.5` (incorporating upstream `encoding/json` fix for `GO-2026-7038`; supersedes `v1.0.5` binary publishing cleanly onto `v1.0.6`).
+
 ## [1.0.5] - 2026-12-14
 
 ### Added

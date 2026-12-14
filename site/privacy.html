@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Birthseed Privacy Policy — 100% offline simulation engine with zero telemetry, strict XDG local storage, and cloud-sync exclusion rules.">
+  <title>Birthseed — Privacy Policy</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('birthseed_theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+        var l = localStorage.getItem('birthseed_lang');
+        if (l === 'en' || l === 'ru') {
+          document.documentElement.lang = l;
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="chrome-bar">
+    <div class="container chrome-inner">
+      <div class="brand-group">
+        <a class="brand-badge mono-kpi" href="./">[ BIRTHSEED ]</a>
+        <a class="ctrl-btn mono" href="./" data-i18n="nav.back">[ &larr; Back to Portal ]</a>
+      </div>
+      <div class="chrome-controls mono">
+        <button class="ctrl-btn" id="lang-toggle" type="button" aria-label="Switch language">[EN | RU]</button>
+        <button class="ctrl-btn is-accent" id="theme-toggle" type="button" aria-label="Toggle color theme">[Theme: Auto]</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="doc-shell container">
+    <article class="doc-card">
+      <div class="doc-section">
+        <span class="doc-badge mono" data-i18n="priv.badge">[v1.0.5+ Clean-Room &middot; Zero Telemetry]</span>
+        <h1 class="doc-h1" data-i18n="priv.title">Privacy Policy &mdash; Birthseed (Offline Desktop &amp; Terminal Application)</h1>
+        <p class="doc-meta mono" data-i18n="priv.meta">EFFECTIVE_DATE: 2026-12-14 &nbsp;|&nbsp; ENGINE: Pure-Go Deterministic Binary &nbsp;|&nbsp; NETWORK_PERM: NONE</p>
+      </div>
+
+      <section class="doc-section">
+        <h2 class="doc-h2" data-i18n="priv.s1.title">01. Strict Offline Execution &amp; Zero Telemetry</h2>
+        <p data-i18n="priv.s1.body">
+          Birthseed is engineered as an offline, deterministic simulation binary (`cmd/birthseed`). Once downloaded and verified, the terminal application operates strictly offline without requiring an internet connection or user account.
+        </p>
+        <div class="notice-rail">
+          <p class="notice-title mono-kpi" data-i18n="priv.s1.calloutTitle">&#9475; ZERO_TELEMETRY_GUARANTEE</p>
+          <p data-i18n="priv.s1.calloutBody">
+            The compiled Birthseed runtime collects zero telemetry, zero analytics, zero crash dumps, and zero personal identifiers, and makes zero outbound network connections (net/http and net.Dial are unused across simulation and TUI packages).
+          </p>
+        </div>
+      </section>
+
+      <section class="doc-section">
+        <h2 class="doc-h2" data-i18n="priv.s2.title">02. Local Files Stored on Your Device</h2>
+        <p data-i18n="priv.s2.body">
+          Configuration, save timelines, and voluntary exports stay strictly on your local filesystem inside standard XDG directories (`0750` directories, `0600` files). Pass `--no-config --data-dir=off --log-file=off` to run statelessly with zero disk writes.
+        </p>
+        <div class="panel-box" style="margin-top:16px;">
+          <table class="privacy-table mono">
+            <colgroup>
+              <col class="col-path">
+              <col class="col-purpose">
+              <col class="col-retention">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>LOCAL_PATH</th>
+                <th data-i18n="priv.tbl.purpose">PURPOSE</th>
+                <th data-i18n="priv.tbl.retention">RETENTION</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="path-cell">~/.config/birthseed/config.yaml</td>
+                <td class="purpose-cell" data-i18n="priv.row1.purpose">User settings, UI locale, theme polarity, colorblind mode, and Auto-Invest rules (`0600`).</td>
+                <td class="retention-cell" data-i18n="priv.row1.ret">Persistent until deleted</td>
+              </tr>
+              <tr>
+                <td class="path-cell">~/.local/share/birthseed/state/timelines.sqlite</td>
+                <td class="purpose-cell" data-i18n="priv.row2.purpose">Local SQLite WAL database storing world seeds and branched timeline keyframes (`TRUNCATE` on exit).</td>
+                <td class="retention-cell" data-i18n="priv.row2.ret">Persistent until deleted</td>
+              </tr>
+              <tr>
+                <td class="path-cell">~/.config/worldline/ &amp; ~/.local/share/worldline/</td>
+                <td class="purpose-cell" data-i18n="priv.row3.purpose">Legacy pre-v1.0.5 paths mounted strictly read-only on first launch for non-destructive migration.</td>
+                <td class="retention-cell" data-i18n="priv.row3.ret">Read-only; never modified</td>
+              </tr>
+              <tr>
+                <td class="path-cell">~/.local/share/birthseed/biographies/</td>
+                <td class="purpose-cell" data-i18n="priv.row4.purpose">Voluntary Markdown memoir ([S]) and life dossier exports created only on explicit command.</td>
+                <td class="retention-cell" data-i18n="priv.row4.ret">User-initiated only</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="doc-section">
+        <h2 class="doc-h2" data-i18n="priv.s3.title">03. Log &amp; Cloud Sync Exclusion Contract</h2>
+        <p data-i18n="priv.s3.body">
+          During runtime, Birthseed can write a local debug run log truncated on each launch (`--log-file=off` or `[F2] Settings` disables logging).
+        </p>
+        <div class="notice-rail is-warning">
+          <p class="notice-title mono-kpi" data-i18n="priv.s3.calloutTitle">&#9475; CLOUD_SYNC_EXCLUSION: logs/latest.log</p>
+          <p data-i18n="priv.s3.calloutBody">
+            Runtime log ~/.local/share/birthseed/logs/latest.log contains local OS filesystem paths and session traces. Storefront and OS cloud-sync profiles must sync only state/timelines.sqlite and config.yaml while strictly excluding logs/latest.log and transient -wal/-shm sidecars.
+          </p>
+        </div>
+      </section>
+
+      <section class="doc-section">
+        <h2 class="doc-h2" data-i18n="priv.s4.title">04. Clean-Room Open-Data Attributions</h2>
+        <p data-i18n="priv.s4.body">
+          Statistical baseline tables are compiled from clean-room, commercial-safe open datasets (Public Domain, CC0, CC BY 3.0 IGO, CC BY 4.0) with zero scraped personal data. Print the full offline bundled license and attribution manifest anytime:
+        </p>
+        <div class="panel-box" style="margin-top:14px;">
+          <pre class="code-block mono"><code>$ ./birthseed --licenses</code></pre>
+        </div>
+      </section>
+
+      <section class="doc-section">
+        <h2 class="doc-h2" data-i18n="priv.s5.title">05. Website Hosting &amp; Contact</h2>
+        <p data-i18n="priv.s5.body">
+          This release portal is a static site hosted on GitHub Pages. It sets zero cookies, loads zero external CDN fonts or stylesheets, and runs zero analytics scripts.
+        </p>
+        <ul class="doc-list">
+          <li>
+            <span class="doc-list-idx mono">[01]</span>
+            <span data-i18n="priv.s5.item1">Optional UI Preferences: The portal may store birthseed_lang (en/ru) and birthseed_theme (dark/light) in browser localStorage strictly to keep your toggle choice across visits.</span>
+          </li>
+          <li>
+            <span class="doc-list-idx mono">[02]</span>
+            <span data-i18n="priv.s5.item2">Download Portal API: index.html performs one read-only GET request to https://api.github.com/repos/dolfbarr/birthseed/releases/latest to resolve live release archives and byte sizes.</span>
+          </li>
+        </ul>
+        <div class="contact-banner">
+          <div>
+            <div class="mono-kpi" data-i18n="priv.contact.title">REPOSITORY &amp; ISSUE TRACKER</div>
+            <p class="mono" style="margin:4px 0 0 0;color:var(--text-muted);" data-i18n="priv.contact.desc">
+              Questions or privacy inquiries may be filed directly via the public GitHub issue tracker or repository PRIVACY.md.
+            </p>
+          </div>
+          <a class="ctrl-btn is-accent mono" href="https://github.com/dolfbarr/birthseed/issues" rel="noopener noreferrer" target="_blank" data-i18n="priv.contact.btn">[ Open Issue Tracker ]</a>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner mono">
+      <div class="footer-meta">
+        <span class="footer-copy" data-i18n="footer.copy">&copy; 2026 Birthseed &middot; Dolf Barr. Deterministic Pure-Go Simulation Engine.</span>
+      </div>
+      <nav class="footer-links" aria-label="Legal links">
+        <a href="./" data-i18n="nav.overview">Portal</a>
+        <a href="https://github.com/dolfbarr/birthseed/blob/main/PRIVACY.md" rel="noopener noreferrer" target="_blank">PRIVACY.md</a>
+        <a href="https://github.com/dolfbarr/birthseed/blob/main/LICENSE" rel="noopener noreferrer" target="_blank" data-i18n="footer.license">Source License</a>
+        <a href="https://github.com/dolfbarr/birthseed/blob/main/EULA.txt" rel="noopener noreferrer" target="_blank">EULA</a>
+        <a href="https://github.com/dolfbarr/birthseed/blob/main/THIRD_PARTY_NOTICES.md" rel="noopener noreferrer" target="_blank" data-i18n="footer.notices">Third-Party Notices</a>
+        <a href="https://github.com/dolfbarr/birthseed" rel="noopener noreferrer" target="_blank">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
