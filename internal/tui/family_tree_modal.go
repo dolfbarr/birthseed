@@ -32,7 +32,7 @@ func (m *Model) handleFamilyTreeModalKey(key string) (tea.Model, tea.Cmd) {
 	m.FamilyTreeCursor = clampInt(m.FamilyTreeCursor, 0, maxIdx)
 
 	switch key {
-	case "esc", "q", "y":
+	case "esc", "y":
 		m.ShowFamilyTreeModal = false
 		retEnd := m.FamilyTreeReturnToEnd
 		m.FamilyTreeReturnToEnd = false

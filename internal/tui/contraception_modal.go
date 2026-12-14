@@ -287,30 +287,29 @@ func (m *Model) RenderContraceptionModal(width, height int) string {
 		lines = append(lines, detailLines...)
 	}
 	lines = append(lines, m.Theme.RuleLine(innerW))
-	if m.ContraceptionModalNotice != "" {
-		lines = append(lines, WrapStyledLines(m.ContraceptionModalNotice, innerW, m.Theme.Warning)...)
-	} else {
-		saveBtn := pickLang(ru, "[S: Apply]", "[S: Применить]")
-		closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-		rightBtns := saveBtn + " " + closeBtn
-		footRelY := len(lines)
-		footTxt := TruncateTail(pickLang(ru, "Up/Dn Nav · Enter Select · Tab Min", "Вверх/Вниз · Enter Выбор · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
-		lines = append(lines, joinLeftRightOpt(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(saveBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW, m.Theme.ASCII))
-		rw := ansi.StringWidth(rightBtns)
-		sw := ansi.StringWidth(saveBtn)
-		cw := ansi.StringWidth(closeBtn)
-		rightX := maxInt(innerW-rw, 0)
-		hits = append(hits,
-			hitSpec{
-				relX: rightX, relY: footRelY, w: sw,
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleContraceptionModalKey("s"); return cmd },
-			},
-			hitSpec{
-				relX: rightX + sw + 1, relY: footRelY, w: cw,
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleContraceptionModalKey("esc"); return cmd },
-			},
-		)
+	if banner := m.renderNoticeBanner(m.ContraceptionModalNotice, innerW); banner != "" {
+		lines = append(lines, banner)
 	}
+	saveBtn := pickLang(ru, "[S: Apply]", "[S: Применить]")
+	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	rightBtns := saveBtn + " " + closeBtn
+	footRelY := len(lines)
+	footTxt := TruncateTail(pickLang(ru, "Up/Dn Nav · Enter Select · Tab Min", "Вверх/Вниз · Enter Выбор · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
+	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(saveBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW))
+	rw := ansi.StringWidth(rightBtns)
+	sw := ansi.StringWidth(saveBtn)
+	cw := ansi.StringWidth(closeBtn)
+	rightX := maxInt(innerW-rw, 0)
+	hits = append(hits,
+		hitSpec{
+			relX: rightX, relY: footRelY, w: sw,
+			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleContraceptionModalKey("s"); return cmd },
+		},
+		hitSpec{
+			relX: rightX + sw + 1, relY: footRelY, w: cw,
+			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleContraceptionModalKey("esc"); return cmd },
+		},
+	)
 	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
 	modal := modalStyle.Render(strings.Join(lines, "\n"))
 	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)

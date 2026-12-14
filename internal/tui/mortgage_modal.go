@@ -535,7 +535,7 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 	minW := ansi.StringWidth(minBtn)
 	titleFit := TruncateTail(title, maxInt(innerW-minW-2, 16), m.Theme.ASCII)
 	lines := []string{
-		joinLeftRight(m.Theme.PanelTitle.Render(titleFit), m.Theme.Badge.Render(minBtn), innerW),
+		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(titleFit), m.Theme.Badge.Render(minBtn), innerW),
 		m.Theme.RuleLine(innerW),
 	}
 	hits = append(hits, hitSpec{
@@ -675,7 +675,11 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 			var regParts []string
 			if compact {
 				if quote.IsForeignBuyer {
-					regParts = append(regParts, fmt.Sprintf(pickLang(ru, "Max LTV %d%%", "Займ ≤%d%%"), quote.NonResidentMaxLTVPct))
+					leSym := "≤"
+					if m.Theme.ASCII {
+						leSym = "<="
+					}
+					regParts = append(regParts, fmt.Sprintf(pickLang(ru, "Max LTV %d%%", "Займ %s%d%%"), leSym, quote.NonResidentMaxLTVPct))
 					if quote.StampDutyLocal > 0 {
 						pctStr := fmt.Sprintf("%.0f", float64(quote.StampDutyBps)/100.0)
 						if quote.StampDutyBps%100 != 0 {
@@ -791,10 +795,14 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 					break
 				}
 			}
+			starMark := "★"
+			if m.Theme.ASCII {
+				starMark = "*"
+			}
 			occLabel := m.tr("ui.mortgage.primary")
 			occNote := pickLang(ru, "Owner-occupied (no rent)", "Собственное жильё без аренды")
 			if hasPrimary {
-				occNote = pickLang(ru, "Replaces current ★ Primary", "Заменит текущее ★ Основное")
+				occNote = fmt.Sprintf(pickLang(ru, "Replaces current %s Primary", "Заменит текущее %s Основное"), starMark)
 			}
 			switch quote.UseMode {
 			case modern.PropUseVacation:
@@ -842,7 +850,7 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 			confirmStyle = m.Theme.Locked
 		}
 		btnRelY := len(lines)
-		lines = append(lines, joinLeftRight(confirmStyle.Render(confirmBtn), m.Theme.Muted.Render(cancelBtn), innerW))
+		lines = append(lines, m.Theme.JoinLeftRight(confirmStyle.Render(confirmBtn), m.Theme.Muted.Render(cancelBtn), innerW))
 		cw := ansi.StringWidth(confirmBtn)
 		hits = append(hits, hitSpec{
 			relX: 0, relY: btnRelY, w: cw,

@@ -336,3 +336,49 @@ func TestRunDataDirPersistenceAndDisableFlag(t *testing.T) {
 		t.Fatalf("expected --data-dir off to disable TimelineStore: code=%d hasStore=%v", code, offHasStore)
 	}
 }
+
+func TestRunAccessibilityFlagsMouseAndNonTTYGuard(t *testing.T) {
+	var buf bytes.Buffer
+
+	// Invalid enum flags fail loud with exit code 2.
+	if code := run([]string{"--no-config", "--color-mode", "neon"}, &buf, nil); code != 2 {
+		t.Fatalf("expected exit 2 for invalid --color-mode, got %d", code)
+	}
+	buf.Reset()
+	if code := run([]string{"--no-config", "--theme", "sepia"}, &buf, nil); code != 2 {
+		t.Fatalf("expected exit 2 for invalid --theme, got %d", code)
+	}
+
+	// Valid accessibility flags propagate into tui.Model and ProgramOptions.
+	var got *tui.Model
+	buf.Reset()
+	code := run([]string{"--no-config", "--seed", "42", "--color-mode", "colorblind_okabe_ito", "--theme", "light", "--no-mouse"}, &buf, func(m *tui.Model) error {
+		got = m
+		return nil
+	})
+	if code != 0 || got == nil {
+		t.Fatalf("accessibility launch failed: code=%d out=%q", code, buf.String())
+	}
+	if string(got.ColorMode) != "colorblind_okabe_ito" || string(got.ColorPolarity) != "light" || got.MouseEnabled {
+		t.Fatalf("expected accessibility options propagated, got mode=%q pol=%q mouse=%v", got.ColorMode, got.ColorPolarity, got.MouseEnabled)
+	}
+	if opts := buildProgramOptions(got, true); len(opts) != 1 {
+		t.Fatalf("expected --no-mouse to emit 1 program option (alt-screen only), got %d", len(opts))
+	}
+	got.MouseEnabled = true
+	if opts := buildProgramOptions(got, true); len(opts) != 2 {
+		t.Fatalf("expected enabled mouse on TTY to emit 2 program options, got %d", len(opts))
+	}
+	if opts := buildProgramOptions(got, false); len(opts) != 1 {
+		t.Fatalf("expected non-TTY to disable mouse option even when MouseEnabled=true, got %d", len(opts))
+	}
+
+	// Non-TTY guard returns explicit diagnostic error pointing to --headless-sim or --sim-batch.
+	origTTY := isInteractiveTTY
+	t.Cleanup(func() { isInteractiveTTY = origTTY })
+	isInteractiveTTY = func() bool { return false }
+	err := runBubbleTea(got)
+	if err == nil || !strings.Contains(err.Error(), "--headless-sim") {
+		t.Fatalf("expected explicit non-TTY diagnostic error mentioning --headless-sim, got %v", err)
+	}
+}

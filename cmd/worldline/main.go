@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/muesli/termenv"
 
 	"worldline/internal/config"
 	"worldline/internal/kernel"
@@ -23,7 +25,19 @@ import (
 
 type tuiLauncher func(m *tui.Model) error
 
-var defaultTUILauncher tuiLauncher = runBubbleTea
+var (
+	defaultTUILauncher tuiLauncher = runBubbleTea
+	isInteractiveTTY               = defaultIsInteractiveTTY
+)
+
+func defaultIsInteractiveTTY() bool {
+	inInfo, err1 := os.Stdin.Stat()
+	outInfo, err2 := os.Stdout.Stat()
+	if err1 != nil || err2 != nil {
+		return false
+	}
+	return (inInfo.Mode()&os.ModeCharDevice) != 0 && (outInfo.Mode()&os.ModeCharDevice) != 0
+}
 
 func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	fs := flag.NewFlagSet("worldline", flag.ContinueOnError)
@@ -35,6 +49,9 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	lang := fs.String("lang", "en", "display language (en, ru)")
 	ascii := fs.Bool("ascii", false, "render ASCII-only borders and sparklines")
 	nerdFonts := fs.Bool("nerd-fonts", false, "render Nerd Font icons (requires a patched Nerd Font terminal)")
+	colorMode := fs.String("color-mode", "", "accessibility palette (default, colorblind_okabe_ito, high_contrast)")
+	themeFlag := fs.String("theme", "", "terminal theme polarity (auto, dark, light)")
+	noMouse := fs.Bool("no-mouse", false, "disable terminal mouse capture (preserves native terminal selection)")
 	currency := fs.String("currency", "", "display currency override (local, usd, eur, gbp, rub, jpy, chf, cny)")
 	units := fs.String("units", "", "measurement units override (metric, imperial)")
 	configPath := fs.String("config", "", "path to persistent config.yaml (default ~/.config/worldline/config.yaml)")
@@ -71,6 +88,20 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		val := strings.ToLower(strings.TrimSpace(*units))
 		if !slices.Contains(config.MeasurementUnitOptions(), val) {
 			_, _ = fmt.Fprintf(out, "error: invalid --units %q (expected one of: %s)\n", *units, strings.Join(config.MeasurementUnitOptions(), ", "))
+			return 2
+		}
+	}
+	if explicit["color-mode"] {
+		val := strings.ToLower(strings.TrimSpace(*colorMode))
+		if !slices.Contains(config.ColorModeOptions(), val) {
+			_, _ = fmt.Fprintf(out, "error: invalid --color-mode %q (expected one of: %s)\n", *colorMode, strings.Join(config.ColorModeOptions(), ", "))
+			return 2
+		}
+	}
+	if explicit["theme"] {
+		val := strings.ToLower(strings.TrimSpace(*themeFlag))
+		if !slices.Contains(config.ColorPolarityOptions(), val) {
+			_, _ = fmt.Fprintf(out, "error: invalid --theme %q (expected one of: %s)\n", *themeFlag, strings.Join(config.ColorPolarityOptions(), ", "))
 			return 2
 		}
 	}
@@ -126,6 +157,15 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	}
 	if explicit["log-file"] {
 		cfg.LogFileMode = *logFile
+	}
+	if explicit["color-mode"] {
+		cfg.ColorMode = strings.ToLower(strings.TrimSpace(*colorMode))
+	}
+	if explicit["theme"] {
+		cfg.ColorPolarity = strings.ToLower(strings.TrimSpace(*themeFlag))
+	}
+	if explicit["no-mouse"] && *noMouse {
+		cfg.MouseEnabled = false
 	}
 
 	rawCadence := cfg.DefaultCadence
@@ -247,6 +287,9 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		AutopilotMilestoneMode: cfg.AutopilotMilestoneMode,
 		AutopilotMilestones:    cfg.AutopilotMilestones,
 		PronounPolicy:          cfg.PronounPolicy,
+		ColorMode:              cfg.ColorMode,
+		ColorPolarity:          cfg.ColorPolarity,
+		DisableMouse:           !cfg.MouseEnabled,
 	})
 	if launcher == nil {
 		launcher = defaultTUILauncher
@@ -271,8 +314,31 @@ func autoInvestModeToInt(mode string) int {
 	}
 }
 
+func buildProgramOptions(m *tui.Model, tty bool) []tea.ProgramOption {
+	opts := []tea.ProgramOption{tea.WithAltScreen()}
+	if m != nil && m.MouseEnabled && tty {
+		opts = append(opts, tea.WithMouseCellMotion())
+	}
+	return opts
+}
+
 func runBubbleTea(m *tui.Model) error {
-	_, err := tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseCellMotion()).Run()
+	tty := isInteractiveTTY()
+	if !tty {
+		return fmt.Errorf("interactive TUI requires an interactive TTY terminal; pass --headless-sim N or --sim-batch N")
+	}
+	if m != nil {
+		switch string(m.ColorPolarity) {
+		case "dark":
+			lipgloss.SetHasDarkBackground(true)
+		case "light":
+			lipgloss.SetHasDarkBackground(false)
+		}
+	}
+	if strings.HasPrefix(os.Getenv("TERM"), "foot") && os.Getenv("COLORTERM") == "" && os.Getenv("NO_COLOR") == "" && os.Getenv("TERM") != "dumb" {
+		lipgloss.SetColorProfile(termenv.TrueColor)
+	}
+	_, err := tea.NewProgram(m, buildProgramOptions(m, tty)...).Run()
 	return err
 }
 

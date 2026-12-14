@@ -11,6 +11,7 @@ import (
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
+	"worldline/internal/tui/kit"
 )
 
 // OpenJournalGraph opens the Visual Life Journal Progress Graph overlay anchored at the latest recorded point.
@@ -30,10 +31,9 @@ func (m *Model) handleJournalGraphKey(key string) (tea.Model, tea.Cmd) {
 	ch := m.Engine.QueryCharacter(m.Lang)
 	n := len(ch.JournalHistory)
 	switch key {
-	case "esc", "j", "q":
-		m.ShowJournalGraph = false
+	case "esc", "j":
 		m.GraphEventScroll = 0
-		return m, m.maybeResumeAutoPlay()
+		return m, m.closeModal("journal_graph")
 	case "left":
 		if m.GraphCursor > 0 {
 			m.GraphCursor--
@@ -61,11 +61,8 @@ func (m *Model) handleJournalGraphKey(key string) (tea.Model, tea.Cmd) {
 func (m *Model) RenderJournalGraphModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	boxW := minInt(width-4, 110)
-	if boxW < 72 {
-		boxW = width - 2
-	}
-	innerW := maxInt(boxW-6, 40)
+	fm := kit.ComputeModalFrame(width, height, 110, 78)
+	innerW := fm.InnerW
 
 	ch := m.Engine.QueryCharacter(m.Lang)
 	pts := ch.JournalHistory
@@ -92,7 +89,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	}
 	selPt := pts[m.GraphCursor]
 
-	rule := m.Theme.Rule.Render(m.Theme.RuleLine(innerW))
+	rule := m.Theme.RuleLine(innerW)
 
 	healthVals := make([]kernel.Amount, len(sampled))
 	stressVals := make([]kernel.Amount, len(sampled))
@@ -116,8 +113,8 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 			lbl = ruLbl
 		}
 		bar := renderFixedRangeSpark(vals, chartW, m.Theme.ASCII, enLbl != "Cash")
-		return ClampLine(
-			m.Theme.Label.Render(FitWidth(lbl, lblW))+" "+style.Render(bar)+"  "+m.Theme.Value.Render(FitWidth(curText, valW)),
+		return m.Theme.ClampLine(
+			m.Theme.Label.Render(m.Theme.FitWidth(lbl, lblW))+" "+style.Render(bar)+"  "+m.Theme.Value.Render(m.Theme.FitWidth(curText, valW)),
 			innerW,
 		)
 	}
@@ -126,7 +123,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	if m.Theme.ASCII {
 		markerStr = strings.Repeat(" ", selCol) + "^"
 	}
-	markerLine := m.Theme.Label.Render(FitWidth(pickLang(ru, "Period", "Период"), lblW)) + " " + m.Theme.Badge.Render(FitWidth(markerStr, chartW))
+	markerLine := m.Theme.Label.Render(m.Theme.FitWidth(pickLang(ru, "Period", "Период"), lblW)) + " " + m.Theme.Badge.Render(m.Theme.FitWidth(markerStr, chartW))
 
 	dateStr := m.Engine.State.Clock.FormatLang(selPt.Tick, m.Lang)
 	cashText := m.formatMoney(selPt.CashUSD, kernel.ReserveCurrency)
@@ -161,7 +158,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	}
 
 	// Build modal lines.
-	titleLine := joinLeftRight(
+	titleLine := m.Theme.JoinLeftRight(
 		m.Theme.PanelTitle.Render(m.tr("ui.graph.title")),
 		m.Theme.Badge.Render(fmt.Sprintf("%s (%d/%d)", ch.FullName, m.GraphCursor+1, len(pts))),
 		innerW,
@@ -180,7 +177,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	lines = append(lines, WrapStyledLines(" "+snapSummary, innerW, m.Theme.Selected)...)
 	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.graph.events_header"), innerW, m.Theme.ASCII)))
 
-	eventBudget := maxInt(height-len(lines)-8, 4)
+	eventBudget := maxInt(height-len(lines)-6-2*fm.PadV, 4)
 	contentW := maxInt(innerW-2, 18)
 	var evLines []string
 	if len(periodEvents) == 0 {
@@ -214,29 +211,27 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 
 	prevBtn := pickLang(ru, "[← Prev]", "[← Назад]")
 	nextBtn := pickLang(ru, "[Next →]", "[Вперёд →]")
+	if m.Theme.ASCII {
+		prevBtn = pickLang(ru, "[<- Prev]", "[<- Назад]")
+		nextBtn = pickLang(ru, "[Next ->]", "[Вперёд ->]")
+	}
 	closeBtn := pickLang(ru, "[Esc Close]", "[Esc Закрыть]")
 	controls := m.Theme.Badge.Render(prevBtn) + "  " + m.Theme.Badge.Render(nextBtn) + "  " + m.Theme.Muted.Render(closeBtn)
 	ctrlRelY := len(lines) + 1
 	lines = append(lines,
 		"",
-		ClampLine(controls, innerW),
+		m.Theme.ClampLine(controls, innerW),
 		m.Theme.Footer.Render(TruncateTail(m.tr("ui.graph.footer"), innerW, m.Theme.ASCII)),
 	)
 
-	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
+	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
 
 	// Register exact mouse hit-boxes for clicking anywhere along the 4 charts + scrollable events + Prev/Next/Close buttons!
-	modalW := lipgloss.Width(modal)
-	modalH := lipgloss.Height(modal)
-	startX := maxInt((width-modalW)/2, 0)
-	startY := maxInt((height-modalH)/2, 0)
-	// ModalBox has 1-row border + 1-row top padding = +2; left border 1 + left pad 2 = +3.
-	contentX := startX + 3
-	m.registerPaneRect("journal_graph_events", contentX, startY+2+evStartRelY, contentX+innerW-1, startY+2+evStartRelY+maxInt(eventBudget-1, 0), evMaxOff)
+	contentX := startX
+	m.registerPaneRect("journal_graph_events", contentX, startY+evStartRelY, contentX+innerW-1, startY+evStartRelY+maxInt(eventBudget-1, 0), evMaxOff)
 	chartX := contentX + lblW + 1
-	chartY1 := startY + 4 // Health..marker lines (rows 2..6 of lines)
-	chartY2 := startY + 8
+	chartY1 := startY + 2 // Health..marker lines (rows 2..6 of lines)
+	chartY2 := startY + 6
 	for col := 0; col < len(sampled); col++ {
 		c := col
 		targetIdx := 0
@@ -249,7 +244,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 			return nil
 		})
 	}
-	ctrlY := startY + 2 + ctrlRelY
+	ctrlY := startY + ctrlRelY
 	prevW := ansi.StringWidth(prevBtn)
 	nextW := ansi.StringWidth(nextBtn)
 	closeW := ansi.StringWidth(closeBtn)
@@ -268,11 +263,11 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 		return nil
 	})
 	m.addHit(contentX+prevW+nextW+4, ctrlY, contentX+prevW+nextW+4+maxInt(closeW-1, 0), ctrlY, func(mod *Model) tea.Cmd {
-		mod.ShowJournalGraph = false
-		return nil
+		mod.GraphEventScroll = 0
+		return mod.closeModal("journal_graph")
 	})
 
-	return ClampFrame(placed, width, height)
+	return m.Theme.ClampFrame(placed, width, height)
 }
 
 func sampleJournalPoints(pts []modern.JournalPoint, maxCols int) []modern.JournalPoint {
@@ -288,62 +283,13 @@ func sampleJournalPoints(pts []modern.JournalPoint, maxCols int) []modern.Journa
 }
 
 func renderFixedRangeSpark(vals []kernel.Amount, width int, ascii, fixed0to100 bool) string {
-	bars := unicodeBars
-	if ascii {
-		bars = asciiBars
+	raw := make([]int64, len(vals))
+	for i, v := range vals {
+		raw[i] = int64(v)
 	}
-	if len(vals) == 0 {
-		return FitWidth("", width)
-	}
-	var minV, maxV float64
-	if fixed0to100 {
-		minV, maxV = 0, 100
-	} else {
-		minV, maxV = float64(vals[0]), float64(vals[0])
-		for _, v := range vals[1:] {
-			fv := float64(v)
-			if fv < minV {
-				minV = fv
-			}
-			if fv > maxV {
-				maxV = fv
-			}
-		}
-	}
-	span := maxV - minV
-	var sb strings.Builder
-	for i := 0; i < len(vals) && i < width; i++ {
-		idx := 3
-		if fixed0to100 {
-			v := float64(vals[i]) / 100.0
-			if v < 0 {
-				v = 0
-			}
-			if v > 100 {
-				v = 100
-			}
-			idx = int(v / 100.0 * float64(len(bars)-1))
-		} else if span > 0 {
-			norm := (float64(vals[i]) - minV) / span
-			if norm < 0 {
-				norm = 0
-			}
-			if norm > 1 {
-				norm = 1
-			}
-			idx = int(norm * float64(len(bars)-1))
-		}
-		if idx >= len(bars) {
-			idx = len(bars) - 1
-		}
-		sb.WriteRune(bars[idx])
-	}
-	return FitWidth(sb.String(), width)
+	return kit.RenderFixedRangeSpark(raw, width, ascii, fixed0to100)
 }
 
 func pickLang(ru bool, en, ruText string) string {
-	if ru {
-		return ruText
-	}
-	return en
+	return kit.PickLang(ru, en, ruText)
 }

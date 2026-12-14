@@ -91,28 +91,68 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 		runwayTxt = fmt.Sprintf(pickLang(ru, "%d mo", "%d мес."), cf.CashRunwayMonths)
 	}
 	surplusSign := "+"
+	surplusCue := ""
 	surplusStyle := m.Theme.Positive
 	if cf.NetMonthlySurplus < 0 {
 		surplusSign = ""
+		surplusCue = "!"
 		surplusStyle = m.Theme.Negative
+	} else if cf.NetMonthlySurplus == 0 {
+		surplusSign = ""
+		surplusCue = "~"
+		surplusStyle = m.Theme.Warning
 	}
-	kpiTxt := fmt.Sprintf("%s: %s%s · %s: %.0f%% · %s: %.0f%% · DTI: %.0f%% · %s: %s",
-		pickLang(ru, "Net/mo", "Баланс/мес"), surplusSign, m.formatMoney(cf.NetMonthlySurplus, cf.Currency),
-		pickLang(ru, "Savings", "Сбережения"), cf.SavingsRatePct,
-		pickLang(ru, "Passive Cov.", "Пассив."), cf.PassiveCoveragePct,
-		cf.DTIPct,
-		pickLang(ru, "Runway", "Запас"), runwayTxt,
-	)
+	savCue := ""
+	savStyle := m.Theme.Positive
+	if cf.SavingsRatePct < 0 {
+		savCue = "!"
+		savStyle = m.Theme.Negative
+	} else if cf.SavingsRatePct < 10 {
+		savCue = "~"
+		savStyle = m.Theme.Warning
+	}
+	passCue := ""
+	passStyle := m.Theme.Muted
+	if cf.PassiveCoveragePct >= 100 {
+		passCue = "*"
+		passStyle = m.Theme.Positive
+	} else if cf.PassiveCoveragePct >= 25 {
+		passStyle = m.Theme.Badge
+	}
+	dtiCue := ""
+	dtiStyle := m.Theme.Positive
+	if cf.DTIPct > 40 {
+		dtiCue = "!"
+		dtiStyle = m.Theme.Negative
+	} else if cf.DTIPct > 20 {
+		dtiCue = "~"
+		dtiStyle = m.Theme.Warning
+	}
+	runCue := ""
+	runStyle := m.Theme.Positive
+	if cf.CashRunwayMonths >= 0 && cf.CashRunwayMonths < 2 {
+		runCue = "!"
+		runStyle = m.Theme.Negative
+	} else if cf.CashRunwayMonths >= 0 && cf.CashRunwayMonths < 6 {
+		runCue = "~"
+		runStyle = m.Theme.Warning
+	}
+	sepDot := m.Theme.Muted.Render(" · ")
+	var netSeg, savSeg, passSeg, dtiSeg, runSeg string
 	if compact {
-		kpiTxt = fmt.Sprintf("%s:%s%s · %s:%.0f%% · %s:%.0f%% · DTI:%.0f%% · %s:%s",
-			pickLang(ru, "Net", "Итог"), surplusSign, m.formatMoney(cf.NetMonthlySurplus, cf.Currency),
-			pickLang(ru, "Sav", "Сбер."), cf.SavingsRatePct,
-			pickLang(ru, "Pass", "Пасс."), cf.PassiveCoveragePct,
-			cf.DTIPct,
-			pickLang(ru, "Run", "Запас"), runwayTxt,
-		)
+		netSeg = surplusStyle.Render(fmt.Sprintf("%s:%s%s%s", pickLang(ru, "Net", "Итог"), surplusSign, m.formatMoney(cf.NetMonthlySurplus, cf.Currency), surplusCue))
+		savSeg = savStyle.Render(fmt.Sprintf("%s:%.0f%%%s", pickLang(ru, "Sav", "Сбер."), cf.SavingsRatePct, savCue))
+		passSeg = passStyle.Render(fmt.Sprintf("%s:%.0f%%%s", pickLang(ru, "Pass", "Пасс."), cf.PassiveCoveragePct, passCue))
+		dtiSeg = dtiStyle.Render(fmt.Sprintf("DTI:%.0f%%%s", cf.DTIPct, dtiCue))
+		runSeg = runStyle.Render(fmt.Sprintf("%s:%s%s", pickLang(ru, "Run", "Запас"), runwayTxt, runCue))
+	} else {
+		netSeg = surplusStyle.Render(fmt.Sprintf("%s: %s%s%s", pickLang(ru, "Net/mo", "Баланс/мес"), surplusSign, m.formatMoney(cf.NetMonthlySurplus, cf.Currency), surplusCue))
+		savSeg = savStyle.Render(fmt.Sprintf("%s: %.0f%%%s", pickLang(ru, "Savings", "Сбережения"), cf.SavingsRatePct, savCue))
+		passSeg = passStyle.Render(fmt.Sprintf("%s: %.0f%%%s", pickLang(ru, "Passive Cov.", "Пассив."), cf.PassiveCoveragePct, passCue))
+		dtiSeg = dtiStyle.Render(fmt.Sprintf("DTI: %.0f%%%s", cf.DTIPct, dtiCue))
+		runSeg = runStyle.Render(fmt.Sprintf("%s: %s%s", pickLang(ru, "Runway", "Запас"), runwayTxt, runCue))
 	}
-	kpiLine := ClampLine(surplusStyle.Render(kpiTxt), width)
+	kpiLine := ClampLine(netSeg+sepDot+savSeg+sepDot+passSeg+sepDot+dtiSeg+sepDot+runSeg, width)
 
 	panelH := maxInt(bodyHeight-2, 6)
 	buildInflowPane := func(innerW, innerH int) ([]string, int) {
@@ -223,7 +263,7 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 		inLines, inMaxOff := buildInflowPane(innerW, inH)
 		outLines, outMaxOff := buildOutflowPane(innerW, outH)
 		m.registerPaneRect("cashflow_in", 2, topY+4, width-3, topY+2+inH, inMaxOff)
-		m.registerPaneRect("cashflow_out", 2, topY+2+topH+1, width-3, topY+2+topH+outH, outMaxOff)
+		m.registerPaneRect("cashflow_out", 2, topY+2+topH+2, width-3, topY+2+topH+outH, outMaxOff)
 		topBox := m.Theme.PanelBox.Width(width - 2).Height(inH).Render(strings.Join(inLines, "\n"))
 		botBox := m.Theme.PanelBox.Width(width - 2).Height(outH).Render(strings.Join(outLines, "\n"))
 		return hint + "\n" + kpiLine + "\n" + topBox + "\n" + botBox

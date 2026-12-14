@@ -49,6 +49,9 @@ func TestConfigRoundTripAndAtomicSavePermissions(t *testing.T) {
 		AutopilotPreset:        "ambitious",
 		AutopilotMilestoneMode: "minimal",
 		PronounPolicy:          "historical",
+		ColorMode:              "colorblind_okabe_ito",
+		ColorPolarity:          "light",
+		MouseEnabled:           false,
 	}
 	if err := config.Save(cfgPath, in); err != nil {
 		t.Fatalf("Save: %v", err)
@@ -171,7 +174,8 @@ func TestConfigEnumsAndAutoInvestHelpers(t *testing.T) {
 	if len(config.MeasurementUnitOptions()) != 2 || len(config.CadenceOptions()) != 3 ||
 		len(config.StorytellerOptions()) != 3 || len(config.BirthRegionOptions()) != 7 ||
 		len(config.AutoInvestOptions()) != 4 || len(config.AutopilotPresetOptions()) != 5 ||
-		len(config.AutopilotMilestoneModeOptions()) != 5 || len(config.PronounPolicyOptions()) != 2 {
+		len(config.AutopilotMilestoneModeOptions()) != 5 || len(config.PronounPolicyOptions()) != 2 ||
+		len(config.ColorModeOptions()) != 3 || len(config.ColorPolarityOptions()) != 3 {
 		t.Fatal("unexpected option list lengths")
 	}
 	// Verify Schema v1 migration to v2 populates standard autopilot defaults cleanly.
@@ -222,7 +226,10 @@ func TestConfigEnumsAndAutoInvestHelpers(t *testing.T) {
 	if cEmpty.PronounPolicy != "current" {
 		t.Fatalf("unknown PronounPolicy must normalize to current, got %q", cEmpty.PronounPolicy)
 	}
-	if hist := (config.Config{PronounPolicy: " HISTORICAL "}).Normalized(); hist.PronounPolicy != "historical" {
-		t.Fatalf("HISTORICAL PronounPolicy must normalize to historical, got %q", hist.PronounPolicy)
+	if hist := (config.Config{PronounPolicy: " HISTORICAL ", ColorMode: "okabe_ito", ColorPolarity: " DARK "}).Normalized(); hist.PronounPolicy != "historical" || hist.ColorMode != "colorblind_okabe_ito" || hist.ColorPolarity != "dark" {
+		t.Fatalf("normalized accessibility options mismatch: %+v", hist)
+	}
+	if def := (config.Config{ColorMode: "bogus", ColorPolarity: "bogus"}).Normalized(); def.ColorMode != "default" || def.ColorPolarity != "auto" {
+		t.Fatalf("invalid accessibility options must fallback to defaults: %+v", def)
 	}
 }

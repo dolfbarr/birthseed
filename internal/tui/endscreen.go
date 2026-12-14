@@ -10,14 +10,17 @@ import (
 
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
+	"worldline/internal/tui/kit"
 )
 
 func (m *Model) handleEndScreenKey(key string) (tea.Model, tea.Cmd) {
+	if m.resetQuitConfirm(key) {
+		return m, nil
+	}
 	sum := m.Engine.QueryLifeSummary(m.Lang)
 	switch key {
 	case "q":
-		m.Quitting = true
-		return m, tea.Quit
+		return m.handleQuitConfirm()
 	case "l":
 		m.ToggleLang()
 	case "up":
@@ -181,8 +184,40 @@ func (m *Model) RestartNewLife() {
 	m.LaunchSearchQuery = ""
 	m.LaunchCityCursor = 0
 	m.ActiveTab = TabDesk
+	m.FocusedPaneIdx = 0
 	m.JournalScroll = 0
-	m.StatusMsg = ""
+	m.QuitConfirmPending = false
+	m.ClearToast()
+	m.clearHits()
+	m.ensureStack().Clear()
+	m.ensureDock().Clear()
+	m.scrollTracker = kit.NewScrollTracker()
+	m.PaneScroll = make(map[string]int)
+	m.paneMaxOffsets = make(map[string]int)
+	m.MortNotice = ""
+	m.HousingNotice = ""
+	m.CreditNotice = ""
+	m.RetirementNotice = ""
+	m.CrimeNotice = ""
+	m.CivicNotice = ""
+	m.JobModalNotice = ""
+	m.CredModalNotice = ""
+	m.PlansModalNotice = ""
+	m.DatingModalNotice = ""
+	m.FinanceModalNotice = ""
+	m.DisputeModalNotice = ""
+	m.ContraceptionModalNotice = ""
+	m.SocialCirclesNotice = ""
+	m.IdentityModalNotice = ""
+	m.FamilyPlanNotice = ""
+	m.EstateNotice = ""
+	m.MobilityNotice = ""
+	m.TravelNotice = ""
+	m.WeddingNotice = ""
+	m.SettingsNotice = ""
+	m.AutopilotNotice = ""
+	m.HubNotice = ""
+	m.syncModalStack()
 }
 
 // RenderEndScreen renders the automatic End-of-Life biography and Dynastic Succession screen upon death or retirement.
@@ -218,7 +253,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 		subtitle = sum.MemorialSubtitle
 	}
 
-	rule := m.Theme.Rule.Render(m.Theme.RuleLine(innerW))
+	rule := m.Theme.RuleLine(innerW)
 
 	// Build Left Column: Biography & Milestones.
 	buildBio := func(colW int) []string {
@@ -344,10 +379,10 @@ func (m *Model) RenderEndScreen(width, height int) string {
 				row := fmt.Sprintf("%s%s · %s · %d%s · %s%s",
 					prefix, h.Name, h.RelationText, h.AgeYears, pickLang(ru, "y", "л"), m.formatMoney(h.NetWorthUSD, kernel.ReserveCurrency), tag)
 				st := m.Theme.Value
-				if !h.Eligible {
-					st = m.Theme.Locked
-				} else if i == m.EndHeirCursor {
+				if i == m.EndHeirCursor {
 					st = m.Theme.Selected
+				} else if !h.Eligible {
+					st = m.Theme.Locked
 				}
 				startY := len(lines)
 				lines = append(lines, WrapStyledLines(row, contentW, st)...)
@@ -376,13 +411,8 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			paneH = minInt(maxInt(len(lines), 1), 6)
 		}
 		off := m.paneOffset("end_heirs")
-		prevEndCur, hasPrev := m.paneMaxOffsets["__cur_end_heir"]
-		if (!hasPrev || prevEndCur != m.EndHeirCursor) && selStartY >= 0 {
-			if selStartY < off {
-				off = selStartY
-			} else if selEndY >= off+paneH {
-				off = maxInt(selEndY-paneH+1, 0)
-			}
+		if selStartY >= 0 {
+			off = m.ensureCursorVisible("end_heirs", m.EndHeirCursor, selStartY, selEndY, paneH)
 		}
 		var actualOff int
 		paneRendered, relHits, maxOff, actualOff = RenderScrollablePane(ScrollablePane{
@@ -395,10 +425,6 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			ShowRail: true,
 		}, m.Theme)
 		m.setPaneOffset("end_heirs", actualOff)
-		if m.paneMaxOffsets == nil {
-			m.paneMaxOffsets = make(map[string]int)
-		}
-		m.paneMaxOffsets["__cur_end_heir"] = m.EndHeirCursor
 		return hdr, paneRendered, relHits, maxOff, paneH
 	}
 
@@ -432,9 +458,12 @@ func (m *Model) RenderEndScreen(width, height int) string {
 		heirMaxOff = maxOff
 		heirRelHits = relHits
 		heirFull := append(append([]string(nil), heirHdr...), strings.Split(heirRendered, "\n")...)
-		leftPane := lipgloss.NewStyle().Width(leftW).Render(strings.Join(bioLines, "\n"))
-		rightPane := lipgloss.NewStyle().Width(rightW).Render(strings.Join(heirFull, "\n"))
-		bodyBlock = lipgloss.JoinHorizontal(lipgloss.Top, leftPane, "  ", rightPane)
+		bodyBlock = kit.RenderSplitPane(bioLines, heirFull, kit.SplitMetrics{
+			Stacked: false,
+			LeftW:   leftW,
+			RightW:  rightW,
+			Gutter:  2,
+		}, m.Theme)
 	}
 
 	hasEligible := false
@@ -472,15 +501,15 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	}
 
 	allLines := []string{
-		joinLeftRightOpt(m.Theme.Brand.Render("WORLDLINE")+"  "+m.Theme.PanelTitle.Render(m.tr(titleKey)), m.Theme.Muted.Render(subtitle), innerW, m.Theme.ASCII),
+		m.Theme.JoinLeftRight(m.Theme.Brand.Render("WORLDLINE")+"  "+m.Theme.PanelTitle.Render(m.tr(titleKey)), m.Theme.Muted.Render(subtitle), innerW),
 		rule,
 		bodyBlock,
 		rule,
 		ClampLine(btnRow, innerW),
 		m.Theme.Footer.Render(TruncateTail(m.tr("ui.end.footer"), innerW, m.Theme.ASCII)),
 	}
-	if m.StatusMsg != "" {
-		allLines = append(allLines, m.Theme.Warning.Render(TruncateTail(m.StatusMsg, innerW, m.Theme.ASCII)))
+	if toast := m.effectiveToast(); !toast.IsEmpty() {
+		allLines = append(allLines, kit.RenderToastBanner(toast, innerW, m.Theme))
 	}
 
 	modal := m.Theme.ModalBox.Padding(padV, padX).Width(boxW).Render(strings.Join(allLines, "\n"))

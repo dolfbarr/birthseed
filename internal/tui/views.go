@@ -10,7 +10,15 @@ import (
 
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
+	"worldline/internal/tui/kit"
 )
+
+func disabledBtnLabel(s string) string {
+	if strings.HasSuffix(s, "]") {
+		return strings.TrimSuffix(s, "]") + " (x)]"
+	}
+	return s + " (x)"
+}
 
 // RenderCareerMoneyView renders View 2 ([2] Career & Money) with clickable sub-tabs:
 // Jobs & Lifestyle | My Businesses | Markets & Bonds.
@@ -76,24 +84,21 @@ type subTabItem struct {
 }
 
 func (m *Model) renderSubTabs(y, width int, items []subTabItem) string {
-	var parts []string
-	x := 0
-	for _, it := range items {
-		raw := " " + it.label + " "
-		w := ansi.StringWidth(raw)
+	kitItems := make([]kit.TabItem, len(items))
+	for i, it := range items {
 		cb := it.onClick
-		m.addHit(x, y, x+w-1, y, func(mod *Model) tea.Cmd {
-			cb(mod)
-			return nil
-		})
-		if it.active {
-			parts = append(parts, m.Theme.Selected.Render(raw))
-		} else {
-			parts = append(parts, m.Theme.Muted.Render(raw))
+		kitItems[i] = kit.TabItem{
+			Label:  it.label,
+			Active: it.active,
+			OnClick: func() tea.Cmd {
+				cb(m)
+				return nil
+			},
 		}
-		x += w + 2
 	}
-	return ClampLine(strings.Join(parts, "  "), width)
+	return kit.RenderTabStrip(kitItems, "  ", width, m.Theme, func(x1, x2 int, fn func() tea.Cmd) {
+		m.addHit(x1, y, x2, y, func(_ *Model) tea.Cmd { return fn() })
+	})
 }
 
 // RenderMarketsTab renders Easy Investing by default (3 guided funds + Auto-Invest toggle)
@@ -147,10 +152,14 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 	sellStyle := m.Theme.Locked
 	if canSellSelected {
 		sellStyle = m.Theme.Warning
+	} else {
+		sellBtn = disabledBtnLabel(sellBtn)
 	}
 	sellBondStyle := m.Theme.Locked
 	if hasOwnedBond {
 		sellBondStyle = m.Theme.Warning
+	} else {
+		sellBondBtn = disabledBtnLabel(sellBondBtn)
 	}
 	hint := ClampLine(
 		m.Theme.Badge.Render(easyBtn)+sep+
@@ -216,17 +225,21 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 			if w < 58 {
 				sparkW = 8
 			}
+			deltaHdr := pickLang(ru, "Δ", "Изм.")
+			if !ru && m.Theme.ASCII {
+				deltaHdr = "d"
+			}
 			headers := []string{
 				pickLang(ru, "Ticker", "Индекс"),
 				pickLang(ru, "Price", "Цена"),
 				pickLang(ru, "Trend", "Тренд"),
-				pickLang(ru, "Δ", "Изм."),
+				deltaHdr,
 				pickLang(ru, "Qty", "Шт."),
 			}
 			rows := make([][]string, len(mkts.Equities))
 			for i, eq := range mkts.Equities {
 				prefix := "  "
-				if i == m.MarketCursor {
+				if !m.MarketsFocusBonds && i == m.MarketCursor {
 					prefix = "> "
 				}
 				spark := RenderSparkline(eq.History, sparkW, m.Theme.ASCII)
@@ -245,7 +258,7 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 				rows[i] = []string{nameCol, priceStr, spark, deltaStr, ownStr}
 			}
 			tbl := NewBorderlessTable(headers, rows, w, m.Theme, map[int]bool{1: true, 3: true, 4: true}, func(row, col int) lipgloss.Style {
-				if row == m.MarketCursor {
+				if !m.MarketsFocusBonds && row == m.MarketCursor {
 					return m.Theme.Selected
 				}
 				if col == 3 && row >= 0 && row < len(mkts.Equities) {
@@ -270,7 +283,11 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 						idxCopy := i
 						hits = append(hits, PaneHit{
 							LineIdx: lineIdx, X1: 0, X2: w - 1,
-							Target: func(mod *Model) tea.Cmd { mod.MarketCursor = idxCopy; return nil },
+							Target: func(mod *Model) tea.Cmd {
+								mod.MarketsFocusBonds = false
+								mod.MarketCursor = idxCopy
+								return nil
+							},
 						})
 					}
 				}
@@ -284,12 +301,8 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 		}
 		reqOff := m.paneOffset("markets_equities")
 		targetLine := 2 + m.MarketCursor
-		if innerW >= 32 && len(mkts.Equities) > 0 && bodyH > 2 {
-			if targetLine < reqOff {
-				reqOff = targetLine
-			} else if targetLine >= reqOff+bodyH {
-				reqOff = targetLine - bodyH + 1
-			}
+		if !m.MarketsFocusBonds && innerW >= 32 && len(mkts.Equities) > 0 && bodyH > 2 {
+			reqOff = m.ensureCursorVisible("markets_equities", m.MarketCursor, targetLine, targetLine, bodyH)
 		}
 		rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 			ID:       "markets_equities",
@@ -312,8 +325,6 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 		} else {
 			m.BondCursor = 0
 		}
-		prevBondCur, hadBondCur := m.paneMaxOffsets["__cur_bond"]
-		bondCursorChanged := !hadBondCur || prevBondCur != m.BondCursor
 		detailLineIdx := -1
 		buildBody := func(w int) ([]string, []PaneHit) {
 			var b []string
@@ -327,7 +338,7 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 				rows := make([][]string, len(mkts.Bonds))
 				for i, bd := range mkts.Bonds {
 					mark := "  "
-					if i == m.BondCursor {
+					if m.MarketsFocusBonds && i == m.BondCursor {
 						mark = "> "
 					}
 					yShow := bd.LiveYield5Y
@@ -355,7 +366,7 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 					}
 				}
 				tbl := NewBorderlessTable(headers, rows, w, m.Theme, map[int]bool{1: true, 2: true}, func(row, _ int) lipgloss.Style {
-					if row == m.BondCursor {
+					if m.MarketsFocusBonds && row == m.BondCursor {
 						return m.Theme.Selected
 					}
 					return m.Theme.Value
@@ -370,7 +381,11 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 							idxCopy := i
 							hits = append(hits, PaneHit{
 								LineIdx: lineIdx, X1: 0, X2: w - 1,
-								Target: func(mod *Model) tea.Cmd { mod.BondCursor = idxCopy; return nil },
+								Target: func(mod *Model) tea.Cmd {
+									mod.MarketsFocusBonds = true
+									mod.BondCursor = idxCopy
+									return nil
+								},
 							})
 						}
 					}
@@ -422,6 +437,8 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 			cdRedeemSt := m.Theme.Locked
 			if hasDep {
 				cdRedeemSt = m.Theme.Warning
+			} else {
+				cdRedeemBtn = disabledBtnLabel(cdRedeemBtn)
 			}
 			cdSep := " "
 			cdHintIdx := len(b)
@@ -518,10 +535,14 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 			angSt := m.Theme.Locked
 			if mkts.AngelAccredited && len(mkts.AngelOffers) > 0 {
 				angSt = m.Theme.Positive
+			} else {
+				pmAngBtn = disabledBtnLabel(pmAngBtn)
 			}
 			lpSt := m.Theme.Locked
 			if mkts.LPQualified && len(mkts.LPOffers) > 0 {
 				lpSt = m.Theme.Badge
+			} else {
+				pmLPBtn = disabledBtnLabel(pmLPBtn)
 			}
 			b = append(b, ClampLine(m.Theme.Badge.Render(pmNextBtn)+pmSep+angSt.Render(pmAngBtn)+pmSep+lpSt.Render(pmLPBtn), w))
 			pmSepW := ansi.StringWidth(pmSep)
@@ -610,22 +631,14 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 			body, hits = buildBody(innerW - 1)
 		}
 		bondOff := m.paneOffset("markets_bonds")
-		if bondCursorChanged && len(mkts.Bonds) > 0 && bodyH > 2 {
+		if m.MarketsFocusBonds && len(mkts.Bonds) > 0 && bodyH > 2 {
 			rowTop := 2 + m.BondCursor
 			rowBot := rowTop
 			if detailLineIdx >= rowBot && detailLineIdx-rowTop+1 <= bodyH {
 				rowBot = detailLineIdx
 			}
-			if rowTop < bondOff {
-				bondOff = rowTop
-			} else if rowBot >= bondOff+bodyH {
-				bondOff = maxInt(rowBot-bodyH+1, 0)
-			}
+			bondOff = m.ensureCursorVisible("markets_bonds", m.BondCursor, rowTop, rowBot, bodyH)
 		}
-		if m.paneMaxOffsets == nil {
-			m.paneMaxOffsets = make(map[string]int)
-		}
-		m.paneMaxOffsets["__cur_bond"] = m.BondCursor
 		rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 			ID:       "markets_bonds",
 			Width:    innerW,
@@ -747,10 +760,13 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 	degStyle := m.Theme.Badge
 	if !canEnroll {
 		degStyle = m.Theme.Locked
+		degBtn = disabledBtnLabel(degBtn)
 	}
 	retStyle := m.Theme.Locked
 	if canRetire {
 		retStyle = m.Theme.Warning
+	} else if retBtn != "" {
+		retBtn = disabledBtnLabel(retBtn)
 	}
 	colaStyle := m.Theme.Muted
 	if ch.COLAAvailable {
@@ -1202,10 +1218,19 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 			}
 			rows := make([][]string, 0, len(world.Countries))
 			for _, c := range world.Countries {
+				inflMark := ""
+				switch {
+				case c.Inflation > 0.06:
+					inflMark = "!"
+				case c.Inflation < 0:
+					inflMark = "v"
+				case c.Inflation > 0.035:
+					inflMark = "~"
+				}
 				rows = append(rows, []string{
 					c.Name,
 					fmt.Sprintf("%+.1f%%", c.GDPGrowth*100),
-					fmt.Sprintf("%.1f%%", c.Inflation*100),
+					fmt.Sprintf("%.1f%%%s", c.Inflation*100, inflMark),
 					fmt.Sprintf("%.1f%%", c.PolicyRate*100),
 					c.CoalitionText,
 				})
@@ -1418,7 +1443,7 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 				pickLang(ru, "Language", "Язык"), langLbl,
 				pickLang(ru, "Access", "Доступ"), sel.VisaStatusText,
 			)
-			lines = append(lines, m.Theme.Rule.Render(m.Theme.RuleLine(contentW)))
+			lines = append(lines, m.Theme.RuleLine(contentW))
 			lines = append(lines, WrapStyledLines(line1, contentW, m.Theme.Badge)...)
 			lines = append(lines, WrapStyledLines(line2, contentW, m.Theme.Muted)...)
 			hazLine := fmt.Sprintf("%s %.0f%% · %s %.1f%% · %s %.1f%% · %s %.1f%% · %s %.1f%%",

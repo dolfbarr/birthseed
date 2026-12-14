@@ -5,13 +5,13 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
 	"worldline/internal/config"
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
+	"worldline/internal/tui/kit"
 )
 
 const autopilotModalRowCount = 10 // 0=enabled, 1=preset, 2..9=8 milestones
@@ -172,8 +172,7 @@ func (m *Model) handleAutopilotModalKey(key string) (tea.Model, tea.Cmd) {
 		m.Quitting = true
 		return m, tea.Quit
 	case "esc":
-		m.ShowAutopilotModal = false
-		return m, m.maybeResumeAutoPlay()
+		return m, m.closeModal("autopilot")
 	case "up":
 		m.AutopilotCursor = (m.AutopilotCursor - 1 + autopilotModalRowCount) % autopilotModalRowCount
 		return m, nil
@@ -233,13 +232,8 @@ func (m *Model) RenderAutopilotModal(width, height int) string {
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 92
 
-	boxW := minInt(width-4, 86)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 78)
-		padV, padX = 0, 2
-	}
-	innerW := maxInt(boxW-2-2*padX, 40)
+	fm := kit.ComputeModalFrame(width, height, 86, 78)
+	innerW := fm.InnerW
 
 	m.AutopilotCursor = clampInt(m.AutopilotCursor, 0, autopilotModalRowCount-1)
 	preset := string(modern.NormalizeAutopilotPreset(m.AutopilotPreset))
@@ -253,15 +247,14 @@ func (m *Model) RenderAutopilotModal(width, height int) string {
 
 	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 	lines := []string{
-		joinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.autopilot.title")), m.Theme.Muted.Render(closeBtn), innerW),
+		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.autopilot.title")), m.Theme.Muted.Render(closeBtn), innerW),
 		m.Theme.RuleLine(innerW),
 	}
 	closeW := ansi.StringWidth(closeBtn)
 	hits = append(hits, hitSpec{
 		relX: maxInt(innerW-closeW, 0), relY: 0, w: closeW,
 		cb: func(mod *Model) tea.Cmd {
-			mod.ShowAutopilotModal = false
-			return nil
+			return mod.closeModal("autopilot")
 		},
 	})
 
@@ -310,7 +303,7 @@ func (m *Model) RenderAutopilotModal(width, height int) string {
 		lines = append(lines, "")
 	}
 	modeTag := "[" + m.autopilotModeLabel(m.AutopilotMilestoneMode) + "]"
-	lines = append(lines, joinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.autopilot.milestones_header")), m.Theme.Badge.Render(modeTag), innerW))
+	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.autopilot.milestones_header")), m.Theme.Badge.Render(modeTag), innerW))
 
 	msRows := m.milestoneRowsData()
 	for i, mr := range msRows {
@@ -348,39 +341,27 @@ func (m *Model) RenderAutopilotModal(width, height int) string {
 	}
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
+	if toast := m.noticeToast(m.AutopilotNotice); !toast.IsEmpty() {
+		lines = append(lines, kit.RenderToastBanner(toast, innerW, m.Theme))
+	}
 	if compact {
-		if m.AutopilotNotice != "" {
-			lines = append(lines, m.Theme.Warning.Render(FitWidth(TruncateTail(m.AutopilotNotice, innerW, m.Theme.ASCII), innerW)))
-		} else {
-			lines = append(lines, m.Theme.Footer.Render(FitWidth(m.tr("ui.autopilot.footer_compact"), innerW)))
-		}
+		lines = append(lines, m.Theme.Footer.Render(m.Theme.FitWidth(m.tr("ui.autopilot.footer_compact"), innerW)))
 	} else {
-		if m.AutopilotNotice != "" {
-			lines = append(lines, m.Theme.Warning.Render(FitWidth(TruncateTail(m.AutopilotNotice, innerW, m.Theme.ASCII), innerW)))
-		} else {
-			saveBtn := m.tr("ui.settings.save_btn")
-			btnRelY := len(lines)
-			lines = append(lines, joinLeftRight(m.Theme.Positive.Render(saveBtn), m.Theme.Footer.Render(pickLang(ru, "[1-4] Quick Mode", "[1-4] Режим")), innerW))
-			hits = append(hits, hitSpec{
-				relX: 0, relY: btnRelY, w: ansi.StringWidth(saveBtn),
-				cb: func(mod *Model) tea.Cmd {
-					mod.saveSettingsToDisk()
-					mod.AutopilotNotice = mod.SettingsNotice
-					return nil
-				},
-			})
-		}
-		lines = append(lines, m.Theme.Footer.Render(FitWidth(m.tr("ui.autopilot.footer"), innerW)))
+		saveBtn := m.tr("ui.settings.save_btn")
+		btnRelY := len(lines)
+		lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Positive.Render(saveBtn), m.Theme.Footer.Render(pickLang(ru, "[1-4] Quick Mode", "[1-4] Режим")), innerW))
+		hits = append(hits, hitSpec{
+			relX: 0, relY: btnRelY, w: ansi.StringWidth(saveBtn),
+			cb: func(mod *Model) tea.Cmd {
+				mod.saveSettingsToDisk()
+				mod.AutopilotNotice = mod.SettingsNotice
+				return nil
+			},
+		})
+		lines = append(lines, m.Theme.Footer.Render(m.Theme.FitWidth(m.tr("ui.autopilot.footer"), innerW)))
 	}
 
-	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
-	modal := modalStyle.Render(strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
+	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
 
 	for _, h := range hits {
 		y := startY + h.relY
@@ -388,5 +369,5 @@ func (m *Model) RenderAutopilotModal(width, height int) string {
 		x2 := minInt(x1+h.w-1, width-1)
 		m.addHit(x1, y, x2, y, h.cb)
 	}
-	return ClampFrame(placed, width, height)
+	return m.Theme.ClampFrame(placed, width, height)
 }

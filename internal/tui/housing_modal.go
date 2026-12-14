@@ -198,7 +198,7 @@ func (m *Model) RenderHousingModal(width, height int) string {
 	var hits []hitSpec
 
 	lines := []string{
-		joinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
+		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
 		m.Theme.RuleLine(innerW),
 	}
 	minW := ansi.StringWidth(minBtn)
@@ -336,7 +336,7 @@ func (m *Model) RenderHousingModal(width, height int) string {
 		addBarBtn(aidBtn, m.Theme.Positive, "w")
 	}
 	leftBar := strings.Join(barParts, " ")
-	lines = append(lines, FitWidth(joinLeftRight(leftBar, m.Theme.Muted.Render(closeBtn), innerW), innerW))
+	lines = append(lines, FitWidth(m.Theme.JoinLeftRight(leftBar, m.Theme.Muted.Render(closeBtn), innerW), innerW))
 	xw := ansi.StringWidth(closeBtn)
 	hits = append(hits, hitSpec{
 		relX: maxInt(innerW-xw, 0), relY: btnY, w: xw,

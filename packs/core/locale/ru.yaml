@@ -383,12 +383,22 @@ strings:
     text: "Паузы на важных вехах"
   ui.settings.pronoun_policy:
     text: "Местоимения в хронике"
+  ui.settings.color_mode:
+    text: "Цветовая палитра"
+  ui.settings.color_polarity:
+    text: "Полярность темы"
+  ui.settings.mouse_enabled:
+    text: "Захват мыши"
   ui.hud.auto_off:
     text: "[Авто:Выкл]"
   ui.hud.auto_pause:
     text: "[Авто:Пауза]"
   ui.hud.auto_compact:
     text: "[Авто]"
+  ui.hud.auto_on_compact:
+    text: "[Авт+]"
+  ui.hud.auto_off_compact:
+    text: "[Авт-]"
   ui.hud.auto_pause_compact:
     text: "[Авто!]"
   ui.hud.auto_pers:

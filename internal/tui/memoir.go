@@ -116,7 +116,7 @@ func (m *Model) handleMemoirReaderKey(key string) (tea.Model, tea.Cmd) {
 	book := m.cachedLifeBook()
 	totalChapters := len(book.Chapters)
 	switch key {
-	case "esc", "q":
+	case "esc":
 		m.ShowMemoirReader = false
 		return m, m.maybeResumeAutoPlay()
 	case "l":
@@ -322,8 +322,12 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 			m.MemoirScroll = bodyActOff
 			m.setPaneOffset("memoir_body", bodyActOff)
 
+			colSep := " │ "
+			if m.Theme.ASCII {
+				colSep = " | "
+			}
 			rightCol := lipgloss.NewStyle().Width(rightW).Render(bodyRendered)
-			bodyBlock = lipgloss.JoinHorizontal(lipgloss.Top, leftCol, " │ ", rightCol)
+			bodyBlock = lipgloss.JoinHorizontal(lipgloss.Top, leftCol, colSep, rightCol)
 		}
 	}
 

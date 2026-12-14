@@ -20,6 +20,7 @@ import (
 	"worldline/internal/sim"
 	"worldline/internal/sim/wire"
 	"worldline/internal/storage"
+	"worldline/internal/tui/kit"
 )
 
 // Tab enumerates logical views (rendered as 3 simplified top-level tabs: Life, Career & Money, People & World).
@@ -223,6 +224,25 @@ type MinimizedModal struct {
 	FamilyTreeTab            int
 	FamilyTreeCursor         int
 	BucketListCursor         int
+	EduUniCursor             int
+	EduPayMode               string
+	IdentityNameIdx          int
+	CreditRefiRateType       string
+	CreditRefiTermMonths     int
+	CrimeLaunderMode         string
+	CrimeConvCursor          int
+	CrimeCrewRoleIdx         int
+	CrimeBribeRoleIdx        int
+	CivilRetainCounsel       bool
+	DatingEditPlatform       string
+	DatingEditIntent         string
+	DatingEditMinAge         int
+	DatingEditMaxAge         int
+	DatingEditRadius         string
+	DatingEditBio            string
+	DatingFilterHobby        bool
+	DatingFilterEdu          bool
+	DatingFilterFamily       bool
 }
 
 // Options configures TUI Model construction.
@@ -230,6 +250,9 @@ type Options struct {
 	Lang                   string
 	ASCII                  bool
 	NerdFonts              bool
+	ColorMode              string
+	ColorPolarity          string
+	DisableMouse           bool
 	LogPath                string
 	RunLog                 *sim.RunLogger
 	TimelineStore          *storage.TimelineStore
@@ -270,6 +293,9 @@ type Model struct {
 	Theme             Theme
 	IconMode          IconMode
 	Icons             IconSet
+	ColorMode         ColorMode
+	ColorPolarity     ColorPolarity
+	MouseEnabled      bool
 	LogPath           string
 	RunLog            *sim.RunLogger
 	ForceColorUnicode bool
@@ -526,22 +552,29 @@ type Model struct {
 	ActivePreview *wire.ActionPreviewDTO
 	PreviewSeq    uint64
 
-	LastDelta        TurnDelta
-	StatusMsg        string
-	Quitting         bool
-	TimelineStore    *storage.TimelineStore
-	Timelines        []TimelineBranch
-	ActiveTimelineID string
-	snapCache        *snapshotCache
-	cmdSeq           uint64
-	pendingTurnCmds  []kernel.CommandEnvelope
-	diffCache        *cachedTimelineDiff
-	viewCache        *tuiViewCache
+	LastDelta          TurnDelta
+	StatusMsg          string
+	ActiveToast        Toast
+	Quitting           bool
+	QuitConfirmPending bool
+	FocusedPaneIdx     int
+	TimelineStore      *storage.TimelineStore
+	Timelines          []TimelineBranch
+	ActiveTimelineID   string
+	snapCache          *snapshotCache
+	cmdSeq             uint64
+	pendingTurnCmds    []kernel.CommandEnvelope
+	diffCache          *cachedTimelineDiff
+	viewCache          *tuiViewCache
 
 	PaneScroll     map[string]int
 	paneMaxOffsets map[string]int
 	paneRects      []PaneRect
 	hits           []clickRegion
+	modalStack     *kit.ModalStack
+	minimizedDock  *kit.MinimizedDock
+	scrollTracker  *kit.ScrollTracker
+	hitRegistry    *kit.HitRegistry
 }
 
 // NewModel builds a TUI Model bound to an existing sim.Engine.
@@ -561,7 +594,14 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 	if seed == 0 && eng != nil {
 		seed = eng.State.Seed
 	}
-	theme := NewTheme(opts.ASCII, opts.ForceColorUnicode)
+	colorMode := kit.NormalizeColorMode(opts.ColorMode)
+	polarity := kit.NormalizeColorPolarity(opts.ColorPolarity)
+	theme := NewThemeWithOptions(ThemeOptions{
+		ASCII:             opts.ASCII,
+		ForceColorUnicode: opts.ForceColorUnicode,
+		ColorMode:         colorMode,
+		Polarity:          polarity,
+	})
 	iconMode := IconUnicode
 	switch {
 	case opts.ASCII:
@@ -596,6 +636,9 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 		Theme:                  theme,
 		IconMode:               iconMode,
 		Icons:                  IconsFor(iconMode),
+		ColorMode:              colorMode,
+		ColorPolarity:          polarity,
+		MouseEnabled:           !opts.DisableMouse,
 		LogPath:                opts.LogPath,
 		RunLog:                 opts.RunLog,
 		ForceColorUnicode:      opts.ForceColorUnicode,
@@ -630,6 +673,11 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 		PaneScroll:             make(map[string]int),
 		paneMaxOffsets:         make(map[string]int),
 		StatusMsg:              opts.ConfigWarning,
+	}
+	m.initUIKit()
+	m.syncModalStack()
+	if opts.ConfigWarning != "" {
+		m.ActiveToast = Toast{Text: opts.ConfigWarning, Level: ToastWarning}
 	}
 	if eng != nil {
 		eng.SetDisplayCurrency(m.DisplayCurrency)
@@ -689,6 +737,65 @@ func (m *Model) pushMinimized(mm MinimizedModal) {
 	m.MinimizedModals = append([]MinimizedModal{mm}, m.MinimizedModals...)
 }
 
+func minimizedModalID(kind MinimizedModalKind) string {
+	switch kind {
+	case MinimizedInterrupt:
+		return "interrupt"
+	case MinimizedOpportunity:
+		return "opportunity"
+	case MinimizedPreview:
+		return "preview"
+	case MinimizedEducation:
+		return "education"
+	case MinimizedMortgage:
+		return "mortgage"
+	case MinimizedHousing:
+		return "housing"
+	case MinimizedCredit:
+		return "credit"
+	case MinimizedRetirement:
+		return "retirement"
+	case MinimizedCrime:
+		return "crime"
+	case MinimizedCivic:
+		return "civic"
+	case MinimizedJobSearch:
+		return "job_search"
+	case MinimizedCredentials:
+		return "credentials"
+	case MinimizedPlans:
+		return "plans"
+	case MinimizedDating:
+		return "dating"
+	case MinimizedFinance:
+		return "finance"
+	case MinimizedDispute:
+		return "dispute"
+	case MinimizedContraception:
+		return "contraception"
+	case MinimizedSocialCircles:
+		return "social_circles"
+	case MinimizedIdentity:
+		return "identity"
+	case MinimizedFamilyPlan:
+		return "family_plan"
+	case MinimizedEstateWills:
+		return "estate"
+	case MinimizedMobility:
+		return "mobility"
+	case MinimizedWedding:
+		return "wedding"
+	case MinimizedTravel:
+		return "travel"
+	case MinimizedFamilyTree:
+		return "family_tree"
+	case MinimizedBucketList:
+		return "bucket_list"
+	default:
+		return ""
+	}
+}
+
 // MinimizeActiveModal parks the topmost active blocking decision modal into the [1] Life Opportunities Dock
 // while keeping simulation time strictly paused so the player can inspect any tab freely.
 func (m *Model) MinimizeActiveModal() {
@@ -697,9 +804,11 @@ func (m *Model) MinimizeActiveModal() {
 	}
 	m.Playing = false
 	ru := m.Lang == "ru"
+	minID := ""
 
 	switch {
 	case m.ActivePreview != nil || m.PendingCmd != nil:
+		minID = "preview"
 		var cmdCopy *kernel.CommandEnvelope
 		cmdType := ""
 		if m.PendingCmd != nil {
@@ -719,6 +828,7 @@ func (m *Model) MinimizeActiveModal() {
 		m.PendingCmd = nil
 		m.ActivePreview = nil
 	case m.ShowMortgageModal:
+		minID = "mortgage"
 		cls, tier, rt, term, useMode := m.mortgageConfig()
 		cityNameEN, cityNameRU := "", ""
 		if q := m.Engine.EstimatePropertyQuoteForCity("en", m.MortCityID, m.MortCityDefID, cls, tier, rt, term, useMode, m.MortJointSpouse, m.MortDistressed); q != nil {
@@ -747,6 +857,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowMortgageModal = false
 	case m.ShowHousingModal:
+		minID = "housing"
 		m.pushMinimized(MinimizedModal{
 			Kind:          MinimizedHousing,
 			RefID:         "housing",
@@ -756,15 +867,19 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowHousingModal = false
 	case m.ShowCreditModal:
+		minID = "credit"
 		m.pushMinimized(MinimizedModal{
-			Kind:         MinimizedCredit,
-			RefID:        "credit",
-			TitleEN:      "Credit & Loans",
-			TitleRU:      "Кредиты и долг",
-			CreditCursor: m.CreditCursor,
+			Kind:                 MinimizedCredit,
+			RefID:                "credit",
+			TitleEN:              "Credit & Loans",
+			TitleRU:              "Кредиты и долг",
+			CreditCursor:         m.CreditCursor,
+			CreditRefiRateType:   m.CreditRefiRateType,
+			CreditRefiTermMonths: m.CreditRefiTermMonths,
 		})
 		m.ShowCreditModal = false
 	case m.ShowRetirementModal:
+		minID = "retirement"
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedRetirement,
 			RefID:            "retirement",
@@ -774,16 +889,23 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowRetirementModal = false
 	case m.ShowCrimeModal:
+		minID = "crime"
 		m.pushMinimized(MinimizedModal{
-			Kind:        MinimizedCrime,
-			RefID:       "crime",
-			TitleEN:     "Justice & Operations",
-			TitleRU:     "Правосудие и операции",
-			CrimeCursor: m.CrimeCursor,
-			CrimeTab:    m.CrimeTab,
+			Kind:               MinimizedCrime,
+			RefID:              "crime",
+			TitleEN:            "Justice & Operations",
+			TitleRU:            "Правосудие и операции",
+			CrimeCursor:        m.CrimeCursor,
+			CrimeTab:           m.CrimeTab,
+			CrimeLaunderMode:   m.CrimeLaunderMode,
+			CrimeConvCursor:    m.CrimeConvCursor,
+			CrimeCrewRoleIdx:   m.CrimeCrewRoleIdx,
+			CrimeBribeRoleIdx:  m.CrimeBribeRoleIdx,
+			CivilRetainCounsel: m.CivilRetainCounsel,
 		})
 		m.ShowCrimeModal = false
 	case m.ShowCivicModal:
+		minID = "civic"
 		m.pushMinimized(MinimizedModal{
 			Kind:        MinimizedCivic,
 			RefID:       "civic",
@@ -794,6 +916,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowCivicModal = false
 	case m.ShowJobSearchModal:
+		minID = "job_search"
 		m.pushMinimized(MinimizedModal{
 			Kind:         MinimizedJobSearch,
 			RefID:        "job_search",
@@ -803,6 +926,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowJobSearchModal = false
 	case m.ShowCredentialsModal:
+		minID = "credentials"
 		m.pushMinimized(MinimizedModal{
 			Kind:        MinimizedCredentials,
 			RefID:       "credentials",
@@ -813,6 +937,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowCredentialsModal = false
 	case m.ShowPlansModal:
+		minID = "plans"
 		m.pushMinimized(MinimizedModal{
 			Kind:        MinimizedPlans,
 			RefID:       "plans",
@@ -822,15 +947,26 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowPlansModal = false
 	case m.ShowDatingModal:
+		minID = "dating"
 		m.pushMinimized(MinimizedModal{
-			Kind:         MinimizedDating,
-			RefID:        "dating",
-			TitleEN:      "Online Dating Profile",
-			TitleRU:      "Анкета знакомств",
-			DatingCursor: m.DatingModalCursor,
+			Kind:               MinimizedDating,
+			RefID:              "dating",
+			TitleEN:            "Online Dating Profile",
+			TitleRU:            "Анкета знакомств",
+			DatingCursor:       m.DatingModalCursor,
+			DatingEditPlatform: m.DatingEditPlatform,
+			DatingEditIntent:   m.DatingEditIntent,
+			DatingEditMinAge:   m.DatingEditMinAge,
+			DatingEditMaxAge:   m.DatingEditMaxAge,
+			DatingEditRadius:   m.DatingEditRadius,
+			DatingEditBio:      m.DatingEditBio,
+			DatingFilterHobby:  m.DatingFilterHobby,
+			DatingFilterEdu:    m.DatingFilterEdu,
+			DatingFilterFamily: m.DatingFilterFamily,
 		})
 		m.ShowDatingModal = false
 	case m.ShowFinanceModal:
+		minID = "finance"
 		m.pushMinimized(MinimizedModal{
 			Kind:                    MinimizedFinance,
 			RefID:                   "household_finance",
@@ -843,6 +979,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowFinanceModal = false
 	case m.ShowDisputeModal:
+		minID = "dispute"
 		m.pushMinimized(MinimizedModal{
 			Kind:          MinimizedDispute,
 			RefID:         "resolve_dispute",
@@ -852,6 +989,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowDisputeModal = false
 	case m.ShowContraceptionModal:
+		minID = "contraception"
 		m.pushMinimized(MinimizedModal{
 			Kind:                    MinimizedContraception,
 			RefID:                   "contraception",
@@ -862,6 +1000,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowContraceptionModal = false
 	case m.ShowSocialCirclesModal:
+		minID = "social_circles"
 		m.pushMinimized(MinimizedModal{
 			Kind:                  MinimizedSocialCircles,
 			RefID:                 "social_circles",
@@ -872,6 +1011,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowSocialCirclesModal = false
 	case m.ShowIdentityModal:
+		minID = "identity"
 		m.pushMinimized(MinimizedModal{
 			Kind:              MinimizedIdentity,
 			RefID:             "identity_beliefs",
@@ -881,9 +1021,11 @@ func (m *Model) MinimizeActiveModal() {
 			IdentityRelIdx:    m.IdentityModalRelIdx,
 			IdentityTransIdx:  m.IdentityModalTransIdx,
 			IdentityGenderIdx: m.IdentityModalGenderIdx,
+			IdentityNameIdx:   m.IdentityModalNameIdx,
 		})
 		m.ShowIdentityModal = false
 	case m.ShowFamilyPlanModal:
+		minID = "family_plan"
 		m.pushMinimized(MinimizedModal{
 			Kind:               MinimizedFamilyPlan,
 			RefID:              "family_planning",
@@ -897,6 +1039,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowFamilyPlanModal = false
 	case m.ShowEstateModal:
+		minID = "estate"
 		m.pushMinimized(MinimizedModal{
 			Kind:                     MinimizedEstateWills,
 			RefID:                    "estate_wills",
@@ -915,6 +1058,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowEstateModal = false
 	case m.ShowMobilityModal:
+		minID = "mobility"
 		m.pushMinimized(MinimizedModal{
 			Kind:              MinimizedMobility,
 			RefID:             "mobility_modal",
@@ -926,6 +1070,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowMobilityModal = false
 	case m.ShowWeddingModal:
+		minID = "wedding"
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedWedding,
 			RefID:            "wedding_modal",
@@ -939,6 +1084,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowWeddingModal = false
 	case m.ShowTravelModal:
+		minID = "travel"
 		m.pushMinimized(MinimizedModal{
 			Kind:           MinimizedTravel,
 			RefID:          "travel_modal",
@@ -950,6 +1096,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowTravelModal = false
 	case m.ShowFamilyTreeModal:
+		minID = "family_tree"
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedFamilyTree,
 			RefID:            "family_tree_modal",
@@ -960,6 +1107,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowFamilyTreeModal = false
 	case m.ShowBucketListModal:
+		minID = "bucket_list"
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedBucketList,
 			RefID:            "bucket_list_modal",
@@ -969,6 +1117,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ShowBucketListModal = false
 	case m.ShowEducationModal:
+		minID = "education"
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedEducation,
 			RefID:            "education",
@@ -978,12 +1127,15 @@ func (m *Model) MinimizeActiveModal() {
 			EduTargetISO:     m.EduTargetISO,
 			EduTierCursor:    m.EduTierCursor,
 			EduFacultyCursor: m.EduFacultyCursor,
+			EduUniCursor:     m.EduUniCursor,
 			EduSpecCursor:    m.EduSpecCursor,
 			EduMinorCursor:   m.EduMinorCursor,
 			EduUseLoan:       m.EduUseLoan,
+			EduPayMode:       m.EduPayMode,
 		})
 		m.ShowEducationModal = false
 	case m.ActiveOppID != "":
+		minID = "opportunity"
 		oppID := m.ActiveOppID
 		titleEN, titleRU := "Opportunity", "Возможность"
 		for _, o := range m.Engine.State.Opportunities {
@@ -1002,6 +1154,7 @@ func (m *Model) MinimizeActiveModal() {
 		})
 		m.ActiveOppID = ""
 	case m.ShowInterrupt && len(m.Engine.State.PendingInterrupts) > 0:
+		minID = "interrupt"
 		intr := m.Engine.State.PendingInterrupts[0]
 		m.pushMinimized(MinimizedModal{
 			Kind:            MinimizedInterrupt,
@@ -1014,9 +1167,17 @@ func (m *Model) MinimizeActiveModal() {
 	default:
 		return
 	}
-	m.StatusMsg = pickLang(ru,
+	if minID != "" {
+		if mod := m.modalAdapter(minID); mod != nil {
+			m.ensureDock().Park(mod)
+		}
+		m.ensureStack().PopByID(minID)
+	}
+	m.resetModalPaneScrolls()
+	m.clearHits()
+	m.SetToast(pickLang(ru,
 		"Decision paused — inspect any tab, then resume from [1] Life Dock or HUD.",
-		"Решение свернуто — можно осмотреть вкладки, затем вернуться из [1] Жизнь или HUD.")
+		"Решение свернуто — можно осмотреть вкладки, затем вернуться из [1] Жизнь или HUD."), ToastInfo)
 }
 
 // ReopenMinimizedModal restores the minimized decision modal at index idx with exact prior step/cursor.
@@ -1027,8 +1188,13 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 	idx = clampInt(idx, 0, len(m.MinimizedModals)-1)
 	mm := m.MinimizedModals[idx]
 	m.MinimizedModals = append(m.MinimizedModals[:idx], m.MinimizedModals[idx+1:]...)
+	if modID := minimizedModalID(mm.Kind); modID != "" {
+		m.ensureDock().TakeByID(modID)
+	}
 	m.Playing = false
-	m.StatusMsg = ""
+	m.ClearToast()
+	m.resetModalPaneScrolls()
+	m.clearHits()
 
 	switch mm.Kind {
 	case MinimizedInterrupt:
@@ -1061,9 +1227,11 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.EduTargetISO = mm.EduTargetISO
 		m.EduTierCursor = mm.EduTierCursor
 		m.EduFacultyCursor = mm.EduFacultyCursor
+		m.EduUniCursor = mm.EduUniCursor
 		m.EduSpecCursor = mm.EduSpecCursor
 		m.EduMinorCursor = mm.EduMinorCursor
 		m.EduUseLoan = mm.EduUseLoan
+		m.EduPayMode = mm.EduPayMode
 	case MinimizedMortgage:
 		m.ShowMortgageModal = true
 		m.MortPresetCursor = mm.MortPresetCursor
@@ -1086,6 +1254,8 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 	case MinimizedCredit:
 		m.ShowCreditModal = true
 		m.CreditCursor = mm.CreditCursor
+		m.CreditRefiRateType = mm.CreditRefiRateType
+		m.CreditRefiTermMonths = mm.CreditRefiTermMonths
 		m.CreditNotice = ""
 	case MinimizedRetirement:
 		m.ShowRetirementModal = true
@@ -1095,6 +1265,11 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.ShowCrimeModal = true
 		m.CrimeCursor = mm.CrimeCursor
 		m.CrimeTab = mm.CrimeTab
+		m.CrimeLaunderMode = mm.CrimeLaunderMode
+		m.CrimeConvCursor = mm.CrimeConvCursor
+		m.CrimeCrewRoleIdx = mm.CrimeCrewRoleIdx
+		m.CrimeBribeRoleIdx = mm.CrimeBribeRoleIdx
+		m.CivilRetainCounsel = mm.CivilRetainCounsel
 		m.CrimeNotice = ""
 	case MinimizedCivic:
 		m.ShowCivicModal = true
@@ -1117,6 +1292,15 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 	case MinimizedDating:
 		m.ShowDatingModal = true
 		m.DatingModalCursor = mm.DatingCursor
+		m.DatingEditPlatform = mm.DatingEditPlatform
+		m.DatingEditIntent = mm.DatingEditIntent
+		m.DatingEditMinAge = mm.DatingEditMinAge
+		m.DatingEditMaxAge = mm.DatingEditMaxAge
+		m.DatingEditRadius = mm.DatingEditRadius
+		m.DatingEditBio = mm.DatingEditBio
+		m.DatingFilterHobby = mm.DatingFilterHobby
+		m.DatingFilterEdu = mm.DatingFilterEdu
+		m.DatingFilterFamily = mm.DatingFilterFamily
 		m.DatingModalNotice = ""
 	case MinimizedFinance:
 		m.ShowFinanceModal = true
@@ -1145,6 +1329,7 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.IdentityModalRelIdx = mm.IdentityRelIdx
 		m.IdentityModalTransIdx = mm.IdentityTransIdx
 		m.IdentityModalGenderIdx = mm.IdentityGenderIdx
+		m.IdentityModalNameIdx = mm.IdentityNameIdx
 		m.IdentityModalNotice = ""
 	case MinimizedFamilyPlan:
 		m.ShowFamilyPlanModal = true
@@ -1197,6 +1382,7 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.BucketListCursor = mm.BucketListCursor
 		m.BucketListReturnToEnd = false
 	}
+	m.syncModalStack()
 }
 
 func (m *Model) Init() tea.Cmd {
@@ -1243,24 +1429,33 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.Quitting = true
 			return m, tea.Quit
 		}
-		if m.ShowAutopilotModal {
-			return m.handleAutopilotModalKey(NormalizeKey(msg))
+		if msg.Type == tea.KeyCtrlL {
+			m.ToggleLang()
+			if m.PendingCmd != nil && m.Engine != nil {
+				prev := m.Engine.Preview(m.Lang, *m.PendingCmd)
+				m.ActivePreview = &prev
+			}
+			return m, nil
 		}
-		if m.ShowSettings {
-			return m.handleSettingsModalKey(NormalizeKey(msg))
-		}
-		if m.ShowActionsHub {
-			return m.handleActionsHubKey(msg)
-		}
-		if m.ShowGlobalSearch {
-			return m.handleGlobalSearchKey(msg)
-		}
-		if m.ShowLaunchFork && m.LaunchMode == modern.LaunchModeCustomBirth &&
-			m.ActivePreview == nil && m.PendingCmd == nil && !m.ShowEducationModal &&
-			!m.ShowMortgageModal && !m.ShowHousingModal && !m.ShowCreditModal && !m.ShowRetirementModal && !m.ShowCrimeModal && !m.ShowCivicModal && !m.ShowJobSearchModal &&
-			!m.ShowWeddingModal && !m.ShowTravelModal && !m.ShowFamilyTreeModal && !m.ShowBucketListModal &&
-			m.ActiveOppID == "" && !m.ShowInterrupt && m.ViewportTier() != TierTooSmall {
-			return m.handleLaunchSandboxKey(msg)
+		if top := m.topModal(); top != nil {
+			act := top.HandleKey(msg, m.newModalContext())
+			m.syncModalStack()
+			switch act.Kind {
+			case kit.ModalQuit:
+				m.Quitting = true
+				return m, tea.Quit
+			case kit.ModalMinimize:
+				m.MinimizeActiveModal()
+				return m, act.Cmd
+			case kit.ModalClose:
+				resumeCmd := m.closeModal(top.ID())
+				if act.Cmd != nil {
+					return m, tea.Batch(act.Cmd, resumeCmd)
+				}
+				return m, resumeCmd
+			default:
+				return m, act.Cmd
+			}
 		}
 		return m.handleKey(NormalizeKey(msg))
 	}
@@ -1268,13 +1463,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) isModalBlockingClock() bool {
-	if m.ShowLaunchFork || m.ShowHelp || m.ShowActionsHub || m.ShowAutopilotModal || m.ShowSettings ||
-		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowHousingModal || m.ShowCreditModal || m.ShowRetirementModal || m.ShowCrimeModal || m.ShowCivicModal || m.ShowJobSearchModal ||
-		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
-		m.ShowFinanceModal || m.ShowDisputeModal || m.ShowContraceptionModal ||
-		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEstateModal || m.ShowMobilityModal || m.ShowWeddingModal || m.ShowTravelModal || m.ShowFamilyTreeModal || m.ShowBucketListModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
-		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview || m.ShowMemoirReader ||
-		m.ActivePreview != nil || m.PendingCmd != nil || len(m.MinimizedModals) > 0 {
+	m.syncModalStack()
+	if m.ensureStack().HasBlockingClock() || len(m.MinimizedModals) > 0 {
 		return true
 	}
 	if m.Engine != nil && m.Engine.State != nil {
@@ -1473,6 +1663,8 @@ func (m *Model) normalizedView() topView {
 }
 
 func (m *Model) switchTopView(v topView) {
+	m.FocusedPaneIdx = 0
+	m.clearHits()
 	switch v {
 	case viewLife:
 		m.ActiveTab = TabDesk
@@ -1517,160 +1709,27 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		m.Quitting = true
 		return m, tea.Quit
 	}
-
-	// Layer 1: Active Modals.
-	if m.ShowAutopilotModal {
-		return m.handleAutopilotModalKey(key)
-	}
-	if m.ShowSettings {
-		return m.handleSettingsModalKey(key)
-	}
-	if m.ActivePreview != nil || m.PendingCmd != nil {
-		return m.handlePreviewModalKey(key)
-	}
-	if m.ShowMortgageModal {
-		return m.handleMortgageModalKey(key)
-	}
-	if m.ShowHousingModal {
-		return m.handleHousingModalKey(key)
-	}
-	if m.ShowCreditModal {
-		return m.handleCreditModalKey(key)
-	}
-	if m.ShowRetirementModal {
-		return m.handleRetirementModalKey(key)
-	}
-	if m.ShowCrimeModal {
-		return m.handleCrimeModalKey(key)
-	}
-	if m.ShowCivicModal {
-		return m.handleCivicModalKey(key)
-	}
-	if m.ShowJobSearchModal {
-		return m.handleJobSearchModalKey(key)
-	}
-	if m.ShowCredentialsModal {
-		return m.handleCredentialsModalKey(key)
-	}
-	if m.ShowPlansModal {
-		return m.handlePlansModalKey(key)
-	}
-	if m.ShowDatingModal {
-		return m.handleDatingModalKey(key)
-	}
-	if m.ShowFinanceModal {
-		return m.handleFinanceModalKey(key)
-	}
-	if m.ShowDisputeModal {
-		return m.handleDisputeModalKey(key)
-	}
-	if m.ShowContraceptionModal {
-		return m.handleContraceptionModalKey(key)
-	}
-	if m.ShowSocialCirclesModal {
-		return m.handleSocialCirclesModalKey(key)
-	}
-	if m.ShowIdentityModal {
-		return m.handleIdentityModalKey(key)
-	}
-	if m.ShowFamilyPlanModal {
-		return m.handleFamilyPlanModalKey(key)
-	}
-	if m.ShowEstateModal {
-		return m.handleEstateModalKey(key)
-	}
-	if m.ShowMobilityModal {
-		return m.handleMobilityModalKey(key)
-	}
-	if m.ShowWeddingModal {
-		return m.handleWeddingModalKey(key)
-	}
-	if m.ShowTravelModal {
-		return m.handleTravelModalKey(key)
-	}
-	if m.ShowFamilyTreeModal {
-		return m.handleFamilyTreeModalKey(key)
-	}
-	if m.ShowBucketListModal {
-		return m.handleBucketListModalKey(key)
-	}
-	if m.ShowEducationModal {
-		return m.handleEducationModalKey(key)
-	}
-	if m.ActiveOppID != "" {
-		return m.handleOppModalKey(key)
-	}
-	if m.ShowInterrupt && len(m.Engine.State.PendingInterrupts) > 0 {
-		return m.handleInterruptModalKey(key)
-	}
-
-	// Layer 2: Fullscreen Gates (TooSmall / Launch Screen / End-of-Life & Succession Screen).
-	if m.ViewportTier() == TierTooSmall {
-		if key == "q" {
-			m.Quitting = true
-			return m, tea.Quit
-		}
+	if m.resetQuitConfirm(key) {
 		return m, nil
 	}
-	if m.ShowLaunchFork {
-		return m.handleLaunchForkKey(key)
-	}
-	if m.ShowMemoirReader {
-		return m.handleMemoirReaderKey(key)
-	}
-	if m.ShowLifeReview {
-		return m.handleLifeReviewModalKey(key)
-	}
-	if m.ShowJournalGraph {
-		return m.handleJournalGraphKey(key)
-	}
-	if m.ShowEndScreen || m.isActorDeceased() {
-		m.ShowEndScreen = true
-		m.Playing = false
-		return m.handleEndScreenKey(key)
-	}
 
-	// Layer 3: Overlays.
-	if m.ShowHelp {
-		if key == "?" || key == "f1" || key == "esc" || key == "enter" {
-			m.ShowHelp = false
-			return m, m.maybeResumeAutoPlay()
+	if top := m.topModal(); top != nil {
+		// Safety fallback when handleKey is invoked directly in unit tests.
+		if top.ID() == "too_small" {
+			if key == "q" {
+				m.Quitting = true
+				return m, tea.Quit
+			}
+			return m, nil
 		}
-		return m, nil
-	}
-	if m.ShowDiff {
-		return m.handleDiffModalKey(key)
-	}
-	if m.ShowDrawer && m.ViewportTier() == TierCompact {
-		switch key {
-		case "esc", "i":
-			m.ShowDrawer = false
-		case "l":
-			m.ToggleLang()
-		case "up", "k":
-			m.scrollPane("inspect_drawer", -1, m.maxOffsetForPane("inspect_drawer"))
-		case "down", "j":
-			m.scrollPane("inspect_drawer", 1, m.maxOffsetForPane("inspect_drawer"))
-		case "pgup":
-			m.scrollPane("inspect_drawer", -6, m.maxOffsetForPane("inspect_drawer"))
-		case "pgdown":
-			m.scrollPane("inspect_drawer", 6, m.maxOffsetForPane("inspect_drawer"))
-		case "home":
-			m.setPaneOffset("inspect_drawer", 0)
-		case "end":
-			m.setPaneOffset("inspect_drawer", m.maxOffsetForPane("inspect_drawer"))
-		}
-		return m, nil
 	}
 
 	// Global shortcuts.
 	switch key {
 	case "q":
-		m.Quitting = true
-		return m, tea.Quit
+		return m.handleQuitConfirm()
 	case "?", "f1":
-		m.pauseForModal()
-		m.ShowHelp = true
+		m.openModal("help")
 		return m, nil
 	case "ctrl+l":
 		m.ToggleLang()
@@ -1678,10 +1737,13 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	case "f2":
 		m.OpenSettingsModal()
 		return m, nil
-	case "ctrl+a":
+	case "ctrl+a", "alt+a":
 		return m, m.ToggleAutopilot()
 	case "/", "ctrl+p", "ctrl+k":
 		m.OpenActionsHub()
+		return m, nil
+	case "ctrl+g":
+		m.OpenGlobalSearch()
 		return m, nil
 	case "j":
 		m.OpenJournalGraph()
@@ -1691,6 +1753,7 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "i":
 		m.ShowDrawer = !m.ShowDrawer
+		m.clearHits()
 		return m, nil
 	case "pgup":
 		m.scrollActiveTabPane(-6)
@@ -1707,6 +1770,7 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	case "esc":
 		if m.ShowDrawer {
 			m.ShowDrawer = false
+			m.clearHits()
 			return m, nil
 		}
 	case "l":
@@ -1734,6 +1798,7 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 			m.Playing = false
 			m.ShowInterrupt = true
 			m.InterruptCursor = 0
+			m.clearHits()
 		}
 		return m, nil
 	case "+", "=":
@@ -1762,6 +1827,8 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	switch key {
 	case "1":
 		m.ActiveTab = TabDesk
+		m.FocusedPaneIdx = 0
+		m.clearHits()
 		return m, nil
 	case "2":
 		m.switchTopView(viewCareerMoney)
@@ -1771,12 +1838,18 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "4":
 		m.ActiveTab = TabBusiness
+		m.FocusedPaneIdx = 0
+		m.clearHits()
 		return m, nil
 	case "5":
 		m.ActiveTab = TabSocial
+		m.FocusedPaneIdx = 0
+		m.clearHits()
 		return m, nil
 	case "6":
 		m.ActiveTab = TabWorld
+		m.FocusedPaneIdx = 0
+		m.clearHits()
 		return m, nil
 	case "c":
 		if m.ActiveTab == TabCashflow || m.ActiveTab == TabItems {
@@ -1807,12 +1880,17 @@ func (m *Model) CycleIconMode() {
 		m.IconMode = IconUnicode
 	}
 	m.Icons = IconsFor(m.IconMode)
-	m.Theme = NewTheme(m.IconMode == IconASCII, m.ForceColorUnicode)
+	m.Theme = NewThemeWithOptions(ThemeOptions{
+		ASCII:             m.IconMode == IconASCII,
+		ForceColorUnicode: m.ForceColorUnicode,
+		ColorMode:         m.ColorMode,
+		Polarity:          m.ColorPolarity,
+	})
 	lbl := IconModeLabel(m.IconMode, m.Lang == "ru")
 	if m.Lang == "ru" {
-		m.StatusMsg = "Стиль иконок: " + lbl
+		m.SetToast("Стиль иконок: "+lbl, ToastInfo)
 	} else {
-		m.StatusMsg = "Icon style: " + lbl
+		m.SetToast("Icon style: "+lbl, ToastInfo)
 	}
 }
 
@@ -1865,10 +1943,9 @@ func (m *Model) handleOppModalKey(key string) (tea.Model, tea.Cmd) {
 	case "tab":
 		m.MinimizeActiveModal()
 		return m, nil
-	case "esc", "q":
-		m.ActiveOppID = ""
+	case "esc":
 		m.OppChoiceCursor = 0
-		return m, m.maybeResumeAutoPlay()
+		return m, m.closeModal("opportunity")
 	case "up":
 		if m.OppChoiceCursor > 0 {
 			m.OppChoiceCursor--
@@ -1933,41 +2010,94 @@ func (m *Model) executeOppChoice(active *sim.OpportunityRow) tea.Cmd {
 	return m.maybeResumeAutoPlay()
 }
 
+func (m *Model) activeTabPanes() []string {
+	switch m.ActiveTab {
+	case TabDesk:
+		if m.ViewportTier() == TierCompact || m.Width < CompactBreakpointW {
+			return []string{"desk_story", "desk_char"}
+		}
+		return []string{"desk_story", "desk_char", "desk_news"}
+	case TabCareer:
+		return []string{"career_profile"}
+	case TabBusiness:
+		if m.BizFocusLaunch || len(m.cachedBusinesses()) == 0 {
+			return []string{"biz_launch"}
+		}
+		return []string{"biz_owned"}
+	case TabMarkets:
+		if !m.ProMarketsMode {
+			return []string{"easy_portfolio"}
+		}
+		if m.MarketsFocusBonds {
+			return []string{"markets_bonds"}
+		}
+		return []string{"markets_equities"}
+	case TabItems:
+		items := m.cachedItems()
+		if m.ItemsFocusCatalog || len(items.OwnedItems)+len(items.OwnedProperties) == 0 {
+			return []string{"items_catalog"}
+		}
+		return []string{"items_owned"}
+	case TabCashflow:
+		return []string{"cashflow_in", "cashflow_out"}
+	case TabSocial:
+		return []string{"social_contacts"}
+	case TabWorld:
+		return []string{"world_cities", "world_macro"}
+	default:
+		return nil
+	}
+}
+
+func (m *Model) cycleTabPaneFocus(delta int) {
+	panes := m.activeTabPanes()
+	if len(panes) <= 1 {
+		return
+	}
+	idx := (m.FocusedPaneIdx + delta) % len(panes)
+	if idx < 0 {
+		idx += len(panes)
+	}
+	m.FocusedPaneIdx = idx
+	paneID := panes[idx]
+	ru := m.Lang == "ru"
+	label := paneID
+	switch paneID {
+	case "desk_story":
+		label = pickLang(ru, "Life Story", "История жизни")
+	case "desk_char":
+		label = pickLang(ru, "About You", "О вас")
+	case "desk_news":
+		label = pickLang(ru, "World News", "Новости мира")
+	case "cashflow_in":
+		label = pickLang(ru, "Monthly Inflows", "Доходы в месяц")
+	case "cashflow_out":
+		label = pickLang(ru, "Monthly Outflows", "Расходы в месяц")
+	case "world_cities":
+		label = pickLang(ru, "Cities", "Города")
+	case "world_macro":
+		label = pickLang(ru, "Macro News", "Макроэкономика")
+	}
+	m.SetToast(pickLang(ru, "Focused: ", "Фокус: ")+label, ToastInfo)
+}
+
 func (m *Model) scrollActiveTabPane(delta int) {
 	if m.ShowDrawer {
 		id := "inspect_drawer"
 		m.scrollPane(id, delta, m.maxOffsetForPane(id))
 		return
 	}
-	var id string
-	switch m.ActiveTab {
-	case TabDesk:
-		id = "desk_story"
+	panes := m.activeTabPanes()
+	if len(panes) == 0 {
+		return
+	}
+	id := panes[clampInt(m.FocusedPaneIdx, 0, len(panes)-1)]
+	if id == "desk_story" {
 		next := m.scrollPane(id, delta, m.maxOffsetForPane(id))
 		m.JournalScroll = next
 		return
-	case TabCareer:
-		id = "career_profile"
-	case TabBusiness:
-		id = "biz_owned"
-	case TabMarkets:
-		if m.ProMarketsMode {
-			id = "markets_equities"
-		} else {
-			id = "easy_portfolio"
-		}
-	case TabItems:
-		id = "items_owned"
-	case TabCashflow:
-		id = "cashflow_in"
-	case TabSocial:
-		id = "social_contacts"
-	case TabWorld:
-		id = "world_cities"
 	}
-	if id != "" {
-		m.scrollPane(id, delta, m.maxOffsetForPane(id))
-	}
+	m.scrollPane(id, delta, m.maxOffsetForPane(id))
 }
 
 func (m *Model) handlePreviewModalKey(key string) (tea.Model, tea.Cmd) {
@@ -1975,11 +2105,8 @@ func (m *Model) handlePreviewModalKey(key string) (tea.Model, tea.Cmd) {
 	case "tab":
 		m.MinimizeActiveModal()
 		return m, nil
-	case "esc", "q":
-		m.PendingCmd = nil
-		m.ActivePreview = nil
-		m.resetModalPaneScrolls()
-		return m, m.maybeResumeAutoPlay()
+	case "esc":
+		return m, m.closeModal("preview")
 	case "enter":
 		return m, m.confirmPendingPreview()
 	case "up", "k":
@@ -2250,10 +2377,12 @@ func (m *Model) cycleLaunchBirthRegion(delta int) {
 }
 
 func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
+	if m.resetQuitConfirm(key) {
+		return m, nil
+	}
 	switch key {
 	case "q":
-		m.Quitting = true
-		return m, tea.Quit
+		return m.handleQuitConfirm()
 	case "f2":
 		m.OpenSettingsModal()
 		return m, nil
@@ -2264,7 +2393,8 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 	case "tab", "shift+tab":
 		m.LaunchMode = modern.LaunchModeCustomBirth
 		m.LaunchCityCursor = 0
-		m.StatusMsg = ""
+		m.ClearToast()
+		m.clearHits()
 	case "up", "left":
 		m.cycleLaunchBirthRegion(-1)
 	case "down", "right", "g":
@@ -2289,17 +2419,19 @@ func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case tea.KeyTab, tea.KeyShiftTab:
 		m.LaunchMode = modern.LaunchModeRandomBirth
-		m.StatusMsg = ""
+		m.ClearToast()
+		m.clearHits()
 		return m, nil
 	case tea.KeyEsc:
 		if m.LaunchSearchQuery != "" {
 			m.LaunchSearchQuery = ""
 			m.LaunchCityCursor = 0
-			m.StatusMsg = ""
+			m.ClearToast()
 			return m, nil
 		}
 		m.LaunchMode = modern.LaunchModeRandomBirth
-		m.StatusMsg = ""
+		m.ClearToast()
+		m.clearHits()
 		return m, nil
 	case tea.KeyUp, tea.KeyCtrlP:
 		if m.LaunchCityCursor > 0 {
@@ -2312,18 +2444,18 @@ func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.LaunchCityCursor++
 		}
 		return m, nil
-	case tea.KeyBackspace:
+	case tea.KeyBackspace, tea.KeyCtrlH:
 		runes := []rune(m.LaunchSearchQuery)
 		if len(runes) > 0 {
 			m.LaunchSearchQuery = string(runes[:len(runes)-1])
 			m.LaunchCityCursor = 0
-			m.StatusMsg = ""
+			m.ClearToast()
 		}
 		return m, nil
 	case tea.KeySpace:
 		m.LaunchSearchQuery += " "
 		m.LaunchCityCursor = 0
-		m.StatusMsg = ""
+		m.ClearToast()
 		return m, nil
 	case tea.KeyCtrlR:
 		m.rerollLaunchSeed()
@@ -2340,13 +2472,19 @@ func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case tea.KeyEnter:
 		return m, m.launchCharacterFromFork()
 	case tea.KeyRunes:
-		if isMouseEscapeFragment(msg.Runes, msg.Paste) {
+		if msg.Alt || isMouseEscapeFragment(msg.Runes, msg.Paste) {
+			return m, nil
+		}
+		if len(msg.Runes) == 1 && msg.Runes[0] == ' ' {
+			m.LaunchSearchQuery += " "
+			m.LaunchCityCursor = 0
+			m.ClearToast()
 			return m, nil
 		}
 		if len(msg.Runes) > 0 {
 			m.LaunchSearchQuery += string(msg.Runes)
 			m.LaunchCityCursor = 0
-			m.StatusMsg = ""
+			m.ClearToast()
 		}
 		return m, nil
 	default:
@@ -2559,6 +2697,25 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 				m.OpenBucketListModal(false)
 				return m, nil
 			}
+		case "x", "backspace":
+			if len(m.DecisionQueue) > 0 {
+				m.RemoveQueuedDecision(m.DecisionQueue[0].ID)
+				return m, nil
+			}
+		case "n":
+			if m.ViewportTier() == TierCompact || m.Width < CompactBreakpointW {
+				m.CompactShowNews = !m.CompactShowNews
+				m.JournalScroll = 0
+				m.setPaneOffset("desk_story", 0)
+				m.clearHits()
+				return m, nil
+			}
+		case "[":
+			m.cycleTabPaneFocus(-1)
+			return m, nil
+		case "]":
+			m.cycleTabPaneFocus(1)
+			return m, nil
 		}
 
 	case viewCareerMoney:
@@ -2575,6 +2732,8 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 			default:
 				m.ActiveTab = TabCareer
 			}
+			m.FocusedPaneIdx = 0
+			m.clearHits()
 			return m, nil
 		}
 		if key == "shift+tab" {
@@ -2590,6 +2749,14 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 			default:
 				m.ActiveTab = TabCareer
 			}
+			m.FocusedPaneIdx = 0
+			m.clearHits()
+			return m, nil
+		}
+		if m.activeActorExists() && m.cachedHUD().AgeYears < 18 {
+			m.SetToast(pickLang(m.Lang == "ru",
+				"Career & Money unlocks at age 18.",
+				"Карьера и финансы открываются с 18 лет."), ToastWarning)
 			return m, nil
 		}
 		switch m.ActiveTab {
@@ -2598,8 +2765,24 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 		case TabMarkets:
 			return m.handleMarketsKey(key)
 		case TabItems:
+			if key == "g" {
+				m.OpenGlobalSearch()
+				return m, nil
+			}
 			return m.handleItemsKey(key)
 		case TabCashflow:
+			if key == "g" {
+				m.OpenGlobalSearch()
+				return m, nil
+			}
+			if key == "[" {
+				m.cycleTabPaneFocus(-1)
+				return m, nil
+			}
+			if key == "]" {
+				m.cycleTabPaneFocus(1)
+				return m, nil
+			}
 			return m.handleCashflowKey(key)
 		default:
 			return m.handleJobsKey(key)
@@ -2612,6 +2795,8 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 			} else {
 				m.ActiveTab = TabSocial
 			}
+			m.FocusedPaneIdx = 0
+			m.clearHits()
 			return m, nil
 		}
 		if m.ActiveTab == TabWorld {
@@ -3761,8 +3946,11 @@ func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRelocate, Payload: raw})
 		}
 	case "g":
-		m.Playing = false
 		m.OpenGlobalSearch()
+	case "[":
+		m.cycleTabPaneFocus(-1)
+	case "]":
+		m.cycleTabPaneFocus(1)
 	case "v":
 		targetISO := ""
 		if m.CityCursor >= 0 && m.CityCursor < len(world.Cities) {
@@ -3781,7 +3969,6 @@ func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
 	case "k":
 		m.ForkTimeline()
 	case "o":
-		m.Playing = false
 		m.OpenCivicModal()
 	case "b":
 		m.SwitchNextTimeline()
@@ -3796,9 +3983,7 @@ func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
 		}
 		m.OpenMortgageModalForCity(cityID, cityDefID, "")
 	case "e":
-		m.Playing = false
-		m.ShowLifeReview = true
-		m.LifeReviewScroll = 0
+		m.OpenLifeReview()
 	}
 	return m, nil
 }
@@ -4297,132 +4482,26 @@ func (m *Model) View() string {
 // RenderFrame renders the active TUI screen deterministically for live terminals, layout tests, and tuishot PNG captures.
 func (m *Model) RenderFrame() string {
 	w, h := m.Width, m.Height
-	tier := m.ViewportTier()
-	if tier == TierTooSmall {
-		m.clearHits()
-		return m.RenderTooSmallGate(w, h)
+	finish := func(frame string) string {
+		if m.Theme.ASCII {
+			frame = kit.SanitizeASCIIFrame(frame)
+		}
+		return m.Theme.ClampFrame(frame, w, h)
 	}
-	if m.ShowAutopilotModal {
-		return m.RenderAutopilotModal(w, h)
-	}
-	if m.ShowSettings {
-		return m.RenderSettingsModal(w, h)
-	}
-	if m.ShowLaunchFork {
-		return m.RenderLaunchFork(w, h)
-	}
-	if m.ShowHelp {
-		m.clearHits()
-		return m.RenderHelpOverlay(w, h)
-	}
-	if m.ShowActionsHub {
-		return m.RenderActionsHubModal(w, h)
-	}
-	if m.ShowGlobalSearch {
-		m.clearHits()
-		return m.RenderGlobalSearchModal(w, h)
-	}
-	if m.ShowDiff {
-		return m.RenderTimelineDiffModal(w, h)
-	}
-	if m.ShowMemoirReader {
-		return m.RenderMemoirReaderModal(w, h)
-	}
-	if m.ShowLifeReview {
-		return m.RenderLifeReviewModal(w, h)
-	}
-	if m.ShowJournalGraph {
-		return m.RenderJournalGraphModal(w, h)
-	}
-	if m.ActivePreview != nil {
-		return m.RenderActionPreviewModal(*m.ActivePreview, w, h)
-	}
-	if m.ShowMortgageModal {
-		return m.RenderMortgageModal(w, h)
-	}
-	if m.ShowHousingModal {
-		return m.RenderHousingModal(w, h)
-	}
-	if m.ShowCreditModal {
-		return m.RenderCreditModal(w, h)
-	}
-	if m.ShowRetirementModal {
-		return m.RenderRetirementModal(w, h)
-	}
-	if m.ShowCrimeModal {
-		return m.RenderCrimeModal(w, h)
-	}
-	if m.ShowCivicModal {
-		return m.RenderCivicModal(w, h)
-	}
-	if m.ShowJobSearchModal {
-		return m.RenderJobSearchModal(w, h)
-	}
-	if m.ShowCredentialsModal {
-		return m.RenderCredentialsModal(w, h)
-	}
-	if m.ShowPlansModal {
-		return m.RenderPlansModal(w, h)
-	}
-	if m.ShowDatingModal {
-		return m.RenderDatingModal(w, h)
-	}
-	if m.ShowFinanceModal {
-		return m.RenderFinanceModal(w, h)
-	}
-	if m.ShowDisputeModal {
-		return m.RenderDisputeModal(w, h)
-	}
-	if m.ShowContraceptionModal {
-		return m.RenderContraceptionModal(w, h)
-	}
-	if m.ShowSocialCirclesModal {
-		return m.RenderSocialCirclesModal(w, h)
-	}
-	if m.ShowIdentityModal {
-		return m.RenderIdentityModal(w, h)
-	}
-	if m.ShowFamilyPlanModal {
-		return m.RenderFamilyPlanModal(w, h)
-	}
-	if m.ShowEstateModal {
-		return m.RenderEstateModal(w, h)
-	}
-	if m.ShowMobilityModal {
-		return m.RenderMobilityModal(w, h)
-	}
-	if m.ShowWeddingModal {
-		return m.RenderWeddingModal(w, h)
-	}
-	if m.ShowTravelModal {
-		return m.RenderTravelModal(w, h)
-	}
-	if m.ShowFamilyTreeModal {
-		return m.RenderFamilyTreeModal(w, h)
-	}
-	if m.ShowBucketListModal {
-		return m.RenderBucketListModal(w, h)
-	}
-	if m.ShowEducationModal {
-		return m.RenderEducationModal(w, h)
-	}
-	if m.ActiveOppID != "" {
-		return m.RenderOpportunityModal(w, h)
-	}
-	if m.ShowInterrupt && len(m.Engine.State.PendingInterrupts) > 0 {
-		return m.RenderInterruptModal(m.Engine.State.PendingInterrupts[0], w, h)
-	}
-	if m.ShowEndScreen || m.isActorDeceased() {
-		m.ShowEndScreen = true
-		m.Playing = false
-		return m.RenderEndScreen(w, h)
-	}
-	if m.ShowDrawer && tier == TierCompact {
-		m.clearHits()
-		return m.RenderInspectDrawerOverlay(w, h)
+	if top := m.topModal(); top != nil {
+		return finish(top.Render(w, h, &kit.RenderContext{
+			Width:  w,
+			Height: h,
+			Lang:   m.Lang,
+			Theme:  m.Theme,
+			Icons:  m.Icons,
+			Panes:  m.ensureTracker(),
+			Toast:  m.effectiveToast(),
+		}))
 	}
 
 	m.clearHits()
+	tier := m.ViewportTier()
 	compact := tier == TierCompact
 	hud := m.cachedHUD()
 	hudStr := m.RenderHUD(hud, w) // 3 lines (Y=0..2)
@@ -4465,8 +4544,23 @@ func (m *Model) RenderFrame() string {
 		footerKey = "ui.footer.hints_compact"
 	}
 	footerHintsRaw := m.tr(footerKey)
-	footerLeft := m.Theme.Footer.Render(footerHintsRaw)
-	// Register clickable footer hit-boxes for [/] Actions and [F2] Settings.
+	verRaw := "v" + sim.SimVersion
+	verTag := m.Theme.Muted.Render(verRaw)
+	footerRight := verTag
+	availHintsW := maxInt(w-ansi.StringWidth(verRaw)-2, 0)
+
+	if toast := m.effectiveToast(); !toast.IsEmpty() {
+		maxToastW := maxInt(w/2-2, 24)
+		if maxToastW > maxInt(w-ansi.StringWidth(verRaw)-4, 10) {
+			maxToastW = maxInt(w-ansi.StringWidth(verRaw)-4, 10)
+		}
+		renderedToast := toast.Render(maxToastW, m.Theme)
+		footerRight = renderedToast + "  " + verTag
+		availHintsW = maxInt(w-ansi.StringWidth(footerRight)-2, 0)
+	}
+
+	trimmedHints := TruncateTail(footerHintsRaw, availHintsW, m.Theme.ASCII)
+	footerLeft := m.Theme.Footer.Render(trimmedHints)
 	hintSegEnd := func(idx int, fallbackW int) int {
 		if sep := strings.Index(footerHintsRaw[idx:], " ·"); sep > 0 {
 			return ansi.StringWidth(footerHintsRaw[:idx+sep]) - 1
@@ -4476,31 +4570,25 @@ func (m *Model) RenderFrame() string {
 	}
 	if actIdx := strings.Index(footerHintsRaw, "[/]"); actIdx >= 0 {
 		fx1 := ansi.StringWidth(footerHintsRaw[:actIdx])
-		m.addHit(fx1, h-1, hintSegEnd(actIdx, 12), h-1, func(mod *Model) tea.Cmd {
-			mod.Playing = false
-			mod.OpenActionsHub()
-			return nil
-		})
+		fx2 := minInt(hintSegEnd(actIdx, 12), availHintsW-1)
+		if fx1 < availHintsW && fx2 >= fx1 {
+			m.addHit(fx1, h-1, fx2, h-1, func(mod *Model) tea.Cmd {
+				mod.OpenActionsHub()
+				return nil
+			})
+		}
 	}
 	if f2Idx := strings.Index(footerHintsRaw, "[F2]"); f2Idx >= 0 {
 		fx1 := ansi.StringWidth(footerHintsRaw[:f2Idx])
-		m.addHit(fx1, h-1, hintSegEnd(f2Idx, 14), h-1, func(mod *Model) tea.Cmd {
-			mod.Playing = false
-			mod.OpenSettingsModal()
-			return nil
-		})
-	}
-	verRaw := "v" + sim.SimVersion
-	verTag := m.Theme.Muted.Render(verRaw)
-	footerRight := verTag
-	if m.StatusMsg != "" {
-		maxStatusW := m.Width - ansi.StringWidth(footerHintsRaw) - ansi.StringWidth(verRaw) - 5
-		if maxStatusW >= 10 {
-			cappedStatus := TruncateTail(m.StatusMsg, maxStatusW, m.Theme.ASCII)
-			footerRight = m.Theme.Badge.Render(cappedStatus) + "  " + verTag
+		fx2 := minInt(hintSegEnd(f2Idx, 14), availHintsW-1)
+		if fx1 < availHintsW && fx2 >= fx1 {
+			m.addHit(fx1, h-1, fx2, h-1, func(mod *Model) tea.Cmd {
+				mod.OpenSettingsModal()
+				return nil
+			})
 		}
 	}
-	footer := joinLeftRightOpt(footerLeft, footerRight, w, m.Theme.ASCII)
+	footer := m.Theme.JoinLeftRight(footerLeft, footerRight, w)
 
-	return ClampFrame(strings.Join([]string{hudStr, body, footer}, "\n"), w, h)
+	return finish(strings.Join([]string{hudStr, body, footer}, "\n"))
 }

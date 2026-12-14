@@ -65,10 +65,8 @@ func (m *Model) handleCrimeModalKey(key string) (tea.Model, tea.Cmd) {
 
 	if cv.Incarcerated {
 		switch key {
-		case "esc", "q":
-			m.ShowCrimeModal = false
-			m.CrimeNotice = ""
-			return m, m.maybeResumeAutoPlay()
+		case "esc":
+			return m, m.closeModal("crime")
 		case "tab":
 			m.MinimizeActiveModal()
 			return m, nil
@@ -124,10 +122,8 @@ func (m *Model) handleCrimeModalKey(key string) (tea.Model, tea.Cmd) {
 	}
 
 	switch key {
-	case "esc", "q":
-		m.ShowCrimeModal = false
-		m.CrimeNotice = ""
-		return m, m.maybeResumeAutoPlay()
+	case "esc":
+		return m, m.closeModal("crime")
 	case "tab":
 		m.MinimizeActiveModal()
 		return m, nil
@@ -253,7 +249,7 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 	var hits []hitSpec
 
 	lines := []string{
-		joinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
+		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(title), m.Theme.Badge.Render(minBtn), innerW),
 		m.Theme.RuleLine(innerW),
 	}
 	minW := ansi.StringWidth(minBtn)
@@ -401,7 +397,7 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 			}
 			bx += bw + 1
 		}
-		lines = append(lines, FitWidth(joinLeftRight(strings.Join(barParts, " "), m.Theme.Muted.Render(btnEsc), innerW), innerW))
+		lines = append(lines, FitWidth(m.Theme.JoinLeftRight(strings.Join(barParts, " "), m.Theme.Muted.Render(btnEsc), innerW), innerW))
 		xw := ansi.StringWidth(btnEsc)
 		hits = append(hits, hitSpec{
 			relX: maxInt(innerW-xw, 0), relY: btnY, w: xw,
@@ -619,7 +615,7 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 	addBtn(btnLnd, lndSt, "l")
 	addBtn(btnExp, expSt, "e")
 
-	lines = append(lines, FitWidth(joinLeftRight(strings.Join(barParts, " "), m.Theme.Muted.Render(btnEsc), innerW), innerW))
+	lines = append(lines, FitWidth(m.Theme.JoinLeftRight(strings.Join(barParts, " "), m.Theme.Muted.Render(btnEsc), innerW), innerW))
 	xw := ansi.StringWidth(btnEsc)
 	hits = append(hits, hitSpec{
 		relX: maxInt(innerW-xw, 0), relY: btnY, w: xw,
@@ -632,10 +628,8 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 func (m *Model) handleSyndicateModalKey(key string, cv sim.CrimeLegalView) (tea.Model, tea.Cmd) {
 	sv := cv.Syndicate
 	switch key {
-	case "esc", "q":
-		m.ShowCrimeModal = false
-		m.CrimeNotice = ""
-		return m, m.maybeResumeAutoPlay()
+	case "esc":
+		return m, m.closeModal("crime")
 	case "tab":
 		m.MinimizeActiveModal()
 		return m, nil
@@ -938,7 +932,7 @@ func (m *Model) renderSyndicateModalTab(
 	}
 
 	btnEsc := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	lines = append(lines, FitWidth(joinLeftRight(strings.Join(barParts, " "), m.Theme.Muted.Render(btnEsc), innerW), innerW))
+	lines = append(lines, FitWidth(m.Theme.JoinLeftRight(strings.Join(barParts, " "), m.Theme.Muted.Render(btnEsc), innerW), innerW))
 	xw := ansi.StringWidth(btnEsc)
 	hits = append(hits, crimeHitSpec{
 		relX: maxInt(innerW-xw, 0), relY: btnY, w: xw,
@@ -969,10 +963,8 @@ func (m *Model) handleCivilModalKey(key string) (tea.Model, tea.Cmd) {
 	m.CrimeCursor = clampInt(m.CrimeCursor, 0, maxIdx)
 
 	switch key {
-	case "esc", "q":
-		m.ShowCrimeModal = false
-		m.CrimeNotice = ""
-		return m, m.maybeResumeAutoPlay()
+	case "esc":
+		return m, m.closeModal("crime")
 	case "tab":
 		m.MinimizeActiveModal()
 		return m, nil
@@ -1192,7 +1184,7 @@ func (m *Model) renderCivilModalTab(
 	btnEsc := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 	btnY := len(lines)
 	leftBtns := m.Theme.Positive.Render(btnAct) + " " + m.Theme.Badge.Render(btnCounsel)
-	lines = append(lines, FitWidth(joinLeftRight(leftBtns, m.Theme.Muted.Render(btnEsc), innerW), innerW))
+	lines = append(lines, FitWidth(m.Theme.JoinLeftRight(leftBtns, m.Theme.Muted.Render(btnEsc), innerW), innerW))
 	aw := ansi.StringWidth(btnAct)
 	cw := ansi.StringWidth(btnCounsel)
 	xw := ansi.StringWidth(btnEsc)

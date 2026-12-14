@@ -100,7 +100,7 @@ func (m *Model) handleDisputeModalKey(key string) (tea.Model, tea.Cmd) {
 			m.DisputeModalCursor++
 		}
 		return m, nil
-	case "s", "enter", "space":
+	case "s", "enter":
 		return commit()
 	}
 	return m, nil
@@ -312,30 +312,29 @@ func (m *Model) RenderDisputeModal(width, height int) string {
 		lines = append(lines, hintLines...)
 	}
 	lines = append(lines, m.Theme.RuleLine(innerW))
-	if m.DisputeModalNotice != "" {
-		lines = append(lines, WrapStyledLines(m.DisputeModalNotice, innerW, m.Theme.Warning)...)
-	} else {
-		actBtn := pickLang(ru, "[Enter: Resolve]", "[Enter: Решить]")
-		closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-		rightBtns := actBtn + " " + closeBtn
-		footRelY := len(lines)
-		footTxt := TruncateTail(pickLang(ru, "Up/Dn Action · Tab Min", "Вверх/Вниз Выбор · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
-		lines = append(lines, joinLeftRightOpt(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(actBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW, m.Theme.ASCII))
-		rw := ansi.StringWidth(rightBtns)
-		aw := ansi.StringWidth(actBtn)
-		cw := ansi.StringWidth(closeBtn)
-		rightX := maxInt(innerW-rw, 0)
-		hits = append(hits,
-			hitSpec{
-				relX: rightX, relY: footRelY, w: aw,
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleDisputeModalKey("enter"); return cmd },
-			},
-			hitSpec{
-				relX: rightX + aw + 1, relY: footRelY, w: cw,
-				cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleDisputeModalKey("esc"); return cmd },
-			},
-		)
+	if banner := m.renderNoticeBanner(m.DisputeModalNotice, innerW); banner != "" {
+		lines = append(lines, banner)
 	}
+	actBtn := pickLang(ru, "[Enter: Resolve]", "[Enter: Решить]")
+	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	rightBtns := actBtn + " " + closeBtn
+	footRelY := len(lines)
+	footTxt := TruncateTail(pickLang(ru, "Up/Dn Action · Tab Min", "Вверх/Вниз Выбор · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
+	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(actBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW))
+	rw := ansi.StringWidth(rightBtns)
+	aw := ansi.StringWidth(actBtn)
+	cw := ansi.StringWidth(closeBtn)
+	rightX := maxInt(innerW-rw, 0)
+	hits = append(hits,
+		hitSpec{
+			relX: rightX, relY: footRelY, w: aw,
+			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleDisputeModalKey("enter"); return cmd },
+		},
+		hitSpec{
+			relX: rightX + aw + 1, relY: footRelY, w: cw,
+			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleDisputeModalKey("esc"); return cmd },
+		},
+	)
 
 	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
 	modal := modalStyle.Render(strings.Join(lines, "\n"))

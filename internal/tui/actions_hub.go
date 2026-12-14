@@ -13,12 +13,12 @@ import (
 
 	"worldline/internal/sim"
 	"worldline/internal/sim/wire"
+	"worldline/internal/tui/kit"
 )
 
 // OpenActionsHub opens the 8-category clickable Actions Hub, remembering the last visited category within the session.
 func (m *Model) OpenActionsHub() {
-	m.pauseForModal()
-	m.ShowActionsHub = true
+	m.openModal("actions_hub")
 	m.HubQuery = ""
 	m.HubSearchMode = false
 	m.HubActionCursor = 0
@@ -216,20 +216,18 @@ func (m *Model) handleActionsHubKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.HubNotice = ""
 			return m, nil
 		}
-		m.ShowActionsHub = false
 		m.HubSearchMode = false
-		m.HubNotice = ""
-		return m, m.maybeResumeAutoPlay()
+		return m, m.closeModal("actions_hub")
 	case tea.KeyCtrlC:
 		m.Quitting = true
 		return m, tea.Quit
 	case tea.KeyCtrlP, tea.KeyCtrlK:
-		m.ShowActionsHub = false
 		m.HubSearchMode = false
-		return m, m.maybeResumeAutoPlay()
+		return m, m.closeModal("actions_hub")
 	case tea.KeyF2:
 		m.ShowActionsHub = false
 		m.HubSearchMode = false
+		m.ensureStack().PopByID("actions_hub")
 		m.OpenSettingsModal()
 		return m, nil
 	case tea.KeyTab:
@@ -302,7 +300,7 @@ func (m *Model) handleActionsHubKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		idx := clampInt(m.HubActionCursor, 0, len(rows)-1)
 		return m, m.executeHubAction(rows[idx])
-	case tea.KeyBackspace:
+	case tea.KeyBackspace, tea.KeyCtrlH:
 		runes := []rune(m.HubQuery)
 		if len(runes) > 0 {
 			m.HubQuery = string(runes[:len(runes)-1])
@@ -324,7 +322,17 @@ func (m *Model) handleActionsHubKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.KeyRunes:
-		if isMouseEscapeFragment(msg.Runes, msg.Paste) {
+		if msg.Alt || isMouseEscapeFragment(msg.Runes, msg.Paste) {
+			return m, nil
+		}
+		if len(msg.Runes) == 1 && msg.Runes[0] == ' ' {
+			if m.HubSearchMode || m.HubQuery != "" {
+				m.HubQuery += " "
+				m.HubSearchMode = true
+				m.HubActionCursor = 0
+				m.HubScroll = 0
+				m.HubNotice = ""
+			}
 			return m, nil
 		}
 		if len(msg.Runes) == 1 {
@@ -367,8 +375,17 @@ func (m *Model) handleActionsHubKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func isMouseEscapeFragment(runes []rune, paste bool) bool {
-	if paste || len(runes) <= 1 {
+	if len(runes) == 0 {
 		return false
+	}
+	if len(runes) == 1 {
+		r := runes[0]
+		return r < 0x20 || r == 0x7f
+	}
+	// Reject SGR/X10 mouse escape fragments even when Bubble Tea classifies rapid mouse bursts as paste.
+	_ = paste
+	if runes[0] == '[' && (runes[1] == '<' || runes[1] == 'M') {
+		return true
 	}
 	hasDelim := false
 	hasTerminator := false
@@ -387,7 +404,7 @@ func isMouseEscapeFragment(runes []rune, paste bool) bool {
 			return false
 		}
 	}
-	return hasDelim && (hasDigit || hasTerminator || (runes[0] == '[' && runes[1] == '<'))
+	return hasDelim && (hasDigit || hasTerminator)
 }
 
 func (m *Model) executeHubAction(act sim.ActionRowView) tea.Cmd {
@@ -550,18 +567,11 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 		m.HubActionCursor = 0
 	}
 
-	boxW := minInt(width-4, 108)
-	padH := 1
-	padV := 1
-	padX := 2
-	if compact {
-		boxW = minInt(width-2, 78)
-		padV = 0
-		padX = 1
-		padH = 0
-	}
-	_ = padH
-	innerW := maxInt(boxW-2-2*padX, 40)
+	fm := kit.ComputeModalFrame(width, height, 108, 78)
+	boxW := fm.BoxW
+	padV := fm.PadV
+	padX := fm.PadX
+	innerW := fm.InnerW
 
 	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 	titleTxt := m.tr("ui.hub.title")
@@ -569,7 +579,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 		titleTxt = fmt.Sprintf("%s · %s (%d)", m.tr("ui.hub.title"), m.tr("ui.hub.search_results"), len(rows))
 	}
 
-	headerLine := joinLeftRight(m.Theme.PanelTitle.Render(titleTxt), m.Theme.Muted.Render(closeBtn), innerW)
+	headerLine := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(titleTxt), m.Theme.Muted.Render(closeBtn), innerW)
 
 	var searchLine string
 	searchLabel := pickLang(ru, "Search: ", "Поиск: ")
@@ -601,10 +611,8 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 	hits = append(hits, hitSpec{
 		relX: maxInt(innerW-closeW, 0), relY: 0, w: closeW,
 		cb: func(mod *Model) tea.Cmd {
-			mod.ShowActionsHub = false
 			mod.HubSearchMode = false
-			mod.HubNotice = ""
-			return mod.maybeResumeAutoPlay()
+			return mod.closeModal("actions_hub")
 		},
 	})
 	prevHubCur, hadPrevHubCur := m.paneMaxOffsets["__cur_hub"]
@@ -746,7 +754,11 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 		m.paneMaxOffsets["__cur_hub"] = m.HubActionCursor
 		listRelX, listRelY, listW, listH = leftW+3, len(lines), rightW, bodyRows
 
-		sep := m.Theme.Rule.Render(" │ ")
+		sepChar := " │ "
+		if m.Theme.ASCII {
+			sepChar = " | "
+		}
+		sep := m.Theme.Rule.Render(sepChar)
 		for r := 0; r < bodyRows; r++ {
 			relY := len(lines)
 			var leftCell string
@@ -754,7 +766,7 @@ func (m *Model) RenderActionsHubModal(width, height int) string {
 				cat := hub.Categories[r]
 				lbl := fmt.Sprintf("[%d] %s", cat.Index, cat.Title)
 				cnt := fmt.Sprintf("(%d)", cat.ReadyCount)
-				rowStr := FitWidth(joinLeftRight(lbl, cnt, leftW), leftW)
+				rowStr := m.Theme.FitWidth(m.Theme.JoinLeftRight(lbl, cnt, leftW), leftW)
 				activeCat := strings.TrimSpace(m.HubQuery) == "" && r == m.HubCategoryIdx
 				if activeCat {
 					leftCell = m.Theme.Selected.Render(rowStr)

@@ -137,6 +137,18 @@ linters:
               desc: "internal/sim/wire must not import internal/storage"
             - pkg: "worldline/internal/tui"
               desc: "internal/sim/wire must not import internal/tui"
+        tui_kit_isolation:
+          files:
+            - "**/internal/tui/kit/**"
+          deny:
+            - pkg: "worldline/"
+              desc: "internal/tui/kit must only import Go stdlib and Charmbracelet packages"
+            - pkg: "gopkg.in/yaml.v3"
+              desc: "internal/tui/kit must not parse YAML"
+            - pkg: "modernc.org/sqlite"
+              desc: "internal/tui/kit must remain storage-agnostic"
+            - pkg: "github.com/muesli/termenv"
+              desc: "internal/tui/kit must only import Go stdlib and Charmbracelet packages"
         no_global_math_rand:
           files:
             - "**/internal/**"

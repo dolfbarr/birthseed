@@ -67,10 +67,12 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	startStyle := m.Theme.Positive
 	if !canSelfStart {
 		startStyle = m.Theme.Locked
+		startBtn = disabledBtnLabel(startBtn)
 	}
 	mgrStyle := m.Theme.Badge
 	if !canAffordSeed {
 		mgrStyle = m.Theme.Locked
+		mgrStartBtn = disabledBtnLabel(mgrStartBtn)
 	}
 	if !compact {
 		totalW := ansi.StringWidth(startBtn) + ansi.StringWidth(mgrStartBtn) + 2
@@ -235,14 +237,17 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 				var actStyled []string
 				actX := 0
 				for _, bt := range btns {
-					stBtn := m.Theme.Muted
+					stBtn := m.Theme.Locked
+					lbl := bt.label
 					if bt.active {
 						stBtn = m.Theme.Positive
 						if bt.key == "o" || bt.key == "u" {
 							stBtn = m.Theme.Badge
 						}
+					} else {
+						lbl = disabledBtnLabel(lbl)
 					}
-					bw := ansi.StringWidth(bt.label)
+					bw := ansi.StringWidth(lbl)
 					if actX+bw <= w {
 						keyCopy := bt.key
 						hits = append(hits, PaneHit{
@@ -255,7 +260,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 							},
 						})
 					}
-					actStyled = append(actStyled, stBtn.Render(bt.label))
+					actStyled = append(actStyled, stBtn.Render(lbl))
 					actX += bw + 1
 				}
 				b = append(b, ClampLine(strings.Join(actStyled, " "), w))
@@ -892,7 +897,11 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				}
 				if c.Compatibility > 0 && (c.IsRomanticEligible || c.Category == modern.ContactCatPartnerDating) {
 					if c.CompatUncertainty > 0.5 {
-						subParts = append(subParts, fmt.Sprintf("%s %.0f±%.0f", pickLang(ru, "Compat", "Совм."), c.Compatibility, c.CompatUncertainty))
+						pmSym := "±"
+						if m.Theme.ASCII {
+							pmSym = "+/-"
+						}
+						subParts = append(subParts, fmt.Sprintf("%s %.0f%s%.0f", pickLang(ru, "Compat", "Совм."), c.Compatibility, pmSym, c.CompatUncertainty))
 					} else {
 						subParts = append(subParts, fmt.Sprintf("%s %.0f%%", pickLang(ru, "Compat", "Совм."), c.Compatibility))
 					}
@@ -1170,7 +1179,11 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				lines = append(lines, m.Theme.RuleLine(contentW))
 				compVal := fmt.Sprintf("%.0f%%", p.Compatibility)
 				if p.CompatUncertainty > 0.5 {
-					compVal = fmt.Sprintf("%.0f%% ±%.0f", p.Compatibility, p.CompatUncertainty)
+					pmSym := "±"
+					if m.Theme.ASCII {
+						pmSym = "+/-"
+					}
+					compVal = fmt.Sprintf("%.0f%% %s%.0f", p.Compatibility, pmSym, p.CompatUncertainty)
 				}
 				if p.CompatTierText != "" {
 					compVal += " (" + p.CompatTierText + ")"

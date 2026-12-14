@@ -591,17 +591,17 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		var hdr string
 		if compact {
 			storyTitle := m.tr("ui.life.journal")
-			newsBtn := "[" + m.tr("ui.life.world_news") + "]"
+			newsBtn := "[N: " + m.tr("ui.life.world_news") + "]"
 			bookBtn := m.tr("ui.life.book_compact_hint")
 			if m.ShowBookMode && !m.CompactShowNews {
 				storyTitle = m.tr("ui.life.book")
 			}
 			if m.CompactShowNews {
 				storyTitle = m.tr("ui.life.world_news")
-				newsBtn = "[" + m.tr("ui.life.journal") + "]"
+				newsBtn = "[N: " + m.tr("ui.life.journal") + "]"
 			}
-			rightTools := m.Theme.Badge.Render(bookBtn) + " " + m.Theme.Muted.Render(newsBtn) + " " + m.Theme.Badge.Render(graphHint)
-			hdr = joinLeftRightOpt(m.Theme.PanelTitle.Render(storyTitle), rightTools, innerW, m.Theme.ASCII)
+			rightTools := m.Theme.Badge.Render(bookBtn) + " " + m.Theme.Badge.Render(newsBtn) + " " + m.Theme.Badge.Render(graphHint)
+			hdr = m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(storyTitle), rightTools, innerW)
 			gw := ansi.StringWidth(graphHint)
 			nw := ansi.StringWidth(newsBtn)
 			bw := ansi.StringWidth(bookBtn)
@@ -733,16 +733,23 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				bLines = append(bLines, WrapStyledLines(chHdr, w, m.Theme.SectionHeader)...)
 				bLines = append(bLines, "")
 				for _, p := range ch.Paragraphs {
+					toneMark := ""
 					style := m.Theme.Value
 					switch {
 					case p.IsBridge:
 						style = m.Theme.Muted
 					case p.Tone == "good":
+						toneMark = m.Icons.Good
 						style = m.Theme.Positive
 					case p.Tone == "bad":
+						toneMark = m.Icons.Bad
 						style = m.Theme.Negative
 					}
-					bLines = append(bLines, WrapStyledLines(p.Text, w, style)...)
+					if toneMark != "" {
+						bLines = append(bLines, RenderWrappedBullet(toneMark, p.Text, w, style, style)...)
+					} else {
+						bLines = append(bLines, WrapStyledLines(p.Text, w, style)...)
+					}
 					bLines = append(bLines, "")
 				}
 				if m.BookChapterIdx == len(book.Chapters)-1 && book.Epilogue != "" {
@@ -818,7 +825,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				m.Icons.Queue,
 				pickLang(ru, "Planned Queue", "Очередь решений"),
 				len(m.DecisionQueue),
-				pickLang(ru, "click to cancel", "клик — отмена"))
+				pickLang(ru, "X / click to cancel", "X / клик — отмена"))
 			if len(lines) < innerH-oppReserve {
 				lines = append(lines, m.Theme.PanelTitle.Render(FitWidth(qTitle, innerW)))
 			}
@@ -833,7 +840,11 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					lbl = qd.TitleRU
 				}
 				durTxt := sim.FormatHumanDuration(qd.RemainingMonths, m.Lang)
-				row := FitWidth(fmt.Sprintf("  %d. %s (%s)  [✕]", qi+1, lbl, durTxt), innerW)
+				cancelTag := "[✕]"
+				if m.Theme.ASCII {
+					cancelTag = "[x]"
+				}
+				row := FitWidth(fmt.Sprintf("  %d. %s (%s)  %s", qi+1, lbl, durTxt, cancelTag), innerW)
 				qID := qd.ID
 				rightHits = append(rightHits, rightHitRect{
 					relY:   len(lines),

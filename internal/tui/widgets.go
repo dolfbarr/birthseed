@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"math"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -11,6 +10,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"worldline/internal/sim/wire"
+	"worldline/internal/tui/kit"
 )
 
 // NewBorderlessTable renders a borderless structured data table using lipgloss/table with header divider only.
@@ -148,109 +148,14 @@ func NewStyledList(items []string, width int, th Theme, bulletStyle, itemStyle l
 	return lines
 }
 
-// RenderMeter draws a deterministic probability/progress bar using 8-subcell Unicode blocks or ASCII #/-.
+// RenderMeter draws a deterministic probability/progress bar using 8-subcell Unicode blocks, ASCII #/-, or NO_COLOR tone glyphs.
 func RenderMeter(ratio float64, width int, th Theme, tone string) string {
-	if width <= 0 {
-		return ""
-	}
-	if ratio < 0 {
-		ratio = 0
-	}
-	if ratio > 1 {
-		ratio = 1
-	}
-
-	var barStyle lipgloss.Style
-	switch tone {
-	case "positive":
-		barStyle = th.Positive
-	case "warning":
-		barStyle = th.Warning
-	case "negative":
-		barStyle = th.Negative
-	default:
-		barStyle = th.Badge
-	}
-
-	if th.ASCII || th.NoColor {
-		filled := int(math.Round(ratio * float64(width)))
-		filled = clampInt(filled, 0, width)
-		fillStr := strings.Repeat("#", filled)
-		emptyStr := strings.Repeat("-", width-filled)
-		if th.NoColor {
-			return fillStr + emptyStr
-		}
-		return barStyle.Render(fillStr) + th.Muted.Render(emptyStr)
-	}
-
-	subBlocks := []rune{' ', '▏', '▎', '▍', '▌', '▋', '▊', '▉', '█'}
-	totalSub := int(math.Round(ratio * float64(width*8)))
-	totalSub = clampInt(totalSub, 0, width*8)
-	fullCells := totalSub / 8
-	remSub := totalSub % 8
-
-	var fillBuf strings.Builder
-	for i := 0; i < fullCells; i++ {
-		fillBuf.WriteRune('█')
-	}
-	emptyCells := width - fullCells
-	if remSub > 0 && fullCells < width {
-		fillBuf.WriteRune(subBlocks[remSub])
-		emptyCells--
-	}
-	fillRendered := ""
-	if fillBuf.Len() > 0 {
-		fillRendered = barStyle.Render(fillBuf.String())
-	}
-	emptyRendered := ""
-	if emptyCells > 0 {
-		emptyRendered = th.ScrollRail.Render(strings.Repeat("░", emptyCells))
-	}
-	return fillRendered + emptyRendered
+	return kit.RenderMeter(ratio, width, th, tone)
 }
 
 // RenderRailCard renders a compact left-rail accented sub-card (`┃ ` / `| `) safely wrapped inside width.
 func RenderRailCard(title string, bodyLines []string, width int, railStyle, titleStyle lipgloss.Style, ascii bool) []string {
-	if width <= 0 {
-		return nil
-	}
-	rail := "┃ "
-	if ascii {
-		rail = "| "
-	}
-	rw := ansi.StringWidth(rail)
-	if width <= rw+2 {
-		var fallback []string
-		if title != "" {
-			fallback = append(fallback, WrapStyledLines(title, width, titleStyle)...)
-		}
-		for _, bl := range bodyLines {
-			fallback = append(fallback, ClampLine(bl, width))
-		}
-		return fallback
-	}
-	innerW := width - rw
-	railPrefix := railStyle.Render(rail)
-	var out []string
-	if title != "" {
-		for _, ln := range WrapPlain(title, innerW) {
-			out = append(out, railPrefix+titleStyle.Render(ln))
-		}
-	}
-	for _, bl := range bodyLines {
-		if strings.TrimSpace(bl) == "" {
-			out = append(out, railStyle.Render(strings.TrimRight(rail, " ")))
-			continue
-		}
-		if strings.Contains(bl, "\x1b") {
-			out = append(out, railPrefix+ClampLine(bl, innerW))
-			continue
-		}
-		for _, ln := range WrapPlain(bl, innerW) {
-			out = append(out, railPrefix+ln)
-		}
-	}
-	return out
+	return kit.RenderRailCard(title, bodyLines, width, railStyle, titleStyle, ascii)
 }
 
 // classifyDeltaStyle maps DeltaLineDTO metrics & direction to semantic Positive/Negative/Muted styles.

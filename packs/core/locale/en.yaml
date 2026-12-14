@@ -381,12 +381,22 @@ strings:
     text: "Milestone Guardrails"
   ui.settings.pronoun_policy:
     text: "Chronicle Pronouns"
+  ui.settings.color_mode:
+    text: "Color Palette"
+  ui.settings.color_polarity:
+    text: "Terminal Theme"
+  ui.settings.mouse_enabled:
+    text: "Mouse Capture"
   ui.hud.auto_off:
     text: "[Auto:Off]"
   ui.hud.auto_pause:
     text: "[Auto:Pause]"
   ui.hud.auto_compact:
     text: "[Auto]"
+  ui.hud.auto_on_compact:
+    text: "[Auto+]"
+  ui.hud.auto_off_compact:
+    text: "[Auto-]"
   ui.hud.auto_pause_compact:
     text: "[Auto!]"
   ui.hud.auto_pers:

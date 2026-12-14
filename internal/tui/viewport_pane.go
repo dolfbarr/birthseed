@@ -1,12 +1,9 @@
 package tui
 
 import (
-	"math"
-	"strings"
-
-	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
+
+	"worldline/internal/tui/kit"
 )
 
 // PaneHit describes a clickable line band inside a scrollable pane in pre-scroll content line coordinates.
@@ -18,12 +15,7 @@ type PaneHit struct {
 }
 
 // PaneRect records the screen-space bounds of a scrollable pane for pointer-targeted wheel scrolling.
-type PaneRect struct {
-	ID        string
-	X1, Y1    int
-	X2, Y2    int
-	MaxOffset int
-}
+type PaneRect = kit.PaneRect
 
 // ScrollablePane configures a vertical viewport-backed pane with optional minimal scroll rail and hit-box translation.
 type ScrollablePane struct {
@@ -36,105 +28,86 @@ type ScrollablePane struct {
 	ShowRail bool
 }
 
-// RenderScrollablePane renders p through bubbles/viewport, appends a minimal 1-cell scroll rail when overflowing,
-// and translates visible PaneHit entries to pane-relative clickRegion coordinates.
-func RenderScrollablePane(p ScrollablePane, th Theme) (rendered string, relHits []clickRegion, maxOffset int, actualOffset int) {
-	if p.Width <= 0 || p.Height <= 0 {
-		return "", nil, 0, 0
-	}
-	totalLines := len(p.Lines)
-	maxOffset = maxInt(totalLines-p.Height, 0)
-	actualOffset = clampInt(p.Offset, 0, maxOffset)
-
-	showRail := maxOffset > 0 && p.ShowRail && p.Width >= 6
-	contentW := p.Width
-	if showRail {
-		contentW = p.Width - 1
-	}
-
-	clamped := make([]string, totalLines)
-	for i, ln := range p.Lines {
-		clamped[i] = ClampLine(ln, contentW)
-	}
-
-	vp := viewport.New(contentW, p.Height)
-	vp.SetContent(strings.Join(clamped, "\n"))
-	vp.SetYOffset(actualOffset)
-	viewLines := strings.Split(vp.View(), "\n")
-	for len(viewLines) < p.Height {
-		viewLines = append(viewLines, "")
-	}
-	if len(viewLines) > p.Height {
-		viewLines = viewLines[:p.Height]
-	}
-
-	if showRail {
-		thumbH := maxInt(int(math.Round(float64(p.Height*p.Height)/float64(maxInt(totalLines, 1)))), 1)
-		if thumbH > p.Height {
-			thumbH = p.Height
-		}
-		thumbTop := 0
-		if maxOffset > 0 && p.Height > thumbH {
-			thumbTop = int(math.Round(float64(actualOffset) * float64(p.Height-thumbH) / float64(maxOffset)))
-		}
-		trackChar := "│"
-		thumbChar := "┃"
-		if th.ASCII {
-			trackChar = "|"
-			thumbChar = "#"
-		}
-		trackStr := th.ScrollRail.Render(trackChar)
-		thumbStr := th.ScrollThumb.Render(thumbChar)
-		for r := 0; r < p.Height; r++ {
-			glyph := trackStr
-			if r >= thumbTop && r < thumbTop+thumbH {
-				glyph = thumbStr
-			}
-			viewLines[r] = padRightExact(viewLines[r], contentW) + glyph
-		}
-	} else {
-		for r := 0; r < p.Height; r++ {
-			if ansi.StringWidth(viewLines[r]) > contentW {
-				viewLines[r] = ClampLine(viewLines[r], contentW)
-			}
-		}
-	}
-
-	for _, h := range p.Hits {
-		if h.Target == nil {
-			continue
-		}
-		if h.LineIdx < actualOffset || h.LineIdx >= actualOffset+p.Height {
-			continue
-		}
-		relY := h.LineIdx - actualOffset
-		x1 := clampInt(h.X1, 0, maxInt(contentW-1, 0))
-		x2 := h.X2
-		if x2 <= 0 || x2 >= contentW {
-			x2 = maxInt(contentW-1, 0)
-		}
-		x2 = clampInt(x2, x1, maxInt(contentW-1, 0))
-		relHits = append(relHits, clickRegion{
-			X1:     x1,
-			Y1:     relY,
-			X2:     x2,
-			Y2:     relY,
-			Action: h.Target,
-		})
-	}
-
-	return strings.Join(viewLines, "\n"), relHits, maxOffset, actualOffset
+var basePaneAllowlist = map[string]bool{
+	"desk_char":        true,
+	"desk_story":       true,
+	"desk_news":        true,
+	"career_profile":   true,
+	"biz_owned":        true,
+	"biz_launch":       true,
+	"markets_equities": true,
+	"markets_bonds":    true,
+	"easy_portfolio":   true,
+	"easy_funds":       true,
+	"items_owned":      true,
+	"items_catalog":    true,
+	"cashflow_in":      true,
+	"cashflow_out":     true,
+	"social_contacts":  true,
+	"world_cities":     true,
+	"world_macro":      true,
+	"inspect_drawer":   true,
 }
 
-func padRightExact(s string, width int) string {
-	w := ansi.StringWidth(s)
-	if w > width {
-		return ClampLine(s, width)
+// RenderScrollablePane renders p through kit.RenderScrollablePane and translates hits into clickRegion coordinates.
+func RenderScrollablePane(p ScrollablePane, th Theme) (rendered string, relHits []clickRegion, maxOffset int, actualOffset int) {
+	kHits := make([]kit.PaneHit, len(p.Hits))
+	for i, h := range p.Hits {
+		tgt := h.Target
+		kHits[i] = kit.PaneHit{
+			LineIdx: h.LineIdx,
+			X1:      h.X1,
+			X2:      h.X2,
+			Target: func() tea.Cmd {
+				if tgt == nil {
+					return nil
+				}
+				return tgt(nil)
+			},
+		}
 	}
-	if w < width {
-		return s + strings.Repeat(" ", width-w)
+	rendered, hitRegs, maxOffset, actualOffset := kit.RenderScrollablePane(kit.ScrollablePane{
+		ID:       p.ID,
+		Width:    p.Width,
+		Height:   p.Height,
+		Lines:    p.Lines,
+		Hits:     kHits,
+		Offset:   p.Offset,
+		ShowRail: p.ShowRail,
+	}, th)
+
+	// Re-bind Model-taking callbacks using original p.Hits indices where lines match visible window.
+	if len(hitRegs) > 0 {
+		relHits = make([]clickRegion, 0, len(hitRegs))
+		vi := 0
+		for _, h := range p.Hits {
+			if h.Target == nil {
+				continue
+			}
+			if h.LineIdx < actualOffset || h.LineIdx >= actualOffset+p.Height {
+				continue
+			}
+			if vi < len(hitRegs) {
+				hr := hitRegs[vi]
+				vi++
+				relHits = append(relHits, clickRegion{
+					X1:     hr.X1,
+					Y1:     hr.Y1,
+					X2:     hr.X2,
+					Y2:     hr.Y2,
+					Action: h.Target,
+				})
+			}
+		}
 	}
-	return s
+	return rendered, relHits, maxOffset, actualOffset
+}
+
+func (m *Model) ensureTracker() *kit.ScrollTracker {
+	if m.scrollTracker == nil {
+		m.scrollTracker = kit.NewScrollTracker()
+	}
+	return m.scrollTracker
 }
 
 func (m *Model) paneOffset(id string) int {
@@ -155,6 +128,7 @@ func (m *Model) setPaneOffset(id string, off int) {
 		off = 0
 	}
 	m.PaneScroll[id] = off
+	m.ensureTracker().SetOffset(id, off)
 }
 
 func (m *Model) scrollPane(id string, delta, maxOffset int) int {
@@ -167,13 +141,33 @@ func (m *Model) scrollPane(id string, delta, maxOffset int) int {
 	return next
 }
 
+func (m *Model) ensureCursorVisible(id string, cursor, targetStart, targetEnd, viewH int) int {
+	st := m.ensureTracker()
+	st.SetOffset(id, m.paneOffset(id))
+	next := st.EnsureCursorVisible(id, cursor, targetStart, targetEnd, viewH)
+	m.setPaneOffset(id, next)
+	return next
+}
+
 func (m *Model) resetModalPaneScrolls() {
-	if m.PaneScroll == nil {
-		return
+	m.ensureTracker().ResetExcept(basePaneAllowlist)
+	for id := range m.PaneScroll {
+		if !basePaneAllowlist[id] {
+			delete(m.PaneScroll, id)
+		}
 	}
-	for _, id := range []string{"preview_body", "edu_body", "journal_graph_events", "timeline_diff", "life_dossier", "inspect_drawer"} {
-		delete(m.PaneScroll, id)
+	for id := range m.paneMaxOffsets {
+		if !basePaneAllowlist[id] && !startsWith(id, "__cur_") {
+			delete(m.paneMaxOffsets, id)
+		}
+		if id == "__cur_bond" || id == "__cur_end_heir" || startsWith(id, "__cur_modal_") {
+			delete(m.paneMaxOffsets, id)
+		}
 	}
+}
+
+func startsWith(s, prefix string) bool {
+	return len(s) >= len(prefix) && s[:len(prefix)] == prefix
 }
 
 func (m *Model) registerPaneHits(originX, originY int, relHits []clickRegion) {
@@ -198,6 +192,7 @@ func (m *Model) registerPaneRect(id string, x1, y1, x2, y2, maxOffset int) {
 		Y2:        y2,
 		MaxOffset: maxInt(maxOffset, 0),
 	})
+	m.ensureTracker().RegisterRect(id, x1, y1, x2, y2, maxOffset)
 }
 
 func (m *Model) maxOffsetForPane(id string) int {

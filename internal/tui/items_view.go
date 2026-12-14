@@ -238,7 +238,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	if selectedCanBuy {
 		addBtn(buyBtn, m.Theme.Positive, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey("b"); return cmd })
 	} else {
-		addBtn(buyBtn, m.Theme.Locked, nil)
+		addBtn(disabledBtnLabel(buyBtn), m.Theme.Locked, nil)
 	}
 	addBtn(aisleBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey("a"); return cmd })
 	if selectedCanLoan || m.ItemFinanceAuto {
@@ -516,24 +516,20 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		return append([]string{titleLine}, strings.Split(rendered, "\n")...), relHits, maxOff
 	}
 
-	type rowHit struct {
-		relY int
-		idx  int
-	}
 	type pillHit struct {
 		x1, x2 int
 		relY   int
 		aisle  string
 	}
-	var catHits []rowHit
 	var aisleHits []pillHit
-	buildCatalog := func(innerW, innerH int) []string {
+	buildCatalog := func(innerW, innerH int) ([]string, []clickRegion, int, int, int) {
+		aisleHits = aisleHits[:0]
 		m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor, 0, maxInt(len(catalog)-1, 0))
 		catPos := ""
 		if len(catalog) > 0 {
 			catPos = fmt.Sprintf(" %d/%d", m.ItemCatalogCursor+1, len(catalog))
 		}
-		lines := []string{
+		headerLines := []string{
 			m.Theme.PanelTitle.Render(TruncateTail(fmt.Sprintf("%s%s (%s: %s)",
 				m.tr("ui.items.store_title"), catPos,
 				pickLang(ru, "Cash", "Деньги"),
@@ -551,23 +547,23 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			}
 			tw := ansi.StringWidth(tag)
 			if px > 0 && px+1+tw > innerW {
-				lines = append(lines, ClampLine(strings.Join(pills, " "), innerW))
+				headerLines = append(headerLines, ClampLine(strings.Join(pills, " "), innerW))
 				pills = pills[:0]
 				px = 0
 			}
-			st := m.Theme.PillMuted
+			st := m.Theme.Muted
 			if a == m.ItemAisleFilter {
 				st = m.Theme.Selected
 			}
 			pills = append(pills, st.Render(tag))
 			startX := px
 			aisleHits = append(aisleHits, pillHit{
-				x1: startX, x2: minInt(startX+tw-1, innerW-1), relY: len(lines), aisle: a,
+				x1: startX, x2: minInt(startX+tw-1, innerW-1), relY: len(headerLines), aisle: a,
 			})
 			px += tw + 1
 		}
 		if len(pills) > 0 {
-			lines = append(lines, ClampLine(strings.Join(pills, " "), innerW))
+			headerLines = append(headerLines, ClampLine(strings.Join(pills, " "), innerW))
 		}
 
 		detailLines := []string{}
@@ -611,58 +607,43 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			}
 			detailLines = append([]string{m.Theme.RuleLine(innerW)}, card...)
 		}
-		listBudget := maxInt(innerH-len(detailLines), 4)
-
-		maxVisibleItems := maxInt((listBudget-2)/2, 1)
-		startIdx := 0
-		if len(catalog) > maxVisibleItems {
-			startIdx = m.ItemCatalogCursor - maxVisibleItems/2
-			if startIdx < 0 {
-				startIdx = 0
-			}
-			if startIdx+maxVisibleItems > len(catalog) {
-				startIdx = len(catalog) - maxVisibleItems
-			}
-		}
-		for i := startIdx; i < len(catalog); i++ {
-			c := catalog[i]
-			if len(lines) >= listBudget {
-				break
-			}
-			prefix := "  "
-			if (m.ItemsFocusCatalog || len(items.OwnedItems)+len(items.OwnedProperties) == 0) && i == m.ItemCatalogCursor {
-				prefix = "> "
-			}
-			statusMark := ""
-			reqCash := c.PriceLocal
-			if c.CanAutoFinance && m.ItemFinanceAuto {
-				reqCash, _ = kernel.MulDiv(c.PriceLocal, 20, 100)
-			}
-			canBuy := !c.AlreadyOwned && !c.EligibilityBlocked && items.CashLocal >= reqCash
-			switch {
-			case c.AlreadyOwned:
-				statusMark = " " + m.tr("ui.badge.owned")
-			case c.EligibilityBlocked:
-				statusMark = " " + m.tr("ui.badge.locked")
-			case items.CashLocal < reqCash:
-				statusMark = pickLang(ru, " [Need cash]", " [Нет средств]")
-			}
-			left := fmt.Sprintf("%s%s", prefix, c.Name)
-			right := c.PriceText + statusMark
-			row := FitWidth(joinLeftRightOpt(left, right, innerW, m.Theme.ASCII), innerW)
-			catHits = append(catHits, rowHit{relY: len(lines), idx: i})
-			if (m.ItemsFocusCatalog || len(items.OwnedItems)+len(items.OwnedProperties) == 0) && i == m.ItemCatalogCursor {
-				if canBuy {
-					lines = append(lines, m.Theme.Selected.Render(row))
-				} else {
-					lines = append(lines, m.Theme.Locked.Render(row))
+		listH := maxInt(innerH-len(headerLines)-len(detailLines), 1)
+		buildCatBody := func(w int) ([]string, []PaneHit, []int, []int) {
+			var b []string
+			var hits []PaneHit
+			starts := make([]int, len(catalog))
+			ends := make([]int, len(catalog))
+			isFocused := m.ItemsFocusCatalog || len(items.OwnedItems)+len(items.OwnedProperties) == 0
+			for i, c := range catalog {
+				starts[i] = len(b)
+				prefix := "  "
+				if isFocused && i == m.ItemCatalogCursor {
+					prefix = "> "
 				}
-			} else if canBuy {
-				lines = append(lines, m.Theme.Value.Render(row))
-			} else {
-				lines = append(lines, m.Theme.Locked.Render(row))
-			}
-			if len(lines) < listBudget {
+				statusMark := ""
+				reqCash := c.PriceLocal
+				if c.CanAutoFinance && m.ItemFinanceAuto {
+					reqCash, _ = kernel.MulDiv(c.PriceLocal, 20, 100)
+				}
+				canBuy := !c.AlreadyOwned && !c.EligibilityBlocked && items.CashLocal >= reqCash
+				switch {
+				case c.AlreadyOwned:
+					statusMark = " " + m.tr("ui.badge.owned")
+				case c.EligibilityBlocked:
+					statusMark = " " + m.tr("ui.badge.locked")
+				case items.CashLocal < reqCash:
+					statusMark = pickLang(ru, " [Need cash]", " [Нет средств]")
+				}
+				left := fmt.Sprintf("%s%s", prefix, c.Name)
+				right := c.PriceText + statusMark
+				row := FitWidth(m.Theme.JoinLeftRight(left, right, w), w)
+				rowStyle := m.Theme.Locked
+				if isFocused && i == m.ItemCatalogCursor {
+					rowStyle = m.Theme.Selected
+				} else if canBuy {
+					rowStyle = m.Theme.Value
+				}
+				b = append(b, rowStyle.Render(row))
 				sub := c.BonusesText
 				if c.EligibilityBlocked && c.EligibilityReason != "" {
 					sub = c.EligibilityReason
@@ -673,17 +654,51 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 					sub += m.tr("ui.items.upkeep_label") + " " + c.UpkeepText
 				}
 				if sub != "" {
-					lines = append(lines, m.Theme.Muted.Render(FitWidth("    "+sub, innerW)))
+					b = append(b, m.Theme.Muted.Render(FitWidth("    "+sub, w)))
+				}
+				ends[i] = len(b) - 1
+				idxCopy := i
+				for ly := starts[i]; ly <= ends[i]; ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly, X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd {
+							mod.ItemsFocusCatalog = true
+							mod.ItemCatalogCursor = idxCopy
+							_, cmd := mod.handleItemsKey("b")
+							return cmd
+						},
+					})
 				}
 			}
+			return b, hits, starts, ends
 		}
+
+		catLines, catPaneHits, starts, ends := buildCatBody(innerW)
+		if len(catLines) > listH && innerW >= 8 {
+			catLines, catPaneHits, starts, ends = buildCatBody(innerW - 1)
+		}
+		catOff := m.paneOffset("items_catalog")
+		if len(catalog) > 0 && listH > 0 {
+			catOff = m.ensureCursorVisible("items_catalog", m.ItemCatalogCursor, starts[m.ItemCatalogCursor], ends[m.ItemCatalogCursor], listH)
+		}
+		rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+			ID:       "items_catalog",
+			Width:    innerW,
+			Height:   listH,
+			Lines:    catLines,
+			Hits:     catPaneHits,
+			Offset:   catOff,
+			ShowRail: true,
+		}, m.Theme)
+		m.setPaneOffset("items_catalog", actOff)
+
+		lines := make([]string, 0, innerH)
+		lines = append(lines, headerLines...)
+		lines = append(lines, strings.Split(rendered, "\n")...)
 		if len(detailLines) > 0 {
-			for len(lines) < listBudget {
-				lines = append(lines, "")
-			}
 			lines = append(lines, detailLines...)
 		}
-		return lines
+		return lines, relHits, maxOff, len(headerLines), listH
 	}
 
 	if compact {
@@ -693,7 +708,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		oH := maxInt(topH-2, 3)
 		cH := maxInt(botH-2, 3)
 		oLines, oRelHits, oMaxOff := buildOwned(innerW, oH)
-		cLines := buildCatalog(innerW, cH)
+		cLines, cRelHits, cMaxOff, cHdrN, cListH := buildCatalog(innerW, cH)
 		m.registerPaneHits(2, topY+3, oRelHits)
 		m.registerPaneRect("items_owned", 2, topY+3, width-3, topY+1+oH, oMaxOff)
 		for _, ph := range aisleHits {
@@ -706,16 +721,9 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				return nil
 			})
 		}
-		for _, ch := range catHits {
-			idx := ch.idx
-			y := topY + 1 + topH + 1 + ch.relY
-			m.addHit(2, y, width-3, y, func(mod *Model) tea.Cmd {
-				mod.ItemsFocusCatalog = true
-				mod.ItemCatalogCursor = idx
-				_, cmd := mod.handleItemsKey("b")
-				return cmd
-			})
-		}
+		catOriginY := topY + 1 + topH + 1 + cHdrN
+		m.registerPaneHits(2, catOriginY, cRelHits)
+		m.registerPaneRect("items_catalog", 2, catOriginY, width-3, catOriginY+cListH-1, cMaxOff)
 		topBox := m.Theme.PanelBox.Width(width - 2).Height(oH).Render(strings.Join(oLines, "\n"))
 		botBox := m.Theme.PanelBox.Width(width - 2).Height(cH).Render(strings.Join(cLines, "\n"))
 		return hint + "\n" + topBox + "\n" + botBox
@@ -725,7 +733,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	rightW := width - leftW - 1
 	innerH := maxInt(panelH-2, 4)
 	oLines, oRelHits, oMaxOff := buildOwned(leftW-4, innerH)
-	cLines := buildCatalog(rightW-4, innerH)
+	cLines, cRelHits, cMaxOff, cHdrN, cListH := buildCatalog(rightW-4, innerH)
 	m.registerPaneHits(2, topY+3, oRelHits)
 	m.registerPaneRect("items_owned", 2, topY+3, leftW-3, topY+1+innerH, oMaxOff)
 	for _, ph := range aisleHits {
@@ -738,16 +746,9 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 			return nil
 		})
 	}
-	for _, ch := range catHits {
-		idx := ch.idx
-		y := topY + 2 + ch.relY
-		m.addHit(leftW+3, y, width-3, y, func(mod *Model) tea.Cmd {
-			mod.ItemsFocusCatalog = true
-			mod.ItemCatalogCursor = idx
-			_, cmd := mod.handleItemsKey("b")
-			return cmd
-		})
-	}
+	catOriginY := topY + 2 + cHdrN
+	m.registerPaneHits(leftW+3, catOriginY, cRelHits)
+	m.registerPaneRect("items_catalog", leftW+3, catOriginY, width-3, catOriginY+cListH-1, cMaxOff)
 	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(oLines, "\n"))
 	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(cLines, "\n"))
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
@@ -867,13 +868,9 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 			body, hits, fundStartLines = buildBody(innerW - 1)
 		}
 		reqOff := m.paneOffset("easy_funds")
-		if len(fundStartLines) > 0 {
+		if len(fundStartLines) > 0 && bodyH > 1 {
 			tl := fundStartLines[m.EasyMarketCursor]
-			if tl < reqOff {
-				reqOff = tl
-			} else if tl+1 >= reqOff+bodyH {
-				reqOff = maxInt(tl+2-bodyH, 0)
-			}
+			reqOff = m.ensureCursorVisible("easy_funds", m.EasyMarketCursor, tl, tl+1, bodyH)
 		}
 		rendered, relHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
 			ID:       "easy_funds",

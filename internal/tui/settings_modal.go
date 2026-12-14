@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
 	"worldline/internal/config"
@@ -13,9 +12,10 @@ import (
 	"worldline/internal/i18n"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
+	"worldline/internal/tui/kit"
 )
 
-const settingsRowCount = 14
+const settingsRowCount = 17
 
 // OpenSettingsModal opens the persistent Settings modal ([F2]) from either the Launch Screen or active gameplay.
 func (m *Model) OpenSettingsModal() {
@@ -51,6 +51,9 @@ func (m *Model) buildConfigSnapshot() config.Config {
 		AutopilotMilestoneMode: m.AutopilotMilestoneMode,
 		AutopilotMilestones:    m.AutopilotMilestones,
 		PronounPolicy:          m.PronounPolicy,
+		ColorMode:              string(m.ColorMode),
+		ColorPolarity:          string(m.ColorPolarity),
+		MouseEnabled:           m.MouseEnabled,
 	}.Normalized()
 }
 
@@ -68,7 +71,15 @@ func (m *Model) applyConfigToSession(cfg config.Config) {
 		m.IconMode = IconUnicode
 	}
 	m.Icons = IconsFor(m.IconMode)
-	m.Theme = NewTheme(m.IconMode == IconASCII, m.ForceColorUnicode)
+	m.ColorMode = kit.NormalizeColorMode(cfg.ColorMode)
+	m.ColorPolarity = kit.NormalizeColorPolarity(cfg.ColorPolarity)
+	m.MouseEnabled = cfg.MouseEnabled
+	m.Theme = NewThemeWithOptions(ThemeOptions{
+		ASCII:             m.IconMode == IconASCII,
+		ForceColorUnicode: m.ForceColorUnicode,
+		ColorMode:         m.ColorMode,
+		Polarity:          m.ColorPolarity,
+	})
 	m.StorytellerPreset = cfg.StorytellerPreset
 	m.DefaultBirthRegion = cfg.DefaultBirthRegion
 	m.LaunchBirthRegion = cfg.DefaultBirthRegion
@@ -114,7 +125,7 @@ func cycleOptionIndex(list []string, cur string, delta int) string {
 	return list[next]
 }
 
-func (m *Model) cycleSettingRow(row, delta int) {
+func (m *Model) cycleSettingRow(row, delta int) tea.Cmd {
 	cfg := m.buildConfigSnapshot()
 	switch row {
 	case 0: // Language
@@ -159,10 +170,23 @@ func (m *Model) cycleSettingRow(row, delta int) {
 		cfg.AutopilotMilestones = config.AutopilotMilestonesForMode(nextMode)
 	case 13: // Chronicle Pronouns policy
 		cfg.PronounPolicy = cycleOptionIndex(config.PronounPolicyOptions(), cfg.PronounPolicy, delta)
+	case 14: // Color & Contrast Palette Mode
+		cfg.ColorMode = cycleOptionIndex(config.ColorModeOptions(), cfg.ColorMode, delta)
+	case 15: // Terminal Polarity
+		cfg.ColorPolarity = cycleOptionIndex(config.ColorPolarityOptions(), cfg.ColorPolarity, delta)
+	case 16: // Mouse Capture
+		cfg.MouseEnabled = !cfg.MouseEnabled
 	}
 	m.applyConfigToSession(cfg)
 	m.SettingsDirty = true
 	m.SettingsNotice = ""
+	if row == 16 {
+		if m.MouseEnabled {
+			return tea.EnableMouseCellMotion
+		}
+		return tea.DisableMouse
+	}
+	return nil
 }
 
 func (m *Model) saveSettingsToDisk() {
@@ -190,8 +214,7 @@ func (m *Model) handleSettingsModalKey(key string) (tea.Model, tea.Cmd) {
 		m.Quitting = true
 		return m, tea.Quit
 	case "esc", "f2":
-		m.ShowSettings = false
-		return m, m.maybeResumeAutoPlay()
+		return m, m.closeModal("settings")
 	case "up":
 		m.SettingsCursor = (m.SettingsCursor - 1 + settingsRowCount) % settingsRowCount
 		return m, nil
@@ -199,8 +222,7 @@ func (m *Model) handleSettingsModalKey(key string) (tea.Model, tea.Cmd) {
 		m.SettingsCursor = (m.SettingsCursor + 1) % settingsRowCount
 		return m, nil
 	case "left":
-		m.cycleSettingRow(m.SettingsCursor, -1)
-		return m, nil
+		return m, m.cycleSettingRow(m.SettingsCursor, -1)
 	case "m":
 		if m.SettingsCursor == 12 {
 			m.OpenAutopilotModal()
@@ -211,15 +233,21 @@ func (m *Model) handleSettingsModalKey(key string) (tea.Model, tea.Cmd) {
 			m.OpenAutopilotModal()
 			return m, nil
 		}
-		m.cycleSettingRow(m.SettingsCursor, +1)
-		return m, nil
+		return m, m.cycleSettingRow(m.SettingsCursor, +1)
 	case "s":
 		m.saveSettingsToDisk()
 		return m, nil
 	case "r":
+		prevMouse := m.MouseEnabled
 		m.applyConfigToSession(config.Default())
 		m.SettingsDirty = true
 		m.SettingsNotice = pickLang(ru, "Defaults restored. Press [S] to save.", "Сброшено по умолчанию. Нажмите [S] для сохранения.")
+		if prevMouse != m.MouseEnabled {
+			if m.MouseEnabled {
+				return m, tea.EnableMouseCellMotion
+			}
+			return m, tea.DisableMouse
+		}
 		return m, nil
 	default:
 		return m, nil
@@ -243,8 +271,14 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 	}
 
 	unitsVal := pickLang(ru, "Metric (m², km, kg, °C)", "Метрические (м², км, кг, °C)")
+	if m.Theme.ASCII {
+		unitsVal = pickLang(ru, "Metric (m2, km, kg, C)", "Метрические (м2, км, кг, C)")
+	}
 	if cfg.MeasurementUnits == i18n.UnitsImperial {
 		unitsVal = pickLang(ru, "Imperial (sq ft, mi, lb, °F)", "Имперские (кв. фт, мили, фунты, °F)")
+		if m.Theme.ASCII {
+			unitsVal = pickLang(ru, "Imperial (sq ft, mi, lb, F)", "Имперские (кв. фт, мили, фунты, F)")
+		}
 	}
 
 	styleVal := IconModeLabel(m.IconMode, ru)
@@ -300,6 +334,31 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 		pronounVal = pickLang(ru, "Historical Per-Tick", "По эпохам")
 	}
 
+	var colorModeVal string
+	switch kit.NormalizeColorMode(cfg.ColorMode) {
+	case kit.ColorModeOkabeIto:
+		colorModeVal = pickLang(ru, "Okabe-Ito (Colorblind)", "Окабе-Ито (дальтонизм)")
+	case kit.ColorModeHighContrast:
+		colorModeVal = pickLang(ru, "High Contrast", "Высокий контраст")
+	case kit.ColorModeDefault:
+		colorModeVal = pickLang(ru, "Default", "Стандартная")
+	}
+
+	var polarityVal string
+	switch kit.NormalizeColorPolarity(cfg.ColorPolarity) {
+	case kit.PolarityDark:
+		polarityVal = pickLang(ru, "Dark", "Тёмная")
+	case kit.PolarityLight:
+		polarityVal = pickLang(ru, "Light", "Светлая")
+	case kit.PolarityAuto:
+		polarityVal = pickLang(ru, "Auto", "Авто")
+	}
+
+	mouseVal := pickLang(ru, "Off", "Выкл.")
+	if cfg.MouseEnabled {
+		mouseVal = pickLang(ru, "On", "Вкл.")
+	}
+
 	return [settingsRowCount]struct{ label, value string }{
 		{m.tr("ui.settings.language"), langVal},
 		{m.tr("ui.settings.currency"), ccyVal},
@@ -315,6 +374,9 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 		{m.tr("ui.settings.autopilot_preset"), presetVal},
 		{m.tr("ui.settings.autopilot_milestones"), msModeVal},
 		{m.tr("ui.settings.pronoun_policy"), pronounVal},
+		{m.tr("ui.settings.color_mode"), colorModeVal},
+		{m.tr("ui.settings.color_polarity"), polarityVal},
+		{m.tr("ui.settings.mouse_enabled"), mouseVal},
 	}
 }
 
@@ -322,15 +384,8 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 func (m *Model) RenderSettingsModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	compact := height <= 25 || width < 92
-
-	boxW := minInt(width-4, 86)
-	padV, padX := 1, 2
-	if compact {
-		boxW = minInt(width-2, 76)
-		padV, padX = 0, 2
-	}
-	innerW := maxInt(boxW-2-2*padX, 40)
+	fm := kit.ComputeModalFrame(width, height, 86, 76)
+	innerW := fm.InnerW
 
 	cfg := m.buildConfigSnapshot()
 	rows := m.settingsDisplayValues(cfg)
@@ -348,72 +403,63 @@ func (m *Model) RenderSettingsModal(width, height int) string {
 	}
 	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 	lines := []string{
-		joinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.settings.title")+dirtyMark), m.Theme.Muted.Render(closeBtn), innerW),
+		m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.settings.title")+dirtyMark), m.Theme.Muted.Render(closeBtn), innerW),
 		m.Theme.RuleLine(innerW),
 	}
 	closeW := ansi.StringWidth(closeBtn)
 	hits = append(hits, hitSpec{
 		relX: maxInt(innerW-closeW, 0), relY: 0, w: closeW,
 		cb: func(mod *Model) tea.Cmd {
-			mod.ShowSettings = false
-			return nil
+			return mod.closeModal("settings")
 		},
 	})
 
-	startIdx, endIdx := 0, settingsRowCount
-	if compact {
-		const maxVisible = 9
-		if m.SettingsCursor < m.SettingsScroll {
-			m.SettingsScroll = m.SettingsCursor
-		} else if m.SettingsCursor >= m.SettingsScroll+maxVisible {
-			m.SettingsScroll = m.SettingsCursor - maxVisible + 1
-		}
-		m.SettingsScroll = clampInt(m.SettingsScroll, 0, settingsRowCount-maxVisible)
-		startIdx = m.SettingsScroll
-		endIdx = minInt(startIdx+maxVisible, settingsRowCount)
-		scrollMark := ""
-		if startIdx > 0 {
-			scrollMark += "▲"
-		}
-		if endIdx < settingsRowCount {
-			scrollMark += "▼"
-		}
-		if scrollMark != "" {
-			lines[0] = joinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.settings.title")+dirtyMark+" "+scrollMark), m.Theme.Muted.Render(closeBtn), innerW)
-		}
+	rowsH := clampInt(fm.MaxBodyH-7, 4, settingsRowCount)
+	rowContentW := innerW
+	if settingsRowCount > rowsH && innerW >= 6 {
+		rowContentW = innerW - 1
 	}
+	labelColW := minInt(rowContentW*42/100, 30)
+	valColW := maxInt(rowContentW-labelColW-2, 20)
 
-	labelColW := minInt(innerW*42/100, 30)
-	valColW := maxInt(innerW-labelColW-2, 20)
-	for i := startIdx; i < endIdx; i++ {
+	rowLines := make([]string, settingsRowCount)
+	rowHits := make([]PaneHit, settingsRowCount)
+	for i := 0; i < settingsRowCount; i++ {
 		r := rows[i]
-		relY := len(lines)
-		prefix := "  "
-		if i == m.SettingsCursor {
-			prefix = "> "
-		}
-		left := FitWidth(prefix+r.label, labelColW)
-		right := FitWidth("< "+r.value+" >", valColW)
-		rowStr := FitWidth(left+"  "+right, innerW)
-		if i == m.SettingsCursor {
-			lines = append(lines, m.Theme.Selected.Render(rowStr))
-		} else {
-			lines = append(lines, m.Theme.Label.Render(left)+"  "+m.Theme.Value.Render(right))
-		}
+		rowLines[i] = kit.RenderSettingRow(kit.SettingRowSpec{
+			Label:    r.label,
+			Value:    r.value,
+			Selected: i == m.SettingsCursor,
+			Kind:     kit.SettingCycle,
+		}, labelColW, valColW, rowContentW, m.Theme)
 		idxCopy := i
-		hits = append(hits, hitSpec{
-			relX: 0, relY: relY, w: innerW,
-			cb: func(mod *Model) tea.Cmd {
+		rowHits[i] = PaneHit{
+			LineIdx: i, X1: 0, X2: rowContentW - 1,
+			Target: func(mod *Model) tea.Cmd {
 				mod.SettingsCursor = idxCopy
 				if idxCopy == 12 {
 					mod.OpenAutopilotModal()
 					return nil
 				}
-				mod.cycleSettingRow(idxCopy, +1)
-				return nil
+				return mod.cycleSettingRow(idxCopy, +1)
 			},
-		})
+		}
 	}
+
+	rowsOff := m.ensureCursorVisible("settings_rows", m.SettingsCursor, m.SettingsCursor, m.SettingsCursor, rowsH)
+	rowsRelY := len(lines)
+	rowsRendered, relRowHits, rowsMaxOff, rowsActOff := RenderScrollablePane(ScrollablePane{
+		ID:       "settings_rows",
+		Width:    innerW,
+		Height:   rowsH,
+		Lines:    rowLines,
+		Hits:     rowHits,
+		Offset:   rowsOff,
+		ShowRail: true,
+	}, m.Theme)
+	m.setPaneOffset("settings_rows", rowsActOff)
+	m.SettingsScroll = rowsActOff
+	lines = append(lines, strings.Split(rowsRendered, "\n")...)
 
 	// Live FX spot rate readout for active display currency.
 	fxHint := ""
@@ -422,7 +468,7 @@ func (m *Model) RenderSettingsModal(width, height int) string {
 	}
 	lines = append(lines,
 		m.Theme.RuleLine(innerW),
-		m.Theme.Badge.Render(FitWidth(pickLang(ru, "FX Rate: ", "Курс валюты: ")+fxHint, innerW)),
+		m.Theme.Badge.Render(m.Theme.FitWidth(pickLang(ru, "FX Rate: ", "Курс валюты: ")+fxHint, innerW)),
 	)
 
 	cfgLine := m.ConfigPath
@@ -431,17 +477,16 @@ func (m *Model) RenderSettingsModal(width, height int) string {
 	} else {
 		cfgLine = pickLang(ru, "Config: ", "Файл: ") + cfgLine
 	}
-	if m.SettingsNotice != "" {
-		lines = append(lines, m.Theme.Warning.Render(FitWidth(m.SettingsNotice, innerW)))
-	} else {
-		lines = append(lines, m.Theme.Muted.Render(FitWidth(cfgLine, innerW)))
+	lines = append(lines, m.Theme.Muted.Render(m.Theme.FitWidth(cfgLine, innerW)))
+	if toast := m.noticeToast(m.SettingsNotice); !toast.IsEmpty() {
+		lines = append(lines, kit.RenderToastBanner(toast, innerW, m.Theme))
 	}
 
 	saveBtn := m.tr("ui.settings.save_btn")
 	resetBtn := m.tr("ui.settings.reset_btn")
 	btnRelY := len(lines)
 	btnLeft := m.Theme.Positive.Render(saveBtn) + "  " + m.Theme.Warning.Render(resetBtn)
-	lines = append(lines, joinLeftRight(btnLeft, m.Theme.Footer.Render(pickLang(ru, "[←/→] Change", "[←/→] Выбрать")), innerW))
+	lines = append(lines, m.Theme.JoinLeftRight(btnLeft, m.Theme.Footer.Render(pickLang(ru, "[←/→] Change", "[←/→] Выбрать")), innerW))
 	sw := ansi.StringWidth(saveBtn)
 	rw := ansi.StringWidth(resetBtn)
 	hits = append(hits,
@@ -461,20 +506,14 @@ func (m *Model) RenderSettingsModal(width, height int) string {
 		},
 	)
 
-	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
-	modal := modalStyle.Render(strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-
-	modalH := strings.Count(modal, "\n") + 1
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 1 + padX
-	startY := maxInt((height-modalH)/2, 0) + 1 + padV
-
+	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
 	for _, h := range hits {
 		y := startY + h.relY
 		x1 := startX + h.relX
 		x2 := minInt(x1+h.w-1, width-1)
 		m.addHit(x1, y, x2, y, h.cb)
 	}
-	return ClampFrame(placed, width, height)
+	m.registerPaneHits(startX, startY+rowsRelY, relRowHits)
+	m.registerPaneRect("settings_rows", startX, startY+rowsRelY, minInt(startX+innerW-1, width-1), minInt(startY+rowsRelY+rowsH-1, height-1), rowsMaxOff)
+	return m.Theme.ClampFrame(placed, width, height)
 }

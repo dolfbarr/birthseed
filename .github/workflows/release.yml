@@ -83,7 +83,7 @@ jobs:
             dir="dist/worldline_${tag}_linux_${arch}"
             mkdir -p "$dir"
             CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags="-s -w" -o "$dir/worldline" ./cmd/worldline
-            cp README.md CHANGELOG.md "$dir/"
+            cp README.md CHANGELOG.md EULA.txt LICENSE NOTICE THIRD_PARTY_NOTICES.md "$dir/"
             if [ "$arch" = "amd64" ]; then
               actual="$("$dir/worldline" --version)"
               if [ "$actual" != "worldline $version" ]; then
@@ -108,7 +108,7 @@ jobs:
             dir="dist/worldline_${tag}_darwin_${arch}"
             mkdir -p "$dir"
             CGO_ENABLED=0 GOOS=darwin GOARCH="$arch" go build -trimpath -ldflags="-s -w" -o "$dir/worldline" ./cmd/worldline
-            cp README.md CHANGELOG.md "$dir/"
+            cp README.md CHANGELOG.md EULA.txt LICENSE NOTICE THIRD_PARTY_NOTICES.md "$dir/"
             if [ "$arch" = "$native_arch" ]; then
               actual="$("$dir/worldline" --version)"
               if [ "$actual" != "worldline $version" ]; then
@@ -136,7 +136,7 @@ jobs:
             $env:GOARCH = $arch
             go build -trimpath -ldflags="-s -w" -o "$dir\worldline.exe" ./cmd/worldline
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            Copy-Item README.md, CHANGELOG.md -Destination $dir
+            Copy-Item README.md, CHANGELOG.md, EULA.txt, LICENSE, NOTICE, THIRD_PARTY_NOTICES.md -Destination $dir
             if ($arch -eq "amd64") {
               $actual = (& "$dir\worldline.exe" --version).Trim()
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -3,61 +3,100 @@ package tui
 import (
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
+
+	"worldline/internal/tui/kit"
 )
 
 // RenderHelpOverlay renders the bilingual [?] / [F1] help modal centered in the viewport.
 func (m *Model) RenderHelpOverlay(width, height int) string {
-	lines := []string{
-		m.Theme.PanelTitle.Render(m.tr("ui.help.title")),
-		"",
-	}
-	if m.Lang == "ru" {
-		lines = append(lines,
-			"  [Space]      Запустить / поставить время на паузу (авто-ход)",
-			"  [+ / -]      Скорость (1x / 2x / 4x) · [C] Темп (1м/3м/12м) · [.] Ход",
+	m.clearHits()
+	ru := m.Lang == "ru"
+	fm := kit.ComputeModalFrame(width, height, 78, 76)
+	innerW := fm.InnerW
+
+	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	hdrLine := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.help.title")), m.Theme.Muted.Render(closeBtn), innerW)
+
+	var bodySrc []string
+	if ru {
+		bodySrc = []string{
+			"  [Space]      Запуск / пауза времени · [.] Шаг · [+ / -] Скорость · [C] Темп",
 			"  [Мышь]       Клик по кнопкам, вкладкам и строкам · Колёсико — прокрутка",
-			"  [1]..[3]     Разделы: Жизнь / Карьера и финансы / Люди и мир ([Tab] — подразделы)",
-			"  [/, Ctrl+P]  Центр действий (8 категорий, поиск EN/RU)",
-			"  [F2]         Настройки (язык, валюта, единицы, тема, темп, автопилот)",
+			"  [1]..[3]     Разделы · [4] Рынки · [5] Портфель · [6] Бюджет · [Tab] Подразделы",
+			"  [[ / ]]      Фокус панели (PgUp/PgDn) · [X / Backspace] Отмена в очереди",
+			"  [/, Ctrl+P, K] Центр действий · [Ctrl+G] Поиск городов · [Ctrl+A / Alt+A] Авто",
+			"  [F2]         Настройки (язык, валюта, единицы, палитра, тема, мышь)",
 			"  [Tab]        Свернуть активное окно решения в панель возможностей",
-			"  [H / B / L]  Вакансии/Лицензии (Карьера) · [H / U] Жильё/Бюджет · [H] Ребёнок",
-			"  [J / О]      Дневник и график прогресса по периодам жизни",
-			"  [i / Ш]      Открыть или закрыть панель подробностей",
-			"  [L / Ctrl+L] Язык EN <-> RU (на Карьере [L] — лицензии) · [V] Иконки",
-			"  [G / П]      Поиск по всем 1 116 городам мира · [K / D / E] Таймлайны и досье",
-			"  [? / F1]     Открыть или закрыть справку · [Q / Ctrl+C] Выход",
-		)
+			"  [H / B / L]  Вакансии/Лицензии/Жильё · [N] Новости (80x24) · [J] График",
+			"  [i / Ш]      Панель подробностей · [L / Ctrl+L] Язык EN/RU · [V] Иконки",
+			"  [G / K / D / E] Города · Криминал/Таймлайн · Сравнение · Досье",
+			"  [? / F1]     Открыть или закрыть справку · [Q x2 / Ctrl+C] Выход",
+		}
 	} else {
-		lines = append(lines,
-			"  [Space]      Play / Pause automatic time progression",
-			"  [+ / -]      Speed (1x / 2x / 4x) · [C] Turn Cadence (1m/3m/12m) · [.] Step",
-			"  [Mouse]      Click buttons, tabs, rows & choices · Wheel scrolls feeds",
-			"  [1]..[3]     Views: Life / Career & Money / People & World ([Tab] sub-sections)",
-			"  [/, Ctrl+P]  Actions Hub (8 categories, EN/RU fuzzy search)",
-			"  [F2]         Settings (language, currency, units, theme, cadence, autopilot)",
+		bodySrc = []string{
+			"  [Space]      Play / Pause time · [.] Step · [+ / -] Speed (1x/2x/4x) · [C] Cadence",
+			"  [Mouse]      Click buttons, tabs & rows · Wheel scrolls feeds and modals",
+			"  [1]..[3]     Views · [4] Markets · [5] Items · [6] Cashflow · [Tab] Sub-views",
+			"  [[ / ]]      Cycle focused pane (PgUp/PgDn) · [X / Backspace] Cancel Queue item",
+			"  [/, Ctrl+P, K] Actions Hub · [Ctrl+G] Global Search · [Ctrl+A / Alt+A] Autopilot",
+			"  [F2]         Settings (lang, currency, units, color mode, theme, mouse)",
 			"  [Tab]        Minimize active decision modal to the Opportunities Dock",
-			"  [H / B / L]  Jobs & Licenses (Career) · [H] Child (People) / Housing (Cash)",
-			"  [J]          Open Life Journal & Progress Graph",
-			"  [i]          Toggle Details Inspector (also Cyrillic Ш)",
-			"  [L / Ctrl+L] Language EN <-> RU ([L] Licenses on Career) · [V] Icons/Gift/Visas",
-			"  [G]          Search all 1,116 World Cities · [K / D / E] Timelines & Dossier",
-			"  [? / F1]     Toggle Help · [Q / Ctrl+C] Quit",
-		)
+			"  [H / B / L]  Jobs/Licenses/Housing · [N] Compact News toggle · [J] Life Graph",
+			"  [i]          Toggle Details Inspector (also Cyrillic Ш) · [V] Icon Style",
+			"  [L / Ctrl+L] Language EN <-> RU (works in modals via Ctrl+L)",
+			"  [G / K / D / E] Cities (1,116) · Justice/Timelines · Timeline Diff · Dossier",
+			"  [? / F1]     Toggle Help · [Q x2 / Ctrl+C] Quit",
+		}
 	}
 	if m.LogPath != "" {
-		logPrefix := pickLang(m.Lang == "ru", "  Log: ", "  Лог: ")
-		lines = append(lines, "", m.Theme.Muted.Render(logPrefix+m.LogPath))
+		logPrefix := pickLang(ru, "  Log: ", "  Лог: ")
+		bodySrc = append(bodySrc, "", logPrefix+m.LogPath)
 	}
-	lines = append(lines, "", m.Theme.Muted.Render(m.tr("ui.help.footer")))
 
-	boxW := minInt(width-4, 78)
-	if boxW < 40 {
-		boxW = width - 2
+	lineW := maxInt(innerW-1, 16)
+	var bodyLines []string
+	for _, raw := range bodySrc {
+		if raw == "" {
+			bodyLines = append(bodyLines, "")
+			continue
+		}
+		if strings.HasPrefix(raw, "  Log: ") || strings.HasPrefix(raw, "  Лог: ") {
+			bodyLines = append(bodyLines, WrapStyledLines(raw, lineW, m.Theme.Muted)...)
+		} else {
+			bodyLines = append(bodyLines, WrapStyledLines(raw, lineW, m.Theme.Value)...)
+		}
 	}
-	content := strings.Join(lines, "\n")
-	modal := m.Theme.ModalBox.Width(boxW).Render(content)
-	return ClampFrame(lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal), width, height)
+
+	bodyH := clampInt(fm.MaxBodyH-4, 4, maxInt(len(bodyLines), 4))
+	rendered, _, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+		ID:       "help_body",
+		Width:    innerW,
+		Height:   bodyH,
+		Lines:    bodyLines,
+		Offset:   m.paneOffset("help_body"),
+		ShowRail: true,
+	}, m.Theme)
+	m.setPaneOffset("help_body", actOff)
+
+	allLines := []string{
+		hdrLine,
+		m.Theme.RuleLine(innerW),
+	}
+	allLines = append(allLines, strings.Split(rendered, "\n")...)
+	allLines = append(allLines,
+		m.Theme.RuleLine(innerW),
+		m.Theme.Footer.Render(m.Theme.FitWidth(m.tr("ui.help.footer"), innerW)),
+	)
+
+	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(allLines, "\n"), fm, width, height, false, m.Theme)
+	closeW := ansi.StringWidth(closeBtn)
+	m.addHit(startX+maxInt(innerW-closeW, 0), startY, minInt(startX+innerW-1, width-1), startY, func(mod *Model) tea.Cmd {
+		return mod.closeModal("help")
+	})
+	m.registerPaneRect("help_body", startX, startY+2, minInt(startX+innerW-1, width-1), minInt(startY+2+bodyH-1, height-1), maxOff)
+	return m.Theme.ClampFrame(placed, width, height)
 }
 
 func minInt(a, b int) int {

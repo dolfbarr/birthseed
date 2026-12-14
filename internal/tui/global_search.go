@@ -5,16 +5,15 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
+	"worldline/internal/tui/kit"
 )
 
 // OpenGlobalSearch opens the Layer-1 bilingual 1,080-city SimLOD search & promotion overlay.
 func (m *Model) OpenGlobalSearch() {
-	m.pauseForModal()
-	m.ShowGlobalSearch = true
+	m.openModal("global_search")
 	m.GlobalSearchQuery = ""
 	m.GlobalSearchCursor = 0
 }
@@ -27,10 +26,9 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.Quitting = true
 		return m, tea.Quit
 	case tea.KeyEsc:
-		m.ShowGlobalSearch = false
 		m.GlobalSearchQuery = ""
 		m.GlobalSearchCursor = 0
-		return m, m.maybeResumeAutoPlay()
+		return m, m.closeModal("global_search")
 	case tea.KeyUp, tea.KeyCtrlP:
 		if m.GlobalSearchCursor > 0 {
 			m.GlobalSearchCursor--
@@ -42,7 +40,7 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.GlobalSearchCursor++
 		}
 		return m, nil
-	case tea.KeyBackspace:
+	case tea.KeyBackspace, tea.KeyCtrlH:
 		runes := []rune(m.GlobalSearchQuery)
 		if len(runes) > 0 {
 			m.GlobalSearchQuery = string(runes[:len(runes)-1])
@@ -51,15 +49,17 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case tea.KeyEnter:
 		matches := m.Engine.SearchGlobalCities(m.Lang, m.GlobalSearchQuery, 30)
-		m.ShowGlobalSearch = false
 		m.GlobalSearchQuery = ""
 		if len(matches) == 0 {
 			m.GlobalSearchCursor = 0
-			return m, nil
+			return m, m.closeModal("global_search")
 		}
 		idx := minInt(maxInt(m.GlobalSearchCursor, 0), len(matches)-1)
 		chosen := matches[idx]
 		m.GlobalSearchCursor = 0
+		m.ShowGlobalSearch = false
+		m.ensureStack().PopByID("global_search")
+		m.clearHits()
 		raw, _ := sim.MarshalPayload(sim.PromoteAndRelocatePayload{GlobalCityID: chosen.CityID})
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdPromoteAndRelocate, Payload: raw})
 	case tea.KeyCtrlV:
@@ -69,9 +69,11 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			idx := minInt(maxInt(m.GlobalSearchCursor, 0), len(matches)-1)
 			targetISO = matches[idx].CountryISO3
 		}
-		m.ShowGlobalSearch = false
 		m.GlobalSearchQuery = ""
 		m.GlobalSearchCursor = 0
+		m.ShowGlobalSearch = false
+		m.ensureStack().PopByID("global_search")
+		m.clearHits()
 		m.OpenMobilityModal(targetISO)
 		return m, nil
 	case tea.KeySpace:
@@ -79,7 +81,12 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.GlobalSearchCursor = 0
 		return m, nil
 	case tea.KeyRunes:
-		if isMouseEscapeFragment(msg.Runes, msg.Paste) {
+		if msg.Alt || isMouseEscapeFragment(msg.Runes, msg.Paste) {
+			return m, nil
+		}
+		if len(msg.Runes) == 1 && msg.Runes[0] == ' ' {
+			m.GlobalSearchQuery += " "
+			m.GlobalSearchCursor = 0
 			return m, nil
 		}
 		if len(msg.Runes) > 0 {
@@ -95,18 +102,10 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 // RenderGlobalSearchModal renders the centered 180-country / 1,080-city SimLOD search overlay.
 func (m *Model) RenderGlobalSearchModal(width, height int) string {
 	m.clearHits()
-	boxW := minInt(width-4, 98)
-	if boxW < 68 {
-		boxW = width - 2
-	}
-	innerW := maxInt(boxW-6, 24)
-	maxRows := height - 11
-	if maxRows < 5 {
-		maxRows = 5
-	}
-	if maxRows > 14 {
-		maxRows = 14
-	}
+	ru := m.Lang == "ru"
+	fm := kit.ComputeModalFrame(width, height, 98, 76)
+	innerW := fm.InnerW
+	maxRows := clampInt(height-9-2*fm.PadV, 5, 14)
 
 	summary := m.Engine.QuerySimLODSummary()
 	matches := m.Engine.SearchGlobalCities(m.Lang, m.GlobalSearchQuery, 30)
@@ -114,27 +113,23 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 		m.GlobalSearchCursor = maxInt(len(matches)-1, 0)
 	}
 
-	ruleChar := "─"
-	if m.Theme.ASCII {
-		ruleChar = "-"
-	}
 	counter := fmt.Sprintf("%d countries · %d cities", summary.TotalCountries, summary.TotalCities)
-	if m.Lang == "ru" {
+	if ru {
 		counter = fmt.Sprintf("%d стран · %d гор.", summary.TotalCountries, summary.TotalCities)
 	}
-	header := joinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.globalsearch.title")), m.Theme.Muted.Render(counter), innerW)
+	header := m.Theme.JoinLeftRight(m.Theme.PanelTitle.Render(m.tr("ui.globalsearch.title")), m.Theme.Muted.Render(counter), innerW)
 
 	var inputLine string
 	if m.GlobalSearchQuery == "" {
-		inputLine = m.Theme.Badge.Render("> ") + m.Theme.Muted.Render(FitWidth(m.tr("ui.globalsearch.placeholder"), innerW-2))
+		inputLine = m.Theme.Badge.Render("> ") + m.Theme.Muted.Render(m.Theme.FitWidth(m.tr("ui.globalsearch.placeholder"), innerW-2))
 	} else {
-		inputLine = m.Theme.Selected.Render(FitWidth("> "+m.GlobalSearchQuery+"_", innerW))
+		inputLine = m.Theme.Selected.Render(m.Theme.FitWidth("> "+m.GlobalSearchQuery+"_", innerW))
 	}
 
 	lines := []string{
 		header,
 		inputLine,
-		m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)),
+		m.Theme.RuleLine(innerW),
 	}
 
 	var rowHits []struct {
@@ -142,7 +137,7 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 		idx  int
 	}
 	if len(matches) == 0 {
-		lines = append(lines, m.Theme.Muted.Render(FitWidth("  "+m.tr("ui.globalsearch.empty"), innerW)))
+		lines = append(lines, m.Theme.Muted.Render(m.Theme.FitWidth("  "+m.tr("ui.globalsearch.empty"), innerW)))
 	} else {
 		start := 0
 		if m.GlobalSearchCursor >= maxRows {
@@ -155,7 +150,6 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 			if i == m.GlobalSearchCursor {
 				prefix = "> "
 			}
-			ru := m.Lang == "ru"
 			tag := pickLang(ru, "[World]", "[Мир]")
 			if ci.Promoted {
 				tag = pickLang(ru, "[Active]", "[Активен]")
@@ -184,7 +178,7 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 			if innerW < 70 {
 				right = fmt.Sprintf("%s%s · %s %s", wageText, perMo, ci.MoveCostText, visaTag)
 			}
-			row := FitWidth(joinLeftRight(left, right, innerW), innerW)
+			row := m.Theme.FitWidth(m.Theme.JoinLeftRight(left, right, innerW), innerW)
 			rowHits = append(rowHits, struct {
 				relY int
 				idx  int
@@ -200,18 +194,55 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 	}
 
 	footRelY := len(lines) + 1
-	footText := m.tr("ui.globalsearch.footer") + pickLang(m.Lang == "ru", " · [Ctrl+V] Visas", " · [Ctrl+V] Визы")
+	enterBtn := pickLang(ru, "[Enter: Relocate]", "[Enter: Переехать]")
+	escBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	visasBtn := pickLang(ru, "[Ctrl+V: Visas]", "[Ctrl+V: Визы]")
+	type actHit struct {
+		x1, x2 int
+		fn     func(*Model) tea.Cmd
+	}
+	var footHits []actHit
+	buttons := []kit.ActionButton{
+		{Label: enterBtn, Style: m.Theme.Positive, Disabled: len(matches) == 0},
+		{Label: escBtn, Style: m.Theme.Muted},
+		{Label: visasBtn, Style: m.Theme.Badge},
+	}
+	btnFns := []func(*Model) tea.Cmd{
+		func(mod *Model) tea.Cmd {
+			_, cmd := mod.handleGlobalSearchKey(tea.KeyMsg{Type: tea.KeyEnter})
+			return cmd
+		},
+		func(mod *Model) tea.Cmd {
+			mod.GlobalSearchQuery = ""
+			mod.GlobalSearchCursor = 0
+			return mod.closeModal("global_search")
+		},
+		func(mod *Model) tea.Cmd {
+			_, cmd := mod.handleGlobalSearchKey(tea.KeyMsg{Type: tea.KeyCtrlV})
+			return cmd
+		},
+	}
+	var enabledIdx []int
+	for idx, b := range buttons {
+		if !b.Disabled {
+			enabledIdx = append(enabledIdx, idx)
+			buttons[idx].OnClick = func() tea.Cmd { return nil }
+		}
+	}
+	hitCursor := 0
+	footBar := kit.RenderActionBar(buttons, " · ", innerW, m.Theme, func(x1, x2 int, _ func() tea.Cmd) {
+		if hitCursor < len(enabledIdx) {
+			bIdx := enabledIdx[hitCursor]
+			footHits = append(footHits, actHit{x1: x1, x2: x2, fn: btnFns[bIdx]})
+			hitCursor++
+		}
+	})
 	lines = append(lines,
-		m.Theme.Rule.Render(strings.Repeat(ruleChar, innerW)),
-		m.Theme.Footer.Render(FitWidth(footText, innerW)),
+		m.Theme.RuleLine(innerW),
+		m.Theme.FitWidth(footBar, innerW),
 	)
 
-	modal := m.Theme.ModalBox.Width(boxW).Render(strings.Join(lines, "\n"))
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
-	modalH := lipgloss.Height(modal)
-	modalW := lipgloss.Width(modal)
-	startX := maxInt((width-modalW)/2, 0) + 3
-	startY := maxInt((height-modalH)/2, 0) + 2
+	placed, startX, startY, _, _ := kit.RenderModalBox(strings.Join(lines, "\n"), fm, width, height, false, m.Theme)
 	for _, rh := range rowHits {
 		idxCopy := rh.idx
 		y := startY + rh.relY
@@ -222,9 +253,8 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 		})
 	}
 	fy := startY + footRelY
-	m.addHit(startX, fy, minInt(startX+innerW-1, width-1), fy, func(mod *Model) tea.Cmd {
-		_, cmd := mod.handleGlobalSearchKey(tea.KeyMsg{Type: tea.KeyCtrlV})
-		return cmd
-	})
-	return ClampFrame(placed, width, height)
+	for _, fh := range footHits {
+		m.addHit(startX+fh.x1, fy, minInt(startX+fh.x2, width-1), fy, fh.fn)
+	}
+	return m.Theme.ClampFrame(placed, width, height)
 }

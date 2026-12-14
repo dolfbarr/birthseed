@@ -153,7 +153,7 @@ func (m *Model) handleJobSearchModalKey(key string) (tea.Model, tea.Cmd) {
 		m.CareerCursor = 0
 		m.JobModalNotice = ""
 		return m, nil
-	case "enter", " ", "space":
+	case "enter":
 		if len(ch.Careers) == 0 {
 			return m.handleJobSearchModalKey("h")
 		}
@@ -450,21 +450,20 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 	}
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
-	if m.JobModalNotice != "" {
-		lines = append(lines, WrapStyledLines(m.JobModalNotice, innerW, m.Theme.Warning)...)
-	} else {
-		closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-		footRelY := len(lines)
-		lines = append(lines, joinLeftRightOpt(m.Theme.Footer.Render(m.tr("ui.jobs_modal.footer")), m.Theme.Muted.Render(closeBtn), innerW, m.Theme.ASCII))
-		cw := ansi.StringWidth(closeBtn)
-		hits = append(hits, hitSpec{
-			relX: maxInt(innerW-cw, 0), relY: footRelY, w: cw,
-			cb: func(mod *Model) tea.Cmd {
-				_, cmd := mod.handleJobSearchModalKey("esc")
-				return cmd
-			},
-		})
+	if banner := m.renderNoticeBanner(m.JobModalNotice, innerW); banner != "" {
+		lines = append(lines, banner)
 	}
+	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	footRelY := len(lines)
+	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(m.tr("ui.jobs_modal.footer")), m.Theme.Muted.Render(closeBtn), innerW))
+	cw := ansi.StringWidth(closeBtn)
+	hits = append(hits, hitSpec{
+		relX: maxInt(innerW-cw, 0), relY: footRelY, w: cw,
+		cb: func(mod *Model) tea.Cmd {
+			_, cmd := mod.handleJobSearchModalKey("esc")
+			return cmd
+		},
+	})
 
 	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
 	modal := modalStyle.Render(strings.Join(lines, "\n"))

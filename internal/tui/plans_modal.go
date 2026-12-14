@@ -375,22 +375,21 @@ func (m *Model) RenderPlansModal(width, height int) string {
 		lines = append(lines, detailCard...)
 	}
 	lines = append(lines, m.Theme.RuleLine(innerW))
-	if m.PlansModalNotice != "" {
-		lines = append(lines, WrapStyledLines(m.PlansModalNotice, innerW, m.Theme.Warning)...)
-	} else {
-		closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-		footRelY := len(lines)
-		footTxt := TruncateTail(m.tr("ui.plans_modal.footer"), maxInt(innerW-ansi.StringWidth(closeBtn)-2, 16), m.Theme.ASCII)
-		lines = append(lines, joinLeftRightOpt(m.Theme.Footer.Render(footTxt), m.Theme.Muted.Render(closeBtn), innerW, m.Theme.ASCII))
-		cw := ansi.StringWidth(closeBtn)
-		hits = append(hits, hitSpec{
-			relX: maxInt(innerW-cw, 0), relY: footRelY, w: cw,
-			cb: func(mod *Model) tea.Cmd {
-				_, cmd := mod.handlePlansModalKey("esc")
-				return cmd
-			},
-		})
+	if banner := m.renderNoticeBanner(m.PlansModalNotice, innerW); banner != "" {
+		lines = append(lines, banner)
 	}
+	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	footRelY := len(lines)
+	footTxt := TruncateTail(m.tr("ui.plans_modal.footer"), maxInt(innerW-ansi.StringWidth(closeBtn)-2, 16), m.Theme.ASCII)
+	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Muted.Render(closeBtn), innerW))
+	cw := ansi.StringWidth(closeBtn)
+	hits = append(hits, hitSpec{
+		relX: maxInt(innerW-cw, 0), relY: footRelY, w: cw,
+		cb: func(mod *Model) tea.Cmd {
+			_, cmd := mod.handlePlansModalKey("esc")
+			return cmd
+		},
+	})
 
 	modalStyle := m.Theme.ModalBox.Padding(padV, padX).Width(boxW)
 	modal := modalStyle.Render(strings.Join(lines, "\n"))
