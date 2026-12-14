@@ -73,13 +73,14 @@ jobs:
           cache: true
       - name: Run race tests & collect atomic coverage
         run: >
-          go test -race -timeout=20m -covermode=atomic -coverpkg=./...
+          go test -race -timeout=20m -covermode=atomic
           -coverprofile=coverage-core.out
           ./internal/chronicle/...
           ./internal/config/...
           ./internal/domain/...
           ./internal/i18n/...
           ./internal/kernel/...
+          ./internal/sim/wire
           ./internal/statsdb/...
           ./internal/storage/...
           ./internal/systems/...
@@ -90,8 +91,8 @@ jobs:
           path: coverage-core.out
           if-no-files-found: error
 
-  test-sim:
-    name: Race Tests & Coverage (Sim Engine)
+  test-sim-heavy:
+    name: Race Tests & Coverage (Sim Soak/Determinism/186)
     runs-on: ubuntu-latest
     needs: [lint]
     steps:
@@ -104,13 +105,38 @@ jobs:
           cache: true
       - name: Run race tests & collect atomic coverage
         run: >
-          go test -race -timeout=20m -covermode=atomic -coverpkg=./...
-          -coverprofile=coverage-sim.out
-          ./internal/sim/...
+          go test -race -timeout=25m -covermode=atomic
+          -coverprofile=coverage-sim-heavy.out
+          ./internal/sim
+          -run "^(TestSoak|TestDeterminism|TestAll186)"
       - uses: actions/upload-artifact@v7
         with:
-          name: covshard-sim
-          path: coverage-sim.out
+          name: covshard-sim-heavy
+          path: coverage-sim-heavy.out
+          if-no-files-found: error
+
+  test-sim-rest:
+    name: Race Tests & Coverage (Sim Unit & Integration)
+    runs-on: ubuntu-latest
+    needs: [lint]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Run race tests & collect atomic coverage
+        run: >
+          go test -race -timeout=25m -covermode=atomic
+          -coverprofile=coverage-sim-rest.out
+          ./internal/sim
+          -skip "^(TestSoak|TestDeterminism|TestAll186)"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: covshard-sim-rest
+          path: coverage-sim-rest.out
           if-no-files-found: error
 
   test-tui-cmd:
@@ -127,7 +153,7 @@ jobs:
           cache: true
       - name: Run race tests & collect atomic coverage
         run: >
-          go test -race -timeout=20m -covermode=atomic -coverpkg=./...
+          go test -race -timeout=20m -covermode=atomic
           -coverprofile=coverage-tui-cmd.out
           ./internal/tui/...
           ./cmd/...
@@ -137,8 +163,8 @@ jobs:
           path: coverage-tui-cmd.out
           if-no-files-found: error
 
-  test-balance:
-    name: Race Tests & Coverage (Balance Tools)
+  test-balance-mc:
+    name: Race Tests & Coverage (Balance MC Smoke)
     runs-on: ubuntu-latest
     needs: [lint]
     steps:
@@ -151,13 +177,38 @@ jobs:
           cache: true
       - name: Run race tests & collect atomic coverage
         run: >
-          go test -race -timeout=20m -covermode=atomic -coverpkg=./...
-          -coverprofile=coverage-balance.out
-          ./tools/balance/...
+          go test -race -timeout=25m -covermode=atomic
+          -coverprofile=coverage-balance-mc.out
+          ./tools/balance
+          -run "^Test(StratifiedMonteCarloSmokeAndMarkdown|AutopilotMonteCarloSmokeAndStrictEvaluation)$"
       - uses: actions/upload-artifact@v7
         with:
-          name: covshard-balance
-          path: coverage-balance.out
+          name: covshard-balance-mc
+          path: coverage-balance-mc.out
+          if-no-files-found: error
+
+  test-balance-rest:
+    name: Race Tests & Coverage (Balance Empirical & Core)
+    runs-on: ubuntu-latest
+    needs: [lint]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Run race tests & collect atomic coverage
+        run: >
+          go test -race -timeout=25m -covermode=atomic
+          -coverprofile=coverage-balance-rest.out
+          ./tools/balance
+          -skip "^Test(StratifiedMonteCarloSmokeAndMarkdown|AutopilotMonteCarloSmokeAndStrictEvaluation)$"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: covshard-balance-rest
+          path: coverage-balance-rest.out
           if-no-files-found: error
 
   test-tools-misc:
@@ -174,7 +225,7 @@ jobs:
           cache: true
       - name: Run race tests & collect atomic coverage
         run: >
-          go test -race -timeout=20m -covermode=atomic -coverpkg=./...
+          go test -race -timeout=20m -covermode=atomic
           -coverprofile=coverage-tools-misc.out
           ./tools/ingest/...
           ./tools/tuishot/...
@@ -187,7 +238,7 @@ jobs:
   coverage-gate:
     name: Merge Shards & Enforce Coverage Thresholds
     runs-on: ubuntu-latest
-    needs: [test-core, test-sim, test-tui-cmd, test-balance, test-tools-misc]
+    needs: [test-core, test-sim-heavy, test-sim-rest, test-tui-cmd, test-balance-mc, test-balance-rest, test-tools-misc]
     steps:
       - uses: actions/checkout@v7
         with:

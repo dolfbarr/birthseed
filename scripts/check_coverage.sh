@@ -50,7 +50,7 @@ if mode == "merge":
                 if merged_mode == "set":
                     blocks[key] = 1 if (blocks.get(key, 0) > 0 or cnt > 0) else 0
                 else:
-                    blocks[key] = blocks.get(key, 0) + cnt
+                    blocks[key] = min(blocks.get(key, 0) + cnt, 2_000_000_000)
 
     with open(cover_file, "w", encoding="utf-8") as out_fh:
         out_fh.write(f"mode: {merged_mode}\n")
