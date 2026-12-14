@@ -1,23 +1,23 @@
-# Worldline `v1.0.2`–`v1.0.3` Technical Specification: Dead Hooks, Unreachable Payloads & UX Parity
+# Worldline `v1.0.2`–`v1.0.4` Technical Specification: Dead Hooks, Unreachable Payloads & UX Parity
 
-- **Status:** Audited & Scheduled across `v1.0.2` (UX/input/focus parity -> see [`TUI_UI_KIT_UNIFICATION_SPEC.md`](TUI_UI_KIT_UNIFICATION_SPEC.md)) and `v1.0.3` (QoL upgrades, Vital Inspector & `v1.0.0` Dead Hooks)
-- **Target Releases:** `v1.0.2` (UX Contract Parity) & `v1.0.3` (Dead Hooks, Predicates, Items & Custom Launch Identity)
-- **Scope Boundary:** Covers ONLY `v1.0.0` broken/unwired mechanics, hardcoded TUI payloads, and UX parity items not governed by `v1.1.0+` vertical specs (`MEDICINE_AND_LAW_OVERHAUL_SPEC.md`, `APTITUDES_AND_UNIVERSITY_EVENTS_SPEC.md`, `V130`–`V200`).
+- **Status:** Audited & Scheduled across `v1.0.2` (UX/input/focus parity -> see [`TUI_UI_KIT_UNIFICATION_SPEC.md`](TUI_UI_KIT_UNIFICATION_SPEC.md)) and `v1.0.4` (QoL upgrades, Vital Inspector & `v1.0.0` Dead Hooks, following `v1.0.3` [`STITCH_DESIGN_SYSTEM_ANALYSIS.md`](STITCH_DESIGN_SYSTEM_ANALYSIS.md))
+- **Target Releases:** `v1.0.2` (UX Contract Parity) & `v1.0.4` (Dead Hooks, Predicates, Items & Custom Launch Identity)
+- **Scope Boundary:** Covers ONLY `v1.0.0` broken/unwired mechanics, hardcoded TUI payloads, and UX parity items not governed by `v1.1.0+` vertical specs (`MEDICINE_AND_LAW_OVERHAUL_SPEC.md`, `APTITUDES_AND_UNIVERSITY_EVENTS_SPEC.md`, `V130`–`V210`).
 - **Primary Packages:** `internal/tui`, `internal/domain/modern`, `internal/systems/career`, `internal/systems/health`, `packs/modern-2026`
 
 ---
 
-## 1. Summary of Scope Split (`v1.0.2` vs `v1.0.3` vs `v1.1.0+`)
+## 1. Summary of Scope Split (`v1.0.2` vs `v1.0.4` vs `v1.1.0+`)
 
 | Track | Release | Scope |
 |-------|---------|-------|
 | **UI/UX Contract & Input Parity** | `v1.0.2` | Modal Z-order, hitbox leaks, HUD pill padding, wheel-vs-cursor snap, `maybeResumeAutoPlay`, ЙЦУКЕН `/` alias, `<18` `viewCareerMoney` guard, `Pro Markets` focus, non-destructive `Toast` (`StatusMsg` at `120x36`), Accessibility ([`TUI_UI_KIT_UNIFICATION_SPEC.md`](TUI_UI_KIT_UNIFICATION_SPEC.md)) |
-| **QoL + Vital Inspector + `v1.0.0` Dead Hooks** | `v1.0.3` | Portfolio liquidate-all & configurable Auto-Invest ([`V101`](V101_QOL_PORTFOLIO_MEMORIAL_LIFESTYLE_SPEC.md)), Vital Causality `[W]` ([`V102`](V102_VITAL_STATUS_DIAGNOSTICS_SPEC.md)), plus Sections 2–4 below |
-| **Vertical Expansions (Excluded here)** | `v1.1.0`–`v2.0.0` | Med/Law reform (`v1.1.0`), Predispositions/Uni events (`v1.2.0`), Parenting/Elder/Literary Saga (`V130`), Business Endgame/FO/Geopolitics (`V140`), Secrets/Espionage (`V150`), Scenarios/Planners/Ironman (`V160`), Wire/ModSDK/Era (`V200`) |
+| **QoL + Vital Inspector + `v1.0.0` Dead Hooks** | `v1.0.4` | Portfolio liquidate-all & configurable Auto-Invest ([`V101`](V101_QOL_PORTFOLIO_MEMORIAL_LIFESTYLE_SPEC.md)), Vital Causality `[W]` ([`V102`](V102_VITAL_STATUS_DIAGNOSTICS_SPEC.md)), plus Sections 2–4 below |
+| **Vertical Expansions (Excluded here)** | `v1.1.0`–`v2.1.0` | Med/Law reform (`v1.1.0`), Predispositions/Uni events (`v1.2.0`), Parenting/Elder/Literary Saga (`V130`), Business Endgame/FO/Geopolitics (`V140`), Secrets/Espionage (`V150`), Scenarios/Planners/Ironman (`V160`), Wire/ModSDK/Era (`V200`), Desktop Companion (`v2.1.0`) |
 
 ---
 
-## 2. Unreachable & Hardcoded Command Payloads in TUI (`v1.0.3`)
+## 2. Unreachable & Hardcoded Command Payloads in TUI (`v1.0.4`)
 
 1. **Pet Training & Adoption Origin (`train_therapy_pet` Bucket List Blocked):**
    - `TrainPetPayload.Mode` (`commands_v0211.go:46-49`) supports `obedience`, `therapy_cert`, and `enter_show`, and `AdoptPetPayload.Origin` (`commands_health.go:58-61`) supports `shelter` and `breeder`, yet `queries_actions.go:882-946` hardcodes defaults — making the `train_therapy_pet` Bucket List goal impossible to complete via UI.
@@ -44,11 +44,11 @@
    - Direct UI/Tab Entry Points: Add explicit entry point for `CmdLobbyPolicy` from `[3] World` / `CivicModal`, plus dedicated discoverable buttons/entries for Hobbies, Research/IP, and Foreign Subsidiaries.
 6. **Misleading `"Wealth Curve"` (`endscreen.go:299`, `journal_graph.go:75-81`):**
    - `JournalPoint` (`components.go:413-420`) records single-currency `CashUSD` only. Buying equities, funds, or real estate causes the `"Wealth Curve"` graph to plunge toward `$0`.
-   - **Fix:** Add `NetWorthUSD int64` (`json:"net_worth_usd,omitempty"`) to `JournalPoint` with clean fallback (`if NetWorthUSD == 0 && CashUSD > 0` for legacy pre-`v1.0.3` timelines), and display Net Worth vs Liquid Cash clearly in `EndScreen` and `JournalGraph`.
+   - **Fix:** Add `NetWorthUSD int64` (`json:"net_worth_usd,omitempty"`) to `JournalPoint` with clean fallback (`if NetWorthUSD == 0 && CashUSD > 0` for legacy pre-`v1.0.4` timelines), and display Net Worth vs Liquid Cash clearly in `EndScreen` and `JournalGraph`.
 
 ---
 
-## 3. Dead Sector, Track, Faculty, Item & Predicate Logic Bugs (`v1.0.3`)
+## 3. Dead Sector, Track, Faculty, Item & Predicate Logic Bugs (`v1.0.4`)
 
 1. **Dead Occupational Injury Hazard (`internal/systems/health/system.go:489`):**
    - Checks `SectorID == "manufacturing" || "trades" || "logistics"` — `0` such sectors exist in `sectors.yaml`, making physical workplace injury risk completely dead.
@@ -82,7 +82,7 @@
 
 ---
 
-## 4. Chronicle/List Filtering & Custom Birth Identity Overrides (`v1.0.3`)
+## 4. Chronicle/List Filtering & Custom Birth Identity Overrides (`v1.0.4`)
 
 1. **Chronicle Pagination & Filtering (`[1] Life`):**
    - Chronicle view currently truncates past `40` lines with no scrollback or category filtering.
@@ -94,7 +94,7 @@
 
 ---
 
-## 5. Verification Plan (`v1.0.3`)
+## 5. Verification Plan (`v1.0.4`)
 
 - **Pack Integrity Tests:** Assert zero missing `SectorID`/`TrackID` references in Go systems and packs, zero `trades` IC/MGMT fork inversions in `careers.yaml`, zero orphaned specializations, and zero silent item-slot collisions in `pricing.go`.
 - **Golden Compatibility:** Because `NetWorthUSD` uses `omitempty` and legacy fallbacks, existing `v1.0.0` golden fixtures continue loading cleanly (validated via [`GOLDEN_SAVE_MIGRATION_SPEC.md`](GOLDEN_SAVE_MIGRATION_SPEC.md) contract).

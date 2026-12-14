@@ -1,7 +1,7 @@
 # Worldline Post-GA Diagnostics Technical Specification: Vital & Status Causality Inspector (Health, Stress, Bandwidth & Burnout Diagnostics)
 
-- **Status:** Planned (`v1.0.3` — built on top of `v1.0.2` UI-Kit Tabbed Reader/Diagnostics archetype; re-sequenced from `v1.0.2` -> `v1.0.3`)
-- **Target Release:** `v1.0.3` (`QoL Upgrades, Vital Causality Inspector & v1.0.0 Dead Hooks` — originally drafted under `V102` identifier)
+- **Status:** Planned (`v1.0.4` — built on top of `v1.0.2` UI-Kit & `v1.0.3` Stitch Design System; integrates Stitch `f_w` `[1] All Pillars` / `Promotion Odds` / 1-click remediation + `[Tab: Minimize]` on live `55/78/95` math)
+- **Target Release:** `v1.0.4` (`QoL Upgrades, Vital Causality Inspector & v1.0.0 Dead Hooks` — originally drafted under `V102` identifier; see [`STITCH_DESIGN_SYSTEM_ANALYSIS.md`](STITCH_DESIGN_SYSTEM_ANALYSIS.md))
 - **Primary Packages:** `internal/domain/modern`, `internal/systems/household`, `internal/systems/health`, `internal/sim`, `internal/tui`, `packs/modern-2026/locale`
 - **Hard Invariants:**
   - Strict acyclic package DAG (`golangci-lint` `depguard`): `internal/systems/*` never import each other, `i18n`, or `sim`; `internal/sim` may call exported read-only helpers in `internal/systems/household` and `internal/domain/modern`.

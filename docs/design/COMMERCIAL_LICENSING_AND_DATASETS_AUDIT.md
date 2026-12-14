@@ -1,7 +1,7 @@
-# Worldline Commercial Licensing, Go Dependencies & Open-Data Dataset Audit (`v1.0.4`)
+# Worldline Commercial Licensing, Go Dependencies & Open-Data Dataset Audit (`v1.0.5`)
 
-- **Status:** Audited (`2026-12-14`) & Scheduled for `v1.0.4` (`Commercial Licensing, Clean-Room Open Data & Legal Packaging`)
-- **Target Release:** `v1.0.4`
+- **Status:** Audited (`2026-12-14`) & Scheduled for `v1.0.5` (`Commercial Licensing, Clean-Room Open Data & Legal Packaging`)
+- **Target Release:** `v1.0.5`
 - **Primary Packages:** `internal/storage`, `internal/domain/modern`, `packs/modern-2026`, `packs/packcheck_sync.go`, `tools/ingest`, `cmd/worldline`, `.github/workflows/release.yml`
 - **Disclaimer:** Technical compliance audit grounded in primary upstream license texts and repository source files; obtain formal legal counsel sign-off prior to commercial publication.
 
