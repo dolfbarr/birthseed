@@ -131,7 +131,10 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 		}
 	}
 
-	// 2. Recurring Therapy SFC debit & clinical mental-health remission.
+	// 2. Recurring Therapy & Psychiatric Medication SFC debits, social isolation, and clinical mental-health remission.
+	if s.tickPsychMedAndMentalHealth(ctx, ent, &pc, &hc, cityPtr, ccPtr, oopFrac, hasGeo, isActive) {
+		hcChanged = true
+	}
 	if hc.TherapyActive {
 		costLocal := kernel.Amount(0)
 		if hasGeo && country.Currency != "" && country.HouseholdPoolID != 0 {
@@ -151,7 +154,7 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 			pc.TherapyBufferUntilTick = ws.Clock.Tick + 2
 			pcChanged = true
 			hcChanged = true
-			if mh, okMH := modern.HasChronic(&hc, "mental_health"); okMH && hc.TherapyStreakMonths >= 6 {
+			if mh, okMH := modern.HasChronic(&hc, modern.MHKindLegacy); okMH && hc.TherapyStreakMonths >= 6 {
 				rng := kernel.SplitRNG(ws.Seed, "health_therapy_remit", pid, ws.Clock.Tick)
 				if rng.Float64() < 0.25 {
 					if mh.Stage == "uncontrolled" {
@@ -161,7 +164,7 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 					} else {
 						filtered := make([]modern.ChronicCondition, 0, len(hc.Chronics))
 						for _, c := range hc.Chronics {
-							if c.Kind != "mental_health" {
+							if c.Kind != modern.MHKindLegacy {
 								filtered = append(filtered, c)
 							}
 						}
@@ -180,6 +183,9 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 				ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.therapy_paused_funds", nil), nil)
 			}
 		}
+	}
+	if s.tickGranularMentalHealthRemissionAndOnset(ctx, ent, &pc, &hc, isActive) {
+		hcChanged = true
 	}
 
 	// 3. Companion pets: monthly aging, SFC upkeep, shortfalls, vet emergencies, end-of-life mourning.
@@ -839,6 +845,9 @@ func tickChronicMaintenance(
 		c := &hc.Chronics[i]
 		switch c.Stage {
 		case "managed":
+			if modern.IsMentalHealthKind(c.Kind) {
+				continue
+			}
 			if hasGeo && cc.Currency != "" && cc.HouseholdPoolID != 0 {
 				costLocal := modern.ComputeHealthServiceCostLocal(ws, ctx.Components, city, cc, chronicMedMonthlyUSD, oopFrac)
 				if costLocal > 0 {
@@ -856,7 +865,7 @@ func tickChronicMaintenance(
 				}
 			}
 		case "uncontrolled":
-			if c.Kind != "mental_health" {
+			if !modern.IsMentalHealthKind(c.Kind) {
 				ent.BaseStats[statHealth] = clamp(ent.BaseStats[statHealth]-0.30, 0, 100)
 			}
 		}
@@ -908,7 +917,17 @@ func pickInjuryEpisode(rng *kernel.RNG) (kind, sev string, months, bwPen int, ef
 func pickChronicKind(rng *kernel.RNG, effBioAge, stress float64, burnout bool) string {
 	if stress >= 65 || burnout {
 		if rng.Float64() < 0.35 {
-			return "mental_health"
+			rMH := rng.Float64()
+			switch {
+			case burnout && rMH < 0.45:
+				return modern.MHKindChronicBurnout
+			case rMH < 0.70:
+				return modern.MHKindAnxiety
+			case rMH < 0.90:
+				return modern.MHKindDepression
+			default:
+				return modern.MHKindPTSDGrief
+			}
 		}
 	}
 	r := rng.Float64()

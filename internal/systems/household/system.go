@@ -613,10 +613,13 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 3. Monthly conscription progression, natural aging, childhood milestones, periodic life journal & mortality curve.
+		// 3. Monthly conscription progression, natural aging, childhood milestones, bucket list, periodic life journal & mortality curve.
 		ProcessConscriptionTick(ctx, ent, &pc, city, country, hasGeo)
 		s.applyAgingAndMortality(ctx, ent, &pc, city, country, hasGeo)
 		expireTermLifeIfAgedOut(ctx, ent, &pc)
+		if ent.ID == ws.ActiveActorID && ent.Alive {
+			s.tickBucketListProgress(ctx, ent, &pc)
+		}
 		if ent.ID == ws.ActiveActorID && (ws.Clock.Tick%3 == 0 || len(pc.JournalHistory) == 0) {
 			cashUSD := kernel.Amount(0)
 			if hasGeo {
@@ -906,6 +909,7 @@ func (s *System) buildStressContext(
 			if hcPtr.TherapyActive {
 				used += 4
 			}
+			used += modern.MentalHealthBandwidthPenalty(hcPtr)
 			if len(hcPtr.Pets) > 0 {
 				used += modern.TotalPetsBandwidth(hcPtr)
 			}
@@ -1110,14 +1114,7 @@ func (s *System) buildStressContext(
 		enrolledForStress = pc.EnrolledDegree
 	}
 
-	var healthAmbOffset float64
-	if mh, okMH := modern.HasChronic(hcPtr, "mental_health"); okMH {
-		if mh.Stage == "managed" {
-			healthAmbOffset += 3.0
-		} else {
-			healthAmbOffset += 8.0
-		}
-	}
+	healthAmbOffset := modern.MentalHealthAmbientStressOffset(hcPtr)
 	if onMedicalLeave {
 		healthAmbOffset -= 4.0
 	}
@@ -1666,6 +1663,42 @@ func (*System) checkBankruptcy(ctx *kernel.TickContext, ent *kernel.Entity, pc *
 		}), &cause)
 		if bRes.MovedToEmergency {
 			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.entered_emergency_housing", nil), nil)
+		}
+	}
+}
+
+func (*System) tickBucketListProgress(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent) {
+	ws := ctx.State
+	if ws == nil || ent == nil || pc == nil || ent.ID != ws.ActiveActorID {
+		return
+	}
+	if len(pc.BucketList) == 0 {
+		pc.BucketList = modern.DefaultBucketListForPerson(*pc, ws.Clock.Tick)
+	}
+	newlyCompleted := 0
+	for i := range pc.BucketList {
+		g := &pc.BucketList[i]
+		if g.Completed {
+			continue
+		}
+		if done, _, _ := modern.EvaluateBucketGoalProgress(ws, ctx.Components, ent.ID, g.GoalID); done {
+			g.Completed = true
+			g.CompletedTick = ws.Clock.Tick
+			newlyCompleted++
+			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]-8.0, 0, 100)
+			ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]+2.5, -100, 100)
+			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.bucket_goal_completed", map[string]kernel.ParamValue{
+				"Goal": kernel.RefParam(kernel.NewTextRef("modern.bucket.goal."+g.GoalID, nil)),
+			}), nil)
+		}
+	}
+	if newlyCompleted > 0 {
+		completed, total := modern.CountBucketProgress(pc.BucketList)
+		if total >= modern.BucketListMinSelection && completed == total {
+			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]-6.0, 0, 100)
+			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.bucket_list_all_completed", map[string]kernel.ParamValue{
+				"Count": kernel.IntParam(int64(completed)),
+			}), nil)
 		}
 	}
 }

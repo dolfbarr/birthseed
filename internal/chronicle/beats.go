@@ -48,6 +48,8 @@ var beatRules = map[string]beatRule{
 	"modern.chron.cd_opened":                {tier: Tier0Noise},
 	"modern.chron.offshore_yield":           {tier: Tier0Noise},
 	"modern.chron.foundation_grant_annual":  {tier: Tier0Noise},
+	"modern.chron.psych_med_started":        {tier: Tier0Noise},
+	"modern.chron.psych_med_paused":         {tier: Tier0Noise},
 
 	// Tier 3: pivotal life turning points capable of anchoring chapters.
 	"modern.chron.born":                         {tier: Tier3TurningPoint, slug: "born", arch: ArchChildhood, tone: "good"},

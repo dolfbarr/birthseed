@@ -138,6 +138,11 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 	agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, actor.ID, nil, nil, nil, nil)
 	friendDecay := 0.25 * (1.0 - agg.FriendDecayDiscount)
 	hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](actor, ctx.Components, modern.CompHealth)
+	if hasHC {
+		if dep, okDep := modern.HasChronic(&hc, modern.MHKindDepression); okDep && dep.Stage != "managed" {
+			friendDecay += 0.15 // Unmanaged depression accelerates friend/acquaintance social withdrawal
+		}
+	}
 	audFamilyDecay := 0.0
 	if hasHC && modern.HasActiveHabitStage(&hc, modern.HabitAlcohol, modern.HabitStageDependent) {
 		audFamilyDecay = 0.5

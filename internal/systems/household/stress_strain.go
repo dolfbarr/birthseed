@@ -353,6 +353,25 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 		matchedKind == kernel.RelCivilPartner || matchedKind == kernel.RelParent || matchedKind == kernel.RelSibling
 	if isPrimaryKin {
 		pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, 0.25)
+		if finalShock >= 14 && actor.BaseStats[statStress] >= 60 {
+			if hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](actor, ctx.Components, modern.CompHealth); hasHC {
+				if _, exists := modern.HasChronic(&hc, modern.MHKindPTSDGrief); !exists {
+					rng := kernel.SplitRNG(ws.Seed, "mh_ptsd_onset", actor.ID, ws.Clock.Tick)
+					if rng.Float64() < 0.12 {
+						hc.Chronics = modern.UpsertChronic(hc.Chronics, modern.ChronicCondition{
+							Kind:      modern.MHKindPTSDGrief,
+							Stage:     "undiagnosed",
+							Severity:  0.55,
+							OnsetTick: ws.Clock.Tick,
+						})
+						_ = kernel.SetComponent(actor, ctx.Components, modern.CompHealth, hc)
+						ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.mh_condition_onset", map[string]kernel.ParamValue{
+							"Kind": kernel.RefParam(kernel.NewTextRef("modern.health.chronic."+modern.MHKindPTSDGrief, nil)),
+						}), nil)
+					}
+				}
+			}
+		}
 	}
 	if matchedKind == kernel.RelParent {
 		handleLastSurvivingParentEstate(ctx, actor, &pc, p.PersonID)

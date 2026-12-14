@@ -114,6 +114,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			changed = true
 		}
 
+		if pc.AgeYears >= 21 && tickCivilLawsuits(ctx, ent, &pc) {
+			changed = true
+		}
+
 		if status != modern.LegalStatusClean && status != modern.LegalStatusUnderAudit {
 			if changed {
 				if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
