@@ -125,7 +125,7 @@ func (m *Model) RenderInspectDrawerDocked(width, height int) string {
 	innerW := maxInt(width-4, 20)
 	innerH := maxInt(height-2, 6)
 	lines, _ := m.buildInspectDrawerLines(innerW, innerH)
-	return m.Theme.ModalBox.Padding(0, 1).Width(width - 2).Height(innerH).Render(strings.Join(lines, "\n"))
+	return m.Theme.RenderDrawer(width-2, innerH, strings.Join(lines, "\n"))
 }
 
 // RenderInspectDrawerOverlay renders the centered Inspect Drawer overlay for Compact (80x24) viewports.
@@ -143,8 +143,15 @@ func (m *Model) RenderInspectDrawerOverlay(width, height int) string {
 func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 	ru := m.Lang == "ru"
 	target := m.ActiveInspectTarget()
+	escHint := "[Esc]"
+	titleLine := joinLeftRightOpt(
+		m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.drawer.title"), maxInt(innerW-len(escHint)-1, 8), m.Theme.ASCII)),
+		m.Theme.Muted.Render(escHint),
+		innerW,
+		m.Theme.ASCII,
+	)
 	header := []string{
-		m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.drawer.title"), innerW)),
+		titleLine,
 		m.Theme.Badge.Render(TruncateTail(target.Title, innerW, m.Theme.ASCII)),
 		m.Theme.RuleLine(innerW),
 	}

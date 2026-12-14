@@ -396,8 +396,8 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 		sOriginY := topY + 1 + topH + 2
 		m.registerPaneHits(2, sOriginY, sRelHits)
 		m.registerPaneRect("biz_launch", 2, sOriginY, width-3, topY+1+topH+sH, sMaxOff)
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(oH).Render(strings.Join(oLines, "\n"))
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(sH).Render(strings.Join(sLines, "\n"))
+		topBox := m.Theme.RenderPanel(width-2, oH, strings.Join(oLines, "\n"))
+		botBox := m.Theme.RenderPanel(width-2, sH, strings.Join(sLines, "\n"))
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
@@ -410,8 +410,8 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	m.registerPaneRect("biz_owned", 2, topY+3, leftW-3, topY+1+innerH, oMaxOff)
 	m.registerPaneHits(leftW+3, topY+3, sRelHits)
 	m.registerPaneRect("biz_launch", leftW+3, topY+3, width-3, topY+1+innerH, sMaxOff)
-	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(strings.Join(oLines, "\n"))
-	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(strings.Join(sLines, "\n"))
+	leftBox := m.Theme.RenderPanel(leftW-2, innerH, strings.Join(oLines, "\n"))
+	rightBox := m.Theme.RenderPanel(rightW-2, innerH, strings.Join(sLines, "\n"))
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
 }
 
@@ -864,6 +864,9 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 						pinGlyph = "▽ "
 					}
 				}
+				if i != m.SocialCursor && c.PinLevel == "pin_high" {
+					hdrSt = m.Theme.Positive
+				}
 				if c.ReachTierKey == "global" || c.ReachTierKey == "national" {
 					ldrTag += " [" + c.ReachTierText + "]"
 				}
@@ -960,8 +963,16 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			}
 
 			if len(soc.Memorial) > 0 {
-				memTree := NewStyledTree(m.tr("ui.social.cat.memorial"), m.Theme).
-					RootStyle(m.Theme.SectionHeader).
+				memHdrPrefix := "† "
+				if m.Theme.ASCII {
+					memHdrPrefix = "[+] "
+				}
+				memRootLabel := m.tr("ui.social.cat.memorial")
+				if !strings.Contains(memRootLabel, "†") && !strings.Contains(memRootLabel, "[+]") {
+					memRootLabel = memHdrPrefix + memRootLabel
+				}
+				memTree := NewStyledTree(memRootLabel, m.Theme).
+					RootStyle(m.Theme.Negative).
 					ItemStyle(lipgloss.NewStyle())
 				mark := "† "
 				if m.Theme.ASCII {
@@ -973,7 +984,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					st := m.Theme.Muted
 					if unifiedIdx == m.SocialCursor {
 						prefix = "> "
-						st = m.Theme.Locked
+						st = m.Theme.Selected
 					}
 					deceasedTag := "(Deceased)"
 					if ru {
@@ -1073,6 +1084,53 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 
 		if selPerson == nil {
 			lines = append(lines, WrapStyledLines(pickLang(ru, "Select a contact to inspect relationship details.", "Выберите контакт для просмотра деталей."), contentW, m.Theme.Muted)...)
+		} else if !selPerson.Alive {
+			p := *selPerson
+			memSym := "† "
+			if m.Theme.ASCII {
+				memSym = "[+] "
+			}
+			deceasedTag := pickLang(ru, "Deceased", livingStatusRU(p.Gender, false))
+			lines = append(lines, m.Theme.Negative.Render(TruncateTail(memSym+p.Name, contentW, m.Theme.ASCII)))
+			subLine := fmt.Sprintf("%s · %s %d (%s)", p.RelationText, pickLang(ru, "Age", "Возраст"), p.AgeYears, deceasedTag)
+			for _, wl := range WrapPlain(subLine, contentW) {
+				lines = append(lines, m.Theme.Muted.Render(wl))
+			}
+			ftMem := m.Engine.QueryFamilyTree(m.Lang)
+			var memBody []string
+			var originParts []string
+			if p.CityName != "" {
+				originParts = append(originParts, p.CityName)
+			}
+			if p.Nationality != "" {
+				originParts = append(originParts, p.Nationality)
+			}
+			if p.OriginText != "" {
+				originParts = append(originParts, pickLang(ru, "Via: ", "Через: ")+p.OriginText)
+			}
+			if len(originParts) > 0 {
+				memBody = append(memBody, strings.Join(originParts, " · "))
+			}
+			if p.OccupationText != "" {
+				memBody = append(memBody, fmt.Sprintf("%s: %s", pickLang(ru, "Vocation", "Деятельность"), p.OccupationText))
+			}
+			memBody = append(memBody, fmt.Sprintf("%s %d · %s: %d",
+				pickLang(ru, "Dynasty Gen", "Поколение"), ftMem.DynastyGeneration,
+				pickLang(ru, "Heirlooms", "Реликвии"), ftMem.HeirloomCount))
+			if p.NetWorthUSD != 0 {
+				memBody = append(memBody, fmt.Sprintf("%s: %s", pickLang(ru, "Estate Record", "Состояние"), m.formatMoney(p.NetWorthUSD, kernel.ReserveCurrency)))
+			}
+			lines = append(lines, m.Theme.RuleLine(contentW))
+			lines = append(lines, RenderRailCard(
+				pickLang(ru, "Memorial Dossier", "Памятное досье"),
+				memBody,
+				contentW,
+				m.Theme.RailAccent,
+				m.Theme.Badge,
+				m.Theme.ASCII,
+			)...)
+			lines = append(lines, "")
+			lines = append(lines, WrapStyledLines(pickLang(ru, "Honored in dynasty memory.", "В памяти семьи и династии."), contentW, m.Theme.Muted)...)
 		} else {
 			p := *selPerson
 			showCourtship := p.Category != modern.ContactCatFamily && (p.Category == modern.ContactCatPartnerDating || p.IsRomanticEligible || p.OriginText != "")
@@ -1407,8 +1465,8 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		m.addHit(tbX1, topY+1+topH+1, minInt(tbX1+tbW-1, width-1), topY+1+topH+1, func(mod *Model) tea.Cmd { mod.SocialShowPeers = !mod.SocialShowPeers; return nil })
 		m.registerPaneHits(2, topY+1+topH+2, rRelHits)
 		m.registerPaneRect(rightPaneID, 2, topY+1+topH+2, width-3, topY+1+topH+pInnerH, rMaxOff)
-		topBox := m.Theme.PanelBox.Width(width - 2).Height(cInnerH).Render(cRendered)
-		botBox := m.Theme.PanelBox.Width(width - 2).Height(pInnerH).Render(rTitle + "\n" + rRendered)
+		topBox := m.Theme.RenderPanel(width-2, cInnerH, cRendered)
+		botBox := m.Theme.RenderPanel(width-2, pInnerH, rTitle+"\n"+rRendered)
 		return hint + "\n" + topBox + "\n" + botBox
 	}
 
@@ -1438,8 +1496,8 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	m.addHit(tbX1, topY+2, minInt(tbX1+tbW-1, width-1), topY+2, func(mod *Model) tea.Cmd { mod.SocialShowPeers = !mod.SocialShowPeers; return nil })
 	m.registerPaneHits(leftW+3, topY+3, rRelHits)
 	m.registerPaneRect(rightPaneID, leftW+3, topY+3, width-3, topY+1+innerH, rMaxOff)
-	leftBox := m.Theme.PanelBox.Width(leftW - 2).Height(innerH).Render(cRendered)
-	rightBox := m.Theme.PanelBox.Width(rightW - 2).Height(innerH).Render(rTitle + "\n" + rRendered)
+	leftBox := m.Theme.RenderPanel(leftW-2, innerH, cRendered)
+	rightBox := m.Theme.RenderPanel(rightW-2, innerH, rTitle+"\n"+rRendered)
 	return hint + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, leftBox, " ", rightBox)
 }
 

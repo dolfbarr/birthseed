@@ -2,6 +2,8 @@ package kit
 
 import (
 	"fmt"
+	"math"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -578,5 +580,114 @@ func TestHitsScrollTrackerSplitBadgesListsAndMeters(t *testing.T) {
 	}
 	if FormatDeltaPct(2.5) != "+2.5%" || FormatDeltaPct(-1.2) != "-1.2%" || FormatDeltaPct(0) != " 0.0%" {
 		t.Fatal("FormatDeltaPct mismatch")
+	}
+}
+
+func relLumHex(hex string) float64 {
+	s := strings.TrimPrefix(hex, "#")
+	r, _ := strconv.ParseUint(s[0:2], 16, 8)
+	g, _ := strconv.ParseUint(s[2:4], 16, 8)
+	b, _ := strconv.ParseUint(s[4:6], 16, 8)
+	ch := func(v uint64) float64 {
+		c := float64(v) / 255.0
+		if c <= 0.03928 {
+			return c / 12.92
+		}
+		return math.Pow((c+0.055)/1.055, 2.4)
+	}
+	return 0.2126*ch(r) + 0.7152*ch(g) + 0.0722*ch(b)
+}
+
+func contrastRatioHex(fg, bg string) float64 {
+	l1 := relLumHex(fg)
+	l2 := relLumHex(bg)
+	if l1 < l2 {
+		l1, l2 = l2, l1
+	}
+	return (l1 + 0.05) / (l2 + 0.05)
+}
+
+func TestStitchPaletteContrastAndSurfacePainting(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		mode   ColorMode
+		minReq float64
+	}{
+		{ColorModeDefault, 4.5},
+		{ColorModeOkabeIto, 4.5},
+		{ColorModeHighContrast, 7.0},
+	} {
+		pal := resolvePalette(tc.mode)
+		checkPair := func(name, fg, bg string) {
+			t.Helper()
+			if r := contrastRatioHex(fg, bg); r < tc.minReq {
+				t.Fatalf("mode=%s pair %s (%s on %s) contrast %.2f < %.1f", tc.mode, name, fg, bg, r, tc.minReq)
+			}
+		}
+		for _, pair := range [][3]string{
+			{"text/surfaceL", pal.textL.TrueColor, pal.surfaceL.TrueColor},
+			{"text/surfaceD", pal.textD.TrueColor, pal.surfaceD.TrueColor},
+			{"label/chromeL", pal.labelL.TrueColor, pal.chromeL.TrueColor},
+			{"label/chromeD", pal.labelD.TrueColor, pal.chromeD.TrueColor},
+			{"muted/chromeL", pal.mutedL.TrueColor, pal.chromeL.TrueColor},
+			{"muted/chromeD", pal.mutedD.TrueColor, pal.chromeD.TrueColor},
+			{"pos/chromeL", pal.posL.TrueColor, pal.chromeL.TrueColor},
+			{"warn/chromeL", pal.warnL.TrueColor, pal.chromeL.TrueColor},
+			{"neg/chromeL", pal.negL.TrueColor, pal.chromeL.TrueColor},
+			{"accent/chromeL", pal.accentL.TrueColor, pal.chromeL.TrueColor},
+			{"locked/surfaceL", pal.lockedL.TrueColor, pal.surfaceL.TrueColor},
+			{"locked/surfaceD", pal.lockedD.TrueColor, pal.surfaceD.TrueColor},
+			{"pos/surfaceL", pal.posL.TrueColor, pal.surfaceL.TrueColor},
+			{"pos/surfaceD", pal.posD.TrueColor, pal.surfaceD.TrueColor},
+			{"warn/surfaceL", pal.warnL.TrueColor, pal.surfaceL.TrueColor},
+			{"warn/surfaceD", pal.warnD.TrueColor, pal.surfaceD.TrueColor},
+			{"neg/surfaceL", pal.negL.TrueColor, pal.surfaceL.TrueColor},
+			{"neg/surfaceD", pal.negD.TrueColor, pal.surfaceD.TrueColor},
+			{"accent/surfaceL", pal.accentL.TrueColor, pal.surfaceL.TrueColor},
+			{"accent/surfaceD", pal.accentD.TrueColor, pal.surfaceD.TrueColor},
+			{"sel/selBgL", pal.selFgL.TrueColor, pal.selBgL.TrueColor},
+			{"sel/selBgD", pal.selFgD.TrueColor, pal.selBgD.TrueColor},
+			{"pillOK/L", pal.posL.TrueColor, pal.pillOkBgL.TrueColor},
+			{"pillOK/D", pal.posD.TrueColor, pal.pillOkBgD.TrueColor},
+			{"pillWarn/L", pal.warnL.TrueColor, pal.pillWarnBgL.TrueColor},
+			{"pillWarn/D", pal.warnD.TrueColor, pal.pillWarnBgD.TrueColor},
+			{"pillCrit/L", pal.critFgL.TrueColor, pal.critBgL.TrueColor},
+			{"pillCrit/D", pal.critFgD.TrueColor, pal.critBgD.TrueColor},
+		} {
+			checkPair(pair[0], pair[1], pair[2])
+		}
+		if pal.surfaceL.ANSI256 == "" || pal.surfaceD.ANSI256 == "" || pal.chromeL.ANSI256 == "" || pal.chromeD.ANSI256 == "" {
+			t.Fatalf("mode=%s missing ANSI256 surface/chrome fallbacks", tc.mode)
+		}
+	}
+
+	// Verify SGR reset parser + paintLinesWithBG preserve nested backgrounds and restore surface BG after resets.
+	if !sgrResetsBackground("") || !sgrResetsBackground("0") || !sgrResetsBackground("39;49") || sgrResetsBackground("48;2;49;10;20") || sgrResetsBackground("42") || sgrResetsBackground("101") || !sgrResetsBackground("38;5;49;49") {
+		t.Fatal("sgrResetsBackground classification mismatch")
+	}
+	painted := paintLinesWithBG("A\x1b[0mB\x1b[48;2;30;41;59mSel\x1b[0mC\x1b[38;2;1;2;3", "\x1b[48;2;15;23;42m")
+	if !strings.HasPrefix(painted, "\x1b[48;2;15;23;42mA\x1b[0m\x1b[48;2;15;23;42mB") || !strings.HasSuffix(painted, "\x1b[0m") {
+		t.Fatalf("paintLinesWithBG unexpected sequence: %q", painted)
+	}
+	if got := paintLinesWithBG("plain", ""); got != "plain" {
+		t.Fatalf("paintLinesWithBG empty seq mismatch: %q", got)
+	}
+
+	th := NewThemeWithOptions(ThemeOptions{ForceColorUnicode: true, Polarity: PolarityDark})
+	if ansi.StringWidth(th.PaintChromeLine("HUD", 20)) != 20 {
+		t.Fatal("PaintChromeLine width mismatch")
+	}
+	if p := th.RenderPanel(24, 5, "Body"); lipgloss.Width(p) != 26 || lipgloss.Height(p) != 7 {
+		t.Fatalf("RenderPanel dims mismatch: w=%d h=%d", lipgloss.Width(p), lipgloss.Height(p))
+	}
+	if d := th.RenderDrawer(26, 6, "Inspect"); lipgloss.Width(d) != 28 || lipgloss.Height(d) != 8 {
+		t.Fatalf("RenderDrawer dims mismatch: w=%d h=%d", lipgloss.Width(d), lipgloss.Height(d))
+	}
+	if m := th.RenderModalSurface(30, 1, 2, true, "Alert"); lipgloss.Width(m) != 32 {
+		t.Fatalf("RenderModalSurface width mismatch: %d", lipgloss.Width(m))
+	}
+	if bgEscapeSeq(nil) != "" {
+		t.Fatal("bgEscapeSeq(nil) should be empty")
 	}
 }

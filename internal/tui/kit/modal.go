@@ -311,11 +311,7 @@ func ComputeModalFrame(termW, termH, wideCap, compactCap int) ModalFrameMetrics 
 // RenderModalBox frames content inside ModalBox/IntrBox with responsive padding, places it centered
 // inside (termW, termH), and returns the exact content origin (startX, startY) for hitbox placement.
 func RenderModalBox(content string, fm ModalFrameMetrics, termW, termH int, urgent bool, th Theme) (placed string, startX, startY, modalW, modalH int) {
-	boxStyle := th.ModalBox
-	if urgent {
-		boxStyle = th.IntrBox
-	}
-	modal := boxStyle.Padding(fm.PadV, fm.PadX).Width(fm.BoxW).Render(content)
+	modal := th.RenderModalSurface(fm.BoxW, fm.PadV, fm.PadX, urgent, content)
 	placed = lipgloss.Place(termW, termH, lipgloss.Center, lipgloss.Center, modal)
 	modalW = lipgloss.Width(modal)
 	modalH = lipgloss.Height(modal)

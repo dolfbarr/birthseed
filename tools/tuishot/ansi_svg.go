@@ -13,6 +13,11 @@ const (
 	defaultCanvasBG = "#0B1120"
 	defaultChromeBG = "#111827"
 	defaultTextFG   = "#E2E8F0"
+	defaultTitleFG  = "#94A3B8"
+	lightCanvasBG   = "#F8FAFC"
+	lightChromeBG   = "#E2E8F0"
+	lightTextFG     = "#0F172A"
+	lightTitleFG    = "#475569"
 	cellWidthPx     = 9.6
 	cellHeightPx    = 20.0
 	fontSizePx      = 15.0
@@ -39,9 +44,25 @@ type styledSpan struct {
 
 // RenderANSIToSVG converts a true-color ANSI terminal frame into a crisp styled monospace SVG document.
 func RenderANSIToSVG(ansiFrame, title string, cols, rows int) string {
+	return RenderANSIToSVGWithPolarity(ansiFrame, title, cols, rows, false)
+}
+
+// RenderANSIToSVGWithPolarity converts a true-color ANSI terminal frame into SVG with Dark or Light outer frame polarity.
+func RenderANSIToSVGWithPolarity(ansiFrame, title string, cols, rows int, lightBG bool) string {
 	lines := strings.Split(ansiFrame, "\n")
 	if len(lines) > rows {
 		lines = lines[:rows]
+	}
+
+	canvasBGHex := defaultCanvasBG
+	chromeBGHex := defaultChromeBG
+	textFGHex := defaultTextFG
+	titleFGHex := defaultTitleFG
+	if lightBG {
+		canvasBGHex = lightCanvasBG
+		chromeBGHex = lightChromeBG
+		textFGHex = lightTextFG
+		titleFGHex = lightTitleFG
 	}
 
 	svgW := int(padXPx*2 + float64(cols)*cellWidthPx)
@@ -53,15 +74,15 @@ func RenderANSIToSVG(ansiFrame, title string, cols, rows int) string {
 		svgW, svgH, svgW, svgH,
 	)
 	// Outer terminal frame and title bar.
-	_, _ = fmt.Fprintf(&sb, `<rect x="0" y="0" width="%d" height="%d" rx="10" fill="%s"/>`+"\n", svgW, svgH, defaultCanvasBG)
-	_, _ = fmt.Fprintf(&sb, `<rect x="0" y="0" width="%d" height="%.0f" rx="10" fill="%s"/>`+"\n", svgW, titleBarPx, defaultChromeBG)
-	_, _ = fmt.Fprintf(&sb, `<rect x="0" y="%.0f" width="%d" height="10" fill="%s"/>`+"\n", titleBarPx-10, svgW, defaultChromeBG)
+	_, _ = fmt.Fprintf(&sb, `<rect x="0" y="0" width="%d" height="%d" rx="10" fill="%s"/>`+"\n", svgW, svgH, canvasBGHex)
+	_, _ = fmt.Fprintf(&sb, `<rect x="0" y="0" width="%d" height="%.0f" rx="10" fill="%s"/>`+"\n", svgW, titleBarPx, chromeBGHex)
+	_, _ = fmt.Fprintf(&sb, `<rect x="0" y="%.0f" width="%d" height="10" fill="%s"/>`+"\n", titleBarPx-10, svgW, chromeBGHex)
 	sb.WriteString(`<circle cx="18" cy="15" r="5" fill="#EF4444"/>` + "\n")
 	sb.WriteString(`<circle cx="34" cy="15" r="5" fill="#F59E0B"/>` + "\n")
 	sb.WriteString(`<circle cx="50" cy="15" r="5" fill="#10B981"/>` + "\n")
 	_, _ = fmt.Fprintf(&sb,
-		`<text x="%d" y="20" text-anchor="middle" fill="#94A3B8" font-family="DejaVu Sans Mono, Fira Code, monospace" font-size="13">%s</text>`+"\n",
-		svgW/2, html.EscapeString(title),
+		`<text x="%d" y="20" text-anchor="middle" fill="%s" font-family="DejaVu Sans Mono, Fira Code, monospace" font-size="13">%s</text>`+"\n",
+		svgW/2, titleFGHex, html.EscapeString(title),
 	)
 
 	var bgRects strings.Builder
@@ -78,11 +99,11 @@ func RenderANSIToSVG(ansiFrame, title string, cols, rows int) string {
 			fg := sp.style.fg
 			bg := sp.style.bg
 			if fg == "" {
-				fg = defaultTextFG
+				fg = textFGHex
 			}
 			if sp.style.reverse {
 				if bg == "" {
-					bg = defaultCanvasBG
+					bg = canvasBGHex
 				}
 				fg, bg = bg, fg
 			}

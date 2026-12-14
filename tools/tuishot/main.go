@@ -19,12 +19,13 @@ import (
 )
 
 type shotSpec struct {
-	Name   string
-	Title  string
-	Lang   string
-	Width  int
-	Height int
-	Frame  string
+	Name    string
+	Title   string
+	Lang    string
+	Width   int
+	Height  int
+	LightBG bool
+	Frame   string
 }
 
 func run(args []string, out io.Writer) int {
@@ -53,7 +54,7 @@ func run(args []string, out io.Writer) int {
 
 	for _, s := range shots {
 		if *svgOnly {
-			svg := RenderANSIToSVG(s.Frame, s.Title, s.Width, s.Height)
+			svg := RenderANSIToSVGWithPolarity(s.Frame, s.Title, s.Width, s.Height, s.LightBG)
 			svgPath := filepath.Join(*outDir, s.Name+".svg")
 			if err := os.WriteFile(svgPath, []byte(svg), 0o600); err != nil {
 				_, _ = fmt.Fprintf(out, "write %s: %v\n", svgPath, err)
@@ -62,7 +63,7 @@ func run(args []string, out io.Writer) int {
 			_, _ = fmt.Fprintf(out, "captured %s (%dx%d %s)\n", svgPath, s.Width, s.Height, s.Lang)
 			continue
 		}
-		pngBytes, err := RenderANSIToPNG(s.Frame, s.Title, s.Width, s.Height)
+		pngBytes, err := RenderANSIToPNGWithPolarity(s.Frame, s.Title, s.Width, s.Height, s.LightBG)
 		if err != nil {
 			_, _ = fmt.Fprintf(out, "render png %s: %v\n", s.Name, err)
 			return 1
@@ -4976,6 +4977,68 @@ func CaptureAllShots() ([]shotSpec, error) {
 		add100x30("g_v0214_civil_court", "v0.21.4 Civil Court")
 		m214.ShowCrimeModal = false
 
+		// 101a-101d: v1.0.3 Stitch Design System 120x36 Showcase Shots (Desk+Drawer Dark/Light/Okabe-Ito & Pro Markets Footer).
+		m103Dark := tui.NewModel(eng214, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m103Dark.ShowLaunchFork = false
+		m103Dark.ShowDrawer = true
+		m103Dark.ActiveTab = tui.TabDesk
+		m103Dark.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name:   "101a_v103_desk_drawer_en_120x36",
+			Title:  "worldline — 101a v1.0.3 Stitch 3-Pane Desk & Drawer [en 120x36]",
+			Lang:   "en",
+			Width:  120,
+			Height: 36,
+			Frame:  m103Dark.RenderFrame(),
+		})
+
+		m103Light := tui.NewModel(eng214, tui.Options{
+			Lang: "en", ForceColorUnicode: true, ColorPolarity: string(tui.PolarityLight), Width: 120, Height: 36,
+		})
+		m103Light.ShowLaunchFork = false
+		m103Light.ShowDrawer = true
+		m103Light.ActiveTab = tui.TabDesk
+		m103Light.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name:    "101b_v103_desk_light_en_120x36",
+			Title:   "worldline — 101b v1.0.3 Stitch Light Polarity Desk [en 120x36]",
+			Lang:    "en",
+			Width:   120,
+			Height:  36,
+			LightBG: true,
+			Frame:   m103Light.RenderFrame(),
+		})
+
+		m103CB := tui.NewModel(eng214, tui.Options{
+			Lang: "en", ForceColorUnicode: true, ColorMode: string(tui.ColorModeOkabeIto), Width: 120, Height: 36,
+		})
+		m103CB.ShowLaunchFork = false
+		m103CB.ShowDrawer = true
+		m103CB.ActiveTab = tui.TabDesk
+		m103CB.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name:   "101c_v103_desk_okabe_ito_en_120x36",
+			Title:  "worldline — 101c v1.0.3 Okabe-Ito Palette Desk [en 120x36]",
+			Lang:   "en",
+			Width:  120,
+			Height: 36,
+			Frame:  m103CB.RenderFrame(),
+		})
+
+		m103Mkt := tui.NewModel(eng214, tui.Options{Lang: "en", ForceColorUnicode: true, ProMarketsMode: true, Width: 120, Height: 36})
+		m103Mkt.ShowLaunchFork = false
+		m103Mkt.ActiveTab = tui.TabMarkets
+		m103Mkt.MarketCursor = 0
+		m103Mkt.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		shots = append(shots, shotSpec{
+			Name:   "101d_v103_markets_footer_en_120x36",
+			Title:  "worldline — 101d v1.0.3 Pro Markets Selected Asset Footer [en 120x36]",
+			Lang:   "en",
+			Width:  120,
+			Height: 36,
+			Frame:  m103Mkt.RenderFrame(),
+		})
+
 		// 100h: End of Life & Succession Screen (2 shots).
 		act214.Alive = false
 		pc214.DeathCauseKey = modern.DeathCauseCardiovascular
@@ -4984,6 +5047,46 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m214.EndHeirCursor = 0
 		add100x30("h_v0214_end_screen", "v0.21.4 End Screen")
 		m214.ShowEndScreen = false
+	}
+
+	// 101e: 2-Column 186-Country Launch Explorer (RU 120x36).
+	if eng103Launch, err103 := sim.NewModernEngine(10300, kernel.CadenceMonthly); err103 == nil {
+		m103L := tui.NewModel(eng103Launch, tui.Options{
+			Lang: "ru", ForceColorUnicode: true, Width: 120, Height: 36, StartOnFork: true, Seed: 10300,
+		})
+		m103L.LaunchMode = modern.LaunchModeCustomBirth
+		m103L.LaunchSearchQuery = "токио"
+		shots = append(shots, shotSpec{
+			Name:   "101e_v103_launch_explorer_ru_120x36",
+			Title:  "worldline — 101e v1.0.3 2-Col Launch Explorer [ru 120x36]",
+			Lang:   "ru",
+			Width:  120,
+			Height: 36,
+			Frame:  m103L.RenderFrame(),
+		})
+	}
+
+	// 101f: 80x24 ActionsHub with dedicated Block Reason strip & intact footer hints.
+	if eng103Hub, errHub := sim.NewPlayableModernEngine(10301, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 24, CountryISO3: "USA", CityDefID: "modern:city:austin",
+		StartingCashUSD: 0, StartingEducation: 20,
+	}); errHub == nil {
+		eng103Hub.State.PendingInterrupts = nil
+		m103H := tui.NewModel(eng103Hub, tui.Options{
+			Lang: "en", ForceColorUnicode: true, Width: 80, Height: 24,
+		})
+		m103H.ShowLaunchFork = false
+		m103H.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+		m103H.OpenActionsHub()
+		m103H.HubNotice = "Insufficient liquid cash or prerequisite credential for selected action"
+		shots = append(shots, shotSpec{
+			Name:   "101f_v103_actions_hub_blocked_en_80x24",
+			Title:  "worldline — 101f v1.0.3 ActionsHub Block Strip [en 80x24]",
+			Lang:   "en",
+			Width:  80,
+			Height: 24,
+			Frame:  m103H.RenderFrame(),
+		})
 	}
 
 	return shots, nil
