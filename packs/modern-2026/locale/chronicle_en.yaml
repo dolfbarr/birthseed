@@ -248,9 +248,9 @@ strings:
     text: "Stepping back past the gate after custody, {{.Actor}} faced the slow work of rebuilding legal standing."
 
   chron.book.relative_died.v0:
-    text: "Grief settled over the household when {{.Name}} passed away at age {{.Age}}."
+    text: "Grief settled over the household when {{.Name}} passed away at age {{.Age}} ({{.Cause}})."
   chron.book.relative_died.v1:
-    text: "Loss left a quiet chair at the table: {{.Name}} died at {{.Age}}, leaving memories behind."
+    text: "Loss left a quiet chair at the table: {{.Name}} died at {{.Age}} ({{.Cause}}), leaving memories behind."
 
   chron.book.retired.v0:
     text: "At {{.Age}}, {{.Actor}} closed the working ledger and stepped into retirement."

@@ -133,8 +133,12 @@ func TestV0203StoreLuxuryMarketsAndCDUI(t *testing.T) {
 	m.ActivePreview = nil
 	m.PendingCmd = nil
 	_, _ = m.handleMarketsKey("s")
+	if !m.ShowLiquidationModal {
+		t.Fatalf("expected [S] on 0.250 fractional ETF to open LiquidationModal, status=%q", m.StatusMsg)
+	}
+	_, _ = m.handleLiquidationModalKey("1")
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSellAsset {
-		t.Fatalf("expected [S] on 0.250 fractional ETF to preview CmdSellAsset, got %+v (status=%q)", m.ActivePreview, m.StatusMsg)
+		t.Fatalf("expected [1] in LiquidationModal on 0.250 fractional ETF to preview CmdSellAsset, got %+v (status=%q)", m.ActivePreview, m.StatusMsg)
 	}
 	m.ActivePreview = nil
 	m.PendingCmd = nil

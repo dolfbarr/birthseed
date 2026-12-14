@@ -469,6 +469,11 @@ func ComputeExpungementOdds(rec ConvictionRecord, defenseTier int, rep float64, 
 
 // EvaluateCriminalCareerImpact evaluates hiring hard-blocks and log-odds penalties from unexpunged convictions.
 func EvaluateCriminalCareerImpact(record []ConvictionRecord, sectorID string, rung int, prisonEdu bool) (blocked bool, logOddsDelta float64) {
+	return EvaluateCriminalCareerImpactForTrack(record, sectorID, "", rung, prisonEdu)
+}
+
+// EvaluateCriminalCareerImpactForTrack evaluates hiring hard-blocks and log-odds penalties across both sector and career track.
+func EvaluateCriminalCareerImpactForTrack(record []ConvictionRecord, sectorID, trackID string, rung int, prisonEdu bool) (blocked bool, logOddsDelta float64) {
 	if len(record) == 0 {
 		return false, 0
 	}
@@ -497,7 +502,8 @@ func EvaluateCriminalCareerImpact(record []ConvictionRecord, sectorID string, ru
 		return true, -2.5
 	}
 	if hasFel {
-		if sectorID == "defense" || (sectorID == "finance" && rung >= 2) || (sectorID == "science" && rung >= 3) {
+		isScienceTrack := trackID == "science" || (trackID == "" && sectorID == "science")
+		if sectorID == "defense" || (sectorID == "finance" && rung >= 2) || (isScienceTrack && rung >= 3) {
 			return true, -2.5
 		}
 		pen := -0.25

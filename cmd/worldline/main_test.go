@@ -112,6 +112,9 @@ func TestConfigPrecedenceAndHeadlessIsolation(t *testing.T) {
 	saved.DefaultBirthRegion = "europe"
 	saved.ProMarketsMode = true
 	saved.AutoInvestMode = "index"
+	saved.AutoInvestBasis = config.AutoInvestBasisCashSurplus
+	saved.AutoInvestPct = 25
+	saved.AutoInvestReserveMonths = 12
 	saved.LogFileMode = "off"
 	if err := config.Save(cfgPath, saved); err != nil {
 		t.Fatalf("config.Save: %v", err)
@@ -130,11 +133,12 @@ func TestConfigPrecedenceAndHeadlessIsolation(t *testing.T) {
 	if got.Lang != "ru" || got.DisplayCurrency != "eur" || got.MeasurementUnits != "imperial" ||
 		got.IconMode != tui.IconNerd || got.Engine.State.Clock.Cadence != kernel.CadenceMonthly ||
 		got.StorytellerPreset != "intense" || got.DefaultBirthRegion != "europe" ||
-		!got.ProMarketsMode || got.AutoInvestMode != 2 || got.ConfigPath != cfgPath {
-		t.Fatalf("loaded config mismatch: lang=%s ccy=%s units=%s icon=%v cad=%v preset=%s reg=%s pro=%v auto=%d path=%q",
+		!got.ProMarketsMode || got.AutoInvestMode != 2 || got.AutoInvestBasis != config.AutoInvestBasisCashSurplus ||
+		got.AutoInvestPct != 25 || got.AutoInvestReserveMonths != 12 || got.ConfigPath != cfgPath {
+		t.Fatalf("loaded config mismatch: lang=%s ccy=%s units=%s icon=%v cad=%v preset=%s reg=%s pro=%v auto=%d/%s/%d/%d path=%q",
 			got.Lang, got.DisplayCurrency, got.MeasurementUnits, got.IconMode,
 			got.Engine.State.Clock.Cadence, got.StorytellerPreset, got.DefaultBirthRegion,
-			got.ProMarketsMode, got.AutoInvestMode, got.ConfigPath)
+			got.ProMarketsMode, got.AutoInvestMode, got.AutoInvestBasis, got.AutoInvestPct, got.AutoInvestReserveMonths, got.ConfigPath)
 	}
 
 	// 2. Explicit CLI flags override config.yaml (CLI > config.yaml > defaults).
@@ -214,7 +218,7 @@ func TestConfigPrecedenceAndHeadlessIsolation(t *testing.T) {
 	}
 
 	// 6. AutoInvestMode string mapping covers all options cleanly.
-	if autoInvestModeToInt("bonds") != 1 || autoInvestModeToInt("index") != 2 || autoInvestModeToInt("tech") != 3 || autoInvestModeToInt("off") != 0 {
+	if autoInvestModeToInt("bonds") != 1 || autoInvestModeToInt("index") != 2 || autoInvestModeToInt("tech") != 3 || autoInvestModeToInt("balanced_50_50") != 4 || autoInvestModeToInt("off") != 0 {
 		t.Fatal("autoInvestModeToInt mapping mismatch")
 	}
 }

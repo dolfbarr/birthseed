@@ -33,25 +33,28 @@ func TestConfigRoundTripAndAtomicSavePermissions(t *testing.T) {
 	cfgPath := filepath.Join(dir, "nested", "config.yaml")
 
 	in := config.Config{
-		SchemaVersion:          99,
-		Language:               "ru",
-		DisplayCurrency:        "eur",
-		MeasurementUnits:       "imperial",
-		ASCIIMode:              false,
-		NerdFonts:              true,
-		DefaultCadence:         "12m",
-		StorytellerPreset:      "intense",
-		DefaultBirthRegion:     "europe",
-		ProMarketsMode:         true,
-		AutoInvestMode:         "tech",
-		LogFileMode:            "/tmp/custom-worldline.log",
-		AutopilotDefault:       true,
-		AutopilotPreset:        "ambitious",
-		AutopilotMilestoneMode: "minimal",
-		PronounPolicy:          "historical",
-		ColorMode:              "colorblind_okabe_ito",
-		ColorPolarity:          "light",
-		MouseEnabled:           false,
+		SchemaVersion:           99,
+		Language:                "ru",
+		DisplayCurrency:         "eur",
+		MeasurementUnits:        "imperial",
+		ASCIIMode:               false,
+		NerdFonts:               true,
+		DefaultCadence:          "12m",
+		StorytellerPreset:       "intense",
+		DefaultBirthRegion:      "europe",
+		ProMarketsMode:          true,
+		AutoInvestMode:          "tech",
+		AutoInvestBasis:         config.AutoInvestBasisCashSurplus,
+		AutoInvestPct:           25,
+		AutoInvestReserveMonths: 12,
+		LogFileMode:             "/tmp/custom-worldline.log",
+		AutopilotDefault:        true,
+		AutopilotPreset:         "ambitious",
+		AutopilotMilestoneMode:  "minimal",
+		PronounPolicy:           "historical",
+		ColorMode:               "colorblind_okabe_ito",
+		ColorPolarity:           "light",
+		MouseEnabled:            false,
 	}
 	if err := config.Save(cfgPath, in); err != nil {
 		t.Fatalf("Save: %v", err)
@@ -173,12 +176,14 @@ func TestConfigEnumsAndAutoInvestHelpers(t *testing.T) {
 	}
 	if len(config.MeasurementUnitOptions()) != 2 || len(config.CadenceOptions()) != 3 ||
 		len(config.StorytellerOptions()) != 3 || len(config.BirthRegionOptions()) != 7 ||
-		len(config.AutoInvestOptions()) != 4 || len(config.AutopilotPresetOptions()) != 5 ||
+		len(config.AutoInvestOptions()) != 5 || len(config.AutoInvestBasisOptions()) != 2 ||
+		len(config.AutoInvestPctOptions()) != 6 || len(config.AutoInvestReserveMonthsOptions()) != 4 ||
+		len(config.AutopilotPresetOptions()) != 5 ||
 		len(config.AutopilotMilestoneModeOptions()) != 5 || len(config.PronounPolicyOptions()) != 2 ||
 		len(config.ColorModeOptions()) != 3 || len(config.ColorPolarityOptions()) != 3 {
 		t.Fatal("unexpected option list lengths")
 	}
-	// Verify Schema v1 migration to v2 populates standard autopilot defaults cleanly.
+	// Verify Schema v1 migration to v2 populates standard autopilot and auto-invest defaults cleanly.
 	v1Dir := t.TempDir()
 	v1Path := filepath.Join(v1Dir, "v1.yaml")
 	v1YAML := "schema_version: 1\nlanguage: en\n"
@@ -191,8 +196,24 @@ func TestConfigEnumsAndAutoInvestHelpers(t *testing.T) {
 	}
 	if v1Got.SchemaVersion != config.CurrentSchemaVersion || v1Got.AutopilotDefault ||
 		v1Got.AutopilotPreset != "personality_driven" || v1Got.AutopilotMilestoneMode != "standard" ||
-		v1Got.AutopilotMilestones != config.AutopilotMilestonesForMode("standard") {
+		v1Got.AutopilotMilestones != config.AutopilotMilestonesForMode("standard") ||
+		v1Got.AutoInvestBasis != config.AutoInvestBasisNetIncome ||
+		v1Got.AutoInvestPct != 15 || v1Got.AutoInvestReserveMonths != 6 {
 		t.Fatalf("unexpected v1->v2 migration result: %+v", v1Got)
+	}
+	// Verify v1.0.0 YAML without auto_invest_basis/pct/reserve decodes with safe defaults.
+	v100Path := filepath.Join(v1Dir, "v100.yaml")
+	v100YAML := "schema_version: 2\nlanguage: en\nauto_invest_mode: index\n"
+	if err := os.WriteFile(v100Path, []byte(v100YAML), 0o600); err != nil {
+		t.Fatalf("write v100 config: %v", err)
+	}
+	v100Got, v100Status, err := config.Load(v100Path)
+	if err != nil || v100Status != config.LoadOK {
+		t.Fatalf("load v100 config: status=%v err=%v", v100Status, err)
+	}
+	if v100Got.AutoInvestMode != "index" || v100Got.AutoInvestBasis != config.AutoInvestBasisNetIncome ||
+		v100Got.AutoInvestPct != 15 || v100Got.AutoInvestReserveMonths != 6 {
+		t.Fatalf("unexpected v100 auto-invest defaults: %+v", v100Got)
 	}
 	// Custom milestones mode must preserve individual checkboxes without overwriting.
 	customCfg := config.Default()
@@ -207,7 +228,7 @@ func TestConfigEnumsAndAutoInvestHelpers(t *testing.T) {
 	if !allMs.UniversityGraduation || offMs.DeathOrHeirSelection {
 		t.Fatal("AutopilotMilestonesForMode mismatch for all/off")
 	}
-	for idx, want := range []string{"off", "bonds", "index", "tech"} {
+	for idx, want := range []string{"off", "bonds", "index", "tech", "balanced_50_50"} {
 		if got := config.AutoInvestModeFromIndex(idx); got != want {
 			t.Fatalf("AutoInvestModeFromIndex(%d) = %q, want %q", idx, got, want)
 		}
@@ -215,6 +236,13 @@ func TestConfigEnumsAndAutoInvestHelpers(t *testing.T) {
 		if c.AutoInvestIndex() != idx {
 			t.Fatalf("AutoInvestIndex(%q) = %d, want %d", want, c.AutoInvestIndex(), idx)
 		}
+	}
+	if normAI := (config.Config{AutoInvestMode: "balanced", AutoInvestBasis: "invalid", AutoInvestPct: 23, AutoInvestReserveMonths: 10}).Normalized(); normAI.AutoInvestMode != config.AutoInvestModeBalanced ||
+		normAI.AutoInvestBasis != config.AutoInvestBasisNetIncome || normAI.AutoInvestPct != 25 || normAI.AutoInvestReserveMonths != 12 {
+		t.Fatalf("unexpected auto-invest normalization: %+v", normAI)
+	}
+	if normZero := (config.Config{AutoInvestPct: -5, AutoInvestReserveMonths: 0}).Normalized(); normZero.AutoInvestPct != 15 || normZero.AutoInvestReserveMonths != 6 {
+		t.Fatalf("unexpected zero/negative auto-invest normalization: %+v", normZero)
 	}
 	if config.AutoInvestModeFromIndex(99) != "off" {
 		t.Fatal("out-of-range auto-invest index must default to off")

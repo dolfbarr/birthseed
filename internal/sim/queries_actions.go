@@ -721,21 +721,6 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 	hud := e.QueryHUD(lang, "")
 	ch := e.QueryCharacter(lang)
 
-	nextTier := modern.LifestyleComfortable
-	switch ch.LifestyleTier {
-	case modern.LifestyleFrugal:
-		nextTier = modern.LifestyleModest
-	case modern.LifestyleModest:
-		nextTier = modern.LifestyleComfortable
-	case modern.LifestyleComfortable:
-		nextTier = modern.LifestyleLuxury
-	case modern.LifestyleLuxury:
-		nextTier = modern.LifestyleUltra
-	case modern.LifestyleUltra:
-		nextTier = modern.LifestyleFrugal
-	}
-	nextTierName := e.RenderTextRef(lang, kernel.NewTextRef("modern.lifestyle."+nextTier, nil))
-
 	hasHabitTrack := func(kind string) bool {
 		for _, h := range ch.Health.Habits {
 			if h.Kind == kind && h.Stage != "" && h.Stage != modern.HabitStageNone {
@@ -761,12 +746,12 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			ID:       "wellness:set_lifestyle",
 			Category: ActionCatWellness,
 			Order:    20,
-			Kind:     ActionKindCommand,
-			Title:    pick("Switch Lifestyle Tier -> "+nextTierName, "Сменить уровень жизни -> "+nextTierName),
-			Subtitle: pick("Current: "+ch.LifestyleText, "Текущий: "+ch.LifestyleText),
-			Keywords: "lifestyle modest comfortable affluent spending уровень жизни быт",
+			Kind:     ActionKindIntent,
+			Title:    pick("Choose Lifestyle Tier...", "Выбрать уровень жизни..."),
+			Subtitle: pick("Current: "+ch.LifestyleText+" · Compare all 5 tiers [S]", "Текущий: "+ch.LifestyleText+" · Все 5 уровней [S]"),
+			Keywords: "lifestyle frugal modest comfortable luxury ultra spending уровень жизни быт",
 			Shortcut: "[S]",
-			Command:  hubCmd(CmdSetLifestyle, SetLifestylePayload{Tier: nextTier}),
+			IntentID: "open_lifestyle_modal",
 		},
 		{
 			ID:       "wellness:biotech_therapy",
@@ -850,8 +835,8 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Category: ActionCatWellness,
 			Order:    80,
 			Kind:     ActionKindCommand,
-			Title:    pick("Start 3-Month Career Sabbatical", "Оформить саббатикал на 3 мес."),
-			Subtitle: pick(e.FormatDisplayMoney(0, hud.CashCurrency)+" salary · Waives job stress/BW & protects job", e.FormatDisplayMoney(0, hud.CashCurrency)+" оклад · Снимает рабочую нагрузку, бронь места"),
+			Title:    pick("Start Career Sabbatical (3/6/12m)", "Оформить саббатикал (3/6/12 мес.)"),
+			Subtitle: pick(e.FormatDisplayMoney(0, hud.CashCurrency)+" salary · Duration & abroad options in Preview", e.FormatDisplayMoney(0, hud.CashCurrency)+" оклад · Срок и поездка в просмотре"),
 			Keywords: "sabbatical unpaid leave burnout саббатикал отпуск работа",
 			Command:  hubCmd(CmdStartSabbatical, SabbaticalPayload{Months: 3}),
 			MinAge:   18,
@@ -936,12 +921,34 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 		{
 			ID:       "wellness:train_pet",
 			Category: ActionCatWellness,
-			Order:    118,
+			Order:    117,
 			Kind:     ActionKindCommand,
 			Title:    pick("Train Companion Pet (Obedience)", "Тренировать питомца (послушание)"),
 			Subtitle: pick("+18 Training skill (3m cooldown) · Unlocks therapy cert & shows", "+18 к дрессировке (раз в 3 мес.) · открывает выставки и терапию"),
 			Keywords: "train pet obedience therapy show дрессировка питомец выставка",
 			Command:  hubCmd(CmdTrainPet, TrainPetPayload{Mode: "obedience"}),
+			MinAge:   16,
+		},
+		{
+			ID:       "wellness:train_pet_therapy",
+			Category: ActionCatWellness,
+			Order:    118,
+			Kind:     ActionKindCommand,
+			Title:    pick("Certify Therapy Companion Pet", "Сертификат питомца-терапевта"),
+			Subtitle: pick("Requires Training >= 60 · +2 Rep & Bucket List goal", "Нужен навык >= 60 · +2 реп. и цель жизни"),
+			Keywords: "train pet therapy certificate dog cat horse терапия питомец сертификат",
+			Command:  hubCmd(CmdTrainPet, TrainPetPayload{Mode: "therapy_cert"}),
+			MinAge:   16,
+		},
+		{
+			ID:       "wellness:train_pet_show",
+			Category: ActionCatWellness,
+			Order:    119,
+			Kind:     ActionKindCommand,
+			Title:    pick("Enter Pet in Competition Show", "Заявить питомца на выставку"),
+			Subtitle: pick("Requires Training >= 45 · +4 Rep & show awards", "Нужен навык >= 45 · +4 реп. и награды"),
+			Keywords: "pet show competition award dog cat horse выставка питомец конкурс",
+			Command:  hubCmd(CmdTrainPet, TrainPetPayload{Mode: "enter_show"}),
 			MinAge:   16,
 		},
 	}
@@ -1000,6 +1007,16 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			Subtitle: pick("Halves craving relapse risk while keeping job", "Резко снижает риск срыва без увольнения"),
 			Keywords: "rehab recovery outpatient alcohol substance рехаб",
 			Command:  hubCmd(CmdRehabProgram, RehabProgramPayload{Kind: rehabKind, Mode: "outpatient"}),
+			MinAge:   14,
+		}, ActionSpec{
+			ID:       "wellness:rehab_inpatient",
+			Category: ActionCatWellness,
+			Order:    155,
+			Kind:     ActionKindCommand,
+			Title:    pick("Inpatient Rehab Clinic (3m · Intensive)", "Стационарный рехаб (3 мес. · интенсив)"),
+			Subtitle: pick("Stronger craving reset (+40 BW during stay)", "Макс. сброс тяги (+40 нагр. на время курса)"),
+			Keywords: "rehab inpatient clinic recovery addiction alcohol substance стационар рехаб",
+			Command:  hubCmd(CmdRehabProgram, RehabProgramPayload{Kind: rehabKind, Mode: "inpatient"}),
 			MinAge:   14,
 		})
 	}
@@ -1669,10 +1686,30 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	}
 	specs = append(specs, careSpec)
 
+	hasLivingParent := false
+	hasLivingSibling := false
+	if e.State != nil && e.State.ActiveActorID != 0 {
+		for _, edge := range e.State.Graph.Outgoing(e.State.ActiveActorID, kernel.RelParent) {
+			if pEnt := e.State.Entities.Get(edge.OtherEnd(e.State.ActiveActorID)); pEnt != nil && pEnt.Alive {
+				hasLivingParent = true
+				break
+			}
+		}
+		for _, edge := range e.State.Graph.Outgoing(e.State.ActiveActorID, kernel.RelSibling) {
+			if sEnt := e.State.Entities.Get(edge.OtherEnd(e.State.ActiveActorID)); sEnt != nil && sEnt.Alive {
+				hasLivingSibling = true
+				break
+			}
+		}
+	}
 	nextParentCare := modern.ParentCareHandsOn
 	switch chCare.ParentCareMode {
 	case modern.ParentCareHandsOn:
-		nextParentCare = modern.ParentCareSiblingSplit
+		if hasLivingSibling {
+			nextParentCare = modern.ParentCareSiblingSplit
+		} else {
+			nextParentCare = modern.ParentCareFacility
+		}
 	case modern.ParentCareSiblingSplit:
 		nextParentCare = modern.ParentCareFacility
 	case modern.ParentCareFacility:
@@ -1689,15 +1726,6 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Keywords: "parent care elderly sandwich caregiving facility уход родители пожилые пансионат",
 		Command:  hubCmd(CmdSetParentCare, SetParentCarePayload{Mode: nextParentCare}),
 		MinAge:   18,
-	}
-	hasLivingParent := false
-	if e.State != nil && e.State.ActiveActorID != 0 {
-		for _, edge := range e.State.Graph.Outgoing(e.State.ActiveActorID, kernel.RelParent) {
-			if pEnt := e.State.Entities.Get(edge.OtherEnd(e.State.ActiveActorID)); pEnt != nil && pEnt.Alive {
-				hasLivingParent = true
-				break
-			}
-		}
 	}
 	if !hasLivingParent {
 		parentCareSpec.Subtitle = pick("Requires at least one living parent", "Требуется хотя бы один живой родитель")

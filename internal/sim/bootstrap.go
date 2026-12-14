@@ -804,12 +804,13 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		SecondaryCompleted:       secComp,
 		JobBoardDefIDs:           initJobBoard,
 		JournalHistory: []modern.JournalPoint{{
-			Tick:      ws.Clock.Tick,
-			AgeYears:  startAge,
-			Health:    health,
-			Stress:    stress,
-			Education: math.Round(edu),
-			CashUSD:   initCashUSD,
+			Tick:        ws.Clock.Tick,
+			AgeYears:    startAge,
+			Health:      health,
+			Stress:      stress,
+			Education:   math.Round(edu),
+			CashUSD:     initCashUSD,
+			NetWorthUSD: modern.EstimateNetWorthUSD(ws, e.Components, person.ID),
 		}},
 	}); err != nil {
 		return 0, err

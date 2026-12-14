@@ -52,6 +52,9 @@ var (
 		"CivicTrack": true, "PolicyID": true, "ActionKind": true, "TitleKey": true, "TrackMode": true,
 		"FundingStage": true, "NextRoundStage": true, "Ticker": true, "AssetClass": true, "IPOBlockReason": true,
 		"Strategy": true, "FoundationFocus": true, "Stipulation": true,
+		"DeathCauseKey": true, "DriverKey": true, "Severity": true, "Unit": true,
+		"LockReason": true, "FocusKey": true, "ConditionKind": true, "PayloadJSON": true,
+		"EthnicityID": true, "NextCareerID": true, "PresetKey": true,
 	}
 )
 
@@ -209,6 +212,11 @@ func TestGate2SimRuntimeL10nAudit(t *testing.T) {
 		walkValue(lang, "QueryFamilyTree", reflect.ValueOf(eng.QueryFamilyTree(lang)), seen)
 		walkValue(lang, "QueryBucketList", reflect.ValueOf(eng.QueryBucketList(lang)), seen)
 		walkValue(lang, "QueryCivilLegal", reflect.ValueOf(eng.QueryCivilLegal(lang)), seen)
+		walkValue(lang, "QueryVitalStatus", reflect.ValueOf(eng.QueryVitalStatus(lang)), seen)
+		walkValue(lang, "QueryLifestyleOptions", reflect.ValueOf(eng.QueryLifestyleOptions(lang)), seen)
+		walkValue(lang, "QueryChroniclePage", reflect.ValueOf(eng.QueryChroniclePage(lang, "all", 0, 20)), seen)
+		walkValue(lang, "QueryAssetLiquidationOptions", reflect.ValueOf(eng.QueryAssetLiquidationOptions(lang, 0)), seen)
+		walkValue(lang, "QueryCountryEthnicities", reflect.ValueOf(sim.QueryCountryEthnicities(lang, "DEU", "modern:city:berlin")), seen)
 
 		if lrv, lErr := eng.BuildLifeReviewView(lang); lErr == nil {
 			walkValue(lang, "BuildLifeReviewView", reflect.ValueOf(lrv), seen)
@@ -256,6 +264,7 @@ func TestGate2SimRuntimeL10nAudit(t *testing.T) {
 			"philanthropy_arrears_or_bankruptcy", "foundation_min_corpus", "child_trust_cooldown",
 			"angel_accredited_required", "lp_qualified_required",
 			"item_is_protected_heirloom", "item_not_heirloom_eligible",
+			"no_living_sibling", "hobby_not_competitive",
 		} {
 			rendered := eng.FormatCommandErrorText(lang, errCode)
 			checkString(lang, "FormatCommandErrorText("+errCode+")", rendered)

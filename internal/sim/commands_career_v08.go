@@ -753,7 +753,7 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 	workISO3 := e.countryISO3For(ws, iv.TargetCountryID, pc.ResidenceCountryID)
 	activeTags := e.actorActiveCredTags(ws, actor, workISO3)
 	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
-	mm := modern.EvaluateCareerMajorMatch(cdef, pc.EarnedDegrees, pc.Degrees, workISO3, hasMeister)
+	mm := modern.EvaluateCareerMajorMatchWithFaculties(cdef, pc.EarnedDegrees, pc.Degrees, workISO3, hasMeister, e.Bundle.FacultyList())
 	expMatch := modern.EvaluateCareerExperienceMatch(cdef, pc.CareerHistory, activeCar, pc.EarnedDegrees, pc.Degrees, activeTags, workISO3, hasMeister, ws.Clock.Tick)
 	n := pc.Innate.Normalized()
 
@@ -798,7 +798,7 @@ func (e *Engine) resolveJobInterviewPanel(ctx *kernel.TickContext, choiceID stri
 		ivTrack = cdef.SectorID
 	}
 	prisonEdu := actor.Tags["prison_ged"] || (pc.PrisonState != nil && pc.PrisonState.PrisonEduCompleted)
-	_, crimDelta := modern.EvaluateCriminalCareerImpact(pc.CriminalRecord, cdef.SectorID, cdef.Rung, prisonEdu)
+	_, crimDelta := modern.EvaluateCriminalCareerImpactForTrack(pc.CriminalRecord, cdef.SectorID, cdef.TrackID, cdef.Rung, prisonEdu)
 	langDelta := modern.ForeignJobLanguageLogDelta(pc.LanguageFluencies, workISO3, cdef.SectorID)
 	unionBonus := modern.UnionInterviewBonus(pc.UnionActive, pc.UnionSectorID, cdef.SectorID)
 	odds := e.computeInterviewOdds(modern.InterviewOddsInput{

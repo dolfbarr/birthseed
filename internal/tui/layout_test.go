@@ -253,10 +253,14 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	}
 	m.ShowInterrupt = false
 
-	// Markets view: Cyrillic 'ы' -> 's' opens Sell Asset preview, confirm with Enter; 'щ' -> 'o' opens Buy Bond preview.
+	// Markets view: Cyrillic 'ы' -> 's' opens LiquidationModal, Enter queues sell_asset preview, Enter confirms; 'щ' -> 'o' opens Buy Bond preview.
 	m.Update(keyRune('ы'))
+	if !m.ShowLiquidationModal {
+		t.Fatal("expected Cyrillic 'ы' to open LiquidationModal")
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSellAsset {
-		t.Fatalf("expected Cyrillic 'ы' to open sell_asset preview, got %+v", m.ActivePreview)
+		t.Fatalf("expected Enter in LiquidationModal to open sell_asset preview, got %+v", m.ActivePreview)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	m.Update(keyRune('щ'))
@@ -265,9 +269,17 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 
-	// Career view: Cyrillic 'ы' -> 's' lifestyle, 'и' -> 'b' opens on-demand Job Search Modal -> Esc closes cleanly.
+	// Career view: Cyrillic 'ы' -> 's' opens LifestyleModal -> Down+Enter previews -> Enter confirms; 'и' -> 'b' opens on-demand Job Search Modal -> Esc closes cleanly.
 	m.ActiveTab = tui.TabCareer
 	m.Update(keyRune('ы'))
+	if !m.ShowLifestyleModal {
+		t.Fatal("expected Cyrillic 'ы' ('s') on Career view to open LifestyleModal")
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSetLifestyle {
+		t.Fatalf("expected LifestyleModal confirm to open set_lifestyle preview, got %+v", m.ActivePreview)
+	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	m.Update(keyRune('и'))
 	if !m.ShowJobSearchModal {
@@ -346,12 +358,15 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 		}
 	}
 	m.Update(keyRune('m'))
-	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdMarry {
-		t.Fatalf("expected [M] on engaged partner to open marry preview, got %+v", m.ActivePreview)
+	if !m.ShowWeddingModal {
+		t.Fatalf("expected [M] on engaged partner to open wedding modal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if m.ShowWeddingModal {
+		t.Fatalf("expected Esc to close wedding modal")
+	}
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
-	m.Update(keyRune('w'))
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'w'}, Alt: true})
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
 	// World view: Cyrillic 'л' -> 'k' forks timeline (Sandbox), 'и' -> 'b' switches branch, 'к' -> 'r' opens relocate preview.
@@ -981,11 +996,18 @@ func TestEasyMarketsItemsTabDecisionQueueAndOpportunityAutoModal(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyUp})
 	m.Update(tea.KeyMsg{Type: tea.KeyUp})
 	m.Update(keyRune('a'))
-	if m.AutoInvestMode != 1 {
-		t.Fatalf("expected AutoInvestMode=1 after [A], got %d", m.AutoInvestMode)
+	if !m.ShowAutoInvestModal {
+		t.Fatal("expected [A] on Easy Markets to open AutoInvestModal")
 	}
-	m.Update(keyRune('a')) // AutoInvestMode=2 (Index Fund)
-	m.StepOneMonth()       // triggers monthly Auto-Invest!
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // Bonds
+	if m.AutoInvestMode != 1 {
+		t.Fatalf("expected AutoInvestMode=1 after cycling row 0 in AutoInvestModal, got %d", m.AutoInvestMode)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // AutoInvestMode=2 (Index Fund)
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // AutoInvestBasis=cash_surplus for unconditional monthly sweep test
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m.StepOneMonth() // triggers monthly Auto-Invest!
 	m.ActiveOppID = ""
 	for len(eng.State.PendingInterrupts) > 0 {
 		intr := eng.State.PendingInterrupts[0]
@@ -993,7 +1015,11 @@ func TestEasyMarketsItemsTabDecisionQueueAndOpportunityAutoModal(t *testing.T) {
 		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawRes})
 	}
 	m.ShowInterrupt = false
-	m.Update(keyRune('s')) // Easy Sell Holding preview
+	m.Update(keyRune('s')) // Easy Sell Holding opens LiquidationModal
+	if !m.ShowLiquidationModal {
+		t.Fatal("expected [S] on Easy Markets with holdings to open LiquidationModal")
+	}
+	m.Update(keyRune('1')) // Preset 1 preview
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	m.Update(keyRune('m'))
 	if !m.ProMarketsMode {

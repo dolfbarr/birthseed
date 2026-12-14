@@ -232,6 +232,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 					{label: pickLang(ru, "[U:Round]", "[U:Раунд]"), key: "u", active: bz.CanRaiseRound},
 					{label: pickLang(ru, "[B:Acquire]", "[B:Выкуп]"), key: "b", active: bz.CanAcquireRival},
 					{label: pickLang(ru, "[O:IPO]", "[O:IPO]"), key: "o", active: bz.CanIPO},
+					{label: pickLang(ru, "[Y:Sub]", "[Y:Фил.]"), key: "y", active: true},
 				}
 				actY := len(b)
 				var actStyled []string
@@ -452,7 +453,8 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	parentingAge := hud.AgeYears >= 18 && hud.AgeYears <= 58
 	isSandbox := m.IsSandboxMode()
 
-	allPeople := append(append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...), soc.Memorial...)
+	visContacts, visPeers, visMemorial := m.visibleSocialGroups(soc)
+	allPeople := m.visibleSocialContacts(soc)
 	hasSpouse := false
 	for _, c := range soc.Contacts {
 		if c.Alive && c.Relation == "spouse" && c.Stage != modern.StageDivorced && c.Stage != modern.StageWidowed {
@@ -618,11 +620,11 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		if !canSwitch {
 			swStyle = m.Theme.Locked
 		}
-		swLbl := pickLang(ru, "[W: Switch]", "[W: Перекл.]")
+		swLbl := pickLang(ru, "[Alt+W: Switch]", "[Alt+W: Перекл.]")
 		if compact {
-			swLbl = "[W:Sw]"
+			swLbl = "[Alt+W]"
 		}
-		btns = append(btns, socialBtn{swLbl, "w", swStyle, canSwitch})
+		btns = append(btns, socialBtn{swLbl, "alt+w", swStyle, canSwitch})
 	}
 
 	totalWideW := 0
@@ -653,8 +655,8 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	hint := ClampLine(strings.Join(barParts, sep), width)
 
 	panelH := maxInt(bodyHeight-1, 8)
-	totalContacts := len(soc.Contacts)
-	totalLiving := totalContacts + len(soc.Peers)
+	totalContacts := len(visContacts)
+	totalLiving := totalContacts + len(visPeers)
 	langTag := 0
 	if ru {
 		langTag = 1
@@ -794,9 +796,30 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			}
 		}
 
-		if len(soc.Contacts) == 0 && len(soc.Memorial) == 0 {
+		fltLbl := fmt.Sprintf("[Z: %s]", m.socialFilterLabel(ru))
+		srtLbl := fmt.Sprintf("[S: %s]", m.socialSortLabel(ru))
+		ctrlY := len(paneLines)
+		paneLines = append(paneLines, ClampLine(m.Theme.Badge.Render(fltLbl)+"  "+m.Theme.Muted.Render(srtLbl), contentW))
+		fzW := ansi.StringWidth(fltLbl)
+		szW := ansi.StringWidth(srtLbl)
+		hits = append(hits, PaneHit{
+			LineIdx: ctrlY, X1: 0, X2: minInt(fzW-1, paneW-1),
+			Target: func(mod *Model) tea.Cmd { _, cmd := mod.handleSocialKey("z"); return cmd },
+		})
+		if fzW+2 < paneW {
+			hits = append(hits, PaneHit{
+				LineIdx: ctrlY, X1: fzW + 2, X2: minInt(fzW+2+szW-1, paneW-1),
+				Target: func(mod *Model) tea.Cmd { _, cmd := mod.handleSocialKey("s"); return cmd },
+			})
+		}
+
+		if len(visContacts) == 0 && len(visMemorial) == 0 {
 			paneLines = append(paneLines, m.Theme.PanelTitle.Render(TruncateTail(m.tr("ui.social.contacts"), contentW, m.Theme.ASCII)))
-			paneLines = append(paneLines, WrapStyledLines(m.tr("ui.social.empty"), contentW, m.Theme.Muted)...)
+			emptyMsg := m.tr("ui.social.empty")
+			if len(soc.Contacts) > 0 || len(soc.Memorial) > 0 {
+				emptyMsg = pickLang(ru, "No contacts match the active filter [Z].", "Нет контактов по выбранному фильтру [Z].")
+			}
+			paneLines = append(paneLines, WrapStyledLines(emptyMsg, contentW, m.Theme.Muted)...)
 		} else {
 			root := NewStyledTree(TruncateTail(m.tr("ui.social.contacts"), contentW, m.Theme.ASCII), m.Theme).
 				RootStyle(m.Theme.PanelTitle).
@@ -812,7 +835,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			grouped := make([][]string, 5)
 			groupedMeta := make([][]treeEntry, 5)
 
-			for i, c := range soc.Contacts {
+			for i, c := range visContacts {
 				prefix := "  "
 				hdrSt := m.Theme.Value
 				if i == m.SocialCursor {
@@ -962,7 +985,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				orderedMeta = append(orderedMeta, groupedMeta[b]...)
 			}
 
-			if len(soc.Memorial) > 0 {
+			if len(visMemorial) > 0 {
 				memHdrPrefix := "† "
 				if m.Theme.ASCII {
 					memHdrPrefix = "[+] "
@@ -978,7 +1001,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				if m.Theme.ASCII {
 					mark = "+ "
 				}
-				for k, mem := range soc.Memorial {
+				for k, mem := range visMemorial {
 					unifiedIdx := totalLiving + k
 					prefix := "  "
 					st := m.Theme.Muted
@@ -990,10 +1013,17 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					if ru {
 						deceasedTag = fmt.Sprintf("(%s)", livingStatusRU(mem.Gender, false))
 					}
-					rowRaw := fmt.Sprintf("%s%s%s · %s · %s %d %s",
+					deathMeta := ""
+					if mem.DeathYear > 0 {
+						deathMeta += fmt.Sprintf(" · %d", mem.DeathYear)
+					}
+					if mem.DeathCauseText != "" {
+						deathMeta += " · " + mem.DeathCauseText
+					}
+					rowRaw := fmt.Sprintf("%s%s%s · %s · %s %d %s%s",
 						prefix, mark, mem.Name, mem.RelationText,
 						pickLang(ru, "Age", "Возраст"), mem.AgeYears,
-						deceasedTag)
+						deceasedTag, deathMeta)
 					hdrLines := WrapPlain(rowRaw, leafW)
 					var styledItem []string
 					for _, hl := range hdrLines {
@@ -1093,11 +1123,23 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			deceasedTag := pickLang(ru, "Deceased", livingStatusRU(p.Gender, false))
 			lines = append(lines, m.Theme.Negative.Render(TruncateTail(memSym+p.Name, contentW, m.Theme.ASCII)))
 			subLine := fmt.Sprintf("%s · %s %d (%s)", p.RelationText, pickLang(ru, "Age", "Возраст"), p.AgeYears, deceasedTag)
+			if p.DeathYear > 0 {
+				subLine += fmt.Sprintf(" · %d", p.DeathYear)
+			}
 			for _, wl := range WrapPlain(subLine, contentW) {
 				lines = append(lines, m.Theme.Muted.Render(wl))
 			}
 			ftMem := m.Engine.QueryFamilyTree(m.Lang)
 			var memBody []string
+			if p.DeathCauseText != "" {
+				causeVal := p.DeathCauseText
+				if p.DeathYear > 0 {
+					causeVal += fmt.Sprintf(" (%d)", p.DeathYear)
+				}
+				memBody = append(memBody, fmt.Sprintf("%s: %s", pickLang(ru, "Cause of Death", "Причина смерти"), causeVal))
+			} else if p.DeathYear > 0 {
+				memBody = append(memBody, fmt.Sprintf("%s: %d", pickLang(ru, "Died", "Год смерти"), p.DeathYear))
+			}
 			var originParts []string
 			if p.CityName != "" {
 				originParts = append(originParts, p.CityName)
@@ -1334,7 +1376,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				}
 			} else if p.IsPeer {
 				lines = append(lines, m.Theme.RuleLine(contentW))
-				lines = append(lines, WrapStyledLines(pickLang(ru, "Cohort benchmark peer. Press [T] for peer list or [W] in Sandbox to switch.", "Ровесник для сравнения. Нажмите [T] для списка или [W] в Песочнице."), contentW, m.Theme.Muted)...)
+				lines = append(lines, WrapStyledLines(pickLang(ru, "Cohort benchmark peer. Press [T] for peer list or [Alt+W] in Sandbox to switch.", "Ровесник для сравнения. Нажмите [T] для списка или [Alt+W] в Песочнице."), contentW, m.Theme.Muted)...)
 			}
 		}
 
@@ -1369,10 +1411,10 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		var hits []PaneHit
 		selStartY, selEndY := -1, -1
 
-		if len(soc.Peers) == 0 {
+		if len(visPeers) == 0 {
 			lines = append(lines, WrapStyledLines(pickLang(ru, "No cohort peers found.", "Ровесники пока не найдены."), contentW, m.Theme.Muted)...)
 		} else {
-			for j, p := range soc.Peers {
+			for j, p := range visPeers {
 				unifiedIdx := totalContacts + j
 				prefix := "  "
 				hdrSt := m.Theme.Value

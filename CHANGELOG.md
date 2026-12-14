@@ -6,6 +6,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-14
+
+### Added
+- **Portfolio Liquidation, Pro Buy Sizing & Configurable Auto-Invest (`internal/config`, `internal/sim`, `internal/tui`)**:
+  - Added dedicated `[S]` **Share Liquidation Modal** (`LiquidationModal`) on Easy and Pro Markets with `1` share / fractional remainder, `25%`, `50%`, `Max Sellable` (clamped by `FounderLockUntilTick` 6-month IPO lockup and SBLOC 50% LTV collateral headroom), and batch `Sell All Holdings` liquidation preview.
+  - Added cycleable `[Z]` Pro Markets equity buy sizing presets (`1`, `5`, `10`, `25% Cash`, `50% Cash`) on `[B]` / `Enter`.
+  - Extended `config.Config` with additive `auto_invest_basis` (`"net_income"` default vs `"cash_surplus"` sweep), `auto_invest_pct` (`5|10|15|25|50|75`), `auto_invest_reserve_months` (`3|6|12|24`), and `"balanced_50_50"` asset split; added interactive `[A]` `AutoInvestModal`, Settings rows `17`–`19`, and live Easy/Pro Market rule summaries.
+- **Direct 5-Tier `LifestyleModal` & Deceased Cause of Death (`internal/systems/household`, `internal/sim`, `internal/tui`, `packs`)**:
+  - Added direct 5-tier **Lifestyle Modal** (`frugal` .. `ultra`) reachable from `[1] Life` `[S]`, clickable `Lifestyle:` rows, and `ActionsHub`, showing monthly cost, BW load, stat deltas, `<1m` runway warnings, and direct `CmdSetLifestyle` preview routing.
+  - Propagated `DeathTick` & `DeathCauseKey` from `HandlePersonDied` into bereavement Chronicle/LifeBook narratives (`{{.Cause}}` with EN/RU morphology) and projected `DeathCauseText` / `DeathYear` onto Memorial tree rows and the `[i]` Inspector Drawer.
+- **Vital & Status Causality Inspector (`[W]`) & Single-Source Breakdown (`internal/domain/modern`, `internal/systems/household`, `internal/sim`, `internal/tui`)**:
+  - Added single-source `OngoingStressLoadWithBreakdown`, `household.InspectStressContext`, and read-only `Engine.QueryVitalStatus(lang)` decomposing Health & Bio-Age trends, Stress Equilibrium / trauma / afterglow / `55 / 78 / 95` Stress Break thresholds, Bandwidth overload, `modern:stat:efficiency` debuffs, and Work/Promotion Odds.
+  - Built 5-tab `[W]` (`Ц`) **Status Inspector Modal** with 4-column Stitch `f_w` summary strip, 1-click remediations, minimize-to-dock support, clickable HUD Health/Stress/`Load`/pill & Desk `Health:`/`Care:`/`Habits:` entry points, HUD `▲`/`▼` (`^`/`v` ASCII) delta indicators, and `[i]` Drawer live causal driver summaries + `Home Monitor` badge.
+- **Interactive Preview Payload Pickers, Filters & Custom Birth Overrides (`internal/tui`, `internal/sim`, `internal/domain/modern`)**:
+  - Added `preview_options.go` selectors inside Action Preview (`CmdTrainPet` `therapy_cert` unblocking `train_therapy_pet`, `CmdAdoptPet` shelter/breeder, `CmdRelocate`/`CmdPromoteAndRelocate` `PartnerPlan` + live `ComputePartnerRelocateOdds`, `CmdStartSabbatical`, `CmdRehabProgram`, `CmdPrepayLoan`, `CmdWithdrawRetirement`, `CmdOffshoreTransfer`, Charity/Foundation/ChildTrust/Angel/LP scaling, `CmdRecruitCofounder`, `CmdAcquireFirm`, `CmdRaiseFundingRound`, `CmdTakeCompanyPublic`, scaled `CmdTakeBusinessDebt`, `CmdSetBusinessLevers`, `CmdOpenForeignSubsidiary`, `CmdLobbyPolicy`, and `CmdPublishPaper`/`Patent`/`Spinout`).
+  - Routed `[3] People` `[M]` directly to `WeddingModal`, added `[H]` category filter & `Left`/`Right` 25-row pagination on `[1] Life` Chronicle, added sort/filter controls on Contacts, Pro Markets, `JobSearchModal`, and `GlobalSearch`, added `[S]` Markdown Dossier Export in `LifeReviewModal`, added `JournalPoint.NetWorthUSD` (`net_worth_usd,omitempty` with legacy `CashUSD` fallback) on `EndScreen`/`JournalGraph`, and exposed Ethnicity, Religion, Religiosity, Romantic Orientation, and Starting Cash overrides in the Custom Birth Launch Wizard (`Ctrl+E/Y/U/O/K`).
+
+### Changed
+- Bumped `SimVersion` to `"1.0.4"` (`internal/sim/engine.go`), unified HUD stat evaluation with `ApplyV0102StressTick` (`Modifiers.EvalValue`), and replaced generic stress modifier provenance keys with explicit localized `TextRef` keys.
+
+### Fixed
+- Fixed dead sector/track predicates (`science` track checks across `crime.go`/career/mobility/languages, occupational injuries across `trades`/`public_safety`/`transport`, `cnc_machinist`/`industrial_plant_superintendent` promotion fork edges in `careers.yaml`), wired 5 orphaned faculty specializations (`faculties.yaml`/`careers.yaml`), resolved 4 silent item-slot collisions (`martial_arts_gear`, `camera_gear`, `garden_gear`, `sailing_craft`) & hobby/credential bindings, expanded `mncs.yaml` regional footprints, cleaned `storylets.yaml` predicates with CI pack-graph checks, and guarded `CmdSetParentCare(sibling_split)` without living siblings.
+- Resolved `AutoInvest` option forwarding in `tui.NewModel` (`Options.AutoInvestBasis`/`Pct`/`ReserveMonths`) and localized `SBLOC` RU strings in `LiquidationModal`.
+
 ## [1.0.3] - 2026-12-14
 
 ### Added

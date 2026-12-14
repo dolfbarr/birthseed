@@ -621,7 +621,7 @@ items:
     granted_modifiers: []
     effects:
       hobby_speed_bonus: 0.12
-      hobby_domains: ["arts", "music", "design", "writing", "filmmaking_streaming"]
+      hobby_domains: ["music", "design", "writing", "filmmaking_streaming"]
 
   - id: "robotics_maker_kit"
     name_key: "modern.item.robotics_maker_kit"
@@ -640,14 +640,14 @@ items:
     effects:
       study_rate_bonus: 0.04
       hobby_speed_bonus: 0.14
-      hobby_domains: ["tech", "robotics", "coding"]
+      hobby_domains: ["robotics", "coding"]
 
   - id: "martial_arts_gi"
     name_key: "modern.item.martial_arts_gi"
     category: "gear"
     surface: "store"
     store_aisle: "hobby_fitness"
-    slot: "fitness_gear"
+    slot: "martial_arts_gear"
     pricing_model: "regional_indexed"
     base_price: 18000
     upkeep_per_month: 200
@@ -666,7 +666,7 @@ items:
     category: "gear"
     surface: "store"
     store_aisle: "hobby_fitness"
-    slot: "marine_vessel"
+    slot: "sailing_craft"
     pricing_model: "asset_tier"
     base_price: 220000
     upkeep_per_month: 8500
@@ -686,7 +686,7 @@ items:
     category: "gear"
     surface: "store"
     store_aisle: "hobby_fitness"
-    slot: "arts_gear"
+    slot: "camera_gear"
     pricing_model: "global_hardware"
     base_price: 95000
     upkeep_per_month: 1200
@@ -704,7 +704,7 @@ items:
     category: "gear"
     surface: "store"
     store_aisle: "hobby_fitness"
-    slot: "utility"
+    slot: "garden_gear"
     pricing_model: "regional_indexed"
     base_price: 52000
     upkeep_per_month: 1500
@@ -715,7 +715,7 @@ items:
     granted_modifiers: []
     effects:
       hobby_speed_bonus: 0.14
-      hobby_domains: ["civic_lifestyle", "gardening", "hiking_outdoors"]
+      hobby_domains: ["gardening", "hiking_outdoors"]
       ambient_stress_offset: -0.8
 
   # --- Aisle 6: ultra_luxury ---

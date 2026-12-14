@@ -54,8 +54,30 @@ func buildValidSyncSnapshotForPackTest(b *packs.LoadedBundle) packs.WorldDataSyn
 			InformalEmpRate:     0.25,
 		})
 	}
+	seenCountryISO := make(map[string]bool, len(countries))
+	for _, c := range countries {
+		seenCountryISO[c.ISO3] = true
+	}
+	var extraISOs []string
+	seenExtra := make(map[string]bool)
+	for _, mnc := range b.MNCList() {
+		for _, cID := range mnc.FootprintCities {
+			if slug, ok := strings.CutPrefix(cID, "world:city:"); ok && len(slug) >= 3 {
+				iso := strings.ToUpper(slug[:3])
+				if !seenCountryISO[iso] && !seenExtra[iso] {
+					seenExtra[iso] = true
+					extraISOs = append(extraISOs, iso)
+				}
+			}
+		}
+	}
+	extraIdx := 0
 	for i := len(countries); i < packs.ExpectedWorldDataCountries; i++ {
 		iso := fmt.Sprintf("X%02d", i)
+		if extraIdx < len(extraISOs) {
+			iso = extraISOs[extraIdx]
+			extraIdx++
+		}
 		inh := 0.0
 		pit := 0.15
 		if i < 16 {
@@ -157,6 +179,35 @@ func buildValidSyncSnapshotForPackTest(b *packs.LoadedBundle) packs.WorldDataSyn
 			BuildingCodeResilience: 0.75,
 			SectorBonuses:          ciDef.SectorBonuses,
 		})
+	}
+	seenCities := make(map[string]bool, len(cities))
+	for _, ci := range cities {
+		seenCities[ci.ID] = true
+	}
+	for _, mnc := range b.MNCList() {
+		for _, cID := range mnc.FootprintCities {
+			if seenCities[cID] || !strings.HasPrefix(cID, "world:city:") {
+				continue
+			}
+			seenCities[cID] = true
+			slug := strings.TrimPrefix(cID, "world:city:")
+			iso := ""
+			if len(slug) >= 3 {
+				iso = strings.ToUpper(slug[:3])
+			}
+			cityByCountry[iso]++
+			isCap := !capByCountry[iso]
+			capByCountry[iso] = true
+			cities = append(cities, packs.WorldDataSyncCity{
+				ID:                     cID,
+				CountryISO3:            iso,
+				Tier:                   "cohort",
+				NameEN:                 fmt.Sprintf("%s Hub (%s)", iso, slug),
+				NameRU:                 fmt.Sprintf("%s Центр (%s)", iso, slug),
+				IsCapital:              isCap,
+				BuildingCodeResilience: 0.60,
+			})
+		}
 	}
 	for _, c := range countries {
 		for cityByCountry[c.ISO3] < 6 {

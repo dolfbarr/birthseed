@@ -623,6 +623,7 @@ func (e *Engine) resolveHabitOverdoseCrisis(ctx *kernel.TickContext, choiceID st
 		if rng.Float64() < 0.35 {
 			actor.Alive = false
 			pc.DeathCauseKey = modern.DeathCauseSubstanceOverdose
+			pc.DeathTick = ws.Clock.Tick
 			_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
 			cause := kernel.NewTextRef("modern.death_cause."+modern.DeathCauseSubstanceOverdose, nil)
 			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.death", map[string]kernel.ParamValue{

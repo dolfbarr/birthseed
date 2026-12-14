@@ -257,7 +257,7 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 		raw, _ := sim.MarshalPayload(sim.HandoverBusinessPayload{BusinessID: bizID})
 		return kernel.CommandEnvelope{Type: sim.CmdHandoverBusiness, Payload: raw}, true
 	case 7:
-		amt := max(ov.ChildTrustMinLocal, 10_000)
+		amt := m.estateScaledAmount(max(ov.ChildTrustMinLocal, 10_000))
 		choices := buildEstateChildTrustChoices(ov)
 		if len(choices) == 0 {
 			raw, _ := sim.MarshalPayload(sim.CreateChildTrustPayload{ChildID: 0, Amount: amt, UnlockAge: 21, Stipulation: modern.TrustStipCleanRecord})
@@ -273,16 +273,19 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 		return kernel.CommandEnvelope{Type: sim.CmdCreateChildTrust, Payload: raw}, true
 	case 8:
 		cause := estateCauseCycle[clampInt(m.EstateCharityCauseIdx, 0, len(estateCauseCycle)-1)]
-		amt := max(ov.SuggestedDonationLocal, 10_000)
+		amt := m.estateScaledAmount(max(ov.SuggestedDonationLocal, 10_000))
 		raw, _ := sim.MarshalPayload(sim.DonateCharityPayload{Amount: amt, Cause: cause.id})
 		return kernel.CommandEnvelope{Type: sim.CmdDonateCharity, Payload: raw}, true
 	case 9:
 		focus := estateCauseCycle[clampInt(m.EstateFoundationFocusIdx, 0, len(estateCauseCycle)-1)]
 		amt := ov.FoundationMinLocal
 		if ov.FoundationActive {
-			amt = max(ov.SuggestedDonationLocal, 10_000)
-		} else if amt < 10_000 {
-			amt = 10_000
+			amt = m.estateScaledAmount(max(ov.SuggestedDonationLocal, 10_000))
+		} else {
+			if amt < 10_000 {
+				amt = 10_000
+			}
+			amt = m.estateScaledAmount(amt)
 		}
 		raw, _ := sim.MarshalPayload(sim.CreateFoundationPayload{Amount: amt, Focus: focus.id})
 		return kernel.CommandEnvelope{Type: sim.CmdCreateFoundation, Payload: raw}, true
@@ -360,6 +363,10 @@ func (m *Model) handleEstateModalKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "right", "l":
 		m.cycleEstateOption(1)
+		m.EstateNotice = ""
+		return m, nil
+	case "z":
+		m.EstateAmountTierIdx = (m.EstateAmountTierIdx + 1) % 4
 		m.EstateNotice = ""
 		return m, nil
 	case "enter":
@@ -692,23 +699,30 @@ func (m *Model) RenderEstateModal(width, height int) string {
 	if banner := m.renderNoticeBanner(m.EstateNotice, innerW); banner != "" {
 		lines = append(lines, banner)
 	}
+	tierTag := [4]string{"1x", "2x", "5x", "10%"}[clampInt(m.EstateAmountTierIdx, 0, 3)]
 	applyBtn := pickLang(ru, "[Enter: Select]", "[Enter: Выбрать]")
+	tierBtn := fmt.Sprintf("[Z: %s]", tierTag)
 	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
-	rightBtns := applyBtn + " " + closeBtn
+	rightBtns := tierBtn + " " + applyBtn + " " + closeBtn
 	footRelY := len(lines)
 	footTxt := TruncateTail(pickLang(ru, "Up/Down Row · Left/Right Cycle · Tab Min", "Вверх/Вниз · Влево/Вправо · Tab Свернуть"), maxInt(innerW-ansi.StringWidth(rightBtns)-2, 12), m.Theme.ASCII)
-	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Positive.Render(applyBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW))
+	lines = append(lines, m.Theme.JoinLeftRight(m.Theme.Footer.Render(footTxt), m.Theme.Badge.Render(tierBtn)+" "+m.Theme.Positive.Render(applyBtn)+" "+m.Theme.Muted.Render(closeBtn), innerW))
 	rw := ansi.StringWidth(rightBtns)
+	zw := ansi.StringWidth(tierBtn)
 	aw := ansi.StringWidth(applyBtn)
 	cw := ansi.StringWidth(closeBtn)
 	rightX := maxInt(innerW-rw, 0)
 	hits = append(hits,
 		hitSpec{
-			relX: rightX, relY: footRelY, w: aw,
+			relX: rightX, relY: footRelY, w: zw,
+			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleEstateModalKey("z"); return cmd },
+		},
+		hitSpec{
+			relX: rightX + zw + 1, relY: footRelY, w: aw,
 			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleEstateModalKey("enter"); return cmd },
 		},
 		hitSpec{
-			relX: rightX + aw + 1, relY: footRelY, w: cw,
+			relX: rightX + zw + 1 + aw + 1, relY: footRelY, w: cw,
 			cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleEstateModalKey("esc"); return cmd },
 		},
 	)
@@ -730,4 +744,24 @@ func (m *Model) RenderEstateModal(width, height int) string {
 		m.addHit(x1, y, x2, y, h.cb)
 	}
 	return ClampFrame(placed, width, height)
+}
+
+func (m *Model) estateScaledAmount(base kernel.Amount) kernel.Amount {
+	if base < 10_000 {
+		base = 10_000
+	}
+	switch clampInt(m.EstateAmountTierIdx, 0, 3) {
+	case 1:
+		return base * 2
+	case 2:
+		return base * 5
+	case 3:
+		ten := m.cachedHUD().CashLocal / 10
+		if ten > base {
+			return ten
+		}
+		return base * 10
+	default:
+		return base
+	}
 }

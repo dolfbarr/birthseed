@@ -236,7 +236,9 @@ careers:
     rung: 5
     required_degree: "masters"
     required_majors: ["economics_finance", "natural_sciences"]
+    preferred_specs: ["quant_finance", "macroeconomics"]
     major_gate_mode: "soft"
+    required_cred_tag: "finance_certified"
     name_key: "modern.career.principal_strategist"
     min_education: 72
     wage_mult: 2.45
@@ -268,6 +270,7 @@ careers:
     next_career_id: "vp_finance"
     required_degree: "mba"
     required_majors: ["economics_finance", "business_management"]
+    preferred_specs: ["corp_accounting", "macroeconomics"]
     major_gate_mode: "soft"
     name_key: "modern.career.finance_director"
     min_education: 66
@@ -283,7 +286,9 @@ careers:
     rung: 6
     required_degree: "mba"
     required_majors: ["economics_finance", "business_management"]
+    preferred_specs: ["corp_accounting", "macroeconomics"]
     major_gate_mode: "soft"
+    required_cred_tag: "finance_certified"
     name_key: "modern.career.vp_finance"
     min_education: 74
     wage_mult: 2.75
@@ -628,6 +633,7 @@ careers:
     next_career_id: "junior_legal_associate"
     required_degree: "vocational"
     required_majors: ["law_jurisprudence", "arts_media_journalism", "public_policy_diplomacy", "humanities_languages"]
+    preferred_specs: ["philosophy_ethics"]
     major_gate_mode: "soft"
     name_key: "modern.career.paralegal_specialist"
     min_education: 32
@@ -644,6 +650,7 @@ careers:
     next_career_id: "legal_associate"
     required_degree: "bachelors"
     required_majors: ["law_jurisprudence", "economics_finance", "public_policy_diplomacy"]
+    preferred_specs: ["corporate_ma", "philosophy_ethics"]
     major_gate_mode: "soft"
     name_key: "modern.career.compliance_legal_analyst"
     min_education: 44
@@ -763,6 +770,7 @@ careers:
     next_career_id: "research_associate"
     required_degree: "bachelors"
     required_majors: ["natural_sciences", "cs_ict", "medicine_clinical", "agri_biotech_vet", "psychology_social"]
+    preferred_specs: ["chem_materials", "molecular_bio"]
     major_gate_mode: "soft"
     name_key: "modern.career.research_assistant"
     min_education: 44
@@ -779,6 +787,7 @@ careers:
     next_career_id: "postdoc_researcher"
     required_degree: "masters"
     required_majors: ["natural_sciences", "cs_ict", "elec_energy_eng", "medicine_clinical", "agri_biotech_vet"]
+    preferred_specs: ["chem_materials", "physics_math"]
     major_gate_mode: "hard"
     name_key: "modern.career.research_associate"
     min_education: 54
@@ -796,6 +805,7 @@ careers:
     next_mgmt_career_id: "principal_investigator"
     required_degree: "phd"
     required_majors: ["natural_sciences", "cs_ict", "elec_energy_eng", "medicine_clinical", "agri_biotech_vet"]
+    preferred_specs: ["chem_materials", "molecular_bio"]
     major_gate_mode: "hard"
     name_key: "modern.career.postdoc_researcher"
     min_education: 64
@@ -812,6 +822,7 @@ careers:
     next_career_id: "distinguished_fellow"
     required_degree: "phd"
     required_majors: ["natural_sciences", "cs_ict", "elec_energy_eng", "medicine_clinical", "agri_biotech_vet"]
+    preferred_specs: ["chem_materials", "physics_math"]
     major_gate_mode: "hard"
     name_key: "modern.career.senior_research_scientist"
     min_education: 72
@@ -827,6 +838,7 @@ careers:
     rung: 5
     required_degree: "phd"
     required_majors: ["natural_sciences", "cs_ict", "elec_energy_eng", "medicine_clinical", "agri_biotech_vet"]
+    preferred_specs: ["chem_materials", "molecular_bio"]
     major_gate_mode: "hard"
     name_key: "modern.career.distinguished_fellow"
     min_education: 82
@@ -1255,6 +1267,7 @@ careers:
     required_degree: "masters"
     required_majors: ["elec_energy_eng", "economics_finance", "business_management", "public_policy_diplomacy"]
     major_gate_mode: "soft"
+    required_cred_tag: "pmp_certified"
     name_key: "modern.career.defense_program_director"
     min_education: 70
     wage_mult: 2.40
@@ -1272,6 +1285,7 @@ careers:
     next_career_id: "school_teacher"
     required_degree: "bachelors"
     required_majors: ["education_pedagogy", "humanities_languages", "natural_sciences"]
+    preferred_specs: ["stem_teaching"]
     major_gate_mode: "soft"
     name_key: "modern.career.junior_educator"
     min_education: 36
@@ -1288,6 +1302,7 @@ careers:
     next_career_id: "senior_educator"
     required_degree: "bachelors"
     required_majors: ["education_pedagogy"]
+    preferred_specs: ["stem_teaching"]
     major_gate_mode: "hard"
     required_cred_tag: "teaching_licensed"
     name_key: "modern.career.school_teacher"
@@ -1306,6 +1321,7 @@ careers:
     next_mgmt_career_id: "school_principal"
     required_degree: "bachelors"
     required_majors: ["education_pedagogy"]
+    preferred_specs: ["stem_teaching"]
     major_gate_mode: "hard"
     required_cred_tag: "teaching_licensed"
     name_key: "modern.career.senior_educator"
@@ -1323,6 +1339,7 @@ careers:
     next_career_id: "university_professor"
     required_degree: "masters"
     required_majors: ["education_pedagogy", "humanities_languages", "natural_sciences"]
+    preferred_specs: ["stem_teaching", "philosophy_ethics"]
     major_gate_mode: "soft"
     name_key: "modern.career.university_lecturer"
     min_education: 60
@@ -1339,6 +1356,7 @@ careers:
     next_career_id: "university_dean"
     required_degree: "masters"
     required_majors: ["education_pedagogy", "business_management"]
+    preferred_specs: ["higher_ed_admin"]
     major_gate_mode: "hard"
     required_cred_tag: "teaching_licensed"
     name_key: "modern.career.school_principal"
@@ -1356,6 +1374,7 @@ careers:
     next_career_id: "university_dean"
     required_degree: "phd"
     required_majors: ["education_pedagogy", "natural_sciences", "humanities_languages"]
+    preferred_specs: ["higher_ed_admin", "philosophy_ethics"]
     major_gate_mode: "soft"
     name_key: "modern.career.university_professor"
     min_education: 72
@@ -1371,6 +1390,7 @@ careers:
     rung: 5
     required_degree: "phd"
     required_majors: ["education_pedagogy", "natural_sciences", "humanities_languages"]
+    preferred_specs: ["higher_ed_admin"]
     major_gate_mode: "soft"
     name_key: "modern.career.university_dean"
     min_education: 78
@@ -1460,6 +1480,7 @@ careers:
     next_career_id: "foreign_service_officer"
     required_degree: "bachelors"
     required_majors: ["public_policy_diplomacy", "humanities_languages", "economics_finance", "law_jurisprudence"]
+    preferred_specs: ["macroeconomics", "philosophy_ethics"]
     major_gate_mode: "soft"
     name_key: "modern.career.policy_analyst"
     min_education: 46
@@ -2186,6 +2207,7 @@ careers:
     required_majors: ["elec_energy_eng", "civil_mech_eng", "public_policy_diplomacy"]
     preferred_specs: ["aerospace_defense", "defense_security"]
     major_gate_mode: "soft"
+    required_cred_tag: "pmp_certified"
     name_key: "modern.career.aerospace_systems_director"
     min_education: 78
     wage_mult: 2.78
@@ -2248,7 +2270,7 @@ careers:
   - id: "hotel_front_desk_lead"
     sector_id: "consumer"
     track_id: "hospitality"
-    branch: "core"
+    branch: "management"
     grade_key: "junior"
     rung: 2
     next_career_id: "hotel_general_manager"
@@ -2320,8 +2342,7 @@ careers:
     branch: "core"
     grade_key: "apprentice"
     rung: 1
-    next_ic_career_id: "licensed_electrician"
-    next_mgmt_career_id: "cnc_machinist"
+    next_career_id: "licensed_electrician"
     required_majors: ["applied_trades", "civil_mech_eng"]
     preferred_specs: ["elec_hvac", "industrial_cnc"]
     major_gate_mode: "soft"
@@ -2371,8 +2392,7 @@ careers:
     branch: "ic"
     grade_key: "senior"
     rung: 3
-    next_ic_career_id: "industrial_plant_superintendent"
-    next_mgmt_career_id: "construction_site_director"
+    next_career_id: "industrial_plant_superintendent"
     required_degree: "vocational"
     required_majors: ["applied_trades", "civil_mech_eng", "elec_energy_eng"]
     preferred_specs: ["elec_hvac", "industrial_cnc"]
@@ -2390,6 +2410,7 @@ careers:
     branch: "management"
     grade_key: "manager"
     rung: 4
+    next_career_id: "construction_site_director"
     required_degree: "vocational"
     required_majors: ["applied_trades", "civil_mech_eng", "elec_energy_eng"]
     preferred_specs: ["industrial_cnc", "mining_infra"]

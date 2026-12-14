@@ -116,6 +116,14 @@ func TestPlanExecuteGuaranteedDeltaParity(t *testing.T) {
 		t.Fatalf("sell_asset cash parity mismatch: plan=%s actual=%s", pSell.GuaranteedDeltas[0].After, actualBal)
 	}
 
+	// 5b. BuyAsset again + CmdSellAllAssets batch liquidation parity
+	_ = checkReadOnlyPreviewAndApply(sim.CmdBuyAsset, sim.BuyAssetPayload{MarketID: mktUSD, Qty: 4})
+	pSellAll := checkReadOnlyPreviewAndApply(sim.CmdSellAllAssets, sim.SellAllAssetsPayload{})
+	actualBal = sim.FormatHumanMoney(ws.Ledger.Balance(actorID, "usd"), "$")
+	if pSellAll.GuaranteedDeltas[0].After != actualBal {
+		t.Fatalf("sell_all_assets cash parity mismatch: plan=%s actual=%s", pSellAll.GuaranteedDeltas[0].After, actualBal)
+	}
+
 	// 6. BuyBond + SellBond (exact principal & cash delta parity)
 	pBond := checkReadOnlyPreviewAndApply(sim.CmdBuyBond, sim.BuyBondPayload{CountryID: usaID, Principal: 1_000_000})
 	if pBond.GuaranteedDeltas[0].After != sim.FormatHumanMoney(1_000_000, "$") {

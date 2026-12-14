@@ -15,7 +15,7 @@ import (
 	"worldline/internal/tui/kit"
 )
 
-const settingsRowCount = 17
+const settingsRowCount = 20
 
 // OpenSettingsModal opens the persistent Settings modal ([F2]) from either the Launch Screen or active gameplay.
 func (m *Model) OpenSettingsModal() {
@@ -34,26 +34,29 @@ func (m *Model) buildConfigSnapshot() config.Config {
 		cad = m.Engine.State.Clock.Cadence.String()
 	}
 	return config.Config{
-		SchemaVersion:          config.CurrentSchemaVersion,
-		Language:               m.Lang,
-		DisplayCurrency:        sim.NormalizeDisplayCurrency(m.DisplayCurrency),
-		MeasurementUnits:       i18n.NormalizeUnits(m.MeasurementUnits),
-		ASCIIMode:              m.IconMode == IconASCII,
-		NerdFonts:              m.IconMode == IconNerd,
-		DefaultCadence:         cad,
-		StorytellerPreset:      m.StorytellerPreset,
-		DefaultBirthRegion:     sim.NormalizeBirthRegion(m.DefaultBirthRegion),
-		ProMarketsMode:         m.ProMarketsMode,
-		AutoInvestMode:         config.AutoInvestModeFromIndex(m.AutoInvestMode),
-		LogFileMode:            m.LogFileMode,
-		AutopilotDefault:       m.AutopilotDefault,
-		AutopilotPreset:        m.AutopilotPreset,
-		AutopilotMilestoneMode: m.AutopilotMilestoneMode,
-		AutopilotMilestones:    m.AutopilotMilestones,
-		PronounPolicy:          m.PronounPolicy,
-		ColorMode:              string(m.ColorMode),
-		ColorPolarity:          string(m.ColorPolarity),
-		MouseEnabled:           m.MouseEnabled,
+		SchemaVersion:           config.CurrentSchemaVersion,
+		Language:                m.Lang,
+		DisplayCurrency:         sim.NormalizeDisplayCurrency(m.DisplayCurrency),
+		MeasurementUnits:        i18n.NormalizeUnits(m.MeasurementUnits),
+		ASCIIMode:               m.IconMode == IconASCII,
+		NerdFonts:               m.IconMode == IconNerd,
+		DefaultCadence:          cad,
+		StorytellerPreset:       m.StorytellerPreset,
+		DefaultBirthRegion:      sim.NormalizeBirthRegion(m.DefaultBirthRegion),
+		ProMarketsMode:          m.ProMarketsMode,
+		AutoInvestMode:          config.AutoInvestModeFromIndex(m.AutoInvestMode),
+		AutoInvestBasis:         m.AutoInvestBasis,
+		AutoInvestPct:           m.AutoInvestPct,
+		AutoInvestReserveMonths: m.AutoInvestReserveMonths,
+		LogFileMode:             m.LogFileMode,
+		AutopilotDefault:        m.AutopilotDefault,
+		AutopilotPreset:         m.AutopilotPreset,
+		AutopilotMilestoneMode:  m.AutopilotMilestoneMode,
+		AutopilotMilestones:     m.AutopilotMilestones,
+		PronounPolicy:           m.PronounPolicy,
+		ColorMode:               string(m.ColorMode),
+		ColorPolarity:           string(m.ColorPolarity),
+		MouseEnabled:            m.MouseEnabled,
 	}.Normalized()
 }
 
@@ -85,6 +88,9 @@ func (m *Model) applyConfigToSession(cfg config.Config) {
 	m.LaunchBirthRegion = cfg.DefaultBirthRegion
 	m.ProMarketsMode = cfg.ProMarketsMode
 	m.AutoInvestMode = cfg.AutoInvestIndex()
+	m.AutoInvestBasis = cfg.AutoInvestBasis
+	m.AutoInvestPct = cfg.AutoInvestPct
+	m.AutoInvestReserveMonths = cfg.AutoInvestReserveMonths
 	m.LogFileMode = cfg.LogFileMode
 	m.AutopilotDefault = cfg.AutopilotDefault
 	m.AutopilotPreset = cfg.AutopilotPreset
@@ -123,6 +129,28 @@ func cycleOptionIndex(list []string, cur string, delta int) string {
 	}
 	next := (idx + delta + len(list)) % len(list)
 	return list[next]
+}
+
+func cycleIntOptionIndex(list []int, cur, delta int) int {
+	if len(list) == 0 {
+		return cur
+	}
+	idx := 0
+	for i, v := range list {
+		if v == cur {
+			idx = i
+			break
+		}
+	}
+	next := (idx + delta + len(list)) % len(list)
+	return list[next]
+}
+
+func (m *Model) savePrefs() {
+	if strings.TrimSpace(m.ConfigPath) == "" {
+		return
+	}
+	_ = config.Save(m.ConfigPath, m.buildConfigSnapshot())
 }
 
 func (m *Model) cycleSettingRow(row, delta int) tea.Cmd {
@@ -176,6 +204,12 @@ func (m *Model) cycleSettingRow(row, delta int) tea.Cmd {
 		cfg.ColorPolarity = cycleOptionIndex(config.ColorPolarityOptions(), cfg.ColorPolarity, delta)
 	case 16: // Mouse Capture
 		cfg.MouseEnabled = !cfg.MouseEnabled
+	case 17: // Auto-Invest Basis
+		cfg.AutoInvestBasis = cycleOptionIndex(config.AutoInvestBasisOptions(), cfg.AutoInvestBasis, delta)
+	case 18: // Auto-Invest Contribution Rate (%)
+		cfg.AutoInvestPct = cycleIntOptionIndex(config.AutoInvestPctOptions(), cfg.AutoInvestPct, delta)
+	case 19: // Auto-Invest Cash Reserve Floor (Months)
+		cfg.AutoInvestReserveMonths = cycleIntOptionIndex(config.AutoInvestReserveMonthsOptions(), cfg.AutoInvestReserveMonths, delta)
 	}
 	m.applyConfigToSession(cfg)
 	m.SettingsDirty = true
@@ -315,6 +349,8 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 		autoVal = pickLang(ru, "Index", "Индекс")
 	case "tech":
 		autoVal = pickLang(ru, "Tech", "Техно")
+	case config.AutoInvestModeBalanced:
+		autoVal = pickLang(ru, "Balanced 50/50", "Баланс 50/50")
 	}
 	logVal := pickLang(ru, "Default", "По умолчанию")
 	if cfg.LogFileMode == "off" {
@@ -359,6 +395,13 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 		mouseVal = pickLang(ru, "On", "Вкл.")
 	}
 
+	basisVal := pickLang(ru, "Net Income", "Чистый доход")
+	if cfg.AutoInvestBasis == config.AutoInvestBasisCashSurplus {
+		basisVal = pickLang(ru, "Cash Surplus Sweep", "Остаток сверх резерва")
+	}
+	pctVal := fmt.Sprintf("%d%%", cfg.AutoInvestPct)
+	resVal := sim.FormatHumanDuration(cfg.AutoInvestReserveMonths, m.Lang)
+
 	return [settingsRowCount]struct{ label, value string }{
 		{m.tr("ui.settings.language"), langVal},
 		{m.tr("ui.settings.currency"), ccyVal},
@@ -377,6 +420,9 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 		{m.tr("ui.settings.color_mode"), colorModeVal},
 		{m.tr("ui.settings.color_polarity"), polarityVal},
 		{m.tr("ui.settings.mouse_enabled"), mouseVal},
+		{m.tr("ui.settings.autoinvest_basis"), basisVal},
+		{m.tr("ui.settings.autoinvest_pct"), pctVal},
+		{m.tr("ui.settings.autoinvest_reserve"), resVal},
 	}
 }
 

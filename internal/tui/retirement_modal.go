@@ -86,20 +86,30 @@ func (m *Model) handleRetirementModalKey(key string) (tea.Model, tea.Cmd) {
 		m.ShowRetirementModal = false
 		m.RetirementNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdContributeRetirement, Payload: raw})
+	case "z":
+		m.RetirementWithdrawPresetIdx = (m.RetirementWithdrawPresetIdx + 1) % 4
+		m.RetirementNotice = ""
+		return m, nil
 	case "w":
 		if len(rv.Accounts) == 0 {
-			m.RetirementNotice = pickLang(ru, "No positive retirement account balance to withdraw.", "Нет активного пенсионного счёта для снятия.")
+			m.RetirementNotice = pickLang(m.Lang == "ru", "No positive retirement account balance to withdraw.", "Нет активного пенсионного счёта для снятия.")
 			return m, nil
 		}
 		idx := clampInt(m.RetirementCursor, 0, len(rv.Accounts)-1)
 		acct := rv.Accounts[idx]
-		if acct.Withdraw25Amount <= 0 {
-			m.RetirementNotice = pickLang(ru, "Selected retirement account balance is zero.", "Баланс выбранного пенсионного счёта равен нулю.")
+		if acct.Balance <= 0 && acct.Withdraw25Amount <= 0 {
+			m.RetirementNotice = pickLang(m.Lang == "ru", "Selected retirement account balance is zero.", "Баланс выбранного пенсионного счёта равен нулю.")
 			return m, nil
+		}
+		pcts := [4]kernel.Amount{25, 10, 50, 100}
+		pct := pcts[clampInt(m.RetirementWithdrawPresetIdx, 0, 3)]
+		drawAmt := (acct.Balance * pct) / 100
+		if drawAmt <= 0 {
+			drawAmt = acct.Withdraw25Amount
 		}
 		raw, _ := sim.MarshalPayload(sim.WithdrawRetirementPayload{
 			CountryISO3: acct.CountryISO3,
-			Amount:      acct.Withdraw25Amount,
+			Amount:      drawAmt,
 		})
 		m.ShowRetirementModal = false
 		m.RetirementNotice = ""
@@ -278,9 +288,12 @@ func (m *Model) RenderRetirementModal(width, height int) string {
 		wSt = m.Theme.Warning
 	}
 
+	wPcts := [4]int{25, 10, 50, 100}
+	wPct := wPcts[clampInt(m.RetirementWithdrawPresetIdx, 0, 3)]
 	btn1 := "[" + m.tr("ui.retirement.btn_contrib_10") + "]"
 	btn2 := "[" + m.tr("ui.retirement.btn_contrib_max") + "]"
-	btnW := "[" + m.tr("ui.retirement.btn_withdraw") + "]"
+	btnW := fmt.Sprintf("[%s %d%%]", m.tr("ui.retirement.btn_withdraw"), wPct)
+	btnZ := fmt.Sprintf("[Z: %d%%]", wPct)
 	btnEsc := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 
 	btnY := len(lines)
@@ -301,6 +314,7 @@ func (m *Model) RenderRetirementModal(width, height int) string {
 	addBarBtn(btn1, c10St, "1")
 	addBarBtn(btn2, cMaxSt, "2")
 	addBarBtn(btnW, wSt, "w")
+	addBarBtn(btnZ, m.Theme.Muted, "z")
 
 	leftBar := strings.Join(barParts, " ")
 	lines = append(lines, FitWidth(m.Theme.JoinLeftRight(leftBar, m.Theme.Muted.Render(btnEsc), innerW), innerW))

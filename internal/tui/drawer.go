@@ -529,6 +529,14 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					kv("Host Law", "Закон", p.HostLawChip)
 				}
 				kv("Status", "Статус", stateStr)
+				if !p.Alive {
+					if p.DeathCauseText != "" {
+						kv("Cause of Death", "Причина смерти", p.DeathCauseText, m.Theme.Negative)
+					}
+					if p.DeathYear > 0 {
+						kv("Death Year", "Год смерти", fmt.Sprintf("%d", p.DeathYear))
+					}
+				}
 				kv("Age", "Возраст", fmt.Sprintf("%d", p.AgeYears))
 				kv("City", "Город", p.CityName)
 				if p.IsLDR {
@@ -939,17 +947,49 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 		}
 	}
 
+	vs := m.Engine.QueryVitalStatus(m.Lang)
+	perMo := pickLang(ru, "/mo", "/мес.")
+	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Vital Causality", "Причинность состояния"), innerW, m.Theme.ASCII)))
+	lines = append(lines, RenderWrappedKV(pickLang(ru, "Health:", "Здоровье:"),
+		fmt.Sprintf("%.0f -> %.0f (%+.2f%s)", vs.HealthBase, vs.HealthEffective, vs.HealthNetMonthly, perMo),
+		innerW, m.Theme.Label, m.Theme.Value)...)
+	for i := 0; i < len(vs.HealthDrivers) && i < 3; i++ {
+		d := vs.HealthDrivers[i]
+		if d.Unit == "mult" {
+			lines = append(lines, WrapStyledLines(fmt.Sprintf("  %.2fx %s", d.Delta, d.Label), innerW, m.Theme.Muted)...)
+		} else {
+			lines = append(lines, WrapStyledLines(fmt.Sprintf("  %+.2f%s %s", d.Delta, perMo, d.Label), innerW, m.Theme.Muted)...)
+		}
+	}
+	lines = append(lines, RenderWrappedKV(pickLang(ru, "Stress:", "Стресс:"),
+		fmt.Sprintf("%.0f -> %s %.0f", vs.StressEffective, pickLang(ru, "Eq.", "Равн."), vs.StressEquilibrium),
+		innerW, m.Theme.Label, m.Theme.Value)...)
+	for i := 0; i < len(vs.StressDrivers) && i < 3; i++ {
+		d := vs.StressDrivers[i]
+		lines = append(lines, WrapStyledLines(fmt.Sprintf("  %+.1f %s", d.Delta, d.Label), innerW, m.Theme.Muted)...)
+	}
+	bwSt := m.Theme.Value
+	if vs.BandwidthHeadroom < 0 {
+		bwSt = m.Theme.Negative
+	}
+	lines = append(lines, RenderWrappedKV(pickLang(ru, "Bandwidth:", "Нагрузка:"),
+		fmt.Sprintf("%d/%d (%s %d)", vs.BandwidthUsed, vs.BandwidthCap, pickLang(ru, "Strain", "Штамм"), vs.StrainLevel),
+		innerW, m.Theme.Label, bwSt)...)
+	lines = append(lines, RenderWrappedKV(pickLang(ru, "Efficiency:", "Эффективность:"),
+		fmt.Sprintf("%.2fx", vs.EfficiencyMult),
+		innerW, m.Theme.Label, m.Theme.Badge)...)
+	if vs.HasHomeMedicalMonitor {
+		lines = append(lines, WrapStyledLines("  "+pickLang(ru, "Home Monitor active", "Меднабор активен"), innerW, m.Theme.Positive)...)
+	}
+
 	stats := []struct {
 		id kernel.StatID
 		en string
 		ru string
 	}{
-		{"core:stat:health", "Health", "Здоровье"},
-		{"core:stat:stress", "Stress", "Стресс"},
 		{"core:stat:education", "Education", "Образование"},
 		{"core:stat:reputation", "Reputation", "Репутация"},
 	}
-	anyMod := false
 	for _, st := range stats {
 		insp := m.Engine.InspectActorStat(m.Lang, st.id)
 		lbl := st.en
@@ -959,7 +999,6 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 		lines = append(lines, RenderWrappedKV(lbl+":", fmt.Sprintf("%.0f -> %.0f", insp.Base, insp.Effective), innerW, m.Theme.Label, m.Theme.Value)...)
 		var modItems []string
 		for _, mod := range insp.Modifiers {
-			anyMod = true
 			opStr := fmt.Sprintf("%+.1f", mod.Value)
 			if mod.Op == kernel.ModMul {
 				opStr = fmt.Sprintf("%+.0f%%", mod.Value*100)
@@ -970,9 +1009,7 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 			lines = append(lines, NewStyledList(modItems, maxInt(innerW-2, 12), m.Theme, m.Theme.Badge, m.Theme.Muted)...)
 		}
 	}
-	if !anyMod {
-		lines = append(lines, WrapStyledLines(m.tr("ui.drawer.none"), innerW, m.Theme.Muted)...)
-	}
+	lines = append(lines, WrapStyledLines(pickLang(ru, "[W: Full Status Diagnostics]", "[W: Полная диагностика]"), innerW, m.Theme.Badge)...)
 
 	mobOv := m.Engine.QueryMobilityOverview(m.Lang, "")
 	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Mobility & Languages", "Визы и языки"), innerW, m.Theme.ASCII)))

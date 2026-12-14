@@ -28,6 +28,24 @@ func (m *Model) OpenActionsHub() {
 	m.HubCategoryIdx = clampInt(m.HubCategoryIdx, 0, 7)
 }
 
+// OpenActionsHubCategory opens the Actions Hub scrolled directly to the requested domain category.
+func (m *Model) OpenActionsHubCategory(catID sim.ActionCategoryID) {
+	m.OpenActionsHub()
+	if m.Engine == nil {
+		return
+	}
+	hub := m.Engine.QueryActionsHub(m.Lang, m.buildActionHubContext())
+	for i, cat := range hub.Categories {
+		if cat.ID == catID {
+			m.HubCategoryIdx = i
+			m.HubActionCursor = 0
+			m.HubScroll = 0
+			m.setPaneOffset("actions_hub_list", 0)
+			return
+		}
+	}
+}
+
 // FuzzyMatchScore computes a deterministic Unicode case-folded fuzzy subsequence match score.
 // Higher scores represent tighter matches (exact substring / prefix / contiguous runes).
 func FuzzyMatchScore(query, target string) (int, bool) {
@@ -501,6 +519,8 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 		m.OpenBucketListModal(false)
 	case "open_travel_modal":
 		m.OpenTravelModal("")
+	case "open_lifestyle_modal":
+		m.OpenLifestyleModal()
 	case "open_global_search":
 		m.OpenGlobalSearch()
 	case "open_settings":

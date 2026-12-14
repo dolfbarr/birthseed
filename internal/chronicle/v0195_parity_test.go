@@ -476,6 +476,7 @@ func synthAllBookParams(cat *i18n.Catalog) map[string]map[string]i18n.Param {
 			"Generation": {Text: "2", IntVal: 2, HasInt: true},
 			"Heirlooms":  {Text: "2", IntVal: 2, HasInt: true},
 			"Relation":   {Text: "Внук / Внучка"},
+			"Cause":      {Text: "Сердечно-сосудистое заболевание"},
 		}
 		if lang == "en" {
 			m["Focus"] = i18n.Param{Text: "Education"}
@@ -485,6 +486,7 @@ func synthAllBookParams(cat *i18n.Catalog) map[string]map[string]i18n.Param {
 			m["Severity"] = i18n.Param{Text: "Major"}
 			m["Item"] = i18n.Param{Text: "Heritage Watch"}
 			m["Relation"] = i18n.Param{Text: "Grandchild"}
+			m["Cause"] = i18n.Param{Text: "Cardiovascular disease"}
 		}
 		res[lang] = m
 	}

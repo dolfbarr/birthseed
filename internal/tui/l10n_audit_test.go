@@ -71,6 +71,7 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			"peer_role", "screen_queued", "panel_queued", "tech_office",
 			"luxury_watch", "health_plan", "property_ins", "life_ins",
 			"micro_mobility", "art_collection", "fitness_gear", "arts_gear", "maker_gear", "hobby_fitness", "transit_pass",
+			"martial_arts_gear", "camera_gear", "garden_gear", "sailing_craft",
 			"ultra_luxury", "home_gym", "wine_cellar", "marine_vessel", "private_security", "wealth_manager",
 			"owned_primary", "apartment_1br", "family_home", "suburban_house",
 			"luxury_villa_estate", "private_compound_island", "residential_multifamily", "land_agri_timber",
@@ -149,6 +150,20 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			{"CrimeModal/CivilCourt", func() { m.OpenCivilCourtModal() }, func() { m.ShowCrimeModal = false; m.CrimeTab = 0 }},
 			{"CivicModal/Ladder", func() { m.CivicTab = 0; m.OpenCivicModal() }, func() { m.ShowCivicModal = false }},
 			{"CivicModal/Policy", func() { m.CivicTab = 1; m.OpenCivicModal() }, func() { m.ShowCivicModal = false; m.CivicTab = 0 }},
+			{"AutoInvestModal", func() { m.OpenAutoInvestModal() }, func() { m.ShowAutoInvestModal = false }},
+			{"LiquidationModal", func() {
+				var targetID kernel.EntityID
+				if mk := m.cachedMarkets(); len(mk.Equities) > 0 {
+					targetID = mk.Equities[0].MarketID
+				}
+				m.OpenLiquidationModal(targetID)
+			}, func() { m.ShowLiquidationModal = false }},
+			{"LifestyleModal", func() { m.OpenLifestyleModal() }, func() { m.ShowLifestyleModal = false }},
+			{"StatusModal/All", func() { m.OpenStatusModal(0) }, func() { m.ShowStatusModal = false }},
+			{"StatusModal/Health", func() { m.OpenStatusModal(1) }, func() { m.ShowStatusModal = false }},
+			{"StatusModal/Stress", func() { m.OpenStatusModal(2) }, func() { m.ShowStatusModal = false }},
+			{"StatusModal/BW", func() { m.OpenStatusModal(3) }, func() { m.ShowStatusModal = false }},
+			{"StatusModal/Eff", func() { m.OpenStatusModal(4) }, func() { m.ShowStatusModal = false }},
 			{"TimelineDiffModal", func() { m.OpenTimelineDiff() }, func() { m.ShowDiff = false }},
 		}
 

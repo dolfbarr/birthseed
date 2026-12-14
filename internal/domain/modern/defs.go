@@ -202,6 +202,7 @@ type StoryletDef struct {
 	AllowRetired              bool                `yaml:"allow_retired,omitempty" json:"allow_retired,omitempty"`
 	RequireRetired            bool                `yaml:"require_retired,omitempty" json:"require_retired,omitempty"`
 	AllowIncarcerated         bool                `yaml:"allow_incarcerated,omitempty" json:"allow_incarcerated,omitempty"`
+	RequireIncarcerated       bool                `yaml:"require_incarcerated,omitempty" json:"require_incarcerated,omitempty"`
 	RequireRegions            []string            `yaml:"require_regions,omitempty" json:"require_regions,omitempty"`
 	RequireISO3s              []string            `yaml:"require_iso3s,omitempty" json:"require_iso3s,omitempty"`
 	RequireMonthIn            []int               `yaml:"require_month_in,omitempty" json:"require_month_in,omitempty"`

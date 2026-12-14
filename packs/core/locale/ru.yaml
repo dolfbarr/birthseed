@@ -373,6 +373,12 @@ strings:
     text: "Режим рынков"
   ui.settings.autoinvest:
     text: "Авто-инвестиции"
+  ui.settings.autoinvest_basis:
+    text: "База авто-инвестиций"
+  ui.settings.autoinvest_pct:
+    text: "Ставка авто-инвестиций"
+  ui.settings.autoinvest_reserve:
+    text: "Резервная подушка"
   ui.settings.log:
     text: "Журнал отладки"
   ui.settings.autopilot_default:

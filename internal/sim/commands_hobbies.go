@@ -461,6 +461,13 @@ func (h *publishWorkHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if agg.HasProGear {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.pro_gear", Delta: 0.08})
 	}
+	if agg.HasArtsGear {
+		delta := 0.06
+		if agg.HasProGear {
+			delta = 0.04
+		}
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.pro_gear", Delta: delta})
+	}
 	odds := statsdb.ComputeOdds(baseRate, factors)
 	odds.FinalOdds = clampFloat(odds.FinalOdds, 0.15, 0.92)
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
@@ -630,6 +637,14 @@ func (h *enterCompetitionHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if len(payload) > 0 {
 		_ = json.Unmarshal(payload, &p)
 	}
+	if p.Discipline != "" && !modern.IsCompetitiveHobby(p.Discipline) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Competitive hobby",
+			PrereqTextRU: "Соревновательное хобби",
+			Detail:       "hobby_not_competitive",
+		}
+	}
 	hob := h.eng.actorHobbies(state, actor)
 	if until := pc.CommandCooldowns["hobby:comp"]; until > state.Clock.Tick {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: int(until - state.Clock.Tick), Detail: "competition cooldown active"}
@@ -644,16 +659,39 @@ func (h *enterCompetitionHandler) Plan(state *kernel.WorldState, payload json.Ra
 		chosen, found = findHobbyRecord(hob, p.Discipline)
 	} else if hob != nil {
 		bestSk := -1.0
+		sawNonCompQualified := false
 		for _, r := range hob.Hobbies {
+			if !modern.IsCompetitiveHobby(r.Discipline) {
+				if r.Skill >= 30 {
+					sawNonCompQualified = true
+				}
+				continue
+			}
 			if r.Skill > bestSk {
 				bestSk = r.Skill
 				chosen = r
 				found = true
 			}
 		}
+		if !found && sawNonCompQualified {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqTextEN: "Competitive hobby",
+				PrereqTextRU: "Соревновательное хобби",
+				Detail:       "hobby_not_competitive",
+			}
+		}
 	}
 	if !found || chosen.Skill < 30 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Skill 30+", PrereqTextRU: "Навык 30+", Detail: "requires any hobby with skill >= 30"}
+	}
+	if !modern.IsCompetitiveHobby(chosen.Discipline) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Competitive hobby",
+			PrereqTextRU: "Соревновательное хобби",
+			Detail:       "hobby_not_competitive",
+		}
 	}
 
 	compTierKey := modern.HobbyTierCasual
@@ -697,6 +735,12 @@ func (h *enterCompetitionHandler) Plan(state *kernel.WorldState, payload json.Ra
 	}
 	if luckBias := modern.LuckOddsBias(pc.Innate, pc.CongenitalTraits); luckBias != 0 {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.luck", Delta: luckBias})
+	}
+	aggComp := h.eng.itemAggregateEffects(state, actor.ID)
+	if chosen.Domain == modern.HobbyDomainArts && aggComp.HasArtsGear {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.pro_gear", Delta: 0.06})
+	} else if chosen.Domain == modern.HobbyDomainTech && aggComp.HasMakerGear {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.pro_gear", Delta: 0.06})
 	}
 	odds := statsdb.ComputeOdds(baseRate, factors)
 	odds.FinalOdds = clampFloat(odds.FinalOdds, 0.18, 0.90)

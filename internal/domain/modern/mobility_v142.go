@@ -192,7 +192,7 @@ func AutoExpatTaxRegimeForArrival(iso3, sectorID string, edu float64, visaKind s
 			return TaxRegimeSpecialExpat, 0.24, 72, true
 		}
 	case "PRT":
-		if isDNVOrWork && (sectorID == "tech" || sectorID == "science" || sectorID == "healthcare") && edu >= 60 {
+		if isDNVOrWork && (sectorID == "tech" || sectorID == "healthcare") && edu >= 60 {
 			return TaxRegimeSpecialExpat, 0.20, 120, true
 		}
 	case "NLD":

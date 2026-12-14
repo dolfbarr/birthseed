@@ -173,22 +173,24 @@ func TestV103HUDLine2PillsBWRepAndClickableDrawer(t *testing.T) {
 		}
 	}
 
-	// Click HUD Line 2 Health & Load segments to toggle Inspect Drawer cleanly.
+	// Click HUD Line 2 Health & Load segments to open [W] Vital Status Inspector on matching tab.
 	m := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
 	m.ShowLaunchFork = false
 	frame := m.RenderFrame()
-	if m.ShowDrawer {
-		t.Fatal("expected ShowDrawer=false initially")
+	if m.ShowStatusModal {
+		t.Fatal("expected ShowStatusModal=false initially")
 	}
 	clickPlainSubstring(t, m, frame, 1, "Health")
-	if !m.ShowDrawer {
-		t.Fatal("expected clicking HUD Health segment to open Inspect Drawer")
+	if !m.ShowStatusModal || m.StatusModalTab != 1 {
+		t.Fatalf("expected clicking HUD Health segment to open StatusModal tab 1, got show=%v tab=%d", m.ShowStatusModal, m.StatusModalTab)
 	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	frame = m.RenderFrame()
 	clickPlainSubstring(t, m, frame, 1, "Load")
-	if m.ShowDrawer {
-		t.Fatal("expected clicking HUD Load segment to close Inspect Drawer")
+	if !m.ShowStatusModal || m.StatusModalTab != 3 {
+		t.Fatalf("expected clicking HUD Load segment to open StatusModal tab 3, got show=%v tab=%d", m.ShowStatusModal, m.StatusModalTab)
 	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 }
 
 func TestV103FooterAndToastParity(t *testing.T) {

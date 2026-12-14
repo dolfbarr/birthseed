@@ -374,7 +374,7 @@ func ReachTierKeyForInfluence(inf float64) string {
 // IsDigitalSector reports whether Rajkumar (2022) weak-tie peak applies rather than strong-tie traditional preference.
 func IsDigitalSector(sectorID string) bool {
 	switch sectorID {
-	case "tech", "finance", "science", "media", "consulting":
+	case "tech", "finance", "legal", "science", "media", "strategy":
 		return true
 	default:
 		return false

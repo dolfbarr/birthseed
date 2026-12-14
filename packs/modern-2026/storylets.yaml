@@ -949,6 +949,7 @@ storylets:
     require_bankrupt: false
     require_employed: true
     max_career_rung: 2
+    max_education: 75
     weight: 0.25
     choices:
       - id: "protect_balance"
@@ -2623,6 +2624,7 @@ storylets:
     min_net_worth_usd: 300000
     require_employed: true
     require_not_bankrupt: true
+    require_not_owns_primary_home: true
     require_housing_modes: ["parents", "roommates"]
     weight: 0.10
     choices:
@@ -4675,3 +4677,68 @@ storylets:
         label_key: "modern.story.hobby_hiking_pine_overlook.choice_hike"
         health_delta: 2
         emit_relief_shock: "nature_retreat"
+  - id: "tech_staff_design_review"
+    title_key: "modern.story.tech_staff_design_review.title"
+    body_key: "modern.story.tech_staff_design_review.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 22
+    require_employed: true
+    min_career_rung: 4
+    target_role: "staff_engineer"
+    weight: 0.22
+    choices:
+      - id: "mentor_review"
+        label_key: "modern.story.tech_staff_design_review.choice_mentor"
+        reputation_delta: 3
+        education_delta: 1
+        stress_delta: -2
+  - id: "gear_camera_street_assignment"
+    title_key: "modern.story.gear_camera_street_assignment.title"
+    body_key: "modern.story.gear_camera_street_assignment.body"
+    category: "culture"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 16
+    allow_retired: true
+    required_owned_items: ["dslr_camera_kit"]
+    weight: 0.22
+    choices:
+      - id: "shoot_series"
+        label_key: "modern.story.gear_camera_street_assignment.choice_shoot"
+        reputation_delta: 2
+        stress_delta: -3
+        emit_relief_shock: "creative_flow"
+  - id: "ldr_partner_strain_checkin"
+    title_key: "modern.story.ldr_partner_strain_checkin.title"
+    body_key: "modern.story.ldr_partner_strain_checkin.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 18
+    require_partner_stage: "dating"
+    min_rel_strain: 45
+    require_ldr: true
+    weight: 0.22
+    choices:
+      - id: "video_call"
+        label_key: "modern.story.ldr_partner_strain_checkin.choice_call"
+        rel_strength_delta: 3
+        stress_delta: -2
+  - id: "prison_library_resilience"
+    title_key: "modern.story.prison_library_resilience.title"
+    body_key: "modern.story.prison_library_resilience.body"
+    category: "legal"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 18
+    max_age: 75
+    allow_incarcerated: true
+    require_incarcerated: true
+    weight: 0.12
+    choices:
+      - id: "read"
+        label_key: "modern.story.prison_library_resilience.choice_read"
+        education_delta: 1.5
+        stress_delta: -3

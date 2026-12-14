@@ -635,13 +635,15 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					cashUSD = kernel.Amount(math.Round(float64(ws.Ledger.Balance(ent.ID, country.Currency)) / fx))
 				}
 			}
+			nwUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID)
 			jp := modern.JournalPoint{
-				Tick:      ws.Clock.Tick,
-				AgeYears:  pc.AgeYears,
-				Health:    ent.BaseStats[statHealth],
-				Stress:    ent.BaseStats[statStress],
-				Education: ent.BaseStats["core:stat:education"],
-				CashUSD:   cashUSD,
+				Tick:        ws.Clock.Tick,
+				AgeYears:    pc.AgeYears,
+				Health:      ent.BaseStats[statHealth],
+				Stress:      ent.BaseStats[statStress],
+				Education:   ent.BaseStats["core:stat:education"],
+				CashUSD:     cashUSD,
+				NetWorthUSD: nwUSD,
 			}
 			if len(pc.JournalHistory) < 400 {
 				pc.JournalHistory = append(pc.JournalHistory, jp)
@@ -669,6 +671,62 @@ type stressUpkeepPrecomp struct {
 	HasLivingCost bool
 }
 
+// StressInspectionContext holds the read-only deterministic household stress, bandwidth, and upkeep snapshot.
+type StressInspectionContext struct {
+	BandwidthUsed      int
+	HasPrimary         bool
+	SpouseOwnsPrimary  bool
+	MinorChildAgesMo   []int
+	NonCustodialAgesMo []int
+	StressInput        modern.OngoingStressInput
+	Buffer             modern.PassiveStressBuffer
+	ItemAgg            modern.ItemAggregateEffects
+	HasOwnedItems      bool
+	LivingLocal        kernel.Amount
+	BaseUpkeep         kernel.Amount
+	SharedHousing      bool
+	HasLivingCost      bool
+}
+
+// InspectStressContext evaluates household stress, bandwidth, passive buffers, and owned item effects
+// without mutating WorldState or consuming RNG, matching ApplyV0102StressTick inputs identically.
+func InspectStressContext(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	cat kernel.WorldCatalog,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	hcPtr *modern.HealthComponent,
+	city modern.CityComponent,
+	cc modern.CountryComponent,
+	hasGeo bool,
+) StressInspectionContext {
+	if ws == nil || comps == nil || ent == nil || pc == nil {
+		return StressInspectionContext{}
+	}
+	roCtx := &kernel.TickContext{
+		State:      ws,
+		Components: comps,
+		Catalog:    cat,
+	}
+	used, hasPrimary, spouseOwnsPrimary, minorAges, nonCustAges, stressIn, buf, agg, hasItems, pre := (&System{}).computeStressContext(roCtx, ent, pc, hcPtr, city, cc, hasGeo, true)
+	return StressInspectionContext{
+		BandwidthUsed:      used,
+		HasPrimary:         hasPrimary,
+		SpouseOwnsPrimary:  spouseOwnsPrimary,
+		MinorChildAgesMo:   minorAges,
+		NonCustodialAgesMo: nonCustAges,
+		StressInput:        stressIn,
+		Buffer:             buf,
+		ItemAgg:            agg,
+		HasOwnedItems:      hasItems,
+		LivingLocal:        pre.LivingLocal,
+		BaseUpkeep:         pre.BaseUpkeep,
+		SharedHousing:      pre.SharedHousing,
+		HasLivingCost:      pre.HasLivingCost,
+	}
+}
+
 func (s *System) buildStressContext(
 	ctx *kernel.TickContext,
 	ent *kernel.Entity,
@@ -677,6 +735,30 @@ func (s *System) buildStressContext(
 	city modern.CityComponent,
 	cc modern.CountryComponent,
 	hasGeo bool,
+) (
+	used int,
+	hasPrimary bool,
+	spouseOwnsPrimary bool,
+	minorChildAgesMo []int,
+	nonCustodialAgesMo []int,
+	stressIn modern.OngoingStressInput,
+	buf modern.PassiveStressBuffer,
+	agg modern.ItemAggregateEffects,
+	hasOwnedItems bool,
+	pre stressUpkeepPrecomp,
+) {
+	return s.computeStressContext(ctx, ent, pc, hcPtr, city, cc, hasGeo, false)
+}
+
+func (s *System) computeStressContext(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	hcPtr *modern.HealthComponent,
+	city modern.CityComponent,
+	cc modern.CountryComponent,
+	hasGeo bool,
+	readOnly bool,
 ) (
 	used int,
 	hasPrimary bool,
@@ -1102,6 +1184,16 @@ func (s *System) buildStressContext(
 		sharedHousing := modern.HasSharedHousingPartner(ws, ctx.Components, pid, pc.ResidenceCityID)
 		ownsPrimaryMerged := hasPrimary || spouseOwnsPrimary
 		_, livLocal, baseUpkeep := EstimateMonthlyLivingCostWithHousehold(ws, city, cc, *pc, ownsPrimaryMerged, sharedHousing, agg)
+		if hobPtr, okH, _ := kernel.BorrowComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); okH {
+			adjLiv := ApplyGardeningLivingDiscount(livLocal, hobPtr)
+			if adjLiv < livLocal {
+				baseUpkeep -= (livLocal - adjLiv)
+				if baseUpkeep < adjLiv {
+					baseUpkeep = adjLiv
+				}
+				livLocal = adjLiv
+			}
+		}
 		pre = stressUpkeepPrecomp{
 			SharedHousing: sharedHousing,
 			OwnsPrimary:   ownsPrimaryMerged,
@@ -1125,20 +1217,20 @@ func (s *System) buildStressContext(
 		}
 	}
 
-	var ambientID string
-	if agg.AmbientStressOffset < -0.01 {
-		ambientID = "item:ambient:" + strconv.FormatUint(uint64(pid), 10)
-		_ = ws.Modifiers.Add(kernel.Modifier{
-			ID:       ambientID,
-			EntityID: pid,
-			Stat:     statStress,
-			Op:       kernel.ModAdd,
-			Value:    agg.AmbientStressOffset,
-			Source:   kernel.NewTextRef("modern.delta.item", nil),
-		})
-	} else if ws.Modifiers.HasTarget(pid, statStress) {
-		ambientID = "item:ambient:" + strconv.FormatUint(uint64(pid), 10)
-		ws.Modifiers.RemoveByID(ambientID)
+	ambientID := "item:ambient:" + strconv.FormatUint(uint64(pid), 10)
+	if !readOnly {
+		if agg.AmbientStressOffset < -0.01 {
+			_ = ws.Modifiers.Add(kernel.Modifier{
+				ID:       ambientID,
+				EntityID: pid,
+				Stat:     statStress,
+				Op:       kernel.ModAdd,
+				Value:    agg.AmbientStressOffset,
+				Source:   kernel.NewTextRef("modern.mod.item_stress_ambient", nil),
+			})
+		} else if ws.Modifiers.HasTarget(pid, statStress) {
+			ws.Modifiers.RemoveByID(ambientID)
+		}
 	}
 
 	var itemStressOffset float64
@@ -1416,8 +1508,36 @@ func EstimateMonthlyLivingCostWithItems(
 			}
 		}
 	}
+	if agg.HasEVDrivetrain && livingLocal > 50 {
+		if saved, err := kernel.MulDiv(livingLocal, 200, 10_000); err == nil && saved > 0 {
+			livingLocal -= saved
+			if livingLocal < 50 {
+				livingLocal = 50
+			}
+		}
+	}
 	totalLocal = rentLocal + livingLocal
 	return rentLocal, livingLocal, totalLocal
+}
+
+// ApplyGardeningLivingDiscount applies a 5% household produce savings to monthly living expenses
+// when the actor has active gardening experience (skill >= 25).
+func ApplyGardeningLivingDiscount(livingLocal kernel.Amount, hob *modern.HobbiesComponent) kernel.Amount {
+	if livingLocal <= 50 || hob == nil {
+		return livingLocal
+	}
+	for _, r := range hob.Hobbies {
+		if r.Discipline == modern.HobbyGardening && r.Skill >= 25 && !r.InjuryPaused {
+			if saved, err := kernel.MulDiv(livingLocal, 500, 10_000); err == nil && saved > 0 {
+				livingLocal -= saved
+				if livingLocal < 50 {
+					livingLocal = 50
+				}
+			}
+			break
+		}
+	}
+	return livingLocal
 }
 
 // EstimateMonthlyLivingCostWithHousehold applies shared-housing rent cost splitting (-35% rent per person
@@ -1472,6 +1592,16 @@ func (s *System) payMonthlyUpkeep(
 	} else {
 		sharedHousing := modern.HasSharedHousingPartner(ws, ctx.Components, ent.ID, pc.ResidenceCityID)
 		_, livingLocal, upkeep = EstimateMonthlyLivingCostWithHousehold(ws, city, cc, *pc, ownsPrimary, sharedHousing, agg)
+		if hobPtr, okH, _ := kernel.BorrowComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); okH {
+			adjLiv := ApplyGardeningLivingDiscount(livingLocal, hobPtr)
+			if adjLiv < livingLocal {
+				upkeep -= (livingLocal - adjLiv)
+				if upkeep < adjLiv {
+					upkeep = adjLiv
+				}
+				livingLocal = adjLiv
+			}
+		}
 	}
 	if pc.PrimaryLeaseContractID != 0 {
 		if lc := ws.Contracts.Get(pc.PrimaryLeaseContractID); lc != nil && lc.Active && lc.Kind == "rent" {

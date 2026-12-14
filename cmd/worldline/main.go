@@ -265,31 +265,34 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		saveConfigPath = ""
 	}
 	model := tui.NewModel(eng, tui.Options{
-		Lang:                   cfg.Language,
-		ASCII:                  cfg.ASCIIMode,
-		NerdFonts:              cfg.NerdFonts,
-		LogPath:                resolvedLogPath,
-		RunLog:                 runLog,
-		TimelineStore:          timelineStore,
-		StartOnFork:            true,
-		Seed:                   effectiveSeed,
-		ConfigPath:             saveConfigPath,
-		ConfigWarning:          configWarning,
-		DisplayCurrency:        cfg.DisplayCurrency,
-		MeasurementUnits:       cfg.MeasurementUnits,
-		StorytellerPreset:      cfg.StorytellerPreset,
-		DefaultBirthRegion:     cfg.DefaultBirthRegion,
-		ProMarketsMode:         cfg.ProMarketsMode,
-		AutoInvestMode:         autoInvestModeToInt(cfg.AutoInvestMode),
-		LogFileMode:            cfg.LogFileMode,
-		AutopilotDefault:       cfg.AutopilotDefault,
-		AutopilotPreset:        cfg.AutopilotPreset,
-		AutopilotMilestoneMode: cfg.AutopilotMilestoneMode,
-		AutopilotMilestones:    cfg.AutopilotMilestones,
-		PronounPolicy:          cfg.PronounPolicy,
-		ColorMode:              cfg.ColorMode,
-		ColorPolarity:          cfg.ColorPolarity,
-		DisableMouse:           !cfg.MouseEnabled,
+		Lang:                    cfg.Language,
+		ASCII:                   cfg.ASCIIMode,
+		NerdFonts:               cfg.NerdFonts,
+		LogPath:                 resolvedLogPath,
+		RunLog:                  runLog,
+		TimelineStore:           timelineStore,
+		StartOnFork:             true,
+		Seed:                    effectiveSeed,
+		ConfigPath:              saveConfigPath,
+		ConfigWarning:           configWarning,
+		DisplayCurrency:         cfg.DisplayCurrency,
+		MeasurementUnits:        cfg.MeasurementUnits,
+		StorytellerPreset:       cfg.StorytellerPreset,
+		DefaultBirthRegion:      cfg.DefaultBirthRegion,
+		ProMarketsMode:          cfg.ProMarketsMode,
+		AutoInvestMode:          cfg.AutoInvestIndex(),
+		AutoInvestBasis:         cfg.AutoInvestBasis,
+		AutoInvestPct:           cfg.AutoInvestPct,
+		AutoInvestReserveMonths: cfg.AutoInvestReserveMonths,
+		LogFileMode:             cfg.LogFileMode,
+		AutopilotDefault:        cfg.AutopilotDefault,
+		AutopilotPreset:         cfg.AutopilotPreset,
+		AutopilotMilestoneMode:  cfg.AutopilotMilestoneMode,
+		AutopilotMilestones:     cfg.AutopilotMilestones,
+		PronounPolicy:           cfg.PronounPolicy,
+		ColorMode:               cfg.ColorMode,
+		ColorPolarity:           cfg.ColorPolarity,
+		DisableMouse:            !cfg.MouseEnabled,
 	})
 	if launcher == nil {
 		launcher = defaultTUILauncher
@@ -302,16 +305,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 }
 
 func autoInvestModeToInt(mode string) int {
-	switch strings.ToLower(strings.TrimSpace(mode)) {
-	case "bonds":
-		return 1
-	case "index":
-		return 2
-	case "tech":
-		return 3
-	default:
-		return 0
-	}
+	return config.Config{AutoInvestMode: mode}.AutoInvestIndex()
 }
 
 func buildProgramOptions(m *tui.Model, tty bool) []tea.ProgramOption {

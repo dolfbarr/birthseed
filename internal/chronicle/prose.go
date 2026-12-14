@@ -274,6 +274,13 @@ func (r *proseRenderer) resolveMergedParams(
 			}
 		}
 	}
+	if ref.Key == "modern.chron.relative_died" && strings.TrimSpace(merged["Cause"].Text) == "" {
+		fallbackCause := "unknown"
+		if r.input.Catalog != nil && r.input.Catalog.HasKey(r.lang, "modern.death_cause.unknown") {
+			fallbackCause = r.input.Catalog.RenderCtx(r.lang, "modern.death_cause.unknown", i18n.RenderContext{})
+		}
+		merged["Cause"] = i18n.Param{Text: fallbackCause}
+	}
 	var pluralN *int64
 	if pv, ok := merged["Count"]; ok && pv.HasInt {
 		v := pv.IntVal

@@ -176,7 +176,7 @@ func syncStressModifiers(ws *kernel.WorldState, pid kernel.EntityID, afterglowNe
 			Stat:     statStress,
 			Op:       kernel.ModAdd,
 			Value:    afterglowNet,
-			Source:   kernel.NewTextRef("modern.delta.stress", nil),
+			Source:   kernel.NewTextRef("modern.mod.afterglow", nil),
 		})
 	} else {
 		ws.Modifiers.RemoveByID(afterID)
@@ -201,7 +201,7 @@ func syncStressModifiers(ws *kernel.WorldState, pid kernel.EntityID, afterglowNe
 			Stat:     statStress,
 			Op:       kernel.ModAdd,
 			Value:    modern.MaxItemStressModifier - itemSum,
-			Source:   kernel.NewTextRef("modern.delta.stress", nil),
+			Source:   kernel.NewTextRef("modern.mod.item_stress_cap", nil),
 		})
 	} else if hasTarget {
 		ws.Modifiers.RemoveByID(capID)
@@ -385,9 +385,15 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 		return err
 	}
 
+	causeKey := p.DeathCauseKey
+	if causeKey == "" {
+		causeKey = modern.DeathCauseUnknown
+	}
+	causeRef := kernel.NewTextRef("modern.death_cause."+causeKey, nil)
 	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.relative_died", map[string]kernel.ParamValue{
-		"Name": kernel.EntityParam(p.PersonID),
-		"Age":  kernel.IntParam(int64(p.AgeYears)),
+		"Name":  kernel.EntityParam(p.PersonID),
+		"Age":   kernel.IntParam(int64(p.AgeYears)),
+		"Cause": kernel.RefParam(causeRef),
 	}), nil)
 
 	if isPrimaryKin {
@@ -395,6 +401,7 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 			"Name":     kernel.EntityParam(p.PersonID),
 			"Relation": kernel.RefParam(kernel.NewTextRef("modern.rel."+matchedKind, nil)),
 			"Age":      kernel.IntParam(int64(p.AgeYears)),
+			"Cause":    kernel.RefParam(causeRef),
 		}
 		ws.EnqueueInterrupt(kernel.PendingInterrupt{
 			ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletBereavementMourning, p.PersonID, ws.Clock.Tick),

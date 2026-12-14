@@ -517,7 +517,7 @@ func IsSponsorshipEligibleFirm(sectorID string, headcount int, playerOwned bool)
 		return 0
 	}
 	switch sectorID {
-	case "tech", "finance", "science", "energy", "healthcare":
+	case "tech", "finance", "energy", "healthcare":
 		return 1
 	default:
 		if headcount >= 120 {
@@ -544,6 +544,7 @@ type SkilledVisaOddsInput struct {
 	CriminalRecord   []ConvictionRecord
 	NowTick          kernel.Tick
 	SectorID         string
+	TrackID          string
 	PassportBoost    bool
 	HasPostStudyWork bool
 }
@@ -577,7 +578,7 @@ func ComputeSkilledWorkVisaOdds(in SkilledVisaOddsInput) LogOddsResult {
 	if in.HostLangFluency >= 60 {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.lang_fluency", LogOddsDelta: 0.25})
 	} else if CountryLanguageProfileForISO(in.TargetISO3).EnglishTier == EnglishTierHigh && in.EnglishFluency >= 70 &&
-		(in.SectorID == "tech" || in.SectorID == "finance" || in.SectorID == "science") {
+		(in.SectorID == "tech" || in.SectorID == "finance") {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.lang_fluency", LogOddsDelta: 0.10})
 	} else if in.HostLangFluency < 40 {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.lang_barrier", LogOddsDelta: -0.45})
@@ -587,7 +588,7 @@ func ComputeSkilledWorkVisaOdds(in SkilledVisaOddsInput) LogOddsResult {
 	if strings.EqualFold(in.TargetISO3, "USA") {
 		if in.Rep >= 65 && in.PeakRung >= 4 {
 			factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.o1_extraordinary", LogOddsDelta: 0.35})
-		} else if in.SectorID != "science" {
+		} else if in.TrackID != "science" && in.SectorID != "science" {
 			lotteryDelta := -2.10
 			if in.HasLocalDegree {
 				lotteryDelta = -1.65 // US Master's/PhD cap boost

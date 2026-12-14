@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -140,6 +141,10 @@ const (
 	MinimizedTravel
 	MinimizedFamilyTree
 	MinimizedBucketList
+	MinimizedAutoInvest
+	MinimizedLiquidation
+	MinimizedLifestyle
+	MinimizedStatusInspector
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -243,38 +248,45 @@ type MinimizedModal struct {
 	DatingFilterHobby        bool
 	DatingFilterEdu          bool
 	DatingFilterFamily       bool
+	LiquidationMarketID      kernel.EntityID
+	LifestyleCursor          int
+	StatusModalTab           int
+	StatusModalCursor        int
 }
 
 // Options configures TUI Model construction.
 type Options struct {
-	Lang                   string
-	ASCII                  bool
-	NerdFonts              bool
-	ColorMode              string
-	ColorPolarity          string
-	DisableMouse           bool
-	LogPath                string
-	RunLog                 *sim.RunLogger
-	TimelineStore          *storage.TimelineStore
-	ForceColorUnicode      bool
-	Width                  int
-	Height                 int
-	StartOnFork            bool
-	Seed                   uint64
-	ConfigPath             string
-	ConfigWarning          string
-	DisplayCurrency        string
-	MeasurementUnits       string
-	StorytellerPreset      string
-	DefaultBirthRegion     string
-	ProMarketsMode         bool
-	AutoInvestMode         int
-	LogFileMode            string
-	AutopilotDefault       bool
-	AutopilotPreset        string
-	AutopilotMilestoneMode string
-	AutopilotMilestones    config.AutopilotMilestones
-	PronounPolicy          string
+	Lang                    string
+	ASCII                   bool
+	NerdFonts               bool
+	ColorMode               string
+	ColorPolarity           string
+	DisableMouse            bool
+	LogPath                 string
+	RunLog                  *sim.RunLogger
+	TimelineStore           *storage.TimelineStore
+	ForceColorUnicode       bool
+	Width                   int
+	Height                  int
+	StartOnFork             bool
+	Seed                    uint64
+	ConfigPath              string
+	ConfigWarning           string
+	DisplayCurrency         string
+	MeasurementUnits        string
+	StorytellerPreset       string
+	DefaultBirthRegion      string
+	ProMarketsMode          bool
+	AutoInvestMode          int
+	AutoInvestBasis         string
+	AutoInvestPct           int
+	AutoInvestReserveMonths int
+	LogFileMode             string
+	AutopilotDefault        bool
+	AutopilotPreset         string
+	AutopilotMilestoneMode  string
+	AutopilotMilestones     config.AutopilotMilestones
+	PronounPolicy           string
 }
 
 type previewDebounceMsg struct {
@@ -321,31 +333,37 @@ type Model struct {
 	CompactShowNews  bool
 
 	// Simplified 3-view navigation state (with sub-tabs for Career & Money and People & World).
-	ActiveTab          Tab
-	MoneySubTab        int
-	WorldSubTab        int
-	DeskCursor         int
-	JournalScroll      int
-	MarketCursor       int
-	BondCursor         int
-	PrivateDealCursor  int
-	MarketsFocusBonds  bool
-	BondTenorMonths    int
-	CDTenorMonths      int
-	ProMarketsMode     bool
-	EasyMarketCursor   int
-	AutoInvestMode     int
-	CareerCursor       int
-	BizCursor          int
-	BizSectorCursor    int
-	BizArchetypeCursor int
-	BizFocusLaunch     bool
-	ItemOwnedCursor    int
-	ItemCatalogCursor  int
-	ItemsFocusCatalog  bool
-	ItemAisleFilter    string
-	SocialCursor       int
-	CityCursor         int
+	ActiveTab               Tab
+	MoneySubTab             int
+	WorldSubTab             int
+	DeskCursor              int
+	JournalScroll           int
+	MarketCursor            int
+	BondCursor              int
+	PrivateDealCursor       int
+	MarketsFocusBonds       bool
+	BondTenorMonths         int
+	CDTenorMonths           int
+	ProMarketsMode          bool
+	EasyMarketCursor        int
+	AutoInvestMode          int
+	AutoInvestBasis         string
+	AutoInvestPct           int
+	AutoInvestReserveMonths int
+	MarketBuyPresetIdx      int
+	MarketsSectorFilter     string
+	MarketsSortMode         int
+	CareerCursor            int
+	BizCursor               int
+	BizSectorCursor         int
+	BizArchetypeCursor      int
+	BizFocusLaunch          bool
+	ItemOwnedCursor         int
+	ItemCatalogCursor       int
+	ItemsFocusCatalog       bool
+	ItemAisleFilter         string
+	SocialCursor            int
+	CityCursor              int
 
 	// Planned Decision Queue (all real-world decisions take realistic time to implement) & seen opportunities.
 	DecisionQueue []QueuedDecision
@@ -367,184 +385,209 @@ type Model struct {
 	PronounPolicy          string
 
 	// Modals & Overlays.
-	ShowHelp                 bool
-	ShowDrawer               bool
-	ShowActionsHub           bool
-	HubQuery                 string
-	HubSearchMode            bool
-	HubCategoryIdx           int
-	HubActionCursor          int
-	HubScroll                int
-	HubNotice                string
-	ShowSettings             bool
-	SettingsCursor           int
-	SettingsScroll           int
-	SettingsNotice           string
-	SettingsDirty            bool
-	ShowAutopilotModal       bool
-	AutopilotCursor          int
-	AutopilotNotice          string
-	ShowMortgageModal        bool
-	MortPresetCursor         int
-	MortIsPrimary            bool
-	MortPropClass            string
-	MortPropTier             string
-	MortRateType             string
-	MortTermMonths           int
-	MortCityID               kernel.EntityID
-	MortCityDefID            string
-	MortCityCursor           int
-	MortUseMode              string
-	MortJointSpouse          bool
-	MortDistressed           bool
-	MortNotice               string
-	ShowHousingModal         bool
-	HousingCursor            int
-	HousingNotice            string
-	ShowCreditModal          bool
-	CreditCursor             int
-	CreditNotice             string
-	CreditRefiRateType       string
-	CreditRefiTermMonths     int
-	ShowRetirementModal      bool
-	RetirementCursor         int
-	RetirementNotice         string
-	ShowCrimeModal           bool
-	CrimeCursor              int
-	CrimeTab                 int
-	CrimeNotice              string
-	CrimeLaunderMode         string
-	CrimeConvCursor          int
-	CrimeCrewRoleIdx         int
-	CrimeBribeRoleIdx        int
-	CivilRetainCounsel       bool
-	ShowCivicModal           bool
-	CivicCursor              int
-	CivicTab                 int
-	CivicNotice              string
-	ItemFinanceAuto          bool
-	ShowJobSearchModal       bool
-	JobModalNotice           string
-	ShowCredentialsModal     bool
-	CredCursor               int
-	CredShowAll              bool
-	CredModalNotice          string
-	ShowPlansModal           bool
-	PlansCursor              int
-	PlansModalNotice         string
-	ShowDatingModal          bool
-	DatingModalCursor        int
-	DatingModalNotice        string
-	DatingEditPlatform       string
-	DatingEditIntent         string
-	DatingEditMinAge         int
-	DatingEditMaxAge         int
-	DatingEditRadius         string
-	DatingEditBio            string
-	DatingFilterHobby        bool
-	DatingFilterEdu          bool
-	DatingFilterFamily       bool
-	ShowFinanceModal         bool
-	FinanceModalCursor       int
-	FinanceModalNotice       string
-	FinanceEditMode          string
-	FinanceEditSupporterID   kernel.EntityID
-	FinanceEditAllowancePct  int
-	ShowDisputeModal         bool
-	DisputeModalCursor       int
-	DisputeModalNotice       string
-	ShowContraceptionModal   bool
-	ContraceptionModalCursor int
-	ContraceptionEditStance  string
-	ContraceptionModalNotice string
-	ShowSocialCirclesModal   bool
-	SocialCirclesCursor      int
-	SocialCirclesEditPrio    string
-	SocialCirclesNotice      string
-	ShowIdentityModal        bool
-	IdentityModalCursor      int
-	IdentityModalRelIdx      int
-	IdentityModalTransIdx    int
-	IdentityModalGenderIdx   int
-	IdentityModalNameIdx     int
-	IdentityModalNotice      string
-	ShowFamilyPlanModal      bool
-	FamilyPlanModalCursor    int
-	FamilyPlanPrepIdx        int
-	FamilyPlanIVFIdx         int
-	FamilyPlanSurrIdx        int
-	FamilyPlanAdoptIdx       int
-	FamilyPlanNotice         string
-	ShowEstateModal          bool
-	EstateModalCursor        int
-	EstatePresetIdx          int
-	EstateHeirIdx            int
-	EstateGuardIdx           int
-	EstateTermTierIdx        int
-	EstateBizIdx             int
-	EstateBizHeirIdx         int
-	EstateChildTrustIdx      int
-	EstateCharityCauseIdx    int
-	EstateFoundationFocusIdx int
-	EstateNotice             string
-	ShowMobilityModal        bool
-	MobilityTargetISO        string
-	MobilitySection          int
-	MobilityCursor           int
-	MobilityNotice           string
-	ShowWeddingModal         bool
-	WeddingTargetID          kernel.EntityID
-	WeddingCursor            int
-	WeddingTierIdx           int
-	WeddingHoneymoon         bool
-	WeddingPrenup            bool
-	WeddingNotice            string
-	ShowTravelModal          bool
-	TravelCursor             int
-	TravelStyleIdx           int
-	TravelCompIdx            int
-	TravelNotice             string
-	ShowFamilyTreeModal      bool
-	FamilyTreeTab            int
-	FamilyTreeCursor         int
-	FamilyTreeReturnToEnd    bool
-	ShowBucketListModal      bool
-	BucketListCursor         int
-	BucketListReturnToEnd    bool
-	SocialShowPeers          bool
-	ShowGlobalSearch         bool
-	GlobalSearchQuery        string
-	GlobalSearchCursor       int
-	ShowInterrupt            bool
-	InterruptCursor          int
-	ActiveOppID              string
-	OppChoiceCursor          int
-	ShowJournalGraph         bool
-	GraphCursor              int
-	GraphEventScroll         int
-	ShowEndScreen            bool
-	EndHeirCursor            int
-	ShowEducationModal       bool
-	EduTargetISO             string
-	EduStep                  int
-	EduTierCursor            int
-	EduFacultyCursor         int
-	EduUniCursor             int
-	EduSpecCursor            int
-	EduMinorCursor           int
-	EduUseLoan               bool
-	EduPayMode               string
-	ShowDiff                 bool
-	DiffLatestHeads          bool
-	DiffBranchA              string
-	DiffBranchB              string
-	ShowLifeReview           bool
-	LifeReviewScroll         int
-	ShowBookMode             bool
-	BookChapterIdx           int
-	ShowMemoirReader         bool
-	MemoirScroll             int
-	BookSaveDir              string
+	ShowHelp                    bool
+	ShowDrawer                  bool
+	ShowActionsHub              bool
+	HubQuery                    string
+	HubSearchMode               bool
+	HubCategoryIdx              int
+	HubActionCursor             int
+	HubScroll                   int
+	HubNotice                   string
+	ShowSettings                bool
+	SettingsCursor              int
+	SettingsScroll              int
+	SettingsNotice              string
+	SettingsDirty               bool
+	ShowAutopilotModal          bool
+	AutopilotCursor             int
+	AutopilotNotice             string
+	ShowMortgageModal           bool
+	MortPresetCursor            int
+	MortIsPrimary               bool
+	MortPropClass               string
+	MortPropTier                string
+	MortRateType                string
+	MortTermMonths              int
+	MortCityID                  kernel.EntityID
+	MortCityDefID               string
+	MortCityCursor              int
+	MortUseMode                 string
+	MortJointSpouse             bool
+	MortDistressed              bool
+	MortNotice                  string
+	ShowHousingModal            bool
+	HousingCursor               int
+	HousingNotice               string
+	ShowCreditModal             bool
+	CreditCursor                int
+	CreditNotice                string
+	CreditRefiRateType          string
+	CreditRefiTermMonths        int
+	ShowRetirementModal         bool
+	RetirementCursor            int
+	RetirementNotice            string
+	ShowCrimeModal              bool
+	CrimeCursor                 int
+	CrimeTab                    int
+	CrimeNotice                 string
+	CrimeLaunderMode            string
+	CrimeConvCursor             int
+	CrimeCrewRoleIdx            int
+	CrimeBribeRoleIdx           int
+	CivilRetainCounsel          bool
+	ShowCivicModal              bool
+	CivicCursor                 int
+	CivicTab                    int
+	CivicNotice                 string
+	ItemFinanceAuto             bool
+	ShowJobSearchModal          bool
+	JobModalNotice              string
+	ShowCredentialsModal        bool
+	CredCursor                  int
+	CredShowAll                 bool
+	CredModalNotice             string
+	ShowPlansModal              bool
+	PlansCursor                 int
+	PlansModalNotice            string
+	ShowDatingModal             bool
+	DatingModalCursor           int
+	DatingModalNotice           string
+	DatingEditPlatform          string
+	DatingEditIntent            string
+	DatingEditMinAge            int
+	DatingEditMaxAge            int
+	DatingEditRadius            string
+	DatingEditBio               string
+	DatingFilterHobby           bool
+	DatingFilterEdu             bool
+	DatingFilterFamily          bool
+	ShowFinanceModal            bool
+	FinanceModalCursor          int
+	FinanceModalNotice          string
+	FinanceEditMode             string
+	FinanceEditSupporterID      kernel.EntityID
+	FinanceEditAllowancePct     int
+	ShowDisputeModal            bool
+	DisputeModalCursor          int
+	DisputeModalNotice          string
+	ShowContraceptionModal      bool
+	ContraceptionModalCursor    int
+	ContraceptionEditStance     string
+	ContraceptionModalNotice    string
+	ShowSocialCirclesModal      bool
+	SocialCirclesCursor         int
+	SocialCirclesEditPrio       string
+	SocialCirclesNotice         string
+	ShowIdentityModal           bool
+	IdentityModalCursor         int
+	IdentityModalRelIdx         int
+	IdentityModalTransIdx       int
+	IdentityModalGenderIdx      int
+	IdentityModalNameIdx        int
+	IdentityModalNotice         string
+	ShowFamilyPlanModal         bool
+	FamilyPlanModalCursor       int
+	FamilyPlanPrepIdx           int
+	FamilyPlanIVFIdx            int
+	FamilyPlanSurrIdx           int
+	FamilyPlanAdoptIdx          int
+	FamilyPlanNotice            string
+	ShowEstateModal             bool
+	EstateModalCursor           int
+	EstatePresetIdx             int
+	EstateHeirIdx               int
+	EstateGuardIdx              int
+	EstateTermTierIdx           int
+	EstateBizIdx                int
+	EstateBizHeirIdx            int
+	EstateChildTrustIdx         int
+	EstateCharityCauseIdx       int
+	EstateFoundationFocusIdx    int
+	EstateNotice                string
+	ShowMobilityModal           bool
+	MobilityTargetISO           string
+	MobilitySection             int
+	MobilityCursor              int
+	MobilityNotice              string
+	ShowWeddingModal            bool
+	WeddingTargetID             kernel.EntityID
+	WeddingCursor               int
+	WeddingTierIdx              int
+	WeddingHoneymoon            bool
+	WeddingPrenup               bool
+	WeddingNotice               string
+	ShowTravelModal             bool
+	TravelCursor                int
+	TravelStyleIdx              int
+	TravelCompIdx               int
+	TravelNotice                string
+	ShowFamilyTreeModal         bool
+	FamilyTreeTab               int
+	FamilyTreeCursor            int
+	FamilyTreeReturnToEnd       bool
+	ShowBucketListModal         bool
+	BucketListCursor            int
+	BucketListReturnToEnd       bool
+	ShowAutoInvestModal         bool
+	AutoInvestCursor            int
+	ShowLiquidationModal        bool
+	LiquidationMarketID         kernel.EntityID
+	LiquidationCursor           int
+	ShowLifestyleModal          bool
+	LifestyleCursor             int
+	ShowStatusModal             bool
+	StatusModalTab              int
+	StatusModalCursor           int
+	ChronicleCategory           string
+	ChroniclePageOffset         int
+	SocialSortMode              int
+	SocialFilterMode            int
+	JobSearchSortMode           int
+	JobSearchEligOnly           bool
+	GlobalSearchRegionFilter    string
+	CreditPrepayPresetIdx       int
+	RetirementWithdrawPresetIdx int
+	EstateAmountTierIdx         int
+	LaunchEthnicity             string
+	LaunchReligion              string
+	LaunchReligiosityIdx        int
+	LaunchRomantic              string
+	LaunchStartingCashIdx       int
+	SocialShowPeers             bool
+	ShowGlobalSearch            bool
+	GlobalSearchQuery           string
+	GlobalSearchCursor          int
+	ShowInterrupt               bool
+	InterruptCursor             int
+	ActiveOppID                 string
+	OppChoiceCursor             int
+	ShowJournalGraph            bool
+	GraphCursor                 int
+	GraphEventScroll            int
+	ShowEndScreen               bool
+	EndHeirCursor               int
+	ShowEducationModal          bool
+	EduTargetISO                string
+	EduStep                     int
+	EduTierCursor               int
+	EduFacultyCursor            int
+	EduUniCursor                int
+	EduSpecCursor               int
+	EduMinorCursor              int
+	EduUseLoan                  bool
+	EduPayMode                  string
+	ShowDiff                    bool
+	DiffLatestHeads             bool
+	DiffBranchA                 string
+	DiffBranchB                 string
+	ShowLifeReview              bool
+	LifeReviewScroll            int
+	ShowBookMode                bool
+	BookChapterIdx              int
+	ShowMemoirReader            bool
+	MemoirScroll                int
+	BookSaveDir                 string
 
 	MinimizedModals []MinimizedModal
 
@@ -623,56 +666,62 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 		logMode = config.Default().LogFileMode
 	}
 	apCfg := config.Config{
-		SchemaVersion:          config.CurrentSchemaVersion,
-		AutopilotDefault:       opts.AutopilotDefault,
-		AutopilotPreset:        opts.AutopilotPreset,
-		AutopilotMilestoneMode: opts.AutopilotMilestoneMode,
-		AutopilotMilestones:    opts.AutopilotMilestones,
-		PronounPolicy:          opts.PronounPolicy,
+		SchemaVersion:           config.CurrentSchemaVersion,
+		AutoInvestBasis:         opts.AutoInvestBasis,
+		AutoInvestPct:           opts.AutoInvestPct,
+		AutoInvestReserveMonths: opts.AutoInvestReserveMonths,
+		AutopilotDefault:        opts.AutopilotDefault,
+		AutopilotPreset:         opts.AutopilotPreset,
+		AutopilotMilestoneMode:  opts.AutopilotMilestoneMode,
+		AutopilotMilestones:     opts.AutopilotMilestones,
+		PronounPolicy:           opts.PronounPolicy,
 	}.Normalized()
 
 	m := &Model{
-		Engine:                 eng,
-		Theme:                  theme,
-		IconMode:               iconMode,
-		Icons:                  IconsFor(iconMode),
-		ColorMode:              colorMode,
-		ColorPolarity:          polarity,
-		MouseEnabled:           !opts.DisableMouse,
-		LogPath:                opts.LogPath,
-		RunLog:                 opts.RunLog,
-		ForceColorUnicode:      opts.ForceColorUnicode,
-		Lang:                   lang,
-		Seed:                   seed,
-		Width:                  w,
-		Height:                 h,
-		ConfigPath:             opts.ConfigPath,
-		ConfigWarning:          opts.ConfigWarning,
-		DisplayCurrency:        dispCcy,
-		MeasurementUnits:       measUnits,
-		StorytellerPreset:      pacing,
-		DefaultBirthRegion:     birthReg,
-		LogFileMode:            logMode,
-		AutopilotDefault:       apCfg.AutopilotDefault,
-		AutopilotPreset:        apCfg.AutopilotPreset,
-		AutopilotMilestoneMode: apCfg.AutopilotMilestoneMode,
-		AutopilotMilestones:    apCfg.AutopilotMilestones,
-		PronounPolicy:          apCfg.PronounPolicy,
-		ProMarketsMode:         opts.ProMarketsMode,
-		AutoInvestMode:         clampInt(opts.AutoInvestMode, 0, 3),
-		TravelStyleIdx:         1,
-		ShowLaunchFork:         opts.StartOnFork || (eng != nil && eng.State.ActiveActorID == 0),
-		LaunchMode:             modern.LaunchModeRandomBirth,
-		LaunchBirthRegion:      birthReg,
-		ActiveTab:              TabDesk,
-		ActiveTimelineID:       "main",
-		TimelineStore:          opts.TimelineStore,
-		snapCache:              newSnapshotCache(defaultSnapshotCacheMaxBytes),
-		viewCache:              newTuiViewCache(),
-		SeenOppIDs:             make(map[string]bool),
-		PaneScroll:             make(map[string]int),
-		paneMaxOffsets:         make(map[string]int),
-		StatusMsg:              opts.ConfigWarning,
+		Engine:                  eng,
+		Theme:                   theme,
+		IconMode:                iconMode,
+		Icons:                   IconsFor(iconMode),
+		ColorMode:               colorMode,
+		ColorPolarity:           polarity,
+		MouseEnabled:            !opts.DisableMouse,
+		LogPath:                 opts.LogPath,
+		RunLog:                  opts.RunLog,
+		ForceColorUnicode:       opts.ForceColorUnicode,
+		Lang:                    lang,
+		Seed:                    seed,
+		Width:                   w,
+		Height:                  h,
+		ConfigPath:              opts.ConfigPath,
+		ConfigWarning:           opts.ConfigWarning,
+		DisplayCurrency:         dispCcy,
+		MeasurementUnits:        measUnits,
+		StorytellerPreset:       pacing,
+		DefaultBirthRegion:      birthReg,
+		LogFileMode:             logMode,
+		AutopilotDefault:        apCfg.AutopilotDefault,
+		AutopilotPreset:         apCfg.AutopilotPreset,
+		AutopilotMilestoneMode:  apCfg.AutopilotMilestoneMode,
+		AutopilotMilestones:     apCfg.AutopilotMilestones,
+		PronounPolicy:           apCfg.PronounPolicy,
+		ProMarketsMode:          opts.ProMarketsMode,
+		AutoInvestMode:          clampInt(opts.AutoInvestMode, 0, 4),
+		AutoInvestBasis:         apCfg.AutoInvestBasis,
+		AutoInvestPct:           apCfg.AutoInvestPct,
+		AutoInvestReserveMonths: apCfg.AutoInvestReserveMonths,
+		TravelStyleIdx:          1,
+		ShowLaunchFork:          opts.StartOnFork || (eng != nil && eng.State.ActiveActorID == 0),
+		LaunchMode:              modern.LaunchModeRandomBirth,
+		LaunchBirthRegion:       birthReg,
+		ActiveTab:               TabDesk,
+		ActiveTimelineID:        "main",
+		TimelineStore:           opts.TimelineStore,
+		snapCache:               newSnapshotCache(defaultSnapshotCacheMaxBytes),
+		viewCache:               newTuiViewCache(),
+		SeenOppIDs:              make(map[string]bool),
+		PaneScroll:              make(map[string]int),
+		paneMaxOffsets:          make(map[string]int),
+		StatusMsg:               opts.ConfigWarning,
 	}
 	m.initUIKit()
 	m.syncModalStack()
@@ -791,6 +840,14 @@ func minimizedModalID(kind MinimizedModalKind) string {
 		return "family_tree"
 	case MinimizedBucketList:
 		return "bucket_list"
+	case MinimizedAutoInvest:
+		return "autoinvest"
+	case MinimizedLiquidation:
+		return "liquidation"
+	case MinimizedLifestyle:
+		return "lifestyle"
+	case MinimizedStatusInspector:
+		return "status_inspector"
 	default:
 		return ""
 	}
@@ -1116,6 +1173,46 @@ func (m *Model) MinimizeActiveModal() {
 			BucketListCursor: m.BucketListCursor,
 		})
 		m.ShowBucketListModal = false
+	case m.ShowAutoInvestModal:
+		minID = "autoinvest"
+		m.pushMinimized(MinimizedModal{
+			Kind:    MinimizedAutoInvest,
+			RefID:   "autoinvest_modal",
+			TitleEN: "Auto-Invest Settings",
+			TitleRU: "Настройка автоинвеста",
+		})
+		m.ShowAutoInvestModal = false
+	case m.ShowLiquidationModal:
+		minID = "liquidation"
+		m.pushMinimized(MinimizedModal{
+			Kind:                MinimizedLiquidation,
+			RefID:               "liquidation_modal",
+			TitleEN:             "Liquidate Shares",
+			TitleRU:             "Продажа акций",
+			LiquidationMarketID: m.LiquidationMarketID,
+		})
+		m.ShowLiquidationModal = false
+	case m.ShowLifestyleModal:
+		minID = "lifestyle"
+		m.pushMinimized(MinimizedModal{
+			Kind:            MinimizedLifestyle,
+			RefID:           "lifestyle_modal",
+			TitleEN:         "Lifestyle Tier",
+			TitleRU:         "Уровень жизни",
+			LifestyleCursor: m.LifestyleCursor,
+		})
+		m.ShowLifestyleModal = false
+	case m.ShowStatusModal:
+		minID = "status_inspector"
+		m.pushMinimized(MinimizedModal{
+			Kind:              MinimizedStatusInspector,
+			RefID:             "status_inspector_modal",
+			TitleEN:           "Vital & Status Inspector",
+			TitleRU:           "Инспектор состояния",
+			StatusModalTab:    m.StatusModalTab,
+			StatusModalCursor: m.StatusModalCursor,
+		})
+		m.ShowStatusModal = false
 	case m.ShowEducationModal:
 		minID = "education"
 		m.pushMinimized(MinimizedModal{
@@ -1381,6 +1478,19 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.ShowBucketListModal = true
 		m.BucketListCursor = mm.BucketListCursor
 		m.BucketListReturnToEnd = false
+	case MinimizedAutoInvest:
+		m.ShowAutoInvestModal = true
+	case MinimizedLiquidation:
+		m.ShowLiquidationModal = true
+		m.LiquidationMarketID = mm.LiquidationMarketID
+		m.LiquidationCursor = 0
+	case MinimizedLifestyle:
+		m.ShowLifestyleModal = true
+		m.LifestyleCursor = mm.LifestyleCursor
+	case MinimizedStatusInspector:
+		m.ShowStatusModal = true
+		m.StatusModalTab = mm.StatusModalTab
+		m.StatusModalCursor = mm.StatusModalCursor
 	}
 	m.syncModalStack()
 }
@@ -1754,6 +1864,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	case "i":
 		m.ShowDrawer = !m.ShowDrawer
 		m.clearHits()
+		return m, nil
+	case "w":
+		m.OpenStatusModal(0)
 		return m, nil
 	case "pgup":
 		m.scrollActiveTabPane(-6)
@@ -2136,6 +2249,9 @@ func (m *Model) scrollActiveTabPane(delta int) {
 }
 
 func (m *Model) handlePreviewModalKey(key string) (tea.Model, tea.Cmd) {
+	if m.handlePreviewOptionKey(key) {
+		return m, nil
+	}
 	switch key {
 	case "tab":
 		m.MinimizeActiveModal()
@@ -2509,6 +2625,22 @@ func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case tea.KeyCtrlG:
 		m.cycleLaunchGender()
 		return m, nil
+	case tea.KeyCtrlE:
+		matches := m.Engine.QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
+		m.cycleLaunchEthnicity(matches)
+		return m, nil
+	case tea.KeyCtrlY:
+		m.cycleLaunchReligion()
+		return m, nil
+	case tea.KeyCtrlU:
+		m.cycleLaunchReligiosity()
+		return m, nil
+	case tea.KeyCtrlO:
+		m.cycleLaunchRomantic()
+		return m, nil
+	case tea.KeyCtrlK:
+		m.cycleLaunchStartingCash()
+		return m, nil
 	case tea.KeyEnter:
 		return m, m.launchCharacterFromFork()
 	case tea.KeyRunes:
@@ -2601,6 +2733,206 @@ func (m *Model) cycleLaunchGender() {
 	m.LaunchGender = order[nextIdx]
 }
 
+type customBirthChipHit struct {
+	x, relY, w int
+	cb         func(*Model) tea.Cmd
+}
+
+var customBirthCashTiersUSD = []kernel.Amount{
+	-1,
+	0,
+	100_000,
+	1_000_000,
+	25_000_000,
+	500_000_000,
+}
+
+func (m *Model) customBirthSelectedCity(matches []sim.GlobalCityRow) (iso3, cityDefID string) {
+	if len(matches) == 0 {
+		return "USA", "modern:city:nyc"
+	}
+	ci := matches[clampInt(m.LaunchCityCursor, 0, len(matches)-1)]
+	return ci.CountryISO3, ci.CityID
+}
+
+func (m *Model) cycleLaunchEthnicity(matches []sim.GlobalCityRow) {
+	iso3, cityDefID := m.customBirthSelectedCity(matches)
+	opts := sim.QueryCountryEthnicities(m.Lang, iso3, cityDefID)
+	if len(opts) == 0 {
+		m.LaunchEthnicity = ""
+		return
+	}
+	if m.LaunchEthnicity == "" {
+		m.LaunchEthnicity = opts[0].EthnicityID
+		return
+	}
+	for i, o := range opts {
+		if o.EthnicityID == m.LaunchEthnicity {
+			if i+1 < len(opts) {
+				m.LaunchEthnicity = opts[i+1].EthnicityID
+			} else {
+				m.LaunchEthnicity = ""
+			}
+			return
+		}
+	}
+	m.LaunchEthnicity = opts[0].EthnicityID
+}
+
+func (m *Model) cycleLaunchReligion() {
+	rels := modern.AllCanonicalReligions()
+	order := make([]string, 0, len(rels)+2)
+	order = append(order, "")
+	for _, r := range rels {
+		order = append(order, string(r))
+	}
+	order = append(order, string(modern.ReligionUnaffiliated))
+	m.LaunchReligion = cycleOptionIndex(order, m.LaunchReligion, 1)
+}
+
+func (m *Model) launchReligiosityValue() string {
+	order := []string{
+		"",
+		string(modern.ReligiositySecular),
+		string(modern.ReligiosityCultural),
+		string(modern.ReligiosityObservant),
+		string(modern.ReligiosityDevout),
+	}
+	return order[clampInt(m.LaunchReligiosityIdx, 0, len(order)-1)]
+}
+
+func (m *Model) cycleLaunchReligiosity() {
+	m.LaunchReligiosityIdx = (m.LaunchReligiosityIdx + 1) % 5
+}
+
+func (m *Model) cycleLaunchRomantic() {
+	order := []string{
+		"",
+		modern.OrientHetero,
+		modern.OrientHomo,
+		modern.OrientBi,
+		modern.OrientAro,
+	}
+	m.LaunchRomantic = cycleOptionIndex(order, m.LaunchRomantic, 1)
+}
+
+func (m *Model) cycleLaunchStartingCash() {
+	m.LaunchStartingCashIdx = (m.LaunchStartingCashIdx + 1) % len(customBirthCashTiersUSD)
+}
+
+func (m *Model) customBirthOverrideLabels(matches []sim.GlobalCityRow, ru bool) (ethLbl, relLbl, obsLbl, oriLbl, cashLbl string) {
+	autoTxt := pickLang(ru, "Auto", "Авто")
+	ethLbl = pickLang(ru, "Origin: ", "Происх.: ") + autoTxt
+	if m.LaunchEthnicity != "" {
+		iso3, cityDefID := m.customBirthSelectedCity(matches)
+		for _, o := range sim.QueryCountryEthnicities(m.Lang, iso3, cityDefID) {
+			if o.EthnicityID == m.LaunchEthnicity {
+				ethLbl = o.Label
+				break
+			}
+		}
+	}
+	relLbl = pickLang(ru, "Faith: ", "Вера: ") + autoTxt
+	if m.LaunchReligion != "" {
+		relLbl = m.tr("modern.religion." + m.LaunchReligion)
+	}
+	obsLbl = pickLang(ru, "Lvl: ", "Степ.: ") + autoTxt
+	if obs := m.launchReligiosityValue(); obs != "" {
+		obsLbl = m.tr("modern.religiosity." + obs)
+	}
+	oriVal := autoTxt
+	if m.LaunchRomantic != "" {
+		oriVal = m.tr("modern.orient." + m.LaunchRomantic)
+	}
+	cashVal := autoTxt
+	if idx := clampInt(m.LaunchStartingCashIdx, 0, len(customBirthCashTiersUSD)-1); idx > 0 {
+		cashVal = m.formatMoney(customBirthCashTiersUSD[idx], kernel.ReserveCurrency)
+	}
+	oriLbl = pickLang(ru, "Orient: ", "Ориент.: ") + oriVal
+	cashLbl = pickLang(ru, "Cash: ", "Капитал: ") + cashVal
+	return ethLbl, relLbl, obsLbl, oriLbl, cashLbl
+}
+
+func (m *Model) buildCustomBirthHitRects(baseX, baseY, colW int) []customBirthChipHit {
+	matches := m.Engine.QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
+	ethLbl, relLbl, obsLbl, oriLbl, cashLbl := m.customBirthOverrideLabels(matches, m.Lang == "ru")
+	var out []customBirthChipHit
+	appendRowHits := func(relY int, segs []struct {
+		lbl string
+		cb  func(*Model) tea.Cmd
+	},
+	) {
+		x := 0
+		for i, seg := range segs {
+			if i > 0 {
+				x += 3
+			}
+			bw := ansi.StringWidth(seg.lbl)
+			if x < colW {
+				out = append(out, customBirthChipHit{
+					x:    baseX + x,
+					relY: relY,
+					w:    minInt(bw, colW-x),
+					cb:   seg.cb,
+				})
+			}
+			x += bw
+		}
+	}
+	appendRowHits(baseY, []struct {
+		lbl string
+		cb  func(*Model) tea.Cmd
+	}{
+		{
+			lbl: "[^E] " + ethLbl,
+			cb: func(mod *Model) tea.Cmd {
+				mod.LaunchMode = modern.LaunchModeCustomBirth
+				ms := mod.Engine.QueryLaunchSandboxCities(mod.Lang, mod.LaunchSearchQuery, 40)
+				mod.cycleLaunchEthnicity(ms)
+				return nil
+			},
+		},
+		{
+			lbl: "[^Y] " + relLbl,
+			cb: func(mod *Model) tea.Cmd {
+				mod.LaunchMode = modern.LaunchModeCustomBirth
+				mod.cycleLaunchReligion()
+				return nil
+			},
+		},
+		{
+			lbl: "[^U] " + obsLbl,
+			cb: func(mod *Model) tea.Cmd {
+				mod.LaunchMode = modern.LaunchModeCustomBirth
+				mod.cycleLaunchReligiosity()
+				return nil
+			},
+		},
+	})
+	appendRowHits(baseY+1, []struct {
+		lbl string
+		cb  func(*Model) tea.Cmd
+	}{
+		{
+			lbl: "[^O] " + oriLbl,
+			cb: func(mod *Model) tea.Cmd {
+				mod.LaunchMode = modern.LaunchModeCustomBirth
+				mod.cycleLaunchRomantic()
+				return nil
+			},
+		},
+		{
+			lbl: "[^K] " + cashLbl,
+			cb: func(mod *Model) tea.Cmd {
+				mod.LaunchMode = modern.LaunchModeCustomBirth
+				mod.cycleLaunchStartingCash()
+				return nil
+			},
+		},
+	})
+	return out
+}
+
 func (m *Model) launchCharacterFromFork() tea.Cmd {
 	opts := sim.DefaultLaunchOptions()
 	opts.Mode = m.LaunchMode
@@ -2626,6 +2958,26 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 			opts.GenderIdentity = modern.GenderMan
 		case modern.GenderNonBinary:
 			opts.GenderIdentity = modern.GenderNonBinary
+		}
+		if m.LaunchEthnicity != "" {
+			for _, eo := range sim.QueryCountryEthnicities(m.Lang, ci.CountryISO3, ci.CityID) {
+				if eo.EthnicityID == m.LaunchEthnicity {
+					opts.EthnicityOverride = m.LaunchEthnicity
+					break
+				}
+			}
+		}
+		if m.LaunchReligion != "" {
+			opts.ReligionOverride = m.LaunchReligion
+		}
+		if obs := m.launchReligiosityValue(); obs != "" {
+			opts.ReligiosityOverride = obs
+		}
+		if m.LaunchRomantic != "" {
+			opts.RomanticOrientation = m.LaunchRomantic
+		}
+		if cashIdx := clampInt(m.LaunchStartingCashIdx, 0, len(customBirthCashTiersUSD)-1); cashIdx > 0 {
+			opts.StartingCashUSD = customBirthCashTiersUSD[cashIdx]
 		}
 	}
 	if _, err := m.Engine.SpawnCharacter(opts); err != nil {
@@ -2713,6 +3065,14 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 				}
 				return m, nil
 			}
+			if m.Engine != nil && (m.ViewportTier() != TierCompact || !m.CompactShowNews) {
+				if m.ChroniclePageOffset > 0 {
+					m.ChroniclePageOffset = maxInt(m.ChroniclePageOffset-25, 0)
+					m.JournalScroll = 0
+					m.setPaneOffset("desk_story", 0)
+				}
+				return m, nil
+			}
 		case "right":
 			if m.ShowBookMode && m.Engine != nil {
 				if n := len(m.cachedLifeBook().Chapters); n > 0 {
@@ -2720,6 +3080,24 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 					m.JournalScroll = 0
 					m.setPaneOffset("desk_story", 0)
 				}
+				return m, nil
+			}
+			if m.Engine != nil && (m.ViewportTier() != TierCompact || !m.CompactShowNews) {
+				page := m.Engine.QueryChroniclePage(m.Lang, m.ChronicleCategory, m.ChroniclePageOffset, 25)
+				if m.ChroniclePageOffset+25 < page.TotalCount {
+					m.ChroniclePageOffset += 25
+					m.JournalScroll = 0
+					m.setPaneOffset("desk_story", 0)
+				}
+				return m, nil
+			}
+		case "h":
+			if !m.ShowBookMode && (m.ViewportTier() != TierCompact || !m.CompactShowNews) {
+				cats := []string{"", "career", "finance", "family", "health", "world"}
+				m.ChronicleCategory = cycleOptionIndex(cats, m.ChronicleCategory, 1)
+				m.ChroniclePageOffset = 0
+				m.JournalScroll = 0
+				m.setPaneOffset("desk_story", 0)
 				return m, nil
 			}
 		case "tab":
@@ -2735,6 +3113,11 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 		case "g":
 			if !hasIntr {
 				m.OpenBucketListModal(false)
+				return m, nil
+			}
+		case "s":
+			if !hasIntr && m.cachedHUD().AgeYears >= 16 {
+				m.OpenLifestyleModal()
 				return m, nil
 			}
 		case "x", "backspace":
@@ -2891,9 +3274,8 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: raw})
 		}
 	case "s":
-		nextTier := nextLifestyle(ch.LifestyleTier)
-		raw, _ := sim.MarshalPayload(sim.SetLifestylePayload{Tier: nextTier})
-		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetLifestyle, Payload: raw})
+		m.OpenLifestyleModal()
+		return m, nil
 	case "u":
 		if ch.SchoolStatus == modern.SchoolStatusNotEnrolled {
 			raw, _ := sim.MarshalPayload(sim.EnrollEducationPayload{Kind: "night_school"})
@@ -2948,6 +3330,12 @@ func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRetire})
 	case "p":
 		m.OpenRetirementModal()
+		return m, nil
+	case "y":
+		raw, _ := sim.MarshalPayload(sim.PublishPaperPayload{})
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdPublishPaper, Payload: raw})
+	case "o":
+		m.OpenActionsHubCategory(sim.ActionCatWellness)
 		return m, nil
 	}
 	return m, nil
@@ -3006,26 +3394,114 @@ func formatCDTenorLabel(tenor int, ru bool) string {
 	}
 }
 
-func sellAssetEnvelope(eq sim.EquityRow) kernel.CommandEnvelope {
-	var pl sim.SellAssetPayload
-	if eq.OwnedMillis > 0 && eq.OwnedMillis < 1000 {
-		pl = sim.SellAssetPayload{MarketID: eq.MarketID, Millis: eq.OwnedMillis}
-	} else {
-		pl = sim.SellAssetPayload{MarketID: eq.MarketID, Qty: 1}
+func (m *Model) visibleMarketEquities(mkts sim.MarketsView) []sim.EquityRow {
+	filter := strings.TrimSpace(m.MarketsSectorFilter)
+	sortMode := m.MarketsSortMode
+	if filter == "" && sortMode == 0 {
+		return mkts.Equities
 	}
-	raw, _ := sim.MarshalPayload(pl)
-	return kernel.CommandEnvelope{Type: sim.CmdSellAsset, Payload: raw}
+	out := make([]sim.EquityRow, 0, len(mkts.Equities))
+	for _, eq := range mkts.Equities {
+		if filter != "" && eq.SectorID != filter {
+			continue
+		}
+		out = append(out, eq)
+	}
+	switch sortMode {
+	case 1:
+		sort.SliceStable(out, func(i, j int) bool {
+			if out[i].DividendYieldPct != out[j].DividendYieldPct {
+				return out[i].DividendYieldPct > out[j].DividendYieldPct
+			}
+			return out[i].MarketID < out[j].MarketID
+		})
+	case 2:
+		sort.SliceStable(out, func(i, j int) bool {
+			if out[i].Volatility != out[j].Volatility {
+				return out[i].Volatility < out[j].Volatility
+			}
+			return out[i].MarketID < out[j].MarketID
+		})
+	case 3:
+		sort.SliceStable(out, func(i, j int) bool {
+			if out[i].OwnedMillis != out[j].OwnedMillis {
+				return out[i].OwnedMillis > out[j].OwnedMillis
+			}
+			return out[i].MarketID < out[j].MarketID
+		})
+	}
+	return out
+}
+
+func (m *Model) cycleMarketSectorFilter(mkts sim.MarketsView) {
+	seen := make(map[string]bool)
+	sectors := []string{""}
+	for _, eq := range mkts.Equities {
+		if eq.SectorID != "" && !seen[eq.SectorID] {
+			seen[eq.SectorID] = true
+			sectors = append(sectors, eq.SectorID)
+		}
+	}
+	if len(sectors) > 1 {
+		sort.Strings(sectors[1:])
+	}
+	m.MarketsSectorFilter = cycleOptionIndex(sectors, m.MarketsSectorFilter, 1)
+	m.MarketCursor = 0
+}
+
+func (m *Model) marketSectorFilterLabel(ru bool) string {
+	if m.MarketsSectorFilter == "" {
+		return pickLang(ru, "All Sectors", "Все сектора")
+	}
+	if m.Engine != nil && m.Engine.Bundle != nil {
+		if sec, ok := m.Engine.Bundle.Sectors[m.MarketsSectorFilter]; ok {
+			if lbl := m.tr(sec.NameKey); lbl != "" {
+				return lbl
+			}
+		}
+	}
+	return m.MarketsSectorFilter
+}
+
+func (m *Model) marketSortLabel(ru bool) string {
+	switch m.MarketsSortMode {
+	case 1:
+		return pickLang(ru, "Yield", "Дивид.")
+	case 2:
+		return pickLang(ru, "Low Vol", "Низк. вол.")
+	case 3:
+		return pickLang(ru, "Owned", "В портф.")
+	default:
+		return pickLang(ru, "Default", "По умолч.")
+	}
 }
 
 func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 	mkts := m.cachedMarkets()
+	visEq := m.visibleMarketEquities(mkts)
 	switch key {
 	case "m":
 		m.ProMarketsMode = !m.ProMarketsMode
 		return m, nil
+	case "h":
+		if m.ProMarketsMode {
+			m.cycleMarketSectorFilter(mkts)
+		}
+		return m, nil
+	case "y":
+		if m.ProMarketsMode {
+			m.MarketsSortMode = (m.MarketsSortMode + 1) % 4
+			m.MarketCursor = 0
+		}
+		return m, nil
 	case "a":
-		m.AutoInvestMode = (m.AutoInvestMode + 1) % 4
-		m.StatusMsg = pickLang(m.Lang == "ru", "Auto-Invest: ", "Автоинвест: ") + autoInvestLabel(m.AutoInvestMode, m.Lang == "ru")
+		m.OpenAutoInvestModal()
+		return m, nil
+	case "z":
+		if m.ProMarketsMode {
+			m.MarketBuyPresetIdx = (m.MarketBuyPresetIdx + 1) % 5
+			m.SetToast(pickLang(m.Lang == "ru", "Buy Size: ", "Размер покупки: ")+m.marketBuyPresetLabel(m.Lang == "ru"), ToastInfo)
+		}
 		return m, nil
 	case "left":
 		if m.ProMarketsMode {
@@ -3068,7 +3544,7 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 			if m.BondCursor+1 < len(mkts.Bonds) {
 				m.BondCursor++
 			}
-		} else if m.MarketCursor+1 < len(mkts.Equities) {
+		} else if m.MarketCursor+1 < len(visEq) {
 			m.MarketCursor++
 		}
 	case "enter":
@@ -3078,32 +3554,45 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 		if m.MarketsFocusBonds && m.BondCursor < len(mkts.Bonds) {
 			return m.handleMarketsKey("o")
 		}
-		if m.MarketCursor < len(mkts.Equities) {
-			raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: mkts.Equities[m.MarketCursor].MarketID, Qty: 1})
+		if m.MarketCursor < len(visEq) {
+			eq := visEq[m.MarketCursor]
+			qty := m.marketBuyQty(eq, m.cachedHUD())
+			raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: eq.MarketID, Qty: qty})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw})
 		}
 	case "b":
-		if m.MarketCursor < len(mkts.Equities) {
-			raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: mkts.Equities[m.MarketCursor].MarketID, Qty: 1})
+		if m.MarketCursor < len(visEq) {
+			eq := visEq[m.MarketCursor]
+			qty := m.marketBuyQty(eq, m.cachedHUD())
+			raw, _ := sim.MarshalPayload(sim.BuyAssetPayload{MarketID: eq.MarketID, Qty: qty})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBuyAsset, Payload: raw})
 		}
 	case "s":
-		if !m.ProMarketsMode {
+		var firstHeld kernel.EntityID
+		for _, eq := range visEq {
+			if eq.OwnedMillis > 0 {
+				firstHeld = eq.MarketID
+				break
+			}
+		}
+		if firstHeld == 0 {
 			for _, eq := range mkts.Equities {
 				if eq.OwnedMillis > 0 {
-					return m, m.queuePreview(sellAssetEnvelope(eq))
+					firstHeld = eq.MarketID
+					break
 				}
 			}
+		}
+		if firstHeld == 0 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "You do not hold any shares to sell.", "У вас пока нет акций для продажи.")
 			return m, nil
 		}
-		if m.MarketCursor < len(mkts.Equities) {
-			if mkts.Equities[m.MarketCursor].OwnedMillis <= 0 {
-				m.StatusMsg = pickLang(m.Lang == "ru", "You do not hold shares in this market.", "У вас нет акций этого рынка.")
-				return m, nil
-			}
-			return m, m.queuePreview(sellAssetEnvelope(mkts.Equities[m.MarketCursor]))
+		targetID := firstHeld
+		if m.ProMarketsMode && m.MarketCursor < len(visEq) && visEq[m.MarketCursor].OwnedMillis > 0 {
+			targetID = visEq[m.MarketCursor].MarketID
 		}
+		m.OpenLiquidationModal(targetID)
+		return m, nil
 	case "k":
 		next := 36
 		switch m.selectedCDTenor() {
@@ -3574,8 +4063,41 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 	case "t":
 		if m.BizCursor < len(bizList) {
 			bz := bizList[m.BizCursor]
-			raw, _ := sim.MarshalPayload(sim.TakeBusinessDebtPayload{BusinessID: bz.BusinessID, Amount: 500_000})
+			raw, _ := sim.MarshalPayload(sim.TakeBusinessDebtPayload{BusinessID: bz.BusinessID, Amount: m.scaledUSDToLocal(500_000)})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdTakeBusinessDebt, Payload: raw})
+		}
+	case "y":
+		if m.BizCursor < len(bizList) {
+			bz := bizList[m.BizCursor]
+			world := m.cachedWorld()
+			var tgtCity sim.CityRow
+			curISO := ""
+			for _, ci := range world.Cities {
+				if ci.IsCurrent {
+					curISO = ci.CountryISO3
+					break
+				}
+			}
+			for _, ci := range world.Cities {
+				if !ci.IsCurrent && !strings.EqualFold(ci.CountryISO3, curISO) {
+					tgtCity = ci
+					break
+				}
+			}
+			if tgtCity.CityID == 0 {
+				for _, ci := range world.Cities {
+					if !ci.IsCurrent {
+						tgtCity = ci
+						break
+					}
+				}
+			}
+			raw, _ := sim.MarshalPayload(sim.OpenForeignSubsidiaryPayload{
+				BusinessID:   bz.BusinessID,
+				TargetCityID: tgtCity.CityID,
+				TargetISO3:   tgtCity.CountryISO3,
+			})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdOpenForeignSubsidiary, Payload: raw})
 		}
 	case "p":
 		if m.BizCursor < len(bizList) {
@@ -3755,10 +4277,114 @@ func (m *Model) previewStartBusiness(sectorID string) tea.Cmd {
 	return m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: raw})
 }
 
+func sortSocialRows(rows []sim.SocialContactRow, sortMode int) []sim.SocialContactRow {
+	if sortMode == 0 || len(rows) <= 1 {
+		return rows
+	}
+	out := append([]sim.SocialContactRow(nil), rows...)
+	switch sortMode {
+	case 1:
+		sort.SliceStable(out, func(i, j int) bool {
+			if out[i].Strength != out[j].Strength {
+				return out[i].Strength > out[j].Strength
+			}
+			return out[i].PersonID < out[j].PersonID
+		})
+	case 2:
+		sort.SliceStable(out, func(i, j int) bool {
+			if out[i].AgeYears != out[j].AgeYears {
+				return out[i].AgeYears > out[j].AgeYears
+			}
+			return out[i].PersonID < out[j].PersonID
+		})
+	}
+	return out
+}
+
+func (m *Model) visibleSocialGroups(soc sim.SocialView) (contacts, peers, memorial []sim.SocialContactRow) {
+	if m.SocialFilterMode == 0 && m.SocialSortMode == 0 {
+		return soc.Contacts, soc.Peers, soc.Memorial
+	}
+	switch m.SocialFilterMode {
+	case 4:
+		memorial = sortSocialRows(soc.Memorial, m.SocialSortMode)
+		return nil, nil, memorial
+	case 1, 2, 3:
+		for _, c := range soc.Contacts {
+			switch m.SocialFilterMode {
+			case 1:
+				if socialContactBucket(c) == 0 {
+					contacts = append(contacts, c)
+				}
+			case 2:
+				if socialContactBucket(c) == 1 {
+					contacts = append(contacts, c)
+				}
+			case 3:
+				if b := socialContactBucket(c); b >= 2 {
+					contacts = append(contacts, c)
+				}
+			}
+		}
+		contacts = sortSocialRows(contacts, m.SocialSortMode)
+		return contacts, nil, nil
+	default:
+		contacts = sortSocialRows(soc.Contacts, m.SocialSortMode)
+		peers = sortSocialRows(soc.Peers, m.SocialSortMode)
+		memorial = sortSocialRows(soc.Memorial, m.SocialSortMode)
+		return contacts, peers, memorial
+	}
+}
+
+func (m *Model) visibleSocialContacts(soc sim.SocialView) []sim.SocialContactRow {
+	contacts, peers, memorial := m.visibleSocialGroups(soc)
+	all := make([]sim.SocialContactRow, 0, len(contacts)+len(peers)+len(memorial))
+	all = append(all, contacts...)
+	all = append(all, peers...)
+	all = append(all, memorial...)
+	return all
+}
+
+func (m *Model) socialFilterLabel(ru bool) string {
+	switch m.SocialFilterMode {
+	case 1:
+		return pickLang(ru, "Family", "Семья")
+	case 2:
+		return pickLang(ru, "Partner", "Пара")
+	case 3:
+		return pickLang(ru, "Network", "Связи")
+	case 4:
+		return pickLang(ru, "Memorial", "Память")
+	default:
+		return pickLang(ru, "All", "Все")
+	}
+}
+
+func (m *Model) socialSortLabel(ru bool) string {
+	switch m.SocialSortMode {
+	case 1:
+		return pickLang(ru, "Trust", "Дов.")
+	case 2:
+		return pickLang(ru, "Age", "Возраст")
+	default:
+		return pickLang(ru, "Default", "Умолч.")
+	}
+}
+
 func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 	soc := m.cachedSocial()
-	all := append(append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...), soc.Memorial...)
+	all := m.visibleSocialContacts(soc)
 	switch key {
+	case "z":
+		m.SocialFilterMode = (m.SocialFilterMode + 1) % 5
+		m.SocialCursor = 0
+		m.setPaneOffset("social_contacts", 0)
+		return m, nil
+	case "s":
+		m.SocialSortMode = (m.SocialSortMode + 1) % 3
+		m.SocialCursor = 0
+		m.setPaneOffset("social_contacts", 0)
+		return m, nil
 	case "up":
 		if m.SocialCursor > 0 {
 			m.SocialCursor--
@@ -3918,8 +4544,8 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 				m.StatusMsg = pickLang(m.Lang == "ru", "Build courtship to Engaged (or long-term Trust 75+) before marriage.", "Сначала постройте отношения до помолвки (или долгосрочного доверия 75+).")
 				return m, nil
 			}
-			raw, _ := sim.MarshalPayload(sim.MarryPayload{TargetID: target.PersonID})
-			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdMarry, Payload: raw})
+			m.OpenWeddingModal(target.PersonID)
+			return m, nil
 		}
 	case "h":
 		age := m.cachedHUD().AgeYears
@@ -3937,7 +4563,7 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		}
 		m.OpenEstateModal()
 		return m, nil
-	case "w":
+	case "alt+w":
 		if !m.IsSandboxMode() {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Switching characters is available in Sandbox mode only.", "Переключение персонажа доступно только в режиме Песочницы.")
 			return m, nil
@@ -4010,6 +4636,9 @@ func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
 		m.ForkTimeline()
 	case "o":
 		m.OpenCivicModal()
+	case "y":
+		raw, _ := sim.MarshalPayload(sim.LobbyPolicyPayload{Target: sim.LobbyTargetTaxRelief})
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdLobbyPolicy, Payload: raw})
 	case "b":
 		m.SwitchNextTimeline()
 	case "d":
@@ -4494,6 +5123,47 @@ func (m *Model) cycleFocus() {
 		}
 	}
 	m.setFocusDirect(next)
+}
+
+func (m *Model) marketBuyPresetLabel(ru bool) string {
+	switch m.MarketBuyPresetIdx {
+	case 1:
+		return "5"
+	case 2:
+		return "10"
+	case 3:
+		return pickLang(ru, "25% Cash", "25% нал.")
+	case 4:
+		return pickLang(ru, "50% Cash", "50% нал.")
+	default:
+		return "1"
+	}
+}
+
+func (m *Model) marketBuyQty(eq sim.EquityRow, hud sim.HUDView) int64 {
+	switch m.MarketBuyPresetIdx {
+	case 1:
+		return 5
+	case 2:
+		return 10
+	case 3, 4:
+		if eq.Price <= 0 || hud.CashLocal <= 0 {
+			return 1
+		}
+		pct := kernel.Amount(25)
+		if m.MarketBuyPresetIdx == 4 {
+			pct = 50
+		}
+		budgetLocal := (hud.CashLocal * pct) / 100
+		budgetAsset := convertLocalMinorAmount(budgetLocal, hud.CashCurrency, eq.Currency, m.fxRatesMap())
+		qty := int64(budgetAsset / eq.Price)
+		if qty < 1 {
+			return 1
+		}
+		return qty
+	default:
+		return 1
+	}
 }
 
 func nextLifestyle(cur string) string {

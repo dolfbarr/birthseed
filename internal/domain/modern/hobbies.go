@@ -312,7 +312,7 @@ func HobbyRecordScholarshipFrac(r HobbyRecord) float64 {
 		if r.Skill >= 65 && (HobbyTierRank(r.PeakTier) >= 2 || HobbyTierRank(r.Tier) >= 2) {
 			return 1.0
 		}
-	case HobbyFootball, HobbyTennis, HobbySwimming:
+	case HobbyFootball, HobbyTennis, HobbySwimming, HobbyMartialArts, HobbySailing:
 		if r.Skill >= 72 || r.PeakTier == HobbyTierElite || r.Tier == HobbyTierElite {
 			return 1.0
 		}
@@ -321,6 +321,15 @@ func HobbyRecordScholarshipFrac(r HobbyRecord) float64 {
 		}
 	}
 	return 0
+}
+
+// IsCompetitiveHobby reports whether discipline participates in ranked/cash competitions.
+func IsCompetitiveHobby(discipline string) bool {
+	sp, ok := HobbySpecFor(discipline)
+	if !ok {
+		return false
+	}
+	return sp.Domain != HobbyDomainCivicLifestyle
 }
 
 // HobbyAthleticScholarshipFrac returns the highest Bachelor's tuition scholarship fraction (0.0, 0.50, 1.00)
@@ -414,6 +423,11 @@ func HasFilmmakingHobbySynergy(hc *HobbiesComponent) bool {
 	return HobbySkill(hc, HobbyFilmmaking) >= 65
 }
 
+// HasPhotographyHobbySynergy returns true when photography skill reaches >= 65.
+func HasPhotographyHobbySynergy(hc *HobbiesComponent) bool {
+	return HobbySkill(hc, HobbyPhotography) >= 65
+}
+
 // HobbyCareerExtraCredBonus returns additive hiring/interview odds bonus from hobby synergies for role cdef.
 func HobbyCareerExtraCredBonus(hc *HobbiesComponent, cdef CareerDef) float64 {
 	if hc == nil {
@@ -431,6 +445,9 @@ func HobbyCareerExtraCredBonus(hc *HobbiesComponent, cdef CareerDef) float64 {
 		bonus += 0.10
 	}
 	if HasFilmmakingHobbySynergy(hc) && track == "media" {
+		bonus += 0.08
+	}
+	if HasPhotographyHobbySynergy(hc) && (track == "media" || track == "creative") {
 		bonus += 0.08
 	}
 	return bonus

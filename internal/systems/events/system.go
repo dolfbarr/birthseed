@@ -52,6 +52,7 @@ type storyletEvalCtx struct {
 	isBankrupt               bool
 	isEmployed               bool
 	careerRung               int
+	careerDefID              string
 	isBusinessOwner          bool
 	isStudent                bool
 	enrolledSchool           bool
@@ -328,11 +329,13 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 	}
 	hasCareer := false
 	careerRung := 0
+	careerDefID := ""
 	sectorID := ""
 	var carPtr *modern.CareerComponent
 	if car, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); ok && car.EmployerID != 0 {
 		hasCareer = true
 		careerRung = car.Rung
+		careerDefID = car.CareerDefID
 		sectorID = car.SectorID
 		carPtr = &car
 	}
@@ -459,6 +462,7 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		isBankrupt:               ws.Clock.Tick < pc.BankruptUntilTick,
 		isEmployed:               hasCareer || isBizOwner,
 		careerRung:               careerRung,
+		careerDefID:              careerDefID,
 		isBusinessOwner:          isBizOwner,
 		enrolledSchool:           enrolledSchool,
 		enrolledDegree:           enrolledDegree,
@@ -653,7 +657,11 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 	if st.ID == "youth_shoplift_dare" && c.badCompanyLevel < 1 && c.truancyScore < 35 {
 		return false
 	}
-	if !st.AllowIncarcerated && c.incarcerated {
+	if st.RequireIncarcerated {
+		if !c.incarcerated {
+			return false
+		}
+	} else if !st.AllowIncarcerated && c.incarcerated {
 		return false
 	}
 	if st.RequireRetired {
@@ -712,6 +720,9 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 		return false
 	}
 	if len(st.RequireSectorIDs) > 0 && !slices.Contains(st.RequireSectorIDs, c.sectorID) {
+		return false
+	}
+	if st.TargetRole != "" && c.careerDefID != st.TargetRole {
 		return false
 	}
 	if st.MinPublications > 0 && c.publications < st.MinPublications {

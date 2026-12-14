@@ -450,23 +450,69 @@ func EvaluateCareerMajorMatch(
 	workISO3 string,
 	hasMeister bool,
 ) CareerMajorMatch {
+	return EvaluateCareerMajorMatchWithFaculties(cdef, earned, legacy, workISO3, hasMeister, nil)
+}
+
+func lookupSpecializationOddsBonus(faculties []FacultyDef, majorID, specID string, preferredSpecs []string) (matched bool, bonus float64) {
+	if specID == "" {
+		return false, 0
+	}
+	specMatch := len(preferredSpecs) == 0 || slices.Contains(preferredSpecs, specID)
+	var defOdds float64
+	var bonusTag string
+	for _, f := range faculties {
+		if majorID != "" && f.ID != majorID {
+			continue
+		}
+		for _, sp := range f.Specializations {
+			if sp.ID == specID {
+				defOdds = sp.OddsBonus
+				bonusTag = sp.BonusTag
+				break
+			}
+		}
+		if defOdds > 0 || bonusTag != "" {
+			break
+		}
+	}
+	if !specMatch && bonusTag != "" && len(preferredSpecs) > 0 && slices.Contains(preferredSpecs, bonusTag) {
+		specMatch = true
+	}
+	if !specMatch {
+		return false, 0
+	}
+	if defOdds <= 0 {
+		defOdds = 0.05
+	}
+	return true, defOdds
+}
+
+// EvaluateCareerMajorMatchWithFaculties computes degree/major/minor/specialization fit using SpecializationDef.BonusTag and OddsBonus.
+func EvaluateCareerMajorMatchWithFaculties(
+	cdef CareerDef,
+	earned []EarnedDegree,
+	legacy []string,
+	workISO3 string,
+	hasMeister bool,
+	faculties []FacultyDef,
+) CareerMajorMatch {
 	res := CareerMajorMatch{}
 	degs := EffectiveEarnedDegrees(earned, legacy)
 
 	hasExactMajor := false
 	hasMinorMatch := false
 	hasSpecMatch := false
+	bestSpecBonus := 0.0
 	hasMBAPartial := false
 
 	for _, d := range degs {
 		if len(cdef.RequiredMajors) > 0 && slices.Contains(cdef.RequiredMajors, d.MajorID) {
 			hasExactMajor = true
-			if len(cdef.PreferredSpecs) > 0 {
-				if d.SpecializationID != "" && slices.Contains(cdef.PreferredSpecs, d.SpecializationID) {
-					hasSpecMatch = true
-				}
-			} else if d.SpecializationID != "" {
+			if matched, bonus := lookupSpecializationOddsBonus(faculties, d.MajorID, d.SpecializationID, cdef.PreferredSpecs); matched {
 				hasSpecMatch = true
+				if bonus > bestSpecBonus {
+					bestSpecBonus = bonus
+				}
 			}
 		}
 		if len(cdef.RequiredMajors) > 0 && d.MinorMajorID != "" && slices.Contains(cdef.RequiredMajors, d.MinorMajorID) {
@@ -492,7 +538,7 @@ func EvaluateCareerMajorMatch(
 		res.OddsDelta = 0.12
 		res.InviteDelta = 0.14
 		if hasSpecMatch {
-			res.SpecBonusDelta = 0.05
+			res.SpecBonusDelta = bestSpecBonus
 		}
 		return res
 	}
@@ -505,7 +551,7 @@ func EvaluateCareerMajorMatch(
 			res.OddsDelta = 0.14
 			res.InviteDelta = 0.14
 			if hasSpecMatch {
-				res.SpecBonusDelta = 0.05
+				res.SpecBonusDelta = bestSpecBonus
 			}
 		case hasMinorMatch && degOK:
 			res.OddsDelta = 0.07

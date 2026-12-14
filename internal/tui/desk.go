@@ -275,7 +275,14 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			if ch.Health.EffectiveBioAge > 0 {
 				hpAlerts = append(hpAlerts, fmt.Sprintf("%s %.0f", pickLang(ru, "Bio", "Био"), ch.Health.EffectiveBioAge))
 			}
+			hpRowStart := len(b)
 			b = append(b, RenderWrappedKV(m.tr("hud.hp"), strings.Join(hpAlerts, " · "), w, m.Theme.Label, hpStyle)...)
+			for ly := hpRowStart; ly < len(b); ly++ {
+				hits = append(hits, PaneHit{
+					LineIdx: ly, X1: 0, X2: w - 1,
+					Target: func(mod *Model) tea.Cmd { mod.OpenStatusModal(1); return nil },
+				})
+			}
 
 			var careParts []string
 			if ch.Health.OnSabbatical {
@@ -304,7 +311,14 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				careParts = append(careParts, fmt.Sprintf("%s %d%s", pickLang(ru, "Shield", "Чек-ап"), ch.Health.ScreeningDamperMonths, durUnit))
 			}
 			if len(careParts) > 0 {
+				careStart := len(b)
 				b = append(b, RenderWrappedKV(pickLang(ru, "Care", "Уход"), strings.Join(careParts, " · "), w, m.Theme.Label, m.Theme.Badge)...)
+				for ly := careStart; ly < len(b); ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly, X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd { mod.OpenStatusModal(4); return nil },
+					})
+				}
 			}
 			if ch.ParentCareMode != "" && ch.ParentCareMode != modern.ParentCareNone && ch.ParentCareText != "" {
 				b = append(b, RenderWrappedKV(pickLang(ru, "Parent Care", "Уход за род."), ch.ParentCareText, w, m.Theme.Label, m.Theme.Badge)...)
@@ -339,7 +353,14 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					}
 					habitParts = append(habitParts, fmt.Sprintf("%s: %s", hb.KindText, detail))
 				}
+				habitStart := len(b)
 				b = append(b, RenderWrappedKV(m.tr("ui.habits.title"), strings.Join(habitParts, " · "), w, m.Theme.Label, m.Theme.Warning)...)
+				for ly := habitStart; ly < len(b); ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly, X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd { mod.OpenStatusModal(2); return nil },
+					})
+				}
 			}
 			if ch.AgeYears < 18 && (ch.Health.YouthConduct.TruancyScore >= 20 || ch.Health.YouthConduct.BadCompanyLevel > 0) {
 				condVal := fmt.Sprintf("%s %.0f%% · %s %d",
@@ -367,7 +388,17 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 						"Rung": kernel.IntParam(int64(ch.Hobbies.ProAthletePeakRung)),
 					}))
 				}
+				hobStart := len(b)
 				b = append(b, RenderWrappedKV(m.tr("ui.hobbies.title"), strings.Join(hobParts, " · "), w, m.Theme.Label, m.Theme.Badge)...)
+				for ly := hobStart; ly < len(b); ly++ {
+					hits = append(hits, PaneHit{
+						LineIdx: ly, X1: 0, X2: w - 1,
+						Target: func(mod *Model) tea.Cmd {
+							mod.OpenActionsHubCategory(sim.ActionCatWellness)
+							return nil
+						},
+					})
+				}
 			}
 			if ch.TripsTaken > 0 || len(ch.VisitedISO3s) > 0 {
 				stamps := "—"
@@ -443,9 +474,8 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				hits = append(hits, PaneHit{
 					LineIdx: lifeIdx, X1: 0, X2: w - 1,
 					Target: func(mod *Model) tea.Cmd {
-						cur := mod.Engine.QueryCharacter(mod.Lang).LifestyleTier
-						raw, _ := sim.MarshalPayload(sim.SetLifestylePayload{Tier: nextLifestyle(cur)})
-						return mod.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetLifestyle, Payload: raw})
+						mod.OpenLifestyleModal()
+						return nil
 					},
 				})
 				b = append(b, lifeLine)
@@ -729,13 +759,93 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		}
 
 		feedItems := desk.Chronicle
+		var pageView sim.ChroniclePageView
+		const chronPageSize = 25
+		hasPager := false
+		showFilterStrip := !m.ShowBookMode && (!compact || !m.CompactShowNews) && m.Engine != nil
+		if showFilterStrip {
+			catBarRelY := len(lines)
+			type catChip struct {
+				id    string
+				label string
+			}
+			cats := []catChip{
+				{"", pickLang(ru, "All", "Все")},
+				{"career", pickLang(ru, "Career", "Карьера")},
+				{"finance", pickLang(ru, "Money", "Деньги")},
+				{"family", pickLang(ru, "Family", "Семья")},
+				{"health", pickLang(ru, "Health", "Здоровье")},
+				{"world", pickLang(ru, "World", "Мир")},
+			}
+			if innerW < 54 {
+				cats = []catChip{
+					{"", pickLang(ru, "All", "Все")},
+					{"career", pickLang(ru, "Job", "Дело")},
+					{"finance", pickLang(ru, "Cash", "Финансы")},
+					{"family", pickLang(ru, "Fam", "Семья")},
+					{"health", pickLang(ru, "Vit", "Здор.")},
+					{"world", pickLang(ru, "Wld", "Мир")},
+				}
+			}
+			var barParts []string
+			prefixChip := "[H] "
+			cx := ansi.StringWidth(prefixChip)
+			barParts = append(barParts, m.Theme.Muted.Render(prefixChip))
+			for i, cc := range cats {
+				if i > 0 {
+					barParts = append(barParts, m.Theme.Muted.Render(" "))
+					cx++
+				}
+				lbl := cc.label
+				st := m.Theme.Muted
+				if m.ChronicleCategory == cc.id {
+					lbl = "[" + cc.label + "]"
+					st = m.Theme.Badge
+				}
+				cw := ansi.StringWidth(lbl)
+				catID := cc.id
+				if cx < innerW {
+					rightHits = append(rightHits, rightHitRect{
+						relY:   catBarRelY,
+						xStart: cx,
+						xEnd:   minInt(cx+cw-1, innerW-1),
+						action: func(mod *Model) tea.Cmd {
+							mod.ChronicleCategory = catID
+							mod.ChroniclePageOffset = 0
+							mod.JournalScroll = 0
+							mod.setPaneOffset("desk_story", 0)
+							return nil
+						},
+					})
+				}
+				barParts = append(barParts, st.Render(lbl))
+				cx += cw
+			}
+			lines = append(lines, ClampLine(strings.Join(barParts, ""), innerW))
+
+			pageView = m.Engine.QueryChroniclePage(m.Lang, m.ChronicleCategory, m.ChroniclePageOffset, chronPageSize)
+			if pageView.TotalCount > 0 && m.ChroniclePageOffset >= pageView.TotalCount {
+				lastOff := ((pageView.TotalCount - 1) / chronPageSize) * chronPageSize
+				m.ChroniclePageOffset = lastOff
+				pageView = m.Engine.QueryChroniclePage(m.Lang, m.ChronicleCategory, lastOff, chronPageSize)
+			}
+			feedItems = pageView.Rows
+			hasPager = pageView.TotalCount > chronPageSize
+		}
 		emptyMsg := pickLang(ru, "Your story begins now — press [Space] to let time flow.", "Ваша история начинается — нажмите [Space], чтобы запустить время.")
+		if showFilterStrip && m.ChronicleCategory != "" {
+			emptyMsg = pickLang(ru, "No entries in this category yet.", "В этой категории пока нет записей.")
+		}
 		if compact && m.CompactShowNews {
 			feedItems = desk.WorldNews
 			emptyMsg = pickLang(ru, "No news for your country or holdings yet (all news on [3] World).", "Новостей по вашей стране и активам пока нет (все — во вкладке [3] Мир).")
 		}
 
-		feedBudget := maxInt(innerH-len(lines)-oppReserve-queueReserve, 3)
+		pagerReserve := 0
+		if hasPager {
+			pagerReserve = 1
+		}
+		feedBudget := maxInt(innerH-len(lines)-oppReserve-queueReserve-pagerReserve, 3)
 		buildFeed := func(w int) []string {
 			if m.ShowBookMode && (!compact || !m.CompactShowNews) {
 				book := m.cachedLifeBook()
@@ -840,6 +950,47 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		m.setPaneOffset("desk_story", feedActOff)
 		storyMeta = storyPaneMeta{relY: len(lines), height: feedBudget, maxOff: feedMaxOff}
 		lines = append(lines, strings.Split(feedRendered, "\n")...)
+		if hasPager {
+			curPage := (m.ChroniclePageOffset / chronPageSize) + 1
+			totalPages := (pageView.TotalCount + chronPageSize - 1) / chronPageSize
+			prevBtn := "[<]"
+			nextBtn := "[>]"
+			pageInfo := fmt.Sprintf(pickLang(ru, "Page %d/%d (%d)", "Стр. %d/%d (%d)"), curPage, totalPages, pageView.TotalCount)
+			pRelY := len(lines)
+			prevSt := m.Theme.Badge
+			if m.ChroniclePageOffset <= 0 {
+				prevSt = m.Theme.Locked
+			} else {
+				rightHits = append(rightHits, rightHitRect{
+					relY: pRelY, xStart: 0, xEnd: ansi.StringWidth(prevBtn) - 1,
+					action: func(mod *Model) tea.Cmd {
+						mod.ChroniclePageOffset = maxInt(mod.ChroniclePageOffset-chronPageSize, 0)
+						mod.JournalScroll = 0
+						mod.setPaneOffset("desk_story", 0)
+						return nil
+					},
+				})
+			}
+			infoX := ansi.StringWidth(prevBtn) + 1
+			nextX := infoX + ansi.StringWidth(pageInfo) + 1
+			nextSt := m.Theme.Badge
+			if m.ChroniclePageOffset+chronPageSize >= pageView.TotalCount {
+				nextSt = m.Theme.Locked
+			} else if nextX < innerW {
+				rightHits = append(rightHits, rightHitRect{
+					relY: pRelY, xStart: nextX, xEnd: minInt(nextX+ansi.StringWidth(nextBtn)-1, innerW-1),
+					action: func(mod *Model) tea.Cmd {
+						if mod.ChroniclePageOffset+chronPageSize < pageView.TotalCount {
+							mod.ChroniclePageOffset += chronPageSize
+							mod.JournalScroll = 0
+							mod.setPaneOffset("desk_story", 0)
+						}
+						return nil
+					},
+				})
+			}
+			lines = append(lines, ClampLine(prevSt.Render(prevBtn)+" "+m.Theme.Muted.Render(pageInfo)+" "+nextSt.Render(nextBtn), innerW))
+		}
 
 		// Pad down to queue/opportunities cleanly so they stay anchored at bottom.
 		for len(lines) < innerH-oppReserve-queueReserve {

@@ -411,12 +411,21 @@ type FirmComponent struct {
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
 type JournalPoint struct {
-	Tick      kernel.Tick   `json:"tick"`
-	AgeYears  int           `json:"age_years"`
-	Health    float64       `json:"health"`
-	Stress    float64       `json:"stress"`
-	Education float64       `json:"education"`
-	CashUSD   kernel.Amount `json:"cash_usd"`
+	Tick        kernel.Tick   `json:"tick"`
+	AgeYears    int           `json:"age_years"`
+	Health      float64       `json:"health"`
+	Stress      float64       `json:"stress"`
+	Education   float64       `json:"education"`
+	CashUSD     kernel.Amount `json:"cash_usd"`
+	NetWorthUSD kernel.Amount `json:"net_worth_usd,omitempty"`
+}
+
+// EffectiveNetWorthUSD returns NetWorthUSD or falls back to legacy CashUSD on pre-v1.0.4 timelines.
+func (p JournalPoint) EffectiveNetWorthUSD() kernel.Amount {
+	if p.NetWorthUSD == 0 && p.CashUSD > 0 {
+		return p.CashUSD
+	}
+	return p.NetWorthUSD
 }
 
 // Canonical cause-of-death keys stored in PersonComponent.DeathCauseKey and rendered via modern.death_cause.<key>.
@@ -432,6 +441,7 @@ const (
 	DeathCauseLiverFailure         = "liver_failure"
 	DeathCauseSyndicateRetaliation = "syndicate_retaliation"
 	DeathCauseNaturalDisaster      = "natural_disaster"
+	DeathCauseUnknown              = "unknown"
 )
 
 // Programmatic v0.11.0 health & pet interrupt IDs (pet IDs intentionally omit "adopt" to avoid Autopilot childbirth mismatch).
@@ -658,6 +668,7 @@ type PersonComponent struct {
 	FineOwedUSD                kernel.Amount          `json:"fine_owed_usd,omitempty"`
 	LegalDefenseTier           int                    `json:"legal_defense_tier,omitempty"` // 0=none, 1=boutique, 2=elite
 	DeathCauseKey              string                 `json:"death_cause_key,omitempty"`
+	DeathTick                  kernel.Tick            `json:"death_tick,omitempty"`
 	Innate                     InnateAttributes       `json:"innate,omitempty"`
 	CongenitalTraits           []string               `json:"congenital_traits,omitempty"`
 	RevealedCongenital         []string               `json:"revealed_congenital,omitempty"`
