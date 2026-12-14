@@ -392,12 +392,21 @@ func synthAllBookParams(cat *i18n.Catalog) map[string]map[string]i18n.Param {
 			"Called":     {Text: "$62,500"},
 			"Balance":    {Text: "$45,000"},
 			"Severity":   {Text: "Крупное"},
+			"Relative":   {Text: "Кирилл Волков", Class: i18n.ClassPersonFull, Gender: i18n.GenderMasc, Animate: true},
+			"Spouse":     {Text: "Марина Белова", Class: i18n.ClassPersonFull, Gender: i18n.GenderFem, Animate: true},
+			"Ancestor":   {Text: "Андрей Волков", Class: i18n.ClassPersonFull, Gender: i18n.GenderMasc, Animate: true},
+			"Item":       {Text: "Фамильные часы"},
+			"Generation": {Text: "2", IntVal: 2, HasInt: true},
+			"Heirlooms":  {Text: "2", IntVal: 2, HasInt: true},
+			"Relation":   {Text: "Внук / Внучка"},
 		}
 		if lang == "en" {
 			m["Focus"] = i18n.Param{Text: "Education"}
 			m["Deal"] = i18n.Param{Text: "HyperLocal"}
 			m["Fund"] = i18n.Param{Text: "Apex Frontier VC"}
 			m["Severity"] = i18n.Param{Text: "Major"}
+			m["Item"] = i18n.Param{Text: "Heritage Watch"}
+			m["Relation"] = i18n.Param{Text: "Grandchild"}
 		}
 		res[lang] = m
 	}

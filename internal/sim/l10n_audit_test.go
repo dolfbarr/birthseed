@@ -205,6 +205,7 @@ func TestGate2SimRuntimeL10nAudit(t *testing.T) {
 		walkValue(lang, "QueryRetirement", reflect.ValueOf(eng.QueryRetirement(lang)), seen)
 		walkValue(lang, "QueryCrimeLegal", reflect.ValueOf(eng.QueryCrimeLegal(lang)), seen)
 		walkValue(lang, "QueryCivicOffice", reflect.ValueOf(eng.QueryCivicOffice(lang)), seen)
+		walkValue(lang, "QueryFamilyTree", reflect.ValueOf(eng.QueryFamilyTree(lang)), seen)
 
 		if lrv, lErr := eng.BuildLifeReviewView(lang); lErr == nil {
 			walkValue(lang, "BuildLifeReviewView", reflect.ValueOf(lrv), seen)
@@ -251,6 +252,7 @@ func TestGate2SimRuntimeL10nAudit(t *testing.T) {
 			"sbloc_collateral_locked", "sbloc_min_collateral_unmet", "sbloc_ltv_50_exceeded",
 			"philanthropy_arrears_or_bankruptcy", "foundation_min_corpus", "child_trust_cooldown",
 			"angel_accredited_required", "lp_qualified_required",
+			"item_is_protected_heirloom", "item_not_heirloom_eligible",
 		} {
 			rendered := eng.FormatCommandErrorText(lang, errCode)
 			checkString(lang, "FormatCommandErrorText("+errCode+")", rendered)

@@ -596,10 +596,8 @@ func (h *romanceActionHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if !hasTPC || tpc.AgeYears < 18 {
 		return ActionPlan{}, fmt.Errorf("%w: target must be at least age 18", ErrInvalidCommand)
 	}
-	for _, rk := range []string{kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle, kernel.RelChild} {
-		if len(state.Graph.FindBetween(actor.ID, target.ID, rk)) > 0 {
-			return ActionPlan{}, fmt.Errorf("%w: cannot pursue romance with a close blood relative", ErrInvalidCommand)
-		}
+	if modern.HasForbiddenRomanticEdge(state.Graph, actor.ID, target.ID) {
+		return ActionPlan{}, fmt.Errorf("%w: cannot pursue romance with a close blood relative", ErrInvalidCommand)
 	}
 
 	modern.EnsurePersonIdentity(state.Seed, actor.ID, &pc)

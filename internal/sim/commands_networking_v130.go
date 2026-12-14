@@ -34,7 +34,8 @@ func registerV0130NetworkingCommands(e *Engine) {
 
 var v130AllOutgoingRelKinds = []string{
 	kernel.RelSpouse, kernel.RelPartner, kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent,
-	kernel.RelAuntUncle, kernel.RelChild, kernel.RelFriend, kernel.RelAcquaintance,
+	kernel.RelGrandchild, kernel.RelAuntUncle, kernel.RelNieceNephew, kernel.RelCousin, kernel.RelInLaw,
+	kernel.RelChild, kernel.RelFriend, kernel.RelAcquaintance,
 	kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelColleague,
 	kernel.RelMentor, kernel.RelProtege, kernel.RelRival, kernel.RelInvestor, kernel.RelClient,
 	kernel.RelServicePro, kernel.RelGuardian, kernel.RelExPartner, kernel.RelExSpouse,

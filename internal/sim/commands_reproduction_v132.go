@@ -1049,6 +1049,7 @@ func (e *Engine) resolveV0132ReproductionStoryletChoice(ctx *kernel.TickContext,
 					ws.Graph.Add(kernel.Relation{From: child.ID, To: ad.PartnerID, Kind: kernel.RelParent, Strength: 80, Tags: adoptTags, Meta: otherMeta, CreatedAt: ws.Clock.Tick})
 				}
 			}
+			modern.WireExtendedKinEdges(ws, actor.ID, ad.PartnerID, child.ID)
 			if ageYears < 2 {
 				pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, modern.StressTrauma{
 					ID:          fmt.Sprintf("newborn_adopt_%d", ws.Clock.Tick),

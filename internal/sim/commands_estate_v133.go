@@ -587,7 +587,8 @@ func (e *Engine) isEligibleBusinessHeir(state *kernel.WorldState, actorID, heirI
 	if heirID == 0 || heirID == actorID {
 		return false
 	}
-	if len(state.Graph.FindBetween(actorID, heirID, kernel.RelChild)) == 0 {
+	if len(state.Graph.FindBetween(actorID, heirID, kernel.RelChild)) == 0 &&
+		len(state.Graph.FindBetween(actorID, heirID, kernel.RelGrandchild)) == 0 {
 		return false
 	}
 	hEnt := state.Entities.Get(heirID)

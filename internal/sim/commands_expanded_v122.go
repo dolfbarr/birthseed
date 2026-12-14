@@ -50,10 +50,8 @@ func v0122ValidateAdultRomanticTarget(state *kernel.WorldState, comps *kernel.Co
 			Detail: "target must be an adult age 18+",
 		}
 	}
-	for _, rk := range []string{kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle, kernel.RelChild} {
-		if len(state.Graph.FindBetween(actor.ID, target.ID, rk)) > 0 || len(state.Graph.FindBetween(target.ID, actor.ID, rk)) > 0 {
-			return nil, modern.PersonComponent{}, fmt.Errorf("%w: cannot pursue romance with a close blood relative", ErrInvalidCommand)
-		}
+	if modern.HasForbiddenRomanticEdge(state.Graph, actor.ID, target.ID) {
+		return nil, modern.PersonComponent{}, fmt.Errorf("%w: cannot pursue romance with a close blood relative", ErrInvalidCommand)
 	}
 	modern.EnsurePersonIdentity(state.Seed, actor.ID, &actorPC)
 	modern.EnsurePersonIdentity(state.Seed, target.ID, &tpc)

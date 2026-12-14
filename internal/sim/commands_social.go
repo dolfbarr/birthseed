@@ -34,6 +34,7 @@ func (e *Engine) registerSocialCommands() {
 	e.RegisterCommand(CmdSetParentCare, &setParentCareHandler{eng: e})
 	e.RegisterCommand(CmdSwitchActor, &switchActorHandler{eng: e})
 	e.RegisterCommand(CmdPassToHeir, &passToHeirHandler{eng: e})
+	e.RegisterCommand(CmdDesignateHeirloom, &designateHeirloomHandler{eng: e})
 	registerRomanceCommands(e)
 	registerV0121ConflictCommands(e)
 	registerV0122ExpandedRelationshipCommands(e)
@@ -356,10 +357,8 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 	if !hasTPC || tpc.AgeYears < 18 {
 		return ActionPlan{}, fmt.Errorf("%w: spouse must be at least age 18", ErrInvalidCommand)
 	}
-	for _, relKind := range []string{kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle, kernel.RelChild} {
-		if len(state.Graph.FindBetween(actor.ID, target.ID, relKind)) > 0 || len(state.Graph.FindBetween(target.ID, actor.ID, relKind)) > 0 {
-			return ActionPlan{}, fmt.Errorf("%w: cannot marry a close blood relative", ErrInvalidCommand)
-		}
+	if modern.HasForbiddenRomanticEdge(state.Graph, actor.ID, target.ID) {
+		return ActionPlan{}, fmt.Errorf("%w: cannot marry a close blood relative", ErrInvalidCommand)
 	}
 	modern.EnsurePersonIdentity(state.Seed, actor.ID, &pc)
 	modern.EnsurePersonIdentity(state.Seed, target.ID, &tpc)
@@ -605,6 +604,7 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 		Tags: preservedTags,
 		Meta: meta,
 	})
+	modern.WireInLawEdges(ws, p.ActorID, spouseID)
 	if actor := ws.Entities.Get(p.ActorID); actor != nil {
 		if repDelta := modern.WeddingReputationDelta(p.WeddingTier); repDelta > 0 {
 			actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+repDelta, -100, 100)
@@ -1827,7 +1827,10 @@ func (h *passToHeirHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	}
 	heirIsMinor := heirPC.AgeYears < 18
 	if heirIsMinor {
-		if from.Alive || len(state.Graph.FindBetween(from.ID, heir.ID, kernel.RelChild)) == 0 {
+		hasMinorKin := len(state.Graph.FindBetween(from.ID, heir.ID, kernel.RelChild)) > 0 ||
+			len(state.Graph.FindBetween(from.ID, heir.ID, kernel.RelGrandchild)) > 0 ||
+			len(state.Graph.FindBetween(from.ID, heir.ID, kernel.RelNieceNephew)) > 0
+		if from.Alive || !hasMinorKin {
 			return ActionPlan{}, fmt.Errorf("%w: heir %d must be at least age 18", ErrInvalidCommand, p.HeirID)
 		}
 	}
@@ -1916,6 +1919,25 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 	}
 	heirPC, _, _ := kernel.GetComponent[modern.PersonComponent](heirEnt, ctx.Components, modern.CompPerson)
 	heirPCDirty := false
+
+	// Snapshot predecessor dynasty identity, peak career & net worth BEFORE estate transfers/taxes drain assets.
+	var fromPCSnap modern.PersonComponent
+	var fromPeakCareerDefID string
+	fromFinalNWUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, p.FromID)
+	if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil {
+		fromPCSnap, _, _ = kernel.GetComponent[modern.PersonComponent](fromEnt, ctx.Components, modern.CompPerson)
+		if fCar, okCar, _ := kernel.GetComponent[modern.CareerComponent](fromEnt, ctx.Components, modern.CompCareer); okCar && fCar.CareerDefID != "" {
+			fromPeakCareerDefID = fCar.CareerDefID
+		} else if len(fromPCSnap.CareerHistory) > 0 {
+			bestRung := -1
+			for _, tr := range fromPCSnap.CareerHistory {
+				if tr.PeakRung > bestRung && tr.PeakRoleDefID != "" {
+					bestRung = tr.PeakRung
+					fromPeakCareerDefID = tr.PeakRoleDefID
+				}
+			}
+		}
+	}
 
 	placeIntoMinorTrust := func(ccy kernel.ResourceID, amt kernel.Amount, reason, idPrefix string) {
 		if amt <= 0 {
@@ -2349,7 +2371,10 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		}
 	}
 
-	// Step 4 (Ownership): Transfer RelOwns edges, honoring business HeirGMID continuity when eligible.
+	// Step 4 (Ownership): Transfer RelOwns edges, honoring business HeirGMID continuity & heirloom provenance,
+	// while stripping personal credentials and recurring subscriptions.
+	heirloomCount := 0
+	maxHeirloomGen := 0
 	owns := slices.Clone(ws.Graph.Outgoing(p.FromID, kernel.RelOwns))
 	for _, edge := range owns {
 		targetID := edge.To
@@ -2381,6 +2406,36 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 				}
 				modern.ReassignCapTableFounder(&fc, destOwnerID)
 				_ = kernel.SetComponent(ent, ctx.Components, modern.CompFirm, fc)
+			}
+		} else if ent != nil && ent.Alive && ent.Kind == kernel.KindItem {
+			if ic, okI, _ := kernel.GetComponent[modern.ItemComponent](ent, ctx.Components, modern.CompItem); okI {
+				surf := ic.Surface
+				if surf == "" && h.eng.Bundle != nil {
+					if def, okD := h.eng.Bundle.Items[ic.DefID]; okD {
+						surf = string(def.EffectiveSurface())
+					}
+				}
+				if surf == string(kernel.SurfaceCredential) || surf == string(kernel.SurfaceSubscription) {
+					if !p.FromAlive {
+						ws.Graph.Remove(edge.ID)
+						if ws.Modifiers != nil {
+							ws.Modifiers.RemoveBySourceTag(fmt.Sprintf("item:%d", targetID))
+						}
+					}
+					continue
+				}
+				migrateActorOwnedItemModifiers(ws, ctx.Components, h.eng.Bundle, p.FromID, destOwnerID, targetID)
+				if ic.IsHeirloom {
+					if ic.HeirloomGenCount < 1 {
+						ic.HeirloomGenCount = 1
+					}
+					ic.HeirloomGenCount++
+					if ic.HeirloomGenCount > maxHeirloomGen {
+						maxHeirloomGen = ic.HeirloomGenCount
+					}
+					heirloomCount++
+					_ = kernel.SetComponent(ent, ctx.Components, modern.CompItem, ic)
+				}
 			}
 		}
 		metaCopy := make(map[string]float64, len(edge.Meta))
@@ -2417,6 +2472,59 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 			Meta:      metaCopy,
 			CreatedAt: ws.Clock.Tick,
 		})
+	}
+	modern.RebuildActorItemTags(ws, ctx.Components, h.eng.Bundle, heirEnt)
+	if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil {
+		modern.RebuildActorItemTags(ws, ctx.Components, h.eng.Bundle, fromEnt)
+	}
+
+	// Step 4b (v0.21.2 3-Generation Dynasty Lineage, Heirloom Prestige & Mode Continuity).
+	prevGen := modern.EffectiveDynastyGeneration(fromPCSnap)
+	nextGen := prevGen + 1
+	founderID := fromPCSnap.DynastyFounderID
+	if founderID == 0 {
+		founderID = p.FromID
+	}
+	foundedTick := fromPCSnap.DynastyFoundedTick
+	surEN := fromPCSnap.DynastySurnameEN
+	if surEN == "" {
+		surEN = statsdb.ExtractSurname(fromPCSnap.FullNameEN)
+	}
+	surRU := fromPCSnap.DynastySurnameRU
+	if surRU == "" {
+		surRU = statsdb.ExtractSurname(fromPCSnap.FullNameRU)
+	}
+	lineage := slices.Clone(fromPCSnap.DynastyLineage)
+	lineage = append(lineage, modern.AncestorRecord{
+		EntityID:         p.FromID,
+		Generation:       prevGen,
+		FullNameEN:       fromPCSnap.FullNameEN,
+		FullNameRU:       fromPCSnap.FullNameRU,
+		BirthTick:        fromPCSnap.BirthTick,
+		EndTick:          ws.Clock.Tick,
+		DeathCauseKey:    fromPCSnap.DeathCauseKey,
+		FinalNetWorthUSD: fromFinalNWUSD,
+		PeakCareerDefID:  fromPeakCareerDefID,
+		CountryISO3:      p.ISO3,
+		HeirID:           p.HeirID,
+	})
+	heirPC.DynastyGeneration = nextGen
+	heirPC.DynastyFounderID = founderID
+	heirPC.DynastyFoundedTick = foundedTick
+	heirPC.DynastySurnameEN = surEN
+	heirPC.DynastySurnameRU = surRU
+	heirPC.DynastyLineage = lineage
+	heirPC.IsPeer = false
+	if fromPCSnap.Mode != "" {
+		heirPC.Mode = fromPCSnap.Mode
+	}
+	heirPC.AutoPilotGuardrails = fromPCSnap.AutoPilotGuardrails
+	heirPCDirty = true
+	if bonus := modern.HeirloomPrestigeBonus(heirloomCount); bonus > 0 {
+		if heirEnt.BaseStats == nil {
+			heirEnt.BaseStats = make(map[kernel.StatID]float64)
+		}
+		heirEnt.BaseStats["core:stat:reputation"] = clampFloat(heirEnt.BaseStats["core:stat:reputation"]+bonus, -100, 100)
 	}
 
 	// Step 4 (Minor Guardian Assignment & Relocation when !from.Alive && heir < 18).
@@ -2521,6 +2629,12 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.passed_to_heir", map[string]kernel.ParamValue{
 		"Heir": kernel.EntityParam(p.HeirID),
 	}), nil)
+	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.dynasty_succeeded", map[string]kernel.ParamValue{
+		"Generation": kernel.IntParam(int64(nextGen)),
+		"Ancestor":   kernel.EntityParam(p.FromID),
+		"Heir":       kernel.EntityParam(p.HeirID),
+		"Heirlooms":  kernel.IntParam(int64(heirloomCount)),
+	}), nil)
 	return nil
 }
 
@@ -2552,7 +2666,7 @@ func resolveMinorGuardianForHeir(ws *kernel.WorldState, comps *kernel.ComponentR
 		return willGuardianID
 	}
 	// 3. Living adult kin of heir or deceased parent.
-	for _, rk := range []string{kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle} {
+	for _, rk := range []string{kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle, kernel.RelCousin, kernel.RelInLaw} {
 		var cands []kernel.EntityID
 		for _, edge := range ws.Graph.Outgoing(heirID, rk) {
 			if id := edge.OtherEnd(heirID); isValidAdult(id) {

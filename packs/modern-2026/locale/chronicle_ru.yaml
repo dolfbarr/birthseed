@@ -524,3 +524,15 @@ strings:
     text: "Страховая выплата {{prep:в:.City:pre}} компенсировала {{.Actor:dat}} {{.Amount}} ущерба от стихии."
   chron.book.climate_tps_granted.v0:
     text: "Крупное природное бедствие {{prep:в:.Country:pre}} открыло для {{.Actor:gen}} {{.Months}}-месячное окно климатического убежища."
+  chron.book.npc_married.v0:
+    text: "В семейном кругу сыграли свадьбу: {{.Relative}} и {{.Spouse}} вступили в брак."
+  chron.book.npc_child_born.v0:
+    text: "В семейном роду пополнение — у {{.Parent:gen}} на свет {{g:Child:появился|появилась|появилось|появились}} {{.Child}} ({{.Relation}})."
+  chron.book.npc_relocated.v0:
+    text: "Открыв новую страницу, {{.Relative}} и родные обустроили новый дом {{prep:в:.City:pre}}."
+  chron.book.heirloom_designated.v0:
+    text: "{{.Actor}} {{g:закрепил|закрепила|закрепили}} предмет «{{.Item}}» как охраняемую семейную реликвию для потомков."
+  chron.book.heirloom_unmarked.v0:
+    text: "{{.Actor}} {{g:снял|сняла|сняли}} статус семейной реликвии с предмета «{{.Item}}»."
+  chron.book.dynasty_succeeded.v0:
+    text: "Началось {{.Generation}}-е поколение династии: {{.Heir}} {{g:Heir:принял|приняла|приняли}} эстафету от {{.Ancestor:gen}} с {{.Heirlooms}} {{pl:Heirlooms:реликвией|реликвиями|реликвиями}}."

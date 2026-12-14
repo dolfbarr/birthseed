@@ -1333,6 +1333,10 @@ func (e *Engine) FormatCommandErrorText(lang, raw string) string {
 		return pick("Reach Training skill 40 before entering regional pet shows.", "Доведите навык дрессировки до 40 перед участием в выставке питомцев.")
 	case strings.Contains(lower, "insufficient cash for pet training"):
 		return pick("Insufficient funds to pay for pet training or show entry.", "Недостаточно средств для оплаты дрессировки или участия в выставке.")
+	case strings.Contains(lower, "item_is_protected_heirloom"):
+		return pick("Unmark this item as a Family Heirloom before selling or scrapping it.", "Снимите статус семейной реликвии перед продажей этой вещи.")
+	case strings.Contains(lower, "item_not_heirloom_eligible"):
+		return pick("Only owned durable store items can be designated as family heirlooms.", "Семейной реликвией можно назначить только купленные долговечные вещи из магазина.")
 	default:
 		if ru {
 			return "Действие сейчас недоступно: " + msg

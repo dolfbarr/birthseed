@@ -1890,6 +1890,12 @@ func (h *sellItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if surface == string(kernel.SurfaceCredential) || ic.Liquidity <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: this credential cannot be sold", ErrInvalidCommand)
 	}
+	if ic.IsHeirloom {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "item_is_protected_heirloom",
+		}
+	}
 	ic.Surface = surface
 	resale := modern.EstimateItemResaleValue(ic, state.Clock.Tick)
 

@@ -491,6 +491,9 @@ type OwnedItemRow struct {
 	UpkeepLapsed         bool
 	SubscribedMonths     int
 	CountryISO3          string
+	IsHeirloom           bool
+	HeirloomOriginName   string
+	HeirloomGenCount     int
 }
 
 // PropertyRow projects an owned residential, vacation, multifamily, land, or commercial property.
@@ -774,6 +777,10 @@ type CharacterView struct {
 	ParentCareText             string
 	VisitedISO3s               []string
 	TripsTaken                 int
+	DynastyGeneration          int
+	DynastySurname             string
+	HeirloomCount              int
+	AncestorsCount             int
 	TaxRetainerActive          bool
 	LifeStage                  string
 	LifeStageText              string
@@ -1290,25 +1297,29 @@ type SuccessionHeirRow struct {
 
 // LifeSummaryView projects the End-of-Life biography, trajectory, and eligible heirs for succession.
 type LifeSummaryView struct {
-	FullName         string
-	Nationality      string
-	BirthCityName    string
-	FinalCityName    string
-	FinalCountryName string
-	AgeYears         int
-	Alive            bool
-	Retired          bool
-	MemorialSubtitle string
-	DeathCauseKey    string
-	DeathCauseText   string
-	FinalNetWorthUSD kernel.Amount
-	PeakCashUSD      kernel.Amount
-	Education        float64
-	Reputation       float64
-	InheritanceTax   float64
-	Heirs            []SuccessionHeirRow
-	Milestones       []ChronicleRow
-	JournalHistory   []modern.JournalPoint
+	FullName          string
+	Nationality       string
+	BirthCityName     string
+	FinalCityName     string
+	FinalCountryName  string
+	AgeYears          int
+	Alive             bool
+	Retired           bool
+	MemorialSubtitle  string
+	DeathCauseKey     string
+	DeathCauseText    string
+	FinalNetWorthUSD  kernel.Amount
+	PeakCashUSD       kernel.Amount
+	Education         float64
+	Reputation        float64
+	InheritanceTax    float64
+	Heirs             []SuccessionHeirRow
+	Milestones        []ChronicleRow
+	JournalHistory    []modern.JournalPoint
+	DynastyGeneration int
+	DynastySurname    string
+	HeirloomCount     int
+	AncestorsCount    int
 }
 
 // QueryLifeSummary builds the End-of-Life / Succession biography and ordered list of eligible heirs.
@@ -1328,6 +1339,13 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 	if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
 		v.AgeYears = pc.AgeYears
 		v.Retired = pc.Retired
+		v.DynastyGeneration = modern.EffectiveDynastyGeneration(pc)
+		if lang == "ru" {
+			v.DynastySurname = pc.DynastySurnameRU
+		} else {
+			v.DynastySurname = pc.DynastySurnameEN
+		}
+		v.AncestorsCount = len(pc.DynastyLineage)
 		if !actor.Alive {
 			causeKey := pc.DeathCauseKey
 			if causeKey == "" {
@@ -1386,7 +1404,8 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 			if hpc.IsPeer && kind == kernel.RelPeer {
 				relKey = "peer"
 			}
-			isMinorChild := !actor.Alive && kind == kernel.RelChild && ent.Alive && hpc.AgeYears < 18
+			isMinorChild := !actor.Alive && ent.Alive && hpc.AgeYears < 18 &&
+				(kind == kernel.RelChild || kind == kernel.RelGrandchild || kind == kernel.RelNieceNephew)
 			row := SuccessionHeirRow{
 				PersonID:     otherID,
 				Name:         e.RenderTextRef(lang, ent.NameRef),
@@ -1405,8 +1424,15 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 			}
 		}
 	}
-	for _, k := range []string{kernel.RelChild, kernel.RelSpouse, kernel.RelPeer, kernel.RelFriend} {
+	for _, k := range []string{kernel.RelChild, kernel.RelGrandchild, kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelSibling, kernel.RelNieceNephew, kernel.RelCousin, kernel.RelPeer, kernel.RelFriend} {
 		addHeirs(k)
+	}
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		if itEnt := ws.Entities.Get(edge.To); itEnt != nil && itEnt.Alive && itEnt.Kind == kernel.KindItem {
+			if ic, okIC, _ := kernel.GetComponent[modern.ItemComponent](itEnt, e.Components, modern.CompItem); okIC && ic.IsHeirloom {
+				v.HeirloomCount++
+			}
+		}
 	}
 	v.Heirs = append(eligible, ineligible...)
 
@@ -1746,7 +1772,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			CompatTier:          compatTier,
 			CompatTierText:      e.RenderTextRef(lang, kernel.NewTextRef("modern.compat_tier."+compatTier, nil)),
 			CompatFactors:       factorViews,
-			IsRomanticEligible:  ent.Alive && pc.AgeYears >= 18 && !modern.IsBloodRelativeKind(rel.Kind) && compRes.Eligible,
+			IsRomanticEligible:  ent.Alive && pc.AgeYears >= 18 && !modern.HasForbiddenRomanticEdge(ws.Graph, ws.ActiveActorID, otherID) && compRes.Eligible,
 			IsSameCity:          isSameCity,
 			IsLDR:               isLDR,
 			VerifiedVideo:       modern.HasRelationTag(rel, "verified_video"),
@@ -1807,7 +1833,8 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 		}
 	}
 	for _, kind := range []string{
-		kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle,
+		kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelGrandchild,
+		kernel.RelAuntUncle, kernel.RelNieceNephew, kernel.RelCousin, kernel.RelInLaw,
 		kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelFling, kernel.RelAppMatch, kernel.RelExSpouse, kernel.RelExPartner,
 		kernel.RelChild, kernel.RelFriend, kernel.RelAcquaintance,
 		kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor,
@@ -2565,7 +2592,9 @@ func chronicleTone(key string) string {
 		"modern.chron.cofounder_recruited", "modern.chron.funding_round_closed",
 		"modern.chron.firm_acquired", "modern.chron.strategic_buyout_accepted",
 		"modern.chron.company_ipo",
-		"modern.chron.disaster_insurance_payout", "modern.chron.climate_tps_granted":
+		"modern.chron.disaster_insurance_payout", "modern.chron.climate_tps_granted",
+		"modern.chron.npc_married", "modern.chron.npc_child_born",
+		"modern.chron.heirloom_designated", "modern.chron.dynasty_succeeded":
 		return "good"
 	case "modern.chron.burnout", "modern.chron.bankruptcy", "modern.chron.bankruptcy_filed",
 		"modern.chron.entered_emergency_housing", "modern.chron.nw_crash_shock",
@@ -3170,6 +3199,10 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 					}
 				}
 			}
+			originName := ic.HeirloomOriginNameEN
+			if ru && ic.HeirloomOriginNameRU != "" {
+				originName = ic.HeirloomOriginNameRU
+			}
 			v.OwnedItems = append(v.OwnedItems, OwnedItemRow{
 				EntityID:             ent.ID,
 				DefID:                ic.DefID,
@@ -3188,6 +3221,9 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 				BonusesText:          formatItemBonusesText(def, ru),
 				UpkeepLapsed:         ic.UpkeepLapsed,
 				SubscribedMonths:     ic.SubscribedMonths,
+				IsHeirloom:           ic.IsHeirloom,
+				HeirloomOriginName:   originName,
+				HeirloomGenCount:     ic.HeirloomGenCount,
 			})
 		case kernel.KindProperty:
 			prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](ent, e.Components, modern.CompProperty)
@@ -5061,11 +5097,21 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				continue
 			}
 			if ic, ok, _ := kernel.GetComponent[modern.ItemComponent](itEnt, e.Components, modern.CompItem); ok {
+				if ic.IsHeirloom {
+					v.HeirloomCount++
+				}
+				originName := ic.HeirloomOriginNameEN
+				if lang == "ru" && ic.HeirloomOriginNameRU != "" {
+					originName = ic.HeirloomOriginNameRU
+				}
 				v.OwnedItems = append(v.OwnedItems, OwnedItemRow{
-					EntityID:  itEnt.ID,
-					DefID:     ic.DefID,
-					Name:      e.RenderTextRef(lang, itEnt.NameRef),
-					PriceText: e.FormatDisplayMoney(ic.PurchasePrice, ic.Currency),
+					EntityID:           itEnt.ID,
+					DefID:              ic.DefID,
+					Name:               e.RenderTextRef(lang, itEnt.NameRef),
+					PriceText:          e.FormatDisplayMoney(ic.PurchasePrice, ic.Currency),
+					IsHeirloom:         ic.IsHeirloom,
+					HeirloomOriginName: originName,
+					HeirloomGenCount:   ic.HeirloomGenCount,
 				})
 			}
 		}

@@ -766,6 +766,11 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		CongenitalTraits:         apt.CongenitalTraits,
 		RevealedCongenital:       revealedCong,
 		Mode:                     mode,
+		DynastyGeneration:        1,
+		DynastyFounderID:         person.ID,
+		DynastyFoundedTick:       ws.Clock.Tick,
+		DynastySurnameEN:         statsdb.ExtractSurname(ident.FullNameEN),
+		DynastySurnameRU:         statsdb.ExtractSurname(ident.FullNameRU),
 		StartingWealthTier:       wealthTier,
 		FamilyWealthClass:        string(famWealth.Class),
 		AutoPilotGuardrails:      opts.AutoPilotGuardrails,
@@ -1226,6 +1231,24 @@ func (e *Engine) spawnBirthFamily(
 			CreatedAt: ws.Clock.Tick,
 		})
 	}
+	if motherID != 0 {
+		ws.Graph.Add(kernel.Relation{
+			From:      motherID,
+			To:        playerID,
+			Kind:      kernel.RelChild,
+			Strength:  85,
+			CreatedAt: ws.Clock.Tick,
+		})
+	}
+	if fatherID != 0 {
+		ws.Graph.Add(kernel.Relation{
+			From:      fatherID,
+			To:        playerID,
+			Kind:      kernel.RelChild,
+			Strength:  82,
+			CreatedAt: ws.Clock.Tick,
+		})
+	}
 
 	var fatherFirstRU string
 	if fatherID != 0 && (lineage.ChildPool == "east_slavic" || lineage.FatherPool == "east_slavic") {
@@ -1274,6 +1297,9 @@ func (e *Engine) spawnBirthFamily(
 				}
 			}
 		}
+		if sibID != 0 {
+			modern.WireExtendedKinEdges(ws, motherID, fatherID, sibID)
+		}
 	}
 
 	// Grandparents: 1..3 grandparents (+52..68y) endowed with lightweight retired wealth.
@@ -1291,6 +1317,35 @@ func (e *Engine) spawnBirthFamily(
 		gpID, err := spawnRelative(fmt.Sprintf("grandparent_%d", i+1), kernel.RelGrandparent, nil, false, &gpFemale, gpAge, 72, []string{"frugal", "loyal"}, gpHer, gpPool, gpDecl, gpRel, gpObs)
 		if err != nil {
 			return err
+		}
+		if gpID != 0 {
+			ws.Graph.Add(kernel.Relation{
+				From:      gpID,
+				To:        playerID,
+				Kind:      kernel.RelGrandchild,
+				Strength:  72,
+				CreatedAt: ws.Clock.Tick,
+			})
+			parentSideID := motherID
+			if i%2 == 1 {
+				parentSideID = fatherID
+			}
+			if parentSideID != 0 {
+				ws.Graph.Add(kernel.Relation{
+					From:      parentSideID,
+					To:        gpID,
+					Kind:      kernel.RelParent,
+					Strength:  78,
+					CreatedAt: ws.Clock.Tick,
+				})
+				ws.Graph.Add(kernel.Relation{
+					From:      gpID,
+					To:        parentSideID,
+					Kind:      kernel.RelChild,
+					Strength:  78,
+					CreatedAt: ws.Clock.Tick,
+				})
+			}
 		}
 		if gpID != 0 && cc.HouseholdPoolID != 0 && famWealth.CombinedNW > 0 {
 			bps := int64(2500 + famRNG.IntN(4001))
@@ -1312,6 +1367,29 @@ func (e *Engine) spawnBirthFamily(
 		auID, err := spawnRelative(fmt.Sprintf("aunt_uncle_%d", i+1), kernel.RelAuntUncle, nil, false, &auFemale, auAge, 65, []string{"connected"}, auHer, auPool, auDecl, auRel, auObs)
 		if err != nil {
 			return err
+		}
+		if auID != 0 {
+			ws.Graph.Add(kernel.Relation{
+				From:      auID,
+				To:        playerID,
+				Kind:      kernel.RelNieceNephew,
+				Strength:  65,
+				CreatedAt: ws.Clock.Tick,
+			})
+			parentSideID := motherID
+			if i%2 == 1 {
+				parentSideID = fatherID
+			}
+			if parentSideID != 0 {
+				ws.Graph.Add(kernel.Relation{
+					From:      parentSideID,
+					To:        auID,
+					Kind:      kernel.RelSibling,
+					Symmetric: true,
+					Strength:  72,
+					CreatedAt: ws.Clock.Tick,
+				})
+			}
 		}
 		if auID != 0 && cc.HouseholdPoolID != 0 && famWealth.CombinedNW > 0 {
 			bps := int64(4000 + famRNG.IntN(5001))

@@ -204,6 +204,7 @@ func TestL10nASTAllCodeKeysExistAndMatchParams(t *testing.T) {
 		},
 		"modern.rel.": {
 			"parent", "sibling", "grandparent", "aunt_uncle", "spouse", "civil_partner", "child",
+			"grandchild", "niece_nephew", "cousin", "in_law",
 			"friend", "rival", "mentor", "parallel_peer", "peer", "app_match", "acquaintance",
 			"colleague", "boss", "partner", "fling", "ex_partner", "ex_spouse", "guardian",
 			"fixer", "syndicate_contact", "corrupt_official",

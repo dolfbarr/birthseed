@@ -510,3 +510,15 @@ strings:
     text: "Disaster insurers settled {{.Amount}} toward losses in {{.City}} for {{.Actor}}."
   chron.book.climate_tps_granted.v0:
     text: "Severe natural hazard disruption in {{.Country}} opened a {{.Months}}-month Climate TPS asylum window for {{.Actor}}."
+  chron.book.npc_married.v0:
+    text: "{{.Relative}} tied the knot with {{.Spouse}}, widening the extended family tree."
+  chron.book.npc_child_born.v0:
+    text: "{{.Parent}} welcomed {{.Child}}, adding a new {{.Relation}} to the family line."
+  chron.book.npc_relocated.v0:
+    text: "Seeking a fresh chapter, {{.Relative}} relocated their household to {{.City}}."
+  chron.book.heirloom_designated.v0:
+    text: "{{.Actor}} consecrated {{.Item}} as a protected family heirloom for future generations."
+  chron.book.heirloom_unmarked.v0:
+    text: "{{.Actor}} released {{.Item}} from formal family heirloom protection."
+  chron.book.dynasty_succeeded.v0:
+    text: "Generation {{.Generation}} began as {{.Heir}} succeeded {{.Ancestor}}, carrying {{.Heirlooms}} protected {{pl:Heirlooms:heirloom|heirlooms}}."

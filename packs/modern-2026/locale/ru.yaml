@@ -1091,6 +1091,14 @@ strings:
     text: "Бабушка / Дедушка"
   modern.rel.aunt_uncle:
     text: "Тётя / Дядя"
+  modern.rel.grandchild:
+    text: "Внук / Внучка"
+  modern.rel.niece_nephew:
+    text: "Племянник / Племянница"
+  modern.rel.cousin:
+    text: "Кузен / Кузина"
+  modern.rel.in_law:
+    text: "Свойственник"
   modern.friend_ctx.school:
     text: "школе"
   modern.friend_ctx.university:
@@ -7272,3 +7280,25 @@ strings:
     text: "Ветер шумит в хвойных кронах над туманной долиной, а городской гул остаётся далеко внизу."
   modern.story.hobby_hiking_pine_overlook.choice_hike:
     text: "Задержаться на гранитной террасе до заката"
+  modern.delta.heirloom:
+    text: "Реликвия"
+  modern.heirloom.marked:
+    text: "Семейная реликвия"
+  modern.heirloom.unmarked:
+    text: "Обычная вещь"
+  modern.err.item_is_protected_heirloom:
+    text: "Семейная реликвия защищена от продажи — сначала снимите с неё статус реликвии."
+  modern.err.item_not_heirloom_eligible:
+    text: "Семейной реликвией можно назначить только купленную в магазине вещь в собственности."
+  modern.chron.npc_married:
+    text: "{{.Relative}} и {{.Spouse}} заключили брак."
+  modern.chron.npc_child_born:
+    text: "У {{.Parent:gen}} пополнение: {{.Child}} ({{.Relation}})."
+  modern.chron.npc_relocated:
+    text: "Смена города в родне: {{.Relative}} теперь живёт {{prep:в:.City:pre}}."
+  modern.chron.heirloom_designated:
+    text: "Предмет «{{.Item}}» закреплён как семейная реликвия."
+  modern.chron.heirloom_unmarked:
+    text: "С предмета «{{.Item}}» снят статус семейной реликвии."
+  modern.chron.dynasty_succeeded:
+    text: "Династия перешла в поколение {{.Generation}}: преемник {{.Heir}} после {{.Ancestor:gen}} (реликвий: {{.Heirlooms}})."

@@ -45,6 +45,7 @@ type ActionHubContext struct {
 	SelectedContactID     kernel.EntityID
 	SelectedCityID        kernel.EntityID
 	SelectedItemDefID     string
+	SelectedOwnedItemID   kernel.EntityID
 	SelectedPropertyID    kernel.EntityID
 	IsSandbox             bool
 	QueuedCommandTypes    map[string]int
@@ -1145,6 +1146,25 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	minorChildPlan := modern.ChildSchoolPublic
 	var heirID kernel.EntityID
 	heirName := ""
+	bestHeirRank := 999
+	heirRankFor := func(rel string) int {
+		switch rel {
+		case kernel.RelChild:
+			return 1
+		case kernel.RelGrandchild:
+			return 2
+		case kernel.RelSpouse, kernel.RelCivilPartner:
+			return 3
+		case kernel.RelSibling:
+			return 4
+		case kernel.RelNieceNephew:
+			return 5
+		case kernel.RelCousin:
+			return 6
+		default:
+			return 7
+		}
+	}
 
 	var marryTargetID kernel.EntityID
 	var marryTargetName string
@@ -1185,9 +1205,12 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 			minorChildName = c.Name
 			minorChildPlan = c.ChildSchoolPlan
 		}
-		if c.AgeYears >= 18 && heirID == 0 {
-			heirID = c.PersonID
-			heirName = c.Name
+		if c.AgeYears >= 18 {
+			if r := heirRankFor(c.Relation); r < bestHeirRank {
+				bestHeirRank = r
+				heirID = c.PersonID
+				heirName = c.Name
+			}
 		}
 	}
 	if targetID == 0 && len(allLiving) > 0 {
@@ -1685,6 +1708,25 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	}
 	specs = append(specs, parentCareSpec)
 
+	// 7b. Family Tree & 3-Generation Dynasty Lineage (v0.21.2)
+	ftView := e.QueryFamilyTree(lang)
+	ftSub := fmt.Sprintf("Gen %d · %d living kin", ftView.DynastyGeneration, ftView.LivingCount)
+	if ru {
+		ftSub = fmt.Sprintf("Пок. %d · живых в роду: %d", ftView.DynastyGeneration, ftView.LivingCount)
+	}
+	specs = append(specs, ActionSpec{
+		ID:       "people:family_tree",
+		Category: ActionCatPeople,
+		Order:    76,
+		Kind:     ActionKindIntent,
+		Title:    pick("Family Tree & Dynasty Lineage", "Семейное древо и династия"),
+		Subtitle: ftSub,
+		Keywords: "family tree dynasty genealogy ancestors lineage heirlooms grandchildren древо династия предки реликвии внуки",
+		Shortcut: "[Y]",
+		IntentID: "open_family_tree",
+		MinAge:   0,
+	})
+
 	// 8. Wills, Estate, Guardianship & Term Life (v0.13.3)
 	estOv := e.QueryEstateOverview(lang)
 	estSub := fmt.Sprintf("%s · %s", estOv.WillPresetLabel, estOv.HeirshipLabel)
@@ -1894,9 +1936,12 @@ func provideHousingCreditActions(e *Engine, lang string, ctx ActionHubContext) [
 		})
 	}
 
-	// 6. Sell Owned Item.
+	// 6. Sell Owned Item (skip designated family heirlooms).
 	var sellItem *OwnedItemRow
 	for i := range items.OwnedItems {
+		if items.OwnedItems[i].IsHeirloom {
+			continue
+		}
 		if e.Bundle != nil {
 			if def, ok := e.Bundle.Items[items.OwnedItems[i].DefID]; ok && def.Liquidity <= 0 {
 				continue
@@ -1931,6 +1976,49 @@ func provideHousingCreditActions(e *Engine, lang string, ctx ActionHubContext) [
 		}
 	}
 	specs = append(specs, sellSpec)
+
+	// 6b. Designate / Unmark Family Heirloom [D].
+	var heirloomTarget *OwnedItemRow
+	for i := range items.OwnedItems {
+		if ctx.SelectedOwnedItemID != 0 && items.OwnedItems[i].EntityID == ctx.SelectedOwnedItemID {
+			heirloomTarget = &items.OwnedItems[i]
+			break
+		}
+	}
+	if heirloomTarget == nil && len(items.OwnedItems) > 0 {
+		heirloomTarget = &items.OwnedItems[0]
+	}
+	heirloomSpec := ActionSpec{
+		ID:       "housing:toggle_heirloom",
+		Category: ActionCatHousingCredit,
+		Order:    62,
+		Kind:     ActionKindCommand,
+		Title:    pick("Designate / Unmark Family Heirloom", "Статус семейной реликвии"),
+		Keywords: "heirloom family legacy dynasty relic protect реликвия семья династия",
+		Shortcut: "[D]",
+	}
+	if heirloomTarget != nil {
+		if heirloomTarget.IsHeirloom {
+			heirloomSpec.Title = pick("Unmark Heirloom: "+heirloomTarget.Name, "Снять статус реликвии: "+heirloomTarget.Name)
+			heirloomSpec.Subtitle = pick(
+				fmt.Sprintf("Gen %d heirloom (protected from sale)", max(heirloomTarget.HeirloomGenCount, 1)),
+				fmt.Sprintf("Реликвия (Пок. %d) — защита от продажи", max(heirloomTarget.HeirloomGenCount, 1)),
+			)
+		} else {
+			heirloomSpec.Title = pick("Designate Heirloom: "+heirloomTarget.Name, "Сделать реликвией: "+heirloomTarget.Name)
+			heirloomSpec.Subtitle = pick("Protect from sale & pass down (+8%/gen resale & prestige)", "Защита от продажи и передача потомкам (+8% за пок.)")
+		}
+		heirloomSpec.Command = hubCmd(CmdDesignateHeirloom, DesignateHeirloomPayload{ItemEntityID: heirloomTarget.EntityID})
+	} else {
+		heirloomSpec.Subtitle = pick("Buy a store item first", "Сначала купите вещь в магазине")
+		heirloomSpec.OverrideBlocked = &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Owned item",
+			PrereqTextRU: "Вещь в собственности",
+			Detail:       "no owned store item",
+		}
+	}
+	specs = append(specs, heirloomSpec)
 
 	// 5. Survival, Welfare & Bankruptcy actions (instant, 0 BW).
 	specs = append(specs,

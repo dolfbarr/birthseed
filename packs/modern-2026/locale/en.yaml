@@ -1091,6 +1091,14 @@ strings:
     text: "Grandparent"
   modern.rel.aunt_uncle:
     text: "Aunt / Uncle"
+  modern.rel.grandchild:
+    text: "Grandchild"
+  modern.rel.niece_nephew:
+    text: "Niece / Nephew"
+  modern.rel.cousin:
+    text: "Cousin"
+  modern.rel.in_law:
+    text: "In-Law"
   modern.friend_ctx.school:
     text: "school"
   modern.friend_ctx.university:
@@ -7270,3 +7278,25 @@ strings:
     text: "Wind murmurs through evergreens high above the valley mist as city noise drops completely away."
   modern.story.hobby_hiking_pine_overlook.choice_hike:
     text: "Linger on the granite overlook before dusk"
+  modern.delta.heirloom:
+    text: "Heirloom"
+  modern.heirloom.marked:
+    text: "Protected Heirloom"
+  modern.heirloom.unmarked:
+    text: "Standard Item"
+  modern.err.item_is_protected_heirloom:
+    text: "Family heirloom is protected from sale — unmark its heirloom status first."
+  modern.err.item_not_heirloom_eligible:
+    text: "Only durable owned store items can be designated as family heirlooms."
+  modern.chron.npc_married:
+    text: "{{.Relative}} married {{.Spouse}}."
+  modern.chron.npc_child_born:
+    text: "{{.Parent}} welcomed {{.Child}} (your new {{.Relation}})."
+  modern.chron.npc_relocated:
+    text: "{{.Relative}} relocated to {{.City}}."
+  modern.chron.heirloom_designated:
+    text: "Designated {{.Item}} as a protected family heirloom."
+  modern.chron.heirloom_unmarked:
+    text: "Removed heirloom protection from {{.Item}}."
+  modern.chron.dynasty_succeeded:
+    text: "Dynasty entered Generation {{.Generation}}: {{.Heir}} succeeded {{.Ancestor}} with {{.Heirlooms}} {{pl:Heirlooms:heirloom|heirlooms}}."

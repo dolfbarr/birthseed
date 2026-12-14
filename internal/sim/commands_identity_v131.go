@@ -115,6 +115,9 @@ func (h *enterCivilUnionHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if !hasTPC || tpc.AgeYears < 18 {
 		return ActionPlan{}, fmt.Errorf("%w: partner must be at least age 18", ErrInvalidCommand)
 	}
+	if modern.HasForbiddenRomanticEdge(state.Graph, actor.ID, target.ID) {
+		return ActionPlan{}, fmt.Errorf("%w: cannot enter civil union with a close blood relative", ErrInvalidCommand)
+	}
 	partnerIDs := state.Graph.FindBetween(actor.ID, target.ID, kernel.RelPartner)
 	if len(partnerIDs) == 0 {
 		return ActionPlan{}, &ActionBlockedError{
