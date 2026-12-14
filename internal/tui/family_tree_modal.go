@@ -186,11 +186,9 @@ func (m *Model) RenderFamilyTreeModal(width, height int) string {
 
 	tab0Lbl := pickLang(ru, "[1: Family Tree]", "[1: Семейное древо]")
 	tab1Lbl := fmt.Sprintf(pickLang(ru, "[2: Dynasty Lineage (%d)]", "[2: Поколения предков (%d)]"), len(ft.Ancestors))
-	tab0St, tab1St := m.Theme.Badge, m.Theme.Muted
+	tab0St, tab1St := m.Theme.Selected, m.Theme.Muted
 	if m.FamilyTreeTab == 1 {
 		tab0St, tab1St = m.Theme.Muted, m.Theme.Selected
-	} else {
-		tab0St = m.Theme.Selected
 	}
 	tabRelY := len(lines)
 	lines = append(lines, ClampLine(tab0St.Render(tab0Lbl)+"  "+tab1St.Render(tab1Lbl), innerW))

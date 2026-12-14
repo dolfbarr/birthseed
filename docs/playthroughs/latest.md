@@ -3,11 +3,11 @@
 | Scenario | Status | Ticks | Final Age | Start NW (USD) | Final NW (USD) | Peak Stress | Opps | Interrupts | Unresolved i18n |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1. Lagos Bootstrap Survival (10y) | PASS | 120 | 27 | $250 | $14814 | 52 | 2 | 22 | 0 |
-| 2. Berlin-NYC Remote Geo-Arbitrage & Mortgage Stress (6y) | PASS | 75 | 24 | $150000 | $849713 | 75 | 0 | 21 | 0 |
+| 2. Berlin-NYC Remote Geo-Arbitrage & Mortgage Stress (6y) | PASS | 75 | 24 | $150000 | $849716 | 79 | 0 | 22 | 0 |
 | 3. Istanbul High-Inflation & Redenomination (5y) | PASS | 60 | 22 | $40000 | $131 | 22 | 0 | 9 | 0 |
 | 4. Fork & Divergence + Retroactive EN/RU Parity (6y) | PASS | 72 | 23 | $250000 | $144254 | 10 | 0 | 9 | 0 |
 | 5. Full-Earth v0.2 Integration (SimLOD, Politics, TechWaves & Legal) | PASS | 60 | 22 | $800000 | $738723 | 13 | 0 | 9 | 0 |
-| 6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession | PASS | 301 | 25 | $0 | $81869 | 52 | 32 | 21 | 0 |
+| 6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession | PASS | 301 | 25 | $0 | $143735 | 52 | 32 | 21 | 0 |
 
 ## Scenario Notes
 
@@ -27,5 +27,5 @@
 - Promoted Белград (SRB) via RU SimLOD search (Serbian course + SRB visa=approved); 7/186 active SFC countries; 4 tech waves & politics/legal loop conserved.
 
 ### 6. Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession
-- Born Rania Farouk (Saudi) at Age 0 -> Age 25 (peak stress 52.2, 102 journal points, 32 multi-choice opps), then passed dynasty cleanly to Jan Becker.
+- Born Rania Farouk (Saudi) at Age 0 -> Age 25 (peak stress 52.2, 102 journal points, 32 multi-choice opps), then passed dynasty cleanly to Youssef Farouk.
 

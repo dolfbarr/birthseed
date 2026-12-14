@@ -512,48 +512,48 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informa
 
 ## 9. Monte Carlo 7-Archetype Calibration Summary
 
-- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `30.754s` (`workers=8`)
+- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `39.238s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 ### Archetype Outcome Envelopes (`p10 / p50 / p90`)
 
 | Archetype | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Death NW p50 | Burnout% | Bankrupt% | Max Rung p50 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `grinder` | 23.2 / 24.7 / 27.6 | $5,826 / $12.6K / $71.5K | $12.6K | 97.5% | 0.0% | 3.0 |
-| `balanced` | 59.0 / 75.8 / 86.2 | $28.4K / $166.5K / $3.24M | $166.5K | 10.0% | 0.0% | 3.0 |
-| `hedonist` | 56.7 / 76.3 / 91.3 | $22.2K / $72.5K / $268.4K | $72.4K | 7.5% | 0.0% | 2.0 |
-| `risk_founder` | 25.2 / 27.1 / 29.5 | $3,966 / $11.0K / $36.4K | $10.4K | 97.5% | 0.0% | 2.0 |
-| `frugal_investor` | 40.8 / 53.6 / 82.8 | $23.4K / $117.3K / $1.11M | $116.5K | 65.0% | 0.0% | 3.0 |
-| `disadvantaged_birth` | 42.0 / 60.3 / 68.9 | $88.9K / $188.4K / $327.3K | $176.8K | 17.5% | 0.0% | 3.0 |
-| `adversarial_exploit_bot` | 44.8 / 76.8 / 85.5 | $9,212 / $33.4K / $403.2K | $21.7K | 22.5% | 0.0% | 2.0 |
+| `grinder` | 23.2 / 24.8 / 27.6 | $5,807 / $12.0K / $71.5K | $12.0K | 97.5% | 0.0% | 3.0 |
+| `balanced` | 59.0 / 75.8 / 86.2 | $24.9K / $185.2K / $2.39M | $184.9K | 10.0% | 0.0% | 3.0 |
+| `hedonist` | 56.7 / 76.3 / 91.3 | $23.6K / $72.8K / $270.5K | $60.8K | 10.0% | 0.0% | 2.0 |
+| `risk_founder` | 25.2 / 27.0 / 30.7 | $3,413 / $11.0K / $23.1K | $8,961 | 97.5% | 0.0% | 2.0 |
+| `frugal_investor` | 40.8 / 53.3 / 83.2 | $25.6K / $121.2K / $1.07M | $120.4K | 65.0% | 0.0% | 3.0 |
+| `disadvantaged_birth` | 42.0 / 60.8 / 68.8 | $97.3K / $199.9K / $295.4K | $199.9K | 17.5% | 0.0% | 3.0 |
+| `adversarial_exploit_bot` | 46.7 / 76.8 / 85.5 | $11.8K / $33.2K / $316.3K | $16.2K | 20.0% | 0.0% | 2.0 |
 
 ### Balanced Archetype Life-Stage Calibration (`p10 / p50 / p90`)
 
 | Milestone | Stress (p10/p50/p90) | Net Worth USD (p10/p50/p90) |
 | --- | ---: | ---: |
-| Age 18 | 8.3 / 30.0 / 36.5 | $309 / $799 / $2,534 |
-| Age 30 | 13.2 / 21.7 / 41.8 | $10.9K / $36.8K / $180.3K |
-| Age 45 | 7.0 / 31.4 / 44.4 | $17.6K / $84.9K / $555.6K |
-| Age 65 | 33.7 / 39.9 / 45.9 | $20.1K / $272.3K / $1.44M |
+| Age 18 | 8.3 / 30.0 / 35.3 | $309 / $799 / $2,780 |
+| Age 30 | 12.3 / 21.5 / 42.0 | $12.1K / $32.7K / $192.2K |
+| Age 45 | 0.8 / 27.0 / 43.7 | $18.1K / $78.0K / $589.3K |
+| Age 65 | 32.0 / 38.8 / 45.5 | $22.9K / $207.4K / $1.35M |
 
 
 ## 10. Whole-Character Autopilot 5-Preset Monte Carlo Summary
 
-- **Sample Size**: `40` seeds × `5` presets (`200` total full lives) in `58.942s` (`workers=8`)
+- **Sample Size**: `40` seeds × `5` presets (`200` total full lives) in `1m6.203s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Preset | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% | Max Rung p50 | Degree% | Biz% |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `personality_driven` | 44.1 / 70.4 / 86.9 | $12.3K / $1.29M / $9.39M | 37.5% | 0.0% | 7.0 | 97.5% | 17.5% |
-| `cautious` | 41.2 / 64.5 / 82.4 | $2,542 / $201.8K / $4.24M | 25.0% | 0.0% | 6.0 | 82.5% | 0.0% |
-| `ambitious` | 30.4 / 63.5 / 86.6 | $1,454 / $599.2K / $15.31M | 77.5% | 2.5% | 6.0 | 92.5% | 25.0% |
-| `balanced` | 40.9 / 73.3 / 88.8 | $20.2K / $917.6K / $7.50M | 65.0% | 0.0% | 6.0 | 95.0% | 20.0% |
-| `underworld` | 27.6 / 49.1 / 82.6 | $1,460 / $57.7K / $1.88M | 75.0% | 7.5% | 5.0 | 90.0% | 22.5% |
+| `personality_driven` | 39.3 / 70.4 / 85.0 | $7,817 / $1.18M / $9.39M | 45.0% | 0.0% | 7.0 | 97.5% | 12.5% |
+| `cautious` | 41.2 / 62.6 / 82.3 | $2,532 / $53.4K / $1.97M | 22.5% | 0.0% | 6.0 | 80.0% | 0.0% |
+| `ambitious` | 27.8 / 58.0 / 83.4 | $1,700 / $61.8K / $10.45M | 75.0% | 0.0% | 6.0 | 87.5% | 17.5% |
+| `balanced` | 30.2 / 74.6 / 90.7 | $1,375 / $407.3K / $5.53M | 60.0% | 0.0% | 6.0 | 95.0% | 20.0% |
+| `underworld` | 28.5 / 53.2 / 82.5 | $1,252 / $102.6K / $1.72M | 80.0% | 0.0% | 6.0 | 92.5% | 22.5% |
 
 
 ## 11. Empirical Population-Moment Calibration Gate (N = 10,000)
 
-- **Sample Size**: `N = 10000` cohorts/workers per check in `3.362s` (`workers=8`)
+- **Sample Size**: `N = 10000` cohorts/workers per check in `3.327s` (`workers=8`)
 
 | Moment | Primary Source | Measured | Target Band | Status | Detail |
 | --- | --- | ---: | --- | :---: | --- |
@@ -573,13 +573,13 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informa
 
 ## 12. Stratified Non-Core-6 Regional Income-Tier Monte Carlo Summary
 
-- **Sample Size**: `20` seeds × `4` WB income tiers (`80` total non-Core-6 lives) in `12.367s` (`workers=8`)
+- **Sample Size**: `20` seeds × `4` WB income tiers (`80` total non-Core-6 lives) in `14.89s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Income Stratum (Non-Core-6) | Countries | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `low` | 18 | 51.6 / 70.6 / 82.2 | $13.4K / $44.5K / $79.4K | 15.0% | 0.0% |
-| `lower_middle` | 20 | 51.9 / 70.8 / 82.2 | $24.6K / $62.0K / $102.8K | 15.0% | 0.0% |
-| `upper_middle` | 20 | 65.9 / 84.2 / 92.6 | $91.6K / $265.7K / $706.3K | 20.0% | 0.0% |
-| `high` | 20 | 47.6 / 79.2 / 94.2 | $917.3K / $3.16M / $7.54M | 5.0% | 0.0% |
+| `low` | 18 | 51.6 / 70.6 / 82.2 | $10.4K / $49.5K / $78.5K | 15.0% | 0.0% |
+| `lower_middle` | 20 | 51.9 / 71.5 / 82.2 | $21.9K / $65.6K / $121.5K | 15.0% | 0.0% |
+| `upper_middle` | 20 | 65.9 / 84.2 / 92.6 | $62.7K / $263.5K / $920.6K | 20.0% | 0.0% |
+| `high` | 20 | 47.6 / 79.2 / 94.2 | $814.7K / $2.72M / $9.92M | 5.0% | 0.0% |
 

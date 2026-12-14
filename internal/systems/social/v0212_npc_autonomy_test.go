@@ -129,3 +129,93 @@ func TestSocialV0212AutonomousNPCLifeCapsAndKinWiring(t *testing.T) {
 		}
 	}
 }
+
+func TestSocialV0212ActiveParentsStayLocalAndDeferPensionRetirement(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	_ = modern.RegisterAll(reg)
+	ws := kernel.NewWorldState(21299, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+		{ID: "usd", Symbol: "$", BaseFX: 1.0},
+	}, 1, 2, 3)
+
+	tr := ws.Entities.Add(kernel.Entity{Kind: kernel.KindTreasury, Alive: true})
+	hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	mktPool := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+	_ = ws.Ledger.Mint(0, hh.ID, "usd", 1_000_000_000, "init")
+
+	co := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+	_ = kernel.SetComponent(co, reg, modern.CompCountry, modern.CountryComponent{
+		ISO3: "USA", Currency: "usd", CPIIndex: 1.0, LifeExpectancy: 80, TreasuryID: tr.ID, HouseholdPoolID: hh.ID,
+	})
+	cityA := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(cityA, reg, modern.CompCity, modern.CityComponent{
+		CountryID: co.ID, MedianFormalWage: 500_000, CostOfLivingMult: 1.0, MonthlyDepthUSD: 10_000_000,
+	})
+	cityB := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+	_ = kernel.SetComponent(cityB, reg, modern.CompCity, modern.CityComponent{
+		CountryID: co.ID, MedianFormalWage: 540_000, CostOfLivingMult: 1.1, MonthlyDepthUSD: 10_000_000,
+	})
+	firmA := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, Alive: true})
+	_ = kernel.SetComponent(firmA, reg, modern.CompFirm, modern.FirmComponent{CityID: cityA.ID, SectorID: "tech"})
+
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 94}})
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
+		FullNameEN: "Riley Morgan", FullNameRU: "Райли Морган", BirthTick: -6 * 12, AgeYears: 6,
+		ResidenceCityID: cityA.ID, ResidenceCountryID: co.ID, CitizenshipCountryID: co.ID, BandwidthCap: 100,
+	})
+	ws.ActiveActorID = actor.ID
+
+	addFam := func(name string, age int, sex, gender, relKind string) *kernel.Entity {
+		ent := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:health": 88, "core:stat:education": 70}})
+		_ = kernel.SetComponent(ent, reg, modern.CompPerson, modern.PersonComponent{
+			FullNameEN: name, FullNameRU: name, BirthTick: -kernel.Tick(age * 12), AgeYears: age,
+			BiologicalSex: sex, GenderIdentity: gender,
+			ResidenceCityID: cityA.ID, ResidenceCountryID: co.ID, CitizenshipCountryID: co.ID, BandwidthCap: 100,
+		})
+		_ = kernel.SetComponent(ent, reg, modern.CompCareer, modern.CareerComponent{
+			EmployerID: firmA.ID, EmployerCityID: cityA.ID, EmployerCountryID: co.ID, Currency: "usd", MonthlySalary: 450_000, Rung: 1,
+		})
+		ws.Graph.Add(kernel.Relation{From: actor.ID, To: ent.ID, Kind: relKind, Strength: 85})
+		return ent
+	}
+
+	mother := addFam("Elena Morgan", 32, modern.BioSexFemale, modern.GenderWoman, kernel.RelParent)
+	father := addFam("David Morgan", 34, modern.BioSexMale, modern.GenderMan, kernel.RelParent)
+	spRel := kernel.Relation{From: mother.ID, To: father.ID, Kind: kernel.RelSpouse, Symmetric: true, Strength: 85}
+	modern.SetRelationStage(&spRel, modern.StageMarried, 0)
+	ws.Graph.Add(spRel)
+	ws.Graph.Add(kernel.Relation{From: mother.ID, To: actor.ID, Kind: kernel.RelChild, Strength: 85})
+	ws.Graph.Add(kernel.Relation{From: father.ID, To: actor.ID, Kind: kernel.RelChild, Strength: 82})
+
+	oldParent := addFam("Arthur Morgan", 65, modern.BioSexMale, modern.GenderMan, kernel.RelParent)
+	oldAunt := addFam("Clara Morgan", 65, modern.BioSexFemale, modern.GenderWoman, kernel.RelAuntUncle)
+
+	sys := social.New(mktPool.ID)
+	bus := kernel.NewEventBus()
+	for q := 1; q <= 40; q++ {
+		ws.Clock.Tick = kernel.Tick(q * 3)
+		if err := sys.Tick(&kernel.TickContext{State: ws, Bus: bus, Components: reg}); err != nil {
+			t.Fatalf("quarter %d tick failed: %v", q, err)
+		}
+		for _, pid := range []kernel.EntityID{mother.ID, father.ID} {
+			pPC, _, _ := kernel.GetComponent[modern.PersonComponent](ws.Entities.Get(pid), reg, modern.CompPerson)
+			if pPC.ResidenceCityID != cityA.ID {
+				t.Fatalf("active parent %d relocated from home city %d to %d at tick %d", pid, cityA.ID, pPC.ResidenceCityID, ws.Clock.Tick)
+			}
+			pCar, _, _ := kernel.GetComponent[modern.CareerComponent](ws.Entities.Get(pid), reg, modern.CompCareer)
+			if pCar.EmployerID == 0 {
+				t.Fatalf("active parent %d lost employment at tick %d", pid, ws.Clock.Tick)
+			}
+		}
+		oldParPC, _, _ := kernel.GetComponent[modern.PersonComponent](oldParent, reg, modern.CompPerson)
+		if oldParPC.Retired {
+			t.Fatalf("social tick must defer Age-65 retirement on RelParent %d so household ProcessParentalRetirement awards pension", oldParent.ID)
+		}
+	}
+
+	auntPC, _, _ := kernel.GetComponent[modern.PersonComponent](oldAunt, reg, modern.CompPerson)
+	if !auntPC.Retired {
+		t.Fatalf("expected non-parent Age-65 RelAuntUncle %d to retire under autonomous NPC policy", oldAunt.ID)
+	}
+}

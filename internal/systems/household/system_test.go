@@ -1140,3 +1140,62 @@ func TestHouseholdErgonomicSetupReducesOverloadStress(t *testing.T) {
 		t.Fatalf("expected ergonomic_desk OverloadRelief to reduce overload stress (%v < %v)", sDesk, sBase)
 	}
 }
+
+func TestHouseholdV0212BirthParentsDoNotDoublePayChildUpkeep(t *testing.T) {
+	t.Parallel()
+
+	runScenario := func(actorIsChild bool) (spent kernel.Amount, bwUsed int) {
+		reg := kernel.NewComponentRegistry()
+		_ = modern.RegisterAll(reg)
+		ws := kernel.NewWorldState(21277, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{
+			{ID: "usd", Symbol: "$", BaseFX: 1.0},
+		}, 1, 2, 3)
+		hh := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPool, Alive: true})
+		_ = ws.Ledger.Mint(0, hh.ID, "usd", 500_000_000, "init")
+		ctry := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCountry, Alive: true})
+		_ = kernel.SetComponent(ctry, reg, modern.CompCountry, modern.CountryComponent{ISO3: "USA", Currency: "usd", CPIIndex: 1.0, LifeExpectancy: 80, HouseholdPoolID: hh.ID})
+		city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, Alive: true})
+		_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: ctry.ID, MedianFormalWage: 500_000, RentIndex: 1.0, MonthlyDepthUSD: 10_000_000})
+
+		startCash := kernel.Amount(20_000_000)
+		mother := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:stress": 15, "core:stat:health": 90}})
+		_ = ws.Ledger.Transfer(0, hh.ID, mother.ID, "usd", startCash, "seed", true)
+		_ = kernel.SetComponent(mother, reg, modern.CompPerson, modern.PersonComponent{
+			AgeYears: 32, BirthTick: -384, ResidenceCountryID: ctry.ID, ResidenceCityID: city.ID,
+			BandwidthCap: 100, HousingMode: modern.HousingRent, HousingTier: modern.Tier1BR, LifestyleTier: modern.LifestyleModest,
+		})
+
+		child := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:stress": 5, "core:stat:health": 95}})
+		_ = kernel.SetComponent(child, reg, modern.CompPerson, modern.PersonComponent{
+			AgeYears: 4, BirthTick: -48, ResidenceCountryID: ctry.ID, ResidenceCityID: city.ID, BandwidthCap: 100,
+		})
+		ws.Graph.Add(kernel.Relation{From: mother.ID, To: child.ID, Kind: kernel.RelChild, Strength: 90})
+		ws.Graph.Add(kernel.Relation{From: child.ID, To: mother.ID, Kind: kernel.RelParent, Strength: 90})
+
+		ws.Focus = kernel.FocusRecover
+		if actorIsChild {
+			ws.ActiveActorID = child.ID
+		} else {
+			ws.ActiveActorID = mother.ID
+		}
+
+		sys := household.New()
+		ws.Clock.Tick = 1
+		if err := sys.Tick(&kernel.TickContext{State: ws, Bus: kernel.NewEventBus(), Components: reg}); err != nil {
+			t.Fatalf("tick: %v", err)
+		}
+		mpc, _, _ := kernel.GetComponent[modern.PersonComponent](mother, reg, modern.CompPerson)
+		return startCash - ws.Ledger.Balance(mother.ID, "usd"), mpc.BandwidthUsed
+	}
+
+	parentAsNPCSpent, parentAsNPCBW := runScenario(true)
+	parentAsActiveSpent, parentAsActiveBW := runScenario(false)
+	// Non-active parent has only base domestic+lifestyle+circle BW (20) and zero child upkeep.
+	// Active parent adds FocusRecover (+5) plus child care BW (> 0) and child upkeep spend (> base).
+	if parentAsActiveBW <= parentAsNPCBW+5 {
+		t.Fatalf("expected active parent BW (%d) to exceed non-active BW+focus (%d+5) due to childcare BW", parentAsActiveBW, parentAsNPCBW)
+	}
+	if parentAsActiveSpent <= parentAsNPCSpent {
+		t.Fatalf("expected active parent spend (%d) > non-active parent base-only spend (%d) due to child upkeep", parentAsActiveSpent, parentAsNPCSpent)
+	}
+}

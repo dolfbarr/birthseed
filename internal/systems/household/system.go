@@ -946,17 +946,19 @@ func (s *System) buildStressContext(
 		}
 	}
 
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelChild) {
-		cEnt := ws.Entities.Get(edge.To)
-		if cEnt == nil || !cEnt.Alive {
-			continue
-		}
-		if cpc, ok, _ := kernel.GetComponent[modern.PersonComponent](cEnt, ctx.Components, modern.CompPerson); ok && cpc.AgeYears < 18 {
-			ageMo := cpc.AgeYears*12 + int(ws.Clock.Tick%12)
-			if modern.RelationCustody(edge) == modern.CustodyPrimaryOther {
-				nonCustodialAgesMo = append(nonCustodialAgesMo, ageMo)
-			} else {
-				minorChildAgesMo = append(minorChildAgesMo, ageMo)
+	if ws.ActiveActorID == 0 || pid == ws.ActiveActorID {
+		for _, edge := range ws.Graph.Outgoing(pid, kernel.RelChild) {
+			cEnt := ws.Entities.Get(edge.To)
+			if cEnt == nil || !cEnt.Alive {
+				continue
+			}
+			if cpc, ok, _ := kernel.GetComponent[modern.PersonComponent](cEnt, ctx.Components, modern.CompPerson); ok && cpc.AgeYears < 18 {
+				ageMo := cpc.AgeYears*12 + int(ws.Clock.Tick%12)
+				if modern.RelationCustody(edge) == modern.CustodyPrimaryOther {
+					nonCustodialAgesMo = append(nonCustodialAgesMo, ageMo)
+				} else {
+					minorChildAgesMo = append(minorChildAgesMo, ageMo)
+				}
 			}
 		}
 	}

@@ -94,5 +94,17 @@ func TestDynastyHelpersExtendedKinAndInLaws(t *testing.T) {
 		CircleForRelation(&kernel.Relation{Kind: kernel.RelCousin}) != CircleFamily {
 		t.Fatal("expected RelInLaw & RelCousin grouped in ContactCatFamily / CircleFamily")
 	}
+	if aGC, _ := BereavementShockParams(kernel.RelGrandchild, 10, 65, 100, 12, 101); aGC != 12 {
+		t.Fatalf("expected RelGrandchild bereavement acute=12 at strength 100, got %v", aGC)
+	}
+	if aNN, _ := BereavementShockParams(kernel.RelNieceNephew, 20, 40, 100, 12, 102); aNN != 8 {
+		t.Fatalf("expected RelNieceNephew bereavement acute=8 at strength 100, got %v", aNN)
+	}
+	if aCous, tCous := BereavementShockParams(kernel.RelCousin, 30, 30, 100, 12, 103); aCous != 6 || tCous.InitialLoad != 3 {
+		t.Fatalf("expected RelCousin bereavement acute=6 L0=3 at strength 100, got %v %v", aCous, tCous.InitialLoad)
+	}
+	if aLaw, tLaw := BereavementShockParams(kernel.RelInLaw, 45, 35, 100, 12, 104); aLaw != 6 || tLaw.InitialLoad != 3 {
+		t.Fatalf("expected RelInLaw bereavement acute=6 L0=3 at strength 100, got %v %v", aLaw, tLaw.InitialLoad)
+	}
 	_ = auntSpouse
 }

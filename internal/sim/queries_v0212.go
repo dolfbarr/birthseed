@@ -324,8 +324,8 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 		if ru && anc.FullNameRU != "" {
 			name = anc.FullNameRU
 		}
-		startYear := ws.Clock.Calendar.StartYear + int(int64(anc.BirthTick)/int64(tpy))
-		endYear := ws.Clock.Calendar.StartYear + int(int64(anc.EndTick)/int64(tpy))
+		startYear := ws.Clock.Calendar.StartYear + int(int64(anc.BirthTick)/tpy)
+		endYear := ws.Clock.Calendar.StartYear + int(int64(anc.EndTick)/tpy)
 		lifespan := fmt.Sprintf("%d–%d", startYear, endYear)
 		causeTxt := ""
 		if anc.DeathCauseKey != "" {

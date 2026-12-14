@@ -397,3 +397,22 @@ Implemented in [`internal/domain/modern/milestones_v0211.go`](../../internal/dom
 - Genworth / CareScout Cost of Care & OECD Long-Term Care Statistics: [https://www.genworth.com/aging-and-you/finances/cost-of-care](https://www.genworth.com/aging-and-you/finances/cost-of-care) | [https://www.oecd.org/health/long-term-care.htm](https://www.oecd.org/health/long-term-care.htm)
 - American Pet Products Association (APPA) National Pet Owners Survey & AAHA/AVMA Veterinary Longevity Standards: [https://www.americanpetproducts.org/](https://www.americanpetproducts.org/) | [https://www.avma.org/](https://www.avma.org/)
 - UN Tourism (UNWTO) International Tourism Barometer & Henley Passport Index Reciprocity Baselines: [https://www.unwto.org/tourism-data/unwto-tourism-dashboard](https://www.unwto.org/tourism-data/unwto-tourism-dashboard)
+
+---
+
+## 12. `v0.21.2` Autonomous NPC Lifecycles, Kinship Bounds & Heirloom Provenance Calibration
+
+Implemented in [`internal/domain/modern/dynasty_v0212.go`](../../internal/domain/modern/dynasty_v0212.go), [`internal/domain/modern/pricing.go`](../../internal/domain/modern/pricing.go), [`internal/systems/social/npc_autonomy_v0212.go`](../../internal/systems/social/npc_autonomy_v0212.go), and [`internal/sim/commands_social.go`](../../internal/sim/commands_social.go):
+
+| Mechanic | Parameter(s) | Empirical Anchor / Baseline | Gameplay Calibration & Rationale |
+| :--- | :--- | :--- | :--- |
+| **Autonomous NPC Marriage** | Quarterly hazard `0.06` (`~21.9%/yr`) for unmarried NPCs aged `22–52`; SFC spouse seed `3x` scaled median wage from `HouseholdPoolID`; wires `WireInLawEdges` | **OECD Family Database** (first-marriage age clustering `25–34` across advanced economies) | Keeps siblings and aunts/uncles forming new households at realistic adult rhythms while strictly enforcing sovereign SFC balance |
+| **Autonomous NPC Fertility** | Quarterly hazard `0.055` (`1st` child) / `0.035` (`2nd` child) for married couples aged `23–42` (`MaxAutonomousNPCChildren = 2`); wires `WireExtendedKinEdges` (`RelGrandchild`, `RelNieceNephew`, `RelCousin`) | **UN World Population Prospects** & **OECD** completed cohort fertility norms (`~1.5–2.0` children) | Populates multi-generation `FamilyTreeModal` branches organically without exponential sibling-tree explosion |
+| **NPC Career Ladder & Relocation** | Quarterly promo `0.12` base / `0.18` (`ambitious` or `edu >= 70`, rungs `< 5`, `+8%` wage capped `3.5x` median), Age `65+` retirement (deferred for active actor's `RelParent` so `household.ProcessParentalRetirement` awards pensions); relocation `0.015` quarterly (`0.72` domestic / `0.28` abroad, ages `24–50`, excluding active actor's partners/parents/minors) | **BLS Job Tenure / Mobility** & **OECD Internal Migration** young-adult residential mobility rates | Gives non-active kin evolving careers, retirement states, and global city diversity without abandoning the protagonist or breaking parental pensions/housing support |
+| **Population, Child Upkeep & Grief Guardrails** | `MaxAutonomousLivingPersons = 44` across the active world; `MaxAutonomousNPCBonds = 2` per tick; household child upkeep/bandwidth scoped to `ws.ActiveActorID` (`|| ActiveActorID == 0`); extended-kin bereavement (`RelGrandchild` `12/7`, `RelNieceNephew` `8/4`, `RelCousin`/`RelInLaw` `6/3`) | **Gameplay calibration** (scale/soak boundedness & birth-parent solvency preservation) | Prevents 200% reciprocal child-upkeep drain on non-active birth parents and moderates peripheral cousin/in-law grief shocks while keeping active parenting and 1,200-tick soaks calibrated |
+| **Heirloom Appreciation & Prestige** | `HeirloomResaleBonusBps = +800 bps` (`+8%`) per inherited generation (`gen - 1`), capped at `+4,000 bps` (`+40%`); `HeirloomPrestigeBonus = +1.5` reputation per inherited heirloom on succession, capped at `+6.0` | **Gameplay calibration** (provenance collector scarcity & dynastic status continuity) | Rewards preserving physical luxury/hobby assets across `3+` generations while stripping personal credentials/subscriptions at succession |
+
+### `v0.21.2` Sources:
+- UN DESA World Population Prospects (fertility & demographic schedule baselines): [https://population.un.org/wpp/](https://population.un.org/wpp/)
+- OECD Family Database (SF3.1 Marriage and Divorce Rates; SF2.1 Fertility Rates): [https://www.oecd.org/els/family/database.htm](https://www.oecd.org/els/family/database.htm)
+- U.S. Bureau of Labor Statistics (Employee Tenure & Geographic Mobility Releases): [https://www.bls.gov/](https://www.bls.gov/)

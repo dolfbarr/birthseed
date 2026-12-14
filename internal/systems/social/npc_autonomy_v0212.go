@@ -96,6 +96,11 @@ func isKinOfActiveActor(ws *kernel.WorldState, pid kernel.EntityID) string {
 	return ""
 }
 
+func isParentOfActiveActor(ws *kernel.WorldState, pid kernel.EntityID) bool {
+	return ws != nil && ws.Graph != nil && ws.ActiveActorID != 0 && pid != 0 &&
+		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelParent)) > 0
+}
+
 func setEntityLocatedCity(ws *kernel.WorldState, entID, cityID kernel.EntityID) {
 	if ws == nil || ws.Graph == nil || entID == 0 || cityID == 0 {
 		return
@@ -192,7 +197,7 @@ func (s *System) tickAutonomousNPCLife(
 	// B. Autonomous career progression (rungs 0..5) and Age 65+ retirement.
 	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
 	scaledMedWage := modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-	if pc.AgeYears >= 65 && !pc.Retired {
+	if pc.AgeYears >= 65 && !pc.Retired && !isParentOfActiveActor(ws, ent.ID) {
 		pc.Retired = true
 		if hasCar && car.EmployerID != 0 {
 			for _, ee := range slices.Clone(ws.Graph.Outgoing(ent.ID, kernel.RelEmployedBy)) {
@@ -395,9 +400,13 @@ func (s *System) tickAutonomousNPCLife(
 		}
 	}
 
-	// E. Autonomous NPC Relocation (adult 24..50, skipping active actor's romantic partners & minor dependents).
+	// E. Autonomous NPC Relocation (adult 24..50, skipping active actor's romantic partners, active parents & spouses, and minor dependents).
 	isActiveChildMinor := pc.AgeYears < 18 && len(ws.Graph.FindBetween(ws.ActiveActorID, ent.ID, kernel.RelChild)) > 0
+	isActiveParent := isParentOfActiveActor(ws, ent.ID)
+	relocSpID, hasRelocSp := npcLivingSpouseID(ws, ent.ID)
+	spouseIsActiveParent := hasRelocSp && isParentOfActiveActor(ws, relocSpID)
 	if !pc.Retired && pc.AgeYears >= 24 && pc.AgeYears <= 50 && !isActiveChildMinor &&
+		!isActiveParent && !spouseIsActiveParent &&
 		!npcHasRomanticEdgeWith(ws, ent.ID, ws.ActiveActorID) && rng.Float64() < 0.015 {
 		destCityID, destCountryID := pickAutonomousRelocCity(ws, ctx.Components, pc.ResidenceCityID, pc.ResidenceCountryID, rng)
 		if destCityID != 0 && destCountryID != 0 {
