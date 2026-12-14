@@ -1,16 +1,62 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-COVER_FILE="${1:-coverage.out}"
+MODE="single"
+if [ "${1:-}" = "--merge" ]; then
+  MODE="merge"
+  shift
+  if [ "$#" -lt 2 ]; then
+    echo "Usage: $0 --merge <out_coverage_file> <shard1.out> [shard2.out ...]" >&2
+    exit 2
+  fi
+  COVER_FILE="$1"
+  shift
+  SHARD_FILES=("$@")
+else
+  COVER_FILE="${1:-coverage.out}"
+  SHARD_FILES=()
+  go test -race -timeout=20m -covermode=atomic -coverprofile="$COVER_FILE" ./...
+fi
 
-go test -race -covermode=atomic -coverprofile="$COVER_FILE" ./...
-
-python3 - "$COVER_FILE" <<'PY'
+python3 - "$MODE" "$COVER_FILE" "${SHARD_FILES[@]}" <<'PY'
 import re
 import subprocess
 import sys
 
-cover_file = sys.argv[1]
+mode = sys.argv[1]
+cover_file = sys.argv[2]
+shard_files = sys.argv[3:]
+
+if mode == "merge":
+    merged_mode = "atomic"
+    # Keyed by (file_range, num_stmts) -> total_count
+    blocks = {}
+    for path in shard_files:
+        with open(path, "r", encoding="utf-8") as fh:
+            first = fh.readline()
+            if first.startswith("mode:"):
+                merged_mode = first.split(":", 1)[1].strip() or merged_mode
+            else:
+                fh.seek(0)
+            for raw in fh:
+                line = raw.strip()
+                if not line:
+                    continue
+                if line.startswith("mode:"):
+                    continue
+                pos, stmts_s, count_s = line.rsplit(" ", 2)
+                key = (pos, int(stmts_s))
+                cnt = int(count_s)
+                if merged_mode == "set":
+                    blocks[key] = 1 if (blocks.get(key, 0) > 0 or cnt > 0) else 0
+                else:
+                    blocks[key] = blocks.get(key, 0) + cnt
+
+    with open(cover_file, "w", encoding="utf-8") as out_fh:
+        out_fh.write(f"mode: {merged_mode}\n")
+        for (pos, stmts), cnt in sorted(blocks.items()):
+            out_fh.write(f"{pos} {stmts} {cnt}\n")
+
 out = subprocess.check_output(["go", "tool", "cover", "-func", cover_file], text=True)
 
 # Aggregate statement coverage per package from coverage.out directly for exact accuracy.
@@ -31,6 +77,19 @@ with open(cover_file, "r", encoding="utf-8") as fh:
         pkg_total[pkg] = pkg_total.get(pkg, 0) + stmts
         if count > 0:
             pkg_covered[pkg] = pkg_covered.get(pkg, 0) + stmts
+
+expected_pkgs = [
+    p.strip()
+    for p in subprocess.check_output(["go", "list", "./..."], text=True).splitlines()
+    if p.strip()
+]
+missing_pkgs = sorted(set(expected_pkgs) - set(pkg_total.keys()))
+if missing_pkgs:
+    print(
+        f"ERROR: Missing coverage data for packages: {', '.join(missing_pkgs)}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
 
 def threshold_for(pkg: str) -> float:
     if pkg == "worldline/internal/kernel":

@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- **Sharded CI Verification & Automated Cross-Platform SemVer Releases (`.github/workflows`, `Makefile`, `scripts`)**:
+  - Split monolithic `go test -race ./...` into 5 parallel single-pass atomic coverage shards (`test-core`, `test-sim`, `test-tui-cmd`, `test-balance`, `test-tools-misc`) with `-timeout=20m` and `-coverpkg=./...` merged via `scripts/check_coverage.sh --merge` inside reusable `.github/workflows/verify.yml` (fixing `10m` CI timeout failures in `internal/sim` and `tools/balance` and eliminating duplicate `make test` + `make cover` runs).
+  - Upgraded GitHub Actions to native Node 24 releases (`checkout@v7`, `setup-go@v7`, `upload-artifact@v7`, `download-artifact@v8`, `golangci-lint-action@v9`, `action-gh-release@v3`), added native `ubuntu-latest` / `macos-latest` / `windows-latest` smoke builds, and added `windows/arm64` to `Makefile` `build-all` (6 cross-platform binaries).
+  - Added `.github/workflows/release.yml` triggered on every `v*.*.*` SemVer tag (major, minor, patch, and prerelease) and `workflow_dispatch`, enforcing full `verify.yml` + `SimVersion` match before publishing 6 `.tar.gz`/`.zip` archives, `SHA256SUMS.txt`, and extracted `CHANGELOG.md` notes via `scripts/extract_changelog.py`.
+
 ### Fixed
 - **Education Modal PhD Keyboard & Wheel Navigation (`internal/tui`)**:
   - Updated `EducationModal` Step 1 (`handleEducationModalKey`, `RenderEducationModal`) and mouse wheel navigation (`mouse.go`) to traverse degree tiers in the exact visual hierarchy order (`Vocational -> Bachelor's -> Master's -> PhD -> MBA -> Professional`) rather than raw `Degrees` slice order so PhD (`Докторантура` / `Аспирантура`) is directly reachable below Master's via `Up`/`Down`/`Home`/`End` and wheel scroll; prioritized selected cursor highlight on locked rows, auto-scrolled `edu_body` to keep keyboard-selected rows visible on `80x24` terminals, and routed wheel queries through `m.EduTargetISO` for Study Abroad (`v101_edu_keyboard_test.go`).

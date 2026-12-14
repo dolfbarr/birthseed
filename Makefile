@@ -20,6 +20,7 @@ build-all:
 	CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-darwin-amd64 ./cmd/worldline
 	CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-darwin-arm64 ./cmd/worldline
 	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-windows-amd64.exe ./cmd/worldline
+	CGO_ENABLED=0 GOOS=windows GOARCH=arm64 $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/worldline-windows-arm64.exe ./cmd/worldline
 
 run:
 	$(GO) run ./cmd/worldline $(ARGS)
@@ -45,11 +46,11 @@ lint: fmt-check vet
 	$(GOLANGCI_LINT) run ./...
 
 test:
-	$(GO) test -race ./...
+	$(GO) test -race -timeout=20m ./...
 
 determinism:
 	@if [ -d internal/sim ]; then \
-		$(GO) test -race -count=5 ./internal/sim -run TestDeterminism; \
+		$(GO) test -race -timeout=20m -count=5 ./internal/sim -run TestDeterminism; \
 	else \
 		echo "internal/sim not present yet; skipping determinism gate"; \
 	fi
@@ -59,7 +60,7 @@ cover:
 
 soak:
 	@if [ -d internal/sim ]; then \
-		$(GO) test -race -v ./internal/sim -run TestSoak; \
+		$(GO) test -race -timeout=20m -v ./internal/sim -run TestSoak; \
 	else \
 		echo "internal/sim not present yet; skipping soak gate"; \
 	fi

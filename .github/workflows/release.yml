@@ -1,0 +1,220 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]*.[0-9]*.[0-9]*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing SemVer git tag to verify and publish (e.g. v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  resolve-tag:
+    name: Resolve & Validate Release Tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - name: Resolve and validate SemVer tag
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            tag="${{ inputs.tag }}"
+          else
+            tag="${{ github.ref_name }}"
+          fi
+          if [[ ! "$tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$ ]]; then
+            echo "ERROR: Invalid SemVer tag '$tag' (expected vMAJOR.MINOR.PATCH[-prerelease])" >&2
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          prerelease="false"
+          if [[ "$version" == *-* ]]; then
+            prerelease="true"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+
+  verify:
+    name: Full Verification Suite
+    needs: [resolve-tag]
+    uses: ./.github/workflows/verify.yml
+    with:
+      ref: ${{ needs.resolve-tag.outputs.tag }}
+      expected_version: ${{ needs.resolve-tag.outputs.version }}
+      run_shots: true
+      run_build_smoke: false
+
+  package:
+    name: Build, Smoke & Package (${{ matrix.os }})
+    needs: [resolve-tag, verify]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve-tag.outputs.tag }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build, smoke-test & package Linux archives
+        if: ${{ matrix.os == 'ubuntu-latest' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${{ needs.resolve-tag.outputs.tag }}"
+          version="${{ needs.resolve-tag.outputs.version }}"
+          mkdir -p dist artifacts
+          for arch in amd64 arm64; do
+            dir="dist/worldline_${tag}_linux_${arch}"
+            mkdir -p "$dir"
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags="-s -w" -o "$dir/worldline" ./cmd/worldline
+            cp README.md CHANGELOG.md "$dir/"
+            if [ "$arch" = "amd64" ]; then
+              actual="$("$dir/worldline" --version)"
+              if [ "$actual" != "worldline $version" ]; then
+                echo "ERROR: Expected 'worldline $version', got '$actual'" >&2
+                exit 1
+              fi
+              "$dir/worldline" --headless-sim=24 --no-config --log-file=off
+            fi
+            tar -C dist -czf "artifacts/worldline_${tag}_linux_${arch}.tar.gz" "worldline_${tag}_linux_${arch}"
+          done
+      - name: Build, smoke-test & package macOS archives
+        if: ${{ matrix.os == 'macos-latest' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${{ needs.resolve-tag.outputs.tag }}"
+          version="${{ needs.resolve-tag.outputs.version }}"
+          host_arch="$(uname -m)"
+          if [ "$host_arch" = "arm64" ]; then native_arch="arm64"; else native_arch="amd64"; fi
+          mkdir -p dist artifacts
+          for arch in arm64 amd64; do
+            dir="dist/worldline_${tag}_darwin_${arch}"
+            mkdir -p "$dir"
+            CGO_ENABLED=0 GOOS=darwin GOARCH="$arch" go build -trimpath -ldflags="-s -w" -o "$dir/worldline" ./cmd/worldline
+            cp README.md CHANGELOG.md "$dir/"
+            if [ "$arch" = "$native_arch" ]; then
+              actual="$("$dir/worldline" --version)"
+              if [ "$actual" != "worldline $version" ]; then
+                echo "ERROR: Expected 'worldline $version', got '$actual'" >&2
+                exit 1
+              fi
+              "$dir/worldline" --headless-sim=24 --no-config --log-file=off
+            fi
+            tar -C dist -czf "artifacts/worldline_${tag}_darwin_${arch}.tar.gz" "worldline_${tag}_darwin_${arch}"
+          done
+      - name: Build, smoke-test & package Windows archives
+        if: ${{ matrix.os == 'windows-latest' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = "${{ needs.resolve-tag.outputs.tag }}"
+          $version = "${{ needs.resolve-tag.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path dist, artifacts | Out-Null
+          $env:CGO_ENABLED = "0"
+          $env:GOOS = "windows"
+          foreach ($arch in @("amd64", "arm64")) {
+            $folder = "worldline_${tag}_windows_${arch}"
+            $dir = "dist\$folder"
+            New-Item -ItemType Directory -Force -Path $dir | Out-Null
+            $env:GOARCH = $arch
+            go build -trimpath -ldflags="-s -w" -o "$dir\worldline.exe" ./cmd/worldline
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Copy-Item README.md, CHANGELOG.md -Destination $dir
+            if ($arch -eq "amd64") {
+              $actual = (& "$dir\worldline.exe" --version).Trim()
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              if ($actual -ne "worldline $version") {
+                throw "Expected 'worldline $version', got '$actual'"
+              }
+              & "$dir\worldline.exe" --headless-sim=24 --no-config --log-file=off
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+            Compress-Archive -Path $dir -DestinationPath "artifacts\${folder}.zip" -Force
+          }
+      - name: Upload platform release archives
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-asset-${{ matrix.os }}
+          path: artifacts/*
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [resolve-tag, verify, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve-tag.outputs.tag }}
+          path: target-repo
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-scripts
+          sparse-checkout: scripts
+      - name: Download packaged release archives
+        uses: actions/download-artifact@v8
+        with:
+          pattern: release-asset-*
+          path: release-assets
+          merge-multiple: true
+      - name: Verify all 6 platform archives, compute SHA256SUMS & extract CHANGELOG notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${{ needs.resolve-tag.outputs.tag }}"
+          version="${{ needs.resolve-tag.outputs.version }}"
+          shopt -s nullglob
+          archives=(
+            "release-assets/worldline_${tag}_linux_amd64.tar.gz"
+            "release-assets/worldline_${tag}_linux_arm64.tar.gz"
+            "release-assets/worldline_${tag}_darwin_amd64.tar.gz"
+            "release-assets/worldline_${tag}_darwin_arm64.tar.gz"
+            "release-assets/worldline_${tag}_windows_amd64.zip"
+            "release-assets/worldline_${tag}_windows_arm64.zip"
+          )
+          for f in "${archives[@]}"; do
+            if [ ! -f "$f" ]; then
+              echo "ERROR: Missing expected release archive $f" >&2
+              exit 1
+            fi
+          done
+          (cd release-assets && sha256sum worldline_* > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          python3 .ci-scripts/scripts/extract_changelog.py "$version" target-repo/CHANGELOG.md release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "Automated release build for Worldline \`$tag\`." > release-notes.md
+          fi
+          cat release-notes.md
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.resolve-tag.outputs.tag }}
+          name: "Worldline ${{ needs.resolve-tag.outputs.tag }}"
+          prerelease: ${{ needs.resolve-tag.outputs.prerelease == 'true' }}
+          body_path: release-notes.md
+          generate_release_notes: true
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/worldline_*.tar.gz
+            release-assets/worldline_*.zip
+            release-assets/SHA256SUMS.txt

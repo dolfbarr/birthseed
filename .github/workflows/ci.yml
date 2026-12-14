@@ -6,120 +6,17 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
 jobs:
-  lint:
-    name: Lint & Package DAG
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
-      - name: Install gofumpt
-        run: go install mvdan.cc/gofumpt@latest
-      - name: Check formatting & vet
-        run: make fmt-check vet
-      - name: Run golangci-lint (includes depguard DAG rules)
-        uses: golangci/golangci-lint-action@v7
-        with:
-          version: latest
-
-  test-and-coverage:
-    name: Race Tests, Packcheck & Coverage Gate
-    runs-on: ubuntu-latest
-    needs: [lint]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
-      - name: Run race tests
-        run: make test
-      - name: Enforce per-package coverage thresholds
-        run: make cover
-      - name: Upload coverage profile
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-profile
-          path: coverage.out
-
-  determinism-and-soak:
-    name: Determinism (-count=5) & 100-Year Soak
-    runs-on: ubuntu-latest
-    needs: [test-and-coverage]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
-      - name: Determinism multi-run
-        run: make determinism
-      - name: 100-year soak suite
-        run: make soak
-
-  tui-visual-shots:
-    name: Headless TUI Screenshots
-    runs-on: ubuntu-latest
-    needs: [test-and-coverage]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
-      - name: Install ImageMagick & monospace fonts
-        run: sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
-      - name: Generate real-app TUI PNG screenshots
-        run: make shots
-      - name: Upload screenshots artifact
-        if: hashFiles('docs/playthroughs/screenshots/*.png') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: tui-screenshots
-          path: docs/playthroughs/screenshots/*.png
-
-  build-binaries:
-    name: Build & Smoke-Test Cross-Platform Binaries
-    runs-on: ubuntu-latest
-    needs: [test-and-coverage]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
-      - name: Build native binary and run CLI smoke checks
-        run: |
-          make build
-          ./bin/worldline --version
-          ./bin/worldline --headless-sim=24
-      - name: Cross-compile release binaries (Linux/macOS/Windows)
-        run: make build-all
-      - name: Upload compiled binaries artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: worldline-binaries
-          path: dist/*
-
-  balance-and-playthrough:
-    name: Strict Calibration, Monte Carlo & Playthrough Gates
-    runs-on: ubuntu-latest
-    needs: [test-and-coverage]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
-      - name: Verify WorldData Schema v3 zero-drift sync
-        run: go run ./tools/ingest --out /tmp/ci_worlddata.sqlite --verify --strict-sync
-      - name: Enforce N=10000 empirical calibration, 7-archetype + stratified MC & 5-preset autopilot MC
-        run: go run ./tools/balance -calibrate-ci -n 10000 -mc -seeds 40 -autopilot-mc -workers 8 -strict -out /tmp/ci_balance.md
-      - name: Verify all scripted end-to-end playthrough scenarios
-        run: make playthrough
+  verify:
+    name: Verify
+    uses: ./.github/workflows/verify.yml
+    with:
+      run_shots: true
+      run_build_smoke: true
