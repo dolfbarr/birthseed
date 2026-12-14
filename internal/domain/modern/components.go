@@ -311,6 +311,9 @@ type CityComponent struct {
 	DroughtHeatAnnualProb   float64            `json:"drought_heat_annual_prob,omitempty"`
 	CoastalTsunamiRisk      bool               `json:"coastal_tsunami_risk,omitempty"`
 	BuildingCodeResilience  float64            `json:"building_code_resilience,omitempty"`
+	Latitude                float64            `json:"latitude,omitempty"`
+	ActiveDisasterKind      string             `json:"active_disaster_kind,omitempty"`
+	ActiveDisasterUntilTick kernel.Tick        `json:"active_disaster_until_tick,omitempty"`
 	LocalPolicingBonusUntil kernel.Tick        `json:"local_policing_bonus_until,omitempty"`
 	LocalEduBonus           float64            `json:"local_edu_bonus,omitempty"`
 }
@@ -428,6 +431,7 @@ const (
 	DeathCauseSubstanceOverdose    = "substance_overdose"
 	DeathCauseLiverFailure         = "liver_failure"
 	DeathCauseSyndicateRetaliation = "syndicate_retaliation"
+	DeathCauseNaturalDisaster      = "natural_disaster"
 )
 
 // Programmatic v0.11.0 health & pet interrupt IDs (pet IDs intentionally omit "adopt" to avoid Autopilot childbirth mismatch).
@@ -860,6 +864,10 @@ type PersonComponent struct {
 	Foundation               *PrivateFoundationAccount `json:"foundation,omitempty"`
 	AngelInvestments         []AngelInvestment         `json:"angel_investments,omitempty"`
 	LPFundCommitments        []LPFundCommitment        `json:"lp_fund_commitments,omitempty"`
+
+	// v0.21.0 Climate TPS Humanitarian Asylum eligibility window (12m post Major/Catastrophic disaster).
+	ClimateTPSUntilTick  kernel.Tick `json:"climate_tps_until_tick,omitempty"`
+	ClimateTPSOriginISO3 string      `json:"climate_tps_origin_iso3,omitempty"`
 }
 
 // CivicOfficeState persists personal elected/appointed civic office, active electoral campaign & scandal state.
@@ -1029,6 +1037,7 @@ type VisaRecord struct {
 	AsylumOriginISO3      string            `json:"asylum_origin_iso3,omitempty"`
 	AsylumOriginCityDefID string            `json:"asylum_origin_city_def_id,omitempty"`
 	AsylumAppealUsed      bool              `json:"asylum_appeal_used,omitempty"`
+	IsClimateTPS          bool              `json:"is_climate_tps,omitempty"`
 	ExpatTaxActiveUntil   kernel.Tick       `json:"expat_tax_until,omitempty"`
 	ExpatFlatTaxRate      float64           `json:"expat_flat_tax_rate,omitempty"`
 }

@@ -73,7 +73,8 @@ const (
 	StoryletStressBreakTier1          = "stress_break_tier_1"
 	StoryletStressBreakTier2          = "stress_break_tier_2"
 	StoryletStressBreakTier3          = "stress_break_tier_3"
-	StoryletMoonlightingConflict      = "moonlighting_conflict"
+	StoryletDisasterStrike            = "disaster_city_strike"
+	StoryletDisasterTsunamiEvac       = "disaster_tsunami_evac"
 )
 
 // SpecializationDef describes a narrow sub-specialization within an ISCED-F academic faculty.
@@ -153,6 +154,10 @@ type StoryletChoiceDef struct {
 	UpgradeHousingRentTier string        `yaml:"upgrade_housing_rent_tier,omitempty" json:"upgrade_housing_rent_tier,omitempty"`
 	EnrollSubscriptionID   string        `yaml:"enroll_subscription_id,omitempty" json:"enroll_subscription_id,omitempty"`
 	BuyItemDefID           string        `yaml:"buy_item_def_id,omitempty" json:"buy_item_def_id,omitempty"`
+	RelStrengthDelta       float64       `yaml:"rel_strength_delta,omitempty" json:"rel_strength_delta,omitempty"`
+	EmitReliefShock        string        `yaml:"emit_relief_shock,omitempty" json:"emit_relief_shock,omitempty"`
+	PropertyConditionDelta float64       `yaml:"property_condition_delta,omitempty" json:"property_condition_delta,omitempty"`
+	BusinessProdDelta      float64       `yaml:"business_prod_delta,omitempty" json:"business_prod_delta,omitempty"`
 }
 
 // StoryletDef defines a focus-only Quality-Based Narrative (QBN) event loaded from scenario packs.
@@ -190,7 +195,24 @@ type StoryletDef struct {
 	RequireEnrolledDegree     bool                `yaml:"require_enrolled_degree,omitempty" json:"require_enrolled_degree,omitempty"`
 	RequireBusinessOwner      bool                `yaml:"require_business_owner,omitempty" json:"require_business_owner,omitempty"`
 	AllowRetired              bool                `yaml:"allow_retired,omitempty" json:"allow_retired,omitempty"`
+	RequireRetired            bool                `yaml:"require_retired,omitempty" json:"require_retired,omitempty"`
 	AllowIncarcerated         bool                `yaml:"allow_incarcerated,omitempty" json:"allow_incarcerated,omitempty"`
+	RequireRegions            []string            `yaml:"require_regions,omitempty" json:"require_regions,omitempty"`
+	RequireISO3s              []string            `yaml:"require_iso3s,omitempty" json:"require_iso3s,omitempty"`
+	RequireMonthIn            []int               `yaml:"require_month_in,omitempty" json:"require_month_in,omitempty"`
+	RequireMacroShocks        []string            `yaml:"require_macro_shocks,omitempty" json:"require_macro_shocks,omitempty"`
+	MinInflation              float64             `yaml:"min_inflation,omitempty" json:"min_inflation,omitempty"`
+	MaxGDPGrowth              *float64            `yaml:"max_gdp_growth,omitempty" json:"max_gdp_growth,omitempty"`
+	RequireLivingParents      bool                `yaml:"require_living_parents,omitempty" json:"require_living_parents,omitempty"`
+	MinParentAge              int                 `yaml:"min_parent_age,omitempty" json:"min_parent_age,omitempty"`
+	RequireHasChildren        bool                `yaml:"require_has_children,omitempty" json:"require_has_children,omitempty"`
+	RequireOwnsRentalProperty bool                `yaml:"require_owns_rental_property,omitempty" json:"require_owns_rental_property,omitempty"`
+	RequireSectorIDs          []string            `yaml:"require_sector_ids,omitempty" json:"require_sector_ids,omitempty"`
+	MinPublications           int                 `yaml:"min_publications,omitempty" json:"min_publications,omitempty"`
+	RequireCivicOffice        bool                `yaml:"require_civic_office,omitempty" json:"require_civic_office,omitempty"`
+	MinSyndicateRank          int                 `yaml:"min_syndicate_rank,omitempty" json:"min_syndicate_rank,omitempty"`
+	RequireActiveHobby        string              `yaml:"require_active_hobby,omitempty" json:"require_active_hobby,omitempty"`
+	MinHobbySkill             float64             `yaml:"min_hobby_skill,omitempty" json:"min_hobby_skill,omitempty"`
 	RequireMaritalStatus      string              `yaml:"require_marital_status,omitempty" json:"require_marital_status,omitempty"` // "" | "single" | "married"
 	RequirePartnerStage       string              `yaml:"require_partner_stage,omitempty" json:"require_partner_stage,omitempty"`
 	MinRelStrain              float64             `yaml:"min_rel_strain,omitempty" json:"min_rel_strain,omitempty"`
@@ -220,12 +242,27 @@ func (c StoryletChoiceDef) EffectiveTraitGrantChance() float64 {
 	return DefaultStoryletTraitGrantChance
 }
 
-// IsBlockedByCongenital reports whether any trait in BlocksCongenitalTraits disables this choice.
-func (c StoryletChoiceDef) IsBlockedByCongenital(congenital []string) bool {
-	for _, blocked := range c.BlocksCongenitalTraits {
-		if HasTrait(congenital, blocked) {
+// HasCongenitalOrMobilityBlock reports whether any trait in blocked matches congenitalTraits
+// or (when CongLame is listed) trauma-acquired mobility impairment.
+func HasCongenitalOrMobilityBlock(blocked, congenital []string, acquiredMobility bool) bool {
+	for _, tr := range blocked {
+		if HasTrait(congenital, tr) {
+			return true
+		}
+		if tr == CongLame && acquiredMobility {
 			return true
 		}
 	}
 	return false
+}
+
+// IsBlockedByCongenital reports whether any trait in BlocksCongenitalTraits disables this choice.
+func (c StoryletChoiceDef) IsBlockedByCongenital(congenital []string) bool {
+	return HasCongenitalOrMobilityBlock(c.BlocksCongenitalTraits, congenital, false)
+}
+
+// IsBlockedByMobilityOrCongenital reports whether congenital traits or acquired mobility impairment disable this choice.
+func (c StoryletChoiceDef) IsBlockedByMobilityOrCongenital(congenital []string, hc *HealthComponent) bool {
+	acq := hc != nil && hc.AcquiredMobilityImpaired
+	return HasCongenitalOrMobilityBlock(c.BlocksCongenitalTraits, congenital, acq)
 }

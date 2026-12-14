@@ -629,6 +629,11 @@ func ComputeNaturalizationOdds(stayMonths, reqMonths int, hostLangFluency float6
 
 // ComputeAsylumRecognitionOdds computes UNHCR/EUAA-calibrated humanitarian recognition odds strictly independent of wealth/edu.
 func ComputeAsylumRecognitionOdds(originStability, originSanctionRisk float64, sogiescEligible bool, sogiescBoost float64) LogOddsResult {
+	return ComputeAsylumRecognitionOddsWithTPS(originStability, originSanctionRisk, sogiescEligible, false, sogiescBoost)
+}
+
+// ComputeAsylumRecognitionOddsWithTPS extends humanitarian asylum odds with an additive Climate TPS factor.
+func ComputeAsylumRecognitionOddsWithTPS(originStability, originSanctionRisk float64, sogiescEligible, climateTPS bool, sogiescBoost float64) LogOddsResult {
 	var factors []LogOddsFactor
 	crisisDelta := 0.0
 	if originStability < 35 {
@@ -643,6 +648,9 @@ func ComputeAsylumRecognitionOdds(originStability, originSanctionRisk float64, s
 	if sogiescEligible && sogiescBoost > 0 {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.sogiesc_persecution", LogOddsDelta: sogiescBoost})
 	}
+	if climateTPS {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.climate_tps", LogOddsDelta: 1.05})
+	}
 	return ComputeLogOdds(0.28, factors, 0.03, 0.90)
 }
 
@@ -652,11 +660,25 @@ func EligibleForAsylumPathway(
 	originStability, originSanctionRisk float64,
 	pc PersonComponent,
 ) (eligible bool, sogiescEligible bool, sogiescBoost float64) {
+	el, sog, _, boost := EligibleForAsylumPathwayAtTick(originISO3, originCityDefID, originStability, originSanctionRisk, pc, 0)
+	return el, sog, boost
+}
+
+// EligibleForAsylumPathwayAtTick determines humanitarian asylum eligibility including active Climate TPS windows.
+func EligibleForAsylumPathwayAtTick(
+	originISO3, originCityDefID string,
+	originStability, originSanctionRisk float64,
+	pc PersonComponent,
+	curTick kernel.Tick,
+) (eligible bool, sogiescEligible bool, climateTPS bool, sogiescBoost float64) {
 	crisis := originStability < 35.0 || originSanctionRisk >= 0.70
 	sogiescEligible, sogiescBoost = EligibleForSOGIESCAsylum(
 		originISO3, originCityDefID, pc.BiologicalSex, pc.GenderIdentity, pc.RomanticOrientation, pc.DocumentedStatePersecution,
 	)
-	return crisis || sogiescEligible, sogiescEligible, sogiescBoost
+	if curTick > 0 && pc.ClimateTPSUntilTick > curTick && (pc.ClimateTPSOriginISO3 == "" || strings.EqualFold(pc.ClimateTPSOriginISO3, originISO3)) {
+		climateTPS = true
+	}
+	return crisis || sogiescEligible || climateTPS, sogiescEligible, climateTPS, sogiescBoost
 }
 
 // SortVisaRecords deterministically orders active visas by CountryISO3 then Kind.
