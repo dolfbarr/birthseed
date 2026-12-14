@@ -3,8 +3,8 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `a89e47d5c9b452f8`
-- **Scope**: 6 countries, 8 cities, 175 careers, 8 sectors, 19 faculties, 69 durable items, 72 storylets
+- **Pack SimHash**: `25c983612935019a`
+- **Scope**: 6 countries, 8 cities, 175 careers, 8 sectors, 19 faculties, 69 durable items, 140 storylets
 
 ## 1. Career Income Ceilings by City (USD)
 
@@ -508,48 +508,48 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informa
 
 ## 9. Monte Carlo 7-Archetype Calibration Summary
 
-- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `28.557s` (`workers=8`)
+- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `28.681s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 ### Archetype Outcome Envelopes (`p10 / p50 / p90`)
 
 | Archetype | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Death NW p50 | Burnout% | Bankrupt% | Max Rung p50 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `grinder` | 23.1 / 25.1 / 27.8 | $5,320 / $13.7K / $57.2K | $13.7K | 95.0% | 0.0% | 3.0 |
-| `balanced` | 59.0 / 75.8 / 86.2 | $22.6K / $185.7K / $3.24M | $185.7K | 10.0% | 0.0% | 3.0 |
-| `hedonist` | 56.7 / 76.3 / 91.3 | $25.5K / $76.6K / $277.9K | $73.7K | 10.0% | 0.0% | 2.0 |
-| `risk_founder` | 24.8 / 26.7 / 29.6 | $5,191 / $9,679 / $28.7K | $7,382 | 97.5% | 0.0% | 2.0 |
-| `frugal_investor` | 40.8 / 76.4 / 90.2 | $25.8K / $159.4K / $2.06M | $146.8K | 35.0% | 0.0% | 3.0 |
-| `disadvantaged_birth` | 39.8 / 60.3 / 68.2 | $84.8K / $206.5K / $298.2K | $206.5K | 17.5% | 0.0% | 3.0 |
-| `adversarial_exploit_bot` | 41.2 / 76.5 / 86.9 | $10.3K / $37.4K / $331.2K | $22.3K | 15.0% | 0.0% | 2.0 |
+| `grinder` | 23.2 / 24.8 / 27.6 | $6,199 / $15.9K / $68.8K | $15.9K | 95.0% | 0.0% | 3.0 |
+| `balanced` | 59.0 / 74.4 / 85.2 | $28.6K / $203.0K / $2.53M | $198.5K | 10.0% | 0.0% | 3.0 |
+| `hedonist` | 56.7 / 76.3 / 91.3 | $20.0K / $77.7K / $237.2K | $72.4K | 10.0% | 0.0% | 2.0 |
+| `risk_founder` | 25.0 / 27.1 / 29.4 | $3,850 / $10.3K / $33.8K | $9,756 | 97.5% | 0.0% | 2.0 |
+| `frugal_investor` | 40.8 / 76.1 / 85.8 | $30.7K / $192.1K / $2.00M | $180.3K | 30.0% | 0.0% | 3.0 |
+| `disadvantaged_birth` | 42.0 / 60.8 / 68.9 | $90.8K / $195.0K / $320.1K | $181.8K | 17.5% | 0.0% | 3.0 |
+| `adversarial_exploit_bot` | 41.2 / 76.8 / 86.8 | $7,946 / $31.9K / $444.6K | $16.6K | 15.0% | 0.0% | 2.0 |
 
 ### Balanced Archetype Life-Stage Calibration (`p10 / p50 / p90`)
 
 | Milestone | Stress (p10/p50/p90) | Net Worth USD (p10/p50/p90) |
 | --- | ---: | ---: |
-| Age 18 | 8.3 / 29.9 / 36.6 | $444 / $732 / $2,392 |
-| Age 30 | 13.0 / 20.5 / 43.2 | $10.9K / $36.6K / $189.2K |
-| Age 45 | 20.2 / 42.0 / 45.9 | $16.7K / $78.9K / $663.3K |
-| Age 65 | 35.5 / 39.5 / 45.9 | $14.8K / $226.5K / $1.48M |
+| Age 18 | 8.3 / 30.0 / 36.5 | $309 / $799 / $2,534 |
+| Age 30 | 12.8 / 21.8 / 42.7 | $13.3K / $39.1K / $177.8K |
+| Age 45 | 21.0 / 40.3 / 45.8 | $16.5K / $95.7K / $555.6K |
+| Age 65 | 35.3 / 39.8 / 46.5 | $21.9K / $272.3K / $1.44M |
 
 
 ## 10. Whole-Character Autopilot 5-Preset Monte Carlo Summary
 
-- **Sample Size**: `40` seeds × `5` presets (`200` total full lives) in `56.754s` (`workers=8`)
+- **Sample Size**: `40` seeds × `5` presets (`200` total full lives) in `57.499s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Preset | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% | Max Rung p50 | Degree% | Biz% |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `personality_driven` | 36.7 / 66.0 / 78.2 | $4,588 / $341.2K / $9.46M | 45.0% | 0.0% | 7.0 | 92.5% | 12.5% |
-| `cautious` | 44.6 / 62.6 / 84.8 | $1,503 / $60.1K / $4.10M | 22.5% | 0.0% | 4.0 | 70.0% | 0.0% |
-| `ambitious` | 28.5 / 68.3 / 86.6 | $3,951 / $493.6K / $17.37M | 72.5% | 0.0% | 6.0 | 92.5% | 25.0% |
-| `balanced` | 48.5 / 73.9 / 89.0 | $33.4K / $765.1K / $6.60M | 50.0% | 0.0% | 6.0 | 95.0% | 35.0% |
-| `underworld` | 30.7 / 46.8 / 74.0 | $1,775 / $7,976 / $1.79M | 75.0% | 5.0% | 3.0 | 87.5% | 17.5% |
+| `personality_driven` | 44.1 / 70.8 / 86.9 | $10.2K / $1.66M / $8.19M | 45.0% | 2.5% | 7.0 | 97.5% | 10.0% |
+| `cautious` | 34.9 / 66.2 / 81.2 | $995 / $87.8K / $6.23M | 32.5% | 0.0% | 6.0 | 80.0% | 0.0% |
+| `ambitious` | 28.2 / 56.9 / 86.6 | $2,595 / $122.2K / $8.77M | 82.5% | 0.0% | 6.0 | 92.5% | 27.5% |
+| `balanced` | 34.8 / 73.9 / 86.5 | $12.3K / $879.7K / $4.74M | 45.0% | 0.0% | 6.0 | 95.0% | 17.5% |
+| `underworld` | 26.8 / 52.5 / 80.1 | $1,460 / $30.3K / $2.35M | 77.5% | 0.0% | 5.0 | 92.5% | 25.0% |
 
 
 ## 11. Empirical Population-Moment Calibration Gate (N = 10,000)
 
-- **Sample Size**: `N = 10000` cohorts/workers per check in `3.392s` (`workers=8`)
+- **Sample Size**: `N = 10000` cohorts/workers per check in `3.775s` (`workers=8`)
 
 | Moment | Primary Source | Measured | Target Band | Status | Detail |
 | --- | --- | ---: | --- | :---: | --- |
@@ -569,13 +569,13 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informa
 
 ## 12. Stratified Non-Core-6 Regional Income-Tier Monte Carlo Summary
 
-- **Sample Size**: `20` seeds × `4` WB income tiers (`80` total non-Core-6 lives) in `11.6s` (`workers=8`)
+- **Sample Size**: `20` seeds × `4` WB income tiers (`80` total non-Core-6 lives) in `11.548s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Income Stratum (Non-Core-6) | Countries | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `low` | 18 | 51.6 / 72.3 / 82.2 | $10.6K / $43.1K / $81.0K | 15.0% | 0.0% |
-| `lower_middle` | 20 | 51.9 / 70.8 / 82.2 | $20.8K / $58.5K / $117.5K | 15.0% | 0.0% |
-| `upper_middle` | 20 | 65.9 / 84.2 / 92.6 | $135.9K / $270.6K / $639.5K | 20.0% | 0.0% |
-| `high` | 20 | 47.6 / 79.2 / 94.2 | $976.9K / $3.64M / $8.11M | 5.0% | 0.0% |
+| `low` | 18 | 51.6 / 70.6 / 82.2 | $14.7K / $43.2K / $79.3K | 15.0% | 0.0% |
+| `lower_middle` | 20 | 51.9 / 71.5 / 82.2 | $21.9K / $62.0K / $114.3K | 15.0% | 0.0% |
+| `upper_middle` | 20 | 65.9 / 84.2 / 92.6 | $119.9K / $240.0K / $656.5K | 20.0% | 0.0% |
+| `high` | 20 | 47.6 / 79.2 / 94.2 | $917.3K / $2.94M / $7.48M | 5.0% | 0.0% |
 

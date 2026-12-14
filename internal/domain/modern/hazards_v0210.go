@@ -169,21 +169,23 @@ func ComputeDisasterHealthLoss(
 	var baseTable [3]float64
 	switch channel {
 	case HazardSeismic:
-		baseTable = [3]float64{6.0, 16.0, 30.0}
+		baseTable = [3]float64{3.5, 11.0, 24.0}
 	case HazardCyclone:
-		baseTable = [3]float64{4.0, 10.0, 18.0}
+		baseTable = [3]float64{2.5, 7.5, 15.0}
 	case HazardFlood:
-		baseTable = [3]float64{3.0, 8.0, 14.0}
+		baseTable = [3]float64{2.0, 6.0, 12.0}
 	case HazardDroughtHeat:
-		baseTable = [3]float64{4.0, 10.0, 18.0}
+		baseTable = [3]float64{2.5, 7.5, 14.0}
 	default:
-		baseTable = [3]float64{3.0, 8.0, 14.0}
+		baseTable = [3]float64{2.0, 6.0, 12.0}
 	}
 
 	raw := baseTable[idx] * att
 	if channel == HazardDroughtHeat {
-		if age >= 65 || lifestyle == LifestyleFrugal {
-			raw *= 1.50
+		if age >= 65 {
+			raw *= 1.35
+		} else if lifestyle == LifestyleFrugal {
+			raw *= 1.15
 		}
 		if hasSolar || hasHVAC ||
 			lifestyle == LifestyleComfortable ||

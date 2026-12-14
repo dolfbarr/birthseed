@@ -153,7 +153,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		st     modern.StoryletDef
 		weight float64
 	}
-	var crisisCandidates, narrativeCandidates []weightedCandidate
+	var emergencyHealthCandidates, crisisCandidates, narrativeCandidates []weightedCandidate
 	narrativeGapClear := ws.StoryletCooldowns[globalNarrativeCooldownKey] <= ws.Clock.Tick
 
 	for _, st := range s.storylets {
@@ -179,7 +179,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 
 		if st.Critical {
-			if isCrisisOrHealthStorylet(st) {
+			if st.MaxHealth > 0 && !strings.HasPrefix(st.ID, "desire_") {
+				emergencyHealthCandidates = append(emergencyHealthCandidates, weightedCandidate{st: st, weight: weight})
+			} else if isCrisisOrHealthStorylet(st) {
 				crisisCandidates = append(crisisCandidates, weightedCandidate{st: st, weight: weight})
 			} else if narrativeGapClear && ws.Clock.Tick > 0 && len(ws.PendingInterrupts) == 0 && pc.PendingCase == nil && pc.LegalStatus != modern.LegalStatusIndicted {
 				narrativeCandidates = append(narrativeCandidates, weightedCandidate{st: st, weight: weight})
@@ -216,7 +218,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}), nil)
 	}
 
-	pool := crisisCandidates
+	pool := emergencyHealthCandidates
+	if len(pool) == 0 {
+		pool = crisisCandidates
+	}
 	if len(pool) == 0 {
 		pool = narrativeCandidates
 	}
@@ -622,7 +627,7 @@ func isCrisisOrHealthStorylet(st modern.StoryletDef) bool {
 	if strings.HasPrefix(st.ID, "desire_") {
 		return false
 	}
-	return st.Category == "health" || st.RequireBankrupt || st.MinStress > 0 || st.MaxHealth > 0
+	return st.RequireBankrupt || st.MinStress > 0 || st.MaxHealth > 0
 }
 
 func isActorEmployedOrBusinessOwner(ctx *kernel.TickContext, actor *kernel.Entity) bool {

@@ -154,8 +154,8 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 					ConflictTraits:   defC.TraitConflict,
 				}
 				if defC.SetChronicBurnout || defC.HealthNeglectMonths > 0 {
-					cand.Outcome.RiskExposure += 2.2
-					cand.Outcome.HealthDelta -= 8
+					cand.Outcome.RiskExposure += 3.5
+					cand.Outcome.HealthDelta -= 12
 				}
 				if defC.FocusMode == string(kernel.FocusRecover) {
 					cand.Outcome.StressDelta -= 4
@@ -2439,7 +2439,7 @@ func (e *Engine) runProactiveFinanceAndLegal(
 				}
 			}
 		}
-		if pc.IllicitHeat < 75 && ws.Clock.Tick%2 == 0 {
+		if pc.IllicitHeat < 65 && prof.Health >= 45 && prof.Stress < prof.BurnoutGuardStress && !pc.ChronicBurnout && ws.Clock.Tick%2 == 0 {
 			var bestSc modern.ScoredCandidate
 			var bestEnv kernel.CommandEnvelope
 			var bestOK bool
@@ -3582,7 +3582,9 @@ func (e *Engine) manageIncarceratedAutopilotRoutine(prof modern.CharacterProfile
 		return false
 	}
 	wantRoutine := modern.PrisonRoutineWorkshop
-	if prof.Preset == modern.AutopilotPresetUnderworld {
+	if prof.Health < 45 || prof.Stress >= 75 || pc.ChronicBurnout {
+		wantRoutine = modern.PrisonRoutineYardPT
+	} else if prof.Preset == modern.AutopilotPresetUnderworld {
 		wantRoutine = modern.PrisonRoutineHustle
 	} else if !pc.PrisonState.PrisonEduCompleted && !actor.Tags["prison_ged"] {
 		wantRoutine = modern.PrisonRoutineGEDStudy

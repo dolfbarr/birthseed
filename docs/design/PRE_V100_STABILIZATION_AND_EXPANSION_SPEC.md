@@ -177,13 +177,13 @@ An exhaustive audit of `v0.19.2` established four empirical categories of gaps b
 - [x] **`v0.19.3`:** Core Sim P0/P1 fixes (impeachment, escape plea, `CmdPassToHeir`, `TransitionMedical`, `RelCivilPartner`, `SocialAcceptanceBand`, `Mercosur` + license test, WITSEC, incarceration/retirement guards, FX/CPI/redenom primitives, housing/pension/crime/business sanitation, CGT/provident/NGA estate, `SnapshotFormatVersion = 2`)
 - [x] **`v0.19.4`:** TUI 19-bug pass + ЙЦУКЕН `'х'`/`'ъ'` + real `[C]` Cadence + unreachable commands/hobbies/trades/levers + inline explanations + `tuishot` `80x24`/`v0.19` + Autopilot burnout/biz/underworld MC fixes + `mc_archetypes.go` + `ci.yml` strict gates
 - [x] **`v0.19.5`:** 525 authentic EN/RU cities + coordinates + `SnapshotFormatVersion = 3` + `rumorph`/`statsdb`/`ru.yaml` fixes + `PronounPolicy` UI + Book Chronicle ~70+ templates & bugfixes + `README.md`/spec sync
-- [ ] **`v0.20.0`:** ~30 YAML career roles for orphaned specs + `medicine` ladder fix + `SpecializationID`/`IsEquityEligibleRole` fixes + 5 new tracks (`hospitality` + faculty, `trades`, `media`, `public_safety`/`military`, `agritech`) + pro-hobbies (`esports`, `streaming`, `coding`/`robotics`)
+- [x] **`v0.20.0`:** ~30 YAML career roles for orphaned specs + `medicine` ladder fix + `SpecializationID`/`IsEquityEligibleRole` fixes + 5 new tracks (`hospitality` + faculty, `trades`, `media`, `public_safety`/`military`, `agritech`) + pro-hobbies (`esports`, `streaming`, `coding`/`robotics`)
 - [x] **`v0.20.1`:** Private Practice (`8` licenses) + 4 business archetypes + Franchisee/Franchisor + 6 side hustles & `CmdIncorporateSideHustle`
 - [x] **`v0.20.2`:** Co-founder partnerships + Seed/A/B `CapTable` rounds + `CmdAcquireFirm` M&A + Strategic buyouts + `CmdTakeCompanyPublic` IPO
 - [x] **`v0.20.3`:** Mobility/home/med store additions + Appreciating collectibles & 6th `ultra_luxury` yacht/jet aisle + UHNW subscriptions + `LifestyleUltra` + ETFs/Gold/Crypto/CDs
-- [ ] **`v0.20.4`:** Cross-city/foreign RE + `GoldenVisaAllowRealEstate` + Vacation homes + Villas/Multi-family/Agri land + Spousal co-ownership/joint mortgages + Flipping/renovations/landlord drama
-- [ ] **`v0.20.5`:** `CmdDonateCharity` + Endowed foundations + `CmdCreateChildTrust` + `charity_legacy` will + Angel/VC LP investing + SBLOC margin lending
-- [ ] **`v0.21.0`:** QBN predicate/hook extension + Schema v3 6-channel Natural Disaster engine + insurance/climate TPS asylum + 60–75 domain & regional storylets
+- [x] **`v0.20.4`:** Cross-city/foreign RE + `GoldenVisaAllowRealEstate` + Vacation homes + Villas/Multi-family/Agri land + Spousal co-ownership/joint mortgages + Flipping/renovations/landlord drama
+- [x] **`v0.20.5`:** `CmdDonateCharity` + Endowed foundations + `CmdCreateChildTrust` + `charity_legacy` will + Angel/VC LP investing + SBLOC margin lending
+- [x] **`v0.21.0`:** QBN predicate/hook extension + Schema v3 6-channel Natural Disaster engine + insurance/climate TPS asylum + 60–75 domain & regional storylets
 - [ ] **`v0.21.1`:** Milestone birthdays + Wedding tiers + Aging-parent care + Funerals/inheritance disputes + 6 new hobbies (`civic_lifestyle`) & clubs + 5-species pets/shelter/training + Destination tourism & Gap Year
 - [ ] **`v0.21.2`:** Autonomous NPC marriages/births/careers/moves + `RelGrandchild`/`RelCousin`/`RelInLaw` + Generation tracking/heirlooms + TUI Family Tree
 - [ ] **`v0.21.3`:** Lifetime Bucket List & Aspirations + Non-criminal Civil Lawsuits + Granular Mental Health states

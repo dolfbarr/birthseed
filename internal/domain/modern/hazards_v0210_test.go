@@ -133,7 +133,11 @@ func TestComputeDisasterHealthLossAndConditionDrop(t *testing.T) {
 
 	// Drought/heat amplification & solar/HVAC attenuation.
 	heatVulnerable, _ := modern.ComputeDisasterHealthLoss(modern.HazardDroughtHeat, modern.HazardSeverityMajor, 0.5, 90, 72, modern.LifestyleFrugal, false, false)
+	youngFrugalHeat, _ := modern.ComputeDisasterHealthLoss(modern.HazardDroughtHeat, modern.HazardSeverityMajor, 0.5, 90, 35, modern.LifestyleFrugal, false, false)
 	heatProtected, _ := modern.ComputeDisasterHealthLoss(modern.HazardDroughtHeat, modern.HazardSeverityMajor, 0.5, 90, 40, modern.LifestyleLuxury, true, true)
+	if youngFrugalHeat >= heatVulnerable {
+		t.Fatalf("expected young frugal heat loss (%v) < elderly vulnerable (%v)", youngFrugalHeat, heatVulnerable)
+	}
 	if heatVulnerable <= heatProtected {
 		t.Fatalf("expected elderly frugal heat loss (%v) > comfortable solar/HVAC (%v)", heatVulnerable, heatProtected)
 	}

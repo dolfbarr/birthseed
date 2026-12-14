@@ -64,6 +64,7 @@ func (s *System) tickSchemaV3Disasters(ctx *kernel.TickContext) {
 					hasHVAC = true
 				}
 			}
+		default:
 		}
 	}
 
