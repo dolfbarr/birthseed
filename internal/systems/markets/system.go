@@ -274,7 +274,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		// Quarterly corporate earnings surprise for listed IPO company stocks.
 		if isQuarter && mc.IsCompanyListing && mc.LastEarningsTick < ws.Clock.Tick {
 			zEarn := kernel.SplitRNG(ws.Seed, "ipo_earnings", mid, ws.Clock.Tick).NormFloat64()
-			rawBps := math.Round((gdp*4.0 + zEarn*0.055) * 10_000.0)
+			rawBps := math.Round(((gdp-0.025)*0.5 + zEarn*0.055) * 10_000.0)
 			if hasCredit {
 				rawBps -= 250
 			}

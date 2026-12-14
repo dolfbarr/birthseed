@@ -74,7 +74,7 @@ func run(args []string, out io.Writer) int {
 	return 0
 }
 
-// RunAllScenarios executes the 6 canonical Worldline playthrough QA scenarios.
+// RunAllScenarios executes the 12 canonical Worldline playthrough QA scenarios.
 func RunAllScenarios() []ScenarioReport {
 	return []ScenarioReport{
 		runLagosBootstrap(),
@@ -83,6 +83,12 @@ func RunAllScenarios() []ScenarioReport {
 		runForkAndDivergence(),
 		runFullEarthV02Integration(),
 		runAge0LifecycleAndSuccession(),
+		runPensionsRetirementAndBucketList(),
+		runBankruptcyWelfareAndMentalHealth(),
+		runCrimeSyndicateWitsecAndCivilIsolation(),
+		runCivicPoliticsAndDisasters(),
+		runHighFXVNMAndMAIPO(),
+		runThreeGenDynastyAndBook(),
 	}
 }
 
