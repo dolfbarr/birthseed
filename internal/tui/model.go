@@ -128,6 +128,7 @@ const (
 	MinimizedWedding
 	MinimizedTravel
 	MinimizedFamilyTree
+	MinimizedBucketList
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -211,6 +212,7 @@ type MinimizedModal struct {
 	TravelCompIdx            int
 	FamilyTreeTab            int
 	FamilyTreeCursor         int
+	BucketListCursor         int
 }
 
 // Options configures TUI Model construction.
@@ -378,6 +380,7 @@ type Model struct {
 	CrimeConvCursor          int
 	CrimeCrewRoleIdx         int
 	CrimeBribeRoleIdx        int
+	CivilRetainCounsel       bool
 	ShowCivicModal           bool
 	CivicCursor              int
 	CivicTab                 int
@@ -468,6 +471,9 @@ type Model struct {
 	FamilyTreeTab            int
 	FamilyTreeCursor         int
 	FamilyTreeReturnToEnd    bool
+	ShowBucketListModal      bool
+	BucketListCursor         int
+	BucketListReturnToEnd    bool
 	SocialShowPeers          bool
 	ShowGlobalSearch         bool
 	GlobalSearchQuery        string
@@ -940,6 +946,15 @@ func (m *Model) MinimizeActiveModal() {
 			FamilyTreeCursor: m.FamilyTreeCursor,
 		})
 		m.ShowFamilyTreeModal = false
+	case m.ShowBucketListModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:             MinimizedBucketList,
+			RefID:            "bucket_list_modal",
+			TitleEN:          "Lifetime Bucket List",
+			TitleRU:          "Список целей жизни",
+			BucketListCursor: m.BucketListCursor,
+		})
+		m.ShowBucketListModal = false
 	case m.ShowEducationModal:
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedEducation,
@@ -1164,6 +1179,10 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.FamilyTreeTab = mm.FamilyTreeTab
 		m.FamilyTreeCursor = mm.FamilyTreeCursor
 		m.FamilyTreeReturnToEnd = false
+	case MinimizedBucketList:
+		m.ShowBucketListModal = true
+		m.BucketListCursor = mm.BucketListCursor
+		m.BucketListReturnToEnd = false
 	}
 }
 
@@ -1226,7 +1245,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.ShowLaunchFork && m.LaunchMode == modern.LaunchModeCustomBirth &&
 			m.ActivePreview == nil && m.PendingCmd == nil && !m.ShowEducationModal &&
 			!m.ShowMortgageModal && !m.ShowHousingModal && !m.ShowCreditModal && !m.ShowRetirementModal && !m.ShowCrimeModal && !m.ShowCivicModal && !m.ShowJobSearchModal &&
-			!m.ShowWeddingModal && !m.ShowTravelModal && !m.ShowFamilyTreeModal &&
+			!m.ShowWeddingModal && !m.ShowTravelModal && !m.ShowFamilyTreeModal && !m.ShowBucketListModal &&
 			m.ActiveOppID == "" && !m.ShowInterrupt && m.ViewportTier() != TierTooSmall {
 			return m.handleLaunchSandboxKey(msg)
 		}
@@ -1240,7 +1259,7 @@ func (m *Model) isModalBlockingClock() bool {
 		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowHousingModal || m.ShowCreditModal || m.ShowRetirementModal || m.ShowCrimeModal || m.ShowCivicModal || m.ShowJobSearchModal ||
 		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
 		m.ShowFinanceModal || m.ShowDisputeModal || m.ShowContraceptionModal ||
-		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEstateModal || m.ShowMobilityModal || m.ShowWeddingModal || m.ShowTravelModal || m.ShowFamilyTreeModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
+		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEstateModal || m.ShowMobilityModal || m.ShowWeddingModal || m.ShowTravelModal || m.ShowFamilyTreeModal || m.ShowBucketListModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
 		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview || m.ShowMemoirReader ||
 		m.ActivePreview != nil || m.PendingCmd != nil || len(m.MinimizedModals) > 0 {
 		return true
@@ -1558,6 +1577,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowFamilyTreeModal {
 		return m.handleFamilyTreeModalKey(key)
+	}
+	if m.ShowBucketListModal {
+		return m.handleBucketListModalKey(key)
 	}
 	if m.ShowEducationModal {
 		return m.handleEducationModalKey(key)
@@ -2516,6 +2538,11 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 		case "k":
 			if !hasIntr {
 				m.OpenCrimeModal()
+				return m, nil
+			}
+		case "g":
+			if !hasIntr {
+				m.OpenBucketListModal(false)
 				return m, nil
 			}
 		}
@@ -4215,6 +4242,9 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowFamilyTreeModal {
 		return m.RenderFamilyTreeModal(w, h)
+	}
+	if m.ShowBucketListModal {
+		return m.RenderBucketListModal(w, h)
 	}
 	if m.ShowEducationModal {
 		return m.RenderEducationModal(w, h)

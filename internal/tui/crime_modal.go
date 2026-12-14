@@ -13,11 +13,18 @@ import (
 	"worldline/internal/sim"
 )
 
-// OpenCrimeModal opens the Underworld Operations, Laundering, Record Expungement, Syndicate & Prison Routine modal.
+// OpenCivilCourtModal opens the Crime & Legal modal directly to the v0.21.3 Civil Litigation Docket tab.
+func (m *Model) OpenCivilCourtModal() {
+	m.CrimeTab = 2
+	m.OpenCrimeModal()
+}
+
+// OpenCrimeModal opens the Underworld Operations, Laundering, Record Expungement, Syndicate & Civil Court modal.
 func (m *Model) OpenCrimeModal() {
 	m.pauseForModal()
 	m.CrimeNotice = ""
 	m.setPaneOffset("crime_syndicate", 0)
+	m.setPaneOffset("crime_civil", 0)
 	if m.Engine != nil {
 		cv := m.Engine.QueryCrimeLegal(m.Lang)
 		limit := len(cv.Offenses) - 1
@@ -25,6 +32,9 @@ func (m *Model) OpenCrimeModal() {
 			limit = len(cv.Routines) - 1
 		} else if m.CrimeTab == 1 {
 			limit = len(cv.Syndicate.Rackets) - 1
+		} else if m.CrimeTab == 2 {
+			cl := m.Engine.QueryCivilLegal(m.Lang)
+			limit = len(cl.ActiveCases) + len(cl.FileOptions) - 1
 		}
 		m.CrimeCursor = clampInt(m.CrimeCursor, 0, maxInt(limit, 0))
 		if m.CrimeLaunderMode == "" {
@@ -95,14 +105,22 @@ func (m *Model) handleCrimeModalKey(key string) (tea.Model, tea.Cmd) {
 	}
 
 	switch key {
-	case "s", "left", "right":
-		m.CrimeTab = 1 - m.CrimeTab
+	case "s", "right":
+		m.CrimeTab = (m.CrimeTab + 1) % 3
+		m.CrimeCursor = 0
+		m.CrimeNotice = ""
+		return m, nil
+	case "left":
+		m.CrimeTab = (m.CrimeTab + 2) % 3
 		m.CrimeCursor = 0
 		m.CrimeNotice = ""
 		return m, nil
 	}
 	if m.CrimeTab == 1 {
 		return m.handleSyndicateModalKey(key, cv)
+	}
+	if m.CrimeTab == 2 {
+		return m.handleCivilModalKey(key)
 	}
 
 	switch key {
@@ -225,6 +243,8 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 		titleKey = "ui.crime.prison_title"
 	} else if m.CrimeTab == 1 {
 		titleKey = "ui.syndicate.title"
+	} else if m.CrimeTab == 2 {
+		titleKey = "ui.civil.tab_civil"
 	}
 	titleMax := maxInt(innerW-ansi.StringWidth(minBtn)-2, 20)
 	title := TruncateTail(m.tr(titleKey), titleMax, m.Theme.ASCII)
@@ -245,16 +265,33 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 	if !cv.Incarcerated {
 		tab0Lbl := "[" + m.tr("ui.crime.tab_street") + "]"
 		tab1Lbl := "[" + m.tr("ui.crime.tab_syndicate") + "]"
-		tab0St, tab1St := m.Theme.Muted, m.Theme.Muted
-		if m.CrimeTab == 0 {
-			tab0St = m.Theme.Selected
-		} else {
+		tab2Lbl := "[" + m.tr("ui.civil.tab_civil") + "]"
+		if compact {
+			tab0Lbl = "[" + pickLang(ru, "Street", "Улица") + "]"
+			tab1Lbl = "[" + pickLang(ru, "Syndicate", "Синдикат") + "]"
+			tab2Lbl = "[" + pickLang(ru, "Civil Court", "Гражданские") + "]"
+		}
+		tab0St, tab1St, tab2St := m.Theme.Muted, m.Theme.Muted, m.Theme.Muted
+		switch m.CrimeTab {
+		case 1:
 			tab1St = m.Theme.Selected
+		case 2:
+			tab2St = m.Theme.Selected
+		default:
+			tab0St = m.Theme.Selected
+		}
+		sep := "  "
+		if compact {
+			sep = " "
 		}
 		tabY := len(lines)
-		lines = append(lines, FitWidth(tab0St.Render(tab0Lbl)+"  "+tab1St.Render(tab1Lbl), innerW))
+		lines = append(lines, FitWidth(tab0St.Render(tab0Lbl)+sep+tab1St.Render(tab1Lbl)+sep+tab2St.Render(tab2Lbl), innerW))
 		w0 := ansi.StringWidth(tab0Lbl)
 		w1 := ansi.StringWidth(tab1Lbl)
+		w2 := ansi.StringWidth(tab2Lbl)
+		sepW := ansi.StringWidth(sep)
+		x1 := w0 + sepW
+		x2 := x1 + w1 + sepW
 		hits = append(hits,
 			hitSpec{
 				relX: 0, relY: tabY, w: minInt(w0, innerW),
@@ -266,9 +303,18 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 				},
 			},
 			hitSpec{
-				relX: minInt(w0+2, innerW), relY: tabY, w: minInt(w1, maxInt(innerW-w0-2, 0)),
+				relX: minInt(x1, innerW), relY: tabY, w: minInt(w1, maxInt(innerW-x1, 0)),
 				cb: func(mod *Model) tea.Cmd {
 					mod.CrimeTab = 1
+					mod.CrimeCursor = 0
+					mod.CrimeNotice = ""
+					return nil
+				},
+			},
+			hitSpec{
+				relX: minInt(x2, innerW), relY: tabY, w: minInt(w2, maxInt(innerW-x2, 0)),
+				cb: func(mod *Model) tea.Cmd {
+					mod.CrimeTab = 2
 					mod.CrimeCursor = 0
 					mod.CrimeNotice = ""
 					return nil
@@ -367,6 +413,9 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 
 	if m.CrimeTab == 1 {
 		return m.renderSyndicateModalTab(cv, lines, hits, boxW, innerW, padV, padX, width, height, compact)
+	}
+	if m.CrimeTab == 2 {
+		return m.renderCivilModalTab(lines, hits, boxW, innerW, padV, padX, width, height, compact)
 	}
 
 	// Non-incarcerated: Operations, Laundering/Counsel & Criminal Record.
@@ -904,6 +953,262 @@ func (m *Model) renderSyndicateModalTab(
 	startY := maxInt((height-modalH)/2, 0) + 1 + padV
 	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
 	m.registerPaneRect("crime_syndicate", startX, startY+paneRelY, startX+innerW-1, startY+paneRelY+paneH-1, maxOff)
+	for _, h := range hits {
+		y := startY + h.relY
+		x1 := startX + h.relX
+		x2 := minInt(x1+h.w-1, width-1)
+		m.addHit(x1, y, x2, y, h.cb)
+	}
+	return ClampFrame(placed, width, height)
+}
+
+func (m *Model) handleCivilModalKey(key string) (tea.Model, tea.Cmd) {
+	cl := m.Engine.QueryCivilLegal(m.Lang)
+	totalRows := len(cl.ActiveCases) + len(cl.FileOptions)
+	maxIdx := maxInt(totalRows-1, 0)
+	m.CrimeCursor = clampInt(m.CrimeCursor, 0, maxIdx)
+
+	switch key {
+	case "esc", "q":
+		m.ShowCrimeModal = false
+		m.CrimeNotice = ""
+		return m, m.maybeResumeAutoPlay()
+	case "tab":
+		m.MinimizeActiveModal()
+		return m, nil
+	case "v":
+		m.CycleIconMode()
+		return m, nil
+	case "up", "k":
+		if m.CrimeCursor > 0 {
+			m.CrimeCursor--
+		}
+		m.CrimeNotice = ""
+		return m, nil
+	case "down", "j":
+		if m.CrimeCursor < maxIdx {
+			m.CrimeCursor++
+		}
+		m.CrimeNotice = ""
+		return m, nil
+	case "pgup":
+		m.CrimeCursor = clampInt(m.CrimeCursor-4, 0, maxIdx)
+		m.CrimeNotice = ""
+		return m, nil
+	case "pgdown":
+		m.CrimeCursor = clampInt(m.CrimeCursor+4, 0, maxIdx)
+		m.CrimeNotice = ""
+		return m, nil
+	case "c":
+		m.CivilRetainCounsel = !m.CivilRetainCounsel
+		m.CrimeNotice = ""
+		return m, nil
+	case "enter":
+		if totalRows == 0 {
+			return m, nil
+		}
+		idx := clampInt(m.CrimeCursor, 0, maxIdx)
+		if idx < len(cl.ActiveCases) {
+			c := cl.ActiveCases[idx]
+			raw, _ := sim.MarshalPayload(sim.SettleCivilLawsuitPayload{CaseID: c.CaseID})
+			m.ShowCrimeModal = false
+			m.CrimeNotice = ""
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSettleCivilLawsuit, Payload: raw})
+		}
+		opt := cl.FileOptions[idx-len(cl.ActiveCases)]
+		raw, _ := sim.MarshalPayload(sim.FileCivilLawsuitPayload{
+			Kind:          opt.Kind,
+			RetainCounsel: m.CivilRetainCounsel,
+		})
+		m.ShowCrimeModal = false
+		m.CrimeNotice = ""
+		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdFileCivilLawsuit, Payload: raw})
+	}
+	return m, nil
+}
+
+func (m *Model) renderCivilModalTab(
+	lines []string,
+	hits []crimeHitSpec,
+	boxW, innerW, padV, padX, width, height int,
+	compact bool,
+) string {
+	ru := m.Lang == "ru"
+	cl := m.Engine.QueryCivilLegal(m.Lang)
+	totalRows := len(cl.ActiveCases) + len(cl.FileOptions)
+	m.CrimeCursor = clampInt(m.CrimeCursor, 0, maxInt(totalRows-1, 0))
+
+	bodyW := maxInt(innerW-1, 20)
+	var bLines []string
+	var bHits []PaneHit
+	rowLines := make([]int, 0, totalRows)
+
+	retTxt := pickLang(ru, "Standard Fees", "Базовые пошлины")
+	if cl.RetainerActive {
+		retTxt = pickLang(ru, "Legal Retainer Active", "Абонемент активен")
+	}
+	counselMode := pickLang(ru, "Pro Se ($0 counsel)", "Сам (без адвоката)")
+	if m.CivilRetainCounsel {
+		counselMode = pickLang(ru, "Retain Civil Counsel", "С адвокатом (+14%)")
+	}
+	hdrLine := fmt.Sprintf("%s: %d/%d · %s · %s",
+		pickLang(ru, "Docket", "Дела"), len(cl.ActiveCases), cl.MaxActiveCases, retTxt, counselMode)
+	bLines = append(bLines, m.Theme.Value.Render(FitWidth(hdrLine, bodyW)))
+	if cl.ActiveJudgments > 0 {
+		jLine := fmt.Sprintf("%s: %d (%s/%s)",
+			pickLang(ru, "Court Judgments", "Рассрочки суда"),
+			cl.ActiveJudgments, cl.MonthlyJudgmentText, pickLang(ru, "mo", "мес."))
+		bLines = append(bLines, m.Theme.Warning.Render(FitWidth(jLine, bodyW)))
+	}
+
+	bLines = append(bLines, m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Active Civil Cases (Enter to Settle)", "Активные гражданские дела (Enter — мировое)"), bodyW, m.Theme.ASCII)))
+	if len(cl.ActiveCases) == 0 {
+		bLines = append(bLines, m.Theme.Muted.Render(FitWidth(pickLang(ru, "No active non-criminal lawsuits on docket.", "Активных гражданских исков в производстве нет."), bodyW)))
+	} else {
+		moUnit := pickLang(ru, "mo", "мес.")
+		for i, c := range cl.ActiveCases {
+			rowLines = append(rowLines, len(bLines))
+			prefix := "  "
+			st := m.Theme.Value
+			if i == m.CrimeCursor {
+				prefix = "> "
+				st = m.Theme.Selected
+			}
+			cLine := fmt.Sprintf("%s[%s] %s · %s · %s %s · %d%% · %d%s",
+				prefix, c.RoleText, c.KindText, c.ClaimText,
+				pickLang(ru, "Settle", "Мир"), c.SettlementText, c.WinOddsPct, c.MonthsRemaining, moUnit)
+			startY := len(bLines)
+			for _, wl := range WrapPlain(cLine, bodyW) {
+				bLines = append(bLines, st.Render(wl))
+			}
+			endY := len(bLines) - 1
+			idxCopy := i
+			for ly := startY; ly <= endY; ly++ {
+				bHits = append(bHits, PaneHit{
+					LineIdx: ly, X1: 0, X2: maxInt(bodyW-1, 0),
+					Target: func(mod *Model) tea.Cmd {
+						mod.CrimeCursor = idxCopy
+						_, cmd := mod.handleCivilModalKey("enter")
+						return cmd
+					},
+				})
+			}
+		}
+	}
+
+	bLines = append(bLines, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "File Civil Claim as Plaintiff", "Подать гражданский иск как истец"), bodyW, m.Theme.ASCII)))
+	for i, opt := range cl.FileOptions {
+		rowIdx := len(cl.ActiveCases) + i
+		rowLines = append(rowLines, len(bLines))
+		prefix := "  "
+		st := m.Theme.Muted
+		if opt.Eligible {
+			st = m.Theme.Value
+		}
+		if rowIdx == m.CrimeCursor {
+			prefix = "> "
+			st = m.Theme.Selected
+		}
+		feeTxt := opt.FilingCostProSeText
+		oddsPct := opt.WinOddsProSePct
+		if m.CivilRetainCounsel {
+			feeTxt = opt.FilingCostCounselText
+			oddsPct = opt.WinOddsCounselPct
+		}
+		tagTxt := pickLang(ru, "[Ready]", "[Доступно]")
+		if !opt.Eligible {
+			tagTxt = "[" + opt.ReasonText + "]"
+		}
+		optLine := fmt.Sprintf("%s%s · %s · %s %s (%d%%) %s",
+			prefix, opt.KindText, opt.ClaimText,
+			pickLang(ru, "Fee", "Взнос"), feeTxt, oddsPct, tagTxt)
+		startY := len(bLines)
+		for _, wl := range WrapPlain(optLine, bodyW) {
+			bLines = append(bLines, st.Render(wl))
+		}
+		endY := len(bLines) - 1
+		idxCopy := rowIdx
+		for ly := startY; ly <= endY; ly++ {
+			bHits = append(bHits, PaneHit{
+				LineIdx: ly, X1: 0, X2: maxInt(bodyW-1, 0),
+				Target: func(mod *Model) tea.Cmd {
+					mod.CrimeCursor = idxCopy
+					_, cmd := mod.handleCivilModalKey("enter")
+					return cmd
+				},
+			})
+		}
+	}
+
+	if len(cl.History) > 0 {
+		bLines = append(bLines, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Recent Civil Verdicts", "Последние решения суда"), bodyW, m.Theme.ASCII)))
+		lim := minInt(len(cl.History), 4)
+		for i := 0; i < lim; i++ {
+			h := cl.History[i]
+			hLine := fmt.Sprintf("  %s · %s · %s (%s)", h.KindText, h.OutcomeText, h.NetDeltaText, h.DateText)
+			hSt := m.Theme.Muted
+			if h.Outcome == modern.CivilOutcomeWon {
+				hSt = m.Theme.Positive
+			} else if h.Outcome == modern.CivilOutcomeLost {
+				hSt = m.Theme.Critical
+			}
+			bLines = append(bLines, hSt.Render(FitWidth(hLine, bodyW)))
+		}
+	}
+
+	paneH := clampInt(height-len(lines)-5-2*padV, 4, 16)
+	reqOff := m.paneOffset("crime_civil")
+	if m.CrimeCursor >= 0 && m.CrimeCursor < len(rowLines) {
+		rl := rowLines[m.CrimeCursor]
+		if rl < reqOff {
+			reqOff = rl
+		} else if rl >= reqOff+paneH {
+			reqOff = maxInt(rl+1-paneH, 0)
+		}
+	}
+	paneRendered, relPaneHits, maxOff, actOff := RenderScrollablePane(ScrollablePane{
+		ID:       "crime_civil",
+		Width:    innerW,
+		Height:   paneH,
+		Lines:    bLines,
+		Hits:     bHits,
+		Offset:   reqOff,
+		ShowRail: true,
+	}, m.Theme)
+	m.setPaneOffset("crime_civil", actOff)
+
+	paneRelY := len(lines)
+	lines = append(lines, strings.Split(paneRendered, "\n")...)
+	lines = append(lines, m.Theme.RuleLine(innerW))
+	if m.CrimeNotice != "" {
+		lines = append(lines, m.Theme.Warning.Render(FitWidth(m.CrimeNotice, innerW)))
+	} else {
+		lines = append(lines, m.Theme.Muted.Render(FitWidth(m.tr("ui.civil.hint"), innerW)))
+	}
+
+	btnAct := pickLang(ru, "[Enter: File/Settle]", "[Enter: Иск/Мир]")
+	btnCounsel := pickLang(ru, "[C: Toggle Counsel]", "[C: Адвокат]")
+	btnEsc := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
+	btnY := len(lines)
+	leftBtns := m.Theme.Positive.Render(btnAct) + " " + m.Theme.Badge.Render(btnCounsel)
+	lines = append(lines, FitWidth(joinLeftRight(leftBtns, m.Theme.Muted.Render(btnEsc), innerW), innerW))
+	aw := ansi.StringWidth(btnAct)
+	cw := ansi.StringWidth(btnCounsel)
+	xw := ansi.StringWidth(btnEsc)
+	hits = append(hits,
+		crimeHitSpec{relX: 0, relY: btnY, w: minInt(aw, innerW), cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCivilModalKey("enter"); return cmd }},
+		crimeHitSpec{relX: aw + 1, relY: btnY, w: minInt(cw, maxInt(innerW-aw-1, 0)), cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCivilModalKey("c"); return cmd }},
+		crimeHitSpec{relX: maxInt(innerW-xw, 0), relY: btnY, w: xw, cb: func(mod *Model) tea.Cmd { _, cmd := mod.handleCivilModalKey("esc"); return cmd }},
+	)
+
+	modal := m.Theme.ModalBox.Padding(padV, padX).Width(boxW).Render(strings.Join(lines, "\n"))
+	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
+	modalH := strings.Count(modal, "\n") + 1
+	modalW := lipgloss.Width(modal)
+	startX := maxInt((width-modalW)/2, 0) + 1 + padX
+	startY := maxInt((height-modalH)/2, 0) + 1 + padV
+	m.registerPaneHits(startX, startY+paneRelY, relPaneHits)
+	m.registerPaneRect("crime_civil", startX, startY+paneRelY, startX+innerW-1, startY+paneRelY+paneH-1, maxOff)
 	for _, h := range hits {
 		y := startY + h.relY
 		x1 := startX + h.relX

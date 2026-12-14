@@ -287,6 +287,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			if ch.Health.TherapyActive {
 				careParts = append(careParts, fmt.Sprintf("%s %d%s", m.tr("ui.health.therapy"), ch.Health.TherapyStreakMonths, durUnit))
 			}
+			if ch.Health.PsychMedActive {
+				careParts = append(careParts, fmt.Sprintf("%s %d%s", pickLang(ru, "Rx", "Курс"), ch.Health.PsychMedStreakMonths, durUnit))
+			}
 			if ch.Health.ScreeningDamperMonths > 0 {
 				careParts = append(careParts, fmt.Sprintf("%s %d%s", pickLang(ru, "Shield", "Чек-ап"), ch.Health.ScreeningDamperMonths, durUnit))
 			}
@@ -491,6 +494,26 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					Target: func(mod *Model) tea.Cmd { mod.OpenCrimeModal(); return nil },
 				})
 				b = append(b, legBtn)
+			}
+			if ch.BucketTotalCount > 0 {
+				blIdx := len(b)
+				hits = append(hits, PaneHit{
+					LineIdx: blIdx, X1: 0, X2: w - 1,
+					Target: func(mod *Model) tea.Cmd { mod.OpenBucketListModal(false); return nil },
+				})
+				b = append(b, RenderWrappedKV(pickLang(ru, "Bucket List", "Цели жизни"),
+					fmt.Sprintf("%d/%d · [G]", ch.BucketCompletedCount, ch.BucketTotalCount),
+					w, m.Theme.Label, m.Theme.Positive)...)
+			}
+			if ch.ActiveCivilCasesCount > 0 {
+				civIdx := len(b)
+				hits = append(hits, PaneHit{
+					LineIdx: civIdx, X1: 0, X2: w - 1,
+					Target: func(mod *Model) tea.Cmd { mod.OpenCivilCourtModal(); return nil },
+				})
+				b = append(b, RenderWrappedKV(pickLang(ru, "Civil Docket", "Гражд. суды"),
+					fmt.Sprintf("%d/%d · [K]", ch.ActiveCivilCasesCount, modern.MaxActiveCivilCases),
+					w, m.Theme.Label, m.Theme.Warning)...)
 			}
 			return b, hits
 		}

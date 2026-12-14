@@ -39,6 +39,8 @@ func (m *Model) handleEndScreenKey(key string) (tea.Model, tea.Cmd) {
 		m.OpenJournalGraph()
 	case "y":
 		m.OpenFamilyTreeModal(true)
+	case "g":
+		m.OpenBucketListModal(true)
 	case "esc":
 		// Only allow dismissing End Screen if character is still alive (voluntary retirement review).
 		if sum.Alive {
@@ -150,6 +152,8 @@ func (m *Model) RestartNewLife() {
 	m.ShowTravelModal = false
 	m.ShowFamilyTreeModal = false
 	m.FamilyTreeReturnToEnd = false
+	m.ShowBucketListModal = false
+	m.BucketListReturnToEnd = false
 	m.TravelCursor = 0
 	m.TravelStyleIdx = 1
 	m.TravelCompIdx = 0
@@ -279,6 +283,12 @@ func (m *Model) RenderEndScreen(width, height int) string {
 				pickLang(ru, "Dynasty Gen", "Династия: Пок."), maxInt(sum.DynastyGeneration, 1),
 				pickLang(ru, "Heirlooms", "Реликвий"), sum.HeirloomCount)
 			lines = append(lines, WrapStyledLines(dynLine, colW, m.Theme.Badge)...)
+		}
+		if sum.BucketTotal > 0 {
+			blLine := fmt.Sprintf("%s: %d/%d (%s) · [G]",
+				pickLang(ru, "Bucket List", "Цели жизни"),
+				sum.BucketCompleted, sum.BucketTotal, sum.BucketRatingText)
+			lines = append(lines, WrapStyledLines(blLine, colW, m.Theme.Positive)...)
 		}
 		if len(sum.JournalHistory) > 1 {
 			cashHist := make([]kernel.Amount, len(sum.JournalHistory))

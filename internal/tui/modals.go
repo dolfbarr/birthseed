@@ -1206,6 +1206,14 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Attend Hobby Club Meetup", "Встреча клуба по интересам")
 	case sim.CmdTrainPet:
 		return pickLang(ru, "Pet Training & Shows", "Дрессировка и выставки питомца")
+	case sim.CmdToggleBucketGoal:
+		return pickLang(ru, "Bucket List Goal", "Цель списка желаний")
+	case sim.CmdFileCivilLawsuit:
+		return pickLang(ru, "File Civil Lawsuit", "Подать гражданский иск")
+	case sim.CmdSettleCivilLawsuit:
+		return pickLang(ru, "Settle Civil Lawsuit", "Мировое по гражданскому иску")
+	case sim.CmdTogglePsychMed:
+		return pickLang(ru, "Psychiatric Medication", "Медикаментозная терапия")
 	default:
 		return cmdType
 	}

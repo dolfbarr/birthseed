@@ -79,6 +79,8 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			"child_trust", "charity_legacy", "philanthropist", "vc_growth", "pe_buyout", "sbloc_collateral_locked",
 			"drought_heat", "natural_disaster", "asylum_article_1f_bar",
 			"family_hands_on", "assisted_facility", "sibling_split", "therapy_cert", "enter_show", "civic_lifestyle",
+			"wrongful_termination", "medical_malpractice", "landlord_tenant_breach", "ip_patent_infringement", "defamation_nda",
+			"chronic_burnout", "ptsd_grief", "visit_5_countries", "bucket_list_full", "psych_med_requires_condition",
 			"Cryo=true", "Cryo=false", "(а)", "(ась)", "UTF-free", "ВМФ",
 		} {
 			if strings.Contains(plain, badTok) {
@@ -124,6 +126,7 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			{"WeddingModal", func() { m.OpenWeddingModal(0) }, func() { m.ShowWeddingModal = false }},
 			{"TravelModal", func() { m.OpenTravelModal("") }, func() { m.ShowTravelModal = false }},
 			{"FamilyTreeModal", func() { m.OpenFamilyTreeModal(false) }, func() { m.ShowFamilyTreeModal = false }},
+			{"BucketListModal", func() { m.OpenBucketListModal(false) }, func() { m.ShowBucketListModal = false }},
 			{"EducationModal", func() { m.OpenEducationModal() }, func() { m.ShowEducationModal = false }},
 			{"CredentialsModal", func() { m.OpenCredentialsModal() }, func() { m.ShowCredentialsModal = false }},
 			{"PlansModal", func() { m.OpenPlansModal() }, func() { m.ShowPlansModal = false }},
@@ -143,6 +146,7 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			{"RetirementModal", func() { m.OpenRetirementModal() }, func() { m.ShowRetirementModal = false }},
 			{"CrimeModal", func() { m.CrimeTab = 0; m.OpenCrimeModal() }, func() { m.ShowCrimeModal = false }},
 			{"CrimeModal/Syndicate", func() { m.CrimeTab = 1; m.OpenCrimeModal() }, func() { m.ShowCrimeModal = false; m.CrimeTab = 0 }},
+			{"CrimeModal/CivilCourt", func() { m.OpenCivilCourtModal() }, func() { m.ShowCrimeModal = false; m.CrimeTab = 0 }},
 			{"CivicModal/Ladder", func() { m.CivicTab = 0; m.OpenCivicModal() }, func() { m.ShowCivicModal = false }},
 			{"CivicModal/Policy", func() { m.CivicTab = 1; m.OpenCivicModal() }, func() { m.ShowCivicModal = false; m.CivicTab = 0 }},
 			{"TimelineDiffModal", func() { m.OpenTimelineDiff() }, func() { m.ShowDiff = false }},

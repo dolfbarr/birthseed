@@ -4647,6 +4647,131 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m212.ShowDrawer = false
 	}
 
+	// 99. v0.21.3 Bucket List Modal, Civil Court Tab & Granular Mental Health Drawer (12 shots).
+	if eng213, err := sim.NewPlayableModernEngine(21399, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 34, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 25_000_000, StartingEducation: 90,
+		BiologicalSex: modern.BioSexFemale, GenderIdentity: modern.GenderWoman, RomanticOrientation: modern.OrientHetero,
+	}); err == nil {
+		ws213 := eng213.State
+		for i := 0; i < 8 && len(ws213.PendingInterrupts) > 0; i++ {
+			intr := ws213.PendingInterrupts[0]
+			if len(intr.Choices) == 0 {
+				break
+			}
+			rawR, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+			_, _ = eng213.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawR})
+		}
+		if ws213.Clock.Tick == 0 {
+			_, _ = eng213.Advance(1)
+			ws213.PendingInterrupts = nil
+		}
+		act213 := ws213.Entities.Get(ws213.ActiveActorID)
+		act213.BaseStats["core:stat:reputation"] = 68
+		pc213, _, _ := kernel.GetComponent[modern.PersonComponent](act213, eng213.Components, modern.CompPerson)
+		pc213.LastLayoffInvoluntary = true
+		pc213.LastLayoffTick = ws213.Clock.Tick
+		pc213.VisitedISO3s = []string{"USA", "DEU", "JPN", "FRA", "GBR"}
+		pc213.TaxRetainerActive = true
+		pc213.BucketList = []modern.BucketGoalRecord{
+			{GoalID: "visit_5_countries", SelectedTick: 1, Completed: true, CompletedTick: ws213.Clock.Tick},
+			{GoalID: "visit_12_countries", SelectedTick: 1},
+			{GoalID: "reach_executive", SelectedTick: 1},
+			{GoalID: "own_primary_home", SelectedTick: 1},
+		}
+		pc213.CivilHistory = []modern.CivilLawsuitRecord{
+			{CaseID: "civ_hist_1", Kind: modern.CivilKindLandlordTenant, Role: modern.CivilRolePlaintiff, Outcome: modern.CivilOutcomeWon, NetDeltaUSD: 1_500_000, ResolvedTick: 1},
+			{CaseID: "civ_hist_2", Kind: modern.CivilKindIPPatent, Role: modern.CivilRoleDefendant, Outcome: modern.CivilOutcomeSettled, NetDeltaUSD: -1_575_000, ResolvedTick: 1},
+		}
+		_ = kernel.SetComponent(act213, eng213.Components, modern.CompPerson, pc213)
+
+		rawDef213, _ := sim.MarshalPayload(sim.FileCivilLawsuitPayload{Kind: modern.CivilKindDefamationNDA, RetainCounsel: true})
+		_, _ = eng213.Apply(kernel.CommandEnvelope{Type: sim.CmdFileCivilLawsuit, Payload: rawDef213})
+
+		hc213, _, _ := kernel.GetComponent[modern.HealthComponent](act213, eng213.Components, modern.CompHealth)
+		hc213.Chronics = append(hc213.Chronics,
+			modern.ChronicCondition{Kind: modern.MHKindChronicBurnout, Stage: "managed", Severity: 0.50, OnsetTick: 1},
+			modern.ChronicCondition{Kind: modern.MHKindAnxiety, Stage: "uncontrolled", Severity: 0.45, OnsetTick: 1},
+		)
+		hc213.SocialIsolationMonths = 4
+		_ = kernel.SetComponent(act213, eng213.Components, modern.CompHealth, hc213)
+		_, _ = eng213.Apply(kernel.CommandEnvelope{Type: sim.CmdTogglePsychMed})
+		_, _ = eng213.Apply(kernel.CommandEnvelope{Type: sim.CmdAttendTherapy})
+
+		m213 := tui.NewModel(eng213, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m213.ShowLaunchFork = false
+
+		// 99a. 4 shots: Lifetime Bucket List Modal across EN/RU and 120x36 / 80x24.
+		m213.OpenBucketListModal(false)
+		m213.BucketListCursor = 1
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m213.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m213.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("99_v0213_bucket_list_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 99 v0.21.3 Bucket List Modal [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m213.RenderFrame(),
+				})
+			}
+		}
+		m213.ShowBucketListModal = false
+
+		// 99b. 4 shots: Civil Litigation Docket Tab (CrimeModal Tab 2) across EN/RU and 120x36 / 80x24.
+		m213.CivilRetainCounsel = true
+		m213.OpenCivilCourtModal()
+		m213.CrimeCursor = 1
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m213.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m213.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("99_v0213_civil_court_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 99 v0.21.3 Civil Litigation Docket [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m213.RenderFrame(),
+				})
+			}
+		}
+		m213.ShowCrimeModal = false
+
+		// 99c. 4 shots: Granular Mental Health + Psych Rx + Isolation + Bucket Summary in Inspect Drawer across EN/RU and 120x36 / 80x24.
+		m213.ActiveTab = tui.TabDesk
+		m213.ShowDrawer = true
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m213.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m213.Lang = lang
+				_ = m213.RenderFrame()
+				if vp[0] < 100 {
+					m213.Update(tea.KeyMsg{Type: tea.KeyHome})
+					for d := 0; d < 5; d++ {
+						m213.Update(tea.KeyMsg{Type: tea.KeyDown})
+					}
+				} else {
+					m213.Update(tea.KeyMsg{Type: tea.KeyHome})
+					for s := 0; s < 3; s++ {
+						m213.Update(tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonWheelDown, X: vp[0] - 4, Y: vp[1] / 2})
+					}
+				}
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("99_v0213_mental_health_drawer_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 99 v0.21.3 Mental Health & Drawer [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m213.RenderFrame(),
+				})
+			}
+		}
+		m213.ShowDrawer = false
+	}
+
 	return shots, nil
 }
 

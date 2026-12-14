@@ -121,6 +121,12 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 			if maxOff := m.maxOffsetForPane("crime_syndicate"); maxOff > 0 {
 				m.scrollPane("crime_syndicate", delta, maxOff)
 			}
+		} else if m.CrimeTab == 2 {
+			cl := m.Engine.QueryCivilLegal(m.Lang)
+			m.CrimeCursor = clampInt(m.CrimeCursor+delta, 0, maxInt(len(cl.ActiveCases)+len(cl.FileOptions)-1, 0))
+			if maxOff := m.maxOffsetForPane("crime_civil"); maxOff > 0 {
+				m.scrollPane("crime_civil", delta, maxOff)
+			}
 		} else {
 			m.CrimeCursor = clampInt(m.CrimeCursor+delta, 0, maxInt(len(cv.Offenses)-1, 0))
 		}
@@ -250,6 +256,14 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 			_, _ = m.handleFamilyTreeModalKey("down")
 		} else {
 			_, _ = m.handleFamilyTreeModalKey("up")
+		}
+		return m, nil
+	}
+	if m.ShowBucketListModal {
+		if delta > 0 {
+			_, _ = m.handleBucketListModalKey("down")
+		} else {
+			_, _ = m.handleBucketListModalKey("up")
 		}
 		return m, nil
 	}

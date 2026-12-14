@@ -757,6 +757,30 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 		therapyStyle = m.Theme.Positive
 	}
 	lines = append(lines, RenderWrappedKV(m.tr("ui.health.therapy")+":", therapyVal, innerW, m.Theme.Label, therapyStyle)...)
+	psychVal := m.tr("ui.health.therapy_inactive")
+	psychSt := m.Theme.Muted
+	if ch.Health.PsychMedActive {
+		psychVal = fmt.Sprintf("%d%s", ch.Health.PsychMedStreakMonths, durUnit)
+		psychSt = m.Theme.Positive
+	}
+	lines = append(lines, RenderWrappedKV(pickLang(ru, "Psychiatric Rx:", "Препараты:"), psychVal, innerW, m.Theme.Label, psychSt)...)
+	for _, hint := range ch.Health.MentalHealthHints {
+		lines = append(lines, WrapStyledLines("  "+hint, innerW, m.Theme.Muted)...)
+	}
+	if ch.Health.SocialIsolationMonths >= 3 {
+		isoTxt := fmt.Sprintf("%d%s", ch.Health.SocialIsolationMonths, durUnit)
+		lines = append(lines, RenderWrappedKV(pickLang(ru, "Social Isolation:", "Соц. изоляция:"), isoTxt, innerW, m.Theme.Label, m.Theme.Warning)...)
+	}
+	if ch.BucketTotalCount > 0 {
+		lines = append(lines, RenderWrappedKV(pickLang(ru, "Bucket List:", "Цели жизни:"),
+			fmt.Sprintf("%d/%d", ch.BucketCompletedCount, ch.BucketTotalCount),
+			innerW, m.Theme.Label, m.Theme.Positive)...)
+	}
+	if ch.ActiveCivilCasesCount > 0 {
+		lines = append(lines, RenderWrappedKV(pickLang(ru, "Civil Docket:", "Гражд. иски:"),
+			fmt.Sprintf("%d/%d", ch.ActiveCivilCasesCount, modern.MaxActiveCivilCases),
+			innerW, m.Theme.Label, m.Theme.Warning)...)
+	}
 	if ch.Health.ScreeningDamperMonths > 0 {
 		lines = append(lines, RenderWrappedKV(m.tr("ui.health.screening_active")+":", fmt.Sprintf("%d%s", ch.Health.ScreeningDamperMonths, durUnit), innerW, m.Theme.Label, m.Theme.Positive)...)
 	}

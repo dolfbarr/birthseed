@@ -426,6 +426,8 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 		m.OpenRetirementModal()
 	case "open_crime_modal":
 		m.OpenCrimeModal()
+	case "open_civil_modal":
+		m.OpenCivilCourtModal()
 	case "open_civic_modal":
 		m.OpenCivicModal()
 	case "open_items_shop":
@@ -475,6 +477,8 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 	case "open_family_tree":
 		m.ActiveTab = TabSocial
 		m.OpenFamilyTreeModal(false)
+	case "open_bucket_modal":
+		m.OpenBucketListModal(false)
 	case "open_travel_modal":
 		m.OpenTravelModal("")
 	case "open_global_search":
