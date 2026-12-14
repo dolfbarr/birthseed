@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/binary"
 	"encoding/json"
@@ -18,6 +19,7 @@ import (
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
 	"worldline/internal/sim/wire"
+	"worldline/internal/storage"
 )
 
 // Tab enumerates logical views (rendered as 3 simplified top-level tabs: Life, Career & Money, People & World).
@@ -88,15 +90,23 @@ var speedIntervals = []time.Duration{
 
 var speedLabels = []string{"1x", "2x", "4x"}
 
-// TimelineBranch stores in-memory branch metadata + snapshot history for Sandbox timeline forking/switching/diffing.
+// TimelineBranch stores lightweight branch metadata + compressed head snapshot
+// for Sandbox timeline forking/switching/diffing (backed by bounded LRU + SQLite TimelineStore).
 type TimelineBranch struct {
-	ID       string
-	Name     string
-	ParentID string
-	ForkTick kernel.Tick
-	HeadTick kernel.Tick
-	Snapshot []byte
-	History  map[kernel.Tick][]byte
+	ID               string
+	Name             string
+	ParentID         string
+	ForkTick         kernel.Tick
+	HeadTick         kernel.Tick
+	HeadSeq          uint64
+	HeadChronSeq     uint64
+	LastKeyframeTick kernel.Tick
+	SnapshotGZ       []byte
+}
+
+type cachedTimelineDiff struct {
+	key string
+	dto sim.TimelineDiffDTO
 }
 
 // MinimizedModalKind identifies which blocking decision modal was minimized into the Opportunities Dock.
@@ -222,6 +232,7 @@ type Options struct {
 	NerdFonts              bool
 	LogPath                string
 	RunLog                 *sim.RunLogger
+	TimelineStore          *storage.TimelineStore
 	ForceColorUnicode      bool
 	Width                  int
 	Height                 int
@@ -518,8 +529,14 @@ type Model struct {
 	LastDelta        TurnDelta
 	StatusMsg        string
 	Quitting         bool
+	TimelineStore    *storage.TimelineStore
 	Timelines        []TimelineBranch
 	ActiveTimelineID string
+	snapCache        *snapshotCache
+	cmdSeq           uint64
+	pendingTurnCmds  []kernel.CommandEnvelope
+	diffCache        *cachedTimelineDiff
+	viewCache        *tuiViewCache
 
 	PaneScroll     map[string]int
 	paneMaxOffsets map[string]int
@@ -606,6 +623,9 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 		LaunchBirthRegion:      birthReg,
 		ActiveTab:              TabDesk,
 		ActiveTimelineID:       "main",
+		TimelineStore:          opts.TimelineStore,
+		snapCache:              newSnapshotCache(defaultSnapshotCacheMaxBytes),
+		viewCache:              newTuiViewCache(),
 		SeenOppIDs:             make(map[string]bool),
 		PaneScroll:             make(map[string]int),
 		paneMaxOffsets:         make(map[string]int),
@@ -626,14 +646,7 @@ func NewModel(eng *sim.Engine, opts Options) *Model {
 		for _, o := range eng.State.Opportunities {
 			m.SeenOppIDs[o.ID] = true
 		}
-		snap, _ := eng.EncodeSnapshot()
-		m.Timelines = []TimelineBranch{{
-			ID:       "main",
-			Name:     "main",
-			HeadTick: eng.State.Clock.Tick,
-			Snapshot: snap,
-			History:  map[kernel.Tick][]byte{eng.State.Clock.Tick: snap},
-		}}
+		m.initRootTimelineBranch()
 	}
 	return m
 }
@@ -1299,7 +1312,7 @@ func (m *Model) isAutopilotRunningUnpaused() bool {
 	if !m.activeActorExists() {
 		return false
 	}
-	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	hud := m.cachedHUD()
 	return hud.AutopilotEnabled && hud.AutopilotPausedReasonKey == ""
 }
 
@@ -1336,7 +1349,7 @@ func (m *Model) ToggleAutopilot() tea.Cmd {
 		m.AutopilotDefault = !m.AutopilotDefault
 		return nil
 	}
-	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	hud := m.cachedHUD()
 	if hud.AutopilotEnabled && hud.AutopilotPausedReasonKey != "" {
 		if len(m.Engine.State.PendingInterrupts) > 0 {
 			m.Playing = false
@@ -1385,11 +1398,11 @@ func (m *Model) TogglePlay() tea.Cmd {
 	}
 	m.ResumeAfterModal = false
 	if m.Engine != nil && m.Engine.State != nil {
-		hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+		hud := m.cachedHUD()
 		if hud.AutopilotEnabled && hud.AutopilotPausedReasonKey != "" && len(m.Engine.State.PendingInterrupts) == 0 {
 			return m.ResumeAutopilotFromPause()
 		}
-		if len(m.Engine.State.PendingInterrupts) > 0 && !m.isAutopilotRunningUnpaused() {
+		if len(m.Engine.State.PendingInterrupts) > 0 && (!hud.AutopilotEnabled || hud.AutopilotPausedReasonKey != "") {
 			m.Playing = false
 			m.ShowInterrupt = true
 			m.InterruptCursor = 0
@@ -1697,7 +1710,7 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 	case "l":
-		if m.normalizedView() == viewCareerMoney && m.ActiveTab == TabCareer && m.activeActorExists() && m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears >= 18 {
+		if m.normalizedView() == viewCareerMoney && m.ActiveTab == TabCareer && m.activeActorExists() && m.cachedHUD().AgeYears >= 18 {
 			m.OpenCredentialsModal()
 			return m, nil
 		}
@@ -1820,7 +1833,7 @@ func (m *Model) OpenOpportunityModal(oppID string) {
 	m.Playing = false
 	m.ActiveOppID = oppID
 	m.OppChoiceCursor = 0
-	desk := m.Engine.QueryDesk(m.Lang, 4)
+	desk := m.cachedDesk(4)
 	for _, o := range desk.Opportunities {
 		if o.ID == oppID {
 			for i, ch := range o.Choices {
@@ -1835,7 +1848,7 @@ func (m *Model) OpenOpportunityModal(oppID string) {
 }
 
 func (m *Model) handleOppModalKey(key string) (tea.Model, tea.Cmd) {
-	desk := m.Engine.QueryDesk(m.Lang, 4)
+	desk := m.cachedDesk(4)
 	var active *sim.OpportunityRow
 	for i := range desk.Opportunities {
 		if desk.Opportunities[i].ID == m.ActiveOppID {
@@ -2016,7 +2029,7 @@ func (m *Model) canTogglePreviewFamily() (eligible bool, accompany bool) {
 	case sim.CmdRelocate:
 		var p sim.RelocatePayload
 		if json.Unmarshal(m.PendingCmd.Payload, &p) == nil && p.TargetCityID != 0 {
-			for _, ci := range m.Engine.QueryWorld(m.Lang).Cities {
+			for _, ci := range m.cachedWorld().Cities {
 				if ci.CityID == p.TargetCityID && ci.CountryISO3 != "" && !strings.EqualFold(ci.CountryISO3, homeISO) {
 					return true, p.AccompanyFamily
 				}
@@ -2370,6 +2383,7 @@ func (m *Model) rerollLaunchSeed() {
 			m.RunLog.Logf("REROLL", "new_seed=%d", m.Seed)
 		}
 		m.Engine = nextEng
+		m.initRootTimelineBranch()
 	}
 }
 
@@ -2450,7 +2464,7 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 	m.StatusMsg = ""
 	m.applyAutopilotDefaultsToActor()
 	m.applyPronounPolicyToActor(m.PronounPolicy)
-	m.syncActiveTimelineHead()
+	m.initRootTimelineBranch()
 	// Start live time progression automatically on new life!
 	m.Playing = true
 	return m.scheduleAutoTick()
@@ -2510,7 +2524,7 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 			return m, nil
 		case "left":
 			if m.ShowBookMode && m.Engine != nil {
-				if n := len(m.Engine.QueryLifeBook(m.Lang).Chapters); n > 0 {
+				if n := len(m.cachedLifeBook().Chapters); n > 0 {
 					if m.BookChapterIdx > 0 {
 						m.BookChapterIdx--
 					} else {
@@ -2523,7 +2537,7 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 			}
 		case "right":
 			if m.ShowBookMode && m.Engine != nil {
-				if n := len(m.Engine.QueryLifeBook(m.Lang).Chapters); n > 0 {
+				if n := len(m.cachedLifeBook().Chapters); n > 0 {
 					m.BookChapterIdx = (m.BookChapterIdx + 1) % n
 					m.JournalScroll = 0
 					m.setPaneOffset("desk_story", 0)
@@ -2613,7 +2627,7 @@ func isBloodRelativeRelation(rel string) bool {
 }
 
 func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
-	ch := m.Engine.QueryCharacter(m.Lang)
+	ch := m.cachedCharacter()
 	switch key {
 	case "up":
 		if m.CareerCursor > 0 {
@@ -2779,7 +2793,7 @@ func sellAssetEnvelope(eq sim.EquityRow) kernel.CommandEnvelope {
 }
 
 func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
-	mkts := m.Engine.QueryMarkets(m.Lang, 0, 0)
+	mkts := m.cachedMarkets()
 	switch key {
 	case "m":
 		m.ProMarketsMode = !m.ProMarketsMode
@@ -2877,7 +2891,7 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 		m.StatusMsg = fmt.Sprintf(pickLang(m.Lang == "ru", "Term deposit tenor: %s", "Срок вклада: %s"), formatCDTenorLabel(next, m.Lang == "ru"))
 		return m, nil
 	case "d":
-		hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+		hud := m.cachedHUD()
 		var countryID kernel.EntityID
 		ccy := hud.CashCurrency
 		if m.ProMarketsMode && m.BondCursor < len(mkts.Bonds) {
@@ -2989,7 +3003,7 @@ func (m *Model) handleMarketsKey(key string) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
-	items := m.Engine.QueryItems(m.Lang)
+	items := m.cachedItems()
 	catalog := m.filteredStoreCatalog(items)
 	totalOwned := len(items.OwnedItems) + len(items.OwnedProperties)
 	if totalOwned == 0 {
@@ -3201,7 +3215,7 @@ func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
-	bizList := m.Engine.QueryBusinesses(m.Lang)
+	bizList := m.cachedBusinesses()
 	sectors := m.Engine.Bundle.SectorList()
 	if len(bizList) == 0 {
 		m.BizFocusLaunch = true
@@ -3231,7 +3245,7 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "enter", "n":
 		if m.BizSectorCursor < len(sectors) {
-			hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+			hud := m.cachedHUD()
 			seedCap := m.defaultSeedCapital()
 			if hud.CashLocal < seedCap {
 				req := m.formatMoney(seedCap, hud.CashCurrency)
@@ -3307,7 +3321,7 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "m":
 		if m.BizSectorCursor < len(sectors) {
-			hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+			hud := m.cachedHUD()
 			seedCap := m.defaultSeedCapital()
 			if hud.CashLocal < seedCap {
 				req := m.formatMoney(seedCap, hud.CashCurrency)
@@ -3341,7 +3355,7 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 	case "p":
 		if m.BizCursor < len(bizList) {
 			bz := bizList[m.BizCursor]
-			items := m.Engine.QueryItems(m.Lang)
+			items := m.cachedItems()
 			var cands []kernel.EntityID
 			for _, pr := range items.OwnedProperties {
 				if pr.IsCommercial && pr.CityName == bz.CityName && modern.IsBusinessCompatibleWithCRE(bz.SectorID, bz.Archetype, pr.PropertyClass) {
@@ -3517,7 +3531,7 @@ func (m *Model) previewStartBusiness(sectorID string) tea.Cmd {
 }
 
 func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
-	soc := m.Engine.QuerySocial(m.Lang)
+	soc := m.cachedSocial()
 	all := append(append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...), soc.Memorial...)
 	switch key {
 	case "up":
@@ -3544,7 +3558,7 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 		}
-		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+		if m.cachedHUD().AgeYears < 18 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Available from age 18.", "Доступно с 18 лет.")
 			return m, nil
 		}
@@ -3561,42 +3575,42 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSocialAction, Payload: raw})
 		}
 	case "d":
-		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+		if m.cachedHUD().AgeYears < 18 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Online dating requires age 18+.", "Знакомства онлайн доступны с 18 лет.")
 			return m, nil
 		}
 		m.OpenDatingModal()
 		return m, nil
 	case "u":
-		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+		if m.cachedHUD().AgeYears < 18 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Household finances require age 18+.", "Семейный бюджет доступен с 18 лет.")
 			return m, nil
 		}
 		m.OpenFinanceModal()
 		return m, nil
 	case "r":
-		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+		if m.cachedHUD().AgeYears < 18 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Conflict resolution requires age 18+.", "Урегулирование конфликтов доступно с 18 лет.")
 			return m, nil
 		}
 		m.OpenDisputeModal()
 		return m, nil
 	case "k":
-		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+		if m.cachedHUD().AgeYears < 18 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Contraception & family planning require age 18+.", "Контрацепция и планирование доступны с 18 лет.")
 			return m, nil
 		}
 		m.OpenContraceptionModal()
 		return m, nil
 	case "o":
-		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+		if m.cachedHUD().AgeYears < 18 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Social circles require age 18+.", "Круги общения доступны с 18 лет.")
 			return m, nil
 		}
 		m.OpenSocialCirclesModal()
 		return m, nil
 	case "n":
-		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+		if m.cachedHUD().AgeYears < 18 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "VIP pins require age 18+.", "Закрепление VIP доступно с 18 лет.")
 			return m, nil
 		}
@@ -3623,7 +3637,7 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		m.OpenFamilyTreeModal(false)
 		return m, nil
 	case "a":
-		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+		if m.cachedHUD().AgeYears < 18 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Romance actions require age 18+.", "Романтика доступна с 18 лет.")
 			return m, nil
 		}
@@ -3651,7 +3665,7 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 	case "m":
-		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
+		if m.cachedHUD().AgeYears < 18 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Marriage requires age 18+.", "Брак доступен с 18 лет.")
 			return m, nil
 		}
@@ -3683,7 +3697,7 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdMarry, Payload: raw})
 		}
 	case "h":
-		age := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears
+		age := m.cachedHUD().AgeYears
 		if age < 18 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Family planning opens at age 18+.", "Планирование семьи доступно с 18 лет.")
 			return m, nil
@@ -3691,7 +3705,7 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		m.OpenFamilyPlanModal()
 		return m, nil
 	case "b":
-		age := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears
+		age := m.cachedHUD().AgeYears
 		if age < 18 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Wills & estate planning require age 18+.", "Завещание и страхование жизни доступны с 18 лет.")
 			return m, nil
@@ -3713,7 +3727,7 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSwitchActor, Payload: raw})
 		}
 	case "p":
-		hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+		hud := m.cachedHUD()
 		if hud.Alive && hud.AgeYears < 55 {
 			m.StatusMsg = pickLang(m.Lang == "ru", "Succession requires retirement (age 55+) or end of life.", "Передача наследства доступна с 55 лет или в конце жизни.")
 			return m, nil
@@ -3727,7 +3741,7 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
-	world := m.Engine.QueryWorld(m.Lang)
+	world := m.cachedWorld()
 	switch key {
 	case "up":
 		if m.CityCursor > 0 {
@@ -3873,6 +3887,7 @@ func (m *Model) advanceTicks(n int64) {
 		}
 	}
 
+	prevTick := ws.Clock.Tick
 	wasPlaying := m.Playing
 	res, err := m.Engine.Advance(n)
 	if err != nil {
@@ -3888,6 +3903,18 @@ func (m *Model) advanceTicks(n int64) {
 			m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
 		}
 		return
+	}
+	if res.TicksExecuted > 0 && m.TimelineStore != nil {
+		m.cmdSeq++
+		advPayload, _ := json.Marshal(struct {
+			TicksExecuted int64 `json:"ticks_executed"`
+		}{TicksExecuted: res.TicksExecuted})
+		m.pendingTurnCmds = append(m.pendingTurnCmds, kernel.CommandEnvelope{
+			SeqNo:   m.cmdSeq,
+			Tick:    prevTick,
+			Type:    "advance",
+			Payload: advPayload,
+		})
 	}
 
 	// Implement scheduled decisions from Planned Queue as realistic months elapse.
@@ -3930,7 +3957,7 @@ func (m *Model) advanceTicks(n int64) {
 		m.EndHeirCursor = 0
 		return
 	}
-	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	hud := m.cachedHUD()
 	if res.PausedByMilestone {
 		m.Playing = false
 		m.ResumeAfterModal = false
@@ -3982,6 +4009,62 @@ func (m *Model) advanceTicks(n int64) {
 	}
 }
 
+func (m *Model) initRootTimelineBranch() {
+	if m.Engine == nil || m.Engine.State == nil {
+		return
+	}
+	if m.snapCache == nil {
+		m.snapCache = newSnapshotCache(defaultSnapshotCacheMaxBytes)
+	}
+	m.snapCache.Clear()
+	m.pendingTurnCmds = nil
+	m.diffCache = nil
+	m.cmdSeq = 0
+
+	rootID := "main"
+	curTick := m.Engine.State.Clock.Tick
+	raw, err := m.Engine.EncodeSnapshot()
+	var gz []byte
+	if err == nil && len(raw) > 0 {
+		gz, _ = storage.CompressGzip(raw)
+	}
+	if m.TimelineStore != nil && m.Engine.State.ActiveActorID != 0 {
+		ctx := context.Background()
+		if _, gErr := m.TimelineStore.GetTimeline(ctx, rootID); gErr == nil {
+			rootID = fmt.Sprintf("main-%d-%d", m.Seed, time.Now().UTC().UnixNano())
+		}
+		var packsOrder []string
+		var simHash string
+		if m.Engine.Bundle != nil {
+			packsOrder = m.Engine.Bundle.Order
+			simHash = m.Engine.Bundle.SimPackHash()
+		}
+		if err := m.TimelineStore.CreateTimeline(ctx, storage.TimelineMeta{
+			ID:           rootID,
+			Name:         "main",
+			HeadTick:     curTick,
+			HeadChronSeq: m.Engine.State.ChronSeqCounter,
+			Seed:         m.Seed,
+			PackSimHash:  simHash,
+			Packs:        packsOrder,
+		}, raw); err == nil {
+			m.Engine.AttachTimelineStore(m.TimelineStore, rootID)
+		}
+	}
+	m.Timelines = []TimelineBranch{{
+		ID:               rootID,
+		Name:             "main",
+		HeadTick:         curTick,
+		HeadChronSeq:     m.Engine.State.ChronSeqCounter,
+		LastKeyframeTick: curTick,
+		SnapshotGZ:       gz,
+	}}
+	m.ActiveTimelineID = rootID
+	if len(gz) > 0 {
+		m.snapCache.Put(rootID, curTick, gz)
+	}
+}
+
 // ForkTimeline creates an O(1) snapshot branch at the current tick (strictly restricted to Sandbox mode!).
 func (m *Model) ForkTimeline() {
 	if !m.IsSandboxMode() {
@@ -3989,37 +4072,53 @@ func (m *Model) ForkTimeline() {
 		return
 	}
 	m.syncActiveTimelineHead()
-	snap, err := m.Engine.EncodeSnapshot()
-	if err != nil {
-		m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
-		return
-	}
-	curTick := m.Engine.State.Clock.Tick
-	hist := make(map[kernel.Tick][]byte)
-	for _, tl := range m.Timelines {
-		if tl.ID == m.ActiveTimelineID {
-			for t, s := range tl.History {
-				if t <= curTick {
-					hist[t] = s
-				}
-			}
+	var parent *TimelineBranch
+	for i := range m.Timelines {
+		if m.Timelines[i].ID == m.ActiveTimelineID {
+			parent = &m.Timelines[i]
 			break
 		}
 	}
-	hist[curTick] = snap
+	if parent == nil || len(parent.SnapshotGZ) == 0 {
+		return
+	}
+	curTick := m.Engine.State.Clock.Tick
 	nextNum := len(m.Timelines)
 	id := fmt.Sprintf("fork-%d", nextNum)
+	name := id
+	if m.TimelineStore != nil {
+		ctx := context.Background()
+		if _, gErr := m.TimelineStore.GetTimeline(ctx, id); gErr == nil {
+			id = fmt.Sprintf("%s-%s-%d", parent.ID, name, time.Now().UTC().UnixNano())
+		}
+		rawFork, err := storage.DecompressGzip(parent.SnapshotGZ)
+		if err != nil {
+			m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
+			return
+		}
+		if _, err := m.TimelineStore.ForkTimeline(ctx, parent.ID, id, name, curTick, parent.HeadSeq, parent.HeadChronSeq, rawFork); err != nil {
+			m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
+			return
+		}
+		m.Engine.AttachTimelineStore(m.TimelineStore, id)
+	}
 	m.Timelines = append(m.Timelines, TimelineBranch{
-		ID:       id,
-		Name:     id,
-		ParentID: m.ActiveTimelineID,
-		ForkTick: curTick,
-		HeadTick: curTick,
-		Snapshot: snap,
-		History:  hist,
+		ID:               id,
+		Name:             name,
+		ParentID:         parent.ID,
+		ForkTick:         curTick,
+		HeadTick:         curTick,
+		HeadSeq:          parent.HeadSeq,
+		HeadChronSeq:     parent.HeadChronSeq,
+		LastKeyframeTick: curTick,
+		SnapshotGZ:       parent.SnapshotGZ,
 	})
+	if m.snapCache != nil {
+		m.snapCache.Put(id, curTick, parent.SnapshotGZ)
+	}
+	m.diffCache = nil
 	m.ActiveTimelineID = id
-	m.StatusMsg = pickLang(m.Lang == "ru", "Forked timeline: "+id, "Создана ветка: "+id)
+	m.StatusMsg = pickLang(m.Lang == "ru", "Forked timeline: "+name, "Создана ветка: "+name)
 }
 
 // SwitchNextTimeline cycles to the next Sandbox timeline branch and loads its snapshot cleanly.
@@ -4040,29 +4139,87 @@ func (m *Model) SwitchNextTimeline() {
 		}
 	}
 	target := m.Timelines[idx]
-	if _, err := m.Engine.LoadSnapshot(target.Snapshot); err != nil {
+	raw, err := storage.DecompressGzip(target.SnapshotGZ)
+	if err != nil {
 		m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
 		return
 	}
+	if _, err := m.Engine.LoadSnapshot(raw); err != nil {
+		m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
+		return
+	}
+	if m.TimelineStore != nil {
+		m.Engine.AttachTimelineStore(m.TimelineStore, target.ID)
+	}
+	m.diffCache = nil
 	m.ActiveTimelineID = target.ID
 	m.MinimizedModals = nil
 	m.StatusMsg = pickLang(m.Lang == "ru", "Switched timeline: "+target.Name, "Активная ветка: "+target.Name)
 }
 
 func (m *Model) syncActiveTimelineHead() {
-	snap, err := m.Engine.EncodeSnapshot()
+	if m.Engine == nil || m.Engine.State == nil {
+		return
+	}
+	raw, err := m.Engine.EncodeSnapshot()
+	if err != nil {
+		return
+	}
+	gz, err := storage.CompressGzip(raw)
 	if err != nil {
 		return
 	}
 	curTick := m.Engine.State.Clock.Tick
 	for i := range m.Timelines {
 		if m.Timelines[i].ID == m.ActiveTimelineID {
-			m.Timelines[i].HeadTick = curTick
-			m.Timelines[i].Snapshot = snap
-			if m.Timelines[i].History == nil {
-				m.Timelines[i].History = make(map[kernel.Tick][]byte)
+			tl := &m.Timelines[i]
+			prevHeadTick := tl.HeadTick
+			prevChronSeq := tl.HeadChronSeq
+			tl.HeadTick = curTick
+			tl.HeadSeq = m.cmdSeq
+			tl.HeadChronSeq = m.Engine.State.ChronSeqCounter
+			tl.SnapshotGZ = gz
+			if m.snapCache == nil {
+				m.snapCache = newSnapshotCache(defaultSnapshotCacheMaxBytes)
 			}
-			m.Timelines[i].History[curTick] = snap
+			m.snapCache.Put(tl.ID, curTick, gz)
+			m.diffCache = nil
+
+			if m.TimelineStore != nil {
+				var newChron []kernel.ChronicleEntry
+				for _, ce := range m.Engine.State.Chronicle {
+					if ce.Seq > prevChronSeq {
+						newChron = append(newChron, ce)
+					}
+				}
+				var telemetry []storage.TelemetryPoint
+				if curTick > prevHeadTick && m.Engine.State.ActiveActorID != 0 {
+					nw := m.Engine.NetWorthUSD(m.Engine.State.ActiveActorID)
+					telemetry = append(telemetry, storage.TelemetryPoint{
+						Tick:     curTick,
+						EntityID: m.Engine.State.ActiveActorID,
+						Metric:   "net_worth_usd",
+						Value:    float64(nw),
+					})
+				}
+				cmds := m.pendingTurnCmds
+				m.pendingTurnCmds = nil
+				ctx := context.Background()
+				if err := m.TimelineStore.RecordTurn(ctx, tl.ID, storage.TurnBatch{
+					HeadTick:     curTick,
+					HeadSeq:      tl.HeadSeq,
+					HeadChronSeq: tl.HeadChronSeq,
+					Commands:     cmds,
+					NewChronicle: newChron,
+					Telemetry:    telemetry,
+				}); err == nil && m.Engine.State.MaxChronicle == 0 {
+					m.Engine.State.PruneArchivedPersonalChronicle(200)
+				}
+				if curTick-tl.LastKeyframeTick >= 60 {
+					tl.LastKeyframeTick = curTick
+					m.TimelineStore.SaveKeyframeAsync(tl.ID, curTick, tl.HeadSeq, raw)
+				}
+			}
 			return
 		}
 	}
@@ -4267,7 +4424,7 @@ func (m *Model) RenderFrame() string {
 
 	m.clearHits()
 	compact := tier == TierCompact
-	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	hud := m.cachedHUD()
 	hudStr := m.RenderHUD(hud, w) // 3 lines (Y=0..2)
 	bodyH := h - 4                // 3 HUD lines + 1 footer line
 	if bodyH < 10 {

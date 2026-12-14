@@ -293,3 +293,30 @@ func TestV0102SchemaRoundTripAndLegacyCompat(t *testing.T) {
 		t.Fatalf("unmarshal ReliefShockPayload: %+v err=%v", gotShock, err)
 	}
 }
+
+func TestUpcastItemV1ToV2DirectlyOnRawV1Envelope(t *testing.T) {
+	t.Parallel()
+
+	reg := kernel.NewComponentRegistry()
+	if err := modern.RegisterAll(reg); err != nil {
+		t.Fatalf("RegisterAll: %v", err)
+	}
+	v1Raw := json.RawMessage(`{"def_id":"used_laptop","currency":"usd","purchase_price":45000,"upkeep_monthly":0,"liquidity":0.55}`)
+	up, err := reg.ValidateEnvelope(modern.CompItem, kernel.ComponentEnvelope{
+		SchemaVersion: 1,
+		Payload:       v1Raw,
+	})
+	if err != nil {
+		t.Fatalf("ValidateEnvelope v1->v2 item upcast failed: %v", err)
+	}
+	if up.SchemaVersion != 2 {
+		t.Fatalf("expected upcast SchemaVersion=2, got %d", up.SchemaVersion)
+	}
+	var item modern.ItemComponent
+	if err := json.Unmarshal(up.Payload, &item); err != nil {
+		t.Fatalf("unmarshal upcast item: %v", err)
+	}
+	if item.DefID != "used_laptop" || item.PurchasePrice != 45_000 || item.Liquidity != 0.55 {
+		t.Fatalf("unexpected upcast item payload: %+v", item)
+	}
+}

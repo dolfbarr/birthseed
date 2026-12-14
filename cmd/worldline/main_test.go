@@ -10,6 +10,7 @@ import (
 
 	"worldline/internal/config"
 	"worldline/internal/kernel"
+	"worldline/internal/sim"
 	"worldline/internal/tui"
 )
 
@@ -21,8 +22,9 @@ func TestRunVersionFlag(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("expected exit code 0, got %d", code)
 	}
-	if !strings.Contains(buf.String(), "worldline 1.0.0") {
-		t.Fatalf("expected version 1.0.0 banner, got %q", buf.String())
+	want := "worldline " + sim.SimVersion
+	if !strings.Contains(buf.String(), want) {
+		t.Fatalf("expected version banner %q, got %q", want, buf.String())
 	}
 }
 
@@ -300,5 +302,37 @@ func TestRunHeadlessExportBiographyFormatsAndErrors(t *testing.T) {
 	entries, err := os.ReadDir(filepath.Join(tmp, "bios_json"))
 	if err != nil || len(entries) != 1 || !strings.HasSuffix(entries[0].Name(), ".json") {
 		t.Fatalf("expected 1 json export file, got entries=%+v err=%v", entries, err)
+	}
+}
+
+func TestRunDataDirPersistenceAndDisableFlag(t *testing.T) {
+	t.Parallel()
+
+	dataDir := t.TempDir()
+	var buf bytes.Buffer
+	var hasStore bool
+	var dbPath string
+	code := run([]string{"--no-config", "--seed", "77", "--data-dir", dataDir}, &buf, func(m *tui.Model) error {
+		hasStore = m != nil && m.TimelineStore != nil
+		if hasStore {
+			dbPath = m.TimelineStore.DBPath()
+		}
+		return nil
+	})
+	if code != 0 || !hasStore {
+		t.Fatalf("expected --data-dir to attach TimelineStore cleanly: code=%d hasStore=%v out=%q", code, hasStore, buf.String())
+	}
+	if _, err := os.Stat(dbPath); err != nil {
+		t.Fatalf("expected timelines.sqlite on disk at %q: %v", dbPath, err)
+	}
+
+	offHasStore := true
+	buf.Reset()
+	code = run([]string{"--no-config", "--seed", "77", "--data-dir", "off"}, &buf, func(m *tui.Model) error {
+		offHasStore = m != nil && m.TimelineStore != nil
+		return nil
+	})
+	if code != 0 || offHasStore {
+		t.Fatalf("expected --data-dir off to disable TimelineStore: code=%d hasStore=%v", code, offHasStore)
 	}
 }

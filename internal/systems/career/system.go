@@ -278,7 +278,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if err != nil {
 			return err
 		}
-		hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth)
+		hc, hasHC, _ := kernel.BorrowComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth)
 		onMilitaryPause := modern.IsInFullTimeConscription(pc.Conscription) || pc.Conscription.JobPausedForService
 		onSabbatical := (hasHC && hc.SabbaticalUntilTick > ws.Clock.Tick) || onMilitaryPause
 		onMedicalLeave := hasHC && hc.MedicalLeaveUntilTick > ws.Clock.Tick && !onSabbatical
@@ -410,7 +410,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 				var hcPtr *modern.HealthComponent
 				if hasHC {
-					hcPtr = &hc
+					hcPtr = hc
 				}
 				if pc.AgeYears >= 37 || (pc.AgeYears >= 30 && career.Performance < 25) || modern.HasMobilityLimitation(pc.CongenitalTraits, hcPtr) {
 					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
@@ -642,10 +642,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				hazard = clamp(hazard+0.02, 0, 0.95)
 			}
 			if hasHC {
-				if modern.HasActiveHabitStage(&hc, modern.HabitAlcohol, modern.HabitStageDependent) {
+				if modern.HasActiveHabitStage(hc, modern.HabitAlcohol, modern.HabitStageDependent) {
 					hazard = clamp(hazard+0.015, 0, 0.95)
 				}
-				if modern.HasActiveHabitStage(&hc, modern.HabitSubstance, modern.HabitStageDependent) {
+				if modern.HasActiveHabitStage(hc, modern.HabitSubstance, modern.HabitStageDependent) {
 					hazard = clamp(hazard+0.04, 0, 0.95)
 				}
 			}
@@ -954,19 +954,22 @@ func (s *System) paySeveranceInstallment(ctx *kernel.TickContext, pid kernel.Ent
 }
 
 func (s *System) itemEffects(ctx *kernel.TickContext, ent *kernel.Entity, pc modern.PersonComponent, car *modern.CareerComponent) modern.ItemAggregateEffects {
-	if ctx == nil || ent == nil || ctx.State == nil {
+	if ctx == nil || ent == nil || ctx.State == nil || ctx.State.Graph == nil {
+		return modern.ItemAggregateEffects{}
+	}
+	if !ctx.State.Graph.HasOutgoingKind(ent.ID, kernel.RelOwns) {
 		return modern.ItemAggregateEffects{}
 	}
 	var cityPtr *modern.CityComponent
 	var ccPtr *modern.CountryComponent
 	if cityEnt := ctx.State.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
-		if city, ok, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); ok {
-			cityPtr = &city
+		if city, ok, _ := kernel.BorrowComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); ok {
+			cityPtr = city
 		}
 	}
 	if cEnt := ctx.State.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
-		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); ok {
-			ccPtr = &cc
+		if cc, ok, _ := kernel.BorrowComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); ok {
+			ccPtr = cc
 		}
 	}
 	return modern.AggregateActorItemEffects(ctx.State, ctx.Components, ctx.Catalog, ent.ID, cityPtr, ccPtr, &pc, car)

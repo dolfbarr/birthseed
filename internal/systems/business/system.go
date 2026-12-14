@@ -400,9 +400,12 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		fc.MonthlyPayroll = totalPayroll
 		fc.MonthlyPremisesCost = premisesCost
 		ebitda := totalRevenue - royaltyPaid - totalPayroll - mktCost - lobbyFee - premisesCost
-		fc.TrailingEBITDA = append(fc.TrailingEBITDA, ebitda)
-		if len(fc.TrailingEBITDA) > 24 {
-			fc.TrailingEBITDA = fc.TrailingEBITDA[len(fc.TrailingEBITDA)-24:]
+		if len(fc.TrailingEBITDA) < 24 {
+			fc.TrailingEBITDA = append(fc.TrailingEBITDA, ebitda)
+		} else {
+			copy(fc.TrailingEBITDA, fc.TrailingEBITDA[len(fc.TrailingEBITDA)-23:])
+			fc.TrailingEBITDA[23] = ebitda
+			fc.TrailingEBITDA = fc.TrailingEBITDA[:24]
 		}
 
 		// Update market share (grows with marketing & competitive pricing, decays under rival pressure).

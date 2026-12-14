@@ -89,10 +89,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if ent == nil || !ent.Alive {
 			continue
 		}
-		pc, hasPC, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		pcPtr, hasPC, err := kernel.BorrowComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
 		if err != nil || !hasPC {
 			continue
 		}
+		if (pcPtr.AgeYears < 18 || pcPtr.HousingMode != modern.HousingParents) && pcPtr.PrimaryLeaseContractID == 0 {
+			continue
+		}
+		pc := *pcPtr
 		changed := false
 
 		// Auto-exit HousingParents if no living local parent remains for an adult.

@@ -93,12 +93,12 @@ func (m *Model) buildActionHubContext() sim.ActionHubContext {
 		return ctx
 	}
 
-	ch := m.Engine.QueryCharacter(m.Lang)
+	ch := m.cachedCharacter()
 	if len(ch.Careers) > 0 {
 		idx := clampInt(m.CareerCursor, 0, len(ch.Careers)-1)
 		ctx.SelectedCareerDefID = ch.Careers[idx].DefID
 	}
-	bizList := m.Engine.QueryBusinesses(m.Lang)
+	bizList := m.cachedBusinesses()
 	if len(bizList) > 0 {
 		idx := clampInt(m.BizCursor, 0, len(bizList)-1)
 		ctx.SelectedBusinessID = bizList[idx].BusinessID
@@ -110,25 +110,25 @@ func (m *Model) buildActionHubContext() sim.ActionHubContext {
 		}
 	}
 	ctx.SelectedArchetype = m.selectedBusinessArchetype()
-	mkts := m.Engine.QueryMarkets(m.Lang, 0, 0)
+	mkts := m.cachedMarkets()
 	if len(mkts.Equities) > 0 {
 		ctx.SelectedMarketID = mkts.Equities[clampInt(m.MarketCursor, 0, len(mkts.Equities)-1)].MarketID
 	}
 	if len(mkts.Bonds) > 0 {
 		ctx.SelectedBondCountryID = mkts.Bonds[clampInt(m.BondCursor, 0, len(mkts.Bonds)-1)].CountryID
 	}
-	soc := m.Engine.QuerySocial(m.Lang)
+	soc := m.cachedSocial()
 	if len(soc.Contacts) > 0 && m.SocialCursor < len(soc.Contacts) {
 		ctx.SelectedContactID = soc.Contacts[clampInt(m.SocialCursor, 0, len(soc.Contacts)-1)].PersonID
 	} else if len(soc.Peers) > 0 && m.SocialCursor < len(soc.Contacts)+len(soc.Peers) {
 		pIdx := clampInt(m.SocialCursor-len(soc.Contacts), 0, len(soc.Peers)-1)
 		ctx.SelectedContactID = soc.Peers[pIdx].PersonID
 	}
-	world := m.Engine.QueryWorld(m.Lang)
+	world := m.cachedWorld()
 	if len(world.Cities) > 0 {
 		ctx.SelectedCityID = world.Cities[clampInt(m.CityCursor, 0, len(world.Cities)-1)].CityID
 	}
-	items := m.Engine.QueryItems(m.Lang)
+	items := m.cachedItems()
 	filteredCat := m.filteredStoreCatalog(items)
 	if len(filteredCat) > 0 {
 		ctx.SelectedItemDefID = filteredCat[clampInt(m.ItemCatalogCursor, 0, len(filteredCat)-1)].DefID
@@ -146,8 +146,7 @@ func (m *Model) buildActionHubContext() sim.ActionHubContext {
 }
 
 // FilterHubActions performs deterministic bilingual fuzzy search across all 8 Actions Hub categories.
-func (m *Model) FilterHubActions(query string) []sim.ActionRowView {
-	hub := m.Engine.QueryActionsHub(m.Lang, m.buildActionHubContext())
+func filterHubRows(hub sim.ActionsHubView, query string) []sim.ActionRowView {
 	q := strings.TrimSpace(query)
 
 	type scoredRow struct {
@@ -188,10 +187,14 @@ func (m *Model) FilterHubActions(query string) []sim.ActionRowView {
 	return out
 }
 
+func (m *Model) FilterHubActions(query string) []sim.ActionRowView {
+	return filterHubRows(m.cachedActionsHub(), query)
+}
+
 func (m *Model) currentHubActions() (sim.ActionsHubView, []sim.ActionRowView) {
-	hub := m.Engine.QueryActionsHub(m.Lang, m.buildActionHubContext())
+	hub := m.cachedActionsHub()
 	if strings.TrimSpace(m.HubQuery) != "" {
-		return hub, m.FilterHubActions(m.HubQuery)
+		return hub, filterHubRows(hub, m.HubQuery)
 	}
 	if len(hub.Categories) == 0 {
 		return hub, nil

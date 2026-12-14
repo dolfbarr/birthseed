@@ -20,6 +20,7 @@ const (
 	LoadOK LoadStatus = iota
 	LoadMissing
 	LoadCorrupt
+	LoadNewerSchema
 )
 
 const configFileHeader = "# Worldline persistent user settings (edit via [F2] Settings or directly).\n"
@@ -306,6 +307,7 @@ func AutoInvestModeFromIndex(idx int) string {
 // Load reads and validates a YAML config file at path.
 // Missing files return Default(), LoadMissing, nil without creating a file.
 // Unreadable or malformed YAML returns Default(), LoadCorrupt, err without altering disk state.
+// Files declaring a schema_version newer than CurrentSchemaVersion return LoadNewerSchema and warn callers not to overwrite disk state.
 func Load(path string) (Config, LoadStatus, error) {
 	clean := filepath.Clean(strings.TrimSpace(path))
 	if clean == "" || clean == "." {
@@ -321,6 +323,10 @@ func Load(path string) (Config, LoadStatus, error) {
 	cfg := Default()
 	if err := yaml.Unmarshal(raw, &cfg); err != nil {
 		return Default(), LoadCorrupt, fmt.Errorf("parse config %s: %w", clean, err)
+	}
+	incomingSchema := cfg.SchemaVersion
+	if incomingSchema > CurrentSchemaVersion {
+		return cfg.Normalized(), LoadNewerSchema, fmt.Errorf("config schema_version %d exceeds supported %d", incomingSchema, CurrentSchemaVersion)
 	}
 	return cfg.Normalized(), LoadOK, nil
 }

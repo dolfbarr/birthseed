@@ -1,14 +1,26 @@
 package kernel
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 )
 
-const SnapshotFormatVersion = 3
+const (
+	// SnapshotFormatVersion is the canonical latest SnapshotEnvelope container format.
+	SnapshotFormatVersion = 3
+	// MinSupportedSnapshotFormatVersion is the oldest SnapshotEnvelope format accepted via upcasters.
+	MinSupportedSnapshotFormatVersion = 3
+)
+
+// SnapshotEnvelopeUpcaster migrates a checksum-verified SnapshotEnvelope from FormatVersion v toward SnapshotFormatVersion.
+type SnapshotEnvelopeUpcaster func(SnapshotEnvelope) (SnapshotEnvelope, error)
+
+var defaultSnapshotEnvelopeUpcasters = map[int]SnapshotEnvelopeUpcaster{}
 
 var (
 	ErrUnsupportedSnapshotVersion = errors.New("kernel: unsupported snapshot format version")
@@ -66,6 +78,8 @@ func computeSnapshotChecksum(env SnapshotEnvelope) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
+var snapshotStateSentinel = []byte(`"__WORLDLINE_STATE__"`)
+
 // EncodeSnapshot serializes state into a canonical, checksum-protected SnapshotEnvelope JSON payload.
 func EncodeSnapshot(state *WorldState, meta SnapshotMeta, reg *ComponentRegistry) ([]byte, error) {
 	if state == nil {
@@ -73,15 +87,8 @@ func EncodeSnapshot(state *WorldState, meta SnapshotMeta, reg *ComponentRegistry
 	}
 	for _, id := range state.Entities.AllIDs() {
 		e := state.Entities.Get(id)
-		if err := e.FlushComponents(); err != nil {
-			return nil, fmt.Errorf("encode snapshot flush entity %d: %w", id, err)
-		}
-		if reg != nil {
-			for compID, compEnv := range e.Components {
-				if _, err := reg.ValidateEnvelope(compID, compEnv); err != nil {
-					return nil, fmt.Errorf("encode snapshot entity %d: %w", id, err)
-				}
-			}
+		if err := e.FlushAndValidate(reg); err != nil {
+			return nil, fmt.Errorf("encode snapshot entity %d: %w", id, err)
 		}
 	}
 	prngBytes, err := json.Marshal(state.RNG)
@@ -102,22 +109,63 @@ func EncodeSnapshot(state *WorldState, meta SnapshotMeta, reg *ComponentRegistry
 		StatePayload:  stateBytes,
 	}
 	env.Checksum = computeSnapshotChecksum(env)
+
+	// Fast-path envelope serialization avoids json/v2 re-scanning/reformatting the ~1.5 MB StatePayload.
+	envMetaOnly := env
+	envMetaOnly.StatePayload = snapshotStateSentinel
+	metaBytes, err := json.Marshal(envMetaOnly)
+	if err != nil {
+		return nil, err
+	}
+	if idx := bytes.Index(metaBytes, snapshotStateSentinel); idx >= 0 && bytes.Count(metaBytes, snapshotStateSentinel) == 1 {
+		out := make([]byte, 0, len(metaBytes)-len(snapshotStateSentinel)+len(stateBytes))
+		out = append(out, metaBytes[:idx]...)
+		out = append(out, stateBytes...)
+		out = append(out, metaBytes[idx+len(snapshotStateSentinel):]...)
+		return out, nil
+	}
 	return json.Marshal(env)
 }
 
-// DecodeSnapshot verifies version and checksum, restores WorldState + RNG, upcasts/validates components,
-// and runs WorldState.RebuildIndexes() unconditionally.
+// DecodeSnapshot verifies version and checksum, upcasts envelopes & components deterministically,
+// restores WorldState + RNG, and runs WorldState.RebuildIndexes() unconditionally.
 func DecodeSnapshot(data []byte, reg *ComponentRegistry) (*WorldState, SnapshotEnvelope, error) {
+	return DecodeSnapshotWithUpcasters(data, reg, defaultSnapshotEnvelopeUpcasters)
+}
+
+// DecodeSnapshotWithUpcasters verifies the raw envelope checksum first, runs registered format-version
+// upcasters toward SnapshotFormatVersion, validates sorted component envelopes, and rebuilds indexes.
+func DecodeSnapshotWithUpcasters(
+	data []byte,
+	reg *ComponentRegistry,
+	upcasters map[int]SnapshotEnvelopeUpcaster,
+) (*WorldState, SnapshotEnvelope, error) {
 	var env SnapshotEnvelope
 	if err := json.Unmarshal(data, &env); err != nil {
 		return nil, env, fmt.Errorf("decode snapshot envelope: %w", err)
 	}
-	if env.FormatVersion != SnapshotFormatVersion {
-		return nil, env, fmt.Errorf("%w: got %d, want %d", ErrUnsupportedSnapshotVersion, env.FormatVersion, SnapshotFormatVersion)
+	if env.FormatVersion < MinSupportedSnapshotFormatVersion || env.FormatVersion > SnapshotFormatVersion {
+		return nil, env, fmt.Errorf("%w: got %d, want [%d..%d]", ErrUnsupportedSnapshotVersion, env.FormatVersion, MinSupportedSnapshotFormatVersion, SnapshotFormatVersion)
 	}
+	// Verify SHA-256 checksum against the original persisted raw envelope before running upcasters.
 	expected := computeSnapshotChecksum(env)
 	if env.Checksum != expected {
 		return nil, env, fmt.Errorf("%w: got %s, want %s", ErrSnapshotChecksumMismatch, env.Checksum, expected)
+	}
+	for env.FormatVersion < SnapshotFormatVersion {
+		up, ok := upcasters[env.FormatVersion]
+		if !ok || up == nil {
+			return nil, env, fmt.Errorf("%w: missing upcaster for format_version %d", ErrUnsupportedSnapshotVersion, env.FormatVersion)
+		}
+		prevVer := env.FormatVersion
+		nextEnv, err := up(env)
+		if err != nil {
+			return nil, env, fmt.Errorf("upcast snapshot format %d: %w", prevVer, err)
+		}
+		if nextEnv.FormatVersion <= prevVer || nextEnv.FormatVersion > SnapshotFormatVersion {
+			return nil, env, fmt.Errorf("%w: invalid upcast target version %d from %d", ErrUnsupportedSnapshotVersion, nextEnv.FormatVersion, prevVer)
+		}
+		env = nextEnv
 	}
 
 	var state WorldState
@@ -134,11 +182,20 @@ func DecodeSnapshot(data []byte, reg *ComponentRegistry) (*WorldState, SnapshotE
 	if reg != nil {
 		for _, id := range state.Entities.AllIDs() {
 			e := state.Entities.Get(id)
-			for compID, compEnv := range e.Components {
-				upcasted, err := reg.ValidateEnvelope(compID, compEnv)
+			if len(e.Components) == 0 {
+				continue
+			}
+			compIDs := make([]string, 0, len(e.Components))
+			for compID := range e.Components {
+				compIDs = append(compIDs, compID)
+			}
+			slices.Sort(compIDs)
+			for _, compID := range compIDs {
+				upcasted, err := reg.ValidateEnvelope(compID, e.Components[compID])
 				if err != nil {
 					return nil, env, fmt.Errorf("decode snapshot entity %d: %w", id, err)
 				}
+				upcasted.validated = true
 				e.Components[compID] = upcasted
 			}
 		}

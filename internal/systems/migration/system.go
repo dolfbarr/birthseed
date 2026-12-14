@@ -94,19 +94,20 @@ func (s *System) onJobLost(ctx *kernel.TickContext, ev kernel.Event) error {
 
 type activeCountryInfo struct {
 	id kernel.EntityID
-	cc modern.CountryComponent
+	cc *modern.CountryComponent
 }
 
 func (s *System) Tick(ctx *kernel.TickContext) error {
 	ws := ctx.State
-	countryByID := make(map[kernel.EntityID]modern.CountryComponent, 16)
-	countryByISO := make(map[string]activeCountryInfo, 16)
-	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+	cids := ws.Entities.ByKind(kernel.KindCountry)
+	countryByID := make(map[kernel.EntityID]*modern.CountryComponent, len(cids))
+	countryByISO := make(map[string]activeCountryInfo, len(cids))
+	for _, cid := range cids {
 		cEnt := ws.Entities.Get(cid)
 		if cEnt == nil {
 			continue
 		}
-		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); ok {
+		if cc, ok, _ := kernel.BorrowComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); ok {
 			countryByID[cid] = cc
 			countryByISO[strings.ToUpper(cc.ISO3)] = activeCountryInfo{id: cid, cc: cc}
 		}
@@ -127,10 +128,13 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if hasCitCountry && len(pc.CitizenshipISO3s) == 0 && citCC.ISO3 != "" {
 			pc.CitizenshipISO3s = []string{strings.ToUpper(citCC.ISO3)}
 		}
-		var resCity modern.CityComponent
+		var resCity *modern.CityComponent
 		var hasResCity bool
 		if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
-			resCity, hasResCity, _ = kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
+			if rc, okRC, _ := kernel.BorrowComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); okRC {
+				resCity = rc
+				hasResCity = true
+			}
 		}
 
 		// 1. PresenceWindow (rolling 12-tick 183-day tax residency) & OECD Art. 4(2) tie-breaker.
@@ -141,7 +145,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 		// 2. Legal residency accrual & PR / Naturalization milestone notification.
 		if hasResCountry && resCC.ISO3 != "" {
-			s.updateLegalStayMonths(ctx, pid, &pc, resCC)
+			citISO := ""
+			if hasCitCountry {
+				citISO = citCC.ISO3
+			}
+			s.updateLegalStayMonths(ctx, pid, &pc, resCC, citISO)
 		}
 
 		// 3. Pending Asylum subsistence stipend + adjudication, plus Visa expiry / grace / overstay deportation.
@@ -154,7 +162,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if repatriated {
 			resCC, hasResCountry = countryByID[pc.ResidenceCountryID]
 			if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
-				resCity, hasResCity, _ = kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
+				if rc, okRC, _ := kernel.BorrowComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); okRC {
+					resCity = rc
+					hasResCity = true
+				}
 			}
 		}
 
@@ -184,29 +195,45 @@ func (s *System) updateTaxResidency(
 	ctx *kernel.TickContext,
 	ent *kernel.Entity,
 	pc *modern.PersonComponent,
-	resCC modern.CountryComponent,
-	resCity modern.CityComponent,
+	resCC *modern.CountryComponent,
+	resCity *modern.CityComponent,
 	hasResCity bool,
-	countryByID map[kernel.EntityID]modern.CountryComponent,
+	countryByID map[kernel.EntityID]*modern.CountryComponent,
 	countryByISO map[string]activeCountryInfo,
 ) {
 	ws := ctx.State
-	counts := make(map[string]int, len(pc.PresenceWindow))
-	for _, iso := range pc.PresenceWindow {
-		counts[iso]++
-	}
-	isos := make([]string, 0, len(counts))
-	for k := range counts {
-		isos = append(isos, k)
-	}
-	slices.Sort(isos)
-
 	rule1ISO := ""
-	bestCount := 0
-	for _, iso := range isos {
-		if counts[iso] >= 6 && counts[iso] > bestCount {
-			rule1ISO = iso
-			bestCount = counts[iso]
+	if n := len(pc.PresenceWindow); n > 0 {
+		first := pc.PresenceWindow[0]
+		allSame := true
+		for _, iso := range pc.PresenceWindow[1:] {
+			if iso != first {
+				allSame = false
+				break
+			}
+		}
+		if allSame {
+			if n >= 6 {
+				rule1ISO = first
+			}
+		} else {
+			counts := make(map[string]int, n)
+			for _, iso := range pc.PresenceWindow {
+				counts[iso]++
+			}
+			isos := make([]string, 0, len(counts))
+			for k := range counts {
+				isos = append(isos, k)
+			}
+			slices.Sort(isos)
+
+			bestCount := 0
+			for _, iso := range isos {
+				if counts[iso] >= 6 && counts[iso] > bestCount {
+					rule1ISO = iso
+					bestCount = counts[iso]
+				}
+			}
 		}
 	}
 
@@ -293,7 +320,7 @@ func (s *System) tieBreakTaxResidencyOECD(
 	reg *kernel.ComponentRegistry,
 	pid kernel.EntityID,
 	pc modern.PersonComponent,
-	countryByID map[kernel.EntityID]modern.CountryComponent,
+	countryByID map[kernel.EntityID]*modern.CountryComponent,
 ) kernel.EntityID {
 	// 1. Permanent Home (occupied IsPrimary property).
 	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelOwns) {
@@ -343,24 +370,21 @@ func (s *System) tieBreakTaxResidencyOECD(
 	return pc.ResidenceCountryID
 }
 
-func (s *System) updateLegalStayMonths(ctx *kernel.TickContext, pid kernel.EntityID, pc *modern.PersonComponent, resCC modern.CountryComponent) {
+func (s *System) updateLegalStayMonths(ctx *kernel.TickContext, pid kernel.EntityID, pc *modern.PersonComponent, resCC *modern.CountryComponent, citISO string) {
 	ws := ctx.State
 	pc.ResidencyMonths++
 	if pc.IrregularOverstayISO3 != "" && strings.EqualFold(pc.IrregularOverstayISO3, resCC.ISO3) {
 		return
-	}
-	citISO := ""
-	if citEnt := ws.Entities.Get(pc.CitizenshipCountryID); citEnt != nil {
-		if citCC, ok, _ := kernel.GetComponent[modern.CountryComponent](citEnt, ctx.Components, modern.CompCountry); ok {
-			citISO = citCC.ISO3
-		}
 	}
 	av := modern.FindActiveVisa(pc.ActiveVisas, resCC.ISO3, ws.Clock.Tick)
 	if av != nil && av.PendingAdjudication {
 		return
 	}
 	isCit := modern.HasCitizenship(*pc, citISO, resCC.ISO3)
-	isBloc, _ := modern.SharesMobilityBloc(modern.EffectiveCitizenships(*pc, citISO), resCC.ISO3)
+	isBloc := false
+	if !isCit {
+		isBloc, _ = modern.SharesMobilityBloc(modern.EffectiveCitizenships(*pc, citISO), resCC.ISO3)
+	}
 	if !isCit && !isBloc && av == nil {
 		return
 	}
@@ -389,10 +413,10 @@ func (s *System) tickAsylumAndVisas(
 	ctx *kernel.TickContext,
 	ent *kernel.Entity,
 	pc *modern.PersonComponent,
-	resCC modern.CountryComponent,
-	resCity modern.CityComponent,
+	resCC *modern.CountryComponent,
+	resCity *modern.CityComponent,
 	hasResCity bool,
-	countryByID map[kernel.EntityID]modern.CountryComponent,
+	countryByID map[kernel.EntityID]*modern.CountryComponent,
 	repatriated *bool,
 ) {
 	ws := ctx.State
@@ -465,14 +489,17 @@ func (s *System) tickAsylumAndVisas(
 		citISO = citCC.ISO3
 	}
 	isCit := modern.HasCitizenship(*pc, citISO, resCC.ISO3)
-	isBloc, _ := modern.SharesMobilityBloc(modern.EffectiveCitizenships(*pc, citISO), resCC.ISO3)
+	isBloc := false
+	if !isCit {
+		isBloc, _ = modern.SharesMobilityBloc(modern.EffectiveCitizenships(*pc, citISO), resCC.ISO3)
+	}
 	av := modern.FindActiveVisa(pc.ActiveVisas, resCC.ISO3, ws.Clock.Tick)
 
 	if !isCit && !isBloc {
 		// Detect raw slice match if FindActiveVisa skipped an exact-tick expiry; consume RenewableLeft when eligible.
 		var expMatch *modern.VisaRecord
 		employed := false
-		if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
+		if car, hasCar, _ := kernel.BorrowComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
 			employed = true
 		}
 		for i := range pc.ActiveVisas {
@@ -530,7 +557,7 @@ func (s *System) repatriatePerson(
 	ctx *kernel.TickContext,
 	ent *kernel.Entity,
 	pc *modern.PersonComponent,
-	countryByID map[kernel.EntityID]modern.CountryComponent,
+	countryByID map[kernel.EntityID]*modern.CountryComponent,
 ) {
 	ws := ctx.State
 	// Sever any active employment tied to old residence country.
@@ -563,7 +590,7 @@ func (s *System) repatriatePerson(
 	}
 }
 
-func (s *System) originCrisisMetrics(ws *kernel.WorldState, originISO3 string, countryByID map[kernel.EntityID]modern.CountryComponent) (stab, sanc float64) {
+func (s *System) originCrisisMetrics(ws *kernel.WorldState, originISO3 string, countryByID map[kernel.EntityID]*modern.CountryComponent) (stab, sanc float64) {
 	stab, sanc = 65.0, 0.0
 	for cid, cc := range countryByID {
 		if strings.EqualFold(cc.ISO3, originISO3) {
@@ -580,10 +607,10 @@ func (s *System) tickLanguages(
 	ctx *kernel.TickContext,
 	ent *kernel.Entity,
 	pc *modern.PersonComponent,
-	resCC modern.CountryComponent,
-	resCity modern.CityComponent,
+	resCC *modern.CountryComponent,
+	resCity *modern.CityComponent,
 	hasResCity bool,
-	countryByID map[kernel.EntityID]modern.CountryComponent,
+	countryByID map[kernel.EntityID]*modern.CountryComponent,
 ) {
 	ws := ctx.State
 	if pc.LanguageFluencies == nil {
@@ -644,7 +671,7 @@ func (s *System) tickLanguages(
 	}
 
 	// In-country residency / workplace / study / WHV immersion.
-	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
+	car, hasCar, _ := kernel.BorrowComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
 	avRes := modern.FindActiveVisa(pc.ActiveVisas, resCC.ISO3, ws.Clock.Tick)
 	workingOrStudying := (hasCar && car.EmployerID != 0 && car.EmployerCountryID == pc.ResidenceCountryID) ||
 		(pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0) ||
@@ -668,19 +695,21 @@ func (s *System) tickLanguages(
 			empLangs = modern.CountryLanguageProfileForISO(empCC.ISO3).PrimaryLangs
 		}
 	}
-	keys := make([]string, 0, len(pc.LanguageFluencies))
-	for k := range pc.LanguageFluencies {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	for _, k := range keys {
-		score := pc.LanguageFluencies[k]
-		if score <= 0 || score >= 95.0 || score >= 85.0 {
+	var keys []string
+	for k, score := range pc.LanguageFluencies {
+		if score <= 0 || score >= 85.0 {
 			continue
 		}
 		if k == pc.ActiveLanguageCourse || matchesAnyLang(k, resLangs) || matchesAnyLang(k, empLangs) {
 			continue
 		}
+		keys = append(keys, k)
+	}
+	if len(keys) > 1 {
+		slices.Sort(keys)
+	}
+	for _, k := range keys {
+		score := pc.LanguageFluencies[k]
 		floor := 0.0
 		if modern.HasB2Achieved(*pc, k) {
 			floor = 35.0
@@ -723,7 +752,7 @@ func (s *System) tickWorkingHoliday(
 	ctx *kernel.TickContext,
 	ent *kernel.Entity,
 	pc *modern.PersonComponent,
-	resCC modern.CountryComponent,
+	resCC *modern.CountryComponent,
 ) {
 	ws := ctx.State
 	av := modern.FindActiveVisa(pc.ActiveVisas, resCC.ISO3, ws.Clock.Tick)
@@ -791,8 +820,8 @@ func (s *System) tickAccompanyingSpouseJobSearch(
 	ctx *kernel.TickContext,
 	ent *kernel.Entity,
 	pc *modern.PersonComponent,
-	resCC modern.CountryComponent,
-	resCity modern.CityComponent,
+	resCC *modern.CountryComponent,
+	resCity *modern.CityComponent,
 	hasResCity bool,
 ) {
 	if pc.SpouseJobSearchMonths <= 0 || !hasResCity {
@@ -898,7 +927,7 @@ func (s *System) tickNomadBurnoutAndGlobalOperator(
 	ctx *kernel.TickContext,
 	ent *kernel.Entity,
 	pc *modern.PersonComponent,
-	resCC modern.CountryComponent,
+	resCC *modern.CountryComponent,
 ) {
 	ws := ctx.State
 	if slices.Contains(pc.RecentMoveTicks, ws.Clock.Tick) {
@@ -938,8 +967,8 @@ func (s *System) tickCrossBorderLDR(ctx *kernel.TickContext, ent *kernel.Entity,
 		return
 	}
 	ws := ctx.State
-	for _, c := range ws.Contracts.ActiveOutflows() {
-		if c.Payer == ent.ID && c.Kind == "ldr_travel" {
+	for _, c := range ws.Contracts.OutflowsForPayer(ent.ID) {
+		if c.Kind == "ldr_travel" {
 			return
 		}
 	}

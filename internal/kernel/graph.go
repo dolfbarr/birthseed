@@ -84,6 +84,15 @@ type RelationGraph struct {
 	byKind   map[string][]RelationID
 	byExpiry map[Tick][]RelationID
 	allIDs   []RelationID
+	rev      uint64
+}
+
+// Revision returns a non-serialized monotonic revision counter bumped on Add, Remove, and RebuildIndexes.
+func (g *RelationGraph) Revision() uint64 {
+	if g == nil {
+		return 0
+	}
+	return g.rev
 }
 
 // NewRelationGraph creates an empty indexed graph.
@@ -123,6 +132,7 @@ func (g *RelationGraph) Add(r Relation) *Relation {
 	cp := r
 	g.Edges[cp.ID] = &cp
 	g.indexEdge(&cp)
+	g.rev++
 	return &cp
 }
 
@@ -139,6 +149,7 @@ func (g *RelationGraph) Remove(id RelationID) {
 	}
 	delete(g.Edges, id)
 	g.unindexEdge(e)
+	g.rev++
 }
 
 // Expire removes all edges whose ExpiresAt > 0 and ExpiresAt <= tick in deterministic ID order.
@@ -162,6 +173,9 @@ func (g *RelationGraph) Expire(tick Tick) {
 // Outgoing returns all edges leaving from (filtered by kind if non-empty) in ascending RelationID order.
 func (g *RelationGraph) Outgoing(from EntityID, kind string) []*Relation {
 	ids := g.outgoing[from]
+	if len(ids) == 0 {
+		return nil
+	}
 	out := make([]*Relation, 0, len(ids))
 	for _, id := range ids {
 		e := g.Edges[id]
@@ -172,9 +186,47 @@ func (g *RelationGraph) Outgoing(from EntityID, kind string) []*Relation {
 	return out
 }
 
+// ForEachOutgoing iterates all edges leaving from matching kind (or all kinds if empty)
+// in ascending RelationID order without allocating a slice. Returning false from fn stops iteration.
+func (g *RelationGraph) ForEachOutgoing(from EntityID, kind string, fn func(*Relation) bool) {
+	ids := g.outgoing[from]
+	if len(ids) == 0 {
+		return
+	}
+	for _, id := range ids {
+		e := g.Edges[id]
+		if e != nil && (kind == "" || e.Kind == kind) {
+			if !fn(e) {
+				return
+			}
+		}
+	}
+}
+
+// HasOutgoingKind reports whether entity from has at least one outgoing edge matching kind
+// without allocating a slice.
+func (g *RelationGraph) HasOutgoingKind(from EntityID, kind string) bool {
+	ids := g.outgoing[from]
+	if len(ids) == 0 {
+		return false
+	}
+	if kind == "" {
+		return true
+	}
+	for _, id := range ids {
+		if e := g.Edges[id]; e != nil && e.Kind == kind {
+			return true
+		}
+	}
+	return false
+}
+
 // Incoming returns all edges entering to (filtered by kind if non-empty) in ascending RelationID order.
 func (g *RelationGraph) Incoming(to EntityID, kind string) []*Relation {
 	ids := g.incoming[to]
+	if len(ids) == 0 {
+		return nil
+	}
 	out := make([]*Relation, 0, len(ids))
 	for _, id := range ids {
 		e := g.Edges[id]
@@ -188,6 +240,9 @@ func (g *RelationGraph) Incoming(to EntityID, kind string) []*Relation {
 // ByKind returns all edges of kind in ascending RelationID order.
 func (g *RelationGraph) ByKind(kind string) []*Relation {
 	ids := g.byKind[kind]
+	if len(ids) == 0 {
+		return nil
+	}
 	out := make([]*Relation, 0, len(ids))
 	for _, id := range ids {
 		if e := g.Edges[id]; e != nil {
@@ -232,6 +287,7 @@ func (g *RelationGraph) RebuildIndexes() {
 		e := g.Edges[id]
 		g.appendEdgeToIndexes(e)
 	}
+	g.rev++
 }
 
 func (g *RelationGraph) indexEdge(e *Relation) {

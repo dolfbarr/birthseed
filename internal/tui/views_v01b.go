@@ -23,9 +23,9 @@ func (m *Model) RenderPeopleWorldView(_ sim.HUDView, width, bodyHeight int, comp
 	subBodyH := maxInt(bodyHeight-1, 8)
 	var content string
 	if m.ActiveTab == TabWorld {
-		content = m.RenderWorldTab(m.Engine.QueryWorld(m.Lang), width, subBodyH, compact)
+		content = m.RenderWorldTab(m.cachedWorld(), width, subBodyH, compact)
 	} else {
-		content = m.RenderSocialTab(m.Engine.QuerySocial(m.Lang), width, subBodyH, compact)
+		content = m.RenderSocialTab(m.cachedSocial(), width, subBodyH, compact)
 	}
 	return subBar + "\n" + content
 }
@@ -36,7 +36,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	ru := m.Lang == "ru"
 	const topY = 4
 
-	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	hud := m.cachedHUD()
 	seedCap := m.defaultSeedCapital()
 	seedText := m.formatMoney(seedCap, hud.CashCurrency)
 	canAffordSeed := hud.CashLocal >= seedCap
@@ -442,7 +442,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	ru := m.Lang == "ru"
 	const topY = 4
 
-	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	hud := m.cachedHUD()
 	isAdult := hud.AgeYears >= 18
 	parentingAge := hud.AgeYears >= 18 && hud.AgeYears <= 58
 	isSandbox := m.IsSandboxMode()

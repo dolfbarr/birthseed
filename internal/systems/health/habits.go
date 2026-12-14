@@ -3,6 +3,7 @@ package health
 import (
 	"fmt"
 	"slices"
+	"strconv"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -44,7 +45,7 @@ func tickHabitsAndYouth(
 	}
 
 	stress := ent.BaseStats[statStress]
-	supportCount := countSupportiveNonUsingContacts(ws, pid)
+	supportCount := -1
 
 	// 1. Stress/bad-company-gated habit initiation (calm, well-adjusted characters do not spontaneously initiate).
 	if pc.AgeYears >= 16 && pc.LegalStatus != modern.LegalStatusIncarcerated &&
@@ -209,6 +210,9 @@ func tickHabitsAndYouth(
 
 			// Skip craving/relapse rolls while strictly inside an active inpatient rehab stay.
 			if !hc.RehabInpatient || hc.RehabUntilTick <= ws.Clock.Tick {
+				if supportCount < 0 {
+					supportCount = countSupportiveNonUsingContacts(ws, pid)
+				}
 				effSupport := supportCount
 				congBW, _, _ := modern.CongregationStressBuffer(modern.ReligionID(pc.ReligionID), modern.ReligiosityLevel(pc.Religiosity))
 				if congBW > 0 && pc.AgeYears >= 18 && !pc.ChronicBurnout && effSupport < 2 {
@@ -262,18 +266,17 @@ func tickHabitsAndYouth(
 		}
 	}
 
-	effID := fmt.Sprintf("habit_eff:%d", pid)
 	if totalEffPen > 0 {
 		_ = ws.Modifiers.Add(kernel.Modifier{
-			ID:       effID,
+			ID:       "habit_eff:" + strconv.FormatUint(uint64(pid), 10),
 			EntityID: pid,
 			Stat:     statEfficiency,
 			Op:       kernel.ModAdd,
 			Value:    -clamp(totalEffPen, 0, 0.45),
 			Source:   kernel.NewTextRef("ui.habits.title", nil),
 		})
-	} else {
-		ws.Modifiers.RemoveByID(effID)
+	} else if ws.Modifiers.HasTarget(pid, statEfficiency) {
+		ws.Modifiers.RemoveByID("habit_eff:" + strconv.FormatUint(uint64(pid), 10))
 	}
 
 	// 3. Youth Truancy & Bad Company Drift (Active Actor Ages 11-17).
@@ -331,36 +334,38 @@ func revertHabitToActive(h *modern.HabitTrackState, tick kernel.Tick) {
 }
 
 func countSupportiveNonUsingContacts(ws *kernel.WorldState, pid kernel.EntityID) int {
-	kinds := []string{
+	kinds := [7]string{
 		kernel.RelParent, kernel.RelSibling, kernel.RelSpouse, kernel.RelCivilPartner,
 		kernel.RelChild, kernel.RelFriend, kernel.RelMentor,
 	}
 	count := 0
 	for _, rk := range kinds {
-		for _, edge := range ws.Graph.Outgoing(pid, rk) {
+		ws.Graph.ForEachOutgoing(pid, rk, func(edge *kernel.Relation) bool {
 			if slices.Contains(edge.Tags, modern.RelTagBadInfluence) {
-				continue
+				return true
 			}
 			other := ws.Entities.Get(edge.OtherEnd(pid))
 			if other == nil || !other.Alive || edge.Strength < 60 {
-				continue
+				return true
 			}
 			count++
-		}
+			return true
+		})
 	}
 	return count
 }
 
 func countBadInfluenceFriends(ws *kernel.WorldState, pid kernel.EntityID) int {
 	n := 0
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelFriend) {
+	ws.Graph.ForEachOutgoing(pid, kernel.RelFriend, func(edge *kernel.Relation) bool {
 		if !slices.Contains(edge.Tags, modern.RelTagBadInfluence) {
-			continue
+			return true
 		}
 		if other := ws.Entities.Get(edge.OtherEnd(pid)); other != nil && other.Alive {
 			n++
 		}
-	}
+		return true
+	})
 	return n
 }
 

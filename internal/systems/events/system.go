@@ -117,8 +117,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if ws.StoryletCooldowns[autoPilotGuardStoryletID] <= ws.Clock.Tick {
 			cashUSD := modern.ComputeLiquidUSD(ws, actor.ID)
 			hasArrears := false
-			for _, c := range ws.Contracts.ActiveOutflows() {
-				if c.Payer == actor.ID && c.ArrearsAmount > 0 {
+			for _, c := range ws.Contracts.OutflowsForPayer(actor.ID) {
+				if c.ArrearsAmount > 0 {
 					hasArrears = true
 					break
 				}

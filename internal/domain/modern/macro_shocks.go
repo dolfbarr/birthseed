@@ -21,9 +21,9 @@ func FindMacroRegime(ws *kernel.WorldState, reg *kernel.ComponentRegistry) (*ker
 	if ws == nil || reg == nil {
 		return nil, MacroRegimeComponent{}, false
 	}
-	for _, pid := range ws.Entities.ByKind(kernel.KindPool) {
+	for _, pid := range ws.Entities.ByDef(MacroRegimePoolDefID) {
 		ent := ws.Entities.Get(pid)
-		if ent == nil || !ent.Alive || ent.DefID != MacroRegimePoolDefID {
+		if ent == nil || !ent.Alive {
 			continue
 		}
 		mr, ok, err := kernel.GetComponent[MacroRegimeComponent](ent, reg, CompMacroRegime)

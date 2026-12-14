@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"strconv"
 	"strings"
 
 	"worldline/internal/domain/modern"
@@ -37,39 +36,9 @@ func (e *Engine) registerRetirementCommands() {
 	e.RegisterCommand(CmdWithdrawRetirement, &withdrawRetirementHandler{eng: e})
 }
 
-func shouldReconcilePreV0162(ver string) bool {
-	ver = strings.TrimPrefix(strings.TrimSpace(ver), "v")
-	if ver == "" {
-		return true
-	}
-	parts := strings.Split(ver, ".")
-	if len(parts) < 2 {
-		return true
-	}
-	maj, errMaj := strconv.Atoi(parts[0])
-	min, errMin := strconv.Atoi(parts[1])
-	if errMaj != nil || errMin != nil {
-		return true
-	}
-	if maj != 0 {
-		return false
-	}
-	if min < 16 {
-		return true
-	}
-	if min > 16 || len(parts) < 3 {
-		return min == 16
-	}
-	patch, errPat := strconv.Atoi(parts[2])
-	if errPat != nil {
-		return true
-	}
-	return patch < 2
-}
-
 // reconcilePensionsOnLoad hydrates country & SimLOD pension fields and backfills RetiredAtAge on pre-v0.16.2 saves.
 func (e *Engine) reconcilePensionsOnLoad(simVersion string) {
-	if e == nil || e.State == nil || e.Components == nil || !shouldReconcilePreV0162(simVersion) {
+	if e == nil || e.State == nil || e.Components == nil || !kernel.SemVerLess(simVersion, "0.16.2") {
 		return
 	}
 	ws := e.State

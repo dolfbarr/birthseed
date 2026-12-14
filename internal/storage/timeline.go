@@ -66,6 +66,7 @@ type asyncKeyframeJob struct {
 	tick       kernel.Tick
 	seqNo      uint64
 	raw        []byte
+	flushAck   chan struct{}
 }
 
 // TimelineStore manages branching timelines, keyframes, command logs, chronicle archives,
@@ -159,6 +160,10 @@ func (s *TimelineStore) SchemaVersion(ctx context.Context) (int, error) {
 func (s *TimelineStore) keyframeWorker(workerCtx context.Context) {
 	defer s.wg.Done()
 	for job := range s.kfCh {
+		if job.flushAck != nil {
+			close(job.flushAck)
+			continue
+		}
 		if err := s.SaveKeyframeSync(workerCtx, job.timelineID, job.tick, job.seqNo, job.raw); err != nil {
 			s.kfErrMu.Lock()
 			s.kfLastErr = err
@@ -169,8 +174,19 @@ func (s *TimelineStore) keyframeWorker(workerCtx context.Context) {
 
 // FlushAsyncKeyframes blocks until all queued background keyframes are persisted and returns any async error.
 func (s *TimelineStore) FlushAsyncKeyframes() error {
-	// Wait until channel drains by submitting a sync check via Close/Wait or spinning only in tests;
-	// for clean shutdown Close() closes kfCh and waits on wg.
+	s.closeMu.Lock()
+	if s.closed {
+		s.closeMu.Unlock()
+		s.wg.Wait()
+		s.kfErrMu.Lock()
+		defer s.kfErrMu.Unlock()
+		return s.kfLastErr
+	}
+	ack := make(chan struct{})
+	s.kfCh <- asyncKeyframeJob{flushAck: ack}
+	s.closeMu.Unlock()
+
+	<-ack
 	s.kfErrMu.Lock()
 	defer s.kfErrMu.Unlock()
 	return s.kfLastErr
@@ -375,22 +391,14 @@ func (s *TimelineStore) SaveKeyframeAsync(timelineID string, tick kernel.Tick, s
 	s.closeMu.Unlock()
 }
 
-// GetTimeline returns metadata for timeline id.
-func (s *TimelineStore) GetTimeline(ctx context.Context, id string) (TimelineMeta, error) {
+func scanTimelineMeta(scan func(dest ...any) error) (TimelineMeta, error) {
 	var (
 		m                                                   TimelineMeta
 		parent                                              sql.NullString
 		forkTick, forkSeq, forkChron, seed, hTick, hSeq, hC int64
 		packsJSON                                           string
 	)
-	err := s.reader.QueryRowContext(ctx,
-		`SELECT id, name, parent_id, fork_tick, fork_seq, fork_chron_seq, seed, pack_sim_hash, packs_json, head_tick, head_seq, head_chron_seq, created_at
-		 FROM timelines WHERE id = ?;`, id,
-	).Scan(&m.ID, &m.Name, &parent, &forkTick, &forkSeq, &forkChron, &seed, &m.PackSimHash, &packsJSON, &hTick, &hSeq, &hC, &m.CreatedAt)
-	if errors.Is(err, sql.ErrNoRows) {
-		return TimelineMeta{}, fmt.Errorf("%w: %s", ErrTimelineNotFound, id)
-	}
-	if err != nil {
+	if err := scan(&m.ID, &m.Name, &parent, &forkTick, &forkSeq, &forkChron, &seed, &m.PackSimHash, &packsJSON, &hTick, &hSeq, &hC, &m.CreatedAt); err != nil {
 		return TimelineMeta{}, err
 	}
 	if parent.Valid {
@@ -409,32 +417,43 @@ func (s *TimelineStore) GetTimeline(ctx context.Context, id string) (TimelineMet
 	return m, nil
 }
 
+// GetTimeline returns metadata for timeline id.
+func (s *TimelineStore) GetTimeline(ctx context.Context, id string) (TimelineMeta, error) {
+	row := s.reader.QueryRowContext(ctx,
+		`SELECT id, name, parent_id, fork_tick, fork_seq, fork_chron_seq, seed, pack_sim_hash, packs_json, head_tick, head_seq, head_chron_seq, created_at
+		 FROM timelines WHERE id = ?;`, id,
+	)
+	m, err := scanTimelineMeta(row.Scan)
+	if errors.Is(err, sql.ErrNoRows) {
+		return TimelineMeta{}, fmt.Errorf("%w: %s", ErrTimelineNotFound, id)
+	}
+	if err != nil {
+		return TimelineMeta{}, err
+	}
+	return m, nil
+}
+
 // ListTimelines returns all timelines sorted by created_at ASC, id ASC.
 func (s *TimelineStore) ListTimelines(ctx context.Context) ([]TimelineMeta, error) {
-	rows, err := s.reader.QueryContext(ctx, `SELECT id FROM timelines ORDER BY created_at ASC, id ASC;`)
+	rows, err := s.reader.QueryContext(ctx,
+		`SELECT id, name, parent_id, fork_tick, fork_seq, fork_chron_seq, seed, pack_sim_hash, packs_json, head_tick, head_seq, head_chron_seq, created_at
+		 FROM timelines ORDER BY created_at ASC, id ASC;`,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
 
-	var ids []string
+	var out []TimelineMeta
 	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	out := make([]TimelineMeta, 0, len(ids))
-	for _, id := range ids {
-		m, err := s.GetTimeline(ctx, id)
+		m, err := scanTimelineMeta(rows.Scan)
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, m)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -475,15 +494,13 @@ LIMIT 1;`
 	return raw, kernel.Tick(tVal), uint64(sVal), nil // #nosec G115 -- non-negative seq
 }
 
-// LoadCommandsAfter returns every command strictly after afterSeq along the full recursive lineage,
-// validating expectedPackSimHash if non-empty.
+// LoadCommandsAfter returns every command strictly after afterSeq along the full recursive lineage.
+// When zero commands remain after afterSeq (e.g., keyframe-aligned continuation across pack upgrades),
+// LoadCommandsAfter succeeds even if PackSimHash changed; otherwise a mismatched hash returns ErrPackHashMismatch.
 func (s *TimelineStore) LoadCommandsAfter(ctx context.Context, timelineID string, afterSeq uint64, expectedPackSimHash string) ([]kernel.CommandEnvelope, error) {
 	meta, err := s.GetTimeline(ctx, timelineID)
 	if err != nil {
 		return nil, err
-	}
-	if expectedPackSimHash != "" && meta.PackSimHash != expectedPackSimHash {
-		return nil, fmt.Errorf("%w: timeline=%s current=%s", ErrPackHashMismatch, meta.PackSimHash, expectedPackSimHash)
 	}
 
 	const query = `
@@ -525,7 +542,13 @@ ORDER BY cl.seq_no ASC;`
 			Payload:    json.RawMessage(payload),
 		})
 	}
-	return cmds, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(cmds) > 0 && expectedPackSimHash != "" && meta.PackSimHash != expectedPackSimHash {
+		return nil, fmt.Errorf("%w: timeline=%s current=%s", ErrPackHashMismatch, meta.PackSimHash, expectedPackSimHash)
+	}
+	return cmds, nil
 }
 
 // QueryChronicle returns exact non-leaking chronicle history along the full recursive lineage
@@ -548,6 +571,11 @@ func (s *TimelineStore) queryChronicle(ctx context.Context, timelineID string, a
 		actorClause = "\n  AND (ca.actor_id = ? OR ca.actor_id = 0)"
 		args = append(args, int64(*actorID)) // #nosec G115 -- entity id fits int64
 	}
+	orderClause := "ORDER BY ca.entry_seq ASC;"
+	if limit > 0 {
+		orderClause = "ORDER BY ca.entry_seq DESC LIMIT ?;"
+		args = append(args, limit)
+	}
 	query := `
 WITH RECURSIVE lineage(id, min_cseq, max_cseq) AS (
 	SELECT id, fork_chron_seq, head_chron_seq FROM timelines WHERE id = ?
@@ -561,7 +589,7 @@ SELECT ca.tick, ca.entry_seq, ca.actor_id, ca.category, ca.text_json, ca.cause_j
 FROM chronicle_archive ca
 JOIN lineage l ON ca.timeline_id = l.id
 WHERE ca.entry_seq > l.min_cseq AND ca.entry_seq <= l.max_cseq` + actorClause + `
-ORDER BY ca.entry_seq ASC;`
+` + orderClause
 
 	rows, err := s.reader.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -604,8 +632,8 @@ ORDER BY ca.entry_seq ASC;`
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	if limit > 0 && len(out) > limit {
-		out = out[len(out)-limit:]
+	if limit > 0 {
+		slices.Reverse(out)
 	}
 	return out, nil
 }
@@ -718,6 +746,16 @@ func (s *TimelineStore) beginImmediate(ctx context.Context) (*sql.Tx, error) {
 	// Ensure write lock acquisition upfront by executing a no-op write-intent pragma/check is avoided
 	// because modernc.org/sqlite serializes via SetMaxOpenConns(1) + busy_timeout=5000.
 	return tx, nil
+}
+
+// CompressGzip compresses raw bytes with gzip.BestSpeed.
+func CompressGzip(raw []byte) ([]byte, error) {
+	return compressGzip(raw)
+}
+
+// DecompressGzip decompresses gzip-encoded bytes.
+func DecompressGzip(gz []byte) ([]byte, error) {
+	return decompressGzip(gz)
 }
 
 func compressGzip(raw []byte) ([]byte, error) {

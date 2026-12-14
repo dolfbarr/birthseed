@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/binary"
 	"flag"
@@ -16,6 +17,7 @@ import (
 	"worldline/internal/config"
 	"worldline/internal/kernel"
 	"worldline/internal/sim"
+	"worldline/internal/storage"
 	"worldline/internal/tui"
 )
 
@@ -38,6 +40,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	configPath := fs.String("config", "", "path to persistent config.yaml (default ~/.config/worldline/config.yaml)")
 	noConfig := fs.Bool("no-config", false, "ignore disk config.yaml and disable saving settings")
 	logFile := fs.String("log-file", "", "debug run log path (default ~/.local/share/worldline/logs/latest.log; pass 'off' to disable)")
+	dataDirFlag := fs.String("data-dir", "", "persistent SQLite state directory (default ~/.local/share/worldline; pass 'off' to disable)")
 	headlessTicks := fs.Int64("headless-sim", 0, "run headless simulation for N atomic ticks and print summary")
 	simBatch := fs.Int("sim-batch", 0, "run multi-seed batch simulation across N seeds")
 	batchTicks := fs.Int64("ticks", 120, "ticks per seed when --sim-batch is set")
@@ -76,6 +79,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	cfg := config.Default()
 	resolvedConfigPath := ""
 	configWarning := ""
+	configReadOnly := false
 	shouldLoadDisk := (!*noConfig) && (!isHeadless || explicit["config"])
 	if shouldLoadDisk {
 		resolvedConfigPath = strings.TrimSpace(*configPath)
@@ -84,11 +88,20 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		}
 		loaded, status, lErr := config.Load(resolvedConfigPath)
 		cfg = loaded
-		if status == config.LoadCorrupt && lErr != nil {
-			configWarning = fmt.Sprintf("Config %s invalid (%v); using defaults.", resolvedConfigPath, lErr)
-			if isHeadless {
-				_, _ = fmt.Fprintf(out, "warning: %s\n", configWarning)
+		switch status {
+		case config.LoadCorrupt:
+			if lErr != nil {
+				configWarning = fmt.Sprintf("Config %s invalid (%v); using defaults.", resolvedConfigPath, lErr)
 			}
+		case config.LoadNewerSchema:
+			configReadOnly = true
+			if lErr != nil {
+				configWarning = fmt.Sprintf("Config %s uses newer schema (%v); read-only safe defaults active.", resolvedConfigPath, lErr)
+			}
+		case config.LoadOK, config.LoadMissing:
+		}
+		if configWarning != "" && isHeadless {
+			_, _ = fmt.Fprintf(out, "warning: %s\n", configWarning)
 		}
 	}
 
@@ -176,8 +189,39 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		}
 	}
 
+	var timelineStore *storage.TimelineStore
+	resolvedDataDir := strings.TrimSpace(*dataDirFlag)
+	switch resolvedDataDir {
+	case "off":
+		resolvedDataDir = ""
+	case "", "default":
+		if launcher == nil {
+			resolvedDataDir = sim.DefaultDataDir()
+		} else {
+			resolvedDataDir = ""
+		}
+	}
+	if resolvedDataDir != "" {
+		st, sErr := storage.OpenTimelineStore(context.Background(), resolvedDataDir)
+		if sErr != nil {
+			if explicit["data-dir"] {
+				_, _ = fmt.Fprintf(out, "data-dir open error: %v\n", sErr)
+				return 1
+			}
+			if configWarning == "" {
+				configWarning = fmt.Sprintf("SQLite persistence disabled (%v)", sErr)
+			}
+		} else {
+			timelineStore = st
+			defer func() { _ = st.Close() }()
+			if runLog != nil {
+				runLog.Logf("DATA", "data_dir=%s", resolvedDataDir)
+			}
+		}
+	}
+
 	saveConfigPath := resolvedConfigPath
-	if *noConfig {
+	if *noConfig || configReadOnly {
 		saveConfigPath = ""
 	}
 	model := tui.NewModel(eng, tui.Options{
@@ -186,6 +230,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		NerdFonts:              cfg.NerdFonts,
 		LogPath:                resolvedLogPath,
 		RunLog:                 runLog,
+		TimelineStore:          timelineStore,
 		StartOnFork:            true,
 		Seed:                   effectiveSeed,
 		ConfigPath:             saveConfigPath,

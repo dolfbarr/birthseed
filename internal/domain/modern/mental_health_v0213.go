@@ -47,15 +47,25 @@ func HasAnyMentalHealthCondition(hc *HealthComponent) bool {
 	return false
 }
 
+var activeMentalHealthOrder = [5]string{
+	MHKindChronicBurnout,
+	MHKindDepression,
+	MHKindAnxiety,
+	MHKindPTSDGrief,
+	MHKindLegacy,
+}
+
 // ActiveMentalHealthConditions returns active mental health conditions sorted in canonical deterministic order.
 func ActiveMentalHealthConditions(hc *HealthComponent) []ChronicCondition {
-	if hc == nil {
+	if hc == nil || len(hc.Chronics) == 0 {
 		return nil
 	}
-	order := append(AllGranularMentalHealthKinds(), MHKindLegacy)
-	out := make([]ChronicCondition, 0, 4)
-	for _, k := range order {
+	var out []ChronicCondition
+	for _, k := range activeMentalHealthOrder {
 		if c, ok := HasChronic(hc, k); ok {
+			if out == nil {
+				out = make([]ChronicCondition, 0, 4)
+			}
 			out = append(out, c)
 		}
 	}

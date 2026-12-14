@@ -25,8 +25,8 @@ type RunLogger struct {
 	loggedDeath bool
 }
 
-// DefaultRunLogPath returns the standard XDG user log path (~/.local/share/worldline/logs/latest.log).
-func DefaultRunLogPath() string {
+// DefaultDataDir returns the standard XDG user data directory (~/.local/share/worldline).
+func DefaultDataDir() string {
 	base := os.Getenv("XDG_DATA_HOME")
 	if base == "" {
 		if home, err := os.UserHomeDir(); err == nil && home != "" {
@@ -35,7 +35,12 @@ func DefaultRunLogPath() string {
 			base = "."
 		}
 	}
-	return filepath.Join(base, "worldline", "logs", "latest.log")
+	return filepath.Join(base, "worldline")
+}
+
+// DefaultRunLogPath returns the standard XDG user log path (~/.local/share/worldline/logs/latest.log).
+func DefaultRunLogPath() string {
+	return filepath.Join(DefaultDataDir(), "logs", "latest.log")
 }
 
 // OpenRunLogger opens or truncates path (creating parent directories with 0750 perms)

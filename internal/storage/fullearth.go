@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"sync"
 )
 
 type seedCountry struct {
@@ -199,9 +200,53 @@ func DefaultAttributions() []DataAttribution {
 	return attrs
 }
 
+var (
+	fullEarthOnce         sync.Once
+	fullEarthCountries    []WorldCountryRecord
+	fullEarthCities       []WorldCityRecord
+	fullEarthHist         []HistoricalSeriesPoint
+	fullEarthAttrs        []DataAttribution
+	fullEarthCountryByISO map[string]WorldCountryRecord
+	fullEarthCityByID     map[string]WorldCityRecord
+)
+
+func initFullEarthDataset() {
+	fullEarthOnce.Do(func() {
+		fullEarthCountries, fullEarthCities, fullEarthHist, fullEarthAttrs = buildFullEarthDataset()
+		fullEarthCountryByISO = make(map[string]WorldCountryRecord, len(fullEarthCountries))
+		for _, c := range fullEarthCountries {
+			fullEarthCountryByISO[c.ISO3] = c
+		}
+		fullEarthCityByID = make(map[string]WorldCityRecord, len(fullEarthCities))
+		for _, ci := range fullEarthCities {
+			fullEarthCityByID[ci.ID] = ci
+		}
+	})
+}
+
 // DefaultFullEarthDataset generates the calibrated 186-country, 1,116-city deterministic offline dataset
 // anchored to World Bank / UN WPP 2024 / BIS / OWID / GeoNames 2026 baselines (including exact parity for the 6 core active economies).
+// Returns cloned slices so callers may safely mutate returned records without affecting cached state.
 func DefaultFullEarthDataset() ([]WorldCountryRecord, []WorldCityRecord, []HistoricalSeriesPoint, []DataAttribution) {
+	initFullEarthDataset()
+	return slices.Clone(fullEarthCountries), slices.Clone(fullEarthCities), slices.Clone(fullEarthHist), slices.Clone(fullEarthAttrs)
+}
+
+// DefaultFullEarthDatasetRef returns immutable read-only slices and prebuilt lookup indices
+// cached once per process. Callers MUST NOT mutate the returned slices or maps.
+func DefaultFullEarthDatasetRef() (
+	[]WorldCountryRecord,
+	[]WorldCityRecord,
+	[]HistoricalSeriesPoint,
+	[]DataAttribution,
+	map[string]WorldCountryRecord,
+	map[string]WorldCityRecord,
+) {
+	initFullEarthDataset()
+	return fullEarthCountries, fullEarthCities, fullEarthHist, fullEarthAttrs, fullEarthCountryByISO, fullEarthCityByID
+}
+
+func buildFullEarthDataset() ([]WorldCountryRecord, []WorldCityRecord, []HistoricalSeriesPoint, []DataAttribution) {
 	anchors := curatedAnchorCountries()
 	ext := extendedSovereignISO3()
 

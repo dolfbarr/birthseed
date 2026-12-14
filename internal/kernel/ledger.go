@@ -355,6 +355,17 @@ func (l *ResourceLedger) PayWithAutoFX(
 	if l.Balance(payer, contractCcy) >= amount {
 		return l.Transfer(tick, payer, payee, contractCcy, amount, category, false)
 	}
+	acc := l.Accounts[payer]
+	if len(acc) == 0 {
+		return ErrInsufficientFunds
+	}
+	if len(acc) == 1 {
+		for ccy, bal := range acc {
+			if ccy == contractCcy || bal <= 0 {
+				return ErrInsufficientFunds
+			}
+		}
+	}
 
 	// Build deterministic candidate currency list.
 	candidates := l.orderedCurrencies(payer, contractCcy, residenceCcy)
@@ -408,7 +419,7 @@ func (l *ResourceLedger) PayWithAutoFX(
 	}
 
 	if remainingDeficit > 0 {
-		return fmt.Errorf("%w: auto-fx short by %d %s on entity %d", ErrInsufficientFunds, remainingDeficit, contractCcy, payer)
+		return ErrInsufficientFunds
 	}
 
 	// Execute planned swaps sequentially, then pay exact contract amount.
@@ -421,24 +432,43 @@ func (l *ResourceLedger) PayWithAutoFX(
 }
 
 func (l *ResourceLedger) orderedCurrencies(actor EntityID, contractCcy, residenceCcy ResourceID) []ResourceID {
-	seen := map[ResourceID]bool{contractCcy: true}
-	var order []ResourceID
-	for _, pref := range []ResourceID{residenceCcy, ReserveCurrency} {
-		if pref != "" && !seen[pref] {
-			seen[pref] = true
-			order = append(order, pref)
+	var order [2]ResourceID
+	nOrder := 0
+	hasPref := func(ccy ResourceID) bool {
+		if ccy == contractCcy {
+			return true
 		}
-	}
-	var rest []ResourceID
-	if acc, ok := l.Accounts[actor]; ok {
-		for ccy := range acc {
-			if !seen[ccy] {
-				rest = append(rest, ccy)
+		for i := 0; i < nOrder; i++ {
+			if order[i] == ccy {
+				return true
 			}
 		}
+		return false
 	}
-	slices.Sort(rest)
-	return append(order, rest...)
+	if residenceCcy != "" && !hasPref(residenceCcy) {
+		order[nOrder] = residenceCcy
+		nOrder++
+	}
+	if !hasPref(ReserveCurrency) {
+		order[nOrder] = ReserveCurrency
+		nOrder++
+	}
+	acc, ok := l.Accounts[actor]
+	if !ok || len(acc) == 0 {
+		return slices.Clone(order[:nOrder])
+	}
+	var rest []ResourceID
+	for ccy := range acc {
+		if !hasPref(ccy) {
+			rest = append(rest, ccy)
+		}
+	}
+	if len(rest) > 1 {
+		slices.Sort(rest)
+	}
+	out := make([]ResourceID, 0, nOrder+len(rest))
+	out = append(out, order[:nOrder]...)
+	return append(out, rest...)
 }
 
 // Redenominate atomically divides all balances, totals, and FX rate of ccy by factor (e.g. 1000)
@@ -511,24 +541,75 @@ func (l *ResourceLedger) Redenominate(ccy ResourceID, factor int64) error {
 
 // VerifyConservation asserts sum(all entity balances) == TotalMinted - TotalBurned for every resource.
 func (l *ResourceLedger) VerifyConservation() error {
-	sums := make(map[ResourceID]Amount)
-	entityIDs := make([]EntityID, 0, len(l.Accounts))
-	for id := range l.Accounts {
-		entityIDs = append(entityIDs, id)
-	}
-	slices.Sort(entityIDs)
-
-	seen := make(map[ResourceID]struct{})
-	for _, id := range entityIDs {
-		acc := l.Accounts[id]
+	sums := make(map[ResourceID]Amount, len(l.TotalMinted)+len(l.TotalBurned)+2)
+	needsCanonical := false
+	for _, acc := range l.Accounts {
 		for r, bal := range acc {
-			seen[r] = struct{}{}
+			if bal == 0 {
+				continue
+			}
 			next, err := SafeAdd(sums[r], bal)
 			if err != nil {
-				return fmt.Errorf("conservation sum overflow for %s: %w", r, err)
+				needsCanonical = true
+				break
 			}
 			sums[r] = next
 		}
+		if needsCanonical {
+			break
+		}
+	}
+	if needsCanonical {
+		// Fall back to canonical EntityID ordering only if partial sums overflow/underflow in arbitrary map order.
+		sums = make(map[ResourceID]Amount, len(l.TotalMinted)+2)
+		entityIDs := make([]EntityID, 0, len(l.Accounts))
+		for id := range l.Accounts {
+			entityIDs = append(entityIDs, id)
+		}
+		slices.Sort(entityIDs)
+		for _, id := range entityIDs {
+			for r, bal := range l.Accounts[id] {
+				next, err := SafeAdd(sums[r], bal)
+				if err != nil {
+					return fmt.Errorf("conservation sum overflow for %s: %w", r, err)
+				}
+				sums[r] = next
+			}
+		}
+	}
+	for r, mintAmt := range l.TotalMinted {
+		expected, err := SafeSub(mintAmt, l.TotalBurned[r])
+		if err != nil || sums[r] != expected {
+			return l.verifyConservationCanonical(sums)
+		}
+	}
+	for r, burnAmt := range l.TotalBurned {
+		if _, ok := l.TotalMinted[r]; ok {
+			continue
+		}
+		expected, err := SafeSub(0, burnAmt)
+		if err != nil || sums[r] != expected {
+			return l.verifyConservationCanonical(sums)
+		}
+	}
+	for r, sumAmt := range sums {
+		if _, ok := l.TotalMinted[r]; ok {
+			continue
+		}
+		if _, ok := l.TotalBurned[r]; ok {
+			continue
+		}
+		if sumAmt != 0 {
+			return l.verifyConservationCanonical(sums)
+		}
+	}
+	return nil
+}
+
+func (l *ResourceLedger) verifyConservationCanonical(sums map[ResourceID]Amount) error {
+	seen := make(map[ResourceID]struct{}, len(sums)+len(l.TotalMinted)+len(l.TotalBurned))
+	for r := range sums {
+		seen[r] = struct{}{}
 	}
 	for r := range l.TotalMinted {
 		seen[r] = struct{}{}
@@ -536,13 +617,11 @@ func (l *ResourceLedger) VerifyConservation() error {
 	for r := range l.TotalBurned {
 		seen[r] = struct{}{}
 	}
-
 	resIDs := make([]ResourceID, 0, len(seen))
 	for r := range seen {
 		resIDs = append(resIDs, r)
 	}
 	slices.Sort(resIDs)
-
 	for _, r := range resIDs {
 		expected, err := SafeSub(l.TotalMinted[r], l.TotalBurned[r])
 		if err != nil {
@@ -560,10 +639,18 @@ func (l *ResourceLedger) appendRecent(e LedgerEntry) {
 	if l.MaxRecent <= 0 {
 		return
 	}
-	l.Recent = append(l.Recent, e)
-	if len(l.Recent) > l.MaxRecent {
-		l.Recent = l.Recent[len(l.Recent)-l.MaxRecent:]
+	if len(l.Recent) < l.MaxRecent {
+		l.Recent = append(l.Recent, e)
+		return
 	}
+	if len(l.Recent) > l.MaxRecent {
+		copy(l.Recent, l.Recent[len(l.Recent)-l.MaxRecent+1:])
+		l.Recent[l.MaxRecent-1] = e
+		l.Recent = l.Recent[:l.MaxRecent]
+		return
+	}
+	copy(l.Recent, l.Recent[1:])
+	l.Recent[l.MaxRecent-1] = e
 }
 
 type accountJSON struct {

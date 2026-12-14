@@ -73,6 +73,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			return err
 		}
 		livingPersons := countLivingPersons(ws)
+		familyOfActive := collectActiveFamilyIDs(ws)
+		var firstFirmByCity map[kernel.EntityID]cityFirmSeed
 		for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
 			if pid == ws.ActiveActorID {
 				continue
@@ -81,14 +83,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if ent == nil || !ent.Alive {
 				continue
 			}
-			pc, hasPC, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
-			if err != nil || !hasPC || pc.AgeYears < 18 {
+			pcPtr, hasPC, err := kernel.BorrowComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+			if err != nil || !hasPC || pcPtr.AgeYears < 18 {
 				continue
 			}
-			if !pc.IsPeer && !s.isFamilyOfActive(ws, pid) {
+			if !pcPtr.IsPeer && !familyOfActive[pid] {
 				continue
 			}
-			if err := s.runSimpleActorPolicy(ctx, ent, pc, &livingPersons); err != nil {
+			if firstFirmByCity == nil {
+				firstFirmByCity = indexFirstFirmByCity(ws, ctx.Components)
+			}
+			if err := s.runSimpleActorPolicy(ctx, ent, *pcPtr, &livingPersons, firstFirmByCity); err != nil {
 				return err
 			}
 		}
@@ -96,28 +101,66 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	return nil
 }
 
-func (*System) isFamilyOfActive(ws *kernel.WorldState, pid kernel.EntityID) bool {
-	if ws.ActiveActorID == 0 || pid == 0 || pid == ws.ActiveActorID {
-		return false
-	}
-	for _, k := range modern.AllKinRelKinds() {
-		if len(ws.Graph.FindBetween(ws.ActiveActorID, pid, k)) > 0 || len(ws.Graph.FindBetween(pid, ws.ActiveActorID, k)) > 0 {
-			return true
+type cityFirmSeed struct {
+	id       kernel.EntityID
+	sectorID string
+}
+
+func indexFirstFirmByCity(ws *kernel.WorldState, reg *kernel.ComponentRegistry) map[kernel.EntityID]cityFirmSeed {
+	fids := ws.Entities.ByKind(kernel.KindFirm)
+	out := make(map[kernel.EntityID]cityFirmSeed, min(len(fids), 128))
+	for _, fid := range fids {
+		fEnt := ws.Entities.Get(fid)
+		if fEnt == nil || !fEnt.Alive {
+			continue
 		}
-	}
-	if len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelSpouse)) > 0 ||
-		len(ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelCivilPartner)) > 0 {
-		return true
-	}
-	for _, eid := range ws.Graph.FindBetween(ws.ActiveActorID, pid, kernel.RelPartner) {
-		if rel := ws.Graph.Get(eid); rel != nil {
-			st := modern.RelationStage(rel)
-			if st == modern.StageCohabiting || st == modern.StageCohabitingCommon || st == modern.StageEngaged {
-				return true
+		if fc, hasF, _ := kernel.BorrowComponent[modern.FirmComponent](fEnt, reg, modern.CompFirm); hasF && fc.CityID != 0 {
+			if _, exists := out[fc.CityID]; !exists {
+				out[fc.CityID] = cityFirmSeed{id: fid, sectorID: fc.SectorID}
 			}
 		}
 	}
-	return false
+	return out
+}
+
+func collectActiveFamilyIDs(ws *kernel.WorldState) map[kernel.EntityID]bool {
+	aid := ws.ActiveActorID
+	if aid == 0 || ws.Graph == nil {
+		return nil
+	}
+	fam := make(map[kernel.EntityID]bool, 16)
+	for _, k := range modern.AllKinRelKinds() {
+		ws.Graph.ForEachOutgoing(aid, k, func(edge *kernel.Relation) bool {
+			if edge.To != aid {
+				fam[edge.To] = true
+			}
+			return true
+		})
+		for _, edge := range ws.Graph.Incoming(aid, k) {
+			if edge.From != aid {
+				fam[edge.From] = true
+			}
+		}
+	}
+	for _, k := range [2]string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		ws.Graph.ForEachOutgoing(aid, k, func(edge *kernel.Relation) bool {
+			if edge.To != aid {
+				fam[edge.To] = true
+			}
+			return true
+		})
+	}
+	ws.Graph.ForEachOutgoing(aid, kernel.RelPartner, func(edge *kernel.Relation) bool {
+		if edge.To == aid {
+			return true
+		}
+		st := modern.RelationStage(edge)
+		if st == modern.StageCohabiting || st == modern.StageCohabitingCommon || st == modern.StageEngaged {
+			fam[edge.To] = true
+		}
+		return true
+	})
+	return fam
 }
 
 func (*System) tickRelationships(ctx *kernel.TickContext) {
@@ -277,7 +320,7 @@ func (*System) checkMilestones(ctx *kernel.TickContext) error {
 
 // runSimpleActorPolicy executes a compact deterministic autonomous policy for cohort peers
 // and grown children: employment, lifestyle discipline, education growth, and SFC savings/investing.
-func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entity, pc modern.PersonComponent, livingPersons *int) error {
+func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entity, pc modern.PersonComponent, livingPersons *int, firstFirmByCity map[kernel.EntityID]cityFirmSeed) error {
 	ws := ctx.State
 	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
 	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
@@ -304,15 +347,7 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 	// 2. Employment search if unemployed (skipping retirees and extreme_poverty homemakers).
 	car, _, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
 	if car.EmployerID == 0 && !pc.Retired && pc.FamilyWealthClass != modern.FamilyClassExtremePoverty {
-		for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
-			fEnt := ws.Entities.Get(fid)
-			if fEnt == nil || !fEnt.Alive {
-				continue
-			}
-			fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm)
-			if !hasF || fc.CityID != pc.ResidenceCityID {
-				continue
-			}
+		if seed, ok := firstFirmByCity[pc.ResidenceCityID]; ok {
 			salMult := 0.95
 			if ambitious {
 				salMult = 1.25
@@ -322,13 +357,13 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 			if sal < 100 {
 				sal = 100
 			}
-			ws.Graph.Add(kernel.Relation{From: ent.ID, To: fid, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
+			ws.Graph.Add(kernel.Relation{From: ent.ID, To: seed.id, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
 			car = modern.CareerComponent{
-				EmployerID:        fid,
+				EmployerID:        seed.id,
 				EmployerCityID:    pc.ResidenceCityID,
 				EmployerCountryID: pc.ResidenceCountryID,
-				CareerDefID:       modern.DefaultCareerIDForSector(fc.SectorID),
-				SectorID:          fc.SectorID,
+				CareerDefID:       modern.DefaultCareerIDForSector(seed.sectorID),
+				SectorID:          seed.sectorID,
 				RemoteTier:        modern.RemoteOnsite,
 				Currency:          cc.Currency,
 				MonthlySalary:     sal,
@@ -339,7 +374,6 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, car); err != nil {
 				return err
 			}
-			break
 		}
 	}
 

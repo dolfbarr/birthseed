@@ -181,7 +181,7 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if m.ShowJobSearchModal {
-		ch := m.Engine.QueryCharacter(m.Lang)
+		ch := m.cachedCharacter()
 		m.CareerCursor = clampInt(m.CareerCursor+delta, 0, maxInt(len(ch.Careers)-1, 0))
 		return m, nil
 	}
@@ -333,11 +333,11 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 	case TabDesk:
 		m.JournalScroll = maxInt(m.JournalScroll+delta*2, 0)
 	case TabCareer:
-		ch := m.Engine.QueryCharacter(m.Lang)
+		ch := m.cachedCharacter()
 		m.CareerCursor = clampInt(m.CareerCursor+delta, 0, maxInt(len(ch.Careers)-1, 0))
 	case TabBusiness:
 		sectors := m.Engine.Bundle.SectorList()
-		bizList := m.Engine.QueryBusinesses(m.Lang)
+		bizList := m.cachedBusinesses()
 		if len(bizList) == 0 || m.BizFocusLaunch {
 			m.BizSectorCursor = clampInt(m.BizSectorCursor+delta, 0, maxInt(len(sectors)-1, 0))
 		} else {
@@ -347,11 +347,11 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		if !m.ProMarketsMode {
 			m.EasyMarketCursor = clampInt(m.EasyMarketCursor+delta, 0, 2)
 		} else {
-			mkts := m.Engine.QueryMarkets(m.Lang, 0, 0)
+			mkts := m.cachedMarkets()
 			m.MarketCursor = clampInt(m.MarketCursor+delta, 0, maxInt(len(mkts.Equities)-1, 0))
 		}
 	case TabItems:
-		items := m.Engine.QueryItems(m.Lang)
+		items := m.cachedItems()
 		filteredCat := m.filteredStoreCatalog(items)
 		if m.ItemsFocusCatalog || len(items.OwnedItems)+len(items.OwnedProperties) == 0 {
 			m.ItemCatalogCursor = clampInt(m.ItemCatalogCursor+delta, 0, maxInt(len(filteredCat)-1, 0))
@@ -362,11 +362,11 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		m.setPaneOffset("cashflow_in", maxInt(m.paneOffset("cashflow_in")+delta, 0))
 		m.setPaneOffset("cashflow_out", maxInt(m.paneOffset("cashflow_out")+delta, 0))
 	case TabSocial:
-		soc := m.Engine.QuerySocial(m.Lang)
+		soc := m.cachedSocial()
 		total := len(soc.Contacts) + len(soc.Peers) + len(soc.Memorial)
 		m.SocialCursor = clampInt(m.SocialCursor+delta, 0, maxInt(total-1, 0))
 	case TabWorld:
-		w := m.Engine.QueryWorld(m.Lang)
+		w := m.cachedWorld()
 		m.CityCursor = clampInt(m.CityCursor+delta, 0, maxInt(len(w.Cities)-1, 0))
 	}
 	return m, nil

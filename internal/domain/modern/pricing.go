@@ -375,16 +375,19 @@ func ownsPrimaryHome(ws *kernel.WorldState, comps *kernel.ComponentRegistry, act
 	if ws == nil || ws.Graph == nil || ws.Entities == nil || comps == nil {
 		return false
 	}
-	for _, edge := range ws.Graph.Outgoing(actorID, kernel.RelOwns) {
+	found := false
+	ws.Graph.ForEachOutgoing(actorID, kernel.RelOwns, func(edge *kernel.Relation) bool {
 		propEnt := ws.Entities.Get(edge.To)
 		if propEnt == nil || !propEnt.Alive || propEnt.Kind != kernel.KindProperty {
-			continue
-		}
-		if prop, ok, _ := kernel.GetComponent[PropertyComponent](propEnt, comps, CompProperty); ok && prop.IsPrimary {
 			return true
 		}
-	}
-	return false
+		if prop, ok, _ := kernel.BorrowComponent[PropertyComponent](propEnt, comps, CompProperty); ok && prop.IsPrimary {
+			found = true
+			return false
+		}
+		return true
+	})
+	return found
 }
 
 // AggregateActorItemEffects computes slot-deduplicated, context-gated mechanical effects across
@@ -403,69 +406,83 @@ func AggregateActorItemEffects(
 	if ws == nil || ws.Entities == nil || ws.Graph == nil || comps == nil || cat == nil {
 		return out
 	}
+	if !ws.Graph.HasOutgoingKind(actorID, kernel.RelOwns) {
+		return out
+	}
 
 	workISO3 := ""
 	if cc != nil {
 		workISO3 = cc.ISO3
 	}
-	activeCreds := ActiveCredTags(ws, comps, cat, ws.Entities.Get(actorID), workISO3)
-
 	type activeItem struct {
 		entID kernel.EntityID
 		ic    ItemComponent
 		def   kernel.ItemDef
 	}
-	bestBySlot := make(map[string]activeItem)
-	var unslotted []activeItem
+	var (
+		activeCreds    []string
+		loadedCredTags bool
+		bestBySlot     map[string]activeItem
+		unslotted      []activeItem
+	)
 
-	for _, edge := range ws.Graph.Outgoing(actorID, kernel.RelOwns) {
+	ws.Graph.ForEachOutgoing(actorID, kernel.RelOwns, func(edge *kernel.Relation) bool {
 		ent := ws.Entities.Get(edge.To)
 		if ent == nil || !ent.Alive || ent.Kind != kernel.KindItem {
-			continue
+			return true
 		}
-		ic, ok, _ := kernel.GetComponent[ItemComponent](ent, comps, CompItem)
+		ic, ok, _ := kernel.BorrowComponent[ItemComponent](ent, comps, CompItem)
 		if !ok || !ic.IsActivePaid() {
-			continue
+			return true
 		}
 		def, hasDef := cat.ItemDef(ic.DefID)
 		if !hasDef {
-			continue
+			return true
 		}
 		if def.JurisdictionScoped && cc != nil && cc.ISO3 != "" && ic.JurisdictionISO3 != "" && !EvaluateLicenseReciprocity(ic.JurisdictionISO3, cc.ISO3, def.ID).AutomaticRecognition {
-			continue
+			return true
 		}
 		if def.EffectiveSurface() == kernel.SurfaceStore && workISO3 != "" && len(def.RequiredCredTags) > 0 {
-			credOK := true
+			if !loadedCredTags {
+				activeCreds = ActiveCredTags(ws, comps, cat, ws.Entities.Get(actorID), workISO3)
+				loadedCredTags = true
+			}
 			for _, reqTag := range def.RequiredCredTags {
 				if !slices.Contains(activeCreds, reqTag) {
-					credOK = false
-					break
+					return true
 				}
 			}
-			if !credOK {
-				continue
-			}
 		}
-		cand := activeItem{entID: ent.ID, ic: ic, def: def}
+		cand := activeItem{entID: ent.ID, ic: *ic, def: def}
 		if def.Slot != "" {
+			if bestBySlot == nil {
+				bestBySlot = make(map[string]activeItem, 4)
+			}
 			if prev, exists := bestBySlot[def.Slot]; exists {
 				if def.BasePrice < prev.def.BasePrice ||
 					(def.BasePrice == prev.def.BasePrice && (ic.AcquiredTick < prev.ic.AcquiredTick ||
 						(ic.AcquiredTick == prev.ic.AcquiredTick && ent.ID < prev.entID))) {
-					continue
+					return true
 				}
 			}
 			bestBySlot[def.Slot] = cand
 		} else {
 			unslotted = append(unslotted, cand)
 		}
+		return true
+	})
+	if len(bestBySlot) == 0 && len(unslotted) == 0 {
+		return out
 	}
 
-	slotKeys := make([]string, 0, len(bestBySlot))
-	for k := range bestBySlot {
-		slotKeys = append(slotKeys, k)
+	var slotKeys []string
+	if len(bestBySlot) > 0 {
+		slotKeys = make([]string, 0, len(bestBySlot))
+		for k := range bestBySlot {
+			slotKeys = append(slotKeys, k)
+		}
+		slices.Sort(slotKeys)
 	}
-	slices.Sort(slotKeys)
 
 	selected := make([]activeItem, 0, len(slotKeys)+len(unslotted))
 	for _, k := range slotKeys {

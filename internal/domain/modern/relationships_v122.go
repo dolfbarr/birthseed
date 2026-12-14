@@ -97,19 +97,25 @@ func HasActiveLegalMarriage(ws *kernel.WorldState, pid kernel.EntityID) (bool, k
 	if ws == nil || pid == 0 {
 		return false, 0
 	}
-	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
-		for _, edge := range ws.Graph.Outgoing(pid, kind) {
-			other := ws.Entities.Get(edge.OtherEnd(pid))
-			if other == nil || !other.Alive {
-				continue
-			}
-			st := RelationStage(edge)
-			if st != StageDivorced && st != StageWidowed {
-				return true, other.ID
-			}
+	var spouseID kernel.EntityID
+	check := func(edge *kernel.Relation) bool {
+		other := ws.Entities.Get(edge.OtherEnd(pid))
+		if other == nil || !other.Alive {
+			return true
 		}
+		st := RelationStage(edge)
+		if st != StageDivorced && st != StageWidowed {
+			spouseID = other.ID
+			return false
+		}
+		return true
 	}
-	return false, 0
+	ws.Graph.ForEachOutgoing(pid, kernel.RelSpouse, check)
+	if spouseID != 0 {
+		return true, spouseID
+	}
+	ws.Graph.ForEachOutgoing(pid, kernel.RelCivilPartner, check)
+	return spouseID != 0, spouseID
 }
 
 // FindActiveAffairEdge returns any active secret-affair edge connected to pid.
@@ -117,23 +123,23 @@ func FindActiveAffairEdge(ws *kernel.WorldState, pid kernel.EntityID) *kernel.Re
 	if ws == nil || pid == 0 {
 		return nil
 	}
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelFling) {
+	var found *kernel.Relation
+	check := func(edge *kernel.Relation) bool {
 		if RelationMode(edge) != RelModeAffairSecret {
-			continue
+			return true
 		}
 		if other := ws.Entities.Get(edge.OtherEnd(pid)); other != nil && other.Alive {
-			return ws.Graph.Get(edge.ID)
+			found = edge
+			return false
 		}
+		return true
 	}
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelPartner) {
-		if RelationMode(edge) != RelModeAffairSecret {
-			continue
-		}
-		if other := ws.Entities.Get(edge.OtherEnd(pid)); other != nil && other.Alive {
-			return ws.Graph.Get(edge.ID)
-		}
+	ws.Graph.ForEachOutgoing(pid, kernel.RelFling, check)
+	if found != nil {
+		return found
 	}
-	return nil
+	ws.Graph.ForEachOutgoing(pid, kernel.RelPartner, check)
+	return found
 }
 
 // HasActiveAffairEdge reports whether pid has an active secret affair edge.
@@ -147,26 +153,28 @@ func CountCommittedPartners(ws *kernel.WorldState, pid kernel.EntityID) int {
 		return 0
 	}
 	count := 0
-	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
-		for _, edge := range ws.Graph.Outgoing(pid, kind) {
-			st := RelationStage(edge)
-			if st == StageDivorced || st == StageWidowed {
-				continue
-			}
-			if other := ws.Entities.Get(edge.OtherEnd(pid)); other != nil && other.Alive {
-				count++
-			}
-		}
-	}
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelPartner) {
+	checkLegal := func(edge *kernel.Relation) bool {
 		st := RelationStage(edge)
-		if st == StageBrokenUp || st == StageDivorced || st == StageWidowed || st == StageDating {
-			continue
+		if st == StageDivorced || st == StageWidowed {
+			return true
 		}
 		if other := ws.Entities.Get(edge.OtherEnd(pid)); other != nil && other.Alive {
 			count++
 		}
+		return true
 	}
+	ws.Graph.ForEachOutgoing(pid, kernel.RelSpouse, checkLegal)
+	ws.Graph.ForEachOutgoing(pid, kernel.RelCivilPartner, checkLegal)
+	ws.Graph.ForEachOutgoing(pid, kernel.RelPartner, func(edge *kernel.Relation) bool {
+		st := RelationStage(edge)
+		if st == StageBrokenUp || st == StageDivorced || st == StageWidowed || st == StageDating {
+			return true
+		}
+		if other := ws.Entities.Get(edge.OtherEnd(pid)); other != nil && other.Alive {
+			count++
+		}
+		return true
+	})
 	return count
 }
 
@@ -176,11 +184,12 @@ func CountActiveFlings(ws *kernel.WorldState, pid kernel.EntityID) int {
 		return 0
 	}
 	count := 0
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelFling) {
+	ws.Graph.ForEachOutgoing(pid, kernel.RelFling, func(edge *kernel.Relation) bool {
 		if other := ws.Entities.Get(edge.OtherEnd(pid)); other != nil && other.Alive {
 			count++
 		}
-	}
+		return true
+	})
 	return count
 }
 

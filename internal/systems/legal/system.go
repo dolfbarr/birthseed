@@ -46,10 +46,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if ent == nil || !ent.Alive {
 			continue
 		}
-		pc, ok, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		pcPtr, ok, err := kernel.BorrowComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
 		if err != nil || !ok {
 			continue
 		}
+		if pcPtr.LegalStatus != modern.LegalStatusIncarcerated && (ent.ID != ws.ActiveActorID || pcPtr.AgeYears < 18) {
+			continue
+		}
+		pc := *pcPtr
 
 		// 1. Progress active incarceration arc for any incarcerated person.
 		if pc.LegalStatus == modern.LegalStatusIncarcerated {

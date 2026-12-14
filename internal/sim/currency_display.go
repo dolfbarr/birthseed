@@ -8,6 +8,7 @@ import (
 	"worldline/internal/domain/modern"
 	"worldline/internal/i18n"
 	"worldline/internal/kernel"
+	"worldline/internal/storage"
 )
 
 // DisplayCurrencyLocal disables display conversion and renders amounts in their native currency.
@@ -68,7 +69,11 @@ func (e *Engine) SetDisplayCurrency(code string) {
 	if e == nil {
 		return
 	}
-	e.displayCurrency = NormalizeDisplayCurrency(code)
+	norm := NormalizeDisplayCurrency(code)
+	if e.displayCurrency != norm {
+		e.displayCurrency = norm
+		e.mutSeq++
+	}
 }
 
 // DisplayCurrency returns the active UI presentation currency ("local" or explicit code).
@@ -84,7 +89,11 @@ func (e *Engine) SetMeasurementUnits(units string) {
 	if e == nil {
 		return
 	}
-	e.measurementUnits = i18n.NormalizeUnits(units)
+	norm := i18n.NormalizeUnits(units)
+	if e.measurementUnits != norm {
+		e.measurementUnits = norm
+		e.mutSeq++
+	}
 }
 
 // MeasurementUnits returns the active UI measurement system ("metric" or "imperial").
@@ -279,9 +288,14 @@ func (e *Engine) cityLatLonByDefID(defID string) (float64, float64, bool) {
 	if defID == "" {
 		return 0, 0, false
 	}
+	if _, _, _, _, _, cityMap := storage.DefaultFullEarthDatasetRef(); cityMap != nil {
+		if ci, ok := cityMap[defID]; ok && (ci.Latitude != 0 || ci.Longitude != 0) {
+			return ci.Latitude, ci.Longitude, true
+		}
+	}
 	if e != nil && e.State != nil {
 		if poolEnt := e.findSimLODPool(); poolEnt != nil {
-			if comp, ok, _ := kernel.GetComponent[modern.SimLODComponent](poolEnt, e.Components, modern.CompSimLOD); ok {
+			if comp, ok, _ := kernel.BorrowComponent[modern.SimLODComponent](poolEnt, e.Components, modern.CompSimLOD); ok {
 				for _, ci := range comp.Cities {
 					if ci.ID == defID && (ci.Latitude != 0 || ci.Longitude != 0) {
 						return ci.Latitude, ci.Longitude, true

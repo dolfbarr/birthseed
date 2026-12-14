@@ -275,6 +275,9 @@ func HydrateSimLODGovernance(c *SimLODCountry) {
 	if c == nil {
 		return
 	}
+	if c.CorruptionIndex > 0 && c.RuleOfLaw > 0 && c.EnforcementClearanceMult > 0 && c.SentencingTier != "" {
+		return
+	}
 	stabNorm := c.Stability
 	if stabNorm > 1.0 {
 		stabNorm /= 100.0

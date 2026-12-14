@@ -561,15 +561,7 @@ func (e *Engine) reconcileWorldDataV3OnLoad(_ string) {
 	if e == nil || e.State == nil {
 		return
 	}
-	countries, cities, _, _ := storage.DefaultFullEarthDataset()
-	countryByISO := make(map[string]storage.WorldCountryRecord, len(countries))
-	for _, c := range countries {
-		countryByISO[c.ISO3] = c
-	}
-	cityByID := make(map[string]storage.WorldCityRecord, len(cities))
-	for _, ci := range cities {
-		cityByID[ci.ID] = ci
-	}
+	_, _, _, _, countryByISO, cityByID := storage.DefaultFullEarthDatasetRef()
 
 	ws := e.State
 	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {

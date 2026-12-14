@@ -1,6 +1,7 @@
 package i18n
 
 import (
+	"maps"
 	"slices"
 	"strings"
 )
@@ -87,6 +88,23 @@ func NewCatalog() *Catalog {
 	return &Catalog{
 		Fallback: "en",
 		Bundles:  make(map[string]map[string]Entry),
+	}
+}
+
+// Clone returns an isolated copy of c whose Bundles maps may be modified without
+// affecting cached source bundles. Morph is stateless and safely shared read-only.
+func (c *Catalog) Clone() *Catalog {
+	if c == nil {
+		return nil
+	}
+	bundles := make(map[string]map[string]Entry, len(c.Bundles))
+	for lang, entries := range c.Bundles {
+		bundles[lang] = maps.Clone(entries)
+	}
+	return &Catalog{
+		Fallback: c.Fallback,
+		Bundles:  bundles,
+		Morph:    c.Morph,
 	}
 }
 

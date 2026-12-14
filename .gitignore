@@ -11,6 +11,7 @@ coverage.html
 # Worktrees & local runtime state
 /.worktrees/
 *.sqlite
+!testdata/golden/**/*.sqlite
 *.sqlite-wal
 *.sqlite-shm
 *.db

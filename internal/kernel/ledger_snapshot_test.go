@@ -2,6 +2,7 @@ package kernel_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -234,5 +235,36 @@ func TestWholeGraphSnapshotFixedPoint(t *testing.T) {
 		if _, _, err := kernel.DecodeSnapshot(badVer, reg); !errors.Is(err, kernel.ErrUnsupportedSnapshotVersion) {
 			t.Fatalf("expected ErrUnsupportedSnapshotVersion for %s, got %v", legacyOrFuture, err)
 		}
+	}
+}
+
+func TestValidateEnvelopeBoundsAndUpcasterPipeline(t *testing.T) {
+	t.Parallel()
+
+	type v2Comp struct {
+		Value int `json:"value"`
+	}
+	reg := kernel.NewComponentRegistry()
+	if err := kernel.RegisterComponent[v2Comp](reg, "test:up", 2, func(from int, raw json.RawMessage) (int, json.RawMessage, error) {
+		if from == 1 {
+			return 2, json.RawMessage(`{"value":42}`), nil
+		}
+		return from + 1, raw, nil
+	}); err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	if _, err := reg.ValidateEnvelope("test:up", kernel.ComponentEnvelope{SchemaVersion: 0, Payload: json.RawMessage(`{}`)}); err == nil {
+		t.Fatal("expected error for component SchemaVersion <= 0")
+	}
+	regBadJump := kernel.NewComponentRegistry()
+	_ = kernel.RegisterComponent[v2Comp](regBadJump, "test:jump", 2, func(_ int, raw json.RawMessage) (int, json.RawMessage, error) {
+		return 5, raw, nil
+	})
+	if _, err := regBadJump.ValidateEnvelope("test:jump", kernel.ComponentEnvelope{SchemaVersion: 1, Payload: json.RawMessage(`{}`)}); err == nil {
+		t.Fatal("expected error when component upcaster jumps beyond registered SchemaVersion")
+	}
+	up, err := reg.ValidateEnvelope("test:up", kernel.ComponentEnvelope{SchemaVersion: 1, Payload: json.RawMessage(`{"legacy":true}`)})
+	if err != nil || up.SchemaVersion != 2 {
+		t.Fatalf("expected clean v1->v2 component upcast, got %+v err=%v", up, err)
 	}
 }

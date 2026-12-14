@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -8,7 +9,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"worldline/internal/kernel"
 	"worldline/internal/sim"
+	"worldline/internal/storage"
 )
 
 // OpenTimelineDiff opens the 2-Branch Visual Timeline Diff modal (Sandbox mode only).
@@ -76,19 +79,100 @@ func (m *Model) CycleDiffBranchB() {
 }
 
 func (m *Model) buildTimelineDiffInputs() []sim.TimelineBranchInput {
+	var commonTick kernel.Tick = -1
+	var brA, brB *TimelineBranch
+	for i := range m.Timelines {
+		if m.Timelines[i].ID == m.DiffBranchA {
+			brA = &m.Timelines[i]
+		}
+		if m.Timelines[i].ID == m.DiffBranchB {
+			brB = &m.Timelines[i]
+		}
+	}
+	if brA != nil && brB != nil {
+		commonTick = brA.HeadTick
+		if brB.HeadTick < commonTick {
+			commonTick = brB.HeadTick
+		}
+	}
+
 	out := make([]sim.TimelineBranchInput, 0, len(m.Timelines))
 	for _, tl := range m.Timelines {
+		var headRaw []byte
+		if len(tl.SnapshotGZ) > 0 && (tl.ID == m.DiffBranchA || tl.ID == m.DiffBranchB) {
+			headRaw, _ = storage.DecompressGzip(tl.SnapshotGZ)
+		}
+		var hist map[kernel.Tick][]byte
+		if !m.DiffLatestHeads && commonTick >= 0 && m.snapCache != nil &&
+			(tl.ID == m.DiffBranchA || tl.ID == m.DiffBranchB) && tl.HeadTick > commonTick {
+			if tickFound, rawAtTick, ok := m.snapCache.NearestRawAtOrBefore(tl.ID, commonTick); ok {
+				hist = map[kernel.Tick][]byte{tickFound: rawAtTick}
+			}
+		}
 		out = append(out, sim.TimelineBranchInput{
 			ID:           tl.ID,
 			Name:         tl.Name,
 			ParentID:     tl.ParentID,
 			ForkTick:     tl.ForkTick,
 			HeadTick:     tl.HeadTick,
-			HeadSnapshot: tl.Snapshot,
-			History:      tl.History,
+			HeadSnapshot: headRaw,
+			History:      hist,
 		})
 	}
 	return out
+}
+
+func (m *Model) resolveTimelineDiff() (sim.TimelineDiffDTO, error) {
+	var headTickA, headTickB kernel.Tick
+	var headSeqA, headSeqB uint64
+	for _, tl := range m.Timelines {
+		if tl.ID == m.DiffBranchA {
+			headTickA = tl.HeadTick
+			headSeqA = tl.HeadSeq
+		}
+		if tl.ID == m.DiffBranchB {
+			headTickB = tl.HeadTick
+			headSeqB = tl.HeadSeq
+		}
+	}
+	key := fmt.Sprintf("%s|%d|%d|%s|%d|%d|%v|%s",
+		m.DiffBranchA, headTickA, headSeqA,
+		m.DiffBranchB, headTickB, headSeqB,
+		m.DiffLatestHeads, m.Lang,
+	)
+	if m.diffCache != nil && m.diffCache.key == key {
+		return m.diffCache.dto, nil
+	}
+
+	inputs := m.buildTimelineDiffInputs()
+	var needStoredFallback bool
+	if !m.DiffLatestHeads && m.TimelineStore != nil {
+		commonTick := headTickA
+		if headTickB < commonTick {
+			commonTick = headTickB
+		}
+		for _, in := range inputs {
+			if (in.ID == m.DiffBranchA || in.ID == m.DiffBranchB) && in.HeadTick > commonTick {
+				if _, ok := in.History[commonTick]; !ok {
+					needStoredFallback = true
+					break
+				}
+			}
+		}
+	}
+	var (
+		diff sim.TimelineDiffDTO
+		err  error
+	)
+	if needStoredFallback && m.TimelineStore != nil {
+		diff, err = m.Engine.DiffStoredTimelines(context.Background(), m.TimelineStore, m.Lang, m.DiffBranchA, m.DiffBranchB, m.DiffLatestHeads)
+	} else {
+		diff, err = m.Engine.DiffTimelineInputs(m.Lang, inputs, m.DiffBranchA, m.DiffBranchB, m.DiffLatestHeads)
+	}
+	if err == nil {
+		m.diffCache = &cachedTimelineDiff{key: key, dto: diff}
+	}
+	return diff, err
 }
 
 func (m *Model) handleDiffModalKey(key string) (tea.Model, tea.Cmd) {
@@ -159,7 +243,7 @@ func (m *Model) RenderTimelineDiffModal(width, height int) string {
 		maxContentH = 14
 	}
 
-	diff, err := m.Engine.DiffTimelineInputs(m.Lang, m.buildTimelineDiffInputs(), m.DiffBranchA, m.DiffBranchB, m.DiffLatestHeads)
+	diff, err := m.resolveTimelineDiff()
 	if err != nil {
 		errLines := []string{
 			m.Theme.PanelTitle.Render(m.tr("ui.diff.title")),

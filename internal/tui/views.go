@@ -56,15 +56,15 @@ func (m *Model) RenderCareerMoneyView(hud sim.HUDView, width, bodyHeight int, co
 	var content string
 	switch m.ActiveTab {
 	case TabBusiness:
-		content = m.RenderBusinessTab(m.Engine.QueryBusinesses(m.Lang), width, subBodyH, compact)
+		content = m.RenderBusinessTab(m.cachedBusinesses(), width, subBodyH, compact)
 	case TabMarkets:
-		content = m.RenderMarketsTab(m.Engine.QueryMarkets(m.Lang, 0, 0), width, subBodyH, compact)
+		content = m.RenderMarketsTab(m.cachedMarkets(), width, subBodyH, compact)
 	case TabItems:
-		content = m.RenderItemsTab(m.Engine.QueryItems(m.Lang), width, subBodyH, compact)
+		content = m.RenderItemsTab(m.cachedItems(), width, subBodyH, compact)
 	case TabCashflow:
-		content = m.RenderCashflowTab(m.Engine.QueryCashflow(m.Lang), width, subBodyH, compact)
+		content = m.RenderCashflowTab(m.cachedCashflow(), width, subBodyH, compact)
 	default:
-		content = m.RenderCareerTab(m.Engine.QueryCharacter(m.Lang), width, subBodyH, compact)
+		content = m.RenderCareerTab(m.cachedCharacter(), width, subBodyH, compact)
 	}
 	return subBar + "\n" + content
 }
@@ -676,7 +676,7 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, compact bool) string {
 	ru := m.Lang == "ru"
 	const topY = 4
-	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	hud := m.cachedHUD()
 
 	canEnroll := ch.EnrolledDegree == ""
 	canRetire := ch.AgeYears >= 55

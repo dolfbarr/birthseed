@@ -32,14 +32,19 @@ func NewRNGFromSeed(seed uint64) *RNG {
 // SplitRNG creates an isolated deterministic substream keyed by (worldSeed, domainTag, entityID, tick)
 // so lazy generation in one domain never perturbs unrelated macro RNG streams.
 func SplitRNG(worldSeed uint64, domainTag string, entityID EntityID, tick Tick) *RNG {
-	h := sha256.New()
-	var buf [24]byte
+	var stackBuf [64]byte
+	var buf []byte
+	totalLen := 24 + len(domainTag)
+	if totalLen <= len(stackBuf) {
+		buf = stackBuf[:totalLen]
+	} else {
+		buf = make([]byte, totalLen)
+	}
 	binary.LittleEndian.PutUint64(buf[0:8], worldSeed)
 	binary.LittleEndian.PutUint64(buf[8:16], uint64(entityID))
 	binary.LittleEndian.PutUint64(buf[16:24], uint64(tick)) // #nosec G115 -- two's complement bit pattern for SHA-256 seed derivation
-	_, _ = h.Write(buf[:])
-	_, _ = h.Write([]byte(domainTag))
-	sum := h.Sum(nil)
+	copy(buf[24:], domainTag)
+	sum := sha256.Sum256(buf)
 	s1 := binary.LittleEndian.Uint64(sum[0:8])
 	s2 := binary.LittleEndian.Uint64(sum[8:16])
 	return NewRNG(s1, s2)

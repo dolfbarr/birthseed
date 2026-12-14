@@ -42,8 +42,8 @@ type TurnDelta struct {
 // and the centerpiece Storytelling Life Feed + clickable Opportunities on the right.
 func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact bool) string {
 	ru := m.Lang == "ru"
-	ch := m.Engine.QueryCharacter(m.Lang)
-	desk := m.Engine.QueryDesk(m.Lang, 40)
+	ch := m.cachedCharacter()
+	desk := m.cachedDesk(40)
 
 	occupationText := func() string {
 		if ch.AgeYears < 6 {
@@ -722,7 +722,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		feedBudget := maxInt(innerH-len(lines)-oppReserve-queueReserve, 3)
 		buildFeed := func(w int) []string {
 			if m.ShowBookMode && (!compact || !m.CompactShowNews) {
-				book := m.Engine.QueryLifeBook(m.Lang)
+				book := m.cachedLifeBook()
 				if len(book.Chapters) == 0 {
 					return WrapStyledLines(m.tr("ui.book.empty"), w, m.Theme.Muted)
 				}

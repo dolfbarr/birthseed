@@ -137,27 +137,29 @@ func ProcessParentalRetirement(
 
 // HasCoParentSpouseInCity checks whether pid has an alive spouse in cityID and if that spouse owns an IsPrimary home there.
 func HasCoParentSpouseInCity(ws *kernel.WorldState, comps *kernel.ComponentRegistry, pid, cityID kernel.EntityID) (hasSpouse bool, spouseOwnsPrimary bool) {
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelSpouse) {
+	ws.Graph.ForEachOutgoing(pid, kernel.RelSpouse, func(edge *kernel.Relation) bool {
 		spEnt := ws.Entities.Get(edge.OtherEnd(pid))
 		if spEnt == nil || !spEnt.Alive {
-			continue
+			return true
 		}
-		spc, ok, _ := kernel.GetComponent[modern.PersonComponent](spEnt, comps, modern.CompPerson)
+		spc, ok, _ := kernel.BorrowComponent[modern.PersonComponent](spEnt, comps, modern.CompPerson)
 		if !ok || spc.ResidenceCityID != cityID {
-			continue
+			return true
 		}
 		hasSpouse = true
-		for _, own := range ws.Graph.Outgoing(spEnt.ID, kernel.RelOwns) {
+		ws.Graph.ForEachOutgoing(spEnt.ID, kernel.RelOwns, func(own *kernel.Relation) bool {
 			pEnt := ws.Entities.Get(own.To)
 			if pEnt == nil || !pEnt.Alive || pEnt.Kind != kernel.KindProperty {
-				continue
+				return true
 			}
-			if prop, pOK, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, comps, modern.CompProperty); pOK && prop.IsPrimary && prop.CityID == cityID {
+			if prop, pOK, _ := kernel.BorrowComponent[modern.PropertyComponent](pEnt, comps, modern.CompProperty); pOK && prop.IsPrimary && prop.CityID == cityID {
 				spouseOwnsPrimary = true
-				break
+				return false
 			}
-		}
-	}
+			return true
+		})
+		return true
+	})
 	return hasSpouse, spouseOwnsPrimary
 }
 

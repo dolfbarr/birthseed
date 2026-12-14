@@ -113,7 +113,7 @@ func (m *Model) renderCatalogStr(key string, params map[string]string) string {
 }
 
 func (m *Model) handleMemoirReaderKey(key string) (tea.Model, tea.Cmd) {
-	book := m.Engine.QueryLifeBook(m.Lang)
+	book := m.cachedLifeBook()
 	totalChapters := len(book.Chapters)
 	switch key {
 	case "esc", "q":
@@ -172,7 +172,7 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 
 	book := wire.LifeBookDTO{}
 	if m.Engine != nil {
-		book = m.Engine.QueryLifeBook(m.Lang)
+		book = m.cachedLifeBook()
 	}
 
 	saveBtn := m.tr("ui.book.btn_save")
