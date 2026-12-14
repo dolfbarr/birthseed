@@ -155,11 +155,11 @@ func (e *Engine) DiffStoredTimelines(
 		targetB = metaB.HeadTick
 	}
 
-	engA, err := replayStoredBranchToTick(ctx, store, idA, targetA, e.Bundle.SimPackHash())
+	engA, err := e.replayStoredBranchToTick(ctx, store, idA, targetA, e.Bundle.SimPackHash())
 	if err != nil {
 		return TimelineDiffDTO{}, fmt.Errorf("replay branch A %s to tick %d: %w", idA, targetA, err)
 	}
-	engB, err := replayStoredBranchToTick(ctx, store, idB, targetB, e.Bundle.SimPackHash())
+	engB, err := e.replayStoredBranchToTick(ctx, store, idB, targetB, e.Bundle.SimPackHash())
 	if err != nil {
 		return TimelineDiffDTO{}, fmt.Errorf("replay branch B %s to tick %d: %w", idB, targetB, err)
 	}
@@ -181,7 +181,7 @@ func (e *Engine) DiffStoredTimelines(
 	}), nil
 }
 
-func replayStoredBranchToTick(
+func (e *Engine) replayStoredBranchToTick(
 	ctx context.Context,
 	store *storage.TimelineStore,
 	timelineID string,
@@ -192,13 +192,11 @@ func replayStoredBranchToTick(
 	if err != nil {
 		return nil, err
 	}
-	eng, err := NewModernEngine(1, kernel.CadenceMonthly)
+	eng, err := e.engineFromSnapshot(raw)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := eng.LoadSnapshot(raw); err != nil {
-		return nil, err
-	}
+	eng.wireModernRuntime(eng.CapPoolID, nil)
 	cmds, err := store.LoadCommandsAfter(ctx, timelineID, kfSeq, expectedPackHash)
 	if err != nil {
 		return nil, err

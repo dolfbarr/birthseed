@@ -81,10 +81,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if ent == nil || !ent.Alive {
 			continue
 		}
-		pc, hasPC, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
-		if err != nil || !hasPC || pc.AgeYears < 16 {
+		pcPtr, hasPC, err := kernel.BorrowComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		if err != nil || !hasPC || pcPtr.AgeYears < 16 {
 			continue
 		}
+		if pcPtr.IllicitHeat <= 0 && ent.ID != ws.ActiveActorID {
+			continue
+		}
+		pc := *pcPtr
 		changed := false
 
 		// 1. Monthly IllicitHeat decay for all persons with nonzero heat.

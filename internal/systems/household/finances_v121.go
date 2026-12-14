@@ -32,7 +32,7 @@ func (s *System) applyActorHouseholdFinanceUpkeep(
 		return ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, upkeep, depth, "household:upkeep")
 	}
 
-	_, partnerCC, hasPGeo := s.personGeo(ctx, partnerPC)
+	_, partnerCC, hasPGeo := s.personGeo(ctx, partnerPC.ResidenceCityID, partnerPC.ResidenceCountryID)
 	partnerCcy := cc.Currency
 	if hasPGeo && partnerCC.Currency != "" {
 		partnerCcy = partnerCC.Currency
@@ -101,7 +101,7 @@ func (s *System) applyActorHouseholdFinanceUpkeep(
 			return ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, upkeep, depth, "household:upkeep")
 		}
 		supPC, _, _ := kernel.GetComponent[modern.PersonComponent](supEnt, ctx.Components, modern.CompPerson)
-		_, supCC, hasSupGeo := s.personGeo(ctx, supPC)
+		_, supCC, hasSupGeo := s.personGeo(ctx, supPC.ResidenceCityID, supPC.ResidenceCountryID)
 		supCcy := cc.Currency
 		if hasSupGeo && supCC.Currency != "" {
 			supCcy = supCC.Currency

@@ -49,11 +49,12 @@ type BreakdownItem struct {
 
 // ModifierStack provides O(k) zero-alloc hierarchical evaluation and O(expired) tick cleanup.
 type ModifierStack struct {
-	Items    map[string]Modifier `json:"-"`
-	byTarget map[TargetKey][]string
-	byExpiry map[Tick][]string
-	bySource map[string][]string // keyed by SourceTag
-	allIDs   []string
+	Items       map[string]Modifier `json:"-"`
+	byTarget    map[TargetKey][]string
+	byExpiry    map[Tick][]string
+	bySource    map[string][]string // keyed by SourceTag
+	allIDs      []string
+	allIDsDirty bool
 }
 
 // NewModifierStack constructs an empty indexed modifier stack.
@@ -75,7 +76,7 @@ func (ms *ModifierStack) Add(m Modifier) error {
 		ms.RemoveByID(m.ID)
 	}
 	ms.Items[m.ID] = m
-	ms.allIDs = insertSortedString(ms.allIDs, m.ID)
+	ms.allIDsDirty = true
 	tk := TargetKey{EntityID: m.EntityID, Stat: m.Stat}
 	ms.byTarget[tk] = insertSortedString(ms.byTarget[tk], m.ID)
 	if m.ExpiresAt > 0 {
@@ -94,7 +95,7 @@ func (ms *ModifierStack) RemoveByID(id string) {
 		return
 	}
 	delete(ms.Items, id)
-	ms.allIDs = removeSortedString(ms.allIDs, id)
+	ms.allIDsDirty = true
 	tk := TargetKey{EntityID: m.EntityID, Stat: m.Stat}
 	ms.byTarget[tk] = removeSortedString(ms.byTarget[tk], id)
 	if len(ms.byTarget[tk]) == 0 {
@@ -138,6 +139,35 @@ func (ms *ModifierStack) Expire(currentTick Tick) {
 			ms.RemoveByID(id)
 		}
 	}
+}
+
+// HasTarget reports whether ms has any modifier targeting (entityID, stat).
+func (ms *ModifierStack) HasTarget(entityID EntityID, stat StatID) bool {
+	if ms == nil {
+		return false
+	}
+	return len(ms.byTarget[TargetKey{EntityID: entityID, Stat: stat}]) > 0
+}
+
+// ForEachTarget iterates all modifiers targeting (entityID, stat) in deterministic ID order without allocating.
+func (ms *ModifierStack) ForEachTarget(entityID EntityID, stat StatID, fn func(Modifier) bool) {
+	if ms == nil {
+		return
+	}
+	for _, id := range ms.byTarget[TargetKey{EntityID: entityID, Stat: stat}] {
+		if m, ok := ms.Items[id]; ok {
+			if !fn(m) {
+				return
+			}
+		}
+	}
+}
+
+// EvalEntity evaluates modifiers for single scope entityID without allocating a scopes slice.
+func (ms *ModifierStack) EvalEntity(entityID EntityID, stat StatID, base, minVal, maxVal float64, hasBounds bool) float64 {
+	var scopes [1]EntityID
+	scopes[0] = entityID
+	return ms.EvalValue(scopes[:], stat, base, minVal, maxVal, hasBounds)
 }
 
 // EvalValue is the zero-allocation hot-path stat evaluator across hierarchical scopes
@@ -241,6 +271,7 @@ func (ms *ModifierStack) RebuildIndexes() {
 		ms.allIDs = append(ms.allIDs, id)
 	}
 	slices.Sort(ms.allIDs)
+	ms.allIDsDirty = false
 	for _, id := range ms.allIDs {
 		m := ms.Items[id]
 		tk := TargetKey{EntityID: m.EntityID, Stat: m.Stat}
@@ -260,8 +291,13 @@ type modifierStackJSON struct {
 
 // MarshalJSON encodes modifiers as an ID-sorted slice.
 func (ms *ModifierStack) MarshalJSON() ([]byte, error) {
-	if len(ms.allIDs) != len(ms.Items) {
-		ms.RebuildIndexes()
+	if ms.allIDsDirty || len(ms.allIDs) != len(ms.Items) {
+		ms.allIDs = make([]string, 0, len(ms.Items))
+		for id := range ms.Items {
+			ms.allIDs = append(ms.allIDs, id)
+		}
+		slices.Sort(ms.allIDs)
+		ms.allIDsDirty = false
 	}
 	list := make([]Modifier, 0, len(ms.allIDs))
 	for _, id := range ms.allIDs {

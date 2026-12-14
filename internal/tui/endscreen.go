@@ -175,15 +175,7 @@ func (m *Model) RestartNewLife() {
 			m.RunLog.Logf("RESTART", "new_seed=%d", m.Seed)
 		}
 		m.Engine = nextEng
-		snap, _ := nextEng.EncodeSnapshot()
-		m.Timelines = []TimelineBranch{{
-			ID:       "main",
-			Name:     "main",
-			HeadTick: 0,
-			Snapshot: snap,
-			History:  map[kernel.Tick][]byte{0: snap},
-		}}
-		m.ActiveTimelineID = "main"
+		m.initRootTimelineBranch()
 	}
 	m.ShowLaunchFork = true
 	m.LaunchSearchQuery = ""

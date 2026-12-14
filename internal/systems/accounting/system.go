@@ -364,7 +364,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		return err
 	}
 
-	return ws.Ledger.VerifyConservation()
+	// Engine.StepOneTick verifies conservation unconditionally after draining all systems.
+	return nil
 }
 
 func (*System) settleSovereignBonds(ctx *kernel.TickContext) error {
@@ -467,7 +468,7 @@ func (*System) settleTrustFundYield(ctx *kernel.TickContext) error {
 		if ent == nil || !ent.Alive {
 			continue
 		}
-		pc, ok, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		pc, ok, err := kernel.BorrowComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
 		if err != nil || !ok || len(pc.TrustFunds) == 0 {
 			continue
 		}
@@ -475,7 +476,7 @@ func (*System) settleTrustFundYield(ctx *kernel.TickContext) error {
 		if cEnt == nil {
 			continue
 		}
-		cc, hasCC, err := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry)
+		cc, hasCC, err := kernel.BorrowComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry)
 		if err != nil || !hasCC || cc.TreasuryID == 0 {
 			continue
 		}
@@ -613,10 +614,11 @@ func (*System) settleOffshorePrivateBankYield(ctx *kernel.TickContext) error {
 		if ent == nil || !ent.Alive {
 			continue
 		}
-		pc, ok, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
-		if err != nil || !ok || pc.OffshoreBalanceUSD < modern.OffshorePrivateBankMinUSD {
+		pcPtr, ok, err := kernel.BorrowComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		if err != nil || !ok || pcPtr.OffshoreBalanceUSD < modern.OffshorePrivateBankMinUSD {
 			continue
 		}
+		pc := *pcPtr
 		agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, pid, nil, nil, &pc, nil)
 		annualRate := modern.OffshorePrivateBankYieldRate(pc.OffshoreJurisdiction, agg.WealthYieldBonusBps)
 		monthlyBps := int64(math.Round((annualRate / 12.0) * 100_000.0))

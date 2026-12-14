@@ -1057,7 +1057,7 @@ func (m *Model) easyInvestCommand(idx int, mkts sim.MarketsView) (kernel.Command
 }
 
 func (m *Model) easyInvestCommandWithBudget(idx int, mkts sim.MarketsView, budgetLocal kernel.Amount) (kernel.CommandEnvelope, bool) {
-	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	hud := m.cachedHUD()
 	fxMap := m.fxRatesMap()
 	localFX := 1.0
 	if fxMap != nil && fxMap[hud.CashCurrency] > 0 {
@@ -1169,7 +1169,7 @@ func (m *Model) runMonthlyAutoInvest() {
 	if m.AutoInvestMode <= 0 || m.Engine == nil || m.Engine.State == nil {
 		return
 	}
-	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	hud := m.cachedHUD()
 	if hud.AutopilotEnabled || hud.AgeYears < 18 {
 		return
 	}
@@ -1195,7 +1195,7 @@ func (m *Model) runMonthlyAutoInvest() {
 	if budgetLocal < minOrder {
 		return
 	}
-	mkts := m.Engine.QueryMarkets(m.Lang, 0, 0)
+	mkts := m.cachedMarkets()
 	env, ok := m.easyInvestCommandWithBudget(m.AutoInvestMode-1, mkts, budgetLocal)
 	if !ok {
 		return

@@ -410,3 +410,81 @@ func TestTimelineStoreSchemaV2ActorFilterAndV1Upgrade(t *testing.T) {
 		}
 	}
 }
+
+func TestFlushAsyncKeyframesListTimelinesAndChronicleLimit(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	store, err := storage.OpenTimelineStore(ctx, t.TempDir())
+	if err != nil {
+		t.Fatalf("OpenTimelineStore: %v", err)
+	}
+	defer func() { _ = store.Close() }()
+
+	if err := store.CreateTimeline(ctx, storage.TimelineMeta{
+		ID:          "root",
+		Name:        "Root",
+		Seed:        1,
+		PackSimHash: "h1",
+		Packs:       []string{"core"},
+	}, []byte(`{"t":0}`)); err != nil {
+		t.Fatalf("CreateTimeline: %v", err)
+	}
+	if _, err := store.ForkTimeline(ctx, "root", "child", "Child", 0, 0, 0, []byte(`{"t":0,"c":1}`)); err != nil {
+		t.Fatalf("ForkTimeline: %v", err)
+	}
+
+	// FlushAsyncKeyframes must block until SaveKeyframeAsync completes.
+	if err := store.RecordTurn(ctx, "root", storage.TurnBatch{
+		HeadTick: 60,
+		HeadSeq:  10,
+	}); err != nil {
+		t.Fatalf("RecordTurn advance root: %v", err)
+	}
+	wantSnap := []byte(`{"t":60,"async":"flushed"}`)
+	store.SaveKeyframeAsync("root", 60, 10, wantSnap)
+	if err := store.FlushAsyncKeyframes(); err != nil {
+		t.Fatalf("FlushAsyncKeyframes: %v", err)
+	}
+	gotKF, gotTick, gotSeq, err := store.LoadNearestKeyframe(ctx, "root", 60)
+	if err != nil || gotTick != 60 || gotSeq != 10 || !bytes.Equal(gotKF, wantSnap) {
+		t.Fatalf("expected flushed keyframe at t=60 seq=10, got tick=%d seq=%d len=%d err=%v", gotTick, gotSeq, len(gotKF), err)
+	}
+
+	// Single-query ListTimelines returns both root & child cleanly.
+	list, err := store.ListTimelines(ctx)
+	if err != nil || len(list) != 2 {
+		t.Fatalf("unexpected ListTimelines output: %+v err=%v", list, err)
+	}
+	byID := map[string]storage.TimelineMeta{}
+	for _, m := range list {
+		byID[m.ID] = m
+	}
+	if byID["root"].HeadTick != 60 || byID["child"].ParentID != "root" {
+		t.Fatalf("unexpected ListTimelines metadata: %+v", byID)
+	}
+
+	// SQLite-backed LIMIT on QueryChronicle preserves latest N in ascending Seq order.
+	var entries []kernel.ChronicleEntry
+	for i := uint64(1); i <= 5; i++ {
+		entries = append(entries, kernel.ChronicleEntry{
+			Tick:     kernel.Tick(i),
+			Seq:      i,
+			ActorID:  10,
+			Category: "life",
+			Text:     kernel.NewTextRef("core.test", nil),
+		})
+	}
+	if err := store.RecordTurn(ctx, "root", storage.TurnBatch{
+		HeadTick:     5,
+		HeadSeq:      1,
+		HeadChronSeq: 5,
+		NewChronicle: entries,
+	}); err != nil {
+		t.Fatalf("RecordTurn: %v", err)
+	}
+	latest2, err := store.QueryChronicle(ctx, "root", 2)
+	if err != nil || len(latest2) != 2 || latest2[0].Seq != 4 || latest2[1].Seq != 5 {
+		t.Fatalf("expected latest 2 entries [4, 5], got %+v err=%v", latest2, err)
+	}
+}

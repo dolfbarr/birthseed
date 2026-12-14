@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"sync/atomic"
 )
 
 // SimLOD is a Day-1 schema hook for future v0.2 multi-tier statistical cohorts.
@@ -153,6 +154,7 @@ func (d ItemDef) EffectiveMinAge() int {
 type ComponentEnvelope struct {
 	SchemaVersion int             `json:"v"`
 	Payload       json.RawMessage `json:"p"`
+	validated     bool
 }
 
 // ComponentUpcaster migrates raw JSON payloads from version v to v+1.
@@ -168,7 +170,16 @@ type ComponentRegistration struct {
 
 // ComponentRegistry tracks strongly typed domain components and validates round-trip encoding.
 type ComponentRegistry struct {
-	entries map[string]ComponentRegistration
+	entries  map[string]ComponentRegistration
+	writeSeq atomic.Uint64
+}
+
+// WriteSeq returns a monotonic write sequence bumped on every SetComponent call.
+func (r *ComponentRegistry) WriteSeq() uint64 {
+	if r == nil {
+		return 0
+	}
+	return r.writeSeq.Load()
 }
 
 // NewComponentRegistry creates an empty component codec registry.
@@ -252,6 +263,7 @@ func (r *ComponentRegistry) ValidateEnvelope(id string, env ComponentEnvelope) (
 }
 
 type cachedComponent struct {
+	id            string
 	schemaVersion int
 	value         any
 	dirty         bool
@@ -270,31 +282,103 @@ type Entity struct {
 	Components map[string]ComponentEnvelope `json:"components,omitempty"`
 	CreatedAt  Tick                         `json:"created_at"`
 	Alive      bool                         `json:"alive"`
-	compCache  map[string]cachedComponent
+	compCache  []cachedComponent
+	compDirty  bool
 }
 
 // FlushComponents lazily marshals dirty cached domain components back into canonical JSON ComponentEnvelopes.
 func (e *Entity) FlushComponents() error {
-	if e == nil || len(e.compCache) == 0 {
+	if e == nil || !e.compDirty || len(e.compCache) == 0 {
 		return nil
 	}
-	for id, cc := range e.compCache {
+	for i := range e.compCache {
+		cc := &e.compCache[i]
 		if !cc.dirty {
 			continue
 		}
 		raw, err := json.Marshal(cc.value)
 		if err != nil {
-			return fmt.Errorf("marshal component %q: %w", id, err)
+			return fmt.Errorf("marshal component %q: %w", cc.id, err)
 		}
 		if e.Components == nil {
 			e.Components = make(map[string]ComponentEnvelope, len(e.compCache))
 		}
-		e.Components[id] = ComponentEnvelope{
+		e.Components[cc.id] = ComponentEnvelope{
 			SchemaVersion: cc.schemaVersion,
 			Payload:       raw,
 		}
 		cc.dirty = false
-		e.compCache[id] = cc
+	}
+	e.compDirty = false
+	return nil
+}
+
+// FlushAndValidate flushes dirty components and validates any unvalidated component envelopes against reg,
+// skipping re-validation on clean components that were already validated at the active schema version.
+func (e *Entity) FlushAndValidate(reg *ComponentRegistry) error {
+	if e == nil {
+		return nil
+	}
+	if e.compDirty && len(e.compCache) > 0 {
+		for i := range e.compCache {
+			cc := &e.compCache[i]
+			if !cc.dirty {
+				continue
+			}
+			raw, err := json.Marshal(cc.value)
+			if err != nil {
+				return fmt.Errorf("marshal component %q: %w", cc.id, err)
+			}
+			env := ComponentEnvelope{
+				SchemaVersion: cc.schemaVersion,
+				Payload:       raw,
+			}
+			if reg != nil {
+				var vErr error
+				env, vErr = reg.ValidateEnvelope(cc.id, env)
+				if vErr != nil {
+					return vErr
+				}
+				env.validated = true
+			}
+			if e.Components == nil {
+				e.Components = make(map[string]ComponentEnvelope, len(e.compCache))
+			}
+			e.Components[cc.id] = env
+			cc.dirty = false
+		}
+		e.compDirty = false
+	}
+	if reg == nil || len(e.Components) == 0 {
+		return nil
+	}
+	allValid := true
+	for compID, env := range e.Components {
+		entry, ok := reg.entries[compID]
+		if !ok || !env.validated || env.SchemaVersion != entry.SchemaVersion {
+			allValid = false
+			break
+		}
+	}
+	if allValid {
+		return nil
+	}
+	compIDs := make([]string, 0, len(e.Components))
+	for compID := range e.Components {
+		compIDs = append(compIDs, compID)
+	}
+	slices.Sort(compIDs)
+	for _, compID := range compIDs {
+		env := e.Components[compID]
+		if entry, ok := reg.entries[compID]; ok && env.validated && env.SchemaVersion == entry.SchemaVersion {
+			continue
+		}
+		up, err := reg.ValidateEnvelope(compID, env)
+		if err != nil {
+			return err
+		}
+		up.validated = true
+		e.Components[compID] = up
 	}
 	return nil
 }
@@ -312,57 +396,89 @@ func SetComponent[T any](e *Entity, reg *ComponentRegistry, id string, val T) er
 	if !ok {
 		return fmt.Errorf("component %q not registered", id)
 	}
-	if e.compCache == nil {
-		e.compCache = make(map[string]cachedComponent, 2)
+	for i := range e.compCache {
+		if e.compCache[i].id == id {
+			if ptr, okPtr := e.compCache[i].value.(*T); okPtr && ptr != nil {
+				*ptr = val
+				e.compCache[i].schemaVersion = entry.SchemaVersion
+				e.compCache[i].dirty = true
+			} else {
+				cp := val
+				e.compCache[i].schemaVersion = entry.SchemaVersion
+				e.compCache[i].value = &cp
+				e.compCache[i].dirty = true
+			}
+			e.compDirty = true
+			reg.writeSeq.Add(1)
+			return nil
+		}
 	}
-	e.compCache[id] = cachedComponent{
+	cp := val
+	e.compCache = append(e.compCache, cachedComponent{
+		id:            id,
 		schemaVersion: entry.SchemaVersion,
-		value:         val,
+		value:         &cp,
 		dirty:         true,
-	}
+	})
+	e.compDirty = true
+	reg.writeSeq.Add(1)
 	return nil
 }
 
-// GetComponent reads component id from entity e's hot-path cache, or decodes/upcasts from JSON on first access.
-func GetComponent[T any](e *Entity, reg *ComponentRegistry, id string) (T, bool, error) {
-	var zero T
+// BorrowComponent returns a read-only pointer to component id in entity e's cache (decoding on first access).
+// Callers MUST NOT mutate fields through the returned pointer without calling SetComponent.
+func BorrowComponent[T any](e *Entity, reg *ComponentRegistry, id string) (*T, bool, error) {
 	if e == nil {
-		return zero, false, nil
+		return nil, false, nil
 	}
-	if e.compCache != nil {
-		if cc, ok := e.compCache[id]; ok {
-			if typed, okType := cc.value.(T); okType {
-				return typed, true, nil
+	for i := range e.compCache {
+		if e.compCache[i].id == id {
+			if ptr, okPtr := e.compCache[i].value.(*T); okPtr && ptr != nil {
+				return ptr, true, nil
+			}
+			if typed, okType := e.compCache[i].value.(T); okType {
+				cp := typed
+				return &cp, true, nil
 			}
 		}
 	}
 	if e.Components == nil {
-		return zero, false, nil
+		return nil, false, nil
 	}
 	env, ok := e.Components[id]
 	if !ok {
-		return zero, false, nil
+		return nil, false, nil
 	}
-	if reg != nil && reg.Has(id) {
+	if reg != nil && reg.Has(id) && !env.validated {
 		var err error
 		env, err = reg.ValidateEnvelope(id, env)
 		if err != nil {
-			return zero, true, err
+			return nil, true, err
 		}
+		env.validated = true
+		e.Components[id] = env
 	}
-	var out T
-	if err := json.Unmarshal(env.Payload, &out); err != nil {
-		return zero, true, fmt.Errorf("unmarshal component %q: %w", id, err)
+	ptr := new(T)
+	if err := json.Unmarshal(env.Payload, ptr); err != nil {
+		return nil, true, fmt.Errorf("unmarshal component %q: %w", id, err)
 	}
-	if e.compCache == nil {
-		e.compCache = make(map[string]cachedComponent, 2)
-	}
-	e.compCache[id] = cachedComponent{
+	e.compCache = append(e.compCache, cachedComponent{
+		id:            id,
 		schemaVersion: env.SchemaVersion,
-		value:         out,
+		value:         ptr,
 		dirty:         false,
+	})
+	return ptr, true, nil
+}
+
+// GetComponent reads component id from entity e's hot-path cache, or decodes/upcasts from JSON on first access.
+func GetComponent[T any](e *Entity, reg *ComponentRegistry, id string) (T, bool, error) {
+	ptr, ok, err := BorrowComponent[T](e, reg, id)
+	if !ok || err != nil {
+		var zero T
+		return zero, ok, err
 	}
-	return out, true, nil
+	return *ptr, true, nil
 }
 
 // EntityStore holds all entities with deterministically ID-sorted indexes.

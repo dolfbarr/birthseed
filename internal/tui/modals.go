@@ -343,7 +343,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 func (m *Model) RenderOpportunityModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	desk := m.Engine.QueryDesk(m.Lang, 4)
+	desk := m.cachedDesk(4)
 	var opp *sim.OpportunityRow
 	for i := range desk.Opportunities {
 		if desk.Opportunities[i].ID == m.ActiveOppID {
@@ -356,7 +356,7 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 		return m.RenderFrame()
 	}
 
-	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	hud := m.cachedHUD()
 	boxW := minInt(width-6, 82)
 	innerW := boxW - 6
 	ruleChar := "─"

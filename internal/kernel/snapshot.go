@@ -1,6 +1,7 @@
 package kernel
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -77,6 +78,8 @@ func computeSnapshotChecksum(env SnapshotEnvelope) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
+var snapshotStateSentinel = []byte(`"__WORLDLINE_STATE__"`)
+
 // EncodeSnapshot serializes state into a canonical, checksum-protected SnapshotEnvelope JSON payload.
 func EncodeSnapshot(state *WorldState, meta SnapshotMeta, reg *ComponentRegistry) ([]byte, error) {
 	if state == nil {
@@ -84,20 +87,8 @@ func EncodeSnapshot(state *WorldState, meta SnapshotMeta, reg *ComponentRegistry
 	}
 	for _, id := range state.Entities.AllIDs() {
 		e := state.Entities.Get(id)
-		if err := e.FlushComponents(); err != nil {
-			return nil, fmt.Errorf("encode snapshot flush entity %d: %w", id, err)
-		}
-		if reg != nil && len(e.Components) > 0 {
-			compIDs := make([]string, 0, len(e.Components))
-			for compID := range e.Components {
-				compIDs = append(compIDs, compID)
-			}
-			slices.Sort(compIDs)
-			for _, compID := range compIDs {
-				if _, err := reg.ValidateEnvelope(compID, e.Components[compID]); err != nil {
-					return nil, fmt.Errorf("encode snapshot entity %d: %w", id, err)
-				}
-			}
+		if err := e.FlushAndValidate(reg); err != nil {
+			return nil, fmt.Errorf("encode snapshot entity %d: %w", id, err)
 		}
 	}
 	prngBytes, err := json.Marshal(state.RNG)
@@ -118,6 +109,21 @@ func EncodeSnapshot(state *WorldState, meta SnapshotMeta, reg *ComponentRegistry
 		StatePayload:  stateBytes,
 	}
 	env.Checksum = computeSnapshotChecksum(env)
+
+	// Fast-path envelope serialization avoids json/v2 re-scanning/reformatting the ~1.5 MB StatePayload.
+	envMetaOnly := env
+	envMetaOnly.StatePayload = snapshotStateSentinel
+	metaBytes, err := json.Marshal(envMetaOnly)
+	if err != nil {
+		return nil, err
+	}
+	if idx := bytes.Index(metaBytes, snapshotStateSentinel); idx >= 0 && bytes.Count(metaBytes, snapshotStateSentinel) == 1 {
+		out := make([]byte, 0, len(metaBytes)-len(snapshotStateSentinel)+len(stateBytes))
+		out = append(out, metaBytes[:idx]...)
+		out = append(out, stateBytes...)
+		out = append(out, metaBytes[idx+len(snapshotStateSentinel):]...)
+		return out, nil
+	}
 	return json.Marshal(env)
 }
 
@@ -189,6 +195,7 @@ func DecodeSnapshotWithUpcasters(
 				if err != nil {
 					return nil, env, fmt.Errorf("decode snapshot entity %d: %w", id, err)
 				}
+				upcasted.validated = true
 				e.Components[compID] = upcasted
 			}
 		}

@@ -5,9 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"strings"
+	"sync"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -112,48 +114,21 @@ func (e *Engine) registerSimLODCommands() {
 	e.RegisterCommand(CmdPromoteAndRelocate, &promoteAndRelocateHandler{eng: e})
 }
 
-// InitSimLODDefault initializes the full 180-country / 1,080-city SimLOD statistical cohort pool
-// from the curated offline World Bank / BIS / GeoNames baseline dataset.
-func (e *Engine) InitSimLODDefault() error {
-	countries, cities, _, _ := storage.DefaultFullEarthDataset()
-	return e.InitSimLODFromDataset(countries, cities)
+func init() {
+	modern.RegisterSimLODStaticProvider(cachedDefaultSimLODStaticMaps)
 }
 
-// InitSimLODFromStore initializes SimLOD directly from an immutable read-only worlddata.sqlite store.
-func (e *Engine) InitSimLODFromStore(ctx context.Context, store *storage.WorldDataStore) error {
-	countries, err := store.ListCountries(ctx)
-	if err != nil {
-		return fmt.Errorf("load worlddata countries: %w", err)
-	}
-	cities, err := store.ListCities(ctx, 0)
-	if err != nil {
-		return fmt.Errorf("load worlddata cities: %w", err)
-	}
-	return e.InitSimLODFromDataset(countries, cities)
-}
+var (
+	simLODBaselineOnce      sync.Once
+	simLODBaselineCountries []modern.SimLODCountry
+	simLODBaselineCities    []modern.SimLODCity
+	simLODStaticCountryMap  map[string]modern.SimLODCountry
+	simLODStaticCityMap     map[string]modern.SimLODCity
+)
 
-// InitSimLODFromDataset attaches or replaces the canonical SimLOD pool entity and binds any already-active SFC entities.
-func (e *Engine) InitSimLODFromDataset(countries []storage.WorldCountryRecord, cities []storage.WorldCityRecord) error {
-	ws := e.State
-
-	activeCountryByISO := make(map[string]kernel.EntityID)
-	for _, id := range ws.Entities.ByKind(kernel.KindCountry) {
-		ent := ws.Entities.Get(id)
-		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](ent, e.Components, modern.CompCountry); ok {
-			activeCountryByISO[cc.ISO3] = id
-		}
-	}
-	activeCityByDef := make(map[string]kernel.EntityID)
-	for _, id := range ws.Entities.ByKind(kernel.KindCity) {
-		ent := ws.Entities.Get(id)
-		if ent != nil && ent.Alive {
-			activeCityByDef[ent.DefID] = id
-		}
-	}
-
+func buildSimLODSlices(countries []storage.WorldCountryRecord, cities []storage.WorldCityRecord) ([]modern.SimLODCountry, []modern.SimLODCity) {
 	lodCountries := make([]modern.SimLODCountry, 0, len(countries))
 	for _, c := range countries {
-		entID := activeCountryByISO[c.ISO3]
 		hp := modern.HealthProfileForISO(c.ISO3, c.Region, c.GDPPerCapitaUSD, c.LifeExpectancy)
 		lodCountries = append(lodCountries, modern.SimLODCountry{
 			ISO3:                   c.ISO3,
@@ -204,8 +179,6 @@ func (e *Engine) InitSimLODFromDataset(countries []storage.WorldCountryRecord, c
 			TobaccoPrev:            hp.TobaccoPrev,
 			AUDPrev:                hp.AUDPrev,
 			WelfareTier:            modern.WelfareTierForISO(c.ISO3, c.GDPPerCapitaUSD),
-			Promoted:               entID != 0,
-			EntityID:               entID,
 		})
 		modern.HydrateSimLODPension(&lodCountries[len(lodCountries)-1])
 		modern.HydrateSimLODGovernance(&lodCountries[len(lodCountries)-1])
@@ -214,7 +187,6 @@ func (e *Engine) InitSimLODFromDataset(countries []storage.WorldCountryRecord, c
 
 	lodCities := make([]modern.SimLODCity, 0, len(cities))
 	for _, ci := range cities {
-		entID := activeCityByDef[ci.ID]
 		var bonuses map[string]float64
 		if ci.SectorBonusesJSON != "" && ci.SectorBonusesJSON != "{}" {
 			_ = json.Unmarshal([]byte(ci.SectorBonusesJSON), &bonuses)
@@ -241,9 +213,92 @@ func (e *Engine) InitSimLODFromDataset(countries []storage.WorldCountryRecord, c
 			CoastalTsunamiRisk:     ci.CoastalTsunamiRisk,
 			BuildingCodeResilience: ci.BuildingCodeResilience,
 			SectorBonuses:          bonuses,
-			Promoted:               entID != 0,
-			EntityID:               entID,
 		})
+	}
+	return lodCountries, lodCities
+}
+
+func ensureDefaultSimLODBaseline() {
+	simLODBaselineOnce.Do(func() {
+		countries, cities, _, _, _, _ := storage.DefaultFullEarthDatasetRef()
+		simLODBaselineCountries, simLODBaselineCities = buildSimLODSlices(countries, cities)
+		simLODStaticCountryMap = make(map[string]modern.SimLODCountry, len(simLODBaselineCountries))
+		for _, c := range simLODBaselineCountries {
+			simLODStaticCountryMap[c.ISO3] = c
+		}
+		simLODStaticCityMap = make(map[string]modern.SimLODCity, len(simLODBaselineCities))
+		for _, ci := range simLODBaselineCities {
+			simLODStaticCityMap[ci.ID] = ci
+		}
+	})
+}
+
+func cachedDefaultSimLODStaticMaps() (map[string]modern.SimLODCountry, map[string]modern.SimLODCity) {
+	ensureDefaultSimLODBaseline()
+	return simLODStaticCountryMap, simLODStaticCityMap
+}
+
+// InitSimLODDefault initializes the full 180-country / 1,080-city SimLOD statistical cohort pool
+// from the curated offline World Bank / BIS / GeoNames baseline dataset.
+func (e *Engine) InitSimLODDefault() error {
+	ensureDefaultSimLODBaseline()
+	lodCountries := slices.Clone(simLODBaselineCountries)
+	lodCities := make([]modern.SimLODCity, len(simLODBaselineCities))
+	copy(lodCities, simLODBaselineCities)
+	for i := range lodCities {
+		if len(lodCities[i].SectorBonuses) > 0 {
+			lodCities[i].SectorBonuses = maps.Clone(lodCities[i].SectorBonuses)
+		}
+	}
+	return e.bindSimLODPool(lodCountries, lodCities)
+}
+
+// InitSimLODFromStore initializes SimLOD directly from an immutable read-only worlddata.sqlite store.
+func (e *Engine) InitSimLODFromStore(ctx context.Context, store *storage.WorldDataStore) error {
+	countries, err := store.ListCountries(ctx)
+	if err != nil {
+		return fmt.Errorf("load worlddata countries: %w", err)
+	}
+	cities, err := store.ListCities(ctx, 0)
+	if err != nil {
+		return fmt.Errorf("load worlddata cities: %w", err)
+	}
+	return e.InitSimLODFromDataset(countries, cities)
+}
+
+// InitSimLODFromDataset attaches or replaces the canonical SimLOD pool entity and binds any already-active SFC entities.
+func (e *Engine) InitSimLODFromDataset(countries []storage.WorldCountryRecord, cities []storage.WorldCityRecord) error {
+	lodCountries, lodCities := buildSimLODSlices(countries, cities)
+	return e.bindSimLODPool(lodCountries, lodCities)
+}
+
+func (e *Engine) bindSimLODPool(lodCountries []modern.SimLODCountry, lodCities []modern.SimLODCity) error {
+	ws := e.State
+
+	activeCountryByISO := make(map[string]kernel.EntityID)
+	for _, id := range ws.Entities.ByKind(kernel.KindCountry) {
+		ent := ws.Entities.Get(id)
+		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](ent, e.Components, modern.CompCountry); ok {
+			activeCountryByISO[cc.ISO3] = id
+		}
+	}
+	activeCityByDef := make(map[string]kernel.EntityID)
+	for _, id := range ws.Entities.ByKind(kernel.KindCity) {
+		ent := ws.Entities.Get(id)
+		if ent != nil && ent.Alive {
+			activeCityByDef[ent.DefID] = id
+		}
+	}
+
+	for i := range lodCountries {
+		entID := activeCountryByISO[lodCountries[i].ISO3]
+		lodCountries[i].Promoted = entID != 0
+		lodCountries[i].EntityID = entID
+	}
+	for i := range lodCities {
+		entID := activeCityByDef[lodCities[i].ID]
+		lodCities[i].Promoted = entID != 0
+		lodCities[i].EntityID = entID
 	}
 
 	poolEnt := e.findSimLODPool()

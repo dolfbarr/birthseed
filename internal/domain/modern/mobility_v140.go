@@ -287,12 +287,15 @@ func EffectiveCitizenships(pc PersonComponent, primaryISO3 string) []string {
 
 // HasCitizenship reports whether the person holds citizenship in targetISO3.
 func HasCitizenship(pc PersonComponent, primaryISO3, targetISO3 string) bool {
-	target := strings.ToUpper(strings.TrimSpace(targetISO3))
+	target := strings.TrimSpace(targetISO3)
 	if target == "" {
 		return false
 	}
-	for _, c := range EffectiveCitizenships(pc, primaryISO3) {
-		if c == target {
+	if p := strings.TrimSpace(primaryISO3); p != "" && strings.EqualFold(p, target) {
+		return true
+	}
+	for _, c := range pc.CitizenshipISO3s {
+		if strings.EqualFold(strings.TrimSpace(c), target) {
 			return true
 		}
 	}
@@ -302,18 +305,16 @@ func HasCitizenship(pc PersonComponent, primaryISO3, targetISO3 string) bool {
 // SharesMobilityBloc checks whether any of the actor's citizenships shares a bilateral/regional mobility bloc with targetISO3.
 func SharesMobilityBloc(citizenships []string, targetISO3 string) (bool, string) {
 	target := strings.ToUpper(strings.TrimSpace(targetISO3))
-	if target == "" {
+	if target == "" || len(citizenships) == 0 {
 		return false, ""
 	}
-	sortedCits := append([]string(nil), citizenships...)
-	slices.Sort(sortedCits)
 	for _, b := range mobilityBlocOrder {
 		members := mobilityBlocMembers[b]
 		if !members[target] {
 			continue
 		}
-		for _, cit := range sortedCits {
-			if members[strings.ToUpper(strings.TrimSpace(cit))] {
+		for _, cit := range citizenships {
+			if members[cit] || members[strings.ToUpper(strings.TrimSpace(cit))] {
 				return true, b
 			}
 		}
@@ -779,10 +780,26 @@ func UpsertPresenceWindow(pc *PersonComponent, iso3 string) {
 	if pc == nil || iso3 == "" {
 		return
 	}
-	pc.PresenceWindow = append(pc.PresenceWindow, strings.ToUpper(strings.TrimSpace(iso3)))
-	if len(pc.PresenceWindow) > 12 {
-		pc.PresenceWindow = append([]string(nil), pc.PresenceWindow[len(pc.PresenceWindow)-12:]...)
+	norm := iso3
+	if len(iso3) != 3 || iso3[0] < 'A' || iso3[0] > 'Z' || iso3[1] < 'A' || iso3[1] > 'Z' || iso3[2] < 'A' || iso3[2] > 'Z' {
+		norm = strings.ToUpper(strings.TrimSpace(iso3))
+		if norm == "" {
+			return
+		}
 	}
+	n := len(pc.PresenceWindow)
+	if n < 12 {
+		pc.PresenceWindow = append(pc.PresenceWindow, norm)
+		return
+	}
+	if n == 12 {
+		copy(pc.PresenceWindow, pc.PresenceWindow[1:])
+		pc.PresenceWindow[11] = norm
+		return
+	}
+	copy(pc.PresenceWindow, pc.PresenceWindow[n-11:])
+	pc.PresenceWindow[11] = norm
+	pc.PresenceWindow = pc.PresenceWindow[:12]
 }
 
 // RecordRecentMove appends tick and prunes move records older than 24 ticks.

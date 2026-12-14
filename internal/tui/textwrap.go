@@ -1,10 +1,27 @@
 package tui
 
 import (
+	"slices"
 	"strings"
+	"sync"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+)
+
+const (
+	wrapPlainCacheMaxEntries = 1024
+	wrapPlainCacheMaxStrLen  = 1024
+)
+
+type wrapPlainCacheKey struct {
+	text  string
+	width int
+}
+
+var (
+	wrapPlainCacheMu sync.RWMutex
+	wrapPlainCache   = make(map[wrapPlainCacheKey][]string, 256)
 )
 
 // KVItem represents a labeled key-value pair for multi-column or stacked wrapped rendering.
@@ -44,6 +61,15 @@ func WrapPlain(s string, width int) []string {
 	if s == "" {
 		return []string{""}
 	}
+	if len(s) <= wrapPlainCacheMaxStrLen {
+		key := wrapPlainCacheKey{text: s, width: width}
+		wrapPlainCacheMu.RLock()
+		if cached, ok := wrapPlainCache[key]; ok {
+			wrapPlainCacheMu.RUnlock()
+			return slices.Clone(cached)
+		}
+		wrapPlainCacheMu.RUnlock()
+	}
 	var out []string
 	for _, para := range strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n") {
 		wrapped := ansi.Wrap(para, width, "")
@@ -55,7 +81,16 @@ func WrapPlain(s string, width int) []string {
 		}
 	}
 	if len(out) == 0 {
-		return []string{""}
+		out = []string{""}
+	}
+	if len(s) <= wrapPlainCacheMaxStrLen {
+		key := wrapPlainCacheKey{text: s, width: width}
+		wrapPlainCacheMu.Lock()
+		if len(wrapPlainCache) >= wrapPlainCacheMaxEntries {
+			clear(wrapPlainCache)
+		}
+		wrapPlainCache[key] = slices.Clone(out)
+		wrapPlainCacheMu.Unlock()
 	}
 	return out
 }

@@ -5533,19 +5533,21 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 	countries := make([]CountryRow, 0, 6)
 	isoByCountry := make(map[kernel.EntityID]string, 6)
 	ccyByCountry := make(map[kernel.EntityID]kernel.ResourceID, 6)
+	cpiByCountry := make(map[kernel.EntityID]float64, 6)
 	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
 		cEnt := ws.Entities.Get(cid)
-		cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry)
+		cc, ok, _ := kernel.BorrowComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry)
 		if !ok {
 			continue
 		}
 		isoByCountry[cid] = cc.ISO3
 		ccyByCountry[cid] = cc.Currency
+		cpiByCountry[cid] = cc.CPIIndex
 		coalition := cc.RulingCoalition
 		if coalition == "" {
 			coalition = modern.CoalitionCentrist
 		}
-		cProf := modern.EffectiveCountryCivic(cc)
+		cProf := modern.EffectiveCountryCivic(*cc)
 		countries = append(countries, CountryRow{
 			CountryID:          cid,
 			ISO3:               cc.ISO3,
@@ -5577,11 +5579,9 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 			continue
 		}
 		ccy := ccyByCountry[ci.CountryID]
-		cpi := 1.0
-		if cEnt := ws.Entities.Get(ci.CountryID); cEnt != nil {
-			if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); hasCC {
-				cpi = cc.CPIIndex
-			}
+		cpi := cpiByCountry[ci.CountryID]
+		if cpi == 0 {
+			cpi = 1.0
 		}
 		lat, lon, hasLatLon := e.cityLatLonByDefID(ent.DefID)
 		distKm, distText := e.formatDistanceFromActor(lang, ent.DefID, lat, lon, hasLatLon)

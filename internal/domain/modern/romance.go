@@ -538,35 +538,43 @@ func HasSharedHousingPartner(ws *kernel.WorldState, comps *kernel.ComponentRegis
 	if ws == nil || comps == nil || pid == 0 || cityID == 0 {
 		return false
 	}
-	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
-		for _, edge := range ws.Graph.Outgoing(pid, kind) {
+	found := false
+	for _, kind := range [2]string{kernel.RelSpouse, kernel.RelCivilPartner} {
+		ws.Graph.ForEachOutgoing(pid, kind, func(edge *kernel.Relation) bool {
 			other := ws.Entities.Get(edge.OtherEnd(pid))
 			if other == nil || !other.Alive {
-				continue
+				return true
 			}
 			st := RelationStage(edge)
 			if st == StageSeparated || st == StageDivorced || st == StageWidowed {
-				continue
-			}
-			if opc, ok, _ := kernel.GetComponent[PersonComponent](other, comps, CompPerson); ok && opc.ResidenceCityID == cityID {
 				return true
 			}
-		}
-	}
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelPartner) {
-		other := ws.Entities.Get(edge.OtherEnd(pid))
-		if other == nil || !other.Alive {
-			continue
-		}
-		st := RelationStage(edge)
-		if st != StageCohabiting && st != StageCohabitingCommon && !HasRelationTag(edge, "cohabiting_home") {
-			continue
-		}
-		if opc, ok, _ := kernel.GetComponent[PersonComponent](other, comps, CompPerson); ok && opc.ResidenceCityID == cityID {
+			if opc, ok, _ := kernel.BorrowComponent[PersonComponent](other, comps, CompPerson); ok && opc.ResidenceCityID == cityID {
+				found = true
+				return false
+			}
+			return true
+		})
+		if found {
 			return true
 		}
 	}
-	return false
+	ws.Graph.ForEachOutgoing(pid, kernel.RelPartner, func(edge *kernel.Relation) bool {
+		other := ws.Entities.Get(edge.OtherEnd(pid))
+		if other == nil || !other.Alive {
+			return true
+		}
+		st := RelationStage(edge)
+		if st != StageCohabiting && st != StageCohabitingCommon && !HasRelationTag(edge, "cohabiting_home") {
+			return true
+		}
+		if opc, ok, _ := kernel.BorrowComponent[PersonComponent](other, comps, CompPerson); ok && opc.ResidenceCityID == cityID {
+			found = true
+			return false
+		}
+		return true
+	})
+	return found
 }
 
 // CompatibilityInput holds pure snapshots needed to score 6-factor pair compatibility & chemistry.

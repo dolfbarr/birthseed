@@ -38,7 +38,7 @@ type InspectTarget struct {
 func (m *Model) ActiveInspectTarget() InspectTarget {
 	switch m.ActiveTab {
 	case TabDesk:
-		desk := m.Engine.QueryDesk(m.Lang, 4)
+		desk := m.cachedDesk(4)
 		minOppIDs := make(map[string]bool, len(m.MinimizedModals))
 		for _, mm := range m.MinimizedModals {
 			if mm.Kind == MinimizedOpportunity && mm.RefID != "" {
@@ -58,19 +58,19 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 		}
 		return InspectTarget{Kind: InspectStats, EntityID: m.Engine.State.ActiveActorID, Title: m.tr("ui.drawer.modifiers")}
 	case TabMarkets:
-		mkts := m.Engine.QueryMarkets(m.Lang, 0, 0)
+		mkts := m.cachedMarkets()
 		if m.MarketCursor >= 0 && m.MarketCursor < len(mkts.Equities) {
 			eq := mkts.Equities[m.MarketCursor]
 			return InspectTarget{Kind: InspectEquity, EntityID: eq.MarketID, Title: eq.Name}
 		}
 	case TabCareer:
-		ch := m.Engine.QueryCharacter(m.Lang)
+		ch := m.cachedCharacter()
 		if m.CareerCursor >= 0 && m.CareerCursor < len(ch.Careers) {
 			c := ch.Careers[m.CareerCursor]
 			return InspectTarget{Kind: InspectCareer, RefID: c.DefID, Title: c.Name}
 		}
 	case TabItems:
-		items := m.Engine.QueryItems(m.Lang)
+		items := m.cachedItems()
 		if !m.ItemsFocusCatalog && m.ItemOwnedCursor >= 0 && m.ItemOwnedCursor < len(items.OwnedItems) {
 			it := items.OwnedItems[m.ItemOwnedCursor]
 			return InspectTarget{Kind: InspectItem, EntityID: it.EntityID, RefID: it.DefID, Title: it.Name}
@@ -90,27 +90,27 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 	case TabCashflow:
 		return InspectTarget{Kind: InspectStats, EntityID: m.Engine.State.ActiveActorID, Title: pickLang(m.Lang == "ru", "Monthly Cashflow", "Денежный поток")}
 	case TabBusiness:
-		bizList := m.Engine.QueryBusinesses(m.Lang)
+		bizList := m.cachedBusinesses()
 		if m.BizCursor >= 0 && m.BizCursor < len(bizList) {
 			bz := bizList[m.BizCursor]
 			return InspectTarget{Kind: InspectBusiness, EntityID: bz.BusinessID, Title: bz.Name}
 		}
 	case TabSocial:
 		if m.WorldSubTab == worldSubWorld {
-			w := m.Engine.QueryWorld(m.Lang)
+			w := m.cachedWorld()
 			if m.CityCursor >= 0 && m.CityCursor < len(w.Cities) {
 				ci := w.Cities[m.CityCursor]
 				return InspectTarget{Kind: InspectCity, EntityID: ci.CityID, Title: ci.Name}
 			}
 		}
-		soc := m.Engine.QuerySocial(m.Lang)
+		soc := m.cachedSocial()
 		all := append(append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...), soc.Memorial...)
 		if m.SocialCursor >= 0 && m.SocialCursor < len(all) {
 			p := all[m.SocialCursor]
 			return InspectTarget{Kind: InspectPerson, EntityID: p.PersonID, Title: p.Name}
 		}
 	case TabWorld:
-		w := m.Engine.QueryWorld(m.Lang)
+		w := m.cachedWorld()
 		if m.CityCursor >= 0 && m.CityCursor < len(w.Cities) {
 			ci := w.Cities[m.CityCursor]
 			return InspectTarget{Kind: InspectCity, EntityID: ci.CityID, Title: ci.Name}
@@ -171,7 +171,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 
 	switch target.Kind {
 	case InspectOpportunity:
-		desk := m.Engine.QueryDesk(m.Lang, 2)
+		desk := m.cachedDesk(2)
 		for _, o := range desk.Opportunities {
 			if o.ID == target.RefID {
 				kv("Category", "Категория", o.KindLabel)
@@ -187,7 +187,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 		body = append(body, m.renderStatProvenanceLines(contentW)...)
 
 	case InspectEquity:
-		mkts := m.Engine.QueryMarkets(m.Lang, 0, 0)
+		mkts := m.cachedMarkets()
 		for _, eq := range mkts.Equities {
 			if eq.MarketID == target.EntityID {
 				minP, maxP := eq.Price, eq.Price
@@ -244,7 +244,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 		}
 
 	case InspectCareer:
-		ch := m.Engine.QueryCharacter(m.Lang)
+		ch := m.cachedCharacter()
 		for _, c := range ch.Careers {
 			if c.DefID == target.RefID {
 				kv("Industry", "Отрасль", c.SectorText)
@@ -302,7 +302,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 		body = append(body, m.renderStatProvenanceLines(contentW)...)
 
 	case InspectItem:
-		items := m.Engine.QueryItems(m.Lang)
+		items := m.cachedItems()
 		if target.RefID == "property" && target.EntityID != 0 {
 			for _, pr := range items.OwnedProperties {
 				if pr.EntityID == target.EntityID {
@@ -419,7 +419,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 		body = append(body, m.renderStatProvenanceLines(contentW)...)
 
 	case InspectBusiness:
-		for _, bz := range m.Engine.QueryBusinesses(m.Lang) {
+		for _, bz := range m.cachedBusinesses() {
 			if bz.BusinessID == target.EntityID {
 				gm := pickLang(ru, "No (Self-run)", "Нет (сам)")
 				if bz.HasGM {
@@ -481,7 +481,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 		}
 
 	case InspectPerson:
-		soc := m.Engine.QuerySocial(m.Lang)
+		soc := m.cachedSocial()
 		all := append(append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...), soc.Memorial...)
 		for _, p := range all {
 			if p.PersonID == target.EntityID {
@@ -593,7 +593,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 		}
 
 	case InspectCity:
-		w := m.Engine.QueryWorld(m.Lang)
+		w := m.cachedWorld()
 		for _, ci := range w.Cities {
 			if ci.CityID == target.EntityID {
 				perMo := pickLang(ru, "/mo", "/мес.")
@@ -696,14 +696,14 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 
 func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	ru := m.Lang == "ru"
-	ch := m.Engine.QueryCharacter(m.Lang)
+	ch := m.cachedCharacter()
 	lines := []string{m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.drawer.modifiers"), innerW, m.Theme.ASCII))}
 	if idSummary := formatActorIdentitySummary(ch); idSummary != "" {
 		lines = append(lines, RenderWrappedKV(pickLang(ru, "Identity:", "Идентичность:"), idSummary, innerW, m.Theme.Label, m.Theme.Value)...)
 	}
 	if ch.MonthlyPassiveIncomeLocal > 0 {
 		perMo := pickLang(ru, "/mo", "/мес.")
-		hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+		hud := m.cachedHUD()
 		lines = append(lines, RenderWrappedKV(pickLang(ru, "Passive Income:", "Пассив. доход:"), m.formatMoney(ch.MonthlyPassiveIncomeLocal, hud.CashCurrency)+perMo, innerW, m.Theme.Label, m.Theme.Positive)...)
 	}
 	if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {

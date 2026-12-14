@@ -3,6 +3,7 @@ package health
 import (
 	"fmt"
 	"math"
+	"strconv"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -47,6 +48,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	return nil
 }
 
+var defaultHealthCountry = modern.CountryComponent{ISO3: "USA", LifeExpectancy: 78.0}
+
 func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	ws := ctx.State
 	pid := ent.ID
@@ -56,34 +59,39 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	if err != nil || !hasPC {
 		return nil
 	}
-	hc, hasHC, errHC := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth)
+	hc, _, errHC := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth)
 	if errHC != nil {
 		return errHC
 	}
 	pcChanged := false
 	hcChanged := false
 
-	city, country, hasGeo := personGeo(ctx, pc)
+	cityPtr, ccPtr, hasGeo := personGeo(ctx, pc.ResidenceCityID, pc.ResidenceCountryID)
 	if !hasGeo {
-		country = modern.CountryComponent{ISO3: "USA", LifeExpectancy: 78.0}
-	} else if country.LifeExpectancy <= 40 {
-		country.LifeExpectancy = 78.0
+		ccPtr = &defaultHealthCountry
 	}
-	prof := modern.HealthProfileFor(country)
+	lifeExp := ccPtr.LifeExpectancy
+	if lifeExp <= 40 {
+		lifeExp = 78.0
+	}
+	prof := modern.HealthProfileForISO(ccPtr.ISO3, ccPtr.Region, ccPtr.GDPPerCapitaUSD, lifeExp)
 
-	car, hasCareer, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
+	car, hasCareer, _ := kernel.BorrowComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
 	var carPtr *modern.CareerComponent
 	employed := hasCareer && car.EmployerID != 0
 	if employed {
-		carPtr = &car
+		carPtr = car
 	}
-	var cityPtr *modern.CityComponent
-	var ccPtr *modern.CountryComponent
+	var aggCityPtr *modern.CityComponent
+	var aggCCPtr *modern.CountryComponent
 	if hasGeo {
-		cityPtr = &city
-		ccPtr = &country
+		aggCityPtr = cityPtr
+		aggCCPtr = ccPtr
 	}
-	agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, pid, cityPtr, ccPtr, &pc, carPtr)
+	var agg modern.ItemAggregateEffects
+	if ws.Graph.HasOutgoingKind(pid, kernel.RelOwns) {
+		agg = modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, pid, aggCityPtr, aggCCPtr, &pc, carPtr)
+	}
 	oopFrac := modern.EffectiveMedicalOOPFraction(prof, agg, employed, false)
 
 	// 1. Sabbatical & medical leave expiry and statutory replacement refresh.
@@ -137,13 +145,13 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	}
 	if hc.TherapyActive {
 		costLocal := kernel.Amount(0)
-		if hasGeo && country.Currency != "" && country.HouseholdPoolID != 0 {
+		if hasGeo && ccPtr.Currency != "" && ccPtr.HouseholdPoolID != 0 {
 			costLocal = modern.ComputeHealthServiceCostLocal(ws, ctx.Components, cityPtr, ccPtr, therapyMonthlyUSD, oopFrac)
 		}
 		paid := true
 		if costLocal > 0 {
-			if ws.Ledger.Balance(pid, country.Currency) >= costLocal &&
-				ws.Ledger.Transfer(ws.Clock.Tick, pid, country.HouseholdPoolID, country.Currency, costLocal, "health:therapy", false) == nil {
+			if ws.Ledger.Balance(pid, ccPtr.Currency) >= costLocal &&
+				ws.Ledger.Transfer(ws.Clock.Tick, pid, ccPtr.HouseholdPoolID, ccPtr.Currency, costLocal, "health:therapy", false) == nil {
 				paid = true
 			} else {
 				paid = false
@@ -213,9 +221,10 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	}
 	if odDied {
 		ent.Alive = false
-		ws.Modifiers.RemoveByID(fmt.Sprintf("acute_eff:%d", pid))
-		ws.Modifiers.RemoveByID(fmt.Sprintf("injury_eff:%d", pid))
-		ws.Modifiers.RemoveByID(fmt.Sprintf("habit_eff:%d", pid))
+		pidStr := strconv.FormatUint(uint64(pid), 10)
+		ws.Modifiers.RemoveByID("acute_eff:" + pidStr)
+		ws.Modifiers.RemoveByID("injury_eff:" + pidStr)
+		ws.Modifiers.RemoveByID("habit_eff:" + pidStr)
 		ctx.Bus.Emit(kernel.Event{
 			Type:     modern.EventPersonDied,
 			Tick:     ws.Clock.Tick,
@@ -230,7 +239,7 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 		if pcChanged {
 			_ = kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
 		}
-		if hcChanged || hasHC {
+		if hcChanged {
 			_ = kernel.SetComponent(ent, ctx.Components, modern.CompHealth, hc)
 		}
 		return nil
@@ -253,8 +262,8 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 		sectorID = car.SectorID
 	}
 	var sportsInjDelta, sportsNCDDelta float64
-	if hob, hasHob, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); hasHob {
-		sportsInjDelta, sportsNCDDelta = modern.HobbySportsHealthModifiers(&hob)
+	if hob, hasHob, _ := kernel.BorrowComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); hasHob {
+		sportsInjDelta, sportsNCDDelta = modern.HobbySportsHealthModifiers(hob)
 	}
 	if employed && modern.IsProAthleteCareer(car.CareerDefID) && sportsInjDelta < 0.65 {
 		sportsInjDelta = 0.65
@@ -263,7 +272,7 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	if agg.HasHomeCooking {
 		acuteHazardMult *= 0.90
 	}
-	if agg.HasClimateControlled && ((ws.Clock.Tick%12 >= 5 && ws.Clock.Tick%12 <= 7) || (hasGeo && country.GDPPerCapitaUSD < 15_000)) {
+	if agg.HasClimateControlled && ((ws.Clock.Tick%12 >= 5 && ws.Clock.Tick%12 <= 7) || (hasGeo && ccPtr.GDPPerCapitaUSD < 15_000)) {
 		acuteHazardMult *= 0.88
 	}
 	acuteHazardMult *= modern.CrisisHazardMultiplier(pc.CrisisAdaptation)
@@ -278,7 +287,7 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 		Entity:              ent,
 		Person:              &pc,
 		Health:              &hc,
-		Country:             country,
+		Country:             ccPtr,
 		Profile:             prof,
 		Employed:            employed,
 		SectorID:            sectorID,
@@ -330,9 +339,10 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 
 	if outcome.Died {
 		ent.Alive = false
-		ws.Modifiers.RemoveByID(fmt.Sprintf("acute_eff:%d", pid))
-		ws.Modifiers.RemoveByID(fmt.Sprintf("injury_eff:%d", pid))
-		ws.Modifiers.RemoveByID(fmt.Sprintf("habit_eff:%d", pid))
+		pidStr := strconv.FormatUint(uint64(pid), 10)
+		ws.Modifiers.RemoveByID("acute_eff:" + pidStr)
+		ws.Modifiers.RemoveByID("injury_eff:" + pidStr)
+		ws.Modifiers.RemoveByID("habit_eff:" + pidStr)
 		pcChanged = true
 		if isActive {
 			cause := kernel.NewTextRef("modern.death_cause."+pc.DeathCauseKey, nil)
@@ -364,7 +374,7 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 			return fmt.Errorf("health save person component: %w", err)
 		}
 	}
-	if hcChanged || hasHC {
+	if hcChanged {
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompHealth, hc); err != nil {
 			return fmt.Errorf("health save health component: %w", err)
 		}
@@ -379,7 +389,7 @@ type morbidityStepInput struct {
 	Entity              *kernel.Entity
 	Person              *modern.PersonComponent
 	Health              *modern.HealthComponent
-	Country             modern.CountryComponent
+	Country             *modern.CountryComponent
 	Profile             modern.CountryHealthProfile
 	Employed            bool
 	SectorID            string
@@ -433,8 +443,12 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 
 		// Channel A: Acute CMNN infection / cardiac burnout flare.
 		if hc.Acute == nil {
+			iso3 := ""
+			if in.Country != nil {
+				iso3 = in.Country.ISO3
+			}
 			baseCMNN := 0.06 * in.Profile.IllnessRiskMult
-			if in.Country.ISO3 == "NGA" || in.Profile.Region == "sub_saharan_africa" {
+			if iso3 == "NGA" || in.Profile.Region == "sub_saharan_africa" {
 				baseCMNN = clamp(0.11*in.Profile.IllnessRiskMult, 0.03, 0.35)
 			}
 			factors := fBuf[:0]
@@ -588,18 +602,18 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 	}
 
 	// Raw WHO Gompertz-Makeham mortality hazard (Age 0+, zero <50 shield).
+	le := 78.0
+	if in.Country != nil && in.Country.LifeExpectancy > 40 {
+		le = in.Country.LifeExpectancy
+	}
 	lambda, alpha := in.Lambda, in.Alpha
 	if lambda <= 0 || alpha <= 0 {
-		le := in.Country.LifeExpectancy
-		if le <= 40 {
-			le = 78.0
-		}
 		lambda, alpha = modern.SolveGompertzParams(le, in.Profile.IllnessRiskMult)
 	}
 	qMort := modern.ComputeMonthlyMortalityHazardPrecomputed(lambda, alpha, hp, *pc, hc, modern.HabitMortalityExtRiskMult(hc), 12.0)
 	if hp < 0.5 || rng.Float64() < qMort {
 		if pc.DeathCauseKey == "" {
-			pc.DeathCauseKey = modern.PickDeathCauseKey(pc.AgeYears, in.Country.LifeExpectancy, stress, pc.ChronicBurnout, hc)
+			pc.DeathCauseKey = modern.PickDeathCauseKey(pc.AgeYears, le, stress, pc.ChronicBurnout, hc)
 		}
 		out.Died = true
 	}
@@ -662,7 +676,7 @@ func SimulateWHOCohortLifespanYears(cc modern.CountryComponent, lambda, alpha fl
 			Entity:        &ent,
 			Person:        &pc,
 			Health:        &hc,
-			Country:       cc,
+			Country:       &cc,
 			Profile:       prof,
 			RollMorbidity: true,
 			RNG:           cohortRNG,
@@ -758,11 +772,10 @@ func tickActiveConditions(ctx *kernel.TickContext, ent *kernel.Entity, hc *moder
 	ws := ctx.State
 	pid := ent.ID
 	changed := false
-	acuteTag := fmt.Sprintf("acute_eff:%d", pid)
-	injuryTag := fmt.Sprintf("injury_eff:%d", pid)
 
 	if hc.Acute != nil {
 		changed = true
+		acuteTag := "acute_eff:" + strconv.FormatUint(uint64(pid), 10)
 		hpDelta := 0.0
 		effPen := -0.10
 		switch hc.Acute.Severity {
@@ -799,12 +812,13 @@ func tickActiveConditions(ctx *kernel.TickContext, ent *kernel.Entity, hc *moder
 				}), nil)
 			}
 		}
-	} else {
-		ws.Modifiers.RemoveByID(acuteTag)
+	} else if ws.Modifiers.HasTarget(pid, statEfficiency) {
+		ws.Modifiers.RemoveByID("acute_eff:" + strconv.FormatUint(uint64(pid), 10))
 	}
 
 	if hc.Injury != nil {
 		changed = true
+		injuryTag := "injury_eff:" + strconv.FormatUint(uint64(pid), 10)
 		_ = ws.Modifiers.Add(kernel.Modifier{
 			ID: injuryTag, EntityID: pid, Stat: statEfficiency, Op: kernel.ModAdd, Value: hc.Injury.EfficiencyPen,
 			Source: kernel.NewTextRef("modern.cause.injury_recovery", nil),
@@ -820,8 +834,8 @@ func tickActiveConditions(ctx *kernel.TickContext, ent *kernel.Entity, hc *moder
 				}), nil)
 			}
 		}
-	} else {
-		ws.Modifiers.RemoveByID(injuryTag)
+	} else if ws.Modifiers.HasTarget(pid, statEfficiency) {
+		ws.Modifiers.RemoveByID("injury_eff:" + strconv.FormatUint(uint64(pid), 10))
 	}
 	return changed
 }
@@ -960,32 +974,35 @@ func emitReliefShock(ctx *kernel.TickContext, pid kernel.EntityID, key string, s
 	})
 }
 
-func personGeo(ctx *kernel.TickContext, pc modern.PersonComponent) (modern.CityComponent, modern.CountryComponent, bool) {
+func personGeo(ctx *kernel.TickContext, cityID, countryID kernel.EntityID) (*modern.CityComponent, *modern.CountryComponent, bool) {
 	ws := ctx.State
-	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
-	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
+	cityEnt := ws.Entities.Get(cityID)
+	countryEnt := ws.Entities.Get(countryID)
 	if cityEnt == nil || countryEnt == nil {
-		return modern.CityComponent{}, modern.CountryComponent{}, false
+		return nil, nil, false
 	}
-	city, ok1, err1 := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
-	cc, ok2, err2 := kernel.GetComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry)
+	city, ok1, err1 := kernel.BorrowComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
+	cc, ok2, err2 := kernel.BorrowComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry)
 	if err1 != nil || err2 != nil || !ok1 || !ok2 {
-		return modern.CityComponent{}, modern.CountryComponent{}, false
+		return nil, nil, false
 	}
 	return city, cc, true
 }
 
 func hasPrimaryHome(ws *kernel.WorldState, comps *kernel.ComponentRegistry, pid kernel.EntityID) bool {
-	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelOwns) {
+	found := false
+	ws.Graph.ForEachOutgoing(pid, kernel.RelOwns, func(edge *kernel.Relation) bool {
 		target := ws.Entities.Get(edge.To)
 		if target == nil || !target.Alive || target.Kind != kernel.KindProperty {
-			continue
-		}
-		if prop, ok, err := kernel.GetComponent[modern.PropertyComponent](target, comps, modern.CompProperty); err == nil && ok && prop.IsPrimary {
 			return true
 		}
-	}
-	return false
+		if prop, ok, err := kernel.BorrowComponent[modern.PropertyComponent](target, comps, modern.CompProperty); err == nil && ok && prop.IsPrimary {
+			found = true
+			return false
+		}
+		return true
+	})
+	return found
 }
 
 func hasPendingInterrupt(ws *kernel.WorldState, sid string) bool {

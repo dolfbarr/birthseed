@@ -71,19 +71,23 @@ type VestingSchedule struct {
 
 // ContractStore maintains active recurring contracts with deterministic inflow/outflow ordering.
 type ContractStore struct {
-	NextID   ContractID               `json:"next_id"`
-	Items    map[ContractID]*Contract `json:"-"`
-	Vesting  []VestingSchedule        `json:"vesting,omitempty"`
-	allIDs   []ContractID
-	inflows  []ContractID
-	outflows []ContractID
+	NextID          ContractID               `json:"next_id"`
+	Items           map[ContractID]*Contract `json:"-"`
+	Vesting         []VestingSchedule        `json:"vesting,omitempty"`
+	allIDs          []ContractID
+	inflows         []ContractID
+	outflows        []ContractID
+	inflowsByPayee  map[EntityID][]ContractID
+	outflowsByPayer map[EntityID][]ContractID
 }
 
 // NewContractStore constructs an empty contract store.
 func NewContractStore() *ContractStore {
 	return &ContractStore{
-		NextID: 1,
-		Items:  make(map[ContractID]*Contract),
+		NextID:          1,
+		Items:           make(map[ContractID]*Contract),
+		inflowsByPayee:  make(map[EntityID][]ContractID),
+		outflowsByPayer: make(map[EntityID][]ContractID),
 	}
 }
 
@@ -152,6 +156,36 @@ func (cs *ContractStore) ActiveOutflows() []*Contract {
 	return out
 }
 
+// OutflowsForPayer returns active outflows for payer in canonical (Priority ASC, CreatedAt ASC, ID ASC) order.
+func (cs *ContractStore) OutflowsForPayer(payer EntityID) []*Contract {
+	ids := cs.outflowsByPayer[payer]
+	if len(ids) == 0 {
+		return nil
+	}
+	out := make([]*Contract, 0, len(ids))
+	for _, id := range ids {
+		if c := cs.Items[id]; c != nil && c.Active {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// InflowsForPayee returns active inflows for payee in ascending ContractID order.
+func (cs *ContractStore) InflowsForPayee(payee EntityID) []*Contract {
+	ids := cs.inflowsByPayee[payee]
+	if len(ids) == 0 {
+		return nil
+	}
+	out := make([]*Contract, 0, len(ids))
+	for _, id := range ids {
+		if c := cs.Items[id]; c != nil && c.Active {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
 // RescaleCurrency divides Amount and ArrearsAmount for all contracts denominated in ccy during redenomination.
 func (cs *ContractStore) RescaleCurrency(ccy ResourceID, factor int64) error {
 	if factor <= 0 {
@@ -208,6 +242,24 @@ func (cs *ContractStore) RebuildIndexes() {
 		}
 		return cmp.Compare(ca.ID, cb.ID)
 	})
+	if cs.inflowsByPayee == nil {
+		cs.inflowsByPayee = make(map[EntityID][]ContractID)
+	} else {
+		clear(cs.inflowsByPayee)
+	}
+	for _, id := range cs.inflows {
+		c := cs.Items[id]
+		cs.inflowsByPayee[c.Payee] = append(cs.inflowsByPayee[c.Payee], id)
+	}
+	if cs.outflowsByPayer == nil {
+		cs.outflowsByPayer = make(map[EntityID][]ContractID)
+	} else {
+		clear(cs.outflowsByPayer)
+	}
+	for _, id := range cs.outflows {
+		c := cs.Items[id]
+		cs.outflowsByPayer[c.Payer] = append(cs.outflowsByPayer[c.Payer], id)
+	}
 	slices.SortFunc(cs.Vesting, func(a, b VestingSchedule) int {
 		return cmp.Compare(a.ID, b.ID)
 	})

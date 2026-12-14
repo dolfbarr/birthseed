@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"worldline/internal/domain/modern"
@@ -61,7 +62,7 @@ func ApplyV0102StressTick(
 			health = clamp(health-0.35*healthWearMult, 0, 100)
 			if !pc.ChronicBurnout {
 				pc.ChronicBurnout = true
-				burnTag := fmt.Sprintf("burnout_debuff:%d", ent.ID)
+				burnTag := "burnout_debuff:" + strconv.FormatUint(uint64(ent.ID), 10)
 				if err := ws.Modifiers.Add(kernel.Modifier{
 					ID:       burnTag,
 					EntityID: ent.ID,
@@ -109,7 +110,6 @@ func ApplyV0102StressTick(
 	health = clamp(health, 0, 100)
 
 	// Sustained high stress & Chronic Burnout accelerate monthly health wear (never instant death).
-	stressTag := fmt.Sprintf("stress_debuff:%d", ent.ID)
 	switch {
 	case stress >= 95:
 		wear := 2.6
@@ -118,7 +118,7 @@ func ApplyV0102StressTick(
 		}
 		health = clamp(health-wear*healthWearMult, 0, 100)
 		if err := ws.Modifiers.Add(kernel.Modifier{
-			ID:       stressTag,
+			ID:       "stress_debuff:" + strconv.FormatUint(uint64(ent.ID), 10),
 			EntityID: ent.ID,
 			Stat:     statEfficiency,
 			Op:       kernel.ModAdd,
@@ -133,24 +133,22 @@ func ApplyV0102StressTick(
 			wear += 0.8
 		}
 		health = clamp(health-wear*healthWearMult, 0, 100)
-		ws.Modifiers.RemoveByID(stressTag)
 	case pc.ChronicBurnout:
 		health = clamp(health-1.2*healthWearMult, 0, 100)
-		ws.Modifiers.RemoveByID(stressTag)
 	case stress >= 70:
 		health = clamp(health-0.6*healthWearMult, 0, 100)
-		ws.Modifiers.RemoveByID(stressTag)
-	default:
-		ws.Modifiers.RemoveByID(stressTag)
+	}
+	if stress < 95 && ws.Modifiers.HasTarget(ent.ID, statEfficiency) {
+		ws.Modifiers.RemoveByID("stress_debuff:" + strconv.FormatUint(uint64(ent.ID), 10))
 	}
 
 	ent.BaseStats[statStress] = clamp(stress, 0, 100)
 	ent.BaseStats[statHealth] = clamp(health, 0, 100)
 
-	effStress := ws.Modifiers.EvalValue([]kernel.EntityID{ent.ID}, statStress, ent.BaseStats[statStress], 0, 100, true)
+	effStress := ws.Modifiers.EvalEntity(ent.ID, statStress, ent.BaseStats[statStress], 0, 100, true)
 	if pc.ChronicBurnout && effStress < 40.0 && (pc.StrainLevel == 0 || pc.BandwidthUsed <= pc.BandwidthCap-10) {
 		pc.ChronicBurnout = false
-		ws.Modifiers.RemoveByID(fmt.Sprintf("burnout_debuff:%d", ent.ID))
+		ws.Modifiers.RemoveByID("burnout_debuff:" + strconv.FormatUint(uint64(ent.ID), 10))
 		if ent.ID == ws.ActiveActorID {
 			ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.burnout_recovered", nil), nil)
 		}
@@ -163,8 +161,13 @@ func ApplyV0102StressTick(
 }
 
 func syncStressModifiers(ws *kernel.WorldState, pid kernel.EntityID, afterglowNet float64) {
-	afterID := fmt.Sprintf("afterglow:%d", pid)
-	capID := fmt.Sprintf("item_stress_cap:%d", pid)
+	hasTarget := ws.Modifiers.HasTarget(pid, statStress)
+	if afterglowNet >= -0.01 && !hasTarget {
+		return
+	}
+	pidStr := strconv.FormatUint(uint64(pid), 10)
+	afterID := "afterglow:" + pidStr
+	capID := "item_stress_cap:" + pidStr
 
 	if afterglowNet < -0.01 {
 		_ = ws.Modifiers.Add(kernel.Modifier{
@@ -179,15 +182,17 @@ func syncStressModifiers(ws *kernel.WorldState, pid kernel.EntityID, afterglowNe
 		ws.Modifiers.RemoveByID(afterID)
 	}
 
-	_, breakdown := ws.Modifiers.InspectStat([]kernel.EntityID{pid}, statStress, 0, -100, 100, true)
 	var itemSum float64
-	for _, b := range breakdown {
-		if b.ModifierID == afterID || b.ModifierID == capID || b.Op != kernel.ModAdd {
-			continue
-		}
-		if strings.HasPrefix(b.ModifierID, "item:") {
-			itemSum += b.Value
-		}
+	if ws.Modifiers.HasTarget(pid, statStress) {
+		ws.Modifiers.ForEachTarget(pid, statStress, func(m kernel.Modifier) bool {
+			if m.ID == afterID || m.ID == capID || m.Op != kernel.ModAdd {
+				return true
+			}
+			if strings.HasPrefix(m.ID, "item:") {
+				itemSum += m.Value
+			}
+			return true
+		})
 	}
 	if itemSum < modern.MaxItemStressModifier {
 		_ = ws.Modifiers.Add(kernel.Modifier{
@@ -198,7 +203,7 @@ func syncStressModifiers(ws *kernel.WorldState, pid kernel.EntityID, afterglowNe
 			Value:    modern.MaxItemStressModifier - itemSum,
 			Source:   kernel.NewTextRef("modern.delta.stress", nil),
 		})
-	} else {
+	} else if hasTarget {
 		ws.Modifiers.RemoveByID(capID)
 	}
 }

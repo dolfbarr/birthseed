@@ -8,10 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"slices"
 	"strings"
+	"sync"
 
 	"gopkg.in/yaml.v3"
 
@@ -185,6 +187,15 @@ type LoadedBundle struct {
 	Catalog    *i18n.Catalog
 	simHash    string
 	localeHash string
+
+	cachedResources []kernel.ResourceDef
+	cachedCountries []CountryDef
+	cachedCities    []CityDef
+	cachedSectors   []SectorDef
+	cachedFaculties []modern.FacultyDef
+	cachedCareers   []modern.CareerDef
+	cachedStorylets []modern.StoryletDef
+	cachedMNCs      []MNCDef
 }
 
 func (b *LoadedBundle) StatDef(id kernel.StatID) (kernel.StatDef, bool) {
@@ -208,116 +219,81 @@ func (b *LoadedBundle) SimPackHash() string { return b.simHash }
 // LocaleHash returns the separate SHA-256 hash of presentation localization strings.
 func (b *LoadedBundle) LocaleHash() string { return b.localeHash }
 
-// ResourceList returns all registered resources sorted canonically by ResourceID.
-func (b *LoadedBundle) ResourceList() []kernel.ResourceDef {
-	ids := make([]kernel.ResourceID, 0, len(b.Resources))
-	for id := range b.Resources {
+func sortedMapValues[K ~string, V any](m map[K]V) []V {
+	if len(m) == 0 {
+		return []V{}
+	}
+	ids := make([]K, 0, len(m))
+	for id := range m {
 		ids = append(ids, id)
 	}
 	slices.Sort(ids)
-	out := make([]kernel.ResourceDef, 0, len(ids))
+	out := make([]V, 0, len(ids))
 	for _, id := range ids {
-		out = append(out, b.Resources[id])
+		out = append(out, m[id])
 	}
 	return out
+}
+
+func cachedOrSortedMapValues[K ~string, V any](m map[K]V, cached []V) []V {
+	if len(m) == 0 {
+		return []V{}
+	}
+	if cached != nil && len(cached) == len(m) {
+		return slices.Clone(cached)
+	}
+	return sortedMapValues(m)
+}
+
+func (b *LoadedBundle) populateListCaches() {
+	b.cachedResources = sortedMapValues(b.Resources)
+	b.cachedCountries = sortedMapValues(b.Countries)
+	b.cachedCities = sortedMapValues(b.Cities)
+	b.cachedSectors = sortedMapValues(b.Sectors)
+	b.cachedFaculties = sortedMapValues(b.Faculties)
+	b.cachedCareers = sortedMapValues(b.Careers)
+	b.cachedStorylets = sortedMapValues(b.Storylets)
+	b.cachedMNCs = sortedMapValues(b.MNCs)
+}
+
+// ResourceList returns all registered resources sorted canonically by ResourceID.
+func (b *LoadedBundle) ResourceList() []kernel.ResourceDef {
+	return cachedOrSortedMapValues(b.Resources, b.cachedResources)
 }
 
 // CountryList returns all countries sorted by ID.
 func (b *LoadedBundle) CountryList() []CountryDef {
-	ids := make([]string, 0, len(b.Countries))
-	for id := range b.Countries {
-		ids = append(ids, id)
-	}
-	slices.Sort(ids)
-	out := make([]CountryDef, 0, len(ids))
-	for _, id := range ids {
-		out = append(out, b.Countries[id])
-	}
-	return out
+	return cachedOrSortedMapValues(b.Countries, b.cachedCountries)
 }
 
 // CityList returns all cities sorted by ID.
 func (b *LoadedBundle) CityList() []CityDef {
-	ids := make([]string, 0, len(b.Cities))
-	for id := range b.Cities {
-		ids = append(ids, id)
-	}
-	slices.Sort(ids)
-	out := make([]CityDef, 0, len(ids))
-	for _, id := range ids {
-		out = append(out, b.Cities[id])
-	}
-	return out
+	return cachedOrSortedMapValues(b.Cities, b.cachedCities)
 }
 
 // SectorList returns all sectors sorted by ID.
 func (b *LoadedBundle) SectorList() []SectorDef {
-	ids := make([]string, 0, len(b.Sectors))
-	for id := range b.Sectors {
-		ids = append(ids, id)
-	}
-	slices.Sort(ids)
-	out := make([]SectorDef, 0, len(ids))
-	for _, id := range ids {
-		out = append(out, b.Sectors[id])
-	}
-	return out
+	return cachedOrSortedMapValues(b.Sectors, b.cachedSectors)
 }
 
 // FacultyList returns all academic faculty definitions sorted by ID.
 func (b *LoadedBundle) FacultyList() []modern.FacultyDef {
-	ids := make([]string, 0, len(b.Faculties))
-	for id := range b.Faculties {
-		ids = append(ids, id)
-	}
-	slices.Sort(ids)
-	out := make([]modern.FacultyDef, 0, len(ids))
-	for _, id := range ids {
-		out = append(out, b.Faculties[id])
-	}
-	return out
+	return cachedOrSortedMapValues(b.Faculties, b.cachedFaculties)
 }
 
 // CareerList returns all career definitions sorted by ID.
 func (b *LoadedBundle) CareerList() []modern.CareerDef {
-	ids := make([]string, 0, len(b.Careers))
-	for id := range b.Careers {
-		ids = append(ids, id)
-	}
-	slices.Sort(ids)
-	out := make([]modern.CareerDef, 0, len(ids))
-	for _, id := range ids {
-		out = append(out, b.Careers[id])
-	}
-	return out
+	return cachedOrSortedMapValues(b.Careers, b.cachedCareers)
 }
 
 // StoryletList returns all QBN storylets sorted by ID.
 func (b *LoadedBundle) StoryletList() []modern.StoryletDef {
-	ids := make([]string, 0, len(b.Storylets))
-	for id := range b.Storylets {
-		ids = append(ids, id)
-	}
-	slices.Sort(ids)
-	out := make([]modern.StoryletDef, 0, len(ids))
-	for _, id := range ids {
-		out = append(out, b.Storylets[id])
-	}
-	return out
+	return cachedOrSortedMapValues(b.Storylets, b.cachedStorylets)
 }
 
 // MNCList returns all multinational corporation analogues sorted canonically by ID.
 func (b *LoadedBundle) MNCList() []MNCDef {
-	ids := make([]string, 0, len(b.MNCs))
-	for id := range b.MNCs {
-		ids = append(ids, id)
-	}
-	slices.Sort(ids)
-	out := make([]MNCDef, 0, len(ids))
-	for _, id := range ids {
-		out = append(out, b.MNCs[id])
-	}
-	return out
+	return cachedOrSortedMapValues(b.MNCs, b.cachedMNCs)
 }
 
 // MNCsForISO3 returns all MNCs operating within the given sovereign ISO3 code.
@@ -502,6 +478,7 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 		}
 	}
 
+	bundle.populateListCaches()
 	simHash, err := computeSimPackHash(bundle)
 	if err != nil {
 		return nil, err
@@ -515,28 +492,88 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 	return bundle, nil
 }
 
-// LoadEmbeddedCore loads and validates the embedded core pack.
-func LoadEmbeddedCore() (*LoadedBundle, error) {
-	b, err := LoadFromFS(EmbeddedFS, []string{"core"})
-	if err != nil {
-		return nil, err
+var (
+	embeddedCoreOnce    sync.Once
+	embeddedCoreCache   *LoadedBundle
+	embeddedCoreErr     error
+	embeddedModernOnce  sync.Once
+	embeddedModernCache *LoadedBundle
+	embeddedModernErr   error
+)
+
+// Clone returns an isolated copy of b so callers may mutate top-level bundle maps
+// without racing against or corrupting cached embedded packs.
+func (b *LoadedBundle) Clone() *LoadedBundle {
+	if b == nil {
+		return nil
 	}
-	if err := Check(b); err != nil {
-		return nil, err
+	return &LoadedBundle{
+		Order:           slices.Clone(b.Order),
+		Manifests:       maps.Clone(b.Manifests),
+		Calendar:        b.Calendar,
+		Stats:           maps.Clone(b.Stats),
+		Resources:       maps.Clone(b.Resources),
+		Items:           maps.Clone(b.Items),
+		Countries:       maps.Clone(b.Countries),
+		Cities:          maps.Clone(b.Cities),
+		Bilateral:       slices.Clone(b.Bilateral),
+		Sectors:         maps.Clone(b.Sectors),
+		Faculties:       maps.Clone(b.Faculties),
+		Careers:         maps.Clone(b.Careers),
+		Storylets:       maps.Clone(b.Storylets),
+		MNCs:            maps.Clone(b.MNCs),
+		Catalog:         b.Catalog.Clone(),
+		simHash:         b.simHash,
+		localeHash:      b.localeHash,
+		cachedResources: slices.Clone(b.cachedResources),
+		cachedCountries: slices.Clone(b.cachedCountries),
+		cachedCities:    slices.Clone(b.cachedCities),
+		cachedSectors:   slices.Clone(b.cachedSectors),
+		cachedFaculties: slices.Clone(b.cachedFaculties),
+		cachedCareers:   slices.Clone(b.cachedCareers),
+		cachedStorylets: slices.Clone(b.cachedStorylets),
+		cachedMNCs:      slices.Clone(b.cachedMNCs),
 	}
-	return b, nil
 }
 
-// LoadEmbeddedModern loads and validates the layered core + modern-2026 packs.
+// LoadEmbeddedCore loads and validates the embedded core pack (cached via sync.Once).
+func LoadEmbeddedCore() (*LoadedBundle, error) {
+	embeddedCoreOnce.Do(func() {
+		b, err := LoadFromFS(EmbeddedFS, []string{"core"})
+		if err != nil {
+			embeddedCoreErr = err
+			return
+		}
+		if err := Check(b); err != nil {
+			embeddedCoreErr = err
+			return
+		}
+		embeddedCoreCache = b
+	})
+	if embeddedCoreErr != nil {
+		return nil, embeddedCoreErr
+	}
+	return embeddedCoreCache.Clone(), nil
+}
+
+// LoadEmbeddedModern loads and validates the layered core + modern-2026 packs (cached via sync.Once).
 func LoadEmbeddedModern() (*LoadedBundle, error) {
-	b, err := LoadFromFS(EmbeddedFS, []string{"core", "modern-2026"})
-	if err != nil {
-		return nil, err
+	embeddedModernOnce.Do(func() {
+		b, err := LoadFromFS(EmbeddedFS, []string{"core", "modern-2026"})
+		if err != nil {
+			embeddedModernErr = err
+			return
+		}
+		if err := Check(b); err != nil {
+			embeddedModernErr = err
+			return
+		}
+		embeddedModernCache = b
+	})
+	if embeddedModernErr != nil {
+		return nil, embeddedModernErr
 	}
-	if err := Check(b); err != nil {
-		return nil, err
-	}
-	return b, nil
+	return embeddedModernCache.Clone(), nil
 }
 
 // LoadFromDir loads named pack directories from an OS filesystem override path (--pack-dir).

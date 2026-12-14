@@ -16,16 +16,17 @@ func (s *System) settlePrivateFoundations(ctx *kernel.TickContext) error {
 		if ent == nil || !ent.Alive {
 			continue
 		}
-		pc, ok, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
-		if err != nil || !ok || pc.Foundation == nil || pc.Foundation.EscrowEntityID == 0 {
+		pcPtr, ok, err := kernel.BorrowComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		if err != nil || !ok || pcPtr.Foundation == nil || pcPtr.Foundation.EscrowEntityID == 0 {
 			continue
 		}
+		pc := *pcPtr
 		f := pc.Foundation
-		var cc modern.CountryComponent
+		var cc *modern.CountryComponent
 		var hasCC bool
 		policyRate := 0.04
 		if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
-			cc, hasCC, _ = kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry)
+			cc, hasCC, _ = kernel.BorrowComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry)
 			if pr := cEnt.BaseStats[statPolicyRate]; pr > 0 {
 				policyRate = pr
 			}
@@ -102,10 +103,11 @@ func (s *System) settleAngelAndLPFunds(ctx *kernel.TickContext) error {
 		if ent == nil || !ent.Alive {
 			continue
 		}
-		pc, ok, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
-		if err != nil || !ok || (len(pc.AngelInvestments) == 0 && len(pc.LPFundCommitments) == 0) {
+		pcPtr, ok, err := kernel.BorrowComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
+		if err != nil || !ok || (len(pcPtr.AngelInvestments) == 0 && len(pcPtr.LPFundCommitments) == 0) {
 			continue
 		}
+		pc := *pcPtr
 		dirty := false
 
 		for i := range pc.AngelInvestments {

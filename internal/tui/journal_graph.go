@@ -71,7 +71,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	pts := ch.JournalHistory
 	if len(pts) == 0 {
 		// Synthesize a single current point so newly born characters always have a valid graph.
-		hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+		hud := m.cachedHUD()
 		pts = []modern.JournalPoint{{
 			Tick:      hud.Tick,
 			AgeYears:  hud.AgeYears,

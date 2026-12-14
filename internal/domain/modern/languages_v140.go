@@ -332,30 +332,44 @@ func AllLanguageProfileISO3s() []string {
 	return out
 }
 
+var (
+	countryLanguageCache   map[string]CountryLanguageProfile
+	defaultLanguageProfile = CountryLanguageProfile{
+		PrimaryLangs:           []string{LangEnglish},
+		EnglishTier:            EnglishTierModerate,
+		VisaCriminalStrictness: VisaCrimModerate,
+	}
+)
+
+func init() {
+	countryLanguageCache = make(map[string]CountryLanguageProfile, len(countryLanguageSpecs))
+	for iso, raw := range countryLanguageSpecs {
+		langs := make([]string, 0, len(raw.langs))
+		for _, l := range raw.langs {
+			if l == LangLocalNational {
+				langs = append(langs, LangLocalNational+":"+iso)
+			} else {
+				langs = append(langs, l)
+			}
+		}
+		countryLanguageCache[iso] = CountryLanguageProfile{
+			PrimaryLangs:           langs,
+			EnglishTier:            raw.en,
+			VisaCriminalStrictness: raw.visa,
+		}
+	}
+}
+
 // CountryLanguageProfileForISO returns deterministic national languages, EF EPI tier, and visa criminal strictness.
 func CountryLanguageProfileForISO(iso3 string) CountryLanguageProfile {
+	if prof, ok := countryLanguageCache[iso3]; ok {
+		return prof
+	}
 	upper := strings.ToUpper(strings.TrimSpace(iso3))
-	raw, ok := countryLanguageSpecs[upper]
-	if !ok {
-		return CountryLanguageProfile{
-			PrimaryLangs:           []string{LangEnglish},
-			EnglishTier:            EnglishTierModerate,
-			VisaCriminalStrictness: VisaCrimModerate,
-		}
+	if prof, ok := countryLanguageCache[upper]; ok {
+		return prof
 	}
-	langs := make([]string, 0, len(raw.langs))
-	for _, l := range raw.langs {
-		if l == LangLocalNational {
-			langs = append(langs, LangLocalNational+":"+upper)
-		} else {
-			langs = append(langs, l)
-		}
-	}
-	return CountryLanguageProfile{
-		PrimaryLangs:           langs,
-		EnglishTier:            raw.en,
-		VisaCriminalStrictness: raw.visa,
-	}
+	return defaultLanguageProfile
 }
 
 // LanguagesMatch checks whether two canonical language IDs are identical or mutually intelligible.

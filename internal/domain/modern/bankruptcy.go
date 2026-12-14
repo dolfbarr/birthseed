@@ -78,22 +78,22 @@ func ComputeInsolvencyMetrics(
 	if ent == nil || !ent.Alive {
 		return m
 	}
-	pc, hasPC, _ := kernel.GetComponent[PersonComponent](ent, comps, CompPerson)
+	pc, hasPC, _ := kernel.BorrowComponent[PersonComponent](ent, comps, CompPerson)
 	m.LiquidUSD = ComputeLiquidUSD(ws, actorID)
 
 	var monthlyInc kernel.Amount
-	if cc, hasCar, _ := kernel.GetComponent[CareerComponent](ent, comps, CompCareer); hasCar && cc.EmployerID != 0 && cc.MonthlySalary > 0 {
+	if cc, hasCar, _ := kernel.BorrowComponent[CareerComponent](ent, comps, CompCareer); hasCar && cc.EmployerID != 0 && cc.MonthlySalary > 0 {
 		monthlyInc += ConvertCurrencyFX(ws, cc.MonthlySalary, cc.Currency, localCcy)
 	}
 	if hasPC && pc.WelfareMonthsLeft > 0 && pc.WelfareMonthlyLocal > 0 {
 		monthlyInc += ConvertCurrencyFX(ws, pc.WelfareMonthlyLocal, pc.WelfareCurrency, localCcy)
 	}
 	if hasPC && pc.Retired {
-		_, _, _, penMonthly := EstimateMonthlyStatePensionBreakdown(ws, comps, actorID, pc, pc.PensionClaimAge)
+		_, _, _, penMonthly := EstimateMonthlyStatePensionBreakdown(ws, comps, actorID, *pc, pc.PensionClaimAge)
 		if penMonthly > 0 {
 			resCcy := localCcy
 			if resEnt := ws.Entities.Get(pc.ResidenceCountryID); resEnt != nil {
-				if resCC, okR, _ := kernel.GetComponent[CountryComponent](resEnt, comps, CompCountry); okR && resCC.Currency != "" {
+				if resCC, okR, _ := kernel.BorrowComponent[CountryComponent](resEnt, comps, CompCountry); okR && resCC.Currency != "" {
 					resCcy = resCC.Currency
 				}
 			}
@@ -101,12 +101,12 @@ func ComputeInsolvencyMetrics(
 		}
 	}
 	if ws.Contracts != nil {
-		for _, c := range ws.Contracts.ActiveInflows() {
+		for _, c := range ws.Contracts.InflowsForPayee(actorID) {
 			if c.Payee == actorID && c.Amount > 0 {
 				monthlyInc += ConvertCurrencyFX(ws, c.Amount, c.Resource, localCcy)
 			}
 		}
-		for _, c := range ws.Contracts.ActiveOutflows() {
+		for _, c := range ws.Contracts.OutflowsForPayer(actorID) {
 			if c.Payer != actorID {
 				continue
 			}

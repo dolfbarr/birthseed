@@ -74,9 +74,11 @@ type citySectorKey struct {
 
 func (s *System) Tick(ctx *kernel.TickContext) error {
 	ws := ctx.State
-	aliveCount := make(map[citySectorKey]int)
+	fids := ws.Entities.ByKind(kernel.KindFirm)
+	aliveCount := make(map[citySectorKey]int, len(fids))
+	_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
 
-	for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+	for _, fid := range fids {
 		ent := ws.Entities.Get(fid)
 		if ent == nil || !ent.Alive {
 			continue
@@ -89,7 +91,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if cityEnt == nil {
 			continue
 		}
-		city, hasCity, err := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
+		city, hasCity, err := kernel.BorrowComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
 		if err != nil || !hasCity {
 			continue
 		}
@@ -97,7 +99,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if countryEnt == nil {
 			continue
 		}
-		cc, hasCC, err := kernel.GetComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry)
+		cc, hasCC, err := kernel.BorrowComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry)
 		if err != nil || !hasCC {
 			continue
 		}
@@ -115,7 +117,6 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			payroll = scaledWage
 		}
 		// Convex administrative overhead grows mildly with headcount; healthy sectors retain steady margin.
-		_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
 		revMult := (1.12 + gdp*2.2 + bonus - float64(fc.Headcount)*0.0004) * noise
 		if _, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, city.CountryID); hasE && fc.SectorID == "energy" && modern.IsEnergyExporterISO(cc.ISO3) {
 			revMult *= 1.15
@@ -147,9 +148,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		fc.MonthlyPayroll = payroll
 
 		ebitda, _ := kernel.SafeSub(revenue, payroll)
-		fc.TrailingEBITDA = append(fc.TrailingEBITDA, ebitda)
-		if len(fc.TrailingEBITDA) > 24 {
-			fc.TrailingEBITDA = fc.TrailingEBITDA[len(fc.TrailingEBITDA)-24:]
+		if len(fc.TrailingEBITDA) < 24 {
+			fc.TrailingEBITDA = append(fc.TrailingEBITDA, ebitda)
+		} else {
+			copy(fc.TrailingEBITDA, fc.TrailingEBITDA[len(fc.TrailingEBITDA)-23:])
+			fc.TrailingEBITDA[23] = ebitda
+			fc.TrailingEBITDA = fc.TrailingEBITDA[:24]
 		}
 
 		avail := ws.Ledger.Balance(fid, fc.Currency)
@@ -236,7 +240,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if cityEnt == nil || !cityEnt.Alive {
 				continue
 			}
-			city, hasCity, err := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
+			city, hasCity, err := kernel.BorrowComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
 			if err != nil || !hasCity {
 				continue
 			}
@@ -244,7 +248,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if countryEnt == nil {
 				continue
 			}
-			cc, hasCC, err := kernel.GetComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry)
+			cc, hasCC, err := kernel.BorrowComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry)
 			if err != nil || !hasCC {
 				continue
 			}
@@ -252,7 +256,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				if aliveCount[citySectorKey{cityID: cityID, sectorID: sec}] > 0 {
 					continue
 				}
-				if err := s.spawnReplacementFirm(ctx, cityID, city, cc, sec); err != nil {
+				if err := s.spawnReplacementFirm(ctx, cityID, *city, *cc, sec); err != nil {
 					return err
 				}
 			}

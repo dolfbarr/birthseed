@@ -5,7 +5,7 @@ import (
 	"worldline/internal/kernel"
 )
 
-func congregationBufferIfFit(pc modern.PersonComponent, usedBW int) (congBW int, mainDrain, atten float64) {
+func congregationBufferIfFit(pc *modern.PersonComponent, usedBW int) (congBW int, mainDrain, atten float64) {
 	if pc.AgeYears < 18 || pc.ChronicBurnout {
 		return 0, 0, 0
 	}
@@ -46,35 +46,37 @@ func (s *System) v131IdentitySocialStress(
 	ws *kernel.WorldState,
 	ctx *kernel.TickContext,
 	pid kernel.EntityID,
-	pc modern.PersonComponent,
-	cc modern.CountryComponent,
+	pc *modern.PersonComponent,
+	cc *modern.CountryComponent,
 	hasGeo bool,
 ) float64 {
-	if !hasGeo || cc.ISO3 == "" || pc.AgeYears < 18 {
+	if !hasGeo || cc == nil || cc.ISO3 == "" || pc.AgeYears < 18 {
 		return 0
 	}
 	hasSameSexPartner := false
 	discreetMode := true
-	for _, kind := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
-		for _, e := range ws.Graph.Outgoing(pid, kind) {
-			st := modern.RelationStage(e)
-			if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageBrokenUp {
-				continue
-			}
-			other := ws.Entities.Get(e.OtherEnd(pid))
-			if other == nil || !other.Alive {
-				continue
-			}
-			if opc, ok, _ := kernel.GetComponent[modern.PersonComponent](other, ctx.Components, modern.CompPerson); ok {
-				if modern.IsSameSexCouple(pc, opc) {
-					hasSameSexPartner = true
-					if !modern.HasRelationTag(e, "discreet_mode") {
-						discreetMode = false
-					}
+	check := func(e *kernel.Relation) bool {
+		st := modern.RelationStage(e)
+		if st == modern.StageDivorced || st == modern.StageWidowed || st == modern.StageBrokenUp {
+			return true
+		}
+		other := ws.Entities.Get(e.OtherEnd(pid))
+		if other == nil || !other.Alive {
+			return true
+		}
+		if opc, ok, _ := kernel.BorrowComponent[modern.PersonComponent](other, ctx.Components, modern.CompPerson); ok {
+			if modern.IsSameSexCouple(*pc, *opc) {
+				hasSameSexPartner = true
+				if !modern.HasRelationTag(e, "discreet_mode") {
+					discreetMode = false
 				}
 			}
 		}
+		return true
 	}
+	ws.Graph.ForEachOutgoing(pid, kernel.RelSpouse, check)
+	ws.Graph.ForEachOutgoing(pid, kernel.RelCivilPartner, check)
+	ws.Graph.ForEachOutgoing(pid, kernel.RelPartner, check)
 	transitioned := pc.TransitionState != "" && pc.TransitionState != modern.TransitionNone
 	if !hasSameSexPartner && !transitioned {
 		return 0

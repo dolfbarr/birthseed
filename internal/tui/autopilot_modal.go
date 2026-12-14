@@ -65,7 +65,7 @@ func (m *Model) activeActorExists() bool {
 func (m *Model) OpenAutopilotModal() {
 	m.pauseForModal()
 	if m.activeActorExists() {
-		hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+		hud := m.cachedHUD()
 		if hud.AutopilotPreset != "" {
 			m.AutopilotPreset = string(modern.NormalizeAutopilotPreset(hud.AutopilotPreset))
 		}
@@ -105,7 +105,7 @@ func (m *Model) applyAutopilotToActor(enabled *bool, preset string, ms config.Au
 
 func (m *Model) currentAutopilotEnabledDisplay() bool {
 	if m.activeActorExists() {
-		return m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AutopilotEnabled
+		return m.cachedHUD().AutopilotEnabled
 	}
 	return m.AutopilotDefault
 }
@@ -151,7 +151,7 @@ func (m *Model) adjustAutopilotModalRow(row, delta int) {
 			m.SettingsDirty = true
 			return
 		}
-		next := !m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AutopilotEnabled
+		next := !m.cachedHUD().AutopilotEnabled
 		m.applyAutopilotToActor(&next, m.AutopilotPreset, m.AutopilotMilestones, next)
 		m.AutopilotNotice = ""
 	case 1:

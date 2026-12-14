@@ -6,9 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-14
+
+### Added
+- **Immutable `v1.0.0` Golden Save Corpus & 8-Point Compatibility Gate (`testdata/golden/v1.0.0`, `tools/gen_golden`, `internal/sim`, `internal/storage`, `internal/config`, `internal/domain/modern`)**:
+  - Added opt-in generator `tools/gen_golden` and froze 7 immutable `v1.0.0` fixtures (`v1.0.0_fresh_newborn.json.gz`, `v1.0.0_mid_career_family.json.gz`, `v1.0.0_uhnw_founder_syndicate_civic.json.gz`, `v1.0.0_dynasty_3gen_heirlooms.json.gz`, `v1.0.0_item_v1_upcast.json.gz`, `v1.0.0_timeline.sqlite`, `v1.0.0_config.yaml`) alongside `MANIFEST.json`.
+  - Added deterministic save/timeline/config forward-compatibility and regression gates (`golden_migration_test.go`, `golden_timeline_test.go`, `golden_config_test.go`, `simlod_codec_test.go`).
+- **SQLite `TimelineStore` Persistence, WAL Archives & `SimLOD` v2 Codec (`cmd/worldline`, `internal/tui`, `internal/storage`, `internal/domain/modern`, `internal/kernel`)**:
+  - Wired `--data-dir` SQLite WAL + async keyframe persistence (`TimelineStore`) into `cmd/worldline` and `internal/tui`, bounded compressed snapshot LRU cache (`defaultSnapshotCacheMaxBytes = 16 MiB`), `DiffStoredTimelines` fallback lookup, and automatic in-memory `PruneArchivedPersonalChronicle(200)` archive offloading across multi-generation runs.
+  - Added compact `SimLODComponent` v2 serialization (`internal/domain/modern/simlod_codec.go`) stripping static country/city baseline fields on unchanged cohorts while keeping legacy v1 decoding and modified-region fidelity (`-70%+` SimLOD payload size reduction).
+
 ### Changed
+- **Migration Hardening & Engine Optimization (`internal/kernel`, `internal/domain/modern`, `internal/systems/*`, `internal/sim`, `internal/tui`, `packs`)**:
+  - Centralized SemVer parsing (`internal/kernel/semver.go`), added `SnapshotEnvelope` format upcaster support (`DecodeSnapshotWithUpcasters`) and canonical `compID` ordering, enforced `ErrFutureSimVersion` and `config.yaml` future-schema guards (`LoadNewerSchema`), and added safe 0-command `SimPackHash` timeline continuation (`SimVersion = "1.0.1"`).
+  - Cached embedded packs (`packs.LoadEmbeddedCore`/`LoadEmbeddedModern`) and immutable dataset (`storage.DefaultFullEarthDataset`) via `sync.Once` + pre-sorted `LoadedBundle` slice caches; added lazy component JSON serialization, `BorrowComponent`, `ForEachOutgoing`/`HasOutgoingKind` zero-alloc graph iterators, and overflow-only `VerifyConservation` canonical fallback (`BenchmarkScale100RegionsWithSQLite = 9.96 ms/op` `< 10 ms/op`).
+  - Added `StateMutationSeq` / `ComponentRegistry.WriteSeq` / `RelationGraph.Revision` invalidation keys for TUI view-model caching (`internal/tui/view_cache.go`) and bounded `WrapPlain` line-wrapping cache (`internal/tui/textwrap.go`).
 - **Sharded CI Verification & Automated Cross-Platform SemVer Releases (`.github/workflows`, `Makefile`, `scripts`)**:
-  - Split monolithic `go test -race ./...` into 7 parallel single-pass atomic coverage shards (`test-core`, `test-sim-heavy`, `test-sim-rest`, `test-tui-cmd`, `test-balance-mc`, `test-balance-rest`, `test-tools-misc`) merged via `scripts/check_coverage.sh --merge` inside reusable `.github/workflows/verify.yml` (fixing `10m` CI timeout failures in `internal/sim` and `tools/balance` and eliminating duplicate `make test` + `make cover` runs).
+  - Split monolithic `go test -race ./...` into 7 parallel single-pass atomic coverage shards (`test-core`, `test-sim-heavy`, `test-sim-rest`, `test-tui-cmd`, `test-balance-mc`, `test-balance-rest`, `test-tools-misc` incl. `./tools/gen_golden/...`) merged via `scripts/check_coverage.sh --merge` inside reusable `.github/workflows/verify.yml` (fixing `10m` CI timeout failures in `internal/sim` and `tools/balance` and eliminating duplicate `make test` + `make cover` runs).
   - Upgraded GitHub Actions to native Node 24 releases (`checkout@v7`, `setup-go@v7`, `upload-artifact@v7`, `download-artifact@v8`, `golangci-lint-action@v9`, `action-gh-release@v3`), added native `ubuntu-latest` / `macos-latest` / `windows-latest` smoke builds, and added `windows/arm64` to `Makefile` `build-all` (6 cross-platform binaries).
   - Added `.github/workflows/release.yml` triggered on every `v*.*.*` SemVer tag (major, minor, patch, and prerelease) and `workflow_dispatch`, enforcing full `verify.yml` + `SimVersion` match before publishing 6 `.tar.gz`/`.zip` archives, `SHA256SUMS.txt`, and extracted `CHANGELOG.md` notes via `scripts/extract_changelog.py`.
 

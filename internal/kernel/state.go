@@ -140,6 +140,10 @@ type WorldState struct {
 	MaxWorldNews      int                    `json:"max_world_news,omitempty"`
 	EventSeqCounter   uint64                 `json:"event_seq_counter"`
 	ChronSeqCounter   uint64                 `json:"chron_seq_counter"`
+
+	worldNewsCount       int
+	worldNewsCountSynced bool
+	worldNewsTrackedLen  int
 }
 
 // NewWorldState initializes an empty deterministic WorldState with all stores and clearing accounts.
@@ -181,37 +185,84 @@ func (ws *WorldState) NextChronicleSeq() uint64 {
 
 // AppendChronicle adds an entry to the bounded in-memory UI cache ring buffer.
 func (ws *WorldState) AppendChronicle(e ChronicleEntry) {
+	prevLen := len(ws.Chronicle)
 	ws.Chronicle = append(ws.Chronicle, e)
 	if ws.MaxWorldNews == 0 && ws.MaxChronicle > 0 {
 		if len(ws.Chronicle) > ws.MaxChronicle {
-			ws.Chronicle = ws.Chronicle[len(ws.Chronicle)-ws.MaxChronicle:]
+			copy(ws.Chronicle, ws.Chronicle[len(ws.Chronicle)-ws.MaxChronicle:])
+			ws.Chronicle = ws.Chronicle[:ws.MaxChronicle]
 		}
+		ws.worldNewsCountSynced = false
+		ws.worldNewsTrackedLen = len(ws.Chronicle)
 		return
 	}
 	limit := ws.MaxWorldNews
 	if limit <= 0 {
 		limit = 200
 	}
-	worldCount := 0
-	for _, entry := range ws.Chronicle {
-		if IsWorldNewsEntry(entry) {
-			worldCount++
+	if !ws.worldNewsCountSynced || ws.worldNewsTrackedLen != prevLen {
+		cnt := 0
+		for _, entry := range ws.Chronicle {
+			if IsWorldNewsEntry(entry) {
+				cnt++
+			}
 		}
+		ws.worldNewsCount = cnt
+		ws.worldNewsCountSynced = true
+	} else if IsWorldNewsEntry(e) {
+		ws.worldNewsCount++
 	}
-	if worldCount <= limit {
+	if ws.worldNewsCount <= limit {
+		ws.worldNewsTrackedLen = len(ws.Chronicle)
 		return
 	}
-	toDrop := worldCount - limit
+	toDrop := ws.worldNewsCount - limit
 	dst := 0
 	for _, entry := range ws.Chronicle {
 		if toDrop > 0 && IsWorldNewsEntry(entry) {
 			toDrop--
+			ws.worldNewsCount--
 			continue
 		}
 		ws.Chronicle[dst] = entry
 		dst++
 	}
 	ws.Chronicle = ws.Chronicle[:dst]
+	ws.worldNewsTrackedLen = len(ws.Chronicle)
+}
+
+// PruneArchivedPersonalChronicle trims non-world-news entries in RAM down to the trailing
+// keepPersonal entries once durable persistence (such as TimelineStore) has archived older history.
+func (ws *WorldState) PruneArchivedPersonalChronicle(keepPersonal int) int {
+	if ws == nil || keepPersonal <= 0 || len(ws.Chronicle) <= keepPersonal {
+		return 0
+	}
+	personalTotal := 0
+	for _, entry := range ws.Chronicle {
+		if !IsWorldNewsEntry(entry) {
+			personalTotal++
+		}
+	}
+	if personalTotal <= keepPersonal {
+		return 0
+	}
+	toDrop := personalTotal - keepPersonal
+	dropped := 0
+	dst := 0
+	for _, entry := range ws.Chronicle {
+		if toDrop > 0 && !IsWorldNewsEntry(entry) {
+			toDrop--
+			dropped++
+			continue
+		}
+		ws.Chronicle[dst] = entry
+		dst++
+	}
+	clear(ws.Chronicle[dst:])
+	ws.Chronicle = ws.Chronicle[:dst]
+	ws.worldNewsCountSynced = false
+	ws.worldNewsTrackedLen = len(ws.Chronicle)
+	return dropped
 }
 
 // EnqueueInterrupt appends a PendingInterrupt and keeps the FIFO queue canonically sorted.
