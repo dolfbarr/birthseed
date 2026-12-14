@@ -75,6 +75,11 @@ const (
 	StoryletStressBreakTier3          = "stress_break_tier_3"
 	StoryletDisasterStrike            = "disaster_city_strike"
 	StoryletDisasterTsunamiEvac       = "disaster_tsunami_evac"
+	StoryletMilestoneBirthday         = "milestone_birthday"
+	StoryletSandwichCaregiving        = "sandwich_parent_care"
+	StoryletFuneralRites              = "funeral_rites"
+	StoryletEstateSiblingDispute      = "estate_sibling_dispute"
+	StoryletGapYearCrossroads         = "gap_year_crossroads"
 )
 
 // SpecializationDef describes a narrow sub-specialization within an ISCED-F academic faculty.

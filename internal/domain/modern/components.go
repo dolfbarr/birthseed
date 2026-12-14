@@ -868,6 +868,15 @@ type PersonComponent struct {
 	// v0.21.0 Climate TPS Humanitarian Asylum eligibility window (12m post Major/Catastrophic disaster).
 	ClimateTPSUntilTick  kernel.Tick `json:"climate_tps_until_tick,omitempty"`
 	ClimateTPSOriginISO3 string      `json:"climate_tps_origin_iso3,omitempty"`
+
+	// v0.21.1 Milestones, Parent Caregiving, Destination Travel & Gap Year (omitempty for snapshot compat).
+	LastBirthdayMilestoneAge int         `json:"last_birthday_milestone_age,omitempty"`
+	ParentCareMode           string      `json:"parent_care_mode,omitempty"`
+	ParentCarePrompted       bool        `json:"parent_care_prompted,omitempty"`
+	VisitedISO3s             []string    `json:"visited_iso3s,omitempty"`
+	TripsTaken               int         `json:"trips_taken,omitempty"`
+	GapYearPrompted          bool        `json:"gap_year_prompted,omitempty"`
+	GapYearActiveUntil       kernel.Tick `json:"gap_year_active_until,omitempty"`
 }
 
 // CivicOfficeState persists personal elected/appointed civic office, active electoral campaign & scandal state.

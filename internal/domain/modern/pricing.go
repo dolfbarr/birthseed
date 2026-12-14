@@ -530,13 +530,13 @@ func AggregateActorItemEffects(
 				out.HobbySpeedByDomain = make(map[string]float64)
 			}
 			if len(ef.HobbyDomains) == 0 {
-				for _, d := range []string{HobbyDomainSports, HobbyDomainArts, HobbyDomainTech} {
+				for _, d := range []string{HobbyDomainSports, HobbyDomainArts, HobbyDomainTech, HobbyDomainCivicLifestyle} {
 					out.HobbySpeedByDomain[d] += ef.HobbySpeedBonus
 				}
 			} else {
 				hasDom := make(map[string]bool)
 				for _, k := range ef.HobbyDomains {
-					if k == HobbyDomainSports || k == HobbyDomainArts || k == HobbyDomainTech {
+					if k == HobbyDomainSports || k == HobbyDomainArts || k == HobbyDomainTech || k == HobbyDomainCivicLifestyle {
 						hasDom[k] = true
 					}
 				}

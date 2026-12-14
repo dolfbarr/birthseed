@@ -229,6 +229,18 @@ var beatRules = map[string]beatRule{
 	"modern.chron.disaster_tsunami":          {tier: Tier3TurningPoint, slug: "disaster_tsunami", aggGroup: "crisis", arch: ArchCrisisTrial, tone: "bad"},
 	"modern.chron.disaster_insurance_payout": {tier: Tier2Milestone, slug: "disaster_insurance_payout", aggGroup: "finance", arch: ArchCrisisTrial, tone: "good"},
 	"modern.chron.climate_tps_granted":       {tier: Tier3TurningPoint, slug: "climate_tps_granted", aggGroup: "migration", arch: ArchCrisisTrial, tone: "good"},
+	"modern.chron.milestone_birthday":        {tier: Tier2Milestone, slug: "milestone_birthday", aggGroup: "social", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.wedding_ceremony":          {tier: Tier3TurningPoint, slug: "wedding_ceremony", aggGroup: "social", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.honeymoon":                 {tier: Tier2Milestone, slug: "honeymoon", aggGroup: "social", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.parent_care_changed":       {tier: Tier2Milestone, slug: "parent_care_changed", aggGroup: "social", arch: ArchLoveFamily},
+	"modern.chron.funeral_rites":             {tier: Tier3TurningPoint, slug: "funeral_rites", aggGroup: "social", arch: ArchCrisisTrial, tone: "bad"},
+	"modern.chron.estate_dispute_resolved":   {tier: Tier2Milestone, slug: "estate_dispute_resolved", aggGroup: "finance", arch: ArchVentureWealth},
+	"modern.chron.hobby_club_attended":       {tier: Tier1Routine, slug: "hobby_club_attended", aggGroup: "social", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.pet_trained":               {tier: Tier1Routine, slug: "pet_trained", aggGroup: "social", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.pet_therapy_certified":     {tier: Tier2Milestone, slug: "pet_therapy_certified", aggGroup: "social", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.pet_show_win":              {tier: Tier2Milestone, slug: "pet_show_win", aggGroup: "social", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.vacation_dest":             {tier: Tier1Routine, slug: "vacation_dest", aggGroup: "lifestyle", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.gap_year_started":          {tier: Tier2Milestone, slug: "gap_year_started", aggGroup: "study", arch: ArchYouthEducation, tone: "good"},
 }
 
 type classifiedBeat struct {

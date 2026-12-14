@@ -37,8 +37,11 @@ func TestV0112HobbiesDomainFormulasCapsAndSerialization(t *testing.T) {
 	}
 
 	// 2. Specs, canonical disciplines, bandwidths, skill gains, aptitude soft caps.
-	if all := modern.AllHobbyDisciplines(); len(all) != 13 {
-		t.Fatalf("expected 13 canonical hobbies, got %d", len(all))
+	if all := modern.AllHobbyDisciplines(); len(all) != 19 {
+		t.Fatalf("expected 19 canonical hobbies, got %d", len(all))
+	}
+	if sp, ok := modern.HobbySpecFor(modern.HobbyGardening); !ok || sp.Domain != modern.HobbyDomainCivicLifestyle {
+		t.Fatalf("unexpected gardening spec: %+v ok=%v", sp, ok)
 	}
 	if sp, ok := modern.HobbySpecFor(modern.HobbyChess); !ok || sp.Domain != modern.HobbyDomainTech {
 		t.Fatalf("unexpected chess spec: %+v ok=%v", sp, ok)
@@ -72,12 +75,16 @@ func TestV0112HobbiesDomainFormulasCapsAndSerialization(t *testing.T) {
 	if scTech := modern.HobbySkillSoftCap(modern.HobbyDomainTech, talented, nil); scTech != modern.SoftCapFor(16) {
 		t.Fatalf("expected tech soft cap on INT=16, got %.1f", scTech)
 	}
+	if scCivic := modern.HobbySkillSoftCap(modern.HobbyDomainCivicLifestyle, talented, nil); scCivic != modern.SoftCapFor(14) {
+		t.Fatalf("expected civic_lifestyle soft cap on avg(CHA,PHYS)=14, got %.1f", scCivic)
+	}
 	if modern.HobbySkillSoftCap("other", talented, nil) != modern.SoftCapFor(10) {
 		t.Fatal("expected fallback soft cap")
 	}
 	if modern.HobbySkillRateMult(modern.HobbyDomainSports, talented, []string{modern.CongSportsTalent}) <= 1.0 ||
 		modern.HobbySkillRateMult(modern.HobbyDomainArts, talented, nil) <= 1.0 ||
 		modern.HobbySkillRateMult(modern.HobbyDomainTech, talented, nil) <= 1.0 ||
+		modern.HobbySkillRateMult(modern.HobbyDomainCivicLifestyle, talented, nil) <= 1.0 ||
 		modern.HobbySkillRateMult("other", talented, nil) != 1.0 {
 		t.Fatal("unexpected hobby skill rate multipliers")
 	}

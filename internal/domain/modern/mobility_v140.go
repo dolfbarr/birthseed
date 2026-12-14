@@ -321,6 +321,56 @@ func SharesMobilityBloc(citizenships []string, targetISO3 string) (bool, string)
 	return false, ""
 }
 
+// RequiresTouristVisa reports whether any passport held by the traveler grants short-stay
+// visa-free entry into targetISO3 (returning e-visa/tourist fee USD when a visa is needed,
+// or blocked=true for sanctioned/empty destinations like PRK).
+func RequiresTouristVisa(passports []string, targetISO3 string, targetGDP float64) (needsVisa bool, feeUSD kernel.Amount, blocked bool) {
+	target := strings.ToUpper(strings.TrimSpace(targetISO3))
+	if target == "" || target == "PRK" {
+		return false, 0, true
+	}
+	for _, p := range passports {
+		if strings.EqualFold(strings.TrimSpace(p), target) {
+			return false, 0, false
+		}
+	}
+	if sameBloc, _ := SharesMobilityBloc(passports, target); sameBloc {
+		return false, 0, false
+	}
+
+	bestTier := 4
+	if len(passports) == 0 {
+		bestTier = 3
+	}
+	for _, p := range passports {
+		u := strings.ToUpper(strings.TrimSpace(p))
+		if u == "" {
+			continue
+		}
+		// Use high GDP baseline only as neutral tiebreaker; explicit tier maps govern most ISO3s.
+		tier := CountryMobilityProfileForISO(u, 25_000).PassportTier
+		if tier < bestTier {
+			bestTier = tier
+		}
+	}
+
+	tgtTier := CountryMobilityProfileForISO(target, targetGDP).PassportTier
+	switch {
+	case bestTier <= 1:
+		return false, 0, false
+	case bestTier == 2:
+		if tgtTier <= 1 {
+			return true, 8_000, false
+		}
+		return false, 0, false
+	default:
+		if tgtTier <= 2 {
+			return true, 14_000, false
+		}
+		return true, 4_000, false
+	}
+}
+
 // FindActiveVisa returns the highest-privilege non-expired active VisaRecord for targetISO3, or nil.
 func FindActiveVisa(visas []VisaRecord, targetISO3 string, curTick kernel.Tick) *VisaRecord {
 	target := strings.ToUpper(strings.TrimSpace(targetISO3))

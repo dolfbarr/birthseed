@@ -11,27 +11,34 @@ import (
 
 // Canonical hobby domains, engagement tiers, disciplines, and anti-exploit limits (v0.11.2).
 const (
-	HobbyDomainSports = "sports"
-	HobbyDomainArts   = "arts"
-	HobbyDomainTech   = "tech"
+	HobbyDomainSports         = "sports"
+	HobbyDomainArts           = "arts"
+	HobbyDomainTech           = "tech"
+	HobbyDomainCivicLifestyle = "civic_lifestyle"
 
 	HobbyTierCasual      = "casual"
 	HobbyTierCompetitive = "competitive"
 	HobbyTierElite       = "elite"
 
-	HobbyBasketball = "basketball"
-	HobbyFootball   = "football"
-	HobbyTennis     = "tennis"
-	HobbySwimming   = "swimming"
-	HobbyMusic      = "music"
-	HobbyWriting    = "writing"
-	HobbyDesign     = "design"
-	HobbyCoding     = "coding"
-	HobbyChess      = "chess"
-	HobbyRobotics   = "robotics"
-	HobbyEsports    = "esports"
-	HobbyFilmmaking = "filmmaking_streaming"
-	HobbyCulinary   = "culinary"
+	HobbyBasketball     = "basketball"
+	HobbyFootball       = "football"
+	HobbyTennis         = "tennis"
+	HobbySwimming       = "swimming"
+	HobbyMartialArts    = "martial_arts"
+	HobbySailing        = "sailing"
+	HobbyMusic          = "music"
+	HobbyWriting        = "writing"
+	HobbyDesign         = "design"
+	HobbyPhotography    = "photography"
+	HobbyCoding         = "coding"
+	HobbyChess          = "chess"
+	HobbyRobotics       = "robotics"
+	HobbyEsports        = "esports"
+	HobbyFilmmaking     = "filmmaking_streaming"
+	HobbyCulinary       = "culinary"
+	HobbyGardening      = "gardening"
+	HobbyVolunteering   = "volunteering"
+	HobbyHikingOutdoors = "hiking_outdoors"
 
 	MaxActiveHobbies          = 2
 	HobbyCmdCooldownMonths    = 3
@@ -50,15 +57,21 @@ var canonicalHobbies = []HobbySpec{
 	{Discipline: HobbyFootball, Domain: HobbyDomainSports},
 	{Discipline: HobbySwimming, Domain: HobbyDomainSports},
 	{Discipline: HobbyTennis, Domain: HobbyDomainSports},
+	{Discipline: HobbyMartialArts, Domain: HobbyDomainSports},
+	{Discipline: HobbySailing, Domain: HobbyDomainSports},
 	{Discipline: HobbyDesign, Domain: HobbyDomainArts},
 	{Discipline: HobbyMusic, Domain: HobbyDomainArts},
 	{Discipline: HobbyWriting, Domain: HobbyDomainArts},
 	{Discipline: HobbyFilmmaking, Domain: HobbyDomainArts},
 	{Discipline: HobbyCulinary, Domain: HobbyDomainArts},
+	{Discipline: HobbyPhotography, Domain: HobbyDomainArts},
 	{Discipline: HobbyChess, Domain: HobbyDomainTech},
 	{Discipline: HobbyCoding, Domain: HobbyDomainTech},
 	{Discipline: HobbyRobotics, Domain: HobbyDomainTech},
 	{Discipline: HobbyEsports, Domain: HobbyDomainTech},
+	{Discipline: HobbyGardening, Domain: HobbyDomainCivicLifestyle},
+	{Discipline: HobbyVolunteering, Domain: HobbyDomainCivicLifestyle},
+	{Discipline: HobbyHikingOutdoors, Domain: HobbyDomainCivicLifestyle},
 }
 
 // HobbyRecord tracks progression, tier commitments, awards, and injury pauses for a single discipline.
@@ -165,6 +178,8 @@ func HobbySkillSoftCap(domain string, inn InnateAttributes, cong []string) float
 		return SoftCapFor(avg)
 	case HobbyDomainTech:
 		return SoftCapFor(n.Intellect)
+	case HobbyDomainCivicLifestyle:
+		return SoftCapFor((n.Charisma + n.Physique) / 2)
 	default:
 		return SoftCapFor(10)
 	}
@@ -179,6 +194,8 @@ func HobbySkillRateMult(domain string, inn InnateAttributes, cong []string) floa
 		return 0.5*EduRateMult(inn, cong) + 0.5*SocialRateMult(inn, cong)
 	case HobbyDomainTech:
 		return EduRateMult(inn, cong)
+	case HobbyDomainCivicLifestyle:
+		return 0.5*SocialRateMult(inn, cong) + 0.5*PhysRateMult(inn, cong)
 	default:
 		return 1.0
 	}
@@ -241,6 +258,9 @@ func HobbyPassiveStressContribution(hc *HobbiesComponent, stress float64) (atten
 		case HobbyDomainTech:
 			atten += 0.04
 			mainEffect += 0.20
+		case HobbyDomainCivicLifestyle:
+			atten += 0.06
+			mainEffect += 0.30
 		}
 		if r.Tier == HobbyTierCompetitive || r.Tier == HobbyTierElite {
 			hasCompPressure = true

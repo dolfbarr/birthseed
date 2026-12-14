@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"math"
 	"slices"
+	"strings"
 	"sync"
 
 	"worldline/internal/kernel"
@@ -39,17 +40,93 @@ type ChronicCondition struct {
 	DiagnosedAtTick kernel.Tick `json:"diagnosed_at_tick,omitempty"`
 }
 
+// PetSpecies constants, origin options, and lifecycle parameters across 5 companion species.
+const (
+	PetSpeciesDog      = "dog"
+	PetSpeciesCat      = "cat"
+	PetSpeciesBird     = "bird"
+	PetSpeciesSmallPet = "small_pet"
+	PetSpeciesHorse    = "horse"
+
+	PetOriginShelter = "shelter"
+	PetOriginBreeder = "breeder"
+)
+
+// PetSpec holds static adoption, upkeep, bandwidth, lifespan, and therapy attributes per species.
+type PetSpec struct {
+	Species         string
+	ShelterFeeUSD   kernel.Amount
+	BreederFeeUSD   kernel.Amount
+	UpkeepUSD       kernel.Amount
+	MinLifeMonths   int
+	MaxLifeMonths   int
+	BandwidthCost   int
+	StressAtten     float64
+	TherapyEligible bool
+}
+
+// AllPetSpecies returns the canonically ordered list of 5 supported companion animal species.
+func AllPetSpecies() []string {
+	return []string{PetSpeciesDog, PetSpeciesCat, PetSpeciesBird, PetSpeciesSmallPet, PetSpeciesHorse}
+}
+
+// IsValidPetSpecies reports whether s names one of the 5 canonical companion animal species.
+func IsValidPetSpecies(s string) bool {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case PetSpeciesDog, PetSpeciesCat, PetSpeciesBird, PetSpeciesSmallPet, PetSpeciesHorse:
+		return true
+	default:
+		return false
+	}
+}
+
+// PetSpeciesSpec returns species lifecycle attributes, defaulting safely to PetSpeciesDog.
+func PetSpeciesSpec(species string) PetSpec {
+	switch strings.ToLower(strings.TrimSpace(species)) {
+	case PetSpeciesCat:
+		return PetSpec{
+			Species: PetSpeciesCat, ShelterFeeUSD: 15_000, BreederFeeUSD: 65_000, UpkeepUSD: 6_000,
+			MinLifeMonths: 144, MaxLifeMonths: 192, BandwidthCost: 2, StressAtten: 0.05, TherapyEligible: true,
+		}
+	case PetSpeciesBird:
+		return PetSpec{
+			Species: PetSpeciesBird, ShelterFeeUSD: 8_000, BreederFeeUSD: 35_000, UpkeepUSD: 3_000,
+			MinLifeMonths: 120, MaxLifeMonths: 240, BandwidthCost: 1, StressAtten: 0.03, TherapyEligible: false,
+		}
+	case PetSpeciesSmallPet:
+		return PetSpec{
+			Species: PetSpeciesSmallPet, ShelterFeeUSD: 5_000, BreederFeeUSD: 18_000, UpkeepUSD: 2_500,
+			MinLifeMonths: 36, MaxLifeMonths: 72, BandwidthCost: 1, StressAtten: 0.03, TherapyEligible: false,
+		}
+	case PetSpeciesHorse:
+		return PetSpec{
+			Species: PetSpeciesHorse, ShelterFeeUSD: 250_000, BreederFeeUSD: 850_000, UpkeepUSD: 45_000,
+			MinLifeMonths: 240, MaxLifeMonths: 360, BandwidthCost: 6, StressAtten: 0.07, TherapyEligible: true,
+		}
+	default:
+		return PetSpec{
+			Species: PetSpeciesDog, ShelterFeeUSD: 25_000, BreederFeeUSD: 90_000, UpkeepUSD: 9_500,
+			MinLifeMonths: 120, MaxLifeMonths: 168, BandwidthCost: 3, StressAtten: 0.05, TherapyEligible: true,
+		}
+	}
+}
+
 // PetRecord stores a companion animal lifecycle state (stored under CompHealth to keep EntityStore lean).
 type PetRecord struct {
 	ID               string      `json:"id"`      // deterministic pet_<tick>_<seq>
-	Species          string      `json:"species"` // dog | cat
+	Species          string      `json:"species"` // dog | cat | bird | small_pet | horse
 	NameKey          string      `json:"name_key"`
 	AgeMonths        int         `json:"age_months"`
-	LifespanMonths   int         `json:"lifespan_months"` // dog: 120..168, cat: 144..192
+	LifespanMonths   int         `json:"lifespan_months"` // dog: 120..168, cat: 144..192, bird: 120..240, small_pet: 36..72, horse: 240..360
 	Health           float64     `json:"health"`
 	AdoptedAtTick    kernel.Tick `json:"adopted_at_tick"`
 	LastVetEventTick kernel.Tick `json:"last_vet_event_tick,omitempty"`
 	ShortfallMonths  int         `json:"shortfall_months,omitempty"`
+	Origin           string      `json:"origin,omitempty"` // shelter | breeder
+	TrainingSkill    float64     `json:"training_skill,omitempty"`
+	TherapyCertified bool        `json:"therapy_certified,omitempty"`
+	ShowAwards       int         `json:"show_awards,omitempty"`
+	LastTrainTick    kernel.Tick `json:"last_train_tick,omitempty"`
 }
 
 // HealthComponent tracks WHO morbidity channels, biological aging, wellness, sabbaticals, and pets.
@@ -169,6 +246,31 @@ func HasActivePaidPet(hc *HealthComponent) bool {
 		}
 	}
 	return false
+}
+
+// HasTherapyPet reports whether at least one paid companion animal is therapy-certified.
+func HasTherapyPet(hc *HealthComponent) bool {
+	if hc == nil {
+		return false
+	}
+	for _, p := range hc.Pets {
+		if p.ShortfallMonths < 2 && p.TherapyCertified {
+			return true
+		}
+	}
+	return false
+}
+
+// TotalPetsBandwidth returns total monthly bandwidth consumed by all pets in the household.
+func TotalPetsBandwidth(hc *HealthComponent) int {
+	if hc == nil {
+		return 0
+	}
+	total := 0
+	for _, p := range hc.Pets {
+		total += PetSpeciesSpec(p.Species).BandwidthCost
+	}
+	return total
 }
 
 const (
