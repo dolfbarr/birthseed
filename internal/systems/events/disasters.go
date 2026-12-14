@@ -376,8 +376,8 @@ func (s *System) tickSchemaV3Disasters(ctx *kernel.TickContext) {
 						Title:      kernel.NewTextRef(titleKey, nil),
 						Body:       bodyRef,
 						Choices: []kernel.InterruptChoice{
-							{ID: "evacuate", Label: kernel.NewTextRef(cEvac, nil)},
 							{ID: "shelter_rebuild", Label: kernel.NewTextRef(cShelter, nil)},
+							{ID: "evacuate", Label: kernel.NewTextRef(cEvac, nil)},
 							{ID: "mutual_aid", Label: kernel.NewTextRef(cAid, nil)},
 						},
 					})

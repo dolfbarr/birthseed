@@ -447,12 +447,19 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 		}); err != nil {
 			return nil, fmt.Errorf("pack %s careers: %w", id, err)
 		}
+		var dupStorylet string
 		if err := mergeOptionalYAML(fsys, path.Join(dir, "storylets.yaml"), func(stf *storyletsFile) {
 			for _, st := range stf.Storylets {
+				if _, exists := bundle.Storylets[st.ID]; exists && dupStorylet == "" {
+					dupStorylet = st.ID
+				}
 				bundle.Storylets[st.ID] = st
 			}
 		}); err != nil {
 			return nil, fmt.Errorf("pack %s storylets: %w", id, err)
+		}
+		if dupStorylet != "" {
+			return nil, fmt.Errorf("pack %s storylets: duplicate storylet id %q", id, dupStorylet)
 		}
 		var dupMNC string
 		if err := mergeOptionalYAML(fsys, path.Join(dir, "mncs.yaml"), func(mf *mncsFile) {

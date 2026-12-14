@@ -181,7 +181,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if st.Critical {
 			if isCrisisOrHealthStorylet(st) {
 				crisisCandidates = append(crisisCandidates, weightedCandidate{st: st, weight: weight})
-			} else if narrativeGapClear {
+			} else if narrativeGapClear && ws.Clock.Tick > 0 && len(ws.PendingInterrupts) == 0 && pc.PendingCase == nil && pc.LegalStatus != modern.LegalStatusIndicted {
 				narrativeCandidates = append(narrativeCandidates, weightedCandidate{st: st, weight: weight})
 			}
 			continue
@@ -221,17 +221,15 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		pool = narrativeCandidates
 	}
 	if len(pool) > 0 {
-		prodFail := 1.0
+		maxW := 0.0
 		totalW := 0.0
 		for _, c := range pool {
-			capped := c.weight
-			if capped > 1.0 {
-				capped = 1.0
+			if c.weight > maxW {
+				maxW = c.weight
 			}
-			prodFail *= 1.0 - capped
 			totalW += c.weight
 		}
-		pFire := 1.0 - prodFail
+		pFire := math.Min(1.0, maxW)
 		if totalW > 0 && ws.RNG.Float64() < pFire {
 			target := ws.RNG.Float64() * totalW
 			winner := pool[len(pool)-1]

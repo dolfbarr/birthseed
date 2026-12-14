@@ -6387,3 +6387,620 @@ strings:
     text: "Repaid {{.Amount}} toward your SBLOC portfolio credit balance."
   modern.chron.sbloc_margin_call:
     text: "Portfolio drawdown crossed 70% LTV margin call; automated liquidation trimmed SBLOC balance to {{.Balance}}."
+
+  modern.odds.climate_tps:
+    text: "Climate TPS Window"
+  modern.death_cause.natural_disaster:
+    text: "Catastrophic natural disaster"
+  modern.hazard.seismic:
+    text: "Earthquake"
+  modern.hazard.cyclone:
+    text: "Cyclone"
+  modern.hazard.flood:
+    text: "Flooding"
+  modern.hazard.drought_heat:
+    text: "Heatwave & Drought"
+  modern.hazard_sev.moderate:
+    text: "Moderate"
+  modern.hazard_sev.major:
+    text: "Major"
+  modern.hazard_sev.catastrophic:
+    text: "Catastrophic"
+  modern.relief.story_festival:
+    text: "Seasonal festival uplift"
+  modern.relief.story_family_warmth:
+    text: "Family warmth"
+  modern.relief.story_milestone_joy:
+    text: "Milestone fulfillment"
+  modern.relief.story_civic_pride:
+    text: "Civic pride"
+  modern.relief.story_creative_flow:
+    text: "Creative immersion"
+  modern.relief.story_community_bond:
+    text: "Community solidarity"
+  modern.relief.story_nature_retreat:
+    text: "Outdoor restoration"
+  modern.story.disaster_strike.title:
+    text: "Severe Hazard Strike"
+  modern.story.disaster_strike.body:
+    text: "A {{.Severity}} {{.Kind}} emergency just struck {{.City}}. Transit corridors are disrupted and utilities are strained across the district."
+  modern.story.disaster_tsunami_evac.title:
+    text: "Coastal Tsunami Evacuation"
+  modern.story.disaster_tsunami_evac.body:
+    text: "Offshore megathrust shaking triggered coastal tsunami sirens across {{.City}}. High ground evacuation orders are in effect."
+  modern.story.disaster.choice_evacuate:
+    text: "Charter emergency evacuation & shelter"
+  modern.story.disaster.choice_shelter:
+    text: "Shelter in place & brace structure"
+  modern.story.disaster.choice_aid:
+    text: "Join neighborhood mutual aid crew"
+  modern.story.disaster.choice_evacuate_highground:
+    text: "Book paid transport inland to high ground"
+  modern.story.disaster.choice_foot_evac:
+    text: "Evacuate on foot along marked hills"
+  modern.story.disaster.choice_aid_neighbors:
+    text: "Assist elderly neighbors up evacuation stairs"
+  modern.chron.disaster_moderate:
+    text: "{{.Kind}} struck {{.City}}, causing localized property wear and disruption."
+  modern.chron.disaster_major:
+    text: "{{.Severity}} {{.Kind}} hit {{.City}}, straining housing, health, and local business."
+  modern.chron.disaster_tsunami:
+    text: "Coastal tsunami warning and run-up followed major seismic shaking in {{.City}}."
+  modern.chron.disaster_insurance_payout:
+    text: "Disaster insurance indemnified {{.Amount}} toward losses in {{.City}}."
+  modern.chron.climate_tps_granted:
+    text: "Major disaster in {{.Country}} unlocked a {{.Months}}-month Climate TPS humanitarian asylum window."
+  modern.chron.world_disaster:
+    text: "{{.Kind}} struck {{.City}} ({{.Country}}), disrupting regional logistics and infrastructure."
+  ui.hazard.section_title:
+    text: "City Multi-Hazard Profile"
+  ui.hazard.seismic_short:
+    text: "Seismic"
+  ui.hazard.cyclone_short:
+    text: "Cyclone"
+  ui.hazard.flood_short:
+    text: "Flood"
+  ui.hazard.heat_short:
+    text: "Heat/Drought"
+  ui.hazard.tsunami_zone:
+    text: "Coastal Tsunami Zone"
+  ui.hazard.resilience:
+    text: "Building Code Resilience"
+  ui.hazard.active_banner:
+    text: "Active Disaster: {{.Kind}} ({{.Months}}m)"
+  ui.hazard.active_world_badge:
+    text: "Hazard: {{.Kind}} {{.Months}}m"
+  ui.mob.climate_tps_active:
+    text: "Climate TPS Active ({{.Country}}, {{.Months}}m left) — Humanitarian Asylum unlocked"
+  ui.hud.disaster_pill:
+    text: "{{.Kind}} {{.Months}}m"
+  ui.hud.tps_pill:
+    text: "TPS {{.Months}}m"
+  modern.story.senior_pension_budget_tune.title:
+    text: "Retirement Portfolio Check-In"
+  modern.story.senior_pension_budget_tune.body:
+    text: "With retirement underway, inflation trends invite a deliberate look at your fixed-income cushion and daily routine."
+  modern.story.senior_pension_budget_tune.choice_annuity:
+    text: "Top up inflation-indexed annuity reserve"
+  modern.story.senior_pension_budget_tune.choice_trim:
+    text: "Trim discretionary subscriptions quietly"
+  modern.story.senior_pension_budget_tune.choice_mentor:
+    text: "Take seasonal advisory & mentoring hours"
+  modern.story.senior_neighborhood_mentor.title:
+    text: "Neighborhood Civic Mentor"
+  modern.story.senior_neighborhood_mentor.body:
+    text: "Younger residents in your district sought your perspective on career patience and household budgeting."
+  modern.story.senior_neighborhood_mentor.choice_mentor:
+    text: "Host an afternoon Q&A over tea"
+  modern.story.senior_mobility_assist_grant.title:
+    text: "Accessible Living Upgrade"
+  modern.story.senior_mobility_assist_grant.body:
+    text: "A municipal aging-in-place program offers subsidized ergonomic fittings and neighborhood shuttle passes."
+  modern.story.senior_mobility_assist_grant.choice_shuttle:
+    text: "Enroll in free senior neighborhood shuttle"
+  modern.story.senior_mobility_assist_grant.choice_stairlift:
+    text: "Install co-paid ergonomic home fixtures"
+  modern.story.senior_mobility_assist_grant.choice_physio:
+    text: "Commit to free guided mobility stretches"
+  modern.story.senior_grandfamily_sunday.title:
+    text: "Extended Family Sunday"
+  modern.story.senior_grandfamily_sunday.body:
+    text: "Three generations gathered around one table for stories, warm stew, and unhurried conversation."
+  modern.story.senior_grandfamily_sunday.choice_gather:
+    text: "Savor the family afternoon together"
+  modern.story.senior_heirloom_catalog.title:
+    text: "Archive & Heirloom Sorting"
+  modern.story.senior_heirloom_catalog.body:
+    text: "Closets hold letters, tools, and photographs worth labeling before memories fade."
+  modern.story.senior_heirloom_catalog.choice_memory:
+    text: "Record voice notes & label photo albums"
+  modern.story.senior_heirloom_catalog.choice_museum:
+    text: "Donate historic items to the local museum"
+  modern.story.senior_heirloom_catalog.choice_restore:
+    text: "Pay a restorer to preserve family keepsakes"
+  modern.story.senior_university_seminar.title:
+    text: "Open University Reading Circle"
+  modern.story.senior_university_seminar.body:
+    text: "Auditing a local history seminar kept your curiosity sharp and brought welcoming new acquaintances."
+  modern.story.senior_university_seminar.choice_enroll:
+    text: "Join the weekly seminar discussion"
+  modern.story.senior_silver_travel_season.title:
+    text: "Shoulder-Season Escapes"
+  modern.story.senior_silver_travel_season.body:
+    text: "Off-peak senior discounts open quiet scenic rail corridors and botanical coastal trails."
+  modern.story.senior_silver_travel_season.choice_rail:
+    text: "Book a regional scenic rail pass"
+  modern.story.senior_silver_travel_season.choice_coastal:
+    text: "Spend a calm week at a quiet inn"
+  modern.story.senior_silver_travel_season.choice_garden:
+    text: "Explore city conservatory gardens for free"
+  modern.story.senior_parent_care_check.title:
+    text: "Checking In on Aging Parents"
+  modern.story.senior_parent_care_check.body:
+    text: "Routine chores and prescription pickups are getting heavier for your elderly parent this season."
+  modern.story.senior_parent_care_check.choice_visits:
+    text: "Take over weekly grocery runs personally"
+  modern.story.senior_parent_care_check.choice_nurse:
+    text: "Arrange part-time visiting care assistance"
+  modern.story.senior_parent_care_check.choice_roster:
+    text: "Coordinate a shared family support calendar"
+  modern.story.senior_wisdom_chronicle.title:
+    text: "Decades in Retrospect"
+  modern.story.senior_wisdom_chronicle.body:
+    text: "Looking back across crises weathered and friendships kept brings a settled peace of mind."
+  modern.story.senior_wisdom_chronicle.choice_reflect:
+    text: "Keep a calm notebook of lessons learned"
+  modern.story.macro_energy_tariff_spike.title:
+    text: "Energy Shock Utility Surge"
+  modern.story.macro_energy_tariff_spike.body:
+    text: "Fuel supply disruptions drove municipal electricity and heating tariffs sharply upward this quarter."
+  modern.story.macro_energy_tariff_spike.choice_ration:
+    text: "Optimize heating zones and off-peak runs"
+  modern.story.macro_energy_tariff_spike.choice_weatherproof:
+    text: "Buy thermal seals & efficiency hardware"
+  modern.story.macro_energy_tariff_spike.choice_coop:
+    text: "Support district energy-saving co-op plan"
+  modern.story.macro_energy_transit_shift.title:
+    text: "Car-Free Commute Adaptation"
+  modern.story.macro_energy_transit_shift.body:
+    text: "High fuel prices prompted a refreshing switch toward brisk morning walks and transit lanes."
+  modern.story.macro_energy_transit_shift.choice_cycle:
+    text: "Keep active on morning commutes"
+  modern.story.macro_credit_squeeze_terms.title:
+    text: "Tightening Bank Credit Lines"
+  modern.story.macro_credit_squeeze_terms.body:
+    text: "Commercial lenders tightened underwriting standards and trimmed short-term revolving credit cushions."
+  modern.story.macro_credit_squeeze_terms.choice_renegotiate:
+    text: "Lock fixed installment terms proactively"
+  modern.story.macro_credit_squeeze_terms.choice_buffer:
+    text: "Prepay principal to reassure underwriters"
+  modern.story.macro_credit_squeeze_terms.choice_trim:
+    text: "Freeze optional card spending indefinitely"
+  modern.story.macro_trade_tariff_reprice.title:
+    text: "Import Tariff Supply Friction"
+  modern.story.macro_trade_tariff_reprice.body:
+    text: "Cross-border customs surcharges delayed components and squeezed supplier margins for your business."
+  modern.story.macro_trade_tariff_reprice.choice_absorb:
+    text: "Adjust delivery schedules with clients"
+  modern.story.macro_sovereign_yield_jolt.title:
+    text: "Sovereign Debt Market Jolt"
+  modern.story.macro_sovereign_yield_jolt.body:
+    text: "Bond restructuring headlines rattled local depositor confidence and sent savers scrambling."
+  modern.story.macro_sovereign_yield_jolt.choice_real:
+    text: "Keep household pantry & essentials stocked"
+  modern.story.macro_sovereign_yield_jolt.choice_hedge:
+    text: "Build a diversified emergency reserve"
+  modern.story.macro_sovereign_yield_jolt.choice_forum:
+    text: "Attend a local fixed-income briefing"
+  modern.story.macro_housing_boom_mania.title:
+    text: "Overheated Neighborhood Curb Appeal"
+  modern.story.macro_housing_boom_mania.body:
+    text: "Bidding wars next door spurred contractors and owners alike to spruce up facades across the block."
+  modern.story.macro_housing_boom_mania.choice_upkeep:
+    text: "Refresh trim and exterior upkeep cleanly"
+  modern.story.macro_housing_bust_chill.title:
+    text: "Cooling Real Estate Slowdown"
+  modern.story.macro_housing_bust_chill.body:
+    text: "Falling asking prices chilled speculative flippers across the metro, testing long-term patience."
+  modern.story.macro_housing_bust_chill.choice_hold:
+    text: "Ignore paper swings and stay steady"
+  modern.story.macro_housing_bust_chill.choice_upkeep:
+    text: "Take advantage of lower contractor quotes"
+  modern.story.macro_housing_bust_chill.choice_watch:
+    text: "Form a quiet street upkeep watch"
+  modern.story.macro_inflation_grocery_basket.title:
+    text: "Persistent Price Squeezes"
+  modern.story.macro_inflation_grocery_basket.body:
+    text: "Elevated consumer inflation keeps nudging everyday grocery bills higher each month."
+  modern.story.macro_inflation_grocery_basket.choice_coop:
+    text: "Share wholesale produce crates with neighbors"
+  modern.story.macro_inflation_grocery_basket.choice_herbs:
+    text: "Start kitchen balcony greens & herb boxes"
+  modern.story.macro_inflation_grocery_basket.choice_cook:
+    text: "Batch-cook staples at home all month"
+  modern.story.macro_contraction_hiring_freeze.title:
+    text: "Macro Slowdown Freeze"
+  modern.story.macro_contraction_hiring_freeze.body:
+    text: "Shrinking national output put regional hiring budgets on ice, rewarding steady upskilling."
+  modern.story.macro_contraction_hiring_freeze.choice_brace:
+    text: "Keep skills sharp during the downturn"
+  modern.story.landlord_seasonal_inspection.title:
+    text: "Rental Property Walkthrough"
+  modern.story.landlord_seasonal_inspection.body:
+    text: "Seasonal wear on roofing, seals, and boilers requires deciding how deeply to maintain your rental unit."
+  modern.story.landlord_seasonal_inspection.choice_overhaul:
+    text: "Commission full preventive contractor overhaul"
+  modern.story.landlord_seasonal_inspection.choice_walkthrough:
+    text: "Inspect hinges & caulking personally"
+  modern.story.landlord_seasonal_inspection.choice_defer:
+    text: "Postpone non-urgent repairs another season"
+  modern.story.landlord_reliable_tenant_renewal.title:
+    text: "Reliable Tenant Lease Bonus"
+  modern.story.landlord_reliable_tenant_renewal.body:
+    text: "An orderly long-term tenant prepaid smoothly upon signing a zero-vacancy lease extension."
+  modern.story.landlord_reliable_tenant_renewal.choice_renew:
+    text: "Countersign the clean renewal"
+  modern.story.landlord_plumbing_emergency.title:
+    text: "Burst Riser Pipe Alert"
+  modern.story.landlord_plumbing_emergency.body:
+    text: "A leaking riser shutoff in your rental property demands fast stabilization before drywall dampens."
+  modern.story.landlord_plumbing_emergency.choice_plumber:
+    text: "Dispatch licensed master plumber immediately"
+  modern.story.landlord_plumbing_emergency.choice_diy:
+    text: "Shut main and clamp joint yourself"
+  modern.story.landlord_plumbing_emergency.choice_credit:
+    text: "Offer goodwill rent credit for inconvenience"
+  modern.story.landlord_green_retrofit_rebate.title:
+    text: "Clean-Heat Landlord Rebate"
+  modern.story.landlord_green_retrofit_rebate.body:
+    text: "Municipal energy programs credited your rental ledger after verifying updated insulation standards."
+  modern.story.landlord_green_retrofit_rebate.choice_claim:
+    text: "Deposit efficiency rebate grant"
+  modern.story.tenant_rent_stabilize_notice.title:
+    text: "Lease Renewal Uplift Notice"
+  modern.story.tenant_rent_stabilize_notice.body:
+    text: "Your landlord proposed an above-index rent increase ahead of next quarter's lease renewal window."
+  modern.story.tenant_rent_stabilize_notice.choice_negotiate:
+    text: "Counter with a two-year cap agreement"
+  modern.story.tenant_rent_stabilize_notice.choice_clinic:
+    text: "Verify local tenant protections via clinic"
+  modern.story.tenant_rent_stabilize_notice.choice_compare:
+    text: "Benchmark comparable units nearby"
+  modern.story.tenant_block_potluck_evening.title:
+    text: "Courtyard Apartment Potluck"
+  modern.story.tenant_block_potluck_evening.body:
+    text: "Neighbors across your hallway set up folding tables with warm dishes and string lights."
+  modern.story.tenant_block_potluck_evening.choice_join:
+    text: "Bring a dish and trade neighborhood tips"
+  modern.story.roommate_chore_compact.title:
+    text: "Shared Kitchen Rhythm Reset"
+  modern.story.roommate_chore_compact.body:
+    text: "Piled dishes and late-night laundry cycles sparked a frank living-room house meeting."
+  modern.story.roommate_chore_compact.choice_rota:
+    text: "Draft an explicit kitchen chore whiteboard"
+  modern.story.roommate_chore_compact.choice_cleaner:
+    text: "Pool funds for biweekly common-area cleaning"
+  modern.story.roommate_chore_compact.choice_quiet:
+    text: "Agree on simple weeknight quiet hours"
+  modern.story.homeowner_street_tree_campaign.title:
+    text: "Block Shade Tree Drive"
+  modern.story.homeowner_street_tree_campaign.body:
+    text: "Homeowners on your street planted mature shade trees along the curb, lifting summer comfort."
+  modern.story.homeowner_street_tree_campaign.choice_plant:
+    text: "Join weekend curb planting with neighbors"
+  modern.story.biz_supplier_reliability_push.title:
+    text: "Supplier Bottleneck Warning"
+  modern.story.biz_supplier_reliability_push.body:
+    text: "A core vendor warned of tightening delivery windows unless your company secures redundant sourcing."
+  modern.story.biz_supplier_reliability_push.choice_dual:
+    text: "Onboard secondary backup vendor contract"
+  modern.story.biz_supplier_reliability_push.choice_backup:
+    text: "Tighten delivery SLA penalties manually"
+  modern.story.biz_supplier_reliability_push.choice_wait:
+    text: "Hold current vendor and monitor stock"
+  modern.story.biz_shopfloor_automation_sprint.title:
+    text: "Workflow Tooling Breakthrough"
+  modern.story.biz_shopfloor_automation_sprint.body:
+    text: "Streamlining repetitive handoffs lifted weekly fulfillment throughput cleanly across your team."
+  modern.story.biz_shopfloor_automation_sprint.choice_ship:
+    text: "Roll out updated workflow checklists"
+  modern.story.biz_client_retainer_milestone.title:
+    text: "Anchor Account Renewal Quarter"
+  modern.story.biz_client_retainer_milestone.body:
+    text: "A flagship client account is weighing multi-year expansion versus inviting competing bids."
+  modern.story.biz_client_retainer_milestone.choice_summit:
+    text: "Host executive roadmap & client showcase"
+  modern.story.biz_client_retainer_milestone.choice_notes:
+    text: "Send tailored performance impact memos"
+  modern.story.biz_client_retainer_milestone.choice_quality:
+    text: "Tighten internal quality assurance reviews"
+  modern.story.biz_energy_efficiency_upgrade.title:
+    text: "Commercial Utility Cost Cut"
+  modern.story.biz_energy_efficiency_upgrade.body:
+    text: "Swapping aging shop lighting and idle loads trimmed monthly overhead bills directly."
+  modern.story.biz_energy_efficiency_upgrade.choice_upgrade:
+    text: "Pocket savings & modernize metering"
+  modern.story.biz_staff_burnout_checkin.title:
+    text: "Post-Rush Team Morale Dip"
+  modern.story.biz_staff_burnout_checkin.body:
+    text: "Back-to-back client deadlines left key staff visibly frayed ahead of quarter close."
+  modern.story.biz_staff_burnout_checkin.choice_quiet:
+    text: "Institute quiet no-meeting Friday blocks"
+  modern.story.biz_staff_burnout_checkin.choice_retreat:
+    text: "Sponsor a catered team appreciation day"
+  modern.story.biz_staff_burnout_checkin.choice_targets:
+    text: "Push targets back two weeks cleanly"
+  modern.story.sector_fintech_compliance_clinic.title:
+    text: "Regulatory Standards Roundtable"
+  modern.story.sector_fintech_compliance_clinic.body:
+    text: "Industry peers dissected new cross-border reporting rules at a packed morning briefing."
+  modern.story.sector_fintech_compliance_clinic.choice_attend:
+    text: "Apply updated templates in daily work"
+  modern.story.sector_clinical_safety_brief.title:
+    text: "Clinical Hygiene & Triage Refresh"
+  modern.story.sector_clinical_safety_brief.body:
+    text: "New infection-control protocols reduced ward fatigue and boosted patient confidence."
+  modern.story.sector_clinical_safety_brief.choice_brief:
+    text: "Adopt updated shift ergonomics guide"
+  modern.story.sector_defense_logistics_drill.title:
+    text: "Resilience Supply Chain Readiness"
+  modern.story.sector_defense_logistics_drill.body:
+    text: "Tabletop redundancy drills verified rapid dispatch readiness across partner depots."
+  modern.story.sector_defense_logistics_drill.choice_drill:
+    text: "Log verified readiness metrics"
+  modern.story.acad_peer_review_symposium.title:
+    text: "Peer-Reviewed Research Colloquium"
+  modern.story.acad_peer_review_symposium.body:
+    text: "Program chairs invited you to present recent empirical findings to senior specialists."
+  modern.story.acad_peer_review_symposium.choice_talk:
+    text: "Deliver open preprint walkthrough"
+  modern.story.acad_peer_review_symposium.choice_appendix:
+    text: "Publish funded replication dataset"
+  modern.story.acad_peer_review_symposium.choice_referee:
+    text: "Serve on peer-referee panel silently"
+  modern.story.acad_lab_reproducibility_win.title:
+    text: "Independent Lab Replication"
+  modern.story.acad_lab_reproducibility_win.body:
+    text: "Two external research groups independently reproduced your published benchmark metrics."
+  modern.story.acad_lab_reproducibility_win.choice_publish:
+    text: "Post replication note to archive"
+  modern.story.acad_grant_panel_invitation.title:
+    text: "National Grant Committee Call"
+  modern.story.acad_grant_panel_invitation.body:
+    text: "A research council asked you to evaluate incoming fellowship proposals this cycle."
+  modern.story.acad_grant_panel_invitation.choice_reviewer:
+    text: "Serve as external merit evaluator"
+  modern.story.acad_grant_panel_invitation.choice_workshop:
+    text: "Co-fund junior researcher methods clinic"
+  modern.story.acad_grant_panel_invitation.choice_decline:
+    text: "Pass to protect focused writing hours"
+  modern.story.acad_campus_study_sprint.title:
+    text: "Library Archive Deep Work"
+  modern.story.acad_campus_study_sprint.body:
+    text: "Late afternoon stillness in the campus reading room unlocked two clean problem sets."
+  modern.story.acad_campus_study_sprint.choice_sprint:
+    text: "Log clean notes before evening bell"
+  modern.story.acad_thesis_mentor_office_hours.title:
+    text: "Advisor Chapter Critique"
+  modern.story.acad_thesis_mentor_office_hours.body:
+    text: "Your faculty supervisor opened extended office hours to sharpen upcoming degree chapters."
+  modern.story.acad_thesis_mentor_office_hours.choice_draft:
+    text: "Submit full annotated working draft"
+  modern.story.acad_thesis_mentor_office_hours.choice_editor:
+    text: "Commission rigorous copy & stats polish"
+  modern.story.acad_thesis_mentor_office_hours.choice_peers:
+    text: "Swap chapter critiques in cohort study"
+  modern.story.acad_senior_emeritus_lecture.title:
+    text: "Honorary Keynote Invitation"
+  modern.story.acad_senior_emeritus_lecture.body:
+    text: "Graduating fellows crowded the hall to hear you synthesize decades of scholarship."
+  modern.story.acad_senior_emeritus_lecture.choice_deliver:
+    text: "Deliver an unhurried keynote talk"
+  modern.story.acad_open_access_citation_surge.title:
+    text: "Rising Field Citations"
+  modern.story.acad_open_access_citation_surge.body:
+    text: "Syllabi across three continents adopted your open-access paper into core seminars."
+  modern.story.acad_open_access_citation_surge.choice_share:
+    text: "Share teaching slides freely online"
+  modern.story.civic_townhall_budget_hearing.title:
+    text: "Public Infrastructure Appropriation"
+  modern.story.civic_townhall_budget_hearing.body:
+    text: "Budget negotiators await your tie-breaking amendment for municipal capital reserves."
+  modern.story.civic_townhall_budget_hearing.choice_libraries:
+    text: "Earmark public libraries & rapid buses"
+  modern.story.civic_townhall_budget_hearing.choice_clinic:
+    text: "Match civic clinic equipment upgrade"
+  modern.story.civic_townhall_budget_hearing.choice_trim:
+    text: "Broker balanced cross-bench compromise"
+  modern.story.civic_heritage_ribbon_cutting.title:
+    text: "District Park Ribbon Cutting"
+  modern.story.civic_heritage_ribbon_cutting.body:
+    text: "Families packed the refurbished pedestrian square as your civic committee opened the gates."
+  modern.story.civic_heritage_ribbon_cutting.choice_attend:
+    text: "Greet constituents along the promenade"
+  modern.story.syndicate_safe_house_logistics.title:
+    text: "Back-Alley Ledger Audit Alert"
+  modern.story.syndicate_safe_house_logistics.body:
+    text: "Courier chatter hinted at heightened street patrols near your crew's secondary drop route."
+  modern.story.syndicate_safe_house_logistics.choice_comms:
+    text: "Enforce strict encrypted drop rotation"
+  modern.story.syndicate_safe_house_logistics.choice_invoices:
+    text: "Wash cover receipts through shell vendors"
+  modern.story.syndicate_safe_house_logistics.choice_pause:
+    text: "Cool crew movement for three weeks"
+  modern.story.syndicate_lieutenant_council.title:
+    text: "Late-Night Crew Coordination"
+  modern.story.syndicate_lieutenant_council.body:
+    text: "Territory captains aligned logistics over strong espresso without tipping off outsiders."
+  modern.story.syndicate_lieutenant_council.choice_coord:
+    text: "Confirm clean territory boundaries"
+  modern.story.hobby_chess_cafe_simultaneous.title:
+    text: "Cafe Blitz Simultaneous Exhibition"
+  modern.story.hobby_chess_cafe_simultaneous.body:
+    text: "Regulars lined ten wooden boards across your favorite cafe, challenging your tactical stamina."
+  modern.story.hobby_chess_cafe_simultaneous.choice_blindfold:
+    text: "Play top board without looking at pieces"
+  modern.story.hobby_chess_cafe_simultaneous.choice_tourney:
+    text: "Enter weekend regional rapid open"
+  modern.story.hobby_chess_cafe_simultaneous.choice_coach:
+    text: "Coach endgame fundamentals to juniors"
+  modern.story.hobby_culinary_harvest_table.title:
+    text: "Supper Club Tasting Menu"
+  modern.story.hobby_culinary_harvest_table.body:
+    text: "Your slow-simmered seasonal menu drew warm laughter and requests for handwritten recipes."
+  modern.story.hobby_culinary_harvest_table.choice_host:
+    text: "Serve late-evening espresso and dessert"
+  modern.story.reg_na_harvest_gathering.title:
+    text: "Late-Autumn Harvest Table"
+  modern.story.reg_na_harvest_gathering.body:
+    text: "Crisp November air filled kitchens across the neighborhood with roast squash, cider, and gratitude."
+  modern.story.reg_na_harvest_gathering.choice_feast:
+    text: "Share long-table traditions with loved ones"
+  modern.story.reg_na_block_barbecue.title:
+    text: "July Street Cookout"
+  modern.story.reg_na_block_barbecue.body:
+    text: "Cul-de-sac grills smoked through warm July twilight while neighbors set up lawn chairs."
+  modern.story.reg_na_block_barbecue.choice_grill:
+    text: "Bring slow-smoked skewers for the block"
+  modern.story.reg_na_block_barbecue.choice_games:
+    text: "Run friendly twilight lawn tournament"
+  modern.story.reg_na_block_barbecue.choice_dusk:
+    text: "Watch evening sparklers from the porch"
+  modern.story.reg_na_maple_autumn_trail.title:
+    text: "Crimson Foliage Ridge Walk"
+  modern.story.reg_na_maple_autumn_trail.body:
+    text: "Maple ridges blazed amber and scarlet under clear October skies."
+  modern.story.reg_na_maple_autumn_trail.choice_hike:
+    text: "Spend Sunday walking crisp ridge paths"
+  modern.story.reg_eu_midsummer_bonfire.title:
+    text: "White-Night Solstice Bonfire"
+  modern.story.reg_eu_midsummer_bonfire.body:
+    text: "Twilight lingered well past midnight around coastal meadows, folk fiddles, and solstice fires."
+  modern.story.reg_eu_midsummer_bonfire.choice_bonfire:
+    text: "Celebrate the longest daylight evening"
+  modern.story.reg_eu_winter_market_stroll.title:
+    text: "Old-Town Winter Market Lights"
+  modern.story.reg_eu_winter_market_stroll.body:
+    text: "Timber stalls filled cobblestone squares with roasted chestnuts, brass carols, and warm cloves."
+  modern.story.reg_eu_winter_market_stroll.choice_crafts:
+    text: "Pick up artisan ornaments and warm cider"
+  modern.story.reg_eu_winter_market_stroll.choice_squares:
+    text: "Stroll illuminated squares at dusk"
+  modern.story.reg_eu_winter_market_stroll.choice_coats:
+    text: "Volunteer at the neighborhood winter coat tent"
+  modern.story.reg_eu_heritage_museum_night.title:
+    text: "European Museum Nocturne"
+  modern.story.reg_eu_heritage_museum_night.body:
+    text: "Civic galleries threw open marble halls past midnight with free chamber concerts."
+  modern.story.reg_eu_heritage_museum_night.choice_tour:
+    text: "Explore illuminated archives until late"
+  modern.story.reg_ea_lunar_lantern_reunion.title:
+    text: "Lunar New Year Lantern Reunion"
+  modern.story.reg_ea_lunar_lantern_reunion.body:
+    text: "Paper lanterns glowed crimson along wet pavements as trains carried families home for reunion eve."
+  modern.story.reg_ea_lunar_lantern_reunion.choice_dumplings:
+    text: "Fold lucky dumplings together at dawn"
+  modern.story.reg_ea_lunar_lantern_reunion.choice_envelopes:
+    text: "Gift red envelopes to younger relatives"
+  modern.story.reg_ea_lunar_lantern_reunion.choice_lanterns:
+    text: "Walk riverfront bridges under lanterns"
+  modern.story.reg_ea_cherry_blossom_walk.title:
+    text: "Spring Blossom River Promenade"
+  modern.story.reg_ea_cherry_blossom_walk.body:
+    text: "Petals drifted across quiet canals as neighbors spread woven mats beneath blooming avenues."
+  modern.story.reg_ea_cherry_blossom_walk.choice_walk:
+    text: "Breathe crisp spring air by the canal"
+  modern.story.reg_ea_midautumn_mooncake_tea.title:
+    text: "Mid-Autumn Courtyard Tea"
+  modern.story.reg_ea_midautumn_mooncake_tea.body:
+    text: "Beneath a bright harvest moon, neighbors poured oolong tea and sliced sesame mooncakes."
+  modern.story.reg_ea_midautumn_mooncake_tea.choice_tea:
+    text: "Share slow tea beneath the full moon"
+  modern.story.reg_sea_monsoon_festival_lamps.title:
+    text: "Festival of Courtyard Lamps"
+  modern.story.reg_sea_monsoon_festival_lamps.body:
+    text: "Post-monsoon skies cleared above rows of clay oil lamps, marigold garlands, and evening music."
+  modern.story.reg_sea_monsoon_festival_lamps.choice_lamps:
+    text: "Line verandas with glowing clay lamps"
+  modern.story.reg_sea_monsoon_festival_lamps.choice_sweets:
+    text: "Share boxed cardamom sweets with friends"
+  modern.story.reg_sea_monsoon_festival_lamps.choice_parcels:
+    text: "Sponsor neighborhood grain and lentil baskets"
+  modern.story.reg_sea_songkran_water_blessing.title:
+    text: "New Year Water & Jasmine Blessing"
+  modern.story.reg_sea_songkran_water_blessing.body:
+    text: "Cool jasmine-scented water and elders' blessings turned bustling avenues joyful under April heat."
+  modern.story.reg_sea_songkran_water_blessing.choice_blessing:
+    text: "Take part in sunlit street water blessings"
+  modern.story.reg_sea_street_night_hawker.title:
+    text: "Summer Night Market Breeze"
+  modern.story.reg_sea_street_night_hawker.body:
+    text: "Warm evening breezes carried lemongrass smoke and lively chatter along open-air stalls."
+  modern.story.reg_sea_street_night_hawker.choice_stroll:
+    text: "Meet acquaintances over chilled mango tea"
+  modern.story.reg_mena_night_bazaar_iftar.title:
+    text: "Lantern-Lit Evening Courtyard Feast"
+  modern.story.reg_mena_night_bazaar_iftar.body:
+    text: "After sunset, brass trays of dates, flatbreads, and mint tea united crowded historic courtyards."
+  modern.story.reg_mena_night_bazaar_iftar.choice_table:
+    text: "Join neighbors at the long street table"
+  modern.story.reg_mena_night_bazaar_iftar.choice_baskets:
+    text: "Sponsor pantry bread baskets anonymously"
+  modern.story.reg_mena_night_bazaar_iftar.choice_tea:
+    text: "Share quiet spiced tea on the terrace"
+  modern.story.reg_mena_spring_equinox_picnic.title:
+    text: "Equinox Renewal Garden Picnic"
+  modern.story.reg_mena_spring_equinox_picnic.body:
+    text: "Spring blooms opened across city parks as families spread carpets with herbs and poetry."
+  modern.story.reg_mena_spring_equinox_picnic.choice_picnic:
+    text: "Spend the afternoon outdoors with friends"
+  modern.story.reg_mena_coastal_tea_majlis.title:
+    text: "Harbor Breeze Evening Salon"
+  modern.story.reg_mena_coastal_tea_majlis.body:
+    text: "Cooler October evenings drew community elders, merchants, and students into open seaside salons."
+  modern.story.reg_mena_coastal_tea_majlis.choice_majlis:
+    text: "Exchange civic stories over cardamom coffee"
+  modern.story.reg_ssa_harvest_percussion_fair.title:
+    text: "Late-Summer Harvest Rhythm Fair"
+  modern.story.reg_ssa_harvest_percussion_fair.body:
+    text: "Market squares echoed with talking drums, textiles, and first-harvest platters."
+  modern.story.reg_ssa_harvest_percussion_fair.choice_drums:
+    text: "Step into the community drum circle"
+  modern.story.reg_ssa_harvest_percussion_fair.choice_stall:
+    text: "Back local youth weavers' craft cooperative"
+  modern.story.reg_ssa_harvest_percussion_fair.choice_millet:
+    text: "Share cool ginger-hibiscus drinks with peers"
+  modern.story.reg_ssa_ubuntu_clean_street_day.title:
+    text: "Community Street Renewal Morning"
+  modern.story.reg_ssa_ubuntu_clean_street_day.body:
+    text: "Residents grabbed brooms, paintbrushes, and saplings for a shared Saturday morning uplift."
+  modern.story.reg_ssa_ubuntu_clean_street_day.choice_clean:
+    text: "Pitch in along your block cheerfully"
+  modern.story.reg_ssa_golden_savanna_concert.title:
+    text: "Open-Air Acoustic Courtyard Night"
+  modern.story.reg_ssa_golden_savanna_concert.body:
+    text: "Kora strings and warm harmonies filled open courtyards under clear dry-season stars."
+  modern.story.reg_ssa_golden_savanna_concert.choice_concert:
+    text: "Invite close friends to listen outside"
+  modern.story.reg_lao_southern_carnival_parade.title:
+    text: "Neighborhood Carnival Parade"
+  modern.story.reg_lao_southern_carnival_parade.body:
+    text: "Samba percussion and colorful neighborhood floats transformed wide avenues into open-air celebration."
+  modern.story.reg_lao_southern_carnival_parade.choice_parade:
+    text: "Dance along with your local street bloco"
+  modern.story.reg_lao_southern_carnival_parade.choice_sash:
+    text: "Join in tailored parade plumage & scarf"
+  modern.story.reg_lao_southern_carnival_parade.choice_asado:
+    text: "Host a calm rooftop grill after the parade"
+  modern.story.reg_lao_southern_barbie_beach.title:
+    text: "Southern Summer Coastal Grill"
+  modern.story.reg_lao_southern_barbie_beach.body:
+    text: "Bright southern summer sun brought shaded esplanade picnics, surf swims, and relaxed evening breezes."
+  modern.story.reg_lao_southern_barbie_beach.choice_beach:
+    text: "Swim early and fire up the coastal grill"
+  modern.story.reg_lao_neighborhood_plaza_feria.title:
+    text: "Sunday Plaza Craft Feria"
+  modern.story.reg_lao_neighborhood_plaza_feria.body:
+    text: "Artisans, bookstalls, and fresh tamale carts lined the sunlit central plaza."
+  modern.story.reg_lao_neighborhood_plaza_feria.choice_plaza:
+    text: "Stroll plaza stalls with local friends"

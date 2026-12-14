@@ -176,6 +176,11 @@ func TestPlayableCharacterEndToEndCommandsAndInvariants(t *testing.T) {
 	if _, err := eng.StepOneTick(); err != nil {
 		t.Fatalf("step 1: %v", err)
 	}
+	for len(ws.PendingInterrupts) > 0 {
+		intr := ws.PendingInterrupts[0]
+		r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r})
+	}
 	if len(ws.Opportunities) == 0 {
 		for step := 0; step < 3 && len(ws.Opportunities) == 0; step++ {
 			for len(ws.PendingInterrupts) > 0 {
@@ -185,6 +190,11 @@ func TestPlayableCharacterEndToEndCommandsAndInvariants(t *testing.T) {
 			}
 			_, _ = eng.StepOneTick()
 		}
+	}
+	for len(ws.PendingInterrupts) > 0 {
+		intr := ws.PendingInterrupts[0]
+		r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r})
 	}
 	if len(ws.Opportunities) == 0 {
 		t.Fatal("expected opportunities generated within quarter")

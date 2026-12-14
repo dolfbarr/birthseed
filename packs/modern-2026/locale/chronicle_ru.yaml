@@ -513,3 +513,14 @@ strings:
     text: "{{.Actor}} {{g:погасил|погасила|погасили}} {{.Amount}} по залоговому кредиту под портфель."
   chron.book.sbloc_margin_call.v0:
     text: "Просадка портфеля превысила порог 70%: автопродажа бумаг сократила долг до {{.Balance}}."
+
+  chron.book.disaster_moderate.v0:
+    text: "Стихия ({{.Kind}}) нарушила привычный уклад {{prep:в:.City:pre}}, повредив городскую среду."
+  chron.book.disaster_major.v0:
+    text: "{{.Actor}} {{g:пережил|пережила|пережили}} серьёзное бедствие ({{.Severity}}, {{.Kind}}) {{prep:в:.City:pre}}."
+  chron.book.disaster_tsunami.v0:
+    text: "Сирены угрозы цунами охватили побережье {{prep:в:.City:pre}}, когда {{.Actor}} {{g:искал|искала|искали}} спасения на возвышенности."
+  chron.book.disaster_insurance_payout.v0:
+    text: "Страховая выплата {{prep:в:.City:pre}} компенсировала {{.Actor:dat}} {{.Amount}} ущерба от стихии."
+  chron.book.climate_tps_granted.v0:
+    text: "Крупное природное бедствие {{prep:в:.Country:pre}} открыло для {{.Actor:gen}} {{.Months}}-месячное окно климатического убежища."

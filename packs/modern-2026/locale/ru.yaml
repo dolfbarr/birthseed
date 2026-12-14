@@ -6389,3 +6389,620 @@ strings:
     text: "Погашено {{.Amount}} долга по кредитной линии под залог портфеля."
   modern.chron.sbloc_margin_call:
     text: "Просадка портфеля превысила порог 70%: автопродажа снизила заём до {{.Balance}}."
+
+  modern.odds.climate_tps:
+    text: "Окно временной защиты (климат)"
+  modern.death_cause.natural_disaster:
+    text: "Катастрофическое стихийное бедствие"
+  modern.hazard.seismic:
+    text: "Землетрясение"
+  modern.hazard.cyclone:
+    text: "Циклон"
+  modern.hazard.flood:
+    text: "Наводнение"
+  modern.hazard.drought_heat:
+    text: "Жара и засуха"
+  modern.hazard_sev.moderate:
+    text: "Умеренное"
+  modern.hazard_sev.major:
+    text: "Крупное"
+  modern.hazard_sev.catastrophic:
+    text: "Катастрофическое"
+  modern.relief.story_festival:
+    text: "Праздничное настроение"
+  modern.relief.story_family_warmth:
+    text: "Семейное тепло"
+  modern.relief.story_milestone_joy:
+    text: "Радость важного рубежа"
+  modern.relief.story_civic_pride:
+    text: "Гордость за свой район"
+  modern.relief.story_creative_flow:
+    text: "Творческий подъём"
+  modern.relief.story_community_bond:
+    text: "Поддержка сообщества"
+  modern.relief.story_nature_retreat:
+    text: "Отдых на природе"
+  modern.story.disaster_strike.title:
+    text: "Удар стихии"
+  modern.story.disaster_strike.body:
+    text: "{{.Severity}} стихийное бедствие ({{.Kind}}) ударило по городу {{.City}}. Движение транспорта нарушено, коммунальные сети работают с перебоями."
+  modern.story.disaster_tsunami_evac.title:
+    text: "Эвакуация от цунами"
+  modern.story.disaster_tsunami_evac.body:
+    text: "Мощные подземные толчки у побережья запустили сирены угрозы цунами в городе {{.City}}. Объявлен срочный отход на возвышенности."
+  modern.story.disaster.choice_evacuate:
+    text: "Оплатить срочную эвакуацию и временное жильё"
+  modern.story.disaster.choice_shelter:
+    text: "Укрепить дом и переждать на месте"
+  modern.story.disaster.choice_aid:
+    text: "Присоединиться к соседской взаимопомощи"
+  modern.story.disaster.choice_evacuate_highground:
+    text: "Оплатить срочный выезд вглубь суши"
+  modern.story.disaster.choice_foot_evac:
+    text: "Подняться пешком на безопасные холмы"
+  modern.story.disaster.choice_aid_neighbors:
+    text: "Помочь пожилым соседям при эвакуации"
+  modern.chron.disaster_moderate:
+    text: "Стихия ({{.Kind}}) затронула {{.City}}, вызвав локальный износ жилья и перебои."
+  modern.chron.disaster_major:
+    text: "Бедствие ({{.Severity}}, {{.Kind}}) обрушилось на {{.City}}, ударив по здоровью, жилью и бизнесу."
+  modern.chron.disaster_tsunami:
+    text: "За сильным землетрясением {{prep:в:.City:pre}} последовала волна цунами и береговая эвакуация."
+  modern.chron.disaster_insurance_payout:
+    text: "Страхование бедствий возместило {{.Amount}} ущерба {{prep:в:.City:pre}}."
+  modern.chron.climate_tps_granted:
+    text: "Крупное бедствие {{prep:в:.Country:pre}} открыло окно гуманитарного убежища по климату на {{.Months}} мес."
+  modern.chron.world_disaster:
+    text: "Стихия ({{.Kind}}) ударила по городу {{.City}} ({{.Country}}), нарушив региональную логистику."
+  ui.hazard.section_title:
+    text: "Профиль природных рисков города"
+  ui.hazard.seismic_short:
+    text: "Сейсмика"
+  ui.hazard.cyclone_short:
+    text: "Циклон"
+  ui.hazard.flood_short:
+    text: "Паводок"
+  ui.hazard.heat_short:
+    text: "Жара/засуха"
+  ui.hazard.tsunami_zone:
+    text: "Береговая зона цунами"
+  ui.hazard.resilience:
+    text: "Сейсмостойкость норм"
+  ui.hazard.active_banner:
+    text: "Активное бедствие: {{.Kind}} ({{.Months}} мес.)"
+  ui.hazard.active_world_badge:
+    text: "Бедствие: {{.Kind}} {{.Months}}м"
+  ui.mob.climate_tps_active:
+    text: "Климат-защита активна ({{.Country}}, ещё {{.Months}} мес.) — гуманитарное убежище открыто"
+  ui.hud.disaster_pill:
+    text: "{{.Kind}} {{.Months}}м"
+  ui.hud.tps_pill:
+    text: "Защита {{.Months}}м"
+  modern.story.senior_pension_budget_tune.title:
+    text: "Ревизия пенсионного бюджета"
+  modern.story.senior_pension_budget_tune.body:
+    text: "На пенсии инфляция заставляет внимательнее проверить резерв фиксированного дохода и привычные траты."
+  modern.story.senior_pension_budget_tune.choice_annuity:
+    text: "Пополнить индексируемый пенсионный резерв"
+  modern.story.senior_pension_budget_tune.choice_trim:
+    text: "Сократить второстепенные подписки без суеты"
+  modern.story.senior_pension_budget_tune.choice_mentor:
+    text: "Взять сезонные часы консультаций и наставничества"
+  modern.story.senior_neighborhood_mentor.title:
+    text: "Наставник для соседей"
+  modern.story.senior_neighborhood_mentor.body:
+    text: "Молодые жители квартала обратились к вашему опыту в планировании карьеры и семейного бюджета."
+  modern.story.senior_neighborhood_mentor.choice_mentor:
+    text: "Провести неформальную беседу за чаем"
+  modern.story.senior_mobility_assist_grant.title:
+    text: "Доступная среда дома"
+  modern.story.senior_mobility_assist_grant.body:
+    text: "Муниципальная программа активного долголетия предлагает льготное оснащение жилья и проездной на шаттл."
+  modern.story.senior_mobility_assist_grant.choice_shuttle:
+    text: "Оформить бесплатный районный шаттл"
+  modern.story.senior_mobility_assist_grant.choice_stairlift:
+    text: "Установить эргономичные поручни с сооплатой"
+  modern.story.senior_mobility_assist_grant.choice_physio:
+    text: "Записаться на бесплатную лечебную гимнастику"
+  modern.story.senior_grandfamily_sunday.title:
+    text: "Большой семейный обед"
+  modern.story.senior_grandfamily_sunday.body:
+    text: "Три поколения собрались за одним столом для неспешных разговоров и тёплого домашнего ужина."
+  modern.story.senior_grandfamily_sunday.choice_gather:
+    text: "Насладиться спокойным днём в кругу семьи"
+  modern.story.senior_heirloom_catalog.title:
+    text: "Разбор семейного архива"
+  modern.story.senior_heirloom_catalog.body:
+    text: "В старых альбомах и ящиках хранятся письма, фотографии и реликвии, которые пора описать для потомков."
+  modern.story.senior_heirloom_catalog.choice_memory:
+    text: "Подписать снимки и записать воспоминания"
+  modern.story.senior_heirloom_catalog.choice_museum:
+    text: "Передать редкие экспонаты в местный музей"
+  modern.story.senior_heirloom_catalog.choice_restore:
+    text: "Заказать реставрацию семейных реликвий"
+  modern.story.senior_university_seminar.title:
+    text: "Открытый лекторий для старших"
+  modern.story.senior_university_seminar.body:
+    text: "Посещение университетского кружка по истории поддержало живость ума и подарило новых собеседников."
+  modern.story.senior_university_seminar.choice_enroll:
+    text: "Присоединиться к еженедельным дискуссиям"
+  modern.story.senior_silver_travel_season.title:
+    text: "Бархатный сезон без суеты"
+  modern.story.senior_silver_travel_season.body:
+    text: "Межсезонные льготы открывают спокойные железнодорожные маршруты и прибрежные ботанические сады."
+  modern.story.senior_silver_travel_season.choice_rail:
+    text: "Купить региональный проездной на панорамный поезд"
+  modern.story.senior_silver_travel_season.choice_coastal:
+    text: "Провести неделю в тихом загородном пансионате"
+  modern.story.senior_silver_travel_season.choice_garden:
+    text: "Посетить городскую оранжерею бесплатно"
+  modern.story.senior_parent_care_check.title:
+    text: "Забота о пожилых родителях"
+  modern.story.senior_parent_care_check.body:
+    text: "Повседневные покупки и походы в аптеку даются вашему пожилому родителю всё тяжелее."
+  modern.story.senior_parent_care_check.choice_visits:
+    text: "Взять еженедельные доставки продуктов на себя"
+  modern.story.senior_parent_care_check.choice_nurse:
+    text: "Нанять приходящую сиделку на несколько часов"
+  modern.story.senior_parent_care_check.choice_roster:
+    text: "Согласовать общий семейный график дежурств"
+  modern.story.senior_wisdom_chronicle.title:
+    text: "Уроки пройденного пути"
+  modern.story.senior_wisdom_chronicle.body:
+    text: "Оглядываясь на преодолённые кризисы и сохранённые связи, Вы ощущаете редкое внутреннее равновесие."
+  modern.story.senior_wisdom_chronicle.choice_reflect:
+    text: "Занести главные выводы в дневник"
+  modern.story.macro_energy_tariff_spike.title:
+    text: "Скачок энерготарифов"
+  modern.story.macro_energy_tariff_spike.body:
+    text: "Перебои с топливом резко подняли городские счета за электричество и отопление в этом квартале."
+  modern.story.macro_energy_tariff_spike.choice_ration:
+    text: "Оптимизировать обогрев и ночное потребление"
+  modern.story.macro_energy_tariff_spike.choice_weatherproof:
+    text: "Утеплить окна и обновить уплотнители"
+  modern.story.macro_energy_tariff_spike.choice_coop:
+    text: "Поддержать квартальный энергосберегающий план"
+  modern.story.macro_energy_transit_shift.title:
+    text: "Переход на пешие маршруты"
+  modern.story.macro_energy_transit_shift.body:
+    text: "Дорогой бензин подтолкнул к бодрым утренним прогулкам и поездкам на городском транспорте."
+  modern.story.macro_energy_transit_shift.choice_cycle:
+    text: "Сохранить активный ритм поездок"
+  modern.story.macro_credit_squeeze_terms.title:
+    text: "Ужесточение банковского кредита"
+  modern.story.macro_credit_squeeze_terms.body:
+    text: "Банки урезали лимиты по возобновляемым линиям и подняли требования к обеспечению."
+  modern.story.macro_credit_squeeze_terms.choice_renegotiate:
+    text: "Закрепить фиксированный график платежей"
+  modern.story.macro_credit_squeeze_terms.choice_buffer:
+    text: "Внести досрочный платёж для укрепления рейтинга"
+  modern.story.macro_credit_squeeze_terms.choice_trim:
+    text: "Заморозить необязательные траты по картам"
+  modern.story.macro_trade_tariff_reprice.title:
+    text: "Таможенные задержки поставок"
+  modern.story.macro_trade_tariff_reprice.body:
+    text: "Рост пошлин замедлил импорт комплектующих и сжал маржу вашего предприятия."
+  modern.story.macro_trade_tariff_reprice.choice_absorb:
+    text: "Перестроить сроки отгрузок для клиентов"
+  modern.story.macro_sovereign_yield_jolt.title:
+    text: "Сотрясение суверенного долга"
+  modern.story.macro_sovereign_yield_jolt.body:
+    text: "Новости о реструктуризации гособлигаций взбудоражили вкладчиков и валютные обменники."
+  modern.story.macro_sovereign_yield_jolt.choice_real:
+    text: "Сформировать бытовой запас базовых товаров"
+  modern.story.macro_sovereign_yield_jolt.choice_hedge:
+    text: "Диверсифицировать экстренный денежный резерв"
+  modern.story.macro_sovereign_yield_jolt.choice_forum:
+    text: "Посетить лекцию по защите сбережений"
+  modern.story.macro_housing_boom_mania.title:
+    text: "Строительный бум в районе"
+  modern.story.macro_housing_boom_mania.body:
+    text: "Ажиотаж на рынке жилья побудил владельцев и подрядчиков массово обновлять фасады на улице."
+  modern.story.macro_housing_boom_mania.choice_upkeep:
+    text: "Освежить отделку и уход за домом"
+  modern.story.macro_housing_bust_chill.title:
+    text: "Охлаждение рынка недвижимости"
+  modern.story.macro_housing_bust_chill.body:
+    text: "Снижение цен остудило спекулянтов по всему мегаполису, проверяя выдержку долгосрочных владельцев."
+  modern.story.macro_housing_bust_chill.choice_hold:
+    text: "Сохранять спокойствие и не следить за котировками"
+  modern.story.macro_housing_bust_chill.choice_upkeep:
+    text: "Воспользоваться скидками подрядчиков на ремонт"
+  modern.story.macro_housing_bust_chill.choice_watch:
+    text: "Организовать тихое соседское дежурство"
+  modern.story.macro_inflation_grocery_basket.title:
+    text: "Рост цен на повседневную корзину"
+  modern.story.macro_inflation_grocery_basket.body:
+    text: "Устойчивая инфляция ощутимо удорожает еженедельные походы за продуктами."
+  modern.story.macro_inflation_grocery_basket.choice_coop:
+    text: "Покупать фермерские ящики в складчину с соседями"
+  modern.story.macro_inflation_grocery_basket.choice_herbs:
+    text: "Разбить мини-огород зелени на балконе"
+  modern.story.macro_inflation_grocery_basket.choice_cook:
+    text: "Перейти на домашнюю готовку на весь месяц"
+  modern.story.macro_contraction_hiring_freeze.title:
+    text: "Заморозка найма на спаде"
+  modern.story.macro_contraction_hiring_freeze.body:
+    text: "Сокращение экономики заморозило новые ставки, делая акцент на росте квалификации."
+  modern.story.macro_contraction_hiring_freeze.choice_brace:
+    text: "Укрепить профессиональные навыки в кризис"
+  modern.story.landlord_seasonal_inspection.title:
+    text: "Плановый осмотр доходного жилья"
+  modern.story.landlord_seasonal_inspection.body:
+    text: "Сезонный износ кровли и инженерных систем в сдаваемой квартире требует решения по ремонту."
+  modern.story.landlord_seasonal_inspection.choice_overhaul:
+    text: "Провести полную профилактику с мастером"
+  modern.story.landlord_seasonal_inspection.choice_walkthrough:
+    text: "Проверить стыки и уплотнители самостоятельно"
+  modern.story.landlord_seasonal_inspection.choice_defer:
+    text: "Отложить мелкий ремонт до следующего сезона"
+  modern.story.landlord_reliable_tenant_renewal.title:
+    text: "Продление надёжного арендатора"
+  modern.story.landlord_reliable_tenant_renewal.body:
+    text: "Аккуратный жилец без единой просрочки подписал продление договора без месяца простоя."
+  modern.story.landlord_reliable_tenant_renewal.choice_renew:
+    text: "Подписать чистое продление аренды"
+  modern.story.landlord_plumbing_emergency.title:
+    text: "Протечка стояка у арендатора"
+  modern.story.landlord_plumbing_emergency.body:
+    text: "Течь запорного крана в вашей арендной квартире требует немедленного ремонта до затопления."
+  modern.story.landlord_plumbing_emergency.choice_plumber:
+    text: "Срочно вызвать лицензированного сантехника"
+  modern.story.landlord_plumbing_emergency.choice_diy:
+    text: "Перекрыть воду и поставить хомут самому"
+  modern.story.landlord_plumbing_emergency.choice_credit:
+    text: "Предоставить скидку на аренду за неудобство"
+  modern.story.landlord_green_retrofit_rebate.title:
+    text: "Субсидия за утепление аренды"
+  modern.story.landlord_green_retrofit_rebate.body:
+    text: "Городская программа зачла субсидию за подтверждённый класс энергоэффективности вашего объекта."
+  modern.story.landlord_green_retrofit_rebate.choice_claim:
+    text: "Зачислить муниципальную компенсацию"
+  modern.story.tenant_rent_stabilize_notice.title:
+    text: "Уведомление о росте аренды"
+  modern.story.tenant_rent_stabilize_notice.body:
+    text: "Владелец квартиры предложил пересмотр ставки выше индекса при следующем продлении найма."
+  modern.story.tenant_rent_stabilize_notice.choice_negotiate:
+    text: "Предложить фиксированный потолок на два года"
+  modern.story.tenant_rent_stabilize_notice.choice_clinic:
+    text: "Проверить права нанимателя у юриста"
+  modern.story.tenant_rent_stabilize_notice.choice_compare:
+    text: "Сравнить предложения в соседних домах"
+  modern.story.tenant_block_potluck_evening.title:
+    text: "Соседский ужин во дворе"
+  modern.story.tenant_block_potluck_evening.body:
+    text: "Жильцы подъезда вынесли во двор складные столы с домашней выпечкой под гирляндами."
+  modern.story.tenant_block_potluck_evening.choice_join:
+    text: "Принести угощение и пообщаться с соседями"
+  modern.story.roommate_chore_compact.title:
+    text: "Собрание по быту с соседями"
+  modern.story.roommate_chore_compact.body:
+    text: "Невымытая посуда и ночная стирка привели к откровенному разговору о правилах в общей квартире."
+  modern.story.roommate_chore_compact.choice_rota:
+    text: "Составить чёткое расписание дежурств на доске"
+  modern.story.roommate_chore_compact.choice_cleaner:
+    text: "Скидываться на уборку общих зон дважды в месяц"
+  modern.story.roommate_chore_compact.choice_quiet:
+    text: "Договориться о тихих часах по будням"
+  modern.story.homeowner_street_tree_campaign.title:
+    text: "Озеленение родной улицы"
+  modern.story.homeowner_street_tree_campaign.body:
+    text: "Собственники домов на вашей улице высадили вдоль тротуара тенистые саженцы."
+  modern.story.homeowner_street_tree_campaign.choice_plant:
+    text: "Присоединиться к посадке деревьев"
+  modern.story.biz_supplier_reliability_push.title:
+    text: "Риск срыва у поставщика"
+  modern.story.biz_supplier_reliability_push.body:
+    text: "Ключевой поставщик предупредил о задержках партий, если компания не зарезервирует второй канал."
+  modern.story.biz_supplier_reliability_push.choice_dual:
+    text: "Подключить резервного поставщика по контракту"
+  modern.story.biz_supplier_reliability_push.choice_backup:
+    text: "Усилить штрафы за срыв сроков отгрузки"
+  modern.story.biz_supplier_reliability_push.choice_wait:
+    text: "Оставить текущего партнёра под наблюдением"
+  modern.story.biz_shopfloor_automation_sprint.title:
+    text: "Ускорение рабочих процессов"
+  modern.story.biz_shopfloor_automation_sprint.body:
+    text: "Оптимизация рутинных передач между отделами заметно подняла выпуск команды."
+  modern.story.biz_shopfloor_automation_sprint.choice_ship:
+    text: "Внедрить обновлённые регламенты работы"
+  modern.story.biz_client_retainer_milestone.title:
+    text: "Продление ключевого контракта"
+  modern.story.biz_client_retainer_milestone.body:
+    text: "Крупнейший заказчик решает между расширением работы с вами и проведением нового тендера."
+  modern.story.biz_client_retainer_milestone.choice_summit:
+    text: "Провести презентацию планов для руководства"
+  modern.story.biz_client_retainer_milestone.choice_notes:
+    text: "Подготовить отчёт о принесённой пользе"
+  modern.story.biz_client_retainer_milestone.choice_quality:
+    text: "Усилить внутренний контроль качества"
+  modern.story.biz_energy_efficiency_upgrade.title:
+    text: "Снижение издержек цеха"
+  modern.story.biz_energy_efficiency_upgrade.body:
+    text: "Замена освещения и настройка холостого хода оборудования напрямую снизили счета фирмы."
+  modern.story.biz_energy_efficiency_upgrade.choice_upgrade:
+    text: "Зафиксировать экономию в обороте"
+  modern.story.biz_staff_burnout_checkin.title:
+    text: "Усталость команды после аврала"
+  modern.story.biz_staff_burnout_checkin.body:
+    text: "Плотная череда дедлайнов заметно вымотала ключевых специалистов перед закрытием квартала."
+  modern.story.biz_staff_burnout_checkin.choice_quiet:
+    text: "Ввести тихие пятницы без созвонов"
+  modern.story.biz_staff_burnout_checkin.choice_retreat:
+    text: "Организовать спокойный выезд благодарности"
+  modern.story.biz_staff_burnout_checkin.choice_targets:
+    text: "Сдвинуть внутренние цели на две недели"
+  modern.story.sector_fintech_compliance_clinic.title:
+    text: "Отраслевой семинар по нормам"
+  modern.story.sector_fintech_compliance_clinic.body:
+    text: "Коллеги по сектору разобрали новые стандарты отчётности и оценки рисков."
+  modern.story.sector_fintech_compliance_clinic.choice_attend:
+    text: "Применить свежие шаблоны в работе"
+  modern.story.sector_clinical_safety_brief.title:
+    text: "Обновление клинических протоколов"
+  modern.story.sector_clinical_safety_brief.body:
+    text: "Новые стандарты санитарной безопасности снизили нагрузку смен и укрепили доверие пациентов."
+  modern.story.sector_clinical_safety_brief.choice_brief:
+    text: "Освоить обновлённую эргономику дежурств"
+  modern.story.sector_defense_logistics_drill.title:
+    text: "Учения резервных цепей поставок"
+  modern.story.sector_defense_logistics_drill.body:
+    text: "Штабные учения подтвердили готовность складской сети к экстренной переброске грузов."
+  modern.story.sector_defense_logistics_drill.choice_drill:
+    text: "Отразить итоги в отчёте готовности"
+  modern.story.acad_peer_review_symposium.title:
+    text: "Научный коллоквиум рецензентов"
+  modern.story.acad_peer_review_symposium.body:
+    text: "Программный комитет пригласил вас представить свежие эмпирические данные коллегам."
+  modern.story.acad_peer_review_symposium.choice_talk:
+    text: "Выступить с открытым разбором препринта"
+  modern.story.acad_peer_review_symposium.choice_appendix:
+    text: "Издать открытый набор проверочных данных"
+  modern.story.acad_peer_review_symposium.choice_referee:
+    text: "Отработать смену в анонимном рецензировании"
+  modern.story.acad_lab_reproducibility_win.title:
+    text: "Независимое воспроизведение"
+  modern.story.acad_lab_reproducibility_win.body:
+    text: "Две внешние научные группы полностью подтвердили показатели вашей опубликованной работы."
+  modern.story.acad_lab_reproducibility_win.choice_publish:
+    text: "Разместить отметку о воспроизводимости"
+  modern.story.acad_grant_panel_invitation.title:
+    text: "Приглашение в грантовый совет"
+  modern.story.acad_grant_panel_invitation.body:
+    text: "Научный фонд предложил вам оценивать заявки молодых исследователей в этом цикле."
+  modern.story.acad_grant_panel_invitation.choice_reviewer:
+    text: "Войти в состав независимых экспертов"
+  modern.story.acad_grant_panel_invitation.choice_workshop:
+    text: "Софинансировать методический семинар аспирантов"
+  modern.story.acad_grant_panel_invitation.choice_decline:
+    text: "Вежливо отказаться ради завершения статьи"
+  modern.story.acad_campus_study_sprint.title:
+    text: "Вечер в университетском архиве"
+  modern.story.acad_campus_study_sprint.body:
+    text: "Спокойная тишина читального зала помогла решить два сложных теоретических блока."
+  modern.story.acad_campus_study_sprint.choice_sprint:
+    text: "Оформить конспекты до закрытия зала"
+  modern.story.acad_thesis_mentor_office_hours.title:
+    text: "Разбор глав с руководителем"
+  modern.story.acad_thesis_mentor_office_hours.body:
+    text: "Научный руководитель выделил дополнительные часы для шлифовки ваших глав исследования."
+  modern.story.acad_thesis_mentor_office_hours.choice_draft:
+    text: "Принести полный черновик с заметками"
+  modern.story.acad_thesis_mentor_office_hours.choice_editor:
+    text: "Оплатить статистическую вычитку текста"
+  modern.story.acad_thesis_mentor_office_hours.choice_peers:
+    text: "Обменяться правками с однокурсниками"
+  modern.story.acad_senior_emeritus_lecture.title:
+    text: "Почётная открытая лекция"
+  modern.story.acad_senior_emeritus_lecture.body:
+    text: "Переполненная аудитория выпускников собралась услышать ваш итоговый взгляд на науку."
+  modern.story.acad_senior_emeritus_lecture.choice_deliver:
+    text: "Прочитать неспешную программную лекцию"
+  modern.story.acad_open_access_citation_surge.title:
+    text: "Рост цитирования в курсах"
+  modern.story.acad_open_access_citation_surge.body:
+    text: "Университеты в разных странах включили вашу открытую статью в обязательные программы."
+  modern.story.acad_open_access_citation_surge.choice_share:
+    text: "Выложить учебные слайды в открытый доступ"
+  modern.story.civic_townhall_budget_hearing.title:
+    text: "Бюджетные слушания в совете"
+  modern.story.civic_townhall_budget_hearing.body:
+    text: "Участники бюджетного комитета ждут вашей поправки по распределению городских резервов."
+  modern.story.civic_townhall_budget_hearing.choice_libraries:
+    text: "Направить средства на библиотеки и автобусы"
+  modern.story.civic_townhall_budget_hearing.choice_clinic:
+    text: "Софинансировать оснащение районной поликлиники"
+  modern.story.civic_townhall_budget_hearing.choice_trim:
+    text: "Согласовать умеренный межпартийный баланс"
+  modern.story.civic_heritage_ribbon_cutting.title:
+    text: "Открытие обновлённого сквера"
+  modern.story.civic_heritage_ribbon_cutting.body:
+    text: "Жители района заполнили обновлённый пешеходный сквер на торжественном открытии."
+  modern.story.civic_heritage_ribbon_cutting.choice_attend:
+    text: "Пообщаться с избирателями на аллее"
+  modern.story.syndicate_safe_house_logistics.title:
+    text: "Тревога на резервных маршрутах"
+  modern.story.syndicate_safe_house_logistics.body:
+    text: "Посыльные сообщили об усилении уличных патрулей вблизи второй точки передачи груза."
+  modern.story.syndicate_safe_house_logistics.choice_comms:
+    text: "Ввести жёсткую ротацию шифрованной связи"
+  modern.story.syndicate_safe_house_logistics.choice_invoices:
+    text: "Прикрыть чеки через подставных поставщиков"
+  modern.story.syndicate_safe_house_logistics.choice_pause:
+    text: "Заморозить уличные передачи на три недели"
+  modern.story.syndicate_lieutenant_council.title:
+    text: "Ночной совет командиров"
+  modern.story.syndicate_lieutenant_council.body:
+    text: "Старшие группы согласовали маршруты за крепким кофе без лишних свидетелей."
+  modern.story.syndicate_lieutenant_council.choice_coord:
+    text: "Уточнить границы зон влияния"
+  modern.story.hobby_chess_cafe_simultaneous.title:
+    text: "Сеанс одновременной игры в кафе"
+  modern.story.hobby_chess_cafe_simultaneous.body:
+    text: "Завсегдатаи расставили десять деревянных досок, бросив вызов вашему тактическому расчёту."
+  modern.story.hobby_chess_cafe_simultaneous.choice_blindfold:
+    text: "Сыграть первую доску вслепую по памяти"
+  modern.story.hobby_chess_cafe_simultaneous.choice_tourney:
+    text: "Заявиться на региональный турнир по рапиду"
+  modern.story.hobby_chess_cafe_simultaneous.choice_coach:
+    text: "Разобрать эндшпиль со школьниками"
+  modern.story.hobby_culinary_harvest_table.title:
+    text: "Сезонный дегустационный ужин"
+  modern.story.hobby_culinary_harvest_table.body:
+    text: "Авторский ужин из осенних продуктов собрал тёплые отзывы гостей и просьбы поделиться рецептами."
+  modern.story.hobby_culinary_harvest_table.choice_host:
+    text: "Подать десерт и свежемолотый кофе"
+  modern.story.reg_na_harvest_gathering.title:
+    text: "Позднеосенний стол благодарения"
+  modern.story.reg_na_harvest_gathering.body:
+    text: "Ноябрьская прохлада наполнила кухни ароматом запечённой тыквы, специй и тёплого сидра."
+  modern.story.reg_na_harvest_gathering.choice_feast:
+    text: "Разделить традиционный ужин с близкими"
+  modern.story.reg_na_block_barbecue.title:
+    text: "Июльский уличный пикник"
+  modern.story.reg_na_block_barbecue.body:
+    text: "Летним вечером по тупику поплыл дымок мангалов, а соседи выставили складные кресла."
+  modern.story.reg_na_block_barbecue.choice_grill:
+    text: "Приготовить большое блюдо на гриле для всех"
+  modern.story.reg_na_block_barbecue.choice_games:
+    text: "Организовать дружеские игры на газоне"
+  modern.story.reg_na_block_barbecue.choice_dusk:
+    text: "Наблюдать вечерние огни с веранды"
+  modern.story.reg_na_maple_autumn_trail.title:
+    text: "Прогулка по багряным тропам"
+  modern.story.reg_na_maple_autumn_trail.body:
+    text: "Октябрьские холмы вспыхнули золотом и багрянцем клёнов под чистым небом."
+  modern.story.reg_na_maple_autumn_trail.choice_hike:
+    text: "Провести воскресенье на лесной тропе"
+  modern.story.reg_eu_midsummer_bonfire.title:
+    text: "Костры белой ночи"
+  modern.story.reg_eu_midsummer_bonfire.body:
+    text: "Сумерки не гасли до полуночи над лугами, народными скрипками и огнями солнцестояния."
+  modern.story.reg_eu_midsummer_bonfire.choice_bonfire:
+    text: "Встретить самый долгий летний день"
+  modern.story.reg_eu_winter_market_stroll.title:
+    text: "Зимняя ярмарка на старой площади"
+  modern.story.reg_eu_winter_market_stroll.body:
+    text: "Деревянные павильоны наполнили брусчатку запахом жареных каштанов, корицы и гирлянд."
+  modern.story.reg_eu_winter_market_stroll.choice_crafts:
+    text: "Выбрать ремесленные украшения и горячий напиток"
+  modern.story.reg_eu_winter_market_stroll.choice_squares:
+    text: "Погулять вечером по освещённой площади"
+  modern.story.reg_eu_winter_market_stroll.choice_coats:
+    text: "Помочь волонтёрам в палатке тёплой одежды"
+  modern.story.reg_eu_heritage_museum_night.title:
+    text: "Европейская ночь музеев"
+  modern.story.reg_eu_heritage_museum_night.body:
+    text: "Городские галереи открыли мраморные залы до рассвета под камерную музыку."
+  modern.story.reg_eu_heritage_museum_night.choice_tour:
+    text: "Осмотреть ночные экспозиции без спешки"
+  modern.story.reg_ea_lunar_lantern_reunion.title:
+    text: "Новогодний вечер фонарей"
+  modern.story.reg_ea_lunar_lantern_reunion.body:
+    text: "Бумажные фонари зажглись алым над влажными улицами, когда поезда везли родных к семейному ужину."
+  modern.story.reg_ea_lunar_lantern_reunion.choice_dumplings:
+    text: "Слепить праздничные пельмени с семьёй"
+  modern.story.reg_ea_lunar_lantern_reunion.choice_envelopes:
+    text: "Подарить красные конверты младшим родным"
+  modern.story.reg_ea_lunar_lantern_reunion.choice_lanterns:
+    text: "Пройти по набережной под сиянием фонарей"
+  modern.story.reg_ea_cherry_blossom_walk.title:
+    text: "Весенняя аллея цветущих садов"
+  modern.story.reg_ea_cherry_blossom_walk.body:
+    text: "Нежные лепестки кружили над каналами, пока жители расстилали циновки под цветущими кронами."
+  modern.story.reg_ea_cherry_blossom_walk.choice_walk:
+    text: "Подышать свежим весенним воздухом у воды"
+  modern.story.reg_ea_midautumn_mooncake_tea.title:
+    text: "Чайная беседа в полнолуние"
+  modern.story.reg_ea_midautumn_mooncake_tea.body:
+    text: "Под яркой осенней луной соседи заварили улун и нарезали пряные лунные пряники."
+  modern.story.reg_ea_midautumn_mooncake_tea.choice_tea:
+    text: "Разделить неспешное чаепитие под луной"
+  modern.story.reg_sea_monsoon_festival_lamps.title:
+    text: "Праздник глиняных огоньков"
+  modern.story.reg_sea_monsoon_festival_lamps.body:
+    text: "Небо после муссонов прояснилось над рядами масляных лампад и гирлянд из бархатцев."
+  modern.story.reg_sea_monsoon_festival_lamps.choice_lamps:
+    text: "Украсить веранду сияющими лампадами"
+  modern.story.reg_sea_monsoon_festival_lamps.choice_sweets:
+    text: "Угостить друзей сладостями с кардамоном"
+  modern.story.reg_sea_monsoon_festival_lamps.choice_parcels:
+    text: "Оплатить продуктовые наборы для нуждающихся"
+  modern.story.reg_sea_songkran_water_blessing.title:
+    text: "Апрельский праздник чистой воды"
+  modern.story.reg_sea_songkran_water_blessing.body:
+    text: "Прохладная вода с лепестками жасмина и благословения старших наполнили улицы радостью."
+  modern.story.reg_sea_songkran_water_blessing.choice_blessing:
+    text: "Принять участие в уличном празднике"
+  modern.story.reg_sea_street_night_hawker.title:
+    text: "Летний ночной рынок"
+  modern.story.reg_sea_street_night_hawker.body:
+    text: "Вечерний бриз доносил аромат лимонника и оживлённый гомон открытых торговых рядов."
+  modern.story.reg_sea_street_night_hawker.choice_stroll:
+    text: "Встретиться со знакомыми за прохладным чаем"
+  modern.story.reg_mena_night_bazaar_iftar.title:
+    text: "Вечерняя трапеза старого двора"
+  modern.story.reg_mena_night_bazaar_iftar.body:
+    text: "После заката медные подносы с финиками, лепёшками и мятным чаем объединили весь квартал."
+  modern.story.reg_mena_night_bazaar_iftar.choice_table:
+    text: "Присоединиться к общему длинному столу"
+  modern.story.reg_mena_night_bazaar_iftar.choice_baskets:
+    text: "Анонимно оплатить хлебные корзины пекарне"
+  modern.story.reg_mena_night_bazaar_iftar.choice_tea:
+    text: "Выпить пряного чая в тишине на террасе"
+  modern.story.reg_mena_spring_equinox_picnic.title:
+    text: "Весенний пикник равноденствия"
+  modern.story.reg_mena_spring_equinox_picnic.body:
+    text: "Парки ожили весенней зеленью, а семьи расстелили ковры со свежими травами и поэзией."
+  modern.story.reg_mena_spring_equinox_picnic.choice_picnic:
+    text: "Провести день на свежем воздухе с друзьями"
+  modern.story.reg_mena_coastal_tea_majlis.title:
+    text: "Приморский вечерний меджлис"
+  modern.story.reg_mena_coastal_tea_majlis.body:
+    text: "Прохладные октябрьские вечера собрали горожан на набережной за беседой и кофе с кардамоном."
+  modern.story.reg_mena_coastal_tea_majlis.choice_majlis:
+    text: "Обсудить новости квартала за чашкой кофе"
+  modern.story.reg_ssa_harvest_percussion_fair.title:
+    text: "Ярмарка урожая и барабанов"
+  modern.story.reg_ssa_harvest_percussion_fair.body:
+    text: "Рыночные площади зазвучали ритмами барабанов, красками тканей и блюдами первого урожая."
+  modern.story.reg_ssa_harvest_percussion_fair.choice_drums:
+    text: "Поддержать ритм в кругу музыкантов"
+  modern.story.reg_ssa_harvest_percussion_fair.choice_stall:
+    text: "Поддержать ремесленную артель молодёжи"
+  modern.story.reg_ssa_harvest_percussion_fair.choice_millet:
+    text: "Выпить имбирного напитка в тени деревьев"
+  modern.story.reg_ssa_ubuntu_clean_street_day.title:
+    text: "Субботник солидарности квартала"
+  modern.story.reg_ssa_ubuntu_clean_street_day.body:
+    text: "Жители вышли с мётлами, кистями и саженцами, чтобы вместе обновить общую улицу."
+  modern.story.reg_ssa_ubuntu_clean_street_day.choice_clean:
+    text: "Включиться в благоустройство родного квартала"
+  modern.story.reg_ssa_golden_savanna_concert.title:
+    text: "Акустический вечер под звёздами"
+  modern.story.reg_ssa_golden_savanna_concert.body:
+    text: "Переборы коры и многоголосие заполнили открытые дворы в ясный вечер сухого сезона."
+  modern.story.reg_ssa_golden_savanna_concert.choice_concert:
+    text: "Позвать близких друзей на живой концерт"
+  modern.story.reg_lao_southern_carnival_parade.title:
+    text: "Карнавальное шествие квартала"
+  modern.story.reg_lao_southern_carnival_parade.body:
+    text: "Грохот барабанов самбы и яркие платформы превратили проспекты в общий уличный праздник."
+  modern.story.reg_lao_southern_carnival_parade.choice_parade:
+    text: "Пройти в праздничной колонне своего района"
+  modern.story.reg_lao_southern_carnival_parade.choice_sash:
+    text: "Приобрести парадный карнавальный шарф"
+  modern.story.reg_lao_southern_carnival_parade.choice_asado:
+    text: "Устроить уютный ужин на крыше после шествия"
+  modern.story.reg_lao_southern_barbie_beach.title:
+    text: "Южное летнее барбекю у моря"
+  modern.story.reg_lao_southern_barbie_beach.body:
+    text: "Щедрое южное солнце позвало горожан на пляжный пикник и утренний заплыв у прибоя."
+  modern.story.reg_lao_southern_barbie_beach.choice_beach:
+    text: "Искупаться утром и разжечь прибрежный гриль"
+  modern.story.reg_lao_neighborhood_plaza_feria.title:
+    text: "Воскресная ярмарка на площади"
+  modern.story.reg_lao_neighborhood_plaza_feria.body:
+    text: "Мастера, книжные лотки и тележки с горячими угощениями заполнили солнечную площадь."
+  modern.story.reg_lao_neighborhood_plaza_feria.choice_plaza:
+    text: "Пройтись по ярмарочным рядам с друзьями"

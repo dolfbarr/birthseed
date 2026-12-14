@@ -499,3 +499,14 @@ strings:
     text: "{{.Actor}} paid down {{.Amount}} on the portfolio credit line."
   chron.book.sbloc_margin_call.v0:
     text: "A market drawdown crossed the 70% LTV margin line, automatically trimming collateral to reduce debt to {{.Balance}}."
+
+  chron.book.disaster_moderate.v0:
+    text: "A {{.Kind}} shook daily life in {{.City}}, wearing down local infrastructure."
+  chron.book.disaster_major.v0:
+    text: "{{.Actor}} weathered a {{.Severity}} {{.Kind}} in {{.City}}, testing health and property alike."
+  chron.book.disaster_tsunami.v0:
+    text: "Coastal sirens echoed across {{.City}} as {{.Actor}} braced for tsunami surges following major tremors."
+  chron.book.disaster_insurance_payout.v0:
+    text: "Disaster insurers settled {{.Amount}} toward losses in {{.City}} for {{.Actor}}."
+  chron.book.climate_tps_granted.v0:
+    text: "Severe natural hazard disruption in {{.Country}} opened a {{.Months}}-month Climate TPS asylum window for {{.Actor}}."

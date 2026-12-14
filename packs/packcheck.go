@@ -436,6 +436,54 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 		default:
 			errs = append(errs, fmt.Sprintf("storylet %q has invalid require_marital_status %q", st.ID, st.RequireMaritalStatus))
 		}
+		for _, reg := range st.RequireRegions {
+			switch reg {
+			case "north_america", "europe", "east_asia", "south_southeast_asia",
+				"mena", "sub_saharan_africa", "latin_america_oceania":
+			default:
+				errs = append(errs, fmt.Sprintf("storylet %q has invalid require_region %q", st.ID, reg))
+			}
+		}
+		for _, m := range st.RequireMonthIn {
+			if m < 1 || m > 12 {
+				errs = append(errs, fmt.Sprintf("storylet %q has invalid require_month_in %d (must be 1..12)", st.ID, m))
+			}
+		}
+		for _, sh := range st.RequireMacroShocks {
+			switch sh {
+			case modern.ShockEnergy, modern.ShockCreditCrisis, modern.ShockTradeWar,
+				modern.ShockSovereignHaircut, modern.ShockHousingBoom, modern.ShockHousingBust:
+			default:
+				errs = append(errs, fmt.Sprintf("storylet %q has invalid require_macro_shock %q", st.ID, sh))
+			}
+		}
+		for _, secID := range st.RequireSectorIDs {
+			if _, ok := b.Sectors[secID]; !ok {
+				errs = append(errs, fmt.Sprintf("storylet %q references unknown require_sector_id %q", st.ID, secID))
+			}
+		}
+		for _, hm := range st.RequireHousingModes {
+			switch hm {
+			case modern.HousingParents, modern.HousingRoommates, modern.HousingRent,
+				modern.HousingOwnedPrimary, modern.HousingEmergency:
+			default:
+				errs = append(errs, fmt.Sprintf("storylet %q has invalid require_housing_mode %q", st.ID, hm))
+			}
+		}
+		if st.RequireActiveHobby != "" {
+			if _, ok := modern.HobbySpecFor(st.RequireActiveHobby); !ok {
+				errs = append(errs, fmt.Sprintf("storylet %q references unknown require_active_hobby %q", st.ID, st.RequireActiveHobby))
+			}
+		}
+		if st.MinHobbySkill < 0 || st.MinHobbySkill > 100 {
+			errs = append(errs, fmt.Sprintf("storylet %q has invalid min_hobby_skill %v", st.ID, st.MinHobbySkill))
+		}
+		if st.MinSyndicateRank < 0 || st.MinSyndicateRank > 5 {
+			errs = append(errs, fmt.Sprintf("storylet %q has invalid min_syndicate_rank %d", st.ID, st.MinSyndicateRank))
+		}
+		if st.MinParentAge < 0 || st.MinPublications < 0 {
+			errs = append(errs, fmt.Sprintf("storylet %q has negative min_parent_age (%d) or min_publications (%d)", st.ID, st.MinParentAge, st.MinPublications))
+		}
 		if len(st.Choices) == 0 {
 			errs = append(errs, fmt.Sprintf("storylet %q must define at least one choice", st.ID))
 			continue
@@ -468,6 +516,13 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 			if ch.StartHobbyDiscipline != "" {
 				if _, ok := modern.HobbySpecFor(ch.StartHobbyDiscipline); !ok {
 					errs = append(errs, fmt.Sprintf("storylet %q choice %q references unknown start_hobby_discipline %q", st.ID, ch.ID, ch.StartHobbyDiscipline))
+				}
+			}
+			if ch.EmitReliefShock != "" {
+				if _, ok := modern.ReliefShockForStoryletPreset(ch.EmitReliefShock); !ok {
+					errs = append(errs, fmt.Sprintf("storylet %q choice %q references unknown emit_relief_shock preset %q", st.ID, ch.ID, ch.EmitReliefShock))
+				} else {
+					errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet_relief", st.ID+"."+ch.ID, "modern.relief.story_"+ch.EmitReliefShock)...)
 				}
 			}
 			if ch.CostUSD <= 0 && len(ch.BlocksCongenitalTraits) == 0 {
