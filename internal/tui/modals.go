@@ -916,6 +916,8 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Purchase Item", "Покупка имущества")
 	case sim.CmdSellItem:
 		return pickLang(ru, "Sell Item", "Продажа имущества")
+	case sim.CmdDesignateHeirloom:
+		return pickLang(ru, "Toggle Family Heirloom", "Статус семейной реликвии")
 	case sim.CmdCancelSubscription:
 		return pickLang(ru, "Cancel Plan / Policy", "Отмена полиса / подписки")
 	case sim.CmdSetLifestyle:

@@ -672,6 +672,21 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		var hits []PaneHit
 		selStartY, selEndY := -1, -1
 
+		ftTop := m.Engine.QueryFamilyTree(m.Lang)
+		ftLine := fmt.Sprintf("%s [Y]: %s %d · %d %s",
+			pickLang(ru, "Family Tree", "Семейное древо"),
+			pickLang(ru, "Gen", "Пок."), ftTop.DynastyGeneration,
+			ftTop.LivingCount, pickLang(ru, "living", "живых"))
+		if ftTop.HeirloomCount > 0 {
+			ftLine += fmt.Sprintf(" · %s: %d", pickLang(ru, "Heirlooms", "Реликвий"), ftTop.HeirloomCount)
+		}
+		yFT := len(paneLines)
+		paneLines = append(paneLines, m.Theme.Badge.Render(TruncateTail(ftLine, contentW, m.Theme.ASCII)))
+		hits = append(hits, PaneHit{
+			LineIdx: yFT, X1: 0, X2: paneW - 1,
+			Target: func(mod *Model) tea.Cmd { mod.OpenFamilyTreeModal(false); return nil },
+		})
+
 		if isAdult {
 			dv := soc.DatingProfile
 			dSt := m.Theme.Muted
@@ -1441,7 +1456,7 @@ func socialRelationBucket(rel string) int {
 	switch rel {
 	case "grandparent", "great_grandparent", "parent", "aunt_uncle":
 		return 0
-	case "child", "grandchild":
+	case "child", "grandchild", "niece_nephew":
 		return 2
 	default:
 		return 1

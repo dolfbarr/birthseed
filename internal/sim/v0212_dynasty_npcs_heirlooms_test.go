@@ -94,6 +94,15 @@ func TestV0212BirthFamilyReciprocalGraphAndDeterminism(t *testing.T) {
 		}
 	}
 
+	for _, n := range engA.QueryFamilyTree("en").Nodes {
+		if n.SpouseName != "" && n.SpouseName == n.Name {
+			t.Fatalf("FamilyTree node %q showed self as spouse", n.Name)
+		}
+		if modern.IsBloodRelativeKind(n.Relation) && n.StageText == "Acquaintance" {
+			t.Fatalf("FamilyTree blood kin node %q (%s) showed noisy Acquaintance stage", n.Name, n.Relation)
+		}
+	}
+
 	if _, err := engA.Advance(36); err != nil {
 		t.Fatalf("engA.Advance(36): %v", err)
 	}

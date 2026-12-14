@@ -373,6 +373,15 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					if it.UpkeepText != "" {
 						kv("Upkeep", "Содерж.", it.UpkeepText)
 					}
+					if it.IsHeirloom {
+						gen := maxInt(it.HeirloomGenCount, 1)
+						bps := modern.HeirloomResaleBonusBps(gen)
+						prov := fmt.Sprintf(pickLang(ru, "Gen %d (+%d%% resale)", "Пок. %d (+%d%% выкуп)"), gen, bps/100)
+						if it.HeirloomOriginName != "" {
+							prov += " · " + it.HeirloomOriginName
+						}
+						kv("Heirloom", "Реликвия", prov, m.Theme.Positive)
+					}
 					if it.BonusesText != "" {
 						body = append(body, WrapStyledLines(it.BonusesText, contentW, m.Theme.Positive)...)
 					}

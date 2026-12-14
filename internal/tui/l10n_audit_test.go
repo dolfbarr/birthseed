@@ -123,6 +123,7 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			{"MobilityModal", func() { m.OpenMobilityModal("USA") }, func() { m.ShowMobilityModal = false }},
 			{"WeddingModal", func() { m.OpenWeddingModal(0) }, func() { m.ShowWeddingModal = false }},
 			{"TravelModal", func() { m.OpenTravelModal("") }, func() { m.ShowTravelModal = false }},
+			{"FamilyTreeModal", func() { m.OpenFamilyTreeModal(false) }, func() { m.ShowFamilyTreeModal = false }},
 			{"EducationModal", func() { m.OpenEducationModal() }, func() { m.ShowEducationModal = false }},
 			{"CredentialsModal", func() { m.OpenCredentialsModal() }, func() { m.ShowCredentialsModal = false }},
 			{"PlansModal", func() { m.OpenPlansModal() }, func() { m.ShowPlansModal = false }},

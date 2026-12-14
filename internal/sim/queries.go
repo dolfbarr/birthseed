@@ -4763,6 +4763,13 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			v.ParentCareText = e.RenderTextRef(lang, kernel.NewTextRef("modern.parent_care."+pcMode, nil))
 			v.VisitedISO3s = slices.Clone(pc.VisitedISO3s)
 			v.TripsTaken = pc.TripsTaken
+			v.DynastyGeneration = modern.EffectiveDynastyGeneration(pc)
+			if lang == "ru" {
+				v.DynastySurname = pc.DynastySurnameRU
+			} else {
+				v.DynastySurname = pc.DynastySurnameEN
+			}
+			v.AncestorsCount = len(pc.DynastyLineage)
 			v.TaxRetainerActive = pc.TaxRetainerActive || actorHasTaxRetainerItem(ws, e.Components, actor.ID)
 			if bEnt := ws.Entities.Get(pc.BirthCityID); bEnt != nil {
 				v.BirthCityName = e.RenderTextRef(lang, bEnt.NameRef)

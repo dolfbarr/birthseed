@@ -4504,6 +4504,149 @@ func CaptureAllShots() ([]shotSpec, error) {
 		ws211.PendingInterrupts = nil
 	}
 
+	// 98. v0.21.2 Autonomous NPCs, 3-Generation Dynasties, Family Tree Modal & Heirlooms (12 shots).
+	if eng212, err := sim.NewPlayableModernEngine(21299, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 36, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 45_000_000, StartingEducation: 88,
+		BiologicalSex: modern.BioSexFemale, GenderIdentity: modern.GenderWoman, RomanticOrientation: modern.OrientHetero,
+	}); err == nil {
+		ws212 := eng212.State
+		for i := 0; i < 8 && len(ws212.PendingInterrupts) > 0; i++ {
+			intr := ws212.PendingInterrupts[0]
+			if len(intr.Choices) == 0 {
+				break
+			}
+			rawR, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+			_, _ = eng212.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawR})
+		}
+		act212 := ws212.Entities.Get(ws212.ActiveActorID)
+		pc212, _, _ := kernel.GetComponent[modern.PersonComponent](act212, eng212.Components, modern.CompPerson)
+		pc212.DynastyGeneration = 3
+		pc212.DynastySurnameEN = "Mercer"
+		pc212.DynastySurnameRU = "Мерсер"
+		pc212.DynastyLineage = []modern.AncestorRecord{
+			{
+				EntityID: 901, Generation: 1, FullNameEN: "Arthur Mercer", FullNameRU: "Артур Мерсер",
+				BirthTick: -62 * 12, EndTick: -18 * 12, DeathCauseKey: modern.DeathCauseOldAge,
+				FinalNetWorthUSD: 18_500_000, CountryISO3: "USA",
+			},
+			{
+				EntityID: 902, Generation: 2, FullNameEN: "Claire Mercer", FullNameRU: "Клэр Мерсер",
+				BirthTick: -38 * 12, EndTick: -2 * 12, DeathCauseKey: modern.DeathCauseCardiovascular,
+				FinalNetWorthUSD: 34_200_000, CountryISO3: "USA",
+			},
+		}
+		_ = kernel.SetComponent(act212, eng212.Components, modern.CompPerson, pc212)
+
+		addShotKin := func(nameEN, nameRU, relKind, stage string, age int, alive bool) {
+			ent := ws212.Entities.Add(kernel.Entity{
+				Kind:  kernel.KindPerson,
+				Alive: alive,
+				NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+					"en": kernel.StrParam(nameEN), "ru": kernel.StrParam(nameRU),
+				}),
+			})
+			_ = kernel.SetComponent(ent, eng212.Components, modern.CompPerson, modern.PersonComponent{
+				FullNameEN: nameEN, FullNameRU: nameRU, AgeYears: age,
+				BiologicalSex: modern.BioSexMale, GenderIdentity: modern.GenderMan,
+				ResidenceCityID: pc212.ResidenceCityID, ResidenceCountryID: pc212.ResidenceCountryID,
+			})
+			rel := kernel.Relation{From: act212.ID, To: ent.ID, Kind: relKind, Strength: 84, CreatedAt: 1}
+			if stage != "" {
+				modern.SetRelationStage(&rel, stage, 1)
+			}
+			ws212.Graph.Add(rel)
+		}
+		addShotKin("Eleanor Mercer", "Элеонора Мерсер", kernel.RelGrandparent, "", 84, false)
+		addShotKin("Robert Mercer", "Роберт Мерсер", kernel.RelParent, "", 64, true)
+		addShotKin("David Hall", "Дэвид Холл", kernel.RelSpouse, modern.StageMarried, 37, true)
+		addShotKin("Lucas Mercer", "Лукас Мерсер", kernel.RelSibling, "", 34, true)
+		addShotKin("Nora Brooks", "Нора Брукс", kernel.RelCousin, "", 31, true)
+		addShotKin("Emily Hall", "Эмили Холл", kernel.RelChild, "", 15, true)
+		addShotKin("Sofia Hayes", "София Хейс", kernel.RelNieceNephew, "", 12, true)
+		addShotKin("Liam Hall", "Лиам Холл", kernel.RelGrandchild, "", 2, true)
+
+		rawBuyWatch, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "luxury_watch"})
+		_, _ = eng212.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawBuyWatch})
+		rawBuyArt, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "collector_art_piece"})
+		_, _ = eng212.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawBuyArt})
+		for _, edge := range ws212.Graph.Outgoing(act212.ID, kernel.RelOwns) {
+			if it := ws212.Entities.Get(edge.To); it != nil && it.Kind == kernel.KindItem {
+				ic, ok, _ := kernel.GetComponent[modern.ItemComponent](it, eng212.Components, modern.CompItem)
+				if ok && ic.DefID == "luxury_watch" {
+					ic.IsHeirloom = true
+					ic.HeirloomOriginID = 901
+					ic.HeirloomOriginNameEN = "Arthur Mercer"
+					ic.HeirloomOriginNameRU = "Артур Мерсер"
+					ic.HeirloomGenCount = 3
+					_ = kernel.SetComponent(it, eng212.Components, modern.CompItem, ic)
+				}
+			}
+		}
+
+		m212 := tui.NewModel(eng212, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+		m212.ShowLaunchFork = false
+
+		// 98a. 4 shots: 5-Tier Family Tree Modal across EN/RU and 120x36 / 80x24.
+		m212.OpenFamilyTreeModal(false)
+		m212.FamilyTreeTab = 0
+		m212.FamilyTreeCursor = 2
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m212.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m212.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("98_v0212_family_tree_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 98 v0.21.2 5-Tier Family Tree Modal [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m212.RenderFrame(),
+				})
+			}
+		}
+
+		// 98b. 4 shots: Dynasty Lineage & Ancestors Modal across EN/RU and 120x36 / 80x24.
+		m212.FamilyTreeTab = 1
+		m212.FamilyTreeCursor = 0
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m212.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m212.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("98_v0212_dynasty_lineage_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 98 v0.21.2 3-Gen Dynasty Lineage [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m212.RenderFrame(),
+				})
+			}
+		}
+		m212.ShowFamilyTreeModal = false
+
+		// 98c. 4 shots: TabItems Heirloom Badges & Drawer Provenance across EN/RU and 120x36 / 80x24.
+		m212.ActiveTab = tui.TabItems
+		m212.ItemsFocusCatalog = false
+		m212.ItemOwnedCursor = 0
+		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
+			m212.ShowDrawer = vp[0] >= 100
+			m212.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
+			for _, lang := range []string{"en", "ru"} {
+				m212.Lang = lang
+				shots = append(shots, shotSpec{
+					Name:   fmt.Sprintf("98_v0212_heirlooms_items_%s_%dx%d", lang, vp[0], vp[1]),
+					Title:  fmt.Sprintf("worldline — 98 v0.21.2 Heirlooms & Provenance [%s %dx%d]", lang, vp[0], vp[1]),
+					Lang:   lang,
+					Width:  vp[0],
+					Height: vp[1],
+					Frame:  m212.RenderFrame(),
+				})
+			}
+		}
+		m212.ShowDrawer = false
+	}
+
 	return shots, nil
 }
 

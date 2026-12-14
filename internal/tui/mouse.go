@@ -245,6 +245,14 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		m.TravelNotice = ""
 		return m, nil
 	}
+	if m.ShowFamilyTreeModal {
+		if delta > 0 {
+			_, _ = m.handleFamilyTreeModalKey("down")
+		} else {
+			_, _ = m.handleFamilyTreeModalKey("up")
+		}
+		return m, nil
+	}
 	if m.ShowEducationModal {
 		cat := m.Engine.QueryEducationCatalog(m.Lang)
 		if len(cat.Degrees) > 0 && len(cat.Faculties) > 0 {

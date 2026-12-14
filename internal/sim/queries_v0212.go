@@ -184,7 +184,7 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 					if st == modern.StageDivorced || st == modern.StageSeparated {
 						continue
 					}
-					if spEnt := ws.Entities.Get(se.To); spEnt != nil {
+					if spEnt := ws.Entities.Get(se.OtherEnd(ent.ID)); spEnt != nil {
 						spName = e.RenderTextRef(lang, spEnt.NameRef)
 						break
 					}
@@ -268,7 +268,7 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 			}
 			stage := modern.RelationStage(rel)
 			stageText := ""
-			if stage != "" {
+			if stage != "" && (rk == kernel.RelSpouse || rk == kernel.RelCivilPartner || rk == kernel.RelPartner || stage != modern.StageAcquaintance) {
 				stageText = e.RenderTextRef(lang, kernel.NewTextRef("modern."+strings.ReplaceAll(stage, ":", "."), nil))
 			}
 			tier, tierLbl := familyTreeTierInfo(tierForRelationKind(rk), ru)

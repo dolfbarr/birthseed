@@ -133,6 +133,11 @@ func (m *Model) buildActionHubContext() sim.ActionHubContext {
 	if len(filteredCat) > 0 {
 		ctx.SelectedItemDefID = filteredCat[clampInt(m.ItemCatalogCursor, 0, len(filteredCat)-1)].DefID
 	}
+	if !m.ItemsFocusCatalog && m.ItemOwnedCursor >= 0 && m.ItemOwnedCursor < len(items.OwnedItems) {
+		ctx.SelectedOwnedItemID = items.OwnedItems[m.ItemOwnedCursor].EntityID
+	} else if len(items.OwnedItems) > 0 {
+		ctx.SelectedOwnedItemID = items.OwnedItems[0].EntityID
+	}
 	if len(items.OwnedProperties) > 0 {
 		pIdx := clampInt(m.ItemOwnedCursor-len(items.OwnedItems), 0, len(items.OwnedProperties)-1)
 		ctx.SelectedPropertyID = items.OwnedProperties[pIdx].EntityID
@@ -467,6 +472,9 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 	case "open_wedding_modal":
 		m.ActiveTab = TabSocial
 		m.OpenWeddingModal(0)
+	case "open_family_tree":
+		m.ActiveTab = TabSocial
+		m.OpenFamilyTreeModal(false)
 	case "open_travel_modal":
 		m.OpenTravelModal("")
 	case "open_global_search":

@@ -189,6 +189,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	houseBtn := pickLang(ru, "[H: Housing]", "[H: Жильё]")
 	credBtn := pickLang(ru, "[C: Credit]", "[C: Займы]")
 	plansBtn := m.tr("ui.items.plans_btn")
+	heirloomBtn := pickLang(ru, "[D: Heirloom]", "[D: Реликвия]")
 	sellBtn := pickLang(ru, "[S: Sell]", "[S: Продать]")
 	rentBtn := pickLang(ru, "[R: Rent/Own]", "[R: Сдать/дом]")
 	if compact {
@@ -253,6 +254,9 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 	addBtn(houseBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { mod.OpenHousingModal(); return nil })
 	addBtn(credBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { mod.OpenCreditModal(); return nil })
 	addBtn(plansBtn, plansStyle, func(mod *Model) tea.Cmd { mod.OpenPlansModal(); return nil })
+	if !compact && len(items.OwnedItems) > 0 {
+		addBtn(heirloomBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey("d"); return cmd })
+	}
 	if len(items.OwnedItems) > 0 || len(items.OwnedProperties) > 0 {
 		addBtn(sellBtn, m.Theme.Warning, func(mod *Model) tea.Cmd { _, cmd := mod.handleItemsKey("s"); return cmd })
 	}
@@ -263,7 +267,11 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 
 	panelH := maxInt(bodyHeight-1, 8)
 	buildOwned := func(innerW, innerH int) ([]string, []clickRegion, int) {
-		titleLine := m.Theme.PanelTitle.Render(TruncateTail(pickLang(ru, "Your Owned Gear & Homes", "Ваши вещи и жильё"), innerW, m.Theme.ASCII))
+		ownedTitle := pickLang(ru, "Your Owned Gear & Homes", "Ваши вещи и жильё")
+		if len(items.OwnedItems) > 0 {
+			ownedTitle = pickLang(ru, "Owned Gear & Homes ([D] Heirloom)", "Ваши вещи и жильё ([D] Реликвия)")
+		}
+		titleLine := m.Theme.PanelTitle.Render(TruncateTail(ownedTitle, innerW, m.Theme.ASCII))
 		bodyH := maxInt(innerH-1, 1)
 		totalOwned := len(items.OwnedItems) + len(items.OwnedProperties)
 		m.ItemOwnedCursor = clampInt(m.ItemOwnedCursor, 0, maxInt(totalOwned-1, 0))
@@ -297,6 +305,9 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 				}
 				if it.UpkeepLapsed {
 					detailParts = append(detailParts, m.tr("ui.badge.lapsed"))
+				}
+				if it.IsHeirloom {
+					detailParts = append(detailParts, fmt.Sprintf(pickLang(ru, "[Heirloom Gen %d]", "[Реликвия Пок. %d]"), maxInt(it.HeirloomGenCount, 1)))
 				}
 				st := m.Theme.Value
 				if !m.ItemsFocusCatalog && i == m.ItemOwnedCursor {

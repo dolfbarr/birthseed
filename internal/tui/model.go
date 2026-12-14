@@ -127,6 +127,7 @@ const (
 	MinimizedCivic
 	MinimizedWedding
 	MinimizedTravel
+	MinimizedFamilyTree
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -208,6 +209,8 @@ type MinimizedModal struct {
 	TravelCursor             int
 	TravelStyleIdx           int
 	TravelCompIdx            int
+	FamilyTreeTab            int
+	FamilyTreeCursor         int
 }
 
 // Options configures TUI Model construction.
@@ -461,6 +464,10 @@ type Model struct {
 	TravelStyleIdx           int
 	TravelCompIdx            int
 	TravelNotice             string
+	ShowFamilyTreeModal      bool
+	FamilyTreeTab            int
+	FamilyTreeCursor         int
+	FamilyTreeReturnToEnd    bool
 	SocialShowPeers          bool
 	ShowGlobalSearch         bool
 	GlobalSearchQuery        string
@@ -923,6 +930,16 @@ func (m *Model) MinimizeActiveModal() {
 			TravelCompIdx:  m.TravelCompIdx,
 		})
 		m.ShowTravelModal = false
+	case m.ShowFamilyTreeModal:
+		m.pushMinimized(MinimizedModal{
+			Kind:             MinimizedFamilyTree,
+			RefID:            "family_tree_modal",
+			TitleEN:          "Family Tree & Dynasty Lineage",
+			TitleRU:          "Семейное древо и династия",
+			FamilyTreeTab:    m.FamilyTreeTab,
+			FamilyTreeCursor: m.FamilyTreeCursor,
+		})
+		m.ShowFamilyTreeModal = false
 	case m.ShowEducationModal:
 		m.pushMinimized(MinimizedModal{
 			Kind:             MinimizedEducation,
@@ -1142,6 +1159,11 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.TravelStyleIdx = mm.TravelStyleIdx
 		m.TravelCompIdx = mm.TravelCompIdx
 		m.TravelNotice = ""
+	case MinimizedFamilyTree:
+		m.ShowFamilyTreeModal = true
+		m.FamilyTreeTab = mm.FamilyTreeTab
+		m.FamilyTreeCursor = mm.FamilyTreeCursor
+		m.FamilyTreeReturnToEnd = false
 	}
 }
 
@@ -1204,7 +1226,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.ShowLaunchFork && m.LaunchMode == modern.LaunchModeCustomBirth &&
 			m.ActivePreview == nil && m.PendingCmd == nil && !m.ShowEducationModal &&
 			!m.ShowMortgageModal && !m.ShowHousingModal && !m.ShowCreditModal && !m.ShowRetirementModal && !m.ShowCrimeModal && !m.ShowCivicModal && !m.ShowJobSearchModal &&
-			!m.ShowWeddingModal && !m.ShowTravelModal &&
+			!m.ShowWeddingModal && !m.ShowTravelModal && !m.ShowFamilyTreeModal &&
 			m.ActiveOppID == "" && !m.ShowInterrupt && m.ViewportTier() != TierTooSmall {
 			return m.handleLaunchSandboxKey(msg)
 		}
@@ -1218,7 +1240,7 @@ func (m *Model) isModalBlockingClock() bool {
 		m.ShowGlobalSearch || m.ShowMortgageModal || m.ShowHousingModal || m.ShowCreditModal || m.ShowRetirementModal || m.ShowCrimeModal || m.ShowCivicModal || m.ShowJobSearchModal ||
 		m.ShowCredentialsModal || m.ShowPlansModal || m.ShowDatingModal ||
 		m.ShowFinanceModal || m.ShowDisputeModal || m.ShowContraceptionModal ||
-		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEstateModal || m.ShowMobilityModal || m.ShowWeddingModal || m.ShowTravelModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
+		m.ShowSocialCirclesModal || m.ShowIdentityModal || m.ShowFamilyPlanModal || m.ShowEstateModal || m.ShowMobilityModal || m.ShowWeddingModal || m.ShowTravelModal || m.ShowFamilyTreeModal || m.ShowEducationModal || m.ShowInterrupt || m.ActiveOppID != "" ||
 		m.ShowJournalGraph || m.ShowEndScreen || m.ShowDiff || m.ShowLifeReview || m.ShowMemoirReader ||
 		m.ActivePreview != nil || m.PendingCmd != nil || len(m.MinimizedModals) > 0 {
 		return true
@@ -1533,6 +1555,9 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 	}
 	if m.ShowTravelModal {
 		return m.handleTravelModalKey(key)
+	}
+	if m.ShowFamilyTreeModal {
+		return m.handleFamilyTreeModalKey(key)
 	}
 	if m.ShowEducationModal {
 		return m.handleEducationModalKey(key)
@@ -2557,12 +2582,7 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 }
 
 func isBloodRelativeRelation(rel string) bool {
-	switch rel {
-	case kernel.RelParent, kernel.RelSibling, kernel.RelGrandparent, kernel.RelAuntUncle, kernel.RelChild:
-		return true
-	default:
-		return false
-	}
+	return modern.IsBloodRelativeKind(rel) || rel == kernel.RelInLaw
 }
 
 func (m *Model) handleJobsKey(key string) (tea.Model, tea.Cmd) {
@@ -3035,6 +3055,17 @@ func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "m":
 		m.OpenMortgageModal()
+		return m, nil
+	case "d":
+		if !m.ItemsFocusCatalog && m.ItemOwnedCursor >= 0 && m.ItemOwnedCursor < len(items.OwnedItems) {
+			raw, _ := sim.MarshalPayload(sim.DesignateHeirloomPayload{ItemEntityID: items.OwnedItems[m.ItemOwnedCursor].EntityID})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdDesignateHeirloom, Payload: raw})
+		}
+		if len(items.OwnedItems) > 0 {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Select an owned store item on the left first.", "Сначала выберите купленную вещь в списке слева.")
+		} else {
+			m.StatusMsg = pickLang(m.Lang == "ru", "Buy a durable store item first.", "Сначала купите долговечную вещь в магазине.")
+		}
 		return m, nil
 	case "s":
 		if !m.ItemsFocusCatalog && m.ItemOwnedCursor >= len(items.OwnedItems) {
@@ -3560,6 +3591,9 @@ func (m *Model) handleSocialKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "t":
 		m.SocialShowPeers = !m.SocialShowPeers
+		return m, nil
+	case "y":
+		m.OpenFamilyTreeModal(false)
 		return m, nil
 	case "a":
 		if m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID).AgeYears < 18 {
@@ -4178,6 +4212,9 @@ func (m *Model) RenderFrame() string {
 	}
 	if m.ShowTravelModal {
 		return m.RenderTravelModal(w, h)
+	}
+	if m.ShowFamilyTreeModal {
+		return m.RenderFamilyTreeModal(w, h)
 	}
 	if m.ShowEducationModal {
 		return m.RenderEducationModal(w, h)

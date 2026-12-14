@@ -37,6 +37,8 @@ func (m *Model) handleEndScreenKey(key string) (tea.Model, tea.Cmd) {
 		m.LifeReviewScroll = 0
 	case "j":
 		m.OpenJournalGraph()
+	case "y":
+		m.OpenFamilyTreeModal(true)
 	case "esc":
 		// Only allow dismissing End Screen if character is still alive (voluntary retirement review).
 		if sum.Alive {
@@ -146,6 +148,8 @@ func (m *Model) RestartNewLife() {
 	m.WeddingHoneymoon = false
 	m.WeddingPrenup = false
 	m.ShowTravelModal = false
+	m.ShowFamilyTreeModal = false
+	m.FamilyTreeReturnToEnd = false
 	m.TravelCursor = 0
 	m.TravelStyleIdx = 1
 	m.TravelCompIdx = 0
@@ -269,6 +273,12 @@ func (m *Model) RenderEndScreen(width, height int) string {
 				phTxt = fmt.Sprintf("%s (%s)", chBio.FoundationCorpusText, chBio.FoundationFocusLabel)
 			}
 			lines = append(lines, WrapStyledLines(fmt.Sprintf("%s: %s", pickLang(ru, "Foundation & Legacy", "Фонд и наследие"), phTxt), colW, m.Theme.Positive)...)
+		}
+		if sum.DynastyGeneration > 1 || sum.HeirloomCount > 0 {
+			dynLine := fmt.Sprintf("%s %d · %s: %d",
+				pickLang(ru, "Dynasty Gen", "Династия: Пок."), maxInt(sum.DynastyGeneration, 1),
+				pickLang(ru, "Heirlooms", "Реликвий"), sum.HeirloomCount)
+			lines = append(lines, WrapStyledLines(dynLine, colW, m.Theme.Badge)...)
 		}
 		if len(sum.JournalHistory) > 1 {
 			cashHist := make([]kernel.Amount, len(sum.JournalHistory))
@@ -436,22 +446,25 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	newBtn := "[N: " + m.tr("ui.end.new_life") + "]"
 	bookBtn := "[B: " + m.tr("ui.end.book") + "]"
 	dosBtn := "[E: " + m.tr("ui.end.dossier") + "]"
+	treeBtn := pickLang(ru, "[Y: Family Tree]", "[Y: Семейное древо]")
 	if compact {
 		contBtn = pickLang(ru, "[Enter: Heir]", "[Enter: Наследник]")
 		newBtn = pickLang(ru, "[N: New Life]", "[N: Новая]")
 		bookBtn = pickLang(ru, "[B: Book]", "[B: Книга]")
 		dosBtn = pickLang(ru, "[E: Dossier]", "[E: Досье]")
+		treeBtn = pickLang(ru, "[Y: Tree]", "[Y: Древо]")
 	} else {
-		rowW := ansi.StringWidth(newBtn) + 2 + ansi.StringWidth(bookBtn) + 2 + ansi.StringWidth(dosBtn)
+		rowW := ansi.StringWidth(newBtn) + 2 + ansi.StringWidth(bookBtn) + 2 + ansi.StringWidth(dosBtn) + 2 + ansi.StringWidth(treeBtn)
 		if hasEligible {
 			rowW += ansi.StringWidth(contBtn) + 2
 		}
 		if rowW > innerW {
 			contBtn = pickLang(ru, "[Enter: Heir]", "[Enter: Наследник]")
 			bookBtn = pickLang(ru, "[B: Book]", "[B: Книга]")
+			treeBtn = pickLang(ru, "[Y: Tree]", "[Y: Древо]")
 		}
 	}
-	btnRow := m.Theme.Positive.Render(newBtn) + "  " + m.Theme.Badge.Render(bookBtn) + "  " + m.Theme.Badge.Render(dosBtn)
+	btnRow := m.Theme.Positive.Render(newBtn) + "  " + m.Theme.Badge.Render(bookBtn) + "  " + m.Theme.Badge.Render(dosBtn) + "  " + m.Theme.Badge.Render(treeBtn)
 	if hasEligible {
 		btnRow = m.Theme.Selected.Render(contBtn) + "  " + btnRow
 	}
@@ -515,6 +528,12 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	m.addHit(cx, btnY, cx+maxInt(dw-1, 0), btnY, func(mod *Model) tea.Cmd {
 		mod.ShowLifeReview = true
 		mod.LifeReviewScroll = 0
+		return nil
+	})
+	cx += dw + 2
+	tw := ansi.StringWidth(treeBtn)
+	m.addHit(cx, btnY, cx+maxInt(tw-1, 0), btnY, func(mod *Model) tea.Cmd {
+		mod.OpenFamilyTreeModal(true)
 		return nil
 	})
 

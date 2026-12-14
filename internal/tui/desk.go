@@ -363,6 +363,16 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				}
 				b = append(b, RenderWrappedKV(pickLang(ru, "Travel Stamps", "Штампы в паспорте"), fmt.Sprintf("%d · %s", ch.TripsTaken, stamps), w, m.Theme.Label, m.Theme.Positive)...)
 			}
+			if ch.DynastyGeneration > 1 || ch.HeirloomCount > 0 {
+				dynVal := fmt.Sprintf("%s %d", pickLang(ru, "Gen", "Пок."), maxInt(ch.DynastyGeneration, 1))
+				if ch.DynastySurname != "" {
+					dynVal += " · " + ch.DynastySurname
+				}
+				if ch.HeirloomCount > 0 {
+					dynVal += fmt.Sprintf(" · %s: %d", pickLang(ru, "Heirlooms", "Реликвии"), ch.HeirloomCount)
+				}
+				b = append(b, RenderWrappedKV(pickLang(ru, "Dynasty", "Династия"), dynVal, w, m.Theme.Label, m.Theme.Badge)...)
+			}
 
 			b = append(b, "")
 			if ch.AgeYears >= 18 {
