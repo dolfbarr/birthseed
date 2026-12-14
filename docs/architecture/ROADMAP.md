@@ -134,7 +134,7 @@ flowchart LR
 
 ## 1b. Post-`v1.0.0` Release Sequence (`v1.0.1` – `v2.0.0`)
 
-- **Design-System Prompt Reference:** [`GOOGLE_STITCH_TUI_DESIGN_PROMPT.md`](../design/GOOGLE_STITCH_TUI_DESIGN_PROMPT.md) (`DESIGN.md` tokens, layout invariants, and Prompts `#1`–`#6` for Google Stitch TUI/Desktop visual design workflows supporting `v1.0.2+`).
+- **Design-System Prompt Reference:** [`STITCH_FINAL_PROMPT.md`](../design/STITCH_FINAL_PROMPT.md) (standalone copy-paste master prompt for Google Stitch with all 20 attached PNG references); full technical breakdown in [`GOOGLE_STITCH_TUI_DESIGN_PROMPT.md`](../design/GOOGLE_STITCH_TUI_DESIGN_PROMPT.md).
 
 | Release | Codename | Status | Size | Spec / Research | Primary Scope |
 | :--- | :--- | :---: | :---: | :--- | :--- |
