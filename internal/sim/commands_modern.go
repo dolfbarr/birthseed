@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"math"
 	"slices"
-	"strconv"
 	"strings"
 
 	"worldline/internal/domain/modern"
@@ -404,29 +403,8 @@ func applyPercentDiscountAmount(amt kernel.Amount, disc float64) kernel.Amount {
 	return amt
 }
 
-func shouldReconcilePreV0105(ver string) bool {
-	ver = strings.TrimPrefix(strings.TrimSpace(ver), "v")
-	if ver == "" {
-		return true
-	}
-	parts := strings.Split(ver, ".")
-	if len(parts) < 2 {
-		return true
-	}
-	maj, errMaj := strconv.Atoi(parts[0])
-	min, errMin := strconv.Atoi(parts[1])
-	if errMaj != nil || errMin != nil {
-		return true
-	}
-	var pat int
-	if len(parts) >= 3 {
-		pat, _ = strconv.Atoi(parts[2])
-	}
-	return maj == 0 && (min < 10 || (min == 10 && pat < 5))
-}
-
 func (e *Engine) reconcileOwnedItemsOnLoad(simVersion string) {
-	if e == nil || e.State == nil || e.State.Entities == nil || !shouldReconcilePreV0105(simVersion) {
+	if e == nil || e.State == nil || e.State.Entities == nil || !kernel.SemVerLess(simVersion, "0.10.5") {
 		return
 	}
 	ws := e.State

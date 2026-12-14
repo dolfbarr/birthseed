@@ -233,18 +233,17 @@ func replayStoredBranchToTick(
 }
 
 func (e *Engine) engineFromSnapshot(raw []byte) (*Engine, error) {
-	ws, _, err := kernel.DecodeSnapshot(raw, e.Components)
-	if err != nil {
-		return nil, err
-	}
-	return &Engine{
-		State:            ws,
+	eng := &Engine{
 		Bundle:           e.Bundle,
 		Components:       e.Components,
 		CapPoolID:        e.CapPoolID,
 		displayCurrency:  e.displayCurrency,
 		measurementUnits: e.measurementUnits,
-	}, nil
+	}
+	if _, err := eng.LoadSnapshot(raw); err != nil {
+		return nil, err
+	}
+	return eng, nil
 }
 
 func findInputLCA(byID map[string]TimelineBranchInput, idA, idB string) (string, kernel.Tick) {

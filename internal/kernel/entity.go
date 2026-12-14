@@ -222,6 +222,9 @@ func (r *ComponentRegistry) ValidateEnvelope(id string, env ComponentEnvelope) (
 	}
 	curVer := env.SchemaVersion
 	raw := env.Payload
+	if curVer <= 0 {
+		return env, fmt.Errorf("component %q schema version must be > 0, got %d", id, curVer)
+	}
 	if curVer > entry.SchemaVersion {
 		return env, fmt.Errorf("component %q version %d exceeds supported %d", id, curVer, entry.SchemaVersion)
 	}
@@ -235,6 +238,9 @@ func (r *ComponentRegistry) ValidateEnvelope(id string, env ComponentEnvelope) (
 		}
 		if nextVer <= curVer {
 			return env, fmt.Errorf("upcast component %q did not advance version (%d -> %d)", id, curVer, nextVer)
+		}
+		if nextVer > entry.SchemaVersion {
+			return env, fmt.Errorf("upcast component %q version %d exceeds supported %d", id, nextVer, entry.SchemaVersion)
 		}
 		curVer = nextVer
 		raw = nextRaw

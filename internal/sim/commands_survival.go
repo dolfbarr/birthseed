@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"strconv"
-	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -26,40 +24,10 @@ func (e *Engine) registerSurvivalCommands() {
 	e.RegisterCommand(CmdRequestFamilyShelter, &requestFamilyShelterHandler{eng: e})
 }
 
-func shouldReconcilePreV0161(ver string) bool {
-	ver = strings.TrimPrefix(strings.TrimSpace(ver), "v")
-	if ver == "" {
-		return true
-	}
-	parts := strings.Split(ver, ".")
-	if len(parts) < 2 {
-		return true
-	}
-	maj, errMaj := strconv.Atoi(parts[0])
-	min, errMin := strconv.Atoi(parts[1])
-	if errMaj != nil || errMin != nil {
-		return true
-	}
-	if maj != 0 {
-		return false
-	}
-	if min < 16 {
-		return true
-	}
-	if min > 16 || len(parts) < 3 {
-		return min == 16
-	}
-	patch, errPat := strconv.Atoi(parts[2])
-	if errPat != nil {
-		return true
-	}
-	return patch < 1
-}
-
 // reconcileWelfareAndBankruptcyOnLoad hydrates 5-tier WelfareTier metadata on pre-v0.16.1
 // snapshots safely without altering existing balances or active contracts.
 func (e *Engine) reconcileWelfareAndBankruptcyOnLoad(simVersion string) {
-	if e == nil || e.State == nil || e.Components == nil || !shouldReconcilePreV0161(simVersion) {
+	if e == nil || e.State == nil || e.Components == nil || !kernel.SemVerLess(simVersion, "0.16.1") {
 		return
 	}
 	ws := e.State

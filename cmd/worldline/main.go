@@ -76,6 +76,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	cfg := config.Default()
 	resolvedConfigPath := ""
 	configWarning := ""
+	configReadOnly := false
 	shouldLoadDisk := (!*noConfig) && (!isHeadless || explicit["config"])
 	if shouldLoadDisk {
 		resolvedConfigPath = strings.TrimSpace(*configPath)
@@ -84,11 +85,20 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		}
 		loaded, status, lErr := config.Load(resolvedConfigPath)
 		cfg = loaded
-		if status == config.LoadCorrupt && lErr != nil {
-			configWarning = fmt.Sprintf("Config %s invalid (%v); using defaults.", resolvedConfigPath, lErr)
-			if isHeadless {
-				_, _ = fmt.Fprintf(out, "warning: %s\n", configWarning)
+		switch status {
+		case config.LoadCorrupt:
+			if lErr != nil {
+				configWarning = fmt.Sprintf("Config %s invalid (%v); using defaults.", resolvedConfigPath, lErr)
 			}
+		case config.LoadNewerSchema:
+			configReadOnly = true
+			if lErr != nil {
+				configWarning = fmt.Sprintf("Config %s uses newer schema (%v); read-only safe defaults active.", resolvedConfigPath, lErr)
+			}
+		case config.LoadOK, config.LoadMissing:
+		}
+		if configWarning != "" && isHeadless {
+			_, _ = fmt.Fprintf(out, "warning: %s\n", configWarning)
 		}
 	}
 
@@ -177,7 +187,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	}
 
 	saveConfigPath := resolvedConfigPath
-	if *noConfig {
+	if *noConfig || configReadOnly {
 		saveConfigPath = ""
 	}
 	model := tui.NewModel(eng, tui.Options{

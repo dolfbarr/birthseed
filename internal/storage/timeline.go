@@ -475,15 +475,13 @@ LIMIT 1;`
 	return raw, kernel.Tick(tVal), uint64(sVal), nil // #nosec G115 -- non-negative seq
 }
 
-// LoadCommandsAfter returns every command strictly after afterSeq along the full recursive lineage,
-// validating expectedPackSimHash if non-empty.
+// LoadCommandsAfter returns every command strictly after afterSeq along the full recursive lineage.
+// When zero commands remain after afterSeq (e.g., keyframe-aligned continuation across pack upgrades),
+// LoadCommandsAfter succeeds even if PackSimHash changed; otherwise a mismatched hash returns ErrPackHashMismatch.
 func (s *TimelineStore) LoadCommandsAfter(ctx context.Context, timelineID string, afterSeq uint64, expectedPackSimHash string) ([]kernel.CommandEnvelope, error) {
 	meta, err := s.GetTimeline(ctx, timelineID)
 	if err != nil {
 		return nil, err
-	}
-	if expectedPackSimHash != "" && meta.PackSimHash != expectedPackSimHash {
-		return nil, fmt.Errorf("%w: timeline=%s current=%s", ErrPackHashMismatch, meta.PackSimHash, expectedPackSimHash)
 	}
 
 	const query = `
@@ -525,7 +523,13 @@ ORDER BY cl.seq_no ASC;`
 			Payload:    json.RawMessage(payload),
 		})
 	}
-	return cmds, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(cmds) > 0 && expectedPackSimHash != "" && meta.PackSimHash != expectedPackSimHash {
+		return nil, fmt.Errorf("%w: timeline=%s current=%s", ErrPackHashMismatch, meta.PackSimHash, expectedPackSimHash)
+	}
+	return cmds, nil
 }
 
 // QueryChronicle returns exact non-leaking chronicle history along the full recursive lineage

@@ -21,6 +21,7 @@ var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
 	ErrUnknownCommand   = errors.New("sim: unknown command type")
 	ErrInvalidCommand   = errors.New("sim: invalid command payload")
+	ErrFutureSimVersion = errors.New("sim: snapshot sim_version is newer than running binary")
 )
 
 // TickResult summarizes one completed atomic 1-month simulation tick.
@@ -458,7 +459,19 @@ func (e *Engine) LoadSnapshot(raw []byte) (kernel.SnapshotEnvelope, error) {
 	if err != nil {
 		return env, err
 	}
+	if env.SimVersion != "" {
+		if saveVer, errS := kernel.ParseSemVer(env.SimVersion); errS == nil {
+			if curVer, errC := kernel.ParseSemVer(SimVersion); errC == nil {
+				if saveVer.Major > curVer.Major || (saveVer.Major == curVer.Major && saveVer.Minor > curVer.Minor) {
+					return env, fmt.Errorf("%w: save=%s running=%s", ErrFutureSimVersion, env.SimVersion, SimVersion)
+				}
+			}
+		}
+	}
 	e.State = ws
+	if pools := ws.Entities.ByDef("modern:pool:capital_markets"); len(pools) > 0 {
+		e.CapPoolID = pools[0]
+	}
 	if e.State.MaxWorldNews <= 0 && (e.State.MaxChronicle == 0 || e.State.MaxChronicle == 500) {
 		e.State.MaxWorldNews = 200
 		e.State.MaxChronicle = 0
@@ -474,7 +487,9 @@ func (e *Engine) LoadSnapshot(raw []byte) (kernel.SnapshotEnvelope, error) {
 	e.reconcileWorldDataV3OnLoad(env.SimVersion)
 	e.reconcileV0204RealEstateOnLoad()
 	e.reconcileV0205WealthOnLoad()
-	_ = ensureGlobalBenchmarkMarkets(e.State, e.Components)
+	if err := ensureGlobalBenchmarkMarkets(e.State, e.Components); err != nil {
+		return env, fmt.Errorf("ensure global benchmark markets on load: %w", err)
+	}
 	return env, nil
 }
 

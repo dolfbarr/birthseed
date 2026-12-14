@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"math"
 	"slices"
-	"strconv"
 	"strings"
 
 	"worldline/internal/domain/modern"
@@ -71,26 +70,13 @@ func (e *Engine) registerHealthCommands() {
 	e.RegisterCommand(CmdTrainPet, &trainPetHandler{eng: e})
 }
 
-func shouldReconcilePreV0110(simVersion string) bool {
-	parts := strings.Split(strings.TrimSpace(simVersion), ".")
-	if len(parts) < 2 {
-		return true
-	}
-	maj, err1 := strconv.Atoi(parts[0])
-	min, err2 := strconv.Atoi(parts[1])
-	if err1 != nil || err2 != nil {
-		return true
-	}
-	return maj == 0 && min < 11
-}
-
 // reconcileCountriesForHealthOnLoad backfills v0.11.0 WHO healthcare/morbidity metadata
 // onto legacy snapshots deterministically when missing on active or SimLOD countries.
 func (e *Engine) reconcileCountriesForHealthOnLoad(simVersion string) {
 	if e == nil || e.State == nil || e.State.Entities == nil {
 		return
 	}
-	forceLegacy := shouldReconcilePreV0110(simVersion)
+	forceLegacy := kernel.SemVerLess(simVersion, "0.11.0")
 	ws := e.State
 	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
 		ent := ws.Entities.Get(cid)

@@ -4,30 +4,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"strconv"
 	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
 	"worldline/internal/sim/wire"
 )
-
-func shouldReconcilePreV0160(ver string) bool {
-	ver = strings.TrimPrefix(strings.TrimSpace(ver), "v")
-	if ver == "" {
-		return true
-	}
-	parts := strings.Split(ver, ".")
-	if len(parts) < 2 {
-		return true
-	}
-	maj, errMaj := strconv.Atoi(parts[0])
-	min, errMin := strconv.Atoi(parts[1])
-	if errMaj != nil || errMin != nil {
-		return true
-	}
-	return maj == 0 && min < 16
-}
 
 func macroCreditHooks(state *kernel.WorldState, comps *kernel.ComponentRegistry, countryID kernel.EntityID) (spreadAdd float64, creditCrisis, tradeWar bool) {
 	if state == nil || comps == nil {
@@ -46,7 +28,7 @@ func macroCreditHooks(state *kernel.WorldState, comps *kernel.ComponentRegistry,
 // reconcileMacroAndBondsOnLoad upgrades pre-v0.16.0 snapshots cleanly to full macro regime,
 // duration bond, equity vol/dividend, and COLA baseline metadata without mutating live balances.
 func (e *Engine) reconcileMacroAndBondsOnLoad(simVersion string) {
-	if e == nil || e.State == nil || e.Components == nil || !shouldReconcilePreV0160(simVersion) {
+	if e == nil || e.State == nil || e.Components == nil || !kernel.SemVerLess(simVersion, "0.16.0") {
 		return
 	}
 	ws := e.State

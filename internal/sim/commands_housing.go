@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"math"
 	"slices"
-	"strconv"
-	"strings"
 
 	"worldline/internal/domain/modern"
 	"worldline/internal/kernel"
@@ -31,26 +29,9 @@ func (e *Engine) registerHousingCommands() {
 	e.RegisterCommand(CmdAssignBusinessPremises, &assignBusinessPremisesHandler{eng: e})
 }
 
-func shouldReconcilePreV0150(ver string) bool {
-	ver = strings.TrimPrefix(strings.TrimSpace(ver), "v")
-	if ver == "" {
-		return true
-	}
-	parts := strings.Split(ver, ".")
-	if len(parts) < 2 {
-		return true
-	}
-	maj, errMaj := strconv.Atoi(parts[0])
-	min, errMin := strconv.Atoi(parts[1])
-	if errMaj != nil || errMin != nil {
-		return true
-	}
-	return maj == 0 && min < 15
-}
-
 // reconcileHousingAndLoansOnLoad migrates legacy snapshots onto v0.15.0 housing/property/KindLoan invariants.
 func (e *Engine) reconcileHousingAndLoansOnLoad(simVersion string) {
-	if e == nil || e.State == nil || !shouldReconcilePreV0150(simVersion) {
+	if e == nil || e.State == nil || !kernel.SemVerLess(simVersion, "0.15.0") {
 		return
 	}
 	ws := e.State
