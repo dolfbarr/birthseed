@@ -336,3 +336,24 @@ Implemented in [`internal/domain/modern/housing_credit.go`](../../internal/domai
 - Inland Revenue Authority of Singapore (IRAS) — Additional Buyer's Stamp Duty (ABSD) & FTA Remission: [https://www.iras.gov.sg/taxes/stamp-duty/for-property/buying-or-acquiring-property/additional-buyer's-stamp-duty-(absd)](https://www.iras.gov.sg/taxes/stamp-duty/for-property/buying-or-acquiring-property/additional-buyer's-stamp-duty-(absd))
 - CBRE North America Cap Rate Survey: [https://www.cbre.com/insights/reports/us-cap-rate-survey](https://www.cbre.com/insights/reports/us-cap-rate-survey)
 - NCREIF Farmland & Timberland Property Indices: [https://www.ncreif.org/](https://www.ncreif.org/)
+
+---
+
+## 9. `v0.20.5` Philanthropy, Trusts, Angel/VC LP & SBLOC Calibration
+
+Implemented in [`internal/domain/modern/wealth_v0205.go`](../../internal/domain/modern/wealth_v0205.go), [`internal/domain/modern/estate_v133.go`](../../internal/domain/modern/estate_v133.go), [`internal/domain/modern/housing_credit.go`](../../internal/domain/modern/housing_credit.go), [`internal/systems/accounting/wealth_v0205.go`](../../internal/systems/accounting/wealth_v0205.go), and [`internal/sim/commands_wealth_v0205.go`](../../internal/sim/commands_wealth_v0205.go):
+
+| Mechanic | Parameter(s) | Empirical Anchor / Baseline | Gameplay Calibration & Rationale |
+| :--- | :--- | :--- | :--- |
+| **Charitable Tax Rebate Cap (`CmdDonateCharity`)** | `CharityMaxDeductibleIncomeBps = 5000` (`50%` annual taxable income cap); `$0` rebate on `$0` income or `0%` PIT countries (`ARE`, `SAU`, `QAT`, `BHR`) | **IRS Publication 526 / IRC §170** charitable deduction ceilings (`50%` historical public-charity AGI limit) & territorial/zero-PIT statutory codes | Prevents tax-arbitrage treasury creation by capping deductible amount at YTD annual income headroom × local effective tax rate |
+| **Private Foundations (`CmdCreateFoundation`)** | Min corpus `$100,000` USD; `4.0%–5.5%` conservative yield; **`5.0%/yr`** annual thematic grant payout (`FoundationAnnualGrantBps = 500`) | **IRS IRC §4942** mandatory minimum `5%` annual qualifying distribution rule for non-operating private foundations | Creates an irrevocable `KindPool` philanthropy legacy that transfers continuously across `CmdPassToHeir` succession without inflating personal net worth |
+| **Child Trusts & 36m Clawback (`CmdCreateChildTrust`)** | `>= 1x` scaled wage min, max `2`/child, `12m` cooldown, unlock `18/21/25`, Age-30 `50/50` forfeit failsafe, **`36m` deathbed lookback** (`ChildTrustClawbackTicks = 36`) | **IRS IRC §2035** 3-year deathbed gift/transfer lookback inclusion rule | Prevents zero-tax deathbed estate evasion right before death; trusts funded `>36m` pre-death remain outside taxable estate |
+| **Angel Power-Law Exits & VC/PE LP Funds** | Angel gate `$250K+` (`55%` `0x` / `25%` `1x–2x` / `14%` `3x–5x` / `5%` `8x–15x` / `1%` `25x–50x`); LP gate `$1M+` (`25%` initial + `3` annual calls, `15%` shortfall dilution, `6y–8y` lockup) | **SEC Rule 501** Accredited Investor wealth/income gates, **PitchBook / Carta** angel failure dispersion (`~55%–60%` loss rate, `1%–2%` outlier tail) & institutional VC J-curve drawdowns | Integrates `TechWaves` sector booms and `RelInvestor` warm-network edge bonuses into private capital allocation |
+| **SBLOC Margin Lending (`LoanKindSBLOC`)** | **`50%` max initial LTV** (`SBLOCMaxDrawLTV`), **`70%` maintenance margin call** (`SBLOCMarginCallLTV`) forcing partial liquidation back to `<= 50%` LTV, `policy_rate + 1.5% + macroCreditSpread`, founder IPO lockup exclusion | **Federal Reserve Reg T (`50%` initial)**, **FINRA Rule 4210** & institutional private-bank SBLOC haircuts (`50%–65%` initial release / `70%–75%` maintenance liquidation trigger) | Unlocks tax-efficient portfolio liquidity while penalizing over-concentration during equity bear markets |
+
+### `v0.20.5` Sources:
+- IRS Publication 526 — Charitable Contributions: [https://www.irs.gov/publications/p526](https://www.irs.gov/publications/p526)
+- Internal Revenue Service (IRC §4942 Private Foundation Minimum Payout & IRC §2035): [https://www.irs.gov/](https://www.irs.gov/)
+- U.S. Securities and Exchange Commission — Accredited Investor Definition (Rule 501) & Investor.gov: [https://www.sec.gov/](https://www.sec.gov/)
+- FINRA Rule 4210 — Margin Requirements: [https://www.finra.org/rules-guidance/rulebooks/finra-rules/4210](https://www.finra.org/rules-guidance/rulebooks/finra-rules/4210)
+- PitchBook Venture Capital & Private Equity Benchmarks / Carta Angel & VC Dispersion: [https://pitchbook.com/](https://pitchbook.com/) | [https://carta.com/](https://carta.com/)

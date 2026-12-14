@@ -23,7 +23,7 @@ func (s *System) settlePrivateFoundations(ctx *kernel.TickContext) error {
 		f := pc.Foundation
 		var cc modern.CountryComponent
 		var hasCC bool
-		var policyRate float64 = 0.04
+		policyRate := 0.04
 		if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 			cc, hasCC, _ = kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry)
 			if pr := cEnt.BaseStats[statPolicyRate]; pr > 0 {

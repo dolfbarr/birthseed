@@ -127,7 +127,7 @@ An exhaustive audit of `v0.19.2` established four empirical categories of gaps b
 - Add `UseMode = "vacation"` on `PropertyComponent`, luxury estate/island tiers (`luxury_villa_estate`, `private_compound_island`), `residential_multifamily` (4-plex/12-unit/40-unit), and `land_agri_timber` classes (`housing_credit.go:33-156`).
 - Add **Spousal Co-Ownership & Joint Mortgages** (`CoOwnerID`/`CoOwnerShareBps`, combined DTI underwriting, clean divorce/estate equity split) and **Active RE Flipping & Landlord Loop** (distressed fixer-uppers, 3–6m timed construction locks with permit/cost-overrun storylets, non-paying tenant eviction & rezoning beats).
 
-#### `v0.20.5` — Philanthropy, Family Trusts, Angel/VC LP & SBLOC (`M`)
+#### `v0.20.5` — Philanthropy, Family Trusts, Angel/VC LP & SBLOC (`M`) *(Shipped)*
 - Add **`CmdDonateCharity`** (tax-deductible charitable giving, `philanthropist` earned trait), **Endowed Private Foundations** (5%/yr grant legacy, reputation & elite circle prestige), **`CmdCreateChildTrust`** (`TrustKindChildTrust` with age/degree lock & 36m clawback), and the `charity_legacy` 4th will preset (`ROADMAP.md` §5 `#2`, `FAMILY_WEALTH_AND_SUPPORT_SPEC.md:378`).
 - Add **Angel Investing (`CmdInvestAngel`) & VC/PE LP Funds (`CmdCommitLPFund`)** tied to `TechWaves` and `networking_v130` (`RelInvestor`), featuring 4–8y lockups, capital calls, and power-law exits.
 - Add **Securities-Backed Credit Lines (`LoanKindSBLOC`)** up to 50% liquid portfolio LTV at `policy_rate + 1.5%` with automated forced liquidation above 70% drawdown LTV (`accounting/system.go`).

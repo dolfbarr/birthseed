@@ -305,6 +305,34 @@ func TestV0205AngelLPMarketsAndSBLOCMarginCallLifecycle(t *testing.T) {
 	if len(mktsBefore.AngelOffers) == 0 || len(mktsBefore.LPOffers) == 0 || !mktsBefore.AngelAccredited || !mktsBefore.LPQualified {
 		t.Fatalf("expected accredited Angel & LP offers on $3M NW, got %+v", mktsBefore)
 	}
+	if prev := previewV0205(t, eng, "en", sim.CmdInvestAngel, sim.InvestAngelPayload{OfferSlot: 9, TicketUSD: 5_000_000}); prev.Valid {
+		t.Fatal("expected invalid Angel slot rejection")
+	}
+	if prev := previewV0205(t, eng, "en", sim.CmdCommitLPFund, sim.CommitLPFundPayload{OfferSlot: 9, CommitmentUSD: 50_000_000}); prev.Valid {
+		t.Fatal("expected invalid LP slot rejection")
+	}
+	// Verify below-min clamping & incarcerated guards for Angel/LP/Philanthropy.
+	if prev := previewV0205(t, eng, "en", sim.CmdInvestAngel, sim.InvestAngelPayload{OfferSlot: 0, TicketUSD: 1}); !prev.Valid {
+		t.Fatalf("expected min-clamped Angel ticket valid, got %+v", prev)
+	}
+	if prev := previewV0205(t, eng, "en", sim.CmdCommitLPFund, sim.CommitLPFundPayload{OfferSlot: 0, CommitmentUSD: 1}); !prev.Valid {
+		t.Fatalf("expected min-clamped LP commitment valid, got %+v", prev)
+	}
+	pcJail, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pcJail.LegalStatus = modern.LegalStatusIncarcerated
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcJail)
+	if prev := previewV0205(t, eng, "en", sim.CmdInvestAngel, sim.InvestAngelPayload{OfferSlot: 0, TicketUSD: 5_000_000}); prev.Valid {
+		t.Fatal("expected incarcerated block on InvestAngel")
+	}
+	if prev := previewV0205(t, eng, "en", sim.CmdCommitLPFund, sim.CommitLPFundPayload{OfferSlot: 0, CommitmentUSD: 50_000_000}); prev.Valid {
+		t.Fatal("expected incarcerated block on CommitLPFund")
+	}
+	if prev := previewV0205(t, eng, "en", sim.CmdDonateCharity, sim.DonateCharityPayload{Amount: 500_000, Cause: "arts"}); prev.Valid {
+		t.Fatal("expected incarcerated block on DonateCharity")
+	}
+	pcJail.LegalStatus = ""
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcJail)
+
 	mustApplyV0205(t, eng, sim.CmdInvestAngel, sim.InvestAngelPayload{OfferSlot: 0, TicketUSD: 5_000_000})
 	mustApplyV0205(t, eng, sim.CmdCommitLPFund, sim.CommitLPFundPayload{OfferSlot: 0, CommitmentUSD: 50_000_000})
 
@@ -484,5 +512,78 @@ func TestV0205AngelLPMarketsAndSBLOCMarginCallLifecycle(t *testing.T) {
 	mkSafe := engSafe.QueryMarkets("en", 0, 20)
 	if len(mkSafe.ActiveLPs) == 0 {
 		t.Fatal("expected living LP commitment transferred to heir")
+	}
+
+	// Verify reconcileV0205WealthOnLoad backfills WillPresetCharityLegacy default 5000 bps and error_l10n covers v0.20.5 keys.
+	hEnt := engSafe.State.Entities.Get(engSafe.State.ActiveActorID)
+	hSoc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](hEnt, engSafe.Components, modern.CompSocial)
+	hSoc.Will.Preset = modern.WillPresetCharityLegacy
+	hSoc.Will.CharityShareBps = 0
+	_ = kernel.SetComponent(hEnt, engSafe.Components, modern.CompSocial, hSoc)
+	rawRec, err := engSafe.EncodeSnapshot()
+	if err != nil {
+		t.Fatalf("EncodeSnapshot reconcile: %v", err)
+	}
+	if _, err := engSafe.LoadSnapshot(rawRec); err != nil {
+		t.Fatalf("LoadSnapshot reconcile: %v", err)
+	}
+	hSocAfter, _, _ := kernel.GetComponent[modern.SocialProfileComponent](engSafe.State.Entities.Get(engSafe.State.ActiveActorID), engSafe.Components, modern.CompSocial)
+	if hSocAfter.Will.CharityShareBps != 5_000 {
+		t.Fatalf("expected reconcileV0205WealthOnLoad to backfill CharityShareBps=5000, got %d", hSocAfter.Will.CharityShareBps)
+	}
+	for _, det := range []string{
+		"sbloc_collateral_locked", "sbloc_min_collateral_unmet", "sbloc_ltv_50_exceeded",
+		"foundation_min_corpus", "child_trust_cooldown", "child_trust_requires_living_child",
+		"child_trust_age_reached", "child_trust_max_per_child", "child_trust_min_principal",
+		"angel_accredited_required", "lp_qualified_required", "philanthropy_conveyance_blocked",
+	} {
+		msgRU := engSafe.FormatCommandError("ru", &sim.ActionBlockedError{Detail: det})
+		if msgRU == "" || msgRU == det {
+			t.Fatalf("missing RU error translation for %q: %q", det, msgRU)
+		}
+	}
+
+	// Additional v0.20.5 clamping, NeedCash, max-positions, and SBLOC bankruptcy/repay NeedCash guards.
+	engEdge, err := sim.NewPlayableModernEngine(20599, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode: modern.LaunchModeCustomBirth, StartingAge: 35, CountryISO3: "USA", CityDefID: "modern:city:nyc",
+		StartingCashUSD: 250_000_000, StartingEducation: 90,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine edge: %v", err)
+	}
+	if prev := previewV0205(t, engEdge, "en", sim.CmdInvestAngel, sim.InvestAngelPayload{OfferSlot: 0, TicketUSD: 0}); !prev.Valid {
+		t.Fatalf("expected zero ticket default clamp valid, got %+v", prev)
+	}
+	if prev := previewV0205(t, engEdge, "en", sim.CmdInvestAngel, sim.InvestAngelPayload{OfferSlot: 0, TicketUSD: 999_999_999}); !prev.Valid {
+		t.Fatalf("expected max-clamped angel ticket affordable at $2.5M cash, got %+v", prev)
+	}
+	if prev := previewV0205(t, engEdge, "en", sim.CmdCommitLPFund, sim.CommitLPFundPayload{OfferSlot: 0, CommitmentUSD: 0}); !prev.Valid {
+		t.Fatalf("expected zero LP commitment default clamp valid, got %+v", prev)
+	}
+	if prev := previewV0205(t, engEdge, "en", sim.CmdCommitLPFund, sim.CommitLPFundPayload{OfferSlot: 0, CommitmentUSD: 9_999_999_999}); !prev.Valid {
+		t.Fatalf("expected max-clamped LP fund affordable at $2.5M initial cash call, got %+v", prev)
+	}
+	mkt0 := engEdge.State.Entities.ByKind(kernel.KindMarket)[0]
+	mustApplyV0205(t, engEdge, sim.CmdBuyAsset, sim.BuyAssetPayload{MarketID: mkt0, Qty: 500})
+	mustApplyV0205(t, engEdge, sim.CmdDrawSBLOC, sim.DrawSBLOCPayload{Amount: 500_000})
+	eActor := engEdge.State.Entities.Get(engEdge.State.ActiveActorID)
+	eCash := engEdge.State.Ledger.Balance(eActor.ID, "usd")
+	if eCash > 10_000 {
+		_ = engEdge.State.Ledger.Transfer(engEdge.State.Clock.Tick, eActor.ID, engEdge.State.Entities.ByKind(kernel.KindPool)[0], "usd", eCash-100, "test:drain", true)
+	}
+	if prev := previewV0205(t, engEdge, "en", sim.CmdInvestAngel, sim.InvestAngelPayload{OfferSlot: 0, TicketUSD: 999_999_999}); prev.Valid {
+		t.Fatal("expected NeedCash on angel ticket when cash is depleted")
+	}
+	if prev := previewV0205(t, engEdge, "en", sim.CmdCommitLPFund, sim.CommitLPFundPayload{OfferSlot: 0, CommitmentUSD: 9_999_999_999}); prev.Valid {
+		t.Fatal("expected NeedCash on LP commitment when cash is depleted")
+	}
+	if prev := previewV0205(t, engEdge, "en", sim.CmdRepaySBLOC, sim.RepaySBLOCPayload{Amount: 500_000}); prev.Valid {
+		t.Fatal("expected NeedCash when repaying SBLOC with depleted cash")
+	}
+	ePC, _, _ := kernel.GetComponent[modern.PersonComponent](eActor, engEdge.Components, modern.CompPerson)
+	ePC.BankruptUntilTick = engEdge.State.Clock.Tick + 12
+	_ = kernel.SetComponent(eActor, engEdge.Components, modern.CompPerson, ePC)
+	if prev := previewV0205(t, engEdge, "en", sim.CmdDrawSBLOC, sim.DrawSBLOCPayload{Amount: 100_000}); prev.Valid {
+		t.Fatal("expected SBLOC draw blocked during bankruptcy moratorium")
 	}
 }

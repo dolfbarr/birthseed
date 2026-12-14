@@ -4408,9 +4408,10 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 					mLeft = int(a.MaturityTick - ws.Clock.Tick)
 				}
 				stText := pickLangLocal(lang, "Locked", "В работе")
-				if a.Status == modern.PrivateWealthStatusExited {
+				switch a.Status {
+				case modern.PrivateWealthStatusExited:
 					stText = pickLangLocal(lang, "Exited", "Выход")
-				} else if a.Status == modern.PrivateWealthStatusWrittenOff {
+				case modern.PrivateWealthStatusWrittenOff:
 					stText = pickLangLocal(lang, "Written off", "Списано")
 				}
 				activeAngels = append(activeAngels, AngelHoldingDTO{

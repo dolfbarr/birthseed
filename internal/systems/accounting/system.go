@@ -875,19 +875,20 @@ func (s *System) processVariableLoanResets(ctx *kernel.TickContext) error {
 		}
 		borrowerID := loanBorrowerID(ws, loanID)
 		policyRate := s.borrowerPolicyRate(ctx, borrowerID, lc.Currency)
-		if lc.LoanKind == modern.LoanKindCreditLine {
+		switch lc.LoanKind {
+		case modern.LoanKindCreditLine:
 			lc.AnnualRate = clampFloat(policyRate+lc.BaseSpread+mr.CreditSpreadAdd, 0.06, 0.58)
 			lc.NextResetTick = ws.Clock.Tick + kernel.Tick(lc.ResetCadenceTicks)
 			if c := ws.Contracts.Get(lc.ContractID); c != nil && c.Active && lc.RemainingPrincipal > 0 {
 				c.Amount = modern.ComputeCreditLineMinPayment(lc.RemainingPrincipal, lc.AnnualRate, s.payerScaledWage(ctx, borrowerID))
 			}
-		} else if lc.LoanKind == modern.LoanKindSBLOC {
+		case modern.LoanKindSBLOC:
 			lc.AnnualRate, _ = modern.ComputeSBLOCAnnualRate(policyRate, mr.CreditSpreadAdd)
 			lc.NextResetTick = ws.Clock.Tick + kernel.Tick(lc.ResetCadenceTicks)
 			if c := ws.Contracts.Get(lc.ContractID); c != nil && c.Active && lc.RemainingPrincipal > 0 {
 				c.Amount = modern.ComputeSBLOCMonthlyPayment(lc.RemainingPrincipal, lc.AnnualRate)
 			}
-		} else {
+		default:
 			target := clampFloat(policyRate+lc.BaseSpread+lc.PMISpread+mr.CreditSpreadAdd, 0.02, 0.48)
 			delta := clampFloat(target-lc.AnnualRate, -0.02, 0.02)
 			nextRate := lc.AnnualRate + delta

@@ -383,6 +383,19 @@ func synthAllBookParams(cat *i18n.Catalog) map[string]map[string]i18n.Param {
 			"Ticker":     {Text: "TCH07"},
 			"Surprise":   {Text: "+4.2%"},
 			"Price":      {Text: "$104.20"},
+			"Rebate":     {Text: "$2,500"},
+			"Focus":      {Text: "Образование"},
+			"Deal":       {Text: "ГиперЛокал"},
+			"Mult":       {Text: "4.0x"},
+			"Fund":       {Text: "Фонд Апекс"},
+			"Commitment": {Text: "$250,000"},
+			"Called":     {Text: "$62,500"},
+			"Balance":    {Text: "$45,000"},
+		}
+		if lang == "en" {
+			m["Focus"] = i18n.Param{Text: "Education"}
+			m["Deal"] = i18n.Param{Text: "HyperLocal"}
+			m["Fund"] = i18n.Param{Text: "Apex Frontier VC"}
 		}
 		res[lang] = m
 	}

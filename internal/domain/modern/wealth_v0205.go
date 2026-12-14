@@ -15,17 +15,24 @@ const (
 	FoundationMinCorpusUSD kernel.Amount = 10_000_000
 	// FoundationAnnualGrantBps is the IRS IRC §4942 5.0% annual qualifying grant payout mandate.
 	FoundationAnnualGrantBps int64 = 500
-	FoundationYieldFloor           = 0.040
-	FoundationYieldCap             = 0.055
+)
+
+const (
+	FoundationYieldFloor = 0.040
+	FoundationYieldCap   = 0.055
 
 	FoundationFocusEducation = "education"
 	FoundationFocusHealth    = "health"
 	FoundationFocusClimate   = "climate"
 	FoundationFocusArts      = "arts"
 
+	// PhilanthropistMinGifts is the minimum gift count required alongside PhilanthropistThresholdUSD.
+	PhilanthropistMinGifts = 3
+)
+
+const (
 	// PhilanthropistThresholdUSD is $25,000 USD cumulative lifetime charitable giving across >= 3 gifts.
 	PhilanthropistThresholdUSD kernel.Amount = 2_500_000
-	PhilanthropistMinGifts                   = 3
 
 	// CharityMaxDeductibleIncomeBps caps annual tax-deductible giving at 50% of annual taxable income (IRS §170 benchmark).
 	CharityMaxDeductibleIncomeBps int64 = 5_000
@@ -447,7 +454,7 @@ func GenerateDeterministicAngelOffers(
 		return nil
 	}
 	invEdge, _, _, _ := ComputeInvestorEdge(ws, actorID)
-	bucket := kernel.Tick(tick / 3)
+	bucket := tick / 3
 	out := make([]AngelDealOffer, 0, 3)
 	used := map[int]bool{}
 	for slot := range 3 {
@@ -485,7 +492,7 @@ func GenerateDeterministicLPOffers(
 		return nil
 	}
 	invEdge, _, _, _ := ComputeInvestorEdge(ws, actorID)
-	bucket := kernel.Tick(tick / 6)
+	bucket := tick / 6
 	rng := kernel.SplitRNG(ws.Seed, "lp_offer", kernel.EntityID(1), bucket)
 	first := rng.IntN(len(lpOfferTemplates))
 	out := make([]LPFundOffer, 0, 2)
