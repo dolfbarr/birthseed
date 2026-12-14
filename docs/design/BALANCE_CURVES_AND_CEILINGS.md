@@ -3,8 +3,8 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `25c983612935019a`
-- **Scope**: 6 countries, 8 cities, 175 careers, 8 sectors, 19 faculties, 69 durable items, 140 storylets
+- **Pack SimHash**: `2f2f4f6e79e173cc`
+- **Scope**: 6 countries, 8 cities, 175 careers, 8 sectors, 19 faculties, 73 durable items, 152 storylets
 
 ## 1. Career Income Ceilings by City (USD)
 
@@ -364,6 +364,7 @@ xychart-beta
 | Tax & Legal Counsel Retainer | `subscription` | `local_ppp` | $0 | $320 | Tags: retained_counsel |
 | Term Life Insurance | `subscription` | `local_ppp` | $0 | $55 | Tags: term_life_insured |
 | Monthly City Transit Pass | `subscription` | `local_ppp` | $0 | $95 | -3 BW Commute, -1.0 AmbientStress |
+| Heavyweight Martial Arts Gi & Mats | `store` | `regional_indexed` | $180 | $2 | Tags: fitness_gear |
 | Athletic Training Kit | `store` | `regional_indexed` | $220 | $8 | -1.0 AmbientStress |
 | City Commuter Bicycle | `store` | `regional_indexed` | $350 | $5 | -2 BW Commute |
 | Cloud & Security Cert | `credential` | `exam_fee` | $350 | $0 | +2 Rep, +10% Freelance |
@@ -374,12 +375,14 @@ xychart-beta
 | Commercial Trade & Safety Ticket | `credential` | `exam_fee` | $450 | $0 | +2 Rep, +15% Freelance |
 | Ergonomic Desk & Chair | `store` | `regional_indexed` | $480 | $0 | -2 BW Remote, -1.5 AmbientStress |
 | Studio Instrument & Audio Kit | `store` | `regional_indexed` | $480 | $6 | Tags: arts_gear |
+| Backyard Cedar Greenhouse & Trail Kit | `store` | `regional_indexed` | $520 | $15 | -0.8 AmbientStress |
 | Project Management Cert (PMP) | `credential` | `exam_fee` | $550 | $0 | +3 Rep |
 | Pharmacy / Dental / RN Board License | `credential` | `exam_fee` | $600 | $0 | +4 Rep |
 | Mid-Range Smartphone | `store` | `global_hardware` | $600 | $25 | Tags: connected_mobile |
 | Kitchen Appliance Set | `store` | `regional_indexed` | $650 | $8 | Tags: home_cooking |
 | Clinical Psychologist License | `credential` | `exam_fee` | $900 | $0 | +4 Rep |
 | Veterinary Board License (NAVLE) | `credential` | `exam_fee` | $900 | $0 | +4 Rep |
+| Full-Frame Mirror Camera Kit | `store` | `global_hardware` | $950 | $12 | Tags: arts_gear |
 | Home Desktop PC | `store` | `global_hardware` | $950 | $5 | +9% Study, +0.30/mo Perf, +10% Freelance, -2 BW Remote |
 | Chartered / PE / Meister License | `credential` | `exam_fee` | $950 | $0 | +4 Rep |
 | Tailored Business Wardrobe | `store` | `local_ppp` | $1,100 | $25 | +2 Rep |
@@ -391,6 +394,7 @@ xychart-beta
 | Solar Inverter Kit | `store` | `global_hardware` | $1,800 | $10 | -5% Util, -2.5 AmbientStress |
 | Home Diagnostics Monitor | `store` | `global_hardware` | $2,200 | $40 | Tags: home_medical, health_wellness |
 | Medical Board License | `credential` | `exam_fee` | $2,200 | $0 | +5 Rep |
+| Coastal Racing Dinghy Sailboat | `store` | `asset_tier` | $2,200 | $85 | -0.9 AmbientStress |
 | Smart HVAC Climate Kit | `store` | `regional_indexed` | $2,200 | $20 | -1.0 AmbientStress |
 | Electric Commuter Bike | `store` | `global_hardware` | $2,500 | $20 | -2 BW Commute |
 | Pro Workstation | `store` | `global_hardware` | $2,600 | $15 | +4 Rep, +12% Study, +0.60/mo Perf, +20% Freelance, -2 BW Remote |
@@ -420,7 +424,7 @@ xychart-beta
 | Ocean Motor Yacht | `store` | `asset_tier` | $6.50M | $48.0K | +11 Rep, -1.4 AmbientStress |
 | Long-Range Private Jet | `store` | `global_hardware` | $22.00M | $140.0K | +15 Rep, -5 BW Commute |
 | Custom Explorer Superyacht | `store` | `asset_tier` | $45.00M | $320.0K | +16 Rep, -2.0 AmbientStress |
-| **All Items Stacked** | **Total (69)** | — | **$81.34M** | **$582.7K** | **+0 Edu, +199 Rep, +0 Health, +0 Stress** |
+| **All Items Stacked** | **Total (73)** | — | **$81.35M** | **$582.8K** | **+0 Edu, +199 Rep, +0 Health, +0 Stress** |
 
 ## 5. Stress Accumulation, Recovery & Health Wear Curves
 
@@ -508,48 +512,48 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informa
 
 ## 9. Monte Carlo 7-Archetype Calibration Summary
 
-- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `28.681s` (`workers=8`)
+- **Sample Size**: `40` seeds × `7` archetypes (`280` total full lives) in `30.754s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 ### Archetype Outcome Envelopes (`p10 / p50 / p90`)
 
 | Archetype | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Death NW p50 | Burnout% | Bankrupt% | Max Rung p50 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `grinder` | 23.2 / 24.8 / 27.6 | $6,199 / $15.9K / $68.8K | $15.9K | 95.0% | 0.0% | 3.0 |
-| `balanced` | 59.0 / 74.4 / 85.2 | $28.6K / $203.0K / $2.53M | $198.5K | 10.0% | 0.0% | 3.0 |
-| `hedonist` | 56.7 / 76.3 / 91.3 | $20.0K / $77.7K / $237.2K | $72.4K | 10.0% | 0.0% | 2.0 |
-| `risk_founder` | 25.0 / 27.1 / 29.4 | $3,850 / $10.3K / $33.8K | $9,756 | 97.5% | 0.0% | 2.0 |
-| `frugal_investor` | 40.8 / 76.1 / 85.8 | $30.7K / $192.1K / $2.00M | $180.3K | 30.0% | 0.0% | 3.0 |
-| `disadvantaged_birth` | 42.0 / 60.8 / 68.9 | $90.8K / $195.0K / $320.1K | $181.8K | 17.5% | 0.0% | 3.0 |
-| `adversarial_exploit_bot` | 41.2 / 76.8 / 86.8 | $7,946 / $31.9K / $444.6K | $16.6K | 15.0% | 0.0% | 2.0 |
+| `grinder` | 23.2 / 24.7 / 27.6 | $5,826 / $12.6K / $71.5K | $12.6K | 97.5% | 0.0% | 3.0 |
+| `balanced` | 59.0 / 75.8 / 86.2 | $28.4K / $166.5K / $3.24M | $166.5K | 10.0% | 0.0% | 3.0 |
+| `hedonist` | 56.7 / 76.3 / 91.3 | $22.2K / $72.5K / $268.4K | $72.4K | 7.5% | 0.0% | 2.0 |
+| `risk_founder` | 25.2 / 27.1 / 29.5 | $3,966 / $11.0K / $36.4K | $10.4K | 97.5% | 0.0% | 2.0 |
+| `frugal_investor` | 40.8 / 53.6 / 82.8 | $23.4K / $117.3K / $1.11M | $116.5K | 65.0% | 0.0% | 3.0 |
+| `disadvantaged_birth` | 42.0 / 60.3 / 68.9 | $88.9K / $188.4K / $327.3K | $176.8K | 17.5% | 0.0% | 3.0 |
+| `adversarial_exploit_bot` | 44.8 / 76.8 / 85.5 | $9,212 / $33.4K / $403.2K | $21.7K | 22.5% | 0.0% | 2.0 |
 
 ### Balanced Archetype Life-Stage Calibration (`p10 / p50 / p90`)
 
 | Milestone | Stress (p10/p50/p90) | Net Worth USD (p10/p50/p90) |
 | --- | ---: | ---: |
 | Age 18 | 8.3 / 30.0 / 36.5 | $309 / $799 / $2,534 |
-| Age 30 | 12.8 / 21.8 / 42.7 | $13.3K / $39.1K / $177.8K |
-| Age 45 | 21.0 / 40.3 / 45.8 | $16.5K / $95.7K / $555.6K |
-| Age 65 | 35.3 / 39.8 / 46.5 | $21.9K / $272.3K / $1.44M |
+| Age 30 | 13.2 / 21.7 / 41.8 | $10.9K / $36.8K / $180.3K |
+| Age 45 | 7.0 / 31.4 / 44.4 | $17.6K / $84.9K / $555.6K |
+| Age 65 | 33.7 / 39.9 / 45.9 | $20.1K / $272.3K / $1.44M |
 
 
 ## 10. Whole-Character Autopilot 5-Preset Monte Carlo Summary
 
-- **Sample Size**: `40` seeds × `5` presets (`200` total full lives) in `57.499s` (`workers=8`)
+- **Sample Size**: `40` seeds × `5` presets (`200` total full lives) in `58.942s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Preset | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% | Max Rung p50 | Degree% | Biz% |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `personality_driven` | 44.1 / 70.8 / 86.9 | $10.2K / $1.66M / $8.19M | 45.0% | 2.5% | 7.0 | 97.5% | 10.0% |
-| `cautious` | 34.9 / 66.2 / 81.2 | $995 / $87.8K / $6.23M | 32.5% | 0.0% | 6.0 | 80.0% | 0.0% |
-| `ambitious` | 28.2 / 56.9 / 86.6 | $2,595 / $122.2K / $8.77M | 82.5% | 0.0% | 6.0 | 92.5% | 27.5% |
-| `balanced` | 34.8 / 73.9 / 86.5 | $12.3K / $879.7K / $4.74M | 45.0% | 0.0% | 6.0 | 95.0% | 17.5% |
-| `underworld` | 26.8 / 52.5 / 80.1 | $1,460 / $30.3K / $2.35M | 77.5% | 0.0% | 5.0 | 92.5% | 25.0% |
+| `personality_driven` | 44.1 / 70.4 / 86.9 | $12.3K / $1.29M / $9.39M | 37.5% | 0.0% | 7.0 | 97.5% | 17.5% |
+| `cautious` | 41.2 / 64.5 / 82.4 | $2,542 / $201.8K / $4.24M | 25.0% | 0.0% | 6.0 | 82.5% | 0.0% |
+| `ambitious` | 30.4 / 63.5 / 86.6 | $1,454 / $599.2K / $15.31M | 77.5% | 2.5% | 6.0 | 92.5% | 25.0% |
+| `balanced` | 40.9 / 73.3 / 88.8 | $20.2K / $917.6K / $7.50M | 65.0% | 0.0% | 6.0 | 95.0% | 20.0% |
+| `underworld` | 27.6 / 49.1 / 82.6 | $1,460 / $57.7K / $1.88M | 75.0% | 7.5% | 5.0 | 90.0% | 22.5% |
 
 
 ## 11. Empirical Population-Moment Calibration Gate (N = 10,000)
 
-- **Sample Size**: `N = 10000` cohorts/workers per check in `3.775s` (`workers=8`)
+- **Sample Size**: `N = 10000` cohorts/workers per check in `3.362s` (`workers=8`)
 
 | Moment | Primary Source | Measured | Target Band | Status | Detail |
 | --- | --- | ---: | --- | :---: | --- |
@@ -569,13 +573,13 @@ Calibrated offline from UNESCO UIS (enrollment), ILOSTAT (child labour & informa
 
 ## 12. Stratified Non-Core-6 Regional Income-Tier Monte Carlo Summary
 
-- **Sample Size**: `20` seeds × `4` WB income tiers (`80` total non-Core-6 lives) in `11.548s` (`workers=8`)
+- **Sample Size**: `20` seeds × `4` WB income tiers (`80` total non-Core-6 lives) in `12.367s` (`workers=8`)
 - **SFC Conservation / NaN Errors**: `0` / `0`
 
 | Income Stratum (Non-Core-6) | Countries | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `low` | 18 | 51.6 / 70.6 / 82.2 | $14.7K / $43.2K / $79.3K | 15.0% | 0.0% |
-| `lower_middle` | 20 | 51.9 / 71.5 / 82.2 | $21.9K / $62.0K / $114.3K | 15.0% | 0.0% |
-| `upper_middle` | 20 | 65.9 / 84.2 / 92.6 | $119.9K / $240.0K / $656.5K | 20.0% | 0.0% |
-| `high` | 20 | 47.6 / 79.2 / 94.2 | $917.3K / $2.94M / $7.48M | 5.0% | 0.0% |
+| `low` | 18 | 51.6 / 70.6 / 82.2 | $13.4K / $44.5K / $79.4K | 15.0% | 0.0% |
+| `lower_middle` | 20 | 51.9 / 70.8 / 82.2 | $24.6K / $62.0K / $102.8K | 15.0% | 0.0% |
+| `upper_middle` | 20 | 65.9 / 84.2 / 92.6 | $91.6K / $265.7K / $706.3K | 20.0% | 0.0% |
+| `high` | 20 | 47.6 / 79.2 / 94.2 | $917.3K / $3.16M / $7.54M | 5.0% | 0.0% |
 

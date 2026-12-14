@@ -184,7 +184,7 @@ An exhaustive audit of `v0.19.2` established four empirical categories of gaps b
 - [x] **`v0.20.4`:** Cross-city/foreign RE + `GoldenVisaAllowRealEstate` + Vacation homes + Villas/Multi-family/Agri land + Spousal co-ownership/joint mortgages + Flipping/renovations/landlord drama
 - [x] **`v0.20.5`:** `CmdDonateCharity` + Endowed foundations + `CmdCreateChildTrust` + `charity_legacy` will + Angel/VC LP investing + SBLOC margin lending
 - [x] **`v0.21.0`:** QBN predicate/hook extension + Schema v3 6-channel Natural Disaster engine + insurance/climate TPS asylum + 60–75 domain & regional storylets
-- [ ] **`v0.21.1`:** Milestone birthdays + Wedding tiers + Aging-parent care + Funerals/inheritance disputes + 6 new hobbies (`civic_lifestyle`) & clubs + 5-species pets/shelter/training + Destination tourism & Gap Year
+- [x] **`v0.21.1`:** Milestone birthdays + Wedding tiers + Aging-parent care + Funerals/inheritance disputes + 6 new hobbies (`civic_lifestyle`) & clubs + 5-species pets/shelter/training + Destination tourism & Gap Year
 - [ ] **`v0.21.2`:** Autonomous NPC marriages/births/careers/moves + `RelGrandchild`/`RelCousin`/`RelInLaw` + Generation tracking/heirlooms + TUI Family Tree
 - [ ] **`v0.21.3`:** Lifetime Bucket List & Aspirations + Non-criminal Civil Lawsuits + Granular Mental Health states
 - [ ] **`v0.21.4`:** 12-scenario `cmd/playthrough` + Stratified Balance Checkpoint #6 + `v0.20`–`v0.21` Book templates + full `80x24`/`120x36` `tuishot` & `make check` pre-`v1.0.0` sign-off

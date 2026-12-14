@@ -859,8 +859,12 @@ func pickGapYearDestinationISO3(ws *kernel.WorldState, comps *kernel.ComponentRe
 		return homeISO, 0
 	}
 	slices.SortFunc(pairs, func(a, b cPair) int { return strings.Compare(a.iso, b.iso) })
-	base := int(ws.Seed%uint64(len(pairs))) + offset
-	chosen := pairs[base%len(pairs)]
+	n := uint64(len(pairs))
+	idx := ws.Seed % n
+	if offset > 0 {
+		idx = (idx + uint64(offset)) % n
+	}
+	chosen := pairs[idx]
 	return chosen.iso, chosen.id
 }
 
