@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-14
+
+### Changed
+- **General Availability Release (`SimVersion = "1.0.0"`)**:
+  - Finalized the complete modern-world simulation and bilingual Bubble Tea TUI baseline: `186` sovereign countries and `1,116` cities (`worlddata.sqlite` Schema v3 + SimLOD), `20` decoupled `internal/systems/*` packages enforced under the acyclic `depguard` DAG, `175` careers across `8` sectors / `23` tracks, `19` faculties (`57` specializations), `73` durable catalog items/plans, `152` QBN storylets, 128-bit SFC ledger conservation & atomic 1,000:1 redenomination invariance, bilingual `en`/`ru` `rumorph` 6-case morphology and chaptered Book Chronicle export (`md`/`html`/`json`).
+  - Verified full GA release readiness with `SimVersion = "1.0.0"`: `13/13` Empirical Population-Moment CI checks (`N = 10,000`), 7-macro-region & `BaseFX > 10,000` stratified MC (`0.0%` bankruptcies), 5-preset Autopilot MC (incl. `underworld`), `12/12` scripted E2E playthroughs archived at [docs/playthroughs/v1.0.0-final.md](docs/playthroughs/v1.0.0-final.md) (`unresolved=0`), `361` refreshed real-app TUI PNG screenshots across `120x36` / `100x30` / `80x24`, 100-year soak & 100-region SQLite scale benchmarks, zero-drift `worlddata.sqlite` verification, `golangci-lint` (`0 issues`), per-package statement coverage enforcement, and native + 5-target cross-platform static binaries.
+
 ## [0.21.4] - 2026-12-14
 
 ### Calibrated

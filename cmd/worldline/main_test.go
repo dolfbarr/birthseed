@@ -21,8 +21,8 @@ func TestRunVersionFlag(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("expected exit code 0, got %d", code)
 	}
-	if !strings.Contains(buf.String(), "worldline 0.21.4") {
-		t.Fatalf("expected version 0.21.4 banner, got %q", buf.String())
+	if !strings.Contains(buf.String(), "worldline 1.0.0") {
+		t.Fatalf("expected version 1.0.0 banner, got %q", buf.String())
 	}
 }
 

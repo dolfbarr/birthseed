@@ -10,10 +10,17 @@ This directory archives automated multi-year playthrough reports (`make playthro
 4. **Fork & Divergence (`en`/`ru`)** — Year-5 timeline fork, divergent strategies, 2-branch `DiffTimelines`, and retroactive `--lang ru` switch verification.
 5. **Full-Earth Integration** — Global city search & dynamic promotion from 186 countries / 1,116 cities, national elections, tech waves, biotech longevity, and legal compliance.
 6. **Age 0 to 25 Lifecycle, Living Costs, Multi-Choice Opps & Succession** — Full birth-to-adulthood progression (Age 0 -> Age 6 school -> Age 18 adulthood -> Age 25), living-cost solvency, stress homeostasis, multi-choice opportunities, journal progress points, and dynastic heir transfer.
+7. **Pensions, Retirement Drawdown & Bucket List** — Retirement contributions, `CmdRetire` / drawdown, and Bucket-List aspiration selection/tracking across 12 years.
+8. **Bankruptcy, Welfare Recovery & Granular Mental Health** — Severe arrears/bankruptcy discharge, statutory welfare safety net, psychiatric medication, and psychotherapy recovery across 8 years.
+9. **Crime, Syndicate RICO, WITSEC & Civil Isolation** — Organized syndicate crew progression, laundering fronts, USMS Witness Protection relocation, and strict criminal/civil docket separation across 7 years.
+10. **Civic Politics & Schema v3 Natural Disasters** — Elected R4 municipal/civic office, `anti_corruption_taskforce` policy enactment, and insured Schema v3 seismic disaster handling across 8 years.
+11. **BaseFX > 10,000 Start (Ho Chi Minh City) & M&A/IPO Scaling** — Atomic 1,000:1 VND redenomination (`epoch=1`), leveraged M&A acquisition, and public IPO (`TCH41`) with zero SFC drift across 9 years.
+12. **3-Generation Dynasty, Heirlooms, Philanthropy & Life Book** — Protected heirloom propagation (`gen=3`), charity endowments, child trusts, 3-generation lineage succession, and EN/RU literary Life Book export across 10 years.
 
 ## Archived Reports
 
 - [Latest Playthrough Report (`latest.md`)](latest.md)
+- `v1.0.0`: [v1.0.0 Final](v1.0.0-final.md)
 - [Playtest Findings (`v0.10.5`–`v0.14.3`)](PLAYTEST_FINDINGS_V0105_V0143.md) · [Playtest Plan](PLAYTEST_PLAN_V0105_V0143.md)
 - `v0.14.x`: [v0.14.3](v0.14.3-final.md) · [v0.14.2](v0.14.2-final.md) · [v0.14.1](v0.14.1-final.md) · [v0.14.0](v0.14.0-final.md)
 - `v0.13.x`: [v0.13.3](v0.13.3-final.md) · [v0.13.2](v0.13.2-final.md) · [v0.13.1](v0.13.1-final.md) · [v0.13.0](v0.13.0-final.md)

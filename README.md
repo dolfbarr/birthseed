@@ -1,11 +1,11 @@
 # Worldline
 
-A deterministic, offline, pure-Go economic and life simulation kernel with a bilingual (`en`/`ru`), mouse-enabled Bubble Tea TUI, Age-0-to-Succession lifecycle, and branching SQLite timelines.
+A deterministic, offline, pure-Go economic and life simulation kernel (`v1.0.0` GA, `SimVersion = "1.0.0"`) with a bilingual (`en`/`ru`), mouse-enabled Bubble Tea TUI, Age-0-to-Succession lifecycle, and branching SQLite timelines.
 
 ## Architecture & Documentation
 
 - [Implementation Plan (Historical v0.1a Bootstrap)](docs/architecture/IMPLEMENTATION_PLAN.md)
-- [Multi-Version Roadmap (v0.4.0 – v0.21.4)](docs/architecture/ROADMAP.md)
+- [Multi-Version Roadmap (v0.4.0 – v1.0.0)](docs/architecture/ROADMAP.md)
 - [Pre-v1.0.0 Stabilization & Expansion Spec (`v0.19.4` – `v0.21.4`)](docs/design/PRE_V100_STABILIZATION_AND_EXPANSION_SPEC.md)
 - [Empirical Probability Calibration](docs/engineering/PROBABILITY_CALIBRATION.md)
 - [Storylets & Life Events Catalog](docs/design/EVENTS_CATALOG.md)

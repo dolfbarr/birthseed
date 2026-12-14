@@ -1,8 +1,8 @@
-# Worldline Multi-Version Product Roadmap (`v0.4.0` – `v0.21.4`, Pre-`v1.0.0`)
+# Worldline Multi-Version Product Roadmap (`v0.4.0` – `v1.0.0` GA)
 
 - **Status:** Active Master Plan (modern-world simulation depth & TUI craft; multi-client Web/Godot, historical, and Sci-Fi packs remain out of scope until modern-world depth completes)
 - **Versioning Policy:** Strictly atomic dotted SemVer (`v0.8.0`, `v0.8.1`, `v0.8.2`, `v0.9.0`, `v0.10.0`, `v0.10.1`, ... — zero `a/b/c` letter suffixes). Minor releases (`v0.X.0`) introduce a domain foundation; dotted sub-releases (`v0.X.1`, `v0.X.2`) deliver independently playable, independently testable feature layers sized strictly to `S/M` (`~10–18` files, `1–2` systems) for rapid incremental playtesting.
-- **Current Baseline:** `v0.21.4` shipped on `main` (`SimVersion = "0.21.4"`); next planned release: **`v1.0.0`** (GA release, completing the `v0.20.0`–`v0.21.4` pre-`v1.0.0` expansion train per [`PRE_V100_STABILIZATION_AND_EXPANSION_SPEC.md`](../design/PRE_V100_STABILIZATION_AND_EXPANSION_SPEC.md)).
+- **Current Baseline:** `v1.0.0` GA shipped on `main` (`SimVersion = "1.0.0"`); pre-`v1.0.0` modern-world simulation & TUI roadmap complete per [`PRE_V100_STABILIZATION_AND_EXPANSION_SPEC.md`](../design/PRE_V100_STABILIZATION_AND_EXPANSION_SPEC.md).
 - **Persistence Policy:** All roadmap updates and verified design specs are committed directly to `main` immediately so zero decisions are lost; feature code stays strictly isolated in `.worktrees/<branch>`.
 - **Design Principle:** Zero kernel rewrites. Every release preserves 100% bit-exact determinism (`TestDeterminism -count=5`), SFC ledger conservation (`VerifyConservation()`), bilingual `en`/`ru` `packcheck` parity, per-package coverage gates (`>=90%` kernel, `>=85%` systems/sim/storage/statsdb/i18n/packs, `>=75%` tui), and locked balance envelopes ([`BALANCE_METHODOLOGY_RESEARCH.md`](../design/BALANCE_METHODOLOGY_RESEARCH.md)).
 
@@ -68,6 +68,7 @@
 | **`v0.21.2`** | **Autonomous NPCs, 3-Generation Dynasties & Family Tree** | Done | M | Shipped ([`PRE_V100`](../design/PRE_V100_STABILIZATION_AND_EXPANSION_SPEC.md)) | Autonomous NPC marriages, births, careers & relocations in `social/npc_autonomy_v0212.go`; `RelGrandchild`, `RelNieceNephew`, `RelCousin` & `RelInLaw` graph edges; generation lineage counter (`AncestorRecord`), `CmdDesignateHeirloom` heirlooms & navigable TUI `FamilyTreeModal` |
 | **`v0.21.3`** | **Bucket List, Civil Lawsuits & Granular Mental Health** | Done | M | Shipped ([`PRE_V100`](../design/PRE_V100_STABILIZATION_AND_EXPANSION_SPEC.md)) | Lifetime Bucket-List & Aspirations tracker; non-criminal civil lawsuits (wrongful termination, malpractice, contract/IP/defamation); granular mental health states (`chronic_burnout`, `depression`, `anxiety`, `ptsd_grief`) & therapy vs medication pathways |
 | **`v0.21.4`** | **Pre-`v1.0.0` Balance Lock #6, 12 Playthroughs & Final Polish** *(Balance Checkpoint #6)* | Done | M | Shipped ([`PRE_V100`](../design/PRE_V100_STABILIZATION_AND_EXPANSION_SPEC.md)) | Expand `cmd/playthrough` to 12 E2E scenarios (`12/12 PASS`); run stratified `N = 10,000` Balance Lock #6 (`13/13` CI) & calibrate `apply_job` + IPO earnings; author Book Chronicle templates for `v0.20`–`v0.21`; full EN/RU + `80x24`/`100x30`/`120x36` `tuishot` (`361` PNGs) & `make check` gate ready for `v1.0.0` |
+| **`v1.0.0`** | **General Availability (GA) Release** | Done | S | Shipped | Production `SimVersion = "1.0.0"` release lock, `361` refreshed `v1.0.0` TUI PNGs, archived [`v1.0.0-final.md`](../playthroughs/v1.0.0-final.md) 12-scenario QA report, full CI/soak/scale benchmark & 5-platform static binaries (`v1.0.0` annotated Git tag) |
 
 ```mermaid
 flowchart LR
@@ -126,7 +127,7 @@ flowchart LR
     V205 --> V214
     V212 --> V214
     V213 --> V214
-    V214 --> V1_0["v1.0.0 Target"]
+    V214 --> V1_0["v1.0.0 GA Done"]
 ```
 
 ---
