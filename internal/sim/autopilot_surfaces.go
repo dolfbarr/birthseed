@@ -1553,6 +1553,31 @@ func (e *Engine) executeAutopilotProactive(maxCmds int, chronCount *int) (bool, 
 			prof = refProf
 		}
 	}
+	if executed < maxCmds && prof.Stress >= 66 && prof.RunwayMonths >= 1.5 &&
+		(prof.Preset == modern.AutopilotPresetPersonality || prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced) {
+		rawVac, _ := MarshalPayload(VacationPayload{Mode: "domestic"})
+		envVac := kernel.CommandEnvelope{Type: CmdTakeVacation, Payload: rawVac}
+		if e.Preview("en", envVac).Valid {
+			refVac := kernel.NewTextRef("ui.cmd.take_vacation", nil)
+			scVac := modern.ScoreCandidate(prof, modern.DecisionCandidate{
+				ID:          "take_vacation",
+				Label:       refVac,
+				IsEssential: true,
+				Outcome:     modern.OutcomeVector{StressDelta: -14, HealthDelta: 3},
+			})
+			if applyScoredEnvelope(e, actor.ID, envVac, refVac, scVac, chronCount) {
+				executed++
+				if aNow := ws.Entities.Get(actor.ID); aNow != nil {
+					if pNow, okP, _ := kernel.GetComponent[modern.PersonComponent](aNow, e.Components, modern.CompPerson); okP {
+						pc = pNow
+					}
+				}
+				if refProf, _, _, _, _, okRef := e.buildAutopilotProfile(); okRef {
+					prof = refProf
+				}
+			}
+		}
+	}
 	tryExec := func(slot string, cands []modern.ScoredCandidate, envForID func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool)) bool {
 		if executed >= maxCmds || len(cands) == 0 || len(ws.PendingInterrupts) > 0 {
 			return false
@@ -1755,7 +1780,7 @@ func (e *Engine) runProactiveCareerBusiness(
 		}
 		bwSafePreset := prof.Preset == modern.AutopilotPresetCautious ||
 			prof.Preset == modern.AutopilotPresetBalanced ||
-			(prof.Preset == modern.AutopilotPresetPersonality && (prof.Stress >= prof.BurnoutGuardStress-8 || prof.ChronicBurnout))
+			(prof.Preset == modern.AutopilotPresetPersonality && (prof.EnrolledDegree != "" || prof.Stress >= 50 || prof.ChronicBurnout))
 		for _, role := range ch.Careers {
 			if role.DegreeBlocked || role.MajorBlocked || role.LicenseBlocked || role.MobilityBlocked {
 				continue
