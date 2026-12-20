@@ -340,7 +340,7 @@ func ActiveTechWaveBoostForSector(ws *kernel.WorldState, comps *kernel.Component
 	var disruptPenalty float64
 	for _, id := range ws.Entities.ByKind(kernel.KindPool) {
 		ent := ws.Entities.Get(id)
-		if ent == nil || !ent.Alive || ent.DefID != "modern:pool:techwaves" {
+		if ent == nil || !ent.Alive || !IsCanonicalPoolDefID(ent.DefID, "techwaves") {
 			continue
 		}
 		tw, ok, _ := kernel.GetComponent[TechWavesComponent](ent, comps, CompTechWaves)

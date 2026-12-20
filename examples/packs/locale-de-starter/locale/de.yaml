@@ -1,0 +1,13 @@
+strings:
+  tab.life.short:
+    text: "Leben"
+  tab.career.short:
+    text: "Karriere"
+  tab.markets.short:
+    text: "Märkte"
+  hud.cash:
+    text: "Bargeld"
+  hud.hp:
+    text: "Gesund."
+  hud.stress:
+    text: "Stress"

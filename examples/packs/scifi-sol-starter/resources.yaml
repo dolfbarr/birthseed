@@ -1,0 +1,11 @@
+resources:
+  - id: credits
+    name: "Sol Credits"
+    symbol: "¤"
+    kind: currency
+    base_fx: 1.0
+  - id: luna_marks
+    name: "Luna Marks"
+    symbol: "Ł"
+    kind: currency
+    base_fx: 1.25

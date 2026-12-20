@@ -108,8 +108,15 @@ func (e *Engine) MeasurementUnits() string {
 // using a deterministic 4-tier hierarchy: Reserve USD -> Active SFC Ledger -> Live SimLOD Cohort -> 2026 Baseline.
 func (e *Engine) LiveFXRatePerUSD(ccy kernel.ResourceID) (float64, string) {
 	norm := kernel.ResourceID(strings.ToLower(strings.TrimSpace(string(ccy))))
-	if norm == "" || norm == kernel.ReserveCurrency {
-		return 1.0, "$"
+	resCur := kernel.ReserveCurrency
+	if e != nil && e.State != nil {
+		resCur = e.State.ReserveCurrency()
+	}
+	if norm == "" || norm == resCur {
+		if resCur == kernel.ReserveCurrency {
+			return 1.0, "$"
+		}
+		return 1.0, e.currencySymbol(resCur)
 	}
 
 	sym := ""

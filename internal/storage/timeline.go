@@ -69,12 +69,29 @@ type TelemetryPoint struct {
 	Value    float64         `json:"value"`
 }
 
+// CommandLogMeta attaches optional RPC idempotency key and cached serialized receipt JSON to a logged command.
+type CommandLogMeta struct {
+	IdempotencyKey string
+	ResultJSON     []byte
+}
+
+// IdempotencyRecord holds a previously persisted RPC command execution looked up by (timeline_id, idempotency_key).
+type IdempotencyRecord struct {
+	TimelineID     string
+	SeqNo          uint64
+	Tick           kernel.Tick
+	CmdType        string
+	IdempotencyKey string
+	ResultJSON     []byte
+}
+
 // TurnBatch groups all append-only persistence records for a single turn transaction.
 type TurnBatch struct {
 	HeadTick     kernel.Tick
 	HeadSeq      uint64
 	HeadChronSeq uint64
 	Commands     []kernel.CommandEnvelope
+	CommandMeta  map[uint64]CommandLogMeta
 	NewChronicle []kernel.ChronicleEntry
 	Telemetry    []TelemetryPoint
 }
@@ -339,9 +356,19 @@ func (s *TimelineStore) RecordTurn(ctx context.Context, timelineID string, batch
 		return err
 	}
 	for _, cmd := range batch.Commands {
+		var idemKey sql.NullString
+		var resultJSON string
+		if meta, ok := batch.CommandMeta[cmd.SeqNo]; ok {
+			if strings.TrimSpace(meta.IdempotencyKey) != "" {
+				idemKey = sql.NullString{String: strings.TrimSpace(meta.IdempotencyKey), Valid: true}
+			}
+			if len(meta.ResultJSON) > 0 {
+				resultJSON = string(meta.ResultJSON)
+			}
+		}
 		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO command_log(timeline_id, seq_no, tick, cmd_type, payload_json) VALUES (?, ?, ?, ?, ?);`,
-			timelineID, int64(cmd.SeqNo), int64(cmd.Tick), cmd.Type, string(cmd.Payload), // #nosec G115 -- seq fits int64
+			`INSERT INTO command_log(timeline_id, seq_no, tick, cmd_type, payload_json, idempotency_key, result_json) VALUES (?, ?, ?, ?, ?, ?, ?);`,
+			timelineID, int64(cmd.SeqNo), int64(cmd.Tick), cmd.Type, string(cmd.Payload), idemKey, resultJSON, // #nosec G115 -- seq fits int64
 		); err != nil {
 			_ = tx.Rollback()
 			return fmt.Errorf("insert command seq %d: %w", cmd.SeqNo, err)
@@ -673,6 +700,131 @@ WHERE ca.entry_seq > l.min_cseq AND ca.entry_seq <= l.max_cseq` + actorClause + 
 		slices.Reverse(out)
 	}
 	return out, nil
+}
+
+// LookupIdempotencyKey checks whether key was already committed on timelineID and returns its cached receipt.
+func (s *TimelineStore) LookupIdempotencyKey(ctx context.Context, timelineID, key string) (IdempotencyRecord, bool, error) {
+	trimmed := strings.TrimSpace(key)
+	if trimmed == "" {
+		return IdempotencyRecord{}, false, nil
+	}
+	var (
+		seqVal, tickVal int64
+		cmdType         string
+		resultJSON      string
+	)
+	err := s.reader.QueryRowContext(ctx,
+		`SELECT seq_no, tick, cmd_type, result_json
+		 FROM command_log
+		 WHERE timeline_id = ? AND idempotency_key = ?
+		 LIMIT 1;`,
+		timelineID, trimmed,
+	).Scan(&seqVal, &tickVal, &cmdType, &resultJSON)
+	if errors.Is(err, sql.ErrNoRows) {
+		return IdempotencyRecord{}, false, nil
+	}
+	if err != nil {
+		return IdempotencyRecord{}, false, err
+	}
+	return IdempotencyRecord{
+		TimelineID:     timelineID,
+		SeqNo:          uint64(seqVal), // #nosec G115 -- non-negative seq
+		Tick:           kernel.Tick(tickVal),
+		CmdType:        cmdType,
+		IdempotencyKey: trimmed,
+		ResultJSON:     []byte(resultJSON),
+	}, true, nil
+}
+
+// QueryChroniclePage returns up to limit chronicle entries strictly older than beforeSeq (or newest when beforeSeq == 0)
+// in ascending chronological order, plus hasMore=true when additional older rows exist.
+func (s *TimelineStore) QueryChroniclePage(
+	ctx context.Context,
+	timelineID string,
+	actorID *kernel.EntityID,
+	beforeSeq uint64,
+	limit int,
+) ([]kernel.ChronicleEntry, bool, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	if limit > 500 {
+		limit = 500
+	}
+	clauses := ""
+	args := []any{timelineID}
+	if actorID != nil {
+		clauses += "\n  AND (ca.actor_id = ? OR ca.actor_id = 0)"
+		args = append(args, int64(*actorID)) // #nosec G115 -- entity id fits int64
+	}
+	if beforeSeq > 0 {
+		clauses += "\n  AND ca.entry_seq < ?"
+		args = append(args, int64(beforeSeq)) // #nosec G115 -- seq fits int64
+	}
+	args = append(args, limit+1)
+	query := `
+WITH RECURSIVE lineage(id, min_cseq, max_cseq) AS (
+	SELECT id, fork_chron_seq, head_chron_seq FROM timelines WHERE id = ?
+	UNION ALL
+	SELECT p.id, p.fork_chron_seq, c.fork_chron_seq
+	FROM timelines c
+	JOIN lineage l ON c.id = l.id
+	JOIN timelines p ON p.id = c.parent_id
+)
+SELECT ca.tick, ca.entry_seq, ca.actor_id, ca.category, ca.text_json, ca.cause_json
+FROM chronicle_archive ca
+JOIN lineage l ON ca.timeline_id = l.id
+WHERE ca.entry_seq > l.min_cseq AND ca.entry_seq <= l.max_cseq` + clauses + `
+ORDER BY ca.entry_seq DESC LIMIT ?;`
+
+	rows, err := s.reader.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, false, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	var out []kernel.ChronicleEntry
+	for rows.Next() {
+		var (
+			tickVal, seqVal, actorVal int64
+			category                  string
+			textJSON                  string
+			causeJSON                 sql.NullString
+		)
+		if err := rows.Scan(&tickVal, &seqVal, &actorVal, &category, &textJSON, &causeJSON); err != nil {
+			return nil, false, err
+		}
+		var textRef kernel.TextRef
+		if err := json.Unmarshal([]byte(textJSON), &textRef); err != nil {
+			return nil, false, fmt.Errorf("decode chronicle text: %w", err)
+		}
+		var causePtr *kernel.TextRef
+		if causeJSON.Valid && causeJSON.String != "" {
+			var cRef kernel.TextRef
+			if err := json.Unmarshal([]byte(causeJSON.String), &cRef); err != nil {
+				return nil, false, fmt.Errorf("decode chronicle cause: %w", err)
+			}
+			causePtr = &cRef
+		}
+		out = append(out, kernel.ChronicleEntry{
+			Tick:     kernel.Tick(tickVal),
+			Seq:      uint64(seqVal),            // #nosec G115 -- non-negative seq
+			ActorID:  kernel.EntityID(actorVal), // #nosec G115 -- non-negative entity id
+			Category: category,
+			Text:     textRef,
+			Cause:    causePtr,
+		})
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, err
+	}
+	hasMore := false
+	if len(out) > limit {
+		hasMore = true
+		out = out[:limit]
+	}
+	slices.Reverse(out)
+	return out, hasMore, nil
 }
 
 // QueryTelemetry returns monthly telemetry points along the full recursive lineage in ascending tick order.

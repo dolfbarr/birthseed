@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "1.7.0"
+const SimVersion = "2.0.0"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -161,6 +161,9 @@ func NewEngine(cfg EngineConfig) (*Engine, error) {
 		redenomRoundID kernel.EntityID = 3
 	)
 	ws := kernel.NewWorldState(cfg.Seed, bundle.Calendar, bundle.ResourceList(), fxPoolID, fxSpreadRevID, redenomRoundID)
+	if resCur := bundle.EffectiveReserveCurrency(); resCur != "" {
+		ws.Ledger.SetReserveCurrency(resCur)
+	}
 	ws.Entities.Add(kernel.Entity{ID: fxPoolID, Kind: kernel.KindPool, DefID: "core:pool:fx", NameRef: kernel.NewTextRef("core.pool.fx", nil), Alive: true})
 	ws.Entities.Add(kernel.Entity{ID: fxSpreadRevID, Kind: kernel.KindPool, DefID: "core:pool:fx_spread", NameRef: kernel.NewTextRef("core.pool.fx_spread", nil), Alive: true})
 	ws.Entities.Add(kernel.Entity{ID: redenomRoundID, Kind: kernel.KindPool, DefID: "core:pool:redenom", NameRef: kernel.NewTextRef("core.pool.redenom", nil), Alive: true})
@@ -494,7 +497,7 @@ func (e *Engine) LoadSnapshot(raw []byte) (kernel.SnapshotEnvelope, error) {
 	e.reconcileV0204RealEstateOnLoad()
 	e.reconcileV0205WealthOnLoad()
 	e.reconcileV140OnLoad()
-	if err := ensureGlobalBenchmarkMarkets(e.State, e.Components); err != nil {
+	if err := ensureGlobalBenchmarkMarketsForBundle(e.State, e.Components, e.Bundle); err != nil {
 		return env, fmt.Errorf("ensure global benchmark markets on load: %w", err)
 	}
 	return env, nil

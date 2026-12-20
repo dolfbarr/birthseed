@@ -65,12 +65,13 @@ func DefaultWaves() []modern.TechWaveRecord {
 
 func (*System) Tick(ctx *kernel.TickContext) error {
 	ws := ctx.State
-	poolEnt := findOrCreatePool(ws, ctx.Components)
+	rs := modern.ActiveRuleset(ctx.Catalog)
+	poolEnt := findOrCreatePool(ws, ctx.Components, rs)
 	comp, ok, err := kernel.GetComponent[modern.TechWavesComponent](poolEnt, ctx.Components, modern.CompTechWaves)
 	if err != nil || !ok {
 		return err
 	}
-	if len(comp.Waves) == 0 {
+	if len(comp.Waves) == 0 && rs.InheritModern2026 {
 		comp.Waves = DefaultWaves()
 	}
 
@@ -118,7 +119,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 	}
 
 	// Apply structural sector shifts quarterly to active equity markets & firm productivity.
-	if ws.Clock.Tick%3 == 0 && len(boostBySector) > 0 {
+	if ws.Clock.IsQuarterBoundary(ws.Clock.Tick) && len(boostBySector) > 0 {
 		for _, mid := range ws.Entities.ByKind(kernel.KindMarket) {
 			ent := ws.Entities.Get(mid)
 			if ent == nil || !ent.Alive {
@@ -153,8 +154,9 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		}
 	}
 
-	// Apply biotech longevity health cushioning every 6 months for actors with longevity therapy or global longevity breakthroughs.
-	if ws.Clock.Tick > 0 && ws.Clock.Tick%6 == 0 {
+	// Apply biotech longevity health cushioning every half-year for actors with longevity therapy or global longevity breakthroughs.
+	halfYear := max(kernel.Tick(ws.Clock.TicksPerYearInt()/2), 1)
+	if ws.Clock.Tick > 0 && ws.Clock.Tick%halfYear == 0 {
 		for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
 			pEnt := ws.Entities.Get(pid)
 			if pEnt == nil || !pEnt.Alive {
@@ -174,12 +176,18 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 	return kernel.SetComponent(poolEnt, ctx.Components, modern.CompTechWaves, comp)
 }
 
-func findOrCreatePool(ws *kernel.WorldState, reg *kernel.ComponentRegistry) *kernel.Entity {
+func findOrCreatePool(ws *kernel.WorldState, reg *kernel.ComponentRegistry, rs *modern.WorldRuleset) *kernel.Entity {
 	for _, id := range ws.Entities.ByKind(kernel.KindPool) {
 		ent := ws.Entities.Get(id)
-		if ent != nil && ent.Alive && ent.DefID == PoolDefID {
+		if ent != nil && ent.Alive && modern.IsCanonicalPoolDefID(ent.DefID, "techwaves") {
 			return ent
 		}
+	}
+	var initWaves []modern.TechWaveRecord
+	if rs != nil && len(rs.TechWaves) > 0 {
+		initWaves = append(initWaves, rs.TechWaves...)
+	} else if rs == nil || rs.InheritModern2026 {
+		initWaves = DefaultWaves()
 	}
 	ent := ws.Entities.Add(kernel.Entity{
 		Kind:      kernel.KindPool,
@@ -188,6 +196,6 @@ func findOrCreatePool(ws *kernel.WorldState, reg *kernel.ComponentRegistry) *ker
 		CreatedAt: ws.Clock.Tick,
 		Alive:     true,
 	})
-	_ = kernel.SetComponent(ent, reg, modern.CompTechWaves, modern.TechWavesComponent{Waves: DefaultWaves()})
+	_ = kernel.SetComponent(ent, reg, modern.CompTechWaves, modern.TechWavesComponent{Waves: initWaves})
 	return ent
 }

@@ -1,0 +1,15 @@
+items:
+  - id: "mod:item:ergonomic_desk"
+    name_key: "mod.item.ergonomic_desk"
+    category: "electronics"
+    surface: "store"
+    store_aisle: "electronics"
+    slot: "workspace_desk"
+    pricing_model: "global_hardware"
+    base_price: 85000
+    upkeep_per_month: 0
+    liquidity: 0.45
+    depreciation_per_month: 0.015
+    required_min_age: 16
+    granted_tags:
+      - "ergonomic_workspace"

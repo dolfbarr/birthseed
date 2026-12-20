@@ -1,0 +1,41 @@
+id: scifi-sol-2240
+base_epoch_year: 2240
+reserve_currency: credits
+reserve_anchor_iso3: SOL
+default_fallback_iso3: SOL
+reserve_baseline_inflation: 0.015
+reserve_baseline_rate: 0.03
+ppp_wage_anchor_minor: 500000
+valid_regions:
+  - inner_sol
+  - belt
+benchmark_markets:
+  - def_id: "scifi:market:sol_index"
+    ticker: "SOLX"
+    name_key: "scifi.sector.orbital_industry"
+    sector_id: "orbital_industry"
+    asset_class: "equity"
+    initial_px: 24000
+    base_return: 0.075
+    vol: 0.16
+    div_yield: 0.018
+    liquidity: 900000000
+    beta: 1.0
+display_currencies:
+  - code: "credits"
+    ccy: "credits"
+    symbol: "¤"
+    label_en: "Sol Credits"
+    label_ru: "Солнечные кредиты"
+  - code: "luna_marks"
+    ccy: "luna_marks"
+    symbol: "Ł"
+    label_en: "Luna Marks"
+    label_ru: "Лунные марки"
+validation_bounds:
+  life_expectancy_min: 60
+  life_expectancy_max: 180
+  income_gini_min: 0.15
+  income_gini_max: 0.80
+  wealth_gini_min: 0.30
+  wealth_gini_max: 0.98

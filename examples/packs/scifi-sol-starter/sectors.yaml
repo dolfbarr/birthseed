@@ -1,0 +1,19 @@
+sectors:
+  - id: orbital_industry
+    name_key: "scifi.sector.orbital_industry"
+    base_price_usd: 24000
+    dividend_yield: 0.018
+    rate_sensitivity: -0.30
+    inflation_passthrough: 0.45
+    beta: 1.10
+    volatility: 0.16
+    market_depth_usd: 900000000
+  - id: helium_mining
+    name_key: "scifi.sector.helium_mining"
+    base_price_usd: 18500
+    dividend_yield: 0.028
+    rate_sensitivity: -0.20
+    inflation_passthrough: 0.65
+    beta: 1.25
+    volatility: 0.22
+    market_depth_usd: 650000000

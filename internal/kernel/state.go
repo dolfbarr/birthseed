@@ -173,6 +173,14 @@ func NewWorldState(seed uint64, cal CalendarDef, resources []ResourceDef, fxPool
 	return ws
 }
 
+// ReserveCurrency returns the world's active reserve currency (defaulting to "usd").
+func (ws *WorldState) ReserveCurrency() ResourceID {
+	if ws == nil || ws.Ledger == nil {
+		return ReserveCurrency
+	}
+	return ws.Ledger.Reserve()
+}
+
 // NextEventSeq allocates a monotonically increasing deterministic event sequence number.
 func (ws *WorldState) NextEventSeq() uint64 {
 	ws.EventSeqCounter++

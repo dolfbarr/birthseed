@@ -36,19 +36,21 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		return err
 	}
 	ws := ctx.State
+	rs := modern.ActiveRuleset(ctx.Catalog)
+	resCcy := ws.ReserveCurrency()
+	tpy := ws.Clock.TicksPerYearFloat()
 	_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
 	countryIDs := ws.Entities.ByKind(kernel.KindCountry)
 
-	// Locate US reserve benchmark CPI and policy rate for parity FX differentials.
-	usCPI := 0.025
-	usRate := 0.04
+	// Locate reserve benchmark CPI and policy rate for parity FX differentials.
+	usCPI, usRate := rs.EffectiveReserveBaseline()
 	for _, cid := range countryIDs {
 		ent := ws.Entities.Get(cid)
 		cc, ok, err := kernel.GetComponent[modern.CountryComponent](ent, ctx.Components, modern.CompCountry)
 		if err != nil || !ok {
 			continue
 		}
-		if cc.Currency == kernel.ReserveCurrency {
+		if (rs.ReserveAnchorISO3 != "" && cc.ISO3 == rs.ReserveAnchorISO3) || cc.Currency == resCcy {
 			usCPI = ent.BaseStats[StatInflation]
 			usRate = ent.BaseStats[StatPolicyRate]
 			break
@@ -165,7 +167,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		isRes := modern.IsReserveCurrencyISO(cc.ISO3)
 		effYield := modern.SovereignBondYieldV140(rate, stab, nextCPI, 60, cc.DebtToGDP, cc.ForeignDebtShare, sanctionDrag, isRes, cc.ISO3)
 		cc.FiscalDeficitPct = primaryDef + effYield*cc.DebtToGDP
-		dDebt := (primaryDef + (effYield-(nextGDP+nextCPI))*cc.DebtToGDP) / 12.0
+		dDebt := (primaryDef + (effYield-(nextGDP+nextCPI))*cc.DebtToGDP) / tpy
 		cc.DebtToGDP = kernel.Clamp(cc.DebtToGDP+dDebt, 0.05, 3.20)
 		_, inHaircut := modern.HasActiveShock(mr, modern.ShockSovereignHaircut, cid)
 		cc.SovereignRating = modern.SovereignRatingFromSpread(effYield-rate, inHaircut)
@@ -174,7 +176,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		if cc.CPIIndex <= 0 {
 			cc.CPIIndex = 1.0
 		}
-		cc.CPIIndex *= (1.0 + nextCPI/12.0)
+		cc.CPIIndex *= (1.0 + nextCPI/tpy)
 		if cc.CPIIndex < 0.50 && ws.RedenomFactor[cc.Currency] <= 1.0 {
 			cc.CPIIndex = 0.50
 		}
@@ -190,7 +192,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 			return err
 		}
 
-		if cc.Currency != "" && cc.Currency != kernel.ReserveCurrency {
+		if cc.Currency != "" && cc.Currency != resCcy {
 			w := cc.GDPPerCapitaUSD * math.Max(float64(cc.AnnualBirths), 1000.0)
 			if w <= 0 {
 				w = 1.0
@@ -236,8 +238,8 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		if fx <= 0 {
 			fx = 1.0
 		}
-		pppDrift := (blocCPI - usCPI) / 12.0
-		uipCarry := -0.35 * ((blocRate - blocCPI) - (usRate - usCPI)) / 12.0
+		pppDrift := (blocCPI - usCPI) / tpy
+		uipCarry := -0.35 * ((blocRate - blocCPI) - (usRate - usCPI)) / tpy
 		riskPremium := 0.0
 		if blocStab < 65 {
 			riskPremium += (65.0 - blocStab) * 0.00015

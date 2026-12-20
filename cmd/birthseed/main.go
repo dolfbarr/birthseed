@@ -52,6 +52,9 @@ func defaultIsInteractiveTTY() bool {
 }
 
 func run(args []string, out io.Writer, launcher tuiLauncher) int {
+	if len(args) > 0 && args[0] == "packcheck" {
+		return runPackcheckCLI(args[1:], out)
+	}
 	fs := flag.NewFlagSet("birthseed", flag.ContinueOnError)
 	fs.SetOutput(out)
 
@@ -81,6 +84,17 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	quickStartFlag := fs.String("quick-start", "", "adult quick-start preset (age18_uni_trade, age25_early_career, age35_mid_family, age50_late_pivot)")
 	ironmanFlag := fs.Bool("ironman", false, "lock single timeline with Ironman rules (no forks, rewinds, or actor switching)")
 	evolveToYear := fs.Int("evolve-to-year", 0, "pre-evolve world headlessly to target year (e.g. 2070) before spawning")
+	var packDirsFlag multiStringFlag
+	fs.Var(&packDirsFlag, "pack-dir", "load additional mod/locale/scenario pack directory from disk (repeatable)")
+	var packsFlag multiStringFlag
+	fs.Var(&packsFlag, "packs", "explicit comma-separated pack IDs to activate")
+	allowBuiltinOverride := fs.Bool("allow-builtin-override", false, "allow disk packs to shadow embedded core/modern-2026 IDs")
+	serveFlag := fs.String("serve", "", "run headless JSON-RPC 2.0 server (stdio, ws, http)")
+	listenFlag := fs.String("listen", "127.0.0.1:7777", "listen address for --serve ws|http")
+	allowRemoteFlag := fs.Bool("allow-remote", false, "allow binding non-loopback address (requires --auth-token)")
+	authTokenFlag := fs.String("auth-token", "", "bearer token for HTTP/WebSocket JSON-RPC authentication")
+	var allowedOriginsFlag multiStringFlag
+	fs.Var(&allowedOriginsFlag, "allowed-origins", "additional allowed browser Origin headers for --serve ws|http")
 
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -182,7 +196,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		}
 	}
 
-	isHeadless := *simBatch > 0 || *headlessTicks > 0
+	isHeadless := *simBatch > 0 || *headlessTicks > 0 || strings.TrimSpace(*serveFlag) != ""
 	cfg := config.Default()
 	resolvedConfigPath := ""
 	configWarning := ""
@@ -281,6 +295,25 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		return 2
 	}
 
+	packCfg := sim.PackLoadConfig{
+		PackDirs:             packDirsFlag,
+		PackIDs:              packsFlag,
+		AllowBuiltinOverride: *allowBuiltinOverride,
+	}
+
+	if strings.TrimSpace(*serveFlag) != "" {
+		serveDataDir := cleanDataDir
+		if strings.EqualFold(strings.TrimSpace(*dataDirFlag), "off") {
+			serveDataDir = ""
+		} else if serveDataDir == "" && strings.TrimSpace(*dataDirFlag) == "" {
+			serveDataDir = sim.DefaultDataDir()
+		}
+		return runServeCLI(
+			*serveFlag, *listenFlag, *allowRemoteFlag, *authTokenFlag, allowedOriginsFlag,
+			serveDataDir, packCfg, *seed, cadence, cfg.Language, out,
+		)
+	}
+
 	if *simBatch > 0 {
 		return runBatch(*seed, *simBatch, *batchTicks, cadence, out)
 	}
@@ -297,7 +330,12 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		effectiveSeed = randomLaunchSeed()
 	}
 
-	eng, err := sim.NewModernEngine(effectiveSeed, cadence)
+	var eng *sim.Engine
+	if len(packCfg.PackDirs) > 0 || len(packCfg.PackIDs) > 0 {
+		eng, err = sim.NewEngineFromPackConfig(packCfg, effectiveSeed, cadence)
+	} else {
+		eng, err = sim.NewModernEngine(effectiveSeed, cadence)
+	}
 	if err != nil {
 		_, _ = fmt.Fprintf(out, "engine init error: %v\n", err)
 		return 1

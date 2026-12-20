@@ -1,0 +1,13 @@
+strings:
+  scifi.country.sol:
+    text: "Солнечная Федерация"
+  scifi.country.lun:
+    text: "Лунный Консорциум"
+  scifi.city.ceres_ring:
+    text: "Кольцо Цереры"
+  scifi.city.tycho_dome:
+    text: "Купол Тихо"
+  scifi.sector.orbital_industry:
+    text: "Орбитальная промышленность"
+  scifi.sector.helium_mining:
+    text: "Добыча гелия-3"

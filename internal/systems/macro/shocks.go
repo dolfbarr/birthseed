@@ -189,18 +189,19 @@ func stepMacroRegime(ctx *kernel.TickContext) error {
 			break
 		}
 	}
-	if !hasAnyGlobal && ws.Clock.Tick >= 12 && (mr.LastGlobalTick == 0 || ws.Clock.Tick-mr.LastGlobalTick >= 36) {
+	tpy := ws.Clock.TicksPerYearFloat()
+	if !hasAnyGlobal && ws.Clock.Tick >= kernel.Tick(ws.Clock.TicksPerYearInt()) && (mr.LastGlobalTick == 0 || ws.Clock.Tick-mr.LastGlobalTick >= kernel.Tick(ws.Clock.TicksPerYearInt()*3)) {
 		freqMult := modern.StorytellerConfigFor(ws.StorytellerPreset).MacroShockFreqMult
 		if freqMult <= 0 {
 			freqMult = 1.0
 		}
 		rngGlob := kernel.SplitRNG(ws.Seed, "macro_global_shock", 0, ws.Clock.Tick)
-		pEnergy := (0.030 / 12.0) * freqMult
-		pCredit := (0.022 / 12.0) * freqMult
+		pEnergy := (0.030 / tpy) * freqMult
+		pCredit := (0.022 / tpy) * freqMult
 		if hotHousingCount >= 2 {
 			pCredit *= 1.5
 		}
-		pTrade := (0.035 / 12.0) * freqMult
+		pTrade := (0.035 / tpy) * freqMult
 
 		u := rngGlob.Float64()
 		switch {
@@ -333,7 +334,7 @@ func ApplySovereignHaircut(ctx *kernel.TickContext, countryEnt *kernel.Entity, c
 	if cc.CapitalControlRate < 0.20 {
 		cc.CapitalControlRate = 0.20
 	}
-	if cc.Currency != "" && cc.Currency != kernel.ReserveCurrency && ws.Ledger != nil {
+	if cc.Currency != "" && cc.Currency != ws.ReserveCurrency() && ws.Ledger != nil {
 		if fx := ws.Ledger.FXRates[cc.Currency]; fx > 0 {
 			ws.Ledger.FXRates[cc.Currency] = fx * 1.20
 		}

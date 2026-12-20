@@ -1,0 +1,132 @@
+package wire
+
+import (
+	"encoding/json"
+
+	"birthseed/internal/kernel"
+)
+
+// WireVersion is the schema version negotiated during session.hello.
+const WireVersion = 1
+
+// JSON-RPC 2.0 standard and Birthseed domain error codes.
+const (
+	CodeParseError        = -32700
+	CodeInvalidRequest    = -32600
+	CodeMethodNotFound    = -32601
+	CodeInvalidParams     = -32602
+	CodeInternalError     = -32603
+	CodeSimBlocked        = -32001
+	CodeSeqMismatch       = -32002
+	CodeIronmanForbidden  = -32003
+	CodePackHashMismatch  = -32004
+	CodeInterruptPending  = -32005
+	CodeTimelineNotFound  = -32006
+	CodeNotAuthenticated  = -32007
+	CodeInvalidInput      = -32008
+	CodeConflict          = -32009
+	CodePersistenceFailed = -32010
+)
+
+// RPCRequest is a JSON-RPC 2.0 request frame.
+type RPCRequest struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id,omitempty"`
+	Method  string          `json:"method"`
+	Params  json.RawMessage `json:"params,omitempty"`
+}
+
+// RPCError is a JSON-RPC 2.0 structured error payload.
+type RPCError struct {
+	Code    int             `json:"code"`
+	Message string          `json:"message"`
+	Data    json.RawMessage `json:"data,omitempty"`
+}
+
+// RPCResponse is a JSON-RPC 2.0 response frame.
+type RPCResponse struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id"`
+	Result  any             `json:"result,omitempty"`
+	Error   *RPCError       `json:"error,omitempty"`
+}
+
+// RPCNotification is a server-initiated JSON-RPC 2.0 push frame (no ID).
+type RPCNotification struct {
+	JSONRPC string `json:"jsonrpc"`
+	Method  string `json:"method"`
+	Params  any    `json:"params"`
+}
+
+// SessionHelloDTO is returned by session.hello for version and capability handshake.
+type SessionHelloDTO struct {
+	WireVersion      int               `json:"wire_version"`
+	SimVersion       string            `json:"sim_version"`
+	PackOrder        []string          `json:"pack_order"`
+	PackSimHash      string            `json:"pack_sim_hash"`
+	LocaleHash       string            `json:"locale_hash"`
+	Languages        []string          `json:"languages"`
+	ReserveCurrency  kernel.ResourceID `json:"reserve_currency"`
+	ActiveTimelineID string            `json:"active_timeline_id,omitempty"`
+	HeadSeq          uint64            `json:"head_seq"`
+	HeadTick         kernel.Tick       `json:"head_tick"`
+	Prefs            SessionPrefsDTO   `json:"prefs"`
+	Capabilities     []string          `json:"capabilities"`
+}
+
+// SessionPrefsDTO mirrors user presentation preferences negotiated for the session.
+type SessionPrefsDTO struct {
+	Lang            string `json:"lang"`
+	DisplayCurrency string `json:"display_currency"`
+	Units           string `json:"units"`
+	Theme           string `json:"theme,omitempty"`
+}
+
+// CommandEnvelopeDTO carries a transport-safe player mutation request with optimistic locking & idempotency.
+type CommandEnvelopeDTO struct {
+	TimelineID     string          `json:"timeline_id,omitempty"`
+	IdempotencyKey string          `json:"idempotency_key,omitempty"`
+	ExpectedSeq    *uint64         `json:"expected_seq,omitempty"`
+	Type           string          `json:"type"`
+	Payload        json.RawMessage `json:"payload,omitempty"`
+}
+
+// CommandReceiptDTO reports the committed outcome of sim.apply.
+type CommandReceiptDTO struct {
+	TimelineID    string             `json:"timeline_id"`
+	Applied       bool               `json:"applied"`
+	Deduplicated  bool               `json:"deduplicated,omitempty"`
+	NewSeq        uint64             `json:"new_seq"`
+	Tick          kernel.Tick        `json:"tick"`
+	Date          string             `json:"date"`
+	CommandType   string             `json:"command_type"`
+	Outcome       string             `json:"outcome,omitempty"`
+	Notice        *LocalizedText     `json:"notice,omitempty"`
+	Delta         *TickDeltaDTO      `json:"delta,omitempty"`
+	PreviewError  string             `json:"preview_error,omitempty"`
+	ErrorCode     string             `json:"error_code,omitempty"`
+	AppliedDeltas []DeltaLineDTO     `json:"applied_deltas,omitempty"`
+	HeadInterrupt *InterruptDTO      `json:"head_interrupt,omitempty"`
+	Overview      *WorkstationBundle `json:"overview,omitempty"`
+}
+
+// AdvanceRequestDTO requests advancing the simulation by ticks or current cadence.
+type AdvanceRequestDTO struct {
+	TimelineID     string  `json:"timeline_id,omitempty"`
+	IdempotencyKey string  `json:"idempotency_key,omitempty"`
+	ExpectedSeq    *uint64 `json:"expected_seq,omitempty"`
+	Ticks          int64   `json:"ticks,omitempty"`
+	Cadence        string  `json:"cadence,omitempty"`
+}
+
+// ResyncBundleDTO is returned by sim.resync when a client detects a sequence gap or reconnects.
+type ResyncBundleDTO struct {
+	WireVersion int                `json:"wire_version"`
+	TimelineID  string             `json:"timeline_id"`
+	HeadSeq     uint64             `json:"head_seq"`
+	HeadTick    kernel.Tick        `json:"head_tick"`
+	Date        string             `json:"date"`
+	PackSimHash string             `json:"pack_sim_hash"`
+	LocaleHash  string             `json:"locale_hash"`
+	Workstation *WorkstationBundle `json:"workstation"`
+}

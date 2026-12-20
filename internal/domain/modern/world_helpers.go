@@ -384,7 +384,7 @@ func ComputeLockedTrustFundsUSD(ws *kernel.WorldState, reg *kernel.ComponentRegi
 		if bal <= 0 {
 			continue
 		}
-		usdAmt := ConvertCurrencyFX(ws, bal, tf.Currency, "usd")
+		usdAmt := ConvertCurrencyFX(ws, bal, tf.Currency, ws.ReserveCurrency())
 		if s, err := kernel.SafeAdd(total, usdAmt); err == nil {
 			total = s
 		}

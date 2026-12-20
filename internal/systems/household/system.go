@@ -1269,7 +1269,7 @@ func (s *System) computeStressContext(
 			nwUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, pid)
 			itemUpkeep = modern.EstimateMonthlyItemUpkeep(ws, ctx.Components, ctx.Catalog, pid, &city, &cc, carPtr, nwUSD)
 		}
-		monthlyOutUSD := modern.ConvertCurrencyFX(ws, baseUpkeep+childUpkeep+itemUpkeep, cc.Currency, "usd")
+		monthlyOutUSD := modern.ConvertCurrencyFX(ws, baseUpkeep+childUpkeep+itemUpkeep, cc.Currency, ws.ReserveCurrency())
 		if monthlyOutUSD > 0 {
 			runway = float64(modern.ComputeLiquidUSD(ws, pid)) / float64(monthlyOutUSD)
 		}

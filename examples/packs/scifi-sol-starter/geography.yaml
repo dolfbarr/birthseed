@@ -1,0 +1,79 @@
+countries:
+  - id: "scifi:country:sol"
+    iso3: "SOL"
+    name_key: "scifi.country.sol"
+    currency: credits
+    potential_gdp: 0.032
+    target_inflation: 0.015
+    natural_unemp: 0.035
+    neutral_rate: 0.03
+    init_gdp: 0.030
+    init_inflation: 0.016
+    init_policy_rate: 0.03
+    init_unemployment: 0.038
+    init_stability: 84.0
+    income_tax_rate: 0.22
+    cap_gains_tax_rate: 0.15
+    inheritance_tax_rate: 0.10
+    exit_tax_threshold: 500000000
+    life_expectancy: 135.0
+    income_gini: 0.34
+    wealth_gini: 0.68
+    annual_births: 420000
+    tz_offset: 0
+    gdp_per_capita_usd: 92000
+    wealth_pareto_alpha: 1.85
+    region: inner_sol
+  - id: "scifi:country:lun"
+    iso3: "LUN"
+    name_key: "scifi.country.lun"
+    currency: luna_marks
+    potential_gdp: 0.040
+    target_inflation: 0.020
+    natural_unemp: 0.042
+    neutral_rate: 0.035
+    init_gdp: 0.038
+    init_inflation: 0.021
+    init_policy_rate: 0.036
+    init_unemployment: 0.044
+    init_stability: 78.0
+    income_tax_rate: 0.18
+    cap_gains_tax_rate: 0.12
+    inheritance_tax_rate: 0.08
+    exit_tax_threshold: 300000000
+    life_expectancy: 128.0
+    income_gini: 0.38
+    wealth_gini: 0.74
+    annual_births: 165000
+    tz_offset: 0
+    gdp_per_capita_usd: 78000
+    wealth_pareto_alpha: 1.75
+    region: belt
+cities:
+  - id: "scifi:city:ceres_ring"
+    country_id: "scifi:country:sol"
+    name_key: "scifi.city.ceres_ring"
+    population: 1450000
+    cost_of_living_mult: 1.15
+    median_formal_wage: 680000
+    property_index: 1.25
+    rent_index: 1.20
+    monthly_depth_usd: 450000000
+    sector_bonuses:
+      orbital_industry: 0.18
+  - id: "scifi:city:tycho_dome"
+    country_id: "scifi:country:lun"
+    name_key: "scifi.city.tycho_dome"
+    population: 820000
+    cost_of_living_mult: 1.05
+    median_formal_wage: 560000
+    property_index: 1.10
+    rent_index: 1.08
+    monthly_depth_usd: 260000000
+    sector_bonuses:
+      helium_mining: 0.22
+bilateral:
+  - from: "scifi:country:sol"
+    to: "scifi:country:lun"
+    kind: trade_pact
+    strength: 0.80

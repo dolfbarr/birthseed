@@ -1,0 +1,13 @@
+strings:
+  scifi.country.sol:
+    text: "Sol Federation"
+  scifi.country.lun:
+    text: "Lunar Consortium"
+  scifi.city.ceres_ring:
+    text: "Ceres Ring"
+  scifi.city.tycho_dome:
+    text: "Tycho Dome"
+  scifi.sector.orbital_industry:
+    text: "Orbital Industry"
+  scifi.sector.helium_mining:
+    text: "Helium-3 Mining"

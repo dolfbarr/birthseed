@@ -188,16 +188,16 @@ func TestGoldenV100CompatibilityGate8Points(t *testing.T) {
 				t.Fatalf("CapPoolID not resynced: got %d pools=%v", eng1.CapPoolID, pools)
 			}
 
-			// Future SimVersion guard rejects "2.0.0" safely.
+			// Future SimVersion guard rejects "9.0.0" safely.
 			var futEnv kernel.SnapshotEnvelope
 			if err := json.Unmarshal(rawSnap, &futEnv); err != nil {
 				t.Fatalf("unmarshal envelope: %v", err)
 			}
-			futEnv.SimVersion = "2.0.0"
+			futEnv.SimVersion = "9.0.0"
 			futEnv.Checksum = goldenEnvelopeChecksum(futEnv)
 			futRaw, _ := json.Marshal(futEnv)
 			if _, fErr := eng1.LoadSnapshot(futRaw); !errors.Is(fErr, sim.ErrFutureSimVersion) {
-				t.Fatalf("expected ErrFutureSimVersion for 2.0.0 save, got %v", fErr)
+				t.Fatalf("expected ErrFutureSimVersion for 9.0.0 save, got %v", fErr)
 			}
 
 			// Point 3: Zero Data Loss vs MANIFEST.json baselines + Conservation.

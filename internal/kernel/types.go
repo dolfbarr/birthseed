@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"math"
 	"math/bits"
+	"slices"
+	"strconv"
+	"strings"
 )
 
 var (
@@ -88,6 +91,43 @@ func ParseCadence(s string) (TurnCadence, error) {
 	default:
 		return 0, fmt.Errorf("invalid cadence %q (expected 1m, 3m, or 12m)", s)
 	}
+}
+
+// ParseCadenceForCalendar parses both legacy cadences ("1m", "3m", "12m") and generic calendar
+// cadences ("<N>t", "unit", "cycle", "quarter", "year"), validating against cal.AllowedCadences when set.
+func ParseCadenceForCalendar(s string, cal CalendarDef) (TurnCadence, error) {
+	raw := strings.ToLower(strings.TrimSpace(s))
+	tpy := cal.TicksPerYear
+	if tpy <= 0 {
+		tpy = 12
+	}
+	tpq := cal.TicksPerQuarter
+	if tpq <= 0 {
+		tpq = max(1, tpy/4)
+	}
+	var cad TurnCadence
+	switch raw {
+	case "1m", "monthly", "month", "unit", "cycle":
+		cad = 1
+	case "3m", "quarterly", "quarter":
+		cad = TurnCadence(tpq)
+	case "12m", "yearly", "year":
+		cad = TurnCadence(tpy)
+	default:
+		if strings.HasSuffix(raw, "t") && len(raw) > 1 {
+			n, err := strconv.ParseInt(raw[:len(raw)-1], 10, 64)
+			if err != nil || n <= 0 {
+				return 0, fmt.Errorf("invalid cadence %q", s)
+			}
+			cad = TurnCadence(n)
+		} else {
+			return 0, fmt.Errorf("invalid cadence %q", s)
+		}
+	}
+	if len(cal.AllowedCadences) > 0 && !slices.Contains(cal.AllowedCadences, int64(cad)) {
+		return 0, fmt.Errorf("cadence %q (%dt) not allowed by calendar", s, int64(cad))
+	}
+	return cad, nil
 }
 
 // SafeAdd returns a+b or ErrAmountOverflow if the sum exceeds int64 bounds.

@@ -79,3 +79,64 @@ func SemVerLess(simVersion, target string) bool {
 	}
 	return CompareSemVer(cur, tgt) < 0
 }
+
+// MatchSemVerConstraint evaluates space- or comma-separated SemVer comparator clauses
+// (e.g. ">=2.0.0 <3.0.0", ">=1.0.0", "1.2.3") against version.
+func MatchSemVerConstraint(version, constraint string) (bool, error) {
+	c := strings.TrimSpace(constraint)
+	if c == "" || c == "*" {
+		return true, nil
+	}
+	v, err := ParseSemVer(version)
+	if err != nil {
+		return false, err
+	}
+	clauses := strings.FieldsFunc(c, func(r rune) bool {
+		return r == ' ' || r == ',' || r == '\t'
+	})
+	for _, cl := range clauses {
+		var op, rhs string
+		switch {
+		case strings.HasPrefix(cl, ">="):
+			op, rhs = ">=", cl[2:]
+		case strings.HasPrefix(cl, "<="):
+			op, rhs = "<=", cl[2:]
+		case strings.HasPrefix(cl, ">"):
+			op, rhs = ">", cl[1:]
+		case strings.HasPrefix(cl, "<"):
+			op, rhs = "<", cl[1:]
+		case strings.HasPrefix(cl, "="):
+			op, rhs = "=", cl[1:]
+		default:
+			op, rhs = "=", cl
+		}
+		target, err := ParseSemVer(rhs)
+		if err != nil {
+			return false, fmt.Errorf("invalid semver constraint clause %q: %w", cl, err)
+		}
+		d := CompareSemVer(v, target)
+		switch op {
+		case ">=":
+			if d < 0 {
+				return false, nil
+			}
+		case "<=":
+			if d > 0 {
+				return false, nil
+			}
+		case ">":
+			if d <= 0 {
+				return false, nil
+			}
+		case "<":
+			if d >= 0 {
+				return false, nil
+			}
+		case "=":
+			if d != 0 {
+				return false, nil
+			}
+		}
+	}
+	return true, nil
+}

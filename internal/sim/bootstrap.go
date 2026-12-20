@@ -83,6 +83,19 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load modern-2026 pack: %w", err)
 	}
+	return NewEngineFromBundle(bundle, seed, cadence)
+}
+
+// NewEngineFromBundle bootstraps a deterministic Stock-Flow Consistent world from an arbitrary
+// validated LoadedBundle (modern-2026, gameplay mods, or standalone historical/sci-fi scenarios).
+func NewEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
+	if bundle == nil {
+		var err error
+		bundle, err = packs.LoadEmbeddedModern()
+		if err != nil {
+			return nil, fmt.Errorf("load modern-2026 pack: %w", err)
+		}
+	}
 	eng, err := NewEngine(EngineConfig{
 		Seed:    seed,
 		Cadence: cadence,
@@ -104,14 +117,18 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 	eng.CapPoolID = capPool.ID
 
 	// 1. Spawn countries + SFC per-country clearing entities (Central Bank, Treasury, HouseholdPool).
-	wdCountries, wdCities, _, _ := storage.DefaultFullEarthDataset()
-	wdCountryByISO := make(map[string]storage.WorldCountryRecord, len(wdCountries))
-	for _, rec := range wdCountries {
-		wdCountryByISO[rec.ISO3] = rec
-	}
-	wdCityByID := make(map[string]storage.WorldCityRecord, len(wdCities))
-	for _, rec := range wdCities {
-		wdCityByID[rec.ID] = rec
+	wdCountryByISO := make(map[string]storage.WorldCountryRecord)
+	wdCityByID := make(map[string]storage.WorldCityRecord)
+	if !bundle.DisableDefaultEarth {
+		wdCountries, wdCities, _, _ := storage.DefaultFullEarthDataset()
+		wdCountryByISO = make(map[string]storage.WorldCountryRecord, len(wdCountries))
+		for _, rec := range wdCountries {
+			wdCountryByISO[rec.ISO3] = rec
+		}
+		wdCityByID = make(map[string]storage.WorldCityRecord, len(wdCities))
+		for _, rec := range wdCities {
+			wdCityByID[rec.ID] = rec
+		}
 	}
 	countryIDByDef := make(map[string]kernel.EntityID, len(bundle.Countries))
 	for _, cdef := range bundle.CountryList() {
@@ -387,7 +404,7 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 			}
 		}
 	}
-	if err := ensureGlobalBenchmarkMarkets(ws, eng.Components); err != nil {
+	if err := ensureGlobalBenchmarkMarketsForBundle(ws, eng.Components, bundle); err != nil {
 		return nil, err
 	}
 
@@ -452,8 +469,10 @@ func NewModernEngine(seed uint64, cadence kernel.TurnCadence) (*Engine, error) {
 
 	// 6-7. Wire modern systems, EventBus subscriptions, two-phase commands & initialize SimLOD pool.
 	eng.wireModernRuntime(capPool.ID, sectorIDs)
-	if err := eng.InitSimLODDefault(); err != nil {
-		return nil, fmt.Errorf("init simlod cohort pool: %w", err)
+	if !bundle.DisableDefaultEarth {
+		if err := eng.InitSimLODDefault(); err != nil {
+			return nil, fmt.Errorf("init simlod cohort pool: %w", err)
+		}
 	}
 
 	if err := ws.Ledger.VerifyConservation(); err != nil {
@@ -564,9 +583,18 @@ func (e *Engine) wireModernRuntime(capPoolID kernel.EntityID, sectorIDs []string
 	e.reconcileV140OnLoad()
 }
 
-// NewPlayableModernEngine creates the modern-2026 living world and spawns an Age-18 protagonist via opts.
+// NewPlayableModernEngine creates the modern-2026 living world and spawns a protagonist via opts.
 func NewPlayableModernEngine(seed uint64, cadence kernel.TurnCadence, opts LaunchOptions) (*Engine, error) {
-	eng, err := NewModernEngine(seed, cadence)
+	bundle, err := packs.LoadEmbeddedModern()
+	if err != nil {
+		return nil, fmt.Errorf("load modern-2026 pack: %w", err)
+	}
+	return NewPlayableEngineFromBundle(bundle, seed, cadence, opts)
+}
+
+// NewPlayableEngineFromBundle creates a living world from bundle and spawns a protagonist via opts.
+func NewPlayableEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadence kernel.TurnCadence, opts LaunchOptions) (*Engine, error) {
+	eng, err := NewEngineFromBundle(bundle, seed, cadence)
 	if err != nil {
 		return nil, err
 	}
@@ -2131,11 +2159,11 @@ var globalBenchmarkSpecs = []globalBenchmarkSpec{
 	{SectorID: "crypto_majors", Ticker: "CRYP", AssetClass: modern.AssetClassCrypto, Currency: kernel.ReserveCurrency, BasePrice: 65_000, Volatility: 0.135, DivYield: 0, Beta: 1.65, DepthUSD: 150_000_000_000},
 }
 
-func ensureGlobalBenchmarkMarkets(ws *kernel.WorldState, comps *kernel.ComponentRegistry) error {
+func ensureGlobalBenchmarkMarketsForBundle(ws *kernel.WorldState, comps *kernel.ComponentRegistry, bundle *packs.LoadedBundle) error {
 	if ws == nil || ws.Entities == nil || comps == nil {
 		return nil
 	}
-	// Only populate global benchmarks inside initialized modern worlds with sovereign countries and sector markets,
+	// Only populate global benchmarks inside initialized worlds with sovereign countries and sector markets,
 	// keeping synthetic kernel-only unit engines byte-identical.
 	if len(ws.Entities.ByKind(kernel.KindCountry)) == 0 || len(ws.Entities.ByKind(kernel.KindMarket)) == 0 {
 		return nil
@@ -2145,6 +2173,47 @@ func ensureGlobalBenchmarkMarkets(ws *kernel.WorldState, comps *kernel.Component
 		if mEnt := ws.Entities.Get(mid); mEnt != nil && mEnt.DefID != "" {
 			existing[mEnt.DefID] = true
 		}
+	}
+	resCur := ws.ReserveCurrency()
+	if bundle != nil && bundle.RulesetDef != nil && !bundle.RulesetDef.InheritModern2026 {
+		for _, bm := range bundle.RulesetDef.BenchmarkMarkets {
+			if bm.DefID == "" || existing[bm.DefID] {
+				continue
+			}
+			px := kernel.Amount(bm.InitialPx)
+			if px < 100 {
+				px = 100
+			}
+			var qDiv kernel.Amount
+			if bm.DivYield > 0 && !modern.IsNonDividendAssetClass(bm.AssetClass) {
+				qDiv = kernel.Amount(math.Round(float64(px) * bm.DivYield / 4.0))
+			}
+			mEnt := ws.Entities.Add(kernel.Entity{
+				Kind:      kernel.KindMarket,
+				DefID:     bm.DefID,
+				NameRef:   kernel.NewTextRef(bm.NameKey, nil),
+				CreatedAt: ws.Clock.Tick,
+				Alive:     true,
+			})
+			if err := kernel.SetComponent(mEnt, comps, modern.CompMarket, modern.MarketComponent{
+				SectorID:          bm.SectorID,
+				CountryID:         0,
+				Currency:          resCur,
+				Ticker:            bm.Ticker,
+				AssetClass:        bm.AssetClass,
+				Price:             px,
+				PrevPrice:         px,
+				QuarterlyDividend: qDiv,
+				MarketDepthUSD:    kernel.Amount(bm.Liquidity),
+				History:           []kernel.Amount{px},
+				Beta:              bm.Beta,
+				Volatility:        bm.Vol,
+				DividendYieldBase: bm.DivYield,
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
 	for _, sp := range globalBenchmarkSpecs {
 		defID := "modern:market:global:" + sp.SectorID
