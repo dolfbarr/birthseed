@@ -178,7 +178,7 @@ func ComputeFoundationCorpusUSD(ws *kernel.WorldState, pc PersonComponent) kerne
 	if bal <= 0 {
 		return 0
 	}
-	return ConvertCurrencyFX(ws, bal, pc.Foundation.Currency, "usd")
+	return ConvertCurrencyFX(ws, bal, pc.Foundation.Currency, ws.ReserveCurrency())
 }
 
 // ComputePrivateWealthPortfolioUSD sums active unrealized Angel cost basis and active VC/PE LP NAV in USD minor units.
@@ -191,7 +191,7 @@ func ComputePrivateWealthPortfolioUSD(ws *kernel.WorldState, pc PersonComponent)
 		if a.Status != PrivateWealthStatusActive || a.InvestedLocal <= 0 {
 			continue
 		}
-		usd := ConvertCurrencyFX(ws, a.InvestedLocal, a.Currency, "usd")
+		usd := ConvertCurrencyFX(ws, a.InvestedLocal, a.Currency, ws.ReserveCurrency())
 		if usd > 0 {
 			if s, err := kernel.SafeAdd(total, usd); err == nil {
 				total = s
@@ -209,7 +209,7 @@ func ComputePrivateWealthPortfolioUSD(ws *kernel.WorldState, pc PersonComponent)
 		if val <= 0 {
 			continue
 		}
-		usd := ConvertCurrencyFX(ws, val, lp.Currency, "usd")
+		usd := ConvertCurrencyFX(ws, val, lp.Currency, ws.ReserveCurrency())
 		if usd > 0 {
 			if s, err := kernel.SafeAdd(total, usd); err == nil {
 				total = s

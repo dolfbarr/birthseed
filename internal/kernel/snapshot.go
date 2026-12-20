@@ -72,6 +72,12 @@ type WorldCatalog interface {
 	SimPackHash() string
 }
 
+// RulesetProvider is an optional interface implemented by pack bundles providing
+// an era/scenario WorldRuleset without coupling internal/kernel to domain packages.
+type RulesetProvider interface {
+	Ruleset() any
+}
+
 func computeSnapshotChecksum(env SnapshotEnvelope) string {
 	h := sha256.New()
 	_, _ = fmt.Fprintf(h, "v=%d|sim=%s|pack=%s|wd=%s|t=%d|",

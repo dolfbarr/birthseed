@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-20
+
+### Added
+- **Mod Pack SDK & Offline Validator (`packs/{manifest,loader_fs,loader,packcheck}.go`, `cmd/birthseed/cli_v200.go`, `examples/packs/`, `docs/modding/PACK_SDK_GUIDE.md`)**:
+  - Extended `pack.yaml` (`manifest_version: 2`) with SemVer `version`, `kind` (`scenario` | `mod` | `locale`), `engine_compat`, SemVer-constrained `depends_on`, `reserve_currency`, `reserve_anchor_iso3`, `languages`, `worlddata.disable_default_earth`, `ruleset`, `merge_policy`, and `tombstones`.
+  - Added jailed disk loading (`--pack-dir`, `--packs`, `--allow-builtin-override`) backed by Go `os.OpenRoot` symlink traversal protection, YAML file/bundle/collection caps, and pure `kind: locale` `SimPackHash` invariance.
+  - Added tiered `birthseed packcheck` CLI (`--base`, `--strict-sync`, `--strict-i18n`, `--json`) supporting both Tier 1 universal validation for standalone custom eras/scenarios and Tier 2 strict `modern-2026` parity, plus three tested starter packs (`mod-starter`, `locale-de-starter`, `scifi-sol-starter`) and `PACK_SDK_GUIDE.md`.
+- **Headless JSON-RPC 2.0 / WebSocket / Stdio Server & Complete `wire` Contracts (`internal/sim/wire/`, `internal/sim/wire_bridge.go`, `internal/server/`, `tools/wiregen/`, `sdk/ts/birthseed-wire.d.ts`)**:
+  - Completed transport-safe `wire` v1 DTOs (`MoneyDTO` string minor units, `EntityIDStr`/`ContractIDStr`, `RPCRequest`/`RPCResponse`/`RPCNotification`, `SessionHelloDTO`, `CommandEnvelopeDTO`/`CommandReceiptDTO`, `TickDeltaDTO`, `ResyncBundleDTO`, `WorkstationBundle`, `LocaleCatalogDTO` with full CLDR/RU morphology, and `CommandCatalogDTO`) guarded by recursive reflection safety tests and generated TypeScript declarations (`sdk/ts/birthseed-wire.d.ts`).
+  - Shipped pure-stdlib headless server (`birthseed --serve <stdio|ws|http> --listen 127.0.0.1:7777`) featuring native RFC 6455 WebSocket transport (zero new dependencies), Bearer token auth (`Authorization` & `Sec-WebSocket-Protocol`), CSWSH `Origin` allowlisting, loopback-by-default bind protection (`--allow-remote` + `--auth-token`), 4 MiB frame caps, `sim.tick_delta` push broadcasts, `ExpectedSeq` optimistic concurrency, and SQLite Schema v4 `IdempotencyKey` deduplication with automatic rollback on persistence failure.
+- **Multi-Era / Sci-Fi Kernel Separation (`internal/kernel/{ledger,clock,semver,snapshot,state}.go`, `internal/domain/modern/ruleset.go`, `internal/systems/*`, `internal/sim/{bootstrap,engine,currency_display}.go`)**:
+  - Parameterized `ResourceLedger` reserve currency (`SetReserveCurrency`, `ConvertToReserve`), generalized `CalendarDef` (`EraPrefix`, `EraSuffix`, `SubUnitNames`, `AllowedCadences`), and introduced `WorldRuleset` (`ruleset.yaml`) so standalone historical and sci-fi scenarios (such as `scifi-sol-starter` in 2240 using `credits` and 10-decacycle years) run 120+ deterministic ticks with 100% ledger conservation and zero `"usd"`/`"USA"`/Earth leakage.
+
+### Changed
+- **Simulation Version & Storage Schema**: Bumped `SimVersion` to `"2.0.0"` and SQLite `CurrentSchemaVersion` to `4` (adding `command_log.idempotency_key`, `command_log.result_json`, and partial unique index `idx_command_log_idempotency` with lossless auto-migration from `v1.0.0` golden databases).
+
 ## [1.7.0] - 2026-12-20
 
 ### Added

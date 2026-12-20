@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const CurrentSchemaVersion = 3
+const CurrentSchemaVersion = 4
 
 type migration struct {
 	version int
@@ -125,6 +125,14 @@ var migrations = []migration{
 			`CREATE INDEX IF NOT EXISTS idx_hof_networth ON hall_of_fame(final_net_worth_usd DESC);`,
 			`CREATE INDEX IF NOT EXISTS idx_hof_scenario ON hall_of_fame(scenario_id, scenario_medal, verified_ironman);`,
 			`CREATE INDEX IF NOT EXISTS idx_hof_ironman ON hall_of_fame(verified_ironman, final_net_worth_usd DESC);`,
+		},
+	},
+	{
+		version: 4,
+		stmts: []string{
+			`ALTER TABLE command_log ADD COLUMN idempotency_key TEXT;`,
+			`ALTER TABLE command_log ADD COLUMN result_json TEXT NOT NULL DEFAULT '';`,
+			`CREATE UNIQUE INDEX IF NOT EXISTS idx_command_log_idempotency ON command_log(timeline_id, idempotency_key) WHERE idempotency_key IS NOT NULL AND idempotency_key != '';`,
 		},
 	},
 }

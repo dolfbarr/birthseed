@@ -387,6 +387,9 @@ func TestTimelineStoreSchemaV2ActorFilterAndV1Upgrade(t *testing.T) {
 		`ALTER TABLE timelines DROP COLUMN scenario_id;`,
 		`ALTER TABLE timelines DROP COLUMN quick_start_preset;`,
 		`ALTER TABLE timelines DROP COLUMN world_epoch_year;`,
+		`DROP INDEX IF EXISTS idx_command_log_idempotency;`,
+		`ALTER TABLE command_log DROP COLUMN idempotency_key;`,
+		`ALTER TABLE command_log DROP COLUMN result_json;`,
 		`DELETE FROM schema_meta WHERE version > 1;`,
 	} {
 		if _, err := rawDB.ExecContext(ctx, stmt); err != nil {

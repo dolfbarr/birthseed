@@ -365,7 +365,7 @@ func FindCapitalMarketsPoolID(ws *kernel.WorldState) kernel.EntityID {
 	poolIDs := ws.Entities.ByKind(kernel.KindPool)
 	for _, id := range poolIDs {
 		p := ws.Entities.Get(id)
-		if p != nil && p.Alive && p.DefID == "modern:pool:capital_markets" {
+		if p != nil && p.Alive && IsCanonicalPoolDefID(p.DefID, "capital_markets") {
 			return p.ID
 		}
 	}
@@ -390,7 +390,7 @@ func AnnualWrapperCapLocalWithCPI(ws *kernel.WorldState, cc CountryComponent, po
 	if pol.WrapperAnnualCapUSD <= 0 {
 		return 0
 	}
-	if cc.Currency == "" || cc.Currency == kernel.ReserveCurrency {
+	if cc.Currency == "" || cc.Currency == ws.ReserveCurrency() {
 		var redenom float64
 		if ws != nil && ws.RedenomFactor != nil {
 			redenom = ws.RedenomFactor[cc.Currency]

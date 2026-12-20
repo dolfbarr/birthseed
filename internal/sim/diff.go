@@ -205,7 +205,7 @@ func (e *Engine) replayStoredBranchToTick(
 	cmdIdx := 0
 	for eng.State.Clock.Tick < targetTick {
 		for cmdIdx < len(cmds) && cmds[cmdIdx].Tick <= eng.State.Clock.Tick {
-			if cmds[cmdIdx].Tick >= kfTick {
+			if cmds[cmdIdx].Tick >= kfTick && cmds[cmdIdx].Type != "advance" {
 				if _, err := eng.Apply(cmds[cmdIdx]); err != nil {
 					return nil, fmt.Errorf("replay cmd seq %d (%s): %w", cmds[cmdIdx].SeqNo, cmds[cmdIdx].Type, err)
 				}
@@ -222,8 +222,10 @@ func (e *Engine) replayStoredBranchToTick(
 	}
 	// Apply any remaining commands logged right at targetTick.
 	for cmdIdx < len(cmds) && cmds[cmdIdx].Tick == targetTick {
-		if _, err := eng.Apply(cmds[cmdIdx]); err != nil {
-			return nil, fmt.Errorf("replay cmd seq %d (%s): %w", cmds[cmdIdx].SeqNo, cmds[cmdIdx].Type, err)
+		if cmds[cmdIdx].Type != "advance" {
+			if _, err := eng.Apply(cmds[cmdIdx]); err != nil {
+				return nil, fmt.Errorf("replay cmd seq %d (%s): %w", cmds[cmdIdx].SeqNo, cmds[cmdIdx].Type, err)
+			}
 		}
 		cmdIdx++
 	}

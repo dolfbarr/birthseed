@@ -617,6 +617,9 @@ func (*System) settleOffshorePrivateBankYield(ctx *kernel.TickContext) error {
 	if capPoolID == 0 {
 		return nil
 	}
+	resCcy := ws.ReserveCurrency()
+	tpyF := ws.Clock.TicksPerYearFloat()
+	tpyI := kernel.Tick(ws.Clock.TicksPerYearInt())
 	var usdTreasuryID kernel.EntityID
 	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
 		cEnt := ws.Entities.Get(cid)
@@ -624,7 +627,7 @@ func (*System) settleOffshorePrivateBankYield(ctx *kernel.TickContext) error {
 			continue
 		}
 		if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); hasCC && cc.TreasuryID != 0 {
-			if cc.Currency == kernel.ReserveCurrency {
+			if cc.Currency == resCcy {
 				usdTreasuryID = cc.TreasuryID
 				break
 			}
@@ -648,21 +651,21 @@ func (*System) settleOffshorePrivateBankYield(ctx *kernel.TickContext) error {
 		pc := *pcPtr
 		agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, pid, nil, nil, &pc, nil)
 		annualRate := modern.OffshorePrivateBankYieldRate(pc.OffshoreJurisdiction, agg.WealthYieldBonusBps)
-		monthlyBps := int64(math.Round((annualRate / 12.0) * 100_000.0))
+		monthlyBps := int64(math.Round((annualRate / tpyF) * 100_000.0))
 		yieldUSD, mErr := kernel.MulDiv(pc.OffshoreBalanceUSD, monthlyBps, 100_000)
 		if mErr != nil || yieldUSD <= 0 {
 			continue
 		}
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, usdTreasuryID, capPoolID, kernel.ReserveCurrency, yieldUSD, "offshore:private_bank_yield", true); err != nil {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, usdTreasuryID, capPoolID, resCcy, yieldUSD, "offshore:private_bank_yield", true); err != nil {
 			return err
 		}
 		pc.OffshoreBalanceUSD += yieldUSD
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 			return err
 		}
-		if pid == ws.ActiveActorID && ws.Clock.Tick > 0 && ws.Clock.Tick%12 == 0 {
+		if pid == ws.ActiveActorID && ws.Clock.Tick > 0 && ws.Clock.Tick%tpyI == 0 {
 			ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.offshore_yield", map[string]kernel.ParamValue{
-				"Amount": kernel.MoneyValParam(yieldUSD, kernel.ReserveCurrency),
+				"Amount": kernel.MoneyValParam(yieldUSD, resCcy),
 			}), nil)
 		}
 	}

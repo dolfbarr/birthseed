@@ -1,0 +1,14 @@
+id: mod-starter
+manifest_version: 2
+version: "1.0.0"
+kind: mod
+name: "Birthseed Starter Mod"
+author: "Birthseed Community"
+license: "MIT"
+engine_compat: ">=2.0.0 <3.0.0"
+depends_on:
+  - id: modern-2026
+    version: ">=1.0.0"
+merge_policy:
+  allow_override:
+    - items

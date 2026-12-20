@@ -151,22 +151,7 @@ func pppScaleWithRedenom(city *CityComponent, cc *CountryComponent, usCPI, fx, r
 }
 
 func usCPIIndexFromState(ws *kernel.WorldState, comps *kernel.ComponentRegistry) float64 {
-	if ws == nil || ws.Entities == nil || comps == nil {
-		return 1.0
-	}
-	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
-		ent := ws.Entities.Get(cid)
-		if ent == nil || !ent.Alive {
-			continue
-		}
-		if cc, ok, _ := kernel.GetComponent[CountryComponent](ent, comps, CompCountry); ok && cc.ISO3 == "USA" {
-			if cc.CPIIndex > 0 && !math.IsNaN(cc.CPIIndex) && !math.IsInf(cc.CPIIndex, 0) {
-				return cc.CPIIndex
-			}
-			break
-		}
-	}
-	return 1.0
+	return ReserveAnchorCPIIndex(ws, comps, "USA")
 }
 
 func roundNonZeroAmount(raw float64) kernel.Amount {

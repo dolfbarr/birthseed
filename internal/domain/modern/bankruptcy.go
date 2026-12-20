@@ -207,12 +207,12 @@ func ExecuteDeepBankruptcy(
 	}
 	localCcy := resCC.Currency
 	if localCcy == "" {
-		localCcy = kernel.ReserveCurrency
+		localCcy = ws.ReserveCurrency()
 	}
 	hhPoolID := resCC.HouseholdPoolID
 	if capPoolID == 0 {
 		for _, pid := range ws.Entities.ByKind(kernel.KindPool) {
-			if pEnt := ws.Entities.Get(pid); pEnt != nil && pEnt.DefID == "modern:pool:capital_markets" {
+			if pEnt := ws.Entities.Get(pid); pEnt != nil && IsCanonicalPoolDefID(pEnt.DefID, "capital_markets") {
 				capPoolID = pid
 				break
 			}

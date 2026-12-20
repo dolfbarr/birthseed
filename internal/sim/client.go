@@ -167,9 +167,17 @@ func (c *InProcessClient) UnderlyingEngine() *Engine {
 	return c.Engine
 }
 
-// ResetWorld creates a fresh ModernEngine for seed and cadence while preserving presentation settings and run logger.
+// ResetWorld creates a fresh Engine for seed and cadence while preserving loaded pack bundle, presentation settings, and run logger.
 func (c *InProcessClient) ResetWorld(seed uint64, cadence kernel.TurnCadence) error {
-	nextEng, err := NewModernEngine(seed, cadence)
+	var (
+		nextEng *Engine
+		err     error
+	)
+	if prev := c.Engine; prev != nil && prev.Bundle != nil {
+		nextEng, err = NewEngineFromBundle(prev.Bundle.Clone(), seed, cadence)
+	} else {
+		nextEng, err = NewModernEngine(seed, cadence)
+	}
 	if err != nil {
 		return err
 	}

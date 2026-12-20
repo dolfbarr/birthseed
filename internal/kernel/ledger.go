@@ -52,17 +52,37 @@ type FXFlowState struct {
 // ResourceLedger enforces strict double-entry conservation with 128-bit FX math,
 // clearing-account swaps, atomic multi-currency settlement, and conservation-safe redenomination.
 type ResourceLedger struct {
-	Defs           map[ResourceID]ResourceDef         `json:"defs"`
-	Accounts       map[EntityID]map[ResourceID]Amount `json:"-"`
-	TotalMinted    map[ResourceID]Amount              `json:"total_minted"`
-	TotalBurned    map[ResourceID]Amount              `json:"total_burned"`
-	FXRates        map[ResourceID]float64             `json:"fx_rates"` // units of resource per 1.0 USD
-	FXFlows        map[ResourceID]*FXFlowState        `json:"fx_flows"`
-	FXPoolID       EntityID                           `json:"fx_pool_id"`
-	FXSpreadRevID  EntityID                           `json:"fx_spread_rev_id"`
-	RedenomRoundID EntityID                           `json:"redenom_round_id"`
-	Recent         []LedgerEntry                      `json:"recent,omitempty"`
-	MaxRecent      int                                `json:"max_recent"`
+	ReserveCurrency ResourceID                         `json:"reserve_currency,omitempty"`
+	Defs            map[ResourceID]ResourceDef         `json:"defs"`
+	Accounts        map[EntityID]map[ResourceID]Amount `json:"-"`
+	TotalMinted     map[ResourceID]Amount              `json:"total_minted"`
+	TotalBurned     map[ResourceID]Amount              `json:"total_burned"`
+	FXRates         map[ResourceID]float64             `json:"fx_rates"` // units of resource per 1.0 reserve unit
+	FXFlows         map[ResourceID]*FXFlowState        `json:"fx_flows"`
+	FXPoolID        EntityID                           `json:"fx_pool_id"`
+	FXSpreadRevID   EntityID                           `json:"fx_spread_rev_id"`
+	RedenomRoundID  EntityID                           `json:"redenom_round_id"`
+	Recent          []LedgerEntry                      `json:"recent,omitempty"`
+	MaxRecent       int                                `json:"max_recent"`
+}
+
+// Reserve returns the ledger's active reserve currency (defaulting to ReserveCurrency "usd").
+func (l *ResourceLedger) Reserve() ResourceID {
+	if l != nil && l.ReserveCurrency != "" {
+		return l.ReserveCurrency
+	}
+	return ReserveCurrency
+}
+
+// SetReserveCurrency configures a non-default reserve currency (e.g. "gbp", "credits") for custom era/scenario packs.
+func (l *ResourceLedger) SetReserveCurrency(ccy ResourceID) {
+	if l == nil {
+		return
+	}
+	l.ReserveCurrency = ccy
+	if ccy != "" {
+		l.FXRates[ccy] = 1.0
+	}
 }
 
 // NewResourceLedger constructs a conservation-enforcing ledger with explicit clearing entity IDs.
@@ -185,9 +205,9 @@ func (l *ResourceLedger) Transfer(tick Tick, from, to EntityID, r ResourceID, am
 	return nil
 }
 
-// ConvertToUSD estimates the USD reserve-currency value of amount in resource r using 128-bit math.
-func (l *ResourceLedger) ConvertToUSD(r ResourceID, amount Amount) (Amount, error) {
-	if r == ReserveCurrency || amount == 0 {
+// ConvertToReserve estimates the active reserve-currency value of amount in resource r using 128-bit math.
+func (l *ResourceLedger) ConvertToReserve(r ResourceID, amount Amount) (Amount, error) {
+	if r == l.Reserve() || amount == 0 {
 		return amount, nil
 	}
 	fx, ok := l.FXRates[r]
@@ -199,6 +219,12 @@ func (l *ResourceLedger) ConvertToUSD(r ResourceID, amount Amount) (Amount, erro
 		scaledFX = 1
 	}
 	return MulDiv(amount, fxRateScale, scaledFX)
+}
+
+// ConvertToUSD estimates the reserve-currency value of amount in resource r using 128-bit math.
+// Retained as a backward-compatible alias for ConvertToReserve.
+func (l *ResourceLedger) ConvertToUSD(r ResourceID, amount Amount) (Amount, error) {
+	return l.ConvertToReserve(r, amount)
 }
 
 // QuoteSwapFX computes the exact net output and spread fee for swapping fromAmt of fromCcy into toCcy,
@@ -449,8 +475,9 @@ func (l *ResourceLedger) orderedCurrencies(actor EntityID, contractCcy, residenc
 		order[nOrder] = residenceCcy
 		nOrder++
 	}
-	if !hasPref(ReserveCurrency) {
-		order[nOrder] = ReserveCurrency
+	resCcy := l.Reserve()
+	if !hasPref(resCcy) {
+		order[nOrder] = resCcy
 		nOrder++
 	}
 	acc, ok := l.Accounts[actor]
@@ -659,17 +686,18 @@ type accountJSON struct {
 }
 
 type ledgerJSON struct {
-	Defs           map[ResourceID]ResourceDef  `json:"defs"`
-	Accounts       []accountJSON               `json:"accounts"`
-	TotalMinted    map[ResourceID]Amount       `json:"total_minted"`
-	TotalBurned    map[ResourceID]Amount       `json:"total_burned"`
-	FXRates        map[ResourceID]float64      `json:"fx_rates"`
-	FXFlows        map[ResourceID]*FXFlowState `json:"fx_flows"`
-	FXPoolID       EntityID                    `json:"fx_pool_id"`
-	FXSpreadRevID  EntityID                    `json:"fx_spread_rev_id"`
-	RedenomRoundID EntityID                    `json:"redenom_round_id"`
-	Recent         []LedgerEntry               `json:"recent,omitempty"`
-	MaxRecent      int                         `json:"max_recent"`
+	ReserveCurrency ResourceID                  `json:"reserve_currency,omitempty"`
+	Defs            map[ResourceID]ResourceDef  `json:"defs"`
+	Accounts        []accountJSON               `json:"accounts"`
+	TotalMinted     map[ResourceID]Amount       `json:"total_minted"`
+	TotalBurned     map[ResourceID]Amount       `json:"total_burned"`
+	FXRates         map[ResourceID]float64      `json:"fx_rates"`
+	FXFlows         map[ResourceID]*FXFlowState `json:"fx_flows"`
+	FXPoolID        EntityID                    `json:"fx_pool_id"`
+	FXSpreadRevID   EntityID                    `json:"fx_spread_rev_id"`
+	RedenomRoundID  EntityID                    `json:"redenom_round_id"`
+	Recent          []LedgerEntry               `json:"recent,omitempty"`
+	MaxRecent       int                         `json:"max_recent"`
 }
 
 // MarshalJSON encodes ledger accounts in strict ascending EntityID order.
@@ -683,18 +711,24 @@ func (l *ResourceLedger) MarshalJSON() ([]byte, error) {
 	for _, id := range ids {
 		accs = append(accs, accountJSON{EntityID: id, Balances: l.Accounts[id]})
 	}
+	// Omit reserve_currency when default ("usd" or empty) to preserve byte-exact v1.0.0 snapshots.
+	resCcy := l.ReserveCurrency
+	if resCcy == ReserveCurrency {
+		resCcy = ""
+	}
 	return json.Marshal(ledgerJSON{
-		Defs:           l.Defs,
-		Accounts:       accs,
-		TotalMinted:    l.TotalMinted,
-		TotalBurned:    l.TotalBurned,
-		FXRates:        l.FXRates,
-		FXFlows:        l.FXFlows,
-		FXPoolID:       l.FXPoolID,
-		FXSpreadRevID:  l.FXSpreadRevID,
-		RedenomRoundID: l.RedenomRoundID,
-		Recent:         l.Recent,
-		MaxRecent:      l.MaxRecent,
+		ReserveCurrency: resCcy,
+		Defs:            l.Defs,
+		Accounts:        accs,
+		TotalMinted:     l.TotalMinted,
+		TotalBurned:     l.TotalBurned,
+		FXRates:         l.FXRates,
+		FXFlows:         l.FXFlows,
+		FXPoolID:        l.FXPoolID,
+		FXSpreadRevID:   l.FXSpreadRevID,
+		RedenomRoundID:  l.RedenomRoundID,
+		Recent:          l.Recent,
+		MaxRecent:       l.MaxRecent,
 	})
 }
 
@@ -704,6 +738,7 @@ func (l *ResourceLedger) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return fmt.Errorf("unmarshal resource ledger: %w", err)
 	}
+	l.ReserveCurrency = raw.ReserveCurrency
 	l.Defs = raw.Defs
 	if l.Defs == nil {
 		l.Defs = make(map[ResourceID]ResourceDef)

@@ -53,12 +53,19 @@ type TelemetryPoint struct {
 	Value    float64         `json:"value"`
 }
 
+// CommandLogMeta attaches optional RPC idempotency key and cached receipt JSON to a persisted command.
+type CommandLogMeta = storage.CommandLogMeta
+
+// IdempotencyRecord mirrors storage.IdempotencyRecord across the sim boundary.
+type IdempotencyRecord = storage.IdempotencyRecord
+
 // TurnBatch groups all append-only persistence records for a single turn transaction.
 type TurnBatch struct {
 	HeadTick     kernel.Tick
 	HeadSeq      uint64
 	HeadChronSeq uint64
 	Commands     []kernel.CommandEnvelope
+	CommandMeta  map[uint64]CommandLogMeta
 	NewChronicle []kernel.ChronicleEntry
 	Telemetry    []TelemetryPoint
 }
@@ -160,9 +167,40 @@ func (a *TimelineArchive) RecordTurn(ctx context.Context, timelineID string, bat
 		HeadSeq:      batch.HeadSeq,
 		HeadChronSeq: batch.HeadChronSeq,
 		Commands:     batch.Commands,
+		CommandMeta:  batch.CommandMeta,
 		NewChronicle: batch.NewChronicle,
 		Telemetry:    telemetry,
 	})
+}
+
+// LookupIdempotencyKey checks whether key was already committed on timelineID.
+func (a *TimelineArchive) LookupIdempotencyKey(ctx context.Context, timelineID, key string) (IdempotencyRecord, bool, error) {
+	if a == nil || a.store == nil {
+		return IdempotencyRecord{}, false, ErrTimelineArchiveNil
+	}
+	return a.store.LookupIdempotencyKey(ctx, timelineID, key)
+}
+
+// QueryChroniclePage returns cursor-paginated chronicle entries strictly older than beforeSeq.
+func (a *TimelineArchive) QueryChroniclePage(
+	ctx context.Context,
+	timelineID string,
+	actorID *kernel.EntityID,
+	beforeSeq uint64,
+	limit int,
+) ([]kernel.ChronicleEntry, bool, error) {
+	if a == nil || a.store == nil {
+		return nil, false, ErrTimelineArchiveNil
+	}
+	return a.store.QueryChroniclePage(ctx, timelineID, actorID, beforeSeq, limit)
+}
+
+// LoadCommandsAfter loads every command strictly after afterSeq along timelineID's lineage.
+func (a *TimelineArchive) LoadCommandsAfter(ctx context.Context, timelineID string, afterSeq uint64, expectedPackSimHash string) ([]kernel.CommandEnvelope, error) {
+	if a == nil || a.store == nil {
+		return nil, ErrTimelineArchiveNil
+	}
+	return a.store.LoadCommandsAfter(ctx, timelineID, afterSeq, expectedPackSimHash)
 }
 
 // ListTimelines returns all persisted timelines ordered by creation time ascending, then ID.

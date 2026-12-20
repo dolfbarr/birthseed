@@ -1,0 +1,1034 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+	"birthseed/internal/sim/wire"
+)
+
+// MaxRPCFrameBytes caps single incoming HTTP/WS/Stdio JSON-RPC payloads at 4 MiB.
+const MaxRPCFrameBytes = 4 << 20
+
+// Config configures a headless Birthseed JSON-RPC 2.0 server.
+type Config struct {
+	DataDir        string
+	PackConfig     sim.PackLoadConfig
+	Seed           uint64
+	Cadence        kernel.TurnCadence
+	AuthToken      string
+	AllowedOrigins []string
+	AllowRemote    bool
+	ListenAddr     string
+	DefaultLang    string
+	LaunchOptions  *sim.LaunchOptions
+}
+
+// Server hosts a deterministic Birthseed simulation over JSON-RPC 2.0 (Stdio, HTTP, WebSocket).
+type Server struct {
+	mu               sync.Mutex
+	cfg              Config
+	archive          *sim.TimelineArchive
+	engine           *sim.Engine
+	activeTimelineID string
+	headSeq          uint64
+	prefs            wire.SessionPrefsDTO
+
+	subMu  sync.Mutex
+	nextID int64
+	subs   map[int64]chan wire.RPCNotification
+}
+
+// New initializes a headless Birthseed server, loading packs and attaching optional SQLite persistence.
+func New(ctx context.Context, cfg Config) (*Server, error) {
+	if cfg.Seed == 0 {
+		cfg.Seed = 20260101
+	}
+	if cfg.Cadence <= 0 {
+		cfg.Cadence = kernel.CadenceQuarterly
+	}
+	lang := strings.TrimSpace(cfg.DefaultLang)
+	if lang == "" {
+		lang = "en"
+	}
+	launchOpts := sim.DefaultLaunchOptions()
+	if cfg.LaunchOptions != nil {
+		launchOpts = *cfg.LaunchOptions
+	}
+
+	eng, err := sim.NewPlayableEngineFromPackConfig(cfg.PackConfig, cfg.Seed, cfg.Cadence, launchOpts)
+	if err != nil {
+		return nil, fmt.Errorf("server init engine: %w", err)
+	}
+
+	var archive *sim.TimelineArchive
+	if strings.TrimSpace(cfg.DataDir) != "" {
+		archive, err = sim.OpenTimelineArchive(ctx, cfg.DataDir)
+		if err != nil {
+			return nil, fmt.Errorf("server open timeline archive: %w", err)
+		}
+	}
+
+	s := &Server{
+		cfg:              cfg,
+		archive:          archive,
+		engine:           eng,
+		activeTimelineID: "main",
+		headSeq:          0,
+		prefs: wire.SessionPrefsDTO{
+			Lang:            lang,
+			DisplayCurrency: eng.DisplayCurrency(),
+			Units:           eng.MeasurementUnits(),
+			Theme:           "obsidian",
+		},
+		subs: make(map[int64]chan wire.RPCNotification),
+	}
+
+	if archive != nil {
+		existing, listErr := archive.ListTimelines(ctx)
+		if listErr == nil && len(existing) > 0 {
+			// Select the most advanced matching persisted timeline by (HeadTick, HeadSeq, CreatedAt, ID).
+			latest := existing[0]
+			for _, m := range existing[1:] {
+				if m.HeadTick > latest.HeadTick ||
+					(m.HeadTick == latest.HeadTick && m.HeadSeq > latest.HeadSeq) ||
+					(m.HeadTick == latest.HeadTick && m.HeadSeq == latest.HeadSeq && m.CreatedAt > latest.CreatedAt) {
+					latest = m
+				}
+			}
+			if latest.PackSimHash == eng.Bundle.SimPackHash() {
+				if loadErr := s.loadTimelineLocked(ctx, latest.ID); loadErr == nil {
+					return s, nil
+				}
+			}
+			s.activeTimelineID = fmt.Sprintf("tl-%d", time.Now().UTC().UnixNano())
+		}
+		if err := s.persistInitialTimelineLocked(ctx, s.activeTimelineID, "Main", launchOpts); err != nil {
+			_ = archive.Close()
+			return nil, err
+		}
+	}
+
+	return s, nil
+}
+
+// Engine returns the active engine reference for tests or embedded HTTP/UI wiring.
+func (s *Server) Engine() *sim.Engine {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.engine
+}
+
+// Close flushes a final keyframe and closes the persistent archive cleanly.
+func (s *Server) Close() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.archive == nil {
+		return nil
+	}
+	if s.engine != nil && s.activeTimelineID != "" {
+		if snap, err := s.engine.EncodeSnapshot(); err == nil {
+			_ = s.archive.SaveKeyframeSync(context.Background(), s.activeTimelineID, s.engine.State.Clock.Tick, s.headSeq, snap)
+		}
+	}
+	return s.archive.Close()
+}
+
+// Subscribe registers a channel receiving server-pushed JSON-RPC notifications (e.g. sim.tick_delta).
+func (s *Server) Subscribe() (int64, <-chan wire.RPCNotification) {
+	s.subMu.Lock()
+	defer s.subMu.Unlock()
+	s.nextID++
+	id := s.nextID
+	ch := make(chan wire.RPCNotification, 32)
+	s.subs[id] = ch
+	return id, ch
+}
+
+// Unsubscribe removes a previously registered notification subscriber.
+func (s *Server) Unsubscribe(id int64) {
+	s.subMu.Lock()
+	defer s.subMu.Unlock()
+	if ch, ok := s.subs[id]; ok {
+		delete(s.subs, id)
+		close(ch)
+	}
+}
+
+func (s *Server) broadcast(n wire.RPCNotification) {
+	s.subMu.Lock()
+	defer s.subMu.Unlock()
+	for _, ch := range s.subs {
+		select {
+		case ch <- n:
+		default:
+		}
+	}
+}
+
+func (s *Server) persistInitialTimelineLocked(ctx context.Context, id, name string, opts sim.LaunchOptions) error {
+	if s.archive == nil {
+		return nil
+	}
+	snap, err := s.engine.EncodeSnapshot()
+	if err != nil {
+		return fmt.Errorf("encode initial snapshot: %w", err)
+	}
+	meta := sim.TimelineMeta{
+		ID:               id,
+		Name:             name,
+		Seed:             s.engine.State.Seed,
+		PackSimHash:      s.engine.Bundle.SimPackHash(),
+		Packs:            s.engine.Bundle.Order,
+		HeadTick:         s.engine.State.Clock.Tick,
+		HeadSeq:          s.headSeq,
+		HeadChronSeq:     s.engine.State.ChronSeqCounter,
+		CreatedAt:        time.Now().UTC().Unix(),
+		IsIronman:        s.engine.State.IronmanMode,
+		ScenarioID:       opts.ScenarioID,
+		QuickStartPreset: opts.QuickStartPreset,
+		WorldEpochYear:   s.engine.State.Clock.Calendar.StartYear,
+	}
+	if err := s.archive.CreateTimeline(ctx, meta, snap); err != nil {
+		return err
+	}
+	s.engine.AttachTimelineArchive(s.archive, id)
+	return nil
+}
+
+func (s *Server) loadTimelineLocked(ctx context.Context, timelineID string) error {
+	if s.archive == nil {
+		return fmt.Errorf("timeline archive not configured")
+	}
+	meta, err := s.archive.GetTimeline(ctx, timelineID)
+	if err != nil {
+		return err
+	}
+	raw, kfTick, kfSeq, err := s.archive.LoadNearestKeyframe(ctx, timelineID, meta.HeadTick)
+	if err != nil {
+		return err
+	}
+	fresh, err := sim.NewEngineFromBundle(s.engine.Bundle.Clone(), meta.Seed, s.cfg.Cadence)
+	if err != nil {
+		return err
+	}
+	if _, err := fresh.LoadSnapshot(raw); err != nil {
+		return err
+	}
+	cmds, err := s.archive.LoadCommandsAfter(ctx, timelineID, kfSeq, fresh.Bundle.SimPackHash())
+	if err != nil {
+		return err
+	}
+	cmdIdx := 0
+	for fresh.State.Clock.Tick < meta.HeadTick {
+		for cmdIdx < len(cmds) && cmds[cmdIdx].Tick <= fresh.State.Clock.Tick {
+			if cmds[cmdIdx].Tick >= kfTick && cmds[cmdIdx].Type != "advance" {
+				if _, err := fresh.Apply(cmds[cmdIdx]); err != nil {
+					return fmt.Errorf("replay seq %d: %w", cmds[cmdIdx].SeqNo, err)
+				}
+			}
+			cmdIdx++
+		}
+		if len(fresh.State.PendingInterrupts) > 0 {
+			break
+		}
+		if _, err := fresh.StepOneTick(); err != nil {
+			return fmt.Errorf("replay step tick %d: %w", fresh.State.Clock.Tick, err)
+		}
+	}
+	for cmdIdx < len(cmds) && cmds[cmdIdx].Tick == meta.HeadTick {
+		if cmds[cmdIdx].Type != "advance" {
+			if _, err := fresh.Apply(cmds[cmdIdx]); err != nil {
+				return fmt.Errorf("replay tail seq %d: %w", cmds[cmdIdx].SeqNo, err)
+			}
+		}
+		cmdIdx++
+	}
+	fresh.SetDisplayCurrency(s.prefs.DisplayCurrency)
+	fresh.SetMeasurementUnits(s.prefs.Units)
+	fresh.AttachTimelineArchive(s.archive, timelineID)
+	s.engine = fresh
+	s.activeTimelineID = timelineID
+	s.headSeq = meta.HeadSeq
+	return nil
+}
+
+// HandleRawJSON decodes a single JSON-RPC 2.0 request payload and returns its serialized JSON-RPC 2.0 response.
+func (s *Server) HandleRawJSON(ctx context.Context, raw []byte) []byte {
+	var req wire.RPCRequest
+	if err := json.Unmarshal(raw, &req); err != nil {
+		resp := rpcErrResp(json.RawMessage("null"), wire.CodeParseError, "invalid JSON-RPC payload: "+err.Error())
+		out, _ := json.Marshal(resp)
+		return out
+	}
+	if req.JSONRPC != "" && req.JSONRPC != "2.0" {
+		resp := rpcErrResp(req.ID, wire.CodeInvalidRequest, "jsonrpc version must be 2.0")
+		out, _ := json.Marshal(resp)
+		return out
+	}
+	if strings.TrimSpace(req.Method) == "" {
+		resp := rpcErrResp(req.ID, wire.CodeInvalidRequest, "missing method")
+		out, _ := json.Marshal(resp)
+		return out
+	}
+	resp := s.Dispatch(ctx, req)
+	out, _ := json.Marshal(resp)
+	return out
+}
+
+// Dispatch executes one parsed JSON-RPC 2.0 request atomically under the server lock.
+func (s *Server) Dispatch(ctx context.Context, req wire.RPCRequest) wire.RPCResponse {
+	id := req.ID
+	if len(id) == 0 {
+		id = json.RawMessage("null")
+	}
+	s.mu.Lock()
+	var (
+		res    any
+		rpcErr *wire.RPCError
+		notify *wire.RPCNotification
+	)
+	res, rpcErr, notify = s.dispatchLocked(ctx, req.Method, req.Params)
+	s.mu.Unlock()
+
+	if notify != nil {
+		s.broadcast(*notify)
+	}
+	if rpcErr != nil {
+		return wire.RPCResponse{JSONRPC: "2.0", ID: id, Error: rpcErr}
+	}
+	return wire.RPCResponse{JSONRPC: "2.0", ID: id, Result: res}
+}
+
+func (s *Server) dispatchLocked(ctx context.Context, method string, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	switch method {
+	case "session.hello":
+		return s.handleHelloLocked(), nil, nil
+	case "session.set_prefs":
+		return s.handleSetPrefsLocked(params)
+	case "locale.catalog":
+		var req struct {
+			Lang string `json:"lang"`
+		}
+		if len(params) > 0 {
+			_ = json.Unmarshal(params, &req)
+		}
+		lang := s.effectiveLangLocked(req.Lang)
+		return s.engine.LocaleCatalogWithMorphology(lang), nil, nil
+	case "commands.catalog":
+		return s.engine.WireCommandCatalog(), nil, nil
+	case "timeline.list":
+		return s.handleTimelineListLocked(ctx)
+	case "timeline.create":
+		return s.handleTimelineCreateLocked(ctx, params)
+	case "timeline.load":
+		return s.handleTimelineLoadLocked(ctx, params)
+	case "timeline.fork":
+		return s.handleTimelineForkLocked(ctx, params)
+	case "timeline.diff":
+		return s.handleTimelineDiffLocked(ctx, params)
+	case "timeline.export_snapshot":
+		raw, err := s.engine.EncodeSnapshot()
+		if err != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: err.Error()}, nil
+		}
+		return map[string]any{"timeline_id": s.activeTimelineID, "snapshot": json.RawMessage(raw)}, nil, nil
+	case "sim.preview":
+		return s.handleSimPreviewLocked(params)
+	case "sim.apply":
+		return s.handleSimApplyLocked(ctx, params)
+	case "sim.advance":
+		return s.handleSimAdvanceLocked(ctx, params)
+	case "sim.resync":
+		return s.handleSimResyncLocked(ctx, params)
+	case "query.overview":
+		return s.engine.WireOverview(s.langFromParamsLocked(params), s.activeTimelineID), nil, nil
+	case "query.vital_status":
+		return s.engine.WireVitalStatus(s.langFromParamsLocked(params)), nil, nil
+	case "query.portfolio":
+		return s.engine.WirePortfolio(s.langFromParamsLocked(params)), nil, nil
+	case "query.markets":
+		var req struct {
+			Lang   string `json:"lang"`
+			Offset int    `json:"offset"`
+			Limit  int    `json:"limit"`
+		}
+		if len(params) > 0 {
+			_ = json.Unmarshal(params, &req)
+		}
+		if req.Limit <= 0 {
+			req.Limit = 100
+		}
+		return s.engine.WireMarkets(s.effectiveLangLocked(req.Lang), req.Offset, req.Limit), nil, nil
+	case "query.world_map":
+		return s.engine.WireWorldCountries(s.langFromParamsLocked(params)), nil, nil
+	case "query.social":
+		return s.engine.WireSocialContacts(s.langFromParamsLocked(params)), nil, nil
+	case "query.ledger":
+		return s.engine.WireLedgerBalances(), nil, nil
+	case "query.scenarios":
+		return s.engine.WireScenarios(s.langFromParamsLocked(params)), nil, nil
+	case "query.interrupts":
+		return s.engine.WireInterrupts(s.langFromParamsLocked(params)), nil, nil
+	case "query.opportunities":
+		return s.engine.WireOpportunities(s.langFromParamsLocked(params)), nil, nil
+	case "query.chronicle":
+		return s.handleQueryChronicleLocked(ctx, params)
+	case "query.workstation_bundle":
+		timelines := s.listTimelinesWireLocked(ctx)
+		return s.engine.WireWorkstationBundle(s.langFromParamsLocked(params), s.activeTimelineID, timelines), nil, nil
+	case "query.biography", "export.biography":
+		var req wire.ExportBiographyRequestDTO
+		if len(params) > 0 {
+			if err := json.Unmarshal(params, &req); err != nil {
+				return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+			}
+		}
+		req.Lang = s.effectiveLangLocked(req.Lang)
+		res, err := s.engine.WireExportBiography(req)
+		if err != nil {
+			return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+		}
+		return res, nil, nil
+	default:
+		if strings.HasPrefix(method, "query.") {
+			res, err := s.engine.WireQueryGenericView(s.langFromParamsLocked(params), method, params)
+			if err != nil {
+				return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+			}
+			return res, nil, nil
+		}
+		return nil, &wire.RPCError{Code: wire.CodeMethodNotFound, Message: "unknown method: " + method}, nil
+	}
+}
+
+func (s *Server) effectiveLangLocked(reqLang string) string {
+	if strings.TrimSpace(reqLang) != "" {
+		return strings.TrimSpace(reqLang)
+	}
+	if s.prefs.Lang != "" {
+		return s.prefs.Lang
+	}
+	return "en"
+}
+
+func (s *Server) langFromParamsLocked(params json.RawMessage) string {
+	var p struct {
+		Lang string `json:"lang"`
+	}
+	if len(params) > 0 {
+		_ = json.Unmarshal(params, &p)
+	}
+	return s.effectiveLangLocked(p.Lang)
+}
+
+func (s *Server) handleHelloLocked() wire.SessionHelloDTO {
+	return wire.SessionHelloDTO{
+		WireVersion:      wire.WireVersion,
+		SimVersion:       sim.SimVersion,
+		PackOrder:        s.engine.Bundle.Order,
+		PackSimHash:      s.engine.Bundle.SimPackHash(),
+		LocaleHash:       s.engine.Bundle.LocaleHash(),
+		Languages:        s.engine.Bundle.Languages(),
+		ReserveCurrency:  s.engine.State.ReserveCurrency(),
+		ActiveTimelineID: s.activeTimelineID,
+		HeadSeq:          s.headSeq,
+		HeadTick:         s.engine.State.Clock.Tick,
+		Prefs:            s.prefs,
+		Capabilities:     []string{"ws", "http", "stdio", "idempotency", "expected_seq", "push_tick_delta", "mod_packs"},
+	}
+}
+
+func (s *Server) handleSetPrefsLocked(params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	var req wire.SessionPrefsDTO
+	if err := json.Unmarshal(params, &req); err != nil {
+		return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+	}
+	if strings.TrimSpace(req.Lang) != "" {
+		s.prefs.Lang = strings.TrimSpace(req.Lang)
+	}
+	if strings.TrimSpace(req.DisplayCurrency) != "" {
+		s.engine.SetDisplayCurrency(req.DisplayCurrency)
+		s.prefs.DisplayCurrency = s.engine.DisplayCurrency()
+	}
+	if strings.TrimSpace(req.Units) != "" {
+		s.engine.SetMeasurementUnits(req.Units)
+		s.prefs.Units = s.engine.MeasurementUnits()
+	}
+	if strings.TrimSpace(req.Theme) != "" {
+		s.prefs.Theme = strings.TrimSpace(req.Theme)
+	}
+	return s.prefs, nil, nil
+}
+
+func (s *Server) listTimelinesWireLocked(ctx context.Context) []wire.TimelineMetaDTO {
+	if s.archive == nil {
+		return []wire.TimelineMetaDTO{{
+			ID:             s.activeTimelineID,
+			Name:           "Main",
+			Seed:           strconv.FormatUint(s.engine.State.Seed, 10),
+			PackSimHash:    s.engine.Bundle.SimPackHash(),
+			Packs:          s.engine.Bundle.Order,
+			HeadTick:       s.engine.State.Clock.Tick,
+			HeadSeq:        s.headSeq,
+			IsIronman:      s.engine.State.IronmanMode,
+			WorldEpochYear: s.engine.State.Clock.Calendar.StartYear,
+		}}
+	}
+	metas, err := s.archive.ListTimelines(ctx)
+	if err != nil {
+		return nil
+	}
+	out := make([]wire.TimelineMetaDTO, 0, len(metas))
+	for _, m := range metas {
+		out = append(out, wire.TimelineMetaDTO{
+			ID:               m.ID,
+			Name:             m.Name,
+			ParentID:         m.ParentID,
+			ForkTick:         m.ForkTick,
+			ForkSeq:          m.ForkSeq,
+			Seed:             strconv.FormatUint(m.Seed, 10),
+			PackSimHash:      m.PackSimHash,
+			Packs:            m.Packs,
+			HeadTick:         m.HeadTick,
+			HeadSeq:          m.HeadSeq,
+			CreatedAt:        m.CreatedAt,
+			IsIronman:        m.IsIronman,
+			ScenarioID:       m.ScenarioID,
+			QuickStartPreset: m.QuickStartPreset,
+			WorldEpochYear:   m.WorldEpochYear,
+		})
+	}
+	return out
+}
+
+func (s *Server) handleTimelineListLocked(ctx context.Context) (any, *wire.RPCError, *wire.RPCNotification) {
+	return map[string]any{
+		"active_timeline_id": s.activeTimelineID,
+		"timelines":          s.listTimelinesWireLocked(ctx),
+	}, nil, nil
+}
+
+func (s *Server) handleTimelineCreateLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	var req wire.TimelineCreateRequestDTO
+	if len(params) > 0 {
+		if err := json.Unmarshal(params, &req); err != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+		}
+	}
+	launchOpts, err := sim.ParseLaunchOptionsDTO(req.Launch)
+	if err != nil {
+		return nil, &wire.RPCError{Code: wire.CodeInvalidInput, Message: err.Error()}, nil
+	}
+	seed := s.cfg.Seed + uint64(time.Now().UTC().UnixNano()&0xffff) // #nosec G115 -- bounded non-negative bitmask
+	if strings.TrimSpace(req.Seed) != "" {
+		v, pErr := strconv.ParseUint(strings.TrimSpace(req.Seed), 10, 64)
+		if pErr != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidInput, Message: "invalid seed: " + pErr.Error()}, nil
+		}
+		seed = v
+	}
+	cadence := s.cfg.Cadence
+	if strings.TrimSpace(req.Cadence) != "" {
+		c, cErr := kernel.ParseCadenceForCalendar(req.Cadence, s.engine.Bundle.Calendar)
+		if cErr != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidInput, Message: cErr.Error()}, nil
+		}
+		cadence = c
+	}
+	eng, err := sim.NewPlayableEngineFromBundle(s.engine.Bundle.Clone(), seed, cadence, launchOpts)
+	if err != nil {
+		return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: err.Error()}, nil
+	}
+	eng.SetDisplayCurrency(s.prefs.DisplayCurrency)
+	eng.SetMeasurementUnits(s.prefs.Units)
+
+	tlID := strings.TrimSpace(req.ID)
+	if tlID == "" {
+		tlID = fmt.Sprintf("tl-%d", time.Now().UTC().UnixNano())
+	}
+	tlName := strings.TrimSpace(req.Name)
+	if tlName == "" {
+		tlName = tlID
+	}
+
+	s.engine = eng
+	s.activeTimelineID = tlID
+	s.headSeq = 0
+	if err := s.persistInitialTimelineLocked(ctx, tlID, tlName, launchOpts); err != nil {
+		return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: err.Error()}, nil
+	}
+	return s.handleSimResyncLocked(ctx, nil)
+}
+
+func (s *Server) handleTimelineLoadLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	var req struct {
+		TimelineID string `json:"timeline_id"`
+	}
+	if err := json.Unmarshal(params, &req); err != nil || strings.TrimSpace(req.TimelineID) == "" {
+		return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: "timeline_id is required"}, nil
+	}
+	if err := s.loadTimelineLocked(ctx, strings.TrimSpace(req.TimelineID)); err != nil {
+		return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+	}
+	return s.handleSimResyncLocked(ctx, nil)
+}
+
+func (s *Server) handleTimelineForkLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	if s.archive == nil {
+		return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: "timeline archive not configured"}, nil
+	}
+	if s.engine.IsIronman() {
+		return nil, &wire.RPCError{Code: wire.CodeIronmanForbidden, Message: "cannot fork an ironman timeline"}, nil
+	}
+	var req wire.TimelineForkRequestDTO
+	if len(params) > 0 {
+		if err := json.Unmarshal(params, &req); err != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+		}
+	}
+	parentID := strings.TrimSpace(req.ParentID)
+	if parentID == "" {
+		parentID = s.activeTimelineID
+	}
+	childID := strings.TrimSpace(req.ChildID)
+	if childID == "" {
+		childID = fmt.Sprintf("fork-%d", time.Now().UTC().UnixNano())
+	}
+	childName := strings.TrimSpace(req.Name)
+	if childName == "" {
+		childName = childID
+	}
+	snap, err := s.engine.EncodeSnapshot()
+	if err != nil {
+		return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: err.Error()}, nil
+	}
+	meta, err := s.archive.ForkTimeline(
+		ctx, parentID, childID, childName,
+		s.engine.State.Clock.Tick, s.headSeq, s.engine.State.ChronSeqCounter, snap,
+	)
+	if err != nil {
+		return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+	}
+	s.activeTimelineID = childID
+	s.engine.AttachTimelineArchive(s.archive, childID)
+	return wire.TimelineMetaDTO{
+		ID:               meta.ID,
+		Name:             meta.Name,
+		ParentID:         meta.ParentID,
+		ForkTick:         meta.ForkTick,
+		ForkSeq:          meta.ForkSeq,
+		Seed:             strconv.FormatUint(meta.Seed, 10),
+		PackSimHash:      meta.PackSimHash,
+		Packs:            meta.Packs,
+		HeadTick:         meta.HeadTick,
+		HeadSeq:          meta.HeadSeq,
+		CreatedAt:        meta.CreatedAt,
+		IsIronman:        meta.IsIronman,
+		ScenarioID:       meta.ScenarioID,
+		QuickStartPreset: meta.QuickStartPreset,
+		WorldEpochYear:   meta.WorldEpochYear,
+	}, nil, nil
+}
+
+func (s *Server) handleTimelineDiffLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	if s.archive == nil {
+		return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: "timeline archive not configured"}, nil
+	}
+	var req struct {
+		BranchAID   string `json:"branch_a_id"`
+		BranchBID   string `json:"branch_b_id"`
+		LatestHeads bool   `json:"latest_heads"`
+		Lang        string `json:"lang"`
+	}
+	if err := json.Unmarshal(params, &req); err != nil || req.BranchAID == "" || req.BranchBID == "" {
+		return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: "branch_a_id and branch_b_id are required"}, nil
+	}
+	diff, err := s.engine.DiffStoredTimelineArchives(ctx, s.archive, s.effectiveLangLocked(req.Lang), req.BranchAID, req.BranchBID, req.LatestHeads)
+	if err != nil {
+		return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+	}
+	metrics := make([]wire.TimelineMetricDiffDTO, 0, len(diff.ActorMetrics))
+	for _, m := range diff.ActorMetrics {
+		metrics = append(metrics, wire.TimelineMetricDiffDTO{
+			Metric:  m.Key,
+			DeltaBA: m.DeltaRaw,
+		})
+	}
+	out := wire.TimelineDiffWireDTO{
+		BranchAID:  req.BranchAID,
+		BranchBID:  req.BranchBID,
+		LCABranch:  diff.LCABranchID,
+		LCATick:    diff.LCAForkTick,
+		CommonTick: diff.CommonTick,
+		Metrics:    metrics,
+	}
+	return out, nil, nil
+}
+
+func (s *Server) handleSimPreviewLocked(params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	var req struct {
+		Lang    string          `json:"lang"`
+		Type    string          `json:"type"`
+		Payload json.RawMessage `json:"payload"`
+	}
+	if err := json.Unmarshal(params, &req); err != nil || strings.TrimSpace(req.Type) == "" {
+		return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: "type is required"}, nil
+	}
+	env := kernel.CommandEnvelope{
+		TimelineID: s.activeTimelineID,
+		Tick:       s.engine.State.Clock.Tick,
+		Type:       strings.TrimSpace(req.Type),
+		Payload:    req.Payload,
+	}
+	return s.engine.Preview(s.effectiveLangLocked(req.Lang), env), nil, nil
+}
+
+func (s *Server) handleSimApplyLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	var req wire.CommandEnvelopeDTO
+	if err := json.Unmarshal(params, &req); err != nil || strings.TrimSpace(req.Type) == "" {
+		return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: "valid command envelope with type is required"}, nil
+	}
+	tlID := s.activeTimelineID
+	if strings.TrimSpace(req.TimelineID) != "" && strings.TrimSpace(req.TimelineID) != tlID {
+		return nil, &wire.RPCError{Code: wire.CodeConflict, Message: "timeline_id does not match active timeline"}, nil
+	}
+	// 1. Idempotency deduplication before sequence check.
+	if s.archive != nil && strings.TrimSpace(req.IdempotencyKey) != "" {
+		rec, found, err := s.archive.LookupIdempotencyKey(ctx, tlID, req.IdempotencyKey)
+		if err != nil {
+			return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: err.Error()}, nil
+		}
+		if found && len(rec.ResultJSON) > 0 {
+			var cached wire.CommandReceiptDTO
+			if uErr := json.Unmarshal(rec.ResultJSON, &cached); uErr == nil {
+				cached.Deduplicated = true
+				return cached, nil, nil
+			}
+		}
+	}
+	// 2. Optimistic concurrency check (ExpectedSeq).
+	if req.ExpectedSeq != nil && *req.ExpectedSeq != s.headSeq {
+		return nil, &wire.RPCError{
+			Code:    wire.CodeSeqMismatch,
+			Message: fmt.Sprintf("expected_seq %d != head_seq %d", *req.ExpectedSeq, s.headSeq),
+		}, nil
+	}
+
+	// Capture rollback snapshot before mutation when persistence is active.
+	var rollbackSnap []byte
+	if s.archive != nil {
+		var sErr error
+		rollbackSnap, sErr = s.engine.EncodeSnapshot()
+		if sErr != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: sErr.Error()}, nil
+		}
+	}
+
+	prevChronLen := len(s.engine.State.Chronicle)
+	nextSeq := s.headSeq + 1
+	env := kernel.CommandEnvelope{
+		TimelineID: tlID,
+		SeqNo:      nextSeq,
+		Tick:       s.engine.State.Clock.Tick,
+		Type:       strings.TrimSpace(req.Type),
+		Payload:    req.Payload,
+	}
+	lang := s.prefs.Lang
+	_, err := s.engine.Apply(env)
+	if err != nil {
+		var blk *sim.ActionBlockedError
+		if errors.As(err, &blk) {
+			return nil, &wire.RPCError{
+				Code:    wire.CodeSimBlocked,
+				Message: s.engine.RenderTextRef(lang, kernel.NewTextRef(string(blk.Code), nil)),
+			}, nil
+		}
+		return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+	}
+
+	var newChron []kernel.ChronicleEntry
+	if len(s.engine.State.Chronicle) > prevChronLen {
+		newChron = s.engine.State.Chronicle[prevChronLen:]
+	}
+	noticeText := s.engine.ConsumeNotice(lang)
+	var notice *wire.LocalizedText
+	if noticeText != "" {
+		notice = &wire.LocalizedText{Key: "notice", Text: noticeText}
+	}
+	receipt := wire.CommandReceiptDTO{
+		TimelineID:  tlID,
+		Applied:     true,
+		NewSeq:      nextSeq,
+		Tick:        s.engine.State.Clock.Tick,
+		Date:        s.engine.State.Clock.FormatLang(s.engine.State.Clock.Tick, lang),
+		CommandType: env.Type,
+		Notice:      notice,
+	}
+	if intrs := s.engine.WireInterrupts(lang); len(intrs) > 0 {
+		head := intrs[0]
+		receipt.HeadInterrupt = &head
+	}
+
+	if s.archive != nil {
+		receiptRaw, _ := json.Marshal(receipt)
+		batch := sim.TurnBatch{
+			HeadTick:     s.engine.State.Clock.Tick,
+			HeadSeq:      nextSeq,
+			HeadChronSeq: s.engine.State.ChronSeqCounter,
+			Commands:     []kernel.CommandEnvelope{env},
+			CommandMeta: map[uint64]sim.CommandLogMeta{
+				nextSeq: {
+					IdempotencyKey: strings.TrimSpace(req.IdempotencyKey),
+					ResultJSON:     receiptRaw,
+				},
+			},
+			NewChronicle: newChron,
+		}
+		if pErr := s.archive.RecordTurn(ctx, tlID, batch); pErr != nil {
+			// Roll back in-memory engine state so memory never diverges from SQLite!
+			_, _ = s.engine.LoadSnapshot(rollbackSnap)
+			return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: pErr.Error()}, nil
+		}
+	}
+	s.headSeq = nextSeq
+	return receipt, nil, nil
+}
+
+func (s *Server) handleSimAdvanceLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	var req wire.AdvanceRequestDTO
+	if len(params) > 0 {
+		if err := json.Unmarshal(params, &req); err != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+		}
+	}
+	tlID := s.activeTimelineID
+	if strings.TrimSpace(req.TimelineID) != "" && strings.TrimSpace(req.TimelineID) != tlID {
+		return nil, &wire.RPCError{Code: wire.CodeConflict, Message: "timeline_id does not match active timeline"}, nil
+	}
+	if s.archive != nil && strings.TrimSpace(req.IdempotencyKey) != "" {
+		rec, found, err := s.archive.LookupIdempotencyKey(ctx, tlID, req.IdempotencyKey)
+		if err != nil {
+			return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: err.Error()}, nil
+		}
+		if found && len(rec.ResultJSON) > 0 {
+			var cached wire.TickDeltaDTO
+			if uErr := json.Unmarshal(rec.ResultJSON, &cached); uErr == nil {
+				return cached, nil, nil
+			}
+		}
+	}
+	if req.ExpectedSeq != nil && *req.ExpectedSeq != s.headSeq {
+		return nil, &wire.RPCError{
+			Code:    wire.CodeSeqMismatch,
+			Message: fmt.Sprintf("expected_seq %d != head_seq %d", *req.ExpectedSeq, s.headSeq),
+		}, nil
+	}
+
+	var rollbackSnap []byte
+	if s.archive != nil {
+		var sErr error
+		rollbackSnap, sErr = s.engine.EncodeSnapshot()
+		if sErr != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: sErr.Error()}, nil
+		}
+	}
+
+	ticks := req.Ticks
+	if ticks <= 0 && strings.TrimSpace(req.Cadence) != "" {
+		cad, cErr := kernel.ParseCadenceForCalendar(req.Cadence, s.engine.Bundle.Calendar)
+		if cErr != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidInput, Message: cErr.Error()}, nil
+		}
+		ticks = int64(cad)
+	}
+	if ticks <= 0 {
+		ticks = int64(s.engine.State.Clock.Cadence)
+	}
+	if ticks <= 0 {
+		ticks = 1
+	}
+
+	fromSeq := s.headSeq
+	adv, err := s.engine.Advance(ticks)
+	if err != nil {
+		return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+	}
+
+	lang := s.prefs.Lang
+	nextSeq := s.headSeq + 1
+	hud := s.engine.QueryHUD(lang, tlID)
+	chronTexts := make([]wire.LocalizedText, 0, len(adv.NewChronicle))
+	for _, c := range adv.NewChronicle {
+		chronTexts = append(chronTexts, wire.LocalizedText{
+			Key:  c.Text.Key,
+			Text: s.engine.RenderTextRef(lang, c.Text),
+		})
+	}
+	cashLocal := s.engine.WireMoney(hud.CashLocal, hud.CashCurrency)
+	delta := wire.TickDeltaDTO{
+		WireVersion:         wire.WireVersion,
+		TimelineID:          tlID,
+		ActiveActorID:       wire.NewEntityIDStr(s.engine.State.ActiveActorID),
+		FromSeq:             fromSeq,
+		ToSeq:               nextSeq,
+		Tick:                s.engine.State.Clock.Tick,
+		Date:                s.engine.State.Clock.FormatLang(s.engine.State.Clock.Tick, lang),
+		TicksExecuted:       adv.TicksExecuted,
+		PausedByInterrupt:   adv.PausedByInterrupt,
+		PausedByMilestone:   adv.PausedByMilestone,
+		PausedReason:        adv.PausedReason,
+		AutopilotPausedNote: s.engine.RenderAutopilotPausedNote(lang, adv.AutopilotPausedReasonKey),
+		PendingInterrupts:   len(s.engine.State.PendingInterrupts),
+		OpportunitiesCount:  len(s.engine.State.Opportunities),
+		NewChronicle:        chronTexts,
+		NetWorthUSD:         s.engine.WireMoney(hud.NetWorthUSD, s.engine.State.ReserveCurrency()),
+		CashLocal:           &cashLocal,
+		AgeYears:            hud.AgeYears,
+		Alive:               hud.Alive,
+		Health:              hud.Health,
+		Stress:              hud.Stress,
+	}
+	if intrs := s.engine.WireInterrupts(lang); len(intrs) > 0 {
+		head := intrs[0]
+		delta.HeadInterrupt = &head
+	}
+
+	if s.archive != nil {
+		deltaRaw, _ := json.Marshal(delta)
+		advPayload, _ := json.Marshal(map[string]any{"ticks": adv.TicksExecuted})
+		env := kernel.CommandEnvelope{
+			TimelineID: tlID,
+			SeqNo:      nextSeq,
+			Tick:       s.engine.State.Clock.Tick,
+			Type:       "advance",
+			Payload:    advPayload,
+		}
+		batch := sim.TurnBatch{
+			HeadTick:     s.engine.State.Clock.Tick,
+			HeadSeq:      nextSeq,
+			HeadChronSeq: s.engine.State.ChronSeqCounter,
+			Commands:     []kernel.CommandEnvelope{env},
+			CommandMeta: map[uint64]sim.CommandLogMeta{
+				nextSeq: {
+					IdempotencyKey: strings.TrimSpace(req.IdempotencyKey),
+					ResultJSON:     deltaRaw,
+				},
+			},
+			NewChronicle: adv.NewChronicle,
+		}
+		if pErr := s.archive.RecordTurn(ctx, tlID, batch); pErr != nil {
+			_, _ = s.engine.LoadSnapshot(rollbackSnap)
+			return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: pErr.Error()}, nil
+		}
+		if s.engine.State.Clock.Tick%12 == 0 {
+			if snap, sErr := s.engine.EncodeSnapshot(); sErr == nil {
+				s.archive.SaveKeyframeAsync(tlID, s.engine.State.Clock.Tick, nextSeq, snap)
+			}
+		}
+	}
+	s.headSeq = nextSeq
+	notif := &wire.RPCNotification{
+		JSONRPC: "2.0",
+		Method:  "sim.tick_delta",
+		Params:  delta,
+	}
+	return delta, nil, notif
+}
+
+func (s *Server) handleSimResyncLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	lang := s.langFromParamsLocked(params)
+	timelines := s.listTimelinesWireLocked(ctx)
+	wb := s.engine.WireWorkstationBundle(lang, s.activeTimelineID, timelines)
+	return wire.ResyncBundleDTO{
+		WireVersion: wire.WireVersion,
+		TimelineID:  s.activeTimelineID,
+		HeadSeq:     s.headSeq,
+		HeadTick:    s.engine.State.Clock.Tick,
+		Date:        s.engine.State.Clock.FormatLang(s.engine.State.Clock.Tick, lang),
+		PackSimHash: s.engine.Bundle.SimPackHash(),
+		LocaleHash:  s.engine.Bundle.LocaleHash(),
+		Workstation: &wb,
+	}, nil, nil
+}
+
+func (s *Server) handleQueryChronicleLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	var req struct {
+		Lang      string `json:"lang"`
+		BeforeSeq uint64 `json:"before_seq"`
+		Limit     int    `json:"limit"`
+		ActorOnly bool   `json:"actor_only"`
+	}
+	if len(params) > 0 {
+		_ = json.Unmarshal(params, &req)
+	}
+	if req.Limit <= 0 {
+		req.Limit = 50
+	}
+	lang := s.effectiveLangLocked(req.Lang)
+	if s.archive != nil {
+		var actorPtr *kernel.EntityID
+		if req.ActorOnly {
+			aid := s.engine.State.ActiveActorID
+			actorPtr = &aid
+		}
+		entries, hasMore, err := s.archive.QueryChroniclePage(ctx, s.activeTimelineID, actorPtr, req.BeforeSeq, req.Limit)
+		if err == nil && (len(entries) > 0 || req.BeforeSeq > 0) {
+			dtoEntries := s.engine.WireChronicleEntries(lang, entries)
+			var nextBefore uint64
+			if hasMore && len(entries) > 0 {
+				nextBefore = entries[0].Seq
+			}
+			return wire.ChroniclePageDTO{
+				Entries:    dtoEntries,
+				HasMore:    hasMore,
+				NextBefore: nextBefore,
+			}, nil, nil
+		}
+	}
+	all := s.engine.State.Chronicle
+	filtered := make([]kernel.ChronicleEntry, 0, len(all))
+	for _, c := range all {
+		if req.BeforeSeq > 0 && c.Seq >= req.BeforeSeq {
+			continue
+		}
+		if req.ActorOnly && c.ActorID != 0 && c.ActorID != s.engine.State.ActiveActorID {
+			continue
+		}
+		filtered = append(filtered, c)
+	}
+	hasMore := false
+	if len(filtered) > req.Limit {
+		hasMore = true
+		filtered = filtered[len(filtered)-req.Limit:]
+	}
+	var nextBefore uint64
+	if hasMore && len(filtered) > 0 {
+		nextBefore = filtered[0].Seq
+	}
+	return wire.ChroniclePageDTO{
+		Entries:     s.engine.WireChronicleEntries(lang, filtered),
+		HasMore:     hasMore,
+		NextBefore:  nextBefore,
+		TotalStored: len(all),
+	}, nil, nil
+}
+
+func rpcErrResp(id json.RawMessage, code int, msg string) wire.RPCResponse {
+	if len(id) == 0 {
+		id = json.RawMessage("null")
+	}
+	return wire.RPCResponse{
+		JSONRPC: "2.0",
+		ID:      id,
+		Error:   &wire.RPCError{Code: code, Message: msg},
+	}
+}

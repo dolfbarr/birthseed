@@ -11,6 +11,7 @@ type MoneyDTO struct {
 	MinorUnits string            `json:"minor_units"`
 	Resource   kernel.ResourceID `json:"resource"`
 	Formatted  string            `json:"formatted"`
+	Display    *MoneyDTO         `json:"display,omitempty"`
 }
 
 // NewMoneyDTO constructs a transport-safe MoneyDTO.
@@ -73,6 +74,7 @@ type ActionPreviewDTO struct {
 	Status           ActionAvailabilityStatus `json:"status,omitempty"`
 	BadgeText        string                   `json:"badge_text,omitempty"`
 	CostText         string                   `json:"cost_text,omitempty"`
+	RequiredMoney    *MoneyDTO                `json:"required_money,omitempty"`
 	DurationMonths   int                      `json:"duration_months,omitempty"`
 	ErrorText        string                   `json:"error_text,omitempty"`
 	GuaranteedDeltas []DeltaLineDTO           `json:"guaranteed_deltas,omitempty"`
@@ -85,6 +87,9 @@ type ActionPreviewDTO struct {
 // TickDeltaDTO is a sequenced incremental update returned by Advance/Step for reactive clients.
 // Clients detecting a gap (FromSeq != lastSeenSeq) trigger a full paginated resync.
 type TickDeltaDTO struct {
+	WireVersion         int             `json:"wire_version,omitempty"`
+	TimelineID          string          `json:"timeline_id,omitempty"`
+	ActiveActorID       EntityIDStr     `json:"active_actor_id,omitempty"`
 	FromSeq             uint64          `json:"from_seq"`
 	ToSeq               uint64          `json:"to_seq"`
 	Tick                kernel.Tick     `json:"tick"`
@@ -92,21 +97,38 @@ type TickDeltaDTO struct {
 	TicksExecuted       int64           `json:"ticks_executed"`
 	PausedByInterrupt   bool            `json:"paused_by_interrupt"`
 	PausedByMilestone   bool            `json:"paused_by_milestone,omitempty"`
+	PausedReason        string          `json:"paused_reason,omitempty"`
+	Notice              *LocalizedText  `json:"notice,omitempty"`
+	HeadInterrupt       *InterruptDTO   `json:"head_interrupt,omitempty"`
+	OpportunitiesCount  int             `json:"opportunities_count,omitempty"`
 	AutopilotEnabled    bool            `json:"autopilot_enabled,omitempty"`
 	AutopilotPreset     string          `json:"autopilot_preset,omitempty"`
 	AutopilotPausedNote string          `json:"autopilot_paused_note,omitempty"`
 	PendingInterrupts   int             `json:"pending_interrupts"`
 	NewChronicle        []LocalizedText `json:"new_chronicle,omitempty"`
 	NetWorthUSD         MoneyDTO        `json:"net_worth_usd"`
+	CashLocal           *MoneyDTO       `json:"cash_local,omitempty"`
+	AgeYears            int             `json:"age_years,omitempty"`
+	Alive               bool            `json:"alive"`
 	Health              float64         `json:"health"`
 	Stress              float64         `json:"stress"`
 }
 
+// LocaleEntryDTO exposes full plural and morphological metadata for a single i18n entry.
+type LocaleEntryDTO struct {
+	Text   string            `json:"text,omitempty"`
+	Forms  map[string]string `json:"forms,omitempty"`
+	Gender string            `json:"gender,omitempty"`
+	Prep   string            `json:"prep,omitempty"`
+	Cases  map[string]string `json:"cases,omitempty"`
+}
+
 // LocaleCatalogDTO exposes a language catalog snapshot to future Web/Godot clients.
 type LocaleCatalogDTO struct {
-	Lang       string            `json:"lang"`
-	LocaleHash string            `json:"locale_hash"`
-	Strings    map[string]string `json:"strings"`
+	Lang       string                    `json:"lang"`
+	LocaleHash string                    `json:"locale_hash"`
+	Strings    map[string]string         `json:"strings"`
+	Entries    map[string]LocaleEntryDTO `json:"entries,omitempty"`
 }
 
 // LifeBookStatDeltaDTO pairs a chapter summary label with a formatted value.

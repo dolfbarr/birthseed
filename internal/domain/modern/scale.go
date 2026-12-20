@@ -46,24 +46,41 @@ func ScaleLocalReal2026(baseLocal2026 kernel.Amount, cpiIndex, redenomFactor flo
 	return out
 }
 
-// USCPIIndex returns the active USA CountryComponent.CPIIndex from WorldState, falling back to 1.0 when unavailable.
-func USCPIIndex(ws *kernel.WorldState, comps *kernel.ComponentRegistry) float64 {
+// ReserveAnchorCPIIndex returns the CPIIndex of anchorISO3 (or the country matching ws.ReserveCurrency()
+// when anchorISO3 is absent), falling back to 1.0 when unavailable.
+func ReserveAnchorCPIIndex(ws *kernel.WorldState, comps *kernel.ComponentRegistry, anchorISO3 string) float64 {
 	if ws == nil || comps == nil || ws.Entities == nil {
 		return 1.0
 	}
+	resCcy := ws.ReserveCurrency()
+	var fallbackCPI float64
 	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
 		cEnt := ws.Entities.Get(cid)
 		if cEnt == nil || !cEnt.Alive {
 			continue
 		}
-		if cc, ok, _ := kernel.GetComponent[CountryComponent](cEnt, comps, CompCountry); ok && cc.ISO3 == "USA" {
-			if cc.CPIIndex > 0 && !math.IsNaN(cc.CPIIndex) && !math.IsInf(cc.CPIIndex, 0) {
+		if cc, ok, _ := kernel.GetComponent[CountryComponent](cEnt, comps, CompCountry); ok {
+			validCPI := cc.CPIIndex > 0 && !math.IsNaN(cc.CPIIndex) && !math.IsInf(cc.CPIIndex, 0)
+			if !validCPI {
+				continue
+			}
+			if anchorISO3 != "" && cc.ISO3 == anchorISO3 {
 				return cc.CPIIndex
 			}
-			break
+			if fallbackCPI == 0 && cc.Currency == resCcy {
+				fallbackCPI = cc.CPIIndex
+			}
 		}
 	}
+	if fallbackCPI > 0 {
+		return fallbackCPI
+	}
 	return 1.0
+}
+
+// USCPIIndex returns the active USA (or active reserve-currency anchor) CPIIndex from WorldState, falling back to 1.0.
+func USCPIIndex(ws *kernel.WorldState, comps *kernel.ComponentRegistry) float64 {
+	return ReserveAnchorCPIIndex(ws, comps, "USA")
 }
 
 // ScaleUSDReal2026ToLocal converts a 2026-real USD minor-unit baseline amount into current local nominal minor units

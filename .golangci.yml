@@ -235,6 +235,24 @@ linters:
           deny:
             - pkg: "birthseed/internal/domain/"
               desc: "internal/tui non-test code must consume sim/wire DTOs via SimClient, never internal/domain/*"
+        server_isolation:
+          files:
+            - "**/internal/server/**"
+          deny:
+            - pkg: "birthseed/internal/tui"
+              desc: "internal/server must remain headless and never import internal/tui"
+            - pkg: "birthseed/internal/systems"
+              desc: "internal/server must interact via internal/sim, never internal/systems directly"
+            - pkg: "birthseed/internal/domain/"
+              desc: "internal/server must consume sim/wire DTOs, never internal/domain/*"
+            - pkg: "birthseed/packs"
+              desc: "internal/server must load packs via internal/sim facade"
+            - pkg: "birthseed/internal/statsdb"
+              desc: "internal/server must not import internal/statsdb"
+            - pkg: "modernc.org/sqlite"
+              desc: "internal/server must use internal/sim persistence facade"
+            - pkg: "gopkg.in/yaml.v3"
+              desc: "internal/server must not parse YAML directly"
         cmd_isolation:
           files:
             - "**/cmd/**"

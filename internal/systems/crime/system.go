@@ -40,7 +40,7 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 	}
 	ws := ctx.State
 	scaleSyndicateBribesOnRedenom(ws, ctx.Components, p.Currency, p.Factor)
-	if p.Currency != "usd" {
+	if p.Currency != ws.ReserveCurrency() {
 		return nil
 	}
 	scaleTaintedFirmsOnRedenom(ws, ctx.Components, p.Factor)

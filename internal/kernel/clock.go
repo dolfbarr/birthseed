@@ -5,11 +5,40 @@ import "fmt"
 // CalendarDef maps monotonic simulation ticks to human-readable calendar dates.
 // Replacing CalendarDef enables daily, seasonal, yearly, or sci-fi cycle scales.
 type CalendarDef struct {
-	StartYear       int    `yaml:"start_year" json:"start_year"`
-	TicksPerYear    int64  `yaml:"ticks_per_year" json:"ticks_per_year"`
-	UnitName        string `yaml:"unit_name" json:"unit_name"`
-	TicksPerQuarter int64  `yaml:"ticks_per_quarter" json:"ticks_per_quarter"`
-	DefaultCadence  int64  `yaml:"default_cadence" json:"default_cadence"`
+	StartYear       int      `yaml:"start_year" json:"start_year"`
+	TicksPerYear    int64    `yaml:"ticks_per_year" json:"ticks_per_year"`
+	UnitName        string   `yaml:"unit_name" json:"unit_name"`
+	TicksPerQuarter int64    `yaml:"ticks_per_quarter" json:"ticks_per_quarter"`
+	DefaultCadence  int64    `yaml:"default_cadence" json:"default_cadence"`
+	EraPrefix       string   `yaml:"era_prefix,omitempty" json:"era_prefix,omitempty"`
+	EraSuffix       string   `yaml:"era_suffix,omitempty" json:"era_suffix,omitempty"`
+	SubUnitNames    []string `yaml:"sub_unit_names,omitempty" json:"sub_unit_names,omitempty"`
+	AllowedCadences []int64  `yaml:"allowed_cadences,omitempty" json:"allowed_cadences,omitempty"`
+}
+
+// TicksPerYearInt returns the calendar ticks-per-year (defaulting to 12 if unset).
+func (c Clock) TicksPerYearInt() int64 {
+	if c.Calendar.TicksPerYear > 0 {
+		return c.Calendar.TicksPerYear
+	}
+	return 12
+}
+
+// TicksPerYearFloat returns TicksPerYearInt as float64.
+func (c Clock) TicksPerYearFloat() float64 {
+	return float64(c.TicksPerYearInt())
+}
+
+// TicksPerQuarterInt returns the calendar ticks-per-quarter (defaulting to max(1, TicksPerYear/4)).
+func (c Clock) TicksPerQuarterInt() int64 {
+	if c.Calendar.TicksPerQuarter > 0 {
+		return c.Calendar.TicksPerQuarter
+	}
+	q := c.TicksPerYearInt() / 4
+	if q <= 0 {
+		return 1
+	}
+	return q
 }
 
 // DefaultMonthlyCalendar returns the standard modern calendar (1 tick = 1 month, start 2026).
@@ -109,11 +138,28 @@ func (c Clock) Format(t Tick) string {
 func (c Clock) FormatLang(t Tick, lang string) string {
 	y := c.Year(t)
 	u := c.SubUnit(t)
-	if c.Calendar.TicksPerYear == 12 {
+	if c.Calendar.TicksPerYear == 12 && c.Calendar.EraPrefix == "" && c.Calendar.EraSuffix == "" && len(c.Calendar.SubUnitNames) == 0 {
 		if lang == "ru" {
 			return fmt.Sprintf("%04d-%02d (%d кв.)", y, u, c.Quarter(t))
 		}
 		return fmt.Sprintf("%04d-%02d (Q%d)", y, u, c.Quarter(t))
 	}
-	return fmt.Sprintf("%04d %s %d", y, c.Calendar.UnitName, u)
+	yearStr := fmt.Sprintf("%04d", y)
+	if c.Calendar.EraPrefix != "" {
+		yearStr = c.Calendar.EraPrefix + yearStr
+	}
+	var base string
+	if u >= 1 && u <= len(c.Calendar.SubUnitNames) && c.Calendar.SubUnitNames[u-1] != "" {
+		base = fmt.Sprintf("%s %s", yearStr, c.Calendar.SubUnitNames[u-1])
+	} else {
+		unit := c.Calendar.UnitName
+		if unit == "" {
+			unit = "tick"
+		}
+		base = fmt.Sprintf("%s %s %d", yearStr, unit, u)
+	}
+	if c.Calendar.EraSuffix != "" {
+		base += c.Calendar.EraSuffix
+	}
+	return base
 }

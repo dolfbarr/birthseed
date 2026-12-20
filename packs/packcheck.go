@@ -21,12 +21,32 @@ const (
 )
 
 // Check runs hardened static validation across gameplay defs, cross-references,
-// economic bounds, 100% en/ru key/placeholder/plural parity, and terminal cell-width budgets.
+// economic bounds, locale key/placeholder/plural parity, and terminal cell-width budgets.
 func Check(b *LoadedBundle) error {
+	return CheckWithOptions(b, CheckOptions{})
+}
+
+// CheckWithOptions runs Tier 1 (Universal) plus optional Tier 2 (Modern-2026 Strict) validation.
+func CheckWithOptions(b *LoadedBundle, opts CheckOptions) error {
+	diags := CheckDiagnostics(b, opts)
+	if len(diags) > 0 {
+		msgs := make([]string, 0, len(diags))
+		for _, d := range diags {
+			msgs = append(msgs, d.Message)
+		}
+		return fmt.Errorf("packcheck failed (%d issue(s)):\n- %s", len(msgs), strings.Join(msgs, "\n- "))
+	}
+	return nil
+}
+
+// CheckDiagnostics executes tiered validation and returns structured diagnostics suitable for --json output.
+func CheckDiagnostics(b *LoadedBundle, opts CheckOptions) []CheckDiagnostic {
 	if b == nil {
-		return fmt.Errorf("packcheck: bundle is nil")
+		return []CheckDiagnostic{{Severity: "error", Code: "BUNDLE_NIL", Message: "packcheck: bundle is nil"}}
 	}
 	var errs []string
+	strictModern := b.HasPack("modern-2026") || opts.StrictSync || opts.StrictI18n
+	reqLangs := requiredCheckLanguages(b, strictModern)
 
 	if b.Calendar.TicksPerYear <= 0 {
 		errs = append(errs, fmt.Sprintf("calendar ticks_per_year must be > 0, got %d", b.Calendar.TicksPerYear))
@@ -57,6 +77,14 @@ func Check(b *LoadedBundle) error {
 			errs = append(errs, fmt.Sprintf("resource %q missing symbol", r.ID))
 		}
 	}
+	if len(b.Countries) > 0 || b.ReserveCurrency != "" {
+		resCur := b.EffectiveReserveCurrency()
+		if resDef, ok := b.Resources[resCur]; !ok {
+			errs = append(errs, fmt.Sprintf("reserve_currency %q not found in resources", resCur))
+		} else if resDef.BaseFX != 1.0 {
+			errs = append(errs, fmt.Sprintf("reserve_currency %q must have base_fx=1.0 (got %v)", resCur, resDef.BaseFX))
+		}
+	}
 
 	itemIDs := make([]string, 0, len(b.Items))
 	for id := range b.Items {
@@ -64,23 +92,25 @@ func Check(b *LoadedBundle) error {
 	}
 	slices.Sort(itemIDs)
 	for _, id := range itemIDs {
-		errs = append(errs, checkItemDef(id, b.Items[id], b)...)
+		errs = append(errs, checkItemDef(id, b.Items[id], b, reqLangs)...)
 	}
 	errs = append(errs, checkItemSlotCollisions(itemIDs, b)...)
 
-	errs = append(errs, checkGeographyAndSectors(b)...)
-	errs = append(errs, checkMNCs(b)...)
-	errs = append(errs, checkScenarios(b)...)
-	errs = append(errs, checkWorldTables(b)...)
-	errs = append(errs, checkFaculties(b)...)
-	errs = append(errs, checkCareersAndStorylets(b)...)
-	errs = append(errs, checkLocales(b.Catalog)...)
-	if b.Catalog != nil && b.Catalog.HasKey("en", "modern.pet.species.dog") {
+	errs = append(errs, checkGeographyAndSectors(b, reqLangs)...)
+	errs = append(errs, checkMNCs(b, reqLangs)...)
+	errs = append(errs, checkScenariosWithLangs(b, reqLangs)...)
+	if strictModern || b.WorldEarth != nil || b.Religions != nil || b.TuitionTiers != nil || b.Names != nil || b.Heritage != nil {
+		errs = append(errs, checkWorldTables(b)...)
+	}
+	errs = append(errs, checkFaculties(b, reqLangs)...)
+	errs = append(errs, checkCareersAndStorylets(b, reqLangs)...)
+	errs = append(errs, checkLocalesTiered(b.Catalog, strictModern)...)
+	if strictModern && b.Catalog != nil && b.Catalog.HasKey("en", "modern.pet.species.dog") {
 		for _, sp := range modern.AllPetSpecies() {
 			if !modern.IsValidPetSpecies(sp) {
 				errs = append(errs, fmt.Sprintf("canonical pet species %q failed IsValidPetSpecies", sp))
 			}
-			errs = append(errs, checkLocaleKeyExists(b.Catalog, "pet_species", sp, "modern.pet.species."+sp)...)
+			errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "pet_species", sp, "modern.pet.species."+sp)...)
 		}
 		for _, disc := range modern.AllHobbyDisciplines() {
 			spec, ok := modern.HobbySpecFor(disc)
@@ -88,18 +118,44 @@ func Check(b *LoadedBundle) error {
 				errs = append(errs, fmt.Sprintf("canonical hobby %q missing spec", disc))
 				continue
 			}
-			errs = append(errs, checkLocaleKeyExists(b.Catalog, "hobby_discipline", disc, "modern.hobby.discipline."+disc)...)
-			errs = append(errs, checkLocaleKeyExists(b.Catalog, "hobby_domain", spec.Domain, "modern.hobby.domain."+spec.Domain)...)
+			errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "hobby_discipline", disc, "modern.hobby.discipline."+disc)...)
+			errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "hobby_domain", spec.Domain, "modern.hobby.domain."+spec.Domain)...)
 		}
 	}
 
-	if len(errs) > 0 {
-		return fmt.Errorf("packcheck failed (%d issue(s)):\n- %s", len(errs), strings.Join(errs, "\n- "))
+	out := make([]CheckDiagnostic, 0, len(errs))
+	for _, msg := range errs {
+		out = append(out, CheckDiagnostic{
+			Severity: "error",
+			Code:     "PACKCHECK_ERROR",
+			Message:  msg,
+		})
 	}
-	return nil
+	return out
 }
 
-func checkItemDef(id string, it kernel.ItemDef, b *LoadedBundle) []string {
+func requiredCheckLanguages(b *LoadedBundle, strictModern bool) []string {
+	if strictModern {
+		return []string{"en", "ru"}
+	}
+	if b != nil && b.Catalog != nil {
+		hasEN := len(b.Catalog.Bundles["en"]) > 0
+		hasRU := len(b.Catalog.Bundles["ru"]) > 0
+		if hasEN && hasRU {
+			return []string{"en", "ru"}
+		}
+		if hasEN {
+			return []string{"en"}
+		}
+		langs := b.Languages()
+		if len(langs) > 0 {
+			return langs
+		}
+	}
+	return []string{"en", "ru"}
+}
+
+func checkItemDef(id string, it kernel.ItemDef, b *LoadedBundle, reqLangs []string) []string {
 	var errs []string
 	if it.BasePrice < 0 || it.UpkeepPerMonth < 0 {
 		errs = append(errs, fmt.Sprintf("item %q has negative price/upkeep", id))
@@ -117,7 +173,7 @@ func checkItemDef(id string, it kernel.ItemDef, b *LoadedBundle) []string {
 		errs = append(errs, fmt.Sprintf("item %q cannot set both appreciation_per_month and depreciation_per_month", id))
 	}
 	if it.NameKey != "" {
-		errs = append(errs, checkLocaleKeyExists(b.Catalog, "item", id, it.NameKey)...)
+		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "item", id, it.NameKey)...)
 	}
 	for _, m := range it.GrantedModifiers {
 		if _, ok := b.Stats[m.Stat]; !ok {
@@ -251,25 +307,26 @@ func checkItemSlotCollisions(itemIDs []string, b *LoadedBundle) []string {
 	return errs
 }
 
-func checkGeographyAndSectors(b *LoadedBundle) []string {
+func checkGeographyAndSectors(b *LoadedBundle, reqLangs []string) []string {
 	var errs []string
+	bounds := b.RulesetDef.EffectiveValidationBounds()
 	for _, c := range b.CountryList() {
 		if _, ok := b.Resources[c.Currency]; !ok {
 			errs = append(errs, fmt.Sprintf("country %q references unknown currency %q", c.ID, c.Currency))
 		}
-		if c.IncomeGini < 0.20 || c.IncomeGini > 0.70 {
-			errs = append(errs, fmt.Sprintf("country %q income_gini %v out of [0.20, 0.70]", c.ID, c.IncomeGini))
+		if c.IncomeGini < bounds.IncomeGiniMin || c.IncomeGini > bounds.IncomeGiniMax {
+			errs = append(errs, fmt.Sprintf("country %q income_gini %v out of [%.2f, %.2f]", c.ID, c.IncomeGini, bounds.IncomeGiniMin, bounds.IncomeGiniMax))
 		}
-		if c.WealthGini < 0.40 || c.WealthGini > 0.95 {
-			errs = append(errs, fmt.Sprintf("country %q wealth_gini %v out of [0.40, 0.95]", c.ID, c.WealthGini))
+		if c.WealthGini < bounds.WealthGiniMin || c.WealthGini > bounds.WealthGiniMax {
+			errs = append(errs, fmt.Sprintf("country %q wealth_gini %v out of [%.2f, %.2f]", c.ID, c.WealthGini, bounds.WealthGiniMin, bounds.WealthGiniMax))
 		}
 		if c.AnnualBirths <= 0 {
 			errs = append(errs, fmt.Sprintf("country %q annual_births must be > 0", c.ID))
 		}
-		if c.LifeExpectancy < 40 || c.LifeExpectancy > 100 {
-			errs = append(errs, fmt.Sprintf("country %q life_expectancy %v out of [40, 100]", c.ID, c.LifeExpectancy))
+		if c.LifeExpectancy < bounds.LifeExpectancyMin || c.LifeExpectancy > bounds.LifeExpectancyMax {
+			errs = append(errs, fmt.Sprintf("country %q life_expectancy %v out of [%.0f, %.0f]", c.ID, c.LifeExpectancy, bounds.LifeExpectancyMin, bounds.LifeExpectancyMax))
 		}
-		errs = append(errs, checkLocaleKeyExists(b.Catalog, "country", c.ID, c.NameKey)...)
+		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "country", c.ID, c.NameKey)...)
 	}
 	for _, ci := range b.CityList() {
 		if _, ok := b.Countries[ci.CountryID]; !ok {
@@ -278,7 +335,7 @@ func checkGeographyAndSectors(b *LoadedBundle) []string {
 		if ci.MedianFormalWage <= 0 || ci.CostOfLivingMult <= 0 {
 			errs = append(errs, fmt.Sprintf("city %q wage/col must be > 0", ci.ID))
 		}
-		errs = append(errs, checkLocaleKeyExists(b.Catalog, "city", ci.ID, ci.NameKey)...)
+		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "city", ci.ID, ci.NameKey)...)
 	}
 	for _, bi := range b.Bilateral {
 		if _, ok := b.Countries[bi.From]; !ok {
@@ -292,12 +349,12 @@ func checkGeographyAndSectors(b *LoadedBundle) []string {
 		if sec.BasePriceUSD <= 0 || sec.MarketDepthUSD <= 0 {
 			errs = append(errs, fmt.Sprintf("sector %q price/depth must be > 0", sec.ID))
 		}
-		errs = append(errs, checkLocaleKeyExists(b.Catalog, "sector", sec.ID, sec.NameKey)...)
+		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "sector", sec.ID, sec.NameKey)...)
 	}
 	return errs
 }
 
-func checkMNCs(b *LoadedBundle) []string {
+func checkMNCs(b *LoadedBundle, reqLangs []string) []string {
 	var errs []string
 	seenLegacy := make(map[string]string)
 	for _, m := range b.MNCList() {
@@ -336,12 +393,12 @@ func checkMNCs(b *LoadedBundle) []string {
 				errs = append(errs, fmt.Sprintf("mnc %q references unknown footprint_city %q", m.ID, cID))
 			}
 		}
-		errs = append(errs, checkLocaleKeyExists(b.Catalog, "mnc", m.ID, m.NameKey)...)
+		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "mnc", m.ID, m.NameKey)...)
 	}
 	return errs
 }
 
-func checkFaculties(b *LoadedBundle) []string {
+func checkFaculties(b *LoadedBundle, reqLangs []string) []string {
 	var errs []string
 	for _, f := range b.FacultyList() {
 		if f.ID == "" || f.ISCEDFCode == "" {
@@ -361,13 +418,13 @@ func checkFaculties(b *LoadedBundle) []string {
 				errs = append(errs, fmt.Sprintf("faculty %q references unknown allowed_tier %q", f.ID, t))
 			}
 		}
-		errs = append(errs, checkLocaleKeyExists(b.Catalog, "faculty", f.ID, f.NameKey)...)
-		errs = append(errs, checkLocaleKeyExists(b.Catalog, "faculty_short", f.ID, f.ShortKey)...)
+		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "faculty", f.ID, f.NameKey)...)
+		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "faculty_short", f.ID, f.ShortKey)...)
 		for _, sp := range f.Specializations {
 			if sp.ID == "" {
 				errs = append(errs, fmt.Sprintf("faculty %q has specialization with empty id", f.ID))
 			}
-			errs = append(errs, checkLocaleKeyExists(b.Catalog, "specialization", f.ID+"."+sp.ID, sp.NameKey)...)
+			errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "specialization", f.ID+"."+sp.ID, sp.NameKey)...)
 		}
 	}
 	if len(b.Faculties) > 0 && len(b.Careers) > 0 {
@@ -398,7 +455,7 @@ func checkFaculties(b *LoadedBundle) []string {
 	return errs
 }
 
-func checkCareersAndStorylets(b *LoadedBundle) []string {
+func checkCareersAndStorylets(b *LoadedBundle, reqLangs []string) []string {
 	var errs []string
 	grantedItemTags := make(map[string]bool)
 	for _, it := range b.Items {
@@ -441,10 +498,10 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 			errs = append(errs, fmt.Sprintf("career %q has invalid branch %q", c.ID, c.Branch))
 		}
 		if c.GradeKey != "" {
-			errs = append(errs, checkLocaleKeyExists(b.Catalog, "career_grade", c.ID, "modern.grade."+c.GradeKey)...)
+			errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "career_grade", c.ID, "modern.grade."+c.GradeKey)...)
 		}
 		if c.TrackID != "" && len(b.Faculties) > 0 {
-			errs = append(errs, checkLocaleKeyExists(b.Catalog, "career_track", c.ID, "modern.career_track."+c.TrackID)...)
+			errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "career_track", c.ID, "modern.career_track."+c.TrackID)...)
 		}
 		if c.RequiredDegree != "" {
 			if _, ok := modern.DegreeSpecFor(c.RequiredDegree); !ok {
@@ -533,7 +590,7 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 				}
 			}
 		}
-		errs = append(errs, checkLocaleKeyExists(b.Catalog, "career", c.ID, c.NameKey)...)
+		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "career", c.ID, c.NameKey)...)
 	}
 	if len(b.Items) > 0 && (len(b.Careers) > 0 || len(consumedCredTags) > 0) {
 		for _, id := range itemIDs {
@@ -557,8 +614,8 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 		for _, tag := range st.RequiredTags {
 			consumedCredTags[tag] = true
 		}
-		errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet", st.ID, st.TitleKey)...)
-		errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet", st.ID, st.BodyKey)...)
+		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "storylet", st.ID, st.TitleKey)...)
+		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "storylet", st.ID, st.BodyKey)...)
 		if st.MinAge < 0 || (st.MaxAge > 0 && st.MaxAge < st.MinAge) {
 			errs = append(errs, fmt.Sprintf("storylet %q has invalid age range [%d, %d]", st.ID, st.MinAge, st.MaxAge))
 		}
@@ -571,16 +628,17 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 			errs = append(errs, fmt.Sprintf("storylet %q has invalid require_marital_status %q", st.ID, st.RequireMaritalStatus))
 		}
 		for _, reg := range st.RequireRegions {
-			switch reg {
-			case "north_america", "europe", "east_asia", "south_southeast_asia",
-				"mena", "sub_saharan_africa", "latin_america_oceania":
-			default:
+			if !b.RulesetDef.IsValidRegion(reg) {
 				errs = append(errs, fmt.Sprintf("storylet %q has invalid require_region %q", st.ID, reg))
 			}
 		}
+		tpy := int(b.Calendar.TicksPerYear)
+		if tpy <= 0 {
+			tpy = 12
+		}
 		for _, m := range st.RequireMonthIn {
-			if m < 1 || m > 12 {
-				errs = append(errs, fmt.Sprintf("storylet %q has invalid require_month_in %d (must be 1..12)", st.ID, m))
+			if m < 1 || m > tpy {
+				errs = append(errs, fmt.Sprintf("storylet %q has invalid require_month_in %d (must be 1..%d)", st.ID, m, tpy))
 			}
 		}
 		for _, sh := range st.RequireMacroShocks {
@@ -649,7 +707,7 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 		}
 		hasSafeChoice := false
 		for _, ch := range st.Choices {
-			errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet_choice", st.ID+"."+ch.ID, ch.LabelKey)...)
+			errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "storylet_choice", st.ID+"."+ch.ID, ch.LabelKey)...)
 			if ch.TraitGrantChance < 0 || ch.TraitGrantChance > 1 {
 				errs = append(errs, fmt.Sprintf("storylet %q choice %q trait_grant_chance (%v) out of [0,1]", st.ID, ch.ID, ch.TraitGrantChance))
 			}
@@ -657,7 +715,7 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 				errs = append(errs, fmt.Sprintf("storylet %q choice %q sets trait_grant_chance without grant_trait", st.ID, ch.ID))
 			}
 			if ch.GrantTrait != "" {
-				errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet_grant_trait", st.ID+"."+ch.ID, "modern.trait."+ch.GrantTrait)...)
+				errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "storylet_grant_trait", st.ID+"."+ch.ID, "modern.trait."+ch.GrantTrait)...)
 			}
 			if ch.BuyItemDefID != "" {
 				if _, ok := b.Items[ch.BuyItemDefID]; !ok {
@@ -678,7 +736,7 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 				if _, ok := modern.ReliefShockForStoryletPreset(ch.EmitReliefShock); !ok {
 					errs = append(errs, fmt.Sprintf("storylet %q choice %q references unknown emit_relief_shock preset %q", st.ID, ch.ID, ch.EmitReliefShock))
 				} else {
-					errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet_relief", st.ID+"."+ch.ID, "modern.relief.story_"+ch.EmitReliefShock)...)
+					errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "storylet_relief", st.ID+"."+ch.ID, "modern.relief.story_"+ch.EmitReliefShock)...)
 				}
 			}
 			if ch.SeedSecretKind != "" && !modern.IsValidSecretKind(ch.SeedSecretKind) {
@@ -695,9 +753,9 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 	return errs
 }
 
-func checkLocaleKeyExists(cat *i18n.Catalog, kind, id, key string) []string {
+func checkLocaleKeyExistsLangs(cat *i18n.Catalog, langs []string, kind, id, key string) []string {
 	var errs []string
-	for _, lang := range []string{"en", "ru"} {
+	for _, lang := range langs {
 		if !cat.HasKey(lang, key) {
 			errs = append(errs, fmt.Sprintf("%s %q references missing %s locale key %q", kind, id, lang, key))
 		}
@@ -705,7 +763,7 @@ func checkLocaleKeyExists(cat *i18n.Catalog, kind, id, key string) []string {
 	return errs
 }
 
-func checkLocales(cat *i18n.Catalog) []string {
+func checkLocalesTiered(cat *i18n.Catalog, strictModern bool) []string {
 	if cat == nil {
 		return []string{"locale catalog is nil"}
 	}
@@ -713,14 +771,16 @@ func checkLocales(cat *i18n.Catalog) []string {
 	enKeys := cat.Keys("en")
 	ruKeys := cat.Keys("ru")
 
-	for _, k := range enKeys {
-		if !cat.HasKey("ru", k) {
-			errs = append(errs, fmt.Sprintf("locale key %q present in en but missing in ru", k))
+	if strictModern || (len(enKeys) > 0 && len(ruKeys) > 0) {
+		for _, k := range enKeys {
+			if !cat.HasKey("ru", k) {
+				errs = append(errs, fmt.Sprintf("locale key %q present in en but missing in ru", k))
+			}
 		}
-	}
-	for _, k := range ruKeys {
-		if !cat.HasKey("en", k) {
-			errs = append(errs, fmt.Sprintf("locale key %q present in ru but missing in en", k))
+		for _, k := range ruKeys {
+			if !cat.HasKey("en", k) {
+				errs = append(errs, fmt.Sprintf("locale key %q present in ru but missing in en", k))
+			}
 		}
 	}
 
@@ -728,6 +788,19 @@ func checkLocales(cat *i18n.Catalog) []string {
 		enEntry := cat.Bundles["en"][k]
 		ruEntry, ok := cat.Bundles["ru"][k]
 		if !ok {
+			if enEntry.IsPlural() {
+				errs = append(errs, checkPluralEntry("en", k, enEntry)...)
+				for catName, txt := range enEntry.Forms {
+					for _, ve := range i18n.ValidateTemplate("en", txt) {
+						errs = append(errs, fmt.Sprintf("locale key %q en.%s template error: %s", k, catName, ve))
+					}
+				}
+			} else {
+				for _, ve := range i18n.ValidateTemplate("en", enEntry.Text) {
+					errs = append(errs, fmt.Sprintf("locale key %q en template error: %s", k, ve))
+				}
+				errs = append(errs, checkWidthBudget("en", k, enEntry.Text)...)
+			}
 			continue
 		}
 		if enEntry.IsPlural() != ruEntry.IsPlural() {
@@ -779,6 +852,51 @@ func checkLocales(cat *i18n.Catalog) []string {
 			errs = append(errs, checkWidthBudget("en", k, enEntry.Text)...)
 			errs = append(errs, checkWidthBudget("ru", k, ruEntry.Text)...)
 			errs = append(errs, checkRUUntranslatedASCII(k, ruEntry.Text)...)
+		}
+	}
+
+	// Validate additional community locale overlays (e.g. de, ja, fr, es) for templates, placeholders, and width budgets.
+	extraLangs := make([]string, 0, len(cat.Bundles))
+	for l := range cat.Bundles {
+		if l != "en" && l != "ru" {
+			extraLangs = append(extraLangs, l)
+		}
+	}
+	slices.Sort(extraLangs)
+	for _, lang := range extraLangs {
+		for _, k := range cat.Keys(lang) {
+			entry := cat.Bundles[lang][k]
+			enEntry, hasEN := cat.Bundles["en"][k]
+			if entry.IsPlural() {
+				errs = append(errs, checkPluralEntry(lang, k, entry)...)
+				var enPH []string
+				if hasEN && enEntry.IsPlural() {
+					enPH = i18n.Placeholders(enEntry.Forms[i18n.PluralOther])
+				}
+				for catName, txt := range entry.Forms {
+					for _, ve := range i18n.ValidateTemplate(lang, txt) {
+						errs = append(errs, fmt.Sprintf("locale key %q %s.%s template error: %s", k, lang, catName, ve))
+					}
+					if hasEN && enEntry.IsPlural() {
+						ph := i18n.Placeholders(txt)
+						if !slices.Equal(enPH, ph) {
+							errs = append(errs, fmt.Sprintf("locale key %q %s.%s placeholders %v != en %v", k, lang, catName, ph, enPH))
+						}
+					}
+				}
+			} else {
+				for _, ve := range i18n.ValidateTemplate(lang, entry.Text) {
+					errs = append(errs, fmt.Sprintf("locale key %q %s template error: %s", k, lang, ve))
+				}
+				if hasEN && !enEntry.IsPlural() {
+					enPH := i18n.Placeholders(enEntry.Text)
+					ph := i18n.Placeholders(entry.Text)
+					if !slices.Equal(enPH, ph) {
+						errs = append(errs, fmt.Sprintf("locale key %q placeholders mismatch: en=%v %s=%v", k, enPH, lang, ph))
+					}
+				}
+				errs = append(errs, checkWidthBudget(lang, k, entry.Text)...)
+			}
 		}
 	}
 	return errs

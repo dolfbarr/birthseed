@@ -2,6 +2,7 @@ package simlod
 
 import (
 	"math"
+	"strings"
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
@@ -89,28 +90,34 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		taylor := 0.02 + 1.3*c.Inflation + 0.4*(c.GDPGrowth-c.PotentialGDP)
 		c.PolicyRate = kernel.Clamp(c.PolicyRate+0.18*(taylor-c.PolicyRate), 0.0, 0.48)
 
+		tpy := ws.Clock.TicksPerYearFloat()
+		rs := modern.ActiveRuleset(ctx.Catalog)
+		baseInf, _ := rs.EffectiveReserveBaseline()
+		resCode := strings.ToUpper(string(ws.ReserveCurrency()))
+
 		// Okun's law cohort unemployment drift.
-		c.Unemployment = kernel.Clamp(c.Unemployment-0.25*(c.GDPGrowth-c.PotentialGDP)/12.0, 0.015, 0.38)
-		c.Stability = kernel.Clamp(c.Stability+0.04*(70.0-c.Stability)-0.3*math.Max(0, c.Inflation-0.08)*100.0/12.0, 15, 98)
+		c.Unemployment = kernel.Clamp(c.Unemployment-0.25*(c.GDPGrowth-c.PotentialGDP)/tpy, 0.015, 0.38)
+		c.Stability = kernel.Clamp(c.Stability+0.04*(70.0-c.Stability)-0.3*math.Max(0, c.Inflation-0.08)*100.0/tpy, 15, 98)
 
 		if c.CPIIndex <= 0 {
 			c.CPIIndex = 1.0
 		}
-		c.CPIIndex = kernel.Clamp(c.CPIIndex*(1.0+c.Inflation/12.0), 0.5, 50.0)
+		c.CPIIndex = kernel.Clamp(c.CPIIndex*(1.0+c.Inflation/tpy), 0.5, 50.0)
 
-		// Purchasing-power FX drift relative to 2.5% USD baseline inflation.
+		// Purchasing-power FX drift relative to reserve baseline inflation.
 		if c.FXRate <= 0 {
 			c.FXRate = math.Max(c.BaseFX, 0.1)
 		}
-		if c.CurrencyCode != "USD" {
-			fxDrift := (c.Inflation - 0.025) / 12.0
+		if !strings.EqualFold(c.CurrencyCode, resCode) {
+			fxDrift := (c.Inflation - baseInf) / tpy
 			c.FXRate = kernel.Clamp(c.FXRate*(1.0+fxDrift), c.BaseFX*0.40, c.BaseFX*8.0)
 		}
-		c.GDPPerCapitaUSD = kernel.Clamp(c.GDPPerCapitaUSD*(1.0+c.GDPGrowth/12.0), 250, 350_000)
+		c.GDPPerCapitaUSD = kernel.Clamp(c.GDPPerCapitaUSD*(1.0+c.GDPGrowth/tpy), 250, 350_000)
 	}
 
-	// Update urban cohort property & rent indices every quarter (ticks % 3 == 0) to keep hot-path minimal.
-	if ws.Clock.Tick%3 == 0 {
+	// Update urban cohort property & rent indices every quarter to keep hot-path minimal.
+	if ws.Clock.IsQuarterBoundary(ws.Clock.Tick) {
+		qFrac := float64(ws.Clock.TicksPerQuarterInt()) / ws.Clock.TicksPerYearFloat()
 		for i := range comp.Cities {
 			ci := &comp.Cities[i]
 			if ci.Promoted && ci.EntityID != 0 {
@@ -127,7 +134,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if c == nil {
 				continue
 			}
-			qGrowth := c.GDPGrowth / 4.0
+			qGrowth := c.GDPGrowth * qFrac
 			ci.PropertyIndex = kernel.Clamp(ci.PropertyIndex*(1.0+qGrowth*0.6), 0.20, 6.0)
 			ci.RentIndex = kernel.Clamp(ci.RentIndex*(1.0+qGrowth*0.5), 0.20, 5.5)
 		}

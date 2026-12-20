@@ -1,26 +1,20 @@
 package packs
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"maps"
 	"os"
-	"path"
 	"slices"
 	"strings"
 	"sync"
 
-	"gopkg.in/yaml.v3"
-
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/i18n"
-	"birthseed/internal/i18n/rumorph"
 	"birthseed/internal/kernel"
 )
 
@@ -28,12 +22,25 @@ const MaxPackYAMLBytes = 16 << 20
 
 var ErrPackCycle = errors.New("packs: cyclic pack dependency detected")
 
-// PackManifest describes one layered scenario pack (pack.yaml).
+// PackManifest describes one layered scenario, mod, or locale pack (pack.yaml).
 type PackManifest struct {
-	ID        string              `yaml:"id" json:"id"`
-	Version   int                 `yaml:"version" json:"version"`
-	DependsOn []string            `yaml:"depends_on" json:"depends_on"`
-	Calendar  *kernel.CalendarDef `yaml:"calendar,omitempty" json:"calendar,omitempty"`
+	ID                string                   `yaml:"id" json:"id"`
+	ManifestVersion   int                      `yaml:"manifest_version,omitempty" json:"manifest_version,omitempty"`
+	Version           PackVersion              `yaml:"version" json:"version"`
+	Kind              PackKind                 `yaml:"kind,omitempty" json:"kind,omitempty"`
+	Name              string                   `yaml:"name,omitempty" json:"name,omitempty"`
+	Author            string                   `yaml:"author,omitempty" json:"author,omitempty"`
+	License           string                   `yaml:"license,omitempty" json:"license,omitempty"`
+	EngineCompat      string                   `yaml:"engine_compat,omitempty" json:"engine_compat,omitempty"`
+	DependsOn         []PackDependency         `yaml:"depends_on,omitempty" json:"depends_on,omitempty"`
+	Calendar          *kernel.CalendarDef      `yaml:"calendar,omitempty" json:"calendar,omitempty"`
+	ReserveCurrency   kernel.ResourceID        `yaml:"reserve_currency,omitempty" json:"reserve_currency,omitempty"`
+	ReserveAnchorISO3 string                   `yaml:"reserve_anchor_iso3,omitempty" json:"reserve_anchor_iso3,omitempty"`
+	Languages         []string                 `yaml:"languages,omitempty" json:"languages,omitempty"`
+	WorldData         *WorldDataManifestConfig `yaml:"worlddata,omitempty" json:"worlddata,omitempty"`
+	Ruleset           string                   `yaml:"ruleset,omitempty" json:"ruleset,omitempty"`
+	MergePolicy       *PackMergePolicy         `yaml:"merge_policy,omitempty" json:"merge_policy,omitempty"`
+	Tombstones        *PackTombstones          `yaml:"tombstones,omitempty" json:"tombstones,omitempty"`
 }
 
 // CountryDef defines a country baseline from geography.yaml.
@@ -176,31 +183,36 @@ type localeFile struct {
 }
 
 // LoadedBundle is the merged, validated, read-only output of loading one or more layered packs.
-// Implements kernel.WorldCatalog.
+// Implements kernel.WorldCatalog and kernel.RulesetProvider.
 type LoadedBundle struct {
-	Order        []string
-	Manifests    map[string]PackManifest
-	Calendar     kernel.CalendarDef
-	Stats        map[kernel.StatID]kernel.StatDef
-	Resources    map[kernel.ResourceID]kernel.ResourceDef
-	Items        map[string]kernel.ItemDef
-	Countries    map[string]CountryDef
-	Cities       map[string]CityDef
-	Bilateral    []BilateralDef
-	Sectors      map[string]SectorDef
-	Faculties    map[string]modern.FacultyDef
-	Careers      map[string]modern.CareerDef
-	Storylets    map[string]modern.StoryletDef
-	MNCs         map[string]MNCDef
-	Scenarios    map[string]modern.ScenarioDef
-	WorldEarth   *WorldEarthPackData
-	Religions    *modern.ReligionTableData
-	TuitionTiers *modern.TuitionTableData
-	Heritage     *HeritagePackData
-	Names        *NamesPackData
-	Catalog      *i18n.Catalog
-	simHash      string
-	localeHash   string
+	Order               []string
+	Manifests           map[string]PackManifest
+	Calendar            kernel.CalendarDef
+	ReserveCurrency     kernel.ResourceID
+	ReserveAnchorISO3   string
+	DisableDefaultEarth bool
+	WorldDataSQLitePath string
+	RulesetDef          *modern.WorldRuleset
+	Stats               map[kernel.StatID]kernel.StatDef
+	Resources           map[kernel.ResourceID]kernel.ResourceDef
+	Items               map[string]kernel.ItemDef
+	Countries           map[string]CountryDef
+	Cities              map[string]CityDef
+	Bilateral           []BilateralDef
+	Sectors             map[string]SectorDef
+	Faculties           map[string]modern.FacultyDef
+	Careers             map[string]modern.CareerDef
+	Storylets           map[string]modern.StoryletDef
+	MNCs                map[string]MNCDef
+	Scenarios           map[string]modern.ScenarioDef
+	WorldEarth          *WorldEarthPackData
+	Religions           *modern.ReligionTableData
+	TuitionTiers        *modern.TuitionTableData
+	Heritage            *HeritagePackData
+	Names               *NamesPackData
+	Catalog             *i18n.Catalog
+	simHash             string
+	localeHash          string
 
 	cachedResources   []kernel.ResourceDef
 	cachedCountries   []CountryDef
@@ -213,6 +225,64 @@ type LoadedBundle struct {
 	cachedScenarios   []modern.ScenarioDef
 	legacyMNCAliases  map[string]string
 	legacyMNCNameKeys map[string]string
+}
+
+// EffectiveReserveCurrency returns the bundle's reserve currency, defaulting to "usd".
+func (b *LoadedBundle) EffectiveReserveCurrency() kernel.ResourceID {
+	if b != nil {
+		if b.ReserveCurrency != "" {
+			return b.ReserveCurrency
+		}
+		if b.RulesetDef != nil && b.RulesetDef.ReserveCurrency != "" {
+			return b.RulesetDef.ReserveCurrency
+		}
+	}
+	return "usd"
+}
+
+// EffectiveReserveAnchorISO3 returns the bundle's reserve anchor ISO3, defaulting to "USA".
+func (b *LoadedBundle) EffectiveReserveAnchorISO3() string {
+	if b != nil {
+		if b.ReserveAnchorISO3 != "" {
+			return b.ReserveAnchorISO3
+		}
+		if b.RulesetDef != nil && b.RulesetDef.ReserveAnchorISO3 != "" {
+			return b.RulesetDef.ReserveAnchorISO3
+		}
+	}
+	return "USA"
+}
+
+// Ruleset implements kernel.RulesetProvider.
+func (b *LoadedBundle) Ruleset() any {
+	if b == nil || b.RulesetDef == nil {
+		return nil
+	}
+	return b.RulesetDef
+}
+
+// HasPack reports whether the named pack ID is included in the loaded bundle.
+func (b *LoadedBundle) HasPack(id string) bool {
+	if b == nil {
+		return false
+	}
+	_, ok := b.Manifests[id]
+	return ok
+}
+
+// Languages returns the sorted list of language codes present in the bundle's i18n catalog.
+func (b *LoadedBundle) Languages() []string {
+	if b == nil || b.Catalog == nil {
+		return nil
+	}
+	langs := make([]string, 0, len(b.Catalog.Bundles))
+	for l := range b.Catalog.Bundles {
+		if len(b.Catalog.Bundles[l]) > 0 {
+			langs = append(langs, l)
+		}
+	}
+	slices.Sort(langs)
+	return langs
 }
 
 func (b *LoadedBundle) StatDef(id kernel.StatID) (kernel.StatDef, bool) {
@@ -392,212 +462,30 @@ func (b *LoadedBundle) MNCsForCity(cityDefID string) []MNCDef {
 // LoadFromFS loads and merges the named pack directories from fsys in topological dependency order,
 // decoding all YAML files with KnownFields(true) and computing separated SimPackHash and LocaleHash.
 func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
-	manifests := make(map[string]PackManifest, len(packDirs))
-	dirByID := make(map[string]string, len(packDirs))
+	limits := DefaultPackLoadLimits()
+	sources := make(map[string]PackSource, len(packDirs))
 
 	for _, dir := range packDirs {
 		var m PackManifest
-		if err := decodeStrictYAML(fsys, path.Join(dir, "pack.yaml"), &m); err != nil {
+		if err := decodeStrictYAMLWithLimit(fsys, joinPackPath(dir, "pack.yaml"), &m, limits.MaxSingleFileBytes, nil); err != nil {
 			return nil, fmt.Errorf("load pack manifest %s: %w", dir, err)
 		}
 		if m.ID == "" {
 			return nil, fmt.Errorf("pack manifest %s missing id", dir)
 		}
-		if _, dup := manifests[m.ID]; dup {
+		if _, dup := sources[m.ID]; dup {
 			return nil, fmt.Errorf("duplicate pack id %q", m.ID)
 		}
-		manifests[m.ID] = m
-		dirByID[m.ID] = dir
-	}
-
-	order, err := topoSortPacks(manifests)
-	if err != nil {
-		return nil, err
-	}
-
-	bundle := &LoadedBundle{
-		Order:     order,
-		Manifests: manifests,
-		Calendar:  kernel.DefaultMonthlyCalendar(),
-		Stats:     make(map[kernel.StatID]kernel.StatDef),
-		Resources: make(map[kernel.ResourceID]kernel.ResourceDef),
-		Items:     make(map[string]kernel.ItemDef),
-		Countries: make(map[string]CountryDef),
-		Cities:    make(map[string]CityDef),
-		Sectors:   make(map[string]SectorDef),
-		Faculties: make(map[string]modern.FacultyDef),
-		Careers:   make(map[string]modern.CareerDef),
-		Storylets: make(map[string]modern.StoryletDef),
-		MNCs:      make(map[string]MNCDef),
-		Scenarios: make(map[string]modern.ScenarioDef),
-		Catalog:   func() *i18n.Catalog { c := i18n.NewCatalog(); c.Morph = rumorph.New(); return c }(),
-	}
-
-	for _, id := range order {
-		m := manifests[id]
-		dir := dirByID[id]
-		if m.Calendar != nil {
-			bundle.Calendar = *m.Calendar
-		}
-		if err := mergeOptionalYAML(fsys, path.Join(dir, "stats.yaml"), func(sf *statsFile) {
-			for _, s := range sf.Stats {
-				bundle.Stats[s.ID] = s
-			}
-		}); err != nil {
-			return nil, fmt.Errorf("pack %s stats: %w", id, err)
-		}
-		if err := mergeOptionalYAML(fsys, path.Join(dir, "resources.yaml"), func(rf *resourcesFile) {
-			for _, r := range rf.Resources {
-				bundle.Resources[r.ID] = r
-			}
-		}); err != nil {
-			return nil, fmt.Errorf("pack %s resources: %w", id, err)
-		}
-		if err := mergeOptionalYAML(fsys, path.Join(dir, "items.yaml"), func(itf *itemsFile) {
-			for _, it := range itf.Items {
-				bundle.Items[it.ID] = it
-			}
-		}); err != nil {
-			return nil, fmt.Errorf("pack %s items: %w", id, err)
-		}
-		if err := mergeOptionalYAML(fsys, path.Join(dir, "geography.yaml"), func(gf *geographyFile) {
-			for _, c := range gf.Countries {
-				bundle.Countries[c.ID] = c
-			}
-			for _, ci := range gf.Cities {
-				bundle.Cities[ci.ID] = ci
-			}
-			bundle.Bilateral = append(bundle.Bilateral, gf.Bilateral...)
-		}); err != nil {
-			return nil, fmt.Errorf("pack %s geography: %w", id, err)
-		}
-		if err := mergeOptionalYAML(fsys, path.Join(dir, "sectors.yaml"), func(sf *sectorsFile) {
-			for _, sec := range sf.Sectors {
-				bundle.Sectors[sec.ID] = sec
-			}
-		}); err != nil {
-			return nil, fmt.Errorf("pack %s sectors: %w", id, err)
-		}
-		if err := mergeOptionalYAML(fsys, path.Join(dir, "faculties.yaml"), func(ff *facultiesFile) {
-			for _, f := range ff.Faculties {
-				bundle.Faculties[f.ID] = f
-			}
-		}); err != nil {
-			return nil, fmt.Errorf("pack %s faculties: %w", id, err)
-		}
-		if err := mergeOptionalYAML(fsys, path.Join(dir, "careers.yaml"), func(cf *careersFile) {
-			for _, c := range cf.Careers {
-				bundle.Careers[c.ID] = c
-			}
-		}); err != nil {
-			return nil, fmt.Errorf("pack %s careers: %w", id, err)
-		}
-		var dupStorylet string
-		if err := mergeOptionalYAML(fsys, path.Join(dir, "storylets.yaml"), func(stf *storyletsFile) {
-			for _, st := range stf.Storylets {
-				if _, exists := bundle.Storylets[st.ID]; exists && dupStorylet == "" {
-					dupStorylet = st.ID
-				}
-				bundle.Storylets[st.ID] = st
-			}
-		}); err != nil {
-			return nil, fmt.Errorf("pack %s storylets: %w", id, err)
-		}
-		if dupStorylet != "" {
-			return nil, fmt.Errorf("pack %s storylets: duplicate storylet id %q", id, dupStorylet)
-		}
-		var dupMNC string
-		if err := mergeOptionalYAML(fsys, path.Join(dir, "mncs.yaml"), func(mf *mncsFile) {
-			for _, mnc := range mf.MNCs {
-				if _, exists := bundle.MNCs[mnc.ID]; exists {
-					dupMNC = mnc.ID
-				}
-				bundle.MNCs[mnc.ID] = mnc
-			}
-		}); err != nil {
-			return nil, fmt.Errorf("pack %s mncs: %w", id, err)
-		}
-		if dupMNC != "" {
-			return nil, fmt.Errorf("pack %s mncs: duplicate mnc id %q", id, dupMNC)
-		}
-		var dupScenario string
-		if err := mergeOptionalYAML(fsys, path.Join(dir, "scenarios.yaml"), func(sf *scenariosFile) {
-			for _, sc := range sf.Scenarios {
-				if _, exists := bundle.Scenarios[sc.ID]; exists && dupScenario == "" {
-					dupScenario = sc.ID
-				}
-				bundle.Scenarios[sc.ID] = sc
-			}
-		}); err != nil {
-			return nil, fmt.Errorf("pack %s scenarios: %w", id, err)
-		}
-		if dupScenario != "" {
-			return nil, fmt.Errorf("pack %s scenarios: duplicate scenario id %q", id, dupScenario)
-		}
-		if err := mergeOptionalYAML(fsys, path.Join(dir, "world_earth.yaml"), func(we *WorldEarthPackData) {
-			mergeWorldEarthPackData(&bundle.WorldEarth, we)
-		}); err != nil {
-			return nil, fmt.Errorf("pack %s world_earth: %w", id, err)
-		}
-		if err := mergeOptionalYAML(fsys, path.Join(dir, "religions.yaml"), func(rd *modern.ReligionTableData) {
-			mergeReligionTableData(&bundle.Religions, rd)
-		}); err != nil {
-			return nil, fmt.Errorf("pack %s religions: %w", id, err)
-		}
-		if err := mergeOptionalYAML(fsys, path.Join(dir, "tuition_tiers.yaml"), func(td *modern.TuitionTableData) {
-			mergeTuitionTableData(&bundle.TuitionTiers, td)
-		}); err != nil {
-			return nil, fmt.Errorf("pack %s tuition_tiers: %w", id, err)
-		}
-		if err := mergeOptionalYAML(fsys, path.Join(dir, "heritage.yaml"), func(hd *HeritagePackData) {
-			mergeHeritagePackData(&bundle.Heritage, hd)
-		}); err != nil {
-			return nil, fmt.Errorf("pack %s heritage: %w", id, err)
-		}
-		if err := mergeOptionalYAML(fsys, path.Join(dir, "names.yaml"), func(nd *NamesPackData) {
-			mergeNamesPackData(&bundle.Names, nd)
-		}); err != nil {
-			return nil, fmt.Errorf("pack %s names: %w", id, err)
-		}
-		for _, lang := range []string{"en", "ru"} {
-			for _, fname := range []string{lang + ".yaml", "chronicle_" + lang + ".yaml"} {
-				if err := mergeOptionalYAML(fsys, path.Join(dir, "locale", fname), func(lf *localeFile) {
-					entries := make(map[string]i18n.Entry, len(lf.Strings))
-					for k, v := range lf.Strings {
-						e := i18n.Entry{
-							Text:   v.Text,
-							Gender: v.Gender,
-							Prep:   v.Prep,
-							Cases:  v.Cases,
-						}
-						if len(v.Forms) > 0 {
-							e.Forms = make(map[i18n.PluralCategory]string, len(v.Forms))
-							for fk, fv := range v.Forms {
-								e.Forms[i18n.PluralCategory(fk)] = fv
-							}
-						}
-						entries[k] = e
-					}
-					bundle.Catalog.Merge(lang, entries)
-				}); err != nil {
-					return nil, fmt.Errorf("pack %s locale %s (%s): %w", id, lang, fname, err)
-				}
-			}
+		sources[m.ID] = PackSource{
+			ID:       m.ID,
+			FS:       fsys,
+			SubDir:   dir,
+			Origin:   "fs",
+			Manifest: m,
 		}
 	}
 
-	bundle.populateListCaches()
-	simHash, err := computeSimPackHash(bundle)
-	if err != nil {
-		return nil, err
-	}
-	locHash, err := computeLocaleHash(bundle.Catalog)
-	if err != nil {
-		return nil, err
-	}
-	bundle.simHash = simHash
-	bundle.localeHash = locHash
-	return bundle, nil
+	return loadFromSources(sources, "", limits)
 }
 
 var (
@@ -615,41 +503,54 @@ func (b *LoadedBundle) Clone() *LoadedBundle {
 	if b == nil {
 		return nil
 	}
+	var rsCopy *modern.WorldRuleset
+	if b.RulesetDef != nil {
+		c := *b.RulesetDef
+		c.ValidRegions = slices.Clone(b.RulesetDef.ValidRegions)
+		c.BenchmarkMarkets = slices.Clone(b.RulesetDef.BenchmarkMarkets)
+		c.DisplayCurrencies = slices.Clone(b.RulesetDef.DisplayCurrencies)
+		rsCopy = &c
+	}
 	return &LoadedBundle{
-		Order:             slices.Clone(b.Order),
-		Manifests:         maps.Clone(b.Manifests),
-		Calendar:          b.Calendar,
-		Stats:             maps.Clone(b.Stats),
-		Resources:         maps.Clone(b.Resources),
-		Items:             maps.Clone(b.Items),
-		Countries:         maps.Clone(b.Countries),
-		Cities:            maps.Clone(b.Cities),
-		Bilateral:         slices.Clone(b.Bilateral),
-		Sectors:           maps.Clone(b.Sectors),
-		Faculties:         maps.Clone(b.Faculties),
-		Careers:           maps.Clone(b.Careers),
-		Storylets:         maps.Clone(b.Storylets),
-		MNCs:              maps.Clone(b.MNCs),
-		Scenarios:         maps.Clone(b.Scenarios),
-		WorldEarth:        b.WorldEarth.Clone(),
-		Religions:         cloneReligionTableData(b.Religions),
-		TuitionTiers:      cloneTuitionTableData(b.TuitionTiers),
-		Heritage:          b.Heritage.Clone(),
-		Names:             b.Names.Clone(),
-		Catalog:           b.Catalog.Clone(),
-		simHash:           b.simHash,
-		localeHash:        b.localeHash,
-		cachedResources:   slices.Clone(b.cachedResources),
-		cachedCountries:   slices.Clone(b.cachedCountries),
-		cachedCities:      slices.Clone(b.cachedCities),
-		cachedSectors:     slices.Clone(b.cachedSectors),
-		cachedFaculties:   slices.Clone(b.cachedFaculties),
-		cachedCareers:     slices.Clone(b.cachedCareers),
-		cachedStorylets:   slices.Clone(b.cachedStorylets),
-		cachedMNCs:        slices.Clone(b.cachedMNCs),
-		cachedScenarios:   slices.Clone(b.cachedScenarios),
-		legacyMNCAliases:  maps.Clone(b.legacyMNCAliases),
-		legacyMNCNameKeys: maps.Clone(b.legacyMNCNameKeys),
+		Order:               slices.Clone(b.Order),
+		Manifests:           maps.Clone(b.Manifests),
+		Calendar:            b.Calendar,
+		ReserveCurrency:     b.ReserveCurrency,
+		ReserveAnchorISO3:   b.ReserveAnchorISO3,
+		DisableDefaultEarth: b.DisableDefaultEarth,
+		WorldDataSQLitePath: b.WorldDataSQLitePath,
+		RulesetDef:          rsCopy,
+		Stats:               maps.Clone(b.Stats),
+		Resources:           maps.Clone(b.Resources),
+		Items:               maps.Clone(b.Items),
+		Countries:           maps.Clone(b.Countries),
+		Cities:              maps.Clone(b.Cities),
+		Bilateral:           slices.Clone(b.Bilateral),
+		Sectors:             maps.Clone(b.Sectors),
+		Faculties:           maps.Clone(b.Faculties),
+		Careers:             maps.Clone(b.Careers),
+		Storylets:           maps.Clone(b.Storylets),
+		MNCs:                maps.Clone(b.MNCs),
+		Scenarios:           maps.Clone(b.Scenarios),
+		WorldEarth:          b.WorldEarth.Clone(),
+		Religions:           cloneReligionTableData(b.Religions),
+		TuitionTiers:        cloneTuitionTableData(b.TuitionTiers),
+		Heritage:            b.Heritage.Clone(),
+		Names:               b.Names.Clone(),
+		Catalog:             b.Catalog.Clone(),
+		simHash:             b.simHash,
+		localeHash:          b.localeHash,
+		cachedResources:     slices.Clone(b.cachedResources),
+		cachedCountries:     slices.Clone(b.cachedCountries),
+		cachedCities:        slices.Clone(b.cachedCities),
+		cachedSectors:       slices.Clone(b.cachedSectors),
+		cachedFaculties:     slices.Clone(b.cachedFaculties),
+		cachedCareers:       slices.Clone(b.cachedCareers),
+		cachedStorylets:     slices.Clone(b.cachedStorylets),
+		cachedMNCs:          slices.Clone(b.cachedMNCs),
+		cachedScenarios:     slices.Clone(b.cachedScenarios),
+		legacyMNCAliases:    maps.Clone(b.legacyMNCAliases),
+		legacyMNCNameKeys:   maps.Clone(b.legacyMNCNameKeys),
 	}
 }
 
@@ -698,40 +599,6 @@ func LoadFromDir(rootDir string, packDirs []string) (*LoadedBundle, error) {
 	return LoadFromFS(os.DirFS(rootDir), packDirs)
 }
 
-func decodeStrictYAML(fsys fs.FS, filePath string, dst any) error {
-	f, err := fsys.Open(filePath)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = f.Close() }()
-	raw, err := io.ReadAll(io.LimitReader(f, MaxPackYAMLBytes+1))
-	if err != nil {
-		return err
-	}
-	if len(raw) > MaxPackYAMLBytes {
-		return fmt.Errorf("pack yaml %s exceeds max size %d bytes", filePath, MaxPackYAMLBytes)
-	}
-	dec := yaml.NewDecoder(bytes.NewReader(raw))
-	dec.KnownFields(true)
-	if err := dec.Decode(dst); err != nil {
-		return fmt.Errorf("decode strict yaml %s: %w", filePath, err)
-	}
-	return nil
-}
-
-func mergeOptionalYAML[T any](fsys fs.FS, filePath string, apply func(*T)) error {
-	var target T
-	err := decodeStrictYAML(fsys, filePath, &target)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	apply(&target)
-	return nil
-}
-
 func topoSortPacks(manifests map[string]PackManifest) ([]string, error) {
 	ids := make([]string, 0, len(manifests))
 	for id := range manifests {
@@ -756,9 +623,12 @@ func topoSortPacks(manifests map[string]PackManifest) ([]string, error) {
 			return nil
 		}
 		state[id] = visiting
-		deps := slices.Clone(manifests[id].DependsOn)
-		slices.Sort(deps)
-		for _, dep := range deps {
+		depIDs := make([]string, 0, len(manifests[id].DependsOn))
+		for _, dep := range manifests[id].DependsOn {
+			depIDs = append(depIDs, dep.ID)
+		}
+		slices.Sort(depIDs)
+		for _, dep := range depIDs {
 			if _, ok := manifests[dep]; !ok {
 				return fmt.Errorf("pack %q depends on missing pack %q", id, dep)
 			}
@@ -800,38 +670,54 @@ func computeSimPackHash(b *LoadedBundle) (string, error) {
 		items = append(items, b.Items[id])
 	}
 
+	simOrder := make([]string, 0, len(b.Order))
+	for _, id := range b.Order {
+		if m, ok := b.Manifests[id]; ok && m.EffectiveKind() == PackKindLocale {
+			continue
+		}
+		simOrder = append(simOrder, id)
+	}
+
 	payload := struct {
-		Order       []string                `json:"order"`
-		Calendar    kernel.CalendarDef      `json:"calendar"`
-		Stats       []kernel.StatDef        `json:"stats"`
-		Resources   []kernel.ResourceDef    `json:"resources"`
-		Items       []kernel.ItemDef        `json:"items"`
-		Countries   []CountryDef            `json:"countries"`
-		Cities      []CityDef               `json:"cities"`
-		Bilateral   []BilateralDef          `json:"bilateral"`
-		Sectors     []SectorDef             `json:"sectors"`
-		Faculties   []modern.FacultyDef     `json:"faculties"`
-		Careers     []modern.CareerDef      `json:"careers"`
-		Storylets   []modern.StoryletDef    `json:"storylets"`
-		MNCs        []MNCDef                `json:"mncs"`
-		Scenarios   []modern.ScenarioDef    `json:"scenarios,omitempty"`
-		WorldTables *worldTablesHashPayload `json:"world_tables,omitempty"`
+		Order               []string                `json:"order"`
+		Calendar            kernel.CalendarDef      `json:"calendar"`
+		ReserveCurrency     kernel.ResourceID       `json:"reserve_currency,omitempty"`
+		ReserveAnchorISO3   string                  `json:"reserve_anchor_iso3,omitempty"`
+		DisableDefaultEarth bool                    `json:"disable_default_earth,omitempty"`
+		Ruleset             *modern.WorldRuleset    `json:"ruleset,omitempty"`
+		Stats               []kernel.StatDef        `json:"stats"`
+		Resources           []kernel.ResourceDef    `json:"resources"`
+		Items               []kernel.ItemDef        `json:"items"`
+		Countries           []CountryDef            `json:"countries"`
+		Cities              []CityDef               `json:"cities"`
+		Bilateral           []BilateralDef          `json:"bilateral"`
+		Sectors             []SectorDef             `json:"sectors"`
+		Faculties           []modern.FacultyDef     `json:"faculties"`
+		Careers             []modern.CareerDef      `json:"careers"`
+		Storylets           []modern.StoryletDef    `json:"storylets"`
+		MNCs                []MNCDef                `json:"mncs"`
+		Scenarios           []modern.ScenarioDef    `json:"scenarios,omitempty"`
+		WorldTables         *worldTablesHashPayload `json:"world_tables,omitempty"`
 	}{
-		Order:       b.Order,
-		Calendar:    b.Calendar,
-		Stats:       stats,
-		Resources:   b.ResourceList(),
-		Items:       items,
-		Countries:   b.CountryList(),
-		Cities:      b.CityList(),
-		Bilateral:   b.Bilateral,
-		Sectors:     b.SectorList(),
-		Faculties:   b.FacultyList(),
-		Careers:     b.CareerList(),
-		Storylets:   b.StoryletList(),
-		MNCs:        b.MNCList(),
-		Scenarios:   b.ScenarioList(),
-		WorldTables: buildWorldTablesHashPayload(b),
+		Order:               simOrder,
+		Calendar:            b.Calendar,
+		ReserveCurrency:     b.ReserveCurrency,
+		ReserveAnchorISO3:   b.ReserveAnchorISO3,
+		DisableDefaultEarth: b.DisableDefaultEarth,
+		Ruleset:             b.RulesetDef,
+		Stats:               stats,
+		Resources:           b.ResourceList(),
+		Items:               items,
+		Countries:           b.CountryList(),
+		Cities:              b.CityList(),
+		Bilateral:           sortedBilateralForHash(b.Bilateral),
+		Sectors:             b.SectorList(),
+		Faculties:           b.FacultyList(),
+		Careers:             b.CareerList(),
+		Storylets:           b.StoryletList(),
+		MNCs:                b.MNCList(),
+		Scenarios:           b.ScenarioList(),
+		WorldTables:         buildWorldTablesHashPayload(b),
 	}
 	raw, err := json.Marshal(payload)
 	if err != nil {

@@ -7,7 +7,7 @@ import (
 	"birthseed/internal/domain/modern"
 )
 
-func checkScenarios(b *LoadedBundle) []string {
+func checkScenariosWithLangs(b *LoadedBundle, reqLangs []string) []string {
 	var errs []string
 	for _, sc := range b.ScenarioList() {
 		if strings.TrimSpace(sc.ID) == "" {
@@ -39,8 +39,8 @@ func checkScenarios(b *LoadedBundle) []string {
 				errs = append(errs, fmt.Sprintf("scenario %q invalid storyteller_preset %q", sc.ID, sc.Start.StorytellerPreset))
 			}
 		}
-		errs = append(errs, checkLocaleKeyExists(b.Catalog, "scenario", sc.ID, sc.TitleKey)...)
-		errs = append(errs, checkLocaleKeyExists(b.Catalog, "scenario", sc.ID, sc.SummaryKey)...)
+		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "scenario", sc.ID, sc.TitleKey)...)
+		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "scenario", sc.ID, sc.SummaryKey)...)
 
 		reqCount := 0
 		objSeen := make(map[string]bool, len(sc.Objectives))
@@ -62,7 +62,7 @@ func checkScenarios(b *LoadedBundle) []string {
 			if obj.Required {
 				reqCount++
 			}
-			errs = append(errs, checkLocaleKeyExists(b.Catalog, "scenario_objective", sc.ID+"."+obj.ID, obj.LabelKey)...)
+			errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "scenario_objective", sc.ID+"."+obj.ID, obj.LabelKey)...)
 		}
 		if reqCount == 0 {
 			errs = append(errs, fmt.Sprintf("scenario %q must define at least 1 required objective", sc.ID))
@@ -81,7 +81,7 @@ func checkScenarios(b *LoadedBundle) []string {
 			if !modern.IsValidScenarioFailRuleKind(fr.Kind) {
 				errs = append(errs, fmt.Sprintf("scenario %q fail_rule %q invalid kind %q", sc.ID, fr.ID, fr.Kind))
 			}
-			errs = append(errs, checkLocaleKeyExists(b.Catalog, "scenario_fail_rule", sc.ID+"."+fr.ID, fr.LabelKey)...)
+			errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "scenario_fail_rule", sc.ID+"."+fr.ID, fr.LabelKey)...)
 		}
 	}
 	return errs

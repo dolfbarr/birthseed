@@ -1,0 +1,250 @@
+package wire
+
+import "birthseed/internal/kernel"
+
+// InterruptChoiceDTO describes one interactive decision option on a blocking modal interrupt.
+type InterruptChoiceDTO struct {
+	ID         string        `json:"id"`
+	Label      LocalizedText `json:"label"`
+	Cost       *MoneyDTO     `json:"cost,omitempty"`
+	StressHint float64       `json:"stress_hint,omitempty"`
+}
+
+// InterruptDTO is a transport-safe pending interrupt payload.
+type InterruptDTO struct {
+	ID        string               `json:"id"`
+	Kind      string               `json:"kind"`
+	Tick      kernel.Tick          `json:"tick"`
+	Title     LocalizedText        `json:"title"`
+	Body      LocalizedText        `json:"body"`
+	Choices   []InterruptChoiceDTO `json:"choices,omitempty"`
+	StoryID   string               `json:"story_id,omitempty"`
+	ActorID   EntityIDStr          `json:"actor_id,omitempty"`
+	DismissOk bool                 `json:"dismiss_ok,omitempty"`
+}
+
+// OpportunityDTO is a transport-safe time-bounded opportunity card.
+type OpportunityDTO struct {
+	ID          string        `json:"id"`
+	Kind        string        `json:"kind"`
+	Title       LocalizedText `json:"title"`
+	ExpiresTick kernel.Tick   `json:"expires_tick"`
+	Pay         *MoneyDTO     `json:"pay,omitempty"`
+	CityName    string        `json:"city_name,omitempty"`
+	CareerID    string        `json:"career_id,omitempty"`
+}
+
+// VitalContributorDTO explains one additive driver on a vital bar (health, stress, social, etc.).
+type VitalContributorDTO struct {
+	Label      LocalizedText `json:"label"`
+	Category   string        `json:"category"`
+	Delta      float64       `json:"delta"`
+	Direction  string        `json:"direction"` // "positive" | "negative" | "neutral"
+	Mitigation string        `json:"mitigation,omitempty"`
+}
+
+// VitalBarDTO summarizes one vital gauge with its top causality contributors.
+type VitalBarDTO struct {
+	ID           string                `json:"id"`
+	Label        LocalizedText         `json:"label"`
+	Value        float64               `json:"value"`
+	Max          float64               `json:"max"`
+	Status       string                `json:"status"` // "healthy" | "caution" | "critical"
+	Contributors []VitalContributorDTO `json:"contributors,omitempty"`
+}
+
+// VitalStatusDTO is returned by query.vital_status.
+type VitalStatusDTO struct {
+	Tick       kernel.Tick   `json:"tick"`
+	Date       string        `json:"date"`
+	AgeYears   int           `json:"age_years"`
+	Alive      bool          `json:"alive"`
+	LifeStage  string        `json:"life_stage"`
+	Bars       []VitalBarDTO `json:"bars"`
+	Conditions []string      `json:"conditions,omitempty"`
+}
+
+// OverviewDTO is the transport-safe primary character dossier and HUD snapshot.
+type OverviewDTO struct {
+	TimelineID        string            `json:"timeline_id"`
+	ActorID           EntityIDStr       `json:"actor_id"`
+	FullName          string            `json:"full_name"`
+	AgeYears          int               `json:"age_years"`
+	Alive             bool              `json:"alive"`
+	Tick              kernel.Tick       `json:"tick"`
+	Date              string            `json:"date"`
+	Cadence           string            `json:"cadence"`
+	Focus             string            `json:"focus"`
+	CountryISO3       string            `json:"country_iso3"`
+	CountryName       string            `json:"country_name"`
+	CityDefID         string            `json:"city_def_id"`
+	CityName          string            `json:"city_name"`
+	Currency          kernel.ResourceID `json:"currency"`
+	ReserveCurrency   kernel.ResourceID `json:"reserve_currency"`
+	CashLocal         MoneyDTO          `json:"cash_local"`
+	NetWorthReserve   MoneyDTO          `json:"net_worth_reserve"`
+	MonthlyIncome     MoneyDTO          `json:"monthly_income"`
+	MonthlyExpenses   MoneyDTO          `json:"monthly_expenses"`
+	Health            float64           `json:"health"`
+	Stress            float64           `json:"stress"`
+	Happiness         float64           `json:"happiness"`
+	Education         float64           `json:"education"`
+	Reputation        float64           `json:"reputation"`
+	SocialCapital     float64           `json:"social_capital"`
+	BandwidthUsed     int               `json:"bandwidth_used"`
+	BandwidthTotal    int               `json:"bandwidth_total"`
+	CareerTitle       string            `json:"career_title,omitempty"`
+	LifestyleTier     string            `json:"lifestyle_tier,omitempty"`
+	HousingMode       string            `json:"housing_mode,omitempty"`
+	MaritalStatus     string            `json:"marital_status,omitempty"`
+	IronmanMode       bool              `json:"ironman_mode,omitempty"`
+	ScenarioID        string            `json:"scenario_id,omitempty"`
+	ScenarioStatus    string            `json:"scenario_status,omitempty"`
+	ScenarioMedal     string            `json:"scenario_medal,omitempty"`
+	PendingInterrupts int               `json:"pending_interrupts"`
+	Opportunities     int               `json:"opportunities"`
+}
+
+// ChronicleEntryWireDTO is a single localized chronicle entry for cursor-paginated feeds.
+type ChronicleEntryWireDTO struct {
+	Seq      uint64      `json:"seq"`
+	Tick     kernel.Tick `json:"tick"`
+	Date     string      `json:"date"`
+	ActorID  EntityIDStr `json:"actor_id,omitempty"`
+	Category string      `json:"category"`
+	Key      string      `json:"key"`
+	Text     string      `json:"text"`
+	Cause    string      `json:"cause,omitempty"`
+}
+
+// ChroniclePageDTO is returned by query.chronicle.
+type ChroniclePageDTO struct {
+	Entries     []ChronicleEntryWireDTO `json:"entries"`
+	HasMore     bool                    `json:"has_more"`
+	NextBefore  uint64                  `json:"next_before,omitempty"`
+	TotalStored int                     `json:"total_stored,omitempty"`
+}
+
+// MarketRowDTO represents one tradable security in query.markets.
+type MarketRowDTO struct {
+	EntityID      EntityIDStr       `json:"entity_id"`
+	DefID         string            `json:"def_id"`
+	Ticker        string            `json:"ticker"`
+	Name          string            `json:"name"`
+	CountryISO3   string            `json:"country_iso3"`
+	SectorID      string            `json:"sector_id"`
+	AssetClass    string            `json:"asset_class"`
+	Currency      kernel.ResourceID `json:"currency"`
+	Price         MoneyDTO          `json:"price"`
+	Change1MPct   float64           `json:"change_1m_pct"`
+	DividendYield float64           `json:"dividend_yield"`
+	Volatility    float64           `json:"volatility"`
+	HeldShares    int64             `json:"held_shares,omitempty"`
+}
+
+// HoldingRowDTO represents one portfolio holding in query.portfolio.
+type HoldingRowDTO struct {
+	MarketID      EntityIDStr `json:"market_id"`
+	Ticker        string      `json:"ticker"`
+	Name          string      `json:"name"`
+	Shares        int64       `json:"shares"`
+	AvgCost       MoneyDTO    `json:"avg_cost"`
+	MarketValue   MoneyDTO    `json:"market_value"`
+	UnrealizedPnL MoneyDTO    `json:"unrealized_pnl"`
+	ReturnPct     float64     `json:"return_pct"`
+}
+
+// PortfolioDTO is returned by query.portfolio.
+type PortfolioDTO struct {
+	TotalEquityValue MoneyDTO        `json:"total_equity_value"`
+	TotalCashReserve MoneyDTO        `json:"total_cash_reserve"`
+	TotalDebtReserve MoneyDTO        `json:"total_debt_reserve"`
+	NetWorthReserve  MoneyDTO        `json:"net_worth_reserve"`
+	Holdings         []HoldingRowDTO `json:"holdings,omitempty"`
+	WealthTrajectory []TrajectoryPt  `json:"wealth_trajectory,omitempty"`
+}
+
+// TrajectoryPt is one time-series point for SVG wealth/health/macro charts in desktop clients.
+type TrajectoryPt struct {
+	Tick    kernel.Tick `json:"tick"`
+	Label   string      `json:"label"`
+	Value   float64     `json:"value"`
+	Display string      `json:"display,omitempty"`
+}
+
+// WorldCountryRowDTO summarizes one country for query.world_map & macro panels.
+type WorldCountryRowDTO struct {
+	EntityID     EntityIDStr       `json:"entity_id,omitempty"`
+	ISO3         string            `json:"iso3"`
+	Name         string            `json:"name"`
+	Region       string            `json:"region"`
+	Currency     kernel.ResourceID `json:"currency"`
+	Active       bool              `json:"active"`
+	GDPGrowth    float64           `json:"gdp_growth"`
+	Inflation    float64           `json:"inflation"`
+	PolicyRate   float64           `json:"policy_rate"`
+	Unemployment float64           `json:"unemployment"`
+	Stability    float64           `json:"stability"`
+	IncomeTax    float64           `json:"income_tax"`
+	CitiesCount  int               `json:"cities_count"`
+}
+
+// SocialContactDTO summarizes one family/social contact for query.social.
+type SocialContactDTO struct {
+	EntityID     EntityIDStr `json:"entity_id"`
+	FullName     string      `json:"full_name"`
+	Relation     string      `json:"relation"`
+	AgeYears     int         `json:"age_years"`
+	Alive        bool        `json:"alive"`
+	Affinity     float64     `json:"affinity"`
+	Trust        float64     `json:"trust"`
+	CityName     string      `json:"city_name,omitempty"`
+	DeathCause   string      `json:"death_cause,omitempty"`
+	IsHeirTarget bool        `json:"is_heir_target,omitempty"`
+}
+
+// LedgerRowDTO summarizes one currency balance for query.ledger.
+type LedgerRowDTO struct {
+	Resource kernel.ResourceID `json:"resource"`
+	Balance  MoneyDTO          `json:"balance"`
+	FXRate   float64           `json:"fx_rate"`
+}
+
+// ScenarioRowDTO summarizes one playable scenario for query.scenarios.
+type ScenarioRowDTO struct {
+	ID         string `json:"id"`
+	Title      string `json:"title"`
+	Summary    string `json:"summary"`
+	Difficulty string `json:"difficulty"`
+	Category   string `json:"category"`
+	Active     bool   `json:"active,omitempty"`
+	Status     string `json:"status,omitempty"`
+	Medal      string `json:"medal,omitempty"`
+}
+
+// WorkstationBundle is the composite multi-pane snapshot returned by query.workstation_bundle
+// and sim.resync so desktop/web clients paint all panes in a single round-trip.
+type WorkstationBundle struct {
+	Overview      OverviewDTO             `json:"overview"`
+	VitalStatus   VitalStatusDTO          `json:"vital_status"`
+	Portfolio     PortfolioDTO            `json:"portfolio"`
+	Chronicle     []ChronicleEntryWireDTO `json:"chronicle,omitempty"`
+	Interrupts    []InterruptDTO          `json:"interrupts,omitempty"`
+	Opportunities []OpportunityDTO        `json:"opportunities,omitempty"`
+	Markets       []MarketRowDTO          `json:"markets,omitempty"`
+	Countries     []WorldCountryRowDTO    `json:"countries,omitempty"`
+	Contacts      []SocialContactDTO      `json:"contacts,omitempty"`
+	Balances      []LedgerRowDTO          `json:"balances,omitempty"`
+	Timelines     []TimelineMetaDTO       `json:"timelines,omitempty"`
+	Scenarios     []ScenarioRowDTO        `json:"scenarios,omitempty"`
+}
+
+// GenericViewDTO wraps structured read-only domain views serialized with transport-safe values.
+type GenericViewDTO struct {
+	View    string           `json:"view"`
+	Tick    kernel.Tick      `json:"tick"`
+	Date    string           `json:"date"`
+	Summary string           `json:"summary,omitempty"`
+	Items   []map[string]any `json:"items,omitempty"`
+	Meta    map[string]any   `json:"meta,omitempty"`
+}
