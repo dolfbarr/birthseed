@@ -542,24 +542,75 @@ func handleLastSurvivingParentEstate(ctx *kernel.TickContext, actor *kernel.Enti
 	var actorReceivedTotal kernel.Amount
 	var actorReceivedCcy kernel.ResourceID
 	probateBps := modern.ProbateRateBps(parentSoc.Will.Preset)
+	capPoolID := modern.FindCapitalMarketsPoolID(ws)
+
+	// v1.4.0 Unified NPC parent estate settlement: compute total gross estate across all asset classes,
+	// settle creditor loans from estate assets, apply statutory exemption ONCE in USD, and raise liquidity if needed.
+	valSummary := modern.ComputeUnifiedEstateValuationUSD(ws, ctx.Components, deceasedParentID)
+	var debtSettledUSD kernel.Amount
+	for _, edge := range ws.Graph.Outgoing(deceasedParentID, kernel.RelOwes) {
+		lEnt := ws.Entities.Get(edge.To)
+		if lEnt == nil || !lEnt.Alive || lEnt.Kind != kernel.KindLoan {
+			continue
+		}
+		lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, ctx.Components, modern.CompLoan)
+		if !okL || lc.RemainingPrincipal <= 0 {
+			continue
+		}
+		dueUSD := modern.ConvertCurrencyFX(ws, lc.RemainingPrincipal, lc.Currency, kernel.ReserveCurrency)
+		_, _, _, _ = modern.RaiseEstateLiquidityUSD(ws, ctx.Components, deceasedParentID, capPoolID, cc.HouseholdPoolID, dueUSD, lc.Currency)
+		lender := lc.LenderID
+		if lender == 0 {
+			lender = cc.HouseholdPoolID
+		}
+		avail := ws.Ledger.Balance(deceasedParentID, lc.Currency)
+		pay := min(avail, lc.RemainingPrincipal)
+		if pay > 0 && lender != 0 {
+			if ws.Ledger.Transfer(ws.Clock.Tick, deceasedParentID, lender, lc.Currency, pay, "estate:creditor_payoff", false) == nil {
+				debtSettledUSD += modern.ConvertCurrencyFX(ws, pay, lc.Currency, kernel.ReserveCurrency)
+			}
+		}
+		lc.RemainingPrincipal = 0
+		if lc.ContractID != 0 && ws.Contracts != nil {
+			if c := ws.Contracts.Get(lc.ContractID); c != nil {
+				c.Active = false
+				c.ArrearsAmount = 0
+			}
+		}
+		_ = kernel.SetComponent(lEnt, ctx.Components, modern.CompLoan, lc)
+		lEnt.Alive = false
+	}
+
+	netEstateUSD := max(0, valSummary.GrossEstateUSD-debtSettledUSD)
+	estateTaxUSD, _ := modern.ComputeUnifiedEstateOrGiftTaxUSD(netEstateUSD, cc.InheritanceTaxRate, cc.ISO3, parentPC.LifetimeGiftUsedUSD, false, cc.CPIIndex)
+	afterTaxUSD := max(0, netEstateUSD-estateTaxUSD)
+	probateFeeUSD, _ := kernel.MulDiv(afterTaxUSD, probateBps, 10_000)
+	if totalDueUSD := estateTaxUSD + probateFeeUSD; totalDueUSD > 0 {
+		_, _, _, _ = modern.RaiseEstateLiquidityUSD(ws, ctx.Components, deceasedParentID, capPoolID, cc.HouseholdPoolID, totalDueUSD, cc.Currency)
+	}
+	if estateTaxUSD > 0 && cc.TreasuryID != 0 && cc.Currency != "" {
+		taxLocal := modern.ConvertCurrencyFX(ws, estateTaxUSD, kernel.ReserveCurrency, cc.Currency)
+		if avail := ws.Ledger.Balance(deceasedParentID, cc.Currency); avail < taxLocal {
+			taxLocal = avail
+		}
+		if taxLocal > 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, deceasedParentID, cc.TreasuryID, cc.Currency, taxLocal, "estate:inheritance_tax", false)
+		}
+	}
+	if probateFeeUSD > 0 && cc.HouseholdPoolID != 0 && cc.Currency != "" {
+		probLocal := modern.ConvertCurrencyFX(ws, probateFeeUSD, kernel.ReserveCurrency, cc.Currency)
+		if avail := ws.Ledger.Balance(deceasedParentID, cc.Currency); avail < probLocal {
+			probLocal = avail
+		}
+		if probLocal > 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, deceasedParentID, cc.HouseholdPoolID, cc.Currency, probLocal, "estate:probate_fee", false)
+		}
+	}
+
+	// Liquidate any remaining NPC non-cash holdings so heirs receive full multi-asset net estate proceeds.
+	_, _, _, _ = modern.RaiseEstateLiquidityUSD(ws, ctx.Components, deceasedParentID, capPoolID, cc.HouseholdPoolID, 1_000_000_000_000, cc.Currency)
+
 	for _, ccy := range ccys {
-		bal := ws.Ledger.Balance(deceasedParentID, ccy)
-		if bal <= 0 {
-			continue
-		}
-		fx := ws.Ledger.FXRates[ccy]
-		taxAmt := modern.ComputeEstateTaxLocal(bal, cc.InheritanceTaxRate, cc.ISO3, fx)
-		if taxAmt > 0 && cc.TreasuryID != 0 {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, deceasedParentID, cc.TreasuryID, ccy, taxAmt, "estate:inheritance_tax", false)
-		}
-		afterTax := ws.Ledger.Balance(deceasedParentID, ccy)
-		if afterTax <= 0 {
-			continue
-		}
-		probateAmt, _ := kernel.MulDiv(afterTax, probateBps, 10_000)
-		if probateAmt > 0 && cc.HouseholdPoolID != 0 {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, deceasedParentID, cc.HouseholdPoolID, ccy, probateAmt, "estate:probate_fee", false)
-		}
 		netDist := ws.Ledger.Balance(deceasedParentID, ccy)
 		if netDist <= 0 {
 			continue

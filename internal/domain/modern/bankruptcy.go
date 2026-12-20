@@ -24,16 +24,19 @@ type InsolvencyMetrics struct {
 
 // BankruptcyResult summarizes deterministic outcomes produced by ExecuteDeepBankruptcy.
 type BankruptcyResult struct {
-	EquitiesLiquidated   int
-	BondsLiquidated      int
-	PropertiesLiquidated int
-	ItemsLiquidated      int
-	KeptPrimaryHome      bool
-	MovedToEmergency     bool
-	MovedToParents       bool
-	DischargedLocal      kernel.Amount
-	SweptToCreditors     kernel.Amount
-	UntilTick            kernel.Tick
+	EquitiesLiquidated       int
+	BondsLiquidated          int
+	PropertiesLiquidated     int
+	ItemsLiquidated          int
+	BusinessesLiquidated     int
+	OffshoreSweptUSD         kernel.Amount
+	RetirementExcessSweptUSD kernel.Amount
+	KeptPrimaryHome          bool
+	MovedToEmergency         bool
+	MovedToParents           bool
+	DischargedLocal          kernel.Amount
+	SweptToCreditors         kernel.Amount
+	UntilTick                kernel.Tick
 }
 
 // IsNonDischargeableContractKind identifies statutory obligations that survive bankruptcy discharge
@@ -371,6 +374,22 @@ func ExecuteDeepBankruptcy(
 					}
 				}
 			}
+			if prop.HELOCLoanID != 0 {
+				if hEnt := ws.Entities.Get(prop.HELOCLoanID); hEnt != nil && hEnt.Alive {
+					if hlc, okH, _ := kernel.GetComponent[LoanComponent](hEnt, comps, CompLoan); okH {
+						payoff += hlc.RemainingPrincipal
+						if hlc.ContractID != 0 && ws.Contracts != nil {
+							if hc := ws.Contracts.Get(hlc.ContractID); hc != nil {
+								mortArrears += hc.ArrearsAmount
+								payoff += hc.ArrearsAmount
+								if hc.MissedStreak > missedStreak {
+									missedStreak = hc.MissedStreak
+								}
+							}
+						}
+					}
+				}
+			}
 			homesteadFloor := ConvertCurrencyFX(ws, medianWage*24, localCcy, prop.Currency)
 			netEquity := prop.CurrentValue - payoff
 			if netEquity < 0 {
@@ -406,6 +425,21 @@ func ExecuteDeepBankruptcy(
 					lEnt.Alive = false
 				}
 			}
+			if prop.HELOCLoanID != 0 {
+				if hEnt := ws.Entities.Get(prop.HELOCLoanID); hEnt != nil && hEnt.Alive {
+					if hlc, okH, _ := kernel.GetComponent[LoanComponent](hEnt, comps, CompLoan); okH {
+						if hlc.ContractID != 0 && ws.Contracts != nil {
+							if hc := ws.Contracts.Get(hlc.ContractID); hc != nil {
+								hc.Active = false
+								hc.ArrearsAmount = 0
+							}
+						}
+						hlc.RemainingPrincipal = 0
+						_ = kernel.SetComponent(hEnt, comps, CompLoan, hlc)
+					}
+					hEnt.Alive = false
+				}
+			}
 			if netEquity > 0 && hhPoolID != 0 {
 				debtorEquity := netEquity
 				if prop.CoOwnerID != 0 && prop.CoOwnerShareBps > 0 && prop.CoOwnerShareBps < 10_000 {
@@ -426,8 +460,145 @@ func ExecuteDeepBankruptcy(
 			ws.Graph.Remove(edge.ID)
 			target.Alive = false
 			res.PropertiesLiquidated++
+		case kernel.KindBusiness:
+			// v1.4.0: Distressed trustee buyout at 70% owner equity value for private businesses.
+			fc, okF, _ := kernel.GetComponent[FirmComponent](target, comps, CompFirm)
+			if !okF || fc.PublicMarketID != 0 || fc.FundingStage == FundingStagePublic || capPoolID == 0 {
+				continue
+			}
+			bizCash := ws.Ledger.Balance(target.ID, fc.Currency)
+			ownerEq := ComputeOwnerFirmEquityValue(fc, bizCash, actorID, ws.Clock.Tick)
+			if ownerEq > 0 {
+				if buyout, mErr := kernel.MulDiv(ownerEq, 7000, 10_000); mErr == nil && buyout > 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, capPoolID, actorID, fc.Currency, buyout, "bankruptcy:business_liquidation", true)
+				}
+			}
+			fc.PlayerOwned = false
+			_ = kernel.SetComponent(target, comps, CompFirm, fc)
+			ws.Graph.Remove(edge.ID)
+			res.BusinessesLiquidated++
+		case kernel.KindFamilyOffice:
+			// v1.4.0: Return external LP NAV to CapitalMarketsPoolID and sweep residual GP equity to debtor estate.
+			fo, okFO, _ := kernel.GetComponent[FamilyOfficeComponent](target, comps, CompFamilyOffice)
+			if !okFO {
+				continue
+			}
+			if fo.OpExContractID != 0 && ws.Contracts != nil {
+				if oc := ws.Contracts.Get(fo.OpExContractID); oc != nil {
+					oc.Active = false
+					oc.ArrearsAmount = 0
+				}
+			}
+			// Liquidate FO assets into FO cash first.
+			_, _, _, _ = RaiseEstateLiquidityUSD(ws, comps, target.ID, capPoolID, hhPoolID, 1_000_000_000_000, fo.Currency)
+			foCash := ws.Ledger.Balance(target.ID, fo.Currency)
+			if fo.ExternalLPNAV > 0 && capPoolID != 0 {
+				lpRet := min(foCash, fo.ExternalLPNAV)
+				if lpRet > 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, target.ID, capPoolID, fo.Currency, lpRet, "bankruptcy:fo_lp_return", true)
+					foCash -= lpRet
+				}
+			}
+			if foCash > 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, target.ID, actorID, fo.Currency, foCash, "bankruptcy:fo_gp_sweep", true)
+			}
+			ws.Graph.Remove(edge.ID)
+			target.Alive = false
+			if pc.FamilyOfficeID == target.ID {
+				pc.FamilyOfficeID = 0
+			}
+			res.BusinessesLiquidated++
 		default:
-			// Remaining entity kinds (e.g. active firms/businesses) stay outside liquidation sweep.
+		}
+	}
+
+	// 1b. v1.4.0 Additional bankruptcy estate sweeps: offshore balances, 24m child-trust clawback,
+	// retirement exemption cap excess, and 65% secondary liquidation of Angel & LP private wealth.
+	if capPoolID != 0 {
+		availOffshore := pc.OffshoreBalanceUSD - pc.FrozenOffshoreUSD
+		if availOffshore > 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, capPoolID, actorID, kernel.ReserveCurrency, availOffshore, "bankruptcy:offshore_repatriation", true); err == nil {
+				pc.OffshoreBalanceUSD -= availOffshore
+				res.OffshoreSweptUSD = availOffshore
+			}
+		}
+		// 24-month fraudulent-conveyance clawback on locked TrustKindChildTrust accounts.
+		for i := range pc.TrustFunds {
+			tf := &pc.TrustFunds[i]
+			if tf.Kind != TrustKindChildTrust || tf.Status != "locked" || tf.EscrowEntityID == 0 {
+				continue
+			}
+			if ws.Clock.Tick-tf.CreatedTick > BankruptcyTrustClawbackTick {
+				continue
+			}
+			bal := ws.Ledger.Balance(tf.EscrowEntityID, tf.Currency)
+			if bal > 0 {
+				if err := ws.Ledger.Transfer(ws.Clock.Tick, tf.EscrowEntityID, actorID, tf.Currency, bal, "bankruptcy:trust_clawback", true); err == nil {
+					tf.Status = "disbursed"
+					tf.DisbursedTick = ws.Clock.Tick
+				}
+			}
+		}
+		// Statutory retirement exemption cap: protect up to RetirementExemptionUSDForISO, sweep excess.
+		cpiScale := resCC.CPIIndex
+		if cpiScale <= 0 {
+			cpiScale = 1.0
+		}
+		exemptCapUSD := kernel.Amount(float64(RetirementExemptionUSDForISO(resCC.ISO3, resCC.GDPPerCapitaUSD)) * cpiScale)
+		totalRetUSD := EstimateTotalRetirementBalanceUSD(ws, pc)
+		if totalRetUSD > exemptCapUSD {
+			excessUSD := totalRetUSD - exemptCapUSD
+			for i := range pc.RetirementAccounts {
+				if excessUSD <= 0 {
+					break
+				}
+				acc := &pc.RetirementAccounts[i]
+				if acc.Balance <= 0 {
+					continue
+				}
+				accUSD := ConvertCurrencyFX(ws, acc.Balance, acc.Currency, kernel.ReserveCurrency)
+				takeUSD := min(accUSD, excessUSD)
+				takeLocal := ConvertCurrencyFX(ws, takeUSD, kernel.ReserveCurrency, acc.Currency)
+				if takeLocal > acc.Balance {
+					takeLocal = acc.Balance
+				}
+				if takeLocal > 0 {
+					if err := ws.Ledger.Transfer(ws.Clock.Tick, capPoolID, actorID, acc.Currency, takeLocal, "bankruptcy:retirement_excess", true); err == nil {
+						acc.Balance -= takeLocal
+						excessUSD -= takeUSD
+						res.RetirementExcessSweptUSD += takeUSD
+					}
+				}
+			}
+		}
+		// Angel & LP secondary trustee liquidation at 65% NAV.
+		for i := range pc.AngelInvestments {
+			a := &pc.AngelInvestments[i]
+			if a.Status != PrivateWealthStatusActive || a.InvestedLocal <= 0 {
+				continue
+			}
+			if val, mErr := kernel.MulDiv(a.InvestedLocal, 6500, 10_000); mErr == nil && val > 0 {
+				if err := ws.Ledger.Transfer(ws.Clock.Tick, capPoolID, actorID, a.Currency, val, "bankruptcy:angel_liquidation", true); err == nil {
+					a.Status = PrivateWealthStatusExited
+					res.ItemsLiquidated++
+				}
+			}
+		}
+		for i := range pc.LPFundCommitments {
+			lp := &pc.LPFundCommitments[i]
+			if lp.Status != PrivateWealthStatusActive {
+				continue
+			}
+			nav := lp.CurrentNAVLocal
+			if nav <= 0 {
+				nav = lp.CalledLocal
+			}
+			if val, mErr := kernel.MulDiv(nav, 6500, 10_000); mErr == nil && val > 0 {
+				if err := ws.Ledger.Transfer(ws.Clock.Tick, capPoolID, actorID, lp.Currency, val, "bankruptcy:lp_liquidation", true); err == nil {
+					lp.Status = PrivateWealthStatusExited
+					res.ItemsLiquidated++
+				}
+			}
 		}
 	}
 	if res.ItemsLiquidated > 0 && cat != nil {

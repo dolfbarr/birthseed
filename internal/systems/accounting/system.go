@@ -141,6 +141,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	if err := s.settleAngelAndLPFunds(ctx); err != nil {
 		return err
 	}
+	// 1f. v1.4.0 Family Office 2/20 management fees, carried interest waterfall & LP redemptions.
+	if err := s.settleFamilyOffices(ctx); err != nil {
+		return err
+	}
+	// 1g. v1.4.0 HELOC variable APR & CLTV credit limit synchronization.
+	if err := s.syncHELOCLimits(ctx); err != nil {
+		return err
+	}
 
 	// 2. Scheduled Inflows FIRST (payroll, dividends, IP royalties, transfers) in ascending ContractID order.
 	for _, c := range ws.Contracts.ActiveInflows() {
@@ -197,6 +205,13 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 		resCcy, depthUSD := s.payerFXContext(ctx, c.Payer, c.Resource)
+		// v1.4.0 Standing cross-border/domestic remittance clearing with corridor fees & FX pool conservation.
+		if c.Kind == "remittance" {
+			if rErr := s.settleRemittanceContract(ctx, c, depthUSD); rErr != nil {
+				return rErr
+			}
+			continue
+		}
 		loanEntID, hasLoan := loanByContract[c.ID]
 		var loanEnt *kernel.Entity
 		var lc modern.LoanComponent
@@ -363,6 +378,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	if err := s.enforceSBLOCMarginCalls(ctx); err != nil {
 		return err
 	}
+	// 6. v1.4.0 Annual CapitalTaxLedger rollover (month 12 loss carryforward & USA ordinary-income offset).
+	if err := s.rolloverCapitalTaxLedgers(ctx); err != nil {
+		return err
+	}
 
 	// Engine.StepOneTick verifies conservation unconditionally after draining all systems.
 	return nil
@@ -422,13 +441,17 @@ func (*System) settleSovereignBonds(ctx *kernel.TickContext) error {
 		monthlyBps := int64(math.Round((couponRate / 12.0) * 100_000.0))
 		coupon, mErr := kernel.MulDiv(bond.Principal, monthlyBps, 100_000)
 		if mErr == nil && coupon > 0 {
-			if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, ownerID, bond.Currency, coupon, "bond:coupon", true); err != nil {
+			if bond.FrozenByCountryID != 0 {
+				if err := escrowFrozenIncome(ctx, cc.TreasuryID, ownerID, bond.Currency, coupon); err != nil {
+					return err
+				}
+			} else if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, ownerID, bond.Currency, coupon, "bond:coupon", true); err != nil {
 				return err
 			}
 		}
 
-		// Auto-maturity principal redemption once MaturityTick is reached.
-		if bond.MaturityTick > 0 && ws.Clock.Tick >= bond.MaturityTick {
+		// Auto-maturity principal redemption once MaturityTick is reached (held in escrow if frozen).
+		if bond.MaturityTick > 0 && ws.Clock.Tick >= bond.MaturityTick && bond.FrozenByCountryID == 0 {
 			if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, ownerID, bond.Currency, bond.Principal, "bond:maturity", true); err != nil {
 				return err
 			}
@@ -553,13 +576,17 @@ func (*System) settleFixedDeposits(ctx *kernel.TickContext) error {
 		monthlyBps := int64(math.Round((dep.AnnualRate / 12.0) * 100_000.0))
 		interest, mErr := kernel.MulDiv(dep.Principal, monthlyBps, 100_000)
 		if mErr == nil && interest > 0 {
-			if err := ws.Ledger.Transfer(ws.Clock.Tick, payerID, ownerID, dep.Currency, interest, "cd:interest", true); err != nil {
+			if dep.FrozenByCountryID != 0 {
+				if err := escrowFrozenIncome(ctx, payerID, ownerID, dep.Currency, interest); err != nil {
+					return err
+				}
+			} else if err := ws.Ledger.Transfer(ws.Clock.Tick, payerID, ownerID, dep.Currency, interest, "cd:interest", true); err != nil {
 				return err
 			}
 			dep.AccruedInterest += interest
 		}
 
-		if dep.MaturityTick > 0 && ws.Clock.Tick >= dep.MaturityTick {
+		if dep.MaturityTick > 0 && ws.Clock.Tick >= dep.MaturityTick && dep.FrozenByCountryID == 0 {
 			if err := ws.Ledger.Transfer(ws.Clock.Tick, payerID, ownerID, dep.Currency, dep.Principal, "cd:maturity", true); err != nil {
 				return err
 			}

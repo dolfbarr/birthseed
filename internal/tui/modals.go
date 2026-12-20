@@ -1499,6 +1499,44 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Settle Civil Lawsuit", "Мировое по гражданскому иску")
 	case sim.CmdTogglePsychMed:
 		return pickLang(ru, "Psychiatric Medication", "Медикаментозная терапия")
+	case sim.CmdSetCorporateGovernance:
+		return pickLang(ru, "Corporate Governance & Capital Allocation", "Корпоративное управление и распределение капитала")
+	case sim.CmdCorporateBuyback:
+		return pickLang(ru, "Corporate Share Buyback", "Обратный выкуп акций компании")
+	case sim.CmdSecondaryOffering:
+		return pickLang(ru, "Secondary Equity Offering", "Дополнительная эмиссия акций")
+	case sim.CmdLaunchRDProgram:
+		return pickLang(ru, "Launch Corporate R&D Track", "Запустить программу НИОКР")
+	case sim.CmdRepayBusinessDebt:
+		return pickLang(ru, "Repay Business Debt Tranche", "Погасить транш корпоративного долга")
+	case sim.CmdRefinanceBusinessDebt:
+		return pickLang(ru, "Refinance Business Debt Tranche", "Рефинансировать корпоративный долг")
+	case sim.CmdEstablishFamilyOffice:
+		return pickLang(ru, "Establish Family Office", "Учредить семейный офис")
+	case sim.CmdFundFamilyOffice:
+		return pickLang(ru, "Transfer Family Office Capital", "Перевод капитала семейного офиса")
+	case sim.CmdRaiseFOLPCapital:
+		return pickLang(ru, "Raise External Investor Capital (2/20)", "Привлечь капитал внешних пайщиков (2/20)")
+	case sim.CmdFOAllocate:
+		return pickLang(ru, "Family Office Portfolio Allocation", "Операция с портфелем семейного офиса")
+	case sim.CmdStartLandDevelopment:
+		return pickLang(ru, "Start Ground-Up Land Development", "Начать застройку земельного участка")
+	case sim.CmdDrawHELOC:
+		return pickLang(ru, "Draw Home Equity Line", "Выбрать кредитную линию под залог жилья")
+	case sim.CmdRepayHELOC:
+		return pickLang(ru, "Repay Home Equity Line", "Погасить линию под залог жилья")
+	case sim.CmdHarvestTaxLoss:
+		return pickLang(ru, "Harvest Capital Tax Loss", "Зафиксировать налоговый убыток")
+	case sim.CmdApplySanctionsLicense:
+		return pickLang(ru, "Petition Sanctions Unfreeze License", "Подать ходатайство на разблокировку активов")
+	case sim.CmdSetRemittance:
+		return pickLang(ru, "Configure Monthly Family Remittance", "Настроить ежемесячный перевод семье")
+	case sim.CmdSendRemittanceOneOff:
+		return pickLang(ru, "Send One-Off Family Remittance", "Отправить разовый перевод семье")
+	case sim.CmdSponsorRelativeVisa:
+		return pickLang(ru, "Sponsor Relative Reunification Visa", "Спонсировать визу воссоединения семьи")
+	case sim.CmdSetChildHeritagePlan:
+		return pickLang(ru, "Child Heritage Language Plan", "План сохранения языка наследия")
 	default:
 		return cmdType
 	}

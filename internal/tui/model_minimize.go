@@ -88,6 +88,10 @@ func minimizedModalID(kind MinimizedModalKind) string {
 		return "parenting"
 	case MinimizedElderCare:
 		return "elder_care"
+	case MinimizedFamilyOffice:
+		return "family_office"
+	case MinimizedRemittance:
+		return "remittance"
 	default:
 		return ""
 	}
@@ -500,6 +504,22 @@ func (m *Model) MinimizeActiveModal() {
 			TitleRU:         titleRU,
 			InterruptCursor: m.InterruptCursor,
 		})
+	case "family_office":
+		minID = "family_office"
+		m.pushMinimized(MinimizedModal{
+			Kind:    MinimizedFamilyOffice,
+			RefID:   "family_office",
+			TitleEN: "Family Office",
+			TitleRU: "Семейный офис",
+		})
+	case "remittance":
+		minID = "remittance"
+		m.pushMinimized(MinimizedModal{
+			Kind:    MinimizedRemittance,
+			RefID:   "remittance",
+			TitleEN: "Diaspora Remittances",
+			TitleRU: "Переводы диаспоры",
+		})
 	default:
 		return
 	}
@@ -737,5 +757,9 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.openModal("parenting")
 	case MinimizedElderCare:
 		m.openModal("elder_care")
+	case MinimizedFamilyOffice:
+		m.openModal("family_office")
+	case MinimizedRemittance:
+		m.openModal("remittance")
 	}
 }

@@ -32,6 +32,9 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 	if err := stepMacroRegime(ctx); err != nil {
 		return err
 	}
+	if err := tickGeopolitics(ctx); err != nil {
+		return err
+	}
 	ws := ctx.State
 	_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
 	countryIDs := ws.Entities.ByKind(kernel.KindCountry)
@@ -81,13 +84,24 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		unemp := ws.Modifiers.EvalValue(scopes, StatUnemployment, ent.BaseStats[StatUnemployment], 0.015, 0.35, true)
 		stab := ws.Modifiers.EvalValue(scopes, StatStability, ent.BaseStats[StatStability], 0, 100, true)
 
-		// Sanctions & tariffs drag from active RelationGraph edges.
-		var sanctionDrag, tariffDrag float64
+		// Sanctions, tariffs, and trade-pact boosts from active RelationGraph edges (v1.4.0).
+		var sanctionDrag, tariffDrag, tradeBoost float64
 		for _, edge := range ws.Graph.Incoming(cid, kernel.RelSanctions) {
 			sanctionDrag += edge.Strength * 0.03
 		}
 		for _, edge := range ws.Graph.Incoming(cid, kernel.RelTariffs) {
 			tariffDrag += edge.Strength * 0.015
+		}
+		for _, edge := range ws.Graph.Incoming(cid, kernel.RelTradePact) {
+			tradeBoost += edge.Strength * 0.0035
+		}
+		for _, edge := range ws.Graph.Outgoing(cid, kernel.RelTradePact) {
+			if !edge.Symmetric {
+				tradeBoost += edge.Strength * 0.0035
+			}
+		}
+		if tradeBoost > 0.012 {
+			tradeBoost = 0.012
 		}
 
 		var shockGDP, shockCPI, shockUnemp float64
@@ -107,7 +121,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		realRate := rate - cpi
 		realNeutral := cc.NeutralRate - cc.TargetInflation
 		gdpShock := kernel.Clamp(ws.RNG.NormFloat64()*0.003, -0.012, 0.012)
-		nextGDP := gdp + 0.16*(cc.PotentialGDP+cycle-gdp) - 0.08*(realRate-realNeutral) - sanctionDrag - tariffDrag + shockGDP + gdpShock
+		nextGDP := gdp + 0.16*(cc.PotentialGDP+cycle-gdp) - 0.08*(realRate-realNeutral) - sanctionDrag - tariffDrag + tradeBoost + shockGDP + gdpShock
 		nextGDP = kernel.Clamp(nextGDP, -0.12, 0.15)
 
 		// CPI inflation with demand pressure and ZLB downward rigidity / QE stabilizer.
@@ -118,12 +132,43 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 			// Fiscal/QE ZLB stabilizer engages before lagging rate inertia locks in deflation traps.
 			zlbFloorPush = 0.003 * kernel.Clamp((0.008-cpi)/0.02, 0.25, 1.5)
 		}
-		nextCPI := cpi + 0.14*(cc.TargetInflation-cpi) + 0.12*demandGap + 0.35*sanctionDrag + 0.60*tariffDrag + shockCPI + zlbFloorPush + cpiShock
+		nextCPI := cpi + 0.14*(cc.TargetInflation-cpi) + 0.12*demandGap + 0.35*sanctionDrag + 0.60*tariffDrag - 0.40*tradeBoost + shockCPI + zlbFloorPush + cpiShock
 		nextCPI = kernel.Clamp(nextCPI, -0.04, 0.45)
 
 		// Okun's law unemployment response.
 		nextUnemp := unemp + 0.10*(cc.NaturalUnemp-unemp) - 0.30*demandGap + shockUnemp + kernel.Clamp(ws.RNG.NormFloat64()*0.001, -0.004, 0.004)
 		nextUnemp = kernel.Clamp(nextUnemp, 0.015, 0.35)
+
+		// v1.4.0 Sovereign Debt/GDP fiscal snowball & rating update.
+		if cc.DebtToGDP <= 0 {
+			defDebt, defFX, _ := modern.DefaultSovereignFiscalForISO(cc.ISO3)
+			cc.DebtToGDP = defDebt
+			cc.ForeignDebtShare = defFX
+		}
+		var primaryDef float64
+		switch cc.RulingCoalition {
+		case modern.CoalitionProMarket:
+			primaryDef = -0.005
+		case modern.CoalitionPopulist:
+			primaryDef = 0.028
+		case modern.CoalitionStateCap:
+			primaryDef = 0.020
+		default:
+			primaryDef = 0.010
+		}
+		if nextUnemp > 0.05 {
+			primaryDef += 0.35 * (nextUnemp - 0.05)
+		}
+		if _, hasC := modern.HasActiveShock(mr, modern.ShockCreditCrisis, cid); hasC {
+			primaryDef += 0.035
+		}
+		isRes := modern.IsReserveCurrencyISO(cc.ISO3)
+		effYield := modern.SovereignBondYieldV140(rate, stab, nextCPI, 60, cc.DebtToGDP, cc.ForeignDebtShare, sanctionDrag, isRes, cc.ISO3)
+		cc.FiscalDeficitPct = primaryDef + effYield*cc.DebtToGDP
+		dDebt := (primaryDef + (effYield-(nextGDP+nextCPI))*cc.DebtToGDP) / 12.0
+		cc.DebtToGDP = kernel.Clamp(cc.DebtToGDP+dDebt, 0.05, 3.20)
+		_, inHaircut := modern.HasActiveShock(mr, modern.ShockSovereignHaircut, cid)
+		cc.SovereignRating = modern.SovereignRatingFromSpread(effYield-rate, inHaircut)
 
 		// Update CPI Index safely; clamp runaway collapse and normalize ratio if CPI & Redenom grow huge.
 		if cc.CPIIndex <= 0 {

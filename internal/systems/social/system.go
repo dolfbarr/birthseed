@@ -255,13 +255,61 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 			switch kind {
 			case kernel.RelFriend, kernel.RelMentor, kernel.RelColleague, kernel.RelBoss, kernel.RelAcquaintance:
 				dec := friendDecay
-				if hasAPC && (kind == kernel.RelFriend || kind == kernel.RelMentor) {
-					if opc, okO, _ := kernel.GetComponent[modern.PersonComponent](other, ctx.Components, modern.CompPerson); okO &&
-						opc.ResidenceCountryID != 0 && actorPC.ResidenceCountryID != 0 && opc.ResidenceCountryID != actorPC.ResidenceCountryID {
-						dec *= 2.0
+				if hasAPC {
+					if opc, okO, _ := kernel.GetComponent[modern.PersonComponent](other, ctx.Components, modern.CompPerson); okO {
+						if opc.ResidenceCountryID != 0 && actorPC.ResidenceCountryID != 0 && opc.ResidenceCountryID != actorPC.ResidenceCountryID {
+							if kind == kernel.RelFriend || kind == kernel.RelMentor || kind == kernel.RelColleague || kind == kernel.RelAcquaintance {
+								dec *= 2.0
+							}
+						} else if opc.ResidenceCityID != 0 && actorPC.ResidenceCityID != 0 && opc.ResidenceCityID != actorPC.ResidenceCityID {
+							// v1.4.0 Domestic inter-city distance social decay (1.45x).
+							if kind == kernel.RelFriend || kind == kernel.RelMentor || kind == kernel.RelColleague || kind == kernel.RelAcquaintance {
+								dec *= 1.45
+							}
+						}
 					}
 				}
 				rel.Strength = kernel.Clamp(rel.Strength-dec-audFamilyDecay, 0, 100)
+			case kernel.RelParent:
+				// v1.4.0 Diaspora filial pressure & elderly parent remittance health resilience.
+				if hasAPC {
+					if opc, okO, _ := kernel.GetComponent[modern.PersonComponent](other, ctx.Components, modern.CompPerson); okO {
+						lastRemit := kernel.Tick(rel.Meta["last_remit_tick"])
+						lastRatio := rel.Meta["last_remit_ratio"]
+						if lastRemit > 0 && ws.Clock.Tick <= lastRemit+2 && lastRatio >= 0.25 && opc.AgeYears >= 65 {
+							other.BaseStats["core:stat:health"] = kernel.Clamp(other.BaseStats["core:stat:health"]+0.15, 0, 100)
+						}
+						if opc.ResidenceCountryID != 0 && actorPC.ResidenceCountryID != 0 && opc.ResidenceCountryID != actorPC.ResidenceCountryID {
+							var parentWage kernel.Amount = 200_000
+							parentCcy := kernel.ReserveCurrency
+							if pCityEnt := ws.Entities.Get(opc.ResidenceCityID); pCityEnt != nil {
+								if pCity, okC, _ := kernel.GetComponent[modern.CityComponent](pCityEnt, ctx.Components, modern.CompCity); okC && pCity.MedianFormalWage > 0 {
+									if pCtryEnt := ws.Entities.Get(pCity.CountryID); pCtryEnt != nil {
+										if pCC, okCC, _ := kernel.GetComponent[modern.CountryComponent](pCtryEnt, ctx.Components, modern.CompCountry); okCC {
+											parentCcy = pCC.Currency
+											parentWage = modern.ScaledNominalAmount(pCity.MedianFormalWage, pCC.CPIIndex, ws.RedenomFactor[parentCcy])
+										}
+									}
+								}
+							}
+							var actorIncomeUSD kernel.Amount
+							if aCar, okAC, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); okAC && aCar.MonthlySalary > 0 {
+								actorIncomeUSD = modern.ConvertCurrencyFX(ws, aCar.MonthlySalary, aCar.Currency, kernel.ReserveCurrency)
+							}
+							parentWageUSD := modern.ConvertCurrencyFX(ws, parentWage, parentCcy, kernel.ReserveCurrency)
+							parentCash := ws.Ledger.Balance(other.ID, parentCcy)
+							parentNeedsHelp := opc.AgeYears >= 65 && parentCash < parentWage*2
+							noRecentRemit := lastRemit == 0 || ws.Clock.Tick > lastRemit+6 || lastRatio < 0.10
+							if parentNeedsHelp && noRecentRemit && actorIncomeUSD >= parentWageUSD*2 {
+								actor.BaseStats["core:stat:stress"] = kernel.Clamp(actor.BaseStats["core:stat:stress"]+0.5, 0, 100)
+								rel.Strength = kernel.Clamp(rel.Strength-0.25, 10, 100)
+							}
+						}
+					}
+				}
+				if audFamilyDecay > 0 {
+					rel.Strength = kernel.Clamp(rel.Strength-audFamilyDecay, 0, 100)
+				}
 			case kernel.RelPartner:
 				lastTick := kernel.Tick(rel.Meta[modern.MetaLastInteractTick])
 				if ws.Clock.Tick >= lastTick+3 {

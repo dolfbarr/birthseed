@@ -1816,7 +1816,33 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		MinAge:   18,
 	})
 
-	// 9. Pass to Heir (55+)
+	// 9. Diaspora Remittances & Family Reunification (v1.4.0)
+	specs = append(specs, ActionSpec{
+		ID:       "people:remittances",
+		Category: ActionCatPeople,
+		Order:    79,
+		Kind:     ActionKindIntent,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.tui.action.remittances.title", nil)),
+		Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.tui.action.remittances.desc", nil)),
+		Keywords: "remittance diaspora transfer family reunification visa sponsor перевод диаспора воссоединение виза",
+		IntentID: "open_remittance",
+		MinAge:   18,
+	})
+
+	// 9b. Family Office (SFO / 2-20 MFO) (v1.4.0)
+	specs = append(specs, ActionSpec{
+		ID:       "finance:family_office",
+		Category: ActionCatBusinessMoney,
+		Order:    79,
+		Kind:     ActionKindIntent,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.tui.action.family_office.title", nil)),
+		Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.tui.action.family_office.desc", nil)),
+		Keywords: "family office sfo mfo carried interest lp capital wealth семейный офис капитал фонд",
+		IntentID: "open_family_office",
+		MinAge:   18,
+	})
+
+	// 10. Pass to Heir (55+)
 	heirSpec := ActionSpec{
 		ID:       "people:pass_to_heir",
 		Category: ActionCatPeople,

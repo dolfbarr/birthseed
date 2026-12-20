@@ -542,7 +542,12 @@ func (e *Engine) wireModernRuntime(capPoolID kernel.EntityID, sectorIDs []string
 	e.registerHobbyCommands()
 	registerV0205WealthCommands(e)
 	e.registerV0213Commands()
+	e.registerBusinessV140Commands()
+	e.registerWealthV140Commands()
+	e.registerGeopoliticsV140Commands()
+	e.registerMigrationV140Commands()
 	e.registerModernActionProviders()
+	e.reconcileV140OnLoad()
 }
 
 // NewPlayableModernEngine creates the modern-2026 living world and spawns an Age-18 protagonist via opts.

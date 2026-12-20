@@ -183,12 +183,123 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if pid == ws.ActiveActorID {
 			s.tickCrossBorderLDR(ctx, ent, &pc)
 		}
+		// 6. v1.4.0 Family-reunification sponsorship visa queue adjudication.
+		if len(pc.SponsoredRelatives) > 0 {
+			s.tickFamilyReunificationSponsorships(ctx, ent, &pc, countryByID)
+		}
 
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func (s *System) tickFamilyReunificationSponsorships(
+	ctx *kernel.TickContext,
+	sponsorEnt *kernel.Entity,
+	sponsorPC *modern.PersonComponent,
+	countryByID map[kernel.EntityID]*modern.CountryComponent,
+) {
+	ws := ctx.State
+	for i := range sponsorPC.SponsoredRelatives {
+		rec := &sponsorPC.SponsoredRelatives[i]
+		if rec.Status != modern.SponsorshipStatusQueued || ws.Clock.Tick < rec.ApproveTick {
+			continue
+		}
+		relEnt := ws.Entities.Get(rec.RelativeID)
+		if relEnt == nil || !relEnt.Alive {
+			rec.Status = modern.SponsorshipStatusDenied
+			continue
+		}
+		relPC, okR, _ := kernel.GetComponent[modern.PersonComponent](relEnt, ctx.Components, modern.CompPerson)
+		if !okR {
+			rec.Status = modern.SponsorshipStatusDenied
+			continue
+		}
+		// Compute sanctions & sponsor odds.
+		var maxSanc float64
+		for _, rid := range ws.Graph.FindBetween(rec.TargetCountryID, relPC.ResidenceCountryID, kernel.RelSanctions) {
+			if e := ws.Graph.Edges[rid]; e != nil && e.Strength > maxSanc {
+				maxSanc = e.Strength
+			}
+		}
+		hasCrim := len(sponsorPC.CriminalRecord) > 0
+		compRisk := sponsorEnt.BaseStats["core:stat:compliance_risk"]
+		odds := modern.ComputeFamilyReunificationOdds(hasCrim, compRisk, maxSanc, 1.5)
+		rng := kernel.SplitRNG(ws.Seed, "reunification_adj", rec.RelativeID, ws.Clock.Tick)
+		if rng.Float64() >= odds {
+			rec.Status = modern.SponsorshipStatusDenied
+			if sponsorEnt.ID == ws.ActiveActorID {
+				ctx.RecordChronicle("migration", kernel.NewTextRef("modern.chron.reunification_denied", map[string]kernel.ParamValue{
+					"Person":  kernel.EntityParam(rec.RelativeID),
+					"Country": kernel.EntityParam(rec.TargetCountryID),
+				}), nil)
+			}
+			continue
+		}
+		// Approved: grant VisaFamilyReunification, relocate relative, sever foreign onsite job, pause remittance.
+		rec.Status = modern.SponsorshipStatusArrived
+		rec.SponsorshipUntilTick = ws.Clock.Tick + 60
+		relPC.ActiveVisas = append(relPC.ActiveVisas, modern.VisaRecord{
+			CountryISO3:   rec.TargetISO3,
+			CountryID:     rec.TargetCountryID,
+			Kind:          modern.VisaFamilyReunification,
+			GrantedAtTick: ws.Clock.Tick,
+			ExpiresAtTick: ws.Clock.Tick + 60,
+			RenewableLeft: 2,
+			WorkRight:     modern.WorkRightFull,
+		})
+		if relPC.AgeYears < 12 && relPC.ResidenceCountryID != sponsorPC.ResidenceCountryID {
+			if oldCC, okOld := countryByID[relPC.ResidenceCountryID]; okOld {
+				for _, l := range modern.CountryLanguageProfileForISO(oldCC.ISO3).PrimaryLangs {
+					if !slices.Contains(relPC.HeritageLangIDs, l) {
+						relPC.HeritageLangIDs = append(relPC.HeritageLangIDs, l)
+					}
+				}
+			}
+			relPC.EmigratedUnderAge12 = true
+			if relPC.HeritageLangPlan == "" {
+				relPC.HeritageLangPlan = modern.HeritagePlanHomeOnly
+			}
+		}
+		relPC.ResidenceCountryID = sponsorPC.ResidenceCountryID
+		relPC.ResidenceCityID = sponsorPC.ResidenceCityID
+		relPC.TaxResidencyCountryID = sponsorPC.ResidenceCountryID
+		for _, loc := range ws.Graph.Outgoing(rec.RelativeID, kernel.RelLocatedIn) {
+			ws.Graph.Remove(loc.ID)
+		}
+		if sponsorPC.ResidenceCityID != 0 {
+			ws.Graph.Add(kernel.Relation{From: rec.RelativeID, To: sponsorPC.ResidenceCityID, Kind: kernel.RelLocatedIn, Strength: 100, CreatedAt: ws.Clock.Tick})
+		}
+		// Sever incompatible foreign onsite job.
+		if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](relEnt, ctx.Components, modern.CompCareer); okCar && car.EmployerID != 0 && car.EmployerCountryID != sponsorPC.ResidenceCountryID && (car.RemoteTier == "" || car.RemoteTier == "onsite" || car.RemoteTier == "domestic") {
+			for _, emp := range ws.Graph.Outgoing(rec.RelativeID, kernel.RelEmployedBy) {
+				ws.Graph.Remove(emp.ID)
+			}
+			car.EmployerID = 0
+			car.MonthlySalary = 0
+			_ = kernel.SetComponent(relEnt, ctx.Components, modern.CompCareer, car)
+		}
+		// Auto-pause cross-border remittance contracts to this relative.
+		for j := range sponsorPC.Remittances {
+			if sponsorPC.Remittances[j].RecipientID == rec.RelativeID && sponsorPC.Remittances[j].Active {
+				sponsorPC.Remittances[j].Active = false
+				if sponsorPC.Remittances[j].ContractID != 0 && ws.Contracts != nil {
+					if c := ws.Contracts.Get(sponsorPC.Remittances[j].ContractID); c != nil {
+						c.Active = false
+					}
+				}
+			}
+		}
+		_ = kernel.SetComponent(relEnt, ctx.Components, modern.CompPerson, relPC)
+		if sponsorEnt.ID == ws.ActiveActorID {
+			ctx.RecordChronicle("migration", kernel.NewTextRef("modern.chron.reunification_arrived", map[string]kernel.ParamValue{
+				"Person":  kernel.EntityParam(rec.RelativeID),
+				"Country": kernel.EntityParam(rec.TargetCountryID),
+			}), nil)
+		}
+	}
 }
 
 func (s *System) updateTaxResidency(
@@ -688,6 +799,57 @@ func (s *System) tickLanguages(
 		s.emitLangMilestone(ctx, ent.ID, l, prev, next)
 	}
 
+	// v1.4.0 Heritage-language progression & critical-period attrition for emigrant/diaspora children (<18).
+	if pc.AgeYears < 18 && len(pc.HeritageLangIDs) > 0 {
+		plan := modern.NormalizeHeritageLangPlan(pc.HeritageLangPlan)
+		wageFrac, _, gain, capScore, _ := modern.HeritagePlanMonthlySpec(plan)
+		// Charge parent monthly fee for weekend_school or bilingual_immersion.
+		paid := true
+		if wageFrac > 0 && hasResCity && resCC.HouseholdPoolID != 0 {
+			var parentID kernel.EntityID
+			for _, pe := range ws.Graph.Outgoing(ent.ID, kernel.RelParent) {
+				if pEnt := ws.Entities.Get(pe.To); pEnt != nil && pEnt.Alive {
+					parentID = pe.To
+					break
+				}
+			}
+			if parentID != 0 {
+				scaledWage := modern.ScaledNominalAmount(resCity.MedianFormalWage, resCC.CPIIndex, ws.RedenomFactor[resCC.Currency])
+				costBps := int64(math.Round(wageFrac * 10_000.0))
+				fee, _ := kernel.MulDiv(scaledWage, costBps, 10_000)
+				depth := resCity.MonthlyDepthUSD
+				if depth <= 0 {
+					depth = 1_000_000_000
+				}
+				if fee > 0 {
+					if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, parentID, resCC.HouseholdPoolID, resCC.Currency, resCC.Currency, fee, depth, "education:"+plan); err != nil {
+						paid = false
+					}
+				}
+			}
+		}
+		if !paid {
+			_, _, gain, capScore, _ = modern.HeritagePlanMonthlySpec(modern.HeritagePlanHomeOnly)
+		}
+		for _, hLang := range pc.HeritageLangIDs {
+			if matchesAnyLang(hLang, resLangs) {
+				continue
+			}
+			cur := pc.LanguageFluencies[hLang]
+			if plan == modern.HeritagePlanNone {
+				// Bypass >=95 native immunity when <12 or emigrated under 12 and still <14.
+				if cur < 95.0 || pc.AgeYears < 12 || (pc.EmigratedUnderAge12 && pc.AgeYears < 14) {
+					next := math.Max(10.0, cur+gain)
+					pc.LanguageFluencies[hLang] = next
+				}
+			} else if cur < capScore {
+				next := math.Min(capScore, cur+gain)
+				pc.LanguageFluencies[hLang] = next
+				modern.RecordB2Achieved(pc, hLang, next)
+			}
+		}
+	}
+
 	// Unused non-native language decay (floor 35 once B2 achieved, native >=95 never decays).
 	var empLangs []string
 	if hasCar && car.EmployerCountryID != 0 {
@@ -700,7 +862,7 @@ func (s *System) tickLanguages(
 		if score <= 0 || score >= 85.0 {
 			continue
 		}
-		if k == pc.ActiveLanguageCourse || matchesAnyLang(k, resLangs) || matchesAnyLang(k, empLangs) {
+		if k == pc.ActiveLanguageCourse || matchesAnyLang(k, resLangs) || matchesAnyLang(k, empLangs) || (pc.AgeYears < 18 && slices.Contains(pc.HeritageLangIDs, k)) {
 			continue
 		}
 		keys = append(keys, k)

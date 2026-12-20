@@ -3,7 +3,6 @@ package sim
 import (
 	"encoding/json"
 	"fmt"
-	"math"
 	"slices"
 	"strings"
 
@@ -21,25 +20,28 @@ type RelocatePayload struct {
 }
 
 type relocatePlan struct {
-	ActorID          kernel.EntityID
-	FromCountryID    kernel.EntityID
-	FromTreasuryID   kernel.EntityID
-	FromHHPool       kernel.EntityID
-	FromCurrency     kernel.ResourceID
-	TargetCityID     kernel.EntityID
-	TargetCountryID  kernel.EntityID
-	TargetCurrency   kernel.ResourceID
-	TargetHHPool     kernel.EntityID
-	MovingCostLocal  kernel.Amount
-	ExitTaxFromLocal kernel.Amount
-	DepthUSD         kernel.Amount
-	PartnerPlan      string
-	AccompanyFamily  bool
-	PartnerID        kernel.EntityID
-	PartnerRelID     kernel.RelationID
-	PartnerMoveOdds  float64
-	OldLeaseID       kernel.ContractID
-	LeaseCloseNet    kernel.Amount // >0 Actor pays break/arrears, <0 FromHHPool refunds deposit
+	ActorID           kernel.EntityID
+	FromCountryID     kernel.EntityID
+	FromTreasuryID    kernel.EntityID
+	FromHHPool        kernel.EntityID
+	FromCurrency      kernel.ResourceID
+	TargetCityID      kernel.EntityID
+	TargetCountryID   kernel.EntityID
+	TargetCurrency    kernel.ResourceID
+	TargetHHPool      kernel.EntityID
+	MovingCostLocal   kernel.Amount
+	ExitTaxFromLocal  kernel.Amount
+	DepthUSD          kernel.Amount
+	PartnerPlan       string
+	AccompanyFamily   bool
+	PartnerID         kernel.EntityID
+	PartnerRelID      kernel.RelationID
+	PartnerMoveOdds   float64
+	OldLeaseID        kernel.ContractID
+	LeaseCloseNet     kernel.Amount // >0 Actor pays break/arrears, <0 FromHHPool refunds deposit
+	SchoolTransferFee kernel.Amount
+	FromCityID        kernel.EntityID
+	TargetLatitude    float64
 }
 
 type relocateHandler struct{ eng *Engine }
@@ -96,7 +98,6 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 			Detail: quote.BlockReason,
 		}
 	}
-	movingCost := quote.MoveCostLocal
 	partnerPlan := p.PartnerPlan
 	if partnerPlan != "" && partnerPlan != "move_together" && partnerPlan != "long_distance" && partnerPlan != "split_up" {
 		return ActionPlan{}, fmt.Errorf("%w: unknown relocate partner_plan %q", ErrInvalidCommand, p.PartnerPlan)
@@ -105,9 +106,41 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if p.AccompanyFamily && partnerPlan == "" {
 		partnerPlan = "move_together"
 	}
-	if tCity.CountryID != pc.ResidenceCountryID && accompanyFamily && len(collectAccompanyingFamilyIDsForISO(state, h.eng.Components, actor.ID, tCC.ISO3)) > 0 {
-		movingCost = kernel.Amount(math.Round(float64(movingCost) * modern.FamilyFinancialMultiplier(true)))
+	isDomestic := tCity.CountryID == pc.ResidenceCountryID
+	// v1.4.0 Distance- and household-scaled relocation cost for BOTH domestic & international moves.
+	var fromCity modern.CityComponent
+	if fCityEnt := state.Entities.Get(pc.ResidenceCityID); fCityEnt != nil {
+		fromCity, _, _ = kernel.GetComponent[modern.CityComponent](fCityEnt, h.eng.Components, modern.CompCity)
 	}
+	fromWageTarget := modern.ConvertCurrencyFX(state, modern.ScaledNominalAmount(fromCity.MedianFormalWage, fromCC.CPIIndex, state.RedenomFactor[fromCC.Currency]), fromCC.Currency, tCC.Currency)
+	toWageTarget := modern.ScaledNominalAmount(tCity.MedianFormalWage, tCC.CPIIndex, state.RedenomFactor[tCC.Currency])
+	distKm := modern.ApproxCityDistanceKm(fromCity.Latitude, fromCC.TZOffset, tCity.Latitude, tCC.TZOffset)
+	hasPartner := false
+	minorChildren := 0
+	var schoolTransferFee kernel.Amount
+	for _, ce := range state.Graph.Outgoing(actor.ID, kernel.RelChild) {
+		if ch := state.Entities.Get(ce.To); ch != nil && ch.Alive {
+			if cpc, okC, _ := kernel.GetComponent[modern.PersonComponent](ch, h.eng.Components, modern.CompPerson); okC && cpc.AgeYears < 18 && cpc.ResidenceCityID == pc.ResidenceCityID {
+				minorChildren++
+				if cpc.AgeYears >= 6 && cpc.SchoolStatus == modern.SchoolStatusEnrolled {
+					schoolTransferFee += modern.ComputeSchoolTransferFee(toWageTarget, cpc.ChildSchoolPlan)
+				}
+			}
+		}
+	}
+	if pRelTmp, _ := activeHouseholdPartnerRel(state, h.eng.Components, actor.ID); pRelTmp != nil && accompanyFamily {
+		hasPartner = true
+	}
+	ownsVehicle := false
+	for _, ie := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		if it := state.Entities.Get(ie.To); it != nil && it.Alive && it.Kind == kernel.KindItem {
+			if ic, okI, _ := kernel.GetComponent[modern.ItemComponent](it, h.eng.Components, modern.CompItem); okI && ic.Slot == "vehicle" {
+				ownsVehicle = true
+				break
+			}
+		}
+	}
+	movingCost := modern.ComputeRelocationCostLocal(isDomestic, distKm, fromWageTarget, toWageTarget, hasPartner, minorChildren, ownsVehicle)
 	exitTaxFromLocal := quote.EstExitTaxLocal
 
 	var oldLeaseID kernel.ContractID
@@ -123,10 +156,18 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		}
 	}
 
-	if !canAffordWithAutoFX(state, actor.ID, tCC.Currency, fromCC.Currency, movingCost) {
+	// v1.4.0 Check total upfront affordability (moving + positive lease break + exit tax + school transfer fee).
+	totalUpfrontTarget := movingCost + schoolTransferFee
+	if leaseCloseNet > 0 {
+		totalUpfrontTarget += modern.ConvertCurrencyFX(state, leaseCloseNet, fromCC.Currency, tCC.Currency)
+	}
+	if exitTaxFromLocal > 0 {
+		totalUpfrontTarget += modern.ConvertCurrencyFX(state, exitTaxFromLocal, fromCC.Currency, tCC.Currency)
+	}
+	if !canAffordWithAutoFX(state, actor.ID, tCC.Currency, fromCC.Currency, totalUpfrontTarget) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
-			RequiredMinor: movingCost,
+			RequiredMinor: totalUpfrontTarget,
 			RequiredCcy:   tCC.Currency,
 			Detail:        "insufficient funds for relocation",
 		}
@@ -144,6 +185,22 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		AfterRef:  &tCityEnt.NameRef,
 		Delta:     "-" + h.eng.FormatDisplayMoney(movingCost, tCC.Currency),
 	}}
+	if leaseCloseNet > 0 {
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.lease_break", nil),
+			Before: h.eng.FormatDisplayMoney(0, fromCC.Currency),
+			After:  h.eng.FormatDisplayMoney(leaseCloseNet, fromCC.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(leaseCloseNet, fromCC.Currency),
+		})
+	}
+	if schoolTransferFee > 0 {
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.school_transfer", nil),
+			Before: h.eng.FormatDisplayMoney(0, tCC.Currency),
+			After:  h.eng.FormatDisplayMoney(schoolTransferFee, tCC.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(schoolTransferFee, tCC.Currency),
+		})
+	}
 	if exitTaxFromLocal > 0 {
 		deltas = append(deltas, PlanDelta{
 			Label:  kernel.NewTextRef("modern.delta.exit_tax", nil),
@@ -184,25 +241,28 @@ func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		GuaranteedDeltas: deltas,
 		Odds:             oddsDTO,
 		InternalData: relocatePlan{
-			ActorID:          actor.ID,
-			FromCountryID:    pc.ResidenceCountryID,
-			FromTreasuryID:   fromCC.TreasuryID,
-			FromHHPool:       fromCC.HouseholdPoolID,
-			FromCurrency:     fromCC.Currency,
-			TargetCityID:     p.TargetCityID,
-			TargetCountryID:  tCity.CountryID,
-			TargetCurrency:   tCC.Currency,
-			TargetHHPool:     tCC.HouseholdPoolID,
-			MovingCostLocal:  movingCost,
-			ExitTaxFromLocal: exitTaxFromLocal,
-			DepthUSD:         tCity.MonthlyDepthUSD,
-			PartnerPlan:      partnerPlan,
-			AccompanyFamily:  accompanyFamily,
-			PartnerID:        pID,
-			PartnerRelID:     pRelID,
-			PartnerMoveOdds:  moveOdds,
-			OldLeaseID:       oldLeaseID,
-			LeaseCloseNet:    leaseCloseNet,
+			ActorID:           actor.ID,
+			FromCountryID:     pc.ResidenceCountryID,
+			FromTreasuryID:    fromCC.TreasuryID,
+			FromHHPool:        fromCC.HouseholdPoolID,
+			FromCurrency:      fromCC.Currency,
+			TargetCityID:      p.TargetCityID,
+			TargetCountryID:   tCity.CountryID,
+			TargetCurrency:    tCC.Currency,
+			TargetHHPool:      tCC.HouseholdPoolID,
+			MovingCostLocal:   movingCost,
+			ExitTaxFromLocal:  exitTaxFromLocal,
+			DepthUSD:          tCity.MonthlyDepthUSD,
+			PartnerPlan:       partnerPlan,
+			AccompanyFamily:   accompanyFamily,
+			PartnerID:         pID,
+			PartnerRelID:      pRelID,
+			PartnerMoveOdds:   moveOdds,
+			OldLeaseID:        oldLeaseID,
+			LeaseCloseNet:     leaseCloseNet,
+			SchoolTransferFee: schoolTransferFee,
+			FromCityID:        pc.ResidenceCityID,
+			TargetLatitude:    tCity.Latitude,
 		},
 	}, nil
 }
@@ -219,6 +279,9 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	}
 	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.TargetHHPool, p.TargetCurrency, p.FromCurrency, p.MovingCostLocal, depth, "relocate:move"); err != nil {
 		return err
+	}
+	if p.SchoolTransferFee > 0 && p.TargetHHPool != 0 {
+		_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.TargetHHPool, p.TargetCurrency, p.FromCurrency, p.SchoolTransferFee, depth, "education:school_transfer")
 	}
 	if p.ExitTaxFromLocal > 0 && p.FromTreasuryID != 0 {
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.FromTreasuryID, p.FromCurrency, p.FromCurrency, p.ExitTaxFromLocal, depth, "relocate:exit_tax"); err == nil {
@@ -254,6 +317,64 @@ func (h *relocateHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	}
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
+	}
+
+	// v1.4.0 Domestic inter-city social & stress friction + school-age child transition & emigrant <12 heritage seeding.
+	if p.TargetCountryID == p.FromCountryID && p.FromCityID != p.TargetCityID {
+		for _, kind := range []string{kernel.RelAcquaintance, kernel.RelColleague} {
+			for _, edge := range ws.Graph.Outgoing(p.ActorID, kind) {
+				if oEnt := ws.Entities.Get(edge.To); oEnt != nil && oEnt.Alive {
+					if opc, okO, _ := kernel.GetComponent[modern.PersonComponent](oEnt, ctx.Components, modern.CompPerson); okO && opc.ResidenceCityID == p.FromCityID {
+						edge.Strength = kernel.Clamp(edge.Strength-4.0, 0, 100)
+					}
+				}
+			}
+		}
+		_ = ws.Modifiers.Add(kernel.Modifier{
+			ID:        fmt.Sprintf("domestic_relocation_stress_%d", ws.Clock.Tick),
+			EntityID:  p.ActorID,
+			Stat:      "core:stat:stress",
+			Op:        kernel.ModAdd,
+			Value:     3.0,
+			Source:    kernel.NewTextRef("modern.cause.domestic_relocation", nil),
+			ExpiresAt: ws.Clock.Tick + 3,
+		})
+	}
+	monthOfYear := int(ws.Clock.Tick%12) + 1
+	isMidTerm := modern.IsMidTermSchoolMonth(monthOfYear, p.TargetLatitude)
+	fromISO := resolveCountryISO3(ws, ctx.Components, p.FromCountryID)
+	for _, ce := range ws.Graph.Outgoing(p.ActorID, kernel.RelChild) {
+		ch := ws.Entities.Get(ce.To)
+		if ch == nil || !ch.Alive {
+			continue
+		}
+		cPC, okCh, _ := kernel.GetComponent[modern.PersonComponent](ch, ctx.Components, modern.CompPerson)
+		if !okCh || cPC.AgeYears >= 18 || cPC.ResidenceCityID != p.FromCityID {
+			continue
+		}
+		cPC.ResidenceCityID = p.TargetCityID
+		cPC.ResidenceCountryID = p.TargetCountryID
+		if cPC.AgeYears >= 6 && cPC.SchoolStatus == modern.SchoolStatusEnrolled {
+			if isMidTerm {
+				cPC.SchoolTransitionMonths = 3
+				ch.BaseStats["core:stat:stress"] = kernel.Clamp(ch.BaseStats["core:stat:stress"]+6.0, 0, 100)
+			} else {
+				ch.BaseStats["core:stat:stress"] = kernel.Clamp(ch.BaseStats["core:stat:stress"]+3.0, 0, 100)
+			}
+			actor.BaseStats["core:stat:stress"] = kernel.Clamp(actor.BaseStats["core:stat:stress"]+4.0, 0, 100)
+		}
+		if p.TargetCountryID != p.FromCountryID && cPC.AgeYears < 12 && fromISO != "" {
+			for _, l := range modern.CountryLanguageProfileForISO(fromISO).PrimaryLangs {
+				if !slices.Contains(cPC.HeritageLangIDs, l) {
+					cPC.HeritageLangIDs = append(cPC.HeritageLangIDs, l)
+				}
+			}
+			cPC.EmigratedUnderAge12 = true
+			if cPC.HeritageLangPlan == "" {
+				cPC.HeritageLangPlan = modern.HeritagePlanHomeOnly
+			}
+		}
+		_ = kernel.SetComponent(ch, ctx.Components, modern.CompPerson, cPC)
 	}
 
 	if p.TargetCountryID != p.FromCountryID {

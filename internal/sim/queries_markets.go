@@ -67,6 +67,8 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 			deltaPct = (float64(mc.Price-mc.PrevPrice) / float64(mc.PrevPrice)) * 100.0
 		}
 		var ownedMillis int64
+		var costBasisLocal kernel.Amount
+		var frozenBy kernel.EntityID
 		if actorID != 0 {
 			for _, rid := range ws.Graph.FindBetween(actorID, mid, kernel.RelOwns) {
 				rel := ws.Graph.Get(rid)
@@ -75,6 +77,20 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 					m = int64(math.Round(rel.Meta["qty"])) * 1000
 				}
 				ownedMillis += m
+				costBasisLocal += kernel.Amount(math.Round(rel.Meta["cost_basis"]))
+				if fb := kernel.EntityID(rel.Meta["frozen_by"]); fb != 0 {
+					frozenBy = fb
+				}
+			}
+		}
+		var unrealizedPnL kernel.Amount
+		var unrealizedPct float64
+		if ownedMillis > 0 && mc.Price > 0 {
+			if mktVal, mErr := kernel.MulDiv(mc.Price, ownedMillis, 1000); mErr == nil {
+				unrealizedPnL = mktVal - costBasisLocal
+				if costBasisLocal > 0 {
+					unrealizedPct = (float64(unrealizedPnL) / float64(costBasisLocal)) * 100.0
+				}
 			}
 		}
 		cls := modern.NormalizeMarketAssetClass(mc)
@@ -129,6 +145,10 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 			AssetClassText:          clsText,
 			FounderLockupLeft:       lockLeft,
 			LastEarningsSurpriseBps: mc.LastEarningsSurpriseBps,
+			CostBasisLocal:          costBasisLocal,
+			UnrealizedPnLLocal:      unrealizedPnL,
+			UnrealizedPnLPct:        unrealizedPct,
+			FrozenByCountryID:       frozenBy,
 		})
 	}
 
@@ -392,6 +412,27 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 		}
 	}
 
+	var ytdRealizedPnL, lossCF kernel.Amount
+	var foID kernel.EntityID
+	if actorID != 0 {
+		if actorEnt := ws.Entities.Get(actorID); actorEnt != nil {
+			if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, e.Components, modern.CompPerson); okP {
+				foID = pc.FamilyOfficeID
+				if pc.TaxLedger != nil {
+					for _, v := range pc.TaxLedger.YTDRealizedGain {
+						ytdRealizedPnL += v
+					}
+					for _, v := range pc.TaxLedger.YTDRealizedLoss {
+						ytdRealizedPnL -= v
+					}
+					for _, v := range pc.TaxLedger.LossCarryforward {
+						lossCF += v
+					}
+				}
+			}
+		}
+	}
+
 	return MarketsView{
 		Equities:                    equities,
 		Bonds:                       bonds,
@@ -408,6 +449,9 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 		AngelAccredited:             angelAccredited,
 		LPQualified:                 lpQualified,
 		InvestorContactCount:        investorContacts,
+		YTDRealizedPnLLocal:         ytdRealizedPnL,
+		LossCarryforwardLocal:       lossCF,
+		FamilyOfficeID:              foID,
 	}
 }
 

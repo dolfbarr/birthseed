@@ -8331,3 +8331,96 @@ strings:
     text: "Спокойный день в кругу младшего поколения стал поводом поделиться опытом прожитых лет."
   modern.story.elder_grandchild_mentorship.choice_stories:
     text: "Рассказать семейные истории и поделиться мастерством"
+  # --- v1.4.0 Эндшпиль бизнеса, семейный офис, геополитика и диаспора ---
+  modern.fo.default_name:
+    text: "Семейный офис"
+  modern.cause.sanctions:
+    text: "Двусторонние санкции ({{.From}})"
+  modern.cause.domestic_relocation:
+    text: "Адаптация после переезда внутри страны"
+  modern.delta.governance:
+    text: "Корпоративное управление"
+  modern.delta.biz_cash:
+    text: "Казначейство компании"
+  modern.delta.biz_debt:
+    text: "Корпоративный долг"
+  modern.delta.fo_aum:
+    text: "Активы семейного офиса"
+  modern.delta.tlh_loss:
+    text: "Налоговый зачёт убытка"
+  modern.delta.remittance:
+    text: "Ежемесячный перевод"
+  modern.delta.heritage_plan:
+    text: "План языка наследия"
+  modern.delta.lease_break:
+    text: "Штраф за расторжение аренды"
+  modern.delta.school_transfer:
+    text: "Сбор за перевод в школу"
+  modern.chron.sanctions_imposed:
+    text: "{{.From}} вводит двусторонние санкции против {{.To}}."
+  modern.chron.sanctions_lifted:
+    text: "{{.From}} снимает двусторонние санкции с {{.To}}."
+  modern.chron.trade_pact_signed:
+    text: "{{.From}} и {{.To}} ратифицировали торговый пакт."
+  modern.chron.sanctions_license_granted:
+    text: "Лицензия на разблокировку одобрена; замороженные активы и эскроу освобождены."
+  modern.chron.sanctions_license_denied:
+    text: "Запрос на разблокировку санкционных активов отклонён."
+  modern.chron.biz_governance_updated:
+    text: "Обновлено корпоративное управление и распределение капитала {{.Firm}}."
+  modern.chron.biz_board_ousted:
+    text: "Совет директоров отстранил исполнительный контроль в {{.Firm}}."
+  modern.chron.biz_share_buyback:
+    text: "{{.Firm}} провела обратный выкуп акций на {{.Amount}}."
+  modern.chron.biz_secondary_offering:
+    text: "{{.Firm}} привлекла {{.Amount}} через допэмиссию акций."
+  modern.chron.biz_rd_launched:
+    text: "{{.Firm}} запустила новую программу НИОКР."
+  modern.chron.biz_debt_repaid:
+    text: "{{.Firm}} погасила {{.Amount}} основного корпоративного долга."
+  modern.chron.biz_debt_distress:
+    text: "{{.Firm}} столкнулась с просрочкой погашения долга."
+  modern.chron.fo_established:
+    text: "Учреждён семейный офис с начальным капиталом основателя {{.Amount}}."
+  modern.chron.fo_lp_raised:
+    text: "Семейный офис привлёк {{.Amount}} внешнего капитала пайщиков (2/20)."
+  modern.chron.fo_lp_redemption:
+    text: "Внешние пайщики вывели {{.Amount}} из семейного офиса."
+  modern.chron.land_dev_started:
+    text: "Начато получение разрешений на застройку участка {{.Property}}."
+  modern.chron.land_dev_completed:
+    text: "Строительство на объекте {{.Property}} завершено."
+  modern.chron.wash_sale_applied:
+    text: "Правило фиктивной продажи перенесло убыток {{.Amount}} в базу стоимости {{.Market}}."
+  modern.chron.tlh_harvested:
+    text: "Зафиксирован налоговый убыток {{.Loss}} по {{.Market}}."
+  modern.chron.remittance_started:
+    text: "Настроен ежемесячный перевод {{.Amount}} для {{.Person}}."
+  modern.chron.remittance_sent:
+    text: "Отправлен перевод {{.Amount}} для {{.Person}}."
+  modern.chron.reunification_filed:
+    text: "Подано спонсорство на воссоединение семьи для {{.Person}} в {{.Country}}."
+  modern.chron.reunification_arrived:
+    text: "Переезд по визе воссоединения семьи: {{.Person}} теперь в {{.Country}}."
+  modern.chron.reunification_denied:
+    text: "Заявка на воссоединение семьи для {{.Person}} в {{.Country}} отклонена."
+  modern.tui.fo.title:
+    text: "СЕМЕЙНЫЙ ОФИС И КАПИТАЛ 2/20"
+  modern.tui.fo.empty:
+    text: "Семейный офис не создан (нужен капитал $10M и собственный взнос $2M)."
+  modern.tui.fo.footer:
+    text: "[E] Создать офис  [D] Внести капитал  [W] Вывести капитал  [L] Привлечь пайщиков (2/20)  [Tab] Свернуть  [Esc] Закрыть"
+  modern.tui.remit.title:
+    text: "ПЕРЕВОДЫ ДИАСПОРЫ И ВОССОЕДИНЕНИЕ"
+  modern.tui.remit.empty:
+    text: "Нет живых родственников для переводов или визового спонсорства."
+  modern.tui.remit.footer:
+    text: "[↑/↓] Выбор  [R] Ежемес. перевод  [O] Разовый  [C] Отмена  [S] Виза  [Tab] Свернуть  [Esc] Закрыть"
+  modern.tui.action.family_office.title:
+    text: "Семейный офис (частный / фонд 2-20)"
+  modern.tui.action.family_office.desc:
+    text: "Управление собственным капиталом, привлечение пайщиков, премия за успех и аллокации"
+  modern.tui.action.remittances.title:
+    text: "Переводы диаспоры и спонсорство"
+  modern.tui.action.remittances.desc:
+    text: "Трансграничные семейные переводы и визы воссоединения семьи"

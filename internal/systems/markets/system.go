@@ -75,13 +75,33 @@ func (*System) onSanctions(ctx *kernel.TickContext, e kernel.Event) error {
 	if !ok {
 		return nil
 	}
+	// One-time valuation shock (-8% * Severity) to equities domiciled in the sanctioned country (v1.4.0).
+	if p.Severity > 0 {
+		shockBps := int64(math.Round(kernel.Clamp(p.Severity*0.08, 0.0, 0.15) * 10_000.0))
+		if shockBps > 0 {
+			for _, mid := range ctx.State.Entities.ByKind(kernel.KindMarket) {
+				mEnt := ctx.State.Entities.Get(mid)
+				if mEnt == nil || !mEnt.Alive {
+					continue
+				}
+				mc, has, _ := kernel.GetComponent[modern.MarketComponent](mEnt, ctx.Components, modern.CompMarket)
+				if !has || mc.CountryID != p.ToCountryID || mc.Price <= minEquityPrice {
+					continue
+				}
+				if np, err := kernel.MulDiv(mc.Price, 10_000-shockBps, 10_000); err == nil {
+					mc.Price = maxAmount(np, minEquityPrice)
+					_ = kernel.SetComponent(mEnt, ctx.Components, modern.CompMarket, mc)
+				}
+			}
+		}
+	}
 	return ctx.State.Modifiers.Add(kernel.Modifier{
-		ID:        "sanction_gdp_" + string(rune('a'+p.ToCountryID%26)),
+		ID:        fmt.Sprintf("sanction_gdp_%d_%d", p.FromCountryID, p.ToCountryID),
 		EntityID:  p.ToCountryID,
 		Stat:      statGDPGrowth,
 		Op:        kernel.ModAdd,
 		Value:     -0.02 * p.Severity,
-		Source:    kernel.NewTextRef("modern.cause.taylor_rule", map[string]kernel.ParamValue{"CPI": kernel.StrParam("sanctions")}),
+		Source:    kernel.NewTextRef("modern.cause.sanctions", map[string]kernel.ParamValue{"From": kernel.EntityParam(p.FromCountryID)}),
 		ExpiresAt: ctx.State.Clock.Tick + 12,
 	})
 }
@@ -229,7 +249,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		mc.Price = nextPrice
 
 		// Quarterly dividend payout + strict ex-dividend price drop (P_ex = P_cum - D).
-		if !modern.IsNonDividendAssetClass(ac) && isQuarter && mc.QuarterlyDividend > 0 && mc.LastDividendTick < ws.Clock.Tick {
+		// Skip synthetic dividend minting for live post-IPO KindBusiness listings (business.System pays real SFC corporate dividends).
+		issuerAlive := false
+		if mc.IsCompanyListing && mc.IssuerBusinessID != 0 {
+			if bEnt := ws.Entities.Get(mc.IssuerBusinessID); bEnt != nil && bEnt.Alive {
+				issuerAlive = true
+			}
+		}
+		if !modern.IsNonDividendAssetClass(ac) && !issuerAlive && isQuarter && mc.QuarterlyDividend > 0 && mc.LastDividendTick < ws.Clock.Tick {
 			div := mc.QuarterlyDividend
 			if div > mc.Price/10 {
 				div = mc.Price / 10
@@ -248,6 +275,19 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 				payout, mErr := kernel.MulDiv(div, millis, 1000)
 				if mErr == nil && payout > 0 && s.CapitalMarketsPoolID > 0 {
+					if edge.Meta["frozen_by"] > 0 {
+						// v1.4.0: Frozen dividends stay escrowed in CapitalMarketsPoolID and accrue on PersonComponent.
+						if ownerEnt := ws.Entities.Get(edge.From); ownerEnt != nil && ownerEnt.Alive {
+							if opc, okP, _ := kernel.GetComponent[modern.PersonComponent](ownerEnt, ctx.Components, modern.CompPerson); okP {
+								if opc.FrozenEscrowByCcy == nil {
+									opc.FrozenEscrowByCcy = make(map[kernel.ResourceID]kernel.Amount)
+								}
+								opc.FrozenEscrowByCcy[mc.Currency] += payout
+								_ = kernel.SetComponent(ownerEnt, ctx.Components, modern.CompPerson, opc)
+							}
+						}
+						continue
+					}
 					if tErr := ws.Ledger.Transfer(ws.Clock.Tick, s.CapitalMarketsPoolID, edge.From, mc.Currency, payout, "market:dividend", true); tErr != nil {
 						return tErr
 					}
@@ -271,16 +311,91 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// Quarterly corporate earnings surprise for listed IPO company stocks.
-		if isQuarter && mc.IsCompanyListing && mc.LastEarningsTick < ws.Clock.Tick {
-			zEarn := kernel.SplitRNG(ws.Seed, "ipo_earnings", mid, ws.Clock.Tick).NormFloat64()
-			rawBps := math.Round(((gdp-0.025)*0.5 + zEarn*0.055) * 10_000.0)
-			if hasCredit {
-				rawBps -= 250
+		// v1.4.0 Trade-pact & tariff export-sector quarterly tilt on trade-exposed sectors.
+		if isQuarter && (mc.SectorID == "tech" || mc.SectorID == "industrial" || mc.SectorID == "energy" || mc.SectorID == "consumer") {
+			var pactStr, tarStr float64
+			for _, e := range ws.Graph.Incoming(mc.CountryID, kernel.RelTradePact) {
+				pactStr += e.Strength
 			}
-			surpriseBps := int64(kernel.Clamp(rawBps, -1200, 1400))
-			if nextP, pErr := kernel.MulDiv(mc.Price, 10_000+surpriseBps, 10_000); pErr == nil {
-				mc.Price = maxAmount(nextP, minEquityPrice)
+			for _, e := range ws.Graph.Incoming(mc.CountryID, kernel.RelTariffs) {
+				tarStr += e.Strength
+			}
+			tilt := kernel.Clamp(math.Min(0.012, pactStr*0.0035)*1.2-math.Min(0.03, tarStr*0.015)*1.8, -0.04, 0.03)
+			if math.Abs(tilt) > 0.0005 {
+				tiltBps := int64(math.Round(tilt * 10_000.0))
+				if np, tErr := kernel.MulDiv(mc.Price, 10_000+tiltBps, 10_000); tErr == nil {
+					mc.Price = maxAmount(np, minEquityPrice)
+				}
+			}
+		}
+
+		// Quarterly corporate earnings surprise for listed IPO company stocks.
+		// v1.4.0: When IssuerBusinessID is alive, anchor price 30% per quarter toward live EBITDA/net-debt fundamentals.
+		if isQuarter && mc.IsCompanyListing && mc.LastEarningsTick < ws.Clock.Tick {
+			var surpriseBps int64
+			usedFundamentals := false
+			if issuerAlive {
+				if bEnt := ws.Entities.Get(mc.IssuerBusinessID); bEnt != nil {
+					if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](bEnt, ctx.Components, modern.CompFirm); okF {
+						usedFundamentals = true
+						var annEBITDA kernel.Amount
+						for _, q := range fc.Trailing4QtrEBITDA {
+							annEBITDA += q
+						}
+						if annEBITDA == 0 && len(fc.TrailingEBITDA) > 0 {
+							var sum kernel.Amount
+							for _, v := range fc.TrailingEBITDA {
+								sum += v
+							}
+							annEBITDA = (sum * 12) / kernel.Amount(len(fc.TrailingEBITDA))
+						}
+						bizCash := ws.Ledger.Balance(bEnt.ID, fc.Currency)
+						netDebt := fc.DebtPrincipal - bizCash
+						_, _, _, evMultAdd, _ := modern.ComputeRDMoatEffects(fc, ws.Clock.Tick)
+						baseMult := float64(modern.ArchetypeExitMultipleBps(fc)) / 10_000.0
+						if baseMult < 6.0 {
+							baseMult = 6.0
+						}
+						polRate := 0.03
+						if countryEnt != nil {
+							polRate = countryEnt.BaseStats[statPolicyRate]
+						}
+						realRate := polRate - cpi
+						rateAdj := kernel.Clamp(1.0-(realRate-0.02)*2.0, 0.70, 1.25)
+						targetMult := kernel.Clamp((baseMult+evMultAdd)*rateAdj, 4.0, 18.0)
+						fairEV := kernel.Amount(math.Round(math.Max(0, float64(annEBITDA)*targetMult))) - netDebt
+						if fairEV < 100_000 {
+							fairEV = 100_000
+						}
+						totShares := mc.TotalSharesMillis
+						if totShares <= 0 {
+							totShares = 100_000_000
+						}
+						fairPrice, _ := kernel.MulDiv(fairEV, 1000, totShares)
+						if fairPrice < minEquityPrice {
+							fairPrice = minEquityPrice
+						}
+						blended := mc.Price + (fairPrice-mc.Price)*3/10
+						if blended < minEquityPrice {
+							blended = minEquityPrice
+						}
+						if mc.Price > 0 {
+							surpriseBps = int64(kernel.Clamp(math.Round(float64(blended-mc.Price)/float64(mc.Price)*10_000.0), -1800, 1800))
+						}
+						mc.Price = blended
+					}
+				}
+			}
+			if !usedFundamentals {
+				zEarn := kernel.SplitRNG(ws.Seed, "ipo_earnings", mid, ws.Clock.Tick).NormFloat64()
+				rawBps := math.Round(((gdp-0.025)*0.5 + zEarn*0.055) * 10_000.0)
+				if hasCredit {
+					rawBps -= 250
+				}
+				surpriseBps = int64(kernel.Clamp(rawBps, -1200, 1400))
+				if nextP, pErr := kernel.MulDiv(mc.Price, 10_000+surpriseBps, 10_000); pErr == nil {
+					mc.Price = maxAmount(nextP, minEquityPrice)
+				}
 			}
 			mc.LastEarningsTick = ws.Clock.Tick
 			mc.LastEarningsSurpriseBps = surpriseBps

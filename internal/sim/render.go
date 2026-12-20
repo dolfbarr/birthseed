@@ -155,7 +155,7 @@ func (e *Engine) ResolveTextRefParamsAtTick(lang string, ref kernel.TextRef, atT
 					if lang == "ru" && e.Bundle != nil && e.Bundle.Catalog != nil {
 						p.Gender = e.Bundle.Catalog.GuessGender(lang, nameText, i18n.ClassCountry, p.LexemeKey)
 					}
-				case kernel.KindFirm, kernel.KindBusiness, kernel.KindBank, kernel.KindMarket:
+				case kernel.KindFirm, kernel.KindBusiness, kernel.KindBank, kernel.KindMarket, kernel.KindFamilyOffice:
 					p.Class = i18n.ClassOrg
 				case kernel.KindItem:
 					p.Class = i18n.ClassItem

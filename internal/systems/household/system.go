@@ -381,6 +381,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if hcTmp, hasHCTmp, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth); hasHCTmp && hcTmp.YouthConduct.TruancyScore >= 35 {
 				baseEdu *= 0.55
 			}
+			// v1.4.0 Mid-term school transfer transition drag (-30% for 3m) & bilingual immersion bonus (+0.08/mo).
+			if pc.SchoolTransitionMonths > 0 {
+				baseEdu *= 0.70
+				pc.SchoolTransitionMonths--
+			}
+			if len(pc.HeritageLangIDs) > 0 && pc.HeritageLangPlan == modern.HeritagePlanBilingualImmersion {
+				baseEdu += 0.08
+			}
 			curEdu := ent.BaseStats["core:stat:education"]
 			eduDelta := modern.ApplySoftCapGain(
 				curEdu,
@@ -671,6 +679,30 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				copy(pc.JournalHistory, pc.JournalHistory[len(pc.JournalHistory)-399:])
 				pc.JournalHistory[399] = jp
 				pc.JournalHistory = pc.JournalHistory[:400]
+			}
+		}
+
+		// v1.4.0 5-year Affidavit of Support billing for arrived sponsored relatives with low cash.
+		if len(pc.SponsoredRelatives) > 0 && hasGeo {
+			scaledW := modern.ScaledNominalAmount(city.MedianFormalWage, country.CPIIndex, ws.RedenomFactor[country.Currency])
+			floorCash := scaledW / 2
+			for _, srec := range pc.SponsoredRelatives {
+				if srec.Status != modern.SponsorshipStatusArrived || ws.Clock.Tick > srec.SponsorshipUntilTick {
+					continue
+				}
+				rEnt := ws.Entities.Get(srec.RelativeID)
+				if rEnt == nil || !rEnt.Alive {
+					continue
+				}
+				if ws.Ledger.Balance(srec.RelativeID, country.Currency) < floorCash && floorCash > 0 {
+					need := floorCash - ws.Ledger.Balance(srec.RelativeID, country.Currency)
+					if need > floorCash {
+						need = floorCash
+					}
+					if need > 0 {
+						_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, srec.RelativeID, country.Currency, country.Currency, need, city.MonthlyDepthUSD, "migration:affidavit_support")
+					}
+				}
 			}
 		}
 
@@ -1682,6 +1714,26 @@ func (s *System) payMonthlyUpkeep(
 	}
 	s.applyActorV122ExpandedUpkeep(ctx, ent, *pc, city, cc, depth)
 	s.payHighCircleUpkeep(ctx, ent, *pc, city, cc, depth)
+	// v1.4.0 5-year Affidavit of Support billing for arrived sponsored relatives with low cash.
+	if len(pc.SponsoredRelatives) > 0 {
+		scaledW := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+		floorCash := scaledW / 2
+		for _, srec := range pc.SponsoredRelatives {
+			if srec.Status != modern.SponsorshipStatusArrived || ws.Clock.Tick > srec.SponsorshipUntilTick {
+				continue
+			}
+			rEnt := ws.Entities.Get(srec.RelativeID)
+			if rEnt == nil || !rEnt.Alive {
+				continue
+			}
+			if ws.Ledger.Balance(srec.RelativeID, cc.Currency) < floorCash && floorCash > 0 {
+				need := min(floorCash, floorCash-ws.Ledger.Balance(srec.RelativeID, cc.Currency))
+				if need > 0 {
+					_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, srec.RelativeID, cc.Currency, cc.Currency, need, depth, "migration:affidavit_support")
+				}
+			}
+		}
+	}
 	s.payCongregationUpkeep(ctx, ent, *pc, city, cc, depth)
 	s.applyV130ElderCareUpkeep(ctx, ent, pc, city, cc, depth)
 

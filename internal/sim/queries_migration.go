@@ -228,6 +228,24 @@ func (e *Engine) EstimateCityMobilityQuote(state *kernel.WorldState, actorID ker
 		fromCityDefID = fCityEnt.DefID
 		fromCity, _, _ = kernel.GetComponent[modern.CityComponent](fCityEnt, e.Components, modern.CompCity)
 	}
+	// v1.4.0 Distance- and household-scaled relocation cost quote.
+	var tLat float64
+	var tTZ int
+	if tCityEnt := state.Entities.Get(tgt.TargetCityID); tCityEnt != nil {
+		if tc, okTC, _ := kernel.GetComponent[modern.CityComponent](tCityEnt, e.Components, modern.CompCity); okTC {
+			tLat = tc.Latitude
+			if tCtryEnt := state.Entities.Get(tc.CountryID); tCtryEnt != nil {
+				if tcc, okTCC, _ := kernel.GetComponent[modern.CountryComponent](tCtryEnt, e.Components, modern.CompCountry); okTCC {
+					tTZ = tcc.TZOffset
+				}
+			}
+		}
+	}
+	isDom := tgt.TargetCountryID != 0 && tgt.TargetCountryID == pc.ResidenceCountryID
+	distKm := modern.ApproxCityDistanceKm(fromCity.Latitude, fromCC.TZOffset, tLat, tTZ)
+	fromWInTgt := modern.ConvertCurrencyFX(state, modern.ScaledNominalAmount(fromCity.MedianFormalWage, fromCC.CPIIndex, state.RedenomFactor[fromCC.Currency]), fromCC.Currency, tgt.Currency)
+	toWTgt := kernel.Amount(math.Round(float64(baseWage) * scale))
+	q.MoveCostLocal = modern.ComputeRelocationCostLocal(isDom, distKm, fromWInTgt, toWTgt, false, 0, false)
 	fromCOL := fromCity.CostOfLivingMult
 	if fromCOL <= 0 {
 		fromCOL = 1.0

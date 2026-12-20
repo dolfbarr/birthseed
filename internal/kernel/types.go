@@ -37,20 +37,21 @@ type Tick int64
 type EntityKind string
 
 const (
-	KindWorld    EntityKind = "world"
-	KindBloc     EntityKind = "bloc"
-	KindCountry  EntityKind = "country"
-	KindCity     EntityKind = "city"
-	KindPerson   EntityKind = "person"
-	KindFirm     EntityKind = "firm"
-	KindBank     EntityKind = "bank"
-	KindTreasury EntityKind = "treasury"
-	KindPool     EntityKind = "pool"
-	KindMarket   EntityKind = "market"
-	KindItem     EntityKind = "item"
-	KindProperty EntityKind = "property"
-	KindBusiness EntityKind = "business"
-	KindLoan     EntityKind = "loan"
+	KindWorld        EntityKind = "world"
+	KindBloc         EntityKind = "bloc"
+	KindCountry      EntityKind = "country"
+	KindCity         EntityKind = "city"
+	KindPerson       EntityKind = "person"
+	KindFirm         EntityKind = "firm"
+	KindBank         EntityKind = "bank"
+	KindTreasury     EntityKind = "treasury"
+	KindPool         EntityKind = "pool"
+	KindMarket       EntityKind = "market"
+	KindItem         EntityKind = "item"
+	KindProperty     EntityKind = "property"
+	KindBusiness     EntityKind = "business"
+	KindLoan         EntityKind = "loan"
+	KindFamilyOffice EntityKind = "family_office"
 )
 
 // TurnCadence defines how many atomic ticks advance on a single player turn.

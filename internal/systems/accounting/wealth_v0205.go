@@ -131,8 +131,9 @@ func (s *System) settleAngelAndLPFunds(ctx *kernel.TickContext) error {
 					}
 					inv.ExitPayoutLocal = payout
 					heldMo := int(ws.Clock.Tick - inv.EntryTick)
-					if gain := payout - inv.InvestedLocal; gain > 0 {
-						withholdCapitalGainsTax(ctx, ws, pid, pc, pc.ResidenceCountryID, inv.Currency, gain, payout, heldMo, "tax:angel_cgt")
+					netGain, _ := modern.BookCapitalGainOrLoss(&pc.TaxLedger, ws.Clock.Year(ws.Clock.Tick), ws.Clock.Tick, inv.Currency, 0, payout, inv.InvestedLocal)
+					if netGain > 0 {
+						withholdCapitalGainsTax(ctx, ws, pid, pc, pc.ResidenceCountryID, inv.Currency, netGain, payout, heldMo, "tax:angel_cgt")
 					}
 					if mult >= 10.0 {
 						ent.BaseStats["core:stat:reputation"] = modern.ApplySoftCapGain(ent.BaseStats["core:stat:reputation"], 4.0, 1.0, 95.0)
@@ -150,6 +151,9 @@ func (s *System) settleAngelAndLPFunds(ctx *kernel.TickContext) error {
 					}
 					continue
 				}
+			}
+			if inv.InvestedLocal > 0 {
+				modern.BookCapitalGainOrLoss(&pc.TaxLedger, ws.Clock.Year(ws.Clock.Tick), ws.Clock.Tick, inv.Currency, 0, 0, inv.InvestedLocal)
 			}
 			if pid == ws.ActiveActorID {
 				dealRef := kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
@@ -230,11 +234,16 @@ func (s *System) settleAngelAndLPFunds(ctx *kernel.TickContext) error {
 						}
 						prevDist := lp.DistributedLocal
 						lp.DistributedLocal += finalPayout
-						if gain := maxAmount(0, lp.DistributedLocal-lp.CalledLocal); gain > 0 {
+						if lp.DistributedLocal < lp.CalledLocal {
+							modern.BookCapitalGainOrLoss(&pc.TaxLedger, ws.Clock.Year(ws.Clock.Tick), ws.Clock.Tick, lp.Currency, 0, lp.DistributedLocal, lp.CalledLocal)
+						} else if gain := maxAmount(0, lp.DistributedLocal-lp.CalledLocal); gain > 0 {
 							prevGain := maxAmount(0, prevDist-lp.CalledLocal)
 							taxable := gain - prevGain
 							if taxable > 0 {
-								withholdCapitalGainsTax(ctx, ws, pid, pc, pc.ResidenceCountryID, lp.Currency, taxable, finalPayout, elapsedMo, "tax:lp_cgt")
+								netTaxable, _ := modern.BookCapitalGainOrLoss(&pc.TaxLedger, ws.Clock.Year(ws.Clock.Tick), ws.Clock.Tick, lp.Currency, 0, taxable, 0)
+								if netTaxable > 0 {
+									withholdCapitalGainsTax(ctx, ws, pid, pc, pc.ResidenceCountryID, lp.Currency, netTaxable, finalPayout, elapsedMo, "tax:lp_cgt")
+								}
 							}
 						}
 					}

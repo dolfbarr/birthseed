@@ -119,17 +119,51 @@ func stepMacroRegime(ctx *kernel.TickContext) error {
 				emitMacroShockStart(ctx, sh, dur)
 			}
 
-			// Endogenous Sovereign Debt Crisis & Haircut (Stability < 45 & Inflation > 22%).
+			// Endogenous Sovereign Debt Crisis & Haircut (v1.4.0 composite fiscal stress + legacy fallback).
 			_, hasHaircut := modern.HasActiveShock(mr, modern.ShockSovereignHaircut, cid)
-			haircutHazard := 0.08
-			if globalCreditCrisis {
-				haircutHazard = 0.14
+			debtToGDP := cc.DebtToGDP
+			fxShare := cc.ForeignDebtShare
+			if debtToGDP <= 0 {
+				debtToGDP, fxShare, _ = modern.DefaultSovereignFiscalForISO(cc.ISO3)
 			}
-			if stab < 45.0 && cpi > 0.22 && !hasHaircut && rngCty.Float64() < haircutHazard {
+			isRes := modern.IsReserveCurrencyISO(cc.ISO3)
+			var sancDrag float64
+			for _, edge := range ws.Graph.Incoming(cid, kernel.RelSanctions) {
+				sancDrag += edge.Strength * 0.03
+			}
+			rate := cEnt.BaseStats[StatPolicyRate]
+			effRate := modern.SovereignBondYieldV140(rate, stab, cpi, 60, debtToGDP, fxShare, sancDrag, isRes, cc.ISO3)
+			thresh := 0.55
+			if isRes {
+				thresh = 1.20
+			}
+			fiscalStress := math.Max(0, debtToGDP-thresh)*1.5 +
+				math.Max(0, effRate-0.12)*2.0 +
+				fxShare*math.Max(0, cpi-0.15)*2.0 +
+				sancDrag*1.5 +
+				math.Max(0, 50.0-stab)*0.02
+
+			haircutHazard := 0.0
+			if stab < 45.0 && cpi > 0.22 {
+				haircutHazard = 0.08
+				if globalCreditCrisis {
+					haircutHazard = 0.14
+				}
+			} else if fiscalStress >= 1.15 && (!isRes || debtToGDP > 2.80) {
+				haircutHazard = kernel.Clamp((fiscalStress-1.10)*0.04, 0.01, 0.15)
+				if globalCreditCrisis {
+					haircutHazard = math.Min(0.18, haircutHazard*1.35)
+				}
+			}
+			if haircutHazard > 0 && !hasHaircut && rngCty.Float64() < haircutHazard {
 				haircutFrac := 0.20 + rngCty.Float64()*0.25
 				if err := ApplySovereignHaircut(ctx, cEnt, &cc, haircutFrac, 12); err != nil {
 					return err
 				}
+				if cc.DebtToGDP > 0 {
+					cc.DebtToGDP = kernel.Clamp(cc.DebtToGDP*(1.0-haircutFrac), 0.15, 3.20)
+				}
+				cc.SovereignRating = "D"
 				if err := kernel.SetComponent(cEnt, ctx.Components, modern.CompCountry, cc); err != nil {
 					return err
 				}
@@ -325,6 +359,8 @@ func ApplySovereignHaircut(ctx *kernel.TickContext, countryEnt *kernel.Entity, c
 }
 
 func pickTradeWarPair(ws *kernel.WorldState, comps *kernel.ComponentRegistry, countryIDs []kernel.EntityID) (kernel.EntityID, kernel.EntityID) {
+	// v1.4.0: Prefer populist/state-capitalist rivals lacking a TradePact before falling back to major economies.
+	var hawkIDs, openIDs []kernel.EntityID
 	var usaID, chnID kernel.EntityID
 	for _, cid := range countryIDs {
 		ent := ws.Entities.Get(cid)
@@ -337,6 +373,20 @@ func pickTradeWarPair(ws *kernel.WorldState, comps *kernel.ComponentRegistry, co
 				usaID = cid
 			case "CHN":
 				chnID = cid
+			}
+			if cc.RulingCoalition == modern.CoalitionPopulist || cc.RulingCoalition == modern.CoalitionStateCap {
+				hawkIDs = append(hawkIDs, cid)
+			} else {
+				openIDs = append(openIDs, cid)
+			}
+		}
+	}
+	if len(hawkIDs) > 0 && len(openIDs) > 0 {
+		for _, h := range hawkIDs {
+			for _, o := range openIDs {
+				if h != o && len(ws.Graph.FindBetween(h, o, kernel.RelTradePact)) == 0 {
+					return h, o
+				}
 			}
 		}
 	}

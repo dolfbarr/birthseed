@@ -9,24 +9,25 @@ import (
 
 // Component IDs for strongly typed domain payloads stored in Entity.Components.
 const (
-	CompCountry     = "modern:country"
-	CompCity        = "modern:city"
-	CompMarket      = "modern:market"
-	CompFirm        = "modern:firm"
-	CompPerson      = "modern:person"
-	CompCareer      = "modern:career"
-	CompProperty    = "modern:property"
-	CompLoan        = "modern:loan"
-	CompBond        = "modern:bond"
-	CompDeposit     = "modern:deposit"
-	CompItem        = "modern:item"
-	CompSimLOD      = "modern:simlod"
-	CompTechWaves   = "modern:techwaves"
-	CompHealth      = "modern:health"
-	CompHobbies     = "modern:hobbies"
-	CompSocial      = "modern:social"
-	CompMacroRegime = "modern:macro_regime"
-	CompSyndicate   = "modern:syndicate"
+	CompCountry      = "modern:country"
+	CompCity         = "modern:city"
+	CompMarket       = "modern:market"
+	CompFirm         = "modern:firm"
+	CompPerson       = "modern:person"
+	CompCareer       = "modern:career"
+	CompProperty     = "modern:property"
+	CompLoan         = "modern:loan"
+	CompBond         = "modern:bond"
+	CompDeposit      = "modern:deposit"
+	CompItem         = "modern:item"
+	CompSimLOD       = "modern:simlod"
+	CompTechWaves    = "modern:techwaves"
+	CompHealth       = "modern:health"
+	CompHobbies      = "modern:hobbies"
+	CompSocial       = "modern:social"
+	CompMacroRegime  = "modern:macro_regime"
+	CompSyndicate    = "modern:syndicate"
+	CompFamilyOffice = "modern:family_office"
 
 	MacroRegimePoolDefID = "modern:pool:macro_regime"
 )
@@ -293,6 +294,12 @@ type CountryComponent struct {
 	RuleOfLaw                 float64                   `json:"rule_of_law,omitempty"`
 	EnforcementClearanceMult  float64                   `json:"enforcement_clearance_mult,omitempty"`
 	SentencingTier            string                    `json:"sentencing_tier,omitempty"`
+
+	// v1.4.0 Sovereign Debt/GDP fiscal dynamics and credit rating (omitempty for snapshot compat).
+	DebtToGDP        float64 `json:"debt_to_gdp,omitempty"`
+	FiscalDeficitPct float64 `json:"fiscal_deficit_pct,omitempty"`
+	ForeignDebtShare float64 `json:"foreign_debt_share,omitempty"`
+	SovereignRating  string  `json:"sovereign_rating,omitempty"`
 }
 
 // CityComponent stores local urban market parameters for a KindCity entity.
@@ -343,6 +350,33 @@ type MarketComponent struct {
 	LastEarningsTick        kernel.Tick       `json:"last_earnings_tick,omitempty"`
 	LastEarningsSurpriseBps int64             `json:"last_earnings_surprise_bps,omitempty"`
 	AssetClass              string            `json:"asset_class,omitempty"` // sector_equity | index_etf | gold | commodity | crypto | company_ipo
+	TotalSharesMillis       int64             `json:"total_shares_millis,omitempty"`
+}
+
+// CorpDebtTranche stores an explicit corporate debt facility on FirmComponent (v1.4.0).
+type CorpDebtTranche struct {
+	ID                string            `json:"id"`
+	Kind              string            `json:"kind"` // term_loan | senior_notes | lbo_facility
+	Principal         kernel.Amount     `json:"principal"`
+	OriginalPrincipal kernel.Amount     `json:"original_principal"`
+	AnnualRate        float64           `json:"annual_rate"`
+	ContractID        kernel.ContractID `json:"contract_id,omitempty"`
+	LenderID          kernel.EntityID   `json:"lender_id,omitempty"`
+	IssuedTick        kernel.Tick       `json:"issued_tick"`
+	MaturityTick      kernel.Tick       `json:"maturity_tick"`
+	Amortizing        bool              `json:"amortizing,omitempty"`
+}
+
+// RDProgram stores an active or completed corporate R&D investment track (v1.4.0).
+type RDProgram struct {
+	ID            string        `json:"id"`
+	Kind          string        `json:"kind"` // rd_efficiency | rd_adjacent_sku | rd_breakthrough_ip
+	StartTick     kernel.Tick   `json:"start_tick"`
+	TargetTicks   int           `json:"target_ticks"`
+	ProgressTicks int           `json:"progress_ticks"`
+	MonthlyBudget kernel.Amount `json:"monthly_budget"`
+	Completed     bool          `json:"completed,omitempty"`
+	MoatUntilTick kernel.Tick   `json:"moat_until_tick,omitempty"`
 }
 
 // FirmComponent stores state for autonomous AI firms and player-owned companies.
@@ -407,6 +441,21 @@ type FirmComponent struct {
 	PublicMarketID                kernel.EntityID `json:"public_market_id,omitempty"`
 	Ticker                        string          `json:"ticker,omitempty"`
 	IPOLockupUntil                kernel.Tick     `json:"ipo_lockup_until,omitempty"`
+
+	// v1.4.0 Post-IPO governance, capital allocation, R&D tracks, debt tranches, and sanctions freeze (omitempty for snapshot compat).
+	ExecutiveRole            string            `json:"executive_role,omitempty"` // founder_ceo | exec_chair | non_exec_chair | ousted
+	ExternalCEOSalary        kernel.Amount     `json:"external_ceo_salary,omitempty"`
+	DividendPayoutBps        int64             `json:"dividend_payout_bps,omitempty"`
+	DividendPayoutSet        bool              `json:"dividend_payout_set,omitempty"`
+	RDAllocBps               int64             `json:"rd_alloc_bps,omitempty"`
+	RDPrograms               []RDProgram       `json:"rd_programs,omitempty"`
+	DebtTranches             []CorpDebtTranche `json:"debt_tranches,omitempty"`
+	Trailing4QtrEBITDA       [4]kernel.Amount  `json:"trailing_4qtr_ebitda,omitempty"`
+	IntegrationDragUntilTick kernel.Tick       `json:"integration_drag_until_tick,omitempty"`
+	LastBuybackTick          kernel.Tick       `json:"last_buyback_tick,omitempty"`
+	LastSecondaryTick        kernel.Tick       `json:"last_secondary_tick,omitempty"`
+	LastDebtRefiTick         kernel.Tick       `json:"last_debt_refi_tick,omitempty"`
+	FrozenByCountryID        kernel.EntityID   `json:"frozen_by_country_id,omitempty"`
 }
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
@@ -920,6 +969,92 @@ type PersonComponent struct {
 	ActiveCivilCases []CivilLawsuit         `json:"active_civil_cases,omitempty"`
 	CivilHistory     []CivilLawsuitRecord   `json:"civil_history,omitempty"`
 	CivilCooldowns   map[string]kernel.Tick `json:"civil_cooldowns,omitempty"`
+
+	// v1.4.0 Family Office, Capital Tax Ledger, Sanctions Escrow, Remittances, Family Reunification & Heritage Languages (omitempty for snapshot compat).
+	FamilyOfficeID         kernel.EntityID                     `json:"family_office_id,omitempty"`
+	TaxLedger              *CapitalTaxLedger                   `json:"tax_ledger,omitempty"`
+	LifetimeGiftUsedUSD    kernel.Amount                       `json:"lifetime_gift_used_usd,omitempty"`
+	FrozenOffshoreUSD      kernel.Amount                       `json:"frozen_offshore_usd,omitempty"`
+	FrozenEscrowByCcy      map[kernel.ResourceID]kernel.Amount `json:"frozen_escrow_by_ccy,omitempty"`
+	LastSanctionsLicTick   kernel.Tick                         `json:"last_sanctions_lic_tick,omitempty"`
+	Remittances            []RemittanceOrder                   `json:"remittances,omitempty"`
+	SponsoredRelatives     []SponsorshipRecord                 `json:"sponsored_relatives,omitempty"`
+	HeritageLangIDs        []string                            `json:"heritage_lang_ids,omitempty"`
+	HeritageLangPlan       string                              `json:"heritage_lang_plan,omitempty"`
+	EmigratedUnderAge12    bool                                `json:"emigrated_under_age_12,omitempty"`
+	SchoolTransitionMonths int                                 `json:"school_transition_months,omitempty"`
+}
+
+// CapitalTaxLedger tracks annual realized capital gains/losses, loss carryforward, and wash-sale windows (v1.4.0).
+type CapitalTaxLedger struct {
+	TaxYear           int                                 `json:"tax_year"`
+	YTDRealizedGain   map[kernel.ResourceID]kernel.Amount `json:"ytd_realized_gain,omitempty"`
+	YTDRealizedLoss   map[kernel.ResourceID]kernel.Amount `json:"ytd_realized_loss,omitempty"`
+	LossCarryforward  map[kernel.ResourceID]kernel.Amount `json:"loss_carryforward,omitempty"`
+	WashSaleLocks     map[kernel.EntityID]kernel.Tick     `json:"wash_sale_locks,omitempty"`
+	WashSaleLossByMkt map[kernel.EntityID]kernel.Amount   `json:"wash_sale_loss_by_mkt,omitempty"`
+}
+
+// FamilyOfficeComponent stores state for a player-founded SFO or external-LP MFO vehicle (v1.4.0).
+type FamilyOfficeComponent struct {
+	OwnerID             kernel.EntityID   `json:"owner_id"`
+	CountryID           kernel.EntityID   `json:"country_id"`
+	Currency            kernel.ResourceID `json:"currency"`
+	Tier                string            `json:"tier"` // sfo | mfo
+	FoundedTick         kernel.Tick       `json:"founded_tick"`
+	GPCapital           kernel.Amount     `json:"gp_capital"`
+	ExternalLPCommitted kernel.Amount     `json:"external_lp_committed,omitempty"`
+	ExternalLPCapital   kernel.Amount     `json:"external_lp_capital,omitempty"`
+	ExternalLPNAV       kernel.Amount     `json:"external_lp_nav,omitempty"`
+	HighWaterMark       kernel.Amount     `json:"high_water_mark,omitempty"`
+	AccruedCarry        kernel.Amount     `json:"accrued_carry,omitempty"`
+	OpExContractID      kernel.ContractID `json:"opex_contract_id,omitempty"`
+	LastFundraiseTick   kernel.Tick       `json:"last_fundraise_tick,omitempty"`
+	LastCarryTick       kernel.Tick       `json:"last_carry_tick,omitempty"`
+	Strategy            string            `json:"strategy,omitempty"`
+	PriorYearLPNAV      kernel.Amount     `json:"prior_year_lp_nav,omitempty"`
+	TaxLedger           *CapitalTaxLedger `json:"tax_ledger,omitempty"`
+}
+
+// LandDevState tracks phased ground-up construction on raw/agricultural land (v1.4.0).
+type LandDevState struct {
+	TargetClass      string          `json:"target_class"`
+	TargetTier       string          `json:"target_tier"`
+	Phase            string          `json:"phase"` // permitting | construction
+	StartTick        kernel.Tick     `json:"start_tick"`
+	PhaseEndTick     kernel.Tick     `json:"phase_end_tick"`
+	HardBudget       kernel.Amount   `json:"hard_budget"`
+	SpentSoFar       kernel.Amount   `json:"spent_so_far"`
+	MonthlyDraw      kernel.Amount   `json:"monthly_draw"`
+	ConstructionLoan kernel.EntityID `json:"construction_loan,omitempty"`
+	OverrunCount     int             `json:"overrun_count,omitempty"`
+}
+
+// RemittanceOrder tracks a standing cross-border or domestic family remittance transfer (v1.4.0).
+type RemittanceOrder struct {
+	ID                 string            `json:"id"`
+	RecipientID        kernel.EntityID   `json:"recipient_id"`
+	ContractID         kernel.ContractID `json:"contract_id,omitempty"`
+	TargetCountryID    kernel.EntityID   `json:"target_country_id"`
+	SendCurrency       kernel.ResourceID `json:"send_currency"`
+	ReceiveCurrency    kernel.ResourceID `json:"receive_currency"`
+	MonthlyAmountMinor kernel.Amount     `json:"monthly_amount_minor"`
+	CorridorFeeBps     int64             `json:"corridor_fee_bps"`
+	CreatedTick        kernel.Tick       `json:"created_tick"`
+	TotalSentUSD       kernel.Amount     `json:"total_sent_usd,omitempty"`
+	Active             bool              `json:"active"`
+}
+
+// SponsorshipRecord tracks an active or completed family-reunification visa sponsorship (v1.4.0).
+type SponsorshipRecord struct {
+	RelativeID           kernel.EntityID `json:"relative_id"`
+	TargetCountryID      kernel.EntityID `json:"target_country_id"`
+	TargetISO3           string          `json:"target_iso3"`
+	RelationKind         string          `json:"relation_kind"`
+	FiledTick            kernel.Tick     `json:"filed_tick"`
+	ApproveTick          kernel.Tick     `json:"approve_tick"`
+	SponsorshipUntilTick kernel.Tick     `json:"sponsorship_until_tick,omitempty"`
+	Status               string          `json:"status"` // queued | approved | arrived | denied
 }
 
 // AncestorRecord captures one predecessor generation summary preserved along the dynasty lineage (v0.21.2).
@@ -1216,10 +1351,12 @@ const (
 	StoryletREMunicipalRezoning = "re_municipal_rezoning_vote"
 	StoryletREVocationSTRReg    = "re_vacation_str_regulation"
 
-	LoanKindMortgage   = "mortgage"
-	LoanKindAuto       = "auto"
-	LoanKindCreditLine = "credit_line"
-	LoanKindSBLOC      = "sbloc"
+	LoanKindMortgage     = "mortgage"
+	LoanKindAuto         = "auto"
+	LoanKindCreditLine   = "credit_line"
+	LoanKindSBLOC        = "sbloc"
+	LoanKindHELOC        = "heloc"
+	LoanKindConstruction = "construction"
 
 	RateTypeFixed    = "fixed"
 	RateTypeVariable = "variable"
@@ -1274,6 +1411,11 @@ type PropertyComponent struct {
 	OccupiedUnits          int             `json:"occupied_units,omitempty"`
 	BiologicalGrowthBps    int64           `json:"biological_growth_bps,omitempty"`
 	EventCooldownUntil     kernel.Tick     `json:"event_cooldown_until,omitempty"`
+
+	// v1.4.0 Ground-up land development, HELOC 2nd-lien link, and bilateral sanctions freeze (omitempty for snapshot compat).
+	Development       *LandDevState   `json:"development,omitempty"`
+	HELOCLoanID       kernel.EntityID `json:"heloc_loan_id,omitempty"`
+	FrozenByCountryID kernel.EntityID `json:"frozen_by_country_id,omitempty"`
 }
 
 // LoanComponent stores amortized or revolving debt linked to a KindLoan entity via RelOwes (v0.15.0 / v0.20.4).
@@ -1300,6 +1442,7 @@ type LoanComponent struct {
 	CoBorrowerID       kernel.EntityID   `json:"co_borrower_id,omitempty"`
 	CoBorrowerShareBps int64             `json:"co_borrower_share_bps,omitempty"`
 	MarginCallCount    int               `json:"margin_call_count,omitempty"`
+	LienRank           int               `json:"lien_rank,omitempty"` // 1=senior, 2=heloc
 }
 
 // BondHoldingComponent represents sovereign bond holdings with tenor, fixed coupon, duration PV, and haircut support (v0.16.0).
@@ -1315,19 +1458,21 @@ type BondHoldingComponent struct {
 	PurchaseCost        kernel.Amount     `json:"purchase_cost,omitempty"`
 	MoratoriumUntilTick kernel.Tick       `json:"moratorium_until_tick,omitempty"`
 	HaircutCount        int               `json:"haircut_count,omitempty"`
+	FrozenByCountryID   kernel.EntityID   `json:"frozen_by_country_id,omitempty"`
 }
 
 // DepositComponent tracks a fixed-term bank Certificate of Deposit (3m/12m/36m) in v0.20.3.
 type DepositComponent struct {
-	CountryID       kernel.EntityID   `json:"country_id"`
-	Currency        kernel.ResourceID `json:"currency"`
-	Principal       kernel.Amount     `json:"principal"`
-	AnnualRate      float64           `json:"annual_rate"`
-	TenorMonths     int               `json:"tenor_months"`
-	IssuedTick      kernel.Tick       `json:"issued_tick,omitempty"`
-	MaturityTick    kernel.Tick       `json:"maturity_tick"`
-	AccruedInterest kernel.Amount     `json:"accrued_interest,omitempty"`
-	EarlyPenaltyBps int64             `json:"early_penalty_bps,omitempty"`
+	CountryID         kernel.EntityID   `json:"country_id"`
+	Currency          kernel.ResourceID `json:"currency"`
+	Principal         kernel.Amount     `json:"principal"`
+	AnnualRate        float64           `json:"annual_rate"`
+	TenorMonths       int               `json:"tenor_months"`
+	IssuedTick        kernel.Tick       `json:"issued_tick,omitempty"`
+	MaturityTick      kernel.Tick       `json:"maturity_tick"`
+	AccruedInterest   kernel.Amount     `json:"accrued_interest,omitempty"`
+	EarlyPenaltyBps   int64             `json:"early_penalty_bps,omitempty"`
+	FrozenByCountryID kernel.EntityID   `json:"frozen_by_country_id,omitempty"`
 }
 
 // ActiveMacroShock stores an active global, regional, or sovereign macroeconomic shock regime (v0.16.0).
@@ -1617,6 +1762,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompSocial, func() error { return kernel.RegisterComponent[SocialProfileComponent](reg, CompSocial, 1, nil) }},
 		{CompMacroRegime, func() error { return kernel.RegisterComponent[MacroRegimeComponent](reg, CompMacroRegime, 1, nil) }},
 		{CompSyndicate, func() error { return kernel.RegisterComponent[SyndicateProfileComponent](reg, CompSyndicate, 1, nil) }},
+		{CompFamilyOffice, func() error { return kernel.RegisterComponent[FamilyOfficeComponent](reg, CompFamilyOffice, 1, nil) }},
 	}
 	for _, r := range registrations {
 		if err := r.fn(); err != nil {
