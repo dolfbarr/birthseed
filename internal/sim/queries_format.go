@@ -120,10 +120,26 @@ func FormatHumanDuration(months int, lang string) string {
 	}
 }
 
-// FormatHumanDurationRef returns a core.bilingual TextRef rendering FormatHumanDuration dynamically per language.
+// FormatHumanDurationRef returns a CLDR-pluralized TextRef for months using core.time.* locale keys.
 func FormatHumanDurationRef(months int) kernel.TextRef {
-	return kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-		"en": kernel.StrParam(FormatHumanDuration(months, "en")),
-		"ru": kernel.StrParam(FormatHumanDuration(months, "ru")),
-	})
+	if months <= 0 {
+		return kernel.NewTextRef("core.time.months", map[string]kernel.ParamValue{"Count": kernel.IntParam(0)})
+	}
+	y := months / 12
+	m := months % 12
+	switch {
+	case y > 0 && m > 0:
+		return kernel.NewTextRef("core.time.years_months", map[string]kernel.ParamValue{
+			"Years":  kernel.RefParam(kernel.NewTextRef("core.time.years", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(y))})),
+			"Months": kernel.RefParam(kernel.NewTextRef("core.time.months", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(m))})),
+		})
+	case y > 0:
+		return kernel.NewTextRef("core.time.years", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(y))})
+	default:
+		return kernel.NewTextRef("core.time.months", map[string]kernel.ParamValue{"Count": kernel.IntParam(int64(m))})
+	}
+}
+
+func ptrTextRef(r kernel.TextRef) *kernel.TextRef {
+	return &r
 }

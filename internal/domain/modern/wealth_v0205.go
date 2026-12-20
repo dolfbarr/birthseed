@@ -76,6 +76,7 @@ type PrivateFoundationAccount struct {
 // AngelInvestment tracks one direct illiquid startup investment with 4-7y lockup and power-law payoff.
 type AngelInvestment struct {
 	ID              string            `json:"id"`
+	DealNameKey     string            `json:"deal_name_key,omitempty"`
 	DealNameEN      string            `json:"deal_name_en"`
 	DealNameRU      string            `json:"deal_name_ru"`
 	SectorID        string            `json:"sector_id"`
@@ -95,6 +96,7 @@ type AngelInvestment struct {
 // LPFundCommitment tracks a multi-year VC growth or PE buyout fund LP stake with staggered capital calls.
 type LPFundCommitment struct {
 	ID                 string            `json:"id"`
+	FundNameKey        string            `json:"fund_name_key,omitempty"`
 	FundNameEN         string            `json:"fund_name_en"`
 	FundNameRU         string            `json:"fund_name_ru"`
 	Strategy           string            `json:"strategy"` // vc_growth | pe_buyout
@@ -118,6 +120,7 @@ type LPFundCommitment struct {
 // AngelDealOffer represents a deterministic rotating seed/angel investment opportunity.
 type AngelDealOffer struct {
 	Slot           int
+	DealNameKey    string
 	DealNameEN     string
 	DealNameRU     string
 	SectorID       string
@@ -131,6 +134,7 @@ type AngelDealOffer struct {
 // LPFundOffer represents a deterministic rotating institutional VC/PE LP commitment opportunity.
 type LPFundOffer struct {
 	Slot          int
+	FundNameKey   string
 	FundNameEN    string
 	FundNameRU    string
 	Strategy      string
@@ -413,34 +417,34 @@ func ComputeInvestorEdge(ws *kernel.WorldState, actorID kernel.EntityID) (edgeBo
 }
 
 var angelOfferTemplates = []struct {
-	sector string
-	nameEN string
-	nameRU string
-	lockMo int
-	minUSD kernel.Amount
-	maxUSD kernel.Amount
+	sector  string
+	nameKey string
+	nameEN  string
+	lockMo  int
+	minUSD  kernel.Amount
+	maxUSD  kernel.Amount
 }{
-	{"tech", "NeuralOps Cloud Seed", "НейроОпс Сид", 60, 2_500_000, 15_000_000},
-	{"energy", "SolidGrid Storage Round", "СолидГрид Накопители", 72, 5_000_000, 25_000_000},
-	{"healthcare", "LongevBio Seed II", "ЛонгевБио Раунд", 66, 5_000_000, 20_000_000},
-	{"defense", "AeroMesh Autonomy", "АэроМеш Автономия", 78, 5_000_000, 25_000_000},
-	{"finance", "ClearSettle Ledger", "КлирСеттл Расчёты", 54, 2_500_000, 15_000_000},
-	{"consumer", "HyperLocal ColdChain", "ГиперЛокал Логистика", 48, 2_500_000, 10_000_000},
+	{"tech", "modern.angel_deal.neuralops", "NeuralOps Cloud Seed", 60, 2_500_000, 15_000_000},
+	{"energy", "modern.angel_deal.solidgrid", "SolidGrid Storage Round", 72, 5_000_000, 25_000_000},
+	{"healthcare", "modern.angel_deal.longevbio", "LongevBio Seed II", 66, 5_000_000, 20_000_000},
+	{"defense", "modern.angel_deal.aeromesh", "AeroMesh Autonomy", 78, 5_000_000, 25_000_000},
+	{"finance", "modern.angel_deal.clearsettle", "ClearSettle Ledger", 54, 2_500_000, 15_000_000},
+	{"consumer", "modern.angel_deal.hyperlocal", "HyperLocal ColdChain", 48, 2_500_000, 10_000_000},
 }
 
 var lpOfferTemplates = []struct {
 	strategy string
 	sector   string
+	nameKey  string
 	nameEN   string
-	nameRU   string
 	lockMo   int
 	minUSD   kernel.Amount
 	maxUSD   kernel.Amount
 }{
-	{LPStrategyVCGrowth, "tech", "Apex Frontier VC Fund", "Венчурный фонд Апекс", 72, 25_000_000, 150_000_000},
-	{LPStrategyVCGrowth, "energy", "Decarb Venture Partners", "Климат Венчур Партнерс", 84, 25_000_000, 120_000_000},
-	{LPStrategyPEBuyout, "finance", "Nordic Industrial Buyout LP", "Фонд выкупа Север-Капитал", 84, 50_000_000, 200_000_000},
-	{LPStrategyPEBuyout, "healthcare", "MedScale Private Equity", "МедСкейл Частный Капитал", 96, 50_000_000, 200_000_000},
+	{LPStrategyVCGrowth, "tech", "modern.lp_fund.apex_vc", "Apex Frontier VC Fund", 72, 25_000_000, 150_000_000},
+	{LPStrategyVCGrowth, "energy", "modern.lp_fund.decarb_vc", "Decarb Venture Partners", 84, 25_000_000, 120_000_000},
+	{LPStrategyPEBuyout, "finance", "modern.lp_fund.nordic_pe", "Nordic Industrial Buyout LP", 84, 50_000_000, 200_000_000},
+	{LPStrategyPEBuyout, "healthcare", "modern.lp_fund.medscale_pe", "MedScale Private Equity", 96, 50_000_000, 200_000_000},
 }
 
 // GenerateDeterministicAngelOffers builds 3 deterministic quarterly angel deals anchored to TechWaves and investor network.
@@ -468,8 +472,8 @@ func GenerateDeterministicAngelOffers(
 		twBonus := ActiveTechWaveBoostForSector(ws, comps, tpl.sector)
 		out = append(out, AngelDealOffer{
 			Slot:           slot,
+			DealNameKey:    tpl.nameKey,
 			DealNameEN:     tpl.nameEN,
-			DealNameRU:     tpl.nameRU,
 			SectorID:       tpl.sector,
 			MaturityMonths: tpl.lockMo,
 			MinTicketUSD:   tpl.minUSD,
@@ -501,8 +505,8 @@ func GenerateDeterministicLPOffers(
 		twBonus := ActiveTechWaveBoostForSector(ws, comps, tpl.sector)
 		out = append(out, LPFundOffer{
 			Slot:          slot,
+			FundNameKey:   tpl.nameKey,
 			FundNameEN:    tpl.nameEN,
-			FundNameRU:    tpl.nameRU,
 			Strategy:      tpl.strategy,
 			SectorID:      tpl.sector,
 			LockupMonths:  tpl.lockMo,

@@ -37,14 +37,6 @@ func textRefPtr(key string, params map[string]kernel.ParamValue) *kernel.TextRef
 	return &ref
 }
 
-func bilingualRef(en, ru string) *kernel.TextRef {
-	ref := kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-		"en": kernel.StrParam(en),
-		"ru": kernel.StrParam(ru),
-	})
-	return &ref
-}
-
 func signedMoneyBilingualRef(eng *Engine, delta kernel.Amount, ccy kernel.ResourceID) *kernel.TextRef {
 	sign := "+"
 	abs := delta
@@ -53,7 +45,7 @@ func signedMoneyBilingualRef(eng *Engine, delta kernel.Amount, ccy kernel.Resour
 		abs = -abs
 	}
 	txt := sign + eng.FormatDisplayMoney(abs, ccy)
-	return bilingualRef(txt, txt)
+	return textRefPtr("core.literal_text", map[string]kernel.ParamValue{"Text": kernel.StrParam(txt)})
 }
 
 func entityNameRefPtr(ws *kernel.WorldState, id kernel.EntityID) *kernel.TextRef {
@@ -84,9 +76,14 @@ type CommandHandler interface {
 	Execute(ctx *kernel.TickContext, plan ActionPlan) error
 }
 
+// ErrorCode is a typed, pack-backed localization key for command validation errors (Wave 3).
+type ErrorCode string
+
 // ActionBlockedError carries structured upfront gating metadata from CommandHandler.Plan().
 // Unwrap() returns ErrInvalidCommand so all existing errors.Is(err, ErrInvalidCommand) checks remain valid.
 type ActionBlockedError struct {
+	Code           ErrorCode
+	Params         map[string]kernel.ParamValue
 	Status         wire.ActionAvailabilityStatus
 	MinAge         int
 	MaxAge         int
@@ -94,13 +91,20 @@ type ActionBlockedError struct {
 	RequiredCcy    kernel.ResourceID // currency of RequiredMinor
 	RequiredAmount string            // fallback pre-formatted amount if RequiredMinor == 0
 	CooldownMonths int
-	PrereqTextEN   string // short badge suffix, e.g. "Degree", "License", "Credit 580+", "Income/DTI"
-	PrereqTextRU   string // e.g. "Диплом", "Лицензия", "Рейтинг 580+", "Доход/DTI"
-	Detail         string // passed to FormatCommandErrorText for full ErrorText
+	PrereqKey      string // optional locale key for short badge suffix (preferred over PrereqTextEN/RU)
+	PrereqTextEN   string // legacy short badge suffix, e.g. "Degree", "License", "Credit 580+", "Income/DTI"
+	PrereqTextRU   string // legacy RU badge suffix
+	Detail         string // passed to FormatCommandErrorText when Code is empty
 }
 
 func (e *ActionBlockedError) Error() string {
-	return ErrInvalidCommand.Error() + ": " + e.Detail
+	if e.Detail != "" {
+		return ErrInvalidCommand.Error() + ": " + e.Detail
+	}
+	if e.Code != "" {
+		return ErrInvalidCommand.Error() + ": " + string(e.Code)
+	}
+	return ErrInvalidCommand.Error()
 }
 
 func (e *ActionBlockedError) Unwrap() error { return ErrInvalidCommand }
@@ -206,19 +210,14 @@ func (e *Engine) EstimateCommandExtraMonths(cmd kernel.CommandEnvelope) int {
 
 // Preview evaluates cmd strictly via Plan() without mutating WorldState or consuming RNG.
 func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPreviewDTO {
-	ru := lang == "ru"
 	h, ok := e.handlers[env.Type]
 	if !ok {
 		err := fmt.Errorf("%w: %s", ErrUnknownCommand, env.Type)
-		badge := "[Blocked]"
-		if ru {
-			badge = "[Недоступно]"
-		}
 		return wire.ActionPreviewDTO{
 			CommandType: env.Type,
 			Valid:       false,
 			Status:      wire.ActionStatusBlocked,
-			BadgeText:   badge,
+			BadgeText:   e.RenderTextRef(lang, kernel.NewTextRef("modern.badge.blocked", nil)),
 			ErrorText:   e.FormatCommandError(lang, err),
 		}
 	}
@@ -265,10 +264,7 @@ func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPre
 	riskOdds := localizeOdds(plan.RiskOdds)
 	deltas := e.renderPlanDeltas(lang, plan.GuaranteedDeltas)
 	costTxt := extractPreviewCostText(deltas)
-	readyBadge := "[Ready]"
-	if ru {
-		readyBadge = "[Готово]"
-	}
+	readyBadge := e.RenderTextRef(lang, kernel.NewTextRef("modern.badge.ready", nil))
 	return wire.ActionPreviewDTO{
 		CommandType:      env.Type,
 		Valid:            true,
@@ -408,11 +404,11 @@ func (setCadenceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		GuaranteedDeltas: []PlanDelta{{
 			Label:     kernel.NewTextRef("core.cmd.set_cadence", map[string]kernel.ParamValue{"Cadence": kernel.RefParam(FormatHumanDurationRef(int(next)))}),
 			Before:    state.Clock.Cadence.String(),
-			BeforeRef: textRefPtr("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam(FormatHumanDuration(int(state.Clock.Cadence), "en")), "ru": kernel.StrParam(FormatHumanDuration(int(state.Clock.Cadence), "ru"))}),
+			BeforeRef: ptrTextRef(FormatHumanDurationRef(int(state.Clock.Cadence))),
 			After:     next.String(),
-			AfterRef:  textRefPtr("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam(FormatHumanDuration(int(next), "en")), "ru": kernel.StrParam(FormatHumanDuration(int(next), "ru"))}),
+			AfterRef:  ptrTextRef(FormatHumanDurationRef(int(next))),
 			Delta:     next.String(),
-			DeltaRef:  textRefPtr("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam(FormatHumanDuration(int(next), "en")), "ru": kernel.StrParam(FormatHumanDuration(int(next), "ru"))}),
+			DeltaRef:  ptrTextRef(FormatHumanDurationRef(int(next))),
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: next,

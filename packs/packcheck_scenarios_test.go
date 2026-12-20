@@ -71,8 +71,7 @@ func TestScenarioPackCheckValidationErrors(t *testing.T) {
 		}
 	}
 
-	// Verify CheckWithWorldData catches invalid scenario ISO3/city references.
-	snap := buildValidSyncSnapshotForPackTest(base)
+	// Verify packs.Check catches invalid scenario ISO3/city references against canonical world_earth.yaml.
 	bSync := base.Clone()
 	bSync.Scenarios["bad_geo"] = modern.ScenarioDef{
 		ID:         "bad_geo",
@@ -89,8 +88,8 @@ func TestScenarioPackCheckValidationErrors(t *testing.T) {
 			{ID: "o1", LabelKey: "modern.scenario.refugee_to_founder.obj_citizenship", Kind: modern.ScenarioObjNetWorthUSD, Required: true},
 		},
 	}
-	err = packs.CheckWithWorldData(bSync, snap)
-	if err == nil || !strings.Contains(err.Error(), "not found in 186-country dataset") || !strings.Contains(err.Error(), "belongs to") {
-		t.Fatalf("expected sync country/city mismatch error, got: %v", err)
+	err = packs.Check(bSync)
+	if err == nil || !strings.Contains(err.Error(), "not found in world_earth") || !strings.Contains(err.Error(), "belongs to") {
+		t.Fatalf("expected world_earth country/city mismatch error, got: %v", err)
 	}
 }

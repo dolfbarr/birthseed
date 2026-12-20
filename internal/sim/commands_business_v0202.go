@@ -300,13 +300,13 @@ func (h *recruitCofounderHandler) Plan(state *kernel.WorldState, payload json.Ra
 		CommandType: CmdRecruitCofounder,
 		GuaranteedDeltas: []PlanDelta{
 			{
-				Label:  *bilingualRef("Founder Equity", "Доля основателя"),
+				Label:  kernel.NewTextRef("modern.preview.founder_equity", nil),
 				Before: fmt.Sprintf("%.1f%%", float64(founderBps)/100.0),
 				After:  fmt.Sprintf("%.1f%%", float64(afterFounderBps)/100.0),
 				Delta:  fmt.Sprintf("-%.1f%%", float64(founderBps-afterFounderBps)/100.0),
 			},
 			{
-				Label:  *bilingualRef("Venture Cash", "Счёт компании"),
+				Label:  kernel.NewTextRef("modern.preview.venture_cash", nil),
 				Before: h.eng.FormatDisplayMoney(bizCash, fc.Currency),
 				After:  h.eng.FormatDisplayMoney(bizCash+buyIn, fc.Currency),
 				Delta:  "+" + h.eng.FormatDisplayMoney(buyIn, fc.Currency),
@@ -477,7 +477,7 @@ func (h *raiseFundingRoundHandler) Plan(state *kernel.WorldState, payload json.R
 		})
 	} else {
 		deltas = append(deltas, PlanDelta{
-			Label:  *bilingualRef("Venture Cash", "Счёт компании"),
+			Label:  kernel.NewTextRef("modern.preview.venture_cash", nil),
 			Before: h.eng.FormatDisplayMoney(bizCash, fc.Currency),
 			After:  h.eng.FormatDisplayMoney(bizCash+primaryCash, fc.Currency),
 			Delta:  "+" + h.eng.FormatDisplayMoney(primaryCash, fc.Currency),
@@ -1005,11 +1005,11 @@ func (h *takeCompanyPublicHandler) Plan(state *kernel.WorldState, payload json.R
 				Delta:  "+" + h.eng.FormatDisplayMoney(netCash, fc.Currency),
 			},
 			{
-				Label:    *bilingualRef("Public Stock ("+ticker+")", "Публичные акции ("+ticker+")"),
+				Label:    kernel.NewTextRef("modern.preview.public_stock_ticker", map[string]kernel.ParamValue{"Ticker": kernel.StrParam(ticker)}),
 				Before:   h.eng.FormatDisplayMoney(0, fc.Currency),
 				After:    h.eng.FormatDisplayMoney(kernel.Amount(founderShares)*sharePrice, fc.Currency),
 				Delta:    fmt.Sprintf("%d sh.", founderShares),
-				DeltaRef: bilingualRef(fmt.Sprintf("%d sh.", founderShares), fmt.Sprintf("%d шт.", founderShares)),
+				DeltaRef: textRefPtr("modern.preview.shares_count", map[string]kernel.ParamValue{"Shares": kernel.IntParam(founderShares)}),
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},

@@ -1046,18 +1046,18 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 		return "Rental Property"
 	}
 	mgmtEN := "Self Managed"
-	mgmtRU := "Сам. управление"
+	mgmtKey := "modern.preview.self_managed"
 	if p.ManagedByAgency {
 		if nextMode == modern.PropUseVacation {
 			mgmtEN = "Short-Term Rental"
-			mgmtRU = "Посуточная аренда"
+			mgmtKey = "modern.preview.short_term_rental"
 		} else {
 			mgmtEN = "Agency Managed"
-			mgmtRU = "Через агентство"
+			mgmtKey = "modern.preview.agency_managed"
 		}
 	} else if nextMode == modern.PropUseVacation {
 		mgmtEN = "Private Retreat"
-		mgmtRU = "Личный отдых"
+		mgmtKey = "modern.preview.private_retreat"
 	}
 	return ActionPlan{
 		CommandType: CmdTogglePropertyRental,
@@ -1066,7 +1066,7 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 			Before:   modeLabel(curMode, false),
 			After:    modeLabel(nextMode, false),
 			Delta:    mgmtEN,
-			DeltaRef: bilingualRef(mgmtEN, mgmtRU),
+			DeltaRef: textRefPtr(mgmtKey, nil),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: togglePropertyRentalPlan{
@@ -1254,11 +1254,11 @@ func (h *launchFranchiseNetworkHandler) Plan(state *kernel.WorldState, payload j
 			{
 				Label:     kernel.NewTextRef("modern.delta.franchise_network", nil),
 				Before:    "None",
-				BeforeRef: bilingualRef("None", "Нет"),
+				BeforeRef: textRefPtr("modern.preview.none", nil),
 				After:     "2+ Units",
-				AfterRef:  bilingualRef("2+ Units", "2+ точек"),
+				AfterRef:  textRefPtr("modern.preview.two_plus_units", nil),
 				Delta:     "Launch",
-				DeltaRef:  bilingualRef("Launch", "Запуск"),
+				DeltaRef:  textRefPtr("modern.preview.launch", nil),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(bizCcy))}),
@@ -1459,9 +1459,9 @@ func (h *incorporateSideHustleHandler) Plan(state *kernel.WorldState, payload js
 				Before:    h.eng.RenderTextRef("en", oldRef),
 				BeforeRef: &oldRef,
 				After:     "Incorporated",
-				AfterRef:  bilingualRef("Incorporated", "Оформлен бизнес"),
+				AfterRef:  textRefPtr("modern.preview.incorporated", nil),
 				Delta:     "-50% Seed",
-				DeltaRef:  bilingualRef("-50% Seed", "-50% капитал"),
+				DeltaRef:  textRefPtr("modern.preview.minus_50_seed", nil),
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},

@@ -1676,18 +1676,18 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 		beforeText = h.eng.RenderTextRef("en", ref)
 	}
 	afterText := "None"
-	afterRef := bilingualRef("None", "Нет")
+	afterRef := textRefPtr("modern.preview.none", nil)
 	deltaText := "Stop"
-	deltaRef := bilingualRef("Stop", "Завершить")
+	deltaRef := textRefPtr("modern.preview.stop", nil)
 	if p.HustleID != "" {
 		ref := kernel.NewTextRef("modern.hustle."+p.HustleID, nil)
 		afterRef = &ref
 		afterText = h.eng.RenderTextRef("en", ref)
 		deltaText = "Start"
-		deltaRef = bilingualRef("Start", "Начать")
+		deltaRef = textRefPtr("modern.preview.start", nil)
 		if pc.ActiveSideHustle != "" {
 			deltaText = "Switch"
-			deltaRef = bilingualRef("Switch", "Сменить")
+			deltaRef = textRefPtr("modern.preview.switch", nil)
 		}
 	}
 	bwDeltaStr := "0"

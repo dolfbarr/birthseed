@@ -320,9 +320,13 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 			for _, o := range modern.GenerateDeterministicAngelOffers(ws, e.Components, actorID, ws.Clock.Tick) {
 				minLoc := modern.ConvertCurrencyFX(ws, o.MinTicketUSD, kernel.ReserveCurrency, localCcy)
 				maxLoc := modern.ConvertCurrencyFX(ws, o.MaxTicketUSD, kernel.ReserveCurrency, localCcy)
+				dealName := pickLangLocal(lang, o.DealNameEN, o.DealNameRU)
+				if o.DealNameKey != "" {
+					dealName = e.RenderTextRef(lang, kernel.NewTextRef(o.DealNameKey, nil))
+				}
 				angelOffers = append(angelOffers, AngelOfferDTO{
 					Slot:           o.Slot,
-					DealName:       pickLangLocal(lang, o.DealNameEN, o.DealNameRU),
+					DealName:       dealName,
 					SectorID:       o.SectorID,
 					SectorText:     e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+o.SectorID, nil)),
 					MaturityMonths: o.MaturityMonths,
@@ -338,9 +342,13 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 			for _, o := range modern.GenerateDeterministicLPOffers(ws, e.Components, actorID, ws.Clock.Tick) {
 				minLoc := modern.ConvertCurrencyFX(ws, o.MinCommitUSD, kernel.ReserveCurrency, localCcy)
 				maxLoc := modern.ConvertCurrencyFX(ws, o.MaxCommitUSD, kernel.ReserveCurrency, localCcy)
+				fundName := pickLangLocal(lang, o.FundNameEN, o.FundNameRU)
+				if o.FundNameKey != "" {
+					fundName = e.RenderTextRef(lang, kernel.NewTextRef(o.FundNameKey, nil))
+				}
 				lpOffers = append(lpOffers, LPFundOfferDTO{
 					Slot:           o.Slot,
-					FundName:       pickLangLocal(lang, o.FundNameEN, o.FundNameRU),
+					FundName:       fundName,
 					Strategy:       o.Strategy,
 					StrategyText:   e.RenderTextRef(lang, kernel.NewTextRef("modern.lp.strategy."+o.Strategy, nil)),
 					SectorID:       o.SectorID,
@@ -367,9 +375,13 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 				case modern.PrivateWealthStatusWrittenOff:
 					stText = pickLangLocal(lang, "Written off", "Списано")
 				}
+				dealName := pickLangLocal(lang, a.DealNameEN, a.DealNameRU)
+				if a.DealNameKey != "" {
+					dealName = e.RenderTextRef(lang, kernel.NewTextRef(a.DealNameKey, nil))
+				}
 				activeAngels = append(activeAngels, AngelHoldingDTO{
 					ID:            a.ID,
-					DealName:      pickLangLocal(lang, a.DealNameEN, a.DealNameRU),
+					DealName:      dealName,
 					SectorID:      a.SectorID,
 					SectorText:    e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+a.SectorID, nil)),
 					Currency:      a.Currency,
@@ -391,9 +403,13 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 				if lp.Status == modern.PrivateWealthStatusMatured {
 					stText = pickLangLocal(lang, "Matured", "Погашен")
 				}
+				fundName := pickLangLocal(lang, lp.FundNameEN, lp.FundNameRU)
+				if lp.FundNameKey != "" {
+					fundName = e.RenderTextRef(lang, kernel.NewTextRef(lp.FundNameKey, nil))
+				}
 				activeLPs = append(activeLPs, LPFundHoldingDTO{
 					ID:                 lp.ID,
-					FundName:           pickLangLocal(lang, lp.FundNameEN, lp.FundNameRU),
+					FundName:           fundName,
 					Strategy:           lp.Strategy,
 					StrategyText:       e.RenderTextRef(lang, kernel.NewTextRef("modern.lp.strategy."+lp.Strategy, nil)),
 					SectorID:           lp.SectorID,

@@ -91,10 +91,8 @@ func TestV110RegulatedProfessionsDomainHelpers(t *testing.T) {
 		t.Fatal("unexpected PrimaryMajorForTrack mappings")
 	}
 	for _, iso := range []string{"USA", "JPN", "DEU", "RUS", "GBR", "BRA"} {
-		for _, lang := range []string{"en", "ru"} {
-			if strings.TrimSpace(modern.ProfessionalStep1Subtitle(iso, lang)) == "" {
-				t.Fatalf("empty ProfessionalStep1Subtitle(%s, %s)", iso, lang)
-			}
+		if key := modern.ProfessionalStep1SubtitleKey(iso); !strings.HasPrefix(key, "modern.edu.prof_step1.") {
+			t.Fatalf("unexpected ProfessionalStep1SubtitleKey(%s) = %q", iso, key)
 		}
 	}
 

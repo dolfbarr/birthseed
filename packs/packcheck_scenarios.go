@@ -86,28 +86,3 @@ func checkScenarios(b *LoadedBundle) []string {
 	}
 	return errs
 }
-
-func checkSyncScenarios(b *LoadedBundle, byISO map[string]WorldDataSyncCountry, cityByID map[string]WorldDataSyncCity) []string {
-	var errs []string
-	for _, sc := range b.ScenarioList() {
-		if sc.Start.CountryISO3 != "" {
-			if _, ok := byISO[sc.Start.CountryISO3]; !ok {
-				errs = append(errs, fmt.Sprintf("scenario %q start.country_iso3 %q not found in 186-country dataset", sc.ID, sc.Start.CountryISO3))
-			}
-		}
-		if sc.Start.CitizenshipISO3 != "" {
-			if _, ok := byISO[sc.Start.CitizenshipISO3]; !ok {
-				errs = append(errs, fmt.Sprintf("scenario %q start.citizenship_iso3 %q not found in 186-country dataset", sc.ID, sc.Start.CitizenshipISO3))
-			}
-		}
-		if sc.Start.CityDefID != "" {
-			ci, ok := cityByID[sc.Start.CityDefID]
-			if !ok {
-				errs = append(errs, fmt.Sprintf("scenario %q start.city_def_id %q not found in 1116-city dataset", sc.ID, sc.Start.CityDefID))
-			} else if sc.Start.CountryISO3 != "" && ci.CountryISO3 != sc.Start.CountryISO3 {
-				errs = append(errs, fmt.Sprintf("scenario %q start.city_def_id %q belongs to %q, not %q", sc.ID, sc.Start.CityDefID, ci.CountryISO3, sc.Start.CountryISO3))
-			}
-		}
-	}
-	return errs
-}

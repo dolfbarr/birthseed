@@ -8,11 +8,15 @@ import (
 	"strings"
 	"testing"
 
+	"birthseed/internal/sim"
 	"birthseed/internal/storage"
 )
 
 func TestISO2ToISO3CoversAll186CountriesAndV3Parsers(t *testing.T) {
 	t.Parallel()
+	if err := sim.EnsureEmbeddedModernHydrated(); err != nil {
+		t.Fatalf("EnsureEmbeddedModernHydrated: %v", err)
+	}
 
 	reverse := make(map[string]string, len(iso2ToISO3Table))
 	for k, v := range iso2ToISO3Table {
@@ -118,6 +122,18 @@ func TestISO2ToISO3CoversAll186CountriesAndV3Parsers(t *testing.T) {
 	} {
 		if err := fn(); err == nil {
 			t.Fatalf("expected error on bad header for %s", name)
+		}
+	}
+
+	// Verify --emit-yaml writes all 5 canonical YAML world tables cleanly.
+	yamlDir := filepath.Join(t.TempDir(), "emitted_pack")
+	var yamlOut bytes.Buffer
+	if code := run([]string{"--emit-yaml", yamlDir, "--out", ""}, &yamlOut); code != 0 {
+		t.Fatalf("--emit-yaml failed (code=%d): %s", code, yamlOut.String())
+	}
+	for _, fn := range []string{"world_earth.yaml", "religions.yaml", "tuition_tiers.yaml", "heritage.yaml", "names.yaml"} {
+		if st, err := os.Stat(filepath.Join(yamlDir, fn)); err != nil || st.Size() < 1000 {
+			t.Fatalf("expected emitted %s > 1KB, err=%v", fn, err)
 		}
 	}
 }

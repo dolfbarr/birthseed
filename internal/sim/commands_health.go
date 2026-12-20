@@ -917,17 +917,19 @@ func (h *adoptPetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		}
 	}
 	spEN := h.eng.RenderTextRef("en", kernel.NewTextRef("modern.pet.species."+species, nil))
-	spRU := h.eng.RenderTextRef("ru", kernel.NewTextRef("modern.pet.species."+species, nil))
 	costStr := h.eng.FormatDisplayMoney(feeLocal, cc.Currency)
 	return ActionPlan{
 		CommandType: CmdAdoptPet,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:    kernel.NewTextRef("modern.delta.pet", nil),
-			Before:   fmt.Sprintf("%d/2", len(hc.Pets)),
-			After:    fmt.Sprintf("%d/2 (%s)", len(hc.Pets)+1, spEN),
-			AfterRef: bilingualRef(fmt.Sprintf("%d/2 (%s)", len(hc.Pets)+1, spEN), fmt.Sprintf("%d/2 (%s)", len(hc.Pets)+1, spRU)),
+			Label:  kernel.NewTextRef("modern.delta.pet", nil),
+			Before: fmt.Sprintf("%d/2", len(hc.Pets)),
+			After:  fmt.Sprintf("%d/2 (%s)", len(hc.Pets)+1, spEN),
+			AfterRef: textRefPtr("modern.preview.pet_count_species", map[string]kernel.ParamValue{
+				"Count":   kernel.IntParam(int64(len(hc.Pets) + 1)),
+				"Species": kernel.RefParam(kernel.NewTextRef("modern.pet.species."+species, nil)),
+			}),
 			Delta:    "+1 pet (-" + costStr + ")",
-			DeltaRef: bilingualRef("+1 pet (-"+costStr+")", "+1 питомец (-"+costStr+")"),
+			DeltaRef: textRefPtr("modern.preview.plus_1_pet_cost", map[string]kernel.ParamValue{"Cost": kernel.StrParam(costStr)}),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: adoptPetPlan{

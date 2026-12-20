@@ -284,7 +284,7 @@ func (h *negotiateCOLARaiseHandler) Plan(state *kernel.WorldState, payload json.
 			Before:   fmt.Sprintf("%d", pc.BandwidthUsed),
 			After:    fmt.Sprintf("%d", pc.BandwidthUsed+10),
 			Delta:    "+10 BW (10)",
-			DeltaRef: bilingualRef("+10 BW", "+10 нагр."),
+			DeltaRef: textRefPtr("modern.preview.plus_10_bw", nil),
 		}},
 		Odds: &wire.OddsBreakdownDTO{
 			BaseRate:  base,
@@ -429,9 +429,9 @@ func (h *manageUnionHandler) Plan(state *kernel.WorldState, payload json.RawMess
 				Before:    secName,
 				BeforeRef: &secRef,
 				After:     "—",
-				AfterRef:  bilingualRef("Inactive", "Не состоит"),
+				AfterRef:  textRefPtr("modern.preview.inactive", nil),
 				Delta:     "-1",
-				DeltaRef:  bilingualRef("Leave union", "Выход"),
+				DeltaRef:  textRefPtr("modern.preview.leave_union", nil),
 			}},
 			Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 			InternalData: manageUnionPlan{
@@ -478,11 +478,11 @@ func (h *manageUnionHandler) Plan(state *kernel.WorldState, payload json.RawMess
 			{
 				Label:     kernel.NewTextRef("modern.delta.union_membership", nil),
 				Before:    "—",
-				BeforeRef: bilingualRef("Inactive", "Не состоит"),
+				BeforeRef: textRefPtr("modern.preview.inactive", nil),
 				After:     secName,
 				AfterRef:  &secRef,
 				Delta:     "+1",
-				DeltaRef:  bilingualRef("-30% layoff risk", "-30% риск увольнения"),
+				DeltaRef:  textRefPtr("modern.preview.minus_30_layoff", nil),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),

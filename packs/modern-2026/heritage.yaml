@@ -1,0 +1,3752 @@
+# Canonical ethnicity specs, 186-country census tables, and city overrides (covered by SimPackHash).
+ethnicities:
+  - id: afghan_pashtun_tajik
+    label_en: Afghan
+    label_ru: Афганец
+    naming_pool_id: persian
+    heritage_lang_id: persian
+    declension_class: consonant_foreign
+  - id: african_american
+    label_en: African American
+    label_ru: Афроамериканец
+    naming_pool_id: african_american
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: afrikaner
+    label_en: Afrikaner
+    label_ru: Африканер
+    naming_pool_id: dutch_flemish
+    heritage_lang_id: dutch
+    declension_class: consonant_foreign
+  - id: afro_bolivian
+    label_en: Afro-Bolivian
+    label_ru: Афро-боливиец
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: afro_brazilian
+    label_en: Afro-Brazilian
+    label_ru: Афро-бразилец
+    naming_pool_id: lusophone
+    heritage_lang_id: portuguese
+    declension_class: vowel_a_declinable
+  - id: afro_caribbean
+    label_en: Afro-Caribbean
+    label_ru: Афро-карибец
+    naming_pool_id: caribbean
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: afro_colombian
+    label_en: Afro-Colombian
+    label_ru: Афро-колумбиец
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: afro_mexican
+    label_en: Afro-Mexican
+    label_ru: Афро-мексиканец
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: afro_peruvian
+    label_en: Afro-Peruvian
+    label_ru: Афро-перуанец
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: albanian
+    label_en: Albanian
+    label_ru: Албанец
+    naming_pool_id: albanian
+    heritage_lang_id: local_national:ALB
+    declension_class: vowel_a_declinable
+  - id: amazigh_maghreb
+    label_en: Amazigh / Berber
+    label_ru: Амазиг / Бербер
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: amazonian_nikkei_other
+    label_en: Amazonian / Nikkei
+    label_ru: Амазонский / Никкэй
+    naming_pool_id: andean_indigenous
+    heritage_lang_id: spanish
+    declension_class: consonant_foreign
+  - id: amhara
+    label_en: Amhara
+    label_ru: Амхара
+    naming_pool_id: horn_of_africa
+    heritage_lang_id: local_national:ETH
+    declension_class: indeclinable_all
+  - id: andean_indigenous
+    label_en: Andean Indigenous
+    label_ru: Коренной (Анды)
+    naming_pool_id: andean_indigenous
+    heritage_lang_id: spanish
+    declension_class: consonant_foreign
+  - id: anglo_celtic_australian
+    label_en: Anglo-Australian
+    label_ru: Англо-австралиец
+    naming_pool_id: anglo
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: anglo_euro_american
+    label_en: Anglo / Euro-American
+    label_ru: Англо-/Евро-американец
+    naming_pool_id: anglo
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: anglo_euro_canadian
+    label_en: Anglo-Canadian
+    label_ru: Англоканадец
+    naming_pool_id: anglo
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: anglo_south_african
+    label_en: Anglo-South African
+    label_ru: Англо-южноафриканец
+    naming_pool_id: anglo
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: arab_canadian
+    label_en: Arab Canadian
+    label_ru: Арабоканадец
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: arab_iranian
+    label_en: Iranian Arab
+    label_ru: Иранский араб
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: arab_majority
+    label_en: Arab
+    label_ru: Араб
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: arab_resident_gcc
+    label_en: Arab Resident (GCC)
+    label_ru: Араб-резидент (ССАГПЗ)
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: armenian
+    label_en: Armenian
+    label_ru: Армянин
+    naming_pool_id: caucasus
+    heritage_lang_id: local_national:ARM
+    declension_class: consonant_foreign
+  - id: asian_global_other
+    label_en: Asian / Global Resident
+    label_ru: Азиатский резидент
+    naming_pool_id: south_asian
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: asian_new_zealander
+    label_en: Asian New Zealander
+    label_ru: Азиат (Нов. Зеландия)
+    naming_pool_id: chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: asian_overseas_other
+    label_en: Asian / Overseas
+    label_ru: Азиатско-заморск.
+    naming_pool_id: vietnamese
+    heritage_lang_id: french
+    declension_class: consonant_foreign
+  - id: austrian_germanic
+    label_en: Austrian / Germanic
+    label_ru: Австриец / Немец
+    naming_pool_id: germanic
+    heritage_lang_id: german
+    declension_class: consonant_foreign
+  - id: avar_dagestani
+    label_en: Dagestani
+    label_ru: Дагестанец
+    naming_pool_id: north_caucasus
+    heritage_lang_id: local_national:RUS_NC
+    declension_class: slavic_possessive
+  - id: aymara
+    label_en: Aymara
+    label_ru: Аймара
+    naming_pool_id: andean_indigenous
+    heritage_lang_id: spanish
+    declension_class: consonant_foreign
+  - id: azerbaijani
+    label_en: Azerbaijani
+    label_ru: Азербайджанец
+    naming_pool_id: turkish
+    heritage_lang_id: turkish
+    declension_class: consonant_foreign
+  - id: bahraini_arab
+    label_en: Bahraini Arab
+    label_ru: Бахрейнский араб
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: balkan_se_euro_diaspora
+    label_en: Balkan Diaspora
+    label_ru: Балканская диаспора
+    naming_pool_id: balkan_slavic
+    heritage_lang_id: local_national:SRB
+    declension_class: consonant_foreign
+  - id: balkan_slavic_majority
+    label_en: South Slavic
+    label_ru: Южнославянский
+    naming_pool_id: balkan_slavic
+    heritage_lang_id: local_national:SRB
+    declension_class: consonant_foreign
+  - id: balkan_turkish_che
+    label_en: Balkan / Turkish (CHE)
+    label_ru: Балканец / Турок (CHE)
+    naming_pool_id: albanian
+    heritage_lang_id: turkish
+    declension_class: vowel_a_declinable
+  - id: baloch
+    label_en: Baloch
+    label_ru: Белудж
+    naming_pool_id: persian
+    heritage_lang_id: persian
+    declension_class: consonant_foreign
+  - id: bangladeshi_expat
+    label_en: Bangladeshi Expat
+    label_ru: Бангладешский экспат
+    naming_pool_id: south_asian_muslim
+    heritage_lang_id: local_national:BGD
+    declension_class: consonant_foreign
+  - id: bashkir
+    label_en: Bashkir
+    label_ru: Башкир
+    naming_pool_id: volga_tatar
+    heritage_lang_id: turkish
+    declension_class: slavic_possessive
+  - id: batak
+    label_en: Batak
+    label_ru: Батак
+    naming_pool_id: malay_indonesian
+    heritage_lang_id: indonesian_malay
+    declension_class: consonant_foreign
+  - id: belarusian
+    label_en: Belarusian
+    label_ru: Белорус
+    naming_pool_id: east_slavic
+    heritage_lang_id: russian
+    declension_class: slavic_possessive
+  - id: belarusian_other
+    label_en: Belarusian
+    label_ru: Белорус
+    naming_pool_id: east_slavic
+    heritage_lang_id: russian
+    declension_class: slavic_possessive
+  - id: bengali
+    label_en: Bengali
+    label_ru: Бенгалец
+    naming_pool_id: south_asian_muslim
+    heritage_lang_id: local_national:BGD
+    declension_class: consonant_foreign
+  - id: bengali_indian
+    label_en: Bengali (IND)
+    label_ru: Бенгалец (Индия)
+    naming_pool_id: north_indian
+    heritage_lang_id: local_national:BGD
+    declension_class: consonant_foreign
+  - id: betawi
+    label_en: Betawi
+    label_ru: Бетави
+    naming_pool_id: malay_indonesian
+    heritage_lang_id: indonesian_malay
+    declension_class: consonant_foreign
+  - id: bhutanese_ngalop
+    label_en: Ngalop / Bhutanese
+    label_ru: Нгалоп (Бутан)
+    naming_pool_id: mongolian
+    heritage_lang_id: local_national:BTN
+    declension_class: consonant_foreign
+  - id: bikol
+    label_en: Bikol
+    label_ru: Биколь
+    naming_pool_id: filipino
+    heritage_lang_id: local_national:PHL
+    declension_class: consonant_foreign
+  - id: black_african_uk
+    label_en: Black African (UK)
+    label_ru: Афро-британец
+    naming_pool_id: nigerian_yoruba
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: black_canadian
+    label_en: Black Canadian
+    label_ru: Афроканадец
+    naming_pool_id: caribbean
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: black_caribbean_uk
+    label_en: Black Caribbean (UK)
+    label_ru: Карибский британец
+    naming_pool_id: caribbean
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: borneo_orang_asli_bumi
+    label_en: Sabah / Sarawak Bumi
+    label_ru: Коренной бумипутра
+    naming_pool_id: malay_indonesian
+    heritage_lang_id: indonesian_malay
+    declension_class: consonant_foreign
+  - id: bosniak
+    label_en: Bosniak
+    label_ru: Босняк
+    naming_pool_id: balkan_slavic
+    heritage_lang_id: local_national:BIH
+    declension_class: consonant_foreign
+  - id: brazilian_nikkei
+    label_en: Nikkei / Lusophone
+    label_ru: Бразильск. никкэй
+    naming_pool_id: lusophone
+    heritage_lang_id: portuguese
+    declension_class: vowel_a_declinable
+  - id: british_bangladeshi
+    label_en: British Bangladeshi
+    label_ru: Британский бенгалец
+    naming_pool_id: south_asian_muslim
+    heritage_lang_id: local_national:BGD
+    declension_class: consonant_foreign
+  - id: british_indian
+    label_en: British Indian
+    label_ru: Британский индиец
+    naming_pool_id: north_indian
+    heritage_lang_id: hindi_urdu
+    declension_class: vowel_a_declinable
+  - id: british_pakistani
+    label_en: British Pakistani
+    label_ru: Британский пакистанец
+    naming_pool_id: south_asian_muslim
+    heritage_lang_id: hindi_urdu
+    declension_class: consonant_foreign
+  - id: british_white
+    label_en: White British
+    label_ru: Британец
+    naming_pool_id: anglo
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: buginese
+    label_en: Buginese
+    label_ru: Бугис
+    naming_pool_id: malay_indonesian
+    heritage_lang_id: indonesian_malay
+    declension_class: consonant_foreign
+  - id: bulgarian_hungarian
+    label_en: Bulgarian / Balkan
+    label_ru: Болгарин / Балканец
+    naming_pool_id: balkan_slavic
+    heritage_lang_id: local_national:BGR
+    declension_class: consonant_foreign
+  - id: burmese_bamar
+    label_en: Bamar (Myanmar)
+    label_ru: Бирманец (Бамар)
+    naming_pool_id: thai_khmer_lao
+    heritage_lang_id: local_national:MMR
+    declension_class: consonant_foreign
+  - id: caribbean_euro
+    label_en: Euro-Caribbean
+    label_ru: Евро-карибец
+    naming_pool_id: anglo
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: caspian_armenian_other
+    label_en: Caspian / Minorities
+    label_ru: Каспийские народы
+    naming_pool_id: persian
+    heritage_lang_id: persian
+    declension_class: consonant_foreign
+  - id: castilian_spanish
+    label_en: Spanish
+    label_ru: Испанец
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: catalan_valencian
+    label_en: Catalan / Valencian
+    label_ru: Каталонец
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: caucasus_balkan_tur
+    label_en: Caucasus / Balkan (TUR)
+    label_ru: Кавказ / Балканы
+    naming_pool_id: caucasus
+    heritage_lang_id: turkish
+    declension_class: consonant_foreign
+  - id: central_asian_majority
+    label_en: Central Asian Turkic
+    label_ru: Тюркоязычный (ЦА)
+    naming_pool_id: central_asian_turkic
+    heritage_lang_id: local_national:UZB
+    declension_class: slavic_possessive
+  - id: central_bantu_africa
+    label_en: Central African
+    label_ru: Центральноафриканец
+    naming_pool_id: central_african
+    heritage_lang_id: french
+    declension_class: consonant_foreign
+  - id: chechen
+    label_en: Chechen
+    label_ru: Чеченец
+    naming_pool_id: north_caucasus
+    heritage_lang_id: local_national:RUS_NC
+    declension_class: slavic_possessive
+  - id: chinese_arab_other_uk
+    label_en: Chinese / Arab (UK)
+    label_ru: Китаец / Араб (UK)
+    naming_pool_id: chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: chinese_australian
+    label_en: Chinese Australian
+    label_ru: Китайский австралиец
+    naming_pool_id: chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: chinese_canadian
+    label_en: Chinese Canadian
+    label_ru: Китайский канадец
+    naming_pool_id: chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: chinese_singaporean
+    label_en: Chinese Singaporean
+    label_ru: Китаец (Сингапур)
+    naming_pool_id: singaporean_chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: chuvash
+    label_en: Chuvash
+    label_ru: Чуваш
+    naming_pool_id: volga_tatar
+    heritage_lang_id: russian
+    declension_class: slavic_possessive
+  - id: coloured_zaf
+    label_en: Coloured (ZAF)
+    label_ru: Цветные (ЮАР)
+    naming_pool_id: dutch_flemish
+    heritage_lang_id: dutch
+    declension_class: consonant_foreign
+  - id: congolese_ssa_origin
+    label_en: Congolese / African
+    label_ru: Конголезец (BEL)
+    naming_pool_id: central_african
+    heritage_lang_id: french
+    declension_class: consonant_foreign
+  - id: continental_euro_aus
+    label_en: Continental Euro-Aus
+    label_ru: Евро-австралиец
+    naming_pool_id: italian
+    heritage_lang_id: italian
+    declension_class: indeclinable_all
+  - id: coptic_egyptian
+    label_en: Coptic Egyptian
+    label_ru: Копт
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: creole_mauritian
+    label_en: Mauritian Creole
+    label_ru: Маврикийский креол
+    naming_pool_id: french
+    heritage_lang_id: french
+    declension_class: indeclinable_all
+  - id: crimean_tatar
+    label_en: Crimean Tatar
+    label_ru: Крымский татарин
+    naming_pool_id: volga_tatar
+    heritage_lang_id: turkish
+    declension_class: slavic_possessive
+  - id: croat
+    label_en: Croat
+    label_ru: Хорват
+    naming_pool_id: balkan_slavic
+    heritage_lang_id: local_national:HRV
+    declension_class: consonant_foreign
+  - id: druze
+    label_en: Druze
+    label_ru: Друз
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: dutch_majority
+    label_en: Dutch
+    label_ru: Голландец
+    naming_pool_id: dutch_flemish
+    heritage_lang_id: dutch
+    declension_class: consonant_foreign
+  - id: east_asian_american
+    label_en: East Asian American
+    label_ru: Восточноазиат
+    naming_pool_id: chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: east_baltic_majority
+    label_en: Baltic / Finno-Ugric
+    label_ru: Балтийский / Финно-угр.
+    naming_pool_id: baltic
+    heritage_lang_id: local_national:EST
+    declension_class: consonant_foreign
+  - id: east_swahili_africa
+    label_en: East African
+    label_ru: Восточноафриканец
+    naming_pool_id: east_south_african
+    heritage_lang_id: swahili
+    declension_class: consonant_foreign
+  - id: egyptian_arab
+    label_en: Egyptian Arab
+    label_ru: Египетский араб
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: egyptian_levant_arab
+    label_en: Egyptian / Levant Arab
+    label_ru: Араб (Египет/Левант)
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: emirati_arab
+    label_en: Emirati Arab
+    label_ru: Эмиратский араб
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: eu_efta_resident_che
+    label_en: EU / EFTA Resident
+    label_ru: Житель ЕС/ЕАСТ
+    naming_pool_id: italian
+    heritage_lang_id: italian
+    declension_class: indeclinable_all
+  - id: eu_origin_belgium
+    label_en: EU Origin (BEL)
+    label_ru: Европеец (BEL)
+    naming_pool_id: italian
+    heritage_lang_id: italian
+    declension_class: indeclinable_all
+  - id: eu_west_south_diaspora
+    label_en: West/South EU Diaspora
+    label_ru: Европейская диаспора
+    naming_pool_id: italian
+    heritage_lang_id: italian
+    declension_class: indeclinable_all
+  - id: eurasian_other_sgp
+    label_en: Eurasian / Global
+    label_ru: Евразиец / Мировой
+    naming_pool_id: anglo
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: euro_bolivian
+    label_en: Euro-Bolivian
+    label_ru: Евро-боливиец
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: euro_brazilian
+    label_en: Euro-Brazilian
+    label_ru: Евро-бразилец
+    naming_pool_id: lusophone
+    heritage_lang_id: portuguese
+    declension_class: vowel_a_declinable
+  - id: euro_colombian
+    label_en: Euro-Colombian
+    label_ru: Евро-колумбиец
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: euro_mexican
+    label_en: Euro-Mexican
+    label_ru: Евро-мексиканец
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: euro_origin_france
+    label_en: European-Origin (FR)
+    label_ru: Европеец (Франция)
+    naming_pool_id: lusophone
+    heritage_lang_id: italian
+    declension_class: vowel_a_declinable
+  - id: euro_peruvian
+    label_en: Euro-Peruvian
+    label_ru: Евро-перуанец
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: filipino_canadian
+    label_en: Filipino Canadian
+    label_ru: Филиппинский канадец
+    naming_pool_id: filipino
+    heritage_lang_id: local_national:PHL
+    declension_class: consonant_foreign
+  - id: filipino_expat
+    label_en: Filipino Expat
+    label_ru: Филиппинский экспат
+    naming_pool_id: filipino
+    heritage_lang_id: local_national:PHL
+    declension_class: consonant_foreign
+  - id: filipino_tagalog
+    label_en: Filipino (Tagalog)
+    label_ru: Филиппинец
+    naming_pool_id: filipino
+    heritage_lang_id: local_national:PHL
+    declension_class: consonant_foreign
+  - id: flemish_belgian
+    label_en: Flemish Belgian
+    label_ru: Фламандец
+    naming_pool_id: dutch_flemish
+    heritage_lang_id: dutch
+    declension_class: consonant_foreign
+  - id: franco_caribbean
+    label_en: Franco-Creole Caribbean
+    label_ru: Франко-креол
+    naming_pool_id: french
+    heritage_lang_id: french
+    declension_class: indeclinable_all
+  - id: french_metropolitan
+    label_en: French
+    label_ru: Француз
+    naming_pool_id: french
+    heritage_lang_id: french
+    declension_class: indeclinable_all
+  - id: galician_basque
+    label_en: Galician / Basque
+    label_ru: Галисиец / Баск
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: garifuna_other
+    label_en: Garifuna / Caribbean
+    label_ru: Гарифуна / Карибск.
+    naming_pool_id: caribbean
+    heritage_lang_id: spanish
+    declension_class: consonant_foreign
+  - id: georgian_caucasus
+    label_en: Georgian / Caucasus
+    label_ru: Грузин / Кавказец
+    naming_pool_id: caucasus
+    heritage_lang_id: local_national:GEO
+    declension_class: indeclinable_all
+  - id: german
+    label_en: German
+    label_ru: Немец
+    naming_pool_id: germanic
+    heritage_lang_id: german
+    declension_class: consonant_foreign
+  - id: global_diaspora_ita
+    label_en: Global Diaspora (ITA)
+    label_ru: Диаспора (Италия)
+    naming_pool_id: filipino
+    heritage_lang_id: spanish
+    declension_class: consonant_foreign
+  - id: global_non_eu_che
+    label_en: Global Resident (CHE)
+    label_ru: Мировой резидент
+    naming_pool_id: anglo
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: global_other_diaspora
+    label_en: Global Diaspora
+    label_ru: Мировая диаспора
+    naming_pool_id: south_asian
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: greek_majority
+    label_en: Greek
+    label_ru: Грек
+    naming_pool_id: greek
+    heritage_lang_id: local_national:GRC
+    declension_class: consonant_foreign
+  - id: gujarati
+    label_en: Gujarati
+    label_ru: Гуджарати
+    naming_pool_id: north_indian
+    heritage_lang_id: hindi_urdu
+    declension_class: vowel_a_declinable
+  - id: han_chinese
+    label_en: Han Chinese
+    label_ru: Ханьский китаец
+    naming_pool_id: chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: hausa_fulani
+    label_en: Hausa-Fulani
+    label_ru: Хауса-Фулани
+    naming_pool_id: nigerian_hausa
+    heritage_lang_id: local_national:HAU
+    declension_class: consonant_foreign
+  - id: hiligaynon
+    label_en: Hiligaynon
+    label_ru: Хилигайнон
+    naming_pool_id: filipino
+    heritage_lang_id: local_national:PHL
+    declension_class: consonant_foreign
+  - id: hindi_north_indian
+    label_en: North Indian
+    label_ru: Североиндиец
+    naming_pool_id: north_indian
+    heritage_lang_id: hindi_urdu
+    declension_class: vowel_a_declinable
+  - id: hispanic_latino
+    label_en: Hispanic / Latino
+    label_ru: Латиноамериканец
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: hmong
+    label_en: Hmong
+    label_ru: Хмонг
+    naming_pool_id: thai_khmer_lao
+    heritage_lang_id: vietnamese
+    declension_class: consonant_foreign
+  - id: hoa_chinese
+    label_en: Hoa Chinese
+    label_ru: Хоа (Китайский)
+    naming_pool_id: chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: horn_africa_majority
+    label_en: Horn of Africa
+    label_ru: Народы Афр. Рога
+    naming_pool_id: horn_of_africa
+    heritage_lang_id: local_national:ETH
+    declension_class: indeclinable_all
+  - id: hui
+    label_en: Hui
+    label_ru: Хуэй
+    naming_pool_id: chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: hungarian_majority
+    label_en: Hungarian
+    label_ru: Венгр
+    naming_pool_id: hungarian
+    heritage_lang_id: local_national:HUN
+    declension_class: consonant_foreign
+  - id: igbo
+    label_en: Igbo
+    label_ru: Игбо
+    naming_pool_id: nigerian_igbo
+    heritage_lang_id: local_national:IBO
+    declension_class: consonant_foreign
+  - id: ijaw_niger_delta
+    label_en: Niger Delta (Ijaw/Edo)
+    label_ru: Народы дельты Нигера
+    naming_pool_id: nigerian_igbo
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: ilocano
+    label_en: Ilocano
+    label_ru: Илокано
+    naming_pool_id: filipino
+    heritage_lang_id: local_national:PHL
+    declension_class: consonant_foreign
+  - id: indian_australian
+    label_en: Indian Australian
+    label_ru: Индо-австралиец
+    naming_pool_id: north_indian
+    heritage_lang_id: hindi_urdu
+    declension_class: vowel_a_declinable
+  - id: indian_expat
+    label_en: Indian Expat
+    label_ru: Индийский экспат
+    naming_pool_id: south_indian
+    heritage_lang_id: hindi_urdu
+    declension_class: consonant_foreign
+  - id: indian_south_african
+    label_en: Indian South African
+    label_ru: Индо-южноафриканец
+    naming_pool_id: south_indian
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: indigenous_australian
+    label_en: Indigenous Australian
+    label_ru: Коренной австралиец
+    naming_pool_id: anglo
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: indigenous_brazilian
+    label_en: Indigenous Brazilian
+    label_ru: Коренной бразилец
+    naming_pool_id: lusophone
+    heritage_lang_id: portuguese
+    declension_class: vowel_a_declinable
+  - id: indigenous_canadian
+    label_en: Indigenous Canadian
+    label_ru: Коренной канадец
+    naming_pool_id: anglo
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: indigenous_cht_bgd
+    label_en: Chittagong Hill
+    label_ru: Народы ЧХТ
+    naming_pool_id: thai_khmer_lao
+    heritage_lang_id: local_national:BGD
+    declension_class: consonant_foreign
+  - id: indigenous_colombian
+    label_en: Indigenous Colombian
+    label_ru: Коренной (Колумбия)
+    naming_pool_id: andean_indigenous
+    heritage_lang_id: spanish
+    declension_class: consonant_foreign
+  - id: indigenous_mexican
+    label_en: Indigenous Mexican
+    label_ru: Коренной (Мексика)
+    naming_pool_id: mesoamerican_indigenous
+    heritage_lang_id: spanish
+    declension_class: consonant_foreign
+  - id: indo_caribbean
+    label_en: Indo-Caribbean
+    label_ru: Индо-карибец
+    naming_pool_id: north_indian
+    heritage_lang_id: hindi_urdu
+    declension_class: vowel_a_declinable
+  - id: indonesian_chinese
+    label_en: Indonesian Chinese
+    label_ru: Индонез. китаец
+    naming_pool_id: chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: irish_celtic
+    label_en: Irish
+    label_ru: Ирландец
+    naming_pool_id: irish_celtic
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: irish_other_european
+    label_en: Irish / Euro-British
+    label_ru: Ирландец / Европеец
+    naming_pool_id: anglo
+    heritage_lang_id: polish
+    declension_class: consonant_foreign
+  - id: israeli_arab
+    label_en: Arab Israeli
+    label_ru: Араб (Израиль)
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: israeli_jewish
+    label_en: Israeli Jewish
+    label_ru: Еврей (Израиль)
+    naming_pool_id: hebrew_israeli
+    heritage_lang_id: local_national:ISR
+    declension_class: consonant_foreign
+  - id: italian
+    label_en: Italian
+    label_ru: Итальянец
+    naming_pool_id: italian
+    heritage_lang_id: italian
+    declension_class: indeclinable_all
+  - id: japanese
+    label_en: Japanese
+    label_ru: Японец
+    naming_pool_id: japanese
+    heritage_lang_id: japanese
+    declension_class: indeclinable_all
+  - id: javanese
+    label_en: Javanese
+    label_ru: Яванец
+    naming_pool_id: malay_indonesian
+    heritage_lang_id: indonesian_malay
+    declension_class: consonant_foreign
+  - id: kalenjin
+    label_en: Kalenjin
+    label_ru: Календжин
+    naming_pool_id: east_south_african
+    heritage_lang_id: swahili
+    declension_class: consonant_foreign
+  - id: kamba
+    label_en: Kamba
+    label_ru: Камба
+    naming_pool_id: east_south_african
+    heritage_lang_id: swahili
+    declension_class: consonant_foreign
+  - id: kannada
+    label_en: Kannada
+    label_ru: Каннада
+    naming_pool_id: south_indian
+    heritage_lang_id: local_national:IND_DR
+    declension_class: consonant_foreign
+  - id: kashubian
+    label_en: Kashubian
+    label_ru: Кашуб
+    naming_pool_id: west_slavic
+    heritage_lang_id: polish
+    declension_class: slavic_adjectival
+  - id: kazakh
+    label_en: Kazakh
+    label_ru: Казах
+    naming_pool_id: central_asian_turkic
+    heritage_lang_id: local_national:KAZ
+    declension_class: slavic_possessive
+  - id: khmer
+    label_en: Khmer
+    label_ru: Кхмер
+    naming_pool_id: thai_khmer_lao
+    heritage_lang_id: local_national:KHM
+    declension_class: consonant_foreign
+  - id: khmer_vnm
+    label_en: Khmer Krom
+    label_ru: Кхмер (Вьетнам)
+    naming_pool_id: thai_khmer_lao
+    heritage_lang_id: local_national:KHM
+    declension_class: consonant_foreign
+  - id: kikuyu
+    label_en: Kikuyu
+    label_ru: Кикуйю
+    naming_pool_id: east_south_african
+    heritage_lang_id: swahili
+    declension_class: consonant_foreign
+  - id: kisii
+    label_en: Kisii
+    label_ru: Кисии
+    naming_pool_id: east_south_african
+    heritage_lang_id: swahili
+    declension_class: consonant_foreign
+  - id: kongo
+    label_en: Kongo
+    label_ru: Конго
+    naming_pool_id: central_african
+    heritage_lang_id: french
+    declension_class: consonant_foreign
+  - id: korean
+    label_en: Korean
+    label_ru: Кореец
+    naming_pool_id: korean
+    heritage_lang_id: korean
+    declension_class: consonant_foreign
+  - id: kurdish
+    label_en: Kurdish
+    label_ru: Курд
+    naming_pool_id: kurdish
+    heritage_lang_id: local_national:KUR
+    declension_class: consonant_foreign
+  - id: kuwaiti_arab
+    label_en: Kuwaiti Arab
+    label_ru: Кувейтский араб
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: ladino_mestizo
+    label_en: Ladino / Mestizo
+    label_ru: Ладино / Метис
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: lao_loum
+    label_en: Lao Loum
+    label_ru: Лао
+    naming_pool_id: thai_khmer_lao
+    heritage_lang_id: local_national:LAO
+    declension_class: consonant_foreign
+  - id: latam_canadian
+    label_en: LatAm Canadian
+    label_ru: Латиноканадец
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: latam_mestizo_majority
+    label_en: Latin American Mestizo
+    label_ru: Латиноамер. метис
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: latam_origin_spain
+    label_en: LatAm Origin (ESP)
+    label_ru: Латиноамериканец (ESP)
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: latam_southern_euro
+    label_en: Southern Cone Euro
+    label_ru: Южноамер. европ.
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: latin_american_afro
+    label_en: Afro-Latin American
+    label_ru: Афро-латиноамериканец
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: latin_american_euro
+    label_en: Euro-Latin American
+    label_ru: Евро-латиноамериканец
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: levant_sudan_resident
+    label_en: Resident (EGY)
+    label_ru: Резидент (Египет)
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: levantine_arab
+    label_en: Levantine / Arab
+    label_ru: Араб (Левант)
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: lowland_indigenous_bol
+    label_en: Lowland Indigenous
+    label_ru: Коренной (Боливия)
+    naming_pool_id: andean_indigenous
+    heritage_lang_id: spanish
+    declension_class: consonant_foreign
+  - id: luba
+    label_en: Luba
+    label_ru: Луба
+    naming_pool_id: central_african
+    heritage_lang_id: swahili
+    declension_class: consonant_foreign
+  - id: luhya
+    label_en: Luhya
+    label_ru: Лухья
+    naming_pool_id: east_south_african
+    heritage_lang_id: swahili
+    declension_class: consonant_foreign
+  - id: luo
+    label_en: Luo
+    label_ru: Луо
+    naming_pool_id: east_south_african
+    heritage_lang_id: swahili
+    declension_class: consonant_foreign
+  - id: lur
+    label_en: Lur
+    label_ru: Лур
+    naming_pool_id: persian
+    heritage_lang_id: persian
+    declension_class: consonant_foreign
+  - id: lusophone_africa
+    label_en: Lusophone African
+    label_ru: Лузоафриканец
+    naming_pool_id: lusophone
+    heritage_lang_id: portuguese
+    declension_class: vowel_a_declinable
+  - id: luxembourgish
+    label_en: Luxembourgish
+    label_ru: Люксембуржец
+    naming_pool_id: germanic
+    heritage_lang_id: german
+    declension_class: consonant_foreign
+  - id: macedonian
+    label_en: Macedonian
+    label_ru: Македонец
+    naming_pool_id: balkan_slavic
+    heritage_lang_id: local_national:MKD
+    declension_class: consonant_foreign
+  - id: madurese
+    label_en: Madurese
+    label_ru: Мадурец
+    naming_pool_id: malay_indonesian
+    heritage_lang_id: indonesian_malay
+    declension_class: consonant_foreign
+  - id: maghrebi_origin
+    label_en: Maghrebi Origin
+    label_ru: Магрибинец
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: maghrebi_resident
+    label_en: Maghreb / Med Resident
+    label_ru: Резидент Магриба
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: mainland_sea_highland
+    label_en: Mainland SEA Highland
+    label_ru: Горные народы ЮВА
+    naming_pool_id: thai_khmer_lao
+    heritage_lang_id: thai
+    declension_class: consonant_foreign
+  - id: malay
+    label_en: Malay
+    label_ru: Малаец
+    naming_pool_id: malay_indonesian
+    heritage_lang_id: indonesian_malay
+    declension_class: consonant_foreign
+  - id: malayali
+    label_en: Malayali
+    label_ru: Малаяли
+    naming_pool_id: south_indian
+    heritage_lang_id: local_national:IND_DR
+    declension_class: consonant_foreign
+  - id: malaysian_chinese
+    label_en: Malaysian Chinese
+    label_ru: Китайск. малайзиец
+    naming_pool_id: singaporean_chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: maldivian_dhivehi
+    label_en: Maldivian (Dhivehi)
+    label_ru: Мальдивец (Дивехи)
+    naming_pool_id: south_asian_muslim
+    heritage_lang_id: local_national:MDV
+    declension_class: consonant_foreign
+  - id: maltese
+    label_en: Maltese
+    label_ru: Мальтиец
+    naming_pool_id: italian
+    heritage_lang_id: local_national:MLT
+    declension_class: indeclinable_all
+  - id: manchu
+    label_en: Manchu
+    label_ru: Маньчжур
+    naming_pool_id: chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: mangbetu_azande
+    label_en: Mangbetu / Azande
+    label_ru: Мангбету / Азанде
+    naming_pool_id: central_african
+    heritage_lang_id: french
+    declension_class: consonant_foreign
+  - id: maori_pasifika
+    label_en: Māori / Pasifika
+    label_ru: Маори / Пасифика
+    naming_pool_id: pacific
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: marathi
+    label_en: Marathi
+    label_ru: Маратхи
+    naming_pool_id: north_indian
+    heritage_lang_id: hindi_urdu
+    declension_class: vowel_a_declinable
+  - id: maronite_lebanese
+    label_en: Maronite Christian (LBN)
+    label_ru: Маронит (Ливан)
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: maya
+    label_en: Maya
+    label_ru: Майя
+    naming_pool_id: mesoamerican_indigenous
+    heritage_lang_id: spanish
+    declension_class: consonant_foreign
+  - id: melanesian_polynesian
+    label_en: Pacific Islander
+    label_ru: Океаниец / Полинезиец
+    naming_pool_id: pacific
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: meru
+    label_en: Meru
+    label_ru: Меру
+    naming_pool_id: east_south_african
+    heritage_lang_id: swahili
+    declension_class: consonant_foreign
+  - id: mestizo_bolivian
+    label_en: Mestizo Bolivian
+    label_ru: Метис (Боливия)
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: mestizo_colombian
+    label_en: Mestizo Colombian
+    label_ru: Метис (Колумбия)
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: mestizo_mexican
+    label_en: Mestizo Mexican
+    label_ru: Метис (Мексика)
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: mestizo_peruvian
+    label_en: Mestizo Peruvian
+    label_ru: Метис (Перу)
+    naming_pool_id: hispanic
+    heritage_lang_id: spanish
+    declension_class: vowel_a_declinable
+  - id: miao
+    label_en: Miao
+    label_ru: Мяо
+    naming_pool_id: chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: middle_belt_nigerian
+    label_en: Middle Belt Nigerian
+    label_ru: Народы Среднего пояса
+    naming_pool_id: nigerian_hausa
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: mijikenda
+    label_en: Mijikenda
+    label_ru: Миджикенда
+    naming_pool_id: east_south_african
+    heritage_lang_id: swahili
+    declension_class: consonant_foreign
+  - id: minangkabau
+    label_en: Minangkabau
+    label_ru: Минангкабау
+    naming_pool_id: malay_indonesian
+    heritage_lang_id: indonesian_malay
+    declension_class: consonant_foreign
+  - id: mixed_draw
+    label_en: Multiracial / Mixed Heritage
+    label_ru: Смешанное происхождение
+    naming_pool_id: anglo
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: moldovan_romanian
+    label_en: Moldovan / Romanian
+    label_ru: Молдаванин / Румын
+    naming_pool_id: romanian
+    heritage_lang_id: local_national:ROU
+    declension_class: indeclinable_all
+  - id: mongo
+    label_en: Mongo
+    label_ru: Монго
+    naming_pool_id: central_african
+    heritage_lang_id: french
+    declension_class: consonant_foreign
+  - id: mongol
+    label_en: Mongol
+    label_ru: Монгол
+    naming_pool_id: mongolian
+    heritage_lang_id: local_national:MNG
+    declension_class: consonant_foreign
+  - id: mongol_steppe
+    label_en: Mongol
+    label_ru: Монгол
+    naming_pool_id: mongolian
+    heritage_lang_id: local_national:MNG
+    declension_class: consonant_foreign
+  - id: montenegrin
+    label_en: Montenegrin
+    label_ru: Черногорец
+    naming_pool_id: balkan_slavic
+    heritage_lang_id: local_national:MNE
+    declension_class: consonant_foreign
+  - id: moro_filipino
+    label_en: Moro (PHL)
+    label_ru: Моро (Филиппины)
+    naming_pool_id: malay_indonesian
+    heritage_lang_id: local_national:PHL
+    declension_class: consonant_foreign
+  - id: muhajir_urdu
+    label_en: Muhajir (Urdu)
+    label_ru: Мухаджир (Урду)
+    naming_pool_id: south_asian_muslim
+    heritage_lang_id: hindi_urdu
+    declension_class: consonant_foreign
+  - id: muong
+    label_en: Muong
+    label_ru: Мыонг
+    naming_pool_id: vietnamese
+    heritage_lang_id: vietnamese
+    declension_class: consonant_foreign
+  - id: native_pacific_american
+    label_en: Indigenous / Pacific
+    label_ru: Коренное / Тихоок.
+    naming_pool_id: pacific
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: nepali_expat
+    label_en: Nepali Expat
+    label_ru: Непальский экспат
+    naming_pool_id: north_indian
+    heritage_lang_id: hindi_urdu
+    declension_class: vowel_a_declinable
+  - id: nepali_pahari
+    label_en: Nepali / Pahari
+    label_ru: Непалец (Пахари)
+    naming_pool_id: north_indian
+    heritage_lang_id: local_national:NPL
+    declension_class: vowel_a_declinable
+  - id: new_zealander_euro
+    label_en: NZ European (Pākehā)
+    label_ru: Новозеландец (европ.)
+    naming_pool_id: anglo
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: nikkei_asian_brazilian
+    label_en: Nikkei Brazilian
+    label_ru: Никкэй (Бразилия)
+    naming_pool_id: japanese
+    heritage_lang_id: portuguese
+    declension_class: indeclinable_all
+  - id: non_arab_other_isr
+    label_en: Russian-Speaking / Other
+    label_ru: Выходцы из СНГ/др.
+    naming_pool_id: east_slavic
+    heritage_lang_id: local_national:ISR
+    declension_class: slavic_possessive
+  - id: non_citizen_worker_mys
+    label_en: Resident Expat (MYS)
+    label_ru: Резидент-экспат
+    naming_pool_id: malay_indonesian
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: non_saudi_arab
+    label_en: Non-Saudi Arab
+    label_ru: Араб-резидент
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: nordic_majority
+    label_en: Nordic Majority
+    label_ru: Скандинав / Североевроп.
+    naming_pool_id: nordic
+    heritage_lang_id: nordic
+    declension_class: consonant_foreign
+  - id: north_caucasus
+    label_en: North Caucasus Peoples
+    label_ru: Народы Сев. Кавказа
+    naming_pool_id: north_caucasus
+    heritage_lang_id: local_national:RUS_NC
+    declension_class: slavic_possessive
+  - id: nubian_bedouin_amazigh
+    label_en: Nubian / Amazigh
+    label_ru: Нубиец / Бербер
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: odia
+    label_en: Odia
+    label_ru: Одиа
+    naming_pool_id: north_indian
+    heritage_lang_id: hindi_urdu
+    declension_class: vowel_a_declinable
+  - id: omani_arab
+    label_en: Omani Arab
+    label_ru: Оманский араб
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: oromo
+    label_en: Oromo
+    label_ru: Оромо
+    naming_pool_id: horn_of_africa
+    heritage_lang_id: local_national:ETH
+    declension_class: indeclinable_all
+  - id: other_arab_global_qat
+    label_en: Global / Arab Expat
+    label_ru: Араб./Миров. экспат
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: other_asia_global_aus
+    label_en: Other Global-Aus
+    label_ru: Азиатско-австралийский
+    naming_pool_id: korean
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: other_asian_global_can
+    label_en: Other Asian Canadian
+    label_ru: Азиатско-канадский
+    naming_pool_id: korean
+    heritage_lang_id: korean
+    declension_class: consonant_foreign
+  - id: other_black_zaf
+    label_en: South African Bantu
+    label_ru: Южноафр. банту
+    naming_pool_id: southern_african
+    heritage_lang_id: english
+    declension_class: indeclinable_all
+  - id: other_chinese_minorities
+    label_en: Minority (CHN)
+    label_ru: Меньшинства Китая
+    naming_pool_id: chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: other_citizen_mys
+    label_en: Other Citizen (MYS)
+    label_ru: Гражданин Малайзии
+    naming_pool_id: malay_indonesian
+    heritage_lang_id: indonesian_malay
+    declension_class: consonant_foreign
+  - id: other_congolese_bantu
+    label_en: Congolese Bantu
+    label_ru: Банту (ДР Конго)
+    naming_pool_id: central_african
+    heritage_lang_id: swahili
+    declension_class: consonant_foreign
+  - id: other_ethiopian
+    label_en: Ethiopian Regional
+    label_ru: Народы Эфиопии
+    naming_pool_id: horn_of_africa
+    heritage_lang_id: local_national:ETH
+    declension_class: indeclinable_all
+  - id: other_eu_global_esp
+    label_en: Other EU / Global
+    label_ru: Европеец / Мировой
+    naming_pool_id: anglo
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: other_expat_sau
+    label_en: Other Expat (SAU)
+    label_ru: Экспат (Сауд. Аравия)
+    naming_pool_id: horn_of_africa
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: other_filipino
+    label_en: Other Filipino
+    label_ru: Народы Филиппин
+    naming_pool_id: filipino
+    heritage_lang_id: local_national:PHL
+    declension_class: consonant_foreign
+  - id: other_indian_regional
+    label_en: Regional Indian
+    label_ru: Региональный (IND)
+    naming_pool_id: north_indian
+    heritage_lang_id: hindi_urdu
+    declension_class: vowel_a_declinable
+  - id: other_kaz
+    label_en: Other Kazakhstan
+    label_ru: Народы Казахстана
+    naming_pool_id: korean
+    heritage_lang_id: russian
+    declension_class: consonant_foreign
+  - id: other_kenyan
+    label_en: Other Kenyan
+    label_ru: Народы Кении
+    naming_pool_id: east_south_african
+    heritage_lang_id: swahili
+    declension_class: consonant_foreign
+  - id: other_non_eu_bel
+    label_en: Other Diaspora (BEL)
+    label_ru: Диаспора (BEL)
+    naming_pool_id: mena
+    heritage_lang_id: french
+    declension_class: consonant_foreign
+  - id: other_nusantara
+    label_en: Nusantara Regional
+    label_ru: Народы Индонезии
+    naming_pool_id: malay_indonesian
+    heritage_lang_id: indonesian_malay
+    declension_class: consonant_foreign
+  - id: other_pakistani
+    label_en: Other Pakistani
+    label_ru: Народы Пакистана
+    naming_pool_id: south_asian_muslim
+    heritage_lang_id: hindi_urdu
+    declension_class: consonant_foreign
+  - id: other_peoples_russia
+    label_en: Peoples of Russia
+    label_ru: Народы России
+    naming_pool_id: central_asian_turkic
+    heritage_lang_id: russian
+    declension_class: slavic_possessive
+  - id: other_vnm_highland
+    label_en: Highland Minority
+    label_ru: Горные народы VNM
+    naming_pool_id: vietnamese
+    heritage_lang_id: vietnamese
+    declension_class: consonant_foreign
+  - id: other_western_iran_expat
+    label_en: Western / Iranian Expat
+    label_ru: Западн./Иран. экспат
+    naming_pool_id: anglo
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: other_zaf
+    label_en: Other (ZAF)
+    label_ru: Другие (ЮАР)
+    naming_pool_id: southern_african
+    heritage_lang_id: english
+    declension_class: indeclinable_all
+  - id: pacific_asian_diaspora
+    label_en: Pacific Asian Diaspora
+    label_ru: Азиатск. диаспора (Океания)
+    naming_pool_id: chinese
+    heritage_lang_id: english
+    declension_class: indeclinable_all
+  - id: pakistani_expat
+    label_en: Pakistani Expat
+    label_ru: Пакистанский экспат
+    naming_pool_id: south_asian_muslim
+    heritage_lang_id: hindi_urdu
+    declension_class: consonant_foreign
+  - id: pardo_brazilian
+    label_en: Pardo Brazilian
+    label_ru: Парду (Бразилия)
+    naming_pool_id: lusophone
+    heritage_lang_id: portuguese
+    declension_class: vowel_a_declinable
+  - id: pashtun
+    label_en: Pashtun
+    label_ru: Пуштун
+    naming_pool_id: persian
+    heritage_lang_id: persian
+    declension_class: consonant_foreign
+  - id: persian
+    label_en: Persian
+    label_ru: Перс
+    naming_pool_id: persian
+    heritage_lang_id: persian
+    declension_class: consonant_foreign
+  - id: polish
+    label_en: Polish
+    label_ru: Поляк
+    naming_pool_id: west_slavic
+    heritage_lang_id: polish
+    declension_class: slavic_adjectival
+  - id: polish_jewish_other
+    label_en: Polish / Diaspora
+    label_ru: Поляк / Диаспора
+    naming_pool_id: west_slavic
+    heritage_lang_id: local_national:UKR
+    declension_class: slavic_adjectival
+  - id: portuguese_lusophone
+    label_en: Portuguese
+    label_ru: Португалец
+    naming_pool_id: lusophone
+    heritage_lang_id: portuguese
+    declension_class: vowel_a_declinable
+  - id: punjabi_indian
+    label_en: Punjabi (IND)
+    label_ru: Пенджабец (Индия)
+    naming_pool_id: north_indian
+    heritage_lang_id: hindi_urdu
+    declension_class: vowel_a_declinable
+  - id: punjabi_pakistani
+    label_en: Punjabi (PAK)
+    label_ru: Пенджабец (PAK)
+    naming_pool_id: south_asian_muslim
+    heritage_lang_id: hindi_urdu
+    declension_class: consonant_foreign
+  - id: qatari_arab
+    label_en: Qatari Arab
+    label_ru: Катарский араб
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: quebecois_french
+    label_en: Québécois / French
+    label_ru: Франкоканадец
+    naming_pool_id: french
+    heritage_lang_id: french
+    declension_class: indeclinable_all
+  - id: quechua
+    label_en: Quechua
+    label_ru: Кечуа
+    naming_pool_id: andean_indigenous
+    heritage_lang_id: spanish
+    declension_class: consonant_foreign
+  - id: romanian
+    label_en: Romanian
+    label_ru: Румын
+    naming_pool_id: romanian
+    heritage_lang_id: local_national:ROU
+    declension_class: indeclinable_all
+  - id: romanian_moldovan
+    label_en: Romanian / Moldovan
+    label_ru: Румын / Молдаванин
+    naming_pool_id: romanian
+    heritage_lang_id: local_national:ROU
+    declension_class: indeclinable_all
+  - id: romansh
+    label_en: Romansh
+    label_ru: Ретороман
+    naming_pool_id: germanic
+    heritage_lang_id: german
+    declension_class: consonant_foreign
+  - id: russian
+    label_en: Russian
+    label_ru: Русский
+    naming_pool_id: east_slavic
+    heritage_lang_id: russian
+    declension_class: slavic_possessive
+  - id: russian_aussiedler
+    label_en: Russian-German
+    label_ru: Российский немец
+    naming_pool_id: east_slavic
+    heritage_lang_id: russian
+    declension_class: slavic_possessive
+  - id: saraiki
+    label_en: Saraiki
+    label_ru: Сараики
+    naming_pool_id: south_asian_muslim
+    heritage_lang_id: hindi_urdu
+    declension_class: consonant_foreign
+  - id: saudi_arab
+    label_en: Saudi Arab
+    label_ru: Саудовский араб
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: se_asian_american
+    label_en: SE Asian American
+    label_ru: Юго-Восточноазиат
+    naming_pool_id: filipino
+    heritage_lang_id: local_national:PHL
+    declension_class: consonant_foreign
+  - id: se_asian_australian
+    label_en: SE Asian Australian
+    label_ru: ЮВА-австралиец
+    naming_pool_id: vietnamese
+    heritage_lang_id: vietnamese
+    declension_class: consonant_foreign
+  - id: se_asian_expat
+    label_en: SE Asian Expat
+    label_ru: ЮВА-экспат
+    naming_pool_id: filipino
+    heritage_lang_id: indonesian_malay
+    declension_class: consonant_foreign
+  - id: serb
+    label_en: Serb
+    label_ru: Серб
+    naming_pool_id: balkan_slavic
+    heritage_lang_id: local_national:SRB
+    declension_class: consonant_foreign
+  - id: shia_lebanese
+    label_en: Shia Arab (LBN)
+    label_ru: Шиит (Ливан)
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: sidama
+    label_en: Sidama
+    label_ru: Сидама
+    naming_pool_id: horn_of_africa
+    heritage_lang_id: local_national:ETH
+    declension_class: indeclinable_all
+  - id: silesian
+    label_en: Silesian
+    label_ru: Силезец
+    naming_pool_id: west_slavic
+    heritage_lang_id: polish
+    declension_class: slavic_adjectival
+  - id: sindhi
+    label_en: Sindhi
+    label_ru: Синдхи
+    naming_pool_id: south_asian_muslim
+    heritage_lang_id: hindi_urdu
+    declension_class: consonant_foreign
+  - id: sinhalese_south
+    label_en: South Asian Regional
+    label_ru: Южноазиат
+    naming_pool_id: south_asian
+    heritage_lang_id: local_national:LKA
+    declension_class: consonant_foreign
+  - id: slovenian
+    label_en: Slovenian
+    label_ru: Словенец
+    naming_pool_id: balkan_slavic
+    heritage_lang_id: local_national:SVN
+    declension_class: consonant_foreign
+  - id: somali
+    label_en: Somali
+    label_ru: Сомалиец
+    naming_pool_id: horn_of_africa
+    heritage_lang_id: local_national:SOM
+    declension_class: indeclinable_all
+  - id: south_asian_american
+    label_en: South Asian American
+    label_ru: Южноазиат
+    naming_pool_id: north_indian
+    heritage_lang_id: hindi_urdu
+    declension_class: vowel_a_declinable
+  - id: south_asian_canadian
+    label_en: South Asian Canadian
+    label_ru: Индоканадец
+    naming_pool_id: north_indian
+    heritage_lang_id: hindi_urdu
+    declension_class: vowel_a_declinable
+  - id: south_asian_expat
+    label_en: South Asian Expat
+    label_ru: Южноазиатский экспат
+    naming_pool_id: south_asian_muslim
+    heritage_lang_id: hindi_urdu
+    declension_class: consonant_foreign
+  - id: south_asian_fijian
+    label_en: Indo-Fijian
+    label_ru: Индо-фиджиец
+    naming_pool_id: north_indian
+    heritage_lang_id: hindi_urdu
+    declension_class: vowel_a_declinable
+  - id: south_asian_mauritian
+    label_en: Indo-Mauritian
+    label_ru: Индо-маврикиец
+    naming_pool_id: north_indian
+    heritage_lang_id: hindi_urdu
+    declension_class: vowel_a_declinable
+  - id: south_indian
+    label_en: South Indian Diaspora
+    label_ru: Южноиндиец
+    naming_pool_id: south_indian
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: southern_africa_majority
+    label_en: Southern African
+    label_ru: Южноафриканец
+    naming_pool_id: southern_african
+    heritage_lang_id: english
+    declension_class: indeclinable_all
+  - id: sri_lankan_moor
+    label_en: Sri Lankan Moor
+    label_ru: Ланкийский мавр
+    naming_pool_id: south_asian_muslim
+    heritage_lang_id: local_national:LKA
+    declension_class: consonant_foreign
+  - id: ssa_origin_france
+    label_en: Sub-Saharan (FR)
+    label_ru: Африканск. корни (FR)
+    naming_pool_id: west_african_francophone
+    heritage_lang_id: french
+    declension_class: indeclinable_all
+  - id: sundanese
+    label_en: Sundanese
+    label_ru: Сундец
+    naming_pool_id: malay_indonesian
+    heritage_lang_id: indonesian_malay
+    declension_class: consonant_foreign
+  - id: sunni_lebanese
+    label_en: Sunni Arab (LBN)
+    label_ru: Суннит (Ливан)
+    naming_pool_id: mena
+    heritage_lang_id: arabic
+    declension_class: consonant_foreign
+  - id: swiss_french
+    label_en: Swiss French
+    label_ru: Франкошвейцарец
+    naming_pool_id: french
+    heritage_lang_id: french
+    declension_class: indeclinable_all
+  - id: swiss_german
+    label_en: Swiss German
+    label_ru: Швейцарский немец
+    naming_pool_id: germanic
+    heritage_lang_id: german
+    declension_class: consonant_foreign
+  - id: swiss_italian
+    label_en: Swiss Italian
+    label_ru: Италошвейцарец
+    naming_pool_id: italian
+    heritage_lang_id: italian
+    declension_class: indeclinable_all
+  - id: taiwanese_han
+    label_en: Han Taiwanese
+    label_ru: Тайванец (Хань)
+    naming_pool_id: chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: tajik_persian
+    label_en: Tajik / Persian
+    label_ru: Таджик / Перс
+    naming_pool_id: persian
+    heritage_lang_id: persian
+    declension_class: consonant_foreign
+  - id: tamil_south_indian
+    label_en: Tamil / South Indian
+    label_ru: Тамил / Юж. индиец
+    naming_pool_id: south_indian
+    heritage_lang_id: local_national:TAM
+    declension_class: consonant_foreign
+  - id: tay_thai_vnm
+    label_en: Tày / Thai (VNM)
+    label_ru: Тай (Вьетнам)
+    naming_pool_id: thai_khmer_lao
+    heritage_lang_id: thai
+    declension_class: consonant_foreign
+  - id: telugu
+    label_en: Telugu
+    label_ru: Телугу
+    naming_pool_id: south_indian
+    heritage_lang_id: local_national:IND_DR
+    declension_class: consonant_foreign
+  - id: thai_southeast
+    label_en: Thai / Mainland SEA
+    label_ru: Таец / ЮВА
+    naming_pool_id: thai_khmer_lao
+    heritage_lang_id: thai
+    declension_class: consonant_foreign
+  - id: tibetan
+    label_en: Tibetan
+    label_ru: Тибетец
+    naming_pool_id: mongolian
+    heritage_lang_id: local_national:TIB
+    declension_class: consonant_foreign
+  - id: tigray
+    label_en: Tigray
+    label_ru: Тиграи
+    naming_pool_id: horn_of_africa
+    heritage_lang_id: local_national:ETH
+    declension_class: indeclinable_all
+  - id: timorese_highland
+    label_en: Timorese Regional
+    label_ru: Народы Вост. Тимора
+    naming_pool_id: malay_indonesian
+    heritage_lang_id: local_national:TLS
+    declension_class: consonant_foreign
+  - id: timorese_tetum
+    label_en: Tetum (Timor-Leste)
+    label_ru: Тетум (Вост. Тимор)
+    naming_pool_id: lusophone
+    heritage_lang_id: portuguese
+    declension_class: vowel_a_declinable
+  - id: turkish
+    label_en: Turkish
+    label_ru: Турок
+    naming_pool_id: turkish
+    heritage_lang_id: turkish
+    declension_class: consonant_foreign
+  - id: turkish_mena_origin
+    label_en: Turkish (FR)
+    label_ru: Турок (Франция)
+    naming_pool_id: turkish
+    heritage_lang_id: turkish
+    declension_class: consonant_foreign
+  - id: turkmen_turkic
+    label_en: Turkmen
+    label_ru: Туркмен
+    naming_pool_id: central_asian_turkic
+    heritage_lang_id: turkish
+    declension_class: consonant_foreign
+  - id: ukrainian
+    label_en: Ukrainian
+    label_ru: Украинец
+    naming_pool_id: east_slavic
+    heritage_lang_id: local_national:UKR
+    declension_class: indeclinable_all
+  - id: urdu_indian_muslim
+    label_en: Urdu / Indian Muslim
+    label_ru: Урду / Мусульм. (IND)
+    naming_pool_id: south_asian_muslim
+    heritage_lang_id: hindi_urdu
+    declension_class: consonant_foreign
+  - id: uyghur
+    label_en: Uyghur
+    label_ru: Уйгур
+    naming_pool_id: central_asian_turkic
+    heritage_lang_id: turkish
+    declension_class: slavic_possessive
+  - id: uzbek
+    label_en: Uzbek
+    label_ru: Узбек
+    naming_pool_id: central_asian_turkic
+    heritage_lang_id: local_national:UZB
+    declension_class: slavic_possessive
+  - id: vietnamese_kinh
+    label_en: Vietnamese (Kinh)
+    label_ru: Вьетнамец (Кинь)
+    naming_pool_id: vietnamese
+    heritage_lang_id: vietnamese
+    declension_class: consonant_foreign
+  - id: visayan_cebuano
+    label_en: Visayan / Cebuano
+    label_ru: Висайя / Себуано
+    naming_pool_id: filipino
+    heritage_lang_id: local_national:PHL
+    declension_class: consonant_foreign
+  - id: volga_tatar
+    label_en: Volga Tatar
+    label_ru: Татарин
+    naming_pool_id: volga_tatar
+    heritage_lang_id: turkish
+    declension_class: slavic_possessive
+  - id: walloon_belgian
+    label_en: Walloon Belgian
+    label_ru: Валлонец
+    naming_pool_id: french
+    heritage_lang_id: french
+    declension_class: indeclinable_all
+  - id: waray
+    label_en: Waray
+    label_ru: Варай
+    naming_pool_id: filipino
+    heritage_lang_id: local_national:PHL
+    declension_class: consonant_foreign
+  - id: west_anglo_africa
+    label_en: West African (Anglo)
+    label_ru: Западноафриканец
+    naming_pool_id: west_african
+    heritage_lang_id: english
+    declension_class: consonant_foreign
+  - id: west_franco_africa
+    label_en: West African
+    label_ru: Западноафриканец
+    naming_pool_id: west_african_francophone
+    heritage_lang_id: french
+    declension_class: consonant_foreign
+  - id: west_slavic_majority
+    label_en: West Slavic
+    label_ru: Западнославянский
+    naming_pool_id: west_slavic
+    heritage_lang_id: polish
+    declension_class: slavic_adjectival
+  - id: xhosa
+    label_en: Xhosa
+    label_ru: Коса
+    naming_pool_id: southern_african
+    heritage_lang_id: local_national:ZAF_XH
+    declension_class: indeclinable_all
+  - id: xinka
+    label_en: Xinka
+    label_ru: Шинка
+    naming_pool_id: mesoamerican_indigenous
+    heritage_lang_id: spanish
+    declension_class: consonant_foreign
+  - id: yi
+    label_en: Yi
+    label_ru: И
+    naming_pool_id: chinese
+    heritage_lang_id: mandarin
+    declension_class: indeclinable_all
+  - id: yoruba
+    label_en: Yoruba
+    label_ru: Йоруба
+    naming_pool_id: nigerian_yoruba
+    heritage_lang_id: local_national:YOR
+    declension_class: indeclinable_all
+  - id: zhuang
+    label_en: Zhuang
+    label_ru: Чжуан
+    naming_pool_id: chinese
+    heritage_lang_id: thai
+    declension_class: indeclinable_all
+  - id: zulu
+    label_en: Zulu
+    label_ru: Зулу
+    naming_pool_id: southern_african
+    heritage_lang_id: local_national:ZAF_ZU
+    declension_class: indeclinable_all
+country_weights:
+  AFG:
+    - ethnicity_id: afghan_pashtun_tajik
+      weight_bps: 7800
+    - ethnicity_id: central_asian_majority
+      weight_bps: 2200
+  AGO:
+    - ethnicity_id: lusophone_africa
+      weight_bps: 9200
+    - ethnicity_id: southern_africa_majority
+      weight_bps: 800
+  ALB:
+    - ethnicity_id: albanian
+      weight_bps: 8600
+    - ethnicity_id: greek_majority
+      weight_bps: 700
+    - ethnicity_id: balkan_slavic_majority
+      weight_bps: 700
+  AND:
+    - ethnicity_id: castilian_spanish
+      weight_bps: 8200
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 800
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 1000
+  ARE:
+    - ethnicity_id: indian_expat
+      weight_bps: 3800
+    - ethnicity_id: pakistani_expat
+      weight_bps: 1650
+    - ethnicity_id: emirati_arab
+      weight_bps: 1150
+    - ethnicity_id: other_western_iran_expat
+      weight_bps: 1080
+    - ethnicity_id: egyptian_levant_arab
+      weight_bps: 1000
+    - ethnicity_id: bangladeshi_expat
+      weight_bps: 720
+    - ethnicity_id: filipino_expat
+      weight_bps: 600
+  ARG:
+    - ethnicity_id: latam_southern_euro
+      weight_bps: 7200
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 2400
+    - ethnicity_id: andean_indigenous
+      weight_bps: 400
+  ARM:
+    - ethnicity_id: armenian
+      weight_bps: 9810
+    - ethnicity_id: kurdish
+      weight_bps: 190
+  ATG:
+    - ethnicity_id: afro_caribbean
+      weight_bps: 8200
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 1500
+    - ethnicity_id: caribbean_euro
+      weight_bps: 300
+  AUS:
+    - ethnicity_id: anglo_celtic_australian
+      weight_bps: 5720
+    - ethnicity_id: continental_euro_aus
+      weight_bps: 1580
+    - ethnicity_id: chinese_australian
+      weight_bps: 550
+    - ethnicity_id: indian_australian
+      weight_bps: 380
+    - ethnicity_id: indigenous_australian
+      weight_bps: 380
+    - ethnicity_id: se_asian_australian
+      weight_bps: 200
+    - ethnicity_id: levantine_arab
+      weight_bps: 180
+    - ethnicity_id: maori_pasifika
+      weight_bps: 150
+    - ethnicity_id: other_asia_global_aus
+      weight_bps: 860
+  AUT:
+    - ethnicity_id: austrian_germanic
+      weight_bps: 8200
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 800
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 1000
+  AZE:
+    - ethnicity_id: azerbaijani
+      weight_bps: 9160
+    - ethnicity_id: north_caucasus
+      weight_bps: 340
+    - ethnicity_id: russian
+      weight_bps: 500
+  BDI:
+    - ethnicity_id: east_swahili_africa
+      weight_bps: 9500
+    - ethnicity_id: south_indian
+      weight_bps: 500
+  BEL:
+    - ethnicity_id: flemish_belgian
+      weight_bps: 3650
+    - ethnicity_id: walloon_belgian
+      weight_bps: 2700
+    - ethnicity_id: eu_origin_belgium
+      weight_bps: 1550
+    - ethnicity_id: maghrebi_origin
+      weight_bps: 650
+    - ethnicity_id: congolese_ssa_origin
+      weight_bps: 450
+    - ethnicity_id: turkish
+      weight_bps: 300
+    - ethnicity_id: other_non_eu_bel
+      weight_bps: 700
+  BEN:
+    - ethnicity_id: west_franco_africa
+      weight_bps: 9200
+    - ethnicity_id: levantine_arab
+      weight_bps: 800
+  BFA:
+    - ethnicity_id: west_franco_africa
+      weight_bps: 9200
+    - ethnicity_id: levantine_arab
+      weight_bps: 800
+  BGD:
+    - ethnicity_id: bengali
+      weight_bps: 9900
+    - ethnicity_id: indigenous_cht_bgd
+      weight_bps: 100
+  BGR:
+    - ethnicity_id: balkan_slavic_majority
+      weight_bps: 8600
+    - ethnicity_id: russian
+      weight_bps: 1000
+    - ethnicity_id: balkan_se_euro_diaspora
+      weight_bps: 400
+  BHR:
+    - ethnicity_id: bahraini_arab
+      weight_bps: 4700
+    - ethnicity_id: indian_expat
+      weight_bps: 2500
+    - ethnicity_id: arab_resident_gcc
+      weight_bps: 1300
+    - ethnicity_id: pakistani_expat
+      weight_bps: 800
+    - ethnicity_id: filipino_expat
+      weight_bps: 700
+  BHS:
+    - ethnicity_id: afro_caribbean
+      weight_bps: 8200
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 1500
+    - ethnicity_id: caribbean_euro
+      weight_bps: 300
+  BIH:
+    - ethnicity_id: bosniak
+      weight_bps: 5010
+    - ethnicity_id: serb
+      weight_bps: 3080
+    - ethnicity_id: croat
+      weight_bps: 1540
+    - ethnicity_id: balkan_slavic_majority
+      weight_bps: 370
+  BLR:
+    - ethnicity_id: belarusian
+      weight_bps: 8600
+    - ethnicity_id: russian
+      weight_bps: 1000
+    - ethnicity_id: balkan_se_euro_diaspora
+      weight_bps: 400
+  BLZ:
+    - ethnicity_id: afro_caribbean
+      weight_bps: 8200
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 1500
+    - ethnicity_id: caribbean_euro
+      weight_bps: 300
+  BOL:
+    - ethnicity_id: mestizo_bolivian
+      weight_bps: 5400
+    - ethnicity_id: quechua
+      weight_bps: 2100
+    - ethnicity_id: aymara
+      weight_bps: 1600
+    - ethnicity_id: euro_bolivian
+      weight_bps: 480
+    - ethnicity_id: lowland_indigenous_bol
+      weight_bps: 400
+    - ethnicity_id: afro_bolivian
+      weight_bps: 20
+  BRA:
+    - ethnicity_id: pardo_brazilian
+      weight_bps: 4530
+    - ethnicity_id: euro_brazilian
+      weight_bps: 4350
+    - ethnicity_id: afro_brazilian
+      weight_bps: 1020
+    - ethnicity_id: indigenous_brazilian
+      weight_bps: 60
+    - ethnicity_id: nikkei_asian_brazilian
+      weight_bps: 40
+  BRB:
+    - ethnicity_id: afro_caribbean
+      weight_bps: 8200
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 1500
+    - ethnicity_id: caribbean_euro
+      weight_bps: 300
+  BRN:
+    - ethnicity_id: malay
+      weight_bps: 6700
+    - ethnicity_id: han_chinese
+      weight_bps: 1000
+    - ethnicity_id: asian_global_other
+      weight_bps: 2300
+  BTN:
+    - ethnicity_id: bhutanese_ngalop
+      weight_bps: 7200
+    - ethnicity_id: nepali_pahari
+      weight_bps: 2500
+    - ethnicity_id: tibetan
+      weight_bps: 300
+  BWA:
+    - ethnicity_id: southern_africa_majority
+      weight_bps: 9500
+    - ethnicity_id: anglo_south_african
+      weight_bps: 500
+  CAN:
+    - ethnicity_id: anglo_euro_canadian
+      weight_bps: 5300
+    - ethnicity_id: quebecois_french
+      weight_bps: 1680
+    - ethnicity_id: south_asian_canadian
+      weight_bps: 710
+    - ethnicity_id: indigenous_canadian
+      weight_bps: 500
+    - ethnicity_id: chinese_canadian
+      weight_bps: 470
+    - ethnicity_id: black_canadian
+      weight_bps: 430
+    - ethnicity_id: filipino_canadian
+      weight_bps: 260
+    - ethnicity_id: arab_canadian
+      weight_bps: 190
+    - ethnicity_id: latam_canadian
+      weight_bps: 160
+    - ethnicity_id: other_asian_global_can
+      weight_bps: 300
+  CHE:
+    - ethnicity_id: swiss_german
+      weight_bps: 4750
+    - ethnicity_id: eu_efta_resident_che
+      weight_bps: 1850
+    - ethnicity_id: swiss_french
+      weight_bps: 1750
+    - ethnicity_id: swiss_italian
+      weight_bps: 600
+    - ethnicity_id: balkan_turkish_che
+      weight_bps: 550
+    - ethnicity_id: global_non_eu_che
+      weight_bps: 450
+    - ethnicity_id: romansh
+      weight_bps: 50
+  CHL:
+    - ethnicity_id: latam_southern_euro
+      weight_bps: 7200
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 2400
+    - ethnicity_id: andean_indigenous
+      weight_bps: 400
+  CHN:
+    - ethnicity_id: han_chinese
+      weight_bps: 9110
+    - ethnicity_id: zhuang
+      weight_bps: 140
+    - ethnicity_id: uyghur
+      weight_bps: 80
+    - ethnicity_id: hui
+      weight_bps: 80
+    - ethnicity_id: miao
+      weight_bps: 80
+    - ethnicity_id: manchu
+      weight_bps: 70
+    - ethnicity_id: yi
+      weight_bps: 70
+    - ethnicity_id: tibetan
+      weight_bps: 50
+    - ethnicity_id: mongol
+      weight_bps: 50
+    - ethnicity_id: other_chinese_minorities
+      weight_bps: 270
+  CIV:
+    - ethnicity_id: west_franco_africa
+      weight_bps: 9200
+    - ethnicity_id: levantine_arab
+      weight_bps: 800
+  CMR:
+    - ethnicity_id: west_franco_africa
+      weight_bps: 9200
+    - ethnicity_id: levantine_arab
+      weight_bps: 800
+  COD:
+    - ethnicity_id: luba
+      weight_bps: 1800
+    - ethnicity_id: mongo
+      weight_bps: 1700
+    - ethnicity_id: kongo
+      weight_bps: 1200
+    - ethnicity_id: mangbetu_azande
+      weight_bps: 1000
+    - ethnicity_id: other_congolese_bantu
+      weight_bps: 4300
+  COG:
+    - ethnicity_id: central_bantu_africa
+      weight_bps: 9400
+    - ethnicity_id: west_franco_africa
+      weight_bps: 600
+  COL:
+    - ethnicity_id: mestizo_colombian
+      weight_bps: 5000
+    - ethnicity_id: euro_colombian
+      weight_bps: 3630
+    - ethnicity_id: afro_colombian
+      weight_bps: 930
+    - ethnicity_id: indigenous_colombian
+      weight_bps: 440
+  CPV:
+    - ethnicity_id: lusophone_africa
+      weight_bps: 9200
+    - ethnicity_id: southern_africa_majority
+      weight_bps: 800
+  CRI:
+    - ethnicity_id: latam_southern_euro
+      weight_bps: 7200
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 2400
+    - ethnicity_id: andean_indigenous
+      weight_bps: 400
+  CUB:
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 6800
+    - ethnicity_id: latin_american_euro
+      weight_bps: 1400
+    - ethnicity_id: andean_indigenous
+      weight_bps: 1000
+    - ethnicity_id: latin_american_afro
+      weight_bps: 800
+  CYP:
+    - ethnicity_id: greek_majority
+      weight_bps: 8200
+    - ethnicity_id: turkish
+      weight_bps: 1000
+    - ethnicity_id: balkan_slavic_majority
+      weight_bps: 800
+  CZE:
+    - ethnicity_id: west_slavic_majority
+      weight_bps: 8600
+    - ethnicity_id: russian
+      weight_bps: 1000
+    - ethnicity_id: balkan_se_euro_diaspora
+      weight_bps: 400
+  DEU:
+    - ethnicity_id: german
+      weight_bps: 6960
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 520
+    - ethnicity_id: balkan_se_euro_diaspora
+      weight_bps: 460
+    - ethnicity_id: turkish
+      weight_bps: 360
+    - ethnicity_id: levantine_arab
+      weight_bps: 320
+    - ethnicity_id: polish
+      weight_bps: 280
+    - ethnicity_id: russian_aussiedler
+      weight_bps: 240
+    - ethnicity_id: ukrainian
+      weight_bps: 180
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 680
+  DJI:
+    - ethnicity_id: horn_africa_majority
+      weight_bps: 9500
+    - ethnicity_id: arab_majority
+      weight_bps: 500
+  DMA:
+    - ethnicity_id: afro_caribbean
+      weight_bps: 8200
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 1500
+    - ethnicity_id: caribbean_euro
+      weight_bps: 300
+  DNK:
+    - ethnicity_id: nordic_majority
+      weight_bps: 8200
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 800
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 1000
+  DOM:
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 6800
+    - ethnicity_id: latin_american_euro
+      weight_bps: 1400
+    - ethnicity_id: andean_indigenous
+      weight_bps: 1000
+    - ethnicity_id: latin_american_afro
+      weight_bps: 800
+  DZA:
+    - ethnicity_id: arab_majority
+      weight_bps: 7300
+    - ethnicity_id: amazigh_maghreb
+      weight_bps: 2500
+    - ethnicity_id: maghrebi_resident
+      weight_bps: 200
+  ECU:
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 6800
+    - ethnicity_id: latin_american_euro
+      weight_bps: 1400
+    - ethnicity_id: andean_indigenous
+      weight_bps: 1000
+    - ethnicity_id: latin_american_afro
+      weight_bps: 800
+  EGY:
+    - ethnicity_id: egyptian_arab
+      weight_bps: 8950
+    - ethnicity_id: coptic_egyptian
+      weight_bps: 950
+    - ethnicity_id: nubian_bedouin_amazigh
+      weight_bps: 60
+    - ethnicity_id: levant_sudan_resident
+      weight_bps: 40
+  ESP:
+    - ethnicity_id: castilian_spanish
+      weight_bps: 6680
+    - ethnicity_id: catalan_valencian
+      weight_bps: 1050
+    - ethnicity_id: latam_origin_spain
+      weight_bps: 820
+    - ethnicity_id: galician_basque
+      weight_bps: 450
+    - ethnicity_id: maghrebi_origin
+      weight_bps: 240
+    - ethnicity_id: romanian
+      weight_bps: 120
+    - ethnicity_id: other_eu_global_esp
+      weight_bps: 640
+  EST:
+    - ethnicity_id: east_baltic_majority
+      weight_bps: 8600
+    - ethnicity_id: russian
+      weight_bps: 1000
+    - ethnicity_id: balkan_se_euro_diaspora
+      weight_bps: 400
+  ETH:
+    - ethnicity_id: oromo
+      weight_bps: 3580
+    - ethnicity_id: amhara
+      weight_bps: 2410
+    - ethnicity_id: somali
+      weight_bps: 720
+    - ethnicity_id: tigray
+      weight_bps: 570
+    - ethnicity_id: sidama
+      weight_bps: 410
+    - ethnicity_id: other_ethiopian
+      weight_bps: 2310
+  FIN:
+    - ethnicity_id: nordic_majority
+      weight_bps: 8200
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 800
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 1000
+  FJI:
+    - ethnicity_id: melanesian_polynesian
+      weight_bps: 6250
+    - ethnicity_id: south_asian_fijian
+      weight_bps: 3750
+  FRA:
+    - ethnicity_id: french_metropolitan
+      weight_bps: 7300
+    - ethnicity_id: euro_origin_france
+      weight_bps: 950
+    - ethnicity_id: maghrebi_origin
+      weight_bps: 750
+    - ethnicity_id: ssa_origin_france
+      weight_bps: 450
+    - ethnicity_id: turkish_mena_origin
+      weight_bps: 250
+    - ethnicity_id: asian_overseas_other
+      weight_bps: 300
+  GAB:
+    - ethnicity_id: central_bantu_africa
+      weight_bps: 9400
+    - ethnicity_id: west_franco_africa
+      weight_bps: 600
+  GBR:
+    - ethnicity_id: british_white
+      weight_bps: 7440
+    - ethnicity_id: irish_other_european
+      weight_bps: 730
+    - ethnicity_id: british_indian
+      weight_bps: 310
+    - ethnicity_id: mixed_draw
+      weight_bps: 290
+    - ethnicity_id: british_pakistani
+      weight_bps: 270
+    - ethnicity_id: black_african_uk
+      weight_bps: 250
+    - ethnicity_id: british_bangladeshi
+      weight_bps: 110
+    - ethnicity_id: black_caribbean_uk
+      weight_bps: 100
+    - ethnicity_id: chinese_arab_other_uk
+      weight_bps: 500
+  GEO:
+    - ethnicity_id: georgian_caucasus
+      weight_bps: 8680
+    - ethnicity_id: azerbaijani
+      weight_bps: 630
+    - ethnicity_id: armenian
+      weight_bps: 450
+    - ethnicity_id: russian
+      weight_bps: 240
+  GHA:
+    - ethnicity_id: west_anglo_africa
+      weight_bps: 9500
+    - ethnicity_id: levantine_arab
+      weight_bps: 500
+  GIN:
+    - ethnicity_id: west_franco_africa
+      weight_bps: 9200
+    - ethnicity_id: levantine_arab
+      weight_bps: 800
+  GMB:
+    - ethnicity_id: west_anglo_africa
+      weight_bps: 9500
+    - ethnicity_id: levantine_arab
+      weight_bps: 500
+  GRC:
+    - ethnicity_id: greek_majority
+      weight_bps: 8200
+    - ethnicity_id: turkish
+      weight_bps: 1000
+    - ethnicity_id: balkan_slavic_majority
+      weight_bps: 800
+  GRD:
+    - ethnicity_id: afro_caribbean
+      weight_bps: 8200
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 1500
+    - ethnicity_id: caribbean_euro
+      weight_bps: 300
+  GTM:
+    - ethnicity_id: ladino_mestizo
+      weight_bps: 5600
+    - ethnicity_id: maya
+      weight_bps: 4170
+    - ethnicity_id: xinka
+      weight_bps: 180
+    - ethnicity_id: garifuna_other
+      weight_bps: 50
+  GUY:
+    - ethnicity_id: indo_caribbean
+      weight_bps: 3800
+    - ethnicity_id: afro_caribbean
+      weight_bps: 3400
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 2800
+  HKG:
+    - ethnicity_id: taiwanese_han
+      weight_bps: 9200
+    - ethnicity_id: filipino_tagalog
+      weight_bps: 400
+    - ethnicity_id: asian_global_other
+      weight_bps: 400
+  HND:
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 6800
+    - ethnicity_id: latin_american_euro
+      weight_bps: 1400
+    - ethnicity_id: andean_indigenous
+      weight_bps: 1000
+    - ethnicity_id: latin_american_afro
+      weight_bps: 800
+  HRV:
+    - ethnicity_id: croat
+      weight_bps: 9160
+    - ethnicity_id: serb
+      weight_bps: 320
+    - ethnicity_id: balkan_slavic_majority
+      weight_bps: 520
+  HTI:
+    - ethnicity_id: franco_caribbean
+      weight_bps: 9500
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 500
+  HUN:
+    - ethnicity_id: hungarian_majority
+      weight_bps: 8600
+    - ethnicity_id: russian
+      weight_bps: 1000
+    - ethnicity_id: balkan_se_euro_diaspora
+      weight_bps: 400
+  IDN:
+    - ethnicity_id: javanese
+      weight_bps: 4020
+    - ethnicity_id: sundanese
+      weight_bps: 1550
+    - ethnicity_id: batak
+      weight_bps: 360
+    - ethnicity_id: madurese
+      weight_bps: 300
+    - ethnicity_id: betawi
+      weight_bps: 290
+    - ethnicity_id: minangkabau
+      weight_bps: 270
+    - ethnicity_id: buginese
+      weight_bps: 270
+    - ethnicity_id: malay
+      weight_bps: 230
+    - ethnicity_id: indonesian_chinese
+      weight_bps: 120
+    - ethnicity_id: other_nusantara
+      weight_bps: 2590
+  IND:
+    - ethnicity_id: hindi_north_indian
+      weight_bps: 4360
+    - ethnicity_id: bengali_indian
+      weight_bps: 800
+    - ethnicity_id: marathi
+      weight_bps: 690
+    - ethnicity_id: telugu
+      weight_bps: 670
+    - ethnicity_id: tamil_south_indian
+      weight_bps: 570
+    - ethnicity_id: gujarati
+      weight_bps: 460
+    - ethnicity_id: urdu_indian_muslim
+      weight_bps: 420
+    - ethnicity_id: kannada
+      weight_bps: 360
+    - ethnicity_id: odia
+      weight_bps: 310
+    - ethnicity_id: malayali
+      weight_bps: 290
+    - ethnicity_id: punjabi_indian
+      weight_bps: 270
+    - ethnicity_id: other_indian_regional
+      weight_bps: 800
+  IRL:
+    - ethnicity_id: irish_celtic
+      weight_bps: 8200
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 800
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 1000
+  IRN:
+    - ethnicity_id: persian
+      weight_bps: 6100
+    - ethnicity_id: azerbaijani
+      weight_bps: 1600
+    - ethnicity_id: kurdish
+      weight_bps: 1000
+    - ethnicity_id: lur
+      weight_bps: 600
+    - ethnicity_id: baloch
+      weight_bps: 200
+    - ethnicity_id: arab_iranian
+      weight_bps: 200
+    - ethnicity_id: turkmen_turkic
+      weight_bps: 200
+    - ethnicity_id: caspian_armenian_other
+      weight_bps: 100
+  IRQ:
+    - ethnicity_id: arab_majority
+      weight_bps: 7500
+    - ethnicity_id: kurdish
+      weight_bps: 1700
+    - ethnicity_id: turkmen_turkic
+      weight_bps: 800
+  ISL:
+    - ethnicity_id: nordic_majority
+      weight_bps: 8200
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 800
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 1000
+  ISR:
+    - ethnicity_id: israeli_jewish
+      weight_bps: 7320
+    - ethnicity_id: israeli_arab
+      weight_bps: 2110
+    - ethnicity_id: non_arab_other_isr
+      weight_bps: 410
+    - ethnicity_id: druze
+      weight_bps: 160
+  ITA:
+    - ethnicity_id: italian
+      weight_bps: 9090
+    - ethnicity_id: romanian
+      weight_bps: 180
+    - ethnicity_id: albanian
+      weight_bps: 70
+    - ethnicity_id: maghrebi_origin
+      weight_bps: 70
+    - ethnicity_id: han_chinese
+      weight_bps: 50
+    - ethnicity_id: ukrainian
+      weight_bps: 50
+    - ethnicity_id: global_diaspora_ita
+      weight_bps: 490
+  JAM:
+    - ethnicity_id: afro_caribbean
+      weight_bps: 8200
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 1500
+    - ethnicity_id: caribbean_euro
+      weight_bps: 300
+  JOR:
+    - ethnicity_id: arab_majority
+      weight_bps: 8800
+    - ethnicity_id: horn_africa_majority
+      weight_bps: 1200
+  JPN:
+    - ethnicity_id: japanese
+      weight_bps: 9690
+    - ethnicity_id: han_chinese
+      weight_bps: 70
+    - ethnicity_id: vietnamese_kinh
+      weight_bps: 50
+    - ethnicity_id: korean
+      weight_bps: 40
+    - ethnicity_id: filipino_tagalog
+      weight_bps: 30
+    - ethnicity_id: brazilian_nikkei
+      weight_bps: 20
+    - ethnicity_id: asian_global_other
+      weight_bps: 100
+  KAZ:
+    - ethnicity_id: kazakh
+      weight_bps: 7100
+    - ethnicity_id: russian
+      weight_bps: 1490
+    - ethnicity_id: uzbek
+      weight_bps: 330
+    - ethnicity_id: ukrainian
+      weight_bps: 190
+    - ethnicity_id: uyghur
+      weight_bps: 150
+    - ethnicity_id: german
+      weight_bps: 110
+    - ethnicity_id: volga_tatar
+      weight_bps: 110
+    - ethnicity_id: other_kaz
+      weight_bps: 520
+  KEN:
+    - ethnicity_id: kikuyu
+      weight_bps: 1710
+    - ethnicity_id: luhya
+      weight_bps: 1440
+    - ethnicity_id: kalenjin
+      weight_bps: 1340
+    - ethnicity_id: luo
+      weight_bps: 1070
+    - ethnicity_id: kamba
+      weight_bps: 980
+    - ethnicity_id: somali
+      weight_bps: 580
+    - ethnicity_id: kisii
+      weight_bps: 570
+    - ethnicity_id: mijikenda
+      weight_bps: 520
+    - ethnicity_id: meru
+      weight_bps: 420
+    - ethnicity_id: other_kenyan
+      weight_bps: 1370
+  KGZ:
+    - ethnicity_id: central_asian_majority
+      weight_bps: 8500
+    - ethnicity_id: tajik_persian
+      weight_bps: 900
+    - ethnicity_id: russian
+      weight_bps: 600
+  KHM:
+    - ethnicity_id: khmer
+      weight_bps: 9540
+    - ethnicity_id: mainland_sea_highland
+      weight_bps: 300
+    - ethnicity_id: han_chinese
+      weight_bps: 160
+  KNA:
+    - ethnicity_id: afro_caribbean
+      weight_bps: 8200
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 1500
+    - ethnicity_id: caribbean_euro
+      weight_bps: 300
+  KOR:
+    - ethnicity_id: korean
+      weight_bps: 9600
+    - ethnicity_id: han_chinese
+      weight_bps: 400
+  KWT:
+    - ethnicity_id: kuwaiti_arab
+      weight_bps: 3000
+    - ethnicity_id: arab_resident_gcc
+      weight_bps: 2800
+    - ethnicity_id: indian_expat
+      weight_bps: 2200
+    - ethnicity_id: filipino_expat
+      weight_bps: 1000
+    - ethnicity_id: bangladeshi_expat
+      weight_bps: 1000
+  LAO:
+    - ethnicity_id: lao_loum
+      weight_bps: 5320
+    - ethnicity_id: mainland_sea_highland
+      weight_bps: 4500
+    - ethnicity_id: han_chinese
+      weight_bps: 180
+  LBN:
+    - ethnicity_id: maronite_lebanese
+      weight_bps: 2100
+    - ethnicity_id: sunni_lebanese
+      weight_bps: 3100
+    - ethnicity_id: shia_lebanese
+      weight_bps: 3100
+    - ethnicity_id: levantine_arab
+      weight_bps: 1100
+    - ethnicity_id: druze
+      weight_bps: 600
+  LBR:
+    - ethnicity_id: west_anglo_africa
+      weight_bps: 9500
+    - ethnicity_id: levantine_arab
+      weight_bps: 500
+  LBY:
+    - ethnicity_id: arab_majority
+      weight_bps: 8500
+    - ethnicity_id: amazigh_maghreb
+      weight_bps: 1300
+    - ethnicity_id: maghrebi_resident
+      weight_bps: 200
+  LCA:
+    - ethnicity_id: afro_caribbean
+      weight_bps: 8200
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 1500
+    - ethnicity_id: caribbean_euro
+      weight_bps: 300
+  LIE:
+    - ethnicity_id: austrian_germanic
+      weight_bps: 8200
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 800
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 1000
+  LKA:
+    - ethnicity_id: sinhalese_south
+      weight_bps: 7490
+    - ethnicity_id: tamil_south_indian
+      weight_bps: 1530
+    - ethnicity_id: sri_lankan_moor
+      weight_bps: 980
+  LSO:
+    - ethnicity_id: southern_africa_majority
+      weight_bps: 9500
+    - ethnicity_id: anglo_south_african
+      weight_bps: 500
+  LTU:
+    - ethnicity_id: east_baltic_majority
+      weight_bps: 8600
+    - ethnicity_id: russian
+      weight_bps: 1000
+    - ethnicity_id: balkan_se_euro_diaspora
+      weight_bps: 400
+  LUX:
+    - ethnicity_id: luxembourgish
+      weight_bps: 5300
+    - ethnicity_id: portuguese_lusophone
+      weight_bps: 1400
+    - ethnicity_id: french_metropolitan
+      weight_bps: 1500
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 1800
+  LVA:
+    - ethnicity_id: east_baltic_majority
+      weight_bps: 8600
+    - ethnicity_id: russian
+      weight_bps: 1000
+    - ethnicity_id: balkan_se_euro_diaspora
+      weight_bps: 400
+  MAC:
+    - ethnicity_id: taiwanese_han
+      weight_bps: 9200
+    - ethnicity_id: filipino_tagalog
+      weight_bps: 400
+    - ethnicity_id: asian_global_other
+      weight_bps: 400
+  MAR:
+    - ethnicity_id: arab_majority
+      weight_bps: 6000
+    - ethnicity_id: amazigh_maghreb
+      weight_bps: 3800
+    - ethnicity_id: maghrebi_resident
+      weight_bps: 200
+  MCO:
+    - ethnicity_id: french_metropolitan
+      weight_bps: 8200
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 800
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 1000
+  MDA:
+    - ethnicity_id: romanian_moldovan
+      weight_bps: 8600
+    - ethnicity_id: russian
+      weight_bps: 1000
+    - ethnicity_id: balkan_se_euro_diaspora
+      weight_bps: 400
+  MDG:
+    - ethnicity_id: east_swahili_africa
+      weight_bps: 9500
+    - ethnicity_id: south_indian
+      weight_bps: 500
+  MDV:
+    - ethnicity_id: maldivian_dhivehi
+      weight_bps: 8900
+    - ethnicity_id: south_indian
+      weight_bps: 700
+    - ethnicity_id: bengali
+      weight_bps: 400
+  MEX:
+    - ethnicity_id: mestizo_mexican
+      weight_bps: 6200
+    - ethnicity_id: indigenous_mexican
+      weight_bps: 2150
+    - ethnicity_id: euro_mexican
+      weight_bps: 1450
+    - ethnicity_id: afro_mexican
+      weight_bps: 200
+  MKD:
+    - ethnicity_id: macedonian
+      weight_bps: 5840
+    - ethnicity_id: albanian
+      weight_bps: 2430
+    - ethnicity_id: turkish
+      weight_bps: 390
+    - ethnicity_id: balkan_slavic_majority
+      weight_bps: 1340
+  MLI:
+    - ethnicity_id: west_franco_africa
+      weight_bps: 9200
+    - ethnicity_id: levantine_arab
+      weight_bps: 800
+  MLT:
+    - ethnicity_id: maltese
+      weight_bps: 8200
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 800
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 1000
+  MMR:
+    - ethnicity_id: burmese_bamar
+      weight_bps: 6800
+    - ethnicity_id: mainland_sea_highland
+      weight_bps: 2700
+    - ethnicity_id: han_chinese
+      weight_bps: 500
+  MNE:
+    - ethnicity_id: montenegrin
+      weight_bps: 4500
+    - ethnicity_id: serb
+      weight_bps: 3290
+    - ethnicity_id: bosniak
+      weight_bps: 950
+    - ethnicity_id: albanian
+      weight_bps: 490
+    - ethnicity_id: croat
+      weight_bps: 770
+  MNG:
+    - ethnicity_id: mongol_steppe
+      weight_bps: 9500
+    - ethnicity_id: kazakh
+      weight_bps: 500
+  MOZ:
+    - ethnicity_id: lusophone_africa
+      weight_bps: 9200
+    - ethnicity_id: southern_africa_majority
+      weight_bps: 800
+  MRT:
+    - ethnicity_id: arab_majority
+      weight_bps: 8800
+    - ethnicity_id: horn_africa_majority
+      weight_bps: 1200
+  MUS:
+    - ethnicity_id: south_asian_mauritian
+      weight_bps: 6700
+    - ethnicity_id: creole_mauritian
+      weight_bps: 2800
+    - ethnicity_id: han_chinese
+      weight_bps: 500
+  MWI:
+    - ethnicity_id: southern_africa_majority
+      weight_bps: 9500
+    - ethnicity_id: anglo_south_african
+      weight_bps: 500
+  MYS:
+    - ethnicity_id: malay
+      weight_bps: 5230
+    - ethnicity_id: malaysian_chinese
+      weight_bps: 2020
+    - ethnicity_id: borneo_orang_asli_bumi
+      weight_bps: 1110
+    - ethnicity_id: non_citizen_worker_mys
+      weight_bps: 1000
+    - ethnicity_id: tamil_south_indian
+      weight_bps: 580
+    - ethnicity_id: other_citizen_mys
+      weight_bps: 60
+  NAM:
+    - ethnicity_id: southern_africa_majority
+      weight_bps: 9500
+    - ethnicity_id: anglo_south_african
+      weight_bps: 500
+  NER:
+    - ethnicity_id: west_franco_africa
+      weight_bps: 9200
+    - ethnicity_id: levantine_arab
+      weight_bps: 800
+  NGA:
+    - ethnicity_id: hausa_fulani
+      weight_bps: 3000
+    - ethnicity_id: yoruba
+      weight_bps: 2100
+    - ethnicity_id: middle_belt_nigerian
+      weight_bps: 1900
+    - ethnicity_id: igbo
+      weight_bps: 1800
+    - ethnicity_id: ijaw_niger_delta
+      weight_bps: 1200
+  NIC:
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 6800
+    - ethnicity_id: latin_american_euro
+      weight_bps: 1400
+    - ethnicity_id: andean_indigenous
+      weight_bps: 1000
+    - ethnicity_id: latin_american_afro
+      weight_bps: 800
+  NLD:
+    - ethnicity_id: dutch_majority
+      weight_bps: 8200
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 800
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 1000
+  NOR:
+    - ethnicity_id: nordic_majority
+      weight_bps: 8200
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 800
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 1000
+  NPL:
+    - ethnicity_id: nepali_pahari
+      weight_bps: 6800
+    - ethnicity_id: tibetan
+      weight_bps: 2200
+    - ethnicity_id: hindi_north_indian
+      weight_bps: 1000
+  NZL:
+    - ethnicity_id: new_zealander_euro
+      weight_bps: 6050
+    - ethnicity_id: maori_pasifika
+      weight_bps: 2400
+    - ethnicity_id: asian_new_zealander
+      weight_bps: 1550
+  OMN:
+    - ethnicity_id: omani_arab
+      weight_bps: 5600
+    - ethnicity_id: indian_expat
+      weight_bps: 1900
+    - ethnicity_id: bangladeshi_expat
+      weight_bps: 1200
+    - ethnicity_id: arab_resident_gcc
+      weight_bps: 700
+    - ethnicity_id: pakistani_expat
+      weight_bps: 600
+  PAK:
+    - ethnicity_id: punjabi_pakistani
+      weight_bps: 3700
+    - ethnicity_id: pashtun
+      weight_bps: 1820
+    - ethnicity_id: sindhi
+      weight_bps: 1430
+    - ethnicity_id: saraiki
+      weight_bps: 1200
+    - ethnicity_id: muhajir_urdu
+      weight_bps: 930
+    - ethnicity_id: baloch
+      weight_bps: 340
+    - ethnicity_id: other_pakistani
+      weight_bps: 580
+  PAN:
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 6800
+    - ethnicity_id: latin_american_euro
+      weight_bps: 1400
+    - ethnicity_id: andean_indigenous
+      weight_bps: 1000
+    - ethnicity_id: latin_american_afro
+      weight_bps: 800
+  PER:
+    - ethnicity_id: mestizo_peruvian
+      weight_bps: 6020
+    - ethnicity_id: quechua
+      weight_bps: 2230
+    - ethnicity_id: euro_peruvian
+      weight_bps: 590
+    - ethnicity_id: amazonian_nikkei_other
+      weight_bps: 560
+    - ethnicity_id: afro_peruvian
+      weight_bps: 360
+    - ethnicity_id: aymara
+      weight_bps: 240
+  PHL:
+    - ethnicity_id: filipino_tagalog
+      weight_bps: 2600
+    - ethnicity_id: visayan_cebuano
+      weight_bps: 2230
+    - ethnicity_id: ilocano
+      weight_bps: 800
+    - ethnicity_id: hiligaynon
+      weight_bps: 790
+    - ethnicity_id: bikol
+      weight_bps: 650
+    - ethnicity_id: moro_filipino
+      weight_bps: 550
+    - ethnicity_id: waray
+      weight_bps: 380
+    - ethnicity_id: other_filipino
+      weight_bps: 2000
+  PNG:
+    - ethnicity_id: melanesian_polynesian
+      weight_bps: 8500
+    - ethnicity_id: pacific_asian_diaspora
+      weight_bps: 1500
+  POL:
+    - ethnicity_id: polish
+      weight_bps: 9350
+    - ethnicity_id: ukrainian
+      weight_bps: 350
+    - ethnicity_id: silesian
+      weight_bps: 150
+    - ethnicity_id: kashubian
+      weight_bps: 50
+    - ethnicity_id: german
+      weight_bps: 40
+    - ethnicity_id: belarusian_other
+      weight_bps: 60
+  PRI:
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 6800
+    - ethnicity_id: latin_american_euro
+      weight_bps: 1400
+    - ethnicity_id: andean_indigenous
+      weight_bps: 1000
+    - ethnicity_id: latin_american_afro
+      weight_bps: 800
+  PRK:
+    - ethnicity_id: korean
+      weight_bps: 9600
+    - ethnicity_id: han_chinese
+      weight_bps: 400
+  PRT:
+    - ethnicity_id: portuguese_lusophone
+      weight_bps: 8200
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 800
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 1000
+  PRY:
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 6800
+    - ethnicity_id: latin_american_euro
+      weight_bps: 1400
+    - ethnicity_id: andean_indigenous
+      weight_bps: 1000
+    - ethnicity_id: latin_american_afro
+      weight_bps: 800
+  PSE:
+    - ethnicity_id: arab_majority
+      weight_bps: 8800
+    - ethnicity_id: horn_africa_majority
+      weight_bps: 1200
+  QAT:
+    - ethnicity_id: indian_expat
+      weight_bps: 2180
+    - ethnicity_id: other_arab_global_qat
+      weight_bps: 2120
+    - ethnicity_id: bangladeshi_expat
+      weight_bps: 1250
+    - ethnicity_id: nepali_expat
+      weight_bps: 1250
+    - ethnicity_id: qatari_arab
+      weight_bps: 1050
+    - ethnicity_id: egyptian_arab
+      weight_bps: 940
+    - ethnicity_id: filipino_expat
+      weight_bps: 740
+    - ethnicity_id: pakistani_expat
+      weight_bps: 470
+  ROU:
+    - ethnicity_id: romanian_moldovan
+      weight_bps: 8600
+    - ethnicity_id: russian
+      weight_bps: 1000
+    - ethnicity_id: balkan_se_euro_diaspora
+      weight_bps: 400
+  RUS:
+    - ethnicity_id: russian
+      weight_bps: 8090
+    - ethnicity_id: volga_tatar
+      weight_bps: 360
+    - ethnicity_id: chechen
+      weight_bps: 130
+    - ethnicity_id: bashkir
+      weight_bps: 120
+    - ethnicity_id: chuvash
+      weight_bps: 80
+    - ethnicity_id: avar_dagestani
+      weight_bps: 80
+    - ethnicity_id: armenian
+      weight_bps: 70
+    - ethnicity_id: ukrainian
+      weight_bps: 70
+    - ethnicity_id: other_peoples_russia
+      weight_bps: 1000
+  RWA:
+    - ethnicity_id: east_swahili_africa
+      weight_bps: 9500
+    - ethnicity_id: south_indian
+      weight_bps: 500
+  SAU:
+    - ethnicity_id: saudi_arab
+      weight_bps: 5840
+    - ethnicity_id: non_saudi_arab
+      weight_bps: 1580
+    - ethnicity_id: south_asian_expat
+      weight_bps: 1450
+    - ethnicity_id: other_expat_sau
+      weight_bps: 580
+    - ethnicity_id: se_asian_expat
+      weight_bps: 550
+  SDN:
+    - ethnicity_id: arab_majority
+      weight_bps: 8800
+    - ethnicity_id: horn_africa_majority
+      weight_bps: 1200
+  SEN:
+    - ethnicity_id: west_franco_africa
+      weight_bps: 9200
+    - ethnicity_id: levantine_arab
+      weight_bps: 800
+  SGP:
+    - ethnicity_id: chinese_singaporean
+      weight_bps: 7400
+    - ethnicity_id: malay
+      weight_bps: 1350
+    - ethnicity_id: tamil_south_indian
+      weight_bps: 900
+    - ethnicity_id: eurasian_other_sgp
+      weight_bps: 350
+  SLB:
+    - ethnicity_id: melanesian_polynesian
+      weight_bps: 8500
+    - ethnicity_id: pacific_asian_diaspora
+      weight_bps: 1500
+  SLE:
+    - ethnicity_id: west_anglo_africa
+      weight_bps: 9500
+    - ethnicity_id: levantine_arab
+      weight_bps: 500
+  SLV:
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 6800
+    - ethnicity_id: latin_american_euro
+      weight_bps: 1400
+    - ethnicity_id: andean_indigenous
+      weight_bps: 1000
+    - ethnicity_id: latin_american_afro
+      weight_bps: 800
+  SMR:
+    - ethnicity_id: italian
+      weight_bps: 8200
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 800
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 1000
+  SOM:
+    - ethnicity_id: horn_africa_majority
+      weight_bps: 9500
+    - ethnicity_id: arab_majority
+      weight_bps: 500
+  SRB:
+    - ethnicity_id: serb
+      weight_bps: 8060
+    - ethnicity_id: hungarian_majority
+      weight_bps: 280
+    - ethnicity_id: bosniak
+      weight_bps: 230
+    - ethnicity_id: balkan_slavic_majority
+      weight_bps: 1430
+  SSD:
+    - ethnicity_id: east_swahili_africa
+      weight_bps: 9500
+    - ethnicity_id: south_indian
+      weight_bps: 500
+  SUR:
+    - ethnicity_id: indo_caribbean
+      weight_bps: 3800
+    - ethnicity_id: afro_caribbean
+      weight_bps: 3400
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 2800
+  SVK:
+    - ethnicity_id: west_slavic_majority
+      weight_bps: 8600
+    - ethnicity_id: russian
+      weight_bps: 1000
+    - ethnicity_id: balkan_se_euro_diaspora
+      weight_bps: 400
+  SVN:
+    - ethnicity_id: slovenian
+      weight_bps: 8310
+    - ethnicity_id: serb
+      weight_bps: 390
+    - ethnicity_id: croat
+      weight_bps: 360
+    - ethnicity_id: balkan_slavic_majority
+      weight_bps: 940
+  SWE:
+    - ethnicity_id: nordic_majority
+      weight_bps: 8200
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 800
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 1000
+  SWZ:
+    - ethnicity_id: southern_africa_majority
+      weight_bps: 9500
+    - ethnicity_id: anglo_south_african
+      weight_bps: 500
+  SYC:
+    - ethnicity_id: east_swahili_africa
+      weight_bps: 9500
+    - ethnicity_id: south_indian
+      weight_bps: 500
+  SYR:
+    - ethnicity_id: arab_majority
+      weight_bps: 7500
+    - ethnicity_id: kurdish
+      weight_bps: 1700
+    - ethnicity_id: turkmen_turkic
+      weight_bps: 800
+  TCD:
+    - ethnicity_id: west_franco_africa
+      weight_bps: 9200
+    - ethnicity_id: levantine_arab
+      weight_bps: 800
+  TGO:
+    - ethnicity_id: west_franco_africa
+      weight_bps: 9200
+    - ethnicity_id: levantine_arab
+      weight_bps: 800
+  THA:
+    - ethnicity_id: thai_southeast
+      weight_bps: 7800
+    - ethnicity_id: han_chinese
+      weight_bps: 1200
+    - ethnicity_id: mainland_sea_highland
+      weight_bps: 1000
+  TJK:
+    - ethnicity_id: tajik_persian
+      weight_bps: 8600
+    - ethnicity_id: central_asian_majority
+      weight_bps: 1400
+  TKM:
+    - ethnicity_id: central_asian_majority
+      weight_bps: 8500
+    - ethnicity_id: tajik_persian
+      weight_bps: 900
+    - ethnicity_id: russian
+      weight_bps: 600
+  TLS:
+    - ethnicity_id: timorese_tetum
+      weight_bps: 7600
+    - ethnicity_id: timorese_highland
+      weight_bps: 2200
+    - ethnicity_id: han_chinese
+      weight_bps: 200
+  TON:
+    - ethnicity_id: melanesian_polynesian
+      weight_bps: 8500
+    - ethnicity_id: pacific_asian_diaspora
+      weight_bps: 1500
+  TTO:
+    - ethnicity_id: indo_caribbean
+      weight_bps: 3800
+    - ethnicity_id: afro_caribbean
+      weight_bps: 3400
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 2800
+  TUN:
+    - ethnicity_id: arab_majority
+      weight_bps: 8500
+    - ethnicity_id: amazigh_maghreb
+      weight_bps: 1300
+    - ethnicity_id: maghrebi_resident
+      weight_bps: 200
+  TUR:
+    - ethnicity_id: turkish
+      weight_bps: 7400
+    - ethnicity_id: kurdish
+      weight_bps: 1900
+    - ethnicity_id: levantine_arab
+      weight_bps: 400
+    - ethnicity_id: caucasus_balkan_tur
+      weight_bps: 300
+  TWN:
+    - ethnicity_id: taiwanese_han
+      weight_bps: 9200
+    - ethnicity_id: filipino_tagalog
+      weight_bps: 400
+    - ethnicity_id: asian_global_other
+      weight_bps: 400
+  TZA:
+    - ethnicity_id: east_swahili_africa
+      weight_bps: 9500
+    - ethnicity_id: south_indian
+      weight_bps: 500
+  UGA:
+    - ethnicity_id: east_swahili_africa
+      weight_bps: 9500
+    - ethnicity_id: south_indian
+      weight_bps: 500
+  UKR:
+    - ethnicity_id: ukrainian
+      weight_bps: 7780
+    - ethnicity_id: russian
+      weight_bps: 1730
+    - ethnicity_id: belarusian
+      weight_bps: 60
+    - ethnicity_id: crimean_tatar
+      weight_bps: 50
+    - ethnicity_id: moldovan_romanian
+      weight_bps: 50
+    - ethnicity_id: bulgarian_hungarian
+      weight_bps: 40
+    - ethnicity_id: polish_jewish_other
+      weight_bps: 290
+  URY:
+    - ethnicity_id: latam_southern_euro
+      weight_bps: 7200
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 2400
+    - ethnicity_id: andean_indigenous
+      weight_bps: 400
+  USA:
+    - ethnicity_id: anglo_euro_american
+      weight_bps: 5780
+    - ethnicity_id: hispanic_latino
+      weight_bps: 1870
+    - ethnicity_id: african_american
+      weight_bps: 1210
+    - ethnicity_id: mixed_draw
+      weight_bps: 410
+    - ethnicity_id: east_asian_american
+      weight_bps: 220
+    - ethnicity_id: se_asian_american
+      weight_bps: 220
+    - ethnicity_id: south_asian_american
+      weight_bps: 160
+    - ethnicity_id: native_pacific_american
+      weight_bps: 130
+  UZB:
+    - ethnicity_id: central_asian_majority
+      weight_bps: 8500
+    - ethnicity_id: tajik_persian
+      weight_bps: 900
+    - ethnicity_id: russian
+      weight_bps: 600
+  VCT:
+    - ethnicity_id: afro_caribbean
+      weight_bps: 8200
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 1500
+    - ethnicity_id: caribbean_euro
+      weight_bps: 300
+  VEN:
+    - ethnicity_id: latam_mestizo_majority
+      weight_bps: 6800
+    - ethnicity_id: latin_american_euro
+      weight_bps: 1400
+    - ethnicity_id: andean_indigenous
+      weight_bps: 1000
+    - ethnicity_id: latin_american_afro
+      weight_bps: 800
+  VNM:
+    - ethnicity_id: vietnamese_kinh
+      weight_bps: 8530
+    - ethnicity_id: tay_thai_vnm
+      weight_bps: 380
+    - ethnicity_id: muong
+      weight_bps: 150
+    - ethnicity_id: hmong
+      weight_bps: 150
+    - ethnicity_id: khmer_vnm
+      weight_bps: 130
+    - ethnicity_id: hoa_chinese
+      weight_bps: 80
+    - ethnicity_id: other_vnm_highland
+      weight_bps: 580
+  VUT:
+    - ethnicity_id: melanesian_polynesian
+      weight_bps: 8500
+    - ethnicity_id: pacific_asian_diaspora
+      weight_bps: 1500
+  WSM:
+    - ethnicity_id: melanesian_polynesian
+      weight_bps: 8500
+    - ethnicity_id: pacific_asian_diaspora
+      weight_bps: 1500
+  YEM:
+    - ethnicity_id: arab_majority
+      weight_bps: 8800
+    - ethnicity_id: horn_africa_majority
+      weight_bps: 1200
+  ZAF:
+    - ethnicity_id: other_black_zaf
+      weight_bps: 4070
+    - ethnicity_id: zulu
+      weight_bps: 2440
+    - ethnicity_id: xhosa
+      weight_bps: 1630
+    - ethnicity_id: coloured_zaf
+      weight_bps: 820
+    - ethnicity_id: afrikaner
+      weight_bps: 440
+    - ethnicity_id: anglo_south_african
+      weight_bps: 290
+    - ethnicity_id: indian_south_african
+      weight_bps: 270
+    - ethnicity_id: other_zaf
+      weight_bps: 40
+  ZMB:
+    - ethnicity_id: southern_africa_majority
+      weight_bps: 9500
+    - ethnicity_id: anglo_south_african
+      weight_bps: 500
+  ZWE:
+    - ethnicity_id: southern_africa_majority
+      weight_bps: 9500
+    - ethnicity_id: anglo_south_african
+      weight_bps: 500
+city_overrides:
+  modern:city:austin:
+    - ethnicity_id: anglo_euro_american
+      weight_bps: 4700
+    - ethnicity_id: hispanic_latino
+      weight_bps: 3240
+    - ethnicity_id: african_american
+      weight_bps: 690
+    - ethnicity_id: south_asian_american
+      weight_bps: 450
+    - ethnicity_id: east_asian_american
+      weight_bps: 350
+    - ethnicity_id: se_asian_american
+      weight_bps: 120
+    - ethnicity_id: mixed_draw
+      weight_bps: 380
+    - ethnicity_id: native_pacific_american
+      weight_bps: 70
+  modern:city:berlin:
+    - ethnicity_id: german
+      weight_bps: 6100
+    - ethnicity_id: turkish
+      weight_bps: 750
+    - ethnicity_id: polish
+      weight_bps: 480
+    - ethnicity_id: levantine_arab
+      weight_bps: 520
+    - ethnicity_id: russian_aussiedler
+      weight_bps: 380
+    - ethnicity_id: ukrainian
+      weight_bps: 270
+    - ethnicity_id: balkan_se_euro_diaspora
+      weight_bps: 420
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 480
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 600
+  modern:city:frankfurt:
+    - ethnicity_id: german
+      weight_bps: 4300
+    - ethnicity_id: turkish
+      weight_bps: 850
+    - ethnicity_id: balkan_se_euro_diaspora
+      weight_bps: 1050
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 1100
+    - ethnicity_id: levantine_arab
+      weight_bps: 650
+    - ethnicity_id: polish
+      weight_bps: 450
+    - ethnicity_id: russian_aussiedler
+      weight_bps: 300
+    - ethnicity_id: ukrainian
+      weight_bps: 250
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 1050
+  modern:city:istanbul:
+    - ethnicity_id: turkish
+      weight_bps: 7200
+    - ethnicity_id: kurdish
+      weight_bps: 1850
+    - ethnicity_id: levantine_arab
+      weight_bps: 550
+    - ethnicity_id: caucasus_balkan_tur
+      weight_bps: 400
+  modern:city:lagos:
+    - ethnicity_id: yoruba
+      weight_bps: 5800
+    - ethnicity_id: igbo
+      weight_bps: 2000
+    - ethnicity_id: ijaw_niger_delta
+      weight_bps: 1100
+    - ethnicity_id: hausa_fulani
+      weight_bps: 700
+    - ethnicity_id: middle_belt_nigerian
+      weight_bps: 400
+  modern:city:nyc:
+    - ethnicity_id: anglo_euro_american
+      weight_bps: 3090
+    - ethnicity_id: hispanic_latino
+      weight_bps: 2830
+    - ethnicity_id: african_american
+      weight_bps: 2020
+    - ethnicity_id: east_asian_american
+      weight_bps: 850
+    - ethnicity_id: south_asian_american
+      weight_bps: 480
+    - ethnicity_id: se_asian_american
+      weight_bps: 230
+    - ethnicity_id: mixed_draw
+      weight_bps: 400
+    - ethnicity_id: native_pacific_american
+      weight_bps: 100
+  world:city:bel_brussels:
+    - ethnicity_id: walloon_belgian
+      weight_bps: 1900
+    - ethnicity_id: flemish_belgian
+      weight_bps: 600
+    - ethnicity_id: eu_origin_belgium
+      weight_bps: 2900
+    - ethnicity_id: maghrebi_origin
+      weight_bps: 1850
+    - ethnicity_id: congolese_ssa_origin
+      weight_bps: 950
+    - ethnicity_id: turkish
+      weight_bps: 650
+    - ethnicity_id: other_non_eu_bel
+      weight_bps: 1150
+  world:city:can_montreal:
+    - ethnicity_id: quebecois_french
+      weight_bps: 5400
+    - ethnicity_id: anglo_euro_canadian
+      weight_bps: 1600
+    - ethnicity_id: arab_canadian
+      weight_bps: 750
+    - ethnicity_id: black_canadian
+      weight_bps: 750
+    - ethnicity_id: latam_canadian
+      weight_bps: 450
+    - ethnicity_id: chinese_canadian
+      weight_bps: 350
+    - ethnicity_id: south_asian_canadian
+      weight_bps: 300
+    - ethnicity_id: filipino_canadian
+      weight_bps: 150
+    - ethnicity_id: indigenous_canadian
+      weight_bps: 100
+    - ethnicity_id: other_asian_global_can
+      weight_bps: 150
+  world:city:che_geneva:
+    - ethnicity_id: swiss_french
+      weight_bps: 4800
+    - ethnicity_id: eu_efta_resident_che
+      weight_bps: 3100
+    - ethnicity_id: swiss_german
+      weight_bps: 550
+    - ethnicity_id: swiss_italian
+      weight_bps: 250
+    - ethnicity_id: balkan_turkish_che
+      weight_bps: 450
+    - ethnicity_id: global_non_eu_che
+      weight_bps: 850
+  world:city:deu_munich:
+    - ethnicity_id: german
+      weight_bps: 5000
+    - ethnicity_id: balkan_se_euro_diaspora
+      weight_bps: 1150
+    - ethnicity_id: eu_west_south_diaspora
+      weight_bps: 1100
+    - ethnicity_id: turkish
+      weight_bps: 650
+    - ethnicity_id: levantine_arab
+      weight_bps: 450
+    - ethnicity_id: polish
+      weight_bps: 350
+    - ethnicity_id: ukrainian
+      weight_bps: 250
+    - ethnicity_id: russian_aussiedler
+      weight_bps: 250
+    - ethnicity_id: global_other_diaspora
+      weight_bps: 800
+  world:city:gbr_london:
+    - ethnicity_id: british_white
+      weight_bps: 3680
+    - ethnicity_id: irish_other_european
+      weight_bps: 1700
+    - ethnicity_id: black_african_uk
+      weight_bps: 790
+    - ethnicity_id: british_indian
+      weight_bps: 750
+    - ethnicity_id: mixed_draw
+      weight_bps: 570
+    - ethnicity_id: british_bangladeshi
+      weight_bps: 370
+    - ethnicity_id: black_caribbean_uk
+      weight_bps: 390
+    - ethnicity_id: british_pakistani
+      weight_bps: 330
+    - ethnicity_id: chinese_arab_other_uk
+      weight_bps: 1420
+  world:city:nga_enugu:
+    - ethnicity_id: igbo
+      weight_bps: 8800
+    - ethnicity_id: ijaw_niger_delta
+      weight_bps: 600
+    - ethnicity_id: middle_belt_nigerian
+      weight_bps: 300
+    - ethnicity_id: yoruba
+      weight_bps: 200
+    - ethnicity_id: hausa_fulani
+      weight_bps: 100
+  world:city:nga_kano:
+    - ethnicity_id: hausa_fulani
+      weight_bps: 8200
+    - ethnicity_id: middle_belt_nigerian
+      weight_bps: 1000
+    - ethnicity_id: yoruba
+      weight_bps: 400
+    - ethnicity_id: igbo
+      weight_bps: 300
+    - ethnicity_id: ijaw_niger_delta
+      weight_bps: 100
+  world:city:rus_kazan:
+    - ethnicity_id: volga_tatar
+      weight_bps: 4850
+    - ethnicity_id: russian
+      weight_bps: 4650
+    - ethnicity_id: chuvash
+      weight_bps: 120
+    - ethnicity_id: bashkir
+      weight_bps: 80
+    - ethnicity_id: other_peoples_russia
+      weight_bps: 300
+  world:city:rus_moscow:
+    - ethnicity_id: russian
+      weight_bps: 8650
+    - ethnicity_id: volga_tatar
+      weight_bps: 200
+    - ethnicity_id: armenian
+      weight_bps: 140
+    - ethnicity_id: ukrainian
+      weight_bps: 110
+    - ethnicity_id: chechen
+      weight_bps: 60
+    - ethnicity_id: avar_dagestani
+      weight_bps: 60
+    - ethnicity_id: other_peoples_russia
+      weight_bps: 780
+  world:city:usa_miami:
+    - ethnicity_id: hispanic_latino
+      weight_bps: 7020
+    - ethnicity_id: anglo_euro_american
+      weight_bps: 1400
+    - ethnicity_id: african_american
+      weight_bps: 1190
+    - ethnicity_id: mixed_draw
+      weight_bps: 220
+    - ethnicity_id: east_asian_american
+      weight_bps: 80
+    - ethnicity_id: south_asian_american
+      weight_bps: 50
+    - ethnicity_id: native_pacific_american
+      weight_bps: 40
+  world:city:usa_san_francisco:
+    - ethnicity_id: anglo_euro_american
+      weight_bps: 3810
+    - ethnicity_id: east_asian_american
+      weight_bps: 2150
+    - ethnicity_id: hispanic_latino
+      weight_bps: 1560
+    - ethnicity_id: se_asian_american
+      weight_bps: 800
+    - ethnicity_id: south_asian_american
+      weight_bps: 450
+    - ethnicity_id: mixed_draw
+      weight_bps: 620
+    - ethnicity_id: african_american
+      weight_bps: 510
+    - ethnicity_id: native_pacific_american
+      weight_bps: 100
+  world:city:zaf_cape_town:
+    - ethnicity_id: coloured_zaf
+      weight_bps: 4200
+    - ethnicity_id: xhosa
+      weight_bps: 3750
+    - ethnicity_id: afrikaner
+      weight_bps: 850
+    - ethnicity_id: anglo_south_african
+      weight_bps: 750
+    - ethnicity_id: other_black_zaf
+      weight_bps: 250
+    - ethnicity_id: indian_south_african
+      weight_bps: 150
+    - ethnicity_id: other_zaf
+      weight_bps: 50

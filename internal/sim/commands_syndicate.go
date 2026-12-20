@@ -245,8 +245,8 @@ func (h *joinSyndicateHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		startRank = modern.SyndRankSoldier
 	}
 	afterRankRef := kernel.NewTextRef(fmt.Sprintf("modern.syndicate.rank.%d", startRank), nil)
-	noneEN, noneRU := "None", "Нет"
-	noneRef := bilingualRef(noneEN, noneRU)
+	noneEN := "None"
+	noneRef := textRefPtr("modern.preview.none", nil)
 	return ActionPlan{
 		CommandType: CmdJoinSyndicate,
 		GuaranteedDeltas: []PlanDelta{{
@@ -745,7 +745,7 @@ func (h *manageSyndicateRacketHandler) Plan(state *kernel.WorldState, payload js
 	}
 	if p.Stop {
 		rRef := kernel.NewTextRef("modern.racket."+p.RacketID, nil)
-		offRef := bilingualRef("Off", "Выкл")
+		offRef := textRefPtr("modern.preview.off", nil)
 		return ActionPlan{
 			CommandType: CmdManageSyndicateRacket,
 			GuaranteedDeltas: []PlanDelta{{
@@ -776,7 +776,7 @@ func (h *manageSyndicateRacketHandler) Plan(state *kernel.WorldState, payload js
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "syndicate_racket_sector_incompatible"}
 	}
 	rRef := kernel.NewTextRef("modern.racket."+p.RacketID, nil)
-	actRef := bilingualRef("Active", "Активна")
+	actRef := textRefPtr("modern.preview.active_f", nil)
 	return ActionPlan{
 		CommandType: CmdManageSyndicateRacket,
 		GuaranteedDeltas: []PlanDelta{{
@@ -904,7 +904,7 @@ func (h *bribeOfficialHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "syndicate_bribe_not_active"}
 		}
 		roleRef := kernel.NewTextRef("modern.bribe."+p.Role, nil)
-		offRef := bilingualRef("Canceled", "Расторгнуто")
+		offRef := textRefPtr("modern.preview.canceled_n", nil)
 		return ActionPlan{
 			CommandType: CmdBribeOfficial,
 			GuaranteedDeltas: []PlanDelta{{
@@ -1122,7 +1122,7 @@ func (h *syndicateBuyoutCleanHandler) Plan(state *kernel.WorldState, payload jso
 	}
 	bal := state.Ledger.Balance(actor.ID, cc.Currency)
 	after := maxAmountLocal(0, bal-sevLocal)
-	noneRef := bilingualRef("Clean Exit", "Чистый выход")
+	noneRef := textRefPtr("modern.preview.clean_exit", nil)
 	return ActionPlan{
 		CommandType: CmdSyndicateBuyoutClean,
 		GuaranteedDeltas: []PlanDelta{

@@ -14,6 +14,7 @@ import (
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 	"birthseed/internal/storage"
 	"birthseed/internal/systems/business"
 	"birthseed/internal/systems/household"
@@ -1079,6 +1080,7 @@ func writeOpenDataCountryBaselinesSection(b *bytes.Buffer) {
 	b.WriteString("Calibrated offline from OECD Education / Eurostat / U.S. NCES (enrollment), ILOSTAT (child labour & informal employment), UN WPP 2024 / OECD Health / U.S. CDC (morbidity/life expectancy), USGS/NOAA/WRI (multi-hazard), and Eurostat / U.S. BJS & FBI UCR (intentional homicide) via `make ingest` (`tools/ingest`):\n\n")
 	b.WriteString("| Country | ISO3 | Primary School | Secondary School | Tertiary | Child Labour | Informal Emp | Health Risk | Homicide / 100k |\n")
 	b.WriteString("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n")
+	_ = sim.EnsureEmbeddedModernHydrated()
 	countries, _, _, _ := storage.DefaultFullEarthDataset()
 	coreOrder := map[string]int{"USA": 1, "DEU": 2, "JPN": 3, "SGP": 4, "TUR": 5, "NGA": 6}
 	var core []storage.WorldCountryRecord

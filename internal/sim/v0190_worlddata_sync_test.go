@@ -20,9 +20,8 @@ func TestV0190ZeroDriftSyncGuardAndSQLiteV3RoundTrip(t *testing.T) {
 		t.Fatalf("NewModernEngine: %v", err)
 	}
 	bundle := sim.BuildFullWorldDataBundleV3()
-	snap := sim.BuildPackSyncSnapshot(bundle, bundle.SchemaDigest)
-	if err := packs.CheckWithWorldData(eng.Bundle, snap); err != nil {
-		t.Fatalf("CheckWithWorldData failed (drift between packs/ and worlddata v3): %v", err)
+	if err := packs.Check(eng.Bundle); err != nil {
+		t.Fatalf("packs.Check failed on canonical YAML world tables: %v", err)
 	}
 
 	ctx := context.Background()

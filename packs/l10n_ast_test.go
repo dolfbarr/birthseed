@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/charmbracelet/x/ansi"
 
@@ -324,5 +325,292 @@ func TestV0162WrapperKeysWidthAndParity(t *testing.T) {
 				t.Fatalf("wrapper key %s (%s) width %d out of [1,18]: %q", key, lang, w, txt)
 			}
 		}
+	}
+}
+
+func hasCyrillicRune(s string) bool {
+	for _, r := range s {
+		if unicode.Is(unicode.Cyrillic, r) {
+			return true
+		}
+	}
+	return false
+}
+
+// TestL10nASTNoBilingualRefAndCyrillicRatchet enforces the ADR-0003 Wave 3 two-stage l10n ratchet:
+//  1. Zero bilingualRef calls or definitions anywhere in internal/.
+//  2. Zero static string literals inside core.bilingual TextRefs in non-test code.
+//  3. Zero strings.Contains calls in internal/sim/error_l10n.go or internal/sim/error_codes.go.
+//  4. Zero Cyrillic string literals in internal/domain/*, internal/systems/*, internal/sim/error_l10n.go,
+//     internal/sim/error_codes.go, and internal/sim/commands.go.
+//  5. Strict per-file Cyrillic string-literal ratchet across internal/sim and internal/tui (no new files
+//     may introduce Cyrillic literals, and existing files may never increase above their locked count).
+func TestL10nASTNoBilingualRefAndCyrillicRatchet(t *testing.T) {
+	t.Parallel()
+
+	roots := []string{
+		filepath.Join("..", "internal", "domain"),
+		filepath.Join("..", "internal", "systems"),
+		filepath.Join("..", "internal", "sim"),
+		filepath.Join("..", "internal", "tui"),
+	}
+
+	// Exempt files that legitimately contain Cyrillic tables (ЙЦУКЕН keymap normalizer).
+	exemptCyrillicFiles := map[string]bool{
+		"internal/tui/keymap.go": true,
+	}
+
+	// Exact locked per-file Cyrillic string-literal caps (Wave 3 ratchet).
+	// Any file not listed here MUST have 0 Cyrillic string literals.
+	cyrillicRatchetCaps := map[string]int{
+		"internal/sim/chronicle_bridge.go":              1,
+		"internal/sim/commands_apply_job.go":            4,
+		"internal/sim/commands_bonds.go":                1,
+		"internal/sim/commands_business.go":             21,
+		"internal/sim/commands_business_v0202.go":       22,
+		"internal/sim/commands_business_v140.go":        4,
+		"internal/sim/commands_career_v08.go":           39,
+		"internal/sim/commands_civic.go":                7,
+		"internal/sim/commands_cola_union.go":           3,
+		"internal/sim/commands_conflicts_v121.go":       10,
+		"internal/sim/commands_conscription_v143.go":    12,
+		"internal/sim/commands_credit.go":               5,
+		"internal/sim/commands_crime.go":                13,
+		"internal/sim/commands_education.go":            18,
+		"internal/sim/commands_equities.go":             5,
+		"internal/sim/commands_estate_v133.go":          10,
+		"internal/sim/commands_expanded_v122.go":        6,
+		"internal/sim/commands_geopolitics_v140.go":     2,
+		"internal/sim/commands_habits.go":               15,
+		"internal/sim/commands_health.go":               29,
+		"internal/sim/commands_hobbies.go":              16,
+		"internal/sim/commands_housing.go":              9,
+		"internal/sim/commands_identity_v131.go":        4,
+		"internal/sim/commands_items.go":                4,
+		"internal/sim/commands_migration.go":            30,
+		"internal/sim/commands_migration_v140.go":       5,
+		"internal/sim/commands_mortgage.go":             8,
+		"internal/sim/commands_networking_v130.go":      10,
+		"internal/sim/commands_opportunities_exec.go":   1,
+		"internal/sim/commands_parenting_elder_v130.go": 9,
+		"internal/sim/commands_realestate_quotes.go":    1,
+		"internal/sim/commands_reproduction_v132.go":    12,
+		"internal/sim/commands_romance.go":              23,
+		"internal/sim/commands_secrets.go":              9,
+		"internal/sim/commands_social.go":               11,
+		"internal/sim/commands_survival.go":             9,
+		"internal/sim/commands_syndicate.go":            21,
+		"internal/sim/commands_techwaves.go":            1,
+		"internal/sim/commands_v0211.go":                28,
+		"internal/sim/commands_v0212.go":                1,
+		"internal/sim/commands_v0213.go":                26,
+		"internal/sim/commands_wealth_v0205.go":         9,
+		"internal/sim/commands_wealth_v140.go":          8,
+		"internal/sim/currency_display.go":              2,
+		"internal/sim/diff.go":                          20,
+		"internal/sim/lifereview.go":                    59,
+		"internal/sim/queries_actions.go":               518,
+		"internal/sim/queries_cashflow.go":              29,
+		"internal/sim/queries_character.go":             18,
+		"internal/sim/queries_character_helpers.go":     35,
+		"internal/sim/queries_civic.go":                 10,
+		"internal/sim/queries_desk_chronicle.go":        1,
+		"internal/sim/queries_education.go":             46,
+		"internal/sim/queries_estate_v133.go":           3,
+		"internal/sim/queries_format.go":                5,
+		"internal/sim/queries_housing.go":               44,
+		"internal/sim/queries_identity_v131.go":         3,
+		"internal/sim/queries_interrupts.go":            117,
+		"internal/sim/queries_lifestyle_travel.go":      10,
+		"internal/sim/queries_markets.go":               10,
+		"internal/sim/queries_planners.go":              1,
+		"internal/sim/queries_reproduction_v132.go":     1,
+		"internal/sim/queries_retirement.go":            4,
+		"internal/sim/queries_social.go":                1,
+		"internal/sim/queries_store_format.go":          78,
+		"internal/sim/queries_store_items.go":           2,
+		"internal/sim/queries_v0212.go":                 7,
+		"internal/sim/queries_v0213.go":                 7,
+		"internal/sim/queries_vitals.go":                46,
+		"internal/sim/queries_world.go":                 3,
+		"internal/tui/actions_hub.go":                   4,
+		"internal/tui/autoinvest_modal.go":              12,
+		"internal/tui/autopilot_modal.go":               4,
+		"internal/tui/bucket_list_modal.go":             2,
+		"internal/tui/cashflow_view.go":                 31,
+		"internal/tui/city_compare_modal.go":            16,
+		"internal/tui/civic_modal.go":                   12,
+		"internal/tui/contraception_modal.go":           11,
+		"internal/tui/credentials_modal.go":             14,
+		"internal/tui/credit_modal.go":                  43,
+		"internal/tui/crime_modal.go":                   47,
+		"internal/tui/dating_modal.go":                  31,
+		"internal/tui/desk.go":                          117,
+		"internal/tui/diff.go":                          60,
+		"internal/tui/dispute_modal.go":                 9,
+		"internal/tui/drawer.go":                        225,
+		"internal/tui/education_modal.go":               31,
+		"internal/tui/elder_care_modal.go":              22,
+		"internal/tui/endscreen.go":                     49,
+		"internal/tui/estate_modal.go":                  55,
+		"internal/tui/family_office_modal.go":           13,
+		"internal/tui/family_plan_modal.go":             43,
+		"internal/tui/family_tree_modal.go":             24,
+		"internal/tui/finance_modal.go":                 9,
+		"internal/tui/global_search.go":                 11,
+		"internal/tui/hall_of_fame_modal.go":            3,
+		"internal/tui/help.go":                          15,
+		"internal/tui/housing_modal.go":                 29,
+		"internal/tui/hud.go":                           35,
+		"internal/tui/identity_modal.go":                57,
+		"internal/tui/items_view.go":                    124,
+		"internal/tui/job_search_modal.go":              32,
+		"internal/tui/journal_graph.go":                 12,
+		"internal/tui/kit/icons.go":                     1,
+		"internal/tui/kit/layout.go":                    3,
+		"internal/tui/lifestyle_modal.go":               11,
+		"internal/tui/liquidation_modal.go":             14,
+		"internal/tui/memoir.go":                        10,
+		"internal/tui/mobility_modal.go":                32,
+		"internal/tui/modal_stack.go":                   39,
+		"internal/tui/modals.go":                        237,
+		"internal/tui/model_commands.go":                14,
+		"internal/tui/model_keys_biz_social.go":         39,
+		"internal/tui/model_keys_life_career.go":        8,
+		"internal/tui/model_keys_markets_items.go":      27,
+		"internal/tui/model_launch.go":                  6,
+		"internal/tui/model_minimize.go":                39,
+		"internal/tui/model_timelines_render.go":        10,
+		"internal/tui/model_update.go":                  7,
+		"internal/tui/mortgage_modal.go":                69,
+		"internal/tui/parenting_modal.go":               18,
+		"internal/tui/plans_modal.go":                   7,
+		"internal/tui/preview_options.go":               65,
+		"internal/tui/remittance_modal.go":              5,
+		"internal/tui/retirement_modal.go":              19,
+		"internal/tui/secrets_modal.go":                 29,
+		"internal/tui/settings_modal.go":                46,
+		"internal/tui/social_circles_modal.go":          7,
+		"internal/tui/status_modal.go":                  103,
+		"internal/tui/tax_fire_modal.go":                5,
+		"internal/tui/travel_wedding_modal.go":          36,
+		"internal/tui/views.go":                         205,
+		"internal/tui/views_v01b.go":                    145,
+		"internal/tui/visa_matrix_modal.go":             6,
+		"internal/tui/widgets.go":                       12,
+	}
+
+	fset := token.NewFileSet()
+	var violations []string
+	observedCounts := make(map[string]int)
+
+	for _, root := range roots {
+		err := filepath.WalkDir(root, func(path string, d os.DirEntry, walkErr error) error {
+			if walkErr != nil {
+				return walkErr
+			}
+			if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return nil
+			}
+			rel, rErr := filepath.Rel("..", path)
+			if rErr != nil {
+				return rErr
+			}
+			rel = filepath.ToSlash(rel)
+
+			fileAST, parseErr := parser.ParseFile(fset, path, nil, 0)
+			if parseErr != nil {
+				return parseErr
+			}
+
+			cyrCount := 0
+			ast.Inspect(fileAST, func(n ast.Node) bool {
+				switch node := n.(type) {
+				case *ast.FuncDecl:
+					if node.Name != nil && node.Name.Name == "bilingualRef" {
+						violations = append(violations, fset.Position(node.Pos()).String()+": forbidden bilingualRef definition")
+					}
+				case *ast.CallExpr:
+					switch fun := node.Fun.(type) {
+					case *ast.Ident:
+						if fun.Name == "bilingualRef" {
+							violations = append(violations, fset.Position(node.Pos()).String()+": forbidden bilingualRef call")
+						}
+					case *ast.SelectorExpr:
+						if xIdent, okX := fun.X.(*ast.Ident); okX && xIdent.Name == "strings" && fun.Sel.Name == "Contains" {
+							if rel == "internal/sim/error_l10n.go" || rel == "internal/sim/error_codes.go" {
+								violations = append(violations, fset.Position(node.Pos()).String()+": forbidden strings.Contains in "+rel)
+							}
+						}
+					}
+					// Ban static string literals inside core.bilingual TextRefs.
+					fnName := ""
+					switch fun := node.Fun.(type) {
+					case *ast.Ident:
+						fnName = fun.Name
+					case *ast.SelectorExpr:
+						fnName = fun.Sel.Name
+					}
+					if (fnName == "NewTextRef" || fnName == "textRefPtr") && len(node.Args) >= 2 {
+						if keyLit, okK := node.Args[0].(*ast.BasicLit); okK && keyLit.Kind == token.STRING {
+							if keyVal, uErr := strconv.Unquote(keyLit.Value); uErr == nil && keyVal == "core.bilingual" {
+								if comp, okC := node.Args[1].(*ast.CompositeLit); okC {
+									for _, elt := range comp.Elts {
+										kv, okKV := elt.(*ast.KeyValueExpr)
+										if !okKV {
+											continue
+										}
+										if callVal, okCall := kv.Value.(*ast.CallExpr); okCall && len(callVal.Args) == 1 {
+											if litVal, okLit := callVal.Args[0].(*ast.BasicLit); okLit && litVal.Kind == token.STRING {
+												violations = append(violations, fset.Position(litVal.Pos()).String()+": static literal "+litVal.Value+" inside core.bilingual")
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				case *ast.BasicLit:
+					if node.Kind == token.STRING {
+						if val, uErr := strconv.Unquote(node.Value); uErr == nil && hasCyrillicRune(val) {
+							cyrCount++
+						}
+					}
+				}
+				return true
+			})
+
+			if cyrCount > 0 && !exemptCyrillicFiles[rel] {
+				observedCounts[rel] = cyrCount
+				if strings.HasPrefix(rel, "internal/domain/") || strings.HasPrefix(rel, "internal/systems/") ||
+					rel == "internal/sim/error_l10n.go" || rel == "internal/sim/error_codes.go" || rel == "internal/sim/commands.go" {
+					violations = append(violations, rel+": forbidden Cyrillic string literals ("+strconv.Itoa(cyrCount)+")")
+				} else if maxAllowed, ok := cyrillicRatchetCaps[rel]; !ok || cyrCount > maxAllowed {
+					violations = append(violations, rel+": Cyrillic string literals "+strconv.Itoa(cyrCount)+" exceed ratchet cap "+strconv.Itoa(maxAllowed))
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatalf("walk %s: %v", root, err)
+		}
+	}
+
+	if len(violations) > 0 {
+		var keys []string
+		for k := range observedCounts {
+			keys = append(keys, k)
+		}
+		slices.Sort(keys)
+		var b strings.Builder
+		for _, k := range keys {
+			b.WriteString("\t\"")
+			b.WriteString(k)
+			b.WriteString("\": ")
+			b.WriteString(strconv.Itoa(observedCounts[k]))
+			b.WriteString(",\n")
+		}
+		t.Fatalf("Wave 3 L10n AST Ratchet failed (%d violation(s)):\n- %s\nObserved Cyrillic literal counts:\n%s",
+			len(violations), strings.Join(violations, "\n- "), b.String())
 	}
 }

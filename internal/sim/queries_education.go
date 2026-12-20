@@ -411,7 +411,7 @@ func (e *Engine) QueryEducationCatalogForCountry(lang, targetISO3 string) Educat
 					prereqTxt = "Requires: Bachelor's"
 				}
 			}
-			subtitle = modern.ProfessionalStep1Subtitle(cc.ISO3, lang)
+			subtitle = e.RenderTextRef(lang, kernel.NewTextRef(modern.ProfessionalStep1SubtitleKey(cc.ISO3), nil))
 			if modern.CountryDegreeDurationMonths(cc.ISO3, tier, "medicine_clinical") > 48 &&
 				modern.GraduateEntryMedicineEligible(pc.EarnedDegrees, pc.Degrees) {
 				gemEligible = true

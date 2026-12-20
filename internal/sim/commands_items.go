@@ -186,11 +186,14 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 					Delta: "-" + h.eng.FormatDisplayMoney(downAmt, cc.Currency),
 				},
 				{
-					Label:    kernel.NewTextRef("modern.delta.auto_loan", nil),
-					Before:   h.eng.FormatDisplayMoney(existingDebt, cc.Currency),
-					After:    h.eng.FormatDisplayMoney(existingDebt+monthlyPmt, cc.Currency),
-					Delta:    fmt.Sprintf("+%s/mo (%dm)", h.eng.FormatDisplayMoney(monthlyPmt, cc.Currency), term),
-					DeltaRef: bilingualRef(fmt.Sprintf("+%s/mo (%dm)", h.eng.FormatDisplayMoney(monthlyPmt, cc.Currency), term), fmt.Sprintf("+%s/мес. (%d мес.)", h.eng.FormatDisplayMoney(monthlyPmt, cc.Currency), term)),
+					Label:  kernel.NewTextRef("modern.delta.auto_loan", nil),
+					Before: h.eng.FormatDisplayMoney(existingDebt, cc.Currency),
+					After:  h.eng.FormatDisplayMoney(existingDebt+monthlyPmt, cc.Currency),
+					Delta:  fmt.Sprintf("+%s/mo (%dm)", h.eng.FormatDisplayMoney(monthlyPmt, cc.Currency), term),
+					DeltaRef: textRefPtr("modern.preview.plus_money_mo_term", map[string]kernel.ParamValue{
+						"Amount": kernel.StrParam(h.eng.FormatDisplayMoney(monthlyPmt, cc.Currency)),
+						"Term":   kernel.IntParam(int64(term)),
+					}),
 				},
 			},
 			Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
@@ -244,15 +247,15 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 				After:    itemName,
 				AfterRef: &itemNameRef,
 				Delta:    "Passed licensing exam",
-				DeltaRef: bilingualRef("Passed licensing exam", "Экзамен сдан"),
+				DeltaRef: textRefPtr("modern.preview.passed_licensing_exam", nil),
 			}},
 			OnFailure: []PlanDelta{{
 				Label:    kernel.NewTextRef("modern.delta.license_exam", nil),
 				Before:   "—",
 				After:    "Retake in 3 months",
-				AfterRef: bilingualRef("Retake in 3 months", "Пересдача через 3 мес."),
+				AfterRef: textRefPtr("modern.preview.retake_3m", nil),
 				Delta:    "+6 Stress, +2 Education (fee non-refundable)",
-				DeltaRef: bilingualRef("+6 Stress, +2 Education (fee non-refundable)", "+6 Стресс, +2 Образование (взнос не возвращается)"),
+				DeltaRef: textRefPtr("modern.preview.exam_fail_delta", nil),
 			}},
 			InternalData: buyItemPlan{
 				ActorID:       actor.ID,
@@ -276,7 +279,7 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	if def.EffectiveSurface() == kernel.SurfaceSubscription {
 		deltaLabel = kernel.NewTextRef("modern.delta.subscription", nil)
 		deltaAfter = "-" + h.eng.FormatDisplayMoney(priceLocal, cc.Currency) + "/mo"
-		deltaRef = bilingualRef("-"+h.eng.FormatDisplayMoney(priceLocal, cc.Currency)+"/mo", "-"+h.eng.FormatDisplayMoney(priceLocal, cc.Currency)+"/мес.")
+		deltaRef = textRefPtr("modern.preview.minus_money_mo", map[string]kernel.ParamValue{"Amount": kernel.StrParam(h.eng.FormatDisplayMoney(priceLocal, cc.Currency))})
 	}
 	return ActionPlan{
 		CommandType: CmdBuyItem,
@@ -560,9 +563,9 @@ func (h *sellItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 			GuaranteedDeltas: []PlanDelta{{
 				Label:     kernel.NewTextRef("modern.delta.subscription", nil),
 				Before:    "Active",
-				BeforeRef: bilingualRef("Active", "Активна"),
+				BeforeRef: textRefPtr("modern.preview.active_f", nil),
 				After:     "Canceled",
-				AfterRef:  bilingualRef("Canceled", "Отменена"),
+				AfterRef:  textRefPtr("modern.preview.canceled", nil),
 				Delta:     h.eng.FormatDisplayMoney(0, cc.Currency),
 			}},
 			Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},

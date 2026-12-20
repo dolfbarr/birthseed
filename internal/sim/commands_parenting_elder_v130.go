@@ -383,7 +383,7 @@ func (h *mentorChildHandler) Plan(state *kernel.WorldState, payload json.RawMess
 			Before:   fmt.Sprintf("%.0f", curStress),
 			After:    fmt.Sprintf("%.0f", nextStress),
 			Delta:    "-3",
-			DeltaRef: bilingualRef("-3 stress", "-3 стресс"),
+			DeltaRef: textRefPtr("modern.preview.minus_3_stress", nil),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: mentorChildPlan{

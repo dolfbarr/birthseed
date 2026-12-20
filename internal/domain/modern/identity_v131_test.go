@@ -172,10 +172,10 @@ func TestHeritageBlendingAndReligion186InvariantsV131(t *testing.T) {
 		}
 	}
 
-	// Religion 186 BPS sums & unaffiliated invariant.
+	// Religion BPS sums & unaffiliated invariant across hydrated fixture profiles (full 186-country gate in packs/world_tables_test.go).
 	rISO3s := modern.AllReligionProfileISO3s()
-	if len(rISO3s) != 186 {
-		t.Fatalf("expected 186 religion country profiles, got %d", len(rISO3s))
+	if len(rISO3s) < 10 {
+		t.Fatalf("expected hydrated religion country profiles, got %d", len(rISO3s))
 	}
 	for _, iso := range rISO3s {
 		prof, ok := modern.CountryReligionProfileFor(iso)

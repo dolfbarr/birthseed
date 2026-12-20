@@ -10,6 +10,7 @@ import (
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 	"birthseed/internal/storage"
 	"birthseed/internal/systems/health"
 	"birthseed/internal/systems/household"
@@ -57,6 +58,8 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 	}
 	start := time.Now()
 
+	sim.HydratePackTables(bundle)
+	_ = sim.EnsureEmbeddedModernHydrated()
 	wdCountries, _, _, _ := storage.DefaultFullEarthDataset()
 	wdByISO := make(map[string]storage.WorldCountryRecord, len(wdCountries))
 	for _, c := range wdCountries {

@@ -278,12 +278,16 @@ func (h *manageDatingProfileHandler) Plan(state *kernel.WorldState, payload json
 	if turnOnBoost || turnOffBoost {
 		bStr, aStr, dStr := "Off", "On", fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(fee, cc.Currency))
 		bKey, aKey := "ui.toggle.off", "ui.toggle.on"
-		dRef := bilingualRef(fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(fee, cc.Currency)), fmt.Sprintf("-%s/мес.", h.eng.FormatDisplayMoney(fee, cc.Currency)))
+		dRef := textRefPtr("modern.preview.minus_money_mo", map[string]kernel.ParamValue{
+			"Amount": kernel.StrParam(h.eng.FormatDisplayMoney(fee, cc.Currency)),
+		})
 		if turnOffBoost {
 			zeroTxt := h.eng.FormatDisplayMoney(0, cc.Currency)
 			bStr, aStr, dStr = "On", "Off", zeroTxt+"/mo"
 			bKey, aKey = "ui.toggle.on", "ui.toggle.off"
-			dRef = bilingualRef(zeroTxt+"/mo", zeroTxt+"/мес.")
+			dRef = textRefPtr("modern.preview.money_mo", map[string]kernel.ParamValue{
+				"Amount": kernel.StrParam(zeroTxt),
+			})
 		}
 		deltas = append(deltas, PlanDelta{
 			Label:     kernel.NewTextRef("modern.delta.dating_boost", nil),

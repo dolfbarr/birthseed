@@ -150,11 +150,11 @@ func (h *setSocialPriorityHandler) Plan(state *kernel.WorldState, payload json.R
 		GuaranteedDeltas: []PlanDelta{{
 			Label:     kernel.NewTextRef("modern.delta.social_circles", nil),
 			Before:    fmt.Sprintf("%d BW", beforeTotal),
-			BeforeRef: bilingualRef(fmt.Sprintf("%d BW", beforeTotal), fmt.Sprintf("%d нагр.", beforeTotal)),
+			BeforeRef: textRefPtr("modern.preview.bw_val", map[string]kernel.ParamValue{"BW": kernel.IntParam(int64(beforeTotal))}),
 			After:     fmt.Sprintf("%d BW", afterTotal),
-			AfterRef:  bilingualRef(fmt.Sprintf("%d BW", afterTotal), fmt.Sprintf("%d нагр.", afterTotal)),
+			AfterRef:  textRefPtr("modern.preview.bw_val", map[string]kernel.ParamValue{"BW": kernel.IntParam(int64(afterTotal))}),
 			Delta:     fmt.Sprintf("%+d BW", diff),
-			DeltaRef:  bilingualRef(fmt.Sprintf("%+d BW", diff), fmt.Sprintf("%+d нагр.", diff)),
+			DeltaRef:  textRefPtr("modern.preview.bw_signed", map[string]kernel.ParamValue{"BW": kernel.StrParam(fmt.Sprintf("%+d", diff))}),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: setSocialPriorityPlan{
@@ -265,7 +265,7 @@ func (h *setContactPinHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			After:     h.eng.RenderTextRef("en", kernel.NewTextRef("modern.pin."+p.Pin, nil)),
 			AfterRef:  textRefPtr("modern.pin."+p.Pin, nil),
 			Delta:     fmt.Sprintf("%+d BW", nextVIPBW-curVIPBW),
-			DeltaRef:  bilingualRef(fmt.Sprintf("%+d BW", nextVIPBW-curVIPBW), fmt.Sprintf("%+d нагр.", nextVIPBW-curVIPBW)),
+			DeltaRef:  textRefPtr("modern.preview.bw_signed", map[string]kernel.ParamValue{"BW": kernel.StrParam(fmt.Sprintf("%+d", nextVIPBW-curVIPBW))}),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: setContactPinPlan{
@@ -610,9 +610,9 @@ func (h *askRecommendationHandler) Plan(state *kernel.WorldState, payload json.R
 			Label:    kernel.NewTextRef("modern.letter."+p.Category, nil),
 			Before:   "0",
 			After:    "12m valid",
-			AfterRef: bilingualRef("12m valid", "Действует 12 мес."),
+			AfterRef: textRefPtr("modern.preview.valid_12m", nil),
 			Delta:    "+1 letter",
-			DeltaRef: bilingualRef("+1 letter", "+1 письмо"),
+			DeltaRef: textRefPtr("modern.preview.plus_1_letter", nil),
 		}},
 		InternalData: askRecommendationPlan{
 			ActorID:      actor.ID,
@@ -782,7 +782,7 @@ func (h *requestIntroHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			After:    h.eng.RenderTextRef("en", kernel.NewTextRef("modern.rel."+targetKind, nil)),
 			AfterRef: textRefPtr("modern.rel."+targetKind, nil),
 			Delta:    "+1 warm contact",
-			DeltaRef: bilingualRef("+1 warm contact", "+1 тёплый контакт"),
+			DeltaRef: textRefPtr("modern.preview.plus_1_warm_contact", nil),
 		}},
 		InternalData: requestIntroPlan{
 			ActorID:    actor.ID,
@@ -973,7 +973,7 @@ func (h *pitchInvestorHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			Before:   "0%",
 			After:    fmt.Sprintf("%.0f%% / %s", float64(equityBps)/100.0, h.eng.FormatDisplayMoney(maxCheck, cc.Currency)),
 			Delta:    "6m term sheet",
-			DeltaRef: bilingualRef("6m term sheet", "Оферта на 6 мес."),
+			DeltaRef: textRefPtr("modern.preview.term_sheet_6m", nil),
 		}},
 		InternalData: pitchInvestorPlan{
 			ActorID:        actor.ID,
@@ -1096,12 +1096,15 @@ func (h *enrollApprenticeshipHandler) Plan(state *kernel.WorldState, payload jso
 	return ActionPlan{
 		CommandType: CmdEnrollApprenticeship,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:    kernel.NewTextRef("modern.trade."+p.TradeSpec, nil),
-			Before:   "-",
-			After:    fmt.Sprintf("%dm (%s/mo)", durMo, h.eng.FormatDisplayMoney(stipend, cc.Currency)),
-			AfterRef: bilingualRef(fmt.Sprintf("%s (%s/mo)", FormatHumanDuration(durMo, "en"), h.eng.FormatDisplayMoney(stipend, cc.Currency)), fmt.Sprintf("%s (%s/мес.)", FormatHumanDuration(durMo, "ru"), h.eng.FormatDisplayMoney(stipend, cc.Currency))),
+			Label:  kernel.NewTextRef("modern.trade."+p.TradeSpec, nil),
+			Before: "-",
+			After:  fmt.Sprintf("%dm (%s/mo)", durMo, h.eng.FormatDisplayMoney(stipend, cc.Currency)),
+			AfterRef: textRefPtr("modern.preview.apprentice_after", map[string]kernel.ParamValue{
+				"Duration": kernel.RefParam(FormatHumanDurationRef(durMo)),
+				"Stipend":  kernel.StrParam(h.eng.FormatDisplayMoney(stipend, cc.Currency)),
+			}),
 			Delta:    "38 BW · paid trade",
-			DeltaRef: bilingualRef("38 BW · paid trade", "38 нагр. · оплата"),
+			DeltaRef: textRefPtr("modern.preview.apprentice_delta", nil),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: enrollApprenticeshipPlan{

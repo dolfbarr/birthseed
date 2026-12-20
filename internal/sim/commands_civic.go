@@ -265,7 +265,7 @@ func (h *declareCandidacyHandler) Plan(state *kernel.WorldState, payload json.Ra
 				Delta:     fmt.Sprintf("%dm", resolveTick-state.Clock.Tick),
 				BeforeRef: textRefPtr("modern.civic.title.candidate", nil),
 				AfterRef:  textRefPtr(titleKey, nil),
-				DeltaRef:  bilingualRef(fmt.Sprintf("%dm campaign", resolveTick-state.Clock.Tick), fmt.Sprintf("Кампания %d мес.", resolveTick-state.Clock.Tick)),
+				DeltaRef:  textRefPtr("modern.preview.campaign_m", map[string]kernel.ParamValue{"Months": kernel.IntParam(int64(resolveTick - state.Clock.Tick))}),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(strings.ToUpper(string(cc.Currency)))}),
@@ -287,7 +287,7 @@ func (h *declareCandidacyHandler) Plan(state *kernel.WorldState, payload json.Ra
 				After:    h.eng.RenderTextRef("en", kernel.NewTextRef(titleKey, nil)),
 				AfterRef: textRefPtr(titleKey, nil),
 				Delta:    "Elected",
-				DeltaRef: bilingualRef("Elected on ballot day", "Победа на выборах"),
+				DeltaRef: textRefPtr("modern.preview.elected_ballot", nil),
 			},
 		},
 		InternalData: declareCandidacyPlan{
@@ -450,7 +450,7 @@ func (h *applyCivicAppointmentHandler) Plan(state *kernel.WorldState, payload js
 				After:    h.eng.RenderTextRef("en", kernel.NewTextRef(titleKey, nil)),
 				AfterRef: textRefPtr(titleKey, nil),
 				Delta:    "4m review",
-				DeltaRef: bilingualRef("4m selection review", "Конкурс 4 мес."),
+				DeltaRef: textRefPtr("modern.preview.selection_review_4m", nil),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(strings.ToUpper(string(cc.Currency)))}),
@@ -781,7 +781,7 @@ func (h *enactCivicPolicyHandler) Plan(state *kernel.WorldState, payload json.Ra
 			After:    h.eng.RenderTextRef("en", kernel.NewTextRef(polKey, nil)),
 			AfterRef: textRefPtr(polKey, nil),
 			Delta:    "Active",
-			DeltaRef: bilingualRef("Policy active", "Вступает в силу"),
+			DeltaRef: textRefPtr("modern.preview.policy_active", nil),
 		},
 	}
 
@@ -1044,7 +1044,7 @@ func (h *resignCivicOfficeHandler) Plan(state *kernel.WorldState, _ json.RawMess
 				BeforeRef: textRefPtr(titleKey, nil),
 				After:     "-",
 				Delta:     "Step Down",
-				DeltaRef:  bilingualRef("Step Down cleanly", "Добровольная отставка"),
+				DeltaRef:  textRefPtr("modern.preview.step_down_cleanly", nil),
 			},
 		},
 		Odds:         &wire.OddsBreakdownDTO{Deterministic: true, FinalOdds: 1.0},

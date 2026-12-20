@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "1.6.0"
+const SimVersion = "1.7.0"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -148,6 +148,7 @@ func NewEngine(cfg EngineConfig) (*Engine, error) {
 			return nil, fmt.Errorf("load embedded core pack: %w", err)
 		}
 	}
+	HydratePackTables(bundle)
 	reg := kernel.NewComponentRegistry()
 	if err := modern.RegisterAll(reg); err != nil {
 		return nil, fmt.Errorf("register domain components: %w", err)

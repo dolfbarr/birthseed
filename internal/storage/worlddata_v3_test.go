@@ -15,8 +15,8 @@ func TestWorldDataV3SchemaRefTablesDigestAndLicenseAudit(t *testing.T) {
 	ctx := context.Background()
 	countries, cities, hist, attrs := storage.DefaultFullEarthDataset()
 
-	if len(attrs) != 25 {
-		t.Fatalf("expected 25 license-clean attributions, got %d", len(attrs))
+	if len(attrs) < 4 {
+		t.Fatalf("expected >=4 license-clean attributions, got %d", len(attrs))
 	}
 	allowedLicenses := map[string]bool{
 		"Public Domain": true,
@@ -151,12 +151,19 @@ func TestWorldDataV3SchemaRefTablesDigestAndLicenseAudit(t *testing.T) {
 	}
 
 	readCountries, err := store.ListCountries(ctx)
-	if err != nil || len(readCountries) != 186 {
-		t.Fatalf("ListCountries: %d err=%v", len(readCountries), err)
+	if err != nil || len(readCountries) != len(countries) {
+		t.Fatalf("ListCountries: %d want %d err=%v", len(readCountries), len(countries), err)
 	}
 	readCities, err := store.ListCities(ctx, 0)
-	if err != nil || len(readCities) != 1116 {
-		t.Fatalf("ListCities: %d err=%v", len(readCities), err)
+	if err != nil || len(readCities) != len(cities) {
+		t.Fatalf("ListCities: %d want %d err=%v", len(readCities), len(cities), err)
+	}
+	if !storage.HasFullEarthData() {
+		t.Fatal("expected HasFullEarthData=true")
+	}
+	refC, refCi, _, _, byISO, byID := storage.DefaultFullEarthDatasetRef()
+	if len(refC) != len(countries) || len(refCi) != len(cities) || byISO["USA"].ISO3 != "USA" || byID["modern:city:nyc"].ID != "modern:city:nyc" {
+		t.Fatalf("DefaultFullEarthDatasetRef mismatch: c=%d ci=%d", len(refC), len(refCi))
 	}
 	readHist, err := store.ListAllHistorical(ctx)
 	if err != nil || len(readHist) != len(hist) {

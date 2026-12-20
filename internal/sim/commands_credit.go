@@ -473,7 +473,7 @@ func (h *drawCreditLineHandler) Plan(state *kernel.WorldState, payload json.RawM
 				Before:   h.eng.FormatDisplayMoney(modern.ComputeCreditLineMinPayment(currentDrawn, apr, scaledWage), cc.Currency),
 				After:    h.eng.FormatDisplayMoney(minPay, cc.Currency),
 				Delta:    fmt.Sprintf("%.1f%% APR", apr*100),
-				DeltaRef: bilingualRef(fmt.Sprintf("%.1f%% APR", apr*100), fmt.Sprintf("%.1f%% годовых", apr*100)),
+				DeltaRef: textRefPtr("modern.preview.apr_pct", map[string]kernel.ParamValue{"Rate": kernel.StrParam(fmt.Sprintf("%.1f", apr*100))}),
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},

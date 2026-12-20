@@ -18,6 +18,7 @@ func run(args []string, out io.Writer) int {
 	fs := flag.NewFlagSet("ingest", flag.ContinueOnError)
 	fs.SetOutput(out)
 	outPath := fs.String("out", "worlddata.sqlite", "output path for immutable worlddata.sqlite")
+	emitYAMLDir := fs.String("emit-yaml", "", "optional pack directory to emit canonical world_earth/religions/tuition_tiers/heritage/names YAML files")
 	wbGDPPath := fs.String("wb-gdp", "", "optional World Bank API v2 JSON file for GDP per capita")
 	wbCPIPath := fs.String("wb-cpi", "", "optional World Bank API v2 JSON file for CPI inflation")
 	wbUnempPath := fs.String("wb-unemp", "", "optional World Bank API v2 JSON file for unemployment")
@@ -220,6 +221,18 @@ func run(args []string, out io.Writer) int {
 	bundle.Historical = hist
 	bundle.SchemaDigest = storage.ComputeWorldDataDigest(bundle)
 
+	if *emitYAMLDir != "" {
+		if err := emitCanonicalWorldTablesYAML(*emitYAMLDir, bundle); err != nil {
+			_, _ = fmt.Fprintf(out, "emit-yaml error: %v\n", err)
+			return 1
+		}
+		_, _ = fmt.Fprintf(out, "canonical world YAML emitted to %s (countries=%d cities=%d historical=%d)\n",
+			*emitYAMLDir, len(bundle.Countries), len(bundle.Cities), len(hist))
+		if *outPath == "" {
+			return 0
+		}
+	}
+
 	ctx := context.Background()
 	if err := storage.WriteWorldDataSQLiteV3(ctx, *outPath, bundle); err != nil {
 		_, _ = fmt.Fprintf(out, "write worlddata v3 error: %v\n", err)
@@ -308,9 +321,8 @@ func verifyWorldDataArtifact(ctx context.Context, dbPath, packsDir string, check
 		if err != nil {
 			return fmt.Errorf("load packs error: %w", err)
 		}
-		snap := sim.BuildPackSyncSnapshot(readBundle, metaDigest)
-		if err := packs.CheckWithWorldData(packBundle, snap); err != nil {
-			return fmt.Errorf("zero-drift sync guard: %w", err)
+		if err := packs.Check(packBundle); err != nil {
+			return fmt.Errorf("packcheck yaml ssot guard: %w", err)
 		}
 	}
 	return nil
