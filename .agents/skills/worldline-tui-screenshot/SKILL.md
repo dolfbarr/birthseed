@@ -1,11 +1,11 @@
 ---
 name: worldline-tui-screenshot
 description: >-
-  Captures real-app PNG screenshots of the Worldline Bubble Tea TUI across locales (en/ru)
+  Captures real-app PNG screenshots of the Birthseed Bubble Tea TUI across locales (en/ru)
   and terminal viewports (120x36, 100x30, 80x24) and visually inspects every image before UI sign-off.
 ---
 
-# Worldline TUI Visual Screenshot & Inspection QA
+# Birthseed TUI Visual Screenshot & Inspection QA
 
 Use this skill on every TUI iteration (Commits 8, 9, 12, 13, 14) and whenever changing terminal layouts, styles, sparklines, modals, or Russian copy.
 

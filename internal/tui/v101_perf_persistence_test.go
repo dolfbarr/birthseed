@@ -14,14 +14,13 @@ import (
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
-	"birthseed/internal/storage"
 )
 
 func TestSnapshotCacheBoundedEvictionAndNearestLookup(t *testing.T) {
 	t.Parallel()
 
 	cache := newSnapshotCache(1024)
-	gzSmall, err := storage.CompressGzip([]byte(`{"tick":3,"val":1}`))
+	gzSmall, err := sim.CompressSnapshot([]byte(`{"tick":3,"val":1}`))
 	if err != nil {
 		t.Fatalf("CompressGzip: %v", err)
 	}
@@ -49,9 +48,9 @@ func TestModelSQLitePersistenceAndStoredDiffFallback(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	store, err := storage.OpenTimelineStore(ctx, t.TempDir())
+	store, err := sim.OpenTimelineArchive(ctx, t.TempDir())
 	if err != nil {
-		t.Fatalf("OpenTimelineStore: %v", err)
+		t.Fatalf("OpenTimelineArchive: %v", err)
 	}
 	defer func() { _ = store.Close() }()
 
@@ -179,9 +178,9 @@ func TestV101ViewCacheInvalidatesOnDirectStateEdits(t *testing.T) {
 
 func TestV101ThreeGenerationSQLiteRAMSoakAndArchive(t *testing.T) {
 	ctx := context.Background()
-	store, err := storage.OpenTimelineStore(ctx, t.TempDir())
+	store, err := sim.OpenTimelineArchive(ctx, t.TempDir())
 	if err != nil {
-		t.Fatalf("OpenTimelineStore: %v", err)
+		t.Fatalf("OpenTimelineArchive: %v", err)
 	}
 	defer func() { _ = store.Close() }()
 

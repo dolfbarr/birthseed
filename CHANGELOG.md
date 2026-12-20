@@ -6,8 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-20
+
+### Added
+- **Pinned Development Toolchain & Binary Build Metadata (`mise.toml`, `tools.mod`, `cmd/birthseed`)**: Pinned Go `1.27.5`, `golangci-lint v2.16.0`, `gofumpt v0.12.0`, and `govulncheck v1.11.0`, and embedded Git commit SHA and UTC build date metadata into `--version` release binaries.
+- **Fast Verification Loop (`make test-fast`, `-short` gates)**: Added `testing.Short()` gates to heavy Monte Carlo, calibration, playthrough, and soak suites so inner-loop test runs finish under 30 seconds.
+- **Deterministic TUI ANSI Golden Frames (`testdata/tui_golden/`)**: Added 12 normalized ANSI/text golden frames and `TestTUIGoldenFrames` covering English/Russian layouts across `120x36` and `80x24` terminals.
+- **Simulation Timeline Facade & Strict DAG Enforcement (`internal/sim`, `.golangci.yml`)**: Introduced `sim.TimelineArchive` to decouple `internal/tui` and `cmd/*` from `internal/storage`, tightened `depguard` across `systems`, `packs`, `domain/modern`, `tui`, and `cmd`, and added `TestTUIDomainModernImportRatchet` capping Wave 1 UI domain coupling at the existing 24 files.
+- **Design Documentation Index (`docs/design/INDEX.md`)**: Cataloged all specifications and architectural audits under `docs/design/`.
+
 ### Changed
-- **Promo Portal Screenshots**: Replaced the 8 showcase images in [site/assets/shots/](site/assets/shots/) with fresh `v1.0.6` captures of the real TUI rendered without the synthetic window title bar, traffic-light dots, or internal shot labels; `tools/tuishot` gains a `--no-chrome` flag for frameless PNG output.
+- **Single-Pass `make check` & Hardened Supply Chain (`Makefile`, `scripts/check_coverage.sh`, `.github/workflows/`)**: Unified `make check` into a single atomic coverage pass reading centralized thresholds from `scripts/coverage_thresholds.json`, deduplicated CI soak/build jobs, switched releases to single `ubuntu-latest` cross-compilation + native 3-OS smoke checks with explicit job timeouts and immutable asset uploads, and added CycloneDX SBOM, keyless Sigstore Cosign signing, and GitHub build provenance attestations.
+- **Promo Portal Screenshots (`site/assets/shots/`, `tools/tuishot`)**: Regenerated showcase PNGs without synthetic window chrome (`--no-chrome`), parallelized `tuishot` captures via bounded workers + `--limit`, and bumped `SimVersion` to `"1.0.7"`.
+
+### Removed
+- **Tracked Generated Screenshot Bloat**: Removed 375 generated PNGs under `docs/playthroughs/screenshots/` from Git tracking (retained on-demand via `make shots` and CI workflow artifacts).
 
 ## [1.0.6] - 2026-12-14
 

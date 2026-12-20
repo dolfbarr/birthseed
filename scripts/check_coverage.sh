@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+THRESHOLDS_FILE="$SCRIPT_DIR/coverage_thresholds.json"
+
 MODE="single"
 if [ "${1:-}" = "--merge" ]; then
   MODE="merge"
@@ -18,14 +21,16 @@ else
   go test -race -timeout=20m -covermode=atomic -coverprofile="$COVER_FILE" ./...
 fi
 
-python3 - "$MODE" "$COVER_FILE" "${SHARD_FILES[@]}" <<'PY'
+python3 - "$MODE" "$COVER_FILE" "$THRESHOLDS_FILE" "${SHARD_FILES[@]}" <<'PY'
+import json
 import re
 import subprocess
 import sys
 
 mode = sys.argv[1]
 cover_file = sys.argv[2]
-shard_files = sys.argv[3:]
+thresholds_file = sys.argv[3]
+shard_files = sys.argv[4:]
 
 if mode == "merge":
     merged_mode = "atomic"
@@ -91,18 +96,18 @@ if missing_pkgs:
     )
     sys.exit(1)
 
+with open(thresholds_file, "r", encoding="utf-8") as tfh:
+    thresholds_cfg = json.load(tfh)
+
+
 def threshold_for(pkg: str) -> float:
-    if pkg == "birthseed/internal/kernel":
-        return 90.0
-    if pkg == "birthseed/internal/config":
-        return 85.0
-    if pkg.startswith("birthseed/internal/tui"):
-        return 75.0
-    if pkg.startswith("birthseed/cmd/"):
-        return 70.0
-    if pkg.startswith("birthseed/tools/"):
-        return 60.0
-    return 85.0
+    exact = thresholds_cfg.get("exact", {})
+    if pkg in exact:
+        return float(exact[pkg])
+    for rule in thresholds_cfg.get("prefixes", []):
+        if pkg.startswith(rule["prefix"]):
+            return float(rule["min"])
+    return float(thresholds_cfg.get("default", 85.0))
 
 failed = False
 print(f"{'PACKAGE':<45} {'COV':>7} {'MIN':>7}  STATUS")

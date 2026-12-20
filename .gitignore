@@ -29,3 +29,10 @@ coverage.html
 # Scratch / temporary captures
 /tmp/
 *.tmp
+
+# Local AI / graph tooling caches & generated visual captures
+/graphify-out/
+/skills/
+.graphifyignore
+docs/playthroughs/screenshots/*.png
+docs/playthroughs/screenshots/*.svg

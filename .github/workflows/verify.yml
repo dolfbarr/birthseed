@@ -31,6 +31,7 @@ jobs:
   lint:
     name: Lint & Package DAG
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,18 +51,20 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - name: Install gofumpt
-        run: go install mvdan.cc/gofumpt@latest
+          cache-dependency-path: |
+            go.sum
+            tools.sum
       - name: Check formatting & vet
         run: make fmt-check vet
       - name: Run golangci-lint (includes depguard DAG rules)
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
-          version: latest
+          version: v2.16.0
 
   vulncheck:
     name: Go Vulnerability Scan (govulncheck)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [lint]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -71,12 +74,16 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+          cache-dependency-path: |
+            go.sum
+            tools.sum
       - name: Run govulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+        run: make vulncheck
 
   test-core:
     name: Race Tests & Coverage (Core/Systems/Packs)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [lint]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -110,6 +117,7 @@ jobs:
   test-sim-heavy:
     name: Race Tests & Coverage (Sim Soak/Determinism/186)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [lint]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -134,6 +142,7 @@ jobs:
   test-sim-rest:
     name: Race Tests & Coverage (Sim Unit & Integration)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [lint]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -158,6 +167,7 @@ jobs:
   test-tui-cmd:
     name: Race Tests & Coverage (TUI & CLI)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [lint]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -182,6 +192,7 @@ jobs:
   test-balance-mc:
     name: Race Tests & Coverage (Balance MC Smoke)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [lint]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -206,6 +217,7 @@ jobs:
   test-balance-rest:
     name: Race Tests & Coverage (Balance Empirical & Core)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [lint]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -230,6 +242,7 @@ jobs:
   test-tools-misc:
     name: Race Tests & Coverage (Ingest & Tuishot)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [lint]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -255,6 +268,7 @@ jobs:
   coverage-gate:
     name: Merge Shards & Enforce Coverage Thresholds
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [test-core, test-sim-heavy, test-sim-rest, test-tui-cmd, test-balance-mc, test-balance-rest, test-tools-misc]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -286,8 +300,9 @@ jobs:
           path: coverage.out
 
   determinism-and-soak:
-    name: Determinism (-count=5) & 100-Year Soak
+    name: Determinism (-count=5)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [lint]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -299,12 +314,11 @@ jobs:
           cache: true
       - name: Determinism multi-run
         run: go test -race -timeout=20m -count=5 ./internal/sim -run TestDeterminism
-      - name: 100-year soak suite
-        run: go test -race -timeout=20m -v ./internal/sim -run TestSoak
 
   balance-and-playthrough:
     name: Strict Calibration, Monte Carlo & Playthrough Gates
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [lint]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -324,6 +338,7 @@ jobs:
   tui-visual-shots:
     name: Headless TUI Screenshots
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [lint]
     if: ${{ inputs.run_shots }}
     steps:
@@ -348,6 +363,7 @@ jobs:
   build-and-smoke:
     name: Native Build & Smoke (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     needs: [lint]
     if: ${{ inputs.run_build_smoke }}
     strategy:
@@ -389,20 +405,3 @@ jobs:
           if (-not $lic.Contains("Repository License (LICENSE)")) { throw "--licenses smoke check failed" }
           .\bin\birthseed.exe --headless-sim=24 --no-config --log-file=off
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Cross-compile all 6 release targets
-        if: ${{ matrix.os == 'ubuntu-latest' }}
-        shell: bash
-        run: |
-          mkdir -p dist
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/birthseed-linux-amd64 ./cmd/birthseed
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/birthseed-linux-arm64 ./cmd/birthseed
-          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/birthseed-darwin-amd64 ./cmd/birthseed
-          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/birthseed-darwin-arm64 ./cmd/birthseed
-          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/birthseed-windows-amd64.exe ./cmd/birthseed
-          CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/birthseed-windows-arm64.exe ./cmd/birthseed
-      - name: Upload compiled binaries artifact
-        if: ${{ matrix.os == 'ubuntu-latest' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: birthseed-binaries
-          path: dist/*

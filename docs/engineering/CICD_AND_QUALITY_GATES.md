@@ -2,55 +2,56 @@
 
 ## 1. Local Quality Gate (`make check`)
 
-Every commit and PR must pass `make check`, which executes in strict order:
+Every commit and PR must pass `make check`, which executes in a clean single pass:
 
-1. **Formatting (`make fmt-check`)**: `gofumpt -l .` must output zero files.
+1. **Formatting (`make fmt-check`)**: `go tool -modfile=tools.mod gofumpt -l .` must output zero files.
 2. **Vet & Linter (`make lint`)**:
    - `go vet ./...`
-   - `golangci-lint run ./...` using `.golangci.yml`, including **`depguard`** rules that reject any import violating the Acyclic Package DAG.
-3. **Race Tests (`make test`)**: `go test -race ./...`.
-4. **Determinism Multi-Run (`make determinism`)**: `go test -race -count=5 ./internal/sim -run TestDeterminism` (when `internal/sim` exists).
-5. **Per-Package Coverage Gate (`make cover`)**: Runs `scripts/check_coverage.sh` over `go test -coverprofile=coverage.out ./...`.
+   - `golangci-lint run ./...` (`v2.16.0` via `mise.toml`) using `.golangci.yml`, including **`depguard`** rules that reject any import violating the Acyclic Package DAG.
+3. **Determinism Multi-Run (`make determinism`)**: `go test -race -count=5 ./internal/sim -run TestDeterminism`.
+4. **Single-Pass Race & Per-Package Coverage Gate (`make cover`)**: Runs `go test -race -covermode=atomic -coverprofile=coverage.out ./...` once via `scripts/check_coverage.sh` against centralized floors in `scripts/coverage_thresholds.json`.
+5. **Fast Inner Loop (`make test-fast`) & Security (`make vulncheck`)**: `go test -short ./...` skips heavy MC/calibration/capture tests (<30s); `go tool -modfile=tools.mod govulncheck ./...` checks Go advisories.
 
 ## 2. Per-Iteration Statement Coverage Thresholds
 
-Enforced on **every iteration** via `scripts/check_coverage.sh` (only packages present in the repo are evaluated, failing immediately if any existing package drops below its floor):
+Enforced on **every iteration** via `scripts/check_coverage.sh` and `scripts/coverage_thresholds.json` (failing immediately if any package drops below its floor):
 
 | Package Scope | Minimum Coverage |
 | :--- | :--- |
-| `worldline/internal/kernel` | **90.0%** |
-| `worldline/internal/config` | **85.0%** |
-| `worldline/internal/i18n` | **85.0%** |
-| `worldline/internal/chronicle` | **85.0%** |
-| `worldline/internal/domain/modern` | **85.0%** |
-| `worldline/internal/statsdb` | **85.0%** |
-| `worldline/internal/storage` | **85.0%** |
-| `worldline/packs` | **85.0%** |
-| `worldline/internal/systems/...` | **85.0%** |
-| `worldline/internal/sim` | **85.0%** |
-| `worldline/internal/tui` | **75.0%** |
-| `worldline/cmd/worldline` | **70.0%** |
-| `worldline/tools/...` | **60.0%** |
+| `birthseed/internal/kernel` | **90.0%** |
+| `birthseed/internal/config` | **85.0%** |
+| `birthseed/internal/i18n` | **85.0%** |
+| `birthseed/internal/chronicle` | **85.0%** |
+| `birthseed/internal/domain/modern` | **85.0%** |
+| `birthseed/internal/statsdb` | **85.0%** |
+| `birthseed/internal/storage` | **85.0%** |
+| `birthseed/packs` | **85.0%** |
+| `birthseed/internal/systems/...` | **85.0%** |
+| `birthseed/internal/sim` | **85.0%** |
+| `birthseed/internal/tui` | **75.0%** |
+| `birthseed/cmd/birthseed` | **70.0%** |
+| `birthseed/tools/...` | **60.0%** |
 
 ## 3. Build, Soak, Scale, Playthrough & Visual Gates
 
 - **Binary Build Gate (`make build` / `make build-all`)**:
-  - `make build`: compiles a static `CGO_ENABLED=0` native binary (`bin/worldline`) using `-trimpath -ldflags="-s -w"`, with version metadata sourced from `sim.SimVersion`.
-  - `make build-all`: cross-compiles release binaries into `dist/` for `linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64`, and `windows/amd64`.
-  - `make run`: compiles `bin/worldline` and launches the interactive TUI.
+  - `make build`: compiles a static `CGO_ENABLED=0` native binary (`bin/birthseed`) using `-trimpath -ldflags="-s -w -X main.buildCommit=... -X main.buildDate=..."`, with version metadata sourced from `sim.SimVersion`.
+  - `make build-all`: cross-compiles release binaries into `dist/` for `linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64`, `windows/amd64`, and `windows/arm64`.
+  - `make run`: compiles and runs `./cmd/birthseed` interactive TUI.
 - **Soak Gate (`make soak`)**: `TestSoak100Years` and `TestSoakActiveBot100Years` (10 seeds x 1,200 ticks, zero panics, zero NaNs/Infs, strict `VerifyConservation()`, forced hyperinflation redenomination).
 - **Scale Benchmark (`make bench`)**: `BenchmarkScale100RegionsWithSQLite` targeting `< 10ms/tick` with 100 regions, 1,000 actors, 10,000 active modifiers, batched SQLite writes, and async keyframes.
 - **Empirical Calibration & Balance Gates (`make calibrate-ci`, `make balance-strict`)**: 10,000-seed Monte Carlo demographic/economic calibration checks (`tools/balance -calibrate-ci`, `13` empirical population moments), 7-macro-region & `BaseFX > 10,000` stratification, 5-preset Autopilot MC (incl. `underworld`), and strict ceiling verification.
 - **Offline Data ETL Gate (`make ingest`)**: Builds and verifies `worlddata.sqlite` Schema v3 against pack data (`tools/ingest --verify --strict-sync`).
-- **Playthrough Gate (`make playthrough`)**: Scripted 12-scenario multi-year QA suite (covering Core-6, Full-Earth integration, Age 0-to-25 Lifecycle + Succession, Pensions/Bucket List, Bankruptcy/Mental Health, RICO/WITSEC/Civil Isolation, Politics/Disasters, HCMC `BaseFX > 10,000` M&A/IPO, and 3-Gen Dynasty) outputting telemetry under `docs/playthroughs/`.
-- **Visual TUI Screenshot Gate (`make shots`)**: Headless `tools/tuishot` generates 361 real-app PNGs across `en`/`ru` and `120x36`/`100x30`/`80x24`; every new/modified PNG is visually inspected before closing any UI PR.
+- **Playthrough Gate (`make playthrough`)**: Scripted 12-scenario multi-year QA suite outputting telemetry under `docs/playthroughs/`.
+- **Visual TUI Regression & Capture Gates (`TestTUIGoldenFrames`, `make shots`)**: Fast deterministic ANSI golden frame diffs run in `internal/tui` (`testdata/tui_golden/*.ansi`); `make shots` runs headless `tools/tuishot` to generate real-app PNG captures into gitignored `docs/playthroughs/screenshots/` (uploaded as CI workflow artifacts).
 
-## 4. GitHub Actions CI (`.github/workflows/ci.yml`)
+## 4. GitHub Actions CI & Release Supply Chain (`.github/workflows/verify.yml`, `.github/workflows/release.yml`)
 
-Stages with explicit `needs:` dependencies (nothing built twice):
-- `lint` (`gofumpt`, `go vet`, `golangci-lint` + `depguard`)
-- `test-and-coverage` (`go test -race`, `packcheck`, `scripts/check_coverage.sh`)
-- `determinism-and-soak` (`-count=5` determinism, 100-year soak)
-- `tui-visual-shots` (generates headless TUI PNG artifacts on UI changes and uploads via `actions/upload-artifact`)
-- `build-binaries` (`needs: [test-and-coverage]`; builds native `bin/worldline`, runs `--version` and `--headless-sim=24` smoke tests, runs `make build-all` for 5 OS/arch targets, and uploads `worldline-binaries` via `actions/upload-artifact`)
-- `balance-and-playthrough` (`needs: [test-and-coverage]`; runs `make calibrate-ci`, `make balance-strict`, and `make playthrough`)
+Stages with explicit `needs:` dependencies and job timeouts (`timeout-minutes`):
+- `lint` (`gofumpt`, `go vet`, pinned `golangci-lint v2.16.0` + `depguard`)
+- `vulncheck` (`go tool -modfile=tools.mod govulncheck ./...`)
+- Sharded race & coverage matrix + `coverage-gate` (merges coverage shards and enforces `scripts/coverage_thresholds.json`)
+- `determinism-and-soak` (`-count=5` determinism; soak runs once in `test-sim-heavy`)
+- `tui-visual-shots` (generates headless TUI PNG artifacts and uploads via `actions/upload-artifact`)
+- `build-and-smoke` (3-OS native smoke checks for `--version`, `--licenses`, and `--headless-sim=24`)
+- `release.yml`: `build-all` cross-compiles all 6 platform archives once on `ubuntu-latest`, `smoke` validates native execution on Linux/macOS/Windows, and `publish-release` generates CycloneDX SBOM, signs `SHA256SUMS.txt` keyless with Cosign, attaches `actions/attest-build-provenance`, and publishes immutable release assets (`overwrite_files: false`).

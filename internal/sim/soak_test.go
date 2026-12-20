@@ -17,6 +17,9 @@ import (
 // verifying zero panics, zero NaNs/Infs, strict VerifyConservation() on every tick,
 // endogenous firm survival (>= 48 alive firms), bounded macro variables, and positive market prices.
 func TestSoak100Years(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping 100-year soak suite in -short mode")
+	}
 	t.Parallel()
 
 	for seed := uint64(1); seed <= 10; seed++ {
@@ -143,6 +146,9 @@ func TestForcedHyperinflationRedenomination(t *testing.T) {
 // active deterministic player bot exercising jobs, mortgages, defaults, Auto-FX equities, sovereign bonds,
 // items, opportunities, relocations, and interrupts, verifying conservation, stability, and zero unresolved en/ru TextRefs.
 func TestSoakActiveBot100Years(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping 100-year active-bot soak suite in -short mode")
+	}
 	t.Parallel()
 
 	for seed := uint64(1); seed <= 10; seed++ {

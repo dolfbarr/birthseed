@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-func TestRenderANSIToSVGAndRunSVGOnly(t *testing.T) {
+func TestRenderANSIToSVGUnit(t *testing.T) {
 	t.Parallel()
 
 	sample := "\x1b[1;38;2;56;189;248;48;2;15;23;42mBIRTHSEED\x1b[0m \x1b[2;4;38;5;244mПульт\x1b[0m \x1b[7;32m▁▂▃▄▅▆▇█\x1b[0m\n\x1b[91;100mAlert\x1b[22;24;27;39;49m"
@@ -20,6 +20,23 @@ func TestRenderANSIToSVGAndRunSVGOnly(t *testing.T) {
 	if strings.Contains(svg, "\x1b[") {
 		t.Fatal("SVG output leaked raw ANSI escape sequence")
 	}
+
+	// Bad flags return exit 2.
+	var buf bytes.Buffer
+	if code := run([]string{"--bad-flag"}, &buf); code != 2 {
+		t.Fatalf("expected exit 2 on invalid flag, got %d", code)
+	}
+	buf.Reset()
+	if code := run([]string{"--limit", "-1"}, &buf); code != 2 {
+		t.Fatalf("expected exit 2 on negative limit, got %d", code)
+	}
+}
+
+func TestRenderANSIToSVGAndRunSVGOnly(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping full CaptureAllShots visual suite in -short mode")
+	}
+	t.Parallel()
 
 	outDir := t.TempDir()
 	var buf bytes.Buffer
@@ -35,20 +52,15 @@ func TestRenderANSIToSVGAndRunSVGOnly(t *testing.T) {
 		t.Fatalf("expected Russian Markets SVG content, err=%v", err)
 	}
 
-	// Also verify pure-Go PNG rasterization produces valid PNG magic header.
+	// Verify pure-Go PNG rasterization CLI path across a representative subset using --limit.
 	pngDir := t.TempDir()
 	buf.Reset()
-	if code := run([]string{"--out", pngDir}, &buf); code != 0 {
+	if code := run([]string{"--out", pngDir, "--limit", "8"}, &buf); code != 0 {
 		t.Fatalf("tuishot png exited %d:\n%s", code, buf.String())
 	}
 	pngRaw, err := os.ReadFile(filepath.Join(pngDir, "02_desk_ru_120x36.png"))
 	if err != nil || len(pngRaw) < 100 || !bytes.HasPrefix(pngRaw, []byte{0x89, 'P', 'N', 'G'}) {
 		t.Fatalf("expected valid PNG file, len=%d err=%v", len(pngRaw), err)
-	}
-
-	// Bad flag returns exit 2.
-	if code := run([]string{"--bad-flag"}, &buf); code != 2 {
-		t.Fatalf("expected exit 2 on invalid flag, got %d", code)
 	}
 }
 

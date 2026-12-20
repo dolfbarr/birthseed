@@ -9,6 +9,9 @@ import (
 )
 
 func TestPlaythroughAllScenariosPassAndWriteMarkdown(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping full 12-scenario playthrough suite in -short mode")
+	}
 	t.Parallel()
 
 	outFile := filepath.Join(t.TempDir(), "report.md")

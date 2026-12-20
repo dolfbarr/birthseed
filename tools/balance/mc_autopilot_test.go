@@ -10,6 +10,9 @@ import (
 )
 
 func TestAutopilotMonteCarloSmokeAndStrictEvaluation(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping autopilot Monte Carlo smoke in -short mode")
+	}
 	t.Parallel()
 
 	sum := RunAutopilotMonteCarlo(MonteCarloConfig{Seeds: 2, Workers: 2})
