@@ -21,10 +21,10 @@ type planModalEntry struct {
 // OpenPlansModal opens the Surface 3 modal for recurring cancellable plans and insurance policies (RTM #64).
 func (m *Model) OpenPlansModal() {
 	m.pauseForModal()
-	m.ShowPlansModal = true
+	m.openModal("plans")
 	m.PlansModalNotice = ""
-	if m.Engine != nil {
-		entries := plansModalEntries(m.Engine.QuerySubscriptions(m.Lang))
+	if m.client() != nil {
+		entries := plansModalEntries(m.client().QuerySubscriptions(m.Lang))
 		m.PlansCursor = clampInt(m.PlansCursor, 0, maxInt(len(entries)-1, 0))
 	}
 }
@@ -46,7 +46,7 @@ func plansModalEntries(sv sim.SubscriptionsView) []planModalEntry {
 }
 
 func (m *Model) handlePlansModalKey(key string) (tea.Model, tea.Cmd) {
-	sv := m.Engine.QuerySubscriptions(m.Lang)
+	sv := m.client().QuerySubscriptions(m.Lang)
 	entries := plansModalEntries(sv)
 	ru := m.Lang == "ru"
 
@@ -55,7 +55,7 @@ func (m *Model) handlePlansModalKey(key string) (tea.Model, tea.Cmd) {
 		m.MinimizeActiveModal()
 		return m, nil
 	case "esc":
-		m.ShowPlansModal = false
+		m.popModal("plans")
 		m.PlansModalNotice = ""
 		return m, m.maybeResumeAutoPlay()
 	case "up":
@@ -94,7 +94,7 @@ func (m *Model) handlePlansModalKey(key string) (tea.Model, tea.Cmd) {
 		if sel.isActive {
 			raw, _ := sim.MarshalPayload(sim.CancelSubscriptionPayload{ItemID: sel.active.EntityID})
 			env := kernel.CommandEnvelope{Type: sim.CmdCancelSubscription, Payload: raw}
-			m.ShowPlansModal = false
+			m.popModal("plans")
 			m.PlansModalNotice = ""
 			return m, m.queuePreview(env)
 		}
@@ -117,7 +117,7 @@ func (m *Model) handlePlansModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		raw, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: cat.DefID})
 		env := kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: raw}
-		m.ShowPlansModal = false
+		m.popModal("plans")
 		m.PlansModalNotice = ""
 		return m, m.queuePreview(env)
 	default:
@@ -131,7 +131,7 @@ func (m *Model) RenderPlansModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 96
-	sv := m.Engine.QuerySubscriptions(m.Lang)
+	sv := m.client().QuerySubscriptions(m.Lang)
 	entries := plansModalEntries(sv)
 	m.PlansCursor = clampInt(m.PlansCursor, 0, maxInt(len(entries)-1, 0))
 

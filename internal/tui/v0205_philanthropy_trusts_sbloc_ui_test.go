@@ -99,13 +99,13 @@ func TestV0205CreditSBLOCEstateTrustsAndPrivateMarketsUI(t *testing.T) {
 			// 1. Credit Modal SBLOC meter + bounds.
 			m.OpenCreditModal()
 			assertV0205FrameBoundsAndRU(t, lang, "CreditModal", m.View(), vp[0], vp[1])
-			m.ShowCreditModal = false
+			m.CloseModal("credit")
 
 			// 2. Estate Modal 10-row layout + bounds.
 			m.OpenEstateModal()
 			m.EstateModalCursor = 9
 			assertV0205FrameBoundsAndRU(t, lang, "EstateModalRow9", m.View(), vp[0], vp[1])
-			m.ShowEstateModal = false
+			m.CloseModal("estate")
 
 			// 3. Pro Markets Private Markets + Easy Markets Portfolio + Drawer.
 			m.ActiveTab = TabMarkets
@@ -164,11 +164,11 @@ func TestV0205CreditSBLOCEstateTrustsAndPrivateMarketsUI(t *testing.T) {
 		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRight})
 		savedCauseIdx := m.EstateCharityCauseIdx
 		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyTab}) // Minimize
-		if m.ShowEstateModal || len(m.MinimizedModals) == 0 {
+		if m.HasModal("estate") || len(m.MinimizedModals) == 0 {
 			t.Fatalf("[%s] expected EstateModal minimized on Tab", lang)
 		}
 		m.ReopenMinimizedModal(0)
-		if !m.ShowEstateModal || m.EstateModalCursor != 8 || m.EstateChildTrustIdx != savedTrustIdx || m.EstateCharityCauseIdx != savedCauseIdx {
+		if !m.HasModal("estate") || m.EstateModalCursor != 8 || m.EstateChildTrustIdx != savedTrustIdx || m.EstateCharityCauseIdx != savedCauseIdx {
 			t.Fatalf("[%s] minimized EstateModal state not restored accurately", lang)
 		}
 

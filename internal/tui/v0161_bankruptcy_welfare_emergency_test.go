@@ -97,7 +97,7 @@ func TestV0161TUIEmergencyHousingWelfareAndBankruptcyModals(t *testing.T) {
 			}
 			m.ActivePreview = nil
 			m.PendingCmd = nil
-			m.ShowHousingModal = false
+			m.CloseModal("housing")
 
 			// Credit modal: [B] File Bankruptcy button + Cyrillic parity ('и').
 			m.OpenCreditModal()
@@ -111,7 +111,7 @@ func TestV0161TUIEmergencyHousingWelfareAndBankruptcyModals(t *testing.T) {
 			}
 			m.ActivePreview = nil
 			m.PendingCmd = nil
-			m.ShowCreditModal = false
+			m.CloseModal("credit")
 		}
 	}
 

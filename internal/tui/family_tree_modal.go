@@ -14,14 +14,14 @@ func (m *Model) OpenFamilyTreeModal(returnToEnd bool) {
 	if !returnToEnd {
 		m.pauseForModal()
 	}
-	m.ShowFamilyTreeModal = true
+	m.openModal("family_tree")
 	m.FamilyTreeReturnToEnd = returnToEnd
 	m.FamilyTreeCursor = 0
 	m.setPaneOffset("family_tree_body", 0)
 }
 
 func (m *Model) handleFamilyTreeModalKey(key string) (tea.Model, tea.Cmd) {
-	ft := m.Engine.QueryFamilyTree(m.Lang)
+	ft := m.client().QueryFamilyTree(m.Lang)
 	maxIdx := len(ft.Nodes) - 1
 	if m.FamilyTreeTab == 1 {
 		maxIdx = len(ft.Ancestors) - 1
@@ -33,16 +33,16 @@ func (m *Model) handleFamilyTreeModalKey(key string) (tea.Model, tea.Cmd) {
 
 	switch key {
 	case "esc", "y":
-		m.ShowFamilyTreeModal = false
+		m.popModal("family_tree")
 		retEnd := m.FamilyTreeReturnToEnd
 		m.FamilyTreeReturnToEnd = false
 		if retEnd {
-			m.ShowEndScreen = true
+			m.openModal("end_screen")
 			return m, nil
 		}
 		return m, m.maybeResumeAutoPlay()
 	case "tab":
-		if !m.FamilyTreeReturnToEnd && !m.ShowEndScreen {
+		if !m.FamilyTreeReturnToEnd && !m.HasModal("end_screen") {
 			m.MinimizeActiveModal()
 		}
 		return m, nil
@@ -78,15 +78,15 @@ func (m *Model) handleFamilyTreeModalKey(key string) (tea.Model, tea.Cmd) {
 		m.setPaneOffset("family_tree_body", m.paneOffset("family_tree_body")+5)
 		return m, nil
 	case "enter":
-		if m.FamilyTreeTab == 0 && !m.ShowEndScreen && !m.FamilyTreeReturnToEnd &&
+		if m.FamilyTreeTab == 0 && !m.HasModal("end_screen") && !m.FamilyTreeReturnToEnd &&
 			m.FamilyTreeCursor >= 0 && m.FamilyTreeCursor < len(ft.Nodes) {
 			sel := ft.Nodes[m.FamilyTreeCursor]
 			if sel.IsActiveActor {
-				m.ShowFamilyTreeModal = false
+				m.popModal("family_tree")
 				m.ActiveTab = TabDesk
 				return m, m.maybeResumeAutoPlay()
 			}
-			soc := m.Engine.QuerySocial(m.Lang)
+			soc := m.client().QuerySocial(m.Lang)
 			foundIdx := -1
 			for i, c := range soc.Contacts {
 				if c.PersonID == sel.PersonID {
@@ -111,7 +111,7 @@ func (m *Model) handleFamilyTreeModalKey(key string) (tea.Model, tea.Cmd) {
 				}
 			}
 			if foundIdx >= 0 {
-				m.ShowFamilyTreeModal = false
+				m.popModal("family_tree")
 				m.ActiveTab = TabSocial
 				m.WorldSubTab = worldSubPeople
 				m.SocialCursor = foundIdx
@@ -128,7 +128,7 @@ func (m *Model) handleFamilyTreeModalKey(key string) (tea.Model, tea.Cmd) {
 func (m *Model) RenderFamilyTreeModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	ft := m.Engine.QueryFamilyTree(m.Lang)
+	ft := m.client().QueryFamilyTree(m.Lang)
 
 	compact := height <= 25 || width < 96
 	boxW := minInt(width-4, 96)
@@ -146,7 +146,7 @@ func (m *Model) RenderFamilyTreeModal(width, height int) string {
 	var hits []hitSpec
 
 	title := pickLang(ru, "Family Tree & Dynasty Lineage", "Семейное древо и хроника династии")
-	canMinimize := !m.FamilyTreeReturnToEnd && !m.ShowEndScreen
+	canMinimize := !m.FamilyTreeReturnToEnd && !m.HasModal("end_screen")
 	var lines []string
 	if canMinimize {
 		minBtn := m.tr("ui.dock.minimize_btn")
@@ -281,7 +281,7 @@ func (m *Model) RenderFamilyTreeModal(width, height int) string {
 						LineIdx: ly, X1: 0, X2: maxInt(w-1, 0),
 						Target: func(mod *Model) tea.Cmd {
 							mod.FamilyTreeCursor = idxCopy
-							if !mod.ShowEndScreen && !mod.FamilyTreeReturnToEnd {
+							if !mod.HasModal("end_screen") && !mod.FamilyTreeReturnToEnd {
 								_, cmd := mod.handleFamilyTreeModalKey("enter")
 								return cmd
 							}
@@ -382,7 +382,7 @@ func (m *Model) RenderFamilyTreeModal(width, height int) string {
 
 	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 	footRelY := len(lines)
-	if m.FamilyTreeTab == 0 && !m.ShowEndScreen && !m.FamilyTreeReturnToEnd {
+	if m.FamilyTreeTab == 0 && !m.HasModal("end_screen") && !m.FamilyTreeReturnToEnd {
 		inspectBtn := pickLang(ru, "[Enter: Inspect]", "[Enter: Контакт]")
 		rightBtns := inspectBtn + " " + closeBtn
 		footLeft := pickLang(ru, "1/2 Tab · Up/Down Move · L Lang", "1/2 Вкладка · Вверх/Вниз · L Язык")

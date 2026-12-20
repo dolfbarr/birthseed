@@ -10,7 +10,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/config"
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 )
@@ -378,7 +377,7 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 					mode = pickLang(ru, "Eviction", "Выселение")
 				case prop.OccupiedByBizName != "":
 					mode = fmt.Sprintf("%s (%s)", pickLang(ru, "CRE Biz", "Под бизнес"), prop.OccupiedByBizName)
-				case prop.UseMode == modern.PropUseVacation:
+				case prop.UseMode == sim.PropUseVacation:
 					if prop.ManagedByAgency {
 						mode = pickLang(ru, "Short-Stay", "Посуточная")
 					} else {
@@ -929,10 +928,7 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 				}
 				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s %.1f%% · %s", bd.CountryName, coupon*100, m.formatMoney(val, bd.Currency)), w, m.Theme.Badge, m.Theme.Value)...)
 			}
-			var nowTick kernel.Tick
-			if m.Engine != nil && m.Engine.State != nil {
-				nowTick = m.Engine.State.Clock.Tick
-			}
+			nowTick := m.stateSummary().Tick
 			for _, dep := range mkts.Deposits {
 				if dep.Principal <= 0 {
 					continue
@@ -942,7 +938,7 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 				if dep.MaturityTick > nowTick {
 					rem = sim.FormatHumanDuration(int(dep.MaturityTick-nowTick), m.Lang)
 				}
-				cdName := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.cd.name", map[string]kernel.ParamValue{
+				cdName := m.client().RenderTextRef(m.Lang, kernel.NewTextRef("modern.cd.name", map[string]kernel.ParamValue{
 					"Tenor":   kernel.IntParam(int64(dep.TenorMonths)),
 					"Country": kernel.EntityParam(dep.CountryID),
 				}))
@@ -956,7 +952,7 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 				hasHoldings = true
 				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s · %s %s", lp.FundName, pickLang(ru, "NAV", "Ст-ть"), lp.NAVText), w, m.Theme.Badge, m.Theme.Positive)...)
 			}
-			if ch := m.Engine.QueryCharacter(m.Lang); ch.FoundationActive {
+			if ch := m.client().QueryCharacter(m.Lang); ch.FoundationActive {
 				hasHoldings = true
 				b = append(b, RenderWrappedBullet(bul, fmt.Sprintf("%s: %s (%s)", pickLang(ru, "Foundation", "Личный фонд"), ch.FoundationCorpusText, ch.FoundationFocusLabel), w, m.Theme.Badge, m.Theme.Value)...)
 			}
@@ -1077,10 +1073,7 @@ func convertLocalMinorAmount(amt kernel.Amount, fromCcy, toCcy kernel.ResourceID
 }
 
 func (m *Model) fxRatesMap() map[kernel.ResourceID]float64 {
-	if m.Engine != nil && m.Engine.State != nil {
-		return m.Engine.State.Ledger.FXRates
-	}
-	return nil
+	return m.stateSummary().FXRates
 }
 
 func (m *Model) easyInvestCommand(idx int, mkts sim.MarketsView) (kernel.CommandEnvelope, bool) {
@@ -1133,9 +1126,9 @@ func (m *Model) easyInvestCommandWithBudget(idx int, mkts sim.MarketsView, budge
 			addIf(func(eq sim.EquityRow) bool { return eq.SectorID == "tech" })
 		} else {
 			addIf(func(eq sim.EquityRow) bool {
-				return eq.AssetClass == modern.AssetClassIndexETF && eq.SectorID == "etf_world"
+				return eq.AssetClass == sim.AssetClassIndexETF && eq.SectorID == "etf_world"
 			})
-			addIf(func(eq sim.EquityRow) bool { return eq.AssetClass == modern.AssetClassIndexETF })
+			addIf(func(eq sim.EquityRow) bool { return eq.AssetClass == sim.AssetClassIndexETF })
 		}
 		addIf(func(eq sim.EquityRow) bool { return eq.CountryISO3 == hud.CountryISO3 })
 		addIf(func(eq sim.EquityRow) bool { return hud.CashCurrency != "" && eq.Currency == hud.CashCurrency })
@@ -1216,8 +1209,8 @@ func (m *Model) computeAutoInvestOrderBudget(hud sim.HUDView) (reserve, budgetLo
 	if reserve < minReserve {
 		reserve = minReserve
 	}
-	if m.Engine != nil {
-		netCF = m.Engine.QueryCashflow(m.Lang).NetMonthlySurplus
+	if m.client() != nil {
+		netCF = m.client().QueryCashflow(m.Lang).NetMonthlySurplus
 	}
 	if hud.CashLocal <= reserve {
 		return reserve, 0, netCF
@@ -1237,7 +1230,7 @@ func (m *Model) computeAutoInvestOrderBudget(hud sim.HUDView) (reserve, budgetLo
 }
 
 func (m *Model) runMonthlyAutoInvest() {
-	if m.AutoInvestMode <= 0 || m.Engine == nil || m.Engine.State == nil {
+	if m.AutoInvestMode <= 0 || !m.stateSummary().HasState {
 		return
 	}
 	hud := m.cachedHUD()
@@ -1263,15 +1256,15 @@ func (m *Model) runMonthlyAutoInvest() {
 		idxBudget := budgetLocal - bondBudget
 		if bondBudget >= minOrder {
 			if env, ok := m.easyInvestCommandWithBudget(0, mkts, bondBudget); ok {
-				if _, err := m.Engine.Apply(env); err != nil {
-					m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
+				if _, err := m.client().Apply(env); err != nil {
+					m.StatusMsg = m.client().FormatCommandError(m.Lang, err)
 				}
 			}
 		}
 		if idxBudget >= minOrder {
 			if env, ok := m.easyInvestCommandWithBudget(1, mkts, idxBudget); ok {
-				if _, err := m.Engine.Apply(env); err != nil {
-					m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
+				if _, err := m.client().Apply(env); err != nil {
+					m.StatusMsg = m.client().FormatCommandError(m.Lang, err)
 				}
 			}
 		}
@@ -1281,7 +1274,7 @@ func (m *Model) runMonthlyAutoInvest() {
 	if !ok {
 		return
 	}
-	if _, err := m.Engine.Apply(env); err != nil {
-		m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
+	if _, err := m.client().Apply(env); err != nil {
+		m.StatusMsg = m.client().FormatCommandError(m.Lang, err)
 	}
 }

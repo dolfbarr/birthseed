@@ -31,10 +31,10 @@ func (m *Model) OpenActionsHub() {
 // OpenActionsHubCategory opens the Actions Hub scrolled directly to the requested domain category.
 func (m *Model) OpenActionsHubCategory(catID sim.ActionCategoryID) {
 	m.OpenActionsHub()
-	if m.Engine == nil {
+	if m.client() == nil {
 		return
 	}
-	hub := m.Engine.QueryActionsHub(m.Lang, m.buildActionHubContext())
+	hub := m.client().QueryActionsHub(m.Lang, m.buildActionHubContext())
 	for i, cat := range hub.Categories {
 		if cat.ID == catID {
 			m.HubCategoryIdx = i
@@ -107,7 +107,7 @@ func (m *Model) buildActionHubContext() sim.ActionHubContext {
 			}
 		}
 	}
-	if m.Engine == nil {
+	if m.client() == nil {
 		return ctx
 	}
 
@@ -121,11 +121,8 @@ func (m *Model) buildActionHubContext() sim.ActionHubContext {
 		idx := clampInt(m.BizCursor, 0, len(bizList)-1)
 		ctx.SelectedBusinessID = bizList[idx].BusinessID
 	}
-	if m.Engine.Bundle != nil {
-		secs := m.Engine.Bundle.SectorList()
-		if len(secs) > 0 {
-			ctx.SelectedSectorID = secs[clampInt(m.BizSectorCursor, 0, len(secs)-1)].ID
-		}
+	if secs := m.client().SectorList(); len(secs) > 0 {
+		ctx.SelectedSectorID = secs[clampInt(m.BizSectorCursor, 0, len(secs)-1)].ID
 	}
 	ctx.SelectedArchetype = m.selectedBusinessArchetype()
 	mkts := m.cachedMarkets()
@@ -243,7 +240,7 @@ func (m *Model) handleActionsHubKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.HubSearchMode = false
 		return m, m.closeModal("actions_hub")
 	case tea.KeyF2:
-		m.ShowActionsHub = false
+		m.popModal("actions_hub")
 		m.HubSearchMode = false
 		m.ensureStack().PopByID("actions_hub")
 		m.OpenSettingsModal()
@@ -434,7 +431,7 @@ func (m *Model) executeHubAction(act sim.ActionRowView) tea.Cmd {
 		}
 		return nil
 	}
-	m.ShowActionsHub = false
+	m.popModal("actions_hub")
 	m.HubSearchMode = false
 	m.HubNotice = ""
 	if act.Kind == sim.ActionKindCommand && act.Command != nil {
@@ -505,7 +502,7 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 	case "open_mobility_modal":
 		m.ActiveTab = TabWorld
 		targetISO := ""
-		if w := m.Engine.QueryWorld(m.Lang); m.CityCursor >= 0 && m.CityCursor < len(w.Cities) {
+		if w := m.client().QueryWorld(m.Lang); m.CityCursor >= 0 && m.CityCursor < len(w.Cities) {
 			targetISO = w.Cities[m.CityCursor].CountryISO3
 		}
 		m.OpenMobilityModal(targetISO)
@@ -540,7 +537,7 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 	case "cycle_icon_mode":
 		m.CycleIconMode()
 	case "open_help":
-		m.ShowHelp = true
+		m.openModal("help")
 	case "cycle_focus":
 		m.cycleFocus()
 	case "toggle_play":

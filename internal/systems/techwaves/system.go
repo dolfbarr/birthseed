@@ -86,7 +86,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		// Advance maturity deterministically (~10 years to full maturity with small seed jitter).
 		rng := kernel.SplitRNG(ws.Seed, "techwave", kernel.EntityID(i+1), ws.Clock.Tick) // #nosec G115 -- loop index non-negative
 		step := 0.0085 + rng.Float64()*0.0035
-		w.Maturity = clamp(w.Maturity+step, 0.0, 1.0)
+		w.Maturity = kernel.Clamp(w.Maturity+step, 0.0, 1.0)
 
 		switch {
 		case w.Maturity >= 0.80:
@@ -113,7 +113,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		}
 
 		if w.LongevityUnlock && w.Maturity >= 0.30 {
-			comp.GlobalLongevityYears = clamp(w.Maturity*12.0, 0, 12.0)
+			comp.GlobalLongevityYears = kernel.Clamp(w.Maturity*12.0, 0, 12.0)
 		}
 	}
 
@@ -147,7 +147,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 				continue
 			}
 			if shift := boostBySector[fc.SectorID]; shift > 0 {
-				fc.Productivity = clamp(fc.Productivity+shift*1.5, 0.5, 2.5)
+				fc.Productivity = kernel.Clamp(fc.Productivity+shift*1.5, 0.5, 2.5)
 				_ = kernel.SetComponent(ent, ctx.Components, modern.CompFirm, fc)
 			}
 		}
@@ -165,8 +165,8 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 				continue
 			}
 			if pc.BioAgeOffsetYears > 0 && pc.AgeYears >= 40 {
-				cushion := clamp(pc.BioAgeOffsetYears*0.08, 0.2, 2.0)
-				pEnt.BaseStats["core:stat:health"] = clamp(pEnt.BaseStats["core:stat:health"]+cushion, 0, 100)
+				cushion := kernel.Clamp(pc.BioAgeOffsetYears*0.08, 0.2, 2.0)
+				pEnt.BaseStats["core:stat:health"] = kernel.Clamp(pEnt.BaseStats["core:stat:health"]+cushion, 0, 100)
 			}
 		}
 	}
@@ -190,14 +190,4 @@ func findOrCreatePool(ws *kernel.WorldState, reg *kernel.ComponentRegistry) *ker
 	})
 	_ = kernel.SetComponent(ent, reg, modern.CompTechWaves, modern.TechWavesComponent{Waves: DefaultWaves()})
 	return ent
-}
-
-func clamp(v, lo, hi float64) float64 {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

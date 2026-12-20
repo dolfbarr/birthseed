@@ -230,20 +230,20 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 						dec *= 2.0
 					}
 				}
-				rel.Strength = clampVal(rel.Strength-dec-audFamilyDecay, 0, 100)
+				rel.Strength = kernel.Clamp(rel.Strength-dec-audFamilyDecay, 0, 100)
 			case kernel.RelPartner:
 				lastTick := kernel.Tick(rel.Meta[modern.MetaLastInteractTick])
 				if ws.Clock.Tick >= lastTick+3 {
-					rel.Strength = clampVal(rel.Strength-0.10-audFamilyDecay, 0, 100)
-					rel.Meta[modern.MetaRomance] = clampVal(rel.Meta[modern.MetaRomance]-0.15, 0, 100)
+					rel.Strength = kernel.Clamp(rel.Strength-0.10-audFamilyDecay, 0, 100)
+					rel.Meta[modern.MetaRomance] = kernel.Clamp(rel.Meta[modern.MetaRomance]-0.15, 0, 100)
 				} else if audFamilyDecay > 0 {
-					rel.Strength = clampVal(rel.Strength-audFamilyDecay, 0, 100)
+					rel.Strength = kernel.Clamp(rel.Strength-audFamilyDecay, 0, 100)
 				}
 			case kernel.RelAppMatch, kernel.RelExPartner, kernel.RelExSpouse:
 				// Managed explicitly by dating/relationship actions.
 			default:
 				if audFamilyDecay > 0 {
-					rel.Strength = clampVal(rel.Strength-audFamilyDecay, 0, 100)
+					rel.Strength = kernel.Clamp(rel.Strength-audFamilyDecay, 0, 100)
 				}
 			}
 			if (ws.Clock.Tick%12 == 0 || rel.Meta[modern.MetaCompatibility] == 0) &&
@@ -271,7 +271,7 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 		ws.Graph.Remove(pid)
 	}
 	if support > 0 {
-		actor.BaseStats[statStress] = clampVal(actor.BaseStats[statStress]-minFloat(support, 0.6), 0, 100)
+		actor.BaseStats[statStress] = kernel.Clamp(actor.BaseStats[statStress]-minFloat(support, 0.6), 0, 100)
 	}
 }
 
@@ -342,7 +342,7 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 	if ambitious {
 		eduGain = 0.8
 	}
-	ent.BaseStats[statEducation] = clampVal(ent.BaseStats[statEducation]+eduGain, 0, 100)
+	ent.BaseStats[statEducation] = kernel.Clamp(ent.BaseStats[statEducation]+eduGain, 0, 100)
 
 	// 2. Employment search if unemployed (skipping retirees and extreme_poverty homemakers).
 	car, _, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
@@ -490,19 +490,6 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 		}
 	}
 	return nil
-}
-
-func clampVal(v, lo, hi float64) float64 {
-	if math.IsNaN(v) || math.IsInf(v, 0) {
-		return lo
-	}
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }
 
 func minFloat(a, b float64) float64 {

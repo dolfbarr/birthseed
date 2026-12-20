@@ -97,7 +97,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 		if city.LocalPolicingBonusUntil > ws.Clock.Tick {
 			drift += 0.35
 		}
-		co.ApprovalRating = clamp(co.ApprovalRating+drift*0.25, 5, 95)
+		co.ApprovalRating = kernel.Clamp(co.ApprovalRating+drift*0.25, 5, 95)
 		changed = true
 	}
 
@@ -171,8 +171,8 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 			} else {
 				co.ExecTermsServed = 0
 			}
-			co.ApprovalRating = clamp(55.0+(rep-50.0)*0.20, 40, 78)
-			actor.BaseStats["core:stat:reputation"] = clamp(rep+6.0, 0, 100)
+			co.ApprovalRating = kernel.Clamp(55.0+(rep-50.0)*0.20, 40, 78)
+			actor.BaseStats["core:stat:reputation"] = kernel.Clamp(rep+6.0, 0, 100)
 			chronKey := "modern.chron.civic_elected"
 			if co.Track == modern.CivicModeBureaucratic || co.Track == modern.CivicModeAppointive {
 				chronKey = "modern.chron.civic_appointed"
@@ -190,7 +190,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 				}
 			}
 			if co.CampaignOpposition {
-				pc.ComplianceRisk = clamp(pc.ComplianceRisk+12.0, 0, 100)
+				pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+12.0, 0, 100)
 			}
 			ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.civic_election_lost", map[string]kernel.ParamValue{
 				"Title":   kernel.RefParam(kernel.NewTextRef(titleKey, nil)),
@@ -213,7 +213,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 			titleKey = modern.CivicTitleKey(prof.CivicTrack, prof.SemiConstMonarchy, co.Rung)
 		}
 		if prof.CivicTrack == modern.CivicTrackCPRES && co.Rung == 4 && prof.ExecTermLimit > 0 && co.ExecTermsServed >= prof.ExecTermLimit {
-			actor.BaseStats["core:stat:reputation"] = clamp(actor.BaseStats["core:stat:reputation"]+8.0, 0, 100)
+			actor.BaseStats["core:stat:reputation"] = kernel.Clamp(actor.BaseStats["core:stat:reputation"]+8.0, 0, 100)
 			co.Rung = 0
 			co.TitleKey = ""
 			co.ExecTermsServed = 0
@@ -222,7 +222,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 			}), nil)
 			changed = true
 		} else if prof.CivicTrack == modern.CivicTrackCPARM || prof.CivicTrack == modern.CivicTrackOPB || prof.CivicTrack == modern.CivicTrackMJA {
-			renewOdds := clamp(0.45+(co.ApprovalRating-50.0)*0.008+(stab-50.0)*0.003-co.ScandalHeat*0.006, 0.12, 0.88)
+			renewOdds := kernel.Clamp(0.45+(co.ApprovalRating-50.0)*0.008+(stab-50.0)*0.003-co.ScandalHeat*0.006, 0.12, 0.88)
 			if kernel.SplitRNG(ws.Seed, "civic_term_renew", actor.ID, ws.Clock.Tick).Float64() < renewOdds {
 				cyc := prof.ElectionCycleTicks
 				if cyc <= 0 {
@@ -251,7 +251,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 
 	// 5. Passive clean scandal-heat decay when clean and uncompromised.
 	if co.ScandalHeat > 0 && co.IllicitFundsTaken == 0 && pc.OffshoreBalanceUSD == 0 && pc.DirtyProceedsUSD == 0 {
-		co.ScandalHeat = clamp(co.ScandalHeat-1.0, 0, 100)
+		co.ScandalHeat = kernel.Clamp(co.ScandalHeat-1.0, 0, 100)
 		changed = true
 	}
 
@@ -259,7 +259,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 	syn, hasSyn, _ := kernel.GetComponent[modern.SyndicateProfileComponent](actor, ctx.Components, modern.CompSyndicate)
 	synDirty := false
 	if hasSyn && syn.Rank > modern.SyndRankNone && co.IllicitFundsTaken > 0 && (co.Rung >= 1 || co.CampaignActive) {
-		syn.Investigation.WiretapEvidence = clamp(syn.Investigation.WiretapEvidence+2.5, 0, 100)
+		syn.Investigation.WiretapEvidence = kernel.Clamp(syn.Investigation.WiretapEvidence+2.5, 0, 100)
 		synDirty = true
 	}
 
@@ -269,7 +269,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 		!modern.HasPendingInterruptStorylet(ws, modern.StoryletCivicMediaDebate) {
 		if kernel.SplitRNG(ws.Seed, "civic_debate_roll", actor.ID, ws.Clock.Tick).Float64() < 0.25 {
 			ws.StoryletCooldowns[modern.StoryletCivicMediaDebate] = ws.Clock.Tick + 24
-			debOdds := clamp(0.35+(actor.BaseStats["core:stat:education"]-50.0)*0.005+float64(pc.Innate.Charisma-10)*0.025, 0.20, 0.85)
+			debOdds := kernel.Clamp(0.35+(actor.BaseStats["core:stat:education"]-50.0)*0.005+float64(pc.Innate.Charisma-10)*0.025, 0.20, 0.85)
 			intr := modern.BuildCivicMediaDebateInterrupt(ws.Clock.Tick, debOdds)
 			intr.EventSeq = ws.NextEventSeq()
 			ws.EnqueueInterrupt(intr)
@@ -279,7 +279,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 	gov := modern.EffectiveCountryGovernance(cc)
 	if co.Rung >= 2 && ws.Clock.Tick >= ws.StoryletCooldowns[modern.StoryletCivicKickback] &&
 		!modern.HasPendingInterruptStorylet(ws, modern.StoryletCivicKickback) {
-		hazKick := modern.AnnualToTickHazard(clamp(0.10*(100.0-gov.CorruptionIndex)/55.0, 0.02, 0.16), 12)
+		hazKick := modern.AnnualToTickHazard(kernel.Clamp(0.10*(100.0-gov.CorruptionIndex)/55.0, 0.02, 0.16), 12)
 		if kernel.SplitRNG(ws.Seed, "civic_kickback_roll", actor.ID, ws.Clock.Tick).Float64() < hazKick {
 			ws.StoryletCooldowns[modern.StoryletCivicKickback] = ws.Clock.Tick + 36
 			kickUSD := kernel.Amount(math.Round(float64(wageLocal*3) / fx))
@@ -298,7 +298,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 		!modern.HasPendingInterruptStorylet(ws, modern.StoryletCivicCoupReshuffle) {
 		if kernel.SplitRNG(ws.Seed, "civic_reshuffle_roll", actor.ID, ws.Clock.Tick).Float64() < modern.AnnualToTickHazard(0.18, 12) {
 			ws.StoryletCooldowns[modern.StoryletCivicCoupReshuffle] = ws.Clock.Tick + 24
-			surv := clamp(0.35+(rep-45.0)*0.008+(co.ApprovalRating-45.0)*0.005, 0.15, 0.85)
+			surv := kernel.Clamp(0.35+(rep-45.0)*0.008+(co.ApprovalRating-45.0)*0.005, 0.15, 0.85)
 			intr := modern.BuildCivicCoupReshuffleInterrupt(ws.Clock.Tick, surv)
 			intr.EventSeq = ws.NextEventSeq()
 			ws.EnqueueInterrupt(intr)
@@ -309,7 +309,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 		!modern.HasPendingInterruptStorylet(ws, modern.StoryletPoliticalScandal) {
 		scandalTrigger := co.ScandalHeat >= 55 || pc.ComplianceRisk >= 52
 		if !scandalTrigger && (co.ScandalHeat >= 20 || co.IllicitFundsTaken > 0 || pc.OffshoreBalanceUSD > 0) {
-			pYr := clamp(0.06+co.ScandalHeat/300.0+0.08*float64(co.IllicitFundsTaken), 0.04, 0.45)
+			pYr := kernel.Clamp(0.06+co.ScandalHeat/300.0+0.08*float64(co.IllicitFundsTaken), 0.04, 0.45)
 			scandalTrigger = kernel.SplitRNG(ws.Seed, "civic_scandal_roll", actor.ID, ws.Clock.Tick).Float64() < modern.AnnualToTickHazard(pYr, 12)
 		}
 		if scandalTrigger {
@@ -337,7 +337,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 			if hasSyn && syn.Rank > modern.SyndRankNone && syn.Investigation.WiretapEvidence >= 75 {
 				syn.Investigation.PredicateCount++
 				synDirty = true
-				pc.ComplianceRisk = clamp(pc.ComplianceRisk+10.0, 0, 100)
+				pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+10.0, 0, 100)
 				changed = true
 			}
 		}

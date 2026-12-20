@@ -691,3 +691,44 @@ func TestStitchPaletteContrastAndSurfacePainting(t *testing.T) {
 		t.Fatal("bgEscapeSeq(nil) should be empty")
 	}
 }
+
+func TestModalStackPushSorted(t *testing.T) {
+	t.Parallel()
+
+	transitions := 0
+	st := NewModalStack(func() { transitions++ })
+	prio := func(id string) int {
+		switch id {
+		case "low":
+			return 1
+		case "mid":
+			return 5
+		case "high":
+			return 10
+		default:
+			return 0
+		}
+	}
+
+	st.PushSorted(&stubModal{id: "high"}, prio)
+	st.PushSorted(&stubModal{id: "low"}, prio)
+	st.PushSorted(&stubModal{id: "mid"}, prio)
+	st.PushSorted(&stubModal{id: "mid"}, prio) // dedup
+
+	items := st.Items()
+	if len(items) != 3 || items[0].ID() != "low" || items[1].ID() != "mid" || items[2].ID() != "high" {
+		t.Fatalf("unexpected priority order: %+v", items)
+	}
+	if st.Top().ID() != "high" {
+		t.Fatalf("expected high on top, got %q", st.Top().ID())
+	}
+	// Fallback nil priority behaves like LIFO Push.
+	st.PushSorted(&stubModal{id: "fallback"}, nil)
+	if st.Top().ID() != "fallback" {
+		t.Fatalf("expected fallback on top with nil priority, got %q", st.Top().ID())
+	}
+	st.PushSorted(nil, prio)
+	if transitions != 5 {
+		t.Fatalf("expected 5 transitions, got %d", transitions)
+	}
+}

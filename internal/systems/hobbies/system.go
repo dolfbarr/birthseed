@@ -133,7 +133,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			rateMult := modern.HobbyDisciplineRateMult(r.Discipline, r.Domain, pc.Innate, pc.CongenitalTraits) * agg.HobbySpeedMultiplier(r.Domain, r.Discipline)
 			softCap := modern.HobbyDisciplineSoftCap(r.Discipline, r.Domain, pc.Innate, pc.CongenitalTraits)
 			delta := modern.ApplySoftCapGain(r.Skill, baseGain, rateMult, softCap)
-			r.Skill = clamp(r.Skill+delta, 0, 100)
+			r.Skill = kernel.Clamp(r.Skill+delta, 0, 100)
 			if sf := modern.HobbyRecordScholarshipFrac(*r); sf > r.ScholarshipFrac {
 				r.ScholarshipFrac = sf
 			}
@@ -180,17 +180,4 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 	}
 	return nil
-}
-
-func clamp(v, lo, hi float64) float64 {
-	if math.IsNaN(v) || math.IsInf(v, 0) {
-		return lo
-	}
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

@@ -7,7 +7,6 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 	"birthseed/internal/tui/kit"
@@ -57,7 +56,7 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 			o := dockOpps[idx]
 			return InspectTarget{Kind: InspectOpportunity, RefID: o.ID, Title: o.Title}
 		}
-		return InspectTarget{Kind: InspectStats, EntityID: m.Engine.State.ActiveActorID, Title: m.tr("ui.drawer.modifiers")}
+		return InspectTarget{Kind: InspectStats, EntityID: m.stateSummary().ActiveActorID, Title: m.tr("ui.drawer.modifiers")}
 	case TabMarkets:
 		mkts := m.cachedMarkets()
 		if m.MarketCursor >= 0 && m.MarketCursor < len(mkts.Equities) {
@@ -89,7 +88,7 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 			return InspectTarget{Kind: InspectItem, RefID: c.DefID, Title: c.Name}
 		}
 	case TabCashflow:
-		return InspectTarget{Kind: InspectStats, EntityID: m.Engine.State.ActiveActorID, Title: pickLang(m.Lang == "ru", "Monthly Cashflow", "Денежный поток")}
+		return InspectTarget{Kind: InspectStats, EntityID: m.stateSummary().ActiveActorID, Title: pickLang(m.Lang == "ru", "Monthly Cashflow", "Денежный поток")}
 	case TabBusiness:
 		bizList := m.cachedBusinesses()
 		if m.BizCursor >= 0 && m.BizCursor < len(bizList) {
@@ -117,7 +116,7 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 			return InspectTarget{Kind: InspectCity, EntityID: ci.CityID, Title: ci.Name}
 		}
 	}
-	return InspectTarget{Kind: InspectStats, EntityID: m.Engine.State.ActiveActorID, Title: m.tr("ui.drawer.modifiers")}
+	return InspectTarget{Kind: InspectStats, EntityID: m.stateSummary().ActiveActorID, Title: m.tr("ui.drawer.modifiers")}
 }
 
 // RenderInspectDrawerDocked renders the right-hand side Inspect Drawer for Wide (>=100x30) viewports.
@@ -234,7 +233,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				}
 				kv("Monthly", "За месяц", strings.TrimSpace(FormatDeltaPct(eq.DeltaPct)), deltaSt)
 				kv("2-Yr Range", "За 2 года", m.formatMoney(minP, eq.Currency)+".."+m.formatMoney(maxP, eq.Currency))
-				if modern.IsNonDividendAssetClass(eq.AssetClass) {
+				if sim.IsNonDividendAssetClass(eq.AssetClass) {
 					kv("Dividend", "Дивиденд", pickLang(ru, "No dividend", "Без дивидендов"), m.Theme.Muted)
 				} else {
 					kv("Dividend", "Дивиденд", fmt.Sprintf("%s (%.1f%%)", m.formatMoney(eq.QuarterlyDividend, eq.Currency), eq.DividendYieldPct))
@@ -384,7 +383,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					}
 					if it.IsHeirloom {
 						gen := maxInt(it.HeirloomGenCount, 1)
-						bps := modern.HeirloomResaleBonusBps(gen)
+						bps := sim.HeirloomResaleBonusBps(gen)
 						prov := fmt.Sprintf(pickLang(ru, "Gen %d (+%d%% resale)", "Пок. %d (+%d%% выкуп)"), gen, bps/100)
 						if it.HeirloomOriginName != "" {
 							prov += " · " + it.HeirloomOriginName
@@ -435,7 +434,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 					gm = pickLang(ru, "Yes (Delegated)", "Да (делегировано)")
 				}
 				perMo := pickLang(ru, "/mo", "/мес.")
-				secName := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.sector."+bz.SectorID, nil))
+				secName := m.client().RenderTextRef(m.Lang, kernel.NewTextRef("modern.sector."+bz.SectorID, nil))
 				kv("City", "Город", bz.CityName)
 				kv("Industry", "Отрасль", secName)
 				kv("Format", "Формат", bz.ArchetypeText)
@@ -479,7 +478,7 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				kv("Reinvest", "Реинвест.", fmt.Sprintf("%.0f%%", bz.ReinvestLever*100))
 				kv("Business Debt", "Долг", m.formatMoney(bz.DebtPrincipal, bz.Currency))
 				if bz.RivalReaction != "" {
-					rem := bz.RivalReactionUntil - m.Engine.State.Clock.Tick
+					rem := bz.RivalReactionUntil - m.stateSummary().Tick
 					if rem < 0 {
 						rem = 0
 					}
@@ -799,7 +798,7 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	}
 	if ch.ActiveCivilCasesCount > 0 {
 		lines = append(lines, RenderWrappedKV(pickLang(ru, "Civil Docket:", "Гражд. иски:"),
-			fmt.Sprintf("%d/%d", ch.ActiveCivilCasesCount, modern.MaxActiveCivilCases),
+			fmt.Sprintf("%d/%d", ch.ActiveCivilCasesCount, sim.MaxActiveCivilCases),
 			innerW, m.Theme.Label, m.Theme.Warning)...)
 	}
 	if ch.Health.ScreeningDamperMonths > 0 {
@@ -818,10 +817,10 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	if ch.Health.OnParentalLeave {
 		lines = append(lines, RenderWrappedKV(m.tr("modern.delta.parental_leave")+":", fmt.Sprintf("%d%s (%d%% %s)", ch.Health.ParentalLeaveMonthsLeft, durUnit, ch.Health.ParentalLeavePayPct, pickLang(ru, "pay", "оплаты")), innerW, m.Theme.Label, m.Theme.Positive)...)
 	}
-	if fpOv := m.Engine.QueryFamilyPlanOverview(m.Lang); fpOv.IsPregnant || fpOv.TryingToConceive || fpOv.QueueSummaryText != "" {
+	if fpOv := m.client().QueryFamilyPlanOverview(m.Lang); fpOv.IsPregnant || fpOv.TryingToConceive || fpOv.QueueSummaryText != "" {
 		lines = append(lines, RenderWrappedKV(m.tr("ui.family_plan.status")+":", fpOv.StatusSummaryText, innerW, m.Theme.Label, m.Theme.Badge)...)
 	}
-	if estOv := m.Engine.QueryEstateOverview(m.Lang); estOv.ProbatePct == 2 || estOv.TermLifeActive || len(estOv.BusinessHandoverRows) > 0 || ch.FoundationActive || ch.SBLOCUsedLocal > 0 {
+	if estOv := m.client().QueryEstateOverview(m.Lang); estOv.ProbatePct == 2 || estOv.TermLifeActive || len(estOv.BusinessHandoverRows) > 0 || ch.FoundationActive || ch.SBLOCUsedLocal > 0 {
 		estTxt := estOv.WillPresetLabel
 		if estOv.TermLifeActive {
 			estTxt += " · " + m.formatMoney(estOv.TermLifeFaceLocal, estOv.Currency)
@@ -834,7 +833,7 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 			lines = append(lines, RenderWrappedKV(pickLang(ru, "Portfolio Line", "Залог портфеля")+":", fmt.Sprintf("%s (%.1f%%)", ch.SBLOCUsedText, ch.SBLOCLTVPct), innerW, m.Theme.Label, m.Theme.Warning)...)
 		}
 	}
-	if ch.ParentCareMode != "" && ch.ParentCareMode != modern.ParentCareNone && ch.ParentCareText != "" {
+	if ch.ParentCareMode != "" && ch.ParentCareMode != sim.ParentCareNone && ch.ParentCareText != "" {
 		lines = append(lines, RenderWrappedKV(pickLang(ru, "Parent Care:", "Уход за род.:"), ch.ParentCareText, innerW, m.Theme.Label, m.Theme.Badge)...)
 	}
 	petsVal := m.tr("ui.health.none")
@@ -947,7 +946,7 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 		}
 	}
 
-	vs := m.Engine.QueryVitalStatus(m.Lang)
+	vs := m.client().QueryVitalStatus(m.Lang)
 	perMo := pickLang(ru, "/mo", "/мес.")
 	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Vital Causality", "Причинность состояния"), innerW, m.Theme.ASCII)))
 	lines = append(lines, RenderWrappedKV(pickLang(ru, "Health:", "Здоровье:"),
@@ -991,7 +990,7 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 		{"core:stat:reputation", "Reputation", "Репутация"},
 	}
 	for _, st := range stats {
-		insp := m.Engine.InspectActorStat(m.Lang, st.id)
+		insp := m.client().InspectActorStat(m.Lang, st.id)
 		lbl := st.en
 		if m.Lang == "ru" {
 			lbl = st.ru
@@ -1011,7 +1010,7 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	}
 	lines = append(lines, WrapStyledLines(pickLang(ru, "[W: Full Status Diagnostics]", "[W: Полная диагностика]"), innerW, m.Theme.Badge)...)
 
-	mobOv := m.Engine.QueryMobilityOverview(m.Lang, "")
+	mobOv := m.client().QueryMobilityOverview(m.Lang, "")
 	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Mobility & Languages", "Визы и языки"), innerW, m.Theme.ASCII)))
 	passVal := "—"
 	if len(mobOv.Passports) > 0 {

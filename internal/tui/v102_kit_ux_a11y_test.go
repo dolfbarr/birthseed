@@ -82,16 +82,16 @@ func TestV102ModalZOrderStaleHitsAndWheelIsolation(t *testing.T) {
 		t.Fatalf("expected help on top of settings, got %+v", top)
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowHelp || len(m.hits) != 0 {
-		t.Fatalf("expected help closed and stale hits cleared immediately, showHelp=%v hits=%d", m.ShowHelp, len(m.hits))
+	if m.HasModal("help") || len(m.hits) != 0 {
+		t.Fatalf("expected help closed and stale hits cleared immediately, showHelp=%v hits=%d", m.HasModal("help"), len(m.hits))
 	}
 	// Closing Settings then Estate resumes auto-play that was paused when opening Estate.
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowSettings {
+	if m.HasModal("settings") {
 		t.Fatal("expected Esc to close settings modal")
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowEstateModal {
+	if m.HasModal("estate") {
 		t.Fatal("expected Esc to close estate modal")
 	}
 	if !m.Playing {
@@ -135,20 +135,20 @@ func TestV102QuitConfirmAltQGuardAndNoBareQModalDismiss(t *testing.T) {
 		isOpen func() bool
 		close  func()
 	}{
-		{"estate", func() { m.OpenEstateModal() }, func() bool { return m.ShowEstateModal }, func() { m.ShowEstateModal = false }},
-		{"family_plan", func() { m.OpenFamilyPlanModal() }, func() bool { return m.ShowFamilyPlanModal }, func() { m.ShowFamilyPlanModal = false }},
-		{"identity", func() { m.OpenIdentityModal() }, func() bool { return m.ShowIdentityModal }, func() { m.ShowIdentityModal = false }},
-		{"retirement", func() { m.OpenRetirementModal() }, func() bool { return m.ShowRetirementModal }, func() { m.ShowRetirementModal = false }},
-		{"civic", func() { m.OpenCivicModal() }, func() bool { return m.ShowCivicModal }, func() { m.ShowCivicModal = false }},
-		{"crime", func() { m.OpenCrimeModal() }, func() bool { return m.ShowCrimeModal }, func() { m.ShowCrimeModal = false }},
-		{"mobility", func() { m.OpenMobilityModal("") }, func() bool { return m.ShowMobilityModal }, func() { m.ShowMobilityModal = false }},
-		{"travel", func() { m.OpenTravelModal("") }, func() bool { return m.ShowTravelModal }, func() { m.ShowTravelModal = false }},
-		{"wedding", func() { m.OpenWeddingModal(0) }, func() bool { return m.ShowWeddingModal }, func() { m.ShowWeddingModal = false }},
-		{"family_tree", func() { m.OpenFamilyTreeModal(false) }, func() bool { return m.ShowFamilyTreeModal }, func() { m.ShowFamilyTreeModal = false }},
-		{"bucket_list", func() { m.OpenBucketListModal(false) }, func() bool { return m.ShowBucketListModal }, func() { m.ShowBucketListModal = false }},
-		{"journal_graph", func() { m.OpenJournalGraph() }, func() bool { return m.ShowJournalGraph }, func() { m.ShowJournalGraph = false }},
-		{"life_review", func() { m.OpenLifeReview() }, func() bool { return m.ShowLifeReview }, func() { m.ShowLifeReview = false }},
-		{"memoir", func() { m.OpenMemoirReader() }, func() bool { return m.ShowMemoirReader }, func() { m.ShowMemoirReader = false }},
+		{"estate", func() { m.OpenEstateModal() }, func() bool { return m.HasModal("estate") }, func() { m.CloseModal("estate") }},
+		{"family_plan", func() { m.OpenFamilyPlanModal() }, func() bool { return m.HasModal("family_plan") }, func() { m.CloseModal("family_plan") }},
+		{"identity", func() { m.OpenIdentityModal() }, func() bool { return m.HasModal("identity") }, func() { m.CloseModal("identity") }},
+		{"retirement", func() { m.OpenRetirementModal() }, func() bool { return m.HasModal("retirement") }, func() { m.CloseModal("retirement") }},
+		{"civic", func() { m.OpenCivicModal() }, func() bool { return m.HasModal("civic") }, func() { m.CloseModal("civic") }},
+		{"crime", func() { m.OpenCrimeModal() }, func() bool { return m.HasModal("crime") }, func() { m.CloseModal("crime") }},
+		{"mobility", func() { m.OpenMobilityModal("") }, func() bool { return m.HasModal("mobility") }, func() { m.CloseModal("mobility") }},
+		{"travel", func() { m.OpenTravelModal("") }, func() bool { return m.HasModal("travel") }, func() { m.CloseModal("travel") }},
+		{"wedding", func() { m.OpenWeddingModal(0) }, func() bool { return m.HasModal("wedding") }, func() { m.CloseModal("wedding") }},
+		{"family_tree", func() { m.OpenFamilyTreeModal(false) }, func() bool { return m.HasModal("family_tree") }, func() { m.CloseModal("family_tree") }},
+		{"bucket_list", func() { m.OpenBucketListModal(false) }, func() bool { return m.HasModal("bucket_list") }, func() { m.CloseModal("bucket_list") }},
+		{"journal_graph", func() { m.OpenJournalGraph() }, func() bool { return m.HasModal("journal_graph") }, func() { m.CloseModal("journal_graph") }},
+		{"life_review", func() { m.OpenLifeReview() }, func() bool { return m.HasModal("life_review") }, func() { m.CloseModal("life_review") }},
+		{"memoir", func() { m.OpenMemoirReader() }, func() bool { return m.HasModal("memoir") }, func() { m.CloseModal("memoir") }},
 	}
 	for _, mc := range modals {
 		mc.open()
@@ -157,10 +157,10 @@ func TestV102QuitConfirmAltQGuardAndNoBareQModalDismiss(t *testing.T) {
 			t.Fatalf("expected bare 'q' NOT to dismiss modal %s", mc.name)
 		}
 		mc.close()
-		m.syncModalStack()
+		m.reconcileDerivedModals()
 	}
 
-	m.ShowEndScreen = true
+	m.OpenModal("end_screen")
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
 	if m.Quitting || !m.QuitConfirmPending {
 		t.Fatalf("expected 1st 'q' on EndScreen to arm quit confirm, quitting=%v pending=%v", m.Quitting, m.QuitConfirmPending)
@@ -182,12 +182,12 @@ func TestV102NoSpaceImmediateExecuteCtrlLInModalsAndMobilityTabs(t *testing.T) {
 		open  func()
 		close func()
 	}{
-		{"estate", func() { m.OpenEstateModal() }, func() { m.ShowEstateModal = false }},
-		{"family_plan", func() { m.OpenFamilyPlanModal() }, func() { m.ShowFamilyPlanModal = false }},
-		{"identity", func() { m.OpenIdentityModal() }, func() { m.ShowIdentityModal = false }},
-		{"dispute", func() { m.ShowDisputeModal = true }, func() { m.ShowDisputeModal = false }},
-		{"job_search", func() { m.OpenJobSearchModal() }, func() { m.ShowJobSearchModal = false }},
-		{"mobility", func() { m.OpenMobilityModal("") }, func() { m.ShowMobilityModal = false }},
+		{"estate", func() { m.OpenEstateModal() }, func() { m.CloseModal("estate") }},
+		{"family_plan", func() { m.OpenFamilyPlanModal() }, func() { m.CloseModal("family_plan") }},
+		{"identity", func() { m.OpenIdentityModal() }, func() { m.CloseModal("identity") }},
+		{"dispute", func() { m.OpenModal("dispute") }, func() { m.CloseModal("dispute") }},
+		{"job_search", func() { m.OpenJobSearchModal() }, func() { m.CloseModal("job_search") }},
+		{"mobility", func() { m.OpenMobilityModal("") }, func() { m.CloseModal("mobility") }},
 	}
 	for _, op := range openers {
 		m.ActivePreview = nil
@@ -209,7 +209,7 @@ func TestV102NoSpaceImmediateExecuteCtrlLInModalsAndMobilityTabs(t *testing.T) {
 		}
 		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyCtrlL})
 		op.close()
-		m.syncModalStack()
+		m.reconcileDerivedModals()
 	}
 
 	// Mobility '1' / '2' switch section cleanly.
@@ -232,8 +232,8 @@ func TestV102GlobalSearchActionsHubJCUKENAndSecondaryPanes(t *testing.T) {
 
 	// Ctrl+G opens GlobalSearch; typing + Ctrl+H edits query; 0-match Enter resumes Playing.
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyCtrlG})
-	if !m.ShowGlobalSearch || m.Playing {
-		t.Fatalf("expected Ctrl+G to open GlobalSearch and pause clock, open=%v playing=%v", m.ShowGlobalSearch, m.Playing)
+	if !m.HasModal("global_search") || m.Playing {
+		t.Fatalf("expected Ctrl+G to open GlobalSearch and pause clock, open=%v playing=%v", m.HasModal("global_search"), m.Playing)
 	}
 	_ = m.View()
 	if len(m.hits) < 3 {
@@ -245,8 +245,8 @@ func TestV102GlobalSearchActionsHubJCUKENAndSecondaryPanes(t *testing.T) {
 		t.Fatalf("expected Ctrl+H to backspace one char, got %q", m.GlobalSearchQuery)
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ShowGlobalSearch || !m.Playing {
-		t.Fatalf("expected 0-match Enter in GlobalSearch to close modal and resume auto-play, open=%v playing=%v", m.ShowGlobalSearch, m.Playing)
+	if m.HasModal("global_search") || !m.Playing {
+		t.Fatalf("expected 0-match Enter in GlobalSearch to close modal and resume auto-play, open=%v playing=%v", m.HasModal("global_search"), m.Playing)
 	}
 
 	// ActionsHub: Windows KeyRunes{' '} must not unexpectedly trigger search; Ctrl+H deletes in search; SGR mouse fragments are ignored; sys:fork_timeline has [K].
@@ -267,7 +267,7 @@ func TestV102GlobalSearchActionsHubJCUKENAndSecondaryPanes(t *testing.T) {
 		t.Fatalf("expected Ctrl+H in ActionsHub search to delete rune, got %q", m.HubQuery)
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowActionsHub {
+	if m.HasModal("actions_hub") {
 		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	}
 	hubView := m.Engine.QueryActionsHub("en", m.buildActionHubContext())
@@ -340,8 +340,8 @@ func TestV102MarketsStoreCashflowHelpToastAndSettingsA11y(t *testing.T) {
 		t.Fatal("expected help_body pane registered")
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyPgDown})
-	m.ShowHelp = false
-	m.syncModalStack()
+	m.CloseModal("help")
+	m.reconcileDerivedModals()
 
 	// Non-destructive modal notice keeps footer close button clickable in hits AND renders [!] banner.
 	m.OpenEstateModal()
@@ -350,9 +350,9 @@ func TestV102MarketsStoreCashflowHelpToastAndSettingsA11y(t *testing.T) {
 	if !strings.Contains(estFrame, "[!] Test non-destructive estate notice") || !strings.Contains(estFrame, "[Esc: Close]") {
 		t.Fatalf("expected both [!] toast banner and [Esc: Close] button rendered together:\n%s", estFrame)
 	}
-	m.ShowEstateModal = false
+	m.CloseModal("estate")
 	m.EstateNotice = ""
-	m.syncModalStack()
+	m.reconcileDerivedModals()
 
 	// Bottom toast stays visible in main RenderFrame at both 80x24 and 120x36.
 	m.SetToast("Visible toast check", ToastSuccess)

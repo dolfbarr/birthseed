@@ -176,7 +176,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 				if hasOwnerPC {
 					rawStress = modern.StressEventShock(rawStress, ownerPC.Innate, ownerPC.CongenitalTraits, ownerPC.CrisisAdaptation)
 				}
-				ownerEnt.BaseStats["core:stat:stress"] = clampVal(ownerEnt.BaseStats["core:stat:stress"]+rawStress, 0, 100)
+				ownerEnt.BaseStats["core:stat:stress"] = kernel.Clamp(ownerEnt.BaseStats["core:stat:stress"]+rawStress, 0, 100)
 			}
 			ctx.Bus.Emit(kernel.Event{
 				Type:     modern.EventRivalReaction,
@@ -262,7 +262,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			noiseScale = 0.02
 			noiseClamp = 0.06
 		}
-		noise := 1.0 + clampVal(ws.RNG.NormFloat64()*noiseScale, -noiseClamp, noiseClamp)
+		noise := 1.0 + kernel.Clamp(ws.RNG.NormFloat64()*noiseScale, -noiseClamp, noiseClamp)
 		_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
 		shockRevMult := 1.0
 		if _, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, city.CountryID); hasE {
@@ -302,16 +302,16 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			usingOwnPremises, ownerID, ownerEdu, ownerRep, ownerTags,
 		)
 		if premisesRenovBonus {
-			revMult = clampVal(revMult*1.05, 0.40, maxRevClamp)
+			revMult = kernel.Clamp(revMult*1.05, 0.40, maxRevClamp)
 		}
 		if heirHandoverContinuity {
-			revMult = clampVal(revMult*1.10, 0.40, maxRevClamp)
+			revMult = kernel.Clamp(revMult*1.10, 0.40, maxRevClamp)
 		}
 		if ownerEnt != nil && gdp < 0.01 {
 			for _, ce := range ws.Graph.Outgoing(ownerEnt.ID, kernel.RelClient) {
 				if ce.Strength >= 60 && modern.HasRelationTag(ce, "role:key_client") {
 					if cEnt := ws.Entities.Get(ce.OtherEnd(ownerEnt.ID)); cEnt != nil && cEnt.Alive {
-						revMult = clampVal(revMult*1.08, 0.40, maxRevClamp)
+						revMult = kernel.Clamp(revMult*1.08, 0.40, maxRevClamp)
 						break
 					}
 				}
@@ -320,13 +320,13 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		reinvProdMult := 1.0
 		if !fc.HasGM && ownerEnt != nil {
 			eff := ws.Modifiers.EvalValue([]kernel.EntityID{ownerEnt.ID}, "modern:stat:efficiency", 1.0, 0.50, 1.50, true)
-			revMult *= clampVal(eff, 0.65, 1.15)
+			revMult *= kernel.Clamp(eff, 0.65, 1.15)
 			if car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ownerEnt, ctx.Components, modern.CompCareer); hasCar && car.EmployerID != 0 {
 				revMult *= 0.82
 				reinvProdMult = 0.50
 			}
 			if ownerEnt.ID == ws.ActiveActorID && ws.Focus == kernel.FocusRecover {
-				fc.Productivity = clampVal(fc.Productivity-0.01, 0.70, 2.5)
+				fc.Productivity = kernel.Clamp(fc.Productivity-0.01, 0.70, 2.5)
 			}
 		}
 		revBps := int64(math.Round(revMult * 10_000))
@@ -413,7 +413,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		if fc.RivalReaction != "" {
 			shareDelta -= 0.008
 		}
-		fc.MarketShare = clampVal(fc.MarketShare+shareDelta, 0.01, 0.85)
+		fc.MarketShare = kernel.Clamp(fc.MarketShare+shareDelta, 0.01, 0.85)
 
 		ageMonths := int(ws.Clock.Tick - ent.CreatedAt)
 		if ageMonths < 0 {
@@ -431,12 +431,12 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			_, hasCreditShock := modern.HasActiveShock(mr, modern.ShockCreditCrisis, city.CountryID)
 			failHaz := modern.MonthlyBusinessFailureHazardForArchetype(fc.Archetype, ageMonths, fc.SectorID, gdp, fc.HasGM, fc.Productivity, ownerEdu, ownerInnate, ownerCong, fc.DistressStreak, hasCreditShock, cashRunway)
 			if len(cofounderIDs) > 0 {
-				failHaz = clampVal(failHaz*0.85, 0.0005, 0.25)
+				failHaz = kernel.Clamp(failHaz*0.85, 0.0005, 0.25)
 			}
 			if kernel.SplitRNG(ws.Seed, "biz_viability", bid, ws.Clock.Tick).Float64() < failHaz {
 				if cashRunway >= 3.0 && fc.DistressStreak < 2 {
 					fc.DistressStreak += 2
-					fc.Productivity = clampVal(fc.Productivity-0.08, 0.55, 2.5)
+					fc.Productivity = kernel.Clamp(fc.Productivity-0.08, 0.55, 2.5)
 				} else {
 					s.liquidatePlayerBusiness(ctx, ws, bid, ent, &fc, cc, ownerID, ownerEnt, &ownerPC, hasOwnerPC)
 					if err := kernel.SetComponent(ent, ctx.Components, modern.CompFirm, fc); err != nil {
@@ -455,7 +455,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		if ebitda > 0 {
 			fc.DistressStreak = 0
 			fc.PositiveEBITDAStreak++
-			reinvBps := int64(math.Round(clampVal(fc.ReinvestLever, 0, 0.50) * 10_000))
+			reinvBps := int64(math.Round(kernel.Clamp(fc.ReinvestLever, 0, 0.50) * 10_000))
 			reinvAmt, _ := kernel.MulDiv(ebitda, reinvBps, 10_000)
 			var actualReinv kernel.Amount
 			if reinvAmt > 0 && cc.HouseholdPoolID != 0 {
@@ -464,7 +464,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 					actualReinv = minAmount(reinvAmt, bizCash)
 					if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, actualReinv, "business:reinvest_capex", false); err == nil {
 						frac := float64(actualReinv) / float64(reinvAmt)
-						fc.Productivity = clampVal(fc.Productivity+0.015*fc.ReinvestLever*reinvProdMult*frac, 0.5, 2.5)
+						fc.Productivity = kernel.Clamp(fc.Productivity+0.015*fc.ReinvestLever*reinvProdMult*frac, 0.5, 2.5)
 					} else {
 						actualReinv = 0
 					}
@@ -481,7 +481,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 				s.distributeBusinessDividend(ws, bid, &fc, cc, ownerID, divAmt)
 			}
 			if modern.HasBoardSeat(fc) && fc.PositiveEBITDAStreak >= 3 {
-				fc.BoardPressure = clampVal(fc.BoardPressure-4.0, 0, 100)
+				fc.BoardPressure = kernel.Clamp(fc.BoardPressure-4.0, 0, 100)
 			}
 			if !fc.ProfitMilestoneAwarded && len(fc.TrailingEBITDA) >= 3 {
 				n := len(fc.TrailingEBITDA)
@@ -511,7 +511,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			fc.DistressStreak++
 			fc.PositiveEBITDAStreak = 0
 			if modern.HasBoardSeat(fc) {
-				fc.BoardPressure = clampVal(fc.BoardPressure+6.0, 0, 100)
+				fc.BoardPressure = kernel.Clamp(fc.BoardPressure+6.0, 0, 100)
 			}
 			if fc.DistressStreak >= 4 && ws.Ledger.Balance(bid, fc.Currency) < operatingPayroll/2 {
 				s.liquidatePlayerBusiness(ctx, ws, bid, ent, &fc, cc, ownerID, ownerEnt, &ownerPC, hasOwnerPC)
@@ -579,14 +579,14 @@ func (s *System) liquidatePlayerBusiness(
 		},
 	})
 	if ownerEnt != nil && ownerEnt.Alive {
-		ownerEnt.BaseStats["core:stat:reputation"] = clampVal(ownerEnt.BaseStats["core:stat:reputation"]-8.0, -100, 100)
+		ownerEnt.BaseStats["core:stat:reputation"] = kernel.Clamp(ownerEnt.BaseStats["core:stat:reputation"]-8.0, -100, 100)
 		rawShock := 14.0
 		if !fc.HasGM {
 			rawShock = 22.0
 		}
 		if hasOwnerPC {
 			shock := modern.StressEventShock(rawShock, ownerPC.Innate, ownerPC.CongenitalTraits, ownerPC.CrisisAdaptation)
-			ownerEnt.BaseStats["core:stat:stress"] = clampVal(ownerEnt.BaseStats["core:stat:stress"]+shock, 0, 100)
+			ownerEnt.BaseStats["core:stat:stress"] = kernel.Clamp(ownerEnt.BaseStats["core:stat:stress"]+shock, 0, 100)
 			ownerPC.ActiveTraumas = modern.UpsertTrauma(ownerPC.ActiveTraumas, modern.StressTrauma{
 				ID:            fmt.Sprintf("biz_insolvency:%d", bid),
 				Kind:          "business",
@@ -602,7 +602,7 @@ func (s *System) liquidatePlayerBusiness(
 			ownerPC.CrisisAdaptation = math.Min(0.60, ownerPC.CrisisAdaptation+0.25)
 			_ = kernel.SetComponent(ownerEnt, ctx.Components, modern.CompPerson, *ownerPC)
 		} else {
-			ownerEnt.BaseStats["core:stat:stress"] = clampVal(ownerEnt.BaseStats["core:stat:stress"]+rawShock, 0, 100)
+			ownerEnt.BaseStats["core:stat:stress"] = kernel.Clamp(ownerEnt.BaseStats["core:stat:stress"]+rawShock, 0, 100)
 		}
 		if ownerID == ws.ActiveActorID {
 			cause := kernel.NewTextRef("modern.cause.distress", nil)
@@ -626,7 +626,7 @@ func computeArchetypeRevMult(
 ) (float64, float64) {
 	if arch == modern.BizArchetypeStandard {
 		base := (1.15 + gdp*2.0 + secBonus) * fc.Productivity * priceMult * mktBoost * warPenalty * noise * shockRevMult
-		return clampVal(base-float64(fc.Headcount)*0.0005, 0.40, 3.20), 3.20
+		return kernel.Clamp(base-float64(fc.Headcount)*0.0005, 0.40, 3.20), 3.20
 	}
 
 	effProd := fc.Productivity
@@ -647,11 +647,11 @@ func computeArchetypeRevMult(
 				extraMult *= 0.55
 			}
 		}
-		extraAdd += clampVal((ownerEdu-60.0)/120.0, -0.08, 0.30)
-		extraAdd += clampVal((ownerRep-20.0)/200.0, 0.0, 0.25)
+		extraAdd += kernel.Clamp((ownerEdu-60.0)/120.0, -0.08, 0.30)
+		extraAdd += kernel.Clamp((ownerRep-20.0)/200.0, 0.0, 0.25)
 	case modern.BizArchetypeSaaSDigital:
 		maxClamp = 4.50
-		effProd = math.Pow(clampVal(fc.Productivity, 0.5, 2.5), 1.45)
+		effProd = math.Pow(kernel.Clamp(fc.Productivity, 0.5, 2.5), 1.45)
 		waveBoost := modern.ActiveTechWaveBoostForSector(ws, ctx.Components, fc.SectorID)
 		if fc.SectorID != "tech" {
 			techBoost := modern.ActiveTechWaveBoostForSector(ws, ctx.Components, "tech")
@@ -662,7 +662,7 @@ func computeArchetypeRevMult(
 		extraAdd += waveBoost * 0.85
 	case modern.BizArchetypeAgencyConsultancy:
 		maxClamp = 3.80
-		extraAdd += clampVal((ownerRep-15.0)/200.0, -0.05, 0.35)
+		extraAdd += kernel.Clamp((ownerRep-15.0)/200.0, -0.05, 0.35)
 		if ownerID != 0 {
 			clientLift := 0.0
 			for _, ce := range ws.Graph.Outgoing(ownerID, kernel.RelClient) {
@@ -699,7 +699,7 @@ func computeArchetypeRevMult(
 	}
 
 	base := (1.15 + macroSlope + secBonus + extraAdd) * effProd * priceMult * mktBoost * warPenalty * noise * shockRevMult * extraMult
-	return clampVal(base-float64(fc.Headcount)*0.0005, 0.40, maxClamp), maxClamp
+	return kernel.Clamp(base-float64(fc.Headcount)*0.0005, 0.40, maxClamp), maxClamp
 }
 
 func applyFranchisorRoyaltyTick(
@@ -716,7 +716,7 @@ func applyFranchisorRoyaltyTick(
 		fc.FranchiseNetworkUnits = 2
 	}
 	if fc.DistressStreak == 0 && fc.FranchiseNetworkUnits < modern.FranchisorMaxUnits {
-		growProb := clampVal(0.18+(fc.Productivity-1.5)*0.20+fc.MarketShare*0.45, 0.08, 0.55)
+		growProb := kernel.Clamp(0.18+(fc.Productivity-1.5)*0.20+fc.MarketShare*0.45, 0.08, 0.55)
 		if kernel.SplitRNG(ws.Seed, "biz:franchise_grow", bid, ws.Clock.Tick).Float64() < growProb {
 			fc.FranchiseNetworkUnits++
 		}
@@ -777,7 +777,7 @@ func maybeTriggerPracticeMalpractice(
 		}
 	}
 	if hasOwnerPC {
-		ownerPC.ComplianceRisk = clampVal(ownerPC.ComplianceRisk+6.0, 0, 100)
+		ownerPC.ComplianceRisk = kernel.Clamp(ownerPC.ComplianceRisk+6.0, 0, 100)
 		_ = kernel.SetComponent(ownerEnt, ctx.Components, modern.CompPerson, *ownerPC)
 	}
 	if ownerID == ws.ActiveActorID {
@@ -801,7 +801,7 @@ func (s *System) distributeBusinessDividend(
 	hasCapSplit := len(fc.CapTable) > 0 || fc.InvestorID != 0 || fc.InvestorEquityBps > 0 || fc.InvestorPrincipal > 0
 	if !hasCapSplit {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, ownerID, fc.Currency, divAmt, "business:dividend", false); err == nil && cc.CapGainsTaxRate > 0 && cc.TreasuryID != 0 {
-			divTaxBps := int64(math.Round(clampVal(cc.CapGainsTaxRate, 0, 0.55) * 10_000))
+			divTaxBps := int64(math.Round(kernel.Clamp(cc.CapGainsTaxRate, 0, 0.55) * 10_000))
 			if divTax, tErr := kernel.MulDiv(divAmt, divTaxBps, 10_000); tErr == nil && divTax > 0 {
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, ownerID, cc.TreasuryID, fc.Currency, divTax, "tax:dividend", false)
 			}
@@ -815,7 +815,7 @@ func (s *System) distributeBusinessDividend(
 	founderDiv = minAmount(founderDiv, ws.Ledger.Balance(bid, fc.Currency))
 	if founderDiv > 0 {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, ownerID, fc.Currency, founderDiv, "business:dividend", false); err == nil && cc.CapGainsTaxRate > 0 && cc.TreasuryID != 0 {
-			divTaxBps := int64(math.Round(clampVal(cc.CapGainsTaxRate, 0, 0.55) * 10_000))
+			divTaxBps := int64(math.Round(kernel.Clamp(cc.CapGainsTaxRate, 0, 0.55) * 10_000))
 			if divTax, tErr := kernel.MulDiv(founderDiv, divTaxBps, 10_000); tErr == nil && divTax > 0 {
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, ownerID, cc.TreasuryID, fc.Currency, divTax, "tax:dividend", false)
 			}
@@ -1002,19 +1002,6 @@ func (s *System) maybeEnqueueBusinessInterrupts(
 			}
 		}
 	}
-}
-
-func clampVal(v, lo, hi float64) float64 {
-	if math.IsNaN(v) || math.IsInf(v, 0) {
-		return lo
-	}
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }
 
 func minAmount(a, b kernel.Amount) kernel.Amount {

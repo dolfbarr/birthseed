@@ -17,7 +17,7 @@ func (m *Model) OpenLiquidationModal(marketID kernel.EntityID) {
 	m.pauseForModal()
 	m.LiquidationMarketID = marketID
 	m.LiquidationCursor = 0
-	m.ShowLiquidationModal = true
+	m.openModal("liquidation")
 	m.clearHits()
 }
 
@@ -45,7 +45,7 @@ func (m *Model) executeLiquidationChoice(lv sim.AssetLiquidationView, idx int) t
 			MarketID: lv.MarketID,
 			Millis:   p.Millis,
 		})
-		m.ShowLiquidationModal = false
+		m.popModal("liquidation")
 		return m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSellAsset, Payload: raw})
 	}
 	if lv.AllHoldingsSellableCount <= 0 {
@@ -53,12 +53,12 @@ func (m *Model) executeLiquidationChoice(lv sim.AssetLiquidationView, idx int) t
 		return nil
 	}
 	raw, _ := sim.MarshalPayload(sim.SellAllAssetsPayload{})
-	m.ShowLiquidationModal = false
+	m.popModal("liquidation")
 	return m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSellAllAssets, Payload: raw})
 }
 
 func (m *Model) handleLiquidationModalKey(key string) (tea.Model, tea.Cmd) {
-	lv := m.Engine.QueryAssetLiquidationOptions(m.Lang, m.LiquidationMarketID)
+	lv := m.client().QueryAssetLiquidationOptions(m.Lang, m.LiquidationMarketID)
 	total := liquidationOptionCount(lv)
 	maxIdx := maxInt(total-1, 0)
 	m.LiquidationCursor = clampInt(m.LiquidationCursor, 0, maxIdx)
@@ -110,7 +110,7 @@ func (m *Model) RenderLiquidationModal(width, height int) string {
 	fm := kit.ComputeModalFrame(width, height, 84, 72)
 	innerW := fm.InnerW
 
-	lv := m.Engine.QueryAssetLiquidationOptions(m.Lang, m.LiquidationMarketID)
+	lv := m.client().QueryAssetLiquidationOptions(m.Lang, m.LiquidationMarketID)
 	total := liquidationOptionCount(lv)
 	m.LiquidationCursor = clampInt(m.LiquidationCursor, 0, maxInt(total-1, 0))
 

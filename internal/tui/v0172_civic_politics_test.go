@@ -105,13 +105,13 @@ func TestV0172CivicModalWorldHUDDeskEndScreenAndLayoutBounds(t *testing.T) {
 		t.Fatalf("expected Mayor / Мэр on Desk & HUD EN/RU")
 	}
 
-	m.ShowEndScreen = true
+	m.OpenModal("end_screen")
 	endEN := checkFrame("en", "civic_endscreen", m, 120, 36)
 	endRU := checkFrame("ru", "civic_endscreen", m, 120, 36)
 	if !strings.Contains(endEN, "Civic Office") || !strings.Contains(endRU, "Госслужба") {
 		t.Fatalf("expected Civic Office / Госслужба on EndScreen EN/RU:\nEN:\n%s\nRU:\n%s", endEN, endRU)
 	}
-	m.ShowEndScreen = false
+	m.CloseModal("end_screen")
 
 	// 2. World tab hotkey 'o' opens CivicModal + button rendered cleanly.
 	m.ActiveTab = TabWorld
@@ -122,7 +122,7 @@ func TestV0172CivicModalWorldHUDDeskEndScreenAndLayoutBounds(t *testing.T) {
 	}
 	m.Lang = "en"
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'o'}})
-	if !m.ShowCivicModal {
+	if !m.HasModal("civic") {
 		t.Fatal("expected 'o' on TabWorld to open ShowCivicModal")
 	}
 
@@ -164,7 +164,7 @@ func TestV0172CivicModalWorldHUDDeskEndScreenAndLayoutBounds(t *testing.T) {
 
 	// 4. [Tab] dock minimize & reopen preservation.
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowCivicModal || len(m.MinimizedModals) == 0 {
+	if m.HasModal("civic") || len(m.MinimizedModals) == 0 {
 		t.Fatal("expected Tab inside CivicModal to minimize to dock")
 	}
 	dockEN := checkFrame("en", "dock_civic", m, 120, 36)
@@ -173,8 +173,8 @@ func TestV0172CivicModalWorldHUDDeskEndScreenAndLayoutBounds(t *testing.T) {
 		t.Fatalf("expected minimized Civic modal pill on dock EN/RU")
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowCivicModal || m.CivicTab != 1 {
-		t.Fatalf("expected reopen to restore ShowCivicModal=true and CivicTab=1, got show=%v tab=%d", m.ShowCivicModal, m.CivicTab)
+	if !m.HasModal("civic") || m.CivicTab != 1 {
+		t.Fatalf("expected reopen to restore ShowCivicModal=true and CivicTab=1, got show=%v tab=%d", m.HasModal("civic"), m.CivicTab)
 	}
 
 	// 5. Enter / [i] / [x] open ActionPreview cleanly across both subtabs.
@@ -231,7 +231,7 @@ func TestV0172CivicModalWorldHUDDeskEndScreenAndLayoutBounds(t *testing.T) {
 	pcClean.CivicOffice = nil
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcClean)
 	m.CivicTab = 0
-	m.ShowCivicModal = false
+	m.CloseModal("civic")
 	_ = checkFrame("en", "civilian_desk", m, 120, 36)
 	m.OpenCivicModal()
 	_ = checkFrame("en", "civilian_civic_modal", m, 120, 36)

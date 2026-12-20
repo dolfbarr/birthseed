@@ -8,7 +8,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/config"
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 	"birthseed/internal/tui/kit"
@@ -16,8 +15,8 @@ import (
 
 const autopilotModalRowCount = 10 // 0=enabled, 1=preset, 2..9=8 milestones
 
-func configMilestonesToModern(cfg config.AutopilotMilestones) modern.MilestoneGuardrails {
-	return modern.MilestoneGuardrails{
+func configMilestonesToModern(cfg config.AutopilotMilestones) sim.MilestoneGuardrails {
+	return sim.MilestoneGuardrails{
 		MarriageOrProposal:      cfg.MarriageOrProposal,
 		ChildBirthOrAdoption:    cfg.ChildBirthOrAdoption,
 		UniversityGraduation:    cfg.UniversityGraduation,
@@ -29,7 +28,7 @@ func configMilestonesToModern(cfg config.AutopilotMilestones) modern.MilestoneGu
 	}
 }
 
-func modernMilestonesToConfig(m modern.MilestoneGuardrails) config.AutopilotMilestones {
+func modernMilestonesToConfig(m sim.MilestoneGuardrails) config.AutopilotMilestones {
 	return config.AutopilotMilestones{
 		MarriageOrProposal:      m.MarriageOrProposal,
 		ChildBirthOrAdoption:    m.ChildBirthOrAdoption,
@@ -44,13 +43,13 @@ func modernMilestonesToConfig(m modern.MilestoneGuardrails) config.AutopilotMile
 
 func (m *Model) autopilotModeLabel(mode string) string {
 	switch mode {
-	case modern.MilestoneModeAll:
+	case sim.MilestoneModeAll:
 		return m.tr("ui.autopilot.mode_all")
-	case modern.MilestoneModeStandard:
+	case sim.MilestoneModeStandard:
 		return m.tr("ui.autopilot.mode_standard")
-	case modern.MilestoneModeMinimal:
+	case sim.MilestoneModeMinimal:
 		return m.tr("ui.autopilot.mode_minimal")
-	case modern.MilestoneModeOff:
+	case sim.MilestoneModeOff:
 		return m.tr("ui.autopilot.mode_off")
 	default:
 		return m.tr("ui.autopilot.mode_custom")
@@ -58,7 +57,7 @@ func (m *Model) autopilotModeLabel(mode string) string {
 }
 
 func (m *Model) activeActorExists() bool {
-	return m.Engine != nil && m.Engine.State != nil && m.Engine.State.ActiveActorID != 0
+	return m.stateSummary().ActiveActorID != 0
 }
 
 // OpenAutopilotModal opens the Whole-Character Autopilot temperament & milestone modal.
@@ -67,30 +66,27 @@ func (m *Model) OpenAutopilotModal() {
 	if m.activeActorExists() {
 		hud := m.cachedHUD()
 		if hud.AutopilotPreset != "" {
-			m.AutopilotPreset = string(modern.NormalizeAutopilotPreset(hud.AutopilotPreset))
+			m.AutopilotPreset = string(sim.NormalizeAutopilotPreset(hud.AutopilotPreset))
 		}
-		if hud.AutopilotMilestones != (modern.MilestoneGuardrails{}) || hud.AutopilotEnabled {
+		if hud.AutopilotMilestones != (sim.MilestoneGuardrails{}) || hud.AutopilotEnabled {
 			m.AutopilotMilestones = modernMilestonesToConfig(hud.AutopilotMilestones)
-			m.AutopilotMilestoneMode = modern.InferMilestoneMode(hud.AutopilotMilestones)
+			m.AutopilotMilestoneMode = sim.InferMilestoneMode(hud.AutopilotMilestones)
 		}
 	}
-	m.ShowAutopilotModal = true
+	m.openModal("autopilot")
 	m.AutopilotCursor = clampInt(m.AutopilotCursor, 0, autopilotModalRowCount-1)
 	m.AutopilotNotice = ""
 }
 
 func (m *Model) applyAutopilotToActor(enabled *bool, preset string, ms config.AutopilotMilestones, resume bool) {
-	if !m.activeActorExists() {
-		return
-	}
-	actor := m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID)
-	if actor == nil || !actor.Alive {
+	st := m.stateSummary()
+	if st.ActiveActorID == 0 || !st.ActorAlive {
 		return
 	}
 	gms := configMilestonesToModern(ms)
 	payload := sim.ToggleAutopilotPayload{
 		Enabled:          enabled,
-		Preset:           modern.NormalizeAutopilotPreset(preset),
+		Preset:           sim.NormalizeAutopilotPreset(preset),
 		Milestones:       &gms,
 		ResumeAfterPause: resume,
 	}
@@ -98,8 +94,8 @@ func (m *Model) applyAutopilotToActor(enabled *bool, preset string, ms config.Au
 	if err != nil {
 		return
 	}
-	if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleAutopilot, Payload: raw}); err != nil {
-		m.AutopilotNotice = m.Engine.FormatCommandError(m.Lang, err)
+	if _, err := m.client().Apply(kernel.CommandEnvelope{Type: sim.CmdToggleAutopilot, Payload: raw}); err != nil {
+		m.AutopilotNotice = m.client().FormatCommandError(m.Lang, err)
 	}
 }
 
@@ -129,7 +125,7 @@ func (m *Model) toggleMilestoneRow(idx int) {
 	case 7:
 		m.AutopilotMilestones.DeathOrHeirSelection = !m.AutopilotMilestones.DeathOrHeirSelection
 	}
-	m.AutopilotMilestoneMode = modern.InferMilestoneMode(configMilestonesToModern(m.AutopilotMilestones))
+	m.AutopilotMilestoneMode = sim.InferMilestoneMode(configMilestonesToModern(m.AutopilotMilestones))
 	m.applyAutopilotToActor(nil, m.AutopilotPreset, m.AutopilotMilestones, false)
 	m.SettingsDirty = true
 	m.AutopilotNotice = ""
@@ -137,7 +133,7 @@ func (m *Model) toggleMilestoneRow(idx int) {
 
 func (m *Model) applyAutopilotQuickMode(mode string) {
 	m.AutopilotMilestones = config.AutopilotMilestonesForMode(mode)
-	m.AutopilotMilestoneMode = modern.InferMilestoneMode(configMilestonesToModern(m.AutopilotMilestones))
+	m.AutopilotMilestoneMode = sim.InferMilestoneMode(configMilestonesToModern(m.AutopilotMilestones))
 	m.applyAutopilotToActor(nil, m.AutopilotPreset, m.AutopilotMilestones, false)
 	m.SettingsDirty = true
 	m.AutopilotNotice = ""
@@ -146,7 +142,7 @@ func (m *Model) applyAutopilotQuickMode(mode string) {
 func (m *Model) adjustAutopilotModalRow(row, delta int) {
 	switch row {
 	case 0:
-		if m.ShowLaunchFork || !m.activeActorExists() {
+		if m.HasModal("launch_fork") || !m.activeActorExists() {
 			m.AutopilotDefault = !m.AutopilotDefault
 			m.SettingsDirty = true
 			return
@@ -186,16 +182,16 @@ func (m *Model) handleAutopilotModalKey(key string) (tea.Model, tea.Cmd) {
 		m.adjustAutopilotModalRow(m.AutopilotCursor, +1)
 		return m, nil
 	case "1":
-		m.applyAutopilotQuickMode(modern.MilestoneModeAll)
+		m.applyAutopilotQuickMode(sim.MilestoneModeAll)
 		return m, nil
 	case "2":
-		m.applyAutopilotQuickMode(modern.MilestoneModeStandard)
+		m.applyAutopilotQuickMode(sim.MilestoneModeStandard)
 		return m, nil
 	case "3":
-		m.applyAutopilotQuickMode(modern.MilestoneModeMinimal)
+		m.applyAutopilotQuickMode(sim.MilestoneModeMinimal)
 		return m, nil
 	case "4":
-		m.applyAutopilotQuickMode(modern.MilestoneModeOff)
+		m.applyAutopilotQuickMode(sim.MilestoneModeOff)
 		return m, nil
 	case "s":
 		m.saveSettingsToDisk()
@@ -236,7 +232,7 @@ func (m *Model) RenderAutopilotModal(width, height int) string {
 	innerW := fm.InnerW
 
 	m.AutopilotCursor = clampInt(m.AutopilotCursor, 0, autopilotModalRowCount-1)
-	preset := string(modern.NormalizeAutopilotPreset(m.AutopilotPreset))
+	preset := string(sim.NormalizeAutopilotPreset(m.AutopilotPreset))
 	enabled := m.currentAutopilotEnabledDisplay()
 
 	type hitSpec struct {

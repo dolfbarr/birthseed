@@ -132,14 +132,14 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 
 		// 1. Active Counseling healing.
 		if counseling {
-			rel.Meta[modern.MetaStrain] = clampVal(rel.Meta[modern.MetaStrain]-4.0, 0, 100)
-			rel.Strength = clampVal(rel.Strength+1.5, 0, 100)
+			rel.Meta[modern.MetaStrain] = kernel.Clamp(rel.Meta[modern.MetaStrain]-4.0, 0, 100)
+			rel.Strength = kernel.Clamp(rel.Strength+1.5, 0, 100)
 		}
 
 		// 2. Workaholism & neglect driver.
 		if committed && soc.NeglectStreakMonths >= 4 && !counseling {
-			rel.Meta[modern.MetaStrain] = clampVal(rel.Meta[modern.MetaStrain]+4.5, 0, 100)
-			rel.Meta[modern.MetaRomance] = clampVal(rel.Meta[modern.MetaRomance]-1.8, 0, 100)
+			rel.Meta[modern.MetaStrain] = kernel.Clamp(rel.Meta[modern.MetaStrain]+4.5, 0, 100)
+			rel.Meta[modern.MetaRomance] = kernel.Clamp(rel.Meta[modern.MetaRomance]-1.8, 0, 100)
 			if rel.Meta[modern.MetaStrain] >= 50 &&
 				len(ws.PendingInterrupts) == 0 &&
 				ws.StoryletCooldowns[modern.StoryletRomanceWorkaholicNeglect] <= ws.Clock.Tick &&
@@ -174,8 +174,8 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 			if hasLiveLDRTravelContract || rel.Meta[modern.MetaLDRTravelActive] > 0 {
 				decayMult = 0.45
 			}
-			rel.Meta[modern.MetaStrain] = clampVal(rel.Meta[modern.MetaStrain]+3.5*decayMult, 0, 100)
-			rel.Meta[modern.MetaRomance] = clampVal(rel.Meta[modern.MetaRomance]-1.5*decayMult, 0, 100)
+			rel.Meta[modern.MetaStrain] = kernel.Clamp(rel.Meta[modern.MetaStrain]+3.5*decayMult, 0, 100)
+			rel.Meta[modern.MetaRomance] = kernel.Clamp(rel.Meta[modern.MetaRomance]-1.5*decayMult, 0, 100)
 			if rel.Meta[modern.MetaLDRMonths] >= 12 &&
 				len(ws.PendingInterrupts) == 0 &&
 				ws.StoryletCooldowns[modern.StoryletRomanceLDRCrossroads] <= ws.Clock.Tick &&
@@ -214,7 +214,7 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 					finMult = 0.6
 				}
 			}
-			rel.Meta[modern.MetaStrain] = clampVal(rel.Meta[modern.MetaStrain]+5.0*finMult, 0, 100)
+			rel.Meta[modern.MetaStrain] = kernel.Clamp(rel.Meta[modern.MetaStrain]+5.0*finMult, 0, 100)
 			if len(ws.PendingInterrupts) == 0 &&
 				ws.StoryletCooldowns[modern.StoryletRomanceFinancialStrain] <= ws.Clock.Tick &&
 				ws.StoryletCooldowns["__global_narrative"] <= ws.Clock.Tick {
@@ -246,7 +246,7 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 			if modern.HasTrait(otherPC.Traits, modern.TraitFrugal) || modern.HasTrait(otherPC.Traits, modern.TraitAmbitious) {
 				idleStrain = 3.5
 			}
-			rel.Meta[modern.MetaStrain] = clampVal(rel.Meta[modern.MetaStrain]+idleStrain, 0, 100)
+			rel.Meta[modern.MetaStrain] = kernel.Clamp(rel.Meta[modern.MetaStrain]+idleStrain, 0, 100)
 		}
 
 		// 6. ActiveDisputes opening & severity escalation.
@@ -259,7 +259,7 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 				disp.Severity++
 				disp.LastEscalatedTick = ws.Clock.Tick
 				soc.ActiveDisputes = modern.UpsertDispute(soc.ActiveDisputes, disp)
-				rel.Meta[modern.MetaStrain] = clampVal(rel.Meta[modern.MetaStrain]+3.0, 0, 100)
+				rel.Meta[modern.MetaStrain] = kernel.Clamp(rel.Meta[modern.MetaStrain]+3.0, 0, 100)
 				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.dispute_escalated", map[string]kernel.ParamValue{
 					"Target":   kernel.EntityParam(other.ID),
 					"Severity": kernel.IntParam(int64(disp.Severity)),
@@ -268,7 +268,7 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 		} else if rel.Meta[modern.MetaStrain] >= 38 &&
 			stage != modern.StageSeparated &&
 			soc.ActionCooldowns[fmt.Sprintf("dispute:%d", other.ID)] <= ws.Clock.Tick {
-			pAnn := clampVal(0.35+(rel.Meta[modern.MetaStrain]-38.0)*0.015, 0.35, 0.90)
+			pAnn := kernel.Clamp(0.35+(rel.Meta[modern.MetaStrain]-38.0)*0.015, 0.35, 0.90)
 			pTick := modern.AnnualToTickHazard(pAnn, tpy)
 			if kernel.SplitRNG(ws.Seed, "dispute_open", other.ID, ws.Clock.Tick).Float64() < pTick {
 				topic := modern.DisputeTopicValuesTraits
@@ -371,7 +371,7 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 
 		// 8. Natural gentle strain cooling when no active stressors operate.
 		if !counseling && !isLDR && !finDistress && soc.NeglectStreakMonths == 0 && stage != modern.StageSeparated && rel.Meta[modern.MetaStrain] > 0 {
-			rel.Meta[modern.MetaStrain] = clampVal(rel.Meta[modern.MetaStrain]-0.5, 0, 100)
+			rel.Meta[modern.MetaStrain] = kernel.Clamp(rel.Meta[modern.MetaStrain]-0.5, 0, 100)
 		}
 	}
 

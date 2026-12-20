@@ -95,17 +95,17 @@ func TestV0211WeddingTravelHobbiesPetsAndPassportUI(t *testing.T) {
 	// 3. WeddingModal without eligible partner stays open with notice; with partner supports minimize/reopen, Cyrillic parity & CmdMarry payload.
 	mEmpty.OpenWeddingModal(0)
 	_, _ = mEmpty.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if !mEmpty.ShowWeddingModal || mEmpty.WeddingNotice == "" {
-		t.Fatalf("expected WeddingModal without eligible partner to show notice and remain open, show=%v notice=%q", mEmpty.ShowWeddingModal, mEmpty.WeddingNotice)
+	if !mEmpty.HasModal("wedding") || mEmpty.WeddingNotice == "" {
+		t.Fatalf("expected WeddingModal without eligible partner to show notice and remain open, show=%v notice=%q", mEmpty.HasModal("wedding"), mEmpty.WeddingNotice)
 	}
-	mEmpty.ShowWeddingModal = false
+	mEmpty.CloseModal("wedding")
 
 	partner := attachTestEngagedPartnerTUI(t, eng)
 	m := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
 	_, _ = m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	m.executeHubIntent("open_wedding_modal")
-	if !m.ShowWeddingModal || m.WeddingTargetID != partner.ID {
-		t.Fatalf("expected open_wedding_modal to open modal with partner %d, show=%v target=%d", partner.ID, m.ShowWeddingModal, m.WeddingTargetID)
+	if !m.HasModal("wedding") || m.WeddingTargetID != partner.ID {
+		t.Fatalf("expected open_wedding_modal to open modal with partner %d, show=%v target=%d", partner.ID, m.HasModal("wedding"), m.WeddingTargetID)
 	}
 	for _, vp := range [][2]int{{120, 36}, {80, 24}} {
 		for _, lang := range []string{"en", "ru"} {
@@ -127,17 +127,17 @@ func TestV0211WeddingTravelHobbiesPetsAndPassportUI(t *testing.T) {
 
 	// Minimize & Reopen preserves WeddingModal settings.
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowWeddingModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != MinimizedWedding {
-		t.Fatalf("expected Tab to minimize WeddingModal, show=%v dock=%+v", m.ShowWeddingModal, m.MinimizedModals)
+	if m.HasModal("wedding") || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != MinimizedWedding {
+		t.Fatalf("expected Tab to minimize WeddingModal, show=%v dock=%+v", m.HasModal("wedding"), m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowWeddingModal || m.WeddingTierIdx != 2 || !m.WeddingHoneymoon || !m.WeddingPrenup {
+	if !m.HasModal("wedding") || m.WeddingTierIdx != 2 || !m.WeddingHoneymoon || !m.WeddingPrenup {
 		t.Fatalf("expected Reopen to restore WeddingModal state, got show=%v tier=%d hm=%v prenup=%v",
-			m.ShowWeddingModal, m.WeddingTierIdx, m.WeddingHoneymoon, m.WeddingPrenup)
+			m.HasModal("wedding"), m.WeddingTierIdx, m.WeddingHoneymoon, m.WeddingPrenup)
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ShowWeddingModal || m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdMarry {
-		t.Fatalf("expected WeddingModal Enter to queue CmdMarry preview, show=%v pending=%+v", m.ShowWeddingModal, m.PendingCmd)
+	if m.HasModal("wedding") || m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdMarry {
+		t.Fatalf("expected WeddingModal Enter to queue CmdMarry preview, show=%v pending=%+v", m.HasModal("wedding"), m.PendingCmd)
 	}
 	var marryPayload sim.MarryPayload
 	if err := json.Unmarshal(m.PendingCmd.Payload, &marryPayload); err != nil {
@@ -151,7 +151,7 @@ func TestV0211WeddingTravelHobbiesPetsAndPassportUI(t *testing.T) {
 
 	// 4. TravelModal renders across EN/RU 120x36 & 80x24, cycles style & companions, minimizes cleanly, and queues CmdTakeVacation.
 	m.executeHubIntent("open_travel_modal")
-	if !m.ShowTravelModal {
+	if !m.HasModal("travel") {
 		t.Fatal("expected open_travel_modal to open TravelModal")
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
@@ -166,17 +166,17 @@ func TestV0211WeddingTravelHobbiesPetsAndPassportUI(t *testing.T) {
 	}
 	m.Lang = "en"
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowTravelModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != MinimizedTravel {
-		t.Fatalf("expected Tab to minimize TravelModal, show=%v dock=%+v", m.ShowTravelModal, m.MinimizedModals)
+	if m.HasModal("travel") || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != MinimizedTravel {
+		t.Fatalf("expected Tab to minimize TravelModal, show=%v dock=%+v", m.HasModal("travel"), m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowTravelModal || m.TravelStyleIdx != 2 || m.TravelCompIdx != 1 {
+	if !m.HasModal("travel") || m.TravelStyleIdx != 2 || m.TravelCompIdx != 1 {
 		t.Fatalf("expected Reopen TravelModal state preserved, got show=%v style=%d comp=%d",
-			m.ShowTravelModal, m.TravelStyleIdx, m.TravelCompIdx)
+			m.HasModal("travel"), m.TravelStyleIdx, m.TravelCompIdx)
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ShowTravelModal || m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdTakeVacation {
-		t.Fatalf("expected TravelModal Enter to queue CmdTakeVacation preview, show=%v pending=%+v", m.ShowTravelModal, m.PendingCmd)
+	if m.HasModal("travel") || m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdTakeVacation {
+		t.Fatalf("expected TravelModal Enter to queue CmdTakeVacation preview, show=%v pending=%+v", m.HasModal("travel"), m.PendingCmd)
 	}
 	var vacPayload sim.VacationPayload
 	if err := json.Unmarshal(m.PendingCmd.Payload, &vacPayload); err != nil {

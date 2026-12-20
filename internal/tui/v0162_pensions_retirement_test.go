@@ -71,7 +71,7 @@ func TestV0162TUIRetirementModalDeskTabsAndGeometry(t *testing.T) {
 
 			// Minimize with Tab -> appears in MinimizedModals -> close/reopen.
 			_, _ = m.Update(tea.KeyMsg{Type: tea.KeyTab})
-			if m.ShowRetirementModal || len(m.MinimizedModals) == 0 {
+			if m.HasModal("retirement") || len(m.MinimizedModals) == 0 {
 				t.Fatalf("[%s %dx%d] expected RetirementModal minimized on Tab", lang, vp[0], vp[1])
 			}
 			m.MinimizedModals = nil
@@ -111,7 +111,7 @@ func TestV0162TUIRetirementModalDeskTabsAndGeometry(t *testing.T) {
 		m.ActiveTab = tui.TabCashflow
 		assertFrameGeometry(t, "cashflow_tab_v0162/"+lang, m.View(), 80, 24)
 		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
-		if !m.ShowRetirementModal {
+		if !m.HasModal("retirement") {
 			t.Fatalf("[%s] expected [R] on TabCashflow to open RetirementModal", lang)
 		}
 		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -119,14 +119,14 @@ func TestV0162TUIRetirementModalDeskTabsAndGeometry(t *testing.T) {
 		m.ActiveTab = tui.TabCareer
 		assertFrameGeometry(t, "career_tab_v0162/"+lang, m.View(), 80, 24)
 		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
-		if !m.ShowRetirementModal {
+		if !m.HasModal("retirement") {
 			t.Fatalf("[%s] expected [P] on TabCareer to open RetirementModal", lang)
 		}
 		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
 		m.ActiveTab = tui.TabMarkets
 		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
-		if !m.ShowRetirementModal {
+		if !m.HasModal("retirement") {
 			t.Fatalf("[%s] expected [P] on TabMarkets to open RetirementModal", lang)
 		}
 		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})

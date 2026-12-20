@@ -227,6 +227,14 @@ linters:
               desc: "internal/tui must not parse YAML directly"
             - pkg: "modernc.org/sqlite"
               desc: "internal/tui must remain storage-agnostic"
+        tui_no_domain_import:
+          files:
+            - "**/internal/tui/**"
+            - "!**/internal/tui/kit/**"
+            - "!**/*_test.go"
+          deny:
+            - pkg: "birthseed/internal/domain/"
+              desc: "internal/tui non-test code must consume sim/wire DTOs via SimClient, never internal/domain/*"
         cmd_isolation:
           files:
             - "**/cmd/**"

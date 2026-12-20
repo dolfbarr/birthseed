@@ -458,11 +458,11 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			}
 			baseCMNN := 0.06 * in.Profile.IllnessRiskMult
 			if iso3 == "NGA" || in.Profile.Region == "sub_saharan_africa" {
-				baseCMNN = clamp(0.11*in.Profile.IllnessRiskMult, 0.03, 0.35)
+				baseCMNN = kernel.Clamp(0.11*in.Profile.IllnessRiskMult, 0.03, 0.35)
 			}
 			factors := fBuf[:0]
 			factors = append(factors,
-				statsdb.LogOddsFactor{LabelKey: "modern.factor.country_risk", LogOddsDelta: math.Log(clamp(in.Profile.IllnessRiskMult, 0.5, 2.5))},
+				statsdb.LogOddsFactor{LabelKey: "modern.factor.country_risk", LogOddsDelta: math.Log(kernel.Clamp(in.Profile.IllnessRiskMult, 0.5, 2.5))},
 				statsdb.LogOddsFactor{LabelKey: "modern.factor.screening", LogOddsDelta: screeningDelta},
 			)
 			if stress >= 75 || pc.ChronicBurnout {
@@ -482,7 +482,7 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			}
 			pAcute := statsdb.ComputeLogOddsProb(baseCMNN, factors, 0.005, 0.65)
 			if in.AcuteHazardMult > 0 && in.AcuteHazardMult != 1.0 {
-				pAcute = clamp(pAcute*in.AcuteHazardMult, 0.004, 0.65)
+				pAcute = kernel.Clamp(pAcute*in.AcuteHazardMult, 0.004, 0.65)
 			}
 			qAcute := statsdb.AnnualToTickHazard(pAcute, 12)
 			if rng.Float64() < qAcute {
@@ -533,7 +533,7 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			pInj := statsdb.ComputeLogOddsProb(baseInj, factors, 0.003, 0.40)
 			qInj := statsdb.AnnualToTickHazard(pInj, 12)
 			if in.CrimeHazardDiscount > 0 {
-				qInj *= clamp(1.0-in.CrimeHazardDiscount, 0.25, 1.0)
+				qInj *= kernel.Clamp(1.0-in.CrimeHazardDiscount, 0.25, 1.0)
 			}
 			if rng.Float64() < qInj {
 				kind, sev, months, bwPen, effPen := pickInjuryEpisode(rng)
@@ -560,7 +560,7 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			}
 			factors := fBuf[:0]
 			factors = append(factors,
-				statsdb.LogOddsFactor{LabelKey: "modern.factor.country_risk", LogOddsDelta: 0.25 * math.Log(clamp(in.Profile.IllnessRiskMult, 0.6, 2.2))},
+				statsdb.LogOddsFactor{LabelKey: "modern.factor.country_risk", LogOddsDelta: 0.25 * math.Log(kernel.Clamp(in.Profile.IllnessRiskMult, 0.6, 2.2))},
 				statsdb.LogOddsFactor{LabelKey: "modern.factor.screening", LogOddsDelta: screeningDelta},
 			)
 			if stress >= 65 || pc.ChronicBurnout {
@@ -584,7 +584,7 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			}
 			pChron := statsdb.ComputeLogOddsProb(baseChronic, factors, 0.001, 0.25)
 			if in.ChronicHazardMult > 0 && in.ChronicHazardMult != 1.0 {
-				pChron = clamp(pChron*in.ChronicHazardMult, 0.0008, 0.25)
+				pChron = kernel.Clamp(pChron*in.ChronicHazardMult, 0.0008, 0.25)
 			}
 			qChron := statsdb.AnnualToTickHazard(pChron, 12)
 			if rng.Float64() < qChron {
@@ -612,7 +612,7 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 	effBio := modern.EffectiveBioAge(pc.AgeYears, *pc, hc)
 	wear := modern.MonthlyAgingHealthWear(effBio, pc.Innate, pc.CongenitalTraits)
 	if wear > 0 {
-		hp = clamp(hp-wear, 0, 100)
+		hp = kernel.Clamp(hp-wear, 0, 100)
 		ent.BaseStats[statHealth] = hp
 	}
 
@@ -673,7 +673,7 @@ func SimulateWHOCohortLifespanYears(cc modern.CountryComponent, lambda, alpha fl
 			if hc.Acute.TreatedTier == "public" {
 				hpDelta += 0.6
 			}
-			ent.BaseStats[statHealth] = clamp(ent.BaseStats[statHealth]+hpDelta, 0, 100)
+			ent.BaseStats[statHealth] = kernel.Clamp(ent.BaseStats[statHealth]+hpDelta, 0, 100)
 			hc.Acute.MonthsLeft--
 			if hc.Acute.MonthsLeft <= 0 {
 				hc.Acute = nil
@@ -737,10 +737,10 @@ func tickPets(
 		}
 		if paid {
 			pet.ShortfallMonths = 0
-			pet.Health = clamp(pet.Health+0.5, 0, 100)
+			pet.Health = kernel.Clamp(pet.Health+0.5, 0, 100)
 		} else {
 			pet.ShortfallMonths++
-			pet.Health = clamp(pet.Health-8.0, 0, 100)
+			pet.Health = kernel.Clamp(pet.Health-8.0, 0, 100)
 			if isActive && pet.ShortfallMonths == 2 && !hasPendingInterrupt(ws, modern.StoryletPetCareWarning) {
 				enqueuePetCareWarningInterrupt(ws, pet)
 			}
@@ -811,7 +811,7 @@ func tickActiveConditions(ctx *kernel.TickContext, ent *kernel.Entity, hc *moder
 			effPen *= 0.70
 			hpDelta += 1.2
 		}
-		ent.BaseStats[statHealth] = clamp(ent.BaseStats[statHealth]+hpDelta, 0, 100)
+		ent.BaseStats[statHealth] = kernel.Clamp(ent.BaseStats[statHealth]+hpDelta, 0, 100)
 		_ = ws.Modifiers.Add(kernel.Modifier{
 			ID: acuteTag, EntityID: pid, Stat: statEfficiency, Op: kernel.ModAdd, Value: effPen,
 			Source: kernel.NewTextRef("modern.cause.acute_illness", nil),
@@ -895,7 +895,7 @@ func tickChronicMaintenance(
 			}
 		case "uncontrolled":
 			if !modern.IsMentalHealthKind(c.Kind) {
-				ent.BaseStats[statHealth] = clamp(ent.BaseStats[statHealth]-0.30, 0, 100)
+				ent.BaseStats[statHealth] = kernel.Clamp(ent.BaseStats[statHealth]-0.30, 0, 100)
 			}
 		}
 	}
@@ -1115,14 +1115,4 @@ func enqueuePetCareWarningInterrupt(ws *kernel.WorldState, pet modern.PetRecord)
 			{ID: "defer", Label: kernel.NewTextRef("modern.story.pet_care_warning.choice_delay", nil)},
 		},
 	})
-}
-
-func clamp(v, lo, hi float64) float64 {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

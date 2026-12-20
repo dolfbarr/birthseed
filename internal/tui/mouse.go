@@ -34,7 +34,7 @@ func (m *Model) addHit(x1, y1, x2, y2 int, fn func(*Model) tea.Cmd) {
 
 // handleMouse dispatches left-click hit-boxes and mouse wheel scrolling across all views and modals.
 func (m *Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
-	m.syncModalStack()
+	m.reconcileDerivedModals()
 	switch msg.Button {
 	case tea.MouseButtonWheelUp:
 		return m.handleWheel(-1, msg.X, msg.Y)
@@ -53,7 +53,7 @@ func (m *Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 			r := m.hits[i]
 			if msg.X >= r.X1 && msg.X <= r.X2 && msg.Y >= r.Y1 && msg.Y <= r.Y2 {
 				cmd := r.Action(m)
-				m.syncModalStack()
+				m.reconcileDerivedModals()
 				return m, cmd
 			}
 		}
@@ -117,7 +117,7 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		ch := m.cachedCharacter()
 		m.CareerCursor = clampInt(m.CareerCursor+delta, 0, maxInt(len(ch.Careers)-1, 0))
 	case TabBusiness:
-		sectors := m.Engine.Bundle.SectorList()
+		sectors := m.client().SectorList()
 		bizList := m.cachedBusinesses()
 		if len(bizList) == 0 || m.BizFocusLaunch {
 			m.BizSectorCursor = clampInt(m.BizSectorCursor+delta, 0, maxInt(len(sectors)-1, 0))

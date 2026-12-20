@@ -161,7 +161,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					if cc.RulingCoalition == modern.CoalitionPopulist || cc.RulingCoalition == modern.CoalitionStateCap {
 						cpiRate := 0.02
 						if ctryEnt != nil {
-							cpiRate = clamp(ctryEnt.BaseStats["modern:stat:inflation"], 0.0, 0.25)
+							cpiRate = kernel.Clamp(ctryEnt.BaseStats["modern:stat:inflation"], 0.0, 0.25)
 						}
 						capBps := int64(math.Round((1.0 + cpiRate + 0.02) * 10_000))
 						if cappedRent, errCap := kernel.MulDiv(contract.Amount, capBps, 10_000); errCap == nil && cappedRent > 0 && marketRent > cappedRent {
@@ -311,7 +311,7 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			}
 		}
 		if wear > 0 {
-			prop.Condition = clamp(prop.Condition-wear, wearFloor, 100.0)
+			prop.Condition = kernel.Clamp(prop.Condition-wear, wearFloor, 100.0)
 		}
 		if prop.RenovationLevel > 0 && prop.UseMode != modern.PropUseRenovating {
 			prop.RenovationAgeMonths++
@@ -357,7 +357,7 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 					}
 					if ownerPays > 0 {
 						if pErr := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ownerID, cc.HouseholdPoolID, prop.Currency, resCcy, ownerPays, depthUSD, "property:emergency_repair"); pErr == nil {
-							prop.Condition = clamp(prop.Condition+30.0, 20.0, 100.0)
+							prop.Condition = kernel.Clamp(prop.Condition+30.0, 20.0, 100.0)
 						}
 					}
 					if ownerID == ws.ActiveActorID {
@@ -365,7 +365,7 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 							"Property": kernel.EntityParam(propID),
 							"Amount":   kernel.MoneyValParam(ownerPays, prop.Currency),
 						}), nil)
-						ownerEnt.BaseStats[statStress] = clamp(ownerEnt.BaseStats[statStress]+4.0, 0, 100)
+						ownerEnt.BaseStats[statStress] = kernel.Clamp(ownerEnt.BaseStats[statStress]+4.0, 0, 100)
 					}
 				}
 			}
@@ -435,11 +435,11 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 					scaledW := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 					_, br, _, _ = modern.EstimatePropertyMarketQuote(scaledW, city.RentIndex, city.PropertyIndex, prop.PropertyClass, prop.PropertyTier)
 				} else {
-					bps := int64(math.Round(45.0 * clamp(city.RentIndex, 0.4, 5.0)))
+					bps := int64(math.Round(45.0 * kernel.Clamp(city.RentIndex, 0.4, 5.0)))
 					br, _ = kernel.MulDiv(prop.PurchasePrice, bps, 10_000)
 				}
 			}
-			adjMult := clamp(prop.RentAskMult, 0.85, 1.15) * modern.PropertyRenovationRentMult(prop.Condition, prop.RenovationLevel, prop.RenovationAgeMonths)
+			adjMult := kernel.Clamp(prop.RentAskMult, 0.85, 1.15) * modern.PropertyRenovationRentMult(prop.Condition, prop.RenovationLevel, prop.RenovationAgeMonths)
 			eff, _ := kernel.MulDiv(br, int64(math.Round(adjMult*10_000)), 10_000)
 			if prop.ManagedByAgency && eff > 0 {
 				eff, _ = kernel.MulDiv(eff, 90, 100)
@@ -494,7 +494,7 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 				prop.TenantEvictionActive = false
 				prop.TenantArrearsMonths = 0
 				prop.VacantMonths = 2
-				prop.Condition = clamp(prop.Condition-6.0, 20.0, 100.0)
+				prop.Condition = kernel.Clamp(prop.Condition-6.0, 20.0, 100.0)
 			}
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
 				return err
@@ -523,14 +523,14 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 		}
 
 		if modern.IsMultifamilyPropertyClass(prop.PropertyClass) && prop.TotalUnits > 0 {
-			vacRate := 0.065 + clamp(unemp, 0, 0.35)*0.35 + math.Max(prop.RentAskMult-1.0, 0)*0.25
+			vacRate := 0.065 + kernel.Clamp(unemp, 0, 0.35)*0.35 + math.Max(prop.RentAskMult-1.0, 0)*0.25
 			if hasBust {
 				vacRate += 0.05
 			}
 			if prop.Condition < 50.0 {
 				vacRate += 0.06
 			}
-			vacRate = clamp(vacRate, 0.02, 0.35)
+			vacRate = kernel.Clamp(vacRate, 0.02, 0.35)
 			baseOcc := prop.TotalUnits - int(math.Round(float64(prop.TotalUnits)*vacRate))
 			jitter := rng.IntN(3) - 1
 			occ := min(max(baseOcc+jitter, max(1, prop.TotalUnits/2)), prop.TotalUnits)
@@ -544,7 +544,7 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			if prop.VacantMonths > 0 {
 				prop.VacantMonths--
 				if prop.VacantMonths == 0 {
-					fillHazard := clamp(0.85-(prop.RentAskMult-1.0)*1.2-unemp*0.8, 0.20, 0.96)
+					fillHazard := kernel.Clamp(0.85-(prop.RentAskMult-1.0)*1.2-unemp*0.8, 0.20, 0.96)
 					if rng.Float64() < fillHazard {
 						if modern.IsCommercialPropertyClass(prop.PropertyClass) {
 							prop.LeaseMonthsLeft = modern.LookupCommercialSpec(prop.PropertyClass, prop.PropertyTier).LeaseMonths
@@ -570,7 +570,7 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 				if modern.IsLandAgriPropertyClass(prop.PropertyClass) {
 					vacProb *= 0.45
 				}
-				if rng.Float64() < clamp(vacProb, 0.04, 0.85) {
+				if rng.Float64() < kernel.Clamp(vacProb, 0.04, 0.85) {
 					prop.VacantMonths = 2
 					if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
 						return err
@@ -687,19 +687,6 @@ func payerFXContext(ctx *kernel.TickContext, payerID kernel.EntityID, fallback k
 
 func hasLivingLocalParent(ws *kernel.WorldState, reg *kernel.ComponentRegistry, pid, cityID kernel.EntityID) bool {
 	return modern.HasLivingLocalParent(ws, reg, pid, cityID, 45)
-}
-
-func clamp(v, lo, hi float64) float64 {
-	if math.IsNaN(v) || math.IsInf(v, 0) {
-		return lo
-	}
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }
 
 func maxAmount(a, b kernel.Amount) kernel.Amount {

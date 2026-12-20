@@ -30,7 +30,7 @@ func TestV0151StoreHobbyAislePillsEmptyPetsHintAndDesireModalUI(t *testing.T) {
 	}
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 
 	// 1. Store 5th aisle pills all visible & clickable across 120x36, 100x30, 80x24 in EN & RU.
 	m.ActiveTab = tui.TabItems
@@ -99,7 +99,7 @@ func TestV0151StoreHobbyAislePillsEmptyPetsHintAndDesireModalUI(t *testing.T) {
 		t.Fatalf("NewPlayableModernEngine(youth): %v", err)
 	}
 	mYouth := tui.NewModel(engYouth, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	mYouth.ShowLaunchFork = false
+	mYouth.CloseModal("launch_fork")
 	mYouth.ActiveTab = tui.TabDesk
 	if plain := ansi.Strip(mYouth.View()); strings.Contains(plain, "Adopt Dog/Cat") {
 		t.Fatal("expected youth (<16) Desk NOT to show adult Pets adoption hint")
@@ -118,7 +118,7 @@ func TestV0151StoreHobbyAislePillsEmptyPetsHintAndDesireModalUI(t *testing.T) {
 			{ID: "buy_city_bicycle", Label: kernel.NewTextRef("modern.story.desire_commute_upgrade.choice_bicycle", nil)},
 		},
 	})
-	m.ShowInterrupt = true
+	m.OpenModal("interrupt")
 	for _, lang := range []string{"en", "ru"} {
 		m.Lang = lang
 		frame := m.View()
@@ -128,6 +128,6 @@ func TestV0151StoreHobbyAislePillsEmptyPetsHintAndDesireModalUI(t *testing.T) {
 			t.Fatalf("[%s] unresolved text in desire modal: %q", lang, plain)
 		}
 	}
-	m.ShowInterrupt = false
+	m.CloseModal("interrupt")
 	eng.State.PendingInterrupts = nil
 }

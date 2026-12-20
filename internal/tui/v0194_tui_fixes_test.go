@@ -65,10 +65,10 @@ func TestV0194KeymapCtrlCWheelGuardAndLifecycle(t *testing.T) {
 		if !m.Quitting || cmd == nil {
 			t.Fatalf("expected Ctrl+C to quit inside modal, Quitting=%v cmd=%v", m.Quitting, cmd)
 		}
-		m.ShowSettings = false
-		m.ShowAutopilotModal = false
-		m.ShowActionsHub = false
-		m.ShowGlobalSearch = false
+		m.CloseModal("settings")
+		m.CloseModal("autopilot")
+		m.CloseModal("actions_hub")
+		m.CloseModal("global_search")
 	}
 	m.Quitting = false
 
@@ -76,8 +76,8 @@ func TestV0194KeymapCtrlCWheelGuardAndLifecycle(t *testing.T) {
 	m.ActiveTab = TabCareer
 	m.Lang = "en"
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyCtrlL})
-	if m.Lang != "ru" || m.ShowCredentialsModal {
-		t.Fatalf("expected Ctrl+L to toggle language globally, lang=%q modal=%v", m.Lang, m.ShowCredentialsModal)
+	if m.Lang != "ru" || m.HasModal("credentials") {
+		t.Fatalf("expected Ctrl+L to toggle language globally, lang=%q modal=%v", m.Lang, m.HasModal("credentials"))
 	}
 	m.ToggleLang()
 
@@ -113,19 +113,19 @@ func TestV0194KeymapCtrlCWheelGuardAndLifecycle(t *testing.T) {
 			break
 		}
 	}
-	m.ShowActionsHub = false
+	m.CloseModal("actions_hub")
 
 	// 6. RestartNewLife clears all transient/modal flags & preserves configured Cadence.
-	m.ShowIdentityModal = true
-	m.ShowAutopilotModal = true
-	m.ShowGlobalSearch = true
-	m.ShowDiff = true
+	m.OpenModal("identity")
+	m.OpenModal("autopilot")
+	m.OpenModal("global_search")
+	m.OpenModal("diff")
 	m.ShowDrawer = true
 	m.ResumeAfterModal = true
 	m.RestartNewLife()
-	if m.ShowIdentityModal || m.ShowAutopilotModal || m.ShowGlobalSearch || m.ShowDiff || m.ShowDrawer || m.ResumeAfterModal {
+	if m.HasModal("identity") || m.HasModal("autopilot") || m.HasModal("global_search") || m.HasModal("diff") || m.ShowDrawer || m.ResumeAfterModal {
 		t.Fatalf("RestartNewLife leaked open flags: id=%v ap=%v gs=%v diff=%v drw=%v res=%v",
-			m.ShowIdentityModal, m.ShowAutopilotModal, m.ShowGlobalSearch, m.ShowDiff, m.ShowDrawer, m.ResumeAfterModal)
+			m.HasModal("identity"), m.HasModal("autopilot"), m.HasModal("global_search"), m.HasModal("diff"), m.ShowDrawer, m.ResumeAfterModal)
 	}
 	if m.Engine.State.Clock.Cadence != kernel.CadenceQuarterly {
 		t.Fatalf("expected RestartNewLife to preserve 3m cadence, got %v", m.Engine.State.Clock.Cadence)
@@ -159,7 +159,7 @@ func TestV0194CadenceStoreBondsCrimeIdentityAndTooltips(t *testing.T) {
 	if m.Engine.State.Clock.Tick < 1 || m.Engine.State.Clock.Tick > 3 {
 		t.Fatalf("expected AdvanceTurn on 3m cadence to advance 1..3 ticks (stopping if interrupt/opp), got tick %d", m.Engine.State.Clock.Tick)
 	}
-	m.ShowInterrupt = false
+	m.CloseModal("interrupt")
 	m.ActiveOppID = ""
 
 	// 2. Store focus: !ItemsFocusCatalog + Enter operates on owned item instead of buying new catalog item.
@@ -224,7 +224,7 @@ func TestV0194CadenceStoreBondsCrimeIdentityAndTooltips(t *testing.T) {
 	if len(cfgHits) < 4 {
 		t.Fatalf("expected at least 4 independent config bar hitboxes in MortgageModal, found %d", len(cfgHits))
 	}
-	m.ShowMortgageModal = false
+	m.CloseModal("mortgage")
 
 	// 5. CreditModal Fixed/ARM [V] & 180/240/360m [L] refinance terms.
 	m.OpenCreditModal()
@@ -237,12 +237,12 @@ func TestV0194CadenceStoreBondsCrimeIdentityAndTooltips(t *testing.T) {
 	if m.CreditRefiTermMonths != 180 {
 		t.Fatalf("expected 180m after second [L] in CreditModal, got %d", m.CreditRefiTermMonths)
 	}
-	m.ShowCreditModal = false
+	m.CloseModal("credit")
 
 	// 6. IdentityModal Row 7 Discreet badge (not Row 6 Transition) & Row 9 Change Legal Name + hub change_name intent.
 	m.executeHubIntent("change_name")
-	if !m.ShowIdentityModal || m.IdentityModalCursor != 9 {
-		t.Fatalf("expected change_name intent to open IdentityModal at row 9, show=%v cur=%d", m.ShowIdentityModal, m.IdentityModalCursor)
+	if !m.HasModal("identity") || m.IdentityModalCursor != 9 {
+		t.Fatalf("expected change_name intent to open IdentityModal at row 9, show=%v cur=%d", m.HasModal("identity"), m.IdentityModalCursor)
 	}
 	idPlain := ansi.Strip(m.View())
 	if strings.Contains(idPlain, "Clinical Care     Open") || strings.Contains(idPlain, "Social Presentation     Open") {
@@ -254,7 +254,7 @@ func TestV0194CadenceStoreBondsCrimeIdentityAndTooltips(t *testing.T) {
 	}
 	m.PendingCmd = nil
 	m.ActivePreview = nil
-	m.ShowIdentityModal = false
+	m.CloseModal("identity")
 
 	// 7. HousingModal respects UnitsImperial (sq ft) & CrimeModal 4 target pickers + RICO tooltip.
 	m.OpenHousingModal()
@@ -262,7 +262,7 @@ func TestV0194CadenceStoreBondsCrimeIdentityAndTooltips(t *testing.T) {
 	if !strings.Contains(hPlain, "sq ft") {
 		t.Fatalf("expected Imperial sq ft unit in HousingModal:\n%s", hPlain)
 	}
-	m.ShowHousingModal = false
+	m.CloseModal("housing")
 
 	act := eng.State.Entities.Get(eng.State.ActiveActorID)
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](act, eng.Components, modern.CompPerson)
@@ -290,30 +290,30 @@ func TestV0194CadenceStoreBondsCrimeIdentityAndTooltips(t *testing.T) {
 		t.Fatalf("expected [T]/[U] pickers on Syndicate tab to advance crew/bribe cursors, got crew=%d bribe=%d", m.CrimeCrewRoleIdx, m.CrimeBribeRoleIdx)
 	}
 	m.CrimeTab = 0
-	m.ShowCrimeModal = false
+	m.CloseModal("crime")
 
 	// 7b. MemoirReader pgdown & TimelineDiff keyboard scroll sync.
 	m.OpenMemoirReader()
 	_ = m.View()
 	_, _ = m.handleMemoirReaderKey("pgdown")
 	_, _ = m.handleMemoirReaderKey("pgdn")
-	m.ShowMemoirReader = false
+	m.CloseModal("memoir")
 	m.ForkTimeline()
 	m.OpenTimelineDiff()
 	_ = m.View()
 	_, _ = m.handleDiffModalKey("pgdown")
 	_, _ = m.handleDiffModalKey("up")
-	m.ShowDiff = false
+	m.CloseModal("diff")
 
 	// 8. Standalone [H: Child] active for 18+ solo adult on TabSocial & Education Step 4 click hits + ICL tooltip.
 	m.ActiveTab = TabSocial
 	_ = m.View()
 	// Solo 18+ has no spouse, verify pressing 'h' still opens FamilyPlanModal
 	_, _ = m.Update(runeKey('h'))
-	if !m.ShowFamilyPlanModal {
+	if !m.HasModal("family_plan") {
 		t.Fatal("expected [H: Child] enabled on TabSocial for solo 18+ actor")
 	}
-	m.ShowFamilyPlanModal = false
+	m.CloseModal("family_plan")
 
 	// 9. LifeDossier renders Crime, Civic & State Pension sections (scrolling through dossier viewport).
 	m.OpenLifeReview()
@@ -327,7 +327,7 @@ func TestV0194CadenceStoreBondsCrimeIdentityAndTooltips(t *testing.T) {
 	if !strings.Contains(lrPlain, "State Pension & Retirement") || !strings.Contains(lrPlain, "Justice, Crime & Syndicate") {
 		t.Fatalf("expected Pension and Justice sections in LifeDossier:\n%s", lrPlain)
 	}
-	m.ShowLifeReview = false
+	m.CloseModal("life_review")
 
 	// 10. All 6 contextual tooltips render in Education, Credentials, Mobility, SocialCircles, Mortgage, Crime (EN & RU).
 	for _, lang := range []string{"en", "ru"} {
@@ -338,27 +338,27 @@ func TestV0194CadenceStoreBondsCrimeIdentityAndTooltips(t *testing.T) {
 		if !strings.Contains(eduTxt, "ICL") && !strings.Contains(eduTxt, "льготного займа") {
 			t.Fatalf("[%s] missing ICL tooltip in EducationModal Step 4:\n%s", lang, eduTxt)
 		}
-		m.ShowEducationModal = false
+		m.CloseModal("education")
 
 		m.OpenCredentialsModal()
 		credTxt := ansi.Strip(m.View())
 		if !strings.Contains(credTxt, "ASEAN") && !strings.Contains(credTxt, "АСЕАН") {
 			t.Fatalf("[%s] missing reciprocity tooltip in CredentialsModal:\n%s", lang, credTxt)
 		}
-		m.ShowCredentialsModal = false
+		m.CloseModal("credentials")
 
 		m.OpenMobilityModal("DEU")
 		mobTxt := ansi.Strip(m.View())
 		if !strings.Contains(mobTxt, "DTT") && !strings.Contains(mobTxt, "СОИДН") {
 			t.Fatalf("[%s] missing expat/DTT tooltip in MobilityModal:\n%s", lang, mobTxt)
 		}
-		m.ShowMobilityModal = false
+		m.CloseModal("mobility")
 
 		m.OpenSocialCirclesModal()
 		socTxt := ansi.Strip(m.View())
 		if !strings.Contains(socTxt, "High=10") && !strings.Contains(socTxt, "Выс=10") {
 			t.Fatalf("[%s] missing social BW formula tooltip in SocialCirclesModal:\n%s", lang, socTxt)
 		}
-		m.ShowSocialCirclesModal = false
+		m.CloseModal("social_circles")
 	}
 }

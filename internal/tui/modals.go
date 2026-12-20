@@ -9,7 +9,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 	"birthseed/internal/sim/wire"
@@ -33,7 +32,7 @@ func (m *Model) RenderTooSmallGate(width, height int) string {
 func (m *Model) RenderLaunchFork(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	sum := m.Engine.QuerySimLODSummary()
+	sum := m.client().QuerySimLODSummary()
 	wide := width >= 96 && height >= 26
 	compactH := height <= 25
 	padV, padX := 1, 2
@@ -48,7 +47,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 
 	trueMark := "( ) "
 	customMark := "( ) "
-	if m.LaunchMode == modern.LaunchModeRandomBirth {
+	if m.LaunchMode == sim.LaunchModeRandomBirth {
 		trueMark = "(●) "
 		if m.Theme.ASCII {
 			trueMark = "(*) "
@@ -65,7 +64,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		worldBadge = fmt.Sprintf("%d стран · %d гор.", sum.TotalCountries, sum.TotalCities)
 	}
 	themeKey := "[T: " + colorPolarityLabel(m.ColorPolarity, ru) + "]"
-	if m.LaunchMode == modern.LaunchModeCustomBirth {
+	if m.LaunchMode == sim.LaunchModeCustomBirth {
 		themeKey = "[Ctrl+T: " + colorPolarityLabel(m.ColorPolarity, ru) + "]"
 		if !wide && innerW < 80 {
 			themeKey = "[^T:" + colorPolarityLabel(m.ColorPolarity, ru) + "]"
@@ -85,7 +84,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	}
 
 	mode1RelY := len(lines)
-	if m.LaunchMode == modern.LaunchModeRandomBirth {
+	if m.LaunchMode == sim.LaunchModeRandomBirth {
 		lines = append(lines,
 			m.Theme.Selected.Render(FitWidth(trueMark+m.tr("ui.launch.mode_true"), innerW)),
 			m.Theme.Muted.Render(FitWidth(customMark+m.tr("ui.launch.mode_custom"), innerW)),
@@ -116,9 +115,9 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	genRelY = -1
 	var customChipHits []customBirthChipHit
 
-	regions := m.Engine.QueryBirthRegions()
+	regions := m.client().QueryBirthRegions()
 	activeKey := sim.NormalizeBirthRegion(m.LaunchBirthRegion)
-	matches := m.Engine.QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
+	matches := m.client().QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
 	m.LaunchCityCursor = clampInt(m.LaunchCityCursor, 0, maxInt(len(matches)-1, 0))
 
 	buildRegionLines := func(colW int, active bool) ([]string, []regionHitSpec) {
@@ -251,11 +250,11 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		}
 		genderLabel := pickLang(ru, "Random", "Случайный")
 		switch m.LaunchGender {
-		case modern.GenderWoman:
+		case sim.GenderWoman:
 			genderLabel = pickLang(ru, "Woman", "Женский")
-		case modern.GenderMan:
+		case sim.GenderMan:
 			genderLabel = pickLang(ru, "Man", "Мужской")
-		case modern.GenderNonBinary:
+		case sim.GenderNonBinary:
 			genderLabel = pickLang(ru, "Non-Binary", "Небинарный")
 		}
 		famPlain := pickLang(ru, "[Ctrl+B] Family: ", "[Ctrl+B] Семья: ") + famLabel
@@ -351,7 +350,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	}
 
 	var hintText string
-	if m.LaunchMode == modern.LaunchModeRandomBirth {
+	if m.LaunchMode == sim.LaunchModeRandomBirth {
 		hintText = m.tr("ui.launch.hint_random")
 	} else {
 		hintText = m.tr("ui.launch.hint_sandbox")
@@ -363,8 +362,8 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		gutter := 2
 		rightW := innerW - leftW - gutter
 		maxCityRows := clampInt(height-22, 5, 8)
-		leftCol, lHits := buildRegionLines(leftW, m.LaunchMode == modern.LaunchModeRandomBirth)
-		rightCol, rHits, rFamRel, rGenRel, rChipRel, rWrapped := buildSandboxLines(rightW, m.LaunchMode == modern.LaunchModeCustomBirth, maxCityRows)
+		leftCol, lHits := buildRegionLines(leftW, m.LaunchMode == sim.LaunchModeRandomBirth)
+		rightCol, rHits, rFamRel, rGenRel, rChipRel, rWrapped := buildSandboxLines(rightW, m.LaunchMode == sim.LaunchModeCustomBirth, maxCityRows)
 		splitStartY := len(lines)
 		splitStr := kit.RenderSplitPane(leftCol, rightCol, kit.SplitMetrics{
 			Stacked: false,
@@ -403,7 +402,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 			lines = append(lines, "")
 		}
 		baseY := len(lines)
-		if m.LaunchMode == modern.LaunchModeRandomBirth {
+		if m.LaunchMode == sim.LaunchModeRandomBirth {
 			regLines, rHits := buildRegionLines(innerW, true)
 			lines = append(lines, regLines...)
 			for _, rh := range rHits {
@@ -485,12 +484,12 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		return nil
 	})
 	m.addHit(startX, startY+mode1RelY, startX+innerW-1, startY+mode1RelY, func(mod *Model) tea.Cmd {
-		mod.LaunchMode = modern.LaunchModeRandomBirth
+		mod.LaunchMode = sim.LaunchModeRandomBirth
 		mod.StatusMsg = ""
 		return nil
 	})
 	m.addHit(startX, startY+mode2RelY, startX+innerW-1, startY+mode2RelY, func(mod *Model) tea.Cmd {
-		mod.LaunchMode = modern.LaunchModeCustomBirth
+		mod.LaunchMode = sim.LaunchModeCustomBirth
 		mod.LaunchCityCursor = 0
 		mod.StatusMsg = ""
 		return nil
@@ -501,7 +500,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		x1 := startX + rh.hit.x
 		x2 := minInt(x1+rh.hit.w-1, width-1)
 		m.addHit(x1, y, x2, y, func(mod *Model) tea.Cmd {
-			mod.LaunchMode = modern.LaunchModeRandomBirth
+			mod.LaunchMode = sim.LaunchModeRandomBirth
 			mod.selectLaunchBirthRegion(idx)
 			return nil
 		})
@@ -512,7 +511,7 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		x1 := startX + ch.hit.x
 		x2 := minInt(x1+ch.hit.w-1, width-1)
 		m.addHit(x1, y, x2, y, func(mod *Model) tea.Cmd {
-			mod.LaunchMode = modern.LaunchModeCustomBirth
+			mod.LaunchMode = sim.LaunchModeCustomBirth
 			mod.LaunchCityCursor = idx
 			return nil
 		})
@@ -521,12 +520,12 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		y := startY + famRelY
 		gy := startY + genRelY
 		m.addHit(startX+famHitX, y, minInt(startX+famHitX+maxInt(famHitW-1, 0), width-1), y, func(mod *Model) tea.Cmd {
-			mod.LaunchMode = modern.LaunchModeCustomBirth
+			mod.LaunchMode = sim.LaunchModeCustomBirth
 			mod.cycleLaunchFamilyClass()
 			return nil
 		})
 		m.addHit(startX+genHitX, gy, minInt(startX+genHitX+maxInt(genHitW-1, 0), width-1), gy, func(mod *Model) tea.Cmd {
-			mod.LaunchMode = modern.LaunchModeCustomBirth
+			mod.LaunchMode = sim.LaunchModeCustomBirth
 			mod.cycleLaunchGender()
 			return nil
 		})
@@ -685,7 +684,7 @@ func (m *Model) RenderOpportunityModal(width, height int) string {
 	cw := ansi.StringWidth(closeBtn)
 	m.addHit(startX, startY+btnRelY, startX+pw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
 		raw, _ := sim.MarshalPayload(sim.OpportunityPayload{OpportunityID: oppCopy.ID})
-		_, _ = mod.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdPinOpportunity, Payload: raw})
+		_, _ = mod.client().Apply(kernel.CommandEnvelope{Type: sim.CmdPinOpportunity, Payload: raw})
 		return nil
 	})
 	m.addHit(startX+pw+3, startY+btnRelY, startX+pw+3+cw-1, startY+btnRelY, func(mod *Model) tea.Cmd {
@@ -1087,8 +1086,8 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 	fm := kit.ComputeModalFrame(width, height, 80, 76)
 	innerW := fm.InnerW
 
-	title := m.Engine.RenderTextRef(m.Lang, intr.Title)
-	body := m.Engine.RenderTextRef(m.Lang, intr.Body)
+	title := m.client().RenderTextRef(m.Lang, intr.Title)
+	body := m.client().RenderTextRef(m.Lang, intr.Body)
 	minBtn := m.tr("ui.dock.minimize_btn")
 	lines := []string{
 		m.Theme.JoinLeftRight(m.Theme.Critical.Render(m.tr("ui.interrupt.title")), m.Theme.Badge.Render(minBtn), innerW),
@@ -1108,8 +1107,8 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 	ru := m.Lang == "ru"
 	m.InterruptCursor = clampInt(m.InterruptCursor, 0, maxInt(len(intr.Choices)-1, 0))
 	for i, ch := range intr.Choices {
-		affordable := m.Engine.CanAffordInterruptChoice(intr.StoryletID, ch.ID)
-		blocked := m.Engine.IsInterruptChoiceBlocked(intr.StoryletID, ch.ID)
+		affordable := m.client().CanAffordInterruptChoice(intr.StoryletID, ch.ID)
+		blocked := m.client().IsInterruptChoiceBlocked(intr.StoryletID, ch.ID)
 		selectable := affordable && !blocked
 		prefix := "  "
 		if i == m.InterruptCursor {
@@ -1122,7 +1121,7 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 			lockTag = pickLang(ru, " [Need cash]", " [Нет средств]")
 		}
 		y1 := len(lines)
-		row := FitWidth(fmt.Sprintf("%s[%d] %s%s", prefix, i+1, m.Engine.RenderTextRef(m.Lang, ch.Label), lockTag), innerW)
+		row := FitWidth(fmt.Sprintf("%s[%d] %s%s", prefix, i+1, m.client().RenderTextRef(m.Lang, ch.Label), lockTag), innerW)
 		if i == m.InterruptCursor {
 			lines = append(lines, m.Theme.Selected.Render(row))
 		} else if !selectable {
@@ -1131,7 +1130,7 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 			lines = append(lines, m.Theme.Value.Render(row))
 		}
 		y2 := y1
-		if fx := m.Engine.FormatInterruptChoiceEffects(m.Lang, intr.StoryletID, ch.ID); fx != "" {
+		if fx := m.client().FormatInterruptChoiceEffects(m.Lang, intr.StoryletID, ch.ID); fx != "" {
 			fxLines := WrapText(fx, maxInt(innerW-6, 20))
 			for _, fl := range fxLines {
 				sub := FitWidth("      "+fl, innerW)

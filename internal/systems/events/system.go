@@ -520,7 +520,7 @@ func emitCharacterWorldEvents(ctx *kernel.TickContext, actor *kernel.Entity, pc 
 	// A. Home-country inflation squeeze felt directly in your city.
 	if cpi >= 0.075 && ws.StoryletCooldowns["world_inflation_hit"] <= ws.Clock.Tick {
 		ws.StoryletCooldowns["world_inflation_hit"] = ws.Clock.Tick + 18
-		actor.BaseStats[statStress] = clamp(actor.BaseStats[statStress]+2.0, 0, 100)
+		actor.BaseStats[statStress] = kernel.Clamp(actor.BaseStats[statStress]+2.0, 0, 100)
 		ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.world_inflation_hit", map[string]kernel.ParamValue{
 			"Country": kernel.EntityParam(pc.ResidenceCountryID),
 			"City":    kernel.EntityParam(pc.ResidenceCityID),
@@ -539,7 +539,7 @@ func emitCharacterWorldEvents(ctx *kernel.TickContext, actor *kernel.Entity, pc 
 			modern.SocialRateMult(pc.Innate, pc.CongenitalTraits),
 			modern.SoftCapFor(pc.Innate.Normalized().Charisma),
 		)
-		actor.BaseStats[statReputation] = clamp(actor.BaseStats[statReputation]+repGain, -100, 100)
+		actor.BaseStats[statReputation] = kernel.Clamp(actor.BaseStats[statReputation]+repGain, -100, 100)
 		ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.world_boom_hit", map[string]kernel.ParamValue{
 			"Country": kernel.EntityParam(pc.ResidenceCountryID),
 			"City":    kernel.EntityParam(pc.ResidenceCityID),
@@ -548,7 +548,7 @@ func emitCharacterWorldEvents(ctx *kernel.TickContext, actor *kernel.Entity, pc 
 	}
 	if gdp <= -0.005 && ws.StoryletCooldowns["world_recession_hit"] <= ws.Clock.Tick {
 		ws.StoryletCooldowns["world_recession_hit"] = ws.Clock.Tick + 24
-		actor.BaseStats[statStress] = clamp(actor.BaseStats[statStress]+2.5, 0, 100)
+		actor.BaseStats[statStress] = kernel.Clamp(actor.BaseStats[statStress]+2.5, 0, 100)
 		ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.world_recession_hit", map[string]kernel.ParamValue{
 			"Country": kernel.EntityParam(pc.ResidenceCountryID),
 			"City":    kernel.EntityParam(pc.ResidenceCityID),
@@ -598,7 +598,7 @@ func emitCharacterWorldEvents(ctx *kernel.TickContext, actor *kernel.Entity, pc 
 					modern.SocialRateMult(pc.Innate, pc.CongenitalTraits),
 					modern.SoftCapFor(pc.Innate.Normalized().Charisma),
 				)
-				actor.BaseStats[statReputation] = clamp(actor.BaseStats[statReputation]+repGain, -100, 100)
+				actor.BaseStats[statReputation] = kernel.Clamp(actor.BaseStats[statReputation]+repGain, -100, 100)
 				ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.world_tech_tailwind", map[string]kernel.ParamValue{
 					"Wave":   kernel.RefParam(kernel.NewTextRef("modern.techwave."+w.ID, nil)),
 					"Sector": kernel.RefParam(kernel.NewTextRef("modern.sector."+actorSector, nil)),
@@ -614,8 +614,8 @@ func emitCharacterWorldEvents(ctx *kernel.TickContext, actor *kernel.Entity, pc 
 					modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
 					modern.SoftCapFor(pc.Innate.Normalized().Intellect),
 				)
-				actor.BaseStats[statEducation] = clamp(actor.BaseStats[statEducation]+eduGain, 0, 100)
-				actor.BaseStats[statStress] = clamp(actor.BaseStats[statStress]+1.5, 0, 100)
+				actor.BaseStats[statEducation] = kernel.Clamp(actor.BaseStats[statEducation]+eduGain, 0, 100)
+				actor.BaseStats[statStress] = kernel.Clamp(actor.BaseStats[statStress]+1.5, 0, 100)
 				ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.world_tech_disrupt", map[string]kernel.ParamValue{
 					"Wave":   kernel.RefParam(kernel.NewTextRef("modern.techwave."+w.ID, nil)),
 					"Sector": kernel.RefParam(kernel.NewTextRef("modern.sector."+actorSector, nil)),
@@ -891,11 +891,11 @@ func applyAmbientChoice(ctx *kernel.TickContext, actor *kernel.Entity, pc *moder
 		)
 	}
 
-	actor.BaseStats[statStress] = clamp(actor.BaseStats[statStress]+stressDelta, 0, 100)
-	actor.BaseStats[statHealth] = clamp(actor.BaseStats[statHealth]+ch.HealthDelta, 0, 100)
-	actor.BaseStats[statEducation] = clamp(actor.BaseStats[statEducation]+eduDelta, 0, 100)
-	actor.BaseStats[statReputation] = clamp(actor.BaseStats[statReputation]+repDelta, -100, 100)
-	actor.BaseStats[statCreditScore] = clamp(actor.BaseStats[statCreditScore]+ch.CreditDelta, 300, 850)
+	actor.BaseStats[statStress] = kernel.Clamp(actor.BaseStats[statStress]+stressDelta, 0, 100)
+	actor.BaseStats[statHealth] = kernel.Clamp(actor.BaseStats[statHealth]+ch.HealthDelta, 0, 100)
+	actor.BaseStats[statEducation] = kernel.Clamp(actor.BaseStats[statEducation]+eduDelta, 0, 100)
+	actor.BaseStats[statReputation] = kernel.Clamp(actor.BaseStats[statReputation]+repDelta, -100, 100)
+	actor.BaseStats[statCreditScore] = kernel.Clamp(actor.BaseStats[statCreditScore]+ch.CreditDelta, 300, 850)
 
 	if ch.GrantTrait != "" && !modern.HasTrait(pc.Traits, ch.GrantTrait) {
 		if chance := ch.EffectiveTraitGrantChance(); chance > 0 && ws.RNG.Float64() < chance {
@@ -936,7 +936,7 @@ func applyAmbientExtendedHooks(ctx *kernel.TickContext, actor *kernel.Entity, ch
 		} {
 			for _, rel := range ws.Graph.Outgoing(actor.ID, rk) {
 				if target := ws.Entities.Get(rel.OtherEnd(actor.ID)); target != nil && target.Alive {
-					rel.Strength = clamp(rel.Strength+ch.RelStrengthDelta, 0, 100)
+					rel.Strength = kernel.Clamp(rel.Strength+ch.RelStrengthDelta, 0, 100)
 				}
 			}
 		}
@@ -967,7 +967,7 @@ func applyAmbientExtendedHooks(ctx *kernel.TickContext, actor *kernel.Entity, ch
 					if prop.Condition <= 0 {
 						prop.Condition = 100
 					}
-					prop.Condition = clamp(prop.Condition+ch.PropertyConditionDelta, 20, 100)
+					prop.Condition = kernel.Clamp(prop.Condition+ch.PropertyConditionDelta, 20, 100)
 					_ = kernel.SetComponent(target, ctx.Components, modern.CompProperty, prop)
 				}
 			}
@@ -976,23 +976,10 @@ func applyAmbientExtendedHooks(ctx *kernel.TickContext, actor *kernel.Entity, ch
 					if fc.Productivity <= 0 {
 						fc.Productivity = 1.0
 					}
-					fc.Productivity = clamp(fc.Productivity+ch.BusinessProdDelta, 0.25, 2.50)
+					fc.Productivity = kernel.Clamp(fc.Productivity+ch.BusinessProdDelta, 0.25, 2.50)
 					_ = kernel.SetComponent(target, ctx.Components, modern.CompFirm, fc)
 				}
 			}
 		}
 	}
-}
-
-func clamp(v, lo, hi float64) float64 {
-	if math.IsNaN(v) || math.IsInf(v, 0) {
-		return lo
-	}
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

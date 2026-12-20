@@ -173,7 +173,7 @@ func TestV104_V101PortfolioAutoInvestMemorialLifestyleUI(t *testing.T) {
 		AutoInvestPct:           15,
 		AutoInvestReserveMonths: 6,
 	})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
 	// 1. Markets [Z] buy size presets, [S] LiquidationModal, [A] AutoInvestModal & RU zero-"SBLOC".
@@ -183,7 +183,7 @@ func TestV104_V101PortfolioAutoInvestMemorialLifestyleUI(t *testing.T) {
 		t.Fatalf("expected MarketBuyPresetIdx 1 after [Z], got %d", m.MarketBuyPresetIdx)
 	}
 	m.Update(v104KeyRune('s'))
-	if !m.ShowLiquidationModal {
+	if !m.HasModal("liquidation") {
 		t.Fatal("expected [S] on Markets to open LiquidationModal")
 	}
 	for _, vp := range [][2]int{{120, 36}, {80, 24}} {
@@ -198,15 +198,15 @@ func TestV104_V101PortfolioAutoInvestMemorialLifestyleUI(t *testing.T) {
 		}
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowLiquidationModal || len(m.MinimizedModals) == 0 || m.MinimizedModals[0].Kind != MinimizedLiquidation {
+	if m.HasModal("liquidation") || len(m.MinimizedModals) == 0 || m.MinimizedModals[0].Kind != MinimizedLiquidation {
 		t.Fatalf("expected Tab to minimize LiquidationModal, got %+v", m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowLiquidationModal {
+	if !m.HasModal("liquidation") {
 		t.Fatal("expected ReopenMinimizedModal to restore LiquidationModal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowLiquidationModal {
+	if m.HasModal("liquidation") {
 		t.Fatal("expected Esc to close LiquidationModal")
 	}
 
@@ -214,7 +214,7 @@ func TestV104_V101PortfolioAutoInvestMemorialLifestyleUI(t *testing.T) {
 	m.Lang = "en"
 	m.ActiveTab = TabMarkets
 	m.Update(v104KeyRune('a'))
-	if !m.ShowAutoInvestModal {
+	if !m.HasModal("autoinvest") {
 		t.Fatal("expected [A] on Markets to open AutoInvestModal")
 	}
 	frAI := m.RenderFrame()
@@ -226,7 +226,7 @@ func TestV104_V101PortfolioAutoInvestMemorialLifestyleUI(t *testing.T) {
 		t.Fatalf("expected AutoInvestBasis toggled to cash_surplus, got %q", m.AutoInvestBasis)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowAutoInvestModal || len(m.MinimizedModals) == 0 || m.MinimizedModals[0].Kind != MinimizedAutoInvest {
+	if m.HasModal("autoinvest") || len(m.MinimizedModals) == 0 || m.MinimizedModals[0].Kind != MinimizedAutoInvest {
 		t.Fatalf("expected Tab to minimize AutoInvestModal, got %+v", m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
@@ -256,7 +256,7 @@ func TestV104_V101PortfolioAutoInvestMemorialLifestyleUI(t *testing.T) {
 	// 3. Direct LifestyleModal via Desk [S] -> pick tier 3 -> Preview CmdSetLifestyle -> Minimize.
 	m.ActiveTab = TabDesk
 	m.Update(v104KeyRune('s'))
-	if !m.ShowLifestyleModal {
+	if !m.HasModal("lifestyle") {
 		t.Fatal("expected [S] on Desk to open LifestyleModal")
 	}
 	v104AssertFrame(t, "Lifestyle/en/120x36", m.RenderFrame(), 120, 36, false)
@@ -264,7 +264,7 @@ func TestV104_V101PortfolioAutoInvestMemorialLifestyleUI(t *testing.T) {
 	v104AssertFrame(t, "Lifestyle/ru/80x24", m.RenderFrame(), 80, 24, false)
 	m.Lang = "en"
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowLifestyleModal || len(m.MinimizedModals) == 0 || m.MinimizedModals[0].Kind != MinimizedLifestyle {
+	if m.HasModal("lifestyle") || len(m.MinimizedModals) == 0 || m.MinimizedModals[0].Kind != MinimizedLifestyle {
 		t.Fatalf("expected Tab to minimize LifestyleModal, got %+v", m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
@@ -299,7 +299,7 @@ func TestV104_V102VitalStatusInspectorAndDriversUI(t *testing.T) {
 	t.Parallel()
 	eng := buildV104RichEngine(t, 10402)
 	m := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
 	// Test Stress escalation & HUD delta arrows on tick advance.
@@ -339,7 +339,7 @@ func TestV104_V102VitalStatusInspectorAndDriversUI(t *testing.T) {
 	// [W] and ЙЦУКЕН 'ц' open & toggle StatusInspectorModal across all 5 tabs and viewports.
 	m.Lang = "ru"
 	m.Update(v104KeyRune('ц'))
-	if !m.ShowStatusModal {
+	if !m.HasModal("status_inspector") {
 		t.Fatal("expected Cyrillic 'ц' (YTsUKEN W) to open StatusInspectorModal")
 	}
 	for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
@@ -370,11 +370,11 @@ func TestV104_V102VitalStatusInspectorAndDriversUI(t *testing.T) {
 	m.Lang = "en"
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowStatusModal || len(m.MinimizedModals) == 0 || m.MinimizedModals[0].Kind != MinimizedStatusInspector {
+	if m.HasModal("status_inspector") || len(m.MinimizedModals) == 0 || m.MinimizedModals[0].Kind != MinimizedStatusInspector {
 		t.Fatalf("expected Tab to minimize StatusInspectorModal, got %+v", m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowStatusModal {
+	if !m.HasModal("status_inspector") {
 		t.Fatal("expected ReopenMinimizedModal to restore StatusInspectorModal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // triggers Focus Recover (switch_focus) or remediation preview
@@ -384,7 +384,7 @@ func TestV104_V102VitalStatusInspectorAndDriversUI(t *testing.T) {
 	if m.ActivePreview != nil {
 		m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	}
-	m.ShowStatusModal = false
+	m.CloseModal("status_inspector")
 
 	// Upgraded [i] Drawer shows Home Monitor badge & live drivers + [W] cue.
 	m.ActiveTab = TabDesk
@@ -409,7 +409,7 @@ func TestV104_V10XDeadHooksPayloadsPickersFiltersCustomBirthUI(t *testing.T) {
 		Height:            36,
 		ProMarketsMode:    true,
 	})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
 	// 1. Complete train_therapy_pet via preview_options.go selector + CmdTrainPet.
@@ -547,9 +547,9 @@ func TestV104_V10XDeadHooksPayloadsPickersFiltersCustomBirthUI(t *testing.T) {
 		t.Fatalf("expected an engaged contact with CanMarryDirect=true in %+v", soc.Contacts)
 	}
 	m.Update(v104KeyRune('m'))
-	if !m.ShowWeddingModal {
+	if !m.HasModal("wedding") {
 		t.Fatalf("expected People [M] on engaged partner to open WeddingModal (cursor=%d status=%q showIntr=%v activePreview=%v)",
-			m.SocialCursor, m.StatusMsg, m.ShowInterrupt, m.ActivePreview != nil)
+			m.SocialCursor, m.StatusMsg, m.HasModal("interrupt"), m.ActivePreview != nil)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	for fIdx := 0; fIdx < 5; fIdx++ {
@@ -580,7 +580,7 @@ func TestV104_V10XDeadHooksPayloadsPickersFiltersCustomBirthUI(t *testing.T) {
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	m.Update(v104KeyRune('o'))
-	if !m.ShowActionsHub {
+	if !m.HasModal("actions_hub") {
 		t.Fatal("expected Career [O] to open ActionsHub on wellness")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -659,7 +659,7 @@ func TestV104_V10XDeadHooksPayloadsPickersFiltersCustomBirthUI(t *testing.T) {
 		t.Fatalf("expected Civic [Y] to queue CmdLobbyPolicy, got %+v", m.ActivePreview)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	m.ShowCivicModal = false
+	m.CloseModal("civic")
 
 	exportDir := t.TempDir()
 	m.BookSaveDir = exportDir
@@ -720,7 +720,7 @@ func TestV104_V10XDeadHooksPayloadsPickersFiltersCustomBirthUI(t *testing.T) {
 		}
 	}
 	mLaunch.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if mLaunch.ShowLaunchFork {
+	if mLaunch.HasModal("launch_fork") {
 		t.Fatal("expected Enter on Custom Birth wizard to spawn character")
 	}
 	if pcNew, okP, _ := kernel.GetComponent[modern.PersonComponent](engFresh.State.Entities.Get(engFresh.State.ActiveActorID), engFresh.Components, modern.CompPerson); !okP || pcNew.ReligionID != mLaunch.LaunchReligion {

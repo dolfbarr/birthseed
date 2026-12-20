@@ -16,17 +16,17 @@ import (
 func (m *Model) OpenRetirementModal() {
 	m.pauseForModal()
 	m.RetirementNotice = ""
-	if m.Engine != nil {
-		rv := m.Engine.QueryRetirement(m.Lang)
+	if m.client() != nil {
+		rv := m.client().QueryRetirement(m.Lang)
 		m.RetirementCursor = clampInt(m.RetirementCursor, 0, maxInt(len(rv.Accounts)-1, 0))
 	} else {
 		m.RetirementCursor = 0
 	}
-	m.ShowRetirementModal = true
+	m.openModal("retirement")
 }
 
 func (m *Model) handleRetirementModalKey(key string) (tea.Model, tea.Cmd) {
-	rv := m.Engine.QueryRetirement(m.Lang)
+	rv := m.client().QueryRetirement(m.Lang)
 	ru := m.Lang == "ru"
 	switch key {
 	case "esc":
@@ -66,7 +66,7 @@ func (m *Model) handleRetirementModalKey(key string) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		raw, _ := sim.MarshalPayload(sim.ContributeRetirementPayload{Amount: rv.Quick10Amount})
-		m.ShowRetirementModal = false
+		m.popModal("retirement")
 		m.RetirementNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdContributeRetirement, Payload: raw})
 	case "2":
@@ -83,7 +83,7 @@ func (m *Model) handleRetirementModalKey(key string) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		raw, _ := sim.MarshalPayload(sim.ContributeRetirementPayload{Amount: rv.QuickMaxAmount})
-		m.ShowRetirementModal = false
+		m.popModal("retirement")
 		m.RetirementNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdContributeRetirement, Payload: raw})
 	case "z":
@@ -111,7 +111,7 @@ func (m *Model) handleRetirementModalKey(key string) (tea.Model, tea.Cmd) {
 			CountryISO3: acct.CountryISO3,
 			Amount:      drawAmt,
 		})
-		m.ShowRetirementModal = false
+		m.popModal("retirement")
 		m.RetirementNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdWithdrawRetirement, Payload: raw})
 	}
@@ -123,7 +123,7 @@ func (m *Model) RenderRetirementModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 90
-	rv := m.Engine.QueryRetirement(m.Lang)
+	rv := m.client().QueryRetirement(m.Lang)
 	m.RetirementCursor = clampInt(m.RetirementCursor, 0, maxInt(len(rv.Accounts)-1, 0))
 
 	boxW := minInt(width-4, 96)

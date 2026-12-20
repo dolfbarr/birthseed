@@ -13,10 +13,10 @@ import (
 )
 
 func (m *Model) mobilityAvailableISOs() []string {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return nil
 	}
-	w := m.Engine.QueryWorld(m.Lang)
+	w := m.client().QueryWorld(m.Lang)
 	seen := make(map[string]bool, len(w.Countries)+4)
 	out := make([]string, 0, len(w.Countries)+2)
 	add := func(iso string) {
@@ -44,20 +44,20 @@ func (m *Model) mobilityAvailableISOs() []string {
 // OpenMobilityModal opens the v0.14.0 Visas, Languages, Residency & Citizenship modal.
 func (m *Model) OpenMobilityModal(targetISO string) {
 	m.pauseForModal()
-	m.ShowMobilityModal = true
+	m.openModal("mobility")
 	m.MobilityNotice = ""
 	m.MobilityCursor = 0
 	iso := strings.ToUpper(strings.TrimSpace(targetISO))
-	if iso == "" && m.Engine != nil {
-		w := m.Engine.QueryWorld(m.Lang)
+	if iso == "" && m.client() != nil {
+		w := m.client().QueryWorld(m.Lang)
 		if m.CityCursor >= 0 && m.CityCursor < len(w.Cities) {
 			iso = strings.ToUpper(strings.TrimSpace(w.Cities[m.CityCursor].CountryISO3))
 		}
 	}
 	if iso != "" {
 		m.MobilityTargetISO = iso
-	} else if m.MobilityTargetISO == "" && m.Engine != nil {
-		ov := m.Engine.QueryMobilityOverview(m.Lang, "")
+	} else if m.MobilityTargetISO == "" && m.client() != nil {
+		ov := m.client().QueryMobilityOverview(m.Lang, "")
 		m.MobilityTargetISO = ov.TargetISO3
 	}
 	m.setPaneOffset("mobility_modal_body", 0)
@@ -125,10 +125,10 @@ func (m *Model) mobilityEntries(ov sim.MobilityOverviewDTO) []mobilityActionEntr
 }
 
 func (m *Model) mobilityRowCount() int {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return 0
 	}
-	ov := m.Engine.QueryMobilityOverview(m.Lang, m.MobilityTargetISO)
+	ov := m.client().QueryMobilityOverview(m.Lang, m.MobilityTargetISO)
 	if m.MobilitySection == 0 {
 		return len(ov.Pathways)
 	}
@@ -141,13 +141,13 @@ func (m *Model) mobilityRowCount() int {
 
 func (m *Model) handleMobilityModalKey(key string) (tea.Model, tea.Cmd) {
 	ru := m.Lang == "ru"
-	if m.Engine == nil {
+	if m.client() == nil {
 		if key == "esc" {
 			return m, m.closeModal("mobility")
 		}
 		return m, nil
 	}
-	ov := m.Engine.QueryMobilityOverview(m.Lang, m.MobilityTargetISO)
+	ov := m.client().QueryMobilityOverview(m.Lang, m.MobilityTargetISO)
 	entries := m.mobilityEntries(ov)
 	rowCount := len(entries)
 	if rowCount > 0 {
@@ -203,7 +203,7 @@ func (m *Model) handleMobilityModalKey(key string) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		sel := entries[clampInt(m.MobilityCursor, 0, rowCount-1)]
-		prev := m.Engine.Preview(m.Lang, sel.env)
+		prev := m.client().Preview(m.Lang, sel.env)
 		if !prev.Valid {
 			switch {
 			case prev.ErrorText != "":
@@ -215,7 +215,7 @@ func (m *Model) handleMobilityModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		m.ShowMobilityModal = false
+		m.popModal("mobility")
 		m.MobilityNotice = ""
 		return m, m.queuePreview(sel.env)
 	}
@@ -227,8 +227,8 @@ func (m *Model) RenderMobilityModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	ov := sim.MobilityOverviewDTO{}
-	if m.Engine != nil {
-		ov = m.Engine.QueryMobilityOverview(m.Lang, m.MobilityTargetISO)
+	if m.client() != nil {
+		ov = m.client().QueryMobilityOverview(m.Lang, m.MobilityTargetISO)
 		if m.MobilityTargetISO == "" {
 			m.MobilityTargetISO = ov.TargetISO3
 		}

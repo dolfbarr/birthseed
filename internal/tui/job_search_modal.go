@@ -10,7 +10,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 )
@@ -51,10 +50,10 @@ func (m *Model) filteredSortedJobCareers(rows []sim.CareerOptionRow) []sim.Caree
 // OpenJobSearchModal opens the on-demand Job Search & Open Vacancies modal (RTM #44).
 func (m *Model) OpenJobSearchModal() {
 	m.pauseForModal()
-	m.ShowJobSearchModal = true
+	m.openModal("job_search")
 	m.JobModalNotice = ""
-	if m.Engine != nil {
-		ch := m.Engine.QueryCharacter(m.Lang)
+	if m.client() != nil {
+		ch := m.client().QueryCharacter(m.Lang)
 		if len(ch.Careers) > 0 {
 			m.CareerCursor = clampInt(m.CareerCursor, 0, len(ch.Careers)-1)
 		} else {
@@ -64,7 +63,7 @@ func (m *Model) OpenJobSearchModal() {
 }
 
 func (m *Model) handleJobSearchModalKey(key string) (tea.Model, tea.Cmd) {
-	ch := m.Engine.QueryCharacter(m.Lang)
+	ch := m.client().QueryCharacter(m.Lang)
 	ru := m.Lang == "ru"
 
 	switch key {
@@ -72,7 +71,7 @@ func (m *Model) handleJobSearchModalKey(key string) (tea.Model, tea.Cmd) {
 		m.MinimizeActiveModal()
 		return m, nil
 	case "esc":
-		m.ShowJobSearchModal = false
+		m.popModal("job_search")
 		m.JobModalNotice = ""
 		return m, m.maybeResumeAutoPlay()
 	case "up":
@@ -137,8 +136,8 @@ func (m *Model) handleJobSearchModalKey(key string) (tea.Model, tea.Cmd) {
 			TargetBranch:  ch.JobSearchTargetBranch,
 			TargetTrack:   ch.JobSearchTargetTrack,
 		})
-		if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw}); err != nil {
-			m.JobModalNotice = m.Engine.FormatCommandError(m.Lang, err)
+		if _, err := m.client().Apply(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw}); err != nil {
+			m.JobModalNotice = m.client().FormatCommandError(m.Lang, err)
 			return m, nil
 		}
 		m.CareerCursor = 0
@@ -172,19 +171,19 @@ func (m *Model) handleJobSearchModalKey(key string) (tea.Model, tea.Cmd) {
 			TargetBranch:  ch.JobSearchTargetBranch,
 			TargetTrack:   nextTrack,
 		})
-		if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw}); err != nil {
-			m.JobModalNotice = m.Engine.FormatCommandError(m.Lang, err)
+		if _, err := m.client().Apply(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw}); err != nil {
+			m.JobModalNotice = m.client().FormatCommandError(m.Lang, err)
 			return m, nil
 		}
 		m.CareerCursor = 0
 		m.JobModalNotice = ""
 		return m, nil
 	case "k":
-		nextBranch := modern.BranchIC
+		nextBranch := sim.BranchIC
 		switch ch.JobSearchTargetBranch {
-		case modern.BranchIC:
-			nextBranch = modern.BranchManagement
-		case modern.BranchManagement:
+		case sim.BranchIC:
+			nextBranch = sim.BranchManagement
+		case sim.BranchManagement:
 			nextBranch = ""
 		}
 		notSeek := ch.NotSeekingJob
@@ -194,8 +193,8 @@ func (m *Model) handleJobSearchModalKey(key string) (tea.Model, tea.Cmd) {
 			TargetBranch:  nextBranch,
 			TargetTrack:   ch.JobSearchTargetTrack,
 		})
-		if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw}); err != nil {
-			m.JobModalNotice = m.Engine.FormatCommandError(m.Lang, err)
+		if _, err := m.client().Apply(kernel.CommandEnvelope{Type: sim.CmdToggleJobSearch, Payload: raw}); err != nil {
+			m.JobModalNotice = m.client().FormatCommandError(m.Lang, err)
 			return m, nil
 		}
 		m.CareerCursor = 0
@@ -210,12 +209,12 @@ func (m *Model) handleJobSearchModalKey(key string) (tea.Model, tea.Cmd) {
 		role := careers[idx]
 		raw, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: role.DefID})
 		env := kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: raw}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			m.JobModalNotice = prev.ErrorText
 			return m, nil
 		}
-		m.ShowJobSearchModal = false
+		m.popModal("job_search")
 		m.JobModalNotice = ""
 		return m, m.queuePreview(env)
 	default:
@@ -228,7 +227,7 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 96
-	ch := m.Engine.QueryCharacter(m.Lang)
+	ch := m.client().QueryCharacter(m.Lang)
 	careers := m.filteredSortedJobCareers(ch.Careers)
 	if len(careers) > 0 {
 		m.CareerCursor = clampInt(m.CareerCursor, 0, len(careers)-1)
@@ -279,9 +278,9 @@ func (m *Model) RenderJobSearchModal(width, height int) string {
 	}
 	branchLbl := pickLang(ru, "All", "Все")
 	switch ch.JobSearchTargetBranch {
-	case modern.BranchIC:
+	case sim.BranchIC:
 		branchLbl = pickLang(ru, "IC", "Спец.")
-	case modern.BranchManagement:
+	case sim.BranchManagement:
 		branchLbl = pickLang(ru, "Mgmt", "Упр.")
 	}
 

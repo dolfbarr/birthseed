@@ -73,14 +73,14 @@ func TestModelSQLitePersistenceAndStoredDiffFallback(t *testing.T) {
 
 	// Advance main 1 quarter -> fork-1 -> advance fork-1 -> switch main -> advance main -> open diff.
 	m.AdvanceTurn()
-	for m.ShowInterrupt || len(m.Engine.State.PendingInterrupts) > 0 {
-		m.ShowInterrupt = true
+	for m.HasModal("interrupt") || len(m.Engine.State.PendingInterrupts) > 0 {
+		m.OpenModal("interrupt")
 		raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{
 			InterruptID: m.Engine.State.PendingInterrupts[0].ID,
 			ChoiceID:    m.Engine.State.PendingInterrupts[0].Choices[0].ID,
 		})
 		_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw})
-		m.ShowInterrupt = false
+		m.CloseModal("interrupt")
 	}
 	m.ActiveOppID = ""
 
@@ -123,7 +123,7 @@ func TestV101ViewCacheInvalidatesOnDirectStateEdits(t *testing.T) {
 		Width:  120,
 		Height: 36,
 	})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.Playing = false
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
@@ -201,7 +201,7 @@ func TestV101ThreeGenerationSQLiteRAMSoakAndArchive(t *testing.T) {
 		Height:        36,
 		TimelineStore: store,
 	})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.Playing = false
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
@@ -244,7 +244,7 @@ func TestV101ThreeGenerationSQLiteRAMSoakAndArchive(t *testing.T) {
 				t.Fatalf("resolve interrupt %s: %v", intr.ID, aErr)
 			}
 		}
-		m.ShowInterrupt = false
+		m.CloseModal("interrupt")
 	}
 
 	passGeneration := func(label string, targetAge int) kernel.EntityID {
@@ -262,7 +262,7 @@ func TestV101ThreeGenerationSQLiteRAMSoakAndArchive(t *testing.T) {
 		if _, pErr := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdPassToHeir, Payload: raw}); pErr != nil {
 			t.Fatalf("PassToHeir(%s): %v", label, pErr)
 		}
-		m.ShowEndScreen = false
+		m.CloseModal("end_screen")
 		return heirID
 	}
 
@@ -322,7 +322,7 @@ func TestV101ThreeGenerationSQLiteRAMSoakAndArchive(t *testing.T) {
 		m.syncActiveTimelineHead()
 		if ws.Clock.Tick <= prevTick {
 			t.Fatalf("soak made zero tick progress at tick=%d turn=%d gen=%d interrupts=%d end=%v",
-				ws.Clock.Tick, turn, gen, len(ws.PendingInterrupts), m.ShowEndScreen)
+				ws.Clock.Tick, turn, gen, len(ws.PendingInterrupts), m.HasModal("end_screen"))
 		}
 		turn++
 		if turn%5 == 0 {

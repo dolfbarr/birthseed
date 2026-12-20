@@ -106,7 +106,7 @@ func TestV0201BusinessArchetypeFranchisorAndDrawerParity(t *testing.T) {
 	}
 	m.AdvanceTurn()
 	for len(m.Engine.State.PendingInterrupts) > 0 {
-		m.ShowInterrupt = true
+		m.OpenModal("interrupt")
 		m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	}
 	if bRows := m.Engine.QueryBusinesses("en"); len(bRows) == 0 || !bRows[0].FranchiseNetworkActive {

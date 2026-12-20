@@ -190,7 +190,7 @@ func TestV0180RUMorphologyHotkeysDeskEndScreenAndContacts(t *testing.T) {
 	pc.DeathCauseKey = "old_age"
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
 	m.ShowDrawer = false
-	m.ShowEndScreen = true
+	m.OpenModal("end_screen")
 	for _, vp := range [][2]int{{120, 36}, {80, 24}} {
 		m.Width, m.Height = vp[0], vp[1]
 		frame := m.View()

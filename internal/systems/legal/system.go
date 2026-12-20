@@ -149,7 +149,7 @@ func tickLegacyIncarceration(ctx *kernel.TickContext, ent *kernel.Entity, pc *mo
 		pc.LegalStatus = modern.LegalStatusClean
 		pc.IncarceratedUntilTick = 0
 		pc.FineOwedUSD = 0
-		pc.ComplianceRisk = clamp(pc.ComplianceRisk*0.35, 0, 30)
+		pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk*0.35, 0, 30)
 		pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, modern.StressTrauma{
 			ID:          fmt.Sprintf("reentry:%d", ws.Clock.Tick),
 			Kind:        "incarceration",
@@ -165,8 +165,8 @@ func tickLegacyIncarceration(ctx *kernel.TickContext, ent *kernel.Entity, pc *mo
 		return
 	}
 	suspendEmploymentInCustody(ctx, ent, pc)
-	ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.5, 62.0, 100)
-	ent.BaseStats[statReputation] = clamp(ent.BaseStats[statReputation]-0.5, -100, 100)
+	ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+1.5, 62.0, 100)
+	ent.BaseStats[statReputation] = kernel.Clamp(ent.BaseStats[statReputation]-0.5, -100, 100)
 }
 
 func tickActivePrisonLoop(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent) error {
@@ -193,7 +193,7 @@ func tickActivePrisonLoop(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 		if hasUnexpungedWhiteCollar(pc.CriminalRecord) {
 			minRisk = 15.0
 		}
-		pc.ComplianceRisk = clamp(pc.ComplianceRisk*0.35, minRisk, 35)
+		pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk*0.35, minRisk, 35)
 		pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, modern.StressTrauma{
 			ID:          fmt.Sprintf("reentry:%d", ws.Clock.Tick),
 			Kind:        "incarceration",
@@ -221,16 +221,16 @@ func tickActivePrisonLoop(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 	ps.ServedMonths++
 
 	wear := modern.PrisonDailyWear(gov.RuleOfLaw)
-	ent.BaseStats[statHealth] = clamp(ent.BaseStats[statHealth]+wear, 5, 100)
-	ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.2, 0, 100)
-	ent.BaseStats[statReputation] = clamp(ent.BaseStats[statReputation]-0.2, -100, 100)
+	ent.BaseStats[statHealth] = kernel.Clamp(ent.BaseStats[statHealth]+wear, 5, 100)
+	ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+1.2, 0, 100)
+	ent.BaseStats[statReputation] = kernel.Clamp(ent.BaseStats[statReputation]-0.2, -100, 100)
 
 	switch ps.Routine {
 	case modern.PrisonRoutineGEDStudy:
-		ent.BaseStats[statEducation] = clamp(ent.BaseStats[statEducation]+0.8, 0, 100)
+		ent.BaseStats[statEducation] = kernel.Clamp(ent.BaseStats[statEducation]+0.8, 0, 100)
 		ps.StudyMonths++
-		ps.GoodBehavior = clamp(ps.GoodBehavior+1.5, 0, 100)
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]-1.0, 0, 100)
+		ps.GoodBehavior = kernel.Clamp(ps.GoodBehavior+1.5, 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-1.0, 0, 100)
 		if ps.StudyMonths >= 12 && !ps.PrisonEduCompleted {
 			ps.PrisonEduCompleted = true
 			if ent.Tags == nil {
@@ -244,8 +244,8 @@ func tickActivePrisonLoop(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 			}
 		}
 	case modern.PrisonRoutineWorkshop:
-		ps.GoodBehavior = clamp(ps.GoodBehavior+2.0, 0, 100)
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.5, 0, 100)
+		ps.GoodBehavior = kernel.Clamp(ps.GoodBehavior+2.0, 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+0.5, 0, 100)
 		if hasCC && cc.TreasuryID != 0 {
 			stipend := modern.ScaleUSDReal2026ToLocal(12_000, modern.USCPIIndex(ws, ctx.Components), fx)
 			if stipend > 0 {
@@ -255,13 +255,13 @@ func tickActivePrisonLoop(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 			}
 		}
 	case modern.PrisonRoutineYardPT:
-		ent.BaseStats[statHealth] = clamp(ent.BaseStats[statHealth]+0.65, 5, 100)
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]-2.0, 0, 100)
-		ps.GoodBehavior = clamp(ps.GoodBehavior+0.5, 0, 100)
+		ent.BaseStats[statHealth] = kernel.Clamp(ent.BaseStats[statHealth]+0.65, 5, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-2.0, 0, 100)
+		ps.GoodBehavior = kernel.Clamp(ps.GoodBehavior+0.5, 0, 100)
 	case modern.PrisonRoutineHustle:
-		pc.UnderworldRep = clamp(pc.UnderworldRep+3.0, 0, 100)
-		pc.IllicitHeat = clamp(pc.IllicitHeat+1.5, 0, 100)
-		ps.GoodBehavior = clamp(ps.GoodBehavior-1.5, 0, 100)
+		pc.UnderworldRep = kernel.Clamp(pc.UnderworldRep+3.0, 0, 100)
+		pc.IllicitHeat = kernel.Clamp(pc.IllicitHeat+1.5, 0, 100)
+		ps.GoodBehavior = kernel.Clamp(ps.GoodBehavior-1.5, 0, 100)
 		if hasCC && cc.HouseholdPoolID != 0 {
 			comm := modern.ScaleUSDReal2026ToLocal(8_000, modern.USCPIIndex(ws, ctx.Components), fx)
 			if comm > 0 {
@@ -272,9 +272,9 @@ func tickActivePrisonLoop(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 		}
 		if kernel.SplitRNG(ws.Seed, "prison_hustle_bust", ent.ID, ws.Clock.Tick).Float64() < 0.08 {
 			ps.Infractions++
-			ps.GoodBehavior = clamp(ps.GoodBehavior-10, 0, 100)
+			ps.GoodBehavior = kernel.Clamp(ps.GoodBehavior-10, 0, 100)
 			pc.IncarceratedUntilTick += 3
-			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+8, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+8, 0, 100)
 			if ent.ID == ws.ActiveActorID {
 				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.prison_infraction", nil), nil)
 			}
@@ -290,7 +290,7 @@ func tickActivePrisonLoop(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 		pSting := modern.AnnualToTickHazard(0.24, 12) * math.Max(clr, 0.50)
 		if kernel.SplitRNG(ws.Seed, "oig_contraband_sting", ent.ID, ws.Clock.Tick).Float64() < pSting {
 			ps.Infractions++
-			ps.GoodBehavior = clamp(ps.GoodBehavior-20, 0, 100)
+			ps.GoodBehavior = kernel.Clamp(ps.GoodBehavior-20, 0, 100)
 			ps.HasContrabandChannel = false
 			pc.IncarceratedUntilTick += 9
 			if ent.ID == ws.ActiveActorID {
@@ -557,8 +557,8 @@ func tickPretrialArrested(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 	changed := false
 	if pc.PendingCase.DetainedPretrial {
 		suspendEmploymentInCustody(ctx, ent, pc)
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+2.0, 0, 100)
-		ent.BaseStats[statHealth] = clamp(ent.BaseStats[statHealth]-0.35, 5, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+2.0, 0, 100)
+		ent.BaseStats[statHealth] = kernel.Clamp(ent.BaseStats[statHealth]-0.35, 5, 100)
 		if pc.PendingCase.PleaMonths > 1 {
 			pc.PendingCase.PleaMonths--
 		}
@@ -603,7 +603,7 @@ func tickFugitiveStatus(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.
 	if pc.PendingCase.CountryISO3 != "" && cc.ISO3 != pc.PendingCase.CountryISO3 && gov.RuleOfLaw < 55 {
 		pCap *= 0.50
 	}
-	if kernel.SplitRNG(ws.Seed, "fugitive_capture", ent.ID, ws.Clock.Tick).Float64() < clamp(pCap, 0.01, 0.25) {
+	if kernel.SplitRNG(ws.Seed, "fugitive_capture", ent.ID, ws.Clock.Tick).Float64() < kernel.Clamp(pCap, 0.01, 0.25) {
 		pc.LegalStatus = modern.LegalStatusArrested
 		pc.PendingCase.DetainedPretrial = true
 		pc.PendingCase.TrialTick = ws.Clock.Tick + 1
@@ -650,7 +650,7 @@ func tickTaxCompliance(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.P
 
 	var delta float64
 	if pc.OffshoreBalanceUSD >= offshoreWatchUSD {
-		delta += 1.2 + clamp(float64(pc.OffshoreBalanceUSD)/50_000_000.0, 0, 4.0)
+		delta += 1.2 + kernel.Clamp(float64(pc.OffshoreBalanceUSD)/50_000_000.0, 0, 4.0)
 	}
 	switch {
 	case totalNWUSD >= 2_000_000_000: // >= $20M
@@ -700,7 +700,7 @@ func tickTaxCompliance(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.P
 	if hasUnexpungedWhiteCollar(pc.CriminalRecord) {
 		minRiskFloor = 15.0
 	}
-	nextRisk := clamp(pc.ComplianceRisk+delta, minRiskFloor, 100)
+	nextRisk := kernel.Clamp(pc.ComplianceRisk+delta, minRiskFloor, 100)
 	if math.Abs(nextRisk-pc.ComplianceRisk) > 1e-6 {
 		pc.ComplianceRisk = nextRisk
 		changed = true
@@ -718,7 +718,7 @@ func tickTaxCompliance(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.P
 		fineUSD := computeEnforcementFineUSD(liquidUSD, totalNWUSD, pc.OffshoreBalanceUSD)
 		agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, ent.ID, nil, nil, pc, nil)
 		if agg.AuditPenaltyDiscount > 0 {
-			disc := clamp(agg.AuditPenaltyDiscount, 0, 0.60)
+			disc := kernel.Clamp(agg.AuditPenaltyDiscount, 0, 0.60)
 			if scaledFine, fErr := kernel.MulDiv(fineUSD, int64(math.Round((1.0-disc)*10_000)), 10_000); fErr == nil && scaledFine > 0 {
 				fineUSD = scaledFine
 			}
@@ -727,7 +727,7 @@ func tickTaxCompliance(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.P
 		pc.FineOwedUSD = fineUSD
 		ws.StoryletCooldowns[StoryletTaxEnforcement] = ws.Clock.Tick + 24
 		indictShock := modern.StressEventShockWithEarned(18.0, pc.Innate, pc.CongenitalTraits, pc.EarnedTraits, pc.CrisisAdaptation)
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+indictShock, 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+indictShock, 0, 100)
 		pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, 0.20)
 		ws.EnqueueInterrupt(kernel.PendingInterrupt{
 			ID:         fmt.Sprintf("intr_%s_%d", StoryletTaxEnforcement, ws.Clock.Tick),
@@ -809,11 +809,11 @@ func ComputeTrialAcquittalOdds(defenseTier int, reputation float64) float64 {
 
 // ComputeTrialAcquittalOddsWithRetainer adds a +10% acquittal bonus when retained tax counsel is active.
 func ComputeTrialAcquittalOddsWithRetainer(defenseTier int, reputation float64, hasRetainer bool) float64 {
-	odds := 0.35 + 0.22*float64(defenseTier) + clamp(reputation*0.002, -0.10, 0.15)
+	odds := 0.35 + 0.22*float64(defenseTier) + kernel.Clamp(reputation*0.002, -0.10, 0.15)
 	if hasRetainer {
 		odds += 0.10
 	}
-	return clamp(odds, 0.10, 0.90)
+	return kernel.Clamp(odds, 0.10, 0.90)
 }
 
 func computeEnforcementFineUSD(liquidUSD, totalNWUSD, offshoreUSD kernel.Amount) kernel.Amount {
@@ -845,19 +845,6 @@ func hasPendingEnforcement(ws *kernel.WorldState) bool {
 		}
 	}
 	return false
-}
-
-func clamp(v, lo, hi float64) float64 {
-	if math.IsNaN(v) || math.IsInf(v, 0) {
-		return lo
-	}
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }
 
 func tickWitnessProtectionAndRICO(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, status string) (bool, error) {

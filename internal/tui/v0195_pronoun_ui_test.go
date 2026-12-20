@@ -107,7 +107,7 @@ func TestV0195PronounPolicyUIIdentityAndSettingsModals(t *testing.T) {
 		t.Fatalf("expected confirmed CmdSetPronounPolicy to toggle to 'current', got model=%q ov=%q",
 			m.PronounPolicy, m.Engine.QueryIdentityOverview("en").PronounPolicy)
 	}
-	m.ShowIdentityModal = false
+	m.CloseModal("identity")
 
 	// 3. SettingsModal Row 13 Left/Right toggle, Config snapshot sync, and 80x24/120x36 EN/RU layout.
 	m.OpenSettingsModal()
@@ -183,7 +183,7 @@ func TestV0195CrimeBribeJournalGraphRUAndPronouns(t *testing.T) {
 			}
 		}
 	}
-	m.ShowCrimeModal = false
+	m.CloseModal("crime")
 
 	// 2. JournalGraphModal in RU displays localized "(N кв.)" date and switches pronouns across current/historical.
 	m.Lang = "ru"

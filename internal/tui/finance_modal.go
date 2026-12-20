@@ -52,13 +52,13 @@ func (m *Model) activeFinancePartner(soc sim.SocialView) *sim.SocialContactRow {
 // OpenFinanceModal opens the 4-scheme Household Finances & Partner Support modal.
 func (m *Model) OpenFinanceModal() {
 	m.pauseForModal()
-	m.ShowFinanceModal = true
+	m.openModal("finance")
 	m.FinanceModalNotice = ""
 	m.FinanceModalCursor = 0
-	if m.Engine == nil {
+	if m.client() == nil {
 		return
 	}
-	soc := m.Engine.QuerySocial(m.Lang)
+	soc := m.client().QuerySocial(m.Lang)
 	mode := soc.HouseholdFinanceMode
 	if mode == "" {
 		mode = financeModeSeparate
@@ -71,10 +71,7 @@ func (m *Model) OpenFinanceModal() {
 		}
 	}
 	partner := m.activeFinancePartner(soc)
-	var actorID kernel.EntityID
-	if m.Engine.State != nil {
-		actorID = m.Engine.State.ActiveActorID
-	}
+	actorID := m.stateSummary().ActiveActorID
 	supID := soc.FinanceSupporterID
 	if supID == 0 {
 		if partner != nil {
@@ -115,12 +112,9 @@ func (m *Model) buildFinancePayload(soc sim.SocialView) sim.SetHouseholdFinanceP
 
 func (m *Model) handleFinanceModalKey(key string) (tea.Model, tea.Cmd) {
 	ru := m.Lang == "ru"
-	soc := m.Engine.QuerySocial(m.Lang)
+	soc := m.client().QuerySocial(m.Lang)
 	partner := m.activeFinancePartner(soc)
-	var actorID kernel.EntityID
-	if m.Engine != nil && m.Engine.State != nil {
-		actorID = m.Engine.State.ActiveActorID
-	}
+	actorID := m.stateSummary().ActiveActorID
 
 	toggleSupporter := func() {
 		if partner == nil {
@@ -150,7 +144,7 @@ func (m *Model) handleFinanceModalKey(key string) (tea.Model, tea.Cmd) {
 		p := m.buildFinancePayload(soc)
 		raw, _ := sim.MarshalPayload(p)
 		env := kernel.CommandEnvelope{Type: sim.CmdSetHouseholdFinance, Payload: raw}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			if prev.ErrorText != "" {
 				m.FinanceModalNotice = prev.ErrorText
@@ -159,7 +153,7 @@ func (m *Model) handleFinanceModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		m.ShowFinanceModal = false
+		m.popModal("finance")
 		m.FinanceModalNotice = ""
 		return m, m.queuePreview(env)
 	}
@@ -169,7 +163,7 @@ func (m *Model) handleFinanceModalKey(key string) (tea.Model, tea.Cmd) {
 		m.MinimizeActiveModal()
 		return m, nil
 	case "esc":
-		m.ShowFinanceModal = false
+		m.popModal("finance")
 		m.FinanceModalNotice = ""
 		return m, m.maybeResumeAutoPlay()
 	case "up":
@@ -225,7 +219,7 @@ func (m *Model) RenderFinanceModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 96
-	soc := m.Engine.QuerySocial(m.Lang)
+	soc := m.client().QuerySocial(m.Lang)
 	partner := m.activeFinancePartner(soc)
 	m.FinanceModalCursor = clampInt(m.FinanceModalCursor, 0, financeModalRowCount-1)
 
@@ -292,7 +286,7 @@ func (m *Model) RenderFinanceModal(width, height int) string {
 
 	pCheck := m.buildFinancePayload(soc)
 	rawPrev, _ := sim.MarshalPayload(pCheck)
-	livePrev := m.Engine.Preview(m.Lang, kernel.CommandEnvelope{Type: sim.CmdSetHouseholdFinance, Payload: rawPrev})
+	livePrev := m.client().Preview(m.Lang, kernel.CommandEnvelope{Type: sim.CmdSetHouseholdFinance, Payload: rawPrev})
 
 	type finRow struct {
 		idx   int
@@ -314,7 +308,7 @@ func (m *Model) RenderFinanceModal(width, height int) string {
 			testP.Mode = modeID
 		}
 		rawT, _ := sim.MarshalPayload(testP)
-		tp := m.Engine.Preview(m.Lang, kernel.CommandEnvelope{Type: sim.CmdSetHouseholdFinance, Payload: rawT})
+		tp := m.client().Preview(m.Lang, kernel.CommandEnvelope{Type: sim.CmdSetHouseholdFinance, Payload: rawT})
 		badge := tp.BadgeText
 		if badge == "" && !tp.Valid {
 			badge = pickLang(ru, "Blocked", "Недоступно")

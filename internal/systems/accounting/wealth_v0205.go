@@ -474,7 +474,7 @@ func (s *System) enforceSBLOCMarginCalls(ctx *kernel.TickContext) error {
 			return err
 		}
 		if bEnt := ws.Entities.Get(borrowerID); bEnt != nil && bEnt.Alive {
-			bEnt.BaseStats[statStress] = clampFloat(bEnt.BaseStats[statStress]+8.0, 0, 100)
+			bEnt.BaseStats[statStress] = kernel.Clamp(bEnt.BaseStats[statStress]+8.0, 0, 100)
 		}
 		if borrowerID == ws.ActiveActorID {
 			ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.sbloc_margin_call", map[string]kernel.ParamValue{

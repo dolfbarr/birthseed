@@ -54,7 +54,7 @@ func (m *Model) OpenTimelineDiff() {
 	m.DiffBranchB = active.ID
 	m.DiffLatestHeads = false // Default: Common-Tick USD alignment
 	m.setPaneOffset("timeline_diff", 0)
-	m.ShowDiff = true
+	m.openModal("diff")
 }
 
 // CycleDiffBranchB cycles Branch B across available branches other than Branch A.
@@ -168,9 +168,9 @@ func (m *Model) resolveTimelineDiff() (sim.TimelineDiffDTO, error) {
 		err  error
 	)
 	if needStoredFallback && m.TimelineStore != nil {
-		diff, err = m.Engine.DiffStoredTimelineArchives(context.Background(), m.TimelineStore, m.Lang, m.DiffBranchA, m.DiffBranchB, m.DiffLatestHeads)
+		diff, err = m.client().DiffStoredTimelineArchives(context.Background(), m.TimelineStore, m.Lang, m.DiffBranchA, m.DiffBranchB, m.DiffLatestHeads)
 	} else {
-		diff, err = m.Engine.DiffTimelineInputs(m.Lang, inputs, m.DiffBranchA, m.DiffBranchB, m.DiffLatestHeads)
+		diff, err = m.client().DiffTimelineInputs(m.Lang, inputs, m.DiffBranchA, m.DiffBranchB, m.DiffLatestHeads)
 	}
 	if err == nil {
 		m.diffCache = &cachedTimelineDiff{key: key, dto: diff}
@@ -181,7 +181,7 @@ func (m *Model) resolveTimelineDiff() (sim.TimelineDiffDTO, error) {
 func (m *Model) handleDiffModalKey(key string) (tea.Model, tea.Cmd) {
 	switch key {
 	case "esc", "d":
-		m.ShowDiff = false
+		m.popModal("diff")
 		return m, m.maybeResumeAutoPlay()
 	case "m":
 		m.DiffLatestHeads = !m.DiffLatestHeads
@@ -209,7 +209,7 @@ func (m *Model) handleDiffModalKey(key string) (tea.Model, tea.Cmd) {
 func (m *Model) handleLifeReviewModalKey(key string) (tea.Model, tea.Cmd) {
 	switch key {
 	case "esc", "e":
-		m.ShowLifeReview = false
+		m.popModal("life_review")
 		m.LifeReviewScroll = 0
 		return m, m.maybeResumeAutoPlay()
 	case "up", "k":
@@ -236,12 +236,13 @@ func (m *Model) handleLifeReviewModalKey(key string) (tea.Model, tea.Cmd) {
 
 func (m *Model) exportDossierFromModal() {
 	ru := m.Lang == "ru"
-	if m.Engine == nil || m.Engine.State == nil {
+	st := m.stateSummary()
+	if !st.HasState {
 		return
 	}
-	md, err := m.Engine.ExportDossierMarkdown(m.Lang)
+	md, err := m.client().ExportDossierMarkdown(m.Lang)
 	if err != nil {
-		m.SetToast(m.Engine.FormatCommandError(m.Lang, err), ToastError)
+		m.SetToast(m.client().FormatCommandError(m.Lang, err), ToastError)
 		return
 	}
 	dir := strings.TrimSpace(m.BookSaveDir)
@@ -252,7 +253,7 @@ func (m *Model) exportDossierFromModal() {
 		dir = os.TempDir()
 	}
 	_ = os.MkdirAll(dir, 0o750)
-	outName := fmt.Sprintf("birthseed_dossier_%d_%s.md", m.Engine.State.ActiveActorID, time.Now().Format("20060102_150405"))
+	outName := fmt.Sprintf("birthseed_dossier_%d_%s.md", st.ActiveActorID, time.Now().Format("20060102_150405"))
 	outPath := filepath.Join(dir, outName)
 	if wErr := os.WriteFile(outPath, []byte(md), 0o600); wErr != nil {
 		m.SetToast(pickLang(ru, "Export failed: ", "Ошибка экспорта: ")+wErr.Error(), ToastError)
@@ -452,11 +453,11 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 	contentRule := m.Theme.RuleLine(contentW)
 	thinRule := m.Theme.Rule.Render(strings.Repeat(thinChar, contentW))
 
-	view, err := m.Engine.BuildLifeReviewView(m.Lang)
+	view, err := m.client().BuildLifeReviewView(m.Lang)
 	badge := pickLang(ru, "LIVE DOSSIER", "ТЕКУЩЕЕ ДОСЬЕ")
 	if err == nil && view.IsFinal {
 		badge = pickLang(ru, "FINAL LIFE REVIEW", "ИТОГИ ЖИЗНИ")
-	} else if m.Engine.CanExportLifeReview() {
+	} else if m.client().CanExportLifeReview() {
 		badge = pickLang(ru, "FINAL LIFE REVIEW", "ИТОГИ ЖИЗНИ")
 	}
 	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
@@ -673,7 +674,7 @@ func (m *Model) RenderLifeReviewModal(width, height int) string {
 		}
 
 		if view.AgeYears >= 18 {
-			ret := m.Engine.QueryRetirement(m.Lang)
+			ret := m.client().QueryRetirement(m.Lang)
 			content = append(content, contentRule, sectionHdr("State Pension & Retirement", "Пенсия и накопления"))
 			retStatus := pickLang(ru, fmt.Sprintf("Accruing (Age %d+)", ret.StatRetireAge), fmt.Sprintf("Накопление (с %d л.)", ret.StatRetireAge))
 			if ret.Retired {

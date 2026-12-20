@@ -505,10 +505,7 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 						m.formatMoney(valShow, bd.Currency),
 					}
 				}
-				var curTick kernel.Tick
-				if m.Engine != nil && m.Engine.State != nil {
-					curTick = m.Engine.State.Clock.Tick
-				}
+				curTick := m.stateSummary().Tick
 				tbl := NewBorderlessTable(headers, rows, w, m.Theme, map[int]bool{1: true, 2: true}, func(row, col int) lipgloss.Style {
 					if m.MarketsFocusBonds && row == m.BondCursor {
 						return m.Theme.Selected
@@ -556,10 +553,7 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 				}
 				if m.BondCursor < len(mkts.Bonds) && mkts.Bonds[m.BondCursor].OwnedPrincipal > 0 {
 					sb := mkts.Bonds[m.BondCursor]
-					var nowTick kernel.Tick
-					if m.Engine != nil && m.Engine.State != nil {
-						nowTick = m.Engine.State.Clock.Tick
-					}
+					nowTick := m.stateSummary().Tick
 					remMo := 0
 					if sb.MaturityTick > nowTick {
 						remMo = int(sb.MaturityTick - nowTick)
@@ -584,10 +578,7 @@ func (m *Model) RenderMarketsTab(mkts sim.MarketsView, width, bodyHeight int, co
 				}
 			}
 
-			var nowTick kernel.Tick
-			if m.Engine != nil && m.Engine.State != nil {
-				nowTick = m.Engine.State.Clock.Tick
-			}
+			nowTick := m.stateSummary().Tick
 			b = append(b, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Fixed-Term Deposits", "Срочные вклады"), w, m.Theme.ASCII)))
 			cdTenorLbl := formatCDTenorLabel(m.selectedCDTenor(), ru)
 			cdOpenBtn := pickLang(ru, "[D: Open CD]", "[D: Вклад]")
@@ -1104,12 +1095,12 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 				}
 				b = append(b, RenderWrappedKV(m.tr("ui.career.cola"), colaVal, w, m.Theme.Label, colaSt)...)
 			} else if ch.OwnedBusinessCount > 0 {
-				ownerTxt := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.career.business_owner", map[string]kernel.ParamValue{
+				ownerTxt := m.client().RenderTextRef(m.Lang, kernel.NewTextRef("modern.career.business_owner", map[string]kernel.ParamValue{
 					"Count": kernel.IntParam(int64(ch.OwnedBusinessCount)),
 				}))
 				b = append(b, RenderRailCard(ownerTxt, nil, w, m.Theme.RailPositive, m.Theme.Positive, m.Theme.ASCII)...)
 			} else if ch.NotSeekingJob {
-				notSeekTxt := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.career.not_seeking", nil))
+				notSeekTxt := m.client().RenderTextRef(m.Lang, kernel.NewTextRef("modern.career.not_seeking", nil))
 				b = append(b, RenderRailCard(notSeekTxt, nil, w, m.Theme.ScrollRail, m.Theme.Muted, m.Theme.ASCII)...)
 			} else {
 				b = append(b, RenderRailCard(m.tr("ui.career.unemployed"), nil, w, m.Theme.RailWarning, m.Theme.Warning, m.Theme.ASCII)...)
@@ -1481,7 +1472,7 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 			}
 		}
 
-		waves, _ := m.Engine.QueryTechWaves(m.Lang)
+		waves, _ := m.client().QueryTechWaves(m.Lang)
 		var waveItems []string
 		for _, tw := range waves {
 			if tw.Phase == "dormant" {
@@ -1529,7 +1520,7 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 	}
 
 	renderCitiesPane := func(paneW, paneH int) (string, string, []clickRegion, int) {
-		sum := m.Engine.QuerySimLODSummary()
+		sum := m.client().QuerySimLODSummary()
 		cityTitle := m.tr("ui.world.cities")
 		if sum.TotalCities > 0 {
 			cityTitle = fmt.Sprintf("%s (%d/%d %s)", cityTitle, sum.ActiveCountries, sum.TotalCountries, pickLang(ru, "countries", "стран"))

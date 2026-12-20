@@ -8,52 +8,51 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 	"birthseed/internal/sim/wire"
 )
 
 func (m *Model) mortgageConfig() (propClass, propTier, rateType string, termMonths int, useMode string) {
-	propClass = modern.NormalizePropertyClass(m.MortPropClass)
+	propClass = sim.NormalizePropertyClass(m.MortPropClass)
 	propTier = m.MortPropTier
 	switch {
-	case modern.IsCommercialPropertyClass(propClass):
-		if !containsStr(modern.AllCommercialGrades(), propTier) {
-			propTier = modern.CommGradeSmall
+	case sim.IsCommercialPropertyClass(propClass):
+		if !containsStr(sim.AllCommercialGrades(), propTier) {
+			propTier = sim.CommGradeSmall
 		}
-	case modern.IsMultifamilyPropertyClass(propClass):
-		if !containsStr(modern.AllMultifamilyGrades(), propTier) {
-			propTier = modern.MFGrade4Plex
+	case sim.IsMultifamilyPropertyClass(propClass):
+		if !containsStr(sim.AllMultifamilyGrades(), propTier) {
+			propTier = sim.MFGrade4Plex
 		}
-	case modern.IsLandAgriPropertyClass(propClass):
-		if !containsStr(modern.AllLandAgriGrades(), propTier) {
-			propTier = modern.LandGradeSmallPlot
+	case sim.IsLandAgriPropertyClass(propClass):
+		if !containsStr(sim.AllLandAgriGrades(), propTier) {
+			propTier = sim.LandGradeSmallPlot
 		}
 	default:
-		if !containsStr(modern.AllResidentialPurchaseTiers(), propTier) {
-			propTier = modern.Tier1BR
+		if !containsStr(sim.AllResidentialPurchaseTiers(), propTier) {
+			propTier = sim.Tier1BR
 		}
 	}
 	rateType = m.MortRateType
-	if rateType != modern.RateTypeVariable {
-		rateType = modern.RateTypeFixed
+	if rateType != sim.RateTypeVariable {
+		rateType = sim.RateTypeFixed
 	}
 	termMonths = m.MortTermMonths
 	if termMonths != 180 && termMonths != 240 && termMonths != 360 {
 		termMonths = 240
 	}
 	switch {
-	case modern.IsCommercialPropertyClass(propClass):
-		useMode = modern.PropUseCommercialRent
-	case modern.IsIncomeOnlyPropertyClass(propClass):
-		useMode = modern.PropUseRental
-	case m.MortUseMode == modern.PropUsePrimary || m.MortUseMode == modern.PropUseRental || m.MortUseMode == modern.PropUseVacation:
+	case sim.IsCommercialPropertyClass(propClass):
+		useMode = sim.PropUseCommercialRent
+	case sim.IsIncomeOnlyPropertyClass(propClass):
+		useMode = sim.PropUseRental
+	case m.MortUseMode == sim.PropUsePrimary || m.MortUseMode == sim.PropUseRental || m.MortUseMode == sim.PropUseVacation:
 		useMode = m.MortUseMode
 	case m.MortIsPrimary:
-		useMode = modern.PropUsePrimary
+		useMode = sim.PropUsePrimary
 	default:
-		useMode = modern.PropUseRental
+		useMode = sim.PropUseRental
 	}
 	return propClass, propTier, rateType, termMonths, useMode
 }
@@ -69,27 +68,27 @@ func containsStr(slice []string, target string) bool {
 
 func mortClassLabel(cls string, compact, ru bool) string {
 	switch cls {
-	case modern.PropClassMultifamily:
+	case sim.PropClassMultifamily:
 		if compact {
 			return pickLang(ru, "Multifamily", "Мн.дом")
 		}
 		return pickLang(ru, "Multifamily", "Многокв. дом")
-	case modern.PropClassLandAgri:
+	case sim.PropClassLandAgri:
 		if compact {
 			return pickLang(ru, "Land/Timber", "Земля")
 		}
 		return pickLang(ru, "Land / Agri / Timber", "Земля и лес")
-	case modern.PropClassRetail:
+	case sim.PropClassRetail:
 		if compact {
 			return pickLang(ru, "Retail CRE", "Торг.")
 		}
 		return pickLang(ru, "Commercial Retail", "Торговая площадь")
-	case modern.PropClassOffice:
+	case sim.PropClassOffice:
 		if compact {
 			return pickLang(ru, "Office CRE", "Офис")
 		}
 		return pickLang(ru, "Commercial Office", "Офисная недв.")
-	case modern.PropClassWarehouse:
+	case sim.PropClassWarehouse:
 		if compact {
 			return pickLang(ru, "Warehouse CRE", "Склад")
 		}
@@ -104,32 +103,32 @@ func mortClassLabel(cls string, compact, ru bool) string {
 
 func mortTierLabel(cls, tier string, compact, ru bool) string {
 	switch {
-	case modern.IsCommercialPropertyClass(cls):
+	case sim.IsCommercialPropertyClass(cls):
 		switch tier {
-		case modern.CommGradePrime:
+		case sim.CommGradePrime:
 			return pickLang(ru, "Class A Prime", "Класс A (Премиум)")
-		case modern.CommGradeMid:
+		case sim.CommGradeMid:
 			return pickLang(ru, "Mid-Tier Space", "Средний формат")
 		default:
 			return pickLang(ru, "Small Starter", "Малый формат")
 		}
-	case modern.IsMultifamilyPropertyClass(cls):
+	case sim.IsMultifamilyPropertyClass(cls):
 		switch tier {
-		case modern.MFGrade40Unit:
+		case sim.MFGrade40Unit:
 			return pickLang(ru, "40-Unit Block", "40-кв. комплекс")
-		case modern.MFGrade12Unit:
+		case sim.MFGrade12Unit:
 			return pickLang(ru, "12-Unit Bldg", "12-кв. дом")
 		default:
 			return pickLang(ru, "4-Plex (4u)", "4-кв. дом")
 		}
-	case modern.IsLandAgriPropertyClass(cls):
+	case sim.IsLandAgriPropertyClass(cls):
 		switch tier {
-		case modern.LandGradeCropland:
+		case sim.LandGradeCropland:
 			if compact {
 				return pickLang(ru, "Crop 40 ha", "Пашня 40 га")
 			}
 			return pickLang(ru, "Cropland (40 ha)", "Пашня (40 га)")
-		case modern.LandGradeTimberland:
+		case sim.LandGradeTimberland:
 			if compact {
 				return pickLang(ru, "Timber 150 ha", "Лес 150 га")
 			}
@@ -142,17 +141,17 @@ func mortTierLabel(cls, tier string, compact, ru bool) string {
 		}
 	}
 	switch tier {
-	case modern.TierStudio:
+	case sim.TierStudio:
 		return pickLang(ru, "Studio", "Студия")
-	case modern.TierFamily:
+	case sim.TierFamily:
 		return pickLang(ru, "Family (2-3BR)", "Сем. (2-3 к.)")
-	case modern.TierSuburban:
+	case sim.TierSuburban:
 		return pickLang(ru, "Suburban House", "Загор. дом")
-	case modern.TierPenthouse:
+	case sim.TierPenthouse:
 		return pickLang(ru, "Penthouse", "Пентхаус")
-	case modern.TierLuxuryVilla:
+	case sim.TierLuxuryVilla:
 		return pickLang(ru, "Luxury Villa", "Вилла / поместье")
-	case modern.TierPrivateIsland:
+	case sim.TierPrivateIsland:
 		if compact {
 			return pickLang(ru, "Priv. Island", "Част. остров")
 		}
@@ -166,8 +165,8 @@ func mortTierLabel(cls, tier string, compact, ru bool) string {
 }
 
 func (m *Model) cycleMortClass() {
-	order := modern.AllPropertyClasses()
-	cur := modern.NormalizePropertyClass(m.MortPropClass)
+	order := sim.AllPropertyClasses()
+	cur := sim.NormalizePropertyClass(m.MortPropClass)
 	next := order[0]
 	for i, c := range order {
 		if c == cur {
@@ -177,27 +176,27 @@ func (m *Model) cycleMortClass() {
 	}
 	m.MortPropClass = next
 	switch {
-	case modern.IsCommercialPropertyClass(next):
-		m.MortPropTier = modern.CommGradeSmall
-		m.MortUseMode = modern.PropUseCommercialRent
+	case sim.IsCommercialPropertyClass(next):
+		m.MortPropTier = sim.CommGradeSmall
+		m.MortUseMode = sim.PropUseCommercialRent
 		m.MortIsPrimary = false
 		m.MortDistressed = false
-	case modern.IsMultifamilyPropertyClass(next):
-		m.MortPropTier = modern.MFGrade4Plex
-		m.MortUseMode = modern.PropUseRental
+	case sim.IsMultifamilyPropertyClass(next):
+		m.MortPropTier = sim.MFGrade4Plex
+		m.MortUseMode = sim.PropUseRental
 		m.MortIsPrimary = false
-	case modern.IsLandAgriPropertyClass(next):
-		m.MortPropTier = modern.LandGradeSmallPlot
-		m.MortUseMode = modern.PropUseRental
+	case sim.IsLandAgriPropertyClass(next):
+		m.MortPropTier = sim.LandGradeSmallPlot
+		m.MortUseMode = sim.PropUseRental
 		m.MortIsPrimary = false
 		m.MortDistressed = false
 	default:
-		m.MortPropTier = modern.Tier1BR
+		m.MortPropTier = sim.Tier1BR
 		if m.mortSelectedCityIsLocal() {
-			m.MortUseMode = modern.PropUsePrimary
+			m.MortUseMode = sim.PropUsePrimary
 			m.MortIsPrimary = true
 		} else {
-			m.MortUseMode = modern.PropUseVacation
+			m.MortUseMode = sim.PropUseVacation
 			m.MortIsPrimary = false
 		}
 	}
@@ -205,17 +204,17 @@ func (m *Model) cycleMortClass() {
 }
 
 func (m *Model) cycleMortTier(delta int) {
-	cls := modern.NormalizePropertyClass(m.MortPropClass)
+	cls := sim.NormalizePropertyClass(m.MortPropClass)
 	var opts []string
 	switch {
-	case modern.IsCommercialPropertyClass(cls):
-		opts = modern.AllCommercialGrades()
-	case modern.IsMultifamilyPropertyClass(cls):
-		opts = modern.AllMultifamilyGrades()
-	case modern.IsLandAgriPropertyClass(cls):
-		opts = modern.AllLandAgriGrades()
+	case sim.IsCommercialPropertyClass(cls):
+		opts = sim.AllCommercialGrades()
+	case sim.IsMultifamilyPropertyClass(cls):
+		opts = sim.AllMultifamilyGrades()
+	case sim.IsLandAgriPropertyClass(cls):
+		opts = sim.AllLandAgriGrades()
 	default:
-		opts = modern.AllResidentialPurchaseTiers()
+		opts = sim.AllResidentialPurchaseTiers()
 	}
 	idx := 0
 	for i, t := range opts {
@@ -229,17 +228,17 @@ func (m *Model) cycleMortTier(delta int) {
 		next += len(opts)
 	}
 	m.MortPropTier = opts[next]
-	if m.MortPropTier == modern.TierPrivateIsland || m.MortPropTier == modern.MFGrade40Unit {
+	if m.MortPropTier == sim.TierPrivateIsland || m.MortPropTier == sim.MFGrade40Unit {
 		m.MortDistressed = false
 	}
 	m.MortNotice = ""
 }
 
 func (m *Model) mortSelectedCityIsLocal() bool {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return true
 	}
-	cities := m.Engine.QueryRealEstateCities(m.Lang)
+	cities := m.client().QueryRealEstateCities(m.Lang)
 	if len(cities) == 0 {
 		return true
 	}
@@ -255,10 +254,10 @@ func (m *Model) mortSelectedCityIsLocal() bool {
 }
 
 func (m *Model) cycleMortCity(delta int) {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return
 	}
-	cities := m.Engine.QueryRealEstateCities(m.Lang)
+	cities := m.client().QueryRealEstateCities(m.Lang)
 	if len(cities) == 0 {
 		return
 	}
@@ -277,8 +276,8 @@ func (m *Model) cycleMortCity(delta int) {
 	m.MortCityCursor = next
 	m.MortCityID = opt.CityID
 	m.MortCityDefID = opt.CityDefID
-	if !opt.IsLocal && !modern.IsIncomeOnlyPropertyClass(modern.NormalizePropertyClass(m.MortPropClass)) && m.MortUseMode == modern.PropUsePrimary {
-		m.MortUseMode = modern.PropUseVacation
+	if !opt.IsLocal && !sim.IsIncomeOnlyPropertyClass(sim.NormalizePropertyClass(m.MortPropClass)) && m.MortUseMode == sim.PropUsePrimary {
+		m.MortUseMode = sim.PropUseVacation
 		m.MortIsPrimary = false
 	}
 	m.MortNotice = ""
@@ -292,11 +291,11 @@ func (m *Model) OpenMortgageModal() {
 // OpenMortgageModalForCity opens the Property Purchase & Mortgage configurator pre-targeted to cityID/cityDefID.
 func (m *Model) OpenMortgageModalForCity(cityID kernel.EntityID, cityDefID, initUseMode string) {
 	m.pauseForModal()
-	m.ShowMortgageModal = true
+	m.openModal("mortgage")
 	m.MortPresetCursor = 0
-	m.MortPropClass = modern.PropClassResidential
-	m.MortPropTier = modern.Tier1BR
-	m.MortRateType = modern.RateTypeFixed
+	m.MortPropClass = sim.PropClassResidential
+	m.MortPropTier = sim.Tier1BR
+	m.MortRateType = sim.RateTypeFixed
 	m.MortTermMonths = 240
 	m.MortJointSpouse = false
 	m.MortDistressed = false
@@ -306,8 +305,8 @@ func (m *Model) OpenMortgageModalForCity(cityID kernel.EntityID, cityDefID, init
 	m.MortCityDefID = cityDefID
 
 	isLocal := true
-	if m.Engine != nil {
-		cities := m.Engine.QueryRealEstateCities(m.Lang)
+	if m.client() != nil {
+		cities := m.client().QueryRealEstateCities(m.Lang)
 		if len(cities) > 0 {
 			pickedIdx := -1
 			for i, c := range cities {
@@ -326,31 +325,31 @@ func (m *Model) OpenMortgageModalForCity(cityID kernel.EntityID, cityDefID, init
 			isLocal = opt.IsLocal
 		}
 		hasPrimary := false
-		for _, pr := range m.Engine.QueryItems(m.Lang).OwnedProperties {
+		for _, pr := range m.client().QueryItems(m.Lang).OwnedProperties {
 			if pr.IsPrimary {
 				hasPrimary = true
 				break
 			}
 		}
 		switch initUseMode {
-		case modern.PropUsePrimary, modern.PropUseRental, modern.PropUseVacation:
+		case sim.PropUsePrimary, sim.PropUseRental, sim.PropUseVacation:
 			m.MortUseMode = initUseMode
 		default:
 			if !isLocal {
-				m.MortUseMode = modern.PropUseVacation
+				m.MortUseMode = sim.PropUseVacation
 			} else if hasPrimary {
-				m.MortUseMode = modern.PropUseRental
+				m.MortUseMode = sim.PropUseRental
 			} else {
-				m.MortUseMode = modern.PropUsePrimary
+				m.MortUseMode = sim.PropUsePrimary
 			}
 		}
-		if !isLocal && m.MortUseMode == modern.PropUsePrimary {
-			m.MortUseMode = modern.PropUseVacation
+		if !isLocal && m.MortUseMode == sim.PropUsePrimary {
+			m.MortUseMode = sim.PropUseVacation
 		}
-		m.MortIsPrimary = m.MortUseMode == modern.PropUsePrimary
+		m.MortIsPrimary = m.MortUseMode == sim.PropUsePrimary
 
 		cls, tier, rt, term, useMode := m.mortgageConfig()
-		if q := m.Engine.EstimatePropertyQuoteForCity(m.Lang, m.MortCityID, m.MortCityDefID, cls, tier, rt, term, useMode, m.MortJointSpouse, m.MortDistressed); q != nil {
+		if q := m.client().EstimatePropertyQuoteForCity(m.Lang, m.MortCityID, m.MortCityDefID, cls, tier, rt, term, useMode, m.MortJointSpouse, m.MortDistressed); q != nil {
 			for i, p := range q.Presets {
 				if p.Preview.Valid {
 					m.MortPresetCursor = i
@@ -359,20 +358,20 @@ func (m *Model) OpenMortgageModalForCity(cityID kernel.EntityID, cityDefID, init
 			}
 		}
 	} else {
-		m.MortUseMode = modern.PropUsePrimary
+		m.MortUseMode = sim.PropUsePrimary
 		m.MortIsPrimary = true
 	}
 }
 
 func (m *Model) mortgagePresetCommand(q *sim.HomeMortgageQuoteView, presetIdx int) (kernel.CommandEnvelope, wire.ActionPreviewDTO) {
-	if q == nil || len(q.Presets) == 0 || m.Engine == nil {
+	if q == nil || len(q.Presets) == 0 || m.client() == nil {
 		return kernel.CommandEnvelope{}, wire.ActionPreviewDTO{}
 	}
 	idx := clampInt(presetIdx, 0, len(q.Presets)-1)
 	pr := q.Presets[idx]
 	cls, tier, rt, term, _ := m.mortgageConfig()
 	effUse := q.UseMode
-	occPrimary := effUse == modern.PropUsePrimary && !modern.IsIncomeOnlyPropertyClass(cls)
+	occPrimary := effUse == sim.PropUsePrimary && !sim.IsIncomeOnlyPropertyClass(cls)
 	raw, _ := sim.MarshalPayload(sim.TakeMortgagePayload{
 		CityID:          q.CityID,
 		TargetCityDefID: q.TargetCityDefID,
@@ -389,15 +388,15 @@ func (m *Model) mortgagePresetCommand(q *sim.HomeMortgageQuoteView, presetIdx in
 		Distressed:      q.Distressed,
 	})
 	env := kernel.CommandEnvelope{Type: sim.CmdTakeMortgage, Payload: raw}
-	prev := m.Engine.Preview(m.Lang, env)
+	prev := m.client().Preview(m.Lang, env)
 	return env, prev
 }
 
 func (m *Model) handleMortgageModalKey(key string) (tea.Model, tea.Cmd) {
 	cls, tier, rt, term, useMode := m.mortgageConfig()
-	quote := m.Engine.EstimatePropertyQuoteForCity(m.Lang, m.MortCityID, m.MortCityDefID, cls, tier, rt, term, useMode, m.MortJointSpouse, m.MortDistressed)
+	quote := m.client().EstimatePropertyQuoteForCity(m.Lang, m.MortCityID, m.MortCityDefID, cls, tier, rt, term, useMode, m.MortJointSpouse, m.MortDistressed)
 	if quote == nil || len(quote.Presets) == 0 {
-		m.ShowMortgageModal = false
+		m.popModal("mortgage")
 		return m, m.maybeResumeAutoPlay()
 	}
 	m.MortPresetCursor = clampInt(m.MortPresetCursor, 0, len(quote.Presets)-1)
@@ -408,7 +407,7 @@ func (m *Model) handleMortgageModalKey(key string) (tea.Model, tea.Cmd) {
 		m.MinimizeActiveModal()
 		return m, nil
 	case "esc":
-		m.ShowMortgageModal = false
+		m.popModal("mortgage")
 		m.MortNotice = ""
 		return m, m.maybeResumeAutoPlay()
 	case "up":
@@ -436,10 +435,10 @@ func (m *Model) handleMortgageModalKey(key string) (tea.Model, tea.Cmd) {
 		m.cycleMortTier(-1)
 		return m, nil
 	case "v":
-		if m.MortRateType == modern.RateTypeVariable {
-			m.MortRateType = modern.RateTypeFixed
+		if m.MortRateType == sim.RateTypeVariable {
+			m.MortRateType = sim.RateTypeFixed
 		} else {
-			m.MortRateType = modern.RateTypeVariable
+			m.MortRateType = sim.RateTypeVariable
 		}
 		m.MortNotice = ""
 		return m, nil
@@ -455,20 +454,20 @@ func (m *Model) handleMortgageModalKey(key string) (tea.Model, tea.Cmd) {
 		m.MortNotice = ""
 		return m, nil
 	case "t":
-		if !modern.IsIncomeOnlyPropertyClass(cls) {
+		if !sim.IsIncomeOnlyPropertyClass(cls) {
 			switch useMode {
-			case modern.PropUsePrimary:
-				m.MortUseMode = modern.PropUseRental
-			case modern.PropUseRental:
-				m.MortUseMode = modern.PropUseVacation
+			case sim.PropUsePrimary:
+				m.MortUseMode = sim.PropUseRental
+			case sim.PropUseRental:
+				m.MortUseMode = sim.PropUseVacation
 			default:
 				if isLocal {
-					m.MortUseMode = modern.PropUsePrimary
+					m.MortUseMode = sim.PropUsePrimary
 				} else {
-					m.MortUseMode = modern.PropUseRental
+					m.MortUseMode = sim.PropUseRental
 				}
 			}
-			m.MortIsPrimary = m.MortUseMode == modern.PropUsePrimary
+			m.MortIsPrimary = m.MortUseMode == sim.PropUsePrimary
 			m.MortNotice = ""
 		}
 		return m, nil
@@ -490,7 +489,7 @@ func (m *Model) handleMortgageModalKey(key string) (tea.Model, tea.Cmd) {
 			m.MortNotice = prev.ErrorText
 			return m, nil
 		}
-		m.ShowMortgageModal = false
+		m.popModal("mortgage")
 		m.MortNotice = ""
 		m.queuePreview(env)
 		return m, nil
@@ -505,8 +504,8 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 90
 	cls, tier, rt, term, useMode := m.mortgageConfig()
-	quote := m.Engine.EstimatePropertyQuoteForCity(m.Lang, m.MortCityID, m.MortCityDefID, cls, tier, rt, term, useMode, m.MortJointSpouse, m.MortDistressed)
-	items := m.Engine.QueryItems(m.Lang)
+	quote := m.client().EstimatePropertyQuoteForCity(m.Lang, m.MortCityID, m.MortCityDefID, cls, tier, rt, term, useMode, m.MortJointSpouse, m.MortDistressed)
+	items := m.client().QueryItems(m.Lang)
 
 	boxW := minInt(width-4, 90)
 	padV, padX := 1, 2
@@ -557,7 +556,7 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 		cashTxt := m.formatMoney(items.CashLocal, items.CashCurrency)
 
 		rateTxt := pickLang(ru, "Fixed", "Фикс.")
-		if rt == modern.RateTypeVariable {
+		if rt == sim.RateTypeVariable {
 			if compact {
 				rateTxt = pickLang(ru, "5/1 ARM", "Плав.")
 			} else {
@@ -652,7 +651,7 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 			quote.AnnualRate*100, pickLang(ru, "APR", "год."), pmiBadge,
 			quote.TermMonths, pickLang(ru, "m", " м."))
 		rentUnitPart := ""
-		if quote.EstMonthlyRentText != "" && (modern.IsIncomeOnlyPropertyClass(cls) || quote.UseMode == modern.PropUseRental || quote.UseMode == modern.PropUseVacation) {
+		if quote.EstMonthlyRentText != "" && (sim.IsIncomeOnlyPropertyClass(cls) || quote.UseMode == sim.PropUseRental || quote.UseMode == sim.PropUseVacation) {
 			if quote.UnitsCount > 1 {
 				rentUnitPart = fmt.Sprintf(" · %s: %s%s (%d%s)",
 					pickLang(ru, "Est.Rent", "Доход"), quote.EstMonthlyRentText, perMo,
@@ -778,13 +777,13 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 			lines = append(lines, "")
 		}
 		switch {
-		case modern.IsCommercialPropertyClass(cls):
+		case sim.IsCommercialPropertyClass(cls):
 			creNote := pickLang(ru, "Commercial Leasehold / Own-Business Premises [C: Class]", "Арендаторам или под свой бизнес [C: Класс]")
 			lines = append(lines, FitWidth(TruncateTail(m.Theme.Badge.Render("[C / G / V / L]  ")+m.Theme.Muted.Render(creNote), innerW, m.Theme.ASCII), innerW))
-		case modern.IsMultifamilyPropertyClass(cls):
+		case sim.IsMultifamilyPropertyClass(cls):
 			mfNote := pickLang(ru, "Multi-unit residential income building (partial occupancy)", "Доходный многоквартирный дом (частичная заполняемость)")
 			lines = append(lines, FitWidth(TruncateTail(m.Theme.Badge.Render("[C / G / J / D]  ")+m.Theme.Muted.Render(mfNote), innerW, m.Theme.ASCII), innerW))
-		case modern.IsLandAgriPropertyClass(cls):
+		case sim.IsLandAgriPropertyClass(cls):
 			landNote := pickLang(ru, "Agricultural lease & biological timber appreciation [C / G]", "Сельхозаренда и биоприрост леса [C / G]")
 			lines = append(lines, FitWidth(TruncateTail(m.Theme.Badge.Render("[C / G / J]  ")+m.Theme.Muted.Render(landNote), innerW, m.Theme.ASCII), innerW))
 		default:
@@ -805,10 +804,10 @@ func (m *Model) RenderMortgageModal(width, height int) string {
 				occNote = fmt.Sprintf(pickLang(ru, "Replaces current %s Primary", "Заменит текущее %s Основное"), starMark)
 			}
 			switch quote.UseMode {
-			case modern.PropUseVacation:
+			case sim.PropUseVacation:
 				occLabel = m.tr("ui.mortgage.vacation")
 				occNote = pickLang(ru, "Private stress relief / 75% trip discount", "Отдых, -стресс, скидка 75% на отпуск")
-			case modern.PropUseRental:
+			case sim.PropUseRental:
 				occLabel = m.tr("ui.mortgage.rental")
 				occNote = pickLang(ru, "Agency-managed rental yield", "Доход от долгосрочной аренды")
 			}

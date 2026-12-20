@@ -22,7 +22,7 @@ var disputeActionOrder = []string{
 }
 
 func (m *Model) activeDisputeContext() (sim.SocialView, kernel.EntityID, *sim.SocialContactRow, int, string, string) {
-	soc := m.Engine.QuerySocial(m.Lang)
+	soc := m.client().QuerySocial(m.Lang)
 	if len(soc.ActiveDisputes) == 0 {
 		return soc, 0, nil, 0, "", ""
 	}
@@ -40,7 +40,7 @@ func (m *Model) activeDisputeContext() (sim.SocialView, kernel.EntityID, *sim.So
 	if partnerRow != nil && partnerRow.DisputeTopicText != "" {
 		topicText = partnerRow.DisputeTopicText
 	} else if topic != "" {
-		topicText = m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.dispute.topic."+topic, nil))
+		topicText = m.client().RenderTextRef(m.Lang, kernel.NewTextRef("modern.dispute.topic."+topic, nil))
 	}
 	return soc, disp.PartnerID, partnerRow, disp.Severity, topic, topicText
 }
@@ -48,7 +48,7 @@ func (m *Model) activeDisputeContext() (sim.SocialView, kernel.EntityID, *sim.So
 // OpenDisputeModal opens the 6-action Active Dispute & Reconciliation modal.
 func (m *Model) OpenDisputeModal() {
 	m.pauseForModal()
-	m.ShowDisputeModal = true
+	m.openModal("dispute")
 	m.DisputeModalNotice = ""
 	m.DisputeModalCursor = 0
 }
@@ -68,7 +68,7 @@ func (m *Model) handleDisputeModalKey(key string) (tea.Model, tea.Cmd) {
 			ActionKind: act,
 		})
 		env := kernel.CommandEnvelope{Type: sim.CmdResolveDispute, Payload: raw}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			if prev.ErrorText != "" {
 				m.DisputeModalNotice = prev.ErrorText
@@ -77,7 +77,7 @@ func (m *Model) handleDisputeModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		m.ShowDisputeModal = false
+		m.popModal("dispute")
 		m.DisputeModalNotice = ""
 		return m, m.queuePreview(env)
 	}
@@ -87,7 +87,7 @@ func (m *Model) handleDisputeModalKey(key string) (tea.Model, tea.Cmd) {
 		m.MinimizeActiveModal()
 		return m, nil
 	case "esc":
-		m.ShowDisputeModal = false
+		m.popModal("dispute")
 		m.DisputeModalNotice = ""
 		return m, m.maybeResumeAutoPlay()
 	case "up":
@@ -203,7 +203,7 @@ func (m *Model) RenderDisputeModal(width, height int) string {
 	rows := make([]dispRow, 0, len(disputeActionOrder))
 	for idx, act := range disputeActionOrder {
 		raw, _ := sim.MarshalPayload(sim.ResolveDisputePayload{PartnerID: partnerID, ActionKind: act})
-		prev := m.Engine.Preview(m.Lang, kernel.CommandEnvelope{Type: sim.CmdResolveDispute, Payload: raw})
+		prev := m.client().Preview(m.Lang, kernel.CommandEnvelope{Type: sim.CmdResolveDispute, Payload: raw})
 		badge := prev.BadgeText
 		if badge == "" {
 			if prev.Valid {

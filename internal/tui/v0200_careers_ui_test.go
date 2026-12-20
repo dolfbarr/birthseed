@@ -53,7 +53,7 @@ func TestV0200FacultiesJobSearchTracksActionsAndHobbiesUI(t *testing.T) {
 	})
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.ActiveTab = tui.TabDesk
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
@@ -82,7 +82,7 @@ func TestV0200FacultiesJobSearchTracksActionsAndHobbiesUI(t *testing.T) {
 			}
 		}
 	}
-	m.ShowEducationModal = false
+	m.CloseModal("education")
 
 	// 2. JobSearchModal [T] cycling across all 23 CanonicalCareerTracks + 7 new tracks visible.
 	m.OpenJobSearchModal()
@@ -114,7 +114,7 @@ func TestV0200FacultiesJobSearchTracksActionsAndHobbiesUI(t *testing.T) {
 			t.Fatalf("JobSearchModal [T] cycle never visited track %q (seen=%v)", wantTrack, seenTracks)
 		}
 	}
-	m.ShowJobSearchModal = false
+	m.CloseModal("job_search")
 
 	// 3. ActionsHub shows 19 faculties and new hobby entries cleanly.
 	m.Lang = "en"
@@ -150,7 +150,7 @@ func TestV0200FacultiesJobSearchTracksActionsAndHobbiesUI(t *testing.T) {
 			assertFrameGeometry(t, "v0200_hub_"+lang, m.RenderFrame(), vp.w, vp.h)
 		}
 	}
-	m.ShowActionsHub = false
+	m.CloseModal("actions_hub")
 
 	// 4. Inspector Drawer displays esports, filmmaking_streaming, and culinary cleanly in EN/RU.
 	m.ShowDrawer = true

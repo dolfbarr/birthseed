@@ -28,13 +28,13 @@ var contraceptionOrder = []string{
 // OpenContraceptionModal opens the Contraception & Family Planning modal ([K]).
 func (m *Model) OpenContraceptionModal() {
 	m.pauseForModal()
-	m.ShowContraceptionModal = true
+	m.openModal("contraception")
 	m.ContraceptionModalNotice = ""
 	m.ContraceptionModalCursor = 0
-	if m.Engine == nil {
+	if m.client() == nil {
 		return
 	}
-	soc := m.Engine.QuerySocial(m.Lang)
+	soc := m.client().QuerySocial(m.Lang)
 	cur := soc.ContraceptionStance
 	if cur == "" {
 		cur = contraceptionNone
@@ -57,7 +57,7 @@ func (m *Model) handleContraceptionModalKey(key string) (tea.Model, tea.Cmd) {
 	commit := func() (tea.Model, tea.Cmd) {
 		raw, _ := sim.MarshalPayload(sim.SetContraceptionPayload{Stance: cur})
 		env := kernel.CommandEnvelope{Type: sim.CmdSetContraception, Payload: raw}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			if prev.ErrorText != "" {
 				m.ContraceptionModalNotice = prev.ErrorText
@@ -66,7 +66,7 @@ func (m *Model) handleContraceptionModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		m.ShowContraceptionModal = false
+		m.popModal("contraception")
 		m.ContraceptionModalNotice = ""
 		return m, m.queuePreview(env)
 	}
@@ -76,7 +76,7 @@ func (m *Model) handleContraceptionModalKey(key string) (tea.Model, tea.Cmd) {
 		m.MinimizeActiveModal()
 		return m, nil
 	case "esc":
-		m.ShowContraceptionModal = false
+		m.popModal("contraception")
 		m.ContraceptionModalNotice = ""
 		return m, m.maybeResumeAutoPlay()
 	case "up":
@@ -108,7 +108,7 @@ func (m *Model) RenderContraceptionModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 96
-	soc := m.Engine.QuerySocial(m.Lang)
+	soc := m.client().QuerySocial(m.Lang)
 	m.ContraceptionModalCursor = clampInt(m.ContraceptionModalCursor, 0, contraceptionModalRowCount-1)
 
 	if m.ContraceptionEditStance == "" {
@@ -168,7 +168,7 @@ func (m *Model) RenderContraceptionModal(width, height int) string {
 	)
 
 	rawSel, _ := sim.MarshalPayload(sim.SetContraceptionPayload{Stance: m.ContraceptionEditStance})
-	selPrev := m.Engine.Preview(m.Lang, kernel.CommandEnvelope{Type: sim.CmdSetContraception, Payload: rawSel})
+	selPrev := m.client().Preview(m.Lang, kernel.CommandEnvelope{Type: sim.CmdSetContraception, Payload: rawSel})
 
 	buildBody := func(rowW int) ([]string, []PaneHit, []int) {
 		var bLines []string
@@ -183,7 +183,7 @@ func (m *Model) RenderContraceptionModal(width, height int) string {
 				rowSt = m.Theme.Positive
 			}
 			rawOpt, _ := sim.MarshalPayload(sim.SetContraceptionPayload{Stance: stID})
-			optPrev := m.Engine.Preview(m.Lang, kernel.CommandEnvelope{Type: sim.CmdSetContraception, Payload: rawOpt})
+			optPrev := m.client().Preview(m.Lang, kernel.CommandEnvelope{Type: sim.CmdSetContraception, Payload: rawOpt})
 			badge := optPrev.BadgeText
 			if badge == "" {
 				badge = pickLang(ru, "Free / 0m", "Беспл. / 0м")

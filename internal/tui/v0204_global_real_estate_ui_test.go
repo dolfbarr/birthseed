@@ -126,15 +126,15 @@ func TestV0204GlobalRealEstateMortgageModalAndWorldFlowUI(t *testing.T) {
 
 	// Test Cyrillic 'ь' (physical 'm') opening MortgageModal on Athens.
 	m.Update(v0204KeyRune('ь'))
-	if !m.ShowMortgageModal || m.MortCityDefID == "" {
-		t.Fatalf("expected Cyrillic 'ь' on TabWorld to open MortgageModal targeting selected city, show=%v def=%q", m.ShowMortgageModal, m.MortCityDefID)
+	if !m.HasModal("mortgage") || m.MortCityDefID == "" {
+		t.Fatalf("expected Cyrillic 'ь' on TabWorld to open MortgageModal targeting selected city, show=%v def=%q", m.HasModal("mortgage"), m.MortCityDefID)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
 	// 2. MortgageModal QWERTY + Cyrillic ЙЦУКЕН parity, mouse wheel clamping, minimize/reopen preservation.
 	m.OpenMortgageModalForCity(0, "world:city:grc_athens", "")
-	if !m.ShowMortgageModal || m.MortCityDefID != "world:city:grc_athens" {
-		t.Fatalf("expected OpenMortgageModalForCity Athens, show=%v def=%q", m.ShowMortgageModal, m.MortCityDefID)
+	if !m.HasModal("mortgage") || m.MortCityDefID != "world:city:grc_athens" {
+		t.Fatalf("expected OpenMortgageModalForCity Athens, show=%v def=%q", m.HasModal("mortgage"), m.MortCityDefID)
 	}
 	// Joint [J] + Fixer-Upper [D] + Cyrillic parity ('о', 'в') + class/tier cycling + wheel.
 	m.Update(v0204KeyRune('j'))
@@ -192,11 +192,11 @@ func TestV0204GlobalRealEstateMortgageModalAndWorldFlowUI(t *testing.T) {
 	savedCity := m.MortCityDefID
 	savedUse := m.MortUseMode
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowMortgageModal || len(m.MinimizedModals) == 0 {
+	if m.HasModal("mortgage") || len(m.MinimizedModals) == 0 {
 		t.Fatalf("expected MortgageModal minimized on Tab")
 	}
 	m.ReopenMinimizedModal(len(m.MinimizedModals) - 1)
-	if !m.ShowMortgageModal || m.MortCityDefID != savedCity || m.MortUseMode != savedUse || !m.MortJointSpouse || !m.MortDistressed {
+	if !m.HasModal("mortgage") || m.MortCityDefID != savedCity || m.MortUseMode != savedUse || !m.MortJointSpouse || !m.MortDistressed {
 		t.Fatalf("expected ReopenMinimizedModal to preserve city/use/joint/distressed, got def=%q use=%q joint=%v dist=%v",
 			m.MortCityDefID, m.MortUseMode, m.MortJointSpouse, m.MortDistressed)
 	}

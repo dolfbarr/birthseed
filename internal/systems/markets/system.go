@@ -176,7 +176,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			noiseCap = 0.42
 			retMin, retMax = -0.45, 0.55
 		}
-		noise := clampFloat(sigmaEff*noiseFactor, -noiseCap, noiseCap)
+		noise := kernel.Clamp(sigmaEff*noiseFactor, -noiseCap, noiseCap)
 
 		var shockDrift float64
 		if hasEnergy {
@@ -218,7 +218,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 		// Two-factor macro return + sector/asset-class shock drift + idiosyncratic vol.
 		ret := (gdp*mc.Beta)/12.0 - mc.RateSensitivity*deltaRate + (mc.InflationPassthrough*cpi)/12.0 + shockDrift + noise
-		ret = clampFloat(ret, retMin, retMax)
+		ret = kernel.Clamp(ret, retMin, retMax)
 
 		mc.PrevPrice = mc.Price
 		scaledBps := int64(math.Round((1.0 + ret) * 10_000.0))
@@ -278,7 +278,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if hasCredit {
 				rawBps -= 250
 			}
-			surpriseBps := int64(clampFloat(rawBps, -1200, 1400))
+			surpriseBps := int64(kernel.Clamp(rawBps, -1200, 1400))
 			if nextP, pErr := kernel.MulDiv(mc.Price, 10_000+surpriseBps, 10_000); pErr == nil {
 				mc.Price = maxAmount(nextP, minEquityPrice)
 			}
@@ -338,11 +338,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if _, hasBust := modern.HasActiveShock(mr, modern.ShockHousingBust, city.CountryID); hasBust {
 			housingRegimeDrift = -0.016
 		}
-		propMonthly := clampFloat(propAnnual/12.0+housingRegimeDrift, -0.035, 0.040)
-		city.PropertyIndex = clampFloat(city.PropertyIndex*(1.0+propMonthly), 0.25, 100.0)
+		propMonthly := kernel.Clamp(propAnnual/12.0+housingRegimeDrift, -0.035, 0.040)
+		city.PropertyIndex = kernel.Clamp(city.PropertyIndex*(1.0+propMonthly), 0.25, 100.0)
 
-		rentMonthly := clampFloat((0.5*gdp)/12.0, -0.015, 0.035)
-		city.RentIndex = clampFloat(city.RentIndex*(1.0+rentMonthly), 0.25, 100.0)
+		rentMonthly := kernel.Clamp((0.5*gdp)/12.0, -0.015, 0.035)
+		city.RentIndex = kernel.Clamp(city.RentIndex*(1.0+rentMonthly), 0.25, 100.0)
 
 		if err := kernel.SetComponent(cityEnt, ctx.Components, modern.CompCity, city); err != nil {
 			return err
@@ -370,17 +370,4 @@ func maxAmount(a, b kernel.Amount) kernel.Amount {
 		return a
 	}
 	return b
-}
-
-func clampFloat(v, lo, hi float64) float64 {
-	if math.IsNaN(v) || math.IsInf(v, 0) {
-		return lo
-	}
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

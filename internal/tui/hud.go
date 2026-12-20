@@ -9,7 +9,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 )
@@ -234,9 +233,9 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 			autoRaw = m.tr("ui.hud.auto_pause_compact")
 		}
 		addPill(autoRaw, m.Theme.PillWarn, m.Theme.Warning, 3, m.tr("ui.hud.auto_pause_compact"), true, func(mod *Model) tea.Cmd {
-			if mod.Engine != nil && mod.Engine.State != nil && len(mod.Engine.State.PendingInterrupts) > 0 {
+			if len(mod.stateSummary().PendingInterrupts) > 0 {
 				mod.Playing = false
-				mod.ShowInterrupt = true
+				mod.openModal("interrupt")
 				mod.InterruptCursor = 0
 				mod.clearHits()
 				return nil
@@ -248,15 +247,15 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		if compactAuto {
 			autoRaw = m.tr("ui.hud.auto_on_compact")
 		} else {
-			switch modern.NormalizeAutopilotPreset(hud.AutopilotPreset) {
-			case modern.AutopilotPresetPersonality:
-			case modern.AutopilotPresetCautious:
+			switch sim.NormalizeAutopilotPreset(hud.AutopilotPreset) {
+			case sim.AutopilotPresetPersonality:
+			case sim.AutopilotPresetCautious:
 				autoRaw = m.tr("ui.hud.auto_caut")
-			case modern.AutopilotPresetAmbitious:
+			case sim.AutopilotPresetAmbitious:
 				autoRaw = m.tr("ui.hud.auto_amb")
-			case modern.AutopilotPresetBalanced:
+			case sim.AutopilotPresetBalanced:
 				autoRaw = m.tr("ui.hud.auto_bal")
-			case modern.AutopilotPresetUnderworld:
+			case sim.AutopilotPresetUnderworld:
 				autoRaw = m.tr("ui.hud.auto_underworld")
 			}
 		}
@@ -286,7 +285,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		pillTxt := fmt.Sprintf("! %d", hud.PendingInterrupts)
 		addPill(pillTxt, m.Theme.PillCrit, m.Theme.Critical, 4, "", false, func(mod *Model) tea.Cmd {
 			mod.Playing = false
-			mod.ShowInterrupt = true
+			mod.openModal("interrupt")
 			mod.InterruptCursor = 0
 			mod.clearHits()
 			return nil
@@ -310,18 +309,18 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	}
 	openCrime := func(mod *Model) tea.Cmd { mod.OpenCrimeModal(); return nil }
 	switch hud.LegalStatus {
-	case modern.LegalStatusIncarcerated:
+	case sim.LegalStatusIncarcerated:
 		addPill(m.tr("ui.status.incarcerated"), m.Theme.PillCrit, m.Theme.Critical, 3, "", false, openCrime)
-	case modern.LegalStatusArrested:
+	case sim.LegalStatusArrested:
 		addPill(m.tr("modern.legal.arrested"), m.Theme.PillCrit, m.Theme.Critical, 3, "", false, openCrime)
-	case modern.LegalStatusFugitive:
+	case sim.LegalStatusFugitive:
 		addPill(m.tr("modern.legal.fugitive"), m.Theme.PillCrit, m.Theme.Critical, 3, "", false, openCrime)
-	case modern.LegalStatusParole:
+	case sim.LegalStatusParole:
 		t := fmt.Sprintf("%s %d%s", m.tr("modern.legal.parole"), maxInt(hud.ParoleMonthsLeft, 0), pickLang(ru, "m", "м"))
 		addPill(t, m.Theme.PillWarn, m.Theme.Warning, 2, "", false, openCrime)
-	case modern.LegalStatusIndicted:
+	case sim.LegalStatusIndicted:
 		addPill(m.tr("ui.status.indicted"), m.Theme.PillCrit, m.Theme.Critical, 3, "", false, openCrime)
-	case modern.LegalStatusUnderAudit:
+	case sim.LegalStatusUnderAudit:
 		addPill(m.tr("ui.status.audit"), m.Theme.PillWarn, m.Theme.Warning, 2, "", false, openCrime)
 	}
 	if hud.IllicitHeat >= 35 {
@@ -711,11 +710,11 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 }
 
 func (m *Model) tr(key string) string {
-	return m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef(key, nil))
+	return m.client().RenderTextRef(m.Lang, kernel.NewTextRef(key, nil))
 }
 
 func (m *Model) trParams(key string, params map[string]kernel.ParamValue) string {
-	return m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef(key, params))
+	return m.client().RenderTextRef(m.Lang, kernel.NewTextRef(key, params))
 }
 
 func joinLeftRightOpt(left, right string, width int, ascii bool) string {

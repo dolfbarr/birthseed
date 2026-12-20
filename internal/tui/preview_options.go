@@ -9,7 +9,6 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 )
@@ -24,109 +23,41 @@ func (m *Model) scaledUSDToLocal(usd2026 kernel.Amount) kernel.Amount {
 	if usd2026 <= 0 {
 		return 0
 	}
-	if m.Engine == nil || m.Engine.State == nil {
+	c := m.client()
+	if c == nil {
 		return usd2026
 	}
 	hud := m.cachedHUD()
-	fxMap := m.fxRatesMap()
-	fx := 1.0
-	if fxMap != nil && fxMap[hud.CashCurrency] > 0 {
-		fx = fxMap[hud.CashCurrency]
-	}
-	usCPI := modern.USCPIIndex(m.Engine.State, m.Engine.Components)
-	if usCPI <= 0 {
-		usCPI = 1.0
-	}
-	v := modern.ScaleUSDReal2026ToLocal(usd2026, usCPI, fx)
-	if v < 100 {
-		return 100
-	}
-	return v
+	return c.ScaleUSD2026ToLocal(usd2026, hud.CashCurrency)
 }
 
 func (m *Model) hasLivingPartner() bool {
-	if m.Engine == nil || m.Engine.State == nil || m.Engine.State.ActiveActorID == 0 {
+	c := m.client()
+	if c == nil {
 		return false
 	}
-	ws := m.Engine.State
-	for _, rel := range ws.Graph.Outgoing(ws.ActiveActorID, "") {
-		if rel == nil || (rel.Kind != kernel.RelSpouse && rel.Kind != kernel.RelPartner) {
-			continue
-		}
-		if t := ws.Entities.Get(rel.To); t != nil && t.Alive {
-			return true
-		}
-	}
-	return false
+	return c.QueryPartnerRelocatePreview(m.Lang, 0, "").HasLivingPartner
 }
 
 func (m *Model) previewPartnerRelocateOdds(targetCityID kernel.EntityID, globalCityID string) (float64, bool) {
-	if m.Engine == nil || m.Engine.State == nil || !m.hasLivingPartner() {
+	c := m.client()
+	if c == nil {
 		return 0, false
 	}
-	ws := m.Engine.State
-	actorID := ws.ActiveActorID
-	if actorID == 0 {
-		return 0, false
-	}
-	var pRel *kernel.Relation
-	var partnerEnt *kernel.Entity
-	for _, rel := range ws.Graph.Outgoing(actorID, "") {
-		if rel == nil || (rel.Kind != kernel.RelSpouse && rel.Kind != kernel.RelPartner) {
-			continue
-		}
-		target := ws.Entities.Get(rel.To)
-		if target != nil && target.Alive {
-			pRel = rel
-			partnerEnt = target
-			break
-		}
-	}
-	if pRel == nil || partnerEnt == nil {
-		return 0, false
-	}
-	pPC, _, _ := kernel.GetComponent[modern.PersonComponent](partnerEnt, m.Engine.Components, modern.CompPerson)
-	pRung := 0
-	if car, okC, _ := kernel.GetComponent[modern.CareerComponent](partnerEnt, m.Engine.Components, modern.CompCareer); okC && car.EmployerID != 0 && m.Engine.Bundle != nil {
-		if cDef, okCD := m.Engine.Bundle.Careers[car.CareerDefID]; okCD {
-			pRung = cDef.Rung
-		}
-	}
-	wageRatio := 1.0
-	var curMedian, tgtMedian float64
-	for _, c := range m.cachedWorld().Cities {
-		if c.IsCurrent && c.MedianWage > 0 {
-			curMedian = float64(c.MedianWage)
-		}
-		if targetCityID != 0 && c.CityID == targetCityID && c.MedianWage > 0 {
-			tgtMedian = float64(c.MedianWage)
-		}
-	}
-	if tgtMedian == 0 && globalCityID != "" {
-		for _, gc := range m.Engine.SearchGlobalCities(m.Lang, "", 2000) {
-			if gc.CityID == globalCityID && gc.MedianFormalWage > 0 {
-				tgtMedian = float64(gc.MedianFormalWage)
-				break
-			}
-		}
-	}
-	if curMedian > 0 && tgtMedian > 0 {
-		wageRatio = min(max(tgtMedian/curMedian, 0.25), 3.0)
-	}
-	res := modern.ComputePartnerRelocateOdds(modern.RelationStage(pRel), pRel.Strength, wageRatio, pRung, pPC.Traits)
-	return res.FinalOdds, true
+	res := c.QueryPartnerRelocatePreview(m.Lang, targetCityID, globalCityID)
+	return res.RelocateOdds, res.HasLivingPartner
 }
 
 // buildPreviewOptions returns interactive payload-editing actions available inside ActionPreviewModal.
 func (m *Model) buildPreviewOptions() (banner string, opts []previewOptAction) {
-	if m.PendingCmd == nil || m.Engine == nil {
+	if m.PendingCmd == nil || m.client() == nil {
 		return "", nil
 	}
 	ru := m.Lang == "ru"
 	updatePayload := func(v any) {
 		if raw, err := sim.MarshalPayload(v); err == nil {
 			m.PendingCmd.Payload = raw
-			prev := m.Engine.Preview(m.Lang, *m.PendingCmd)
+			prev := m.client().Preview(m.Lang, *m.PendingCmd)
 			m.ActivePreview = &prev
 		}
 	}
@@ -134,7 +65,7 @@ func (m *Model) buildPreviewOptions() (banner string, opts []previewOptAction) {
 		if raw, err := sim.MarshalPayload(v); err == nil {
 			m.PendingCmd.Type = cmdType
 			m.PendingCmd.Payload = raw
-			prev := m.Engine.Preview(m.Lang, *m.PendingCmd)
+			prev := m.client().Preview(m.Lang, *m.PendingCmd)
 			m.ActivePreview = &prev
 		}
 	}
@@ -303,7 +234,7 @@ func (m *Model) buildPreviewOptions() (banner string, opts []previewOptAction) {
 		var p sim.PrepayLoanPayload
 		if json.Unmarshal(m.PendingCmd.Payload, &p) == nil {
 			rem := p.Amount
-			loans := m.Engine.QueryLoans(m.Lang)
+			loans := m.client().QueryLoans(m.Lang)
 			hud := m.cachedHUD()
 			for _, ln := range loans {
 				if ln.LoanID == p.LoanID {
@@ -331,7 +262,7 @@ func (m *Model) buildPreviewOptions() (banner string, opts []previewOptAction) {
 	case sim.CmdWithdrawRetirement:
 		var p sim.WithdrawRetirementPayload
 		if json.Unmarshal(m.PendingCmd.Payload, &p) == nil {
-			rv := m.Engine.QueryRetirement(m.Lang)
+			rv := m.client().QueryRetirement(m.Lang)
 			bal := p.Amount
 			ccy := m.cachedHUD().CashCurrency
 			for _, a := range rv.Accounts {
@@ -395,7 +326,7 @@ func (m *Model) buildPreviewOptions() (banner string, opts []previewOptAction) {
 	case sim.CmdDonateCharity:
 		var p sim.DonateCharityPayload
 		if json.Unmarshal(m.PendingCmd.Payload, &p) == nil {
-			ov := m.Engine.QueryEstateOverview(m.Lang)
+			ov := m.client().QueryEstateOverview(m.Lang)
 			hud := m.cachedHUD()
 			base := max(ov.SuggestedDonationLocal, 10_000)
 			banner = fmt.Sprintf("%s: %s", pickLang(ru, "Donation", "Пожертвование"), m.formatMoney(p.Amount, hud.CashCurrency))
@@ -405,7 +336,7 @@ func (m *Model) buildPreviewOptions() (banner string, opts []previewOptAction) {
 	case sim.CmdCreateFoundation:
 		var p sim.CreateFoundationPayload
 		if json.Unmarshal(m.PendingCmd.Payload, &p) == nil {
-			ov := m.Engine.QueryEstateOverview(m.Lang)
+			ov := m.client().QueryEstateOverview(m.Lang)
 			hud := m.cachedHUD()
 			base := max(ov.FoundationMinLocal, 10_000)
 			if ov.FoundationActive {
@@ -418,7 +349,7 @@ func (m *Model) buildPreviewOptions() (banner string, opts []previewOptAction) {
 	case sim.CmdCreateChildTrust:
 		var p sim.CreateChildTrustPayload
 		if json.Unmarshal(m.PendingCmd.Payload, &p) == nil {
-			ov := m.Engine.QueryEstateOverview(m.Lang)
+			ov := m.client().QueryEstateOverview(m.Lang)
 			hud := m.cachedHUD()
 			base := max(ov.ChildTrustMinLocal, 10_000)
 			banner = fmt.Sprintf("%s: %s", pickLang(ru, "Child Trust", "Траст ребёнка"), m.formatMoney(p.Amount, hud.CashCurrency))
@@ -458,7 +389,7 @@ func (m *Model) buildPreviewOptions() (banner string, opts []previewOptAction) {
 	case sim.CmdRecruitCofounder:
 		var p sim.RecruitCofounderPayload
 		if json.Unmarshal(m.PendingCmd.Payload, &p) == nil {
-			cands := m.Engine.QueryEligibleCofounders(m.Lang, p.BusinessID)
+			cands := m.client().QueryEligibleCofounders(m.Lang, p.BusinessID)
 			cName := fmt.Sprintf("#%d", p.PersonID)
 			for _, c := range cands {
 				if c.PersonID == p.PersonID {
@@ -504,7 +435,7 @@ func (m *Model) buildPreviewOptions() (banner string, opts []previewOptAction) {
 	case sim.CmdAcquireFirm:
 		var p sim.AcquireFirmPayload
 		if json.Unmarshal(m.PendingCmd.Payload, &p) == nil {
-			targets := m.Engine.QueryAcquirableFirms(m.Lang, p.BuyerBusinessID)
+			targets := m.client().QueryAcquirableFirms(m.Lang, p.BuyerBusinessID)
 			tName := fmt.Sprintf("#%d", p.TargetFirmID)
 			for _, t := range targets {
 				if t.FirmID == p.TargetFirmID {

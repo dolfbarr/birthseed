@@ -43,7 +43,7 @@ func ApplyV0102StressTick(
 	healthWearMult := modern.HealthWearMult(pc.Innate, pc.CongenitalTraits)
 	if pc.HealthNeglectUntilTick > ws.Clock.Tick {
 		healthWearMult *= 1.50
-		health = clamp(health-0.35*healthWearMult, 0, 100)
+		health = kernel.Clamp(health-0.35*healthWearMult, 0, 100)
 	}
 
 	out := modern.OngoingStressLoad(in)
@@ -59,7 +59,7 @@ func ApplyV0102StressTick(
 		stress += overload
 		if pc.StrainLevel >= 3 {
 			// OECD/ILO sustained long-hours cardiovascular wear even before Stress hits 70.
-			health = clamp(health-0.35*healthWearMult, 0, 100)
+			health = kernel.Clamp(health-0.35*healthWearMult, 0, 100)
 			if !pc.ChronicBurnout {
 				pc.ChronicBurnout = true
 				burnTag := "burnout_debuff:" + strconv.FormatUint(uint64(ent.ID), 10)
@@ -106,8 +106,8 @@ func ApplyV0102StressTick(
 		}
 	}
 
-	stress = clamp(stress, out.NonSuppressibleFloor, 100)
-	health = clamp(health, 0, 100)
+	stress = kernel.Clamp(stress, out.NonSuppressibleFloor, 100)
+	health = kernel.Clamp(health, 0, 100)
 
 	// Sustained high stress & Chronic Burnout accelerate monthly health wear (never instant death).
 	switch {
@@ -116,7 +116,7 @@ func ApplyV0102StressTick(
 		if pc.ChronicBurnout {
 			wear += 1.0
 		}
-		health = clamp(health-wear*healthWearMult, 0, 100)
+		health = kernel.Clamp(health-wear*healthWearMult, 0, 100)
 		if err := ws.Modifiers.Add(kernel.Modifier{
 			ID:       "stress_debuff:" + strconv.FormatUint(uint64(ent.ID), 10),
 			EntityID: ent.ID,
@@ -132,18 +132,18 @@ func ApplyV0102StressTick(
 		if pc.ChronicBurnout {
 			wear += 0.8
 		}
-		health = clamp(health-wear*healthWearMult, 0, 100)
+		health = kernel.Clamp(health-wear*healthWearMult, 0, 100)
 	case pc.ChronicBurnout:
-		health = clamp(health-1.2*healthWearMult, 0, 100)
+		health = kernel.Clamp(health-1.2*healthWearMult, 0, 100)
 	case stress >= 70:
-		health = clamp(health-0.6*healthWearMult, 0, 100)
+		health = kernel.Clamp(health-0.6*healthWearMult, 0, 100)
 	}
 	if stress < 95 && ws.Modifiers.HasTarget(ent.ID, statEfficiency) {
 		ws.Modifiers.RemoveByID("stress_debuff:" + strconv.FormatUint(uint64(ent.ID), 10))
 	}
 
-	ent.BaseStats[statStress] = clamp(stress, 0, 100)
-	ent.BaseStats[statHealth] = clamp(health, 0, 100)
+	ent.BaseStats[statStress] = kernel.Clamp(stress, 0, 100)
+	ent.BaseStats[statHealth] = kernel.Clamp(health, 0, 100)
 
 	effStress := ws.Modifiers.EvalEntity(ent.ID, statStress, ent.BaseStats[statStress], 0, 100, true)
 	if pc.ChronicBurnout && effStress < 40.0 && (pc.StrainLevel == 0 || pc.BandwidthUsed <= pc.BandwidthCap-10) {
@@ -229,8 +229,8 @@ func evaluateStressBreaks(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 		pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, 0.35)
 		pc.JobSearchActive = false
 		ws.Focus = kernel.FocusRecover
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]-30.0, 0, 100)
-		ent.BaseStats[statHealth] = clamp(ent.BaseStats[statHealth]-8.0, 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-30.0, 0, 100)
+		ent.BaseStats[statHealth] = kernel.Clamp(ent.BaseStats[statHealth]-8.0, 0, 100)
 		_ = ws.Modifiers.Add(kernel.Modifier{
 			ID:        fmt.Sprintf("stress_break_eff:%d", ent.ID),
 			EntityID:  ent.ID,
@@ -351,7 +351,7 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 	tr.InitialLoad *= cushion
 
 	finalShock := modern.StressEventShockWithEarned(acute, pc.Innate, pc.CongenitalTraits, pc.EarnedTraits, pc.CrisisAdaptation)
-	actor.BaseStats[statStress] = clamp(actor.BaseStats[statStress]+finalShock, 0, 100)
+	actor.BaseStats[statStress] = kernel.Clamp(actor.BaseStats[statStress]+finalShock, 0, 100)
 	pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, tr, ws.Clock.Tick)
 
 	isPrimaryKin := matchedKind == kernel.RelChild || matchedKind == kernel.RelSpouse ||
@@ -696,7 +696,7 @@ func ApplyReliefShock(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.Pe
 		pc.MonthlyRepeatableReliefUsed += math.Abs(res.AppliedImmediate)
 	}
 	pc.MonthlyTotalReliefUsed += math.Abs(res.AppliedImmediate)
-	ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+res.AppliedImmediate, 0, 100)
+	ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+res.AppliedImmediate, 0, 100)
 
 	if res.AppliedAfterglow < -0.01 && shock.MaxMonths > 0 {
 		hl := shock.HalfLifeMonths

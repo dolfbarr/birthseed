@@ -8,7 +8,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/i18n"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
@@ -32,18 +31,18 @@ func buildHousingChoices(hs sim.HousingSummaryView, units string, ru bool) []hou
 	var rows []housingChoiceRow
 	if hs.HasLivingLocalParent {
 		rows = append(rows, housingChoiceRow{
-			mode:      modern.HousingParents,
+			mode:      sim.HousingParents,
 			label:     pickLang(ru, "Living with Parents", "Жить с родителями"),
 			detail:    pickLang(ru, "Free shelter (privacy impact after 24)", "Бесплатное жильё (стресс после 24 л.)"),
-			isCurrent: hs.Mode == modern.HousingParents,
+			isCurrent: hs.Mode == sim.HousingParents,
 			available: true,
 		})
 	}
 	rows = append(rows, housingChoiceRow{
-		mode:      modern.HousingRoommates,
+		mode:      sim.HousingRoommates,
 		label:     pickLang(ru, "Shared Apartment (Roommates)", "Комната с соседями"),
 		detail:    pickLang(ru, "~50% 1BR rent · no deposit lock", "~50% от 1-комн. · без долгого контракта"),
-		isCurrent: hs.Mode == modern.HousingRoommates,
+		isCurrent: hs.Mode == sim.HousingRoommates,
 		available: true,
 	})
 	for _, opt := range hs.Options {
@@ -58,20 +57,20 @@ func buildHousingChoices(hs sim.HousingSummaryView, units string, ru bool) []hou
 			areaTxt, capLbl,
 		)
 		rows = append(rows, housingChoiceRow{
-			mode:      modern.HousingRent,
+			mode:      sim.HousingRent,
 			tier:      opt.Tier,
 			label:     opt.TierText,
 			detail:    det,
-			isCurrent: hs.Mode == modern.HousingRent && hs.Tier == opt.Tier,
+			isCurrent: hs.Mode == sim.HousingRent && hs.Tier == opt.Tier,
 			available: true,
 		})
 	}
 	if hs.HasOwnedLocalHome {
 		rows = append(rows, housingChoiceRow{
-			mode:      modern.HousingOwnedPrimary,
+			mode:      sim.HousingOwnedPrimary,
 			label:     pickLang(ru, "Move into Owned Residence ★", "Переехать в своё жильё ★"),
 			detail:    pickLang(ru, "0 rent · tax & ins only", "0 аренды · налог и страховка"),
-			isCurrent: hs.Mode == modern.HousingOwnedPrimary,
+			isCurrent: hs.Mode == sim.HousingOwnedPrimary,
 			available: true,
 		})
 	}
@@ -81,10 +80,10 @@ func buildHousingChoices(hs sim.HousingSummaryView, units string, ru bool) []hou
 // OpenHousingModal opens the residential housing arrangement and lease picker modal ([H]).
 func (m *Model) OpenHousingModal() {
 	m.pauseForModal()
-	m.ShowHousingModal = true
+	m.openModal("housing")
 	m.HousingNotice = ""
-	if m.Engine != nil {
-		rows := buildHousingChoices(m.Engine.QueryHousingSummary(m.Lang), m.MeasurementUnits, m.Lang == "ru")
+	if m.client() != nil {
+		rows := buildHousingChoices(m.client().QueryHousingSummary(m.Lang), m.MeasurementUnits, m.Lang == "ru")
 		m.HousingCursor = 0
 		for i, r := range rows {
 			if r.isCurrent {
@@ -96,22 +95,22 @@ func (m *Model) OpenHousingModal() {
 }
 
 func (m *Model) housingRowPreview(r housingChoiceRow) (kernel.CommandEnvelope, wire.ActionPreviewDTO) {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return kernel.CommandEnvelope{}, wire.ActionPreviewDTO{}
 	}
 	raw, _ := sim.MarshalPayload(sim.ChangeHousingPayload{Mode: r.mode, Tier: r.tier})
 	env := kernel.CommandEnvelope{Type: sim.CmdChangeHousing, Payload: raw}
-	return env, m.Engine.Preview(m.Lang, env)
+	return env, m.client().Preview(m.Lang, env)
 }
 
 func (m *Model) handleHousingModalKey(key string) (tea.Model, tea.Cmd) {
-	if m.Engine == nil {
-		m.ShowHousingModal = false
+	if m.client() == nil {
+		m.popModal("housing")
 		return m, nil
 	}
-	rows := buildHousingChoices(m.Engine.QueryHousingSummary(m.Lang), m.MeasurementUnits, m.Lang == "ru")
+	rows := buildHousingChoices(m.client().QueryHousingSummary(m.Lang), m.MeasurementUnits, m.Lang == "ru")
 	if len(rows) == 0 {
-		m.ShowHousingModal = false
+		m.popModal("housing")
 		return m, m.maybeResumeAutoPlay()
 	}
 	m.HousingCursor = clampInt(m.HousingCursor, 0, len(rows)-1)
@@ -121,7 +120,7 @@ func (m *Model) handleHousingModalKey(key string) (tea.Model, tea.Cmd) {
 		m.MinimizeActiveModal()
 		return m, nil
 	case "esc":
-		m.ShowHousingModal = false
+		m.popModal("housing")
 		m.HousingNotice = ""
 		return m, m.maybeResumeAutoPlay()
 	case "up":
@@ -143,29 +142,29 @@ func (m *Model) handleHousingModalKey(key string) (tea.Model, tea.Cmd) {
 			m.HousingNotice = prev.ErrorText
 			return m, nil
 		}
-		m.ShowHousingModal = false
+		m.popModal("housing")
 		m.HousingNotice = ""
 		return m, m.queuePreview(env)
 	case "s":
 		raw, _ := sim.MarshalPayload(sim.RequestFamilyShelterPayload{})
 		env := kernel.CommandEnvelope{Type: sim.CmdRequestFamilyShelter, Payload: raw}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			m.HousingNotice = prev.ErrorText
 			return m, nil
 		}
-		m.ShowHousingModal = false
+		m.popModal("housing")
 		m.HousingNotice = ""
 		return m, m.queuePreview(env)
 	case "w":
-		raw, _ := sim.MarshalPayload(sim.ApplyWelfarePayload{Program: modern.WelfareProgramBasicAid})
+		raw, _ := sim.MarshalPayload(sim.ApplyWelfarePayload{Program: sim.WelfareProgramBasicAid})
 		env := kernel.CommandEnvelope{Type: sim.CmdApplyWelfare, Payload: raw}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			m.HousingNotice = prev.ErrorText
 			return m, nil
 		}
-		m.ShowHousingModal = false
+		m.popModal("housing")
 		m.HousingNotice = ""
 		return m, m.queuePreview(env)
 	}
@@ -177,7 +176,7 @@ func (m *Model) RenderHousingModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 90
-	hs := m.Engine.QueryHousingSummary(m.Lang)
+	hs := m.client().QueryHousingSummary(m.Lang)
 	rows := buildHousingChoices(hs, m.MeasurementUnits, ru)
 	m.HousingCursor = clampInt(m.HousingCursor, 0, maxInt(len(rows)-1, 0))
 
@@ -208,13 +207,13 @@ func (m *Model) RenderHousingModal(width, height int) string {
 	})
 
 	tierLbl := hs.TierText
-	if hs.Mode == modern.HousingEmergency || hs.Mode == modern.HousingParents || hs.Mode == modern.HousingRoommates {
+	if hs.Mode == sim.HousingEmergency || hs.Mode == sim.HousingParents || hs.Mode == sim.HousingRoommates {
 		tierLbl = hs.ModeText
 	}
 	curSummary := fmt.Sprintf("%s: %s · %s: %s",
 		pickLang(ru, "Current", "Текущее"), tierLbl,
 		pickLang(ru, "Rent", "Аренда"), hs.CurrentRentText)
-	if hs.Mode == modern.HousingRent && hs.TierText != "" {
+	if hs.Mode == sim.HousingRent && hs.TierText != "" {
 		curSummary = fmt.Sprintf("%s: %s (%s) · %s: %s",
 			pickLang(ru, "Current", "Текущее"), hs.ModeText, hs.TierText,
 			pickLang(ru, "Rent", "Аренда"), hs.CurrentRentText)
@@ -226,7 +225,7 @@ func (m *Model) RenderHousingModal(width, height int) string {
 		curSummary += fmt.Sprintf(" · %s: %s", pickLang(ru, "Safety Net", "Соцзащита"), hs.WelfareTierText)
 	}
 	lines = append(lines, m.Theme.Value.Render(FitWidth(curSummary, innerW)))
-	if hs.Mode == modern.HousingEmergency {
+	if hs.Mode == sim.HousingEmergency {
 		lines = append(lines, m.Theme.Critical.Render(FitWidth(m.tr("ui.housing.emergency_banner"), innerW)))
 	}
 	if hs.LeaseLockMonthsLeft > 0 {

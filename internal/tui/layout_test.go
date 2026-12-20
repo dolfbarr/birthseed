@@ -77,8 +77,8 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 			m.Update(tea.KeyMsg{Type: tea.KeyTab})
 			m.Update(tea.KeyMsg{Type: tea.KeyDown})
 			m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-			if m.ShowLaunchFork || m.Engine.State.ActiveActorID == 0 || !m.Playing {
-				t.Fatalf("expected Launch Enter to spawn character with auto-play active: show=%v actor=%d playing=%v", m.ShowLaunchFork, m.Engine.State.ActiveActorID, m.Playing)
+			if m.HasModal("launch_fork") || m.Engine.State.ActiveActorID == 0 || !m.Playing {
+				t.Fatalf("expected Launch Enter to spawn character with auto-play active: show=%v actor=%d playing=%v", m.HasModal("launch_fork"), m.Engine.State.ActiveActorID, m.Playing)
 			}
 
 			// Step one month manually via '.' so LastDelta & Chronicle populate, and check Age-0 minor lock on View 2!
@@ -97,7 +97,7 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 			_ = kernel.SetComponent(actor, m.Engine.Components, modern.CompPerson, pc)
 			m.StepOneMonth()
 			m.ActiveOppID = ""
-			m.ShowInterrupt = false
+			m.CloseModal("interrupt")
 			m.Engine.State.PendingInterrupts = nil
 
 			// 2. Render all 8 logical views across Wide (120x36), Mid (100x30), and Compact (80x24) viewports!
@@ -143,7 +143,7 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 			m.Update(keyRune('?'))
 			assertFrameGeometry(t, "help/"+lang, m.View(), m.Width, m.Height)
 			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-			if m.ShowHelp {
+			if m.HasModal("help") {
 				t.Fatal("expected Esc to close Help overlay")
 			}
 
@@ -157,7 +157,7 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 				t.Fatalf("job_hunt apply: %v", err)
 			}
 			m.Update(keyRune('h'))
-			if !m.ShowJobSearchModal {
+			if !m.HasModal("job_search") {
 				t.Fatal("expected [H] on Career tab to open Job Search Modal")
 			}
 			m.Update(tea.KeyMsg{Type: tea.KeyDown})
@@ -167,7 +167,7 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 			}
 			assertFrameGeometry(t, "preview/"+lang, m.View(), m.Width, m.Height)
 			m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-			m.ShowJobSearchModal = false
+			m.CloseModal("job_search")
 
 			// 5. PendingInterrupt Lock + Interrupt Modal resolution.
 			m.ActiveTab = tui.TabDesk
@@ -188,7 +188,7 @@ func TestLayoutGeometryMatrixBilingualAndOverlays(t *testing.T) {
 			tickBefore := m.Engine.State.Clock.Tick
 			// Pressing Space must open Interrupt modal rather than resuming play!
 			m.Update(tea.KeyMsg{Type: tea.KeySpace})
-			if m.Engine.State.Clock.Tick != tickBefore || !m.ShowInterrupt || m.Playing {
+			if m.Engine.State.Clock.Tick != tickBefore || !m.HasModal("interrupt") || m.Playing {
 				t.Fatal("Space did not lock advance and open PendingInterrupt modal")
 			}
 			assertFrameGeometry(t, "interrupt_modal/"+lang, m.View(), m.Width, m.Height)
@@ -247,15 +247,15 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	m.StepOneMonth()
 	m.ActiveOppID = ""
 	for len(eng.State.PendingInterrupts) > 0 {
-		m.ShowInterrupt = true
+		m.OpenModal("interrupt")
 		m.InterruptCursor = 0
 		m.Update(keyRune('1'))
 	}
-	m.ShowInterrupt = false
+	m.CloseModal("interrupt")
 
 	// Markets view: Cyrillic 'ы' -> 's' opens LiquidationModal, Enter queues sell_asset preview, Enter confirms; 'щ' -> 'o' opens Buy Bond preview.
 	m.Update(keyRune('ы'))
-	if !m.ShowLiquidationModal {
+	if !m.HasModal("liquidation") {
 		t.Fatal("expected Cyrillic 'ы' to open LiquidationModal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
@@ -272,7 +272,7 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	// Career view: Cyrillic 'ы' -> 's' opens LifestyleModal -> Down+Enter previews -> Enter confirms; 'и' -> 'b' opens on-demand Job Search Modal -> Esc closes cleanly.
 	m.ActiveTab = tui.TabCareer
 	m.Update(keyRune('ы'))
-	if !m.ShowLifestyleModal {
+	if !m.HasModal("lifestyle") {
 		t.Fatal("expected Cyrillic 'ы' ('s') on Career view to open LifestyleModal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
@@ -282,7 +282,7 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	m.Update(keyRune('и'))
-	if !m.ShowJobSearchModal {
+	if !m.HasModal("job_search") {
 		t.Fatal("expected Cyrillic 'и' ('b') on Career view to open Job Search Modal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -358,11 +358,11 @@ func TestCyrillicJCUKENHotkeysAndTimelineForkSwitch(t *testing.T) {
 		}
 	}
 	m.Update(keyRune('m'))
-	if !m.ShowWeddingModal {
+	if !m.HasModal("wedding") {
 		t.Fatalf("expected [M] on engaged partner to open wedding modal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowWeddingModal {
+	if m.HasModal("wedding") {
 		t.Fatalf("expected Esc to close wedding modal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
@@ -443,14 +443,14 @@ func TestTimelineDiffAndLifeReviewModals(t *testing.T) {
 	// Before forking, [D] on Tab 6 (World) must show helpful guard status without opening ShowDiff.
 	m.Update(keyRune('6'))
 	m.Update(keyRune('d'))
-	if m.ShowDiff || m.StatusMsg == "" {
-		t.Fatalf("expected [D] guard before fork, ShowDiff=%v Status=%q", m.ShowDiff, m.StatusMsg)
+	if m.HasModal("diff") || m.StatusMsg == "" {
+		t.Fatalf("expected [D] guard before fork, ShowDiff=%v Status=%q", m.HasModal("diff"), m.StatusMsg)
 	}
 
 	advanceTurnClean := func() {
 		m.AdvanceTurn()
-		for m.ShowInterrupt || len(m.Engine.State.PendingInterrupts) > 0 {
-			m.ShowInterrupt = true
+		for m.HasModal("interrupt") || len(m.Engine.State.PendingInterrupts) > 0 {
+			m.OpenModal("interrupt")
 			m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 		}
 		m.ActiveOppID = ""
@@ -475,8 +475,8 @@ func TestTimelineDiffAndLifeReviewModals(t *testing.T) {
 	// Open Diff with Cyrillic 'в' -> 'd', toggle Common/Latest with Cyrillic 'ь' -> 'm', cycle target [Tab], check EN/RU @ 120x36 & 100x30.
 	m.Update(keyRune('6'))
 	m.Update(keyRune('в'))
-	if !m.ShowDiff || m.DiffLatestHeads {
-		t.Fatalf("expected ShowDiff=true Common-Tick default, got ShowDiff=%v Latest=%v", m.ShowDiff, m.DiffLatestHeads)
+	if !m.HasModal("diff") || m.DiffLatestHeads {
+		t.Fatalf("expected ShowDiff=true Common-Tick default, got ShowDiff=%v Latest=%v", m.HasModal("diff"), m.DiffLatestHeads)
 	}
 	for _, vp := range [][2]int{{120, 36}, {100, 30}} {
 		m.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
@@ -490,13 +490,13 @@ func TestTimelineDiffAndLifeReviewModals(t *testing.T) {
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowDiff {
+	if m.HasModal("diff") {
 		t.Fatal("expected Esc to close Timeline Diff modal")
 	}
 
 	// Open Life Review / Dossier modal with Cyrillic 'у' -> 'e', scroll, check EN/RU geometry, close.
 	m.Update(keyRune('у'))
-	if !m.ShowLifeReview {
+	if !m.HasModal("life_review") {
 		t.Fatal("expected Cyrillic 'у' to open Life Review modal")
 	}
 	for _, lang := range []string{"en", "ru"} {
@@ -506,7 +506,7 @@ func TestTimelineDiffAndLifeReviewModals(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	m.Update(tea.KeyMsg{Type: tea.KeyUp})
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowLifeReview {
+	if m.HasModal("life_review") {
 		t.Fatal("expected Esc to close Life Review modal")
 	}
 }
@@ -542,7 +542,7 @@ func TestCommandPaletteFuzzySearchCyrillicAndPreviewRouting(t *testing.T) {
 
 	// Open Actions Hub with '/'.
 	m.Update(keyRune('/'))
-	if !m.ShowActionsHub {
+	if !m.HasModal("actions_hub") {
 		t.Fatal("expected '/' to open Actions Hub")
 	}
 
@@ -572,7 +572,7 @@ func TestCommandPaletteFuzzySearchCyrillicAndPreviewRouting(t *testing.T) {
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ShowActionsHub {
+	if m.HasModal("actions_hub") {
 		t.Fatal("expected Enter on Ready action in Actions Hub to close Hub")
 	}
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdRelocate {
@@ -583,7 +583,7 @@ func TestCommandPaletteFuzzySearchCyrillicAndPreviewRouting(t *testing.T) {
 	// Russian mode: open with Ctrl+P, type native Cyrillic "бизнес" (NOT translated to QWERTY!), verify fuzzy match!
 	m.Lang = "ru"
 	m.Update(tea.KeyMsg{Type: tea.KeyCtrlP})
-	if !m.ShowActionsHub {
+	if !m.HasModal("actions_hub") {
 		t.Fatal("expected Ctrl+P to open Actions Hub")
 	}
 	for _, r := range "бизнес" {
@@ -602,10 +602,10 @@ func TestCommandPaletteFuzzySearchCyrillicAndPreviewRouting(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	m.Update(tea.KeyMsg{Type: tea.KeyUp})
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowActionsHub {
+	if m.HasModal("actions_hub") {
 		m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	}
-	if m.ShowActionsHub || m.HubQuery != "" {
+	if m.HasModal("actions_hub") || m.HubQuery != "" {
 		t.Fatal("expected Esc to close Actions Hub and reset query")
 	}
 
@@ -653,7 +653,7 @@ func TestGlobalSimLODSearchAndV02Features(t *testing.T) {
 	// Open Global SimLOD City Search via [G] on Tab 6 World, type "belg", verify 120x36 & 80x24 geometry, Enter -> Preview.
 	m.ShowDrawer = false
 	m.Update(keyRune('g'))
-	if !m.ShowGlobalSearch {
+	if !m.HasModal("global_search") {
 		t.Fatal("expected [G] on World tab to open Global SimLOD City Search")
 	}
 	for _, r := range "belg" {
@@ -670,7 +670,7 @@ func TestGlobalSimLODSearchAndV02Features(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	m.Update(tea.KeyMsg{Type: tea.KeyUp})
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ShowGlobalSearch {
+	if m.HasModal("global_search") {
 		t.Fatal("expected Enter to close Global Search overlay")
 	}
 	if m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdPromoteAndRelocate {
@@ -688,7 +688,7 @@ func TestGlobalSimLODSearchAndV02Features(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeySpace})
 	m.Update(tea.KeyMsg{Type: tea.KeyBackspace})
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowGlobalSearch || m.GlobalSearchQuery != "" {
+	if m.HasModal("global_search") || m.GlobalSearchQuery != "" {
 		t.Fatal("expected Esc to close Global Search cleanly")
 	}
 
@@ -714,7 +714,7 @@ func TestMouseAutoTickOpportunityModalJournalGraphSandboxOnlyAndEndScreen(t *tes
 		t.Fatalf("expected Random Birth mode to block ForkTimeline, timelines=%d msg=%q", len(rm.Timelines), rm.StatusMsg)
 	}
 	rm.OpenTimelineDiff()
-	if rm.ShowDiff {
+	if rm.HasModal("diff") {
 		t.Fatal("expected Random Birth mode to block OpenTimelineDiff")
 	}
 
@@ -760,7 +760,7 @@ func TestMouseAutoTickOpportunityModalJournalGraphSandboxOnlyAndEndScreen(t *tes
 			r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
 			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r})
 		}
-		m.ShowInterrupt = false
+		m.CloseModal("interrupt")
 	}
 
 	// Render Life View and click the Language toggle [EN] in top-right (X=118, Y=0) via mouse!
@@ -807,7 +807,7 @@ func TestMouseAutoTickOpportunityModalJournalGraphSandboxOnlyAndEndScreen(t *tes
 
 	// Visual Life Journal Progress Graph [J]: open, scrub periods, test EN/RU & 120x36/80x24, close!
 	m.Update(keyRune('j'))
-	if !m.ShowJournalGraph {
+	if !m.HasModal("journal_graph") {
 		t.Fatal("expected [J] to open Life Journal Progress Graph")
 	}
 	for _, vp := range [][2]int{{120, 36}, {80, 24}} {
@@ -822,7 +822,7 @@ func TestMouseAutoTickOpportunityModalJournalGraphSandboxOnlyAndEndScreen(t *tes
 	m.Update(tea.KeyMsg{Type: tea.KeyRight})
 	m.Update(tea.MouseMsg{X: 40, Y: 14, Button: tea.MouseButtonWheelDown})
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowJournalGraph {
+	if m.HasModal("journal_graph") {
 		t.Fatal("expected Esc to close Progress Graph")
 	}
 
@@ -852,21 +852,21 @@ func TestMouseAutoTickOpportunityModalJournalGraphSandboxOnlyAndEndScreen(t *tes
 			assertFrameGeometry(t, "end_screen/"+lang, frame, vp[0], vp[1])
 		}
 	}
-	if !m.ShowEndScreen || m.Playing {
-		t.Fatalf("expected automatic End-of-Life screen on death, show=%v playing=%v", m.ShowEndScreen, m.Playing)
+	if !m.HasModal("end_screen") || m.Playing {
+		t.Fatalf("expected automatic End-of-Life screen on death, show=%v playing=%v", m.HasModal("end_screen"), m.Playing)
 	}
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	m.Lang = "en"
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ShowEndScreen || ws.ActiveActorID == origID {
-		t.Fatalf("expected Enter on End Screen to pass dynasty to eligible adult heir, show=%v actor=%d", m.ShowEndScreen, ws.ActiveActorID)
+	if m.HasModal("end_screen") || ws.ActiveActorID == origID {
+		t.Fatalf("expected Enter on End Screen to pass dynasty to eligible adult heir, show=%v actor=%d", m.HasModal("end_screen"), ws.ActiveActorID)
 	}
 
 	// Trigger End Screen again and press [N] to Start a New Life -> resets cleanly to Launch Screen!
-	m.ShowEndScreen = true
+	m.OpenModal("end_screen")
 	m.Update(keyRune('n'))
-	if !m.ShowLaunchFork || m.ShowEndScreen {
-		t.Fatalf("expected [N] on End Screen to return to Launch Screen, launch=%v end=%v", m.ShowLaunchFork, m.ShowEndScreen)
+	if !m.HasModal("launch_fork") || m.HasModal("end_screen") {
+		t.Fatalf("expected [N] on End Screen to return to Launch Screen, launch=%v end=%v", m.HasModal("launch_fork"), m.HasModal("end_screen"))
 	}
 }
 
@@ -919,9 +919,9 @@ func TestAutoPlayResumesAfterInterruptAndSeparatesWorldNews(t *testing.T) {
 	})
 	// Stepping while Playing hits the pending interrupt -> pauses playback and marks ResumeAfterModal!
 	m.StepOneMonth()
-	if m.Playing || !m.ShowInterrupt || !m.ResumeAfterModal {
+	if m.Playing || !m.HasModal("interrupt") || !m.ResumeAfterModal {
 		t.Fatalf("expected Life Event to pause auto-play with auto-resume armed: playing=%v showIntr=%v resume=%v",
-			m.Playing, m.ShowInterrupt, m.ResumeAfterModal)
+			m.Playing, m.HasModal("interrupt"), m.ResumeAfterModal)
 	}
 
 	// Verify Life Event modal wraps full narrative body (no truncation!) and displays exact pack effects.
@@ -940,9 +940,9 @@ func TestAutoPlayResumesAfterInterruptAndSeparatesWorldNews(t *testing.T) {
 
 	// Resolve Life Event via keyboard '2' -> MUST automatically resume live playback!
 	_, resumeCmd := m.Update(keyRune('2'))
-	if m.ShowInterrupt || !m.Playing || m.ResumeAfterModal || resumeCmd == nil {
+	if m.HasModal("interrupt") || !m.Playing || m.ResumeAfterModal || resumeCmd == nil {
 		t.Fatalf("expected resolving Life Event to auto-resume playback: showIntr=%v playing=%v resume=%v cmd=%v",
-			m.ShowInterrupt, m.Playing, m.ResumeAfterModal, resumeCmd != nil)
+			m.HasModal("interrupt"), m.Playing, m.ResumeAfterModal, resumeCmd != nil)
 	}
 
 	// Verify human-readable choice was recorded in Life Story without raw IDs.
@@ -996,7 +996,7 @@ func TestEasyMarketsItemsTabDecisionQueueAndOpportunityAutoModal(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyUp})
 	m.Update(tea.KeyMsg{Type: tea.KeyUp})
 	m.Update(keyRune('a'))
-	if !m.ShowAutoInvestModal {
+	if !m.HasModal("autoinvest") {
 		t.Fatal("expected [A] on Easy Markets to open AutoInvestModal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // Bonds
@@ -1014,9 +1014,9 @@ func TestEasyMarketsItemsTabDecisionQueueAndOpportunityAutoModal(t *testing.T) {
 		rawRes, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
 		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawRes})
 	}
-	m.ShowInterrupt = false
+	m.CloseModal("interrupt")
 	m.Update(keyRune('s')) // Easy Sell Holding opens LiquidationModal
-	if !m.ShowLiquidationModal {
+	if !m.HasModal("liquidation") {
 		t.Fatal("expected [S] on Easy Markets with holdings to open LiquidationModal")
 	}
 	m.Update(keyRune('1')) // Preset 1 preview
@@ -1127,7 +1127,7 @@ func TestEasyMarketsItemsTabDecisionQueueAndOpportunityAutoModal(t *testing.T) {
 		rawRes, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
 		_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawRes})
 	}
-	m.ShowInterrupt = false
+	m.CloseModal("interrupt")
 	if len(m.DecisionQueue) != 1 || m.DecisionQueue[0].RemainingMonths != 1 {
 		t.Fatalf("expected 1 month remaining after 1 tick, got %+v", m.DecisionQueue)
 	}
@@ -1135,11 +1135,11 @@ func TestEasyMarketsItemsTabDecisionQueueAndOpportunityAutoModal(t *testing.T) {
 	m.StepOneMonth()
 	m.ActiveOppID = ""
 	for len(eng.State.PendingInterrupts) > 0 {
-		m.ShowInterrupt = true
+		m.OpenModal("interrupt")
 		m.InterruptCursor = 0
 		m.Update(keyRune('1'))
 	}
-	m.ShowInterrupt = false
+	m.CloseModal("interrupt")
 	if len(m.DecisionQueue) != 0 || eng.QueryHUD("en", "main").CityName == origCity {
 		t.Fatalf("expected relocation executed after 2 months, queue=%d city=%s", len(m.DecisionQueue), eng.QueryHUD("en", "main").CityName)
 	}
@@ -1251,7 +1251,7 @@ func TestCauseOfDeathAndNerdFontIconModes(t *testing.T) {
 		t.Fatalf("expected Cause of Death in RU Life Review: err=%v md=%s", err, mdRU)
 	}
 
-	m.ShowEndScreen = true
+	m.OpenModal("end_screen")
 	endEN := ansi.Strip(m.RenderEndScreen(120, 36))
 	if !strings.Contains(endEN, "Cause of death:") || !strings.Contains(endEN, "stress") {
 		t.Fatalf("expected Cause of death on EN End Screen:\n%s", endEN)
@@ -1283,7 +1283,7 @@ func TestV05HiddenRPGFogOfBirthVsSandboxDrawerAndTraits(t *testing.T) {
 
 	// 1. Normal mode: shows revealed natural trait + qualitative comfort-zone hint, NEVER leaks raw INT/PHY/CHA numbers.
 	m := tui.NewModel(eng, tui.Options{Lang: "en", Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.ShowDrawer = true
 	m.ActiveTab = tui.TabCareer
 
@@ -1338,7 +1338,7 @@ func TestV06EducationCampaignsAndMultiRungCareerUI(t *testing.T) {
 	}
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.ActiveTab = tui.TabCareer
 
 	// Verify Career tab shows clean profile + [U: Study Degree] + [H: Browse Jobs] without permanent Job Search Results box!
@@ -1359,7 +1359,7 @@ func TestV06EducationCampaignsAndMultiRungCareerUI(t *testing.T) {
 	// Pressing [H] on Career tab opens on-demand Job Search Modal; inside it, human-readable seniority grades appear,
 	// [H] toggles Job Search Active live, and [K] cycles branch filter live!
 	_, _ = m.Update(keyRune('h'))
-	if !m.ShowJobSearchModal {
+	if !m.HasModal("job_search") {
 		t.Fatal("expected [H] on Career tab to open Job Search Modal")
 	}
 	jobModalOut := ansi.Strip(m.View())
@@ -1380,7 +1380,7 @@ func TestV06EducationCampaignsAndMultiRungCareerUI(t *testing.T) {
 
 	// Pressing [U] opens the 4-step Higher-Education Enrollment Modal; stepping through Tier -> Faculty -> Uni Tier & Seat -> Spec + Minor + Loan opens EnrollEducation preview.
 	_, _ = m.Update(keyRune('u'))
-	if !m.ShowEducationModal {
+	if !m.HasModal("education") {
 		t.Fatal("expected [U] on Career tab to open interactive Education Modal")
 	}
 	assertFrameGeometry(t, "v08_edu_modal_step0_120x36", m.View(), 120, 36)
@@ -1548,7 +1548,7 @@ func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
 		t.Fatalf("expected Degrees: None on Career tab:\n%s", careerPlain)
 	}
 	m.Update(keyRune('u'))
-	if !m.ShowEducationModal {
+	if !m.HasModal("education") {
 		t.Fatal("expected [U] to open Education Modal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 0 -> 1
@@ -1558,7 +1558,7 @@ func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
 	if m.ActivePreview != nil || !strings.Contains(m.StatusMsg, "Not enough cash") {
 		t.Fatalf("expected unaffordable cash enroll blocked with status message instead of error modal, preview=%+v status=%q", m.ActivePreview, m.StatusMsg)
 	}
-	m.ShowEducationModal = false
+	m.CloseModal("education")
 	m.OpenJobSearchModal()
 	jobModalPlain := ansi.Strip(m.View())
 	if !strings.Contains(jobModalPlain, "[No degree]") {
@@ -1568,7 +1568,7 @@ func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
 	if m.ActivePreview != nil || !strings.Contains(m.JobModalNotice, "Requires") {
 		t.Fatalf("expected degree-blocked role rejected on Enter inside Job Search Modal, preview=%+v notice=%q", m.ActivePreview, m.JobModalNotice)
 	}
-	m.ShowJobSearchModal = false
+	m.CloseModal("job_search")
 
 	// 3. Interrupt modal dims unaffordable paid storylet choice with [Need cash] and blocks selecting it!
 	eng.State.EnqueueInterrupt(kernel.PendingInterrupt{
@@ -1582,7 +1582,7 @@ func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
 			{ID: "clinic_retreat", Label: kernel.NewTextRef("modern.story.burnout.choice_clinic", nil)},
 		},
 	})
-	m.ShowInterrupt = true
+	m.OpenModal("interrupt")
 	m.StatusMsg = ""
 	intrPlain := ansi.Strip(m.View())
 	if !strings.Contains(intrPlain, "[Need cash]") {
@@ -1590,13 +1590,13 @@ func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
 	}
 	// Attempting to select unaffordable choice '2' must stay open with localized status message!
 	m.Update(keyRune('2'))
-	if !m.ShowInterrupt || len(eng.State.PendingInterrupts) != 1 || !strings.Contains(m.StatusMsg, "Not enough cash") {
+	if !m.HasModal("interrupt") || len(eng.State.PendingInterrupts) != 1 || !strings.Contains(m.StatusMsg, "Not enough cash") {
 		t.Fatalf("expected unaffordable storylet choice blocked, showIntr=%v pending=%d status=%q",
-			m.ShowInterrupt, len(eng.State.PendingInterrupts), m.StatusMsg)
+			m.HasModal("interrupt"), len(eng.State.PendingInterrupts), m.StatusMsg)
 	}
 	// Selecting free fallback choice '1' resolves cleanly!
 	m.Update(keyRune('1'))
-	if m.ShowInterrupt || len(eng.State.PendingInterrupts) != 0 {
+	if m.HasModal("interrupt") || len(eng.State.PendingInterrupts) != 0 {
 		t.Fatalf("expected free fallback choice to resolve interrupt cleanly")
 	}
 
@@ -1639,7 +1639,7 @@ func TestV07ProactivePaidStoryletDegreeTuitionGatingAndProfileUX(t *testing.T) {
 	}
 
 	// 5. Launch screen [V] cycles icon mode cleanly, and [R] draws a fresh entropy seed (not seed+1).
-	m.ShowLaunchFork = true
+	m.OpenModal("launch_fork")
 	m.LaunchMode = modern.LaunchModeRandomBirth
 	prevIcons := m.IconMode
 	m.Update(keyRune('v'))
@@ -1733,7 +1733,7 @@ func TestV081LaunchScreenRegionFilterAnd186CountrySandboxPicker(t *testing.T) {
 		t.Fatalf("expected wheel up to return to europe, got %q", mEU.LaunchBirthRegion)
 	}
 	mEU.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if mEU.ShowLaunchFork || mEU.Engine.State.ActiveActorID == 0 {
+	if mEU.HasModal("launch_fork") || mEU.Engine.State.ActiveActorID == 0 {
 		t.Fatalf("expected Launch Enter in Europe filter to spawn character")
 	}
 
@@ -1758,7 +1758,7 @@ func TestV081LaunchScreenRegionFilterAnd186CountrySandboxPicker(t *testing.T) {
 	mIND.Update(keyRune('р'))
 	mIND.Update(tea.MouseMsg{Button: tea.MouseButtonWheelDown})
 	mIND.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if mIND.ShowLaunchFork || mIND.Engine.State.ActiveActorID == 0 {
+	if mIND.HasModal("launch_fork") || mIND.Engine.State.ActiveActorID == 0 {
 		t.Fatalf("expected Sandbox Enter on Bengaluru to launch cleanly, status=%q", mIND.StatusMsg)
 	}
 	hudEN := mIND.Engine.QueryHUD("en", "main")
@@ -1775,7 +1775,7 @@ func TestV081LaunchScreenRegionFilterAnd186CountrySandboxPicker(t *testing.T) {
 		mEsc.Update(keyRune(r))
 	}
 	mEsc.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if !mEsc.ShowLaunchFork || mEsc.StatusMsg == "" {
+	if !mEsc.HasModal("launch_fork") || mEsc.StatusMsg == "" {
 		t.Fatal("expected Enter on empty search match to stay on Launch Screen with status notice")
 	}
 	mEsc.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -1805,7 +1805,7 @@ func TestV081EducationModalStep1StrictProgressionLocking(t *testing.T) {
 		t.Fatalf("engUS: %v", err)
 	}
 	m := tui.NewModel(engUS, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.OpenEducationModal()
 	if m.EduTierCursor != 1 || m.EduStep != 0 {
 		t.Fatalf("expected OpenEducationModal to land on Bachelor's (idx 1) at Step 0, got cursor=%d step=%d", m.EduTierCursor, m.EduStep)
@@ -1891,7 +1891,7 @@ func TestV081EducationModalStep1StrictProgressionLocking(t *testing.T) {
 		t.Fatalf("engDE: %v", err)
 	}
 	mDE := tui.NewModel(engDE, tui.Options{Lang: "ru", Width: 120, Height: 36})
-	mDE.ShowLaunchFork = false
+	mDE.CloseModal("launch_fork")
 	mDE.OpenEducationModal()
 	mDE.EduTierCursor = 4 // Staatsexamen (direct-entry Professional)
 	mDE.Update(tea.KeyMsg{Type: tea.KeyEnter})
@@ -1946,7 +1946,7 @@ func TestV082CareerResumeFieldFilterResignBusinessOwnerAndHomeStar(t *testing.T)
 
 	for _, lang := range []string{"en", "ru"} {
 		m := tui.NewModel(eng, tui.Options{Lang: lang, Width: 120, Height: 36})
-		m.ShowLaunchFork = false
+		m.CloseModal("launch_fork")
 		m.ActiveTab = tui.TabCareer
 
 		wideFrame := m.View()
@@ -1984,7 +1984,7 @@ func TestV082CareerResumeFieldFilterResignBusinessOwnerAndHomeStar(t *testing.T)
 				}
 			}
 		}
-		m.ShowJobSearchModal = false
+		m.CloseModal("job_search")
 
 		// Inspector drawer shows Resume section cleanly.
 		m.ShowDrawer = true
@@ -2000,7 +2000,7 @@ func TestV082CareerResumeFieldFilterResignBusinessOwnerAndHomeStar(t *testing.T)
 
 	// Test [R] / Cyrillic 'к' on Career tab opens CmdResignJob preview, and [T] / Cyrillic 'е' + [H] 3-state cycle inside Job Search Modal!
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.ActiveTab = tui.TabCareer
 
 	_, _ = m.Update(keyRune('к')) // Cyrillic ЙЦУКЕН for R (Resign)
@@ -2015,7 +2015,7 @@ func TestV082CareerResumeFieldFilterResignBusinessOwnerAndHomeStar(t *testing.T)
 
 	// Open Job Search Modal via [H] and verify [T], Cyrillic 'е', and [H] 3-state cycle!
 	_, _ = m.Update(keyRune('h'))
-	if !m.ShowJobSearchModal {
+	if !m.HasModal("job_search") {
 		t.Fatal("expected [H] on Career tab to open Job Search Modal")
 	}
 	track0 := eng.QueryCharacter("en").JobSearchTargetTrack
@@ -2039,7 +2039,7 @@ func TestV082CareerResumeFieldFilterResignBusinessOwnerAndHomeStar(t *testing.T)
 	if eng.QueryCharacter("en").NotSeekingJob || eng.QueryCharacter("en").JobSearchActive {
 		t.Fatalf("expected Off after [H] from Not Looking, got %+v", eng.QueryCharacter("en"))
 	}
-	m.ShowJobSearchModal = false
+	m.CloseModal("job_search")
 
 	// Test Business Owner display on Career tab + ★ Home / ★ Наш дом on Items tab!
 	bizEnt := ws.Entities.Add(kernel.Entity{Kind: kernel.KindBusiness, Alive: true, NameRef: kernel.NewTextRef("modern.sector.tech", nil)})
@@ -2121,7 +2121,7 @@ func TestV090EducationModal18FacultiesScrollingPaletteResearchAndSpouseGate(t *t
 			}
 		}
 	}
-	m.ShowEducationModal = false
+	m.CloseModal("education")
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
 	// 2. Career tab & Inspect Drawer display Research & IP summary + enrolled Faculty & Specialization!
@@ -2175,8 +2175,8 @@ func TestV090EducationModal18FacultiesScrollingPaletteResearchAndSpouseGate(t *t
 	m.StatusMsg = ""
 	m.ActivePreview = nil
 	_, _ = m.Update(keyRune('h'))
-	if !m.ShowFamilyPlanModal || m.ActivePreview != nil {
-		t.Fatalf("expected [H] on TabSocial to open FamilyPlanModal, modal=%v preview=%+v", m.ShowFamilyPlanModal, m.ActivePreview)
+	if !m.HasModal("family_plan") || m.ActivePreview != nil {
+		t.Fatalf("expected [H] on TabSocial to open FamilyPlanModal, modal=%v preview=%+v", m.HasModal("family_plan"), m.ActivePreview)
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if m.ActivePreview != nil || !strings.Contains(m.FamilyPlanNotice, "spouse") {
@@ -2222,7 +2222,7 @@ func TestV010ActionsHubMortgageMinimizeDockCleanCareerDossierSettingsAndBundledF
 		Height:            36,
 		ConfigPath:        cfgPath,
 	})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 
 	// 1. Strict Auto-Hide Empty Opportunities Panel + Bundled Fix #9 (Enrolled Faculty/Spec on [1] Life + [i] Drawer)
 	//    + Bundled Fix #11 (Full Reputation / Репутация + Nerd Font icon in Wide HUD, Rep/Реп. at 80x24)
@@ -2292,8 +2292,8 @@ func TestV010ActionsHubMortgageMinimizeDockCleanCareerDossierSettingsAndBundledF
 		t.Fatalf("expected EduStep=1 before minimize, got %d", m.EduStep)
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyTab}) // Minimize!
-	if m.ShowEducationModal || len(m.MinimizedModals) != 1 || m.Playing {
-		t.Fatalf("expected EducationModal minimized cleanly, show=%v dock=%d playing=%v", m.ShowEducationModal, len(m.MinimizedModals), m.Playing)
+	if m.HasModal("education") || len(m.MinimizedModals) != 1 || m.Playing {
+		t.Fatalf("expected EducationModal minimized cleanly, show=%v dock=%d playing=%v", m.HasModal("education"), len(m.MinimizedModals), m.Playing)
 	}
 	dockPlain := ansi.Strip(m.View())
 	assertFrameGeometry(t, "v010_minimized_dock_en_120x36", m.View(), 120, 36)
@@ -2308,10 +2308,10 @@ func TestV010ActionsHubMortgageMinimizeDockCleanCareerDossierSettingsAndBundledF
 	// Pressing Space or '.' while a modal is minimized MUST NOT advance tick — it reopens the minimized modal!
 	tickBefore := ws.Clock.Tick
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeySpace})
-	if ws.Clock.Tick != tickBefore || !m.ShowEducationModal || m.EduStep != 1 || len(m.MinimizedModals) != 0 {
-		t.Fatalf("Pause Lock failed: tick=%d/%d showEdu=%v step=%d dock=%d", ws.Clock.Tick, tickBefore, m.ShowEducationModal, m.EduStep, len(m.MinimizedModals))
+	if ws.Clock.Tick != tickBefore || !m.HasModal("education") || m.EduStep != 1 || len(m.MinimizedModals) != 0 {
+		t.Fatalf("Pause Lock failed: tick=%d/%d showEdu=%v step=%d dock=%d", ws.Clock.Tick, tickBefore, m.HasModal("education"), m.EduStep, len(m.MinimizedModals))
 	}
-	m.ShowEducationModal = false
+	m.CloseModal("education")
 
 	// 3. On-Demand Home Mortgage Modal ([5] Items [M: Buy Home] -> 20%/30%/50% + Primary/Rental -> Preview)!
 	m.ActiveTab = tui.TabItems
@@ -2321,7 +2321,7 @@ func TestV010ActionsHubMortgageMinimizeDockCleanCareerDossierSettingsAndBundledF
 		t.Fatalf("expected [M: Buy Home] button on Items tab even with 0 properties:\n%s", itemsOut)
 	}
 	_, _ = m.Update(keyRune('m'))
-	if !m.ShowMortgageModal {
+	if !m.HasModal("mortgage") {
 		t.Fatal("expected [M] on Items tab to open Mortgage Modal")
 	}
 	for _, lang := range []string{"en", "ru"} {
@@ -2335,14 +2335,14 @@ func TestV010ActionsHubMortgageMinimizeDockCleanCareerDossierSettingsAndBundledF
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})  // 30% down preset
 	_, _ = m.Update(keyRune('p'))                   // toggle Primary/Rental
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // confirm -> CmdTakeMortgage Preview!
-	if m.ShowMortgageModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdTakeMortgage {
-		t.Fatalf("expected Mortgage Modal Enter to route into CmdTakeMortgage Preview, show=%v prev=%+v status=%q", m.ShowMortgageModal, m.ActivePreview, m.MortNotice)
+	if m.HasModal("mortgage") || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdTakeMortgage {
+		t.Fatalf("expected Mortgage Modal Enter to route into CmdTakeMortgage Preview, show=%v prev=%+v status=%q", m.HasModal("mortgage"), m.ActivePreview, m.MortNotice)
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
 	// 4. Styled Native TUI Final Life Dossier (RTM #52) — ZERO raw Markdown syntax in EN & RU across 120x36 & 80x24!
 	m.OpenLifeReview()
-	if !m.ShowLifeReview {
+	if !m.HasModal("life_review") {
 		t.Fatal("expected OpenLifeReview to open Life Dossier modal")
 	}
 	for _, lang := range []string{"en", "ru"} {
@@ -2365,7 +2365,7 @@ func TestV010ActionsHubMortgageMinimizeDockCleanCareerDossierSettingsAndBundledF
 	// 5. [F2] Persistent Settings Modal (RTM #45) — live DisplayCurrency/Units switching + atomic config.yaml save!
 	m.Lang = "en"
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyF2})
-	if !m.ShowSettings {
+	if !m.HasModal("settings") {
 		t.Fatal("expected [F2] to open Settings Modal")
 	}
 	// Move to row 1 (Display Currency) -> Right ('usd'), row 2 (Units) -> Right ('imperial'), press 's' to save!
@@ -2397,7 +2397,7 @@ func TestV010ActionsHubMortgageMinimizeDockCleanCareerDossierSettingsAndBundledF
 		t.Fatalf("NewPlayableModernEngine poor: %v", err)
 	}
 	mp := tui.NewModel(engPoor, tui.Options{Lang: "ru", ForceColorUnicode: true, Width: 120, Height: 36})
-	mp.ShowLaunchFork = false
+	mp.CloseModal("launch_fork")
 	mp.ActiveTab = tui.TabSocial
 	mp.StatusMsg = ""
 	_, _ = mp.Update(keyRune('v'))
@@ -2429,8 +2429,8 @@ func TestV010ActionsHubMortgageMinimizeDockCleanCareerDossierSettingsAndBundledF
 	_, _ = m.Update(keyRune('1'))
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnd})
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if !m.ShowActionsHub || m.HubNotice == "" {
-		t.Fatalf("expected Enter on blocked Hub action to stay open and set HubNotice, open=%v notice=%q", m.ShowActionsHub, m.HubNotice)
+	if !m.HasModal("actions_hub") || m.HubNotice == "" {
+		t.Fatalf("expected Enter on blocked Hub action to stay open and set HubNotice, open=%v notice=%q", m.HasModal("actions_hub"), m.HubNotice)
 	}
 	// Trigger System & Tools intents via Hub fuzzy search (Settings, Graph, Dossier, Help, Inspector, Lang, Icons).
 	for _, q := range []string{"settings", "journal", "dossier", "help", "inspector", "language", "icon"} {
@@ -2438,12 +2438,12 @@ func TestV010ActionsHubMortgageMinimizeDockCleanCareerDossierSettingsAndBundledF
 		m.HubQuery = q
 		m.HubActionCursor = 0
 		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-		m.ShowSettings = false
-		m.ShowJournalGraph = false
-		m.ShowLifeReview = false
-		m.ShowHelp = false
+		m.CloseModal("settings")
+		m.CloseModal("journal_graph")
+		m.CloseModal("life_review")
+		m.CloseModal("help")
 		m.ShowDrawer = false
-		m.ShowActionsHub = false
+		m.CloseModal("actions_hub")
 	}
 	m.Lang = "en"
 
@@ -2467,11 +2467,11 @@ func TestV010ActionsHubMortgageMinimizeDockCleanCareerDossierSettingsAndBundledF
 	_, _ = m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelUp})
 	_, _ = m.Update(keyRune('t'))
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyTab}) // minimize Mortgage Modal
-	if m.ShowMortgageModal || len(m.MinimizedModals) != 1 {
-		t.Fatalf("expected MortgageModal minimized, show=%v dock=%d", m.ShowMortgageModal, len(m.MinimizedModals))
+	if m.HasModal("mortgage") || len(m.MinimizedModals) != 1 {
+		t.Fatalf("expected MortgageModal minimized, show=%v dock=%d", m.HasModal("mortgage"), len(m.MinimizedModals))
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowMortgageModal {
+	if !m.HasModal("mortgage") {
 		t.Fatal("expected ReopenMinimizedModal to restore MortgageModal")
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -2483,11 +2483,11 @@ func TestV010ActionsHubMortgageMinimizeDockCleanCareerDossierSettingsAndBundledF
 	_, _ = m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelDown})
 	_, _ = m.Update(tea.MouseMsg{Button: tea.MouseButtonWheelUp})
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyTab}) // minimize Job Search Modal
-	if m.ShowJobSearchModal || len(m.MinimizedModals) != 1 {
-		t.Fatalf("expected JobSearchModal minimized, show=%v dock=%d", m.ShowJobSearchModal, len(m.MinimizedModals))
+	if m.HasModal("job_search") || len(m.MinimizedModals) != 1 {
+		t.Fatalf("expected JobSearchModal minimized, show=%v dock=%d", m.HasModal("job_search"), len(m.MinimizedModals))
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowJobSearchModal {
+	if !m.HasModal("job_search") {
 		t.Fatal("expected ReopenMinimizedModal to restore JobSearchModal")
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -2517,7 +2517,7 @@ func TestV0101NonWorkingStatusesLicenseAndBlockedChoices(t *testing.T) {
 		t.Fatalf("NewPlayableModernEngine: %v", err)
 	}
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.ActiveTab = tui.TabDesk
 
 	actor := eng.State.Entities.Get(eng.State.ActiveActorID)
@@ -2612,7 +2612,7 @@ func TestV0101NonWorkingStatusesLicenseAndBlockedChoices(t *testing.T) {
 	m.ItemAisleFilter = ""
 	m.ActiveTab = tui.TabCareer
 	m.Update(keyRune('l'))
-	if !m.ShowCredentialsModal {
+	if !m.HasModal("credentials") {
 		t.Fatalf("expected [L] on TabCareer to open Credentials modal")
 	}
 	for _, lang := range []string{"en", "ru"} {
@@ -2644,7 +2644,7 @@ func TestV0101NonWorkingStatusesLicenseAndBlockedChoices(t *testing.T) {
 			{ID: "skip_clubs", Label: kernel.NewTextRef("modern.story.child_talent.choice_skip", nil)},
 		},
 	}}
-	m.ShowInterrupt = true
+	m.OpenModal("interrupt")
 	m.InterruptCursor = 1 // sports_team — blocked by CongLame!
 	for _, lang := range []string{"en", "ru"} {
 		m.Lang = lang
@@ -2664,8 +2664,8 @@ func TestV0101NonWorkingStatusesLicenseAndBlockedChoices(t *testing.T) {
 	}
 	m.Lang = "en"
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if !m.ShowInterrupt || len(eng.State.PendingInterrupts) != 1 || m.StatusMsg == "" {
-		t.Fatalf("expected Enter on congenital-blocked choice to stay in interrupt modal with StatusMsg, show=%v pend=%d msg=%q", m.ShowInterrupt, len(eng.State.PendingInterrupts), m.StatusMsg)
+	if !m.HasModal("interrupt") || len(eng.State.PendingInterrupts) != 1 || m.StatusMsg == "" {
+		t.Fatalf("expected Enter on congenital-blocked choice to stay in interrupt modal with StatusMsg, show=%v pend=%d msg=%q", m.HasModal("interrupt"), len(eng.State.PendingInterrupts), m.StatusMsg)
 	}
 }
 
@@ -2718,7 +2718,7 @@ func TestV0101PlaytestHotfixTUI(t *testing.T) {
 		t.Fatalf("NewPlayableModernEngine Berlin: %v", err)
 	}
 	m2 := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m2.ShowLaunchFork = false
+	m2.CloseModal("launch_fork")
 	m2.ActiveTab = tui.TabDesk
 	m2.OpenEducationModal()
 	eduFrame := m2.View()
@@ -2843,7 +2843,7 @@ func TestV0102EducationModalFourStepsAndParentFinancing(t *testing.T) {
 			t.Fatalf("NewPlayableModernEngine %s: %v", tc.iso3, err)
 		}
 		m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-		m.ShowLaunchFork = false
+		m.CloseModal("launch_fork")
 		m.OpenEducationModal()
 		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 0 -> 1
 		_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // step 1 -> 2 (University Tier & Seat)
@@ -2902,7 +2902,7 @@ func TestV0102EducationModalFourStepsAndParentFinancing(t *testing.T) {
 	}
 
 	mUS := tui.NewModel(engUS, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	mUS.ShowLaunchFork = false
+	mUS.CloseModal("launch_fork")
 	mUS.OpenEducationModal()
 	_, _ = mUS.Update(tea.KeyMsg{Type: tea.KeyEnter}) // -> step 1
 	_, _ = mUS.Update(tea.KeyMsg{Type: tea.KeyEnter}) // -> step 2
@@ -2991,7 +2991,7 @@ func TestV0102Wave2SandboxFamilySelectorTrustAndSocialUI(t *testing.T) {
 	_ = kernel.SetComponent(actorY, engYouth.Components, modern.CompPerson, pcY)
 
 	mY := tui.NewModel(engYouth, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	mY.ShowLaunchFork = false
+	mY.CloseModal("launch_fork")
 	for _, lang := range []string{"en", "ru"} {
 		mY.Lang = lang
 		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
@@ -3052,7 +3052,7 @@ func TestV0103AutopilotHUDSettingsModalAndToggleUI(t *testing.T) {
 		Width:             120,
 		Height:            36,
 	})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 
 	// 1. Ctrl+A toggles HUD pill [Auto:Off] -> [Auto:Pers] -> [Auto:Off] across viewports, EN/RU, ASCII.
 	for _, tc := range []struct {
@@ -3099,7 +3099,7 @@ func TestV0103AutopilotHUDSettingsModalAndToggleUI(t *testing.T) {
 	m.Icons = tui.IconsFor(tui.IconUnicode)
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyF2})
-	if !m.ShowSettings {
+	if !m.HasModal("settings") {
 		t.Fatal("expected F2 to open Settings modal")
 	}
 	for step := 0; step < 12; step++ {
@@ -3114,7 +3114,7 @@ func TestV0103AutopilotHUDSettingsModalAndToggleUI(t *testing.T) {
 		t.Fatalf("expected Row 12 scrolled into view at 80x24:\n%s", setFrame80)
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if !m.ShowAutopilotModal {
+	if !m.HasModal("autopilot") {
 		t.Fatal("expected Enter on Settings Row 12 to open AutopilotModal")
 	}
 
@@ -3135,8 +3135,8 @@ func TestV0103AutopilotHUDSettingsModalAndToggleUI(t *testing.T) {
 		}
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowAutopilotModal || !m.ShowSettings {
-		t.Fatalf("expected Esc to return from AutopilotModal to Settings, ap=%v set=%v", m.ShowAutopilotModal, m.ShowSettings)
+	if m.HasModal("autopilot") || !m.HasModal("settings") {
+		t.Fatalf("expected Esc to return from AutopilotModal to Settings, ap=%v set=%v", m.HasModal("autopilot"), m.HasModal("settings"))
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
@@ -3147,7 +3147,7 @@ func TestV0103AutopilotHUDSettingsModalAndToggleUI(t *testing.T) {
 	m.HubQuery = "guardrails"
 	m.HubActionCursor = 0
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if !m.ShowAutopilotModal {
+	if !m.HasModal("autopilot") {
 		t.Fatal("expected Actions Hub sys:autopilot_config to open AutopilotModal")
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -3188,7 +3188,7 @@ func TestV0104CraftAntiTruncationAndReadability(t *testing.T) {
 	}
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ASCII: false, ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 
 	// 1. 80x24 EN & RU footer always preserves [?], [/], and [F2] action triggers without ellipsis clipping them.
 	for _, lang := range []string{"en", "ru"} {
@@ -3303,7 +3303,7 @@ func TestV0105ShopCredentialsPlansUI(t *testing.T) {
 		t.Fatalf("NewPlayableModernEngine: %v", err)
 	}
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 
 	// 1. Store catalog excludes credentials/subscriptions and cycles 4 aisles via [A] and Cyrillic 'ф'.
 	storeItems := eng.QueryItems("en")
@@ -3356,8 +3356,8 @@ func TestV0105ShopCredentialsPlansUI(t *testing.T) {
 	m.Lang = "en"
 	m.ActiveTab = tui.TabDesk
 	m.Update(keyRune('l'))
-	if m.Lang != "ru" || m.ShowCredentialsModal {
-		t.Fatalf("expected [L] on TabDesk to toggle language to ru without opening modal (lang=%s modal=%v)", m.Lang, m.ShowCredentialsModal)
+	if m.Lang != "ru" || m.HasModal("credentials") {
+		t.Fatalf("expected [L] on TabDesk to toggle language to ru without opening modal (lang=%s modal=%v)", m.Lang, m.HasModal("credentials"))
 	}
 	m.Update(keyRune('l'))
 	if m.Lang != "en" {
@@ -3366,8 +3366,8 @@ func TestV0105ShopCredentialsPlansUI(t *testing.T) {
 
 	m.ActiveTab = tui.TabCareer
 	m.Update(keyRune('l'))
-	if !m.ShowCredentialsModal || m.Lang != "en" {
-		t.Fatalf("expected [L] on TabCareer to open CredentialsModal while keeping lang=en (modal=%v lang=%s)", m.ShowCredentialsModal, m.Lang)
+	if !m.HasModal("credentials") || m.Lang != "en" {
+		t.Fatalf("expected [L] on TabCareer to open CredentialsModal while keeping lang=en (modal=%v lang=%s)", m.HasModal("credentials"), m.Lang)
 	}
 	// Toggle [A] ShowAll paths & inspect geometry across 120x36, 100x30, 80x24 in EN/RU.
 	beforeRows := eng.QueryCredentials("en", false)
@@ -3392,11 +3392,11 @@ func TestV0105ShopCredentialsPlansUI(t *testing.T) {
 
 	// Minimize CredentialsModal with [Tab], verify dock & restore.
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowCredentialsModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedCredentials {
-		t.Fatalf("expected Tab to minimize CredentialsModal into dock, got show=%v dock=%+v", m.ShowCredentialsModal, m.MinimizedModals)
+	if m.HasModal("credentials") || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedCredentials {
+		t.Fatalf("expected Tab to minimize CredentialsModal into dock, got show=%v dock=%+v", m.HasModal("credentials"), m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowCredentialsModal {
+	if !m.HasModal("credentials") {
 		t.Fatal("expected ReopenMinimizedModal(0) to reopen CredentialsModal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -3404,7 +3404,7 @@ func TestV0105ShopCredentialsPlansUI(t *testing.T) {
 	// 4. [P] (and Cyrillic 'з') on TabItems opens Surface 3 Plans & Insurance Modal, supports enroll & cancel previews, and minimizes cleanly.
 	m.ActiveTab = tui.TabItems
 	m.Update(keyRune('з'))
-	if !m.ShowPlansModal {
+	if !m.HasModal("plans") {
 		t.Fatal("expected Cyrillic 'з' ('p') on TabItems to open PlansModal")
 	}
 	sv := eng.QuerySubscriptions("en")
@@ -3445,11 +3445,11 @@ func TestV0105ShopCredentialsPlansUI(t *testing.T) {
 	m.StepOneMonth()
 	m.ActiveOppID = ""
 	for len(eng.State.PendingInterrupts) > 0 {
-		m.ShowInterrupt = true
+		m.OpenModal("interrupt")
 		m.InterruptCursor = 0
 		m.Update(keyRune('1'))
 	}
-	m.ShowInterrupt = false
+	m.CloseModal("interrupt")
 	svAfter := eng.QuerySubscriptions("en")
 	if len(svAfter.ActivePlans) != 1 {
 		t.Fatalf("expected 1 active plan after 1-month PlansModal enroll, got %d", len(svAfter.ActivePlans))
@@ -3511,7 +3511,7 @@ func TestV0110HealthWellnessPetsUI(t *testing.T) {
 	}
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.ActiveTab = tui.TabDesk
 	m.ShowDrawer = true
 
@@ -3544,7 +3544,7 @@ func TestV0110HealthWellnessPetsUI(t *testing.T) {
 			}
 		}
 	}
-	m.ShowActionsHub = false
+	m.CloseModal("actions_hub")
 
 	// Verify Action Preview uses localized humanCommandTitle (not raw snake_case command type).
 	m.Lang = "en"
@@ -3570,7 +3570,7 @@ func TestV0110HealthWellnessPetsUI(t *testing.T) {
 			{ID: "endure", Label: kernel.NewTextRef("modern.story.health_acute_severe.choice_endure", nil)},
 		},
 	})
-	m.ShowInterrupt = true
+	m.OpenModal("interrupt")
 	for _, lang := range []string{"en", "ru"} {
 		m.Lang = lang
 		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
@@ -3616,7 +3616,7 @@ func TestV0111HabitsCravingAndYouthTruancyUI(t *testing.T) {
 	})
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.ActiveTab = tui.TabDesk
 	m.ShowDrawer = true
 
@@ -3645,7 +3645,7 @@ func TestV0111HabitsCravingAndYouthTruancyUI(t *testing.T) {
 			assertFrameGeometry(t, "v0111_wellness_hub_"+lang, frame, vp[0], vp[1])
 		}
 	}
-	m.ShowActionsHub = false
+	m.CloseModal("actions_hub")
 
 	// Verify friendly humanCommandTitle in Action Preview for CmdQuitHabit.
 	rawQuit, _ := sim.MarshalPayload(sim.QuitHabitPayload{Kind: modern.HabitSmoking, Mode: "cold_turkey"})
@@ -3672,7 +3672,7 @@ func TestV0111HabitsCravingAndYouthTruancyUI(t *testing.T) {
 			{ID: "give_in_lapse", Label: kernel.NewTextRef("modern.story.habit_craving_alcohol.choice_lapse", nil)},
 		},
 	})
-	m.ShowInterrupt = true
+	m.OpenModal("interrupt")
 	for _, lang := range []string{"en", "ru"} {
 		m.Lang = lang
 		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
@@ -3761,7 +3761,7 @@ func TestV0112HobbiesAndProCareersUI(t *testing.T) {
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 
 	// 1. Verify Desk + Drawer Hobbies & Pathways across EN/RU and all 3 canonical viewports.
 	m.ActiveTab = tui.TabDesk
@@ -3805,7 +3805,7 @@ func TestV0112HobbiesAndProCareersUI(t *testing.T) {
 		frame := m.View()
 		assertFrameGeometry(t, "v0112_wellness_hub_"+lang, frame, 120, 36)
 	}
-	m.ShowActionsHub = false
+	m.CloseModal("actions_hub")
 
 	rawStart, _ := sim.MarshalPayload(sim.StartHobbyPayload{Discipline: modern.HobbyChess})
 	for _, tc := range []struct {
@@ -3933,7 +3933,7 @@ func TestV0120CategorizedContactsDatingAndCourtshipUI(t *testing.T) {
 	}
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.ActiveTab = tui.TabSocial
 
 	// Select the exclusive partner for detail/compatibility verification.
@@ -4012,7 +4012,7 @@ func TestV0120CategorizedContactsDatingAndCourtshipUI(t *testing.T) {
 
 	// 5. Verify Online Dating Modal ([D] and Cyrillic 'в'), navigation, [Tab] minimize/reopen, and [S] save preview.
 	m.Update(keyRune('в'))
-	if !m.ShowDatingModal {
+	if !m.HasModal("dating") {
 		t.Fatalf("expected Cyrillic 'в' -> 'd' on TabSocial to open ShowDatingModal")
 	}
 	for _, lang := range []string{"en", "ru"} {
@@ -4030,15 +4030,15 @@ func TestV0120CategorizedContactsDatingAndCourtshipUI(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	m.Update(tea.KeyMsg{Type: tea.KeyRight})
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowDatingModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedDating {
+	if m.HasModal("dating") || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedDating {
 		t.Fatalf("expected MinimizedDating in dock after [Tab], got %+v", m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowDatingModal || m.DatingModalCursor != 1 {
-		t.Fatalf("expected ReopenMinimizedModal to restore DatingModalCursor=1, got cursor=%d show=%v", m.DatingModalCursor, m.ShowDatingModal)
+	if !m.HasModal("dating") || m.DatingModalCursor != 1 {
+		t.Fatalf("expected ReopenMinimizedModal to restore DatingModalCursor=1, got cursor=%d show=%v", m.DatingModalCursor, m.HasModal("dating"))
 	}
 	m.Update(keyRune('s'))
-	if m.ShowDatingModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdManageDatingProfile {
+	if m.HasModal("dating") || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdManageDatingProfile {
 		t.Fatalf("expected [S] in dating modal to open CmdManageDatingProfile preview, got %+v", m.ActivePreview)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -4126,7 +4126,7 @@ func TestV0121ConflictsFinancesPrenupsDivorceUI(t *testing.T) {
 	ws.Graph.RebuildIndexes()
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.ActiveTab = tui.TabSocial
 	socView := eng.QuerySocial("en")
 	for i, c := range socView.Contacts {
@@ -4157,7 +4157,7 @@ func TestV0121ConflictsFinancesPrenupsDivorceUI(t *testing.T) {
 	// 2. Verify [U] / Cyrillic 'г' opens Household Finance Modal, navigation, [Tab] minimize/restore, [S] preview.
 	m.Lang = "ru"
 	m.Update(keyRune('г'))
-	if !m.ShowFinanceModal {
+	if !m.HasModal("finance") {
 		t.Fatal("expected Cyrillic 'г' -> 'u' on TabSocial to open ShowFinanceModal")
 	}
 	m.FinanceEditMode = "partner_supported"
@@ -4176,22 +4176,22 @@ func TestV0121ConflictsFinancesPrenupsDivorceUI(t *testing.T) {
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyRight})
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowFinanceModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedFinance {
+	if m.HasModal("finance") || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedFinance {
 		t.Fatalf("expected MinimizedFinance in dock after [Tab], got %+v", m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowFinanceModal || m.FinanceModalCursor != 5 {
-		t.Fatalf("expected ReopenMinimizedModal to restore FinanceModalCursor=5, got cursor=%d show=%v", m.FinanceModalCursor, m.ShowFinanceModal)
+	if !m.HasModal("finance") || m.FinanceModalCursor != 5 {
+		t.Fatalf("expected ReopenMinimizedModal to restore FinanceModalCursor=5, got cursor=%d show=%v", m.FinanceModalCursor, m.HasModal("finance"))
 	}
 	m.Update(keyRune('s'))
-	if m.ShowFinanceModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSetHouseholdFinance {
+	if m.HasModal("finance") || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSetHouseholdFinance {
 		t.Fatalf("expected [S] in finance modal to open CmdSetHouseholdFinance preview, got %+v", m.ActivePreview)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
 	// 3. Verify [R] / Cyrillic 'к' opens Dispute & Reconciliation Modal, navigation, [Tab] minimize/restore, [Enter] preview.
 	m.Update(keyRune('к'))
-	if !m.ShowDisputeModal {
+	if !m.HasModal("dispute") {
 		t.Fatal("expected Cyrillic 'к' -> 'r' on TabSocial to open ShowDisputeModal")
 	}
 	for _, lang := range []string{"en", "ru"} {
@@ -4208,15 +4208,15 @@ func TestV0121ConflictsFinancesPrenupsDivorceUI(t *testing.T) {
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowDisputeModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedDispute {
+	if m.HasModal("dispute") || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedDispute {
 		t.Fatalf("expected MinimizedDispute in dock after [Tab], got %+v", m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowDisputeModal || m.DisputeModalCursor != 1 {
-		t.Fatalf("expected ReopenMinimizedModal to restore DisputeModalCursor=1, got cursor=%d show=%v", m.DisputeModalCursor, m.ShowDisputeModal)
+	if !m.HasModal("dispute") || m.DisputeModalCursor != 1 {
+		t.Fatalf("expected ReopenMinimizedModal to restore DisputeModalCursor=1, got cursor=%d show=%v", m.DisputeModalCursor, m.HasModal("dispute"))
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ShowDisputeModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdResolveDispute {
+	if m.HasModal("dispute") || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdResolveDispute {
 		t.Fatalf("expected [Enter] in dispute modal to open CmdResolveDispute preview, got %+v", m.ActivePreview)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -4297,7 +4297,7 @@ func TestV0122ExpandedRelationshipsUI(t *testing.T) {
 	addRelNPC("Elena Vance", "Елена Вэнс", kernel.RelFling, modern.StageCasual, modern.RelModeOpen, 5)
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.ActiveTab = tui.TabSocial
 	m.ShowDrawer = true
 
@@ -4325,7 +4325,7 @@ func TestV0122ExpandedRelationshipsUI(t *testing.T) {
 	// 1. Cyrillic 'л' -> 'k' opens Contraception modal, Tab minimizes to MinimizedContraception, Reopen restores, [S] previews CmdSetContraception.
 	m.Lang = "ru"
 	m.Update(keyRune('л'))
-	if !m.ShowContraceptionModal {
+	if !m.HasModal("contraception") {
 		t.Fatal("expected Cyrillic 'л' -> 'k' on TabSocial to open ShowContraceptionModal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
@@ -4343,15 +4343,15 @@ func TestV0122ExpandedRelationshipsUI(t *testing.T) {
 		}
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowContraceptionModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedContraception {
+	if m.HasModal("contraception") || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedContraception {
 		t.Fatalf("expected MinimizedContraception in dock after [Tab], got %+v", m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowContraceptionModal || m.ContraceptionModalCursor != 1 {
-		t.Fatalf("expected ReopenMinimizedModal to restore ContraceptionModalCursor=1, got cursor=%d show=%v", m.ContraceptionModalCursor, m.ShowContraceptionModal)
+	if !m.HasModal("contraception") || m.ContraceptionModalCursor != 1 {
+		t.Fatalf("expected ReopenMinimizedModal to restore ContraceptionModalCursor=1, got cursor=%d show=%v", m.ContraceptionModalCursor, m.HasModal("contraception"))
 	}
 	m.Update(keyRune('s'))
-	if m.ShowContraceptionModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSetContraception {
+	if m.HasModal("contraception") || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSetContraception {
 		t.Fatalf("expected [S] in contraception modal to open CmdSetContraception preview, got %+v", m.ActivePreview)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -4432,7 +4432,7 @@ func TestV0130SocialCirclesNetworkingUI(t *testing.T) {
 	}
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.ActiveTab = tui.TabSocial
 	m.SocialCursor = 0
 	m.ShowDrawer = true
@@ -4457,7 +4457,7 @@ func TestV0130SocialCirclesNetworkingUI(t *testing.T) {
 	// 2. Cyrillic 'щ' -> 'o' opens Social Circles modal; Down + Right edits tier; Tab minimizes; Reopen restores; [S] previews.
 	m.Lang = "ru"
 	m.Update(keyRune('щ'))
-	if !m.ShowSocialCirclesModal {
+	if !m.HasModal("social_circles") {
 		t.Fatal("expected Cyrillic 'щ' -> 'o' on TabSocial to open ShowSocialCirclesModal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
@@ -4475,15 +4475,15 @@ func TestV0130SocialCirclesNetworkingUI(t *testing.T) {
 		}
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowSocialCirclesModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedSocialCircles {
+	if m.HasModal("social_circles") || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedSocialCircles {
 		t.Fatalf("expected MinimizedSocialCircles in dock after [Tab], got %+v", m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowSocialCirclesModal || m.SocialCirclesCursor != 1 {
-		t.Fatalf("expected ReopenMinimizedModal to restore SocialCirclesCursor=1, got cursor=%d show=%v", m.SocialCirclesCursor, m.ShowSocialCirclesModal)
+	if !m.HasModal("social_circles") || m.SocialCirclesCursor != 1 {
+		t.Fatalf("expected ReopenMinimizedModal to restore SocialCirclesCursor=1, got cursor=%d show=%v", m.SocialCirclesCursor, m.HasModal("social_circles"))
 	}
 	m.Update(keyRune('s'))
-	if m.ShowSocialCirclesModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSetSocialPriority {
+	if m.HasModal("social_circles") || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdSetSocialPriority {
 		t.Fatalf("expected [S] in social circles modal to open CmdSetSocialPriority preview, got %+v", m.ActivePreview)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -4574,11 +4574,11 @@ func TestV0131IdentityModalPeopleHeritageLawAndCommandsUI(t *testing.T) {
 	})
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 
 	// 1. Open Identity & Beliefs modal via OpenIdentityModal, cycle Convert & Transition rows, check EN/RU layout across viewports.
 	m.OpenIdentityModal()
-	if !m.ShowIdentityModal {
+	if !m.HasModal("identity") {
 		t.Fatal("expected ShowIdentityModal = true after OpenIdentityModal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
@@ -4603,11 +4603,11 @@ func TestV0131IdentityModalPeopleHeritageLawAndCommandsUI(t *testing.T) {
 
 	// Minimize to dock and reopen cleanly.
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowIdentityModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedIdentity {
+	if m.HasModal("identity") || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedIdentity {
 		t.Fatalf("expected MinimizedIdentity in dock, got %+v", m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowIdentityModal {
+	if !m.HasModal("identity") {
 		t.Fatal("expected ReopenMinimizedModal to reopen ShowIdentityModal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -4710,12 +4710,12 @@ func TestV0132FamilyPlanModalAndPregnancyParentalLeaveUI(t *testing.T) {
 	})
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 
 	// 1. Open Family Planning modal via [H] on People tab, cycle options, check EN/RU across viewports.
 	m.ActiveTab = tui.TabSocial
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'h'}})
-	if !m.ShowFamilyPlanModal {
+	if !m.HasModal("family_plan") {
 		t.Fatal("expected [H] on People tab to open ShowFamilyPlanModal")
 	}
 	for row := 0; row < 6; row++ {
@@ -4742,11 +4742,11 @@ func TestV0132FamilyPlanModalAndPregnancyParentalLeaveUI(t *testing.T) {
 
 	// Minimize & Reopen roundtrip.
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowFamilyPlanModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedFamilyPlan {
+	if m.HasModal("family_plan") || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedFamilyPlan {
 		t.Fatalf("expected MinimizedFamilyPlan in dock, got %+v", m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowFamilyPlanModal {
+	if !m.HasModal("family_plan") {
 		t.Fatal("expected ReopenMinimizedModal to reopen ShowFamilyPlanModal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -4861,12 +4861,12 @@ func TestV0133EstateWillsModalMinorHeirAndHandoverUI(t *testing.T) {
 	}
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.ActiveTab = tui.TabSocial
 
 	// 1. Open Estate & Wills modal via [B] on People tab, cycle options, check EN/RU across viewports.
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'b'}})
-	if !m.ShowEstateModal {
+	if !m.HasModal("estate") {
 		t.Fatal("expected [B] on People tab to open ShowEstateModal")
 	}
 	for row := 0; row < 6; row++ {
@@ -4893,11 +4893,11 @@ func TestV0133EstateWillsModalMinorHeirAndHandoverUI(t *testing.T) {
 
 	// Dock Minimize & Reopen roundtrip.
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowEstateModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedEstateWills {
+	if m.HasModal("estate") || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedEstateWills {
 		t.Fatalf("expected MinimizedEstateWills in dock, got %+v", m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowEstateModal {
+	if !m.HasModal("estate") {
 		t.Fatal("expected ReopenMinimizedModal to reopen ShowEstateModal")
 	}
 	for r := 0; r <= 6; r++ {
@@ -4944,7 +4944,7 @@ func TestV0133EstateWillsModalMinorHeirAndHandoverUI(t *testing.T) {
 	actor.Alive = false
 	pc.DeathCauseKey = modern.DeathCauseCardiovascular
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
-	m.ShowEndScreen = true
+	m.OpenModal("end_screen")
 	m.EndHeirCursor = 0
 	for _, lang := range []string{"en", "ru"} {
 		m.Lang = lang
@@ -4967,8 +4967,8 @@ func TestV0133EstateWillsModalMinorHeirAndHandoverUI(t *testing.T) {
 		}
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ShowEndScreen || ws.ActiveActorID != minorChild.ID {
-		t.Fatalf("expected minor heir succession from EndScreen, ShowEndScreen=%v ActiveActorID=%d", m.ShowEndScreen, ws.ActiveActorID)
+	if m.HasModal("end_screen") || ws.ActiveActorID != minorChild.ID {
+		t.Fatalf("expected minor heir succession from EndScreen, ShowEndScreen=%v ActiveActorID=%d", m.HasModal("end_screen"), ws.ActiveActorID)
 	}
 }
 
@@ -4988,7 +4988,7 @@ func TestV0140WorldMobilityPriceUIAndVisasModal(t *testing.T) {
 	}
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.ActiveTab = tui.TabWorld
 
 	// Select non-current foreign city (NYC / USA) to inspect relocation price UI & footer.
@@ -5035,8 +5035,8 @@ func TestV0140WorldMobilityPriceUIAndVisasModal(t *testing.T) {
 	m.Lang = "ru"
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'м'}})
-	if !m.ShowMobilityModal || m.MobilityTargetISO != "USA" {
-		t.Fatalf("expected Cyrillic 'м' on World tab to open ShowMobilityModal for USA, got show=%v iso=%q", m.ShowMobilityModal, m.MobilityTargetISO)
+	if !m.HasModal("mobility") || m.MobilityTargetISO != "USA" {
+		t.Fatalf("expected Cyrillic 'м' on World tab to open ShowMobilityModal for USA, got show=%v iso=%q", m.HasModal("mobility"), m.MobilityTargetISO)
 	}
 
 	// Render Section 0 (Visas) and Section 1 (Languages) across EN/RU viewports + cycle country + minimize/reopen.
@@ -5067,14 +5067,14 @@ func TestV0140WorldMobilityPriceUIAndVisasModal(t *testing.T) {
 	m.MobilitySection = 0
 	m.MobilityCursor = 2
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if !m.ShowMobilityModal || m.MobilityNotice == "" {
-		t.Fatalf("expected locked PR pathway to keep ShowMobilityModal open with MobilityNotice, got show=%v notice=%q", m.ShowMobilityModal, m.MobilityNotice)
+	if !m.HasModal("mobility") || m.MobilityNotice == "" {
+		t.Fatalf("expected locked PR pathway to keep ShowMobilityModal open with MobilityNotice, got show=%v notice=%q", m.HasModal("mobility"), m.MobilityNotice)
 	}
 	// Selecting Skilled Work (Cursor 0) routes through Action Preview cleanly!
 	m.MobilityCursor = 0
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ShowMobilityModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdApplyVisa {
-		t.Fatalf("expected Skilled Work Enter to open ApplyVisa preview, got show=%v prev=%+v", m.ShowMobilityModal, m.ActivePreview)
+	if m.HasModal("mobility") || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdApplyVisa {
+		t.Fatalf("expected Skilled Work Enter to open ApplyVisa preview, got show=%v prev=%+v", m.HasModal("mobility"), m.ActivePreview)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	// Re-open on Languages section (Section 1), start course via Enter -> CmdTakeLanguageCourse preview!
@@ -5082,22 +5082,22 @@ func TestV0140WorldMobilityPriceUIAndVisasModal(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyRight})
 	m.MobilityCursor = 0
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ShowMobilityModal || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdTakeLanguageCourse {
-		t.Fatalf("expected Languages section Enter to open TakeLanguageCourse preview, got show=%v prev=%+v", m.ShowMobilityModal, m.ActivePreview)
+	if m.HasModal("mobility") || m.ActivePreview == nil || m.ActivePreview.CommandType != sim.CmdTakeLanguageCourse {
+		t.Fatalf("expected Languages section Enter to open TakeLanguageCourse preview, got show=%v prev=%+v", m.HasModal("mobility"), m.ActivePreview)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	m.OpenMobilityModal("USA")
 	m.Update(tea.KeyMsg{Type: tea.KeyLeft}) // back to section 0
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})  // minimize
-	if m.ShowMobilityModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedMobility {
-		t.Fatalf("expected MinimizedMobility in dock, got show=%v dock=%+v", m.ShowMobilityModal, m.MinimizedModals)
+	if m.HasModal("mobility") || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != tui.MinimizedMobility {
+		t.Fatalf("expected MinimizedMobility in dock, got show=%v dock=%+v", m.HasModal("mobility"), m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowMobilityModal {
+	if !m.HasModal("mobility") {
 		t.Fatal("expected ReopenMinimizedModal to reopen ShowMobilityModal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowMobilityModal {
+	if m.HasModal("mobility") {
 		t.Fatal("expected Esc to close ShowMobilityModal")
 	}
 
@@ -5106,14 +5106,14 @@ func TestV0140WorldMobilityPriceUIAndVisasModal(t *testing.T) {
 	for _, r := range "vienna" {
 		m.Update(keyRune(r))
 	}
-	if m.ShowMobilityModal || m.GlobalSearchQuery != "vienna" {
-		t.Fatalf("expected plain 'v' in Global Search to append to query, got showMob=%v q=%q", m.ShowMobilityModal, m.GlobalSearchQuery)
+	if m.HasModal("mobility") || m.GlobalSearchQuery != "vienna" {
+		t.Fatalf("expected plain 'v' in Global Search to append to query, got showMob=%v q=%q", m.HasModal("mobility"), m.GlobalSearchQuery)
 	}
 	assertFrameGeometry(t, "v0140_global_search_vienna", m.View(), 120, 36)
 	m.Update(tea.KeyMsg{Type: tea.KeyCtrlV})
-	if m.ShowGlobalSearch || !m.ShowMobilityModal || m.MobilityTargetISO != "AUT" {
+	if m.HasModal("global_search") || !m.HasModal("mobility") || m.MobilityTargetISO != "AUT" {
 		t.Fatalf("expected Ctrl+V on Vienna to hand off to ShowMobilityModal(AUT), got search=%v mob=%v iso=%q",
-			m.ShowGlobalSearch, m.ShowMobilityModal, m.MobilityTargetISO)
+			m.HasModal("global_search"), m.HasModal("mobility"), m.MobilityTargetISO)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
@@ -5141,8 +5141,8 @@ func TestV0140WorldMobilityPriceUIAndVisasModal(t *testing.T) {
 		m.Update(keyRune(r))
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ShowActionsHub || !m.ShowMobilityModal {
-		t.Fatalf("expected Actions Hub visas search + Enter to open ShowMobilityModal, got hub=%v mob=%v", m.ShowActionsHub, m.ShowMobilityModal)
+	if m.HasModal("actions_hub") || !m.HasModal("mobility") {
+		t.Fatalf("expected Actions Hub visas search + Enter to open ShowMobilityModal, got hub=%v mob=%v", m.HasModal("actions_hub"), m.HasModal("mobility"))
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
@@ -5244,7 +5244,7 @@ func TestV0141StudyAbroadWHVAndFamilyToggleUI(t *testing.T) {
 	}
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 
 	// 1. Education modal Study Abroad destination cycling + Step 4 confirm payload propagation.
 	m.OpenEducationModal()
@@ -5459,7 +5459,7 @@ func TestV0142MNCTransferAndDigitalNomadUI(t *testing.T) {
 	_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pc)
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.ActiveTab = tui.TabWorld
 
 	// Select Berlin MNC hub in World Tab.
@@ -5586,8 +5586,8 @@ func TestV0143ConscriptionCallupAndStatusUI(t *testing.T) {
 	}
 
 	m := tui.NewModel(eng, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
-	m.ShowInterrupt = true
+	m.CloseModal("launch_fork")
+	m.OpenModal("interrupt")
 
 	for _, lang := range []string{"en", "ru"} {
 		m.Lang = lang
@@ -5619,7 +5619,7 @@ func TestV0143ConscriptionCallupAndStatusUI(t *testing.T) {
 	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawServe}); err != nil {
 		t.Fatalf("resolve serve_active: %v", err)
 	}
-	m.ShowInterrupt = false
+	m.CloseModal("interrupt")
 	for _, lang := range []string{"en", "ru"} {
 		m.Lang = lang
 		m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})

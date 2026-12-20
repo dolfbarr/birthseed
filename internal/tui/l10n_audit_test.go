@@ -117,54 +117,54 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			open func()
 			quit func()
 		}{
-			{"SettingsModal", func() { m.OpenSettingsModal() }, func() { m.ShowSettings = false }},
-			{"JobSearchModal", func() { m.OpenJobSearchModal() }, func() { m.ShowJobSearchModal = false }},
-			{"IdentityModal", func() { m.OpenIdentityModal() }, func() { m.ShowIdentityModal = false }},
-			{"FamilyPlanModal", func() { m.OpenFamilyPlanModal() }, func() { m.ShowFamilyPlanModal = false }},
-			{"ContraceptionModal", func() { m.OpenContraceptionModal() }, func() { m.ShowContraceptionModal = false }},
-			{"EstateModal", func() { m.OpenEstateModal() }, func() { m.ShowEstateModal = false }},
-			{"MobilityModal", func() { m.OpenMobilityModal("USA") }, func() { m.ShowMobilityModal = false }},
-			{"WeddingModal", func() { m.OpenWeddingModal(0) }, func() { m.ShowWeddingModal = false }},
-			{"TravelModal", func() { m.OpenTravelModal("") }, func() { m.ShowTravelModal = false }},
-			{"FamilyTreeModal", func() { m.OpenFamilyTreeModal(false) }, func() { m.ShowFamilyTreeModal = false }},
-			{"BucketListModal", func() { m.OpenBucketListModal(false) }, func() { m.ShowBucketListModal = false }},
-			{"EducationModal", func() { m.OpenEducationModal() }, func() { m.ShowEducationModal = false }},
-			{"CredentialsModal", func() { m.OpenCredentialsModal() }, func() { m.ShowCredentialsModal = false }},
-			{"PlansModal", func() { m.OpenPlansModal() }, func() { m.ShowPlansModal = false }},
-			{"DatingModal", func() { m.OpenDatingModal() }, func() { m.ShowDatingModal = false }},
-			{"FinanceModal", func() { m.OpenFinanceModal() }, func() { m.ShowFinanceModal = false }},
-			{"DisputeModal", func() { m.OpenDisputeModal() }, func() { m.ShowDisputeModal = false }},
-			{"SocialCirclesModal", func() { m.OpenSocialCirclesModal() }, func() { m.ShowSocialCirclesModal = false }},
-			{"MortgageModal", func() { m.OpenMortgageModal() }, func() { m.ShowMortgageModal = false }},
-			{"HousingModal", func() { m.OpenHousingModal() }, func() { m.ShowHousingModal = false }},
-			{"CreditModal", func() { m.OpenCreditModal() }, func() { m.ShowCreditModal = false }},
-			{"GlobalSearchModal", func() { m.OpenGlobalSearch() }, func() { m.ShowGlobalSearch = false }},
-			{"LifeReviewModal", func() { m.OpenLifeReview() }, func() { m.ShowLifeReview = false }},
-			{"MemoirReaderModal", func() { m.OpenMemoirReader() }, func() { m.ShowMemoirReader = false }},
+			{"SettingsModal", func() { m.OpenSettingsModal() }, func() { m.CloseModal("settings") }},
+			{"JobSearchModal", func() { m.OpenJobSearchModal() }, func() { m.CloseModal("job_search") }},
+			{"IdentityModal", func() { m.OpenIdentityModal() }, func() { m.CloseModal("identity") }},
+			{"FamilyPlanModal", func() { m.OpenFamilyPlanModal() }, func() { m.CloseModal("family_plan") }},
+			{"ContraceptionModal", func() { m.OpenContraceptionModal() }, func() { m.CloseModal("contraception") }},
+			{"EstateModal", func() { m.OpenEstateModal() }, func() { m.CloseModal("estate") }},
+			{"MobilityModal", func() { m.OpenMobilityModal("USA") }, func() { m.CloseModal("mobility") }},
+			{"WeddingModal", func() { m.OpenWeddingModal(0) }, func() { m.CloseModal("wedding") }},
+			{"TravelModal", func() { m.OpenTravelModal("") }, func() { m.CloseModal("travel") }},
+			{"FamilyTreeModal", func() { m.OpenFamilyTreeModal(false) }, func() { m.CloseModal("family_tree") }},
+			{"BucketListModal", func() { m.OpenBucketListModal(false) }, func() { m.CloseModal("bucket_list") }},
+			{"EducationModal", func() { m.OpenEducationModal() }, func() { m.CloseModal("education") }},
+			{"CredentialsModal", func() { m.OpenCredentialsModal() }, func() { m.CloseModal("credentials") }},
+			{"PlansModal", func() { m.OpenPlansModal() }, func() { m.CloseModal("plans") }},
+			{"DatingModal", func() { m.OpenDatingModal() }, func() { m.CloseModal("dating") }},
+			{"FinanceModal", func() { m.OpenFinanceModal() }, func() { m.CloseModal("finance") }},
+			{"DisputeModal", func() { m.OpenDisputeModal() }, func() { m.CloseModal("dispute") }},
+			{"SocialCirclesModal", func() { m.OpenSocialCirclesModal() }, func() { m.CloseModal("social_circles") }},
+			{"MortgageModal", func() { m.OpenMortgageModal() }, func() { m.CloseModal("mortgage") }},
+			{"HousingModal", func() { m.OpenHousingModal() }, func() { m.CloseModal("housing") }},
+			{"CreditModal", func() { m.OpenCreditModal() }, func() { m.CloseModal("credit") }},
+			{"GlobalSearchModal", func() { m.OpenGlobalSearch() }, func() { m.CloseModal("global_search") }},
+			{"LifeReviewModal", func() { m.OpenLifeReview() }, func() { m.CloseModal("life_review") }},
+			{"MemoirReaderModal", func() { m.OpenMemoirReader() }, func() { m.CloseModal("memoir") }},
 			{"Desk/BookMode", func() { m.ActiveTab = TabDesk; m.ShowBookMode = true }, func() { m.ShowBookMode = false }},
-			{"JournalGraph", func() { m.OpenJournalGraph() }, func() { m.ShowJournalGraph = false }},
-			{"AutopilotModal", func() { m.OpenAutopilotModal() }, func() { m.ShowAutopilotModal = false }},
-			{"RetirementModal", func() { m.OpenRetirementModal() }, func() { m.ShowRetirementModal = false }},
-			{"CrimeModal", func() { m.CrimeTab = 0; m.OpenCrimeModal() }, func() { m.ShowCrimeModal = false }},
-			{"CrimeModal/Syndicate", func() { m.CrimeTab = 1; m.OpenCrimeModal() }, func() { m.ShowCrimeModal = false; m.CrimeTab = 0 }},
-			{"CrimeModal/CivilCourt", func() { m.OpenCivilCourtModal() }, func() { m.ShowCrimeModal = false; m.CrimeTab = 0 }},
-			{"CivicModal/Ladder", func() { m.CivicTab = 0; m.OpenCivicModal() }, func() { m.ShowCivicModal = false }},
-			{"CivicModal/Policy", func() { m.CivicTab = 1; m.OpenCivicModal() }, func() { m.ShowCivicModal = false; m.CivicTab = 0 }},
-			{"AutoInvestModal", func() { m.OpenAutoInvestModal() }, func() { m.ShowAutoInvestModal = false }},
+			{"JournalGraph", func() { m.OpenJournalGraph() }, func() { m.CloseModal("journal_graph") }},
+			{"AutopilotModal", func() { m.OpenAutopilotModal() }, func() { m.CloseModal("autopilot") }},
+			{"RetirementModal", func() { m.OpenRetirementModal() }, func() { m.CloseModal("retirement") }},
+			{"CrimeModal", func() { m.CrimeTab = 0; m.OpenCrimeModal() }, func() { m.CloseModal("crime") }},
+			{"CrimeModal/Syndicate", func() { m.CrimeTab = 1; m.OpenCrimeModal() }, func() { m.CloseModal("crime"); m.CrimeTab = 0 }},
+			{"CrimeModal/CivilCourt", func() { m.OpenCivilCourtModal() }, func() { m.CloseModal("crime"); m.CrimeTab = 0 }},
+			{"CivicModal/Ladder", func() { m.CivicTab = 0; m.OpenCivicModal() }, func() { m.CloseModal("civic") }},
+			{"CivicModal/Policy", func() { m.CivicTab = 1; m.OpenCivicModal() }, func() { m.CloseModal("civic"); m.CivicTab = 0 }},
+			{"AutoInvestModal", func() { m.OpenAutoInvestModal() }, func() { m.CloseModal("autoinvest") }},
 			{"LiquidationModal", func() {
 				var targetID kernel.EntityID
 				if mk := m.cachedMarkets(); len(mk.Equities) > 0 {
 					targetID = mk.Equities[0].MarketID
 				}
 				m.OpenLiquidationModal(targetID)
-			}, func() { m.ShowLiquidationModal = false }},
-			{"LifestyleModal", func() { m.OpenLifestyleModal() }, func() { m.ShowLifestyleModal = false }},
-			{"StatusModal/All", func() { m.OpenStatusModal(0) }, func() { m.ShowStatusModal = false }},
-			{"StatusModal/Health", func() { m.OpenStatusModal(1) }, func() { m.ShowStatusModal = false }},
-			{"StatusModal/Stress", func() { m.OpenStatusModal(2) }, func() { m.ShowStatusModal = false }},
-			{"StatusModal/BW", func() { m.OpenStatusModal(3) }, func() { m.ShowStatusModal = false }},
-			{"StatusModal/Eff", func() { m.OpenStatusModal(4) }, func() { m.ShowStatusModal = false }},
-			{"TimelineDiffModal", func() { m.OpenTimelineDiff() }, func() { m.ShowDiff = false }},
+			}, func() { m.CloseModal("liquidation") }},
+			{"LifestyleModal", func() { m.OpenLifestyleModal() }, func() { m.CloseModal("lifestyle") }},
+			{"StatusModal/All", func() { m.OpenStatusModal(0) }, func() { m.CloseModal("status_inspector") }},
+			{"StatusModal/Health", func() { m.OpenStatusModal(1) }, func() { m.CloseModal("status_inspector") }},
+			{"StatusModal/Stress", func() { m.OpenStatusModal(2) }, func() { m.CloseModal("status_inspector") }},
+			{"StatusModal/BW", func() { m.OpenStatusModal(3) }, func() { m.CloseModal("status_inspector") }},
+			{"StatusModal/Eff", func() { m.OpenStatusModal(4) }, func() { m.CloseModal("status_inspector") }},
+			{"TimelineDiffModal", func() { m.OpenTimelineDiff() }, func() { m.CloseModal("diff") }},
 		}
 
 		// Desktop tabs, Inspector Drawer, LaunchFork, HelpModal, ActionsHub & ALL 28+ Modals at BOTH 120x36 & 80x24
@@ -193,17 +193,17 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			}
 
 			// Launch Fork screen (Random & Custom)
-			m.ShowLaunchFork = true
+			m.OpenModal("launch_fork")
 			m.LaunchMode = modern.LaunchModeRandomBirth
 			checkFrame(lang, "LaunchFork.Random/"+tag, m.View(), vp)
 			m.LaunchMode = modern.LaunchModeCustomBirth
 			checkFrame(lang, "LaunchFork.Custom/"+tag, m.View(), vp)
-			m.ShowLaunchFork = false
+			m.CloseModal("launch_fork")
 
 			// Help Modal
-			m.ShowHelp = true
+			m.OpenModal("help")
 			checkFrame(lang, "HelpModal/"+tag, m.View(), vp)
-			m.ShowHelp = false
+			m.CloseModal("help")
 
 			// Actions Hub across every category
 			m.OpenActionsHub()
@@ -212,7 +212,7 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 				m.HubCategoryIdx = ci
 				checkFrame(lang, fmt.Sprintf("ActionsHub.cat%d/%s", ci, tag), m.View(), vp)
 			}
-			m.ShowActionsHub = false
+			m.CloseModal("actions_hub")
 
 			for _, op := range openers {
 				op.open()

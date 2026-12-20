@@ -157,7 +157,7 @@ func TestV103HUDLine2PillsBWRepAndClickableDrawer(t *testing.T) {
 			Width:             sp.w,
 			Height:            sp.h,
 		})
-		m.ShowLaunchFork = false
+		m.CloseModal("launch_fork")
 		frame := m.RenderFrame()
 		label := fmt.Sprintf("hud-%s-%dx%d-ascii=%v", sp.lang, sp.w, sp.h, sp.ascii)
 		assertV103Frame(t, label, frame, sp.w, sp.h, sp.ascii)
@@ -175,20 +175,20 @@ func TestV103HUDLine2PillsBWRepAndClickableDrawer(t *testing.T) {
 
 	// Click HUD Line 2 Health & Load segments to open [W] Vital Status Inspector on matching tab.
 	m := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	frame := m.RenderFrame()
-	if m.ShowStatusModal {
+	if m.HasModal("status_inspector") {
 		t.Fatal("expected ShowStatusModal=false initially")
 	}
 	clickPlainSubstring(t, m, frame, 1, "Health")
-	if !m.ShowStatusModal || m.StatusModalTab != 1 {
-		t.Fatalf("expected clicking HUD Health segment to open StatusModal tab 1, got show=%v tab=%d", m.ShowStatusModal, m.StatusModalTab)
+	if !m.HasModal("status_inspector") || m.StatusModalTab != 1 {
+		t.Fatalf("expected clicking HUD Health segment to open StatusModal tab 1, got show=%v tab=%d", m.HasModal("status_inspector"), m.StatusModalTab)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	frame = m.RenderFrame()
 	clickPlainSubstring(t, m, frame, 1, "Load")
-	if !m.ShowStatusModal || m.StatusModalTab != 3 {
-		t.Fatalf("expected clicking HUD Load segment to open StatusModal tab 3, got show=%v tab=%d", m.ShowStatusModal, m.StatusModalTab)
+	if !m.HasModal("status_inspector") || m.StatusModalTab != 3 {
+		t.Fatalf("expected clicking HUD Load segment to open StatusModal tab 3, got show=%v tab=%d", m.HasModal("status_inspector"), m.StatusModalTab)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 }
@@ -200,7 +200,7 @@ func TestV103FooterAndToastParity(t *testing.T) {
 	for _, lang := range []string{"en", "ru"} {
 		for _, vp := range [][2]int{{120, 36}, {100, 30}, {80, 24}} {
 			m := NewModel(eng, Options{Lang: lang, ForceColorUnicode: true, Width: vp[0], Height: vp[1]})
-			m.ShowLaunchFork = false
+			m.CloseModal("launch_fork")
 			toastMsg := "Auto-invested €420"
 			if lang == "ru" {
 				toastMsg = "Автоинвест €420"
@@ -232,7 +232,7 @@ func TestV103DeskThreePaneRailsAndDrawer(t *testing.T) {
 	eng := buildV103PopulatedEngine(t, 10303)
 	for _, lang := range []string{"en", "ru"} {
 		m := NewModel(eng, Options{Lang: lang, ForceColorUnicode: true, Width: 120, Height: 36})
-		m.ShowLaunchFork = false
+		m.CloseModal("launch_fork")
 		frame := m.RenderFrame()
 		assertV103Frame(t, "desk-closed-"+lang, frame, 120, 36, false)
 		plain := ansi.Strip(frame)
@@ -263,7 +263,7 @@ func TestV103DeskThreePaneRailsAndDrawer(t *testing.T) {
 	}
 
 	mSmall := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, Width: 80, Height: 24})
-	mSmall.ShowLaunchFork = false
+	mSmall.CloseModal("launch_fork")
 	smallFrame := mSmall.RenderFrame()
 	assertV103Frame(t, "desk-80x24", smallFrame, 80, 24, false)
 }
@@ -276,7 +276,7 @@ func TestV103MarketsCashflowSocialAndWorld(t *testing.T) {
 	// 1. Pro Markets pinned Selected Asset 3-line footer (EN & RU zero leak).
 	for _, lang := range []string{"en", "ru"} {
 		m := NewModel(eng, Options{Lang: lang, ForceColorUnicode: true, ProMarketsMode: true, Width: 120, Height: 36})
-		m.ShowLaunchFork = false
+		m.CloseModal("launch_fork")
 		m.ActiveTab = TabMarkets
 		frame := m.RenderFrame()
 		assertV103Frame(t, "pro-markets-"+lang, frame, 120, 36, false)
@@ -303,7 +303,7 @@ func TestV103MarketsCashflowSocialAndWorld(t *testing.T) {
 
 	// 2. Cashflow compact Y1 >= 13 hitbox & Light polarity render.
 	mCF := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, ColorPolarity: string(PolarityLight), Width: 80, Height: 24})
-	mCF.ShowLaunchFork = false
+	mCF.CloseModal("launch_fork")
 	mCF.ActiveTab = TabCashflow
 	cfFrame := mCF.RenderFrame()
 	assertV103Frame(t, "cashflow-light-80x24", cfFrame, 80, 24, false)
@@ -324,7 +324,7 @@ func TestV103MarketsCashflowSocialAndWorld(t *testing.T) {
 	for _, lang := range []string{"en", "ru"} {
 		soc := eng.QuerySocial(lang)
 		mSoc := NewModel(eng, Options{Lang: lang, ForceColorUnicode: true, Width: 120, Height: 36})
-		mSoc.ShowLaunchFork = false
+		mSoc.CloseModal("launch_fork")
 		mSoc.ActiveTab = TabSocial
 		mSoc.SocialCursor = len(soc.Contacts) + len(soc.Peers)
 		socFrame := mSoc.RenderFrame()
@@ -339,7 +339,7 @@ func TestV103MarketsCashflowSocialAndWorld(t *testing.T) {
 		}
 
 		mWorld := NewModel(eng, Options{Lang: lang, ForceColorUnicode: true, Width: 120, Height: 36})
-		mWorld.ShowLaunchFork = false
+		mWorld.CloseModal("launch_fork")
 		mWorld.ActiveTab = TabWorld
 		if w := eng.QueryWorld(lang); len(w.Cities) > 1 {
 			mWorld.CityCursor = 1
@@ -364,7 +364,7 @@ func TestV103ModalsLaunchAndEndScreen(t *testing.T) {
 
 	// 1. ActionsHub dedicated ┃ Block Reason strip with footer hints intact.
 	mHub := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, Width: 80, Height: 24})
-	mHub.ShowLaunchFork = false
+	mHub.CloseModal("launch_fork")
 	mHub.OpenActionsHub()
 	mHub.HubNotice = "Action blocked due to insufficient liquid cash reserve"
 	hubFrame := mHub.RenderFrame()
@@ -385,7 +385,7 @@ func TestV103ModalsLaunchAndEndScreen(t *testing.T) {
 
 	// 2. ActionPreview 5-zone layout: timed badge, outcomes, and non-destructive Toast.
 	mPrev := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	mPrev.ShowLaunchFork = false
+	mPrev.CloseModal("launch_fork")
 	jobs := eng.QueryCharacter("en").Careers
 	if len(jobs) > 0 {
 		raw, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: jobs[0].DefID})
@@ -457,8 +457,8 @@ func TestV103ModalsLaunchAndEndScreen(t *testing.T) {
 			Width:             spec.w,
 			Height:            spec.h,
 		})
-		mEnd.ShowLaunchFork = false
-		mEnd.ShowEndScreen = true
+		mEnd.CloseModal("launch_fork")
+		mEnd.OpenModal("end_screen")
 		ef := mEnd.RenderFrame()
 		label := fmt.Sprintf("end-%s-%dx%d-ascii=%v", spec.lang, spec.w, spec.h, spec.ascii)
 		assertV103Frame(t, label, ef, spec.w, spec.h, spec.ascii)

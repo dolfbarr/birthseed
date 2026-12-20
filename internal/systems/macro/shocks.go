@@ -71,11 +71,11 @@ func stepMacroRegime(ctx *kernel.TickContext) error {
 		stab := cEnt.BaseStats[StatStability]
 		realRate := rate - cpi
 
-		heat := clamp(mr.HousingHeatByCty[cid], -1.0, 1.0)
+		heat := kernel.Clamp(mr.HousingHeatByCty[cid], -1.0, 1.0)
 		if realRate < 0.0 && gdp > cc.PotentialGDP {
-			heat = clamp(heat+0.035, -1.0, 1.0)
+			heat = kernel.Clamp(heat+0.035, -1.0, 1.0)
 		} else if realRate > 0.03 {
-			heat = clamp(heat-0.04, -1.0, 1.0)
+			heat = kernel.Clamp(heat-0.04, -1.0, 1.0)
 		} else {
 			heat *= 0.96
 		}
@@ -242,7 +242,7 @@ func ApplySovereignHaircut(ctx *kernel.TickContext, countryEnt *kernel.Entity, c
 		return nil
 	}
 	ws := ctx.State
-	frac := clamp(haircutFrac, 0.20, 0.45)
+	frac := kernel.Clamp(haircutFrac, 0.20, 0.45)
 	if moratoriumMonths <= 0 {
 		moratoriumMonths = 12
 	}

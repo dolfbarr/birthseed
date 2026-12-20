@@ -86,8 +86,8 @@ func CheckCapitalVisibilityV0102(ctx *kernel.TickContext, ent *kernel.Entity, pc
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.TreasuryID, cc.Currency, cc.Currency, feeLocal, 1_000_000_000, "household:tax_retainer_audit"); err != nil {
 			return
 		}
-		pc.ComplianceRisk = clamp(pc.ComplianceRisk-10.0, 0, 100)
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.0, 0, 100)
+		pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk-10.0, 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+1.0, 0, 100)
 		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.tax_retainer_resolved", map[string]kernel.ParamValue{
 			"Fee": kernel.MoneyValParam(feeLocal, cc.Currency),
 		}), nil)
@@ -103,12 +103,12 @@ func CheckCapitalVisibilityV0102(ctx *kernel.TickContext, ent *kernel.Entity, pc
 				paidFee = feeLocal
 			} else {
 				// Asset-rich cash-poor actor cannot pay in cash: escalate compliance risk instead of skipping audit.
-				pc.ComplianceRisk = clamp(pc.ComplianceRisk+8.0, 0, 100)
+				pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+8.0, 0, 100)
 			}
 		}
 		feeLocal = paidFee
 		shock := modern.StressEventShockWithEarned(8.0, pc.Innate, pc.CongenitalTraits, pc.EarnedTraits, pc.CrisisAdaptation)
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+shock, 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+shock, 0, 100)
 		cause := kernel.NewTextRef("modern.cause.wealth_visibility", nil)
 		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.tax_audit", map[string]kernel.ParamValue{
 			"Currency": kernel.StrParam(string(cc.Currency)),

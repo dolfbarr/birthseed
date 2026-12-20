@@ -109,8 +109,8 @@ func tickSyndicateProfile(
 		if hasSyn && fc.HasGM && fc.IsSyndicateFront {
 			hazGM := modern.ComputeFrontGMLeakHazard(true, true, syn.BossTrust)
 			if hazGM > 0 && kernel.SplitRNG(ws.Seed, fmt.Sprintf("front_gm_leak_%d", fid), ent.ID, ws.Clock.Tick).Float64() < hazGM {
-				syn.Investigation.WiretapEvidence = clamp(syn.Investigation.WiretapEvidence+15.0, 0, 100)
-				pc.ComplianceRisk = clamp(pc.ComplianceRisk+10.0, 0, 100)
+				syn.Investigation.WiretapEvidence = kernel.Clamp(syn.Investigation.WiretapEvidence+15.0, 0, 100)
+				pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+10.0, 0, 100)
 				pcChanged = true
 				synChanged = true
 				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.front_gm_leak", map[string]kernel.ParamValue{
@@ -146,8 +146,8 @@ func tickSyndicateProfile(
 			synChanged = true
 		} else if syn.Investigation.PredicateCount >= 3 {
 			if kernel.SplitRNG(ws.Seed, "syndicate_cold_tail", ent.ID, ws.Clock.Tick).Float64() < modern.AnnualToTickHazard(0.10, 12) {
-				syn.Investigation.WiretapEvidence = clamp(syn.Investigation.WiretapEvidence+8.0, 0, 100)
-				pc.ComplianceRisk = clamp(pc.ComplianceRisk+6.0, 0, 100)
+				syn.Investigation.WiretapEvidence = kernel.Clamp(syn.Investigation.WiretapEvidence+8.0, 0, 100)
+				pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+6.0, 0, 100)
 				pcChanged = true
 				synChanged = true
 			}
@@ -183,9 +183,9 @@ func tickSyndicateProfile(
 			if kernel.SplitRNG(ws.Seed, fmt.Sprintf("bribe_sting_%d_%s", i, b.Role), ent.ID, ws.Clock.Tick).Float64() < stingP {
 				synChanged = true
 				pcChanged = true
-				syn.Investigation.WiretapEvidence = clamp(syn.Investigation.WiretapEvidence+25.0, 0, 100)
+				syn.Investigation.WiretapEvidence = kernel.Clamp(syn.Investigation.WiretapEvidence+25.0, 0, 100)
 				syn.Investigation.PredicateCount += 2
-				pc.ComplianceRisk = clamp(pc.ComplianceRisk+15.0, 0, 100)
+				pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+15.0, 0, 100)
 				removeCorruptOfficialEdge(ws, ent.ID, b.OfficialID, b.Role)
 				roleRef := kernel.NewTextRef("modern.bribe."+b.Role, nil)
 				chronKey := "modern.chron.bribe_stung"
@@ -298,14 +298,14 @@ func tickSyndicateProfile(
 			if hasPoliceBribe {
 				heatDelta *= 0.65
 			}
-			pc.IllicitHeat = clamp(pc.IllicitHeat+heatDelta, 0, 100)
-			pc.UnderworldRep = clamp(pc.UnderworldRep+1.0, 0, 100)
+			pc.IllicitHeat = kernel.Clamp(pc.IllicitHeat+heatDelta, 0, 100)
+			pc.UnderworldRep = kernel.Clamp(pc.UnderworldRep+1.0, 0, 100)
 			if rDef.CompliancePerMonth > 0 {
 				cDelta := rDef.CompliancePerMonth
 				if hasCivicBribe {
 					cDelta *= 0.55
 				}
-				pc.ComplianceRisk = clamp(pc.ComplianceRisk+cDelta, 0, 100)
+				pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+cDelta, 0, 100)
 			}
 
 			wtDelta := rDef.WiretapPerMonth * wgMult
@@ -315,7 +315,7 @@ func tickSyndicateProfile(
 			if hasPoliceBribe && r.RacketID == modern.RacketProtectionExtortion {
 				wtDelta *= 0.65
 			}
-			syn.Investigation.WiretapEvidence = clamp(syn.Investigation.WiretapEvidence+wtDelta, 0, 100)
+			syn.Investigation.WiretapEvidence = kernel.Clamp(syn.Investigation.WiretapEvidence+wtDelta, 0, 100)
 			pcChanged = true
 			synChanged = true
 		}
@@ -329,7 +329,7 @@ func tickSyndicateProfile(
 			wageLocal = kernel.Amount(math.Round(350_000 * fx))
 		}
 		if syn.Investigation.WiretapEvidence >= 45 {
-			syn.CrewLoyalty = clamp(syn.CrewLoyalty-2.0, 0, 100)
+			syn.CrewLoyalty = kernel.Clamp(syn.CrewLoyalty-2.0, 0, 100)
 			synChanged = true
 		}
 		for i := range syn.Crew {
@@ -338,7 +338,7 @@ func tickSyndicateProfile(
 				continue
 			}
 			if cm.IsInformant && !cm.SuspectedRat {
-				syn.Investigation.WiretapEvidence = clamp(syn.Investigation.WiretapEvidence+6.0, 0, 100)
+				syn.Investigation.WiretapEvidence = kernel.Clamp(syn.Investigation.WiretapEvidence+6.0, 0, 100)
 				syn.Investigation.InformantTestifying = true
 				synChanged = true
 			}
@@ -388,11 +388,11 @@ func tickSyndicateProfile(
 			}
 			if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, tribute, depth, "crime:syndicate_tribute"); err != nil {
 				syn.MissedTributeStreak++
-				syn.BossTrust = clamp(syn.BossTrust-12.0, 0, 100)
+				syn.BossTrust = kernel.Clamp(syn.BossTrust-12.0, 0, 100)
 				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.tribute_missed", nil), nil)
 			} else {
 				syn.MissedTributeStreak = 0
-				syn.BossTrust = clamp(syn.BossTrust+1.5, 0, 100)
+				syn.BossTrust = kernel.Clamp(syn.BossTrust+1.5, 0, 100)
 			}
 			synChanged = true
 		}
@@ -407,10 +407,10 @@ func tickSyndicateProfile(
 
 	// Wiretap heat escalation vs paused decay & CaseStage sync.
 	if activeSettled > 0 && pc.IllicitHeat >= 65 {
-		syn.Investigation.WiretapEvidence = clamp(syn.Investigation.WiretapEvidence+2.0*modern.WiretapGrowthMult(effRoLNow), 0, 100)
+		syn.Investigation.WiretapEvidence = kernel.Clamp(syn.Investigation.WiretapEvidence+2.0*modern.WiretapGrowthMult(effRoLNow), 0, 100)
 		synChanged = true
 	} else if activeSettled == 0 && syn.Investigation.WiretapEvidence > 0 {
-		syn.Investigation.WiretapEvidence = clamp(syn.Investigation.WiretapEvidence-2.0, 0, 100)
+		syn.Investigation.WiretapEvidence = kernel.Clamp(syn.Investigation.WiretapEvidence-2.0, 0, 100)
 		synChanged = true
 	}
 	nextStage := modern.CaseStageForEvidence(syn.Investigation.WiretapEvidence, syn.Investigation.PredicateCount, syn.Investigation.LegacyTailUntilTick > ws.Clock.Tick)

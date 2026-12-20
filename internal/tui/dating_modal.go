@@ -8,7 +8,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 )
@@ -18,23 +17,23 @@ const datingModalRowCount = 12
 // OpenDatingModal opens the Online Dating Profile & Filters modal synced with the actor's persisted config.
 func (m *Model) OpenDatingModal() {
 	m.pauseForModal()
-	m.ShowDatingModal = true
+	m.openModal("dating")
 	m.DatingModalNotice = ""
 	m.DatingModalCursor = 0
-	if m.Engine == nil {
+	if m.client() == nil {
 		return
 	}
-	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
-	soc := m.Engine.QuerySocial(m.Lang)
+	hud := m.client().QueryHUD(m.Lang, m.ActiveTimelineID)
+	soc := m.client().QuerySocial(m.Lang)
 	dv := soc.DatingProfile
 
 	m.DatingEditPlatform = dv.PlatformStyle
 	if m.DatingEditPlatform == "" {
-		m.DatingEditPlatform = modern.DatingPlatformSerious
+		m.DatingEditPlatform = sim.DatingPlatformSerious
 	}
 	m.DatingEditIntent = dv.Intent
 	if m.DatingEditIntent == "" {
-		m.DatingEditIntent = modern.DatingIntentLongTerm
+		m.DatingEditIntent = sim.DatingIntentLongTerm
 	}
 	m.DatingEditMinAge = dv.MinAge
 	if m.DatingEditMinAge < 18 {
@@ -46,11 +45,11 @@ func (m *Model) OpenDatingModal() {
 	}
 	m.DatingEditRadius = dv.SearchRadius
 	if m.DatingEditRadius == "" {
-		m.DatingEditRadius = modern.DatingRadiusLocal
+		m.DatingEditRadius = sim.DatingRadiusLocal
 	}
 	m.DatingEditBio = dv.BioPresentation
 	if m.DatingEditBio == "" {
-		m.DatingEditBio = modern.DatingBioAuthentic
+		m.DatingEditBio = sim.DatingBioAuthentic
 	}
 	m.DatingFilterHobby = dv.FilterSharedHobby
 	m.DatingFilterEdu = dv.FilterEducation
@@ -58,22 +57,22 @@ func (m *Model) OpenDatingModal() {
 }
 
 func cycleDatingPlatform(cur string, dir int) string {
-	opts := []string{modern.DatingPlatformSerious, modern.DatingPlatformCasual}
+	opts := []string{sim.DatingPlatformSerious, sim.DatingPlatformCasual}
 	return cycleStringOption(opts, cur, dir)
 }
 
 func cycleDatingIntent(cur string, dir int) string {
-	opts := []string{modern.DatingIntentCasual, modern.DatingIntentLongTerm, modern.DatingIntentMarriage}
+	opts := []string{sim.DatingIntentCasual, sim.DatingIntentLongTerm, sim.DatingIntentMarriage}
 	return cycleStringOption(opts, cur, dir)
 }
 
 func cycleDatingRadius(cur string, dir int) string {
-	opts := []string{modern.DatingRadiusLocal, modern.DatingRadiusCrossBorder}
+	opts := []string{sim.DatingRadiusLocal, sim.DatingRadiusCrossBorder}
 	return cycleStringOption(opts, cur, dir)
 }
 
 func cycleDatingBio(cur string, dir int) string {
-	opts := []string{modern.DatingBioAuthentic, modern.DatingBioPolished, modern.DatingBioExaggerated}
+	opts := []string{sim.DatingBioAuthentic, sim.DatingBioPolished, sim.DatingBioExaggerated}
 	return cycleStringOption(opts, cur, dir)
 }
 
@@ -98,14 +97,14 @@ func cycleStringOption(opts []string, cur string, dir int) string {
 func (m *Model) dispatchDatingProfileCmd(payload sim.ManageDatingProfilePayload) (tea.Model, tea.Cmd) {
 	raw, _ := sim.MarshalPayload(payload)
 	env := kernel.CommandEnvelope{Type: sim.CmdManageDatingProfile, Payload: raw}
-	m.ShowDatingModal = false
+	m.popModal("dating")
 	m.DatingModalNotice = ""
 	return m, m.queuePreview(env)
 }
 
 func (m *Model) handleDatingModalKey(key string) (tea.Model, tea.Cmd) {
 	ru := m.Lang == "ru"
-	soc := m.Engine.QuerySocial(m.Lang)
+	soc := m.client().QuerySocial(m.Lang)
 	dv := soc.DatingProfile
 
 	switch key {
@@ -113,7 +112,7 @@ func (m *Model) handleDatingModalKey(key string) (tea.Model, tea.Cmd) {
 		m.MinimizeActiveModal()
 		return m, nil
 	case "esc":
-		m.ShowDatingModal = false
+		m.popModal("dating")
 		m.DatingModalNotice = ""
 		return m, m.maybeResumeAutoPlay()
 	case "up":
@@ -271,7 +270,7 @@ func (m *Model) RenderDatingModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 96
-	soc := m.Engine.QuerySocial(m.Lang)
+	soc := m.client().QuerySocial(m.Lang)
 	dv := soc.DatingProfile
 	m.DatingModalCursor = clampInt(m.DatingModalCursor, 0, datingModalRowCount-1)
 
@@ -312,13 +311,13 @@ func (m *Model) RenderDatingModal(width, height int) string {
 	statusTxt := pickLang(ru, "Inactive", "Выключена")
 	statusSt := m.Theme.Muted
 	if dv.Active {
-		statusTxt = fmt.Sprintf(pickLang(ru, "Active · %d BW/mo", "Активна · %d BW/мес."), maxInt(dv.BandwidthCost, modern.DatingProfileBWCost))
+		statusTxt = fmt.Sprintf(pickLang(ru, "Active · %d BW/mo", "Активна · %d BW/мес."), maxInt(dv.BandwidthCost, sim.DatingProfileBWCost))
 		statusSt = m.Theme.Positive
 	} else if dv.PausedForExclusive {
 		statusTxt = pickLang(ru, "Paused (Exclusive)", "Пауза (в паре)")
 		statusSt = m.Theme.Warning
 	}
-	queueTxt := fmt.Sprintf("%s: %d/%d", pickLang(ru, "Queue", "Очередь"), dv.ActiveMatchCount, maxInt(dv.MaxMatchCount, modern.MaxDatingQueue))
+	queueTxt := fmt.Sprintf("%s: %d/%d", pickLang(ru, "Queue", "Очередь"), dv.ActiveMatchCount, maxInt(dv.MaxMatchCount, sim.MaxDatingQueue))
 	if dv.BoostFeeText != "" {
 		queueTxt += fmt.Sprintf(" · %s: %s", pickLang(ru, "Boost", "Буст"), dv.BoostFeeText)
 	}
@@ -348,7 +347,7 @@ func (m *Model) RenderDatingModal(width, height int) string {
 	activeVal := pickLang(ru, "OFF", "ВЫКЛ")
 	activeSt := m.Theme.Muted
 	if dv.Active {
-		activeVal = fmt.Sprintf("%s (-%d BW)", pickLang(ru, "ON", "ВКЛ"), maxInt(dv.BandwidthCost, modern.DatingProfileBWCost))
+		activeVal = fmt.Sprintf("%s (-%d BW)", pickLang(ru, "ON", "ВКЛ"), maxInt(dv.BandwidthCost, sim.DatingProfileBWCost))
 		activeSt = m.Theme.Positive
 	}
 	boostVal := pickLang(ru, "OFF", "ВЫКЛ")
@@ -410,7 +409,7 @@ func (m *Model) RenderDatingModal(width, height int) string {
 	hintTxt := pickLang(ru,
 		"Authentic bio builds steady trust; Exaggerated bio boosts matches (+25%) but carries a First-Date Backfire Trust penalty.",
 		"Честная анкета строит стабильное доверие; приукрашенная даёт +25% откликов, но грозит штрафом при встрече.")
-	if m.DatingEditBio == modern.DatingBioExaggerated {
+	if m.DatingEditBio == sim.DatingBioExaggerated {
 		hintTxt = pickLang(ru,
 			"Warning: Exaggerated bio speeds initial replies (+25%) but inflicts a steep Trust penalty on first date.",
 			"Внимание: приукрашенная анкета ускоряет отклики (+25%), но бьёт по доверию на первом свидании.")
@@ -418,7 +417,7 @@ func (m *Model) RenderDatingModal(width, height int) string {
 		hintTxt = dv.BlockReason
 	}
 	hintLines := WrapStyledLines(hintTxt, innerW, m.Theme.Muted)
-	if !dv.Eligible && dv.BlockReason != "" || m.DatingEditBio == modern.DatingBioExaggerated {
+	if !dv.Eligible && dv.BlockReason != "" || m.DatingEditBio == sim.DatingBioExaggerated {
 		hintLines = WrapStyledLines(hintTxt, innerW, m.Theme.Warning)
 	}
 	if compact && len(hintLines) > 2 {

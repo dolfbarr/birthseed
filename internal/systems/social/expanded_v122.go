@@ -288,7 +288,7 @@ func (s *System) tickPolyJealousyAndCommonLaw(ctx *kernel.TickContext, actor *ke
 			if comfort > 0 && comfort < 50 {
 				gain *= 1.4
 			}
-			rel.Meta[modern.MetaStrain] = clampVal(rel.Meta[modern.MetaStrain]+gain, 0, 100)
+			rel.Meta[modern.MetaStrain] = kernel.Clamp(rel.Meta[modern.MetaStrain]+gain, 0, 100)
 			if rel.Meta[modern.MetaStrain] >= 45 && len(ws.PendingInterrupts) == 0 && ws.StoryletCooldowns[modern.StoryletPolyJealousyCheckin] <= ws.Clock.Tick {
 				ws.StoryletCooldowns[modern.StoryletPolyJealousyCheckin] = ws.Clock.Tick + 12
 				ws.EnqueueInterrupt(kernel.PendingInterrupt{
@@ -543,8 +543,8 @@ func (s *System) deliverNewbornV122(
 	complication := kernel.SplitRNG(ws.Seed, "delivery_complication_v132", gEnt.ID, ws.Clock.Tick).Float64() <
 		modern.DeliveryComplicationProb(gPC.AgeYears, count >= 2, prepTier)
 	if complication {
-		gEnt.BaseStats["core:stat:health"] = clampVal(gEnt.BaseStats["core:stat:health"]-8, 0, 100)
-		gEnt.BaseStats[statStress] = clampVal(gEnt.BaseStats[statStress]+10, 0, 100)
+		gEnt.BaseStats["core:stat:health"] = kernel.Clamp(gEnt.BaseStats["core:stat:health"]-8, 0, 100)
+		gEnt.BaseStats[statStress] = kernel.Clamp(gEnt.BaseStats[statStress]+10, 0, 100)
 		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.delivery_complication", nil), nil)
 	}
 

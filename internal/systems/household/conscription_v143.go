@@ -59,14 +59,14 @@ func ProcessConscriptionTick(
 		}
 
 		// 2. Monthly physical fitness, health, and harshness-calibrated stress drifts.
-		baseStress := clamp(0.6*math.Max(activePol.HarshnessMult, 0.6), 0.4, 1.8)
+		baseStress := kernel.Clamp(0.6*math.Max(activePol.HarshnessMult, 0.6), 0.4, 1.8)
 		switch pc.Conscription.Status {
 		case modern.ConscriptionStatusActive:
 			if pc.Conscription.WeekendOnlyActive {
 				baseStress *= 0.35
 			} else {
 				if curHP := ent.BaseStats[statHealth]; curHP < 95 {
-					ent.BaseStats[statHealth] = clamp(curHP+0.5, 0, 95)
+					ent.BaseStats[statHealth] = kernel.Clamp(curHP+0.5, 0, 95)
 				}
 				pc.Conscription.FitnessAccum += 0.4
 				for pc.Conscription.FitnessAccum >= 2.5 && pc.Conscription.FitnessGained < 2 {
@@ -80,9 +80,9 @@ func ProcessConscriptionTick(
 					}
 				}
 			}
-			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+baseStress, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+baseStress, 0, 100)
 		case modern.ConscriptionStatusCivilian:
-			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+baseStress*0.4, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+baseStress*0.4, 0, 100)
 		default:
 		}
 
@@ -100,7 +100,7 @@ func ProcessConscriptionTick(
 					ent.Tags = make(map[string]bool)
 				}
 				ent.Tags[modern.TagVeteranService] = true
-				ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]+4.0, -100, 100)
+				ent.BaseStats["core:stat:reputation"] = kernel.Clamp(ent.BaseStats["core:stat:reputation"]+4.0, -100, 100)
 			}
 			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.conscription_completed", map[string]kernel.ParamValue{
 				"Country": kernel.EntityParam(sID),

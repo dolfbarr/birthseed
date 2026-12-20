@@ -217,7 +217,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
 			_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw})
 		}
-		m.ShowInterrupt = false
+		m.CloseModal("interrupt")
 		m.ActiveOppID = ""
 	}
 	drainInterrupts()
@@ -365,17 +365,17 @@ func CaptureAllShots() ([]shotSpec, error) {
 			{ID: "ignore_push_on", Label: kernel.NewTextRef("modern.story.burnout.choice_push", nil)},
 		},
 	})
-	m.ShowInterrupt = false
+	m.CloseModal("interrupt")
 	shots = append(shots, shotSpec{
 		Name: "05_interrupt_locked_desk_en_120x36", Title: "birthseed — 05 Interrupt Locked Desk [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
-	m.ShowInterrupt = true
+	m.OpenModal("interrupt")
 	shots = append(shots, shotSpec{
 		Name: "05_interrupt_modal_en_120x36", Title: "birthseed — 05 Interrupt Modal [en 120x36]",
 		Lang: "en", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
-	m.ShowInterrupt = false
+	m.CloseModal("interrupt")
 	eng.State.PendingInterrupts = nil
 
 	// 6. World Macro & Branching Timelines (fork-1 active, en + ru).
@@ -433,7 +433,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
 			_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw})
 		}
-		m.ShowInterrupt = false
+		m.CloseModal("interrupt")
 		m.ActiveOppID = ""
 		m.AdvanceTurn()
 	}
@@ -453,11 +453,11 @@ func CaptureAllShots() ([]shotSpec, error) {
 			raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
 			_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw})
 		}
-		m.ShowInterrupt = false
+		m.CloseModal("interrupt")
 		m.ActiveOppID = ""
 		m.AdvanceTurn()
 	}
-	m.ShowInterrupt = false
+	m.CloseModal("interrupt")
 	m.ActiveOppID = ""
 	m.SwitchNextTimeline() // back to fork-1 (t=24) vs parent main (t=21) -> Common-Tick aligns at t=21!
 	m.OpenTimelineDiff()
@@ -471,11 +471,11 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Name: "07_timeline_diff_ru_120x36", Title: "birthseed — 07 Timeline Diff [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
-	m.ShowDiff = false
+	m.CloseModal("diff")
 	m.StatusMsg = ""
 
 	// 8. Tab 4 Business + Docked [i] Inspect Drawer (en + ru at 120x36).
-	m.ShowInterrupt = false
+	m.CloseModal("interrupt")
 	m.ActiveOppID = ""
 	m.ActiveTab = tui.TabBusiness
 	m.ShowDrawer = true
@@ -565,7 +565,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Name: "12b_actions_hub_compact_ru_80x24", Title: "birthseed — 12b Actions Hub Compact [ru 80x24]",
 		Lang: "ru", Width: 80, Height: 24, Frame: m.RenderFrame(),
 	})
-	m.ShowActionsHub = false
+	m.CloseModal("actions_hub")
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
 	// 13. World Cities Search & Promotion overlay (en + ru at 120x36).
@@ -584,10 +584,10 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Name: "13_global_search_ru_120x36", Title: "birthseed — 13 World Cities Search [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
-	m.ShowGlobalSearch = false
+	m.CloseModal("global_search")
 
 	// 17. Dedicated My Stuff & Shop Tab (en + ru at 120x36) showing Homes & Real Estate live Mortgage quote, clean Shop catalog, and active Plans strip.
-	m.ShowInterrupt = false
+	m.CloseModal("interrupt")
 	m.ActiveOppID = ""
 	rawHP, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "health_plan_plus"})
 	_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawHP})
@@ -643,11 +643,11 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Name: "15_journal_graph_ru_120x36", Title: "birthseed — 15 Journal Progress Graph [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
-	m.ShowJournalGraph = false
+	m.CloseModal("journal_graph")
 
 	// 16. Automatic End-of-Life & Dynastic Succession Screen (en + ru at 120x36).
 	m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID).Alive = false
-	m.ShowEndScreen = true
+	m.OpenModal("end_screen")
 	m.Lang = "en"
 	shots = append(shots, shotSpec{
 		Name: "16_end_succession_en_120x36", Title: "birthseed — 16 End of Life & Succession [en 120x36]",
@@ -658,7 +658,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Name: "16_end_succession_ru_120x36", Title: "birthseed — 16 End of Life & Succession [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: m.RenderFrame(),
 	})
-	m.ShowEndScreen = false
+	m.CloseModal("end_screen")
 
 	// 17. Education Enrollment Modal Step 1 with strict degree-tier progression locking (Age-18 USA HS grad, en + ru at 120x36).
 	engHS, err := sim.NewPlayableModernEngine(2026, kernel.CadenceMonthly, sim.LaunchOptions{
@@ -753,7 +753,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		DisplayCurrency:   "eur",
 		MeasurementUnits:  "metric",
 	})
-	mV10.ShowLaunchFork = false
+	mV10.CloseModal("launch_fork")
 
 	// 20. [F2] Persistent Settings Modal (en + ru 120x36).
 	mV10.OpenSettingsModal()
@@ -767,7 +767,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Name: "20_settings_ru_120x36", Title: "birthseed — 20 Settings Modal [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
-	mV10.ShowSettings = false
+	mV10.CloseModal("settings")
 
 	// 21. On-Demand Home Mortgage Modal (en + ru 120x36).
 	mV10.OpenMortgageModal()
@@ -812,7 +812,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Name: "23_job_search_modal_ru_120x36", Title: "birthseed — 23 Job Search Modal [ru 120x36]",
 		Lang: "ru", Width: 120, Height: 36, Frame: mV10.RenderFrame(),
 	})
-	mV10.ShowJobSearchModal = false
+	mV10.CloseModal("job_search")
 
 	// 24. Styled Native TUI Life Dossier (RTM #52, en + ru 120x36 + en 80x24).
 	mV10.OpenLifeReview()
@@ -832,7 +832,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Name: "24b_native_dossier_en_80x24", Title: "birthseed — 24b Native TUI Life Dossier [en 80x24]",
 		Lang: "en", Width: 80, Height: 24, Frame: mV10.RenderFrame(),
 	})
-	mV10.ShowLifeReview = false
+	mV10.CloseModal("life_review")
 	mV10.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
 	// 25. Auto-Hide Empty Opportunities on [1] Life + Enrolled Faculty/Spec + Full Nerd Reputation HUD (en + ru 120x36).
@@ -864,7 +864,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		return nil, err
 	}
 	mEduTiers := tui.NewModel(engEdu, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
-	mEduTiers.ShowLaunchFork = false
+	mEduTiers.CloseModal("launch_fork")
 	mEduTiers.OpenEducationModal()
 	_, _ = mEduTiers.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	_, _ = mEduTiers.Update(tea.KeyMsg{Type: tea.KeyEnter})
@@ -931,7 +931,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 	}
 
 	mAuto := tui.NewModel(engAuto, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
-	mAuto.ShowLaunchFork = false
+	mAuto.CloseModal("launch_fork")
 	mAuto.OpenAutopilotModal()
 	shots = append(shots, shotSpec{
 		Name: "28_v0103_autopilot_modal_en_120x36", Title: "birthseed — 28 Autopilot Temperament & Guardrails [en 120x36]",
@@ -943,7 +943,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: mAuto.RenderFrame(),
 	})
 
-	mAuto.ShowAutopilotModal = false
+	mAuto.CloseModal("autopilot")
 	mAuto.ActiveTab = tui.TabDesk
 	mAuto.Lang = "en"
 	shots = append(shots, shotSpec{
@@ -984,7 +984,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 	_, _ = engShopV105.Apply(kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawLicV105})
 
 	mShopV105 := tui.NewModel(engShopV105, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
-	mShopV105.ShowLaunchFork = false
+	mShopV105.CloseModal("launch_fork")
 	mShopV105.OpenCredentialsModal()
 	shots = append(shots, shotSpec{
 		Name: "30_v0105_credentials_modal_en_120x36", Title: "birthseed — 30 Licenses & Certs Modal [en 120x36]",
@@ -1001,7 +1001,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Name: "30b_v0105_credentials_en_80x24", Title: "birthseed — 30b Licenses & Certs Modal [en 80x24]",
 		Lang: "en", Width: 80, Height: 24, Frame: mShopV105.RenderFrame(),
 	})
-	mShopV105.ShowCredentialsModal = false
+	mShopV105.CloseModal("credentials")
 	mShopV105.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	mShopV105.OpenPlansModal()
 	shots = append(shots, shotSpec{
@@ -1045,7 +1045,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 	}
 
 	mHealth := tui.NewModel(engHealth, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
-	mHealth.ShowLaunchFork = false
+	mHealth.CloseModal("launch_fork")
 	mHealth.ActiveTab = tui.TabDesk
 	mHealth.ShowDrawer = true
 	mHealth.Lang = "en"
@@ -1096,7 +1096,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			{ID: "endure", Label: kernel.NewTextRef("modern.story.health_acute_severe.choice_endure", nil)},
 		},
 	})
-	mHealth.ShowInterrupt = true
+	mHealth.OpenModal("interrupt")
 	mHealth.Lang = "en"
 	shots = append(shots, shotSpec{
 		Name: "33_v0110_health_interrupt_en_120x36", Title: "birthseed — 33 Severe Acute Health Decision [en 120x36]",
@@ -1151,8 +1151,8 @@ func CaptureAllShots() ([]shotSpec, error) {
 	})
 
 	mHab := tui.NewModel(engHab, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
-	mHab.ShowLaunchFork = false
-	mHab.ShowInterrupt = true
+	mHab.CloseModal("launch_fork")
+	mHab.OpenModal("interrupt")
 	mHab.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shots = append(shots, shotSpec{
 		Name: "34_v0111_craving_modal_en_120x36", Title: "birthseed — 34 Craving Temptation Odds Modal [en 120x36]",
@@ -1165,7 +1165,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 	})
 
 	wsHab.PendingInterrupts = nil
-	mHab.ShowInterrupt = false
+	mHab.CloseModal("interrupt")
 	mHab.ActiveTab = tui.TabDesk
 	mHab.ShowDrawer = true
 	mHab.Lang = "en"
@@ -1246,7 +1246,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 	}
 
 	mHob := tui.NewModel(engHob, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
-	mHob.ShowLaunchFork = false
+	mHob.CloseModal("launch_fork")
 	mHob.ActiveTab = tui.TabDesk
 	mHob.ShowDrawer = true
 	mHob.PaneScroll = map[string]int{"inspect_drawer": 15}
@@ -1399,7 +1399,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 	_, _ = engRom.Apply(kernel.CommandEnvelope{Type: sim.CmdManageDatingProfile, Payload: cfgRomRaw})
 
 	mRom := tui.NewModel(engRom, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
-	mRom.ShowLaunchFork = false
+	mRom.CloseModal("launch_fork")
 	mRom.ActiveTab = tui.TabSocial
 	socRom := engRom.QuerySocial("en")
 	for i, c := range socRom.Contacts {
@@ -1433,7 +1433,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 	})
 
 	// 40-41. v0.12.1 Active Dispute & Reconciliation Modal [R] & Household Finance 4-Scheme Modal [U] (en + ru 120x36).
-	mRom.ShowDatingModal = false
+	mRom.CloseModal("dating")
 	relSpID := addRomNPC("Markus Weber", "Маркус Вебер", "German", "Немец", kernel.RelSpouse, modern.StageMarried, modern.OriginWorkplace, true, 68, 72)
 	_ = wsRom.Ledger.Mint(wsRom.Clock.Tick, relSpID, "eur", 15_000_000, "shot:spouse")
 	if edges := wsRom.Graph.FindBetween(actorRom.ID, relSpID, kernel.RelSpouse); len(edges) > 0 {
@@ -1464,7 +1464,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 
-	mRom.ShowDisputeModal = false
+	mRom.CloseModal("dispute")
 	mRom.OpenFinanceModal()
 	mRom.FinanceModalCursor = 3
 	mRom.FinanceEditMode = modern.FinanceModePartnerSupported
@@ -1481,7 +1481,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 	})
 
 	// 42-43. v0.12.2 Expanded Relationships (Poly/Affair/Expecting badges) & Contraception Modal [K] (en + ru 120x36).
-	mRom.ShowFinanceModal = false
+	mRom.CloseModal("finance")
 	actorRom.BaseStats["core:stat:stress"] = 22
 	if apc, ok, _ := kernel.GetComponent[modern.PersonComponent](actorRom, engRom.Components, modern.CompPerson); ok {
 		apc.ContraceptionStance = modern.ContraceptionLARC
@@ -1534,7 +1534,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 	})
 
 	// 44-45. v0.13.0 Social Circles Modal [O] & People Networking / VIP Pins / Labeled Finances [en + ru 120x36].
-	mRom.ShowContraceptionModal = false
+	mRom.CloseModal("contraception")
 	invShotID := addRomNPC("Elena Kuznetsova", "Елена Кузнецова", "American", "Американка", kernel.RelInvestor, modern.StageAcquaintance, modern.OriginWorkplace, true, 78, 0)
 	if invEdges := wsRom.Graph.FindBetween(actorRom.ID, invShotID, kernel.RelInvestor); len(invEdges) > 0 {
 		if invRel := wsRom.Graph.Get(invEdges[0]); invRel != nil {
@@ -1568,7 +1568,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		Lang: "ru", Width: 120, Height: 36, Frame: mRom.RenderFrame(),
 	})
 
-	mRom.ShowSocialCirclesModal = false
+	mRom.CloseModal("social_circles")
 	mRom.ActiveTab = tui.TabSocial
 	mRom.ShowDrawer = true
 	for i, c := range engRom.QuerySocial("en").Contacts {
@@ -1644,7 +1644,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 
 		mID := tui.NewModel(engID, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
-		mID.ShowLaunchFork = false
+		mID.CloseModal("launch_fork")
 		mID.OpenIdentityModal()
 		mID.IdentityModalCursor = 4 // highlight Church Tax opt-out in DEU Berlin
 		mID.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
@@ -1659,7 +1659,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 
 		// Shot 47: Move actor & partner to ITA (Civil Union CU host) and show People + Inspect Drawer!
-		mID.ShowIdentityModal = false
+		mID.CloseModal("identity")
 		pcID.ResidenceCountryID = cITA.ID
 		pcID.ResidenceCityID = cityRM.ID
 		_ = kernel.SetComponent(actorID, engID.Components, modern.CompPerson, pcID)
@@ -1729,7 +1729,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 
 		mFP := tui.NewModel(engFP, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
-		mFP.ShowLaunchFork = false
+		mFP.CloseModal("launch_fork")
 		mFP.ActiveTab = tui.TabSocial
 		mFP.OpenFamilyPlanModal()
 		mFP.FamilyPlanModalCursor = 1 // Highlight Prenatal Care upgrade
@@ -1746,7 +1746,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 
 		// Shot 49: Active Parental Leave + Adoption Waitlist on Desk & Inspect Drawer.
-		mFP.ShowFamilyPlanModal = false
+		mFP.CloseModal("family_plan")
 		pcFP.PregnancyMonthsLeft = 0
 		pcFP.ParentalLeaveUntilTick = wsFP.Clock.Tick + 6
 		pcFP.ParentalLeavePayRatio = 0.80
@@ -1818,7 +1818,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		_, _ = engEst.Apply(kernel.CommandEnvelope{Type: sim.CmdManageTermLife, Payload: rawTL})
 
 		mEst := tui.NewModel(engEst, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
-		mEst.ShowLaunchFork = false
+		mEst.CloseModal("launch_fork")
 		mEst.ActiveTab = tui.TabSocial
 		mEst.OpenEstateModal()
 		mEst.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
@@ -1833,11 +1833,11 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 
 		// Shot 51: End-of-Life screen with Minor Heir [Trust <18] & 2% Formal Will Probate.
-		mEst.ShowEstateModal = false
+		mEst.CloseModal("estate")
 		actorEst.Alive = false
 		pcEst.DeathCauseKey = modern.DeathCauseCardiovascular
 		_ = kernel.SetComponent(actorEst, engEst.Components, modern.CompPerson, pcEst)
-		mEst.ShowEndScreen = true
+		mEst.OpenModal("end_screen")
 		mEst.EndHeirCursor = 0
 		mEst.Lang = "en"
 		mEst.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
@@ -1867,7 +1867,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		_ = kernel.SetComponent(actMob, engMob.Components, modern.CompPerson, pcMob)
 
 		mMob := tui.NewModel(engMob, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
-		mMob.ShowLaunchFork = false
+		mMob.CloseModal("launch_fork")
 		mMob.ActiveTab = tui.TabWorld
 		for i, ci := range engMob.QueryWorld("en").Cities {
 			if ci.CountryISO3 == "USA" {
@@ -1977,7 +1977,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		ws141.Graph.Add(kernel.Relation{From: act141.ID, To: childEnt.ID, Kind: kernel.RelChild, Strength: 95})
 
 		m141 := tui.NewModel(engV141, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
-		m141.ShowLaunchFork = false
+		m141.CloseModal("launch_fork")
 
 		// Shot 55: Education Modal with Study Abroad picker switched to USA (Step 3 University & Tuition).
 		m141.OpenEducationModal()
@@ -2006,7 +2006,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Name: "55_v0141_study_abroad_modal_ru_120x36", Title: "birthseed — 55 Обучение за рубежом и стоимость [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m141.RenderFrame(),
 		})
-		m141.ShowEducationModal = false
+		m141.CloseModal("education")
 
 		// Shot 56: Preview Modal with Accompanying Family [F] toggle (+35% move cost) for cross-border Relocation.
 		modern.UpsertVisaRecord(&pc141, modern.VisaRecord{
@@ -2108,7 +2108,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		_ = kernel.SetComponent(act142, engV142.Components, modern.CompPerson, pc142)
 
 		m142 := tui.NewModel(engV142, tui.Options{Lang: "en", ForceColorUnicode: true, NerdFonts: false, Width: 120, Height: 36})
-		m142.ShowLaunchFork = false
+		m142.CloseModal("launch_fork")
 		m142.ActiveTab = tui.TabWorld
 
 		world142 := engV142.QueryWorld("en")
@@ -2204,8 +2204,8 @@ func CaptureAllShots() ([]shotSpec, error) {
 
 		if callupID != "" {
 			m143 := tui.NewModel(eng143, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
-			m143.ShowLaunchFork = false
-			m143.ShowInterrupt = true
+			m143.CloseModal("launch_fork")
+			m143.OpenModal("interrupt")
 			m143.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 			shots = append(shots, shotSpec{
 				Name: "61_v0143_conscription_callup_en_120x36", Title: "birthseed — 61 Compulsory Military Call-Up Notice & Deferment/Buyout [en 120x36]",
@@ -2219,7 +2219,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 
 			rawServe, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: callupID, ChoiceID: "serve_active"})
 			_, _ = eng143.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: rawServe})
-			m143.ShowInterrupt = false
+			m143.CloseModal("interrupt")
 			m143.Lang = "en"
 			m143.ActiveTab = tui.TabDesk
 			m143.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
@@ -2291,7 +2291,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		}
 
 		m150 := tui.NewModel(eng150, tui.Options{Lang: "en", ASCII: false, Width: 120, Height: 36})
-		m150.ShowLaunchFork = false
+		m150.CloseModal("launch_fork")
 		m150.ActiveTab = tui.TabCashflow
 		m150.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		shots = append(shots, shotSpec{
@@ -2328,7 +2328,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Name: "64_v0150_housing_modal_ru_120x36", Title: "birthseed — 64 Выбор жилья и аренды [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m150.RenderFrame(),
 		})
-		m150.ShowHousingModal = false
+		m150.CloseModal("housing")
 
 		m150.OpenCreditModal()
 		m150.Lang = "en"
@@ -2341,7 +2341,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Name: "65_v0150_credit_loans_modal_ru_120x36", Title: "birthseed — 65 Кредитный профиль, займы и кредитная линия [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m150.RenderFrame(),
 		})
-		m150.ShowCreditModal = false
+		m150.CloseModal("credit")
 
 		// 66. v0.15.1 5th Store Aisle ("Hobby & Fitness") & expanded catalog (en + ru at 120x36).
 		m150.ActiveTab = tui.TabItems
@@ -2375,7 +2375,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				{ID: "adopt_cat", Label: kernel.NewTextRef("modern.story.desire_adopt_pet.choice_cat", nil)},
 			},
 		})
-		m150.ShowInterrupt = true
+		m150.OpenModal("interrupt")
 		m150.Lang = "en"
 		shots = append(shots, shotSpec{
 			Name: "67_v0151_desire_storylet_en_120x36", Title: "birthseed — 67 Organic Desire Storylet Modal [en 120x36]",
@@ -2386,7 +2386,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Name: "67_v0151_desire_storylet_ru_120x36", Title: "birthseed — 67 Сюжетное событие желания персонажа [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m150.RenderFrame(),
 		})
-		m150.ShowInterrupt = false
+		m150.CloseModal("interrupt")
 		eng150.State.PendingInterrupts = nil
 	}
 
@@ -2454,7 +2454,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		_ = kernel.SetComponent(usEnt160, eng160.Components, modern.CompCountry, usCC160)
 
 		m160 := tui.NewModel(eng160, tui.Options{Lang: "en", ForceColorUnicode: true, ProMarketsMode: true, Width: 120, Height: 36})
-		m160.ShowLaunchFork = false
+		m160.CloseModal("launch_fork")
 		m160.BondTenorMonths = 120
 		m160.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
@@ -2593,7 +2593,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Name: "72_v0161_bankruptcy_credit_modal_ru_120x36", Title: "birthseed — 72 Кредитный профиль при личном банкротстве [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m161.RenderFrame(),
 		})
-		m161.ShowCreditModal = false
+		m161.CloseModal("credit")
 	}
 
 	// --- v0.16.2 Shots (National State Pensions & Tax-Advantaged Retirement) ---
@@ -2629,7 +2629,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Name: "73_v0162_retirement_modal_ru_120x36", Title: "birthseed — 73 Модальное окно госпенсии и пенсионных счетов [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m162.RenderFrame(),
 		})
-		m162.ShowRetirementModal = false
+		m162.CloseModal("retirement")
 	}
 
 	if eng162r, err162r := sim.NewPlayableModernEngine(16211, kernel.CadenceMonthly, sim.LaunchOptions{
@@ -2696,7 +2696,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Name: "75_v0170_crime_modal_ru_120x36", Title: "birthseed — 75 Модальное окно теневых операций и правосудия [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m170.RenderFrame(),
 		})
-		m170.ShowCrimeModal = false
+		m170.CloseModal("crime")
 
 		// 76. Dual-Odds Action Preview (Success Odds + Detection / Arrest Risk).
 		rawBurgShot, _ := sim.MarshalPayload(sim.CommitOffensePayload{OffenseID: modern.OffenseBurglary})
@@ -2733,7 +2733,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Name: "77_v0170_prison_loop_desk_ru_120x36", Title: "birthseed — 77 Исправительное учреждение и режимы срока [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m170.RenderFrame(),
 		})
-		m170.ShowCrimeModal = false
+		m170.CloseModal("crime")
 	}
 
 	// 78–80. v0.17.1 Organized Crime Syndicate Tab, RICO Indictment Modal & Post-WITSEC Relocation Desk [en + ru at 120x36].
@@ -2790,7 +2790,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Name: "78_v0171_syndicate_modal_ru_120x36", Title: "birthseed — 78 Синдикат, схемы через бизнес и подкуп властей [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m171.RenderFrame(),
 		})
-		m171.ShowCrimeModal = false
+		m171.CloseModal("crime")
 		m171.CrimeTab = 0
 
 		// 79. 4-Choice RICO Conspiracy Indictment Interrupt Modal [en + ru at 120x36].
@@ -2801,7 +2801,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		ricoIntr := modern.BuildRICOIndictmentInterrupt(ws171.Clock.Tick, ricoCase, 0.22)
 		ricoIntr.EventSeq = ws171.NextEventSeq()
 		ws171.PendingInterrupts = []kernel.PendingInterrupt{ricoIntr}
-		m171.ShowInterrupt = true
+		m171.OpenModal("interrupt")
 		m171.Lang = "en"
 		shots = append(shots, shotSpec{
 			Name: "79_v0171_rico_indictment_modal_en_120x36", Title: "birthseed — 79 Federal RICO Conspiracy Indictment Decision Modal [en 120x36]",
@@ -2889,11 +2889,11 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Lang: "ru", Width: 120, Height: 36, Frame: m172.RenderFrame(),
 		})
 
-		m172.ShowCivicModal = false
+		m172.CloseModal("civic")
 		scandalIntr := modern.BuildPoliticalScandalInterrupt(ws172.Clock.Tick, modern.CivicTrackCPRES, 0.58, "$35,000")
 		scandalIntr.EventSeq = ws172.NextEventSeq()
 		ws172.PendingInterrupts = []kernel.PendingInterrupt{scandalIntr}
-		m172.ShowInterrupt = true
+		m172.OpenModal("interrupt")
 		m172.Lang = "en"
 		shots = append(shots, shotSpec{
 			Name: "83_v0172_scandal_hearing_en_120x36", Title: "birthseed — 83 Ethics Inquiry & Political Scandal Interrupt Modal [en 120x36]",
@@ -2956,7 +2956,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		pc180.AgeYears = 82
 		pc180.DeathCauseKey = "old_age"
 		_ = kernel.SetComponent(act180, eng180.Components, modern.CompPerson, pc180)
-		m180.ShowEndScreen = true
+		m180.OpenModal("end_screen")
 		shots = append(shots, shotSpec{
 			Name: "85_v0180_rumorph_memorial_ru_120x36", Title: "birthseed — 85 Русская морфология: памятный экран [ru 120x36]",
 			Lang: "ru", Width: 120, Height: 36, Frame: m180.RenderFrame(),
@@ -3001,7 +3001,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		ws181.Clock.Tick = 744
 
 		m181 := tui.NewModel(eng181, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-		m181.ShowLaunchFork = false
+		m181.CloseModal("launch_fork")
 		m181.ActiveTab = tui.TabDesk
 		m181.ToggleBookMode()
 		shots = append(shots, shotSpec{
@@ -3073,7 +3073,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 
 		m194 := tui.NewModel(eng194, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-		m194.ShowLaunchFork = false
+		m194.CloseModal("launch_fork")
 		m194.ActiveTab = tui.TabDesk
 		for _, vp := range [][2]int{{120, 36}, {80, 24}} {
 			m194.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
@@ -3123,7 +3123,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			})
 		}
 		m194.CrimeTab = 0
-		m194.ShowCrimeModal = false
+		m194.CloseModal("crime")
 
 		// CivicModal Tab 1 scrollable pane at 80x24.
 		m194.CivicTab = 1
@@ -3137,7 +3137,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				Lang:  lang, Width: 80, Height: 24, Frame: m194.RenderFrame(),
 			})
 		}
-		m194.ShowCivicModal = false
+		m194.CloseModal("civic")
 
 		// MortgageModal 4-hitbox config bar + DTI tooltip at 80x24.
 		m194.OpenMortgageModal()
@@ -3150,7 +3150,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				Lang:  lang, Width: 80, Height: 24, Frame: m194.RenderFrame(),
 			})
 		}
-		m194.ShowMortgageModal = false
+		m194.CloseModal("mortgage")
 
 		// IdentityModal Row 7 Discreet badge & Row 9 Change Legal Name at 120x36.
 		m194.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
@@ -3164,7 +3164,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				Lang:  lang, Width: 120, Height: 36, Frame: m194.RenderFrame(),
 			})
 		}
-		m194.ShowIdentityModal = false
+		m194.CloseModal("identity")
 
 		// LifeReview Dossier scrolled to Crime, Civic & Pension sections at 120x36.
 		m194.OpenLifeReview()
@@ -3189,7 +3189,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				Lang:  lang, Width: 120, Height: 36, Frame: m194.RenderFrame(),
 			})
 		}
-		m194.ShowLifeReview = false
+		m194.CloseModal("life_review")
 	}
 
 	// 89. v0.19.5 Identity Pronoun Policy Row 10, Settings Pronoun Policy Row 13 & Clean RU/EN Book Memoir Reader (120x36 & 80x24, en/ru).
@@ -3267,7 +3267,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m195 := tui.NewModel(eng195, tui.Options{
 			Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36, PronounPolicy: "historical",
 		})
-		m195.ShowLaunchFork = false
+		m195.CloseModal("launch_fork")
 		m195.ActiveTab = tui.TabDesk
 
 		// IdentityModal Row 10 Chronicle Pronoun Policy across 120x36 & 80x24 in EN/RU.
@@ -3287,7 +3287,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})
 			}
 		}
-		m195.ShowIdentityModal = false
+		m195.CloseModal("identity")
 
 		// SettingsModal Row 13 Chronicle Pronouns across 120x36 & 80x24 in EN/RU.
 		m195.OpenSettingsModal()
@@ -3306,7 +3306,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})
 			}
 		}
-		m195.ShowSettings = false
+		m195.CloseModal("settings")
 
 		// MemoirReaderModal with relocated adult chapter + Book parity fixes across 120x36 & 80x24 in EN/RU.
 		m195.OpenMemoirReader()
@@ -3328,7 +3328,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})
 			}
 		}
-		m195.ShowMemoirReader = false
+		m195.CloseModal("memoir")
 	}
 
 	// 90. v0.20.0 — 19th Faculty (Hospitality), 23 Career Tracks filter & Pro-Hobbies Drawer (12 PNGs across EN/RU & 120x36/80x24).
@@ -3370,7 +3370,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		}
 
 		m200 := tui.NewModel(eng200, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-		m200.ShowLaunchFork = false
+		m200.CloseModal("launch_fork")
 		m200.ActiveTab = tui.TabDesk
 
 		// 90a. EducationModal scrolled to 19th faculty (Hospitality, Culinary & Tourism).
@@ -3391,7 +3391,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})
 			}
 		}
-		m200.ShowEducationModal = false
+		m200.CloseModal("education")
 
 		// 90b. JobSearchModal with Hospitality track filter active & expanded v0.20.0 vacancies.
 		m200.OpenJobSearchModal()
@@ -3409,7 +3409,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})
 			}
 		}
-		m200.ShowJobSearchModal = false
+		m200.CloseModal("job_search")
 
 		// 90c. Inspector Drawer showing Esports, Filmmaking & Streaming, and Culinary Arts hobbies.
 		m200.ShowDrawer = true
@@ -3497,7 +3497,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 
 		m201 := tui.NewModel(eng201, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-		m201.ShowLaunchFork = false
+		m201.CloseModal("launch_fork")
 		m201.ActiveTab = tui.TabBusiness
 		m201.MoneySubTab = 1
 		m201.BizArchetypeCursor = 1 // Private Practice in Launch selector
@@ -3567,7 +3567,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})
 			}
 		}
-		m201.ShowActionsHub = false
+		m201.CloseModal("actions_hub")
 	}
 
 	// 92. v0.20.2 Deep Entrepreneurship: Co-Founders, CapTable, Strategic Buyout & IPO Markets.
@@ -3658,7 +3658,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		}
 
 		m202 := tui.NewModel(eng202, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-		m202.ShowLaunchFork = false
+		m202.CloseModal("launch_fork")
 		m202.ActiveTab = tui.TabBusiness
 		m202.MoneySubTab = 1
 		m202.BizFocusLaunch = false
@@ -3708,7 +3708,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})},
 			},
 		})
-		m202.ShowInterrupt = true
+		m202.OpenModal("interrupt")
 		m202.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		for _, lang := range []string{"en", "ru"} {
 			m202.Lang = lang
@@ -3721,7 +3721,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				Frame:  m202.RenderFrame(),
 			})
 		}
-		m202.ShowInterrupt = false
+		m202.CloseModal("interrupt")
 		ws202.PendingInterrupts = nil
 
 		// 92c. 4 shots: IPO onto KindMarket + TabMarkets Pro Manual & Inspect Drawer across EN/RU and 120x36 / 80x24.
@@ -3820,7 +3820,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		_, _ = eng203.Advance(1)
 
 		m203 := tui.NewModel(eng203, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-		m203.ShowLaunchFork = false
+		m203.CloseModal("launch_fork")
 		m203.ActiveTab = tui.TabItems
 		m203.MoneySubTab = 3
 		m203.ItemAisleFilter = "ultra_luxury"
@@ -4004,7 +4004,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		clearIntr204()
 
 		m204 := tui.NewModel(eng204, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-		m204.ShowLaunchFork = false
+		m204.CloseModal("launch_fork")
 
 		// 94a. 4 shots: Global Foreign Mortgage Configurator targeting Dubai (ARE, Golden Visa RE, Joint Spouse, Fixer -25%) across EN/RU and 120x36 / 80x24.
 		m204.OpenMortgageModalForCity(0, "world:city:are_dubai", modern.PropUseVacation)
@@ -4025,7 +4025,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})
 			}
 		}
-		m204.ShowMortgageModal = false
+		m204.CloseModal("mortgage")
 
 		// 94b. 4 shots: TabItems portfolio (Golden Visa Athens villa, renovating fixer flip, 4-plex multifamily) & Inspector Drawer across EN/RU and 120x36 / 80x24.
 		m204.ActiveTab = tui.TabItems
@@ -4149,7 +4149,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		clearIntr205()
 
 		m205 := tui.NewModel(eng205, tui.Options{Lang: "en", ForceColorUnicode: true, ProMarketsMode: true, Width: 120, Height: 36})
-		m205.ShowLaunchFork = false
+		m205.CloseModal("launch_fork")
 
 		// 95a. 4 shots: Credit Modal with live SBLOC collateral, LTV meter & [S]/[W] controls across EN/RU and 120x36 / 80x24.
 		m205.OpenCreditModal()
@@ -4167,7 +4167,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})
 			}
 		}
-		m205.ShowCreditModal = false
+		m205.CloseModal("credit")
 
 		// 95b. 4 shots: Estate & Legacy Modal with charity_legacy will, Child Trust, Direct Charity, and Family Foundation rows 7-9.
 		m205.OpenEstateModal()
@@ -4186,7 +4186,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})
 			}
 		}
-		m205.ShowEstateModal = false
+		m205.CloseModal("estate")
 
 		// 95c. 4 shots: Pro Markets scrolled to Private Markets (Angel & VC LP deals + active holdings) across EN/RU and 120x36 / 80x24.
 		m205.ActiveTab = tui.TabMarkets
@@ -4267,7 +4267,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		}
 
 		m210 := tui.NewModel(eng210, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-		m210.ShowLaunchFork = false
+		m210.CloseModal("launch_fork")
 
 		// 96a. 4 shots: TabWorld World Cities + City Inspector Drawer with Schema v3 multi-hazard profile & active disaster across EN/RU and 120x36 / 80x24.
 		m210.ActiveTab = tui.TabWorld
@@ -4320,7 +4320,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				{ID: "mutual_aid", Label: kernel.NewTextRef("modern.story.disaster.choice_aid_neighbors", nil)},
 			},
 		}}
-		m210.ShowInterrupt = true
+		m210.OpenModal("interrupt")
 		m210.InterruptCursor = 0
 		for _, vp := range [][2]int{{120, 36}, {100, 30}} {
 			m210.Update(tea.WindowSizeMsg{Width: vp[0], Height: vp[1]})
@@ -4336,7 +4336,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})
 			}
 		}
-		m210.ShowInterrupt = false
+		m210.CloseModal("interrupt")
 		ws210.PendingInterrupts = nil
 
 		// 96c. 2 shots: Mobility Modal with Climate TPS Humanitarian Asylum Active banner + HUD pill across EN/RU at 120x36.
@@ -4353,7 +4353,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				Frame:  m210.RenderFrame(),
 			})
 		}
-		m210.ShowMobilityModal = false
+		m210.CloseModal("mobility")
 
 		// 96d. 2 shots: Regional QBN Storylet Modal (East Asia Lunar Lantern Reunion) across EN/RU at 120x36.
 		ws210.PendingInterrupts = []kernel.PendingInterrupt{{
@@ -4370,7 +4370,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				{ID: "watch_lanterns", Label: kernel.NewTextRef("modern.story.reg_ea_lunar_lantern_reunion.choice_lanterns", nil)},
 			},
 		}}
-		m210.ShowInterrupt = true
+		m210.OpenModal("interrupt")
 		m210.InterruptCursor = 0
 		m210.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		for _, lang := range []string{"en", "ru"} {
@@ -4384,7 +4384,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				Frame:  m210.RenderFrame(),
 			})
 		}
-		m210.ShowInterrupt = false
+		m210.CloseModal("interrupt")
 		ws210.PendingInterrupts = nil
 	}
 
@@ -4455,7 +4455,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		ws211.Graph.Add(rel211Rev)
 
 		m211 := tui.NewModel(eng211, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-		m211.ShowLaunchFork = false
+		m211.CloseModal("launch_fork")
 
 		// 97a. 4 shots: Wedding & Ceremony Planner Modal across EN/RU and 120x36 / 80x24.
 		m211.OpenWeddingModal(partner211.ID)
@@ -4477,7 +4477,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})
 			}
 		}
-		m211.ShowWeddingModal = false
+		m211.CloseModal("wedding")
 
 		// 97b. 4 shots: Global Travel & Passport Planner Modal across EN/RU and 120x36 / 80x24.
 		m211.OpenTravelModal("JPN")
@@ -4497,7 +4497,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})
 			}
 		}
-		m211.ShowTravelModal = false
+		m211.CloseModal("travel")
 
 		// 97c. 2 shots: Desk + Inspector Drawer with Therapy Pets, New Hobbies, Parent Care & Passport Stamps (EN/RU 120x36).
 		m211.ActiveTab = tui.TabDesk
@@ -4532,7 +4532,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				{ID: "milestone_party", Label: kernel.NewTextRef("modern.story.milestone_birthday.choice_party", nil)},
 			},
 		}}
-		m211.ShowInterrupt = true
+		m211.OpenModal("interrupt")
 		m211.InterruptCursor = 2
 		m211.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		for _, lang := range []string{"en", "ru"} {
@@ -4546,7 +4546,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				Frame:  m211.RenderFrame(),
 			})
 		}
-		m211.ShowInterrupt = false
+		m211.CloseModal("interrupt")
 		ws211.PendingInterrupts = nil
 	}
 
@@ -4631,7 +4631,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		}
 
 		m212 := tui.NewModel(eng212, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-		m212.ShowLaunchFork = false
+		m212.CloseModal("launch_fork")
 
 		// 98a. 4 shots: 5-Tier Family Tree Modal across EN/RU and 120x36 / 80x24.
 		m212.OpenFamilyTreeModal(false)
@@ -4669,7 +4669,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})
 			}
 		}
-		m212.ShowFamilyTreeModal = false
+		m212.CloseModal("family_tree")
 
 		// 98c. 4 shots: TabItems Heirloom Badges & Drawer Provenance across EN/RU and 120x36 / 80x24.
 		m212.ActiveTab = tui.TabItems
@@ -4745,7 +4745,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		_, _ = eng213.Apply(kernel.CommandEnvelope{Type: sim.CmdAttendTherapy})
 
 		m213 := tui.NewModel(eng213, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-		m213.ShowLaunchFork = false
+		m213.CloseModal("launch_fork")
 
 		// 99a. 4 shots: Lifetime Bucket List Modal across EN/RU and 120x36 / 80x24.
 		m213.OpenBucketListModal(false)
@@ -4764,7 +4764,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})
 			}
 		}
-		m213.ShowBucketListModal = false
+		m213.CloseModal("bucket_list")
 
 		// 99b. 4 shots: Civil Litigation Docket Tab (CrimeModal Tab 2) across EN/RU and 120x36 / 80x24.
 		m213.CivilRetainCounsel = true
@@ -4784,7 +4784,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 				})
 			}
 		}
-		m213.ShowCrimeModal = false
+		m213.CloseModal("crime")
 
 		// 99c. 4 shots: Granular Mental Health + Psych Rx + Isolation + Bucket Summary in Inspect Drawer across EN/RU and 120x36 / 80x24.
 		m213.ActiveTab = tui.TabDesk
@@ -4959,7 +4959,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		ws214.Chronicle = filteredChron
 
 		m214 := tui.NewModel(eng214, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 100, Height: 30})
-		m214.ShowLaunchFork = false
+		m214.CloseModal("launch_fork")
 		m214.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 
 		add100x30 := func(suffix, title string) {
@@ -4986,7 +4986,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m214.OpenActionsHub()
 		m214.HubCategoryIdx = 0
 		add100x30("b_v0214_actions_hub", "v0.21.4 Actions Hub")
-		m214.ShowActionsHub = false
+		m214.CloseModal("actions_hub")
 
 		// 100c: Markets (2 shots).
 		m214.ActiveTab = tui.TabMarkets
@@ -5000,31 +5000,31 @@ func CaptureAllShots() ([]shotSpec, error) {
 			m214.BookChapterIdx = len(bk214.Chapters) - 1
 		}
 		add100x30("d_v0214_book_memoir", "v0.21.4 Memoir Reader")
-		m214.ShowMemoirReader = false
+		m214.CloseModal("memoir")
 
 		// 100e: 5-Tier Family Tree Modal (2 shots).
 		m214.OpenFamilyTreeModal(false)
 		m214.FamilyTreeTab = 0
 		m214.FamilyTreeCursor = 2
 		add100x30("e_v0214_family_tree", "v0.21.4 Family Tree")
-		m214.ShowFamilyTreeModal = false
+		m214.CloseModal("family_tree")
 
 		// 100f: Bucket List Modal (2 shots).
 		m214.OpenBucketListModal(false)
 		m214.BucketListCursor = 1
 		add100x30("f_v0214_bucket_list", "v0.21.4 Bucket List")
-		m214.ShowBucketListModal = false
+		m214.CloseModal("bucket_list")
 
 		// 100g: Civil Litigation Docket Modal (2 shots).
 		m214.CivilRetainCounsel = true
 		m214.OpenCivilCourtModal()
 		m214.CrimeCursor = 1
 		add100x30("g_v0214_civil_court", "v0.21.4 Civil Court")
-		m214.ShowCrimeModal = false
+		m214.CloseModal("crime")
 
 		// 101a-101d: v1.0.3 Stitch Design System 120x36 Showcase Shots (Desk+Drawer Dark/Light/Okabe-Ito & Pro Markets Footer).
 		m103Dark := tui.NewModel(eng214, tui.Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-		m103Dark.ShowLaunchFork = false
+		m103Dark.CloseModal("launch_fork")
 		m103Dark.ShowDrawer = true
 		m103Dark.ActiveTab = tui.TabDesk
 		m103Dark.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
@@ -5040,7 +5040,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m103Light := tui.NewModel(eng214, tui.Options{
 			Lang: "en", ForceColorUnicode: true, ColorPolarity: string(tui.PolarityLight), Width: 120, Height: 36,
 		})
-		m103Light.ShowLaunchFork = false
+		m103Light.CloseModal("launch_fork")
 		m103Light.ShowDrawer = true
 		m103Light.ActiveTab = tui.TabDesk
 		m103Light.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
@@ -5057,7 +5057,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m103CB := tui.NewModel(eng214, tui.Options{
 			Lang: "en", ForceColorUnicode: true, ColorMode: string(tui.ColorModeOkabeIto), Width: 120, Height: 36,
 		})
-		m103CB.ShowLaunchFork = false
+		m103CB.CloseModal("launch_fork")
 		m103CB.ShowDrawer = true
 		m103CB.ActiveTab = tui.TabDesk
 		m103CB.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
@@ -5071,7 +5071,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		})
 
 		m103Mkt := tui.NewModel(eng214, tui.Options{Lang: "en", ForceColorUnicode: true, ProMarketsMode: true, Width: 120, Height: 36})
-		m103Mkt.ShowLaunchFork = false
+		m103Mkt.CloseModal("launch_fork")
 		m103Mkt.ActiveTab = tui.TabMarkets
 		m103Mkt.MarketCursor = 0
 		m103Mkt.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
@@ -5088,10 +5088,10 @@ func CaptureAllShots() ([]shotSpec, error) {
 		act214.Alive = false
 		pc214.DeathCauseKey = modern.DeathCauseCardiovascular
 		_ = kernel.SetComponent(act214, eng214.Components, modern.CompPerson, pc214)
-		m214.ShowEndScreen = true
+		m214.OpenModal("end_screen")
 		m214.EndHeirCursor = 0
 		add100x30("h_v0214_end_screen", "v0.21.4 End Screen")
-		m214.ShowEndScreen = false
+		m214.CloseModal("end_screen")
 	}
 
 	// 101e: 2-Column 186-Country Launch Explorer (RU 120x36).
@@ -5120,7 +5120,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 		m103H := tui.NewModel(eng103Hub, tui.Options{
 			Lang: "en", ForceColorUnicode: true, Width: 80, Height: 24,
 		})
-		m103H.ShowLaunchFork = false
+		m103H.CloseModal("launch_fork")
 		m103H.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 		m103H.OpenActionsHub()
 		m103H.HubNotice = "Insufficient liquid cash or prerequisite credential for selected action"
@@ -5194,7 +5194,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 
 		// 102a: Vital & Status Causality Inspector ([W]) EN & RU (120x36).
 		m104 := tui.NewModel(eng104, tui.Options{Lang: "en", ForceColorUnicode: true, ProMarketsMode: true, Width: 120, Height: 36})
-		m104.ShowLaunchFork = false
+		m104.CloseModal("launch_fork")
 		m104.LastDelta = tui.TurnDelta{HasData: true, HealthDiff: -2.0, StressDiff: 5.5, NetWorthDiff: 120_000}
 		m104.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 		m104.OpenStatusModal(0)
@@ -5216,7 +5216,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Height: 36,
 			Frame:  m104.RenderFrame(),
 		})
-		m104.ShowStatusModal = false
+		m104.CloseModal("status_inspector")
 
 		// 102b: Portfolio Liquidation [S] (EN) & Auto-Invest Config [A] (RU).
 		m104.Lang = "en"
@@ -5230,7 +5230,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Height: 36,
 			Frame:  m104.RenderFrame(),
 		})
-		m104.ShowLiquidationModal = false
+		m104.CloseModal("liquidation")
 
 		m104.Lang = "ru"
 		m104.OpenAutoInvestModal()
@@ -5242,7 +5242,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Height: 36,
 			Frame:  m104.RenderFrame(),
 		})
-		m104.ShowAutoInvestModal = false
+		m104.CloseModal("autoinvest")
 
 		// 102c: Direct 5-Tier Lifestyle Modal (EN).
 		m104.Lang = "en"
@@ -5257,7 +5257,7 @@ func CaptureAllShots() ([]shotSpec, error) {
 			Height: 36,
 			Frame:  m104.RenderFrame(),
 		})
-		m104.ShowLifestyleModal = false
+		m104.CloseModal("lifestyle")
 
 		// 102d: Memorial Cause of Death + Inspector Drawer (RU).
 		m104.Lang = "ru"
