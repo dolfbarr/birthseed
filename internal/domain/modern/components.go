@@ -28,8 +28,10 @@ const (
 	CompMacroRegime  = "modern:macro_regime"
 	CompSyndicate    = "modern:syndicate"
 	CompFamilyOffice = "modern:family_office"
+	CompSecrets      = "modern:secrets"
 
 	MacroRegimePoolDefID = "modern:pool:macro_regime"
+	SecretsPoolDefID     = "modern:pool:secrets" //nolint:gosec // canonical entity DefID, not a credential
 )
 
 // Political coalition regimes driving elections, tax policy, and capital controls.
@@ -1763,6 +1765,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompMacroRegime, func() error { return kernel.RegisterComponent[MacroRegimeComponent](reg, CompMacroRegime, 1, nil) }},
 		{CompSyndicate, func() error { return kernel.RegisterComponent[SyndicateProfileComponent](reg, CompSyndicate, 1, nil) }},
 		{CompFamilyOffice, func() error { return kernel.RegisterComponent[FamilyOfficeComponent](reg, CompFamilyOffice, 1, nil) }},
+		{CompSecrets, func() error { return kernel.RegisterComponent[SecretsStoreComponent](reg, CompSecrets, 1, nil) }},
 	}
 	for _, r := range registrations {
 		if err := r.fn(); err != nil {

@@ -93,6 +93,11 @@ type storyletEvalCtx struct {
 	sectorID                 string
 	publications             int
 	hasCivicOffice           bool
+	hasOwnSecret             bool
+	ownSecretKinds           map[string]bool
+	maxOwnSecretSeverity     float64
+	holdsLeverage            bool
+	hasActiveNDA             bool
 	syndicateRank            int
 	activeHobbies            map[string]float64
 	acquiredMobilityImpaired bool
@@ -466,6 +471,29 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 	if syn, okSyn, _ := kernel.GetComponent[modern.SyndicateProfileComponent](actor, ctx.Components, modern.CompSyndicate); okSyn {
 		syndicateRank = syn.Rank
 	}
+	var hasOwnSecret, holdsLeverage, hasActiveNDA bool
+	var maxOwnSecretSev float64
+	ownSecretKinds := make(map[string]bool)
+	if _, scSec, okSec := modern.FindSecretsStore(ws, ctx.Components); okSec {
+		for i := range scSec.Secrets {
+			sec := scSec.Secrets[i]
+			if sec.ExposedTick > 0 {
+				continue
+			}
+			if sec.SubjectID == actor.ID {
+				hasOwnSecret = true
+				ownSecretKinds[sec.Kind] = true
+				if sec.Severity > maxOwnSecretSev {
+					maxOwnSecretSev = sec.Severity
+				}
+				if sec.NDAContractID != 0 {
+					hasActiveNDA = true
+				}
+			} else if slices.Contains(sec.HolderIDs, actor.ID) {
+				holdsLeverage = true
+			}
+		}
+	}
 	return storyletEvalCtx{
 		age:                      pc.AgeYears,
 		stress:                   stress,
@@ -521,6 +549,11 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		syndicateRank:            syndicateRank,
 		activeHobbies:            activeHobbies,
 		acquiredMobilityImpaired: acquiredMobilityImpaired,
+		hasOwnSecret:             hasOwnSecret,
+		ownSecretKinds:           ownSecretKinds,
+		maxOwnSecretSeverity:     maxOwnSecretSev,
+		holdsLeverage:            holdsLeverage,
+		hasActiveNDA:             hasActiveNDA,
 	}
 }
 
@@ -910,6 +943,30 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 			return false
 		}
 	}
+	if st.RequireHasOwnSecret && !c.hasOwnSecret {
+		return false
+	}
+	if len(st.RequireSecretKinds) > 0 {
+		matchedKind := false
+		for _, rk := range st.RequireSecretKinds {
+			if c.ownSecretKinds[rk] {
+				matchedKind = true
+				break
+			}
+		}
+		if !matchedKind {
+			return false
+		}
+	}
+	if st.MinSecretSeverity > 0 && c.maxOwnSecretSeverity < st.MinSecretSeverity {
+		return false
+	}
+	if st.RequireHoldsLeverage && !c.holdsLeverage {
+		return false
+	}
+	if st.RequireActiveNDA && !c.hasActiveNDA {
+		return false
+	}
 	return true
 }
 
@@ -1025,5 +1082,25 @@ func applyAmbientExtendedHooks(ctx *kernel.TickContext, actor *kernel.Entity, ch
 				}
 			}
 		}
+	}
+	if ch.SeedSecretKind != "" || ch.SecretEvidenceDelta != 0 {
+		storeEnt, sc := modern.FindOrCreateSecretsStore(ws, ctx.Components)
+		if ch.SeedSecretKind != "" {
+			modern.UpsertSecret(&sc, modern.SecretRecord{
+				SubjectID:        actor.ID,
+				Kind:             ch.SeedSecretKind,
+				Severity:         55,
+				EvidenceStrength: kernel.Clamp(40+ch.SecretEvidenceDelta, 10, 100),
+				CreatedTick:      ws.Clock.Tick,
+			})
+		} else if ch.SecretEvidenceDelta != 0 {
+			for i := range sc.Secrets {
+				if sc.Secrets[i].ExposedTick == 0 && sc.Secrets[i].SubjectID == actor.ID {
+					sc.Secrets[i].EvidenceStrength = kernel.Clamp(sc.Secrets[i].EvidenceStrength+ch.SecretEvidenceDelta, 0, 100)
+					break
+				}
+			}
+		}
+		_ = kernel.SetComponent(storeEnt, ctx.Components, modern.CompSecrets, sc)
 	}
 }

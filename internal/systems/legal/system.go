@@ -39,6 +39,14 @@ func New() *System { return &System{} }
 func (*System) Name() string        { return "modern:legal" }
 func (*System) Phase() kernel.Phase { return kernel.PhaseEvents }
 
+// Subscribe wires EventBus handlers for v1.5.0 exposed-secret regulatory & criminal cascades.
+func (s *System) Subscribe(bus *kernel.EventBus) {
+	if bus == nil {
+		return
+	}
+	bus.Subscribe(modern.EventSecretExposed, s.onSecretExposed)
+}
+
 func (s *System) Tick(ctx *kernel.TickContext) error {
 	ws := ctx.State
 	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {

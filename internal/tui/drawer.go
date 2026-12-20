@@ -608,6 +608,33 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				}
 				kv("Finances", "Финансы", finStr)
 				kv("Traits", "Черты", traits)
+				if sv := m.client().QuerySecrets(m.Lang); true {
+					confCnt, suspCnt := 0, 0
+					for _, lr := range sv.LeverageSecrets {
+						if lr.SubjectID == p.PersonID {
+							if lr.IntelTier >= 2 {
+								confCnt++
+							} else {
+								suspCnt++
+							}
+						}
+					}
+					switch {
+					case confCnt > 0:
+						kv("Intelligence", "Разведка", fmt.Sprintf("%d %s", confCnt, pickLang(ru, "confirmed dossier(s)", "подтв. досье")))
+					case suspCnt > 0:
+						kv("Intelligence", "Разведка", pickLang(ru, "Suspected lead — [Z] Hire PI", "Есть наводка — [Z] Детектив"))
+					default:
+						kv("Intelligence", "Разведка", pickLang(ru, "None — [Z] Hire PI", "Нет — [Z] Детектив"))
+					}
+					if sv.IsSandbox {
+						for _, hs := range sv.SandboxHidden {
+							if hs.SubjectID == p.PersonID {
+								kv("Sandbox", "Песочница", fmt.Sprintf("[Hidden] %s (%.0f)", hs.KindLabel, hs.Severity))
+							}
+						}
+					}
+				}
 				break
 			}
 		}
@@ -756,6 +783,20 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	lines = append(lines, RenderWrappedKV(m.tr("ui.health.bio_age")+":", fmt.Sprintf("%.1f", ch.Health.EffectiveBioAge), innerW, m.Theme.Label, m.Theme.Value)...)
 	if ch.Health.HealthcareRegimeText != "" {
 		lines = append(lines, RenderWrappedKV(m.tr("ui.health.regime")+":", ch.Health.HealthcareRegimeText, innerW, m.Theme.Label, m.Theme.Value)...)
+	}
+	if m.client() != nil {
+		sv := m.client().QuerySecrets(m.Lang)
+		if len(sv.OwnSecrets) > 0 || len(sv.ActiveOps) > 0 || sv.CounterIntelMonthsLeft > 0 {
+			ciLbl := pickLang(ru, "Off", "Нет")
+			if sv.CounterIntelMonthsLeft > 0 {
+				ciLbl = fmt.Sprintf("%d%s", sv.CounterIntelMonthsLeft, durUnit)
+			}
+			lines = append(lines, RenderWrappedKV(
+				pickLang(ru, "Exposure / Shield:", "Риск / Щит:"),
+				fmt.Sprintf("%s · %s · +%d BW", sv.ExposureRiskText, ciLbl, sv.BandwidthUsed),
+				innerW, m.Theme.Label, m.Theme.Warning,
+			)...)
+		}
 	}
 	if ch.Health.PaidSickTierText != "" {
 		lines = append(lines, RenderWrappedKV(m.tr("ui.health.paid_sick")+":", ch.Health.PaidSickTierText, innerW, m.Theme.Label, m.Theme.Value)...)

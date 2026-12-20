@@ -173,6 +173,25 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 
 	// Dynamic procedural storylet choice mappings.
 	switch head.StoryletID {
+	case modern.StoryletBlackmailDemand, modern.StoryletWhistleblowerWarning,
+		modern.StoryletPressInquiry, modern.StoryletNDABreachNotice,
+		modern.StoryletCorporateInsiderApproach, modern.StoryletDeadMansSwitch:
+		switch ch.ID {
+		case "pay_blackmail", "offer_nda_severance", "file_injunction", "emergency_catchup_pay", "acquire_estate_vault":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -6, CashCostUSD: head.Amount}
+		case "counter_threaten":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -8, SocialDelta: 2}
+		case "preemptive_confess", "voluntary_disclose", "give_preemptive_interview":
+			cand.Outcome = modern.OutcomeVector{StressDelta: -4, SocialDelta: -4}
+			cand.IsLegalCompliance = true
+		case "report_to_regulators", "decline_clean":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 4, StressDelta: -2}
+			cand.IsLegalCompliance = true
+		case "buy_insider_intel", "discredit_counter_intel":
+			cand.Outcome = modern.OutcomeVector{NetWorthDeltaUSD: 250_000, LegalHazard: true, RiskExposure: 2.0}
+		default:
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4, RiskExposure: 1.5}
+		}
 	case modern.StoryletDisasterStrike, modern.StoryletDisasterTsunamiEvac:
 		switch ch.ID {
 		case "evacuate":
@@ -1297,7 +1316,8 @@ func (e *Engine) optimizeFocusAndLifestyle(chronCount *int) {
 					continue
 				}
 			default: // Ambitious, Underworld
-				if nextBW > prof.BandwidthCap+4 || ((pc.StrainLevel >= 2 || prof.ChronicBurnout) && nextBW > prof.BandwidthCap) {
+				if nextBW > prof.BandwidthCap+4 || ((pc.StrainLevel >= 2 || prof.ChronicBurnout) && nextBW > prof.BandwidthCap) ||
+					(prof.Preset == modern.AutopilotPresetAmbitious && ((prof.Health < 52 && prof.AgeYears < 70) || (prof.ChronicBurnout && prof.Stress >= 72))) {
 					continue
 				}
 			}
@@ -1553,8 +1573,10 @@ func (e *Engine) executeAutopilotProactive(maxCmds int, chronCount *int) (bool, 
 			prof = refProf
 		}
 	}
-	if executed < maxCmds && prof.Stress >= 66 && prof.RunwayMonths >= 1.5 &&
-		(prof.Preset == modern.AutopilotPresetPersonality || prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced) {
+	vacAllowed := (prof.Stress >= 58 && prof.RunwayMonths >= 1.2 &&
+		(prof.Preset == modern.AutopilotPresetPersonality || prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced)) ||
+		(prof.Stress >= 70 && prof.RunwayMonths >= 1.5 && prof.Preset == modern.AutopilotPresetAmbitious)
+	if executed < maxCmds && vacAllowed {
 		rawVac, _ := MarshalPayload(VacationPayload{Mode: "domestic"})
 		envVac := kernel.CommandEnvelope{Type: CmdTakeVacation, Payload: rawVac}
 		if e.Preview("en", envVac).Valid {
@@ -1780,7 +1802,7 @@ func (e *Engine) runProactiveCareerBusiness(
 		}
 		bwSafePreset := prof.Preset == modern.AutopilotPresetCautious ||
 			prof.Preset == modern.AutopilotPresetBalanced ||
-			(prof.Preset == modern.AutopilotPresetPersonality && (prof.EnrolledDegree != "" || prof.Stress >= 50 || prof.ChronicBurnout))
+			prof.Preset == modern.AutopilotPresetPersonality
 		for _, role := range ch.Careers {
 			if role.DegreeBlocked || role.MajorBlocked || role.LicenseBlocked || role.MobilityBlocked {
 				continue
@@ -1793,7 +1815,7 @@ func (e *Engine) runProactiveCareerBusiness(
 				extraBW = role.BandwidthCost
 			}
 			if !prof.Employed {
-				if bwSafePreset && prof.RunwayMonths >= 3.0 && jobFloorBW+role.BandwidthCost > prof.BandwidthCap {
+				if bwSafePreset && (prof.RunwayMonths >= 3.0 || prof.EnrolledDegree != "") && jobFloorBW+role.BandwidthCost > prof.BandwidthCap {
 					continue
 				}
 			} else if bwSafePreset {
@@ -2072,7 +2094,7 @@ func (e *Engine) runProactiveEducationAndGear(
 	// 2. Higher Education Enrollment (semi-annual check, respecting BW headroom on Cautious/Balanced/Personality).
 	floorBW := max(0, prof.BandwidthUsed-focusModeBW(prof.AgeYears, e.State.Focus)+focusModeBW(prof.AgeYears, kernel.FocusRecover))
 	eduBWGuard := prof.Preset != modern.AutopilotPresetAmbitious && prof.Preset != modern.AutopilotPresetUnderworld
-	eduSafe := !eduBWGuard || prof.Stress < prof.BurnoutGuardStress-10
+	eduSafe := !eduBWGuard || (prof.Stress < prof.BurnoutGuardStress-10 && (!prof.Employed || floorBW <= prof.BWCapEffective-24))
 	if ws.Clock.Tick%6 == 0 && pc.EnrolledDegree == "" && !prof.Retired && prof.AgeYears <= 42 && *executed < maxCmds && floorBW <= prof.BWCapEffective-16 && eduSafe {
 		cat := e.QueryEducationCatalog("en")
 		eduEnvs := make(map[string]kernel.CommandEnvelope)

@@ -26,6 +26,7 @@ func (s *System) Subscribe(bus *kernel.EventBus) {
 		return
 	}
 	bus.Subscribe(modern.EventCurrencyRedenominated, s.onRedenominate)
+	bus.Subscribe(modern.EventSecretExposed, s.onSecretExposed)
 }
 
 func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {

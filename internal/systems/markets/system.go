@@ -36,6 +36,7 @@ func (*System) Phase() kernel.Phase { return kernel.PhaseMarkets }
 func (s *System) Subscribe(bus *kernel.EventBus) {
 	bus.Subscribe(modern.EventCurrencyRedenominated, s.onRedenominate)
 	bus.Subscribe(modern.EventSanctionsImposed, s.onSanctions)
+	bus.Subscribe(modern.EventSecretExposed, s.onSecretExposed)
 }
 
 func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {

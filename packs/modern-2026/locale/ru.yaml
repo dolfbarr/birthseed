@@ -8424,3 +8424,233 @@ strings:
     text: "Переводы диаспоры и спонсорство"
   modern.tui.action.remittances.desc:
     text: "Трансграничные семейные переводы и визы воссоединения семьи"
+  modern.action.secrets_hub:
+    text: "Тайны, разведка и компромат"
+  modern.action.secrets_hub.desc:
+    text: "Управление рисками утечек, частные детективы, корпоративный шпионаж и соглашения о неразглашении."
+  modern.secret.unknown_entity:
+    text: "Неизвестная сторона"
+  modern.secret.band.quiet:
+    text: "Тихо"
+  modern.secret.band.whispers:
+    text: "Слухи"
+  modern.secret.band.heat:
+    text: "Внимание"
+  modern.secret.band.imminent:
+    text: "Угроза"
+  modern.secret.sev.low:
+    text: "Низкая"
+  modern.secret.sev.high:
+    text: "Высокая"
+  modern.secret.sev.critical:
+    text: "Критическая"
+  modern.secret.ev.weak:
+    text: "Слабые"
+  modern.secret.ev.moderate:
+    text: "Средние"
+  modern.secret.ev.strong:
+    text: "Веские"
+  modern.secret.ev.unverified:
+    text: "Не проверено"
+  modern.secret.kind.hidden_affair:
+    text: "Тайный роман"
+  modern.secret.kind.undisclosed_addiction:
+    text: "Скрытая зависимость"
+  modern.secret.kind.hidden_paternity:
+    text: "Скрытое отцовство"
+  modern.secret.kind.undeclared_offshore:
+    text: "Незадекларированный офшор"
+  modern.secret.kind.insider_trading:
+    text: "Инсайдерская торговля"
+  modern.secret.kind.accounting_fraud:
+    text: "Искажение отчётности"
+  modern.secret.kind.trade_secret_theft:
+    text: "Кража коммерческой тайны"
+  modern.secret.kind.bribery:
+    text: "Коррупционный след"
+  modern.secret.kind.election_interference:
+    text: "Вмешательство в выборы"
+  modern.secret.kind.kompromat:
+    text: "Компрометирующее досье"
+  modern.secret.kind.unsolved_offense:
+    text: "Нераскрытое правонарушение"
+  modern.secret.kind.informant_identity:
+    text: "Личность информатора"
+  modern.secret.suspected.personal:
+    text: "Подозрение на личную тайну"
+  modern.secret.suspected.financial:
+    text: "Подозрение на финансовые нарушения"
+  modern.secret.suspected.civic:
+    text: "Подозрение на политический компромат"
+  modern.secret.suspected.criminal:
+    text: "Подозрение на криминальный след"
+  modern.secret.op.pi_basic:
+    text: "Частный детектив (местный)"
+  modern.secret.op.pi_corporate:
+    text: "Корпоративное расследование"
+  modern.secret.op.corp_insider_tip:
+    text: "Поиск биржевого инсайда"
+  modern.secret.op.corp_trade_secret:
+    text: "Получение коммерческой тайны"
+  modern.secret.op.corp_dirt:
+    text: "Сбор компромата на конкурента"
+  modern.secret.op.counter_sweep:
+    text: "Контрразведывательная проверка"
+  modern.secret.tip.bullish:
+    text: "Рост"
+  modern.secret.tip.bearish:
+    text: "Падение"
+  modern.secret.factor.detect_risk:
+    text: "Риск обнаружения"
+  modern.secret.factor.burn_risk:
+    text: "Риск раскрытия источника"
+  modern.secret.factor.backfire_risk:
+    text: "Риск заявления о вымогательстве"
+  modern.relief.clean_conscience:
+    text: "Чистая совесть"
+  modern.secret.intr.blackmail.title:
+    text: "Требование шантажиста"
+  modern.secret.intr.blackmail.body:
+    text: "{{.Person}} располагает доказательствами по эпизоду «{{.Kind}}» и требует {{.Amount}} за молчание."
+  modern.secret.intr.blackmail.c1:
+    text: "Заплатить за молчание ({{.Amount}})"
+  modern.secret.intr.blackmail.c2:
+    text: "Ответить встречным компроматом (бесплатно)"
+  modern.secret.intr.blackmail.c3:
+    text: "Признаться заранее (-45% последствий, бесплатно)"
+  modern.secret.intr.blackmail.c4:
+    text: "Отказаться и не поддаваться угрозе (бесплатно)"
+  modern.secret.intr.whistleblower.title:
+    text: "Угроза разоблачения"
+  modern.secret.intr.whistleblower.body:
+    text: "Свидетель {{.Person}} готовится передать доказательства по эпизоду «{{.Kind}}»."
+  modern.secret.intr.whistleblower.c1:
+    text: "Предложить отступные и неразглашение ({{.Amount}})"
+  modern.secret.intr.whistleblower.c2:
+    text: "Провести контркампанию по дискредитации"
+  modern.secret.intr.whistleblower.c3:
+    text: "Раскрыть данные добровольно (-45% последствий, бесплатно)"
+  modern.secret.intr.whistleblower.c4:
+    text: "Проигнорировать предупреждение (бесплатно)"
+  modern.secret.intr.press.title:
+    text: "Запрос журналистов-расследователей"
+  modern.secret.intr.press.body:
+    text: "Редакция запрашивает комментарий перед публикацией материала по эпизоду «{{.Kind}}»."
+  modern.secret.intr.press.c1:
+    text: "Подать судебный запрет ({{.Amount}})"
+  modern.secret.intr.press.c2:
+    text: "Дать упреждающее интервью (-45% последствий, бесплатно)"
+  modern.secret.intr.press.c3:
+    text: "Без комментариев, готовиться к публикации (бесплатно)"
+  modern.secret.intr.nda_breach.title:
+    text: "Просрочка платежа за молчание"
+  modern.secret.intr.nda_breach.body:
+    text: "Платёж стороне {{.Person}} сорван — обязательство молчать об эпизоде «{{.Kind}}» снято."
+  modern.secret.intr.nda_breach.c1:
+    text: "Срочно перевести просроченную сумму ({{.Amount}})"
+  modern.secret.intr.nda_breach.c2:
+    text: "Подать иск о нарушении неразглашения (бесплатно)"
+  modern.secret.intr.nda_breach.c3:
+    text: "Позволить соглашению расторгнуться (бесплатно)"
+  modern.secret.intr.insider.title:
+    text: "Негласное предложение инсайдера"
+  modern.secret.intr.insider.body:
+    text: "Инсайдер предлагает ранние квартальные данные по активу {{.Market}} до публикации."
+  modern.secret.intr.insider.c1:
+    text: "Купить инсайдерскую сводку ({{.Amount}})"
+  modern.secret.intr.insider.c2:
+    text: "Сообщить регулятору (+4 к репутации, бесплатно)"
+  modern.secret.intr.insider.c3:
+    text: "Вежливо отказаться (бесплатно)"
+  modern.secret.intr.deadman.title:
+    text: "Запечатанный архив покойного"
+  modern.secret.intr.deadman.body:
+    text: "После смерти стороны {{.Person}} нотариус обнаружил архив по эпизоду «{{.Kind}}»."
+  modern.secret.intr.deadman.c1:
+    text: "Выкупить права на архив ({{.Amount}})"
+  modern.secret.intr.deadman.c2:
+    text: "Оставить архив без вмешательства (бесплатно)"
+  modern.chron.secret_pi_hired:
+    text: "Нанят частный детектив для проверки объекта {{.Target}}."
+  modern.chron.secret_pi_success:
+    text: "Детектив подтвердил компромат на объект {{.Target}} ({{.Kind}})."
+  modern.chron.secret_pi_empty:
+    text: "Частное расследование по объекту {{.Target}} не выявило улик."
+  modern.chron.secret_corp_esp_launched:
+    text: "Запущена негласная корпоративная операция против {{.Target}}."
+  modern.chron.secret_corp_esp_failed:
+    text: "Корпоративная разведка по объекту {{.Target}} не дала результата."
+  modern.chron.secret_corp_dirt_found:
+    text: "Проверка вскрыла подтверждённые нарушения отчётности у {{.Target}}."
+  modern.chron.secret_trade_secret_stolen:
+    text: "Получены закрытые производственные методики компании {{.Target}}."
+  modern.chron.secret_insider_tip_acquired:
+    text: "Получена закрытая предквартальная сводка по активу {{.Market}}."
+  modern.chron.secret_op_detected:
+    text: "Служба безопасности объекта {{.Target}} засекла вашу операцию."
+  modern.chron.secret_leaked_published:
+    text: "Пресса опубликовала переданное вами досье на {{.Target}}."
+  modern.chron.secret_leaked_spiked:
+    text: "Редакция сняла материал по объекту {{.Target}} с публикации."
+  modern.chron.secret_blackmail_paid:
+    text: "Давление компроматом на {{.Target}} сработало — требования выполнены."
+  modern.chron.secret_blackmail_backfired:
+    text: "{{.Target}} отверг шантаж и подал заявление о вымогательстве."
+  modern.chron.secret_blackmail_refused:
+    text: "{{.Target}} отверг требования без обращения к властям."
+  modern.chron.secret_nda_signed:
+    text: "Подписано соглашение о неразглашении по эпизоду «{{.Kind}}»."
+  modern.chron.secret_nda_rejected:
+    text: "Вторая сторона отвергла соглашение о неразглашении по эпизоду «{{.Kind}}»."
+  modern.chron.secret_sweep_done:
+    text: "Контрразведывательная проверка завершена: внешние держатели выявлены, щит на 12 мес."
+  modern.chron.secret_shred_success:
+    text: "Часть улик по эпизоду «{{.Kind}}» удалось зачистить."
+  modern.chron.secret_shred_obstruction:
+    text: "Попытка уничтожить улики по эпизоду «{{.Kind}}» вскрылась и вызвала проверку."
+  modern.chron.secret_preemptive_confess:
+    text: "Упреждающее признание по эпизоду «{{.Kind}}» смягчило санкции и скандал."
+  modern.chron.secret_sec_fine:
+    text: "Финансовый регулятор назначил штраф {{.Amount}}."
+  modern.chron.secret_stock_crash:
+    text: "Скандал обрушил котировки {{.Market}} на {{.Drop}}%."
+  modern.story.secret_double_life_slip.title:
+    text: "Промах двойной жизни"
+  modern.story.secret_double_life_slip.body:
+    text: "Из-за постоянной конспирации на общем экране на мгновение осталась открытой лишняя переписка."
+  modern.story.secret_double_life_slip.c1:
+    text: "Тихо почистить журналы и усилить осторожность"
+  modern.story.secret_double_life_slip.c2:
+    text: "Свести к шутке и надеяться, что не заметили (бесплатно)"
+  modern.story.secret_double_life_slip.c3:
+    text: "Нанять специалиста по цифровой зачистке"
+  modern.story.secret_offshore_papers_rumor.title:
+    text: "Слухи об утечке офшорных реестров"
+  modern.story.secret_offshore_papers_rumor.body:
+    text: "Журналисты изучают архив регистраторов офшорных структур, связанных с вашей юрисдикцией."
+  modern.story.secret_offshore_papers_rumor.c1:
+    text: "Привлечь налогового юриста для проверки бумаг"
+  modern.story.secret_offshore_papers_rumor.c2:
+    text: "Не привлекать внимания и следить за новостями (бесплатно)"
+  modern.story.secret_offshore_papers_rumor.c3:
+    text: "Тихо перестроить корпоративную схему"
+  modern.story.secret_rival_kompromat_offer.title:
+    text: "Предложение теневого посредника"
+  modern.story.secret_rival_kompromat_offer.body:
+    text: "Негласный брокер предлагает непроверенную наводку на местного конкурента."
+  modern.story.secret_rival_kompromat_offer.c1:
+    text: "Приобрести пакет наводок посредника"
+  modern.story.secret_rival_kompromat_offer.c2:
+    text: "Отказаться и сохранить чистую репутацию (бесплатно)"
+  modern.story.secret_rival_kompromat_offer.c3:
+    text: "Расспросить детали без оплаты (бесплатно)"
+  modern.story.secret_journalist_source_protection.title:
+    text: "Встреча с обозревателем не под запись"
+  modern.story.secret_journalist_source_protection.body:
+    text: "Опытный расследователь приглашает обсудить отраслевые слухи конфиденциально."
+  modern.story.secret_journalist_source_protection.c1:
+    text: "Поделиться взвешенным комментарием (бесплатно)"
+  modern.story.secret_journalist_source_protection.c2:
+    text: "Вежливо отказаться от встречи (бесплатно)"
+  modern.story.secret_journalist_source_protection.c3:
+    text: "Аккуратно запустить встречную версию"

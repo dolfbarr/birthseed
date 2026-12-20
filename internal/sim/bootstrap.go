@@ -27,6 +27,7 @@ import (
 	"birthseed/internal/systems/opportunities"
 	"birthseed/internal/systems/policy"
 	"birthseed/internal/systems/politics"
+	"birthseed/internal/systems/secrets"
 	"birthseed/internal/systems/simlod"
 	"birthseed/internal/systems/social"
 	"birthseed/internal/systems/techwaves"
@@ -491,11 +492,15 @@ func (e *Engine) wireModernRuntime(capPoolID kernel.EntityID, sectorIDs []string
 	housingSys.Subscribe(e.Bus)
 	socialSys := social.New(capPoolID)
 	socialSys.Subscribe(e.Bus)
+	secretsSys := secrets.New(capPoolID)
+	secretsSys.Subscribe(e.Bus)
 	householdSys := household.New().WithCatalog(bundle.CareerList(), bundle.FacultyList())
 	householdSys.Subscribe(e.Bus)
 	healthSys := health.New()
 	oppSys := opportunities.New().WithCatalog(bundle.CareerList(), bundle.FacultyList())
 	eventSys := events.New(bundle.StoryletList())
+	legalSys := legal.New()
+	legalSys.Subscribe(e.Bus)
 	acctSys := accounting.New()
 	acctSys.Subscribe(e.Bus)
 
@@ -514,12 +519,13 @@ func (e *Engine) wireModernRuntime(capPoolID kernel.EntityID, sectorIDs []string
 	e.RegisterSystem(crimeSys)
 	e.RegisterSystem(housingSys)
 	e.RegisterSystem(socialSys)
+	e.RegisterSystem(secretsSys)
 	e.RegisterSystem(hobbies.New())
 	e.RegisterSystem(householdSys)
 	e.RegisterSystem(healthSys)
 	e.RegisterSystem(oppSys)
 	e.RegisterSystem(eventSys)
-	e.RegisterSystem(legal.New())
+	e.RegisterSystem(legalSys)
 	e.RegisterSystem(acctSys)
 
 	e.registerModernCommands()
@@ -546,6 +552,7 @@ func (e *Engine) wireModernRuntime(capPoolID kernel.EntityID, sectorIDs []string
 	e.registerWealthV140Commands()
 	e.registerGeopoliticsV140Commands()
 	e.registerMigrationV140Commands()
+	e.registerSecretsCommands()
 	e.registerModernActionProviders()
 	e.reconcileV140OnLoad()
 }

@@ -84,6 +84,10 @@ type HUDView struct {
 	ActiveDisasterMonthsLeft   int
 	ClimateTPSMonthsLeft       int
 	ClimateTPSOriginISO3       string
+	OwnSecretsCount            int
+	LeverageCount              int
+	ExposureRiskBand           string
+	ActiveCovertOps            int
 }
 
 // OpportunityChoiceRow describes one selectable choice inside the multi-option Opportunity Dialog.

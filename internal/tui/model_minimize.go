@@ -92,6 +92,8 @@ func minimizedModalID(kind MinimizedModalKind) string {
 		return "family_office"
 	case MinimizedRemittance:
 		return "remittance"
+	case MinimizedSecrets:
+		return "secrets"
 	default:
 		return ""
 	}
@@ -520,6 +522,14 @@ func (m *Model) MinimizeActiveModal() {
 			TitleEN: "Diaspora Remittances",
 			TitleRU: "Переводы диаспоры",
 		})
+	case "secrets":
+		minID = "secrets"
+		m.pushMinimized(MinimizedModal{
+			Kind:    MinimizedSecrets,
+			RefID:   "secrets",
+			TitleEN: "Secrets & Espionage",
+			TitleRU: "Тайны и разведка",
+		})
 	default:
 		return
 	}
@@ -761,5 +771,7 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.openModal("family_office")
 	case MinimizedRemittance:
 		m.openModal("remittance")
+	case MinimizedSecrets:
+		m.openModal("secrets")
 	}
 }

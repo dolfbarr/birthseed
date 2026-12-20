@@ -1108,6 +1108,7 @@ func (s *System) computeStressContext(
 			}
 			used += modern.CivicOfficeBandwidthCost(pc.CivicOffice, civicCountryTrack, pc.LegalStatus)
 		}
+		used += modern.SecretsBandwidthCost(ws, ctx.Components, pid, pc.LegalStatus)
 		if used < 0 {
 			used = 0
 		}

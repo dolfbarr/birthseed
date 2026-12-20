@@ -111,6 +111,7 @@ type SimClient interface {
 	QueryFamilyOffice(lang string) FamilyOfficeView
 	QueryRemittances(lang string) RemittanceOverview
 	QueryGeopolitics(lang string) GeopoliticsView
+	QuerySecrets(lang string) SecretsView
 
 	// Text rendering, interrupts, exports & timeline diffs
 	RenderTextRef(lang string, ref kernel.TextRef) string

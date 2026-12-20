@@ -136,6 +136,7 @@ const (
 	MinimizedElderCare
 	MinimizedFamilyOffice
 	MinimizedRemittance
+	MinimizedSecrets
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -507,6 +508,9 @@ type Model struct {
 	ElderCareTab                int
 	ElderCareParentCursor       int
 	ElderCareModeIdx            int
+	SecretsTab                  int
+	SecretsCursor               int
+	SecretsShowSandbox          bool
 	MemoirVoice                 string
 	MemoirScope                 string
 	MemoirExportFormat          string

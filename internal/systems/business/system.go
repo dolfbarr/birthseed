@@ -35,6 +35,8 @@ func (*System) Phase() kernel.Phase { return kernel.PhasePlayer }
 // Subscribe wires atomic currency redenomination rescaling for player businesses.
 func (s *System) Subscribe(bus *kernel.EventBus) {
 	bus.Subscribe(modern.EventCurrencyRedenominated, s.onRedenominate)
+	bus.Subscribe(modern.EventTradeSecretStolen, s.onTradeSecretStolen)
+	bus.Subscribe(modern.EventSecretExposed, s.onSecretExposed)
 }
 
 func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {

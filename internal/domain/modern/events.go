@@ -4,21 +4,24 @@ import "birthseed/internal/kernel"
 
 // Canonical domain event type constants emitted over kernel.EventBus.
 const (
-	EventPolicyRateChanged     = "modern:policy_rate_changed"
-	EventSanctionsImposed      = "modern:sanctions_imposed"
-	EventSanctionsLifted       = "modern:sanctions_lifted"
-	EventCurrencyRedenominated = "modern:currency_redenominated"
-	EventFirmBankrupt          = "modern:firm_bankrupt"
-	EventContractDefault       = "modern:contract_default"
-	EventEntityBankrupt        = "modern:entity_bankrupt"
-	EventJobLost               = "modern:job_lost"
-	EventTaxAudit              = "modern:tax_audit"
-	EventRivalReaction         = "modern:rival_reaction"
-	EventPersonDied            = "modern:person_died"
-	EventContractPaidOff       = "modern:contract_paid_off"
-	EventReliefShock           = "modern:relief_shock"
-	EventMacroShockStarted     = "modern:macro_shock_started"
-	EventSovereignHaircut      = "modern:sovereign_haircut"
+	EventPolicyRateChanged       = "modern:policy_rate_changed"
+	EventSanctionsImposed        = "modern:sanctions_imposed"
+	EventSanctionsLifted         = "modern:sanctions_lifted"
+	EventCurrencyRedenominated   = "modern:currency_redenominated"
+	EventFirmBankrupt            = "modern:firm_bankrupt"
+	EventContractDefault         = "modern:contract_default"
+	EventEntityBankrupt          = "modern:entity_bankrupt"
+	EventJobLost                 = "modern:job_lost"
+	EventTaxAudit                = "modern:tax_audit"
+	EventRivalReaction           = "modern:rival_reaction"
+	EventPersonDied              = "modern:person_died"
+	EventContractPaidOff         = "modern:contract_paid_off"
+	EventReliefShock             = "modern:relief_shock"
+	EventMacroShockStarted       = "modern:macro_shock_started"
+	EventSovereignHaircut        = "modern:sovereign_haircut"
+	EventSecretExposed           = "modern:secret_exposed"
+	EventSecretBlackmailDemanded = "modern:secret_blackmail_demanded"
+	EventTradeSecretStolen       = "modern:trade_secret_stolen"
 )
 
 type MacroShockStartedPayload struct {
@@ -119,4 +122,40 @@ type ReliefShockPayload struct {
 	Key      string           `json:"key,omitempty"`
 	Tier     int              `json:"tier,omitempty"`
 	Shock    ReliefEventShock `json:"shock"`
+}
+
+// SecretExposedPayload is emitted when a concealed SecretRecord is exposed publicly or to regulators.
+type SecretExposedPayload struct {
+	SecretID         string          `json:"secret_id"`
+	SubjectID        kernel.EntityID `json:"subject_id"`
+	RelatedEntityID  kernel.EntityID `json:"related_entity_id,omitempty"`
+	Category         string          `json:"category"`
+	Kind             string          `json:"kind"`
+	Severity         float64         `json:"severity"`
+	EvidenceStrength float64         `json:"evidence_strength"`
+	ExposureChannel  string          `json:"exposure_channel"`
+	Preemptive       bool            `json:"preemptive,omitempty"`
+	StatuteExpired   bool            `json:"statute_expired,omitempty"`
+	CountryISO3      string          `json:"country_iso3,omitempty"`
+	IllicitAmountUSD kernel.Amount   `json:"illicit_amount_usd,omitempty"`
+	ExposedByID      kernel.EntityID `json:"exposed_by_id,omitempty"`
+}
+
+// SecretBlackmailPayload is emitted when a hostile holder issues a leverage demand on a secret.
+type SecretBlackmailPayload struct {
+	SecretID          string            `json:"secret_id"`
+	SubjectID         kernel.EntityID   `json:"subject_id"`
+	DemanderID        kernel.EntityID   `json:"demander_id"`
+	DemandAmountLocal kernel.Amount     `json:"demand_amount_local"`
+	Currency          kernel.ResourceID `json:"currency"`
+}
+
+// TradeSecretStolenPayload transmits corporate trade-secret theft outcomes to internal/systems/business.
+type TradeSecretStolenPayload struct {
+	SecretID          string          `json:"secret_id"`
+	ThiefBusinessID   kernel.EntityID `json:"thief_business_id"`
+	VictimFirmID      kernel.EntityID `json:"victim_firm_id"`
+	SectorID          string          `json:"sector_id,omitempty"`
+	ProductivityDelta float64         `json:"productivity_delta"`
+	ExpiresTick       kernel.Tick     `json:"expires_tick"`
 }

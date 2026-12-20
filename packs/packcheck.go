@@ -633,6 +633,11 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 		default:
 			errs = append(errs, fmt.Sprintf("storylet %q has invalid require_partner_stage %q", st.ID, st.RequirePartnerStage))
 		}
+		for _, sk := range st.RequireSecretKinds {
+			if !modern.IsValidSecretKind(sk) {
+				errs = append(errs, fmt.Sprintf("storylet %q references invalid require_secret_kinds entry %q", st.ID, sk))
+			}
+		}
 		if len(st.Choices) == 0 {
 			errs = append(errs, fmt.Sprintf("storylet %q must define at least one choice", st.ID))
 			continue
@@ -673,6 +678,9 @@ func checkCareersAndStorylets(b *LoadedBundle) []string {
 				} else {
 					errs = append(errs, checkLocaleKeyExists(b.Catalog, "storylet_relief", st.ID+"."+ch.ID, "modern.relief.story_"+ch.EmitReliefShock)...)
 				}
+			}
+			if ch.SeedSecretKind != "" && !modern.IsValidSecretKind(ch.SeedSecretKind) {
+				errs = append(errs, fmt.Sprintf("storylet %q choice %q references invalid seed_secret_kind %q", st.ID, ch.ID, ch.SeedSecretKind))
 			}
 			if ch.CostUSD <= 0 && len(ch.BlocksCongenitalTraits) == 0 {
 				hasSafeChoice = true
