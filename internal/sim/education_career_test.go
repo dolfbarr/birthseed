@@ -200,6 +200,11 @@ func TestV06EducationCommandsScholarshipsChildSchoolAndCampaigns(t *testing.T) {
 					t.Fatalf("cooldown step %d: %v", m, err)
 				}
 			}
+			for len(eng.State.PendingInterrupts) > 0 {
+				intr := eng.State.PendingInterrupts[0]
+				r, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: intr.Choices[0].ID})
+				_, _ = eng.Apply(kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: r})
+			}
 		}
 		campRaw, _ := sim.MarshalPayload(sim.RunCampaignPayload{Kind: campKind})
 		if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdRunCampaign, Payload: campRaw}); err != nil {

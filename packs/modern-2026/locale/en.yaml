@@ -7852,3 +7852,224 @@ strings:
     text: "You are invited to address the annual legal symposium on comparative statutory reform."
   modern.story.law_bar_symposium_keynote.choice_keynote:
     text: "Deliver the keynote and publish commentary"
+  # v1.2.0 Latent Predispositions, Socioeconomic University Crossroads & Campus Deck
+  modern.apt_clue.analytical.high:
+    text: "Sharp instinct for quantitative structure and formal patterns"
+  modern.apt_clue.analytical.mid:
+    text: "Steady, methodical approach to structured problem solving"
+  modern.apt_clue.analytical.low:
+    text: "Finds abstract numerical drills draining over long stretches"
+  modern.apt_clue.verbal.high:
+    text: "Natural fluency in persuasion, rhetoric, and close reading"
+  modern.apt_clue.verbal.mid:
+    text: "Clear, dependable written and spoken communication"
+  modern.apt_clue.verbal.low:
+    text: "Prefers action over dense textual debate or speeches"
+  modern.apt_clue.aesthetic.high:
+    text: "Acute sensitivity to form, rhythm, composition, and craft"
+  modern.apt_clue.aesthetic.mid:
+    text: "Appreciates clean design and balanced presentation"
+  modern.apt_clue.aesthetic.low:
+    text: "Prioritizes pure utility over visual or artistic flourish"
+  modern.apt_clue.kinesthetic.high:
+    text: "Exceptional physical timing, dexterity, and steady hands"
+  modern.apt_clue.kinesthetic.mid:
+    text: "Reliable physical coordination and stamina"
+  modern.apt_clue.kinesthetic.low:
+    text: "Tires quickly during prolonged manual or athletic drills"
+  modern.apt_clue.empathic.high:
+    text: "Deep emotional attunement and calm patience with others"
+  modern.apt_clue.empathic.mid:
+    text: "Thoughtful listener who navigates group dynamics well"
+  modern.apt_clue.empathic.low:
+    text: "Maintains detached objectivity even in emotional disputes"
+  modern.apt_clue.strategic.high:
+    text: "Long-horizon thinker skilled at coalition and risk framing"
+  modern.apt_clue.strategic.mid:
+    text: "Pragmatic planner who weighs trade-offs carefully"
+  modern.apt_clue.strategic.low:
+    text: "Prefers immediate clarity over multi-step institutional maneuvering"
+  modern.apt_clue.practical.high:
+    text: "Intuitive hands-on grasp of tools, systems, and execution"
+  modern.apt_clue.practical.mid:
+    text: "Capable troubleshooting when concrete issues arise"
+  modern.apt_clue.practical.low:
+    text: "Favors conceptual design over hands-on mechanical repair"
+  modern.chronicle.aptitude_clue:
+    text: "Personal observation: {{Clue}}."
+  modern.chronicle.uni_crossroads_apply:
+    text: "Decided to explore higher-education enrollment options."
+  modern.chronicle.uni_crossroads_scholarship:
+    text: "Secured a {{Pct}}% scholarship bridge voucher for university enrollment."
+  modern.chronicle.uni_crossroads_work:
+    text: "Deferred higher education to focus on immediate workforce earnings."
+  modern.story.uni_crossroads_youth.title:
+    text: "Post-Secondary Crossroads"
+  modern.story.uni_crossroads_youth.body:
+    text: "With secondary schooling wrapping up, your household finances and future plans converge on whether to pursue university now or enter the workforce."
+  modern.story.uni_crossroads_adult.title:
+    text: "Second-Chance Higher Education"
+  modern.story.uni_crossroads_adult.body:
+    text: "Evening programs, employer upskilling, and adult-learner grants open a window to return to higher education while balancing adult responsibilities."
+  modern.story.uni_crossroads.choice_apply:
+    text: "Review degree programs now [U]"
+  modern.story.uni_crossroads.choice_scholarship:
+    text: "Apply for a scholarship bridge & open [U]"
+  modern.story.uni_crossroads.choice_work:
+    text: "Defer university and focus on paid work"
+  modern.story.campus_midterm_crunch.title:
+    text: "Midterm Exam Crunch Week"
+  modern.story.campus_midterm_crunch.body:
+    text: "Three consecutive examination papers collide in the same week, testing both your preparation and stamina."
+  modern.story.campus_midterm_crunch.choice_cram:
+    text: "Push through an intensive overnight cram"
+  modern.story.campus_midterm_crunch.choice_balanced:
+    text: "Follow a disciplined topic-priority schedule"
+  modern.story.campus_midterm_crunch.choice_rest:
+    text: "Protect sleep and rely on steady recall"
+  modern.story.campus_lab_assistantship.title:
+    text: "Faculty Lab & Clinic Assistantship"
+  modern.story.campus_lab_assistantship.body:
+    text: "A senior lecturer offers you a paid student assistant slot supporting active research and equipment calibration."
+  modern.story.campus_lab_assistantship.choice_lead:
+    text: "Analyze dataset models for the research team"
+  modern.story.campus_lab_assistantship.choice_bench:
+    text: "Run hands-on instrumentation and bench prep"
+  modern.story.campus_lab_assistantship.choice_decline:
+    text: "Decline to protect core coursework hours"
+  modern.story.campus_integrity_dilemma.title:
+    text: "Shared Problem-Set Shortcut"
+  modern.story.campus_integrity_dilemma.body:
+    text: "Classmates pass around an unauthorized past exam key the night before a difficult graded seminar."
+  modern.story.campus_integrity_dilemma.choice_refuse:
+    text: "Refuse the key and submit original work"
+  modern.story.campus_integrity_dilemma.choice_group:
+    text: "Rally classmates into an honest review circle"
+  modern.story.campus_integrity_dilemma.choice_copy:
+    text: "Quietly copy the leaked answers"
+  modern.story.campus_shift_vs_seminar.title:
+    text: "Work-Study Shift vs. Key Seminar"
+  modern.story.campus_shift_vs_seminar.body:
+    text: "An extra paid shift overlaps directly with a capstone discussion where faculty select research nominees."
+  modern.story.campus_shift_vs_seminar.choice_seminar:
+    text: "Attend the seminar and present your argument"
+  modern.story.campus_shift_vs_seminar.choice_shift:
+    text: "Take the paid shift to pad living cash"
+  modern.story.campus_shift_vs_seminar.choice_swap:
+    text: "Negotiate a split shift to catch both"
+  modern.story.campus_firstgen_impostor.title:
+    text: "Finding Footing on Campus"
+  modern.story.campus_firstgen_impostor.body:
+    text: "Surrounded by peers with family academic legacies, you wrestle with self-doubt midway through the semester."
+  modern.story.campus_firstgen_impostor.choice_mentor:
+    text: "Visit office hours and ask a faculty mentor for guidance"
+  modern.story.campus_firstgen_impostor.choice_peers:
+    text: "Join a peer coalition and build real friendships"
+  modern.story.campus_firstgen_impostor.choice_solo:
+    text: "Keep your head down and grind solo"
+  modern.story.campus_emergency_scholarship.title:
+    text: "Departmental Emergency Grant Window"
+  modern.story.campus_emergency_scholarship.body:
+    text: "The dean's office announces supplemental stipends for enrolled students who submit a compelling academic case."
+  modern.story.campus_emergency_scholarship.choice_essay:
+    text: "Draft a persuasive personal statement"
+  modern.story.campus_emergency_scholarship.choice_budget:
+    text: "Submit a structured academic project budget"
+  modern.story.campus_emergency_scholarship.choice_skip:
+    text: "Skip the paperwork this term"
+  modern.story.campus_debate_union.title:
+    text: "Campus Debate Union Finals"
+  modern.story.campus_debate_union.body:
+    text: "The student senate and debate hall invite speakers to argue a contentious policy resolution before the auditorium."
+  modern.story.campus_debate_union.choice_rebuttal:
+    text: "Take the lectern and deliver the closing rebuttal"
+  modern.story.campus_debate_union.choice_senate:
+    text: "Coordinate floor coalitions behind the scenes"
+  modern.story.campus_debate_union.choice_watch:
+    text: "Relax and listen from the back gallery"
+  modern.story.campus_studio_ensemble.title:
+    text: "Autumn Campus Arts Showcase"
+  modern.story.campus_studio_ensemble.body:
+    text: "The student theater and design collective need volunteers to stage an evening gallery and live performance."
+  modern.story.campus_studio_ensemble.choice_curate:
+    text: "Curate lighting, layout, and visual pacing"
+  modern.story.campus_studio_ensemble.choice_stage:
+    text: "Construct the modular stage rig and sound cabling"
+  modern.story.campus_studio_ensemble.choice_attend:
+    text: "Unwind as an audience guest on opening night"
+  modern.story.campus_varsity_tryouts.title:
+    text: "University Athletics Tryouts"
+  modern.story.campus_varsity_tryouts.body:
+    text: "Coaches open seasonal trials for varsity squads and recreational intramural leagues across campus."
+  modern.story.campus_varsity_tryouts.choice_compete:
+    text: "Push hard in competitive varsity trials"
+  modern.story.campus_varsity_tryouts.choice_intramural:
+    text: "Join a balanced intramural squad for fitness"
+  modern.story.campus_varsity_tryouts.choice_skip:
+    text: "Pass on organized athletics this semester"
+  modern.story.campus_peer_hotline.title:
+    text: "Campus Peer Support Collective"
+  modern.story.campus_peer_hotline.body:
+    text: "Student wellness coordinators recruit calm volunteers to staff evening listening hours before finals."
+  modern.story.campus_peer_hotline.choice_listen:
+    text: "Staff the confidential peer listening line"
+  modern.story.campus_peer_hotline.choice_outreach:
+    text: "Organize campus-wide resource workshops"
+  modern.story.campus_peer_hotline.choice_notes:
+    text: "Contribute study guides and encouragement notes"
+  modern.story.campus_makerspace_hackathon.title:
+    text: "48-Hour Campus Makerspace Sprint"
+  modern.story.campus_makerspace_hackathon.body:
+    text: "Interdisciplinary teams gather in the engineering workshop to ship working prototypes over a single weekend."
+  modern.story.campus_makerspace_hackathon.choice_hardware:
+    text: "Fabricate and wire the physical prototype"
+  modern.story.campus_makerspace_hackathon.choice_algo:
+    text: "Design the core mathematical and software model"
+  modern.story.campus_makerspace_hackathon.choice_pitch:
+    text: "Lead the narrative pitch to the judges"
+  modern.story.campus_commuter_fatigue.title:
+    text: "Long Campus Commute Strain"
+  modern.story.campus_commuter_fatigue.body:
+    text: "Daily transit between outer neighborhoods and early lectures is eating into both rest and study blocks."
+  modern.story.campus_commuter_fatigue.choice_transit:
+    text: "Turn commute rides into structured flashcard drills"
+  modern.story.campus_commuter_fatigue.choice_locker:
+    text: "Rent a campus locker and quiet desk pass"
+  modern.story.campus_commuter_fatigue.choice_rest:
+    text: "Schedule restorative breaks between lectures"
+  modern.story.campus_honors_colloquium.title:
+    text: "Undergraduate Honors Colloquium"
+  modern.story.campus_honors_colloquium.body:
+    text: "Faculty invite you to present a short quantitative summary at the departmental seminar."
+  modern.story.campus_honors_colloquium.choice_present:
+    text: "Present your structured analysis"
+  modern.story.campus_library_midnight_tea.title:
+    text: "Quiet Table in the Reading Room"
+  modern.story.campus_library_midnight_tea.body:
+    text: "Sharing tea with fellow students during late reading hours turns exam pressure into easy camaraderie."
+  modern.story.campus_library_midnight_tea.choice_join:
+    text: "Listen and swap notes with the study table"
+  modern.story.campus_guest_lecture_qa.title:
+    text: "Visiting Scholar Lecture Q&A"
+  modern.story.campus_guest_lecture_qa.body:
+    text: "A visiting author opens the floor to sharp questions after a packed keynote."
+  modern.story.campus_guest_lecture_qa.choice_ask:
+    text: "Pose a pointed follow-up question"
+  modern.story.campus_campus_newspaper_column.title:
+    text: "Student Cultural Review Column"
+  modern.story.campus_campus_newspaper_column.body:
+    text: "The campus periodical asks for a thoughtful visual and cultural critique for the spring issue."
+  modern.story.campus_campus_newspaper_column.choice_publish:
+    text: "Contribute a crafted review column"
+  modern.story.campus_student_budget_council.title:
+    text: "Student Activities Budget Session"
+  modern.story.campus_student_budget_council.body:
+    text: "Campus clubs compete for limited semester funding and need a clear compromise proposal."
+  modern.story.campus_student_budget_council.choice_draft:
+    text: "Draft a balanced multi-club funding allocation"
+  modern.story.campus_clinic_shadowing_day.title:
+    text: "Practical Field & Skills Practicum"
+  modern.story.campus_clinic_shadowing_day.body:
+    text: "A hands-on practicum lets you test manual precision and coordination under instructor supervision."
+  modern.story.campus_clinic_shadowing_day.choice_observe:
+    text: "Complete the precision skills station"

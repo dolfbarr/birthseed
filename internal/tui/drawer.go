@@ -736,12 +736,20 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	if ch.IsSandbox {
 		lines = append(lines, WrapStyledLines(fmt.Sprintf("INT %d · PHY %d · CHA %d · WIL %d · LCK %d",
 			ch.Innate.Intellect, ch.Innate.Physique, ch.Innate.Charisma, ch.Innate.Willpower, ch.Innate.Luck), innerW, m.Theme.Muted)...)
+		if ch.SandboxAptitudeSummary != "" {
+			lines = append(lines, WrapStyledLines(ch.SandboxAptitudeSummary, innerW, m.Theme.Muted)...)
+		}
 		lines = append(lines, WrapStyledLines(fmt.Sprintf("%s: Edu %.0f · Soc %.0f",
 			pickLang(ru, "Soft Caps", "Мягк. пороги"), ch.EduSoftCap, ch.SocialSoftCap), innerW, m.Theme.Muted)...)
-	} else if ch.AboveEduSoftCap || ch.AboveSocialSoftCap {
-		lines = append(lines, WrapStyledLines(pickLang(ru,
-			"Comfort zone passed: mastery slows naturally",
-			"Выше зоны комфорта: прогресс замедляется"), innerW, m.Theme.Warning)...)
+	} else {
+		if len(ch.AptitudeClues) > 0 {
+			lines = append(lines, WrapStyledLines(pickLang(ru, "Inclinations: ", "Склонности: ")+strings.Join(ch.AptitudeClues, "; "), innerW, m.Theme.Badge)...)
+		}
+		if ch.AboveEduSoftCap || ch.AboveSocialSoftCap {
+			lines = append(lines, WrapStyledLines(pickLang(ru,
+				"Comfort zone passed: mastery slows naturally",
+				"Выше зоны комфорта: прогресс замедляется"), innerW, m.Theme.Warning)...)
+		}
 	}
 	durUnit := pickLang(ru, "m", " мес.")
 	lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.health.header"), innerW, m.Theme.ASCII)))

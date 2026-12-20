@@ -428,6 +428,12 @@ func (s *System) spawnDeliveredChildren(
 				patronymicRU = statsdb.PatronymicFromFather(fatherFirstRU, femaleChild)
 			}
 		}
+		pALat := modern.EffectiveLatentAptitudes(*parentAPC, ws.Seed, actor.ID)
+		pBLat := pALat
+		if hasOtherP {
+			pBLat = modern.EffectiveLatentAptitudes(parentBPC, ws.Seed, otherDisplayID)
+		}
+		childLat := modern.InheritLatentAptitudes(pALat, pBLat, kernel.SplitRNG(ws.Seed, "child_latent_apt", child.ID, ws.Clock.Tick))
 		_ = kernel.SetComponent(child, ctx.Components, modern.CompPerson, modern.PersonComponent{
 			FullNameEN: chIdent.FullNameEN, FullNameRU: chIdent.FullNameRU, PatronymicRU: patronymicRU,
 			NationalityEN: chIdent.NationalityEN, NationalityRU: chIdent.NationalityRU,
@@ -437,9 +443,11 @@ func (s *System) spawnDeliveredChildren(
 			BirthCityID: actorPC.ResidenceCityID, BirthTick: ws.Clock.Tick, AgeYears: 0,
 			CitizenshipCountryID: actorPC.ResidenceCountryID, ResidenceCountryID: actorPC.ResidenceCountryID,
 			ResidenceCityID: actorPC.ResidenceCityID, TaxResidencyCountryID: actorPC.ResidenceCountryID,
-			LifestyleTier: modern.LifestyleModest,
-			BandwidthCap:  modern.PersonalBandwidthCap(chApt.Innate, chApt.CongenitalTraits),
-			Innate:        chApt.Innate, CongenitalTraits: chApt.CongenitalTraits, RevealedCongenital: chApt.RevealedCongenital,
+			LifestyleTier:    modern.LifestyleModest,
+			BandwidthCap:     modern.PersonalBandwidthCap(chApt.Innate, chApt.CongenitalTraits),
+			Innate:           chApt.Innate,
+			LatentAptitudes:  childLat,
+			CongenitalTraits: chApt.CongenitalTraits, RevealedCongenital: chApt.RevealedCongenital,
 			Traits: []string{"curious"},
 		})
 		tags := []string{"origin:" + resolvedOrigin}

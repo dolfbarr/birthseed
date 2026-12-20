@@ -234,6 +234,27 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				}
 			}
 			v.SuspendedCredentialsNote = strings.Join(discParts, " · ")
+
+			// v1.2.0 Latent Predispositions: Fog-of-Discovery qualitative clues in Play mode; exact 1..20 in Sandbox.
+			lat := modern.EffectiveLatentAptitudes(pc, ws.Seed, actor.ID)
+			for _, ax := range modern.AllAptitudeAxes() {
+				st := ""
+				if pc.AptitudeDiscovery != nil {
+					st = pc.AptitudeDiscovery[ax]
+				}
+				if key := modern.AptitudeClueLocaleKey(ax, lat.Axis(ax), st); key != "" {
+					v.AptitudeClues = append(v.AptitudeClues, e.RenderTextRef(lang, kernel.NewTextRef(key, nil)))
+				}
+			}
+			if v.IsSandbox {
+				if ru {
+					v.SandboxAptitudeSummary = fmt.Sprintf("Ан %d · Речь %d · Эст %d · Кин %d · Эмп %d · Стр %d · Практ %d",
+						lat.Analytical, lat.Verbal, lat.Aesthetic, lat.Kinesthetic, lat.Empathic, lat.Strategic, lat.Practical)
+				} else {
+					v.SandboxAptitudeSummary = fmt.Sprintf("ANA %d · VRB %d · AES %d · KIN %d · EMP %d · STR %d · PRC %d",
+						lat.Analytical, lat.Verbal, lat.Aesthetic, lat.Kinesthetic, lat.Empathic, lat.Strategic, lat.Practical)
+				}
+			}
 			bgKey := pc.StartingWealthTier
 			if bgKey == "" {
 				bgKey = "middle"

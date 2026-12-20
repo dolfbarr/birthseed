@@ -107,6 +107,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 
 		changed := false
+		pcChanged := false
+		lat := modern.EffectiveLatentAptitudes(pc, ws.Seed, pid)
 		sportsHealthDelta := 0.0
 		civicHealthDelta := 0.0
 		volRepDelta := 0.0
@@ -130,10 +132,21 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 			r.MonthsActive++
 			baseGain := modern.HobbyTierMonthlySkillGain(r.Tier)
-			rateMult := modern.HobbyDisciplineRateMult(r.Discipline, r.Domain, pc.Innate, pc.CongenitalTraits) * agg.HobbySpeedMultiplier(r.Domain, r.Discipline)
-			softCap := modern.HobbyDisciplineSoftCap(r.Discipline, r.Domain, pc.Innate, pc.CongenitalTraits)
+			rateMult := modern.HobbyDisciplineRateMult(r.Discipline, r.Domain, pc.Innate, pc.CongenitalTraits) *
+				agg.HobbySpeedMultiplier(r.Domain, r.Discipline) *
+				modern.HobbyVelocityMultFromAptitude(lat, r.Discipline)
+			softCap := modern.HobbyDisciplineSoftCap(r.Discipline, r.Domain, pc.Innate, pc.CongenitalTraits) +
+				modern.SoftCapBonusFromAptitude(modern.HobbyAptitudeAffinity(lat, r.Discipline))
 			delta := modern.ApplySoftCapGain(r.Skill, baseGain, rateMult, softCap)
 			r.Skill = kernel.Clamp(r.Skill+delta, 0, 100)
+			if isActive && (r.MonthsActive == 6 || r.MonthsActive == 18) {
+				ax := modern.PrimaryAxisForHobby(r.Discipline)
+				var adv bool
+				pc.AptitudeDiscovery, _, adv = modern.AdvanceAptitudeDiscovery(pc.AptitudeDiscovery, ax)
+				if adv {
+					pcChanged = true
+				}
+			}
 			if sf := modern.HobbyRecordScholarshipFrac(*r); sf > r.ScholarshipFrac {
 				r.ScholarshipFrac = sf
 			}
@@ -175,6 +188,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		if changed {
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompHobbies, hob); err != nil {
+				return err
+			}
+		}
+		if pcChanged {
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 				return err
 			}
 		}
