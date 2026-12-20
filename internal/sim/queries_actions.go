@@ -3197,6 +3197,20 @@ func provideWorldCivicActions(e *Engine, lang string, ctx ActionHubContext) []Ac
 		IntentID: "open_civic_modal",
 	})
 
+	// 10. Secrets, Fog-of-War & Espionage Hub (v1.5.0)
+	specs = append(specs, ActionSpec{
+		ID:       "world:open_secrets_modal",
+		Category: ActionCatWorldCivic,
+		Order:    79,
+		Kind:     ActionKindIntent,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.secrets_hub", nil)),
+		Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.secrets_hub.desc", nil)),
+		Keywords: "secrets espionage kompromat blackmail nda private investigator insider leak counter intel тайны разведка компромат шантаж детектив утечка инсайд",
+		Shortcut: "[Z]",
+		IntentID: "open_secrets_modal",
+		MinAge:   18,
+	})
+
 	return specs
 }
 

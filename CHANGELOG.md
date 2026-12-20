@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-20
+
+### Added
+- **Secrets, Fog-of-War & Espionage System (`internal/domain/modern/secrets.go`, `internal/systems/secrets/`)**: Added `CompSecrets` (`modern:secrets`) on a canonical `$0`-balance `KindPool` entity (`modern:pool:secrets`) with zero kernel schema changes (`SnapshotFormatVersion = 3`), tracking 12 closed secret kinds across `personal`, `financial`, `civic`, and `criminal` categories, epistemic Fog-of-War tiers (`IntelUnknown`/`IntelSuspected`/`IntelConfirmed`), multi-month `CovertOpRecord` operations, deterministic pre-earnings `InsiderTipRecord` signals, passive whistleblower/investigative-press leak hazards, and NDA hush-money contract default cascades.
+- **8 Two-Phase Espionage & Containment Commands (`internal/sim/commands_secrets.go`, `internal/sim/queries_secrets.go`)**: Implemented `CmdHirePI`, `CmdCorporateEspionage` (`insider_tip`/`trade_secret`/`competitor_dirt`), `CmdLeakToPress`, `CmdDemandBlackmail`, `CmdNegotiateNDA` (`lump_sum`/`monthly_retainer`), `CmdCounterIntel` (`sweep_leaks`/`shred_evidence`), `CmdPreemptiveConfess` (`-45%` fallout discount + `clean_conscience` afterglow), and `CmdCancelCovertOp`, plus strict Play vs Sandbox Fog-of-War projection (`QuerySecrets`) and 6 interactive containment interrupts.
+- **Multi-System EventBus Exposure Cascade (`internal/systems/{legal,politics,markets,social,business,crime,events,household}/`)**: Wired `EventSecretExposed` and `EventTradeSecretStolen` across `legal` (SEC fines, indictments, IP civil suits, WITSEC/informant fallout), `politics` (scandal heat, approval/campaign swings, impeachment hearings), `markets` (IPO stock crashes & local sector dips), `social` (affair/paternity/addiction relationship fallout), `business` (trade-secret productivity & board pressure), `crime` (wiretap & corrupt-official stripping), `events` (5 declarative QBN secret predicates + 4 bilingual storylets), and `household` (double-life & covert-ops cognitive bandwidth load).
+- **Secrets TUI Hub, HUD Pill, Drawer Provenance & Playthrough Scenario 18 (`internal/tui/secrets_modal.go`, `cmd/playthrough/scenarios_v150.go`)**: Added 3-tab `SecretsModal` (`[Z]` / Cyrillic `'я'`, `[Tab]` minimize dock, mouse-wheel scroll), clickable HUD exposure pill, `[i]` Drawer intelligence rows, and Scenario 18 verifying the full 10-year espionage & multi-system cascade lifecycle.
+
+### Changed
+- **Simulation Version**: Bumped `SimVersion` to `"1.5.0"`.
+
 ## [1.4.1] - 2026-12-20
 
 ### Fixed

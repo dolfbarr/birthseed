@@ -39,6 +39,17 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 	if summary := e.formatDynamicCareerInterruptEffects(lang, storyletID, choiceID); summary != "" {
 		return summary
 	}
+	if isSecretsStoryletID(storyletID) {
+		var intr kernel.PendingInterrupt
+		if len(e.State.PendingInterrupts) > 0 && e.State.PendingInterrupts[0].StoryletID == storyletID {
+			intr = e.State.PendingInterrupts[0]
+		} else {
+			intr.StoryletID = storyletID
+		}
+		if summary := e.formatSecretsInterruptEffects(lang, intr, choiceID); summary != "" {
+			return summary
+		}
+	}
 	if summary := e.formatHealthInterruptEffects(lang, storyletID, choiceID); summary != "" {
 		return summary
 	}
@@ -340,6 +351,11 @@ func (e *Engine) IsInterruptChoiceBlocked(storyletID, choiceID string) bool {
 	if e.isConscriptionInterruptChoiceBlocked(storyletID, choiceID) {
 		return true
 	}
+	if isSecretsStoryletID(storyletID) && len(e.State.PendingInterrupts) > 0 && e.State.PendingInterrupts[0].StoryletID == storyletID {
+		if e.isSecretsInterruptChoiceBlocked(e.State.PendingInterrupts[0], choiceID) {
+			return true
+		}
+	}
 	if e.Bundle == nil {
 		return false
 	}
@@ -427,6 +443,15 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 		return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 	}
 	if len(e.State.PendingInterrupts) > 0 && e.State.PendingInterrupts[0].StoryletID == storyletID {
+		if isSecretsStoryletID(storyletID) {
+			if costLocal, ccy := e.secretsInterruptCostLocal(e.State.PendingInterrupts[0], choiceID); costLocal > 0 {
+				if ccy == "" {
+					ccy = kernel.ReserveCurrency
+				}
+				return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
+			}
+			return true
+		}
 		if costLocal, ccy, poolID := e.civilInterruptCostLocal(e.State, e.State.PendingInterrupts[0], choiceID); costLocal > 0 && poolID != 0 {
 			return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 		}

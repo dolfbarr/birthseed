@@ -342,6 +342,21 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		cPill := pickLang(ru, "Running", "Выборы")
 		addPill(cPill, m.Theme.PillMuted, m.Theme.Badge, 1, "", false, openCivic)
 	}
+	if hud.OwnSecretsCount > 0 || hud.LeverageCount > 0 || hud.ActiveCovertOps > 0 {
+		openSecrets := func(mod *Model) tea.Cmd { mod.OpenSecretsModal(); return nil }
+		sPill := fmt.Sprintf("%s %d/%d", pickLang(ru, "Intel", "Тайны"), hud.OwnSecretsCount, hud.LeverageCount)
+		stPill := m.Theme.PillMuted
+		stTight := m.Theme.Badge
+		switch hud.ExposureRiskBand {
+		case "imminent":
+			stPill = m.Theme.PillCrit
+			stTight = m.Theme.Critical
+		case "heat":
+			stPill = m.Theme.PillWarn
+			stTight = m.Theme.Warning
+		}
+		addPill(sPill, stPill, stTight, 1, pickLang(ru, "INT", "ТН"), true, openSecrets)
+	}
 	if hud.ActiveDisasterKind != "" && hud.ActiveDisasterMonthsLeft > 0 {
 		dt := m.trParams("ui.hud.disaster_pill", map[string]kernel.ParamValue{
 			"Kind":   kernel.RefParam(kernel.NewTextRef("modern.hazard."+hud.ActiveDisasterKind, nil)),

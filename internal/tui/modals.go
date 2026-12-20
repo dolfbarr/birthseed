@@ -1537,6 +1537,22 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Sponsor Relative Reunification Visa", "Спонсировать визу воссоединения семьи")
 	case sim.CmdSetChildHeritagePlan:
 		return pickLang(ru, "Child Heritage Language Plan", "План сохранения языка наследия")
+	case sim.CmdHirePI:
+		return pickLang(ru, "Hire Private Investigator", "Нанять частного детектива")
+	case sim.CmdCorporateEspionage:
+		return pickLang(ru, "Launch Corporate Espionage", "Запустить корпоративную разведку")
+	case sim.CmdLeakToPress:
+		return pickLang(ru, "Leak Dossier to Press", "Передать досье прессе")
+	case sim.CmdDemandBlackmail:
+		return pickLang(ru, "Demand Blackmail Leverage", "Предъявить шантаж")
+	case sim.CmdNegotiateNDA:
+		return pickLang(ru, "Negotiate Non-Disclosure Agreement", "Заключить соглашение о неразглашении")
+	case sim.CmdCounterIntel:
+		return pickLang(ru, "Run Counter-Intelligence Operation", "Провести контрразведку")
+	case sim.CmdPreemptiveConfess:
+		return pickLang(ru, "Issue Preemptive Disclosure", "Сделать упреждающее признание")
+	case sim.CmdCancelCovertOp:
+		return pickLang(ru, "Cancel Active Covert Operation", "Отменить активную операцию")
 	default:
 		return cmdType
 	}

@@ -535,6 +535,7 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 		}
 	}
 	v.MonthlyDebtUSD = monthlyDebtUSD
+	v.OwnSecretsCount, v.LeverageCount, v.ActiveCovertOps, v.ExposureRiskBand = e.secretsHUDMetrics()
 	return v
 }
 

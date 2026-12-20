@@ -666,6 +666,22 @@ func init() {
 			render: func(m *Model, w, h int) string { return m.RenderRemittanceModal(w, h) },
 		},
 		{
+			id:            "secrets",
+			minimizable:   true,
+			blockingClock: true,
+			title: func(_ *Model, ru bool) string {
+				return pickLang(ru, "Secrets & Espionage", "Тайны и разведка")
+			},
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleSecretsModalKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				m.scrollPane("secrets_body", delta*3, m.maxOffsetForPane("secrets_body"))
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderSecretsModal(w, h) },
+		},
+		{
 			id:            "preview",
 			minimizable:   true,
 			blockingClock: true,

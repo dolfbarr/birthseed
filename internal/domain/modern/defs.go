@@ -174,6 +174,8 @@ type StoryletChoiceDef struct {
 	RevokeCredTag          string        `yaml:"revoke_cred_tag,omitempty" json:"revoke_cred_tag,omitempty"`
 	StripCareer            bool          `yaml:"strip_career,omitempty" json:"strip_career,omitempty"`
 	DiscoverAptitudeAxis   string        `yaml:"discover_aptitude_axis,omitempty" json:"discover_aptitude_axis,omitempty"`
+	SeedSecretKind         string        `yaml:"seed_secret_kind,omitempty" json:"seed_secret_kind,omitempty"`
+	SecretEvidenceDelta    float64       `yaml:"secret_evidence_delta,omitempty" json:"secret_evidence_delta,omitempty"`
 }
 
 // StoryletDef defines a focus-only Quality-Based Narrative (QBN) event loaded from scenario packs.
@@ -243,6 +245,11 @@ type StoryletDef struct {
 	RequiredOwnedItems        []string            `yaml:"required_owned_items,omitempty" json:"required_owned_items,omitempty"`
 	RequiredTags              []string            `yaml:"required_tags,omitempty" json:"required_tags,omitempty"`
 	BlocksCongenitalTraits    []string            `yaml:"blocks_congenital_traits,omitempty" json:"blocks_congenital_traits,omitempty"`
+	RequireHasOwnSecret       bool                `yaml:"require_has_own_secret,omitempty" json:"require_has_own_secret,omitempty"`
+	RequireSecretKinds        []string            `yaml:"require_secret_kinds,omitempty" json:"require_secret_kinds,omitempty"`
+	MinSecretSeverity         float64             `yaml:"min_secret_severity,omitempty" json:"min_secret_severity,omitempty"`
+	RequireHoldsLeverage      bool                `yaml:"require_holds_leverage,omitempty" json:"require_holds_leverage,omitempty"`
+	RequireActiveNDA          bool                `yaml:"require_active_nda,omitempty" json:"require_active_nda,omitempty"`
 	Weight                    float64             `yaml:"weight" json:"weight"`
 	Choices                   []StoryletChoiceDef `yaml:"choices" json:"choices"`
 }

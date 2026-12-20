@@ -119,6 +119,11 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 				m.OpenCrimeModal()
 				return m, nil
 			}
+		case "z":
+			if !hasIntr && m.cachedHUD().AgeYears >= 18 {
+				m.OpenSecretsModal()
+				return m, nil
+			}
 		case "g":
 			if !hasIntr {
 				m.OpenBucketListModal(false)

@@ -5919,3 +5919,106 @@ storylets:
         stress_delta: -3
         rel_strength_delta: 4
         reputation_delta: 1
+  - id: "secret_double_life_slip"
+    title_key: "modern.story.secret_double_life_slip.title"
+    body_key: "modern.story.secret_double_life_slip.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 24
+    min_age: 18
+    require_has_own_secret: true
+    weight: 0.14
+    choices:
+      - id: "tighten_opsec"
+        label_key: "modern.story.secret_double_life_slip.c1"
+        cost_usd: 0
+        stress_delta: 3
+        secret_evidence_delta: -6
+      - id: "laugh_it_off"
+        label_key: "modern.story.secret_double_life_slip.c2"
+        cost_usd: 0
+        stress_delta: -1
+        secret_evidence_delta: 6
+      - id: "hire_cleaner"
+        label_key: "modern.story.secret_double_life_slip.c3"
+        cost_usd: 150000
+        cash_delta_usd: -150000
+        stress_delta: -2
+        secret_evidence_delta: -14
+  - id: "secret_offshore_papers_rumor"
+    title_key: "modern.story.secret_offshore_papers_rumor.title"
+    body_key: "modern.story.secret_offshore_papers_rumor.body"
+    category: "market"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 22
+    require_secret_kinds: ["undeclared_offshore", "accounting_fraud"]
+    weight: 0.14
+    choices:
+      - id: "stay_quiet"
+        label_key: "modern.story.secret_offshore_papers_rumor.c2"
+        cost_usd: 0
+        stress_delta: 4
+        secret_evidence_delta: 5
+      - id: "retain_tax_review"
+        label_key: "modern.story.secret_offshore_papers_rumor.c1"
+        cost_usd: 300000
+        cash_delta_usd: -300000
+        compliance_risk_delta: -6
+        secret_evidence_delta: -12
+      - id: "restructure_paperwork"
+        label_key: "modern.story.secret_offshore_papers_rumor.c3"
+        cost_usd: 200000
+        cash_delta_usd: -200000
+        compliance_risk_delta: 4
+        secret_evidence_delta: -8
+  - id: "secret_rival_kompromat_offer"
+    title_key: "modern.story.secret_rival_kompromat_offer.title"
+    body_key: "modern.story.secret_rival_kompromat_offer.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 22
+    min_reputation: 45
+    weight: 0.10
+    choices:
+      - id: "decline_clean"
+        label_key: "modern.story.secret_rival_kompromat_offer.c2"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -1
+      - id: "buy_lead_package"
+        label_key: "modern.story.secret_rival_kompromat_offer.c1"
+        cost_usd: 250000
+        cash_delta_usd: -250000
+        compliance_risk_delta: 5
+        seed_secret_kind: "kompromat"
+      - id: "probe_free"
+        label_key: "modern.story.secret_rival_kompromat_offer.c3"
+        cost_usd: 0
+        stress_delta: 2
+  - id: "secret_journalist_source_protection"
+    title_key: "modern.story.secret_journalist_source_protection.title"
+    body_key: "modern.story.secret_journalist_source_protection.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 22
+    require_holds_leverage: true
+    weight: 0.12
+    choices:
+      - id: "share_background"
+        label_key: "modern.story.secret_journalist_source_protection.c1"
+        cost_usd: 0
+        reputation_delta: 3
+        stress_delta: 1
+      - id: "decline_coffee"
+        label_key: "modern.story.secret_journalist_source_protection.c2"
+        cost_usd: 0
+        stress_delta: -1
+      - id: "plant_narrative"
+        label_key: "modern.story.secret_journalist_source_protection.c3"
+        cost_usd: 100000
+        cash_delta_usd: -100000
+        reputation_delta: 5
+        compliance_risk_delta: 4

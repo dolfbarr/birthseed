@@ -8422,3 +8422,233 @@ strings:
     text: "Diaspora Remittances & Sponsorship"
   modern.tui.action.remittances.desc:
     text: "Send cross-border family remittances and sponsor reunification visas"
+  modern.action.secrets_hub:
+    text: "Secrets, Intel & Espionage"
+  modern.action.secrets_hub.desc:
+    text: "Manage concealed risks, hire investigators, run covert ops, NDAs, and leverage."
+  modern.secret.unknown_entity:
+    text: "Unknown Party"
+  modern.secret.band.quiet:
+    text: "Quiet"
+  modern.secret.band.whispers:
+    text: "Whispers"
+  modern.secret.band.heat:
+    text: "Heat"
+  modern.secret.band.imminent:
+    text: "Imminent"
+  modern.secret.sev.low:
+    text: "Low"
+  modern.secret.sev.high:
+    text: "High"
+  modern.secret.sev.critical:
+    text: "Critical"
+  modern.secret.ev.weak:
+    text: "Weak"
+  modern.secret.ev.moderate:
+    text: "Moderate"
+  modern.secret.ev.strong:
+    text: "Strong"
+  modern.secret.ev.unverified:
+    text: "Unverified"
+  modern.secret.kind.hidden_affair:
+    text: "Hidden Affair"
+  modern.secret.kind.undisclosed_addiction:
+    text: "Undisclosed Addiction"
+  modern.secret.kind.hidden_paternity:
+    text: "Hidden Paternity"
+  modern.secret.kind.undeclared_offshore:
+    text: "Undeclared Offshore Account"
+  modern.secret.kind.insider_trading:
+    text: "Insider Trading"
+  modern.secret.kind.accounting_fraud:
+    text: "Accounting Fraud"
+  modern.secret.kind.trade_secret_theft:
+    text: "Trade Secret Theft"
+  modern.secret.kind.bribery:
+    text: "Bribery Trail"
+  modern.secret.kind.election_interference:
+    text: "Election Interference"
+  modern.secret.kind.kompromat:
+    text: "Compromising Dossier"
+  modern.secret.kind.unsolved_offense:
+    text: "Unsolved Criminal Offense"
+  modern.secret.kind.informant_identity:
+    text: "Informant Identity"
+  modern.secret.suspected.personal:
+    text: "Suspected personal irregularity"
+  modern.secret.suspected.financial:
+    text: "Suspected financial irregularity"
+  modern.secret.suspected.civic:
+    text: "Suspected civic irregularity"
+  modern.secret.suspected.criminal:
+    text: "Suspected criminal irregularity"
+  modern.secret.op.pi_basic:
+    text: "Private Investigator (Local)"
+  modern.secret.op.pi_corporate:
+    text: "Corporate Intelligence Probe"
+  modern.secret.op.corp_insider_tip:
+    text: "Corporate Insider Tip Op"
+  modern.secret.op.corp_trade_secret:
+    text: "Trade Secret Extraction"
+  modern.secret.op.corp_dirt:
+    text: "Competitor Opposition Audit"
+  modern.secret.op.counter_sweep:
+    text: "Counter-Intelligence Sweep"
+  modern.secret.tip.bullish:
+    text: "Bullish"
+  modern.secret.tip.bearish:
+    text: "Bearish"
+  modern.secret.factor.detect_risk:
+    text: "Detection Risk"
+  modern.secret.factor.burn_risk:
+    text: "Source Burn Risk"
+  modern.secret.factor.backfire_risk:
+    text: "Extortion Backfire Risk"
+  modern.relief.clean_conscience:
+    text: "Clean Conscience"
+  modern.secret.intr.blackmail.title:
+    text: "Blackmail Demand Received"
+  modern.secret.intr.blackmail.body:
+    text: "{{.Person}} holds confirmed proof of your {{.Kind}} and demands {{.Amount}} for silence."
+  modern.secret.intr.blackmail.c1:
+    text: "Pay hush settlement ({{.Amount}})"
+  modern.secret.intr.blackmail.c2:
+    text: "Counter-threaten with mutual leverage (free)"
+  modern.secret.intr.blackmail.c3:
+    text: "Preemptively confess publicly (-45% fallout, free)"
+  modern.secret.intr.blackmail.c4:
+    text: "Refuse and defy the threat (free)"
+  modern.secret.intr.whistleblower.title:
+    text: "Whistleblower Leak Warning"
+  modern.secret.intr.whistleblower.body:
+    text: "Witness {{.Person}} is preparing to disclose evidence regarding {{.Kind}}."
+  modern.secret.intr.whistleblower.c1:
+    text: "Offer severance & NDA ({{.Amount}})"
+  modern.secret.intr.whistleblower.c2:
+    text: "Run counter-intel smear campaign"
+  modern.secret.intr.whistleblower.c3:
+    text: "Voluntarily disclose first (-45% fallout, free)"
+  modern.secret.intr.whistleblower.c4:
+    text: "Ignore the warning (free)"
+  modern.secret.intr.press.title:
+    text: "Investigative Press Inquiry"
+  modern.secret.intr.press.body:
+    text: "An investigative reporter requests comment before publishing a story on {{.Kind}}."
+  modern.secret.intr.press.c1:
+    text: "File legal injunction ({{.Amount}})"
+  modern.secret.intr.press.c2:
+    text: "Give preemptive candid interview (-45% fallout, free)"
+  modern.secret.intr.press.c3:
+    text: "No comment and brace for publication (free)"
+  modern.secret.intr.nda_breach.title:
+    text: "NDA Payment Default & Breach Risk"
+  modern.secret.intr.nda_breach.body:
+    text: "Your retainer to {{.Person}} lapsed, lifting silence over {{.Kind}}."
+  modern.secret.intr.nda_breach.c1:
+    text: "Wire emergency catch-up payment ({{.Amount}})"
+  modern.secret.intr.nda_breach.c2:
+    text: "File civil NDA breach injunction (free)"
+  modern.secret.intr.nda_breach.c3:
+    text: "Let the agreement collapse (free)"
+  modern.secret.intr.insider.title:
+    text: "Quiet Corporate Insider Approach"
+  modern.secret.intr.insider.body:
+    text: "An insider offers early quarterly figures for {{.Market}} ahead of release."
+  modern.secret.intr.insider.c1:
+    text: "Purchase the insider tip ({{.Amount}})"
+  modern.secret.intr.insider.c2:
+    text: "Report the approach to regulators (+4 Rep, free)"
+  modern.secret.intr.insider.c3:
+    text: "Decline cleanly (free)"
+  modern.secret.intr.deadman.title:
+    text: "Dead-Man's Switch Estate Vault"
+  modern.secret.intr.deadman.body:
+    text: "Following {{.Person}}'s passing, an attorney sealed files referencing {{.Kind}}."
+  modern.secret.intr.deadman.c1:
+    text: "Acquire estate vault rights ({{.Amount}})"
+  modern.secret.intr.deadman.c2:
+    text: "Leave vault uncontested (free)"
+  modern.chron.secret_pi_hired:
+    text: "Retained a private investigator to look into {{.Target}}."
+  modern.chron.secret_pi_success:
+    text: "Investigator confirmed actionable intelligence on {{.Target}} ({{.Kind}})."
+  modern.chron.secret_pi_empty:
+    text: "Private investigation into {{.Target}} returned no actionable proof."
+  modern.chron.secret_corp_esp_launched:
+    text: "Initiated covert corporate intelligence operation targeting {{.Target}}."
+  modern.chron.secret_corp_esp_failed:
+    text: "Corporate intelligence operation against {{.Target}} came up empty."
+  modern.chron.secret_corp_dirt_found:
+    text: "Corporate probe uncovered confirmed accounting irregularities at {{.Target}}."
+  modern.chron.secret_trade_secret_stolen:
+    text: "Extracted proprietary trade processes from {{.Target}}."
+  modern.chron.secret_insider_tip_acquired:
+    text: "Acquired time-sensitive pre-earnings market intelligence on {{.Market}}."
+  modern.chron.secret_op_detected:
+    text: "Covert operation targeting {{.Target}} was detected by counter-security."
+  modern.chron.secret_leaked_published:
+    text: "Investigative press published your leaked dossier on {{.Target}}."
+  modern.chron.secret_leaked_spiked:
+    text: "Editors spiked the leaked dossier on {{.Target}} before publication."
+  modern.chron.secret_blackmail_paid:
+    text: "Leveraged confirmed dossier against {{.Target}} and extracted compliance."
+  modern.chron.secret_blackmail_backfired:
+    text: "{{.Target}} rejected your blackmail demand and reported extortion to authorities."
+  modern.chron.secret_blackmail_refused:
+    text: "{{.Target}} refused your blackmail demand without escalating."
+  modern.chron.secret_nda_signed:
+    text: "Executed formal non-disclosure agreement containing {{.Kind}}."
+  modern.chron.secret_nda_rejected:
+    text: "Counterparty rejected your non-disclosure offer over {{.Kind}}."
+  modern.chron.secret_sweep_done:
+    text: "Completed counter-intelligence sweep: hidden holders mapped and 12m leak shield active."
+  modern.chron.secret_shred_success:
+    text: "Scrubbed incriminating records linked to {{.Kind}}."
+  modern.chron.secret_shred_obstruction:
+    text: "Evidence-destruction attempt on {{.Kind}} triggered an obstruction audit and exposure."
+  modern.chron.secret_preemptive_confess:
+    text: "Issued preemptive public disclosure on {{.Kind}}, cutting regulatory and scandal fallout."
+  modern.chron.secret_sec_fine:
+    text: "Financial regulators assessed a {{.Amount}} enforcement penalty."
+  modern.chron.secret_stock_crash:
+    text: "Exposure scandal rattled {{.Market}}, slashing share price by {{.Drop}}%."
+  modern.story.secret_double_life_slip.title:
+    text: "Double-Life Slip"
+  modern.story.secret_double_life_slip.body:
+    text: "Juggling concealed obligations led to a careless message left open on a shared screen."
+  modern.story.secret_double_life_slip.c1:
+    text: "Quietly scrub logs and tighten operational security"
+  modern.story.secret_double_life_slip.c2:
+    text: "Laugh it off and hope nobody noticed (free)"
+  modern.story.secret_double_life_slip.c3:
+    text: "Hire a digital forensics cleaner"
+  modern.story.secret_offshore_papers_rumor.title:
+    text: "Offshore Registry Leak Rumors"
+  modern.story.secret_offshore_papers_rumor.body:
+    text: "Financial journalists are combing through leaked offshore formation registries tied to your jurisdiction."
+  modern.story.secret_offshore_papers_rumor.c1:
+    text: "Retain cross-border tax counsel to review filings"
+  modern.story.secret_offshore_papers_rumor.c2:
+    text: "Stay quiet and monitor the news cycle (free)"
+  modern.story.secret_offshore_papers_rumor.c3:
+    text: "Restructure shell paperwork quietly"
+  modern.story.secret_rival_kompromat_offer.title:
+    text: "Backchannel Dossier Offer"
+  modern.story.secret_rival_kompromat_offer.body:
+    text: "A discreet broker offers unverified opposition research on a local competitor."
+  modern.story.secret_rival_kompromat_offer.c1:
+    text: "Buy the broker's lead package"
+  modern.story.secret_rival_kompromat_offer.c2:
+    text: "Decline and keep your hands clean (free)"
+  modern.story.secret_rival_kompromat_offer.c3:
+    text: "Ask probing questions without paying (free)"
+  modern.story.secret_journalist_source_protection.title:
+    text: "Off-the-Record Reporter Coffee"
+  modern.story.secret_journalist_source_protection.body:
+    text: "A seasoned investigative columnist invites you to discuss industry rumors off the record."
+  modern.story.secret_journalist_source_protection.c1:
+    text: "Share measured background insights (free)"
+  modern.story.secret_journalist_source_protection.c2:
+    text: "Politely decline the interview (free)"
+  modern.story.secret_journalist_source_protection.c3:
+    text: "Plant a subtle counter-narrative"
