@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-20
+
+### Fixed
+- **Autopilot Burnout Recovery & Enrolled-Degree BW Guard (`internal/sim/autopilot_surfaces.go`)**: Enabled `bwSafePreset` bandwidth protection for `AutopilotPresetPersonality` while enrolled in a degree or at `Stress >= 50` and added proactive domestic vacation recovery (`CmdTakeVacation`) at `Stress >= 66` when `RunwayMonths >= 1.5`, keeping `personality_driven` Monte Carlo burnout within the strict `50.0%` ceiling.
+
+### Changed
+- **Simulation Version**: Bumped `SimVersion` to `"1.4.1"`.
+
 ## [1.4.0] - 2026-12-20
 
 ### Added
