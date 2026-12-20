@@ -21,6 +21,7 @@ Portal & Downloads: [https://dolfbarr.github.io/birthseed/](https://dolfbarr.git
 - [6-Agent Review Report](docs/architecture/REVIEW_REPORT.md)
 - [ADR-0001: Universal Kernel & Determinism](docs/architecture/ADR-0001-universal-kernel.md)
 - [ADR-0002: Storage, i18n & Wire Contracts](docs/architecture/ADR-0002-storage-i18n-wire.md)
+- [ADR-0003: Architecture Hardening Waves (`v1.0.7`, `v1.0.8` & Pre-`v2.0.0`)](docs/architecture/ADR-0003-architecture-hardening-waves.md)
 - [Tech Stack & Dependency Policy](docs/engineering/TECH_STACK.md)
 - [Git & GitHub Workflow](docs/engineering/GIT_AND_GH_WORKFLOW.md)
 - [CI/CD & Code Quality Gates](docs/engineering/CICD_AND_QUALITY_GATES.md)
