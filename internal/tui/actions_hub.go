@@ -534,6 +534,10 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 		m.OpenLifeReview()
 	case "open_memoir_reader":
 		m.OpenMemoirReader()
+	case "open_family_office":
+		m.OpenFamilyOfficeModal()
+	case "open_remittance":
+		m.OpenRemittanceModal()
 	case "toggle_inspector":
 		m.ShowDrawer = !m.ShowDrawer
 	case "toggle_lang":

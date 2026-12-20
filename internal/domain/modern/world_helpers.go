@@ -287,6 +287,16 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 						}
 					}
 				}
+			case kernel.KindFamilyOffice:
+				if fo, ok, _ := kernel.BorrowComponent[FamilyOfficeComponent](target, reg, CompFamilyOffice); ok {
+					nav, _ := ComputeFamilyOfficeNAV(ws, reg, target.ID, fo.Currency)
+					gp := ComputeFamilyOfficeGPEquity(nav, *fo)
+					if gp > 0 {
+						if s, err := kernel.SafeAdd(total, toUSD(gp, fo.Currency)); err == nil {
+							total = s
+						}
+					}
+				}
 			default:
 			}
 			return true

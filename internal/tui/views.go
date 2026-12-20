@@ -1396,9 +1396,9 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 		var lines []string
 
 		if len(world.Countries) > 0 {
-			headers := []string{"Country", "Growth", "Infl.", "Rate", "Government"}
+			headers := []string{"Country", "Growth", "Infl.", "Rate", "Debt", "Rating", "Government"}
 			if ru {
-				headers = []string{"Страна", "Рост", "Инфл.", "Ставка", "Политика"}
+				headers = []string{"Страна", "Рост", "Инфл.", "Ставка", "Долг", "Рейт.", "Политика"}
 			}
 			hud := m.cachedHUD()
 			rows := make([][]string, 0, len(world.Countries))
@@ -1416,15 +1416,21 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 				if c.ISO3 == hud.CountryISO3 {
 					cName = "> " + c.Name
 				}
+				rating := c.SovereignRating
+				if rating == "" {
+					rating = "—"
+				}
 				rows = append(rows, []string{
 					cName,
 					fmt.Sprintf("%+.1f%%", c.GDPGrowth*100),
 					fmt.Sprintf("%.1f%%%s", c.Inflation*100, inflMark),
 					fmt.Sprintf("%.1f%%", c.PolicyRate*100),
+					fmt.Sprintf("%.0f%%", c.DebtToGDP*100),
+					rating,
 					c.CoalitionText,
 				})
 			}
-			alignRight := map[int]bool{1: true, 2: true, 3: true}
+			alignRight := map[int]bool{1: true, 2: true, 3: true, 4: true}
 			tbl := NewBorderlessTable(headers, rows, contentW, m.Theme, alignRight, func(row, col int) lipgloss.Style {
 				if row < 0 || row >= len(world.Countries) {
 					return m.Theme.Value
@@ -1478,6 +1484,30 @@ func (m *Model) RenderWorldTab(world sim.WorldView, width, bodyHeight int, compa
 					pickLang(ru, "Credit Spread", "Кред. спред"),
 					fmt.Sprintf("+%.1f%%", world.CreditSpreadAdd*100.0),
 					contentW, m.Theme.Label, m.Theme.Negative)...)
+			}
+		}
+
+		geo := m.client().QueryGeopolitics(m.Lang)
+		if len(geo.Edges) > 0 || geo.HasFrozenAssets {
+			lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "GEOPOLITICS & DIPLOMACY", "ГЕОПОЛИТИКА И ДИПЛОМАТИЯ"), contentW, m.Theme.ASCII)))
+			var sancN, pactN, tarN int
+			for _, ge := range geo.Edges {
+				switch ge.Kind {
+				case "sanctions":
+					sancN++
+				case "trade_pact":
+					pactN++
+				case "tariffs":
+					tarN++
+				}
+			}
+			geoSummary := fmt.Sprintf("%s: %d · %s: %d · %s: %d",
+				pickLang(ru, "Sanctions", "Санкции"), sancN,
+				pickLang(ru, "Trade Pacts", "Торговые пакты"), pactN,
+				pickLang(ru, "Tariffs", "Пошлины"), tarN)
+			lines = append(lines, m.Theme.Value.Render(TruncateTail(geoSummary, contentW, m.Theme.ASCII)))
+			if geo.HasFrozenAssets {
+				lines = append(lines, m.Theme.Negative.Render(TruncateTail(pickLang(ru, "FROZEN ASSETS: Sanctions compliance license required", "ЗАМОРОЖЕННЫЕ АКТИВЫ: требуется лицензия на разблокировку"), contentW, m.Theme.ASCII)))
 			}
 		}
 

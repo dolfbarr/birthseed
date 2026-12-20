@@ -634,6 +634,38 @@ func init() {
 			render: func(m *Model, w, h int) string { return m.RenderElderCareModal(w, h) },
 		},
 		{
+			id:            "family_office",
+			minimizable:   true,
+			blockingClock: true,
+			title: func(_ *Model, ru bool) string {
+				return pickLang(ru, "Family Office", "Семейный офис")
+			},
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleFamilyOfficeModalKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				m.scrollPane("fo_body", delta*3, m.maxOffsetForPane("fo_body"))
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderFamilyOfficeModal(w, h) },
+		},
+		{
+			id:            "remittance",
+			minimizable:   true,
+			blockingClock: true,
+			title: func(_ *Model, ru bool) string {
+				return pickLang(ru, "Diaspora Remittances", "Переводы диаспоры")
+			},
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleRemittanceModalKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				m.scrollPane("remit_body", delta*3, m.maxOffsetForPane("remit_body"))
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderRemittanceModal(w, h) },
+		},
+		{
 			id:            "preview",
 			minimizable:   true,
 			blockingClock: true,

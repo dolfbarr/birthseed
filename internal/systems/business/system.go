@@ -148,6 +148,9 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			}
 		}
 
+		// v1.4.0 R&D moat effects, external CEO overhead, and trade-pact/tariff revenue modifiers.
+		rdOpexDisc, rdRevAdd, rdShareAdd, _, hasPatentMoat := modern.ComputeRDMoatEffects(fc, ws.Clock.Tick)
+
 		// Rival reaction expiration or trigger when MarketShare > 20% with >= 12-tick cooldown.
 		if fc.RivalReaction != "" && ws.Clock.Tick >= fc.RivalReactionUntil {
 			fc.RivalReaction = ""
@@ -158,6 +161,9 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			reactions := [3]string{RivalPriceWar, RivalTalentPoach, RivalLobbyRegulation}
 			tMod := maxInt64(int64(ws.Clock.Tick), 0) % 3
 			idx := (uint64(tMod) + uint64(bid%3)) % 3 // #nosec G115 -- tMod is strictly in [0, 2]
+			if hasPatentMoat && reactions[idx] == RivalPriceWar {
+				idx = 1 // PatentMoat blocks rival price wars
+			}
 			chosen := reactions[idx]
 			fc.RivalReaction = chosen
 			fc.RivalReactionUntil = ws.Clock.Tick + 6
@@ -207,7 +213,20 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		payBps := int64(math.Round(poachMult * 10_000))
 		unitWage, _ := kernel.MulDiv(scaledWage, payBps, 10_000)
 		operatingPayroll, _ := kernel.MulDiv(unitWage, int64(fc.Headcount), 1)
+		if rdOpexDisc > 0 {
+			discBps := int64(math.Round((1.0 - rdOpexDisc) * 10_000.0))
+			if dPay, dErr := kernel.MulDiv(operatingPayroll, discBps, 10_000); dErr == nil && dPay > 0 {
+				operatingPayroll = dPay
+			}
+		}
 		totalPayroll := operatingPayroll
+		if execRole := modern.EffectiveExecutiveRole(fc); execRole == modern.ExecRoleExecChair || execRole == modern.ExecRoleNonExecChair {
+			ceoSalary := fc.ExternalCEOSalary
+			if ceoSalary <= 0 {
+				ceoSalary, _ = kernel.MulDiv(scaledWage, 32, 10)
+			}
+			totalPayroll += ceoSalary
+		}
 		heirHandoverContinuity := false
 		if fc.HasGM && fc.HeirGMID != 0 && ws.Clock.Tick < fc.HandoverBonusUntil {
 			if heirEnt := ws.Entities.Get(fc.HeirGMID); heirEnt != nil && heirEnt.Alive {
@@ -307,6 +326,34 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		if heirHandoverContinuity {
 			revMult = kernel.Clamp(revMult*1.10, 0.40, maxRevClamp)
 		}
+		// v1.4.0 R&D revenue lift, scale drag for solo founder_ceo above 120 headcount, M&A integration drag, and trade pacts/tariffs.
+		if rdRevAdd > 0 {
+			revMult = kernel.Clamp(revMult*(1.0+rdRevAdd), 0.40, maxRevClamp+0.40)
+		}
+		if modern.EffectiveExecutiveRole(fc) == modern.ExecRoleFounderCEO && fc.Headcount > 120 && ownerEdu < 78.0 {
+			revMult *= 0.92
+		}
+		if fc.IntegrationDragUntilTick > ws.Clock.Tick {
+			revMult *= 0.90
+		}
+		var pactStr, tarStr float64
+		for _, e := range ws.Graph.Incoming(city.CountryID, kernel.RelTradePact) {
+			pactStr += e.Strength
+		}
+		for _, e := range ws.Graph.Incoming(city.CountryID, kernel.RelTariffs) {
+			tarStr += e.Strength
+		}
+		if pactStr > 0 {
+			pactMult := 1.0 + math.Min(0.10, pactStr*0.04)
+			if fc.MNCGroupID != "" {
+				pactMult = 1.0 + math.Min(0.10, pactStr*0.06)
+			}
+			revMult *= pactMult
+		}
+		if tarStr > 0 && (fc.SectorID == "industrial" || fc.SectorID == "tech" || fc.SectorID == "consumer") {
+			revMult *= 1.0 - math.Min(0.14, tarStr*0.08)
+		}
+		_ = rdShareAdd
 		if ownerEnt != nil && gdp < 0.01 {
 			for _, ce := range ws.Graph.Outgoing(ownerEnt.ID, kernel.RelClient) {
 				if ce.Strength >= 60 && modern.HasRelationTag(ce, "role:key_client") {
@@ -451,7 +498,75 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			maybeTriggerPracticeMalpractice(ctx, ws, bid, &fc, cc, scaledWage, revenue, ownerID, ownerEnt, &ownerPC, hasOwnerPC)
 		}
 
-		// Reinvestment improves productivity proportionally to actual capex spent; remaining positive EBITDA pays corp tax + owner dividend (+ withholding).
+		// v1.4.0 Advance active R&D programs (monthly budget & completion roll).
+		if len(fc.RDPrograms) > 0 && cc.HouseholdPoolID != 0 {
+			for i := range fc.RDPrograms {
+				prog := &fc.RDPrograms[i]
+				if prog.Completed {
+					continue
+				}
+				spend := prog.MonthlyBudget
+				if fc.RDAllocBps > 0 && revenue > 0 {
+					if allocAmt, aErr := kernel.MulDiv(revenue, fc.RDAllocBps, 10_000); aErr == nil && allocAmt > spend {
+						spend = allocAmt
+					}
+				}
+				if spend > 0 && ws.Ledger.Balance(bid, fc.Currency) >= spend {
+					if tErr := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, spend, "business:rd_spend", false); tErr == nil {
+						prog.ProgressTicks++
+					}
+				}
+				if prog.ProgressTicks >= prog.TargetTicks {
+					if prog.Kind == modern.RDKindBreakthrough {
+						odds := 0.55
+						if ownerEdu >= 80.0 {
+							odds += 0.10
+						}
+						if fc.RDAllocBps >= 1200 {
+							odds += 0.10
+						}
+						rngRD := kernel.SplitRNG(ws.Seed, "biz_rd_breakthrough", bid, ws.Clock.Tick+kernel.Tick(i))
+						if rngRD.Float64() < odds {
+							prog.Completed = true
+							prog.MoatUntilTick = ws.Clock.Tick + 60
+						} else {
+							prog.Completed = true
+							prog.MoatUntilTick = ws.Clock.Tick // failed breakthrough (no moat)
+						}
+					} else {
+						prog.Completed = true
+					}
+				}
+			}
+		}
+
+		// v1.4.0 Settle matured corporate debt tranches (payoff, auto-refinance rollover, or distress).
+		if len(fc.DebtTranches) > 0 {
+			s.settleMaturedDebtTranches(ctx, ws, bid, &fc, cc, countryEnt, ebitda, ownerID)
+		}
+
+		// v1.4.0 Update rolling 4-quarter EBITDA ring on quarter boundaries.
+		if ws.Clock.Tick > 0 && ws.Clock.IsQuarterBoundary(ws.Clock.Tick) {
+			var qtrEBITDA kernel.Amount
+			nT := len(fc.TrailingEBITDA)
+			start := nT - 3
+			if start < 0 {
+				start = 0
+			}
+			for _, v := range fc.TrailingEBITDA[start:] {
+				qtrEBITDA += v
+			}
+			fc.Trailing4QtrEBITDA[0] = fc.Trailing4QtrEBITDA[1]
+			fc.Trailing4QtrEBITDA[1] = fc.Trailing4QtrEBITDA[2]
+			fc.Trailing4QtrEBITDA[2] = fc.Trailing4QtrEBITDA[3]
+			fc.Trailing4QtrEBITDA[3] = qtrEBITDA
+			// Excess idle cash (> 36m OpEx) draws activist board pressure.
+			if operatingPayroll > 0 && ws.Ledger.Balance(bid, fc.Currency) > operatingPayroll*36 {
+				fc.BoardPressure = kernel.Clamp(fc.BoardPressure+2.0, 0, 100)
+			}
+		}
+
+		// Reinvestment improves productivity proportionally to actual capex spent; remaining positive EBITDA pays corp tax + configured dividend payout.
 		if ebitda > 0 {
 			fc.DistressStreak = 0
 			fc.PositiveEBITDAStreak++
@@ -476,9 +591,22 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			if taxAmt > 0 && cc.TreasuryID != 0 && ws.Ledger.Balance(bid, fc.Currency) >= taxAmt {
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.TreasuryID, fc.Currency, taxAmt, "business:corp_tax", false)
 			}
-			divAmt := taxable - taxAmt
-			if divAmt > 0 && ws.Ledger.Balance(bid, fc.Currency) >= divAmt && ownerID != 0 {
-				s.distributeBusinessDividend(ws, bid, &fc, cc, ownerID, divAmt)
+			netProfit := taxable - taxAmt
+			payoutBps := modern.EffectiveDividendPayoutBps(fc)
+			if fc.PublicMarketID != 0 {
+				// Public firms pay quarterly dividends pro-rata to KindMarket shareholders from retained earnings.
+				if ws.Clock.Tick > 0 && ws.Clock.IsQuarterBoundary(ws.Clock.Tick) && payoutBps > 0 {
+					qtrProfit := fc.Trailing4QtrEBITDA[3]
+					if qtrProfit > 0 {
+						pubDiv, _ := kernel.MulDiv(qtrProfit, payoutBps, 10_000)
+						s.distributePublicCompanyDividend(ctx, ws, bid, &fc, cc, pubDiv)
+					}
+				}
+			} else if netProfit > 0 && payoutBps > 0 && ownerID != 0 {
+				divAmt, _ := kernel.MulDiv(netProfit, payoutBps, 10_000)
+				if divAmt > 0 && ws.Ledger.Balance(bid, fc.Currency) >= divAmt {
+					s.distributeBusinessDividend(ws, bid, &fc, cc, ownerID, divAmt)
+				}
 			}
 			if modern.HasBoardSeat(fc) && fc.PositiveEBITDAStreak >= 3 {
 				fc.BoardPressure = kernel.Clamp(fc.BoardPressure-4.0, 0, 100)
@@ -515,6 +643,18 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			}
 			if fc.DistressStreak >= 4 && ws.Ledger.Balance(bid, fc.Currency) < operatingPayroll/2 {
 				s.liquidatePlayerBusiness(ctx, ws, bid, ent, &fc, cc, ownerID, ownerEnt, &ownerPC, hasOwnerPC)
+			}
+		}
+		// v1.4.0 Board ouster check when founder lacks majority voting control and BoardPressure >= 85.
+		if ent.Alive && fc.BoardPressure >= 85.0 && modern.EffectiveExecutiveRole(fc) != modern.ExecRoleOusted {
+			board := modern.ComputeBoardComposition(fc, ownerID)
+			if board.FounderVotingBps < 5000 {
+				fc.ExecutiveRole = modern.ExecRoleOusted
+				if ownerID == ws.ActiveActorID {
+					ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.biz_board_ousted", map[string]kernel.ParamValue{
+						"Firm": kernel.EntityParam(bid),
+					}), nil)
+				}
 			}
 		}
 		if ent.Alive {
@@ -824,7 +964,8 @@ func (s *System) distributeBusinessDividend(
 
 	cofIndices := make([]int, 0, len(fc.CapTable))
 	for i, h := range fc.CapTable {
-		if h.Active && h.Role == modern.EquityRoleCofounder && h.HolderID != 0 && h.HolderID != ownerID && h.EquityBps > 0 {
+		if h.Active && h.HolderID != 0 && h.HolderID != ownerID && h.EquityBps > 0 &&
+			(h.Role == modern.EquityRoleCofounder || h.HolderKind == modern.HolderKindFamilyOffice || h.HolderKind == modern.HolderKindPerson) {
 			cofIndices = append(cofIndices, i)
 		}
 	}
@@ -848,7 +989,11 @@ func (s *System) distributeBusinessDividend(
 		cofDiv, _ := kernel.MulDiv(divAmt, h.EquityBps, 10_000)
 		cofDiv = minAmount(cofDiv, ws.Ledger.Balance(bid, fc.Currency))
 		if cofDiv > 0 {
-			if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, h.HolderID, fc.Currency, cofDiv, "business:cofounder_dividend", false); err == nil {
+			cat := "business:cofounder_dividend"
+			if h.HolderKind == modern.HolderKindFamilyOffice {
+				cat = "business:fo_dividend"
+			}
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, h.HolderID, fc.Currency, cofDiv, cat, false); err == nil {
 				paidOut += cofDiv
 			}
 		}
@@ -864,6 +1009,155 @@ func (s *System) distributeBusinessDividend(
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, outsidePool, fc.Currency, invRem, "business:investor_dividend", false)
 		}
 	}
+}
+
+func (s *System) distributePublicCompanyDividend(
+	ctx *kernel.TickContext,
+	ws *kernel.WorldState,
+	bid kernel.EntityID,
+	fc *modern.FirmComponent,
+	cc modern.CountryComponent,
+	totalDiv kernel.Amount,
+) {
+	if totalDiv <= 0 || fc.PublicMarketID == 0 {
+		return
+	}
+	avail := ws.Ledger.Balance(bid, fc.Currency)
+	if avail <= 0 {
+		return
+	}
+	if totalDiv > avail {
+		totalDiv = avail
+	}
+	mktEnt := ws.Entities.Get(fc.PublicMarketID)
+	if mktEnt == nil || !mktEnt.Alive {
+		return
+	}
+	mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mktEnt, ctx.Components, modern.CompMarket)
+	if !okM {
+		return
+	}
+	totShares := mc.TotalSharesMillis
+	if totShares <= 0 {
+		totShares = 100_000_000
+	}
+	outsidePool := s.CapitalMarketsPoolID
+	if outsidePool == 0 {
+		outsidePool = cc.HouseholdPoolID
+	}
+	var paid kernel.Amount
+	for _, edge := range ws.Graph.Incoming(fc.PublicMarketID, kernel.RelOwns) {
+		millis := int64(edge.Meta["qty_millis"])
+		if millis <= 0 {
+			continue
+		}
+		shareAmt, err := kernel.MulDiv(totalDiv, millis, totShares)
+		if err != nil || shareAmt <= 0 {
+			continue
+		}
+		shareAmt = minAmount(shareAmt, ws.Ledger.Balance(bid, fc.Currency))
+		if shareAmt <= 0 {
+			continue
+		}
+		if edge.Meta["frozen_by"] > 0 && outsidePool != 0 {
+			if tErr := ws.Ledger.Transfer(ws.Clock.Tick, bid, outsidePool, fc.Currency, shareAmt, "sanctions:escrow_accrual", false); tErr == nil {
+				paid += shareAmt
+				if oEnt := ws.Entities.Get(edge.From); oEnt != nil && oEnt.Alive {
+					if opc, okP, _ := kernel.GetComponent[modern.PersonComponent](oEnt, ctx.Components, modern.CompPerson); okP {
+						if opc.FrozenEscrowByCcy == nil {
+							opc.FrozenEscrowByCcy = make(map[kernel.ResourceID]kernel.Amount)
+						}
+						opc.FrozenEscrowByCcy[fc.Currency] += shareAmt
+						_ = kernel.SetComponent(oEnt, ctx.Components, modern.CompPerson, opc)
+					}
+				}
+			}
+			continue
+		}
+		if tErr := ws.Ledger.Transfer(ws.Clock.Tick, bid, edge.From, fc.Currency, shareAmt, "business:public_dividend", false); tErr == nil {
+			paid += shareAmt
+			if cc.CapGainsTaxRate > 0 && cc.TreasuryID != 0 {
+				divTaxBps := int64(math.Round(kernel.Clamp(cc.CapGainsTaxRate, 0, 0.55) * 10_000))
+				if divTax, dtErr := kernel.MulDiv(shareAmt, divTaxBps, 10_000); dtErr == nil && divTax > 0 && ws.Ledger.Balance(edge.From, fc.Currency) >= divTax {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, edge.From, cc.TreasuryID, fc.Currency, divTax, "tax:dividend", false)
+				}
+			}
+		}
+	}
+	if outsidePool != 0 && totalDiv > paid {
+		rem := minAmount(totalDiv-paid, ws.Ledger.Balance(bid, fc.Currency))
+		if rem > 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, outsidePool, fc.Currency, rem, "business:public_dividend", false)
+		}
+	}
+}
+
+func (s *System) settleMaturedDebtTranches(
+	ctx *kernel.TickContext,
+	ws *kernel.WorldState,
+	bid kernel.EntityID,
+	fc *modern.FirmComponent,
+	cc modern.CountryComponent,
+	countryEnt *kernel.Entity,
+	ebitda kernel.Amount,
+	ownerID kernel.EntityID,
+) {
+	lenderFallback := s.CapitalMarketsPoolID
+	if lenderFallback == 0 {
+		lenderFallback = cc.HouseholdPoolID
+	}
+	annEBITDA := ebitda * 12
+	for i := range fc.DebtTranches {
+		tr := &fc.DebtTranches[i]
+		if tr.Principal <= 0 || ws.Clock.Tick < tr.MaturityTick {
+			continue
+		}
+		lender := tr.LenderID
+		if lender == 0 {
+			lender = lenderFallback
+		}
+		bizCash := ws.Ledger.Balance(bid, fc.Currency)
+		if lender != 0 && bizCash >= tr.Principal {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, bid, lender, fc.Currency, tr.Principal, "business:debt_maturity_payoff", false); err == nil {
+				tr.Principal = 0
+				if tr.ContractID != 0 && ws.Contracts != nil {
+					if c := ws.Contracts.Get(tr.ContractID); c != nil {
+						c.Active = false
+					}
+				}
+				continue
+			}
+		}
+		// Auto-rollover refinance if healthy EBITDA and Debt/AnnualEBITDA <= 4.5.
+		if annEBITDA > 0 && float64(fc.DebtPrincipal)/float64(annEBITDA) <= 4.5 {
+			rate := countryEnt.BaseStats["modern:stat:policy_rate"] + 0.04
+			rate = kernel.Clamp(rate, 0.045, 0.45)
+			fee, _ := kernel.MulDiv(tr.Principal, 150, 10_000)
+			if fee > 0 && lender != 0 && ws.Ledger.Balance(bid, fc.Currency) >= fee {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, lender, fc.Currency, fee, "business:debt_rollover_fee", false)
+			}
+			tr.AnnualRate = rate
+			tr.MaturityTick = ws.Clock.Tick + 60
+			if tr.ContractID != 0 && ws.Contracts != nil {
+				if c := ws.Contracts.Get(tr.ContractID); c != nil {
+					c.Active = true
+					c.ExpiresAt = tr.MaturityTick
+					c.Amount = modern.MonthlyLoanInterest(tr.Principal, rate)
+				}
+			}
+		} else {
+			// Corporate debt distress.
+			fc.DistressStreak += 2
+			fc.BoardPressure = kernel.Clamp(fc.BoardPressure+20.0, 0, 100)
+			tr.MaturityTick = ws.Clock.Tick + 12
+			if ownerID == ws.ActiveActorID {
+				ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.biz_debt_distress", map[string]kernel.ParamValue{
+					"Firm": kernel.EntityParam(bid),
+				}), nil)
+			}
+		}
+	}
+	modern.SyncFirmDebtPrincipal(fc)
 }
 
 func (s *System) maybeEnqueueBusinessInterrupts(

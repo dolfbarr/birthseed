@@ -108,6 +108,9 @@ type SimClient interface {
 	SearchGlobalCities(lang, query string, limit int) []GlobalCityRow
 	QueryTechWaves(lang string) ([]TechWaveRow, float64)
 	QuerySimLODSummary() SimLODSummary
+	QueryFamilyOffice(lang string) FamilyOfficeView
+	QueryRemittances(lang string) RemittanceOverview
+	QueryGeopolitics(lang string) GeopoliticsView
 
 	// Text rendering, interrupts, exports & timeline diffs
 	RenderTextRef(lang string, ref kernel.TextRef) string

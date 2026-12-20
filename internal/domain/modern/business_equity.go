@@ -33,11 +33,38 @@ const (
 	MinFounderPostGrantBps    = 3000 // >= 30.0% founder floor when recruiting a co-founder
 	FundingRoundCooldownTicks = 12
 	MaxAcquisitionLeveragePct = 60
+
+	// v1.4.0 Corporate executive roles & R&D program kinds.
+	ExecRoleFounderCEO   = "founder_ceo"
+	ExecRoleExecChair    = "exec_chair"
+	ExecRoleNonExecChair = "non_exec_chair"
+	ExecRoleOusted       = "ousted"
+
+	RDKindEfficiency   = "rd_efficiency"
+	RDKindAdjacentSKU  = "rd_adjacent_sku"
+	RDKindBreakthrough = "rd_breakthrough_ip"
+
+	CorpDebtTermLoan    = "term_loan"
+	CorpDebtSeniorNotes = "senior_notes"
+	CorpDebtLBOFacility = "lbo_facility"
+
+	HolderKindPerson       = "person"
+	HolderKindFamilyOffice = "family_office"
+	HolderKindPool         = "pool"
 )
+
+// BoardComposition summarizes deterministic corporate board seat allocation (v1.4.0).
+type BoardComposition struct {
+	TotalSeats       int
+	FounderSeats     int
+	IndependentSeats int
+	InvestorSeats    int
+	FounderVotingBps int64
+}
 
 // EquityHolder represents one entry on FirmComponent.CapTable in basis points (sum == 10_000).
 type EquityHolder struct {
-	HolderID          kernel.EntityID `json:"holder_id,omitempty"` // EntityID of person/founder or CapitalMarketsPoolID for institutional investors
+	HolderID          kernel.EntityID `json:"holder_id,omitempty"` // EntityID of person/founder/family_office or CapitalMarketsPoolID for institutional investors
 	Role              string          `json:"role"`
 	RoundStage        string          `json:"round_stage,omitempty"`
 	EquityBps         int64           `json:"equity_bps"`
@@ -50,6 +77,155 @@ type EquityHolder struct {
 	LockupUntil       kernel.Tick     `json:"lockup_until,omitempty"`
 	BoardSeat         bool            `json:"board_seat,omitempty"`
 	Active            bool            `json:"active"`
+	VotingMult        int             `json:"voting_mult,omitempty"`    // 0 treated as 1; optional 10 for Founder Class B
+	SeniorityTier     int             `json:"seniority_tier,omitempty"` // 0=common, 1=seed, 2=series_a, 3=series_b
+	HolderKind        string          `json:"holder_kind,omitempty"`    // person | family_office | pool
+}
+
+// EffectiveExecutiveRole normalizes FirmComponent.ExecutiveRole, defaulting to founder_ceo.
+func EffectiveExecutiveRole(fc FirmComponent) string {
+	switch fc.ExecutiveRole {
+	case ExecRoleExecChair, ExecRoleNonExecChair, ExecRoleOusted:
+		return fc.ExecutiveRole
+	default:
+		return ExecRoleFounderCEO
+	}
+}
+
+// EffectiveDividendPayoutBps returns configured dividend payout ratio in bps [0..8000],
+// defaulting to 5000 (50%) for private firms and 2500 (25%) for public firms unless explicitly set.
+func EffectiveDividendPayoutBps(fc FirmComponent) int64 {
+	if !fc.DividendPayoutSet && fc.DividendPayoutBps == 0 {
+		if fc.PublicMarketID != 0 || fc.FundingStage == FundingStagePublic {
+			return 2500
+		}
+		return 5000
+	}
+	if fc.DividendPayoutBps < 0 {
+		return 0
+	}
+	if fc.DividendPayoutBps > 8000 {
+		return 8000
+	}
+	return fc.DividendPayoutBps
+}
+
+// SyncFirmDebtPrincipal keeps FirmComponent.DebtPrincipal equal to the sum of active DebtTranches.
+func SyncFirmDebtPrincipal(fc *FirmComponent) kernel.Amount {
+	if fc == nil {
+		return 0
+	}
+	if len(fc.DebtTranches) == 0 {
+		if fc.DebtPrincipal < 0 {
+			fc.DebtPrincipal = 0
+		}
+		return fc.DebtPrincipal
+	}
+	var sum kernel.Amount
+	kept := fc.DebtTranches[:0]
+	for _, tr := range fc.DebtTranches {
+		if tr.Principal > 0 {
+			sum += tr.Principal
+			kept = append(kept, tr)
+		}
+	}
+	fc.DebtTranches = kept
+	fc.DebtPrincipal = sum
+	return sum
+}
+
+// ComputeBoardComposition derives deterministic board seats and founder voting bps from CapTable.
+func ComputeBoardComposition(fc FirmComponent, ownerID kernel.EntityID) BoardComposition {
+	norm := fc
+	NormalizeCapTable(&norm, ownerID)
+	totalSeats := 5
+	if norm.PublicMarketID != 0 || norm.FundingStage == FundingStagePublic {
+		totalSeats = 7
+	}
+	var totalVote, founderVote int64
+	var founderEq int64
+	for _, h := range norm.CapTable {
+		if !h.Active || h.EquityBps <= 0 {
+			continue
+		}
+		mult := h.VotingMult
+		if mult <= 0 {
+			mult = 1
+		}
+		w := h.EquityBps * int64(mult)
+		totalVote += w
+		if h.Role == EquityRoleFounder || h.HolderID == ownerID {
+			founderVote += w
+			founderEq += h.EquityBps
+		}
+	}
+	founderVoteBps := int64(10_000)
+	if totalVote > 0 {
+		founderVoteBps = (founderVote * 10_000) / totalVote
+	}
+	indep := 1
+	if totalSeats == 7 {
+		indep = 2
+	}
+	rawFounder := int((founderVoteBps*int64(totalSeats) + 5000) / 10_000)
+	if founderEq >= 500 && rawFounder < 1 {
+		rawFounder = 1
+	}
+	if rawFounder > totalSeats-indep {
+		rawFounder = totalSeats - indep
+	}
+	if rawFounder < 0 {
+		rawFounder = 0
+	}
+	invSeats := totalSeats - rawFounder - indep
+	if invSeats < 0 {
+		invSeats = 0
+	}
+	return BoardComposition{
+		TotalSeats:       totalSeats,
+		FounderSeats:     rawFounder,
+		IndependentSeats: indep,
+		InvestorSeats:    invSeats,
+		FounderVotingBps: founderVoteBps,
+	}
+}
+
+// ComputeRDMoatEffects aggregates active/completed R&D program effects for a firm at tick.
+func ComputeRDMoatEffects(fc FirmComponent, tick kernel.Tick) (opexDisc float64, revMultAdd float64, shareCapAdd float64, evMultAdd float64, hasPatentMoat bool) {
+	for _, p := range fc.RDPrograms {
+		if !p.Completed {
+			continue
+		}
+		switch p.Kind {
+		case RDKindEfficiency:
+			opexDisc += 0.06
+		case RDKindAdjacentSKU:
+			age := tick - p.StartTick
+			decay := 0.0
+			if age > 60 {
+				decay = float64(age-60) / 12.0 * 0.015
+			}
+			add := 0.12 - decay
+			if add > 0.02 {
+				revMultAdd += add
+				shareCapAdd += 0.08
+				evMultAdd += 0.5
+			}
+		case RDKindBreakthrough:
+			if p.MoatUntilTick == 0 || tick <= p.MoatUntilTick {
+				hasPatentMoat = true
+				revMultAdd += 0.25
+				evMultAdd += 2.0
+			}
+		}
+	}
+	if opexDisc > 0.24 {
+		opexDisc = 0.24
+	}
+	if evMultAdd > 3.0 {
+		evMultAdd = 3.0
+	}
+	return opexDisc, revMultAdd, shareCapAdd, evMultAdd, hasPatentMoat
 }
 
 // ExitPayout captures one CapTable stakeholder's gross proceeds in local currency minor units.
@@ -375,9 +551,14 @@ func ComputeExitWaterfall(fc FirmComponent, ownerID kernel.EntityID, grossProcee
 	norm := fc
 	NormalizeCapTable(&norm, ownerID)
 
-	var investorClaims []kernel.Amount
-	var investorHolders []EquityHolder
-	var claimTotal kernel.Amount
+	// Group outside investors by descending SeniorityTier (higher tier pays first; 0 = pari passu legacy).
+	type claimItem struct {
+		holder EquityHolder
+		claim  kernel.Amount
+		tier   int
+	}
+	var allClaims []claimItem
+	tierSet := make(map[int]struct{})
 	for _, h := range norm.CapTable {
 		if !h.Active || !isOutsideInvestorRole(h.Role) || (h.EquityBps <= 0 && h.InvestedPrincipal <= 0) {
 			continue
@@ -397,35 +578,57 @@ func ComputeExitWaterfall(fc FirmComponent, ownerID kernel.EntityID, grossProcee
 		if claim > grossProceeds {
 			claim = grossProceeds
 		}
-		investorClaims = append(investorClaims, claim)
-		investorHolders = append(investorHolders, h)
-		if sum, err := kernel.SafeAdd(claimTotal, claim); err == nil {
-			claimTotal = sum
-		} else {
-			claimTotal = grossProceeds
-		}
+		allClaims = append(allClaims, claimItem{holder: h, claim: claim, tier: h.SeniorityTier})
+		tierSet[h.SeniorityTier] = struct{}{}
 	}
+	tiers := make([]int, 0, len(tierSet))
+	for t := range tierSet {
+		tiers = append(tiers, t)
+	}
+	slices.SortFunc(tiers, func(a, b int) int { return b - a })
 
 	var payouts []ExitPayout
 	var paidInvestor kernel.Amount
-	if claimTotal > 0 {
-		for i, h := range investorHolders {
-			amt := investorClaims[i]
-			if claimTotal > grossProceeds {
-				if scaled, err := kernel.MulDiv(amt, int64(grossProceeds), int64(claimTotal)); err == nil {
+	for _, tier := range tiers {
+		avail := grossProceeds - paidInvestor
+		if avail <= 0 {
+			break
+		}
+		var tierItems []claimItem
+		var tierTotal kernel.Amount
+		for _, it := range allClaims {
+			if it.tier != tier {
+				continue
+			}
+			tierItems = append(tierItems, it)
+			if sum, err := kernel.SafeAdd(tierTotal, it.claim); err == nil {
+				tierTotal = sum
+			} else {
+				tierTotal = avail
+			}
+		}
+		if tierTotal <= 0 {
+			continue
+		}
+		var tierPaid kernel.Amount
+		for _, it := range tierItems {
+			amt := it.claim
+			if tierTotal > avail {
+				if scaled, err := kernel.MulDiv(amt, int64(avail), int64(tierTotal)); err == nil {
 					amt = scaled
 				}
 			}
-			if paidInvestor+amt > grossProceeds {
-				amt = grossProceeds - paidInvestor
+			if tierPaid+amt > avail {
+				amt = avail - tierPaid
 			}
+			tierPaid += amt
 			paidInvestor += amt
 			payouts = append(payouts, ExitPayout{
-				HolderID:          h.HolderID,
-				Role:              h.Role,
-				EquityBps:         h.EquityBps,
-				VestedBps:         h.EquityBps,
-				InvestedPrincipal: h.InvestedPrincipal,
+				HolderID:          it.holder.HolderID,
+				Role:              it.holder.Role,
+				EquityBps:         it.holder.EquityBps,
+				VestedBps:         it.holder.EquityBps,
+				InvestedPrincipal: it.holder.InvestedPrincipal,
 				Amount:            amt,
 			})
 		}

@@ -273,6 +273,10 @@ type EquityRow struct {
 	AssetClassText          string
 	FounderLockupLeft       int
 	LastEarningsSurpriseBps int64
+	CostBasisLocal          kernel.Amount
+	UnrealizedPnLLocal      kernel.Amount
+	UnrealizedPnLPct        float64
+	FrozenByCountryID       kernel.EntityID
 }
 
 // DepositRow projects one owned fixed-term certificate of deposit (CD).
@@ -417,6 +421,9 @@ type MarketsView struct {
 	AngelAccredited             bool
 	LPQualified                 bool
 	InvestorContactCount        int
+	YTDRealizedPnLLocal         kernel.Amount
+	LossCarryforwardLocal       kernel.Amount
+	FamilyOfficeID              kernel.EntityID
 }
 
 // CareerOptionRow projects a pack career role for the Career tab with human-readable grade, branch, salary, and gating.

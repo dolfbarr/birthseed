@@ -434,6 +434,47 @@ func (s *System) spawnDeliveredChildren(
 			pBLat = modern.EffectiveLatentAptitudes(parentBPC, ws.Seed, otherDisplayID)
 		}
 		childLat := modern.InheritLatentAptitudes(pALat, pBLat, kernel.SplitRNG(ws.Seed, "child_latent_apt", child.ID, ws.Clock.Tick))
+		// v1.4.0 Seed newborn heritage languages from both parents whenever distinct from birth country's PrimaryLangs.
+		var birthPrimaryLangs []string
+		if birthCtryEnt := ws.Entities.Get(actorPC.ResidenceCountryID); birthCtryEnt != nil {
+			if bcc, okBC, _ := kernel.GetComponent[modern.CountryComponent](birthCtryEnt, ctx.Components, modern.CompCountry); okBC {
+				birthPrimaryLangs = modern.CountryLanguageProfileForISO(bcc.ISO3).PrimaryLangs
+			}
+		}
+		var heritageLangs []string
+		var initLangFluency map[string]float64
+		addHeritageFromParent := func(ppc modern.PersonComponent) {
+			var langs []string
+			for l, score := range ppc.LanguageFluencies {
+				if score >= 95.0 {
+					langs = append(langs, l)
+				}
+			}
+			if pCtryEnt := ws.Entities.Get(ppc.CitizenshipCountryID); pCtryEnt != nil {
+				if pcc, okPC, _ := kernel.GetComponent[modern.CountryComponent](pCtryEnt, ctx.Components, modern.CompCountry); okPC {
+					langs = append(langs, modern.CountryLanguageProfileForISO(pcc.ISO3).PrimaryLangs...)
+				}
+			}
+			slices.Sort(langs)
+			for _, l := range langs {
+				if l == "" || slices.Contains(birthPrimaryLangs, l) || slices.Contains(heritageLangs, l) {
+					continue
+				}
+				heritageLangs = append(heritageLangs, l)
+				if initLangFluency == nil {
+					initLangFluency = make(map[string]float64)
+				}
+				initLangFluency[l] = 25.0
+			}
+		}
+		addHeritageFromParent(*parentAPC)
+		if hasOtherP {
+			addHeritageFromParent(parentBPC)
+		}
+		heritagePlan := ""
+		if len(heritageLangs) > 0 {
+			heritagePlan = modern.HeritagePlanHomeOnly
+		}
 		_ = kernel.SetComponent(child, ctx.Components, modern.CompPerson, modern.PersonComponent{
 			FullNameEN: chIdent.FullNameEN, FullNameRU: chIdent.FullNameRU, PatronymicRU: patronymicRU,
 			NationalityEN: chIdent.NationalityEN, NationalityRU: chIdent.NationalityRU,
@@ -448,7 +489,10 @@ func (s *System) spawnDeliveredChildren(
 			Innate:           chApt.Innate,
 			LatentAptitudes:  childLat,
 			CongenitalTraits: chApt.CongenitalTraits, RevealedCongenital: chApt.RevealedCongenital,
-			Traits: []string{"curious"},
+			LanguageFluencies: initLangFluency,
+			HeritageLangIDs:   heritageLangs,
+			HeritageLangPlan:  heritagePlan,
+			Traits:            []string{"curious"},
 		})
 		tags := []string{"origin:" + resolvedOrigin}
 		if jointCustody {

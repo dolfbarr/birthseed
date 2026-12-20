@@ -2002,7 +2002,9 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 	}
 
 	// Step 2: Limited-liability clearance of deceased's active contracts, arrears & KindLoan debt,
-	// or living-succession reconciliation of contracts & RelOwes edges to heir.
+	// Step 2 (v1.4.0 Unified Creditor Settlement Waterfall on death, or living-succession reconciliation to heir).
+	capPoolID := modern.FindCapitalMarketsPoolID(ws)
+	var assumedDebtsUSD, settledDebtsUSD kernel.Amount
 	if !p.FromAlive {
 		changedContracts := false
 		for _, c := range ws.Contracts.ActiveOutflows() {
@@ -2010,10 +2012,14 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 				continue
 			}
 			if c.ArrearsAmount > 0 && c.Payee != 0 && c.Resource != "" {
+				dueUSD := modern.ConvertCurrencyFX(ws, c.ArrearsAmount, c.Resource, kernel.ReserveCurrency)
+				_, _, _, _ = modern.RaiseEstateLiquidityUSD(ws, ctx.Components, p.FromID, capPoolID, p.HHPoolID, dueUSD, c.Resource)
 				avail := ws.Ledger.Balance(p.FromID, c.Resource)
 				payAmt := min(c.ArrearsAmount, avail)
 				if payAmt > 0 {
-					_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, c.Payee, c.Resource, payAmt, "estate:debt_settlement", false)
+					if ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, c.Payee, c.Resource, payAmt, "estate:debt_settlement", false) == nil {
+						settledDebtsUSD += modern.ConvertCurrencyFX(ws, payAmt, c.Resource, kernel.ReserveCurrency)
+					}
 				}
 			}
 			c.ArrearsAmount = 0
@@ -2021,45 +2027,81 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 			changedContracts = true
 		}
 		for _, edge := range slices.Clone(ws.Graph.Outgoing(p.FromID, kernel.RelOwes)) {
-			if loanEnt := ws.Entities.Get(edge.To); loanEnt != nil && loanEnt.Kind == kernel.KindLoan {
-				if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](loanEnt, ctx.Components, modern.CompLoan); okL {
-					if lc.LoanKind == modern.LoanKindSBLOC && lc.RemainingPrincipal > 0 {
-						lender := lc.LenderID
-						if lender == 0 {
-							lender = p.HHPoolID
-						}
-						if lender != 0 {
-							avail := ws.Ledger.Balance(p.FromID, lc.Currency)
-							payAmt := min(avail, lc.RemainingPrincipal)
-							if payAmt > 0 {
-								_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, lender, lc.Currency, payAmt, "estate:sbloc_payoff", false)
+			loanEnt := ws.Entities.Get(edge.To)
+			if loanEnt == nil || !loanEnt.Alive || loanEnt.Kind != kernel.KindLoan {
+				ws.Graph.Remove(edge.ID)
+				continue
+			}
+			lc, okL, _ := kernel.GetComponent[modern.LoanComponent](loanEnt, ctx.Components, modern.CompLoan)
+			if !okL {
+				ws.Graph.Remove(edge.ID)
+				continue
+			}
+			// Adult heir mortgage/HELOC assumption when CLTV <= 0.85; otherwise mandatory SFC payoff cascade.
+			assumed := false
+			if !p.HeirIsMinor && (lc.LoanKind == modern.LoanKindMortgage || lc.LoanKind == modern.LoanKindHELOC) && lc.CollateralEntityID != 0 && lc.RemainingPrincipal > 0 {
+				if pEnt := ws.Entities.Get(lc.CollateralEntityID); pEnt != nil && pEnt.Alive {
+					if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, ctx.Components, modern.CompProperty); okP && prop.CurrentValue > 0 && float64(lc.RemainingPrincipal)/float64(prop.CurrentValue) <= 0.85 {
+						assumed = true
+						ws.Graph.Remove(edge.ID)
+						ws.Graph.Add(kernel.Relation{From: p.HeirID, To: loanEnt.ID, Kind: kernel.RelOwes, CreatedAt: ws.Clock.Tick})
+						if lc.ContractID != 0 {
+							if c := ws.Contracts.Get(lc.ContractID); c != nil {
+								c.Payer = p.HeirID
+								c.Active = true
+								changedContracts = true
 							}
 						}
+						assumedDebtsUSD += modern.ConvertCurrencyFX(ws, lc.RemainingPrincipal, lc.Currency, kernel.ReserveCurrency)
 					}
-					if lc.ContractID != 0 {
-						if c := ws.Contracts.Get(lc.ContractID); c != nil {
-							c.ArrearsAmount = 0
-							c.Active = false
-							changedContracts = true
-						}
+				}
+			}
+			if !assumed {
+				if lc.RemainingPrincipal > 0 {
+					lender := lc.LenderID
+					if lender == 0 {
+						lender = p.HHPoolID
 					}
-					lc.RemainingPrincipal = 0
-					lc.CoBorrowerID = 0
-					lc.CoBorrowerShareBps = 0
-					_ = kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, lc)
-					if lc.CollateralEntityID != 0 {
-						if pEnt := ws.Entities.Get(lc.CollateralEntityID); pEnt != nil {
-							if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, ctx.Components, modern.CompProperty); okP {
-								prop.LoanEntityID = 0
-								prop.JointMortgage = false
-								_ = kernel.SetComponent(pEnt, ctx.Components, modern.CompProperty, prop)
+					dueUSD := modern.ConvertCurrencyFX(ws, lc.RemainingPrincipal, lc.Currency, kernel.ReserveCurrency)
+					_, _, _, _ = modern.RaiseEstateLiquidityUSD(ws, ctx.Components, p.FromID, capPoolID, p.HHPoolID, dueUSD, lc.Currency)
+					if lender != 0 {
+						avail := ws.Ledger.Balance(p.FromID, lc.Currency)
+						payAmt := min(avail, lc.RemainingPrincipal)
+						if payAmt > 0 {
+							if ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, lender, lc.Currency, payAmt, "estate:creditor_payoff", false) == nil {
+								settledDebtsUSD += modern.ConvertCurrencyFX(ws, payAmt, lc.Currency, kernel.ReserveCurrency)
 							}
 						}
 					}
 				}
+				if lc.ContractID != 0 {
+					if c := ws.Contracts.Get(lc.ContractID); c != nil {
+						c.ArrearsAmount = 0
+						c.Active = false
+						changedContracts = true
+					}
+				}
+				lc.RemainingPrincipal = 0
+				lc.CoBorrowerID = 0
+				lc.CoBorrowerShareBps = 0
+				_ = kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, lc)
+				if lc.CollateralEntityID != 0 {
+					if pEnt := ws.Entities.Get(lc.CollateralEntityID); pEnt != nil {
+						if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, ctx.Components, modern.CompProperty); okP {
+							if prop.LoanEntityID == loanEnt.ID {
+								prop.LoanEntityID = 0
+								prop.JointMortgage = false
+							}
+							if prop.HELOCLoanID == loanEnt.ID {
+								prop.HELOCLoanID = 0
+							}
+							_ = kernel.SetComponent(pEnt, ctx.Components, modern.CompProperty, prop)
+						}
+					}
+				}
 				loanEnt.Alive = false
+				ws.Graph.Remove(edge.ID)
 			}
-			ws.Graph.Remove(edge.ID)
 		}
 		if changedContracts {
 			ws.Contracts.RebuildIndexes()
@@ -2272,7 +2314,63 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		}
 	}
 
-	// Step 3 & Step 4 (Cash): Tax-exempt Charity Legacy bequest + Estate tax above exemption + 2%/5% probate + Forced Heirship distribution in sorted currency order.
+	// Step 3 (v1.4.0 Unified Single-USD Estate & Gift Tax Assessment across ALL asset classes).
+	// Applies EstateExemptionUSDForISO ONCE in USD (minus LifetimeGiftUsedUSD) instead of multiplying across currencies,
+	// taxes living transfers above annual gift exclusion + lifetime exemption, and raises cash via ascending-friction waterfall.
+	var fromLifetimeUsed kernel.Amount
+	if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil {
+		if fpc, okF, _ := kernel.GetComponent[modern.PersonComponent](fromEnt, ctx.Components, modern.CompPerson); okF {
+			fromLifetimeUsed = fpc.LifetimeGiftUsedUSD
+		}
+	}
+	valSummary := modern.ComputeUnifiedEstateValuationUSD(ws, ctx.Components, p.FromID)
+	netTaxableEstateUSD := max(kernel.Amount(0), valSummary.GrossEstateUSD-assumedDebtsUSD)
+	_ = settledDebtsUSD
+	cpiScale := 1.0
+	if p.FromID != 0 {
+		if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil {
+			if fpc, okF, _ := kernel.GetComponent[modern.PersonComponent](fromEnt, ctx.Components, modern.CompPerson); okF {
+				if cEnt := ws.Entities.Get(fpc.ResidenceCountryID); cEnt != nil {
+					if rcc, okC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okC && rcc.CPIIndex > 0 {
+						cpiScale = rcc.CPIIndex
+					}
+				}
+			}
+		}
+	}
+	unifiedTaxUSD, newLifetimeUsed := modern.ComputeUnifiedEstateOrGiftTaxUSD(netTaxableEstateUSD, p.InheritanceTaxRate, p.ISO3, fromLifetimeUsed, p.FromAlive, cpiScale)
+	if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil && newLifetimeUsed != fromLifetimeUsed {
+		if fpc, okF, _ := kernel.GetComponent[modern.PersonComponent](fromEnt, ctx.Components, modern.CompPerson); okF {
+			fpc.LifetimeGiftUsedUSD = newLifetimeUsed
+			_ = kernel.SetComponent(fromEnt, ctx.Components, modern.CompPerson, fpc)
+		}
+	}
+	var unifiedProbateUSD kernel.Amount
+	if !p.FromAlive && p.ProbateBps > 0 {
+		afterTaxUSD := max(kernel.Amount(0), netTaxableEstateUSD-unifiedTaxUSD)
+		unifiedProbateUSD, _ = kernel.MulDiv(afterTaxUSD, p.ProbateBps, 10_000)
+	}
+	if totalDueUSD := unifiedTaxUSD + unifiedProbateUSD; totalDueUSD > 0 {
+		_, _, _, _ = modern.RaiseEstateLiquidityUSD(ws, ctx.Components, p.FromID, capPoolID, p.HHPoolID, totalDueUSD, p.LocalCcy)
+	}
+	if unifiedTaxUSD > 0 && p.TreasuryID != 0 && p.LocalCcy != "" {
+		taxLocal := modern.ConvertCurrencyFX(ws, unifiedTaxUSD, kernel.ReserveCurrency, p.LocalCcy)
+		if avail := ws.Ledger.Balance(p.FromID, p.LocalCcy); avail < taxLocal {
+			_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.FromID, p.TreasuryID, p.LocalCcy, p.LocalCcy, taxLocal, 10_000_000_000, "estate:inheritance_tax")
+		} else if taxLocal > 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.TreasuryID, p.LocalCcy, taxLocal, "estate:inheritance_tax", false)
+		}
+	}
+	if unifiedProbateUSD > 0 && p.HHPoolID != 0 && p.LocalCcy != "" {
+		probLocal := modern.ConvertCurrencyFX(ws, unifiedProbateUSD, kernel.ReserveCurrency, p.LocalCcy)
+		if avail := ws.Ledger.Balance(p.FromID, p.LocalCcy); avail < probLocal {
+			_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.FromID, p.HHPoolID, p.LocalCcy, p.LocalCcy, probLocal, 10_000_000_000, "estate:probate_fee")
+		} else if probLocal > 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.HHPoolID, p.LocalCcy, probLocal, "estate:probate_fee", false)
+		}
+	}
+
+	// Step 4 (Cash): Tax-exempt Charity Legacy bequest + Forced Heirship distribution in sorted currency order.
 	ccys := make([]kernel.ResourceID, 0, len(ws.Ledger.FXRates))
 	for ccy := range ws.Ledger.FXRates {
 		ccys = append(ccys, ccy)
@@ -2332,23 +2430,6 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 			}
 		}
 
-		taxableBal := ws.Ledger.Balance(p.FromID, ccy)
-		if taxableBal <= 0 {
-			continue
-		}
-		fx := ws.Ledger.FXRates[ccy]
-		taxAmt := modern.ComputeEstateTaxLocal(taxableBal, p.InheritanceTaxRate, p.ISO3, fx)
-		if taxAmt > 0 && p.TreasuryID != 0 {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.TreasuryID, ccy, taxAmt, "estate:inheritance_tax", false)
-		}
-		afterTax := ws.Ledger.Balance(p.FromID, ccy)
-		if afterTax <= 0 {
-			continue
-		}
-		probateAmt, _ := kernel.MulDiv(afterTax, p.ProbateBps, 10_000)
-		if probateAmt > 0 && p.HHPoolID != 0 {
-			_ = ws.Ledger.Transfer(ws.Clock.Tick, p.FromID, p.HHPoolID, ccy, probateAmt, "estate:probate_fee", false)
-		}
 		rem := ws.Ledger.Balance(p.FromID, ccy)
 		if rem <= 0 {
 			continue

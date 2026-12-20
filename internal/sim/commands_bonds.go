@@ -172,6 +172,9 @@ func (h *sellBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if !ok || bc.Principal <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: invalid bond component", ErrInvalidCommand)
 	}
+	if bc.FrozenByCountryID != 0 {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Bond frozen by sanctions", PrereqTextRU: "Облигация заморожена санкциями", Detail: "sanctions_asset_frozen"}
+	}
 	cEnt := state.Entities.Get(bc.CountryID)
 	cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, h.eng.Components, modern.CompCountry)
 	if !ok || cc.TreasuryID == 0 {

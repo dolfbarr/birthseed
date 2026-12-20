@@ -536,6 +536,9 @@ type sellPropertyPlan struct {
 	LoanContractID  kernel.ContractID
 	LenderID        kernel.EntityID
 	LoanPayoff      kernel.Amount
+	HELOCEntityID   kernel.EntityID
+	HELOCContractID kernel.ContractID
+	CostBasis       kernel.Amount
 	WasPrimary      bool
 	OccupiedByBizID kernel.EntityID
 }
@@ -562,6 +565,14 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	prop, ok, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, h.eng.Components, modern.CompProperty)
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: missing property component", ErrInvalidCommand)
+	}
+	if prop.FrozenByCountryID != 0 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Property frozen by sanctions",
+			PrereqTextRU: "Недвижимость заморожена санкциями",
+			Detail:       "sanctions_asset_frozen",
+		}
 	}
 	hhPool := kernel.EntityID(0)
 	var propCountryID kernel.EntityID
@@ -624,6 +635,25 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if lenderID == 0 {
 		lenderID = hhPool
 	}
+	// v1.4.0 Dual-lien HELOC payoff on property sale alongside senior mortgage.
+	var helocEntID kernel.EntityID
+	var helocContractID kernel.ContractID
+	var helocPayoff kernel.Amount
+	if prop.HELOCLoanID != 0 {
+		if hEnt := state.Entities.Get(prop.HELOCLoanID); hEnt != nil && hEnt.Alive {
+			if hlc, okH, _ := kernel.GetComponent[modern.LoanComponent](hEnt, h.eng.Components, modern.CompLoan); okH {
+				helocEntID = hEnt.ID
+				helocContractID = hlc.ContractID
+				helocPayoff = hlc.RemainingPrincipal
+				if hlc.ContractID != 0 {
+					if hc := state.Contracts.Get(hlc.ContractID); hc != nil && hc.ArrearsAmount > 0 {
+						helocPayoff += hc.ArrearsAmount
+					}
+				}
+			}
+		}
+	}
+	loanPayoff += helocPayoff
 
 	taxArrearsPayoff := prop.TaxArrears
 	distributableNet := netProceeds - loanPayoff - taxArrearsPayoff
@@ -720,6 +750,9 @@ func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			LoanContractID:  loanContractID,
 			LenderID:        lenderID,
 			LoanPayoff:      loanPayoff,
+			HELOCEntityID:   helocEntID,
+			HELOCContractID: helocContractID,
+			CostBasis:       costBasis,
 			WasPrimary:      prop.IsPrimary,
 			OccupiedByBizID: prop.OccupiedByBusinessID,
 		},
@@ -783,6 +816,30 @@ func (h *sellPropertyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 			c.Active = false
 			c.ArrearsAmount = 0
 			ws.Contracts.RebuildIndexes()
+		}
+	}
+	if p.HELOCEntityID != 0 {
+		if hEnt := ws.Entities.Get(p.HELOCEntityID); hEnt != nil {
+			if hlc, okH, _ := kernel.GetComponent[modern.LoanComponent](hEnt, ctx.Components, modern.CompLoan); okH {
+				hlc.RemainingPrincipal = 0
+				_ = kernel.SetComponent(hEnt, ctx.Components, modern.CompLoan, hlc)
+			}
+			hEnt.Alive = false
+		}
+	}
+	if p.HELOCContractID != 0 {
+		if c := ws.Contracts.Get(p.HELOCContractID); c != nil {
+			c.Active = false
+			c.ArrearsAmount = 0
+			ws.Contracts.RebuildIndexes()
+		}
+	}
+	if !p.WasPrimary {
+		if actorEnt := ws.Entities.Get(p.ActorID); actorEnt != nil {
+			if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, ctx.Components, modern.CompPerson); okP {
+				modern.BookCapitalGainOrLoss(&pc.TaxLedger, ws.Clock.Year(ws.Clock.Tick), ws.Clock.Tick, p.Currency, 0, p.NetProceeds, p.CostBasis)
+				_ = kernel.SetComponent(actorEnt, ctx.Components, modern.CompPerson, pc)
+			}
 		}
 	}
 	if p.OccupiedByBizID != 0 {

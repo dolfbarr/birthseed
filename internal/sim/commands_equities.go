@@ -136,6 +136,21 @@ func (h *buyAssetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		return err
 	}
 
+	// v1.4.0 Wash-sale check: disallow recent loss within 30d window and shift into new lot's cost basis.
+	var washDisallowed kernel.Amount
+	if actorEnt := ws.Entities.Get(p.ActorID); actorEnt != nil {
+		if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, ctx.Components, modern.CompPerson); okP && pc.TaxLedger != nil {
+			washDisallowed = modern.ApplyWashSaleOnBuy(pc.TaxLedger, ws.Clock.Tick, p.Currency, p.MarketID, p.Cost)
+			if washDisallowed > 0 {
+				_ = kernel.SetComponent(actorEnt, ctx.Components, modern.CompPerson, pc)
+				ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.wash_sale_applied", map[string]kernel.ParamValue{
+					"Market": kernel.EntityParam(p.MarketID),
+					"Amount": kernel.MoneyValParam(washDisallowed, p.Currency),
+				}), nil)
+			}
+		}
+	}
+
 	existing := ws.Graph.FindBetween(p.ActorID, p.MarketID, kernel.RelOwns)
 	if len(existing) > 0 {
 		rel := ws.Graph.Get(existing[0])
@@ -156,7 +171,7 @@ func (h *buyAssetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 		}
 		rel.Meta["qty_millis"] = nextMillis
 		rel.Meta["qty"] = math.Floor(nextMillis / 1000.0)
-		rel.Meta["cost_basis"] += float64(p.Cost)
+		rel.Meta["cost_basis"] += float64(p.Cost + washDisallowed)
 	} else {
 		ws.Graph.Add(kernel.Relation{
 			From: p.ActorID,
@@ -165,7 +180,7 @@ func (h *buyAssetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 			Meta: map[string]float64{
 				"qty_millis":    float64(p.Millis),
 				"qty":           math.Floor(float64(p.Millis) / 1000.0),
-				"cost_basis":    float64(p.Cost),
+				"cost_basis":    float64(p.Cost + washDisallowed),
 				"acquired_tick": float64(ws.Clock.Tick),
 			},
 			CreatedAt: ws.Clock.Tick,
@@ -193,6 +208,7 @@ type sellAssetPlan struct {
 	Millis             int64
 	PrevMillis         int64
 	GrossProceeds      kernel.Amount
+	CostBasisPortion   kernel.Amount
 	FlowUSD            kernel.Amount
 	CapGainsTax        kernel.Amount
 	HostCapGainsTax    kernel.Amount
@@ -225,6 +241,14 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		return ActionPlan{}, fmt.Errorf("%w: no holdings in market %d", ErrInvalidCommand, p.MarketID)
 	}
 	rel := state.Graph.Get(rels[0])
+	if rel.Meta["frozen_by"] > 0 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Asset frozen by sanctions",
+			PrereqTextRU: "Актив заморожен санкциями",
+			Detail:       "sanctions_asset_frozen",
+		}
+	}
 	ownedMillis := int64(math.Round(rel.Meta["qty_millis"]))
 	if ownedMillis <= 0 {
 		ownedMillis = int64(math.Round(rel.Meta["qty"])) * 1000
@@ -255,23 +279,34 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		return ActionPlan{}, err
 	}
 
-	// Capital gains tax on realized profit honoring tax-residency EqCGTExemptMonths holding exemptions + US CBT FTC residual.
+	// Capital gains tax on realized profit honoring tax-residency EqCGTExemptMonths, CapitalTaxLedger loss offsets, & US CBT FTC residual.
 	var capTax, hostCapTax, usResidual kernel.Amount
 	var treasuryID, usTreasuryID kernel.EntityID
 	costBasisPortion := kernel.Amount(math.Round(rel.Meta["cost_basis"] * (float64(millis) / float64(ownedMillis))))
 	if gross > costBasisPortion {
 		gain := gross - costBasisPortion
-		acqTick := rel.Meta["acquired_tick"]
-		if acqTick <= 0 {
-			acqTick = float64(rel.CreatedAt)
+		if pc.TaxLedger != nil {
+			// Preview net taxable gain after YTD realized losses and prior-year carryforward (non-mutating).
+			availLoss := pc.TaxLedger.YTDRealizedLoss[mc.Currency] + pc.TaxLedger.LossCarryforward[mc.Currency]
+			if availLoss >= gain {
+				gain = 0
+			} else {
+				gain -= availLoss
+			}
 		}
-		heldMonths := max(int(state.Clock.Tick)-int(math.Round(acqTick)), 0)
-		hostCapTax, treasuryID, usResidual, usTreasuryID = modern.ComputeCapitalGainsTaxSplitWithHolding(state, h.eng.Components, pc, mc.CountryID, gain, heldMonths, false)
-		capTax = hostCapTax + usResidual
-		if capTax > gross {
-			capTax = gross
-			hostCapTax = min(hostCapTax, capTax)
-			usResidual = capTax - hostCapTax
+		if gain > 0 {
+			acqTick := rel.Meta["acquired_tick"]
+			if acqTick <= 0 {
+				acqTick = float64(rel.CreatedAt)
+			}
+			heldMonths := max(int(state.Clock.Tick)-int(math.Round(acqTick)), 0)
+			hostCapTax, treasuryID, usResidual, usTreasuryID = modern.ComputeCapitalGainsTaxSplitWithHolding(state, h.eng.Components, pc, mc.CountryID, gain, heldMonths, false)
+			capTax = hostCapTax + usResidual
+			if capTax > gross {
+				capTax = gross
+				hostCapTax = min(hostCapTax, capTax)
+				usResidual = capTax - hostCapTax
+			}
 		}
 	}
 
@@ -299,6 +334,7 @@ func (h *sellAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			Millis:             millis,
 			PrevMillis:         ownedMillis,
 			GrossProceeds:      gross,
+			CostBasisPortion:   costBasisPortion,
 			FlowUSD:            flowUSD,
 			CapGainsTax:        capTax,
 			HostCapGainsTax:    hostCapTax,
@@ -327,6 +363,13 @@ func (h *sellAssetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 	if p.USCapGainsResidual > 0 && p.USTreasuryID != 0 {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, p.USTreasuryID, p.Currency, p.USCapGainsResidual, "tax:us_cbt_cap_gains", false); err != nil {
 			return err
+		}
+	}
+	// v1.4.0 Book realized capital gain/loss on PersonComponent.TaxLedger.
+	if actorEnt := ws.Entities.Get(p.ActorID); actorEnt != nil {
+		if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, ctx.Components, modern.CompPerson); okP {
+			modern.BookCapitalGainOrLoss(&pc.TaxLedger, ws.Clock.Year(ws.Clock.Tick), ws.Clock.Tick, p.Currency, p.MarketID, p.GrossProceeds, p.CostBasisPortion)
+			_ = kernel.SetComponent(actorEnt, ctx.Components, modern.CompPerson, pc)
 		}
 	}
 	if mEnt := ws.Entities.Get(p.MarketID); mEnt != nil {
@@ -453,6 +496,7 @@ type sellAllAssetLeg struct {
 	Millis             int64
 	PrevMillis         int64
 	GrossProceeds      kernel.Amount
+	CostBasisPortion   kernel.Amount
 	FlowUSD            kernel.Amount
 	HostCapGainsTax    kernel.Amount
 	USCapGainsResidual kernel.Amount
@@ -610,6 +654,7 @@ func (h *sellAllAssetsHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			Millis:             sellMillis,
 			PrevMillis:         ownedMillis,
 			GrossProceeds:      gross,
+			CostBasisPortion:   costBasisPortion,
 			FlowUSD:            flowUSD,
 			HostCapGainsTax:    hostCapTax,
 			USCapGainsResidual: usResidual,

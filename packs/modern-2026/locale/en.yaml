@@ -8329,3 +8329,96 @@ strings:
     text: "A quiet afternoon with the younger generation opens the door to sharing lessons from decades past."
   modern.story.elder_grandchild_mentorship.choice_stories:
     text: "Share stories, craft tips, and family history"
+  # --- v1.4.0 Business Endgame, Family Office, Living Geopolitics & Diaspora Networks ---
+  modern.fo.default_name:
+    text: "Family Office"
+  modern.cause.sanctions:
+    text: "Bilateral sanctions ({{.From}})"
+  modern.cause.domestic_relocation:
+    text: "Domestic relocation adjustment"
+  modern.delta.governance:
+    text: "Corporate Governance"
+  modern.delta.biz_cash:
+    text: "Corporate Treasury"
+  modern.delta.biz_debt:
+    text: "Corporate Debt"
+  modern.delta.fo_aum:
+    text: "Family Office AUM"
+  modern.delta.tlh_loss:
+    text: "Tax-Loss Harvest"
+  modern.delta.remittance:
+    text: "Monthly Remittance"
+  modern.delta.heritage_plan:
+    text: "Heritage Language Plan"
+  modern.delta.lease_break:
+    text: "Lease Break Fee"
+  modern.delta.school_transfer:
+    text: "School Transfer Fee"
+  modern.chron.sanctions_imposed:
+    text: "{{.From}} imposed bilateral sanctions on {{.To}}."
+  modern.chron.sanctions_lifted:
+    text: "{{.From}} lifted bilateral sanctions on {{.To}}."
+  modern.chron.trade_pact_signed:
+    text: "{{.From}} and {{.To}} ratified a bilateral trade pact."
+  modern.chron.sanctions_license_granted:
+    text: "Sanctions compliance license approved; frozen assets and escrow released."
+  modern.chron.sanctions_license_denied:
+    text: "Sanctions unfreeze petition was denied."
+  modern.chron.biz_governance_updated:
+    text: "Updated corporate governance and capital allocation for {{.Firm}}."
+  modern.chron.biz_board_ousted:
+    text: "Board proxy vote ousted executive control at {{.Firm}}."
+  modern.chron.biz_share_buyback:
+    text: "{{.Firm}} executed a {{.Amount}} share buyback."
+  modern.chron.biz_secondary_offering:
+    text: "{{.Firm}} raised {{.Amount}} in a secondary equity offering."
+  modern.chron.biz_rd_launched:
+    text: "{{.Firm}} launched a new R&D investment program."
+  modern.chron.biz_debt_repaid:
+    text: "{{.Firm}} repaid {{.Amount}} of corporate debt principal."
+  modern.chron.biz_debt_distress:
+    text: "{{.Firm}} entered debt maturity distress."
+  modern.chron.fo_established:
+    text: "Established Single-Family Office with {{.Amount}} GP seed capital."
+  modern.chron.fo_lp_raised:
+    text: "Family Office closed {{.Amount}} in external LP commitments (2/20)."
+  modern.chron.fo_lp_redemption:
+    text: "External LPs redeemed {{.Amount}} from the Family Office."
+  modern.chron.land_dev_started:
+    text: "Initiated ground-up development permitting on {{.Property}}."
+  modern.chron.land_dev_completed:
+    text: "Ground-up construction completed on {{.Property}}."
+  modern.chron.wash_sale_applied:
+    text: "Wash-sale rule deferred {{.Amount}} loss into cost basis for {{.Market}}."
+  modern.chron.tlh_harvested:
+    text: "Harvested {{.Loss}} capital loss on {{.Market}}."
+  modern.chron.remittance_started:
+    text: "Set up monthly remittance of {{.Amount}} to {{.Person}}."
+  modern.chron.remittance_sent:
+    text: "Sent {{.Amount}} remittance to {{.Person}}."
+  modern.chron.reunification_filed:
+    text: "Filed family-reunification visa sponsorship for {{.Person}} in {{.Country}}."
+  modern.chron.reunification_arrived:
+    text: "{{.Person}} arrived in {{.Country}} on a family-reunification visa."
+  modern.chron.reunification_denied:
+    text: "Family-reunification sponsorship for {{.Person}} in {{.Country}} was denied."
+  modern.tui.fo.title:
+    text: "FAMILY OFFICE & 2/20 CAPITAL"
+  modern.tui.fo.empty:
+    text: "No Family Office established yet (requires $10M Net Worth & $2M GP seed)."
+  modern.tui.fo.footer:
+    text: "[E] Establish SFO  [D] Deposit GP  [W] Withdraw GP  [L] Raise LP (2/20)  [Tab] Park  [Esc] Close"
+  modern.tui.remit.title:
+    text: "DIASPORA REMITTANCES & REUNIFICATION"
+  modern.tui.remit.empty:
+    text: "No living relatives available for remittance or visa sponsorship."
+  modern.tui.remit.footer:
+    text: "[Up/Down] Select  [R] Monthly Remit  [O] One-Off  [C] Cancel  [S] Sponsor Visa  [Tab] Park  [Esc] Close"
+  modern.tui.action.family_office.title:
+    text: "Family Office (SFO / 2-20 MFO)"
+  modern.tui.action.family_office.desc:
+    text: "Manage GP capital, external LP fundraising, carried interest, and allocations"
+  modern.tui.action.remittances.title:
+    text: "Diaspora Remittances & Sponsorship"
+  modern.tui.action.remittances.desc:
+    text: "Send cross-border family remittances and sponsor reunification visas"

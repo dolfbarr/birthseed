@@ -80,6 +80,11 @@ func (e *Engine) QueryWorld(lang string) WorldView {
 			CapitalControlRate: cc.CapitalControlRate,
 			IncomeTaxRate:      cc.IncomeTaxRate,
 			CapGainsTaxRate:    cc.CapGainsTaxRate,
+			DebtToGDP:          cc.DebtToGDP,
+			SovereignRating:    cc.SovereignRating,
+			SanctionCount:      len(ws.Graph.Incoming(cid, kernel.RelSanctions)),
+			TradePactCount:     len(ws.Graph.Incoming(cid, kernel.RelTradePact)),
+			TariffCount:        len(ws.Graph.Incoming(cid, kernel.RelTariffs)),
 		})
 	}
 

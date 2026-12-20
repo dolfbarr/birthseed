@@ -282,6 +282,131 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			}
 		}
 
+		// 1c. v1.4.0 Ground-up land development permitting & construction milestone ticks.
+		if prop.Development != nil && ownerID != 0 {
+			dev := prop.Development
+			switch dev.Phase {
+			case modern.LandDevPhasePermitting:
+				if ws.Clock.Tick >= dev.PhaseEndTick {
+					spec, okSpec := modern.ComputeLandDevSpec(prop.PropertyTier, dev.TargetClass, dev.TargetTier, prop.CurrentValue, prop.RezonedBonusBps)
+					buildMo := 16
+					if okSpec && spec.BuildMonths > 0 {
+						buildMo = spec.BuildMonths
+					}
+					dev.Phase = modern.LandDevPhaseConstruction
+					dev.PhaseEndTick = ws.Clock.Tick + kernel.Tick(buildMo)
+					if dev.MonthlyDraw <= 0 && dev.HardBudget > 0 {
+						dev.MonthlyDraw = maxAmount(100, dev.HardBudget/kernel.Amount(buildMo))
+					}
+				}
+			case modern.LandDevPhaseConstruction:
+				drawAmt := dev.MonthlyDraw
+				if drawAmt > 0 && cc.HouseholdPoolID != 0 {
+					paid := false
+					if dev.ConstructionLoan != 0 {
+						// Funded via construction loan draw from HouseholdPoolID (incrementing loan principal).
+						if clEnt := ws.Entities.Get(dev.ConstructionLoan); clEnt != nil && clEnt.Alive {
+							if clc, okCL, _ := kernel.GetComponent[modern.LoanComponent](clEnt, ctx.Components, modern.CompLoan); okCL && clc.RemainingPrincipal+drawAmt <= clc.CreditLimit {
+								clc.RemainingPrincipal += drawAmt
+								clc.OriginalPrincipal += drawAmt
+								if clc.ContractID != 0 && ws.Contracts != nil {
+									if ccTr := ws.Contracts.Get(clc.ContractID); ccTr != nil {
+										ccTr.Amount = modern.MonthlyLoanInterest(clc.RemainingPrincipal, clc.AnnualRate)
+									}
+								}
+								_ = kernel.SetComponent(clEnt, ctx.Components, modern.CompLoan, clc)
+								dev.SpentSoFar += drawAmt
+								paid = true
+							}
+						}
+					}
+					if !paid {
+						if err := ws.Ledger.Transfer(ws.Clock.Tick, ownerID, cc.HouseholdPoolID, prop.Currency, drawAmt, "property:construction_draw", false); err == nil {
+							dev.SpentSoFar += drawAmt
+							paid = true
+						}
+					}
+					if !paid {
+						// Pause completion by 1 month on funding shortfall.
+						dev.PhaseEndTick++
+					}
+				}
+				// Inflation/energy overrun risk (20% per half-year if CPI > 6% or ShockEnergy active).
+				_, mrDev, _ := modern.FindMacroRegime(ws, ctx.Components)
+				_, hasEnergy := modern.HasActiveShock(mrDev, modern.ShockEnergy, city.CountryID)
+				if ws.Clock.Tick%6 == 0 && (countryEnt.BaseStats["modern:stat:inflation"] > 0.06 || hasEnergy) && dev.OverrunCount < 2 {
+					if kernel.SplitRNG(ws.Seed, "land_dev_overrun", propID, ws.Clock.Tick).Float64() < 0.20 {
+						if add, aErr := kernel.MulDiv(dev.HardBudget, 1200, 10_000); aErr == nil && add > 0 {
+							dev.HardBudget += add
+							dev.MonthlyDraw += maxAmount(100, add/6)
+							dev.OverrunCount++
+						}
+					}
+				}
+				// Completion: convert land parcel into finished residential/multifamily/commercial asset.
+				if ws.Clock.Tick >= dev.PhaseEndTick {
+					spec, okSpec := modern.ComputeLandDevSpec(prop.PropertyTier, dev.TargetClass, dev.TargetTier, prop.CurrentValue, prop.RezonedBonusBps)
+					marginBps := int64(12400)
+					if okSpec {
+						marginBps = spec.DevMarginBps
+						prop.TotalUnits = spec.TotalUnits
+						prop.CapacityHeadcount = spec.CapacityHeadcount
+					}
+					if countryEnt.BaseStats["modern:stat:gdp_growth"] < 0 {
+						marginBps -= 800
+					}
+					landBasis := prop.MarketValueBasis
+					if landBasis <= 0 {
+						landBasis = prop.PurchasePrice
+					}
+					totalCost := landBasis + dev.SpentSoFar
+					prop.PropertyClass = dev.TargetClass
+					prop.PropertyTier = dev.TargetTier
+					prop.PurchasePrice += dev.SpentSoFar
+					if completedVal, cErr := kernel.MulDiv(totalCost, marginBps, 10_000); cErr == nil && completedVal > 0 {
+						prop.MarketValueBasis = completedVal
+						prop.CurrentValue = completedVal
+					}
+					prop.Condition = 100.0
+					prop.VacantMonths = 2
+					if modern.IsCommercialPropertyClass(prop.PropertyClass) {
+						prop.UseMode = modern.PropUseCommercialRent
+					} else {
+						prop.UseMode = modern.PropUseRental
+					}
+					// Convert construction loan to permanent 20y mortgage if present.
+					if dev.ConstructionLoan != 0 {
+						if clEnt := ws.Entities.Get(dev.ConstructionLoan); clEnt != nil && clEnt.Alive {
+							if clc, okCL, _ := kernel.GetComponent[modern.LoanComponent](clEnt, ctx.Components, modern.CompLoan); okCL && clc.RemainingPrincipal > 0 {
+								clc.LoanKind = modern.LoanKindMortgage
+								clc.LienRank = 1
+								clc.TermMonths = 240
+								clc.RemainingMonths = 240
+								if clc.ContractID != 0 && ws.Contracts != nil {
+									if ccTr := ws.Contracts.Get(clc.ContractID); ccTr != nil {
+										ccTr.Kind = "mortgage"
+										ccTr.Amount = modern.AmortizedMonthlyPayment(clc.RemainingPrincipal, clc.AnnualRate, 240)
+									}
+								}
+								_ = kernel.SetComponent(clEnt, ctx.Components, modern.CompLoan, clc)
+								prop.LoanEntityID = clEnt.ID
+							}
+						}
+					}
+					prop.Development = nil
+					if ownerID == ws.ActiveActorID {
+						ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.land_dev_completed", map[string]kernel.ParamValue{
+							"Property": kernel.EntityParam(propID),
+						}), nil)
+					}
+				}
+			}
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop); err != nil {
+				return err
+			}
+			continue
+		}
+
 		// 2. Biological timber growth, class-aware wear, renovation fade, and live valuation sync.
 		if modern.IsLandAgriPropertyClass(prop.PropertyClass) {
 			bio := modern.LookupLandAgriSpec(prop.PropertyTier).MonthlyBioGrowthBps
@@ -421,7 +546,23 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 				}
 			}
 			if ownerPart > 0 {
-				_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ownerID, prop.Currency, ownerPart, "property:rent", true)
+				if prop.FrozenByCountryID != 0 {
+					capPoolID := modern.FindCapitalMarketsPoolID(ws)
+					if capPoolID != 0 && capPoolID != cc.HouseholdPoolID {
+						_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, capPoolID, prop.Currency, ownerPart, "sanctions:escrow_accrual", true)
+					}
+					if ownerEnt != nil && ownerEnt.Alive {
+						if opc, okP, _ := kernel.GetComponent[modern.PersonComponent](ownerEnt, ctx.Components, modern.CompPerson); okP {
+							if opc.FrozenEscrowByCcy == nil {
+								opc.FrozenEscrowByCcy = make(map[kernel.ResourceID]kernel.Amount)
+							}
+							opc.FrozenEscrowByCcy[prop.Currency] += ownerPart
+							_ = kernel.SetComponent(ownerEnt, ctx.Components, modern.CompPerson, opc)
+						}
+					}
+				} else {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ownerID, prop.Currency, ownerPart, "property:rent", true)
+				}
 			}
 		}
 

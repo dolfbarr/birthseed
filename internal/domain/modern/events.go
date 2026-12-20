@@ -6,6 +6,7 @@ import "birthseed/internal/kernel"
 const (
 	EventPolicyRateChanged     = "modern:policy_rate_changed"
 	EventSanctionsImposed      = "modern:sanctions_imposed"
+	EventSanctionsLifted       = "modern:sanctions_lifted"
 	EventCurrencyRedenominated = "modern:currency_redenominated"
 	EventFirmBankrupt          = "modern:firm_bankrupt"
 	EventContractDefault       = "modern:contract_default"
@@ -44,6 +45,11 @@ type SanctionsImposedPayload struct {
 	FromCountryID kernel.EntityID `json:"from_country_id"`
 	ToCountryID   kernel.EntityID `json:"to_country_id"`
 	Severity      float64         `json:"severity"`
+}
+
+type SanctionsLiftedPayload struct {
+	FromCountryID kernel.EntityID `json:"from_country_id"`
+	ToCountryID   kernel.EntityID `json:"to_country_id"`
 }
 
 type CurrencyRedenominatedPayload struct {

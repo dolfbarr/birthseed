@@ -767,11 +767,7 @@ func (h *takeBusinessDebtHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 	}
 	ent := ws.Entities.Get(p.BusinessID)
 	fc, _, _ := kernel.GetComponent[modern.FirmComponent](ent, ctx.Components, modern.CompFirm)
-	fc.DebtPrincipal += p.Amount
-	if err := kernel.SetComponent(ent, ctx.Components, modern.CompFirm, fc); err != nil {
-		return err
-	}
-	ws.Contracts.Add(kernel.Contract{
+	cid := ws.Contracts.Add(kernel.Contract{
 		Kind:      "corp_interest",
 		Direction: kernel.DirectionOutflow,
 		Priority:  kernel.PrioritySecuredDebt,
@@ -784,6 +780,25 @@ func (h *takeBusinessDebtHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 		ExpiresAt: ws.Clock.Tick + 60,
 		Active:    true,
 	})
+	rate := 0.08
+	if p.Amount > 0 && p.MonthlyInterest > 0 {
+		rate = (float64(p.MonthlyInterest) * 12.0) / float64(p.Amount)
+	}
+	fc.DebtTranches = append(fc.DebtTranches, modern.CorpDebtTranche{
+		ID:                fmt.Sprintf("tr_%d_%d", ws.Clock.Tick, len(fc.DebtTranches)+1),
+		Kind:              modern.CorpDebtTermLoan,
+		Principal:         p.Amount,
+		OriginalPrincipal: p.Amount,
+		AnnualRate:        rate,
+		ContractID:        cid.ID,
+		LenderID:          h.eng.CapPoolID,
+		IssuedTick:        ws.Clock.Tick,
+		MaturityTick:      ws.Clock.Tick + 60,
+	})
+	modern.SyncFirmDebtPrincipal(&fc)
+	if err := kernel.SetComponent(ent, ctx.Components, modern.CompFirm, fc); err != nil {
+		return err
+	}
 	ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.business_debt", map[string]kernel.ParamValue{
 		"Business": kernel.EntityParam(p.BusinessID),
 	}), nil)

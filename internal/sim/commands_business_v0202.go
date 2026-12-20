@@ -573,21 +573,25 @@ func (h *raiseFundingRoundHandler) Execute(ctx *kernel.TickContext, plan ActionP
 // --- 3. CmdAcquireFirm (M&A / Leveraged Buyout of AI KindFirm) ---
 
 type AcquireFirmPayload struct {
-	BuyerBusinessID kernel.EntityID `json:"buyer_business_id"`
-	TargetFirmID    kernel.EntityID `json:"target_firm_id"`
-	LeveragePct     int             `json:"leverage_pct,omitempty"` // 0..60
+	BuyerBusinessID       kernel.EntityID `json:"buyer_business_id"`
+	TargetFirmID          kernel.EntityID `json:"target_firm_id"`
+	LeveragePct           int             `json:"leverage_pct,omitempty"` // 0..60
+	FundingMix            string          `json:"funding_mix,omitempty"`  // cash | debt | stock_swap
+	StockConsiderationBps int64           `json:"stock_consideration_bps,omitempty"`
 }
 
 type acquireFirmPlan struct {
-	ActorID         kernel.EntityID
-	BuyerBusinessID kernel.EntityID
-	TargetFirmID    kernel.EntityID
-	Currency        kernel.ResourceID
-	ResCcy          kernel.ResourceID
-	Quote           modern.AcquisitionQuote
-	TargetCash      kernel.Amount
-	DepthUSD        kernel.Amount
-	MonthlyInterest kernel.Amount
+	ActorID               kernel.EntityID
+	BuyerBusinessID       kernel.EntityID
+	TargetFirmID          kernel.EntityID
+	Currency              kernel.ResourceID
+	ResCcy                kernel.ResourceID
+	Quote                 modern.AcquisitionQuote
+	TargetCash            kernel.Amount
+	DepthUSD              kernel.Amount
+	MonthlyInterest       kernel.Amount
+	StockConsiderationBps int64
+	StockMintedMillis     int64
 }
 
 type acquireFirmHandler struct{ eng *Engine }
@@ -608,8 +612,8 @@ func (h *acquireFirmHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if buyerFC.PublicMarketID != 0 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Private Acquirer", PrereqTextRU: "Частная компания", Detail: "ipo_already_public"}
+	if modern.EffectiveExecutiveRole(buyerFC) == modern.ExecRoleOusted {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "board_ousted"}
 	}
 	if buyerFC.Archetype == modern.BizArchetypePrivatePractice {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Commercial Company", PrereqTextRU: "Коммерческая компания", Detail: "ma_practice_blocked"}
@@ -756,13 +760,13 @@ func (h *acquireFirmHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 	buyerFC.Headcount = min(buyerFC.Headcount+p.Quote.HeadcountGain, maxHC)
 	buyerFC.MarketShare = clampFloat(buyerFC.MarketShare+p.Quote.ShareGain, 0.01, 0.85)
 	buyerFC.Productivity = clampFloat(buyerFC.Productivity+0.06, 0.5, 2.5)
+	buyerFC.IntegrationDragUntilTick = ws.Clock.Tick + 12
 	costInBuyer := modern.ConvertCurrencyFX(ws, p.Quote.CashRequired, p.Currency, buyerFC.Currency)
 	buyerFC.SeedCapital += costInBuyer
 
 	if p.Quote.DebtAmount > 0 && poolID != 0 {
 		debtInBuyer := modern.ConvertCurrencyFX(ws, p.Quote.DebtAmount, p.Currency, buyerFC.Currency)
-		buyerFC.DebtPrincipal += debtInBuyer
-		ws.Contracts.Add(kernel.Contract{
+		cid := ws.Contracts.Add(kernel.Contract{
 			Kind:      "corp_interest",
 			Direction: kernel.DirectionOutflow,
 			Priority:  kernel.PrioritySecuredDebt,
@@ -775,6 +779,22 @@ func (h *acquireFirmHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 			ExpiresAt: ws.Clock.Tick + 60,
 			Active:    true,
 		})
+		rate := 0.085
+		if debtInBuyer > 0 && p.MonthlyInterest > 0 {
+			rate = (float64(p.MonthlyInterest) * 12.0) / float64(debtInBuyer)
+		}
+		buyerFC.DebtTranches = append(buyerFC.DebtTranches, modern.CorpDebtTranche{
+			ID:                fmt.Sprintf("lbo_%d_%d", ws.Clock.Tick, len(buyerFC.DebtTranches)+1),
+			Kind:              modern.CorpDebtLBOFacility,
+			Principal:         debtInBuyer,
+			OriginalPrincipal: debtInBuyer,
+			AnnualRate:        rate,
+			ContractID:        cid.ID,
+			LenderID:          poolID,
+			IssuedTick:        ws.Clock.Tick,
+			MaturityTick:      ws.Clock.Tick + 60,
+		})
+		modern.SyncFirmDebtPrincipal(&buyerFC)
 	}
 	if err := kernel.SetComponent(buyerEnt, ctx.Components, modern.CompFirm, buyerFC); err != nil {
 		return err
@@ -1037,9 +1057,12 @@ func (h *takeCompanyPublicHandler) Execute(ctx *kernel.TickContext, plan ActionP
 	if poolID == 0 {
 		poolID = cc.HouseholdPoolID
 	}
-	if p.BusinessCash > 0 && poolID != 0 {
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.BusinessID, poolID, p.Currency, p.BusinessCash, "business:ipo_sweep", false); err != nil {
-			return err
+	// v1.4.0 Keep KindBusiness alive post-IPO: retain existing corporate cash & deposit 35% Primary IPO Proceeds.
+	if p.IPOGross > 0 && poolID != 0 {
+		if primaryProceeds, mErr := kernel.MulDiv(p.IPOGross, 3500, 10_000); mErr == nil && primaryProceeds > 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, poolID, p.BusinessID, p.Currency, primaryProceeds, "business:ipo_primary_proceeds", true); err != nil {
+				return err
+			}
 		}
 	}
 	if p.FounderCashSlice > 0 && poolID != 0 {
@@ -1104,6 +1127,7 @@ func (h *takeCompanyPublicHandler) Execute(ctx *kernel.TickContext, plan ActionP
 		FounderID:            p.ActorID,
 		FounderLockupUntil:   lockUntil,
 		LastEarningsTick:     ws.Clock.Tick,
+		TotalSharesMillis:    max(int64(100_000_000), p.FounderShares*2000),
 	}); err != nil {
 		return err
 	}
@@ -1122,29 +1146,18 @@ func (h *takeCompanyPublicHandler) Execute(ctx *kernel.TickContext, plan ActionP
 		},
 	})
 
-	for _, c := range ws.Contracts.ActiveOutflows() {
-		if c.Payer == p.BusinessID {
-			c.Active = false
-		}
-	}
-	ws.Contracts.RebuildIndexes()
-	if fc.PremisesPropertyID != 0 {
-		if propEnt := ws.Entities.Get(fc.PremisesPropertyID); propEnt != nil && propEnt.Alive {
-			if prop, hasP, _ := kernel.GetComponent[modern.PropertyComponent](propEnt, ctx.Components, modern.CompProperty); hasP && prop.OccupiedByBusinessID == p.BusinessID {
-				prop.OccupiedByBusinessID = 0
-				_ = kernel.SetComponent(propEnt, ctx.Components, modern.CompProperty, prop)
-			}
-		}
-	}
-	if p.RelID != 0 {
-		ws.Graph.Remove(p.RelID)
-	}
+	// v1.4.0 Keep KindBusiness alive, keep operational contracts & RelOwns governance link.
 	fc.PublicMarketID = mktEnt.ID
 	fc.Ticker = p.Ticker
 	fc.FundingStage = modern.FundingStagePublic
 	fc.IPOLockupUntil = lockUntil
+	if !fc.DividendPayoutSet {
+		fc.DividendPayoutBps = 2500
+	}
+	if fc.ExecutiveRole == "" {
+		fc.ExecutiveRole = modern.ExecRoleFounderCEO
+	}
 	_ = kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fc)
-	bizEnt.Alive = false
 
 	ctx.Bus.Emit(kernel.Event{
 		Type:     modern.EventReliefShock,

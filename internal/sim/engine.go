@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "1.3.0"
+const SimVersion = "1.4.0"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -491,6 +491,7 @@ func (e *Engine) LoadSnapshot(raw []byte) (kernel.SnapshotEnvelope, error) {
 	e.reconcileLegacyMNCsOnLoad()
 	e.reconcileV0204RealEstateOnLoad()
 	e.reconcileV0205WealthOnLoad()
+	e.reconcileV140OnLoad()
 	if err := ensureGlobalBenchmarkMarkets(e.State, e.Components); err != nil {
 		return env, fmt.Errorf("ensure global benchmark markets on load: %w", err)
 	}

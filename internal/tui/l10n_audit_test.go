@@ -167,6 +167,8 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			{"ParentingModal", func() { m.OpenParentingModal() }, func() { m.CloseModal("parenting") }},
 			{"ElderCareModal/Parents", func() { m.OpenElderCareModal() }, func() { m.CloseModal("elder_care") }},
 			{"ElderCareModal/Self", func() { m.OpenElderCareModal(); m.ElderCareTab = 1 }, func() { m.CloseModal("elder_care") }},
+			{"FamilyOfficeModal", func() { m.OpenFamilyOfficeModal() }, func() { m.CloseModal("family_office") }},
+			{"RemittanceModal", func() { m.OpenRemittanceModal() }, func() { m.CloseModal("remittance") }},
 			{"TimelineDiffModal", func() { m.OpenTimelineDiff() }, func() { m.CloseModal("diff") }},
 		}
 

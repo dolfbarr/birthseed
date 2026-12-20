@@ -72,7 +72,7 @@ func run(args []string, out io.Writer) int {
 	return 0
 }
 
-// RunAllScenarios executes the 15 canonical Birthseed playthrough QA scenarios.
+// RunAllScenarios executes the 17 canonical Birthseed playthrough QA scenarios.
 func RunAllScenarios() []ScenarioReport {
 	return []ScenarioReport{
 		runLagosBootstrap(),
@@ -91,6 +91,7 @@ func RunAllScenarios() []ScenarioReport {
 		runLegalAndJudicialPipeline(),
 		runLatentAptitudesAndCampusDeck(),
 		runActiveFamilyElderAndDynastySaga(),
+		runBusinessEndgameFOAndDiaspora(),
 	}
 }
 

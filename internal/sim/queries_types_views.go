@@ -245,6 +245,11 @@ type CountryRow struct {
 	CapitalControlRate float64
 	IncomeTaxRate      float64
 	CapGainsTaxRate    float64
+	DebtToGDP          float64
+	SovereignRating    string
+	SanctionCount      int
+	TradePactCount     int
+	TariffCount        int
 }
 
 // CityRow projects one city row for relocation on Tab 6 (World).
