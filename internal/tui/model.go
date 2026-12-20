@@ -137,6 +137,9 @@ const (
 	MinimizedFamilyOffice
 	MinimizedRemittance
 	MinimizedSecrets
+	MinimizedVisaMatrix
+	MinimizedCityCompare
+	MinimizedTaxFIRESim
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -279,6 +282,9 @@ type Options struct {
 	AutopilotMilestoneMode  string
 	AutopilotMilestones     config.AutopilotMilestones
 	PronounPolicy           string
+	DefaultIronman          bool
+	DefaultQuickStart       string
+	InitialScenarioID       string
 }
 
 type previewDebounceMsg struct {
@@ -530,6 +536,26 @@ type Model struct {
 	LaunchReligiosityIdx        int
 	LaunchRomantic              string
 	LaunchStartingCashIdx       int
+	LaunchQuickStart            string
+	LaunchScenarioID            string
+	LaunchScenarioCursor        int
+	LaunchIronman               bool
+	LaunchEvolved2070           bool
+	VisaMatrixModeIdx           int
+	VisaMatrixSortIdx           int
+	VisaMatrixCursor            int
+	VisaMatrixSearch            string
+	CityCompareSlots            []string
+	TaxFIRESWRPct               float64
+	TaxFIRERealReturn           float64
+	TaxFIREStratIdx             int
+	TaxFIREExcludePension       bool
+	TaxFIREAssumeExpat          bool
+	TaxFIRESpendUSD             kernel.Amount
+	HOFFilterIdx                int
+	HOFSortIdx                  int
+	HOFCursor                   int
+	HOFEntries                  []sim.HallOfFameRecord
 	SocialShowPeers             bool
 	GlobalSearchQuery           string
 	GlobalSearchCursor          int
@@ -724,6 +750,9 @@ func NewModelWithClient(c sim.SimClient, opts Options) *Model {
 		TravelStyleIdx:          1,
 		LaunchMode:              sim.LaunchModeRandomBirth,
 		LaunchBirthRegion:       birthReg,
+		LaunchIronman:           opts.DefaultIronman,
+		LaunchQuickStart:        opts.DefaultQuickStart,
+		LaunchScenarioID:        opts.InitialScenarioID,
 		ActiveTab:               TabDesk,
 		ActiveTimelineID:        "main",
 		TimelineStore:           opts.TimelineStore,

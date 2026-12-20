@@ -37,6 +37,7 @@ func TestPlaythroughAllScenariosPassAndWriteMarkdown(t *testing.T) {
 		"Medical & Surgical Pipeline", "Legal & Judicial Pipeline",
 		"Latent Predispositions, Class Crossroads",
 		"Active Parenting, Elder Care, Pet Custody & Dynasty Saga",
+		"v1.6.0 Scenarios, Quick-Starts, Ironman, 3 Planners, Evolved World & Hall of Fame",
 	} {
 		if !strings.Contains(md, want) {
 			t.Fatalf("report missing scenario %q", want)
@@ -60,8 +61,8 @@ func TestPlaythroughAllScenariosPassAndWriteMarkdown(t *testing.T) {
 	}
 
 	// Cover helper fallback branches cleanly.
-	if r := RunAllScenarios(); len(r) != 18 {
-		t.Fatalf("expected 18 scenarios, got %d", len(r))
+	if r := RunAllScenarios(); len(r) != 19 {
+		t.Fatalf("expected 19 scenarios, got %d", len(r))
 	}
 	if fr := failReport(&ScenarioReport{Name: "x", Passed: true}, "err"); fr.Passed || fr.FailureReason != "err" {
 		t.Fatalf("unexpected failReport: %+v", fr)

@@ -172,6 +172,10 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			{"SecretsModal/Own", func() { m.OpenSecretsModal(); m.SecretsTab = 0 }, func() { m.CloseModal("secrets") }},
 			{"SecretsModal/Leverage", func() { m.OpenSecretsModal(); m.SecretsTab = 1 }, func() { m.CloseModal("secrets") }},
 			{"SecretsModal/Ops", func() { m.OpenSecretsModal(); m.SecretsTab = 2 }, func() { m.CloseModal("secrets") }},
+			{"VisaMatrixModal", func() { m.OpenVisaMatrixModal() }, func() { m.CloseModal("visa_matrix") }},
+			{"CityCompareModal", func() { m.OpenCityCompareModal() }, func() { m.CloseModal("city_compare") }},
+			{"TaxFIRESimModal", func() { m.OpenTaxFIRESimModal() }, func() { m.CloseModal("tax_fire_sim") }},
+			{"HallOfFameModal", func() { m.OpenHallOfFameModal() }, func() { m.CloseModal("hall_of_fame") }},
 			{"TimelineDiffModal", func() { m.OpenTimelineDiff() }, func() { m.CloseModal("diff") }},
 		}
 

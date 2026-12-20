@@ -71,6 +71,14 @@ func buildValidSyncSnapshotForPackTest(b *packs.LoadedBundle) packs.WorldDataSyn
 			}
 		}
 	}
+	for _, sc := range b.ScenarioList() {
+		for _, iso := range []string{sc.Start.CountryISO3, sc.Start.CitizenshipISO3} {
+			if iso != "" && !seenCountryISO[iso] && !seenExtra[iso] {
+				seenExtra[iso] = true
+				extraISOs = append(extraISOs, iso)
+			}
+		}
+	}
 	extraIdx := 0
 	for i := len(countries); i < packs.ExpectedWorldDataCountries; i++ {
 		iso := fmt.Sprintf("X%02d", i)

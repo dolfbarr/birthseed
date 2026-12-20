@@ -267,6 +267,11 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		}
 		addPill(autoRaw, m.Theme.PillMuted, m.Theme.Muted, 2, m.tr("ui.hud.auto_off_compact"), true, func(mod *Model) tea.Cmd { return mod.ToggleAutopilot() })
 	}
+	if hud.IronmanMode {
+		imRaw := "[" + m.tr("ui.ironman.badge") + "]"
+		imShort := "[" + m.tr("ui.ironman.badge_short") + "]"
+		addPill(imRaw, m.Theme.PillWarn, m.Theme.Warning, 3, imShort, true, nil)
+	}
 	if m.IsSandboxMode() {
 		sbRaw := pickLang(ru, "[Sandbox]", "[Песочница]")
 		addPill(sbRaw, m.Theme.PillMuted, m.Theme.Muted, 0, pickLang(ru, "[SB]", "[Пс.]"), true, nil)

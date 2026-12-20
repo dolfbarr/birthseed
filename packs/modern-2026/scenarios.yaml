@@ -1,0 +1,169 @@
+scenarios:
+  - id: "refugee_to_founder"
+    title_key: "modern.scenario.refugee_to_founder.title"
+    summary_key: "modern.scenario.refugee_to_founder.summary"
+    difficulty: "hard"
+    category: "migration"
+    start:
+      country_iso3: "DEU"
+      city_def_id: "modern:city:berlin"
+      citizenship_iso3: "SYR"
+      initial_visa_kind: "asylum"
+      starting_age: 24
+      starting_cash_usd: 250000
+      starting_education: 52
+      family_wealth_class: "extreme_poverty"
+      storyteller_preset: "balanced"
+    objectives:
+      - id: "obj_deu_citizenship"
+        label_key: "modern.scenario.refugee_to_founder.obj_citizenship"
+        kind: "citizenship_iso3"
+        target_str: "DEU"
+        required: true
+        medal_tier: "bronze"
+      - id: "obj_biz_ev"
+        label_key: "modern.scenario.refugee_to_founder.obj_biz_ev"
+        kind: "own_business_ev_usd"
+        target_num: 1000000000
+        deadline_year: 2046
+        required: true
+        medal_tier: "silver"
+      - id: "obj_ipo"
+        label_key: "modern.scenario.refugee_to_founder.obj_ipo"
+        kind: "take_company_public"
+        target_num: 1
+        deadline_year: 2051
+        required: false
+        medal_tier: "gold"
+    fail_rules:
+      - id: "fail_death"
+        label_key: "modern.scenario.fail.death_before_win"
+        kind: "death_before_win"
+      - id: "fail_deadline"
+        label_key: "modern.scenario.fail.deadline_2046"
+        kind: "deadline_year"
+        target_year: 2046
+
+  - id: "high_fx_survivor"
+    title_key: "modern.scenario.high_fx_survivor.title"
+    summary_key: "modern.scenario.high_fx_survivor.summary"
+    difficulty: "hard"
+    category: "macro"
+    start:
+      country_iso3: "TUR"
+      city_def_id: "modern:city:istanbul"
+      starting_age: 28
+      starting_cash_usd: 1500000
+      starting_education: 60
+      family_wealth_class: "working_class"
+      initial_macro_shock: "energy_shock"
+      storyteller_preset: "intense"
+    objectives:
+      - id: "obj_survive_2041"
+        label_key: "modern.scenario.high_fx_survivor.obj_survive"
+        kind: "survive_year"
+        target_num: 2041
+        required: true
+        medal_tier: "bronze"
+      - id: "obj_preserve_nw"
+        label_key: "modern.scenario.high_fx_survivor.obj_real_nw"
+        kind: "real_nw_preserve"
+        target_float: 1.5
+        required: true
+        medal_tier: "silver"
+      - id: "obj_reach_500k"
+        label_key: "modern.scenario.high_fx_survivor.obj_500k"
+        kind: "net_worth_usd"
+        target_num: 50000000
+        deadline_year: 2046
+        required: false
+        medal_tier: "gold"
+    fail_rules:
+      - id: "fail_death"
+        label_key: "modern.scenario.fail.death_before_win"
+        kind: "death_before_win"
+      - id: "fail_bankrupt"
+        label_key: "modern.scenario.fail.bankruptcy"
+        kind: "bankruptcy"
+
+  - id: "three_gen_dynasty"
+    title_key: "modern.scenario.three_gen_dynasty.title"
+    summary_key: "modern.scenario.three_gen_dynasty.summary"
+    difficulty: "standard"
+    category: "dynasty"
+    start:
+      country_iso3: "USA"
+      city_def_id: "modern:city:nyc"
+      starting_age: 25
+      starting_cash_usd: 1000000
+      starting_education: 64
+      family_wealth_class: "middle_class"
+      quick_start_preset: "age25_early_career"
+      storyteller_preset: "balanced"
+    objectives:
+      - id: "obj_gen2"
+        label_key: "modern.scenario.three_gen_dynasty.obj_gen2"
+        kind: "dynasty_generation"
+        target_num: 2
+        required: true
+        medal_tier: "bronze"
+      - id: "obj_gen3"
+        label_key: "modern.scenario.three_gen_dynasty.obj_gen3"
+        kind: "dynasty_generation"
+        target_num: 3
+        required: true
+        medal_tier: "silver"
+      - id: "obj_25m"
+        label_key: "modern.scenario.three_gen_dynasty.obj_25m"
+        kind: "net_worth_usd"
+        target_num: 2500000000
+        required: false
+        medal_tier: "gold"
+    fail_rules:
+      - id: "fail_death"
+        label_key: "modern.scenario.fail.death_before_win"
+        kind: "death_before_win"
+
+  - id: "clean_hands_politician"
+    title_key: "modern.scenario.clean_hands_politician.title"
+    summary_key: "modern.scenario.clean_hands_politician.summary"
+    difficulty: "extreme"
+    category: "civic"
+    start:
+      country_iso3: "USA"
+      city_def_id: "modern:city:nyc"
+      starting_age: 26
+      starting_cash_usd: 2000000
+      starting_education: 74
+      family_wealth_class: "middle_class"
+      storyteller_preset: "balanced"
+      lock_ironman_default: true
+    objectives:
+      - id: "obj_mayor"
+        label_key: "modern.scenario.clean_hands_politician.obj_mayor"
+        kind: "civic_rung"
+        target_num: 1
+        required: true
+        medal_tier: "bronze"
+      - id: "obj_senator"
+        label_key: "modern.scenario.clean_hands_politician.obj_senator"
+        kind: "civic_rung"
+        target_num: 3
+        required: true
+        medal_tier: "silver"
+      - id: "obj_clean_record"
+        label_key: "modern.scenario.clean_hands_politician.obj_clean"
+        kind: "zero_criminal_history"
+        target_num: 1
+        required: true
+        medal_tier: "gold"
+    fail_rules:
+      - id: "fail_death"
+        label_key: "modern.scenario.fail.death_before_win"
+        kind: "death_before_win"
+      - id: "fail_conviction"
+        label_key: "modern.scenario.fail.conviction"
+        kind: "conviction"
+      - id: "fail_illicit"
+        label_key: "modern.scenario.fail.illicit_accepted"
+        kind: "illicit_accepted"

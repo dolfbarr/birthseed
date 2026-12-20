@@ -40,13 +40,13 @@ func buildBirthLineageV131(
 	rng := kernel.SplitRNG(seed, "birth_lineage_v131", cityID, tick)
 
 	motherEth := statsdb.SampleBirthEthnicity(iso3, cityDefID, true, rng)
-	if opts.Mode == modern.LaunchModeCustomBirth && opts.EthnicityOverride != "" {
+	if allowLaunchOverrides(opts.Mode) && opts.EthnicityOverride != "" {
 		if _, ok := statsdb.LookupEthnicity(opts.EthnicityOverride); ok {
 			motherEth = opts.EthnicityOverride
 		}
 	}
 	fatherEth := motherEth
-	if opts.Mode != modern.LaunchModeCustomBirth || opts.EthnicityOverride == "" {
+	if !allowLaunchOverrides(opts.Mode) || opts.EthnicityOverride == "" {
 		if motherEth == "mixed_draw" || rng.Float64() < modern.CountryIntermarriageRate(iso3, cityDefID) {
 			if motherEth == "mixed_draw" {
 				motherEth = statsdb.SampleNonMixedBirthEthnicity(iso3, cityDefID, "", rng)
@@ -98,7 +98,7 @@ func buildBirthLineageV131(
 	rM, rF, oM, oF := modern.SampleParentPairReligions(rng, iso3, cityDefID, motherEth)
 	rP, oP := modern.InheritChildReligion(rng, rM, rF, oM, oF)
 
-	if opts.Mode == modern.LaunchModeCustomBirth {
+	if allowLaunchOverrides(opts.Mode) {
 		if opts.ReligionOverride != "" {
 			cand := modern.ReligionID(opts.ReligionOverride)
 			if slices.Contains(modern.AllCanonicalReligions(), cand) {

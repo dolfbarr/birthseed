@@ -487,3 +487,28 @@ func TestRunCLIPathSanitizationAndLegacyConfigFallback(t *testing.T) {
 		t.Fatalf("legacy config was modified on disk: %q", string(rawAfter))
 	}
 }
+
+func TestRunV160ScenarioQuickStartIronmanEvolvedFlags(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+	if code := run([]string{"--no-config", "--quick-start", "invalid_preset"}, &buf, nil); code != 2 {
+		t.Fatalf("expected exit 2 on invalid --quick-start, got %d", code)
+	}
+	buf.Reset()
+	if code := run([]string{"--no-config", "--evolve-to-year", "1999"}, &buf, nil); code != 2 {
+		t.Fatalf("expected exit 2 on invalid --evolve-to-year, got %d", code)
+	}
+	buf.Reset()
+	if code := run([]string{"--headless-sim=12", "--scenario=refugee_to_founder", "--ironman", "--no-config", "--log-file=off"}, &buf, nil); code != 0 {
+		t.Fatalf("headless scenario+ironman failed: code=%d out=%q", code, buf.String())
+	}
+	buf.Reset()
+	if code := run([]string{"--headless-sim=6", "--quick-start=age35_mid_family", "--no-config", "--log-file=off"}, &buf, nil); code != 0 {
+		t.Fatalf("headless quick-start failed: code=%d out=%q", code, buf.String())
+	}
+	buf.Reset()
+	if code := run([]string{"--headless-sim=3", "--evolve-to-year=2027", "--quick-start=age25_early_career", "--no-config", "--log-file=off"}, &buf, nil); code != 0 {
+		t.Fatalf("headless evolve-to-year failed: code=%d out=%q", code, buf.String())
+	}
+}

@@ -166,7 +166,7 @@ func (e *Engine) QueryActionsHub(lang string, ctx ActionHubContext) ActionsHubVi
 		if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
 			if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
 				actorAge = pc.AgeYears
-				isSandbox = pc.Mode == modern.LaunchModeCustomBirth
+				isSandbox = pc.Mode == modern.LaunchModeCustomBirth && !e.IsIronman()
 			}
 		}
 	}
@@ -2864,6 +2864,18 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		IntentID: "retirement",
 		MinAge:   18,
 	})
+	specs = append(specs, ActionSpec{
+		ID:       "money:tax_fire_sim",
+		Category: ActionCatBusinessMoney,
+		Order:    146,
+		Kind:     ActionKindIntent,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.hub.tax_fire_sim.title", nil)),
+		Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.hub.tax_fire_sim.desc", nil)),
+		Keywords: "fire tax retirement planner simulator compound wrapper exit налог пенсия планировщик капитал",
+		Shortcut: "[F]",
+		IntentID: "open_tax_fire_sim",
+		MinAge:   18,
+	})
 
 	// 17. Philanthropy, Private Foundations, Angel/VC LP & SBLOC (v0.20.5)
 	estWealth := e.QueryEstateOverview(lang)
@@ -3036,6 +3048,28 @@ func provideWorldCivicActions(e *Engine, lang string, ctx ActionHubContext) []Ac
 		Keywords: "visa passport citizenship language immigration asylum golden work виза паспорт язык гражданство",
 		Shortcut: "[V]",
 		IntentID: "open_mobility_modal",
+	})
+	specs = append(specs, ActionSpec{
+		ID:       "world:visa_matrix",
+		Category: ActionCatWorldCivic,
+		Order:    23,
+		Kind:     ActionKindIntent,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.hub.visa_matrix.title", nil)),
+		Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.hub.visa_matrix.desc", nil)),
+		Keywords: "visa matrix 186 countries mobility nomad golden tax матрица визы страны переезд",
+		Shortcut: "[X]",
+		IntentID: "open_visa_matrix",
+	})
+	specs = append(specs, ActionSpec{
+		ID:       "world:city_compare",
+		Category: ActionCatWorldCivic,
+		Order:    24,
+		Kind:     ActionKindIntent,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.hub.city_compare.title", nil)),
+		Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.hub.city_compare.desc", nil)),
+		Keywords: "city compare side by side rent tax living cost сравнить города аренда налог",
+		Shortcut: "[C]",
+		IntentID: "open_city_compare",
 	})
 
 	// 2c. Direct Language Course / Naturalization shortcuts
@@ -3381,6 +3415,17 @@ func provideSystemActions(e *Engine, lang string, _ ActionHubContext) []ActionSp
 			Keywords: "help controls keys guide manual справка управление клавиши",
 			Shortcut: "[?]",
 			IntentID: "open_help",
+		},
+		{
+			ID:       "sys:hall_of_fame",
+			Category: ActionCatSystem,
+			Order:    95,
+			Kind:     ActionKindIntent,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.hub.hall_of_fame.title", nil)),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.hub.hall_of_fame.desc", nil)),
+			Keywords: "hall of fame legacy history medals ironman зал славы наследие история медали",
+			Shortcut: "[H]",
+			IntentID: "open_hall_of_fame",
 		},
 		{
 			ID:       "sys:switch_actor",

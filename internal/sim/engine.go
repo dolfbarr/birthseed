@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "1.5.0"
+const SimVersion = "1.6.0"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -229,6 +229,7 @@ func (e *Engine) StepOneTick() (TickResult, error) {
 		return TickResult{}, fmt.Errorf("conservation check at tick %d: %w", nextTick, err)
 	}
 	e.State.Clock.Tick = nextTick
+	e.evaluateScenarioProgress(ctx)
 	e.mutSeq++
 	e.runLog.LogTickSnapshot(e)
 

@@ -8652,3 +8652,189 @@ strings:
     text: "Politely decline the interview (free)"
   modern.story.secret_journalist_source_protection.c3:
     text: "Plant a subtle counter-narrative"
+
+  # v1.6.0 Replayability: Curated Scenarios, Adult Quick-Starts, Ironman, Hall of Fame, Evolved World & Planners
+  modern.scenario.refugee_to_founder.title:
+    text: "Refugee to Founder"
+  modern.scenario.refugee_to_founder.summary:
+    text: "Arrive in Berlin on humanitarian asylum with modest savings, naturalize as a German citizen, and build a $10M enterprise before 2046."
+  modern.scenario.refugee_to_founder.obj_citizenship:
+    text: "Obtain German citizenship"
+  modern.scenario.refugee_to_founder.obj_biz_ev:
+    text: "Build an owned business worth $10M+ by 2046"
+  modern.scenario.refugee_to_founder.obj_ipo:
+    text: "Take your company public (IPO) by 2051"
+  modern.scenario.high_fx_survivor.title:
+    text: "High-FX Inflation Survivor"
+  modern.scenario.high_fx_survivor.summary:
+    text: "Navigate an energy shock and high inflation in Istanbul while preserving real net worth through 2041 without bankruptcy."
+  modern.scenario.high_fx_survivor.obj_survive:
+    text: "Survive in solvency through 2041"
+  modern.scenario.high_fx_survivor.obj_real_nw:
+    text: "Grow real USD net worth to 1.5x starting baseline"
+  modern.scenario.high_fx_survivor.obj_500k:
+    text: "Reach $500K USD net worth by 2046"
+  modern.scenario.three_gen_dynasty.title:
+    text: "Three-Generation Dynasty"
+  modern.scenario.three_gen_dynasty.summary:
+    text: "Start in New York at age 25 and pass the mantle across three living generations with enduring family wealth."
+  modern.scenario.three_gen_dynasty.obj_gen2:
+    text: "Pass the mantle to Generation 2"
+  modern.scenario.three_gen_dynasty.obj_gen3:
+    text: "Reach Generation 3 succession"
+  modern.scenario.three_gen_dynasty.obj_25m:
+    text: "Accumulate $25M+ generational net worth"
+  modern.scenario.clean_hands_politician.title:
+    text: "Clean-Hands Statesperson"
+  modern.scenario.clean_hands_politician.summary:
+    text: "Rise from civic newcomer in New York to National Senator under Ironman discipline without a single bribe or conviction."
+  modern.scenario.clean_hands_politician.obj_mayor:
+    text: "Win election to local civic office"
+  modern.scenario.clean_hands_politician.obj_senator:
+    text: "Reach National Senator (Rung 3)"
+  modern.scenario.clean_hands_politician.obj_clean:
+    text: "Maintain zero criminal history and zero illicit funds"
+  modern.scenario.fail.death_before_win:
+    text: "Died before completing required objectives"
+  modern.scenario.fail.deadline_2046:
+    text: "Missed the 2046 scenario deadline"
+  modern.scenario.fail.bankruptcy:
+    text: "Declared bankruptcy during the scenario"
+  modern.scenario.fail.conviction:
+    text: "Convicted of a criminal offense"
+  modern.scenario.fail.illicit_accepted:
+    text: "Accepted illicit campaign or syndicate funds"
+  modern.scenario.fail.emigrated:
+    text: "Left the scenario country permanently"
+
+  modern.chron.quickstart_begin:
+    text: "Began an adult chapter at age {{.Age}} in {{.City}}, {{.Country}} ({{.Preset}})."
+  modern.chron.born_evolved_world:
+    text: "Entered an evolved {{.Year}} world in {{.City}}, {{.Country}}."
+  modern.chron.scenario_medal:
+    text: "Scenario milestone unlocked: {{.Objective}} ({{.Medal}} medal)."
+  modern.chron.scenario_won:
+    text: "Scenario completed: {{.Scenario}} ({{.Medal}} medal)."
+  modern.chron.scenario_failed:
+    text: "Scenario failed: {{.Scenario}} — {{.Reason}}."
+
+  ui.quickstart.none:
+    text: "Birth (Age 0)"
+  ui.quickstart.age18_uni_trade:
+    text: "Age 18: Uni/Trade"
+  ui.quickstart.age25_early_career:
+    text: "Age 25: Early Career"
+  ui.quickstart.age35_mid_family:
+    text: "Age 35: Mid-Career Family"
+  ui.quickstart.age50_late_pivot:
+    text: "Age 50: Late Pivot"
+  ui.launch.tab_scenario:
+    text: "Scenarios"
+  ui.launch.ironman_on:
+    text: "Ironman: ON"
+  ui.launch.ironman_off:
+    text: "Ironman: OFF"
+  ui.launch.era_2026:
+    text: "World Era: 2026"
+  ui.launch.era_2070:
+    text: "World Era: 2070 (Evolved)"
+  ui.launch.seed_prompt:
+    text: "Seed (number or text):"
+  ui.launch.begin_age:
+    text: "Begin Life (Age {{.Age}})"
+  ui.launch.hall_of_fame_btn:
+    text: "Hall of Fame"
+  ui.ironman.badge:
+    text: "IRONMAN"
+  ui.ironman.badge_short:
+    text: "IM"
+  ui.ironman.locked:
+    text: "Ironman mode locks forks, rewinds, and actor switching on this timeline."
+  ui.scenario.status_active:
+    text: "Active"
+  ui.scenario.status_won:
+    text: "Completed"
+  ui.scenario.status_failed:
+    text: "Failed"
+  ui.scenario.medal_bronze:
+    text: "Bronze"
+  ui.scenario.medal_silver:
+    text: "Silver"
+  ui.scenario.medal_gold:
+    text: "Gold"
+  ui.end.evolved_world_btn:
+    text: "New Life in Evolved World ({{.Year}})"
+  ui.end.hall_of_fame_btn:
+    text: "Hall of Fame"
+
+  ui.hub.visa_matrix.title:
+    text: "Global Visa & Mobility Matrix"
+  ui.hub.visa_matrix.desc:
+    text: "Read-only 186-country comparison of visa odds, taxes, costs, and rights."
+  ui.hub.city_compare.title:
+    text: "Side-by-Side City Comparison"
+  ui.hub.city_compare.desc:
+    text: "Compare 2 to 3 cities on rent, taxes, net savings, climate hazards, and timezone delta."
+  ui.hub.tax_fire_sim.title:
+    text: "Tax & Retirement Planner"
+  ui.hub.tax_fire_sim.desc:
+    text: "Zero-mutation compounding projection, wrapper optimization, and cross-border tax break-even."
+  ui.hub.hall_of_fame.title:
+    text: "Legacy Hall of Fame"
+  ui.hub.hall_of_fame.desc:
+    text: "Browse archived lives, verified Ironman runs, scenario medals, and evolved worlds."
+
+  ui.planner.visa.title:
+    text: "Global Visa & Mobility Matrix (Read-Only)"
+  ui.planner.visa.empty:
+    text: "No countries match the current filter."
+  ui.planner.visa.filter_all:
+    text: "All 186"
+  ui.planner.visa.filter_free:
+    text: "Free Movement"
+  ui.planner.visa.filter_dnv:
+    text: "Digital Nomad"
+  ui.planner.visa.filter_golden:
+    text: "Golden Visa"
+  ui.planner.visa.filter_zero_tax:
+    text: "Zero/Territorial Tax"
+  ui.planner.visa.filter_dual:
+    text: "Dual Citizenship"
+  ui.planner.visa.filter_eligible:
+    text: "Eligible Now"
+
+  ui.planner.city.title:
+    text: "Side-by-Side City Comparison (Read-Only)"
+  ui.planner.city.hint:
+    text: "Current city vs target cities. Use [2]/[3] to cycle comparison slots."
+  ui.planner.tax_fire.title:
+    text: "Tax & Retirement Independence Planner (Read-Only)"
+  ui.planner.tax_fire.us_cbt_note:
+    text: "US citizenship-based taxation applies above the annual FEIE exclusion and on capital gains."
+
+  ui.hof.title:
+    text: "Legacy Hall of Fame"
+  ui.hof.empty:
+    text: "No archived lives yet. Complete a life, pass to an heir, or finish a scenario to record history."
+  ui.hof.filter_all:
+    text: "All"
+  ui.hof.filter_ironman:
+    text: "Ironman"
+  ui.hof.filter_scenarios:
+    text: "Scenarios"
+  ui.hof.filter_dynasties:
+    text: "Dynasties"
+  ui.hof.sort_recent:
+    text: "Recent"
+  ui.hof.sort_net_worth:
+    text: "Net Worth"
+  ui.hof.sort_age:
+    text: "Age"
+  ui.hof.sort_generation:
+    text: "Generation"
+  ui.hof.sort_medal:
+    text: "Medal"
+  ui.hof.evolved_spawn_ok:
+    text: "Started a new life in the evolved {{.Year}} world."
+  ui.hof.evolved_spawn_missing:
+    text: "World snapshot is no longer available for this Hall of Fame entry."

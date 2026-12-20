@@ -388,6 +388,8 @@ jobs:
           ./bin/birthseed --version | grep -q '^birthseed '
           ./bin/birthseed --licenses | grep -q 'Repository License (LICENSE)'
           ./bin/birthseed --headless-sim=24 --no-config --log-file=off
+          ./bin/birthseed --headless-sim=24 --scenario=refugee_to_founder --ironman --no-config --log-file=off
+          ./bin/birthseed --headless-sim=12 --quick-start=age35_mid_family --no-config --log-file=off
       - name: Build native binary and run CLI smoke checks (Windows)
         if: ${{ startsWith(matrix.os, 'windows') }}
         shell: pwsh
@@ -405,3 +407,19 @@ jobs:
           if (-not $lic.Contains("Repository License (LICENSE)")) { throw "--licenses smoke check failed" }
           .\bin\birthseed.exe --headless-sim=24 --no-config --log-file=off
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\bin\birthseed.exe --headless-sim=24 --scenario=refugee_to_founder --ironman --no-config --log-file=off
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\bin\birthseed.exe --headless-sim=12 --quick-start=age35_mid_family --no-config --log-file=off
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  packaging-dry-run:
+    name: Packaging & Distribution Dry-Run
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [lint]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Validate Homebrew, Scoop, Winget, AUR, itch.io, and SteamPipe generators
+        run: bash packaging/dry_run.sh

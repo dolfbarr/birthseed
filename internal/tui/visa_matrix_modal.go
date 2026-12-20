@@ -1,0 +1,210 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+
+	"birthseed/internal/sim"
+)
+
+var (
+	visaMatrixFilterModes = []string{"all", "free_movement", "dnv", "golden", "zero_tax", "dual_cit", "eligible_now"}
+	visaMatrixSortModes   = []string{"odds", "tax", "col", "upfront", "nat_years", "name"}
+)
+
+// OpenVisaMatrixModal opens the read-only 186-country Global Visa & Mobility Matrix modal.
+func (m *Model) OpenVisaMatrixModal() {
+	m.Playing = false
+	m.VisaMatrixCursor = 0
+	m.setPaneOffset("visa_matrix_rows", 0)
+	m.openModal("visa_matrix")
+}
+
+func (m *Model) activeVisaMatrixFilter() sim.VisaMatrixFilter {
+	mode := "all"
+	if m.VisaMatrixModeIdx >= 0 && m.VisaMatrixModeIdx < len(visaMatrixFilterModes) {
+		mode = visaMatrixFilterModes[m.VisaMatrixModeIdx]
+	}
+	sortBy := "odds"
+	if m.VisaMatrixSortIdx >= 0 && m.VisaMatrixSortIdx < len(visaMatrixSortModes) {
+		sortBy = visaMatrixSortModes[m.VisaMatrixSortIdx]
+	}
+	return sim.VisaMatrixFilter{
+		VisaMode:    mode,
+		SortBy:      sortBy,
+		SearchQuery: m.VisaMatrixSearch,
+	}
+}
+
+func (m *Model) handleVisaMatrixKey(key string) (tea.Model, tea.Cmd) {
+	if m.client() == nil {
+		return m, nil
+	}
+	view := m.client().QueryVisaMatrix(m.Lang, m.activeVisaMatrixFilter())
+	switch key {
+	case "esc", "q":
+		m.CloseModal("visa_matrix")
+		return m, nil
+	case "tab":
+		m.MinimizeActiveModal()
+		return m, nil
+	case "up":
+		if m.VisaMatrixCursor > 0 {
+			m.VisaMatrixCursor--
+		}
+	case "down":
+		if m.VisaMatrixCursor+1 < len(view.Rows) {
+			m.VisaMatrixCursor++
+		}
+	case "1":
+		m.VisaMatrixModeIdx = 0
+		m.VisaMatrixCursor = 0
+	case "2":
+		m.VisaMatrixModeIdx = 1
+		m.VisaMatrixCursor = 0
+	case "3":
+		m.VisaMatrixModeIdx = 2
+		m.VisaMatrixCursor = 0
+	case "4":
+		m.VisaMatrixModeIdx = 3
+		m.VisaMatrixCursor = 0
+	case "5":
+		m.VisaMatrixModeIdx = 4
+		m.VisaMatrixCursor = 0
+	case "6":
+		m.VisaMatrixModeIdx = 5
+		m.VisaMatrixCursor = 0
+	case "7":
+		m.VisaMatrixModeIdx = 6
+		m.VisaMatrixCursor = 0
+	case "f":
+		m.VisaMatrixModeIdx = (m.VisaMatrixModeIdx + 1) % len(visaMatrixFilterModes)
+		m.VisaMatrixCursor = 0
+	case "s":
+		m.VisaMatrixSortIdx = (m.VisaMatrixSortIdx + 1) % len(visaMatrixSortModes)
+		m.VisaMatrixCursor = 0
+	case "c":
+		if m.VisaMatrixCursor >= 0 && m.VisaMatrixCursor < len(view.Rows) {
+			row := view.Rows[m.VisaMatrixCursor]
+			m.AddCityToComparison(row.PrimaryCityDefID)
+			m.CloseModal("visa_matrix")
+			m.OpenCityCompareModal()
+		}
+	case "enter":
+		if m.VisaMatrixCursor >= 0 && m.VisaMatrixCursor < len(view.Rows) {
+			iso := view.Rows[m.VisaMatrixCursor].ISO3
+			m.CloseModal("visa_matrix")
+			m.OpenMobilityModal(iso)
+		}
+	}
+	return m, nil
+}
+
+// RenderVisaMatrixModal renders the read-only 186-country Visa & Mobility Matrix inside a responsive modal frame.
+func (m *Model) RenderVisaMatrixModal(width, height int) string {
+	ru := m.Lang == "ru"
+	innerW := clampInt(width-6, 56, 108)
+	innerH := clampInt(height-8, 12, 28)
+
+	var view sim.VisaMatrixView
+	if m.client() != nil {
+		view = m.client().QueryVisaMatrix(m.Lang, m.activeVisaMatrixFilter())
+	}
+	if m.VisaMatrixCursor >= len(view.Rows) {
+		m.VisaMatrixCursor = maxInt(len(view.Rows)-1, 0)
+	}
+
+	modeKey := "ui.planner.visa.filter_all"
+	switch visaMatrixFilterModes[clampInt(m.VisaMatrixModeIdx, 0, len(visaMatrixFilterModes)-1)] {
+	case "free_movement":
+		modeKey = "ui.planner.visa.filter_free"
+	case "dnv":
+		modeKey = "ui.planner.visa.filter_dnv"
+	case "golden":
+		modeKey = "ui.planner.visa.filter_golden"
+	case "zero_tax":
+		modeKey = "ui.planner.visa.filter_zero_tax"
+	case "dual_cit":
+		modeKey = "ui.planner.visa.filter_dual"
+	case "eligible_now":
+		modeKey = "ui.planner.visa.filter_eligible"
+	}
+	sortName := visaMatrixSortModes[clampInt(m.VisaMatrixSortIdx, 0, len(visaMatrixSortModes)-1)]
+
+	var lines []string
+	lines = append(lines, m.Theme.PanelTitle.Render(ClampLine(m.tr("ui.planner.visa.title"), innerW)))
+	metaLine := fmt.Sprintf(
+		pickLang(ru, "Passports: %s | Filter [F]: %s (%d/%d) | Sort [S]: %s", "Паспорта: %s | Фильтр [F]: %s (%d/%d) | Сорт. [S]: %s"),
+		strings.Join(view.PassportISO3s, ","), m.tr(modeKey), view.MatchedCountries, view.TotalCountries, sortName,
+	)
+	lines = append(lines, m.Theme.Muted.Render(ClampLine(metaLine, innerW)))
+	lines = append(lines, m.Theme.RuleLine(innerW))
+
+	if len(view.Rows) == 0 {
+		lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.planner.visa.empty"), innerW)))
+	} else {
+		hdr := pickLang(ru, "ISO  Country            Status        Odds  PIT%  Expat       COL   Upfront   Dual", "ISO  Страна             Статус        Шанс  НДФЛ  Режим       ЦЖ    Переезд   2-е")
+		lines = append(lines, m.Theme.Badge.Render(ClampLine(hdr, innerW)))
+		listH := maxInt(innerH-8, 4)
+		scroll := m.paneOffset("visa_matrix_rows")
+		if m.VisaMatrixCursor < scroll {
+			scroll = m.VisaMatrixCursor
+		} else if m.VisaMatrixCursor >= scroll+listH {
+			scroll = m.VisaMatrixCursor - listH + 1
+		}
+		scroll = clampInt(scroll, 0, maxInt(len(view.Rows)-listH, 0))
+		m.setPaneOffset("visa_matrix_rows", scroll)
+
+		end := minInt(scroll+listH, len(view.Rows))
+		for i := scroll; i < end; i++ {
+			r := view.Rows[i]
+			dual := pickLang(ru, "No", "Нет")
+			if r.DualCitAllowed {
+				dual = pickLang(ru, "Yes", "Да")
+			}
+			curMark := " "
+			if i == m.VisaMatrixCursor {
+				curMark = ">"
+			}
+			rowStr := fmt.Sprintf("%s%-3s %-18s %-13s %3d%% %4.0f%% %-11s %.2fx %-9s %s",
+				curMark, r.ISO3,
+				ClampLine(r.CountryName, 18),
+				ClampLine(r.VisaStatusText, 13),
+				r.SkilledOddsPct, r.IncomeTaxPct,
+				ClampLine(r.ExpatRegimeText, 11),
+				r.COLMult,
+				ClampLine(r.UpfrontCostText, 9),
+				dual,
+			)
+			st := m.Theme.Value
+			if i == m.VisaMatrixCursor {
+				st = m.Theme.Selected
+			} else if r.IsCurrentCountry {
+				st = m.Theme.Positive
+			}
+			lines = append(lines, st.Render(ClampLine(rowStr, innerW)))
+		}
+		if m.VisaMatrixCursor >= 0 && m.VisaMatrixCursor < len(view.Rows) {
+			sel := view.Rows[m.VisaMatrixCursor]
+			detail := fmt.Sprintf(
+				pickLang(ru, "%s (%s) | DNV: %v (%d%%) | Nat: %dy | Lang: %s %d%% | Law: %s / %s",
+					"%s (%s) | Кочевник: %v (%d%%) | Гражд.: %dл | Язык: %s %d%% | Права: %s / %s"),
+				sel.PrimaryCityName, sel.ISO3, sel.DNVEligible, sel.DNVOddsPct, sel.NaturalizationYears,
+				sel.HostLangName, sel.HostLangFluency, sel.SameSexUnionTier, sel.GenderLGRTier,
+			)
+			lines = append(lines, m.Theme.RuleLine(innerW))
+			lines = append(lines, m.Theme.Badge.Render(ClampLine(detail, innerW)))
+		}
+	}
+
+	footer := pickLang(ru,
+		"[Up/Dn] Select  [F/1-7] Filter  [S] Sort  [C] Compare City  [Enter] Visas  [Tab] Min  [Esc] Close",
+		"[Вверх/Вниз] Выбор  [F/1-7] Фильтр  [S] Сорт.  [C] Сравнить  [Enter] Визы  [Tab] Свернуть  [Esc] Закрыть",
+	)
+	lines = append(lines, m.Theme.Muted.Render(ClampLine(footer, innerW)))
+	box := m.Theme.RenderModalSurface(minInt(innerW+6, width), 1, 2, false, strings.Join(lines, "\n"))
+	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box)
+}

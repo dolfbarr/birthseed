@@ -281,6 +281,10 @@ func (m *Model) initRootTimelineBranch() {
 
 // ForkTimeline creates an O(1) snapshot branch at the current tick (strictly restricted to Sandbox mode!).
 func (m *Model) ForkTimeline() {
+	if m.stateSummary().IronmanMode {
+		m.SetToast(m.tr("ui.ironman.locked"), ToastWarning)
+		return
+	}
 	if !m.IsSandboxMode() {
 		m.StatusMsg = m.tr("ui.sandbox_only")
 		return
@@ -337,6 +341,10 @@ func (m *Model) ForkTimeline() {
 
 // SwitchNextTimeline cycles to the next Sandbox timeline branch and loads its snapshot cleanly.
 func (m *Model) SwitchNextTimeline() {
+	if m.stateSummary().IronmanMode {
+		m.SetToast(m.tr("ui.ironman.locked"), ToastWarning)
+		return
+	}
 	if !m.IsSandboxMode() {
 		m.StatusMsg = m.tr("ui.sandbox_only")
 		return

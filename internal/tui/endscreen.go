@@ -32,7 +32,13 @@ func (m *Model) handleEndScreenKey(key string) (tea.Model, tea.Cmd) {
 			m.EndHeirCursor++
 		}
 	case "n":
+		m.archiveCurrentLifeToHallOfFame("deceased")
 		m.RestartNewLife()
+	case "h":
+		m.OpenHallOfFameModal()
+		return m, nil
+	case "w":
+		return m, m.StartNewLifeInEvolvedWorld()
 	case "b":
 		m.OpenMemoirReader()
 	case "e":
@@ -63,6 +69,11 @@ func (m *Model) handleEndScreenKey(key string) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) continueWithSelectedHeir(sum sim.LifeSummaryView) {
+	if sum.Alive {
+		m.archiveCurrentLifeToHallOfFame("retired")
+	} else {
+		m.archiveCurrentLifeToHallOfFame("deceased")
+	}
 	if len(sum.Heirs) == 0 {
 		m.RestartNewLife()
 		return
@@ -535,24 +546,34 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	bookBtn := "[B: " + m.tr("ui.end.book") + "]"
 	dosBtn := "[E: " + m.tr("ui.end.dossier") + "]"
 	treeBtn := pickLang(ru, "[Y: Family Tree]", "[Y: Семейное древо]")
+	hofBtn := pickLang(ru, "[H: Hall of Fame]", "[H: Зал славы]")
+	evoBtn := pickLang(ru, "[W: Evolved]", "[W: Мир]")
 	if compact {
 		contBtn = pickLang(ru, "[Enter: Heir]", "[Enter: Наследник]")
 		newBtn = pickLang(ru, "[N: New Life]", "[N: Новая]")
 		bookBtn = pickLang(ru, "[B: Book]", "[B: Книга]")
 		dosBtn = pickLang(ru, "[E: Dossier]", "[E: Досье]")
 		treeBtn = pickLang(ru, "[Y: Tree]", "[Y: Древо]")
+		hofBtn = pickLang(ru, "[H:HoF]", "[H:Слава]")
+		evoBtn = pickLang(ru, "[W:Evo]", "[W:Мир]")
 	} else {
-		rowW := ansi.StringWidth(newBtn) + 2 + ansi.StringWidth(bookBtn) + 2 + ansi.StringWidth(dosBtn) + 2 + ansi.StringWidth(treeBtn)
+		rowW := ansi.StringWidth(newBtn) + 2 + ansi.StringWidth(bookBtn) + 2 + ansi.StringWidth(dosBtn) + 2 + ansi.StringWidth(treeBtn) + 2 + ansi.StringWidth(hofBtn) + 2 + ansi.StringWidth(evoBtn)
 		if hasEligible {
 			rowW += ansi.StringWidth(contBtn) + 2
 		}
 		if rowW > innerW {
 			contBtn = pickLang(ru, "[Enter: Heir]", "[Enter: Наследник]")
+			if ru {
+				newBtn = "[N: Новая]"
+				dosBtn = "[E: Досье]"
+			}
 			bookBtn = pickLang(ru, "[B: Book]", "[B: Книга]")
 			treeBtn = pickLang(ru, "[Y: Tree]", "[Y: Древо]")
+			hofBtn = pickLang(ru, "[H:HoF]", "[H:Слава]")
+			evoBtn = pickLang(ru, "[W:Evo]", "[W:Мир]")
 		}
 	}
-	btnRow := m.Theme.Positive.Render(newBtn) + "  " + m.Theme.Badge.Render(bookBtn) + "  " + m.Theme.Badge.Render(dosBtn) + "  " + m.Theme.Badge.Render(treeBtn)
+	btnRow := m.Theme.Positive.Render(newBtn) + "  " + m.Theme.Badge.Render(bookBtn) + "  " + m.Theme.Badge.Render(dosBtn) + "  " + m.Theme.Badge.Render(treeBtn) + "  " + m.Theme.Badge.Render(hofBtn) + "  " + m.Theme.Positive.Render(evoBtn)
 	if hasEligible {
 		btnRow = m.Theme.Selected.Render(contBtn) + "  " + btnRow
 	}

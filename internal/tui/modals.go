@@ -363,7 +363,28 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		rightW := innerW - leftW - gutter
 		maxCityRows := clampInt(height-22, 5, 8)
 		leftCol, lHits := buildRegionLines(leftW, m.LaunchMode == sim.LaunchModeRandomBirth)
-		rightCol, rHits, rFamRel, rGenRel, rChipRel, rWrapped := buildSandboxLines(rightW, m.LaunchMode == sim.LaunchModeCustomBirth, maxCityRows)
+		var rightCol []string
+		var rHits []cityHitSpec
+		var rFamRel, rGenRel, rChipRel int
+		var rWrapped bool
+		if m.LaunchMode == sim.LaunchModeScenario && m.client() != nil {
+			scs := m.client().QueryScenarios(m.Lang)
+			rightCol = append(rightCol, m.Theme.Badge.Render(ClampLine(m.tr("ui.launch.tab_scenario"), rightW)))
+			for i, sc := range scs {
+				cur := "  "
+				st := m.Theme.Value
+				if i == clampInt(m.LaunchScenarioCursor, 0, maxInt(len(scs)-1, 0)) {
+					cur = "> "
+					st = m.Theme.Selected
+				}
+				rightCol = append(rightCol, st.Render(ClampLine(fmt.Sprintf("%s%s [%s · %s]", cur, sc.Title, sc.Difficulty, sc.CountryISO3), rightW)))
+				if i == clampInt(m.LaunchScenarioCursor, 0, maxInt(len(scs)-1, 0)) {
+					rightCol = append(rightCol, m.Theme.Muted.Render(ClampLine("   "+sc.Summary, rightW)))
+				}
+			}
+		} else {
+			rightCol, rHits, rFamRel, rGenRel, rChipRel, rWrapped = buildSandboxLines(rightW, m.LaunchMode == sim.LaunchModeCustomBirth, maxCityRows)
+		}
 		splitStartY := len(lines)
 		splitStr := kit.RenderSplitPane(leftCol, rightCol, kit.SplitMetrics{
 			Stacked: false,
@@ -411,6 +432,21 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 					idx: rh.idx,
 				})
 			}
+		} else if m.LaunchMode == sim.LaunchModeScenario && m.client() != nil {
+			scs := m.client().QueryScenarios(m.Lang)
+			lines = append(lines, m.Theme.Badge.Render(ClampLine(m.tr("ui.launch.tab_scenario"), innerW)))
+			for i, sc := range scs {
+				cur := "  "
+				st := m.Theme.Value
+				if i == clampInt(m.LaunchScenarioCursor, 0, maxInt(len(scs)-1, 0)) {
+					cur = "> "
+					st = m.Theme.Selected
+				}
+				lines = append(lines, st.Render(ClampLine(fmt.Sprintf("%s%s [%s · %s]", cur, sc.Title, sc.Difficulty, sc.CountryISO3), innerW)))
+				if i == clampInt(m.LaunchScenarioCursor, 0, maxInt(len(scs)-1, 0)) {
+					lines = append(lines, m.Theme.Muted.Render(ClampLine("   "+sc.Summary, innerW)))
+				}
+			}
 		} else {
 			maxRows := clampInt(height-18, 3, 10)
 			sbLines, cHits, cFamRel, cGenRel, cChipRel, cWrapped := buildSandboxLines(innerW, true, maxRows)
@@ -437,7 +473,21 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		}
 	}
 
-	startBtn := pickLang(ru, "[> Begin Life (Age 0)]", "[> Начать жизнь (0 лет)]")
+	qsAge := 0
+	switch m.LaunchQuickStart {
+	case sim.QuickStartAge18:
+		qsAge = 18
+	case sim.QuickStartAge25:
+		qsAge = 25
+	case sim.QuickStartAge35:
+		qsAge = 35
+	case sim.QuickStartAge50:
+		qsAge = 50
+	}
+	startBtn := pickLang(ru, fmt.Sprintf("[> Begin Life (Age %d)]", qsAge), fmt.Sprintf("[> Начать жизнь (%d лет)]", qsAge))
+	if m.LaunchIronman {
+		startBtn += " [" + m.tr("ui.ironman.badge_short") + "]"
+	}
 	rerollBtn := pickLang(ru, "[R: Seed]", "[R: Новый сид]")
 	iconsBtn := fmt.Sprintf("[V: %s: %s]", pickLang(ru, "Icons", "Иконки"), IconModeLabel(m.IconMode, ru))
 	langBtn := "[L: " + strings.ToUpper(m.Lang) + "]"

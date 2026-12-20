@@ -1,0 +1,17 @@
+[[actions]]
+name = "play"
+path = "birthseed.exe"
+platform = "windows"
+console = true
+
+[[actions]]
+name = "play"
+path = "birthseed"
+platform = "linux"
+console = true
+
+[[actions]]
+name = "play"
+path = "birthseed"
+platform = "osx"
+console = true

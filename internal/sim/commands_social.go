@@ -1720,7 +1720,7 @@ func (h *switchActorHandler) Plan(state *kernel.WorldState, payload json.RawMess
 		return ActionPlan{}, fmt.Errorf("%w: no active actor", ErrInvalidCommand)
 	}
 	curPC, hasCurPC, _ := kernel.GetComponent[modern.PersonComponent](curEnt, h.eng.Components, modern.CompPerson)
-	if !hasCurPC || curPC.Mode != modern.LaunchModeCustomBirth {
+	if !hasCurPC || curPC.Mode != modern.LaunchModeCustomBirth || state.IronmanMode {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusSandboxOnly,
 			Detail: "switching characters is available in Sandbox mode only",

@@ -13,11 +13,29 @@ type (
 	JournalPoint          = modern.JournalPoint
 	ReligionID            = modern.ReligionID
 	BusinessArchetypeSpec = modern.BusinessArchetypeSpec
+	SameSexUnionTier      = modern.SameSexUnionTier
+	GenderLGRTier         = modern.GenderLGRTier
 )
 
 const (
 	LaunchModeRandomBirth = modern.LaunchModeRandomBirth
 	LaunchModeCustomBirth = modern.LaunchModeCustomBirth
+	LaunchModeScenario    = modern.LaunchModeScenario
+
+	QuickStartNone  = modern.QuickStartNone
+	QuickStartAge18 = modern.QuickStartAge18
+	QuickStartAge25 = modern.QuickStartAge25
+	QuickStartAge35 = modern.QuickStartAge35
+	QuickStartAge50 = modern.QuickStartAge50
+
+	ScenarioStatusActive = modern.ScenarioStatusActive
+	ScenarioStatusWon    = modern.ScenarioStatusWon
+	ScenarioStatusFailed = modern.ScenarioStatusFailed
+
+	ScenarioMedalNone   = modern.ScenarioMedalNone
+	ScenarioMedalBronze = modern.ScenarioMedalBronze
+	ScenarioMedalSilver = modern.ScenarioMedalSilver
+	ScenarioMedalGold   = modern.ScenarioMedalGold
 
 	FamilyClassExtremePoverty = modern.FamilyClassExtremePoverty
 	FamilyClassWorkingClass   = modern.FamilyClassWorkingClass

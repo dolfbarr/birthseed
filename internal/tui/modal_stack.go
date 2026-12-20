@@ -841,6 +841,9 @@ func init() {
 			handleWheel: func(m *Model, delta int) bool {
 				if m.LaunchMode == sim.LaunchModeRandomBirth {
 					m.cycleLaunchBirthRegion(delta)
+				} else if m.LaunchMode == sim.LaunchModeScenario && m.client() != nil {
+					scs := m.client().QueryScenarios(m.Lang)
+					m.LaunchScenarioCursor = clampInt(m.LaunchScenarioCursor+delta, 0, maxInt(len(scs)-1, 0))
 				} else if m.client() != nil {
 					matches := m.client().QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
 					m.LaunchCityCursor = clampInt(m.LaunchCityCursor+delta, 0, maxInt(len(matches)-1, 0))
@@ -848,6 +851,54 @@ func init() {
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderLaunchFork(w, h) },
+		},
+		{
+			id:            "visa_matrix",
+			minimizable:   true,
+			blockingClock: true,
+			title:         func(m *Model, _ bool) string { return m.tr("ui.planner.visa.title") },
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleVisaMatrixKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				m.VisaMatrixCursor = maxInt(m.VisaMatrixCursor+delta, 0)
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderVisaMatrixModal(w, h) },
+		},
+		{
+			id:            "city_compare",
+			minimizable:   true,
+			blockingClock: true,
+			title:         func(m *Model, _ bool) string { return m.tr("ui.planner.city.title") },
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleCityCompareKey(NormalizeKey(msg))
+			},
+			render: func(m *Model, w, h int) string { return m.RenderCityCompareModal(w, h) },
+		},
+		{
+			id:            "tax_fire_sim",
+			minimizable:   true,
+			blockingClock: true,
+			title:         func(m *Model, _ bool) string { return m.tr("ui.planner.tax_fire.title") },
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleTaxFIRESimKey(NormalizeKey(msg))
+			},
+			render: func(m *Model, w, h int) string { return m.RenderTaxFIRESimModal(w, h) },
+		},
+		{
+			id:            "hall_of_fame",
+			minimizable:   false,
+			blockingClock: true,
+			title:         func(m *Model, _ bool) string { return m.tr("ui.hof.title") },
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleHallOfFameKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				m.HOFCursor = clampInt(m.HOFCursor+delta, 0, maxInt(len(m.HOFEntries)-1, 0))
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderHallOfFameModal(w, h) },
 		},
 		{
 			id:            "settings",

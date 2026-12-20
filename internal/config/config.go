@@ -81,6 +81,13 @@ type Config struct {
 	ColorMode               string              `yaml:"color_mode,omitempty"`     // "default" | "colorblind_okabe_ito" | "high_contrast"
 	ColorPolarity           string              `yaml:"color_polarity,omitempty"` // "auto" | "dark" | "light"
 	MouseEnabled            bool                `yaml:"mouse_enabled"`            // true enables terminal mouse capture
+	DefaultIronman          bool                `yaml:"default_ironman,omitempty"`
+	DefaultQuickStart       string              `yaml:"default_quick_start,omitempty"` // "" | "age18_uni_trade" | "age25_early_career" | "age35_mid_family" | "age50_late_pivot"
+}
+
+// QuickStartOptions returns canonical Adult Quick-Start preset IDs ("" = classic birth age 0).
+func QuickStartOptions() []string {
+	return []string{"", "age18_uni_trade", "age25_early_career", "age35_mid_family", "age50_late_pivot"}
 }
 
 // DefaultAutopilotMilestones returns the "standard" pause-on-milestone defaults.
@@ -397,6 +404,13 @@ func (c Config) Normalized() Config {
 		out.ColorPolarity = "light"
 	default:
 		out.ColorPolarity = "auto"
+	}
+
+	switch strings.ToLower(strings.TrimSpace(out.DefaultQuickStart)) {
+	case "age18_uni_trade", "age25_early_career", "age35_mid_family", "age50_late_pivot":
+		out.DefaultQuickStart = strings.ToLower(strings.TrimSpace(out.DefaultQuickStart))
+	default:
+		out.DefaultQuickStart = ""
 	}
 
 	return out

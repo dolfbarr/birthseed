@@ -463,6 +463,17 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 		if pc.Autopilot.PausedReasonKey != "" {
 			v.AutopilotPausedNote = e.RenderTextRef(lang, kernel.NewTextRef(pc.Autopilot.PausedReasonKey, nil))
 		}
+		v.IronmanMode = ws.IronmanMode
+		if _, scRT, okSc := modern.FindScenarioState(ws, e.Components); okSc && scRT.ScenarioID != "" {
+			v.ScenarioID = scRT.ScenarioID
+			v.ScenarioStatus = scRT.Status
+			v.ScenarioMedal = scRT.BestMedal
+			if e.Bundle != nil {
+				if scDef, okDef := e.Bundle.Scenarios[scRT.ScenarioID]; okDef {
+					v.ScenarioTitle = e.RenderTextRef(lang, kernel.NewTextRef(scDef.TitleKey, nil))
+				}
+			}
+		}
 
 		var city modern.CityComponent
 		var hasCity bool

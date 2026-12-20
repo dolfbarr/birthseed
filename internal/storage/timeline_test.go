@@ -382,6 +382,11 @@ func TestTimelineStoreSchemaV2ActorFilterAndV1Upgrade(t *testing.T) {
 	for _, stmt := range []string{
 		`DROP INDEX IF EXISTS idx_chronicle_tl_actor_seq;`,
 		`ALTER TABLE chronicle_archive DROP COLUMN actor_id;`,
+		`DROP TABLE IF EXISTS hall_of_fame;`,
+		`ALTER TABLE timelines DROP COLUMN is_ironman;`,
+		`ALTER TABLE timelines DROP COLUMN scenario_id;`,
+		`ALTER TABLE timelines DROP COLUMN quick_start_preset;`,
+		`ALTER TABLE timelines DROP COLUMN world_epoch_year;`,
 		`DELETE FROM schema_meta WHERE version > 1;`,
 	} {
 		if _, err := rawDB.ExecContext(ctx, stmt); err != nil {
@@ -393,12 +398,12 @@ func TestTimelineStoreSchemaV2ActorFilterAndV1Upgrade(t *testing.T) {
 
 	upgraded, err := storage.OpenTimelineStore(ctx, dir)
 	if err != nil {
-		t.Fatalf("OpenTimelineStore v1->v2 upgrade: %v", err)
+		t.Fatalf("OpenTimelineStore v1->v3 upgrade: %v", err)
 	}
 	defer func() { _ = upgraded.Close() }()
 
-	if ver, err := upgraded.SchemaVersion(ctx); err != nil || ver != 2 {
-		t.Fatalf("expected upgraded SchemaVersion=2, got %d (err=%v)", ver, err)
+	if ver, err := upgraded.SchemaVersion(ctx); err != nil || ver != storage.CurrentSchemaVersion {
+		t.Fatalf("expected upgraded SchemaVersion=%d, got %d (err=%v)", storage.CurrentSchemaVersion, ver, err)
 	}
 	// Pre-upgrade rows receive default actor_id=0 and remain visible via QueryActorChronicle compatibility filter.
 	migratedRows, err := upgraded.QueryActorChronicle(ctx, "root", 99, 0)

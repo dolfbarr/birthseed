@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const CurrentSchemaVersion = 2
+const CurrentSchemaVersion = 3
 
 type migration struct {
 	version int
@@ -78,6 +78,53 @@ var migrations = []migration{
 		stmts: []string{
 			`ALTER TABLE chronicle_archive ADD COLUMN actor_id INTEGER NOT NULL DEFAULT 0;`,
 			`CREATE INDEX IF NOT EXISTS idx_chronicle_tl_actor_seq ON chronicle_archive(timeline_id, actor_id, entry_seq);`,
+		},
+	},
+	{
+		version: 3,
+		stmts: []string{
+			`ALTER TABLE timelines ADD COLUMN is_ironman INTEGER NOT NULL DEFAULT 0;`,
+			`ALTER TABLE timelines ADD COLUMN scenario_id TEXT NOT NULL DEFAULT '';`,
+			`ALTER TABLE timelines ADD COLUMN quick_start_preset TEXT NOT NULL DEFAULT '';`,
+			`ALTER TABLE timelines ADD COLUMN world_epoch_year INTEGER NOT NULL DEFAULT 2026;`,
+			`CREATE TABLE IF NOT EXISTS hall_of_fame (
+				id TEXT PRIMARY KEY,
+				timeline_id TEXT NOT NULL,
+				actor_entity_id INTEGER NOT NULL,
+				full_name_en TEXT NOT NULL,
+				full_name_ru TEXT NOT NULL,
+				birth_country_iso3 TEXT NOT NULL,
+				birth_city_def_id TEXT NOT NULL,
+				final_country_iso3 TEXT NOT NULL,
+				final_city_def_id TEXT NOT NULL,
+				birth_year INTEGER NOT NULL,
+				end_year INTEGER NOT NULL,
+				age_years INTEGER NOT NULL,
+				outcome TEXT NOT NULL,
+				death_cause_key TEXT NOT NULL DEFAULT '',
+				launch_mode TEXT NOT NULL,
+				quick_start_preset TEXT NOT NULL DEFAULT '',
+				scenario_id TEXT NOT NULL DEFAULT '',
+				scenario_medal TEXT NOT NULL DEFAULT '',
+				is_ironman INTEGER NOT NULL DEFAULT 0,
+				verified_ironman INTEGER NOT NULL DEFAULT 0,
+				seed INTEGER NOT NULL,
+				dynasty_generation INTEGER NOT NULL DEFAULT 1,
+				final_net_worth_usd INTEGER NOT NULL DEFAULT 0,
+				peak_net_worth_usd INTEGER NOT NULL DEFAULT 0,
+				peak_career_def_id TEXT NOT NULL DEFAULT '',
+				peak_civic_rung INTEGER NOT NULL DEFAULT 0,
+				bucket_completed INTEGER NOT NULL DEFAULT 0,
+				bucket_total INTEGER NOT NULL DEFAULT 0,
+				chronicle_highlights_json TEXT NOT NULL DEFAULT '[]',
+				world_snapshot_tick INTEGER NOT NULL DEFAULT 0,
+				archived_at INTEGER NOT NULL,
+				UNIQUE(timeline_id, actor_entity_id)
+			);`,
+			`CREATE INDEX IF NOT EXISTS idx_hof_archived ON hall_of_fame(archived_at DESC);`,
+			`CREATE INDEX IF NOT EXISTS idx_hof_networth ON hall_of_fame(final_net_worth_usd DESC);`,
+			`CREATE INDEX IF NOT EXISTS idx_hof_scenario ON hall_of_fame(scenario_id, scenario_medal, verified_ironman);`,
+			`CREATE INDEX IF NOT EXISTS idx_hof_ironman ON hall_of_fame(verified_ironman, final_net_worth_usd DESC);`,
 		},
 	},
 }

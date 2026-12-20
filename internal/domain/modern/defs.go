@@ -54,6 +54,7 @@ func IsNonDividendAssetClass(assetClass string) bool {
 const (
 	LaunchModeRandomBirth = "random_birth"
 	LaunchModeCustomBirth = "custom_birth"
+	LaunchModeScenario    = "scenario"
 )
 
 // Canonical career ladder branches and major gate modes (v0.8.0).
