@@ -108,7 +108,9 @@ func licenseClassForReciprocity(itemIDOrTag string) string {
 		return "eu_annex_v"
 	case "pe_engineering_license", "licensed_engineer":
 		return "engineering"
-	case "bar_exam_license", "bar_admitted":
+	case "bar_exam_license", "bar_admitted",
+		"judicial_exam_license", "judicial_qualified",
+		"notary_license", "notary_licensed":
 		return "law_bar"
 	case "teaching_license", "teaching_licensed",
 		"clinical_psych_license", "clinical_psych_licensed":

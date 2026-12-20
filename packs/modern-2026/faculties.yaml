@@ -60,7 +60,7 @@ faculties:
     pack_tier: "core"
     name_key: "modern.faculty.medicine_clinical"
     short_key: "modern.faculty.medicine_clinical.short"
-    allowed_tiers: ["vocational", "bachelors", "professional", "phd"]
+    allowed_tiers: ["masters", "professional", "phd"]
     duration_mult: 1.25
     tuition_mult: 1.85
     min_edu_delta: 12
@@ -262,7 +262,7 @@ faculties:
     selectivity_delta: -0.07
     secondary_tracks:
       stem: 0.08
-    favored_tracks: ["medicine", "science"]
+    favored_tracks: ["allied_health", "medicine", "science"]
     specializations:
       - id: "clinical_nursing"
         name_key: "modern.spec.clinical_nursing"
@@ -318,7 +318,7 @@ faculties:
     secondary_tracks:
       humanities: 0.08
       stem: 0.03
-    favored_tracks: ["medicine", "consumer", "science"]
+    favored_tracks: ["allied_health", "medicine", "consumer", "science"]
     specializations:
       - id: "clinical_psych"
         name_key: "modern.spec.clinical_psych"
@@ -402,7 +402,7 @@ faculties:
     secondary_tracks:
       stem: 0.06
       trades: 0.05
-    favored_tracks: ["agritech", "medicine", "science", "energy", "consumer"]
+    favored_tracks: ["agritech", "allied_health", "medicine", "science", "energy", "consumer"]
     specializations:
       - id: "agritech_genetics"
         name_key: "modern.spec.agritech_genetics"

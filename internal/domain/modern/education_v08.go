@@ -393,6 +393,12 @@ func SatisfiesDegree(earned []EarnedDegree, legacy []string, requiredTier, requi
 				(DirectLLBJurisdiction(d.CountryISO3) || DirectLLBJurisdiction(workISO3)) {
 				return true
 			}
+			// Civil-law / Bologna / CIS / LatAm / MENA Master's in law_jurisprudence satisfies professional legal entry.
+			if d.Tier == DegreeMasters && d.MajorID == "law_jurisprudence" &&
+				(requiredMajor == "" || requiredMajor == "law_jurisprudence") &&
+				!ProfessionalRequiresBachelors(workISO3, "law_jurisprudence") {
+				return true
+			}
 		case DegreePhD:
 			if d.Tier == DegreePhD && matchesMajor(d) {
 				return true
@@ -420,11 +426,11 @@ func SatisfiesAnyRequiredMajor(earned []EarnedDegree, legacy []string, requiredT
 	return false
 }
 
-// ConversionMastersEligible reports whether an actor holding any Bachelor's+ degree can enroll
-// in a 24-month Conversion Master's in targetMajor (allowed for non-medical fields).
+// ConversionMastersEligible reports whether an actor holding a qualifying Bachelor's+ degree can enroll
+// in a 24-month Master's in targetMajor (medicine_clinical requires a biomedical/health-sciences background).
 func ConversionMastersEligible(earned []EarnedDegree, legacy []string, targetMajor string) bool {
 	if targetMajor == "medicine_clinical" {
-		return false
+		return CanEnrollMedicalMasters(earned, legacy)
 	}
 	return SatisfiesDegree(earned, legacy, DegreeBachelors, "", "", false)
 }

@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-20
+
+### Added
+- **Global Medicine, Surgery & Allied Health Career Overhaul (`packs/modern-2026/`, `internal/domain/modern/regulated_professions.go`)**: Split nurses, pharmacists, dentists, psychologists, and veterinarians into a dedicated `allied_health` track (24th canonical track), introduced `surgical_resident`, `emergency_physician`, `attending_surgeon`, `senior_consultant_physician`, `chief_of_surgery`, and `general_dentist`, and enforced `board_specialist` (`clinical_specialty_cert`) on senior consultant/surgical rungs.
+- **Structured Clinical Residency & Legal Traineeship Tracking (`internal/systems/career/`, `internal/domain/modern/`)**: Added additive `ClinicalTrainingProgress` (24m/36m CIS *Ординатура*, 36m/60m global medical/surgical residency) and `LegalTrainingProgress` (*Referendariat* / Articling / CIS traineeship) with monthly progression, surgical residency enforcement on `attending_surgeon`+, and TUI progress gauges in English and Russian.
+- **4-Branch Legal & Judicial Career Architecture**: Expanded `law` to 21 roles across Private Practice (`legal_trainee_clerk`, `senior_corporate_counsel`, `managing_law_partner` with SFC equity partner capital buy-in), In-House Corporate (`in_house_counsel`, `general_counsel_clo`), Prosecution & Defense (`public_defender`, `assistant_prosecutor`, `senior_prosecutor`, `attorney_general`), and Civil-Law Notary & Judiciary (`judicial_clerk`, `public_notary`, `trial_judge`, `appellate_judge`, `supreme_court_justice`), backed by `judicial_exam_license` and `notary_license`.
+- **Judicial Separation of Powers, Layoff Immunity & Malpractice Discipline**: Sitting judges are immune to corporate firm layoffs and strictly barred from starting businesses, running paid side hustles, or joining/founding syndicates; severe civil malpractice verdicts and ethical storylet breaches can suspend (`SuspendedCredUntil`) or permanently revoke (`RevokedCredTags`) medical, bar, or judicial credentials.
+- **16 Bilingual Regulated Professions Storylets & Playthrough Scenarios 13–14**: Added 8 clinical/surgical and 8 legal/judicial bilingual storylets (`RequireTrackIDs`, credential suspension/revocation/career-strip hooks) plus end-to-end automated playthrough Scenarios 13 (Medical/Surgical Pipeline) and 14 (Legal/Judicial Pipeline).
+
+### Changed
+- **Grounded Medical & Civil-Law Degree Equivalences (`internal/domain/modern/education_v08.go`, `packs/modern-2026/faculties.yaml`)**: Restricted `medicine_clinical` to `masters` (MPH/MSc Clinical Sciences for STEM/healthcare Bachelor holders), `professional`, and `phd`; added 48-month Graduate-Entry Medicine (`GEM`) acceleration credit; recognized Civil-Law/CIS/Bologna Master's in `law_jurisprudence` as equivalent to `DegreeProfessional`; fixed `JPN`/`KOR` Step-1 Professional Degree disambiguation and USA Law `JD` filter hints.
+- **Simulation Version**: Bumped `SimVersion` to `"1.1.0"`.
+
 ## [1.0.8] - 2026-12-20
 
 ### Added

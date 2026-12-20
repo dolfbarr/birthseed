@@ -1083,6 +1083,15 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 					[]string{fmt.Sprintf("%s%s · %s · %s", ch.SalaryText, perMo, ch.RemoteTierText, ch.TenureText)},
 					w, m.Theme.RailPositive, m.Theme.Positive, m.Theme.ASCII,
 				)...)
+				if ch.RegulatedTrainingSummary != "" {
+					b = append(b, RenderWrappedKV(pickLang(ru, "Training", "Подготовка"), ch.RegulatedTrainingSummary, w, m.Theme.Label, m.Theme.Badge)...)
+				}
+				if ch.JudicialRestrictionNote != "" {
+					b = append(b, RenderWrappedKV(pickLang(ru, "Bench", "Суд"), ch.JudicialRestrictionNote, w, m.Theme.Label, m.Theme.Warning)...)
+				}
+				if ch.SuspendedCredentialsNote != "" {
+					b = append(b, RenderWrappedKV(pickLang(ru, "License", "Лицензия"), ch.SuspendedCredentialsNote, w, m.Theme.Label, m.Theme.Warning)...)
+				}
 				colaSt := m.Theme.Muted
 				colaVal := fmt.Sprintf("%+.1f%%", ch.COLAGapPct)
 				if ch.COLACooldownMonths > 0 {

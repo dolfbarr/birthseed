@@ -555,7 +555,14 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		// Country-authentic degree prerequisite checks (post-BA vs direct-entry professional, PhD entry).
 		hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, h.eng.actorActiveCredTags(state, actor, studyCC.ISO3), studyCC.ISO3)
 		switch spec.Tier {
-		case modern.DegreeMasters, modern.DegreeMBA:
+		case modern.DegreeMasters:
+			if !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", studyCC.ISO3, hasMeister) {
+				return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeBachelors)
+			}
+			if majorID == "medicine_clinical" && !modern.CanEnrollMedicalMasters(pc.EarnedDegrees, pc.Degrees) {
+				return ActionPlan{}, fmt.Errorf("%w: clinical health sciences master's requires a biomedical or healthcare bachelor's degree", ErrInvalidCommand)
+			}
+		case modern.DegreeMBA:
 			if !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", studyCC.ISO3, hasMeister) {
 				return ActionPlan{}, fmt.Errorf("%w: prerequisite degree %q required", ErrInvalidCommand, modern.DegreeBachelors)
 			}
@@ -592,8 +599,8 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			return ActionPlan{}, fmt.Errorf("%w: university tier/seat (%q, %q) unavailable in %s", ErrInvalidCommand, instTier, seatTrack, studyCC.ISO3)
 		}
 
-		// National duration & tuition multiplier with faculty, university tier & minor scaling.
-		durMo := modern.CountryDegreeDurationMonths(studyCC.ISO3, spec.Tier, majorID)
+		// National duration & tuition multiplier with GEM credit, faculty, university tier & minor scaling.
+		durMo := modern.EffectiveDegreeDurationMonths(studyCC.ISO3, spec.Tier, majorID, pc.EarnedDegrees, pc.Degrees)
 		if hasFac && fac.DurationMult > 0 && spec.Tier != modern.DegreeProfessional {
 			durMo = int(math.Round(float64(durMo) * fac.DurationMult))
 			if durMo < 12 {

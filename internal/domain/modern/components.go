@@ -880,6 +880,12 @@ type PersonComponent struct {
 	ClimateTPSUntilTick  kernel.Tick `json:"climate_tps_until_tick,omitempty"`
 	ClimateTPSOriginISO3 string      `json:"climate_tps_origin_iso3,omitempty"`
 
+	// v1.1.0 Regulated Professions (Medicine, Surgery & Law) training & credential discipline (omitempty for snapshot compat).
+	ClinicalTraining   *ClinicalTrainingProgress `json:"clinical_training,omitempty"`
+	LegalTraining      *LegalTrainingProgress    `json:"legal_training,omitempty"`
+	RevokedCredTags    map[string]bool           `json:"revoked_cred_tags,omitempty"`
+	SuspendedCredUntil map[string]kernel.Tick    `json:"suspended_cred_until,omitempty"`
+
 	// v0.21.1 Milestones, Parent Caregiving, Destination Travel & Gap Year (omitempty for snapshot compat).
 	LastBirthdayMilestoneAge int         `json:"last_birthday_milestone_age,omitempty"`
 	ParentCareMode           string      `json:"parent_care_mode,omitempty"`

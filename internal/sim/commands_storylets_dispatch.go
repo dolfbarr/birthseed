@@ -218,6 +218,44 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 			pcDirty = true
 		}
 	}
+	if hasPC && chosen.SuspendCredTag != "" && chosen.SuspendCredMonths > 0 {
+		if pc.SuspendedCredUntil == nil {
+			pc.SuspendedCredUntil = make(map[string]kernel.Tick)
+		}
+		until := ws.Clock.Tick + kernel.Tick(chosen.SuspendCredMonths)
+		if until > pc.SuspendedCredUntil[chosen.SuspendCredTag] {
+			pc.SuspendedCredUntil[chosen.SuspendCredTag] = until
+			pcDirty = true
+			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chronicle.credential_suspended", map[string]kernel.ParamValue{
+				"Tag":    kernel.StrParam(chosen.SuspendCredTag),
+				"Months": kernel.IntParam(int64(chosen.SuspendCredMonths)),
+			}), nil)
+		}
+	}
+	if hasPC && chosen.RevokeCredTag != "" {
+		if pc.RevokedCredTags == nil {
+			pc.RevokedCredTags = make(map[string]bool)
+		}
+		if !pc.RevokedCredTags[chosen.RevokeCredTag] {
+			pc.RevokedCredTags[chosen.RevokeCredTag] = true
+			pcDirty = true
+			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chronicle.credential_revoked", map[string]kernel.ParamValue{
+				"Tag": kernel.StrParam(chosen.RevokeCredTag),
+			}), nil)
+		}
+	}
+	if chosen.StripCareer {
+		if carS, okS, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okS && carS.EmployerID != 0 {
+			for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelEmployedBy) {
+				ws.Graph.Remove(edge.ID)
+			}
+			carS.EmployerID = 0
+			carS.MonthlySalary = 0
+			carS.BaseMonthlySalary = 0
+			carS.BandwidthCost = 0
+			_ = kernel.SetComponent(actor, e.Components, modern.CompCareer, carS)
+		}
+	}
 	if pcDirty {
 		_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
 	}

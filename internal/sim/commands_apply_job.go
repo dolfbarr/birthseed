@@ -53,6 +53,9 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	case cdef.ID == "pro_athlete_rookie" || modern.IsEsportsProCareer(cdef.ID):
 		minCareerAge = 17
 	}
+	if cdef.MinAge > minCareerAge {
+		minCareerAge = cdef.MinAge
+	}
 	if pc.AgeYears < minCareerAge {
 		return ActionPlan{}, fmt.Errorf("%w: available from age %d", ErrInvalidCommand, minCareerAge)
 	}
@@ -118,7 +121,52 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if cdef.RequiredCredTag != "" && !slices.Contains(activeTags, cdef.RequiredCredTag) {
 		return ActionPlan{}, fmt.Errorf("%w: requires license %q in %s", ErrInvalidCommand, cdef.RequiredCredTag, tCC.ISO3)
 	}
+	if cdef.RequireCleanRecord && len(pc.CriminalRecord) > 0 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Clean criminal record required",
+			PrereqTextRU: "Требуется отсутствие судимости",
+			Detail:       fmt.Sprintf("role %q requires a clean criminal record", cdef.ID),
+		}
+	}
+	if modern.IsJudicialRole(cdef.ID) {
+		minJudAge := modern.JudicialMinAgeForCountry(tCC.ISO3)
+		if pc.AgeYears < minJudAge {
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusAgeLocked,
+				MinAge: minJudAge,
+				Detail: fmt.Sprintf("judicial appointment in %s requires age %d+", tCC.ISO3, minJudAge),
+			}
+		}
+		if syn := loadSyndicate(actor, h.eng.Components); syn.Rank > modern.SyndRankNone {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqTextEN: "Judicial incompatibility (syndicate)",
+				PrereqTextRU: "Несовместимость статуса судьи",
+				Detail:       "active syndicate members cannot hold judicial office",
+			}
+		}
+	}
 	activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+	if cdef.RequireSurgicalResidency && (pc.ClinicalTraining == nil || !pc.ClinicalTraining.SurgicalCompleted) {
+		alreadySurgeon := modern.IsPracticingSurgeonRole(activeCar.CareerDefID)
+		if !alreadySurgeon {
+			for _, hist := range pc.CareerHistory {
+				if modern.IsPracticingSurgeonRole(hist.PeakRoleDefID) || modern.IsPracticingSurgeonRole(hist.LastCareerDefID) {
+					alreadySurgeon = true
+					break
+				}
+			}
+		}
+		if !alreadySurgeon {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Requires completed Surgical Residency",
+				PrereqTextRU: "Требуется завершённая хирургическая ординатура",
+				Detail:       fmt.Sprintf("role %q requires completed surgical residency", cdef.ID),
+			}
+		}
+	}
 	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, activeCar, state.Clock.Tick)
 	rep := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:reputation", actor.BaseStats["core:stat:reputation"], -100, 100, true)
 	mobImp := modern.HasMobilityLimitation(pc.CongenitalTraits, hcPtr)

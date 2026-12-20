@@ -36,8 +36,8 @@ func TestV0151RemoteReadyProGearStatusHooksAndQueryCatalog(t *testing.T) {
 			t.Fatalf("[%s] expected 44 store catalog items, got %d", lang, len(iv.Catalog))
 		}
 		cv := eng.QueryCredentials(lang, true)
-		if len(cv.Licenses)+len(cv.Certifications) != 16 {
-			t.Fatalf("[%s] expected 16 credential catalog items, got %d", lang, len(cv.Licenses)+len(cv.Certifications))
+		if len(cv.Licenses)+len(cv.Certifications) != 18 {
+			t.Fatalf("[%s] expected 18 credential catalog items, got %d", lang, len(cv.Licenses)+len(cv.Certifications))
 		}
 		sv := eng.QuerySubscriptions(lang)
 		if len(sv.Catalog) != 13 {

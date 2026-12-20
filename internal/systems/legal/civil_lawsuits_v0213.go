@@ -140,6 +140,31 @@ func tickCivilLawsuits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.P
 					netDeltaUSD = -c.ClaimUSD
 					ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+7.0, 0, 100)
 					ent.BaseStats[statReputation] = kernel.Clamp(ent.BaseStats[statReputation]-2.0, -100, 100)
+					// v1.1.0 Severe malpractice verdict ($150k+) triggers 6-month professional credential suspension.
+					if c.Kind == modern.CivilKindMalpractice && c.ClaimUSD >= 15_000_000 {
+						suspendTag := ""
+						if carM, okCM, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCM && carM.EmployerID != 0 {
+							switch carM.TrackID {
+							case "medicine":
+								suspendTag = "licensed_md"
+							case "law":
+								suspendTag = "bar_admitted"
+							}
+						}
+						if suspendTag != "" {
+							if pc.SuspendedCredUntil == nil {
+								pc.SuspendedCredUntil = make(map[string]kernel.Tick)
+							}
+							untilTick := ws.Clock.Tick + 6
+							if pc.SuspendedCredUntil[suspendTag] < untilTick {
+								pc.SuspendedCredUntil[suspendTag] = untilTick
+								ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chronicle.credential_suspended", map[string]kernel.ParamValue{
+									"Tag":    kernel.StrParam(suspendTag),
+									"Months": kernel.IntParam(6),
+								}), nil)
+							}
+						}
+					}
 				}
 			}
 
@@ -194,7 +219,7 @@ func tickCivilLawsuits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.P
 		case kernel.KindBusiness:
 			if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](target, ctx.Components, modern.CompFirm); okF && fc.PlayerOwned {
 				if fc.Archetype == modern.BizArchetypePrivatePractice &&
-					(fc.LicenseTag == "licensed_md" || fc.LicenseTag == "clinical_psych_licensed" || fc.LicenseTag == "vet_licensed") {
+					(fc.LicenseTag == "licensed_md" || fc.LicenseTag == "bar_admitted" || fc.LicenseTag == "clinical_psych_licensed" || fc.LicenseTag == "vet_licensed") {
 					hasPracticeOrHealthCare = true
 				}
 				if fc.Headcount >= 8 || fc.PublicMarketID != 0 {

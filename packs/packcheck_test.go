@@ -33,7 +33,7 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadEmbeddedModern failed: %v", err)
 	}
-	if len(modern.Countries) != 6 || len(modern.Cities) != 8 || len(modern.Sectors) != 8 || len(modern.Faculties) != 19 || len(modern.Resources) != 6 || len(modern.Items) < 36 || len(modern.Careers) != 175 || len(modern.Storylets) < 6 {
+	if len(modern.Countries) != 6 || len(modern.Cities) != 8 || len(modern.Sectors) != 8 || len(modern.Faculties) != 19 || len(modern.Resources) != 6 || len(modern.Items) < 75 || len(modern.Careers) != 194 || len(modern.Storylets) < 172 {
 		t.Fatalf("unexpected modern-2026 counts: countries=%d cities=%d sectors=%d faculties=%d resources=%d items=%d careers=%d storylets=%d",
 			len(modern.Countries), len(modern.Cities), len(modern.Sectors), len(modern.Faculties), len(modern.Resources), len(modern.Items), len(modern.Careers), len(modern.Storylets))
 	}
@@ -49,7 +49,7 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 	}
 	for _, licID := range []string{
 		"drivers_license", "allied_health_license", "architect_license", "clinical_psych_license",
-		"teaching_license", "vet_board_license", "atpl_pilot_license",
+		"teaching_license", "vet_board_license", "atpl_pilot_license", "judicial_exam_license", "notary_license",
 	} {
 		it, ok := modern.Items[licID]
 		if !ok || !it.JurisdictionScoped {
@@ -106,8 +106,8 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 			subCnt++
 		}
 	}
-	if storeCnt != 44 || credCnt != 16 || subCnt != 13 {
-		t.Fatalf("expected 44 store / 16 credential / 13 subscription items, got %d / %d / %d", storeCnt, credCnt, subCnt)
+	if storeCnt != 44 || credCnt != 18 || subCnt != 13 {
+		t.Fatalf("expected 44 store / 18 credential / 13 subscription items, got %d / %d / %d", storeCnt, credCnt, subCnt)
 	}
 	if bike := modern.Items["city_bicycle"]; bike.Slot != "micro_mobility" {
 		t.Fatalf("expected city_bicycle slot=micro_mobility, got %q", bike.Slot)

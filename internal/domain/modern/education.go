@@ -360,29 +360,59 @@ func NextCareerRung(careerDefID string) (CareerRungStep, bool) {
 	case "finance_director":
 		return CareerRungStep{NextCareerID: "vp_finance", NextRung: 6, NextWageMult: 2.75, NextBandwidth: 56, MinEducation: 74, PreferredDeg: DegreeMBA}, true
 
-	// Medicine & Clinical Health
+	// Medicine, Surgery & Allied Health
 	case "clinical_nurse":
 		return CareerRungStep{NextCareerID: "senior_clinical_nurse", NextRung: 2, NextWageMult: 1.38, NextBandwidth: 46, MinEducation: 48, PreferredDeg: DegreeBachelors}, true
+	case "senior_clinical_nurse":
+		return CareerRungStep{NextCareerID: "nurse_practitioner", NextRung: 3, NextWageMult: 1.94, NextBandwidth: 48, MinEducation: 60, PreferredDeg: DegreeMasters}, true
+	case "general_dentist":
+		return CareerRungStep{NextCareerID: "dental_surgeon", NextRung: 4, NextWageMult: 2.25, NextBandwidth: 48, MinEducation: 68, PreferredDeg: DegreeProfessional}, true
 	case "medical_resident":
-		return CareerRungStep{NextCareerID: "attending_physician", NextRung: 3, NextWageMult: 1.95, NextBandwidth: 50, MinEducation: 66, PreferredDeg: DegreeProfessional}, true
+		return CareerRungStep{NextCareerID: "attending_physician", NextRung: 3, NextWageMult: 1.98, NextBandwidth: 50, MinEducation: 66, PreferredDeg: DegreeProfessional}, true
+	case "surgical_resident":
+		return CareerRungStep{NextCareerID: "attending_surgeon", NextRung: 3, NextWageMult: 2.35, NextBandwidth: 56, MinEducation: 70, PreferredDeg: DegreeProfessional}, true
+	case "emergency_physician":
+		return CareerRungStep{NextCareerID: "senior_consultant_physician", NextRung: 4, NextWageMult: 2.52, NextBandwidth: 50, MinEducation: 74, PreferredDeg: DegreeProfessional}, true
 	case "attending_physician":
-		return CareerRungStep{NextCareerID: "senior_surgeon", NextRung: 4, NextWageMult: 2.45, NextBandwidth: 52, MinEducation: 74, PreferredDeg: DegreeProfessional}, true
+		return CareerRungStep{NextCareerID: "senior_consultant_physician", NextRung: 4, NextWageMult: 2.52, NextBandwidth: 50, MinEducation: 74, PreferredDeg: DegreeProfessional}, true
+	case "attending_surgeon":
+		return CareerRungStep{NextCareerID: "senior_surgeon", NextRung: 4, NextWageMult: 2.85, NextBandwidth: 56, MinEducation: 78, PreferredDeg: DegreeProfessional}, true
+	case "senior_consultant_physician":
+		return CareerRungStep{NextCareerID: "chief_clinical_specialist", NextRung: 5, NextWageMult: 2.95, NextBandwidth: 52, MinEducation: 80, PreferredDeg: DegreeProfessional}, true
 	case "senior_surgeon":
-		return CareerRungStep{NextCareerID: "chief_clinical_specialist", NextRung: 5, NextWageMult: 2.80, NextBandwidth: 52, MinEducation: 80, PreferredDeg: DegreeProfessional}, true
+		return CareerRungStep{NextCareerID: "chief_of_surgery", NextRung: 5, NextWageMult: 3.30, NextBandwidth: 56, MinEducation: 84, PreferredDeg: DegreeProfessional}, true
 	case "medical_dept_head":
-		return CareerRungStep{NextCareerID: "chief_medical_officer", NextRung: 5, NextWageMult: 2.90, NextBandwidth: 56, MinEducation: 78, PreferredDeg: DegreeProfessional}, true
+		return CareerRungStep{NextCareerID: "chief_medical_officer", NextRung: 5, NextWageMult: 3.05, NextBandwidth: 56, MinEducation: 78, PreferredDeg: DegreeProfessional}, true
 
 	// Law & Jurisprudence
 	case "paralegal_specialist":
-		return CareerRungStep{NextCareerID: "junior_legal_associate", NextRung: 2, NextWageMult: 1.32, NextBandwidth: 50, MinEducation: 52, PreferredDeg: DegreeProfessional}, true
-	case "junior_legal_associate":
+		return CareerRungStep{NextCareerID: "legal_trainee_clerk", NextRung: 2, NextWageMult: 1.28, NextBandwidth: 50, MinEducation: 54, PreferredDeg: DegreeProfessional}, true
+	case "compliance_legal_analyst":
+		return CareerRungStep{NextCareerID: "in_house_counsel", NextRung: 3, NextWageMult: 1.68, NextBandwidth: 48, MinEducation: 58, PreferredDeg: DegreeProfessional}, true
+	case "junior_legal_associate", "legal_trainee_clerk":
 		return CareerRungStep{NextCareerID: "legal_associate", NextRung: 3, NextWageMult: 1.75, NextBandwidth: 52, MinEducation: 60, PreferredDeg: DegreeProfessional}, true
+	case "judicial_clerk":
+		return CareerRungStep{NextCareerID: "trial_judge", NextRung: 4, NextWageMult: 2.30, NextBandwidth: 50, MinEducation: 72, PreferredDeg: DegreeProfessional}, true
 	case "legal_associate":
 		return CareerRungStep{NextCareerID: "senior_litigation_counsel", NextRung: 4, NextWageMult: 2.22, NextBandwidth: 52, MinEducation: 68, PreferredDeg: DegreeProfessional}, true
+	case "in_house_counsel":
+		return CareerRungStep{NextCareerID: "general_counsel_clo", NextRung: 5, NextWageMult: 3.10, NextBandwidth: 54, MinEducation: 78, PreferredDeg: DegreeProfessional}, true
+	case "public_defender":
+		return CareerRungStep{NextCareerID: "senior_litigation_counsel", NextRung: 4, NextWageMult: 2.22, NextBandwidth: 52, MinEducation: 68, PreferredDeg: DegreeProfessional}, true
+	case "assistant_prosecutor":
+		return CareerRungStep{NextCareerID: "senior_prosecutor", NextRung: 4, NextWageMult: 2.15, NextBandwidth: 52, MinEducation: 70, PreferredDeg: DegreeProfessional}, true
+	case "senior_prosecutor":
+		return CareerRungStep{NextCareerID: "attorney_general", NextRung: 5, NextWageMult: 2.65, NextBandwidth: 56, MinEducation: 78, PreferredDeg: DegreeProfessional}, true
 	case "senior_litigation_counsel":
 		return CareerRungStep{NextCareerID: "principal_counsel", NextRung: 5, NextWageMult: 2.60, NextBandwidth: 52, MinEducation: 76, PreferredDeg: DegreeProfessional}, true
+	case "senior_corporate_counsel":
+		return CareerRungStep{NextCareerID: "managing_law_partner", NextRung: 5, NextWageMult: 3.15, NextBandwidth: 58, MinEducation: 76, PreferredDeg: DegreeProfessional}, true
 	case "legal_practice_lead":
-		return CareerRungStep{NextCareerID: "managing_law_partner", NextRung: 5, NextWageMult: 2.95, NextBandwidth: 58, MinEducation: 76, PreferredDeg: DegreeProfessional}, true
+		return CareerRungStep{NextCareerID: "managing_law_partner", NextRung: 5, NextWageMult: 3.15, NextBandwidth: 58, MinEducation: 76, PreferredDeg: DegreeProfessional}, true
+	case "trial_judge":
+		return CareerRungStep{NextCareerID: "appellate_judge", NextRung: 5, NextWageMult: 2.72, NextBandwidth: 50, MinEducation: 78, PreferredDeg: DegreeProfessional}, true
+	case "appellate_judge":
+		return CareerRungStep{NextCareerID: "supreme_court_justice", NextRung: 6, NextWageMult: 3.15, NextBandwidth: 52, MinEducation: 84, PreferredDeg: DegreeProfessional}, true
 
 	// Scientist & Research Track
 	case "research_assistant":

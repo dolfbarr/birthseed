@@ -4742,3 +4742,445 @@ storylets:
         label_key: "modern.story.prison_library_resilience.choice_read"
         education_delta: 1.5
         stress_delta: -3
+  # --- v1.1.0 Regulated Professions Storylets (8 Medicine/Surgery + 8 Law/Judiciary) ---
+  - id: "med_residency_night_shift_crisis"
+    title_key: "modern.story.med_residency_night_shift_crisis.title"
+    body_key: "modern.story.med_residency_night_shift_crisis.body"
+    category: "career"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 22
+    require_employed: true
+    require_track_ids: ["medicine"]
+    max_career_rung: 2
+    weight: 0.14
+    choices:
+      - id: "push_through"
+        label_key: "modern.story.med_residency_night_shift_crisis.choice_push"
+        cost_usd: 0
+        stress_delta: 8
+        health_delta: -3
+        education_delta: 2.5
+        reputation_delta: 3
+      - id: "call_attending"
+        label_key: "modern.story.med_residency_night_shift_crisis.choice_attending"
+        cost_usd: 0
+        stress_delta: 2
+        education_delta: 1.5
+        reputation_delta: 1
+      - id: "request_relief"
+        label_key: "modern.story.med_residency_night_shift_crisis.choice_relief"
+        cost_usd: 0
+        stress_delta: -4
+        health_delta: 2
+        reputation_delta: -1
+  - id: "med_or_complication_dilemma"
+    title_key: "modern.story.med_or_complication_dilemma.title"
+    body_key: "modern.story.med_or_complication_dilemma.body"
+    category: "career"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 25
+    require_employed: true
+    require_track_ids: ["medicine"]
+    min_career_rung: 3
+    required_tags: ["licensed_md"]
+    weight: 0.12
+    choices:
+      - id: "full_disclosure"
+        label_key: "modern.story.med_or_complication_dilemma.choice_disclose"
+        cost_usd: 0
+        stress_delta: 6
+        education_delta: 2.0
+        reputation_delta: 3
+      - id: "stabilize_consult"
+        label_key: "modern.story.med_or_complication_dilemma.choice_consult"
+        cost_usd: 0
+        stress_delta: 3
+        reputation_delta: 1
+      - id: "alter_chart"
+        label_key: "modern.story.med_or_complication_dilemma.choice_conceal"
+        cost_usd: 0
+        stress_delta: 10
+        reputation_delta: -8
+        compliance_risk_delta: 18
+        suspend_cred_tag: "licensed_md"
+        suspend_cred_months: 6
+  - id: "med_experimental_trial_protocol"
+    title_key: "modern.story.med_experimental_trial_protocol.title"
+    body_key: "modern.story.med_experimental_trial_protocol.body"
+    category: "career"
+    critical: true
+    cooldown_ticks: 60
+    min_age: 26
+    require_employed: true
+    require_track_ids: ["medicine"]
+    min_career_rung: 3
+    required_tags: ["licensed_md"]
+    weight: 0.11
+    choices:
+      - id: "peer_review_protocol"
+        label_key: "modern.story.med_experimental_trial_protocol.choice_protocol"
+        cost_usd: 0
+        stress_delta: 4
+        education_delta: 2.5
+        reputation_delta: 4
+      - id: "fund_cohort"
+        label_key: "modern.story.med_experimental_trial_protocol.choice_fund"
+        cost_usd: 250000
+        cash_delta_usd: -250000
+        stress_delta: 3
+        education_delta: 3.5
+        reputation_delta: 7
+      - id: "decline_trial"
+        label_key: "modern.story.med_experimental_trial_protocol.choice_decline"
+        cost_usd: 0
+        stress_delta: -2
+  - id: "med_pharma_kickback_offer"
+    title_key: "modern.story.med_pharma_kickback_offer.title"
+    body_key: "modern.story.med_pharma_kickback_offer.body"
+    category: "career"
+    critical: true
+    cooldown_ticks: 60
+    min_age: 26
+    require_employed: true
+    require_track_ids: ["medicine"]
+    min_career_rung: 3
+    required_tags: ["licensed_md"]
+    weight: 0.10
+    choices:
+      - id: "report_ethics"
+        label_key: "modern.story.med_pharma_kickback_offer.choice_report"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 4
+      - id: "disclosed_lecture"
+        label_key: "modern.story.med_pharma_kickback_offer.choice_lecture"
+        cost_usd: 0
+        cash_delta_usd: 150000
+        stress_delta: 1
+        reputation_delta: 1
+      - id: "secret_kickback"
+        label_key: "modern.story.med_pharma_kickback_offer.choice_kickback"
+        cost_usd: 0
+        cash_delta_usd: 600000
+        stress_delta: 6
+        reputation_delta: -4
+        compliance_risk_delta: 20
+  - id: "med_organ_triage_committee"
+    title_key: "modern.story.med_organ_triage_committee.title"
+    body_key: "modern.story.med_organ_triage_committee.body"
+    category: "career"
+    critical: true
+    cooldown_ticks: 60
+    min_age: 29
+    require_employed: true
+    require_track_ids: ["medicine"]
+    min_career_rung: 4
+    required_tags: ["board_specialist"]
+    weight: 0.11
+    choices:
+      - id: "strict_score"
+        label_key: "modern.story.med_organ_triage_committee.choice_score"
+        cost_usd: 0
+        stress_delta: 3
+        reputation_delta: 3
+      - id: "salvage_surgery"
+        label_key: "modern.story.med_organ_triage_committee.choice_salvage"
+        cost_usd: 0
+        stress_delta: 7
+        education_delta: 2.0
+        reputation_delta: 5
+      - id: "recuse_panel"
+        label_key: "modern.story.med_organ_triage_committee.choice_recuse"
+        cost_usd: 0
+        stress_delta: -2
+        reputation_delta: 1
+  - id: "med_board_ethics_audit"
+    title_key: "modern.story.med_board_ethics_audit.title"
+    body_key: "modern.story.med_board_ethics_audit.body"
+    category: "legal"
+    critical: true
+    cooldown_ticks: 72
+    min_age: 26
+    require_employed: true
+    require_track_ids: ["medicine"]
+    min_career_rung: 3
+    required_tags: ["licensed_md"]
+    weight: 0.08
+    choices:
+      - id: "cooperate_audit"
+        label_key: "modern.story.med_board_ethics_audit.choice_cooperate"
+        cost_usd: 0
+        stress_delta: 4
+        reputation_delta: 2
+      - id: "retain_counsel"
+        label_key: "modern.story.med_board_ethics_audit.choice_counsel"
+        cost_usd: 180000
+        cash_delta_usd: -180000
+        stress_delta: 1
+        reputation_delta: 1
+      - id: "stonewall_board"
+        label_key: "modern.story.med_board_ethics_audit.choice_stonewall"
+        cost_usd: 0
+        stress_delta: 8
+        reputation_delta: -7
+        suspend_cred_tag: "licensed_md"
+        suspend_cred_months: 6
+  - id: "med_rural_clinic_outreach"
+    title_key: "modern.story.med_rural_clinic_outreach.title"
+    body_key: "modern.story.med_rural_clinic_outreach.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 23
+    require_employed: true
+    require_track_ids: ["medicine"]
+    min_career_rung: 2
+    weight: 0.16
+    choices:
+      - id: "volunteer_clinic"
+        label_key: "modern.story.med_rural_clinic_outreach.choice_volunteer"
+        reputation_delta: 3
+        education_delta: 1.0
+        stress_delta: -2
+  - id: "med_surgical_grand_rounds"
+    title_key: "modern.story.med_surgical_grand_rounds.title"
+    body_key: "modern.story.med_surgical_grand_rounds.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 29
+    require_employed: true
+    require_track_ids: ["medicine"]
+    min_career_rung: 4
+    required_tags: ["board_specialist"]
+    weight: 0.16
+    choices:
+      - id: "present_series"
+        label_key: "modern.story.med_surgical_grand_rounds.choice_present"
+        reputation_delta: 4
+        education_delta: 1.5
+        stress_delta: -1
+  - id: "law_clerkship_brief_deadline"
+    title_key: "modern.story.law_clerkship_brief_deadline.title"
+    body_key: "modern.story.law_clerkship_brief_deadline.body"
+    category: "career"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 21
+    require_employed: true
+    require_track_ids: ["law"]
+    max_career_rung: 2
+    weight: 0.14
+    choices:
+      - id: "overnight_brief"
+        label_key: "modern.story.law_clerkship_brief_deadline.choice_overnight"
+        cost_usd: 0
+        stress_delta: 7
+        health_delta: -2
+        education_delta: 2.5
+        reputation_delta: 3
+      - id: "partner_review"
+        label_key: "modern.story.law_clerkship_brief_deadline.choice_review"
+        cost_usd: 0
+        stress_delta: 2
+        education_delta: 1.5
+        reputation_delta: 1
+      - id: "request_extension"
+        label_key: "modern.story.law_clerkship_brief_deadline.choice_extension"
+        cost_usd: 0
+        stress_delta: -3
+        reputation_delta: -1
+  - id: "law_client_conflict_of_interest"
+    title_key: "modern.story.law_client_conflict_of_interest.title"
+    body_key: "modern.story.law_client_conflict_of_interest.body"
+    category: "legal"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 24
+    require_employed: true
+    require_track_ids: ["law"]
+    min_career_rung: 3
+    required_tags: ["bar_admitted"]
+    weight: 0.12
+    choices:
+      - id: "recuse_conflict"
+        label_key: "modern.story.law_client_conflict_of_interest.choice_recuse"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 4
+      - id: "written_waiver"
+        label_key: "modern.story.law_client_conflict_of_interest.choice_waiver"
+        cost_usd: 0
+        cash_delta_usd: 120000
+        stress_delta: 3
+        reputation_delta: 1
+      - id: "bill_both"
+        label_key: "modern.story.law_client_conflict_of_interest.choice_bill_both"
+        cost_usd: 0
+        cash_delta_usd: 450000
+        stress_delta: 9
+        reputation_delta: -8
+        compliance_risk_delta: 18
+        suspend_cred_tag: "bar_admitted"
+        suspend_cred_months: 6
+  - id: "law_pro_bono_landmark_appeal"
+    title_key: "modern.story.law_pro_bono_landmark_appeal.title"
+    body_key: "modern.story.law_pro_bono_landmark_appeal.body"
+    category: "career"
+    critical: true
+    cooldown_ticks: 60
+    min_age: 25
+    require_employed: true
+    require_track_ids: ["law"]
+    min_career_rung: 3
+    required_tags: ["bar_admitted"]
+    weight: 0.12
+    choices:
+      - id: "argue_appeal"
+        label_key: "modern.story.law_pro_bono_landmark_appeal.choice_argue"
+        cost_usd: 0
+        stress_delta: 5
+        education_delta: 2.0
+        reputation_delta: 6
+      - id: "cocounsel_aid"
+        label_key: "modern.story.law_pro_bono_landmark_appeal.choice_cocounsel"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 3
+      - id: "focus_billables"
+        label_key: "modern.story.law_pro_bono_landmark_appeal.choice_billables"
+        cost_usd: 0
+        cash_delta_usd: 220000
+        stress_delta: 1
+        reputation_delta: -1
+  - id: "law_escrow_trust_audit_crisis"
+    title_key: "modern.story.law_escrow_trust_audit_crisis.title"
+    body_key: "modern.story.law_escrow_trust_audit_crisis.body"
+    category: "legal"
+    critical: true
+    cooldown_ticks: 72
+    min_age: 28
+    require_employed: true
+    require_track_ids: ["law"]
+    min_career_rung: 4
+    required_tags: ["bar_admitted"]
+    weight: 0.08
+    choices:
+      - id: "self_report"
+        label_key: "modern.story.law_escrow_trust_audit_crisis.choice_report"
+        cost_usd: 0
+        stress_delta: 5
+        reputation_delta: 3
+      - id: "forensic_audit"
+        label_key: "modern.story.law_escrow_trust_audit_crisis.choice_audit"
+        cost_usd: 200000
+        cash_delta_usd: -200000
+        stress_delta: 2
+        reputation_delta: 2
+      - id: "commingle_trust"
+        label_key: "modern.story.law_escrow_trust_audit_crisis.choice_commingle"
+        cost_usd: 0
+        stress_delta: 12
+        reputation_delta: -15
+        compliance_risk_delta: 25
+        revoke_cred_tag: "bar_admitted"
+        strip_career: true
+  - id: "law_judicial_bribe_approach"
+    title_key: "modern.story.law_judicial_bribe_approach.title"
+    body_key: "modern.story.law_judicial_bribe_approach.body"
+    category: "legal"
+    critical: true
+    cooldown_ticks: 60
+    min_age: 26
+    require_employed: true
+    require_track_ids: ["law"]
+    min_career_rung: 4
+    required_tags: ["judicial_qualified"]
+    weight: 0.12
+    choices:
+      - id: "refer_commission"
+        label_key: "modern.story.law_judicial_bribe_approach.choice_refer"
+        cost_usd: 0
+        stress_delta: 3
+        reputation_delta: 6
+      - id: "recuse_docket"
+        label_key: "modern.story.law_judicial_bribe_approach.choice_recuse"
+        cost_usd: 0
+        stress_delta: 1
+        reputation_delta: 2
+      - id: "accept_favor"
+        label_key: "modern.story.law_judicial_bribe_approach.choice_accept"
+        cost_usd: 0
+        cash_delta_usd: 800000
+        stress_delta: 12
+        reputation_delta: -18
+        compliance_risk_delta: 30
+        revoke_cred_tag: "judicial_qualified"
+        strip_career: true
+  - id: "law_constitutional_dissent_opinion"
+    title_key: "modern.story.law_constitutional_dissent_opinion.title"
+    body_key: "modern.story.law_constitutional_dissent_opinion.body"
+    category: "career"
+    critical: true
+    cooldown_ticks: 60
+    min_age: 28
+    require_employed: true
+    require_track_ids: ["law"]
+    min_career_rung: 4
+    required_tags: ["judicial_qualified"]
+    weight: 0.12
+    choices:
+      - id: "publish_dissent"
+        label_key: "modern.story.law_constitutional_dissent_opinion.choice_dissent"
+        cost_usd: 0
+        stress_delta: 4
+        education_delta: 2.0
+        reputation_delta: 5
+      - id: "broker_consensus"
+        label_key: "modern.story.law_constitutional_dissent_opinion.choice_consensus"
+        cost_usd: 0
+        stress_delta: 3
+        reputation_delta: 4
+      - id: "concur_quietly"
+        label_key: "modern.story.law_constitutional_dissent_opinion.choice_concur"
+        cost_usd: 0
+        stress_delta: -2
+        reputation_delta: 1
+  - id: "law_prosecutorial_plea_review"
+    title_key: "modern.story.law_prosecutorial_plea_review.title"
+    body_key: "modern.story.law_prosecutorial_plea_review.body"
+    category: "legal"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 25
+    require_employed: true
+    require_track_ids: ["law"]
+    min_career_rung: 3
+    required_tags: ["bar_admitted"]
+    weight: 0.16
+    choices:
+      - id: "verify_disclosure"
+        label_key: "modern.story.law_prosecutorial_plea_review.choice_verify"
+        reputation_delta: 3
+        education_delta: 1.0
+        stress_delta: -1
+  - id: "law_bar_symposium_keynote"
+    title_key: "modern.story.law_bar_symposium_keynote.title"
+    body_key: "modern.story.law_bar_symposium_keynote.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 28
+    require_employed: true
+    require_track_ids: ["law"]
+    min_career_rung: 4
+    required_tags: ["bar_admitted"]
+    weight: 0.16
+    choices:
+      - id: "deliver_keynote"
+        label_key: "modern.story.law_bar_symposium_keynote.choice_keynote"
+        reputation_delta: 4
+        education_delta: 1.5
+        stress_delta: -2

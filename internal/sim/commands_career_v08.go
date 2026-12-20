@@ -105,6 +105,26 @@ func (e *Engine) evaluateItemEligibility(
 		}
 	}
 
+	// 1b. Credential revocation / temporary suspension check (v1.1.0).
+	for _, gTag := range def.GrantedTags {
+		if pc.RevokedCredTags != nil && pc.RevokedCredTags[gTag] {
+			res.Eligible = false
+			res.ReasonEN = "Permanently revoked by board"
+			res.ReasonRU = "Лицензия бессрочно аннулирована"
+			res.RawErr = fmt.Sprintf("credential tag %q permanently revoked", gTag)
+			return res
+		}
+		if pc.SuspendedCredUntil != nil && pc.SuspendedCredUntil[gTag] > state.Clock.Tick {
+			left := int(pc.SuspendedCredUntil[gTag] - state.Clock.Tick)
+			res.Eligible = false
+			res.CooldownMonths = left
+			res.ReasonEN = fmt.Sprintf("Suspended (%dm left)", left)
+			res.ReasonRU = fmt.Sprintf("Приостановлена (%d мес.)", left)
+			res.RawErr = fmt.Sprintf("credential tag %q suspended for %d more months", gTag, left)
+			return res
+		}
+	}
+
 	// 2. Duplicate ownership vs cross-border license recertification vs slot exclusivity.
 	surface := def.EffectiveSurface()
 	if _, ownedIC, hasOwned := e.findOwnedItemByDef(state, actor.ID, def.ID); hasOwned {
@@ -289,6 +309,74 @@ func (e *Engine) evaluateItemEligibility(
 			return res
 		}
 		if pureDegreeMajor {
+			// v1.1.0 Country-aware regulated legal exam prerequisites (clerkship, age, clean record).
+			if def.ID == "bar_exam_license" || def.ID == "judicial_exam_license" || def.ID == "notary_license" {
+				carLaw, _, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer)
+				effHistLaw := modern.EffectiveCareerHistory(pc.CareerHistory, carLaw, state.Clock.Tick)
+				lawMonths := 0
+				for _, th := range effHistLaw {
+					if th.TrackID == "law" {
+						lawMonths += th.TotalMonths
+					}
+				}
+				if pc.LegalTraining != nil && pc.LegalTraining.CompletedMonths > lawMonths {
+					lawMonths = pc.LegalTraining.CompletedMonths
+				}
+				switch def.ID {
+				case "bar_exam_license":
+					reqMo := modern.LegalClerkshipDurationMonthsForCountry(cc.ISO3)
+					clerkDone := pc.LegalTraining != nil && pc.LegalTraining.Completed
+					if reqMo > 0 && !clerkDone && lawMonths < reqMo {
+						res.Eligible = false
+						res.ReasonEN = fmt.Sprintf("Needs %dm legal clerkship/practice (%d/%dm)", reqMo, lawMonths, reqMo)
+						res.ReasonRU = fmt.Sprintf("Нужна юр. стажировка %d мес. (%d/%d)", reqMo, lawMonths, reqMo)
+						res.RawErr = fmt.Sprintf("bar exam in %s requires %dm legal clerkship or practice (%dm)", cc.ISO3, reqMo, lawMonths)
+						return res
+					}
+				case "judicial_exam_license":
+					if len(pc.CriminalRecord) > 0 {
+						res.Eligible = false
+						res.ReasonEN = "Requires clean criminal record"
+						res.ReasonRU = "Требуется отсутствие судимости"
+						res.RawErr = "judicial qualification requires clean criminal record"
+						return res
+					}
+					minAge := modern.JudicialMinAgeForCountry(cc.ISO3)
+					if pc.AgeYears < minAge {
+						res.Eligible = false
+						res.MinAge = minAge
+						res.ReasonEN = fmt.Sprintf("Age %d+ required", minAge)
+						res.ReasonRU = fmt.Sprintf("Требуется возраст %d+", minAge)
+						res.RawErr = fmt.Sprintf("judicial qualification in %s requires age %d+", cc.ISO3, minAge)
+						return res
+					}
+					reqExp := modern.JudicialMinExperienceMonthsForCountry(cc.ISO3)
+					clerkDone := pc.LegalTraining != nil && pc.LegalTraining.Completed &&
+						modern.LegalQualificationProfileForCountry(cc.ISO3) == modern.LegalProfileCivilLawReferendariat
+					if !clerkDone && lawMonths < reqExp {
+						res.Eligible = false
+						res.ReasonEN = fmt.Sprintf("Needs %dm legal experience (%d/%dm)", reqExp, lawMonths, reqExp)
+						res.ReasonRU = fmt.Sprintf("Нужен юр. стаж %d мес. (%d/%d)", reqExp, lawMonths, reqExp)
+						res.RawErr = fmt.Sprintf("judicial qualification in %s requires %dm legal experience (%dm)", cc.ISO3, reqExp, lawMonths)
+						return res
+					}
+				case "notary_license":
+					if len(pc.CriminalRecord) > 0 {
+						res.Eligible = false
+						res.ReasonEN = "Requires clean criminal record"
+						res.ReasonRU = "Требуется отсутствие судимости"
+						res.RawErr = "notary license requires clean criminal record"
+						return res
+					}
+					if lawMonths < 12 && !slices.Contains(activeTags, "bar_admitted") {
+						res.Eligible = false
+						res.ReasonEN = fmt.Sprintf("Needs 12m legal practice (%d/12m)", lawMonths)
+						res.ReasonRU = fmt.Sprintf("Нужен юр. стаж 12 мес. (%d/12)", lawMonths)
+						res.RawErr = "notary license requires 12m legal practice or bar admission"
+						return res
+					}
+				}
+			}
 			return res
 		}
 	}
@@ -590,6 +678,66 @@ func (e *Engine) hireActorIntoCareer(
 	}
 	_ = kernel.SetComponent(actor, e.Components, modern.CompCareer, newCar)
 	pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, newCar, ws.Clock.Tick, 0)
+	// v1.1.0 Initialize residency/clerkship progress, enforce judicial Separation of Powers, and BigLaw partner buy-in.
+	if modern.IsResidencyRole(cdef.ID) {
+		workISO := resolveCountryISO3(ws, e.Components, targetCountryID)
+		if workISO == "" {
+			workISO = resolveCountryISO3(ws, e.Components, pc.ResidenceCountryID)
+		}
+		resTrack := "general"
+		if cdef.ID == "surgical_resident" {
+			resTrack = "surgery"
+		}
+		reqMo := modern.ResidencyDurationMonthsForCountry(workISO, resTrack)
+		if pc.ClinicalTraining == nil {
+			pc.ClinicalTraining = &modern.ClinicalTrainingProgress{
+				Track:          resTrack,
+				CountryISO3:    workISO,
+				RequiredMonths: reqMo,
+				StartedTick:    ws.Clock.Tick,
+			}
+		} else if resTrack == "surgery" && pc.ClinicalTraining.Track != "surgery" {
+			pc.ClinicalTraining.Track = "surgery"
+			pc.ClinicalTraining.RequiredMonths = reqMo
+			pc.ClinicalTraining.Completed = pc.ClinicalTraining.SurgicalCompleted
+		}
+	}
+	if modern.IsLegalClerkshipRole(cdef.ID) {
+		workISO := resolveCountryISO3(ws, e.Components, targetCountryID)
+		if workISO == "" {
+			workISO = resolveCountryISO3(ws, e.Components, pc.ResidenceCountryID)
+		}
+		reqMo := modern.LegalClerkshipDurationMonthsForCountry(workISO)
+		if reqMo <= 0 {
+			reqMo = 12
+		}
+		if pc.LegalTraining == nil {
+			pc.LegalTraining = &modern.LegalTrainingProgress{
+				Profile:        modern.LegalQualificationProfileForCountry(workISO),
+				CountryISO3:    workISO,
+				RequiredMonths: reqMo,
+				StartedTick:    ws.Clock.Tick,
+			}
+		}
+	}
+	if modern.IsJudicialRole(cdef.ID) {
+		pc.ActiveSideHustle = ""
+		pc.SideHustleMonths = 0
+	}
+	if cdef.ID == "managing_law_partner" && firmID != 0 && salary > 0 {
+		buyIn := salary * 3
+		bal := ws.Ledger.Balance(actor.ID, ccy)
+		if buyIn > bal {
+			buyIn = bal
+		}
+		if buyIn > 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, actor.ID, firmID, ccy, buyIn, "law:equity_partner_buyin", false); err == nil {
+				ctx.RecordChronicle("career", kernel.NewTextRef("modern.chronicle.equity_partner_buyin", map[string]kernel.ParamValue{
+					"Amount": kernel.MoneyValParam(buyIn, ccy),
+				}), nil)
+			}
+		}
+	}
 	e.grantEmployerRSU(ws, actor.ID, firmID, targetCountryID, cdef, salary)
 	if firmID != 0 && modern.CountNonFamilyLivingContacts(ws, actor.ID) < modern.MaxNonFamilyLivingContacts {
 		hasNewBoss := false
@@ -1417,6 +1565,14 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 
 	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
 	employed := hasCar && car.EmployerID != 0
+	if p.HustleID != "" && employed && modern.IsJudicialRole(car.CareerDefID) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Judicial Separation of Powers",
+			PrereqTextRU: "Ограничение статуса судьи",
+			Detail:       "sitting judges cannot operate paid side hustles",
+		}
+	}
 	hustleBW := func(id string) int {
 		if id == "" {
 			return 0

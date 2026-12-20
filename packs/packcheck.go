@@ -387,7 +387,7 @@ func checkFaculties(b *LoadedBundle) []string {
 				if sp.BonusTag == "" || sp.OddsBonus <= 0 {
 					errs = append(errs, fmt.Sprintf("specialization %q.%q missing bonus_tag or positive odds_bonus", f.ID, sp.ID))
 				}
-				if f.ID != "medicine_clinical" && !referencedSpecs[sp.ID] {
+				if !referencedSpecs[sp.ID] {
 					errs = append(errs, fmt.Sprintf("specialization %q.%q is orphaned (0 career preferred_specs)", f.ID, sp.ID))
 				}
 			}

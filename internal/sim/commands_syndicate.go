@@ -185,6 +185,14 @@ func (h *joinSyndicateHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if isActiveSittingJudge(h.eng.Components, actor) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Judicial Separation of Powers",
+			PrereqTextRU: "Ограничение статуса судьи",
+			Detail:       "sitting judges cannot join criminal syndicates",
+		}
+	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated || pc.LegalStatus == modern.LegalStatusArrested {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "crime_blocked_in_custody"}
 	}
@@ -309,6 +317,14 @@ func (h *foundSyndicateCrewHandler) Plan(state *kernel.WorldState, payload json.
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if isActiveSittingJudge(h.eng.Components, actor) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Judicial Separation of Powers",
+			PrereqTextRU: "Ограничение статуса судьи",
+			Detail:       "sitting judges cannot found criminal syndicates",
+		}
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated || pc.LegalStatus == modern.LegalStatusArrested {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "crime_blocked_in_custody"}

@@ -499,6 +499,12 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 func (m *Model) eligibleFacultiesForTier(cat sim.EducationCatalogView, tier string) []sim.FacultyOptionRow {
 	var out []sim.FacultyOptionRow
 	for _, fac := range cat.Faculties {
+		if tier == sim.DegreeProfessional && fac.RequiresBachelorsForProf && !cat.HasBachelors {
+			continue
+		}
+		if tier == sim.DegreeMasters && fac.ID == "medicine_clinical" && !cat.CanEnrollMedMasters {
+			continue
+		}
 		if slices.Contains(fac.AllowedTiers, tier) {
 			out = append(out, fac)
 			continue
@@ -633,9 +639,20 @@ func (m *Model) RenderEducationModal(width, height int) string {
 					if prereq == "" {
 						prereq = pickLang(ru, "Prerequisites not met", "Недоступно")
 					}
+					if d.Subtitle != "" {
+						return fmt.Sprintf("%s%s · %s [%s · %s]", prefix, d.FullName, d.Subtitle, pickLang(ru, "Locked", "Закрыто"), prereq), false
+					}
 					return fmt.Sprintf("%s%s [%s · %s]", prefix, d.FullName, pickLang(ru, "Locked", "Закрыто"), prereq), false
 				}
-				return fmt.Sprintf("%s%s · %s · %s", prefix, d.FullName, d.DurationText, d.EstTuitionText), true
+				gemTag := ""
+				if d.GEMEligible {
+					gemTag = pickLang(ru, " [GEM 48m]", " [Ускор. 48м]")
+				}
+				subTag := ""
+				if d.Subtitle != "" {
+					subTag = " · " + d.Subtitle
+				}
+				return fmt.Sprintf("%s%s · %s · %s%s%s", prefix, d.FullName, d.DurationText, d.EstTuitionText, gemTag, subTag), true
 			}
 			// Render degree prerequisite progression using lipgloss/tree cleanly mapping leaf tokens back to hits.
 			byTier := map[string]int{}

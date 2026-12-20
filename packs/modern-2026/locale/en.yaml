@@ -1673,6 +1673,10 @@ strings:
     text: "Partner"
   modern.grade.chief:
     text: "Chief"
+  modern.grade.clerk:
+    text: "Clerk"
+  modern.grade.judge:
+    text: "Judge"
   # New v0.8.0 Career Titles
   modern.career.senior_software_engineer:
     text: "Senior Software Engineer"
@@ -1699,7 +1703,7 @@ strings:
   modern.career.attending_physician:
     text: "Attending Physician"
   modern.career.senior_surgeon:
-    text: "Senior Consultant Physician"
+    text: "Senior Attending Surgeon"
   modern.career.chief_clinical_specialist:
     text: "Principal Clinical Specialist"
   modern.career.medical_dept_head:
@@ -1933,7 +1937,9 @@ strings:
   modern.career_track.finance:
     text: "Finance"
   modern.career_track.medicine:
-    text: "Medicine"
+    text: "Medicine & Surgery"
+  modern.career_track.allied_health:
+    text: "Allied Health"
   modern.career_track.law:
     text: "Law"
   modern.career_track.science:
@@ -7648,3 +7654,201 @@ strings:
     text: "Monthly Auto-Invest Settings"
   ui.liquidation.title:
     text: "Liquidate Portfolio Holdings"
+  # v1.1.0 Regulated Professions (Medicine, Surgery & Law)
+  modern.career.surgical_resident:
+    text: "Surgical Resident"
+  modern.career.emergency_physician:
+    text: "Emergency Medicine Physician"
+  modern.career.attending_surgeon:
+    text: "Attending Surgeon"
+  modern.career.senior_consultant_physician:
+    text: "Senior Consultant Physician"
+  modern.career.chief_of_surgery:
+    text: "Chief of Surgery"
+  modern.career.general_dentist:
+    text: "General Dentist"
+  modern.career.legal_trainee_clerk:
+    text: "Legal Trainee / Articling Clerk"
+  modern.career.judicial_clerk:
+    text: "Judicial Law Clerk"
+  modern.career.in_house_counsel:
+    text: "In-House Corporate Counsel"
+  modern.career.public_defender:
+    text: "Public Defender"
+  modern.career.assistant_prosecutor:
+    text: "Assistant Prosecutor"
+  modern.career.public_notary:
+    text: "Public Notary"
+  modern.career.senior_corporate_counsel:
+    text: "Senior Corporate / M&A Counsel"
+  modern.career.senior_prosecutor:
+    text: "Senior Prosecutor"
+  modern.career.trial_judge:
+    text: "Trial Court Judge"
+  modern.career.general_counsel_clo:
+    text: "General Counsel (CLO)"
+  modern.career.attorney_general:
+    text: "Attorney General / Chief Prosecutor"
+  modern.career.appellate_judge:
+    text: "Appellate Court Judge"
+  modern.career.supreme_court_justice:
+    text: "Supreme Court Justice"
+  modern.item.judicial_exam_license:
+    text: "Judicial Qualification Exam & Commission"
+  modern.item.notary_license:
+    text: "Public Notary Commission"
+  modern.chronicle.residency_completed:
+    text: "Completed postgraduate clinical residency ({{Track}})."
+  modern.chronicle.legal_clerkship_completed:
+    text: "Completed statutory legal traineeship ({{Months}}m)."
+  modern.chronicle.credential_suspended:
+    text: "Professional credential {{Tag}} suspended for {{Months}} months."
+  modern.chronicle.credential_revoked:
+    text: "Professional credential {{Tag}} permanently revoked by regulatory board."
+  modern.chronicle.equity_partner_buyin:
+    text: "Paid BigLaw equity partner capital buy-in ({{Amount}})."
+  # v1.1.0 Regulated Professions Storylets
+  modern.story.med_residency_night_shift_crisis.title:
+    text: "36-Hour Residency Call Crisis"
+  modern.story.med_residency_night_shift_crisis.body:
+    text: "Multiple acute admissions hit the trauma bay during hour thirty of your residency shift while staffing is stretched thin."
+  modern.story.med_residency_night_shift_crisis.choice_push:
+    text: "Cover the trauma bay yourself through sunrise"
+  modern.story.med_residency_night_shift_crisis.choice_attending:
+    text: "Escalate immediately to the on-call attending"
+  modern.story.med_residency_night_shift_crisis.choice_relief:
+    text: "Request mandatory fatigue relief handoff"
+  modern.story.med_or_complication_dilemma.title:
+    text: "Operative Complication Review"
+  modern.story.med_or_complication_dilemma.body:
+    text: "An unexpected intraoperative complication requires immediate documentation before the hospital morbidity conference."
+  modern.story.med_or_complication_dilemma.choice_disclose:
+    text: "Present full transparent findings at review"
+  modern.story.med_or_complication_dilemma.choice_consult:
+    text: "Stabilize the patient and log a joint consult"
+  modern.story.med_or_complication_dilemma.choice_conceal:
+    text: "Omit the adverse note from the operative chart"
+  modern.story.med_experimental_trial_protocol.title:
+    text: "Clinical Trial Protocol Invitation"
+  modern.story.med_experimental_trial_protocol.body:
+    text: "A teaching hospital invites you to co-lead a multi-center therapeutic trial with strict regulatory oversight."
+  modern.story.med_experimental_trial_protocol.choice_protocol:
+    text: "Author the peer-reviewed trial protocol"
+  modern.story.med_experimental_trial_protocol.choice_fund:
+    text: "Co-fund an expanded diagnostic cohort"
+  modern.story.med_experimental_trial_protocol.choice_decline:
+    text: "Decline to protect clinical workload"
+  modern.story.med_pharma_kickback_offer.title:
+    text: "Pharmaceutical Advisory Solicitation"
+  modern.story.med_pharma_kickback_offer.body:
+    text: "A sales director hints at generous consulting stipends if your department standardizes on their proprietary biologic."
+  modern.story.med_pharma_kickback_offer.choice_report:
+    text: "Refuse and log an ethics compliance report"
+  modern.story.med_pharma_kickback_offer.choice_lecture:
+    text: "Accept only a disclosed educational lecture"
+  modern.story.med_pharma_kickback_offer.choice_kickback:
+    text: "Take the undisclosed prescribing retainer"
+  modern.story.med_organ_triage_committee.title:
+    text: "Transplant Triage Committee Vote"
+  modern.story.med_organ_triage_committee.body:
+    text: "As a board-certified specialist, your vote breaks a tie on an urgent high-risk organ allocation review."
+  modern.story.med_organ_triage_committee.choice_score:
+    text: "Uphold the objective clinical urgency score"
+  modern.story.med_organ_triage_committee.choice_salvage:
+    text: "Lead the complex salvage procedure personally"
+  modern.story.med_organ_triage_committee.choice_recuse:
+    text: "Request an independent secondary panel"
+  modern.story.med_board_ethics_audit.title:
+    text: "Medical Board Licensing Audit"
+  modern.story.med_board_ethics_audit.body:
+    text: "The regional medical licensing board opens a routine audit of controlled-substance charts and billing logs."
+  modern.story.med_board_ethics_audit.choice_cooperate:
+    text: "Open all clinical records for full review"
+  modern.story.med_board_ethics_audit.choice_counsel:
+    text: "Retain healthcare regulatory counsel"
+  modern.story.med_board_ethics_audit.choice_stonewall:
+    text: "Delay disclosure and contest board authority"
+  modern.story.med_rural_clinic_outreach.title:
+    text: "Weekend Regional Clinic Outreach"
+  modern.story.med_rural_clinic_outreach.body:
+    text: "You spend a weekend staffing a mobile preventive-care clinic in an underserved district."
+  modern.story.med_rural_clinic_outreach.choice_volunteer:
+    text: "Treat patients and mentor junior staff"
+  modern.story.med_surgical_grand_rounds.title:
+    text: "Hospital Grand Rounds Presentation"
+  modern.story.med_surgical_grand_rounds.body:
+    text: "Colleagues across the region attend your case series on reducing post-operative recovery complications."
+  modern.story.med_surgical_grand_rounds.choice_present:
+    text: "Present outcomes data and mentor fellows"
+  modern.story.law_clerkship_brief_deadline.title:
+    text: "Emergency Appellate Brief Filing"
+  modern.story.law_clerkship_brief_deadline.body:
+    text: "A Friday court order compresses your statutory filing deadline to twenty-four hours during your legal traineeship."
+  modern.story.law_clerkship_brief_deadline.choice_overnight:
+    text: "Draft the full memorandum overnight"
+  modern.story.law_clerkship_brief_deadline.choice_review:
+    text: "Coordinate a focused partner review"
+  modern.story.law_clerkship_brief_deadline.choice_extension:
+    text: "File a procedural motion for extension"
+  modern.story.law_client_conflict_of_interest.title:
+    text: "Adverse Client Conflict Discovery"
+  modern.story.law_client_conflict_of_interest.body:
+    text: "Discovery reveals that a lucrative new corporate retainer is indirectly adverse to a long-standing client."
+  modern.story.law_client_conflict_of_interest.choice_recuse:
+    text: "Decline the retainer and enforce ethics wall"
+  modern.story.law_client_conflict_of_interest.choice_waiver:
+    text: "Obtain informed written conflict waivers"
+  modern.story.law_client_conflict_of_interest.choice_bill_both:
+    text: "Proceed silently and bill both matters"
+  modern.story.law_pro_bono_landmark_appeal.title:
+    text: "Pro Bono Civil Liberties Appeal"
+  modern.story.law_pro_bono_landmark_appeal.body:
+    text: "A legal aid clinic asks you to take lead oral argument on a high-profile precedent-setting appeal."
+  modern.story.law_pro_bono_landmark_appeal.choice_argue:
+    text: "Take lead counsel pro bono before the court"
+  modern.story.law_pro_bono_landmark_appeal.choice_cocounsel:
+    text: "Support the clinic as appellate co-counsel"
+  modern.story.law_pro_bono_landmark_appeal.choice_billables:
+    text: "Decline and prioritize commercial billables"
+  modern.story.law_escrow_trust_audit_crisis.title:
+    text: "Client Escrow Trust Discrepancy"
+  modern.story.law_escrow_trust_audit_crisis.body:
+    text: "A reconciliation check flags a missing client escrow disbursement ahead of the bar association inspection."
+  modern.story.law_escrow_trust_audit_crisis.choice_report:
+    text: "Self-report immediately and restore funds"
+  modern.story.law_escrow_trust_audit_crisis.choice_audit:
+    text: "Commission an independent forensic audit"
+  modern.story.law_escrow_trust_audit_crisis.choice_commingle:
+    text: "Mask the shortfall using another client account"
+  modern.story.law_judicial_bribe_approach.title:
+    text: "Ex Parte Judicial Influence Attempt"
+  modern.story.law_judicial_bribe_approach.body:
+    text: "An intermediary connected to a major litigant approaches you privately offering a concealed consulting gift."
+  modern.story.law_judicial_bribe_approach.choice_refer:
+    text: "Report the approach to the judicial commission"
+  modern.story.law_judicial_bribe_approach.choice_recuse:
+    text: "Enter immediate recusal from the docket"
+  modern.story.law_judicial_bribe_approach.choice_accept:
+    text: "Accept the concealed favor off the record"
+  modern.story.law_constitutional_dissent_opinion.title:
+    text: "Landmark Bench Opinion Deliberation"
+  modern.story.law_constitutional_dissent_opinion.body:
+    text: "Your judicial panel is sharply divided on a statutory interpretation that will bind lower courts for years."
+  modern.story.law_constitutional_dissent_opinion.choice_dissent:
+    text: "Author a rigorous published dissenting opinion"
+  modern.story.law_constitutional_dissent_opinion.choice_consensus:
+    text: "Broker a narrow unanimous majority opinion"
+  modern.story.law_constitutional_dissent_opinion.choice_concur:
+    text: "Join the majority concurrence without fanfare"
+  modern.story.law_prosecutorial_plea_review.title:
+    text: "Evidentiary Disclosure Review"
+  modern.story.law_prosecutorial_plea_review.body:
+    text: "A late discovery batch clarifies witness credibility before a scheduled felony hearing."
+  modern.story.law_prosecutorial_plea_review.choice_verify:
+    text: "Ensure full transparent discovery compliance"
+  modern.story.law_bar_symposium_keynote.title:
+    text: "National Bar Symposium Keynote"
+  modern.story.law_bar_symposium_keynote.body:
+    text: "You are invited to address the annual legal symposium on comparative statutory reform."
+  modern.story.law_bar_symposium_keynote.choice_keynote:
+    text: "Deliver the keynote and publish commentary"

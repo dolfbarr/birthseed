@@ -598,6 +598,73 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			ent.Tags[modern.TagVeteranService] = true
 		}
 
+		// v1.1.0 Structured Clinical Residency (Ординатура) & Legal Clerkship (Referendariat / Articling) progression.
+		if modern.IsResidencyRole(career.CareerDefID) {
+			workISO3 := s.countryISO3(ctx, career.EmployerCountryID, pc.ResidenceCountryID)
+			resTrack := "general"
+			if career.CareerDefID == "surgical_resident" {
+				resTrack = "surgery"
+			}
+			reqMo := modern.ResidencyDurationMonthsForCountry(workISO3, resTrack)
+			if pc.ClinicalTraining == nil {
+				pc.ClinicalTraining = &modern.ClinicalTrainingProgress{
+					Track:          resTrack,
+					CountryISO3:    workISO3,
+					RequiredMonths: reqMo,
+					StartedTick:    ws.Clock.Tick,
+				}
+			} else if resTrack == "surgery" && pc.ClinicalTraining.Track != "surgery" {
+				pc.ClinicalTraining.Track = "surgery"
+				pc.ClinicalTraining.RequiredMonths = reqMo
+				pc.ClinicalTraining.Completed = pc.ClinicalTraining.SurgicalCompleted
+			}
+			pc.ClinicalTraining.CompletedMonths++
+			if !pc.ClinicalTraining.Completed && pc.ClinicalTraining.CompletedMonths >= pc.ClinicalTraining.RequiredMonths {
+				pc.ClinicalTraining.Completed = true
+				pc.ClinicalTraining.CompletedTick = ws.Clock.Tick
+				if pc.ClinicalTraining.Track == "surgery" {
+					pc.ClinicalTraining.SurgicalCompleted = true
+				}
+				if pid == ws.ActiveActorID {
+					trackKey := "modern.spec.general_med"
+					if pc.ClinicalTraining.Track == "surgery" {
+						trackKey = "modern.spec.surgery"
+					}
+					ctx.RecordChronicle("career", kernel.NewTextRef("modern.chronicle.residency_completed", map[string]kernel.ParamValue{
+						"Track": kernel.RefParam(kernel.NewTextRef(trackKey, nil)),
+					}), nil)
+				}
+			}
+		}
+		if modern.IsLegalClerkshipRole(career.CareerDefID) || (career.TrackID == "law" && career.Rung >= 2) {
+			workISO3 := s.countryISO3(ctx, career.EmployerCountryID, pc.ResidenceCountryID)
+			reqMo := modern.LegalClerkshipDurationMonthsForCountry(workISO3)
+			if reqMo > 0 || modern.IsLegalClerkshipRole(career.CareerDefID) {
+				targetMo := reqMo
+				if targetMo <= 0 {
+					targetMo = 12
+				}
+				if pc.LegalTraining == nil {
+					pc.LegalTraining = &modern.LegalTrainingProgress{
+						Profile:        modern.LegalQualificationProfileForCountry(workISO3),
+						CountryISO3:    workISO3,
+						RequiredMonths: targetMo,
+						StartedTick:    ws.Clock.Tick,
+					}
+				}
+				pc.LegalTraining.CompletedMonths++
+				if !pc.LegalTraining.Completed && pc.LegalTraining.CompletedMonths >= pc.LegalTraining.RequiredMonths {
+					pc.LegalTraining.Completed = true
+					pc.LegalTraining.CompletedTick = ws.Clock.Tick
+					if pid == ws.ActiveActorID {
+						ctx.RecordChronicle("career", kernel.NewTextRef("modern.chronicle.legal_clerkship_completed", map[string]kernel.ParamValue{
+							"Months": kernel.IntParam(int64(pc.LegalTraining.RequiredMonths)),
+						}), nil)
+					}
+				}
+			}
+		}
+
 		if onMedicalLeave || onParentalLeave {
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 				return fmt.Errorf("save person component: %w", err)
@@ -629,10 +696,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			minGrace = 12
 		}
 		tenureGraceOK := (!healthyBaseline && pid != ws.ActiveActorID) || career.TenureMonths >= minGrace
-		if pc.PendingLayoff == nil && (firmDistress >= 5 || (tenureGraceOK && cooldownOK)) {
+		cDefLayoff, hasDefLayoff := s.careers[career.CareerDefID]
+		isLayoffImmune := modern.IsJudicialRole(career.CareerDefID) || (hasDefLayoff && cDefLayoff.LayoffImmune)
+		if !isLayoffImmune && pc.PendingLayoff == nil && (firmDistress >= 5 || (tenureGraceOK && cooldownOK)) {
 			roleRisk := 0.03
-			if def, okDef := s.careers[career.CareerDefID]; okDef && def.LayoffRisk > 0 {
-				roleRisk = def.LayoffRisk
+			if hasDefLayoff && cDefLayoff.LayoffRisk > 0 {
+				roleRisk = cDefLayoff.LayoffRisk
 			}
 			hazard := modern.LayoffHazardWithRoleAndEPL(empUnemp, firmDistress, career.Rung, roleRisk, empCC.LayoffEPLMult, career.Performance, pc.Innate, pc.CongenitalTraits)
 			if tzLayoffFriction > 0 {

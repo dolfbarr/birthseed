@@ -91,11 +91,11 @@ func TestV0200CareersTracksPreferredSpecsMedicineSplitAndProHobbies(t *testing.T
 	if err != nil {
 		t.Fatalf("NewPlayableModernEngine: %v", err)
 	}
-	if len(eng.Bundle.Faculties) != 19 || len(eng.Bundle.Careers) != 175 {
-		t.Fatalf("expected 19 faculties and 175 careers, got fac=%d car=%d", len(eng.Bundle.Faculties), len(eng.Bundle.Careers))
+	if len(eng.Bundle.Faculties) != 19 || len(eng.Bundle.Careers) != 194 {
+		t.Fatalf("expected 19 faculties and 194 careers, got fac=%d car=%d", len(eng.Bundle.Faculties), len(eng.Bundle.Careers))
 	}
-	if got := len(modern.CanonicalCareerTracks()); got != 23 {
-		t.Fatalf("expected 23 canonical career tracks, got %d", got)
+	if got := len(modern.CanonicalCareerTracks()); got != 24 {
+		t.Fatalf("expected 24 canonical career tracks, got %d", got)
 	}
 	if got := len(modern.AllHobbyDisciplines()); got != 19 {
 		t.Fatalf("expected 19 canonical hobby disciplines, got %d", got)
@@ -188,7 +188,7 @@ func TestV0200CareersTracksPreferredSpecsMedicineSplitAndProHobbies(t *testing.T
 		}
 	}
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompCareer, modern.CareerComponent{
-		EmployerID: healthFirmID, CareerDefID: "senior_clinical_nurse", SectorID: "healthcare", TrackID: "medicine",
+		EmployerID: healthFirmID, CareerDefID: "senior_clinical_nurse", SectorID: "healthcare", TrackID: "allied_health",
 		Rung: 2, TenureMonths: 23, CumulativeMNCMonths: 24, Performance: 98, MonthlySalary: 520_000, Currency: "usd",
 	})
 	ws.Graph.Add(kernel.Relation{From: ws.ActiveActorID, To: healthFirmID, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})

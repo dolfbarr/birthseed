@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/i18n"
@@ -150,6 +151,89 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			if pc.SeveranceMonthsLeft > 0 && pc.SeveranceMonthlyAmt > 0 {
 				v.SeveranceMonthlyText = e.FormatDisplayMoney(pc.SeveranceMonthlyAmt, pc.SeveranceCurrency)
 			}
+			// v1.1.0 Regulated Professions training gauges, judicial restriction & license status.
+			ru := lang == "ru"
+			var regParts []string
+			if pc.ClinicalTraining != nil && pc.ClinicalTraining.RequiredMonths > 0 {
+				trLbl := "General"
+				if ru {
+					trLbl = "Терапия"
+				}
+				if pc.ClinicalTraining.Track == "surgery" {
+					trLbl = "Surgery"
+					if ru {
+						trLbl = "Хирургия"
+					}
+				}
+				if pc.ClinicalTraining.Completed {
+					if ru {
+						regParts = append(regParts, fmt.Sprintf("Ординатура (%s): завершена", trLbl))
+					} else {
+						regParts = append(regParts, fmt.Sprintf("Residency (%s): Completed", trLbl))
+					}
+				} else {
+					if ru {
+						regParts = append(regParts, fmt.Sprintf("Ординатура (%s): %d/%d мес.", trLbl, pc.ClinicalTraining.CompletedMonths, pc.ClinicalTraining.RequiredMonths))
+					} else {
+						regParts = append(regParts, fmt.Sprintf("Residency (%s): %d/%dm", trLbl, pc.ClinicalTraining.CompletedMonths, pc.ClinicalTraining.RequiredMonths))
+					}
+				}
+			}
+			if pc.LegalTraining != nil && pc.LegalTraining.RequiredMonths > 0 {
+				if pc.LegalTraining.Completed {
+					if ru {
+						regParts = append(regParts, "Юр. стажировка: завершена")
+					} else {
+						regParts = append(regParts, "Legal Clerkship: Completed")
+					}
+				} else {
+					if ru {
+						regParts = append(regParts, fmt.Sprintf("Юр. стажировка: %d/%d мес.", pc.LegalTraining.CompletedMonths, pc.LegalTraining.RequiredMonths))
+					} else {
+						regParts = append(regParts, fmt.Sprintf("Legal Clerkship: %d/%dm", pc.LegalTraining.CompletedMonths, pc.LegalTraining.RequiredMonths))
+					}
+				}
+			}
+			v.RegulatedTrainingSummary = strings.Join(regParts, " · ")
+			var discParts []string
+			if len(pc.RevokedCredTags) > 0 {
+				revTags := make([]string, 0, len(pc.RevokedCredTags))
+				for t, on := range pc.RevokedCredTags {
+					if on {
+						revTags = append(revTags, t)
+					}
+				}
+				slices.Sort(revTags)
+				if len(revTags) > 0 {
+					if ru {
+						discParts = append(discParts, "Аннулировано: "+strings.Join(revTags, ", "))
+					} else {
+						discParts = append(discParts, "Revoked: "+strings.Join(revTags, ", "))
+					}
+				}
+			}
+			if len(pc.SuspendedCredUntil) > 0 {
+				susTags := make([]string, 0, len(pc.SuspendedCredUntil))
+				for t, until := range pc.SuspendedCredUntil {
+					if until > ws.Clock.Tick {
+						left := int(until - ws.Clock.Tick)
+						if ru {
+							susTags = append(susTags, fmt.Sprintf("%s (%dм)", t, left))
+						} else {
+							susTags = append(susTags, fmt.Sprintf("%s (%dm)", t, left))
+						}
+					}
+				}
+				slices.Sort(susTags)
+				if len(susTags) > 0 {
+					if ru {
+						discParts = append(discParts, "Приостановлено: "+strings.Join(susTags, ", "))
+					} else {
+						discParts = append(discParts, "Suspended: "+strings.Join(susTags, ", "))
+					}
+				}
+			}
+			v.SuspendedCredentialsNote = strings.Join(discParts, " · ")
 			bgKey := pc.StartingWealthTier
 			if bgKey == "" {
 				bgKey = "middle"
@@ -456,6 +540,13 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				remoteTier = modern.RemoteOnsite
 			}
 			v.RemoteTierText = e.RenderTextRef(lang, kernel.NewTextRef("modern.remote."+remoteTier, nil))
+			if modern.IsJudicialRole(car.CareerDefID) {
+				if lang == "ru" {
+					v.JudicialRestrictionNote = "Разделение властей: бизнес, подработки и синдикаты запрещены"
+				} else {
+					v.JudicialRestrictionNote = "Separation of Powers: business, side-hustles & syndicates barred"
+				}
+			}
 			v.CurrentRung = car.Rung
 			v.SalaryText = e.FormatDisplayMoney(car.MonthlySalary, car.Currency)
 			v.TenureMonths = car.TenureMonths
@@ -686,7 +777,11 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 		}
 		reqDegText := ""
 		if cdef.RequiredDegree != "" {
-			_, degShort := modern.DegreeLocaleKeys(workISO3, cdef.RequiredDegree, "")
+			reqDegMajor := modern.PrimaryMajorForTrack(cdef.TrackID)
+			if len(cdef.RequiredMajors) > 0 {
+				reqDegMajor = cdef.RequiredMajors[0]
+			}
+			_, degShort := modern.DegreeLocaleKeys(workISO3, cdef.RequiredDegree, reqDegMajor)
 			reqDegText = e.RenderTextRef(lang, kernel.NewTextRef(degShort, nil))
 		}
 		techWaiver := modern.HasTechHobbySynergy(hobAct) && (cdef.ID == "it_support_tech" || cdef.ID == "junior_developer")

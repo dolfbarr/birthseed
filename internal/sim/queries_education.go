@@ -20,14 +20,15 @@ type SpecializationOptionRow struct {
 
 // FacultyOptionRow describes one selectable ISCED-F academic faculty for the Education Enrollment picker.
 type FacultyOptionRow struct {
-	ID              string
-	ISCEDFCode      string
-	Name            string
-	ShortName       string
-	AllowedTiers    []string
-	TuitionMult     float64
-	DurationMult    float64
-	Specializations []SpecializationOptionRow
+	ID                       string
+	ISCEDFCode               string
+	Name                     string
+	ShortName                string
+	AllowedTiers             []string
+	TuitionMult              float64
+	DurationMult             float64
+	Specializations          []SpecializationOptionRow
+	RequiresBachelorsForProf bool
 }
 
 // DegreeOptionRow describes one country-localized degree tier for the Education Enrollment picker.
@@ -35,6 +36,8 @@ type DegreeOptionRow struct {
 	Tier             string
 	FullName         string
 	ShortName        string
+	Subtitle         string
+	GEMEligible      bool
 	DurationMonths   int
 	DurationText     string
 	EstTuitionLocal  kernel.Amount
@@ -93,6 +96,8 @@ type EducationCatalogView struct {
 	EnrolledDegree           string
 	HasScholarshipVoucher    bool
 	ScholarshipVoucherPct    float64
+	HasBachelors             bool
+	CanEnrollMedMasters      bool
 	Degrees                  []DegreeOptionRow
 	Faculties                []FacultyOptionRow
 }
@@ -365,6 +370,8 @@ func (e *Engine) QueryEducationCatalogForCountry(lang, targetISO3 string) Educat
 	hasBachelors := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", cc.ISO3, hasMeister)
 	hasMastersOrProf := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeMasters, "", cc.ISO3, hasMeister) ||
 		modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeProfessional, "", cc.ISO3, hasMeister)
+	v.HasBachelors = hasBachelors
+	v.CanEnrollMedMasters = modern.CanEnrollMedicalMasters(pc.EarnedDegrees, pc.Degrees)
 
 	_ = homeCC
 	for _, tier := range modern.AllDegreeTiers() {
@@ -381,6 +388,8 @@ func (e *Engine) QueryEducationCatalogForCountry(lang, targetISO3 string) Educat
 		}
 		eligible := true
 		prereqTxt := ""
+		subtitle := ""
+		gemEligible := false
 		switch tier {
 		case modern.DegreeMasters, modern.DegreeMBA:
 			if !hasBachelors {
@@ -392,13 +401,20 @@ func (e *Engine) QueryEducationCatalogForCountry(lang, targetISO3 string) Educat
 				}
 			}
 		case modern.DegreeProfessional:
-			if modern.ProfessionalRequiresBachelors(cc.ISO3, sampleMajor) && !hasBachelors {
+			medNeedsBA := modern.ProfessionalRequiresBachelors(cc.ISO3, "medicine_clinical")
+			lawNeedsBA := modern.ProfessionalRequiresBachelors(cc.ISO3, "law_jurisprudence")
+			if medNeedsBA && lawNeedsBA && !hasBachelors {
 				eligible = false
 				if ru {
 					prereqTxt = "Нужен диплом: Бакалавр"
 				} else {
 					prereqTxt = "Requires: Bachelor's"
 				}
+			}
+			subtitle = modern.ProfessionalStep1Subtitle(cc.ISO3, lang)
+			if modern.CountryDegreeDurationMonths(cc.ISO3, tier, "medicine_clinical") > 48 &&
+				modern.GraduateEntryMedicineEligible(pc.EarnedDegrees, pc.Degrees) {
+				gemEligible = true
 			}
 		case modern.DegreePhD:
 			if !hasMastersOrProf {
@@ -411,7 +427,7 @@ func (e *Engine) QueryEducationCatalogForCountry(lang, targetISO3 string) Educat
 			}
 		}
 		fullKey, shortKey := modern.DegreeLocaleKeys(cc.ISO3, tier, sampleMajor)
-		durMo := modern.CountryDegreeDurationMonths(cc.ISO3, tier, sampleMajor)
+		durMo := modern.EffectiveDegreeDurationMonths(cc.ISO3, tier, sampleMajor, pc.EarnedDegrees, pc.Degrees)
 		defTier, defSeat := modern.DefaultDomesticOption(cc.ISO3, tier)
 		meritDisc := modern.ScholarshipDiscountWithHobbies(pc.Innate, pc.CongenitalTraits, edu, spec.MinEducation, tier, e.actorHobbies(ws, actor))
 		voucherPct := 0.0
@@ -472,6 +488,8 @@ func (e *Engine) QueryEducationCatalogForCountry(lang, targetISO3 string) Educat
 			Tier:             tier,
 			FullName:         e.RenderTextRef(lang, kernel.NewTextRef(fullKey, nil)),
 			ShortName:        e.RenderTextRef(lang, kernel.NewTextRef(shortKey, nil)),
+			Subtitle:         subtitle,
+			GEMEligible:      gemEligible,
 			DurationMonths:   durMo,
 			DurationText:     FormatHumanDuration(durMo, lang),
 			EstTuitionLocal:  tuition,
@@ -508,14 +526,15 @@ func (e *Engine) QueryEducationCatalogForCountry(lang, targetISO3 string) Educat
 			})
 		}
 		v.Faculties = append(v.Faculties, FacultyOptionRow{
-			ID:              fac.ID,
-			ISCEDFCode:      fac.ISCEDFCode,
-			Name:            e.RenderTextRef(lang, kernel.NewTextRef(fac.NameKey, nil)),
-			ShortName:       e.RenderTextRef(lang, kernel.NewTextRef(fac.ShortKey, nil)),
-			AllowedTiers:    slices.Clone(fac.AllowedTiers),
-			TuitionMult:     fac.TuitionMult,
-			DurationMult:    fac.DurationMult,
-			Specializations: specs,
+			ID:                       fac.ID,
+			ISCEDFCode:               fac.ISCEDFCode,
+			Name:                     e.RenderTextRef(lang, kernel.NewTextRef(fac.NameKey, nil)),
+			ShortName:                e.RenderTextRef(lang, kernel.NewTextRef(fac.ShortKey, nil)),
+			AllowedTiers:             slices.Clone(fac.AllowedTiers),
+			TuitionMult:              fac.TuitionMult,
+			DurationMult:             fac.DurationMult,
+			Specializations:          specs,
+			RequiresBachelorsForProf: modern.ProfessionalRequiresBachelors(cc.ISO3, fac.ID),
 		})
 	}
 	return v
@@ -592,7 +611,7 @@ func (e *Engine) QueryUniOptionsForCountry(lang, targetISO3, degreeTier, majorID
 	}
 
 	fac, hasFac := e.Bundle.Faculties[majorID]
-	durMo := modern.CountryDegreeDurationMonths(cc.ISO3, spec.Tier, majorID)
+	durMo := modern.EffectiveDegreeDurationMonths(cc.ISO3, spec.Tier, majorID, pc.EarnedDegrees, pc.Degrees)
 	if hasFac && fac.DurationMult > 0 && spec.Tier != modern.DegreeProfessional {
 		durMo = int(math.Round(float64(durMo) * fac.DurationMult))
 		if durMo < 12 {
