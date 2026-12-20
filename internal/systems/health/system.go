@@ -608,9 +608,40 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 		}
 	}
 
-	// Aging health wear post-45 biological age.
+	// v1.3.0 Annual birthday geriatric autonomy progression (Age 65+).
+	if pc.AgeYears >= 65 && in.Tick > 0 && int(in.Tick-pc.BirthTick)%12 == 0 {
+		if hc.ElderAutonomy == nil {
+			hc.ElderAutonomy = &modern.ElderAutonomyState{}
+		}
+		hasUncontrolled := false
+		for _, ch := range hc.Chronics {
+			if ch.Stage != "managed" && ch.Stage != "remission" {
+				hasUncontrolled = true
+				break
+			}
+		}
+		changed, _ := modern.RollElderAutonomyAnnual(
+			hc.ElderAutonomy,
+			pc.AgeYears,
+			hp,
+			hasUncontrolled,
+			in.SportsNCDOdds < 0,
+			pc.BioAgeOffsetYears > 0,
+			in.Seed,
+			ent.ID,
+			in.Tick,
+		)
+		if changed {
+			out.HealthChanged = true
+		}
+	}
+
+	// Aging health wear post-45 biological age (modulated by elder care quality for Age 65+).
 	effBio := modern.EffectiveBioAge(pc.AgeYears, *pc, hc)
 	wear := modern.MonthlyAgingHealthWear(effBio, pc.Innate, pc.CongenitalTraits)
+	if pc.AgeYears >= 65 && hc.ElderAutonomy != nil {
+		wear *= modern.ElderCareHealthWearMult(hc.ElderAutonomy.ActiveCareQuality, modern.CareNeedTier(hc.ElderAutonomy))
+	}
 	if wear > 0 {
 		hp = kernel.Clamp(hp-wear, 0, 100)
 		ent.BaseStats[statHealth] = hp
@@ -626,6 +657,9 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 		lambda, alpha = modern.SolveGompertzParams(le, in.Profile.IllnessRiskMult)
 	}
 	qMort := modern.ComputeMonthlyMortalityHazardPrecomputed(lambda, alpha, hp, *pc, hc, modern.HabitMortalityExtRiskMult(hc), 12.0)
+	if pc.AgeYears >= 65 && hc.ElderAutonomy != nil {
+		qMort = kernel.Clamp(qMort*modern.ElderCareMortalityMult(hc.ElderAutonomy.ActiveCareQuality, modern.CareNeedTier(hc.ElderAutonomy)), 0, 1)
+	}
 	if hp < 0.5 || rng.Float64() < qMort {
 		if pc.DeathCauseKey == "" {
 			pc.DeathCauseKey = modern.PickDeathCauseKey(pc.AgeYears, le, stress, pc.ChronicBurnout, hc)

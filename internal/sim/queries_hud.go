@@ -22,6 +22,9 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 	v.FinalNetWorthUSD = e.NetWorthUSD(actor.ID)
 	v.Education = ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
 	v.Reputation = ws.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:reputation", actor.BaseStats["core:stat:reputation"], -100, 100, true)
+	if hc, okH, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth); okH {
+		v.LivingPetCount = len(hc.Pets)
+	}
 
 	if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
 		v.AgeYears = pc.AgeYears

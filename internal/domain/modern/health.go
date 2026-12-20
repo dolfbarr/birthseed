@@ -131,41 +131,45 @@ type PetRecord struct {
 
 // HealthComponent tracks morbidity channels, biological aging, wellness, sabbaticals, and pets.
 type HealthComponent struct {
-	Acute                    *AcuteEpisode      `json:"acute,omitempty"`
-	Injury                   *InjuryCondition   `json:"injury,omitempty"`
-	Chronics                 []ChronicCondition `json:"chronics,omitempty"`
-	Habits                   []HabitTrackState  `json:"habits,omitempty"`
-	YouthConduct             YouthConductState  `json:"youth_conduct,omitempty"`
-	Pets                     []PetRecord        `json:"pets,omitempty"`
-	RehabUntilTick           kernel.Tick        `json:"rehab_until_tick,omitempty"`
-	RehabInpatient           bool               `json:"rehab_inpatient,omitempty"`
-	AcquiredMobilityImpaired bool               `json:"acquired_mobility_impaired,omitempty"`
-	HabitBioAgeYears         float64            `json:"habit_bio_age_years,omitempty"`
-	ChronicBioAgeYears       float64            `json:"chronic_bio_age_years,omitempty"`
-	TherapyActive            bool               `json:"therapy_active,omitempty"`
-	TherapyStreakMonths      int                `json:"therapy_streak_months,omitempty"`
-	MedicalLeaveUntilTick    kernel.Tick        `json:"medical_leave_until_tick,omitempty"`
-	MedicalLeaveStartedTick  kernel.Tick        `json:"medical_leave_started_tick,omitempty"`
-	MedicalLeavePayRatio     float64            `json:"medical_leave_pay_ratio,omitempty"`
-	SabbaticalUntilTick      kernel.Tick        `json:"sabbatical_until_tick,omitempty"`
-	SabbaticalStartedTick    kernel.Tick        `json:"sabbatical_started_tick,omitempty"`
-	SabbaticalAbroad         bool               `json:"sabbatical_abroad,omitempty"`
-	LastSabbaticalEndTick    kernel.Tick        `json:"last_sabbatical_end_tick,omitempty"`
-	LastScreeningTick        kernel.Tick        `json:"last_screening_tick,omitempty"`
-	LastVacationTick         kernel.Tick        `json:"last_vacation_tick,omitempty"`
-	MorbidityDamperUntilTick kernel.Tick        `json:"morbidity_damper_until_tick,omitempty"`
-	PetSeq                   int                `json:"pet_seq,omitempty"`
-	PsychMedActive           bool               `json:"psych_med_active,omitempty"`
-	PsychMedStreakMonths     int                `json:"psych_med_streak_months,omitempty"`
-	SocialIsolationMonths    int                `json:"social_isolation_months,omitempty"`
+	Acute                    *AcuteEpisode       `json:"acute,omitempty"`
+	Injury                   *InjuryCondition    `json:"injury,omitempty"`
+	Chronics                 []ChronicCondition  `json:"chronics,omitempty"`
+	Habits                   []HabitTrackState   `json:"habits,omitempty"`
+	YouthConduct             YouthConductState   `json:"youth_conduct,omitempty"`
+	Pets                     []PetRecord         `json:"pets,omitempty"`
+	RehabUntilTick           kernel.Tick         `json:"rehab_until_tick,omitempty"`
+	RehabInpatient           bool                `json:"rehab_inpatient,omitempty"`
+	AcquiredMobilityImpaired bool                `json:"acquired_mobility_impaired,omitempty"`
+	HabitBioAgeYears         float64             `json:"habit_bio_age_years,omitempty"`
+	ChronicBioAgeYears       float64             `json:"chronic_bio_age_years,omitempty"`
+	TherapyActive            bool                `json:"therapy_active,omitempty"`
+	TherapyStreakMonths      int                 `json:"therapy_streak_months,omitempty"`
+	MedicalLeaveUntilTick    kernel.Tick         `json:"medical_leave_until_tick,omitempty"`
+	MedicalLeaveStartedTick  kernel.Tick         `json:"medical_leave_started_tick,omitempty"`
+	MedicalLeavePayRatio     float64             `json:"medical_leave_pay_ratio,omitempty"`
+	SabbaticalUntilTick      kernel.Tick         `json:"sabbatical_until_tick,omitempty"`
+	SabbaticalStartedTick    kernel.Tick         `json:"sabbatical_started_tick,omitempty"`
+	SabbaticalAbroad         bool                `json:"sabbatical_abroad,omitempty"`
+	LastSabbaticalEndTick    kernel.Tick         `json:"last_sabbatical_end_tick,omitempty"`
+	LastScreeningTick        kernel.Tick         `json:"last_screening_tick,omitempty"`
+	LastVacationTick         kernel.Tick         `json:"last_vacation_tick,omitempty"`
+	MorbidityDamperUntilTick kernel.Tick         `json:"morbidity_damper_until_tick,omitempty"`
+	PetSeq                   int                 `json:"pet_seq,omitempty"`
+	PsychMedActive           bool                `json:"psych_med_active,omitempty"`
+	PsychMedStreakMonths     int                 `json:"psych_med_streak_months,omitempty"`
+	SocialIsolationMonths    int                 `json:"social_isolation_months,omitempty"`
+	ElderAutonomy            *ElderAutonomyState `json:"elder_autonomy,omitempty"`
 }
 
-// HasMobilityLimitation returns true if the actor has either congenital or trauma-acquired mobility impairment.
+// HasMobilityLimitation returns true if the actor has either congenital, trauma-acquired, or homebound geriatric mobility impairment.
 func HasMobilityLimitation(congenital []string, hc *HealthComponent) bool {
 	if HasTrait(congenital, CongLame) {
 		return true
 	}
-	return hc != nil && hc.AcquiredMobilityImpaired
+	if hc == nil {
+		return false
+	}
+	return hc.AcquiredMobilityImpaired || (hc.ElderAutonomy != nil && hc.ElderAutonomy.MobilityTier >= MobilityHomebound)
 }
 
 // EffectiveBioAge computes chronological age shifted by biotech offset, habits, and chronic disease burden.

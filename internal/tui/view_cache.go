@@ -276,14 +276,16 @@ func (m *Model) cachedLifeBook() wire.LifeBookDTO {
 	if m.client() == nil {
 		return wire.LifeBookDTO{}
 	}
-	if m.viewCache == nil {
-		return m.client().QueryLifeBook(m.Lang)
+	voice := m.memoirVoice()
+	scope := m.memoirScope()
+	if m.viewCache == nil || voice != "third_person" || scope != "current_life" {
+		return m.client().QueryLifeBookWithOptions(m.Lang, voice, scope)
 	}
 	k := m.viewCacheKey()
 	if m.viewCache.hasBook && m.viewCache.bookKey == k {
 		return m.viewCache.book
 	}
-	v := m.client().QueryLifeBook(m.Lang)
+	v := m.client().QueryLifeBookWithOptions(m.Lang, voice, scope)
 	m.viewCache.book = v
 	m.viewCache.bookKey = k
 	m.viewCache.hasBook = true

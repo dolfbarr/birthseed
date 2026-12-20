@@ -1,6 +1,7 @@
 package social
 
 import (
+	"fmt"
 	"slices"
 
 	"birthseed/internal/domain/modern"
@@ -214,6 +215,9 @@ func (s *System) tickAutonomousNPCLife(
 		}
 		if rng.Float64() < promoProb {
 			car.Rung++
+			if next, okNext := modern.NextCareerRung(car.CareerDefID); okNext && next.NextCareerID != "" {
+				car.CareerDefID = next.NextCareerID
+			}
 			if nextSal, mErr := kernel.MulDiv(car.MonthlySalary, 108, 100); mErr == nil && nextSal > car.MonthlySalary {
 				salCap := scaledMedWage * 35 / 10
 				if salCap > 0 && nextSal > salCap {
@@ -222,6 +226,65 @@ func (s *System) tickAutonomousNPCLife(
 				car.MonthlySalary = nextSal
 			}
 			_ = kernel.SetComponent(ent, ctx.Components, modern.CompCareer, car)
+		}
+	}
+
+	// B2. Reciprocal adult-child elder care offer when aging protagonist (68+) needs support.
+	if ws.ActiveActorID != 0 && ent.ID != ws.ActiveActorID && pc.AgeYears >= 25 && !pc.Retired {
+		if edges := ws.Graph.FindBetween(ws.ActiveActorID, ent.ID, kernel.RelChild); len(edges) > 0 {
+			if childRel := ws.Graph.Get(edges[0]); childRel != nil && childRel.Strength >= 60 {
+				if actEnt := ws.Entities.Get(ws.ActiveActorID); actEnt != nil && actEnt.Alive {
+					actPC, okAct, _ := kernel.GetComponent[modern.PersonComponent](actEnt, ctx.Components, modern.CompPerson)
+					actHC, _, _ := kernel.GetComponent[modern.HealthComponent](actEnt, ctx.Components, modern.CompHealth)
+					careNeed := modern.CareNeedTier(actHC.ElderAutonomy)
+					if okAct && actPC.AgeYears >= 68 && actPC.ReciprocalCare == nil &&
+						(careNeed != modern.CareNeedNone || actEnt.BaseStats["core:stat:health"] < 55) &&
+						len(ws.PendingInterrupts) == 0 && ws.StoryletCooldowns[modern.StoryletElderReciprocalCare] <= ws.Clock.Tick {
+						offerMode := ""
+						sharePct := 0
+						if childRel.Strength >= 75 && pc.ResidenceCityID == actPC.ResidenceCityID {
+							offerMode = modern.ReciprocalModeCoResidence
+						} else {
+							aideCost := modern.SelfElderCareMonthlyCostLocal(modern.SelfElderCareInHomeAide, actHC.ElderAutonomy, scaledMedWage)
+							if aideCost > 0 && ws.Ledger.Balance(ent.ID, cc.Currency) >= aideCost*6 {
+								offerMode = modern.ReciprocalModeCostAide
+								sharePct = 40
+								if careNeed == modern.CareNeedFullTime {
+									offerMode = modern.ReciprocalModeCostFac
+									sharePct = 35
+								}
+							}
+						}
+						if offerMode != "" && kernel.SplitRNG(ws.Seed, "social.reciprocal_care_offer", ent.ID, ws.Clock.Tick).Float64() < 0.35 {
+							actPC.ReciprocalCare = &modern.ReciprocalCareOffer{
+								ChildID:       ent.ID,
+								Mode:          offerMode,
+								CostSharePct:  sharePct,
+								OfferedAtTick: ws.Clock.Tick,
+								Accepted:      false,
+							}
+							_ = kernel.SetComponent(actEnt, ctx.Components, modern.CompPerson, actPC)
+							if ws.StoryletCooldowns == nil {
+								ws.StoryletCooldowns = make(map[string]kernel.Tick)
+							}
+							ws.StoryletCooldowns[modern.StoryletElderReciprocalCare] = ws.Clock.Tick + 36
+							ws.EnqueueInterrupt(kernel.PendingInterrupt{
+								ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletElderReciprocalCare, ent.ID, ws.Clock.Tick),
+								StoryletID: modern.StoryletElderReciprocalCare,
+								Tick:       ws.Clock.Tick,
+								PhaseOrder: int(kernel.PhasePlayer),
+								EventSeq:   ws.NextEventSeq(),
+								Title:      kernel.NewTextRef("modern.story.elder_reciprocal_care.title", map[string]kernel.ParamValue{"Child": kernel.EntityParam(ent.ID)}),
+								Body:       kernel.NewTextRef("modern.story.elder_reciprocal_care.body", map[string]kernel.ParamValue{"Child": kernel.EntityParam(ent.ID)}),
+								Choices: []kernel.InterruptChoice{
+									{ID: "accept_care", Label: kernel.NewTextRef("modern.story.elder_reciprocal_care.choice_accept", nil)},
+									{ID: "decline_care", Label: kernel.NewTextRef("modern.story.elder_reciprocal_care.choice_decline", nil)},
+								},
+							})
+						}
+					}
+				}
+			}
 		}
 	}
 

@@ -692,6 +692,7 @@ type PersonComponent struct {
 	ActiveICLLoans             []ActiveICLLoan        `json:"active_icl_loans,omitempty"`
 	LicenseRetakeCooldown      map[string]kernel.Tick `json:"license_retake_cooldown,omitempty"`
 	ChildSchoolPlan            string                 `json:"child_school_plan,omitempty"` // public, tutored, private
+	ChildDev                   *ChildDevState         `json:"child_dev,omitempty"`         // v1.3.0 active parenting state
 	JobBoardDefIDs             []string               `json:"job_board_def_ids,omitempty"` // active searched vacancies shown on Career tab
 	JobSearchActive            bool                   `json:"job_search_active,omitempty"`
 	NotSeekingJob              bool                   `json:"not_seeking_job,omitempty"`
@@ -891,6 +892,11 @@ type PersonComponent struct {
 	AptitudeDiscovery   map[string]string `json:"aptitude_discovery,omitempty"` // axis -> "hinted" | "observed"
 	UniCrossroadsCount  int               `json:"uni_crossroads_count,omitempty"`
 	PendingOpenEduModal bool              `json:"pending_open_edu_modal,omitempty"`
+
+	// v1.3.0 Active Parenting, Per-Parent Care Plans & Self/Reciprocal Elder Care (omitempty for snapshot compat).
+	ParentCarePlans   []ParentCarePlan     `json:"parent_care_plans,omitempty"`
+	SelfElderCareMode string               `json:"self_elder_care_mode,omitempty"`
+	ReciprocalCare    *ReciprocalCareOffer `json:"reciprocal_care,omitempty"`
 
 	// v0.21.1 Milestones, Parent Caregiving, Destination Travel & Gap Year (omitempty for snapshot compat).
 	LastBirthdayMilestoneAge int         `json:"last_birthday_milestone_age,omitempty"`

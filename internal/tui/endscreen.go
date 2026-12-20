@@ -43,6 +43,14 @@ func (m *Model) handleEndScreenKey(key string) (tea.Model, tea.Cmd) {
 		m.OpenFamilyTreeModal(true)
 	case "g":
 		m.OpenBucketListModal(true)
+	case "p":
+		if sum.LivingPetCount > 0 {
+			maxOpts := 2
+			if sum.Alive {
+				maxOpts = 3
+			}
+			m.EndPetCustodyIdx = (m.EndPetCustodyIdx + 1) % maxOpts
+		}
 	case "esc":
 		// Only allow dismissing End Screen if character is still alive (voluntary retirement review).
 		if sum.Alive {
@@ -69,7 +77,16 @@ func (m *Model) continueWithSelectedHeir(sum sim.LifeSummaryView) {
 		}
 		return
 	}
-	raw, _ := sim.MarshalPayload(sim.PassToHeirPayload{HeirID: heir.PersonID})
+	petPolicies := []string{"transfer_to_heir", "rehome_shelter", "keep_with_retiree"}
+	petPol := ""
+	if sum.LivingPetCount > 0 {
+		idxPol := clampInt(m.EndPetCustodyIdx, 0, len(petPolicies)-1)
+		if !sum.Alive && idxPol == 2 {
+			idxPol = 0
+		}
+		petPol = petPolicies[idxPol]
+	}
+	raw, _ := sim.MarshalPayload(sim.PassToHeirPayload{HeirID: heir.PersonID, PetCustodyOverride: petPol})
 	if _, err := m.client().Apply(kernel.CommandEnvelope{Type: sim.CmdPassToHeir, Payload: raw}); err != nil {
 		m.StatusMsg = m.client().FormatCommandError(m.Lang, err)
 		return
@@ -336,6 +353,18 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			WrapStyledLines(fmt.Sprintf("%s: %.0f%% + %d%% %s",
 				pickLang(ru, "Estate tax", "Налог на наследство"), sum.InheritanceTax*100,
 				probatePct, pickLang(ru, "probate", "оформление")), colW, m.Theme.Muted)[0],
+		}
+		if sum.LivingPetCount > 0 {
+			polIDs := []string{"transfer_to_heir", "rehome_shelter", "keep_with_retiree"}
+			polIdx := clampInt(m.EndPetCustodyIdx, 0, len(polIDs)-1)
+			if !sum.Alive && polIdx == 2 {
+				polIdx = 0
+			}
+			polLbl := m.renderCatalogStr("modern.pet_custody."+polIDs[polIdx], nil)
+			hdr = append(hdr, m.Theme.Badge.Render(TruncateTail(
+				fmt.Sprintf("%s (%d): %s [P]", pickLang(ru, "Pets", "Питомцы"), sum.LivingPetCount, polLbl),
+				colW, m.Theme.ASCII,
+			)))
 		}
 		contentW := maxInt(colW-2, 18)
 		var lines []string

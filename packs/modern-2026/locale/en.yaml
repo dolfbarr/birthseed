@@ -8073,3 +8073,259 @@ strings:
     text: "A hands-on practicum lets you test manual precision and coordination under instructor supervision."
   modern.story.campus_clinic_shadowing_day.choice_observe:
     text: "Complete the precision skills station"
+  modern.parent_care.in_home_aide:
+    text: "In-Home Care Aide"
+  modern.elder_care.independent:
+    text: "Independent Living"
+  modern.elder_care.in_home_aide:
+    text: "In-Home Care Aide"
+  modern.elder_care.assisted_living:
+    text: "Assisted Living Residence"
+  modern.elder_care.family_co_residence:
+    text: "Family Co-Residence"
+  modern.elder_autonomy.none:
+    text: "Independent"
+  modern.elder_autonomy.light_support:
+    text: "Light Support"
+  modern.elder_autonomy.daily_assistance:
+    text: "Daily Assistance"
+  modern.elder_autonomy.full_time_care:
+    text: "Full-Time Care"
+  modern.child_focus.balanced:
+    text: "Balanced Upbringing"
+  modern.child_focus.academics:
+    text: "Academic Excellence"
+  modern.child_focus.stem_craft:
+    text: "STEM & Engineering"
+  modern.child_focus.arts_culture:
+    text: "Arts & Culture"
+  modern.child_focus.athletics:
+    text: "Athletics & Sport"
+  modern.child_focus.social_leadership:
+    text: "Social & Leadership"
+  modern.child_focus.practical_trade:
+    text: "Practical Craft & Trades"
+  modern.child_extra.robotics_coding:
+    text: "Robotics & Coding Club"
+  modern.child_extra.music_arts:
+    text: "Music & Studio Arts"
+  modern.child_extra.youth_sports:
+    text: "Youth Athletics League"
+  modern.child_extra.debate_mun:
+    text: "Debate & Model UN"
+  modern.child_extra.community_scout:
+    text: "Community & Scouts"
+  modern.child_extra.language_club:
+    text: "World Languages Club"
+  modern.child_mentor.homework_tutor:
+    text: "Homework & Study Tutoring"
+  modern.child_mentor.shared_hobby:
+    text: "Shared Hobby & Craft"
+  modern.child_mentor.life_counsel:
+    text: "Life Counsel & Listening"
+  modern.child_mentor.weekend_outing:
+    text: "Weekend Family Outing"
+  modern.child_crossroads.uni_prep:
+    text: "University Preparation"
+  modern.child_crossroads.apprenticeship:
+    text: "Trade Apprenticeship"
+  modern.child_crossroads.gap_year:
+    text: "Structured Gap Year"
+  modern.child_crossroads.workforce_entry:
+    text: "Direct Workforce Entry"
+  modern.pet_custody.transfer_to_heir:
+    text: "Transfer Pets to Heir"
+  modern.pet_custody.rehome_shelter:
+    text: "Rehome to Sanctuary"
+  modern.pet_custody.keep_with_retiree:
+    text: "Keep with Retiree"
+  modern.delta.child_focus:
+    text: "Child Focus"
+  modern.delta.child_extra:
+    text: "Extracurricular"
+  modern.delta.monthly_fee:
+    text: "Monthly Fee"
+  modern.delta.self_elder_care:
+    text: "Self Elder Care"
+  modern.cmd.set_child_focus:
+    text: "Set Child Developmental Focus"
+  modern.cmd.toggle_child_extra:
+    text: "Toggle Child Extracurricular"
+  modern.cmd.mentor_child:
+    text: "Mentor Child"
+  modern.cmd.resolve_child_milestone:
+    text: "Guide Child Milestone"
+  modern.cmd.set_self_elder_care:
+    text: "Update Self Elder Care"
+  modern.cmd.respond_reciprocal_care:
+    text: "Respond to Family Care Offer"
+  modern.chron.child_focus_changed:
+    text: "Guided {{.Child}}'s developmental focus toward {{.Focus}}."
+  modern.chron.child_extra_enrolled:
+    text: "Enrolled {{.Child}} in {{.Extra}}."
+  modern.chron.child_extra_dropped:
+    text: "Withdrew {{.Child}} from {{.Extra}}."
+  modern.chron.child_mentored:
+    text: "Spent dedicated mentoring time with {{.Child}} ({{.Kind}})."
+  modern.chron.child_trait_revealed:
+    text: "Noticed an emerging natural trait in {{.Child}}: {{.Trait}}."
+  modern.chron.child_crossroads_chosen:
+    text: "{{.Child}} set a post-secondary direction: {{.Choice}}."
+  modern.chron.child_uni_cofunded:
+    text: "Co-funded {{.Child}}'s university tuition with {{.Amount}}."
+  modern.chron.parent_care_shortfall:
+    text: "Tight household funds forced a shift in care for {{.Parent}} to {{.Mode}}."
+  modern.chron.self_elder_care_changed:
+    text: "Updated personal senior care plan to {{.Mode}}."
+  modern.chron.elder_autonomy_shift:
+    text: "Age-related health assessment updated daily mobility and care needs."
+  modern.chron.elder_reciprocal_care:
+    text: "{{.Child}} stepped in to support your senior years ({{.Mode}})."
+  modern.chron.pet_inherited:
+    text: "Inherited {{.Count}} companion animal(s) from {{.From}}."
+  modern.chron.pet_estate_rehomed:
+    text: "Arranged caring rehoming for {{.Count}} companion animal(s) of {{.From}}."
+  modern.story.child_secondary_track.title:
+    text: "Secondary Track Guidance for {{.Child}}"
+  modern.story.child_secondary_track.body:
+    text: "{{.Child}} is entering secondary school and looks to your advice on choosing a study track."
+  modern.story.child_secondary_track.choice_stem:
+    text: "Encourage STEM & Sciences"
+  modern.story.child_secondary_track.choice_humanities:
+    text: "Encourage Humanities & Arts"
+  modern.story.child_secondary_track.choice_trades:
+    text: "Encourage Practical Craft & Trades"
+  modern.story.child_secondary_track.choice_auto:
+    text: "Let your child follow their own inclinations"
+  modern.story.child_teen_crossroads.title:
+    text: "Teenage Crossroads for {{.Child}}"
+  modern.story.child_teen_crossroads.body:
+    text: "{{.Child}} is approaching adulthood and weighing university, apprenticeship, or immediate work."
+  modern.story.child_teen_crossroads.choice_uni_full:
+    text: "Advise university & pledge full tuition co-funding"
+  modern.story.child_teen_crossroads.choice_uni_partial:
+    text: "Advise university & pledge partial tuition support"
+  modern.story.child_teen_crossroads.choice_trade:
+    text: "Advise vocational trade apprenticeship"
+  modern.story.child_teen_crossroads.choice_work:
+    text: "Advise direct workforce entry"
+  modern.story.elder_reciprocal_care.title:
+    text: "Family Support Offer from {{.Child}}"
+  modern.story.elder_reciprocal_care.body:
+    text: "{{.Child}} noticed your growing care needs and offered to share support in your senior years."
+  modern.story.elder_reciprocal_care.choice_accept:
+    text: "Accept family care support gratefully"
+  modern.story.elder_reciprocal_care.choice_decline:
+    text: "Decline and preserve full independence"
+  modern.story.parent_school_science_fair.title:
+    text: "School Science Fair Eve"
+  modern.story.parent_school_science_fair.body:
+    text: "Your child's science fair exhibit needs final assembly before tomorrow morning's judging."
+  modern.story.parent_school_science_fair.choice_build:
+    text: "Stay up together troubleshooting the model"
+  modern.story.parent_school_science_fair.choice_kit:
+    text: "Buy upgraded materials for a crisp demonstration"
+  modern.story.parent_school_science_fair.choice_solo:
+    text: "Cheer them on while letting them finish independently"
+  modern.story.parent_music_recital_or_overtime.title:
+    text: "Evening Recital vs Work Deadline"
+  modern.story.parent_music_recital_or_overtime.body:
+    text: "Your child's school performance falls on the same evening as an urgent deliverable."
+  modern.story.parent_music_recital_or_overtime.choice_attend:
+    text: "Leave work on time and sit in the front row"
+  modern.story.parent_music_recital_or_overtime.choice_split:
+    text: "Catch the performance, then finish work late at night"
+  modern.story.parent_music_recital_or_overtime.choice_work:
+    text: "Stay at the office and apologize afterward"
+  modern.story.parent_teen_curfew_trust.title:
+    text: "Negotiating Teenage Curfew"
+  modern.story.parent_teen_curfew_trust.body:
+    text: "Your teenager asks for later weekend hours with friends after a strong semester."
+  modern.story.parent_teen_curfew_trust.choice_negotiate:
+    text: "Agree on a later curfew with text check-ins"
+  modern.story.parent_teen_curfew_trust.choice_strict:
+    text: "Keep the strict earlier curfew unchanged"
+  modern.story.parent_teen_curfew_trust.choice_trust:
+    text: "Grant the extra hour as a vote of confidence"
+  modern.story.parent_bullying_counsel.title:
+    text: "Rough Week at School"
+  modern.story.parent_bullying_counsel.body:
+    text: "Your child comes home unusually quiet after repeated teasing from classmates."
+  modern.story.parent_bullying_counsel.choice_school:
+    text: "Request a joint meeting with the teacher and principal"
+  modern.story.parent_bullying_counsel.choice_counselor:
+    text: "Arrange supportive sessions with a youth counselor"
+  modern.story.parent_bullying_counsel.choice_listen:
+    text: "Spend the evening listening and coaching resilience"
+  modern.story.parent_summer_camp_budget.title:
+    text: "Summer Break Enrichment Choice"
+  modern.story.parent_summer_camp_budget.body:
+    text: "Summer enrollment opens for specialty youth camps while household bills remain steady."
+  modern.story.parent_summer_camp_budget.choice_specialty:
+    text: "Fund a residential specialty camp"
+  modern.story.parent_summer_camp_budget.choice_local:
+    text: "Sign up for an affordable community day camp"
+  modern.story.parent_summer_camp_budget.choice_home:
+    text: "Organize DIY summer projects at home"
+  modern.story.parent_teen_first_job.title:
+    text: "Teenager's First Part-Time Job"
+  modern.story.parent_teen_first_job.body:
+    text: "Your teen landed weekend shifts at a neighborhood shop and asks how to manage their earnings."
+  modern.story.parent_teen_first_job.choice_budget:
+    text: "Teach a simple save-and-spend budget together"
+  modern.story.parent_teen_first_job.choice_limit:
+    text: "Cap weekly hours so school grades come first"
+  modern.story.parent_teen_first_job.choice_free:
+    text: "Let them learn from managing their own paycheck"
+  modern.story.parent_college_tour_debt.title:
+    text: "Planning for Higher Education"
+  modern.story.parent_college_tour_debt.body:
+    text: "University brochures cover the kitchen table alongside candid questions about tuition and loans."
+  modern.story.parent_college_tour_debt.choice_tour:
+    text: "Take a weekend campus tour together"
+  modern.story.parent_college_tour_debt.choice_aid:
+    text: "Sit down to compare scholarships and financial aid"
+  modern.story.parent_college_tour_debt.choice_local:
+    text: "Explore affordable commuter and vocational options"
+  modern.story.parent_sibling_rivalry.title:
+    text: "Household Peacekeeping"
+  modern.story.parent_sibling_rivalry.body:
+    text: "A noisy disagreement over shared space turns into a calm family talk about fairness."
+  modern.story.parent_sibling_rivalry.choice_mediate:
+    text: "Mediate calmly and set fair household rules"
+  modern.story.elder_driving_keys_talk.title:
+    text: "The Conversation About Driving"
+  modern.story.elder_driving_keys_talk.body:
+    text: "After a minor fender scrape, the family worries about your aging parent driving at night."
+  modern.story.elder_driving_keys_talk.choice_transit:
+    text: "Set up a prepaid ride and transit account for them"
+  modern.story.elder_driving_keys_talk.choice_talk:
+    text: "Hold a compassionate talk about daytime-only routes"
+  modern.story.elder_driving_keys_talk.choice_defer:
+    text: "Hold off for now to avoid bruising their pride"
+  modern.story.elder_memory_clinic_visit.title:
+    text: "Senior Wellness & Memory Checkup"
+  modern.story.elder_memory_clinic_visit.body:
+    text: "Your physician recommends a baseline geriatric mobility and memory assessment."
+  modern.story.elder_memory_clinic_visit.choice_workup:
+    text: "Complete a comprehensive specialist evaluation"
+  modern.story.elder_memory_clinic_visit.choice_public:
+    text: "Attend the standard community clinic screening"
+  modern.story.elder_memory_clinic_visit.choice_routine:
+    text: "Rely on structured daily routines and notes"
+  modern.story.elder_downsize_family_home.title:
+    text: "Adapting Home for Later Years"
+  modern.story.elder_downsize_family_home.body:
+    text: "Stairs and upkeep feel heavier this season, prompting thoughts about simplifying your living space."
+  modern.story.elder_downsize_family_home.choice_adapt:
+    text: "Invest in step-free home safety modifications"
+  modern.story.elder_downsize_family_home.choice_keepsakes:
+    text: "Spend a weekend gifting keepsakes with family"
+  modern.story.elder_downsize_family_home.choice_stay:
+    text: "Keep the home unchanged for another year"
+  modern.story.elder_grandchild_mentorship.title:
+    text: "Passing Down Family Stories"
+  modern.story.elder_grandchild_mentorship.body:
+    text: "A quiet afternoon with the younger generation opens the door to sharing lessons from decades past."
+  modern.story.elder_grandchild_mentorship.choice_stories:
+    text: "Share stories, craft tips, and family history"

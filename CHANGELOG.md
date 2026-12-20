@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-20
+
+### Added
+- **Active Parenting (`0–17`) & Organic Adult-Child Divergence (`internal/domain/modern/parenting_v130.go`, `internal/sim/commands_parenting_elder_v130.go`, `internal/tui/parenting_modal.go`)**: Replaced the minor-child relationship skip with active `ParentInvolvement` EMA and bond progression, added 7 developmental focuses (`CmdSetChildFocus`), 6 extracurricular clubs (`CmdToggleChildExtra`, SFC-conserved monthly fees), 4 active mentoring modes (`CmdMentorChild`, probing child `LatentAptitudes`), Age 12 Secondary Track & Age 16–17 Teenage Crossroads interrupts (`CmdResolveChildMilestone`) with Age 18 major-matched admission & co-funding, adult-child career divergence (`SelectAdultChildCareer`) with real promoted `CareerDefID` titles, and the `ParentingModal` hub supporting all minor children.
+- **Per-Parent Elder Care, Senior Autonomy (`65+`) & Pet Custody (`internal/domain/modern/elder_care_v130.go`, `internal/tui/elder_care_modal.go`, `internal/sim/commands_social.go`)**: Added progressive `ElderAutonomyState` (`MobilityTier`/`CognitiveTier` annual assessment), per-parent `ParentCarePlans` with `in_home_aide` tier, caregiver-to-parent `ActiveCareQuality` mortality/wear protection, Age `65+` protagonist `SelfElderCareMode` + physio rehab (`CmdSetSelfElderCare`), reciprocal adult-child care offers (`CmdRespondReciprocalCare`), `ElderCareModal`, and `PetCustodyPolicy` (`transfer_to_heir`/`rehome_shelter`/`keep_with_retiree`) on `CmdPassToHeir` & `EndScreen`.
+- **Literary Memoir v2 & Multi-Generational Dynasty Saga (`internal/chronicle/dynasty.go`, `internal/tui/memoir.go`, `packs/modern-2026/locale/chronicle_{en,ru}.yaml`)**: Added `BuildDynastySaga` with synthesized `"Before the Mantle"` pre-history chapters for Gen 2+ heirs, real `JournalHistory`-derived chapter `Highlights`, trait/wealth/strain-conditioned literary prose variants, 18 missing Tier-1 base templates + 4 new aggregator groups (`crisis`, `legal`, `parenting`, `elder`), and interactive Voice (`[V]` 1p/2p/3p), Scope (`[G]` This Life / Dynasty Saga), and Format (`[F]` MD/HTML/JSON) controls in `MemoirReaderModal`.
+- **12 Bilingual Parenting & Elder-Care Storylets & Playthrough Scenario 16 (`packs/modern-2026/storylets.yaml`, `cmd/playthrough/scenarios_v130.go`)**: Added 8 active parenting storylets (`RequireMinorChild`, `MinChildAge`, `MaxChildAge`) and 4 elder-care/aging storylets (`MinElderCareNeed`), validated end-to-end by Playthrough Scenario 16.
+
+### Changed
+- **Simulation Version**: Bumped `SimVersion` to `"1.3.0"`.
+
 ## [1.2.0] - 2026-12-20
 
 ### Added

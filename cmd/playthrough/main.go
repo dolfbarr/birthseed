@@ -90,6 +90,7 @@ func RunAllScenarios() []ScenarioReport {
 		runMedicalAndSurgicalPipeline(),
 		runLegalAndJudicialPipeline(),
 		runLatentAptitudesAndCampusDeck(),
+		runActiveFamilyElderAndDynastySaga(),
 	}
 }
 

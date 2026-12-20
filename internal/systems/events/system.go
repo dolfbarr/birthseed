@@ -86,6 +86,9 @@ type storyletEvalCtx struct {
 	hasLivingParents         bool
 	maxParentAge             int
 	hasChildren              bool
+	hasMinorChild            bool
+	childAges                []int
+	elderCareNeed            string
 	ownsRentalProperty       bool
 	sectorID                 string
 	publications             int
@@ -386,10 +389,17 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		}
 	}
 	hasChildren := false
+	hasMinorChild := false
+	var childAges []int
 	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelChild) {
 		if cEnt := ws.Entities.Get(edge.OtherEnd(actor.ID)); cEnt != nil && cEnt.Alive {
 			hasChildren = true
-			break
+			if cpc, okC, _ := kernel.GetComponent[modern.PersonComponent](cEnt, ctx.Components, modern.CompPerson); okC {
+				childAges = append(childAges, cpc.AgeYears)
+				if cpc.AgeYears < 18 {
+					hasMinorChild = true
+				}
+			}
 		}
 	}
 	enrolledSchool := pc.AgeYears >= 6 && pc.AgeYears < 18 &&
@@ -417,11 +427,13 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 	var badCo, petCount int
 	var truancy float64
 	var acquiredMobilityImpaired bool
+	elderCareNeed := modern.CareNeedNone
 	if hc, hasHC, _ := kernel.GetComponent[modern.HealthComponent](actor, ctx.Components, modern.CompHealth); hasHC {
 		badCo = hc.YouthConduct.BadCompanyLevel
 		truancy = hc.YouthConduct.TruancyScore
 		petCount = len(hc.Pets)
 		acquiredMobilityImpaired = hc.AcquiredMobilityImpaired
+		elderCareNeed = modern.CareNeedTier(hc.ElderAutonomy)
 	}
 	activeHobbyCount := 0
 	activeHobbies := make(map[string]float64)
@@ -499,6 +511,9 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		hasLivingParents:         hasLivingParents,
 		maxParentAge:             maxParentAge,
 		hasChildren:              hasChildren,
+		hasMinorChild:            hasMinorChild,
+		childAges:                childAges,
+		elderCareNeed:            elderCareNeed,
 		ownsRentalProperty:       ownsRentalProperty,
 		sectorID:                 sectorID,
 		publications:             pc.PublicationsCount,
@@ -718,6 +733,28 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 		return false
 	}
 	if st.RequireHasChildren && !c.hasChildren {
+		return false
+	}
+	if st.RequireMinorChild && !c.hasMinorChild {
+		return false
+	}
+	if st.MinChildAge > 0 || st.MaxChildAge > 0 {
+		matchedChildAge := false
+		for _, ca := range c.childAges {
+			if st.MinChildAge > 0 && ca < st.MinChildAge {
+				continue
+			}
+			if st.MaxChildAge > 0 && ca > st.MaxChildAge {
+				continue
+			}
+			matchedChildAge = true
+			break
+		}
+		if !matchedChildAge {
+			return false
+		}
+	}
+	if st.MinElderCareNeed != "" && modern.CareNeedRank(c.elderCareNeed) < modern.CareNeedRank(st.MinElderCareNeed) {
 		return false
 	}
 	if st.RequireOwnsRentalProperty && !c.ownsRentalProperty {

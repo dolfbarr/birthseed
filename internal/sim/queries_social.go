@@ -477,7 +477,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 }
 
 func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, actorPC modern.PersonComponent, row SocialContactRow) []ContactActionHint {
-	if actorPC.AgeYears < 18 || row.AgeYears < 18 {
+	if actorPC.AgeYears < 18 {
 		return nil
 	}
 	var hints []ContactActionHint
@@ -493,6 +493,28 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 			DurationMonths: prev.DurationMonths,
 			Payload:        raw,
 		})
+	}
+	if row.AgeYears < 18 {
+		if rel.Kind == kernel.RelChild {
+			nextPlan := modern.ChildSchoolTutored
+			switch row.ChildSchoolPlan {
+			case modern.ChildSchoolTutored:
+				nextPlan = modern.ChildSchoolPrivate
+			case modern.ChildSchoolPrivate:
+				nextPlan = modern.ChildSchoolPublic
+			}
+			addHint("child_school", CmdSetChildSchool, e.RenderTextRef(lang, kernel.NewTextRef("modern.child_school."+nextPlan, nil)), SetChildSchoolPayload{ChildID: row.PersonID, Plan: nextPlan})
+			addHint("mentor_child", CmdMentorChild, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.mentor_child", nil)), MentorChildPayload{ChildID: row.PersonID, Kind: modern.ParentMentorHomework})
+			addHint("child_focus", CmdSetChildFocus, e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.set_child_focus", nil)), SetChildFocusPayload{ChildID: row.PersonID, Focus: modern.ChildFocusAcademics})
+		}
+		return hints
+	}
+	if rel.Kind == kernel.RelParent {
+		nextMode := modern.ParentCareInHomeAide
+		if modern.GetParentCareMode(actorPC, row.PersonID) == modern.ParentCareInHomeAide {
+			nextMode = modern.ParentCareFacility
+		}
+		addHint("parent_care", CmdSetParentCare, e.RenderTextRef(lang, kernel.NewTextRef("modern.parent_care."+nextMode, nil)), SetParentCarePayload{ParentID: row.PersonID, Mode: nextMode})
 	}
 
 	switch rel.Kind {

@@ -75,6 +75,72 @@ type ActorProfile struct {
 	NameAtTick     func(kernel.Tick) (fullName, firstName string)
 }
 
+// MemoirScope selects between single-character biography and full multi-generational Dynasty Saga.
+type MemoirScope string
+
+const (
+	ScopeCurrentLife MemoirScope = "current_life"
+	ScopeDynastySaga MemoirScope = "dynasty_saga"
+)
+
+// ParseMemoirScope parses a scope string, defaulting to ScopeCurrentLife.
+func ParseMemoirScope(raw string) MemoirScope {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "dynasty", "dynasty_saga", "saga":
+		return ScopeDynastySaga
+	default:
+		return ScopeCurrentLife
+	}
+}
+
+// JournalSnapshot is a lightweight domain-decoupled snapshot of character vitals for chapter highlights.
+type JournalSnapshot struct {
+	Tick      kernel.Tick
+	AgeYears  int
+	Health    float64
+	Stress    float64
+	Education float64
+	CashUSD   kernel.Amount
+}
+
+// NarrativeContext captures deterministic traits, wealth tier, and strain band at a beat's tick
+// to select conditioned literary prose variants.
+type NarrativeContext struct {
+	Traits     []string
+	WealthTier string // "distressed" | "modest" | "affluent" | "ultra"
+	StrainBand string // "calm" | "strained" | "burnout"
+}
+
+// HeirPreHistoryProfile carries pre-succession upbringing and milestone context for Generation 2+ heirs.
+type HeirPreHistoryProfile struct {
+	BirthYear      int
+	SuccessionAge  int
+	BirthCity      string
+	SchoolPlan     string
+	SecondaryTrack string
+	DevFocus       string
+	EarnedDegrees  []string
+	InitialRole    string
+	SpouseName     string
+	ChildrenNames  []string
+	ParentMentions []kernel.ChronicleEntry
+}
+
+// DynastyMemberInput holds one generation's data for multi-generational Dynasty Saga synthesis.
+type DynastyMemberInput struct {
+	Generation     int
+	Actor          ActorProfile
+	Entries        []kernel.ChronicleEntry
+	Journal        []JournalSnapshot
+	PreSuccession  *HeirPreHistoryProfile
+	InheritedFrom  string
+	SuccessionTick kernel.Tick
+	NarrativeCtx   func(tick kernel.Tick) NarrativeContext
+	PeakRole       string
+	FinalNWText    string
+	DeathAge       int
+}
+
 // BuildInput holds all immutable inputs required to deterministically synthesize a LifeBook.
 type BuildInput struct {
 	Seed           uint64
@@ -83,7 +149,10 @@ type BuildInput struct {
 	Clock          kernel.Clock
 	Actor          ActorProfile
 	Entries        []kernel.ChronicleEntry
+	Journal        []JournalSnapshot
 	Catalog        *i18n.Catalog
+	NarrativeCtx   func(tick kernel.Tick) NarrativeContext
+	FormatAmount   func(amt kernel.Amount) string
 	ResolveParams  func(ref kernel.TextRef, atTick kernel.Tick) map[string]i18n.Param
 	RenderFallback func(ref kernel.TextRef, atTick kernel.Tick) string
 }
@@ -106,35 +175,40 @@ type Paragraph struct {
 
 // Chapter groups temporally and thematically related narrative paragraphs.
 type Chapter struct {
-	Number     int              `json:"number"`
-	Title      string           `json:"title"`
-	Archetype  ChapterArchetype `json:"archetype"`
-	StartTick  kernel.Tick      `json:"start_tick"`
-	EndTick    kernel.Tick      `json:"end_tick"`
-	StartYear  int              `json:"start_year"`
-	EndYear    int              `json:"end_year"`
-	StartAge   int              `json:"start_age"`
-	EndAge     int              `json:"end_age"`
-	City       string           `json:"city,omitempty"`
-	Paragraphs []Paragraph      `json:"paragraphs,omitempty"`
-	Highlights []StatDelta      `json:"highlights,omitempty"`
+	Number       int              `json:"number"`
+	Title        string           `json:"title"`
+	Archetype    ChapterArchetype `json:"archetype"`
+	StartTick    kernel.Tick      `json:"start_tick"`
+	EndTick      kernel.Tick      `json:"end_tick"`
+	StartYear    int              `json:"start_year"`
+	EndYear      int              `json:"end_year"`
+	StartAge     int              `json:"start_age"`
+	EndAge       int              `json:"end_age"`
+	City         string           `json:"city,omitempty"`
+	Generation   int              `json:"generation,omitempty"`
+	ActorName    string           `json:"actor_name,omitempty"`
+	IsPreHistory bool             `json:"is_pre_history,omitempty"`
+	Paragraphs   []Paragraph      `json:"paragraphs,omitempty"`
+	Highlights   []StatDelta      `json:"highlights,omitempty"`
 }
 
 // LifeBook is the complete chaptered literary biography ready for display and export.
 type LifeBook struct {
-	Title       string    `json:"title"`
-	Subtitle    string    `json:"subtitle"`
-	AuthorName  string    `json:"author_name"`
-	Lang        string    `json:"lang"`
-	Voice       VoiceMode `json:"voice"`
-	StartYear   int       `json:"start_year"`
-	EndYear     int       `json:"end_year"`
-	FinalAge    int       `json:"final_age"`
-	Alive       bool      `json:"alive"`
-	Retired     bool      `json:"retired"`
-	Chapters    []Chapter `json:"chapters,omitempty"`
-	Epilogue    string    `json:"epilogue,omitempty"`
-	TotalEvents int       `json:"total_events"`
+	Title       string      `json:"title"`
+	Subtitle    string      `json:"subtitle"`
+	AuthorName  string      `json:"author_name"`
+	Lang        string      `json:"lang"`
+	Voice       VoiceMode   `json:"voice"`
+	Scope       MemoirScope `json:"scope,omitempty"`
+	Generations int         `json:"generations,omitempty"`
+	StartYear   int         `json:"start_year"`
+	EndYear     int         `json:"end_year"`
+	FinalAge    int         `json:"final_age"`
+	Alive       bool        `json:"alive"`
+	Retired     bool        `json:"retired"`
+	Chapters    []Chapter   `json:"chapters,omitempty"`
+	Epilogue    string      `json:"epilogue,omitempty"`
+	TotalEvents int         `json:"total_events"`
 }
 
 func ticksPerYear(c kernel.Clock) int64 {

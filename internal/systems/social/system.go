@@ -218,6 +218,37 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 			}
 			if kind == kernel.RelChild {
 				if childPC, hasCPC, _ := kernel.GetComponent[modern.PersonComponent](other, ctx.Components, modern.CompPerson); hasCPC && childPC.AgeYears < 18 {
+					dev := modern.EnsureChildDev(&childPC)
+					invDelta := 0.3
+					if hasAPC {
+						switch {
+						case actorPC.LegalStatus == modern.LegalStatusIncarcerated || (actorPC.ResidenceCityID != childPC.ResidenceCityID && ws.Clock.Tick > dev.LastMentoredTick+6):
+							invDelta = -1.0
+						case actorPC.ChildCareTier == modern.ChildCareFamily || actorPC.BandwidthCap-actorPC.BandwidthUsed >= 15:
+							invDelta = 1.2
+						case actorPC.ChildCareTier == modern.ChildCareNanny:
+							invDelta = 0.6
+						}
+					}
+					invDelta += 0.6 * float64(len(dev.Extracurriculars))
+					dev.ParentInvolvement = kernel.Clamp(dev.ParentInvolvement+invDelta*0.18, 0, 100)
+					if dev.ParentInvolvement >= 60 {
+						rel.Strength = kernel.Clamp(rel.Strength+0.35-audFamilyDecay, 25, 100)
+					} else if dev.ParentInvolvement < 30 && childPC.AgeYears >= 6 {
+						floor := 25.0
+						if hasAPC && actorPC.LegalStatus == modern.LegalStatusIncarcerated {
+							floor = 5.0
+						}
+						rel.Strength = kernel.Clamp(rel.Strength-0.45-audFamilyDecay, floor, 100)
+					} else if audFamilyDecay > 0 {
+						rel.Strength = kernel.Clamp(rel.Strength-audFamilyDecay, 25, 100)
+					}
+					for _, rev := range ws.Graph.FindBetween(other.ID, actor.ID, kernel.RelParent) {
+						if rRel := ws.Graph.Get(rev); rRel != nil {
+							rRel.Strength = rel.Strength
+						}
+					}
+					_ = kernel.SetComponent(other, ctx.Components, modern.CompPerson, childPC)
 					continue
 				}
 			}
@@ -347,7 +378,64 @@ func (s *System) runSimpleActorPolicy(ctx *kernel.TickContext, ent *kernel.Entit
 	// 2. Employment search if unemployed (skipping retirees and extreme_poverty homemakers).
 	car, _, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
 	if car.EmployerID == 0 && !pc.Retired && pc.FamilyWealthClass != modern.FamilyClassExtremePoverty {
-		if seed, ok := firstFirmByCity[pc.ResidenceCityID]; ok {
+		isActiveChild := ws.ActiveActorID != 0 && ent.ID != ws.ActiveActorID && len(ws.Graph.FindBetween(ws.ActiveActorID, ent.ID, kernel.RelChild)) > 0
+		if isActiveChild {
+			choice := modern.SelectAdultChildCareer(pc, ent.BaseStats[statEducation], ws.Seed, ent.ID, ws.Clock.Tick)
+			firmID := kernel.EntityID(0)
+			sectorID := choice.SectorID
+			for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+				fEnt := ws.Entities.Get(fid)
+				if fEnt == nil || !fEnt.Alive {
+					continue
+				}
+				fc, okF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm)
+				if okF && fc.CityID == pc.ResidenceCityID && fc.SectorID == choice.SectorID {
+					firmID = fid
+					break
+				}
+			}
+			if firmID == 0 {
+				if seed, ok := firstFirmByCity[pc.ResidenceCityID]; ok {
+					firmID = seed.id
+					if sectorID == "" {
+						sectorID = seed.sectorID
+					}
+				}
+			}
+			if firmID != 0 {
+				salMult := choice.WageMult
+				if salMult <= 0 {
+					salMult = 0.95
+				}
+				if ambitious {
+					salMult *= 1.12
+				}
+				scaledMedWage := modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+				sal := kernel.Amount(math.Round(float64(scaledMedWage) * salMult))
+				if sal < 100 {
+					sal = 100
+				}
+				ws.Graph.Add(kernel.Relation{From: ent.ID, To: firmID, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
+				car = modern.CareerComponent{
+					EmployerID:        firmID,
+					EmployerCityID:    pc.ResidenceCityID,
+					EmployerCountryID: pc.ResidenceCountryID,
+					CareerDefID:       choice.CareerDefID,
+					SectorID:          sectorID,
+					TrackID:           choice.TrackID,
+					Rung:              choice.Rung,
+					RemoteTier:        modern.RemoteOnsite,
+					Currency:          cc.Currency,
+					MonthlySalary:     sal,
+					BandwidthCost:     44,
+					Performance:       62,
+					LastCOLACPIIndex:  cc.CPIIndex,
+				}
+				if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, car); err != nil {
+					return err
+				}
+			}
+		} else if seed, ok := firstFirmByCity[pc.ResidenceCityID]; ok {
 			salMult := 0.95
 			if ambitious {
 				salMult = 1.25

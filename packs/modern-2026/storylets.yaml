@@ -5612,3 +5612,310 @@ storylets:
         education_delta: 1.5
         stress_delta: -1
         discover_aptitude_axis: "kinesthetic"
+  # --- v1.3.0 Active Parenting & Elder Care Storylet Deck (12 bilingual storylets) ---
+  - id: "parent_school_science_fair"
+    title_key: "modern.story.parent_school_science_fair.title"
+    body_key: "modern.story.parent_school_science_fair.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 22
+    require_minor_child: true
+    min_child_age: 6
+    max_child_age: 14
+    weight: 0.08
+    choices:
+      - id: "build_together"
+        label_key: "modern.story.parent_school_science_fair.choice_build"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 2
+        rel_strength_delta: 5
+      - id: "fund_lab_kit"
+        label_key: "modern.story.parent_school_science_fair.choice_kit"
+        cost_usd: 18000
+        cash_delta_usd: -18000
+        stress_delta: -1
+        rel_strength_delta: 4
+      - id: "encourage_independence"
+        label_key: "modern.story.parent_school_science_fair.choice_solo"
+        cost_usd: 0
+        stress_delta: -2
+        rel_strength_delta: 2
+  - id: "parent_music_recital_or_overtime"
+    title_key: "modern.story.parent_music_recital_or_overtime.title"
+    body_key: "modern.story.parent_music_recital_or_overtime.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 22
+    require_minor_child: true
+    min_child_age: 6
+    max_child_age: 15
+    weight: 0.08
+    choices:
+      - id: "front_row_seat"
+        label_key: "modern.story.parent_music_recital_or_overtime.choice_attend"
+        cost_usd: 0
+        stress_delta: -3
+        rel_strength_delta: 6
+      - id: "split_evening"
+        label_key: "modern.story.parent_music_recital_or_overtime.choice_split"
+        cost_usd: 0
+        stress_delta: 3
+        rel_strength_delta: 3
+        reputation_delta: 1
+      - id: "finish_deadline"
+        label_key: "modern.story.parent_music_recital_or_overtime.choice_work"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 3
+        rel_strength_delta: -4
+  - id: "parent_teen_curfew_trust"
+    title_key: "modern.story.parent_teen_curfew_trust.title"
+    body_key: "modern.story.parent_teen_curfew_trust.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 28
+    require_minor_child: true
+    min_child_age: 13
+    max_child_age: 17
+    weight: 0.08
+    choices:
+      - id: "negotiate_checkins"
+        label_key: "modern.story.parent_teen_curfew_trust.choice_negotiate"
+        cost_usd: 0
+        stress_delta: -1
+        rel_strength_delta: 5
+      - id: "enforce_strict_curfew"
+        label_key: "modern.story.parent_teen_curfew_trust.choice_strict"
+        cost_usd: 0
+        stress_delta: 3
+        rel_strength_delta: -3
+      - id: "grant_extra_hour"
+        label_key: "modern.story.parent_teen_curfew_trust.choice_trust"
+        cost_usd: 0
+        stress_delta: 1
+        rel_strength_delta: 4
+  - id: "parent_bullying_counsel"
+    title_key: "modern.story.parent_bullying_counsel.title"
+    body_key: "modern.story.parent_bullying_counsel.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 24
+    require_minor_child: true
+    min_child_age: 7
+    max_child_age: 16
+    weight: 0.08
+    choices:
+      - id: "meet_principal"
+        label_key: "modern.story.parent_bullying_counsel.choice_school"
+        cost_usd: 0
+        stress_delta: 3
+        rel_strength_delta: 6
+      - id: "book_counselor"
+        label_key: "modern.story.parent_bullying_counsel.choice_counselor"
+        cost_usd: 25000
+        cash_delta_usd: -25000
+        stress_delta: -2
+        rel_strength_delta: 7
+      - id: "listen_at_home"
+        label_key: "modern.story.parent_bullying_counsel.choice_listen"
+        cost_usd: 0
+        stress_delta: 1
+        rel_strength_delta: 4
+  - id: "parent_summer_camp_budget"
+    title_key: "modern.story.parent_summer_camp_budget.title"
+    body_key: "modern.story.parent_summer_camp_budget.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 24
+    require_minor_child: true
+    min_child_age: 6
+    max_child_age: 15
+    weight: 0.08
+    choices:
+      - id: "family_home_projects"
+        label_key: "modern.story.parent_summer_camp_budget.choice_home"
+        cost_usd: 0
+        stress_delta: 1
+        rel_strength_delta: 4
+      - id: "sponsor_specialty_camp"
+        label_key: "modern.story.parent_summer_camp_budget.choice_specialty"
+        cost_usd: 45000
+        cash_delta_usd: -45000
+        stress_delta: -2
+        rel_strength_delta: 5
+      - id: "community_day_camp"
+        label_key: "modern.story.parent_summer_camp_budget.choice_local"
+        cost_usd: 12000
+        cash_delta_usd: -12000
+        rel_strength_delta: 3
+  - id: "parent_teen_first_job"
+    title_key: "modern.story.parent_teen_first_job.title"
+    body_key: "modern.story.parent_teen_first_job.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 30
+    require_minor_child: true
+    min_child_age: 15
+    max_child_age: 17
+    weight: 0.08
+    choices:
+      - id: "coach_budget_plan"
+        label_key: "modern.story.parent_teen_first_job.choice_budget"
+        cost_usd: 0
+        stress_delta: -2
+        rel_strength_delta: 5
+      - id: "limit_weekday_hours"
+        label_key: "modern.story.parent_teen_first_job.choice_limit"
+        cost_usd: 0
+        stress_delta: 1
+        rel_strength_delta: 2
+      - id: "encourage_full_independence"
+        label_key: "modern.story.parent_teen_first_job.choice_free"
+        cost_usd: 0
+        stress_delta: -1
+        rel_strength_delta: 3
+  - id: "parent_college_tour_debt"
+    title_key: "modern.story.parent_college_tour_debt.title"
+    body_key: "modern.story.parent_college_tour_debt.body"
+    category: "education"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 30
+    require_minor_child: true
+    min_child_age: 15
+    max_child_age: 17
+    weight: 0.08
+    choices:
+      - id: "compare_aid_packages"
+        label_key: "modern.story.parent_college_tour_debt.choice_aid"
+        cost_usd: 0
+        rel_strength_delta: 4
+        stress_delta: 1
+      - id: "plan_campus_visits"
+        label_key: "modern.story.parent_college_tour_debt.choice_tour"
+        cost_usd: 30000
+        cash_delta_usd: -30000
+        rel_strength_delta: 5
+        stress_delta: -1
+      - id: "discuss_local_paths"
+        label_key: "modern.story.parent_college_tour_debt.choice_local"
+        cost_usd: 0
+        rel_strength_delta: 2
+        stress_delta: -1
+  - id: "parent_sibling_rivalry"
+    title_key: "modern.story.parent_sibling_rivalry.title"
+    body_key: "modern.story.parent_sibling_rivalry.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 24
+    require_minor_child: true
+    min_child_age: 4
+    max_child_age: 16
+    weight: 0.16
+    choices:
+      - id: "mediate_fairly"
+        label_key: "modern.story.parent_sibling_rivalry.choice_mediate"
+        rel_strength_delta: 3
+        stress_delta: -1
+  - id: "elder_driving_keys_talk"
+    title_key: "modern.story.elder_driving_keys_talk.title"
+    body_key: "modern.story.elder_driving_keys_talk.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 35
+    allow_retired: true
+    require_living_parents: true
+    min_parent_age: 74
+    weight: 0.08
+    choices:
+      - id: "gentle_family_plan"
+        label_key: "modern.story.elder_driving_keys_talk.choice_talk"
+        cost_usd: 0
+        rel_strength_delta: 2
+        stress_delta: 2
+      - id: "arrange_transit_stipend"
+        label_key: "modern.story.elder_driving_keys_talk.choice_transit"
+        cost_usd: 22000
+        cash_delta_usd: -22000
+        rel_strength_delta: 4
+        stress_delta: -2
+      - id: "defer_discussion"
+        label_key: "modern.story.elder_driving_keys_talk.choice_defer"
+        cost_usd: 0
+        stress_delta: 3
+  - id: "elder_memory_clinic_visit"
+    title_key: "modern.story.elder_memory_clinic_visit.title"
+    body_key: "modern.story.elder_memory_clinic_visit.body"
+    category: "life"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 65
+    allow_retired: true
+    min_elder_care_need: "light_support"
+    weight: 0.08
+    choices:
+      - id: "community_clinic_check"
+        label_key: "modern.story.elder_memory_clinic_visit.choice_public"
+        cost_usd: 0
+        health_delta: 1.5
+        stress_delta: -1
+      - id: "comprehensive_workup"
+        label_key: "modern.story.elder_memory_clinic_visit.choice_workup"
+        cost_usd: 35000
+        cash_delta_usd: -35000
+        health_delta: 3
+        stress_delta: -3
+      - id: "keep_daily_routines"
+        label_key: "modern.story.elder_memory_clinic_visit.choice_routine"
+        cost_usd: 0
+        stress_delta: 1
+  - id: "elder_downsize_family_home"
+    title_key: "modern.story.elder_downsize_family_home.title"
+    body_key: "modern.story.elder_downsize_family_home.body"
+    category: "life"
+    critical: true
+    cooldown_ticks: 60
+    min_age: 68
+    allow_retired: true
+    weight: 0.08
+    choices:
+      - id: "sort_family_keepsakes"
+        label_key: "modern.story.elder_downsize_family_home.choice_keepsakes"
+        cost_usd: 0
+        rel_strength_delta: 4
+        stress_delta: -2
+      - id: "single_level_adapt"
+        label_key: "modern.story.elder_downsize_family_home.choice_adapt"
+        cost_usd: 40000
+        cash_delta_usd: -40000
+        health_delta: 2
+        stress_delta: -3
+      - id: "stay_as_is"
+        label_key: "modern.story.elder_downsize_family_home.choice_stay"
+        cost_usd: 0
+        stress_delta: 1
+  - id: "elder_grandchild_mentorship"
+    title_key: "modern.story.elder_grandchild_mentorship.title"
+    body_key: "modern.story.elder_grandchild_mentorship.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 62
+    allow_retired: true
+    require_has_children: true
+    weight: 0.18
+    choices:
+      - id: "share_stories"
+        label_key: "modern.story.elder_grandchild_mentorship.choice_stories"
+        stress_delta: -3
+        rel_strength_delta: 4
+        reputation_delta: 1

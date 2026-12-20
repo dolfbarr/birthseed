@@ -53,8 +53,8 @@ func TestV0211MilestonesWeddingsCaregivingTourismAndPets(t *testing.T) {
 	}
 
 	// 3. Parent caregiving BW, cost & stress deltas.
-	if modes := modern.AllParentCareModes(); len(modes) != 4 {
-		t.Fatalf("expected 4 parent care modes, got %d", len(modes))
+	if modes := modern.AllParentCareModes(); len(modes) != 5 {
+		t.Fatalf("expected 5 parent care modes, got %d", len(modes))
 	}
 	if modern.NormalizeParentCareMode("assisted_facility") != modern.ParentCareFacility ||
 		modern.NormalizeParentCareMode("family_hands_on") != modern.ParentCareHandsOn ||

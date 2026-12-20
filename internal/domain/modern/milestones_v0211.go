@@ -115,7 +115,7 @@ const (
 
 // AllParentCareModes returns selectable caregiving modes for living elderly parents.
 func AllParentCareModes() []string {
-	return []string{ParentCareNone, ParentCareHandsOn, ParentCareFacility, ParentCareSiblingSplit}
+	return []string{ParentCareNone, ParentCareHandsOn, ParentCareSiblingSplit, ParentCareInHomeAide, ParentCareFacility}
 }
 
 // NormalizeParentCareMode canonicalizes a parent caregiving mode string.
@@ -127,6 +127,8 @@ func NormalizeParentCareMode(raw string) string {
 		return ParentCareFacility
 	case ParentCareSiblingSplit:
 		return ParentCareSiblingSplit
+	case ParentCareInHomeAide:
+		return ParentCareInHomeAide
 	default:
 		return ParentCareNone
 	}
@@ -139,6 +141,8 @@ func ParentCareBandwidth(mode string) int {
 		return 8
 	case ParentCareFacility:
 		return 2
+	case ParentCareInHomeAide:
+		return 3
 	case ParentCareSiblingSplit:
 		return 4
 	default:
@@ -156,6 +160,8 @@ func ParentCareMonthlyCostLocal(mode string, scaledMedianWage kernel.Amount) ker
 	switch NormalizeParentCareMode(mode) {
 	case ParentCareFacility:
 		pct = 38
+	case ParentCareInHomeAide:
+		pct = 26
 	case ParentCareSiblingSplit:
 		pct = 18
 	default:
@@ -175,6 +181,8 @@ func ParentCareStressDelta(mode string) float64 {
 		return 1.5
 	case ParentCareFacility:
 		return -1.5
+	case ParentCareInHomeAide:
+		return -0.8
 	case ParentCareSiblingSplit:
 		return -0.5
 	default:

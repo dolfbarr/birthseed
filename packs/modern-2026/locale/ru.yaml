@@ -8075,3 +8075,259 @@ strings:
     text: "Прикладное занятие позволяет проверить точность движений и координацию под присмотром преподавателя."
   modern.story.campus_clinic_shadowing_day.choice_observe:
     text: "Пройти практическую станцию навыков"
+  modern.parent_care.in_home_aide:
+    text: "Сиделка на дому"
+  modern.elder_care.independent:
+    text: "Самостоятельное проживание"
+  modern.elder_care.in_home_aide:
+    text: "Помощник / сиделка на дому"
+  modern.elder_care.assisted_living:
+    text: "Пансионат с уходом"
+  modern.elder_care.family_co_residence:
+    text: "Совместное проживание с семьёй"
+  modern.elder_autonomy.none:
+    text: "Самостоятелен"
+  modern.elder_autonomy.light_support:
+    text: "Лёгкая поддержка"
+  modern.elder_autonomy.daily_assistance:
+    text: "Ежедневная помощь"
+  modern.elder_autonomy.full_time_care:
+    text: "Круглосуточный уход"
+  modern.child_focus.balanced:
+    text: "Гармоничное развитие"
+  modern.child_focus.academics:
+    text: "Академический уклон"
+  modern.child_focus.stem_craft:
+    text: "STEM и инженерия"
+  modern.child_focus.arts_culture:
+    text: "Искусство и культура"
+  modern.child_focus.athletics:
+    text: "Спорт и атлетика"
+  modern.child_focus.social_leadership:
+    text: "Общество и лидерство"
+  modern.child_focus.practical_trade:
+    text: "Ремесло и практика"
+  modern.child_extra.robotics_coding:
+    text: "Кружок робототехники и кода"
+  modern.child_extra.music_arts:
+    text: "Музыкальная и художественная студия"
+  modern.child_extra.youth_sports:
+    text: "Юношеская спортсекция"
+  modern.child_extra.debate_mun:
+    text: "Клуб дебатов и модель ООН"
+  modern.child_extra.community_scout:
+    text: "Волонтёрство и скауты"
+  modern.child_extra.language_club:
+    text: "Клуб иностранных языков"
+  modern.child_mentor.homework_tutor:
+    text: "Помощь с учёбой и уроками"
+  modern.child_mentor.shared_hobby:
+    text: "Общее хобби и мастерская"
+  modern.child_mentor.life_counsel:
+    text: "Разговор по душам и совет"
+  modern.child_mentor.weekend_outing:
+    text: "Семейная поездка на выходные"
+  modern.child_crossroads.uni_prep:
+    text: "Подготовка к вузу"
+  modern.child_crossroads.apprenticeship:
+    text: "Профессиональное ученичество"
+  modern.child_crossroads.gap_year:
+    text: "Осмысленный свободный год"
+  modern.child_crossroads.workforce_entry:
+    text: "Ранний выход на работу"
+  modern.pet_custody.transfer_to_heir:
+    text: "Передать питомцев наследнику"
+  modern.pet_custody.rehome_shelter:
+    text: "Передать в заботливые руки"
+  modern.pet_custody.keep_with_retiree:
+    text: "Оставить у пенсионера"
+  modern.delta.child_focus:
+    text: "Направление развития"
+  modern.delta.child_extra:
+    text: "Кружок / секция"
+  modern.delta.monthly_fee:
+    text: "Ежемесячный взнос"
+  modern.delta.self_elder_care:
+    text: "Личный уход в старости"
+  modern.cmd.set_child_focus:
+    text: "Настроить развитие ребёнка"
+  modern.cmd.toggle_child_extra:
+    text: "Кружок / секция ребёнка"
+  modern.cmd.mentor_child:
+    text: "Наставничество ребёнка"
+  modern.cmd.resolve_child_milestone:
+    text: "Направить этап взросления"
+  modern.cmd.set_self_elder_care:
+    text: "Настроить уход в старости"
+  modern.cmd.respond_reciprocal_care:
+    text: "Ответить на заботу детей"
+  modern.chron.child_focus_changed:
+    text: "Направлено развитие ребёнка ({{.Child}}): {{.Focus}}."
+  modern.chron.child_extra_enrolled:
+    text: "Ребёнок ({{.Child}}) записан в секцию «{{.Extra}}»."
+  modern.chron.child_extra_dropped:
+    text: "Занятия ребёнка ({{.Child}}) в секции «{{.Extra}}» завершены."
+  modern.chron.child_mentored:
+    text: "Проведено время наставничества с ребёнком ({{.Child}}): {{.Kind}}."
+  modern.chron.child_trait_revealed:
+    text: "У ребёнка ({{.Child}}) проявилась природная черта: {{.Trait}}."
+  modern.chron.child_crossroads_chosen:
+    text: "Выбран дальнейший путь для ребёнка ({{.Child}}): {{.Choice}}."
+  modern.chron.child_uni_cofunded:
+    text: "Софинансировано обучение ребёнка ({{.Child}}) на сумму {{.Amount}}."
+  modern.chron.parent_care_shortfall:
+    text: "Нехватка средств вынудила изменить уход за родителем ({{.Parent}}) на «{{.Mode}}»."
+  modern.chron.self_elder_care_changed:
+    text: "Обновлён личный план ухода в старости: {{.Mode}}."
+  modern.chron.elder_autonomy_shift:
+    text: "Возрастное обследование обновило оценку мобильности и потребности в уходе."
+  modern.chron.elder_reciprocal_care:
+    text: "Семья ({{.Child}}) разделила заботу о вас в зрелые годы ({{.Mode}})."
+  modern.chron.pet_inherited:
+    text: "Унаследовано питомцев ({{.Count}}) от {{.From}}."
+  modern.chron.pet_estate_rehomed:
+    text: "Устроено бережное пристройство питомцев ({{.Count}}) от {{.From}}."
+  modern.story.child_secondary_track.title:
+    text: "Выбор школьного профиля для {{.Child}}"
+  modern.story.child_secondary_track.body:
+    text: "{{.Child}} переходит в старшие классы и ждёт вашего совета по выбору профиля обучения."
+  modern.story.child_secondary_track.choice_stem:
+    text: "Посоветовать STEM и точные науки"
+  modern.story.child_secondary_track.choice_humanities:
+    text: "Посоветовать гуманитарный профиль и искусство"
+  modern.story.child_secondary_track.choice_trades:
+    text: "Посоветовать прикладное ремесло и технологии"
+  modern.story.child_secondary_track.choice_auto:
+    text: "Дать ребёнку выбрать по собственным склонностям"
+  modern.story.child_teen_crossroads.title:
+    text: "Подростковая развилка: {{.Child}}"
+  modern.story.child_teen_crossroads.body:
+    text: "{{.Child}} приближается к совершеннолетию и выбирает между вузом, ремеслом и работой."
+  modern.story.child_teen_crossroads.choice_uni_full:
+    text: "Поддержать вуз и пообещать полную оплату обучения"
+  modern.story.child_teen_crossroads.choice_uni_partial:
+    text: "Поддержать вуз и пообещать частичную помощь"
+  modern.story.child_teen_crossroads.choice_trade:
+    text: "Посоветовать профессиональное ученичество"
+  modern.story.child_teen_crossroads.choice_work:
+    text: "Посоветовать сразу выйти на работу"
+  modern.story.elder_reciprocal_care.title:
+    text: "Предложение помощи от {{.Child}}"
+  modern.story.elder_reciprocal_care.body:
+    text: "{{.Child}} видит, что вам требуется больше поддержки, и предлагает разделить заботу."
+  modern.story.elder_reciprocal_care.choice_accept:
+    text: "С благодарностью принять семейную помощь"
+  modern.story.elder_reciprocal_care.choice_decline:
+    text: "Отказаться и сохранить полную самостоятельность"
+  modern.story.parent_school_science_fair.title:
+    text: "Канун школьной научной ярмарки"
+  modern.story.parent_school_science_fair.body:
+    text: "Проект вашего ребёнка к школьной выставке требует финальной сборки до завтрашнего утра."
+  modern.story.parent_school_science_fair.choice_build:
+    text: "Допоздна отлаживать макет вместе"
+  modern.story.parent_school_science_fair.choice_kit:
+    text: "Купить качественные материалы для стенда"
+  modern.story.parent_school_science_fair.choice_solo:
+    text: "Подбодрить и дать закончить проект самостоятельно"
+  modern.story.parent_music_recital_or_overtime.title:
+    text: "Школьный концерт или срочный дедлайн"
+  modern.story.parent_music_recital_or_overtime.body:
+    text: "Выступление вашего ребёнка совпало по времени со срочной задачей на работе."
+  modern.story.parent_music_recital_or_overtime.choice_attend:
+    text: "Уйти вовремя и занять место в первом ряду"
+  modern.story.parent_music_recital_or_overtime.choice_split:
+    text: "Успеть на концерт, а работу доделать ночью"
+  modern.story.parent_music_recital_or_overtime.choice_work:
+    text: "Остаться на работе и извиниться позже"
+  modern.story.parent_teen_curfew_trust.title:
+    text: "Переговоры о времени возвращения"
+  modern.story.parent_teen_curfew_trust.body:
+    text: "После хорошей четверти подросток просит разрешить возвращаться по выходным позже."
+  modern.story.parent_teen_curfew_trust.choice_negotiate:
+    text: "Согласовать более поздний час с обязательными сообщениями"
+  modern.story.parent_teen_curfew_trust.choice_strict:
+    text: "Оставить прежнее строгое ограничение без изменений"
+  modern.story.parent_teen_curfew_trust.choice_trust:
+    text: "Добавить час как знак родительского доверия"
+  modern.story.parent_bullying_counsel.title:
+    text: "Непростая неделя в школе"
+  modern.story.parent_bullying_counsel.body:
+    text: "Ребёнок вернулся домой необычно тихим после насмешек со стороны одноклассников."
+  modern.story.parent_bullying_counsel.choice_school:
+    text: "Договориться о встрече с учителем и директором"
+  modern.story.parent_bullying_counsel.choice_counselor:
+    text: "Записать на бережные встречи с детским психологом"
+  modern.story.parent_bullying_counsel.choice_listen:
+    text: "Посвятить вечер разговору и поддержке дома"
+  modern.story.parent_summer_camp_budget.title:
+    text: "Выбор летней программы"
+  modern.story.parent_summer_camp_budget.body:
+    text: "Открывается запись в летние детские лагеря при стабильных расходах семьи."
+  modern.story.parent_summer_camp_budget.choice_specialty:
+    text: "Оплатить профильный загородный лагерь"
+  modern.story.parent_summer_camp_budget.choice_local:
+    text: "Выбрать доступный городской дневной лагерь"
+  modern.story.parent_summer_camp_budget.choice_home:
+    text: "Устроить домашние творческие проекты и прогулки"
+  modern.story.parent_teen_first_job.title:
+    text: "Первая подработка подростка"
+  modern.story.parent_teen_first_job.body:
+    text: "Ваш подросток устроился на смены по выходным и спрашивает, как распоряжаться доходом."
+  modern.story.parent_teen_first_job.choice_budget:
+    text: "Вместе составить простой план накоплений и трат"
+  modern.story.parent_teen_first_job.choice_limit:
+    text: "Ограничить часы в пользу школьной успеваемости"
+  modern.story.parent_teen_first_job.choice_free:
+    text: "Дать самостоятельно распорядиться первой зарплатой"
+  modern.story.parent_college_tour_debt.title:
+    text: "Планирование высшего образования"
+  modern.story.parent_college_tour_debt.body:
+    text: "На кухне разложены буклеты вузов и открыт честный разговор о стоимости обучения."
+  modern.story.parent_college_tour_debt.choice_tour:
+    text: "Съездить вместе на день открытых дверей"
+  modern.story.parent_college_tour_debt.choice_aid:
+    text: "Сравнить гранты, стипендии и бюджетные места"
+  modern.story.parent_college_tour_debt.choice_local:
+    text: "Рассмотреть доступные местные и прикладные программы"
+  modern.story.parent_sibling_rivalry.title:
+    text: "Семейное примирение"
+  modern.story.parent_sibling_rivalry.body:
+    text: "Шумный спор за личное пространство перерос в спокойный разговор о справедливости."
+  modern.story.parent_sibling_rivalry.choice_mediate:
+    text: "Спокойно выступить посредником и уточнить правила"
+  modern.story.elder_driving_keys_talk.title:
+    text: "Разговор о вождении"
+  modern.story.elder_driving_keys_talk.body:
+    text: "После мелкой царапины на парковке семья тревожится о ночных поездках пожилого родителя."
+  modern.story.elder_driving_keys_talk.choice_transit:
+    text: "Оформить для него предоплаченный счёт на такси и транспорт"
+  modern.story.elder_driving_keys_talk.choice_talk:
+    text: "Деликатно обсудить поездки только в светлое время"
+  modern.story.elder_driving_keys_talk.choice_defer:
+    text: "Отложить разговор, чтобы не задеть гордость"
+  modern.story.elder_memory_clinic_visit.title:
+    text: "Возрастное обследование памяти и мобильности"
+  modern.story.elder_memory_clinic_visit.body:
+    text: "Врач советует пройти базовую гериатрическую оценку памяти и координации."
+  modern.story.elder_memory_clinic_visit.choice_workup:
+    text: "Пройти полное обследование у профильного специалиста"
+  modern.story.elder_memory_clinic_visit.choice_public:
+    text: "Пройти стандартный скрининг в поликлинике"
+  modern.story.elder_memory_clinic_visit.choice_routine:
+    text: "Опереться на чёткий распорядок дня и записи"
+  modern.story.elder_downsize_family_home.title:
+    text: "Обустройство дома для зрелых лет"
+  modern.story.elder_downsize_family_home.body:
+    text: "Лестницы и хлопоты по дому даются тяжелее, заставляя задуматься об удобстве жилья."
+  modern.story.elder_downsize_family_home.choice_adapt:
+    text: "Установить поручни и адаптировать дом под безопасность"
+  modern.story.elder_downsize_family_home.choice_keepsakes:
+    text: "Провести выходные, передавая памятные вещи родным"
+  modern.story.elder_downsize_family_home.choice_stay:
+    text: "Оставить дом без изменений ещё на год"
+  modern.story.elder_grandchild_mentorship.title:
+    text: "Передача семейных историй"
+  modern.story.elder_grandchild_mentorship.body:
+    text: "Спокойный день в кругу младшего поколения стал поводом поделиться опытом прожитых лет."
+  modern.story.elder_grandchild_mentorship.choice_stories:
+    text: "Рассказать семейные истории и поделиться мастерством"

@@ -518,6 +518,10 @@ func (m *Model) executeHubIntent(intentID string) tea.Cmd {
 		m.OpenTravelModal("")
 	case "open_lifestyle_modal":
 		m.OpenLifestyleModal()
+	case "parenting":
+		m.OpenParentingModal()
+	case "elder_care":
+		m.OpenElderCareModal()
 	case "open_global_search":
 		m.OpenGlobalSearch()
 	case "open_settings":

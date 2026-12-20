@@ -164,6 +164,9 @@ func TestGate3TUIL10nAndCommandTitleParityAudit(t *testing.T) {
 			{"StatusModal/Stress", func() { m.OpenStatusModal(2) }, func() { m.CloseModal("status_inspector") }},
 			{"StatusModal/BW", func() { m.OpenStatusModal(3) }, func() { m.CloseModal("status_inspector") }},
 			{"StatusModal/Eff", func() { m.OpenStatusModal(4) }, func() { m.CloseModal("status_inspector") }},
+			{"ParentingModal", func() { m.OpenParentingModal() }, func() { m.CloseModal("parenting") }},
+			{"ElderCareModal/Parents", func() { m.OpenElderCareModal() }, func() { m.CloseModal("elder_care") }},
+			{"ElderCareModal/Self", func() { m.OpenElderCareModal(); m.ElderCareTab = 1 }, func() { m.CloseModal("elder_care") }},
 			{"TimelineDiffModal", func() { m.OpenTimelineDiff() }, func() { m.CloseModal("diff") }},
 		}
 

@@ -1654,6 +1654,26 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	}
 	specs = append(specs, childSpec)
 
+	// 7a-v130. Active Parenting Hub (supports ALL minor children, focuses, extras & mentoring).
+	parentingSpec := ActionSpec{
+		ID:       "people:parenting_hub",
+		Category: ActionCatPeople,
+		Order:    71,
+		Kind:     ActionKindIntent,
+		IntentID: "parenting",
+		Title:    pick("Active Parenting & Children Hub", "Воспитание и развитие детей"),
+		Subtitle: pick("Per-child schooling, developmental focus, clubs & mentoring", "Школа, уклон развития, кружки и наставничество для каждого ребёнка"),
+		Keywords: "parenting children school focus extracurricular mentor воспитание дети школа кружки наставничество",
+		MinAge:   18,
+	}
+	if minorChildID == 0 {
+		parentingSpec.OverrideBlocked = &ActionBlockedError{
+			Status: wire.ActionStatusPrereq, PrereqTextEN: "Minor child", PrereqTextRU: "Ребёнок",
+			Detail: "requires a minor child (< 18)",
+		}
+	}
+	specs = append(specs, parentingSpec)
+
 	// 7b. Childcare Tier Arrangement (v0.10.2)
 	chCare := e.QueryCharacter(lang)
 	nextCare := modern.ChildCareDaycare
@@ -1708,9 +1728,11 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		if hasLivingSibling {
 			nextParentCare = modern.ParentCareSiblingSplit
 		} else {
-			nextParentCare = modern.ParentCareFacility
+			nextParentCare = modern.ParentCareInHomeAide
 		}
 	case modern.ParentCareSiblingSplit:
+		nextParentCare = modern.ParentCareInHomeAide
+	case modern.ParentCareInHomeAide:
 		nextParentCare = modern.ParentCareFacility
 	case modern.ParentCareFacility:
 		nextParentCare = modern.ParentCareNone
@@ -1735,6 +1757,26 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		}
 	}
 	specs = append(specs, parentCareSpec)
+
+	// 7c-v130. Elder Care & Senior Autonomy Hub (per-parent care + Age 65+ self care & reciprocal offers).
+	elderSpec := ActionSpec{
+		ID:       "people:elder_care_hub",
+		Category: ActionCatPeople,
+		Order:    78,
+		Kind:     ActionKindIntent,
+		IntentID: "elder_care",
+		Title:    pick("Elder Care & Senior Autonomy", "Уход за старшими и зрелые годы"),
+		Subtitle: pick("Per-parent caregiving, mobility/cognitive autonomy & family support", "Уход за каждым родителем, автономия 65+ и помощь детей"),
+		Keywords: "elder care parents senior autonomy aide assisted living уход пожилые родители сиделка пансионат",
+		MinAge:   18,
+	}
+	if !hasLivingParent && chCare.AgeYears < 65 {
+		elderSpec.OverrideBlocked = &ActionBlockedError{
+			Status: wire.ActionStatusPrereq, PrereqTextEN: "Living parent or Age 65+", PrereqTextRU: "Родитель или возраст 65+",
+			Detail: "requires a living parent or age 65+",
+		}
+	}
+	specs = append(specs, elderSpec)
 
 	// 7b. Family Tree & 3-Generation Dynasty Lineage (v0.21.2)
 	ftView := e.QueryFamilyTree(lang)
