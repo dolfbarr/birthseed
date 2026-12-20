@@ -821,6 +821,7 @@ func (h *investAngelHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 	}
 	pc.AngelInvestments = append(pc.AngelInvestments, modern.AngelInvestment{
 		ID:            fmt.Sprintf("angel_%d_%d_%d", actor.ID, ws.Clock.Tick, len(pc.AngelInvestments)+1),
+		DealNameKey:   p.Offer.DealNameKey,
 		DealNameEN:    p.Offer.DealNameEN,
 		DealNameRU:    p.Offer.DealNameRU,
 		SectorID:      p.Offer.SectorID,
@@ -836,10 +837,13 @@ func (h *investAngelHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
 	}
-	dealRef := kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-		"en": kernel.StrParam(p.Offer.DealNameEN),
-		"ru": kernel.StrParam(p.Offer.DealNameRU),
-	})
+	dealRef := kernel.NewTextRef(p.Offer.DealNameKey, nil)
+	if p.Offer.DealNameKey == "" {
+		dealRef = kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+			"en": kernel.StrParam(p.Offer.DealNameEN),
+			"ru": kernel.StrParam(p.Offer.DealNameRU),
+		})
+	}
 	ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.angel_invested", map[string]kernel.ParamValue{
 		"Amount": kernel.MoneyValParam(p.InvestedLocal, p.Currency),
 		"Deal":   kernel.RefParam(dealRef),
@@ -975,6 +979,7 @@ func (h *commitLPFundHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	}
 	pc.LPFundCommitments = append(pc.LPFundCommitments, modern.LPFundCommitment{
 		ID:              fmt.Sprintf("lp_%d_%d_%d", actor.ID, ws.Clock.Tick, len(pc.LPFundCommitments)+1),
+		FundNameKey:     p.Offer.FundNameKey,
 		FundNameEN:      p.Offer.FundNameEN,
 		FundNameRU:      p.Offer.FundNameRU,
 		Strategy:        p.Offer.Strategy,
@@ -994,10 +999,13 @@ func (h *commitLPFundHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
 	}
-	fundRef := kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-		"en": kernel.StrParam(p.Offer.FundNameEN),
-		"ru": kernel.StrParam(p.Offer.FundNameRU),
-	})
+	fundRef := kernel.NewTextRef(p.Offer.FundNameKey, nil)
+	if p.Offer.FundNameKey == "" {
+		fundRef = kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+			"en": kernel.StrParam(p.Offer.FundNameEN),
+			"ru": kernel.StrParam(p.Offer.FundNameRU),
+		})
+	}
 	ctx.RecordChronicle("market", kernel.NewTextRef("modern.chron.lp_committed", map[string]kernel.ParamValue{
 		"Commitment": kernel.MoneyValParam(p.CommittedLocal, p.Currency),
 		"Called":     kernel.MoneyValParam(p.InitialCall, p.Currency),
@@ -1117,7 +1125,7 @@ func (h *drawSBLOCHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 				Before:   fmt.Sprintf("%.1f%%", prevLTV),
 				After:    fmt.Sprintf("%.1f%%", nextLTV),
 				Delta:    fmt.Sprintf("%.2f%% APR", apr*100),
-				DeltaRef: bilingualRef(fmt.Sprintf("%.2f%% APR", apr*100), fmt.Sprintf("%.2f%% годовых", apr*100)),
+				DeltaRef: textRefPtr("modern.preview.apr_pct", map[string]kernel.ParamValue{"Rate": kernel.StrParam(fmt.Sprintf("%.2f", apr*100))}),
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},

@@ -1,0 +1,4212 @@
+# Canonical 186-country religion profiles, church tax rules, and heritage/city conditionals (covered by SimPackHash).
+country_profiles:
+  AFG:
+    iso3: AFG
+    affiliations:
+      - id: sunni_islam
+        bps: 8500
+      - id: shia_islam
+        bps: 1400
+      - id: sikh
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  AGO:
+    iso3: AGO
+    affiliations:
+      - id: catholic
+        bps: 5400
+      - id: protestant
+        bps: 3800
+      - id: indigenous_traditional
+        bps: 500
+      - id: unaffiliated
+        bps: 200
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  ALB:
+    iso3: ALB
+    affiliations:
+      - id: sunni_islam
+        bps: 4600
+      - id: unaffiliated
+        bps: 2800
+      - id: catholic
+        bps: 1000
+      - id: orthodox
+        bps: 1000
+      - id: shia_islam
+        bps: 600
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  AND:
+    iso3: AND
+    affiliations:
+      - id: catholic
+        bps: 8800
+      - id: unaffiliated
+        bps: 900
+      - id: sunni_islam
+        bps: 200
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  ARE:
+    iso3: ARE
+    affiliations:
+      - id: sunni_islam
+        bps: 6500
+      - id: shia_islam
+        bps: 1000
+      - id: catholic
+        bps: 900
+      - id: hindu
+        bps: 700
+      - id: protestant
+        bps: 400
+      - id: buddhist
+        bps: 300
+      - id: unaffiliated
+        bps: 200
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2000
+      observant_bps: 4200
+      devout_bps: 3300
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+    plural_personal_law: true
+  ARG:
+    iso3: ARG
+    affiliations:
+      - id: catholic
+        bps: 6300
+      - id: unaffiliated
+        bps: 2000
+      - id: protestant
+        bps: 1500
+      - id: jewish
+        bps: 100
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  ARM:
+    iso3: ARM
+    affiliations:
+      - id: orthodox
+        bps: 9500
+      - id: unaffiliated
+        bps: 300
+      - id: catholic
+        bps: 100
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 2000
+      cultural_bps: 5400
+      observant_bps: 1900
+      devout_bps: 700
+    interfaith_rate_bps: 1400
+    youth_switch_bps: 900
+  ATG:
+    iso3: ATG
+    affiliations:
+      - id: protestant
+        bps: 7600
+      - id: unaffiliated
+        bps: 1200
+      - id: catholic
+        bps: 800
+      - id: indigenous_traditional
+        bps: 400
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  AUS:
+    iso3: AUS
+    affiliations:
+      - id: unaffiliated
+        bps: 4200
+      - id: catholic
+        bps: 2200
+      - id: protestant
+        bps: 2200
+      - id: sunni_islam
+        bps: 300
+      - id: hindu
+        bps: 300
+      - id: buddhist
+        bps: 300
+      - id: orthodox
+        bps: 300
+      - id: sikh
+        bps: 100
+      - id: jewish
+        bps: 100
+    religiosity:
+      secular_bps: 4400
+      cultural_bps: 3500
+      observant_bps: 1400
+      devout_bps: 700
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2700
+  AUT:
+    iso3: AUT
+    affiliations:
+      - id: catholic
+        bps: 5000
+      - id: unaffiliated
+        bps: 3100
+      - id: sunni_islam
+        bps: 800
+      - id: orthodox
+        bps: 600
+      - id: protestant
+        bps: 400
+      - id: shia_islam
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+    church_tax:
+      country_iso3: AUT
+      base: 2
+      rate_bps: 100
+      alt_rate_bps: 100
+      taxed_religions:
+        - catholic
+        - protestant
+      locale_name_key: modern.tax.church.aut
+  AZE:
+    iso3: AZE
+    affiliations:
+      - id: shia_islam
+        bps: 6500
+      - id: sunni_islam
+        bps: 3000
+      - id: orthodox
+        bps: 300
+      - id: unaffiliated
+        bps: 200
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  BDI:
+    iso3: BDI
+    affiliations:
+      - id: catholic
+        bps: 6200
+      - id: protestant
+        bps: 2800
+      - id: indigenous_traditional
+        bps: 600
+      - id: sunni_islam
+        bps: 300
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  BEL:
+    iso3: BEL
+    affiliations:
+      - id: unaffiliated
+        bps: 5600
+      - id: catholic
+        bps: 3400
+      - id: sunni_islam
+        bps: 600
+      - id: protestant
+        bps: 200
+      - id: orthodox
+        bps: 100
+      - id: jewish
+        bps: 100
+    religiosity:
+      secular_bps: 5600
+      cultural_bps: 3100
+      observant_bps: 900
+      devout_bps: 400
+    interfaith_rate_bps: 3000
+    youth_switch_bps: 2900
+  BEN:
+    iso3: BEN
+    affiliations:
+      - id: sunni_islam
+        bps: 2800
+      - id: catholic
+        bps: 2600
+      - id: protestant
+        bps: 2300
+      - id: indigenous_traditional
+        bps: 2000
+      - id: unaffiliated
+        bps: 300
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  BFA:
+    iso3: BFA
+    affiliations:
+      - id: sunni_islam
+        bps: 6300
+      - id: catholic
+        bps: 2000
+      - id: indigenous_traditional
+        bps: 900
+      - id: protestant
+        bps: 700
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  BGD:
+    iso3: BGD
+    affiliations:
+      - id: sunni_islam
+        bps: 8970
+      - id: hindu
+        bps: 800
+      - id: shia_islam
+        bps: 100
+      - id: buddhist
+        bps: 100
+      - id: catholic
+        bps: 20
+      - id: protestant
+        bps: 10
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 900
+      observant_bps: 3800
+      devout_bps: 5200
+    interfaith_rate_bps: 100
+    youth_switch_bps: 100
+  BGR:
+    iso3: BGR
+    affiliations:
+      - id: orthodox
+        bps: 6500
+      - id: unaffiliated
+        bps: 2200
+      - id: sunni_islam
+        bps: 1000
+      - id: protestant
+        bps: 200
+      - id: catholic
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  BHR:
+    iso3: BHR
+    affiliations:
+      - id: shia_islam
+        bps: 4800
+      - id: sunni_islam
+        bps: 2600
+      - id: hindu
+        bps: 1000
+      - id: catholic
+        bps: 900
+      - id: protestant
+        bps: 400
+      - id: buddhist
+        bps: 200
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+    plural_personal_law: true
+  BHS:
+    iso3: BHS
+    affiliations:
+      - id: protestant
+        bps: 7800
+      - id: catholic
+        bps: 1200
+      - id: unaffiliated
+        bps: 800
+      - id: indigenous_traditional
+        bps: 200
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  BIH:
+    iso3: BIH
+    affiliations:
+      - id: sunni_islam
+        bps: 5100
+      - id: orthodox
+        bps: 3100
+      - id: catholic
+        bps: 1500
+      - id: unaffiliated
+        bps: 300
+    religiosity:
+      secular_bps: 2000
+      cultural_bps: 5400
+      observant_bps: 1900
+      devout_bps: 700
+    interfaith_rate_bps: 1400
+    youth_switch_bps: 900
+  BLR:
+    iso3: BLR
+    affiliations:
+      - id: orthodox
+        bps: 7200
+      - id: unaffiliated
+        bps: 1600
+      - id: catholic
+        bps: 1000
+      - id: protestant
+        bps: 100
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  BLZ:
+    iso3: BLZ
+    affiliations:
+      - id: catholic
+        bps: 4000
+      - id: protestant
+        bps: 3800
+      - id: unaffiliated
+        bps: 1900
+      - id: indigenous_traditional
+        bps: 200
+      - id: hindu
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  BOL:
+    iso3: BOL
+    affiliations:
+      - id: catholic
+        bps: 7000
+      - id: protestant
+        bps: 1900
+      - id: unaffiliated
+        bps: 800
+      - id: indigenous_traditional
+        bps: 300
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  BRA:
+    iso3: BRA
+    affiliations:
+      - id: catholic
+        bps: 5700
+      - id: protestant
+        bps: 2700
+      - id: unaffiliated
+        bps: 1000
+      - id: indigenous_traditional
+        bps: 600
+    religiosity:
+      secular_bps: 900
+      cultural_bps: 3300
+      observant_bps: 3600
+      devout_bps: 2200
+    interfaith_rate_bps: 1600
+    youth_switch_bps: 1800
+  BRB:
+    iso3: BRB
+    affiliations:
+      - id: protestant
+        bps: 7100
+      - id: unaffiliated
+        bps: 2100
+      - id: catholic
+        bps: 400
+      - id: indigenous_traditional
+        bps: 300
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  BRN:
+    iso3: BRN
+    affiliations:
+      - id: sunni_islam
+        bps: 8100
+      - id: buddhist
+        bps: 700
+      - id: catholic
+        bps: 500
+      - id: protestant
+        bps: 400
+      - id: unaffiliated
+        bps: 200
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  BTN:
+    iso3: BTN
+    affiliations:
+      - id: buddhist
+        bps: 7500
+      - id: hindu
+        bps: 2300
+      - id: protestant
+        bps: 100
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  BWA:
+    iso3: BWA
+    affiliations:
+      - id: protestant
+        bps: 7200
+      - id: unaffiliated
+        bps: 1600
+      - id: catholic
+        bps: 700
+      - id: indigenous_traditional
+        bps: 400
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  CAN:
+    iso3: CAN
+    affiliations:
+      - id: unaffiliated
+        bps: 3500
+      - id: catholic
+        bps: 3000
+      - id: protestant
+        bps: 2200
+      - id: sunni_islam
+        bps: 500
+      - id: hindu
+        bps: 200
+      - id: sikh
+        bps: 200
+      - id: orthodox
+        bps: 200
+      - id: buddhist
+        bps: 100
+      - id: jewish
+        bps: 100
+    religiosity:
+      secular_bps: 3800
+      cultural_bps: 3600
+      observant_bps: 1800
+      devout_bps: 800
+    interfaith_rate_bps: 3000
+    youth_switch_bps: 2600
+  CHE:
+    iso3: CHE
+    affiliations:
+      - id: unaffiliated
+        bps: 3575
+      - id: catholic
+        bps: 3100
+      - id: protestant
+        bps: 2000
+      - id: sunni_islam
+        bps: 600
+      - id: orthodox
+        bps: 500
+      - id: hindu
+        bps: 100
+      - id: buddhist
+        bps: 100
+      - id: jewish
+        bps: 25
+    religiosity:
+      secular_bps: 4000
+      cultural_bps: 4000
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 3000
+    youth_switch_bps: 2600
+    church_tax:
+      country_iso3: CHE
+      base: 2
+      rate_bps: 110
+      alt_city_slugs:
+        - geneva
+        - lausanne
+      taxed_religions:
+        - catholic
+        - protestant
+      locale_name_key: modern.tax.church.che
+  CHL:
+    iso3: CHL
+    affiliations:
+      - id: catholic
+        bps: 5400
+      - id: unaffiliated
+        bps: 2900
+      - id: protestant
+        bps: 1600
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  CHN:
+    iso3: CHN
+    affiliations:
+      - id: unaffiliated
+        bps: 5200
+      - id: shinto_folk
+        bps: 2200
+      - id: buddhist
+        bps: 1800
+      - id: protestant
+        bps: 500
+      - id: sunni_islam
+        bps: 200
+      - id: catholic
+        bps: 100
+    religiosity:
+      secular_bps: 6000
+      cultural_bps: 3000
+      observant_bps: 800
+      devout_bps: 200
+    interfaith_rate_bps: 2500
+    youth_switch_bps: 1400
+  CIV:
+    iso3: CIV
+    affiliations:
+      - id: sunni_islam
+        bps: 4300
+      - id: catholic
+        bps: 1900
+      - id: protestant
+        bps: 1800
+      - id: unaffiliated
+        bps: 1500
+      - id: indigenous_traditional
+        bps: 500
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  CMR:
+    iso3: CMR
+    affiliations:
+      - id: catholic
+        bps: 3800
+      - id: protestant
+        bps: 3100
+      - id: sunni_islam
+        bps: 2400
+      - id: indigenous_traditional
+        bps: 500
+      - id: unaffiliated
+        bps: 200
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  COD:
+    iso3: COD
+    affiliations:
+      - id: catholic
+        bps: 4800
+      - id: protestant
+        bps: 4400
+      - id: indigenous_traditional
+        bps: 500
+      - id: sunni_islam
+        bps: 200
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 900
+      observant_bps: 3600
+      devout_bps: 5400
+    interfaith_rate_bps: 800
+    youth_switch_bps: 300
+  COG:
+    iso3: COG
+    affiliations:
+      - id: catholic
+        bps: 4800
+      - id: protestant
+        bps: 4100
+      - id: indigenous_traditional
+        bps: 600
+      - id: unaffiliated
+        bps: 300
+      - id: sunni_islam
+        bps: 200
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  COL:
+    iso3: COL
+    affiliations:
+      - id: catholic
+        bps: 7100
+      - id: protestant
+        bps: 1800
+      - id: unaffiliated
+        bps: 1000
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  CPV:
+    iso3: CPV
+    affiliations:
+      - id: catholic
+        bps: 7700
+      - id: unaffiliated
+        bps: 1100
+      - id: protestant
+        bps: 1000
+      - id: sunni_islam
+        bps: 200
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  CRI:
+    iso3: CRI
+    affiliations:
+      - id: catholic
+        bps: 5300
+      - id: protestant
+        bps: 2500
+      - id: unaffiliated
+        bps: 2100
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  CUB:
+    iso3: CUB
+    affiliations:
+      - id: catholic
+        bps: 5500
+      - id: unaffiliated
+        bps: 2500
+      - id: indigenous_traditional
+        bps: 1400
+      - id: protestant
+        bps: 600
+    religiosity:
+      secular_bps: 5800
+      cultural_bps: 3100
+      observant_bps: 800
+      devout_bps: 300
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2800
+  CYP:
+    iso3: CYP
+    affiliations:
+      - id: orthodox
+        bps: 7200
+      - id: sunni_islam
+        bps: 2200
+      - id: catholic
+        bps: 300
+      - id: unaffiliated
+        bps: 200
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 2000
+      cultural_bps: 5400
+      observant_bps: 1900
+      devout_bps: 700
+    interfaith_rate_bps: 1400
+    youth_switch_bps: 900
+  CZE:
+    iso3: CZE
+    affiliations:
+      - id: unaffiliated
+        bps: 8200
+      - id: catholic
+        bps: 1400
+      - id: protestant
+        bps: 200
+      - id: orthodox
+        bps: 100
+      - id: buddhist
+        bps: 100
+    religiosity:
+      secular_bps: 7600
+      cultural_bps: 1700
+      observant_bps: 500
+      devout_bps: 200
+    interfaith_rate_bps: 3500
+    youth_switch_bps: 3200
+  DEU:
+    iso3: DEU
+    affiliations:
+      - id: unaffiliated
+        bps: 4770
+      - id: catholic
+        bps: 2300
+      - id: protestant
+        bps: 2100
+      - id: sunni_islam
+        bps: 400
+      - id: orthodox
+        bps: 200
+      - id: shia_islam
+        bps: 100
+      - id: buddhist
+        bps: 100
+      - id: jewish
+        bps: 30
+    religiosity:
+      secular_bps: 4800
+      cultural_bps: 3500
+      observant_bps: 1200
+      devout_bps: 500
+    interfaith_rate_bps: 2800
+    youth_switch_bps: 2900
+    church_tax:
+      country_iso3: DEU
+      base: 1
+      rate_bps: 900
+      alt_rate_bps: 800
+      alt_city_slugs:
+        - munich
+        - stuttgart
+      taxed_religions:
+        - catholic
+        - protestant
+        - jewish
+      exit_fee_usd: 3300
+      locale_name_key: modern.tax.church.deu
+  DJI:
+    iso3: DJI
+    affiliations:
+      - id: sunni_islam
+        bps: 9400
+      - id: catholic
+        bps: 300
+      - id: orthodox
+        bps: 200
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  DMA:
+    iso3: DMA
+    affiliations:
+      - id: catholic
+        bps: 5800
+      - id: protestant
+        bps: 3200
+      - id: unaffiliated
+        bps: 800
+      - id: indigenous_traditional
+        bps: 200
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  DNK:
+    iso3: DNK
+    affiliations:
+      - id: protestant
+        bps: 7000
+      - id: unaffiliated
+        bps: 2300
+      - id: sunni_islam
+        bps: 500
+      - id: catholic
+        bps: 100
+      - id: orthodox
+        bps: 100
+    religiosity:
+      secular_bps: 5800
+      cultural_bps: 3100
+      observant_bps: 800
+      devout_bps: 300
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2800
+    church_tax:
+      country_iso3: DNK
+      base: 2
+      rate_bps: 87
+      alt_rate_bps: 87
+      taxed_religions:
+        - protestant
+      locale_name_key: modern.tax.church.dnk
+  DOM:
+    iso3: DOM
+    affiliations:
+      - id: catholic
+        bps: 5400
+      - id: protestant
+        bps: 2800
+      - id: unaffiliated
+        bps: 1600
+      - id: indigenous_traditional
+        bps: 200
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  DZA:
+    iso3: DZA
+    affiliations:
+      - id: sunni_islam
+        bps: 9800
+      - id: unaffiliated
+        bps: 100
+      - id: catholic
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  ECU:
+    iso3: ECU
+    affiliations:
+      - id: catholic
+        bps: 7400
+      - id: protestant
+        bps: 1500
+      - id: unaffiliated
+        bps: 1000
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  EGY:
+    iso3: EGY
+    affiliations:
+      - id: sunni_islam
+        bps: 9000
+      - id: orthodox
+        bps: 900
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 900
+      observant_bps: 3800
+      devout_bps: 5200
+    interfaith_rate_bps: 100
+    youth_switch_bps: 100
+    civil_interfaith_bar: true
+  ESP:
+    iso3: ESP
+    affiliations:
+      - id: catholic
+        bps: 5300
+      - id: unaffiliated
+        bps: 4100
+      - id: sunni_islam
+        bps: 300
+      - id: protestant
+        bps: 200
+      - id: orthodox
+        bps: 100
+    religiosity:
+      secular_bps: 4200
+      cultural_bps: 3800
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2600
+    youth_switch_bps: 3500
+  EST:
+    iso3: EST
+    affiliations:
+      - id: unaffiliated
+        bps: 6400
+      - id: orthodox
+        bps: 2000
+      - id: protestant
+        bps: 1300
+      - id: catholic
+        bps: 100
+      - id: sunni_islam
+        bps: 100
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 5800
+      cultural_bps: 3100
+      observant_bps: 800
+      devout_bps: 300
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2800
+  ETH:
+    iso3: ETH
+    affiliations:
+      - id: orthodox
+        bps: 4400
+      - id: sunni_islam
+        bps: 3400
+      - id: protestant
+        bps: 1900
+      - id: indigenous_traditional
+        bps: 200
+      - id: catholic
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 700
+      observant_bps: 3400
+      devout_bps: 5800
+    interfaith_rate_bps: 400
+    youth_switch_bps: 300
+  FIN:
+    iso3: FIN
+    affiliations:
+      - id: protestant
+        bps: 6300
+      - id: unaffiliated
+        bps: 3300
+      - id: orthodox
+        bps: 200
+      - id: sunni_islam
+        bps: 200
+    religiosity:
+      secular_bps: 5800
+      cultural_bps: 3100
+      observant_bps: 800
+      devout_bps: 300
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2800
+    church_tax:
+      country_iso3: FIN
+      base: 2
+      rate_bps: 150
+      alt_rate_bps: 150
+      taxed_religions:
+        - protestant
+        - orthodox
+      locale_name_key: modern.tax.church.fin
+  FJI:
+    iso3: FJI
+    affiliations:
+      - id: protestant
+        bps: 5600
+      - id: hindu
+        bps: 2800
+      - id: catholic
+        bps: 900
+      - id: sunni_islam
+        bps: 600
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  FRA:
+    iso3: FRA
+    affiliations:
+      - id: unaffiliated
+        bps: 4700
+      - id: catholic
+        bps: 3600
+      - id: sunni_islam
+        bps: 900
+      - id: protestant
+        bps: 400
+      - id: orthodox
+        bps: 100
+      - id: jewish
+        bps: 100
+      - id: buddhist
+        bps: 100
+      - id: shia_islam
+        bps: 100
+    religiosity:
+      secular_bps: 5000
+      cultural_bps: 3400
+      observant_bps: 1100
+      devout_bps: 500
+    interfaith_rate_bps: 3000
+    youth_switch_bps: 2800
+  GAB:
+    iso3: GAB
+    affiliations:
+      - id: catholic
+        bps: 4500
+      - id: protestant
+        bps: 3600
+      - id: sunni_islam
+        bps: 1100
+      - id: indigenous_traditional
+        bps: 500
+      - id: unaffiliated
+        bps: 300
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  GBR:
+    iso3: GBR
+    affiliations:
+      - id: unaffiliated
+        bps: 4000
+      - id: protestant
+        bps: 3400
+      - id: catholic
+        bps: 1300
+      - id: sunni_islam
+        bps: 600
+      - id: hindu
+        bps: 200
+      - id: orthodox
+        bps: 200
+      - id: sikh
+        bps: 100
+      - id: jewish
+        bps: 100
+      - id: buddhist
+        bps: 100
+    religiosity:
+      secular_bps: 4400
+      cultural_bps: 3800
+      observant_bps: 1200
+      devout_bps: 600
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2600
+  GEO:
+    iso3: GEO
+    affiliations:
+      - id: orthodox
+        bps: 8300
+      - id: sunni_islam
+        bps: 900
+      - id: unaffiliated
+        bps: 400
+      - id: shia_islam
+        bps: 200
+      - id: catholic
+        bps: 100
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 2000
+      cultural_bps: 5400
+      observant_bps: 1900
+      devout_bps: 700
+    interfaith_rate_bps: 1400
+    youth_switch_bps: 900
+  GHA:
+    iso3: GHA
+    affiliations:
+      - id: protestant
+        bps: 6100
+      - id: sunni_islam
+        bps: 2000
+      - id: catholic
+        bps: 1100
+      - id: indigenous_traditional
+        bps: 500
+      - id: unaffiliated
+        bps: 300
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  GIN:
+    iso3: GIN
+    affiliations:
+      - id: sunni_islam
+        bps: 8800
+      - id: catholic
+        bps: 600
+      - id: protestant
+        bps: 300
+      - id: indigenous_traditional
+        bps: 300
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  GMB:
+    iso3: GMB
+    affiliations:
+      - id: sunni_islam
+        bps: 9600
+      - id: catholic
+        bps: 300
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  GRC:
+    iso3: GRC
+    affiliations:
+      - id: orthodox
+        bps: 8200
+      - id: unaffiliated
+        bps: 1200
+      - id: sunni_islam
+        bps: 400
+      - id: catholic
+        bps: 100
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 2000
+      cultural_bps: 5400
+      observant_bps: 1900
+      devout_bps: 700
+    interfaith_rate_bps: 1400
+    youth_switch_bps: 900
+  GRD:
+    iso3: GRD
+    affiliations:
+      - id: protestant
+        bps: 5200
+      - id: catholic
+        bps: 3600
+      - id: unaffiliated
+        bps: 900
+      - id: indigenous_traditional
+        bps: 300
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  GTM:
+    iso3: GTM
+    affiliations:
+      - id: catholic
+        bps: 4500
+      - id: protestant
+        bps: 4300
+      - id: unaffiliated
+        bps: 1000
+      - id: indigenous_traditional
+        bps: 200
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  GUY:
+    iso3: GUY
+    affiliations:
+      - id: protestant
+        bps: 5400
+      - id: hindu
+        bps: 2500
+      - id: catholic
+        bps: 700
+      - id: sunni_islam
+        bps: 700
+      - id: unaffiliated
+        bps: 500
+      - id: indigenous_traditional
+        bps: 200
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  HKG:
+    iso3: HKG
+    affiliations:
+      - id: unaffiliated
+        bps: 5200
+      - id: protestant
+        bps: 1400
+      - id: shinto_folk
+        bps: 1300
+      - id: buddhist
+        bps: 1100
+      - id: catholic
+        bps: 500
+      - id: sunni_islam
+        bps: 400
+      - id: hindu
+        bps: 100
+    religiosity:
+      secular_bps: 5800
+      cultural_bps: 3100
+      observant_bps: 800
+      devout_bps: 300
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2800
+  HND:
+    iso3: HND
+    affiliations:
+      - id: catholic
+        bps: 4400
+      - id: protestant
+        bps: 4400
+      - id: unaffiliated
+        bps: 1100
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  HRV:
+    iso3: HRV
+    affiliations:
+      - id: catholic
+        bps: 7900
+      - id: unaffiliated
+        bps: 1400
+      - id: orthodox
+        bps: 400
+      - id: sunni_islam
+        bps: 200
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 2000
+      cultural_bps: 5400
+      observant_bps: 1900
+      devout_bps: 700
+    interfaith_rate_bps: 1400
+    youth_switch_bps: 900
+  HTI:
+    iso3: HTI
+    affiliations:
+      - id: catholic
+        bps: 5500
+      - id: protestant
+        bps: 3100
+      - id: indigenous_traditional
+        bps: 1000
+      - id: unaffiliated
+        bps: 400
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  HUN:
+    iso3: HUN
+    affiliations:
+      - id: catholic
+        bps: 4400
+      - id: unaffiliated
+        bps: 3900
+      - id: protestant
+        bps: 1600
+      - id: orthodox
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  IDN:
+    iso3: IDN
+    affiliations:
+      - id: sunni_islam
+        bps: 8700
+      - id: protestant
+        bps: 700
+      - id: catholic
+        bps: 300
+      - id: hindu
+        bps: 200
+      - id: buddhist
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 700
+      observant_bps: 3600
+      devout_bps: 5600
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+    plural_personal_law: true
+    civil_interfaith_bar: true
+  IND:
+    iso3: IND
+    affiliations:
+      - id: hindu
+        bps: 7900
+      - id: sunni_islam
+        bps: 1300
+      - id: protestant
+        bps: 200
+      - id: sikh
+        bps: 200
+      - id: shia_islam
+        bps: 200
+      - id: buddhist
+        bps: 100
+      - id: catholic
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1800
+      observant_bps: 4400
+      devout_bps: 3600
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+    plural_personal_law: true
+  IRL:
+    iso3: IRL
+    affiliations:
+      - id: catholic
+        bps: 6900
+      - id: unaffiliated
+        bps: 1900
+      - id: protestant
+        bps: 600
+      - id: orthodox
+        bps: 300
+      - id: sunni_islam
+        bps: 200
+      - id: hindu
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  IRN:
+    iso3: IRN
+    affiliations:
+      - id: shia_islam
+        bps: 8700
+      - id: sunni_islam
+        bps: 1000
+      - id: unaffiliated
+        bps: 200
+      - id: orthodox
+        bps: 100
+    religiosity:
+      secular_bps: 1600
+      cultural_bps: 3400
+      observant_bps: 3200
+      devout_bps: 1800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 600
+    civil_interfaith_bar: true
+  IRQ:
+    iso3: IRQ
+    affiliations:
+      - id: shia_islam
+        bps: 6200
+      - id: sunni_islam
+        bps: 3500
+      - id: catholic
+        bps: 100
+      - id: orthodox
+        bps: 100
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  ISL:
+    iso3: ISL
+    affiliations:
+      - id: protestant
+        bps: 6900
+      - id: unaffiliated
+        bps: 2500
+      - id: catholic
+        bps: 400
+      - id: indigenous_traditional
+        bps: 100
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 5800
+      cultural_bps: 3100
+      observant_bps: 800
+      devout_bps: 300
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2800
+    church_tax:
+      country_iso3: ISL
+      base: 3
+      rate_bps: 0
+      taxed_religions: []
+      locale_name_key: modern.tax.church.isl
+  ISR:
+    iso3: ISR
+    affiliations:
+      - id: jewish
+        bps: 7400
+      - id: sunni_islam
+        bps: 1800
+      - id: unaffiliated
+        bps: 400
+      - id: shia_islam
+        bps: 200
+      - id: orthodox
+        bps: 100
+      - id: catholic
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 3000
+      observant_bps: 2100
+      devout_bps: 1300
+    interfaith_rate_bps: 200
+    youth_switch_bps: 400
+    plural_personal_law: true
+    civil_interfaith_bar: true
+  ITA:
+    iso3: ITA
+    affiliations:
+      - id: catholic
+        bps: 6800
+      - id: unaffiliated
+        bps: 2200
+      - id: sunni_islam
+        bps: 400
+      - id: orthodox
+        bps: 300
+      - id: protestant
+        bps: 200
+      - id: buddhist
+        bps: 100
+    religiosity:
+      secular_bps: 2600
+      cultural_bps: 4600
+      observant_bps: 2000
+      devout_bps: 800
+    interfaith_rate_bps: 1800
+    youth_switch_bps: 2200
+  JAM:
+    iso3: JAM
+    affiliations:
+      - id: protestant
+        bps: 6900
+      - id: unaffiliated
+        bps: 2300
+      - id: indigenous_traditional
+        bps: 600
+      - id: catholic
+        bps: 200
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  JOR:
+    iso3: JOR
+    affiliations:
+      - id: sunni_islam
+        bps: 9500
+      - id: orthodox
+        bps: 300
+      - id: catholic
+        bps: 100
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  JPN:
+    iso3: JPN
+    affiliations:
+      - id: unaffiliated
+        bps: 5800
+      - id: buddhist
+        bps: 3600
+      - id: shinto_folk
+        bps: 400
+      - id: protestant
+        bps: 100
+      - id: catholic
+        bps: 100
+    religiosity:
+      secular_bps: 5200
+      cultural_bps: 3800
+      observant_bps: 800
+      devout_bps: 200
+    interfaith_rate_bps: 3000
+    youth_switch_bps: 2300
+  KAZ:
+    iso3: KAZ
+    affiliations:
+      - id: sunni_islam
+        bps: 7600
+      - id: orthodox
+        bps: 1900
+      - id: unaffiliated
+        bps: 300
+      - id: catholic
+        bps: 100
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 1800
+      cultural_bps: 5200
+      observant_bps: 2200
+      devout_bps: 800
+    interfaith_rate_bps: 1200
+    youth_switch_bps: 500
+  KEN:
+    iso3: KEN
+    affiliations:
+      - id: protestant
+        bps: 6300
+      - id: catholic
+        bps: 2100
+      - id: sunni_islam
+        bps: 1100
+      - id: unaffiliated
+        bps: 200
+      - id: indigenous_traditional
+        bps: 100
+      - id: orthodox
+        bps: 100
+      - id: hindu
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1000
+      observant_bps: 3800
+      devout_bps: 5000
+    interfaith_rate_bps: 700
+    youth_switch_bps: 300
+  KGZ:
+    iso3: KGZ
+    affiliations:
+      - id: sunni_islam
+        bps: 8800
+      - id: orthodox
+        bps: 800
+      - id: unaffiliated
+        bps: 300
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 2000
+      cultural_bps: 5400
+      observant_bps: 1900
+      devout_bps: 700
+    interfaith_rate_bps: 1400
+    youth_switch_bps: 900
+  KHM:
+    iso3: KHM
+    affiliations:
+      - id: buddhist
+        bps: 9600
+      - id: sunni_islam
+        bps: 200
+      - id: protestant
+        bps: 100
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  KNA:
+    iso3: KNA
+    affiliations:
+      - id: protestant
+        bps: 7800
+      - id: unaffiliated
+        bps: 1200
+      - id: catholic
+        bps: 600
+      - id: hindu
+        bps: 200
+      - id: indigenous_traditional
+        bps: 200
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  KOR:
+    iso3: KOR
+    affiliations:
+      - id: unaffiliated
+        bps: 5100
+      - id: protestant
+        bps: 2000
+      - id: buddhist
+        bps: 1700
+      - id: catholic
+        bps: 1100
+      - id: shinto_folk
+        bps: 100
+    religiosity:
+      secular_bps: 5200
+      cultural_bps: 2400
+      observant_bps: 1600
+      devout_bps: 800
+    interfaith_rate_bps: 2800
+    youth_switch_bps: 3700
+  KWT:
+    iso3: KWT
+    affiliations:
+      - id: sunni_islam
+        bps: 5600
+      - id: shia_islam
+        bps: 2000
+      - id: catholic
+        bps: 1000
+      - id: hindu
+        bps: 800
+      - id: protestant
+        bps: 400
+      - id: buddhist
+        bps: 200
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  LAO:
+    iso3: LAO
+    affiliations:
+      - id: buddhist
+        bps: 6500
+      - id: indigenous_traditional
+        bps: 3100
+      - id: protestant
+        bps: 200
+      - id: catholic
+        bps: 100
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  LBN:
+    iso3: LBN
+    affiliations:
+      - id: shia_islam
+        bps: 3600
+      - id: sunni_islam
+        bps: 3100
+      - id: catholic
+        bps: 2300
+      - id: orthodox
+        bps: 900
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 600
+      cultural_bps: 2600
+      observant_bps: 4000
+      devout_bps: 2800
+    interfaith_rate_bps: 500
+    youth_switch_bps: 300
+    plural_personal_law: true
+    civil_interfaith_bar: true
+  LBR:
+    iso3: LBR
+    affiliations:
+      - id: protestant
+        bps: 7800
+      - id: sunni_islam
+        bps: 1200
+      - id: catholic
+        bps: 700
+      - id: indigenous_traditional
+        bps: 200
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  LBY:
+    iso3: LBY
+    affiliations:
+      - id: sunni_islam
+        bps: 9700
+      - id: orthodox
+        bps: 200
+      - id: catholic
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  LCA:
+    iso3: LCA
+    affiliations:
+      - id: catholic
+        bps: 5700
+      - id: protestant
+        bps: 3400
+      - id: unaffiliated
+        bps: 700
+      - id: indigenous_traditional
+        bps: 200
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  LIE:
+    iso3: LIE
+    affiliations:
+      - id: catholic
+        bps: 7000
+      - id: unaffiliated
+        bps: 1500
+      - id: protestant
+        bps: 800
+      - id: sunni_islam
+        bps: 600
+      - id: orthodox
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  LKA:
+    iso3: LKA
+    affiliations:
+      - id: buddhist
+        bps: 7000
+      - id: hindu
+        bps: 1300
+      - id: sunni_islam
+        bps: 1000
+      - id: catholic
+        bps: 600
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  LSO:
+    iso3: LSO
+    affiliations:
+      - id: protestant
+        bps: 4900
+      - id: catholic
+        bps: 4300
+      - id: indigenous_traditional
+        bps: 600
+      - id: unaffiliated
+        bps: 200
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  LTU:
+    iso3: LTU
+    affiliations:
+      - id: catholic
+        bps: 7400
+      - id: unaffiliated
+        bps: 2000
+      - id: orthodox
+        bps: 400
+      - id: protestant
+        bps: 100
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  LUX:
+    iso3: LUX
+    affiliations:
+      - id: catholic
+        bps: 5200
+      - id: unaffiliated
+        bps: 3800
+      - id: protestant
+        bps: 400
+      - id: sunni_islam
+        bps: 300
+      - id: orthodox
+        bps: 300
+    religiosity:
+      secular_bps: 5800
+      cultural_bps: 3100
+      observant_bps: 800
+      devout_bps: 300
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2800
+  LVA:
+    iso3: LVA
+    affiliations:
+      - id: protestant
+        bps: 3600
+      - id: catholic
+        bps: 2200
+      - id: unaffiliated
+        bps: 2100
+      - id: orthodox
+        bps: 2000
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  MAC:
+    iso3: MAC
+    affiliations:
+      - id: unaffiliated
+        bps: 4400
+      - id: shinto_folk
+        bps: 2400
+      - id: buddhist
+        bps: 2000
+      - id: catholic
+        bps: 800
+      - id: protestant
+        bps: 200
+      - id: sunni_islam
+        bps: 100
+      - id: hindu
+        bps: 100
+    religiosity:
+      secular_bps: 5800
+      cultural_bps: 3100
+      observant_bps: 800
+      devout_bps: 300
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2800
+  MAR:
+    iso3: MAR
+    affiliations:
+      - id: sunni_islam
+        bps: 9800
+      - id: unaffiliated
+        bps: 100
+      - id: catholic
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  MCO:
+    iso3: MCO
+    affiliations:
+      - id: catholic
+        bps: 7800
+      - id: unaffiliated
+        bps: 1500
+      - id: protestant
+        bps: 400
+      - id: jewish
+        bps: 200
+      - id: orthodox
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  MDA:
+    iso3: MDA
+    affiliations:
+      - id: orthodox
+        bps: 9000
+      - id: unaffiliated
+        bps: 600
+      - id: protestant
+        bps: 300
+      - id: catholic
+        bps: 100
+    religiosity:
+      secular_bps: 2000
+      cultural_bps: 5400
+      observant_bps: 1900
+      devout_bps: 700
+    interfaith_rate_bps: 1400
+    youth_switch_bps: 900
+  MDG:
+    iso3: MDG
+    affiliations:
+      - id: protestant
+        bps: 4300
+      - id: catholic
+        bps: 3700
+      - id: indigenous_traditional
+        bps: 1100
+      - id: unaffiliated
+        bps: 600
+      - id: sunni_islam
+        bps: 300
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  MDV:
+    iso3: MDV
+    affiliations:
+      - id: sunni_islam
+        bps: 9800
+      - id: hindu
+        bps: 100
+      - id: buddhist
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  MEX:
+    iso3: MEX
+    affiliations:
+      - id: catholic
+        bps: 7800
+      - id: protestant
+        bps: 1100
+      - id: unaffiliated
+        bps: 1000
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 1000
+      cultural_bps: 3400
+      observant_bps: 3800
+      devout_bps: 1800
+    interfaith_rate_bps: 1200
+    youth_switch_bps: 1300
+  MKD:
+    iso3: MKD
+    affiliations:
+      - id: orthodox
+        bps: 6100
+      - id: sunni_islam
+        bps: 3400
+      - id: unaffiliated
+        bps: 400
+      - id: catholic
+        bps: 100
+    religiosity:
+      secular_bps: 2000
+      cultural_bps: 5400
+      observant_bps: 1900
+      devout_bps: 700
+    interfaith_rate_bps: 1400
+    youth_switch_bps: 900
+  MLI:
+    iso3: MLI
+    affiliations:
+      - id: sunni_islam
+        bps: 9400
+      - id: indigenous_traditional
+        bps: 300
+      - id: catholic
+        bps: 200
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  MLT:
+    iso3: MLT
+    affiliations:
+      - id: catholic
+        bps: 8300
+      - id: unaffiliated
+        bps: 900
+      - id: sunni_islam
+        bps: 400
+      - id: orthodox
+        bps: 200
+      - id: protestant
+        bps: 100
+      - id: hindu
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  MMR:
+    iso3: MMR
+    affiliations:
+      - id: buddhist
+        bps: 8800
+      - id: protestant
+        bps: 500
+      - id: sunni_islam
+        bps: 400
+      - id: catholic
+        bps: 100
+      - id: hindu
+        bps: 100
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  MNE:
+    iso3: MNE
+    affiliations:
+      - id: orthodox
+        bps: 7100
+      - id: sunni_islam
+        bps: 2000
+      - id: unaffiliated
+        bps: 500
+      - id: catholic
+        bps: 400
+    religiosity:
+      secular_bps: 2000
+      cultural_bps: 5400
+      observant_bps: 1900
+      devout_bps: 700
+    interfaith_rate_bps: 1400
+    youth_switch_bps: 900
+  MNG:
+    iso3: MNG
+    affiliations:
+      - id: buddhist
+        bps: 5200
+      - id: unaffiliated
+        bps: 4100
+      - id: sunni_islam
+        bps: 300
+      - id: indigenous_traditional
+        bps: 300
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  MOZ:
+    iso3: MOZ
+    affiliations:
+      - id: protestant
+        bps: 3300
+      - id: catholic
+        bps: 2800
+      - id: sunni_islam
+        bps: 1900
+      - id: unaffiliated
+        bps: 1400
+      - id: indigenous_traditional
+        bps: 600
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  MRT:
+    iso3: MRT
+    affiliations:
+      - id: sunni_islam
+        bps: 10000
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  MUS:
+    iso3: MUS
+    affiliations:
+      - id: hindu
+        bps: 4900
+      - id: catholic
+        bps: 2600
+      - id: sunni_islam
+        bps: 1700
+      - id: protestant
+        bps: 600
+      - id: unaffiliated
+        bps: 100
+      - id: buddhist
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  MWI:
+    iso3: MWI
+    affiliations:
+      - id: protestant
+        bps: 6300
+      - id: catholic
+        bps: 1700
+      - id: sunni_islam
+        bps: 1400
+      - id: unaffiliated
+        bps: 300
+      - id: indigenous_traditional
+        bps: 300
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  MYS:
+    iso3: MYS
+    affiliations:
+      - id: sunni_islam
+        bps: 6350
+      - id: buddhist
+        bps: 1850
+      - id: hindu
+        bps: 600
+      - id: protestant
+        bps: 500
+      - id: catholic
+        bps: 400
+      - id: unaffiliated
+        bps: 200
+      - id: shinto_folk
+        bps: 60
+      - id: indigenous_traditional
+        bps: 40
+    religiosity:
+      secular_bps: 400
+      cultural_bps: 2000
+      observant_bps: 4000
+      devout_bps: 3600
+    interfaith_rate_bps: 500
+    youth_switch_bps: 300
+    plural_personal_law: true
+    civil_interfaith_bar: true
+  NAM:
+    iso3: NAM
+    affiliations:
+      - id: protestant
+        bps: 7400
+      - id: catholic
+        bps: 2100
+      - id: indigenous_traditional
+        bps: 300
+      - id: unaffiliated
+        bps: 200
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  NER:
+    iso3: NER
+    affiliations:
+      - id: sunni_islam
+        bps: 9800
+      - id: indigenous_traditional
+        bps: 100
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  NGA:
+    iso3: NGA
+    affiliations:
+      - id: sunni_islam
+        bps: 4970
+      - id: protestant
+        bps: 3400
+      - id: catholic
+        bps: 1200
+      - id: shia_islam
+        bps: 200
+      - id: indigenous_traditional
+        bps: 200
+      - id: unaffiliated
+        bps: 30
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 700
+      observant_bps: 3400
+      devout_bps: 5800
+    interfaith_rate_bps: 500
+    youth_switch_bps: 200
+  NIC:
+    iso3: NIC
+    affiliations:
+      - id: catholic
+        bps: 4700
+      - id: protestant
+        bps: 3900
+      - id: unaffiliated
+        bps: 1300
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  NLD:
+    iso3: NLD
+    affiliations:
+      - id: unaffiliated
+        bps: 5800
+      - id: catholic
+        bps: 1600
+      - id: protestant
+        bps: 1400
+      - id: sunni_islam
+        bps: 600
+      - id: hindu
+        bps: 200
+      - id: buddhist
+        bps: 100
+      - id: orthodox
+        bps: 100
+      - id: shia_islam
+        bps: 100
+      - id: jewish
+        bps: 100
+    religiosity:
+      secular_bps: 5800
+      cultural_bps: 3100
+      observant_bps: 800
+      devout_bps: 300
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2800
+  NOR:
+    iso3: NOR
+    affiliations:
+      - id: protestant
+        bps: 6500
+      - id: unaffiliated
+        bps: 2600
+      - id: sunni_islam
+        bps: 400
+      - id: catholic
+        bps: 300
+      - id: orthodox
+        bps: 100
+      - id: buddhist
+        bps: 100
+    religiosity:
+      secular_bps: 5800
+      cultural_bps: 3100
+      observant_bps: 800
+      devout_bps: 300
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2800
+  NPL:
+    iso3: NPL
+    affiliations:
+      - id: hindu
+        bps: 8100
+      - id: buddhist
+        bps: 800
+      - id: sunni_islam
+        bps: 500
+      - id: indigenous_traditional
+        bps: 400
+      - id: protestant
+        bps: 200
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  NZL:
+    iso3: NZL
+    affiliations:
+      - id: unaffiliated
+        bps: 5600
+      - id: protestant
+        bps: 2300
+      - id: catholic
+        bps: 1100
+      - id: hindu
+        bps: 300
+      - id: sunni_islam
+        bps: 200
+      - id: indigenous_traditional
+        bps: 200
+      - id: buddhist
+        bps: 200
+      - id: sikh
+        bps: 100
+    religiosity:
+      secular_bps: 5800
+      cultural_bps: 3100
+      observant_bps: 800
+      devout_bps: 300
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2800
+  OMN:
+    iso3: OMN
+    affiliations:
+      - id: sunni_islam
+        bps: 8000
+      - id: shia_islam
+        bps: 600
+      - id: hindu
+        bps: 600
+      - id: catholic
+        bps: 400
+      - id: protestant
+        bps: 200
+      - id: buddhist
+        bps: 100
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  PAK:
+    iso3: PAK
+    affiliations:
+      - id: sunni_islam
+        bps: 8500
+      - id: shia_islam
+        bps: 1100
+      - id: hindu
+        bps: 200
+      - id: protestant
+        bps: 100
+      - id: catholic
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 600
+      observant_bps: 3300
+      devout_bps: 6000
+    interfaith_rate_bps: 100
+    youth_switch_bps: 100
+    civil_interfaith_bar: true
+  PAN:
+    iso3: PAN
+    affiliations:
+      - id: catholic
+        bps: 6300
+      - id: protestant
+        bps: 2600
+      - id: unaffiliated
+        bps: 900
+      - id: indigenous_traditional
+        bps: 100
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  PER:
+    iso3: PER
+    affiliations:
+      - id: catholic
+        bps: 7400
+      - id: protestant
+        bps: 1700
+      - id: unaffiliated
+        bps: 800
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  PHL:
+    iso3: PHL
+    affiliations:
+      - id: catholic
+        bps: 7900
+      - id: protestant
+        bps: 1300
+      - id: sunni_islam
+        bps: 600
+      - id: indigenous_traditional
+        bps: 100
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1400
+      observant_bps: 4200
+      devout_bps: 4200
+    interfaith_rate_bps: 700
+    youth_switch_bps: 400
+    plural_personal_law: true
+  PNG:
+    iso3: PNG
+    affiliations:
+      - id: protestant
+        bps: 7000
+      - id: catholic
+        bps: 2600
+      - id: indigenous_traditional
+        bps: 300
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  POL:
+    iso3: POL
+    affiliations:
+      - id: catholic
+        bps: 8400
+      - id: unaffiliated
+        bps: 1400
+      - id: orthodox
+        bps: 100
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 1600
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1400
+    interfaith_rate_bps: 1000
+    youth_switch_bps: 1800
+  PRI:
+    iso3: PRI
+    affiliations:
+      - id: catholic
+        bps: 5600
+      - id: protestant
+        bps: 3300
+      - id: unaffiliated
+        bps: 1000
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  PRK:
+    iso3: PRK
+    affiliations:
+      - id: unaffiliated
+        bps: 7100
+      - id: shinto_folk
+        bps: 1600
+      - id: indigenous_traditional
+        bps: 1000
+      - id: buddhist
+        bps: 200
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 5800
+      cultural_bps: 3100
+      observant_bps: 800
+      devout_bps: 300
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2800
+  PRT:
+    iso3: PRT
+    affiliations:
+      - id: catholic
+        bps: 8000
+      - id: unaffiliated
+        bps: 1500
+      - id: protestant
+        bps: 300
+      - id: orthodox
+        bps: 100
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  PRY:
+    iso3: PRY
+    affiliations:
+      - id: catholic
+        bps: 8400
+      - id: protestant
+        bps: 1100
+      - id: unaffiliated
+        bps: 400
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  PSE:
+    iso3: PSE
+    affiliations:
+      - id: sunni_islam
+        bps: 9700
+      - id: orthodox
+        bps: 200
+      - id: catholic
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  QAT:
+    iso3: QAT
+    affiliations:
+      - id: sunni_islam
+        bps: 6000
+      - id: hindu
+        bps: 1500
+      - id: catholic
+        bps: 1000
+      - id: shia_islam
+        bps: 700
+      - id: protestant
+        bps: 400
+      - id: buddhist
+        bps: 300
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 400
+      cultural_bps: 1800
+      observant_bps: 4200
+      devout_bps: 3600
+    interfaith_rate_bps: 500
+    youth_switch_bps: 200
+    plural_personal_law: true
+  ROU:
+    iso3: ROU
+    affiliations:
+      - id: orthodox
+        bps: 8400
+      - id: protestant
+        bps: 700
+      - id: catholic
+        bps: 500
+      - id: unaffiliated
+        bps: 300
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 2000
+      cultural_bps: 5400
+      observant_bps: 1900
+      devout_bps: 700
+    interfaith_rate_bps: 1400
+    youth_switch_bps: 900
+  RUS:
+    iso3: RUS
+    affiliations:
+      - id: orthodox
+        bps: 7000
+      - id: unaffiliated
+        bps: 1700
+      - id: sunni_islam
+        bps: 1000
+      - id: protestant
+        bps: 100
+      - id: buddhist
+        bps: 100
+      - id: catholic
+        bps: 50
+      - id: jewish
+        bps: 30
+      - id: indigenous_traditional
+        bps: 20
+    religiosity:
+      secular_bps: 2500
+      cultural_bps: 5300
+      observant_bps: 1600
+      devout_bps: 600
+    interfaith_rate_bps: 1600
+    youth_switch_bps: 1000
+  RWA:
+    iso3: RWA
+    affiliations:
+      - id: protestant
+        bps: 5200
+      - id: catholic
+        bps: 4100
+      - id: unaffiliated
+        bps: 400
+      - id: sunni_islam
+        bps: 200
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  SAU:
+    iso3: SAU
+    affiliations:
+      - id: sunni_islam
+        bps: 8200
+      - id: shia_islam
+        bps: 1200
+      - id: catholic
+        bps: 200
+      - id: hindu
+        bps: 200
+      - id: protestant
+        bps: 100
+      - id: buddhist
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 100
+    youth_switch_bps: 100
+    civil_interfaith_bar: true
+  SDN:
+    iso3: SDN
+    affiliations:
+      - id: sunni_islam
+        bps: 9200
+      - id: protestant
+        bps: 300
+      - id: indigenous_traditional
+        bps: 300
+      - id: catholic
+        bps: 200
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  SEN:
+    iso3: SEN
+    affiliations:
+      - id: sunni_islam
+        bps: 9600
+      - id: catholic
+        bps: 300
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  SGP:
+    iso3: SGP
+    affiliations:
+      - id: buddhist
+        bps: 3100
+      - id: unaffiliated
+        bps: 1960
+      - id: sunni_islam
+        bps: 1600
+      - id: protestant
+        bps: 1200
+      - id: shinto_folk
+        bps: 900
+      - id: catholic
+        bps: 700
+      - id: hindu
+        bps: 500
+      - id: sikh
+        bps: 40
+    religiosity:
+      secular_bps: 2200
+      cultural_bps: 3600
+      observant_bps: 2700
+      devout_bps: 1500
+    interfaith_rate_bps: 1800
+    youth_switch_bps: 1700
+    plural_personal_law: true
+  SLB:
+    iso3: SLB
+    affiliations:
+      - id: protestant
+        bps: 7600
+      - id: catholic
+        bps: 2000
+      - id: indigenous_traditional
+        bps: 300
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  SLE:
+    iso3: SLE
+    affiliations:
+      - id: sunni_islam
+        bps: 7800
+      - id: protestant
+        bps: 1400
+      - id: catholic
+        bps: 700
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  SLV:
+    iso3: SLV
+    affiliations:
+      - id: catholic
+        bps: 4500
+      - id: protestant
+        bps: 4000
+      - id: unaffiliated
+        bps: 1400
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  SMR:
+    iso3: SMR
+    affiliations:
+      - id: catholic
+        bps: 8900
+      - id: unaffiliated
+        bps: 900
+      - id: protestant
+        bps: 100
+      - id: orthodox
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  SOM:
+    iso3: SOM
+    affiliations:
+      - id: sunni_islam
+        bps: 10000
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  SRB:
+    iso3: SRB
+    affiliations:
+      - id: orthodox
+        bps: 8200
+      - id: unaffiliated
+        bps: 800
+      - id: catholic
+        bps: 400
+      - id: sunni_islam
+        bps: 400
+      - id: protestant
+        bps: 200
+    religiosity:
+      secular_bps: 2000
+      cultural_bps: 5400
+      observant_bps: 1900
+      devout_bps: 700
+    interfaith_rate_bps: 1400
+    youth_switch_bps: 900
+  SSD:
+    iso3: SSD
+    affiliations:
+      - id: catholic
+        bps: 3700
+      - id: indigenous_traditional
+        bps: 3300
+      - id: protestant
+        bps: 2400
+      - id: sunni_islam
+        bps: 600
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  SUR:
+    iso3: SUR
+    affiliations:
+      - id: protestant
+        bps: 2600
+      - id: hindu
+        bps: 2400
+      - id: catholic
+        bps: 2300
+      - id: sunni_islam
+        bps: 2000
+      - id: indigenous_traditional
+        bps: 400
+      - id: unaffiliated
+        bps: 300
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  SVK:
+    iso3: SVK
+    affiliations:
+      - id: catholic
+        bps: 6000
+      - id: unaffiliated
+        bps: 3000
+      - id: protestant
+        bps: 800
+      - id: orthodox
+        bps: 200
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  SVN:
+    iso3: SVN
+    affiliations:
+      - id: catholic
+        bps: 6600
+      - id: unaffiliated
+        bps: 2700
+      - id: sunni_islam
+        bps: 300
+      - id: orthodox
+        bps: 300
+      - id: protestant
+        bps: 100
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  SWE:
+    iso3: SWE
+    affiliations:
+      - id: protestant
+        bps: 5300
+      - id: unaffiliated
+        bps: 3500
+      - id: sunni_islam
+        bps: 700
+      - id: catholic
+        bps: 200
+      - id: orthodox
+        bps: 200
+      - id: shia_islam
+        bps: 100
+    religiosity:
+      secular_bps: 5800
+      cultural_bps: 3100
+      observant_bps: 800
+      devout_bps: 300
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2800
+    church_tax:
+      country_iso3: SWE
+      base: 2
+      rate_bps: 105
+      alt_rate_bps: 105
+      taxed_religions:
+        - protestant
+      locale_name_key: modern.tax.church.swe
+  SWZ:
+    iso3: SWZ
+    affiliations:
+      - id: protestant
+        bps: 8200
+      - id: indigenous_traditional
+        bps: 900
+      - id: catholic
+        bps: 600
+      - id: unaffiliated
+        bps: 200
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  SYC:
+    iso3: SYC
+    affiliations:
+      - id: catholic
+        bps: 7600
+      - id: protestant
+        bps: 1100
+      - id: unaffiliated
+        bps: 600
+      - id: hindu
+        bps: 500
+      - id: sunni_islam
+        bps: 200
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  SYR:
+    iso3: SYR
+    affiliations:
+      - id: sunni_islam
+        bps: 7400
+      - id: shia_islam
+        bps: 1500
+      - id: orthodox
+        bps: 700
+      - id: catholic
+        bps: 300
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  TCD:
+    iso3: TCD
+    affiliations:
+      - id: sunni_islam
+        bps: 5400
+      - id: protestant
+        bps: 2200
+      - id: catholic
+        bps: 2000
+      - id: indigenous_traditional
+        bps: 300
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  TGO:
+    iso3: TGO
+    affiliations:
+      - id: indigenous_traditional
+        bps: 2800
+      - id: protestant
+        bps: 2600
+      - id: catholic
+        bps: 2500
+      - id: sunni_islam
+        bps: 1800
+      - id: unaffiliated
+        bps: 300
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  THA:
+    iso3: THA
+    affiliations:
+      - id: buddhist
+        bps: 9300
+      - id: sunni_islam
+        bps: 500
+      - id: protestant
+        bps: 100
+      - id: catholic
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  TJK:
+    iso3: TJK
+    affiliations:
+      - id: sunni_islam
+        bps: 9400
+      - id: shia_islam
+        bps: 400
+      - id: orthodox
+        bps: 100
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 2000
+      cultural_bps: 5400
+      observant_bps: 1900
+      devout_bps: 700
+    interfaith_rate_bps: 1400
+    youth_switch_bps: 900
+  TKM:
+    iso3: TKM
+    affiliations:
+      - id: sunni_islam
+        bps: 9300
+      - id: orthodox
+        bps: 500
+      - id: unaffiliated
+        bps: 200
+    religiosity:
+      secular_bps: 2000
+      cultural_bps: 5400
+      observant_bps: 1900
+      devout_bps: 700
+    interfaith_rate_bps: 1400
+    youth_switch_bps: 900
+  TLS:
+    iso3: TLS
+    affiliations:
+      - id: catholic
+        bps: 9700
+      - id: protestant
+        bps: 200
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  TON:
+    iso3: TON
+    affiliations:
+      - id: protestant
+        bps: 8200
+      - id: catholic
+        bps: 1400
+      - id: unaffiliated
+        bps: 200
+      - id: indigenous_traditional
+        bps: 200
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  TTO:
+    iso3: TTO
+    affiliations:
+      - id: protestant
+        bps: 3700
+      - id: catholic
+        bps: 2200
+      - id: hindu
+        bps: 1800
+      - id: unaffiliated
+        bps: 1500
+      - id: sunni_islam
+        bps: 500
+      - id: indigenous_traditional
+        bps: 300
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  TUN:
+    iso3: TUN
+    affiliations:
+      - id: sunni_islam
+        bps: 9700
+      - id: unaffiliated
+        bps: 200
+      - id: catholic
+        bps: 100
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  TUR:
+    iso3: TUR
+    affiliations:
+      - id: sunni_islam
+        bps: 8440
+      - id: unaffiliated
+        bps: 800
+      - id: shia_islam
+        bps: 600
+      - id: orthodox
+        bps: 100
+      - id: jewish
+        bps: 30
+      - id: catholic
+        bps: 30
+    religiosity:
+      secular_bps: 1000
+      cultural_bps: 3400
+      observant_bps: 4200
+      devout_bps: 1400
+    interfaith_rate_bps: 400
+    youth_switch_bps: 900
+  TWN:
+    iso3: TWN
+    affiliations:
+      - id: shinto_folk
+        bps: 3600
+      - id: buddhist
+        bps: 2900
+      - id: unaffiliated
+        bps: 2700
+      - id: protestant
+        bps: 600
+      - id: catholic
+        bps: 200
+    religiosity:
+      secular_bps: 3600
+      cultural_bps: 4400
+      observant_bps: 1400
+      devout_bps: 600
+    interfaith_rate_bps: 2400
+    youth_switch_bps: 2000
+  TZA:
+    iso3: TZA
+    affiliations:
+      - id: protestant
+        bps: 3700
+      - id: sunni_islam
+        bps: 3400
+      - id: catholic
+        bps: 2500
+      - id: indigenous_traditional
+        bps: 300
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  UGA:
+    iso3: UGA
+    affiliations:
+      - id: protestant
+        bps: 4500
+      - id: catholic
+        bps: 3900
+      - id: sunni_islam
+        bps: 1400
+      - id: indigenous_traditional
+        bps: 100
+      - id: unaffiliated
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  UKR:
+    iso3: UKR
+    affiliations:
+      - id: orthodox
+        bps: 7200
+      - id: unaffiliated
+        bps: 1200
+      - id: catholic
+        bps: 1100
+      - id: protestant
+        bps: 400
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 1800
+      cultural_bps: 4800
+      observant_bps: 2400
+      devout_bps: 1000
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1000
+  URY:
+    iso3: URY
+    affiliations:
+      - id: unaffiliated
+        bps: 4400
+      - id: catholic
+        bps: 4300
+      - id: protestant
+        bps: 1100
+      - id: indigenous_traditional
+        bps: 100
+      - id: jewish
+        bps: 100
+    religiosity:
+      secular_bps: 5800
+      cultural_bps: 3100
+      observant_bps: 800
+      devout_bps: 300
+    interfaith_rate_bps: 3200
+    youth_switch_bps: 2800
+  USA:
+    iso3: USA
+    affiliations:
+      - id: protestant
+        bps: 4200
+      - id: unaffiliated
+        bps: 3000
+      - id: catholic
+        bps: 2000
+      - id: jewish
+        bps: 200
+      - id: orthodox
+        bps: 100
+      - id: sunni_islam
+        bps: 100
+      - id: hindu
+        bps: 100
+      - id: buddhist
+        bps: 100
+      - id: sikh
+        bps: 100
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 3000
+      cultural_bps: 3200
+      observant_bps: 2400
+      devout_bps: 1400
+    interfaith_rate_bps: 2600
+    youth_switch_bps: 2400
+  UZB:
+    iso3: UZB
+    affiliations:
+      - id: sunni_islam
+        bps: 9200
+      - id: orthodox
+        bps: 400
+      - id: shia_islam
+        bps: 200
+      - id: unaffiliated
+        bps: 200
+    religiosity:
+      secular_bps: 2000
+      cultural_bps: 5400
+      observant_bps: 1900
+      devout_bps: 700
+    interfaith_rate_bps: 1400
+    youth_switch_bps: 900
+  VCT:
+    iso3: VCT
+    affiliations:
+      - id: protestant
+        bps: 7700
+      - id: unaffiliated
+        bps: 1100
+      - id: catholic
+        bps: 700
+      - id: indigenous_traditional
+        bps: 500
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  VEN:
+    iso3: VEN
+    affiliations:
+      - id: catholic
+        bps: 6800
+      - id: protestant
+        bps: 2200
+      - id: unaffiliated
+        bps: 800
+      - id: indigenous_traditional
+        bps: 200
+    religiosity:
+      secular_bps: 1400
+      cultural_bps: 3800
+      observant_bps: 3200
+      devout_bps: 1600
+    interfaith_rate_bps: 1500
+    youth_switch_bps: 1200
+  VNM:
+    iso3: VNM
+    affiliations:
+      - id: shinto_folk
+        bps: 4500
+      - id: unaffiliated
+        bps: 3000
+      - id: buddhist
+        bps: 1600
+      - id: catholic
+        bps: 700
+      - id: protestant
+        bps: 200
+    religiosity:
+      secular_bps: 3000
+      cultural_bps: 4600
+      observant_bps: 1800
+      devout_bps: 600
+    interfaith_rate_bps: 2000
+    youth_switch_bps: 800
+  VUT:
+    iso3: VUT
+    affiliations:
+      - id: protestant
+        bps: 7800
+      - id: catholic
+        bps: 1300
+      - id: indigenous_traditional
+        bps: 600
+      - id: unaffiliated
+        bps: 300
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  WSM:
+    iso3: WSM
+    affiliations:
+      - id: protestant
+        bps: 7900
+      - id: catholic
+        bps: 1900
+      - id: unaffiliated
+        bps: 100
+      - id: indigenous_traditional
+        bps: 100
+    religiosity:
+      secular_bps: 500
+      cultural_bps: 2300
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 800
+    youth_switch_bps: 700
+  YEM:
+    iso3: YEM
+    affiliations:
+      - id: sunni_islam
+        bps: 6400
+      - id: shia_islam
+        bps: 3500
+      - id: hindu
+        bps: 100
+    religiosity:
+      secular_bps: 200
+      cultural_bps: 1200
+      observant_bps: 3800
+      devout_bps: 4800
+    interfaith_rate_bps: 200
+    youth_switch_bps: 100
+  ZAF:
+    iso3: ZAF
+    affiliations:
+      - id: protestant
+        bps: 7800
+      - id: indigenous_traditional
+        bps: 800
+      - id: catholic
+        bps: 700
+      - id: unaffiliated
+        bps: 400
+      - id: sunni_islam
+        bps: 200
+      - id: hindu
+        bps: 100
+    religiosity:
+      secular_bps: 600
+      cultural_bps: 2200
+      observant_bps: 4200
+      devout_bps: 3000
+    interfaith_rate_bps: 1200
+    youth_switch_bps: 600
+  ZMB:
+    iso3: ZMB
+    affiliations:
+      - id: protestant
+        bps: 7500
+      - id: catholic
+        bps: 2000
+      - id: indigenous_traditional
+        bps: 200
+      - id: unaffiliated
+        bps: 200
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+  ZWE:
+    iso3: ZWE
+    affiliations:
+      - id: protestant
+        bps: 7600
+      - id: unaffiliated
+        bps: 1000
+      - id: catholic
+        bps: 800
+      - id: indigenous_traditional
+        bps: 500
+      - id: sunni_islam
+        bps: 100
+    religiosity:
+      secular_bps: 100
+      cultural_bps: 800
+      observant_bps: 3600
+      devout_bps: 5500
+    interfaith_rate_bps: 600
+    youth_switch_bps: 200
+heritage_conditionals:
+  ARE:emirati_arab:
+    - id: sunni_islam
+      bps: 9600
+    - id: shia_islam
+      bps: 400
+  BHR:bahraini_arab:
+    - id: shia_islam
+      bps: 6800
+    - id: sunni_islam
+      bps: 3200
+  BIH:bosniak:
+    - id: sunni_islam
+      bps: 9800
+    - id: unaffiliated
+      bps: 200
+  BIH:croat:
+    - id: catholic
+      bps: 9600
+    - id: unaffiliated
+      bps: 400
+  BIH:serb:
+    - id: orthodox
+      bps: 9600
+    - id: unaffiliated
+      bps: 400
+  CHN:hui:
+    - id: sunni_islam
+      bps: 9600
+    - id: unaffiliated
+      bps: 400
+  CHN:tibetan:
+    - id: buddhist
+      bps: 9800
+    - id: unaffiliated
+      bps: 200
+  CHN:uyghur:
+    - id: sunni_islam
+      bps: 9800
+    - id: unaffiliated
+      bps: 200
+  DEU:balkan_se_euro_diaspora:
+    - id: orthodox
+      bps: 4200
+    - id: catholic
+      bps: 3800
+    - id: unaffiliated
+      bps: 2000
+  DEU:german:
+    - id: unaffiliated
+      bps: 5300
+    - id: catholic
+      bps: 2400
+    - id: protestant
+      bps: 2200
+    - id: orthodox
+      bps: 100
+  DEU:levantine_arab:
+    - id: sunni_islam
+      bps: 8000
+    - id: shia_islam
+      bps: 1000
+    - id: unaffiliated
+      bps: 600
+    - id: orthodox
+      bps: 400
+  DEU:polish:
+    - id: catholic
+      bps: 7800
+    - id: unaffiliated
+      bps: 2000
+    - id: protestant
+      bps: 200
+  DEU:russian_aussiedler:
+    - id: orthodox
+      bps: 4500
+    - id: protestant
+      bps: 2500
+    - id: unaffiliated
+      bps: 3000
+  DEU:turkish:
+    - id: sunni_islam
+      bps: 7000
+    - id: shia_islam
+      bps: 1500
+    - id: unaffiliated
+      bps: 1500
+  EGY:coptic_egyptian:
+    - id: orthodox
+      bps: 9900
+    - id: unaffiliated
+      bps: 100
+  IND:urdu_indian_muslim:
+    - id: sunni_islam
+      bps: 8800
+    - id: shia_islam
+      bps: 1200
+  ISR:druze:
+    - id: shia_islam
+      bps: 10000
+  ISR:israeli_arab:
+    - id: sunni_islam
+      bps: 8300
+    - id: shia_islam
+      bps: 800
+    - id: orthodox
+      bps: 500
+    - id: catholic
+      bps: 400
+  ISR:israeli_jewish:
+    - id: jewish
+      bps: 9700
+    - id: unaffiliated
+      bps: 300
+  KAZ:kazakh:
+    - id: sunni_islam
+      bps: 9200
+    - id: unaffiliated
+      bps: 800
+  KAZ:russian:
+    - id: orthodox
+      bps: 8000
+    - id: unaffiliated
+      bps: 1800
+    - id: protestant
+      bps: 200
+  KWT:kuwaiti_arab:
+    - id: sunni_islam
+      bps: 7000
+    - id: shia_islam
+      bps: 3000
+  LBN:druze:
+    - id: shia_islam
+      bps: 10000
+  LBN:maronite_lebanese:
+    - id: catholic
+      bps: 9800
+    - id: unaffiliated
+      bps: 200
+  LBN:shia_lebanese:
+    - id: shia_islam
+      bps: 9800
+    - id: unaffiliated
+      bps: 200
+  LBN:sunni_lebanese:
+    - id: sunni_islam
+      bps: 9800
+    - id: unaffiliated
+      bps: 200
+  MYS:borneo_orang_asli_bumi:
+    - id: protestant
+      bps: 4600
+    - id: catholic
+      bps: 2800
+    - id: sunni_islam
+      bps: 2000
+    - id: indigenous_traditional
+      bps: 600
+  MYS:malay:
+    - id: sunni_islam
+      bps: 10000
+  MYS:malaysian_chinese:
+    - id: buddhist
+      bps: 7600
+    - id: protestant
+      bps: 900
+    - id: shinto_folk
+      bps: 700
+    - id: unaffiliated
+      bps: 500
+    - id: catholic
+      bps: 300
+  MYS:tamil_south_indian:
+    - id: hindu
+      bps: 8500
+    - id: catholic
+      bps: 500
+    - id: protestant
+      bps: 400
+    - id: sunni_islam
+      bps: 400
+    - id: sikh
+      bps: 200
+  NGA:hausa_fulani:
+    - id: sunni_islam
+      bps: 9500
+    - id: shia_islam
+      bps: 300
+    - id: protestant
+      bps: 200
+  NGA:igbo:
+    - id: catholic
+      bps: 6600
+    - id: protestant
+      bps: 3100
+    - id: indigenous_traditional
+      bps: 300
+  NGA:ijaw_niger_delta:
+    - id: protestant
+      bps: 6200
+    - id: catholic
+      bps: 2800
+    - id: indigenous_traditional
+      bps: 900
+    - id: unaffiliated
+      bps: 100
+  NGA:middle_belt_nigerian:
+    - id: protestant
+      bps: 4400
+    - id: sunni_islam
+      bps: 3200
+    - id: catholic
+      bps: 2200
+    - id: indigenous_traditional
+      bps: 200
+  NGA:yoruba:
+    - id: sunni_islam
+      bps: 4500
+    - id: protestant
+      bps: 3800
+    - id: catholic
+      bps: 1400
+    - id: indigenous_traditional
+      bps: 300
+  OMN:omani_arab:
+    - id: sunni_islam
+      bps: 9500
+    - id: shia_islam
+      bps: 500
+  PHL:moro_filipino:
+    - id: sunni_islam
+      bps: 9800
+    - id: indigenous_traditional
+      bps: 200
+  QAT:qatari_arab:
+    - id: sunni_islam
+      bps: 9000
+    - id: shia_islam
+      bps: 1000
+  RUS:avar_dagestani:
+    - id: sunni_islam
+      bps: 9800
+    - id: unaffiliated
+      bps: 200
+  RUS:bashkir:
+    - id: sunni_islam
+      bps: 8400
+    - id: unaffiliated
+      bps: 1400
+    - id: orthodox
+      bps: 200
+  RUS:chechen:
+    - id: sunni_islam
+      bps: 9800
+    - id: unaffiliated
+      bps: 200
+  RUS:chuvash:
+    - id: orthodox
+      bps: 8200
+    - id: unaffiliated
+      bps: 1500
+    - id: indigenous_traditional
+      bps: 300
+  RUS:other_peoples_russia:
+    - id: orthodox
+      bps: 4500
+    - id: buddhist
+      bps: 2000
+    - id: sunni_islam
+      bps: 1500
+    - id: unaffiliated
+      bps: 1200
+    - id: indigenous_traditional
+      bps: 800
+  RUS:russian:
+    - id: orthodox
+      bps: 7800
+    - id: unaffiliated
+      bps: 2100
+    - id: protestant
+      bps: 100
+  RUS:volga_tatar:
+    - id: sunni_islam
+      bps: 8400
+    - id: unaffiliated
+      bps: 1400
+    - id: orthodox
+      bps: 200
+  SAU:saudi_arab:
+    - id: sunni_islam
+      bps: 8800
+    - id: shia_islam
+      bps: 1200
+  SGP:chinese_singaporean:
+    - id: buddhist
+      bps: 4000
+    - id: unaffiliated
+      bps: 2600
+    - id: protestant
+      bps: 1500
+    - id: shinto_folk
+      bps: 1200
+    - id: catholic
+      bps: 700
+  SGP:malay:
+    - id: sunni_islam
+      bps: 9900
+    - id: unaffiliated
+      bps: 100
+  SGP:tamil_south_indian:
+    - id: hindu
+      bps: 5700
+    - id: sunni_islam
+      bps: 2300
+    - id: catholic
+      bps: 700
+    - id: protestant
+      bps: 600
+    - id: sikh
+      bps: 500
+    - id: unaffiliated
+      bps: 200
+city_conditionals:
+  modern:city:berlin:
+    - id: unaffiliated
+      bps: 6600
+    - id: protestant
+      bps: 1400
+    - id: catholic
+      bps: 1000
+    - id: sunni_islam
+      bps: 700
+    - id: orthodox
+      bps: 300
+  modern:city:frankfurt:
+    - id: unaffiliated
+      bps: 4200
+    - id: catholic
+      bps: 2400
+    - id: protestant
+      bps: 1800
+    - id: sunni_islam
+      bps: 1100
+    - id: orthodox
+      bps: 500
+  modern:city:lagos:
+    - id: sunni_islam
+      bps: 4500
+    - id: protestant
+      bps: 3800
+    - id: catholic
+      bps: 1400
+    - id: indigenous_traditional
+      bps: 300
+  world:city:deu_cologne:
+    - id: catholic
+      bps: 3400
+    - id: unaffiliated
+      bps: 4000
+    - id: protestant
+      bps: 1400
+    - id: sunni_islam
+      bps: 900
+    - id: orthodox
+      bps: 300
+  world:city:deu_munich:
+    - id: catholic
+      bps: 4000
+    - id: unaffiliated
+      bps: 3600
+    - id: protestant
+      bps: 1400
+    - id: sunni_islam
+      bps: 600
+    - id: orthodox
+      bps: 400
+  world:city:deu_stuttgart:
+    - id: unaffiliated
+      bps: 4200
+    - id: catholic
+      bps: 2600
+    - id: protestant
+      bps: 2200
+    - id: sunni_islam
+      bps: 600
+    - id: orthodox
+      bps: 400
+  world:city:idn_bali_denpasar:
+    - id: hindu
+      bps: 8700
+    - id: sunni_islam
+      bps: 1000
+    - id: protestant
+      bps: 200
+    - id: catholic
+      bps: 100
+  world:city:nga_abuja:
+    - id: sunni_islam
+      bps: 5000
+    - id: protestant
+      bps: 3500
+    - id: catholic
+      bps: 1300
+    - id: indigenous_traditional
+      bps: 200
+  world:city:nga_enugu:
+    - id: catholic
+      bps: 6600
+    - id: protestant
+      bps: 3100
+    - id: indigenous_traditional
+      bps: 300
+  world:city:nga_ibadan:
+    - id: sunni_islam
+      bps: 5200
+    - id: protestant
+      bps: 3400
+    - id: catholic
+      bps: 1200
+    - id: indigenous_traditional
+      bps: 200
+  world:city:nga_kano:
+    - id: sunni_islam
+      bps: 9500
+    - id: shia_islam
+      bps: 300
+    - id: protestant
+      bps: 200
+  world:city:rus_kazan:
+    - id: sunni_islam
+      bps: 5200
+    - id: orthodox
+      bps: 3800
+    - id: unaffiliated
+      bps: 1000

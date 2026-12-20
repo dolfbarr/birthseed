@@ -197,12 +197,9 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 				}
 				if cofID == 0 {
 					cofEnt := ws.Entities.Add(kernel.Entity{
-						Kind:  kernel.KindPerson,
-						DefID: "modern:person:cofounder",
-						NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-							"en": kernel.StrParam("Alex Mercer"),
-							"ru": kernel.StrParam("Алексей Мерсер"),
-						}),
+						Kind:      kernel.KindPerson,
+						DefID:     "modern:person:cofounder",
+						NameRef:   kernel.NewTextRef("modern.npc.cofounder_default", nil),
 						CreatedAt: ws.Clock.Tick,
 						Alive:     true,
 					})

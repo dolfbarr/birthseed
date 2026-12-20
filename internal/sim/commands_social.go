@@ -1050,20 +1050,25 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	}}
 	if alimonyAmt > 0 {
 		deltas = append(deltas, PlanDelta{
-			Label:    kernel.NewTextRef("modern.delta.alimony", nil),
-			Before:   h.eng.FormatDisplayMoney(0, cc.Currency),
-			After:    h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency),
-			Delta:    fmt.Sprintf("%s (%dm)", h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency), alimonyMos),
-			DeltaRef: bilingualRef(fmt.Sprintf("%s (%s)", h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency), FormatHumanDuration(alimonyMos, "en")), fmt.Sprintf("%s (%s)", h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency), FormatHumanDuration(alimonyMos, "ru"))),
+			Label:  kernel.NewTextRef("modern.delta.alimony", nil),
+			Before: h.eng.FormatDisplayMoney(0, cc.Currency),
+			After:  h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency),
+			Delta:  fmt.Sprintf("%s (%dm)", h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency), alimonyMos),
+			DeltaRef: textRefPtr("modern.preview.alimony_dur", map[string]kernel.ParamValue{
+				"Amount":   kernel.StrParam(h.eng.FormatDisplayMoney(alimonyAmt, cc.Currency)),
+				"Duration": kernel.RefParam(FormatHumanDurationRef(alimonyMos)),
+			}),
 		})
 	}
 	if csAmt > 0 && csPayer == actor.ID {
 		deltas = append(deltas, PlanDelta{
-			Label:    kernel.NewTextRef("modern.delta.child_support", nil),
-			Before:   h.eng.FormatDisplayMoney(0, cc.Currency),
-			After:    h.eng.FormatDisplayMoney(csAmt, cc.Currency),
-			Delta:    fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(csAmt, cc.Currency)),
-			DeltaRef: bilingualRef(fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(csAmt, cc.Currency)), fmt.Sprintf("-%s/мес.", h.eng.FormatDisplayMoney(csAmt, cc.Currency))),
+			Label:  kernel.NewTextRef("modern.delta.child_support", nil),
+			Before: h.eng.FormatDisplayMoney(0, cc.Currency),
+			After:  h.eng.FormatDisplayMoney(csAmt, cc.Currency),
+			Delta:  fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(csAmt, cc.Currency)),
+			DeltaRef: textRefPtr("modern.preview.minus_money_mo", map[string]kernel.ParamValue{
+				"Amount": kernel.StrParam(h.eng.FormatDisplayMoney(csAmt, cc.Currency)),
+			}),
 		})
 	}
 	oddsDTO := &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true}
@@ -1874,16 +1879,21 @@ func (h *passToHeirHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		After:     h.eng.RenderTextRef("en", heir.NameRef),
 		AfterRef:  &heir.NameRef,
 		Delta:     fmt.Sprintf("-%.0f%% estate tax (>exemption), -%d%% probate", taxRate*100, probateBps/100),
-		DeltaRef:  bilingualRef(fmt.Sprintf("-%.0f%% estate tax (>exemption), -%d%% probate", taxRate*100, probateBps/100), fmt.Sprintf("-%.0f%% налог на наследство, -%d%% пошлина", taxRate*100, probateBps/100)),
+		DeltaRef: textRefPtr("modern.preview.estate_tax_probate", map[string]kernel.ParamValue{
+			"TaxPct":     kernel.StrParam(fmt.Sprintf("%.0f", taxRate*100)),
+			"ProbatePct": kernel.IntParam(probateBps / 100),
+		}),
 	}}
 	if !from.Alive && fromPC.AgeYears < modern.TermLifeExpireAge {
 		if tlAmt, tlCcy, _ := activeTermLifeCoverage(state, h.eng.Components, from.ID, scaledWage, localCcy); tlAmt > 0 {
 			deltas = append(deltas, PlanDelta{
-				Label:    kernel.NewTextRef("modern.delta.term_life", nil),
-				Before:   "0",
-				After:    h.eng.FormatDisplayMoney(tlAmt, tlCcy),
-				Delta:    "+" + h.eng.FormatDisplayMoney(tlAmt, tlCcy) + " (tax/debt exempt)",
-				DeltaRef: bilingualRef("+"+h.eng.FormatDisplayMoney(tlAmt, tlCcy)+" (tax/debt exempt)", "+"+h.eng.FormatDisplayMoney(tlAmt, tlCcy)+" (без налогов/долгов)"),
+				Label:  kernel.NewTextRef("modern.delta.term_life", nil),
+				Before: "0",
+				After:  h.eng.FormatDisplayMoney(tlAmt, tlCcy),
+				Delta:  "+" + h.eng.FormatDisplayMoney(tlAmt, tlCcy) + " (tax/debt exempt)",
+				DeltaRef: textRefPtr("modern.preview.term_life_exempt", map[string]kernel.ParamValue{
+					"Amount": kernel.StrParam(h.eng.FormatDisplayMoney(tlAmt, tlCcy)),
+				}),
 			})
 		}
 	}

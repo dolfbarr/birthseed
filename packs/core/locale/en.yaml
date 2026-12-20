@@ -43,6 +43,14 @@ strings:
     forms:
       one: "{{.Count}} month"
       other: "{{.Count}} months"
+  core.time.years:
+    forms:
+      one: "{{.Count}} year"
+      other: "{{.Count}} years"
+  core.time.years_months:
+    text: "{{.Years}} {{.Months}}"
+  core.literal_text:
+    text: "{{.Text}}"
   ui.launch.title:
     text: "New Life"
   ui.launch.subtitle:

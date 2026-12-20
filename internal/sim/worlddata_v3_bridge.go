@@ -3,7 +3,6 @@ package sim
 import (
 	"cmp"
 	"encoding/json"
-	"fmt"
 	"math"
 	"slices"
 	"strings"
@@ -12,12 +11,12 @@ import (
 	"birthseed/internal/kernel"
 	"birthseed/internal/statsdb"
 	"birthseed/internal/storage"
-	"birthseed/packs"
 )
 
 // BuildFullWorldDataBundleV3 builds the canonical 186-country, 1,116-city Schema v3 bundle
-// combining offline storage baselines with all 9 normalized domain/statsdb reference tables.
+// combining canonical YAML world tables with all 9 normalized domain/statsdb reference tables.
 func BuildFullWorldDataBundleV3() storage.WorldDataBundleV3 {
+	_ = EnsureEmbeddedModernHydrated()
 	countries, cities, hist, attrs := storage.DefaultFullEarthDataset()
 
 	cityExists := make(map[string]bool, len(cities))
@@ -397,173 +396,6 @@ func reciprocityMaskInt(iso3 string) int {
 		m = math.MaxInt
 	}
 	return int(m) // #nosec G115 -- bounded strictly <= math.MaxInt above (reciprocity flags fit bits 0..10)
-}
-
-// BuildPackSyncSnapshot projects WorldDataBundleV3 into packs.WorldDataSyncSnapshot for CheckWithWorldData.
-func BuildPackSyncSnapshot(b storage.WorldDataBundleV3, expectedDigest string) packs.WorldDataSyncSnapshot {
-	eduByISO := make(map[string]string, len(b.Refs.CountryEducationTuition))
-	for _, r := range b.Refs.CountryEducationTuition {
-		eduByISO[r.CountryISO3] = r.MaxUniTier
-	}
-	conscrByISO := make(map[string]int, len(b.Refs.CountryConscription))
-	for _, r := range b.Refs.CountryConscription {
-		conscrByISO[r.CountryISO3] = r.Tier
-	}
-
-	syncCountries := make([]packs.WorldDataSyncCountry, 0, len(b.Countries))
-	for _, c := range b.Countries {
-		conscrTier, hasConscr := conscrByISO[c.ISO3]
-		syncCountries = append(syncCountries, packs.WorldDataSyncCountry{
-			ISO3:                c.ISO3,
-			Tier:                c.Tier,
-			NameEN:              c.NameEN,
-			NameRU:              c.NameRU,
-			Region:              c.Region,
-			CurrencyCode:        c.CurrencyCode,
-			CurrencySymbol:      c.CurrencySymbol,
-			BaseFX:              c.BaseFX,
-			AnnualBirths:        c.AnnualBirths,
-			TZOffset:            c.TZOffset,
-			GDPPerCapitaUSD:     c.GDPPerCapitaUSD,
-			PotentialGDP:        c.PotentialGDP,
-			TargetInflation:     c.TargetInflation,
-			NaturalUnemp:        c.NaturalUnemp,
-			NeutralRate:         c.NeutralRate,
-			InitGDPGrowth:       c.InitGDPGrowth,
-			InitInflation:       c.InitInflation,
-			InitPolicyRate:      c.InitPolicyRate,
-			InitUnemployment:    c.InitUnemployment,
-			InitStability:       c.InitStability,
-			IncomeTaxRate:       c.IncomeTaxRate,
-			CapGainsTaxRate:     c.CapGainsTaxRate,
-			InheritanceTaxRate:  c.InheritanceTaxRate,
-			ExitTaxThresholdUSD: c.ExitTaxThresholdUSD,
-			LifeExpectancy:      c.LifeExpectancy,
-			IncomeGini:          c.IncomeGini,
-			WealthGini:          c.WealthGini,
-			WealthParetoAlpha:   c.WealthParetoAlpha,
-			PrimaryEnrollRate:   c.PrimaryEnrollRate,
-			SecondaryEnrollRate: c.SecondaryEnrollRate,
-			TertiaryEnrollRate:  c.TertiaryEnrollRate,
-			ChildLabourRate:     c.ChildLabourRate,
-			IllnessRiskMult:     c.IllnessRiskMult,
-			SeismicHazard:       c.SeismicHazard,
-			HomicideRatePer100K: c.HomicideRatePer100K,
-			InformalEmpRate:     c.InformalEmpRate,
-			UnionTier:           c.SameSexUnionTier,
-			GenderLGRTier:       c.GenderLGRTier,
-			GenderMedTier:       c.GenderMedTier,
-			MaxUniTier:          eduByISO[c.ISO3],
-			ConscriptionTier:    conscrTier,
-			HasConscriptionTier: hasConscr,
-			EduFamily:           modern.CountryEducationRegion(c.ISO3),
-			SentencingTier:      c.SentencingTier,
-			MaritalProp:         c.MaritalProp,
-			DivorceAccess:       c.DivorceAccess,
-			HealthcareRegime:    c.HealthRegime,
-			WelfareTier:         c.WelfareTier,
-		})
-	}
-
-	syncCities := make([]packs.WorldDataSyncCity, 0, len(b.Cities))
-	for _, ci := range b.Cities {
-		var bonuses map[string]float64
-		if ci.SectorBonusesJSON != "" && ci.SectorBonusesJSON != "{}" {
-			_ = json.Unmarshal([]byte(ci.SectorBonusesJSON), &bonuses)
-		}
-		syncCities = append(syncCities, packs.WorldDataSyncCity{
-			ID:                     ci.ID,
-			CountryISO3:            ci.CountryISO3,
-			Tier:                   ci.Tier,
-			NameEN:                 ci.NameEN,
-			NameRU:                 ci.NameRU,
-			Population:             ci.Population,
-			MedianFormalWage:       ci.MedianFormalWage,
-			CostOfLivingMult:       ci.CostOfLivingMult,
-			PropertyIndex:          ci.PropertyIndex,
-			RentIndex:              ci.RentIndex,
-			MonthlyDepthUSD:        ci.MonthlyDepthUSD,
-			IsCapital:              ci.IsCapital,
-			SeismicAnnualProb:      ci.SeismicAnnualProb,
-			CycloneAnnualProb:      ci.CycloneAnnualProb,
-			FloodAnnualProb:        ci.FloodAnnualProb,
-			DroughtHeatAnnualProb:  ci.DroughtHeatAnnualProb,
-			CoastalTsunamiRisk:     ci.CoastalTsunamiRisk,
-			BuildingCodeResilience: ci.BuildingCodeResilience,
-			SectorBonuses:          bonuses,
-		})
-	}
-
-	attrIDs := make([]string, 0, len(b.Attributions))
-	syncAttrs := make([]packs.WorldDataSyncAttribution, 0, len(b.Attributions))
-	for _, a := range b.Attributions {
-		attrIDs = append(attrIDs, a.SourceID)
-		syncAttrs = append(syncAttrs, packs.WorldDataSyncAttribution{
-			SourceID: a.SourceID,
-			Name:     a.Name,
-			License:  a.License,
-			URL:      a.URL,
-			Citation: a.Citation,
-		})
-	}
-	digest := b.SchemaDigest
-	if digest == "" {
-		digest = storage.ComputeWorldDataDigest(b)
-	}
-	return packs.WorldDataSyncSnapshot{
-		SchemaVersion:        storage.WorldDataSchemaVersion,
-		SchemaDigest:         digest,
-		ExpectedDigest:       expectedDigest,
-		Countries:            syncCountries,
-		Cities:               syncCities,
-		WeightGroups:         collectSyncWeightGroups(b.Refs),
-		AttributionSourceIDs: attrIDs,
-		Attributions:         syncAttrs,
-	}
-}
-
-func collectSyncWeightGroups(refs storage.WorldDataV3RefTables) []packs.WorldDataSyncWeightGroup {
-	type sumKey struct {
-		kind  string
-		scope string
-	}
-	groups := make(map[sumKey]*packs.WorldDataSyncWeightGroup)
-	add := func(kind, scope string, bps int) {
-		k := sumKey{kind: kind, scope: scope}
-		g := groups[k]
-		if g == nil {
-			g = &packs.WorldDataSyncWeightGroup{Kind: kind, ScopeID: scope}
-			groups[k] = g
-		}
-		g.RowCount++
-		g.SumBPS += bps
-	}
-	for _, r := range refs.CountryEthnicities {
-		add("country_ethnicity", r.CountryISO3, r.WeightBPS)
-	}
-	for _, r := range refs.CityEthnicities {
-		add("city_ethnicity", r.CityID, r.WeightBPS)
-	}
-	for _, r := range refs.CountryReligions {
-		add("country_religion", r.CountryISO3, r.WeightBPS)
-	}
-	for _, r := range refs.CountryReligionProfiles {
-		add("country_religiosity", r.CountryISO3, r.SecularBps+r.CulturalBps+r.ObservantBps+r.DevoutBps)
-	}
-	for _, r := range refs.HeritageReligionConditionals {
-		add("heritage_religion", fmt.Sprintf("%s:%s", r.CountryISO3, r.EthnicityID), r.WeightBPS)
-	}
-	out := make([]packs.WorldDataSyncWeightGroup, 0, len(groups))
-	for _, g := range groups {
-		out = append(out, *g)
-	}
-	slices.SortFunc(out, func(a, b packs.WorldDataSyncWeightGroup) int {
-		if c := cmp.Compare(a.Kind, b.Kind); c != 0 {
-			return c
-		}
-		return cmp.Compare(a.ScopeID, b.ScopeID)
-	})
-	return out
 }
 
 func (e *Engine) reconcileWorldDataV3OnLoad(_ string) {

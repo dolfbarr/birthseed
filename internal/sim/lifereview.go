@@ -62,11 +62,11 @@ func (h *retireHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Actio
 		{
 			Label:     kernel.NewTextRef("modern.delta.status", nil),
 			Before:    "Active",
-			BeforeRef: bilingualRef("Active", "Активен"),
+			BeforeRef: textRefPtr("modern.preview.active", nil),
 			After:     "Retired",
-			AfterRef:  bilingualRef("Retired", "На пенсии"),
+			AfterRef:  textRefPtr("modern.preview.retired", nil),
 			Delta:     "Life Review Unlocked",
-			DeltaRef:  bilingualRef("Life Review Unlocked", "Открыт Итог жизни"),
+			DeltaRef:  textRefPtr("modern.preview.life_review_unlocked", nil),
 		},
 	}
 	_, _, _, estMonthlyPension := modern.EstimateMonthlyStatePensionBreakdown(state, h.eng.Components, actor.ID, pc, pc.AgeYears)

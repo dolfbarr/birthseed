@@ -177,10 +177,7 @@ func (h *quitHabitHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 		return err
 	}
 
-	modeRef := kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-		"en": kernel.StrParam("cold turkey"),
-		"ru": kernel.StrParam("без препаратов"),
-	})
+	modeRef := kernel.NewTextRef("modern.habit.mode.cold_turkey", nil)
 	if p.Mode == "med_assisted" {
 		modeRef = kernel.NewTextRef("modern.factor.med_assisted", nil)
 	}
@@ -330,15 +327,9 @@ func (h *rehabProgramHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		return err
 	}
 
-	modeRef := kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-		"en": kernel.StrParam("outpatient"),
-		"ru": kernel.StrParam("амбулаторная"),
-	})
+	modeRef := kernel.NewTextRef("modern.habit.mode.outpatient", nil)
 	if p.Mode == "inpatient" {
-		modeRef = kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-			"en": kernel.StrParam("inpatient"),
-			"ru": kernel.StrParam("стационарная"),
-		})
+		modeRef = kernel.NewTextRef("modern.habit.mode.inpatient", nil)
 	}
 	ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.habit_rehab_started", map[string]kernel.ParamValue{
 		"Kind": kernel.RefParam(kernel.NewTextRef("modern.habit.kind."+p.Kind, nil)),

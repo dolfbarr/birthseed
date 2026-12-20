@@ -681,9 +681,9 @@ func (h *changeNameHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 				Before:    pc.FullNameEN,
 				BeforeRef: entityNameRefPtr(state, actor.ID),
 				After:     nameEN,
-				AfterRef:  bilingualRef(nameEN, nameRU),
+				AfterRef:  textRefPtr("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam(nameEN), "ru": kernel.StrParam(nameRU)}),
 				Delta:     nameEN,
-				DeltaRef:  bilingualRef(nameEN, nameRU),
+				DeltaRef:  textRefPtr("core.bilingual", map[string]kernel.ParamValue{"en": kernel.StrParam(nameEN), "ru": kernel.StrParam(nameRU)}),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(string(cc.Currency))}),
@@ -1130,9 +1130,9 @@ func normalizePronounPolicyValue(raw string) (string, bool) {
 
 func pronounPolicyLabelRef(policy string) *kernel.TextRef {
 	if policy == "historical" {
-		return bilingualRef("Historical Per-Tick", "По эпохам (истор.)")
+		return textRefPtr("modern.preview.historical_per_tick", nil)
 	}
-	return bilingualRef("Current Identity", "Текущая идентичность")
+	return textRefPtr("modern.preview.current_identity", nil)
 }
 
 func (h *setPronounPolicyHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {

@@ -145,7 +145,7 @@ func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.R
 	} else {
 		balBefore := state.Ledger.Balance(actor.ID, opp.Resource)
 		deltaStr := "Free"
-		deltaRef := bilingualRef("Free", "Бесплатно")
+		deltaRef := textRefPtr("modern.preview.free", nil)
 		if effectivePrice > 0 {
 			deltaStr = "-" + h.eng.FormatDisplayMoney(effectivePrice, opp.Resource)
 			deltaRef = nil

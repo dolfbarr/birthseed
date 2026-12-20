@@ -747,13 +747,15 @@ func (h *togglePsychMedHandler) Plan(state *kernel.WorldState, payload json.RawM
 		}
 	}
 
-	beforeRef := bilingualRef("Off", "Выкл")
-	afterRef := bilingualRef("On", "Вкл")
-	deltaRef := bilingualRef("-"+h.eng.FormatDisplayMoney(costLocal, cc.Currency)+"/mo", "-"+h.eng.FormatDisplayMoney(costLocal, cc.Currency)+"/мес.")
+	beforeRef := textRefPtr("modern.preview.off", nil)
+	afterRef := textRefPtr("modern.preview.on", nil)
+	deltaRef := textRefPtr("modern.preview.minus_money_mo", map[string]kernel.ParamValue{
+		"Amount": kernel.StrParam(h.eng.FormatDisplayMoney(costLocal, cc.Currency)),
+	})
 	if !nextEnable {
-		beforeRef = bilingualRef("On", "Вкл")
-		afterRef = bilingualRef("Off", "Выкл")
-		deltaRef = bilingualRef("Paused", "Пауза")
+		beforeRef = textRefPtr("modern.preview.on", nil)
+		afterRef = textRefPtr("modern.preview.off", nil)
+		deltaRef = textRefPtr("modern.preview.paused", nil)
 	}
 
 	return ActionPlan{

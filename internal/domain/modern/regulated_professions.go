@@ -250,41 +250,22 @@ func PrimaryMajorForTrack(trackID string) string {
 	}
 }
 
-// ProfessionalStep1Subtitle returns a concise localized disambiguation note for the Step-1
-// Professional Degree row explaining Medicine vs Law entry rules in iso3.
-func ProfessionalStep1Subtitle(iso3, lang string) string {
-	ru := lang == "ru"
+// ProfessionalStep1SubtitleKey returns the locale key for the concise Step-1
+// Professional Degree disambiguation note explaining Medicine vs Law entry rules in iso3.
+func ProfessionalStep1SubtitleKey(iso3 string) string {
 	switch iso3 {
 	case "USA", "CAN", "PRI":
-		if ru {
-			return "MD (4 г.) / JD (3 г.) · после Бакалавра"
-		}
-		return "MD (4y) / JD (3y) · post-Bachelor's"
+		return "modern.edu.prof_step1.na"
 	case "JPN", "KOR":
-		if ru {
-			return "Мед. 6л (сразу) / Право JD 3г (после Бакалавра)"
-		}
-		return "Med 6y direct / Law JD 3y post-BA"
+		return "modern.edu.prof_step1.jpn_kor"
 	case "DEU", "AUT", "CHE":
-		if ru {
-			return "Госэкзамен: Мед. 6л / Право 5л (без Бакалавра)"
-		}
-		return "Staatsexamen: Med 6y / Law 5y (direct)"
+		return "modern.edu.prof_step1.dach"
 	case "RUS", "BLR", "UKR", "KAZ":
-		if ru {
-			return "Специалитет: Мед. 6л / Право 5л (Магистр права эквив.)"
-		}
-		return "Specialist: Med 6y / Law 5y (Law MA equiv.)"
+		return "modern.edu.prof_step1.cis"
 	default:
 		if CountryEducationRegion(iso3) == EduRegionCommonwealth {
-			if ru {
-				return "MBBS Мед. 5л / LL.B. Право 4г (сразу)"
-			}
-			return "MBBS Med 5y / LL.B. Law 4y (direct)"
+			return "modern.edu.prof_step1.commonwealth"
 		}
-		if ru {
-			return "Мед. 6л / Право 5л · прямой набор"
-		}
-		return "Med 6y / Law 5y · direct entry"
+		return "modern.edu.prof_step1.direct"
 	}
 }

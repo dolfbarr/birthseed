@@ -8838,3 +8838,1277 @@ strings:
     text: "Started a new life in the evolved {{.Year}} world."
   ui.hof.evolved_spawn_missing:
     text: "World snapshot is no longer available for this Hall of Fame entry."
+  modern.habit.mode.cold_turkey:
+    text: "cold turkey"
+  modern.habit.mode.outpatient:
+    text: "outpatient"
+  modern.habit.mode.inpatient:
+    text: "inpatient"
+  modern.badge.ready:
+    text: "[Ready]"
+  modern.badge.age_range:
+    text: "[Age {{.Min}}-{{.Max}}]"
+  modern.badge.age_min:
+    text: "[Age {{.Min}}+]"
+  modern.badge.need_cash_amt:
+    text: "[Need {{.Amount}}]"
+  modern.badge.need_cash:
+    text: "[Need cash]"
+  modern.badge.cooldown_m:
+    text: "[Cooldown {{.Months}}m]"
+  modern.badge.cooldown:
+    text: "[Cooldown]"
+  modern.badge.in_progress:
+    text: "[In Progress]"
+  modern.badge.prereq_lbl:
+    text: "[Need {{.Label}}]"
+  modern.badge.prereq:
+    text: "[Prereq]"
+  modern.badge.completed_lbl:
+    text: "[{{.Label}}]"
+  modern.badge.owned:
+    text: "[Owned]"
+  modern.badge.sandbox:
+    text: "[Sandbox]"
+  modern.badge.blocked:
+    text: "[Blocked]"
+  modern.preview.none:
+    text: "None"
+  modern.preview.active:
+    text: "Active"
+  modern.preview.active_f:
+    text: "Active"
+  modern.preview.canceled:
+    text: "Canceled"
+  modern.preview.canceled_n:
+    text: "Canceled"
+  modern.preview.inactive:
+    text: "Inactive"
+  modern.preview.idle:
+    text: "Idle"
+  modern.preview.on:
+    text: "On"
+  modern.preview.off:
+    text: "Off"
+  modern.preview.paused:
+    text: "Paused"
+  modern.preview.free:
+    text: "Free"
+  modern.preview.start:
+    text: "Start"
+  modern.preview.stop:
+    text: "Stop"
+  modern.preview.switch:
+    text: "Switch"
+  modern.preview.launch:
+    text: "Launch"
+  modern.preview.retired:
+    text: "Retired"
+  modern.preview.life_review_unlocked:
+    text: "Life Review Unlocked"
+  modern.preview.clean_exit:
+    text: "Clean Exit"
+  modern.preview.passed_licensing_exam:
+    text: "Passed licensing exam"
+  modern.preview.retake_3m:
+    text: "Retake in 3 months"
+  modern.preview.exam_fail_delta:
+    text: "+6 Stress, +2 Education (fee non-refundable)"
+  modern.preview.plus_money_mo_term:
+    text: "+{{.Amount}}/mo ({{.Term}}m)"
+  modern.preview.minus_money_mo:
+    text: "-{{.Amount}}/mo"
+  modern.preview.plus_money_mo:
+    text: "+{{.Amount}}/mo"
+  modern.preview.money_mo:
+    text: "{{.Amount}}/mo"
+  modern.preview.historical_per_tick:
+    text: "Historical Per-Tick"
+  modern.preview.current_identity:
+    text: "Current Identity"
+  modern.preview.campaign_m:
+    text: "{{.Months}}m campaign"
+  modern.preview.elected_ballot:
+    text: "Elected on ballot day"
+  modern.preview.selection_review_4m:
+    text: "4m selection review"
+  modern.preview.policy_active:
+    text: "Policy active"
+  modern.preview.step_down_cleanly:
+    text: "Step Down cleanly"
+  modern.preview.policy_shift:
+    text: "Policy Shift"
+  modern.preview.cre:
+    text: "CRE"
+  modern.preview.market_lease:
+    text: "Market Lease"
+  modern.preview.own_cre:
+    text: "Own CRE"
+  modern.preview.own_cre_carry:
+    text: "Own CRE ({{.Pct}}% Carry)"
+  modern.preview.renovate_dur_cost:
+    text: "{{.Months}}m ({{.Cost}})"
+  modern.preview.bw_mo:
+    text: "{{.BW}} BW/mo"
+  modern.preview.minus_bw_mo:
+    text: "-{{.BW}} BW/mo"
+  modern.preview.plus_6_bw_mo:
+    text: "+6 BW/mo"
+  modern.preview.plus_10_bw:
+    text: "+10 BW"
+  modern.preview.bw_val:
+    text: "{{.BW}} BW"
+  modern.preview.bw_signed:
+    text: "{{.BW}} BW"
+  modern.preview.apr_pct:
+    text: "{{.Rate}}% APR"
+  modern.preview.plus_1_partner:
+    text: "+1 partner"
+  modern.preview.pet_count_species:
+    text: "{{.Count}}/2 ({{.Species}})"
+  modern.preview.plus_1_pet_cost:
+    text: "+1 pet (-{{.Cost}})"
+  modern.preview.founder_equity:
+    text: "Founder Equity"
+  modern.preview.venture_cash:
+    text: "Venture Cash"
+  modern.preview.public_stock_ticker:
+    text: "Public Stock ({{.Ticker}})"
+  modern.preview.shares_count:
+    text: "{{.Shares}} sh."
+  modern.preview.self_managed:
+    text: "Self Managed"
+  modern.preview.short_term_rental:
+    text: "Short-Term Rental"
+  modern.preview.agency_managed:
+    text: "Agency Managed"
+  modern.preview.private_retreat:
+    text: "Private Retreat"
+  modern.preview.two_plus_units:
+    text: "2+ Units"
+  modern.preview.incorporated:
+    text: "Incorporated"
+  modern.preview.minus_50_seed:
+    text: "-50% Seed"
+  modern.preview.heir_gm:
+    text: "Heir GM"
+  modern.preview.handover_delta:
+    text: "+10% Continuity · -50% GM Cost (24m)"
+  modern.preview.off_surrender:
+    text: "Off ({{.Amount}} surrender)"
+  modern.preview.fee_amt:
+    text: "{{.Amount}} fee"
+  modern.preview.term_life_after:
+    text: "{{.Tier}} ({{.Face}} until 65)"
+  modern.preview.leave_union:
+    text: "Leave union"
+  modern.preview.minus_30_layoff:
+    text: "-30% layoff risk"
+  modern.preview.full_cash:
+    text: "100% Cash"
+  modern.preview.spouse_share:
+    text: "Spouse Share"
+  modern.preview.travel_mood_delta:
+    text: "+2.5 · Stress -5"
+  modern.preview.pet_training_delta:
+    text: "+{{.Delta}} Training"
+  modern.preview.valid_12m:
+    text: "12m valid"
+  modern.preview.plus_1_letter:
+    text: "+1 letter"
+  modern.preview.plus_1_warm_contact:
+    text: "+1 warm contact"
+  modern.preview.term_sheet_6m:
+    text: "6m term sheet"
+  modern.preview.apprentice_after:
+    text: "{{.Duration}} ({{.Stipend}}/mo)"
+  modern.preview.apprentice_delta:
+    text: "38 BW · paid trade"
+  modern.preview.minus_3_stress:
+    text: "-3 stress"
+  modern.preview.alimony_dur:
+    text: "{{.Amount}} ({{.Duration}})"
+  modern.preview.estate_tax_probate:
+    text: "-{{.TaxPct}}% estate tax (>exemption), -{{.ProbatePct}}% probate"
+  modern.preview.term_life_exempt:
+    text: "+{{.Amount}} (tax/debt exempt)"
+  modern.preview.unpreserved:
+    text: "Unpreserved"
+  modern.preview.preserved:
+    text: "Preserved"
+  modern.preview.cryopreservation:
+    text: "Cryopreservation"
+  modern.preview.ivf_cycle:
+    text: "IVF Cycle"
+  modern.preview.active_work:
+    text: "Active Work"
+  modern.preview.return_to_work:
+    text: "Return to work"
+  modern.preview.simlod_active_sfc:
+    text: "{{.City}} (Active SFC)"
+  modern.preview.simlod_already_active:
+    text: "{{.City}} (Already Active)"
+  modern.edu.prof_step1.na:
+    text: "MD (4y) / JD (3y) · post-Bachelor's"
+  modern.edu.prof_step1.jpn_kor:
+    text: "Med 6y direct / Law JD 3y post-BA"
+  modern.edu.prof_step1.dach:
+    text: "Staatsexamen: Med 6y / Law 5y (direct)"
+  modern.edu.prof_step1.cis:
+    text: "Specialist: Med 6y / Law 5y (Law MA equiv.)"
+  modern.edu.prof_step1.commonwealth:
+    text: "MBBS Med 5y / LL.B. Law 4y (direct)"
+  modern.edu.prof_step1.direct:
+    text: "Med 6y / Law 5y · direct entry"
+  modern.angel_deal.neuralops:
+    text: "NeuralOps Cloud Seed"
+  modern.angel_deal.solidgrid:
+    text: "SolidGrid Storage Round"
+  modern.angel_deal.longevbio:
+    text: "LongevBio Seed II"
+  modern.angel_deal.aeromesh:
+    text: "AeroMesh Autonomy"
+  modern.angel_deal.clearsettle:
+    text: "ClearSettle Ledger"
+  modern.angel_deal.hyperlocal:
+    text: "HyperLocal ColdChain"
+  modern.lp_fund.apex_vc:
+    text: "Apex Frontier VC Fund"
+  modern.lp_fund.decarb_vc:
+    text: "Decarb Venture Partners"
+  modern.lp_fund.nordic_pe:
+    text: "Nordic Industrial Buyout LP"
+  modern.lp_fund.medscale_pe:
+    text: "MedScale Private Equity"
+  modern.npc.cofounder_default:
+    text: "Alex Mercer"
+  modern.prereq.credit:
+    text: "Credit"
+  modern.prereq.income_dti:
+    text: "Income/DTI"
+  modern.prereq.degree:
+    text: "Degree"
+  modern.prereq.faculty:
+    text: "Faculty"
+  modern.prereq.license:
+    text: "License"
+  modern.prereq.spouse:
+    text: "Spouse"
+  modern.prereq.engaged_partner:
+    text: "Engaged partner"
+  modern.prereq.engagement:
+    text: "Engagement"
+  modern.prereq.living_parent:
+    text: "Living parent"
+  modern.prereq.living_sibling:
+    text: "Living sibling"
+  modern.prereq.competitive_hobby:
+    text: "Competitive hobby"
+  modern.prereq.active_hobby:
+    text: "Active hobby"
+  modern.prereq.owned_pet:
+    text: "Owned pet"
+  modern.prereq.training_50:
+    text: "Training >= 50"
+  modern.prereq.training_40:
+    text: "Training >= 40"
+  modern.prereq.exclusive:
+    text: "Exclusive"
+  modern.prereq.orientation:
+    text: "Orientation"
+  modern.prereq.job:
+    text: "Job"
+  modern.prereq.holding:
+    text: "Holding"
+  modern.prereq.patent:
+    text: "Patent"
+  modern.prereq.grad_sci:
+    text: "Grad/Sci"
+  modern.prereq.pub_stem:
+    text: "Pub/STEM"
+  modern.prereq.max_5_goals:
+    text: "Max 5 Goals"
+  modern.prereq.min_3_goals:
+    text: "Min 3 Goals"
+  modern.prereq.completed:
+    text: "Completed"
+  modern.prereq.mental_health_condition:
+    text: "Mental Health Condition"
+  modern.prereq.docket_full_2:
+    text: "Docket Full (2)"
+  modern.prereq.legal_standing:
+    text: "Legal Standing"
+  modern.err.requires_prereq:
+    text: "Requires: {{.Label}}."
+  modern.err.unavailable:
+    text: "Action currently unavailable."
+  modern.err.unavailable_detail:
+    text: "{{.Detail}}"
+  modern.err.cash.generic:
+    text: "Not enough cash for this action (need {{.Amount}})."
+  modern.err.cash.gift:
+    text: "Not enough cash to send a gift (need {{.Amount}})."
+  modern.err.cash.down_payment:
+    text: "Not enough cash for the mortgage down payment (need {{.Amount}})."
+  modern.err.cash.tuition:
+    text: "Not enough cash for tuition (need {{.Amount}})."
+  modern.err.cash.franchise_launch:
+    text: "Not enough business cash to launch a franchise network (need {{.Amount}})."
+  modern.err.cash.seed_capital:
+    text: "Not enough cash to launch this business (need {{.Amount}})."
+  modern.err.cash.relocation:
+    text: "Not enough cash to cover relocation expenses (need {{.Amount}})."
+  modern.err.cash.item:
+    text: "Not enough cash to buy {{.Item}} (need {{.Amount}})."
+  modern.err.cash.biotech:
+    text: "Not enough cash for longevity therapy (need {{.Amount}})."
+  modern.err.cash.lobbying:
+    text: "Not enough cash for a policy campaign (need {{.Amount}})."
+  modern.err.cash.offshore_deposit:
+    text: "Not enough cash for an offshore deposit (need {{.Amount}})."
+  modern.err.cash.legal_defense:
+    text: "Not enough cash to retain legal counsel (need {{.Amount}})."
+  modern.err.cash.dating_boost:
+    text: "Not enough cash for dating boost subscription (need {{.Amount}})."
+  modern.err.cash.date_night:
+    text: "Not enough cash for a date night (need {{.Amount}})."
+  modern.err.cash.shared_trip:
+    text: "Not enough cash for a shared trip (need {{.Amount}})."
+  modern.err.cash.prenatal_prep:
+    text: "Not enough cash for prenatal preparation (need {{.Amount}})."
+  modern.err.cash.fertility_preservation:
+    text: "Not enough cash for fertility preservation (need {{.Amount}})."
+  modern.err.cash.ivf_cycle:
+    text: "Not enough cash for an IVF cycle (need {{.Amount}})."
+  modern.err.cash.surrogacy:
+    text: "Not enough cash for a surrogacy agreement (need {{.Amount}})."
+  modern.err.cash.adoption:
+    text: "Not enough cash for adoption application fees (need {{.Amount}})."
+  modern.err.cash.cohabit:
+    text: "Not enough cash to move in together (need {{.Amount}})."
+  modern.err.cash.underwater_mortgage:
+    text: "Not enough cash to cover underwater mortgage payoff (need {{.Amount}})."
+  modern.err.cash.underwater_auto:
+    text: "Not enough cash to cover underwater auto loan payoff (need {{.Amount}})."
+  modern.err.cash.housing_deposit:
+    text: "Not enough cash for security deposit or lease break fee (need {{.Amount}})."
+  modern.err.cash.property_repair:
+    text: "Not enough cash for property repairs (need {{.Amount}})."
+  modern.err.cash.property_renovation:
+    text: "Not enough cash for property renovation (need {{.Amount}})."
+  modern.err.cash.refinance_fee:
+    text: "Not enough cash for refinance closing fee (need {{.Amount}})."
+  modern.err.cash.repay_credit_line:
+    text: "Not enough cash to repay credit line (need {{.Amount}})."
+  modern.err.cash.auto_down_payment:
+    text: "Not enough cash for auto loan down payment (need {{.Amount}})."
+  modern.err.cash.civic_candidacy:
+    text: "Not enough cash for civic candidacy filing & war chest (need {{.Amount}})."
+  modern.err.cash.civil_service:
+    text: "Not enough cash for civil service application fees (need {{.Amount}})."
+  modern.err.cash.civic_media_blitz:
+    text: "Not enough cash for a media campaign blitz (need {{.Amount}})."
+  modern.err.cash.civic_town_hall:
+    text: "Not enough cash to host town hall events (need {{.Amount}})."
+  modern.err.cash.civic_patronage:
+    text: "Not enough cash for institutional patronage networking (need {{.Amount}})."
+  modern.err.no_cash.item_named:
+    text: "Not enough cash to buy {{.Item}}."
+  modern.err.no_cash.item_generic:
+    text: "Not enough cash to buy this item."
+  modern.err.no_cash.tuition_amt:
+    text: "Not enough cash for tuition {{.Amount}}."
+  modern.err.no_cash.tuition:
+    text: "Not enough cash for tuition."
+  modern.err.no_cash.seed_amt:
+    text: "Not enough cash to launch this business ({{.Amount}} needed)."
+  modern.err.no_cash.seed:
+    text: "Not enough cash for startup capital."
+  modern.err.no_cash.equity:
+    text: "Not enough cash to buy shares."
+  modern.err.no_cash.bond:
+    text: "Not enough cash to buy government bonds."
+  modern.err.no_cash.relocation:
+    text: "Not enough cash to cover relocation expenses."
+  modern.err.no_cash.union_dues:
+    text: "Not enough cash to cover first month trade union dues."
+  modern.err.no_cash.opportunity:
+    text: "Not enough cash for this opportunity."
+  modern.err.no_cash.down_payment:
+    text: "Not enough cash for the mortgage down payment."
+  modern.err.no_cash.gift:
+    text: "Not enough cash to send a gift."
+  modern.err.no_cash.venture_pitch:
+    text: "Not enough cash to run a venture pitch campaign."
+  modern.err.no_cash.biotech:
+    text: "Not enough cash for longevity therapy."
+  modern.err.no_cash.lobbying:
+    text: "Not enough cash for a policy campaign."
+  modern.err.no_cash.offshore_deposit:
+    text: "Not enough cash for an offshore deposit."
+  modern.err.no_cash.offshore_balance:
+    text: "Not enough offshore balance for this transfer."
+  modern.err.no_cash.legal_defense:
+    text: "Not enough cash to retain legal counsel."
+  modern.err.no_cash.storylet_choice:
+    text: "Not enough cash for this choice."
+  modern.err.no_cash.pub_fee:
+    text: "Not enough cash for the academic publication fee."
+  modern.err.no_cash.patent_fee:
+    text: "Not enough cash for the patent filing fee."
+  modern.err.no_cash.generic:
+    text: "Not enough cash for this action."
+  modern.err.no_cash.divorce_fees:
+    text: "Insufficient funds to cover divorce filing and legal fees."
+  modern.err.no_cash.counseling:
+    text: "Insufficient funds to cover couples counseling fees."
+  modern.err.no_cash.prenup_drafting:
+    text: "Insufficient funds for prenuptial legal drafting."
+  modern.err.no_cash.larc:
+    text: "Insufficient funds to pay for LARC contraception insertion."
+  modern.err.no_cash.will_notary:
+    text: "Insufficient funds to pay will registration notary fee."
+  modern.err.no_cash.term_life:
+    text: "Insufficient funds to cover first Term Life premium."
+  modern.err.no_cash.foreign_sub:
+    text: "Insufficient liquid funds to capitalize the new foreign subsidiary (requires 24x target median wage)."
+  modern.err.no_cash.visa:
+    text: "Insufficient liquid funds to cover visa fees or required investor capital."
+  modern.err.no_cash.fixed_deposit:
+    text: "Not enough cash to open a fixed-term deposit."
+  modern.err.no_cash.retirement_contrib:
+    text: "Not enough cash on hand for that retirement contribution."
+  modern.err.no_cash.crime_stake:
+    text: "Not enough liquid cash for the operation stake."
+  modern.err.no_cash.launder_fee:
+    text: "Not enough cash to cover structuring fees and corporate tax."
+  modern.err.no_cash.expungement_fee:
+    text: "Not enough cash for court expungement filing fees."
+  modern.err.no_cash.syndicate_escrow:
+    text: "Not enough liquid cash for independent crew startup escrow."
+  modern.err.no_cash.crew_bonus:
+    text: "Not enough cash on hand to pay crew loyalty bonuses."
+  modern.err.no_cash.bribe_retainer:
+    text: "Not enough cash for the monthly official retainer payment."
+  modern.err.no_cash.buyout_severance:
+    text: "Not enough cash on hand for syndicate buyout severance."
+  modern.err.no_cash.ma_acquisition:
+    text: "Not enough liquid cash on hand for the M&A acquisition equity check."
+  modern.err.no_cash.repay_sbloc:
+    text: "Not enough liquid funds to repay the requested SBLOC amount."
+  modern.err.no_cash.wealth_alloc:
+    text: "Not enough liquid cash on hand for this wealth allocation."
+  modern.err.no_cash.wedding:
+    text: "Not enough liquid cash on hand for the selected wedding ceremony or honeymoon."
+  modern.err.no_cash.parent_care:
+    text: "Insufficient funds to pay for the selected elderly parent caregiving plan."
+  modern.err.no_cash.hobby_club:
+    text: "Insufficient funds for hobby club dues."
+  modern.err.no_cash.pet_training:
+    text: "Insufficient funds to pay for pet training or show entry."
+  modern.err.no_cash.civil_file:
+    text: "Insufficient funds for civil filing or counsel fees."
+  modern.err.no_cash.civil_settle:
+    text: "Insufficient funds to pay the pretrial civil settlement."
+  modern.err.no_cash.psych_med:
+    text: "Insufficient funds for the monthly psychiatric prescription cost."
+  modern.err.no_cash.permit_fee:
+    text: "Not enough liquid cash to cover the land development permit fee."
+  modern.err.no_cash.fo_gp_liquidity:
+    text: "Family Office lacks sufficient GP liquid cash for this capital call."
+  modern.err.no_cash.fo_cash:
+    text: "Family Office lacks sufficient cash reserves for this trade."
+  modern.err.cmd.cola_lag_below_3:
+    text: "Requires at least a 3% cumulative CPI inflation lag before negotiating a COLA raise."
+  modern.err.cmd.cola_cooldown:
+    text: "Inflation COLA raise negotiation is on a 12-month cooldown."
+  modern.err.cmd.cola_not_employed:
+    text: "Requires an active formal job to negotiate a COLA raise."
+  modern.err.cmd.union_not_member:
+    text: "You are not currently a member of any trade union."
+  modern.err.cmd.union_already_member:
+    text: "You are already an active trade union member."
+  modern.err.cmd.union_incarcerated:
+    text: "Cannot join a trade union while incarcerated."
+  modern.err.cmd.incarcerated:
+    text: "This action is unavailable while incarcerated."
+  modern.err.cmd.compulsory_military:
+    text: "This action is unavailable during active compulsory service."
+  modern.err.cmd.not_employed:
+    text: "You are not currently employed."
+  modern.err.cmd.pending_layoff:
+    text: "Resolve your pending layoff notice first."
+  modern.err.cmd.primary_res_city:
+    text: "Primary residence must be located in your current city."
+  modern.err.cmd.age_18:
+    text: "Available from age 18."
+  modern.err.cmd.age_17:
+    text: "Degree programs require age 17+."
+  modern.err.cmd.age_16:
+    text: "Requires age 16 or older."
+  modern.err.cmd.age_8:
+    text: "Night school is available from age 8."
+  modern.err.cmd.age_12_17:
+    text: "Secondary focus selection is available between ages 12 and 17."
+  modern.err.cmd.age_55:
+    text: "Available from age 55."
+  modern.err.cmd.parenting_age:
+    text: "Parenting is available between ages 18 and 58."
+  modern.err.cmd.already_night_school:
+    text: "Already enrolled in night school."
+  modern.err.cmd.already_formal_school:
+    text: "Already attending regular school."
+  modern.err.cmd.already_enrolled_degree:
+    text: "Already enrolled in an active degree program."
+  modern.err.cmd.already_hold_degree:
+    text: "You already hold this degree."
+  modern.err.cmd.enroll_school_first:
+    text: "Enroll in school before choosing a secondary focus."
+  modern.err.cmd.mobility_condition:
+    text: "This physical role is incompatible with your mobility condition."
+  modern.err.cmd.requires_degree_named:
+    text: "Requires {{.Degree}}."
+  modern.err.cmd.requires_degree_generic:
+    text: "This role requires a higher education degree."
+  modern.err.cmd.close_blood_relative:
+    text: "Cannot marry a close family member."
+  modern.err.cmd.marry_requires_partner:
+    text: "Select an engaged partner or long-term close partner (cannot marry a stranger)."
+  modern.err.cmd.marry_requires_engagement:
+    text: "Marriage requires engagement (or exclusive/cohabiting status with Trust >= 75)."
+  modern.err.cmd.already_exclusive:
+    text: "You are already in an exclusive or married relationship."
+  modern.err.cmd.aromantic_dating:
+    text: "Online dating is unavailable for aromantic characters."
+  modern.err.cmd.dating_boost_profile:
+    text: "Activate your online dating profile before subscribing to boost."
+  modern.err.cmd.orientation_mismatch:
+    text: "Target orientation or gender identity is not romantically compatible."
+  modern.err.cmd.already_video_verified:
+    text: "This match has already passed video verification."
+  modern.err.cmd.dating_3m:
+    text: "Needs at least 3 months dating, Trust >= 45, and Romance >= 45."
+  modern.err.cmd.exclusive_6m:
+    text: "Needs at least 6 months exclusive in the same city, Trust >= 60, Romance >= 55."
+  modern.err.cmd.tenure_9m_12m:
+    text: "Needs longer relationship tenure, Trust >= 70+, and Romance >= 68."
+  modern.err.cmd.cohabit_same_city:
+    text: "Your partner must live in the same city to move in together."
+  modern.err.cmd.interact_deceased:
+    text: "You cannot interact with someone who has passed away."
+  modern.err.cmd.marry_deceased:
+    text: "You cannot marry someone who has passed away."
+  modern.err.cmd.requires_faculty_named:
+    text: "Requires degree in {{.Faculty}}."
+  modern.err.cmd.requires_faculty_generic:
+    text: "This regulated role requires a specialized academic degree."
+  modern.err.cmd.drivers_license:
+    text: "Requires an active Driver's License from Licenses & Exams first."
+  modern.err.cmd.atpl_pilot:
+    text: "Requires an active Airline Transport Pilot License (ATPL)."
+  modern.err.cmd.requires_local_license:
+    text: "This regulated profession requires an active local license."
+  modern.err.cmd.prereq_degree_named:
+    text: "Requires prior {{.Degree}} degree."
+  modern.err.cmd.prereq_degree_generic:
+    text: "Prerequisite degree required before enrolling."
+  modern.err.cmd.student_loan_credit:
+    text: "Student loans require a credit score of 620 or higher."
+  modern.err.cmd.exam_retake_cooldown:
+    text: "Licensing exam retake is on a 3-month cooldown."
+  modern.err.cmd.living_spouse_partner:
+    text: "Starting a family requires a living spouse or partner."
+  modern.err.cmd.academic_publishing:
+    text: "Publishing requires a Master's/Professional/PhD degree, graduate enrollment, or a Science role."
+  modern.err.cmd.publish_cooldown:
+    text: "Academic paper submission is on a 12-month cooldown."
+  modern.err.cmd.patent_filing_prereq:
+    text: "Filing a patent requires at least 1 publication, a PhD, or a Rung 3+ STEM/engineering/medical role."
+  modern.err.cmd.patent_cooldown:
+    text: "Patent filing is on a 24-month cooldown."
+  modern.err.cmd.no_eligible_patent:
+    text: "No available granted patent for a deep-tech spinout."
+  modern.err.cmd.spinout_already_launched:
+    text: "This patent has already been commercialized as a spinout."
+  modern.err.cmd.spinout_min_seed:
+    text: "Seed capital is below the minimum required for a deep-tech spinout."
+  modern.err.cmd.health_below_license_min:
+    text: "Health is below the medical certification minimum for this license."
+  modern.err.cmd.credential_eligibility:
+    text: "Prerequisites for this credential are not met yet."
+  modern.err.cmd.already_own_credential:
+    text: "You already hold this credential."
+  modern.err.cmd.credential_unsellable:
+    text: "Professional credentials and licenses cannot be resold."
+  modern.err.cmd.slot_occupied:
+    text: "This item slot is already occupied — sell or cancel your current item first."
+  modern.err.cmd.already_subscribed:
+    text: "This plan is already active."
+  modern.err.cmd.universal_healthcare_catastrophic:
+    text: "Basic catastrophic health plan is not needed under universal public healthcare."
+  modern.err.cmd.interview_in_progress:
+    text: "Finish your active interview before applying to another role."
+  modern.err.cmd.max_self_managed_biz:
+    text: "You can self-manage at most 2 businesses. Hire a manager [G] or start with a manager [M]."
+  modern.err.cmd.already_residing_city:
+    text: "You already live in this city."
+  modern.err.cmd.no_active_spouse:
+    text: "Character is not currently married."
+  modern.err.cmd.spouse_age_18:
+    text: "Selected partner must be at least 18 years old."
+  modern.err.cmd.already_retired:
+    text: "Character is already retired."
+  modern.err.cmd.max_pinned_opps:
+    text: "You can pin at most 2 opportunities at once."
+  modern.err.cmd.no_holdings_to_sell:
+    text: "You do not hold enough shares in this market to sell."
+  modern.err.cmd.credit_score_min:
+    text: "Credit score is below the 580 minimum required."
+  modern.err.cmd.bankruptcy_mortgage_cooldown:
+    text: "Mortgages are unavailable during post-bankruptcy cooldown."
+  modern.err.cmd.dti_36:
+    text: "During a credit crisis, monthly debt service cannot exceed 36% of your income."
+  modern.err.cmd.dti_45:
+    text: "Monthly debt service would exceed 45% of your income."
+  modern.err.cmd.down_payment_20:
+    text: "A minimum 20% down payment is required."
+  modern.err.cmd.down_payment_35:
+    text: "During credit tightening, commercial real estate requires at least 35% down payment."
+  modern.err.cmd.down_payment_25:
+    text: "Commercial real estate requires at least 25% down payment."
+  modern.err.cmd.down_payment_10:
+    text: "A minimum 10% down payment is required."
+  modern.err.cmd.no_local_parent_coreside:
+    text: "Requires a living parent residing in your current city."
+  modern.err.cmd.coding_needs_pc:
+    text: "Adult coding hobby requires owning a laptop, PC, or workstation."
+  modern.err.cmd.digital_hustle_needs_pc:
+    text: "Online consulting and digital microshops require a laptop or computer."
+  modern.err.cmd.no_vacant_local_res:
+    text: "You do not own a vacant residential property in this city."
+  modern.err.cmd.cre_cannot_be_primary:
+    text: "Commercial properties cannot be used as a primary home."
+  modern.err.cmd.prop_occupied_biz:
+    text: "Property is currently occupied by an active business."
+  modern.err.cmd.prop_mint_condition:
+    text: "Property is already in mint condition."
+  modern.err.cmd.prop_max_renovation:
+    text: "Property has already reached this renovation tier."
+  modern.err.cmd.cre_sector_incompatible:
+    text: "Commercial property class is incompatible with this business sector."
+  modern.err.cmd.cre_capacity_small:
+    text: "Commercial premises capacity is smaller than current business headcount."
+  modern.err.cmd.cre_wrong_city:
+    text: "Commercial premises must be in the same city as the business."
+  modern.err.cmd.refi_credit_620:
+    text: "Refinancing requires a credit score of at least 620."
+  modern.err.cmd.refi_ltv_85:
+    text: "Loan-to-value (LTV) above 85% blocks mortgage refinancing."
+  modern.err.cmd.refi_seasoning_12m:
+    text: "Mortgage refinancing has a 12-month seasoning cooldown."
+  modern.err.cmd.credit_line_560:
+    text: "Credit score of 560+ is required for a personal credit line."
+  modern.err.cmd.credit_line_income_low:
+    text: "Qualifying monthly income is too low for a credit line limit."
+  modern.err.cmd.credit_line_limit_exceeded:
+    text: "Requested draw exceeds your available revolving credit limit."
+  modern.err.cmd.credit_line_no_balance:
+    text: "You have no active credit line balance to repay."
+  modern.err.cmd.corp_debt_covenant:
+    text: "Business credit limit reached for current revenue."
+  modern.err.cmd.prop_occupancy_locked:
+    text: "Property rental status is temporarily locked."
+  modern.err.cmd.joint_mortgage_spouse:
+    text: "Joint mortgage requires a living spouse or civil partner."
+  modern.err.cmd.prop_renovating:
+    text: "Construction work is already in progress on this property."
+  modern.err.cmd.raw_land_no_renovate:
+    text: "Unimproved land plots cannot be remodeled."
+  modern.err.cmd.distressed_unavailable:
+    text: "Distressed fixer-upper discount is unavailable for this asset class."
+  modern.err.cmd.vacation_residential_only:
+    text: "Only residential tiers can be used as a vacation retreat."
+  modern.err.cmd.sandbox_only:
+    text: "Switching characters is available in Sandbox mode only."
+  modern.err.cmd.max_longevity:
+    text: "Maximum longevity therapy benefit already reached."
+  modern.err.cmd.counsel_already_active:
+    text: "This or higher legal counsel tier is already active."
+  modern.err.cmd.min_offshore_10k:
+    text: "Minimum offshore transfer is $10,000."
+  modern.err.cmd.actor_not_alive:
+    text: "This character's life has ended."
+  modern.err.cmd.no_hiring_firm:
+    text: "No employers in this sector are hiring in the selected city right now."
+  modern.err.cmd.resolve_interrupt_first:
+    text: "Resolve the active life event before taking another action."
+  modern.err.cmd.condition_unavailable:
+    text: "This choice is unavailable due to your character's condition."
+  modern.err.cmd.retired_no_campaign:
+    text: "Retired characters cannot launch career or venture campaigns."
+  modern.err.cmd.campaign_cooldown:
+    text: "Outreach campaign is cooling down — try again in a few months."
+  modern.err.cmd.bankruptcy_no_venture:
+    text: "Venture campaigns are unavailable during bankruptcy."
+  modern.err.cmd.finance_cooldown:
+    text: "Household finance scheme can be changed once every 6 months."
+  modern.err.cmd.trial_sep_requires_spouse:
+    text: "Trial separation is only available between married spouses."
+  modern.err.cmd.already_ttc:
+    text: "Trying to conceive is already active."
+  modern.err.cmd.contact_cap_28:
+    text: "Active non-family contact cap (28) reached."
+  modern.err.cmd.requires_valid_visa:
+    text: "Valid visa, residency, or free-movement rights required before moving to this country (press [V])."
+  modern.err.cmd.entry_restricted:
+    text: "Entry is restricted due to active sanctions or a temporary re-entry ban."
+  modern.err.cmd.skilled_work_qual:
+    text: "Skilled Work sponsorship requires a college/vocational degree or Rung 2+ experience."
+  modern.err.cmd.golden_visa_unavail:
+    text: "Investor / Golden Visa program is not offered or has been abolished in this country."
+  modern.err.cmd.pr_requires_stay:
+    text: "Permanent Residency requires completing the statutory residency duration first."
+  modern.err.cmd.nat_requires_b1:
+    text: "Citizenship naturalization requires at least B1 (50%) fluency in the host country language."
+  modern.err.cmd.nat_requires_stay:
+    text: "Citizenship naturalization requires completing the statutory residency duration."
+  modern.err.cmd.asylum_requires_crisis:
+    text: "Humanitarian asylum requires documented crisis instability or severe state persecution."
+  modern.err.cmd.asylum_article_1f:
+    text: "Humanitarian asylum is barred under UNHCR Article 1F for unexpunged violent or organized felonies."
+  modern.err.cmd.asylum_dest_unsafe:
+    text: "Target country is not an eligible safe destination for your asylum claim."
+  modern.err.cmd.classroom_c1_cap:
+    text: "Classroom courses cap at C1 (85%); reach C2 mastery via in-country immersion."
+  modern.err.cmd.student_visa_no_biz:
+    text: "Your active Student Visa prohibits launching or self-employing a business in this country."
+  modern.err.cmd.student_visa_campus_only:
+    text: "Your US Student Visa (F-1) limits term-time work to on-campus or research roles."
+  modern.err.cmd.student_visa_rung_limit:
+    text: "International Student Visas only permit part-time entry roles (Rung 1-2) during study."
+  modern.err.cmd.whv_seasonal_limit:
+    text: "Working Holiday permits apply to seasonal and entry Rung 1-2 roles in eligible sectors."
+  modern.err.cmd.whv_employer_6m:
+    text: "Working Holiday rules cap work with the same employer at 6 months — switch employers."
+  modern.err.cmd.whv_no_treaty:
+    text: "No bilateral Working Holiday treaty between your citizenship and this country (students 18-29 can join Summer W&T in Apr-Aug)."
+  modern.err.cmd.whv_age_exceeded:
+    text: "Age exceeds Working Holiday / Work & Travel eligibility limits for this country."
+  modern.err.cmd.whv_already_used:
+    text: "Working Holiday permit can only be held once per destination country."
+  modern.err.cmd.spouse_visa_partner:
+    text: "Spousal / Family Visa requires an engaged partner or spouse holding citizenship or PR in this country."
+  modern.err.cmd.spouse_visa_history:
+    text: "Spousal Visa requires Relationship Strength >= 65 and at least 6 months together."
+  modern.err.cmd.study_abroad_lang:
+    text: "Study Abroad admission requires B2 (60+) fluency in the host language or B2+ (70+) English on English-taught hubs."
+  modern.err.cmd.study_abroad_funds:
+    text: "Liquid funds are below the required tuition + 12-month living subsistence proof threshold."
+  modern.err.cmd.dnv_unavailable:
+    text: "Digital Nomad Visa is not offered by this country."
+  modern.err.cmd.dnv_remote_income:
+    text: "Digital Nomad Visa requires a Global/Regional Remote job or an eligible online business."
+  modern.err.cmd.dnv_income_low:
+    text: "Remote income or liquid savings fall below this country's Digital Nomad Visa threshold."
+  modern.err.cmd.nomad_no_mortgage:
+    text: "Local mortgages are unavailable on temporary Digital Nomad or Short-Stay permits."
+  modern.err.cmd.remote_permit_no_local_job:
+    text: "Digital Nomad / remote-only permit prohibits taking local domestic jobs in the host country."
+  modern.err.cmd.ict_mnc_employer:
+    text: "Intra-Company Transfer requires working at a multinational corporation (MNC) or owning an expanded MNC business."
+  modern.err.cmd.ict_tenure:
+    text: "Intra-Company Transfer requires at least 18 months cumulative tenure with your MNC group."
+  modern.err.cmd.ict_rung:
+    text: "Intra-Company Transfer requires Rung 2+ specialist or management seniority."
+  modern.err.cmd.ict_performance:
+    text: "Intra-Company Transfer requires Performance >= 68."
+  modern.err.cmd.ict_distressed:
+    text: "Intra-Company Transfers are paused while your employer is in financial distress."
+  modern.err.cmd.ict_foreign_hub:
+    text: "Select a foreign city outside your current country of residence for an Intra-Company Transfer."
+  modern.err.cmd.ict_not_in_footprint:
+    text: "Your MNC does not operate a subsidiary hub in this country."
+  modern.err.cmd.ict_cooling_off:
+    text: "Statutory post-permit cooling-off period is active for this country."
+  modern.err.cmd.sub_headcount:
+    text: "Opening a foreign subsidiary requires scaling headcount to 50+ employees."
+  modern.err.cmd.sub_productivity:
+    text: "Opening a foreign subsidiary requires firm productivity >= 1.40x."
+  modern.err.cmd.sub_ebitda_streak:
+    text: "Opening a foreign subsidiary requires a 12-month consecutive positive EBITDA streak."
+  modern.err.cmd.sub_foreign_country:
+    text: "Select a foreign country to open a cross-border subsidiary."
+  modern.err.cmd.irregular_overstay:
+    text: "Irregular overstay status prohibits formal local employment."
+  modern.err.cmd.local_work_auth:
+    text: "Requires local work authorization or an eligible work visa."
+  modern.err.cmd.asylum_adjudication:
+    text: "Formal employment is blocked while your asylum claim is under adjudication."
+  modern.err.cmd.employer_bound_visa:
+    text: "Current visa is employer-bound and this firm does not sponsor visa transfers."
+  modern.err.cmd.permit_no_work_auth:
+    text: "Active permit does not grant local work authorization."
+  modern.err.cmd.whv_same_country:
+    text: "Working Holiday permits apply to foreign partner countries, not your current residence."
+  modern.err.cmd.whv_free_move_held:
+    text: "You already hold unrestricted work and residence rights in this country."
+  modern.err.cmd.whv_age_under_18:
+    text: "Working Holiday / Work & Travel requires being at least 18 years old."
+  modern.err.cmd.discreet_partner:
+    text: "Discreet Mode applies when managing a romantic partnership under restrictive local laws."
+  modern.err.cmd.transition_lgr_clinical:
+    text: "Legal gender recognition here requires completing prior transition assessment steps."
+  modern.err.cmd.max_observance:
+    text: "Religious observance is already at maximum level."
+  modern.err.cmd.already_secular:
+    text: "Beliefs are already secular / non-religious."
+  modern.err.cmd.already_following_religion:
+    text: "Character already follows this tradition."
+  modern.err.cmd.insufficient_bandwidth:
+    text: "Not enough free mental bandwidth right now — free up load or rest."
+  modern.err.cmd.target_already_spouse:
+    text: "This person is already your spouse."
+  modern.err.cmd.target_already_partner:
+    text: "This person is already a committed partner."
+  modern.err.cmd.requires_partner_or_spouse:
+    text: "Requires an active partner or spouse."
+  modern.err.cmd.no_residential_quote:
+    text: "No residential property quote is available in this city yet."
+  modern.err.cmd.requires_minor_child:
+    text: "Requires at least one living minor child under 18."
+  modern.err.cmd.no_property_to_toggle:
+    text: "No secondary owned property available to switch occupancy mode."
+  modern.err.cmd.no_resellable_gear:
+    text: "No resellable owned gear available right now."
+  modern.err.cmd.no_owned_business:
+    text: "Requires owning an active business."
+  modern.err.cmd.no_active_deposit:
+    text: "You hold no active fixed-term deposit to redeem."
+  modern.err.cmd.no_bond_to_sell:
+    text: "You hold no sovereign bonds available to sell."
+  modern.err.cmd.sub_not_active:
+    text: "This subscription plan is not currently active."
+  modern.err.cmd.relocate_incarcerated:
+    text: "Cannot relocate while incarcerated."
+  modern.err.cmd.relocate_military:
+    text: "Cannot relocate during compulsory military service."
+  modern.err.cmd.voluntary_retire_age:
+    text: "Voluntary retirement requires reaching minimum retirement age."
+  modern.err.cmd.icl_unavail_text:
+    text: "Income-contingent student loan is unavailable in this jurisdiction or track."
+  modern.err.cmd.luxury_lease_bankrupt:
+    text: "Luxury leases are unavailable while bankruptcy restructuring is active."
+  modern.err.cmd.credit_line_bankrupt:
+    text: "Credit lines cannot be drawn while bankruptcy restructuring is active."
+  modern.err.cmd.auto_loan_bankrupt:
+    text: "Auto loans are unavailable while bankruptcy restructuring is active."
+  modern.err.cmd.already_bankrupt:
+    text: "You are already in active bankruptcy restructuring."
+  modern.err.cmd.voluntary_bankruptcy_low:
+    text: "Debt load or arrears do not yet meet voluntary bankruptcy thresholds."
+  modern.err.cmd.already_welfare:
+    text: "You are already enrolled in this welfare program."
+  modern.err.cmd.ui_requires_unemployed:
+    text: "Unemployment insurance is only available while unemployed."
+  modern.err.cmd.ui_requires_layoff:
+    text: "Unemployment insurance requires a recent involuntary layoff."
+  modern.err.cmd.ui_tier_unavail:
+    text: "Unemployment insurance is unavailable under this country's safety net or residency rules."
+  modern.err.cmd.sa_tier_unavail:
+    text: "Social assistance is unavailable under your current residency status or welfare tier."
+  modern.err.cmd.sa_means_exceeded:
+    text: "Income or cash savings exceed the social assistance means-test ceiling."
+  modern.err.cmd.day_labor_cooldown:
+    text: "Temporary day labor is on a 1-month cooldown."
+  modern.err.cmd.day_labor_distress:
+    text: "Day labor is reserved for unemployed, homeless, or low-cash households."
+  modern.err.cmd.already_living_parents:
+    text: "You are already living in parental housing."
+  modern.err.cmd.family_shelter_distress:
+    text: "Emergency family shelter is only needed during housing distress or emergency housing."
+  modern.err.cmd.no_local_parent_shelter:
+    text: "No living local parent in this city is available to offer shelter."
+  modern.err.cmd.retire_contrib_age:
+    text: "Retirement contributions require age 18 or older."
+  modern.err.cmd.no_retire_wrapper:
+    text: "No tax-advantaged retirement wrapper is available in your current country."
+  modern.err.cmd.contrib_positive:
+    text: "Contribution amount must be positive."
+  modern.err.cmd.contrib_exceeds_limit:
+    text: "Contribution exceeds your remaining annual retirement allowance."
+  modern.err.cmd.no_retire_balance:
+    text: "No positive retirement account balance is available to withdraw."
+  modern.err.cmd.withdraw_positive:
+    text: "Withdrawal amount must be positive."
+  modern.err.cmd.withdraw_exceeds_bal:
+    text: "Withdrawal amount exceeds the account balance."
+  modern.err.cmd.entry_restricted_country:
+    text: "Entry restricted or re-entry ban active for {{.Country}}."
+  modern.err.cmd.visa_required_country:
+    text: "Requires valid visa or free-movement rights for {{.Country}}."
+  modern.err.cmd.crime_in_custody:
+    text: "Action unavailable while detained or incarcerated."
+  modern.err.cmd.crime_min_age:
+    text: "Too young for this criminal operation."
+  modern.err.cmd.offense_cooldown:
+    text: "This operation is still on cooldown."
+  modern.err.cmd.offense_bandwidth:
+    text: "Not enough free bandwidth for this operation."
+  modern.err.cmd.embezzlement_position:
+    text: "Requires career Rung 2+ or an owned business."
+  modern.err.cmd.tax_fraud_assets:
+    text: "Requires an owned business or $100K+ net worth."
+  modern.err.cmd.prison_routine_only:
+    text: "Prison routines are only available while incarcerated."
+  modern.err.cmd.no_dirty_proceeds:
+    text: "No illicit proceeds require laundering."
+  modern.err.cmd.launder_needs_firm:
+    text: "Owning an active business front is required for this channel."
+  modern.err.cmd.launder_offshore_50k:
+    text: "Offshore laundering requires at least $50,000 in offshore custody."
+  modern.err.cmd.expunge_clean_status:
+    text: "Expungement requires Clean legal standing."
+  modern.err.cmd.expunge_cooldown:
+    text: "Expungement filing is on cooldown after a prior denial."
+  modern.err.cmd.no_unexpunged_conviction:
+    text: "No eligible conviction requires expungement."
+  modern.err.cmd.expunge_wait:
+    text: "Statutory clean waiting period has not elapsed yet."
+  modern.err.cmd.crime_sector_blocked:
+    text: "An unexpunged criminal conviction bars entry into this sector."
+  modern.err.cmd.visa_criminal_inadmissible:
+    text: "Inadmissible under target country's criminal-record visa law."
+  modern.err.cmd.syndicate_witsec_barred:
+    text: "Underworld entry is barred while cooperating or under witness protection."
+  modern.err.cmd.syndicate_already_member:
+    text: "Already an active member of an organized crime syndicate."
+  modern.err.cmd.syndicate_rep_30:
+    text: "Syndicate entry requires 30+ Underworld Rep, prison sponsorship, or corporate white-collar rank."
+  modern.err.cmd.syndicate_found_age_23:
+    text: "Founding an independent crew requires age 23 or older."
+  modern.err.cmd.syndicate_found_rep_50:
+    text: "Founding a syndicate crew requires 50+ Underworld Rep."
+  modern.err.cmd.syndicate_found_front:
+    text: "Requires an owned active business front or 2+ trusted underworld contacts."
+  modern.err.cmd.syndicate_requires_member:
+    text: "Requires active syndicate membership."
+  modern.err.cmd.syndicate_max_rank:
+    text: "Already at the top syndicate rank (Boss)."
+  modern.err.cmd.syndicate_promo_gates:
+    text: "Promotion tenure, Boss Trust, Underworld Rep, or Crew Loyalty requirements not yet met."
+  modern.err.cmd.syndicate_crew_capo:
+    text: "Crew roster management requires Capo rank or higher."
+  modern.err.cmd.syndicate_crew_cap:
+    text: "Syndicate crew roster is already at your current rank capacity."
+  modern.err.cmd.syndicate_crew_not_found:
+    text: "No active crew member found for that action."
+  modern.err.cmd.syndicate_racket_soldier:
+    text: "Requires Soldier rank or higher to manage front-bound rackets."
+  modern.err.cmd.syndicate_racket_edu_50:
+    text: "Cross-border cyber fraud operations require Education 50+."
+  modern.err.cmd.syndicate_racket_firm:
+    text: "Requires owning an active legitimate business front to bind this racket."
+  modern.err.cmd.syndicate_racket_sector:
+    text: "Selected business sector cannot host this racket."
+  modern.err.cmd.syndicate_bribe_not_active:
+    text: "No active bribe retainer is held for this official role."
+  modern.err.cmd.syndicate_bribe_soldier:
+    text: "Establishing official retainers requires Soldier+ rank or 35+ Underworld Rep."
+  modern.err.cmd.syndicate_bribe_active:
+    text: "A corrupt retainer is already active for this role."
+  modern.err.cmd.syndicate_bribe_cap:
+    text: "Maximum limit of 2 active corrupt official retainers reached."
+  modern.err.cmd.syndicate_buyout_capo:
+    text: "Clean syndicate buyout or retirement requires Capo rank or higher."
+  modern.err.cmd.syndicate_buyout_case:
+    text: "Cannot execute a clean buyout while wiretap evidence is 30%+ or a conspiracy probe is active."
+  modern.err.cmd.syndicate_buyout_dirty:
+    text: "Launder all dirty proceeds to zero before requesting a clean exit."
+  modern.err.cmd.witsec_cooperation:
+    text: "Witness protection is available only after §5K1.1 state's-witness cooperation."
+  modern.err.cmd.launder_front_cap:
+    text: "Laundering amount exceeds the owned business front's legitimate monthly sector capacity."
+  modern.err.cmd.civic_witsec:
+    text: "Public office is unavailable while under Witness Protection."
+  modern.err.cmd.civic_citizenship:
+    text: "Citizenship in your residence country is required to hold public office."
+  modern.err.cmd.civic_min_age:
+    text: "Minimum constitutional age requirement for this office rung is not yet met."
+  modern.err.cmd.civic_felony:
+    text: "An active felony conviction bars candidacy or public appointment."
+  modern.err.cmd.civic_campaign_active:
+    text: "An electoral or appointment campaign is already underway."
+  modern.err.cmd.civic_not_electoral:
+    text: "This political regime fills offices via appointment or cadre track rather than open elections."
+  modern.err.cmd.civic_term_limit:
+    text: "Constitutional executive term limit has been reached in this country."
+  modern.err.cmd.civic_appt_unsupported:
+    text: "This office tier is filled by democratic ballot rather than appointment."
+  modern.err.cmd.civic_cadre_degree:
+    text: "An earned university degree is required for civil-service / senior appointive posts."
+  modern.err.cmd.civic_cabinet_rep:
+    text: "Senior cabinet appointment requires Reputation 55+."
+  modern.err.cmd.civic_no_campaign:
+    text: "Declare candidacy or start an appointment review before running campaign actions."
+  modern.err.cmd.civic_campaign_cd:
+    text: "Campaign operations require a 3-month cooldown between actions."
+  modern.err.cmd.civic_action_track:
+    text: "External fundraising is unavailable inside one-party cadre tracks."
+  modern.err.cmd.civic_policy_r2:
+    text: "Unlocks at Municipal / Mayor rank (Rung 2+)."
+  modern.err.cmd.civic_policy_r3:
+    text: "Requires MP / Senator rank (Rung 3+)."
+  modern.err.cmd.civic_policy_r4:
+    text: "Requires Cabinet / Executive rank (Rung 4)."
+  modern.err.cmd.civic_policy_cd:
+    text: "Policy enactment has a 12-month cooldown."
+  modern.err.cmd.civic_taskforce_rank:
+    text: "Restricted to Mayor (Rung 2) or Executive (Rung 4)."
+  modern.err.cmd.civic_taskforce_clean:
+    text: "Requires clean record (no syndicate or illicit funds)."
+  modern.err.cmd.civic_taskforce_cd:
+    text: "Anti-Corruption Taskforce has a 24-month cooldown between mandates."
+  modern.err.cmd.civic_needs_office:
+    text: "Must hold public office or run an active campaign first."
+  modern.err.cmd.civic_illicit_tie:
+    text: "Illicit campaign financing requires an underworld syndicate, bribe, or 35+ Rep."
+  modern.err.cmd.civic_illicit_cd:
+    text: "Covert campaign fund transfers have a 12-month cooldown."
+  modern.err.cmd.civic_not_in_office:
+    text: "You do not currently hold a civic office or active campaign."
+  modern.err.cmd.private_practice_license:
+    text: "Private practice requires an active local professional license for this sector."
+  modern.err.cmd.biz_sector_incompat:
+    text: "Selected business archetype cannot operate in that industry sector."
+  modern.err.cmd.private_practice_cap:
+    text: "Private practice boutiques are capped at 2 total staff."
+  modern.err.cmd.franchise_pricing_locked:
+    text: "Franchise unit pricing is locked by franchisor brand standards."
+  modern.err.cmd.franchise_already_active:
+    text: "Franchise network is already active for this company."
+  modern.err.cmd.cannot_launch_franchise:
+    text: "Only commercial companies and agencies (not private practices or franchise units) can franchise."
+  modern.err.cmd.franchise_headcount:
+    text: "Franchisor expansion requires at least 30 staff."
+  modern.err.cmd.franchise_productivity:
+    text: "Franchisor expansion requires Productivity >= 1.50."
+  modern.err.cmd.no_hustle_incorporate:
+    text: "Start an active adult side hustle before incorporating it into a business."
+  modern.err.cmd.incorporation_12m:
+    text: "Incorporation unlocks after 12+ consecutive months in the same side hustle."
+  modern.err.cmd.rideshare_vehicle:
+    text: "Rideshare driving requires owning an eligible vehicle (Store -> Mobility)."
+  modern.err.cmd.licensed_advisory_lic:
+    text: "Licensed specialist advisory requires an active local license."
+  modern.err.cmd.franchise_incarcerated:
+    text: "Cannot launch a franchise network while incarcerated."
+  modern.err.cmd.incorporate_incarcerated:
+    text: "Cannot incorporate a side hustle while incarcerated."
+  modern.err.cmd.incorporate_retired:
+    text: "Cannot incorporate a side hustle while retired."
+  modern.err.cmd.ipo_lockup:
+    text: "Founder shares are under the 6-month post-IPO lockup."
+  modern.err.cmd.ipo_already_public:
+    text: "This company is already listed on a public equity market."
+  modern.err.cmd.ipo_prereqs:
+    text: "IPO unlocks at $50M+ equity value and 24+ consecutive months of positive EBITDA."
+  modern.err.cmd.funding_max_stage:
+    text: "Venture financing rounds (Seed through Series B) are already completed for this company."
+  modern.err.cmd.funding_cooldown:
+    text: "Venture funding rounds require a 12-month cooldown between closings."
+  modern.err.cmd.funding_prereqs:
+    text: "Next funding round requires healthy operations, revenue traction, and EBITDA momentum."
+  modern.err.cmd.funding_founder_floor:
+    text: "Further dilution would breach the minimum founder equity ownership floor."
+  modern.err.cmd.max_cofounders:
+    text: "Maximum limit of 2 active co-founders on the CapTable is reached."
+  modern.err.cmd.no_eligible_cofounder:
+    text: "Requires an adult contact (Colleague, Friend, Mentor, or Spouse) with relationship >= 45."
+  modern.err.cmd.already_cofounder:
+    text: "Selected contact already holds equity on this company's CapTable."
+  modern.err.cmd.acquire_own_employer:
+    text: "Cannot execute a buyout on your own current employer or visa sponsor."
+  modern.err.cmd.no_target_firm:
+    text: "No eligible operating firm in your city or sector is currently available to acquire."
+  modern.err.cmd.ma_incompat_target:
+    text: "Acquisition target must operate in the same city or industry sector."
+  modern.err.cmd.ma_target_young:
+    text: "Target firm needs at least 3 months of operating history before acquisition."
+  modern.err.cmd.ma_practice_blocked:
+    text: "Boutique private practices cannot acquire operating corporate firms."
+  modern.err.cmd.lbo_covenant:
+    text: "Proposed leveraged buyout debt exceeds corporate leverage covenants."
+  modern.err.cmd.sbloc_collateral_locked:
+    text: "Cannot sell pledged securities that would raise your SBLOC portfolio LTV above the 50% limit; repay SBLOC first."
+  modern.err.cmd.sbloc_min_collateral:
+    text: "Requires at least $10,000 in unlocked stocks, ETFs, commodities, or sovereign bonds to open an SBLOC."
+  modern.err.cmd.sbloc_ltv_50:
+    text: "Requested draw exceeds the 50% SBLOC loan-to-value collateral ceiling."
+  modern.err.cmd.sbloc_no_balance:
+    text: "No active portfolio-backed credit balance to repay."
+  modern.err.cmd.philanthropy_arrears:
+    text: "Charitable endowments and child trusts are unavailable while bankrupt or carrying overdue debt arrears."
+  modern.err.cmd.foundation_min_corpus:
+    text: "Endowing a new Private Family Foundation requires at least $100,000 initial corpus."
+  modern.err.cmd.child_trust_cd:
+    text: "Creating another child trust has a 12-month cooldown."
+  modern.err.cmd.child_trust_living:
+    text: "Requires a living child below the selected trust unlock age."
+  modern.err.cmd.child_trust_age:
+    text: "Selected child has already reached or exceeded this trust unlock age."
+  modern.err.cmd.child_trust_max:
+    text: "Limit of 2 active child trusts per child reached."
+  modern.err.cmd.child_trust_min_prin:
+    text: "Child trust principal must equal at least 1 month of local median formal wage."
+  modern.err.cmd.angel_accredited:
+    text: "Angel deals require accredited wealth ($250K+ Net Worth) or an Investor network contact."
+  modern.err.cmd.lp_qualified:
+    text: "Private VC/PE LP funds require Qualified Purchaser wealth ($1M+ Net Worth) or a VC network contact."
+  modern.err.cmd.angel_max_pos:
+    text: "Maximum limit of 6 concurrent active angel deals reached."
+  modern.err.cmd.lp_max_pos:
+    text: "Maximum limit of 4 concurrent active LP fund commitments reached."
+  modern.err.cmd.private_markets_restricted:
+    text: "Private market investments are unavailable while incarcerated or bankrupt."
+  modern.err.cmd.parent_care_living:
+    text: "Elderly parent caregiving applies only while you have a living parent."
+  modern.err.cmd.no_living_sibling:
+    text: "Sibling care split requires at least one living sibling."
+  modern.err.cmd.hobby_not_competitive:
+    text: "Only sports, arts, and technical hobbies participate in cash competitions."
+  modern.err.cmd.parent_care_set:
+    text: "That parent caregiving arrangement is already active."
+  modern.err.cmd.hobby_club_active:
+    text: "Join or keep at least one active hobby before attending club meetups."
+  modern.err.cmd.train_pet_needs_pet:
+    text: "Adopt a companion pet before scheduling training."
+  modern.err.cmd.pet_therapy_species:
+    text: "Therapy animal certification is open only to dogs, cats, and horses."
+  modern.err.cmd.pet_already_certified:
+    text: "This companion pet already holds a therapy certification."
+  modern.err.cmd.pet_therapy_50:
+    text: "Complete obedience training to reach Training skill 50 before therapy evaluation."
+  modern.err.cmd.pet_show_40:
+    text: "Reach Training skill 40 before entering regional pet shows."
+  modern.err.cmd.bucket_age_locked:
+    text: "Lifetime Bucket-List customization unlocks at age 12."
+  modern.err.cmd.bucket_completed:
+    text: "This Bucket-List aspiration has already been completed."
+  modern.err.cmd.bucket_full:
+    text: "Your active Bucket List already holds the maximum of 5 aspirations."
+  modern.err.cmd.bucket_min_three:
+    text: "Keep at least 3 active Bucket-List goals (add a 4th goal before removing one)."
+  modern.err.cmd.civil_age_locked:
+    text: "Civil litigation filings open from age 18."
+  modern.err.cmd.civil_incarcerated:
+    text: "Cannot initiate new civil filings while incarcerated."
+  modern.err.cmd.civil_docket_full:
+    text: "Maximum limit of 2 active civil lawsuits reached."
+  modern.err.cmd.civil_cooldown:
+    text: "Civil court filing cooldown is still active for this claim type."
+  modern.err.cmd.civil_wrongful_term:
+    text: "Requires an involuntary layoff within the past 6 months."
+  modern.err.cmd.civil_landlord_tenant:
+    text: "Requires an active residential lease contract."
+  modern.err.cmd.civil_ip_patent:
+    text: "Requires a granted patent, publication, or owned business."
+  modern.err.cmd.civil_defamation_nda:
+    text: "Requires Reputation 45+, Rung 4+ executive role, public firm, or civic office."
+  modern.err.cmd.civil_no_case:
+    text: "No active civil lawsuit matches that selection."
+  modern.err.cmd.psych_med_age:
+    text: "Psychiatric medication protocols open from age 16."
+  modern.err.cmd.psych_med_incarcerated:
+    text: "Psychiatric outpatient prescription management is unavailable while incarcerated."
+  modern.err.cmd.psych_med_condition:
+    text: "Requires an active mental health condition (Burnout, Depression, Anxiety, or PTSD)."
+  modern.err.cmd.fo_exists:
+    text: "Family Office is already established."
+  modern.err.cmd.fo_min_net_worth:
+    text: "Establishing a Family Office requires Net Worth >= $10M."
+  modern.err.cmd.fo_min_seed:
+    text: "Minimum GP seed capital for a Family Office is $2M."
+  modern.err.cmd.no_family_office:
+    text: "Requires an established Family Office first."
+  modern.err.cmd.fo_fundraise_cd:
+    text: "Family Office fundraising is on cooldown."
+  modern.err.cmd.fo_mfo_prereq:
+    text: "Multi-Family Office external LP fundraising prerequisites are not met yet."
+  modern.err.cmd.fo_lp_cap:
+    text: "Family Office external LP tranche limit reached."
+  modern.err.cmd.requires_raw_land:
+    text: "Requires an unimproved raw land plot to start development."
+  modern.err.cmd.already_developing:
+    text: "Development construction is already underway on this parcel."
+  modern.err.cmd.sanctions_asset_frozen:
+    text: "This asset is currently frozen under international sanctions."
+  modern.err.cmd.heloc_ineligible_actor:
+    text: "HELOC credit lines are unavailable for your current status."
+  modern.err.cmd.heloc_credit_low:
+    text: "Opening a HELOC requires a Credit Score of 660 or higher."
+  modern.err.cmd.heloc_prop_ineligible:
+    text: "Selected property is not eligible for a home equity line of credit."
+  modern.err.cmd.heloc_cltv_capped:
+    text: "Combined loan-to-value (CLTV) ceiling reached on this property."
+  modern.err.cmd.tlh_not_underwater:
+    text: "Tax-loss harvesting requires an unrealized loss position."
+  modern.err.cmd.tlh_wash_sale:
+    text: "Cannot swap into the same security under wash-sale rules."
+  modern.err.cmd.remittance_not_family:
+    text: "Remittances can only be sent to living family members."
+  modern.err.cmd.remittance_embargo:
+    text: "This remittance corridor is blocked by a sanctions embargo."
+  modern.err.cmd.reunification_not_family:
+    text: "Family reunification sponsorship requires an immediate family member."
+  modern.err.cmd.already_in_country:
+    text: "This relative already resides in your current country."
+  modern.err.cmd.already_sponsored:
+    text: "A reunification sponsorship petition is already active for this relative."
+  modern.err.cmd.reunification_citizen:
+    text: "Sponsoring this relative requires citizenship in your host country."
+  modern.err.cmd.reunification_status:
+    text: "Family reunification requires citizenship or permanent residency."
+  modern.err.cmd.reunification_nw_low:
+    text: "Net worth is below the statutory financial sponsorship threshold."
+  modern.err.cmd.reunification_parent_65:
+    text: "Parent reunification in this country requires the parent to be age 65 or older."
+  modern.err.cmd.reunification_embargo:
+    text: "Family reunification is blocked by an active sanctions embargo."
+  modern.err.cmd.reunification_income_floor:
+    text: "Annual income falls below the required sponsorship income floor."
+  modern.err.cmd.child_not_minor:
+    text: "Selected child is no longer a minor."
+  modern.err.cmd.no_heritage_lang:
+    text: "No distinct heritage language is available to maintain for this child."
+  modern.err.cmd.sanctions_license_cd:
+    text: "Sanctions unfreeze license petition is on cooldown."
+  modern.err.cmd.no_frozen_assets:
+    text: "You have no sanctions-frozen assets requiring a license."
+  modern.err.cmd.sanctions_license_prereq:
+    text: "Eligibility prerequisites for a sanctions relief license are not met."
+  modern.err.cmd.pi_cooldown:
+    text: "Private investigator retainer is on cooldown."
+  modern.err.cmd.corp_esp_cooldown:
+    text: "Corporate espionage operations are on cooldown."
+  modern.err.cmd.press_leak_cooldown:
+    text: "Press leak operations are on cooldown."
+  modern.err.cmd.blackmail_cooldown:
+    text: "Blackmail leverage demand is on cooldown."
+  modern.err.cmd.nda_cooldown:
+    text: "NDA settlement negotiation is on cooldown."
+  modern.err.cmd.counter_intel_cooldown:
+    text: "Counter-intelligence sweep is on cooldown."
+  modern.err.cmd.max_covert_ops:
+    text: "Maximum concurrent covert operations reached."
+  modern.err.cmd.secret_not_found:
+    text: "Selected secret record was not found."
+  modern.err.cmd.secret_not_active:
+    text: "Selected secret is no longer active."
+  modern.err.cmd.secret_not_confirmed:
+    text: "Selected secret must be verified before taking action."
+  modern.err.cmd.secret_not_leverage:
+    text: "Selected secret cannot be used as external leverage."
+  modern.err.cmd.secret_not_own:
+    text: "This action only applies to your own secrets."
+  modern.err.cmd.op_not_found:
+    text: "No matching active covert operation found."

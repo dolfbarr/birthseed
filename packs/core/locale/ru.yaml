@@ -45,6 +45,16 @@ strings:
       few: "{{.Count}} месяца"
       many: "{{.Count}} месяцев"
       other: "{{.Count}} месяца"
+  core.time.years:
+    forms:
+      one: "{{.Count}} год"
+      few: "{{.Count}} года"
+      many: "{{.Count}} лет"
+      other: "{{.Count}} года"
+  core.time.years_months:
+    text: "{{.Years}} {{.Months}}"
+  core.literal_text:
+    text: "{{.Text}}"
   ui.launch.title:
     text: "Новая жизнь"
   ui.launch.subtitle:

@@ -411,10 +411,13 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 
 	mortDeltaEN := "100% Cash"
-	mortDeltaRU := "100% Наличными"
+	mortDeltaRef := textRefPtr("modern.preview.full_cash", nil)
 	if !p.CashPurchase {
-		mortDeltaEN = "+" + h.eng.FormatDisplayMoney(monthlyPayment, tgtCtx.Currency) + "/mo"
-		mortDeltaRU = "+" + h.eng.FormatDisplayMoney(monthlyPayment, tgtCtx.Currency) + "/мес."
+		amtStr := h.eng.FormatDisplayMoney(monthlyPayment, tgtCtx.Currency)
+		mortDeltaEN = "+" + amtStr + "/mo"
+		mortDeltaRef = textRefPtr("modern.preview.plus_money_mo", map[string]kernel.ParamValue{
+			"Amount": kernel.StrParam(amtStr),
+		})
 	}
 
 	deltas := []PlanDelta{
@@ -429,7 +432,7 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			Before:   h.eng.FormatDisplayMoney(existingDebtLocal, tgtCtx.Currency),
 			After:    h.eng.FormatDisplayMoney(existingDebtLocal+monthlyPayment, tgtCtx.Currency),
 			Delta:    mortDeltaEN,
-			DeltaRef: bilingualRef(mortDeltaEN, mortDeltaRU),
+			DeltaRef: mortDeltaRef,
 		},
 	}
 	if stampDuty > 0 {
@@ -446,7 +449,7 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			Before:   "100%",
 			After:    "50% / 50%",
 			Delta:    fmt.Sprintf("-%s", h.eng.FormatDisplayMoney(spouseDownPay+spouseStampPay, tgtCtx.Currency)),
-			DeltaRef: bilingualRef("Spouse Share", "Доля супруга"),
+			DeltaRef: textRefPtr("modern.preview.spouse_share", nil),
 		})
 	}
 

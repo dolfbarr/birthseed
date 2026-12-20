@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-20
+
+### Added
+- **YAML Single Source of Truth & Complete `SimPackHash` (`packs/modern-2026/{world_earth,religions,tuition_tiers,heritage,names}.yaml`, `packs/{world_tables,packcheck_world_tables}.go`, `internal/sim/hydrate.go`)**:
+  - Migrated all 5 world-data tables (186 countries, 1,116 cities, 264 historical points, 25 attributions, religion profiles & church taxes, tuition tiers, heritage ethnicity/city matrices, and 55 bilingual name pools) out of compiled Go arrays into canonical embedded YAML files loaded via `packs.LoadEmbeddedModern()` with `KnownFields(true)` and multi-layer pack merge support.
+  - Wired thread-safe `atomic.Pointer` registries in `internal/storage`, `internal/domain/modern`, and `internal/statsdb` hydrated automatically on `sim.NewEngine(...)` without relaxing any `depguard` package DAG boundaries.
+  - Included all 5 world-table YAML sources in canonical `SimPackHash` while preserving `LocaleHash` isolation, and added `--emit-yaml <dir>` to `tools/ingest` for reproducible YAML regeneration.
+- **Two-Stage `l10n` Ratchet & Typed Error Codes (`internal/sim/{error_codes,error_l10n}.go`, `packs/l10n_ast_test.go`)**:
+  - Extended `ActionBlockedError` with structured `Code ErrorCode`, `Params`, and `PrereqKey` fields, migrated all command error & prerequisite prose (including v1.4.0/v1.5.0 family office, HELOC, TLH, sanctions, remittance, reunification, and espionage error codes) into `packs/modern-2026/locale/{en,ru}.yaml`, and replaced the 1,436-LOC `strings.Contains` chain in `internal/sim/error_l10n.go` with a `<180`-LOC O(1) lookup renderer containing zero `strings.Contains` calls and zero Cyrillic literals.
+  - Eliminated `bilingualRef` across the entire repository, replaced all static `core.bilingual` prose literals with pack locale keys (`core.time.*`, `core.literal_text`, `modern.preview.*`, `modern.badge.*`, `modern.habit.mode.*`), eliminated all Cyrillic string literals from `internal/domain/modern/`, and added `TestL10nASTNoBilingualRefAndCyrillicRatchet` enforcing zero regressions across `internal/`.
+
+### Removed
+- **Retired Hardcoded Go World Tables & `packcheck_sync.go` (>6,500 LOC removed)**: Deleted `internal/storage/fullearth_cities_ext.go`, `internal/storage/fullearth_v3.go`, `packs/packcheck_sync.go`, and `packs/packcheck_sync_test.go`, moving all non-duplicate 186-country/1,116-city/license/bounds invariants directly into `packs.Check` (`packs/packcheck_world_tables.go`).
+
+### Changed
+- **Simulation Version**: Bumped `SimVersion` to `"1.7.0"` (monotonic SemVer following `v1.6.0`).
+
 ## [1.6.0] - 2026-12-20
 
 ### Added

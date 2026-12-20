@@ -126,6 +126,7 @@ func classifyIncomeTierWB(gdpPerCapUSD float64) IncomeTierID {
 }
 
 func buildStratifiedTargets() (map[IncomeTierID][]stratifiedTarget, map[string][]stratifiedTarget, []stratifiedTarget) {
+	_ = sim.EnsureEmbeddedModernHydrated()
 	countries, cities, _, _ := storage.DefaultFullEarthDataset()
 
 	citiesByISO := make(map[string][]storage.WorldCityRecord, len(countries))

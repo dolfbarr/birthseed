@@ -8840,3 +8840,1277 @@ strings:
     text: "Начата новая жизнь в развитом мире {{.Year}} года."
   ui.hof.evolved_spawn_missing:
     text: "Снимок мира для этой записи Зала славы больше недоступен."
+  modern.habit.mode.cold_turkey:
+    text: "без препаратов"
+  modern.habit.mode.outpatient:
+    text: "амбулаторная"
+  modern.habit.mode.inpatient:
+    text: "стационарная"
+  modern.badge.ready:
+    text: "[Готово]"
+  modern.badge.age_range:
+    text: "[{{.Min}}-{{.Max}} лет]"
+  modern.badge.age_min:
+    text: "[С {{.Min}} лет]"
+  modern.badge.need_cash_amt:
+    text: "[Нужно {{.Amount}}]"
+  modern.badge.need_cash:
+    text: "[Нет средств]"
+  modern.badge.cooldown_m:
+    text: "[Пауза {{.Months}}м]"
+  modern.badge.cooldown:
+    text: "[Пауза]"
+  modern.badge.in_progress:
+    text: "[В процессе]"
+  modern.badge.prereq_lbl:
+    text: "[Нужно: {{.Label}}]"
+  modern.badge.prereq:
+    text: "[Условие]"
+  modern.badge.completed_lbl:
+    text: "[{{.Label}}]"
+  modern.badge.owned:
+    text: "[Уже есть]"
+  modern.badge.sandbox:
+    text: "[Песочница]"
+  modern.badge.blocked:
+    text: "[Недоступно]"
+  modern.preview.none:
+    text: "Нет"
+  modern.preview.active:
+    text: "Активен"
+  modern.preview.active_f:
+    text: "Активна"
+  modern.preview.canceled:
+    text: "Отменена"
+  modern.preview.canceled_n:
+    text: "Расторгнуто"
+  modern.preview.inactive:
+    text: "Не состоит"
+  modern.preview.idle:
+    text: "Не активно"
+  modern.preview.on:
+    text: "Вкл"
+  modern.preview.off:
+    text: "Выкл"
+  modern.preview.paused:
+    text: "Пауза"
+  modern.preview.free:
+    text: "Бесплатно"
+  modern.preview.start:
+    text: "Начать"
+  modern.preview.stop:
+    text: "Завершить"
+  modern.preview.switch:
+    text: "Сменить"
+  modern.preview.launch:
+    text: "Запуск"
+  modern.preview.retired:
+    text: "На пенсии"
+  modern.preview.life_review_unlocked:
+    text: "Открыт Итог жизни"
+  modern.preview.clean_exit:
+    text: "Чистый выход"
+  modern.preview.passed_licensing_exam:
+    text: "Экзамен сдан"
+  modern.preview.retake_3m:
+    text: "Пересдача через 3 мес."
+  modern.preview.exam_fail_delta:
+    text: "+6 Стресс, +2 Образование (взнос не возвращается)"
+  modern.preview.plus_money_mo_term:
+    text: "+{{.Amount}}/мес. ({{.Term}} мес.)"
+  modern.preview.minus_money_mo:
+    text: "-{{.Amount}}/мес."
+  modern.preview.plus_money_mo:
+    text: "+{{.Amount}}/мес."
+  modern.preview.money_mo:
+    text: "{{.Amount}}/мес."
+  modern.preview.historical_per_tick:
+    text: "По эпохам (истор.)"
+  modern.preview.current_identity:
+    text: "Текущая идентичность"
+  modern.preview.campaign_m:
+    text: "Кампания {{.Months}} мес."
+  modern.preview.elected_ballot:
+    text: "Победа на выборах"
+  modern.preview.selection_review_4m:
+    text: "Конкурс 4 мес."
+  modern.preview.policy_active:
+    text: "Вступает в силу"
+  modern.preview.step_down_cleanly:
+    text: "Добровольная отставка"
+  modern.preview.policy_shift:
+    text: "Смена курса"
+  modern.preview.cre:
+    text: "Помещение"
+  modern.preview.market_lease:
+    text: "Рыночная аренда"
+  modern.preview.own_cre:
+    text: "Своё помещение"
+  modern.preview.own_cre_carry:
+    text: "Своё помещение ({{.Pct}}%)"
+  modern.preview.renovate_dur_cost:
+    text: "{{.Months}} мес. ({{.Cost}})"
+  modern.preview.bw_mo:
+    text: "{{.BW}} нагр./мес."
+  modern.preview.minus_bw_mo:
+    text: "-{{.BW}} нагр./мес."
+  modern.preview.plus_6_bw_mo:
+    text: "+6 нагр./мес."
+  modern.preview.plus_10_bw:
+    text: "+10 нагр."
+  modern.preview.bw_val:
+    text: "{{.BW}} нагр."
+  modern.preview.bw_signed:
+    text: "{{.BW}} нагр."
+  modern.preview.apr_pct:
+    text: "{{.Rate}}% годовых"
+  modern.preview.plus_1_partner:
+    text: "+1 партнёр"
+  modern.preview.pet_count_species:
+    text: "{{.Count}}/2 ({{.Species}})"
+  modern.preview.plus_1_pet_cost:
+    text: "+1 питомец (-{{.Cost}})"
+  modern.preview.founder_equity:
+    text: "Доля основателя"
+  modern.preview.venture_cash:
+    text: "Счёт компании"
+  modern.preview.public_stock_ticker:
+    text: "Публичные акции ({{.Ticker}})"
+  modern.preview.shares_count:
+    text: "{{.Shares}} шт."
+  modern.preview.self_managed:
+    text: "Сам. управление"
+  modern.preview.short_term_rental:
+    text: "Посуточная аренда"
+  modern.preview.agency_managed:
+    text: "Через агентство"
+  modern.preview.private_retreat:
+    text: "Личный отдых"
+  modern.preview.two_plus_units:
+    text: "2+ точек"
+  modern.preview.incorporated:
+    text: "Оформлен бизнес"
+  modern.preview.minus_50_seed:
+    text: "-50% капитал"
+  modern.preview.heir_gm:
+    text: "Наследник-директор"
+  modern.preview.handover_delta:
+    text: "+10% преемств. · -50% стоимость дир. (24 мес.)"
+  modern.preview.off_surrender:
+    text: "Откл. (возврат {{.Amount}})"
+  modern.preview.fee_amt:
+    text: "Комиссия {{.Amount}}"
+  modern.preview.term_life_after:
+    text: "{{.Tier}} ({{.Face}} до 65 л.)"
+  modern.preview.leave_union:
+    text: "Выход"
+  modern.preview.minus_30_layoff:
+    text: "-30% риск увольнения"
+  modern.preview.full_cash:
+    text: "100% Наличными"
+  modern.preview.spouse_share:
+    text: "Доля супруга"
+  modern.preview.travel_mood_delta:
+    text: "+2.5 · Стресс -5"
+  modern.preview.pet_training_delta:
+    text: "+{{.Delta}} дрессировка"
+  modern.preview.valid_12m:
+    text: "Действует 12 мес."
+  modern.preview.plus_1_letter:
+    text: "+1 письмо"
+  modern.preview.plus_1_warm_contact:
+    text: "+1 тёплый контакт"
+  modern.preview.term_sheet_6m:
+    text: "Оферта на 6 мес."
+  modern.preview.apprentice_after:
+    text: "{{.Duration}} ({{.Stipend}}/мес.)"
+  modern.preview.apprentice_delta:
+    text: "38 нагр. · оплата"
+  modern.preview.minus_3_stress:
+    text: "-3 стресс"
+  modern.preview.alimony_dur:
+    text: "{{.Amount}} ({{.Duration}})"
+  modern.preview.estate_tax_probate:
+    text: "-{{.TaxPct}}% налог на наследство, -{{.ProbatePct}}% пошлина"
+  modern.preview.term_life_exempt:
+    text: "+{{.Amount}} (без налогов/долгов)"
+  modern.preview.unpreserved:
+    text: "Не сохранена"
+  modern.preview.preserved:
+    text: "Сохранена"
+  modern.preview.cryopreservation:
+    text: "Криоконсервация"
+  modern.preview.ivf_cycle:
+    text: "Цикл ЭКО"
+  modern.preview.active_work:
+    text: "Активная работа"
+  modern.preview.return_to_work:
+    text: "Выход на работу"
+  modern.preview.simlod_active_sfc:
+    text: "{{.City}} (Полная симуляция)"
+  modern.preview.simlod_already_active:
+    text: "{{.City}} (Уже активно)"
+  modern.edu.prof_step1.na:
+    text: "MD (4 г.) / JD (3 г.) · после Бакалавра"
+  modern.edu.prof_step1.jpn_kor:
+    text: "Мед. 6л (сразу) / Право JD 3г (после Бакалавра)"
+  modern.edu.prof_step1.dach:
+    text: "Госэкзамен: Мед. 6л / Право 5л (без Бакалавра)"
+  modern.edu.prof_step1.cis:
+    text: "Специалитет: Мед. 6л / Право 5л (Магистр права эквив.)"
+  modern.edu.prof_step1.commonwealth:
+    text: "MBBS Мед. 5л / LL.B. Право 4г (сразу)"
+  modern.edu.prof_step1.direct:
+    text: "Мед. 6л / Право 5л · прямой набор"
+  modern.angel_deal.neuralops:
+    text: "НейроОпс Сид"
+  modern.angel_deal.solidgrid:
+    text: "СолидГрид Накопители"
+  modern.angel_deal.longevbio:
+    text: "ЛонгевБио Раунд"
+  modern.angel_deal.aeromesh:
+    text: "АэроМеш Автономия"
+  modern.angel_deal.clearsettle:
+    text: "КлирСеттл Расчёты"
+  modern.angel_deal.hyperlocal:
+    text: "ГиперЛокал Логистика"
+  modern.lp_fund.apex_vc:
+    text: "Венчурный фонд Апекс"
+  modern.lp_fund.decarb_vc:
+    text: "Климат Венчур Партнерс"
+  modern.lp_fund.nordic_pe:
+    text: "Фонд выкупа Север-Капитал"
+  modern.lp_fund.medscale_pe:
+    text: "МедСкейл Частный Капитал"
+  modern.npc.cofounder_default:
+    text: "Алексей Мерсер"
+  modern.prereq.credit:
+    text: "Рейтинг"
+  modern.prereq.income_dti:
+    text: "Доход/долг"
+  modern.prereq.degree:
+    text: "Диплом"
+  modern.prereq.faculty:
+    text: "Профиль"
+  modern.prereq.license:
+    text: "Лицензия"
+  modern.prereq.spouse:
+    text: "Брак"
+  modern.prereq.engaged_partner:
+    text: "Помолвка"
+  modern.prereq.engagement:
+    text: "Помолвка"
+  modern.prereq.living_parent:
+    text: "Живой родитель"
+  modern.prereq.living_sibling:
+    text: "Брат/сестра"
+  modern.prereq.competitive_hobby:
+    text: "Соревновательное"
+  modern.prereq.active_hobby:
+    text: "Активное хобби"
+  modern.prereq.owned_pet:
+    text: "Питомец"
+  modern.prereq.training_50:
+    text: "Дрессировка >= 50"
+  modern.prereq.training_40:
+    text: "Дрессировка >= 40"
+  modern.prereq.exclusive:
+    text: "В паре"
+  modern.prereq.orientation:
+    text: "Ориентация"
+  modern.prereq.job:
+    text: "Работа"
+  modern.prereq.holding:
+    text: "Актив"
+  modern.prereq.patent:
+    text: "Патент"
+  modern.prereq.grad_sci:
+    text: "Маг./Наука"
+  modern.prereq.pub_stem:
+    text: "Публ./STEM"
+  modern.prereq.max_5_goals:
+    text: "Максимум 5 целей"
+  modern.prereq.min_3_goals:
+    text: "Минимум 3 цели"
+  modern.prereq.completed:
+    text: "Выполнено"
+  modern.prereq.mental_health_condition:
+    text: "Диагноз"
+  modern.prereq.docket_full_2:
+    text: "Максимум 2 дела"
+  modern.prereq.legal_standing:
+    text: "Основание для иска"
+  modern.err.requires_prereq:
+    text: "Требуется: {{.Label}}."
+  modern.err.unavailable:
+    text: "Действие сейчас недоступно."
+  modern.err.unavailable_detail:
+    text: "Действие сейчас недоступно: {{.Detail}}"
+  modern.err.cash.generic:
+    text: "Недостаточно средств для этого действия (нужно {{.Amount}})."
+  modern.err.cash.gift:
+    text: "Недостаточно средств для подарка (нужно {{.Amount}})."
+  modern.err.cash.down_payment:
+    text: "Недостаточно средств для первоначального взноса по ипотеке (нужно {{.Amount}})."
+  modern.err.cash.tuition:
+    text: "Недостаточно средств на оплату обучения (нужно {{.Amount}})."
+  modern.err.cash.franchise_launch:
+    text: "Недостаточно средств на счёте бизнеса для запуска франшизы (нужно {{.Amount}})."
+  modern.err.cash.seed_capital:
+    text: "Недостаточно средств для старта бизнеса (нужно {{.Amount}})."
+  modern.err.cash.relocation:
+    text: "Недостаточно средств для оплаты переезда (нужно {{.Amount}})."
+  modern.err.cash.item:
+    text: "Недостаточно средств для покупки «{{.Item}}» (нужно {{.Amount}})."
+  modern.err.cash.biotech:
+    text: "Недостаточно средств для терапии долголетия (нужно {{.Amount}})."
+  modern.err.cash.lobbying:
+    text: "Недостаточно средств для политической кампании (нужно {{.Amount}})."
+  modern.err.cash.offshore_deposit:
+    text: "Недостаточно средств для офшорного перевода (нужно {{.Amount}})."
+  modern.err.cash.legal_defense:
+    text: "Недостаточно средств для оплаты адвоката (нужно {{.Amount}})."
+  modern.err.cash.dating_boost:
+    text: "Недостаточно средств для подписки знакомств (нужно {{.Amount}})."
+  modern.err.cash.date_night:
+    text: "Недостаточно средств для свидания (нужно {{.Amount}})."
+  modern.err.cash.shared_trip:
+    text: "Недостаточно средств для совместной поездки (нужно {{.Amount}})."
+  modern.err.cash.prenatal_prep:
+    text: "Недостаточно средств на пренатальную подготовку (нужно {{.Amount}})."
+  modern.err.cash.fertility_preservation:
+    text: "Недостаточно средств на криоконсервацию (нужно {{.Amount}})."
+  modern.err.cash.ivf_cycle:
+    text: "Недостаточно средств для цикла ЭКО (нужно {{.Amount}})."
+  modern.err.cash.surrogacy:
+    text: "Недостаточно средств для программы суррогатного материнства (нужно {{.Amount}})."
+  modern.err.cash.adoption:
+    text: "Недостаточно средств на подачу заявки на усыновление (нужно {{.Amount}})."
+  modern.err.cash.cohabit:
+    text: "Недостаточно средств для переезда к партнёру (нужно {{.Amount}})."
+  modern.err.cash.underwater_mortgage:
+    text: "Недостаточно средств для закрытия отрицательной разницы по ипотеке при продаже (нужно {{.Amount}})."
+  modern.err.cash.underwater_auto:
+    text: "Недостаточно средств для закрытия остатка по автокредиту при продаже (нужно {{.Amount}})."
+  modern.err.cash.housing_deposit:
+    text: "Недостаточно средств для залога или досрочного расторжения аренды (нужно {{.Amount}})."
+  modern.err.cash.property_repair:
+    text: "Недостаточно средств на ремонт объекта (нужно {{.Amount}})."
+  modern.err.cash.property_renovation:
+    text: "Недостаточно средств на реновацию объекта (нужно {{.Amount}})."
+  modern.err.cash.refinance_fee:
+    text: "Недостаточно средств для комиссии за рефинансирование (нужно {{.Amount}})."
+  modern.err.cash.repay_credit_line:
+    text: "Недостаточно средств для погашения кредитной линии (нужно {{.Amount}})."
+  modern.err.cash.auto_down_payment:
+    text: "Недостаточно средств для первого взноса по автокредиту (нужно {{.Amount}})."
+  modern.err.cash.civic_candidacy:
+    text: "Недостаточно средств для избирательного залога и фонда (нужно {{.Amount}})."
+  modern.err.cash.civil_service:
+    text: "Недостаточно средств на подачу заявки на госслужбу (нужно {{.Amount}})."
+  modern.err.cash.civic_media_blitz:
+    text: "Недостаточно средств на медиа-кампанию (нужно {{.Amount}})."
+  modern.err.cash.civic_town_hall:
+    text: "Недостаточно средств для проведения встреч с избирателями (нужно {{.Amount}})."
+  modern.err.cash.civic_patronage:
+    text: "Недостаточно средств на аппаратное взаимодействие (нужно {{.Amount}})."
+  modern.err.no_cash.item_named:
+    text: "Недостаточно средств для покупки «{{.Item}}»."
+  modern.err.no_cash.item_generic:
+    text: "Недостаточно средств для покупки этого предмета."
+  modern.err.no_cash.tuition_amt:
+    text: "Недостаточно средств на оплату обучения {{.Amount}}."
+  modern.err.no_cash.tuition:
+    text: "Недостаточно средств на оплату обучения."
+  modern.err.no_cash.seed_amt:
+    text: "Недостаточно средств для старта бизнеса (нужно {{.Amount}})."
+  modern.err.no_cash.seed:
+    text: "Недостаточно средств для стартового капитала бизнеса."
+  modern.err.no_cash.equity:
+    text: "Недостаточно средств для покупки акций."
+  modern.err.no_cash.bond:
+    text: "Недостаточно средств для покупки гособлигаций."
+  modern.err.no_cash.relocation:
+    text: "Недостаточно средств для оплаты переезда."
+  modern.err.no_cash.union_dues:
+    text: "Недостаточно средств для оплаты первого профсоюзного взноса."
+  modern.err.no_cash.opportunity:
+    text: "Недостаточно средств для этой возможности."
+  modern.err.no_cash.down_payment:
+    text: "Недостаточно средств для первоначального взноса по ипотеке."
+  modern.err.no_cash.gift:
+    text: "Недостаточно средств для подарка."
+  modern.err.no_cash.venture_pitch:
+    text: "Недостаточно средств для запуска бизнес-кампании."
+  modern.err.no_cash.biotech:
+    text: "Недостаточно средств для терапии долголетия."
+  modern.err.no_cash.lobbying:
+    text: "Недостаточно средств для политической кампании."
+  modern.err.no_cash.offshore_deposit:
+    text: "Недостаточно средств для офшорного перевода."
+  modern.err.no_cash.offshore_balance:
+    text: "Недостаточно средств на офшорном счёте."
+  modern.err.no_cash.legal_defense:
+    text: "Недостаточно средств для оплаты адвоката."
+  modern.err.no_cash.storylet_choice:
+    text: "Недостаточно средств для этого варианта."
+  modern.err.no_cash.pub_fee:
+    text: "Недостаточно средств на публикацию научной статьи."
+  modern.err.no_cash.patent_fee:
+    text: "Недостаточно средств на подачу патентной заявки."
+  modern.err.no_cash.generic:
+    text: "Недостаточно средств для этого действия."
+  modern.err.no_cash.divorce_fees:
+    text: "Недостаточно средств на госпошлину и судебные расходы развода."
+  modern.err.no_cash.counseling:
+    text: "Недостаточно средств для оплаты семейного психотерапевта."
+  modern.err.no_cash.prenup_drafting:
+    text: "Недостаточно средств для оформления брачного договора."
+  modern.err.no_cash.larc:
+    text: "Недостаточно средств для установки ВМС/импланта."
+  modern.err.no_cash.will_notary:
+    text: "Недостаточно средств на нотариальный сбор за оформление завещания."
+  modern.err.no_cash.term_life:
+    text: "Недостаточно средств для первого взноса по страховке жизни."
+  modern.err.no_cash.foreign_sub:
+    text: "Недостаточно средств для открытия зарубежного филиала (требуется 24х медианной зарплаты цели)."
+  modern.err.no_cash.visa:
+    text: "Недостаточно средств для уплаты визового сбора или инвестиционного капитала."
+  modern.err.no_cash.fixed_deposit:
+    text: "Недостаточно средств для открытия срочного вклада."
+  modern.err.no_cash.retirement_contrib:
+    text: "Недостаточно наличных средств для пополнения пенсионного счёта."
+  modern.err.no_cash.crime_stake:
+    text: "Недостаточно наличных для ставки по операции."
+  modern.err.no_cash.launder_fee:
+    text: "Недостаточно наличных на оплату комиссии и корпоративного налога."
+  modern.err.no_cash.expungement_fee:
+    text: "Недостаточно средств на госпошлину за снятие судимости."
+  modern.err.no_cash.syndicate_escrow:
+    text: "Недостаточно наличных для стартового фонда независимого клана."
+  modern.err.no_cash.crew_bonus:
+    text: "Недостаточно наличных для выплаты премии группе."
+  modern.err.no_cash.bribe_retainer:
+    text: "Недостаточно наличных на оплату содержания продажного чиновника."
+  modern.err.no_cash.buyout_severance:
+    text: "Недостаточно наличных на откупные для чистого выхода."
+  modern.err.no_cash.ma_acquisition:
+    text: "Недостаточно наличных средств для внесения собственной доли по сделке поглощения."
+  modern.err.no_cash.repay_sbloc:
+    text: "Недостаточно средств для погашения указанной суммы по кредиту под портфель."
+  modern.err.no_cash.wealth_alloc:
+    text: "Недостаточно свободных средств для проведения этой операции."
+  modern.err.no_cash.wedding:
+    text: "Недостаточно средств для оплаты выбранного формата свадьбы или медового месяца."
+  modern.err.no_cash.parent_care:
+    text: "Недостаточно средств для оплаты выбранного формата ухода за пожилыми родителями."
+  modern.err.no_cash.hobby_club:
+    text: "Недостаточно средств для клубного взноса."
+  modern.err.no_cash.pet_training:
+    text: "Недостаточно средств для оплаты дрессировки или участия в выставке."
+  modern.err.no_cash.civil_file:
+    text: "Недостаточно средств для оплаты пошлины или услуг гражданского адвоката."
+  modern.err.no_cash.civil_settle:
+    text: "Недостаточно средств для оплаты досудебного мирового соглашения."
+  modern.err.no_cash.psych_med:
+    text: "Недостаточно средств для оплаты ежемесячного курса препаратов."
+  modern.err.no_cash.permit_fee:
+    text: "Недостаточно наличных для оплаты разрешения на застройку участка."
+  modern.err.no_cash.fo_gp_liquidity:
+    text: "У семейного офиса недостаточно свободной ликвидности для взноса."
+  modern.err.no_cash.fo_cash:
+    text: "У семейного офиса недостаточно денежного резерва для этой сделки."
+  modern.err.cmd.cola_lag_below_3:
+    text: "Для переговоров об индексации требуется отставание зарплаты от инфляции не менее 3%."
+  modern.err.cmd.cola_cooldown:
+    text: "Переговоры об индексации доступны раз в 12 месяцев."
+  modern.err.cmd.cola_not_employed:
+    text: "Для переговоров об индексации нужна активная работа."
+  modern.err.cmd.union_not_member:
+    text: "Вы сейчас не состоите ни в одном профсоюзе."
+  modern.err.cmd.union_already_member:
+    text: "Вы уже состоите в профсоюзе."
+  modern.err.cmd.union_incarcerated:
+    text: "Нельзя вступить в профсоюз во время заключения."
+  modern.err.cmd.incarcerated:
+    text: "Действие недоступно во время заключения."
+  modern.err.cmd.compulsory_military:
+    text: "Действие недоступно во время прохождения срочной или альтернативной службы."
+  modern.err.cmd.not_employed:
+    text: "Вы сейчас не трудоустроены."
+  modern.err.cmd.pending_layoff:
+    text: "Сначала обработайте уведомление о сокращении."
+  modern.err.cmd.primary_res_city:
+    text: "Основное жильё должно находиться в вашем текущем городе."
+  modern.err.cmd.age_18:
+    text: "Доступно с 18 лет."
+  modern.err.cmd.age_17:
+    text: "Поступление на дипломную программу доступно с 17 лет."
+  modern.err.cmd.age_16:
+    text: "Доступно с 16 лет."
+  modern.err.cmd.age_8:
+    text: "Вечерняя школа доступна с 8 лет."
+  modern.err.cmd.age_12_17:
+    text: "Выбор школьного профиля доступен с 12 до 17 лет."
+  modern.err.cmd.age_55:
+    text: "Доступно с 55 лет."
+  modern.err.cmd.parenting_age:
+    text: "Завести ребёнка можно в возрасте от 18 до 58 лет."
+  modern.err.cmd.already_night_school:
+    text: "Вы уже учитесь в вечерней школе."
+  modern.err.cmd.already_formal_school:
+    text: "Персонаж уже учится в обычной школе."
+  modern.err.cmd.already_enrolled_degree:
+    text: "Вы уже учитесь на дипломной программе."
+  modern.err.cmd.already_hold_degree:
+    text: "У вас уже есть этот диплом."
+  modern.err.cmd.enroll_school_first:
+    text: "Сначала поступите в школу, чтобы выбрать профиль."
+  modern.err.cmd.mobility_condition:
+    text: "Эта физическая работа несовместима с ограничением подвижности."
+  modern.err.cmd.requires_degree_named:
+    text: "Требуется диплом: {{.Degree}}."
+  modern.err.cmd.requires_degree_generic:
+    text: "Для этой должности требуется диплом о высшем образовании."
+  modern.err.cmd.close_blood_relative:
+    text: "Нельзя вступить в брак с близким родственником."
+  modern.err.cmd.marry_requires_partner:
+    text: "Выберите помолвленного или близкого партнёра (брак с незнакомцем запрещён)."
+  modern.err.cmd.marry_requires_engagement:
+    text: "Для брака нужна помолвка (либо статус пары/сожительства при Доверии >= 75)."
+  modern.err.cmd.already_exclusive:
+    text: "Вы уже состоите в эксклюзивных отношениях или браке."
+  modern.err.cmd.aromantic_dating:
+    text: "Онлайн-знакомства недоступны для аромантичных персонажей."
+  modern.err.cmd.dating_boost_profile:
+    text: "Сначала активируйте анкету знакомств, чтобы подключить буст."
+  modern.err.cmd.orientation_mismatch:
+    text: "Романтическая ориентация или гендер цели не совпадают."
+  modern.err.cmd.already_video_verified:
+    text: "Этот матч уже прошёл видеопроверку."
+  modern.err.cmd.dating_3m:
+    text: "Требуется от 3 мес. свиданий, Доверие >= 45 и Романтика >= 45."
+  modern.err.cmd.exclusive_6m:
+    text: "Требуется от 6 мес. эксклюзивности в одном городе, Доверие >= 60, Романтика >= 55."
+  modern.err.cmd.tenure_9m_12m:
+    text: "Требуется более долгий стаж отношений, Доверие >= 70+ и Романтика >= 68."
+  modern.err.cmd.cohabit_same_city:
+    text: "Чтобы съехаться, партнёр должен жить в том же городе."
+  modern.err.cmd.interact_deceased:
+    text: "Нельзя взаимодействовать с умершим человеком."
+  modern.err.cmd.marry_deceased:
+    text: "Нельзя вступить в брак с умершим человеком."
+  modern.err.cmd.requires_faculty_named:
+    text: "Требуется профильный факультет: {{.Faculty}}."
+  modern.err.cmd.requires_faculty_generic:
+    text: "Для этой регулируемой профессии требуется профильное образование."
+  modern.err.cmd.drivers_license:
+    text: "Сначала получите водительские права в разделе лицензий и экзаменов."
+  modern.err.cmd.atpl_pilot:
+    text: "Требуется действующая лицензия пилота транспортной авиации (ATPL)."
+  modern.err.cmd.requires_local_license:
+    text: "Для этой профессии требуется действующая местная лицензия."
+  modern.err.cmd.prereq_degree_named:
+    text: "Сначала требуется степень: {{.Degree}}."
+  modern.err.cmd.prereq_degree_generic:
+    text: "Для поступления требуется предыдущая ступень образования."
+  modern.err.cmd.student_loan_credit:
+    text: "Образовательный кредит доступен при кредитном рейтинге от 620."
+  modern.err.cmd.exam_retake_cooldown:
+    text: "Пересдача экзамена доступна через 3 месяца."
+  modern.err.cmd.living_spouse_partner:
+    text: "Чтобы завести ребёнка, нужен живой супруг или партнёр."
+  modern.err.cmd.academic_publishing:
+    text: "Публикация статей доступна со степенью магистра/специалиста/PhD, в аспирантуре или в науке."
+  modern.err.cmd.publish_cooldown:
+    text: "Подать следующую научную статью можно через 12 месяцев."
+  modern.err.cmd.patent_filing_prereq:
+    text: "Подача патента требует от 1 публикации, степень PhD или опыт от 3-го уровня в STEM/инженерии/медицине."
+  modern.err.cmd.patent_cooldown:
+    text: "Подать следующую патентную заявку можно через 24 месяца."
+  modern.err.cmd.no_eligible_patent:
+    text: "Нет свободного выданного патента для запуска спин-аута."
+  modern.err.cmd.spinout_already_launched:
+    text: "По этому патенту уже запущен спин-аут."
+  modern.err.cmd.spinout_min_seed:
+    text: "Стартовый капитал ниже минимального порога для запуска спин-аута."
+  modern.err.cmd.health_below_license_min:
+    text: "Уровень здоровья ниже медицинского минимума для этой лицензии."
+  modern.err.cmd.credential_eligibility:
+    text: "Требования для получения этого сертификата/лицензии ещё не выполнены."
+  modern.err.cmd.already_own_credential:
+    text: "У вас уже есть этот сертификат/лицензия."
+  modern.err.cmd.credential_unsellable:
+    text: "Профессиональные сертификаты и лицензии нельзя продать."
+  modern.err.cmd.slot_occupied:
+    text: "Этот слот уже занят — сначала продайте вещь или отмените текущий план."
+  modern.err.cmd.already_subscribed:
+    text: "Этот план уже подключён."
+  modern.err.cmd.universal_healthcare_catastrophic:
+    text: "Базовая страховка не требуется в стране со всеобщей системой здравоохранения."
+  modern.err.cmd.interview_in_progress:
+    text: "Завершите текущее собеседование перед подачей на новую вакансию."
+  modern.err.cmd.max_self_managed_biz:
+    text: "Можно управлять самостоятельно максимум 2 бизнесами. Наймите директора [G] или откройте бизнес с директором [M]."
+  modern.err.cmd.already_residing_city:
+    text: "Вы уже живёте в этом городе."
+  modern.err.cmd.no_active_spouse:
+    text: "Персонаж не состоит в браке."
+  modern.err.cmd.spouse_age_18:
+    text: "Партнёру должно быть не менее 18 лет."
+  modern.err.cmd.already_retired:
+    text: "Персонаж уже на пенсии."
+  modern.err.cmd.max_pinned_opps:
+    text: "Можно закрепить не более 2 возможностей одновременно."
+  modern.err.cmd.no_holdings_to_sell:
+    text: "Недостаточно акций этого рынка для продажи."
+  modern.err.cmd.credit_score_min:
+    text: "Кредитный рейтинг ниже минимальных 580."
+  modern.err.cmd.bankruptcy_mortgage_cooldown:
+    text: "Ипотека временно недоступна после банкротства."
+  modern.err.cmd.dti_36:
+    text: "Во время кредитного кризиса платежи по долгам не могут превышать 36% дохода."
+  modern.err.cmd.dti_45:
+    text: "Ежемесячные платежи по долгам превысят 45% дохода."
+  modern.err.cmd.down_payment_20:
+    text: "Требуется первоначальный взнос не менее 20%."
+  modern.err.cmd.down_payment_35:
+    text: "При ужесточении кредитования для коммерческой недвижимости нужен взнос не менее 35%."
+  modern.err.cmd.down_payment_25:
+    text: "Для коммерческой недвижимости нужен взнос не менее 25%."
+  modern.err.cmd.down_payment_10:
+    text: "Требуется первоначальный взнос не менее 10%."
+  modern.err.cmd.no_local_parent_coreside:
+    text: "Нужен родитель, проживающий в вашем текущем городе."
+  modern.err.cmd.coding_needs_pc:
+    text: "Для хобби «Программирование» взрослым нужен ноутбук или компьютер."
+  modern.err.cmd.digital_hustle_needs_pc:
+    text: "Для онлайн-консалтинга и цифрового микромагазина нужен ноутбук или компьютер."
+  modern.err.cmd.no_vacant_local_res:
+    text: "У вас нет свободного жилого объекта в этом городе."
+  modern.err.cmd.cre_cannot_be_primary:
+    text: "Коммерческий объект нельзя выбрать основным жильём."
+  modern.err.cmd.prop_occupied_biz:
+    text: "Объект сейчас занят действующим бизнесом."
+  modern.err.cmd.prop_mint_condition:
+    text: "Объект уже в идеальном состоянии."
+  modern.err.cmd.prop_max_renovation:
+    text: "Объект уже обновлён до этого уровня ремонта."
+  modern.err.cmd.cre_sector_incompatible:
+    text: "Класс помещения несовместим с отраслью вашего бизнеса."
+  modern.err.cmd.cre_capacity_small:
+    text: "Вместимость помещения меньше текущего штата бизнеса."
+  modern.err.cmd.cre_wrong_city:
+    text: "Помещение должно находиться в том же городе, что и бизнес."
+  modern.err.cmd.refi_credit_620:
+    text: "Для рефинансирования нужен кредитный рейтинг 620+."
+  modern.err.cmd.refi_ltv_85:
+    text: "Отношение долга к стоимости выше 85% блокирует рефинансирование."
+  modern.err.cmd.refi_seasoning_12m:
+    text: "Рефинансировать ипотеку можно раз в 12 месяцев."
+  modern.err.cmd.credit_line_560:
+    text: "Для кредитной линии нужен рейтинг 560+."
+  modern.err.cmd.credit_line_income_low:
+    text: "Подтверждённый доход слишком низок для кредитного лимита."
+  modern.err.cmd.credit_line_limit_exceeded:
+    text: "Запрошенная сумма превышает доступный лимит кредитной линии."
+  modern.err.cmd.credit_line_no_balance:
+    text: "Нет активной задолженности по кредитной линии."
+  modern.err.cmd.corp_debt_covenant:
+    text: "Достигнут лимит кредитной линии для текущей выручки бизнеса."
+  modern.err.cmd.prop_occupancy_locked:
+    text: "Статус аренды недвижимости временно заблокирован."
+  modern.err.cmd.joint_mortgage_spouse:
+    text: "Совместная ипотека требует наличия супруга или партнёра."
+  modern.err.cmd.prop_renovating:
+    text: "На этом объекте уже ведутся ремонтные работы."
+  modern.err.cmd.raw_land_no_renovate:
+    text: "Земельный участок без строений нельзя отремонтировать."
+  modern.err.cmd.distressed_unavailable:
+    text: "Покупка под ремонт недоступна для этого класса объекта."
+  modern.err.cmd.vacation_residential_only:
+    text: "Режим отдыха доступен только для жилых объектов."
+  modern.err.cmd.sandbox_only:
+    text: "Переключение персонажа доступно только в режиме Песочницы."
+  modern.err.cmd.max_longevity:
+    text: "Достигнут максимум эффекта терапии долголетия."
+  modern.err.cmd.counsel_already_active:
+    text: "Этот или более высокий уровень юрзащиты уже активен."
+  modern.err.cmd.min_offshore_10k:
+    text: "Минимальная сумма офшорного перевода — $10,000."
+  modern.err.cmd.actor_not_alive:
+    text: "Жизненный путь персонажа завершён."
+  modern.err.cmd.no_hiring_firm:
+    text: "В выбранном городе сейчас нет открытого найма в этом секторе."
+  modern.err.cmd.resolve_interrupt_first:
+    text: "Сначала примите решение по активному жизненному событию."
+  modern.err.cmd.condition_unavailable:
+    text: "Этот вариант недоступен из-за особенностей персонажа."
+  modern.err.cmd.retired_no_campaign:
+    text: "На пенсии нельзя запускать карьерные и бизнес-кампании."
+  modern.err.cmd.campaign_cooldown:
+    text: "Кампания поиска на перезарядке — повторите через несколько месяцев."
+  modern.err.cmd.bankruptcy_no_venture:
+    text: "Венчурные кампании недоступны в период банкротства."
+  modern.err.cmd.finance_cooldown:
+    text: "Режим семейного бюджета можно менять раз в 6 месяцев."
+  modern.err.cmd.trial_sep_requires_spouse:
+    text: "Временное раздельное проживание доступно только в браке."
+  modern.err.cmd.already_ttc:
+    text: "Режим планирования зачатия уже активен."
+  modern.err.cmd.contact_cap_28:
+    text: "Достигнут лимит активных несемейных контактов (28)."
+  modern.err.cmd.requires_valid_visa:
+    text: "Для переезда в эту страну требуется действующая виза, ВНЖ или союз свободного въезда (нажмите [V])."
+  modern.err.cmd.entry_restricted:
+    text: "Въезд ограничен из-за санкций или действующего запрета на въезд."
+  modern.err.cmd.skilled_work_qual:
+    text: "Для рабочей визы требуется диплом или квалифицированный опыт работы (уровень 2+)."
+  modern.err.cmd.golden_visa_unavail:
+    text: "Инвестиционная / «Золотая» виза не действует или закрыта в этой стране."
+  modern.err.cmd.pr_requires_stay:
+    text: "Для ПМЖ необходимо накопить установленный законом срок проживания в стране."
+  modern.err.cmd.nat_requires_b1:
+    text: "Для получения гражданства требуется знание государственного языка не ниже уровня B1 (50%)."
+  modern.err.cmd.nat_requires_stay:
+    text: "Для натурализации необходимо прожить в стране установленный законом срок."
+  modern.err.cmd.asylum_requires_crisis:
+    text: "Гуманитарное убежище доступно только при кризисе или документированном преследовании на родине."
+  modern.err.cmd.asylum_article_1f:
+    text: "По статье 1F Конвенции ООН убежище недоступно при непогашенной судимости за насильственные или организованные тяжкие преступления."
+  modern.err.cmd.asylum_dest_unsafe:
+    text: "Выбранная страна не подходит в качестве безопасного убежища для данного прошения."
+  modern.err.cmd.classroom_c1_cap:
+    text: "Языковые курсы доводят до C1 (85%); уровень C2 достигается погружением при жизни в стране."
+  modern.err.cmd.student_visa_no_biz:
+    text: "Студенческая виза в этой стране запрещает открытие собственного бизнеса."
+  modern.err.cmd.student_visa_campus_only:
+    text: "Студенческая виза США (F-1) разрешает подработку только на кампусе или в науке."
+  modern.err.cmd.student_visa_rung_limit:
+    text: "Студенческая виза разрешает только подработку начального уровня (ранг 1-2)."
+  modern.err.cmd.whv_seasonal_limit:
+    text: "Молодёжная рабочая виза допускает сезонные и начальные должности 1-2 ранга в профильных секторах."
+  modern.err.cmd.whv_employer_6m:
+    text: "Лимит работы на одного работодателя по молодёжной рабочей визе (6 мес.) исчерпан — смените компанию."
+  modern.err.cmd.whv_no_treaty:
+    text: "Нет двустороннего договора WHV для вашего паспорта (студентам 18-29 лет доступна летняя сезонная программа)."
+  modern.err.cmd.whv_age_exceeded:
+    text: "Возраст превышает лимит молодёжной рабочей программы для этой страны."
+  modern.err.cmd.whv_already_used:
+    text: "Молодёжная рабочая виза в эту страну оформляется только один раз."
+  modern.err.cmd.spouse_visa_partner:
+    text: "Для семейной визы требуется официальный супруг или помолвленный партнёр с гражданством либо ПМЖ этой страны."
+  modern.err.cmd.spouse_visa_history:
+    text: "Для супружеской визы требуется прочность отношений >= 65 и стаж от 6 месяцев."
+  modern.err.cmd.study_abroad_lang:
+    text: "Поступление за рубеж требует уровня B2 (60+) по языку страны либо B2+ (70+) по английскому."
+  modern.err.cmd.study_abroad_funds:
+    text: "Ликвидных средств недостаточно для оплаты и подтверждения финансов на 12 мес. проживания."
+  modern.err.cmd.dnv_unavailable:
+    text: "Виза цифрового кочевника недоступна в этой стране."
+  modern.err.cmd.dnv_remote_income:
+    text: "Для визы цифрового кочевника нужна удалённая работа или подходящий онлайн-бизнес."
+  modern.err.cmd.dnv_income_low:
+    text: "Удалённый доход или сбережения ниже порога визы цифрового кочевника для этой страны."
+  modern.err.cmd.nomad_no_mortgage:
+    text: "Местная ипотека недоступна по визе цифрового кочевника или краткосрочному пребыванию."
+  modern.err.cmd.remote_permit_no_local_job:
+    text: "Виза цифрового кочевника запрещает локальный найм в стране пребывания."
+  modern.err.cmd.ict_mnc_employer:
+    text: "Внутрикорпоративный перевод (ICT) доступен только сотрудникам MNC или владельцам зарубежного филиала."
+  modern.err.cmd.ict_tenure:
+    text: "Для перевода в MNC требуется минимум 18 месяцев стажа в корпорации."
+  modern.err.cmd.ict_rung:
+    text: "Для перевода в MNC требуется квалификация не ниже 2-го уровня."
+  modern.err.cmd.ict_performance:
+    text: "Для внутрикорпоративного перевода требуется эффективность не ниже 68."
+  modern.err.cmd.ict_distressed:
+    text: "Переводы внутри компании приостановлены из-за финансового кризиса работодателя."
+  modern.err.cmd.ict_foreign_hub:
+    text: "Выберите зарубежный город для внутрикорпоративного перевода."
+  modern.err.cmd.ict_not_in_footprint:
+    text: "Ваша корпорация (MNC) не представлена в этой стране."
+  modern.err.cmd.ict_cooling_off:
+    text: "Для этой страны действует обязательный период ожидания после прошлой визы."
+  modern.err.cmd.sub_headcount:
+    text: "Открытие зарубежного филиала требует штата не менее 50 сотрудников."
+  modern.err.cmd.sub_productivity:
+    text: "Открытие зарубежного филиала требует производительности бизнеса не ниже 1.40x."
+  modern.err.cmd.sub_ebitda_streak:
+    text: "Открытие зарубежного филиала требует 12 месяцев подряд положительной EBITDA."
+  modern.err.cmd.sub_foreign_country:
+    text: "Выберите зарубежную страну для открытия филиала."
+  modern.err.cmd.irregular_overstay:
+    text: "Нарушение визового режима запрещает официальный наём в стране."
+  modern.err.cmd.local_work_auth:
+    text: "Требуется местное разрешение на работу или рабочая виза."
+  modern.err.cmd.asylum_adjudication:
+    text: "Официальная работа недоступна, пока заявление о предоставлении убежища на рассмотрении."
+  modern.err.cmd.employer_bound_visa:
+    text: "Текущая виза привязана к работодателю, а эта компания не оформляет перевод."
+  modern.err.cmd.permit_no_work_auth:
+    text: "Действующий статус пребывания не даёт права на местную работу."
+  modern.err.cmd.whv_same_country:
+    text: "Молодёжная рабочая виза оформляется только для другой страны, не для текущей."
+  modern.err.cmd.whv_free_move_held:
+    text: "У вас уже есть право на свободное проживание и работу в этой стране."
+  modern.err.cmd.whv_age_under_18:
+    text: "Молодёжные рабочие программы доступны с 18 лет."
+  modern.err.cmd.discreet_partner:
+    text: "Негласный режим доступен при наличии партнёра в стране с ограничениями."
+  modern.err.cmd.transition_lgr_clinical:
+    text: "Для смены юридического маркера пола здесь требуется предварительный медицинский этап."
+  modern.err.cmd.max_observance:
+    text: "Уровень религиозности уже максимален."
+  modern.err.cmd.already_secular:
+    text: "Убеждения уже светские."
+  modern.err.cmd.already_following_religion:
+    text: "Персонаж уже придерживается этой традиции."
+  modern.err.cmd.insufficient_bandwidth:
+    text: "Недостаточно свободной нагрузки — снизьте нагрузку или отдохните."
+  modern.err.cmd.target_already_spouse:
+    text: "Этот человек уже состоит с вами в браке."
+  modern.err.cmd.target_already_partner:
+    text: "Этот человек уже ваш постоянный партнёр."
+  modern.err.cmd.requires_partner_or_spouse:
+    text: "Требуется постоянный партнёр или брак."
+  modern.err.cmd.no_residential_quote:
+    text: "В этом городе пока нет доступных предложений жилья для покупки."
+  modern.err.cmd.requires_minor_child:
+    text: "Требуется хотя бы один несовершеннолетний ребёнок до 18 лет."
+  modern.err.cmd.no_property_to_toggle:
+    text: "Нет второй собственной недвижимости для смены режима сдачи."
+  modern.err.cmd.no_resellable_gear:
+    text: "Нет ликвидного имущества для продажи."
+  modern.err.cmd.no_owned_business:
+    text: "Требуется действующий собственный бизнес."
+  modern.err.cmd.no_active_deposit:
+    text: "У вас нет активного срочного вклада для закрытия."
+  modern.err.cmd.no_bond_to_sell:
+    text: "У вас нет государственных облигаций для продажи."
+  modern.err.cmd.sub_not_active:
+    text: "Эта подписка сейчас не активна."
+  modern.err.cmd.relocate_incarcerated:
+    text: "Нельзя переехать во время заключения."
+  modern.err.cmd.relocate_military:
+    text: "Нельзя переехать во время обязательной воинской службы."
+  modern.err.cmd.voluntary_retire_age:
+    text: "Добровольный выход на пенсию доступен с пенсионного возраста."
+  modern.err.cmd.icl_unavail_text:
+    text: "Студенческий кредит с привязкой к доходу недоступен для этой программы."
+  modern.err.cmd.luxury_lease_bankrupt:
+    text: "Элитная аренда недоступна во время процедуры банкротства."
+  modern.err.cmd.credit_line_bankrupt:
+    text: "Кредитная линия заблокирована во время процедуры банкротства."
+  modern.err.cmd.auto_loan_bankrupt:
+    text: "Автокредиты недоступны во время процедуры банкротства."
+  modern.err.cmd.already_bankrupt:
+    text: "Процедура личного банкротства уже активна."
+  modern.err.cmd.voluntary_bankruptcy_low:
+    text: "Долговая нагрузка и просрочки недостаточны для добровольного банкротства."
+  modern.err.cmd.already_welfare:
+    text: "Вы уже получаете это социальное пособие."
+  modern.err.cmd.ui_requires_unemployed:
+    text: "Пособие по безработице доступно только при отсутствии работы."
+  modern.err.cmd.ui_requires_layoff:
+    text: "Пособие по безработице требует недавнего вынужденного увольнения."
+  modern.err.cmd.ui_tier_unavail:
+    text: "Пособие по безработице недоступно при текущем статусе или системе соцзащиты."
+  modern.err.cmd.sa_tier_unavail:
+    text: "Социальная помощь недоступна при текущем статусе или уровне соцзащиты страны."
+  modern.err.cmd.sa_means_exceeded:
+    text: "Доход или сбережения превышают порог для получения социальной помощи."
+  modern.err.cmd.day_labor_cooldown:
+    text: "Временная подработка доступна раз в месяц."
+  modern.err.cmd.day_labor_distress:
+    text: "Подённая подработка доступна безработным, в ЧП-жилье или при нехватке средств."
+  modern.err.cmd.already_living_parents:
+    text: "Вы уже проживаете с родителями."
+  modern.err.cmd.family_shelter_distress:
+    text: "Кризисный переезд к родителям доступен при острой жилищной нужде."
+  modern.err.cmd.no_local_parent_shelter:
+    text: "В этом городе нет проживающих рядом родителей, способных принять вас."
+  modern.err.cmd.retire_contrib_age:
+    text: "Пополнение пенсионных счетов доступно с 18 лет."
+  modern.err.cmd.no_retire_wrapper:
+    text: "В текущей стране нет льготного пенсионного счёта."
+  modern.err.cmd.contrib_positive:
+    text: "Сумма взноса должна быть положительной."
+  modern.err.cmd.contrib_exceeds_limit:
+    text: "Сумма взноса превышает остаток годового пенсионного лимита."
+  modern.err.cmd.no_retire_balance:
+    text: "Нет средств на пенсионных счетах для снятия."
+  modern.err.cmd.withdraw_positive:
+    text: "Сумма снятия должна быть положительной."
+  modern.err.cmd.withdraw_exceeds_bal:
+    text: "Сумма снятия превышает баланс пенсионного счёта."
+  modern.err.cmd.entry_restricted_country:
+    text: "Въезд ограничен или действует запрет на въезд ({{.Country}})."
+  modern.err.cmd.visa_required_country:
+    text: "Требуется действующая виза или право свободного въезда ({{.Country}})."
+  modern.err.cmd.crime_in_custody:
+    text: "Действие недоступно под стражей или в заключении."
+  modern.err.cmd.crime_min_age:
+    text: "Возраст недостаточен для этой операции."
+  modern.err.cmd.offense_cooldown:
+    text: "Эта операция ещё на перезарядке."
+  modern.err.cmd.offense_bandwidth:
+    text: "Недостаточно свободного ресурса времени для операции."
+  modern.err.cmd.embezzlement_position:
+    text: "Требуется должность уровня 2+ или собственный бизнес."
+  modern.err.cmd.tax_fraud_assets:
+    text: "Требуется собственный бизнес или капитал от $100K."
+  modern.err.cmd.prison_routine_only:
+    text: "Режим заключения доступен только во время отбывания срока."
+  modern.err.cmd.no_dirty_proceeds:
+    text: "Нет нелегальных доходов для легализации."
+  modern.err.cmd.launder_needs_firm:
+    text: "Для этого канала требуется действующий собственный бизнес."
+  modern.err.cmd.launder_offshore_50k:
+    text: "Для офшорной схемы требуется минимум $50,000 в офшоре."
+  modern.err.cmd.expunge_clean_status:
+    text: "Для снятия судимости требуется чистый правовой статус."
+  modern.err.cmd.expunge_cooldown:
+    text: "Повторная подача на снятие судимости на перезарядке."
+  modern.err.cmd.no_unexpunged_conviction:
+    text: "Нет непогашенных судимостей для снятия."
+  modern.err.cmd.expunge_wait:
+    text: "Законный срок ожидания без нарушений ещё не истёк."
+  modern.err.cmd.crime_sector_blocked:
+    text: "Непогашенная судимость закрывает доступ к этой отрасли."
+  modern.err.cmd.visa_criminal_inadmissible:
+    text: "Запрет на въезд по визовому закону целевой страны из-за судимости."
+  modern.err.cmd.syndicate_witsec_barred:
+    text: "Вход в синдикат запрещён при сотрудничестве или под защитой свидетелей."
+  modern.err.cmd.syndicate_already_member:
+    text: "Вы уже состоите в организованном синдикате."
+  modern.err.cmd.syndicate_rep_30:
+    text: "Для входа требуется авторитет 30+, рекомендация из колонии или руководящий пост в финансах/праве."
+  modern.err.cmd.syndicate_found_age_23:
+    text: "Создание независимого клана доступно с 23 лет."
+  modern.err.cmd.syndicate_found_rep_50:
+    text: "Для создания собственного клана требуется 50+ авторитета."
+  modern.err.cmd.syndicate_found_front:
+    text: "Требуется собственный активный бизнес прикрытия или от 2 доверенных контактов в подполье."
+  modern.err.cmd.syndicate_requires_member:
+    text: "Требуется членство в синдикате."
+  modern.err.cmd.syndicate_max_rank:
+    text: "Достигнут высший ранг синдиката (Босс)."
+  modern.err.cmd.syndicate_promo_gates:
+    text: "Не выполнены требования по стажу, доверию босса, авторитету или лояльности группы."
+  modern.err.cmd.syndicate_crew_capo:
+    text: "Управление бойцами доступно с ранга Капо и выше."
+  modern.err.cmd.syndicate_crew_cap:
+    text: "Штат бойцов синдиката уже заполнен на вашем текущем ранге."
+  modern.err.cmd.syndicate_crew_not_found:
+    text: "Активный боец группы для этого действия не найден."
+  modern.err.cmd.syndicate_racket_soldier:
+    text: "Для управления схемами через бизнес требуется ранг Боец или выше."
+  modern.err.cmd.syndicate_racket_edu_50:
+    text: "Кибермошенничество требует образования 50+."
+  modern.err.cmd.syndicate_racket_firm:
+    text: "Требуется действующий собственный бизнес для запуска этой схемы."
+  modern.err.cmd.syndicate_racket_sector:
+    text: "Отрасль выбранного бизнеса не подходит для данной схемы."
+  modern.err.cmd.syndicate_bribe_not_active:
+    text: "По данной должности нет активного подкупа."
+  modern.err.cmd.syndicate_bribe_soldier:
+    text: "Подкуп должностных лиц доступен с ранга Боец или при 35+ авторитета."
+  modern.err.cmd.syndicate_bribe_active:
+    text: "Связь по этой должности уже установлена."
+  modern.err.cmd.syndicate_bribe_cap:
+    text: "Достигнут лимит в 2 активные связи во власти."
+  modern.err.cmd.syndicate_buyout_capo:
+    text: "Чистый выход из синдиката доступен с ранга Капо и выше."
+  modern.err.cmd.syndicate_buyout_case:
+    text: "Чистый выход невозможен при прослушке от 30% или активном расследовании ОПС."
+  modern.err.cmd.syndicate_buyout_dirty:
+    text: "Полностью отмойте всю теневую выручку до нуля перед чистым выходом."
+  modern.err.cmd.witsec_cooperation:
+    text: "Программа защиты свидетелей открывается только после сделки со следствием."
+  modern.err.cmd.launder_front_cap:
+    text: "Сумма отмывания превышает допустимый легальный оборот вашего бизнеса прикрытия."
+  modern.err.cmd.civic_witsec:
+    text: "Государственная служба недоступна под программой защиты свидетелей."
+  modern.err.cmd.civic_citizenship:
+    text: "Для занятия госдолжности требуется гражданство страны проживания."
+  modern.err.cmd.civic_min_age:
+    text: "Возраст ещё не соответствует минимальному цензу для этого поста."
+  modern.err.cmd.civic_felony:
+    text: "Непогашенная тяжкая судимость закрывает доступ к госдолжностям."
+  modern.err.cmd.civic_campaign_active:
+    text: "Избирательная кампания или конкурс на должность уже запущены."
+  modern.err.cmd.civic_not_electoral:
+    text: "В этой системе власти посты замещаются через назначения, а не открытые выборы."
+  modern.err.cmd.civic_term_limit:
+    text: "Исчерпан конституционный предел сроков на высшем посту."
+  modern.err.cmd.civic_appt_unsupported:
+    text: "В этой системе данная должность избирается на выборах, а не назначается."
+  modern.err.cmd.civic_cadre_degree:
+    text: "Для кадрового или министерского назначения требуется высшее образование."
+  modern.err.cmd.civic_cabinet_rep:
+    text: "Для назначения на министерский пост требуется репутация 55+."
+  modern.err.cmd.civic_no_campaign:
+    text: "Сначала выдвиньте кандидатуру или подайте заявку на назначение."
+  modern.err.cmd.civic_campaign_cd:
+    text: "Между акциями кампании требуется перерыв 3 месяца."
+  modern.err.cmd.civic_action_track:
+    text: "Внешний сбор средств недоступен в однопартийной кадровой системе."
+  modern.err.cmd.civic_policy_r2:
+    text: "Доступно со 2-го уровня (мэр и выше)."
+  modern.err.cmd.civic_policy_r3:
+    text: "Требуется 3-й уровень (депутат / сенатор)."
+  modern.err.cmd.civic_policy_r4:
+    text: "Требуется 4-й уровень (министр / глава)."
+  modern.err.cmd.civic_policy_cd:
+    text: "Перезарядка законов и указов — 12 мес."
+  modern.err.cmd.civic_taskforce_rank:
+    text: "Доступно только мэру (ур. 2) или главе (ур. 4)."
+  modern.err.cmd.civic_taskforce_clean:
+    text: "Только для чистых (без ОПГ и теневых денег)."
+  modern.err.cmd.civic_taskforce_cd:
+    text: "Повторный запуск антикоррупционной программы возможен через 24 месяца."
+  modern.err.cmd.civic_needs_office:
+    text: "Требуется занимать госдолжность или вести активную кампанию."
+  modern.err.cmd.civic_illicit_tie:
+    text: "Теневое финансирование доступно при связях с синдикатом, взятках или 35+ крим. авторитета."
+  modern.err.cmd.civic_illicit_cd:
+    text: "Теневые переводы в фонд кампании возможны раз в 12 месяцев."
+  modern.err.cmd.civic_not_in_office:
+    text: "Вы сейчас не занимаете госдолжность и не ведёте кампанию."
+  modern.err.cmd.private_practice_license:
+    text: "Частная практика требует действующую местную профессиональную лицензию по этому профилю."
+  modern.err.cmd.biz_sector_incompat:
+    text: "Выбранный формат бизнеса не подходит для этого сектора."
+  modern.err.cmd.private_practice_cap:
+    text: "Штат частной практики ограничен 2 сотрудниками."
+  modern.err.cmd.franchise_pricing_locked:
+    text: "Цены франчайзинговой точки зафиксированы стандартами сети."
+  modern.err.cmd.franchise_already_active:
+    text: "Для этой компании уже открыта франчайзинговая сеть."
+  modern.err.cmd.cannot_launch_franchise:
+    text: "Франшизную сеть нельзя запустить на базе частной практики или дочерней точки франшизы."
+  modern.err.cmd.franchise_headcount:
+    text: "Для запуска франшизной сети требуется штат от 30 сотрудников."
+  modern.err.cmd.franchise_productivity:
+    text: "Для запуска франшизной сети требуется продуктивность от 1.50."
+  modern.err.cmd.no_hustle_incorporate:
+    text: "Сначала начните взрослую подработку, чтобы оформить её как компанию."
+  modern.err.cmd.incorporation_12m:
+    text: "Регистрация бизнеса на базе подработки открывается через 12+ месяцев работы."
+  modern.err.cmd.rideshare_vehicle:
+    text: "Для работы в такси и извозе нужен личный автомобиль (Магазин -> Транспорт)."
+  modern.err.cmd.licensed_advisory_lic:
+    text: "Для платных консультаций специалиста требуется действующая местная лицензия."
+  modern.err.cmd.franchise_incarcerated:
+    text: "Нельзя запускать франшизную сеть в заключении."
+  modern.err.cmd.incorporate_incarcerated:
+    text: "Нельзя регистрировать бизнес в заключении."
+  modern.err.cmd.incorporate_retired:
+    text: "Нельзя регистрировать подработку как бизнес на пенсии."
+  modern.err.cmd.ipo_lockup:
+    text: "Акции основателя находятся под 6-месячным локапом после IPO."
+  modern.err.cmd.ipo_already_public:
+    text: "Эта компания уже торгуется на публичной бирже."
+  modern.err.cmd.ipo_prereqs:
+    text: "IPO открывается при оценке компании от $50M и 24+ месяцах положительной EBITDA подряд."
+  modern.err.cmd.funding_max_stage:
+    text: "Венчурные раунды (от посевного до раунда Б) для этой компании уже завершены."
+  modern.err.cmd.funding_cooldown:
+    text: "Между венчурными раундами финансирования требуется перерыв 12 месяцев."
+  modern.err.cmd.funding_prereqs:
+    text: "Следующий раунд финансирования требует стабильной выручки и роста показателей EBITDA."
+  modern.err.cmd.funding_founder_floor:
+    text: "Дальнейшее размытие опустит долю основателя ниже допустимого порога."
+  modern.err.cmd.max_cofounders:
+    text: "Достигнут предел в 2 активных сооснователя в структуре капитала."
+  modern.err.cmd.no_eligible_cofounder:
+    text: "Требуется взрослый контакт (коллега, друг, наставник или супруг) с доверием >= 45."
+  modern.err.cmd.already_cofounder:
+    text: "Выбранный контакт уже владеет долей в структуре капитала этой компании."
+  modern.err.cmd.acquire_own_employer:
+    text: "Нельзя поглотить компанию, в которой вы сами трудоустроены или имеете визовое спонсорство."
+  modern.err.cmd.no_target_firm:
+    text: "В этом городе или секторе сейчас нет подходящей компании для поглощения."
+  modern.err.cmd.ma_incompat_target:
+    text: "Целевая фирма должна работать в том же городе или секторе."
+  modern.err.cmd.ma_target_young:
+    text: "Целевая фирма должна проработать минимум 3 месяца перед сделкой поглощения."
+  modern.err.cmd.ma_practice_blocked:
+    text: "Частная практика не может поглощать сторонние корпоративные компании."
+  modern.err.cmd.lbo_covenant:
+    text: "Кредитная нагрузка при выкупе с плечом превышает допустимый банковский ковенант."
+  modern.err.cmd.sbloc_collateral_locked:
+    text: "Нельзя продать ценные бумаги под залогом: это поднимет долговую нагрузку свыше 50%; сначала погасите кредит под портфель."
+  modern.err.cmd.sbloc_min_collateral:
+    text: "Требуется от $10 000 в незаблокированных акциях, облигациях или фондах для открытия кредита под портфель."
+  modern.err.cmd.sbloc_ltv_50:
+    text: "Запрошенная сумма превышает лимит залога 50% по кредитной линии под портфель."
+  modern.err.cmd.sbloc_no_balance:
+    text: "Нет активной задолженности по кредиту под портфель."
+  modern.err.cmd.philanthropy_arrears:
+    text: "Пожертвования, частные фонды и детские трасты недоступны при банкротстве или просроченных долгах."
+  modern.err.cmd.foundation_min_corpus:
+    text: "Учреждение нового частного семейного фонда требует начального капитала от $100 000."
+  modern.err.cmd.child_trust_cd:
+    text: "Перезарядка создания детского траста — 12 месяцев."
+  modern.err.cmd.child_trust_living:
+    text: "Требуется живой ребёнок младше выбранного возраста раскрытия траста."
+  modern.err.cmd.child_trust_age:
+    text: "Выбранный ребёнок уже достиг указанного возраста раскрытия траста."
+  modern.err.cmd.child_trust_max:
+    text: "Достигнут лимит в 2 активных детских траста на одного ребёнка."
+  modern.err.cmd.child_trust_min_prin:
+    text: "Начальный капитал детского траста должен составлять не менее 1 медианной зарплаты."
+  modern.err.cmd.angel_accredited:
+    text: "Ангельские сделки доступны при капитале от $250 000 или наличии контакта-инвестора."
+  modern.err.cmd.lp_qualified:
+    text: "Венчурные фонды и фонды выкупа доступны при капитале от $1 млн или связи с венчурным фондом."
+  modern.err.cmd.angel_max_pos:
+    text: "Достигнут предел в 6 одновременных ангельских сделок."
+  modern.err.cmd.lp_max_pos:
+    text: "Достигнут предел в 4 одновременных обязательства в частных фондах."
+  modern.err.cmd.private_markets_restricted:
+    text: "Частные инвестиции недоступны в заключении или в статусе банкрота."
+  modern.err.cmd.parent_care_living:
+    text: "Уход за родителями доступен только при наличии живых родителей."
+  modern.err.cmd.no_living_sibling:
+    text: "Разделение ухода с родственниками требует наличия хотя бы одного живого брата или сестры."
+  modern.err.cmd.hobby_not_competitive:
+    text: "В денежных соревнованиях участвуют только спортивные, творческие и технические хобби."
+  modern.err.cmd.parent_care_set:
+    text: "Этот формат ухода за родителями уже выбран."
+  modern.err.cmd.hobby_club_active:
+    text: "Сначала начните или возобновите хотя бы одно активное хобби."
+  modern.err.cmd.train_pet_needs_pet:
+    text: "Сначала заведите питомца, чтобы начать тренировки."
+  modern.err.cmd.pet_therapy_species:
+    text: "Сертификация животных-терапевтов доступна только для собак, кошек и лошадей."
+  modern.err.cmd.pet_already_certified:
+    text: "Этот питомец уже имеет сертификат животного-терапевта."
+  modern.err.cmd.pet_therapy_50:
+    text: "Доведите навык дрессировки до 50 перед экзаменом на животного-терапевта."
+  modern.err.cmd.pet_show_40:
+    text: "Доведите навык дрессировки до 40 перед участием в выставке питомцев."
+  modern.err.cmd.bucket_age_locked:
+    text: "Настройка списка главных целей жизни открывается с 12 лет."
+  modern.err.cmd.bucket_completed:
+    text: "Эта цель из списка желаний уже достигнута."
+  modern.err.cmd.bucket_full:
+    text: "В активном списке желаний уже выбрано максимум 5 целей."
+  modern.err.cmd.bucket_min_three:
+    text: "Сохраняйте минимум 3 активные цели (добавьте 4-ю, чтобы заменить текущую)."
+  modern.err.cmd.civil_age_locked:
+    text: "Подача гражданских исков в суд открывается с 18 лет."
+  modern.err.cmd.civil_incarcerated:
+    text: "Нельзя подавать новые гражданские иски во время заключения."
+  modern.err.cmd.civil_docket_full:
+    text: "Достигнут лимит в 2 активных гражданских иска в производстве."
+  modern.err.cmd.civil_cooldown:
+    text: "Повторная подача гражданского иска этого типа временно на перезарядке."
+  modern.err.cmd.civil_wrongful_term:
+    text: "Для иска о незаконном увольнении требуется вынужденное увольнение за последние 6 месяцев."
+  modern.err.cmd.civil_landlord_tenant:
+    text: "Для спора с арендодателем требуется действующий договор аренды жилья."
+  modern.err.cmd.civil_ip_patent:
+    text: "Для патентного и авторского иска требуется патент, публикация или собственный бизнес."
+  modern.err.cmd.civil_defamation_nda:
+    text: "Для иска о защите чести и соглашения о неразглашении требуется репутация 45+, позиция 4+ уровня, публичная компания или госдолжность."
+  modern.err.cmd.civil_no_case:
+    text: "Не найден подходящий активный гражданский иск."
+  modern.err.cmd.psych_med_age:
+    text: "Медикаментозная терапия психического здоровья доступна с 16 лет."
+  modern.err.cmd.psych_med_incarcerated:
+    text: "Управление амбулаторными назначениями недоступно в заключении."
+  modern.err.cmd.psych_med_condition:
+    text: "Требуется активное состояние (выгорание, депрессия, тревожность или ПТСР)."
+  modern.err.cmd.fo_exists:
+    text: "Семейный офис уже создан."
+  modern.err.cmd.fo_min_net_worth:
+    text: "Для создания семейного офиса требуется чистый капитал от $10M."
+  modern.err.cmd.fo_min_seed:
+    text: "Минимальный стартовый капитал учредителя для семейного офиса — $2M."
+  modern.err.cmd.no_family_office:
+    text: "Сначала необходимо учредить семейный офис."
+  modern.err.cmd.fo_fundraise_cd:
+    text: "Привлечение капитала в семейный офис на перезарядке."
+  modern.err.cmd.fo_mfo_prereq:
+    text: "Не выполнены требования для привлечения внешних инвесторов в мультисемейный офис."
+  modern.err.cmd.fo_lp_cap:
+    text: "Достигнут лимит внешних инвестиционных траншей семейного офиса."
+  modern.err.cmd.requires_raw_land:
+    text: "Для начала девелопмента требуется незастроенный земельный участок."
+  modern.err.cmd.already_developing:
+    text: "На этом участке уже ведётся строительство."
+  modern.err.cmd.sanctions_asset_frozen:
+    text: "Этот актив сейчас заморожен под международными санкциями."
+  modern.err.cmd.heloc_ineligible_actor:
+    text: "Кредитная линия под залог жилья недоступна в текущем статусе."
+  modern.err.cmd.heloc_credit_low:
+    text: "Для открытия кредитной линии под залог жилья требуется кредитный рейтинг от 660."
+  modern.err.cmd.heloc_prop_ineligible:
+    text: "Выбранный объект не подходит для кредитной линии под залог жилья."
+  modern.err.cmd.heloc_cltv_capped:
+    text: "Достигнут предельный лимит залога по этому объекту."
+  modern.err.cmd.tlh_not_underwater:
+    text: "Налоговая оптимизация убытков доступна только для убыточных позиций."
+  modern.err.cmd.tlh_wash_sale:
+    text: "Нельзя перекладываться в тот же актив (правило фиктивной продажи)."
+  modern.err.cmd.remittance_not_family:
+    text: "Денежные переводы доступны только живым членам семьи."
+  modern.err.cmd.remittance_embargo:
+    text: "Этот коридор переводов заблокирован санкционным эмбарго."
+  modern.err.cmd.reunification_not_family:
+    text: "Воссоединение семьи доступно только для ближайших родственников."
+  modern.err.cmd.already_in_country:
+    text: "Этот родственник уже проживает в вашей стране."
+  modern.err.cmd.already_sponsored:
+    text: "Заявление на воссоединение с этим родственником уже подано."
+  modern.err.cmd.reunification_citizen:
+    text: "Для спонсорства этого родственника требуется гражданство страны пребывания."
+  modern.err.cmd.reunification_status:
+    text: "Для воссоединения семьи требуется гражданство или ПМЖ."
+  modern.err.cmd.reunification_nw_low:
+    text: "Чистый капитал ниже минимального порога для семейного спонсорства."
+  modern.err.cmd.reunification_parent_65:
+    text: "Воссоединение с родителем в этой стране доступно с 65 лет родителя."
+  modern.err.cmd.reunification_embargo:
+    text: "Воссоединение семьи заблокировано действующим санкционным эмбарго."
+  modern.err.cmd.reunification_income_floor:
+    text: "Годовой доход ниже требуемого порога для семейного спонсорства."
+  modern.err.cmd.child_not_minor:
+    text: "Выбранный ребёнок уже совершеннолетний."
+  modern.err.cmd.no_heritage_lang:
+    text: "Для этого ребёнка нет отдельного языка наследия для поддержки."
+  modern.err.cmd.sanctions_license_cd:
+    text: "Повторная подача на санкционную лицензию временно на перезарядке."
+  modern.err.cmd.no_frozen_assets:
+    text: "У вас нет замороженных санкциями активов, требующих лицензии."
+  modern.err.cmd.sanctions_license_prereq:
+    text: "Требования для получения лицензии на разморозку активов не выполнены."
+  modern.err.cmd.pi_cooldown:
+    text: "Найм частного детектива на перезарядке."
+  modern.err.cmd.corp_esp_cooldown:
+    text: "Операции промышленного шпионажа на перезарядке."
+  modern.err.cmd.press_leak_cooldown:
+    text: "Утечка в прессу временно на перезарядке."
+  modern.err.cmd.blackmail_cooldown:
+    text: "Шантаж временно на перезарядке."
+  modern.err.cmd.nda_cooldown:
+    text: "Переговоры по соглашению о неразглашении на перезарядке."
+  modern.err.cmd.counter_intel_cooldown:
+    text: "Проверка контрразведки на перезарядке."
+  modern.err.cmd.max_covert_ops:
+    text: "Достигнут лимит одновременных тайных операций."
+  modern.err.cmd.secret_not_found:
+    text: "Указанная запись тайны не найдена."
+  modern.err.cmd.secret_not_active:
+    text: "Эта тайна больше не активна."
+  modern.err.cmd.secret_not_confirmed:
+    text: "Тайну необходимо подтвердить перед использованием."
+  modern.err.cmd.secret_not_leverage:
+    text: "Эту тайну нельзя использовать в качестве рычага давления."
+  modern.err.cmd.secret_not_own:
+    text: "Это действие применимо только к вашим собственным тайнам."
+  modern.err.cmd.op_not_found:
+    text: "Подходящая активная тайная операция не найдена."

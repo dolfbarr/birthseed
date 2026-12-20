@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sync"
 )
 
 // CountryEthnicityRow stores one weighted sovereign ethnicity row for country_ethnicities.
@@ -605,23 +604,12 @@ func canonicalizeBundleForDigest(b WorldDataBundleV3) WorldDataBundleV3 {
 	}
 }
 
-var (
-	defaultDigestOnce sync.Once
-	defaultDigestVal  string
-)
-
-// DefaultWorldDataDigest returns the deterministic Schema v3 SHA-256 digest of DefaultFullEarthDataset.
+// DefaultWorldDataDigest returns the deterministic Schema v3 SHA-256 digest of the active YAML-hydrated world_earth dataset.
 func DefaultWorldDataDigest() string {
-	defaultDigestOnce.Do(func() {
-		cs, cis, hist, attrs := DefaultFullEarthDataset()
-		defaultDigestVal = ComputeWorldDataDigest(WorldDataBundleV3{
-			Countries:    cs,
-			Cities:       cis,
-			Historical:   hist,
-			Attributions: attrs,
-		})
-	})
-	return defaultDigestVal
+	if snap := fullEarthRegistry.Load(); snap != nil {
+		return snap.digest
+	}
+	return ""
 }
 
 // WriteWorldDataSQLiteV3 writes a clean, compacted, read-only-ready Schema v3 worlddata.sqlite atomically.

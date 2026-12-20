@@ -299,7 +299,7 @@ func (h *cancelSubscriptionHandler) Plan(state *kernel.WorldState, payload json.
 			Before:    h.eng.RenderTextRef("en", targetEnt.NameRef),
 			BeforeRef: &targetEnt.NameRef,
 			After:     "Canceled",
-			AfterRef:  bilingualRef("Canceled", "Отменена"),
+			AfterRef:  textRefPtr("modern.preview.canceled", nil),
 			Delta:     h.eng.FormatDisplayMoney(0, cc.Currency),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},

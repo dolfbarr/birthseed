@@ -236,7 +236,7 @@ func (h *assignBusinessHeirHandler) Plan(state *kernel.WorldState, payload json.
 		}
 	}
 	afterName := "None"
-	afterRef := bilingualRef("None", "Нет")
+	afterRef := textRefPtr("modern.preview.none", nil)
 	if p.HeirID != 0 {
 		afterRef = &state.Entities.Get(p.HeirID).NameRef
 		afterName = h.eng.RenderTextRef("en", *afterRef)
@@ -250,7 +250,7 @@ func (h *assignBusinessHeirHandler) Plan(state *kernel.WorldState, payload json.
 			After:     afterName,
 			AfterRef:  afterRef,
 			Delta:     "Heir GM",
-			DeltaRef:  bilingualRef("Heir GM", "Наследник-директор"),
+			DeltaRef:  textRefPtr("modern.preview.heir_gm", nil),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: assignBusinessHeirPlan{
@@ -334,7 +334,7 @@ func (h *handoverBusinessHandler) Plan(state *kernel.WorldState, payload json.Ra
 			After:     h.eng.RenderTextRef("en", state.Entities.Get(fc.HeirGMID).NameRef),
 			AfterRef:  &state.Entities.Get(fc.HeirGMID).NameRef,
 			Delta:     "+10% Continuity · -50% GM Cost (24m)",
-			DeltaRef:  bilingualRef("+10% Continuity · -50% GM Cost (24m)", "+10% преемств. · -50% стоимость дир. (24 мес.)"),
+			DeltaRef:  textRefPtr("modern.preview.handover_delta", nil),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: handoverBusinessPlan{
@@ -441,9 +441,9 @@ func (h *manageTermLifeHandler) Plan(state *kernel.WorldState, payload json.RawM
 				Before:    soc.TermLifeTier,
 				BeforeRef: termLifeTierRefPtr(soc.TermLifeTier),
 				After:     fmt.Sprintf("Off (%s surrender)", zeroTxt),
-				AfterRef:  bilingualRef(fmt.Sprintf("Off (%s surrender)", zeroTxt), fmt.Sprintf("Откл. (возврат %s)", zeroTxt)),
+				AfterRef:  textRefPtr("modern.preview.off_surrender", map[string]kernel.ParamValue{"Amount": kernel.StrParam(zeroTxt)}),
 				Delta:     zeroTxt + " fee",
-				DeltaRef:  bilingualRef(zeroTxt+" fee", "Комиссия "+zeroTxt),
+				DeltaRef:  textRefPtr("modern.preview.fee_amt", map[string]kernel.ParamValue{"Amount": kernel.StrParam(zeroTxt)}),
 			}},
 			Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 			InternalData: manageTermLifePlan{
@@ -486,9 +486,14 @@ func (h *manageTermLifeHandler) Plan(state *kernel.WorldState, payload json.RawM
 				Before:    soc.TermLifeTier,
 				BeforeRef: termLifeTierRefPtr(soc.TermLifeTier),
 				After:     fmt.Sprintf("%s (%s until 65)", strings.ToUpper(tier), h.eng.FormatDisplayMoney(faceLocal, cc.Currency)),
-				AfterRef:  bilingualRef(fmt.Sprintf("%s (%s until 65)", strings.ToUpper(tier), h.eng.FormatDisplayMoney(faceLocal, cc.Currency)), fmt.Sprintf("%s (%s до 65 л.)", strings.ToUpper(tier), h.eng.FormatDisplayMoney(faceLocal, cc.Currency))),
-				Delta:     fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(monthly, cc.Currency)),
-				DeltaRef:  bilingualRef(fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(monthly, cc.Currency)), fmt.Sprintf("-%s/мес.", h.eng.FormatDisplayMoney(monthly, cc.Currency))),
+				AfterRef: textRefPtr("modern.preview.term_life_after", map[string]kernel.ParamValue{
+					"Tier": kernel.StrParam(strings.ToUpper(tier)),
+					"Face": kernel.StrParam(h.eng.FormatDisplayMoney(faceLocal, cc.Currency)),
+				}),
+				Delta: fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(monthly, cc.Currency)),
+				DeltaRef: textRefPtr("modern.preview.minus_money_mo", map[string]kernel.ParamValue{
+					"Amount": kernel.StrParam(h.eng.FormatDisplayMoney(monthly, cc.Currency)),
+				}),
 			}},
 			Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 			InternalData: manageTermLifePlan{
@@ -809,7 +814,9 @@ func (e *Engine) resolveV0133EstateStoryletChoice(ctx *kernel.TickContext, intr 
 
 func termLifeTierRefPtr(tier string) *kernel.TextRef {
 	if tier == "" {
-		return bilingualRef("None", "Нет")
+		return textRefPtr("modern.preview.none", nil)
 	}
-	return bilingualRef(strings.ToUpper(tier), strings.ToUpper(tier))
+	return textRefPtr("core.literal_text", map[string]kernel.ParamValue{
+		"Text": kernel.StrParam(strings.ToUpper(tier)),
+	})
 }

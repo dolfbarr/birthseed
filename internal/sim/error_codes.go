@@ -1,0 +1,1021 @@
+package sim
+
+import (
+	"strings"
+
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
+)
+
+// Core typed ErrorCode constants for structured ActionBlockedError construction (Wave 3).
+const (
+	ErrCodeInsufficientFunds    ErrorCode = "modern.err.no_cash.generic"
+	ErrCodeIncarcerated         ErrorCode = "modern.err.cmd.incarcerated"
+	ErrCodeAge18                ErrorCode = "modern.err.cmd.age_18"
+	ErrCodeAlreadyMarried       ErrorCode = "modern.err.already_married"
+	ErrCodeNotEmployed          ErrorCode = "modern.err.cmd.not_employed"
+	ErrCodeInsufficientBW       ErrorCode = "modern.err.cmd.insufficient_bandwidth"
+	ErrCodeActorNotAlive        ErrorCode = "modern.err.cmd.actor_not_alive"
+	ErrCodeResolveInterrupt     ErrorCode = "modern.err.cmd.resolve_interrupt_first"
+	ErrCodeSandboxOnly          ErrorCode = "modern.err.cmd.sandbox_only"
+	ErrCodeSanctionsAssetFrozen ErrorCode = "modern.err.cmd.sanctions_asset_frozen"
+)
+
+type prefixErrorRule struct {
+	prefix string
+	code   ErrorCode
+}
+
+type suffixErrorRule struct {
+	suffix string
+	code   ErrorCode
+}
+
+type wordErrorRule struct {
+	word string
+	code ErrorCode
+}
+
+// exactErrorCodes maps exact normalized (lowercased, trimmed) legacy detail strings and
+// snake_case domain error codes to their canonical pack locale keys in O(1).
+//
+//nolint:gosec // G101 false positive on localization keys containing "secret_"
+var exactErrorCodes = map[string]ErrorCode{
+	// Already-existing modern.err.* keys (reused directly without duplication).
+	"finance_requires_partner":     "modern.err.finance_requires_partner",
+	"partner_supported_trust":      "modern.err.partner_supported_trust",
+	"supporter_insufficient":       "modern.err.supporter_insufficient",
+	"prenup_requires_engaged":      "modern.err.prenup_requires_engaged",
+	"prenup_threshold":             "modern.err.prenup_threshold",
+	"divorce_phl_annulment":        "modern.err.divorce_phl_annulment",
+	"divorce_wait_required":        "modern.err.divorce_wait_required",
+	"no_active_dispute":            "modern.err.no_active_dispute",
+	"already_pregnant":             "modern.err.already_pregnant",
+	"already_married":              "modern.err.already_married",
+	"already married":              "modern.err.already_married",
+	"affair_requires_monogamy":     "modern.err.affair_requires_monogamy",
+	"poly_cap_reached":             "modern.err.poly_cap_reached",
+	"poly_requires_mode":           "modern.err.poly_requires_mode",
+	"close_rel_active_secondaries": "modern.err.close_rel_active_secondaries",
+	"vip_pin_cap":                  "modern.err.vip_pin_cap",
+	"favor_too_low":                "modern.err.favor_too_low",
+	"letter_exists":                "modern.err.letter_exists",
+	"bribery_blocked":              "modern.err.bribery_blocked",
+	"investor_lockup":              "modern.err.investor_lockup",
+	"apprenticeship_ineligible":    "modern.err.apprenticeship_ineligible",
+	"not_eligible_broker":          "modern.err.not_eligible_broker",
+	"will_age_18":                  "modern.err.will_age_18",
+	"term_life_age_window":         "modern.err.term_life_age_window",
+	"term_life_not_active":         "modern.err.term_life_not_active",
+	"biz_heir_ineligible":          "modern.err.biz_heir_ineligible",
+	"biz_no_heir_designated":       "modern.err.biz_no_heir_designated",
+	"civil_opt_out_restricted":     "modern.err.civil_opt_out_restricted",
+	"item_is_protected_heirloom":   "modern.err.item_is_protected_heirloom",
+	"item_not_heirloom_eligible":   "modern.err.item_not_heirloom_eligible",
+
+	// Cash / insufficient funds exact forms.
+	"insufficient_funds":                                  "modern.err.no_cash.generic",
+	"insufficient funds":                                  "modern.err.no_cash.generic",
+	"insufficient_permit_fee":                             "modern.err.no_cash.permit_fee",
+	"fo_insufficient_gp_liquidity":                        "modern.err.no_cash.fo_gp_liquidity",
+	"fo_insufficient_cash":                                "modern.err.no_cash.fo_cash",
+	"insufficient funds for equity purchase":              "modern.err.no_cash.equity",
+	"insufficient funds for sovereign bond":               "modern.err.no_cash.bond",
+	"insufficient funds for relocation":                   "modern.err.no_cash.relocation",
+	"insufficient funds for trade union dues":             "modern.err.no_cash.union_dues",
+	"insufficient funds for opportunity":                  "modern.err.no_cash.opportunity",
+	"insufficient funds for down payment":                 "modern.err.no_cash.down_payment",
+	"insufficient funds for gift_support":                 "modern.err.no_cash.gift",
+	"insufficient funds for venture pitch":                "modern.err.no_cash.venture_pitch",
+	"insufficient funds for biotech":                      "modern.err.no_cash.biotech",
+	"insufficient funds for lobbying":                     "modern.err.no_cash.lobbying",
+	"insufficient funds for offshore deposit":             "modern.err.no_cash.offshore_deposit",
+	"insufficient offshore balance":                       "modern.err.no_cash.offshore_balance",
+	"insufficient funds for legal defense":                "modern.err.no_cash.legal_defense",
+	"insufficient funds for storylet choice":              "modern.err.no_cash.storylet_choice",
+	"insufficient funds for research publication fee":     "modern.err.no_cash.pub_fee",
+	"insufficient funds for patent filing fee":            "modern.err.no_cash.patent_fee",
+	"insufficient funds for divorce legal fees":           "modern.err.no_cash.divorce_fees",
+	"insufficient funds for counseling":                   "modern.err.no_cash.counseling",
+	"insufficient funds for prenuptial drafting":          "modern.err.no_cash.prenup_drafting",
+	"insufficient funds for larc insertion":               "modern.err.no_cash.larc",
+	"insufficient funds for will registration notary fee": "modern.err.no_cash.will_notary",
+	"insufficient funds for term life monthly premium":    "modern.err.no_cash.term_life",
+	"insufficient funds for foreign subsidiary":           "modern.err.no_cash.foreign_sub",
+	"insufficient funds for visa":                         "modern.err.no_cash.visa",
+	"insufficient funds for fixed deposit":                "modern.err.no_cash.fixed_deposit",
+	"insufficient cash for retirement contribution":       "modern.err.no_cash.retirement_contrib",
+	"insufficient cash for operation stake":               "modern.err.no_cash.crime_stake",
+	"insufficient cash for laundering structuring cost":   "modern.err.no_cash.launder_fee",
+	"insufficient cash for expungement filing":            "modern.err.no_cash.expungement_fee",
+	"insufficient cash for syndicate startup escrow":      "modern.err.no_cash.syndicate_escrow",
+	"insufficient cash for crew bonus":                    "modern.err.no_cash.crew_bonus",
+	"insufficient cash for bribe retainer":                "modern.err.no_cash.bribe_retainer",
+	"insufficient cash for buyout severance":              "modern.err.no_cash.buyout_severance",
+	"need cash for m&a acquisition":                       "modern.err.no_cash.ma_acquisition",
+	"insufficient funds to repay sbloc":                   "modern.err.no_cash.repay_sbloc",
+	"insufficient funds for charitable gift":              "modern.err.no_cash.wealth_alloc",
+	"insufficient funds to endow foundation":              "modern.err.no_cash.wealth_alloc",
+	"insufficient funds for child trust":                  "modern.err.no_cash.wealth_alloc",
+	"insufficient cash for angel ticket":                  "modern.err.no_cash.wealth_alloc",
+	"insufficient cash for initial lp capital call":       "modern.err.no_cash.wealth_alloc",
+	"insufficient funds for wedding ceremony":             "modern.err.no_cash.wedding",
+	"insufficient funds for parent care arrangement":      "modern.err.no_cash.parent_care",
+	"insufficient cash for hobby club meetup":             "modern.err.no_cash.hobby_club",
+	"insufficient cash for pet training":                  "modern.err.no_cash.pet_training",
+	"insufficient cash to file civil lawsuit":             "modern.err.no_cash.civil_file",
+	"insufficient cash to settle civil lawsuit":           "modern.err.no_cash.civil_settle",
+	"insufficient cash to start psychiatric medication":   "modern.err.no_cash.psych_med",
+
+	// General, career, education, romance, property, credit, migration, welfare, retirement.
+	"inflation lag below 3% cola threshold":                      "modern.err.cmd.cola_lag_below_3",
+	"cola raise negotiation":                                     "modern.err.cmd.cola_cooldown",
+	"not currently employed for cola negotiation":                "modern.err.cmd.cola_not_employed",
+	"not an active trade union member":                           "modern.err.cmd.union_not_member",
+	"already an active trade union member":                       "modern.err.cmd.union_already_member",
+	"cannot join union while incarcerated":                       "modern.err.cmd.union_incarcerated",
+	"incarcerated":                                               "modern.err.cmd.incarcerated",
+	"while incarcerated":                                         "modern.err.cmd.incarcerated",
+	"unavailable while incarcerated":                             "modern.err.cmd.incarcerated",
+	"action unavailable while incarcerated":                      "modern.err.cmd.incarcerated",
+	"compulsory military service":                                "modern.err.cmd.compulsory_military",
+	"not currently employed":                                     "modern.err.cmd.not_employed",
+	"pending layoff notice":                                      "modern.err.cmd.pending_layoff",
+	"primary residence must be in current residence city":        "modern.err.cmd.primary_res_city",
+	"age_18_required":                                            "modern.err.cmd.age_18",
+	"available from age 18":                                      "modern.err.cmd.age_18",
+	"requires age 18+":                                           "modern.err.cmd.age_18",
+	"require age 18+":                                            "modern.err.cmd.age_18",
+	"age 18+ required":                                           "modern.err.cmd.age_18",
+	"age 18+":                                                    "modern.err.cmd.age_18",
+	"age 18":                                                     "modern.err.cmd.age_18",
+	"requires age 16+":                                           "modern.err.cmd.age_16",
+	"age 17+":                                                    "modern.err.cmd.age_17",
+	"age 8+":                                                     "modern.err.cmd.age_8",
+	"ages 12-17":                                                 "modern.err.cmd.age_12_17",
+	"available for ages 12-17":                                   "modern.err.cmd.age_12_17",
+	"age >= 55":                                                  "modern.err.cmd.age_55",
+	"age 55+":                                                    "modern.err.cmd.age_55",
+	"outside parenting range":                                    "modern.err.cmd.parenting_age",
+	"already enrolled in night school":                           "modern.err.cmd.already_night_school",
+	"already attending formal school":                            "modern.err.cmd.already_formal_school",
+	"enroll in school or night school before selecting":          "modern.err.cmd.enroll_school_first",
+	"mobility condition":                                         "modern.err.cmd.mobility_condition",
+	"requires degree":                                            "modern.err.cmd.requires_degree_generic",
+	"close blood relative":                                       "modern.err.cmd.close_blood_relative",
+	"cannot marry a close blood relative":                        "modern.err.cmd.close_blood_relative",
+	"marry_requires_partner":                                     "modern.err.cmd.marry_requires_partner",
+	"marry_requires_engagement":                                  "modern.err.cmd.marry_requires_engagement",
+	"already_in_exclusive_relationship":                          "modern.err.cmd.already_exclusive",
+	"aromantic_dating_blocked":                                   "modern.err.cmd.aromantic_dating",
+	"dating_boost_requires_profile":                              "modern.err.cmd.dating_boost_profile",
+	"orientation or gender does not match":                       "modern.err.cmd.orientation_mismatch",
+	"already verified on video call":                             "modern.err.cmd.already_video_verified",
+	"requires >=3m dating":                                       "modern.err.cmd.dating_3m",
+	"requires >=6m exclusive":                                    "modern.err.cmd.exclusive_6m",
+	"requires >=9m":                                              "modern.err.cmd.tenure_9m_12m",
+	"requires >=12m":                                             "modern.err.cmd.tenure_9m_12m",
+	"same city to move in together":                              "modern.err.cmd.cohabit_same_city",
+	"cannot interact with a deceased person":                     "modern.err.cmd.interact_deceased",
+	"cannot marry a deceased person":                             "modern.err.cmd.marry_deceased",
+	"requires regulated faculty":                                 "modern.err.cmd.requires_faculty_generic",
+	"drivers_license":                                            "modern.err.cmd.drivers_license",
+	"prerequisite degree":                                        "modern.err.cmd.prereq_degree_generic",
+	"exam retake cooldown":                                       "modern.err.cmd.exam_retake_cooldown",
+	"exam retake cooldown active":                                "modern.err.cmd.exam_retake_cooldown",
+	"requires a living spouse or partner":                        "modern.err.cmd.living_spouse_partner",
+	"academic publishing requires":                               "modern.err.cmd.academic_publishing",
+	"publish paper cooldown active":                              "modern.err.cmd.publish_cooldown",
+	"patent filing requires":                                     "modern.err.cmd.patent_filing_prereq",
+	"patent filing cooldown active":                              "modern.err.cmd.patent_cooldown",
+	"no eligible granted patent":                                 "modern.err.cmd.no_eligible_patent",
+	"already launched a spinout":                                 "modern.err.cmd.spinout_already_launched",
+	"credential eligibility":                                     "modern.err.cmd.credential_eligibility",
+	"credential eligibility failed":                              "modern.err.cmd.credential_eligibility",
+	"already own credential":                                     "modern.err.cmd.already_own_credential",
+	"credential cannot be sold":                                  "modern.err.cmd.credential_unsellable",
+	"already occupied":                                           "modern.err.cmd.slot_occupied",
+	"already subscribed":                                         "modern.err.cmd.already_subscribed",
+	"not offered in universal healthcare":                        "modern.err.cmd.universal_healthcare_catastrophic",
+	"interview already in progress":                              "modern.err.cmd.interview_in_progress",
+	"already residing in city":                                   "modern.err.cmd.already_residing_city",
+	"no active spouse":                                           "modern.err.cmd.no_active_spouse",
+	"spouse must be at least age 18":                             "modern.err.cmd.spouse_age_18",
+	"already retired":                                            "modern.err.cmd.already_retired",
+	"max 2 opportunities may be pinned":                          "modern.err.cmd.max_pinned_opps",
+	"no holdings in market":                                      "modern.err.cmd.no_holdings_to_sell",
+	"credit score below minimum":                                 "modern.err.cmd.credit_score_min",
+	"prior foreclosure or bankruptcy":                            "modern.err.cmd.bankruptcy_mortgage_cooldown",
+	"36% dti":                                                    "modern.err.cmd.dti_36",
+	"45% dti":                                                    "modern.err.cmd.dti_45",
+	"exceeds 45% dti":                                            "modern.err.cmd.dti_45",
+	"minimum 20% down payment":                                   "modern.err.cmd.down_payment_20",
+	"minimum 35% down payment":                                   "modern.err.cmd.down_payment_35",
+	"minimum 25% down payment":                                   "modern.err.cmd.down_payment_25",
+	"minimum 10% down payment":                                   "modern.err.cmd.down_payment_10",
+	"no living local parent for co-residence":                    "modern.err.cmd.no_local_parent_coreside",
+	"adult coding requires a remote-ready computer":              "modern.err.cmd.coding_needs_pc",
+	"adult coding or esports requires a remote-ready computer":   "modern.err.cmd.coding_needs_pc",
+	"digital side hustle requires a remote-ready computer":       "modern.err.cmd.digital_hustle_needs_pc",
+	"no owned local residential property available":              "modern.err.cmd.no_vacant_local_res",
+	"commercial real estate cannot be primary residence":         "modern.err.cmd.cre_cannot_be_primary",
+	"occupied by an active business":                             "modern.err.cmd.prop_occupied_biz",
+	"occupied by another business":                               "modern.err.cmd.prop_occupied_biz",
+	"already in mint condition":                                  "modern.err.cmd.prop_mint_condition",
+	"already at requested or max renovation":                     "modern.err.cmd.prop_max_renovation",
+	"incompatible with business sector":                          "modern.err.cmd.cre_sector_incompatible",
+	"capacity smaller than business headcount":                   "modern.err.cmd.cre_capacity_small",
+	"commercial premises must be in business city":               "modern.err.cmd.cre_wrong_city",
+	"620 refinance minimum":                                      "modern.err.cmd.refi_credit_620",
+	"ltv above 85% blocks refinancing":                           "modern.err.cmd.refi_ltv_85",
+	"12m seasoning cooldown":                                     "modern.err.cmd.refi_seasoning_12m",
+	"required for credit line":                                   "modern.err.cmd.credit_line_560",
+	"qualifying income too low":                                  "modern.err.cmd.credit_line_income_low",
+	"exceeds available revolving credit limit":                   "modern.err.cmd.credit_line_limit_exceeded",
+	"no active credit line balance to repay":                     "modern.err.cmd.credit_line_no_balance",
+	"corporate debt covenant exceeded":                           "modern.err.cmd.corp_debt_covenant",
+	"property occupancy locked":                                  "modern.err.cmd.prop_occupancy_locked",
+	"joint_mortgage_requires_spouse":                             "modern.err.cmd.joint_mortgage_spouse",
+	"renovation already in progress":                             "modern.err.cmd.prop_renovating",
+	"property under renovation":                                  "modern.err.cmd.prop_renovating",
+	"raw land cannot be renovated":                               "modern.err.cmd.raw_land_no_renovate",
+	"distressed fixer-upper not available":                       "modern.err.cmd.distressed_unavailable",
+	"vacation home requires residential property":                "modern.err.cmd.vacation_residential_only",
+	"sandbox mode only":                                          "modern.err.cmd.sandbox_only",
+	"maximum longevity protocol reached":                         "modern.err.cmd.max_longevity",
+	"already retained higher tier":                               "modern.err.cmd.counsel_already_active",
+	"counsel already active":                                     "modern.err.cmd.counsel_already_active",
+	"minimum offshore transfer":                                  "modern.err.cmd.min_offshore_10k",
+	"active character not alive":                                 "modern.err.cmd.actor_not_alive",
+	"no hiring firm in sector":                                   "modern.err.cmd.no_hiring_firm",
+	"must resolve fifo head interrupt":                           "modern.err.cmd.resolve_interrupt_first",
+	"unavailable for character condition":                        "modern.err.cmd.condition_unavailable",
+	"retired character cannot launch":                            "modern.err.cmd.retired_no_campaign",
+	"campaign cooldown active":                                   "modern.err.cmd.campaign_cooldown",
+	"venture campaigns unavailable during bankruptcy":            "modern.err.cmd.bankruptcy_no_venture",
+	"finance_cooldown":                                           "modern.err.cmd.finance_cooldown",
+	"trial separation requires spouse":                           "modern.err.cmd.trial_sep_requires_spouse",
+	"already_trying_to_conceive":                                 "modern.err.cmd.already_ttc",
+	"contact_cap_reached":                                        "modern.err.cmd.contact_cap_28",
+	"requires valid visa":                                        "modern.err.cmd.requires_valid_visa",
+	"entry restricted or re-entry ban":                           "modern.err.cmd.entry_restricted",
+	"skilled_work_requires_qualification":                        "modern.err.cmd.skilled_work_qual",
+	"golden_visa_unavailable":                                    "modern.err.cmd.golden_visa_unavail",
+	"permanent_residency_requires_stay":                          "modern.err.cmd.pr_requires_stay",
+	"naturalization_requires_b1_language":                        "modern.err.cmd.nat_requires_b1",
+	"naturalization_requires_stay":                               "modern.err.cmd.nat_requires_stay",
+	"asylum_requires_crisis_or_persecution":                      "modern.err.cmd.asylum_requires_crisis",
+	"asylum_article_1f_bar":                                      "modern.err.cmd.asylum_article_1f",
+	"asylum_destination_unsafe":                                  "modern.err.cmd.asylum_dest_unsafe",
+	"classroom language cap c1":                                  "modern.err.cmd.classroom_c1_cap",
+	"student_visa_forbids_business":                              "modern.err.cmd.student_visa_no_biz",
+	"student_visa_campus_only":                                   "modern.err.cmd.student_visa_campus_only",
+	"student_visa_rung_limit":                                    "modern.err.cmd.student_visa_rung_limit",
+	"whv_seasonal_role_limit":                                    "modern.err.cmd.whv_seasonal_limit",
+	"whv_employer_6m_cap":                                        "modern.err.cmd.whv_employer_6m",
+	"whv_no_bilateral_treaty":                                    "modern.err.cmd.whv_no_treaty",
+	"whv_age_exceeded":                                           "modern.err.cmd.whv_age_exceeded",
+	"whv_already_used":                                           "modern.err.cmd.whv_already_used",
+	"spouse_visa_requires_partner":                               "modern.err.cmd.spouse_visa_partner",
+	"spouse_visa_requires_history":                               "modern.err.cmd.spouse_visa_history",
+	"study_abroad_language_gate":                                 "modern.err.cmd.study_abroad_lang",
+	"study_abroad_subsistence_proof":                             "modern.err.cmd.study_abroad_funds",
+	"digital_nomad_visa_unavailable":                             "modern.err.cmd.dnv_unavailable",
+	"dnv_requires_remote_income":                                 "modern.err.cmd.dnv_remote_income",
+	"dnv_income_or_savings_insufficient":                         "modern.err.cmd.dnv_income_low",
+	"nomad_visa_forbids_mortgage":                                "modern.err.cmd.nomad_no_mortgage",
+	"remote-only permit":                                         "modern.err.cmd.remote_permit_no_local_job",
+	"prohibits local domestic employment":                        "modern.err.cmd.remote_permit_no_local_job",
+	"ict_requires_mnc_employer":                                  "modern.err.cmd.ict_mnc_employer",
+	"ict_requires_tenure":                                        "modern.err.cmd.ict_tenure",
+	"ict_requires_rung":                                          "modern.err.cmd.ict_rung",
+	"ict_requires_performance":                                   "modern.err.cmd.ict_performance",
+	"ict_employer_distressed":                                    "modern.err.cmd.ict_distressed",
+	"ict_requires_foreign_hub":                                   "modern.err.cmd.ict_foreign_hub",
+	"ict_not_in_mnc_footprint":                                   "modern.err.cmd.ict_not_in_footprint",
+	"ict_cooling_off_active":                                     "modern.err.cmd.ict_cooling_off",
+	"subsidiary_requires_headcount":                              "modern.err.cmd.sub_headcount",
+	"subsidiary_requires_productivity":                           "modern.err.cmd.sub_productivity",
+	"subsidiary_requires_ebitda_streak":                          "modern.err.cmd.sub_ebitda_streak",
+	"subsidiary must target a foreign country":                   "modern.err.cmd.sub_foreign_country",
+	"irregular overstay status":                                  "modern.err.cmd.irregular_overstay",
+	"requires local work authorization or visa":                  "modern.err.cmd.local_work_auth",
+	"asylum claim is under adjudication":                         "modern.err.cmd.asylum_adjudication",
+	"employer-bound and firm does not sponsor":                   "modern.err.cmd.employer_bound_visa",
+	"active permit does not grant local work authorization":      "modern.err.cmd.permit_no_work_auth",
+	"whv_same_country":                                           "modern.err.cmd.whv_same_country",
+	"whv_free_move_held":                                         "modern.err.cmd.whv_free_move_held",
+	"whv_age_under_18":                                           "modern.err.cmd.whv_age_under_18",
+	"discreet_mode_requires_partner":                             "modern.err.cmd.discreet_partner",
+	"transition_lgr_requires_clinical":                           "modern.err.cmd.transition_lgr_clinical",
+	"already at maximum observance":                              "modern.err.cmd.max_observance",
+	"already secular":                                            "modern.err.cmd.already_secular",
+	"already_unaffiliated":                                       "modern.err.cmd.already_secular",
+	"already following this religion":                            "modern.err.cmd.already_following_religion",
+	"insufficient mental bandwidth":                              "modern.err.cmd.insufficient_bandwidth",
+	"target is already a spouse":                                 "modern.err.cmd.target_already_spouse",
+	"target is already a committed partner":                      "modern.err.cmd.target_already_partner",
+	"requires an active partner or spouse":                       "modern.err.cmd.requires_partner_or_spouse",
+	"no residential market quote available":                      "modern.err.cmd.no_residential_quote",
+	"requires a minor child":                                     "modern.err.cmd.requires_minor_child",
+	"requires at least one living minor child":                   "modern.err.cmd.requires_minor_child",
+	"no owned property to toggle":                                "modern.err.cmd.no_property_to_toggle",
+	"no resellable owned gear":                                   "modern.err.cmd.no_resellable_gear",
+	"no owned business":                                          "modern.err.cmd.no_owned_business",
+	"no active fixed deposit":                                    "modern.err.cmd.no_active_deposit",
+	"no bond holding to sell":                                    "modern.err.cmd.no_bond_to_sell",
+	"subscription is not active":                                 "modern.err.cmd.sub_not_active",
+	"cannot relocate while incarcerated":                         "modern.err.cmd.relocate_incarcerated",
+	"cannot relocate during compulsory military service":         "modern.err.cmd.relocate_military",
+	"income-contingent loan unavailable":                         "modern.err.cmd.icl_unavail_text",
+	"luxury lease unavailable during bankruptcy":                 "modern.err.cmd.luxury_lease_bankrupt",
+	"credit line unavailable during bankruptcy":                  "modern.err.cmd.credit_line_bankrupt",
+	"auto loan unavailable during bankruptcy":                    "modern.err.cmd.auto_loan_bankrupt",
+	"already in active bankruptcy restructuring":                 "modern.err.cmd.already_bankrupt",
+	"debt load or arrears insufficient for voluntary bankruptcy": "modern.err.cmd.voluntary_bankruptcy_low",
+	"already enrolled in this welfare program":                   "modern.err.cmd.already_welfare",
+	"unemployment insurance requires unemployment":               "modern.err.cmd.ui_requires_unemployed",
+	"unemployment insurance requires recent involuntary layoff":  "modern.err.cmd.ui_requires_layoff",
+	"unemployment insurance unavailable in current welfare tier or residency": "modern.err.cmd.ui_tier_unavail",
+	"social assistance unavailable for current citizenship or tier":           "modern.err.cmd.sa_tier_unavail",
+	"income or savings exceed social assistance threshold":                    "modern.err.cmd.sa_means_exceeded",
+	"day labor available once per month":                                      "modern.err.cmd.day_labor_cooldown",
+	"day labor reserved for unemployed, homeless, or low-cash households":     "modern.err.cmd.day_labor_distress",
+	"already living with parents":                                             "modern.err.cmd.already_living_parents",
+	"family shelter reserved for housing distress":                            "modern.err.cmd.family_shelter_distress",
+	"no living local parent available for emergency shelter":                  "modern.err.cmd.no_local_parent_shelter",
+	"retirement contributions require age":                                    "modern.err.cmd.retire_contrib_age",
+	"no tax-advantaged retirement wrapper available":                          "modern.err.cmd.no_retire_wrapper",
+	"contribution amount must be positive":                                    "modern.err.cmd.contrib_positive",
+	"contribution exceeds remaining annual retirement limit":                  "modern.err.cmd.contrib_exceeds_limit",
+	"no positive retirement account balance to withdraw":                      "modern.err.cmd.no_retire_balance",
+	"withdrawal amount must be positive":                                      "modern.err.cmd.withdraw_positive",
+	"withdrawal exceeds retirement account balance":                           "modern.err.cmd.withdraw_exceeds_bal",
+
+	// Crime, syndicate, civic, business, M&A/IPO, SBLOC/wealth, pets/hobbies/bucket/civil/psych.
+	"crime_blocked_in_custody":                                        "modern.err.cmd.crime_in_custody",
+	"crime_requires_min_age":                                          "modern.err.cmd.crime_min_age",
+	"offense cooldown active":                                         "modern.err.cmd.offense_cooldown",
+	"insufficient bandwidth for offense":                              "modern.err.cmd.offense_bandwidth",
+	"embezzlement_requires_position":                                  "modern.err.cmd.embezzlement_position",
+	"tax_fraud_requires_assets":                                       "modern.err.cmd.tax_fraud_assets",
+	"prison_routine_requires_incarceration":                           "modern.err.cmd.prison_routine_only",
+	"no_dirty_proceeds_to_launder":                                    "modern.err.cmd.no_dirty_proceeds",
+	"launder_business_requires_owned_firm":                            "modern.err.cmd.launder_needs_firm",
+	"launder_offshore_requires_50k":                                   "modern.err.cmd.launder_offshore_50k",
+	"expungement_requires_clean_status":                               "modern.err.cmd.expunge_clean_status",
+	"expungement cooldown active":                                     "modern.err.cmd.expunge_cooldown",
+	"no_unexpunged_conviction":                                        "modern.err.cmd.no_unexpunged_conviction",
+	"expungement_statutory_wait_active":                               "modern.err.cmd.expunge_wait",
+	"criminal_record_sector_blocked":                                  "modern.err.cmd.crime_sector_blocked",
+	"visa_criminal_inadmissible":                                      "modern.err.cmd.visa_criminal_inadmissible",
+	"syndicate_witsec_barred":                                         "modern.err.cmd.syndicate_witsec_barred",
+	"syndicate_already_member":                                        "modern.err.cmd.syndicate_already_member",
+	"syndicate_requires_rep_30":                                       "modern.err.cmd.syndicate_rep_30",
+	"syndicate_found_requires_age_23":                                 "modern.err.cmd.syndicate_found_age_23",
+	"syndicate_found_requires_rep_50":                                 "modern.err.cmd.syndicate_found_rep_50",
+	"syndicate_found_requires_front_or_contacts":                      "modern.err.cmd.syndicate_found_front",
+	"syndicate_requires_membership":                                   "modern.err.cmd.syndicate_requires_member",
+	"syndicate_already_max_rank":                                      "modern.err.cmd.syndicate_max_rank",
+	"syndicate_promotion_gates_unmet":                                 "modern.err.cmd.syndicate_promo_gates",
+	"syndicate_crew_requires_capo":                                    "modern.err.cmd.syndicate_crew_capo",
+	"syndicate_crew_at_cap":                                           "modern.err.cmd.syndicate_crew_cap",
+	"syndicate_crew_member_not_found":                                 "modern.err.cmd.syndicate_crew_not_found",
+	"syndicate_racket_requires_soldier":                               "modern.err.cmd.syndicate_racket_soldier",
+	"syndicate_racket_requires_edu_50":                                "modern.err.cmd.syndicate_racket_edu_50",
+	"syndicate_racket_requires_owned_firm":                            "modern.err.cmd.syndicate_racket_firm",
+	"syndicate_racket_sector_incompatible":                            "modern.err.cmd.syndicate_racket_sector",
+	"syndicate_bribe_not_active":                                      "modern.err.cmd.syndicate_bribe_not_active",
+	"syndicate_bribe_requires_soldier":                                "modern.err.cmd.syndicate_bribe_soldier",
+	"syndicate_bribe_role_already_active":                             "modern.err.cmd.syndicate_bribe_active",
+	"syndicate_bribe_at_cap":                                          "modern.err.cmd.syndicate_bribe_cap",
+	"syndicate_buyout_requires_capo":                                  "modern.err.cmd.syndicate_buyout_capo",
+	"syndicate_buyout_requires_clean_case":                            "modern.err.cmd.syndicate_buyout_case",
+	"syndicate_buyout_requires_zero_dirty":                            "modern.err.cmd.syndicate_buyout_dirty",
+	"witsec_requires_cooperation":                                     "modern.err.cmd.witsec_cooperation",
+	"launder_exceeds_front_cap":                                       "modern.err.cmd.launder_front_cap",
+	"civic_witsec_barred":                                             "modern.err.cmd.civic_witsec",
+	"civic_requires_citizenship":                                      "modern.err.cmd.civic_citizenship",
+	"civic_felony_barred":                                             "modern.err.cmd.civic_felony",
+	"civic_campaign_already_active":                                   "modern.err.cmd.civic_campaign_active",
+	"civic_country_not_electoral":                                     "modern.err.cmd.civic_not_electoral",
+	"civic_term_limit_reached":                                        "modern.err.cmd.civic_term_limit",
+	"civic_appointment_unsupported":                                   "modern.err.cmd.civic_appt_unsupported",
+	"civic_cadre_requires_degree":                                     "modern.err.cmd.civic_cadre_degree",
+	"civic_cabinet_requires_rep_55":                                   "modern.err.cmd.civic_cabinet_rep",
+	"civic_no_active_campaign":                                        "modern.err.cmd.civic_no_campaign",
+	"civic_campaign_action_cooldown":                                  "modern.err.cmd.civic_campaign_cd",
+	"civic_action_unavailable_in_track":                               "modern.err.cmd.civic_action_track",
+	"civic_policy_requires_rung_2":                                    "modern.err.cmd.civic_policy_r2",
+	"civic_policy_requires_rung_3":                                    "modern.err.cmd.civic_policy_r3",
+	"civic_policy_requires_rung_4":                                    "modern.err.cmd.civic_policy_r4",
+	"civic_policy_cooldown":                                           "modern.err.cmd.civic_policy_cd",
+	"civic_taskforce_requires_mayor_or_exec":                          "modern.err.cmd.civic_taskforce_rank",
+	"civic_taskforce_requires_clean_officeholder":                     "modern.err.cmd.civic_taskforce_clean",
+	"civic_taskforce_cooldown":                                        "modern.err.cmd.civic_taskforce_cd",
+	"civic_requires_office_or_campaign":                               "modern.err.cmd.civic_needs_office",
+	"civic_illicit_requires_underworld_tie":                           "modern.err.cmd.civic_illicit_tie",
+	"civic_illicit_funds_cooldown":                                    "modern.err.cmd.civic_illicit_cd",
+	"civic_not_in_office":                                             "modern.err.cmd.civic_not_in_office",
+	"private practice requires an active local professional license":  "modern.err.cmd.private_practice_license",
+	"incompatible with sector":                                        "modern.err.cmd.biz_sector_incompat",
+	"private practice staffing is capped":                             "modern.err.cmd.private_practice_cap",
+	"franchise unit pricing is locked":                                "modern.err.cmd.franchise_pricing_locked",
+	"already active":                                                  "modern.err.cmd.franchise_already_active",
+	"cannot launch a franchise network":                               "modern.err.cmd.cannot_launch_franchise",
+	"no eligible active adult side hustle to incorporate":             "modern.err.cmd.no_hustle_incorporate",
+	"rideshare driving requires an owned vehicle":                     "modern.err.cmd.rideshare_vehicle",
+	"licensed advisory requires an active local professional license": "modern.err.cmd.licensed_advisory_lic",
+	"cannot expand franchise while incarcerated":                      "modern.err.cmd.franchise_incarcerated",
+	"cannot incorporate side hustle while incarcerated":               "modern.err.cmd.incorporate_incarcerated",
+	"cannot incorporate side hustle while retired":                    "modern.err.cmd.incorporate_retired",
+	"ipo_lockup":                              "modern.err.cmd.ipo_lockup",
+	"ipo_already_public":                      "modern.err.cmd.ipo_already_public",
+	"ipo_prereqs_unmet":                       "modern.err.cmd.ipo_prereqs",
+	"funding_max_stage":                       "modern.err.cmd.funding_max_stage",
+	"funding_cooldown":                        "modern.err.cmd.funding_cooldown",
+	"funding_prereqs_unmet":                   "modern.err.cmd.funding_prereqs",
+	"funding_founder_floor":                   "modern.err.cmd.funding_founder_floor",
+	"max_cofounders":                          "modern.err.cmd.max_cofounders",
+	"no_eligible_cofounder":                   "modern.err.cmd.no_eligible_cofounder",
+	"already_cofounder":                       "modern.err.cmd.already_cofounder",
+	"cannot_acquire_own_employer":             "modern.err.cmd.acquire_own_employer",
+	"no_eligible_target_firm":                 "modern.err.cmd.no_target_firm",
+	"ma_incompatible_target":                  "modern.err.cmd.ma_incompat_target",
+	"ma_target_too_young":                     "modern.err.cmd.ma_target_young",
+	"ma_practice_blocked":                     "modern.err.cmd.ma_practice_blocked",
+	"lbo_covenant_exceeded":                   "modern.err.cmd.lbo_covenant",
+	"sbloc_collateral_locked":                 "modern.err.cmd.sbloc_collateral_locked",
+	"sbloc_min_collateral_unmet":              "modern.err.cmd.sbloc_min_collateral",
+	"sbloc_ltv_50_exceeded":                   "modern.err.cmd.sbloc_ltv_50",
+	"no active sbloc balance to repay":        "modern.err.cmd.sbloc_no_balance",
+	"philanthropy_arrears_or_bankruptcy":      "modern.err.cmd.philanthropy_arrears",
+	"foundation_min_corpus":                   "modern.err.cmd.foundation_min_corpus",
+	"child_trust_cooldown":                    "modern.err.cmd.child_trust_cd",
+	"child_trust_requires_living_child":       "modern.err.cmd.child_trust_living",
+	"child_trust_age_reached":                 "modern.err.cmd.child_trust_age",
+	"child_trust_max_per_child":               "modern.err.cmd.child_trust_max",
+	"child_trust_min_principal":               "modern.err.cmd.child_trust_min_prin",
+	"angel_accredited_required":               "modern.err.cmd.angel_accredited",
+	"lp_qualified_required":                   "modern.err.cmd.lp_qualified",
+	"angel_max_positions":                     "modern.err.cmd.angel_max_pos",
+	"lp_max_positions":                        "modern.err.cmd.lp_max_pos",
+	"private_markets_restricted":              "modern.err.cmd.private_markets_restricted",
+	"parent_care_requires_living_parent":      "modern.err.cmd.parent_care_living",
+	"no_living_sibling":                       "modern.err.cmd.no_living_sibling",
+	"hobby_not_competitive":                   "modern.err.cmd.hobby_not_competitive",
+	"parent_care_already_set":                 "modern.err.cmd.parent_care_set",
+	"hobby_club_requires_active_hobby":        "modern.err.cmd.hobby_club_active",
+	"train_pet_requires_pet":                  "modern.err.cmd.train_pet_needs_pet",
+	"pet_therapy_species_ineligible":          "modern.err.cmd.pet_therapy_species",
+	"pet_already_therapy_certified":           "modern.err.cmd.pet_already_certified",
+	"pet_therapy_requires_skill_50":           "modern.err.cmd.pet_therapy_50",
+	"pet_show_requires_skill_40":              "modern.err.cmd.pet_show_40",
+	"bucket_list_age_locked":                  "modern.err.cmd.bucket_age_locked",
+	"bucket goal already completed":           "modern.err.cmd.bucket_completed",
+	"bucket_list_full":                        "modern.err.cmd.bucket_full",
+	"bucket_list_min_three":                   "modern.err.cmd.bucket_min_three",
+	"civil_age_locked":                        "modern.err.cmd.civil_age_locked",
+	"civil_incarcerated":                      "modern.err.cmd.civil_incarcerated",
+	"civil_docket_full":                       "modern.err.cmd.civil_docket_full",
+	"civil_cooldown":                          "modern.err.cmd.civil_cooldown",
+	"civil_prereq_wrongful_term":              "modern.err.cmd.civil_wrongful_term",
+	"civil_prereq_landlord_tenant":            "modern.err.cmd.civil_landlord_tenant",
+	"civil_prereq_ip_patent":                  "modern.err.cmd.civil_ip_patent",
+	"civil_prereq_defamation_nda":             "modern.err.cmd.civil_defamation_nda",
+	"no active civil case matching selection": "modern.err.cmd.civil_no_case",
+	"psych_med_age_locked":                    "modern.err.cmd.psych_med_age",
+	"psych_med_incarcerated":                  "modern.err.cmd.psych_med_incarcerated",
+	"psych_med_requires_condition":            "modern.err.cmd.psych_med_condition",
+
+	// v1.4.0 & v1.5.0 domain codes (previously unmapped).
+	"fo_exists":                       "modern.err.cmd.fo_exists",
+	"fo_min_net_worth":                "modern.err.cmd.fo_min_net_worth",
+	"fo_min_seed":                     "modern.err.cmd.fo_min_seed",
+	"no_family_office":                "modern.err.cmd.no_family_office",
+	"fo_fundraise_cooldown":           "modern.err.cmd.fo_fundraise_cd",
+	"fo_mfo_prereq":                   "modern.err.cmd.fo_mfo_prereq",
+	"fo_lp_cap_reached":               "modern.err.cmd.fo_lp_cap",
+	"requires_raw_land":               "modern.err.cmd.requires_raw_land",
+	"already_developing":              "modern.err.cmd.already_developing",
+	"sanctions_asset_frozen":          "modern.err.cmd.sanctions_asset_frozen",
+	"heloc_ineligible_actor":          "modern.err.cmd.heloc_ineligible_actor",
+	"heloc_credit_low":                "modern.err.cmd.heloc_credit_low",
+	"heloc_property_ineligible":       "modern.err.cmd.heloc_prop_ineligible",
+	"heloc_cltv_capped":               "modern.err.cmd.heloc_cltv_capped",
+	"tlh_not_underwater":              "modern.err.cmd.tlh_not_underwater",
+	"tlh_wash_sale_same":              "modern.err.cmd.tlh_wash_sale",
+	"remittance_not_family":           "modern.err.cmd.remittance_not_family",
+	"remittance_sanctions_embargo":    "modern.err.cmd.remittance_embargo",
+	"reunification_not_family":        "modern.err.cmd.reunification_not_family",
+	"already_in_country":              "modern.err.cmd.already_in_country",
+	"already_sponsored":               "modern.err.cmd.already_sponsored",
+	"reunification_requires_citizen":  "modern.err.cmd.reunification_citizen",
+	"reunification_status_ineligible": "modern.err.cmd.reunification_status",
+	"reunification_net_worth_low":     "modern.err.cmd.reunification_nw_low",
+	"reunification_parent_age_65":     "modern.err.cmd.reunification_parent_65",
+	"reunification_sanctions_embargo": "modern.err.cmd.reunification_embargo",
+	"reunification_income_floor":      "modern.err.cmd.reunification_income_floor",
+	"child_not_minor":                 "modern.err.cmd.child_not_minor",
+	"no_heritage_lang":                "modern.err.cmd.no_heritage_lang",
+	"sanctions_license_cooldown":      "modern.err.cmd.sanctions_license_cd",
+	"no_frozen_assets":                "modern.err.cmd.no_frozen_assets",
+	"sanctions_license_prereq":        "modern.err.cmd.sanctions_license_prereq",
+	"pi_cooldown":                     "modern.err.cmd.pi_cooldown",
+	"corp_esp_cooldown":               "modern.err.cmd.corp_esp_cooldown",
+	"press_leak_cooldown":             "modern.err.cmd.press_leak_cooldown",
+	"blackmail_cooldown":              "modern.err.cmd.blackmail_cooldown",
+	"nda_cooldown":                    "modern.err.cmd.nda_cooldown",
+	"counter_intel_cooldown":          "modern.err.cmd.counter_intel_cooldown",
+	"max_covert_ops_reached":          "modern.err.cmd.max_covert_ops",
+	"secret_not_found":                "modern.err.cmd.secret_not_found",
+	"secret_not_active":               "modern.err.cmd.secret_not_active",
+	"secret_not_confirmed":            "modern.err.cmd.secret_not_confirmed",
+	"secret_not_leverage":             "modern.err.cmd.secret_not_leverage",
+	"secret_not_own":                  "modern.err.cmd.secret_not_own",
+	"op_not_found":                    "modern.err.cmd.op_not_found",
+}
+
+// needCashPrefixRules maps ActionStatusNeedCash detail prefixes (with amount parameter) to locale keys.
+var needCashPrefixRules = []prefixErrorRule{
+	{"insufficient funds for gift_support", "modern.err.cash.gift"},
+	{"insufficient funds for down payment", "modern.err.cash.down_payment"},
+	{"insufficient funds for tuition", "modern.err.cash.tuition"},
+	{"insufficient funds for franchise network launch", "modern.err.cash.franchise_launch"},
+	{"insufficient funds for business seed capital", "modern.err.cash.seed_capital"},
+	{"insufficient funds for seed capital", "modern.err.cash.seed_capital"},
+	{"insufficient funds for relocation", "modern.err.cash.relocation"},
+	{"insufficient funds for biotech", "modern.err.cash.biotech"},
+	{"insufficient funds for lobbying", "modern.err.cash.lobbying"},
+	{"insufficient funds for offshore deposit", "modern.err.cash.offshore_deposit"},
+	{"insufficient funds for legal defense", "modern.err.cash.legal_defense"},
+	{"insufficient funds for dating_boost", "modern.err.cash.dating_boost"},
+	{"insufficient funds for date_night", "modern.err.cash.date_night"},
+	{"insufficient funds for shared_trip", "modern.err.cash.shared_trip"},
+	{"insufficient cash for prenatal prep", "modern.err.cash.prenatal_prep"},
+	{"insufficient cash for fertility preservation", "modern.err.cash.fertility_preservation"},
+	{"insufficient cash for ivf cycle", "modern.err.cash.ivf_cycle"},
+	{"insufficient cash for surrogacy", "modern.err.cash.surrogacy"},
+	{"insufficient cash for adoption", "modern.err.cash.adoption"},
+	{"insufficient funds for cohabit", "modern.err.cash.cohabit"},
+	{"insufficient funds for underwater mortgage payoff", "modern.err.cash.underwater_mortgage"},
+	{"insufficient funds for underwater auto loan payoff", "modern.err.cash.underwater_auto"},
+	{"insufficient funds for housing deposit", "modern.err.cash.housing_deposit"},
+	{"insufficient funds for property repair", "modern.err.cash.property_repair"},
+	{"insufficient funds for property renovation", "modern.err.cash.property_renovation"},
+	{"insufficient funds for refinance closing fee", "modern.err.cash.refinance_fee"},
+	{"insufficient funds to repay credit line", "modern.err.cash.repay_credit_line"},
+	{"insufficient funds for auto loan down payment", "modern.err.cash.auto_down_payment"},
+	{"insufficient funds for civic candidacy", "modern.err.cash.civic_candidacy"},
+	{"insufficient funds for civil service", "modern.err.cash.civil_service"},
+	{"insufficient funds for civic media blitz", "modern.err.cash.civic_media_blitz"},
+	{"insufficient funds for civic town hall", "modern.err.cash.civic_town_hall"},
+	{"insufficient funds for civic patronage", "modern.err.cash.civic_patronage"},
+}
+
+// prefixErrorRules handles structured legacy error strings that append dynamic suffixes/numbers.
+var prefixErrorRules = []prefixErrorRule{
+	{"insufficient funds for equity purchase", "modern.err.no_cash.equity"},
+	{"insufficient funds for sovereign bond", "modern.err.no_cash.bond"},
+	{"insufficient funds for relocation", "modern.err.no_cash.relocation"},
+	{"insufficient funds for trade union dues", "modern.err.no_cash.union_dues"},
+	{"insufficient funds for opportunity", "modern.err.no_cash.opportunity"},
+	{"insufficient funds for down payment", "modern.err.no_cash.down_payment"},
+	{"insufficient funds for gift_support", "modern.err.no_cash.gift"},
+	{"insufficient funds for venture pitch", "modern.err.no_cash.venture_pitch"},
+	{"insufficient funds for biotech", "modern.err.no_cash.biotech"},
+	{"insufficient funds for lobbying", "modern.err.no_cash.lobbying"},
+	{"insufficient funds for offshore deposit", "modern.err.no_cash.offshore_deposit"},
+	{"insufficient offshore balance", "modern.err.no_cash.offshore_balance"},
+	{"insufficient funds for legal defense", "modern.err.no_cash.legal_defense"},
+	{"insufficient funds for storylet choice", "modern.err.no_cash.storylet_choice"},
+	{"insufficient funds for research publication fee", "modern.err.no_cash.pub_fee"},
+	{"insufficient funds for patent filing fee", "modern.err.no_cash.patent_fee"},
+	{"insufficient funds for divorce legal fees", "modern.err.no_cash.divorce_fees"},
+	{"insufficient funds for counseling", "modern.err.no_cash.counseling"},
+	{"insufficient funds for prenuptial drafting", "modern.err.no_cash.prenup_drafting"},
+	{"insufficient funds for larc insertion", "modern.err.no_cash.larc"},
+	{"insufficient funds for will registration notary fee", "modern.err.no_cash.will_notary"},
+	{"insufficient funds for term life monthly premium", "modern.err.no_cash.term_life"},
+	{"insufficient funds for foreign subsidiary", "modern.err.no_cash.foreign_sub"},
+	{"insufficient funds for visa", "modern.err.no_cash.visa"},
+	{"insufficient funds for fixed deposit", "modern.err.no_cash.fixed_deposit"},
+	{"insufficient cash for retirement contribution", "modern.err.no_cash.retirement_contrib"},
+	{"insufficient cash for operation stake", "modern.err.no_cash.crime_stake"},
+	{"insufficient cash for laundering structuring cost", "modern.err.no_cash.launder_fee"},
+	{"insufficient cash for expungement filing", "modern.err.no_cash.expungement_fee"},
+	{"insufficient cash for syndicate startup escrow", "modern.err.no_cash.syndicate_escrow"},
+	{"insufficient cash for crew bonus", "modern.err.no_cash.crew_bonus"},
+	{"insufficient cash for bribe retainer", "modern.err.no_cash.bribe_retainer"},
+	{"insufficient cash for buyout severance", "modern.err.no_cash.buyout_severance"},
+	{"need cash for m&a acquisition", "modern.err.no_cash.ma_acquisition"},
+	{"insufficient funds to repay sbloc", "modern.err.no_cash.repay_sbloc"},
+	{"insufficient funds for charitable gift", "modern.err.no_cash.wealth_alloc"},
+	{"insufficient funds to endow foundation", "modern.err.no_cash.wealth_alloc"},
+	{"insufficient funds for child trust", "modern.err.no_cash.wealth_alloc"},
+	{"insufficient cash for angel ticket", "modern.err.no_cash.wealth_alloc"},
+	{"insufficient cash for initial lp capital call", "modern.err.no_cash.wealth_alloc"},
+	{"insufficient funds for wedding ceremony", "modern.err.no_cash.wedding"},
+	{"insufficient funds for parent care arrangement", "modern.err.no_cash.parent_care"},
+	{"insufficient cash for hobby club meetup", "modern.err.no_cash.hobby_club"},
+	{"insufficient cash for pet training", "modern.err.no_cash.pet_training"},
+	{"insufficient cash to file civil lawsuit", "modern.err.no_cash.civil_file"},
+	{"insufficient cash to settle civil lawsuit", "modern.err.no_cash.civil_settle"},
+	{"insufficient cash to start psychiatric medication", "modern.err.no_cash.psych_med"},
+	{"insufficient funds", "modern.err.no_cash.generic"},
+	{"insufficient cash", "modern.err.no_cash.generic"},
+	{"requires license tag \"atpl_pilot\"", "modern.err.cmd.atpl_pilot"},
+	{"requires license tag \"drivers_license\"", "modern.err.cmd.drivers_license"},
+	{"requires license ", "modern.err.cmd.requires_local_license"},
+	{"already enrolled in ", "modern.err.cmd.already_enrolled_degree"},
+	{"already hold ", "modern.err.cmd.already_hold_degree"},
+	{"already self-managing", "modern.err.cmd.max_self_managed_biz"},
+	{"cannot sell ", "modern.err.cmd.no_holdings_to_sell"},
+	{"voluntary retirement requires age", "modern.err.cmd.voluntary_retire_age"},
+	{"insufficient mental bandwidth", "modern.err.cmd.insufficient_bandwidth"},
+	{"requires health >=", "modern.err.cmd.health_below_license_min"},
+	{"student loan requires credit score", "modern.err.cmd.student_loan_credit"},
+	{"spinout seed capital must be at least", "modern.err.cmd.spinout_min_seed"},
+	{"credit score below", "modern.err.cmd.credit_score_min"},
+	{"civic_requires_min_age_", "modern.err.cmd.civic_min_age"},
+	{"franchise unit pricing is locked", "modern.err.cmd.franchise_pricing_locked"},
+	{"franchise network requires headcount", "modern.err.cmd.franchise_headcount"},
+	{"franchise network requires productivity", "modern.err.cmd.franchise_productivity"},
+	{"incorporation requires 12+ months", "modern.err.cmd.incorporation_12m"},
+	{"cola raise negotiation", "modern.err.cmd.cola_cooldown"},
+	{"academic publishing requires", "modern.err.cmd.academic_publishing"},
+	{"patent filing requires", "modern.err.cmd.patent_filing_prereq"},
+	{"retired character cannot launch", "modern.err.cmd.retired_no_campaign"},
+	{"retirement contributions require age", "modern.err.cmd.retire_contrib_age"},
+	{"requires age 18+", "modern.err.cmd.age_18"},
+	{"age 18+ required", "modern.err.cmd.age_18"},
+	{"available from age 18", "modern.err.cmd.age_18"},
+	{"requires age 16+", "modern.err.cmd.age_16"},
+	{"age 16+ required", "modern.err.cmd.age_16"},
+	{"age 17+ required", "modern.err.cmd.age_17"},
+	{"age 8+ required", "modern.err.cmd.age_8"},
+	{"pass_to_heir requires", "modern.err.cmd.age_55"},
+	{"digital_nomad_visa_unavailable", "modern.err.cmd.dnv_unavailable"},
+	{"crime_requires_min_age", "modern.err.cmd.crime_min_age"},
+	{"no tax-advantaged retirement wrapper available", "modern.err.cmd.no_retire_wrapper"},
+	{"publish paper cooldown active", "modern.err.cmd.publish_cooldown"},
+	{"patent filing cooldown active", "modern.err.cmd.patent_cooldown"},
+	{"offense cooldown active", "modern.err.cmd.offense_cooldown"},
+	{"expungement cooldown active", "modern.err.cmd.expunge_cooldown"},
+	{"campaign cooldown active", "modern.err.cmd.campaign_cooldown"},
+	{"day labor available once per month", "modern.err.cmd.day_labor_cooldown"},
+	{"basic_health_plan not offered in universal healthcare", "modern.err.cmd.universal_healthcare_catastrophic"},
+	{"credential eligibility: requires health >=", "modern.err.cmd.health_below_license_min"},
+	{"credential eligibility: mobility condition", "modern.err.cmd.mobility_condition"},
+	{"slot \"", "modern.err.cmd.slot_occupied"},
+	{"requires valid visa", "modern.err.cmd.requires_valid_visa"},
+	{"entry restricted or re-entry ban", "modern.err.cmd.entry_restricted"},
+	{"requires >=3m dating", "modern.err.cmd.dating_3m"},
+	{"requires >=6m exclusive", "modern.err.cmd.exclusive_6m"},
+	{"requires >=9m", "modern.err.cmd.tenure_9m_12m"},
+	{"requires >=12m", "modern.err.cmd.tenure_9m_12m"},
+	{"minimum 20% down payment", "modern.err.cmd.down_payment_20"},
+	{"minimum 35% down payment", "modern.err.cmd.down_payment_35"},
+	{"minimum 25% down payment", "modern.err.cmd.down_payment_25"},
+	{"minimum 10% down payment", "modern.err.cmd.down_payment_10"},
+	{"minimum offshore transfer", "modern.err.cmd.min_offshore_10k"},
+	{"not currently employed", "modern.err.cmd.not_employed"},
+	{"cannot launch a franchise network", "modern.err.cmd.cannot_launch_franchise"},
+	{"private practice staffing is capped", "modern.err.cmd.private_practice_cap"},
+	{"private practice requires an active local professional license", "modern.err.cmd.private_practice_license"},
+	{"licensed advisory requires an active local professional license", "modern.err.cmd.licensed_advisory_lic"},
+	{"no hiring firm in sector", "modern.err.cmd.no_hiring_firm"},
+	{"credential eligibility", "modern.err.cmd.credential_eligibility"},
+	{"already own credential", "modern.err.cmd.already_own_credential"},
+	{"exam retake cooldown", "modern.err.cmd.exam_retake_cooldown"},
+	{"no eligible granted patent", "modern.err.cmd.no_eligible_patent"},
+	{"already launched a spinout", "modern.err.cmd.spinout_already_launched"},
+	{"already residing in city", "modern.err.cmd.already_residing_city"},
+	{"already at requested or max renovation", "modern.err.cmd.prop_max_renovation"},
+	{"no holdings in market", "modern.err.cmd.no_holdings_to_sell"},
+	{"already occupied", "modern.err.cmd.slot_occupied"},
+	{"already subscribed", "modern.err.cmd.already_subscribed"},
+	{"property occupancy locked", "modern.err.cmd.prop_occupancy_locked"},
+}
+
+// suffixErrorRules catches wrapped error clauses cleanly without substring scanning.
+var suffixErrorRules = []suffixErrorRule{
+	{"while incarcerated", "modern.err.cmd.incarcerated"},
+	{"compulsory military service", "modern.err.cmd.compulsory_military"},
+	{"ages 12-17", "modern.err.cmd.age_12_17"},
+	{"age 17+", "modern.err.cmd.age_17"},
+	{"age 8+", "modern.err.cmd.age_8"},
+	{"age 18+", "modern.err.cmd.age_18"},
+	{"age >= 55", "modern.err.cmd.age_55"},
+	{"age 55+", "modern.err.cmd.age_55"},
+	{"outside parenting range", "modern.err.cmd.parenting_age"},
+	{"36% dti", "modern.err.cmd.dti_36"},
+	{"45% dti", "modern.err.cmd.dti_45"},
+	{"same city to move in together", "modern.err.cmd.cohabit_same_city"},
+	{"already occupied", "modern.err.cmd.slot_occupied"},
+	{"already subscribed", "modern.err.cmd.already_subscribed"},
+	{"not offered in universal healthcare", "modern.err.cmd.universal_healthcare_catastrophic"},
+	{"incompatible with business sector", "modern.err.cmd.cre_sector_incompatible"},
+	{"incompatible with sector", "modern.err.cmd.biz_sector_incompat"},
+	{"occupied by an active business", "modern.err.cmd.prop_occupied_biz"},
+	{"occupied by another business", "modern.err.cmd.prop_occupied_biz"},
+	{"620 refinance minimum", "modern.err.cmd.refi_credit_620"},
+	{"12m seasoning cooldown", "modern.err.cmd.refi_seasoning_12m"},
+	{"required for credit line", "modern.err.cmd.credit_line_560"},
+	{"prohibits local domestic employment", "modern.err.cmd.remote_permit_no_local_job"},
+	{"already active", "modern.err.cmd.franchise_already_active"},
+	{"requires age 18+", "modern.err.cmd.age_18"},
+	{"require age 18+", "modern.err.cmd.age_18"},
+	{"requires age 16+", "modern.err.cmd.age_16"},
+	{"drivers_license", "modern.err.cmd.drivers_license"},
+}
+
+var wordErrorRules = []wordErrorRule{
+	{"drivers_license", "modern.err.cmd.drivers_license"},
+}
+
+func resolveNeedCashErrorCode(e *Engine, lang, detail, amt string) kernel.TextRef {
+	lower := strings.ToLower(strings.TrimSpace(detail))
+	if strings.HasPrefix(lower, "insufficient funds for item ") {
+		itemName := extractQuotedToken(detail)
+		if itemName != "" && e != nil && e.Bundle != nil {
+			if def, ok := e.Bundle.ItemDef(itemName); ok {
+				itemName = e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil))
+			}
+		}
+		if itemName != "" {
+			return kernel.NewTextRef("modern.err.cash.item", map[string]kernel.ParamValue{
+				"Item":   kernel.StrParam(itemName),
+				"Amount": kernel.StrParam(amt),
+			})
+		}
+	}
+	for _, r := range needCashPrefixRules {
+		if strings.HasPrefix(lower, r.prefix) {
+			return kernel.NewTextRef(string(r.code), map[string]kernel.ParamValue{
+				"Amount": kernel.StrParam(amt),
+			})
+		}
+	}
+	return kernel.NewTextRef("modern.err.cash.generic", map[string]kernel.ParamValue{
+		"Amount": kernel.StrParam(amt),
+	})
+}
+
+func resolveLegacyErrorRef(e *Engine, lang, msg string) (kernel.TextRef, bool) {
+	lower := strings.ToLower(msg)
+
+	// 1. Dynamic parameterized prefixes first.
+	switch {
+	case strings.HasPrefix(lower, "insufficient funds for item "):
+		itemName := extractQuotedToken(msg)
+		if itemName != "" && e != nil && e.Bundle != nil {
+			if def, ok := e.Bundle.ItemDef(itemName); ok {
+				itemName = e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil))
+			}
+		}
+		if itemName != "" {
+			return kernel.NewTextRef("modern.err.no_cash.item_named", map[string]kernel.ParamValue{
+				"Item": kernel.StrParam(itemName),
+			}), true
+		}
+		return kernel.NewTextRef("modern.err.no_cash.item_generic", nil), true
+
+	case strings.HasPrefix(lower, "insufficient funds for tuition"):
+		if idx := strings.IndexByte(msg, '('); idx >= 0 {
+			return kernel.NewTextRef("modern.err.no_cash.tuition_amt", map[string]kernel.ParamValue{
+				"Amount": kernel.StrParam(msg[idx:]),
+			}), true
+		}
+		return kernel.NewTextRef("modern.err.no_cash.tuition", nil), true
+
+	case strings.HasPrefix(lower, "insufficient funds for business seed capital"):
+		if idx := strings.IndexByte(msg, '('); idx >= 0 {
+			amt := strings.TrimSuffix(strings.TrimPrefix(msg[idx:], "("), ")")
+			amt = strings.TrimSpace(strings.TrimSuffix(amt, "required"))
+			if amt != "" {
+				return kernel.NewTextRef("modern.err.no_cash.seed_amt", map[string]kernel.ParamValue{
+					"Amount": kernel.StrParam(amt),
+				}), true
+			}
+		}
+		return kernel.NewTextRef("modern.err.no_cash.seed", nil), true
+
+	case strings.HasPrefix(lower, "requires degree "):
+		tier := extractQuotedToken(msg)
+		if tier != "" && e != nil && e.Bundle != nil {
+			return kernel.NewTextRef("modern.err.cmd.requires_degree_named", map[string]kernel.ParamValue{
+				"Degree": kernel.RefParam(kernel.NewTextRef("modern.degree."+tier, nil)),
+			}), true
+		}
+		return kernel.NewTextRef("modern.err.cmd.requires_degree_generic", nil), true
+
+	case strings.HasPrefix(lower, "requires regulated faculty "):
+		facID := extractQuotedToken(msg)
+		if facID != "" && e != nil && e.Bundle != nil {
+			if fac, ok := e.Bundle.Faculties[facID]; ok {
+				return kernel.NewTextRef("modern.err.cmd.requires_faculty_named", map[string]kernel.ParamValue{
+					"Faculty": kernel.RefParam(kernel.NewTextRef(fac.NameKey, nil)),
+				}), true
+			}
+		}
+		return kernel.NewTextRef("modern.err.cmd.requires_faculty_generic", nil), true
+
+	case strings.HasPrefix(lower, "prerequisite degree "):
+		tier := extractQuotedToken(msg)
+		if tier != "" && e != nil && e.Bundle != nil {
+			return kernel.NewTextRef("modern.err.cmd.prereq_degree_named", map[string]kernel.ParamValue{
+				"Degree": kernel.RefParam(kernel.NewTextRef("modern.degree."+tier, nil)),
+			}), true
+		}
+		return kernel.NewTextRef("modern.err.cmd.prereq_degree_generic", nil), true
+
+	case strings.HasPrefix(lower, "entry restricted or re-entry ban active for "):
+		iso := strings.TrimSpace(msg[len("entry restricted or re-entry ban active for "):])
+		return kernel.NewTextRef("modern.err.cmd.entry_restricted_country", map[string]kernel.ParamValue{
+			"Country": kernel.StrParam(e.countryDisplayNameByISO3(lang, iso)),
+		}), true
+
+	case strings.HasPrefix(lower, "requires valid visa or free-movement rights for "):
+		iso := strings.TrimSpace(msg[len("requires valid visa or free-movement rights for "):])
+		return kernel.NewTextRef("modern.err.cmd.visa_required_country", map[string]kernel.ParamValue{
+			"Country": kernel.StrParam(e.countryDisplayNameByISO3(lang, iso)),
+		}), true
+	}
+
+	// 2. O(1) exact lookup.
+	if code, ok := exactErrorCodes[lower]; ok {
+		return kernel.NewTextRef(string(code), nil), true
+	}
+
+	// 3. Structured prefix rules.
+	for _, r := range prefixErrorRules {
+		if strings.HasPrefix(lower, r.prefix) {
+			return kernel.NewTextRef(string(r.code), nil), true
+		}
+	}
+
+	// 4. Structured suffix rules.
+	for _, r := range suffixErrorRules {
+		if strings.HasSuffix(lower, r.suffix) {
+			return kernel.NewTextRef(string(r.code), nil), true
+		}
+	}
+
+	// 5. Colon-separated wrapped error clauses ("prefix: detail").
+	if idx := strings.Index(lower, ": "); idx >= 0 && idx+2 < len(lower) {
+		tail := strings.TrimSpace(msg[idx+2:])
+		if ref, ok := resolveLegacyErrorRef(e, lang, tail); ok {
+			return ref, true
+		}
+	}
+
+	// 6. Token match for isolated snake_case tokens inside prose.
+	for _, tok := range strings.FieldsFunc(lower, func(r rune) bool {
+		return r == ' ' || r == '"' || r == '\'' || r == '(' || r == ')' || r == ',' || r == ';' || r == '.'
+	}) {
+		for _, r := range wordErrorRules {
+			if tok == r.word {
+				return kernel.NewTextRef(string(r.code), nil), true
+			}
+		}
+	}
+
+	return kernel.TextRef{}, false
+}
+
+// classifyLegacyErrorMeta maps legacy plain-text error messages to structured ActionBlockedError
+// metadata using O(1) exact maps, prefixes, suffixes, and token checks (zero strings.Contains).
+func classifyLegacyErrorMeta(raw string) *ActionBlockedError {
+	msg := strings.TrimSpace(raw)
+	for _, prefix := range []string{
+		"sim: invalid command payload: ",
+		"sim: unknown command: ",
+		"sim: ",
+	} {
+		msg = strings.TrimPrefix(msg, prefix)
+	}
+	lower := strings.ToLower(msg)
+
+	if meta, ok := exactErrorMeta[lower]; ok {
+		cp := meta
+		return &cp
+	}
+	for _, r := range prefixErrorMeta {
+		if strings.HasPrefix(lower, r.prefix) {
+			cp := r.meta
+			return &cp
+		}
+	}
+	for _, r := range suffixErrorMeta {
+		if strings.HasSuffix(lower, r.suffix) {
+			cp := r.meta
+			return &cp
+		}
+	}
+	for _, tok := range strings.FieldsFunc(lower, func(r rune) bool {
+		return r == ' ' || r == '"' || r == '\'' || r == '(' || r == ')' || r == ',' || r == ';' || r == '.' || r == ':'
+	}) {
+		if meta, ok := wordErrorMeta[tok]; ok {
+			cp := meta
+			return &cp
+		}
+	}
+	return &ActionBlockedError{Status: wire.ActionStatusBlocked}
+}
+
+type prefixMetaRule struct {
+	prefix string
+	meta   ActionBlockedError
+}
+
+type suffixMetaRule struct {
+	suffix string
+	meta   ActionBlockedError
+}
+
+var exactErrorMeta = map[string]ActionBlockedError{
+	"sandbox mode only":                   {Status: wire.ActionStatusSandboxOnly},
+	"outside parenting range":             {Status: wire.ActionStatusAgeLocked, MinAge: 18, MaxAge: 58},
+	"age >= 55":                           {Status: wire.ActionStatusAgeLocked, MinAge: 55},
+	"age 55+":                             {Status: wire.ActionStatusAgeLocked, MinAge: 55},
+	"age 17+":                             {Status: wire.ActionStatusAgeLocked, MinAge: 17},
+	"age 8+":                              {Status: wire.ActionStatusAgeLocked, MinAge: 8},
+	"age 18+":                             {Status: wire.ActionStatusAgeLocked, MinAge: 18},
+	"age 18":                              {Status: wire.ActionStatusAgeLocked, MinAge: 18},
+	"age_18_required":                     {Status: wire.ActionStatusAgeLocked, MinAge: 18},
+	"marry_requires_partner":              {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.engaged_partner"},
+	"marry_requires_engagement":           {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.engagement"},
+	"parent_care_requires_living_parent":  {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.living_parent"},
+	"no_living_sibling":                   {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.living_sibling"},
+	"hobby_not_competitive":               {Status: wire.ActionStatusBlocked, PrereqKey: "modern.prereq.competitive_hobby"},
+	"hobby_club_requires_active_hobby":    {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.active_hobby"},
+	"train_pet_requires_pet":              {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.owned_pet"},
+	"pet_therapy_requires_skill_50":       {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.training_50"},
+	"pet_show_requires_skill_40":          {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.training_40"},
+	"already_in_exclusive_relationship":   {Status: wire.ActionStatusCompleted, PrereqKey: "modern.prereq.exclusive"},
+	"aromantic_dating_blocked":            {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.orientation"},
+	"not currently employed":              {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.job"},
+	"no holdings in market":               {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.holding"},
+	"no bond holding to sell":             {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.holding"},
+	"no active fixed deposit":             {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.holding"},
+	"no eligible granted patent":          {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.patent"},
+	"bucket_list_full":                    {Status: wire.ActionStatusBlocked, PrereqKey: "modern.prereq.max_5_goals"},
+	"bucket_list_min_three":               {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.min_3_goals"},
+	"bucket goal already completed":       {Status: wire.ActionStatusCompleted, PrereqKey: "modern.prereq.completed"},
+	"psych_med_requires_condition":        {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.mental_health_condition"},
+	"civil_docket_full":                   {Status: wire.ActionStatusBlocked, PrereqKey: "modern.prereq.docket_full_2"},
+	"civil_cooldown":                      {Status: wire.ActionStatusCooldown},
+	"interview already in progress":       {Status: wire.ActionStatusInProgress},
+	"already attending formal school":     {Status: wire.ActionStatusInProgress},
+	"already married":                     {Status: wire.ActionStatusCompleted},
+	"already retired":                     {Status: wire.ActionStatusCompleted},
+	"already residing in city":            {Status: wire.ActionStatusCompleted},
+	"already retained higher tier":        {Status: wire.ActionStatusCompleted},
+	"counsel already active":              {Status: wire.ActionStatusCompleted},
+	"maximum longevity protocol reached":  {Status: wire.ActionStatusCompleted},
+	"already launched a spinout":          {Status: wire.ActionStatusCompleted},
+	"no active spouse":                    {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.spouse"},
+	"requires a living spouse":            {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.spouse"},
+	"requires a living spouse or partner": {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.spouse"},
+}
+
+var prefixErrorMeta = []prefixMetaRule{
+	{"insufficient funds", ActionBlockedError{Status: wire.ActionStatusNeedCash}},
+	{"insufficient cash", ActionBlockedError{Status: wire.ActionStatusNeedCash}},
+	{"insufficient offshore balance", ActionBlockedError{Status: wire.ActionStatusNeedCash}},
+	{"already enrolled", ActionBlockedError{Status: wire.ActionStatusInProgress}},
+	{"already hold ", ActionBlockedError{Status: wire.ActionStatusCompleted}},
+	{"already own ", ActionBlockedError{Status: wire.ActionStatusCompleted}},
+	{"retired character", ActionBlockedError{Status: wire.ActionStatusCompleted}},
+	{"credit score below", ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.credit"}},
+	{"requires credit score", ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.credit"}},
+	{"requires degree", ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.degree"}},
+	{"prerequisite degree", ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.degree"}},
+	{"requires regulated faculty", ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.faculty"}},
+	{"requires license", ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.license"}},
+	{"credential eligibility", ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.license"}},
+	{"cannot sell ", ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.holding"}},
+	{"academic publishing requires", ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.grad_sci"}},
+	{"patent filing requires", ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.pub_stem"}},
+	{"civil_prereq_", ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.legal_standing"}},
+	{"requires age 18", ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18}},
+	{"available from age 18", ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18}},
+}
+
+var suffixErrorMeta = []suffixMetaRule{
+	{"ages 12-17", ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 12, MaxAge: 17}},
+	{"age >= 55", ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 55}},
+	{"age 55+", ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 55}},
+	{"age 17+", ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 17}},
+	{"age 8+", ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 8}},
+	{"age 18+", ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18}},
+	{"dti", ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.income_dti"}},
+	{"dti underwriting", ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.income_dti"}},
+}
+
+var wordErrorMeta = map[string]ActionBlockedError{
+	"cooldown":   {Status: wire.ActionStatusCooldown},
+	"bankruptcy": {Status: wire.ActionStatusCooldown},
+	"dti":        {Status: wire.ActionStatusPrereq, PrereqKey: "modern.prereq.income_dti"},
+}

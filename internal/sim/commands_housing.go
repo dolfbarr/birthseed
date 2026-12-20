@@ -1190,11 +1190,14 @@ func (h *renovatePropertyHandler) Plan(state *kernel.WorldState, payload json.Ra
 	return ActionPlan{
 		CommandType: CmdRenovateProperty,
 		GuaranteedDeltas: []PlanDelta{{
-			Label:    kernel.NewTextRef("modern.delta.property_renovate", nil),
-			Before:   fmt.Sprintf("L%d", prop.RenovationLevel),
-			After:    fmt.Sprintf("L%d (%dm)", target, durMonths),
-			Delta:    "-" + h.eng.FormatDisplayMoney(cost, prop.Currency),
-			DeltaRef: bilingualRef(fmt.Sprintf("%dm (%s)", durMonths, h.eng.FormatDisplayMoney(cost, prop.Currency)), fmt.Sprintf("%d мес. (%s)", durMonths, h.eng.FormatDisplayMoney(cost, prop.Currency))),
+			Label:  kernel.NewTextRef("modern.delta.property_renovate", nil),
+			Before: fmt.Sprintf("L%d", prop.RenovationLevel),
+			After:  fmt.Sprintf("L%d (%dm)", target, durMonths),
+			Delta:  "-" + h.eng.FormatDisplayMoney(cost, prop.Currency),
+			DeltaRef: textRefPtr("modern.preview.renovate_dur_cost", map[string]kernel.ParamValue{
+				"Months": kernel.IntParam(int64(durMonths)),
+				"Cost":   kernel.StrParam(h.eng.FormatDisplayMoney(cost, prop.Currency)),
+			}),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: renovatePropertyPlan{
@@ -1314,18 +1317,21 @@ func (h *assignBusinessPremisesHandler) Plan(state *kernel.WorldState, payload j
 		}
 	}
 
-	beforeStrEN, beforeStrRU := "Market Lease", "Рыночная аренда"
+	beforeStrEN := "Market Lease"
+	beforeRef := textRefPtr("modern.preview.market_lease", nil)
 	if fc.PremisesPropertyID != 0 {
-		beforeStrEN, beforeStrRU = "Own CRE", "Своё помещение"
+		beforeStrEN = "Own CRE"
+		beforeRef = textRefPtr("modern.preview.own_cre", nil)
 	}
-	afterStrEN, afterStrRU := "Market Lease", "Рыночная аренда"
+	afterStrEN := "Market Lease"
+	afterRef := textRefPtr("modern.preview.market_lease", nil)
 	if p.PropertyID != 0 {
 		carryPct := int64(35)
 		if spec, okArch := modern.LookupBusinessArchetype(fc.Archetype); okArch && spec.OwnedCRECarryPct > 0 {
 			carryPct = spec.OwnedCRECarryPct
 		}
 		afterStrEN = fmt.Sprintf("Own CRE (%d%% Carry)", carryPct)
-		afterStrRU = fmt.Sprintf("Своё помещение (%d%%)", carryPct)
+		afterRef = textRefPtr("modern.preview.own_cre_carry", map[string]kernel.ParamValue{"Pct": kernel.IntParam(carryPct)})
 	}
 
 	return ActionPlan{
@@ -1333,11 +1339,11 @@ func (h *assignBusinessPremisesHandler) Plan(state *kernel.WorldState, payload j
 		GuaranteedDeltas: []PlanDelta{{
 			Label:     kernel.NewTextRef("modern.delta.premises", nil),
 			Before:    beforeStrEN,
-			BeforeRef: bilingualRef(beforeStrEN, beforeStrRU),
+			BeforeRef: beforeRef,
 			After:     afterStrEN,
-			AfterRef:  bilingualRef(afterStrEN, afterStrRU),
+			AfterRef:  afterRef,
 			Delta:     "CRE",
-			DeltaRef:  bilingualRef("CRE", "Помещение"),
+			DeltaRef:  textRefPtr("modern.preview.cre", nil),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: assignBusinessPremisesPlan{

@@ -577,7 +577,7 @@ func (h *addPolyPartnerHandler) Plan(state *kernel.WorldState, payload json.RawM
 			Before:   fmt.Sprintf("%d/3", modern.CountCommittedPartners(state, actor.ID)),
 			After:    fmt.Sprintf("%d/3", modern.CountCommittedPartners(state, actor.ID)+1),
 			Delta:    "+1 partner",
-			DeltaRef: bilingualRef("+1 partner", "+1 партнёр"),
+			DeltaRef: textRefPtr("modern.preview.plus_1_partner", nil),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: addPolyPartnerPlan{

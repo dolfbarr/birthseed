@@ -140,7 +140,7 @@ func (h *lobbyPolicyHandler) Plan(state *kernel.WorldState, payload json.RawMess
 				After:     h.eng.RenderTextRef("en", kernel.NewTextRef("modern.lobby_target."+p.Target, nil)),
 				AfterRef:  textRefPtr("modern.lobby_target."+p.Target, nil),
 				Delta:     "Policy Shift",
-				DeltaRef:  bilingualRef("Policy Shift", "Смена курса"),
+				DeltaRef:  textRefPtr("modern.preview.policy_shift", nil),
 			},
 		},
 		OnFailure: []PlanDelta{

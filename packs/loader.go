@@ -178,24 +178,29 @@ type localeFile struct {
 // LoadedBundle is the merged, validated, read-only output of loading one or more layered packs.
 // Implements kernel.WorldCatalog.
 type LoadedBundle struct {
-	Order      []string
-	Manifests  map[string]PackManifest
-	Calendar   kernel.CalendarDef
-	Stats      map[kernel.StatID]kernel.StatDef
-	Resources  map[kernel.ResourceID]kernel.ResourceDef
-	Items      map[string]kernel.ItemDef
-	Countries  map[string]CountryDef
-	Cities     map[string]CityDef
-	Bilateral  []BilateralDef
-	Sectors    map[string]SectorDef
-	Faculties  map[string]modern.FacultyDef
-	Careers    map[string]modern.CareerDef
-	Storylets  map[string]modern.StoryletDef
-	MNCs       map[string]MNCDef
-	Scenarios  map[string]modern.ScenarioDef
-	Catalog    *i18n.Catalog
-	simHash    string
-	localeHash string
+	Order        []string
+	Manifests    map[string]PackManifest
+	Calendar     kernel.CalendarDef
+	Stats        map[kernel.StatID]kernel.StatDef
+	Resources    map[kernel.ResourceID]kernel.ResourceDef
+	Items        map[string]kernel.ItemDef
+	Countries    map[string]CountryDef
+	Cities       map[string]CityDef
+	Bilateral    []BilateralDef
+	Sectors      map[string]SectorDef
+	Faculties    map[string]modern.FacultyDef
+	Careers      map[string]modern.CareerDef
+	Storylets    map[string]modern.StoryletDef
+	MNCs         map[string]MNCDef
+	Scenarios    map[string]modern.ScenarioDef
+	WorldEarth   *WorldEarthPackData
+	Religions    *modern.ReligionTableData
+	TuitionTiers *modern.TuitionTableData
+	Heritage     *HeritagePackData
+	Names        *NamesPackData
+	Catalog      *i18n.Catalog
+	simHash      string
+	localeHash   string
 
 	cachedResources   []kernel.ResourceDef
 	cachedCountries   []CountryDef
@@ -529,6 +534,31 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 		if dupScenario != "" {
 			return nil, fmt.Errorf("pack %s scenarios: duplicate scenario id %q", id, dupScenario)
 		}
+		if err := mergeOptionalYAML(fsys, path.Join(dir, "world_earth.yaml"), func(we *WorldEarthPackData) {
+			mergeWorldEarthPackData(&bundle.WorldEarth, we)
+		}); err != nil {
+			return nil, fmt.Errorf("pack %s world_earth: %w", id, err)
+		}
+		if err := mergeOptionalYAML(fsys, path.Join(dir, "religions.yaml"), func(rd *modern.ReligionTableData) {
+			mergeReligionTableData(&bundle.Religions, rd)
+		}); err != nil {
+			return nil, fmt.Errorf("pack %s religions: %w", id, err)
+		}
+		if err := mergeOptionalYAML(fsys, path.Join(dir, "tuition_tiers.yaml"), func(td *modern.TuitionTableData) {
+			mergeTuitionTableData(&bundle.TuitionTiers, td)
+		}); err != nil {
+			return nil, fmt.Errorf("pack %s tuition_tiers: %w", id, err)
+		}
+		if err := mergeOptionalYAML(fsys, path.Join(dir, "heritage.yaml"), func(hd *HeritagePackData) {
+			mergeHeritagePackData(&bundle.Heritage, hd)
+		}); err != nil {
+			return nil, fmt.Errorf("pack %s heritage: %w", id, err)
+		}
+		if err := mergeOptionalYAML(fsys, path.Join(dir, "names.yaml"), func(nd *NamesPackData) {
+			mergeNamesPackData(&bundle.Names, nd)
+		}); err != nil {
+			return nil, fmt.Errorf("pack %s names: %w", id, err)
+		}
 		for _, lang := range []string{"en", "ru"} {
 			for _, fname := range []string{lang + ".yaml", "chronicle_" + lang + ".yaml"} {
 				if err := mergeOptionalYAML(fsys, path.Join(dir, "locale", fname), func(lf *localeFile) {
@@ -601,6 +631,11 @@ func (b *LoadedBundle) Clone() *LoadedBundle {
 		Storylets:         maps.Clone(b.Storylets),
 		MNCs:              maps.Clone(b.MNCs),
 		Scenarios:         maps.Clone(b.Scenarios),
+		WorldEarth:        b.WorldEarth.Clone(),
+		Religions:         cloneReligionTableData(b.Religions),
+		TuitionTiers:      cloneTuitionTableData(b.TuitionTiers),
+		Heritage:          b.Heritage.Clone(),
+		Names:             b.Names.Clone(),
 		Catalog:           b.Catalog.Clone(),
 		simHash:           b.simHash,
 		localeHash:        b.localeHash,
@@ -766,35 +801,37 @@ func computeSimPackHash(b *LoadedBundle) (string, error) {
 	}
 
 	payload := struct {
-		Order     []string             `json:"order"`
-		Calendar  kernel.CalendarDef   `json:"calendar"`
-		Stats     []kernel.StatDef     `json:"stats"`
-		Resources []kernel.ResourceDef `json:"resources"`
-		Items     []kernel.ItemDef     `json:"items"`
-		Countries []CountryDef         `json:"countries"`
-		Cities    []CityDef            `json:"cities"`
-		Bilateral []BilateralDef       `json:"bilateral"`
-		Sectors   []SectorDef          `json:"sectors"`
-		Faculties []modern.FacultyDef  `json:"faculties"`
-		Careers   []modern.CareerDef   `json:"careers"`
-		Storylets []modern.StoryletDef `json:"storylets"`
-		MNCs      []MNCDef             `json:"mncs"`
-		Scenarios []modern.ScenarioDef `json:"scenarios,omitempty"`
+		Order       []string                `json:"order"`
+		Calendar    kernel.CalendarDef      `json:"calendar"`
+		Stats       []kernel.StatDef        `json:"stats"`
+		Resources   []kernel.ResourceDef    `json:"resources"`
+		Items       []kernel.ItemDef        `json:"items"`
+		Countries   []CountryDef            `json:"countries"`
+		Cities      []CityDef               `json:"cities"`
+		Bilateral   []BilateralDef          `json:"bilateral"`
+		Sectors     []SectorDef             `json:"sectors"`
+		Faculties   []modern.FacultyDef     `json:"faculties"`
+		Careers     []modern.CareerDef      `json:"careers"`
+		Storylets   []modern.StoryletDef    `json:"storylets"`
+		MNCs        []MNCDef                `json:"mncs"`
+		Scenarios   []modern.ScenarioDef    `json:"scenarios,omitempty"`
+		WorldTables *worldTablesHashPayload `json:"world_tables,omitempty"`
 	}{
-		Order:     b.Order,
-		Calendar:  b.Calendar,
-		Stats:     stats,
-		Resources: b.ResourceList(),
-		Items:     items,
-		Countries: b.CountryList(),
-		Cities:    b.CityList(),
-		Bilateral: b.Bilateral,
-		Sectors:   b.SectorList(),
-		Faculties: b.FacultyList(),
-		Careers:   b.CareerList(),
-		Storylets: b.StoryletList(),
-		MNCs:      b.MNCList(),
-		Scenarios: b.ScenarioList(),
+		Order:       b.Order,
+		Calendar:    b.Calendar,
+		Stats:       stats,
+		Resources:   b.ResourceList(),
+		Items:       items,
+		Countries:   b.CountryList(),
+		Cities:      b.CityList(),
+		Bilateral:   b.Bilateral,
+		Sectors:     b.SectorList(),
+		Faculties:   b.FacultyList(),
+		Careers:     b.CareerList(),
+		Storylets:   b.StoryletList(),
+		MNCs:        b.MNCList(),
+		Scenarios:   b.ScenarioList(),
+		WorldTables: buildWorldTablesHashPayload(b),
 	}
 	raw, err := json.Marshal(payload)
 	if err != nil {

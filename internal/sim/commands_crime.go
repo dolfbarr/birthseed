@@ -351,10 +351,10 @@ func (h *commitOffenseHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	var guaranteed []PlanDelta
 	if def.IsToggleRacket {
 		beforeTxt, afterTxt := "Off", "Active"
-		beforeRef, afterRef := bilingualRef("Off", "Выкл"), bilingualRef("Active", "Активен")
+		beforeRef, afterRef := textRefPtr("modern.preview.off", nil), textRefPtr("modern.preview.active", nil)
 		if toggleOff {
 			beforeTxt, afterTxt = "Active", "Off"
-			beforeRef, afterRef = bilingualRef("Active", "Активен"), bilingualRef("Off", "Выкл")
+			beforeRef, afterRef = textRefPtr("modern.preview.active", nil), textRefPtr("modern.preview.off", nil)
 		}
 		guaranteed = append(guaranteed, PlanDelta{
 			Label:     kernel.NewTextRef("modern.crime.offense."+def.ID, nil),

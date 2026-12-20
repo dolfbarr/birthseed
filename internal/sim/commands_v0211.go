@@ -163,7 +163,7 @@ func (h *setParentCareHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		After:     h.eng.RenderTextRef("en", kernel.NewTextRef("modern.parent_care."+mode, nil)),
 		AfterRef:  textRefPtr("modern.parent_care."+mode, nil),
 		Delta:     fmt.Sprintf("%+d BW", bwDelta),
-		DeltaRef:  bilingualRef(fmt.Sprintf("%+d BW", bwDelta), fmt.Sprintf("%+d нагр.", bwDelta)),
+		DeltaRef:  textRefPtr("modern.preview.bw_signed", map[string]kernel.ParamValue{"BW": kernel.StrParam(fmt.Sprintf("%+d", bwDelta))}),
 	}}
 	if firstCost > 0 {
 		bal := state.Ledger.Balance(actor.ID, cc.Currency)
@@ -311,7 +311,7 @@ func (h *attendHobbyClubHandler) Plan(state *kernel.WorldState, payload json.Raw
 				Before:   fmt.Sprintf("%.0f", chosen.Skill),
 				After:    fmt.Sprintf("%.0f+", math.Min(100, chosen.Skill+2.5)),
 				Delta:    "+2.5",
-				DeltaRef: bilingualRef("+2.5 · Stress -5", "+2.5 · Стресс -5"),
+				DeltaRef: textRefPtr("modern.preview.travel_mood_delta", nil),
 			},
 			{
 				Label:    kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(strings.ToUpper(string(cc.Currency)))}),
@@ -482,7 +482,7 @@ func (h *trainPetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 				Before:   fmt.Sprintf("%.0f", pet.TrainingSkill),
 				After:    fmt.Sprintf("%.0f", afterSkill),
 				Delta:    fmt.Sprintf("+%.0f", afterSkill-pet.TrainingSkill),
-				DeltaRef: bilingualRef(fmt.Sprintf("+%.0f Training", afterSkill-pet.TrainingSkill), fmt.Sprintf("+%.0f дрессировка", afterSkill-pet.TrainingSkill)),
+				DeltaRef: textRefPtr("modern.preview.pet_training_delta", map[string]kernel.ParamValue{"Delta": kernel.StrParam(fmt.Sprintf("%.0f", afterSkill-pet.TrainingSkill))}),
 			},
 			{
 				Label:    kernel.NewTextRef("modern.delta.cash", map[string]kernel.ParamValue{"Currency": kernel.StrParam(strings.ToUpper(string(cc.Currency)))}),

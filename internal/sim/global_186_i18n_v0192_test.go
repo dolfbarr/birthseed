@@ -67,11 +67,9 @@ func TestAll186CountriesEthnicityCoverage(t *testing.T) {
 		t.Fatalf("expected wide utilization of expanded naming pools across 186 countries, got %d", len(seenPools))
 	}
 
-	// Verify WorldData v3 bundle produces exact 186 ethnicity country groups with zero fallback gaps.
-	bundle := sim.BuildFullWorldDataBundleV3()
-	snap := sim.BuildPackSyncSnapshot(bundle, bundle.SchemaDigest)
-	if err := packs.CheckWithWorldData(mustEmbeddedModernPack(t), snap); err != nil {
-		t.Fatalf("CheckWithWorldData failed: %v", err)
+	// Verify canonical YAML pack passes full 186-country world-table checks with zero fallback gaps.
+	if err := packs.Check(mustEmbeddedModernPack(t)); err != nil {
+		t.Fatalf("packs.Check failed: %v", err)
 	}
 }
 
