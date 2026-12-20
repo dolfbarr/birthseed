@@ -20,7 +20,6 @@ import (
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 	"birthseed/internal/sim/wire"
-	"birthseed/internal/storage"
 	"birthseed/internal/tui/kit"
 )
 
@@ -264,7 +263,7 @@ type Options struct {
 	DisableMouse            bool
 	LogPath                 string
 	RunLog                  *sim.RunLogger
-	TimelineStore           *storage.TimelineStore
+	TimelineStore           *sim.TimelineArchive
 	ForceColorUnicode       bool
 	Width                   int
 	Height                  int
@@ -601,7 +600,7 @@ type Model struct {
 	Quitting           bool
 	QuitConfirmPending bool
 	FocusedPaneIdx     int
-	TimelineStore      *storage.TimelineStore
+	TimelineStore      *sim.TimelineArchive
 	Timelines          []TimelineBranch
 	ActiveTimelineID   string
 	snapCache          *snapshotCache
@@ -4880,7 +4879,7 @@ func (m *Model) initRootTimelineBranch() {
 	raw, err := m.Engine.EncodeSnapshot()
 	var gz []byte
 	if err == nil && len(raw) > 0 {
-		gz, _ = storage.CompressGzip(raw)
+		gz, _ = sim.CompressSnapshot(raw)
 	}
 	if m.TimelineStore != nil && m.Engine.State.ActiveActorID != 0 {
 		ctx := context.Background()
@@ -4893,7 +4892,7 @@ func (m *Model) initRootTimelineBranch() {
 			packsOrder = m.Engine.Bundle.Order
 			simHash = m.Engine.Bundle.SimPackHash()
 		}
-		if err := m.TimelineStore.CreateTimeline(ctx, storage.TimelineMeta{
+		if err := m.TimelineStore.CreateTimeline(ctx, sim.TimelineMeta{
 			ID:           rootID,
 			Name:         "main",
 			HeadTick:     curTick,
@@ -4902,7 +4901,7 @@ func (m *Model) initRootTimelineBranch() {
 			PackSimHash:  simHash,
 			Packs:        packsOrder,
 		}, raw); err == nil {
-			m.Engine.AttachTimelineStore(m.TimelineStore, rootID)
+			m.Engine.AttachTimelineArchive(m.TimelineStore, rootID)
 		}
 	}
 	m.Timelines = []TimelineBranch{{
@@ -4945,7 +4944,7 @@ func (m *Model) ForkTimeline() {
 		if _, gErr := m.TimelineStore.GetTimeline(ctx, id); gErr == nil {
 			id = fmt.Sprintf("%s-%s-%d", parent.ID, name, time.Now().UTC().UnixNano())
 		}
-		rawFork, err := storage.DecompressGzip(parent.SnapshotGZ)
+		rawFork, err := sim.DecompressSnapshot(parent.SnapshotGZ)
 		if err != nil {
 			m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
 			return
@@ -4954,7 +4953,7 @@ func (m *Model) ForkTimeline() {
 			m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
 			return
 		}
-		m.Engine.AttachTimelineStore(m.TimelineStore, id)
+		m.Engine.AttachTimelineArchive(m.TimelineStore, id)
 	}
 	m.Timelines = append(m.Timelines, TimelineBranch{
 		ID:               id,
@@ -4993,7 +4992,7 @@ func (m *Model) SwitchNextTimeline() {
 		}
 	}
 	target := m.Timelines[idx]
-	raw, err := storage.DecompressGzip(target.SnapshotGZ)
+	raw, err := sim.DecompressSnapshot(target.SnapshotGZ)
 	if err != nil {
 		m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
 		return
@@ -5003,7 +5002,7 @@ func (m *Model) SwitchNextTimeline() {
 		return
 	}
 	if m.TimelineStore != nil {
-		m.Engine.AttachTimelineStore(m.TimelineStore, target.ID)
+		m.Engine.AttachTimelineArchive(m.TimelineStore, target.ID)
 	}
 	m.diffCache = nil
 	m.ActiveTimelineID = target.ID
@@ -5019,7 +5018,7 @@ func (m *Model) syncActiveTimelineHead() {
 	if err != nil {
 		return
 	}
-	gz, err := storage.CompressGzip(raw)
+	gz, err := sim.CompressSnapshot(raw)
 	if err != nil {
 		return
 	}
@@ -5046,10 +5045,10 @@ func (m *Model) syncActiveTimelineHead() {
 						newChron = append(newChron, ce)
 					}
 				}
-				var telemetry []storage.TelemetryPoint
+				var telemetry []sim.TelemetryPoint
 				if curTick > prevHeadTick && m.Engine.State.ActiveActorID != 0 {
 					nw := m.Engine.NetWorthUSD(m.Engine.State.ActiveActorID)
-					telemetry = append(telemetry, storage.TelemetryPoint{
+					telemetry = append(telemetry, sim.TelemetryPoint{
 						Tick:     curTick,
 						EntityID: m.Engine.State.ActiveActorID,
 						Metric:   "net_worth_usd",
@@ -5059,7 +5058,7 @@ func (m *Model) syncActiveTimelineHead() {
 				cmds := m.pendingTurnCmds
 				m.pendingTurnCmds = nil
 				ctx := context.Background()
-				if err := m.TimelineStore.RecordTurn(ctx, tl.ID, storage.TurnBatch{
+				if err := m.TimelineStore.RecordTurn(ctx, tl.ID, sim.TurnBatch{
 					HeadTick:     curTick,
 					HeadSeq:      tl.HeadSeq,
 					HeadChronSeq: tl.HeadChronSeq,

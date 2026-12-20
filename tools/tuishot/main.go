@@ -6,7 +6,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -34,7 +36,12 @@ func run(args []string, out io.Writer) int {
 	outDir := fs.String("out", "docs/playthroughs/screenshots", "output directory for rendered PNG/SVG screenshots")
 	svgOnly := fs.Bool("svg-only", false, "write SVG frames only without rasterizing PNGs")
 	noChrome := fs.Bool("no-chrome", false, "omit synthetic window title bar and traffic-light chrome in PNG output")
+	limit := fs.Int("limit", 0, "optional cap on number of shots written (0 writes all)")
 	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if *limit < 0 {
+		_, _ = fmt.Fprintf(out, "invalid --limit %d: must be >= 0\n", *limit)
 		return 2
 	}
 
@@ -47,34 +54,71 @@ func run(args []string, out io.Writer) int {
 		_, _ = fmt.Fprintf(out, "capture error: %v\n", err)
 		return 1
 	}
+	if *limit > 0 && *limit < len(shots) {
+		shots = shots[:*limit]
+	}
 
 	if err := os.MkdirAll(*outDir, 0o750); err != nil {
 		_, _ = fmt.Fprintf(out, "mkdir %s: %v\n", *outDir, err)
 		return 1
 	}
 
-	for _, s := range shots {
-		if *svgOnly {
-			svg := RenderANSIToSVGWithPolarity(s.Frame, s.Title, s.Width, s.Height, s.LightBG)
-			svgPath := filepath.Join(*outDir, s.Name+".svg")
-			if err := os.WriteFile(svgPath, []byte(svg), 0o600); err != nil {
-				_, _ = fmt.Fprintf(out, "write %s: %v\n", svgPath, err)
-				return 1
+	msgs := make([]string, len(shots))
+	errs := make([]error, len(shots))
+	workers := runtime.GOMAXPROCS(0)
+	if workers < 1 {
+		workers = 1
+	}
+	if workers > len(shots) {
+		workers = len(shots)
+	}
+	jobs := make(chan int, len(shots))
+	for i := range shots {
+		jobs <- i
+	}
+	close(jobs)
+
+	var wg sync.WaitGroup
+	for w := 0; w < workers; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for idx := range jobs {
+				s := shots[idx]
+				if *svgOnly {
+					svg := RenderANSIToSVGWithPolarity(s.Frame, s.Title, s.Width, s.Height, s.LightBG)
+					svgPath := filepath.Join(*outDir, s.Name+".svg")
+					if wErr := os.WriteFile(svgPath, []byte(svg), 0o600); wErr != nil {
+						errs[idx] = fmt.Errorf("write %s: %w", svgPath, wErr)
+						return
+					}
+					msgs[idx] = fmt.Sprintf("captured %s (%dx%d %s)", svgPath, s.Width, s.Height, s.Lang)
+					continue
+				}
+				pngBytes, pErr := RenderANSIToPNGWithOptions(s.Frame, s.Title, s.Width, s.Height, s.LightBG, *noChrome)
+				if pErr != nil {
+					errs[idx] = fmt.Errorf("render png %s: %w", s.Name, pErr)
+					return
+				}
+				pngPath := filepath.Join(*outDir, s.Name+".png")
+				if wErr := os.WriteFile(pngPath, pngBytes, 0o600); wErr != nil {
+					errs[idx] = fmt.Errorf("write %s: %w", pngPath, wErr)
+					return
+				}
+				msgs[idx] = fmt.Sprintf("captured %s (%dx%d %s)", pngPath, s.Width, s.Height, s.Lang)
 			}
-			_, _ = fmt.Fprintf(out, "captured %s (%dx%d %s)\n", svgPath, s.Width, s.Height, s.Lang)
-			continue
-		}
-		pngBytes, err := RenderANSIToPNGWithOptions(s.Frame, s.Title, s.Width, s.Height, s.LightBG, *noChrome)
-		if err != nil {
-			_, _ = fmt.Fprintf(out, "render png %s: %v\n", s.Name, err)
+		}()
+	}
+	wg.Wait()
+
+	for _, rErr := range errs {
+		if rErr != nil {
+			_, _ = fmt.Fprintf(out, "%v\n", rErr)
 			return 1
 		}
-		pngPath := filepath.Join(*outDir, s.Name+".png")
-		if err := os.WriteFile(pngPath, pngBytes, 0o600); err != nil {
-			_, _ = fmt.Fprintf(out, "write %s: %v\n", pngPath, err)
-			return 1
-		}
-		_, _ = fmt.Fprintf(out, "captured %s (%dx%d %s)\n", pngPath, s.Width, s.Height, s.Lang)
+	}
+	for _, msg := range msgs {
+		_, _ = fmt.Fprintln(out, msg)
 	}
 	return 0
 }

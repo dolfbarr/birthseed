@@ -1,12 +1,12 @@
 ---
 name: worldline-orchestrator
 description: >-
-  Orchestrates atomic Worldline development iterations across isolated Git worktrees,
+  Orchestrates atomic Birthseed development iterations across isolated Git worktrees,
   coordinating Blind TDD test writing, kernel/system implementation, quality & coverage gates,
   playthrough QA, TUI screenshot inspection, and adversarial auditing before merging.
 ---
 
-# Worldline Iteration Orchestrator
+# Birthseed Iteration Orchestrator
 
 Use this skill to drive every commit/PR milestone in `/home/dolf/Projects/dolfbarr/worldline` via small, atomic, fully verified slices.
 

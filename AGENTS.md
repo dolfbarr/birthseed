@@ -1,6 +1,6 @@
-# Worldline Repository Engineering Rules (`AGENTS.md`)
+# Birthseed Repository Engineering Rules (`AGENTS.md`)
 
-These rules apply automatically to all agents operating inside this Worldline repository root.
+These rules apply automatically to all agents operating inside this Birthseed repository root.
 
 ---
 
@@ -10,7 +10,7 @@ Never violate the unidirectional dependency graph:
 
 1. `internal/kernel` — **Zero internal imports**. Defines universal entities, indexes, contracts, 128-bit ledger, PRNG, event bus, `WorldCatalog`, `CommandEnvelope`, `SnapshotEnvelope`, `ComponentCodec`, and `TextRef`.
 2. `internal/i18n` — **Zero internal imports**. CLDR `en`/`ru` pluralization, `TextRef` rendering, and pure Metric/Imperial unit formatters (`units.go`).
-3. `internal/config` — **Zero internal imports** (stdlib + `gopkg.in/yaml.v3` only). Persistent `~/.config/worldline/config.yaml` schema, XDG resolution, normalization, and atomic save. Consumed strictly by `cmd/worldline` and `internal/tui` (never by `kernel`, `systems/*`, or `sim`).
+3. `internal/config` — **Zero internal imports** (stdlib + `gopkg.in/yaml.v3` only). Persistent `~/.config/birthseed/config.yaml` schema, XDG resolution, normalization, and atomic save. Consumed strictly by `cmd/birthseed` and `internal/tui` (never by `kernel`, `systems/*`, or `sim`).
 4. `internal/domain/modern` — Imports ONLY `internal/kernel`. Shared typed domain component structs and event payloads.
 5. `internal/statsdb` — Imports ONLY `internal/kernel`. Wage/wealth samplers and exact `uint64` Vose Alias.
 6. `packs` — Imports ONLY `internal/kernel`, `internal/i18n`, `gopkg.in/yaml.v3`. Layered loader, `SimPackHash`/`LocaleHash`, `packcheck`.
@@ -18,7 +18,7 @@ Never violate the unidirectional dependency graph:
 8. `internal/storage` — Imports ONLY `internal/kernel`, `modernc.org/sqlite`. **NEVER imports `internal/sim`.**
 9. `internal/sim/wire` — Imports ONLY `internal/kernel`. Transport-safe DTOs (`MoneyDTO` strings, sequenced `TickDelta`).
 10. `internal/sim` — Orchestrator. Wires `kernel`, `domain/modern`, `packs`, `systems/*`, `storage`, `statsdb`, `i18n`, `wire`.
-11. `internal/tui` & `cmd/*` — Imports ONLY `internal/config`, `internal/sim`, `internal/sim/wire`, `internal/kernel` read types, `internal/i18n`, Bubble Tea / Lipgloss / `x/ansi`.
+11. `internal/tui` & `cmd/*` — Imports ONLY `internal/config`, `internal/sim` (incl. `TimelineArchive` persistence facade), `internal/sim/wire`, `internal/kernel` read types, `internal/i18n`, Bubble Tea / Lipgloss / `x/ansi` (Wave 2 completes removal of the legacy 24-file `internal/domain/modern` ratchet in `internal/tui`).
 
 ---
 
@@ -50,6 +50,7 @@ Never violate the unidirectional dependency graph:
   - `internal/kernel`: `>= 90%`
   - `internal/config`, `internal/statsdb`, `internal/i18n`, `internal/storage`, `packs`, `internal/systems/*`, `internal/sim`: `>= 85%`
   - `internal/tui`: `>= 75%`
+  - `cmd/birthseed`: `>= 70%`
 - Update `CHANGELOG.md` under `[Unreleased]` for every user-visible change.
 
 ---

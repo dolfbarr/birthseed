@@ -11,6 +11,9 @@ import (
 )
 
 func TestEmpiricalCalibrationCIPassesAndDetectsFailures(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping 2000-seed empirical calibration CI in -short mode")
+	}
 	t.Parallel()
 
 	bundle, err := packs.LoadEmbeddedModern()

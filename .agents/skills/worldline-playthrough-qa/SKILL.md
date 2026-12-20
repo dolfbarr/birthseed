@@ -1,11 +1,11 @@
 ---
 name: worldline-playthrough-qa
 description: >-
-  Runs scripted multi-year Worldline playthrough scenarios on major milestones to validate
+  Runs scripted multi-year Birthseed playthrough scenarios on major milestones to validate
   economic balance, fun/pacing telemetry, decision tension, timeline forks, and bilingual UX.
 ---
 
-# Worldline Automated Playthrough QA
+# Birthseed Automated Playthrough QA
 
 Use this skill on every major gameplay, economy, or UI change (Commits 5, 6, 8, 9, 10, 11, 12, 13, 14) to evaluate the game as a real player across short and long runs.
 

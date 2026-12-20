@@ -1,6 +1,6 @@
 # Birthseed
 
-A deterministic, offline, pure-Go economic and life simulation kernel (`v1.0.6`, `SimVersion = "1.0.6"`) with a bilingual (`en`/`ru`), mouse-enabled Bubble Tea TUI, Age-0-to-Succession lifecycle, and branching SQLite timelines.
+A deterministic, offline, pure-Go economic and life simulation kernel (`v1.0.7`, `SimVersion = "1.0.7"`) with a bilingual (`en`/`ru`), mouse-enabled Bubble Tea TUI, Age-0-to-Succession lifecycle, and branching SQLite timelines.
 
 Portal & Downloads: [https://dolfbarr.github.io/birthseed/](https://dolfbarr.github.io/birthseed/) · Hosted Privacy Policy: [https://dolfbarr.github.io/birthseed/privacy.html](https://dolfbarr.github.io/birthseed/privacy.html)
 

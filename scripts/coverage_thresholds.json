@@ -1,0 +1,21 @@
+{
+  "default": 85.0,
+  "exact": {
+    "birthseed/internal/kernel": 90.0,
+    "birthseed/internal/config": 85.0
+  },
+  "prefixes": [
+    {
+      "prefix": "birthseed/internal/tui",
+      "min": 75.0
+    },
+    {
+      "prefix": "birthseed/cmd/",
+      "min": 70.0
+    },
+    {
+      "prefix": "birthseed/tools/",
+      "min": 60.0
+    }
+  ]
+}

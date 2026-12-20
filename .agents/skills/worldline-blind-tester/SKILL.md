@@ -1,11 +1,11 @@
 ---
 name: worldline-blind-tester
 description: >-
-  Writes adversarial blind TDD unit, invariant, property, soak, and layout tests for Worldline
+  Writes adversarial blind TDD unit, invariant, property, soak, and layout tests for Birthseed
   from specifications before implementation and enforces per-package statement coverage gates.
 ---
 
-# Worldline Blind TDD & Coverage Engineer
+# Birthseed Blind TDD & Coverage Engineer
 
 Use this skill to author tests *before* implementation (blind to implementation internals) and close branch coverage gaps so every iteration clears `scripts/check_coverage.sh`.
 
@@ -27,4 +27,4 @@ Use this skill to author tests *before* implementation (blind to implementation 
 - `internal/kernel`: `>= 90%`
 - `internal/statsdb`, `internal/i18n`, `internal/storage`, `packs`, `internal/systems/*`, `internal/sim`: `>= 85%`
 - `internal/tui`: `>= 75%`
-- `cmd/worldline`: `>= 70%`
+- `cmd/birthseed`: `>= 70%`

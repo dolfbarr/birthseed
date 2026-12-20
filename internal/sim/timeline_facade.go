@@ -1,0 +1,266 @@
+package sim
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+
+	"birthseed/internal/kernel"
+	"birthseed/internal/storage"
+)
+
+// ErrTimelineArchiveNil is returned when an operation is invoked on a nil or uninitialized TimelineArchive.
+var ErrTimelineArchiveNil = errors.New("sim: timeline archive is nil")
+
+// TimelineMeta describes one node in the persisted Git-like branching timeline tree.
+type TimelineMeta struct {
+	ID           string      `json:"id"`
+	Name         string      `json:"name"`
+	ParentID     string      `json:"parent_id,omitempty"`
+	ForkTick     kernel.Tick `json:"fork_tick"`
+	ForkSeq      uint64      `json:"fork_seq"`
+	ForkChronSeq uint64      `json:"fork_chron_seq"`
+	Seed         uint64      `json:"seed"`
+	PackSimHash  string      `json:"pack_sim_hash"`
+	Packs        []string    `json:"packs"`
+	HeadTick     kernel.Tick `json:"head_tick"`
+	HeadSeq      uint64      `json:"head_seq"`
+	HeadChronSeq uint64      `json:"head_chron_seq"`
+	CreatedAt    int64       `json:"created_at"`
+}
+
+// TelemetryPoint records one numeric time-series measurement for branch diffing.
+type TelemetryPoint struct {
+	Tick     kernel.Tick     `json:"tick"`
+	EntityID kernel.EntityID `json:"entity_id"`
+	Metric   string          `json:"metric"`
+	Value    float64         `json:"value"`
+}
+
+// TurnBatch groups all append-only persistence records for a single turn transaction.
+type TurnBatch struct {
+	HeadTick     kernel.Tick
+	HeadSeq      uint64
+	HeadChronSeq uint64
+	Commands     []kernel.CommandEnvelope
+	NewChronicle []kernel.ChronicleEntry
+	Telemetry    []TelemetryPoint
+}
+
+// TimelineArchive hides SQLite persistence details behind the sim boundary so UI and CLI packages
+// never import internal/storage directly.
+type TimelineArchive struct {
+	store *storage.TimelineStore
+}
+
+// OpenTimelineArchive opens or initializes persistent timeline storage inside dataDir.
+func OpenTimelineArchive(ctx context.Context, dataDir string) (*TimelineArchive, error) {
+	store, err := storage.OpenTimelineStore(ctx, dataDir)
+	if err != nil {
+		return nil, err
+	}
+	return &TimelineArchive{store: store}, nil
+}
+
+// DBPath returns the filesystem path to timelines.sqlite, or "" when the archive is nil.
+func (a *TimelineArchive) DBPath() string {
+	if a == nil || a.store == nil {
+		return ""
+	}
+	return a.store.DBPath()
+}
+
+// Close flushes queued async keyframes and cleanly closes the underlying store.
+func (a *TimelineArchive) Close() error {
+	if a == nil || a.store == nil {
+		return nil
+	}
+	return a.store.Close()
+}
+
+// FlushAsyncKeyframes blocks until queued background keyframes are committed.
+func (a *TimelineArchive) FlushAsyncKeyframes() error {
+	if a == nil || a.store == nil {
+		return nil
+	}
+	return a.store.FlushAsyncKeyframes()
+}
+
+// GetTimeline fetches persisted metadata for timeline id.
+func (a *TimelineArchive) GetTimeline(ctx context.Context, id string) (TimelineMeta, error) {
+	if a == nil || a.store == nil {
+		return TimelineMeta{}, ErrTimelineArchiveNil
+	}
+	meta, err := a.store.GetTimeline(ctx, id)
+	if err != nil {
+		return TimelineMeta{}, err
+	}
+	return fromStorageTimelineMeta(meta), nil
+}
+
+// CreateTimeline registers a new timeline and stores its initial compressed keyframe atomically.
+func (a *TimelineArchive) CreateTimeline(ctx context.Context, meta TimelineMeta, initialSnapshot []byte) error {
+	if a == nil || a.store == nil {
+		return ErrTimelineArchiveNil
+	}
+	return a.store.CreateTimeline(ctx, toStorageTimelineMeta(meta), initialSnapshot)
+}
+
+// ForkTimeline performs an O(1) persistent branch fork from parentID at the given tick/sequence offsets.
+func (a *TimelineArchive) ForkTimeline(
+	ctx context.Context,
+	parentID, childID, childName string,
+	forkTick kernel.Tick,
+	forkSeq uint64,
+	forkChronSeq uint64,
+	snapshotAtFork []byte,
+) (TimelineMeta, error) {
+	if a == nil || a.store == nil {
+		return TimelineMeta{}, ErrTimelineArchiveNil
+	}
+	meta, err := a.store.ForkTimeline(ctx, parentID, childID, childName, forkTick, forkSeq, forkChronSeq, snapshotAtFork)
+	if err != nil {
+		return TimelineMeta{}, err
+	}
+	return fromStorageTimelineMeta(meta), nil
+}
+
+// RecordTurn persists turn commands, newly emitted chronicle entries, telemetry, and head pointers atomically.
+func (a *TimelineArchive) RecordTurn(ctx context.Context, timelineID string, batch TurnBatch) error {
+	if a == nil || a.store == nil {
+		return ErrTimelineArchiveNil
+	}
+	telemetry := make([]storage.TelemetryPoint, len(batch.Telemetry))
+	for i, pt := range batch.Telemetry {
+		telemetry[i] = storage.TelemetryPoint{
+			Tick:     pt.Tick,
+			EntityID: pt.EntityID,
+			Metric:   pt.Metric,
+			Value:    pt.Value,
+		}
+	}
+	return a.store.RecordTurn(ctx, timelineID, storage.TurnBatch{
+		HeadTick:     batch.HeadTick,
+		HeadSeq:      batch.HeadSeq,
+		HeadChronSeq: batch.HeadChronSeq,
+		Commands:     batch.Commands,
+		NewChronicle: batch.NewChronicle,
+		Telemetry:    telemetry,
+	})
+}
+
+// ListTimelines returns all persisted timelines ordered by creation time ascending, then ID.
+func (a *TimelineArchive) ListTimelines(ctx context.Context) ([]TimelineMeta, error) {
+	if a == nil || a.store == nil {
+		return nil, ErrTimelineArchiveNil
+	}
+	metas, err := a.store.ListTimelines(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]TimelineMeta, len(metas))
+	for i, m := range metas {
+		out[i] = fromStorageTimelineMeta(m)
+	}
+	return out, nil
+}
+
+// QueryActorChronicle returns chronologically ordered personal and global chronicle entries
+// for actorID along the recursive ancestor lineage.
+func (a *TimelineArchive) QueryActorChronicle(ctx context.Context, timelineID string, actorID kernel.EntityID, limit int) ([]kernel.ChronicleEntry, error) {
+	if a == nil || a.store == nil {
+		return nil, ErrTimelineArchiveNil
+	}
+	return a.store.QueryActorChronicle(ctx, timelineID, actorID, limit)
+}
+
+// FindLCA computes the lowest common ancestor timeline ID and fork tick between idA and idB.
+func (a *TimelineArchive) FindLCA(ctx context.Context, idA, idB string) (string, kernel.Tick, error) {
+	if a == nil || a.store == nil {
+		return "", 0, ErrTimelineArchiveNil
+	}
+	return a.store.FindLCA(ctx, idA, idB)
+}
+
+// SaveKeyframeAsync enqueues rawSnapshot for background compression and keyframe storage.
+func (a *TimelineArchive) SaveKeyframeAsync(timelineID string, tick kernel.Tick, seqNo uint64, raw []byte) {
+	if a == nil || a.store == nil {
+		return
+	}
+	a.store.SaveKeyframeAsync(timelineID, tick, seqNo, raw)
+}
+
+// CompressSnapshot compresses raw snapshot JSON using gzip.BestSpeed.
+func CompressSnapshot(raw []byte) ([]byte, error) {
+	return storage.CompressGzip(raw)
+}
+
+// DecompressSnapshot decompresses a gzip-encoded snapshot payload with size safety bounds.
+func DecompressSnapshot(gz []byte) ([]byte, error) {
+	return storage.DecompressGzip(gz)
+}
+
+// AttachTimelineArchive links archive and active timelineID to the engine for archive-backed history queries.
+func (e *Engine) AttachTimelineArchive(archive *TimelineArchive, timelineID string) {
+	if e == nil {
+		return
+	}
+	if archive == nil {
+		e.AttachTimelineStore(nil, timelineID)
+		return
+	}
+	e.AttachTimelineStore(archive.store, timelineID)
+}
+
+// DiffStoredTimelineArchives compares two persisted timelines by replaying from nearest keyframes to common tick or heads.
+func (e *Engine) DiffStoredTimelineArchives(
+	ctx context.Context,
+	archive *TimelineArchive,
+	lang, idA, idB string,
+	latestHeads bool,
+) (TimelineDiffDTO, error) {
+	if e == nil {
+		return TimelineDiffDTO{}, fmt.Errorf("sim: engine is nil")
+	}
+	if archive == nil || archive.store == nil {
+		return TimelineDiffDTO{}, ErrTimelineArchiveNil
+	}
+	return e.DiffStoredTimelines(ctx, archive.store, lang, idA, idB, latestHeads)
+}
+
+func toStorageTimelineMeta(m TimelineMeta) storage.TimelineMeta {
+	return storage.TimelineMeta{
+		ID:           m.ID,
+		Name:         m.Name,
+		ParentID:     m.ParentID,
+		ForkTick:     m.ForkTick,
+		ForkSeq:      m.ForkSeq,
+		ForkChronSeq: m.ForkChronSeq,
+		Seed:         m.Seed,
+		PackSimHash:  m.PackSimHash,
+		Packs:        slices.Clone(m.Packs),
+		HeadTick:     m.HeadTick,
+		HeadSeq:      m.HeadSeq,
+		HeadChronSeq: m.HeadChronSeq,
+		CreatedAt:    m.CreatedAt,
+	}
+}
+
+func fromStorageTimelineMeta(m storage.TimelineMeta) TimelineMeta {
+	return TimelineMeta{
+		ID:           m.ID,
+		Name:         m.Name,
+		ParentID:     m.ParentID,
+		ForkTick:     m.ForkTick,
+		ForkSeq:      m.ForkSeq,
+		ForkChronSeq: m.ForkChronSeq,
+		Seed:         m.Seed,
+		PackSimHash:  m.PackSimHash,
+		Packs:        slices.Clone(m.Packs),
+		HeadTick:     m.HeadTick,
+		HeadSeq:      m.HeadSeq,
+		HeadChronSeq: m.HeadChronSeq,
+		CreatedAt:    m.CreatedAt,
+	}
+}

@@ -9,6 +9,9 @@ import (
 )
 
 func TestRunGeneratesBalanceDocument(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping heavy balance document generation in -short mode")
+	}
 	dir := t.TempDir()
 	outPath := filepath.Join(dir, "nested", "BALANCE.md")
 

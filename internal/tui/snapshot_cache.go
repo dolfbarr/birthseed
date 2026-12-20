@@ -5,7 +5,7 @@ import (
 	"sync"
 
 	"birthseed/internal/kernel"
-	"birthseed/internal/storage"
+	"birthseed/internal/sim"
 )
 
 const defaultSnapshotCacheMaxBytes = 16 * 1024 * 1024 // 16 MiB compressed LRU cap
@@ -113,7 +113,7 @@ func (c *snapshotCache) NearestRawAtOrBefore(timelineID string, maxTick kernel.T
 	if !ok {
 		return 0, nil, false
 	}
-	raw, err := storage.DecompressGzip(gz)
+	raw, err := sim.DecompressSnapshot(gz)
 	if err != nil {
 		return 0, nil, false
 	}

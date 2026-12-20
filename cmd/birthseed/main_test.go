@@ -28,6 +28,30 @@ func TestRunVersionFlag(t *testing.T) {
 	}
 }
 
+func TestFormatVersionBannerWithBuildMetadata(t *testing.T) {
+	origCommit, origDate := buildCommit, buildDate
+	t.Cleanup(func() {
+		buildCommit, buildDate = origCommit, origDate
+	})
+
+	buildCommit, buildDate = "dev", "unknown"
+	if got, want := formatVersionBanner(), "birthseed "+sim.SimVersion; got != want {
+		t.Fatalf("default banner = %q, want %q", got, want)
+	}
+
+	buildCommit, buildDate = "abc1234", "2026-12-20T00:00:00Z"
+	want := "birthseed " + sim.SimVersion + " (abc1234 2026-12-20T00:00:00Z)"
+	if got := formatVersionBanner(); got != want {
+		t.Fatalf("injected banner = %q, want %q", got, want)
+	}
+
+	buildCommit, buildDate = "abc1234", ""
+	wantCommitOnly := "birthseed " + sim.SimVersion + " (abc1234)"
+	if got := formatVersionBanner(); got != wantCommitOnly {
+		t.Fatalf("commit-only banner = %q, want %q", got, wantCommitOnly)
+	}
+}
+
 func TestRunLicensesAndNoticesFlags(t *testing.T) {
 	t.Parallel()
 

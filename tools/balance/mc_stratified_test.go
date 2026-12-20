@@ -49,6 +49,9 @@ func TestStratifiedNonCore6BucketCoverage(t *testing.T) {
 }
 
 func TestStratifiedMonteCarloSmokeAndMarkdown(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping stratified Monte Carlo smoke in -short mode")
+	}
 	t.Parallel()
 
 	sum := RunStratifiedMonteCarlo(MonteCarloConfig{Seeds: 2, Workers: 2})

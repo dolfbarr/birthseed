@@ -20,16 +20,27 @@ import (
 	"birthseed/internal/config"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
-	"birthseed/internal/storage"
 	"birthseed/internal/tui"
 )
 
 type tuiLauncher func(m *tui.Model) error
 
 var (
+	buildCommit                    = "dev"
+	buildDate                      = "unknown"
 	defaultTUILauncher tuiLauncher = runBubbleTea
-	isInteractiveTTY               = defaultIsInteractiveTTY
+	isInteractiveTTY   func() bool = defaultIsInteractiveTTY
 )
+
+func formatVersionBanner() string {
+	if buildCommit == "" || buildCommit == "dev" {
+		return fmt.Sprintf("birthseed %s", sim.SimVersion)
+	}
+	if buildDate == "" || buildDate == "unknown" {
+		return fmt.Sprintf("birthseed %s (%s)", sim.SimVersion, buildCommit)
+	}
+	return fmt.Sprintf("birthseed %s (%s %s)", sim.SimVersion, buildCommit, buildDate)
+}
 
 func defaultIsInteractiveTTY() bool {
 	inInfo, err1 := os.Stdin.Stat()
@@ -75,7 +86,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		explicit[f.Name] = true
 	})
 	if *showVersion {
-		_, _ = fmt.Fprintf(out, "birthseed %s\n", sim.SimVersion)
+		_, _ = fmt.Fprintln(out, formatVersionBanner())
 		return 0
 	}
 	if *showLicenses || *showNotices {
@@ -295,7 +306,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		}
 	}
 
-	var timelineStore *storage.TimelineStore
+	var timelineStore *sim.TimelineArchive
 	resolvedDataDir := strings.TrimSpace(*dataDirFlag)
 	useDefaultDataDir := false
 	switch strings.ToLower(resolvedDataDir) {
@@ -319,7 +330,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 				configWarning = fmt.Sprintf("Legacy timeline migration skipped (%v)", mErr)
 			}
 		}
-		st, sErr := storage.OpenTimelineStore(context.Background(), resolvedDataDir)
+		st, sErr := sim.OpenTimelineArchive(context.Background(), resolvedDataDir)
 		if sErr != nil {
 			if explicit["data-dir"] {
 				_, _ = fmt.Fprintf(out, "data-dir open error: %v\n", sErr)

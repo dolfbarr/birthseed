@@ -14,7 +14,6 @@ import (
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
-	"birthseed/internal/storage"
 	"birthseed/internal/tui/kit"
 )
 
@@ -104,7 +103,7 @@ func (m *Model) buildTimelineDiffInputs() []sim.TimelineBranchInput {
 	for _, tl := range m.Timelines {
 		var headRaw []byte
 		if len(tl.SnapshotGZ) > 0 && (tl.ID == m.DiffBranchA || tl.ID == m.DiffBranchB) {
-			headRaw, _ = storage.DecompressGzip(tl.SnapshotGZ)
+			headRaw, _ = sim.DecompressSnapshot(tl.SnapshotGZ)
 		}
 		var hist map[kernel.Tick][]byte
 		if !m.DiffLatestHeads && commonTick >= 0 && m.snapCache != nil &&
@@ -169,7 +168,7 @@ func (m *Model) resolveTimelineDiff() (sim.TimelineDiffDTO, error) {
 		err  error
 	)
 	if needStoredFallback && m.TimelineStore != nil {
-		diff, err = m.Engine.DiffStoredTimelines(context.Background(), m.TimelineStore, m.Lang, m.DiffBranchA, m.DiffBranchB, m.DiffLatestHeads)
+		diff, err = m.Engine.DiffStoredTimelineArchives(context.Background(), m.TimelineStore, m.Lang, m.DiffBranchA, m.DiffBranchB, m.DiffLatestHeads)
 	} else {
 		diff, err = m.Engine.DiffTimelineInputs(m.Lang, inputs, m.DiffBranchA, m.DiffBranchB, m.DiffLatestHeads)
 	}

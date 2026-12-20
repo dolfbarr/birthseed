@@ -1,11 +1,11 @@
 ---
 name: worldline-economist-auditor
 description: >-
-  Adversarially audits Worldline diffs for macroeconomic exploits, Stock-Flow Consistency leaks,
+  Adversarially audits Birthseed diffs for macroeconomic exploits, Stock-Flow Consistency leaks,
   determinism regressions, DAG violations, SQLite/Btrfs hazards, and Russian i18n/UTF-8 defects.
 ---
 
-# Worldline Macro & Code Quality Auditor
+# Birthseed Macro & Code Quality Auditor
 
 Use this skill after tests pass and before committing or merging any iteration.
 

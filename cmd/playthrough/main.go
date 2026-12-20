@@ -12,8 +12,6 @@ import (
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
-	"birthseed/internal/storage"
-	"birthseed/internal/systems/macro"
 )
 
 // ScenarioReport captures invariant pass/fail status and pacing telemetry for one automated playthrough.
@@ -306,7 +304,7 @@ func runBerlinNYCRemoteMortgage() ScenarioReport {
 	// Simulate 6 years with an inflation/rate shock at year 2.
 	for tick := 0; tick < 72; tick++ {
 		if tick == 24 {
-			eng.State.Entities.Get(deuID).BaseStats[macro.StatInflation] = 0.11
+			eng.State.Entities.Get(deuID).BaseStats[kernel.StatID("modern:stat:inflation")] = 0.11
 			rep.Notes = append(rep.Notes, "Injected 11% EUR inflation shock at Year 2 to stress Taylor-rule policy & Auto-FX.")
 		}
 		if err := stepAndResolve(eng, &rep); err != nil {
@@ -354,8 +352,8 @@ func runIstanbulRedenomination() ScenarioReport {
 
 	// Push TRY FX near 10,000 trigger to force atomic 1,000:1 redenomination mid-playthrough.
 	eng.State.Ledger.FXRates["try"] = 9_920.0
-	eng.State.Entities.Get(turID).BaseStats[macro.StatInflation] = 0.43
-	eng.State.Entities.Get(turID).BaseStats[macro.StatStability] = 22
+	eng.State.Entities.Get(turID).BaseStats[kernel.StatID("modern:stat:inflation")] = 0.43
+	eng.State.Entities.Get(turID).BaseStats[kernel.StatID("modern:stat:stability")] = 22
 
 	for tick := 0; tick < 60; tick++ {
 		if err := stepAndResolve(eng, &rep); err != nil {
@@ -384,7 +382,7 @@ func runForkAndDivergence() ScenarioReport {
 	}
 	defer func() { _ = os.RemoveAll(tmpDir) }()
 
-	store, err := storage.OpenTimelineStore(context.Background(), tmpDir)
+	store, err := sim.OpenTimelineArchive(context.Background(), tmpDir)
 	if err != nil {
 		rep.Passed = false
 		rep.FailureReason = err.Error()
@@ -410,7 +408,7 @@ func runForkAndDivergence() ScenarioReport {
 
 	rootSnap, _ := engA.EncodeSnapshot()
 	ctx := context.Background()
-	if err := store.CreateTimeline(ctx, storage.TimelineMeta{
+	if err := store.CreateTimeline(ctx, sim.TimelineMeta{
 		ID:          "main",
 		Name:        "Main Timeline",
 		Seed:        engA.State.Seed,
@@ -429,10 +427,10 @@ func runForkAndDivergence() ScenarioReport {
 			rep.FailureReason = err.Error()
 			return rep
 		}
-		if err := store.RecordTurn(ctx, "main", storage.TurnBatch{
+		if err := store.RecordTurn(ctx, "main", sim.TurnBatch{
 			HeadTick:     engA.State.Clock.Tick,
 			HeadChronSeq: engA.State.ChronSeqCounter,
-			Telemetry: []storage.TelemetryPoint{{
+			Telemetry: []sim.TelemetryPoint{{
 				Tick:     engA.State.Clock.Tick,
 				EntityID: engA.State.ActiveActorID,
 				Metric:   "net_worth_usd",

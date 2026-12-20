@@ -1,11 +1,11 @@
 ---
 name: worldline-kernel-dev
 description: >-
-  Implements Worldline Go kernel, simulation systems, storage, and commands while enforcing
+  Implements Birthseed Go kernel, simulation systems, storage, and commands while enforcing
   strict determinism, acyclic package DAG boundaries, 128-bit ledger math, and two-phase Plan/Execute parity.
 ---
 
-# Worldline Kernel & Systems Implementer
+# Birthseed Kernel & Systems Implementer
 
 Use this skill whenever writing or modifying Go code under `internal/kernel`, `internal/domain`, `internal/systems`, `internal/storage`, `internal/statsdb`, `internal/i18n`, `packs`, or `internal/sim`.
 
