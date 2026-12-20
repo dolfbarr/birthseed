@@ -8,12 +8,13 @@ import (
 	"birthseed/internal/kernel"
 )
 
-// CanonicalCareerTracks returns the 23 canonical modern-2026 career tracks in deterministic display order.
+// CanonicalCareerTracks returns the 24 canonical modern-2026 career tracks in deterministic display order.
 func CanonicalCareerTracks() []string {
 	return []string{
 		"tech",
 		"finance",
 		"medicine",
+		"allied_health",
 		"law",
 		"science",
 		"energy",
@@ -50,9 +51,11 @@ func AdjacentTracks(trackID string) []string {
 	case "law":
 		return []string{"finance", "policy", "public_safety", "real_estate"}
 	case "medicine":
-		return []string{"public_safety", "science"}
+		return []string{"allied_health", "public_safety", "science"}
+	case "allied_health":
+		return []string{"medicine", "public_safety", "science"}
 	case "science":
-		return []string{"agritech", "education", "medicine", "tech"}
+		return []string{"agritech", "allied_health", "education", "medicine", "tech"}
 	case "defense":
 		return []string{"energy", "military", "policy", "public_safety", "tech", "transport"}
 	case "real_estate":
@@ -72,7 +75,7 @@ func AdjacentTracks(trackID string) []string {
 	case "media":
 		return []string{"consumer", "creative", "hospitality", "policy"}
 	case "public_safety":
-		return []string{"defense", "law", "medicine", "military", "policy"}
+		return []string{"allied_health", "defense", "law", "medicine", "military", "policy"}
 	case "military":
 		return []string{"defense", "policy", "public_safety", "transport"}
 	case "agritech":
@@ -140,14 +143,37 @@ func CareerCredentialBonus(cdef CareerDef, activeTags []string) float64 {
 }
 
 // ActiveCredTags returns all active credential tags for actor in workISO3,
-// filtering out jurisdiction-scoped licenses issued in another country.
+// filtering out jurisdiction-scoped licenses issued in another country as well as
+// revoked or currently suspended credentials.
 func ActiveCredTags(ws *kernel.WorldState, comps *kernel.ComponentRegistry, catalog kernel.WorldCatalog, actor *kernel.Entity, workISO3 string) []string {
 	if actor == nil {
 		return nil
 	}
+	var pc PersonComponent
+	var hasPC bool
+	var nowTick kernel.Tick
+	if ws != nil {
+		nowTick = ws.Clock.Tick
+	}
+	if comps != nil {
+		pc, hasPC, _ = kernel.GetComponent[PersonComponent](actor, comps, CompPerson)
+	}
+	isBlockedTag := func(tag string) bool {
+		if !hasPC {
+			return false
+		}
+		if pc.RevokedCredTags != nil && pc.RevokedCredTags[tag] {
+			return true
+		}
+		if pc.SuspendedCredUntil != nil && pc.SuspendedCredUntil[tag] > nowTick {
+			return true
+		}
+		return false
+	}
+
 	tags := make([]string, 0, len(actor.Tags))
 	for t, on := range actor.Tags {
-		if on {
+		if on && !isBlockedTag(t) {
 			tags = append(tags, t)
 		}
 	}
@@ -172,6 +198,9 @@ func ActiveCredTags(ws *kernel.WorldState, comps *kernel.ComponentRegistry, cata
 			continue
 		}
 		for _, t := range def.GrantedTags {
+			if isBlockedTag(t) {
+				continue
+			}
 			if !slices.Contains(tags, t) {
 				tags = append(tags, t)
 			}
@@ -1305,14 +1334,14 @@ func ComputeSideHustleMonthlyGross(spec SideHustleSpec, scaledMedianWage kernel.
 
 // IsEquityEligibleRole reports whether a salaried career definition qualifies for RSU grants.
 func IsEquityEligibleRole(cdef CareerDef) bool {
-	if cdef.Rung < 3 || IsSpecialHobbyCareer(cdef.ID) {
+	if cdef.Rung < 3 || IsSpecialHobbyCareer(cdef.ID) || IsJudicialRole(cdef.ID) {
 		return false
 	}
 	track := careerTrackOf(cdef)
 	switch track {
 	case "policy", "education", "public_safety", "military":
 		return false
-	case "medicine":
+	case "medicine", "allied_health":
 		return cdef.Rung >= 5
 	default:
 		return true

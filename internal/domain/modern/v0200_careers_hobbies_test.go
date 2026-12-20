@@ -11,12 +11,12 @@ import (
 func TestV0200PreferredSpecsAndNewTrackHelpers(t *testing.T) {
 	t.Parallel()
 
-	// 1. CanonicalCareerTracks & symmetric adjacency across 23 tracks.
+	// 1. CanonicalCareerTracks & symmetric adjacency across 24 tracks.
 	tracks := modern.CanonicalCareerTracks()
-	if len(tracks) != 23 {
-		t.Fatalf("expected 23 canonical career tracks, got %d", len(tracks))
+	if len(tracks) != 24 {
+		t.Fatalf("expected 24 canonical career tracks, got %d", len(tracks))
 	}
-	for _, want := range []string{"hospitality", "trades", "media", "public_safety", "military", "agritech", "esports"} {
+	for _, want := range []string{"allied_health", "hospitality", "trades", "media", "public_safety", "military", "agritech", "esports"} {
 		if !slices.Contains(tracks, want) {
 			t.Fatalf("missing track %q in CanonicalCareerTracks()", want)
 		}

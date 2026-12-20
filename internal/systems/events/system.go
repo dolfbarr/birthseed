@@ -53,6 +53,7 @@ type storyletEvalCtx struct {
 	isEmployed               bool
 	careerRung               int
 	careerDefID              string
+	trackID                  string
 	isBusinessOwner          bool
 	isStudent                bool
 	enrolledSchool           bool
@@ -331,12 +332,14 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 	careerRung := 0
 	careerDefID := ""
 	sectorID := ""
+	trackID := ""
 	var carPtr *modern.CareerComponent
 	if car, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); ok && car.EmployerID != 0 {
 		hasCareer = true
 		careerRung = car.Rung
 		careerDefID = car.CareerDefID
 		sectorID = car.SectorID
+		trackID = car.TrackID
 		carPtr = &car
 	}
 	if sectorID == "" {
@@ -463,6 +466,7 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		isEmployed:               hasCareer || isBizOwner,
 		careerRung:               careerRung,
 		careerDefID:              careerDefID,
+		trackID:                  trackID,
 		isBusinessOwner:          isBizOwner,
 		enrolledSchool:           enrolledSchool,
 		enrolledDegree:           enrolledDegree,
@@ -720,6 +724,9 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 		return false
 	}
 	if len(st.RequireSectorIDs) > 0 && !slices.Contains(st.RequireSectorIDs, c.sectorID) {
+		return false
+	}
+	if len(st.RequireTrackIDs) > 0 && !slices.Contains(st.RequireTrackIDs, c.trackID) {
 		return false
 	}
 	if st.TargetRole != "" && c.careerDefID != st.TargetRole {

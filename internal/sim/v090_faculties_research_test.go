@@ -47,12 +47,23 @@ func TestV090All18FacultiesAnd54SpecializationsEnrollment(t *testing.T) {
 		}
 	}
 
-	// Verify Preview succeeds cleanly for every one of the 18 faculties and their specializations.
+	// Verify Preview succeeds cleanly for every one of the 19 faculties and their specializations.
+	// Grant a STEM Bachelor's temporarily for post-BA-only faculties (medicine_clinical in USA), then restore.
 	cat := eng.QueryEducationCatalog("en")
+	actorV90 := eng.State.Entities.Get(eng.State.ActiveActorID)
 	for _, fac := range cat.Faculties {
 		tier := modern.DegreeBachelors
+		grantedTemp := false
 		if !containsStr(fac.AllowedTiers, tier) {
-			tier = fac.AllowedTiers[0]
+			tier = modern.DegreeProfessional
+			if !containsStr(fac.AllowedTiers, tier) {
+				tier = fac.AllowedTiers[0]
+			}
+			pcTmp, _, _ := kernel.GetComponent[modern.PersonComponent](actorV90, eng.Components, modern.CompPerson)
+			pcTmp.EarnedDegrees = []modern.EarnedDegree{{Tier: modern.DegreeBachelors, MajorID: "natural_sciences", CountryISO3: "USA"}}
+			pcTmp.Degrees = []string{modern.DegreeBachelors}
+			_ = kernel.SetComponent(actorV90, eng.Components, modern.CompPerson, pcTmp)
+			grantedTemp = true
 		}
 		for _, sp := range fac.Specializations {
 			raw, _ := sim.MarshalPayload(sim.EnrollEducationPayload{
@@ -65,6 +76,12 @@ func TestV090All18FacultiesAnd54SpecializationsEnrollment(t *testing.T) {
 			if !prev.Valid {
 				t.Fatalf("expected valid enrollment preview for faculty=%s spec=%s tier=%s, got err=%q", fac.ID, sp.ID, tier, prev.ErrorText)
 			}
+		}
+		if grantedTemp {
+			pcTmp, _, _ := kernel.GetComponent[modern.PersonComponent](actorV90, eng.Components, modern.CompPerson)
+			pcTmp.EarnedDegrees = nil
+			pcTmp.Degrees = nil
+			_ = kernel.SetComponent(actorV90, eng.Components, modern.CompPerson, pcTmp)
 		}
 	}
 

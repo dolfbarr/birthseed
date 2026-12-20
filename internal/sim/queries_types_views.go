@@ -93,6 +93,9 @@ type CharacterView struct {
 	JobSearchTargetTrackText   string
 	JobSearchTargetBranch      string
 	JobSearchFilterHint        string
+	RegulatedTrainingSummary   string
+	JudicialRestrictionNote    string
+	SuspendedCredentialsNote   string
 	CandidateTracks            []string
 	ActiveInterviewStage       string
 	ActiveInterviewRole        string

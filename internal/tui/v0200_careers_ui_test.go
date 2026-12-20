@@ -59,19 +59,19 @@ func TestV0200FacultiesJobSearchTracksActionsAndHobbiesUI(t *testing.T) {
 
 	viewports := []struct{ w, h int }{{120, 36}, {80, 24}}
 
-	// 1. EducationModal scrolled to 19th faculty (hospitality_culinary) -> "19/19".
+	// 1. EducationModal scrolled to last Bachelor's faculty (18/18; medicine_clinical is Masters/Professional/PhD only).
 	m.OpenEducationModal()
 	m.EduStep = 1
-	m.EduFacultyCursor = 18
+	m.EduFacultyCursor = 17
 	for _, vp := range viewports {
 		m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
 		for _, lang := range []string{"en", "ru"} {
 			m.Lang = lang
 			frame := m.RenderFrame()
-			assertFrameGeometry(t, "v0200_edu_19_"+lang, frame, vp.w, vp.h)
+			assertFrameGeometry(t, "v0200_edu_18_"+lang, frame, vp.w, vp.h)
 			plain := ansi.Strip(frame)
-			if !strings.Contains(plain, "19/19") {
-				t.Fatalf("expected 19/19 counter in EducationModal (%s %dx%d):\n%s", lang, vp.w, vp.h, plain)
+			if !strings.Contains(plain, "18/18") {
+				t.Fatalf("expected 18/18 counter in EducationModal (%s %dx%d):\n%s", lang, vp.w, vp.h, plain)
 			}
 			wantFac := "Hospitality"
 			if lang == "ru" {

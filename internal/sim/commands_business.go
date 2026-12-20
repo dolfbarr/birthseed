@@ -69,6 +69,15 @@ type startBusinessPlan struct {
 	FinalOdds         float64
 }
 
+// isActiveSittingJudge reports whether actor currently holds an active judicial bench role.
+func isActiveSittingJudge(comps *kernel.ComponentRegistry, actor *kernel.Entity) bool {
+	if actor == nil || comps == nil {
+		return false
+	}
+	car, ok, _ := kernel.GetComponent[modern.CareerComponent](actor, comps, modern.CompCareer)
+	return ok && car.EmployerID != 0 && modern.IsJudicialRole(car.CareerDefID)
+}
+
 type startBusinessHandler struct{ eng *Engine }
 
 func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
@@ -79,6 +88,14 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if isActiveSittingJudge(h.eng.Components, actor) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Judicial Separation of Powers",
+			PrereqTextRU: "Ограничение статуса судьи",
+			Detail:       "sitting judges cannot start or operate commercial businesses",
+		}
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{
@@ -1310,6 +1327,14 @@ func (h *incorporateSideHustleHandler) Plan(state *kernel.WorldState, payload js
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if isActiveSittingJudge(h.eng.Components, actor) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Judicial Separation of Powers",
+			PrereqTextRU: "Ограничение статуса судьи",
+			Detail:       "sitting judges cannot incorporate commercial businesses",
+		}
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot incorporate side hustle while incarcerated"}

@@ -1673,6 +1673,10 @@ strings:
     text: "Партнёр"
   modern.grade.chief:
     text: "Топ-менеджмент"
+  modern.grade.clerk:
+    text: "Стажёр"
+  modern.grade.judge:
+    text: "Судья"
   # Новые должности v0.8.0
   modern.career.senior_software_engineer:
     text: "Старший инженер-программист"
@@ -1699,7 +1703,7 @@ strings:
   modern.career.attending_physician:
     text: "Врач-специалист"
   modern.career.senior_surgeon:
-    text: "Ведущий врач-хирург / Консультант"
+    text: "Ведущий врач-хирург"
   modern.career.chief_clinical_specialist:
     text: "Главный профильный специалист"
   modern.career.medical_dept_head:
@@ -1933,7 +1937,9 @@ strings:
   modern.career_track.finance:
     text: "Финансы"
   modern.career_track.medicine:
-    text: "Медицина"
+    text: "Медицина и хирургия"
+  modern.career_track.allied_health:
+    text: "Смежная медицина"
   modern.career_track.law:
     text: "Право"
   modern.career_track.science:
@@ -7650,3 +7656,201 @@ strings:
     text: "Настройка авто-инвестиций"
   ui.liquidation.title:
     text: "Продажа активов портфеля"
+  # v1.1.0 Регулируемые профессии (Медицина, хирургия и право)
+  modern.career.surgical_resident:
+    text: "Ординатор-хирург"
+  modern.career.emergency_physician:
+    text: "Врач скорой и неотложной помощи"
+  modern.career.attending_surgeon:
+    text: "Врач-хирург"
+  modern.career.senior_consultant_physician:
+    text: "Ведущий врач-консультант"
+  modern.career.chief_of_surgery:
+    text: "Заведующий хирургией"
+  modern.career.general_dentist:
+    text: "Врач-стоматолог"
+  modern.career.legal_trainee_clerk:
+    text: "Юрист-стажёр"
+  modern.career.judicial_clerk:
+    text: "Помощник судьи"
+  modern.career.in_house_counsel:
+    text: "Корпоративный юрисконсульт"
+  modern.career.public_defender:
+    text: "Государственный защитник"
+  modern.career.assistant_prosecutor:
+    text: "Помощник прокурора"
+  modern.career.public_notary:
+    text: "Нотариус"
+  modern.career.senior_corporate_counsel:
+    text: "Старший корпоративный юрист"
+  modern.career.senior_prosecutor:
+    text: "Старший прокурор"
+  modern.career.trial_judge:
+    text: "Судья первой инстанции"
+  modern.career.general_counsel_clo:
+    text: "Директор по правовым вопросам"
+  modern.career.attorney_general:
+    text: "Генеральный прокурор"
+  modern.career.appellate_judge:
+    text: "Апелляционный судья"
+  modern.career.supreme_court_justice:
+    text: "Судья Верховного суда"
+  modern.item.judicial_exam_license:
+    text: "Квалификационный экзамен на должность судьи"
+  modern.item.notary_license:
+    text: "Лицензия нотариуса"
+  modern.chronicle.residency_completed:
+    text: "Завершена ординатура по направлению {{Track}}."
+  modern.chronicle.legal_clerkship_completed:
+    text: "Завершена юридическая стажировка ({{Months}} мес.)."
+  modern.chronicle.credential_suspended:
+    text: "Профессиональная лицензия {{Tag}} приостановлена на {{Months}} мес."
+  modern.chronicle.credential_revoked:
+    text: "Профессиональная лицензия {{Tag}} бессрочно аннулирована комиссией."
+  modern.chronicle.equity_partner_buyin:
+    text: "Внесён партнёрский капитал в юридическую фирму ({{Amount}})."
+  # v1.1.0 События регулируемых профессий
+  modern.story.med_residency_night_shift_crisis.title:
+    text: "Кризис на суточном дежурстве ординатуры"
+  modern.story.med_residency_night_shift_crisis.body:
+    text: "На тридцатом часу дежурства в приёмное отделение одновременно поступают несколько тяжёлых пациентов при нехватке врачей."
+  modern.story.med_residency_night_shift_crisis.choice_push:
+    text: "Отработать смену до утра самостоятельно"
+  modern.story.med_residency_night_shift_crisis.choice_attending:
+    text: "Немедленно вызвать дежурного старшего врача"
+  modern.story.med_residency_night_shift_crisis.choice_relief:
+    text: "Запросить обязательную смену по регламенту усталости"
+  modern.story.med_or_complication_dilemma.title:
+    text: "Разбор осложнения после вмешательства"
+  modern.story.med_or_complication_dilemma.body:
+    text: "Во время сложной процедуры возникло непредвиденное осложнение, требующее отчёта на клинической комиссии."
+  modern.story.med_or_complication_dilemma.choice_disclose:
+    text: "Представить полные и честные данные комиссии"
+  modern.story.med_or_complication_dilemma.choice_consult:
+    text: "Стабилизировать пациента и оформить консилиум"
+  modern.story.med_or_complication_dilemma.choice_conceal:
+    text: "Скрыть неблагоприятную запись в медицинской карте"
+  modern.story.med_experimental_trial_protocol.title:
+    text: "Приглашение в клиническое исследование"
+  modern.story.med_experimental_trial_protocol.body:
+    text: "Университетская клиника предлагает вам возглавить многоцентровой протокол терапии под строгим надзором."
+  modern.story.med_experimental_trial_protocol.choice_protocol:
+    text: "Подготовить рецензируемый научный протокол"
+  modern.story.med_experimental_trial_protocol.choice_fund:
+    text: "Софинансировать расширенную группу диагностики"
+  modern.story.med_experimental_trial_protocol.choice_decline:
+    text: "Отказаться ради сохранения баланса нагрузки"
+  modern.story.med_pharma_kickback_offer.title:
+    text: "Предложение от фармацевтической компании"
+  modern.story.med_pharma_kickback_offer.body:
+    text: "Представитель поставщика намекает на щедрое вознаграждение за переход отделения на их патентованный препарат."
+  modern.story.med_pharma_kickback_offer.choice_report:
+    text: "Отказать и направить уведомление в комиссию по этике"
+  modern.story.med_pharma_kickback_offer.choice_lecture:
+    text: "Согласиться только на открытую образовательную лекцию"
+  modern.story.med_pharma_kickback_offer.choice_kickback:
+    text: "Принять скрытое вознаграждение за назначения"
+  modern.story.med_organ_triage_committee.title:
+    text: "Голосование комиссии по трансплантации"
+  modern.story.med_organ_triage_committee.body:
+    text: "Как сертифицированный ведущий специалист вы отдаёте решающий голос при распределении срочного донорского органа."
+  modern.story.med_organ_triage_committee.choice_score:
+    text: "Поддержать строгий клинический приоритет"
+  modern.story.med_organ_triage_committee.choice_salvage:
+    text: "Лично провести сложную спасательную операцию"
+  modern.story.med_organ_triage_committee.choice_recuse:
+    text: "Передать решение независимой расширенной коллегии"
+  modern.story.med_board_ethics_audit.title:
+    text: "Проверка медицинской лицензионной комиссии"
+  modern.story.med_board_ethics_audit.body:
+    text: "Региональный регулятор начал плановую проверку карт строгой отчётности и счетов клиники."
+  modern.story.med_board_ethics_audit.choice_cooperate:
+    text: "Открыть всю документацию для полной проверки"
+  modern.story.med_board_ethics_audit.choice_counsel:
+    text: "Привлечь профильного медицинского юриста"
+  modern.story.med_board_ethics_audit.choice_stonewall:
+    text: "Затянуть проверку и оспорить полномочия комиссии"
+  modern.story.med_rural_clinic_outreach.title:
+    text: "Выездная приёмная в отдалённом районе"
+  modern.story.med_rural_clinic_outreach.body:
+    text: "Вы проводите выходные в мобильной амбулатории, принимая пациентов в районе с дефицитом врачей."
+  modern.story.med_rural_clinic_outreach.choice_volunteer:
+    text: "Провести приём и поддержать молодых врачей"
+  modern.story.med_surgical_grand_rounds.title:
+    text: "Доклад на общебольничном разборе"
+  modern.story.med_surgical_grand_rounds.body:
+    text: "Коллеги из клиник региона собрались на ваш разбор методов снижения послеоперационных осложнений."
+  modern.story.med_surgical_grand_rounds.choice_present:
+    text: "Представить клиническую статистику и обучить ординаторов"
+  modern.story.law_clerkship_brief_deadline.title:
+    text: "Срочная подача апелляционной жалобы"
+  modern.story.law_clerkship_brief_deadline.body:
+    text: "Определение суда сократило срок подачи процессуальных возражений до одних суток в разгар вашей стажировки."
+  modern.story.law_clerkship_brief_deadline.choice_overnight:
+    text: "Подготовить полный меморандум за ночь"
+  modern.story.law_clerkship_brief_deadline.choice_review:
+    text: "Согласовать ключевые тезисы со старшим партнёром"
+  modern.story.law_clerkship_brief_deadline.choice_extension:
+    text: "Подать ходатайство о продлении процессуального срока"
+  modern.story.law_client_conflict_of_interest.title:
+    text: "Выявлен конфликт интересов клиентов"
+  modern.story.law_client_conflict_of_interest.body:
+    text: "Проверка показала, что крупный новый корпоративный клиент косвенно выступает оппонентом вашего давнего доверителя."
+  modern.story.law_client_conflict_of_interest.choice_recuse:
+    text: "Отказаться от поручения и соблюсти этический барьер"
+  modern.story.law_client_conflict_of_interest.choice_waiver:
+    text: "Получить письменное согласие обеих сторон"
+  modern.story.law_client_conflict_of_interest.choice_bill_both:
+    text: "Негласно вести оба дела и выставлять счета"
+  modern.story.law_pro_bono_landmark_appeal.title:
+    text: "Общественно значимая апелляция без гонорара"
+  modern.story.law_pro_bono_landmark_appeal.body:
+    text: "Центр правовой помощи просит вас выступить главным представителем в прецедентном апелляционном деле."
+  modern.story.law_pro_bono_landmark_appeal.choice_argue:
+    text: "Лично защитить позицию в суде без гонорара"
+  modern.story.law_pro_bono_landmark_appeal.choice_cocounsel:
+    text: "Поддержать команду в качестве содокладчика"
+  modern.story.law_pro_bono_landmark_appeal.choice_billables:
+    text: "Отказаться в пользу коммерческих клиентов"
+  modern.story.law_escrow_trust_audit_crisis.title:
+    text: "Расхождение по клиентскому депозитному счёту"
+  modern.story.law_escrow_trust_audit_crisis.body:
+    text: "Сверка выявила нехватку клиентских средств на трастовом счёте накануне проверки адвокатской палаты."
+  modern.story.law_escrow_trust_audit_crisis.choice_report:
+    text: "Немедленно сообщить в палату и возместить сумму"
+  modern.story.law_escrow_trust_audit_crisis.choice_audit:
+    text: "Заказать независимый финансовый аудит"
+  modern.story.law_escrow_trust_audit_crisis.choice_commingle:
+    text: "Перекрыть недостачу средствами другого доверителя"
+  modern.story.law_judicial_bribe_approach.title:
+    text: "Попытка внепроцессуального давления на судью"
+  modern.story.law_judicial_bribe_approach.body:
+    text: "Посредник крупной стороны по делу тайно предлагает скрытое вознаграждение за нужное решение."
+  modern.story.law_judicial_bribe_approach.choice_refer:
+    text: "Передать материалы в квалификационную коллегию судей"
+  modern.story.law_judicial_bribe_approach.choice_recuse:
+    text: "Заявить немедленный самоотвод по делу"
+  modern.story.law_judicial_bribe_approach.choice_accept:
+    text: "Принять негласное вознаграждение"
+  modern.story.law_constitutional_dissent_opinion.title:
+    text: "Обсуждение прецедентного судебного акта"
+  modern.story.law_constitutional_dissent_opinion.body:
+    text: "Мнения судей коллегии разделились по толкованию нормы закона, которая определит практику на годы вперёд."
+  modern.story.law_constitutional_dissent_opinion.choice_dissent:
+    text: "Опубликовать аргументированное особое мнение"
+  modern.story.law_constitutional_dissent_opinion.choice_consensus:
+    text: "Выработать взвешенное единогласное решение"
+  modern.story.law_constitutional_dissent_opinion.choice_concur:
+    text: "Присоединиться к мнению большинства"
+  modern.story.law_prosecutorial_plea_review.title:
+    text: "Проверка раскрытия доказательств"
+  modern.story.law_prosecutorial_plea_review.body:
+    text: "Дополнительные материалы уточняют достоверность свидетельских показаний перед судебным заседанием."
+  modern.story.law_prosecutorial_plea_review.choice_verify:
+    text: "Обеспечить полное и своевременное раскрытие материалов"
+  modern.story.law_bar_symposium_keynote.title:
+    text: "Выступление на национальном юридическом форуме"
+  modern.story.law_bar_symposium_keynote.body:
+    text: "Вас пригласили выступить с основным докладом на ежегодной конференции по реформе права."
+  modern.story.law_bar_symposium_keynote.choice_keynote:
+    text: "Выступить с докладом и опубликовать статью"

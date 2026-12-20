@@ -976,6 +976,46 @@ items:
         op: "add"
         value: 5
 
+  - id: "judicial_exam_license"
+    name_key: "modern.item.judicial_exam_license"
+    category: "credential"
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "domestic"
+    base_price: 165000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_degrees: ["professional"]
+    required_majors: ["law_jurisprudence"]
+    exam_base_odds: 0.56
+    jurisdiction_scoped: true
+    granted_tags: ["judicial_qualified"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 8
+
+  - id: "notary_license"
+    name_key: "modern.item.notary_license"
+    category: "credential"
+    surface: "credential"
+    pricing_model: "exam_fee"
+    exam_fee_scope: "domestic"
+    base_price: 110000
+    upkeep_per_month: 0
+    depreciation_per_month: 0.0
+    liquidity: 0.0
+    required_degrees: ["professional"]
+    required_majors: ["law_jurisprudence"]
+    exam_base_odds: 0.64
+    jurisdiction_scoped: true
+    granted_tags: ["notary_licensed"]
+    granted_modifiers:
+      - stat: "core:stat:reputation"
+        op: "add"
+        value: 4
+
   - id: "pe_engineering_license"
     name_key: "modern.item.pe_engineering_license"
     category: "credential"

@@ -296,40 +296,7 @@ careers:
     remote_tier: "regional"
     layoff_risk: 0.03
 
-  # --- C. Medicine & Clinical Health (19 roles, Hard Gate + Medical & Allied-Health Licenses) ---
-  - id: "clinical_nurse"
-    sector_id: "healthcare"
-    track_id: "medicine"
-    branch: "core"
-    grade_key: "entry"
-    rung: 1
-    next_career_id: "senior_clinical_nurse"
-    required_degree: "vocational"
-    required_majors: ["medicine_clinical", "pharmacy_nursing"]
-    major_gate_mode: "hard"
-    name_key: "modern.career.clinical_nurse"
-    min_education: 32
-    wage_mult: 0.98
-    bandwidth_cost: 46
-    remote_tier: "onsite"
-    layoff_risk: 0.01
-  - id: "senior_clinical_nurse"
-    sector_id: "healthcare"
-    track_id: "medicine"
-    branch: "ic"
-    grade_key: "senior"
-    rung: 2
-    next_career_id: "nurse_practitioner"
-    required_degree: "bachelors"
-    required_majors: ["medicine_clinical", "pharmacy_nursing"]
-    preferred_specs: ["clinical_nursing"]
-    major_gate_mode: "hard"
-    name_key: "modern.career.senior_clinical_nurse"
-    min_education: 48
-    wage_mult: 1.38
-    bandwidth_cost: 46
-    remote_tier: "onsite"
-    layoff_risk: 0.01
+  # --- C1. Medicine & Surgery (11 roles, Hard Gate + Residency + Medical & Board Licenses) ---
   - id: "medical_resident"
     sector_id: "healthcare"
     track_id: "medicine"
@@ -339,10 +306,46 @@ careers:
     next_career_id: "attending_physician"
     required_degree: "professional"
     required_majors: ["medicine_clinical"]
+    preferred_specs: ["general_med", "neuro_cardio"]
     major_gate_mode: "hard"
     name_key: "modern.career.medical_resident"
     min_education: 58
     wage_mult: 1.18
+    bandwidth_cost: 54
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "surgical_resident"
+    sector_id: "healthcare"
+    track_id: "medicine"
+    branch: "core"
+    grade_key: "resident"
+    rung: 2
+    next_career_id: "attending_surgeon"
+    required_degree: "professional"
+    required_majors: ["medicine_clinical"]
+    preferred_specs: ["surgery"]
+    major_gate_mode: "hard"
+    name_key: "modern.career.surgical_resident"
+    min_education: 62
+    wage_mult: 1.24
+    bandwidth_cost: 58
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "emergency_physician"
+    sector_id: "healthcare"
+    track_id: "medicine"
+    branch: "ic"
+    grade_key: "middle"
+    rung: 3
+    next_career_id: "senior_consultant_physician"
+    required_degree: "professional"
+    required_majors: ["medicine_clinical"]
+    preferred_specs: ["general_med"]
+    major_gate_mode: "hard"
+    required_cred_tag: "licensed_md"
+    name_key: "modern.career.emergency_physician"
+    min_education: 66
+    wage_mult: 2.10
     bandwidth_cost: 54
     remote_tier: "onsite"
     layoff_risk: 0.01
@@ -352,15 +355,53 @@ careers:
     branch: "core"
     grade_key: "middle"
     rung: 3
-    next_ic_career_id: "senior_surgeon"
+    next_ic_career_id: "senior_consultant_physician"
     next_mgmt_career_id: "medical_dept_head"
     required_degree: "professional"
     required_majors: ["medicine_clinical"]
+    preferred_specs: ["general_med", "neuro_cardio"]
     major_gate_mode: "hard"
     required_cred_tag: "licensed_md"
     name_key: "modern.career.attending_physician"
     min_education: 66
-    wage_mult: 1.95
+    wage_mult: 1.98
+    bandwidth_cost: 50
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "attending_surgeon"
+    sector_id: "healthcare"
+    track_id: "medicine"
+    branch: "ic"
+    grade_key: "middle"
+    rung: 3
+    next_career_id: "senior_surgeon"
+    required_degree: "professional"
+    required_majors: ["medicine_clinical"]
+    preferred_specs: ["surgery"]
+    major_gate_mode: "hard"
+    required_cred_tag: "licensed_md"
+    require_surgical_residency: true
+    name_key: "modern.career.attending_surgeon"
+    min_education: 70
+    wage_mult: 2.35
+    bandwidth_cost: 56
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "senior_consultant_physician"
+    sector_id: "healthcare"
+    track_id: "medicine"
+    branch: "ic"
+    grade_key: "staff"
+    rung: 4
+    next_career_id: "chief_clinical_specialist"
+    required_degree: "professional"
+    required_majors: ["medicine_clinical"]
+    preferred_specs: ["general_med", "neuro_cardio"]
+    major_gate_mode: "hard"
+    required_cred_tag: "board_specialist"
+    name_key: "modern.career.senior_consultant_physician"
+    min_education: 74
+    wage_mult: 2.52
     bandwidth_cost: 50
     remote_tier: "onsite"
     layoff_risk: 0.01
@@ -370,15 +411,17 @@ careers:
     branch: "ic"
     grade_key: "staff"
     rung: 4
-    next_career_id: "chief_clinical_specialist"
+    next_career_id: "chief_of_surgery"
     required_degree: "professional"
     required_majors: ["medicine_clinical"]
+    preferred_specs: ["surgery"]
     major_gate_mode: "hard"
-    required_cred_tag: "licensed_md"
+    required_cred_tag: "board_specialist"
+    require_surgical_residency: true
     name_key: "modern.career.senior_surgeon"
-    min_education: 74
-    wage_mult: 2.45
-    bandwidth_cost: 52
+    min_education: 78
+    wage_mult: 2.85
+    bandwidth_cost: 56
     remote_tier: "onsite"
     layoff_risk: 0.01
   - id: "chief_clinical_specialist"
@@ -389,12 +432,31 @@ careers:
     rung: 5
     required_degree: "professional"
     required_majors: ["medicine_clinical"]
+    preferred_specs: ["neuro_cardio", "general_med"]
     major_gate_mode: "hard"
-    required_cred_tag: "licensed_md"
+    required_cred_tag: "board_specialist"
     name_key: "modern.career.chief_clinical_specialist"
     min_education: 80
-    wage_mult: 2.80
+    wage_mult: 2.95
     bandwidth_cost: 52
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "chief_of_surgery"
+    sector_id: "healthcare"
+    track_id: "medicine"
+    branch: "ic"
+    grade_key: "chief"
+    rung: 5
+    required_degree: "professional"
+    required_majors: ["medicine_clinical"]
+    preferred_specs: ["surgery"]
+    major_gate_mode: "hard"
+    required_cred_tag: "board_specialist"
+    require_surgical_residency: true
+    name_key: "modern.career.chief_of_surgery"
+    min_education: 84
+    wage_mult: 3.30
+    bandwidth_cost: 56
     remote_tier: "onsite"
     layoff_risk: 0.01
   - id: "medical_dept_head"
@@ -409,8 +471,8 @@ careers:
     major_gate_mode: "hard"
     required_cred_tag: "licensed_md"
     name_key: "modern.career.medical_dept_head"
-    min_education: 70
-    wage_mult: 2.40
+    min_education: 72
+    wage_mult: 2.48
     bandwidth_cost: 54
     remote_tier: "onsite"
     layoff_risk: 0.01
@@ -426,13 +488,48 @@ careers:
     required_cred_tag: "licensed_md"
     name_key: "modern.career.chief_medical_officer"
     min_education: 78
-    wage_mult: 2.90
+    wage_mult: 3.05
     bandwidth_cost: 56
     remote_tier: "domestic"
     layoff_risk: 0.01
+
+  # --- C2. Allied Health, Nursing, Dentistry, Pharmacy & Vet (14 roles, split from physician ladder) ---
+  - id: "clinical_nurse"
+    sector_id: "healthcare"
+    track_id: "allied_health"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "senior_clinical_nurse"
+    required_degree: "vocational"
+    required_majors: ["pharmacy_nursing"]
+    major_gate_mode: "hard"
+    name_key: "modern.career.clinical_nurse"
+    min_education: 32
+    wage_mult: 0.98
+    bandwidth_cost: 46
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "senior_clinical_nurse"
+    sector_id: "healthcare"
+    track_id: "allied_health"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 2
+    next_career_id: "nurse_practitioner"
+    required_degree: "bachelors"
+    required_majors: ["pharmacy_nursing"]
+    preferred_specs: ["clinical_nursing"]
+    major_gate_mode: "hard"
+    name_key: "modern.career.senior_clinical_nurse"
+    min_education: 48
+    wage_mult: 1.38
+    bandwidth_cost: 46
+    remote_tier: "onsite"
+    layoff_risk: 0.01
   - id: "licensed_pharmacist"
     sector_id: "healthcare"
-    track_id: "medicine"
+    track_id: "allied_health"
     branch: "core"
     grade_key: "middle"
     rung: 3
@@ -448,9 +545,27 @@ careers:
     bandwidth_cost: 46
     remote_tier: "onsite"
     layoff_risk: 0.01
+  - id: "general_dentist"
+    sector_id: "healthcare"
+    track_id: "allied_health"
+    branch: "core"
+    grade_key: "middle"
+    rung: 3
+    next_career_id: "dental_surgeon"
+    required_degree: "professional"
+    required_majors: ["pharmacy_nursing"]
+    preferred_specs: ["dentistry"]
+    major_gate_mode: "hard"
+    required_cred_tag: "allied_health_licensed"
+    name_key: "modern.career.general_dentist"
+    min_education: 62
+    wage_mult: 1.92
+    bandwidth_cost: 48
+    remote_tier: "onsite"
+    layoff_risk: 0.01
   - id: "dental_surgeon"
     sector_id: "healthcare"
-    track_id: "medicine"
+    track_id: "allied_health"
     branch: "ic"
     grade_key: "senior"
     rung: 4
@@ -468,7 +583,7 @@ careers:
     layoff_risk: 0.01
   - id: "clinical_psychologist"
     sector_id: "healthcare"
-    track_id: "medicine"
+    track_id: "allied_health"
     branch: "ic"
     grade_key: "middle"
     rung: 3
@@ -486,7 +601,7 @@ careers:
     layoff_risk: 0.01
   - id: "veterinarian"
     sector_id: "healthcare"
-    track_id: "medicine"
+    track_id: "allied_health"
     branch: "core"
     grade_key: "middle"
     rung: 3
@@ -504,7 +619,7 @@ careers:
     layoff_risk: 0.01
   - id: "chief_veterinary_officer"
     sector_id: "healthcare"
-    track_id: "medicine"
+    track_id: "allied_health"
     branch: "management"
     grade_key: "director"
     rung: 4
@@ -520,7 +635,7 @@ careers:
     layoff_risk: 0.01
   - id: "nurse_practitioner"
     sector_id: "healthcare"
-    track_id: "medicine"
+    track_id: "allied_health"
     branch: "ic"
     grade_key: "middle"
     rung: 3
@@ -538,7 +653,7 @@ careers:
     layoff_risk: 0.01
   - id: "director_of_nursing"
     sector_id: "healthcare"
-    track_id: "medicine"
+    track_id: "allied_health"
     branch: "management"
     grade_key: "director"
     rung: 4
@@ -555,7 +670,7 @@ careers:
     layoff_risk: 0.01
   - id: "pharmacy_director"
     sector_id: "healthcare"
-    track_id: "medicine"
+    track_id: "allied_health"
     branch: "management"
     grade_key: "director"
     rung: 4
@@ -572,7 +687,7 @@ careers:
     layoff_risk: 0.01
   - id: "dental_practice_director"
     sector_id: "healthcare"
-    track_id: "medicine"
+    track_id: "allied_health"
     branch: "management"
     grade_key: "director"
     rung: 5
@@ -589,7 +704,7 @@ careers:
     layoff_risk: 0.01
   - id: "senior_clinical_psychologist"
     sector_id: "healthcare"
-    track_id: "medicine"
+    track_id: "allied_health"
     branch: "ic"
     grade_key: "senior"
     rung: 4
@@ -607,7 +722,7 @@ careers:
     layoff_risk: 0.01
   - id: "behavioral_health_director"
     sector_id: "healthcare"
-    track_id: "medicine"
+    track_id: "allied_health"
     branch: "management"
     grade_key: "director"
     rung: 5
@@ -623,14 +738,14 @@ careers:
     remote_tier: "domestic"
     layoff_risk: 0.01
 
-  # --- D. Law & Jurisprudence (8 roles, Hard Gate + Bar License) ---
+  # --- D. Law, Prosecution, Corporate & Judiciary (21 roles, 4 Authentic Branches + Bar/Judicial/Notary) ---
   - id: "paralegal_specialist"
     sector_id: "legal"
     track_id: "law"
     branch: "core"
     grade_key: "entry"
     rung: 1
-    next_career_id: "junior_legal_associate"
+    next_career_id: "legal_trainee_clerk"
     required_degree: "vocational"
     required_majors: ["law_jurisprudence", "arts_media_journalism", "public_policy_diplomacy", "humanities_languages"]
     preferred_specs: ["philosophy_ethics"]
@@ -647,7 +762,7 @@ careers:
     branch: "core"
     grade_key: "junior"
     rung: 2
-    next_career_id: "legal_associate"
+    next_career_id: "in_house_counsel"
     required_degree: "bachelors"
     required_majors: ["law_jurisprudence", "economics_finance", "public_policy_diplomacy"]
     preferred_specs: ["corporate_ma", "philosophy_ethics"]
@@ -674,6 +789,56 @@ careers:
     bandwidth_cost: 50
     remote_tier: "domestic"
     layoff_risk: 0.03
+  - id: "legal_trainee_clerk"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "core"
+    grade_key: "clerk"
+    rung: 2
+    next_career_id: "legal_associate"
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    major_gate_mode: "hard"
+    name_key: "modern.career.legal_trainee_clerk"
+    min_education: 54
+    wage_mult: 1.28
+    bandwidth_cost: 50
+    remote_tier: "onsite"
+    layoff_risk: 0.02
+  - id: "judicial_clerk"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "core"
+    grade_key: "clerk"
+    rung: 2
+    next_career_id: "trial_judge"
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    major_gate_mode: "hard"
+    require_clean_record: true
+    name_key: "modern.career.judicial_clerk"
+    min_education: 60
+    wage_mult: 1.25
+    bandwidth_cost: 48
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "in_house_counsel"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "ic"
+    grade_key: "middle"
+    rung: 3
+    next_career_id: "general_counsel_clo"
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    preferred_specs: ["corporate_ma", "intl_tax_law"]
+    major_gate_mode: "hard"
+    name_key: "modern.career.in_house_counsel"
+    min_education: 58
+    wage_mult: 1.68
+    bandwidth_cost: 48
+    remote_tier: "domestic"
+    layoff_risk: 0.02
   - id: "legal_associate"
     sector_id: "legal"
     track_id: "law"
@@ -692,6 +857,60 @@ careers:
     bandwidth_cost: 52
     remote_tier: "domestic"
     layoff_risk: 0.02
+  - id: "public_defender"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "ic"
+    grade_key: "middle"
+    rung: 3
+    next_career_id: "senior_litigation_counsel"
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    preferred_specs: ["litigation"]
+    major_gate_mode: "hard"
+    required_cred_tag: "bar_admitted"
+    name_key: "modern.career.public_defender"
+    min_education: 60
+    wage_mult: 1.52
+    bandwidth_cost: 52
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "assistant_prosecutor"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "ic"
+    grade_key: "middle"
+    rung: 3
+    next_career_id: "senior_prosecutor"
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    preferred_specs: ["litigation"]
+    major_gate_mode: "hard"
+    required_cred_tag: "bar_admitted"
+    require_clean_record: true
+    name_key: "modern.career.assistant_prosecutor"
+    min_education: 62
+    wage_mult: 1.64
+    bandwidth_cost: 52
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "public_notary"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "ic"
+    grade_key: "middle"
+    rung: 3
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    major_gate_mode: "hard"
+    required_cred_tag: "notary_licensed"
+    require_clean_record: true
+    name_key: "modern.career.public_notary"
+    min_education: 62
+    wage_mult: 1.88
+    bandwidth_cost: 44
+    remote_tier: "onsite"
+    layoff_risk: 0.01
   - id: "senior_litigation_counsel"
     sector_id: "legal"
     track_id: "law"
@@ -710,6 +929,63 @@ careers:
     bandwidth_cost: 52
     remote_tier: "domestic"
     layoff_risk: 0.02
+  - id: "senior_corporate_counsel"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 4
+    next_career_id: "managing_law_partner"
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    preferred_specs: ["corporate_ma", "intl_tax_law"]
+    major_gate_mode: "hard"
+    required_cred_tag: "bar_admitted"
+    name_key: "modern.career.senior_corporate_counsel"
+    min_education: 70
+    wage_mult: 2.38
+    bandwidth_cost: 54
+    remote_tier: "domestic"
+    layoff_risk: 0.02
+  - id: "senior_prosecutor"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 4
+    next_career_id: "attorney_general"
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    preferred_specs: ["litigation"]
+    major_gate_mode: "hard"
+    required_cred_tag: "bar_admitted"
+    require_clean_record: true
+    name_key: "modern.career.senior_prosecutor"
+    min_education: 70
+    wage_mult: 2.15
+    bandwidth_cost: 52
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "trial_judge"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "ic"
+    grade_key: "judge"
+    rung: 4
+    next_career_id: "appellate_judge"
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    major_gate_mode: "hard"
+    required_cred_tag: "judicial_qualified"
+    require_clean_record: true
+    min_age: 25
+    layoff_immune: true
+    name_key: "modern.career.trial_judge"
+    min_education: 72
+    wage_mult: 2.30
+    bandwidth_cost: 50
+    remote_tier: "onsite"
+    layoff_risk: 0.0
   - id: "principal_counsel"
     sector_id: "legal"
     track_id: "law"
@@ -755,10 +1031,84 @@ careers:
     required_cred_tag: "bar_admitted"
     name_key: "modern.career.managing_law_partner"
     min_education: 76
-    wage_mult: 2.95
+    wage_mult: 3.15
     bandwidth_cost: 58
     remote_tier: "regional"
     layoff_risk: 0.02
+  - id: "general_counsel_clo"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "management"
+    grade_key: "chief"
+    rung: 5
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    preferred_specs: ["corporate_ma", "intl_tax_law"]
+    major_gate_mode: "hard"
+    required_cred_tag: "bar_admitted"
+    name_key: "modern.career.general_counsel_clo"
+    min_education: 78
+    wage_mult: 3.10
+    bandwidth_cost: 54
+    remote_tier: "regional"
+    layoff_risk: 0.02
+  - id: "attorney_general"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "management"
+    grade_key: "chief"
+    rung: 5
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    preferred_specs: ["litigation"]
+    major_gate_mode: "hard"
+    required_cred_tag: "bar_admitted"
+    require_clean_record: true
+    name_key: "modern.career.attorney_general"
+    min_education: 78
+    wage_mult: 2.65
+    bandwidth_cost: 56
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "appellate_judge"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "ic"
+    grade_key: "judge"
+    rung: 5
+    next_career_id: "supreme_court_justice"
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    major_gate_mode: "hard"
+    required_cred_tag: "judicial_qualified"
+    require_clean_record: true
+    min_age: 30
+    layoff_immune: true
+    name_key: "modern.career.appellate_judge"
+    min_education: 78
+    wage_mult: 2.72
+    bandwidth_cost: 50
+    remote_tier: "onsite"
+    layoff_risk: 0.0
+  - id: "supreme_court_justice"
+    sector_id: "legal"
+    track_id: "law"
+    branch: "ic"
+    grade_key: "chief"
+    rung: 6
+    required_degree: "professional"
+    required_majors: ["law_jurisprudence"]
+    major_gate_mode: "hard"
+    required_cred_tag: "judicial_qualified"
+    require_clean_record: true
+    min_age: 35
+    layoff_immune: true
+    name_key: "modern.career.supreme_court_justice"
+    min_education: 84
+    wage_mult: 3.15
+    bandwidth_cost: 52
+    remote_tier: "onsite"
+    layoff_risk: 0.0
 
   # --- E. Science & Research Track (7 roles, Hard Gate Rung 2+) ---
   - id: "research_assistant"

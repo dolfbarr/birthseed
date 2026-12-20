@@ -122,8 +122,11 @@ func (s *System) tryAnnualPromotion(
 				if edu < minReqEdu-8 {
 					return false
 				}
-				// Regulated professions still require active license before promotion into licensed rung.
+				// Regulated professions still require active license and regulated gates before promotion.
 				if icDef.RequiredCredTag != "" && !slices.Contains(activeTags, icDef.RequiredCredTag) {
+					return false
+				}
+				if !meetsRegulatedCareerGate(icDef, *pc, *career, workISO3) || !meetsRegulatedCareerGate(mgmtDef, *pc, *career, workISO3) {
 					return false
 				}
 				degMatch := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, icDef.RequiredDegree, "", workISO3, hasMeister) ||
@@ -206,6 +209,12 @@ func (s *System) tryAnnualPromotion(
 				return false
 			}
 			if nextDef.RequiredCredTag != "" && !slices.Contains(activeTags, nextDef.RequiredCredTag) {
+				return false
+			}
+			if !meetsRegulatedCareerGate(nextDef, *pc, *career, workISO3) {
+				return false
+			}
+			if modern.IsResidencyRole(career.CareerDefID) && (pc.ClinicalTraining == nil || !pc.ClinicalTraining.Completed) {
 				return false
 			}
 			if nextDef.MajorGateMode == modern.MajorGateHard {
@@ -308,6 +317,38 @@ func (s *System) tryAnnualPromotion(
 		}
 	}
 	return false
+}
+
+func meetsRegulatedCareerGate(c modern.CareerDef, pc modern.PersonComponent, activeCar modern.CareerComponent, workISO3 string) bool {
+	if c.MinAge > 0 && pc.AgeYears < c.MinAge {
+		return false
+	}
+	if c.RequireCleanRecord && len(pc.CriminalRecord) > 0 {
+		return false
+	}
+	if modern.IsJudicialRole(c.ID) {
+		if pc.AgeYears < modern.JudicialMinAgeForCountry(workISO3) || len(pc.CriminalRecord) > 0 {
+			return false
+		}
+	}
+	if c.RequireSurgicalResidency {
+		if pc.ClinicalTraining == nil || !pc.ClinicalTraining.SurgicalCompleted {
+			// Backward-compat: allow actors already holding a post-residency practicing surgical role from pre-v1.1.0 saves.
+			alreadySurgeon := modern.IsPracticingSurgeonRole(activeCar.CareerDefID)
+			if !alreadySurgeon {
+				for _, h := range pc.CareerHistory {
+					if modern.IsPracticingSurgeonRole(h.PeakRoleDefID) || modern.IsPracticingSurgeonRole(h.LastCareerDefID) {
+						alreadySurgeon = true
+						break
+					}
+				}
+			}
+			if !alreadySurgeon {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func (s *System) applyMobilityPromoOdds(ctx *kernel.TickContext, pc modern.PersonComponent, career modern.CareerComponent, prob float64) float64 {
@@ -585,6 +626,9 @@ func (s *System) pickInterviewCandidate(
 			continue
 		}
 		if c.RequiredCredTag != "" && !slices.Contains(activeTags, c.RequiredCredTag) {
+			continue
+		}
+		if !meetsRegulatedCareerGate(c, pc, career, workISO3) {
 			continue
 		}
 		if c.MinEducation > edu+18 {

@@ -109,26 +109,30 @@ type FacultyDef struct {
 
 // CareerDef defines a pack-driven employment role across dual IC/Management sector ladders and remote tiers.
 type CareerDef struct {
-	ID               string   `yaml:"id" json:"id"`
-	SectorID         string   `yaml:"sector_id" json:"sector_id"`
-	TrackID          string   `yaml:"track_id,omitempty" json:"track_id,omitempty"`
-	Branch           string   `yaml:"branch,omitempty" json:"branch,omitempty"`       // core | ic | management
-	GradeKey         string   `yaml:"grade_key,omitempty" json:"grade_key,omitempty"` // entry, junior, middle, resident, senior, staff, principal, fellow, team_lead, manager, director, vp, partner, chief
-	Rung             int      `yaml:"rung,omitempty" json:"rung,omitempty"`
-	NextCareerID     string   `yaml:"next_career_id,omitempty" json:"next_career_id,omitempty"`
-	NextICCareerID   string   `yaml:"next_ic_career_id,omitempty" json:"next_ic_career_id,omitempty"`
-	NextMgmtCareerID string   `yaml:"next_mgmt_career_id,omitempty" json:"next_mgmt_career_id,omitempty"`
-	RequiredDegree   string   `yaml:"required_degree,omitempty" json:"required_degree,omitempty"`
-	RequiredMajors   []string `yaml:"required_majors,omitempty" json:"required_majors,omitempty"`
-	PreferredSpecs   []string `yaml:"preferred_specs,omitempty" json:"preferred_specs,omitempty"`
-	MajorGateMode    string   `yaml:"major_gate_mode,omitempty" json:"major_gate_mode,omitempty"`     // hard | soft | ""
-	RequiredCredTag  string   `yaml:"required_cred_tag,omitempty" json:"required_cred_tag,omitempty"` // licensed_md, bar_admitted, etc.
-	NameKey          string   `yaml:"name_key" json:"name_key"`
-	MinEducation     float64  `yaml:"min_education" json:"min_education"`
-	WageMult         float64  `yaml:"wage_mult" json:"wage_mult"`
-	BandwidthCost    int      `yaml:"bandwidth_cost" json:"bandwidth_cost"`
-	RemoteTier       string   `yaml:"remote_tier" json:"remote_tier"`
-	LayoffRisk       float64  `yaml:"layoff_risk,omitempty" json:"layoff_risk,omitempty"`
+	ID                       string   `yaml:"id" json:"id"`
+	SectorID                 string   `yaml:"sector_id" json:"sector_id"`
+	TrackID                  string   `yaml:"track_id,omitempty" json:"track_id,omitempty"`
+	Branch                   string   `yaml:"branch,omitempty" json:"branch,omitempty"`       // core | ic | management
+	GradeKey                 string   `yaml:"grade_key,omitempty" json:"grade_key,omitempty"` // entry, junior, middle, resident, senior, staff, principal, fellow, team_lead, manager, director, vp, partner, chief
+	Rung                     int      `yaml:"rung,omitempty" json:"rung,omitempty"`
+	NextCareerID             string   `yaml:"next_career_id,omitempty" json:"next_career_id,omitempty"`
+	NextICCareerID           string   `yaml:"next_ic_career_id,omitempty" json:"next_ic_career_id,omitempty"`
+	NextMgmtCareerID         string   `yaml:"next_mgmt_career_id,omitempty" json:"next_mgmt_career_id,omitempty"`
+	RequiredDegree           string   `yaml:"required_degree,omitempty" json:"required_degree,omitempty"`
+	RequiredMajors           []string `yaml:"required_majors,omitempty" json:"required_majors,omitempty"`
+	PreferredSpecs           []string `yaml:"preferred_specs,omitempty" json:"preferred_specs,omitempty"`
+	MajorGateMode            string   `yaml:"major_gate_mode,omitempty" json:"major_gate_mode,omitempty"`     // hard | soft | ""
+	RequiredCredTag          string   `yaml:"required_cred_tag,omitempty" json:"required_cred_tag,omitempty"` // licensed_md, bar_admitted, etc.
+	NameKey                  string   `yaml:"name_key" json:"name_key"`
+	MinEducation             float64  `yaml:"min_education" json:"min_education"`
+	WageMult                 float64  `yaml:"wage_mult" json:"wage_mult"`
+	BandwidthCost            int      `yaml:"bandwidth_cost" json:"bandwidth_cost"`
+	RemoteTier               string   `yaml:"remote_tier" json:"remote_tier"`
+	LayoffRisk               float64  `yaml:"layoff_risk,omitempty" json:"layoff_risk,omitempty"`
+	LayoffImmune             bool     `yaml:"layoff_immune,omitempty" json:"layoff_immune,omitempty"`
+	RequireSurgicalResidency bool     `yaml:"require_surgical_residency,omitempty" json:"require_surgical_residency,omitempty"`
+	RequireCleanRecord       bool     `yaml:"require_clean_record,omitempty" json:"require_clean_record,omitempty"`
+	MinAge                   int      `yaml:"min_age,omitempty" json:"min_age,omitempty"`
 }
 
 // StoryletChoiceDef defines one player option on a QBN storylet.
@@ -163,6 +167,10 @@ type StoryletChoiceDef struct {
 	EmitReliefShock        string        `yaml:"emit_relief_shock,omitempty" json:"emit_relief_shock,omitempty"`
 	PropertyConditionDelta float64       `yaml:"property_condition_delta,omitempty" json:"property_condition_delta,omitempty"`
 	BusinessProdDelta      float64       `yaml:"business_prod_delta,omitempty" json:"business_prod_delta,omitempty"`
+	SuspendCredTag         string        `yaml:"suspend_cred_tag,omitempty" json:"suspend_cred_tag,omitempty"`
+	SuspendCredMonths      int           `yaml:"suspend_cred_months,omitempty" json:"suspend_cred_months,omitempty"`
+	RevokeCredTag          string        `yaml:"revoke_cred_tag,omitempty" json:"revoke_cred_tag,omitempty"`
+	StripCareer            bool          `yaml:"strip_career,omitempty" json:"strip_career,omitempty"`
 }
 
 // StoryletDef defines a focus-only Quality-Based Narrative (QBN) event loaded from scenario packs.
@@ -214,6 +222,7 @@ type StoryletDef struct {
 	RequireHasChildren        bool                `yaml:"require_has_children,omitempty" json:"require_has_children,omitempty"`
 	RequireOwnsRentalProperty bool                `yaml:"require_owns_rental_property,omitempty" json:"require_owns_rental_property,omitempty"`
 	RequireSectorIDs          []string            `yaml:"require_sector_ids,omitempty" json:"require_sector_ids,omitempty"`
+	RequireTrackIDs           []string            `yaml:"require_track_ids,omitempty" json:"require_track_ids,omitempty"`
 	MinPublications           int                 `yaml:"min_publications,omitempty" json:"min_publications,omitempty"`
 	RequireCivicOffice        bool                `yaml:"require_civic_office,omitempty" json:"require_civic_office,omitempty"`
 	MinSyndicateRank          int                 `yaml:"min_syndicate_rank,omitempty" json:"min_syndicate_rank,omitempty"`

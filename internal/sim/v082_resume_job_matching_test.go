@@ -481,7 +481,7 @@ func TestV082GraduationRefreshesBoardAndRealPackMatching(t *testing.T) {
 		t.Fatalf("graduation step: %v", err)
 	}
 	pcGrad, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
-	if !slices.Contains(pcGrad.JobBoardDefIDs, "junior_legal_associate") || !slices.Contains(pcGrad.JobBoardDefIDs, "compliance_legal_analyst") {
+	if !slices.Contains(pcGrad.JobBoardDefIDs, "junior_legal_associate") || !slices.Contains(pcGrad.JobBoardDefIDs, "legal_trainee_clerk") {
 		t.Fatalf("expected graduation to refresh JobBoardDefIDs with Law roles, got %v", pcGrad.JobBoardDefIDs)
 	}
 

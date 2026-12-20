@@ -81,6 +81,7 @@ func (e *Engine) buildJobSearchFilterHint(
 	}
 	missingLicTag := ""
 	missingDegTier := ""
+	missingDegMajor := ""
 	for _, c := range e.Bundle.CareerList() {
 		if c.TrackID != trackID {
 			continue
@@ -88,8 +89,13 @@ func (e *Engine) buildJobSearchFilterHint(
 		if c.RequiredCredTag != "" && !slices.Contains(activeTags, c.RequiredCredTag) && missingLicTag == "" {
 			missingLicTag = c.RequiredCredTag
 		}
-		if c.RequiredDegree != "" && !modern.SatisfiesDegree(earned, legacy, c.RequiredDegree, "", workISO3, hasMeister) && missingDegTier == "" {
+		if c.RequiredDegree != "" && !modern.SatisfiesAnyRequiredMajor(earned, legacy, c.RequiredDegree, c.RequiredMajors, workISO3, hasMeister) && missingDegTier == "" {
 			missingDegTier = c.RequiredDegree
+			if len(c.RequiredMajors) > 0 {
+				missingDegMajor = c.RequiredMajors[0]
+			} else {
+				missingDegMajor = modern.PrimaryMajorForTrack(trackID)
+			}
 		}
 	}
 	if missingLicTag != "" {
@@ -125,7 +131,10 @@ func (e *Engine) buildJobSearchFilterHint(
 		}))
 	}
 	if missingDegTier != "" {
-		_, degShort := modern.DegreeLocaleKeys(workISO3, missingDegTier, "")
+		if missingDegMajor == "" {
+			missingDegMajor = modern.PrimaryMajorForTrack(trackID)
+		}
+		_, degShort := modern.DegreeLocaleKeys(workISO3, missingDegTier, missingDegMajor)
 		degName := e.RenderTextRef(lang, kernel.NewTextRef(degShort, nil))
 		return e.RenderTextRef(lang, kernel.NewTextRef("modern.job_filter.hint_degree", map[string]kernel.ParamValue{
 			"Degree": kernel.StrParam(degName),
