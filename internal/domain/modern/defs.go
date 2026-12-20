@@ -80,6 +80,8 @@ const (
 	StoryletFuneralRites              = "funeral_rites"
 	StoryletEstateSiblingDispute      = "estate_sibling_dispute"
 	StoryletGapYearCrossroads         = "gap_year_crossroads"
+	StoryletUniCrossroadsYouth        = "uni_crossroads_youth"
+	StoryletUniCrossroadsAdult        = "uni_crossroads_adult"
 )
 
 // SpecializationDef describes a narrow sub-specialization within an ISCED-F academic faculty.
@@ -171,6 +173,7 @@ type StoryletChoiceDef struct {
 	SuspendCredMonths      int           `yaml:"suspend_cred_months,omitempty" json:"suspend_cred_months,omitempty"`
 	RevokeCredTag          string        `yaml:"revoke_cred_tag,omitempty" json:"revoke_cred_tag,omitempty"`
 	StripCareer            bool          `yaml:"strip_career,omitempty" json:"strip_career,omitempty"`
+	DiscoverAptitudeAxis   string        `yaml:"discover_aptitude_axis,omitempty" json:"discover_aptitude_axis,omitempty"`
 }
 
 // StoryletDef defines a focus-only Quality-Based Narrative (QBN) event loaded from scenario packs.

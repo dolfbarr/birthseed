@@ -64,6 +64,8 @@ func (e *Engine) resolveConscriptionCallup(ctx *kernel.TickContext, intr kernel.
 		pc.Conscription.DeferredUntilTick = 0
 		pc.Conscription.WeekendOnlyActive = false
 		pc.Conscription.JobPausedForService = employed
+		pc.ActiveInterview = nil
+		pc.JobSearchActive = false
 		modern.RemoveDraftEvaderISO3(&pc.Conscription, citISO)
 		if actor.Tags == nil {
 			actor.Tags = make(map[string]bool)
@@ -149,6 +151,10 @@ func (e *Engine) resolveConscriptionCallup(ctx *kernel.TickContext, intr kernel.
 		pc.Conscription.DeferredUntilTick = 0
 		pc.Conscription.WeekendOnlyActive = policy.WeekendOnly
 		pc.Conscription.JobPausedForService = !policy.WeekendOnly && employed
+		if !policy.WeekendOnly {
+			pc.ActiveInterview = nil
+			pc.JobSearchActive = false
+		}
 		modern.RemoveDraftEvaderISO3(&pc.Conscription, citISO)
 		if actor.Tags == nil {
 			actor.Tags = make(map[string]bool)
@@ -202,6 +208,8 @@ func (e *Engine) resolveConscriptionEvasionArrest(ctx *kernel.TickContext, intr 
 		pc.Conscription.MonthsLeft = months
 		pc.Conscription.WeekendOnlyActive = false
 		pc.Conscription.JobPausedForService = employed
+		pc.ActiveInterview = nil
+		pc.JobSearchActive = false
 		if actor.Tags == nil {
 			actor.Tags = make(map[string]bool)
 		}
@@ -237,6 +245,8 @@ func (e *Engine) resolveConscriptionEvasionArrest(ctx *kernel.TickContext, intr 
 		pc.Conscription.MonthsLeft = months
 		pc.Conscription.WeekendOnlyActive = false
 		pc.Conscription.JobPausedForService = employed
+		pc.ActiveInterview = nil
+		pc.JobSearchActive = false
 		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+15.0, 0, 100)
 		actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]-8.0, -100, 100)
 		if actor.Tags == nil {

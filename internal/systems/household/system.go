@@ -413,15 +413,21 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 
 				curEdu := ent.BaseStats["core:stat:education"]
-				monthlyGain := spec.MonthlyEduGain * modern.UniTierEduGainMult(pc.EnrolledUniTier) * (1.0 + agg.StudyRateBonus)
+				lat := modern.EffectiveLatentAptitudes(pc, ws.Seed, ent.ID)
+				facAff := modern.FacultyAptitudeAffinity(lat, pc.EnrolledMajor)
+				monthlyGain := spec.MonthlyEduGain * modern.UniTierEduGainMult(pc.EnrolledUniTier) * (1.0 + agg.StudyRateBonus) * modern.StudyVelocityMultFromAptitude(lat, pc.EnrolledMajor)
 				eduDelta := modern.ApplySoftCapGain(
 					curEdu,
 					monthlyGain,
 					modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
-					modern.SoftCapFor(pc.Innate.Normalized().Intellect),
+					modern.SoftCapFor(pc.Innate.Normalized().Intellect)+modern.SoftCapBonusFromAptitude(facAff),
 				)
 				ent.BaseStats["core:stat:education"] = kernel.Clamp(curEdu+eduDelta, 0, 100)
 				pc.DegreeMonthsLeft--
+				if ent.ID == ws.ActiveActorID && pc.EnrolledMajor != "" && pc.DegreeMonthsLeft > 0 && pc.DegreeMonthsLeft%12 == 0 {
+					ax := modern.PrimaryAxisForFaculty(pc.EnrolledMajor)
+					pc.AptitudeDiscovery, _, _ = modern.AdvanceAptitudeDiscovery(pc.AptitudeDiscovery, ax)
+				}
 				// Annual university final exams and NCES/CGS-calibrated academic standing review.
 				droppedOut := false
 				if pc.DegreeMonthsLeft > 0 && pc.DegreeMonthsLeft%12 == 0 {
@@ -608,6 +614,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				ProcessYouthAndStudentAllowances(ctx, ent, &pc, city, country)
 				if pc.AgeYears >= 12 && pc.AgeYears <= 17 {
 					CheckPovertyWorkPressure(ctx, ent, &pc, city, country)
+				}
+				if pc.AgeYears >= 17 && pc.AgeYears <= 35 {
+					CheckUniCrossroads(ctx, ent, &pc, city, country)
 				}
 			}
 			if pc.AgeYears >= 18 {

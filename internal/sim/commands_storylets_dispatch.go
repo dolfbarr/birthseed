@@ -143,6 +143,9 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	case modern.StoryletCivilLawsuit:
 		e.resolveCivilLawsuitChoice(ctx, intr, choiceID)
 		return
+	case modern.StoryletUniCrossroadsYouth, modern.StoryletUniCrossroadsAdult:
+		e.resolveUniCrossroadsChoice(ctx, intr.StoryletID, choiceID)
+		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
@@ -256,6 +259,20 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 			_ = kernel.SetComponent(actor, e.Components, modern.CompCareer, carS)
 		}
 	}
+	if hasPC && chosen.DiscoverAptitudeAxis != "" {
+		var newState string
+		var adv bool
+		pc.AptitudeDiscovery, newState, adv = modern.AdvanceAptitudeDiscovery(pc.AptitudeDiscovery, chosen.DiscoverAptitudeAxis)
+		if adv {
+			pcDirty = true
+			lat := modern.EffectiveLatentAptitudes(pc, ws.Seed, actor.ID)
+			if clueKey := modern.AptitudeClueLocaleKey(chosen.DiscoverAptitudeAxis, lat.Axis(chosen.DiscoverAptitudeAxis), newState); clueKey != "" {
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chronicle.aptitude_clue", map[string]kernel.ParamValue{
+					"Clue": kernel.RefParam(kernel.NewTextRef(clueKey, nil)),
+				}), nil)
+			}
+		}
+	}
 	if pcDirty {
 		_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
 	}
@@ -336,4 +353,66 @@ func (e *Engine) desireChoiceCommand(state *kernel.WorldState, chosen *modern.St
 		return kernel.CommandEnvelope{}, true, false
 	}
 	return kernel.CommandEnvelope{Type: cmdType, Payload: raw}, true, true
+}
+
+func (e *Engine) resolveUniCrossroadsChoice(ctx *kernel.TickContext, storyletID, choiceID string) {
+	ws := ctx.State
+	if ws == nil || ws.ActiveActorID == 0 {
+		return
+	}
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return
+	}
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	if !hasPC {
+		return
+	}
+	switch choiceID {
+	case "open_uni_modal":
+		addSoftCapStatDelta(actor, pc, true, "core:stat:education", 1.0)
+		pc.PendingOpenEduModal = true
+		ctx.RecordChronicle("education", kernel.NewTextRef("modern.chronicle.uni_crossroads_apply", nil), nil)
+	case "seek_scholarship_bridge":
+		pct := 0.35
+		if pc.FamilyWealthClass == modern.FamilyClassExtremePoverty || pc.FamilyWealthClass == modern.FamilyClassWorkingClass {
+			pct = 0.60
+		}
+		if pct > pc.ScholarshipVoucherPct || ws.Clock.Tick > pc.ScholarshipVoucherExpires {
+			pc.ScholarshipVoucherPct = pct
+			pc.ScholarshipVoucherExpires = ws.Clock.Tick + 12
+		}
+		pc.PendingOpenEduModal = true
+		addSoftCapStatDelta(actor, pc, true, "core:stat:education", 1.5)
+		ctx.RecordChronicle("education", kernel.NewTextRef("modern.chronicle.uni_crossroads_scholarship", map[string]kernel.ParamValue{
+			"Pct": kernel.IntParam(int64(pct * 100)),
+		}), nil)
+	default: // enter_workforce
+		pc.JobSearchActive = true
+		pc.NotSeekingJob = false
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-2.0, 0, 100)
+		addSoftCapStatDelta(actor, pc, true, "core:stat:reputation", 1.0)
+		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chronicle.uni_crossroads_work", nil), nil)
+	}
+	_ = storyletID
+	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+}
+
+// ConsumePendingOpenEduModal atomically clears and returns whether a university crossroads choice
+// requested launching the interactive [U] EducationModal on the client UI.
+func (e *Engine) ConsumePendingOpenEduModal() bool {
+	if e == nil || e.State == nil || e.State.ActiveActorID == 0 {
+		return false
+	}
+	actor := e.State.Entities.Get(e.State.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return false
+	}
+	pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	if !ok || !pc.PendingOpenEduModal {
+		return false
+	}
+	pc.PendingOpenEduModal = false
+	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+	return true
 }

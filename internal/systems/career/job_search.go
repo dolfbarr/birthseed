@@ -443,7 +443,7 @@ func (s *System) tickJobSearchAndInterviews(
 	hasCareer bool,
 ) {
 	ws := ctx.State
-	if pc.AgeYears < 18 || pc.LegalStatus == modern.LegalStatusIncarcerated || pc.Retired || pc.PendingLayoff != nil {
+	if pc.AgeYears < 18 || pc.LegalStatus == modern.LegalStatusIncarcerated || pc.Retired || pc.PendingLayoff != nil || modern.IsInFullTimeConscription(pc.Conscription) {
 		return
 	}
 

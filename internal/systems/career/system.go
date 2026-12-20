@@ -591,6 +591,16 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 1)
+		if pid == ws.ActiveActorID && career.TrackID != "" && !onMedicalLeave && !onParentalLeave {
+			lat := modern.EffectiveLatentAptitudes(pc, ws.Seed, pid)
+			if vDelta := modern.VocationAlignmentStressDelta(lat, career.TrackID); vDelta != 0 {
+				ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+vDelta*0.45, 0, 100)
+			}
+			if career.TenureMonths > 0 && career.TenureMonths%12 == 0 {
+				ax := modern.PrimaryAxisForTrack(career.TrackID)
+				pc.AptitudeDiscovery, _, _ = modern.AdvanceAptitudeDiscovery(pc.AptitudeDiscovery, ax)
+			}
+		}
 		if career.TrackID == "military" && career.TenureMonths >= 12 {
 			if ent.Tags == nil {
 				ent.Tags = make(map[string]bool)

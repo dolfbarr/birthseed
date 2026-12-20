@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-20
+
+### Added
+- **7-Axis Latent Predispositions & Heritability (`internal/domain/modern/latent_aptitudes.go`)**: Introduced continuous heritable predispositions (`Analytical`, `Verbal`, `Aesthetic`, `Kinesthetic`, `Empathic`, `Strategic`, `Practical`, `1..20`, zero profession labels) with deterministic parent-child inheritance in `bootstrap.go` and `reproduction_v132.go`, deterministic backfill for pre-`v1.2.0` snapshots, and Fog-of-Discovery (`Undiscovered -> Hinted -> Observed`) qualitative clues in Play mode versus exact numeric inspection in Sandbox mode.
+- **Organic Career, Study & Hobby Gravity (Zero Hard Locks)**: Wired domain aptitude affinity into `internal/systems/household` (study velocity & `+0..+8` soft-cap expansion), `internal/systems/hobbies` (hobby skill velocity, ceiling bonus, and milestone discovery), and `internal/systems/career` (Vocation Alignment Flow stress relief vs. Misaligned Vocation Drag `+2.0..+3.5` stress without blocking entry or promotion).
+- **Socioeconomic University Crossroads & `[U]` EducationModal Bridge (`internal/systems/household/uni_crossroads.go`)**: Added OECD/UNESCO class-stratified school-leaver (ages `17–22`) and second-chance adult (ages `23–35`) higher-education prompts with scholarship bridge vouchers and direct TUI bridge (`SimClient.ConsumePendingOpenEduModal`) into `[U]` `EducationModal`.
+- **18 Bilingual Campus Life Storylets & Playthrough Scenario 15 (`packs/modern-2026/storylets.yaml`, `cmd/playthrough/scenarios_v120.go`)**: Expanded `require_enrolled_degree: true` storylets from 2 to 20 covering academic research, work-study class friction, integrity dilemmas, and aptitude discovery (`DiscoverAptitudeAxis`), validated by automated Playthrough Scenario 15.
+
+### Changed
+- **Simulation Version**: Bumped `SimVersion` to `"1.2.0"`.
+
 ## [1.1.0] - 2026-12-20
 
 ### Added

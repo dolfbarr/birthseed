@@ -5184,3 +5184,431 @@ storylets:
         reputation_delta: 4
         education_delta: 1.5
         stress_delta: -2
+  # --- v1.2.0 Campus Life Storylet Deck (18 bilingual require_enrolled_degree: true storylets) ---
+  - id: "campus_midterm_crunch"
+    title_key: "modern.story.campus_midterm_crunch.title"
+    body_key: "modern.story.campus_midterm_crunch.body"
+    category: "education"
+    critical: true
+    cooldown_ticks: 24
+    min_age: 17
+    require_enrolled_degree: true
+    weight: 0.08
+    choices:
+      - id: "all_nighter"
+        label_key: "modern.story.campus_midterm_crunch.choice_cram"
+        cost_usd: 0
+        stress_delta: 8
+        health_delta: -3
+        education_delta: 2.5
+        discover_aptitude_axis: "analytical"
+      - id: "structured_review"
+        label_key: "modern.story.campus_midterm_crunch.choice_balanced"
+        cost_usd: 0
+        stress_delta: 2
+        education_delta: 1.5
+        discover_aptitude_axis: "strategic"
+      - id: "protect_sleep"
+        label_key: "modern.story.campus_midterm_crunch.choice_rest"
+        cost_usd: 0
+        stress_delta: -4
+        health_delta: 2
+  - id: "campus_lab_assistantship"
+    title_key: "modern.story.campus_lab_assistantship.title"
+    body_key: "modern.story.campus_lab_assistantship.body"
+    category: "education"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 18
+    require_enrolled_degree: true
+    weight: 0.08
+    choices:
+      - id: "lead_experiments"
+        label_key: "modern.story.campus_lab_assistantship.choice_lead"
+        cost_usd: 0
+        cash_delta_usd: 45000
+        stress_delta: 4
+        education_delta: 2.5
+        reputation_delta: 3
+        discover_aptitude_axis: "analytical"
+      - id: "maintain_equipment"
+        label_key: "modern.story.campus_lab_assistantship.choice_bench"
+        cost_usd: 0
+        cash_delta_usd: 35000
+        stress_delta: 2
+        education_delta: 1.5
+        discover_aptitude_axis: "practical"
+      - id: "focus_coursework"
+        label_key: "modern.story.campus_lab_assistantship.choice_decline"
+        cost_usd: 0
+        stress_delta: -2
+  - id: "campus_integrity_dilemma"
+    title_key: "modern.story.campus_integrity_dilemma.title"
+    body_key: "modern.story.campus_integrity_dilemma.body"
+    category: "education"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 17
+    require_enrolled_degree: true
+    weight: 0.08
+    choices:
+      - id: "refuse_shortcut"
+        label_key: "modern.story.campus_integrity_dilemma.choice_refuse"
+        cost_usd: 0
+        stress_delta: 3
+        education_delta: 1.5
+        reputation_delta: 3
+      - id: "organize_study_group"
+        label_key: "modern.story.campus_integrity_dilemma.choice_group"
+        cost_usd: 0
+        stress_delta: 1
+        education_delta: 2.0
+        reputation_delta: 2
+        discover_aptitude_axis: "empathic"
+      - id: "copy_solution"
+        label_key: "modern.story.campus_integrity_dilemma.choice_copy"
+        cost_usd: 0
+        stress_delta: 5
+        reputation_delta: -5
+        compliance_risk_delta: 8
+  - id: "campus_shift_vs_seminar"
+    title_key: "modern.story.campus_shift_vs_seminar.title"
+    body_key: "modern.story.campus_shift_vs_seminar.body"
+    category: "education"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 18
+    require_enrolled_degree: true
+    weight: 0.08
+    choices:
+      - id: "attend_seminar"
+        label_key: "modern.story.campus_shift_vs_seminar.choice_seminar"
+        cost_usd: 0
+        stress_delta: 3
+        education_delta: 2.5
+        reputation_delta: 2
+        discover_aptitude_axis: "verbal"
+      - id: "take_paid_shift"
+        label_key: "modern.story.campus_shift_vs_seminar.choice_shift"
+        cost_usd: 0
+        cash_delta_usd: 60000
+        stress_delta: 4
+        discover_aptitude_axis: "practical"
+      - id: "negotiate_swap"
+        label_key: "modern.story.campus_shift_vs_seminar.choice_swap"
+        cost_usd: 0
+        cash_delta_usd: 30000
+        stress_delta: 1
+        education_delta: 1.0
+        discover_aptitude_axis: "strategic"
+  - id: "campus_firstgen_impostor"
+    title_key: "modern.story.campus_firstgen_impostor.title"
+    body_key: "modern.story.campus_firstgen_impostor.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 17
+    require_enrolled_degree: true
+    weight: 0.08
+    choices:
+      - id: "seek_faculty_mentor"
+        label_key: "modern.story.campus_firstgen_impostor.choice_mentor"
+        cost_usd: 0
+        stress_delta: -4
+        education_delta: 1.5
+        reputation_delta: 2
+        discover_aptitude_axis: "empathic"
+      - id: "join_peer_coalition"
+        label_key: "modern.story.campus_firstgen_impostor.choice_peers"
+        cost_usd: 0
+        stress_delta: -3
+        reputation_delta: 2
+        spawn_friend: true
+      - id: "push_silently"
+        label_key: "modern.story.campus_firstgen_impostor.choice_solo"
+        cost_usd: 0
+        stress_delta: 4
+        education_delta: 1.0
+  - id: "campus_emergency_scholarship"
+    title_key: "modern.story.campus_emergency_scholarship.title"
+    body_key: "modern.story.campus_emergency_scholarship.body"
+    category: "education"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 18
+    require_enrolled_degree: true
+    weight: 0.08
+    choices:
+      - id: "write_grant_essay"
+        label_key: "modern.story.campus_emergency_scholarship.choice_essay"
+        cost_usd: 0
+        cash_delta_usd: 120000
+        stress_delta: 3
+        education_delta: 1.0
+        discover_aptitude_axis: "verbal"
+      - id: "present_research_budget"
+        label_key: "modern.story.campus_emergency_scholarship.choice_budget"
+        cost_usd: 0
+        cash_delta_usd: 150000
+        stress_delta: 4
+        reputation_delta: 2
+        discover_aptitude_axis: "strategic"
+      - id: "decline_aid"
+        label_key: "modern.story.campus_emergency_scholarship.choice_skip"
+        cost_usd: 0
+        stress_delta: -1
+  - id: "campus_debate_union"
+    title_key: "modern.story.campus_debate_union.title"
+    body_key: "modern.story.campus_debate_union.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 17
+    require_enrolled_degree: true
+    weight: 0.08
+    choices:
+      - id: "deliver_rebuttal"
+        label_key: "modern.story.campus_debate_union.choice_rebuttal"
+        cost_usd: 0
+        stress_delta: 3
+        education_delta: 1.5
+        reputation_delta: 4
+        discover_aptitude_axis: "verbal"
+      - id: "manage_parliamentary_floor"
+        label_key: "modern.story.campus_debate_union.choice_senate"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 3
+        discover_aptitude_axis: "strategic"
+      - id: "watch_from_gallery"
+        label_key: "modern.story.campus_debate_union.choice_watch"
+        cost_usd: 0
+        stress_delta: -2
+  - id: "campus_studio_ensemble"
+    title_key: "modern.story.campus_studio_ensemble.title"
+    body_key: "modern.story.campus_studio_ensemble.body"
+    category: "culture"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 17
+    require_enrolled_degree: true
+    weight: 0.08
+    choices:
+      - id: "curate_exhibition"
+        label_key: "modern.story.campus_studio_ensemble.choice_curate"
+        cost_usd: 0
+        stress_delta: -3
+        reputation_delta: 3
+        discover_aptitude_axis: "aesthetic"
+      - id: "build_stage_set"
+        label_key: "modern.story.campus_studio_ensemble.choice_stage"
+        cost_usd: 0
+        stress_delta: -1
+        reputation_delta: 2
+        discover_aptitude_axis: "practical"
+      - id: "attend_opening_night"
+        label_key: "modern.story.campus_studio_ensemble.choice_attend"
+        cost_usd: 0
+        stress_delta: -4
+  - id: "campus_varsity_tryouts"
+    title_key: "modern.story.campus_varsity_tryouts.title"
+    body_key: "modern.story.campus_varsity_tryouts.body"
+    category: "culture"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 17
+    require_enrolled_degree: true
+    blocks_congenital_traits: ["lame"]
+    weight: 0.08
+    choices:
+      - id: "compete_for_roster"
+        label_key: "modern.story.campus_varsity_tryouts.choice_compete"
+        cost_usd: 0
+        stress_delta: 2
+        health_delta: 3
+        reputation_delta: 3
+        discover_aptitude_axis: "kinesthetic"
+      - id: "join_intramurals"
+        label_key: "modern.story.campus_varsity_tryouts.choice_intramural"
+        cost_usd: 0
+        stress_delta: -3
+        health_delta: 2
+        discover_aptitude_axis: "kinesthetic"
+      - id: "skip_athletics"
+        label_key: "modern.story.campus_varsity_tryouts.choice_skip"
+        cost_usd: 0
+        stress_delta: -1
+  - id: "campus_peer_hotline"
+    title_key: "modern.story.campus_peer_hotline.title"
+    body_key: "modern.story.campus_peer_hotline.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 18
+    require_enrolled_degree: true
+    weight: 0.08
+    choices:
+      - id: "staff_listening_shift"
+        label_key: "modern.story.campus_peer_hotline.choice_listen"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 3
+        discover_aptitude_axis: "empathic"
+      - id: "coordinate_outreach"
+        label_key: "modern.story.campus_peer_hotline.choice_outreach"
+        cost_usd: 0
+        stress_delta: 1
+        reputation_delta: 2
+        discover_aptitude_axis: "strategic"
+      - id: "donate_care_notes"
+        label_key: "modern.story.campus_peer_hotline.choice_notes"
+        cost_usd: 0
+        stress_delta: -2
+        reputation_delta: 1
+  - id: "campus_makerspace_hackathon"
+    title_key: "modern.story.campus_makerspace_hackathon.title"
+    body_key: "modern.story.campus_makerspace_hackathon.body"
+    category: "education"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 17
+    require_enrolled_degree: true
+    weight: 0.08
+    choices:
+      - id: "prototype_hardware"
+        label_key: "modern.story.campus_makerspace_hackathon.choice_hardware"
+        cost_usd: 0
+        stress_delta: 4
+        education_delta: 2.0
+        reputation_delta: 3
+        discover_aptitude_axis: "practical"
+      - id: "architect_algorithm"
+        label_key: "modern.story.campus_makerspace_hackathon.choice_algo"
+        cost_usd: 0
+        stress_delta: 4
+        education_delta: 2.5
+        reputation_delta: 2
+        discover_aptitude_axis: "analytical"
+      - id: "pitch_demo"
+        label_key: "modern.story.campus_makerspace_hackathon.choice_pitch"
+        cost_usd: 0
+        stress_delta: 1
+        reputation_delta: 3
+        discover_aptitude_axis: "verbal"
+  - id: "campus_commuter_fatigue"
+    title_key: "modern.story.campus_commuter_fatigue.title"
+    body_key: "modern.story.campus_commuter_fatigue.body"
+    category: "life"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 18
+    require_enrolled_degree: true
+    weight: 0.08
+    choices:
+      - id: "study_on_transit"
+        label_key: "modern.story.campus_commuter_fatigue.choice_transit"
+        cost_usd: 0
+        stress_delta: 2
+        education_delta: 1.5
+        discover_aptitude_axis: "analytical"
+      - id: "rent_campus_locker"
+        label_key: "modern.story.campus_commuter_fatigue.choice_locker"
+        cost_usd: 15000
+        cash_delta_usd: -15000
+        stress_delta: -3
+        health_delta: 1
+      - id: "rest_between_lectures"
+        label_key: "modern.story.campus_commuter_fatigue.choice_rest"
+        cost_usd: 0
+        stress_delta: -3
+        health_delta: 2
+  - id: "campus_honors_colloquium"
+    title_key: "modern.story.campus_honors_colloquium.title"
+    body_key: "modern.story.campus_honors_colloquium.body"
+    category: "education"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 18
+    require_enrolled_degree: true
+    weight: 0.18
+    choices:
+      - id: "present_paper"
+        label_key: "modern.story.campus_honors_colloquium.choice_present"
+        education_delta: 2.0
+        reputation_delta: 3
+        discover_aptitude_axis: "analytical"
+  - id: "campus_library_midnight_tea"
+    title_key: "modern.story.campus_library_midnight_tea.title"
+    body_key: "modern.story.campus_library_midnight_tea.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 17
+    require_enrolled_degree: true
+    weight: 0.18
+    choices:
+      - id: "join_table"
+        label_key: "modern.story.campus_library_midnight_tea.choice_join"
+        stress_delta: -3
+        education_delta: 1.0
+        discover_aptitude_axis: "empathic"
+  - id: "campus_guest_lecture_qa"
+    title_key: "modern.story.campus_guest_lecture_qa.title"
+    body_key: "modern.story.campus_guest_lecture_qa.body"
+    category: "education"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 18
+    require_enrolled_degree: true
+    weight: 0.18
+    choices:
+      - id: "ask_question"
+        label_key: "modern.story.campus_guest_lecture_qa.choice_ask"
+        education_delta: 1.5
+        reputation_delta: 2
+        discover_aptitude_axis: "verbal"
+  - id: "campus_campus_newspaper_column"
+    title_key: "modern.story.campus_campus_newspaper_column.title"
+    body_key: "modern.story.campus_campus_newspaper_column.body"
+    category: "culture"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 17
+    require_enrolled_degree: true
+    weight: 0.16
+    choices:
+      - id: "publish_essay"
+        label_key: "modern.story.campus_campus_newspaper_column.choice_publish"
+        reputation_delta: 2
+        stress_delta: -2
+        discover_aptitude_axis: "aesthetic"
+  - id: "campus_student_budget_council"
+    title_key: "modern.story.campus_student_budget_council.title"
+    body_key: "modern.story.campus_student_budget_council.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 18
+    require_enrolled_degree: true
+    weight: 0.16
+    choices:
+      - id: "draft_allocation"
+        label_key: "modern.story.campus_student_budget_council.choice_draft"
+        reputation_delta: 3
+        education_delta: 1.0
+        discover_aptitude_axis: "strategic"
+  - id: "campus_clinic_shadowing_day"
+    title_key: "modern.story.campus_clinic_shadowing_day.title"
+    body_key: "modern.story.campus_clinic_shadowing_day.body"
+    category: "education"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 18
+    require_enrolled_degree: true
+    weight: 0.16
+    choices:
+      - id: "observe_rounds"
+        label_key: "modern.story.campus_clinic_shadowing_day.choice_observe"
+        education_delta: 1.5
+        stress_delta: -1
+        discover_aptitude_axis: "kinesthetic"

@@ -448,3 +448,19 @@ Implemented in [`internal/domain/modern/career_experience.go`](../../internal/do
 
 ### `v0.21.4` Sources:
 - U.S. Bureau of Labor Statistics — Current Population Survey (Labor Force Flows / monthly `U->E` hiring cyclicality): [https://www.bls.gov](https://www.bls.gov)
+
+---
+
+## 15. `v1.2.0` Latent Predispositions & Socioeconomic Education Prompt Calibration
+
+Implemented in [`internal/domain/modern/latent_aptitudes.go`](../../internal/domain/modern/latent_aptitudes.go) and [`internal/systems/household/uni_crossroads.go`](../../internal/systems/household/uni_crossroads.go):
+
+| Mechanic | Parameter(s) | Empirical Anchor / Baseline | Gameplay Calibration & Rationale |
+| :--- | :--- | :--- | :--- |
+| **Socioeconomic Youth University Prompt Gradient (`17–22`)** | Annual window probabilities: `UltraWealthy = 0.92`, `Affluent = 0.88`, `MiddleClass = 0.68`, `WorkingClass = 0.42`, `ExtremePoverty = 0.20`, modulated by national `TertiaryEnrollRate` (`0.75 + 0.45*rate`) | **OECD *Education at a Glance*** (parental socioeconomic & attainment gradients in tertiary entry) & **UNESCO UIS** global tertiary enrollment ratios | Produces strictly monotonic class stratification (`Affluent > Middle > Working > ExtremePoverty`) while preserving agency via manual `[U]` enrollment and scholarship bridges (`35%–60%`) |
+| **Second-Chance Adult Higher-Education Prompt (`23–35`)** | `0.30x` youth base (`0.06..0.30` annual window) for uncredentialed working adults | **OECD Adult Learning & NCES Nontraditional Undergraduates** (lower annual return-to-study incidence among ages `25–34`) | Surfaces evening/upskilling and scholarship-bridge prompts for working adults without spamming degree holders |
+| **7-Axis Heritability & Organic Gravity** | `65%` parental midpoint + `35%` fresh draw (`1..20`); `+0..+8` soft-cap expansion; Flow (`-0.5..-2.3` stress) vs. Misaligned Drag (`+2.0..+3.5` stress, zero hard locks) | **Gameplay calibration** (continuous non-labeled temperament traits avoiding hard career locks) | Creates recognizable multi-generational family tendencies and authentic vocation fit without stamping career titles on newborns or blocking player choices |
+
+### `v1.2.0` Sources:
+- OECD *Education at a Glance* (Socioeconomic gradients in tertiary entry & adult learning): [https://www.oecd.org/en/publications/education-at-a-glance.html](https://www.oecd.org/en/publications/education-at-a-glance.html)
+- UNESCO Institute for Statistics (Global tertiary gross enrollment ratios): [https://uis.unesco.org/](https://uis.unesco.org/)

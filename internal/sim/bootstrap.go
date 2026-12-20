@@ -785,6 +785,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		LifestyleTier:            modern.LifestyleModest,
 		BandwidthCap:             modern.PersonalBandwidthCap(apt.Innate, apt.CongenitalTraits),
 		Innate:                   apt.Innate,
+		LatentAptitudes:          modern.SampleLatentAptitudes(kernel.SplitRNG(ws.Seed, "latent_aptitude", person.ID, ws.Clock.Tick)),
 		CongenitalTraits:         apt.CongenitalTraits,
 		RevealedCongenital:       revealedCong,
 		Mode:                     mode,
@@ -990,6 +991,7 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 			LifestyleTier:         modern.LifestyleModest,
 			BandwidthCap:          modern.PersonalBandwidthCap(peerApt.Innate, peerApt.CongenitalTraits),
 			Innate:                peerApt.Innate,
+			LatentAptitudes:       modern.SampleLatentAptitudes(kernel.SplitRNG(ws.Seed, "latent_aptitude", peer.ID, ws.Clock.Tick)),
 			CongenitalTraits:      peerApt.CongenitalTraits,
 			RevealedCongenital:    peerRevealed,
 			IsPeer:                true,
@@ -1084,6 +1086,7 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 			LifestyleTier:         modern.LifestyleModest,
 			BandwidthCap:          100,
 			Innate:                cApt.Innate,
+			LatentAptitudes:       modern.SampleLatentAptitudes(kernel.SplitRNG(ws.Seed, "latent_aptitude", c.ID, ws.Clock.Tick)),
 			CongenitalTraits:      cApt.CongenitalTraits,
 			Traits:                []string{"loyal", "empathetic"},
 		})

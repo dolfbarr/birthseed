@@ -166,6 +166,10 @@ func TestV0143ConscriptionActiveServicePauseVeteranBonusAndSFC(t *testing.T) {
 	v0142EmployActorAtCitySector(t, eng, pc.ResidenceCityID, "tech", "software_engineer", modern.RemoteOnsite, 2, 10, 80)
 
 	intr := v0143AdvanceUntilCallupOrAge(t, eng, 36)
+	// Ensure actor still holds an active job at callup time in case an unrelated market layoff occurred while waiting.
+	if carNow, okCar, _ := kernel.GetComponent[modern.CareerComponent](act, eng.Components, modern.CompCareer); !okCar || carNow.EmployerID == 0 {
+		v0142EmployActorAtCitySector(t, eng, pc.ResidenceCityID, "tech", "software_engineer", modern.RemoteOnsite, 2, 10, 80)
+	}
 
 	// Verify EN/RU effect summaries cleanly render with zero missing keys.
 	for _, lang := range []string{"en", "ru"} {

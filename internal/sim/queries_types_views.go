@@ -96,6 +96,8 @@ type CharacterView struct {
 	RegulatedTrainingSummary   string
 	JudicialRestrictionNote    string
 	SuspendedCredentialsNote   string
+	AptitudeClues              []string
+	SandboxAptitudeSummary     string
 	CandidateTracks            []string
 	ActiveInterviewStage       string
 	ActiveInterviewRole        string

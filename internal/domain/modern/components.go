@@ -886,6 +886,12 @@ type PersonComponent struct {
 	RevokedCredTags    map[string]bool           `json:"revoked_cred_tags,omitempty"`
 	SuspendedCredUntil map[string]kernel.Tick    `json:"suspended_cred_until,omitempty"`
 
+	// v1.2.0 Latent Predispositions & Socioeconomic Education Crossroads (omitempty for snapshot compat).
+	LatentAptitudes     LatentAptitudes   `json:"latent_aptitudes,omitempty"`
+	AptitudeDiscovery   map[string]string `json:"aptitude_discovery,omitempty"` // axis -> "hinted" | "observed"
+	UniCrossroadsCount  int               `json:"uni_crossroads_count,omitempty"`
+	PendingOpenEduModal bool              `json:"pending_open_edu_modal,omitempty"`
+
 	// v0.21.1 Milestones, Parent Caregiving, Destination Travel & Gap Year (omitempty for snapshot compat).
 	LastBirthdayMilestoneAge int         `json:"last_birthday_milestone_age,omitempty"`
 	ParentCareMode           string      `json:"parent_care_mode,omitempty"`

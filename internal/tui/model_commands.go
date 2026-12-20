@@ -465,6 +465,11 @@ func (m *Model) resolveActiveInterrupt(intr kernel.PendingInterrupt) tea.Cmd {
 	if len(m.stateSummary().PendingInterrupts) == 0 {
 		m.popModal("interrupt")
 		m.flushReadyDecision()
+		if m.client().ConsumePendingOpenEduModal() {
+			m.OpenEducationModal()
+			m.syncActiveTimelineHead()
+			return nil
+		}
 	}
 	m.syncActiveTimelineHead()
 	return m.maybeResumeAutoPlay()

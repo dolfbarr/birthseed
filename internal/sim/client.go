@@ -21,6 +21,7 @@ type SimClient interface {
 	SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error)
 	CommandDurationMonths(env kernel.CommandEnvelope) int
 	ConsumeNotice(lang string) string
+	ConsumePendingOpenEduModal() bool
 	EncodeSnapshot() ([]byte, error)
 	LoadSnapshot(raw []byte) (kernel.SnapshotEnvelope, error)
 	ResetWorld(seed uint64, cadence kernel.TurnCadence) error

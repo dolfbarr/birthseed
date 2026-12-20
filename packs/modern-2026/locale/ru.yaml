@@ -7854,3 +7854,224 @@ strings:
     text: "Вас пригласили выступить с основным докладом на ежегодной конференции по реформе права."
   modern.story.law_bar_symposium_keynote.choice_keynote:
     text: "Выступить с докладом и опубликовать статью"
+  # v1.2.0 Скрытые предрасположенности, развилки поступления и кампусные события
+  modern.apt_clue.analytical.high:
+    text: "Острая интуиция к количественным структурам и строгим закономерностям"
+  modern.apt_clue.analytical.mid:
+    text: "Уверенный и последовательный подход к структурированным задачам"
+  modern.apt_clue.analytical.low:
+    text: "Длительные абстрактные расчёты быстро утомляют"
+  modern.apt_clue.verbal.high:
+    text: "Природная беглость в аргументации, риторике и работе с текстом"
+  modern.apt_clue.verbal.mid:
+    text: "Ясная и надёжная устная и письменная речь"
+  modern.apt_clue.verbal.low:
+    text: "Предпочитает конкретные действия долгим текстовым спорам"
+  modern.apt_clue.aesthetic.high:
+    text: "Тонкое чувство формы, ритма, композиции и художественного вкуса"
+  modern.apt_clue.aesthetic.mid:
+    text: "Ценит аккуратное оформление и гармоничную подачу"
+  modern.apt_clue.aesthetic.low:
+    text: "Ставит чистую функциональность выше художественной отделки"
+  modern.apt_clue.kinesthetic.high:
+    text: "Исключительная координация, чувство темпа и твёрдость рук"
+  modern.apt_clue.kinesthetic.mid:
+    text: "Надёжная физическая координация и выносливость"
+  modern.apt_clue.kinesthetic.low:
+    text: "Быстро устаёт от длительных физических или мануальных нагрузок"
+  modern.apt_clue.empathic.high:
+    text: "Глубокое понимание людей и спокойное терпение в общении"
+  modern.apt_clue.empathic.mid:
+    text: "Внимательный собеседник, уверенно ориентирующийся в коллективе"
+  modern.apt_clue.empathic.low:
+    text: "Сохраняет отстранённую объективность даже в острых спорах"
+  modern.apt_clue.strategic.high:
+    text: "Дальновидное мышление, сильное в переговорах и оценке рисков"
+  modern.apt_clue.strategic.mid:
+    text: "Прагматичное планирование с аккуратным взвешиванием компромиссов"
+  modern.apt_clue.strategic.low:
+    text: "Предпочитает простую ясность многоходовым институциональным играм"
+  modern.apt_clue.practical.high:
+    text: "Интуитивное понимание инструментов, механизмов и прикладного дела"
+  modern.apt_clue.practical.mid:
+    text: "Уверенно решает прикладные неполадки по мере их появления"
+  modern.apt_clue.practical.low:
+    text: "Тяготеет к концептуальной работе вместо ручного ремонта"
+  modern.chronicle.aptitude_clue:
+    text: "Наблюдение о себе: {{Clue}}."
+  modern.chronicle.uni_crossroads_apply:
+    text: "Решено изучить варианты поступления в высшее учебное заведение."
+  modern.chronicle.uni_crossroads_scholarship:
+    text: "Получен целевой грант на обучение ({{Pct}}%) для поступления в вуз."
+  modern.chronicle.uni_crossroads_work:
+    text: "Поступление отложено ради немедленного выхода на работу."
+  modern.story.uni_crossroads_youth.title:
+    text: "Развилка после школы"
+  modern.story.uni_crossroads_youth.body:
+    text: "Школа подходит к концу, и семейный бюджет вместе с планами на будущее ставят вопрос: поступать в вуз сейчас или сразу выходить на работу."
+  modern.story.uni_crossroads_adult.title:
+    text: "Второй шанс на высшее образование"
+  modern.story.uni_crossroads_adult.body:
+    text: "Вечерние программы, корпоративное обучение и гранты для взрослых открывают окно для получения диплома без полной потери дохода."
+  modern.story.uni_crossroads.choice_apply:
+    text: "Открыть выбор программ и вузов [U]"
+  modern.story.uni_crossroads.choice_scholarship:
+    text: "Запросить стипендиальный грант и открыть [U]"
+  modern.story.uni_crossroads.choice_work:
+    text: "Отложить учёбу и сосредоточиться на работе"
+  modern.story.campus_midterm_crunch.title:
+    text: "Зачётная неделя без передышки"
+  modern.story.campus_midterm_crunch.body:
+    text: "Три сложных экзамена подряд совпали на одной неделе, проверяя и подготовку, и выдержку."
+  modern.story.campus_midterm_crunch.choice_cram:
+    text: "Провести интенсивную бессонную ночь за конспектами"
+  modern.story.campus_midterm_crunch.choice_balanced:
+    text: "Выстроить строгий график по приоритетным темам"
+  modern.story.campus_midterm_crunch.choice_rest:
+    text: "Выспаться и положиться на систематические знания"
+  modern.story.campus_lab_assistantship.title:
+    text: "Стажировка ассистентом в лаборатории"
+  modern.story.campus_lab_assistantship.body:
+    text: "Старший преподаватель предлагает оплачиваемое место студента-ассистента для исследований и настройки приборов."
+  modern.story.campus_lab_assistantship.choice_lead:
+    text: "Заняться анализом данных и моделями для команды"
+  modern.story.campus_lab_assistantship.choice_bench:
+    text: "Взять на себя практическую сборку и калибровку стендов"
+  modern.story.campus_lab_assistantship.choice_decline:
+    text: "Отказаться ради основного учебного плана"
+  modern.story.campus_integrity_dilemma.title:
+    text: "Утекшие ответы к семинару"
+  modern.story.campus_integrity_dilemma.body:
+    text: "Накануне сложной контрольной однокурсники пересылают друг другу неофициальные ответы прошлых лет."
+  modern.story.campus_integrity_dilemma.choice_refuse:
+    text: "Отказаться от шпаргалки и сдать самостоятельную работу"
+  modern.story.campus_integrity_dilemma.choice_group:
+    text: "Собрать однокурсников на честный совместный разбор"
+  modern.story.campus_integrity_dilemma.choice_copy:
+    text: "Незаметно списать готовые решения"
+  modern.story.campus_shift_vs_seminar.title:
+    text: "Подработка или ключевой семинар"
+  modern.story.campus_shift_vs_seminar.body:
+    text: "Выгодная дополнительная смена совпадает по времени с итоговым семинаром, где кафедра отбирает кандидатов на гранты."
+  modern.story.campus_shift_vs_seminar.choice_seminar:
+    text: "Пойти на семинар и защитить свою позицию"
+  modern.story.campus_shift_vs_seminar.choice_shift:
+    text: "Выйти на оплачиваемую смену ради финансовой подушки"
+  modern.story.campus_shift_vs_seminar.choice_swap:
+    text: "Договориться о разделении смены и успеть везде"
+  modern.story.campus_firstgen_impostor.title:
+    text: "Поиск опоры в университете"
+  modern.story.campus_firstgen_impostor.body:
+    text: "Среди однокурсников из академических династий в середине семестра накрывают сомнения в собственных силах."
+  modern.story.campus_firstgen_impostor.choice_mentor:
+    text: "Прийти на консультацию к наставнику с кафедры"
+  modern.story.campus_firstgen_impostor.choice_peers:
+    text: "Присоединиться к студенческому сообществу и завести друзей"
+  modern.story.campus_firstgen_impostor.choice_solo:
+    text: "Не показывать сомнений и тянуть нагрузку в одиночку"
+  modern.story.campus_emergency_scholarship.title:
+    text: "Окно внеочередной факультетской стипендии"
+  modern.story.campus_emergency_scholarship.body:
+    text: "Деканат открыл приём заявок на дополнительную выплату для студентов с убедительным учебным обоснованием."
+  modern.story.campus_emergency_scholarship.choice_essay:
+    text: "Написать убедительное мотивационное эссе"
+  modern.story.campus_emergency_scholarship.choice_budget:
+    text: "Защитить чёткий план учебного проекта"
+  modern.story.campus_emergency_scholarship.choice_skip:
+    text: "Пропустить подачу документов в этом семестре"
+  modern.story.campus_debate_union.title:
+    text: "Финал университетских дебатов"
+  modern.story.campus_debate_union.body:
+    text: "Студенческий совет и клуб дебатов приглашают выступить по острой общественной резолюции перед полным залом."
+  modern.story.campus_debate_union.choice_rebuttal:
+    text: "Выйти к трибуне с заключительным опровержением"
+  modern.story.campus_debate_union.choice_senate:
+    text: "Согласовать позиции студенческих фракций в зале"
+  modern.story.campus_debate_union.choice_watch:
+    text: "Спокойно послушать выступления с галёрки"
+  modern.story.campus_studio_ensemble.title:
+    text: "Осенний кампусный фестиваль искусств"
+  modern.story.campus_studio_ensemble.body:
+    text: "Студенческая студия и театр ищут помощников для постановки вечерней выставки и концерта."
+  modern.story.campus_studio_ensemble.choice_curate:
+    text: "Оформить свет, экспозицию и визуальный ритм"
+  modern.story.campus_studio_ensemble.choice_stage:
+    text: "Собрать модульную сцену и проложить аппаратуру"
+  modern.story.campus_studio_ensemble.choice_attend:
+    text: "Отдохнуть в зрительном зале в день премьеры"
+  modern.story.campus_varsity_tryouts.title:
+    text: "Отбор в университетские сборные"
+  modern.story.campus_varsity_tryouts.body:
+    text: "Тренеры объявили сезонный просмотр в главные сборные и любительские межфакультетские лиги."
+  modern.story.campus_varsity_tryouts.choice_compete:
+    text: "Выложиться на отборе в основной состав"
+  modern.story.campus_varsity_tryouts.choice_intramural:
+    text: "Записаться в любительскую лигу для тонуса"
+  modern.story.campus_varsity_tryouts.choice_skip:
+    text: "Пропустить спортивный сезон в этом семестре"
+  modern.story.campus_peer_hotline.title:
+    text: "Студенческая служба взаимопомощи"
+  modern.story.campus_peer_hotline.body:
+    text: "Координаторы набирают спокойных добровольцев на вечерние дежурства поддержки перед сессией."
+  modern.story.campus_peer_hotline.choice_listen:
+    text: "Провести смену на линии доверия для студентов"
+  modern.story.campus_peer_hotline.choice_outreach:
+    text: "Организовать открытые встречи по управлению нагрузкой"
+  modern.story.campus_peer_hotline.choice_notes:
+    text: "Поделиться конспектами и словами поддержки"
+  modern.story.campus_makerspace_hackathon.title:
+    text: "Двухсуточный инженерный марафон в мастерской"
+  modern.story.campus_makerspace_hackathon.body:
+    text: "Межфакультетские команды собрались в университетской мастерской, чтобы за выходные создать рабочие прототипы."
+  modern.story.campus_makerspace_hackathon.choice_hardware:
+    text: "Собрать и отладить физический макет"
+  modern.story.campus_makerspace_hackathon.choice_algo:
+    text: "Спроектировать расчётную и программную модель"
+  modern.story.campus_makerspace_hackathon.choice_pitch:
+    text: "Представить проект перед жюри"
+  modern.story.campus_commuter_fatigue.title:
+    text: "Усталость от долгой дороги в кампус"
+  modern.story.campus_commuter_fatigue.body:
+    text: "Ежедневные поездки на ранние пары из отдалённого района съедают и сон, и время на подготовку."
+  modern.story.campus_commuter_fatigue.choice_transit:
+    text: "Превратить дорогу в системное повторение карточек"
+  modern.story.campus_commuter_fatigue.choice_locker:
+    text: "Арендовать ячейку и абонемент в тихий читальный зал"
+  modern.story.campus_commuter_fatigue.choice_rest:
+    text: "Выстроить полноценные перерывы между парами"
+  modern.story.campus_honors_colloquium.title:
+    text: "Студенческий научный коллоквиум"
+  modern.story.campus_honors_colloquium.body:
+    text: "Кафедра пригласила вас выступить с кратким аналитическим докладом на научном семинаре."
+  modern.story.campus_honors_colloquium.choice_present:
+    text: "Представить структурированный разбор"
+  modern.story.campus_library_midnight_tea.title:
+    text: "Тихий стол в читальном зале"
+  modern.story.campus_library_midnight_tea.body:
+    text: "Совместный чай с однокурсниками на поздней подготовке превращает предэкзаменационное напряжение в тёплую поддержку."
+  modern.story.campus_library_midnight_tea.choice_join:
+    text: "Пообщаться и обменяться конспектами за столом"
+  modern.story.campus_guest_lecture_qa.title:
+    text: "Вопросы после открытой лекции"
+  modern.story.campus_guest_lecture_qa.body:
+    text: "Приглашённый исследователь открыл дискуссию со слушателями после аншлагового выступления."
+  modern.story.campus_guest_lecture_qa.choice_ask:
+    text: "Задать точный и острый вопрос из зала"
+  modern.story.campus_campus_newspaper_column.title:
+    text: "Колонка в студенческом обозрении"
+  modern.story.campus_campus_newspaper_column.body:
+    text: "Редакция университетского издания просит написать вдумчивый культурный и визуальный обзор."
+  modern.story.campus_campus_newspaper_column.choice_publish:
+    text: "Опубликовать авторскую рецензию"
+  modern.story.campus_student_budget_council.title:
+    text: "Заседание бюджетной комиссии клубов"
+  modern.story.campus_student_budget_council.body:
+    text: "Студенческие объединения спорят за ограниченный фонд семестра и нуждаются в компромиссном плане."
+  modern.story.campus_student_budget_council.choice_draft:
+    text: "Подготовить сбалансированное распределение бюджета"
+  modern.story.campus_clinic_shadowing_day.title:
+    text: "Практикум точности и полевых навыков"
+  modern.story.campus_clinic_shadowing_day.body:
+    text: "Прикладное занятие позволяет проверить точность движений и координацию под присмотром преподавателя."
+  modern.story.campus_clinic_shadowing_day.choice_observe:
+    text: "Пройти практическую станцию навыков"
