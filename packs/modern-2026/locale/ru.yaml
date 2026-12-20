@@ -8654,3 +8654,189 @@ strings:
     text: "Вежливо отказаться от встречи (бесплатно)"
   modern.story.secret_journalist_source_protection.c3:
     text: "Аккуратно запустить встречную версию"
+
+  # v1.6.0 Реиграбельность: сценарии, быстрый старт, железный режим, зал славы, мир 2070+ и планировщики
+  modern.scenario.refugee_to_founder.title:
+    text: "Из беженцев в основатели"
+  modern.scenario.refugee_to_founder.summary:
+    text: "Прибудьте в Берлин по гуманитарному убежищу со скромным запасом, получите гражданство Германии и постройте компанию стоимостью 10 млн $ до 2046 года."
+  modern.scenario.refugee_to_founder.obj_citizenship:
+    text: "Получить гражданство Германии"
+  modern.scenario.refugee_to_founder.obj_biz_ev:
+    text: "Построить бизнес с оценкой 10 млн $+ до 2046 года"
+  modern.scenario.refugee_to_founder.obj_ipo:
+    text: "Вывести компанию на биржу до 2051 года"
+  modern.scenario.high_fx_survivor.title:
+    text: "Выживание при высокой инфляции"
+  modern.scenario.high_fx_survivor.summary:
+    text: "Переживите энергетический шок и инфляцию в Стамбуле, сохранив реальный капитал до 2041 года без банкротства."
+  modern.scenario.high_fx_survivor.obj_survive:
+    text: "Сохранить платёжеспособность до 2041 года"
+  modern.scenario.high_fx_survivor.obj_real_nw:
+    text: "Увеличить реальный капитал в 1,5 раза от стартового уровня"
+  modern.scenario.high_fx_survivor.obj_500k:
+    text: "Достичь капитала 500 тыс. $ до 2046 года"
+  modern.scenario.three_gen_dynasty.title:
+    text: "Династия трёх поколений"
+  modern.scenario.three_gen_dynasty.summary:
+    text: "Начните в Нью-Йорке в 25 лет и передайте наследие через три живых поколения с устойчивым семейным капиталом."
+  modern.scenario.three_gen_dynasty.obj_gen2:
+    text: "Передать наследие второму поколению"
+  modern.scenario.three_gen_dynasty.obj_gen3:
+    text: "Достичь преемственности третьего поколения"
+  modern.scenario.three_gen_dynasty.obj_25m:
+    text: "Накопить династический капитал 25 млн $+"
+  modern.scenario.clean_hands_politician.title:
+    text: "Политик с чистыми руками"
+  modern.scenario.clean_hands_politician.summary:
+    text: "Пройдите путь от новичка в Нью-Йорке до сенатора в железном режиме без единой взятки и судимости."
+  modern.scenario.clean_hands_politician.obj_mayor:
+    text: "Победить на муниципальных выборах"
+  modern.scenario.clean_hands_politician.obj_senator:
+    text: "Стать сенатором (ступень 3)"
+  modern.scenario.clean_hands_politician.obj_clean:
+    text: "Сохранить чистую биографию без судимостей и теневых денег"
+  modern.scenario.fail.death_before_win:
+    text: "Смерть до выполнения обязательных целей"
+  modern.scenario.fail.deadline_2046:
+    text: "Пропущен крайний срок сценария (2046)"
+  modern.scenario.fail.bankruptcy:
+    text: "Объявлено банкротство в ходе сценария"
+  modern.scenario.fail.conviction:
+    text: "Вынесен обвинительный приговор"
+  modern.scenario.fail.illicit_accepted:
+    text: "Приняты нелегальные средства или взятки"
+  modern.scenario.fail.emigrated:
+    text: "Постоянный выезд из страны сценария"
+
+  modern.chron.quickstart_begin:
+    text: "Начата взрослая глава в возрасте {{.Age}} лет: {{.City}}, {{.Country}} ({{.Preset}})."
+  modern.chron.born_evolved_world:
+    text: "Начата новая жизнь в развитом мире {{.Year}} года: {{.City}}, {{.Country}}."
+  modern.chron.scenario_medal:
+    text: "Достигнута веха сценария: {{.Objective}} (медаль: {{.Medal}})."
+  modern.chron.scenario_won:
+    text: "Сценарий завершён: {{.Scenario}} (медаль: {{.Medal}})."
+  modern.chron.scenario_failed:
+    text: "Сценарий провален: {{.Scenario}} — {{.Reason}}."
+
+  ui.quickstart.none:
+    text: "Рождение (0 лет)"
+  ui.quickstart.age18_uni_trade:
+    text: "18 лет: Вуз или ремесло"
+  ui.quickstart.age25_early_career:
+    text: "25 лет: Старт карьеры"
+  ui.quickstart.age35_mid_family:
+    text: "35 лет: Семья и карьера"
+  ui.quickstart.age50_late_pivot:
+    text: "50 лет: Поздний поворот"
+  ui.launch.tab_scenario:
+    text: "Сценарии"
+  ui.launch.ironman_on:
+    text: "Железный режим: ВКЛ"
+  ui.launch.ironman_off:
+    text: "Железный режим: ВЫКЛ"
+  ui.launch.era_2026:
+    text: "Эпоха мира: 2026"
+  ui.launch.era_2070:
+    text: "Эпоха мира: 2070 (развитый)"
+  ui.launch.seed_prompt:
+    text: "Сид мира (число или строка):"
+  ui.launch.begin_age:
+    text: "Начать жизнь ({{.Age}} лет)"
+  ui.launch.hall_of_fame_btn:
+    text: "Зал славы"
+  ui.ironman.badge:
+    text: "ЖЕЛЕЗНЫЙ"
+  ui.ironman.badge_short:
+    text: "ЖР"
+  ui.ironman.locked:
+    text: "Железный режим запрещает ветвление, откат времени и смену персонажа."
+  ui.scenario.status_active:
+    text: "В процессе"
+  ui.scenario.status_won:
+    text: "Завершён"
+  ui.scenario.status_failed:
+    text: "Провален"
+  ui.scenario.medal_bronze:
+    text: "Бронза"
+  ui.scenario.medal_silver:
+    text: "Серебро"
+  ui.scenario.medal_gold:
+    text: "Золото"
+  ui.end.evolved_world_btn:
+    text: "Новая жизнь в мире {{.Year}}"
+  ui.end.hall_of_fame_btn:
+    text: "Зал славы"
+
+  ui.hub.visa_matrix.title:
+    text: "Глобальная матрица виз и мобильности"
+  ui.hub.visa_matrix.desc:
+    text: "Сравнение 186 стран по шансам на визу, налогам, расходам и правам без изменения мира."
+  ui.hub.city_compare.title:
+    text: "Сравнение городов"
+  ui.hub.city_compare.desc:
+    text: "Сопоставление 2–3 городов по аренде, налогам, остатку дохода, рискам и часовым поясам."
+  ui.hub.tax_fire_sim.title:
+    text: "Налоговый и пенсионный планировщик"
+  ui.hub.tax_fire_sim.desc:
+    text: "Расчёт капитала до ранней пенсии, льготных счетов и окупаемости смены юрисдикции."
+  ui.hub.hall_of_fame.title:
+    text: "Зал славы династий"
+  ui.hub.hall_of_fame.desc:
+    text: "Архив завершённых жизней, железных прохождений, медалей и развитых миров."
+
+  ui.planner.visa.title:
+    text: "Глобальная матрица виз и мобильности (просмотр)"
+  ui.planner.visa.empty:
+    text: "Нет стран, подходящих под выбранный фильтр."
+  ui.planner.visa.filter_all:
+    text: "Все 186"
+  ui.planner.visa.filter_free:
+    text: "Свободный въезд"
+  ui.planner.visa.filter_dnv:
+    text: "Цифровой кочевник"
+  ui.planner.visa.filter_golden:
+    text: "Золотая виза"
+  ui.planner.visa.filter_zero_tax:
+    text: "Льготный налог"
+  ui.planner.visa.filter_dual:
+    text: "Двойное гражданство"
+  ui.planner.visa.filter_eligible:
+    text: "Доступно сейчас"
+
+  ui.planner.city.title:
+    text: "Сравнение городов (просмотр)"
+  ui.planner.city.hint:
+    text: "Текущий город против выбранных направлений. Клавиши [2]/[3] меняют слоты."
+  ui.planner.tax_fire.title:
+    text: "Налоговый и пенсионный планировщик (просмотр)"
+  ui.planner.tax_fire.us_cbt_note:
+    text: "Для граждан США действует налогообложение по гражданству сверх вычета и на прирост капитала."
+
+  ui.hof.title:
+    text: "Зал славы"
+  ui.hof.empty:
+    text: "Архив пуст. Завершите жизнь, передайте наследие или пройдите сценарий."
+  ui.hof.filter_all:
+    text: "Все"
+  ui.hof.filter_ironman:
+    text: "Железный режим"
+  ui.hof.filter_scenarios:
+    text: "Сценарии"
+  ui.hof.filter_dynasties:
+    text: "Династии"
+  ui.hof.sort_recent:
+    text: "Новые"
+  ui.hof.sort_net_worth:
+    text: "Капитал"
+  ui.hof.sort_age:
+    text: "Возраст"
+  ui.hof.sort_generation:
+    text: "Поколение"
+  ui.hof.sort_medal:
+    text: "Медаль"
+  ui.hof.evolved_spawn_ok:
+    text: "Начата новая жизнь в развитом мире {{.Year}} года."
+  ui.hof.evolved_spawn_missing:
+    text: "Снимок мира для этой записи Зала славы больше недоступен."

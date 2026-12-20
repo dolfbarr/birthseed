@@ -133,10 +133,16 @@ func TestModalMinimizeAndButtonsExactHitBoxes(t *testing.T) {
 	endLines := strings.Split(ansi.Strip(endFrame), "\n")
 	dosBtn := "[E: " + m.tr("ui.end.dossier") + "]"
 	dx, dy := -1, -1
-	for y, ln := range endLines {
-		if idx := strings.Index(ln, dosBtn); idx >= 0 {
-			dx = ansi.StringWidth(ln[:idx]) + ansi.StringWidth(dosBtn) - 2
-			dy = y
+	for _, cand := range []string{dosBtn, "[E: Досье]"} {
+		for y, ln := range endLines {
+			if idx := strings.Index(ln, cand); idx >= 0 {
+				dosBtn = cand
+				dx = ansi.StringWidth(ln[:idx]) + ansi.StringWidth(cand) - 2
+				dy = y
+				break
+			}
+		}
+		if dx >= 0 {
 			break
 		}
 	}

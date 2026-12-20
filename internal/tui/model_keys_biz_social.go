@@ -640,6 +640,13 @@ func (m *Model) handleWorldKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "g":
 		m.OpenGlobalSearch()
+	case "x":
+		m.OpenVisaMatrixModal()
+	case "c":
+		if m.CityCursor >= 0 && m.CityCursor < len(world.Cities) && !world.Cities[m.CityCursor].IsCurrent {
+			m.AddCityToComparison(world.Cities[m.CityCursor].DefID)
+		}
+		m.OpenCityCompareModal()
 	case "[":
 		m.cycleTabPaneFocus(-1)
 	case "]":

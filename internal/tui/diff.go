@@ -19,6 +19,10 @@ import (
 
 // OpenTimelineDiff opens the 2-Branch Visual Timeline Diff modal (Sandbox mode only).
 func (m *Model) OpenTimelineDiff() {
+	if m.stateSummary().IronmanMode {
+		m.SetToast(m.tr("ui.ironman.locked"), ToastWarning)
+		return
+	}
 	if !m.IsSandboxMode() {
 		m.StatusMsg = m.tr("ui.sandbox_only")
 		return

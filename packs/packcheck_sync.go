@@ -142,6 +142,7 @@ func checkWorldDataZeroDrift(b *LoadedBundle, snap WorldDataSyncSnapshot) error 
 	errs = append(errs, checkSyncCoreCountries(b, byISO)...)
 	errs = append(errs, checkSyncCoreCities(b, cityByID)...)
 	errs = append(errs, checkSyncMNCFootprintCities(b, cityByID)...)
+	errs = append(errs, checkSyncScenarios(b, byISO, cityByID)...)
 	errs = append(errs, checkSyncAuthenticCities(snap.Cities, byISO)...)
 	errs = append(errs, checkSyncV3Invariants(snap)...)
 	errs = append(errs, checkSyncDigest(snap)...)

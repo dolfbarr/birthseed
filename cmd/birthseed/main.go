@@ -77,6 +77,10 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	batchTicks := fs.Int64("ticks", 120, "ticks per seed when --sim-batch is set")
 	exportBio := fs.String("export-bio", "", "export literary biography file path or directory after --headless-sim (use 'auto' for current dir)")
 	exportBioFmt := fs.String("export-bio-format", "md", "biography export format (md, html, json)")
+	scenarioFlag := fs.String("scenario", "", "launch curated scenario ID (e.g. refugee_to_founder, high_fx_survivor, three_gen_dynasty, clean_hands_politician)")
+	quickStartFlag := fs.String("quick-start", "", "adult quick-start preset (age18_uni_trade, age25_early_career, age35_mid_family, age50_late_pivot)")
+	ironmanFlag := fs.Bool("ironman", false, "lock single timeline with Ironman rules (no forks, rewinds, or actor switching)")
+	evolveToYear := fs.Int("evolve-to-year", 0, "pre-evolve world headlessly to target year (e.g. 2070) before spawning")
 
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -122,6 +126,17 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 			_, _ = fmt.Fprintf(out, "error: invalid --theme %q (expected one of: %s)\n", *themeFlag, strings.Join(config.ColorPolarityOptions(), ", "))
 			return 2
 		}
+	}
+	if explicit["quick-start"] {
+		val := strings.ToLower(strings.TrimSpace(*quickStartFlag))
+		if val != "" && !slices.Contains(config.QuickStartOptions(), val) {
+			_, _ = fmt.Fprintf(out, "error: invalid --quick-start %q\n", *quickStartFlag)
+			return 2
+		}
+	}
+	if explicit["evolve-to-year"] && *evolveToYear != 0 && (*evolveToYear < 2027 || *evolveToYear > 2150) {
+		_, _ = fmt.Fprintf(out, "error: invalid --evolve-to-year %d (expected 0 or 2027..2150)\n", *evolveToYear)
+		return 2
 	}
 
 	var cleanConfigPath string
@@ -239,6 +254,13 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	if explicit["no-mouse"] && *noMouse {
 		cfg.MouseEnabled = false
 	}
+	if explicit["ironman"] {
+		cfg.DefaultIronman = *ironmanFlag
+	}
+	if explicit["quick-start"] {
+		cfg.DefaultQuickStart = strings.ToLower(strings.TrimSpace(*quickStartFlag))
+	}
+	effectiveScenario := strings.ToLower(strings.TrimSpace(*scenarioFlag))
 
 	rawCadence := cfg.DefaultCadence
 	if explicit["cadence"] {
@@ -263,7 +285,11 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		return runBatch(*seed, *simBatch, *batchTicks, cadence, out)
 	}
 	if *headlessTicks > 0 {
-		return runHeadless(*seed, *headlessTicks, cadence, cfg.Language, cleanExportBio, bioFmt, out)
+		lOpts := sim.DefaultLaunchOptions()
+		lOpts.ScenarioID = effectiveScenario
+		lOpts.QuickStartPreset = cfg.DefaultQuickStart
+		lOpts.Ironman = cfg.DefaultIronman
+		return runHeadlessWithOptions(*seed, *headlessTicks, cadence, cfg.Language, cleanExportBio, bioFmt, lOpts, *evolveToYear, out)
 	}
 
 	effectiveSeed := *seed
@@ -381,6 +407,9 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		ColorMode:               cfg.ColorMode,
 		ColorPolarity:           cfg.ColorPolarity,
 		DisableMouse:            !cfg.MouseEnabled,
+		DefaultIronman:          cfg.DefaultIronman,
+		DefaultQuickStart:       cfg.DefaultQuickStart,
+		InitialScenarioID:       effectiveScenario,
 	})
 	if launcher == nil {
 		launcher = defaultTUILauncher
@@ -405,6 +434,7 @@ func buildProgramOptions(m *tui.Model, tty bool) []tea.ProgramOption {
 }
 
 func runBubbleTea(m *tui.Model) error {
+	prepareConsole()
 	tty := isInteractiveTTY()
 	if !tty {
 		return fmt.Errorf("interactive TUI requires an interactive TTY terminal; pass --headless-sim N or --sim-batch N")
@@ -424,13 +454,30 @@ func runBubbleTea(m *tui.Model) error {
 	return err
 }
 
-func runHeadless(seed uint64, ticks int64, cadence kernel.TurnCadence, lang, exportBioPath, exportBioFmt string, out io.Writer) int {
+func runHeadlessWithOptions(
+	seed uint64,
+	ticks int64,
+	cadence kernel.TurnCadence,
+	lang, exportBioPath, exportBioFmt string,
+	launchOpts sim.LaunchOptions,
+	evolveToYear int,
+	out io.Writer,
+) int {
 	var (
 		eng *sim.Engine
 		err error
 	)
-	if exportBioPath != "" {
-		eng, err = sim.NewPlayableModernEngine(seed, cadence, sim.DefaultLaunchOptions())
+	needPlayable := exportBioPath != "" || launchOpts.ScenarioID != "" || launchOpts.QuickStartPreset != "" || launchOpts.Ironman || evolveToYear > 0
+	if evolveToYear > 2026 {
+		eng, err = sim.NewModernEngine(seed, cadence)
+		if err == nil {
+			err = eng.EvolveWorldToYear(evolveToYear)
+		}
+		if err == nil {
+			_, err = eng.SpawnNewLifeInEvolvedWorld(launchOpts)
+		}
+	} else if needPlayable {
+		eng, err = sim.NewPlayableModernEngine(seed, cadence, launchOpts)
 	} else {
 		eng, err = sim.NewModernEngine(seed, cadence)
 	}
@@ -438,10 +485,14 @@ func runHeadless(seed uint64, ticks int64, cadence kernel.TurnCadence, lang, exp
 		_, _ = fmt.Fprintf(out, "engine init error: %v\n", err)
 		return 1
 	}
-	res, err := eng.Advance(ticks)
-	if err != nil {
-		_, _ = fmt.Fprintf(out, "simulation error: %v\n", err)
-		return 1
+	res := sim.AdvanceResult{RequestedTicks: ticks}
+	for res.TicksExecuted < ticks {
+		eng.State.PendingInterrupts = nil
+		if _, sErr := eng.StepOneTick(); sErr != nil {
+			_, _ = fmt.Fprintf(out, "simulation error: %v\n", sErr)
+			return 1
+		}
+		res.TicksExecuted++
 	}
 	_, _ = fmt.Fprintf(out, "headless-sim complete: seed=%d lang=%s ticks=%d/%d date=%s countries=%d firms=%d pack=%s\n",
 		seed, lang, res.TicksExecuted, res.RequestedTicks,

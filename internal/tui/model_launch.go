@@ -33,6 +33,18 @@ func (m *Model) cycleLaunchBirthRegion(delta int) {
 	m.LaunchBirthRegion = order[next]
 }
 
+func (m *Model) cycleLaunchQuickStart() {
+	order := []string{sim.QuickStartNone, sim.QuickStartAge18, sim.QuickStartAge25, sim.QuickStartAge35, sim.QuickStartAge50}
+	idx := 0
+	for i, p := range order {
+		if p == m.LaunchQuickStart {
+			idx = (i + 1) % len(order)
+			break
+		}
+	}
+	m.LaunchQuickStart = order[idx]
+}
+
 func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 	if m.resetQuitConfirm(key) {
 		return m, nil
@@ -49,15 +61,45 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 		m.CycleColorPolarity()
 	case "v":
 		m.CycleIconMode()
+	case "h":
+		m.OpenHallOfFameModal()
+		return m, nil
+	case "i":
+		m.LaunchIronman = !m.LaunchIronman
+	case "k":
+		m.cycleLaunchQuickStart()
+	case "w":
+		m.LaunchEvolved2070 = !m.LaunchEvolved2070
 	case "tab", "shift+tab":
-		m.LaunchMode = sim.LaunchModeCustomBirth
-		m.LaunchCityCursor = 0
+		switch m.LaunchMode {
+		case sim.LaunchModeRandomBirth:
+			m.LaunchMode = sim.LaunchModeCustomBirth
+			m.LaunchCityCursor = 0
+		case sim.LaunchModeCustomBirth:
+			m.LaunchMode = sim.LaunchModeScenario
+			m.LaunchScenarioCursor = 0
+		default:
+			m.LaunchMode = sim.LaunchModeRandomBirth
+		}
 		m.ClearToast()
 		m.clearHits()
 	case "up", "left":
-		m.cycleLaunchBirthRegion(-1)
+		if m.LaunchMode == sim.LaunchModeScenario {
+			if m.LaunchScenarioCursor > 0 {
+				m.LaunchScenarioCursor--
+			}
+		} else {
+			m.cycleLaunchBirthRegion(-1)
+		}
 	case "down", "right", "g":
-		m.cycleLaunchBirthRegion(1)
+		if m.LaunchMode == sim.LaunchModeScenario && m.client() != nil {
+			scs := m.client().QueryScenarios(m.Lang)
+			if m.LaunchScenarioCursor+1 < len(scs) {
+				m.LaunchScenarioCursor++
+			}
+		} else {
+			m.cycleLaunchBirthRegion(1)
+		}
 	case "r":
 		m.rerollLaunchSeed()
 	case "enter":
@@ -80,7 +122,8 @@ func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.CycleColorPolarity()
 		return m, nil
 	case tea.KeyTab, tea.KeyShiftTab:
-		m.LaunchMode = sim.LaunchModeRandomBirth
+		m.LaunchMode = sim.LaunchModeScenario
+		m.LaunchScenarioCursor = 0
 		m.ClearToast()
 		m.clearHits()
 		return m, nil
@@ -453,6 +496,22 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 	opts.Mode = m.LaunchMode
 	opts.BirthRegion = sim.NormalizeBirthRegion(m.LaunchBirthRegion)
 	opts.StorytellerPreset = m.StorytellerPreset
+	opts.QuickStartPreset = m.LaunchQuickStart
+	opts.Ironman = m.LaunchIronman
+	if m.LaunchMode == sim.LaunchModeScenario && m.client() != nil {
+		scs := m.client().QueryScenarios(m.Lang)
+		if len(scs) > 0 {
+			idx := clampInt(m.LaunchScenarioCursor, 0, len(scs)-1)
+			opts.ScenarioID = scs[idx].ID
+			m.LaunchScenarioID = scs[idx].ID
+		}
+	}
+	if m.LaunchEvolved2070 && m.client() != nil {
+		if err := m.client().EvolveWorldToYear(2070); err != nil {
+			m.StatusMsg = m.client().FormatCommandError(m.Lang, err)
+			return nil
+		}
+	}
 	if m.LaunchMode == sim.LaunchModeCustomBirth {
 		matches := m.client().QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
 		if len(matches) == 0 {

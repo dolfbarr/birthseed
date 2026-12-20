@@ -70,6 +70,7 @@ func Check(b *LoadedBundle) error {
 
 	errs = append(errs, checkGeographyAndSectors(b)...)
 	errs = append(errs, checkMNCs(b)...)
+	errs = append(errs, checkScenarios(b)...)
 	errs = append(errs, checkFaculties(b)...)
 	errs = append(errs, checkCareersAndStorylets(b)...)
 	errs = append(errs, checkLocales(b.Catalog)...)

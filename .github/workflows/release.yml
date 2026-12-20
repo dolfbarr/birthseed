@@ -148,6 +148,8 @@ jobs:
           fi
           "$bin" --licenses | grep -q 'Repository License (LICENSE)'
           "$bin" --headless-sim=24 --no-config --log-file=off
+          "$bin" --headless-sim=24 --scenario=refugee_to_founder --ironman --no-config --log-file=off
+          "$bin" --headless-sim=12 --quick-start=age35_mid_family --no-config --log-file=off
       - name: Run native smoke tests (Windows)
         if: ${{ startsWith(matrix.os, 'windows') }}
         shell: pwsh
@@ -168,6 +170,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not $lic.Contains("Repository License (LICENSE)")) { throw "--licenses smoke check failed" }
           & $bin --headless-sim=24 --no-config --log-file=off
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $bin --headless-sim=24 --scenario=refugee_to_founder --ironman --no-config --log-file=off
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $bin --headless-sim=12 --quick-start=age35_mid_family --no-config --log-file=off
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   publish-release:
@@ -229,6 +235,11 @@ jobs:
             echo "Automated release build for Birthseed \`$tag\`." > release-notes.md
           fi
           cat release-notes.md
+      - name: Upload checksum manifest for downstream packaging channels
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-checksums
+          path: release-assets/SHA256SUMS.txt
       - name: Install Cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Keyless sign SHA256SUMS.txt with Cosign

@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-20
+
+### Added
+- **Replayability, Curated Scenarios, Adult Quick-Starts, Ironman, Hall of Fame & Evolved World (`internal/domain/modern/{scenarios,quickstart}.go`, `internal/sim/{quickstart,scenarios,bootstrap_evolved}.go`, `internal/storage/hall_of_fame.go`, `packs/modern-2026/scenarios.yaml`)**:
+  - Shipped 4 data-driven curated scenarios (`refugee_to_founder`, `high_fx_survivor`, `three_gen_dynasty`, `clean_hands_politician`) with bronze/silver/gold objective medals, fail rules, and `packcheck` / `packcheck_sync` validation.
+  - Added 4 deterministic Adult Quick-Start presets (`age18_uni_trade`, `age25_early_career`, `age35_mid_family`, `age50_late_pivot`) synthesizing age-appropriate education, careers, savings, and families via isolated `SplitRNG` streams while preserving Tick-0 classic birth determinism.
+  - Added Ironman mode (`--ironman` / Launch `[I]`) locking single-timeline play (blocking forks, rewinds, actor switching, and Sandbox privileges) with HUD badge and SQLite Schema v3 enforcement (`ErrIronmanForkForbidden`, `ErrIronmanRewindForbidden`).
+  - Added persistent `hall_of_fame` table (SQLite Schema `v2 -> v3` migration preserving `v1.0.0` golden DB compatibility) and interactive `HallOfFameModal` (`[H]`) with filtering, sorting, and `"New Life in Evolved World"` spawning (`EvolveWorldToYear` / `SpawnNewLifeInEvolvedWorld` with CPI & redenomination scaling).
+- **3 Zero-Mutation Read-Only Decision Planners (`internal/domain/modern/tax_projection.go`, `internal/sim/queries_planners.go`, `internal/tui/{visa_matrix_modal,city_compare_modal,tax_fire_modal}.go`)**:
+  - Added `QueryVisaMatrix` (186-country visa odds, DNV, Golden Visa, tax regime, rights & filter/sort matrix), `QueryCityComparison` (2–3 city side-by-side active/SimLOD rent, tax, net savings, climate hazards & timezone delta), and `QueryTaxFIRESimulation` (compounding trajectory, retirement wrapper tax alpha, US CBT/FEIE residual, and cross-border break-even) sharing single-source-of-truth tax & living-cost formulas with live settlement.
+- **Cross-Platform Commercial Distribution & Packaging (`packaging/`, `cmd/birthseed/console_windows.go`, `.github/workflows/{verify,release}.yml`)**:
+  - Added packaging generators and dry-run CI validation (`packaging/dry_run.sh`) for Homebrew, Scoop, Winget v1.12.0, Arch AUR (`birthseed-bin`), itch.io (`.itch.toml`), and SteamPipe (VDF + Linux Sniper `alacritty` PTY launcher), plus `packaging/check_sbom_licenses.py`, Windows UTF-8/VT console initialization, CLI flags (`--scenario`, `--quick-start`, `--ironman`, `--evolve-to-year`), and Playthrough Scenario 19.
+
+### Changed
+- **Simulation Version**: Bumped `SimVersion` to `"1.6.0"` and SQLite `CurrentSchemaVersion` to `3` (backward-compatible auto-migration from `v1.0.0` golden fixtures).
+
 ## [1.5.0] - 2026-12-20
 
 ### Added

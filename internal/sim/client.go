@@ -132,6 +132,15 @@ type SimClient interface {
 	CanExportLifeReview() bool
 	DiffStoredTimelineArchives(ctx context.Context, archive *TimelineArchive, lang, idA, idB string, latestHeads bool) (TimelineDiffDTO, error)
 	DiffTimelineInputs(lang string, all []TimelineBranchInput, idA, idB string, latestHeads bool) (TimelineDiffDTO, error)
+	IsIronman() bool
+	QueryScenarios(lang string) []ScenarioSummaryView
+	QueryActiveScenario(lang string) ScenarioProgressView
+	BuildHallOfFameRecord(timelineID, outcome string) HallOfFameRecord
+	SpawnNewLifeInEvolvedWorld(opts LaunchOptions) (kernel.EntityID, error)
+	EvolveWorldToYear(targetYear int) error
+	QueryVisaMatrix(lang string, f VisaMatrixFilter) VisaMatrixView
+	QueryCityComparison(lang string, cityDefIDs []string) CityComparisonView
+	QueryTaxFIRESimulation(lang string, params TaxFIRESimParams) TaxFIRESimView
 }
 
 // InProcessClient wraps a live *Engine to satisfy SimClient in-process while allowing
@@ -176,6 +185,22 @@ func (c *InProcessClient) ResetWorld(seed uint64, cadence kernel.TurnCadence) er
 		}
 	}
 	c.Engine = nextEng
+	return nil
+}
+
+// IsIronman reports whether the active world is locked under Ironman rules.
+func (e *Engine) IsIronman() bool {
+	return e != nil && e.State != nil && e.State.IronmanMode
+}
+
+// ResetWorldToYear creates a fresh ModernEngine and optionally pre-evolves it headlessly to targetYear.
+func (c *InProcessClient) ResetWorldToYear(seed uint64, cadence kernel.TurnCadence, targetYear int) error {
+	if err := c.ResetWorld(seed, cadence); err != nil {
+		return err
+	}
+	if targetYear > 2026 {
+		return c.EvolveWorldToYear(targetYear)
+	}
 	return nil
 }
 
@@ -231,6 +256,13 @@ func (e *Engine) StateCacheKey() wire.StateCacheKey {
 	k.IntrCount = len(ws.PendingInterrupts)
 	k.OppCount = len(ws.Opportunities)
 	k.Storyteller = ws.StorytellerPreset
+	k.IronmanMode = ws.IronmanMode
+	k.WorldOriginEpoch = ws.WorldOriginEpoch
+	if _, scRT, okSc := modern.FindScenarioState(ws, e.Components); okSc && scRT.ScenarioID != "" {
+		k.ScenarioID = scRT.ScenarioID
+		k.ScenarioStatus = scRT.Status
+		k.ScenarioMedal = scRT.BestMedal
+	}
 	return k
 }
 
@@ -269,10 +301,17 @@ func (e *Engine) StateSummary() wire.ClientStateSummary {
 		out.ActiveHealth = actor.BaseStats["core:stat:health"]
 		out.ActiveStress = actor.BaseStats["core:stat:stress"]
 		if pc, ok, _ := kernel.BorrowComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
-			out.IsSandboxMode = pc.Mode == modern.LaunchModeCustomBirth
+			out.IsSandboxMode = pc.Mode == modern.LaunchModeCustomBirth && !ws.IronmanMode
 			out.PronounPolicy = pc.PronounPolicy
 			out.ActiveAgeYears = pc.AgeYears
 		}
+	}
+	out.IronmanMode = ws.IronmanMode
+	out.WorldOriginEpoch = ws.WorldOriginEpoch
+	if _, scRT, okSc := modern.FindScenarioState(ws, e.Components); okSc && scRT.ScenarioID != "" {
+		out.ScenarioID = scRT.ScenarioID
+		out.ScenarioStatus = scRT.Status
+		out.ScenarioMedal = scRT.BestMedal
 	}
 	return out
 }

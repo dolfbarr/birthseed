@@ -29,9 +29,11 @@ const (
 	CompSyndicate    = "modern:syndicate"
 	CompFamilyOffice = "modern:family_office"
 	CompSecrets      = "modern:secrets"
+	CompScenario     = "modern:scenario"
 
 	MacroRegimePoolDefID = "modern:pool:macro_regime"
 	SecretsPoolDefID     = "modern:pool:secrets" //nolint:gosec // canonical entity DefID, not a credential
+	ScenarioPoolDefID    = "modern:pool:scenario"
 )
 
 // Political coalition regimes driving elections, tax policy, and capital controls.
@@ -985,6 +987,10 @@ type PersonComponent struct {
 	HeritageLangPlan       string                              `json:"heritage_lang_plan,omitempty"`
 	EmigratedUnderAge12    bool                                `json:"emigrated_under_age_12,omitempty"`
 	SchoolTransitionMonths int                                 `json:"school_transition_months,omitempty"`
+
+	// v1.6.0 Adult Quick-Start & Evolved World spawn metadata (omitempty for golden snapshot compat).
+	QuickStartPreset string `json:"quick_start_preset,omitempty"`
+	WorldOriginYear  int    `json:"world_origin_year,omitempty"`
 }
 
 // CapitalTaxLedger tracks annual realized capital gains/losses, loss carryforward, and wash-sale windows (v1.4.0).
@@ -1766,6 +1772,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompSyndicate, func() error { return kernel.RegisterComponent[SyndicateProfileComponent](reg, CompSyndicate, 1, nil) }},
 		{CompFamilyOffice, func() error { return kernel.RegisterComponent[FamilyOfficeComponent](reg, CompFamilyOffice, 1, nil) }},
 		{CompSecrets, func() error { return kernel.RegisterComponent[SecretsStoreComponent](reg, CompSecrets, 1, nil) }},
+		{CompScenario, func() error { return kernel.RegisterComponent[ScenarioRuntimeComponent](reg, CompScenario, 1, nil) }},
 	}
 	for _, r := range registrations {
 		if err := r.fn(); err != nil {

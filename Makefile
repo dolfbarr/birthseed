@@ -91,6 +91,9 @@ balance-strict:
 ingest:
 	$(GO) run ./tools/ingest --out worlddata.sqlite --verify
 
+packaging-dry-run:
+	bash packaging/dry_run.sh
+
 check: lint determinism cover
 
 clean:

@@ -5,22 +5,27 @@ import "birthseed/internal/kernel"
 // StateCacheKey is a compact comparable key summarizing all observable simulation state
 // dimensions that invalidate UI view-model caches without exposing kernel.WorldState pointers.
 type StateCacheKey struct {
-	Epoch         uint64
-	CompSeq       uint64
-	GraphRev      uint64
-	Tick          kernel.Tick
-	Cadence       kernel.TurnCadence
-	ActorID       kernel.EntityID
-	ActorAlive    bool
-	Focus         kernel.FocusMode
-	ChronLen      int
-	ChronSeq      uint64
-	IntrCount     int
-	OppCount      int
-	Storyteller   string
-	PronounPolicy string
-	DisplayCurr   string
-	Units         string
+	Epoch            uint64
+	CompSeq          uint64
+	GraphRev         uint64
+	Tick             kernel.Tick
+	Cadence          kernel.TurnCadence
+	ActorID          kernel.EntityID
+	ActorAlive       bool
+	Focus            kernel.FocusMode
+	ChronLen         int
+	ChronSeq         uint64
+	IntrCount        int
+	OppCount         int
+	Storyteller      string
+	PronounPolicy    string
+	DisplayCurr      string
+	Units            string
+	IronmanMode      bool
+	ScenarioID       string
+	ScenarioStatus   string
+	ScenarioMedal    string
+	WorldOriginEpoch int
 }
 
 // ClientStateSummary exposes read-only scalar and bounded snapshot metadata for UI/remote clients
@@ -33,6 +38,11 @@ type ClientStateSummary struct {
 	ActiveActorID     kernel.EntityID
 	ActorAlive        bool
 	IsSandboxMode     bool
+	IronmanMode       bool
+	ScenarioID        string
+	ScenarioStatus    string
+	ScenarioMedal     string
+	WorldOriginEpoch  int
 	Focus             kernel.FocusMode
 	StorytellerPreset string
 	PronounPolicy     string

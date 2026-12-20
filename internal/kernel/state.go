@@ -140,6 +140,8 @@ type WorldState struct {
 	MaxWorldNews      int                    `json:"max_world_news,omitempty"`
 	EventSeqCounter   uint64                 `json:"event_seq_counter"`
 	ChronSeqCounter   uint64                 `json:"chron_seq_counter"`
+	IronmanMode       bool                   `json:"ironman_mode,omitempty"`
+	WorldOriginEpoch  int                    `json:"world_origin_epoch,omitempty"`
 
 	worldNewsCount       int
 	worldNewsCountSynced bool

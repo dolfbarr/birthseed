@@ -34,8 +34,8 @@ func TestGoldenV100TimelineSQLiteMigrationAndPackHashContinuation(t *testing.T) 
 	if err := json.Unmarshal(manifestRaw, &man); err != nil {
 		t.Fatalf("parse MANIFEST.json: %v", err)
 	}
-	if man.SQLiteSchemaVersion != storage.CurrentSchemaVersion {
-		t.Fatalf("manifest sqlite_schema_version=%d want=%d", man.SQLiteSchemaVersion, storage.CurrentSchemaVersion)
+	if man.SQLiteSchemaVersion > storage.CurrentSchemaVersion || man.SQLiteSchemaVersion != 2 {
+		t.Fatalf("manifest sqlite_schema_version=%d current=%d", man.SQLiteSchemaVersion, storage.CurrentSchemaVersion)
 	}
 
 	dbSrc := filepath.Join(goldenDir, "v1.0.0_timeline.sqlite")
@@ -119,5 +119,89 @@ func TestGoldenV100TimelineSQLiteMigrationAndPackHashContinuation(t *testing.T) 
 	cmdsValid, err := store.LoadCommandsAfter(ctx, "fork-1", 0, man.PackSimHash)
 	if err != nil || len(cmdsValid) != 2 {
 		t.Fatalf("expected 2 commands under matching pack hash, got %d err=%v", len(cmdsValid), err)
+	}
+
+	// Verify v2 -> v3 defaults on pre-existing golden timelines.
+	if forkMeta.IsIronman || forkMeta.ScenarioID != "" || forkMeta.QuickStartPreset != "" || forkMeta.WorldEpochYear != 2026 {
+		t.Fatalf("unexpected v2->v3 migrated timeline metadata: %+v", forkMeta)
+	}
+
+	// Verify Ironman fork & rewind guards + Hall of Fame CRUD on migrated v3 DB.
+	ironMeta := storage.TimelineMeta{
+		ID:               "iron-1",
+		Name:             "Ironman Run",
+		Seed:             77,
+		PackSimHash:      man.PackSimHash,
+		Packs:            []string{"core", "modern-2026"},
+		HeadTick:         24,
+		HeadSeq:          10,
+		IsIronman:        true,
+		ScenarioID:       "refugee_to_founder",
+		QuickStartPreset: "age25_early_career",
+		WorldEpochYear:   2070,
+	}
+	if err := store.CreateTimeline(ctx, ironMeta, []byte(`{"v":3}`)); err != nil {
+		t.Fatalf("CreateTimeline(iron-1): %v", err)
+	}
+	if _, err := store.ForkTimeline(ctx, "iron-1", "iron-fork", "Bad", 24, 10, 0, []byte(`{}`)); !errors.Is(err, storage.ErrIronmanForkForbidden) {
+		t.Fatalf("expected ErrIronmanForkForbidden, got %v", err)
+	}
+	if _, _, _, err := store.LoadTimelineKeyframeForResume(ctx, "iron-1", 12); !errors.Is(err, storage.ErrIronmanRewindForbidden) {
+		t.Fatalf("expected ErrIronmanRewindForbidden, got %v", err)
+	}
+	if _, _, _, err := store.LoadTimelineKeyframeForResume(ctx, "iron-1", 24); err != nil {
+		t.Fatalf("expected head resume allowed on iron-1, got %v", err)
+	}
+
+	hofRec := storage.HallOfFameRecord{
+		TimelineID:        "iron-1",
+		ActorEntityID:     101,
+		FullNameEN:        "Tariq Al-Mansoor",
+		FullNameRU:        "Тарик Аль-Мансур",
+		BirthCountryISO3:  "SYR",
+		BirthCityDefID:    "modern:city:berlin",
+		FinalCountryISO3:  "DEU",
+		FinalCityDefID:    "modern:city:berlin",
+		BirthYear:         2001,
+		EndYear:           2041,
+		AgeYears:          40,
+		Outcome:           "scenario_won",
+		LaunchMode:        "scenario",
+		ScenarioID:        "refugee_to_founder",
+		ScenarioMedal:     "gold",
+		IsIronman:         true,
+		VerifiedIronman:   true,
+		Seed:              77,
+		DynastyGeneration: 2,
+		FinalNetWorthUSD:  150_000_000,
+		PeakNetWorthUSD:   180_000_000,
+		WorldSnapshotTick: 24,
+	}
+	if err := store.UpsertHallOfFame(ctx, hofRec); err != nil {
+		t.Fatalf("UpsertHallOfFame: %v", err)
+	}
+	// Idempotent upsert preserving best medal / peak NW.
+	hofRec.ScenarioMedal = "bronze"
+	hofRec.PeakNetWorthUSD = 90_000_000
+	if err := store.UpsertHallOfFame(ctx, hofRec); err != nil {
+		t.Fatalf("UpsertHallOfFame update: %v", err)
+	}
+	for _, fm := range []string{"all", "ironman", "scenarios", "dynasties"} {
+		for _, sb := range []string{"recent", "net_worth", "age", "generation", "medal"} {
+			rows, err := store.QueryHallOfFame(ctx, storage.HallOfFameFilter{FilterMode: fm, SortBy: sb})
+			if err != nil || len(rows) != 1 {
+				t.Fatalf("QueryHallOfFame(%s,%s): len=%d err=%v", fm, sb, len(rows), err)
+			}
+			if rows[0].ScenarioMedal != "gold" || rows[0].PeakNetWorthUSD != 180_000_000 || !rows[0].VerifiedIronman {
+				t.Fatalf("HallOfFame upsert did not retain best medal/peakNW: %+v", rows[0])
+			}
+		}
+	}
+	gotHOF, err := store.GetHallOfFameEntry(ctx, "hof_iron-1_101")
+	if err != nil || gotHOF.FullNameEN != "Tariq Al-Mansoor" {
+		t.Fatalf("GetHallOfFameEntry: got=%+v err=%v", gotHOF, err)
+	}
+	if _, err := store.GetHallOfFameEntry(ctx, "missing"); !errors.Is(err, storage.ErrHallOfFameNotFound) {
+		t.Fatalf("expected ErrHallOfFameNotFound, got %v", err)
 	}
 }

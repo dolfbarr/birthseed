@@ -94,6 +94,12 @@ func minimizedModalID(kind MinimizedModalKind) string {
 		return "remittance"
 	case MinimizedSecrets:
 		return "secrets"
+	case MinimizedVisaMatrix:
+		return "visa_matrix"
+	case MinimizedCityCompare:
+		return "city_compare"
+	case MinimizedTaxFIRESim:
+		return "tax_fire_sim"
 	default:
 		return ""
 	}
@@ -530,6 +536,30 @@ func (m *Model) MinimizeActiveModal() {
 			TitleEN: "Secrets & Espionage",
 			TitleRU: "Тайны и разведка",
 		})
+	case "visa_matrix":
+		minID = "visa_matrix"
+		m.pushMinimized(MinimizedModal{
+			Kind:    MinimizedVisaMatrix,
+			RefID:   "visa_matrix",
+			TitleEN: "Visa & Mobility Matrix",
+			TitleRU: "Матрица виз и мобильности",
+		})
+	case "city_compare":
+		minID = "city_compare"
+		m.pushMinimized(MinimizedModal{
+			Kind:    MinimizedCityCompare,
+			RefID:   "city_compare",
+			TitleEN: "City Comparison",
+			TitleRU: "Сравнение городов",
+		})
+	case "tax_fire_sim":
+		minID = "tax_fire_sim"
+		m.pushMinimized(MinimizedModal{
+			Kind:    MinimizedTaxFIRESim,
+			RefID:   "tax_fire_sim",
+			TitleEN: "Tax & FIRE Planner",
+			TitleRU: "Налоговый планировщик",
+		})
 	default:
 		return
 	}
@@ -773,5 +803,11 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.openModal("remittance")
 	case MinimizedSecrets:
 		m.openModal("secrets")
+	case MinimizedVisaMatrix:
+		m.openModal("visa_matrix")
+	case MinimizedCityCompare:
+		m.openModal("city_compare")
+	case MinimizedTaxFIRESim:
+		m.openModal("tax_fire_sim")
 	}
 }

@@ -55,6 +55,11 @@ type HUDView struct {
 	PendingInterrupts          int
 	ActiveTimelineName         string
 	Mode                       string
+	IronmanMode                bool
+	ScenarioID                 string
+	ScenarioTitle              string
+	ScenarioStatus             string
+	ScenarioMedal              string
 	LegalStatus                string
 	ComplianceRisk             float64
 	OffshoreBalanceUSD         kernel.Amount

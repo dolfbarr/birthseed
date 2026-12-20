@@ -61,6 +61,9 @@ func (h *toggleAutopilotHandler) Plan(state *kernel.WorldState, payload json.Raw
 	} else if p.Preset == "" && p.Milestones == nil && !p.ResumeAfterPause {
 		nextEnabled = !pc.Autopilot.Enabled
 	}
+	if nextEnabled && h.eng.isScenarioAutopilotDisabled() {
+		return ActionPlan{}, fmt.Errorf("%w: autopilot is disabled in this scenario", ErrInvalidCommand)
+	}
 
 	nextPreset := pc.Autopilot.Preset
 	if p.Preset != "" {
@@ -167,7 +170,7 @@ func (h *toggleAutopilotHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 }
 
 func (e *Engine) isAutopilotArmedAlive() bool {
-	if e == nil || e.State == nil || e.State.ActiveActorID == 0 {
+	if e == nil || e.State == nil || e.State.ActiveActorID == 0 || e.isScenarioAutopilotDisabled() {
 		return false
 	}
 	actor := e.State.Entities.Get(e.State.ActiveActorID)

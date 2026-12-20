@@ -159,6 +159,10 @@ type mncsFile struct {
 	MNCs []MNCDef `yaml:"mncs"`
 }
 
+type scenariosFile struct {
+	Scenarios []modern.ScenarioDef `yaml:"scenarios"`
+}
+
 type localeEntryYAML struct {
 	Text   string            `yaml:"text"`
 	Forms  map[string]string `yaml:"forms"`
@@ -188,6 +192,7 @@ type LoadedBundle struct {
 	Careers    map[string]modern.CareerDef
 	Storylets  map[string]modern.StoryletDef
 	MNCs       map[string]MNCDef
+	Scenarios  map[string]modern.ScenarioDef
 	Catalog    *i18n.Catalog
 	simHash    string
 	localeHash string
@@ -200,6 +205,7 @@ type LoadedBundle struct {
 	cachedCareers     []modern.CareerDef
 	cachedStorylets   []modern.StoryletDef
 	cachedMNCs        []MNCDef
+	cachedScenarios   []modern.ScenarioDef
 	legacyMNCAliases  map[string]string
 	legacyMNCNameKeys map[string]string
 }
@@ -260,6 +266,7 @@ func (b *LoadedBundle) populateListCaches() {
 	b.cachedCareers = sortedMapValues(b.Careers)
 	b.cachedStorylets = sortedMapValues(b.Storylets)
 	b.cachedMNCs = sortedMapValues(b.MNCs)
+	b.cachedScenarios = sortedMapValues(b.Scenarios)
 	b.legacyMNCAliases = make(map[string]string)
 	b.legacyMNCNameKeys = make(map[string]string)
 	for _, m := range b.cachedMNCs {
@@ -347,6 +354,11 @@ func (b *LoadedBundle) MNCList() []MNCDef {
 	return cachedOrSortedMapValues(b.MNCs, b.cachedMNCs)
 }
 
+// ScenarioList returns all curated playable scenarios sorted canonically by ID.
+func (b *LoadedBundle) ScenarioList() []modern.ScenarioDef {
+	return cachedOrSortedMapValues(b.Scenarios, b.cachedScenarios)
+}
+
 // MNCsForISO3 returns all MNCs operating within the given sovereign ISO3 code.
 func (b *LoadedBundle) MNCsForISO3(iso3 string) []MNCDef {
 	var out []MNCDef
@@ -412,6 +424,7 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 		Careers:   make(map[string]modern.CareerDef),
 		Storylets: make(map[string]modern.StoryletDef),
 		MNCs:      make(map[string]MNCDef),
+		Scenarios: make(map[string]modern.ScenarioDef),
 		Catalog:   func() *i18n.Catalog { c := i18n.NewCatalog(); c.Morph = rumorph.New(); return c }(),
 	}
 
@@ -502,6 +515,20 @@ func LoadFromFS(fsys fs.FS, packDirs []string) (*LoadedBundle, error) {
 		if dupMNC != "" {
 			return nil, fmt.Errorf("pack %s mncs: duplicate mnc id %q", id, dupMNC)
 		}
+		var dupScenario string
+		if err := mergeOptionalYAML(fsys, path.Join(dir, "scenarios.yaml"), func(sf *scenariosFile) {
+			for _, sc := range sf.Scenarios {
+				if _, exists := bundle.Scenarios[sc.ID]; exists && dupScenario == "" {
+					dupScenario = sc.ID
+				}
+				bundle.Scenarios[sc.ID] = sc
+			}
+		}); err != nil {
+			return nil, fmt.Errorf("pack %s scenarios: %w", id, err)
+		}
+		if dupScenario != "" {
+			return nil, fmt.Errorf("pack %s scenarios: duplicate scenario id %q", id, dupScenario)
+		}
 		for _, lang := range []string{"en", "ru"} {
 			for _, fname := range []string{lang + ".yaml", "chronicle_" + lang + ".yaml"} {
 				if err := mergeOptionalYAML(fsys, path.Join(dir, "locale", fname), func(lf *localeFile) {
@@ -573,6 +600,7 @@ func (b *LoadedBundle) Clone() *LoadedBundle {
 		Careers:           maps.Clone(b.Careers),
 		Storylets:         maps.Clone(b.Storylets),
 		MNCs:              maps.Clone(b.MNCs),
+		Scenarios:         maps.Clone(b.Scenarios),
 		Catalog:           b.Catalog.Clone(),
 		simHash:           b.simHash,
 		localeHash:        b.localeHash,
@@ -584,6 +612,7 @@ func (b *LoadedBundle) Clone() *LoadedBundle {
 		cachedCareers:     slices.Clone(b.cachedCareers),
 		cachedStorylets:   slices.Clone(b.cachedStorylets),
 		cachedMNCs:        slices.Clone(b.cachedMNCs),
+		cachedScenarios:   slices.Clone(b.cachedScenarios),
 		legacyMNCAliases:  maps.Clone(b.legacyMNCAliases),
 		legacyMNCNameKeys: maps.Clone(b.legacyMNCNameKeys),
 	}
@@ -750,6 +779,7 @@ func computeSimPackHash(b *LoadedBundle) (string, error) {
 		Careers   []modern.CareerDef   `json:"careers"`
 		Storylets []modern.StoryletDef `json:"storylets"`
 		MNCs      []MNCDef             `json:"mncs"`
+		Scenarios []modern.ScenarioDef `json:"scenarios,omitempty"`
 	}{
 		Order:     b.Order,
 		Calendar:  b.Calendar,
@@ -764,6 +794,7 @@ func computeSimPackHash(b *LoadedBundle) (string, error) {
 		Careers:   b.CareerList(),
 		Storylets: b.StoryletList(),
 		MNCs:      b.MNCList(),
+		Scenarios: b.ScenarioList(),
 	}
 	raw, err := json.Marshal(payload)
 	if err != nil {

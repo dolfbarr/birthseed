@@ -1,0 +1,15 @@
+"AppBuild"
+{
+	"AppID" "${STEAM_APP_ID}"
+	"Desc" "Birthseed ${VERSION}"
+	"BuildOutput" "${BUILD_OUTPUT}"
+	"ContentRoot" "${CONTENT_ROOT}"
+	"SetLive" "${STEAM_BRANCH}"
+	"Preview" "${STEAM_PREVIEW}"
+	"Depots"
+	{
+		"${STEAM_DEPOT_WIN}" "depot_build_windows.vdf"
+		"${STEAM_DEPOT_LINUX}" "depot_build_linux.vdf"
+		"${STEAM_DEPOT_MACOS}" "depot_build_macos.vdf"
+	}
+}

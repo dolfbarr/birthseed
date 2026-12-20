@@ -52,6 +52,13 @@ type LaunchOptions struct {
 	ReligiosityOverride string        // optional override in custom_birth ("secular" | "cultural" | "observant" | "devout")
 	AutoPilotGuardrails bool
 	StorytellerPreset   string // "" / "balanced" (default), "calm", or "intense"
+	QuickStartPreset    string // "" | "age18_uni_trade" | "age25_early_career" | "age35_mid_family" | "age50_late_pivot"
+	ScenarioID          string // optional scenario ID from packs/modern-2026/scenarios.yaml
+	Ironman             bool   // locks single timeline; disables forks, rewinds, and actor switching
+}
+
+func allowLaunchOverrides(mode string) bool {
+	return mode == modern.LaunchModeCustomBirth || mode == modern.LaunchModeScenario
 }
 
 // DefaultLaunchOptions returns the default Age-0 UN WPP 2024 186-country demographic-weighted birth configuration.
@@ -574,6 +581,50 @@ func NewPlayableModernEngine(seed uint64, cadence kernel.TurnCadence, opts Launc
 // or custom birthplace selection, funding starting household wealth via SFC transfer.
 func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	ws := e.State
+	var scDef modern.ScenarioDef
+	hasScenario := false
+	if scID := strings.TrimSpace(opts.ScenarioID); scID != "" {
+		if e.Bundle == nil {
+			return 0, fmt.Errorf("sim: scenario %q requested without loaded bundle", scID)
+		}
+		def, ok := e.Bundle.Scenarios[scID]
+		if !ok {
+			return 0, fmt.Errorf("sim: unknown scenario %q", scID)
+		}
+		scDef = def
+		hasScenario = true
+		opts.Mode = modern.LaunchModeScenario
+		if opts.CountryISO3 == "" {
+			opts.CountryISO3 = def.Start.CountryISO3
+		}
+		if opts.CityDefID == "" {
+			opts.CityDefID = def.Start.CityDefID
+		}
+		if opts.StartingAge == 0 && def.Start.StartingAge > 0 {
+			opts.StartingAge = def.Start.StartingAge
+		}
+		if opts.StartingCashUSD < 0 && def.Start.StartingCashUSD >= 0 {
+			opts.StartingCashUSD = def.Start.StartingCashUSD
+		}
+		if opts.StartingEducation == 0 && def.Start.StartingEducation > 0 {
+			opts.StartingEducation = def.Start.StartingEducation
+		}
+		if opts.FamilyWealthClass == "" && def.Start.FamilyWealthClass != "" {
+			opts.FamilyWealthClass = def.Start.FamilyWealthClass
+		}
+		if opts.QuickStartPreset == "" && def.Start.QuickStartPreset != "" {
+			opts.QuickStartPreset = def.Start.QuickStartPreset
+		}
+		if opts.StorytellerPreset == "" && def.Start.StorytellerPreset != "" {
+			opts.StorytellerPreset = def.Start.StorytellerPreset
+		}
+		if def.Start.LockIronmanDefault {
+			opts.Ironman = true
+		}
+	}
+	if opts.Ironman {
+		ws.IronmanMode = true
+	}
 	if opts.StorytellerPreset != "" {
 		ws.StorytellerPreset = opts.StorytellerPreset
 	}
@@ -581,7 +632,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	if mode == "" {
 		mode = modern.LaunchModeRandomBirth
 	}
-	birthRNG := kernel.SplitRNG(ws.Seed, "coming_of_age", 0, ws.Clock.Tick)
+	birthRNG := kernel.SplitRNG(ws.Seed, "coming_of_age", kernel.EntityID(ws.WorldOriginEpoch), ws.Clock.Tick) // #nosec G115 -- non-negative epoch
 
 	countryID, cityID, err := e.pickLaunchLocation(birthRNG, mode, opts.BirthRegion, opts.CountryISO3, opts.CityDefID)
 	if err != nil {
@@ -593,42 +644,59 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	city, _, _ := kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity)
 
 	startAge := opts.StartingAge
+	if startAge == 0 && opts.QuickStartPreset != "" {
+		startAge = modern.QuickStartStartingAge(opts.QuickStartPreset)
+	}
 	if startAge < 0 {
 		startAge = 0
 	}
 
+	// Scale base 2026 wage to current world CPI/redenomination when spawning into an evolved world (Tick > 0).
+	effMedianWage := city.MedianFormalWage
+	if ws.Clock.Tick > 0 {
+		effMedianWage = modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+		if effMedianWage < 10_000 {
+			effMedianWage = 10_000
+		}
+	}
+
 	// Sample 3-part starting wealth mixture for adult starts AND 5-tier family socioeconomic class;
 	// Age 0..17 starts with family household support ($0 personal cash until Age 18 coming-of-age).
-	wealthRes := statsdb.SampleStartingWealth(birthRNG, city.MedianFormalWage, cc.WealthGini)
+	wealthRes := statsdb.SampleStartingWealth(birthRNG, effMedianWage, cc.WealthGini)
 	startCashLocal := kernel.Amount(0)
 	wealthTier := string(wealthRes.Tier)
 	if startAge >= 18 {
 		startCashLocal = wealthRes.Amount
 	}
-	if mode == modern.LaunchModeCustomBirth && opts.StartingCashUSD >= 0 {
+	overrideCash := allowLaunchOverrides(mode) && opts.StartingCashUSD >= 0
+	if overrideCash {
 		fx := ws.Ledger.FXRates[cc.Currency]
 		if fx <= 0 {
 			fx = 1.0
 		}
-		startCashLocal = kernel.Amount(math.Round(float64(opts.StartingCashUSD) * fx))
+		if ws.Clock.Tick > 0 {
+			startCashLocal = modern.ScaleUSDReal2026ToLocal(opts.StartingCashUSD, modern.USCPIIndex(ws, e.Components), fx)
+		} else {
+			startCashLocal = kernel.Amount(math.Round(float64(opts.StartingCashUSD) * fx))
+		}
 		wealthTier = "custom"
 	}
 
 	famIn := statsdb.FamilyWealthInput{
 		ISO3:              cc.ISO3,
-		MedianMonthlyWage: city.MedianFormalWage,
+		MedianMonthlyWage: effMedianWage,
 		GDPPerCapitaUSD:   cc.GDPPerCapitaUSD,
 		WealthGini:        cc.WealthGini,
 		WealthParetoAlpha: cc.WealthParetoAlpha,
 		ChildLabourRate:   cc.ChildLabourRate,
 	}
-	famRNG := kernel.SplitRNG(ws.Seed, "family_wealth_class", 0, ws.Clock.Tick)
+	famRNG := kernel.SplitRNG(ws.Seed, "family_wealth_class", kernel.EntityID(ws.WorldOriginEpoch), ws.Clock.Tick) // #nosec G115 -- non-negative epoch
 	famWealth := statsdb.SampleFamilyWealth(famRNG, famIn)
-	if mode == modern.LaunchModeCustomBirth {
+	if allowLaunchOverrides(mode) {
 		if wantClass := strings.TrimSpace(opts.FamilyWealthClass); statsdb.IsValidFamilyWealthClass(wantClass) {
 			famWealth = statsdb.SampleFamilyWealthForClass(famRNG, statsdb.FamilyWealthClass(wantClass), famIn)
 		} else if startAge >= 18 && opts.StartingCashUSD > 0 {
-			annualWage, _ := kernel.MulDiv(city.MedianFormalWage, 12, 1)
+			annualWage, _ := kernel.MulDiv(effMedianWage, 12, 1)
 			inferred := statsdb.InferFamilyWealthClassFromCash(startCashLocal, annualWage)
 			famWealth = statsdb.SampleFamilyWealthForClass(famRNG, inferred, famIn)
 		}
@@ -838,7 +906,19 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	// Default to calm balanced focus so stress never climbs automatically on Turn 1.
 	ws.Focus = kernel.FocusRecover
 	ws.ActiveActorID = person.ID
-	if startAge == 0 {
+	if ws.Clock.Tick > 0 {
+		ws.Chronicle = append(ws.Chronicle, kernel.ChronicleEntry{
+			Tick:     ws.Clock.Tick,
+			Seq:      ws.NextChronicleSeq(),
+			ActorID:  person.ID,
+			Category: "life",
+			Text: kernel.NewTextRef("modern.chron.born_evolved_world", map[string]kernel.ParamValue{
+				"Year":    kernel.IntParam(int64(ws.Clock.Year(ws.Clock.Tick))),
+				"City":    kernel.EntityParam(cityID),
+				"Country": kernel.EntityParam(countryID),
+			}),
+		})
+	} else if startAge == 0 {
 		ws.Chronicle = append(ws.Chronicle, kernel.ChronicleEntry{
 			Tick:     ws.Clock.Tick,
 			Seq:      ws.NextChronicleSeq(),
@@ -849,6 +929,19 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 				"Country": kernel.EntityParam(countryID),
 			}),
 		})
+	} else if normQS := modern.NormalizeQuickStartPreset(opts.QuickStartPreset); normQS != "" {
+		ws.Chronicle = append(ws.Chronicle, kernel.ChronicleEntry{
+			Tick:     ws.Clock.Tick,
+			Seq:      ws.NextChronicleSeq(),
+			ActorID:  person.ID,
+			Category: "life",
+			Text: kernel.NewTextRef("modern.chron.quickstart_begin", map[string]kernel.ParamValue{
+				"Age":     kernel.IntParam(int64(startAge)),
+				"City":    kernel.EntityParam(cityID),
+				"Country": kernel.EntityParam(countryID),
+				"Preset":  kernel.RefParam(kernel.NewTextRef("ui.quickstart."+normQS, nil)),
+			}),
+		})
 	}
 	if err := e.spawnParallelPeersAndContacts(person.ID, cityID, countryID, startAge); err != nil {
 		return 0, err
@@ -856,8 +949,22 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	if err := e.spawnBirthFamily(person.ID, ident, cc, city, cityID, countryID, startAge, famWealth, lineage); err != nil {
 		return 0, err
 	}
+	if opts.QuickStartPreset != "" {
+		if err := e.applyQuickStartPreset(person, cc, city, opts.QuickStartPreset, overrideCash); err != nil {
+			return 0, err
+		}
+	}
+	if hasScenario {
+		if err := e.initScenarioRuntime(person, cc, scDef, ws.IronmanMode); err != nil {
+			return 0, err
+		}
+	}
 	if pComp, okP, _ := kernel.GetComponent[modern.PersonComponent](person, e.Components, modern.CompPerson); okP {
 		dirty := false
+		if ws.Clock.Tick > 0 && pComp.WorldOriginYear == 0 {
+			pComp.WorldOriginYear = ws.Clock.Year(ws.Clock.Tick)
+			dirty = true
+		}
 		if len(pComp.BucketList) == 0 {
 			pComp.BucketList = modern.DefaultBucketListForPerson(pComp, ws.Clock.Tick)
 			dirty = true
@@ -1582,8 +1689,8 @@ func (e *Engine) fundBirthParents(
 				PurchasePrice:         homeCost,
 				CurrentValue:          homeCost,
 				IsPrimary:             true,
-				BaselinePropertyIndex: 1.0,
-				BaselineCPIIndex:      1.0,
+				BaselinePropertyIndex: max(city.PropertyIndex, 1.0),
+				BaselineCPIIndex:      max(cc.CPIIndex, 1.0),
 			})
 			ws.Graph.Add(kernel.Relation{From: homeOwner, To: prop.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
 		}
@@ -1769,7 +1876,11 @@ func (e *Engine) assignBirthParentCareers(
 			employerID = cc.HouseholdPoolID
 		}
 		mult := minMult + famRNG.Float64()*(maxMult-minMult)
-		sal, err := kernel.MulDiv(city.MedianFormalWage, int64(math.Round(mult*10_000)), 10_000)
+		parentBaseWage := city.MedianFormalWage
+		if ws.Clock.Tick > 0 {
+			parentBaseWage = modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+		}
+		sal, err := kernel.MulDiv(parentBaseWage, int64(math.Round(mult*10_000)), 10_000)
 		if err != nil || sal < 100 {
 			sal = 100
 		}
@@ -1808,8 +1919,8 @@ func (e *Engine) pickLaunchLocation(rng *kernel.RNG, mode, birthRegion, iso3Over
 		return 0, 0, fmt.Errorf("sim: no countries/cities initialized")
 	}
 
-	// Custom Sandbox explicit city override: fast-path active KindCity, else promote from 1,116 SimLOD cities.
-	if mode == modern.LaunchModeCustomBirth && strings.TrimSpace(cityDefOverride) != "" {
+	// Custom Sandbox / Scenario explicit city override: fast-path active KindCity, else promote from 1,116 SimLOD cities.
+	if allowLaunchOverrides(mode) && strings.TrimSpace(cityDefOverride) != "" {
 		wantCity := strings.TrimSpace(cityDefOverride)
 		for _, cid := range cityIDs {
 			ent := ws.Entities.Get(cid)
@@ -1833,8 +1944,8 @@ func (e *Engine) pickLaunchLocation(rng *kernel.RNG, mode, birthRegion, iso3Over
 		if comp, ok, _ := kernel.GetComponent[modern.SimLODComponent](poolEnt, e.Components, modern.CompSimLOD); ok && len(comp.Countries) > 0 && len(comp.Cities) > 0 {
 			var chosenCountry *modern.SimLODCountry
 
-			// Custom Sandbox country override (any of the 186 SimLOD sovereign countries).
-			if mode == modern.LaunchModeCustomBirth && strings.TrimSpace(iso3Override) != "" {
+			// Custom Sandbox / Scenario country override (any of the 186 SimLOD sovereign countries).
+			if allowLaunchOverrides(mode) && strings.TrimSpace(iso3Override) != "" {
 				wantISO := strings.ToUpper(strings.TrimSpace(iso3Override))
 				for i := range comp.Countries {
 					if comp.Countries[i].ISO3 == wantISO {

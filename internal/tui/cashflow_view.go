@@ -28,6 +28,9 @@ func (m *Model) handleCashflowKey(key string) (tea.Model, tea.Cmd) {
 	case "r":
 		m.OpenRetirementModal()
 		return m, nil
+	case "f":
+		m.OpenTaxFIRESimModal()
+		return m, nil
 	case "up":
 		m.setPaneOffset("cashflow_in", maxInt(m.paneOffset("cashflow_in")-1, 0))
 		m.setPaneOffset("cashflow_out", maxInt(m.paneOffset("cashflow_out")-1, 0))
@@ -50,6 +53,7 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	mBtn := pickLang(ru, "[M: Buy Property]", "[M: Недвижимость]")
 	pBtn := m.tr("ui.items.plans_btn")
 	rBtn := "[" + m.tr("ui.cashflow.pension_btn") + "]"
+	fBtn := pickLang(ru, "[F: Tax & FIRE]", "[F: Налоги/FI]")
 	sep := "  "
 	if compact {
 		hBtn = pickLang(ru, "[H:Housing]", "[H:Жильё]")
@@ -57,13 +61,15 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 		mBtn = pickLang(ru, "[M:Property]", "[M:Ипотека]")
 		pBtn = pickLang(ru, "[P:Plans]", "[P:Полисы]")
 		rBtn = pickLang(ru, "[R:Pen]", "[R:Пен]")
+		fBtn = pickLang(ru, "[F:FI]", "[F:FI]")
 		sep = " "
 	} else {
-		totalW := ansi.StringWidth(hBtn) + ansi.StringWidth(cBtn) + ansi.StringWidth(mBtn) + ansi.StringWidth(pBtn) + ansi.StringWidth(rBtn) + 8
+		totalW := ansi.StringWidth(hBtn) + ansi.StringWidth(cBtn) + ansi.StringWidth(mBtn) + ansi.StringWidth(pBtn) + ansi.StringWidth(rBtn) + ansi.StringWidth(fBtn) + 10
 		if totalW > width {
 			sep = " "
-			if ansi.StringWidth(hBtn)+ansi.StringWidth(cBtn)+ansi.StringWidth(mBtn)+ansi.StringWidth(pBtn)+ansi.StringWidth(rBtn)+4 > width {
+			if ansi.StringWidth(hBtn)+ansi.StringWidth(cBtn)+ansi.StringWidth(mBtn)+ansi.StringWidth(pBtn)+ansi.StringWidth(rBtn)+ansi.StringWidth(fBtn)+5 > width {
 				pBtn = pickLang(ru, "[P:Plans]", "[P:Полисы]")
+				fBtn = pickLang(ru, "[F:FI]", "[F:FI]")
 			}
 		}
 	}
@@ -83,6 +89,7 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	addBar(mBtn, m.Theme.Positive, func(mod *Model) tea.Cmd { mod.OpenMortgageModal(); return nil })
 	addBar(pBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { mod.OpenPlansModal(); return nil })
 	addBar(rBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { mod.OpenRetirementModal(); return nil })
+	addBar(fBtn, m.Theme.Positive, func(mod *Model) tea.Cmd { mod.OpenTaxFIRESimModal(); return nil })
 	hint := ClampLine(strings.Join(barParts, sep), width)
 
 	// KPI strip line.

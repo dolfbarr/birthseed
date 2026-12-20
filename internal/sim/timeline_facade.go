@@ -11,24 +11,39 @@ import (
 )
 
 // ErrTimelineArchiveNil is returned when an operation is invoked on a nil or uninitialized TimelineArchive.
-var ErrTimelineArchiveNil = errors.New("sim: timeline archive is nil")
+var (
+	ErrTimelineArchiveNil     = errors.New("sim: timeline archive is nil")
+	ErrIronmanForkForbidden   = storage.ErrIronmanForkForbidden
+	ErrIronmanRewindForbidden = storage.ErrIronmanRewindForbidden
+	ErrHallOfFameNotFound     = storage.ErrHallOfFameNotFound
+)
 
 // TimelineMeta describes one node in the persisted Git-like branching timeline tree.
 type TimelineMeta struct {
-	ID           string      `json:"id"`
-	Name         string      `json:"name"`
-	ParentID     string      `json:"parent_id,omitempty"`
-	ForkTick     kernel.Tick `json:"fork_tick"`
-	ForkSeq      uint64      `json:"fork_seq"`
-	ForkChronSeq uint64      `json:"fork_chron_seq"`
-	Seed         uint64      `json:"seed"`
-	PackSimHash  string      `json:"pack_sim_hash"`
-	Packs        []string    `json:"packs"`
-	HeadTick     kernel.Tick `json:"head_tick"`
-	HeadSeq      uint64      `json:"head_seq"`
-	HeadChronSeq uint64      `json:"head_chron_seq"`
-	CreatedAt    int64       `json:"created_at"`
+	ID               string      `json:"id"`
+	Name             string      `json:"name"`
+	ParentID         string      `json:"parent_id,omitempty"`
+	ForkTick         kernel.Tick `json:"fork_tick"`
+	ForkSeq          uint64      `json:"fork_seq"`
+	ForkChronSeq     uint64      `json:"fork_chron_seq"`
+	Seed             uint64      `json:"seed"`
+	PackSimHash      string      `json:"pack_sim_hash"`
+	Packs            []string    `json:"packs"`
+	HeadTick         kernel.Tick `json:"head_tick"`
+	HeadSeq          uint64      `json:"head_seq"`
+	HeadChronSeq     uint64      `json:"head_chron_seq"`
+	CreatedAt        int64       `json:"created_at"`
+	IsIronman        bool        `json:"is_ironman,omitempty"`
+	ScenarioID       string      `json:"scenario_id,omitempty"`
+	QuickStartPreset string      `json:"quick_start_preset,omitempty"`
+	WorldEpochYear   int         `json:"world_epoch_year,omitempty"`
 }
+
+// HallOfFameRecord mirrors storage.HallOfFameRecord across the sim boundary so UI/CLI never import internal/storage.
+type HallOfFameRecord = storage.HallOfFameRecord
+
+// HallOfFameFilter mirrors storage.HallOfFameFilter across the sim boundary.
+type HallOfFameFilter = storage.HallOfFameFilter
 
 // TelemetryPoint records one numeric time-series measurement for branch diffing.
 type TelemetryPoint struct {
@@ -229,38 +244,94 @@ func (e *Engine) DiffStoredTimelineArchives(
 	return e.DiffStoredTimelines(ctx, archive.store, lang, idA, idB, latestHeads)
 }
 
+// SaveKeyframeSync writes a compressed keyframe synchronously (used for Ironman commits/exit).
+func (a *TimelineArchive) SaveKeyframeSync(ctx context.Context, timelineID string, tick kernel.Tick, seqNo uint64, raw []byte) error {
+	if a == nil || a.store == nil {
+		return ErrTimelineArchiveNil
+	}
+	return a.store.SaveKeyframeSync(ctx, timelineID, tick, seqNo, raw)
+}
+
+// LoadNearestKeyframe loads the nearest archived snapshot <= targetTick (e.g. for Hall of Fame evolved-world spawning).
+func (a *TimelineArchive) LoadNearestKeyframe(ctx context.Context, timelineID string, targetTick kernel.Tick) ([]byte, kernel.Tick, uint64, error) {
+	if a == nil || a.store == nil {
+		return nil, 0, 0, ErrTimelineArchiveNil
+	}
+	return a.store.LoadNearestKeyframe(ctx, timelineID, targetTick)
+}
+
+// LoadTimelineKeyframeForResume loads a keyframe for interactive play while enforcing Ironman no-rewind rules.
+func (a *TimelineArchive) LoadTimelineKeyframeForResume(ctx context.Context, timelineID string, maxTick kernel.Tick) ([]byte, kernel.Tick, uint64, error) {
+	if a == nil || a.store == nil {
+		return nil, 0, 0, ErrTimelineArchiveNil
+	}
+	return a.store.LoadTimelineKeyframeForResume(ctx, timelineID, maxTick)
+}
+
+// UpsertHallOfFame inserts or updates a permanent Hall of Fame record in timelines.sqlite.
+func (a *TimelineArchive) UpsertHallOfFame(ctx context.Context, rec HallOfFameRecord) error {
+	if a == nil || a.store == nil {
+		return ErrTimelineArchiveNil
+	}
+	return a.store.UpsertHallOfFame(ctx, rec)
+}
+
+// QueryHallOfFame returns filtered, sorted Hall of Fame past-life entries.
+func (a *TimelineArchive) QueryHallOfFame(ctx context.Context, filter HallOfFameFilter) ([]HallOfFameRecord, error) {
+	if a == nil || a.store == nil {
+		return nil, ErrTimelineArchiveNil
+	}
+	return a.store.QueryHallOfFame(ctx, filter)
+}
+
+// GetHallOfFameEntry loads one Hall of Fame entry by ID.
+func (a *TimelineArchive) GetHallOfFameEntry(ctx context.Context, id string) (HallOfFameRecord, error) {
+	if a == nil || a.store == nil {
+		return HallOfFameRecord{}, ErrTimelineArchiveNil
+	}
+	return a.store.GetHallOfFameEntry(ctx, id)
+}
+
 func toStorageTimelineMeta(m TimelineMeta) storage.TimelineMeta {
 	return storage.TimelineMeta{
-		ID:           m.ID,
-		Name:         m.Name,
-		ParentID:     m.ParentID,
-		ForkTick:     m.ForkTick,
-		ForkSeq:      m.ForkSeq,
-		ForkChronSeq: m.ForkChronSeq,
-		Seed:         m.Seed,
-		PackSimHash:  m.PackSimHash,
-		Packs:        slices.Clone(m.Packs),
-		HeadTick:     m.HeadTick,
-		HeadSeq:      m.HeadSeq,
-		HeadChronSeq: m.HeadChronSeq,
-		CreatedAt:    m.CreatedAt,
+		ID:               m.ID,
+		Name:             m.Name,
+		ParentID:         m.ParentID,
+		ForkTick:         m.ForkTick,
+		ForkSeq:          m.ForkSeq,
+		ForkChronSeq:     m.ForkChronSeq,
+		Seed:             m.Seed,
+		PackSimHash:      m.PackSimHash,
+		Packs:            slices.Clone(m.Packs),
+		HeadTick:         m.HeadTick,
+		HeadSeq:          m.HeadSeq,
+		HeadChronSeq:     m.HeadChronSeq,
+		CreatedAt:        m.CreatedAt,
+		IsIronman:        m.IsIronman,
+		ScenarioID:       m.ScenarioID,
+		QuickStartPreset: m.QuickStartPreset,
+		WorldEpochYear:   m.WorldEpochYear,
 	}
 }
 
 func fromStorageTimelineMeta(m storage.TimelineMeta) TimelineMeta {
 	return TimelineMeta{
-		ID:           m.ID,
-		Name:         m.Name,
-		ParentID:     m.ParentID,
-		ForkTick:     m.ForkTick,
-		ForkSeq:      m.ForkSeq,
-		ForkChronSeq: m.ForkChronSeq,
-		Seed:         m.Seed,
-		PackSimHash:  m.PackSimHash,
-		Packs:        slices.Clone(m.Packs),
-		HeadTick:     m.HeadTick,
-		HeadSeq:      m.HeadSeq,
-		HeadChronSeq: m.HeadChronSeq,
-		CreatedAt:    m.CreatedAt,
+		ID:               m.ID,
+		Name:             m.Name,
+		ParentID:         m.ParentID,
+		ForkTick:         m.ForkTick,
+		ForkSeq:          m.ForkSeq,
+		ForkChronSeq:     m.ForkChronSeq,
+		Seed:             m.Seed,
+		PackSimHash:      m.PackSimHash,
+		Packs:            slices.Clone(m.Packs),
+		HeadTick:         m.HeadTick,
+		HeadSeq:          m.HeadSeq,
+		HeadChronSeq:     m.HeadChronSeq,
+		CreatedAt:        m.CreatedAt,
+		IsIronman:        m.IsIronman,
+		ScenarioID:       m.ScenarioID,
+		QuickStartPreset: m.QuickStartPreset,
+		WorldEpochYear:   m.WorldEpochYear,
 	}
 }
