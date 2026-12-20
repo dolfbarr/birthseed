@@ -119,18 +119,18 @@ func TestV0171SyndicateTabHUDBadgesEndScreenAndLayoutBounds(t *testing.T) {
 	}
 
 	// EndScreen renders Syndicate summary.
-	m.ShowEndScreen = true
+	m.OpenModal("end_screen")
 	endEN := checkFrame("en", "endscreen_syn", m, 120, 36)
 	endRU := checkFrame("ru", "endscreen_syn", m, 120, 36)
 	if !strings.Contains(endEN, "Syndicate") || !strings.Contains(endRU, "Синдикат") {
 		t.Fatalf("expected Syndicate summary on EndScreen EN/RU")
 	}
-	m.ShowEndScreen = false
+	m.CloseModal("end_screen")
 
 	// 2. CrimeModal Tab toggling (S, Left, Right), Tab minimize preservation & both viewports.
 	m.CrimeTab = 0
 	m.OpenCrimeModal()
-	if !m.ShowCrimeModal {
+	if !m.HasModal("crime") {
 		t.Fatal("expected ShowCrimeModal true")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'s'}})
@@ -156,12 +156,12 @@ func TestV0171SyndicateTabHUDBadgesEndScreenAndLayoutBounds(t *testing.T) {
 
 	// Tab key still minimizes modal cleanly and restores CrimeTab == 1.
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowCrimeModal || len(m.MinimizedModals) == 0 {
+	if m.HasModal("crime") || len(m.MinimizedModals) == 0 {
 		t.Fatal("expected Tab on Syndicate subtab to minimize modal")
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowCrimeModal || m.CrimeTab != 1 {
-		t.Fatalf("expected reopen to restore ShowCrimeModal=true and CrimeTab=1, got show=%v tab=%d", m.ShowCrimeModal, m.CrimeTab)
+	if !m.HasModal("crime") || m.CrimeTab != 1 {
+		t.Fatalf("expected reopen to restore ShowCrimeModal=true and CrimeTab=1, got show=%v tab=%d", m.HasModal("crime"), m.CrimeTab)
 	}
 
 	// Exercise Syndicate Tab hotkeys [P], [R], [C], [B], [O] & [J]/[F]/[W] unaffiliated path.
@@ -202,7 +202,7 @@ func TestV0171SyndicateTabHUDBadgesEndScreenAndLayoutBounds(t *testing.T) {
 	if !strings.Contains(wEN, "WITSEC") || !strings.Contains(wRU, "ЗАЩИТА СВИДЕТЕЛЕЙ") {
 		t.Fatal("expected WITSEC / ЗАЩИТА СВИДЕТЕЛЕЙ banner inside CrimeModal on WITSEC actor")
 	}
-	m.ShowCrimeModal = false
+	m.CloseModal("crime")
 
 	wDeskEN := checkFrame("en", "witsec_desk", m, 120, 36)
 	wDeskRU := checkFrame("ru", "witsec_desk", m, 120, 36)
@@ -212,10 +212,10 @@ func TestV0171SyndicateTabHUDBadgesEndScreenAndLayoutBounds(t *testing.T) {
 	if !strings.Contains(wDeskRU, "Защита") || !strings.Contains(wDeskRU, "Новое имя под защитой") {
 		t.Fatalf("expected Защита HUD pill & Desk status in RU:\n%s", wDeskRU)
 	}
-	m.ShowEndScreen = true
+	m.OpenModal("end_screen")
 	_ = checkFrame("en", "witsec_endscreen", m, 120, 36)
 	_ = checkFrame("ru", "witsec_endscreen", m, 120, 36)
-	m.ShowEndScreen = false
+	m.CloseModal("end_screen")
 
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompSyndicate, modern.SyndicateProfileComponent{
 		MarkedTraitor: true,

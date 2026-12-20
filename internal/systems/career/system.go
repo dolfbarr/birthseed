@@ -91,7 +91,7 @@ func (s *System) onFirmBankrupt(ctx *kernel.TickContext, e kernel.Event) error {
 				pc.LastLayoffSalaryLocal = oldCareer.MonthlySalary
 				pc.LastLayoffInvoluntary = true
 				shock := modern.StressEventShock(18.0, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
-				ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+shock, 0, 100)
+				ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+shock, 0, 100)
 				pc.ActiveTraumas = modern.UpsertTrauma(pc.ActiveTraumas, modern.StressTrauma{
 					ID:          fmt.Sprintf("bankrupt_layoff:%d", p.FirmID),
 					Kind:        "bankruptcy_layoff",
@@ -374,18 +374,18 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 		if !onMedicalLeave && !onParentalLeave {
 			if hasPlayerSelfManagedBusiness(ws, ctx.Components, pid) && (pid != ws.ActiveActorID || ws.Focus != kernel.FocusGrindCareer) {
-				career.Performance = clamp(career.Performance-2.5, 0, 100)
+				career.Performance = kernel.Clamp(career.Performance-2.5, 0, 100)
 			}
 			if pc.ActiveSideHustle != "" && pc.BandwidthUsed > pc.BandwidthCap {
-				career.Performance = clamp(career.Performance-1.0, 0, 100)
+				career.Performance = kernel.Clamp(career.Performance-1.0, 0, 100)
 			}
 			if agg.WorkPerfMonthly > 0 {
-				career.Performance = clamp(career.Performance+agg.WorkPerfMonthly, 0, 100)
+				career.Performance = kernel.Clamp(career.Performance+agg.WorkPerfMonthly, 0, 100)
 			}
 			if !agg.HasGridResilient && (career.RemoteTier != modern.RemoteOnsite || career.SectorID == "tech" || career.SectorID == "finance" || career.TrackID == "science" || career.SectorID == "legal") {
 				if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil && cEnt.BaseStats != nil {
 					if stab, hasStab := cEnt.BaseStats["modern:stat:stability"]; hasStab && stab < 62 {
-						career.Performance = clamp(career.Performance-0.25, 0, 100)
+						career.Performance = kernel.Clamp(career.Performance-0.25, 0, 100)
 					}
 				}
 			}
@@ -396,7 +396,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					_ = kernel.SetComponent(ent, ctx.Components, modern.CompHobbies, hob)
 				}
 				if drag := modern.ProAthleteMonthlyPerfDrag(pc.AgeYears); drag > 0 {
-					career.Performance = clamp(career.Performance-drag, 0, 100)
+					career.Performance = kernel.Clamp(career.Performance-drag, 0, 100)
 				}
 				if career.Rung >= 3 {
 					repGain := 0.60
@@ -406,7 +406,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					curRep := ent.BaseStats[statReputation]
 					socCap := modern.SoftCapFor(pc.Innate.Normalized().Charisma)
 					delta := modern.ApplySoftCapGain(curRep, repGain, modern.SocialRateMult(pc.Innate, pc.CongenitalTraits), socCap)
-					ent.BaseStats[statReputation] = clamp(curRep+delta, -100, 100)
+					ent.BaseStats[statReputation] = kernel.Clamp(curRep+delta, -100, 100)
 				}
 				var hcPtr *modern.HealthComponent
 				if hasHC {
@@ -446,7 +446,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					_ = kernel.SetComponent(ent, ctx.Components, modern.CompHobbies, hob)
 				}
 				if drag := modern.EsportsMonthlyPerfDrag(pc.AgeYears); drag > 0 {
-					career.Performance = clamp(career.Performance-drag, 0, 100)
+					career.Performance = kernel.Clamp(career.Performance-drag, 0, 100)
 				}
 				if career.Rung >= 3 {
 					repGain := 0.50
@@ -456,7 +456,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					curRep := ent.BaseStats[statReputation]
 					socCap := modern.SoftCapFor(pc.Innate.Normalized().Charisma)
 					delta := modern.ApplySoftCapGain(curRep, repGain, modern.SocialRateMult(pc.Innate, pc.CongenitalTraits), socCap)
-					ent.BaseStats[statReputation] = clamp(curRep+delta, -100, 100)
+					ent.BaseStats[statReputation] = kernel.Clamp(curRep+delta, -100, 100)
 				}
 				if pc.AgeYears >= 29 || (pc.AgeYears >= 25 && career.Performance < 25) {
 					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
@@ -498,7 +498,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			grossSalary = career.MonthlySalary
 		}
 		if onMedicalLeave {
-			payRatio := clamp(hc.MedicalLeavePayRatio, 0, 1)
+			payRatio := kernel.Clamp(hc.MedicalLeavePayRatio, 0, 1)
 			payBps := int64(math.Round(payRatio * 10_000))
 			if payBps <= 0 {
 				grossSalary = 0
@@ -506,7 +506,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				grossSalary = sickPay
 			}
 		} else if onParentalLeave {
-			payRatio := clamp(pc.ParentalLeavePayRatio, 0, 1)
+			payRatio := kernel.Clamp(pc.ParentalLeavePayRatio, 0, 1)
 			payBps := int64(math.Round(payRatio * 10_000))
 			if payBps <= 0 {
 				grossSalary = 0
@@ -582,7 +582,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if tzDiff, okTZ := countryTZDiff(ctx, career.EmployerCountryID, pc.ResidenceCountryID); okTZ {
 				tzStress, tzPerfCap, _, tzLay := modern.TimezoneDesyncPenalty(tzDiff)
 				if tzStress > 0 {
-					ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+tzStress, 0, 100)
+					ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+tzStress, 0, 100)
 				}
 				if tzPerfCap < 100 && career.Performance > tzPerfCap {
 					career.Performance = tzPerfCap
@@ -636,30 +636,30 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 			hazard := modern.LayoffHazardWithRoleAndEPL(empUnemp, firmDistress, career.Rung, roleRisk, empCC.LayoffEPLMult, career.Performance, pc.Innate, pc.CongenitalTraits)
 			if tzLayoffFriction > 0 {
-				hazard = clamp(hazard+tzLayoffFriction, 0, 0.95)
+				hazard = kernel.Clamp(hazard+tzLayoffFriction, 0, 0.95)
 			}
 			if career.Performance < 45 && firmDistress > 0 && career.TenureMonths >= 6 {
-				hazard = clamp(hazard+0.02, 0, 0.95)
+				hazard = kernel.Clamp(hazard+0.02, 0, 0.95)
 			}
 			if hasHC {
 				if modern.HasActiveHabitStage(hc, modern.HabitAlcohol, modern.HabitStageDependent) {
-					hazard = clamp(hazard+0.015, 0, 0.95)
+					hazard = kernel.Clamp(hazard+0.015, 0, 0.95)
 				}
 				if modern.HasActiveHabitStage(hc, modern.HabitSubstance, modern.HabitStageDependent) {
-					hazard = clamp(hazard+0.04, 0, 0.95)
+					hazard = kernel.Clamp(hazard+0.04, 0, 0.95)
 				}
 			}
 			macroShock := false
 			if _, mr, okMR := modern.FindMacroRegime(ws, ctx.Components); okMR {
 				if _, hasCredit := modern.HasActiveShock(mr, modern.ShockCreditCrisis, career.EmployerCountryID); hasCredit {
-					hazard = clamp(hazard*1.5, 0, 0.95)
+					hazard = kernel.Clamp(hazard*1.5, 0, 0.95)
 					macroShock = true
 				}
 				if _, hasEnergy := modern.HasActiveShock(mr, modern.ShockEnergy, career.EmployerCountryID); hasEnergy {
 					macroShock = true
 				}
 			}
-			hazard = clamp(hazard*modern.UnionLayoffHazardMult(pc.UnionActive, pc.UnionSectorID, career.SectorID)*modern.CrisisHazardMultiplier(pc.CrisisAdaptation), 0, 0.95)
+			hazard = kernel.Clamp(hazard*modern.UnionLayoffHazardMult(pc.UnionActive, pc.UnionSectorID, career.SectorID)*modern.CrisisHazardMultiplier(pc.CrisisAdaptation), 0, 0.95)
 			if hazard > 0 {
 				if kernel.SplitRNG(ws.Seed, "career_layoff", pid, ws.Clock.Tick).Float64() < hazard {
 					if pid == ws.ActiveActorID {
@@ -711,7 +711,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if career.TenureMonths > 0 && career.TenureMonths%12 == 0 && hasEmpCC && empCC.CPIIndex > 0 && career.LastCOLACPIIndex > 0 {
 			if infRatio := modern.ComputeCOLAGap(empCC.CPIIndex, career.LastCOLACPIIndex); infRatio >= 0.02 {
 				pt := modern.ComputeAnnualCOLAPassThrough(empUnemp, empCC.NaturalUnemp, career.Performance, firmDistress)
-				adj := clamp(infRatio*pt, 0, 0.35)
+				adj := kernel.Clamp(infRatio*pt, 0, 0.35)
 				scaleBps := int64(math.Round((1.0 + adj) * 10_000.0))
 				if s1, e1 := kernel.MulDiv(career.MonthlySalary, scaleBps, 10_000); e1 == nil && s1 > career.MonthlySalary {
 					career.MonthlySalary = s1
@@ -986,8 +986,8 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 		if pc.AgeYears < 18 {
 			curEdu := ent.BaseStats[statEducation]
 			gain := modern.ApplySoftCapGain(curEdu, 0.10*(1.0+agg.StudyRateBonus), eduMult, eduCap)
-			ent.BaseStats[statEducation] = clamp(curEdu+gain, 0, 100)
-			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.9, 0, 100)
+			ent.BaseStats[statEducation] = kernel.Clamp(curEdu+gain, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+0.9, 0, 100)
 			return
 		}
 		if hasCareer && career.EmployerID != 0 {
@@ -1009,10 +1009,10 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 				}
 			}
 			if perfAdd > 0 {
-				career.Performance = clamp(career.Performance+perfAdd, 0, 100)
+				career.Performance = kernel.Clamp(career.Performance+perfAdd, 0, 100)
 			}
 		}
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.1, 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+1.1, 0, 100)
 	case kernel.FocusUpskill:
 		baseGain := 0.55
 		stressGain := 0.8
@@ -1022,8 +1022,8 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 		}
 		curEdu := ent.BaseStats[statEducation]
 		gain := modern.ApplySoftCapGain(curEdu, baseGain*(1.0+agg.StudyRateBonus), eduMult, eduCap)
-		ent.BaseStats[statEducation] = clamp(curEdu+gain, 0, 100)
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+stressGain, 0, 100)
+		ent.BaseStats[statEducation] = kernel.Clamp(curEdu+gain, 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+stressGain, 0, 100)
 	case kernel.FocusNetwork:
 		curRep := ent.BaseStats[statReputation]
 		baseNet := 0.60 * (1.0 + agg.NetworkingBonus)
@@ -1031,10 +1031,10 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 		if curRep >= 0 {
 			gain = modern.ApplySoftCapGain(curRep, baseNet, socMult, socCap)
 		}
-		ent.BaseStats[statReputation] = clamp(curRep+gain, -100, 100)
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.6, 0, 100)
+		ent.BaseStats[statReputation] = kernel.Clamp(curRep+gain, -100, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+0.6, 0, 100)
 	case kernel.FocusScoutDeals:
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.8, 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+0.8, 0, 100)
 	case kernel.FocusRecover:
 		if hasCareer && career.EmployerID != 0 && career.Performance > 35 {
 			career.Performance = math.Max(35, career.Performance-1.5)
@@ -1135,7 +1135,7 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 		switch pc.ActiveSideHustle {
 		case modern.SideHustleFreelanceConsulting, modern.SideHustleDigitalMicroshop:
 			if agg.FreelanceYieldBonus > 0 {
-				hustleBps = int64(math.Round((1.0 + clamp(agg.FreelanceYieldBonus, 0, 0.60)) * 10_000))
+				hustleBps = int64(math.Round((1.0 + kernel.Clamp(agg.FreelanceYieldBonus, 0, 0.60)) * 10_000))
 			}
 		case modern.SideHustleGigDelivery:
 			if agg.HasVehicle {
@@ -1147,7 +1147,7 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 				hustleBps = 11_200
 			}
 		case modern.SideHustleAcademicTutoring:
-			mult := 1.0 + clamp(agg.FreelanceYieldBonus*0.35, 0, 0.20)
+			mult := 1.0 + kernel.Clamp(agg.FreelanceYieldBonus*0.35, 0, 0.20)
 			if len(pc.EarnedDegrees) > 0 || len(pc.Degrees) > 0 {
 				mult += 0.15
 				for _, deg := range pc.EarnedDegrees {
@@ -1160,7 +1160,7 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 					}
 				}
 			}
-			hustleBps = int64(math.Round(clamp(mult, 1.0, 1.65) * 10_000))
+			hustleBps = int64(math.Round(kernel.Clamp(mult, 1.0, 1.65) * 10_000))
 		case modern.SideHustleRideshareDriver:
 			mult := 0.50
 			if agg.HasVehicle {
@@ -1174,7 +1174,7 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 			}
 			hustleBps = int64(math.Round(mult * 10_000))
 		case modern.SideHustleSkilledHandyman:
-			mult := 1.0 + clamp(agg.FreelanceYieldBonus, 0, 0.60)
+			mult := 1.0 + kernel.Clamp(agg.FreelanceYieldBonus, 0, 0.60)
 			credTags := s.activeCredTags(ctx, ent, cc.ISO3)
 			hasTradeCred := slices.Contains(credTags, "trade_certified")
 			if !hasTradeCred {
@@ -1196,9 +1196,9 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 			if ent.BaseStats[statHealth] >= 70.0 {
 				mult += 0.10
 			}
-			hustleBps = int64(math.Round(clamp(mult, 1.0, 1.85) * 10_000))
+			hustleBps = int64(math.Round(kernel.Clamp(mult, 1.0, 1.85) * 10_000))
 		case modern.SideHustleCreatorChannel:
-			mult := 1.0 + clamp(agg.FreelanceYieldBonus, 0, 0.60)
+			mult := 1.0 + kernel.Clamp(agg.FreelanceYieldBonus, 0, 0.60)
 			if hc, okH, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); okH {
 				maxSkill := 0.0
 				for _, hr := range hc.Hobbies {
@@ -1209,32 +1209,32 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 					}
 				}
 				if maxSkill > 20.0 {
-					mult += clamp((maxSkill-20.0)*0.005, 0, 0.40)
+					mult += kernel.Clamp((maxSkill-20.0)*0.005, 0, 0.40)
 				}
 				if hc.PublishedWorks >= 2 {
 					mult += 0.20
 				}
 			}
 			if rep := ent.BaseStats["core:stat:reputation"]; rep > 20.0 {
-				mult += clamp((rep-20.0)/200.0, 0, 0.30)
+				mult += kernel.Clamp((rep-20.0)/200.0, 0, 0.30)
 			}
 			if curRep := ent.BaseStats["core:stat:reputation"]; curRep < 85.0 {
-				ent.BaseStats["core:stat:reputation"] = clamp(curRep+0.25, -100, 85.0)
+				ent.BaseStats["core:stat:reputation"] = kernel.Clamp(curRep+0.25, -100, 85.0)
 			}
-			hustleBps = int64(math.Round(clamp(mult, 1.0, 2.20) * 10_000))
+			hustleBps = int64(math.Round(kernel.Clamp(mult, 1.0, 2.20) * 10_000))
 		case modern.SideHustleLicensedAdvisory:
 			credTags := s.activeCredTags(ctx, ent, cc.ISO3)
 			if _, okLic := modern.FirstActivePrivatePracticeLicense(credTags); okLic {
-				mult := 1.25 + clamp(agg.FreelanceYieldBonus*0.50, 0, 0.30)
+				mult := 1.25 + kernel.Clamp(agg.FreelanceYieldBonus*0.50, 0, 0.30)
 				if rep := ent.BaseStats["core:stat:reputation"]; rep > 30.0 {
-					mult += clamp((rep-30.0)/160.0, 0, 0.35)
+					mult += kernel.Clamp((rep-30.0)/160.0, 0, 0.35)
 				}
-				hustleBps = int64(math.Round(clamp(mult, 1.25, 1.90) * 10_000))
+				hustleBps = int64(math.Round(kernel.Clamp(mult, 1.25, 1.90) * 10_000))
 			} else {
 				hustleBps = 4_000 // lost local license reciprocity drag
 			}
 		case modern.SideHustleIndieAppSideproject:
-			mult := 1.0 + clamp(agg.FreelanceYieldBonus, 0, 0.60)
+			mult := 1.0 + kernel.Clamp(agg.FreelanceYieldBonus, 0, 0.60)
 			if hc, okH, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); okH {
 				maxSkill := 0.0
 				for _, hr := range hc.Hobbies {
@@ -1245,7 +1245,7 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 					}
 				}
 				if maxSkill > 20.0 {
-					mult += clamp((maxSkill-20.0)*0.005, 0, 0.40)
+					mult += kernel.Clamp((maxSkill-20.0)*0.005, 0, 0.40)
 				}
 			}
 			if modern.ActiveTechWaveBoostForSector(ws, ctx.Components, "tech") > 0 {
@@ -1254,7 +1254,7 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 			if pc.SideHustleMonths >= 12 {
 				mult += 0.15
 			}
-			hustleBps = int64(math.Round(clamp(mult, 1.0, 2.20) * 10_000))
+			hustleBps = int64(math.Round(kernel.Clamp(mult, 1.0, 2.20) * 10_000))
 		}
 		if hustleBps != 10_000 {
 			if scaledGross, sErr := kernel.MulDiv(gross, hustleBps, 10_000); sErr == nil && scaledGross > 0 {
@@ -1282,7 +1282,7 @@ func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, 
 			return
 		}
 		slices.Sort(parentIDs)
-		remitBps := int64(math.Round(clamp(pc.TeenWorkRemitShare, 0, 0.80) * 10_000))
+		remitBps := int64(math.Round(kernel.Clamp(pc.TeenWorkRemitShare, 0, 0.80) * 10_000))
 		remitTotal, err := kernel.MulDiv(gross, remitBps, 10_000)
 		if err != nil || remitTotal <= 0 {
 			return
@@ -1348,7 +1348,7 @@ func (s *System) processRSUVesting(
 			if tc, okTC, _ := kernel.GetComponent[modern.CountryComponent](taxCtryEnt, ctx.Components, modern.CompCountry); okTC {
 				taxCC = tc
 				hasTaxCC = true
-				taxRate = clamp(tc.IncomeTaxRate, 0.05, 0.55)
+				taxRate = kernel.Clamp(tc.IncomeTaxRate, 0.05, 0.55)
 			}
 		}
 		taxMillisAmt, _ := kernel.MulDiv(kernel.Amount(deltaMillis), int64(math.Round(taxRate*10_000)), 10_000)
@@ -1429,19 +1429,6 @@ func (s *System) processRSUVesting(
 			}), nil)
 		}
 	}
-}
-
-func clamp(v, lo, hi float64) float64 {
-	if math.IsNaN(v) || math.IsInf(v, 0) {
-		return lo
-	}
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }
 
 func maxAmount(a, b kernel.Amount) kernel.Amount {

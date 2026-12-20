@@ -16,10 +16,10 @@ import (
 // Civic Permits, and Industry Certifications (RTM #64).
 func (m *Model) OpenCredentialsModal() {
 	m.pauseForModal()
-	m.ShowCredentialsModal = true
+	m.openModal("credentials")
 	m.CredModalNotice = ""
-	if m.Engine != nil {
-		rows := credentialModalRows(m.Engine.QueryCredentials(m.Lang, m.CredShowAll))
+	if m.client() != nil {
+		rows := credentialModalRows(m.client().QueryCredentials(m.Lang, m.CredShowAll))
 		m.CredCursor = clampInt(m.CredCursor, 0, maxInt(len(rows)-1, 0))
 	}
 }
@@ -32,7 +32,7 @@ func credentialModalRows(cv sim.CredentialsView) []sim.CatalogItemRow {
 }
 
 func (m *Model) handleCredentialsModalKey(key string) (tea.Model, tea.Cmd) {
-	cv := m.Engine.QueryCredentials(m.Lang, m.CredShowAll)
+	cv := m.client().QueryCredentials(m.Lang, m.CredShowAll)
 	rows := credentialModalRows(cv)
 	ru := m.Lang == "ru"
 
@@ -41,7 +41,7 @@ func (m *Model) handleCredentialsModalKey(key string) (tea.Model, tea.Cmd) {
 		m.MinimizeActiveModal()
 		return m, nil
 	case "esc":
-		m.ShowCredentialsModal = false
+		m.popModal("credentials")
 		m.CredModalNotice = ""
 		return m, m.maybeResumeAutoPlay()
 	case "up":
@@ -74,7 +74,7 @@ func (m *Model) handleCredentialsModalKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "a":
 		m.CredShowAll = !m.CredShowAll
-		nextRows := credentialModalRows(m.Engine.QueryCredentials(m.Lang, m.CredShowAll))
+		nextRows := credentialModalRows(m.client().QueryCredentials(m.Lang, m.CredShowAll))
 		m.CredCursor = clampInt(m.CredCursor, 0, maxInt(len(nextRows)-1, 0))
 		m.CredModalNotice = ""
 		return m, nil
@@ -109,7 +109,7 @@ func (m *Model) handleCredentialsModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		raw, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: sel.DefID})
 		env := kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: raw}
-		m.ShowCredentialsModal = false
+		m.popModal("credentials")
 		m.CredModalNotice = ""
 		return m, m.queuePreview(env)
 	default:
@@ -123,7 +123,7 @@ func (m *Model) RenderCredentialsModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 96
-	cv := m.Engine.QueryCredentials(m.Lang, m.CredShowAll)
+	cv := m.client().QueryCredentials(m.Lang, m.CredShowAll)
 	rows := credentialModalRows(cv)
 	m.CredCursor = clampInt(m.CredCursor, 0, maxInt(len(rows)-1, 0))
 

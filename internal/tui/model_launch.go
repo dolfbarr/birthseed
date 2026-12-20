@@ -1,0 +1,515 @@
+package tui
+
+import (
+	"crypto/rand"
+	"encoding/binary"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
+
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
+)
+
+func (m *Model) selectLaunchBirthRegion(idx int) {
+	order := sim.BirthRegionOrder()
+	if len(order) == 0 {
+		return
+	}
+	m.LaunchRegionCursor = clampInt(idx, 0, len(order)-1)
+	m.LaunchBirthRegion = order[m.LaunchRegionCursor]
+}
+
+func (m *Model) cycleLaunchBirthRegion(delta int) {
+	order := sim.BirthRegionOrder()
+	if len(order) == 0 {
+		return
+	}
+	next := (m.LaunchRegionCursor + delta) % len(order)
+	if next < 0 {
+		next += len(order)
+	}
+	m.LaunchRegionCursor = next
+	m.LaunchBirthRegion = order[next]
+}
+
+func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
+	if m.resetQuitConfirm(key) {
+		return m, nil
+	}
+	switch key {
+	case "q":
+		return m.handleQuitConfirm()
+	case "f2":
+		m.OpenSettingsModal()
+		return m, nil
+	case "l":
+		m.ToggleLang()
+	case "t":
+		m.CycleColorPolarity()
+	case "v":
+		m.CycleIconMode()
+	case "tab", "shift+tab":
+		m.LaunchMode = sim.LaunchModeCustomBirth
+		m.LaunchCityCursor = 0
+		m.ClearToast()
+		m.clearHits()
+	case "up", "left":
+		m.cycleLaunchBirthRegion(-1)
+	case "down", "right", "g":
+		m.cycleLaunchBirthRegion(1)
+	case "r":
+		m.rerollLaunchSeed()
+	case "enter":
+		return m, m.launchCharacterFromFork()
+	}
+	return m, nil
+}
+
+// handleLaunchSandboxKey traps raw Unicode/Cyrillic runes on the Launch Screen when Sandbox Mode
+// is selected so typing immediately filters all 186 countries / 1,116 cities in EN or RU.
+func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.Type {
+	case tea.KeyCtrlC:
+		m.Quitting = true
+		return m, tea.Quit
+	case tea.KeyF2:
+		m.OpenSettingsModal()
+		return m, nil
+	case tea.KeyCtrlT:
+		m.CycleColorPolarity()
+		return m, nil
+	case tea.KeyTab, tea.KeyShiftTab:
+		m.LaunchMode = sim.LaunchModeRandomBirth
+		m.ClearToast()
+		m.clearHits()
+		return m, nil
+	case tea.KeyEsc:
+		if m.LaunchSearchQuery != "" {
+			m.LaunchSearchQuery = ""
+			m.LaunchCityCursor = 0
+			m.ClearToast()
+			return m, nil
+		}
+		m.LaunchMode = sim.LaunchModeRandomBirth
+		m.ClearToast()
+		m.clearHits()
+		return m, nil
+	case tea.KeyUp, tea.KeyCtrlP:
+		if m.LaunchCityCursor > 0 {
+			m.LaunchCityCursor--
+		}
+		return m, nil
+	case tea.KeyDown, tea.KeyCtrlN:
+		matches := m.client().QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
+		if m.LaunchCityCursor+1 < len(matches) {
+			m.LaunchCityCursor++
+		}
+		return m, nil
+	case tea.KeyBackspace, tea.KeyCtrlH:
+		runes := []rune(m.LaunchSearchQuery)
+		if len(runes) > 0 {
+			m.LaunchSearchQuery = string(runes[:len(runes)-1])
+			m.LaunchCityCursor = 0
+			m.ClearToast()
+		}
+		return m, nil
+	case tea.KeySpace:
+		m.LaunchSearchQuery += " "
+		m.LaunchCityCursor = 0
+		m.ClearToast()
+		return m, nil
+	case tea.KeyCtrlR:
+		m.rerollLaunchSeed()
+		return m, nil
+	case tea.KeyCtrlL:
+		m.ToggleLang()
+		return m, nil
+	case tea.KeyCtrlB:
+		m.cycleLaunchFamilyClass()
+		return m, nil
+	case tea.KeyCtrlG:
+		m.cycleLaunchGender()
+		return m, nil
+	case tea.KeyCtrlE:
+		matches := m.client().QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
+		m.cycleLaunchEthnicity(matches)
+		return m, nil
+	case tea.KeyCtrlY:
+		m.cycleLaunchReligion()
+		return m, nil
+	case tea.KeyCtrlU:
+		m.cycleLaunchReligiosity()
+		return m, nil
+	case tea.KeyCtrlO:
+		m.cycleLaunchRomantic()
+		return m, nil
+	case tea.KeyCtrlK:
+		m.cycleLaunchStartingCash()
+		return m, nil
+	case tea.KeyEnter:
+		return m, m.launchCharacterFromFork()
+	case tea.KeyRunes:
+		if msg.Alt || isMouseEscapeFragment(msg.Runes, msg.Paste) {
+			return m, nil
+		}
+		if len(msg.Runes) == 1 && msg.Runes[0] == ' ' {
+			m.LaunchSearchQuery += " "
+			m.LaunchCityCursor = 0
+			m.ClearToast()
+			return m, nil
+		}
+		if len(msg.Runes) > 0 {
+			m.LaunchSearchQuery += string(msg.Runes)
+			m.LaunchCityCursor = 0
+			m.ClearToast()
+		}
+		return m, nil
+	default:
+		return m, nil
+	}
+}
+
+func nextEntropySeed(cur uint64) uint64 {
+	var buf [8]byte
+	if _, err := rand.Read(buf[:]); err == nil {
+		v := binary.LittleEndian.Uint64(buf[:])
+		if v != 0 && v != cur {
+			return v
+		}
+	}
+	// Deterministic splitmix64 fallback if crypto/rand ever returns cur or 0.
+	z := cur + 0x9e3779b97f4a7c15
+	z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+	z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+	z = z ^ (z >> 31)
+	if z == 0 || z == cur {
+		return cur + 1
+	}
+	return z
+}
+
+func (m *Model) rerollLaunchSeed() {
+	m.Seed = nextEntropySeed(m.Seed)
+	c := m.client()
+	if c == nil {
+		return
+	}
+	cadence := m.stateSummary().Cadence
+	if cadence == 0 {
+		cadence = kernel.CadenceMonthly
+	}
+	if err := c.ResetWorld(m.Seed, cadence); err == nil {
+		c.SetDisplayCurrency(m.DisplayCurrency)
+		c.SetMeasurementUnits(m.MeasurementUnits)
+		if m.RunLog != nil {
+			c.SetRunLogger(m.RunLog)
+			m.RunLog.Logf("REROLL", "new_seed=%d", m.Seed)
+		}
+		m.worldGen++
+		m.syncUnderlyingEngine()
+		m.initRootTimelineBranch()
+	}
+}
+
+func (m *Model) cycleLaunchFamilyClass() {
+	order := []string{
+		"",
+		sim.FamilyClassExtremePoverty,
+		sim.FamilyClassWorkingClass,
+		sim.FamilyClassMiddleClass,
+		sim.FamilyClassAffluent,
+		sim.FamilyClassUltraWealthy,
+	}
+	nextIdx := 0
+	for i, k := range order {
+		if k == m.LaunchFamilyClass {
+			nextIdx = (i + 1) % len(order)
+			break
+		}
+	}
+	m.LaunchFamilyClass = order[nextIdx]
+}
+
+func (m *Model) cycleLaunchGender() {
+	order := []string{
+		"",
+		sim.GenderWoman,
+		sim.GenderMan,
+		sim.GenderNonBinary,
+	}
+	nextIdx := 0
+	for i, g := range order {
+		if g == m.LaunchGender {
+			nextIdx = (i + 1) % len(order)
+			break
+		}
+	}
+	m.LaunchGender = order[nextIdx]
+}
+
+type customBirthChipHit struct {
+	x, relY, w int
+	cb         func(*Model) tea.Cmd
+}
+
+var customBirthCashTiersUSD = []kernel.Amount{
+	-1,
+	0,
+	100_000,
+	1_000_000,
+	25_000_000,
+	500_000_000,
+}
+
+func (m *Model) customBirthSelectedCity(matches []sim.GlobalCityRow) (iso3, cityDefID string) {
+	if len(matches) == 0 {
+		return "USA", "modern:city:nyc"
+	}
+	ci := matches[clampInt(m.LaunchCityCursor, 0, len(matches)-1)]
+	return ci.CountryISO3, ci.CityID
+}
+
+func (m *Model) cycleLaunchEthnicity(matches []sim.GlobalCityRow) {
+	iso3, cityDefID := m.customBirthSelectedCity(matches)
+	opts := sim.QueryCountryEthnicities(m.Lang, iso3, cityDefID)
+	if len(opts) == 0 {
+		m.LaunchEthnicity = ""
+		return
+	}
+	if m.LaunchEthnicity == "" {
+		m.LaunchEthnicity = opts[0].EthnicityID
+		return
+	}
+	for i, o := range opts {
+		if o.EthnicityID == m.LaunchEthnicity {
+			if i+1 < len(opts) {
+				m.LaunchEthnicity = opts[i+1].EthnicityID
+			} else {
+				m.LaunchEthnicity = ""
+			}
+			return
+		}
+	}
+	m.LaunchEthnicity = opts[0].EthnicityID
+}
+
+func (m *Model) cycleLaunchReligion() {
+	rels := sim.AllCanonicalReligions()
+	order := make([]string, 0, len(rels)+2)
+	order = append(order, "")
+	for _, r := range rels {
+		order = append(order, string(r))
+	}
+	order = append(order, string(sim.ReligionUnaffiliated))
+	m.LaunchReligion = cycleOptionIndex(order, m.LaunchReligion, 1)
+}
+
+func (m *Model) launchReligiosityValue() string {
+	order := []string{
+		"",
+		string(sim.ReligiositySecular),
+		string(sim.ReligiosityCultural),
+		string(sim.ReligiosityObservant),
+		string(sim.ReligiosityDevout),
+	}
+	return order[clampInt(m.LaunchReligiosityIdx, 0, len(order)-1)]
+}
+
+func (m *Model) cycleLaunchReligiosity() {
+	m.LaunchReligiosityIdx = (m.LaunchReligiosityIdx + 1) % 5
+}
+
+func (m *Model) cycleLaunchRomantic() {
+	order := []string{
+		"",
+		sim.OrientHetero,
+		sim.OrientHomo,
+		sim.OrientBi,
+		sim.OrientAro,
+	}
+	m.LaunchRomantic = cycleOptionIndex(order, m.LaunchRomantic, 1)
+}
+
+func (m *Model) cycleLaunchStartingCash() {
+	m.LaunchStartingCashIdx = (m.LaunchStartingCashIdx + 1) % len(customBirthCashTiersUSD)
+}
+
+func (m *Model) customBirthOverrideLabels(matches []sim.GlobalCityRow, ru bool) (ethLbl, relLbl, obsLbl, oriLbl, cashLbl string) {
+	autoTxt := pickLang(ru, "Auto", "Авто")
+	ethLbl = pickLang(ru, "Origin: ", "Происх.: ") + autoTxt
+	if m.LaunchEthnicity != "" {
+		iso3, cityDefID := m.customBirthSelectedCity(matches)
+		for _, o := range sim.QueryCountryEthnicities(m.Lang, iso3, cityDefID) {
+			if o.EthnicityID == m.LaunchEthnicity {
+				ethLbl = o.Label
+				break
+			}
+		}
+	}
+	relLbl = pickLang(ru, "Faith: ", "Вера: ") + autoTxt
+	if m.LaunchReligion != "" {
+		relLbl = m.tr("modern.religion." + m.LaunchReligion)
+	}
+	obsLbl = pickLang(ru, "Lvl: ", "Степ.: ") + autoTxt
+	if obs := m.launchReligiosityValue(); obs != "" {
+		obsLbl = m.tr("modern.religiosity." + obs)
+	}
+	oriVal := autoTxt
+	if m.LaunchRomantic != "" {
+		oriVal = m.tr("modern.orient." + m.LaunchRomantic)
+	}
+	cashVal := autoTxt
+	if idx := clampInt(m.LaunchStartingCashIdx, 0, len(customBirthCashTiersUSD)-1); idx > 0 {
+		cashVal = m.formatMoney(customBirthCashTiersUSD[idx], kernel.ReserveCurrency)
+	}
+	oriLbl = pickLang(ru, "Orient: ", "Ориент.: ") + oriVal
+	cashLbl = pickLang(ru, "Cash: ", "Капитал: ") + cashVal
+	return ethLbl, relLbl, obsLbl, oriLbl, cashLbl
+}
+
+func (m *Model) buildCustomBirthHitRects(baseX, baseY, colW int) []customBirthChipHit {
+	matches := m.client().QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
+	ethLbl, relLbl, obsLbl, oriLbl, cashLbl := m.customBirthOverrideLabels(matches, m.Lang == "ru")
+	var out []customBirthChipHit
+	appendRowHits := func(relY int, segs []struct {
+		lbl string
+		cb  func(*Model) tea.Cmd
+	},
+	) {
+		x := 0
+		for i, seg := range segs {
+			if i > 0 {
+				x += 3
+			}
+			bw := ansi.StringWidth(seg.lbl)
+			if x < colW {
+				out = append(out, customBirthChipHit{
+					x:    baseX + x,
+					relY: relY,
+					w:    minInt(bw, colW-x),
+					cb:   seg.cb,
+				})
+			}
+			x += bw
+		}
+	}
+	appendRowHits(baseY, []struct {
+		lbl string
+		cb  func(*Model) tea.Cmd
+	}{
+		{
+			lbl: "[^E] " + ethLbl,
+			cb: func(mod *Model) tea.Cmd {
+				mod.LaunchMode = sim.LaunchModeCustomBirth
+				ms := mod.client().QueryLaunchSandboxCities(mod.Lang, mod.LaunchSearchQuery, 40)
+				mod.cycleLaunchEthnicity(ms)
+				return nil
+			},
+		},
+		{
+			lbl: "[^Y] " + relLbl,
+			cb: func(mod *Model) tea.Cmd {
+				mod.LaunchMode = sim.LaunchModeCustomBirth
+				mod.cycleLaunchReligion()
+				return nil
+			},
+		},
+		{
+			lbl: "[^U] " + obsLbl,
+			cb: func(mod *Model) tea.Cmd {
+				mod.LaunchMode = sim.LaunchModeCustomBirth
+				mod.cycleLaunchReligiosity()
+				return nil
+			},
+		},
+	})
+	appendRowHits(baseY+1, []struct {
+		lbl string
+		cb  func(*Model) tea.Cmd
+	}{
+		{
+			lbl: "[^O] " + oriLbl,
+			cb: func(mod *Model) tea.Cmd {
+				mod.LaunchMode = sim.LaunchModeCustomBirth
+				mod.cycleLaunchRomantic()
+				return nil
+			},
+		},
+		{
+			lbl: "[^K] " + cashLbl,
+			cb: func(mod *Model) tea.Cmd {
+				mod.LaunchMode = sim.LaunchModeCustomBirth
+				mod.cycleLaunchStartingCash()
+				return nil
+			},
+		},
+	})
+	return out
+}
+
+func (m *Model) launchCharacterFromFork() tea.Cmd {
+	opts := sim.DefaultLaunchOptions()
+	opts.Mode = m.LaunchMode
+	opts.BirthRegion = sim.NormalizeBirthRegion(m.LaunchBirthRegion)
+	opts.StorytellerPreset = m.StorytellerPreset
+	if m.LaunchMode == sim.LaunchModeCustomBirth {
+		matches := m.client().QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
+		if len(matches) == 0 {
+			m.StatusMsg = m.tr("ui.launch.search_empty")
+			return nil
+		}
+		idx := clampInt(m.LaunchCityCursor, 0, len(matches)-1)
+		ci := matches[idx]
+		opts.CityDefID = ci.CityID
+		opts.CountryISO3 = ci.CountryISO3
+		opts.FamilyWealthClass = m.LaunchFamilyClass
+		switch m.LaunchGender {
+		case sim.GenderWoman:
+			opts.BiologicalSex = sim.BioSexFemale
+			opts.GenderIdentity = sim.GenderWoman
+		case sim.GenderMan:
+			opts.BiologicalSex = sim.BioSexMale
+			opts.GenderIdentity = sim.GenderMan
+		case sim.GenderNonBinary:
+			opts.GenderIdentity = sim.GenderNonBinary
+		}
+		if m.LaunchEthnicity != "" {
+			for _, eo := range sim.QueryCountryEthnicities(m.Lang, ci.CountryISO3, ci.CityID) {
+				if eo.EthnicityID == m.LaunchEthnicity {
+					opts.EthnicityOverride = m.LaunchEthnicity
+					break
+				}
+			}
+		}
+		if m.LaunchReligion != "" {
+			opts.ReligionOverride = m.LaunchReligion
+		}
+		if obs := m.launchReligiosityValue(); obs != "" {
+			opts.ReligiosityOverride = obs
+		}
+		if m.LaunchRomantic != "" {
+			opts.RomanticOrientation = m.LaunchRomantic
+		}
+		if cashIdx := clampInt(m.LaunchStartingCashIdx, 0, len(customBirthCashTiersUSD)-1); cashIdx > 0 {
+			opts.StartingCashUSD = customBirthCashTiersUSD[cashIdx]
+		}
+	}
+	if _, err := m.client().SpawnCharacter(opts); err != nil {
+		m.StatusMsg = m.client().FormatCommandError(m.Lang, err)
+		return nil
+	}
+	m.ClearModals()
+	m.LaunchSearchQuery = ""
+	m.ActiveTab = TabDesk
+	m.JournalScroll = 0
+	m.DecisionQueue = nil
+	m.SeenOppIDs = make(map[string]bool)
+	m.StatusMsg = ""
+	m.applyAutopilotDefaultsToActor()
+	m.applyPronounPolicyToActor(m.PronounPolicy)
+	m.initRootTimelineBranch()
+	// Start live time progression automatically on new life!
+	m.Playing = true
+	return m.scheduleAutoTick()
+}

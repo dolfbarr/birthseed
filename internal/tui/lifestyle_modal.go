@@ -15,10 +15,10 @@ import (
 // OpenLifestyleModal opens the direct 5-tier Lifestyle selector from Desk [S], Career [S], or Actions Hub.
 func (m *Model) OpenLifestyleModal() {
 	m.pauseForModal()
-	m.ShowLifestyleModal = true
+	m.openModal("lifestyle")
 	m.LifestyleCursor = 0
-	if m.Engine != nil {
-		opts := m.Engine.QueryLifestyleOptions(m.Lang)
+	if m.client() != nil {
+		opts := m.client().QueryLifestyleOptions(m.Lang)
 		for i, o := range opts {
 			if o.Current {
 				m.LifestyleCursor = i
@@ -40,12 +40,12 @@ func (m *Model) confirmLifestyleChoice(opts []sim.LifestyleOptionRow, idx int) t
 		return nil
 	}
 	raw, _ := sim.MarshalPayload(sim.SetLifestylePayload{Tier: sel.Tier})
-	m.ShowLifestyleModal = false
+	m.popModal("lifestyle")
 	return m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetLifestyle, Payload: raw})
 }
 
 func (m *Model) handleLifestyleModalKey(key string) (tea.Model, tea.Cmd) {
-	opts := m.Engine.QueryLifestyleOptions(m.Lang)
+	opts := m.client().QueryLifestyleOptions(m.Lang)
 	maxIdx := maxInt(len(opts)-1, 0)
 	m.LifestyleCursor = clampInt(m.LifestyleCursor, 0, maxIdx)
 
@@ -93,7 +93,7 @@ func (m *Model) RenderLifestyleModal(width, height int) string {
 	fm := kit.ComputeModalFrame(width, height, 92, 74)
 	innerW := fm.InnerW
 
-	opts := m.Engine.QueryLifestyleOptions(m.Lang)
+	opts := m.client().QueryLifestyleOptions(m.Lang)
 	m.LifestyleCursor = clampInt(m.LifestyleCursor, 0, maxInt(len(opts)-1, 0))
 
 	minBtn := m.tr("ui.dock.minimize_btn")

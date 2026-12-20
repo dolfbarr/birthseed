@@ -8,7 +8,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 )
@@ -25,15 +24,15 @@ func (m *Model) OpenCrimeModal() {
 	m.CrimeNotice = ""
 	m.setPaneOffset("crime_syndicate", 0)
 	m.setPaneOffset("crime_civil", 0)
-	if m.Engine != nil {
-		cv := m.Engine.QueryCrimeLegal(m.Lang)
+	if m.client() != nil {
+		cv := m.client().QueryCrimeLegal(m.Lang)
 		limit := len(cv.Offenses) - 1
 		if cv.Incarcerated {
 			limit = len(cv.Routines) - 1
 		} else if m.CrimeTab == 1 {
 			limit = len(cv.Syndicate.Rackets) - 1
 		} else if m.CrimeTab == 2 {
-			cl := m.Engine.QueryCivilLegal(m.Lang)
+			cl := m.client().QueryCivilLegal(m.Lang)
 			limit = len(cl.ActiveCases) + len(cl.FileOptions) - 1
 		}
 		m.CrimeCursor = clampInt(m.CrimeCursor, 0, maxInt(limit, 0))
@@ -56,11 +55,11 @@ func (m *Model) OpenCrimeModal() {
 	} else {
 		m.CrimeCursor = 0
 	}
-	m.ShowCrimeModal = true
+	m.openModal("crime")
 }
 
 func (m *Model) handleCrimeModalKey(key string) (tea.Model, tea.Cmd) {
-	cv := m.Engine.QueryCrimeLegal(m.Lang)
+	cv := m.client().QueryCrimeLegal(m.Lang)
 	ru := m.Lang == "ru"
 
 	if cv.Incarcerated {
@@ -86,13 +85,13 @@ func (m *Model) handleCrimeModalKey(key string) (tea.Model, tea.Cmd) {
 			m.CrimeNotice = ""
 			return m, nil
 		case "1":
-			return m.applyPrisonRoutineChoice(modern.PrisonRoutineGEDStudy)
+			return m.applyPrisonRoutineChoice(sim.PrisonRoutineGEDStudy)
 		case "2":
-			return m.applyPrisonRoutineChoice(modern.PrisonRoutineWorkshop)
+			return m.applyPrisonRoutineChoice(sim.PrisonRoutineWorkshop)
 		case "3":
-			return m.applyPrisonRoutineChoice(modern.PrisonRoutineYardPT)
+			return m.applyPrisonRoutineChoice(sim.PrisonRoutineYardPT)
 		case "4":
-			return m.applyPrisonRoutineChoice(modern.PrisonRoutineHustle)
+			return m.applyPrisonRoutineChoice(sim.PrisonRoutineHustle)
 		case "enter":
 			if len(cv.Routines) > 0 {
 				idx := clampInt(m.CrimeCursor, 0, len(cv.Routines)-1)
@@ -149,12 +148,12 @@ func (m *Model) handleCrimeModalKey(key string) (tea.Model, tea.Cmd) {
 		idx := clampInt(m.CrimeCursor, 0, len(cv.Offenses)-1)
 		op := cv.Offenses[idx]
 		raw, _ := sim.MarshalPayload(sim.CommitOffensePayload{OffenseID: op.OffenseID, StakeUSD: op.DefaultStakeUSD})
-		m.ShowCrimeModal = false
+		m.popModal("crime")
 		m.CrimeNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdCommitOffense, Payload: raw})
 	case "r":
-		raw, _ := sim.MarshalPayload(sim.CommitOffensePayload{OffenseID: modern.OffenseUndergroundRkt})
-		m.ShowCrimeModal = false
+		raw, _ := sim.MarshalPayload(sim.CommitOffensePayload{OffenseID: sim.OffenseUndergroundRkt})
+		m.popModal("crime")
 		m.CrimeNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdCommitOffense, Payload: raw})
 	case "m":
@@ -180,7 +179,7 @@ func (m *Model) handleCrimeModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 		}
 		raw, _ := sim.MarshalPayload(sim.LaunderProceedsPayload{Mode: mode})
-		m.ShowCrimeModal = false
+		m.popModal("crime")
 		m.CrimeNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdLaunderProceeds, Payload: raw})
 	case "e":
@@ -191,7 +190,7 @@ func (m *Model) handleCrimeModalKey(key string) (tea.Model, tea.Cmd) {
 		convIdx := clampInt(m.CrimeConvCursor, 0, len(cv.Convictions)-1)
 		convID := cv.Convictions[convIdx].ID
 		raw, _ := sim.MarshalPayload(sim.ExpungeRecordPayload{ConvictionID: convID})
-		m.ShowCrimeModal = false
+		m.popModal("crime")
 		m.CrimeNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdExpungeRecord, Payload: raw})
 	case "1", "2":
@@ -204,7 +203,7 @@ func (m *Model) handleCrimeModalKey(key string) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		raw, _ := sim.MarshalPayload(sim.LegalDefensePayload{Tier: tier})
-		m.ShowCrimeModal = false
+		m.popModal("crime")
 		m.CrimeNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdLegalDefense, Payload: raw})
 	}
@@ -213,7 +212,7 @@ func (m *Model) handleCrimeModalKey(key string) (tea.Model, tea.Cmd) {
 
 func (m *Model) applyPrisonRoutineChoice(routine string) (tea.Model, tea.Cmd) {
 	raw, _ := sim.MarshalPayload(sim.SetPrisonRoutinePayload{Routine: routine})
-	m.ShowCrimeModal = false
+	m.popModal("crime")
 	m.CrimeNotice = ""
 	return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetPrisonRoutine, Payload: raw})
 }
@@ -223,7 +222,7 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 90
-	cv := m.Engine.QueryCrimeLegal(m.Lang)
+	cv := m.client().QueryCrimeLegal(m.Lang)
 
 	boxW := minInt(width-4, 98)
 	padV, padX := 1, 2
@@ -336,7 +335,7 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 		if cv.RemainingMonths > 0 {
 			remLine := fmt.Sprintf("%s: %d %s · %s: %s",
 				pickLang(ru, "Remaining Term", "Осталось срока"), cv.RemainingMonths, moUnit,
-				m.tr("ui.crime.routine_section"), m.tr("modern.prison.routine."+modern.NormalizePrisonRoutine(cv.ActiveRoutine)))
+				m.tr("ui.crime.routine_section"), m.tr("modern.prison.routine."+sim.NormalizePrisonRoutine(cv.ActiveRoutine)))
 			lines = append(lines, m.Theme.Badge.Render(FitWidth(remLine, innerW)))
 		}
 		lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.crime.routine_section"), innerW, m.Theme.ASCII)))
@@ -419,10 +418,10 @@ func (m *Model) RenderCrimeModal(width, height int) string {
 	lines = append(lines, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.crime.status_section"), innerW, m.Theme.ASCII)))
 
 	statSt := m.Theme.Value
-	if cv.LegalStatus != modern.LegalStatusClean {
+	if cv.LegalStatus != sim.LegalStatusClean {
 		statSt = m.Theme.Warning
 	}
-	if cv.LegalStatus == modern.LegalStatusArrested || cv.LegalStatus == modern.LegalStatusFugitive || cv.LegalStatus == modern.LegalStatusIndicted {
+	if cv.LegalStatus == sim.LegalStatusArrested || cv.LegalStatus == sim.LegalStatusFugitive || cv.LegalStatus == sim.LegalStatusIndicted {
 		statSt = m.Theme.Critical
 	}
 	statusLine := fmt.Sprintf("%s · %s: %.0f%% · %s: %s · %s: %.0f",
@@ -650,20 +649,20 @@ func (m *Model) handleSyndicateModalKey(key string, cv sim.CrimeLegalView) (tea.
 		return m, nil
 	case "j":
 		raw, _ := sim.MarshalPayload(sim.JoinSyndicatePayload{})
-		m.ShowCrimeModal = false
+		m.popModal("crime")
 		m.CrimeNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdJoinSyndicate, Payload: raw})
 	case "f":
 		raw, _ := sim.MarshalPayload(sim.FoundSyndicateCrewPayload{})
-		m.ShowCrimeModal = false
+		m.popModal("crime")
 		m.CrimeNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdFoundSyndicateCrew, Payload: raw})
 	case "p":
-		m.ShowCrimeModal = false
+		m.popModal("crime")
 		m.CrimeNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdPromoteSyndicateRank})
 	case "r", "enter":
-		rID := modern.RacketProtectionExtortion
+		rID := sim.RacketProtectionExtortion
 		var frontID kernel.EntityID
 		stop := false
 		if len(sv.Rackets) > 0 {
@@ -682,11 +681,11 @@ func (m *Model) handleSyndicateModalKey(key string, cv sim.CrimeLegalView) (tea.
 			stop = chosen.Active
 		}
 		raw, _ := sim.MarshalPayload(sim.ManageSyndicateRacketPayload{RacketID: rID, FrontFirmID: frontID, Stop: stop})
-		m.ShowCrimeModal = false
+		m.popModal("crime")
 		m.CrimeNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdManageSyndicateRacket, Payload: raw})
 	case "t":
-		roles := modern.AllCrewRoles()
+		roles := sim.AllCrewRoles()
 		if len(roles) > 0 {
 			m.CrimeCrewRoleIdx = (m.CrimeCrewRoleIdx + 1) % len(roles)
 		}
@@ -705,34 +704,34 @@ func (m *Model) handleSyndicateModalKey(key string, cv sim.CrimeLegalView) (tea.
 		}
 		cm := sv.Crew[0]
 		raw, _ := sim.MarshalPayload(sim.RecruitCrewPayload{Action: sim.CrewActionDismiss, MemberID: cm.ID, Role: cm.Role})
-		m.ShowCrimeModal = false
+		m.popModal("crime")
 		m.CrimeNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRecruitCrew, Payload: raw})
 	case "c":
-		roles := modern.AllCrewRoles()
+		roles := sim.AllCrewRoles()
 		idx := clampInt(m.CrimeCrewRoleIdx, 0, maxInt(len(roles)-1, 0))
 		role := roles[idx]
 		raw, _ := sim.MarshalPayload(sim.RecruitCrewPayload{Action: sim.CrewActionRecruit, Role: role})
-		m.ShowCrimeModal = false
+		m.popModal("crime")
 		m.CrimeNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRecruitCrew, Payload: raw})
 	case "b":
-		role := modern.BribePoliceChief
+		role := sim.BribePoliceChief
 		if len(sv.Bribes) > 0 {
 			bIdx := clampInt(m.CrimeBribeRoleIdx, 0, len(sv.Bribes)-1)
 			role = sv.Bribes[bIdx].Role
 		}
 		raw, _ := sim.MarshalPayload(sim.BribeOfficialPayload{Role: role})
-		m.ShowCrimeModal = false
+		m.popModal("crime")
 		m.CrimeNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdBribeOfficial, Payload: raw})
 	case "o":
-		m.ShowCrimeModal = false
+		m.popModal("crime")
 		m.CrimeNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSyndicateBuyoutClean})
 	case "w":
 		raw, _ := sim.MarshalPayload(sim.AcceptWitnessProtectionPayload{IncludeFamily: true})
-		m.ShowCrimeModal = false
+		m.popModal("crime")
 		m.CrimeNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdAcceptWitnessProtection, Payload: raw})
 	}
@@ -839,10 +838,10 @@ func (m *Model) renderSyndicateModalTab(
 	bLines = append(bLines, WrapStyledLines(fmt.Sprintf("%s (%d/%d): %s", pickLang(ru, "Crew", "Кадры"), len(sv.Crew), sv.CrewCap, crewStr), bodyW, m.Theme.Value)...)
 	bLines = append(bLines, WrapStyledLines(fmt.Sprintf("%s: %s", pickLang(ru, "Officials", "Связи"), bribeStr), bodyW, m.Theme.Value)...)
 
-	roles := modern.AllCrewRoles()
+	roles := sim.AllCrewRoles()
 	crewRole := roles[clampInt(m.CrimeCrewRoleIdx, 0, maxInt(len(roles)-1, 0))]
 	crewLbl := m.tr("modern.crew_role." + crewRole)
-	bribeLbl := m.tr("modern.bribe." + modern.BribePoliceChief)
+	bribeLbl := m.tr("modern.bribe." + sim.BribePoliceChief)
 	if len(sv.Bribes) > 0 {
 		bIdx := clampInt(m.CrimeBribeRoleIdx, 0, len(sv.Bribes)-1)
 		bribeLbl = sv.Bribes[bIdx].RoleText
@@ -923,7 +922,7 @@ func (m *Model) renderSyndicateModalTab(
 	} else {
 		addSynBtn("["+m.tr("ui.syndicate.btn_promote")+"]", styleIf(sv.CanPromote), "p")
 		addSynBtn("["+m.tr("ui.syndicate.btn_racket")+"]", m.Theme.Badge, "r")
-		addSynBtn("["+m.tr("ui.syndicate.btn_crew")+"]", styleIf(sv.Rank >= modern.SyndRankCapo && len(sv.Crew) < sv.CrewCap), "c")
+		addSynBtn("["+m.tr("ui.syndicate.btn_crew")+"]", styleIf(sv.Rank >= sim.SyndRankCapo && len(sv.Crew) < sv.CrewCap), "c")
 		addSynBtn("["+m.tr("ui.syndicate.btn_bribe")+"]", m.Theme.Badge, "b")
 		addSynBtn("["+m.tr("ui.syndicate.btn_buyout")+"]", styleIf(sv.CanBuyout), "o")
 	}
@@ -957,7 +956,7 @@ func (m *Model) renderSyndicateModalTab(
 }
 
 func (m *Model) handleCivilModalKey(key string) (tea.Model, tea.Cmd) {
-	cl := m.Engine.QueryCivilLegal(m.Lang)
+	cl := m.client().QueryCivilLegal(m.Lang)
 	totalRows := len(cl.ActiveCases) + len(cl.FileOptions)
 	maxIdx := maxInt(totalRows-1, 0)
 	m.CrimeCursor = clampInt(m.CrimeCursor, 0, maxIdx)
@@ -1003,7 +1002,7 @@ func (m *Model) handleCivilModalKey(key string) (tea.Model, tea.Cmd) {
 		if idx < len(cl.ActiveCases) {
 			c := cl.ActiveCases[idx]
 			raw, _ := sim.MarshalPayload(sim.SettleCivilLawsuitPayload{CaseID: c.CaseID})
-			m.ShowCrimeModal = false
+			m.popModal("crime")
 			m.CrimeNotice = ""
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSettleCivilLawsuit, Payload: raw})
 		}
@@ -1012,7 +1011,7 @@ func (m *Model) handleCivilModalKey(key string) (tea.Model, tea.Cmd) {
 			Kind:          opt.Kind,
 			RetainCounsel: m.CivilRetainCounsel,
 		})
-		m.ShowCrimeModal = false
+		m.popModal("crime")
 		m.CrimeNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdFileCivilLawsuit, Payload: raw})
 	}
@@ -1026,7 +1025,7 @@ func (m *Model) renderCivilModalTab(
 	compact bool,
 ) string {
 	ru := m.Lang == "ru"
-	cl := m.Engine.QueryCivilLegal(m.Lang)
+	cl := m.client().QueryCivilLegal(m.Lang)
 	totalRows := len(cl.ActiveCases) + len(cl.FileOptions)
 	m.CrimeCursor = clampInt(m.CrimeCursor, 0, maxInt(totalRows-1, 0))
 
@@ -1140,9 +1139,9 @@ func (m *Model) renderCivilModalTab(
 			hLine := fmt.Sprintf("  %s · %s · %s (%s)", h.KindText, h.OutcomeText, h.NetDeltaText, h.DateText)
 			hSt := m.Theme.Muted
 			switch h.Outcome {
-			case modern.CivilOutcomeWon:
+			case sim.CivilOutcomeWon:
 				hSt = m.Theme.Positive
-			case modern.CivilOutcomeLost:
+			case sim.CivilOutcomeLost:
 				hSt = m.Theme.Critical
 			}
 			bLines = append(bLines, hSt.Render(FitWidth(hLine, bodyW)))

@@ -287,7 +287,7 @@ func (s *System) tickSchemaV3Disasters(ctx *kernel.TickContext) {
 						},
 					})
 				} else {
-					actor.BaseStats[statHealth] = clamp(preHealth-loss, 0, 100)
+					actor.BaseStats[statHealth] = kernel.Clamp(preHealth-loss, 0, 100)
 				}
 
 				if actor.Alive && hasResCC {

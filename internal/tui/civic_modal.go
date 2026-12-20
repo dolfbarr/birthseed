@@ -17,8 +17,8 @@ func (m *Model) OpenCivicModal() {
 	m.pauseForModal()
 	m.CivicNotice = ""
 	m.setPaneOffset("civic_body", 0)
-	if m.Engine != nil {
-		cv := m.Engine.QueryCivicOffice(m.Lang)
+	if m.client() != nil {
+		cv := m.client().QueryCivicOffice(m.Lang)
 		limit := len(cv.Ladder) - 1
 		if m.CivicTab == 1 {
 			limit = len(cv.CampaignActions) + len(cv.Policies) - 1
@@ -27,11 +27,11 @@ func (m *Model) OpenCivicModal() {
 	} else {
 		m.CivicCursor = 0
 	}
-	m.ShowCivicModal = true
+	m.openModal("civic")
 }
 
 func (m *Model) handleCivicModalKey(key string) (tea.Model, tea.Cmd) {
-	cv := m.Engine.QueryCivicOffice(m.Lang)
+	cv := m.client().QueryCivicOffice(m.Lang)
 	switch key {
 	case "esc":
 		return m, m.closeModal("civic")
@@ -83,17 +83,17 @@ func (m *Model) handleCivicModalKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "x":
 		raw, _ := sim.MarshalPayload(sim.ResignCivicOfficePayload{})
-		m.ShowCivicModal = false
+		m.popModal("civic")
 		m.CivicNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdResignCivicOffice, Payload: raw})
 	case "i":
 		raw, _ := sim.MarshalPayload(sim.AcceptIllicitCampaignFundsPayload{})
-		m.ShowCivicModal = false
+		m.popModal("civic")
 		m.CivicNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdAcceptIllicitCampaignFunds, Payload: raw})
 	case "y":
 		raw, _ := sim.MarshalPayload(sim.LobbyPolicyPayload{Target: sim.LobbyTargetTaxRelief})
-		m.ShowCivicModal = false
+		m.popModal("civic")
 		m.CivicNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdLobbyPolicy, Payload: raw})
 	case "enter":
@@ -102,7 +102,7 @@ func (m *Model) handleCivicModalKey(key string) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 			idx := clampInt(m.CivicCursor, 0, len(cv.Ladder)-1)
-			m.ShowCivicModal = false
+			m.popModal("civic")
 			m.CivicNotice = ""
 			return m, m.queuePreview(cv.Ladder[idx].Command)
 		}
@@ -111,7 +111,7 @@ func (m *Model) handleCivicModalKey(key string) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		idx := clampInt(m.CivicCursor, 0, totalOps-1)
-		m.ShowCivicModal = false
+		m.popModal("civic")
 		m.CivicNotice = ""
 		if idx < len(cv.CampaignActions) {
 			return m, m.queuePreview(cv.CampaignActions[idx].Command)
@@ -126,7 +126,7 @@ func (m *Model) RenderCivicModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 92
-	cv := m.Engine.QueryCivicOffice(m.Lang)
+	cv := m.client().QueryCivicOffice(m.Lang)
 
 	boxW := minInt(width-4, 114)
 	padV, padX := 1, 2

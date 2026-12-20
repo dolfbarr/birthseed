@@ -284,7 +284,7 @@ func (s *System) tickIdentityBeliefAndDiscreetV131(ctx *kernel.TickContext) erro
 		if npcPC.AgeYears == 25 {
 			splitScale = 0.45
 		}
-		baseRate := clampVal(baseSwitch*splitScale, 0.002, 0.70)
+		baseRate := kernel.Clamp(baseSwitch*splitScale, 0.002, 0.70)
 
 		var factors []statsdb.LogOddsFactor
 		switch modern.ReligiosityLevel(npcPC.Religiosity) {

@@ -96,7 +96,7 @@ func TestV0213BucketListCivilLawsuitsAndMentalHealthUI(t *testing.T) {
 	}
 
 	m := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 
 	checkBoxed := func(lang, tag string, vp [2]int) string {
 		m.Lang = lang
@@ -120,17 +120,17 @@ func TestV0213BucketListCivilLawsuitsAndMentalHealthUI(t *testing.T) {
 	// 2. BucketListModal: TabDesk [G], scroll, minimize/reopen, EndScreen [G], EN/RU x 120x36/80x24.
 	m.ActiveTab = TabDesk
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'g'}})
-	if !m.ShowBucketListModal {
+	if !m.HasModal("bucket_list") {
 		t.Fatal("expected [G] on TabDesk to open BucketListModal")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	m.Update(tea.KeyMsg{Type: tea.KeyPgDown})
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowBucketListModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != MinimizedBucketList {
-		t.Fatalf("expected Tab to minimize BucketListModal, show=%v dock=%+v", m.ShowBucketListModal, m.MinimizedModals)
+	if m.HasModal("bucket_list") || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != MinimizedBucketList {
+		t.Fatalf("expected Tab to minimize BucketListModal, show=%v dock=%+v", m.HasModal("bucket_list"), m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowBucketListModal {
+	if !m.HasModal("bucket_list") {
 		t.Fatal("expected reopen to restore BucketListModal")
 	}
 	for _, vp := range [][2]int{{120, 36}, {80, 24}} {
@@ -141,12 +141,12 @@ func TestV0213BucketListCivilLawsuitsAndMentalHealthUI(t *testing.T) {
 		}
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'g'}}) // close via [G]
-	if m.ShowBucketListModal {
+	if m.HasModal("bucket_list") {
 		t.Fatal("expected [G] to close BucketListModal")
 	}
 
 	// Open EndScreen, inspect BucketList badge, and test [G] -> return to EndScreen.
-	m.ShowEndScreen = true
+	m.OpenModal("end_screen")
 	for _, vp := range [][2]int{{120, 36}, {80, 24}} {
 		enEnd := checkBoxed("en", "endscreen_bucket", vp)
 		ruEnd := checkBoxed("ru", "endscreen_bucket", vp)
@@ -155,14 +155,14 @@ func TestV0213BucketListCivilLawsuitsAndMentalHealthUI(t *testing.T) {
 		}
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'g'}})
-	if !m.ShowBucketListModal || !m.BucketListReturnToEnd {
+	if !m.HasModal("bucket_list") || !m.BucketListReturnToEnd {
 		t.Fatal("expected [G] from EndScreen to open BucketListModal with BucketListReturnToEnd=true")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowBucketListModal || !m.ShowEndScreen {
+	if m.HasModal("bucket_list") || !m.HasModal("end_screen") {
 		t.Fatal("expected Esc from EndScreen BucketListModal to restore EndScreen")
 	}
-	m.ShowEndScreen = false
+	m.CloseModal("end_screen")
 
 	// 3. CrimeModal Tab 2 (Civil Litigation Docket): 3-tab wrap, counsel toggle, settle/file preview, minimize/reopen.
 	m.CrimeTab = 0
@@ -184,12 +184,12 @@ func TestV0213BucketListCivilLawsuitsAndMentalHealthUI(t *testing.T) {
 		}
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowCrimeModal || len(m.MinimizedModals) == 0 {
+	if m.HasModal("crime") || len(m.MinimizedModals) == 0 {
 		t.Fatal("expected Tab on Civil Court tab to minimize modal")
 	}
 	m.ReopenMinimizedModal(len(m.MinimizedModals) - 1)
-	if !m.ShowCrimeModal || m.CrimeTab != 2 {
-		t.Fatalf("expected reopen to restore CrimeTab=2, got show=%v tab=%d", m.ShowCrimeModal, m.CrimeTab)
+	if !m.HasModal("crime") || m.CrimeTab != 2 {
+		t.Fatalf("expected reopen to restore CrimeTab=2, got show=%v tab=%d", m.HasModal("crime"), m.CrimeTab)
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEnter}) // queues CmdSettleCivilLawsuit preview
 	if m.PendingCmd == nil || m.PendingCmd.Type != sim.CmdSettleCivilLawsuit {

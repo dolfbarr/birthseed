@@ -56,7 +56,7 @@ func tickCivilLawsuits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.P
 			}
 			changed = true
 			rng := kernel.SplitRNG(ws.Seed, fmt.Sprintf("civil_verdict:%s", c.CaseID), ent.ID, ws.Clock.Tick)
-			won := rng.Float64() < clamp(c.WinOdds, 0.20, 0.88)
+			won := rng.Float64() < kernel.Clamp(c.WinOdds, 0.20, 0.88)
 
 			var netDeltaUSD kernel.Amount
 			outcome := modern.CivilOutcomeLost
@@ -71,8 +71,8 @@ func tickCivilLawsuits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.P
 							_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ent.ID, cc.Currency, awardLocal, "civil:judgment_award", true)
 						}
 					}
-					ent.BaseStats[statReputation] = clamp(ent.BaseStats[statReputation]+3.0, -100, 100)
-					ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]-4.0, 0, 100)
+					ent.BaseStats[statReputation] = kernel.Clamp(ent.BaseStats[statReputation]+3.0, -100, 100)
+					ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-4.0, 0, 100)
 				} else {
 					costUSD := modern.CivilLawsuitCourtCostUSD(c.ClaimUSD)
 					if hasCC && cc.HouseholdPoolID != 0 && cc.Currency != "" {
@@ -93,13 +93,13 @@ func tickCivilLawsuits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.P
 					} else {
 						netDeltaUSD = -costUSD
 					}
-					ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+5.0, 0, 100)
+					ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+5.0, 0, 100)
 				}
 			} else { // CivilRoleDefendant
 				if won {
 					outcome = modern.CivilOutcomeWon
-					ent.BaseStats[statReputation] = clamp(ent.BaseStats[statReputation]+2.0, -100, 100)
-					ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]-3.0, 0, 100)
+					ent.BaseStats[statReputation] = kernel.Clamp(ent.BaseStats[statReputation]+2.0, -100, 100)
+					ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-3.0, 0, 100)
 				} else {
 					outcome = modern.CivilOutcomeLost
 					if hasCC && cc.HouseholdPoolID != 0 && cc.Currency != "" {
@@ -138,8 +138,8 @@ func tickCivilLawsuits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.P
 						}
 					}
 					netDeltaUSD = -c.ClaimUSD
-					ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+7.0, 0, 100)
-					ent.BaseStats[statReputation] = clamp(ent.BaseStats[statReputation]-2.0, -100, 100)
+					ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+7.0, 0, 100)
+					ent.BaseStats[statReputation] = kernel.Clamp(ent.BaseStats[statReputation]-2.0, -100, 100)
 				}
 			}
 

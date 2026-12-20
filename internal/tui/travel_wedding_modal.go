@@ -8,7 +8,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 )
@@ -16,21 +15,21 @@ import (
 const weddingModalRowCount = 4
 
 var (
-	weddingTierOrder   = modern.AllWeddingTiers()
-	travelStyleOrder   = []string{modern.TripStyleBudget, modern.TripStyleStandard, modern.TripStyleLuxury}
-	travelCompOrder    = []string{modern.TripCompSolo, modern.TripCompPartner, modern.TripCompFamily}
+	weddingTierOrder   = sim.AllWeddingTiers()
+	travelStyleOrder   = []string{sim.TripStyleBudget, sim.TripStyleStandard, sim.TripStyleLuxury}
+	travelCompOrder    = []string{sim.TripCompSolo, sim.TripCompPartner, sim.TripCompFamily}
 	travelStyleCostPct = [3]kernel.Amount{65, 100, 220}
 	travelCompCostPct  = [3]kernel.Amount{100, 165, 215}
 )
 
 func (m *Model) weddingEligiblePartners() []sim.SocialContactRow {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return nil
 	}
-	soc := m.Engine.QuerySocial(m.Lang)
+	soc := m.client().QuerySocial(m.Lang)
 	hasSpouse := false
 	for _, c := range soc.Contacts {
-		if c.Alive && c.Relation == "spouse" && c.Stage != modern.StageDivorced && c.Stage != modern.StageWidowed {
+		if c.Alive && c.Relation == "spouse" && c.Stage != sim.StageDivorced && c.Stage != sim.StageWidowed {
 			hasSpouse = true
 			break
 		}
@@ -50,7 +49,7 @@ func (m *Model) weddingEligiblePartners() []sim.SocialContactRow {
 // OpenWeddingModal opens the v0.21.1 Wedding Ceremony Tier, Honeymoon & Prenup planner modal.
 func (m *Model) OpenWeddingModal(targetID kernel.EntityID) {
 	m.pauseForModal()
-	m.ShowWeddingModal = true
+	m.openModal("wedding")
 	m.WeddingNotice = ""
 	m.WeddingCursor = clampInt(m.WeddingCursor, 0, weddingModalRowCount-1)
 	m.WeddingTierIdx = clampInt(m.WeddingTierIdx, 0, len(weddingTierOrder)-1)
@@ -138,7 +137,7 @@ func (m *Model) handleWeddingModalKey(key string) (tea.Model, tea.Cmd) {
 			WeddingTier: tier,
 			Honeymoon:   m.WeddingHoneymoon,
 		})
-		m.ShowWeddingModal = false
+		m.popModal("wedding")
 		m.WeddingNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdMarry, Payload: raw})
 	}
@@ -198,19 +197,19 @@ func (m *Model) RenderWeddingModal(width, height int) string {
 
 	tier := weddingTierOrder[m.WeddingTierIdx]
 	tierText := tier
-	if m.Engine != nil {
+	if m.client() != nil {
 		tierText = m.tr("modern.wedding.tier." + tier)
 	}
-	cerUSD := modern.WeddingCeremonyUSD(tier)
+	cerUSD := sim.WeddingCeremonyUSD(tier)
 	totalBaseUSD := cerUSD
 	if m.WeddingHoneymoon {
-		totalBaseUSD += modern.HoneymoonBaseUSD
+		totalBaseUSD += sim.HoneymoonBaseUSD
 	}
 	cerCostStr := pickLang(ru, "Free", "Бесплатно")
 	if cerUSD > 0 {
 		cerCostStr = "~" + m.formatMoney(cerUSD, kernel.ReserveCurrency)
 	}
-	hmCostStr := m.formatMoney(modern.HoneymoonBaseUSD, kernel.ReserveCurrency)
+	hmCostStr := m.formatMoney(sim.HoneymoonBaseUSD, kernel.ReserveCurrency)
 	estTotalStr := pickLang(ru, "Registration only", "Только пошлина ЗАГСа")
 	if totalBaseUSD > 0 {
 		estTotalStr = "~" + m.formatMoney(totalBaseUSD, kernel.ReserveCurrency)
@@ -218,9 +217,9 @@ func (m *Model) RenderWeddingModal(width, height int) string {
 
 	subLine := fmt.Sprintf("%s: %s · %s: %.2fx (+%.0f %s, +%.0f %s)",
 		pickLang(ru, "Base Budget", "Базовый бюджет"), estTotalStr,
-		pickLang(ru, "Joy", "Эффект"), modern.WeddingReliefMultiplier(tier, m.WeddingHoneymoon),
-		modern.WeddingBondDelta(tier), pickLang(ru, "Bond", "Близость"),
-		modern.WeddingReputationDelta(tier), pickLang(ru, "Rep", "Реп."),
+		pickLang(ru, "Joy", "Эффект"), sim.WeddingReliefMultiplier(tier, m.WeddingHoneymoon),
+		sim.WeddingBondDelta(tier), pickLang(ru, "Bond", "Близость"),
+		sim.WeddingReputationDelta(tier), pickLang(ru, "Rep", "Реп."),
 	)
 	lines = append(lines, ClampLine(m.Theme.Muted.Render(TruncateTail(subLine, innerW, m.Theme.ASCII)), innerW))
 	lines = append(lines, m.Theme.RuleLine(innerW))
@@ -370,10 +369,10 @@ func (m *Model) RenderWeddingModal(width, height int) string {
 }
 
 func localizedTripCompanionsLabel(comp string, ru bool) string {
-	switch modern.NormalizeTripCompanions(comp) {
-	case modern.TripCompPartner:
+	switch sim.NormalizeTripCompanions(comp) {
+	case sim.TripCompPartner:
 		return pickLang(ru, "With Partner", "С партнёром")
-	case modern.TripCompFamily:
+	case sim.TripCompFamily:
 		return pickLang(ru, "Whole Family", "Со всей семьёй")
 	default:
 		return pickLang(ru, "Solo", "Соло")
@@ -383,12 +382,12 @@ func localizedTripCompanionsLabel(comp string, ru bool) string {
 // OpenTravelModal opens the v0.21.1 Destination Tourism & Passport Stamps planner modal.
 func (m *Model) OpenTravelModal(targetISO string) {
 	m.pauseForModal()
-	m.ShowTravelModal = true
+	m.openModal("travel")
 	m.TravelNotice = ""
 	m.TravelStyleIdx = clampInt(m.TravelStyleIdx, 0, len(travelStyleOrder)-1)
 	m.TravelCompIdx = clampInt(m.TravelCompIdx, 0, len(travelCompOrder)-1)
-	if m.Engine != nil {
-		dests := m.Engine.QueryTravelCatalog(m.Lang)
+	if m.client() != nil {
+		dests := m.client().QueryTravelCatalog(m.Lang)
 		if targetISO != "" {
 			for i, d := range dests {
 				if strings.EqualFold(d.ISO3, targetISO) {
@@ -406,13 +405,13 @@ func (m *Model) OpenTravelModal(targetISO string) {
 
 func (m *Model) handleTravelModalKey(key string) (tea.Model, tea.Cmd) {
 	ru := m.Lang == "ru"
-	if m.Engine == nil {
+	if m.client() == nil {
 		if key == "esc" {
 			return m, m.closeModal("travel")
 		}
 		return m, nil
 	}
-	dests := m.Engine.QueryTravelCatalog(m.Lang)
+	dests := m.client().QueryTravelCatalog(m.Lang)
 	if len(dests) > 0 {
 		m.TravelCursor = clampInt(m.TravelCursor, 0, len(dests)-1)
 	} else {
@@ -479,7 +478,7 @@ func (m *Model) handleTravelModalKey(key string) (tea.Model, tea.Cmd) {
 			TripStyle:  travelStyleOrder[m.TravelStyleIdx],
 			Companions: travelCompOrder[m.TravelCompIdx],
 		})
-		m.ShowTravelModal = false
+		m.popModal("travel")
 		m.TravelNotice = ""
 		return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdTakeVacation, Payload: raw})
 	}
@@ -493,10 +492,10 @@ func (m *Model) RenderTravelModal(width, height int) string {
 	var dests []sim.TravelDestinationRow
 	var ch sim.CharacterView
 	var hud sim.HUDView
-	if m.Engine != nil {
-		dests = m.Engine.QueryTravelCatalog(m.Lang)
-		ch = m.Engine.QueryCharacter(m.Lang)
-		hud = m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	if m.client() != nil {
+		dests = m.client().QueryTravelCatalog(m.Lang)
+		ch = m.client().QueryCharacter(m.Lang)
+		hud = m.client().QueryHUD(m.Lang, m.ActiveTimelineID)
 	}
 	if len(dests) > 0 {
 		m.TravelCursor = clampInt(m.TravelCursor, 0, len(dests)-1)
@@ -549,7 +548,7 @@ func (m *Model) RenderTravelModal(width, height int) string {
 
 	curStyle := travelStyleOrder[m.TravelStyleIdx]
 	curStyleLabel := curStyle
-	if m.Engine != nil {
+	if m.client() != nil {
 		curStyleLabel = m.tr("modern.trip.style." + curStyle)
 	}
 	curCompLabel := localizedTripCompanionsLabel(travelCompOrder[m.TravelCompIdx], ru)

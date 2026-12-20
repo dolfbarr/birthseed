@@ -109,7 +109,7 @@ func TestV0212DynastyFamilyTreeAndHeirloomUI(t *testing.T) {
 	m.ActiveTab = TabSocial
 	m.WorldSubTab = worldSubPeople
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'н'}})
-	if !m.ShowFamilyTreeModal {
+	if !m.HasModal("family_tree") {
 		t.Fatal("expected Cyrillic 'н' ('y') on TabSocial to open FamilyTreeModal")
 	}
 	for _, tabIdx := range []int{0, 1} {
@@ -135,12 +135,12 @@ func TestV0212DynastyFamilyTreeAndHeirloomUI(t *testing.T) {
 	_, _ = m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	m.FamilyTreeTab = 1
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowFamilyTreeModal || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != MinimizedFamilyTree {
-		t.Fatalf("expected Tab to minimize FamilyTreeModal, show=%v dock=%+v", m.ShowFamilyTreeModal, m.MinimizedModals)
+	if m.HasModal("family_tree") || len(m.MinimizedModals) != 1 || m.MinimizedModals[0].Kind != MinimizedFamilyTree {
+		t.Fatalf("expected Tab to minimize FamilyTreeModal, show=%v dock=%+v", m.HasModal("family_tree"), m.MinimizedModals)
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowFamilyTreeModal || m.FamilyTreeTab != 1 {
-		t.Fatalf("expected Reopen to restore FamilyTreeModal Tab 1, show=%v tab=%d", m.ShowFamilyTreeModal, m.FamilyTreeTab)
+	if !m.HasModal("family_tree") || m.FamilyTreeTab != 1 {
+		t.Fatalf("expected Reopen to restore FamilyTreeModal Tab 1, show=%v tab=%d", m.HasModal("family_tree"), m.FamilyTreeTab)
 	}
 
 	// Switch to Tab 0, select grandchild Liam Mercer, press Enter -> closes modal & selects contact on TabSocial.
@@ -153,24 +153,24 @@ func TestV0212DynastyFamilyTreeAndHeirloomUI(t *testing.T) {
 		}
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ShowFamilyTreeModal || m.ActiveTab != TabSocial {
-		t.Fatalf("expected Enter in FamilyTreeModal to jump to TabSocial, show=%v tab=%v", m.ShowFamilyTreeModal, m.ActiveTab)
+	if m.HasModal("family_tree") || m.ActiveTab != TabSocial {
+		t.Fatalf("expected Enter in FamilyTreeModal to jump to TabSocial, show=%v tab=%v", m.HasModal("family_tree"), m.ActiveTab)
 	}
 
 	// 4. EndScreen [Y] opens FamilyTreeModal with FamilyTreeReturnToEnd, and Esc returns cleanly to EndScreen.
-	m.ShowEndScreen = true
+	m.OpenModal("end_screen")
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'y'}})
-	if !m.ShowFamilyTreeModal || !m.FamilyTreeReturnToEnd {
+	if !m.HasModal("family_tree") || !m.FamilyTreeReturnToEnd {
 		t.Fatalf("expected [Y] on EndScreen to open FamilyTreeModal with return flag, show=%v ret=%v",
-			m.ShowFamilyTreeModal, m.FamilyTreeReturnToEnd)
+			m.HasModal("family_tree"), m.FamilyTreeReturnToEnd)
 	}
 	checkFrameBounds(t, "en", "FamilyTreeOverEnd", ansi.Strip(m.View()), [2]int{120, 36})
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowFamilyTreeModal || !m.ShowEndScreen {
+	if m.HasModal("family_tree") || !m.HasModal("end_screen") {
 		t.Fatalf("expected Esc to return cleanly from FamilyTreeModal to EndScreen, tree=%v end=%v",
-			m.ShowFamilyTreeModal, m.ShowEndScreen)
+			m.HasModal("family_tree"), m.HasModal("end_screen"))
 	}
-	m.ShowEndScreen = false
+	m.CloseModal("end_screen")
 
 	// 5. TabItems [D] toggles heirloom via preview + [Heirloom Gen 3] badge + Desk/Drawer provenance.
 	m.ActiveTab = TabItems

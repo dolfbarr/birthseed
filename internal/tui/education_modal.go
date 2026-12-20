@@ -9,7 +9,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 )
@@ -33,7 +32,7 @@ func (m *Model) firstEligibleDegreeIndex(cat sim.EducationCatalogView) int {
 		if firstElig < 0 {
 			firstElig = i
 		}
-		if d.Tier == modern.DegreeBachelors {
+		if d.Tier == sim.DegreeBachelors {
 			return i
 		}
 	}
@@ -42,12 +41,12 @@ func (m *Model) firstEligibleDegreeIndex(cat sim.EducationCatalogView) int {
 
 func (m *Model) OpenEducationModal() {
 	m.pauseForModal()
-	m.ShowEducationModal = true
+	m.openModal("education")
 	m.EduTargetISO = ""
 	m.EduStep = 0 // 0=Degree Tier, 1=Faculty, 2=University Tier & Seat, 3=Spec + Minor + Financing
 	m.EduTierCursor = 0
-	if m.Engine != nil {
-		cat := m.Engine.QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
+	if m.client() != nil {
+		cat := m.client().QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
 		if firstElig := m.firstEligibleDegreeIndex(cat); firstElig >= 0 {
 			m.EduTierCursor = firstElig
 		}
@@ -62,10 +61,10 @@ func (m *Model) OpenEducationModal() {
 }
 
 func (m *Model) cycleEduDestination(delta int) {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return
 	}
-	dests := m.Engine.QueryStudyAbroadDestinations(m.Lang)
+	dests := m.client().QueryStudyAbroadDestinations(m.Lang)
 	if len(dests) <= 1 {
 		return
 	}
@@ -95,14 +94,14 @@ func (m *Model) cycleEduDestination(delta int) {
 	m.EduPayMode = ""
 	m.StatusMsg = ""
 	m.setPaneOffset("edu_body", 0)
-	cat := m.Engine.QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
+	cat := m.client().QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
 	if firstElig := m.firstEligibleDegreeIndex(cat); firstElig >= 0 {
 		m.EduTierCursor = firstElig
 	}
 }
 
 func eduSelectedMinorID(cat sim.EducationCatalogView, tier, facID string, minorCursor int) string {
-	if tier != modern.DegreeBachelors || minorCursor <= 0 || minorCursor > len(cat.Faculties) {
+	if tier != sim.DegreeBachelors || minorCursor <= 0 || minorCursor > len(cat.Faculties) {
 		return ""
 	}
 	cand := cat.Faculties[minorCursor-1].ID
@@ -134,16 +133,16 @@ func (m *Model) eligibleEduPayModes(
 				fmt.Sprintf("Бюджет (%s) + стипендия %s/мес.", zeroTxt, stipTxt))
 		}
 		return []eduPayModeOption{{
-			ChoiceID:    modern.EduPayCash,
-			PaymentMode: modern.EduPayCash,
+			ChoiceID:    sim.EduPayCash,
+			PaymentMode: sim.EduPayCash,
 			Label:       lbl,
 		}}
 	}
 
 	totTxt := m.formatMoney(uni.TotalLocal, cat.Currency)
 	modes := []eduPayModeOption{{
-		ChoiceID:    modern.EduPayCash,
-		PaymentMode: modern.EduPayCash,
+		ChoiceID:    sim.EduPayCash,
+		PaymentMode: sim.EduPayCash,
 		Label: pickLang(ru,
 			fmt.Sprintf("Cash Upfront (%s)", totTxt),
 			fmt.Sprintf("Оплата сразу (%s)", totTxt)),
@@ -151,8 +150,8 @@ func (m *Model) eligibleEduPayModes(
 	if ps.FullEligible {
 		pTxt := m.formatMoney(ps.ParentShareFull, cat.Currency)
 		modes = append(modes, eduPayModeOption{
-			ChoiceID:    modern.EduPayParentsFull,
-			PaymentMode: modern.EduPayParentsFull,
+			ChoiceID:    sim.EduPayParentsFull,
+			PaymentMode: sim.EduPayParentsFull,
 			Label: pickLang(ru,
 				fmt.Sprintf("Pay via Parents (100%% · %s)", pTxt),
 				fmt.Sprintf("Оплата родителями (100%% · %s)", pTxt)),
@@ -163,7 +162,7 @@ func (m *Model) eligibleEduPayModes(
 		stuCash := uni.TotalLocal - half
 		modes = append(modes, eduPayModeOption{
 			ChoiceID:    "parents_copay_cash",
-			PaymentMode: modern.EduPayParentsCopay,
+			PaymentMode: sim.EduPayParentsCopay,
 			Label: pickLang(ru,
 				fmt.Sprintf("Parents 50%% (%s) + Cash (%s)", m.formatMoney(half, cat.Currency), m.formatMoney(stuCash, cat.Currency)),
 				fmt.Sprintf("Родители 50%% (%s) + Наличные (%s)", m.formatMoney(half, cat.Currency), m.formatMoney(stuCash, cat.Currency))),
@@ -171,7 +170,7 @@ func (m *Model) eligibleEduPayModes(
 		if cat.CanUseLoan {
 			modes = append(modes, eduPayModeOption{
 				ChoiceID:    "parents_copay_loan",
-				PaymentMode: modern.EduPayParentsCopay,
+				PaymentMode: sim.EduPayParentsCopay,
 				UseLoan:     true,
 				Label: pickLang(ru,
 					fmt.Sprintf("Parents 50%% (%s) + Student Loan", m.formatMoney(half, cat.Currency)),
@@ -181,8 +180,8 @@ func (m *Model) eligibleEduPayModes(
 	}
 	if uni.ICLEligible {
 		modes = append(modes, eduPayModeOption{
-			ChoiceID:    modern.EduPayICLLoan,
-			PaymentMode: modern.EduPayICLLoan,
+			ChoiceID:    sim.EduPayICLLoan,
+			PaymentMode: sim.EduPayICLLoan,
 			Label: pickLang(ru,
 				fmt.Sprintf("Income-Contingent Loan (%s, income-linked)", totTxt),
 				fmt.Sprintf("Кредит по доходу ICL (%s)", totTxt)),
@@ -190,8 +189,8 @@ func (m *Model) eligibleEduPayModes(
 	}
 	if cat.CanUseLoan {
 		modes = append(modes, eduPayModeOption{
-			ChoiceID:    modern.EduPayLoan,
-			PaymentMode: modern.EduPayLoan,
+			ChoiceID:    sim.EduPayLoan,
+			PaymentMode: sim.EduPayLoan,
 			UseLoan:     true,
 			Label: pickLang(ru,
 				"Deferred Student Loan (10y after grad, "+uni.LoanMonthlyText+")",
@@ -203,7 +202,7 @@ func (m *Model) eligibleEduPayModes(
 
 func resolveActiveEduPayMode(modes []eduPayModeOption, selected string, legacyLoan bool) (int, eduPayModeOption) {
 	if len(modes) == 0 {
-		return 0, eduPayModeOption{ChoiceID: modern.EduPayCash, PaymentMode: modern.EduPayCash}
+		return 0, eduPayModeOption{ChoiceID: sim.EduPayCash, PaymentMode: sim.EduPayCash}
 	}
 	for i, pm := range modes {
 		if selected != "" && pm.ChoiceID == selected {
@@ -242,16 +241,16 @@ func eduTierVisualOrder(degrees []sim.DegreeOptionRow) []int {
 		return true
 	}
 
-	claim(modern.DegreeVocational)
-	if claim(modern.DegreeBachelors) {
-		if claim(modern.DegreeMasters) {
-			claim(modern.DegreePhD)
+	claim(sim.DegreeVocational)
+	if claim(sim.DegreeBachelors) {
+		if claim(sim.DegreeMasters) {
+			claim(sim.DegreePhD)
 		}
-		claim(modern.DegreeMBA)
-		claim(modern.DegreePhD)
+		claim(sim.DegreeMBA)
+		claim(sim.DegreePhD)
 	}
-	if claim(modern.DegreeProfessional) {
-		claim(modern.DegreePhD)
+	if claim(sim.DegreeProfessional) {
+		claim(sim.DegreePhD)
 	}
 	for i := range degrees {
 		if !used[i] {
@@ -289,9 +288,9 @@ func (m *Model) setEduTierCursor(next int) {
 }
 
 func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
-	cat := m.Engine.QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
+	cat := m.client().QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
 	if len(cat.Degrees) == 0 || len(cat.Faculties) == 0 {
-		m.ShowEducationModal = false
+		m.popModal("education")
 		return m, m.maybeResumeAutoPlay()
 	}
 	m.EduTierCursor = clampInt(m.EduTierCursor, 0, len(cat.Degrees)-1)
@@ -305,7 +304,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 	m.EduFacultyCursor = clampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)
 	selFac := eligFacs[m.EduFacultyCursor]
 	minorID := eduSelectedMinorID(cat, selDeg.Tier, selFac.ID, m.EduMinorCursor)
-	unis := m.Engine.QueryUniOptionsForCountry(m.Lang, m.EduTargetISO, selDeg.Tier, selFac.ID, minorID)
+	unis := m.client().QueryUniOptionsForCountry(m.Lang, m.EduTargetISO, selDeg.Tier, selFac.ID, minorID)
 	m.EduUniCursor = clampInt(m.EduUniCursor, 0, maxInt(len(unis)-1, 0))
 	var selUni sim.UniOptionRow
 	if len(unis) > 0 {
@@ -329,7 +328,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 			m.StatusMsg = ""
 			return m, nil
 		}
-		m.ShowEducationModal = false
+		m.popModal("education")
 		return m, m.maybeResumeAutoPlay()
 	case "left":
 		if m.EduStep > 0 {
@@ -425,7 +424,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "m":
 		// Cycle optional interdisciplinary Minor for Bachelor's degrees (0 = None, 1..N = other core faculty).
-		if selDeg.Tier == modern.DegreeBachelors {
+		if selDeg.Tier == sim.DegreeBachelors {
 			m.EduMinorCursor = (m.EduMinorCursor + 1) % (len(cat.Faculties) + 1)
 			if m.EduMinorCursor > 0 && cat.Faculties[m.EduMinorCursor-1].ID == selFac.ID {
 				m.EduMinorCursor = (m.EduMinorCursor + 1) % (len(cat.Faculties) + 1)
@@ -434,7 +433,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "f":
 		// Cycle eligible financing modes (Cash, Parents 100%, Parents 50% + Cash/Loan, ICL, Deferred Loan).
-		ps := m.Engine.QueryParentTuitionSupport(m.Lang, selDeg.Tier, selUni.TotalLocal)
+		ps := m.client().QueryParentTuitionSupport(m.Lang, selDeg.Tier, selUni.TotalLocal)
 		modes := m.eligibleEduPayModes(cat, selUni, ps)
 		if len(modes) <= 1 {
 			if selUni.TotalLocal > 0 && !cat.CanUseLoan && !ps.FullEligible && !ps.CopayEligible && !selUni.ICLEligible {
@@ -469,7 +468,7 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 		if m.EduSpecCursor < len(selFac.Specializations) {
 			specID = selFac.Specializations[m.EduSpecCursor].ID
 		}
-		ps := m.Engine.QueryParentTuitionSupport(m.Lang, selDeg.Tier, selUni.TotalLocal)
+		ps := m.client().QueryParentTuitionSupport(m.Lang, selDeg.Tier, selUni.TotalLocal)
 		modes := m.eligibleEduPayModes(cat, selUni, ps)
 		_, activeMode := resolveActiveEduPayMode(modes, m.EduPayMode, m.EduUseLoan)
 
@@ -486,12 +485,12 @@ func (m *Model) handleEducationModalKey(key string) (tea.Model, tea.Cmd) {
 			UseLoan:           activeMode.UseLoan,
 		})
 		env := kernel.CommandEnvelope{Type: sim.CmdEnrollEducation, Payload: raw}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			m.StatusMsg = prev.ErrorText
 			return m, nil
 		}
-		m.ShowEducationModal = false
+		m.popModal("education")
 		return m, m.queuePreview(env)
 	}
 	return m, nil
@@ -504,7 +503,7 @@ func (m *Model) eligibleFacultiesForTier(cat sim.EducationCatalogView, tier stri
 			out = append(out, fac)
 			continue
 		}
-		if tier == modern.DegreeMasters && fac.ID != "medicine_clinical" {
+		if tier == sim.DegreeMasters && fac.ID != "medicine_clinical" {
 			out = append(out, fac)
 		}
 	}
@@ -520,7 +519,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 	if compactV {
 		padY, padX = 0, 1
 	}
-	cat := m.Engine.QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
+	cat := m.client().QueryEducationCatalogForCountry(m.Lang, m.EduTargetISO)
 	boxW := minInt(width-4, 88)
 	innerW := maxInt(boxW-padX*2, 40)
 
@@ -546,7 +545,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 			"↑/↓/PgUp/PgDn: Выбор · [C]: Страна · Enter: Далее · [M]: Minor · [F]: Оплата · Tab: Св. · Esc: Назад")
 	}
 
-	dests := m.Engine.QueryStudyAbroadDestinations(m.Lang)
+	dests := m.client().QueryStudyAbroadDestinations(m.Lang)
 	selDest := sim.StudyAbroadDestRow{
 		ISO3:   cat.CountryISO3,
 		Name:   cat.CountryISO3,
@@ -618,7 +617,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 		m.EduFacultyCursor = clampInt(m.EduFacultyCursor, 0, len(eligFacs)-1)
 		selFac := eligFacs[m.EduFacultyCursor]
 		minorID := eduSelectedMinorID(cat, selDeg.Tier, selFac.ID, m.EduMinorCursor)
-		unis := m.Engine.QueryUniOptionsForCountry(m.Lang, m.EduTargetISO, selDeg.Tier, selFac.ID, minorID)
+		unis := m.client().QueryUniOptionsForCountry(m.Lang, m.EduTargetISO, selDeg.Tier, selFac.ID, minorID)
 		m.EduUniCursor = clampInt(m.EduUniCursor, 0, maxInt(len(unis)-1, 0))
 
 		switch m.EduStep {
@@ -653,29 +652,29 @@ func (m *Model) RenderEducationModal(width, height int) string {
 				return fmt.Sprintf("__WL_DEG_%d__", idx), true
 			}
 			t := NewStyledTree(pickLang(ru, "Secondary / High School", "Среднее образование"), m.Theme)
-			if tok, ok := claimTier(modern.DegreeVocational); ok {
+			if tok, ok := claimTier(sim.DegreeVocational); ok {
 				t.Child(tok)
 			}
-			if tok, ok := claimTier(modern.DegreeBachelors); ok {
+			if tok, ok := claimTier(sim.DegreeBachelors); ok {
 				baTree := NewStyledTree(tok, m.Theme)
-				if mTok, hasM := claimTier(modern.DegreeMasters); hasM {
+				if mTok, hasM := claimTier(sim.DegreeMasters); hasM {
 					mTree := NewStyledTree(mTok, m.Theme)
-					if phdTok, hasPhD := claimTier(modern.DegreePhD); hasPhD {
+					if phdTok, hasPhD := claimTier(sim.DegreePhD); hasPhD {
 						mTree.Child(phdTok)
 					}
 					baTree.Child(mTree)
 				}
-				if mbaTok, hasMBA := claimTier(modern.DegreeMBA); hasMBA {
+				if mbaTok, hasMBA := claimTier(sim.DegreeMBA); hasMBA {
 					baTree.Child(mbaTok)
 				}
-				if phdTok, hasPhD := claimTier(modern.DegreePhD); hasPhD {
+				if phdTok, hasPhD := claimTier(sim.DegreePhD); hasPhD {
 					baTree.Child(phdTok)
 				}
 				t.Child(baTree)
 			}
-			if tok, ok := claimTier(modern.DegreeProfessional); ok {
+			if tok, ok := claimTier(sim.DegreeProfessional); ok {
 				profTree := NewStyledTree(tok, m.Theme)
-				if phdTok, hasPhD := claimTier(modern.DegreePhD); hasPhD {
+				if phdTok, hasPhD := claimTier(sim.DegreePhD); hasPhD {
 					profTree.Child(phdTok)
 				}
 				t.Child(profTree)
@@ -884,7 +883,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 				}
 			}
 			body = append(body, "")
-			if selDeg.Tier == modern.DegreeBachelors {
+			if selDeg.Tier == sim.DegreeBachelors {
 				minorTxt := pickLang(ru, "None (+0 load)", "Нет (+0 нагр.)")
 				if m.EduMinorCursor > 0 && m.EduMinorCursor <= len(cat.Faculties) {
 					minorTxt = cat.Faculties[m.EduMinorCursor-1].ShortName + pickLang(ru, " (+4 load, +15% tuition)", " (+4 нагр., +15% оплаты)")
@@ -900,7 +899,7 @@ func (m *Model) RenderEducationModal(width, height int) string {
 				}
 				_ = mStart
 			}
-			ps := m.Engine.QueryParentTuitionSupport(m.Lang, selDeg.Tier, selUni.TotalLocal)
+			ps := m.client().QueryParentTuitionSupport(m.Lang, selDeg.Tier, selUni.TotalLocal)
 			modes := m.eligibleEduPayModes(cat, selUni, ps)
 			_, activeMode := resolveActiveEduPayMode(modes, m.EduPayMode, m.EduUseLoan)
 			for _, wl := range WrapStyledLines(

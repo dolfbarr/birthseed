@@ -8,7 +8,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 )
@@ -71,7 +70,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		}
 		if ch.Employed {
 			base := fmt.Sprintf("%s (%s)", ch.RoleName, ch.RemoteTierText)
-			if ch.RoleBranchText != "" && ch.RoleBranch != modern.BranchCore {
+			if ch.RoleBranchText != "" && ch.RoleBranch != sim.BranchCore {
 				base = fmt.Sprintf("%s · %s (%s)", ch.RoleName, ch.RoleBranchText, ch.RemoteTierText)
 			}
 			if ch.Health.OnSabbatical {
@@ -320,10 +319,10 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					})
 				}
 			}
-			if ch.ParentCareMode != "" && ch.ParentCareMode != modern.ParentCareNone && ch.ParentCareText != "" {
+			if ch.ParentCareMode != "" && ch.ParentCareMode != sim.ParentCareNone && ch.ParentCareText != "" {
 				b = append(b, RenderWrappedKV(pickLang(ru, "Parent Care", "Уход за род."), ch.ParentCareText, w, m.Theme.Label, m.Theme.Badge)...)
 			}
-			fpOv := m.Engine.QueryFamilyPlanOverview(m.Lang)
+			fpOv := m.client().QueryFamilyPlanOverview(m.Lang)
 			if fpOv.IsPregnant || fpOv.TryingToConceive || fpOv.QueueSummaryText != "" {
 				b = append(b, RenderWrappedKV(pickLang(ru, "Family Plan", "Семья"), fpOv.StatusSummaryText, w, m.Theme.Label, m.Theme.Positive)...)
 			}
@@ -348,7 +347,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				var habitParts []string
 				for _, hb := range ch.Health.Habits {
 					detail := hb.StageText
-					if hb.Stage == modern.HabitStageRemission {
+					if hb.Stage == sim.HabitStageRemission {
 						detail = fmt.Sprintf("%s %d%s", hb.StageText, hb.MonthsSober, durUnit)
 					}
 					habitParts = append(habitParts, fmt.Sprintf("%s: %s", hb.KindText, detail))
@@ -447,15 +446,15 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				if ch.HousingModeText != "" {
 					hVal := ch.HousingModeText
 					hStyle := m.Theme.Badge
-					if ch.HousingMode == modern.HousingEmergency {
+					if ch.HousingMode == sim.HousingEmergency {
 						hVal = fmt.Sprintf("%s (%d %s)", ch.HousingModeText, ch.EmergencyHousingMonths, pickLang(ru, "mo", "мес."))
 						hStyle = m.Theme.Critical
-					} else if ch.HousingTierText != "" && ch.HousingMode != modern.HousingParents && ch.HousingMode != modern.HousingRoommates {
+					} else if ch.HousingTierText != "" && ch.HousingMode != sim.HousingParents && ch.HousingMode != sim.HousingRoommates {
 						hVal += " · " + ch.HousingTierText
 					}
 					b = append(b, RenderWrappedKV(pickLang(ru, "Housing", "Жильё"), hVal, w, m.Theme.Label, hStyle)...)
 				}
-				if ch.WelfareTierText != "" && (ch.HousingMode == modern.HousingEmergency || ch.BankruptMonthsLeft > 0 || ch.WelfareMonthsLeft > 0) {
+				if ch.WelfareTierText != "" && (ch.HousingMode == sim.HousingEmergency || ch.BankruptMonthsLeft > 0 || ch.WelfareMonthsLeft > 0) {
 					b = append(b, RenderWrappedKV(pickLang(ru, "Safety Net", "Тип защиты"), ch.WelfareTierText, w, m.Theme.Label, m.Theme.Badge)...)
 				}
 				b = append(b, RenderWrappedKV(pickLang(ru, "Rent & Food", "Жильё/быт"), liveTxt, w, m.Theme.Label, m.Theme.Value)...)
@@ -479,7 +478,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					},
 				})
 				b = append(b, lifeLine)
-				if ch.LegalStatus != modern.LegalStatusClean || ch.IllicitHeat > 0 || ch.DirtyProceedsUSD > 0 || ch.ActiveConvictions > 0 {
+				if ch.LegalStatus != sim.LegalStatusClean || ch.IllicitHeat > 0 || ch.DirtyProceedsUSD > 0 || ch.ActiveConvictions > 0 {
 					legLine := m.trParams("ui.desk.legal_summary", map[string]kernel.ParamValue{
 						"Heat":    kernel.IntParam(int64(ch.IllicitHeat + 0.5)),
 						"Dirty":   kernel.StrParam(m.formatMoney(ch.DirtyProceedsUSD, kernel.ReserveCurrency)),
@@ -508,7 +507,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				lbl := m.tr("core.focus." + string(f))
 				mark := "  "
 				style := m.Theme.Muted
-				if m.Engine.State.Focus == f {
+				if m.stateSummary().Focus == f {
 					mark = m.Icons.Bullet
 					style = m.Theme.Selected
 					if hint := focusEffectHint(f, ru); hint != "" {
@@ -552,7 +551,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					Target: func(mod *Model) tea.Cmd { mod.OpenCivilCourtModal(); return nil },
 				})
 				b = append(b, RenderWrappedKV(pickLang(ru, "Civil Docket", "Гражд. суды"),
-					fmt.Sprintf("%d/%d · [K]", ch.ActiveCivilCasesCount, modern.MaxActiveCivilCases),
+					fmt.Sprintf("%d/%d · [K]", ch.ActiveCivilCasesCount, sim.MaxActiveCivilCases),
 					w, m.Theme.Label, m.Theme.Warning)...)
 			}
 			return b, hits
@@ -762,7 +761,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		var pageView sim.ChroniclePageView
 		const chronPageSize = 25
 		hasPager := false
-		showFilterStrip := !m.ShowBookMode && (!compact || !m.CompactShowNews) && m.Engine != nil
+		showFilterStrip := !m.ShowBookMode && (!compact || !m.CompactShowNews) && m.client() != nil
 		if showFilterStrip {
 			catBarRelY := len(lines)
 			type catChip struct {
@@ -823,11 +822,11 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			}
 			lines = append(lines, ClampLine(strings.Join(barParts, ""), innerW))
 
-			pageView = m.Engine.QueryChroniclePage(m.Lang, m.ChronicleCategory, m.ChroniclePageOffset, chronPageSize)
+			pageView = m.client().QueryChroniclePage(m.Lang, m.ChronicleCategory, m.ChroniclePageOffset, chronPageSize)
 			if pageView.TotalCount > 0 && m.ChroniclePageOffset >= pageView.TotalCount {
 				lastOff := ((pageView.TotalCount - 1) / chronPageSize) * chronPageSize
 				m.ChroniclePageOffset = lastOff
-				pageView = m.Engine.QueryChroniclePage(m.Lang, m.ChronicleCategory, lastOff, chronPageSize)
+				pageView = m.client().QueryChroniclePage(m.Lang, m.ChronicleCategory, lastOff, chronPageSize)
 			}
 			feedItems = pageView.Rows
 			hasPager = pageView.TotalCount > chronPageSize
@@ -1115,9 +1114,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					xEnd:   innerW - 1,
 					action: func(mod *Model) tea.Cmd {
 						mod.DeskCursor = idxCopy
-						if len(mod.Engine.State.PendingInterrupts) > 0 {
+						if len(mod.stateSummary().PendingInterrupts) > 0 {
 							mod.Playing = false
-							mod.ShowInterrupt = true
+							mod.openModal("interrupt")
 							return nil
 						}
 						mod.OpenOpportunityModal(oppID)

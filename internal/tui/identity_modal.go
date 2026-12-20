@@ -8,7 +8,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 )
@@ -53,15 +52,15 @@ var identityTransitionCycle = []struct {
 var identityGenderCycle = []struct {
 	id, en, ru string
 }{
-	{modern.GenderWoman, "Woman", "Женщина"},
-	{modern.GenderMan, "Man", "Мужчина"},
-	{modern.GenderNonBinary, "Non-Binary", "Небинарный"},
+	{sim.GenderWoman, "Woman", "Женщина"},
+	{sim.GenderMan, "Man", "Мужчина"},
+	{sim.GenderNonBinary, "Non-Binary", "Небинарный"},
 }
 
 // OpenIdentityModal opens the Identity, Heritage, Beliefs & Host Law modal.
 func (m *Model) OpenIdentityModal() {
 	m.pauseForModal()
-	m.ShowIdentityModal = true
+	m.openModal("identity")
 	m.IdentityModalNotice = ""
 	m.IdentityModalCursor = clampInt(m.IdentityModalCursor, 0, identityModalRowCount-1)
 	if len(identityNamePresets) > 0 {
@@ -163,8 +162,8 @@ func (m *Model) handleIdentityModalKey(key string) (tea.Model, tea.Cmd) {
 			m.IdentityModalNotice = ""
 		case 10:
 			curPolicy := m.PronounPolicy
-			if m.Engine != nil && m.activeActorExists() {
-				curPolicy = m.Engine.QueryIdentityOverview(m.Lang).PronounPolicy
+			if m.client() != nil && m.activeActorExists() {
+				curPolicy = m.client().QueryIdentityOverview(m.Lang).PronounPolicy
 			}
 			nextPolicy := "historical"
 			if curPolicy == "historical" {
@@ -190,8 +189,8 @@ func (m *Model) handleIdentityModalKey(key string) (tea.Model, tea.Cmd) {
 			m.IdentityModalNotice = ""
 		case 10:
 			curPolicy := m.PronounPolicy
-			if m.Engine != nil && m.activeActorExists() {
-				curPolicy = m.Engine.QueryIdentityOverview(m.Lang).PronounPolicy
+			if m.client() != nil && m.activeActorExists() {
+				curPolicy = m.client().QueryIdentityOverview(m.Lang).PronounPolicy
 			}
 			nextPolicy := "historical"
 			if curPolicy == "historical" {
@@ -207,15 +206,15 @@ func (m *Model) handleIdentityModalKey(key string) (tea.Model, tea.Cmd) {
 			m.IdentityModalNotice = ""
 			return m, nil
 		}
-		if m.Engine == nil {
+		if m.client() == nil {
 			return m, nil
 		}
-		ov := m.Engine.QueryIdentityOverview(m.Lang)
+		ov := m.client().QueryIdentityOverview(m.Lang)
 		env, ok := m.identityActionCommand(ov, m.IdentityModalCursor)
 		if !ok {
 			return m, nil
 		}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			if prev.ErrorText != "" {
 				m.IdentityModalNotice = prev.ErrorText
@@ -224,7 +223,7 @@ func (m *Model) handleIdentityModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		m.ShowIdentityModal = false
+		m.popModal("identity")
 		m.IdentityModalNotice = ""
 		return m, m.queuePreview(env)
 	}
@@ -236,8 +235,8 @@ func (m *Model) RenderIdentityModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	ov := sim.IdentityOverviewDTO{}
-	if m.Engine != nil {
-		ov = m.Engine.QueryIdentityOverview(m.Lang)
+	if m.client() != nil {
+		ov = m.client().QueryIdentityOverview(m.Lang)
 	}
 
 	compact := height <= 25 || width < 96

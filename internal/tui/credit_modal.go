@@ -8,7 +8,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 )
@@ -16,24 +15,24 @@ import (
 // OpenCreditModal opens the Credit Score, Active Loans & Credit Line overlay ([C]).
 func (m *Model) OpenCreditModal() {
 	m.pauseForModal()
-	m.ShowCreditModal = true
+	m.openModal("credit")
 	m.CreditNotice = ""
 	if m.CreditRefiTermMonths != 180 && m.CreditRefiTermMonths != 240 && m.CreditRefiTermMonths != 360 {
 		m.CreditRefiTermMonths = 240
 	}
-	if m.Engine != nil {
-		loans := m.Engine.QueryLoans(m.Lang)
+	if m.client() != nil {
+		loans := m.client().QueryLoans(m.Lang)
 		m.CreditCursor = clampInt(m.CreditCursor, 0, maxInt(len(loans)-1, 0))
 	}
 }
 
 func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
-	if m.Engine == nil {
-		m.ShowCreditModal = false
+	if m.client() == nil {
+		m.popModal("credit")
 		return m, nil
 	}
-	loans := m.Engine.QueryLoans(m.Lang)
-	ch := m.Engine.QueryCharacter(m.Lang)
+	loans := m.client().QueryLoans(m.Lang)
+	ch := m.client().QueryCharacter(m.Lang)
 	ru := m.Lang == "ru"
 	if len(loans) > 0 {
 		m.CreditCursor = clampInt(m.CreditCursor, 0, len(loans)-1)
@@ -46,7 +45,7 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 		m.MinimizeActiveModal()
 		return m, nil
 	case "esc":
-		m.ShowCreditModal = false
+		m.popModal("credit")
 		m.CreditNotice = ""
 		return m, m.maybeResumeAutoPlay()
 	case "up":
@@ -62,10 +61,10 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case "v":
-		if m.CreditRefiRateType == modern.RateTypeVariable {
-			m.CreditRefiRateType = modern.RateTypeFixed
+		if m.CreditRefiRateType == sim.RateTypeVariable {
+			m.CreditRefiRateType = sim.RateTypeFixed
 		} else {
-			m.CreditRefiRateType = modern.RateTypeVariable
+			m.CreditRefiRateType = sim.RateTypeVariable
 		}
 		m.CreditNotice = ""
 		return m, nil
@@ -88,9 +87,9 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 		sel := loans[m.CreditCursor]
 		nextType := m.CreditRefiRateType
 		if nextType == "" {
-			nextType = modern.RateTypeFixed
-			if sel.RateType == modern.RateTypeFixed {
-				nextType = modern.RateTypeVariable
+			nextType = sim.RateTypeFixed
+			if sel.RateType == sim.RateTypeFixed {
+				nextType = sim.RateTypeVariable
 			}
 		}
 		termMo := m.CreditRefiTermMonths
@@ -101,12 +100,12 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 			LoanID: sel.LoanID, RateType: nextType, TermMonths: termMo,
 		})
 		env := kernel.CommandEnvelope{Type: sim.CmdRefinanceLoan, Payload: raw}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			m.CreditNotice = prev.ErrorText
 			return m, nil
 		}
-		m.ShowCreditModal = false
+		m.popModal("credit")
 		m.CreditNotice = ""
 		return m, m.queuePreview(env)
 	case "z":
@@ -131,19 +130,19 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		raw, _ := sim.MarshalPayload(sim.PrepayLoanPayload{LoanID: sel.LoanID, Amount: pay})
 		env := kernel.CommandEnvelope{Type: sim.CmdPrepayLoan, Payload: raw}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			m.CreditNotice = prev.ErrorText
 			return m, nil
 		}
-		m.ShowCreditModal = false
+		m.popModal("credit")
 		m.CreditNotice = ""
 		return m, m.queuePreview(env)
 	case "d":
 		if ch.BankruptMonthsLeft > 0 {
 			raw, _ := sim.MarshalPayload(sim.DrawCreditLinePayload{Amount: 10_000})
 			env := kernel.CommandEnvelope{Type: sim.CmdDrawCreditLine, Payload: raw}
-			prev := m.Engine.Preview(m.Lang, env)
+			prev := m.client().Preview(m.Lang, env)
 			m.CreditNotice = prev.ErrorText
 			return m, nil
 		}
@@ -158,18 +157,18 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		raw, _ := sim.MarshalPayload(sim.DrawCreditLinePayload{Amount: drawAmt})
 		env := kernel.CommandEnvelope{Type: sim.CmdDrawCreditLine, Payload: raw}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			m.CreditNotice = prev.ErrorText
 			return m, nil
 		}
-		m.ShowCreditModal = false
+		m.popModal("credit")
 		m.CreditNotice = ""
 		return m, m.queuePreview(env)
 	case "y":
 		var clRow *sim.LoanRow
 		for i := range loans {
-			if loans[i].LoanKind == modern.LoanKindCreditLine && loans[i].RemainingPrincipal > 0 {
+			if loans[i].LoanKind == sim.LoanKindCreditLine && loans[i].RemainingPrincipal > 0 {
 				clRow = &loans[i]
 				break
 			}
@@ -184,12 +183,12 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		raw, _ := sim.MarshalPayload(sim.RepayCreditLinePayload{LoanID: clRow.LoanID, Amount: repAmt})
 		env := kernel.CommandEnvelope{Type: sim.CmdRepayCreditLine, Payload: raw}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			m.CreditNotice = prev.ErrorText
 			return m, nil
 		}
-		m.ShowCreditModal = false
+		m.popModal("credit")
 		m.CreditNotice = ""
 		return m, m.queuePreview(env)
 	case "s":
@@ -203,12 +202,12 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		raw, _ := sim.MarshalPayload(sim.DrawSBLOCPayload{Amount: drawAmt})
 		env := kernel.CommandEnvelope{Type: sim.CmdDrawSBLOC, Payload: raw}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			m.CreditNotice = prev.ErrorText
 			return m, nil
 		}
-		m.ShowCreditModal = false
+		m.popModal("credit")
 		m.CreditNotice = ""
 		return m, m.queuePreview(env)
 	case "w":
@@ -222,23 +221,23 @@ func (m *Model) handleCreditModalKey(key string) (tea.Model, tea.Cmd) {
 		}
 		raw, _ := sim.MarshalPayload(sim.RepaySBLOCPayload{LoanID: ch.SBLOCLoanID, Amount: repAmt})
 		env := kernel.CommandEnvelope{Type: sim.CmdRepaySBLOC, Payload: raw}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			m.CreditNotice = prev.ErrorText
 			return m, nil
 		}
-		m.ShowCreditModal = false
+		m.popModal("credit")
 		m.CreditNotice = ""
 		return m, m.queuePreview(env)
 	case "b":
 		raw, _ := sim.MarshalPayload(sim.FileBankruptcyPayload{})
 		env := kernel.CommandEnvelope{Type: sim.CmdFileBankruptcy, Payload: raw}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			m.CreditNotice = prev.ErrorText
 			return m, nil
 		}
-		m.ShowCreditModal = false
+		m.popModal("credit")
 		m.CreditNotice = ""
 		return m, m.queuePreview(env)
 	}
@@ -250,9 +249,9 @@ func (m *Model) RenderCreditModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 90
-	loans := m.Engine.QueryLoans(m.Lang)
-	ch := m.Engine.QueryCharacter(m.Lang)
-	hud := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	loans := m.client().QueryLoans(m.Lang)
+	ch := m.client().QueryCharacter(m.Lang)
+	hud := m.client().QueryHUD(m.Lang, m.ActiveTimelineID)
 	if len(loans) > 0 {
 		m.CreditCursor = clampInt(m.CreditCursor, 0, len(loans)-1)
 	}
@@ -363,9 +362,9 @@ func (m *Model) RenderCreditModal(width, height int) string {
 				pmiPart = fmt.Sprintf(" (+%.2f%% PMI)", ln.PMISpread*100)
 			}
 			rateLabel := ln.RateTypeText
-			if ln.LoanKind == modern.LoanKindCreditLine {
+			if ln.LoanKind == sim.LoanKindCreditLine {
 				rateLabel = pickLang(ru, "Variable", "Плавающая")
-			} else if ln.RateType == modern.RateTypeVariable {
+			} else if ln.RateType == sim.RateTypeVariable {
 				rateLabel = pickLang(ru, "ARM", "Плав. ARM")
 			}
 			rowTxt := fmt.Sprintf("%s%s (%s)%s · %s: %s · %s%s · %.2f%%%s · %d%s",
@@ -384,7 +383,7 @@ func (m *Model) RenderCreditModal(width, height int) string {
 				relX: 0, relY: relY, w: innerW,
 				cb: func(mod *Model) tea.Cmd { mod.CreditCursor = idxCopy; mod.CreditNotice = ""; return nil },
 			})
-			if i == m.CreditCursor && ln.LoanKind == modern.LoanKindMortgage && !ln.CanRefinance && ln.RefiBlockReason != "" {
+			if i == m.CreditCursor && ln.LoanKind == sim.LoanKindMortgage && !ln.CanRefinance && ln.RefiBlockReason != "" {
 				lines = append(lines, m.Theme.Muted.Render(FitWidth("  "+pickLang(ru, "Refi note: ", "Рефинанс.: ")+ln.RefiBlockReason, innerW)))
 			}
 		}
@@ -392,9 +391,9 @@ func (m *Model) RenderCreditModal(width, height int) string {
 
 	refiRate := m.CreditRefiRateType
 	if refiRate == "" {
-		refiRate = modern.RateTypeFixed
-		if len(loans) > 0 && loans[m.CreditCursor].RateType == modern.RateTypeFixed {
-			refiRate = modern.RateTypeVariable
+		refiRate = sim.RateTypeFixed
+		if len(loans) > 0 && loans[m.CreditCursor].RateType == sim.RateTypeFixed {
+			refiRate = sim.RateTypeVariable
 		}
 	}
 	refiTerm := m.CreditRefiTermMonths
@@ -402,7 +401,7 @@ func (m *Model) RenderCreditModal(width, height int) string {
 		refiTerm = 240
 	}
 	rateLbl := pickLang(ru, "Fixed", "Фикс.")
-	if refiRate == modern.RateTypeVariable {
+	if refiRate == sim.RateTypeVariable {
 		rateLbl = pickLang(ru, "ARM Variable", "Плав. ARM")
 	}
 	vPill := fmt.Sprintf("[V: %s]", rateLbl)

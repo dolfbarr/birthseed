@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-20
+
+### Added
+- **Transport-Ready `SimClient` Boundary (`internal/sim/client.go`, `internal/sim/wire/state_dto.go`)**: Defined the `sim.SimClient` interface, `sim.InProcessClient` adapter, and wire-safe state/sector/business/journal DTOs so `internal/tui` runs cleanly via `NewModelWithClient` with zero direct access to `WorldState`, `ComponentRegistry`, or `PackBundle`.
+- **Canonical Kernel Math Primitives (`internal/kernel/math.go`)**: Extracted NaN-safe `kernel.Clamp` and `kernel.ClampInt`, replacing 19 duplicated helper copies across 18 `internal/systems/*` packages.
+- **Strict Boundary Guardrails (`.golangci.yml`, `internal/tui/dag_boundary_test.go`)**: Enforced `tui_no_domain_import` via `golangci-lint` `depguard` plus AST checks blocking `.State`/`.Components`/`.Bundle` dereferences and legacy `Show*` modal booleans in `internal/tui`.
+
+### Changed
+- **Single-Authority TUI Overlay Stack (`internal/tui/modal_stack.go`, `internal/tui/kit/modal.go`)**: Replaced all 39 legacy `Show*` modal booleans and `syncModalStack()` dual-authority reconciliation with priority-ordered `kit.ModalStack` (`PushSorted`) and exported `OpenModal`/`CloseModal`/`CloseTopModal`/`HasModal`/`ActiveModalID`/`ClearModals` methods, eliminating leaked modal state on `RestartNewLife()`.
+- **God-File Modularization (`internal/sim`, `internal/tui`)**: Split `internal/sim/queries.go` (7,825 LOC -> 15 files), `internal/sim/commands_modern.go` (6,191 LOC -> 13 files), and `internal/tui/model.go` (5,314 LOC -> 9 files) into cohesive `<800 LOC` domain modules and removed hot-path `json.Unmarshal` from `Engine.Preview()` via typed `ActionPlan.InternalData`.
+- **Simulation Version**: Bumped `SimVersion` to `"1.0.8"` (per-tick `VerifyConservation` benchmarked at 2.54% CPU on 100-region SQLite ticks, remaining enabled on every tick).
+
 ## [1.0.7] - 2026-12-20
 
 ### Added

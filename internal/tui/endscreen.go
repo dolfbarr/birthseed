@@ -17,7 +17,7 @@ func (m *Model) handleEndScreenKey(key string) (tea.Model, tea.Cmd) {
 	if m.resetQuitConfirm(key) {
 		return m, nil
 	}
-	sum := m.Engine.QueryLifeSummary(m.Lang)
+	sum := m.client().QueryLifeSummary(m.Lang)
 	switch key {
 	case "q":
 		return m.handleQuitConfirm()
@@ -36,8 +36,7 @@ func (m *Model) handleEndScreenKey(key string) (tea.Model, tea.Cmd) {
 	case "b":
 		m.OpenMemoirReader()
 	case "e":
-		m.ShowLifeReview = true
-		m.LifeReviewScroll = 0
+		m.OpenLifeReview()
 	case "j":
 		m.OpenJournalGraph()
 	case "y":
@@ -47,7 +46,7 @@ func (m *Model) handleEndScreenKey(key string) (tea.Model, tea.Cmd) {
 	case "esc":
 		// Only allow dismissing End Screen if character is still alive (voluntary retirement review).
 		if sum.Alive {
-			m.ShowEndScreen = false
+			m.popModal("end_screen")
 		}
 	case "enter":
 		m.continueWithSelectedHeir(sum)
@@ -71,11 +70,11 @@ func (m *Model) continueWithSelectedHeir(sum sim.LifeSummaryView) {
 		return
 	}
 	raw, _ := sim.MarshalPayload(sim.PassToHeirPayload{HeirID: heir.PersonID})
-	if _, err := m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdPassToHeir, Payload: raw}); err != nil {
-		m.StatusMsg = m.Engine.FormatCommandError(m.Lang, err)
+	if _, err := m.client().Apply(kernel.CommandEnvelope{Type: sim.CmdPassToHeir, Payload: raw}); err != nil {
+		m.StatusMsg = m.client().FormatCommandError(m.Lang, err)
 		return
 	}
-	m.ShowEndScreen = false
+	m.popModal("end_screen")
 	m.EndHeirCursor = 0
 	m.Playing = false
 	m.ActiveTab = TabDesk
@@ -97,90 +96,55 @@ func (m *Model) continueWithSelectedHeir(sum sim.LifeSummaryView) {
 func (m *Model) RestartNewLife() {
 	m.Playing = false
 	m.ResumeAfterModal = false
-	m.ShowEndScreen = false
-	m.ShowLifeReview = false
+	m.ClearModals()
 	m.ShowBookMode = false
 	m.BookChapterIdx = 0
-	m.ShowMemoirReader = false
 	m.MemoirScroll = 0
-	m.ShowJournalGraph = false
-	m.ShowDiff = false
-	m.ShowHelp = false
 	m.ShowDrawer = false
-	m.ShowSettings = false
-	m.ShowAutopilotModal = false
-	m.ShowGlobalSearch = false
 	m.GlobalSearchQuery = ""
 	m.GlobalSearchCursor = 0
-	m.ShowInterrupt = false
-	m.ActiveOppID = ""
-	m.PendingCmd = nil
-	m.ActivePreview = nil
-	m.MinimizedModals = nil
 	m.DecisionQueue = nil
 	m.SeenOppIDs = nil
 	m.LastDelta = TurnDelta{}
-	m.ShowMortgageModal = false
 	m.MortCityID = 0
 	m.MortCityDefID = ""
 	m.MortCityCursor = 0
 	m.MortUseMode = ""
 	m.MortJointSpouse = false
 	m.MortDistressed = false
-	m.ShowHousingModal = false
-	m.ShowCreditModal = false
-	m.ShowRetirementModal = false
-	m.ShowJobSearchModal = false
-	m.ShowCredentialsModal = false
-	m.ShowPlansModal = false
-	m.ShowDatingModal = false
-	m.ShowFinanceModal = false
-	m.ShowDisputeModal = false
-	m.ShowContraceptionModal = false
-	m.ShowSocialCirclesModal = false
-	m.ShowIdentityModal = false
-	m.ShowEducationModal = false
-	m.ShowFamilyPlanModal = false
-	m.ShowEstateModal = false
 	m.EstateChildTrustIdx = 0
 	m.EstateCharityCauseIdx = 0
 	m.EstateFoundationFocusIdx = 0
 	m.PrivateDealCursor = 0
-	m.ShowMobilityModal = false
-	m.ShowWeddingModal = false
 	m.WeddingTargetID = 0
 	m.WeddingTierIdx = 0
 	m.WeddingHoneymoon = false
 	m.WeddingPrenup = false
-	m.ShowTravelModal = false
-	m.ShowFamilyTreeModal = false
 	m.FamilyTreeReturnToEnd = false
-	m.ShowBucketListModal = false
 	m.BucketListReturnToEnd = false
 	m.TravelCursor = 0
 	m.TravelStyleIdx = 1
 	m.TravelCompIdx = 0
-	m.ShowCrimeModal = false
 	m.CrimeTab = 0
-	m.ShowCivicModal = false
 	m.CivicTab = 0
-	m.ShowActionsHub = false
 	cad := kernel.CadenceQuarterly
-	if m.Engine != nil && m.Engine.State != nil && m.Engine.State.Clock.Cadence > 0 {
-		cad = m.Engine.State.Clock.Cadence
+	if st := m.stateSummary(); st.Cadence > 0 {
+		cad = st.Cadence
 	}
 	m.Seed = nextEntropySeed(m.Seed)
-	if nextEng, err := sim.NewModernEngine(m.Seed, cad); err == nil {
-		nextEng.SetDisplayCurrency(m.DisplayCurrency)
-		nextEng.SetMeasurementUnits(m.MeasurementUnits)
-		if m.RunLog != nil {
-			nextEng.SetRunLogger(m.RunLog)
-			m.RunLog.Logf("RESTART", "new_seed=%d", m.Seed)
+	if c := m.client(); c != nil {
+		if err := c.ResetWorld(m.Seed, cad); err == nil {
+			c.SetDisplayCurrency(m.DisplayCurrency)
+			c.SetMeasurementUnits(m.MeasurementUnits)
+			if m.RunLog != nil {
+				c.SetRunLogger(m.RunLog)
+				m.RunLog.Logf("RESTART", "new_seed=%d", m.Seed)
+			}
+			m.syncUnderlyingEngine()
+			m.worldGen++
+			m.initRootTimelineBranch()
 		}
-		m.Engine = nextEng
-		m.initRootTimelineBranch()
 	}
-	m.ShowLaunchFork = true
 	m.LaunchSearchQuery = ""
 	m.LaunchCityCursor = 0
 	m.ActiveTab = TabDesk
@@ -189,8 +153,6 @@ func (m *Model) RestartNewLife() {
 	m.QuitConfirmPending = false
 	m.ClearToast()
 	m.clearHits()
-	m.ensureStack().Clear()
-	m.ensureDock().Clear()
 	m.scrollTracker = kit.NewScrollTracker()
 	m.PaneScroll = make(map[string]int)
 	m.paneMaxOffsets = make(map[string]int)
@@ -217,14 +179,14 @@ func (m *Model) RestartNewLife() {
 	m.SettingsNotice = ""
 	m.AutopilotNotice = ""
 	m.HubNotice = ""
-	m.syncModalStack()
+	m.openModal("launch_fork")
 }
 
 // RenderEndScreen renders the automatic End-of-Life biography and Dynastic Succession screen upon death or retirement.
 func (m *Model) RenderEndScreen(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	sum := m.Engine.QueryLifeSummary(m.Lang)
+	sum := m.client().QueryLifeSummary(m.Lang)
 
 	boxW := minInt(width-4, 110)
 	if boxW < 74 {
@@ -276,7 +238,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 				pickLang(ru, "Education", "Образование"), sum.Education,
 				pickLang(ru, "Reputation", "Репутация"), sum.Reputation), colW, m.Theme.Value)...,
 		)
-		if cv := m.Engine.QueryCrimeLegal(m.Lang); len(cv.Convictions) > 0 || cv.UnderworldRep > 0 || cv.Syndicate.Rank > 0 || cv.Syndicate.InWitnessProtection {
+		if cv := m.client().QueryCrimeLegal(m.Lang); len(cv.Convictions) > 0 || cv.UnderworldRep > 0 || cv.Syndicate.Rank > 0 || cv.Syndicate.InWitnessProtection {
 			if len(cv.Convictions) > 0 || cv.UnderworldRep > 0 {
 				recNote := fmt.Sprintf("%s: %d · %s: %.0f",
 					pickLang(ru, "Convictions", "Судимости"), len(cv.Convictions),
@@ -290,7 +252,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 				lines = append(lines, WrapStyledLines(synBio, colW, m.Theme.Warning)...)
 			}
 		}
-		if civ := m.Engine.QueryCivicOffice(m.Lang); civ.InOffice || civ.PeakRung > 0 {
+		if civ := m.client().QueryCivicOffice(m.Lang); civ.InOffice || civ.PeakRung > 0 {
 			civLbl := civ.TitleText
 			if civLbl == "" {
 				civLbl = m.tr(fmt.Sprintf("modern.civic.track.%s", civ.CivicTrack))
@@ -298,7 +260,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			civBio := fmt.Sprintf("%s: R%d · %s", pickLang(ru, "Civic Office", "Госслужба"), maxInt(civ.Rung, civ.PeakRung), civLbl)
 			lines = append(lines, WrapStyledLines(civBio, colW, m.Theme.Positive)...)
 		}
-		if chBio := m.Engine.QueryCharacter(m.Lang); chBio.FoundationActive || chBio.HasPhilanthropistTrait {
+		if chBio := m.client().QueryCharacter(m.Lang); chBio.FoundationActive || chBio.HasPhilanthropistTrait {
 			phTxt := pickLang(ru, "Philanthropist", "Меценат")
 			if chBio.FoundationActive {
 				phTxt = fmt.Sprintf("%s (%s)", chBio.FoundationCorpusText, chBio.FoundationFocusLabel)
@@ -364,7 +326,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 
 	// Build Right Column: Eligible Heirs / Dynasty Succession (inside ScrollablePane "end_heirs").
 	renderHeirsPane := func(colW, targetPaneH int) (hdr []string, paneRendered string, relHits []clickRegion, maxOff, paneH int) {
-		estOv := m.Engine.QueryEstateOverview(m.Lang)
+		estOv := m.client().QueryEstateOverview(m.Lang)
 		probatePct := estOv.ProbatePct
 		if probatePct <= 0 {
 			probatePct = 5
@@ -414,7 +376,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 						X2:      colW - 1,
 						Target: func(mod *Model) tea.Cmd {
 							mod.EndHeirCursor = idx
-							mod.continueWithSelectedHeir(mod.Engine.QueryLifeSummary(mod.Lang))
+							mod.continueWithSelectedHeir(mod.client().QueryLifeSummary(mod.Lang))
 							return nil
 						},
 					})
@@ -449,8 +411,8 @@ func (m *Model) RenderEndScreen(width, height int) string {
 
 	// Build Pinned Heirloom & Estate Transfer summary for Right Column.
 	buildTransferBlock := func(colW int) []string {
-		estOv := m.Engine.QueryEstateOverview(m.Lang)
-		itemsView := m.Engine.QueryItems(m.Lang)
+		estOv := m.client().QueryEstateOverview(m.Lang)
+		itemsView := m.client().QueryItems(m.Lang)
 		var heirloomNames []string
 		for _, it := range itemsView.OwnedItems {
 			if it.IsHeirloom {
@@ -604,7 +566,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	if hasEligible {
 		w := ansi.StringWidth(contBtn)
 		m.addHit(cx, btnY, cx+maxInt(w-1, 0), btnY, func(mod *Model) tea.Cmd {
-			mod.continueWithSelectedHeir(mod.Engine.QueryLifeSummary(mod.Lang))
+			mod.continueWithSelectedHeir(mod.client().QueryLifeSummary(mod.Lang))
 			return nil
 		})
 		cx += w + 2
@@ -623,8 +585,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 	cx += bw + 2
 	dw := ansi.StringWidth(dosBtn)
 	m.addHit(cx, btnY, cx+maxInt(dw-1, 0), btnY, func(mod *Model) tea.Cmd {
-		mod.ShowLifeReview = true
-		mod.LifeReviewScroll = 0
+		mod.OpenLifeReview()
 		return nil
 	})
 	cx += dw + 2

@@ -8,7 +8,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 	"birthseed/internal/tui/kit"
@@ -17,8 +16,8 @@ import (
 // OpenJournalGraph opens the Visual Life Journal Progress Graph overlay anchored at the latest recorded point.
 func (m *Model) OpenJournalGraph() {
 	m.pauseForModal()
-	ch := m.Engine.QueryCharacter(m.Lang)
-	m.ShowJournalGraph = true
+	ch := m.client().QueryCharacter(m.Lang)
+	m.openModal("journal_graph")
 	m.GraphEventScroll = 0
 	if len(ch.JournalHistory) > 0 {
 		m.GraphCursor = len(ch.JournalHistory) - 1
@@ -28,7 +27,7 @@ func (m *Model) OpenJournalGraph() {
 }
 
 func (m *Model) handleJournalGraphKey(key string) (tea.Model, tea.Cmd) {
-	ch := m.Engine.QueryCharacter(m.Lang)
+	ch := m.client().QueryCharacter(m.Lang)
 	n := len(ch.JournalHistory)
 	switch key {
 	case "esc", "j":
@@ -64,12 +63,12 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	fm := kit.ComputeModalFrame(width, height, 110, 78)
 	innerW := fm.InnerW
 
-	ch := m.Engine.QueryCharacter(m.Lang)
+	ch := m.client().QueryCharacter(m.Lang)
 	pts := ch.JournalHistory
 	if len(pts) == 0 {
 		// Synthesize a single current point so newly born characters always have a valid graph.
 		hud := m.cachedHUD()
-		pts = []modern.JournalPoint{{
+		pts = []sim.JournalPoint{{
 			Tick:        hud.Tick,
 			AgeYears:    hud.AgeYears,
 			Health:      hud.Health,
@@ -126,7 +125,7 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	}
 	markerLine := m.Theme.Label.Render(m.Theme.FitWidth(pickLang(ru, "Period", "Период"), lblW)) + " " + m.Theme.Badge.Render(m.Theme.FitWidth(markerStr, chartW))
 
-	dateStr := m.Engine.State.Clock.FormatLang(selPt.Tick, m.Lang)
+	dateStr := m.client().FormatTickDate(selPt.Tick, m.Lang)
 	nwText := m.formatMoney(selPt.EffectiveNetWorthUSD(), kernel.ReserveCurrency)
 	cashText := m.formatMoney(selPt.CashUSD, kernel.ReserveCurrency)
 	snapSummary := fmt.Sprintf("%s  ·  Age %d  ·  Health %.0f  ·  Stress %.0f  ·  Net Worth %s  ·  Cash %s",
@@ -137,25 +136,14 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	}
 
 	// Filter personal chronicle entries around the selected period (+/- 6 months window).
-	winStart := selPt.Tick - 6
-	if winStart < 0 {
-		winStart = 0
-	}
-	winEnd := selPt.Tick + 6
-	var periodEvents []sim.ChronicleRow
-	ws := m.Engine.State
-	for i := len(ws.Chronicle) - 1; i >= 0; i-- {
-		entry := ws.Chronicle[i]
-		if kernel.IsWorldNewsEntry(entry) {
-			continue
-		}
-		if entry.Tick >= winStart && entry.Tick <= winEnd {
-			periodEvents = append(periodEvents, sim.ChronicleRow{
-				Tick:     entry.Tick,
-				Date:     ws.Clock.FormatLang(entry.Tick, m.Lang),
-				Category: entry.Category,
-				Text:     m.Engine.RenderTextRefAtTick(m.Lang, entry.Text, entry.Tick),
-			})
+	rawEvents := m.client().QueryJournalWindowChronicle(m.Lang, selPt.Tick, 6)
+	periodEvents := make([]sim.ChronicleRow, len(rawEvents))
+	for i, ev := range rawEvents {
+		periodEvents[i] = sim.ChronicleRow{
+			Tick:     ev.Tick,
+			Date:     ev.Date,
+			Category: ev.Category,
+			Text:     ev.Text,
 		}
 	}
 
@@ -272,11 +260,11 @@ func (m *Model) RenderJournalGraphModal(width, height int) string {
 	return m.Theme.ClampFrame(placed, width, height)
 }
 
-func sampleJournalPoints(pts []modern.JournalPoint, maxCols int) []modern.JournalPoint {
+func sampleJournalPoints(pts []sim.JournalPoint, maxCols int) []sim.JournalPoint {
 	if len(pts) <= maxCols || maxCols <= 1 {
 		return pts
 	}
-	out := make([]modern.JournalPoint, maxCols)
+	out := make([]sim.JournalPoint, maxCols)
 	for i := 0; i < maxCols; i++ {
 		idx := i * (len(pts) - 1) / (maxCols - 1)
 		out[i] = pts[idx]

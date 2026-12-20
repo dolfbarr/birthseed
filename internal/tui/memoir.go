@@ -18,8 +18,8 @@ func (m *Model) ToggleBookMode() {
 	m.ShowBookMode = !m.ShowBookMode
 	m.JournalScroll = 0
 	m.setPaneOffset("desk_story", 0)
-	if m.ShowBookMode && m.Engine != nil {
-		book := m.Engine.QueryLifeBook(m.Lang)
+	if m.ShowBookMode && m.client() != nil {
+		book := m.client().QueryLifeBook(m.Lang)
 		if len(book.Chapters) > 0 {
 			m.BookChapterIdx = len(book.Chapters) - 1
 		} else {
@@ -31,11 +31,11 @@ func (m *Model) ToggleBookMode() {
 // OpenMemoirReader opens the full-screen Book-Style Memoir Reader modal overlay.
 func (m *Model) OpenMemoirReader() {
 	m.pauseForModal()
-	m.ShowMemoirReader = true
+	m.openModal("memoir")
 	m.MemoirScroll = 0
 	m.setPaneOffset("memoir_body", 0)
-	if m.Engine != nil {
-		book := m.Engine.QueryLifeBook(m.Lang)
+	if m.client() != nil {
+		book := m.client().QueryLifeBook(m.Lang)
 		if len(book.Chapters) == 0 {
 			m.BookChapterIdx = 0
 		} else if m.BookChapterIdx < 0 || m.BookChapterIdx >= len(book.Chapters) {
@@ -59,10 +59,10 @@ func (m *Model) resolveBiographySaveDir() string {
 
 // SaveBiographyToDisk atomically writes the active character's Markdown memoir under XDG biographies.
 func (m *Model) SaveBiographyToDisk() (string, error) {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return "", fmt.Errorf("missing engine")
 	}
-	data, fname, err := m.Engine.ExportBiography(m.Lang, "md")
+	data, fname, err := m.client().ExportBiography(m.Lang, "md")
 	if err != nil {
 		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": err.Error()})
 		return "", err
@@ -106,8 +106,8 @@ func (m *Model) SaveBiographyToDisk() (string, error) {
 }
 
 func (m *Model) renderCatalogStr(key string, params map[string]string) string {
-	if m.Engine != nil && m.Engine.Bundle != nil && m.Engine.Bundle.Catalog != nil {
-		return m.Engine.Bundle.Catalog.Render(m.Lang, key, params, nil)
+	if c := m.client(); c != nil {
+		return c.RenderCatalogKey(m.Lang, key, params)
 	}
 	return key
 }
@@ -117,7 +117,7 @@ func (m *Model) handleMemoirReaderKey(key string) (tea.Model, tea.Cmd) {
 	totalChapters := len(book.Chapters)
 	switch key {
 	case "esc":
-		m.ShowMemoirReader = false
+		m.popModal("memoir")
 		return m, m.maybeResumeAutoPlay()
 	case "l":
 		m.ToggleLang()
@@ -171,7 +171,7 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 	rule := m.Theme.RuleLine(innerW)
 
 	book := wire.LifeBookDTO{}
-	if m.Engine != nil {
+	if m.client() != nil {
 		book = m.cachedLifeBook()
 	}
 

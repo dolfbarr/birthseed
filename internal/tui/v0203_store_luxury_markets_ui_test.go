@@ -50,7 +50,7 @@ func TestV0203StoreLuxuryMarketsAndCDUI(t *testing.T) {
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
 
 	m := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
 	keyRune := func(r rune) tea.KeyMsg {
@@ -133,7 +133,7 @@ func TestV0203StoreLuxuryMarketsAndCDUI(t *testing.T) {
 	m.ActivePreview = nil
 	m.PendingCmd = nil
 	_, _ = m.handleMarketsKey("s")
-	if !m.ShowLiquidationModal {
+	if !m.HasModal("liquidation") {
 		t.Fatalf("expected [S] on 0.250 fractional ETF to open LiquidationModal, status=%q", m.StatusMsg)
 	}
 	_, _ = m.handleLiquidationModalKey("1")

@@ -8,7 +8,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 )
@@ -116,7 +115,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 	}
 
 	panelH := maxInt(bodyHeight-1, 8)
-	sectors := m.Engine.Bundle.SectorList()
+	sectors := m.client().SectorList()
 	if len(bizList) > 0 {
 		m.BizCursor = clampInt(m.BizCursor, 0, len(bizList)-1)
 	}
@@ -188,7 +187,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 				}
 				if bz.UsingOwnCRE {
 					carryPct := 35
-					if archSpec, okArch := modern.LookupBusinessArchetype(bz.Archetype); okArch && archSpec.OwnedCRECarryPct > 0 {
+					if archSpec, okArch := sim.LookupBusinessArchetype(bz.Archetype); okArch && archSpec.OwnedCRECarryPct > 0 {
 						carryPct = int(archSpec.OwnedCRECarryPct)
 					}
 					cardBody = append(cardBody, fmt.Sprintf("%s: %s (%d%% CRE) · %s%s",
@@ -226,9 +225,9 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 					key    string
 					active bool
 				}
-				eligCofs := m.Engine.QueryEligibleCofounders(m.Lang, bz.BusinessID)
+				eligCofs := m.client().QueryEligibleCofounders(m.Lang, bz.BusinessID)
 				btns := []bizActBtn{
-					{label: pickLang(ru, "[K:Co-Founder]", "[K:Соосн.]"), key: "k", active: len(eligCofs) > 0 && bz.CofounderCount < modern.MaxActiveCofounders},
+					{label: pickLang(ru, "[K:Co-Founder]", "[K:Соосн.]"), key: "k", active: len(eligCofs) > 0 && bz.CofounderCount < sim.MaxActiveCofounders},
 					{label: pickLang(ru, "[U:Round]", "[U:Раунд]"), key: "u", active: bz.CanRaiseRound},
 					{label: pickLang(ru, "[B:Acquire]", "[B:Выкуп]"), key: "b", active: bz.CanAcquireRival},
 					{label: pickLang(ru, "[O:IPO]", "[O:IPO]"), key: "o", active: bz.CanIPO},
@@ -293,7 +292,7 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 		bodyH := maxInt(innerH-1, 1)
 		buildBody := func(w int) ([]string, []PaneHit, []int) {
 			archID := m.selectedBusinessArchetype()
-			archLabel := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.business.archetype."+archID, nil))
+			archLabel := m.client().RenderTextRef(m.Lang, kernel.NewTextRef("modern.business.archetype."+archID, nil))
 			fmtLine := fmt.Sprintf("[A] %s: %s", pickLang(ru, "Format", "Формат"), archLabel)
 			var b []string
 			var hits []PaneHit
@@ -315,15 +314,15 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 				if selected {
 					prefix = "> "
 				}
-				name := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef(sec.NameKey, nil))
+				name := m.client().RenderTextRef(m.Lang, kernel.NewTextRef(sec.NameKey, nil))
 				risk := pickLang(ru, "Moderate risk", "Средний риск")
 				if sec.Volatility >= 0.055 {
 					risk = pickLang(ru, "High growth", "Высокий рост")
 				} else if sec.Volatility <= 0.035 {
 					risk = pickLang(ru, "Steady", "Стабильный")
 				}
-				compatible := modern.ArchetypeSupportsSector(archID, sec.ID)
-				licMissing := archID == modern.BizArchetypePrivatePractice && compatible && m.activeActorLicenseForSector(sec.ID) == ""
+				compatible := sim.ArchetypeSupportsSector(archID, sec.ID)
+				licMissing := archID == sim.BizArchetypePrivatePractice && compatible && m.activeActorLicenseForSector(sec.ID) == ""
 				lockTag := ""
 				switch {
 				case !compatible:
@@ -457,7 +456,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 	allPeople := m.visibleSocialContacts(soc)
 	hasSpouse := false
 	for _, c := range soc.Contacts {
-		if c.Alive && c.Relation == "spouse" && c.Stage != modern.StageDivorced && c.Stage != modern.StageWidowed {
+		if c.Alive && c.Relation == "spouse" && c.Stage != sim.StageDivorced && c.Stage != sim.StageWidowed {
 			hasSpouse = true
 			break
 		}
@@ -679,7 +678,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 		var hits []PaneHit
 		selStartY, selEndY := -1, -1
 
-		ftTop := m.Engine.QueryFamilyTree(m.Lang)
+		ftTop := m.client().QueryFamilyTree(m.Lang)
 		ftLine := fmt.Sprintf("%s [Y]: %s %d · %d %s",
 			pickLang(ru, "Family Tree", "Семейное древо"),
 			pickLang(ru, "Gen", "Пок."), ftTop.DynastyGeneration,
@@ -701,7 +700,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			if dv.Active {
 				dSt = m.Theme.Positive
 				dSummary = fmt.Sprintf(pickLang(ru, "Dating: ON (%s · %d/%d) [D]", "Знакомства: ВКЛ (%s · %d/%d) [D]"),
-					dv.PlatformText, dv.ActiveMatchCount, maxInt(dv.MaxMatchCount, modern.MaxDatingQueue))
+					dv.PlatformText, dv.ActiveMatchCount, maxInt(dv.MaxMatchCount, sim.MaxDatingQueue))
 			} else if dv.PausedForExclusive {
 				dSt = m.Theme.Warning
 				dSummary = pickLang(ru, "Dating: Paused (Exclusive) [D]", "Знакомства: Пауза (в паре) [D]")
@@ -740,7 +739,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				Target: func(mod *Model) tea.Cmd { mod.OpenContraceptionModal(); return nil },
 			})
 
-			fpOv := m.Engine.QueryFamilyPlanOverview(m.Lang)
+			fpOv := m.client().QueryFamilyPlanOverview(m.Lang)
 			fpLine := fmt.Sprintf("%s [H]: %s", pickLang(ru, "Family Plan", "План семьи"), fpOv.StatusSummaryText)
 			fpSt := m.Theme.Badge
 			if fpOv.IsPregnant || fpOv.OnParentalLeave {
@@ -753,14 +752,14 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				Target: func(mod *Model) tea.Cmd { mod.OpenFamilyPlanModal(); return nil },
 			})
 
-			estOv := m.Engine.QueryEstateOverview(m.Lang)
+			estOv := m.client().QueryEstateOverview(m.Lang)
 			estVal := fmt.Sprintf("%s · %s", estOv.WillPresetLabel, estOv.HeirshipLabel)
 			if estOv.TermLifeActive {
 				estVal = fmt.Sprintf("%s · %s", estOv.WillPresetLabel, m.formatMoney(estOv.TermLifeFaceLocal, estOv.Currency))
 			}
 			estLine := fmt.Sprintf("%s [B]: %s", pickLang(ru, "Estate & Wills", "Завещание"), estVal)
 			estSt := m.Theme.Muted
-			if estOv.TermLifeActive || estOv.WillPreset != modern.WillPresetIntestate {
+			if estOv.TermLifeActive || estOv.WillPreset != sim.WillPresetIntestate {
 				estSt = m.Theme.Badge
 			}
 			yEst := len(paneLines)
@@ -785,7 +784,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			})
 
 			if len(soc.ActiveDisputes) > 0 {
-				dTopic := m.Engine.RenderTextRef(m.Lang, kernel.NewTextRef("modern.dispute.topic."+soc.ActiveDisputes[0].Topic, nil))
+				dTopic := m.client().RenderTextRef(m.Lang, kernel.NewTextRef("modern.dispute.topic."+soc.ActiveDisputes[0].Topic, nil))
 				dispLine := fmt.Sprintf(pickLang(ru, "ACTIVE DISPUTE (Lv.%d): %s [R: Resolve]", "АКТИВНЫЙ СПОР (Ур.%d): %s [R: Решить]"), soc.ActiveDisputes[0].Severity, dTopic)
 				yDisp := len(paneLines)
 				paneLines = append(paneLines, m.Theme.Warning.Render(TruncateTail(dispLine, contentW, m.Theme.ASCII)))
@@ -843,8 +842,8 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					hdrSt = m.Theme.Selected
 				}
 				roleLabel := c.RelationText
-				if c.StageText != "" && (c.Category == modern.ContactCatPartnerDating || c.Stage != "") {
-					if c.Category == modern.ContactCatPartnerDating {
+				if c.StageText != "" && (c.Category == sim.ContactCatPartnerDating || c.Stage != "") {
+					if c.Category == sim.ContactCatPartnerDating {
 						roleLabel = c.StageText
 					}
 				}
@@ -866,7 +865,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				}
 				if c.IsSecretAffair {
 					ldrTag += pickLang(ru, " [SECRET]", " [ТАЙНО]")
-				} else if c.RelMode != "" && c.RelMode != modern.RelModeMonogamous && c.RelModeText != "" {
+				} else if c.RelMode != "" && c.RelMode != sim.RelModeMonogamous && c.RelModeText != "" {
 					ldrTag += " [" + c.RelModeText + "]"
 				}
 				if c.IsPregnant {
@@ -900,7 +899,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					ldrTag += fmt.Sprintf(" [%s %.0f]", pickLang(ru, "Rival", "Соп."), c.RivalryScore)
 				}
 				trustPart := fmt.Sprintf("%s %.0f%%", pickLang(ru, "Trust", "Дов."), c.Strength)
-				if c.Romance > 0 || c.Category == modern.ContactCatPartnerDating {
+				if c.Romance > 0 || c.Category == sim.ContactCatPartnerDating {
 					trustPart += fmt.Sprintf(" · %s %.0f%%", pickLang(ru, "Rom", "Ром"), c.Romance)
 				}
 				rowRaw := fmt.Sprintf("%s%s%s · %s%s · %s",
@@ -921,7 +920,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				if c.OccupationText != "" {
 					subParts = append(subParts, fmt.Sprintf("%s: %s", pickLang(ru, "Job", "Работа"), c.OccupationText))
 				}
-				if c.Compatibility > 0 && (c.IsRomanticEligible || c.Category == modern.ContactCatPartnerDating) {
+				if c.Compatibility > 0 && (c.IsRomanticEligible || c.Category == sim.ContactCatPartnerDating) {
 					if c.CompatUncertainty > 0.5 {
 						pmSym := "±"
 						if m.Theme.ASCII {
@@ -1129,7 +1128,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			for _, wl := range WrapPlain(subLine, contentW) {
 				lines = append(lines, m.Theme.Muted.Render(wl))
 			}
-			ftMem := m.Engine.QueryFamilyTree(m.Lang)
+			ftMem := m.client().QueryFamilyTree(m.Lang)
 			var memBody []string
 			if p.DeathCauseText != "" {
 				causeVal := p.DeathCauseText
@@ -1175,9 +1174,9 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 			lines = append(lines, WrapStyledLines(pickLang(ru, "Honored in dynasty memory.", "В памяти семьи и династии."), contentW, m.Theme.Muted)...)
 		} else {
 			p := *selPerson
-			showCourtship := p.Category != modern.ContactCatFamily && (p.Category == modern.ContactCatPartnerDating || p.IsRomanticEligible || p.OriginText != "")
+			showCourtship := p.Category != sim.ContactCatFamily && (p.Category == sim.ContactCatPartnerDating || p.IsRomanticEligible || p.OriginText != "")
 			roleStr := p.RelationText
-			if p.StageText != "" && (p.Category == modern.ContactCatPartnerDating || (showCourtship && p.Stage != modern.StageAcquaintance)) {
+			if p.StageText != "" && (p.Category == sim.ContactCatPartnerDating || (showCourtship && p.Stage != sim.StageAcquaintance)) {
 				roleStr += " · " + p.StageText
 				if p.MonthsInStage > 0 {
 					roleStr += fmt.Sprintf(" (%d%s)", p.MonthsInStage, pickLang(ru, "m", "м"))
@@ -1260,7 +1259,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				trustBar+m.Theme.Value.Render(fmt.Sprintf(" %.0f%%", p.Strength)),
 				contentW, m.Theme.ASCII), contentW))
 
-			if p.Romance > 0 || p.Category == modern.ContactCatPartnerDating {
+			if p.Romance > 0 || p.Category == sim.ContactCatPartnerDating {
 				romBar := RenderMeter(p.Romance/100.0, barW, m.Theme, "positive")
 				lines = append(lines, ClampLine(joinLeftRightOpt(
 					m.Theme.Value.Render(pickLang(ru, "Romance", "Романтика")),
@@ -1275,7 +1274,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 					contentW, m.Theme.ASCII), contentW))
 			}
 
-			if p.Category != modern.ContactCatFamily && (p.IsRomanticEligible || p.Category == modern.ContactCatPartnerDating) {
+			if p.Category != sim.ContactCatFamily && (p.IsRomanticEligible || p.Category == sim.ContactCatPartnerDating) {
 				lines = append(lines, m.Theme.RuleLine(contentW))
 				compVal := fmt.Sprintf("%.0f%%", p.Compatibility)
 				if p.CompatUncertainty > 0.5 {
@@ -1317,7 +1316,7 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				}
 				if p.IsSecretAffair {
 					flags = append(flags, pickLang(ru, "[Secret Affair]", "[Тайный роман]"))
-				} else if p.RelMode != "" && p.RelMode != modern.RelModeMonogamous && p.RelModeText != "" {
+				} else if p.RelMode != "" && p.RelMode != sim.RelModeMonogamous && p.RelModeText != "" {
 					flags = append(flags, "["+p.RelModeText+"]")
 				}
 				if p.IsPregnant {
@@ -1545,15 +1544,15 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 
 func socialContactBucket(c sim.SocialContactRow) int {
 	switch c.Category {
-	case modern.ContactCatFamily:
+	case sim.ContactCatFamily:
 		return 0
-	case modern.ContactCatPartnerDating:
+	case sim.ContactCatPartnerDating:
 		return 1
-	case modern.ContactCatFriends:
+	case sim.ContactCatFriends:
 		return 2
-	case modern.ContactCatWorkBoss:
+	case sim.ContactCatWorkBoss:
 		return 3
-	case modern.ContactCatUsefulHobby:
+	case sim.ContactCatUsefulHobby:
 		return 4
 	default:
 		switch socialRelationBucket(c.Relation) {

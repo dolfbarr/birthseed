@@ -81,22 +81,22 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			shockCPI += 0.0015
 		}
 
-		c.GDPGrowth = clamp(c.GDPGrowth+0.12*(c.PotentialGDP-c.GDPGrowth)+shockGDP, -0.08, 0.12)
-		targetInf := clamp(c.Inflation*0.92+0.025*0.08, 0.015, 0.25)
-		c.Inflation = clamp(c.Inflation+0.10*(targetInf-c.Inflation)+0.15*(c.GDPGrowth-c.PotentialGDP)+shockCPI, -0.02, 0.45)
+		c.GDPGrowth = kernel.Clamp(c.GDPGrowth+0.12*(c.PotentialGDP-c.GDPGrowth)+shockGDP, -0.08, 0.12)
+		targetInf := kernel.Clamp(c.Inflation*0.92+0.025*0.08, 0.015, 0.25)
+		c.Inflation = kernel.Clamp(c.Inflation+0.10*(targetInf-c.Inflation)+0.15*(c.GDPGrowth-c.PotentialGDP)+shockCPI, -0.02, 0.45)
 
 		// Taylor-rule cohort policy rate clamped to [0, 0.48].
 		taylor := 0.02 + 1.3*c.Inflation + 0.4*(c.GDPGrowth-c.PotentialGDP)
-		c.PolicyRate = clamp(c.PolicyRate+0.18*(taylor-c.PolicyRate), 0.0, 0.48)
+		c.PolicyRate = kernel.Clamp(c.PolicyRate+0.18*(taylor-c.PolicyRate), 0.0, 0.48)
 
 		// Okun's law cohort unemployment drift.
-		c.Unemployment = clamp(c.Unemployment-0.25*(c.GDPGrowth-c.PotentialGDP)/12.0, 0.015, 0.38)
-		c.Stability = clamp(c.Stability+0.04*(70.0-c.Stability)-0.3*math.Max(0, c.Inflation-0.08)*100.0/12.0, 15, 98)
+		c.Unemployment = kernel.Clamp(c.Unemployment-0.25*(c.GDPGrowth-c.PotentialGDP)/12.0, 0.015, 0.38)
+		c.Stability = kernel.Clamp(c.Stability+0.04*(70.0-c.Stability)-0.3*math.Max(0, c.Inflation-0.08)*100.0/12.0, 15, 98)
 
 		if c.CPIIndex <= 0 {
 			c.CPIIndex = 1.0
 		}
-		c.CPIIndex = clamp(c.CPIIndex*(1.0+c.Inflation/12.0), 0.5, 50.0)
+		c.CPIIndex = kernel.Clamp(c.CPIIndex*(1.0+c.Inflation/12.0), 0.5, 50.0)
 
 		// Purchasing-power FX drift relative to 2.5% USD baseline inflation.
 		if c.FXRate <= 0 {
@@ -104,9 +104,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		if c.CurrencyCode != "USD" {
 			fxDrift := (c.Inflation - 0.025) / 12.0
-			c.FXRate = clamp(c.FXRate*(1.0+fxDrift), c.BaseFX*0.40, c.BaseFX*8.0)
+			c.FXRate = kernel.Clamp(c.FXRate*(1.0+fxDrift), c.BaseFX*0.40, c.BaseFX*8.0)
 		}
-		c.GDPPerCapitaUSD = clamp(c.GDPPerCapitaUSD*(1.0+c.GDPGrowth/12.0), 250, 350_000)
+		c.GDPPerCapitaUSD = kernel.Clamp(c.GDPPerCapitaUSD*(1.0+c.GDPGrowth/12.0), 250, 350_000)
 	}
 
 	// Update urban cohort property & rent indices every quarter (ticks % 3 == 0) to keep hot-path minimal.
@@ -128,8 +128,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				continue
 			}
 			qGrowth := c.GDPGrowth / 4.0
-			ci.PropertyIndex = clamp(ci.PropertyIndex*(1.0+qGrowth*0.6), 0.20, 6.0)
-			ci.RentIndex = clamp(ci.RentIndex*(1.0+qGrowth*0.5), 0.20, 5.5)
+			ci.PropertyIndex = kernel.Clamp(ci.PropertyIndex*(1.0+qGrowth*0.6), 0.20, 6.0)
+			ci.RentIndex = kernel.Clamp(ci.RentIndex*(1.0+qGrowth*0.5), 0.20, 5.5)
 		}
 	}
 
@@ -144,14 +144,4 @@ func findSimLODPool(ws *kernel.WorldState) *kernel.Entity {
 		}
 	}
 	return nil
-}
-
-func clamp(v, lo, hi float64) float64 {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

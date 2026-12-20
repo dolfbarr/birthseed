@@ -91,7 +91,7 @@ func (s *System) tickOnlineDatingAndRomance(ctx *kernel.TickContext) error {
 			).FinalOdds
 			if kernel.SplitRNG(ws.Seed, "dating_ghost", other.ID, ws.Clock.Tick).Float64() < ghostProb*0.5 {
 				ws.Graph.Remove(edge.ID)
-				actor.BaseStats[statStress] = clampVal(actor.BaseStats[statStress]+2.0, 0, 100)
+				actor.BaseStats[statStress] = kernel.Clamp(actor.BaseStats[statStress]+2.0, 0, 100)
 				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.dating_ghosted", map[string]kernel.ParamValue{
 					"Target": kernel.EntityParam(other.ID),
 				}), nil)
@@ -133,7 +133,7 @@ func (s *System) tickOnlineDatingAndRomance(ctx *kernel.TickContext) error {
 						Strength: max(15.0, rel.Strength-15), Tags: []string{modern.StageBrokenUp, "origin:app"},
 						CreatedAt: ws.Clock.Tick,
 					})
-					actor.BaseStats[statStress] = clampVal(actor.BaseStats[statStress]+3.0, 0, 100)
+					actor.BaseStats[statStress] = kernel.Clamp(actor.BaseStats[statStress]+3.0, 0, 100)
 					ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.dating_ghosted", map[string]kernel.ParamValue{
 						"Target": kernel.EntityParam(other.ID),
 					}), nil)
@@ -188,7 +188,7 @@ func (s *System) tickOnlineDatingAndRomance(ctx *kernel.TickContext) error {
 		if agg.HasStatus {
 			spawnOdds *= 1.10
 		}
-		spawnOdds = clampVal(spawnOdds, 0.08, 0.70)
+		spawnOdds = kernel.Clamp(spawnOdds, 0.08, 0.70)
 		dRNG := kernel.SplitRNG(ws.Seed, "dating_match", actor.ID, ws.Clock.Tick)
 		if dRNG.Float64() < spawnOdds {
 			s.spawnDatingAppMatch(ctx, actor, pc, soc.DatingProfile, dRNG)
@@ -505,7 +505,7 @@ func (s *System) spawnDatingAppMatch(
 		BaseStats: map[kernel.StatID]float64{
 			"core:stat:health":       90,
 			"core:stat:stress":       12,
-			"core:stat:education":    clampVal(actor.BaseStats[statEducation]+float64(rng.IntN(16)-8), 25, 88),
+			"core:stat:education":    kernel.Clamp(actor.BaseStats[statEducation]+float64(rng.IntN(16)-8), 25, 88),
 			"core:stat:credit_score": 680,
 		},
 		CreatedAt: ws.Clock.Tick,
@@ -659,7 +659,7 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 		if ws.Focus == kernel.FocusNetwork {
 			chance += 0.08
 		}
-		chance = clampVal(chance*modern.SocialRateMult(pc.Innate, pc.CongenitalTraits)*hostLangFriendMult(ctx, pc), 0.03, 0.45)
+		chance = kernel.Clamp(chance*modern.SocialRateMult(pc.Innate, pc.CongenitalTraits)*hostLangFriendMult(ctx, pc), 0.03, 0.45)
 		fRNG := kernel.SplitRNG(ws.Seed, "organic_friend", actor.ID, ws.Clock.Tick)
 		if fRNG.Float64() >= chance {
 			return nil
@@ -789,7 +789,7 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 	if ws.Focus == kernel.FocusNetwork {
 		chance += 0.08
 	}
-	chance = clampVal(chance*modern.SocialRateMult(pc.Innate, pc.CongenitalTraits)*hostLangFriendMult(ctx, pc)*whvSocialMult(ctx, pc), 0.03, 0.70)
+	chance = kernel.Clamp(chance*modern.SocialRateMult(pc.Innate, pc.CongenitalTraits)*hostLangFriendMult(ctx, pc)*whvSocialMult(ctx, pc), 0.03, 0.70)
 	if pc.NomadBurnoutActive {
 		chance *= 0.70
 	}
@@ -835,7 +835,7 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 		BaseStats: map[kernel.StatID]float64{
 			"core:stat:health":       90,
 			"core:stat:stress":       10,
-			"core:stat:education":    clampVal(actor.BaseStats[statEducation], 25, 82),
+			"core:stat:education":    kernel.Clamp(actor.BaseStats[statEducation], 25, 82),
 			"core:stat:credit_score": 670,
 		},
 		CreatedAt: ws.Clock.Tick,
@@ -936,7 +936,7 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 			if pc.LanguageFluencies == nil {
 				pc.LanguageFluencies = make(map[string]float64, 4)
 			}
-			nextScore := clampVal(pc.LanguageFluencies[targetLang]+1.5, 0, 100)
+			nextScore := kernel.Clamp(pc.LanguageFluencies[targetLang]+1.5, 0, 100)
 			pc.LanguageFluencies[targetLang] = nextScore
 			modern.RecordB2Achieved(&pc, targetLang, nextScore)
 			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
@@ -1015,7 +1015,7 @@ func spawnMinorSchoolFriend(
 		BaseStats: map[kernel.StatID]float64{
 			"core:stat:health":       90,
 			"core:stat:stress":       10,
-			"core:stat:education":    clampVal(actor.BaseStats[statEducation], 20, 75),
+			"core:stat:education":    kernel.Clamp(actor.BaseStats[statEducation], 20, 75),
 			"core:stat:credit_score": 660,
 		},
 		CreatedAt: ws.Clock.Tick,

@@ -102,12 +102,12 @@ func (s *System) tickSocialCirclesAndVIPs(
 
 				switch pin {
 				case modern.PinHigh:
-					rel.Strength = clampVal(rel.Strength+2.0, 0, 100)
+					rel.Strength = kernel.Clamp(rel.Strength+2.0, 0, 100)
 					if kind == kernel.RelSpouse || kind == kernel.RelCivilPartner || kind == kernel.RelPartner {
-						rel.Meta[modern.MetaRomance] = clampVal(rel.Meta[modern.MetaRomance]+1.5, 0, 100)
+						rel.Meta[modern.MetaRomance] = kernel.Clamp(rel.Meta[modern.MetaRomance]+1.5, 0, 100)
 					}
 					if isQuarter {
-						rel.Meta[modern.MetaFavor] = clampVal(math.Min(rel.Meta[modern.MetaFavor]+0.15, 2.0), -10, 10)
+						rel.Meta[modern.MetaFavor] = kernel.Clamp(math.Min(rel.Meta[modern.MetaFavor]+0.15, 2.0), -10, 10)
 					}
 				case modern.PinLow:
 					floor := 10.0
@@ -115,7 +115,7 @@ func (s *System) tickSocialCirclesAndVIPs(
 						floor = 25.0
 					}
 					if rel.Strength > floor {
-						rel.Strength = clampVal(math.Max(floor, rel.Strength-1.5), 0, 100)
+						rel.Strength = kernel.Clamp(math.Max(floor, rel.Strength-1.5), 0, 100)
 					}
 				default:
 					switch effTier {
@@ -123,36 +123,36 @@ func (s *System) tickSocialCirclesAndVIPs(
 						switch circle {
 						case modern.CircleFamily:
 							if rel.Strength < 95 {
-								rel.Strength = clampVal(math.Min(95, rel.Strength+1.2), 0, 100)
+								rel.Strength = kernel.Clamp(math.Min(95, rel.Strength+1.2), 0, 100)
 							}
 						case modern.CirclePartner:
-							rel.Meta[modern.MetaRomance] = clampVal(rel.Meta[modern.MetaRomance]+0.6, 0, 100)
-							rel.Meta[modern.MetaStrain] = clampVal(rel.Meta[modern.MetaStrain]-0.5, 0, 100)
+							rel.Meta[modern.MetaRomance] = kernel.Clamp(rel.Meta[modern.MetaRomance]+0.6, 0, 100)
+							rel.Meta[modern.MetaStrain] = kernel.Clamp(rel.Meta[modern.MetaStrain]-0.5, 0, 100)
 						default:
 							if rel.Strength < 92 {
-								rel.Strength = clampVal(math.Min(92, rel.Strength+1.0), 0, 100)
+								rel.Strength = kernel.Clamp(math.Min(92, rel.Strength+1.0), 0, 100)
 							}
 						}
 						if isQuarter && circle != modern.CircleFamily {
 							if rel.Meta[modern.MetaFavor] < 2.0 {
-								rel.Meta[modern.MetaFavor] = clampVal(math.Min(2.0, rel.Meta[modern.MetaFavor]+0.15), -10, 10)
+								rel.Meta[modern.MetaFavor] = kernel.Clamp(math.Min(2.0, rel.Meta[modern.MetaFavor]+0.15), -10, 10)
 							}
 						}
 					case modern.PrioNorm:
 						if circle == modern.CirclePartner {
-							rel.Meta[modern.MetaRomance] = clampVal(rel.Meta[modern.MetaRomance]+0.2, 0, 100)
+							rel.Meta[modern.MetaRomance] = kernel.Clamp(rel.Meta[modern.MetaRomance]+0.2, 0, 100)
 						} else if rel.Strength < 78 {
-							rel.Strength = clampVal(math.Min(78, rel.Strength+0.5), 0, 100)
+							rel.Strength = kernel.Clamp(math.Min(78, rel.Strength+0.5), 0, 100)
 						}
 					case modern.PrioOff:
 						if circle != modern.CirclePartner && !modern.IsBloodRelativeKind(rel.Kind) {
-							rel.Strength = clampVal(rel.Strength-0.4, 0, 100)
+							rel.Strength = kernel.Clamp(rel.Strength-0.4, 0, 100)
 						}
 					}
 				}
 				if isQuarter && kind == kernel.RelBoss && car.EmployerID != 0 && car.Performance >= 75 {
 					if rel.Meta[modern.MetaFavor] < 3.0 {
-						rel.Meta[modern.MetaFavor] = clampVal(math.Min(3.0, rel.Meta[modern.MetaFavor]+0.25), -10, 10)
+						rel.Meta[modern.MetaFavor] = kernel.Clamp(math.Min(3.0, rel.Meta[modern.MetaFavor]+0.25), -10, 10)
 					}
 				}
 				if isQuarter && (kind == kernel.RelFixer || kind == kernel.RelSyndicateContact) &&
@@ -202,7 +202,7 @@ func (s *System) tickSocialCirclesAndVIPs(
 		}
 		app.MonthsCompleted++
 		app.MonthsRemaining--
-		actor.BaseStats[statEducation] = clampVal(actor.BaseStats[statEducation]+0.5, 0, 100)
+		actor.BaseStats[statEducation] = kernel.Clamp(actor.BaseStats[statEducation]+0.5, 0, 100)
 		if app.MonthsRemaining <= 0 {
 			deg := modern.EarnedDegree{
 				Tier:             "vocational",
@@ -218,11 +218,11 @@ func (s *System) tickSocialCirclesAndVIPs(
 			if mEnt := ws.Entities.Get(app.MasterID); mEnt != nil && mEnt.Alive {
 				for _, eid := range ws.Graph.FindBetween(actor.ID, app.MasterID, kernel.RelMentor) {
 					if mRel := ws.Graph.Get(eid); mRel != nil {
-						mRel.Strength = clampVal(mRel.Strength+12, 0, 100)
+						mRel.Strength = kernel.Clamp(mRel.Strength+12, 0, 100)
 						if mRel.Meta == nil {
 							mRel.Meta = make(map[string]float64)
 						}
-						mRel.Meta[modern.MetaFavor] = clampVal(mRel.Meta[modern.MetaFavor]+2.0, -10, 10)
+						mRel.Meta[modern.MetaFavor] = kernel.Clamp(mRel.Meta[modern.MetaFavor]+2.0, -10, 10)
 						modern.SetRelationTag(mRel, "former_boss")
 					}
 				}
@@ -275,7 +275,7 @@ func (s *System) tickLifeStageSpawningAndAlumni(
 		npcSex, npcGender, npcOrient := modern.SampleIdentity(rng)
 		cityDefID := cityDefIDForEntity(ws, pc.ResidenceCityID)
 		ident, npcHer, npcPool, npcRel, npcObs := sampleContactHeritageAndBelief(rng, cc.ISO3, cityDefID, npcSex, pc, false)
-		npcAge := clampIntLocal(pc.AgeYears+ageOffsetMin+rng.IntN(max(ageOffsetMax-ageOffsetMin+1, 1)), 14, 74)
+		npcAge := kernel.ClampInt(pc.AgeYears+ageOffsetMin+rng.IntN(max(ageOffsetMax-ageOffsetMin+1, 1)), 14, 74)
 		npcEnt := ws.Entities.Add(kernel.Entity{
 			Kind: kernel.KindPerson,
 			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
@@ -309,7 +309,7 @@ func (s *System) tickLifeStageSpawningAndAlumni(
 		}
 		ws.Graph.Add(kernel.Relation{
 			From: actor.ID, To: npcEnt.ID, Kind: kind, Symmetric: kind == kernel.RelColleague || kind == kernel.RelFriend || kind == kernel.RelRival,
-			Strength: clampVal(initTrust, 15, 95), Tags: tags,
+			Strength: kernel.Clamp(initTrust, 15, 95), Tags: tags,
 			Meta:      meta,
 			CreatedAt: ws.Clock.Tick,
 		})
@@ -546,16 +546,6 @@ func (s *System) tickRivalryEvents(ctx *kernel.TickContext, actor *kernel.Entity
 			return
 		}
 	}
-}
-
-func clampIntLocal(v, lo, hi int) int {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }
 
 func maxStr(a, b string) string {

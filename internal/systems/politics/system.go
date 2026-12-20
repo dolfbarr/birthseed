@@ -110,7 +110,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 		// Emergency capital controls trigger on acute inflationary/currency pressure.
 		if inflation > 0.18 && cc.CapitalControlRate < 0.10 && ws.Clock.Tick%6 == 0 {
-			cc.CapitalControlRate = clamp(cc.CapitalControlRate+0.05, 0.0, 0.25)
+			cc.CapitalControlRate = kernel.Clamp(cc.CapitalControlRate+0.05, 0.0, 0.25)
 			ctx.RecordWorldChronicle("politics", kernel.NewTextRef("modern.chron.capital_controls", map[string]kernel.ParamValue{
 				"Country": kernel.EntityParam(cid),
 				"Rate":    kernel.IntParam(int64(cc.CapitalControlRate * 100.0)),
@@ -194,40 +194,30 @@ func applyCoalitionPolicy(cc *modern.CountryComponent, inflation float64) {
 	}
 	switch cc.RulingCoalition {
 	case modern.CoalitionProMarket:
-		cc.IncomeTaxRate = clamp(cc.IncomeTaxRate-0.02, minPIT, 0.48)
-		cc.CapGainsTaxRate = clamp(cc.CapGainsTaxRate-0.02, 0.00, 0.35)
-		cc.CapitalControlRate = clamp(cc.CapitalControlRate-0.04, 0.00, 0.25)
-		cc.SanctionRisk = clamp(cc.SanctionRisk-0.05, 0.00, 1.00)
+		cc.IncomeTaxRate = kernel.Clamp(cc.IncomeTaxRate-0.02, minPIT, 0.48)
+		cc.CapGainsTaxRate = kernel.Clamp(cc.CapGainsTaxRate-0.02, 0.00, 0.35)
+		cc.CapitalControlRate = kernel.Clamp(cc.CapitalControlRate-0.04, 0.00, 0.25)
+		cc.SanctionRisk = kernel.Clamp(cc.SanctionRisk-0.05, 0.00, 1.00)
 	case modern.CoalitionPopulist:
 		if !isZeroPIT {
-			cc.IncomeTaxRate = clamp(cc.IncomeTaxRate+0.025, 0.05, 0.48)
-			cc.CapGainsTaxRate = clamp(cc.CapGainsTaxRate+0.03, 0.00, 0.35)
+			cc.IncomeTaxRate = kernel.Clamp(cc.IncomeTaxRate+0.025, 0.05, 0.48)
+			cc.CapGainsTaxRate = kernel.Clamp(cc.CapGainsTaxRate+0.03, 0.00, 0.35)
 		}
 		if cc.InheritanceTaxRate > 0 {
-			cc.InheritanceTaxRate = clamp(cc.InheritanceTaxRate+0.02, 0.00, 0.35)
+			cc.InheritanceTaxRate = kernel.Clamp(cc.InheritanceTaxRate+0.02, 0.00, 0.35)
 		}
 		if inflation > 0.08 {
-			cc.CapitalControlRate = clamp(cc.CapitalControlRate+0.04, 0.00, 0.25)
+			cc.CapitalControlRate = kernel.Clamp(cc.CapitalControlRate+0.04, 0.00, 0.25)
 		}
 	case modern.CoalitionStateCap:
 		if !isZeroPIT {
-			cc.CapGainsTaxRate = clamp(cc.CapGainsTaxRate+0.02, 0.00, 0.35)
+			cc.CapGainsTaxRate = kernel.Clamp(cc.CapGainsTaxRate+0.02, 0.00, 0.35)
 		}
-		cc.CapitalControlRate = clamp(cc.CapitalControlRate+0.05, 0.00, 0.25)
-		cc.SanctionRisk = clamp(cc.SanctionRisk+0.08, 0.00, 1.00)
+		cc.CapitalControlRate = kernel.Clamp(cc.CapitalControlRate+0.05, 0.00, 0.25)
+		cc.SanctionRisk = kernel.Clamp(cc.SanctionRisk+0.08, 0.00, 1.00)
 	default: // Centrist moderates extremes gently.
 		if cc.CapitalControlRate > 0.04 {
-			cc.CapitalControlRate = clamp(cc.CapitalControlRate-0.02, 0.00, 0.25)
+			cc.CapitalControlRate = kernel.Clamp(cc.CapitalControlRate-0.02, 0.00, 0.25)
 		}
 	}
-}
-
-func clamp(v, lo, hi float64) float64 {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

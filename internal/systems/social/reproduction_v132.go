@@ -154,7 +154,7 @@ func (s *System) tickFamilyBuildingQueuesV132(
 				}), nil)
 			} else {
 				soc.IVFCyclesAttempted++
-				actor.BaseStats[statStress] = clampVal(actor.BaseStats[statStress]+6, 0, 100)
+				actor.BaseStats[statStress] = kernel.Clamp(actor.BaseStats[statStress]+6, 0, 100)
 				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.ivf_failed", nil), nil)
 			}
 			soc.ActiveIVF = nil
@@ -172,7 +172,7 @@ func (s *System) tickFamilyBuildingQueuesV132(
 				surr.RetryCount++
 				surr.MonthsLeft = 4
 				surr.TotalMonths += 4
-				actor.BaseStats[statStress] = clampVal(actor.BaseStats[statStress]+5, 0, 100)
+				actor.BaseStats[statStress] = kernel.Clamp(actor.BaseStats[statStress]+5, 0, 100)
 				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.surrogacy_retry", nil), nil)
 			} else {
 				childIDs, _ := s.spawnDeliveredChildren(ctx, actor, actorPC, actor, actorPC, surr.PartnerID, surr.PartnerID, 1, "surrogacy", city, cc, hasGeo)
@@ -182,7 +182,7 @@ func (s *System) tickFamilyBuildingQueuesV132(
 						depth := max(city.MonthlyDepthUSD, 1_000_000_000)
 						_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, cc.TreasuryID, cc.Currency, cc.Currency, fine, depth, "legal:surrogacy_penalty")
 					}
-					actor.BaseStats[statStress] = clampVal(actor.BaseStats[statStress]+6, 0, 100)
+					actor.BaseStats[statStress] = kernel.Clamp(actor.BaseStats[statStress]+6, 0, 100)
 					ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.surrogacy_extraterritorial_fine", nil), nil)
 				}
 				initialLoad := 6.0
@@ -238,7 +238,7 @@ func (s *System) tickFamilyBuildingQueuesV132(
 		elapsed := ad.TotalMonths - ad.MonthsLeft
 		if elapsed == 2 && !ad.HomeStudyPassed {
 			factors := []statsdb.LogOddsFactor{
-				{LabelKey: "modern.factor.baseline", LogOddsDelta: clampVal((actor.BaseStats["core:stat:reputation"]-20)*0.025, -0.4, 0.8)},
+				{LabelKey: "modern.factor.baseline", LogOddsDelta: kernel.Clamp((actor.BaseStats["core:stat:reputation"]-20)*0.025, -0.4, 0.8)},
 			}
 			if actor.BaseStats[statStress] >= 75 {
 				factors = append(factors, statsdb.LogOddsFactor{LabelKey: "modern.factor.high_stress", LogOddsDelta: -0.70})
@@ -260,7 +260,7 @@ func (s *System) tickFamilyBuildingQueuesV132(
 						_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, actor.ID, cur, refund, "social:adoption_refund", true)
 					}
 				}
-				actor.BaseStats[statStress] = clampVal(actor.BaseStats[statStress]+5, 0, 100)
+				actor.BaseStats[statStress] = kernel.Clamp(actor.BaseStats[statStress]+5, 0, 100)
 				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.adoption_homestudy_failed", nil), nil)
 				soc.ActiveAdoption = nil
 			}

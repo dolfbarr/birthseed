@@ -65,7 +65,7 @@ func buildRichBookTestModel(t *testing.T, lang string) (*tui.Model, []kernel.Chr
 	ws.Clock.Tick = 744
 
 	m := tui.NewModel(eng, tui.Options{Lang: lang, ForceColorUnicode: true, Width: 120, Height: 36})
-	m.ShowLaunchFork = false
+	m.CloseModal("launch_fork")
 	m.ActiveTab = tui.TabDesk
 	m.BookSaveDir = t.TempDir()
 	return m, entries
@@ -121,14 +121,14 @@ func TestV0181BookToggleHeaderMouseAndDeskChapterNav(t *testing.T) {
 		t.Fatalf("could not locate Book/Graph header buttons in Desk frame:\n%s", strings.Join(lines, "\n"))
 	}
 	m.Update(tea.MouseMsg{X: bookX, Y: bookY, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
-	if !m.ShowBookMode || m.ShowJournalGraph {
-		t.Fatalf("clicking Book button failed isolation: ShowBookMode=%v ShowJournalGraph=%v", m.ShowBookMode, m.ShowJournalGraph)
+	if !m.ShowBookMode || m.HasModal("journal_graph") {
+		t.Fatalf("clicking Book button failed isolation: ShowBookMode=%v ShowJournalGraph=%v", m.ShowBookMode, m.HasModal("journal_graph"))
 	}
 	m.Update(tea.MouseMsg{X: graphX, Y: graphY, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
-	if !m.ShowJournalGraph {
+	if !m.HasModal("journal_graph") {
 		t.Fatalf("expected clicking Graph button at (%d,%d) to open Journal Graph", graphX, graphY)
 	}
-	m.ShowJournalGraph = false
+	m.CloseModal("journal_graph")
 }
 
 func TestV0181MemoirReaderViewportsSaveAndEndScreen(t *testing.T) {
@@ -139,7 +139,7 @@ func TestV0181MemoirReaderViewportsSaveAndEndScreen(t *testing.T) {
 	// Open Memoir Reader from Desk Book Mode using Tab.
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'b'}})
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if !m.ShowMemoirReader {
+	if !m.HasModal("memoir") {
 		t.Fatal("expected Tab in Desk Book Mode to open Memoir Reader")
 	}
 
@@ -195,12 +195,12 @@ func TestV0181MemoirReaderViewportsSaveAndEndScreen(t *testing.T) {
 
 	// Close Memoir Reader with Esc, open EndScreen, verify [B] opens Memoir Reader.
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if m.ShowMemoirReader {
+	if m.HasModal("memoir") {
 		t.Fatal("expected Esc to close Memoir Reader")
 	}
-	m.ShowEndScreen = true
+	m.OpenModal("end_screen")
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'b'}})
-	if !m.ShowMemoirReader {
+	if !m.HasModal("memoir") {
 		t.Fatal("expected [B] on EndScreen to open Memoir Reader")
 	}
 }

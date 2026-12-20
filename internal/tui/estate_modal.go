@@ -8,7 +8,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 )
@@ -18,10 +17,10 @@ const estateModalRowCount = 10
 var estatePresetCycle = []struct {
 	id, en, ru string
 }{
-	{modern.WillPresetIntestate, "Intestate (5% Probate)", "Без завещания (5%)"},
-	{modern.WillPresetEqualFamily, "Equal Family Will (2%)", "Поровну семье (2%)"},
-	{modern.WillPresetPrimaryHeir, "Primary Heir Will (2%)", "Основному наследнику (2%)"},
-	{modern.WillPresetCharityLegacy, "Charity Legacy Will (2%)", "Благотворит. завещание (2%)"},
+	{sim.WillPresetIntestate, "Intestate (5% Probate)", "Без завещания (5%)"},
+	{sim.WillPresetEqualFamily, "Equal Family Will (2%)", "Поровну семье (2%)"},
+	{sim.WillPresetPrimaryHeir, "Primary Heir Will (2%)", "Основному наследнику (2%)"},
+	{sim.WillPresetCharityLegacy, "Charity Legacy Will (2%)", "Благотворит. завещание (2%)"},
 }
 
 var estateCauseCycle = []struct {
@@ -39,9 +38,9 @@ var estateChildTrustPresetCycle = []struct {
 	stip      string
 	en, ru    string
 }{
-	{18, modern.TrustStipNone, "18 · Standard", "18 · Обычный"},
-	{21, modern.TrustStipCleanRecord, "21 · Clean Record", "21 · Без судим."},
-	{25, modern.TrustStipBachelorsDegree, "25 · Bachelor's", "25 · Диплом"},
+	{18, sim.TrustStipNone, "18 · Standard", "18 · Обычный"},
+	{21, sim.TrustStipCleanRecord, "21 · Clean Record", "21 · Без судим."},
+	{25, sim.TrustStipBachelorsDegree, "25 · Bachelor's", "25 · Диплом"},
 }
 
 type estateChildTrustChoice struct {
@@ -74,7 +73,7 @@ func buildEstateChildTrustChoices(ov sim.EstateOverviewDTO) []estateChildTrustCh
 }
 
 func charityShareForPreset(preset string) int64 {
-	if preset == modern.WillPresetCharityLegacy {
+	if preset == sim.WillPresetCharityLegacy {
 		return 5000
 	}
 	return 0
@@ -84,22 +83,22 @@ var estateTermLifeCycle = []struct {
 	id, en, ru string
 }{
 	{"off", "Off (Cancel / None)", "Выкл (отмена / нет)"},
-	{modern.TermLifeTier2x, "2x Annual Median", "2x годовой медианы"},
-	{modern.TermLifeTier5x, "5x Annual Median", "5x годовой медианы"},
-	{modern.TermLifeTier10x, "10x Annual Median", "10x годовой медианы"},
+	{sim.TermLifeTier2x, "2x Annual Median", "2x годовой медианы"},
+	{sim.TermLifeTier5x, "5x Annual Median", "5x годовой медианы"},
+	{sim.TermLifeTier10x, "10x Annual Median", "10x годовой медианы"},
 }
 
 // OpenEstateModal opens the v0.13.3 Formal Wills, Forced Heirship, Term Life & Business Handover modal.
 func (m *Model) OpenEstateModal() {
 	m.pauseForModal()
-	m.ShowEstateModal = true
+	m.openModal("estate")
 	m.EstateNotice = ""
 	m.EstateModalCursor = clampInt(m.EstateModalCursor, 0, estateModalRowCount-1)
 
-	if m.Engine == nil {
+	if m.client() == nil {
 		return
 	}
-	ov := m.Engine.QueryEstateOverview(m.Lang)
+	ov := m.client().QueryEstateOverview(m.Lang)
 	for i, p := range estatePresetCycle {
 		if p.id == ov.WillPreset {
 			m.EstatePresetIdx = i
@@ -189,8 +188,8 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 		return kernel.CommandEnvelope{Type: sim.CmdSetWill, Payload: raw}, true
 	case 1:
 		nextPreset := presetOpt.id
-		if nextPreset == modern.WillPresetIntestate && primaryHeirID != 0 {
-			nextPreset = modern.WillPresetPrimaryHeir
+		if nextPreset == sim.WillPresetIntestate && primaryHeirID != 0 {
+			nextPreset = sim.WillPresetPrimaryHeir
 		}
 		raw, _ := sim.MarshalPayload(sim.SetWillPayload{
 			Preset:          nextPreset,
@@ -202,8 +201,8 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 		return kernel.CommandEnvelope{Type: sim.CmdSetWill, Payload: raw}, true
 	case 2:
 		nextPreset := presetOpt.id
-		if nextPreset == modern.WillPresetIntestate && guardianID != 0 {
-			nextPreset = modern.WillPresetEqualFamily
+		if nextPreset == sim.WillPresetIntestate && guardianID != 0 {
+			nextPreset = sim.WillPresetEqualFamily
 		}
 		raw, _ := sim.MarshalPayload(sim.SetWillPayload{
 			Preset:          nextPreset,
@@ -216,8 +215,8 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 	case 3:
 		nextOpt := !ov.CivilWillOptOut
 		nextPreset := presetOpt.id
-		if nextOpt && nextPreset == modern.WillPresetIntestate {
-			nextPreset = modern.WillPresetPrimaryHeir
+		if nextOpt && nextPreset == sim.WillPresetIntestate {
+			nextPreset = sim.WillPresetPrimaryHeir
 		}
 		raw, _ := sim.MarshalPayload(sim.SetWillPayload{
 			Preset:          nextPreset,
@@ -260,7 +259,7 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 		amt := m.estateScaledAmount(max(ov.ChildTrustMinLocal, 10_000))
 		choices := buildEstateChildTrustChoices(ov)
 		if len(choices) == 0 {
-			raw, _ := sim.MarshalPayload(sim.CreateChildTrustPayload{ChildID: 0, Amount: amt, UnlockAge: 21, Stipulation: modern.TrustStipCleanRecord})
+			raw, _ := sim.MarshalPayload(sim.CreateChildTrustPayload{ChildID: 0, Amount: amt, UnlockAge: 21, Stipulation: sim.TrustStipCleanRecord})
 			return kernel.CommandEnvelope{Type: sim.CmdCreateChildTrust, Payload: raw}, true
 		}
 		sel := choices[clampInt(m.EstateChildTrustIdx, 0, len(choices)-1)]
@@ -296,8 +295,8 @@ func (m *Model) estateActionCommand(ov sim.EstateOverviewDTO, row int) (kernel.C
 
 func (m *Model) cycleEstateOption(delta int) {
 	ov := sim.EstateOverviewDTO{}
-	if m.Engine != nil {
-		ov = m.Engine.QueryEstateOverview(m.Lang)
+	if m.client() != nil {
+		ov = m.client().QueryEstateOverview(m.Lang)
 	}
 	switch m.EstateModalCursor {
 	case 0:
@@ -370,15 +369,15 @@ func (m *Model) handleEstateModalKey(key string) (tea.Model, tea.Cmd) {
 		m.EstateNotice = ""
 		return m, nil
 	case "enter":
-		if m.Engine == nil {
+		if m.client() == nil {
 			return m, nil
 		}
-		ov := m.Engine.QueryEstateOverview(m.Lang)
+		ov := m.client().QueryEstateOverview(m.Lang)
 		env, ok := m.estateActionCommand(ov, m.EstateModalCursor)
 		if !ok {
 			return m, nil
 		}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			if prev.ErrorText != "" {
 				m.EstateNotice = prev.ErrorText
@@ -387,7 +386,7 @@ func (m *Model) handleEstateModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		m.ShowEstateModal = false
+		m.popModal("estate")
 		m.EstateNotice = ""
 		return m, m.queuePreview(env)
 	}
@@ -399,8 +398,8 @@ func (m *Model) RenderEstateModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	ov := sim.EstateOverviewDTO{}
-	if m.Engine != nil {
-		ov = m.Engine.QueryEstateOverview(m.Lang)
+	if m.client() != nil {
+		ov = m.client().QueryEstateOverview(m.Lang)
 	}
 
 	compact := height <= 25 || width < 96

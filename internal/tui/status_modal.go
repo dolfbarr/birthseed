@@ -19,7 +19,7 @@ const statusModalTabCount = 5
 // OpenStatusModal opens the [W] Vital & Status Causality Inspector on the given tab (0..4).
 func (m *Model) OpenStatusModal(tab int) {
 	m.pauseForModal()
-	m.ShowStatusModal = true
+	m.openModal("status_inspector")
 	m.StatusModalTab = clampInt(tab, 0, statusModalTabCount-1)
 	m.StatusModalCursor = 0
 	m.setPaneOffset("status_inspector_body", 0)
@@ -40,7 +40,7 @@ func (m *Model) executeStatusRemediation(rem sim.VitalRemediationAction) tea.Cmd
 	if strings.TrimSpace(rem.PayloadJSON) != "" {
 		payload = json.RawMessage(rem.PayloadJSON)
 	}
-	m.ShowStatusModal = false
+	m.popModal("status_inspector")
 	return m.queuePreview(kernel.CommandEnvelope{
 		Type:    rem.CommandType,
 		Payload: payload,
@@ -48,7 +48,7 @@ func (m *Model) executeStatusRemediation(rem sim.VitalRemediationAction) tea.Cmd
 }
 
 func (m *Model) handleStatusModalKey(key string) (tea.Model, tea.Cmd) {
-	vs := m.Engine.QueryVitalStatus(m.Lang)
+	vs := m.client().QueryVitalStatus(m.Lang)
 	switch key {
 	case "ctrl+c":
 		m.Quitting = true
@@ -122,7 +122,7 @@ func (m *Model) RenderStatusModal(width, height int) string {
 	fm := kit.ComputeModalFrame(width, height, 114, 88)
 	innerW := fm.InnerW
 
-	vs := m.Engine.QueryVitalStatus(m.Lang)
+	vs := m.client().QueryVitalStatus(m.Lang)
 	hud := m.cachedHUD()
 	m.StatusModalTab = clampInt(m.StatusModalTab, 0, statusModalTabCount-1)
 	if len(vs.Remediations) > 0 {

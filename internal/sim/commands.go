@@ -8,6 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim/wire"
 )
@@ -106,22 +107,38 @@ func (e *ActionBlockedError) Unwrap() error { return ErrInvalidCommand }
 
 // CommandDurationMonths returns total execution preparation months for cmdType including any aptitude over-cap extra months.
 func (e *Engine) CommandDurationMonths(env kernel.CommandEnvelope) int {
+	return e.commandDurationMonthsForPlan(env.Type, nil, env.Payload)
+}
+
+func (e *Engine) commandDurationMonthsForPlan(cmdType string, planData any, rawPayload json.RawMessage) int {
 	var base int
-	switch env.Type {
+	switch cmdType {
 	case CmdRetire, CmdPassToHeir, CmdSwitchActor, CmdApplyJob, CmdToggleJobSearch, CmdResignJob, CmdToggleSideHustle, CmdSetChildCare, CmdSetCadence, CmdSetFocus, CmdToggleAutopilot, CmdCancelSubscription, CmdAttendTherapy, CmdTogglePsychMed, CmdEndSabbaticalEarly, CmdEndParentalLeaveEarly, CmdQuitHabit, CmdDistancePeer, CmdDropHobby, CmdSetHouseholdFinance, CmdResolveDispute, CmdCloseRelationship, CmdSetContraception, CmdSetSocialPriority, CmdSetContactPin, CmdToggleDiscreetMode, CmdChangeBelief, CmdSetPronounPolicy, CmdFamilyPlan, CmdSetWill, CmdAssignBusinessHeir, CmdHandoverBusiness, CmdManageTermLife, CmdTakeLanguageCourse, CmdNegotiateCOLARaise, CmdManageUnion, CmdContributeRetirement, CmdWithdrawRetirement, CmdCommitOffense, CmdSetPrisonRoutine, CmdLaunderProceeds, CmdExpungeRecord, CmdJoinSyndicate, CmdFoundSyndicateCrew, CmdPromoteSyndicateRank, CmdRecruitCrew, CmdManageSyndicateRacket, CmdBribeOfficial, CmdSyndicateBuyoutClean, CmdAcceptWitnessProtection, CmdDeclareCandidacy, CmdApplyCivicAppointment, CmdCampaignAction, CmdEnactCivicPolicy, CmdAcceptIllicitCampaignFunds, CmdResignCivicOffice, CmdDonateCharity, CmdCreateFoundation, CmdCreateChildTrust, CmdInvestAngel, CmdCommitLPFund, CmdDrawSBLOC, CmdRepaySBLOC, CmdToggleBucketGoal, CmdSettleCivilLawsuit:
 		base = 0
 	case CmdApplyVisa:
-		var vp ApplyVisaPayload
-		_ = json.Unmarshal(env.Payload, &vp)
-		if vp.Kind == "investor" {
+		kind := ""
+		if vp, ok := planData.(applyVisaPlan); ok {
+			kind = vp.Kind
+		} else if len(rawPayload) > 0 {
+			var vp ApplyVisaPayload
+			_ = json.Unmarshal(rawPayload, &vp)
+			kind = vp.Kind
+		}
+		if kind == "investor" {
 			base = 2
 		} else {
 			base = 1
 		}
 	case CmdDivorce:
-		var dp DivorcePayload
-		_ = json.Unmarshal(env.Payload, &dp)
-		switch dp.Mode {
+		mode := ""
+		if dp, ok := planData.(divorcePlan); ok {
+			mode = dp.Mode
+		} else if len(rawPayload) > 0 {
+			var dp DivorcePayload
+			_ = json.Unmarshal(rawPayload, &dp)
+			mode = dp.Mode
+		}
+		switch mode {
 		case "contested":
 			base = 4
 		case "annulment":
@@ -134,7 +151,57 @@ func (e *Engine) CommandDurationMonths(env kernel.CommandEnvelope) int {
 	default:
 		base = 1
 	}
-	return base + e.EstimateCommandExtraMonths(env)
+	return base + e.estimateExtraMonthsForPlan(cmdType, planData, rawPayload)
+}
+
+func (e *Engine) estimateExtraMonthsForPlan(cmdType string, planData any, rawPayload json.RawMessage) int {
+	if e.Bundle == nil {
+		return 0
+	}
+	actor := e.State.Entities.Get(e.State.ActiveActorID)
+	if actor == nil {
+		return 0
+	}
+	pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	if !ok {
+		return 0
+	}
+	softCap := modern.SoftCapFor(pc.Innate.Normalized().Intellect)
+	switch cmdType {
+	case CmdApplyJob:
+		if jp, ok := planData.(applyJobPlan); ok {
+			return modern.OverCapExtraMonths(jp.CareerDef.MinEducation, softCap)
+		}
+		var p ApplyJobPayload
+		if err := json.Unmarshal(rawPayload, &p); err != nil {
+			return 0
+		}
+		if cdef, has := e.Bundle.Careers[p.CareerDefID]; has {
+			return modern.OverCapExtraMonths(cdef.MinEducation, softCap)
+		}
+	case CmdEnrollEducation:
+		if ep, ok := planData.(enrollEducationPlan); ok {
+			if ep.Kind == "degree" {
+				if spec, has := modern.DegreeSpecFor(ep.DegreeTier); has {
+					return modern.OverCapExtraMonths(spec.MinEducation, softCap)
+				}
+			}
+			return 0
+		}
+		var p EnrollEducationPayload
+		if err := json.Unmarshal(rawPayload, &p); err == nil && p.Kind == "degree" {
+			if spec, has := modern.DegreeSpecFor(p.DegreeTier); has {
+				return modern.OverCapExtraMonths(spec.MinEducation, softCap)
+			}
+		}
+	}
+	return 0
+}
+
+// EstimateCommandExtraMonths returns additional preparation months (0..2) when an action pushes
+// beyond the active character's natural aptitude soft cap (e.g. applying for an over-cap career role or degree).
+func (e *Engine) EstimateCommandExtraMonths(cmd kernel.CommandEnvelope) int {
+	return e.estimateExtraMonthsForPlan(cmd.Type, nil, cmd.Payload)
 }
 
 // Preview evaluates cmd strictly via Plan() without mutating WorldState or consuming RNG.
@@ -208,7 +275,7 @@ func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPre
 		Status:           wire.ActionStatusReady,
 		BadgeText:        readyBadge,
 		CostText:         costTxt,
-		DurationMonths:   e.CommandDurationMonths(env),
+		DurationMonths:   e.commandDurationMonthsForPlan(env.Type, plan.InternalData, nil),
 		GuaranteedDeltas: deltas,
 		Odds:             odds,
 		RiskOdds:         riskOdds,

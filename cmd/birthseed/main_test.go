@@ -83,7 +83,7 @@ func TestRunDefaultTUIHeadlessAndBatchFlags(t *testing.T) {
 	var buf bytes.Buffer
 	launched := false
 	stubLaunch := func(m *tui.Model) error {
-		launched = m != nil && m.ShowLaunchFork && m.Lang == "ru"
+		launched = m != nil && m.HasModal("launch_fork") && m.Lang == "ru"
 		return nil
 	}
 	if code := run([]string{"--no-config", "--lang", "ru", "--ascii"}, &buf, stubLaunch); code != 0 || !launched {

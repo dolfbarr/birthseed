@@ -1,0 +1,358 @@
+package sim
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"slices"
+
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
+)
+
+// --- 6. ApplyJob (Tiered Remote Work + Timezone/Visa Gates + Transparent Odds) ---
+
+type ApplyJobPayload struct {
+	CareerDefID  string          `json:"career_def_id"`
+	TargetCityID kernel.EntityID `json:"target_city_id"`
+	RemoteTier   string          `json:"remote_tier,omitempty"`
+}
+
+type applyJobPlan struct {
+	ActorID         kernel.EntityID
+	CareerDef       modern.CareerDef
+	FirmID          kernel.EntityID
+	TargetCityID    kernel.EntityID
+	TargetCountryID kernel.EntityID
+	Currency        kernel.ResourceID
+	RemoteTier      string
+	MonthlySalary   kernel.Amount
+	FinalOdds       float64
+}
+
+type applyJobHandler struct{ eng *Engine }
+
+func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p ApplyJobPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+	}
+	cdef, ok := h.eng.Bundle.Careers[p.CareerDefID]
+	if !ok {
+		return ActionPlan{}, fmt.Errorf("%w: unknown career %q", ErrInvalidCommand, p.CareerDefID)
+	}
+	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	minCareerAge := 18
+	switch {
+	case cdef.ID == "esports_rookie":
+		minCareerAge = 16
+	case cdef.ID == "pro_athlete_rookie" || modern.IsEsportsProCareer(cdef.ID):
+		minCareerAge = 17
+	}
+	if pc.AgeYears < minCareerAge {
+		return ActionPlan{}, fmt.Errorf("%w: available from age %d", ErrInvalidCommand, minCareerAge)
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, fmt.Errorf("%w: cannot apply for employment while incarcerated", ErrInvalidCommand)
+	}
+	if pc.Retired {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot apply for employment while retired",
+		}
+	}
+	if modern.IsInFullTimeConscription(pc.Conscription) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "cannot apply for employment during compulsory military service",
+		}
+	}
+	hcAct, hasHCAct, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+	var hcPtr *modern.HealthComponent
+	if hasHCAct {
+		hcPtr = &hcAct
+	}
+	if cdef.ID == "field_technician" && modern.HasMobilityLimitation(pc.CongenitalTraits, hcPtr) {
+		return ActionPlan{}, fmt.Errorf("%w: physical field role incompatible with mobility condition", ErrInvalidCommand)
+	}
+	if pc.ActiveInterview != nil {
+		return ActionPlan{}, fmt.Errorf("%w: interview already in progress", ErrInvalidCommand)
+	}
+	targetCityID := p.TargetCityID
+	if targetCityID == 0 {
+		targetCityID = pc.ResidenceCityID
+	}
+	tCityEnt := state.Entities.Get(targetCityID)
+	if tCityEnt == nil || tCityEnt.Kind != kernel.KindCity {
+		return ActionPlan{}, fmt.Errorf("%w: invalid target city %d", ErrInvalidCommand, targetCityID)
+	}
+	tCity, ok, _ := kernel.GetComponent[modern.CityComponent](tCityEnt, h.eng.Components, modern.CompCity)
+	if !ok {
+		return ActionPlan{}, fmt.Errorf("%w: missing city component", ErrInvalidCommand)
+	}
+	tCountryEnt := state.Entities.Get(tCity.CountryID)
+	tCC, ok, _ := kernel.GetComponent[modern.CountryComponent](tCountryEnt, h.eng.Components, modern.CompCountry)
+	if !ok {
+		return ActionPlan{}, fmt.Errorf("%w: missing target country component", ErrInvalidCommand)
+	}
+
+	activeTags := h.eng.actorActiveCredTags(state, actor, tCC.ISO3)
+	hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, tCC.ISO3)
+	hobAct := h.eng.actorHobbies(state, actor)
+	techWaiver := modern.HasTechHobbySynergy(hobAct) && (cdef.ID == "it_support_tech" || cdef.ID == "junior_developer")
+	if cdef.RequiredDegree != "" && !techWaiver && !modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, cdef.RequiredDegree, "", tCC.ISO3, hasMeister) {
+		return ActionPlan{}, fmt.Errorf("%w: requires degree %q", ErrInvalidCommand, cdef.RequiredDegree)
+	}
+	mm := modern.EvaluateCareerMajorMatchWithFaculties(cdef, pc.EarnedDegrees, pc.Degrees, tCC.ISO3, hasMeister, h.eng.Bundle.FacultyList())
+	if mm.HardBlocked {
+		reqMaj := ""
+		if len(cdef.RequiredMajors) > 0 {
+			reqMaj = cdef.RequiredMajors[0]
+		}
+		return ActionPlan{}, fmt.Errorf("%w: requires regulated faculty %q", ErrInvalidCommand, reqMaj)
+	}
+	if cdef.RequiredCredTag != "" && !slices.Contains(activeTags, cdef.RequiredCredTag) {
+		return ActionPlan{}, fmt.Errorf("%w: requires license %q in %s", ErrInvalidCommand, cdef.RequiredCredTag, tCC.ISO3)
+	}
+	activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, activeCar, state.Clock.Tick)
+	rep := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:reputation", actor.BaseStats["core:stat:reputation"], -100, 100, true)
+	mobImp := modern.HasMobilityLimitation(pc.CongenitalTraits, hcPtr)
+	if modern.IsSpecialHobbyCareer(cdef.ID) {
+		hasBach := modern.SatisfiesDegree(pc.EarnedDegrees, pc.Degrees, modern.DegreeBachelors, "", tCC.ISO3, hasMeister)
+		coachMo := modern.CoachingMonthsFromHistory(effHist)
+		if okGate, reason := modern.MeetsHobbyCareerGate(cdef.ID, pc.AgeYears, rep, pc.Innate.Normalized().Charisma, hasBach, mobImp, coachMo, hobAct); !okGate {
+			return ActionPlan{}, fmt.Errorf("%w: %s", ErrInvalidCommand, reason)
+		}
+	}
+
+	remoteTier := p.RemoteTier
+	if remoteTier == "" {
+		remoteTier = cdef.RemoteTier
+	}
+	// Enforce tiered remote-work & timezone/residency gates.
+	switch remoteTier {
+	case modern.RemoteOnsite:
+		if targetCityID != pc.ResidenceCityID {
+			return ActionPlan{}, fmt.Errorf("%w: onsite role requires residing in target city", ErrInvalidCommand)
+		}
+	case modern.RemoteDomestic:
+		if tCity.CountryID != pc.ResidenceCountryID {
+			return ActionPlan{}, fmt.Errorf("%w: domestic remote role requires residing in employer country", ErrInvalidCommand)
+		}
+	case modern.RemoteRegional:
+		if cdef.RemoteTier != modern.RemoteRegional && cdef.RemoteTier != modern.RemoteGlobal {
+			return ActionPlan{}, fmt.Errorf("%w: role %q is not eligible for regional remote", ErrInvalidCommand, cdef.ID)
+		}
+		tzDiff := tCC.TZOffset - resCC.TZOffset
+		if tzDiff < 0 {
+			tzDiff = -tzDiff
+		}
+		if tzDiff > 6 {
+			return ActionPlan{}, fmt.Errorf("%w: regional remote exceeds max timezone gap (%dh > 6h)", ErrInvalidCommand, tzDiff)
+		}
+	case modern.RemoteGlobal:
+		if cdef.RemoteTier != modern.RemoteGlobal {
+			return ActionPlan{}, fmt.Errorf("%w: role %q is not eligible for global remote", ErrInvalidCommand, cdef.ID)
+		}
+	default:
+		return ActionPlan{}, fmt.Errorf("%w: invalid remote_tier %q", ErrInvalidCommand, remoteTier)
+	}
+
+	// Locate the healthiest alive firm in (targetCityID, cdef.SectorID), preferring a sponsoring employer when eligible.
+	var firmID kernel.EntityID
+	var firmSponsorTier int
+	bestDistress := 1 << 30
+	for _, fid := range state.Entities.ByKind(kernel.KindFirm) {
+		fEnt := state.Entities.Get(fid)
+		if fEnt == nil || !fEnt.Alive {
+			continue
+		}
+		fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, h.eng.Components, modern.CompFirm)
+		if hasF && fc.CityID == targetCityID && fc.SectorID == cdef.SectorID {
+			if firmID == 0 || fc.DistressStreak < bestDistress || (fc.DistressStreak == bestDistress && fc.VisaSponsorshipTier > firmSponsorTier) {
+				firmID = fid
+				firmSponsorTier = fc.VisaSponsorshipTier
+				bestDistress = fc.DistressStreak
+				if bestDistress == 0 && firmSponsorTier >= 1 {
+					break
+				}
+			}
+		}
+	}
+	if firmID == 0 {
+		return ActionPlan{}, fmt.Errorf("%w: no hiring firm in sector %q for city %d", ErrInvalidCommand, cdef.SectorID, targetCityID)
+	}
+	salaryMult := 1.0
+	if remoteTier == modern.RemoteOnsite || remoteTier == modern.RemoteDomestic {
+		citISO := resolveCountryISO3(state, h.eng.Components, pc.CitizenshipCountryID)
+		if okW, wErr := modern.CanWorkLocally(pc, citISO, tCC.ISO3, firmID, firmSponsorTier, state.Clock.Tick); !okW {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: wErr}
+		}
+		if okRes, sMult, _, rErr := modern.CheckVisaJobRestrictions(pc, citISO, tCC.ISO3, cdef.SectorID, cdef.TrackID, cdef.Rung, firmID, state.Clock.Tick); !okRes {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: rErr}
+		} else if sMult > 0 && sMult < 1.0 {
+			salaryMult = sMult
+		}
+	}
+
+	// Compute effective salary (scaled by CPI/Redenom and optional global COLA adjustment).
+	scale := modern.NominalScale(tCC.CPIIndex, state.RedenomFactor[tCC.Currency])
+	colaMult := 1.0
+	if remoteTier == modern.RemoteGlobal && tCity.CountryID != pc.ResidenceCountryID {
+		colaMult = 0.85 // global COLA geo-adjustment
+	}
+	tierMult := modern.UniTierStartingSalaryMult(pc.EarnedDegrees, cdef.Rung, modern.TotalCareerMonths(effHist))
+	salary := kernel.Amount(math.Round(float64(tCity.MedianFormalWage) * cdef.WageMult * colaMult * scale * tierMult * salaryMult))
+	if salary < 100 {
+		salary = 100
+	}
+
+	// Compute transparent odds breakdown via unified v0.8.2 evaluator (pure read-only, zero RNG).
+	edu := state.Modifiers.EvalValue([]kernel.EntityID{actor.ID}, "core:stat:education", actor.BaseStats["core:stat:education"], 0, 100, true)
+	unemp := tCountryEnt.BaseStats["modern:stat:unemployment"]
+	expMatch := modern.EvaluateCareerExperienceMatch(
+		cdef, pc.CareerHistory, activeCar, pc.EarnedDegrees, pc.Degrees,
+		activeTags, tCC.ISO3, hasMeister, state.Clock.Tick,
+	)
+	agg := h.eng.itemAggregateEffects(state, actor.ID)
+	extraCred := agg.NetworkingBonus
+	if remoteTier != modern.RemoteOnsite {
+		extraCred += agg.RemoteInterviewAdd
+	}
+	extraCred += modern.HobbyCareerExtraCredBonus(hobAct, cdef)
+	if cdef.ID == "commissioned_officer" && actor.Tags[modern.TagVeteranService] && expMatch.ExperienceOnlyDelta < 0.04 {
+		extraCred += 0.04
+	}
+	jobTrack := cdef.TrackID
+	if jobTrack == "" {
+		jobTrack = cdef.SectorID
+	}
+	prisonEdu := actor.Tags["prison_ged"] || (pc.PrisonState != nil && pc.PrisonState.PrisonEduCompleted)
+	crimBlocked, crimDelta := modern.EvaluateCriminalCareerImpactForTrack(pc.CriminalRecord, cdef.SectorID, cdef.TrackID, cdef.Rung, prisonEdu)
+	if crimBlocked {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "Record Barred",
+			PrereqTextRU: "Судимость",
+			Detail:       "criminal_record_sector_blocked",
+		}
+	}
+	langDelta := modern.ForeignJobLanguageLogDelta(pc.LanguageFluencies, tCC.ISO3, cdef.SectorID)
+	unionBonus := modern.UnionInterviewBonus(pc.UnionActive, pc.UnionSectorID, cdef.SectorID)
+
+	odds := h.eng.computeInterviewOdds(modern.InterviewOddsInput{
+		Edu:                edu,
+		Rep:                rep,
+		Unemp:              unemp,
+		Career:             cdef,
+		RemoteTier:         remoteTier,
+		ChronicBurnout:     pc.ChronicBurnout,
+		Innate:             pc.Innate,
+		CongenitalTraits:   pc.CongenitalTraits,
+		EarnedTraits:       pc.EarnedTraits,
+		MajorMatch:         mm,
+		ExpMatch:           expMatch,
+		CredBonus:          h.eng.careerCredentialBonus(cdef, activeTags) + extraCred,
+		PublicationsCount:  pc.PublicationsCount,
+		UniTierHiringDelta: modern.UniTierHiringDeltaForWorkISO(pc.EarnedDegrees, cdef.Rung, tCC.ISO3),
+		VeteranHiringBonus: modern.VeteranInterviewBonus(actor.Tags, tCC.ISO3, jobTrack),
+		PrepBonus:          0,
+		PitchDelta:         0,
+		CriminalLogDelta:   crimDelta,
+		LanguageLogDelta:   langDelta,
+		UnionBonus:         unionBonus,
+	})
+
+	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))
+	for _, f := range odds.Factors {
+		dtoFactors = append(dtoFactors, wire.OddsFactorDTO{
+			Source: wire.LocalizedText{Key: f.LabelKey, Text: h.eng.RenderTextRef("en", kernel.NewTextRef(f.LabelKey, nil))},
+			Delta:  f.Delta,
+		})
+	}
+
+	roleRef := kernel.NewTextRef(cdef.NameKey, nil)
+	salFmt := h.eng.FormatDisplayMoney(salary, tCC.Currency)
+	perMoRef := kernel.NewTextRef("modern.delta.per_month", map[string]kernel.ParamValue{"Amount": kernel.StrParam(salFmt)})
+	noOfferRef := kernel.NewTextRef("modern.delta.no_offer", nil)
+	failDeltaRef := kernel.NewTextRef("modern.delta.interview_failed", nil)
+	return ActionPlan{
+		CommandType: CmdApplyJob,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.stress", nil),
+			Before: fmt.Sprintf("%.0f", actor.BaseStats["core:stat:stress"]),
+			After:  fmt.Sprintf("%.0f", clampFloat(actor.BaseStats["core:stat:stress"]+3, 0, 100)),
+			Delta:  "+3",
+		}},
+		Odds: &wire.OddsBreakdownDTO{
+			BaseRate:      odds.BaseRate,
+			Factors:       dtoFactors,
+			FinalOdds:     odds.FinalOdds,
+			Deterministic: false,
+		},
+		OnSuccess: []PlanDelta{{
+			Label:    kernel.NewTextRef("modern.delta.interview", nil),
+			Before:   "-",
+			After:    salFmt + "/month",
+			AfterRef: &perMoRef,
+			Delta:    h.eng.RenderTextRef("en", roleRef),
+			DeltaRef: &roleRef,
+		}},
+		OnFailure: []PlanDelta{{
+			Label:    kernel.NewTextRef("modern.delta.job", nil),
+			Before:   "-",
+			After:    "No offer",
+			AfterRef: &noOfferRef,
+			Delta:    "Rejected at panel (+1 Education)",
+			DeltaRef: &failDeltaRef,
+		}},
+		InternalData: applyJobPlan{
+			ActorID:         actor.ID,
+			CareerDef:       cdef,
+			FirmID:          firmID,
+			TargetCityID:    targetCityID,
+			TargetCountryID: tCity.CountryID,
+			Currency:        tCC.Currency,
+			RemoteTier:      remoteTier,
+			MonthlySalary:   salary,
+			FinalOdds:       odds.FinalOdds,
+		},
+	}, nil
+}
+
+func (h *applyJobHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(applyJobPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid apply_job plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+3, 0, 100)
+
+	// Hybrid Pipeline (v0.8.0 Decision A4): targeted vacancy application queues Stage 1 Recruiter Screen
+	// for the next monthly tick, unifying all hiring cleanly under the 3-stage interview loop!
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	if hasPC {
+		pc.ActiveInterview = &modern.InterviewState{
+			Stage:           "screen_queued",
+			CareerDefID:     p.CareerDef.ID,
+			FirmID:          p.FirmID,
+			TargetCityID:    p.TargetCityID,
+			TargetCountryID: p.TargetCountryID,
+			RemoteTier:      p.RemoteTier,
+			Currency:        p.Currency,
+			EstSalary:       p.MonthlySalary,
+			ScheduledTick:   ws.Clock.Tick,
+			TargetedApply:   true,
+		}
+		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+			return err
+		}
+	}
+	return nil
+}

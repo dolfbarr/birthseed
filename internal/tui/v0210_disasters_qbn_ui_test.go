@@ -79,7 +79,7 @@ func TestV0210TUICityHazardsDisastersClimateTPSAndStorylets(t *testing.T) {
 			if !strings.Contains(mobPlain, wantTPS) {
 				t.Fatalf("[%s %dx%d] expected %q in MobilityModal:\n%s", lang, vp[0], vp[1], wantTPS, mobPlain)
 			}
-			m.ShowMobilityModal = false
+			m.CloseModal("mobility")
 
 			// 4. Tsunami evac interrupt & v0.21.0 regional QBN storylet modal render cleanly.
 			ws.PendingInterrupts = []kernel.PendingInterrupt{{
@@ -95,10 +95,10 @@ func TestV0210TUICityHazardsDisastersClimateTPSAndStorylets(t *testing.T) {
 					{ID: "mutual_aid", Label: kernel.NewTextRef("modern.story.disaster.choice_aid_neighbors", nil)},
 				},
 			}}
-			m.ShowInterrupt = true
+			m.OpenModal("interrupt")
 			intrPlain := ansi.Strip(m.View())
 			checkFrameBounds(t, lang, "TsunamiInterrupt", intrPlain, vp)
-			m.ShowInterrupt = false
+			m.CloseModal("interrupt")
 			ws.PendingInterrupts = nil
 		}
 	}

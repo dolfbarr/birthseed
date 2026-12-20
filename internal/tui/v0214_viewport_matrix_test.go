@@ -195,13 +195,13 @@ func TestV0214FullViewportMatrix(t *testing.T) {
 			// 1. Launch Screen across 120x36, 100x30, 80x24 (Random & Custom).
 			for _, vp := range viewports {
 				m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
-				m.ShowLaunchFork = true
+				m.OpenModal("launch_fork")
 				m.LaunchMode = modern.LaunchModeRandomBirth
 				assertFrameAndASCII(t, fmt.Sprintf("launch_random/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 				m.LaunchMode = modern.LaunchModeCustomBirth
 				assertFrameAndASCII(t, fmt.Sprintf("launch_custom/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 			}
-			m.ShowLaunchFork = false
+			m.CloseModal("launch_fork")
 			m.Playing = false
 
 			// 2. All 8 main tabs, Drawer, Actions Hub, Modals, and Book modes across all 3 viewports.
@@ -228,22 +228,22 @@ func TestV0214FullViewportMatrix(t *testing.T) {
 					m.HubCategoryIdx = cat
 					assertFrameAndASCII(t, fmt.Sprintf("actions_hub_c%d/%s/%s/%s", cat, lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 				}
-				m.ShowActionsHub = false
+				m.CloseModal("actions_hub")
 
 				m.OpenFamilyTreeModal(false)
 				m.FamilyTreeTab = 0
 				assertFrameAndASCII(t, fmt.Sprintf("family_tree_0/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 				m.FamilyTreeTab = 1
 				assertFrameAndASCII(t, fmt.Sprintf("family_tree_1/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
-				m.ShowFamilyTreeModal = false
+				m.CloseModal("family_tree")
 
 				m.OpenBucketListModal(false)
 				assertFrameAndASCII(t, fmt.Sprintf("bucket_list/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
-				m.ShowBucketListModal = false
+				m.CloseModal("bucket_list")
 
 				m.OpenCivilCourtModal()
 				assertFrameAndASCII(t, fmt.Sprintf("civil_court/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
-				m.ShowCrimeModal = false
+				m.CloseModal("crime")
 				m.CrimeTab = 0
 
 				m.ActiveTab = tui.TabDesk
@@ -253,7 +253,7 @@ func TestV0214FullViewportMatrix(t *testing.T) {
 
 				m.OpenMemoirReader()
 				assertFrameAndASCII(t, fmt.Sprintf("memoir_reader/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
-				m.ShowMemoirReader = false
+				m.CloseModal("memoir")
 			}
 
 			// 3. End Screen across all 3 viewports.
@@ -262,12 +262,12 @@ func TestV0214FullViewportMatrix(t *testing.T) {
 			act.Alive = false
 			pc.DeathCauseKey = modern.DeathCauseCardiovascular
 			_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pc)
-			m.ShowEndScreen = true
+			m.OpenModal("end_screen")
 			for _, vp := range viewports {
 				m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
 				assertFrameAndASCII(t, fmt.Sprintf("end_screen/%s/%s/%s", lang, modeName, vp.name), m.View(), vp.w, vp.h, !forceUnicode)
 			}
-			m.ShowEndScreen = false
+			m.CloseModal("end_screen")
 		}
 	}
 }

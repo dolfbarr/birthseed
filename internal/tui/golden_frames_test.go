@@ -149,7 +149,7 @@ func TestTUIGoldenFrames(t *testing.T) {
 			make: func(t *testing.T) string {
 				eng := buildGoldenEngine(t, 4242, "en")
 				m := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-				m.ShowLaunchFork = false
+				m.CloseModal("launch_fork")
 				m.ShowDrawer = true
 				m.ActiveTab = TabDesk
 				m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
@@ -163,7 +163,7 @@ func TestTUIGoldenFrames(t *testing.T) {
 			make: func(t *testing.T) string {
 				eng := buildGoldenEngine(t, 4242, "ru")
 				m := NewModel(eng, Options{Lang: "ru", ForceColorUnicode: true, Width: 120, Height: 36})
-				m.ShowLaunchFork = false
+				m.CloseModal("launch_fork")
 				m.ActiveTab = TabDesk
 				m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 				return m.RenderFrame()
@@ -176,7 +176,7 @@ func TestTUIGoldenFrames(t *testing.T) {
 			make: func(t *testing.T) string {
 				eng := buildGoldenEngine(t, 4242, "en")
 				m := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, Width: 80, Height: 24})
-				m.ShowLaunchFork = false
+				m.CloseModal("launch_fork")
 				m.ActiveTab = TabDesk
 				m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 				return m.RenderFrame()
@@ -189,7 +189,7 @@ func TestTUIGoldenFrames(t *testing.T) {
 			make: func(t *testing.T) string {
 				eng := buildGoldenEngine(t, 4242, "en")
 				m := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, ProMarketsMode: true, Width: 120, Height: 36})
-				m.ShowLaunchFork = false
+				m.CloseModal("launch_fork")
 				m.ActiveTab = TabMarkets
 				m.MarketCursor = 0
 				m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
@@ -203,7 +203,7 @@ func TestTUIGoldenFrames(t *testing.T) {
 			make: func(t *testing.T) string {
 				eng := buildGoldenEngine(t, 4242, "ru")
 				m := NewModel(eng, Options{Lang: "ru", ForceColorUnicode: true, ProMarketsMode: true, Width: 120, Height: 36})
-				m.ShowLaunchFork = false
+				m.CloseModal("launch_fork")
 				m.ActiveTab = TabMarkets
 				m.MarketCursor = 0
 				m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
@@ -217,7 +217,7 @@ func TestTUIGoldenFrames(t *testing.T) {
 			make: func(t *testing.T) string {
 				eng := buildGoldenEngine(t, 4242, "en")
 				m := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-				m.ShowLaunchFork = false
+				m.CloseModal("launch_fork")
 				m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 				rawApply, _ := sim.MarshalPayload(sim.ApplyJobPayload{CareerDefID: "staff_engineer", RemoteTier: modern.RemoteGlobal})
 				m.OpenPreviewImmediate(kernel.CommandEnvelope{Type: sim.CmdApplyJob, Payload: rawApply})
@@ -231,7 +231,7 @@ func TestTUIGoldenFrames(t *testing.T) {
 			make: func(t *testing.T) string {
 				eng := buildGoldenEngine(t, 4242, "en")
 				m := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, ProMarketsMode: true, Width: 120, Height: 36})
-				m.ShowLaunchFork = false
+				m.CloseModal("launch_fork")
 				m.LastDelta = TurnDelta{HasData: true, HealthDiff: -1.5, StressDiff: 3.0, NetWorthDiff: 45_000}
 				m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 				m.OpenStatusModal(0)
@@ -245,7 +245,7 @@ func TestTUIGoldenFrames(t *testing.T) {
 			make: func(t *testing.T) string {
 				eng := buildGoldenEngine(t, 4242, "ru")
 				m := NewModel(eng, Options{Lang: "ru", ForceColorUnicode: true, ProMarketsMode: true, Width: 120, Height: 36})
-				m.ShowLaunchFork = false
+				m.CloseModal("launch_fork")
 				m.LastDelta = TurnDelta{HasData: true, HealthDiff: -1.5, StressDiff: 3.0, NetWorthDiff: 45_000}
 				m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 				m.OpenStatusModal(2)
@@ -265,8 +265,8 @@ func TestTUIGoldenFrames(t *testing.T) {
 				_ = kernel.SetComponent(act, eng.Components, modern.CompPerson, pc)
 
 				m := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
-				m.ShowLaunchFork = false
-				m.ShowEndScreen = true
+				m.CloseModal("launch_fork")
+				m.OpenModal("end_screen")
 				m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 				return m.RenderFrame()
 			},

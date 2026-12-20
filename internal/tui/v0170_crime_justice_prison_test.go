@@ -73,7 +73,7 @@ func TestV0170CrimeModalDualOddsPreviewHUDAndLayouts(t *testing.T) {
 	_ = checkBounds("ru", "desk", m, 120, 36)
 	m.Lang = "en"
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'k'}})
-	if !m.ShowCrimeModal {
+	if !m.HasModal("crime") {
 		t.Fatal("expected 'k' hotkey on Life Desk to open CrimeModal")
 	}
 
@@ -93,11 +93,11 @@ func TestV0170CrimeModalDualOddsPreviewHUDAndLayouts(t *testing.T) {
 
 	// Minimize & reopen restores CrimeModal.
 	m.Update(tea.KeyMsg{Type: tea.KeyTab})
-	if m.ShowCrimeModal || len(m.MinimizedModals) == 0 {
+	if m.HasModal("crime") || len(m.MinimizedModals) == 0 {
 		t.Fatal("expected Tab to minimize CrimeModal")
 	}
 	m.ReopenMinimizedModal(0)
-	if !m.ShowCrimeModal {
+	if !m.HasModal("crime") {
 		t.Fatal("expected ReopenMinimizedModal to restore CrimeModal")
 	}
 

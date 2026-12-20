@@ -1,0 +1,301 @@
+package sim
+
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/systems/legal"
+)
+
+func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr kernel.PendingInterrupt, choiceID string) {
+	storyletID := intr.StoryletID
+	switch storyletID {
+	case legal.StoryletTaxEnforcement:
+		e.resolveTaxEnforcementChoice(ctx, choiceID)
+		return
+	case modern.StoryletCriminalArrestBooking, modern.StoryletCriminalCourtHearing,
+		modern.StoryletPrisonParoleHearing, modern.StoryletPrisonYardConflict,
+		modern.StoryletPrisonLegalClinic, modern.StoryletPrisonInfirmaryCheck,
+		modern.StoryletGuardContrabandProp, modern.StoryletGuardParolePull,
+		modern.StoryletInmateWhiteCollarCell, modern.StoryletInmateSyndicateLt,
+		modern.StoryletPublicExpressionCitation,
+		modern.StoryletSyndicateTurfConflict, modern.StoryletSyndicateInformant,
+		modern.StoryletSyndicateInternalAudit, modern.StoryletRICOIndictment,
+		modern.StoryletWitnessProtectionOffer, modern.StoryletInheritSyndicate,
+		modern.StoryletWITSECRetaliation:
+		e.resolveCrimeStoryletChoice(ctx, intr, choiceID)
+		return
+	case modern.StoryletPoliticalScandal, modern.StoryletCivicKickback,
+		modern.StoryletCivicMediaDebate, modern.StoryletCivicCoupReshuffle:
+		e.resolveCivicStoryletChoice(ctx, intr, choiceID)
+		return
+	case modern.StoryletJobInterviewScreen:
+		e.resolveJobInterviewScreen(ctx, choiceID)
+		return
+	case modern.StoryletJobInterviewPanel:
+		e.resolveJobInterviewPanel(ctx, choiceID)
+		return
+	case modern.StoryletJobInterviewOffer:
+		e.resolveJobInterviewOffer(ctx, choiceID)
+		return
+	case modern.StoryletCareerPromoFork:
+		e.resolveCareerPromoFork(ctx, choiceID)
+		return
+	case modern.StoryletCareerLayoffNotice:
+		e.resolveCareerLayoffNotice(ctx, choiceID)
+		return
+	case modern.StoryletFamilyPovertyWorkPressure:
+		e.resolveFamilyPovertyWorkPressure(ctx, choiceID)
+		return
+	case modern.StoryletBereavementMourning:
+		e.resolveBereavementMourning(ctx, intr, choiceID)
+		return
+	case modern.StoryletStressBreakTier1:
+		e.resolveStressBreak(ctx, 1, choiceID)
+		return
+	case modern.StoryletStressBreakTier2:
+		e.resolveStressBreak(ctx, 2, choiceID)
+		return
+	case modern.StoryletStressBreakTier3:
+		e.resolveStressBreak(ctx, 3, choiceID)
+		return
+	case modern.StoryletHealthAcuteSevere:
+		e.resolveHealthAcuteSevere(ctx, choiceID)
+		return
+	case modern.StoryletHealthInjurySevere:
+		e.resolveHealthInjurySevere(ctx, choiceID)
+		return
+	case modern.StoryletPetVetEmergency:
+		e.resolvePetVetEmergency(ctx, intr, choiceID)
+		return
+	case modern.StoryletPetMourningBeat:
+		e.resolvePetMourningBeat(ctx, choiceID)
+		return
+	case modern.StoryletPetCareWarning:
+		e.resolvePetCareWarning(ctx, intr, choiceID)
+		return
+	case modern.StoryletHabitCravingSmoking, modern.StoryletHabitCravingAlcohol, modern.StoryletHabitCravingSubstance:
+		e.resolveHabitCraving(ctx, storyletID, choiceID)
+		return
+	case modern.StoryletHabitOverdoseCrisis:
+		e.resolveHabitOverdoseCrisis(ctx, choiceID)
+		return
+	case modern.StoryletYouthExpulsion:
+		e.resolveYouthExpulsion(ctx, choiceID)
+		return
+	case modern.StoryletRomanceFirstSpark, modern.StoryletRomanceDatingCatfish, modern.StoryletRomanceCohabitHabits,
+		modern.StoryletRomanceActiveDispute, modern.StoryletRomanceWorkaholicNeglect, modern.StoryletRomanceLDRCrossroads,
+		modern.StoryletRomanceFinancialStrain, modern.StoryletRomanceTemptation, modern.StoryletRomanceBetrayalDiscovered,
+		modern.StoryletAffairDiscovery, modern.StoryletCivicAffairScandal, modern.StoryletCasualPregnancyCrossroads,
+		modern.StoryletPolyJealousyCheckin, modern.StoryletRomanceEarlyMarriageFriction, modern.StoryletCommonLawRecognition:
+		e.resolveRomanceStoryletChoice(ctx, intr, choiceID)
+		return
+	case modern.StoryletRivalCreditTheft, modern.StoryletRivalPromotionRace, modern.StoryletRivalReconcile:
+		e.resolveV0130RivalStoryletChoice(ctx, intr, choiceID)
+		return
+	case modern.StoryletBeliefWorldviewCrossroads, modern.StoryletFamilyBeliefConversation,
+		modern.StoryletRomanceInterfaithMarriage, modern.StoryletIdentityExpressionCitation,
+		modern.StoryletIdentityPoliceInvestigationWarn:
+		e.resolveV0131IdentityStoryletChoice(ctx, intr, choiceID)
+		return
+	case modern.StoryletPrenatalScreening35, modern.StoryletBirthParentalLeave, modern.StoryletFamilyAdoptionMatch:
+		e.resolveV0132ReproductionStoryletChoice(ctx, intr, choiceID)
+		return
+	case modern.StoryletFamilyBereavementEstate, modern.StoryletFamilyBusinessHandover:
+		e.resolveV0133EstateStoryletChoice(ctx, intr, choiceID)
+		return
+	case modern.StoryletImmigrationStatusExpiry:
+		e.resolveImmigrationStatusExpiry(ctx, intr, choiceID)
+		return
+	case modern.StoryletImmigrationAsylumDenied:
+		e.resolveImmigrationAsylumDenied(ctx, intr, choiceID)
+		return
+	case modern.StoryletWHVSponsorshipOffer:
+		e.resolveWHVSponsorshipOffer(ctx, intr, choiceID)
+		return
+	case modern.StoryletConscriptionCallup:
+		e.resolveConscriptionCallup(ctx, intr, choiceID)
+		return
+	case modern.StoryletConscriptionEvasionArrest:
+		e.resolveConscriptionEvasionArrest(ctx, intr, choiceID)
+		return
+	case "emergency_outreach_rescue":
+		e.resolveEmergencyOutreachRescue(ctx, choiceID)
+		return
+	case "biz_board_pressure", "biz_cofounder_dispute", "biz_strategic_buyout_offer":
+		e.resolveBusinessStoryletChoice(ctx, intr, choiceID)
+		return
+	case modern.StoryletRERenoPermitOverrun, modern.StoryletRENonpayingEviction,
+		modern.StoryletREMunicipalRezoning, modern.StoryletREVocationSTRReg:
+		e.resolveRealEstateStoryletChoice(ctx, intr, choiceID)
+		return
+	case modern.StoryletDisasterStrike, modern.StoryletDisasterTsunamiEvac:
+		e.resolveDisasterStoryletChoice(ctx, intr, choiceID)
+		return
+	case modern.StoryletMilestoneBirthday, modern.StoryletSandwichCaregiving,
+		modern.StoryletFuneralRites, modern.StoryletEstateSiblingDispute,
+		modern.StoryletGapYearCrossroads:
+		e.resolveV0211StoryletChoice(ctx, intr, choiceID)
+		return
+	case modern.StoryletCivilLawsuit:
+		e.resolveCivilLawsuitChoice(ctx, intr, choiceID)
+		return
+	}
+	st, ok := e.Bundle.Storylets[storyletID]
+	if !ok {
+		return
+	}
+	var chosen *modern.StoryletChoiceDef
+	for i := range st.Choices {
+		if st.Choices[i].ID == choiceID {
+			chosen = &st.Choices[i]
+			break
+		}
+	}
+	if chosen == nil {
+		return
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return
+	}
+	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	stressDelta := chosen.StressDelta
+	if hasPC {
+		stressDelta = modern.EffectiveChoiceStressDelta(chosen.StressDelta, pc.Traits, chosen.TraitAffinity, chosen.TraitConflict)
+	}
+	actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+stressDelta, 0, 100)
+	actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]+chosen.HealthDelta, 0, 100)
+	addSoftCapStatDelta(actor, pc, hasPC, "core:stat:education", chosen.EducationDelta)
+	addSoftCapStatDelta(actor, pc, hasPC, "core:stat:reputation", chosen.ReputationDelta)
+	actor.BaseStats["core:stat:credit_score"] = clampFloat(actor.BaseStats["core:stat:credit_score"]+chosen.CreditDelta, 300, 850)
+
+	pcDirty := false
+	if hasPC && st.OneShot && !slices.Contains(pc.FiredOneShotStorylets, st.ID) {
+		pc.FiredOneShotStorylets = append(pc.FiredOneShotStorylets, st.ID)
+		pcDirty = true
+	}
+	if hasPC && chosen.GrantTrait != "" && !modern.HasTrait(pc.Traits, chosen.GrantTrait) {
+		if chance := chosen.EffectiveTraitGrantChance(); chance > 0 && ws.RNG.Float64() < chance {
+			updated := modern.AddPersonalityTrait(pc.Traits, chosen.GrantTrait, 4)
+			if modern.HasTrait(updated, chosen.GrantTrait) {
+				pc.Traits = updated
+				pcDirty = true
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.trait_gained", map[string]kernel.ParamValue{
+					"Trait": kernel.RefParam(kernel.NewTextRef("modern.trait."+chosen.GrantTrait, nil)),
+				}), nil)
+			}
+		}
+	}
+	if hasPC && chosen.ComplianceRiskDelta != 0 {
+		pc.ComplianceRisk = clampFloat(pc.ComplianceRisk+chosen.ComplianceRiskDelta, 0, 100)
+		pcDirty = true
+	}
+	if chosen.FocusMode != "" {
+		ws.Focus = kernel.FocusMode(chosen.FocusMode)
+	}
+	if hasPC && chosen.SetChronicBurnout && !pc.ChronicBurnout {
+		pc.ChronicBurnout = true
+		pcDirty = true
+		_ = ws.Modifiers.Add(kernel.Modifier{
+			ID:       fmt.Sprintf("burnout_debuff:%d", actor.ID),
+			EntityID: actor.ID,
+			Stat:     "modern:stat:efficiency",
+			Op:       kernel.ModAdd,
+			Value:    -0.25,
+			Source:   kernel.NewTextRef("modern.cause.bandwidth_overload", nil),
+		})
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.burnout", nil), nil)
+	}
+	if hasPC && chosen.HealthNeglectMonths > 0 {
+		until := ws.Clock.Tick + kernel.Tick(chosen.HealthNeglectMonths)
+		if until > pc.HealthNeglectUntilTick {
+			pc.HealthNeglectUntilTick = until
+			pcDirty = true
+		}
+	}
+	if pcDirty {
+		_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+	}
+	if hasPC && chosen.SpawnFriend {
+		spawnStoryletFriend(ctx, ws, actor, pc)
+	}
+	e.applyYouthStoryletHabitEffects(ctx, storyletID, choiceID)
+	if env, hasCmd, shouldRun := e.desireChoiceCommand(ws, chosen); hasCmd && shouldRun {
+		if h, ok := e.handlers[env.Type]; ok && h != nil {
+			if plan, err := h.Plan(ws, env.Payload); err == nil {
+				_ = h.Execute(ctx, plan)
+			}
+		}
+	}
+
+	if chosen.CashDeltaUSD != 0 && hasPC {
+		if countryEnt := ws.Entities.Get(pc.ResidenceCountryID); countryEnt != nil {
+			if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](countryEnt, e.Components, modern.CompCountry); hasCC && cc.HouseholdPoolID != 0 {
+				fx := ws.Ledger.FXRates[cc.Currency]
+				if fx <= 0 {
+					fx = 1.0
+				}
+				absUSD := chosen.CashDeltaUSD
+				if absUSD < 0 {
+					absUSD = -absUSD
+					if disc := e.medicalStoryletDiscount(ws, actor, st); disc > 0 {
+						absUSD = applyPercentDiscountAmount(absUSD, disc)
+					}
+				}
+				localAmt := modern.ScaleUSDReal2026ToLocal(absUSD, modern.USCPIIndex(ws, e.Components), fx)
+				if chosen.CashDeltaUSD > 0 && localAmt > 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, actor.ID, cc.Currency, localAmt, "storylet:choice", true)
+				} else if localAmt > 0 {
+					_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, localAmt, 1_000_000_000, "storylet:choice_cost")
+				}
+			}
+		}
+	}
+	e.applyStoryletExtendedHooks(ctx, actor, chosen)
+}
+
+func (e *Engine) desireChoiceCommand(state *kernel.WorldState, chosen *modern.StoryletChoiceDef) (kernel.CommandEnvelope, bool, bool) {
+	if state == nil || chosen == nil {
+		return kernel.CommandEnvelope{}, false, false
+	}
+	var cmdType string
+	var payload any
+	switch {
+	case chosen.AdoptPetSpecies != "":
+		cmdType = CmdAdoptPet
+		payload = AdoptPetPayload{Species: chosen.AdoptPetSpecies}
+	case chosen.StartHobbyDiscipline != "":
+		cmdType = CmdStartHobby
+		payload = StartHobbyPayload{Discipline: chosen.StartHobbyDiscipline}
+	case chosen.ActivateDatingApp:
+		actor := state.Entities.Get(state.ActiveActorID)
+		if actor != nil {
+			if soc, ok, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, e.Components, modern.CompSocial); ok && soc.DatingProfile.Active {
+				return kernel.CommandEnvelope{}, true, false
+			}
+		}
+		cmdType = CmdManageDatingProfile
+		payload = ManageDatingProfilePayload{Action: "toggle"}
+	case chosen.UpgradeHousingRentTier != "":
+		cmdType = CmdChangeHousing
+		payload = ChangeHousingPayload{Mode: modern.HousingRent, Tier: chosen.UpgradeHousingRentTier}
+	case chosen.EnrollSubscriptionID != "":
+		cmdType = CmdBuyItem
+		payload = BuyItemPayload{ItemDefID: chosen.EnrollSubscriptionID}
+	case chosen.BuyItemDefID != "":
+		cmdType = CmdBuyItem
+		payload = BuyItemPayload{ItemDefID: chosen.BuyItemDefID}
+	default:
+		return kernel.CommandEnvelope{}, false, false
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return kernel.CommandEnvelope{}, true, false
+	}
+	return kernel.CommandEnvelope{Type: cmdType, Payload: raw}, true, true
+}

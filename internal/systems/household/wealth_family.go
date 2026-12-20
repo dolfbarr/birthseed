@@ -11,8 +11,8 @@ import (
 
 // ComputeWelfareShield approximates national child-benefit and social-floor protection in [0.05, 0.85].
 func ComputeWelfareShield(gdpPerCapitaUSD, wealthGini float64) float64 {
-	d := clamp((math.Log10(math.Max(gdpPerCapitaUSD, 300.0))-2.60)/2.18, 0.0, 1.0)
-	return clamp(0.05+0.72*d-math.Max(0, wealthGini-0.75)*0.80, 0.05, 0.85)
+	d := kernel.Clamp((math.Log10(math.Max(gdpPerCapitaUSD, 300.0))-2.60)/2.18, 0.0, 1.0)
+	return kernel.Clamp(0.05+0.72*d-math.Max(0, wealthGini-0.75)*0.80, 0.05, 0.85)
 }
 
 func livingParentsSorted(ws *kernel.WorldState, pid kernel.EntityID) []kernel.EntityID {
@@ -66,7 +66,7 @@ func CheckPovertyWorkPressure(
 		classBase = 0.28
 	}
 	shield := modern.WelfarePolicyFor(modern.EffectiveWelfareTier(cc)).FamilyPovertyShield
-	pAnnual := clamp((classBase+1.60*cc.ChildLabourRate)*(1.0-0.70*shield), 0.015, 0.580)
+	pAnnual := kernel.Clamp((classBase+1.60*cc.ChildLabourRate)*(1.0-0.70*shield), 0.015, 0.580)
 	pTick := 1.0 - math.Pow(1.0-pAnnual, 1.0/12.0)
 	rng := kernel.SplitRNG(ws.Seed, "poverty_work_pressure", ent.ID, ws.Clock.Tick)
 	if rng.Float64() >= pTick {

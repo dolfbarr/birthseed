@@ -12,13 +12,13 @@ import (
 )
 
 func (m *Model) filteredGlobalCities(limit int) []sim.GlobalCityRow {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return nil
 	}
 	if m.GlobalSearchRegionFilter == "" {
-		return m.Engine.SearchGlobalCities(m.Lang, m.GlobalSearchQuery, limit)
+		return m.client().SearchGlobalCities(m.Lang, m.GlobalSearchQuery, limit)
 	}
-	raw := m.Engine.SearchGlobalCities(m.Lang, m.GlobalSearchQuery, 2000)
+	raw := m.client().SearchGlobalCities(m.Lang, m.GlobalSearchQuery, 2000)
 	var out []sim.GlobalCityRow
 	for _, ci := range raw {
 		if m.GlobalSearchRegionFilter == "core" && !ci.Promoted {
@@ -85,7 +85,7 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		idx := minInt(maxInt(m.GlobalSearchCursor, 0), len(matches)-1)
 		chosen := matches[idx]
 		m.GlobalSearchCursor = 0
-		m.ShowGlobalSearch = false
+		m.popModal("global_search")
 		m.ensureStack().PopByID("global_search")
 		m.clearHits()
 		raw, _ := sim.MarshalPayload(sim.PromoteAndRelocatePayload{GlobalCityID: chosen.CityID})
@@ -99,7 +99,7 @@ func (m *Model) handleGlobalSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		m.GlobalSearchQuery = ""
 		m.GlobalSearchCursor = 0
-		m.ShowGlobalSearch = false
+		m.popModal("global_search")
 		m.ensureStack().PopByID("global_search")
 		m.clearHits()
 		m.OpenMobilityModal(targetISO)
@@ -135,7 +135,7 @@ func (m *Model) RenderGlobalSearchModal(width, height int) string {
 	innerW := fm.InnerW
 	maxRows := clampInt(height-9-2*fm.PadV, 5, 14)
 
-	summary := m.Engine.QuerySimLODSummary()
+	summary := m.client().QuerySimLODSummary()
 	matches := m.filteredGlobalCities(30)
 	if m.GlobalSearchCursor >= len(matches) {
 		m.GlobalSearchCursor = maxInt(len(matches)-1, 0)

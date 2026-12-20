@@ -55,7 +55,7 @@ func TestEducationModalStep0KeyboardNavigatesPhDInVisualTreeOrder(t *testing.T) 
 			_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
 
 			m := tui.NewModel(eng, tui.Options{Lang: tc.lang, ForceColorUnicode: true, Width: 120, Height: 36})
-			m.ShowLaunchFork = false
+			m.CloseModal("launch_fork")
 			m.OpenEducationModal()
 
 			cat := eng.QueryEducationCatalog(tc.lang)

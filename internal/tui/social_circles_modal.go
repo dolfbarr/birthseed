@@ -59,13 +59,13 @@ func stepSocialPrio(cur string, delta int) string {
 // OpenSocialCirclesModal opens the Social Circles & Priorities configurator modal ([O]).
 func (m *Model) OpenSocialCirclesModal() {
 	m.pauseForModal()
-	m.ShowSocialCirclesModal = true
+	m.openModal("social_circles")
 	m.SocialCirclesNotice = ""
 	m.SocialCirclesCursor = clampInt(m.SocialCirclesCursor, 0, socialCirclesRowCount-1)
-	if m.Engine == nil {
+	if m.client() == nil {
 		return
 	}
-	soc := m.Engine.QuerySocial(m.Lang)
+	soc := m.client().QuerySocial(m.Lang)
 	cKey := socialCircleOrder[m.SocialCirclesCursor]
 	cur := soc.CirclePriorities[cKey]
 	if cur == "" {
@@ -75,10 +75,10 @@ func (m *Model) OpenSocialCirclesModal() {
 }
 
 func (m *Model) syncSocialCirclesEditPrioFromState() {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return
 	}
-	soc := m.Engine.QuerySocial(m.Lang)
+	soc := m.client().QuerySocial(m.Lang)
 	cKey := socialCircleOrder[clampInt(m.SocialCirclesCursor, 0, socialCirclesRowCount-1)]
 	cur := soc.CirclePriorities[cKey]
 	if cur == "" {
@@ -98,7 +98,7 @@ func (m *Model) handleSocialCirclesModalKey(key string) (tea.Model, tea.Cmd) {
 	commit := func() (tea.Model, tea.Cmd) {
 		raw, _ := sim.MarshalPayload(sim.SetSocialPriorityPayload{Circle: cKey, Priority: prio})
 		env := kernel.CommandEnvelope{Type: sim.CmdSetSocialPriority, Payload: raw}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			if prev.ErrorText != "" {
 				m.SocialCirclesNotice = prev.ErrorText
@@ -107,7 +107,7 @@ func (m *Model) handleSocialCirclesModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		m.ShowSocialCirclesModal = false
+		m.popModal("social_circles")
 		m.SocialCirclesNotice = ""
 		return m, m.queuePreview(env)
 	}
@@ -117,7 +117,7 @@ func (m *Model) handleSocialCirclesModalKey(key string) (tea.Model, tea.Cmd) {
 		m.MinimizeActiveModal()
 		return m, nil
 	case "esc":
-		m.ShowSocialCirclesModal = false
+		m.popModal("social_circles")
 		m.SocialCirclesNotice = ""
 		return m, m.maybeResumeAutoPlay()
 	case "up":
@@ -167,7 +167,7 @@ func (m *Model) RenderSocialCirclesModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	compact := height <= 25 || width < 96
-	soc := m.Engine.QuerySocial(m.Lang)
+	soc := m.client().QuerySocial(m.Lang)
 	m.SocialCirclesCursor = clampInt(m.SocialCirclesCursor, 0, socialCirclesRowCount-1)
 	if m.SocialCirclesEditPrio == "" {
 		m.syncSocialCirclesEditPrioFromState()
@@ -278,7 +278,7 @@ func (m *Model) RenderSocialCirclesModal(width, height int) string {
 		selPrio = "low"
 	}
 	rawSel, _ := sim.MarshalPayload(sim.SetSocialPriorityPayload{Circle: selCircle, Priority: selPrio})
-	selPrev := m.Engine.Preview(m.Lang, kernel.CommandEnvelope{Type: sim.CmdSetSocialPriority, Payload: rawSel})
+	selPrev := m.client().Preview(m.Lang, kernel.CommandEnvelope{Type: sim.CmdSetSocialPriority, Payload: rawSel})
 	detailStr := m.tr("ui.tip.social_bw")
 	if !selPrev.Valid && selPrev.ErrorText != "" {
 		detailStr = selPrev.ErrorText

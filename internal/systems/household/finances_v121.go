@@ -44,7 +44,7 @@ func (s *System) applyActorHouseholdFinanceUpkeep(
 		partInc := s.personMonthlyIncome(ws, ctx.Components, partnerEnt.ID)
 		totInc := actorInc + partInc
 		if totInc > 0 && partInc > 0 {
-			frac := clamp(float64(partInc)/float64(totInc), 0.15, 0.70)
+			frac := kernel.Clamp(float64(partInc)/float64(totInc), 0.15, 0.70)
 			if contrib, err := kernel.MulDiv(upkeep, int64(math.Round(frac*1000)), 1000); err == nil && contrib > 0 {
 				if partnerCcy != cc.Currency || ws.Ledger.Balance(partnerEnt.ID, partnerCcy) >= contrib {
 					_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, partnerEnt.ID, ent.ID, cc.Currency, partnerCcy, contrib, depth, "household:proportional_split")
@@ -145,7 +145,7 @@ func (s *System) applyActorHouseholdFinanceUpkeep(
 			if partnerRel.Meta == nil {
 				partnerRel.Meta = make(map[string]float64)
 			}
-			partnerRel.Meta[modern.MetaStrain] = clamp(partnerRel.Meta[modern.MetaStrain]+14.0, 0, 100)
+			partnerRel.Meta[modern.MetaStrain] = kernel.Clamp(partnerRel.Meta[modern.MetaStrain]+14.0, 0, 100)
 		}
 		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.partner_support_shortfall", nil), nil)
 		return ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, upkeep, depth, "household:upkeep")

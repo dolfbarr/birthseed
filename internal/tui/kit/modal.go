@@ -90,6 +90,37 @@ func (s *ModalStack) Push(m Modal) {
 	s.notify()
 }
 
+// PushSorted inserts m into the stack ordered by ascending priority (highest priority on top),
+// deduplicating any prior entry with the same ID and invoking OnTransition once.
+func (s *ModalStack) PushSorted(m Modal, priority func(string) int) {
+	if s == nil || m == nil {
+		return
+	}
+	if priority == nil {
+		s.Push(m)
+		return
+	}
+	id := m.ID()
+	p := priority(id)
+	kept := make([]Modal, 0, len(s.stack)+1)
+	inserted := false
+	for _, existing := range s.stack {
+		if existing == nil || existing.ID() == id {
+			continue
+		}
+		if !inserted && priority(existing.ID()) > p {
+			kept = append(kept, m)
+			inserted = true
+		}
+		kept = append(kept, existing)
+	}
+	if !inserted {
+		kept = append(kept, m)
+	}
+	s.stack = kept
+	s.notify()
+}
+
 // Pop removes and returns the topmost modal, returning nil when empty.
 func (s *ModalStack) Pop() Modal {
 	if s == nil || len(s.stack) == 0 {

@@ -78,7 +78,7 @@ func TestV0150CashflowTabHousingModalCreditModalMortgageCREAndAutoLoanUI(t *test
 	}
 	for _, lang := range []string{"en", "ru"} {
 		m := tui.NewModel(eng, tui.Options{Lang: lang, ForceColorUnicode: true, Width: 120, Height: 36})
-		m.ShowLaunchFork = false
+		m.CloseModal("launch_fork")
 		m.ActiveTab = tui.TabCashflow
 		for _, vp := range vps {
 			m.Update(tea.WindowSizeMsg{Width: vp.w, Height: vp.h})
@@ -108,12 +108,12 @@ func TestV0150CashflowTabHousingModalCreditModalMortgageCREAndAutoLoanUI(t *test
 		// Check TabCashflow [H] -> HousingModal, minimize/restore, selection -> CmdChangeHousing preview.
 		m.ActiveTab = tui.TabCashflow
 		m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'h'}})
-		if !m.ShowHousingModal {
+		if !m.HasModal("housing") {
 			t.Fatalf("expected [H] on TabCashflow to open HousingModal (%s)", lang)
 		}
 		assertFrameGeometry(t, "housing_modal/"+lang, m.View(), 80, 24)
 		m.Update(tea.KeyMsg{Type: tea.KeyTab})
-		if m.ShowHousingModal || len(m.MinimizedModals) == 0 {
+		if m.HasModal("housing") || len(m.MinimizedModals) == 0 {
 			t.Fatalf("expected HousingModal minimized on [Tab] (%s)", lang)
 		}
 		m.OpenHousingModal()
@@ -127,7 +127,7 @@ func TestV0150CashflowTabHousingModalCreditModalMortgageCREAndAutoLoanUI(t *test
 		// Check TabCashflow [C] -> CreditModal, minimize/restore, prepay [P] & draw [D] previews.
 		m.ActiveTab = tui.TabCashflow
 		m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'c'}})
-		if !m.ShowCreditModal {
+		if !m.HasModal("credit") {
 			t.Fatalf("expected [C] on TabCashflow to open CreditModal (%s)", lang)
 		}
 		assertFrameGeometry(t, "credit_modal/"+lang, m.View(), 80, 24)
@@ -151,7 +151,7 @@ func TestV0150CashflowTabHousingModalCreditModalMortgageCREAndAutoLoanUI(t *test
 		m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'v'}})
 		m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'l'}})
 		assertFrameGeometry(t, "mortgage_cre/"+lang, m.View(), 120, 36)
-		m.ShowMortgageModal = false
+		m.CloseModal("mortgage")
 
 		// TabItems [F] auto-loan toggle + owned property [S]/[U] & Inspector Drawer.
 		m.ActiveTab = tui.TabItems

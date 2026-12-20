@@ -312,14 +312,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelChild) {
 					if cEnt := ws.Entities.Get(edge.OtherEnd(ent.ID)); cEnt != nil && cEnt.Alive {
 						if cpc, okC, _ := kernel.GetComponent[modern.PersonComponent](cEnt, ctx.Components, modern.CompPerson); okC && cpc.AgeYears >= 3 && cpc.AgeYears <= 17 {
-							edge.Strength = clamp(edge.Strength+0.5, 0, 95)
+							edge.Strength = kernel.Clamp(edge.Strength+0.5, 0, 95)
 						}
 					}
 				}
 				for _, rk := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner} {
 					for _, edge := range ws.Graph.Outgoing(ent.ID, rk) {
 						if pEnt := ws.Entities.Get(edge.OtherEnd(ent.ID)); pEnt != nil && pEnt.Alive {
-							edge.Strength = clamp(edge.Strength+0.5, 0, 95)
+							edge.Strength = kernel.Clamp(edge.Strength+0.5, 0, 95)
 						}
 					}
 				}
@@ -330,7 +330,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			ws.Graph.ForEachOutgoing(ent.ID, kind, func(edge *kernel.Relation) bool {
 				if spEnt := ws.Entities.Get(edge.OtherEnd(ent.ID)); spEnt != nil && spEnt.Alive {
 					if load := modern.SeparationStressLoad(modern.RelationStage(edge)); load > 0 {
-						ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+load, 0, 100)
+						ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+load, 0, 100)
 						stopped = true
 						return false
 					}
@@ -342,12 +342,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 		if pc.NomadBurnoutActive && !agg.TravelLDRStressExempt {
-			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.0, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+1.0, 0, 100)
 		}
 		if agg.HealthRegenMonthly > 0 && pc.LegalStatus != modern.LegalStatusIncarcerated {
 			curHP := ent.BaseStats[statHealth]
 			if curHP < 95 {
-				ent.BaseStats[statHealth] = clamp(curHP+agg.HealthRegenMonthly, 0, 95)
+				ent.BaseStats[statHealth] = kernel.Clamp(curHP+agg.HealthRegenMonthly, 0, 95)
 			}
 		}
 
@@ -359,7 +359,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				baseEdu = 0.03
 			case modern.SchoolStatusNightSchool:
 				baseEdu = 0.16
-				ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.6, 0, 100)
+				ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+0.6, 0, 100)
 			}
 			if parentHasFaculty(ws, ctx.Components, ent.ID, "education_pedagogy") {
 				baseEdu *= 1.10
@@ -377,7 +377,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
 				modern.SoftCapFor(pc.Innate.Normalized().Intellect),
 			)
-			ent.BaseStats["core:stat:education"] = clamp(curEdu+eduDelta, 0, 100)
+			ent.BaseStats["core:stat:education"] = kernel.Clamp(curEdu+eduDelta, 0, 100)
 		} else if pc.AgeYears >= 18 && pc.SchoolStatus == modern.SchoolStatusNightSchool {
 			curEdu := ent.BaseStats["core:stat:education"]
 			eduDelta := modern.ApplySoftCapGain(
@@ -386,8 +386,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
 				modern.SoftCapFor(pc.Innate.Normalized().Intellect),
 			)
-			ent.BaseStats["core:stat:education"] = clamp(curEdu+eduDelta, 0, 100)
-			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+0.6, 0, 100)
+			ent.BaseStats["core:stat:education"] = kernel.Clamp(curEdu+eduDelta, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+0.6, 0, 100)
 			if ent.BaseStats["core:stat:education"] >= 38 {
 				pc.SecondaryCompleted = true
 				pc.SchoolStatus = modern.SchoolStatusCompleted
@@ -420,7 +420,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
 					modern.SoftCapFor(pc.Innate.Normalized().Intellect),
 				)
-				ent.BaseStats["core:stat:education"] = clamp(curEdu+eduDelta, 0, 100)
+				ent.BaseStats["core:stat:education"] = kernel.Clamp(curEdu+eduDelta, 0, 100)
 				pc.DegreeMonthsLeft--
 				// Annual university final exams and NCES/CGS-calibrated academic standing review.
 				droppedOut := false
@@ -433,14 +433,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					totalYears := spec.DurationMonths / 12
 					pCheck := annHaz
 					if totalYears >= 2 {
-						pCheck = clamp(1.0-math.Pow(1.0-annHaz, float64(totalYears)/float64(totalYears-1)), 0.01, 0.65)
+						pCheck = kernel.Clamp(1.0-math.Pow(1.0-annHaz, float64(totalYears)/float64(totalYears-1)), 0.01, 0.65)
 					}
 					if kernel.SplitRNG(ws.Seed, "uni_academic_review", ent.ID, ws.Clock.Tick).Float64() < pCheck {
 						droppedOut = true
 						activatePendingStudentLoans(ctx, ent, &pc, spec.Tier)
 						clearEnrolledDegree(&pc)
 						dropStress := 8.0 * modern.StressGainMult(pc.Innate, pc.CongenitalTraits)
-						ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+dropStress, 0, 100)
+						ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+dropStress, 0, 100)
 						if ent.ID == ws.ActiveActorID {
 							ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.uni_dropped_out", map[string]kernel.ParamValue{
 								"Degree": kernel.RefParam(kernel.NewTextRef("modern.degree."+spec.Tier, nil)),
@@ -453,7 +453,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						}
 					} else {
 						examStress := 12.0 * modern.StressGainMult(pc.Innate, pc.CongenitalTraits)
-						ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+examStress, 0, 100)
+						ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+examStress, 0, 100)
 						if ent.ID == ws.ActiveActorID {
 							ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.uni_exam_passed", map[string]kernel.ParamValue{
 								"Degree": kernel.RefParam(kernel.NewTextRef("modern.degree."+spec.Tier, nil)),
@@ -501,8 +501,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					softCap := modern.SoftCapFor(pc.Innate.Normalized().Intellect)
 					gradMult := math.Max(modern.SoftCapGainMultiplier(ent.BaseStats["core:stat:education"], softCap), 0.35)
 					tierEduMult, tierRepDelta := modern.UniTierGradBonuses(pc.EnrolledUniTier)
-					ent.BaseStats["core:stat:education"] = clamp(ent.BaseStats["core:stat:education"]+spec.GradEduBonus*tierEduMult*gradMult, 0, 100)
-					ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]+spec.GradRepBonus+tierRepDelta, -100, 100)
+					ent.BaseStats["core:stat:education"] = kernel.Clamp(ent.BaseStats["core:stat:education"]+spec.GradEduBonus*tierEduMult*gradMult, 0, 100)
+					ent.BaseStats["core:stat:reputation"] = kernel.Clamp(ent.BaseStats["core:stat:reputation"]+spec.GradRepBonus+tierRepDelta, -100, 100)
 					ApplyReliefShock(ctx, ent, &pc, modern.ReliefShockDegreeGraduated(spec.Tier))
 
 					// Activate any deferred student loan contracts tied to this graduation (120-month repayment).
@@ -527,11 +527,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 								if pc.LanguageFluencies == nil {
 									pc.LanguageFluencies = make(map[string]float64, 4)
 								}
-								nextLang := clamp(pc.LanguageFluencies[hostLang]+10.0, 0, 100)
+								nextLang := kernel.Clamp(pc.LanguageFluencies[hostLang]+10.0, 0, 100)
 								pc.LanguageFluencies[hostLang] = nextLang
 								modern.RecordB2Achieved(&pc, hostLang, nextLang)
 							}
-							ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]+4.0, -100, 100)
+							ent.BaseStats["core:stat:reputation"] = kernel.Clamp(ent.BaseStats["core:stat:reputation"]+4.0, -100, 100)
 							if ent.ID == ws.ActiveActorID {
 								ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.post_study_work_granted", map[string]kernel.ParamValue{
 									"Country": kernel.EntityParam(pc.ResidenceCountryID),
@@ -1242,7 +1242,7 @@ func (s *System) computeStressContext(
 			return true
 		})
 	}
-	itemStressOffset = clamp(itemStressOffset+agg.AmbientStressOffset, modern.MaxItemStressModifier, 0)
+	itemStressOffset = kernel.Clamp(itemStressOffset+agg.AmbientStressOffset, modern.MaxItemStressModifier, 0)
 
 	focus := kernel.FocusRecover
 	if pid == ws.ActiveActorID {
@@ -1434,8 +1434,8 @@ func EstimateMonthlyLivingCost(
 
 	scale := modern.NominalScale(cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 
-	rentMult := clamp(city.RentIndex, 0.70, 1.85)
-	colMult := clamp(city.CostOfLivingMult, 0.70, 1.85)
+	rentMult := kernel.Clamp(city.RentIndex, 0.70, 1.85)
+	colMult := kernel.Clamp(city.CostOfLivingMult, 0.70, 1.85)
 	var houseTier, foodTier float64
 	switch pc.LifestyleTier {
 	case modern.LifestyleFrugal:
@@ -1482,7 +1482,7 @@ func EstimateMonthlyLivingCostWithItems(
 		return 0, 0, 0
 	}
 	if agg.FoodLivingDiscount > 0 {
-		discBps := int64(math.Round(clamp(agg.FoodLivingDiscount, 0, 0.25) * 10_000))
+		discBps := int64(math.Round(kernel.Clamp(agg.FoodLivingDiscount, 0, 0.25) * 10_000))
 		if saved, err := kernel.MulDiv(livingLocal, discBps, 10_000); err == nil && saved > 0 {
 			livingLocal -= saved
 			if livingLocal < 50 {
@@ -1491,7 +1491,7 @@ func EstimateMonthlyLivingCostWithItems(
 		}
 	}
 	if agg.UtilLivingDiscount > 0 {
-		utilBps := int64(math.Round(clamp(agg.UtilLivingDiscount, 0, 0.25) * 10_000))
+		utilBps := int64(math.Round(kernel.Clamp(agg.UtilLivingDiscount, 0, 0.25) * 10_000))
 		if ownsPrimary && rentLocal > 0 {
 			if saved, err := kernel.MulDiv(rentLocal, utilBps, 10_000); err == nil && saved > 0 {
 				rentLocal -= saved
@@ -1633,7 +1633,7 @@ func (s *System) payMonthlyUpkeep(
 	if err := s.applyActorHouseholdFinanceUpkeep(ctx, ent, city, cc, upkeep, depth); err != nil {
 		// Shortfall on living expenses triggers streak and lifestyle auto-downgrade on simulated actors.
 		if ent.ID == ws.ActiveActorID || pc.IsPeer {
-			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.2, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+1.2, 0, 100)
 			if !ApplyLifestyleShortfallAutoDowngrade(pc) && ent.ID == ws.ActiveActorID &&
 				(pc.HousingMode == modern.HousingRoommates || (pc.HousingMode == modern.HousingRent && pc.PrimaryLeaseContractID == 0)) &&
 				modern.ComputeLiquidUSD(ws, ent.ID) <= 0 {
@@ -1877,8 +1877,8 @@ func (*System) tickBucketListProgress(ctx *kernel.TickContext, ent *kernel.Entit
 			g.Completed = true
 			g.CompletedTick = ws.Clock.Tick
 			newlyCompleted++
-			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]-8.0, 0, 100)
-			ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]+2.5, -100, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-8.0, 0, 100)
+			ent.BaseStats["core:stat:reputation"] = kernel.Clamp(ent.BaseStats["core:stat:reputation"]+2.5, -100, 100)
 			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.bucket_goal_completed", map[string]kernel.ParamValue{
 				"Goal": kernel.RefParam(kernel.NewTextRef("modern.bucket.goal."+g.GoalID, nil)),
 			}), nil)
@@ -1887,7 +1887,7 @@ func (*System) tickBucketListProgress(ctx *kernel.TickContext, ent *kernel.Entit
 	if newlyCompleted > 0 {
 		completed, total := modern.CountBucketProgress(pc.BucketList)
 		if total >= modern.BucketListMinSelection && completed == total {
-			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]-6.0, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-6.0, 0, 100)
 			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.bucket_list_all_completed", map[string]kernel.ParamValue{
 				"Count": kernel.IntParam(int64(completed)),
 			}), nil)
@@ -1901,7 +1901,7 @@ func enterEmergencyHousing(ctx *kernel.TickContext, ent *kernel.Entity, pc *mode
 	pc.EmergencyHousingMonths = 0
 	pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, 0.55)
 	shock := modern.StressEventShockWithEarned(16.0, pc.Innate, pc.CongenitalTraits, pc.EarnedTraits, pc.CrisisAdaptation)
-	ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+shock, 0, 100)
+	ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+shock, 0, 100)
 	if ent.ID == ws.ActiveActorID {
 		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.entered_emergency_housing", nil), nil)
 	}
@@ -1919,7 +1919,7 @@ func (*System) tickEmergencyHousingConsequences(ctx *kernel.TickContext, ent *ke
 	if hp > 12.0 {
 		ent.BaseStats[statHealth] = math.Max(12.0, hp-wear)
 	}
-	ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]-0.8, -100, 100)
+	ent.BaseStats["core:stat:reputation"] = kernel.Clamp(ent.BaseStats["core:stat:reputation"]-0.8, -100, 100)
 	if ent.BaseStats[statHealth] <= 20.0 && ws.StoryletCooldowns != nil && ws.StoryletCooldowns["emergency_outreach_rescue"] <= ws.Clock.Tick {
 		hasPending := false
 		for _, intr := range ws.PendingInterrupts {
@@ -2164,7 +2164,7 @@ func (*System) tickPeakNetWorthCrashShock(ctx *kernel.TickContext, ent *kernel.E
 			baseShock = 14.0
 		}
 		shock := modern.StressEventShockWithEarned(baseShock, pc.Innate, pc.CongenitalTraits, pc.EarnedTraits, pc.CrisisAdaptation)
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+shock, 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+shock, 0, 100)
 		pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, 0.20)
 		pc.LastNWCrashShockTick = ws.Clock.Tick
 		pc.PeakNetWorth6mUSD = maxAmount(nwUSD, 0)
@@ -2256,7 +2256,7 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 		if pc.PrimaryEnrolled {
 			pc.PrimaryCompleted = true
 			// Primary transition exam carries mild real exam stress.
-			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+8.0*modern.StressGainMult(pc.Innate, pc.CongenitalTraits), 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+8.0*modern.StressGainMult(pc.Innate, pc.CongenitalTraits), 0, 100)
 			if ent.ID == ws.ActiveActorID {
 				recordSchoolExam(ctx, ent, pc, "primary", 14.0)
 			}
@@ -2292,7 +2292,7 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 	}
 	if prevAge < 15 && age >= 15 && (pc.SecondaryEnrolled || pc.SchoolStatus == modern.SchoolStatusNightSchool) {
 		// National mid-secondary exams add genuine pressure and reward steady preparation.
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+10.0*modern.StressGainMult(pc.Innate, pc.CongenitalTraits), 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+10.0*modern.StressGainMult(pc.Innate, pc.CongenitalTraits), 0, 100)
 		if ent.ID == ws.ActiveActorID {
 			recordSchoolExam(ctx, ent, pc, "mid_school", 26.0)
 		}
@@ -2302,14 +2302,14 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 			pc.SecondaryCompleted = true
 			pc.SchoolStatus = modern.SchoolStatusCompleted
 			// Final graduation & university entrance exams: real stress spike (+12 scaled) + exam performance roll.
-			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+12.0*modern.StressGainMult(pc.Innate, pc.CongenitalTraits), 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+12.0*modern.StressGainMult(pc.Innate, pc.CongenitalTraits), 0, 100)
 			if ent.ID == ws.ActiveActorID {
 				recordSchoolExam(ctx, ent, pc, "graduation", 36.0)
 				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.graduated_secondary", map[string]kernel.ParamValue{
 					"City": kernel.EntityParam(pc.ResidenceCityID),
 				}), nil)
 			} else if ent.BaseStats["core:stat:education"] >= 36 || pc.Innate.Normalized().Intellect >= 13 {
-				ent.BaseStats["core:stat:education"] = clamp(ent.BaseStats["core:stat:education"]+2.0, 0, 100)
+				ent.BaseStats["core:stat:education"] = kernel.Clamp(ent.BaseStats["core:stat:education"]+2.0, 0, 100)
 			}
 		}
 		// Leave JobBoardDefIDs empty at Age 18 so players actively use [H: Job Hunt] to discover open roles.
@@ -2326,7 +2326,7 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 				if parentHasFaculty(ws, ctx.Components, ent.ID, "education_pedagogy") {
 					planBoost += 0.10
 				}
-				admitProb := clamp(base+ed+ad+td+ld+planBoost, 0.08, 0.95)
+				admitProb := kernel.Clamp(base+ed+ad+td+ld+planBoost, 0.08, 0.95)
 				if kernel.SplitRNG(ws.Seed, "child_uni_admit", ent.ID, ws.Clock.Tick).Float64() < admitProb {
 					pc.EnrolledDegree = modern.DegreeBachelors
 					pc.DegreeMonthsLeft = bsSpec.DurationMonths
@@ -2494,14 +2494,14 @@ func recordSchoolExam(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.Pe
 	examRef := kernel.RefParam(kernel.NewTextRef("modern.exam."+examKey, nil))
 	switch {
 	case score >= honorsTarget+6:
-		ent.BaseStats["core:stat:education"] = clamp(edu+3.0, 0, 100)
-		ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]+2.0, -100, 100)
+		ent.BaseStats["core:stat:education"] = kernel.Clamp(edu+3.0, 0, 100)
+		ent.BaseStats["core:stat:reputation"] = kernel.Clamp(ent.BaseStats["core:stat:reputation"]+2.0, -100, 100)
 		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.exam_honors", map[string]kernel.ParamValue{"Exam": examRef}), nil)
 	case score >= honorsTarget-10:
-		ent.BaseStats["core:stat:education"] = clamp(edu+1.0, 0, 100)
+		ent.BaseStats["core:stat:education"] = kernel.Clamp(edu+1.0, 0, 100)
 		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.exam_passed", map[string]kernel.ParamValue{"Exam": examRef}), nil)
 	default:
-		ent.BaseStats[statStress] = clamp(stress+4.0, 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(stress+4.0, 0, 100)
 		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.exam_struggled", map[string]kernel.ParamValue{"Exam": examRef}), nil)
 	}
 }
@@ -2626,19 +2626,6 @@ func defaultSecondaryTrack(inn modern.InnateAttributes, cong []string) string {
 	default:
 		return modern.TrackHumanities
 	}
-}
-
-func clamp(v, lo, hi float64) float64 {
-	if math.IsNaN(v) || math.IsInf(v, 0) {
-		return lo
-	}
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }
 
 func maxAmount(a, b kernel.Amount) kernel.Amount {

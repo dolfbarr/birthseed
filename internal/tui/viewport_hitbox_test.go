@@ -115,8 +115,8 @@ func TestModalMinimizeAndButtonsExactHitBoxes(t *testing.T) {
 		t.Fatalf("could not locate minimize pill %q in Education modal frame:\n%s", minBtn, ansi.Strip(frame))
 	}
 	_, _ = m.handleMouse(tea.MouseMsg{X: foundX + 1, Y: foundY, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
-	if m.ShowEducationModal || len(m.MinimizedModals) != 1 {
-		t.Fatalf("expected click on exact Minimize cell (%d,%d) to minimize Education modal; show=%v min=%d", foundX+1, foundY, m.ShowEducationModal, len(m.MinimizedModals))
+	if m.HasModal("education") || len(m.MinimizedModals) != 1 {
+		t.Fatalf("expected click on exact Minimize cell (%d,%d) to minimize Education modal; show=%v min=%d", foundX+1, foundY, m.HasModal("education"), len(m.MinimizedModals))
 	}
 	if !strings.Contains(m.MinimizedModals[0].TitleRU, "1/4") {
 		t.Fatalf("expected minimized Education title Step 1/4, got %q", m.MinimizedModals[0].TitleRU)
@@ -128,7 +128,7 @@ func TestModalMinimizeAndButtonsExactHitBoxes(t *testing.T) {
 	if actor := m.Engine.State.Entities.Get(m.Engine.State.ActiveActorID); actor != nil {
 		actor.Alive = false
 	}
-	m.ShowEndScreen = true
+	m.OpenModal("end_screen")
 	endFrame := m.RenderFrame()
 	endLines := strings.Split(ansi.Strip(endFrame), "\n")
 	dosBtn := "[E: " + m.tr("ui.end.dossier") + "]"
@@ -145,7 +145,7 @@ func TestModalMinimizeAndButtonsExactHitBoxes(t *testing.T) {
 	}
 	// Trigger click near the right edge of the Cyrillic [E: ...] button where len([]rune) would have drifted.
 	_, _ = m.handleMouse(tea.MouseMsg{X: dx, Y: dy, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress})
-	if !m.ShowLifeReview {
+	if !m.HasModal("life_review") {
 		t.Fatalf("expected right-edge click on Cyrillic button %q at (%d,%d) to open LifeReview; lipgloss.Width=%d", dosBtn, dx, dy, lipgloss.Width(endFrame))
 	}
 }

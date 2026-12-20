@@ -67,8 +67,8 @@ func tickHabitsAndYouth(
 			minAge  int
 			baseAnn float64
 		}{
-			{modern.HabitSmoking, 16, clamp(tobaccoPrev*0.08, 0.004, 0.03)},
-			{modern.HabitAlcohol, 16, clamp(audPrev*0.14, 0.004, 0.028)},
+			{modern.HabitSmoking, 16, kernel.Clamp(tobaccoPrev*0.08, 0.004, 0.03)},
+			{modern.HabitAlcohol, 16, kernel.Clamp(audPrev*0.14, 0.004, 0.028)},
 			{modern.HabitSubstance, 18, 0.006},
 		}
 		for _, c := range candidates {
@@ -150,7 +150,7 @@ func tickHabitsAndYouth(
 			}
 
 			sDelta, hDelta, repDelta, effPen := modern.HabitToleranceStressAndWear(*h)
-			ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+sDelta, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+sDelta, 0, 100)
 			if hDelta < 0 {
 				hpFloor := 50.0
 				if h.Stage == modern.HabitStageDependent {
@@ -161,14 +161,14 @@ func tickHabitsAndYouth(
 					if nextHP < hpFloor {
 						nextHP = hpFloor
 					}
-					ent.BaseStats[statHealth] = clamp(nextHP, 0, 100)
+					ent.BaseStats[statHealth] = kernel.Clamp(nextHP, 0, 100)
 				}
 			}
 			if repDelta != 0 {
-				ent.BaseStats["core:stat:reputation"] = clamp(ent.BaseStats["core:stat:reputation"]+repDelta, -100, 100)
+				ent.BaseStats["core:stat:reputation"] = kernel.Clamp(ent.BaseStats["core:stat:reputation"]+repDelta, -100, 100)
 			}
 			totalEffPen += effPen
-			hc.HabitBioAgeYears = clamp(hc.HabitBioAgeYears+modern.HabitBioAgeMonthlyDelta(*h, pc.AgeYears), 0, 16.0)
+			hc.HabitBioAgeYears = kernel.Clamp(hc.HabitBioAgeYears+modern.HabitBioAgeMonthlyDelta(*h, pc.AgeYears), 0, 16.0)
 
 			// Substance dependence overdose hazard (~2.5%/yr baseline, +stress risk).
 			if h.Kind == modern.HabitSubstance && h.Stage == modern.HabitStageDependent {
@@ -191,7 +191,7 @@ func tickHabitsAndYouth(
 		case modern.HabitStageRemission:
 			h.MonthsSober++
 			hcChanged = true
-			hc.HabitBioAgeYears = clamp(hc.HabitBioAgeYears+modern.HabitBioAgeMonthlyDelta(*h, pc.AgeYears), 0, 16.0)
+			hc.HabitBioAgeYears = kernel.Clamp(hc.HabitBioAgeYears+modern.HabitBioAgeMonthlyDelta(*h, pc.AgeYears), 0, 16.0)
 
 			if h.WithdrawalLeft > 0 {
 				wStress, _, _, _ := modern.HabitToleranceStressAndWear(*h)
@@ -201,7 +201,7 @@ func tickHabitsAndYouth(
 					wStress *= 0.50
 				}
 				if wStress > 0 {
-					ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+wStress, 0, 100)
+					ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+wStress, 0, 100)
 				}
 				h.WithdrawalLeft--
 			}
@@ -235,7 +235,7 @@ func tickHabitsAndYouth(
 					relOdds := modern.ComputeRelapseOdds(h.Kind, monthsCompletedBefore, relIn).FinalOdds
 					if relRNG.Float64() < relOdds {
 						revertHabitToActive(h, ws.Clock.Tick)
-						ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+6.0, 0, 100)
+						ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+6.0, 0, 100)
 						if isActive {
 							ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.habit_auto_lapse", map[string]kernel.ParamValue{
 								"Kind":   kernel.RefParam(kernel.NewTextRef("modern.habit.kind."+h.Kind, nil)),
@@ -270,7 +270,7 @@ func tickHabitsAndYouth(
 			EntityID: pid,
 			Stat:     statEfficiency,
 			Op:       kernel.ModAdd,
-			Value:    -clamp(totalEffPen, 0, 0.45),
+			Value:    -kernel.Clamp(totalEffPen, 0, 0.45),
 			Source:   kernel.NewTextRef("ui.habits.title", nil),
 		})
 	} else if ws.Modifiers.HasTarget(pid, statEfficiency) {
@@ -288,7 +288,7 @@ func tickHabitsAndYouth(
 			drift = -2.0
 		}
 		if drift != 0 {
-			nextTruancy := clamp(hc.YouthConduct.TruancyScore+drift, 0, 100)
+			nextTruancy := kernel.Clamp(hc.YouthConduct.TruancyScore+drift, 0, 100)
 			if nextTruancy != hc.YouthConduct.TruancyScore {
 				hc.YouthConduct.TruancyScore = nextTruancy
 				hcChanged = true

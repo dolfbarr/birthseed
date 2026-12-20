@@ -1,34 +1,18 @@
 package tui
 
 import (
-	"birthseed/internal/domain/modern"
-	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 	"birthseed/internal/sim/wire"
 )
 
 type tuiViewCacheKey struct {
-	engine        *sim.Engine
-	state         *kernel.WorldState
-	epoch         uint64
-	compSeq       uint64
-	graphRev      uint64
-	tick          kernel.Tick
-	cadence       kernel.TurnCadence
-	actorID       kernel.EntityID
-	actorAlive    bool
-	focus         kernel.FocusMode
-	chronLen      int
-	chronSeq      uint64
-	intrCount     int
-	oppCount      int
-	storyteller   string
-	pronounPolicy string
-	displayCurr   string
-	units         string
-	lang          string
-	timelineID    string
-	branchCount   int
+	worldGen    uint64
+	state       wire.StateCacheKey
+	displayCurr string
+	units       string
+	lang        string
+	timelineID  string
+	branchCount int
 }
 
 type actionsHubCacheKey struct {
@@ -104,64 +88,39 @@ func newTuiViewCache() *tuiViewCache {
 
 func (m *Model) viewCacheKey() tuiViewCacheKey {
 	k := tuiViewCacheKey{
-		engine:      m.Engine,
+		worldGen:    m.worldGen,
 		displayCurr: m.DisplayCurrency,
 		units:       m.MeasurementUnits,
 		lang:        m.Lang,
 		timelineID:  m.ActiveTimelineID,
 		branchCount: len(m.Timelines),
 	}
-	if m.Engine == nil {
+	c := m.client()
+	if c == nil {
 		return k
 	}
-	k.epoch = m.Engine.StateMutationSeq()
-	if m.Engine.Components != nil {
-		k.compSeq = m.Engine.Components.WriteSeq()
+	k.state = c.StateCacheKey()
+	if k.state.DisplayCurr != "" {
+		k.displayCurr = k.state.DisplayCurr
 	}
-	if m.Engine.DisplayCurrency() != "" {
-		k.displayCurr = m.Engine.DisplayCurrency()
+	if k.state.Units != "" {
+		k.units = k.state.Units
 	}
-	if m.Engine.MeasurementUnits() != "" {
-		k.units = m.Engine.MeasurementUnits()
-	}
-	ws := m.Engine.State
-	k.state = ws
-	if ws == nil {
-		return k
-	}
-	if ws.Graph != nil {
-		k.graphRev = ws.Graph.Revision()
-	}
-	k.tick = ws.Clock.Tick
-	k.cadence = ws.Clock.Cadence
-	k.actorID = ws.ActiveActorID
-	if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
-		k.actorAlive = actor.Alive
-		if pc, ok, _ := kernel.BorrowComponent[modern.PersonComponent](actor, m.Engine.Components, modern.CompPerson); ok {
-			k.pronounPolicy = pc.PronounPolicy
-		}
-	}
-	k.focus = ws.Focus
-	k.chronLen = len(ws.Chronicle)
-	k.chronSeq = ws.ChronSeqCounter
-	k.intrCount = len(ws.PendingInterrupts)
-	k.oppCount = len(ws.Opportunities)
-	k.storyteller = ws.StorytellerPreset
 	return k
 }
 
 func (m *Model) cachedHUD() sim.HUDView {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return sim.HUDView{}
 	}
 	if m.viewCache == nil {
-		return m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+		return m.client().QueryHUD(m.Lang, m.ActiveTimelineID)
 	}
 	k := m.viewCacheKey()
 	if m.viewCache.hasHUD && m.viewCache.hudKey == k {
 		return m.viewCache.hud
 	}
-	v := m.Engine.QueryHUD(m.Lang, m.ActiveTimelineID)
+	v := m.client().QueryHUD(m.Lang, m.ActiveTimelineID)
 	m.viewCache.hud = v
 	m.viewCache.hudKey = k
 	m.viewCache.hasHUD = true
@@ -169,17 +128,17 @@ func (m *Model) cachedHUD() sim.HUDView {
 }
 
 func (m *Model) cachedCharacter() sim.CharacterView {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return sim.CharacterView{}
 	}
 	if m.viewCache == nil {
-		return m.Engine.QueryCharacter(m.Lang)
+		return m.client().QueryCharacter(m.Lang)
 	}
 	k := m.viewCacheKey()
 	if m.viewCache.hasChar && m.viewCache.charKey == k {
 		return m.viewCache.char
 	}
-	v := m.Engine.QueryCharacter(m.Lang)
+	v := m.client().QueryCharacter(m.Lang)
 	m.viewCache.char = v
 	m.viewCache.charKey = k
 	m.viewCache.hasChar = true
@@ -187,17 +146,17 @@ func (m *Model) cachedCharacter() sim.CharacterView {
 }
 
 func (m *Model) cachedDesk(maxChron int) sim.DeskView {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return sim.DeskView{}
 	}
 	if m.viewCache == nil {
-		return m.Engine.QueryDesk(m.Lang, maxChron)
+		return m.client().QueryDesk(m.Lang, maxChron)
 	}
 	k := m.viewCacheKey()
 	if m.viewCache.hasDesk && m.viewCache.deskKey == k && m.viewCache.deskMaxChron == maxChron {
 		return m.viewCache.desk
 	}
-	v := m.Engine.QueryDesk(m.Lang, maxChron)
+	v := m.client().QueryDesk(m.Lang, maxChron)
 	m.viewCache.desk = v
 	m.viewCache.deskKey = k
 	m.viewCache.deskMaxChron = maxChron
@@ -206,17 +165,17 @@ func (m *Model) cachedDesk(maxChron int) sim.DeskView {
 }
 
 func (m *Model) cachedBusinesses() []sim.BusinessRow {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return nil
 	}
 	if m.viewCache == nil {
-		return m.Engine.QueryBusinesses(m.Lang)
+		return m.client().QueryBusinesses(m.Lang)
 	}
 	k := m.viewCacheKey()
 	if m.viewCache.hasBiz && m.viewCache.bizKey == k {
 		return m.viewCache.biz
 	}
-	v := m.Engine.QueryBusinesses(m.Lang)
+	v := m.client().QueryBusinesses(m.Lang)
 	m.viewCache.biz = v
 	m.viewCache.bizKey = k
 	m.viewCache.hasBiz = true
@@ -224,17 +183,17 @@ func (m *Model) cachedBusinesses() []sim.BusinessRow {
 }
 
 func (m *Model) cachedMarkets() sim.MarketsView {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return sim.MarketsView{}
 	}
 	if m.viewCache == nil {
-		return m.Engine.QueryMarkets(m.Lang, 0, 0)
+		return m.client().QueryMarkets(m.Lang, 0, 0)
 	}
 	k := m.viewCacheKey()
 	if m.viewCache.hasMarkets && m.viewCache.marketsKey == k {
 		return m.viewCache.markets
 	}
-	v := m.Engine.QueryMarkets(m.Lang, 0, 0)
+	v := m.client().QueryMarkets(m.Lang, 0, 0)
 	m.viewCache.markets = v
 	m.viewCache.marketsKey = k
 	m.viewCache.hasMarkets = true
@@ -242,17 +201,17 @@ func (m *Model) cachedMarkets() sim.MarketsView {
 }
 
 func (m *Model) cachedItems() sim.ItemsView {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return sim.ItemsView{}
 	}
 	if m.viewCache == nil {
-		return m.Engine.QueryItems(m.Lang)
+		return m.client().QueryItems(m.Lang)
 	}
 	k := m.viewCacheKey()
 	if m.viewCache.hasItems && m.viewCache.itemsKey == k {
 		return m.viewCache.items
 	}
-	v := m.Engine.QueryItems(m.Lang)
+	v := m.client().QueryItems(m.Lang)
 	m.viewCache.items = v
 	m.viewCache.itemsKey = k
 	m.viewCache.hasItems = true
@@ -260,17 +219,17 @@ func (m *Model) cachedItems() sim.ItemsView {
 }
 
 func (m *Model) cachedCashflow() sim.CashflowBreakdownView {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return sim.CashflowBreakdownView{}
 	}
 	if m.viewCache == nil {
-		return m.Engine.QueryCashflow(m.Lang)
+		return m.client().QueryCashflow(m.Lang)
 	}
 	k := m.viewCacheKey()
 	if m.viewCache.hasCashflow && m.viewCache.cashflowKey == k {
 		return m.viewCache.cashflow
 	}
-	v := m.Engine.QueryCashflow(m.Lang)
+	v := m.client().QueryCashflow(m.Lang)
 	m.viewCache.cashflow = v
 	m.viewCache.cashflowKey = k
 	m.viewCache.hasCashflow = true
@@ -278,17 +237,17 @@ func (m *Model) cachedCashflow() sim.CashflowBreakdownView {
 }
 
 func (m *Model) cachedSocial() sim.SocialView {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return sim.SocialView{}
 	}
 	if m.viewCache == nil {
-		return m.Engine.QuerySocial(m.Lang)
+		return m.client().QuerySocial(m.Lang)
 	}
 	k := m.viewCacheKey()
 	if m.viewCache.hasSocial && m.viewCache.socialKey == k {
 		return m.viewCache.social
 	}
-	v := m.Engine.QuerySocial(m.Lang)
+	v := m.client().QuerySocial(m.Lang)
 	m.viewCache.social = v
 	m.viewCache.socialKey = k
 	m.viewCache.hasSocial = true
@@ -296,17 +255,17 @@ func (m *Model) cachedSocial() sim.SocialView {
 }
 
 func (m *Model) cachedWorld() sim.WorldView {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return sim.WorldView{}
 	}
 	if m.viewCache == nil {
-		return m.Engine.QueryWorld(m.Lang)
+		return m.client().QueryWorld(m.Lang)
 	}
 	k := m.viewCacheKey()
 	if m.viewCache.hasWorld && m.viewCache.worldKey == k {
 		return m.viewCache.world
 	}
-	v := m.Engine.QueryWorld(m.Lang)
+	v := m.client().QueryWorld(m.Lang)
 	m.viewCache.world = v
 	m.viewCache.worldKey = k
 	m.viewCache.hasWorld = true
@@ -314,17 +273,17 @@ func (m *Model) cachedWorld() sim.WorldView {
 }
 
 func (m *Model) cachedLifeBook() wire.LifeBookDTO {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return wire.LifeBookDTO{}
 	}
 	if m.viewCache == nil {
-		return m.Engine.QueryLifeBook(m.Lang)
+		return m.client().QueryLifeBook(m.Lang)
 	}
 	k := m.viewCacheKey()
 	if m.viewCache.hasBook && m.viewCache.bookKey == k {
 		return m.viewCache.book
 	}
-	v := m.Engine.QueryLifeBook(m.Lang)
+	v := m.client().QueryLifeBook(m.Lang)
 	m.viewCache.book = v
 	m.viewCache.bookKey = k
 	m.viewCache.hasBook = true
@@ -332,11 +291,11 @@ func (m *Model) cachedLifeBook() wire.LifeBookDTO {
 }
 
 func (m *Model) cachedActionsHub() sim.ActionsHubView {
-	if m.Engine == nil {
+	if m.client() == nil {
 		return sim.ActionsHubView{}
 	}
 	if m.viewCache == nil {
-		return m.Engine.QueryActionsHub(m.Lang, m.buildActionHubContext())
+		return m.client().QueryActionsHub(m.Lang, m.buildActionHubContext())
 	}
 	headRem := 0
 	if len(m.DecisionQueue) > 0 {
@@ -364,7 +323,7 @@ func (m *Model) cachedActionsHub() sim.ActionsHubView {
 	if m.viewCache.hasHub && m.viewCache.hubKey == hk {
 		return m.viewCache.hub
 	}
-	v := m.Engine.QueryActionsHub(m.Lang, m.buildActionHubContext())
+	v := m.client().QueryActionsHub(m.Lang, m.buildActionHubContext())
 	m.viewCache.hub = v
 	m.viewCache.hubKey = hk
 	m.viewCache.hasHub = true

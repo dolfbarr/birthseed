@@ -100,7 +100,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			case pc.RacketActive:
 				decay = 0.5
 			}
-			pc.IllicitHeat = clamp(pc.IllicitHeat-decay, 0, 100)
+			pc.IllicitHeat = kernel.Clamp(pc.IllicitHeat-decay, 0, 100)
 			changed = true
 		}
 
@@ -152,8 +152,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					payoutUSD = 10_000
 				}
 				pc.DirtyProceedsUSD += payoutUSD
-				pc.IllicitHeat = clamp(pc.IllicitHeat+5.0, 0, 100)
-				pc.UnderworldRep = clamp(pc.UnderworldRep+2.0, 0, 100)
+				pc.IllicitHeat = kernel.Clamp(pc.IllicitHeat+5.0, 0, 100)
+				pc.UnderworldRep = kernel.Clamp(pc.UnderworldRep+2.0, 0, 100)
 
 				rktDef, _ := modern.OffenseDefByID(modern.OffenseUndergroundRkt)
 				_, activeConv := modern.CountActiveConvictions(pc.CriminalRecord)
@@ -213,7 +213,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					if pc.LegalDefenseTier >= 2 {
 						pTick *= 0.75
 					}
-					pTick = clamp(pTick, 0.002, 0.45)
+					pTick = kernel.Clamp(pTick, 0.002, 0.45)
 					rngInv := kernel.SplitRNG(ws.Seed, fmt.Sprintf("crime_tail_%d_%s", i, inv.OffenseID), ent.ID, ws.Clock.Tick)
 					if rngInv.Float64() < pTick {
 						triggered = true
@@ -244,7 +244,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if clr <= 0 {
 				clr = 1.0
 			}
-			stingP := clamp((pc.IllicitHeat-60.0)*0.0025*clr, 0.01, 0.12)
+			stingP := kernel.Clamp((pc.IllicitHeat-60.0)*0.0025*clr, 0.01, 0.12)
 			rngSting := kernel.SplitRNG(ws.Seed, "crime_heat_sting", ent.ID, ws.Clock.Tick)
 			if rngSting.Float64() < stingP {
 				illicitUSD := maxAmt(500_000, pc.DirtyProceedsUSD/2)
@@ -401,17 +401,4 @@ func maxAmt(a, b kernel.Amount) kernel.Amount {
 		return a
 	}
 	return b
-}
-
-func clamp(v, lo, hi float64) float64 {
-	if math.IsNaN(v) || math.IsInf(v, 0) {
-		return lo
-	}
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

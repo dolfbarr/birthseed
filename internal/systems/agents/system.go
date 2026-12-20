@@ -107,7 +107,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		// Scale 2026 real wage by CPI_Index / RedenomFactor without losing sub-0.001 precision.
 		gdp := countryEnt.BaseStats[statGDPGrowth]
 		bonus := city.SectorBonuses[fc.SectorID]
-		noise := 1.0 + clampVal(ws.RNG.NormFloat64()*0.045, -0.15, 0.15)
+		noise := 1.0 + kernel.Clamp(ws.RNG.NormFloat64()*0.045, -0.15, 0.15)
 		scaledWage := modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[fc.Currency])
 		if fc.Headcount < 1 {
 			fc.Headcount = 1
@@ -132,7 +132,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				revMult *= 1.08
 			}
 		}
-		revBps := int64(math.Round(clampVal(revMult, 0.55, 1.85) * 10_000))
+		revBps := int64(math.Round(kernel.Clamp(revMult, 0.55, 1.85) * 10_000))
 		revenue, err := kernel.MulDiv(payroll, revBps, 10_000)
 		if err != nil {
 			revenue = payroll
@@ -187,7 +187,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			fc.DistressStreak++
 			if fc.DistressStreak >= 2 && fc.Headcount > 2 {
 				fc.Headcount--
-				countryEnt.BaseStats[statUnemployment] = clampVal(countryEnt.BaseStats[statUnemployment]+0.0005, 0.015, 0.35)
+				countryEnt.BaseStats[statUnemployment] = kernel.Clamp(countryEnt.BaseStats[statUnemployment]+0.0005, 0.015, 0.35)
 			}
 		} else {
 			fc.DistressStreak = 0
@@ -295,17 +295,4 @@ func (s *System) spawnReplacementFirm(ctx *kernel.TickContext, cityID kernel.Ent
 		Currency:  cc.Currency,
 		Headcount: 10,
 	})
-}
-
-func clampVal(v, lo, hi float64) float64 {
-	if math.IsNaN(v) || math.IsInf(v, 0) {
-		return lo
-	}
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

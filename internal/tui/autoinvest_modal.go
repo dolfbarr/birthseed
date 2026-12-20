@@ -17,7 +17,7 @@ const autoInvestModalRows = 4
 // OpenAutoInvestModal opens the [A] Configurable Monthly Auto-Invest modal from Easy or Pro Markets.
 func (m *Model) OpenAutoInvestModal() {
 	m.pauseForModal()
-	m.ShowAutoInvestModal = true
+	m.openModal("autoinvest")
 	m.AutoInvestCursor = clampInt(m.AutoInvestCursor, 0, autoInvestModalRows-1)
 	m.AutoInvestMode = clampInt(m.AutoInvestMode, 0, 4)
 	if m.AutoInvestBasis != config.AutoInvestBasisCashSurplus {

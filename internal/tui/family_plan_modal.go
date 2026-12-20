@@ -8,7 +8,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 )
@@ -18,8 +17,8 @@ const familyPlanModalRowCount = 7
 var familyPlanPrepCycle = []struct {
 	id, en, ru string
 }{
-	{modern.PrenatalPrepStandard, "Standard Care", "Стандартный уход"},
-	{modern.PrenatalPrepComprehensive, "Comprehensive NIPT Care", "Расширенный НИПТ-уход"},
+	{sim.PrenatalPrepStandard, "Standard Care", "Стандартный уход"},
+	{sim.PrenatalPrepComprehensive, "Comprehensive NIPT Care", "Расширенный НИПТ-уход"},
 }
 
 var familyPlanIVFCycle = []struct {
@@ -44,16 +43,16 @@ var familyPlanAdoptCycle = []struct {
 	intl    bool
 	en, ru  string
 }{
-	{modern.AdoptBracketInfant, false, "Infant Domestic (14-22m)", "Младенец дома (14-22м)"},
-	{modern.AdoptBracketYoung, false, "Young 3-7y Domestic (8-14m)", "3-7 л. дома (8-14м)"},
-	{modern.AdoptBracketOlder, false, "Older 8-13y Domestic (4-8m)", "8-13 л. дома (4-8м)"},
-	{modern.AdoptBracketInfant, true, "Infant International (18-24m)", "Младенец за рубежом (18-24м)"},
+	{sim.AdoptBracketInfant, false, "Infant Domestic (14-22m)", "Младенец дома (14-22м)"},
+	{sim.AdoptBracketYoung, false, "Young 3-7y Domestic (8-14m)", "3-7 л. дома (8-14м)"},
+	{sim.AdoptBracketOlder, false, "Older 8-13y Domestic (4-8m)", "8-13 л. дома (4-8м)"},
+	{sim.AdoptBracketInfant, true, "Infant International (18-24m)", "Младенец за рубежом (18-24м)"},
 }
 
 // OpenFamilyPlanModal opens the v0.13.2 Family Planning & Reproduction modal.
 func (m *Model) OpenFamilyPlanModal() {
 	m.pauseForModal()
-	m.ShowFamilyPlanModal = true
+	m.openModal("family_plan")
 	m.FamilyPlanNotice = ""
 	m.FamilyPlanModalCursor = clampInt(m.FamilyPlanModalCursor, 0, familyPlanModalRowCount-1)
 	m.FamilyPlanPrepIdx = clampInt(m.FamilyPlanPrepIdx, 0, len(familyPlanPrepCycle)-1)
@@ -140,15 +139,15 @@ func (m *Model) handleFamilyPlanModalKey(key string) (tea.Model, tea.Cmd) {
 		m.FamilyPlanNotice = ""
 		return m, nil
 	case "enter":
-		if m.Engine == nil {
+		if m.client() == nil {
 			return m, nil
 		}
-		ov := m.Engine.QueryFamilyPlanOverview(m.Lang)
+		ov := m.client().QueryFamilyPlanOverview(m.Lang)
 		env, ok := m.familyPlanActionCommand(ov, m.FamilyPlanModalCursor)
 		if !ok {
 			return m, nil
 		}
-		prev := m.Engine.Preview(m.Lang, env)
+		prev := m.client().Preview(m.Lang, env)
 		if !prev.Valid {
 			if prev.ErrorText != "" {
 				m.FamilyPlanNotice = prev.ErrorText
@@ -157,7 +156,7 @@ func (m *Model) handleFamilyPlanModalKey(key string) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		m.ShowFamilyPlanModal = false
+		m.popModal("family_plan")
 		m.FamilyPlanNotice = ""
 		return m, m.queuePreview(env)
 	}
@@ -169,8 +168,8 @@ func (m *Model) RenderFamilyPlanModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
 	ov := sim.FamilyPlanOverviewDTO{}
-	if m.Engine != nil {
-		ov = m.Engine.QueryFamilyPlanOverview(m.Lang)
+	if m.client() != nil {
+		ov = m.client().QueryFamilyPlanOverview(m.Lang)
 	}
 
 	compact := height <= 25 || width < 96
@@ -258,9 +257,9 @@ func (m *Model) RenderFamilyPlanModal(width, height int) string {
 	}
 
 	prenatalBadge := ov.PrenatalCostText
-	if prepOpt.id == modern.PrenatalPrepStandard && ov.PrenatalStdCostText != "" {
+	if prepOpt.id == sim.PrenatalPrepStandard && ov.PrenatalStdCostText != "" {
 		prenatalBadge = ov.PrenatalStdCostText
-	} else if prepOpt.id == modern.PrenatalPrepComprehensive && ov.PrenatalCompCostText != "" {
+	} else if prepOpt.id == sim.PrenatalPrepComprehensive && ov.PrenatalCompCostText != "" {
 		prenatalBadge = ov.PrenatalCompCostText
 	}
 

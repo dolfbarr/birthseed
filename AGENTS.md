@@ -18,7 +18,7 @@ Never violate the unidirectional dependency graph:
 8. `internal/storage` — Imports ONLY `internal/kernel`, `modernc.org/sqlite`. **NEVER imports `internal/sim`.**
 9. `internal/sim/wire` — Imports ONLY `internal/kernel`. Transport-safe DTOs (`MoneyDTO` strings, sequenced `TickDelta`).
 10. `internal/sim` — Orchestrator. Wires `kernel`, `domain/modern`, `packs`, `systems/*`, `storage`, `statsdb`, `i18n`, `wire`.
-11. `internal/tui` & `cmd/*` — Imports ONLY `internal/config`, `internal/sim` (incl. `TimelineArchive` persistence facade), `internal/sim/wire`, `internal/kernel` read types, `internal/i18n`, Bubble Tea / Lipgloss / `x/ansi` (Wave 2 completes removal of the legacy 24-file `internal/domain/modern` ratchet in `internal/tui`).
+11. `internal/tui` & `cmd/*` — Imports ONLY `internal/config`, `internal/sim` (incl. `SimClient` and `TimelineArchive` persistence facade), `internal/sim/wire`, `internal/kernel` read types, `internal/i18n`, Bubble Tea / Lipgloss / `x/ansi` (strictly zero `internal/domain/*` or `internal/storage` imports in non-test code).
 
 ---
 

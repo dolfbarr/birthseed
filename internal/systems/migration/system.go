@@ -446,7 +446,7 @@ func (s *System) tickAsylumAndVisas(
 			}
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, resCC.TreasuryID, pid, resCC.Currency, stipend, "migration:asylum_stipend", true)
 		}
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.5, 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+1.5, 0, 100)
 
 		if v.AdjudicationTick > 0 && ws.Clock.Tick >= v.AdjudicationTick {
 			odds := 0.20
@@ -533,7 +533,7 @@ func (s *System) tickAsylumAndVisas(
 				enqueueMigrationInterrupt(ws, modern.StoryletImmigrationStatusExpiry, pc.ResidenceCountryID)
 			}
 		} else if av == nil && pc.IrregularOverstayISO3 != "" && strings.EqualFold(pc.IrregularOverstayISO3, resCC.ISO3) {
-			pc.ComplianceRisk = clamp(pc.ComplianceRisk+3.0, 0, 100)
+			pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+3.0, 0, 100)
 			deportHazard := 0.04 + 0.08*(pc.ComplianceRisk/100.0)
 			if kernel.SplitRNG(ws.Seed, "overstay_deport", pid, ws.Clock.Tick).Float64() < deportHazard {
 				if pc.VisaBanUntil == nil {
@@ -765,10 +765,10 @@ func (s *System) tickWorkingHoliday(
 
 	// Modest experiential Education boost (soft-capped at 75) & novelty stress buffer during first 6m.
 	if edu := ent.BaseStats["core:stat:education"]; edu < 75.0 {
-		ent.BaseStats["core:stat:education"] = clamp(edu+0.35, 0, 75.0)
+		ent.BaseStats["core:stat:education"] = kernel.Clamp(edu+0.35, 0, 75.0)
 	}
 	if pc.WHVMonthsAbroad <= 6 {
-		ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]-1.2, 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-1.2, 0, 100)
 	}
 	if pc.WHVMonthsAbroad == 6 && !slices.Contains(pc.EarnedTraits, "cosmopolitan") {
 		pc.EarnedTraits = append(pc.EarnedTraits, "cosmopolitan")
@@ -807,7 +807,7 @@ func (s *System) tickWorkingHoliday(
 		if ent.ID == ws.ActiveActorID && pc.WHVMonthsAbroad >= 9 && pc.WHVMonthsAbroad <= 12 &&
 			car.Performance >= 75 && len(ws.PendingInterrupts) == 0 &&
 			ws.StoryletCooldowns[modern.StoryletWHVSponsorshipOffer] <= ws.Clock.Tick {
-			odds := 0.10 + 0.12*clamp((car.Performance-75.0)/25.0, 0, 1)
+			odds := 0.10 + 0.12*kernel.Clamp((car.Performance-75.0)/25.0, 0, 1)
 			if kernel.SplitRNG(ws.Seed, "whv_sponsor_offer", ent.ID, ws.Clock.Tick).Float64() < odds {
 				ws.StoryletCooldowns[modern.StoryletWHVSponsorshipOffer] = ws.Clock.Tick + 24
 				enqueueWHVSponsorshipInterrupt(ws, car.EmployerID)
@@ -984,7 +984,7 @@ func (s *System) tickCrossBorderLDR(ctx *kernel.TickContext, ent *kernel.Entity,
 			}
 			if spPC, okP, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson); okP &&
 				spPC.ResidenceCountryID != 0 && spPC.ResidenceCountryID != pc.ResidenceCountryID {
-				ent.BaseStats[statStress] = clamp(ent.BaseStats[statStress]+1.2, 0, 100)
+				ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+1.2, 0, 100)
 				return
 			}
 		}
@@ -1055,14 +1055,4 @@ func countryIDForISO(ws *kernel.WorldState, reg *kernel.ComponentRegistry, iso3 
 		}
 	}
 	return 0
-}
-
-func clamp(v, lo, hi float64) float64 {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

@@ -69,8 +69,8 @@ func TestV0144ActionsHubWheelAndSGRSafety(t *testing.T) {
 	for _, frag := range []string{"[<65;45;12M", "[<64;45;12m", ";45;12M", "65;45;12M"} {
 		_, _ = m.Update(testKeyRunes(frag))
 	}
-	if !m.ShowActionsHub || m.HubSearchMode || m.HubQuery != "" {
-		t.Fatalf("expected SGR escape fragments ignored in ActionsHub, show=%v search=%v query=%q", m.ShowActionsHub, m.HubSearchMode, m.HubQuery)
+	if !m.HasModal("actions_hub") || m.HubSearchMode || m.HubQuery != "" {
+		t.Fatalf("expected SGR escape fragments ignored in ActionsHub, show=%v search=%v query=%q", m.HasModal("actions_hub"), m.HubSearchMode, m.HubQuery)
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
@@ -118,7 +118,7 @@ func TestV0144IdentityTargetGenderLaunchGenderAndProfileUX(t *testing.T) {
 		t.Fatalf("expected Sandbox launch overlay to display [Ctrl+G] Gender selector:\n%s", launchPlain)
 	}
 	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if m.ShowLaunchFork || m.Engine.State.ActiveActorID == 0 {
+	if m.HasModal("launch_fork") || m.Engine.State.ActiveActorID == 0 {
 		t.Fatalf("expected Sandbox Enter with LaunchGender to spawn active character")
 	}
 	chSpawn := m.Engine.QueryCharacter("en")
@@ -237,7 +237,7 @@ func TestV0144CravingNoticeAutoInvestJobSearchAndRetire(t *testing.T) {
 		t.Fatalf("expected Enter in JobSearchModal to open CmdApplyJob preview, active=%+v notice=%q", mJob.ActivePreview, mJob.JobModalNotice)
 	}
 	_, _ = mJob.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if mJob.ShowJobSearchModal {
+	if mJob.HasModal("job_search") {
 		_, _ = mJob.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	}
 
@@ -268,7 +268,7 @@ func TestV0144CravingNoticeAutoInvestJobSearchAndRetire(t *testing.T) {
 	retPrev := engJob.Preview("en", retCmd)
 	mJob.ActivePreview = &retPrev
 	mJob.confirmPendingPreview()
-	if mJob.ShowEndScreen {
+	if mJob.HasModal("end_screen") {
 		t.Fatal("expected CmdRetire NOT to force ShowEndScreen=true")
 	}
 	bondRaw, _ := sim.MarshalPayload(sim.BuyBondPayload{CountryID: pcJ.ResidenceCountryID, Principal: 400_000})

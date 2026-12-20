@@ -8,7 +8,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"birthseed/internal/config"
-	"birthseed/internal/domain/modern"
 	"birthseed/internal/i18n"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
@@ -20,7 +19,7 @@ const settingsRowCount = 20
 // OpenSettingsModal opens the persistent Settings modal ([F2]) from either the Launch Screen or active gameplay.
 func (m *Model) OpenSettingsModal() {
 	m.pauseForModal()
-	m.ShowSettings = true
+	m.openModal("settings")
 	m.SettingsCursor = clampInt(m.SettingsCursor, 0, settingsRowCount-1)
 	m.SettingsNotice = ""
 	if m.ConfigWarning != "" {
@@ -30,8 +29,8 @@ func (m *Model) OpenSettingsModal() {
 
 func (m *Model) buildConfigSnapshot() config.Config {
 	cad := "3m"
-	if m.Engine != nil && m.Engine.State != nil {
-		cad = m.Engine.State.Clock.Cadence.String()
+	if st := m.stateSummary(); st.HasState {
+		cad = st.Cadence.String()
 	}
 	return config.Config{
 		SchemaVersion:           config.CurrentSchemaVersion,
@@ -98,19 +97,17 @@ func (m *Model) applyConfigToSession(cfg config.Config) {
 	m.AutopilotMilestones = cfg.AutopilotMilestones
 	m.PronounPolicy = cfg.PronounPolicy
 
-	if m.Engine != nil {
-		m.Engine.SetDisplayCurrency(m.DisplayCurrency)
-		m.Engine.SetMeasurementUnits(m.MeasurementUnits)
-		if m.Engine.State != nil {
-			m.Engine.State.StorytellerPreset = m.StorytellerPreset
-		}
+	if c := m.client(); c != nil {
+		c.SetDisplayCurrency(m.DisplayCurrency)
+		c.SetMeasurementUnits(m.MeasurementUnits)
+		c.SetStorytellerPreset(m.StorytellerPreset)
 		if raw, err := sim.MarshalPayload(sim.SetCadencePayload{Cadence: cfg.DefaultCadence}); err == nil {
-			_, _ = m.Engine.Apply(kernel.CommandEnvelope{Type: sim.CmdSetCadence, Payload: raw})
+			_, _ = c.Apply(kernel.CommandEnvelope{Type: sim.CmdSetCadence, Payload: raw})
 		}
 		m.applyAutopilotToActor(nil, m.AutopilotPreset, m.AutopilotMilestones, false)
 		m.applyPronounPolicyToActor(m.PronounPolicy)
 		if m.PendingCmd != nil {
-			prev := m.Engine.Preview(m.Lang, *m.PendingCmd)
+			prev := c.Preview(m.Lang, *m.PendingCmd)
 			m.ActivePreview = &prev
 		}
 	}
@@ -363,7 +360,7 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 	if cfg.AutopilotDefault {
 		autoStartVal = pickLang(ru, "On", "Вкл.")
 	}
-	presetVal := m.tr("modern.autopilot.preset." + string(modern.NormalizeAutopilotPreset(cfg.AutopilotPreset)))
+	presetVal := m.tr("modern.autopilot.preset." + string(sim.NormalizeAutopilotPreset(cfg.AutopilotPreset)))
 	msModeVal := m.autopilotModeLabel(cfg.AutopilotMilestoneMode) + pickLang(ru, " [Enter: Edit]", " [Enter: Настр.]")
 	pronounVal := pickLang(ru, "Current Identity", "Текущая идент.")
 	if cfg.PronounPolicy == "historical" {
@@ -509,8 +506,8 @@ func (m *Model) RenderSettingsModal(width, height int) string {
 
 	// Live FX spot rate readout for active display currency.
 	fxHint := ""
-	if m.Engine != nil {
-		fxHint = m.Engine.DisplayCurrencySpotHint(m.Lang, cfg.DisplayCurrency)
+	if m.client() != nil {
+		fxHint = m.client().DisplayCurrencySpotHint(m.Lang, cfg.DisplayCurrency)
 	}
 	lines = append(lines,
 		m.Theme.RuleLine(innerW),

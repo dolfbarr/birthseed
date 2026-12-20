@@ -106,24 +106,24 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		cycle := 0.008 * math.Sin((float64(ws.Clock.Tick)+float64(cid)*7)/18.0)
 		realRate := rate - cpi
 		realNeutral := cc.NeutralRate - cc.TargetInflation
-		gdpShock := clamp(ws.RNG.NormFloat64()*0.003, -0.012, 0.012)
+		gdpShock := kernel.Clamp(ws.RNG.NormFloat64()*0.003, -0.012, 0.012)
 		nextGDP := gdp + 0.16*(cc.PotentialGDP+cycle-gdp) - 0.08*(realRate-realNeutral) - sanctionDrag - tariffDrag + shockGDP + gdpShock
-		nextGDP = clamp(nextGDP, -0.12, 0.15)
+		nextGDP = kernel.Clamp(nextGDP, -0.12, 0.15)
 
 		// CPI inflation with demand pressure and ZLB downward rigidity / QE stabilizer.
 		demandGap := nextGDP - cc.PotentialGDP
-		cpiShock := clamp(ws.RNG.NormFloat64()*0.003, -0.012, 0.012)
+		cpiShock := kernel.Clamp(ws.RNG.NormFloat64()*0.003, -0.012, 0.012)
 		zlbFloorPush := 0.0
 		if cpi < 0.005 && rate <= 0.02 {
 			// Fiscal/QE ZLB stabilizer engages before lagging rate inertia locks in deflation traps.
-			zlbFloorPush = 0.003 * clamp((0.008-cpi)/0.02, 0.25, 1.5)
+			zlbFloorPush = 0.003 * kernel.Clamp((0.008-cpi)/0.02, 0.25, 1.5)
 		}
 		nextCPI := cpi + 0.14*(cc.TargetInflation-cpi) + 0.12*demandGap + 0.35*sanctionDrag + 0.60*tariffDrag + shockCPI + zlbFloorPush + cpiShock
-		nextCPI = clamp(nextCPI, -0.04, 0.45)
+		nextCPI = kernel.Clamp(nextCPI, -0.04, 0.45)
 
 		// Okun's law unemployment response.
-		nextUnemp := unemp + 0.10*(cc.NaturalUnemp-unemp) - 0.30*demandGap + shockUnemp + clamp(ws.RNG.NormFloat64()*0.001, -0.004, 0.004)
-		nextUnemp = clamp(nextUnemp, 0.015, 0.35)
+		nextUnemp := unemp + 0.10*(cc.NaturalUnemp-unemp) - 0.30*demandGap + shockUnemp + kernel.Clamp(ws.RNG.NormFloat64()*0.001, -0.004, 0.004)
+		nextUnemp = kernel.Clamp(nextUnemp, 0.015, 0.35)
 
 		// Update CPI Index safely; clamp runaway collapse and normalize ratio if CPI & Redenom grow huge.
 		if cc.CPIIndex <= 0 {
@@ -203,10 +203,10 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		var flowPressure float64
 		if st := ws.Ledger.FXFlows[ccy]; st != nil && st.DecayedNetFlowUSD != 0 {
 			// Normalized against $10B baseline monthly FX depth; bounded per tick.
-			flowPressure = clamp(float64(st.DecayedNetFlowUSD)/1e12, -0.02, 0.02)
+			flowPressure = kernel.Clamp(float64(st.DecayedNetFlowUSD)/1e12, -0.02, 0.02)
 		}
-		fxNoise := clamp(ws.RNG.NormFloat64()*0.006, -0.02, 0.02)
-		logRet := clamp(pppDrift+uipCarry+riskPremium+0.25*blocSanc+flowPressure+fxNoise, -0.06, 0.08)
+		fxNoise := kernel.Clamp(ws.RNG.NormFloat64()*0.006, -0.02, 0.02)
+		logRet := kernel.Clamp(pppDrift+uipCarry+riskPremium+0.25*blocSanc+flowPressure+fxNoise, -0.06, 0.08)
 		nextFX := fx * math.Exp(logRet)
 		if nextFX < 0.01 {
 			nextFX = 0.01
@@ -236,17 +236,4 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		}
 	}
 	return nil
-}
-
-func clamp(v, lo, hi float64) float64 {
-	if math.IsNaN(v) || math.IsInf(v, 0) {
-		return lo
-	}
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

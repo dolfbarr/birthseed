@@ -263,7 +263,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 							if float64(lc.RemainingPrincipal)/float64(prop.CurrentValue) <= 0.8001 {
 								oldPMI := lc.PMISpread
 								lc.PMISpread = 0
-								lc.AnnualRate = clampFloat(lc.AnnualRate-oldPMI, 0.02, 0.48)
+								lc.AnnualRate = kernel.Clamp(lc.AnnualRate-oldPMI, 0.02, 0.48)
 								remMo := lc.RemainingMonths
 								if remMo < 1 {
 									remMo = 1
@@ -687,7 +687,7 @@ func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loan
 			switch c.Kind {
 			case "rent":
 				if payer != nil {
-					payer.BaseStats[statCreditScore] = clampFloat(payer.BaseStats[statCreditScore]-35, 300, 850)
+					payer.BaseStats[statCreditScore] = kernel.Clamp(payer.BaseStats[statCreditScore]-35, 300, 850)
 					if pc, ok, err := kernel.GetComponent[modern.PersonComponent](payer, ctx.Components, modern.CompPerson); err == nil && ok {
 						pc.LeaseDepositHeld = 0
 						pc.PrimaryLeaseContractID = 0
@@ -697,7 +697,7 @@ func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loan
 				}
 			case "auto_loan":
 				if payer != nil {
-					payer.BaseStats[statCreditScore] = clampFloat(payer.BaseStats[statCreditScore]-65, 300, 850)
+					payer.BaseStats[statCreditScore] = kernel.Clamp(payer.BaseStats[statCreditScore]-65, 300, 850)
 				}
 				if c.CollateralEntityID != 0 {
 					for _, own := range ws.Graph.FindBetween(c.Payer, c.CollateralEntityID, kernel.RelOwns) {
@@ -720,7 +720,7 @@ func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loan
 				deactivateLoanEntity(ws, loanByContract[c.ID])
 			default: // "mortgage" and other secured property defaults
 				if payer != nil {
-					payer.BaseStats[statCreditScore] = clampFloat(payer.BaseStats[statCreditScore]-80, 300, 850)
+					payer.BaseStats[statCreditScore] = kernel.Clamp(payer.BaseStats[statCreditScore]-80, 300, 850)
 					if pc, ok, err := kernel.GetComponent[modern.PersonComponent](payer, ctx.Components, modern.CompPerson); err == nil && ok {
 						pc.MortgageLockUntilTick = ws.Clock.Tick + 36
 						if c.CollateralEntityID != 0 {
@@ -795,7 +795,7 @@ func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loan
 		}
 		if c.Kind == "credit_line" || c.Kind == "sbloc" {
 			if payer := ws.Entities.Get(c.Payer); payer != nil {
-				payer.BaseStats[statCreditScore] = clampFloat(payer.BaseStats[statCreditScore]-25, 300, 850)
+				payer.BaseStats[statCreditScore] = kernel.Clamp(payer.BaseStats[statCreditScore]-25, 300, 850)
 			}
 		}
 	}
@@ -827,7 +827,7 @@ func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loan
 				pc.CrisisAdaptation = modern.BumpCrisisAdaptation(pc.CrisisAdaptation, adaptDelta)
 				_ = kernel.SetComponent(payer, ctx.Components, modern.CompPerson, pc)
 			}
-			payer.BaseStats[statStress] = clampFloat(payer.BaseStats[statStress]+rawShock, 0, 100)
+			payer.BaseStats[statStress] = kernel.Clamp(payer.BaseStats[statStress]+rawShock, 0, 100)
 		} else if isDebt {
 			rawShock := 8.0
 			if c.MissedStreak >= 2 {
@@ -836,7 +836,7 @@ func (s *System) handleDefault(ctx *kernel.TickContext, c *kernel.Contract, loan
 			if hasPC {
 				rawShock = modern.StressEventShock(rawShock, pc.Innate, pc.CongenitalTraits, pc.CrisisAdaptation)
 			}
-			payer.BaseStats[statStress] = clampFloat(payer.BaseStats[statStress]+rawShock, 0, 100)
+			payer.BaseStats[statStress] = kernel.Clamp(payer.BaseStats[statStress]+rawShock, 0, 100)
 		}
 	}
 	if c.Payer == ws.ActiveActorID {
@@ -879,7 +879,7 @@ func (s *System) processVariableLoanResets(ctx *kernel.TickContext) error {
 		policyRate := s.borrowerPolicyRate(ctx, borrowerID, lc.Currency)
 		switch lc.LoanKind {
 		case modern.LoanKindCreditLine:
-			lc.AnnualRate = clampFloat(policyRate+lc.BaseSpread+mr.CreditSpreadAdd, 0.06, 0.58)
+			lc.AnnualRate = kernel.Clamp(policyRate+lc.BaseSpread+mr.CreditSpreadAdd, 0.06, 0.58)
 			lc.NextResetTick = ws.Clock.Tick + kernel.Tick(lc.ResetCadenceTicks)
 			if c := ws.Contracts.Get(lc.ContractID); c != nil && c.Active && lc.RemainingPrincipal > 0 {
 				c.Amount = modern.ComputeCreditLineMinPayment(lc.RemainingPrincipal, lc.AnnualRate, s.payerScaledWage(ctx, borrowerID))
@@ -891,13 +891,13 @@ func (s *System) processVariableLoanResets(ctx *kernel.TickContext) error {
 				c.Amount = modern.ComputeSBLOCMonthlyPayment(lc.RemainingPrincipal, lc.AnnualRate)
 			}
 		default:
-			target := clampFloat(policyRate+lc.BaseSpread+lc.PMISpread+mr.CreditSpreadAdd, 0.02, 0.48)
-			delta := clampFloat(target-lc.AnnualRate, -0.02, 0.02)
+			target := kernel.Clamp(policyRate+lc.BaseSpread+lc.PMISpread+mr.CreditSpreadAdd, 0.02, 0.48)
+			delta := kernel.Clamp(target-lc.AnnualRate, -0.02, 0.02)
 			nextRate := lc.AnnualRate + delta
 			if lc.InitialRate > 0 && nextRate > lc.InitialRate+0.06 {
 				nextRate = lc.InitialRate + 0.06
 			}
-			lc.AnnualRate = clampFloat(nextRate, 0.02, 0.48)
+			lc.AnnualRate = kernel.Clamp(nextRate, 0.02, 0.48)
 			lc.NextResetTick = ws.Clock.Tick + kernel.Tick(lc.ResetCadenceTicks)
 			if c := ws.Contracts.Get(lc.ContractID); c != nil && c.Active && lc.RemainingPrincipal > 0 {
 				remMo := lc.RemainingMonths
@@ -970,7 +970,7 @@ func (*System) processQuarterlyCreditScore(ctx *kernel.TickContext, onTimeByPaye
 				cs -= 2.0
 			}
 		}
-		ent.BaseStats[statCreditScore] = clampFloat(cs, 300, 850)
+		ent.BaseStats[statCreditScore] = kernel.Clamp(cs, 300, 850)
 	}
 }
 
@@ -1086,17 +1086,4 @@ func maxAmount(a, b kernel.Amount) kernel.Amount {
 		return a
 	}
 	return b
-}
-
-func clampFloat(v, lo, hi float64) float64 {
-	if math.IsNaN(v) || math.IsInf(v, 0) {
-		return lo
-	}
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

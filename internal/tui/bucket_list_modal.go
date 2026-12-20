@@ -17,29 +17,29 @@ func (m *Model) OpenBucketListModal(returnToEnd bool) {
 	if !returnToEnd {
 		m.pauseForModal()
 	}
-	m.ShowBucketListModal = true
+	m.openModal("bucket_list")
 	m.BucketListReturnToEnd = returnToEnd
 	m.BucketListCursor = 0
 	m.setPaneOffset("bucket_list_body", 0)
 }
 
 func (m *Model) handleBucketListModalKey(key string) (tea.Model, tea.Cmd) {
-	bl := m.Engine.QueryBucketList(m.Lang)
+	bl := m.client().QueryBucketList(m.Lang)
 	maxIdx := maxInt(len(bl.Goals)-1, 0)
 	m.BucketListCursor = clampInt(m.BucketListCursor, 0, maxIdx)
 
 	switch key {
 	case "esc", "g":
-		m.ShowBucketListModal = false
+		m.popModal("bucket_list")
 		retEnd := m.BucketListReturnToEnd
 		m.BucketListReturnToEnd = false
 		if retEnd {
-			m.ShowEndScreen = true
+			m.openModal("end_screen")
 			return m, nil
 		}
 		return m, m.maybeResumeAutoPlay()
 	case "tab":
-		if !m.BucketListReturnToEnd && !m.ShowEndScreen {
+		if !m.BucketListReturnToEnd && !m.HasModal("end_screen") {
 			m.MinimizeActiveModal()
 		}
 		return m, nil
@@ -63,11 +63,11 @@ func (m *Model) handleBucketListModalKey(key string) (tea.Model, tea.Cmd) {
 		m.BucketListCursor = clampInt(m.BucketListCursor+4, 0, maxIdx)
 		return m, nil
 	case "enter":
-		if !m.ShowEndScreen && !m.BucketListReturnToEnd &&
+		if !m.HasModal("end_screen") && !m.BucketListReturnToEnd &&
 			m.BucketListCursor >= 0 && m.BucketListCursor < len(bl.Goals) {
 			goal := bl.Goals[m.BucketListCursor]
 			raw, _ := sim.MarshalPayload(sim.ToggleBucketGoalPayload{GoalID: goal.GoalID})
-			m.ShowBucketListModal = false
+			m.popModal("bucket_list")
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdToggleBucketGoal, Payload: raw})
 		}
 		return m, nil
@@ -79,7 +79,7 @@ func (m *Model) handleBucketListModalKey(key string) (tea.Model, tea.Cmd) {
 func (m *Model) RenderBucketListModal(width, height int) string {
 	m.clearHits()
 	ru := m.Lang == "ru"
-	bl := m.Engine.QueryBucketList(m.Lang)
+	bl := m.client().QueryBucketList(m.Lang)
 
 	compact := height <= 25 || width < 96
 	boxW := minInt(width-4, 96)
@@ -94,7 +94,7 @@ func (m *Model) RenderBucketListModal(width, height int) string {
 	var hits []hitSpec
 
 	title := m.tr("ui.bucket.title")
-	canMinimize := !m.BucketListReturnToEnd && !m.ShowEndScreen
+	canMinimize := !m.BucketListReturnToEnd && !m.HasModal("end_screen")
 	var lines []string
 	if canMinimize {
 		minBtn := m.tr("ui.dock.minimize_btn")
@@ -181,7 +181,7 @@ func (m *Model) RenderBucketListModal(width, height int) string {
 					LineIdx: ly, X1: 0, X2: maxInt(w-1, 0),
 					Target: func(mod *Model) tea.Cmd {
 						mod.BucketListCursor = idxCopy
-						if !mod.ShowEndScreen && !mod.BucketListReturnToEnd {
+						if !mod.HasModal("end_screen") && !mod.BucketListReturnToEnd {
 							_, cmd := mod.handleBucketListModalKey("enter")
 							return cmd
 						}
@@ -229,7 +229,7 @@ func (m *Model) RenderBucketListModal(width, height int) string {
 
 	closeBtn := pickLang(ru, "[Esc: Close]", "[Esc: Закрыть]")
 	footRelY := len(lines)
-	if !m.ShowEndScreen && !m.BucketListReturnToEnd {
+	if !m.HasModal("end_screen") && !m.BucketListReturnToEnd {
 		toggleBtn := pickLang(ru, "[Enter: Toggle Goal]", "[Enter: Выбрать/Снять]")
 		rightBtns := toggleBtn + " " + closeBtn
 		footLeft := m.tr("ui.bucket.hint")
