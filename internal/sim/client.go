@@ -61,12 +61,15 @@ type SimClient interface {
 	QuerySocial(lang string) SocialView
 	QueryWorld(lang string) WorldView
 	QueryLifeBook(lang string) wire.LifeBookDTO
+	QueryLifeBookWithOptions(lang, voice, scope string) wire.LifeBookDTO
 	QueryActionsHub(lang string, ctx ActionHubContext) ActionsHubView
 	QueryChroniclePage(lang, category string, offset, limit int) ChroniclePageView
 	QueryIdentityOverview(lang string) IdentityOverviewDTO
 	QueryVitalStatus(lang string) VitalStatusBreakdownView
 	InspectActorStat(lang string, statID kernel.StatID) StatInspectionDTO
 	QueryFamilyTree(lang string) FamilyTreeView
+	QueryParentingOverview(lang string) ParentingOverviewView
+	QueryElderCareOverview(lang string) ElderCareOverviewView
 	QueryFamilyPlanOverview(lang string) FamilyPlanOverviewDTO
 	QueryEstateOverview(lang string) EstateOverviewDTO
 	QueryHousingSummary(lang string) HousingSummaryView
@@ -119,6 +122,7 @@ type SimClient interface {
 	HasAccompanyingEligibleFamily() bool
 	NetWorthUSD(actorID kernel.EntityID) kernel.Amount
 	ExportBiography(lang, format string) ([]byte, string, error)
+	ExportBiographyWithOptions(lang, format, voice, scope string) ([]byte, string, error)
 	ExportDossierMarkdown(lang string) (string, error)
 	BuildLifeReviewView(lang string) (LifeReviewView, error)
 	CanExportLifeReview() bool

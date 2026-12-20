@@ -84,6 +84,10 @@ func minimizedModalID(kind MinimizedModalKind) string {
 		return "lifestyle"
 	case MinimizedStatusInspector:
 		return "status_inspector"
+	case MinimizedParenting:
+		return "parenting"
+	case MinimizedElderCare:
+		return "elder_care"
 	default:
 		return ""
 	}
@@ -423,6 +427,22 @@ func (m *Model) MinimizeActiveModal() {
 			StatusModalTab:    m.StatusModalTab,
 			StatusModalCursor: m.StatusModalCursor,
 		})
+	case "parenting":
+		minID = "parenting"
+		m.pushMinimized(MinimizedModal{
+			Kind:    MinimizedParenting,
+			RefID:   "parenting_modal",
+			TitleEN: "Active Parenting Hub",
+			TitleRU: "Воспитание детей",
+		})
+	case "elder_care":
+		minID = "elder_care"
+		m.pushMinimized(MinimizedModal{
+			Kind:    MinimizedElderCare,
+			RefID:   "elder_care_modal",
+			TitleEN: "Elder Care Hub",
+			TitleRU: "Уход за старшими",
+		})
 	case "education":
 		minID = "education"
 		m.pushMinimized(MinimizedModal{
@@ -713,5 +733,9 @@ func (m *Model) ReopenMinimizedModal(idx int) {
 		m.StatusModalTab = mm.StatusModalTab
 		m.StatusModalCursor = mm.StatusModalCursor
 		m.openModal("status_inspector")
+	case MinimizedParenting:
+		m.openModal("parenting")
+	case MinimizedElderCare:
+		m.openModal("elder_care")
 	}
 }

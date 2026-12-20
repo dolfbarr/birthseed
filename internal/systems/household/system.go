@@ -354,6 +354,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		// 2. Childhood schooling, teen work attenuation, active university degrees, UniTier bonuses & stipends.
 		if pc.AgeYears >= 6 && pc.AgeYears < 18 {
 			baseEdu := 0.18 + modern.ChildSchoolPlanEduBonus(pc.ChildSchoolPlan)*0.65
+			if pc.ChildDev != nil {
+				baseEdu += modern.ChildFocusEduBonus(pc.ChildDev.Focus) + 0.08*float64(len(pc.ChildDev.Extracurriculars))
+				if len(pc.ChildDev.Extracurriculars) > 0 && ws.Clock.Tick > 0 && ws.Clock.Tick%6 == 0 {
+					probeRNG := kernel.SplitRNG(ws.Seed, "parenting.aptitude_probe", ent.ID, ws.Clock.Tick)
+					for _, exID := range pc.ChildDev.Extracurriculars {
+						axes := modern.ChildExtraAxes(exID)
+						ax := axes[probeRNG.IntN(2)]
+						pc.AptitudeDiscovery, _, _ = modern.AdvanceAptitudeDiscovery(pc.AptitudeDiscovery, ax)
+					}
+				}
+			}
 			switch pc.SchoolStatus {
 			case modern.SchoolStatusNotEnrolled:
 				baseEdu = 0.03
@@ -1036,7 +1047,12 @@ func (s *System) computeStressContext(
 				used += 40
 			}
 		}
-		used += modern.ParentCareBandwidth(pc.ParentCareMode)
+		used += s.v130ParentCareAndExtrasBW(ws, ctx.Components, pid, *pc)
+		if hcPtr != nil && hcPtr.ElderAutonomy != nil {
+			if penPct := modern.ElderBandwidthPenaltyPct(hcPtr.ElderAutonomy); penPct > 0 {
+				used += int(math.Round(float64(pc.BandwidthCap) * penPct))
+			}
+		}
 		if hasHobAct {
 			used += modern.ActiveHobbiesBandwidth(hobAct)
 		}
@@ -1341,7 +1357,7 @@ func (s *System) computeStressContext(
 		mainSum += hMain
 		stressIn.HealthAmbientStressOffset += compPress
 	}
-	stressIn.HealthAmbientStressOffset += modern.ParentCareStressDelta(pc.ParentCareMode)
+	stressIn.HealthAmbientStressOffset += s.v130ElderCareStressDelta(ws, ctx.Components, ent.ID, *pc)
 	if pc.TherapyBufferUntilTick > ws.Clock.Tick {
 		therapyAtten = 0.12
 		mainSum += 0.30
@@ -1667,31 +1683,7 @@ func (s *System) payMonthlyUpkeep(
 	s.applyActorV122ExpandedUpkeep(ctx, ent, *pc, city, cc, depth)
 	s.payHighCircleUpkeep(ctx, ent, *pc, city, cc, depth)
 	s.payCongregationUpkeep(ctx, ent, *pc, city, cc, depth)
-	if pc.ParentCareMode != "" && pc.ParentCareMode != modern.ParentCareNone {
-		hasLivingParent := false
-		for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelParent) {
-			if pEnt := ws.Entities.Get(edge.OtherEnd(ent.ID)); pEnt != nil && pEnt.Alive {
-				hasLivingParent = true
-				break
-			}
-		}
-		if !hasLivingParent {
-			pc.ParentCareMode = modern.ParentCareNone
-		} else {
-			scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-			careCost := modern.ParentCareMonthlyCostLocal(pc.ParentCareMode, scaledWage)
-			if careCost > 0 {
-				if payErr := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, careCost, depth, "life:parent_care"); payErr != nil {
-					pc.ParentCareMode = modern.ParentCareHandsOn
-					if ent.ID == ws.ActiveActorID {
-						ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.parent_care_changed", map[string]kernel.ParamValue{
-							"Mode": kernel.RefParam(kernel.NewTextRef("modern.parent_care."+pc.ParentCareMode, nil)),
-						}), nil)
-					}
-				}
-			}
-		}
-	}
+	s.applyV130ElderCareUpkeep(ctx, ent, pc, city, cc, depth)
 
 	if !hasOwnedItems {
 		return
@@ -2206,6 +2198,11 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 					ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.talent_discovered", map[string]kernel.ParamValue{
 						"Trait": kernel.RefParam(kernel.NewTextRef("modern.congenital."+tr, nil)),
 					}), nil)
+				} else if ws.ActiveActorID != 0 && len(ws.Graph.FindBetween(ws.ActiveActorID, ent.ID, kernel.RelChild)) > 0 {
+					ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.child_trait_revealed", map[string]kernel.ParamValue{
+						"Child": kernel.EntityParam(ent.ID),
+						"Trait": kernel.RefParam(kernel.NewTextRef("modern.congenital."+tr, nil)),
+					}), nil)
 				}
 				if !all {
 					return
@@ -2280,7 +2277,15 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 			pc.SecondaryEnrolled = true
 			pc.SchoolStatus = modern.SchoolStatusEnrolled
 			if pc.SecondaryTrack == "" {
-				pc.SecondaryTrack = defaultSecondaryTrack(pc.Innate, pc.CongenitalTraits)
+				if isActiveChild() {
+					pc.SecondaryTrack = modern.PickChildSecondaryTrack(*pc, ws.Seed, ent.ID, ws.Clock.Tick)
+					dev := modern.EnsureChildDev(pc)
+					if !dev.SecondaryTrackChosen && len(ws.PendingInterrupts) == 0 {
+						enqueueChildSecondaryTrackInterrupt(ctx, ent.ID)
+					}
+				} else {
+					pc.SecondaryTrack = defaultSecondaryTrack(pc.Innate, pc.CongenitalTraits)
+				}
 			}
 			if ent.ID == ws.ActiveActorID {
 				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.started_secondary", map[string]kernel.ParamValue{
@@ -2306,6 +2311,13 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 			recordSchoolExam(ctx, ent, pc, "mid_school", 26.0)
 		}
 	}
+	if isActiveChild() && age >= 16 && age <= 17 {
+		dev := modern.EnsureChildDev(pc)
+		if !dev.CrossroadsPrompted && len(ws.PendingInterrupts) == 0 && (age == 17 || int(ws.Clock.Tick-pc.BirthTick)%12 >= 6) {
+			dev.CrossroadsPrompted = true
+			enqueueChildTeenCrossroadsInterrupt(ctx, ent.ID)
+		}
+	}
 	if prevAge < 18 && age >= 18 {
 		if pc.SecondaryEnrolled || pc.SchoolStatus == modern.SchoolStatusNightSchool {
 			pc.SecondaryCompleted = true
@@ -2323,27 +2335,7 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 		}
 		// Leave JobBoardDefIDs empty at Age 18 so players actively use [H: Job Hunt] to discover open roles.
 		if isActiveChild() && pc.SecondaryCompleted && hasGeo {
-			if bsSpec, okSpec := modern.DegreeSpecFor(modern.DegreeBachelors); okSpec {
-				base, ed, ad, td, ld := modern.DegreeAdmissionOdds(bsSpec, ent.BaseStats["core:stat:education"], pc.Innate, pc.CongenitalTraits, cc.TertiaryEnrollRate, pc.Degrees)
-				planBoost := 0.0
-				switch pc.ChildSchoolPlan {
-				case modern.ChildSchoolPrivate:
-					planBoost = 0.14
-				case modern.ChildSchoolTutored:
-					planBoost = 0.07
-				}
-				if parentHasFaculty(ws, ctx.Components, ent.ID, "education_pedagogy") {
-					planBoost += 0.10
-				}
-				admitProb := kernel.Clamp(base+ed+ad+td+ld+planBoost, 0.08, 0.95)
-				if kernel.SplitRNG(ws.Seed, "child_uni_admit", ent.ID, ws.Clock.Tick).Float64() < admitProb {
-					pc.EnrolledDegree = modern.DegreeBachelors
-					pc.DegreeMonthsLeft = bsSpec.DurationMonths
-					ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.child_uni_admitted", map[string]kernel.ParamValue{
-						"Child": kernel.EntityParam(ent.ID),
-					}), nil)
-				}
-			}
+			processActiveChildAge18Transition(ctx, ent, pc, city, cc)
 		}
 		if pc.HousingMode == "" {
 			hasLocalParent := false

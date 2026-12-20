@@ -143,6 +143,15 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	case modern.StoryletCivilLawsuit:
 		e.resolveCivilLawsuitChoice(ctx, intr, choiceID)
 		return
+	case modern.StoryletChildSecondaryTrack:
+		e.resolveChildSecondaryTrack(ctx, choiceID)
+		return
+	case modern.StoryletChildTeenCrossroads:
+		e.resolveChildTeenCrossroads(ctx, choiceID)
+		return
+	case modern.StoryletElderReciprocalCare:
+		e.resolveElderReciprocalCare(ctx, choiceID)
+		return
 	case modern.StoryletUniCrossroadsYouth, modern.StoryletUniCrossroadsAdult:
 		e.resolveUniCrossroadsChoice(ctx, intr.StoryletID, choiceID)
 		return

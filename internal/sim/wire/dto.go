@@ -127,18 +127,21 @@ type LifeBookParagraphDTO struct {
 
 // LifeBookChapterDTO represents one titled chronological chapter of a character's Life Book.
 type LifeBookChapterDTO struct {
-	Number     int                    `json:"number"`
-	Title      string                 `json:"title"`
-	Archetype  string                 `json:"archetype"`
-	StartTick  kernel.Tick            `json:"start_tick"`
-	EndTick    kernel.Tick            `json:"end_tick"`
-	StartYear  int                    `json:"start_year"`
-	EndYear    int                    `json:"end_year"`
-	StartAge   int                    `json:"start_age"`
-	EndAge     int                    `json:"end_age"`
-	City       string                 `json:"city,omitempty"`
-	Paragraphs []LifeBookParagraphDTO `json:"paragraphs,omitempty"`
-	Highlights []LifeBookStatDeltaDTO `json:"highlights,omitempty"`
+	Number       int                    `json:"number"`
+	Title        string                 `json:"title"`
+	Archetype    string                 `json:"archetype"`
+	StartTick    kernel.Tick            `json:"start_tick"`
+	EndTick      kernel.Tick            `json:"end_tick"`
+	StartYear    int                    `json:"start_year"`
+	EndYear      int                    `json:"end_year"`
+	StartAge     int                    `json:"start_age"`
+	EndAge       int                    `json:"end_age"`
+	City         string                 `json:"city,omitempty"`
+	Generation   int                    `json:"generation,omitempty"`
+	ActorName    string                 `json:"actor_name,omitempty"`
+	IsPreHistory bool                   `json:"is_pre_history,omitempty"`
+	Paragraphs   []LifeBookParagraphDTO `json:"paragraphs,omitempty"`
+	Highlights   []LifeBookStatDeltaDTO `json:"highlights,omitempty"`
 }
 
 // LifeBookDTO is the transport-safe structured memoir payload served by sim to TUI/Web/Godot clients.
@@ -148,6 +151,8 @@ type LifeBookDTO struct {
 	AuthorName  string               `json:"author_name"`
 	Lang        string               `json:"lang"`
 	Voice       string               `json:"voice"`
+	Scope       string               `json:"scope,omitempty"`
+	Generations int                  `json:"generations,omitempty"`
 	StartYear   int                  `json:"start_year"`
 	EndYear     int                  `json:"end_year"`
 	FinalAge    int                  `json:"final_age"`

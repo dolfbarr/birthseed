@@ -282,8 +282,8 @@ func TestV0195VoicesGendersPunctuationAndTemplateParity(t *testing.T) {
 		t.Fatalf("expected >= 75 live styled chron.book.* event slugs, got %d", len(liveSlugs))
 	}
 
-	// v0.21.4 Book Chronicle parity: verify all v0.20-v0.21 agg groups, milestone slugs, and 1p/2p/3p pronoun rendering.
-	for _, grp := range []string{"study", "career", "finance", "social", "lifestyle", "migration", "legacy", "health"} {
+	// v0.21.4 + v1.3.0 Book Chronicle parity: verify all 12 agg groups, milestone slugs, and 1p/2p/3p pronoun rendering.
+	for _, grp := range []string{"study", "career", "finance", "social", "lifestyle", "migration", "legacy", "health", "crisis", "legal", "parenting", "elder"} {
 		k := "chron.book.agg." + grp + ".v0"
 		for _, lang := range []string{"en", "ru"} {
 			if out := cat.RenderCtx(lang, k, i18n.RenderContext{ActorGender: i18n.GenderMasc, Params: synthAll[lang], PluralN: int64Ptr(3)}); out == "" || out == k || i18n.HasUnresolvedMarkers(out) {
@@ -477,6 +477,10 @@ func synthAllBookParams(cat *i18n.Catalog) map[string]map[string]i18n.Param {
 			"Heirlooms":  {Text: "2", IntVal: 2, HasInt: true},
 			"Relation":   {Text: "Внук / Внучка"},
 			"Cause":      {Text: "Сердечно-сосудистое заболевание"},
+			"Choice":     {Text: "Подготовка к вузу"},
+			"Extra":      {Text: "Кружок робототехники"},
+			"Trait":      {Text: "Одарённость"},
+			"From":       {Text: "Андрей Волков", Class: i18n.ClassPersonFull, Gender: i18n.GenderMasc, Animate: true},
 		}
 		if lang == "en" {
 			m["Focus"] = i18n.Param{Text: "Education"}
@@ -487,6 +491,10 @@ func synthAllBookParams(cat *i18n.Catalog) map[string]map[string]i18n.Param {
 			m["Item"] = i18n.Param{Text: "Heritage Watch"}
 			m["Relation"] = i18n.Param{Text: "Grandchild"}
 			m["Cause"] = i18n.Param{Text: "Cardiovascular disease"}
+			m["Choice"] = i18n.Param{Text: "University Preparation"}
+			m["Extra"] = i18n.Param{Text: "Robotics & Coding Club"}
+			m["Trait"] = i18n.Param{Text: "Prodigy"}
+			m["From"] = i18n.Param{Text: "Andrew Vance", Class: i18n.ClassPersonFull, Gender: i18n.GenderMasc, Animate: true}
 		}
 		res[lang] = m
 	}

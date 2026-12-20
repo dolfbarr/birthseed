@@ -77,6 +77,7 @@ type Config struct {
 	AutopilotMilestoneMode  string              `yaml:"autopilot_milestone_mode"`             // "all" | "standard" | "minimal" | "off" | "custom"
 	AutopilotMilestones     AutopilotMilestones `yaml:"autopilot_milestones"`
 	PronounPolicy           string              `yaml:"pronoun_policy,omitempty"` // "current" | "historical"
+	MemoirVoice             string              `yaml:"memoir_voice,omitempty"`   // "third_person" | "first_person" | "second_person"
 	ColorMode               string              `yaml:"color_mode,omitempty"`     // "default" | "colorblind_okabe_ito" | "high_contrast"
 	ColorPolarity           string              `yaml:"color_polarity,omitempty"` // "auto" | "dark" | "light"
 	MouseEnabled            bool                `yaml:"mouse_enabled"`            // true enables terminal mouse capture
@@ -252,6 +253,11 @@ func PronounPolicyOptions() []string {
 	return []string{"current", "historical"}
 }
 
+// MemoirVoiceOptions returns canonical MemoirVoice values in UI cycle order.
+func MemoirVoiceOptions() []string {
+	return []string{"third_person", "first_person", "second_person"}
+}
+
 // ColorModeOptions returns canonical ColorMode values in UI cycle order.
 func ColorModeOptions() []string {
 	return []string{"default", "colorblind_okabe_ito", "high_contrast"}
@@ -327,6 +333,15 @@ func (c Config) Normalized() Config {
 		out.AutoInvestBasis = AutoInvestBasisCashSurplus
 	default:
 		out.AutoInvestBasis = AutoInvestBasisNetIncome
+	}
+
+	switch strings.ToLower(strings.TrimSpace(out.MemoirVoice)) {
+	case "first_person", "first", "1p":
+		out.MemoirVoice = "first_person"
+	case "second_person", "second", "2p":
+		out.MemoirVoice = "second_person"
+	default:
+		out.MemoirVoice = "third_person"
 	}
 
 	out.AutoInvestPct = snapPresetInt(out.AutoInvestPct, AutoInvestPctOptions(), 15)

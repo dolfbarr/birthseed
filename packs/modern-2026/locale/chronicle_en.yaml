@@ -140,6 +140,22 @@ strings:
     forms:
       one: "{{.Actor}} adjusted {{.Count}} clinical wellness routine."
       other: "{{.Actor}} navigated {{.Count}} recurring health and treatment adjustments."
+  chron.book.agg.crisis.v0:
+    forms:
+      one: "{{.Actor}} weathered {{.Count}} sudden disruption along the way."
+      other: "{{.Actor}} weathered {{.Count}} sudden shocks and disruptions."
+  chron.book.agg.legal.v0:
+    forms:
+      one: "{{.Actor}} handled {{.Count}} formal legal proceeding."
+      other: "{{.Actor}} navigated {{.Count}} legal filings and disputes."
+  chron.book.agg.parenting.v0:
+    forms:
+      one: "{{.Actor}} devoted {{.Count}} focused milestone to raising the next generation."
+      other: "{{.Actor}} invested across {{.Count}} hands-on parenting milestones and mentoring sessions."
+  chron.book.agg.elder.v0:
+    forms:
+      one: "{{.Actor}} updated {{.Count}} senior caregiving arrangement."
+      other: "{{.Actor}} guided the household through {{.Count}} elder-care adjustments."
 
   # High-Impact Literary Event Pools (v0..v2)
   chron.book.born.v0:
@@ -606,3 +622,100 @@ strings:
     text: "{{.Actor}} started a structured psychiatric medication course."
   chron.book.psych_med_paused.v0:
     text: "{{.Actor}} discontinued ongoing psychiatric medication."
+  # v1.3.0 Missing Tier-1 Base Templates (18 slugs)
+  chron.book.uni_exam_passed.v0:
+    text: "{{.Actor}} cleared another demanding round of university examinations."
+  chron.book.exam_passed.v0:
+    text: "{{.Actor}} passed a key school examination with steady focus."
+  chron.book.exam_honors.v0:
+    text: "{{.Actor}} earned top honors on a milestone academic exam."
+  chron.book.night_school_enrolled.v0:
+    text: "{{.Actor}} enrolled in evening classes to finish secondary credentials."
+  chron.book.business_levers.v0:
+    text: "{{.Actor}} recalibrated pricing, staffing, and reinvestment levers inside the venture."
+  chron.book.business_trip_completed.v0:
+    text: "{{.Actor}} returned from a demanding business trip with new commercial ties."
+  chron.book.license_passed.v0:
+    text: "{{.Actor}} earned a formal professional license after rigorous examination."
+  chron.book.paper_published.v0:
+    text: "{{.Actor}} published peer-reviewed research that strengthened professional standing."
+  chron.book.patent_granted.v0:
+    text: "{{.Actor}} secured a granted patent recognizing original technical work."
+  chron.book.loan_refinanced.v0:
+    text: "{{.Actor}} refinanced household debt on cleaner monthly terms."
+  chron.book.credit_line_drawn.v0:
+    text: "{{.Actor}} drew liquidity from a credit facility to bridge cash flow."
+  chron.book.welfare_ended.v0:
+    text: "{{.Actor}} stepped off public income support as household finances stabilized."
+  chron.book.ttc_started.v0:
+    text: "{{.Actor}} began actively planning to welcome a child into the family."
+  chron.book.ttc_paused.v0:
+    text: "{{.Actor}} paused family-expansion plans to catch breath."
+  chron.book.prenatal_prep.v0:
+    text: "{{.Actor}} prepared the household for an expected arrival."
+  chron.book.adoption_prep.v0:
+    text: "{{.Actor}} advanced paperwork and home-study steps toward adoption."
+  chron.book.parental_leave_started.v0:
+    text: "{{.Actor}} stepped onto parental leave to focus on newborn care."
+  chron.book.parental_leave_ended.v0:
+    text: "{{.Actor}} returned from parental leave to balance work and family life."
+  # v1.3.0 Active Parenting, Elder Care & Pet Inheritance Templates
+  chron.book.child_focus_changed.v0:
+    text: "{{.Actor}} guided {{.Child}}'s developmental focus toward {{.Focus}}."
+  chron.book.child_extra_enrolled.v0:
+    text: "{{.Actor}} enrolled {{.Child}} in {{.Extra}} to nurture emerging strengths."
+  chron.book.child_extra_dropped.v0:
+    text: "{{.Actor}} stepped {{.Child}} back from {{.Extra}} to keep family balance."
+  chron.book.child_mentored.v0:
+    text: "{{.Actor}} set aside dedicated mentoring hours with {{.Child}} ({{.Kind}})."
+  chron.book.child_trait_revealed.v0:
+    text: "Watching closely, {{.Actor}} recognized an unmistakable natural trait in {{.Child}}: {{.Trait}}."
+  chron.book.child_crossroads_chosen.v0:
+    text: "At the threshold of adulthood, {{.Child}} chose a direction: {{.Choice}}."
+  chron.book.child_crossroads_chosen.v1:
+    text: "Following candid family talks, {{.Child}} committed to {{.Choice}}."
+  chron.book.child_uni_cofunded.v0:
+    text: "{{.Actor}} backed {{.Child}}'s university start with {{.Amount}} in family tuition support."
+  chron.book.parent_care_shortfall.v0:
+    text: "Tight household liquidity forced {{.Actor}} to adjust {{.Parent}}'s care to {{.Mode}}."
+  chron.book.self_elder_care_changed.v0:
+    text: "In later years, {{.Actor}} adapted daily living arrangements to {{.Mode}}."
+  chron.book.elder_autonomy_shift.v0:
+    text: "A routine senior health review marked a quiet shift in daily mobility and care needs."
+  chron.book.elder_reciprocal_care.v0:
+    text: "Returning decades of devotion, {{.Actor}} welcomed {{.Child}}'s support ({{.Mode}})."
+  chron.book.elder_reciprocal_care.v1:
+    text: "The generational circle closed warmly as {{.Actor}} accepted {{.Mode}} arranged by {{.Child}}."
+  chron.book.pet_inherited.v0:
+    text: "{{.Actor}} welcomed {{.Count}} loyal companion animal(s) carried forward from {{.From}}."
+  chron.book.pet_estate_rehomed.v0:
+    text: "{{.Actor}} ensured caring new homes for {{.Count}} companion animal(s) of {{.From}}."
+  # v1.3.0 Conditioned Literary Variants (Strain / Wealth / Trait)
+  chron.book.hired.strain_burnout.v0:
+    text: "Even running on fumes, {{.Actor}} signed on as {{.Role}} and stepped back into the grind."
+  chron.book.hired.wealth_distressed.v0:
+    text: "With reserves stretched thin, {{.Actor}} landed the role of {{.Role}} as a vital lifeline."
+  chron.book.hired.trait_ambitious.v0:
+    text: "Never content to coast, {{.Actor}} leveraged every edge to secure the post of {{.Role}}."
+  chron.book.promoted.strain_burnout.v0:
+    text: "Through punishing hours and mounting fatigue, {{.Actor}} still climbed to {{.Role}}."
+  chron.book.promoted.trait_ambitious.v0:
+    text: "Driven by relentless momentum, {{.Actor}} claimed the next rung as {{.Role}}."
+  chron.book.business_started.wealth_ultra.v0:
+    text: "Deploying deep family capital, {{.Actor}} launched a flagship venture from a position of strength."
+  chron.book.business_started.wealth_distressed.v0:
+    text: "Betting nearly every spare coin on conviction alone, {{.Actor}} bootstrapped a new venture."
+  chron.book.married.wealth_ultra.v0:
+    text: "Surrounded by prestige and enduring ties, {{.Actor}} and {{.Partner}} celebrated their marriage."
+  chron.book.married.strain_burnout.v0:
+    text: "Amid an exhausting stretch of life, marrying {{.Partner}} anchored {{.Actor}} in quiet shelter."
+  chron.book.relocated.trait_ambitious.v0:
+    text: "Chasing a larger arena, {{.Actor}} packed up and moved straight into {{.City}}."
+  chron.book.retired.wealth_ultra.v0:
+    text: "With generational capital secured, {{.Actor}} stepped gracefully into retirement."
+  chron.book.retired.wealth_distressed.v0:
+    text: "Counting every modest monthly inflow carefully, {{.Actor}} closed the working chapter and retired."
+  chron.book.parent_care_changed.strain_burnout.v0:
+    text: "Already carrying heavy fatigue, {{.Actor}} reorganized elderly parent care toward {{.Mode}}."
+  chron.book.elder_reciprocal_care.wealth_ultra.v0:
+    text: "Beyond wealth alone, {{.Actor}} felt the warmth of family as {{.Child}} organized {{.Mode}}."

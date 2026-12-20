@@ -132,6 +132,8 @@ const (
 	MinimizedLiquidation
 	MinimizedLifestyle
 	MinimizedStatusInspector
+	MinimizedParenting
+	MinimizedElderCare
 )
 
 // MinimizedModal stores the exact UI state of a minimized decision dialog so reopening restores step & cursor.
@@ -497,6 +499,16 @@ type Model struct {
 	LifestyleCursor             int
 	StatusModalTab              int
 	StatusModalCursor           int
+	ParentingCursor             int
+	ParentingExtraCursor        int
+	ParentingMentorIdx          int
+	ElderCareTab                int
+	ElderCareParentCursor       int
+	ElderCareModeIdx            int
+	MemoirVoice                 string
+	MemoirScope                 string
+	MemoirExportFormat          string
+	EndPetCustodyIdx            int
 	ChronicleCategory           string
 	ChroniclePageOffset         int
 	SocialSortMode              int

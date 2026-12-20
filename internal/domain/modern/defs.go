@@ -223,6 +223,10 @@ type StoryletDef struct {
 	RequireLivingParents      bool                `yaml:"require_living_parents,omitempty" json:"require_living_parents,omitempty"`
 	MinParentAge              int                 `yaml:"min_parent_age,omitempty" json:"min_parent_age,omitempty"`
 	RequireHasChildren        bool                `yaml:"require_has_children,omitempty" json:"require_has_children,omitempty"`
+	RequireMinorChild         bool                `yaml:"require_minor_child,omitempty" json:"require_minor_child,omitempty"`
+	MinChildAge               int                 `yaml:"min_child_age,omitempty" json:"min_child_age,omitempty"`
+	MaxChildAge               int                 `yaml:"max_child_age,omitempty" json:"max_child_age,omitempty"`
+	MinElderCareNeed          string              `yaml:"min_elder_care_need,omitempty" json:"min_elder_care_need,omitempty"`
 	RequireOwnsRentalProperty bool                `yaml:"require_owns_rental_property,omitempty" json:"require_owns_rental_property,omitempty"`
 	RequireSectorIDs          []string            `yaml:"require_sector_ids,omitempty" json:"require_sector_ids,omitempty"`
 	RequireTrackIDs           []string            `yaml:"require_track_ids,omitempty" json:"require_track_ids,omitempty"`

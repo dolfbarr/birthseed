@@ -47,12 +47,30 @@ footer.epilogue{margin-top:2.5rem;padding-top:1.25rem;border-top:1px solid #d5cf
 	b.WriteString("<main>\n")
 	for _, ch := range book.Chapters {
 		roman := html.EscapeString(toRoman(ch.Number))
+		genBadge := ""
+		if ch.Generation > 0 {
+			label := fmt.Sprintf("Gen %d", ch.Generation)
+			if ru {
+				label = fmt.Sprintf("Пок. %d", ch.Generation)
+			}
+			if ch.ActorName != "" {
+				label += " · " + ch.ActorName
+			}
+			genBadge = fmt.Sprintf(" <span class=\"gen\">[%s]</span>", html.EscapeString(label))
+		}
 		if ru {
-			fmt.Fprintf(&b, "<section id=\"chapter-%d\">\n<h2>Глава %s — %s (%d–%d · %d–%d лет)</h2>\n",
-				ch.Number, roman, html.EscapeString(ch.Title), ch.StartYear, ch.EndYear, ch.StartAge, ch.EndAge)
+			fmt.Fprintf(&b, "<section id=\"chapter-%d\">\n<h2>Глава %s — %s%s (%d–%d · %d–%d лет)</h2>\n",
+				ch.Number, roman, html.EscapeString(ch.Title), genBadge, ch.StartYear, ch.EndYear, ch.StartAge, ch.EndAge)
 		} else {
-			fmt.Fprintf(&b, "<section id=\"chapter-%d\">\n<h2>Chapter %s — %s (%d–%d · Ages %d–%d)</h2>\n",
-				ch.Number, roman, html.EscapeString(ch.Title), ch.StartYear, ch.EndYear, ch.StartAge, ch.EndAge)
+			fmt.Fprintf(&b, "<section id=\"chapter-%d\">\n<h2>Chapter %s — %s%s (%d–%d · Ages %d–%d)</h2>\n",
+				ch.Number, roman, html.EscapeString(ch.Title), genBadge, ch.StartYear, ch.EndYear, ch.StartAge, ch.EndAge)
+		}
+		if len(ch.Highlights) > 0 {
+			b.WriteString("<dl class=\"highlights\">\n")
+			for _, h := range ch.Highlights {
+				fmt.Fprintf(&b, "<dt>%s</dt><dd>%s</dd>\n", html.EscapeString(h.Label), html.EscapeString(h.Value))
+			}
+			b.WriteString("</dl>\n")
 		}
 		for _, p := range ch.Paragraphs {
 			cls := ""

@@ -43,11 +43,12 @@ const (
 
 // WillConfig stores formal testamentary instructions and optional UAE/GCC civil-will opt-out on SocialProfileComponent.
 type WillConfig struct {
-	Preset          string          `json:"preset,omitempty"`
-	PrimaryHeirID   kernel.EntityID `json:"primary_heir_id,omitempty"`
-	GuardianID      kernel.EntityID `json:"guardian_id,omitempty"`
-	CivilWillOptOut bool            `json:"civil_will_opt_out,omitempty"`
-	CharityShareBps int64           `json:"charity_share_bps,omitempty"`
+	Preset           string          `json:"preset,omitempty"`
+	PrimaryHeirID    kernel.EntityID `json:"primary_heir_id,omitempty"`
+	GuardianID       kernel.EntityID `json:"guardian_id,omitempty"`
+	CivilWillOptOut  bool            `json:"civil_will_opt_out,omitempty"`
+	CharityShareBps  int64           `json:"charity_share_bps,omitempty"`
+	PetCustodyPolicy string          `json:"pet_custody_policy,omitempty"`
 }
 
 // NormalizeWillPreset canonicalizes will preset values to one of intestate/equal_family/primary_heir/charity_legacy.

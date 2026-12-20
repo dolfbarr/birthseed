@@ -32,6 +32,7 @@ func (e *Engine) registerSocialCommands() {
 	e.RegisterCommand(CmdHaveChild, &haveChildHandler{eng: e})
 	e.RegisterCommand(CmdSetChildCare, &setChildCareHandler{eng: e})
 	e.RegisterCommand(CmdSetParentCare, &setParentCareHandler{eng: e})
+	e.registerV130ParentingElderCommands()
 	e.RegisterCommand(CmdSwitchActor, &switchActorHandler{eng: e})
 	e.RegisterCommand(CmdPassToHeir, &passToHeirHandler{eng: e})
 	e.RegisterCommand(CmdDesignateHeirloom, &designateHeirloomHandler{eng: e})
@@ -1775,7 +1776,8 @@ func (h *switchActorHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 // --- 6. PassToHeir (4-Step SFC Estate Settlement Pipeline, Wills, Forced Heirship & Minor-Heir Succession) ---
 
 type PassToHeirPayload struct {
-	HeirID kernel.EntityID `json:"heir_id"`
+	HeirID             kernel.EntityID `json:"heir_id"`
+	PetCustodyOverride string          `json:"pet_custody_override,omitempty"`
 }
 
 type passToHeirPlan struct {
@@ -1787,6 +1789,7 @@ type passToHeirPlan struct {
 	ISO3               string
 	EffectiveHeirship  string
 	Will               modern.WillConfig
+	PetCustodyPolicy   string
 	ProbateBps         int64
 	InheritanceTaxRate float64
 	TreasuryID         kernel.EntityID
@@ -1884,6 +1887,14 @@ func (h *passToHeirHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 			})
 		}
 	}
+	petPolicyRaw := strings.TrimSpace(p.PetCustodyOverride)
+	if petPolicyRaw == "" {
+		petPolicyRaw = will.PetCustodyPolicy
+	}
+	petPolicy := modern.NormalizePetCustodyPolicy(petPolicyRaw)
+	if !from.Alive && petPolicy == modern.PetCustodyStayRetiree {
+		petPolicy = modern.PetCustodyTransferHeir
+	}
 	return ActionPlan{
 		CommandType:      CmdPassToHeir,
 		GuaranteedDeltas: deltas,
@@ -1897,6 +1908,7 @@ func (h *passToHeirHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 			ISO3:               iso3,
 			EffectiveHeirship:  effHeirship,
 			Will:               will,
+			PetCustodyPolicy:   petPolicy,
 			ProbateBps:         probateBps,
 			InheritanceTaxRate: taxRate,
 			TreasuryID:         trID,
@@ -2600,6 +2612,58 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 			_ = kernel.SetComponent(fromEnt, ctx.Components, modern.CompPerson, pc)
 		}
 	}
+	// Step 4b (v1.3.0 Pet Custody & Inheritance): transfer, rehome, or keep companion animals on retiree.
+	if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil {
+		if fromHC, okFH, _ := kernel.GetComponent[modern.HealthComponent](fromEnt, ctx.Components, modern.CompHealth); okFH && len(fromHC.Pets) > 0 {
+			policy := modern.NormalizePetCustodyPolicy(p.PetCustodyPolicy)
+			if !p.FromAlive && policy == modern.PetCustodyStayRetiree {
+				policy = modern.PetCustodyTransferHeir
+			}
+			switch policy {
+			case modern.PetCustodyStayRetiree:
+				// Retiree remains alive and keeps their companion animals.
+			case modern.PetCustodyRehome:
+				rehomed := len(fromHC.Pets)
+				fromHC.Pets = nil
+				_ = kernel.SetComponent(fromEnt, ctx.Components, modern.CompHealth, fromHC)
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.pet_estate_rehomed", map[string]kernel.ParamValue{
+					"Count": kernel.IntParam(int64(rehomed)),
+					"From":  kernel.EntityParam(p.FromID),
+				}), nil)
+			default: // PetCustodyTransferHeir
+				heirHC, _, _ := kernel.GetComponent[modern.HealthComponent](heirEnt, ctx.Components, modern.CompHealth)
+				transferred := 0
+				rehomedExcess := 0
+				for _, pet := range fromHC.Pets {
+					if len(heirHC.Pets) < modern.MaxInheritedPets {
+						if !p.FromAlive {
+							pet.Health = clampFloat(pet.Health-8.0, 35, 100)
+						}
+						heirHC.Pets = append(heirHC.Pets, pet)
+						transferred++
+					} else {
+						rehomedExcess++
+					}
+				}
+				fromHC.Pets = nil
+				_ = kernel.SetComponent(fromEnt, ctx.Components, modern.CompHealth, fromHC)
+				_ = kernel.SetComponent(heirEnt, ctx.Components, modern.CompHealth, heirHC)
+				if transferred > 0 {
+					ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.pet_inherited", map[string]kernel.ParamValue{
+						"Count": kernel.IntParam(int64(transferred)),
+						"From":  kernel.EntityParam(p.FromID),
+					}), nil)
+				}
+				if rehomedExcess > 0 {
+					ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.pet_estate_rehomed", map[string]kernel.ParamValue{
+						"Count": kernel.IntParam(int64(rehomedExcess)),
+						"From":  kernel.EntityParam(p.FromID),
+					}), nil)
+				}
+			}
+		}
+	}
+
 	ws.ActiveActorID = p.HeirID
 
 	// Step 5 (Syndicate Legacy): Never transfer CompSyndicate to minors; adult heirs of Capo+ face dismantling vs mantle crossroads.

@@ -79,12 +79,35 @@ func ExportMarkdown(book LifeBook) []byte {
 
 	for _, ch := range book.Chapters {
 		roman := toRoman(ch.Number)
+		genTag := ""
+		if ch.Generation > 0 {
+			if ru {
+				genTag = fmt.Sprintf(" [Пок. %d", ch.Generation)
+				if ch.ActorName != "" {
+					genTag += " · " + ch.ActorName
+				}
+				genTag += "]"
+			} else {
+				genTag = fmt.Sprintf(" [Gen %d", ch.Generation)
+				if ch.ActorName != "" {
+					genTag += " · " + ch.ActorName
+				}
+				genTag += "]"
+			}
+		}
 		if ru {
-			fmt.Fprintf(&b, "## Глава %s — %s (%d–%d · %d–%d лет)\n\n",
-				roman, ch.Title, ch.StartYear, ch.EndYear, ch.StartAge, ch.EndAge)
+			fmt.Fprintf(&b, "## Глава %s — %s%s (%d–%d · %d–%d лет)\n\n",
+				roman, ch.Title, genTag, ch.StartYear, ch.EndYear, ch.StartAge, ch.EndAge)
 		} else {
-			fmt.Fprintf(&b, "## Chapter %s — %s (%d–%d · Ages %d–%d)\n\n",
-				roman, ch.Title, ch.StartYear, ch.EndYear, ch.StartAge, ch.EndAge)
+			fmt.Fprintf(&b, "## Chapter %s — %s%s (%d–%d · Ages %d–%d)\n\n",
+				roman, ch.Title, genTag, ch.StartYear, ch.EndYear, ch.StartAge, ch.EndAge)
+		}
+		if len(ch.Highlights) > 0 {
+			parts := make([]string, 0, len(ch.Highlights))
+			for _, h := range ch.Highlights {
+				parts = append(parts, fmt.Sprintf("**%s:** %s", h.Label, h.Value))
+			}
+			b.WriteString("> " + strings.Join(parts, " · ") + "\n\n")
 		}
 		for _, p := range ch.Paragraphs {
 			b.WriteString(p.Text + "\n\n")

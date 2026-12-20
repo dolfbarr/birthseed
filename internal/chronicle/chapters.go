@@ -162,7 +162,13 @@ func Build(input BuildInput) LifeBook {
 		usedArchCount[arch] = variantShift + 1
 		title := renderChapterTitle(r, input, arch, chapterCity, startTick, variantShift)
 
-		highlights := buildChapterHighlights(lang, startAge, endAge, chapterCity, len(paras))
+		milestoneCount := 0
+		for _, u := range rawUnits {
+			if !u.isAgg {
+				milestoneCount++
+			}
+		}
+		highlights := buildChapterHighlights(input, lang, startTick, endTick, startAge, endAge, chapterCity, len(paras), milestoneCount)
 		chapters = append(chapters, Chapter{
 			Number:     idx + 1,
 			Title:      title,
@@ -606,7 +612,7 @@ func renderEpilogueSentence(r *proseRenderer, input BuildInput, lastCity, lastCo
 	return fmt.Sprintf("By age %d, %s stood at the latest horizon of an unfinished story.", input.Actor.CurrentAge, fullName)
 }
 
-func buildChapterHighlights(lang string, startAge, endAge int, city string, paraCount int) []StatDelta {
+func buildChapterHighlights(input BuildInput, lang string, startTick, endTick kernel.Tick, startAge, endAge int, city string, paraCount, milestoneCount int) []StatDelta {
 	ru := lang == "ru"
 	out := []StatDelta{
 		{
@@ -620,11 +626,96 @@ func buildChapterHighlights(lang string, startAge, endAge int, city string, para
 			Value: city,
 		})
 	}
-	out = append(out, StatDelta{
-		Label: pickText(ru, "Passages", "Фрагменты"),
-		Value: fmt.Sprintf("%d", paraCount),
-	})
+	if len(input.Journal) >= 2 {
+		startSnap, endSnap, peakStress, ok := chapterJournalWindow(input.Journal, startTick, endTick)
+		if ok {
+			if deltaCash := endSnap.CashUSD - startSnap.CashUSD; deltaCash != 0 {
+				sign := "+"
+				absAmt := deltaCash
+				if deltaCash < 0 {
+					sign = "-"
+					absAmt = -deltaCash
+				}
+				valStr := ""
+				if input.FormatAmount != nil {
+					valStr = sign + input.FormatAmount(absAmt)
+				} else {
+					valStr = fmt.Sprintf("%s$%d", sign, absAmt/100)
+				}
+				out = append(out, StatDelta{
+					Label: pickText(ru, "Liquid Δ", "Капитал Δ"),
+					Value: valStr,
+				})
+			}
+			if dHP := endSnap.Health - startSnap.Health; dHP >= 2 || dHP <= -2 {
+				out = append(out, StatDelta{
+					Label: pickText(ru, "Health Δ", "Здоровье Δ"),
+					Value: fmt.Sprintf("%.0f→%.0f (%+.0f)", startSnap.Health, endSnap.Health, dHP),
+				})
+			}
+			if dEdu := endSnap.Education - startSnap.Education; dEdu >= 2 {
+				out = append(out, StatDelta{
+					Label: pickText(ru, "Education Δ", "Образование Δ"),
+					Value: fmt.Sprintf("%.0f→%.0f (+%.0f)", startSnap.Education, endSnap.Education, dEdu),
+				})
+			}
+			if peakStress > 0 {
+				out = append(out, StatDelta{
+					Label: pickText(ru, "Stress", "Стресс"),
+					Value: fmt.Sprintf(pickText(ru, "Peak %.0f · End %.0f", "Пик %.0f · Финал %.0f"), peakStress, endSnap.Stress),
+				})
+			}
+		}
+	}
+	if milestoneCount > 0 {
+		out = append(out, StatDelta{
+			Label: pickText(ru, "Milestones", "Вехи"),
+			Value: fmt.Sprintf("%d", milestoneCount),
+		})
+	} else {
+		out = append(out, StatDelta{
+			Label: pickText(ru, "Passages", "Фрагменты"),
+			Value: fmt.Sprintf("%d", paraCount),
+		})
+	}
 	return out
+}
+
+func chapterJournalWindow(journal []JournalSnapshot, startTick, endTick kernel.Tick) (first, last JournalSnapshot, peakStress float64, ok bool) {
+	if len(journal) == 0 {
+		return JournalSnapshot{}, JournalSnapshot{}, 0, false
+	}
+	startIdx := 0
+	endIdx := len(journal) - 1
+	bestStartDist := int64(1 << 60)
+	bestEndDist := int64(1 << 60)
+	for i, s := range journal {
+		dS := int64(s.Tick) - int64(startTick)
+		if dS < 0 {
+			dS = -dS
+		}
+		if dS < bestStartDist {
+			bestStartDist = dS
+			startIdx = i
+		}
+		dE := int64(s.Tick) - int64(endTick)
+		if dE < 0 {
+			dE = -dE
+		}
+		if dE <= bestEndDist {
+			bestEndDist = dE
+			endIdx = i
+		}
+	}
+	if endIdx < startIdx {
+		endIdx = startIdx
+	}
+	for i := startIdx; i <= endIdx; i++ {
+		if journal[i].Stress > peakStress {
+			peakStress = journal[i].Stress
+		}
+	}
+	return journal[startIdx], journal[endIdx], peakStress, true
 }
 
 func buildBookTitleAndSubtitle(input BuildInput, lang string, startYear, endYear int) (string, string) {

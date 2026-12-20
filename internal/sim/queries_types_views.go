@@ -589,6 +589,7 @@ type LifeSummaryView struct {
 	PeakCashUSD       kernel.Amount
 	Education         float64
 	Reputation        float64
+	LivingPetCount    int
 	InheritanceTax    float64
 	Heirs             []SuccessionHeirRow
 	Milestones        []ChronicleRow

@@ -258,6 +258,19 @@ var beatRules = map[string]beatRule{
 	"modern.chron.mh_condition_remitted":     {tier: Tier2Milestone, slug: "mh_condition_remitted", aggGroup: "health", arch: ArchAutumnWisdom, tone: "good"},
 	"modern.chron.psych_med_started":         {tier: Tier2Milestone, slug: "psych_med_started", arch: ArchAutumnWisdom, tone: "good"},
 	"modern.chron.psych_med_paused":          {tier: Tier1Routine, slug: "psych_med_paused", aggGroup: "health", arch: ArchCrisisTrial, tone: "bad"},
+	"modern.chron.child_focus_changed":       {tier: Tier1Routine, slug: "child_focus_changed", aggGroup: "parenting", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.child_extra_enrolled":      {tier: Tier1Routine, slug: "child_extra_enrolled", aggGroup: "parenting", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.child_extra_dropped":       {tier: Tier1Routine, slug: "child_extra_dropped", aggGroup: "parenting", arch: ArchLoveFamily},
+	"modern.chron.child_mentored":            {tier: Tier1Routine, slug: "child_mentored", aggGroup: "parenting", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.child_trait_revealed":      {tier: Tier2Milestone, slug: "child_trait_revealed", aggGroup: "parenting", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.child_crossroads_chosen":   {tier: Tier2Milestone, slug: "child_crossroads_chosen", aggGroup: "parenting", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.child_uni_cofunded":        {tier: Tier2Milestone, slug: "child_uni_cofunded", aggGroup: "parenting", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.parent_care_shortfall":     {tier: Tier2Milestone, slug: "parent_care_shortfall", aggGroup: "elder", arch: ArchCrisisTrial, tone: "bad"},
+	"modern.chron.self_elder_care_changed":   {tier: Tier2Milestone, slug: "self_elder_care_changed", aggGroup: "elder", arch: ArchAutumnWisdom},
+	"modern.chron.elder_autonomy_shift":      {tier: Tier2Milestone, slug: "elder_autonomy_shift", aggGroup: "elder", arch: ArchAutumnWisdom},
+	"modern.chron.elder_reciprocal_care":     {tier: Tier2Milestone, slug: "elder_reciprocal_care", aggGroup: "elder", arch: ArchAutumnWisdom, tone: "good"},
+	"modern.chron.pet_inherited":             {tier: Tier2Milestone, slug: "pet_inherited", aggGroup: "legacy", arch: ArchLoveFamily, tone: "good"},
+	"modern.chron.pet_estate_rehomed":        {tier: Tier2Milestone, slug: "pet_estate_rehomed", aggGroup: "legacy", arch: ArchAutumnWisdom},
 }
 
 type classifiedBeat struct {

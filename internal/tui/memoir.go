@@ -57,12 +57,37 @@ func (m *Model) resolveBiographySaveDir() string {
 	return filepath.Join(".", "biographies")
 }
 
-// SaveBiographyToDisk atomically writes the active character's Markdown memoir under XDG biographies.
+func (m *Model) memoirVoice() string {
+	switch m.MemoirVoice {
+	case "first_person", "second_person":
+		return m.MemoirVoice
+	default:
+		return "third_person"
+	}
+}
+
+func (m *Model) memoirScope() string {
+	if m.MemoirScope == "dynasty_saga" {
+		return "dynasty_saga"
+	}
+	return "current_life"
+}
+
+func (m *Model) memoirFormat() string {
+	switch m.MemoirExportFormat {
+	case "html", "json":
+		return m.MemoirExportFormat
+	default:
+		return "md"
+	}
+}
+
+// SaveBiographyToDisk atomically writes the active character's memoir in the selected voice, scope, and format under XDG biographies.
 func (m *Model) SaveBiographyToDisk() (string, error) {
 	if m.client() == nil {
 		return "", fmt.Errorf("missing engine")
 	}
-	data, fname, err := m.client().ExportBiography(m.Lang, "md")
+	data, fname, err := m.client().ExportBiographyWithOptions(m.Lang, m.memoirFormat(), m.memoirVoice(), m.memoirScope())
 	if err != nil {
 		m.StatusMsg = m.renderCatalogStr("ui.book.save_failed", map[string]string{"Err": err.Error()})
 		return "", err
@@ -121,7 +146,36 @@ func (m *Model) handleMemoirReaderKey(key string) (tea.Model, tea.Cmd) {
 		return m, m.maybeResumeAutoPlay()
 	case "l":
 		m.ToggleLang()
-	case "s":
+	case "v":
+		switch m.memoirVoice() {
+		case "third_person":
+			m.MemoirVoice = "first_person"
+		case "first_person":
+			m.MemoirVoice = "second_person"
+		default:
+			m.MemoirVoice = "third_person"
+		}
+		m.MemoirScroll = 0
+		m.setPaneOffset("memoir_body", 0)
+	case "g":
+		if m.memoirScope() == "dynasty_saga" {
+			m.MemoirScope = "current_life"
+		} else {
+			m.MemoirScope = "dynasty_saga"
+		}
+		m.BookChapterIdx = 0
+		m.MemoirScroll = 0
+		m.setPaneOffset("memoir_body", 0)
+	case "f":
+		switch m.memoirFormat() {
+		case "md":
+			m.MemoirExportFormat = "html"
+		case "html":
+			m.MemoirExportFormat = "json"
+		default:
+			m.MemoirExportFormat = "md"
+		}
+	case "s", "e":
 		_, _ = m.SaveBiographyToDisk()
 	case "up":
 		m.scrollPane("memoir_body", -1, m.maxOffsetForPane("memoir_body"))
@@ -176,12 +230,30 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 	}
 
 	saveBtn := m.tr("ui.book.btn_save")
+	voiceLbl := pickLang(ru, "3rd", "3-е л.")
+	switch m.memoirVoice() {
+	case "first_person":
+		voiceLbl = pickLang(ru, "1st", "1-е л.")
+	case "second_person":
+		voiceLbl = pickLang(ru, "2nd", "2-е л.")
+	}
+	scopeLbl := pickLang(ru, "This Life", "Эта жизнь")
+	if m.memoirScope() == "dynasty_saga" {
+		scopeLbl = pickLang(ru, "Dynasty Saga", "Сага рода")
+	}
+	ctrlBadge := fmt.Sprintf("[V:%s] [G:%s] [F:%s] ", voiceLbl, scopeLbl, strings.ToUpper(m.memoirFormat()))
 	hdrLeft := m.Theme.Brand.Render("BIRTHSEED") + "  " + m.Theme.PanelTitle.Render(TruncateTail(book.Title, maxInt(innerW-28, 18), m.Theme.ASCII))
 	if book.Title == "" {
 		hdrLeft = m.Theme.Brand.Render("BIRTHSEED") + "  " + m.Theme.PanelTitle.Render(m.tr("ui.book.title"))
 	}
 	hdrLine := joinLeftRightOpt(hdrLeft, m.Theme.Positive.Render(saveBtn), innerW, m.Theme.ASCII)
-	subLine := m.Theme.Muted.Render(TruncateTail(book.Subtitle, innerW, m.Theme.ASCII))
+	subText := book.Subtitle
+	if subText != "" {
+		subText = ctrlBadge + "· " + subText
+	} else {
+		subText = ctrlBadge
+	}
+	subLine := m.Theme.Muted.Render(TruncateTail(subText, innerW, m.Theme.ASCII))
 
 	totalChap := len(book.Chapters)
 	var bodyBlock string
@@ -202,12 +274,27 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 		buildChapterBody := func(w int) []string {
 			var lines []string
 			chapHdr := fmt.Sprintf("%s %d/%d · %s", pickLang(ru, "Chapter", "Глава"), sel.Number, totalChap, sel.Title)
+			if sel.Generation > 0 {
+				tag := fmt.Sprintf("[G%d]", sel.Generation)
+				if sel.IsPreHistory {
+					tag = fmt.Sprintf("[G%d·%s]", sel.Generation, pickLang(ru, "Pre", "До"))
+				}
+				chapHdr = tag + " " + chapHdr
+			}
 			lines = append(lines, ClampLine(m.Theme.PanelTitle.Render(TruncateTail(chapHdr, w, m.Theme.ASCII)), w))
 			metaTxt := fmt.Sprintf("%d–%d · %s %d–%d", sel.StartYear, sel.EndYear, pickLang(ru, "Ages", "Возраст"), sel.StartAge, sel.EndAge)
 			if sel.City != "" {
 				metaTxt += " · " + sel.City
 			}
-			lines = append(lines, ClampLine(m.Theme.Muted.Render(TruncateTail(metaTxt, w, m.Theme.ASCII)), w), "")
+			lines = append(lines, ClampLine(m.Theme.Muted.Render(TruncateTail(metaTxt, w, m.Theme.ASCII)), w))
+			if len(sel.Highlights) > 0 {
+				var hlParts []string
+				for _, h := range sel.Highlights {
+					hlParts = append(hlParts, fmt.Sprintf("%s: %s", h.Label, h.Value))
+				}
+				lines = append(lines, WrapStyledLines(strings.Join(hlParts, " · "), w, m.Theme.Badge)...)
+			}
+			lines = append(lines, "")
 			for _, p := range sel.Paragraphs {
 				style := m.Theme.Value
 				switch {

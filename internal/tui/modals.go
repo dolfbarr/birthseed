@@ -1273,6 +1273,18 @@ func humanCommandTitle(cmdType string, ru bool) string {
 		return pickLang(ru, "Education & Degree", "Образование и диплом")
 	case sim.CmdSetChildSchool:
 		return pickLang(ru, "Child Schooling Plan", "Обучение ребёнка")
+	case sim.CmdSetChildFocus:
+		return pickLang(ru, "Set Child Developmental Focus", "Направление развития ребёнка")
+	case sim.CmdToggleChildExtra:
+		return pickLang(ru, "Child Extracurricular Club", "Кружок / секция ребёнка")
+	case sim.CmdMentorChild:
+		return pickLang(ru, "Mentor Child", "Наставничество ребёнка")
+	case sim.CmdResolveChildMilestone:
+		return pickLang(ru, "Guide Child Milestone", "Выбор пути ребёнка")
+	case sim.CmdSetSelfElderCare:
+		return pickLang(ru, "Self Elder Care Plan", "Личный уход в старости")
+	case sim.CmdRespondReciprocalCare:
+		return pickLang(ru, "Family Elder Care Offer", "Помощь взрослых детей")
 	case sim.CmdRunCampaign:
 		return pickLang(ru, "Targeted Opportunity Campaign", "Целевая кампания поиска")
 	case sim.CmdToggleJobSearch:

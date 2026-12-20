@@ -32,9 +32,10 @@ const (
 	estateBuyoutSettledUSD kernel.Amount = 60_000  // $600 sibling buyout settlement baseline
 )
 
-// SetParentCarePayload selects an aging-parent caregiving arrangement.
+// SetParentCarePayload selects an aging-parent caregiving arrangement (per-parent when ParentID != 0).
 type SetParentCarePayload struct {
-	Mode string `json:"mode"` // none | family_hands_on | assisted_facility | sibling_split
+	Mode     string          `json:"mode"` // none | family_hands_on | sibling_split | in_home_aide | assisted_facility
+	ParentID kernel.EntityID `json:"parent_id,omitempty"`
 }
 
 // AttendHobbyClubPayload attends a local hobby club or volunteer meetup (3m cooldown).
@@ -50,6 +51,7 @@ type TrainPetPayload struct {
 
 type setParentCarePlan struct {
 	ActorID      kernel.EntityID
+	TargetParent kernel.EntityID
 	HHPoolID     kernel.EntityID
 	Currency     kernel.ResourceID
 	PrevMode     string
@@ -87,18 +89,31 @@ func (h *setParentCareHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
 	}
 	hasParent := false
+	var targetParentEnt *kernel.Entity
 	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelParent) {
 		if pEnt := state.Entities.Get(edge.OtherEnd(actor.ID)); pEnt != nil && pEnt.Alive {
 			hasParent = true
-			break
+			if p.ParentID != 0 && pEnt.ID == p.ParentID {
+				targetParentEnt = pEnt
+			}
 		}
 	}
-	if !hasParent {
+	if !hasParent || (p.ParentID != 0 && targetParentEnt == nil) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusPrereq,
 			PrereqTextEN: "Living parent",
 			PrereqTextRU: "Живой родитель",
 			Detail:       "parent_care_requires_living_parent",
+		}
+	}
+	if mode == modern.ParentCareHandsOn && targetParentEnt != nil {
+		if ppc, okP, _ := kernel.GetComponent[modern.PersonComponent](targetParentEnt, h.eng.Components, modern.CompPerson); okP && ppc.ResidenceCityID != 0 && ppc.ResidenceCityID != pc.ResidenceCityID {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusPrereq,
+				PrereqTextEN: "Same city as parent",
+				PrereqTextRU: "Тот же город, что и родитель",
+				Detail:       "hands_on_parent_care_requires_same_city",
+			}
 		}
 	}
 	if mode == modern.ParentCareSiblingSplit {
@@ -119,6 +134,9 @@ func (h *setParentCareHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		}
 	}
 	prevMode := modern.NormalizeParentCareMode(pc.ParentCareMode)
+	if p.ParentID != 0 {
+		prevMode = modern.GetParentCareMode(pc, p.ParentID)
+	}
 	if prevMode == mode {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "parent_care_already_set"}
 	}
@@ -162,7 +180,7 @@ func (h *setParentCareHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		GuaranteedDeltas: deltas,
 		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: setParentCarePlan{
-			ActorID: actor.ID, HHPoolID: cc.HouseholdPoolID, Currency: cc.Currency,
+			ActorID: actor.ID, TargetParent: p.ParentID, HHPoolID: cc.HouseholdPoolID, Currency: cc.Currency,
 			PrevMode: prevMode, NextMode: mode, FirstCost: firstCost, DepthUSD: city.MonthlyDepthUSD, BandwidthDel: bwDelta,
 		},
 	}, nil
@@ -188,7 +206,30 @@ func (h *setParentCareHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		}
 	}
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
-	pc.ParentCareMode = p.NextMode
+	if p.TargetParent != 0 {
+		modern.SetParentCarePlan(&pc, modern.ParentCarePlan{
+			ParentID:        p.TargetParent,
+			Mode:            p.NextMode,
+			SinceTick:       ws.Clock.Tick,
+			MonthlyCostHint: p.FirstCost,
+		})
+	} else {
+		updatedAny := false
+		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelParent) {
+			if pEnt := ws.Entities.Get(edge.OtherEnd(actor.ID)); pEnt != nil && pEnt.Alive {
+				modern.SetParentCarePlan(&pc, modern.ParentCarePlan{
+					ParentID:        pEnt.ID,
+					Mode:            p.NextMode,
+					SinceTick:       ws.Clock.Tick,
+					MonthlyCostHint: p.FirstCost,
+				})
+				updatedAny = true
+			}
+		}
+		if !updatedAny {
+			pc.ParentCareMode = p.NextMode
+		}
+	}
 	pc.ParentCarePrompted = true
 	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompPerson, pc); err != nil {
 		return err

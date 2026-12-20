@@ -171,13 +171,48 @@ func (r *proseRenderer) pickVariantKey(domainKey string, tick kernel.Tick) strin
 	if r.input.Catalog == nil {
 		return ""
 	}
-	var keys []string
+	var baseKeys []string
 	for v := 0; v < 8; v++ {
 		k := fmt.Sprintf("%s.v%d", domainKey, v)
 		if !r.input.Catalog.HasKey(r.lang, k) {
 			break
 		}
-		keys = append(keys, k)
+		baseKeys = append(baseKeys, k)
+	}
+
+	var condKeys []string
+	if r.input.NarrativeCtx != nil {
+		nc := r.input.NarrativeCtx(tick)
+		collect := func(suffix string) {
+			for v := 0; v < 4; v++ {
+				k := fmt.Sprintf("%s.%s.v%d", domainKey, suffix, v)
+				if !r.input.Catalog.HasKey(r.lang, k) {
+					break
+				}
+				condKeys = append(condKeys, k)
+			}
+		}
+		if nc.StrainBand == "burnout" || nc.StrainBand == "calm" {
+			collect("strain_" + nc.StrainBand)
+		}
+		if nc.WealthTier == "distressed" || nc.WealthTier == "ultra" {
+			collect("wealth_" + nc.WealthTier)
+		}
+		if len(nc.Traits) > 0 {
+			sortedTraits := slices.Clone(nc.Traits)
+			slices.Sort(sortedTraits)
+			for _, tr := range sortedTraits {
+				if tr != "" {
+					collect("trait_" + tr)
+				}
+			}
+		}
+	}
+
+	rng := kernel.SplitRNG(r.input.Seed, "chronicle.book:"+domainKey, r.input.Actor.ID, tick)
+	keys := baseKeys
+	if len(condKeys) > 0 && (len(baseKeys) == 0 || rng.Float64() < 0.75) {
+		keys = condKeys
 	}
 	if len(keys) == 0 {
 		return ""
@@ -186,7 +221,6 @@ func (r *proseRenderer) pickVariantKey(domainKey string, tick kernel.Tick) strin
 		r.lastVariant[domainKey] = 0
 		return keys[0]
 	}
-	rng := kernel.SplitRNG(r.input.Seed, "chronicle.book:"+domainKey, r.input.Actor.ID, tick)
 	idx := rng.IntN(len(keys))
 	if prev, ok := r.lastVariant[domainKey]; ok && idx == prev {
 		idx = (idx + 1) % len(keys)
