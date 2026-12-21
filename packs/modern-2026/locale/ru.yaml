@@ -500,7 +500,7 @@ strings:
   modern.mod.biotech_longevity:
     text: "Терапия биотех-долголетия"
   modern.legal.clean:
-    text: "Чист"
+    text: "{{g:Чист|Чиста|Без нарушений}}"
   modern.legal.under_audit:
     text: "Налоговая проверка"
   modern.legal.indicted:
@@ -508,7 +508,7 @@ strings:
   modern.legal.incarcerated:
     text: "В заключении"
   modern.legal.arrested:
-    text: "Задержан"
+    text: "{{g:Задержан|Задержана|Под стражей}}"
   modern.legal.parole:
     text: "На УДО"
   modern.legal.fugitive:
@@ -676,19 +676,19 @@ strings:
   modern.trait.connected:
     text: "Общительный"
   modern.rel.friend:
-    text: "Друг"
+    text: "{{g:Друг|Подруга|Друг}}"
   modern.rel.mentor:
-    text: "Наставник"
+    text: "{{g:Наставник|Наставница|Наставник}}"
   modern.rel.spouse:
-    text: "Супруг / супруга"
+    text: "{{g:Муж|Жена|Супруг}}"
   modern.rel.child:
-    text: "Ребёнок"
+    text: "{{g:Сын|Дочь|Ребёнок}}"
   modern.rel.parent:
-    text: "Родитель"
+    text: "{{g:Отец|Мать|Родитель}}"
   modern.rel.rival:
-    text: "Соперник"
+    text: "{{g:Соперник|Соперница|Соперник}}"
   modern.rel.peer:
-    text: "Сверстник"
+    text: "{{g:Сверстник|Сверстница|Ровесник}}"
   modern.stage.childhood:
     text: "Раннее детство"
   modern.stage.school:
@@ -916,7 +916,7 @@ strings:
   modern.career.chief_defense_architect:
     text: "Главный конструктор обороны"
   modern.school.not_yet:
-    text: "Дошкольник"
+    text: "{{g:Дошкольник|Дошкольница|Дошкольный возраст}}"
   modern.school.enrolled:
     text: "Учится в школе"
   modern.school.not_enrolled:
@@ -1086,19 +1086,31 @@ strings:
   modern.rel.father:
     text: "Отец"
   modern.rel.sibling:
-    text: "Брат / Сестра"
+    text: "{{g:Брат|Сестра|Сиблинг}}"
   modern.rel.grandparent:
-    text: "Бабушка / Дедушка"
+    text: "{{g:Дедушка|Бабушка|Прародитель}}"
   modern.rel.aunt_uncle:
-    text: "Тётя / Дядя"
+    text: "{{g:Дядя|Тётя|Дальний родитель}}"
   modern.rel.grandchild:
-    text: "Внук / Внучка"
+    text: "{{g:Внук|Внучка|Младший потомок}}"
   modern.rel.niece_nephew:
-    text: "Племянник / Племянница"
+    text: "{{g:Племянник|Племянница|Ребёнок сиблинга}}"
   modern.rel.cousin:
-    text: "Кузен / Кузина"
+    text: "{{g:Кузен|Кузина|Двоюродный род.}}"
   modern.rel.in_law:
-    text: "Свойственник"
+    text: "{{g:Свойственник|Свойственница|Родственник по браку}}"
+  modern.rel.in_law_parent_wife:
+    text: "{{g:Тесть|Тёща|Родитель жены}}"
+  modern.rel.in_law_parent_husband:
+    text: "{{g:Свёкор|Свекровь|Родитель мужа}}"
+  modern.rel.in_law_parent:
+    text: "{{g:Свёкор / Тесть|Свекровь / Тёща|Родитель супруга}}"
+  modern.rel.in_law_child:
+    text: "{{g:Зять|Невестка|Супруг ребёнка}}"
+  modern.status.living:
+    text: "{{g:Активен|Активна|Активен}}"
+  modern.status.deceased:
+    text: "{{g:Умер|Умерла|Ушёл из жизни}}"
   modern.friend_ctx.school:
     text: "школе"
   modern.friend_ctx.university:
@@ -1695,9 +1707,9 @@ strings:
   modern.career.finance_manager:
     text: "Менеджер корпоративных финансов"
   modern.career.clinical_nurse:
-    text: "Медицинская сестра / Медбрат"
+    text: "{{g:Медбрат|Медицинская сестра|Медработник}}"
   modern.career.senior_clinical_nurse:
-    text: "Старшая медсестра / Медбрат"
+    text: "{{g:Старший медбрат|Старшая медсестра|Старший медработник}}"
   modern.career.medical_resident:
     text: "Врач-ординатор"
   modern.career.attending_physician:
@@ -3002,7 +3014,7 @@ strings:
     text: "Претендент на шахматную корону"
   # --- v0.20.0 Расширение карьер (79 ролей) ---
   modern.career.nurse_practitioner:
-    text: "Практикующая медсестра / Медбрат"
+    text: "{{g:Практикующий медбрат|Практикующая медсестра|Практикующий медработник}}"
   modern.career.director_of_nursing:
     text: "Директор сестринской службы"
   modern.career.pharmacy_director:
@@ -3250,17 +3262,17 @@ strings:
   modern.rel.app_match:
     text: "Матч в дейтинге"
   modern.rel.acquaintance:
-    text: "Знакомый контакт"
+    text: "{{g:Знакомый|Знакомая|Знакомый контакт}}"
   modern.rel.colleague:
     text: "Коллега"
   modern.rel.boss:
     text: "Руководитель"
   modern.rel.partner:
-    text: "Партнёр"
+    text: "{{g:Партнёр|Партнёрша|Партнёр}}"
   modern.rel.ex_partner:
-    text: "Бывший партнёр"
+    text: "{{g:Бывший партнёр|Бывшая партнёрша|Бывший партнёр}}"
   modern.rel.ex_spouse:
-    text: "Бывший супруг / супруга"
+    text: "{{g:Бывший муж|Бывшая жена|Бывший супруг}}"
   modern.rel.guardian:
     text: "Опекун"
   modern.contact_cat.family:
@@ -3866,7 +3878,7 @@ strings:
   ui.contraception.title:
     text: "Контрацепция и планирование семьи"
   modern.rel.teacher:
-    text: "Учитель"
+    text: "{{g:Учитель|Учительница|Преподаватель}}"
   modern.rel.coach:
     text: "Тренер"
   modern.rel.professor:
@@ -4996,9 +5008,9 @@ strings:
   modern.entity.trust_escrow:
     text: "Семейный трастовый эскроу"
   modern.rel.civil_partner:
-    text: "Гражданский партнёр"
+    text: "{{g:Гражданский партнёр|Гражданская партнёрша|Гражданский партнёр}}"
   modern.rel.parallel_peer:
-    text: "Ровесник"
+    text: "{{g:Ровесник|Ровесница|Ровесник}}"
   modern.relief.marriage:
     text: "Счастливый брак"
   modern.relief.child_birth:
@@ -10464,3 +10476,87 @@ strings:
     text: "Богемия Пресижн Авто"
   modern.mnc.steppe_corridor_energy:
     text: "Степной Коридор Энергия"
+
+  # v2.9.0 Multi-Decade Birth Eras, Content Safety & Long-Arc/Creative Storylets
+  ui.launch.era.1960:
+    text: "1960 · Послевоенный рост"
+  ui.launch.era.1980:
+    text: "1980 · Эпоха ставок и первых ПК"
+  ui.launch.era.2000:
+    text: "2000 · Рубеж тысячелетий"
+  ui.launch.era.2026:
+    text: "2026 · Современность (по умолчанию)"
+  ui.settings.content_filter.standard:
+    text: "Стандартный (полная симуляция)"
+  ui.settings.content_filter.classroom:
+    text: "Учебный / безопасный режим"
+  modern.story.v29_long_arc_mentor_reunion.title:
+    text: "Встреча с наставником юности"
+  modern.story.v29_long_arc_mentor_reunion.body:
+    text: "Спустя десятилетия после вашего первого прорыва человек, поддержавший вас в начале пути, выходит на пенсию. Коллеги предлагают достойно отметить эту главу."
+  modern.story.v29_long_arc_mentor_reunion.c1:
+    text: "Организовать памятный ужин ($1 500)"
+  modern.story.v29_long_arc_mentor_reunion.c2:
+    text: "Учредить именную стипендию ($10 000)"
+  modern.story.v29_long_arc_mentor_reunion.c3:
+    text: "Отправить тёплое письмо благодарности"
+  modern.story.v29_long_arc_hometown_return.title:
+    text: "Возвращение в родной город"
+  modern.story.v29_long_arc_hometown_return.body:
+    text: "Из школы, где прошла ваша юность, пришло приглашение поделиться опытом с новым поколением учеников."
+  modern.story.v29_long_arc_hometown_return.c1:
+    text: "Оборудовать современный учебный класс ($8 000)"
+  modern.story.v29_long_arc_hometown_return.c2:
+    text: "Выступить с речью на выпускном"
+  modern.story.v29_long_arc_hometown_return.c3:
+    text: "Тихо прогуляться по старым улицам"
+  modern.story.v29_long_arc_legacy_letter.title:
+    text: "Письма следующему поколению"
+  modern.story.v29_long_arc_legacy_letter.body:
+    text: "Разбирая старые записные книжки, выписки и фотографии, вы чувствуете желание сохранить память о главных уроках своей жизни."
+  modern.story.v29_long_arc_legacy_letter.c1:
+    text: "Издать семейный архив в переплёте ($2 500)"
+  modern.story.v29_long_arc_legacy_letter.c2:
+    text: "Запечатать личные письма для наследников"
+  modern.story.v29_long_arc_legacy_letter.c3:
+    text: "Опубликовать сборник эссе (+$4 500)"
+  modern.story.v29_long_arc_youth_dream_revisited.title:
+    text: "Отложенная мечта юности"
+  modern.story.v29_long_arc_youth_dream_revisited.body:
+    text: "В зрелом возрасте вы находите старые наброски и планы увлечения, от которого отказались в двадцать лет. Теперь у вас есть выбор."
+  modern.story.v29_long_arc_youth_dream_revisited.c1:
+    text: "Взять творческий отпуск для ремесла ($4 000)"
+  modern.story.v29_long_arc_youth_dream_revisited.c2:
+    text: "Выделить вечерние часы под мастерскую ($500)"
+  modern.story.v29_long_arc_youth_dream_revisited.c3:
+    text: "Сосредоточиться на основном доходе (+$2 000)"
+  modern.story.v29_creative_indie_festival.title:
+    text: "Премьера на независимом фестивале"
+  modern.story.v29_creative_indie_festival.body:
+    text: "Независимый документальный проект, который вы спродюсировали, попал в программу регионального фестиваля и привлёк дистрибьюторов."
+  modern.story.v29_creative_indie_festival.c1:
+    text: "Сохранить права и выпустить самостоятельно (+$6 500)"
+  modern.story.v29_creative_indie_festival.c2:
+    text: "Продать лицензию стриминговой платформе (+$18 000)"
+  modern.story.v29_creative_indie_festival.c3:
+    text: "Открыть доступ по свободной лицензии"
+  modern.story.v29_creator_channel_breakout.title:
+    text: "Рост авторского медиаканала"
+  modern.story.v29_creator_channel_breakout.body:
+    text: "Ваши аналитические эссе и видеоразборы преодолели рубеж массовой аудитории. Пора определить модель развития проекта."
+  modern.story.v29_creator_channel_breakout.c1:
+    text: "Запустить спонсорскую серию выпусков (+$9 500)"
+  modern.story.v29_creator_channel_breakout.c2:
+    text: "Открыть клубную подписку без рекламы (+$5 500)"
+  modern.story.v29_creator_channel_breakout.c3:
+    text: "Оставить проект независимым хобби"
+  modern.story.v29_music_album_royalty_deal.title:
+    text: "Мастер-записи и контракт на роялти"
+  modern.story.v29_music_album_royalty_deal.body:
+    text: "Студийный альбом, записанный с вашим участием, стабильно набирает прослушивания. Независимый лейбл предлагает аванс за права."
+  modern.story.v29_music_album_royalty_deal.c1:
+    text: "Выпустить тираж самостоятельно и сохранить права (+$4 000)"
+  modern.story.v29_music_album_royalty_deal.c2:
+    text: "Принять аванс лейбла с разделением роялти (+$22 000)"
+  modern.story.v29_music_album_royalty_deal.c3:
+    text: "Организовать региональный акустический тур (+$7 500)"

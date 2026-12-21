@@ -98,11 +98,11 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 				occupationText = "Retired"
 			}
 		} else if tCar.EmployerID != 0 && tCar.CareerDefID != "" {
-			occupationText = e.resolveCareerRoleLabel(lang, tCar.CareerDefID, tCar.SectorID)
+			occupationText = e.ResolveCareerRoleLabelForEntity(lang, tCar.CareerDefID, tCar.SectorID, otherID)
 		} else {
 			switch rel.Kind {
 			case kernel.RelTeacher, kernel.RelCoach, kernel.RelProfessor, kernel.RelBoss, kernel.RelMentor, kernel.RelProtege, kernel.RelInvestor, kernel.RelClient, kernel.RelServicePro, kernel.RelFixer, kernel.RelSyndicateContact, kernel.RelCorruptOfficial:
-				occupationText = e.RenderTextRef(lang, kernel.NewTextRef("modern.rel."+rel.Kind, nil))
+				occupationText = e.ResolveRelationLabel(lang, rel.Kind, ws.ActiveActorID, otherID)
 			}
 		}
 		nwUSD := e.NetWorthUSD(otherID)
@@ -263,7 +263,7 @@ func (e *Engine) QuerySocial(lang string) SocialView {
 			Name:                e.RenderTextRef(lang, ent.NameRef),
 			Nationality:         nat,
 			Relation:            rel.Kind,
-			RelationText:        e.RenderTextRef(lang, kernel.NewTextRef("modern.rel."+relKind, nil)),
+			RelationText:        e.ResolveRelationLabel(lang, relKind, ws.ActiveActorID, otherID),
 			Category:            cat,
 			CategoryText:        e.RenderTextRef(lang, kernel.NewTextRef("modern.contact_cat."+cat, nil)),
 			Stage:               stage,

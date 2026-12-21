@@ -147,28 +147,6 @@ func (e *Engine) buildJobSearchFilterHint(
 }
 
 // QueryWorld projects Tab 4 (Macro Economies & Cities).
-func (e *Engine) resolveCareerRoleLabel(lang, careerDefID, sectorID string) string {
-	if careerDefID == "direct_offer" {
-		return e.RenderTextRef(lang, kernel.NewTextRef("modern.career.direct_offer", nil))
-	}
-	if e != nil && e.Bundle != nil {
-		if careerDefID != "" {
-			if cdef, ok := e.Bundle.Careers[careerDefID]; ok {
-				return e.RenderTextRef(lang, kernel.NewTextRef(cdef.NameKey, nil))
-			}
-		}
-		if defID := modern.DefaultCareerIDForSector(sectorID); defID != "" {
-			if cdef, ok := e.Bundle.Careers[defID]; ok {
-				return e.RenderTextRef(lang, kernel.NewTextRef(cdef.NameKey, nil))
-			}
-		}
-	}
-	if sectorID != "" {
-		return e.RenderTextRef(lang, kernel.NewTextRef("modern.sector."+sectorID, nil))
-	}
-	return careerDefID
-}
-
 func (e *Engine) monthlyPassiveIncomeLocal(ws *kernel.WorldState, actor *kernel.Entity, residenceCC modern.CountryComponent) kernel.Amount {
 	if e == nil || ws == nil || actor == nil {
 		return 0

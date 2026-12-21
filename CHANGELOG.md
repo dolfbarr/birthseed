@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-21
+
+### Added
+- **Gender-Exact Kinship, Social Roles, Nursing Titles & Living Statuses (`internal/sim`, `internal/chronicle`, `packs/modern-2026/locale/{en,ru}.yaml`)**:
+  - Replaced all 14 slash-combined kinship fallbacks (`Grandparent`, `Бабушка / Дедушка`, `Отец / Мать`, `Брат / Сестра`, `Муж / Жена`, `Сын / Дочь`, `Внук / Внучка`, `Дядя / Тётя`, `Племянник / Племянница`, `Кузен / Кузина`) with centralized gender-exact resolution (`ResolveRelationLabel`) supporting male, female, and non-binary forms in EN & RU.
+  - Added family-graph `in_law` resolution for exact kinship terms (`Father-in-Law`/`Mother-in-Law`/`Son-in-Law`/`Daughter-in-Law` and Russian `Тесть`/`Тёща`/`Свёкор`/`Свекровь`/`Зять`/`Невестка`/`Свойственник`/`Свойственница`), RU gendered social & nursing titles (`Друг`/`Подруга`, `Медбрат`/`Медицинская сестра`), gendered living/deceased statuses (`Жив`/`Жива`, `Умер`/`Умерла`), retroactive `__target_id` TextRef rendering, and `BuildDynastySaga` spouse gender wiring.
+- **Multi-Decade Historical Birth Eras (`1960`, `1980`, `2000`, `2026`)**:
+  - Added deterministic multi-decade starting eras (`ApplyBirthEra`, `--birth-era` CLI flag, `LaunchOptionsDTO.BirthEra`, `LaunchCatalogDTO.BirthEras`, and WebUI `#launch-birth-era` selector) setting calendar `StartYear` and OWID/Maddison-grounded macro baselines.
+- **Content Safety / Classroom Filter Mode (`standard` | `classroom`)**:
+  - Added persistent `ContentFilter` preference across `internal/config`, `internal/sim` (suppressing explicit crime/syndicate/substance interrupts in `StepOneTick`), `internal/server` (`session.set_prefs`), and WebUI Settings (`#set-content-filter` hiding the Crime & Syndicate sub-tab when enabled).
+- **Long-Arc `40+` Callbacks & Creative/Media Storylets (`packs/modern-2026/storylets_v290.yaml`)**:
+  - Added 7 bilingual 3-choice storylets covering midlife mentor reunions, hometown returns, legacy letters, revisited youthful dreams, indie film festivals, creator channel breakouts, and master recording royalty deals.
+- **Procedural Aging SVG Character Portrait & Shareable End-of-Life Card (`internal/webui/assets/js/render_viz.js`)**:
+  - Added deterministic offline aging SVG portrait in the left-rail character dossier (`#dossier-portrait`) evolving hair silvering, glasses, and vitality ring across life stages, plus a self-contained Death & Succession Visual Life Card with one-click `.svg` and `.png` export.
+
+### Fixed
+- Split `.github/workflows/pages.yml` into dedicated `build` and `deploy` (`needs: build`) jobs so `actions/deploy-pages` reliably resolves the uploaded `github-pages` artifact without race failures.
+
 ## [2.8.0] - 2026-12-21
 
 ### Added

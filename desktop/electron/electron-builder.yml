@@ -24,6 +24,7 @@ extraResources:
   - from: ../../NOTICE
     to: NOTICE
 linux:
+  maintainer: "Dolf Barr <dolfbarr@users.noreply.github.com>"
   category: Game
   synopsis: Deterministic Offline Life & Economic Simulation
   description: Offline, deterministic pure-Go life and economic simulation spanning 186 countries, double-entry SFC accounting, and branching SQLite timelines.

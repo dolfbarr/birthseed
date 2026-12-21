@@ -17,6 +17,7 @@ import {
   refreshWeeklyChallenge,
   startChallenge,
   savePrefs,
+  applyContentFilterUI,
   switchCenterTab,
   toggleAutoPlay,
   toggleAutopilot,
@@ -52,6 +53,8 @@ async function bootstrap() {
   state.lang = (hello.prefs && hello.prefs.lang) || state.languages[0] || 'en';
   state.displayCurrency = (hello.prefs && hello.prefs.display_currency) || 'local';
   state.units = (hello.prefs && hello.prefs.units) || 'metric';
+  state.contentFilter = (hello.prefs && hello.prefs.content_filter) || 'standard';
+  applyContentFilterUI();
   renderDynamicSettingsOptions();
 
   const qp = new URLSearchParams(location.search);
@@ -163,6 +166,7 @@ function wireEvents() {
       lang: $('set-lang').value,
       display_currency: $('set-currency').value,
       units: $('set-units').value,
+      content_filter: ($('set-content-filter') && $('set-content-filter').value) || 'standard',
     });
     $('dlg-settings').close();
   });

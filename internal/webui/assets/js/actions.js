@@ -657,6 +657,15 @@ export async function startChallenge(code = '') {
   }
 }
 
+export function applyContentFilterUI() {
+  const isClassroom = state.contentFilter === 'classroom';
+  const crimeBtn = document.querySelector('[data-people-sub="crime"]');
+  if (crimeBtn) crimeBtn.classList.toggle('hidden', isClassroom);
+  if (isClassroom && state.activeTab === 'people' && state.peopleSub === 'crime') {
+    state.peopleSub = 'kinship';
+  }
+}
+
 export async function savePrefs(next) {
   try {
     const prevLang = state.lang;
@@ -664,6 +673,8 @@ export async function savePrefs(next) {
     state.lang = prefs.lang || state.lang;
     state.displayCurrency = prefs.display_currency || state.displayCurrency;
     state.units = prefs.units || state.units;
+    state.contentFilter = prefs.content_filter || state.contentFilter || 'standard';
+    applyContentFilterUI();
     setTheme(prefs.theme || state.theme);
     if (state.lang !== prevLang) {
       await refreshLocaleCatalog();
@@ -774,6 +785,8 @@ export async function submitLaunchNewWorld() {
     const seed = (($('launch-seed-input') && $('launch-seed-input').value) || '').trim();
     const ironman = Boolean($('launch-ironman-chk') && $('launch-ironman-chk').checked);
     const launch = { mode, ironman };
+    const birthEra = (($('launch-birth-era') && $('launch-birth-era').value) || '').trim();
+    if (birthEra) launch.birth_era = birthEra;
     let name = 'New Life';
     if (mode === 'random_birth') {
       launch.birth_region = state.launchRegion || 'whole_world';

@@ -10,6 +10,7 @@ const rootDir = join(__dirname, '..');
 test('electron-builder.yml configures unsigned cross-platform desktop targets and legal notices', () => {
   const cfg = readFileSync(join(rootDir, 'electron-builder.yml'), 'utf8');
   assert.match(cfg, /appId:\s*io\.github\.dolfbarr\.Birthseed/);
+  assert.match(cfg, /maintainer:/);
   assert.match(cfg, /target:\s*AppImage/);
   assert.match(cfg, /target:\s*deb/);
   assert.match(cfg, /target:\s*dmg/);

@@ -949,7 +949,7 @@ func (v *VitalStatusBreakdownView) computeCareerPromotionSummary(
 	v.Employed = true
 	v.CareerPerformance = car.Performance
 	v.CareerTenureMonths = car.TenureMonths
-	v.CareerRoleText = e.resolveCareerRoleLabel(lang, car.CareerDefID, "")
+	v.CareerRoleText = e.ResolveCareerRoleLabelForEntity(lang, car.CareerDefID, "", actor.ID)
 
 	curDef, hasCur := e.Bundle.Careers[car.CareerDefID]
 	if !hasCur {
@@ -970,7 +970,7 @@ func (v *VitalStatusBreakdownView) computeCareerPromotionSummary(
 	if !hasNext {
 		return
 	}
-	v.NextCareerText = e.resolveCareerRoleLabel(lang, nextDef.ID, "")
+	v.NextCareerText = e.ResolveCareerRoleLabelForEntity(lang, nextDef.ID, "", actor.ID)
 
 	effTenure := car.TenureMonths + car.CumulativeMNCMonths
 	firmDistress := 0

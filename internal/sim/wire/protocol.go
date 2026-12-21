@@ -81,6 +81,7 @@ type SessionPrefsDTO struct {
 	DisplayCurrency string `json:"display_currency"`
 	Units           string `json:"units"`
 	Theme           string `json:"theme,omitempty"`
+	ContentFilter   string `json:"content_filter,omitempty"`
 }
 
 // CommandEnvelopeDTO carries a transport-safe player mutation request with optimistic locking & idempotency.

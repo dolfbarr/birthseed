@@ -38,7 +38,9 @@ func (e *Engine) renderTextRefDepth(lang string, ref kernel.TextRef, atTick kern
 	}
 
 	rctx := i18n.RenderContext{}
-	if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+	if pv, hasTarget := ref.Params[targetGenderParamKey]; hasTarget && pv.Kind == kernel.ParamInt64 && pv.Int > 0 {
+		rctx.ActorGender = e.ResolveEntityGender(lang, kernel.EntityID(pv.Int), atTick) // #nosec G115 -- guarded > 0
+	} else if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
 		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
 			rctx.ActorGender = e.personGenderAtTick(lang, pc, atTick)
 		}

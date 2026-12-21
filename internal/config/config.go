@@ -83,6 +83,7 @@ type Config struct {
 	MouseEnabled            bool                `yaml:"mouse_enabled"`            // true enables terminal mouse capture
 	DefaultIronman          bool                `yaml:"default_ironman,omitempty"`
 	DefaultQuickStart       string              `yaml:"default_quick_start,omitempty"` // "" | "age18_uni_trade" | "age25_early_career" | "age35_mid_family" | "age50_late_pivot"
+	ContentFilter           string              `yaml:"content_filter,omitempty"`      // "standard" | "classroom"
 	PackDirs                []string            `yaml:"pack_dirs,omitempty"`
 	EnabledPackIDs          []string            `yaml:"enabled_pack_ids,omitempty"`
 }
@@ -90,6 +91,11 @@ type Config struct {
 // QuickStartOptions returns canonical Adult Quick-Start preset IDs ("" = classic birth age 0).
 func QuickStartOptions() []string {
 	return []string{"", "age18_uni_trade", "age25_early_career", "age35_mid_family", "age50_late_pivot"}
+}
+
+// ContentFilterOptions returns canonical content safety filter modes ("standard" | "classroom").
+func ContentFilterOptions() []string {
+	return []string{"standard", "classroom"}
 }
 
 // DefaultAutopilotMilestones returns the "standard" pause-on-milestone defaults.
@@ -412,6 +418,13 @@ func (c Config) Normalized() Config {
 		out.DefaultQuickStart = strings.ToLower(strings.TrimSpace(out.DefaultQuickStart))
 	default:
 		out.DefaultQuickStart = ""
+	}
+
+	switch strings.ToLower(strings.TrimSpace(out.ContentFilter)) {
+	case "classroom":
+		out.ContentFilter = "classroom"
+	default:
+		out.ContentFilter = "standard"
 	}
 
 	return out

@@ -6,6 +6,7 @@ import { t, humanizeEnum } from './i18n_ui.js';
 import {
   buildWorldMapSVG,
   buildTimelineDAGHTML,
+  buildShareableLifeCardSVG,
 } from './render_viz.js';
 import {
   renderCashflowAndTaxView,
@@ -537,11 +538,18 @@ export function renderDeathModal(summary, onHeir, onNewLife) {
   const body = $('death-summary-body');
   if (!body) return;
   const meta = (summary && summary.meta) || {};
+  const ov = (state.bundle && state.bundle.overview) || {};
   const heirs = (summary && summary.items) || [];
+  const cardSVG = buildShareableLifeCardSVG(summary, ov, state.lang);
   const heirBtns = heirs.filter((h) => h.eligible).map((h) =>
     `<button class="cmd-btn cmd-primary" data-heir-id="${esc(h.entity_id)}" type="button">Continue as ${esc(h.name)} (${esc(h.relation)}, ${h.age_years}y)</button>`
   ).join('');
   body.innerHTML = `
+    <div class="life-card-preview">${cardSVG}</div>
+    <div class="action-row">
+      <button id="btn-lifecard-svg" class="cmd-btn" type="button">${esc(state.lang === 'ru' ? 'Скачать карточку (.svg)' : 'Download Life Card (.svg)')}</button>
+      <button id="btn-lifecard-png" class="cmd-btn" type="button">${esc(state.lang === 'ru' ? 'Скачать карточку (.png)' : 'Download Life Card (.png)')}</button>
+    </div>
     <div class="bold">${esc(meta.full_name || 'Character')} · Age ${meta.age_years || 0}</div>
     <div class="neg">${esc(meta.death_cause || 'Deceased')}</div>
     <div class="kv-row"><span>Final Net Worth</span><span class="num bold">${esc(formatMoney(meta.final_nw))}</span></div>
@@ -550,6 +558,44 @@ export function renderDeathModal(summary, onHeir, onNewLife) {
       ${heirBtns || '<div class="muted small-note">No eligible heirs for succession.</div>'}
       <button id="btn-death-newlife" class="cmd-btn" type="button">Start New Life</button>
     </div>`;
+  const svgBtn = $('btn-lifecard-svg');
+  if (svgBtn) {
+    svgBtn.addEventListener('click', async () => {
+      const fn = `birthseed_lifecard_${state.timelineId}.svg`;
+      if (typeof globalThis.birthseedDesktop !== 'undefined' && typeof globalThis.birthseedDesktop.saveTextFile === 'function') {
+        await globalThis.birthseedDesktop.saveTextFile(fn, cardSVG);
+      } else {
+        const blob = new Blob([cardSVG], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fn;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    });
+  }
+  const pngBtn = $('btn-lifecard-png');
+  if (pngBtn) {
+    pngBtn.addEventListener('click', () => {
+      const blob = new Blob([cardSVG], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 800;
+        canvas.height = 420;
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `birthseed_lifecard_${state.timelineId}.png`;
+        a.click();
+      };
+      img.src = url;
+    });
+  }
   body.querySelectorAll('[data-heir-id]').forEach((btn) => {
     btn.addEventListener('click', () => { if (onHeir) onHeir(Number(btn.dataset.heirId)); });
   });

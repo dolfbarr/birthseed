@@ -3,7 +3,7 @@
 import { state, $ } from './state.js';
 import { safeBigInt, formatBigIntMinor, formatMoney, esc } from './format.js';
 import { t, humanizeEnum, formatCompactMoney } from './i18n_ui.js';
-import { buildCompactSparklineSVG } from './render_viz.js';
+import { buildCompactSparklineSVG, buildAgingPortraitSVG } from './render_viz.js';
 
 export function renderHUDAndDossier(ov, pf) {
   const ageUnit = state.lang === 'ru' ? ' лет' : 'y';
@@ -31,6 +31,8 @@ export function renderHUDAndDossier(ov, pf) {
   $('hud-nw-val').textContent = formatCompactMoney(ov.net_worth_reserve);
   $('hud-nw-val').title = nwFull;
 
+  const portEl = $('dossier-portrait');
+  if (portEl) portEl.innerHTML = buildAgingPortraitSVG(ov, state.lang);
   $('dossier-name').textContent = ov.full_name || '--';
   const stageLbl = ov.life_stage ? humanizeEnum(ov.life_stage) : '';
   const roleLbl = ov.career_title || (state.lang === 'ru' ? 'Без работы / учёба' : 'Student / Independent');

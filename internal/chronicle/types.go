@@ -122,6 +122,7 @@ type HeirPreHistoryProfile struct {
 	EarnedDegrees  []string
 	InitialRole    string
 	SpouseName     string
+	SpouseGender   i18n.Gender
 	ChildrenNames  []string
 	ParentMentions []kernel.ChronicleEntry
 }
@@ -130,6 +131,7 @@ type HeirPreHistoryProfile struct {
 type DynastyMemberInput struct {
 	Generation     int
 	Actor          ActorProfile
+	GenderAtTick   i18n.Gender
 	Entries        []kernel.ChronicleEntry
 	Journal        []JournalSnapshot
 	PreSuccession  *HeirPreHistoryProfile

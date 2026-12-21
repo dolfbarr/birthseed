@@ -332,7 +332,7 @@ func (e *Engine) QueryEstateOverview(lang string) EstateOverviewDTO {
 			cand := EstateCandidateDTO{
 				PersonID:     otherID,
 				Name:         e.RenderTextRef(lang, ent.NameRef),
-				RelationText: e.RenderTextRef(lang, kernel.NewTextRef("modern.rel."+rk, nil)),
+				RelationText: e.ResolveRelationLabel(lang, rk, ws.ActiveActorID, otherID),
 				AgeYears:     cpc.AgeYears,
 				EligibleHeir: true,
 				EligibleBiz:  (rk == kernel.RelChild || rk == kernel.RelGrandchild) && cpc.AgeYears >= 18 && cpc.LegalStatus != modern.LegalStatusIncarcerated,

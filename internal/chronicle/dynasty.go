@@ -223,7 +223,14 @@ func synthesizeHeirPreHistoryChapter(lang string, voice VoiceMode, clock kernel.
 	}
 	if pre.SpouseName != "" {
 		if ru {
-			adultParts = append(adultParts, fmt.Sprintf("К этому рубежу рядом уже находился спутник жизни — %s.", pre.SpouseName))
+			switch pre.SpouseGender {
+			case i18n.GenderFem:
+				adultParts = append(adultParts, fmt.Sprintf("К этому рубежу рядом уже находилась супруга — %s.", pre.SpouseName))
+			case i18n.GenderMasc:
+				adultParts = append(adultParts, fmt.Sprintf("К этому рубежу рядом уже находился супруг — %s.", pre.SpouseName))
+			default:
+				adultParts = append(adultParts, fmt.Sprintf("К этому рубежу рядом уже был близкий партнёр — %s.", pre.SpouseName))
+			}
 		} else {
 			adultParts = append(adultParts, fmt.Sprintf("Along the way, life was shared with %s.", pre.SpouseName))
 		}

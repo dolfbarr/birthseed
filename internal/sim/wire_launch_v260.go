@@ -47,6 +47,7 @@ type LaunchCatalogDTO struct {
 	Genders              []LaunchEnumOptionDTO   `json:"genders"`
 	RomanticOrientations []LaunchEnumOptionDTO   `json:"romantic_orientations"`
 	QuickStarts          []LaunchEnumOptionDTO   `json:"quick_starts"`
+	BirthEras            []LaunchEnumOptionDTO   `json:"birth_eras"`
 	Scenarios            []wire.ScenarioRowDTO   `json:"scenarios"`
 }
 
@@ -137,6 +138,13 @@ func (e *Engine) WireLaunchCatalog(lang, query string, limit int) LaunchCatalogD
 		{ID: "age50_late_pivot", Label: e.launchOptionLabel(lang, "ui.quickstart.age50_late_pivot", "Age 50 · Late Pivot")},
 	}
 
+	birthEras := []LaunchEnumOptionDTO{
+		{ID: BirthEra2026, Label: e.launchOptionLabel(lang, "ui.launch.era.2026", "2026 · Modern Era (Default)")},
+		{ID: BirthEra2000, Label: e.launchOptionLabel(lang, "ui.launch.era.2000", "2000 · Turn of the Millennium")},
+		{ID: BirthEra1980, Label: e.launchOptionLabel(lang, "ui.launch.era.1980", "1980 · Disinflation & Computing Boom")},
+		{ID: BirthEra1960, Label: e.launchOptionLabel(lang, "ui.launch.era.1960", "1960 · Post-War Expansion")},
+	}
+
 	return LaunchCatalogDTO{
 		TotalCountries:       totalCountries,
 		TotalCities:          totalCities,
@@ -147,6 +155,7 @@ func (e *Engine) WireLaunchCatalog(lang, query string, limit int) LaunchCatalogD
 		Genders:              genders,
 		RomanticOrientations: orientations,
 		QuickStarts:          quickStarts,
+		BirthEras:            birthEras,
 		Scenarios:            e.WireScenarios(lang),
 	}
 }

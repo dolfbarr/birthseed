@@ -242,7 +242,11 @@ func (m *Model) RenderFamilyTreeModal(width, height int) string {
 					tags = append(tags, pickLang(ru, "[You]", "[Вы]"))
 				}
 				if !n.Alive {
-					tags = append(tags, pickLang(ru, "[Deceased]", "[Умер]"))
+					deadLbl := n.StatusText
+					if deadLbl == "" {
+						deadLbl = pickLang(ru, "Deceased", "Ушедший из жизни")
+					}
+					tags = append(tags, "["+deadLbl+"]")
 				}
 				if n.StageText != "" {
 					tags = append(tags, "["+n.StageText+"]")

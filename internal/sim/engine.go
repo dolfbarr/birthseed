@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "2.8.0"
+const SimVersion = "2.9.0"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -72,6 +72,7 @@ type Engine struct {
 	runLog           *RunLogger
 	displayCurrency  string // non-serialized presentation currency ("local", "usd", "eur", ...)
 	measurementUnits string // non-serialized measurement system ("metric", "imperial")
+	contentFilter    string // non-serialized content safety mode ("standard" | "classroom")
 	pendingNotice    *kernel.TextRef
 	timelineStore    *storage.TimelineStore
 	timelineID       string
@@ -249,6 +250,7 @@ func (e *Engine) StepOneTick() (TickResult, error) {
 		e.runAnnualGC(nextTick)
 	}
 	e.evaluateScenarioProgress(ctx)
+	e.filterClassroomInterrupts()
 	e.mutSeq++
 	e.runLog.LogTickSnapshot(e)
 
@@ -257,6 +259,73 @@ func (e *Engine) StepOneTick() (TickResult, error) {
 		NewChronicle:       ctx.NewChronicle,
 		TriggeredInterrupt: len(e.State.PendingInterrupts) > 0,
 	}, nil
+}
+
+// SetContentFilter configures the non-serialized content safety filter ("standard" | "classroom").
+func (e *Engine) SetContentFilter(mode string) {
+	if e == nil {
+		return
+	}
+	if mode == "classroom" {
+		e.contentFilter = "classroom"
+	} else {
+		e.contentFilter = "standard"
+	}
+}
+
+// ContentFilter returns the active content safety filter ("standard" | "classroom").
+func (e *Engine) ContentFilter() string {
+	if e == nil || e.contentFilter != "classroom" {
+		return "standard"
+	}
+	return "classroom"
+}
+
+func (e *Engine) filterClassroomInterrupts() {
+	if e == nil || e.State == nil || e.contentFilter != "classroom" || len(e.State.PendingInterrupts) == 0 {
+		return
+	}
+	kept := e.State.PendingInterrupts[:0]
+	for _, intr := range e.State.PendingInterrupts {
+		if isClassroomFilteredInterrupt(intr) {
+			continue
+		}
+		kept = append(kept, intr)
+	}
+	e.State.PendingInterrupts = kept
+}
+
+func isClassroomFilteredInterrupt(intr kernel.PendingInterrupt) bool {
+	check := intr.StoryletID + " " + intr.Title.Key + " " + intr.Body.Key
+	for _, tok := range []string{"crime", "syndicate", "cartel", "heist", "drug", "substance", "overdose", "smuggl", "bribe", "blackmail"} {
+		if containsFoldASCII(check, tok) {
+			return true
+		}
+	}
+	return false
+}
+
+func containsFoldASCII(s, sub string) bool {
+	if len(sub) == 0 || len(s) < len(sub) {
+		return false
+	}
+	for i := 0; i <= len(s)-len(sub); i++ {
+		match := true
+		for j := 0; j < len(sub); j++ {
+			c := s[i+j]
+			if c >= 'A' && c <= 'Z' {
+				c += 'a' - 'A'
+			}
+			if c != sub[j] {
+				match = false
+				break
+			}
+		}
+		if match {
+			return true
+		}
+	}
+	return false
 }
 
 // Advance executes up to requestedTicks atomic 1-month ticks, stopping cleanly at any tick boundary

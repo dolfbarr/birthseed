@@ -216,6 +216,7 @@ export interface LaunchOptionsDTO {
   romantic_orientation?: string;
   storyteller_preset?: string;
   quick_start_preset?: string;
+  birth_era?: string;
   scenario_id?: string;
   ironman?: boolean;
 }
@@ -468,6 +469,7 @@ export interface SessionPrefsDTO {
   display_currency: string;
   units: string;
   theme?: string;
+  content_filter?: string;
 }
 
 export interface SocialContactDTO {

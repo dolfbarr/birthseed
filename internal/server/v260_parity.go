@@ -105,6 +105,7 @@ func (s *Server) handlePacksApplyLocked(ctx context.Context, params json.RawMess
 	}
 	eng.SetDisplayCurrency(s.prefs.DisplayCurrency)
 	eng.SetMeasurementUnits(s.prefs.Units)
+	eng.SetContentFilter(s.prefs.ContentFilter)
 
 	s.cfg.PackConfig = nextCfg
 	s.engine = eng

@@ -73,6 +73,7 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
     fillSelect('launch-gender', catalog.genders);
     fillSelect('launch-orientation', catalog.romantic_orientations);
     fillSelect('launch-quick-start', catalog.quick_starts);
+    fillSelect('launch-birth-era', catalog.birth_eras);
   }
 
   // 3. Curated Scenarios (10 Scenarios)

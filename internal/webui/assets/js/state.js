@@ -79,6 +79,7 @@ export const state = {
   theme: 'auto',
   displayCurrency: 'local',
   units: 'metric',
+  contentFilter: 'standard',
   bundle: null,
   fullMarkets: null,
   worldCountries: null,

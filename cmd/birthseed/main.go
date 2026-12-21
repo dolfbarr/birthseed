@@ -95,6 +95,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	scenarioFlag := fs.String("scenario", "", "launch curated scenario ID (e.g. refugee_to_founder, high_fx_survivor, three_gen_dynasty, clean_hands_politician)")
 	challengeCodeFlag := fs.String("challenge-code", "", "launch a deterministic BS25-* community challenge seed code")
 	quickStartFlag := fs.String("quick-start", "", "adult quick-start preset (age18_uni_trade, age25_early_career, age35_mid_family, age50_late_pivot)")
+	birthEraFlag := fs.String("birth-era", "", "historical starting birth era (1960, 1980, 2000, 2026)")
 	ironmanFlag := fs.Bool("ironman", false, "lock single timeline with Ironman rules (no forks, rewinds, or actor switching)")
 	evolveToYear := fs.Int("evolve-to-year", 0, "pre-evolve world headlessly to target year (e.g. 2070) before spawning")
 	var packDirsFlag multiStringFlag
@@ -162,6 +163,13 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		val := strings.ToLower(strings.TrimSpace(*quickStartFlag))
 		if val != "" && !slices.Contains(config.QuickStartOptions(), val) {
 			_, _ = fmt.Fprintf(out, "error: invalid --quick-start %q\n", *quickStartFlag)
+			return 2
+		}
+	}
+	if explicit["birth-era"] {
+		val := strings.ToLower(strings.TrimSpace(*birthEraFlag))
+		if val != "" && !slices.Contains(sim.BirthEraOptions(), val) {
+			_, _ = fmt.Fprintf(out, "error: invalid --birth-era %q (expected one of: %s)\n", *birthEraFlag, strings.Join(sim.BirthEraOptions(), ", "))
 			return 2
 		}
 	}
@@ -375,6 +383,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		lOpts := sim.DefaultLaunchOptions()
 		lOpts.ScenarioID = effectiveScenario
 		lOpts.QuickStartPreset = cfg.DefaultQuickStart
+		lOpts.BirthEra = strings.TrimSpace(*birthEraFlag)
 		lOpts.Ironman = cfg.DefaultIronman
 		return runHeadlessWithOptions(*seed, *headlessTicks, cadence, cfg.Language, cleanExportBio, bioFmt, lOpts, *evolveToYear, out)
 	}
@@ -394,6 +403,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		_, _ = fmt.Fprintf(out, "engine init error: %v\n", err)
 		return 1
 	}
+	eng.SetContentFilter(cfg.ContentFilter)
 
 	var runLog *sim.RunLogger
 	resolvedLogPath := ""
@@ -561,7 +571,7 @@ func runHeadlessWithOptions(
 		eng *sim.Engine
 		err error
 	)
-	needPlayable := exportBioPath != "" || launchOpts.ScenarioID != "" || launchOpts.QuickStartPreset != "" || launchOpts.Ironman || evolveToYear > 0
+	needPlayable := exportBioPath != "" || launchOpts.ScenarioID != "" || launchOpts.QuickStartPreset != "" || launchOpts.BirthEra != "" || launchOpts.Ironman || evolveToYear > 0
 	if evolveToYear > 2026 {
 		eng, err = sim.NewModernEngine(seed, cadence)
 		if err == nil {
