@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-21
+
+### Added
+- **Sidecar Security Hardening (`cmd/birthseed` & `internal/server`)**:
+  - Added `--auth-token-env <ENV_VAR>` to load bearer tokens from environment variables without leaking secrets in process `argv`, plus `--ready-json` emitting a single-line JSON readiness envelope (`addr`, `http_url`, `ws_url`, `sim_version`, `wire_version`) on stdout for desktop sidecar supervisors (`Server.ServeHTTPWithCallback`).
+- **Native Electron Desktop Application & Cross-Platform Unsigned Packaging (`desktop/electron/`, `packaging/`)**:
+  - Added TypeScript Electron Desktop shell (`desktop/electron/`) wrapping the unchanged `CGO_ENABLED=0` `birthseed --serve web` sidecar with ephemeral 256-bit CSPRNG token authentication, strict `contextIsolation`/`sandbox`/`nodeIntegration: false`, loopback-only request filtering, OS Dark/Light `nativeTheme` auto-sync, 32px frameless desktop titlebar (`js/desktop_chrome.js`), native file save/folder dialogs, WAL-safe `SIGTERM` shutdown, optional isolated `--steam` adapter, unit tests, and Playwright `_electron` E2E coverage.
+  - Added unsigned/ad-hoc cross-platform desktop packaging (`electron-builder.yml`, Flatpak manifest/desktop/metainfo under `packaging/flatpak/`, updated Steam/itch.io launchers, and `build-desktop` matrix in `.github/workflows/release.yml` for Linux `.AppImage`/`.deb`, macOS `.dmg`/`.zip`, and Windows NSIS `.exe`/portable `.zip` with optional `APPLE_ID`/`CSC_LINK` signing hooks and Cosign `SHA256SUMS.txt`).
+- **Redesigned Theme-Synced Promo Portal (`site/`)**:
+  - Redesigned the GitHub Pages portal with Electron Desktop App as the primary Hero CTA, zero-confusion two-track downloads (`Desktop App [Recommended]` 3-OS cards with independent arch selectors vs working `Terminal CLI, Server & Mod SDK` OS filter tabs), OS-matched collapsible `Verify Downloads (SHA256 + Cosign + SBOM)` accordion, offline SVG icons, Light `--warning` `#92400E` WCAG AAA contrast, updated `privacy.html`/`404.html`/`sitemap.xml`, and fresh paired Dark & Light Workstation screenshots that automatically swap on OS `prefers-color-scheme` and manual theme toggle (verified by `webui-tests/e2e/promo_site.spec.mjs`).
+
 ## [2.7.0] - 2026-12-21
 
 ### Added

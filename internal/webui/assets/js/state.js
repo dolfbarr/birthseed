@@ -65,9 +65,10 @@ export const UI_COPY = {
 
 export const state = {
   ws: null,
-  wsConnected: false,
+  wsReady: false,
   wsReconnectDelay: 1000,
   wsReconnectTimer: null,
+  nextRpcId: 1,
   pending: new Map(),
   headSeq: 0,
   timelineId: 'main',

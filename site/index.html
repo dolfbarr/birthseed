@@ -4,36 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Birthseed — Offline, deterministic, pure-Go life and economic simulation platform with Terminal TUI, embedded 1440x900 Desktop Companion GUI (--web), Mod Pack SDK, JSON-RPC/WebSocket engine, 186 countries, and SQLite branching timelines.">
+  <meta name="description" content="Birthseed — Offline, deterministic life and economic simulation desktop application and pure-Go terminal platform spanning 186 countries, 1,116 cities, double-entry SFC accounting, Mod Pack SDK, and SQLite branching timelines.">
   <link rel="canonical" href="https://dolfbarr.github.io/birthseed/">
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Birthseed — Offline · Deterministic · Pure-Go Life &amp; Economic Simulation">
-  <meta property="og:description" content="One seed. 186 countries. 1,116 cities. Double-entry SFC monthly accounting, Terminal TUI + embedded 1440x900 Desktop Companion GUI, Mod Pack SDK, and SQLite branching timelines.">
+  <meta property="og:title" content="Birthseed — Offline Deterministic Life &amp; Economic Simulation">
+  <meta property="og:description" content="Download Birthseed Desktop (Linux, macOS, Windows) or play the 10-year Age-35 Browser Demo. 186 countries, 1,116 cities, double-entry SFC accounting, and SQLite timelines.">
   <meta property="og:url" content="https://dolfbarr.github.io/birthseed/">
-  <meta property="og:image" content="https://dolfbarr.github.io/birthseed/assets/shots/desktop_obsidian_en.png">
+  <meta property="og:image" content="https://dolfbarr.github.io/birthseed/assets/shots/desktop_story_dark.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Birthseed — Pure-Go Life &amp; Economic Simulation Platform">
-  <meta name="twitter:description" content="Terminal TUI + embedded 1440x900 Desktop Companion GUI (--web), 186 countries, 175+ careers, Mod Pack SDK, and SQLite timelines.">
-  <meta name="twitter:image" content="https://dolfbarr.github.io/birthseed/assets/shots/desktop_obsidian_en.png">
-  <title>Birthseed — Offline · Deterministic · Pure-Go Life &amp; Economic Simulation</title>
+  <meta name="twitter:title" content="Birthseed — Offline Deterministic Life &amp; Economic Simulation">
+  <meta name="twitter:description" content="Native Desktop App + Terminal TUI + Mod Pack SDK. 186 countries, 175+ careers, and branching SQLite timelines.">
+  <meta name="twitter:image" content="https://dolfbarr.github.io/birthseed/assets/shots/desktop_story_dark.png">
+  <title>Birthseed — Offline Deterministic Life &amp; Economic Simulation</title>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "VideoGame",
     "name": "Birthseed",
-    "description": "Offline, deterministic, pure-Go economic and life simulation platform spanning 186 countries, 1,116 cities, double-entry SFC monthly accounting, Terminal TUI, embedded 1440x900 Desktop Companion GUI, and Mod Pack SDK.",
+    "description": "Offline, deterministic life and economic simulation desktop application and pure-Go engine spanning 186 countries, 1,116 cities, double-entry SFC accounting, and branching SQLite timelines.",
     "url": "https://dolfbarr.github.io/birthseed/",
-    "image": "https://dolfbarr.github.io/birthseed/assets/shots/desktop_obsidian_en.png",
-    "softwareVersion": "2.6.0",
+    "image": "https://dolfbarr.github.io/birthseed/assets/shots/desktop_story_dark.png",
+    "softwareVersion": "2.8.0",
     "operatingSystem": "Linux, macOS, Windows",
     "applicationCategory": "Game",
     "genre": ["Life Simulation", "Economic Simulation", "Grand Strategy"],
     "inLanguage": ["en", "ru"],
-    "author": {
-      "@type": "Person",
-      "name": "Dolf Barr"
-    },
+    "author": { "@type": "Person", "name": "Dolf Barr" },
     "codeRepository": "https://github.com/dolfbarr/birthseed"
   }
   </script>
@@ -41,13 +38,9 @@
     (function () {
       try {
         var t = localStorage.getItem('birthseed_theme');
-        if (t === 'dark' || t === 'light') {
-          document.documentElement.setAttribute('data-theme', t);
-        }
+        if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
         var l = localStorage.getItem('birthseed_lang');
-        if (l === 'en' || l === 'ru') {
-          document.documentElement.lang = l;
-        }
+        if (l === 'en' || l === 'ru') document.documentElement.lang = l;
       } catch (_) {}
     })();
   </script>
@@ -55,250 +48,404 @@
 </head>
 <body>
   <a class="skip-link mono" href="#overview">Skip to main content</a>
+
   <header class="chrome-bar">
     <div class="container chrome-inner">
       <div class="brand-group">
-        <a class="brand-badge mono-kpi" href="#overview">[ BIRTHSEED ]</a>
-        <nav class="chrome-nav mono" aria-label="Primary navigation">
-          <a class="is-active" href="#overview" data-i18n="nav.overview">[Overview]</a>
-          <a href="#showcase" data-i18n="nav.showcase">[Showcase]</a>
-          <a href="#downloads" data-i18n="nav.downloads">[Downloads]</a>
-          <a href="#roadmap" data-i18n="nav.roadmap">[Roadmap]</a>
-          <a href="#cli" data-i18n="nav.cli">[CLI]</a>
-          <a href="./privacy.html" data-i18n="nav.privacy">[Privacy]</a>
+        <a class="brand-badge mono-kpi" href="#overview">BIRTHSEED</a>
+        <nav class="chrome-nav" aria-label="Primary navigation">
+          <a class="is-active" href="#overview" data-i18n="nav.overview">Overview</a>
+          <a href="#downloads" data-i18n="nav.downloads">Downloads</a>
+          <a href="#showcase" data-i18n="nav.showcase">Showcase</a>
+          <a href="#architecture" data-i18n="nav.architecture">Architecture</a>
+          <a href="#cli" data-i18n="nav.cli">CLI &amp; SDK</a>
+          <a href="./privacy.html" data-i18n="nav.privacy">Privacy</a>
         </nav>
       </div>
-      <div class="chrome-controls mono">
-        <button class="ctrl-btn" id="lang-toggle" type="button" aria-label="Switch language">[EN | RU]</button>
-        <button class="ctrl-btn is-accent desktop-sm-only" id="theme-toggle" type="button" aria-label="Toggle color theme">[Theme: Auto]</button>
-        <a class="ctrl-btn desktop-sm-only" href="https://github.com/dolfbarr/birthseed" rel="noopener noreferrer" target="_blank">[GitHub]</a>
-        <button class="ctrl-btn mobile-only" id="menu-toggle" type="button" aria-controls="mobile-menu" aria-expanded="false" data-i18n="nav.menu">[&equiv; Menu]</button>
+      <div class="chrome-controls">
+        <button class="ctrl-btn" id="lang-toggle" type="button" title="Switch language">
+          <svg class="ico-sm" aria-hidden="true"><use href="./assets/icons.svg#i-globe"></use></svg>
+          <span id="lang-toggle-lbl">EN</span>
+        </button>
+        <button class="ctrl-btn is-accent desktop-sm-only" id="theme-toggle" type="button" title="Toggle color theme">
+          <svg class="ico-sm" aria-hidden="true"><use id="theme-ico-use" href="./assets/icons.svg#i-moon"></use></svg>
+          <span id="theme-toggle-lbl">Theme: Auto</span>
+        </button>
+        <a class="ctrl-btn desktop-sm-only" href="https://github.com/dolfbarr/birthseed" rel="noopener noreferrer" target="_blank">
+          <span>GitHub</span>
+          <svg class="ico-sm" aria-hidden="true"><use href="./assets/icons.svg#i-external"></use></svg>
+        </a>
+        <button class="ctrl-btn mobile-only" id="menu-toggle" type="button" aria-controls="mobile-menu" aria-expanded="false">
+          <svg class="ico-sm" aria-hidden="true"><use href="./assets/icons.svg#i-menu"></use></svg>
+          <span data-i18n="nav.menu">Menu</span>
+        </button>
       </div>
     </div>
   </header>
 
   <dialog class="mobile-dialog" id="mobile-menu" closedby="any" aria-label="Mobile navigation">
     <div class="mobile-dialog-head mono-kpi">
-      <span>[ BIRTHSEED MENU ]</span>
-      <button class="ctrl-btn mono" id="menu-close" type="button" aria-label="Close menu">[Esc]</button>
+      <span>BIRTHSEED</span>
+      <button class="ctrl-btn" id="menu-close" type="button" aria-label="Close menu">
+        <svg class="ico-sm" aria-hidden="true"><use href="./assets/icons.svg#i-x"></use></svg>
+      </button>
     </div>
-    <nav class="mobile-menu-links mono" aria-label="Mobile navigation links">
-      <a href="#overview" data-i18n="nav.overview">[Overview]</a>
-      <a href="#showcase" data-i18n="nav.showcase">[Showcase]</a>
-      <a href="#downloads" class="mobile-cta mono-kpi" data-i18n="nav.downloadCta">[ &darr; Downloads ]</a>
-      <a href="#cli" data-i18n="nav.cli">[CLI]</a>
-      <a href="#roadmap" data-i18n="nav.roadmap">[Roadmap]</a>
-      <a href="./privacy.html" data-i18n="nav.privacy">[Privacy]</a>
-      <a href="https://github.com/dolfbarr/birthseed" rel="noopener noreferrer" target="_blank">[GitHub]</a>
-      <button class="ctrl-btn is-accent" id="mobile-theme-toggle" type="button" style="width:100%;min-height:42px;">[Theme: Auto]</button>
+    <nav class="mobile-menu-links" aria-label="Mobile navigation links">
+      <a href="#overview" data-i18n="nav.overview">Overview</a>
+      <a href="#downloads" data-i18n="nav.downloads">Downloads</a>
+      <a href="#showcase" data-i18n="nav.showcase">Showcase</a>
+      <a href="#architecture" data-i18n="nav.architecture">Architecture</a>
+      <a href="#cli" data-i18n="nav.cli">CLI &amp; SDK</a>
+      <a href="./privacy.html" data-i18n="nav.privacy">Privacy</a>
+      <a href="https://github.com/dolfbarr/birthseed" rel="noopener noreferrer" target="_blank">GitHub</a>
+      <button class="ctrl-btn is-accent" id="mobile-theme-toggle" type="button" style="width:100%;min-height:42px;">Theme: Auto</button>
     </nav>
   </dialog>
 
   <main>
-    <!-- Hero & Smart Release Card -->
+    <!-- Hero Band: Desktop App Primary CTA + Theme-Synced Workstation Preview -->
     <section class="section-band" id="overview">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow mono" data-i18n="hero.eyebrow">OFFLINE &middot; DETERMINISTIC &middot; TUI + DESKTOP GUI + MOD SDK</p>
+          <p class="eyebrow mono" data-i18n="hero.eyebrow">OFFLINE &middot; DETERMINISTIC &middot; DESKTOP APP &amp; TERMINAL TUI</p>
           <h1 class="hero-title" data-i18n="hero.title">One Seed. 186 Countries. Every Month Accounted For.</h1>
           <p class="hero-lead" data-i18n="hero.lead">
-            Simulate an entire human lifespan from Age 0 through multi-generation dynasty succession in either a 120x36 Terminal TUI or the embedded 1440x900 Desktop Companion GUI (--web). Powered by a double-entry Stock-Flow-Consistent (SFC) monthly economy, Mod Pack SDK, JSON-RPC/WebSocket server, and branching SQLite timelines.
+            Simulate a complete human lifespan and multi-generation dynasty in the native Birthseed Desktop App or 120x36 Terminal TUI. Backed by a zero-CGO pure-Go engine with double-entry Stock-Flow-Consistent monthly accounting, progressive taxes, 175+ careers, Mod Pack SDK, and SQLite branching timelines.
           </p>
           <div class="badge-row mono tabular">
-            <span class="spec-chip" data-i18n="chip.ui">[TUI + Desktop GUI --web]</span>
-            <span class="spec-chip" data-i18n="chip.countries">[186 Countries &middot; 1,116 Cities]</span>
-            <span class="spec-chip" data-i18n="chip.careers">[175+ Careers &middot; 10 Scenarios]</span>
-            <span class="spec-chip" data-i18n="chip.sdk">[Mod SDK + JSON-RPC/WS]</span>
-            <span class="spec-chip">[EN / RU]</span>
+            <span class="spec-chip" data-i18n="chip.desktop">Desktop App (Electron + Go)</span>
+            <span class="spec-chip" data-i18n="chip.countries">186 Countries &middot; 1,116 Cities</span>
+            <span class="spec-chip" data-i18n="chip.careers">175+ Careers &middot; 10 Scenarios</span>
+            <span class="spec-chip" data-i18n="chip.offline">100% Offline &middot; Zero Telemetry</span>
+            <span class="spec-chip">EN / RU</span>
           </div>
-          <div class="cta-row mono-kpi">
-            <a class="btn-primary" id="hero-download-btn" href="#downloads" data-i18n="cta.downloadLatest">[ &darr; Download v2.6.0 ]</a>
-            <a class="btn-secondary" href="./demo/" data-i18n="cta.playDemo">[ &#9654; Play 10-Year Browser Demo ]</a>
-            <a class="btn-secondary" href="#showcase" data-i18n="cta.inspectTui">[Inspect GUI &amp; TUI Showcase]</a>
+          <div class="cta-row">
+            <a class="btn-primary" id="hero-download-btn" href="https://github.com/dolfbarr/birthseed/releases/latest">
+              <svg class="ico" aria-hidden="true"><use href="./assets/icons.svg#i-download"></use></svg>
+              <span id="hero-download-lbl">Download Desktop App (v2.8.0)</span>
+            </a>
+            <a class="btn-secondary" href="./demo/">
+              <svg class="ico" aria-hidden="true"><use href="./assets/icons.svg#i-play"></use></svg>
+              <span data-i18n="cta.playDemo">Play 10-Year Browser Demo</span>
+            </a>
+            <a class="btn-secondary" href="#downloads-cli">
+              <svg class="ico" aria-hidden="true"><use href="./assets/icons.svg#i-terminal"></use></svg>
+              <span data-i18n="cta.cliOther">CLI &amp; Other Platforms</span>
+            </a>
+          </div>
+          <div class="hero-meta-note mono tabular">
+            <span id="hero-detected-note">Detected: Linux (x64) &middot; v2.8.0</span>
+            <span>&middot;</span>
+            <a class="text-link" href="#downloads" data-i18n="hero.allInstallers">All installers &amp; SHA256 verification</a>
           </div>
         </div>
 
-        <aside class="release-card" id="downloads" aria-label="Release Downloads">
-          <div class="release-card-head mono">
-            <span class="mono-kpi" id="detected-label">Detected: Linux (x86_64 &middot; amd64)</span>
-            <span class="release-version mono-kpi tabular" id="release-tag">v2.6.0</span>
+        <div class="hero-preview-card">
+          <div class="hero-preview-bar mono">
+            <span id="hero-preview-title">Birthseed Desktop Workstation &middot; 1440x900</span>
+            <span class="pill-badge" id="hero-theme-sync-pill">Auto Theme Sync</span>
           </div>
-          <div class="release-card-body">
-            <div class="os-tabs mono" role="tablist" aria-label="Target operating system">
-              <button class="os-tab is-active" type="button" role="tab" aria-selected="true" data-os="linux">[Linux]</button>
-              <button class="os-tab" type="button" role="tab" aria-selected="false" data-os="darwin">[macOS]</button>
-              <button class="os-tab" type="button" role="tab" aria-selected="false" data-os="windows">[Windows]</button>
-              <button class="ctrl-btn" id="arch-toggle" type="button" aria-label="Toggle CPU architecture">[arch: amd64]</button>
-            </div>
-
-            <a class="btn-primary mono-kpi tabular" id="primary-download" href="https://github.com/dolfbarr/birthseed/releases/latest">
-              [ &darr; Download birthseed_v2.6.0_linux_amd64.tar.gz ]
-            </a>
-
-            <div class="matrix-wrap">
-              <table class="data-table mono tabular">
-                <thead>
-                  <tr>
-                    <th data-i18n="tbl.os">OS</th>
-                    <th data-i18n="tbl.arch">Arch</th>
-                    <th data-i18n="tbl.artifact">Artifact</th>
-                    <th class="num-col" data-i18n="tbl.size">Size</th>
-                  </tr>
-                </thead>
-                <tbody id="release-matrix">
-                  <tr class="is-detected" data-target="linux-amd64">
-                    <td>Linux</td>
-                    <td>amd64</td>
-                    <td><a class="link-accent" href="https://github.com/dolfbarr/birthseed/releases/latest">.tar.gz</a></td>
-                    <td class="num-col" data-size>—</td>
-                  </tr>
-                  <tr data-target="linux-arm64">
-                    <td>Linux</td>
-                    <td>arm64</td>
-                    <td><a class="link-accent" href="https://github.com/dolfbarr/birthseed/releases/latest">.tar.gz</a></td>
-                    <td class="num-col" data-size>—</td>
-                  </tr>
-                  <tr data-target="darwin-arm64">
-                    <td>macOS</td>
-                    <td>arm64</td>
-                    <td><a class="link-accent" href="https://github.com/dolfbarr/birthseed/releases/latest">.tar.gz</a></td>
-                    <td class="num-col" data-size>—</td>
-                  </tr>
-                  <tr data-target="darwin-amd64">
-                    <td>macOS</td>
-                    <td>amd64</td>
-                    <td><a class="link-accent" href="https://github.com/dolfbarr/birthseed/releases/latest">.tar.gz</a></td>
-                    <td class="num-col" data-size>—</td>
-                  </tr>
-                  <tr data-target="windows-amd64">
-                    <td>Windows</td>
-                    <td>amd64</td>
-                    <td><a class="link-accent" href="https://github.com/dolfbarr/birthseed/releases/latest">.zip</a></td>
-                    <td class="num-col" data-size>—</td>
-                  </tr>
-                  <tr data-target="windows-arm64">
-                    <td>Windows</td>
-                    <td>arm64</td>
-                    <td><a class="link-accent" href="https://github.com/dolfbarr/birthseed/releases/latest">.zip</a></td>
-                    <td class="num-col" data-size>—</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="sha-box mono">
-              <code id="sha-cmd">$ sha256sum -c SHA256SUMS.txt --ignore-missing</code>
-              <div class="sha-actions">
-                <a class="text-link" id="sha-file-link" href="https://github.com/dolfbarr/birthseed/releases/latest" data-i18n="dl.checksums">[SHA256SUMS.txt]</a>
-                <a class="text-link" id="sigstore-link" href="https://github.com/dolfbarr/birthseed/releases/latest">[Cosign]</a>
-                <a class="text-link" id="sbom-link" href="https://github.com/dolfbarr/birthseed/releases/latest">[SBOM]</a>
-                <a class="text-link" id="sdk-link" href="https://github.com/dolfbarr/birthseed/releases/latest">[Mod SDK]</a>
-                <button class="ctrl-btn is-accent" id="copy-sha-btn" type="button" data-i18n="dl.copySha">[Copy SHA256]</button>
-              </div>
-            </div>
-
-            <div class="release-foot mono">
-              <span id="release-status" data-i18n="dl.meta">Zero outbound telemetry &middot; Pure Go static binary &middot; Cosign signed</span>
-              <a class="text-link" href="https://github.com/dolfbarr/birthseed/releases" rel="noopener noreferrer" target="_blank" data-i18n="dl.allReleases">[All GitHub Releases]</a>
-            </div>
+          <div class="hero-preview-img-wrap">
+            <img
+              id="hero-preview-img"
+              src="./assets/shots/desktop_story_dark.png"
+              width="1440"
+              height="900"
+              loading="eager"
+              fetchpriority="high"
+              decoding="sync"
+              alt="Birthseed Desktop Workstation interface matching your active system color theme">
           </div>
-        </aside>
+        </div>
       </div>
     </section>
 
-    <!-- [01] Live Desktop GUI & TUI Showcase -->
+    <!-- [01] Downloads: Track 1 Desktop App (Recommended) vs Track 2 Terminal CLI, Server & Mod SDK -->
+    <section class="section-band" id="downloads">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title" data-i18n="dl.title">Download Birthseed</h2>
+            <p class="section-sub" data-i18n="dl.sub">Choose the native Desktop App for the full visual workstation, or grab the single-file pure-Go CLI binary for terminal play, headless RPC, and Mod SDK tooling.</p>
+          </div>
+          <span class="pill-badge mono tabular" id="release-tag">v2.8.0</span>
+        </div>
+
+        <!-- Track 1: Desktop App (Recommended) -->
+        <div class="dl-track-head">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong style="font-size:16px;" data-i18n="dl.desktopHeading">Desktop App (Electron + Bundled Go Engine)</strong>
+            <span class="pill-badge is-recommended" data-i18n="dl.recommended">Recommended</span>
+          </div>
+          <span class="mono" style="font-size:12.5px;color:var(--text-muted);" id="detected-label">Detected system: Linux (x64)</span>
+        </div>
+
+        <div class="desktop-cards-grid" id="desktop-cards">
+          <!-- Linux Card -->
+          <article class="os-card" data-desktop-os="linux">
+            <div class="os-card-head">
+              <h3 class="os-card-title">
+                <svg class="ico" aria-hidden="true"><use href="./assets/icons.svg#i-monitor"></use></svg>
+                <span>Linux</span>
+              </h3>
+              <span class="pill-badge is-recommended hidden-badge" data-rec-badge="linux" data-i18n="dl.forYourOs">Your OS</span>
+              <div class="arch-switch mono" role="group" aria-label="Linux architecture">
+                <button class="arch-btn is-active" type="button" data-card-arch="linux:x64">x64</button>
+                <button class="arch-btn" type="button" data-card-arch="linux:arm64">arm64</button>
+              </div>
+            </div>
+            <p class="os-card-desc" data-i18n="dl.linuxDesc">Portable AppImage &amp; Debian/Ubuntu .deb package. Works offline on X11, Wayland, and SteamOS.</p>
+            <div class="os-card-actions">
+              <a class="btn-primary mono-kpi" data-desktop-primary="linux" href="https://github.com/dolfbarr/birthseed/releases/latest">
+                <svg class="ico-sm" aria-hidden="true"><use href="./assets/icons.svg#i-download"></use></svg>
+                <span>Download .AppImage</span>
+              </a>
+              <a class="btn-secondary mono-kpi" data-desktop-secondary="linux" href="https://github.com/dolfbarr/birthseed/releases/latest">
+                <span>Download .deb Package</span>
+              </a>
+            </div>
+            <div class="os-card-meta mono tabular">
+              <span data-desktop-file="linux">birthseed_v2.8.0_linux_x64.AppImage</span>
+              <span data-desktop-size="linux">—</span>
+            </div>
+          </article>
+
+          <!-- macOS Card -->
+          <article class="os-card" data-desktop-os="darwin">
+            <div class="os-card-head">
+              <h3 class="os-card-title">
+                <svg class="ico" aria-hidden="true"><use href="./assets/icons.svg#i-monitor"></use></svg>
+                <span>macOS</span>
+              </h3>
+              <span class="pill-badge is-recommended hidden-badge" data-rec-badge="darwin" data-i18n="dl.forYourOs">Your OS</span>
+              <div class="arch-switch mono" role="group" aria-label="macOS architecture">
+                <button class="arch-btn is-active" type="button" data-card-arch="darwin:arm64">Apple Silicon</button>
+                <button class="arch-btn" type="button" data-card-arch="darwin:x64">Intel x64</button>
+              </div>
+            </div>
+            <p class="os-card-desc" data-i18n="dl.macDesc">Native .dmg disk image and portable .zip bundle. Unsigned ad-hoc build (right-click &rarr; Open on first launch).</p>
+            <div class="os-card-actions">
+              <a class="btn-primary mono-kpi" data-desktop-primary="darwin" href="https://github.com/dolfbarr/birthseed/releases/latest">
+                <svg class="ico-sm" aria-hidden="true"><use href="./assets/icons.svg#i-download"></use></svg>
+                <span>Download .dmg</span>
+              </a>
+              <a class="btn-secondary mono-kpi" data-desktop-secondary="darwin" href="https://github.com/dolfbarr/birthseed/releases/latest">
+                <span>Download .zip Archive</span>
+              </a>
+            </div>
+            <div class="os-card-meta mono tabular">
+              <span data-desktop-file="darwin">birthseed_v2.8.0_macos_arm64.dmg</span>
+              <span data-desktop-size="darwin">—</span>
+            </div>
+          </article>
+
+          <!-- Windows Card -->
+          <article class="os-card" data-desktop-os="windows">
+            <div class="os-card-head">
+              <h3 class="os-card-title">
+                <svg class="ico" aria-hidden="true"><use href="./assets/icons.svg#i-monitor"></use></svg>
+                <span>Windows</span>
+              </h3>
+              <span class="pill-badge is-recommended hidden-badge" data-rec-badge="windows" data-i18n="dl.forYourOs">Your OS</span>
+              <div class="arch-switch mono" role="group" aria-label="Windows architecture">
+                <button class="arch-btn is-active" type="button" data-card-arch="windows:x64">x64</button>
+                <button class="arch-btn" type="button" data-card-arch="windows:arm64">arm64</button>
+              </div>
+            </div>
+            <p class="os-card-desc" data-i18n="dl.winDesc">Per-user NSIS Setup installer (.exe) and zero-install portable .zip archive. Windows 10 &amp; 11 supported.</p>
+            <div class="os-card-actions">
+              <a class="btn-primary mono-kpi" data-desktop-primary="windows" href="https://github.com/dolfbarr/birthseed/releases/latest">
+                <svg class="ico-sm" aria-hidden="true"><use href="./assets/icons.svg#i-download"></use></svg>
+                <span>Download Setup (.exe)</span>
+              </a>
+              <a class="btn-secondary mono-kpi" data-desktop-secondary="windows" href="https://github.com/dolfbarr/birthseed/releases/latest">
+                <span>Download Portable .zip</span>
+              </a>
+            </div>
+            <div class="os-card-meta mono tabular">
+              <span data-desktop-file="windows">birthseed_v2.8.0_windows_x64_setup.exe</span>
+              <span data-desktop-size="windows">—</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Track 2: Terminal CLI, Server & Mod SDK (Working OS Filter!) -->
+        <div class="cli-track-box" id="downloads-cli">
+          <div class="cli-track-bar">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <svg class="ico" aria-hidden="true"><use href="./assets/icons.svg#i-terminal"></use></svg>
+              <strong data-i18n="dl.cliHeading">Terminal CLI, Headless Server &amp; Mod Pack SDK</strong>
+            </div>
+            <div class="filter-tabs" role="tablist" aria-label="Filter CLI archives by operating system">
+              <button class="filter-tab is-active" type="button" role="tab" aria-selected="true" data-cli-filter="all" data-i18n="dl.filterAll">All</button>
+              <button class="filter-tab" type="button" role="tab" aria-selected="false" data-cli-filter="linux">Linux</button>
+              <button class="filter-tab" type="button" role="tab" aria-selected="false" data-cli-filter="darwin">macOS</button>
+              <button class="filter-tab" type="button" role="tab" aria-selected="false" data-cli-filter="windows">Windows</button>
+            </div>
+          </div>
+          <div class="matrix-wrap">
+            <table class="data-table mono tabular">
+              <thead>
+                <tr>
+                  <th data-i18n="tbl.os">OS</th>
+                  <th data-i18n="tbl.arch">Arch</th>
+                  <th data-i18n="tbl.artifact">Binary Archive</th>
+                  <th class="num-col" data-i18n="tbl.size">Size</th>
+                </tr>
+              </thead>
+              <tbody id="release-matrix">
+                <tr data-target="linux-amd64" data-row-os="linux">
+                  <td>Linux</td><td>amd64</td>
+                  <td><a class="link-accent" href="https://github.com/dolfbarr/birthseed/releases/latest">birthseed_v2.8.0_linux_amd64.tar.gz</a></td>
+                  <td class="num-col" data-size>—</td>
+                </tr>
+                <tr data-target="linux-arm64" data-row-os="linux">
+                  <td>Linux</td><td>arm64</td>
+                  <td><a class="link-accent" href="https://github.com/dolfbarr/birthseed/releases/latest">birthseed_v2.8.0_linux_arm64.tar.gz</a></td>
+                  <td class="num-col" data-size>—</td>
+                </tr>
+                <tr data-target="darwin-arm64" data-row-os="darwin">
+                  <td>macOS</td><td>arm64</td>
+                  <td><a class="link-accent" href="https://github.com/dolfbarr/birthseed/releases/latest">birthseed_v2.8.0_darwin_arm64.tar.gz</a></td>
+                  <td class="num-col" data-size>—</td>
+                </tr>
+                <tr data-target="darwin-amd64" data-row-os="darwin">
+                  <td>macOS</td><td>amd64</td>
+                  <td><a class="link-accent" href="https://github.com/dolfbarr/birthseed/releases/latest">birthseed_v2.8.0_darwin_amd64.tar.gz</a></td>
+                  <td class="num-col" data-size>—</td>
+                </tr>
+                <tr data-target="windows-amd64" data-row-os="windows">
+                  <td>Windows</td><td>amd64</td>
+                  <td><a class="link-accent" href="https://github.com/dolfbarr/birthseed/releases/latest">birthseed_v2.8.0_windows_amd64.zip</a></td>
+                  <td class="num-col" data-size>—</td>
+                </tr>
+                <tr data-target="windows-arm64" data-row-os="windows">
+                  <td>Windows</td><td>arm64</td>
+                  <td><a class="link-accent" href="https://github.com/dolfbarr/birthseed/releases/latest">birthseed_v2.8.0_windows_arm64.zip</a></td>
+                  <td class="num-col" data-size>—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Collapsible Verify Downloads Accordion (OS-Matched SHA256 + Cosign + SBOM) -->
+        <details class="verify-accordion" id="verify-accordion">
+          <summary>
+            <span style="display:inline-flex;align-items:center;gap:8px;">
+              <svg class="ico" aria-hidden="true"><use href="./assets/icons.svg#i-shield"></use></svg>
+              <span data-i18n="dl.verifyTitle">Verify Downloads (SHA256 Checksums, Cosign &amp; CycloneDX SBOM)</span>
+            </span>
+            <svg class="ico-sm" aria-hidden="true"><use href="./assets/icons.svg#i-chevron"></use></svg>
+          </summary>
+          <div class="verify-body">
+            <div class="sha-cmd-row mono">
+              <code id="sha-cmd">sha256sum -c SHA256SUMS.txt --ignore-missing</code>
+              <button class="ctrl-btn is-accent" id="copy-sha-btn" type="button">
+                <svg class="ico-sm" aria-hidden="true"><use href="./assets/icons.svg#i-copy"></use></svg>
+                <span id="copy-sha-lbl" data-i18n="dl.copySha">Copy Command</span>
+              </button>
+            </div>
+            <div class="sha-links mono">
+              <a class="text-link" id="sha-file-link" href="https://github.com/dolfbarr/birthseed/releases/latest">SHA256SUMS.txt</a>
+              <a class="text-link" id="sigstore-link" href="https://github.com/dolfbarr/birthseed/releases/latest">Cosign Sigstore Bundle</a>
+              <a class="text-link" id="sbom-link" href="https://github.com/dolfbarr/birthseed/releases/latest">CycloneDX SBOM (.cdx.json)</a>
+              <a class="text-link" id="sdk-link" href="https://github.com/dolfbarr/birthseed/releases/latest">Mod Pack SDK (.tar.gz)</a>
+              <a class="text-link" href="https://github.com/dolfbarr/birthseed/releases" rel="noopener noreferrer" target="_blank" data-i18n="dl.allReleases">All GitHub Releases</a>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- [02] Live Theme-Synced Workstation & TUI Showcase -->
     <section class="section-band" id="showcase">
       <div class="container">
         <div class="section-head">
-          <h2 class="section-title" data-i18n="s1.title">[01] Live Desktop GUI &amp; TUI Showcase</h2>
-          <span class="mono tabular" style="color:var(--text-muted);" data-i18n="s1.spec">1440x900 DESKTOP COMPANION (--web) &middot; 120x36 BUBBLETEA TUI</span>
+          <div>
+            <h2 class="section-title" data-i18n="s1.title">Live Desktop Workstation &amp; TUI Showcase</h2>
+            <p class="section-sub" data-i18n="s1.sub">Real captures rendered by the Birthseed engine. Screenshots automatically adapt to your system Dark or Light theme.</p>
+          </div>
+          <span class="pill-badge mono" id="showcase-theme-badge">Showing: Dark Capture</span>
         </div>
 
         <div class="tui-bezel">
-          <div class="tui-tabs mono" role="tablist" aria-label="Interface screenshot showcase tabs">
-            <button class="tui-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="showcase-panel" data-shot="desktop_en" data-i18n="tab.desktopEn">[Desktop GUI Obsidian]</button>
-            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="desktop_light" data-i18n="tab.desktopLight">[Desktop Light]</button>
-            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="desktop_okabe" data-i18n="tab.desktopOkabe">[Desktop Okabe-Ito]</button>
-            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="desktop_ru" data-i18n="tab.desktopRu">[Desktop RU]</button>
-            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="desk_en" data-i18n="tab.deskEn">[TUI Life Desk]</button>
-            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="markets" data-i18n="tab.markets">[TUI Pro Markets]</button>
-            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="vital" data-i18n="tab.vital">[TUI Vital W]</button>
-            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="desk_ru" data-i18n="tab.ru">[TUI RU Cyrillic]</button>
+          <div class="tui-tabs" role="tablist" aria-label="Interface screenshot showcase tabs">
+            <button class="tui-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="showcase-panel" data-shot="story" data-i18n="tab.story">Life Book &amp; Story</button>
+            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="money" data-i18n="tab.money">Cashflow &amp; Taxes</button>
+            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="world" data-i18n="tab.world">186-Country Map</button>
+            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="life" data-i18n="tab.life">Profile &amp; Identity</button>
+            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="ru" data-i18n="tab.ru">Russian UI (RU)</button>
+            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="tui" data-i18n="tab.tui">Terminal TUI</button>
           </div>
 
           <div class="tui-stage" id="showcase-panel" role="tabpanel">
             <div class="tui-frame">
               <img
                 id="tui-preview-img"
-                src="./assets/shots/desktop_obsidian_en.png"
+                src="./assets/shots/desktop_story_dark.png"
                 width="1440"
                 height="900"
-                loading="eager"
-                fetchpriority="high"
-                decoding="sync"
-                alt="Birthseed embedded 1440x900 Desktop Companion GUI in Obsidian Dark theme">
+                loading="lazy"
+                decoding="async"
+                alt="Birthseed Desktop Workstation screenshot">
             </div>
           </div>
 
-          <div class="tui-caption-row mono">
-            <span id="tui-shot-caption">Desktop Companion GUI (1440x900, EN) &middot; Embedded zero-CGO workstation with Literary Life Book, SVG charts &amp; live WebSocket telemetry.</span>
-            <span id="tui-shot-meta">SHOT: desktop_obsidian_en.png &middot; 1440x900</span>
+          <div class="tui-caption-row">
+            <span id="tui-shot-caption">Workstation Story &amp; Life Book (1440x900) · Live literary chapters, 3-way dilemmas, compact trend sparkline &amp; 5-pillar vital causality.</span>
+            <span class="mono" id="tui-shot-meta">desktop_story_dark.png &middot; 1440x900</span>
           </div>
-        </div>
-
-        <div class="rail-callout">
-          <strong data-i18n="s1.railLead">┃ Dual-Interface Architecture:</strong>
-          <span data-i18n="s1.railBody">One static Go binary runs either the 120x36 Bubble Tea TUI, the embedded 1440x900 Desktop Companion GUI (--web), or a headless JSON-RPC 2.0 / WebSocket / Stdio server (--serve) backed by deterministic WAL SQLite timelines.</span>
         </div>
       </div>
     </section>
 
-    <!-- [02] Simulation Architecture -->
+    <!-- [03] Architecture Highlights -->
     <section class="section-band" id="architecture">
       <div class="container">
         <div class="section-head">
-          <h2 class="section-title" data-i18n="s2.title">[02] Simulation Platform Architecture</h2>
+          <h2 class="section-title" data-i18n="s2.title">Simulation Platform Architecture</h2>
         </div>
 
         <div class="arch-grid">
           <article class="arch-card">
-            <h3 class="mono-kpi" data-i18n="c1.title">1. 186 Countries &amp; 1,116 Cities</h3>
-            <p data-i18n="c1.body">Macroeconomic baselines, tax &amp; visa regimes, purchasing power parity, regulated medicine/law ladders, and geopolitical shocks weighted by UN WPP 2024 births.</p>
+            <h3 data-i18n="c1.title">186 Countries &amp; 1,116 Cities</h3>
+            <p data-i18n="c1.body">Macroeconomic baselines, progressive tax brackets, visa &amp; relocation regimes, PPP living costs, regulated professions, and geopolitical shocks weighted by UN WPP 2024 births.</p>
           </article>
 
           <article class="arch-card is-positive">
-            <h3 class="mono-kpi" data-i18n="c2.title">2. 1-Month SFC Economy &amp; Endgame</h3>
-            <p data-i18n="c2.body">Strict 128-bit double-entry Stock-Flow-Consistent accounting spanning salaries, progressive markets, post-IPO corporations, 2/20 Family Offices, HELOC/SBLOC, and estate waterfalls.</p>
+            <h3 data-i18n="c2.title">128-Bit SFC Monthly Economy</h3>
+            <p data-i18n="c2.body">Strict double-entry Stock-Flow-Consistent accounting verified every tick across salaries, equities, sovereign bonds, post-IPO corporations, 2/20 Family Offices, and estate waterfalls.</p>
           </article>
 
           <article class="arch-card">
-            <h3 class="mono-kpi" data-i18n="c3.title">3. Embedded Desktop GUI + TUI</h3>
-            <p data-i18n="c3.body">Launch straight into the 120x36 Bubble Tea terminal or pass --web for the embedded 1440x900 workstation with Literary Life Book prose, SVG charts, and timeline branching.</p>
+            <h3 data-i18n="c3.title">Native Desktop App + Terminal TUI</h3>
+            <p data-i18n="c3.body">Run the native Electron Desktop Workstation with OS Dark/Light sync and local file dialogs, or launch the zero-dependency 120x36 Bubble Tea TUI directly in any terminal.</p>
           </article>
 
           <article class="arch-card is-warning">
-            <h3 class="mono-kpi" data-i18n="c4.title">4. Scenarios, Planners &amp; Secrets</h3>
-            <p data-i18n="c4.body">4 curated medal scenarios, Adult Quick-Starts, Ironman permadeath, Legacy Hall of Fame, 3 read-only Decision Planners (Visa/City/FIRE), and covert secrets &amp; fog-of-war.</p>
+            <h3 data-i18n="c4.title">Scenarios, Planners &amp; Branching</h3>
+            <p data-i18n="c4.body">4 medal scenarios, Adult Quick-Starts, Ironman permadeath, Visa/City/FIRE decision planners, covert secrets, and instant SQLite WAL timeline forking and diffing.</p>
           </article>
 
           <article class="arch-card is-positive">
-            <h3 class="mono-kpi" data-i18n="c5.title">5. Mod Pack SDK &amp; Multi-Era Kernel</h3>
-            <p data-i18n="c5.body">Sandboxed (--pack-dir via os.OpenRoot) YAML mod, locale, and multi-era total-conversion packs validated via birthseed packcheck, plus MIT-licensed TypeScript JSON-RPC wire contracts.</p>
+            <h3 data-i18n="c5.title">Mod Pack SDK &amp; JSON-RPC Engine</h3>
+            <p data-i18n="c5.body">Sandboxed (--pack-dir via os.OpenRoot) YAML mod, locale, and multi-era packs validated by birthseed packcheck, plus typed JSON-RPC 2.0 / WebSocket / Stdio APIs.</p>
           </article>
 
           <article class="arch-card">
-            <h3 class="mono-kpi" data-i18n="c6.title">6. Clean-Room Open Data &amp; Accessibility</h3>
-            <p data-i18n="c6.body">Compiled from verified commercial-safe open datasets. Ships with Okabe-Ito colorblind-safe palettes, WCAG AAA contrast polarity, full NO_COLOR compliance, --ascii drawing, and EN/RU morphology.</p>
+            <h3 data-i18n="c6.title">Clean-Room Data &amp; 6-Theme WCAG</h3>
+            <p data-i18n="c6.body">Compiled from verified commercial-safe open datasets. Ships with Obsidian Dark, Light, Okabe-Ito Dark/Light, and High-Contrast Dark/Light themes with full EN/RU parity.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- [03] Quick-Start & CLI Reference -->
+    <!-- [04] CLI Quick-Start & Flag Reference -->
     <section class="section-band" id="cli">
       <div class="container">
         <div class="section-head">
-          <h2 class="section-title" data-i18n="s3.title">[03] Quick-Start &amp; CLI Reference</h2>
+          <h2 class="section-title" data-i18n="s3.title">CLI Quick-Start &amp; Headless Server</h2>
         </div>
 
         <div class="cli-grid">
@@ -308,17 +455,17 @@
               <span id="quickstart-platform">linux/amd64</span>
             </div>
             <pre class="code-block mono"><code id="quickstart-code">$ sha256sum -c SHA256SUMS.txt --ignore-missing
-$ tar -xzf birthseed_v2.6.0_linux_amd64.tar.gz
-$ cd birthseed_v2.6.0_linux_amd64
-$ ./birthseed --lang en --theme dark     # Terminal TUI
-$ ./birthseed --web                      # 1440x900 Desktop GUI</code></pre>
+$ tar -xzf birthseed_v2.8.0_linux_amd64.tar.gz
+$ cd birthseed_v2.8.0_linux_amd64
+$ ./birthseed --lang en --theme auto     # Terminal TUI
+$ ./birthseed --web                      # Browser Workstation</code></pre>
           </div>
 
           <div class="panel-box">
             <table class="data-table mono">
               <thead>
                 <tr>
-                  <th data-i18n="cli.colFlag">Flag / Subcommand</th>
+                  <th data-i18n="cli.colFlag">Flag / Command</th>
                   <th data-i18n="cli.colValues">Values</th>
                   <th data-i18n="cli.colDesc">Description</th>
                 </tr>
@@ -327,37 +474,27 @@ $ ./birthseed --web                      # 1440x900 Desktop GUI</code></pre>
                 <tr>
                   <td class="flag-name">--web</td>
                   <td class="flag-val">bool</td>
-                  <td class="flag-desc" data-i18n="cli.web">Launch embedded 1440x900 Desktop Companion GUI on loopback 127.0.0.1</td>
+                  <td data-i18n="cli.web">Launch embedded 1440x900 Desktop Workstation on loopback 127.0.0.1</td>
                 </tr>
                 <tr>
                   <td class="flag-name">--serve</td>
                   <td class="flag-val">stdio | ws | http | web</td>
-                  <td class="flag-desc" data-i18n="cli.serve">Start headless JSON-RPC 2.0 / WebSocket / Stdio simulation server</td>
+                  <td data-i18n="cli.serve">Start headless JSON-RPC 2.0 / WebSocket / Stdio simulation sidecar</td>
+                </tr>
+                <tr>
+                  <td class="flag-name">--auth-token-env</td>
+                  <td class="flag-val">ENV_VAR</td>
+                  <td data-i18n="cli.tokenEnv">Read loopback bearer token from env var (zero argv secret exposure)</td>
                 </tr>
                 <tr>
                   <td class="flag-name">packcheck / --pack-dir</td>
                   <td class="flag-val">path</td>
-                  <td class="flag-desc" data-i18n="cli.pack">Validate or load external mod, locale, and multi-era scenario packs</td>
+                  <td data-i18n="cli.pack">Validate or load external mod, locale, and multi-era scenario packs</td>
                 </tr>
                 <tr>
-                  <td class="flag-name">--scenario / --quick-start</td>
+                  <td class="flag-name">--quick-start / --scenario</td>
                   <td class="flag-val">id</td>
-                  <td class="flag-desc" data-i18n="cli.scenario">Launch curated medal scenario or adult quick-start (--ironman supported)</td>
-                </tr>
-                <tr>
-                  <td class="flag-name">--lang / --currency / --units</td>
-                  <td class="flag-val">en|ru / usd|eur|... / metric|imperial</td>
-                  <td class="flag-desc" data-i18n="cli.lang">Set UI &amp; Life Book language, live FX display currency, and units</td>
-                </tr>
-                <tr>
-                  <td class="flag-name">--theme / --color-mode</td>
-                  <td class="flag-val">dark|light / okabe_ito|high_contrast</td>
-                  <td class="flag-desc" data-i18n="cli.theme">Select polarity, colorblind palette, --no-mouse, or --ascii mode</td>
-                </tr>
-                <tr>
-                  <td class="flag-name">--data-dir / --export-bio</td>
-                  <td class="flag-val">path | off</td>
-                  <td class="flag-desc" data-i18n="cli.dataDir">Custom SQLite dir, stateless mode, or headless biography export (--licenses)</td>
+                  <td data-i18n="cli.scenario">Launch Adult Quick-Start (age18/25/35/50) or curated medal scenario</td>
                 </tr>
               </tbody>
             </table>
@@ -365,81 +502,17 @@ $ ./birthseed --web                      # 1440x900 Desktop GUI</code></pre>
         </div>
       </div>
     </section>
-
-    <!-- [04] Roadmap -->
-    <section class="section-band" id="roadmap">
-      <div class="container">
-        <div class="section-head">
-          <h2 class="section-title" data-i18n="s4.title">[04] Roadmap (v1.0.0 -&gt; v2.5.0)</h2>
-        </div>
-
-        <div class="panel-box">
-          <table class="data-table mono tabular">
-            <thead>
-              <tr>
-                <th data-i18n="rm.colRelease">Release</th>
-                <th data-i18n="rm.colStatus">Status</th>
-                <th data-i18n="rm.colMilestone">Milestone</th>
-                <th data-i18n="rm.colScope">Scope &amp; Deliverables</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="is-detected">
-                <td class="mono-kpi">v1.0.x&ndash;v1.7.0</td>
-                <td class="mono-kpi status-shipped" data-i18n="rm.shipped">[SHIPPED]</td>
-                <td data-i18n="rm.m10">Global Life &amp; Dynasty Engine</td>
-                <td class="flag-desc" data-i18n="rm.d10">186 countries, regulated Med/Law (v1.1), predispositions (v1.2), Parenting &amp; Dynasty Saga (v1.3), Business/FO/Geopolitics (v1.4), Secrets (v1.5), Scenarios &amp; Planners (v1.6), YAML SSoT (v1.7).</td>
-              </tr>
-              <tr class="is-detected">
-                <td class="mono-kpi">v2.0.0&ndash;v2.1.1</td>
-                <td class="mono-kpi status-shipped" data-i18n="rm.shipped">[SHIPPED]</td>
-                <td data-i18n="rm.m20">Mod SDK, Wire Server &amp; Desktop GUI</td>
-                <td class="flag-desc" data-i18n="rm.d20">Sandboxed Mod Pack SDK, JSON-RPC/WS/Stdio server, Multi-Era WorldRuleset, embedded 1440x900 Desktop Companion GUI (--web) &amp; v2.1.1 P0 integrity fixes.</td>
-              </tr>
-              <tr class="is-detected">
-                <td class="mono-kpi">v2.1.2</td>
-                <td class="mono-kpi status-shipped" data-i18n="rm.shipped">[SHIPPED]</td>
-                <td data-i18n="rm.m212">Perf, Persistence &amp; Verification</td>
-                <td class="flag-desc" data-i18n="rm.d212">Lazy snapshots, annual entity GC, SQLite v5 HoF indexes, Playwright WebUI E2E, Go fuzz targets, 181-command Plan/Execute parity &amp; v2.0 golden saves.</td>
-              </tr>
-              <tr class="is-detected">
-                <td class="mono-kpi">v2.2.0</td>
-                <td class="mono-kpi status-shipped" data-i18n="rm.shipped">[SHIPPED]</td>
-                <td data-i18n="rm.m220">Empirical Balance &amp; Real-World ETL</td>
-                <td class="flag-desc" data-i18n="rm.d220">Equity/ETF risk premiums, 4-bracket progressive PIT, passive-income tax parity, GeoNames 1,116-city overhaul, UN WPP 2024/OWID/WDI/IMF re-ingestion &amp; Schema v3 wiring.</td>
-              </tr>
-              <tr class="is-detected">
-                <td class="mono-kpi">v2.3.0&ndash;v2.4.0</td>
-                <td class="mono-kpi status-shipped" data-i18n="rm.shipped">[SHIPPED]</td>
-                <td data-i18n="rm.m230">WebUI Parity, Multi-Era &amp; Depth</td>
-                <td class="flag-desc" data-i18n="rm.d230">Hybrid schema-driven WebUI parity, full telemetry &amp; percentiles, multi-era/locale wiring, Childhood/Retirement/Proxy-Fight loops, +75 storylets &amp; 10 curated scenarios.</td>
-              </tr>
-              <tr class="is-detected">
-                <td class="mono-kpi">v2.5.0</td>
-                <td class="mono-kpi status-shipped" data-i18n="rm.shipped">[SHIPPED]</td>
-                <td data-i18n="rm.m250">Shared Seeds &amp; WASM Browser Demo</td>
-                <td class="flag-desc" data-i18n="rm.d250">Deterministic Weekly Challenge Seed Codes, cryptographic command-log replay verifier &amp; zero-install stateless 10-year js/wasm browser demo.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
   </main>
 
-  <footer class="site-footer" id="privacy">
-    <div class="container footer-inner mono">
-      <div class="footer-meta">
-        <span class="footer-copy" data-i18n="footer.copy">&copy; 2026 Birthseed &middot; Dolf Barr. Deterministic Pure-Go Simulation Engine.</span>
-        <span data-i18n="footer.disclaimer">Source-Available License (LICENSE / EULA.txt, MIT Mod Wire SDK) &middot; Fiction &amp; Non-Advice Disclaimer: Simulation outputs are synthetic and not financial, medical, or legal advice.</span>
-      </div>
-      <nav class="footer-links" aria-label="Legal and repository links">
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span data-i18n="footer.copy">&copy; 2026 Birthseed &middot; Dolf Barr. Offline Deterministic Simulation Platform.</span>
+      <div class="footer-links">
+        <a href="./demo/" data-i18n="footer.demo">Browser Demo</a>
         <a href="./privacy.html" data-i18n="footer.privacy">Privacy Policy</a>
-        <a href="https://github.com/dolfbarr/birthseed/blob/main/LICENSE" rel="noopener noreferrer" target="_blank" data-i18n="footer.license">Source License</a>
-        <a href="https://github.com/dolfbarr/birthseed/blob/main/EULA.txt" rel="noopener noreferrer" target="_blank">EULA</a>
-        <a href="https://github.com/dolfbarr/birthseed/blob/main/THIRD_PARTY_NOTICES.md" rel="noopener noreferrer" target="_blank" data-i18n="footer.notices">Third-Party Notices</a>
+        <a href="https://github.com/dolfbarr/birthseed/releases" rel="noopener noreferrer" target="_blank" data-i18n="footer.releases">Releases</a>
         <a href="https://github.com/dolfbarr/birthseed" rel="noopener noreferrer" target="_blank">GitHub</a>
-      </nav>
+      </div>
     </div>
   </footer>
 

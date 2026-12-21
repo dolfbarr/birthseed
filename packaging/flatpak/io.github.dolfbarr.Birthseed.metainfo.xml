@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.dolfbarr.Birthseed</id>
+  <name>Birthseed</name>
+  <summary>Offline deterministic life and economic simulation spanning 186 countries</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <description>
+    <p>
+      Birthseed is an offline, deterministic pure-Go life and economic simulation spanning
+      186 countries, 1,116 cities, double-entry Stock-Flow-Consistent monthly accounting,
+      multi-generation dynasty succession, and SQLite branching timelines.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.dolfbarr.Birthseed.desktop</launchable>
+  <url type="homepage">https://dolfbarr.github.io/birthseed/</url>
+  <url type="vcs-browser">https://github.com/dolfbarr/birthseed</url>
+  <content_rating type="oars-1.1">
+    <content_attribute id="drugs-alcohol">mild</content_attribute>
+    <content_attribute id="drugs-tobacco">mild</content_attribute>
+    <content_attribute id="social-info">none</content_attribute>
+  </content_rating>
+</component>

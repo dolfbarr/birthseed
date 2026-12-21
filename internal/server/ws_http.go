@@ -112,6 +112,12 @@ func (s *Server) Handler() http.Handler {
 
 // ServeHTTP starts the HTTP + WebSocket JSON-RPC server on addr and shuts down cleanly when ctx cancels.
 func (s *Server) ServeHTTP(ctx context.Context, addr string) error {
+	return s.ServeHTTPWithCallback(ctx, addr, nil)
+}
+
+// ServeHTTPWithCallback binds addr, invokes onListen with the resolved listener address (supporting 127.0.0.1:0),
+// and serves HTTP + WebSocket JSON-RPC until ctx cancels.
+func (s *Server) ServeHTTPWithCallback(ctx context.Context, addr string, onListen func(actualAddr string)) error {
 	cfg := s.cfg
 	cfg.ListenAddr = addr
 	if err := ValidateBindConfig(cfg); err != nil {
@@ -120,6 +126,9 @@ func (s *Server) ServeHTTP(ctx context.Context, addr string) error {
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
+	}
+	if onListen != nil {
+		onListen(ln.Addr().String())
 	}
 	srv := &http.Server{
 		Handler:           s.Handler(),

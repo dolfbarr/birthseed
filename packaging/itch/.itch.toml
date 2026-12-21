@@ -1,35 +1,32 @@
 [[actions]]
 name = "play"
+path = "Birthseed.exe"
+platform = "windows"
+
+[[actions]]
+name = "play-tui"
 path = "birthseed.exe"
 platform = "windows"
 console = true
 
 [[actions]]
-name = "play-gui"
-path = "birthseed.exe"
-args = ["--web"]
-platform = "windows"
+name = "play"
+path = "birthseed-desktop"
+platform = "linux"
 
 [[actions]]
-name = "play"
+name = "play-tui"
 path = "birthseed"
 platform = "linux"
 console = true
 
 [[actions]]
-name = "play-gui"
-path = "birthseed"
-args = ["--web"]
-platform = "linux"
+name = "play"
+path = "Birthseed.app"
+platform = "osx"
 
 [[actions]]
-name = "play"
+name = "play-tui"
 path = "birthseed"
 platform = "osx"
 console = true
-
-[[actions]]
-name = "play-gui"
-path = "birthseed"
-args = ["--web"]
-platform = "osx"

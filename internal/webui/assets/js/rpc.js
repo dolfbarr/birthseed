@@ -28,6 +28,13 @@ export function rejectPendingRPCs(reason, pendingMap = state.pending) {
   }
 }
 
+function desktopAuthToken() {
+  if (typeof window !== 'undefined' && window.birthseedDesktop && typeof window.birthseedDesktop.authToken === 'string') {
+    return window.birthseedDesktop.authToken.trim();
+  }
+  return '';
+}
+
 export async function rpc(method, params = {}) {
   if (isWasmMode()) {
     const id = state.nextRpcId++;
@@ -50,9 +57,12 @@ export async function rpc(method, params = {}) {
     });
   }
   const id = state.nextRpcId++;
+  const headers = { 'Content-Type': 'application/json' };
+  const token = desktopAuthToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch('/rpc', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
   });
   const body = await res.json();
@@ -74,7 +84,9 @@ export function connectWS() {
   }
   clearTimeout(state.wsReconnectTimer);
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const ws = new WebSocket(`${proto}//${location.host}/ws`, ['birthseed-v1']);
+  const token = desktopAuthToken();
+  const protocols = token ? ['birthseed-v1', `bearer.${token}`] : ['birthseed-v1'];
+  const ws = new WebSocket(`${proto}//${location.host}/ws`, protocols);
   state.ws = ws;
   ws.addEventListener('open', () => {
     state.wsReady = true;
