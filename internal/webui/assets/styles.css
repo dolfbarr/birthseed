@@ -812,10 +812,134 @@ dialog.modal-dialog::backdrop {
   font-size: 12px;
 }
 
+/* v2.6.0 Stitch Audit Hardening: 1280x800 topbar ellipsis, solid dialog backdrop, Launch/Capital/Power/Tools layouts */
+.topbar-left {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.hud-identity {
+  min-width: 0;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+dialog::backdrop {
+  background: rgba(11, 17, 32, 0.82);
+}
+
+.modal-wide {
+  max-width: 1180px;
+  width: 96vw;
+}
+
+.launch-modal-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 14px;
+}
+
+.launch-region-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.launch-region-card,
+.launch-scenario-card {
+  text-align: left;
+  background: var(--canvas);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  font: inherit;
+  cursor: pointer;
+  width: 100%;
+}
+
+.launch-region-card.selected,
+.launch-scenario-card.selected,
+.selected-row {
+  background: var(--selected-bg);
+  border-color: var(--accent);
+}
+
+.launch-table-scroll {
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  margin: 8px 0;
+}
+
+.launch-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.launch-scenario-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 380px;
+  overflow-y: auto;
+}
+
+.sfc-audit-bar {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.replay-report {
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.replay-report.is-ok {
+  border-color: var(--positive);
+}
+
+.replay-report.is-err {
+  border-color: var(--critical);
+}
+
+.tools-util-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.tools-util-grid .cmd-btn {
+  white-space: nowrap;
+  text-align: center;
+}
+
+@media (max-width: 1320px) {
+  .hud-identity { max-width: 200px; }
+  .topbar { gap: 4px; padding: 5px 8px; }
+  .cmd-btn { padding: 3px 6px; }
+}
+
 @media (max-width: 1120px) {
   body { overflow: auto; }
   .workstation { grid-template-columns: 1fr; overflow: visible; }
   .topbar { flex-wrap: wrap; }
+  .launch-modal-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 760px) {

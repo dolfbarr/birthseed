@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"birthseed"
 	"birthseed/internal/kernel"
 	"birthseed/internal/server"
 	"birthseed/internal/sim/wire"
@@ -39,10 +40,11 @@ func NewDemoBridge(ctx context.Context, seed uint64, lang string, maxTicks kerne
 		lang = "en"
 	}
 	srv, err := server.New(ctx, server.Config{
-		DataDir:     "", // strictly stateless: zero SQLite I/O in js/wasm
-		Seed:        seed,
-		Cadence:     kernel.CadenceMonthly,
-		DefaultLang: lang,
+		DataDir:      "", // strictly stateless: zero SQLite I/O in js/wasm
+		Seed:         seed,
+		Cadence:      kernel.CadenceMonthly,
+		DefaultLang:  lang,
+		LicensesText: birthseed.FormatLicensesOutput(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("wasm demo server init: %w", err)

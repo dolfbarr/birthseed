@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"birthseed"
 	"birthseed/internal/kernel"
 	"birthseed/internal/server"
 	"birthseed/internal/sim"
@@ -227,6 +228,7 @@ func runServeCLI(
 		AllowRemote:    allowRemote,
 		ListenAddr:     listenAddr,
 		DefaultLang:    lang,
+		LicensesText:   birthseed.FormatLicensesOutput(),
 	}
 	if normMode == "ws" || normMode == "http" || normMode == "web" {
 		if err := server.ValidateBindConfig(cfg); err != nil {

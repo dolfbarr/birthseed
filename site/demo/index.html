@@ -98,7 +98,9 @@
       <button id="btn-step-3" class="cmd-btn" type="button" title="Advance 3 ticks">[+3m]</button>
       <button id="btn-step-12" class="cmd-btn" type="button" title="Advance 12 ticks">[+12m]</button>
       <button id="btn-actions" class="cmd-btn accent" type="button" title="Actions Hub [/]">[/] Actions</button>
+      <button id="btn-launch" class="cmd-btn" type="button" title="Launch, Sandbox &amp; Mod Packs [F5]">[F5] Launch</button>
       <button id="btn-timelines" class="cmd-btn" type="button" title="Challenges &amp; New Life [T]">[T] Seed</button>
+      <button id="btn-tools" class="cmd-btn" type="button" title="Replays, Verification &amp; Offline Tools">Tools</button>
       <button id="btn-theme" class="cmd-btn" type="button" title="Cycle Theme">Obsidian</button>
       <button id="btn-lang" class="cmd-btn" type="button" title="Cycle Language">EN</button>
       <button id="btn-settings" class="cmd-btn" type="button" title="Settings [F2]">[F2]</button>
@@ -164,6 +166,8 @@
           <button id="tab-markets" class="center-tab" data-tab="markets" role="tab" aria-selected="false" type="button">Markets</button>
           <button id="tab-world" class="center-tab" data-tab="world" role="tab" aria-selected="false" type="button">World</button>
           <button id="tab-life" class="center-tab" data-tab="life" role="tab" aria-selected="false" type="button">Life</button>
+          <button id="tab-capital" class="center-tab" data-tab="capital" role="tab" aria-selected="false" type="button">Capital</button>
+          <button id="tab-power" class="center-tab" data-tab="power" role="tab" aria-selected="false" type="button">Power</button>
           <button id="tab-planners" class="center-tab" data-tab="planners" role="tab" aria-selected="false" type="button">Planners</button>
           <button id="tab-legacy" class="center-tab" data-tab="legacy" role="tab" aria-selected="false" type="button">Legacy</button>
         </div>
@@ -219,6 +223,24 @@
             <button class="cmd-btn" data-life-sub="benchmarks" type="button">Benchmarks</button>
           </div>
           <div id="life-content" class="data-table-wrap"></div>
+        </div>
+        <div id="panel-capital" class="center-panel hidden">
+          <div class="sub-nav" role="group" aria-label="Capital Subviews">
+            <button class="cmd-btn" data-capital-sub="fo" type="button">Family Office 2/20</button>
+            <button class="cmd-btn" data-capital-sub="geo" type="button">Geopolitics &amp; Sanctions</button>
+            <button class="cmd-btn" data-capital-sub="remit" type="button">Remittances</button>
+            <button class="cmd-btn" data-capital-sub="ledger" type="button">SFC Ledger</button>
+          </div>
+          <div id="capital-content" class="data-table-wrap"></div>
+        </div>
+        <div id="panel-power" class="center-panel hidden">
+          <div class="sub-nav" role="group" aria-label="Power Subviews">
+            <button class="cmd-btn" data-power-sub="secrets" type="button">Secrets &amp; Fog-of-War</button>
+            <button class="cmd-btn" data-power-sub="crime" type="button">Crime &amp; Syndicate</button>
+            <button class="cmd-btn" data-power-sub="civic" type="button">Civic &amp; Politics</button>
+            <button class="cmd-btn" data-power-sub="items" type="button">Inventory &amp; Items</button>
+          </div>
+          <div id="power-content" class="data-table-wrap"></div>
         </div>
         <div id="panel-planners" class="center-panel hidden">
           <div class="sub-nav" role="group" aria-label="Planners Subviews">
@@ -281,7 +303,7 @@
     <span id="footer-hotkeys">[Space] +1m · [B] Book/Log · [/] Actions · [T] Challenges · [F2] Settings</span>
     <div class="bottombar-right">
       <span id="footer-seq" class="pill">seq 0</span>
-      <span id="footer-version" class="muted">BIRTHSEED WASM Demo v2.5.0</span>
+      <span id="footer-version" class="muted">BIRTHSEED WASM Demo v2.6.0</span>
     </div>
   </footer>
 
@@ -360,6 +382,114 @@
         <button class="cmd-btn" data-close="dlg-death" type="button">[Esc]</button>
       </div>
       <div id="death-summary-body" class="modal-body"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-launch" class="modal-dialog modal-wide" aria-labelledby="dlg-launch-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-launch-title" class="accent">LAUNCH WORKSTATION · 186-COUNTRY SANDBOX &amp; MOD PACKS</strong>
+        <button class="cmd-btn" data-close="dlg-launch" type="button">[Esc]</button>
+      </div>
+      <div class="modal-body launch-modal-grid">
+        <div class="modal-col">
+          <div class="center-tabs" role="tablist" aria-label="Launch Mode">
+            <button class="center-tab" data-launch-tab="random_birth" role="tab" aria-selected="false" type="button">[1] Random Birth</button>
+            <button class="center-tab active" data-launch-tab="custom_birth" role="tab" aria-selected="true" type="button">[2] Custom Sandbox</button>
+            <button class="center-tab" data-launch-tab="scenario" role="tab" aria-selected="false" type="button">[3] 10 Scenarios</button>
+          </div>
+          <div id="launch-pane-random_birth" class="hidden">
+            <div id="launch-regions-list" class="launch-region-grid"></div>
+          </div>
+          <div id="launch-pane-custom_birth">
+            <div class="form-row">
+              <input id="launch-city-search" class="text-input" type="search" placeholder="Filter 186 countries / 1,116 cities (EN/RU)…">
+              <span id="launch-city-count" class="pill">186 countries · 1116 cities</span>
+            </div>
+            <div class="launch-table-scroll">
+              <table class="data-table">
+                <thead><tr><th>City / Country</th><th>ISO</th><th class="num">Median Wage</th><th class="num">COL</th><th>Action</th></tr></thead>
+                <tbody id="launch-cities-body"></tbody>
+              </table>
+            </div>
+            <div class="launch-controls-grid">
+              <label class="field-label">Family Class <select id="launch-family-class" class="text-input"></select></label>
+              <label class="field-label">Gender <select id="launch-gender" class="text-input"></select></label>
+              <label class="field-label">Quick-Start <select id="launch-quick-start" class="text-input"></select></label>
+              <label class="field-label">Start Age <input id="launch-age-input" class="text-input" type="number" min="0" max="80" value="0"></label>
+              <label class="field-label">Start Cash (USD) <input id="launch-cash-input" class="text-input" type="number" min="0" step="1000" placeholder="Default"></label>
+            </div>
+          </div>
+          <div id="launch-pane-scenario" class="hidden">
+            <div id="launch-scenarios-list" class="launch-scenario-list"></div>
+          </div>
+          <div class="form-row divider-top">
+            <input id="launch-seed-input" class="text-input" type="text" placeholder="Seed (optional)">
+            <button id="btn-launch-reroll" class="cmd-btn" type="button">[R] Reroll</button>
+            <label class="schema-field-inline"><input id="launch-ironman-chk" type="checkbox"> Ironman Lock</label>
+            <button id="btn-launch-begin" class="cmd-btn cmd-primary" type="button">[▶ Begin Life]</button>
+          </div>
+        </div>
+        <div class="modal-col">
+          <div class="block">
+            <div class="section-title">WEEKLY SHARED-SEED CHALLENGE (BS25)</div>
+            <div id="launch-weekly-summary" class="muted">Loading weekly seed…</div>
+            <div class="form-row">
+              <button id="btn-launch-weekly" class="cmd-btn cmd-primary" type="button">[X] Launch Weekly</button>
+              <input id="launch-code-input" class="text-input" type="text" placeholder="Enter BS25-… code">
+              <button id="btn-launch-code" class="cmd-btn" type="button">[Launch Code]</button>
+            </div>
+          </div>
+          <div class="block divider-top">
+            <div class="section-title">CONTINUE SAVED LIFE &amp; BRANCHES</div>
+            <div id="launch-saved-list" class="compact-list"></div>
+          </div>
+          <div class="block divider-top">
+            <div class="section-header-row">
+              <span class="section-title">MOD &amp; LOCALE PACK MANAGER [P]</span>
+              <span id="launch-packs-meta" class="muted"></span>
+            </div>
+            <div id="launch-packs-list" class="compact-list"></div>
+            <div class="modal-btn-row">
+              <button id="btn-packs-validate" class="cmd-btn" type="button">[Validate All (packcheck)]</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-tools" class="modal-dialog" aria-labelledby="dlg-tools-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-tools-title" class="accent">REPLAYS, VERIFICATION &amp; OFFLINE TOOLS</strong>
+        <button class="cmd-btn" data-close="dlg-tools" type="button">[Esc]</button>
+      </div>
+      <div class="modal-body form-stack">
+        <div class="block">
+          <div class="section-title">01 // EXPORT ACTIVE TIMELINE REPLAY</div>
+          <div class="form-row">
+            <span class="muted">Export deterministic seed, commands &amp; SHA-256 digest.</span>
+            <button id="btn-replay-export" class="cmd-btn cmd-primary" type="button">[Export Deterministic replay.json]</button>
+          </div>
+        </div>
+        <div class="block divider-top">
+          <div class="section-title">02 // VERIFY REPLAY BUNDLE (BIT-EXACT SHA-256)</div>
+          <div class="form-row">
+            <input id="replay-file-input" class="text-input" type="file" accept=".json,application/json">
+            <button id="btn-replay-verify" class="cmd-btn cmd-primary" type="button">[Verify Pasted JSON]</button>
+          </div>
+          <textarea id="replay-json-input" class="code-input" rows="4" placeholder="Or paste replay.json contents here…"></textarea>
+          <div id="replay-verify-out"></div>
+        </div>
+        <div class="tools-util-grid divider-top">
+          <button id="btn-tools-export-md" class="cmd-btn" type="button">[Export Memoir MD]</button>
+          <button id="btn-tools-export-json" class="cmd-btn" type="button">[Export Memoir JSON]</button>
+          <button id="btn-tools-licenses" class="cmd-btn" type="button">[Open-Data Licenses]</button>
+          <button id="btn-tools-open-launch" class="cmd-btn" type="button">[F5] Launch &amp; Packs</button>
+        </div>
+        <pre id="tools-licenses-out" class="preview-box hidden"></pre>
+      </div>
     </div>
   </dialog>
 

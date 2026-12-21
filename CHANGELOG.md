@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-21
+
+### Added
+- **100% WebUI Feature Parity (`Capital`, `Power`, `Launch & Packs`, `Replays & Offline Tools`)**:
+  - Added 7 parity JSON-RPC 2.0 endpoints in `internal/server` (`query.launch_catalog`, `packs.list`, `packs.validate`, `packs.apply`, `replay.export`, `replay.verify`, `meta.licenses`) plus `query.sfc_ledger` double-entry conservation audit view and full `CustomBirth` launch options forwarding.
+  - Expanded WebUI (`internal/webui/assets/` and `site/demo/`) to 9 center tabs adding **`Capital`** (`Family Office 2/20`, `Geopolitics & Sanctions`, `Remittances`, `SFC Ledger`) and **`Power`** (`Secrets & Fog-of-War`, `Crime & Syndicate`, `Civic & Politics`, `Inventory & Items`).
+  - Added `[F5]` 3-tab Launch Screen dialog (`Random Birth`, `Custom Sandbox` 186-country / 1,116-city bilingual explorer + Class/Gender/Quick-Start/Age/Cash/Ironman/Seed, `10 Curated Scenarios`), Weekly Shared-Seed Challenge (`BS25-*`) banner, Continue Saved Life list, and `[P]` Mod & Locale Pack Manager (`packs.validate` / hot reload).
+  - Added `Replays, Verification & Offline Tools` modal supporting deterministic `replay.json` export, bit-exact `StateSHA256` replay verification, Literary Memoir `.md`/`.json` export, and bundled Open-Data Licenses viewer.
+  - Hardened `1280×800` (Steam Deck / 13" laptop) topbar ellipsis, full-width sub-tab tables for EN/RU Cyrillic parity, 2×2 non-truncating modal utility grids, and solid brutalist dialog backdrops across all 4 themes.
+- **Replay Verification Fix**:
+  - Filtered server `"advance"` marker entries from `ExportReplayFromTimeline` and `VerifyReplay` and preserved active timeline `LaunchOptions` in `replay.export` so custom sandbox and server-driven replays verify bit-exact.
+
 ## [2.5.0] - 2026-12-21
 
 ### Added

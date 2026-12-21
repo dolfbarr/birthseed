@@ -17,6 +17,8 @@ export const UI_COPY = {
     tabMkts: 'Markets',
     tabWorld: 'World',
     tabLife: 'Life',
+    tabCapital: 'Capital',
+    tabPower: 'Power',
     tabPlanners: 'Planners',
     tabLegacy: 'Legacy',
     cfCash: 'Cash',
@@ -28,7 +30,7 @@ export const UI_COPY = {
     noContacts: 'No close contacts recorded yet.',
     noOpps: 'No active opportunities right now.',
     noChapters: 'Advance time to generate the first chapter of your Literary Life Book.',
-    hotkeys: '[Space] +1m · [B] Book/Log · [/] Actions · [T] DAG · [F2] Settings',
+    hotkeys: '[Space] +1m · [B] Book/Log · [/] Actions · [T] DAG · [F5] Launch · [F2] Settings',
   },
   ru: {
     dossier: 'ДОСЬЕ ПЕРСОНАЖА',
@@ -44,6 +46,8 @@ export const UI_COPY = {
     tabMkts: 'Рынки',
     tabWorld: 'Мир',
     tabLife: 'Жизнь',
+    tabCapital: 'Капитал',
+    tabPower: 'Власть',
     tabPlanners: 'Планировщик',
     tabLegacy: 'Наследие',
     cfCash: 'Наличные',
@@ -55,7 +59,7 @@ export const UI_COPY = {
     noContacts: 'Близких контактов пока нет.',
     noOpps: 'Активных предложений сейчас нет.',
     noChapters: 'Продвиньте время, чтобы сформировать первую главу Книги Жизни.',
-    hotkeys: '[Space] +1м · [B] Книга/Лог · [/] Действия · [T] Ветки · [F2] Настройки',
+    hotkeys: '[Space] +1м · [B] Книга/Лог · [/] Действия · [T] Ветки · [F5] Старт · [F2] Настройки',
   },
 };
 
@@ -84,8 +88,18 @@ export const state = {
   chapterIdx: 0,
   activeTab: 'book',
   lifeSub: 'career',
+  capitalSub: 'fo',
+  powerSub: 'secrets',
   plannerSub: 'visa',
   legacySub: 'hof',
+  launchMode: 'custom_birth',
+  launchRegion: 'world',
+  launchCityId: '',
+  launchCountryIso3: '',
+  launchScenarioId: '',
+  launchCatalog: null,
+  packsInfo: null,
+  weeklySummary: null,
   domainViews: {},
   tradeMarket: null,
   tradeLiq: null,
@@ -105,6 +119,8 @@ export const state = {
     markets: true,
     world: true,
     life: true,
+    capital: true,
+    power: true,
     planners: true,
     legacy: true,
   },
@@ -141,6 +157,8 @@ export function markTabsDirty() {
   state.dirty.markets = true;
   state.dirty.world = true;
   state.dirty.life = true;
+  state.dirty.capital = true;
+  state.dirty.power = true;
   state.dirty.planners = true;
   state.dirty.legacy = true;
 }

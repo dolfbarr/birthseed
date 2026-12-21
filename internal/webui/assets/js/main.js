@@ -22,11 +22,22 @@ import {
   refreshLocaleCatalog,
   refreshBook,
   refreshLifeSub,
+  refreshCapitalSub,
+  refreshPowerSub,
   refreshPlannerSub,
   refreshLegacySub,
+  openLaunchModal,
+  searchLaunchCities,
+  submitLaunchNewWorld,
+  validateAllPacks,
+  exportActiveReplay,
+  verifyReplayJSON,
+  loadBundledLicenses,
   runTimelineDiff,
   renderAll,
 } from './actions.js';
+import { renderLaunchModal } from './render_launch.js';
+import { renderReplayVerifyReport } from './render_tools.js';
 
 async function bootstrap() {
   setPushHandler(handleTickDeltaPush);
@@ -52,7 +63,7 @@ async function bootstrap() {
     state.lang = reqLang;
     await rpc('session.set_prefs', { lang: reqLang, theme: state.theme });
   }
-  if (reqTab && ['book', 'chronicle', 'markets', 'world', 'life', 'planners', 'legacy'].includes(reqTab)) {
+  if (reqTab && ['book', 'chronicle', 'markets', 'world', 'life', 'capital', 'power', 'planners', 'legacy'].includes(reqTab)) {
     switchCenterTab(reqTab);
   }
   $('footer-version').textContent = `BIRTHSEED Desktop v${hello.sim_version}`;
@@ -80,6 +91,13 @@ function wireEvents() {
   };
   $('btn-actions').addEventListener('click', openActionsDialog);
   $('btn-open-hub-footer').addEventListener('click', openActionsDialog);
+  if ($('btn-launch')) $('btn-launch').addEventListener('click', () => openLaunchModal());
+  if ($('btn-tools')) {
+    $('btn-tools').addEventListener('click', () => {
+      renderReplayVerifyReport(null);
+      $('dlg-tools').showModal();
+    });
+  }
   $('btn-timelines').addEventListener('click', () => {
     $('dlg-timelines').showModal();
     refreshWeeklyChallenge();
@@ -224,12 +242,95 @@ function wireEvents() {
     }
   });
 
-  document.querySelectorAll('.center-tab').forEach((btn) => {
+  document.querySelectorAll('.center-tab[data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => switchCenterTab(btn.dataset.tab));
   });
+  document.querySelectorAll('[data-launch-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.launchMode = btn.dataset.launchTab;
+      renderLaunchModal(state.launchCatalog, state.packsInfo, state.weeklySummary, (state.bundle && state.bundle.timelines) || [], {
+        onResume: async (id) => { $('dlg-launch').close(); await import('./actions.js').then((m) => m.loadTimeline(id)); },
+        onTogglePack: async (pid) => { await import('./actions.js').then((m) => m.togglePackID(pid)); },
+      });
+    });
+  });
+  let citySearchTimer = null;
+  if ($('launch-city-search')) {
+    $('launch-city-search').addEventListener('input', (e) => {
+      clearTimeout(citySearchTimer);
+      const q = e.target.value;
+      citySearchTimer = setTimeout(() => searchLaunchCities(q), 180);
+    });
+  }
+  if ($('btn-launch-reroll')) {
+    $('btn-launch-reroll').addEventListener('click', () => {
+      const rnd = Math.floor(Math.random() * 900000000) + 100000000;
+      if ($('launch-seed-input')) $('launch-seed-input').value = String(rnd);
+    });
+  }
+  if ($('btn-launch-begin')) $('btn-launch-begin').addEventListener('click', () => submitLaunchNewWorld());
+  if ($('btn-launch-weekly')) {
+    $('btn-launch-weekly').addEventListener('click', async () => {
+      $('dlg-launch').close();
+      await startChallenge('');
+    });
+  }
+  if ($('btn-launch-code')) {
+    $('btn-launch-code').addEventListener('click', async () => {
+      const code = (($('launch-code-input') && $('launch-code-input').value) || '').trim();
+      if (!code) {
+        showToast('Enter a BS25-... challenge code first.', true);
+        return;
+      }
+      $('dlg-launch').close();
+      await startChallenge(code);
+    });
+  }
+  if ($('btn-packs-validate')) $('btn-packs-validate').addEventListener('click', () => validateAllPacks());
+  if ($('btn-replay-export')) $('btn-replay-export').addEventListener('click', () => exportActiveReplay());
+  if ($('btn-replay-verify')) {
+    $('btn-replay-verify').addEventListener('click', () => {
+      const raw = (($('replay-json-input') && $('replay-json-input').value) || '').trim();
+      if (!raw) {
+        showToast('Paste or load a replay.json file first.', true);
+        return;
+      }
+      verifyReplayJSON(raw);
+    });
+  }
+  if ($('replay-file-input')) {
+    $('replay-file-input').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      if ($('replay-json-input')) $('replay-json-input').value = text;
+      await verifyReplayJSON(text);
+    });
+  }
+  if ($('btn-tools-export-md')) $('btn-tools-export-md').addEventListener('click', () => $('btn-export-md').click());
+  if ($('btn-tools-export-json')) $('btn-tools-export-json').addEventListener('click', () => $('btn-export-json').click());
+  if ($('btn-tools-licenses')) $('btn-tools-licenses').addEventListener('click', () => loadBundledLicenses());
+  if ($('btn-tools-open-launch')) {
+    $('btn-tools-open-launch').addEventListener('click', () => {
+      $('dlg-tools').close();
+      openLaunchModal();
+    });
+  }
   document.querySelectorAll('[data-life-sub]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       await refreshLifeSub(btn.dataset.lifeSub);
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-capital-sub]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await refreshCapitalSub(btn.dataset.capitalSub);
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-power-sub]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await refreshPowerSub(btn.dataset.powerSub);
       renderAll();
     });
   });
@@ -272,8 +373,10 @@ function wireEvents() {
     if (e.code === 'Space') { e.preventDefault(); advanceTicks(1); }
     else if (e.code === 'Slash' || e.key === '/') { e.preventDefault(); openActionsDialog(); }
     else if (e.code === 'KeyB') { switchCenterTab(state.activeTab === 'book' ? 'chronicle' : 'book'); }
-    else if (e.code === 'KeyT') { $('dlg-timelines').showModal(); }
+    else if (e.code === 'KeyT') { $('dlg-timelines').showModal(); refreshWeeklyChallenge(); }
+    else if (e.code === 'KeyP') { openLaunchModal(); }
     else if (e.code === 'KeyW') { focusVitals(); }
+    else if (e.code === 'F5' || e.key === 'F5') { e.preventDefault(); openLaunchModal(); }
     else if (e.code === 'F2' || e.key === 'F2') { e.preventDefault(); $('dlg-settings').showModal(); }
   });
 }
