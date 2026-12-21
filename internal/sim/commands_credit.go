@@ -53,7 +53,7 @@ type refinanceLoanHandler struct{ eng *Engine }
 func (h *refinanceLoanHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RefinanceLoanPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -251,7 +251,7 @@ type prepayLoanHandler struct{ eng *Engine }
 func (h *prepayLoanHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p PrepayLoanPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.Amount <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: prepayment amount must be positive", ErrInvalidCommand)
@@ -389,7 +389,7 @@ type drawCreditLineHandler struct{ eng *Engine }
 func (h *drawCreditLineHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p DrawCreditLinePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.Amount <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: draw amount must be positive", ErrInvalidCommand)
@@ -577,7 +577,7 @@ type repayCreditLineHandler struct{ eng *Engine }
 func (h *repayCreditLineHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RepayCreditLinePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.Amount <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: repayment amount must be positive", ErrInvalidCommand)

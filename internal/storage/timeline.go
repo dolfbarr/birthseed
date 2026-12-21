@@ -117,7 +117,25 @@ type TimelineStore struct {
 	wg        sync.WaitGroup
 	closed    bool
 	closeMu   sync.Mutex
+
+	stmtInsertCmd      *sql.Stmt
+	stmtInsertChron    *sql.Stmt
+	stmtUpsertTelem    *sql.Stmt
+	stmtUpdateHead     *sql.Stmt
+	stmtUpsertKeyframe *sql.Stmt
+	stmtGetTimeline    *sql.Stmt
+	stmtLookupIdem     *sql.Stmt
 }
+
+var (
+	gzipWriterPool = sync.Pool{
+		New: func() any {
+			gw, _ := gzip.NewWriterLevel(io.Discard, gzip.BestSpeed)
+			return gw
+		},
+	}
+	gzipReaderPool sync.Pool
+)
 
 // OpenTimelineStore partitions dataDir into state/ (Btrfs FS_NOCOW_FL) and worlddata/,
 // opens separate writer(1) and read-only reader pools with strict DSN _pragma hygiene,
@@ -140,7 +158,7 @@ func OpenTimelineStore(ctx context.Context, dataDir string) (*TimelineStore, err
 
 	writerDSN := sqliteFileURI(
 		dbPath,
-		"_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)&_pragma=journal_size_limit(67108864)",
+		"_txlock=immediate&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)&_pragma=journal_size_limit(67108864)&_pragma=cache_size(-16384)",
 	)
 	writer, err := sql.Open("sqlite", writerDSN)
 	if err != nil {
@@ -156,7 +174,7 @@ func OpenTimelineStore(ctx context.Context, dataDir string) (*TimelineStore, err
 
 	readerDSN := sqliteFileURI(
 		dbPath,
-		"mode=ro&_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)",
+		"mode=ro&_pragma=query_only(ON)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)&_pragma=cache_size(-8192)",
 	)
 	reader, err := sql.Open("sqlite", readerDSN)
 	if err != nil {
@@ -173,9 +191,77 @@ func OpenTimelineStore(ctx context.Context, dataDir string) (*TimelineStore, err
 		reader:  reader,
 		kfCh:    make(chan asyncKeyframeJob, 16),
 	}
+	if err := s.prepareStatements(ctx); err != nil {
+		s.closePreparedStatements()
+		_ = reader.Close()
+		_ = writer.Close()
+		return nil, err
+	}
 	s.wg.Add(1)
 	go s.keyframeWorker(context.WithoutCancel(ctx))
 	return s, nil
+}
+
+func (s *TimelineStore) prepareStatements(ctx context.Context) error {
+	var err error
+	if s.stmtInsertCmd, err = s.writer.PrepareContext(ctx,
+		`INSERT INTO command_log(timeline_id, seq_no, tick, cmd_type, payload_json, idempotency_key, result_json) VALUES (?, ?, ?, ?, ?, ?, ?);`,
+	); err != nil {
+		return fmt.Errorf("prepare insert command: %w", err)
+	}
+	if s.stmtInsertChron, err = s.writer.PrepareContext(ctx,
+		`INSERT INTO chronicle_archive(timeline_id, tick, entry_seq, actor_id, category, world_news, text_json, cause_json)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+	); err != nil {
+		return fmt.Errorf("prepare insert chronicle: %w", err)
+	}
+	if s.stmtUpsertTelem, err = s.writer.PrepareContext(ctx,
+		`INSERT OR REPLACE INTO telemetry_monthly(timeline_id, tick, entity_id, metric, value)
+		 VALUES (?, ?, ?, ?, ?);`,
+	); err != nil {
+		return fmt.Errorf("prepare upsert telemetry: %w", err)
+	}
+	if s.stmtUpdateHead, err = s.writer.PrepareContext(ctx,
+		`UPDATE timelines SET head_tick = ?, head_seq = ?, head_chron_seq = MAX(head_chron_seq, ?) WHERE id = ?;`,
+	); err != nil {
+		return fmt.Errorf("prepare update head: %w", err)
+	}
+	if s.stmtUpsertKeyframe, err = s.writer.PrepareContext(ctx,
+		`INSERT OR REPLACE INTO keyframes(timeline_id, tick, seq_no, state_gzip) VALUES (?, ?, ?, ?);`,
+	); err != nil {
+		return fmt.Errorf("prepare upsert keyframe: %w", err)
+	}
+	if s.stmtGetTimeline, err = s.reader.PrepareContext(ctx,
+		`SELECT id, name, parent_id, fork_tick, fork_seq, fork_chron_seq, seed, pack_sim_hash, packs_json, head_tick, head_seq, head_chron_seq, created_at, is_ironman, scenario_id, quick_start_preset, world_epoch_year
+		 FROM timelines WHERE id = ?;`,
+	); err != nil {
+		return fmt.Errorf("prepare get timeline: %w", err)
+	}
+	if s.stmtLookupIdem, err = s.reader.PrepareContext(ctx,
+		`SELECT seq_no, tick, cmd_type, result_json
+		 FROM command_log
+		 WHERE timeline_id = ? AND idempotency_key = ?
+		 LIMIT 1;`,
+	); err != nil {
+		return fmt.Errorf("prepare lookup idempotency: %w", err)
+	}
+	return nil
+}
+
+func (s *TimelineStore) closePreparedStatements() {
+	for _, st := range []*sql.Stmt{
+		s.stmtInsertCmd,
+		s.stmtInsertChron,
+		s.stmtUpsertTelem,
+		s.stmtUpdateHead,
+		s.stmtUpsertKeyframe,
+		s.stmtGetTimeline,
+		s.stmtLookupIdem,
+	} {
+		if st != nil {
+			_ = st.Close()
+		}
+	}
 }
 
 // DBPath returns the path to timelines.sqlite.
@@ -239,6 +325,7 @@ func (s *TimelineStore) Close() error {
 	s.closeMu.Unlock()
 
 	s.wg.Wait()
+	s.closePreparedStatements()
 	rErr := s.reader.Close()
 	_, cpErr := s.writer.Exec(`PRAGMA wal_checkpoint(TRUNCATE);`)
 	wErr := s.writer.Close()
@@ -355,61 +442,73 @@ func (s *TimelineStore) RecordTurn(ctx context.Context, timelineID string, batch
 	if err != nil {
 		return err
 	}
-	for _, cmd := range batch.Commands {
-		var idemKey sql.NullString
-		var resultJSON string
-		if meta, ok := batch.CommandMeta[cmd.SeqNo]; ok {
-			if strings.TrimSpace(meta.IdempotencyKey) != "" {
-				idemKey = sql.NullString{String: strings.TrimSpace(meta.IdempotencyKey), Valid: true}
+	if len(batch.Commands) > 0 {
+		cmdStmt := tx.StmtContext(ctx, s.stmtInsertCmd)
+		defer func() { _ = cmdStmt.Close() }()
+		for _, cmd := range batch.Commands {
+			var idemKey sql.NullString
+			var resultJSON string
+			if meta, ok := batch.CommandMeta[cmd.SeqNo]; ok {
+				if strings.TrimSpace(meta.IdempotencyKey) != "" {
+					idemKey = sql.NullString{String: strings.TrimSpace(meta.IdempotencyKey), Valid: true}
+				}
+				if len(meta.ResultJSON) > 0 {
+					resultJSON = string(meta.ResultJSON)
+				}
 			}
-			if len(meta.ResultJSON) > 0 {
-				resultJSON = string(meta.ResultJSON)
-			}
-		}
-		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO command_log(timeline_id, seq_no, tick, cmd_type, payload_json, idempotency_key, result_json) VALUES (?, ?, ?, ?, ?, ?, ?);`,
-			timelineID, int64(cmd.SeqNo), int64(cmd.Tick), cmd.Type, string(cmd.Payload), idemKey, resultJSON, // #nosec G115 -- seq fits int64
-		); err != nil {
-			_ = tx.Rollback()
-			return fmt.Errorf("insert command seq %d: %w", cmd.SeqNo, err)
-		}
-	}
-	for _, entry := range batch.NewChronicle {
-		textJSON, mErr := json.Marshal(entry.Text)
-		if mErr != nil {
-			_ = tx.Rollback()
-			return fmt.Errorf("marshal chronicle text: %w", mErr)
-		}
-		var causeVal sql.NullString
-		if entry.Cause != nil {
-			cJSON, cErr := json.Marshal(entry.Cause)
-			if cErr != nil {
+			if _, err := cmdStmt.ExecContext(ctx,
+				timelineID, int64(cmd.SeqNo), int64(cmd.Tick), cmd.Type, string(cmd.Payload), idemKey, resultJSON, // #nosec G115 -- seq fits int64
+			); err != nil {
 				_ = tx.Rollback()
-				return fmt.Errorf("marshal chronicle cause: %w", cErr)
+				return fmt.Errorf("insert command seq %d: %w", cmd.SeqNo, err)
 			}
-			causeVal = sql.NullString{String: string(cJSON), Valid: true}
-		}
-		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO chronicle_archive(timeline_id, tick, entry_seq, actor_id, category, text_json, cause_json)
-			 VALUES (?, ?, ?, ?, ?, ?, ?);`,
-			timelineID, int64(entry.Tick), int64(entry.Seq), int64(entry.ActorID), entry.Category, string(textJSON), causeVal, // #nosec G115 -- seq and actor id fit int64
-		); err != nil {
-			_ = tx.Rollback()
-			return fmt.Errorf("insert chronicle seq %d: %w", entry.Seq, err)
 		}
 	}
-	for _, pt := range batch.Telemetry {
-		if _, err := tx.ExecContext(ctx,
-			`INSERT OR REPLACE INTO telemetry_monthly(timeline_id, tick, entity_id, metric, value)
-			 VALUES (?, ?, ?, ?, ?);`,
-			timelineID, int64(pt.Tick), int64(pt.EntityID), pt.Metric, pt.Value, // #nosec G115 -- entity id fits int64
-		); err != nil {
-			_ = tx.Rollback()
-			return fmt.Errorf("insert telemetry %s@%d: %w", pt.Metric, pt.Tick, err)
+	if len(batch.NewChronicle) > 0 {
+		chronStmt := tx.StmtContext(ctx, s.stmtInsertChron)
+		defer func() { _ = chronStmt.Close() }()
+		for _, entry := range batch.NewChronicle {
+			textJSON, mErr := json.Marshal(entry.Text)
+			if mErr != nil {
+				_ = tx.Rollback()
+				return fmt.Errorf("marshal chronicle text: %w", mErr)
+			}
+			var causeVal sql.NullString
+			if entry.Cause != nil {
+				cJSON, cErr := json.Marshal(entry.Cause)
+				if cErr != nil {
+					_ = tx.Rollback()
+					return fmt.Errorf("marshal chronicle cause: %w", cErr)
+				}
+				causeVal = sql.NullString{String: string(cJSON), Valid: true}
+			}
+			worldNewsInt := 0
+			if entry.WorldNews {
+				worldNewsInt = 1
+			}
+			if _, err := chronStmt.ExecContext(ctx,
+				timelineID, int64(entry.Tick), int64(entry.Seq), int64(entry.ActorID), entry.Category, worldNewsInt, string(textJSON), causeVal, // #nosec G115 -- seq and actor id fit int64
+			); err != nil {
+				_ = tx.Rollback()
+				return fmt.Errorf("insert chronicle seq %d: %w", entry.Seq, err)
+			}
 		}
 	}
-	if _, err := tx.ExecContext(ctx,
-		`UPDATE timelines SET head_tick = ?, head_seq = ?, head_chron_seq = MAX(head_chron_seq, ?) WHERE id = ?;`,
+	if len(batch.Telemetry) > 0 {
+		telemStmt := tx.StmtContext(ctx, s.stmtUpsertTelem)
+		defer func() { _ = telemStmt.Close() }()
+		for _, pt := range batch.Telemetry {
+			if _, err := telemStmt.ExecContext(ctx,
+				timelineID, int64(pt.Tick), int64(pt.EntityID), pt.Metric, pt.Value, // #nosec G115 -- entity id fits int64
+			); err != nil {
+				_ = tx.Rollback()
+				return fmt.Errorf("insert telemetry %s@%d: %w", pt.Metric, pt.Tick, err)
+			}
+		}
+	}
+	headStmt := tx.StmtContext(ctx, s.stmtUpdateHead)
+	defer func() { _ = headStmt.Close() }()
+	if _, err := headStmt.ExecContext(ctx,
 		int64(batch.HeadTick), int64(batch.HeadSeq), int64(batch.HeadChronSeq), timelineID, // #nosec G115 -- seq fits int64
 	); err != nil {
 		_ = tx.Rollback()
@@ -428,8 +527,9 @@ func (s *TimelineStore) SaveKeyframeSync(ctx context.Context, timelineID string,
 	if err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx,
-		`INSERT OR REPLACE INTO keyframes(timeline_id, tick, seq_no, state_gzip) VALUES (?, ?, ?, ?);`,
+	kfStmt := tx.StmtContext(ctx, s.stmtUpsertKeyframe)
+	defer func() { _ = kfStmt.Close() }()
+	if _, err := kfStmt.ExecContext(ctx,
 		timelineID, int64(tick), int64(seqNo), gz, // #nosec G115 -- seq fits int64
 	); err != nil {
 		_ = tx.Rollback()
@@ -483,10 +583,7 @@ func scanTimelineMeta(scan func(dest ...any) error) (TimelineMeta, error) {
 
 // GetTimeline returns metadata for timeline id.
 func (s *TimelineStore) GetTimeline(ctx context.Context, id string) (TimelineMeta, error) {
-	row := s.reader.QueryRowContext(ctx,
-		`SELECT id, name, parent_id, fork_tick, fork_seq, fork_chron_seq, seed, pack_sim_hash, packs_json, head_tick, head_seq, head_chron_seq, created_at, is_ironman, scenario_id, quick_start_preset, world_epoch_year
-		 FROM timelines WHERE id = ?;`, id,
-	)
+	row := s.stmtGetTimeline.QueryRowContext(ctx, id)
 	m, err := scanTimelineMeta(row.Scan)
 	if errors.Is(err, sql.ErrNoRows) {
 		return TimelineMeta{}, fmt.Errorf("%w: %s", ErrTimelineNotFound, id)
@@ -632,7 +729,7 @@ func (s *TimelineStore) queryChronicle(ctx context.Context, timelineID string, a
 	actorClause := ""
 	args := []any{timelineID}
 	if actorID != nil {
-		actorClause = "\n  AND (ca.actor_id = ? OR ca.actor_id = 0)"
+		actorClause = "\n  AND ca.actor_id IN (?, 0)"
 		args = append(args, int64(*actorID)) // #nosec G115 -- entity id fits int64
 	}
 	orderClause := "ORDER BY ca.entry_seq ASC;"
@@ -649,7 +746,7 @@ WITH RECURSIVE lineage(id, min_cseq, max_cseq) AS (
 	JOIN lineage l ON c.id = l.id
 	JOIN timelines p ON p.id = c.parent_id
 )
-SELECT ca.tick, ca.entry_seq, ca.actor_id, ca.category, ca.text_json, ca.cause_json
+SELECT ca.tick, ca.entry_seq, ca.actor_id, ca.category, ca.world_news, ca.text_json, ca.cause_json
 FROM chronicle_archive ca
 JOIN lineage l ON ca.timeline_id = l.id
 WHERE ca.entry_seq > l.min_cseq AND ca.entry_seq <= l.max_cseq` + actorClause + `
@@ -665,11 +762,12 @@ WHERE ca.entry_seq > l.min_cseq AND ca.entry_seq <= l.max_cseq` + actorClause + 
 	for rows.Next() {
 		var (
 			tickVal, seqVal, actorVal int64
+			worldNewsInt              int
 			category                  string
 			textJSON                  string
 			causeJSON                 sql.NullString
 		)
-		if err := rows.Scan(&tickVal, &seqVal, &actorVal, &category, &textJSON, &causeJSON); err != nil {
+		if err := rows.Scan(&tickVal, &seqVal, &actorVal, &category, &worldNewsInt, &textJSON, &causeJSON); err != nil {
 			return nil, err
 		}
 		var textRef kernel.TextRef
@@ -685,12 +783,13 @@ WHERE ca.entry_seq > l.min_cseq AND ca.entry_seq <= l.max_cseq` + actorClause + 
 			causePtr = &cRef
 		}
 		out = append(out, kernel.ChronicleEntry{
-			Tick:     kernel.Tick(tickVal),
-			Seq:      uint64(seqVal),            // #nosec G115 -- non-negative sequence
-			ActorID:  kernel.EntityID(actorVal), // #nosec G115 -- non-negative entity id
-			Category: category,
-			Text:     textRef,
-			Cause:    causePtr,
+			Tick:      kernel.Tick(tickVal),
+			Seq:       uint64(seqVal),            // #nosec G115 -- non-negative sequence
+			ActorID:   kernel.EntityID(actorVal), // #nosec G115 -- non-negative entity id
+			Category:  category,
+			WorldNews: worldNewsInt != 0,
+			Text:      textRef,
+			Cause:     causePtr,
 		})
 	}
 	if err := rows.Err(); err != nil {
@@ -713,13 +812,7 @@ func (s *TimelineStore) LookupIdempotencyKey(ctx context.Context, timelineID, ke
 		cmdType         string
 		resultJSON      string
 	)
-	err := s.reader.QueryRowContext(ctx,
-		`SELECT seq_no, tick, cmd_type, result_json
-		 FROM command_log
-		 WHERE timeline_id = ? AND idempotency_key = ?
-		 LIMIT 1;`,
-		timelineID, trimmed,
-	).Scan(&seqVal, &tickVal, &cmdType, &resultJSON)
+	err := s.stmtLookupIdem.QueryRowContext(ctx, timelineID, trimmed).Scan(&seqVal, &tickVal, &cmdType, &resultJSON)
 	if errors.Is(err, sql.ErrNoRows) {
 		return IdempotencyRecord{}, false, nil
 	}
@@ -754,7 +847,7 @@ func (s *TimelineStore) QueryChroniclePage(
 	clauses := ""
 	args := []any{timelineID}
 	if actorID != nil {
-		clauses += "\n  AND (ca.actor_id = ? OR ca.actor_id = 0)"
+		clauses += "\n  AND ca.actor_id IN (?, 0)"
 		args = append(args, int64(*actorID)) // #nosec G115 -- entity id fits int64
 	}
 	if beforeSeq > 0 {
@@ -771,7 +864,7 @@ WITH RECURSIVE lineage(id, min_cseq, max_cseq) AS (
 	JOIN lineage l ON c.id = l.id
 	JOIN timelines p ON p.id = c.parent_id
 )
-SELECT ca.tick, ca.entry_seq, ca.actor_id, ca.category, ca.text_json, ca.cause_json
+SELECT ca.tick, ca.entry_seq, ca.actor_id, ca.category, ca.world_news, ca.text_json, ca.cause_json
 FROM chronicle_archive ca
 JOIN lineage l ON ca.timeline_id = l.id
 WHERE ca.entry_seq > l.min_cseq AND ca.entry_seq <= l.max_cseq` + clauses + `
@@ -787,11 +880,12 @@ ORDER BY ca.entry_seq DESC LIMIT ?;`
 	for rows.Next() {
 		var (
 			tickVal, seqVal, actorVal int64
+			worldNewsInt              int
 			category                  string
 			textJSON                  string
 			causeJSON                 sql.NullString
 		)
-		if err := rows.Scan(&tickVal, &seqVal, &actorVal, &category, &textJSON, &causeJSON); err != nil {
+		if err := rows.Scan(&tickVal, &seqVal, &actorVal, &category, &worldNewsInt, &textJSON, &causeJSON); err != nil {
 			return nil, false, err
 		}
 		var textRef kernel.TextRef
@@ -807,12 +901,13 @@ ORDER BY ca.entry_seq DESC LIMIT ?;`
 			causePtr = &cRef
 		}
 		out = append(out, kernel.ChronicleEntry{
-			Tick:     kernel.Tick(tickVal),
-			Seq:      uint64(seqVal),            // #nosec G115 -- non-negative seq
-			ActorID:  kernel.EntityID(actorVal), // #nosec G115 -- non-negative entity id
-			Category: category,
-			Text:     textRef,
-			Cause:    causePtr,
+			Tick:      kernel.Tick(tickVal),
+			Seq:       uint64(seqVal),            // #nosec G115 -- non-negative seq
+			ActorID:   kernel.EntityID(actorVal), // #nosec G115 -- non-negative entity id
+			Category:  category,
+			WorldNews: worldNewsInt != 0,
+			Text:      textRef,
+			Cause:     causePtr,
 		})
 	}
 	if err := rows.Err(); err != nil {
@@ -947,12 +1042,27 @@ func DecompressGzip(gz []byte) ([]byte, error) {
 	return decompressGzip(gz)
 }
 
+// InjectCommandLogWriteFault installs a SQLite BEFORE INSERT trigger on command_log inside dataDir
+// so integration tests can verify deterministic rollback when durable turn persistence fails.
+func InjectCommandLogWriteFault(ctx context.Context, dataDir string) error {
+	dbPath := filepath.Join(dataDir, "state", "timelines.sqlite")
+	db, err := sql.Open("sqlite", sqliteFileURI(dbPath, "_pragma=busy_timeout(5000)"))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = db.Close() }()
+	_, err = db.ExecContext(ctx, `CREATE TRIGGER IF NOT EXISTS fail_cmd_insert BEFORE INSERT ON command_log BEGIN SELECT RAISE(ABORT, 'injected disk fault'); END;`)
+	return err
+}
+
 func compressGzip(raw []byte) ([]byte, error) {
 	var buf bytes.Buffer
-	gw, err := gzip.NewWriterLevel(&buf, gzip.BestSpeed)
-	if err != nil {
-		return nil, fmt.Errorf("init gzip writer: %w", err)
-	}
+	gw := gzipWriterPool.Get().(*gzip.Writer)
+	gw.Reset(&buf)
+	defer func() {
+		gw.Reset(io.Discard)
+		gzipWriterPool.Put(gw)
+	}()
 	if _, err := gw.Write(raw); err != nil {
 		_ = gw.Close()
 		return nil, fmt.Errorf("gzip write: %w", err)
@@ -964,11 +1074,25 @@ func compressGzip(raw []byte) ([]byte, error) {
 }
 
 func decompressGzip(gz []byte) ([]byte, error) {
-	gr, err := gzip.NewReader(bytes.NewReader(gz))
-	if err != nil {
-		return nil, fmt.Errorf("init gzip reader: %w", err)
+	r := bytes.NewReader(gz)
+	var gr *gzip.Reader
+	if pooled := gzipReaderPool.Get(); pooled != nil {
+		gr = pooled.(*gzip.Reader)
+		if err := gr.Reset(r); err != nil {
+			return nil, fmt.Errorf("init gzip reader: %w", err)
+		}
+	} else {
+		var err error
+		gr, err = gzip.NewReader(r)
+		if err != nil {
+			return nil, fmt.Errorf("init gzip reader: %w", err)
+		}
 	}
-	defer func() { _ = gr.Close() }()
+	defer func() {
+		if err := gr.Close(); err == nil {
+			gzipReaderPool.Put(gr)
+		}
+	}()
 	out, err := io.ReadAll(io.LimitReader(gr, MaxDecompressedSnapshotBytes+1))
 	if err != nil {
 		return nil, fmt.Errorf("gzip read: %w", err)

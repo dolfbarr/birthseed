@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const CurrentSchemaVersion = 4
+const CurrentSchemaVersion = 5
 
 type migration struct {
 	version int
@@ -133,6 +133,16 @@ var migrations = []migration{
 			`ALTER TABLE command_log ADD COLUMN idempotency_key TEXT;`,
 			`ALTER TABLE command_log ADD COLUMN result_json TEXT NOT NULL DEFAULT '';`,
 			`CREATE UNIQUE INDEX IF NOT EXISTS idx_command_log_idempotency ON command_log(timeline_id, idempotency_key) WHERE idempotency_key IS NOT NULL AND idempotency_key != '';`,
+		},
+	},
+	{
+		version: 5,
+		stmts: []string{
+			`CREATE INDEX IF NOT EXISTS idx_hof_peak_nw ON hall_of_fame(peak_net_worth_usd DESC, final_net_worth_usd DESC, id ASC);`,
+			`CREATE INDEX IF NOT EXISTS idx_hof_age ON hall_of_fame(age_years DESC, archived_at DESC, id ASC);`,
+			`CREATE INDEX IF NOT EXISTS idx_hof_gen ON hall_of_fame(dynasty_generation DESC, peak_net_worth_usd DESC, id ASC);`,
+			`CREATE INDEX IF NOT EXISTS idx_hof_is_ironman ON hall_of_fame(is_ironman, archived_at DESC);`,
+			`ALTER TABLE chronicle_archive ADD COLUMN world_news INTEGER NOT NULL DEFAULT 0;`,
 		},
 	},
 }

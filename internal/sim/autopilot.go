@@ -37,7 +37,7 @@ func (h *toggleAutopilotHandler) Plan(state *kernel.WorldState, payload json.Raw
 	var p ToggleAutopilotPayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	if state == nil || state.ActiveActorID == 0 {

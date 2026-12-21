@@ -23,8 +23,8 @@ func TestV200SchemaV4IdempotencyAndChroniclePagination(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SchemaVersion: %v", err)
 	}
-	if ver != 4 {
-		t.Fatalf("expected schema version 4, got %d", ver)
+	if ver != storage.CurrentSchemaVersion {
+		t.Fatalf("expected schema version %d, got %d", storage.CurrentSchemaVersion, ver)
 	}
 
 	if err := store.CreateTimeline(ctx, storage.TimelineMeta{

@@ -164,7 +164,7 @@ type establishFamilyOfficeHandler struct{ eng *Engine }
 func (h *establishFamilyOfficeHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p EstablishFamilyOfficePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -310,7 +310,7 @@ type fundFamilyOfficeHandler struct{ eng *Engine }
 func (h *fundFamilyOfficeHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p FundFamilyOfficePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -409,7 +409,7 @@ type raiseFOLPCapitalHandler struct{ eng *Engine }
 func (h *raiseFOLPCapitalHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RaiseFOLPCapitalPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -542,7 +542,7 @@ type foAllocateHandler struct{ eng *Engine }
 func (h *foAllocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p FOAllocatePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -704,7 +704,7 @@ type startLandDevelopmentHandler struct{ eng *Engine }
 func (h *startLandDevelopmentHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p StartLandDevelopmentPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -878,7 +878,7 @@ type drawHELOCHandler struct{ eng *Engine }
 func (h *drawHELOCHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p DrawHELOCPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -1059,7 +1059,7 @@ type repayHELOCHandler struct{ eng *Engine }
 func (h *repayHELOCHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RepayHELOCPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -1155,7 +1155,7 @@ type harvestTaxLossHandler struct{ eng *Engine }
 func (h *harvestTaxLossHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p HarvestTaxLossPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {

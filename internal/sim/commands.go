@@ -393,11 +393,11 @@ type setCadenceHandler struct{}
 func (setCadenceHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SetCadencePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	next, err := kernel.ParseCadence(p.Cadence)
 	if err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	return ActionPlan{
 		CommandType: CmdSetCadence,
@@ -433,7 +433,7 @@ type setFocusHandler struct{}
 func (setFocusHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SetFocusPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	switch p.Focus {
 	case kernel.FocusGrindCareer, kernel.FocusUpskill, kernel.FocusNetwork, kernel.FocusScoutDeals, kernel.FocusRecover:
@@ -483,7 +483,7 @@ type resolveInterruptHandler struct {
 func (h resolveInterruptHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p ResolveInterruptPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if len(state.PendingInterrupts) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: no pending interrupts", ErrInvalidCommand)

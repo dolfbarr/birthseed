@@ -77,14 +77,15 @@ func (r *Relation) OtherEnd(self EntityID) EntityID {
 // RelationGraph is an indexed multigraph with O(1) outgoing, incoming, kind, and expiry lookups.
 // All index slices are maintained in strict ascending RelationID order (no swap-delete).
 type RelationGraph struct {
-	NextID   RelationID               `json:"next_id"`
-	Edges    map[RelationID]*Relation `json:"-"`
-	outgoing map[EntityID][]RelationID
-	incoming map[EntityID][]RelationID
-	byKind   map[string][]RelationID
-	byExpiry map[Tick][]RelationID
-	allIDs   []RelationID
-	rev      uint64
+	NextID    RelationID               `json:"next_id"`
+	Edges     map[RelationID]*Relation `json:"-"`
+	outgoing  map[EntityID][]RelationID
+	incoming  map[EntityID][]RelationID
+	byKind    map[string][]RelationID
+	byExpiry  map[Tick][]RelationID
+	allIDs    []RelationID
+	rev       uint64
+	minExpiry Tick
 }
 
 // Revision returns a non-serialized monotonic revision counter bumped on Add, Remove, and RebuildIndexes.
@@ -154,10 +155,16 @@ func (g *RelationGraph) Remove(id RelationID) {
 
 // Expire removes all edges whose ExpiresAt > 0 and ExpiresAt <= tick in deterministic ID order.
 func (g *RelationGraph) Expire(tick Tick) {
+	if len(g.byExpiry) == 0 || (g.minExpiry > 0 && tick < g.minExpiry) {
+		return
+	}
 	var expiredTicks []Tick
+	var nextMin Tick
 	for t := range g.byExpiry {
 		if t > 0 && t <= tick {
 			expiredTicks = append(expiredTicks, t)
+		} else if t > 0 && (nextMin == 0 || t < nextMin) {
+			nextMin = t
 		}
 	}
 	slices.Sort(expiredTicks)
@@ -168,6 +175,7 @@ func (g *RelationGraph) Expire(tick Tick) {
 			g.Remove(id)
 		}
 	}
+	g.minExpiry = nextMin
 }
 
 // Outgoing returns all edges leaving from (filtered by kind if non-empty) in ascending RelationID order.
@@ -278,6 +286,7 @@ func (g *RelationGraph) RebuildIndexes() {
 	g.byKind = make(map[string][]RelationID)
 	g.byExpiry = make(map[Tick][]RelationID)
 	g.allIDs = make([]RelationID, 0, len(g.Edges))
+	g.minExpiry = 0
 
 	for id := range g.Edges {
 		g.allIDs = append(g.allIDs, id)
@@ -301,6 +310,9 @@ func (g *RelationGraph) indexEdge(e *Relation) {
 	g.byKind[e.Kind] = insertSortedRelID(g.byKind[e.Kind], e.ID)
 	if e.ExpiresAt > 0 {
 		g.byExpiry[e.ExpiresAt] = insertSortedRelID(g.byExpiry[e.ExpiresAt], e.ID)
+		if g.minExpiry == 0 || e.ExpiresAt < g.minExpiry {
+			g.minExpiry = e.ExpiresAt
+		}
 	}
 }
 
@@ -314,6 +326,9 @@ func (g *RelationGraph) appendEdgeToIndexes(e *Relation) {
 	g.byKind[e.Kind] = append(g.byKind[e.Kind], e.ID)
 	if e.ExpiresAt > 0 {
 		g.byExpiry[e.ExpiresAt] = append(g.byExpiry[e.ExpiresAt], e.ID)
+		if g.minExpiry == 0 || e.ExpiresAt < g.minExpiry {
+			g.minExpiry = e.ExpiresAt
+		}
 	}
 }
 

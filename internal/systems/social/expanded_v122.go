@@ -20,7 +20,7 @@ func (s *System) tickExpandedRelationships(ctx *kernel.TickContext) error {
 	}
 	actorPC, hasAPC, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	if err != nil || !hasAPC || actorPC.AgeYears < 18 || actorPC.LegalStatus == modern.LegalStatusIncarcerated {
-		return nil
+		return err
 	}
 	if modern.EnsurePersonIdentity(ws.Seed, actor.ID, &actorPC) {
 		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, actorPC)

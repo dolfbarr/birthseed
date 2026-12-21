@@ -144,7 +144,7 @@ func (e *Engine) reproductionNeedCashErr(cost kernel.Amount, ccy kernel.Resource
 func (h *familyPlanHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p FamilyPlanPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	p.Kind = strings.ToLower(strings.TrimSpace(p.Kind))
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)

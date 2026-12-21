@@ -129,8 +129,17 @@ func itoaInt64(v int64) string {
 
 func TestGoldenV100CompatibilityGate8Points(t *testing.T) {
 	t.Parallel()
+	runGoldenCompatibilityGate8Points(t, filepath.Join("..", "..", "testdata", "golden", "v1.0.0"), "v1.0.0")
+}
 
-	goldenDir := filepath.Join("..", "..", "testdata", "golden", "v1.0.0")
+func TestGoldenV200CompatibilityGate8Points(t *testing.T) {
+	t.Parallel()
+	runGoldenCompatibilityGate8Points(t, filepath.Join("..", "..", "testdata", "golden", "v2.0.0"), "v2.0.0")
+}
+
+func runGoldenCompatibilityGate8Points(t *testing.T, goldenDir, prefix string) {
+	t.Helper()
+
 	mBytes, err := os.ReadFile(filepath.Join(goldenDir, "MANIFEST.json"))
 	if err != nil {
 		t.Fatalf("read MANIFEST.json: %v", err)
@@ -157,11 +166,11 @@ func TestGoldenV100CompatibilityGate8Points(t *testing.T) {
 	}
 
 	snapshotNames := []string{
-		"v1.0.0_fresh_newborn.json.gz",
-		"v1.0.0_mid_career_family.json.gz",
-		"v1.0.0_uhnw_founder_syndicate_civic.json.gz",
-		"v1.0.0_dynasty_3gen_heirlooms.json.gz",
-		"v1.0.0_item_v1_upcast.json.gz",
+		prefix + "_fresh_newborn.json.gz",
+		prefix + "_mid_career_family.json.gz",
+		prefix + "_uhnw_founder_syndicate_civic.json.gz",
+		prefix + "_dynasty_3gen_heirlooms.json.gz",
+		prefix + "_item_v1_upcast.json.gz",
 	}
 
 	for _, name := range snapshotNames {
@@ -202,7 +211,7 @@ func TestGoldenV100CompatibilityGate8Points(t *testing.T) {
 
 			// Point 3: Zero Data Loss vs MANIFEST.json baselines + Conservation.
 			assertBaselineParity(t, name, eng1, want)
-			if name == "v1.0.0_item_v1_upcast.json.gz" {
+			if strings.HasSuffix(name, "_item_v1_upcast.json.gz") {
 				assertItemV1UpcastReconciled(t, eng1)
 			}
 

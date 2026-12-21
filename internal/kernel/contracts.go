@@ -79,6 +79,7 @@ type ContractStore struct {
 	outflows        []ContractID
 	inflowsByPayee  map[EntityID][]ContractID
 	outflowsByPayer map[EntityID][]ContractID
+	minExpiry       Tick
 }
 
 // NewContractStore constructs an empty contract store.
@@ -91,7 +92,7 @@ func NewContractStore() *ContractStore {
 	}
 }
 
-// Add inserts or updates a contract and rebuilds deterministic ordering.
+// Add inserts or updates a contract and updates deterministic indexes incrementally.
 func (cs *ContractStore) Add(c Contract) *Contract {
 	if c.ID == 0 {
 		c.ID = cs.NextID
@@ -99,9 +100,12 @@ func (cs *ContractStore) Add(c Contract) *Contract {
 	} else if c.ID >= cs.NextID {
 		cs.NextID = c.ID + 1
 	}
+	if existing, ok := cs.Items[c.ID]; ok {
+		cs.unindexContract(existing)
+	}
 	cp := c
 	cs.Items[cp.ID] = &cp
-	cs.RebuildIndexes()
+	cs.indexContract(&cp)
 	return &cp
 }
 
@@ -110,28 +114,134 @@ func (cs *ContractStore) Get(id ContractID) *Contract {
 	return cs.Items[id]
 }
 
-// Remove deletes contract id and updates indexes.
+// Remove deletes contract id and updates indexes incrementally.
 func (cs *ContractStore) Remove(id ContractID) {
-	if _, ok := cs.Items[id]; !ok {
+	c, ok := cs.Items[id]
+	if !ok {
 		return
 	}
+	cs.unindexContract(c)
 	delete(cs.Items, id)
-	cs.RebuildIndexes()
 }
 
 // Expire deactivates contracts whose ExpiresAt > 0 and ExpiresAt <= tick.
 func (cs *ContractStore) Expire(tick Tick) {
-	changed := false
+	if cs.minExpiry == 0 || tick < cs.minExpiry {
+		return
+	}
+	var nextMin Tick
 	for _, id := range cs.allIDs {
 		c := cs.Items[id]
-		if c != nil && c.Active && c.ExpiresAt > 0 && c.ExpiresAt <= tick {
+		if c == nil || !c.Active || c.ExpiresAt <= 0 {
+			continue
+		}
+		if c.ExpiresAt <= tick {
+			cs.unindexActiveContract(c)
 			c.Active = false
-			changed = true
+		} else if nextMin == 0 || c.ExpiresAt < nextMin {
+			nextMin = c.ExpiresAt
 		}
 	}
-	if changed {
-		cs.RebuildIndexes()
+	cs.minExpiry = nextMin
+}
+
+func (cs *ContractStore) compareOutflowIDs(a, b ContractID) int {
+	ca, cb := cs.Items[a], cs.Items[b]
+	if ca == nil || cb == nil {
+		return cmp.Compare(a, b)
 	}
+	if n := cmp.Compare(ca.Priority, cb.Priority); n != 0 {
+		return n
+	}
+	if n := cmp.Compare(ca.CreatedAt, cb.CreatedAt); n != 0 {
+		return n
+	}
+	return cmp.Compare(ca.ID, cb.ID)
+}
+
+func (cs *ContractStore) insertSortedOutflow(slice []ContractID, id ContractID) []ContractID {
+	idx, found := slices.BinarySearchFunc(slice, id, cs.compareOutflowIDs)
+	if found {
+		return slice
+	}
+	return slices.Insert(slice, idx, id)
+}
+
+func (cs *ContractStore) removeSortedOutflow(slice []ContractID, id ContractID) []ContractID {
+	for i, v := range slice {
+		if v == id {
+			return slices.Delete(slice, i, i+1)
+		}
+	}
+	return slice
+}
+
+func insertSortedContractID(slice []ContractID, id ContractID) []ContractID {
+	idx, found := slices.BinarySearch(slice, id)
+	if found {
+		return slice
+	}
+	return slices.Insert(slice, idx, id)
+}
+
+func removeSortedContractID(slice []ContractID, id ContractID) []ContractID {
+	idx, found := slices.BinarySearch(slice, id)
+	if !found {
+		return slice
+	}
+	return slices.Delete(slice, idx, idx+1)
+}
+
+func (cs *ContractStore) indexContract(c *Contract) {
+	cs.allIDs = insertSortedContractID(cs.allIDs, c.ID)
+	if !c.Active {
+		return
+	}
+	if c.ExpiresAt > 0 && (cs.minExpiry == 0 || c.ExpiresAt < cs.minExpiry) {
+		cs.minExpiry = c.ExpiresAt
+	}
+	if c.Direction == DirectionInflow {
+		cs.inflows = insertSortedContractID(cs.inflows, c.ID)
+		if cs.inflowsByPayee == nil {
+			cs.inflowsByPayee = make(map[EntityID][]ContractID)
+		}
+		cs.inflowsByPayee[c.Payee] = insertSortedContractID(cs.inflowsByPayee[c.Payee], c.ID)
+	} else {
+		cs.outflows = cs.insertSortedOutflow(cs.outflows, c.ID)
+		if cs.outflowsByPayer == nil {
+			cs.outflowsByPayer = make(map[EntityID][]ContractID)
+		}
+		cs.outflowsByPayer[c.Payer] = cs.insertSortedOutflow(cs.outflowsByPayer[c.Payer], c.ID)
+	}
+}
+
+func (cs *ContractStore) unindexActiveContract(c *Contract) {
+	if c.Direction == DirectionInflow {
+		cs.inflows = removeSortedContractID(cs.inflows, c.ID)
+		if list, ok := cs.inflowsByPayee[c.Payee]; ok {
+			list = removeSortedContractID(list, c.ID)
+			if len(list) == 0 {
+				delete(cs.inflowsByPayee, c.Payee)
+			} else {
+				cs.inflowsByPayee[c.Payee] = list
+			}
+		}
+	} else {
+		cs.outflows = cs.removeSortedOutflow(cs.outflows, c.ID)
+		if list, ok := cs.outflowsByPayer[c.Payer]; ok {
+			list = cs.removeSortedOutflow(list, c.ID)
+			if len(list) == 0 {
+				delete(cs.outflowsByPayer, c.Payer)
+			} else {
+				cs.outflowsByPayer[c.Payer] = list
+			}
+		}
+	}
+}
+
+func (cs *ContractStore) unindexContract(c *Contract) {
+	cs.allIDs = removeSortedContractID(cs.allIDs, c.ID)
+	cs.unindexActiveContract(c)
 }
 
 // ActiveInflows returns active scheduled inflows in strict ascending ContractID order.
@@ -215,6 +325,7 @@ func (cs *ContractStore) RebuildIndexes() {
 	cs.allIDs = make([]ContractID, 0, len(cs.Items))
 	cs.inflows = cs.inflows[:0]
 	cs.outflows = cs.outflows[:0]
+	cs.minExpiry = 0
 
 	for id := range cs.Items {
 		cs.allIDs = append(cs.allIDs, id)
@@ -225,6 +336,9 @@ func (cs *ContractStore) RebuildIndexes() {
 		c := cs.Items[id]
 		if !c.Active {
 			continue
+		}
+		if c.ExpiresAt > 0 && (cs.minExpiry == 0 || c.ExpiresAt < cs.minExpiry) {
+			cs.minExpiry = c.ExpiresAt
 		}
 		if c.Direction == DirectionInflow {
 			cs.inflows = append(cs.inflows, id)

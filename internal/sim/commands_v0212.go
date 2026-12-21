@@ -31,7 +31,7 @@ type designateHeirloomHandler struct{ eng *Engine }
 func (h *designateHeirloomHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p DesignateHeirloomPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor := state.Entities.Get(state.ActiveActorID)
 	if actor == nil || !actor.Alive {

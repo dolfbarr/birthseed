@@ -190,7 +190,7 @@ func TestV0193EconomySanitationMacroHousingPensionBusinessTaxAndProvident(t *tes
 		t.Fatalf("expected Productivity boost from funded reinvestment, got %.4f", fcPost.Productivity)
 	}
 	var sawReinvest, sawDivTax bool
-	for _, entry := range wsB.Ledger.Recent {
+	for _, entry := range wsB.Ledger.RecentEntries() {
 		if entry.Category == "business:reinvest_capex" && entry.From == bizEnt.ID && entry.To == usaCC.HouseholdPoolID && entry.Amount > 0 {
 			sawReinvest = true
 		}

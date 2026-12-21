@@ -47,7 +47,7 @@ type buyItemHandler struct{ eng *Engine }
 func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p BuyItemPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	def, ok := h.eng.Bundle.ItemDef(p.ItemDefID)
 	if !ok {
@@ -533,7 +533,7 @@ type sellItemHandler struct{ eng *Engine }
 func (h *sellItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SellItemPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {

@@ -267,14 +267,9 @@ func (e *Engine) WireVitalStatus(lang string) wire.VitalStatusDTO {
 	}
 }
 
-// WireMarkets maps active tradable markets into transport-safe wire.MarketRowDTO slices.
-func (e *Engine) WireMarkets(lang string, offset, limit int) []wire.MarketRowDTO {
-	if e == nil || e.State == nil {
-		return nil
-	}
-	mv := e.QueryMarkets(lang, offset, limit)
-	out := make([]wire.MarketRowDTO, 0, len(mv.Equities))
-	for _, eq := range mv.Equities {
+func (e *Engine) wireMarketsFromEquities(equities []EquityRow) []wire.MarketRowDTO {
+	out := make([]wire.MarketRowDTO, 0, len(equities))
+	for _, eq := range equities {
 		defID := ""
 		if ent := e.State.Entities.Get(eq.MarketID); ent != nil {
 			defID = ent.DefID
@@ -298,17 +293,20 @@ func (e *Engine) WireMarkets(lang string, offset, limit int) []wire.MarketRowDTO
 	return out
 }
 
-// WirePortfolio maps the active actor's holdings, cash, debt, and net worth into wire.PortfolioDTO.
-func (e *Engine) WirePortfolio(lang string) wire.PortfolioDTO {
+// WireMarkets maps active tradable markets into wire.MarketRowDTO slices without computing bonds/CDs/offers.
+func (e *Engine) WireMarkets(lang string, offset, limit int) []wire.MarketRowDTO {
 	if e == nil || e.State == nil {
-		return wire.PortfolioDTO{}
+		return nil
 	}
+	return e.wireMarketsFromEquities(e.queryMarketEquities(lang, offset, limit))
+}
+
+func (e *Engine) wirePortfolioFromEquities(lang string, equities []EquityRow) wire.PortfolioDTO {
 	ws := e.State
 	resCur := ws.ReserveCurrency()
-	mv := e.QueryMarkets(lang, 0, 500)
 	var totalEqReserve kernel.Amount
 	holdings := make([]wire.HoldingRowDTO, 0)
-	for _, eq := range mv.Equities {
+	for _, eq := range equities {
 		if eq.OwnedMillis <= 0 {
 			continue
 		}
@@ -366,6 +364,14 @@ func (e *Engine) WirePortfolio(lang string) wire.PortfolioDTO {
 		Holdings:         holdings,
 		WealthTrajectory: trajectory,
 	}
+}
+
+// WirePortfolio maps the active actor's holdings, cash, debt, and net worth into wire.PortfolioDTO.
+func (e *Engine) WirePortfolio(lang string) wire.PortfolioDTO {
+	if e == nil || e.State == nil {
+		return wire.PortfolioDTO{}
+	}
+	return e.wirePortfolioFromEquities(lang, e.queryMarketEquities(lang, 0, 0))
 }
 
 // WireWorldCountries maps active world countries into wire.WorldCountryRowDTO slices.
@@ -579,8 +585,23 @@ func (e *Engine) WireChronicleEntries(lang string, entries []kernel.ChronicleEnt
 	return out
 }
 
+// WorkstationBundleOptions tunes optional lazy sections in WireWorkstationBundleWithOptions.
+type WorkstationBundleOptions struct {
+	IncludeCountries bool
+	MarketsLimit     int
+}
+
 // WireWorkstationBundle composes the full multi-pane desktop snapshot in a single call.
 func (e *Engine) WireWorkstationBundle(lang, timelineID string, timelines []wire.TimelineMetaDTO) wire.WorkstationBundle {
+	return e.WireWorkstationBundleWithOptions(lang, timelineID, timelines, WorkstationBundleOptions{
+		IncludeCountries: true,
+		MarketsLimit:     60,
+	})
+}
+
+// WireWorkstationBundleWithOptions composes the multi-pane desktop snapshot while computing
+// market equities once and optionally skipping heavy off-tab sections (e.g. Countries).
+func (e *Engine) WireWorkstationBundleWithOptions(lang, timelineID string, timelines []wire.TimelineMetaDTO, opts WorkstationBundleOptions) wire.WorkstationBundle {
 	if e == nil || e.State == nil {
 		return wire.WorkstationBundle{Timelines: timelines}
 	}
@@ -588,15 +609,24 @@ func (e *Engine) WireWorkstationBundle(lang, timelineID string, timelines []wire
 	if len(recent) > 40 {
 		recent = recent[len(recent)-40:]
 	}
+	allEquities := e.queryMarketEquities(lang, 0, 0)
+	mktSlice := allEquities
+	if opts.MarketsLimit > 0 && len(mktSlice) > opts.MarketsLimit {
+		mktSlice = mktSlice[:opts.MarketsLimit]
+	}
+	var countries []wire.WorldCountryRowDTO
+	if opts.IncludeCountries {
+		countries = e.WireWorldCountries(lang)
+	}
 	return wire.WorkstationBundle{
 		Overview:      e.WireOverview(lang, timelineID),
 		VitalStatus:   e.WireVitalStatus(lang),
-		Portfolio:     e.WirePortfolio(lang),
+		Portfolio:     e.wirePortfolioFromEquities(lang, allEquities),
 		Chronicle:     e.WireChronicleEntries(lang, recent),
 		Interrupts:    e.WireInterrupts(lang),
 		Opportunities: e.WireOpportunities(lang),
-		Markets:       e.WireMarkets(lang, 0, 60),
-		Countries:     e.WireWorldCountries(lang),
+		Markets:       e.wireMarketsFromEquities(mktSlice),
+		Countries:     countries,
 		Contacts:      e.WireSocialContacts(lang),
 		Balances:      e.WireLedgerBalances(),
 		Timelines:     timelines,

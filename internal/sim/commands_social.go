@@ -78,7 +78,7 @@ func (e *Engine) giftSupportCost(state *kernel.WorldState, city modern.CityCompo
 func (h *socialActionHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SocialActionPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -314,7 +314,7 @@ type marryHandler struct{ eng *Engine }
 func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p MarryPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -744,7 +744,7 @@ type divorceHandler struct{ eng *Engine }
 func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p DivorcePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -1610,7 +1610,7 @@ func (h *setChildCareHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 	var p SetChildCarePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	switch p.Tier {
 	case modern.ChildCareFamily, modern.ChildCareDaycare, modern.ChildCareNanny:
@@ -1718,7 +1718,7 @@ type switchActorHandler struct{ eng *Engine }
 func (h *switchActorHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SwitchActorPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	curEnt := state.Entities.Get(state.ActiveActorID)
 	if curEnt == nil {
@@ -1808,7 +1808,7 @@ type passToHeirHandler struct{ eng *Engine }
 func (h *passToHeirHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p PassToHeirPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	from := state.Entities.Get(state.ActiveActorID)
 	if from == nil {

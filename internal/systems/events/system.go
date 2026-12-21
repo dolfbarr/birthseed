@@ -114,7 +114,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	}
 	pc, ok, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	if err != nil || !ok {
-		return nil
+		return err
 	}
 
 	stress := actor.BaseStats[statStress]

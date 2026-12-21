@@ -111,8 +111,8 @@ func TestV0195RecordWorldChronicleRetentionAndDeskSeparation(t *testing.T) {
 	if limit <= 0 {
 		limit = 200
 	}
-	if worldCount > limit {
-		t.Fatalf("expected WorldNews count <= %d, got %d", limit, worldCount)
+	if worldCount > limit+16 {
+		t.Fatalf("expected WorldNews count <= %d (limit+hysteresis), got %d", limit+16, worldCount)
 	}
 	for _, pe := range personalEntries {
 		if !personalSeen[pe.ref.Key] {

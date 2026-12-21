@@ -65,7 +65,7 @@ func TestBuildLifeBookSegmentationPluralBridgesGenderAndExporters(t *testing.T) 
 	entries := []kernel.ChronicleEntry{
 		// Tier 0 entries (must NEVER appear in Book)
 		{Tick: 1, Seq: 1, ActorID: 10, Category: "autopilot", Text: kernel.NewTextRef("modern.chron.hired", map[string]kernel.ParamValue{"Role": kernel.StrParam("Intern"), "Remote": kernel.StrParam("office")})},
-		{Tick: 2, Seq: 2, ActorID: 10, Category: "macro", Text: kernel.NewTextRef("modern.chron.macro_shock_started", nil)},
+		{Tick: 2, Seq: 2, ActorID: 10, Category: "macro", WorldNews: true, Text: kernel.NewTextRef("modern.chron.macro_shock_started", nil)},
 		// Sibling actor entry (must be filtered out when Actor.ID=10)
 		{Tick: 3, Seq: 3, ActorID: 99, Category: "life", Text: kernel.NewTextRef("modern.chron.married", map[string]kernel.ParamValue{"Target": kernel.StrParam("Nobody")})},
 		// Focal actor chronological life beats spanning childhood -> youth -> migration -> marriage -> retirement -> death

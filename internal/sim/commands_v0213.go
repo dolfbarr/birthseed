@@ -194,7 +194,7 @@ type toggleBucketGoalHandler struct{ eng *Engine }
 func (h *toggleBucketGoalHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p ToggleBucketGoalPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	def, ok := modern.LookupBucketGoal(p.GoalID)
 	if !ok {
@@ -329,7 +329,7 @@ type fileCivilLawsuitHandler struct{ eng *Engine }
 func (h *fileCivilLawsuitHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p FileCivilLawsuitPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -474,7 +474,7 @@ func (h *fileCivilLawsuitHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 	}
 	if p.UpfrontLocal > 0 && p.HHPoolID != 0 {
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.UpfrontLocal, depth, "civil:file_lawsuit"); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	if pc.CivilCooldowns == nil {
@@ -525,7 +525,7 @@ func (h *settleCivilLawsuitHandler) Plan(state *kernel.WorldState, payload json.
 	var p SettleCivilLawsuitPayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
@@ -661,7 +661,7 @@ func (h *settleCivilLawsuitHandler) Execute(ctx *kernel.TickContext, plan Action
 	} else {
 		if p.AmountLoc > 0 && p.HHPoolID != 0 {
 			if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.AmountLoc, depth, "civil:settle_defendant"); err != nil {
-				return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+				return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 			}
 		}
 		netDeltaUSD = -p.SettleUSD
@@ -791,7 +791,7 @@ func (h *togglePsychMedHandler) Execute(ctx *kernel.TickContext, plan ActionPlan
 	if p.Enable {
 		if p.CostLocal > 0 && p.HHPoolID != 0 {
 			if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.CostLocal, 1_000_000_000, "health:psych_med_start"); err != nil {
-				return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+				return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 			}
 		}
 		hc.PsychMedActive = true

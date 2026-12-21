@@ -245,7 +245,7 @@ type changeHousingHandler struct{ eng *Engine }
 func (h *changeHousingHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p ChangeHousingPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -548,7 +548,7 @@ type sellPropertyHandler struct{ eng *Engine }
 func (h *sellPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SellPropertyPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -927,7 +927,7 @@ type setPropertyRentHandler struct{ eng *Engine }
 func (h *setPropertyRentHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SetPropertyRentPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -1001,7 +1001,7 @@ type repairPropertyHandler struct{ eng *Engine }
 func (h *repairPropertyHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RepairPropertyPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -1122,7 +1122,7 @@ type renovatePropertyHandler struct{ eng *Engine }
 func (h *renovatePropertyHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RenovatePropertyPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -1255,7 +1255,7 @@ type assignBusinessPremisesHandler struct{ eng *Engine }
 func (h *assignBusinessPremisesHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p AssignBusinessPremisesPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {

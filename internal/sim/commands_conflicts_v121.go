@@ -123,7 +123,7 @@ type setHouseholdFinanceHandler struct{ eng *Engine }
 func (h *setHouseholdFinanceHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SetHouseholdFinancePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -336,7 +336,7 @@ type resolveDisputeHandler struct{ eng *Engine }
 func (h *resolveDisputeHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p ResolveDisputePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -574,7 +574,7 @@ func (h *draftPrenupHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	var p DraftPrenupPayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, _, city, cc, err := h.eng.activeActorContext(state)
@@ -676,7 +676,7 @@ func (h *separateHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	var p SeparatePayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, _, _, _, err := h.eng.activeActorContext(state)

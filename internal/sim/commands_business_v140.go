@@ -51,7 +51,7 @@ type setCorporateGovernanceHandler struct{ eng *Engine }
 func (h *setCorporateGovernanceHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SetCorporateGovernancePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -160,7 +160,7 @@ type corporateBuybackHandler struct{ eng *Engine }
 func (h *corporateBuybackHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p CorporateBuybackPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -330,7 +330,7 @@ type secondaryOfferingHandler struct{ eng *Engine }
 func (h *secondaryOfferingHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SecondaryOfferingPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -464,7 +464,7 @@ type launchRDProgramHandler struct{ eng *Engine }
 func (h *launchRDProgramHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p LaunchRDProgramPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -592,7 +592,7 @@ type repayBusinessDebtHandler struct{ eng *Engine }
 func (h *repayBusinessDebtHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RepayBusinessDebtPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -760,7 +760,7 @@ type refinanceBusinessDebtHandler struct{ eng *Engine }
 func (h *refinanceBusinessDebtHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RefinanceBusinessDebtPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {

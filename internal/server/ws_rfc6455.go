@@ -196,31 +196,36 @@ func (c *wsConn) writeFrame(opcode byte, payload []byte) error {
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
 
-	header := make([]byte, 0, 10)
-	header = append(header, 0x80|opcode)
+	var hdrBuf [10]byte
+	hdrBuf[0] = 0x80 | opcode
+	hdrLen := 2
 	n := len(payload)
 	switch {
 	case n < 126:
-		header = append(header, byte(n))
+		hdrBuf[1] = byte(n)
 	case n <= 65535:
-		var ext [2]byte
-		binary.BigEndian.PutUint16(ext[:], uint16(n)) // #nosec G115 -- guarded by n <= 65535
-		header = append(header, 126, ext[0], ext[1])
+		hdrBuf[1] = 126
+		binary.BigEndian.PutUint16(hdrBuf[2:4], uint16(n)) // #nosec G115 -- guarded by n <= 65535
+		hdrLen = 4
 	default:
-		var ext [8]byte
-		binary.BigEndian.PutUint64(ext[:], uint64(n)) // #nosec G115 -- non-negative slice length
-		header = append(header, 127)
-		header = append(header, ext[:]...)
+		hdrBuf[1] = 127
+		binary.BigEndian.PutUint64(hdrBuf[2:10], uint64(n)) // #nosec G115 -- non-negative slice length
+		hdrLen = 10
 	}
-	if _, err := c.conn.Write(header); err != nil {
+	if n == 0 {
+		_, err := c.conn.Write(hdrBuf[:hdrLen])
 		return err
 	}
-	if n > 0 {
-		if _, err := c.conn.Write(payload); err != nil {
-			return err
-		}
+	if hdrLen+n <= 4096 {
+		var frame [4096]byte
+		copy(frame[:hdrLen], hdrBuf[:hdrLen])
+		copy(frame[hdrLen:hdrLen+n], payload)
+		_, err := c.conn.Write(frame[:hdrLen+n])
+		return err
 	}
-	return nil
+	bufs := net.Buffers{hdrBuf[:hdrLen], payload}
+	_, err := bufs.WriteTo(c.conn)
+	return err
 }
 
 func (c *wsConn) Close() error {

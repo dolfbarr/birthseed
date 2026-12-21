@@ -92,7 +92,7 @@ type hirePIHandler struct{ eng *Engine }
 func (h *hirePIHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p HirePIPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -250,7 +250,7 @@ type corpEspionageHandler struct{ eng *Engine }
 func (h *corpEspionageHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p CorporateEspionagePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -408,7 +408,7 @@ type leakToPressHandler struct{ eng *Engine }
 func (h *leakToPressHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p LeakToPressPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -515,7 +515,7 @@ type demandBlackmailHandler struct{ eng *Engine }
 func (h *demandBlackmailHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p DemandBlackmailPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -682,7 +682,7 @@ type negotiateNDAHandler struct{ eng *Engine }
 func (h *negotiateNDAHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p NegotiateNDAPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -843,7 +843,7 @@ type counterIntelHandler struct{ eng *Engine }
 func (h *counterIntelHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p CounterIntelPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -990,7 +990,7 @@ type preemptiveConfessHandler struct{ eng *Engine }
 func (h *preemptiveConfessHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p PreemptiveConfessPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -1073,7 +1073,7 @@ type cancelCovertOpHandler struct{ eng *Engine }
 func (h *cancelCovertOpHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p CancelCovertOpPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {

@@ -317,7 +317,7 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 	}
 	pc, hasPC, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	if err != nil || !hasPC {
-		return nil
+		return err
 	}
 	handleCoParentDeathCustodyTransfer(ctx, actor, p.PersonID)
 
@@ -434,7 +434,7 @@ func HandleContractPaidOff(ctx *kernel.TickContext, e kernel.Event) error {
 	}
 	pc, has, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
 	if err != nil || !has {
-		return nil
+		return err
 	}
 	ApplyReliefShock(ctx, ent, &pc, modern.ReliefShockDebtPaidOff(p.Kind))
 	return kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
@@ -729,7 +729,7 @@ func HandleReliefShock(ctx *kernel.TickContext, e kernel.Event) error {
 	}
 	pc, has, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
 	if err != nil || !has {
-		return nil
+		return err
 	}
 	ApplyReliefShock(ctx, ent, &pc, p.Shock)
 	return kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)

@@ -116,7 +116,7 @@ func (h *contributeRetirementHandler) Plan(state *kernel.WorldState, raw json.Ra
 	var p ContributeRetirementPayload
 	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
@@ -297,7 +297,7 @@ func (h *contributeRetirementHandler) Execute(ctx *kernel.TickContext, plan Acti
 		return fmt.Errorf("%w: missing person component", ErrInvalidCommand)
 	}
 	if err := ws.Ledger.Transfer(ws.Clock.Tick, actor.ID, p.CapPoolID, p.Currency, p.Amount, "retirement:contrib", false); err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.MatchAmt > 0 && p.MatchPayerID != 0 {
 		_ = ws.Ledger.Transfer(ws.Clock.Tick, p.MatchPayerID, p.CapPoolID, p.Currency, p.MatchAmt, p.MatchReason, p.MatchAllowOD)
@@ -365,7 +365,7 @@ func (h *withdrawRetirementHandler) Plan(state *kernel.WorldState, raw json.RawM
 	var p WithdrawRetirementPayload
 	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
@@ -537,7 +537,7 @@ func (h *withdrawRetirementHandler) Execute(ctx *kernel.TickContext, plan Action
 	}
 
 	if err := ws.Ledger.Transfer(ws.Clock.Tick, p.CapPoolID, actor.ID, p.Currency, p.Amount, "retirement:withdraw", true); err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.PenaltyAmt > 0 && p.TreasuryID != 0 {
 		_ = ws.Ledger.Transfer(ws.Clock.Tick, actor.ID, p.TreasuryID, p.Currency, p.PenaltyAmt, "retirement:early_penalty", false)

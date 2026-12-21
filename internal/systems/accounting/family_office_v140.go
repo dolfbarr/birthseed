@@ -334,7 +334,7 @@ func (s *System) settleRemittanceContract(ctx *kernel.TickContext, c *kernel.Con
 		converted, swapErr := ws.Ledger.SwapFX(ws.Clock.Tick, c.Payer, sendCcy, recvCcy, netSend, depthUSD)
 		if swapErr != nil {
 			c.MissedStreak++
-			return nil
+			return nil //nolint:nilerr // remittance FX liquidity shortfall accrues missed streak without aborting tick
 		}
 		recvAmt = converted
 	}

@@ -365,7 +365,7 @@ func OpenWorldDataStore(ctx context.Context, dbPath string) (*WorldDataStore, er
 	var ver int
 	if err := db.QueryRowContext(ctx, `SELECT version FROM worlddata_meta LIMIT 1;`).Scan(&ver); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("%w: %v", ErrWorldDataSchema, err)
+		return nil, fmt.Errorf("%w: %w", ErrWorldDataSchema, err)
 	}
 	if ver != worldDataSchemaVersion {
 		_ = db.Close()

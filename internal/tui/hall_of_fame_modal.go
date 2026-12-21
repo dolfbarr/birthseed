@@ -54,7 +54,9 @@ func (m *Model) archiveCurrentLifeToHallOfFame(outcome string) {
 	if rec.ActorEntityID == 0 {
 		return
 	}
-	_ = m.TimelineStore.UpsertHallOfFame(context.Background(), rec)
+	if err := m.TimelineStore.UpsertHallOfFame(context.Background(), rec); err != nil {
+		m.SetToast(m.client().FormatCommandError(m.Lang, err), ToastWarning)
+	}
 }
 
 // StartNewLifeInEvolvedWorld spawns an unrelated new life inside the currently evolved world (preserving CPI/FX/TechWaves).

@@ -171,7 +171,8 @@ func TestAccountingSystemIPRoyaltyReasonAndDeadPayeeDeactivation(t *testing.T) {
 	if ws.Ledger.Balance(inventor.ID, "usd") != 75_000 {
 		t.Fatalf("expected 75_000 royalty paid, got %d", ws.Ledger.Balance(inventor.ID, "usd"))
 	}
-	lastEntry := ws.Ledger.Recent[len(ws.Ledger.Recent)-1]
+	recent := ws.Ledger.RecentEntries()
+	lastEntry := recent[len(recent)-1]
 	if lastEntry.Category != "ip:royalty" {
 		t.Fatalf("expected ledger transfer category 'ip:royalty', got %q", lastEntry.Category)
 	}

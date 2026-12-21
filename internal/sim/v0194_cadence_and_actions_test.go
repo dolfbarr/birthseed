@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -65,7 +66,7 @@ func TestV0194AdvanceNonAutopilotPauseReasons(t *testing.T) {
 		Choices:    []kernel.InterruptChoice{{ID: "ignore", Label: kernel.NewTextRef("core.focus.recover", nil)}},
 	})
 	resIntr, err := engOpp.Advance(3)
-	if err != sim.ErrPendingInterrupt || !resIntr.PausedByInterrupt || resIntr.PausedReason != "interrupt" {
+	if !errors.Is(err, sim.ErrPendingInterrupt) || !resIntr.PausedByInterrupt || resIntr.PausedReason != "interrupt" {
 		t.Fatalf("expected ErrPendingInterrupt with PausedReason=interrupt, err=%v res=%+v", err, resIntr)
 	}
 

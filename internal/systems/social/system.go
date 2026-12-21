@@ -372,7 +372,7 @@ func (*System) checkMilestones(ctx *kernel.TickContext) error {
 	}
 	pc, has, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	if err != nil || !has {
-		return nil
+		return err
 	}
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return nil

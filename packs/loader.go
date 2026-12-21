@@ -554,6 +554,56 @@ func (b *LoadedBundle) Clone() *LoadedBundle {
 	}
 }
 
+// ShallowClone returns a fast isolated copy of b's top-level maps while sharing the large
+// immutable read-only tables (WorldEarth, Religions, TuitionTiers, Heritage, Names, Catalog,
+// and pre-sorted caches). Callers that mutate deep nested tables must call Clone().
+func (b *LoadedBundle) ShallowClone() *LoadedBundle {
+	if b == nil {
+		return nil
+	}
+	return &LoadedBundle{
+		Order:               slices.Clone(b.Order),
+		Manifests:           maps.Clone(b.Manifests),
+		Calendar:            b.Calendar,
+		ReserveCurrency:     b.ReserveCurrency,
+		ReserveAnchorISO3:   b.ReserveAnchorISO3,
+		DisableDefaultEarth: b.DisableDefaultEarth,
+		WorldDataSQLitePath: b.WorldDataSQLitePath,
+		RulesetDef:          b.RulesetDef,
+		Stats:               maps.Clone(b.Stats),
+		Resources:           maps.Clone(b.Resources),
+		Items:               maps.Clone(b.Items),
+		Countries:           maps.Clone(b.Countries),
+		Cities:              maps.Clone(b.Cities),
+		Bilateral:           slices.Clone(b.Bilateral),
+		Sectors:             maps.Clone(b.Sectors),
+		Faculties:           maps.Clone(b.Faculties),
+		Careers:             maps.Clone(b.Careers),
+		Storylets:           maps.Clone(b.Storylets),
+		MNCs:                maps.Clone(b.MNCs),
+		Scenarios:           maps.Clone(b.Scenarios),
+		WorldEarth:          b.WorldEarth,
+		Religions:           b.Religions,
+		TuitionTiers:        b.TuitionTiers,
+		Heritage:            b.Heritage,
+		Names:               b.Names,
+		Catalog:             b.Catalog,
+		simHash:             b.simHash,
+		localeHash:          b.localeHash,
+		cachedResources:     b.cachedResources,
+		cachedCountries:     b.cachedCountries,
+		cachedCities:        b.cachedCities,
+		cachedSectors:       b.cachedSectors,
+		cachedFaculties:     b.cachedFaculties,
+		cachedCareers:       b.cachedCareers,
+		cachedStorylets:     b.cachedStorylets,
+		cachedMNCs:          b.cachedMNCs,
+		cachedScenarios:     b.cachedScenarios,
+		legacyMNCAliases:    b.legacyMNCAliases,
+		legacyMNCNameKeys:   b.legacyMNCNameKeys,
+	}
+}
+
 // LoadEmbeddedCore loads and validates the embedded core pack (cached via sync.Once).
 func LoadEmbeddedCore() (*LoadedBundle, error) {
 	embeddedCoreOnce.Do(func() {
@@ -571,10 +621,11 @@ func LoadEmbeddedCore() (*LoadedBundle, error) {
 	if embeddedCoreErr != nil {
 		return nil, embeddedCoreErr
 	}
-	return embeddedCoreCache.Clone(), nil
+	return embeddedCoreCache.ShallowClone(), nil
 }
 
 // LoadEmbeddedModern loads and validates the layered core + modern-2026 packs (cached via sync.Once).
+// Top-level bundle maps are shallow-cloned per call; deep immutable tables are shared read-only.
 func LoadEmbeddedModern() (*LoadedBundle, error) {
 	embeddedModernOnce.Do(func() {
 		b, err := LoadFromFS(EmbeddedFS, []string{"core", "modern-2026"})
@@ -591,7 +642,7 @@ func LoadEmbeddedModern() (*LoadedBundle, error) {
 	if embeddedModernErr != nil {
 		return nil, embeddedModernErr
 	}
-	return embeddedModernCache.Clone(), nil
+	return embeddedModernCache.ShallowClone(), nil
 }
 
 // LoadFromDir loads named pack directories from an OS filesystem override path (--pack-dir).

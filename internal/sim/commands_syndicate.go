@@ -179,7 +179,7 @@ type joinSyndicateHandler struct{ eng *Engine }
 func (h *joinSyndicateHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p JoinSyndicatePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -312,7 +312,7 @@ type foundSyndicateCrewHandler struct{ eng *Engine }
 func (h *foundSyndicateCrewHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p FoundSyndicateCrewPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -452,7 +452,7 @@ func (h *promoteSyndicateRankHandler) Plan(state *kernel.WorldState, payload jso
 	if len(payload) > 0 {
 		var tmp PromoteSyndicateRankPayload
 		if err := json.Unmarshal(payload, &tmp); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
@@ -553,7 +553,7 @@ type recruitCrewHandler struct{ eng *Engine }
 func (h *recruitCrewHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RecruitCrewPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	act := p.Action
 	if act == "" {
@@ -726,7 +726,7 @@ type manageSyndicateRacketHandler struct{ eng *Engine }
 func (h *manageSyndicateRacketHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p ManageSyndicateRacketPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	rDef, ok := modern.SyndicateRacketByID(p.RacketID)
 	if !ok {
@@ -885,7 +885,7 @@ type bribeOfficialHandler struct{ eng *Engine }
 func (h *bribeOfficialHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p BribeOfficialPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	bDef, ok := modern.BribeRoleByID(p.Role)
 	if !ok {
@@ -1080,7 +1080,7 @@ func (h *syndicateBuyoutCleanHandler) Plan(state *kernel.WorldState, payload jso
 	if len(payload) > 0 {
 		var tmp SyndicateBuyoutCleanPayload
 		if err := json.Unmarshal(payload, &tmp); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
@@ -1209,7 +1209,7 @@ type acceptWitnessProtectionHandler struct{ eng *Engine }
 func (h *acceptWitnessProtectionHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p AcceptWitnessProtectionPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {

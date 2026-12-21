@@ -55,7 +55,7 @@ type openCDHandler struct{ eng *Engine }
 func (h *openCDHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p OpenCDPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.Principal <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: fixed deposit principal must be > 0", ErrInvalidCommand)
@@ -181,7 +181,7 @@ type redeemCDHandler struct{ eng *Engine }
 func (h *redeemCDHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RedeemCDPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {

@@ -325,7 +325,7 @@ type applyVisaHandler struct{ eng *Engine }
 func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p ApplyVisaPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	iso := strings.ToUpper(strings.TrimSpace(p.TargetISO3))
 	tgt, ok := h.eng.resolveTargetCountrySnapshot(state, iso)
@@ -1167,7 +1167,7 @@ type takeLanguageCourseHandler struct{ eng *Engine }
 func (h *takeLanguageCourseHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p TakeLanguageCoursePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, resCity, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -1320,7 +1320,7 @@ func hasCitizenSpouseInISO(state *kernel.WorldState, reg *kernel.ComponentRegist
 func (h *applyNaturalizationHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p ApplyNaturalizationPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	iso := strings.ToUpper(strings.TrimSpace(p.TargetISO3))
 	tgt, ok := h.eng.resolveTargetCountrySnapshot(state, iso)
@@ -2050,7 +2050,7 @@ type requestICTHandler struct{ eng *Engine }
 func (h *requestICTHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RequestICTPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -2527,7 +2527,7 @@ type openForeignSubsidiaryHandler struct{ eng *Engine }
 func (h *openForeignSubsidiaryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p OpenForeignSubsidiaryPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {

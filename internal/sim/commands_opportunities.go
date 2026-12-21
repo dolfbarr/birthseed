@@ -38,7 +38,7 @@ type acceptOpportunityHandler struct{ eng *Engine }
 func (h *acceptOpportunityHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p OpportunityPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if len(state.PendingInterrupts) > 0 {
 		return ActionPlan{}, ErrPendingInterrupt
@@ -186,7 +186,7 @@ type pinOpportunityHandler struct{ eng *Engine }
 func (*pinOpportunityHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p OpportunityPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	idx := -1
 	pinnedCount := 0

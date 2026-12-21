@@ -169,7 +169,7 @@ type startAffairHandler struct{ eng *Engine }
 func (h *startAffairHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p StartAffairPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -280,7 +280,7 @@ type flingEncounterHandler struct{ eng *Engine }
 func (h *flingEncounterHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p FlingEncounterPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -424,7 +424,7 @@ type proposeOpenRelHandler struct{ eng *Engine }
 func (h *proposeOpenRelHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p ProposeOpenRelPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.TargetMode != modern.RelModeOpen && p.TargetMode != modern.RelModePolyPrimary {
 		return ActionPlan{}, fmt.Errorf("%w: target_mode must be open or poly_primary", ErrInvalidCommand)
@@ -523,7 +523,7 @@ type addPolyPartnerHandler struct{ eng *Engine }
 func (h *addPolyPartnerHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p AddPolyPartnerPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -617,7 +617,7 @@ type closeRelationshipHandler struct{ eng *Engine }
 func (h *closeRelationshipHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p CloseRelationshipPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -684,7 +684,7 @@ type setContraceptionHandler struct{ eng *Engine }
 func (h *setContraceptionHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SetContraceptionPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.Stance != modern.ContraceptionNone && p.Stance != modern.ContraceptionBarrierPill && p.Stance != modern.ContraceptionLARC {
 		return ActionPlan{}, fmt.Errorf("%w: unknown contraception stance %q", ErrInvalidCommand, p.Stance)

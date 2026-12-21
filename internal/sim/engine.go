@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "2.1.1"
+const SimVersion = "2.1.2"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -233,6 +233,9 @@ func (e *Engine) StepOneTick() (TickResult, error) {
 		return TickResult{}, fmt.Errorf("conservation check at tick %d: %w", nextTick, err)
 	}
 	e.State.Clock.Tick = nextTick
+	if tpy := kernel.Tick(e.State.Clock.Calendar.TicksPerYear); nextTick > 0 && tpy > 0 && nextTick%tpy == 0 {
+		e.runAnnualGC(nextTick)
+	}
 	e.evaluateScenarioProgress(ctx)
 	e.mutSeq++
 	e.runLog.LogTickSnapshot(e)
@@ -497,6 +500,7 @@ func (e *Engine) LoadSnapshot(raw []byte) (kernel.SnapshotEnvelope, error) {
 	e.reconcileV0204RealEstateOnLoad()
 	e.reconcileV0205WealthOnLoad()
 	e.reconcileV140OnLoad()
+	e.reconcileWorldNewsOnLoad(env.SimVersion)
 	if err := ensureGlobalBenchmarkMarketsForBundle(e.State, e.Components, e.Bundle); err != nil {
 		return env, fmt.Errorf("ensure global benchmark markets on load: %w", err)
 	}
@@ -547,16 +551,16 @@ func MarshalPayload(v any) (json.RawMessage, error) {
 }
 
 func appendChronicleSince(dst []kernel.ChronicleEntry, entries []kernel.ChronicleEntry, sinceSeq *uint64) []kernel.ChronicleEntry {
-	maxSeq := *sinceSeq
-	for _, entry := range entries {
-		if entry.Seq > *sinceSeq {
-			dst = append(dst, entry)
-			if entry.Seq > maxSeq {
-				maxSeq = entry.Seq
-			}
-		}
+	prev := *sinceSeq
+	if len(entries) == 0 || entries[len(entries)-1].Seq <= prev {
+		return dst
 	}
-	*sinceSeq = maxSeq
+	start := len(entries) - 1
+	for start > 0 && entries[start-1].Seq > prev {
+		start--
+	}
+	dst = append(dst, entries[start:]...)
+	*sinceSeq = entries[len(entries)-1].Seq
 	return dst
 }
 

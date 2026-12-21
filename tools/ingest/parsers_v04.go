@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/csv"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -119,7 +120,7 @@ func ParseILOSTATCSV(r io.Reader) (map[string]float64, error) {
 	out := make(map[string]float64)
 	for {
 		rec, err := cr.Read()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
@@ -180,7 +181,7 @@ func ParseBLSOEWSCsv(r io.Reader) (map[string]BLSOccupationBand, error) {
 	out := make(map[string]BLSOccupationBand)
 	for {
 		rec, err := cr.Read()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
@@ -243,7 +244,7 @@ func ParseUSGSEarthquakeCSV(r io.Reader) (map[string]float64, error) {
 	energy := make(map[string]float64)
 	for {
 		rec, err := cr.Read()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
@@ -369,7 +370,7 @@ func ParseUSGSEarthquakeCatalog(r io.Reader) ([]GeoHazardEvent, error) {
 	var events []GeoHazardEvent
 	for {
 		rec, err := cr.Read()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {

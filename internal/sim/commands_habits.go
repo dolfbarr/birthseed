@@ -149,7 +149,7 @@ func (h *quitHabitHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 	}
 	if p.CostLocal > 0 && p.HHPoolID != 0 {
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.CostLocal, 1_000_000_000, "habit:quit"); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
@@ -302,7 +302,7 @@ func (h *rehabProgramHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	}
 	if p.CostLocal > 0 && p.HHPoolID != 0 {
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.CostLocal, 1_000_000_000, "habit:rehab"); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)

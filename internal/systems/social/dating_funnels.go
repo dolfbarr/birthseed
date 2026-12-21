@@ -26,7 +26,7 @@ func (s *System) tickOnlineDatingAndRomance(ctx *kernel.TickContext) error {
 	}
 	pc, hasPC, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	if err != nil || !hasPC || pc.AgeYears < 18 || pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return nil
+		return err
 	}
 	modern.EnsurePersonIdentity(ws.Seed, actor.ID, &pc)
 
@@ -598,7 +598,7 @@ func (s *System) growOrganicContacts(ctx *kernel.TickContext) error {
 	}
 	pc, has, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	if err != nil || !has || pc.AgeYears < 6 {
-		return nil
+		return err
 	}
 	modern.EnsurePersonIdentity(ws.Seed, actor.ID, &pc)
 

@@ -2104,7 +2104,7 @@ func (e *Engine) pickLaunchLocation(rng *kernel.RNG, mode, birthRegion, iso3Over
 	}
 	cityTbl, err := statsdb.NewAliasTable(cityWeights)
 	if err != nil {
-		return chosenCountry, matchingCities[0], nil
+		return chosenCountry, matchingCities[0], nil //nolint:nilerr // fallback to primary city if alias weights degenerate
 	}
 	return chosenCountry, matchingCities[cityTbl.Sample(rng)], nil
 }

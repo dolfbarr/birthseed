@@ -101,7 +101,7 @@ func (s *System) tickIdentityBeliefAndDiscreetV131(ctx *kernel.TickContext) erro
 	}
 	actorPC, hasPC, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	if err != nil || !hasPC {
-		return nil
+		return err
 	}
 	_, cc, hasGeo := s.personCountryCity(ctx, actorPC)
 	iso := "USA"

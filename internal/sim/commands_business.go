@@ -83,7 +83,7 @@ type startBusinessHandler struct{ eng *Engine }
 func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p StartBusinessPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -484,7 +484,7 @@ type setBusinessLeversHandler struct{ eng *Engine }
 func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SetBusinessLeversPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pcLev, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -689,7 +689,7 @@ type takeBusinessDebtHandler struct{ eng *Engine }
 func (h *takeBusinessDebtHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p TakeBusinessDebtPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.Amount <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: debt draw must be > 0", ErrInvalidCommand)
@@ -824,7 +824,7 @@ type exitBusinessHandler struct{ eng *Engine }
 func (h *exitBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p ExitBusinessPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -930,7 +930,7 @@ type togglePropertyRentalHandler struct{ eng *Engine }
 func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p TogglePropertyRentalPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -1160,7 +1160,7 @@ type launchFranchiseNetworkHandler struct{ eng *Engine }
 func (h *launchFranchiseNetworkHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p LaunchFranchiseNetworkPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -1336,7 +1336,7 @@ func (h *incorporateSideHustleHandler) Plan(state *kernel.WorldState, payload js
 	var p IncorporateSideHustlePayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
