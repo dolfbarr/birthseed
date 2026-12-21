@@ -267,10 +267,10 @@ func TestV0105SubscriptionCancelAutoLapseDomainGatesMedicalDiscountAndSnapshotMi
 	ws := eng.State
 	actor := ws.Entities.Get(ws.ActiveActorID)
 
-	// Without health_plan_plus, clinic_retreat costs $1,500; with health_plan_plus (-50%), costs $750!
+	// Without health_plan_plus, NYC clinic_retreat PPP-scales $1,500 * 1.36 = $2,040; with health_plan_plus (-70%), costs $612!
 	fxFull := eng.FormatInterruptChoiceEffects("en", "burnout_warning", "clinic_retreat")
-	if !strings.Contains(fxFull, "$1,500") {
-		t.Fatalf("expected uninsured clinic_retreat cost $1,500, got %q", fxFull)
+	if !strings.Contains(fxFull, "$2,040") {
+		t.Fatalf("expected uninsured NYC PPP clinic_retreat cost $2,040, got %q", fxFull)
 	}
 	balBefore := ws.Ledger.Balance(actor.ID, "usd")
 	mustApply(t, eng, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "health_plan_plus"})
@@ -283,8 +283,8 @@ func TestV0105SubscriptionCancelAutoLapseDomainGatesMedicalDiscountAndSnapshotMi
 		t.Fatal("expected insured tag after enrolling health_plan_plus")
 	}
 	fxInsured := eng.FormatInterruptChoiceEffects("en", "burnout_warning", "clinic_retreat")
-	if !strings.Contains(fxInsured, "$450") {
-		t.Fatalf("expected insured clinic_retreat cost discounted by 70%% to $450, got %q", fxInsured)
+	if !strings.Contains(fxInsured, "$612") {
+		t.Fatalf("expected insured NYC PPP clinic_retreat cost discounted by 70%% to $612, got %q", fxInsured)
 	}
 
 	// Verify CmdCancelSubscription Plan==Execute & Read-Only Preview + tag strip.

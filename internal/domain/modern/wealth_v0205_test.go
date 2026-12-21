@@ -250,7 +250,7 @@ func TestV0205FoundationNetWorthExclusionAndAngelLPDeterminism(t *testing.T) {
 		t.Fatalf("RollAngelExitMultiple non-deterministic: %s/%v vs %s/%v", stA, mA, stB, mB)
 	}
 
-	nav, dist := modern.ComputeLPAnnualNAVAndDPI(kernel.SplitRNG(ws.Seed, "lp_nav", 1, 60), modern.LPStrategyVCGrowth, 0.20, 60, 84, 10_000_000, 0)
+	nav, dist := modern.ComputeLPAnnualNAVAndDPI(kernel.SplitRNG(ws.Seed, "lp_nav", 1, 60), modern.LPStrategyVCGrowth, 0.20, 60, 84, 10_000_000, 0, 0)
 	if nav <= 0 || dist <= 0 {
 		t.Fatalf("expected positive mature NAV (%d) and year-5 DPI distribution (%d)", nav, dist)
 	}
@@ -310,7 +310,7 @@ func TestV0205CharityTaxRatesSBLOCLTVIncomeAndBankruptcyPayoff(t *testing.T) {
 		t.Fatalf("SortedActiveAngelAndLPCounts = %d, %d", aCnt, lpCnt)
 	}
 	// Early LP J-curve NAV test.
-	eNAV, eDist := modern.ComputeLPAnnualNAVAndDPI(kernel.SplitRNG(ws.Seed, "lp_e", 1, 12), modern.LPStrategyPEBuyout, 0.10, 12, 84, 10_000_000, 1_500)
+	eNAV, eDist := modern.ComputeLPAnnualNAVAndDPI(kernel.SplitRNG(ws.Seed, "lp_e", 1, 12), modern.LPStrategyPEBuyout, 0.10, 12, 84, 10_000_000, 0, 1_500)
 	if eNAV <= 0 || eDist != 0 {
 		t.Fatalf("year-1 LP should have positive NAV and 0 interim dist: nav=%d dist=%d", eNAV, eDist)
 	}

@@ -243,10 +243,18 @@ func hydrateCountryRecordV3(c *storage.WorldCountryRecord) {
 	c.ExecTermLimit = cv.ExecTermLimit
 
 	gov := modern.DeriveCountryGovernance(c.ISO3, c.Region, c.RegimeType, c.GDPPerCapitaUSD, c.InitStability/100.0)
-	c.CorruptionIndex = gov.CorruptionIndex
-	c.RuleOfLaw = gov.RuleOfLaw
-	c.EnforcementClearanceMult = gov.EnforcementClearanceMult
-	c.SentencingTier = gov.SentencingTier
+	if c.CorruptionIndex <= 0 {
+		c.CorruptionIndex = gov.CorruptionIndex
+	}
+	if c.RuleOfLaw <= 0 {
+		c.RuleOfLaw = gov.RuleOfLaw
+	}
+	if c.EnforcementClearanceMult <= 0 {
+		c.EnforcementClearanceMult = gov.EnforcementClearanceMult
+	}
+	if c.SentencingTier == "" {
+		c.SentencingTier = gov.SentencingTier
+	}
 
 	ml := modern.MaritalLawProfileForISO(c.ISO3)
 	c.MaritalProp = ml.MaritalProp
@@ -402,7 +410,16 @@ func (e *Engine) reconcileWorldDataV3OnLoad(_ string) {
 	if e == nil || e.State == nil {
 		return
 	}
-	_, _, _, _, countryByISO, cityByID := storage.DefaultFullEarthDatasetRef()
+	_, citiesAll, _, _, countryByISO, cityByID := storage.DefaultFullEarthDatasetRef()
+	medianWageByISO := make(map[string]kernel.Amount, len(countryByISO))
+	for _, ci := range citiesAll {
+		if ci.MedianFormalWage <= 0 {
+			continue
+		}
+		if ci.IsCapital || medianWageByISO[ci.CountryISO3] == 0 {
+			medianWageByISO[ci.CountryISO3] = kernel.Amount(ci.MedianFormalWage)
+		}
+	}
 
 	ws := e.State
 	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
@@ -424,16 +441,65 @@ func (e *Engine) reconcileWorldDataV3OnLoad(_ string) {
 			cc.LayoffEPLMult = wd.LayoffEPLMult
 			dirty = true
 		}
+		if cc.AccountOwnershipRate <= 0 && wd.AccountOwnershipRate > 0 {
+			cc.AccountOwnershipRate = wd.AccountOwnershipRate
+			dirty = true
+		}
 		if cc.HomicideRatePer100K <= 0 && wd.HomicideRatePer100K > 0 {
 			cc.HomicideRatePer100K = wd.HomicideRatePer100K
+			dirty = true
+		}
+		if cc.ViolentVictimizationRate <= 0 && wd.ViolentVictimizationRate > 0 {
+			cc.ViolentVictimizationRate = wd.ViolentVictimizationRate
+			dirty = true
+		}
+		if cc.PropertyVictimizationRate <= 0 && wd.PropertyVictimizationRate > 0 {
+			cc.PropertyVictimizationRate = wd.PropertyVictimizationRate
 			dirty = true
 		}
 		if cc.UpperSecCompletionRate <= 0 && wd.UpperSecCompletionRate > 0 {
 			cc.UpperSecCompletionRate = wd.UpperSecCompletionRate
 			dirty = true
 		}
+		if cc.CMNNHazardMult <= 0 && wd.CMNNHazardMult > 0 {
+			cc.CMNNHazardMult = wd.CMNNHazardMult
+			dirty = true
+		}
+		if cc.NCDHazardMult <= 0 && wd.NCDHazardMult > 0 {
+			cc.NCDHazardMult = wd.NCDHazardMult
+			dirty = true
+		}
+		if cc.TaxRegime == "" && wd.TaxRegime != "" {
+			cc.TaxRegime = wd.TaxRegime
+			dirty = true
+		}
+		if cc.MedianWageLocal <= 0 && medianWageByISO[cc.ISO3] > 0 {
+			cc.MedianWageLocal = medianWageByISO[cc.ISO3]
+			dirty = true
+		}
 		if dirty {
 			_ = kernel.SetComponent(ent, e.Components, modern.CompCountry, cc)
+		}
+	}
+
+	// Backfill global benchmark macro sensitivities on pre-v2.2.0 saves.
+	specBySector := make(map[string]globalBenchmarkSpec, len(globalBenchmarkSpecs))
+	for _, sp := range globalBenchmarkSpecs {
+		specBySector[sp.SectorID] = sp
+	}
+	for _, mid := range ws.Entities.ByKind(kernel.KindMarket) {
+		ent := ws.Entities.Get(mid)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		mc, ok, _ := kernel.GetComponent[modern.MarketComponent](ent, e.Components, modern.CompMarket)
+		if !ok || mc.CountryID != 0 || (mc.RateSensitivity != 0 || mc.InflationPassthrough != 0) {
+			continue
+		}
+		if sp, okSp := specBySector[mc.SectorID]; okSp {
+			mc.RateSensitivity = sp.RateSensitivity
+			mc.InflationPassthrough = sp.InflationPassthrough
+			_ = kernel.SetComponent(ent, e.Components, modern.CompMarket, mc)
 		}
 	}
 
@@ -469,12 +535,13 @@ func (e *Engine) reconcileWorldDataV3OnLoad(_ string) {
 		}
 	}
 
-	e.reconcileSimLODWorldDataV3(countryByISO, cityByID)
+	e.reconcileSimLODWorldDataV3(countryByISO, cityByID, medianWageByISO)
 }
 
 func (e *Engine) reconcileSimLODWorldDataV3(
 	countryByISO map[string]storage.WorldCountryRecord,
 	cityByID map[string]storage.WorldCityRecord,
+	medianWageByISO map[string]kernel.Amount,
 ) {
 	ws := e.State
 	for _, pid := range ws.Entities.ByKind(kernel.KindPool) {
@@ -503,6 +570,34 @@ func (e *Engine) reconcileSimLODWorldDataV3(
 				lc.NeutralRate = wd.NeutralRate
 				lc.ExitTaxThreshold = kernel.Amount(wd.ExitTaxThresholdUSD)
 				lc.WealthParetoAlpha = wd.WealthParetoAlpha
+				changed = true
+			}
+			if lc.AccountOwnershipRate <= 0 && wd.AccountOwnershipRate > 0 {
+				lc.AccountOwnershipRate = wd.AccountOwnershipRate
+				changed = true
+			}
+			if lc.ViolentVictimizationRate <= 0 && wd.ViolentVictimizationRate > 0 {
+				lc.ViolentVictimizationRate = wd.ViolentVictimizationRate
+				changed = true
+			}
+			if lc.PropertyVictimizationRate <= 0 && wd.PropertyVictimizationRate > 0 {
+				lc.PropertyVictimizationRate = wd.PropertyVictimizationRate
+				changed = true
+			}
+			if lc.CMNNHazardMult <= 0 && wd.CMNNHazardMult > 0 {
+				lc.CMNNHazardMult = wd.CMNNHazardMult
+				changed = true
+			}
+			if lc.NCDHazardMult <= 0 && wd.NCDHazardMult > 0 {
+				lc.NCDHazardMult = wd.NCDHazardMult
+				changed = true
+			}
+			if lc.TaxRegime == "" && wd.TaxRegime != "" {
+				lc.TaxRegime = wd.TaxRegime
+				changed = true
+			}
+			if lc.MedianWageLocal <= 0 && medianWageByISO[lc.ISO3] > 0 {
+				lc.MedianWageLocal = medianWageByISO[lc.ISO3]
 				changed = true
 			}
 		}

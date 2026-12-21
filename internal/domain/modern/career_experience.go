@@ -711,26 +711,42 @@ type InterviewOddsFactor struct {
 
 // InterviewOddsInput captures all read-only inputs for unified job application Preview & Stage 2 Panel odds.
 type InterviewOddsInput struct {
-	Edu                float64
-	Rep                float64
-	Unemp              float64
-	Career             CareerDef
-	RemoteTier         string
-	ChronicBurnout     bool
-	Innate             InnateAttributes
-	CongenitalTraits   []string
-	EarnedTraits       []string
-	MajorMatch         CareerMajorMatch
-	ExpMatch           CareerExperienceMatch
-	CredBonus          float64
-	PublicationsCount  int
-	UniTierHiringDelta float64
-	VeteranHiringBonus float64
-	PrepBonus          float64 // 0 on apply_job Preview; iv.PrepBonus on Stage 2 Panel
-	PitchDelta         float64 // 0 on apply_job Preview; pitch alignment on Stage 2 Panel
-	CriminalLogDelta   float64 // log-odds shift from EvaluateCriminalCareerImpact
-	LanguageLogDelta   float64 // log-odds penalty (< 0) from ForeignJobLanguageLogDelta
-	UnionBonus         float64 // additive bonus (> 0) from UnionInterviewBonus
+	Edu                   float64
+	Rep                   float64
+	Unemp                 float64
+	Career                CareerDef
+	RemoteTier            string
+	ChronicBurnout        bool
+	Innate                InnateAttributes
+	CongenitalTraits      []string
+	EarnedTraits          []string
+	MajorMatch            CareerMajorMatch
+	ExpMatch              CareerExperienceMatch
+	CredBonus             float64
+	PublicationsCount     int
+	UniTierHiringDelta    float64
+	VeteranHiringBonus    float64
+	PrepBonus             float64 // 0 on apply_job Preview; iv.PrepBonus on Stage 2 Panel
+	PitchDelta            float64 // 0 on apply_job Preview; pitch alignment on Stage 2 Panel
+	CriminalLogDelta      float64 // log-odds shift from EvaluateCriminalCareerImpact
+	LanguageLogDelta      float64 // log-odds penalty (< 0) from ForeignJobLanguageLogDelta
+	UnionBonus            float64 // additive bonus (> 0) from UnionInterviewBonus
+	CrossBorderNoWorkAuth bool    // true when applying cross-border remote without employer-country work authorization
+}
+
+// RemoteGeoLocalizationMult computes realistic Employer-of-Record / geographic pay localization
+// for cross-border remote offers (v2.2.0 B4): blends employer-city benchmark with residence-city wage
+// within [0.45, 0.90] so high-CoL pairs (e.g. Berlin->NYC ~0.78x) remain viable while extreme arbitrage
+// (e.g. Lagos->NYC) is bounded at 0.45x instead of 1.00x/0.85x.
+func RemoteGeoLocalizationMult(remoteTier string, resWageUSD, empWageUSD float64) float64 {
+	if remoteTier != RemoteRegional && remoteTier != RemoteGlobal {
+		return 1.0
+	}
+	if empWageUSD <= 0 {
+		return 0.85
+	}
+	ratio := resWageUSD / empWageUSD
+	return clampApt(0.45+0.55*ratio, 0.45, 0.90)
 }
 
 // InterviewOddsResult holds the unified transparent probability breakdown clamped to [0.03, 0.95].
@@ -761,6 +777,9 @@ func ComputeInterviewOdds(in InterviewOddsInput) InterviewOddsResult {
 		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.remote_gate", Delta: -0.10})
 	case RemoteGlobal:
 		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.remote_gate", Delta: -0.20})
+	}
+	if in.CrossBorderNoWorkAuth {
+		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.remote_gate", Delta: -0.10})
 	}
 	if in.ChronicBurnout {
 		factors = append(factors, InterviewOddsFactor{LabelKey: "modern.odds.burnout", Delta: -0.15})

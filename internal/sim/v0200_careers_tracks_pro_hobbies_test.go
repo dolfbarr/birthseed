@@ -279,10 +279,10 @@ func TestV0200EsportsAgingCutOSSAndAll79NewRURolesRumorph(t *testing.T) {
 	})
 	hob.Hobbies = modern.UpsertHobby(hob.Hobbies, modern.HobbyRecord{
 		Discipline: modern.HobbyCoding, Domain: modern.HobbyDomainTech,
-		Tier: modern.HobbyTierCompetitive, Skill: 92, Active: false, BandwidthCost: 12,
+		Tier: modern.HobbyTierCompetitive, Skill: 95, Active: false, BandwidthCost: 12,
 	})
 	hob.PublishedWorks = 2
-	hob.CompetitionMedals = 2
+	hob.CompetitionMedals = 3
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompHobbies, hob)
 	if !modern.HasCulinaryHobbySynergy(&hob) || !modern.HasFilmmakingHobbySynergy(&hob) {
 		t.Fatal("expected active culinary & archived filmmaking synergies >= 65")
@@ -296,7 +296,7 @@ func TestV0200EsportsAgingCutOSSAndAll79NewRURolesRumorph(t *testing.T) {
 	if ok, rsn := modern.MeetsHobbyCareerGate("bug_bounty_specialist", 22, 20, 10, false, false, 0, &hob); !ok {
 		t.Fatalf("expected bug_bounty_specialist unlocked, got %q", rsn)
 	}
-	if ok, rsn := modern.MeetsHobbyCareerGate("indie_tech_fellow", 22, 50, 10, false, false, 0, &hob); !ok {
+	if ok, rsn := modern.MeetsHobbyCareerGate("indie_tech_fellow", 22, 62, 10, false, false, 0, &hob); !ok {
 		t.Fatalf("expected indie_tech_fellow unlocked, got %q", rsn)
 	}
 

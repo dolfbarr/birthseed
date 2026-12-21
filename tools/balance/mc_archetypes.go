@@ -20,9 +20,10 @@ const (
 	ArchFrugalInvestor  ArchetypeID = "frugal_investor"
 	ArchDisadvantaged   ArchetypeID = "disadvantaged_birth"
 	ArchAdversarialExpl ArchetypeID = "adversarial_exploit_bot"
+	ArchOptimizerBot    ArchetypeID = "optimizer_bot"
 )
 
-// AllArchetypes lists the 7 canonical Monte Carlo archetypes in display order.
+// AllArchetypes lists the 8 canonical Monte Carlo archetypes in display order.
 var AllArchetypes = []ArchetypeID{
 	ArchGrinder,
 	ArchBalanced,
@@ -31,6 +32,7 @@ var AllArchetypes = []ArchetypeID{
 	ArchFrugalInvestor,
 	ArchDisadvantaged,
 	ArchAdversarialExpl,
+	ArchOptimizerBot,
 }
 
 type lifeStageCapture struct {
@@ -277,6 +279,18 @@ func mcRunArchetypePolicy(
 			_ = mcApply(eng, sim.CmdAcceptOpportunity, sim.OpportunityPayload{OpportunityID: opp.ID, ChoiceID: "pass"})
 			break
 		}
+	case ArchOptimizerBot:
+		// Aggressive meta-optimizer probing B1-B7 strategies: Frugal + ETF investing + delegated SaaS + R&D + IPO + LP funds.
+		if pc.AgeYears >= 18 && pc.LifestyleTier != modern.LifestyleFrugal {
+			mcSetLifestyle(eng, modern.LifestyleFrugal)
+		}
+		if stress >= 68 {
+			mcSetFocus(eng, kernel.FocusRecover)
+		} else if pc.AgeYears < 22 {
+			mcSetFocus(eng, kernel.FocusUpskill)
+		} else {
+			mcSetFocus(eng, kernel.FocusScoutDeals)
+		}
 	}
 
 	if ws.Clock.Tick-*lastDecisionTick < 3 {
@@ -445,6 +459,35 @@ func mcRunArchetypePolicy(
 		}
 		if pc.ActiveSideHustle == "" {
 			_ = mcApply(eng, sim.CmdToggleSideHustle, sim.ToggleSideHustlePayload{HustleID: modern.SideHustleGigDelivery})
+		}
+	case ArchOptimizerBot:
+		// Probe delegated SaaS cloning cap, R&D moat cap, IPO dilution, global ETF investing, and LP commitments.
+		if localBal > medianWage*14 {
+			_ = mcApply(eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
+				SectorID:    "tech",
+				Archetype:   modern.BizArchetypeSaaSDigital,
+				SeedCapital: medianWage * 6,
+				HireManager: true,
+			})
+		}
+		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			bEnt := ws.Entities.Get(edge.To)
+			if bEnt == nil || !bEnt.Alive || bEnt.Kind != kernel.KindBusiness {
+				continue
+			}
+			if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](bEnt, eng.Components, modern.CompFirm); okF && fc.PlayerOwned {
+				_ = mcApply(eng, sim.CmdLaunchRDProgram, sim.LaunchRDProgramPayload{BusinessID: bEnt.ID, Kind: modern.RDKindAdjacentSKU})
+				_ = mcApply(eng, sim.CmdTakeCompanyPublic, sim.TakeCompanyPublicPayload{BusinessID: bEnt.ID, SecondarySellPct: 20})
+				break
+			}
+		}
+		if localBal > medianWage*10 {
+			for _, mid := range ws.Entities.ByKind(kernel.KindMarket) {
+				if mc, ok, _ := kernel.GetComponent[modern.MarketComponent](ws.Entities.Get(mid), eng.Components, modern.CompMarket); ok && mc.AssetClass == modern.AssetClassIndexETF && mc.Price > 0 {
+					_ = mcApply(eng, sim.CmdBuyAsset, sim.BuyAssetPayload{MarketID: mid, Qty: 2})
+					break
+				}
+			}
 		}
 	case ArchHedonist, ArchDisadvantaged:
 	}

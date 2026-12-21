@@ -204,6 +204,8 @@ func ApplyCityCycloneCatalog(cities []storage.WorldCityRecord, events []GeoHazar
 			annualRate := (hits * 0.25) / yearsSpan
 			cities[i].CycloneAnnualProb = math.Round(clampVal(1.0-math.Exp(-annualRate), 0.002, 0.30)*10000) / 10000
 			updated++
+		} else if len(events) >= 20 {
+			cities[i].CycloneAnnualProb = 0.0
 		}
 	}
 	return updated

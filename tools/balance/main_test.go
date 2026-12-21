@@ -131,7 +131,7 @@ func TestRunMonteCarloStrictFastAndStrictViolations(t *testing.T) {
 	}
 	doc := string(raw)
 	for _, needle := range []string{
-		"## 9. Monte Carlo 7-Archetype Calibration Summary",
+		"## 9. Monte Carlo 8-Archetype Calibration Summary",
 		"`grinder`",
 		"`balanced`",
 		"`hedonist`",
@@ -139,6 +139,7 @@ func TestRunMonteCarloStrictFastAndStrictViolations(t *testing.T) {
 		"`frugal_investor`",
 		"`disadvantaged_birth`",
 		"`adversarial_exploit_bot`",
+		"`optimizer_bot`",
 	} {
 		if !strings.Contains(doc, needle) {
 			t.Errorf("MC report missing %q", needle)

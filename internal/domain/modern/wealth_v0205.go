@@ -525,30 +525,35 @@ func RollAngelExitMultiple(rng *kernel.RNG, techWaveBonus, investorEdge float64)
 	if rng == nil {
 		return PrivateWealthStatusExited, 1.5
 	}
-	shift := clampApt(techWaveBonus*0.35+investorEdge*0.25, -0.05, 0.12)
+	// Empirical angel distribution calibrated to ~1.8x-2.4x EV (Kauffman/AngelList benchmark, v2.2.0):
+	// ~65% 0x write-offs, ~22% 1-2.5x, ~10% 4-7x, ~3% 12-25x.
+	shift := clampApt(techWaveBonus*0.25+investorEdge*0.20, -0.05, 0.08)
 	u := rng.Float64()
-	writeOffCut := math.Max(0.32, 0.55-shift)
-	modestCut := math.Max(writeOffCut+0.15, 0.80-shift*0.50)
-	strongCut := math.Max(modestCut+0.08, 0.95-shift*0.25)
+	writeOffCut := math.Max(0.48, 0.65-shift)
+	modestCut := math.Max(writeOffCut+0.16, 0.87-shift*0.50)
+	strongCut := math.Max(modestCut+0.07, 0.97-shift*0.25)
 	switch {
 	case u < writeOffCut:
 		return PrivateWealthStatusWrittenOff, 0.0
 	case u < modestCut:
-		return PrivateWealthStatusExited, 1.0 + rng.Float64()*2.0
+		return PrivateWealthStatusExited, 1.0 + rng.Float64()*1.5
 	case u < strongCut:
-		return PrivateWealthStatusExited, 5.0 + rng.Float64()*5.0
+		return PrivateWealthStatusExited, 4.0 + rng.Float64()*3.0
 	default:
-		return PrivateWealthStatusExited, 20.0 + rng.Float64()*25.0
+		return PrivateWealthStatusExited, 12.0 + rng.Float64()*13.0
 	}
 }
 
-// ComputeLPAnnualNAVAndDPI updates fund NAV along a VC/PE J-curve and calculates annual DPI distribution (years 4+).
+// ComputeLPAnnualNAVAndDPI updates residual fund NAV along a VC/PE J-curve and calculates annual DPI distribution (years 4+).
+// Total value subtracts prior distributedLocal so interim DPI is never double-counted at liquidation, and includes
+// empirical sub-1.0x downside realization tails (Cambridge Associates / Preqin calibration, v2.2.0).
 func ComputeLPAnnualNAVAndDPI(
 	rng *kernel.RNG,
 	strategy string,
 	techWaveBonus float64,
 	elapsedMo, totalMo int,
 	calledLocal kernel.Amount,
+	distributedLocal kernel.Amount,
 	dilutionPenaltyBps int64,
 ) (nextNAVLocal, interimDistLocal kernel.Amount) {
 	if calledLocal <= 0 {
@@ -563,27 +568,42 @@ func ComputeLPAnnualNAVAndDPI(
 	var growth float64
 	switch {
 	case elapsedMo <= 24:
-		// Early fee drag J-curve trough (0.88x-0.98x).
-		growth = 0.88 + u*0.10 + techWaveBonus*0.12
+		// Early fee drag J-curve trough (0.85x-0.96x).
+		growth = 0.85 + u*0.11 + techWaveBonus*0.10
 	case elapsedMo <= 42:
-		// Mid-fund markup (1.03x-1.26x).
-		span := 0.22
+		// Mid-fund markup with downside variance.
 		if isVC {
-			span = 0.32
-		}
-		growth = 1.02 + u*span + techWaveBonus*0.25
-	default:
-		// Mature realization tail.
-		if isVC {
-			growth = 1.05 + u*0.55 + techWaveBonus*0.45
+			growth = 0.82 + u*0.46 + techWaveBonus*0.22
 		} else {
-			growth = 1.08 + u*0.28 + techWaveBonus*0.18
+			growth = 0.92 + u*0.28 + techWaveBonus*0.14
+		}
+	default:
+		// Mature realization tail with empirical sub-1.0x downside (VC 20%, PE 12%).
+		if isVC {
+			if u < 0.20 {
+				growth = 0.35 + (u/0.20)*0.55
+			} else {
+				v := (u - 0.20) / 0.80
+				growth = 0.95 + v*0.95 + techWaveBonus*0.35
+			}
+		} else {
+			if u < 0.12 {
+				growth = 0.65 + (u/0.12)*0.30
+			} else {
+				v := (u - 0.12) / 0.88
+				growth = 1.00 + v*0.55 + techWaveBonus*0.18
+			}
 		}
 	}
-	grossNAV := kernel.Amount(math.Round(float64(calledLocal) * growth))
-	if navAdj, err := kernel.MulDiv(grossNAV, dilutionBps, 10_000); err == nil && navAdj > 0 {
-		nextNAVLocal = navAdj
+	totalVal := kernel.Amount(math.Round(float64(calledLocal) * growth))
+	if adj, err := kernel.MulDiv(totalVal, dilutionBps, 10_000); err == nil && adj >= 0 {
+		totalVal = adj
 	}
+	residual := totalVal - distributedLocal
+	if residual <= 0 {
+		return 0, 0
+	}
+	nextNAVLocal = residual
 	if elapsedMo >= 48 && elapsedMo < totalMo && nextNAVLocal > 0 {
 		distShare := 0.16 + u*0.14
 		if !isVC {

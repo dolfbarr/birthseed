@@ -248,11 +248,29 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		}
 	}
 
-	// Compute effective salary (scaled by CPI/Redenom and optional global COLA adjustment).
+	// Compute effective salary (scaled by CPI/Redenom and cross-border remote geographic localization, v2.2.0 B4).
 	scale := modern.NominalScale(tCC.CPIIndex, state.RedenomFactor[tCC.Currency])
 	colaMult := 1.0
-	if remoteTier == modern.RemoteGlobal && tCity.CountryID != pc.ResidenceCountryID {
-		colaMult = 0.85 // global COLA geo-adjustment
+	crossBorderNoWorkAuth := false
+	if (remoteTier == modern.RemoteRegional || remoteTier == modern.RemoteGlobal) && tCity.CountryID != pc.ResidenceCountryID {
+		empWageUSD := float64(modern.ConvertCurrencyFX(state, tCity.MedianFormalWage, tCC.Currency, kernel.ReserveCurrency)) / 100.0
+		resWageUSD := empWageUSD
+		if resCityEnt := state.Entities.Get(pc.ResidenceCityID); resCityEnt != nil {
+			if rCity, okRC, _ := kernel.GetComponent[modern.CityComponent](resCityEnt, h.eng.Components, modern.CompCity); okRC && rCity.MedianFormalWage > 0 {
+				resCcy := tCC.Currency
+				if resCtyEnt := state.Entities.Get(pc.ResidenceCountryID); resCtyEnt != nil {
+					if rCC, okRCC, _ := kernel.GetComponent[modern.CountryComponent](resCtyEnt, h.eng.Components, modern.CompCountry); okRCC {
+						resCcy = rCC.Currency
+					}
+				}
+				resWageUSD = float64(modern.ConvertCurrencyFX(state, rCity.MedianFormalWage, resCcy, kernel.ReserveCurrency)) / 100.0
+			}
+		}
+		colaMult = modern.RemoteGeoLocalizationMult(remoteTier, resWageUSD, empWageUSD)
+		citISO := resolveCountryISO3(state, h.eng.Components, pc.CitizenshipCountryID)
+		if okW, _ := modern.CanWorkLocally(pc, citISO, tCC.ISO3, firmID, firmSponsorTier, state.Clock.Tick); !okW {
+			crossBorderNoWorkAuth = true
+		}
 	}
 	tierMult := modern.UniTierStartingSalaryMult(pc.EarnedDegrees, cdef.Rung, modern.TotalCareerMonths(effHist))
 	salary := kernel.Amount(math.Round(float64(tCity.MedianFormalWage) * cdef.WageMult * colaMult * scale * tierMult * salaryMult))
@@ -294,26 +312,27 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	unionBonus := modern.UnionInterviewBonus(pc.UnionActive, pc.UnionSectorID, cdef.SectorID)
 
 	odds := h.eng.computeInterviewOdds(modern.InterviewOddsInput{
-		Edu:                edu,
-		Rep:                rep,
-		Unemp:              unemp,
-		Career:             cdef,
-		RemoteTier:         remoteTier,
-		ChronicBurnout:     pc.ChronicBurnout,
-		Innate:             pc.Innate,
-		CongenitalTraits:   pc.CongenitalTraits,
-		EarnedTraits:       pc.EarnedTraits,
-		MajorMatch:         mm,
-		ExpMatch:           expMatch,
-		CredBonus:          h.eng.careerCredentialBonus(cdef, activeTags) + extraCred,
-		PublicationsCount:  pc.PublicationsCount,
-		UniTierHiringDelta: modern.UniTierHiringDeltaForWorkISO(pc.EarnedDegrees, cdef.Rung, tCC.ISO3),
-		VeteranHiringBonus: modern.VeteranInterviewBonus(actor.Tags, tCC.ISO3, jobTrack),
-		PrepBonus:          0,
-		PitchDelta:         0,
-		CriminalLogDelta:   crimDelta,
-		LanguageLogDelta:   langDelta,
-		UnionBonus:         unionBonus,
+		Edu:                   edu,
+		Rep:                   rep,
+		Unemp:                 unemp,
+		Career:                cdef,
+		RemoteTier:            remoteTier,
+		ChronicBurnout:        pc.ChronicBurnout,
+		Innate:                pc.Innate,
+		CongenitalTraits:      pc.CongenitalTraits,
+		EarnedTraits:          pc.EarnedTraits,
+		MajorMatch:            mm,
+		ExpMatch:              expMatch,
+		CredBonus:             h.eng.careerCredentialBonus(cdef, activeTags) + extraCred,
+		PublicationsCount:     pc.PublicationsCount,
+		UniTierHiringDelta:    modern.UniTierHiringDeltaForWorkISO(pc.EarnedDegrees, cdef.Rung, tCC.ISO3),
+		VeteranHiringBonus:    modern.VeteranInterviewBonus(actor.Tags, tCC.ISO3, jobTrack),
+		PrepBonus:             0,
+		PitchDelta:            0,
+		CriminalLogDelta:      crimDelta,
+		LanguageLogDelta:      langDelta,
+		UnionBonus:            unionBonus,
+		CrossBorderNoWorkAuth: crossBorderNoWorkAuth,
 	})
 
 	dtoFactors := make([]wire.OddsFactorDTO, 0, len(odds.Factors))

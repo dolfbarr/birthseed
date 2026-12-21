@@ -302,8 +302,8 @@ func PresetParams(preset AutopilotPreset, axRisk float64, axCur float64, axDil f
 		}
 		reserveMo = clampApt(3.5-1.25*axRisk+dep, 1.5, 6.0)
 		tau = clampApt(0.35+0.12*axRisk+0.10*axCur-0.10*axDil, 0.18, 0.65)
-		burnoutGuard = clampApt(62.0+5.0*axDil-6.0*axRisk, 50.0, 74.0)
-		return reserveMo, tau, burnoutGuard, 0
+		burnoutGuard = clampApt(52.0+4.0*axDil-4.0*axRisk, 44.0, 60.0)
+		return reserveMo, tau, burnoutGuard, -2
 	}
 }
 

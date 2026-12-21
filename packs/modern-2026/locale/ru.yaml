@@ -5623,6 +5623,10 @@ strings:
     text: "Тюремный союзник {{.Target}} дал рекомендацию в местный синдикат."
   modern.chron.public_expression_cited:
     text: "Выписан протокол по местным правилам публичного поведения."
+  modern.chron.crime_victim_property:
+    text: "Имущественная кража в {{.City}} (потеря части наличных, Стресс +4)."
+  modern.chron.crime_victim_violent:
+    text: "Нападение на улице в {{.City}} (Здоровье -6, Стресс +8)."
   modern.chron.guard_bribe_busted:
     text: "Внутренняя проверка вскрыла нелегальный телефон (+9 мес. к сроку)."
   modern.story.criminal_arrest_booking.title:

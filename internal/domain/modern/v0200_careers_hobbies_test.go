@@ -122,7 +122,12 @@ func TestV0200ProHobbiesEsportsCulinaryFilmmakingAndTechProGates(t *testing.T) {
 	if ok, _ := modern.MeetsHobbyCareerGate("esports_world_finalist", 29, 60, 10, false, false, 0, hc); ok {
 		t.Fatal("expected esports_world_finalist blocked at age 29")
 	}
-	if ok, _ := modern.MeetsHobbyCareerGate("indie_tech_fellow", 22, 50, 10, false, false, 0, hc); !ok {
-		t.Fatal("expected indie_tech_fellow unlocked with coding 91, 2 medals, rep 50")
+	if ok, _ := modern.MeetsHobbyCareerGate("indie_tech_fellow", 22, 50, 10, false, false, 0, hc); ok {
+		t.Fatal("expected indie_tech_fellow blocked below v2.2.0 gate (coding 91 < 94, 2 medals < 3, rep 50 < 60)")
+	}
+	hc.Hobbies = []modern.HobbyRecord{{Discipline: modern.HobbyCoding, Skill: 95}}
+	hc.CompetitionMedals = 3
+	if ok, _ := modern.MeetsHobbyCareerGate("indie_tech_fellow", 22, 62, 10, false, false, 0, hc); !ok {
+		t.Fatal("expected indie_tech_fellow unlocked with coding 95, 3 medals, rep 62")
 	}
 }

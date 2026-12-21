@@ -541,6 +541,11 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 				if coEnt := ws.Entities.Get(prop.CoOwnerID); coEnt != nil && coEnt.Alive {
 					if coShare, mErr := kernel.MulDiv(totalRent, prop.CoOwnerShareBps, 10_000); mErr == nil && coShare > 0 {
 						_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, prop.CoOwnerID, prop.Currency, coShare, "property:rent_co_owner", true)
+						if coEnt.Kind == kernel.KindPerson {
+							if cpc, okC, _ := kernel.BorrowComponent[modern.PersonComponent](coEnt, ctx.Components, modern.CompPerson); okC {
+								modern.WithholdIncomeTaxWithReason(ws, ctx.Components, prop.CoOwnerID, *cpc, prop.Currency, coShare, false, city.CountryID, "tax:passive_income")
+							}
+						}
 						ownerPart -= coShare
 					}
 				}
@@ -562,6 +567,11 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 					}
 				} else {
 					_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ownerID, prop.Currency, ownerPart, "property:rent", true)
+					if ownerEnt != nil && ownerEnt.Alive && ownerEnt.Kind == kernel.KindPerson {
+						if opc, okP, _ := kernel.BorrowComponent[modern.PersonComponent](ownerEnt, ctx.Components, modern.CompPerson); okP {
+							modern.WithholdIncomeTaxWithReason(ws, ctx.Components, ownerID, *opc, prop.Currency, ownerPart, false, city.CountryID, "tax:passive_income")
+						}
+					}
 				}
 			}
 		}

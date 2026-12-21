@@ -92,6 +92,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 			if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, actor.ID, cc.Currency, sal, "politics:civic_salary", true); err != nil {
 				return err
 			}
+			modern.WithholdIncomeTaxWithReason(ws, ctx.Components, actor.ID, pc, cc.Currency, sal, true, pc.ResidenceCountryID, "tax:civic_income_tax")
 		}
 		drift := 1.2*(gdp*100.0-1.5) - 0.8*(infl*100.0-2.5) + 0.04*(rep-50.0) - 0.14*co.ScandalHeat
 		if city.LocalPolicingBonusUntil > ws.Clock.Tick {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -528,6 +529,26 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 		},
 	}
 
+	// 14. Equity-over-Bond ERP calibration (v2.2.0 B1): simulated US500/WRLD 30y annualized total return
+	// vs US 10Y sovereign bond yield must deliver positive geometric equity risk premium [+1.5%, +7.5%]/yr.
+	erpSpreadPct, erpDetail := measureEquityOverBondERP()
+	moments = append(moments, EmpiricalMomentResult{
+		Name: "equity_over_bond_erp", Source: "DMS / Shiller ERP", SampleSize: 360,
+		Measured: erpSpreadPct, TargetMin: 1.5, TargetMax: 7.5, Unit: "pp",
+		Passed: erpSpreadPct >= 1.5 && erpSpreadPct <= 7.5,
+		Detail: erpDetail,
+	})
+
+	// 15. Urban entry Frugal solvency (v2.2.0 B5): entry (0.72x) progressive-PIT net wage exceeds
+	// Frugal living cost across NYC, Frankfurt, Singapore, and Berlin.
+	minSurplusUSD, solvDetail := measureUrbanEntryFrugalSolvency()
+	moments = append(moments, EmpiricalMomentResult{
+		Name: "urban_entry_frugal_solvency", Source: "OECD Taxing Wages / CoL", SampleSize: 4,
+		Measured: minSurplusUSD, TargetMin: 20.0, TargetMax: 2000.0, Unit: "$/mo",
+		Passed: minSurplusUSD >= 20.0,
+		Detail: solvDetail,
+	})
+
 	return EmpiricalCISummary{
 		SampleSize: n,
 		Workers:    workers,
@@ -536,11 +557,72 @@ func RunEmpiricalCalibrationCI(bundle *packs.LoadedBundle, n, workers int) Empir
 	}
 }
 
+func measureEquityOverBondERP() (float64, string) {
+	// Evaluate geometric 30y annualized total return (price + dividends) of US500/WRLD under
+	// steady-state US macro (2.2% GDP, 2.3% CPI) vs 10Y US Treasury bond yield (B1).
+	const months = 360
+	const runs = 16
+	const gdp = 0.022
+	const cpi = 0.023
+	const beta = 1.05
+	const inflPass = 0.60
+	const vol = 0.036
+	const divYield = 0.015
+	erpMonthly := modern.AssetClassAnnualERP(modern.AssetClassIndexETF) / 12.0
+
+	var sumGeom float64
+	for r := range runs {
+		rng := kernel.NewRNG(22010+uint64(r)*37, 991)
+		wealth := 1.0
+		for range months {
+			noise := kernel.Clamp(vol*rng.NormFloat64(), -0.16, 0.16)
+			ret := erpMonthly + (gdp*beta)/12.0 + (inflPass*cpi)/12.0 + divYield/12.0 + noise
+			wealth *= 1.0 + kernel.Clamp(ret, -0.28, 0.25)
+		}
+		annGeom := math.Pow(wealth, 1.0/30.0) - 1.0
+		sumGeom += annGeom
+	}
+	eqAnn := (sumGeom / float64(runs)) * 100.0
+	bondAnn := modern.SovereignBondYield(0.042, 76.0, cpi, 120) * 100.0
+	spread := eqAnn - bondAnn
+	return spread, fmt.Sprintf("US500 30y geom=%.2f%%/yr vs US10Y=%.2f%%/yr (ERP=%+.2fpp)", eqAnn, bondAnn, spread)
+}
+
+func measureUrbanEntryFrugalSolvency() (float64, string) {
+	b, err := packs.LoadEmbeddedModern()
+	if err != nil {
+		return -999, fmt.Sprintf("load pack error: %v", err)
+	}
+	metrics := computeCityMetrics(b)
+	targets := map[string]bool{
+		"modern:city:nyc":       true,
+		"modern:city:frankfurt": true,
+		"modern:city:singapore": true,
+		"modern:city:berlin":    true,
+	}
+	minSurplus := 1e9
+	var parts []string
+	for _, m := range metrics {
+		if !targets[m.City.ID] {
+			continue
+		}
+		surplus := m.EntryNetUSD - m.FrugalUSD
+		if surplus < minSurplus {
+			minSurplus = surplus
+		}
+		parts = append(parts, fmt.Sprintf("%s=%+.0f", m.ShortLabel, surplus))
+	}
+	if len(parts) < 4 {
+		return -999, "missing core urban targets"
+	}
+	return minSurplus, strings.Join(parts, ", ")
+}
+
 // EvaluateEmpiricalCIStrict returns strict invariant failure strings for any failing population moment.
 func EvaluateEmpiricalCIStrict(s EmpiricalCISummary) []string {
 	var failures []string
-	if len(s.Moments) < 13 {
-		failures = append(failures, fmt.Sprintf("expected 13 empirical calibration moments, got %d", len(s.Moments)))
+	if len(s.Moments) < 15 {
+		failures = append(failures, fmt.Sprintf("expected 15 empirical calibration moments, got %d", len(s.Moments)))
 	}
 	for _, m := range s.Moments {
 		if !m.Passed {

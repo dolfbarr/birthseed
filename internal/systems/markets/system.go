@@ -119,9 +119,47 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	zGlobal := mktRNG.NormFloat64()
 	countryIDs := ws.Entities.ByKind(kernel.KindCountry)
 	countryZ := make(map[kernel.EntityID]float64, len(countryIDs))
+	var globalGDPSum, globalCPISum, globalDeltaRateSum float64
+	var globalMacroWeight float64
+	var euGDPSum, euCPISum, euDeltaRateSum, euMacroWeight float64
 	for _, cid := range countryIDs {
 		kernel.SplitRNGInto(mktRNG, ws.Seed, "mkt_cty", cid, ws.Clock.Tick)
 		countryZ[cid] = mktRNG.NormFloat64()
+		if cEnt := ws.Entities.Get(cid); cEnt != nil && cEnt.Alive {
+			if cc, hasCC, cErr := kernel.BorrowComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); cErr == nil && hasCC {
+				w := math.Max(1.0, cc.PotentialGDP)
+				cGDP := cEnt.BaseStats[statGDPGrowth]
+				cCPI := cEnt.BaseStats[statInflation]
+				cRate := cEnt.BaseStats[statPolicyRate]
+				cPrev := cRate
+				if cc.PrevPolicyRate > 0 {
+					cPrev = cc.PrevPolicyRate
+				}
+				cDelta := cRate - cPrev
+				globalGDPSum += cGDP * w
+				globalCPISum += cCPI * w
+				globalDeltaRateSum += cDelta * w
+				globalMacroWeight += w
+				if cc.Currency == "eur" {
+					euGDPSum += cGDP * w
+					euCPISum += cCPI * w
+					euDeltaRateSum += cDelta * w
+					euMacroWeight += w
+				}
+			}
+		}
+	}
+	globalGDP, globalCPI, globalDeltaRate := 0.024, 0.028, 0.0
+	if globalMacroWeight > 0 {
+		globalGDP = globalGDPSum / globalMacroWeight
+		globalCPI = globalCPISum / globalMacroWeight
+		globalDeltaRate = globalDeltaRateSum / globalMacroWeight
+	}
+	euGDP, euCPI, euDeltaRate := globalGDP, globalCPI, globalDeltaRate
+	if euMacroWeight > 0 {
+		euGDP = euGDPSum / euMacroWeight
+		euCPI = euCPISum / euMacroWeight
+		euDeltaRate = euDeltaRateSum / euMacroWeight
 	}
 
 	// 1. Reprice sector equities & handle quarterly ex-dividend drop.
@@ -136,9 +174,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		ac := modern.NormalizeMarketAssetClass(mc)
 		countryEnt := ws.Entities.Get(mc.CountryID)
-		gdp := 0.024
-		cpi := 0.028
-		deltaRate := 0.0
+		gdp := globalGDP
+		cpi := globalCPI
+		deltaRate := globalDeltaRate
+		if countryEnt == nil && mc.Currency == "eur" {
+			gdp = euGDP
+			cpi = euCPI
+			deltaRate = euDeltaRate
+		}
 		var iso3 string
 		countryZVal := zGlobal
 		if countryEnt != nil {
@@ -242,8 +285,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// Two-factor macro return + sector/asset-class shock drift + idiosyncratic vol.
-		ret := (gdp*mc.Beta)/12.0 - mc.RateSensitivity*deltaRate + (mc.InflationPassthrough*cpi)/12.0 + shockDrift + noise
+		// Two-factor macro return + asset-class ERP + sector/asset-class shock drift + idiosyncratic vol.
+		erpMonthly := modern.AssetClassAnnualERP(ac) / 12.0
+		ret := erpMonthly + (gdp*mc.Beta)/12.0 - mc.RateSensitivity*deltaRate + (mc.InflationPassthrough*cpi)/12.0 + shockDrift + noise
 		ret = kernel.Clamp(ret, retMin, retMax)
 
 		mc.PrevPrice = mc.Price
@@ -296,6 +340,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					}
 					if tErr := ws.Ledger.Transfer(ws.Clock.Tick, s.CapitalMarketsPoolID, edge.From, mc.Currency, payout, "market:dividend", true); tErr != nil {
 						return tErr
+					}
+					if ownerEnt := ws.Entities.Get(edge.From); ownerEnt != nil && ownerEnt.Alive && ownerEnt.Kind == kernel.KindPerson {
+						if opc, okP, _ := kernel.BorrowComponent[modern.PersonComponent](ownerEnt, ctx.Components, modern.CompPerson); okP {
+							modern.WithholdCapitalDividendTax(ws, ctx.Components, edge.From, *opc, mc.Currency, payout, mc.CountryID)
+						}
 					}
 				}
 			}

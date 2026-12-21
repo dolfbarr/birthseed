@@ -316,6 +316,7 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 						absUSD = applyPercentDiscountAmount(absUSD, disc)
 					}
 				}
+				absUSD = e.scaleStoryletUSDByPPP(ws, pc, st, chosen, absUSD)
 				localAmt := modern.ScaleUSDReal2026ToLocal(absUSD, modern.USCPIIndex(ws, e.Components), fx)
 				if chosen.CashDeltaUSD > 0 && localAmt > 0 {
 					_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, actor.ID, cc.Currency, localAmt, "storylet:choice", true)
@@ -326,6 +327,36 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 		}
 	}
 	e.applyStoryletExtendedHooks(ctx, actor, chosen)
+}
+
+// scaleStoryletUSDByPPP scales domestic storylet USD cash amounts by local purchasing power
+// (clamp(cityMedianWageUSD/5000, 0.12, 1.50), v2.2.0 B9), while preserving international USD pricing
+// for travel, migration, and explicitly RawUSD choices.
+func (e *Engine) scaleStoryletUSDByPPP(ws *kernel.WorldState, pc modern.PersonComponent, st modern.StoryletDef, chosen *modern.StoryletChoiceDef, amtUSD kernel.Amount) kernel.Amount {
+	if ws == nil || amtUSD <= 0 || st.Category == "travel" || st.Category == "migration" || (chosen != nil && chosen.RawUSD) {
+		return amtUSD
+	}
+	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
+	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
+	if cityEnt == nil || countryEnt == nil {
+		return amtUSD
+	}
+	city, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity)
+	cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](countryEnt, e.Components, modern.CompCountry)
+	if !okCi || !okCC || city.MedianFormalWage <= 0 {
+		return amtUSD
+	}
+	fx := ws.Ledger.FXRates[cc.Currency]
+	if fx <= 0 {
+		fx = 1.0
+	}
+	cityMedUSD := float64(city.MedianFormalWage) / fx / 100.0
+	pppMult := clampFloat(cityMedUSD/5000.0, 0.12, 1.50)
+	bps := int64(pppMult*10_000 + 0.5)
+	if scaled, err := kernel.MulDiv(amtUSD, bps, 10_000); err == nil && scaled > 0 {
+		return scaled
+	}
+	return amtUSD
 }
 
 func (e *Engine) desireChoiceCommand(state *kernel.WorldState, chosen *modern.StoryletChoiceDef) (kernel.CommandEnvelope, bool, bool) {

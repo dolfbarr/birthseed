@@ -1497,7 +1497,7 @@ func EstimateMonthlyLivingCost(
 	var houseTier, foodTier float64
 	switch pc.LifestyleTier {
 	case modern.LifestyleFrugal:
-		houseTier, foodTier = 0.72, 0.75
+		houseTier, foodTier = 0.58, 0.58
 	case modern.LifestyleComfortable:
 		houseTier, foodTier = 1.50, 1.45
 	case modern.LifestyleLuxury:
@@ -2373,17 +2373,35 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 	}
 	if prevAge < 18 && age >= 18 {
 		if pc.SecondaryEnrolled || pc.SchoolStatus == modern.SchoolStatusNightSchool {
-			pc.SecondaryCompleted = true
-			pc.SchoolStatus = modern.SchoolStatusCompleted
-			// Final graduation & university entrance exams: real stress spike (+12 scaled) + exam performance roll.
-			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+12.0*modern.StressGainMult(pc.Innate, pc.CongenitalTraits), 0, 100)
-			if ent.ID == ws.ActiveActorID {
-				recordSchoolExam(ctx, ent, pc, "graduation", 36.0)
-				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.graduated_secondary", map[string]kernel.ParamValue{
-					"City": kernel.EntityParam(pc.ResidenceCityID),
-				}), nil)
-			} else if ent.BaseStats["core:stat:education"] >= 36 || pc.Innate.Normalized().Intellect >= 13 {
-				ent.BaseStats["core:stat:education"] = kernel.Clamp(ent.BaseStats["core:stat:education"]+2.0, 0, 100)
+			completed := true
+			if hasGeo && cc.UpperSecCompletionRate > 0 && pc.SchoolStatus != modern.SchoolStatusNightSchool {
+				compChance := modern.SecondaryCompletionChance(
+					cc.UpperSecCompletionRate,
+					cc.SecondaryEnrollRate,
+					pc.StartingWealthTier,
+					cc.ChildLabourRate,
+					pc.ChildSchoolPlan,
+					ent.BaseStats["core:stat:education"],
+				)
+				rngSec := kernel.SplitRNG(ws.Seed, "upper_sec_comp", ent.ID, ws.Clock.Tick)
+				completed = rngSec.Float64() < compChance
+			}
+			if completed {
+				pc.SecondaryCompleted = true
+				pc.SchoolStatus = modern.SchoolStatusCompleted
+				// Final graduation & university entrance exams: real stress spike (+12 scaled) + exam performance roll.
+				ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+12.0*modern.StressGainMult(pc.Innate, pc.CongenitalTraits), 0, 100)
+				if ent.ID == ws.ActiveActorID {
+					recordSchoolExam(ctx, ent, pc, "graduation", 36.0)
+					ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.graduated_secondary", map[string]kernel.ParamValue{
+						"City": kernel.EntityParam(pc.ResidenceCityID),
+					}), nil)
+				} else if ent.BaseStats["core:stat:education"] >= 36 || pc.Innate.Normalized().Intellect >= 13 {
+					ent.BaseStats["core:stat:education"] = kernel.Clamp(ent.BaseStats["core:stat:education"]+2.0, 0, 100)
+				}
+			} else {
+				pc.SecondaryEnrolled = false
+				pc.SchoolStatus = modern.SchoolStatusNotEnrolled
 			}
 		}
 		// Leave JobBoardDefIDs empty at Age 18 so players actively use [H: Job Hunt] to discover open roles.

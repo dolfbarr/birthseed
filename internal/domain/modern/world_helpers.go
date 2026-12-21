@@ -636,16 +636,34 @@ func WithholdIncomeTaxForIncome(
 	isEarned bool,
 	employerCountryID kernel.EntityID,
 ) kernel.Amount {
+	return WithholdIncomeTaxWithReason(ws, comps, pid, pc, ccy, gross, isEarned, employerCountryID, "career:income_tax")
+}
+
+// WithholdIncomeTaxWithReason applies host PIT, US FTC residual, and church tax using a custom ledger reason tag.
+func WithholdIncomeTaxWithReason(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	pid kernel.EntityID,
+	pc PersonComponent,
+	ccy kernel.ResourceID,
+	gross kernel.Amount,
+	isEarned bool,
+	sourceCountryID kernel.EntityID,
+	reason string,
+) kernel.Amount {
 	net := gross
 	if ws == nil || ws.Ledger == nil || comps == nil || gross <= 0 || pc.TaxResidencyCountryID == 0 {
 		return net
 	}
-	bd := EstimateIncomeTaxBreakdown(ws, comps, pid, pc, ccy, gross, isEarned, employerCountryID)
+	if reason == "" {
+		reason = "career:income_tax"
+	}
+	bd := EstimateIncomeTaxBreakdown(ws, comps, pid, pc, ccy, gross, isEarned, sourceCountryID)
 	if bd.HostTreasuryID == 0 {
 		return net
 	}
 	if bd.HostPITLocal > 0 {
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, pid, bd.HostTreasuryID, ccy, bd.HostPITLocal, "career:income_tax", false); err == nil {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, pid, bd.HostTreasuryID, ccy, bd.HostPITLocal, reason, false); err == nil {
 			net -= bd.HostPITLocal
 		}
 	}
@@ -663,6 +681,85 @@ func WithholdIncomeTaxForIncome(
 	if bd.ChurchTaxLocal > 0 && bd.ChurchPoolID != 0 && bd.ChurchTaxLocal <= net {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, pid, bd.ChurchPoolID, ccy, bd.ChurchTaxLocal, "tax:church_tax", false); err == nil {
 			net -= bd.ChurchTaxLocal
+		}
+	}
+	return net
+}
+
+// WithholdCapitalDividendTax withholds capital/dividend tax on public equity/ETF dividends using the owner's
+// tax-residency CapGainsTaxRate (respecting zero-PIT, expat flat-tax, territorial foreign-source exemptions,
+// and US citizenship-based residual taxation).
+func WithholdCapitalDividendTax(
+	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
+	pid kernel.EntityID,
+	pc PersonComponent,
+	ccy kernel.ResourceID,
+	gross kernel.Amount,
+	sourceCountryID kernel.EntityID,
+) kernel.Amount {
+	net := gross
+	if ws == nil || ws.Ledger == nil || comps == nil || gross <= 0 || pc.TaxResidencyCountryID == 0 {
+		return net
+	}
+	taxEnt := ws.Entities.Get(pc.TaxResidencyCountryID)
+	if taxEnt == nil {
+		return net
+	}
+	taxCC, ok, _ := kernel.GetComponent[CountryComponent](taxEnt, comps, CompCountry)
+	if !ok || taxCC.TreasuryID == 0 {
+		return net
+	}
+	isForeign := sourceCountryID != 0 && sourceCountryID != pc.TaxResidencyCountryID
+	rate := taxCC.CapGainsTaxRate
+	if av := FindActiveVisa(pc.ActiveVisas, taxCC.ISO3, ws.Clock.Tick); av != nil && av.ExpatTaxActiveUntil > ws.Clock.Tick {
+		rate = math.Min(rate, av.ExpatFlatTaxRate)
+	} else if IsTerritorialTaxISO(taxCC.ISO3) && isForeign {
+		rate = 0
+	} else if strings.EqualFold(taxCC.TaxRegime, "zero_pit") {
+		rate = 0
+	}
+	if rate < 0 {
+		rate = 0
+	} else if rate > 0.55 {
+		rate = 0.55
+	}
+	var hostTax kernel.Amount
+	if bps := int64(math.Round(rate * 10_000)); bps > 0 {
+		if amt, err := kernel.MulDiv(gross, bps, 10_000); err == nil && amt > 0 {
+			if amt > net {
+				amt = net
+			}
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, pid, taxCC.TreasuryID, ccy, amt, "tax:dividend", false); err == nil {
+				hostTax = amt
+				net -= amt
+			}
+		}
+	}
+	// US CBT residual on foreign/zero-taxed dividends for US citizens.
+	citISO := ""
+	if pc.CitizenshipCountryID != 0 {
+		if citEnt := ws.Entities.Get(pc.CitizenshipCountryID); citEnt != nil {
+			if citCC, okCit, _ := kernel.GetComponent[CountryComponent](citEnt, comps, CompCountry); okCit {
+				citISO = citCC.ISO3
+			}
+		}
+	}
+	if !strings.EqualFold(taxCC.ISO3, "USA") && HasCitizenship(pc, citISO, "USA") {
+		if _, usCC, hasUS := ResolveCountryByISO(ws, comps, "USA"); hasUS && usCC.TreasuryID != 0 && usCC.CapGainsTaxRate > 0 {
+			if usBps := int64(math.Round(usCC.CapGainsTaxRate * 10_000)); usBps > 0 {
+				if usTax, err := kernel.MulDiv(gross, usBps, 10_000); err == nil && usTax > hostTax {
+					res := usTax - hostTax
+					if res > net {
+						res = net
+					}
+					if res > 0 {
+						if err := ws.Ledger.Transfer(ws.Clock.Tick, pid, usCC.TreasuryID, ccy, res, "tax:us_ftc_residual", false); err == nil {
+							net -= res
+						}
+					}
+				}
+			}
 		}
 	}
 	return net

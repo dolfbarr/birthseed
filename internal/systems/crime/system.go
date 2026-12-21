@@ -302,6 +302,50 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
+		// 2e. Schema v3 ambient crime victimization (PropertyVictimizationRate / ViolentVictimizationRate, v2.2.0 D2).
+		if ent.ID == ws.ActiveActorID && hasGeo && pc.AgeYears >= 16 && pc.LegalStatus != modern.LegalStatusIncarcerated &&
+			(cc.PropertyVictimizationRate > 0 || cc.ViolentVictimizationRate > 0) &&
+			ws.StoryletCooldowns["crime_victim_cd"] <= ws.Clock.Tick {
+			agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, ent.ID, nil, nil, &pc, nil)
+			shield := kernel.Clamp(1.0-agg.CrimeHazardDiscount, 0.25, 1.0)
+			if city.LocalPolicingBonusUntil > ws.Clock.Tick {
+				shield *= 0.70
+			}
+			if pc.LifestyleTier == modern.LifestyleLuxury || pc.LifestyleTier == modern.LifestyleUltra {
+				shield *= 0.75
+			}
+			rngVic := kernel.SplitRNG(ws.Seed, "ambient_crime_victim", ent.ID, ws.Clock.Tick)
+			if cc.PropertyVictimizationRate > 0 && rngVic.Float64() < modern.AnnualToTickHazard(cc.PropertyVictimizationRate*0.50, 12)*shield {
+				ws.StoryletCooldowns["crime_victim_cd"] = ws.Clock.Tick + 36
+				ent.BaseStats["core:stat:stress"] = kernel.Clamp(ent.BaseStats["core:stat:stress"]+2.5, 0, 100)
+				cash := ws.Ledger.Balance(ent.ID, cc.Currency)
+				if cash > 0 && cc.HouseholdPoolID != 0 {
+					scaledW := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+					capLoss := (scaledW * 35) / 100
+					loss := (cash * 3) / 100
+					if capLoss > 0 && loss > capLoss {
+						loss = capLoss
+					}
+					if loss > cash {
+						loss = cash
+					}
+					if loss > 0 {
+						_ = ws.Ledger.Transfer(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, loss, "crime:property_theft", false)
+					}
+				}
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.crime_victim_property", map[string]kernel.ParamValue{
+					"City": kernel.EntityParam(pc.ResidenceCityID),
+				}), nil)
+			} else if cc.ViolentVictimizationRate > 0 && rngVic.Float64() < modern.AnnualToTickHazard(cc.ViolentVictimizationRate*0.65, 12)*shield {
+				ws.StoryletCooldowns["crime_victim_cd"] = ws.Clock.Tick + 36
+				ent.BaseStats["core:stat:health"] = kernel.Clamp(ent.BaseStats["core:stat:health"]-4.0, 5, 100)
+				ent.BaseStats["core:stat:stress"] = kernel.Clamp(ent.BaseStats["core:stat:stress"]+4.5, 0, 100)
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.crime_victim_violent", map[string]kernel.ParamValue{
+					"City": kernel.EntityParam(pc.ResidenceCityID),
+				}), nil)
+			}
+		}
+
 		synChangedPC, errSyn := tickSyndicateProfile(ctx, ws, ent, &pc, cc, city, gov, hasGeo, fx)
 		if errSyn != nil {
 			return errSyn

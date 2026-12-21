@@ -465,13 +465,13 @@ func ProAthleteMonthlyPerfDrag(ageYears int) float64 {
 	}
 }
 
-// EsportsMonthlyPerfDrag returns post-Age-24 reflex senescence performance drag (-4.5/yr 24-26, -10/yr 27+).
+// EsportsMonthlyPerfDrag returns post-Age-24 reflex senescence performance drag (-6.0/yr 24-26, -18.0/yr 27+).
 func EsportsMonthlyPerfDrag(ageYears int) float64 {
 	switch {
 	case ageYears >= 27:
-		return 10.0 / 12.0
+		return 18.0 / 12.0
 	case ageYears >= 24:
-		return 4.5 / 12.0
+		return 6.0 / 12.0
 	default:
 		return 0
 	}
@@ -686,8 +686,8 @@ func MeetsHobbyCareerGate(
 		}
 		return true, ""
 	case "indie_tech_fellow":
-		if ageYears < 18 || techCraftSk < 90 || medals < 2 || rep < 45 {
-			return false, "requires coding/robotics skill >= 90, 2+ medals, and Reputation >= 45"
+		if ageYears < 18 || techCraftSk < 94 || medals < 3 || rep < 60 {
+			return false, "requires coding/robotics skill >= 94, 3+ medals, and Reputation >= 60"
 		}
 		return true, ""
 	default:

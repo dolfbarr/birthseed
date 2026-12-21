@@ -379,7 +379,15 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			}
 		}
 		revBps := int64(math.Round(revMult * 10_000))
-		revenue, _ := kernel.MulDiv(operatingPayroll, revBps, 10_000)
+		revPayrollBase := operatingPayroll
+		if fc.Headcount > 50 {
+			effHC := 50.0 + math.Pow(float64(fc.Headcount-50), 0.85)
+			scaleBps := int64(math.Round((effHC / float64(fc.Headcount)) * 10_000))
+			if scaled, sErr := kernel.MulDiv(operatingPayroll, scaleBps, 10_000); sErr == nil && scaled > 0 {
+				revPayrollBase = scaled
+			}
+		}
+		revenue, _ := kernel.MulDiv(revPayrollBase, revBps, 10_000)
 
 		// SFC Transfers: HouseholdPool -> Business (revenue + franchisor network royalties),
 		// Business -> HouseholdPool (franchisee royalties, payroll, marketing, premises).
@@ -792,8 +800,8 @@ func computeArchetypeRevMult(
 		extraAdd += kernel.Clamp((ownerEdu-60.0)/120.0, -0.08, 0.30)
 		extraAdd += kernel.Clamp((ownerRep-20.0)/200.0, 0.0, 0.25)
 	case modern.BizArchetypeSaaSDigital:
-		maxClamp = 4.50
-		effProd = math.Pow(kernel.Clamp(fc.Productivity, 0.5, 2.5), 1.45)
+		maxClamp = 3.60
+		effProd = math.Pow(kernel.Clamp(fc.Productivity, 0.5, 2.5), 1.20)
 		waveBoost := modern.ActiveTechWaveBoostForSector(ws, ctx.Components, fc.SectorID)
 		if fc.SectorID != "tech" {
 			techBoost := modern.ActiveTechWaveBoostForSector(ws, ctx.Components, "tech")

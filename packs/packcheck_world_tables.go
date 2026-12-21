@@ -169,6 +169,7 @@ func checkWorldEarthYAML(b *LoadedBundle, we *WorldEarthPackData) ([]string, map
 	errs = append(errs, checkWorldEarthMNCAndScenarios(b, byISO, cityByID)...)
 	errs = append(errs, checkWorldEarthAuthenticCities(we.Cities, byISO)...)
 	errs = append(errs, checkWorldEarthV3BoundsAndLicenses(we)...)
+	errs = append(errs, checkWorldEarthEmpiricalIntegrity(b, we, byISO, cityByID)...)
 	return errs, byISO, cityByID
 }
 
@@ -405,8 +406,8 @@ func checkWorldEarthV3BoundsAndLicenses(we *WorldEarthPackData) []string {
 			}
 		}
 	}
-	if zeroEstate < 61 {
-		errs = append(errs, fmt.Sprintf("world_earth: zero-estate guard failed: got %d, want >= 61", zeroEstate))
+	if zeroEstate < 130 {
+		errs = append(errs, fmt.Sprintf("world_earth: zero-estate guard failed: got %d, want >= 130", zeroEstate))
 	}
 	if zeroPIT < 6 {
 		errs = append(errs, fmt.Sprintf("world_earth: zero-PIT guard failed: got %d, want >= 6", zeroPIT))
@@ -726,4 +727,188 @@ func isAllASCIIDigits(s string) bool {
 
 func approxEq(a, b float64) bool {
 	return math.Abs(a-b) <= SyncFloatEpsilon
+}
+
+// checkWorldEarthEmpiricalIntegrity enforces anti-constant-ratio and spatial realism invariants
+// introduced in Wave 3 (v2.2.0 D1/D3/D4) across life_table_qx_json, asfr_curve_json, historical
+// trajectories, city coordinates/populations/capitals/CoL, and top-80 global hub sector bonuses.
+func checkWorldEarthEmpiricalIntegrity(
+	b *LoadedBundle,
+	we *WorldEarthPackData,
+	byISO map[string]WorldCountryYAML,
+	cityByID map[string]WorldCityYAML,
+) []string {
+	var errs []string
+
+	// 1. life_table_qx_json: reject constant-ratio synthetic Gompertz templates.
+	constRatioQX := 0
+	// 2. asfr_curve_json: reject identical normalized templates across > 12 countries.
+	asfrShapeCounts := make(map[string]int, len(we.Countries))
+	for _, c := range we.Countries {
+		if c.LifeTableQXJSON != "" {
+			var qx []float64
+			if err := json.Unmarshal([]byte(c.LifeTableQXJSON), &qx); err != nil || len(qx) < 18 {
+				errs = append(errs, fmt.Sprintf("world_earth: country %s invalid life_table_qx_json (len=%d err=%v)", c.ISO3, len(qx), err))
+			} else {
+				// Check adult bins 6..15 (ages 25..74) for constant consecutive ratio.
+				minR, maxR := 999.0, 0.0
+				validRatios := 0
+				for i := 7; i <= 15 && i < len(qx); i++ {
+					if qx[i-1] > 0 {
+						r := qx[i] / qx[i-1]
+						if r < minR {
+							minR = r
+						}
+						if r > maxR {
+							maxR = r
+						}
+						validRatios++
+					}
+				}
+				if validRatios >= 6 && maxR-minR < 0.015 {
+					constRatioQX++
+				}
+			}
+		}
+		if c.ASFRCurveJSON != "" {
+			var asfr []float64
+			if err := json.Unmarshal([]byte(c.ASFRCurveJSON), &asfr); err != nil || len(asfr) != 7 {
+				errs = append(errs, fmt.Sprintf("world_earth: country %s invalid asfr_curve_json (len=%d err=%v)", c.ISO3, len(asfr), err))
+			} else {
+				sum := 0.0
+				for _, v := range asfr {
+					sum += v
+				}
+				if sum > 0 {
+					var sb strings.Builder
+					for i, v := range asfr {
+						if i > 0 {
+							sb.WriteByte(',')
+						}
+						_, _ = fmt.Fprintf(&sb, "%.3f", v/sum)
+					}
+					asfrShapeCounts[sb.String()]++
+				}
+			}
+		}
+	}
+	if constRatioQX > 5 {
+		errs = append(errs, fmt.Sprintf("world_earth: %d countries have synthetic constant-ratio life_table_qx_json (max 5 allowed)", constRatioQX))
+	}
+	for shape, cnt := range asfrShapeCounts {
+		if cnt > 12 {
+			errs = append(errs, fmt.Sprintf("world_earth: %d countries share identical normalized asfr_curve_json %q (max 12 allowed)", cnt, shape))
+			break
+		}
+	}
+
+	// 3. Historical series: reject legacy constant (0.09, 0.22, 0.58) GDP or (0.46, 0.68, 0.89) LE ratio templates.
+	histByISO := make(map[string]map[int]HistoricalPointYAML)
+	for _, h := range we.Historical {
+		if histByISO[h.CountryISO3] == nil {
+			histByISO[h.CountryISO3] = make(map[int]HistoricalPointYAML)
+		}
+		histByISO[h.CountryISO3][h.Year] = h
+	}
+	legacyHistCount := 0
+	for _, pts := range histByISO {
+		p26, ok26 := pts[2026]
+		p90, ok90 := pts[1990]
+		p50, ok50 := pts[1950]
+		p00, ok00 := pts[1900]
+		if ok26 && ok90 && ok50 && ok00 && p26.GDPPerCapitaUSD > 0 {
+			r00 := p00.GDPPerCapitaUSD / p26.GDPPerCapitaUSD
+			r50 := p50.GDPPerCapitaUSD / p26.GDPPerCapitaUSD
+			r90 := p90.GDPPerCapitaUSD / p26.GDPPerCapitaUSD
+			if math.Abs(r00-0.09) < 0.004 && math.Abs(r50-0.22) < 0.004 && math.Abs(r90-0.58) < 0.004 {
+				legacyHistCount++
+			}
+		}
+	}
+	if legacyHistCount > 10 {
+		errs = append(errs, fmt.Sprintf("world_earth: %d countries retain synthetic constant-ratio (0.09/0.22/0.58) historical series (max 10 allowed)", legacyHistCount))
+	}
+
+	// 4. City population <= country population, non-linear coordinates, non-uniform CoL, major capitals, and >= 80 hub bonuses.
+	citiesByISO := make(map[string][]WorldCityYAML, len(byISO))
+	hubBonusCount := 0
+	for _, ci := range we.Cities {
+		citiesByISO[ci.CountryISO3] = append(citiesByISO[ci.CountryISO3], ci)
+		if c, okC := byISO[ci.CountryISO3]; okC && c.Population > 0 && ci.Population > c.Population {
+			errs = append(errs, fmt.Sprintf("world_earth: city %s population %d exceeds country %s population %d", ci.ID, ci.Population, c.ISO3, c.Population))
+		}
+		if ci.SectorBonusesJSON != "" && ci.SectorBonusesJSON != "{}" {
+			var bonuses map[string]float64
+			if err := json.Unmarshal([]byte(ci.SectorBonusesJSON), &bonuses); err != nil {
+				errs = append(errs, fmt.Sprintf("world_earth: city %s invalid sector_bonuses_json: %v", ci.ID, err))
+			} else if len(bonuses) > 0 {
+				hubBonusCount++
+				for secID := range bonuses {
+					if len(b.Sectors) > 0 {
+						if _, okSec := b.Sectors[secID]; !okSec {
+							errs = append(errs, fmt.Sprintf("world_earth: city %s references unknown sector %q in sector_bonuses_json", ci.ID, secID))
+						}
+					}
+				}
+			}
+		}
+	}
+	if hubBonusCount < 80 {
+		errs = append(errs, fmt.Sprintf("world_earth: expected >= 80 cities with global hub sector_bonuses_json, got %d", hubBonusCount))
+	}
+
+	requiredCapitals := map[string]string{
+		"IND": "world:city:ind_new_delhi",
+		"CHN": "world:city:chn_beijing",
+		"TUR": "world:city:tur_ankara",
+		"BRA": "world:city:bra_brasilia",
+		"AUS": "world:city:aus_canberra",
+		"CHE": "world:city:che_bern",
+		"NGA": "world:city:nga_abuja",
+	}
+	for iso, wantID := range requiredCapitals {
+		if ci, ok := cityByID[wantID]; ok && !ci.IsCapital {
+			errs = append(errs, fmt.Sprintf("world_earth: %s capital %s must have is_capital=true", iso, wantID))
+		}
+	}
+
+	linearCoordCountries := 0
+	uniformCoLCountries := 0
+	for iso, list := range citiesByISO {
+		if len(list) < 4 {
+			continue
+		}
+		linPairs := 0
+		for i := 1; i < len(list); i++ {
+			dLat := math.Abs(list[i].Latitude - list[i-1].Latitude)
+			dLon := math.Abs(list[i].Longitude - list[i-1].Longitude)
+			if math.Abs(dLat-0.75) < 0.01 && math.Abs(dLon-0.95) < 0.01 {
+				linPairs++
+			}
+		}
+		if linPairs >= 3 {
+			linearCoordCountries++
+		}
+		if c, ok := byISO[iso]; ok && c.Tier != "active" {
+			uniformPairs := 0
+			for i := 1; i < len(list); i++ {
+				if list[i-1].CostOfLivingMult > 0 {
+					r := list[i].CostOfLivingMult / list[i-1].CostOfLivingMult
+					if math.Abs(r-0.9375) < 0.002 {
+						uniformPairs++
+					}
+				}
+			}
+			if uniformPairs >= 4 {
+				uniformCoLCountries++
+			}
+		}
+	}
+	if linearCoordCountries > 0 {
+		errs = append(errs, fmt.Sprintf("world_earth: %d countries still have synthetic +0.75/+0.95 linear city coordinate grids", linearCoordCountries))
+	}
+	if uniformCoLCountries > 20 {
+		errs = append(errs, fmt.Sprintf("world_earth: %d non-active countries retain uniform -6.25%% CoL staircase (max 20 allowed)", uniformCoLCountries))
+	}
+	return errs
 }

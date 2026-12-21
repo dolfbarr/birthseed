@@ -3,8 +3,8 @@
 Auto-generated from live `packs/modern-2026` YAML definitions and simulation formulas via `make balance` (`tools/balance/main.go`).
 Edit any parameter in the [Tweakable Balance Knobs Index](#7-tweakable-balance-knobs-index) and rerun `make balance` to refresh all charts and tables.
 
-- **Pack SimHash**: `3368c73029ea7554`
-- **Scope**: 6 countries, 8 cities, 175 careers, 8 sectors, 19 faculties, 73 durable items, 156 storylets
+- **Pack SimHash**: `0dfd0375b3c1a93f`
+- **Scope**: 6 countries, 8 cities, 194 careers, 8 sectors, 19 faculties, 75 durable items, 206 storylets
 
 ## 1. Career Income Ceilings by City (USD)
 
@@ -28,14 +28,14 @@ xychart-beta
 
 | City | Country | Income Tax | Median Wage / mo | Entry Net / mo | Mid Net / mo | Max Hire Net / mo | 10y Peak Gross / yr | 10y Peak Net / yr | NYC Global Remote Net / mo |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| New York | USA | 28% | $6,800 | $3,525 | $7,246 | $34.3K | $789.8K | $568.6K | $34.3K |
-| Austin | USA | 28% | $5,600 | $2,903 | $5,967 | $28.2K | $650.4K | $468.3K | $28.2K |
-| Frankfurt | DEU | 36% | $5,326 | $2,454 | $5,045 | $23.9K | $618.6K | $395.9K | $25.9K |
-| Singapore | SGP | 14% | $4,627 | $2,865 | $5,889 | $27.9K | $537.4K | $462.1K | $34.8K |
-| Berlin | DEU | 36% | $4,457 | $2,054 | $4,221 | $20.0K | $517.6K | $331.3K | $25.9K |
-| Tokyo | JPN | 30% | $2,533 | $1,277 | $2,625 | $12.4K | $294.2K | $206.0K | $28.3K |
-| Istanbul | TUR | 24% | $914 | $500 | $1,028 | $4,864 | $106.2K | $80.7K | $30.7K |
-| Lagos | NGA | 19% | $290 | $169 | $348 | $1,646 | $33.7K | $27.3K | $32.8K |
+| New York | USA | 28% | $6,800 | $4,412 | $8,567 | $31.5K | $789.8K | $501.9K | $31.5K |
+| Austin | USA | 28% | $5,600 | $3,634 | $7,056 | $26.0K | $650.4K | $413.3K | $26.0K |
+| Frankfurt | DEU | 36% | $5,326 | $3,348 | $6,376 | $21.1K | $618.6K | $328.6K | $15.4K |
+| Singapore | SGP | 14% | $4,627 | $3,167 | $6,339 | $26.9K | $537.4K | $439.4K | $20.3K |
+| Berlin | DEU | 36% | $4,457 | $2,801 | $5,335 | $17.6K | $517.6K | $275.0K | $14.4K |
+| Tokyo | JPN | 30% | $2,533 | $1,631 | $3,152 | $11.3K | $294.2K | $179.3K | $14.0K |
+| Istanbul | TUR | 24% | $914 | $603 | $1,181 | $4,546 | $106.2K | $73.0K | $14.3K |
+| Lagos | NGA | 19% | $290 | $195 | $386 | $1,566 | $33.7K | $25.4K | $15.4K |
 
 ### Career Ladder Specifications (`packs/modern-2026/careers.yaml`)
 
@@ -51,10 +51,10 @@ xychart-beta
 | Apprentice Tradesperson | `trades` | Entry | `-` | 18 | 0.86x | 45 | `onsite` | $5,848 | $3,833 | $250 |
 | Pro Esports Starter | `esports` | Middle | `-` | 18 | 1.95x | 52 | `global` | $13.3K | $8,690 | $566 |
 | Enlisted Military Specialist | `military` | Entry | `-` | 20 | 0.86x | 48 | `onsite` | $5,848 | $3,833 | $250 |
-| Esports World Finalist | `esports` | IC · Senior | `-` | 20 | 3.40x | 54 | `global` | $23.1K | $15.2K | $987 |
+| Esports World Finalist | `esports` | IC · Senior | `-` | 20 | 2.80x | 54 | `global` | $19.0K | $12.5K | $813 |
 | Leasing Coordinator | `real_estate` | Entry | `-` | 20 | 0.80x | 40 | `onsite` | $5,440 | $3,565 | $232 |
 | Retail Bank Specialist | `finance` | Entry | `-` | 22 | 0.82x | 42 | `onsite` | $5,576 | $3,654 | $238 |
-| Esports Hall of Famer | `esports` | IC · Lead | `-` | 22 | 5.20x | 52 | `global` | $35.4K | $23.2K | $1,510 |
+| Esports Hall of Famer | `esports` | IC · Lead | `-` | 22 | 3.60x | 52 | `regional` | $24.5K | $16.0K | $1,045 |
 | AgriTech Field Technician | `agritech` | Entry | `vocational` | 22 | 0.86x | 46 | `onsite` | $5,848 | $3,833 | $250 |
 | Indie Creator / Artist | `creative` | Entry | `-` | 22 | 0.95x | 40 | `global` | $6,460 | $4,234 | $276 |
 | IT Support Technician | `tech` | Entry | `vocational` | 24 | 0.85x | 42 | `onsite` | $5,780 | $3,788 | $247 |
@@ -68,7 +68,7 @@ xychart-beta
 | National Chess Master | `strategy` | Entry | `-` | 30 | 1.15x | 42 | `global` | $7,820 | $5,125 | $334 |
 | Published Author / Touring Musician | `creative` | Middle | `-` | 30 | 1.65x | 44 | `global` | $11.2K | $7,353 | $479 |
 | Sous Chef | `hospitality` | IC · Middle | `vocational` | 30 | 1.04x | 48 | `onsite` | $7,072 | $4,635 | $302 |
-| Registered Clinical Nurse | `medicine` | Entry | `vocational` | 32 | 0.98x | 46 | `onsite` | $6,664 | $4,367 | $285 |
+| Registered Clinical Nurse | `allied_health` | Entry | `vocational` | 32 | 0.98x | 46 | `onsite` | $6,664 | $4,367 | $285 |
 | Club Head Coach | `coaching` | Mgmt · Middle | `-` | 32 | 1.75x | 48 | `onsite` | $11.9K | $7,799 | $508 |
 | Licensed Master Electrician | `trades` | IC · Middle | `vocational` | 32 | 1.18x | 46 | `onsite` | $8,024 | $5,259 | $343 |
 | Paralegal Specialist | `law` | Entry | `vocational` | 32 | 0.92x | 44 | `onsite` | $6,256 | $4,100 | $267 |
@@ -112,11 +112,10 @@ xychart-beta
 | Air Traffic Controller | `transport` | Middle | `vocational` | 48 | 1.88x | 52 | `onsite` | $12.8K | $8,378 | $546 |
 | Business Analyst Consultant | `finance` | Middle | `bachelors` | 48 | 1.36x | 50 | `regional` | $9,248 | $6,061 | $395 |
 | Criminal Investigator | `public_safety` | IC · Senior | `bachelors` | 48 | 1.54x | 50 | `onsite` | $10.5K | $6,863 | $447 |
-| Senior Clinical Nurse Specialist | `medicine` | IC · Middle | `bachelors` | 48 | 1.38x | 46 | `onsite` | $9,384 | $6,150 | $401 |
+| Senior Clinical Nurse Specialist | `allied_health` | IC · Middle | `bachelors` | 48 | 1.38x | 46 | `onsite` | $9,384 | $6,150 | $401 |
 | Software Engineer | `tech` | Senior | `bachelors` | 48 | 1.48x | 46 | `regional` | $10.1K | $6,596 | $430 |
 | Broadcast & Video Producer | `media` | IC · Senior | `bachelors` | 48 | 1.46x | 48 | `regional` | $9,928 | $6,507 | $424 |
 | Commissioned Officer | `military` | Mgmt · Senior | `bachelors` | 50 | 1.68x | 52 | `onsite` | $11.4K | $7,487 | $488 |
-| Indie Technology Fellow | `tech` | IC · Lead | `-` | 50 | 2.85x | 46 | `global` | $19.4K | $12.7K | $827 |
 | Commercial First Officer | `transport` | Senior | `vocational` | 52 | 1.80x | 48 | `onsite` | $12.2K | $8,022 | $523 |
 | Environmental Systems Engineer | `agritech` | IC · Senior | `bachelors` | 52 | 1.52x | 46 | `domestic` | $10.3K | $6,774 | $441 |
 | Financial Associate | `finance` | Senior | `bachelors` | 52 | 1.58x | 50 | `domestic` | $10.7K | $7,041 | $459 |
@@ -125,19 +124,21 @@ xychart-beta
 | Site Reliability Engineer | `tech` | IC · Senior | `bachelors` | 52 | 1.66x | 48 | `global` | $11.3K | $7,398 | $482 |
 | Data Scientist | `tech` | IC · Senior | `bachelors` | 54 | 1.62x | 48 | `global` | $11.0K | $7,220 | $470 |
 | Emergency Battalion Chief | `public_safety` | Mgmt · Lead | `bachelors` | 54 | 1.88x | 52 | `onsite` | $12.8K | $8,378 | $546 |
+| Legal Trainee / Articling Clerk | `law` | Middle | `professional` | 54 | 1.28x | 50 | `onsite` | $8,704 | $5,704 | $372 |
 | Product Manager | `tech` | Mgmt · Senior | `bachelors` | 54 | 1.68x | 48 | `regional` | $11.4K | $7,487 | $488 |
 | Research Associate | `science` | Middle | `masters` | 54 | 1.22x | 45 | `domestic` | $8,296 | $5,437 | $354 |
 | Principal Property Appraiser | `real_estate` | IC · Senior | `bachelors` | 54 | 1.75x | 44 | `domestic` | $11.9K | $7,799 | $508 |
 | Chartered Structural Engineer | `real_estate` | IC · Senior | `bachelors` | 54 | 1.72x | 48 | `domestic` | $11.7K | $7,665 | $499 |
 | Film Director & Showrunner | `media` | IC · Lead | `bachelors` | 56 | 2.18x | 52 | `global` | $14.8K | $9,715 | $633 |
 | Hotel General Manager | `hospitality` | Mgmt · Lead | `bachelors` | 56 | 1.88x | 52 | `onsite` | $12.8K | $8,378 | $546 |
-| Licensed Clinical Pharmacist | `medicine` | Senior | `bachelors` | 56 | 1.62x | 46 | `onsite` | $11.0K | $7,220 | $470 |
+| Licensed Clinical Pharmacist | `allied_health` | Senior | `bachelors` | 56 | 1.62x | 46 | `onsite` | $11.0K | $7,220 | $470 |
 | Real Estate Director | `real_estate` | Mgmt · Lead | `mba` | 56 | 1.95x | 48 | `domestic` | $13.3K | $8,690 | $566 |
 | Senior Educator & Curriculum Lead | `education` | IC · Senior | `bachelors` | 56 | 1.48x | 45 | `domestic` | $10.1K | $6,596 | $430 |
 | Tech Team Lead | `tech` | Mgmt · Lead | `bachelors` | 56 | 1.85x | 50 | `regional` | $12.6K | $8,245 | $537 |
 | Construction Director | `trades` | Mgmt · Executive | `bachelors` | 58 | 2.24x | 52 | `onsite` | $15.2K | $9,983 | $650 |
 | Defense Systems Engineer | `defense` | Senior | `bachelors` | 58 | 1.70x | 50 | `domestic` | $11.6K | $7,576 | $494 |
 | Foreign Service Officer | `policy` | Senior | `bachelors` | 58 | 1.65x | 48 | `regional` | $11.2K | $7,353 | $479 |
+| In-House Corporate Counsel | `law` | IC · Senior | `professional` | 58 | 1.68x | 48 | `domestic` | $11.4K | $7,487 | $488 |
 | Licensed Registered Architect | `real_estate` | Senior | `bachelors` | 58 | 1.74x | 48 | `domestic` | $11.8K | $7,754 | $505 |
 | Medical Resident | `medicine` | Middle | `professional` | 58 | 1.18x | 54 | `onsite` | $8,024 | $5,259 | $343 |
 | Merchant Marine Captain | `transport` | Mgmt · Lead | `bachelors` | 58 | 2.12x | 52 | `onsite` | $14.4K | $9,448 | $615 |
@@ -146,16 +147,23 @@ xychart-beta
 | Senior Air Traffic Supervisor | `transport` | IC · Senior | `bachelors` | 58 | 2.28x | 52 | `onsite` | $15.5K | $10.2K | $662 |
 | Senior Managing Editor | `media` | Mgmt · Lead | `bachelors` | 58 | 1.82x | 50 | `regional` | $12.4K | $8,111 | $528 |
 | Senior Software Engineer | `tech` | IC · Lead | `bachelors` | 58 | 1.82x | 48 | `regional` | $12.4K | $8,111 | $528 |
-| Licensed Clinical Psychologist | `medicine` | IC · Senior | `masters` | 60 | 1.68x | 44 | `domestic` | $11.4K | $7,487 | $488 |
+| Licensed Clinical Psychologist | `allied_health` | IC · Senior | `masters` | 60 | 1.68x | 44 | `domestic` | $11.4K | $7,487 | $488 |
 | Corporate Finance Manager | `finance` | Mgmt · Lead | `bachelors` | 60 | 1.92x | 52 | `domestic` | $13.1K | $8,557 | $557 |
-| Licensed Attorney / Associate | `law` | Senior | `professional` | 60 | 1.75x | 52 | `domestic` | $11.9K | $7,799 | $508 |
-| Nurse Practitioner | `medicine` | IC · Senior | `masters` | 60 | 1.94x | 48 | `onsite` | $13.2K | $8,646 | $563 |
+| Judicial Law Clerk | `law` | Middle | `professional` | 60 | 1.25x | 48 | `onsite` | $8,500 | $5,571 | $363 |
+| Licensed Attorney / Associate | `law` | Senior | `professional` | 60 | 1.90x | 52 | `domestic` | $12.9K | $8,467 | $552 |
+| Nurse Practitioner | `allied_health` | IC · Senior | `masters` | 60 | 1.94x | 48 | `onsite` | $13.2K | $8,646 | $563 |
+| Public Defender | `law` | IC · Senior | `professional` | 60 | 1.52x | 52 | `onsite` | $10.3K | $6,774 | $441 |
 | Senior CPA Auditor | `finance` | IC · Lead | `bachelors` | 60 | 1.78x | 50 | `domestic` | $12.1K | $7,933 | $517 |
 | University Lecturer | `education` | IC · Senior | `masters` | 60 | 1.56x | 46 | `domestic` | $10.6K | $6,952 | $453 |
-| Veterinary Surgeon | `medicine` | Senior | `masters` | 60 | 1.65x | 48 | `onsite` | $11.2K | $7,353 | $479 |
+| Veterinary Surgeon | `allied_health` | Senior | `masters` | 60 | 1.65x | 48 | `onsite` | $11.2K | $7,353 | $479 |
 | Airline Captain | `transport` | IC · Lead | `vocational` | 62 | 2.55x | 50 | `onsite` | $17.3K | $11.4K | $740 |
+| Assistant Prosecutor | `law` | IC · Senior | `professional` | 62 | 1.64x | 52 | `onsite` | $11.2K | $7,309 | $476 |
+| General Dentist | `allied_health` | Senior | `professional` | 62 | 1.92x | 48 | `onsite` | $13.1K | $8,557 | $557 |
+| Indie Technology Fellow | `tech` | IC · Lead | `-` | 62 | 2.45x | 46 | `global` | $16.7K | $10.9K | $711 |
+| Public Notary | `law` | IC · Senior | `professional` | 62 | 1.88x | 44 | `onsite` | $12.8K | $8,378 | $546 |
 | Security Architect | `tech` | IC · Lead | `bachelors` | 62 | 1.92x | 50 | `global` | $13.1K | $8,557 | $557 |
 | Senior Quantitative Analyst | `finance` | IC · Lead | `masters` | 62 | 1.95x | 50 | `regional` | $13.3K | $8,690 | $566 |
+| Surgical Resident | `medicine` | Middle | `professional` | 62 | 1.24x | 58 | `onsite` | $8,432 | $5,526 | $360 |
 | Biotech Crop Scientist | `agritech` | IC · Lead | `masters` | 64 | 1.92x | 48 | `domestic` | $13.1K | $8,557 | $557 |
 | Energy Operations Director | `energy` | Mgmt · Senior | `bachelors` | 64 | 2.25x | 52 | `domestic` | $15.3K | $10.0K | $653 |
 | Engineering Manager | `tech` | Mgmt · Executive | `bachelors` | 64 | 2.20x | 54 | `regional` | $15.0K | $9,804 | $639 |
@@ -163,59 +171,70 @@ xychart-beta
 | Machine Learning Engineer | `tech` | IC · Lead | `masters` | 64 | 2.05x | 50 | `global` | $13.9K | $9,136 | $595 |
 | Postdoctoral Researcher | `science` | Senior | `phd` | 64 | 1.45x | 46 | `regional` | $9,860 | $6,462 | $421 |
 | Principal Grid Architect | `energy` | IC · Senior | `bachelors` | 64 | 2.10x | 48 | `domestic` | $14.3K | $9,359 | $610 |
-| Attending Physician | `medicine` | Senior | `professional` | 66 | 1.95x | 50 | `onsite` | $13.3K | $8,690 | $566 |
+| Attending Physician | `medicine` | Senior | `professional` | 66 | 2.65x | 50 | `onsite` | $18.0K | $11.8K | $769 |
+| Emergency Medicine Physician | `medicine` | IC · Senior | `professional` | 66 | 2.80x | 54 | `onsite` | $19.0K | $12.5K | $813 |
 | Finance Director | `finance` | Mgmt · Executive | `mba` | 66 | 2.28x | 54 | `regional` | $15.5K | $10.2K | $662 |
 | VP of Hospitality Group | `hospitality` | Mgmt · Executive | `masters` | 66 | 2.38x | 54 | `regional` | $16.2K | $10.6K | $691 |
-| Director of Pharmacy | `medicine` | Mgmt · Lead | `masters` | 66 | 2.18x | 50 | `onsite` | $14.8K | $9,715 | $633 |
+| Director of Pharmacy | `allied_health` | Mgmt · Lead | `masters` | 66 | 2.18x | 50 | `onsite` | $14.8K | $9,715 | $633 |
 | Police Commissioner | `public_safety` | Mgmt · Executive | `masters` | 66 | 2.28x | 54 | `onsite` | $15.5K | $10.2K | $662 |
 | Principal Product Designer | `tech` | IC · Executive | `bachelors` | 66 | 2.18x | 50 | `global` | $14.8K | $9,715 | $633 |
 | School Principal | `education` | Mgmt · Lead | `masters` | 66 | 1.88x | 50 | `onsite` | $12.8K | $8,378 | $546 |
 | Staff Software Engineer | `tech` | IC · Executive | `bachelors` | 66 | 2.15x | 50 | `global` | $14.6K | $9,582 | $624 |
 | Chief Media Officer | `media` | Mgmt · Executive | `masters` | 68 | 2.52x | 54 | `global` | $17.1K | $11.2K | $732 |
 | Cloud Platform Architect | `tech` | IC · Executive | `bachelors` | 68 | 2.25x | 50 | `global` | $15.3K | $10.0K | $653 |
-| Dental Surgeon | `medicine` | IC · Lead | `professional` | 68 | 2.25x | 48 | `onsite` | $15.3K | $10.0K | $653 |
-| Director of Nursing | `medicine` | Mgmt · Lead | `masters` | 68 | 2.28x | 52 | `onsite` | $15.5K | $10.2K | $662 |
+| Dental Surgeon | `allied_health` | IC · Lead | `professional` | 68 | 2.25x | 48 | `onsite` | $15.3K | $10.0K | $653 |
+| Director of Nursing | `allied_health` | Mgmt · Lead | `masters` | 68 | 2.28x | 52 | `onsite` | $15.5K | $10.2K | $662 |
 | Fleet Operations Director | `transport` | Mgmt · Executive | `bachelors` | 68 | 2.70x | 52 | `domestic` | $18.4K | $12.0K | $784 |
 | Head of Legal Practice | `law` | Mgmt · Lead | `professional` | 68 | 2.30x | 54 | `domestic` | $15.6K | $10.2K | $668 |
 | Principal Building Architect | `real_estate` | IC · Lead | `bachelors` | 68 | 2.25x | 50 | `regional` | $15.3K | $10.0K | $653 |
-| Senior Clinical Psychologist | `medicine` | IC · Lead | `masters` | 68 | 2.05x | 46 | `domestic` | $13.9K | $9,136 | $595 |
+| Senior Clinical Psychologist | `allied_health` | IC · Lead | `masters` | 68 | 2.05x | 46 | `domestic` | $13.9K | $9,136 | $595 |
 | Senior Command Officer | `military` | Mgmt · Executive | `masters` | 68 | 2.38x | 56 | `onsite` | $16.2K | $10.6K | $691 |
 | Senior Diplomat | `policy` | IC · Lead | `masters` | 68 | 2.15x | 50 | `regional` | $14.6K | $9,582 | $624 |
-| Senior Trial Counsel | `law` | IC · Lead | `professional` | 68 | 2.22x | 52 | `domestic` | $15.1K | $9,893 | $645 |
+| Senior Trial Counsel | `law` | IC · Lead | `professional` | 68 | 2.45x | 52 | `domestic` | $16.7K | $10.9K | $711 |
+| Attending Surgeon | `medicine` | IC · Senior | `professional` | 70 | 3.15x | 56 | `onsite` | $21.4K | $14.0K | $915 |
 | Chief Commercial Officer | `consumer` | Mgmt · Lead | `mba` | 70 | 2.55x | 56 | `regional` | $17.3K | $11.4K | $740 |
-| Chief Veterinary Officer | `medicine` | Mgmt · Lead | `masters` | 70 | 2.15x | 50 | `onsite` | $14.6K | $9,582 | $624 |
+| Chief Veterinary Officer | `allied_health` | Mgmt · Lead | `masters` | 70 | 2.15x | 50 | `onsite` | $14.6K | $9,582 | $624 |
 | Defense Program Director | `defense` | Mgmt · Lead | `masters` | 70 | 2.40x | 56 | `domestic` | $16.3K | $10.7K | $697 |
 | Director of Engineering | `tech` | Mgmt · Executive | `bachelors` | 70 | 2.55x | 56 | `global` | $17.3K | $11.4K | $740 |
-| Head of Clinical Department | `medicine` | Mgmt · Lead | `professional` | 70 | 2.40x | 54 | `onsite` | $16.3K | $10.7K | $697 |
 | National Transit Director | `transport` | Mgmt · Executive | `masters` | 70 | 2.52x | 54 | `domestic` | $17.1K | $11.2K | $732 |
+| Senior Corporate / M&A Counsel | `law` | IC · Lead | `professional` | 70 | 2.65x | 54 | `domestic` | $18.0K | $11.8K | $769 |
+| Senior Prosecutor | `law` | IC · Lead | `professional` | 70 | 2.15x | 52 | `onsite` | $14.6K | $9,582 | $624 |
 | AgriTech & Sustainability Director | `agritech` | Mgmt · Executive | `masters` | 72 | 2.46x | 52 | `regional` | $16.7K | $11.0K | $714 |
 | CPA Audit Partner | `finance` | Mgmt · Executive | `masters` | 72 | 2.68x | 56 | `regional` | $18.2K | $11.9K | $778 |
 | Chief Grid Engineer | `energy` | IC · Lead | `masters` | 72 | 2.45x | 50 | `domestic` | $16.7K | $10.9K | $711 |
-| Principal Investigator | `science` | Mgmt · Lead | `phd` | 72 | 1.95x | 50 | `global` | $13.3K | $8,690 | $566 |
+| Head of Clinical Department | `medicine` | Mgmt · Lead | `professional` | 72 | 3.10x | 54 | `onsite` | $21.1K | $13.8K | $900 |
+| Principal Investigator | `science` | Mgmt · Lead | `phd` | 72 | 2.28x | 50 | `global` | $15.5K | $10.2K | $662 |
 | Principal Investment Strategist | `finance` | IC · Executive | `masters` | 72 | 2.45x | 52 | `global` | $16.7K | $10.9K | $711 |
-| Staff Research Scientist | `science` | IC · Lead | `phd` | 72 | 1.92x | 48 | `global` | $13.1K | $8,557 | $557 |
-| University Professor | `education` | IC · Lead | `phd` | 72 | 2.02x | 48 | `domestic` | $13.7K | $9,002 | $586 |
+| Staff Research Scientist | `science` | IC · Lead | `phd` | 72 | 2.20x | 48 | `global` | $15.0K | $9,804 | $639 |
+| Trial Court Judge | `law` | IC · Lead | `professional` | 72 | 2.30x | 50 | `onsite` | $15.6K | $10.2K | $668 |
+| University Professor | `education` | IC · Lead | `phd` | 72 | 2.35x | 48 | `domestic` | $16.0K | $10.5K | $682 |
 | Urban Planning Director | `real_estate` | Mgmt · Executive | `masters` | 72 | 2.48x | 52 | `domestic` | $16.9K | $11.1K | $720 |
-| Behavioral Health Director | `medicine` | Mgmt · Executive | `phd` | 74 | 2.45x | 50 | `domestic` | $16.7K | $10.9K | $711 |
+| Behavioral Health Director | `allied_health` | Mgmt · Executive | `phd` | 74 | 2.45x | 50 | `domestic` | $16.7K | $10.9K | $711 |
 | Chief Defense Architect | `defense` | IC · Lead | `masters` | 74 | 2.45x | 54 | `domestic` | $16.7K | $10.9K | $711 |
 | Chief Information Security Officer | `tech` | Mgmt · Executive | `masters` | 74 | 2.72x | 56 | `global` | $18.5K | $12.1K | $790 |
-| Dental Practice Director | `medicine` | Mgmt · Executive | `professional` | 74 | 2.65x | 52 | `onsite` | $18.0K | $11.8K | $769 |
+| Dental Practice Director | `allied_health` | Mgmt · Executive | `professional` | 74 | 2.65x | 52 | `onsite` | $18.0K | $11.8K | $769 |
 | Principal Systems Architect | `tech` | IC · Executive | `bachelors` | 74 | 2.50x | 52 | `global` | $17.0K | $11.1K | $726 |
-| Senior Consultant Physician | `medicine` | IC · Lead | `professional` | 74 | 2.45x | 52 | `onsite` | $16.7K | $10.9K | $711 |
+| Senior Consultant Physician | `medicine` | IC · Lead | `professional` | 74 | 3.30x | 50 | `onsite` | $22.4K | $14.7K | $958 |
 | VP Energy Transition | `energy` | Mgmt · Lead | `masters` | 74 | 2.62x | 54 | `regional` | $17.8K | $11.7K | $761 |
 | VP of Corporate Finance | `finance` | Mgmt · Executive | `mba` | 74 | 2.75x | 56 | `regional` | $18.7K | $12.3K | $798 |
 | AI Research Lead | `tech` | IC · Executive | `phd` | 76 | 2.75x | 54 | `global` | $18.7K | $12.3K | $798 |
 | Ambassador / Policy Director | `policy` | Mgmt · Executive | `masters` | 76 | 2.65x | 54 | `global` | $18.0K | $11.8K | $769 |
 | Senior Consulting Partner | `finance` | Mgmt · Executive | `mba` | 76 | 2.88x | 58 | `global` | $19.6K | $12.8K | $836 |
-| Managing Law Partner | `law` | Mgmt · Executive | `professional` | 76 | 2.95x | 58 | `regional` | $20.1K | $13.1K | $856 |
-| Principal Appellate Counsel | `law` | IC · Executive | `professional` | 76 | 2.60x | 52 | `regional` | $17.7K | $11.6K | $755 |
+| Managing Law Partner | `law` | Mgmt · Executive | `professional` | 76 | 3.60x | 58 | `regional` | $24.5K | $16.0K | $1,045 |
+| Principal Appellate Counsel | `law` | IC · Executive | `professional` | 76 | 2.95x | 52 | `regional` | $20.1K | $13.1K | $856 |
 | VP of Engineering | `tech` | Mgmt · Executive | `bachelors` | 76 | 2.85x | 58 | `global` | $19.4K | $12.7K | $827 |
 | Aerospace Systems Director | `defense` | Mgmt · Executive | `masters` | 78 | 2.78x | 56 | `domestic` | $18.9K | $12.4K | $807 |
-| Chief Medical Officer | `medicine` | Mgmt · Executive | `professional` | 78 | 2.90x | 56 | `domestic` | $19.7K | $12.9K | $842 |
-| University Dean | `education` | Mgmt · Executive | `phd` | 78 | 2.38x | 52 | `domestic` | $16.2K | $10.6K | $691 |
-| Principal Clinical Specialist | `medicine` | IC · Executive | `professional` | 80 | 2.80x | 52 | `onsite` | $19.0K | $12.5K | $813 |
-| Research Lab Director | `science` | Mgmt · Executive | `phd` | 80 | 2.55x | 54 | `global` | $17.3K | $11.4K | $740 |
-| Distinguished Research Fellow | `science` | IC · Executive | `phd` | 82 | 2.45x | 48 | `global` | $16.7K | $10.9K | $711 |
+| Appellate Court Judge | `law` | IC · Executive | `professional` | 78 | 2.72x | 50 | `onsite` | $18.5K | $12.1K | $790 |
+| Attorney General / Chief Prosecutor | `law` | Mgmt · Executive | `professional` | 78 | 2.65x | 56 | `onsite` | $18.0K | $11.8K | $769 |
+| Chief Medical Officer | `medicine` | Mgmt · Executive | `professional` | 78 | 3.85x | 56 | `domestic` | $26.2K | $17.2K | $1,118 |
+| General Counsel (CLO) | `law` | Mgmt · Executive | `professional` | 78 | 3.45x | 54 | `regional` | $23.5K | $15.4K | $1,002 |
+| Senior Attending Surgeon | `medicine` | IC · Lead | `professional` | 78 | 3.65x | 56 | `onsite` | $24.8K | $16.3K | $1,060 |
+| University Dean | `education` | Mgmt · Executive | `phd` | 78 | 2.75x | 52 | `domestic` | $18.7K | $12.3K | $798 |
+| Principal Clinical Specialist | `medicine` | IC · Executive | `professional` | 80 | 3.70x | 52 | `onsite` | $25.2K | $16.5K | $1,074 |
+| Research Lab Director | `science` | Mgmt · Executive | `phd` | 80 | 3.05x | 54 | `global` | $20.7K | $13.6K | $885 |
+| Distinguished Research Fellow | `science` | IC · Executive | `phd` | 82 | 2.95x | 48 | `global` | $20.1K | $13.1K | $856 |
+| Chief of Surgery | `medicine` | IC · Executive | `professional` | 84 | 4.10x | 56 | `onsite` | $27.9K | $18.3K | $1,190 |
+| Supreme Court Justice | `law` | IC · Executive | `professional` | 84 | 3.15x | 52 | `onsite` | $21.4K | $14.0K | $915 |
 
 ## 2. Living Costs vs Net Income by City & Lifestyle
 
@@ -228,21 +247,21 @@ xychart-beta
     y-axis "USD per Month" 0 --> 18000
     bar [6650, 3646, 3897, 4238, 2901, 1685, 397, 126]
     line [16331, 8949, 9565, 10408, 7122, 4134, 974, 309]
-    line [7246, 5967, 5045, 5889, 4221, 2625, 1028, 348]
+    line [8567, 7056, 6376, 6339, 5335, 3152, 1181, 386]
 ```
 
 *Series*: **Bars** = Modest Monthly Living Cost (renter); **Line 1** = Luxury Monthly Living Cost; **Line 2** = Software Engineer (`1.55x`) After-Tax Net Monthly Income.
 
 | City | Frugal / mo | Modest / mo | Modest (Owner) / mo | Comfortable / mo | Luxury / mo | Entry Net - Frugal | Mid Net - Modest | Max Net - Luxury |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| New York | $4,877 | $6,650 | $3,876 | $9,828 | $16.3K | -$1,352 | +$596 | +$17.9K |
-| Austin | $2,674 | $3,646 | $2,146 | $5,386 | $8,949 | +$229 | +$2,322 | +$19.3K |
-| Frankfurt | $2,858 | $3,897 | $2,294 | $5,757 | $9,565 | -$404 | +$1,148 | +$14.3K |
-| Singapore | $3,108 | $4,238 | $2,468 | $6,263 | $10.4K | -$243 | +$1,651 | +$17.4K |
-| Berlin | $2,128 | $2,901 | $1,708 | $4,286 | $7,122 | -$75 | +$1,320 | +$12.8K |
-| Tokyo | $1,236 | $1,685 | $1,006 | $2,488 | $4,134 | +$40 | +$940 | +$8,280 |
-| Istanbul | $291 | $397 | $234 | $586 | $974 | +$209 | +$632 | +$3,890 |
-| Lagos | $92 | $126 | $74 | $186 | $309 | +$77 | +$222 | +$1,337 |
+| New York | $3,857 | $6,650 | $3,876 | $9,828 | $16.3K | +$555 | +$1,917 | +$15.2K |
+| Austin | $2,114 | $3,646 | $2,146 | $5,386 | $8,949 | +$1,519 | +$3,410 | +$17.0K |
+| Frankfurt | $2,260 | $3,897 | $2,294 | $5,757 | $9,565 | +$1,088 | +$2,479 | +$11.5K |
+| Singapore | $2,458 | $4,238 | $2,468 | $6,263 | $10.4K | +$709 | +$2,100 | +$16.5K |
+| Berlin | $1,683 | $2,901 | $1,708 | $4,286 | $7,122 | +$1,119 | +$2,433 | +$10.5K |
+| Tokyo | $977 | $1,685 | $1,006 | $2,488 | $4,134 | +$654 | +$1,467 | +$7,178 |
+| Istanbul | $230 | $397 | $234 | $586 | $974 | +$372 | +$784 | +$3,572 |
+| Lagos | $73 | $126 | $74 | $186 | $309 | +$122 | +$260 | +$1,257 |
 
 ## 3. Business Cashflow & Equity Exit Ceilings (`4x TTM EBITDA`)
 
@@ -385,11 +404,13 @@ xychart-beta
 | Full-Frame Mirror Camera Kit | `store` | `global_hardware` | $950 | $12 | Tags: arts_gear |
 | Home Desktop PC | `store` | `global_hardware` | $950 | $5 | +9% Study, +0.30/mo Perf, +10% Freelance, -2 BW Remote |
 | Chartered / PE / Meister License | `credential` | `exam_fee` | $950 | $0 | +4 Rep |
+| Public Notary Commission | `credential` | `exam_fee` | $1,100 | $0 | +4 Rep |
 | Tailored Business Wardrobe | `store` | `local_ppp` | $1,100 | $25 | +2 Rep |
 | CPA / Chartered Accountant | `credential` | `exam_fee` | $1,200 | $0 | +4 Rep |
 | Flagship Smartphone Pro | `store` | `global_hardware` | $1,200 | $35 | +2 Rep |
 | Bar Admission / Legal License | `credential` | `exam_fee` | $1,350 | $0 | +5 Rep |
 | Registered Architect License | `credential` | `exam_fee` | $1,600 | $0 | +5 Rep |
+| Judicial Qualification Exam & Commission | `credential` | `exam_fee` | $1,650 | $0 | +8 Rep |
 | Clinical Board Sub-Specialty | `credential` | `exam_fee` | $1,800 | $0 | +5 Rep |
 | Solar Inverter Kit | `store` | `global_hardware` | $1,800 | $10 | -5% Util, -2.5 AmbientStress |
 | Home Diagnostics Monitor | `store` | `global_hardware` | $2,200 | $40 | Tags: home_medical, health_wellness |
@@ -424,7 +445,7 @@ xychart-beta
 | Ocean Motor Yacht | `store` | `asset_tier` | $6.50M | $48.0K | +11 Rep, -1.4 AmbientStress |
 | Long-Range Private Jet | `store` | `global_hardware` | $22.00M | $140.0K | +15 Rep, -5 BW Commute |
 | Custom Explorer Superyacht | `store` | `asset_tier` | $45.00M | $320.0K | +16 Rep, -2.0 AmbientStress |
-| **All Items Stacked** | **Total (73)** | — | **$81.35M** | **$582.8K** | **+0 Edu, +199 Rep, +0 Health, +0 Stress** |
+| **All Items Stacked** | **Total (75)** | — | **$81.35M** | **$582.8K** | **+0 Edu, +211 Rep, +0 Health, +0 Stress** |
 
 ## 5. Stress Accumulation, Recovery & Health Wear Curves
 
@@ -510,9 +531,51 @@ Calibrated offline from OECD Education / Eurostat / U.S. NCES (enrollment), ILOS
 | Turkey | 90.4% | 96.2% | 98.6% | 77.0% | 91.0% | 94.2% |
 | Nigeria | 26.9% | 76.0% | 91.0% | 15.0% | 65.5% | 73.7% |
 
+## 9. Monte Carlo 8-Archetype Calibration Summary
+
+- **Sample Size**: `40` seeds × `8` archetypes (`320` total full lives) in `18.176s` (`workers=8`)
+- **SFC Conservation / NaN Errors**: `0` / `0`
+
+### Archetype Outcome Envelopes (`p10 / p50 / p90`)
+
+| Archetype | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Death NW p50 | Burnout% | Bankrupt% | Max Rung p50 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `grinder` | 23.0 / 25.0 / 28.8 | $2,593 / $9,044 / $36.1K | $7,332 | 97.5% | 0.0% | 3.0 |
+| `balanced` | 59.0 / 75.8 / 84.5 | $5,508 / $18.3K / $224.6K | $5,593 | 10.0% | 0.0% | 3.0 |
+| `hedonist` | 56.7 / 76.3 / 91.3 | $3,647 / $12.2K / $42.9K | $3,490 | 12.5% | 0.0% | 2.0 |
+| `risk_founder` | 24.9 / 26.9 / 31.6 | $1,475 / $6,095 / $20.4K | $3,938 | 95.0% | 0.0% | 2.0 |
+| `frugal_investor` | 28.4 / 54.1 / 82.8 | $5,234 / $13.6K / $1.74M | $5,234 | 65.0% | 0.0% | 3.0 |
+| `disadvantaged_birth` | 42.0 / 60.8 / 68.9 | $9,191 / $15.7K / $22.9K | $5,765 | 12.5% | 0.0% | 3.0 |
+| `adversarial_exploit_bot` | 44.7 / 76.8 / 86.9 | $1,885 / $10.6K / $681.9K | $443 | 20.0% | 0.0% | 2.0 |
+| `optimizer_bot` | 27.2 / 34.4 / 59.7 | $2,747 / $20.4K / $171.7K | $17.2K | 82.5% | 0.0% | 2.0 |
+
+### Balanced Archetype Life-Stage Calibration (`p10 / p50 / p90`)
+
+| Milestone | Stress (p10/p50/p90) | Net Worth USD (p10/p50/p90) |
+| --- | ---: | ---: |
+| Age 18 | 8.3 / 30.2 / 36.6 | $109 / $338 / $1,631 |
+| Age 30 | 13.3 / 28.9 / 45.9 | $4,784 / $9,613 / $155.4K |
+| Age 45 | 3.1 / 39.6 / 45.0 | $2,561 / $8,500 / $224.0K |
+| Age 65 | 32.8 / 39.5 / 47.3 | $1,851 / $9,596 / $79.3K |
+
+
+## 10. Whole-Character Autopilot 5-Preset Monte Carlo Summary
+
+- **Sample Size**: `40` seeds × `5` presets (`200` total full lives) in `51.935s` (`workers=8`)
+- **SFC Conservation / NaN Errors**: `0` / `0`
+
+| Preset | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% | Max Rung p50 | Degree% | Biz% |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `personality_driven` | 38.6 / 72.2 / 84.6 | $2,029 / $1.15M / $24.20M | 50.0% | 0.0% | 6.0 | 97.5% | 12.5% |
+| `cautious` | 46.8 / 70.2 / 89.6 | $537 / $15.5K / $18.11M | 25.0% | 0.0% | 6.0 | 75.0% | 0.0% |
+| `ambitious` | 28.0 / 56.2 / 89.1 | $871 / $21.6K / $23.20M | 67.5% | 2.5% | 7.0 | 92.5% | 22.5% |
+| `balanced` | 33.0 / 73.2 / 90.2 | $3,057 / $354.7K / $32.09M | 62.5% | 0.0% | 6.0 | 95.0% | 12.5% |
+| `underworld` | 28.5 / 47.9 / 82.6 | $1,115 / $6,717 / $2.89M | 82.5% | 5.0% | 4.0 | 95.0% | 7.5% |
+
+
 ## 11. Empirical Population-Moment Calibration Gate (N = 10,000)
 
-- **Sample Size**: `N = 10000` cohorts/workers per check in `3.882s` (`workers=8`)
+- **Sample Size**: `N = 10000` cohorts/workers per check in `3.311s` (`workers=8`)
 
 | Moment | Primary Source | Measured | Target Band | Status | Detail |
 | --- | --- | ---: | --- | :---: | --- |
@@ -525,8 +588,41 @@ Calibrated offline from OECD Education / Eurostat / U.S. NCES (enrollment), ILOS
 | `promotion_monotonic_decay` | BLS / LinkedIn | 35.89pp | [0.01, 90.00]pp | PASS | L1=48.82% > L2=35.71% > L3=25.27% > L4=12.93% |
 | `oecd_low_wealth_primary` | OECD / Eurostat / NCES | 98.62% | [95.00, 100.00]% | PASS | USA/DEU/JPN/SGP extreme-poverty public 98.62% |
 | `nga_primary_wealth_gradient` | World Bank WDI / DHS | 63.91pp | [40.00, 90.00]pp | PASS | NGA ext_pov=27.49% (<45%) vs affluent=91.40% (>85%) |
-| `core6_wpp_lifespan` | UN WPP 2024 | 1.01y | [0.00, 2.00]y | PASS | USA=78.1(79.1y) DEU=81.8(81.4y) JPN=84.1(84.8y) SGP=83.8(84.1y) TUR=77.4(78.2y) NGA=55.7(55.4y) |
+| `core6_wpp_lifespan` | UN WPP 2024 | 1.12y | [0.00, 2.00]y | PASS | USA=78.0(79.1y) DEU=81.6(81.4y) JPN=83.9(84.8y) SGP=83.5(84.1y) TUR=77.2(78.2y) NGA=55.9(55.4y) |
 | `us_rental_vacancy_rate` | US Census HVS | 6.59% | [5.50, 8.50]% | PASS | 10y steady-state rental vacancy 6.59% |
 | `irs_tiered_audit_rates` | IRS TY2021 | 6.21% | [5.50, 7.80]% | PASS | $1M=1.07% [0.5-1.5], $5M=4.03% [3.0-5.0], $10M=6.21% [5.5-7.8] |
 | `us_job_finding_cyclicality` | BLS CPS / Shimer | 23.02pp | [15.00, 35.00]pp | PASS | exp(4%)=44.02% [40-46], rec(10.5%)=21.00% [10-25], gap=23.02pp |
+| `equity_over_bond_erp` | DMS / Shiller ERP | 4.50pp | [1.50, 7.50]pp | PASS | US500 30y geom=9.45%/yr vs US10Y=4.95%/yr (ERP=+4.50pp) |
+| `urban_entry_frugal_solvency` | OECD Taxing Wages / CoL | 555.15$/mo | [20.00, 2000.00]$/mo | PASS | NYC=+555, FRA=+1088, SG=+709, Berlin=+1118 |
+
+
+## 12. Stratified Non-Core-6 Regional Income-Tier Monte Carlo Summary
+
+- **Sample Size**: `20` seeds × `4` WB income tiers (`80` lives), 7 macro-regions, and 7 `BaseFX > 10,000` nations in `16.168s` (`workers=8`)
+- **SFC Conservation / NaN Errors**: `0` / `0`
+
+| Income Stratum (Non-Core-6) | Countries | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `low` | 18 | 51.6 / 72.3 / 82.2 | $3,782 / $12.3K / $26.4K | 15.0% | 0.0% |
+| `lower_middle` | 20 | 51.9 / 71.5 / 83.1 | $3,199 / $14.2K / $24.6K | 15.0% | 0.0% |
+| `upper_middle` | 20 | 65.9 / 83.1 / 92.6 | $9,320 / $29.3K / $88.3K | 15.0% | 0.0% |
+| `high` | 20 | 47.6 / 79.2 / 93.1 | $77.6K / $1.72M / $25.68M | 5.0% | 0.0% |
+
+### 12.1 7-Macro-Region Non-Core-6 Stratification
+
+| Macro-Region | Countries | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `north_america` | 3 | 72.5 / 86.1 / 90.8 | $292.6K / $3.53M / $10.46M | 8.3% | 0.0% |
+| `europe` | 12 | 66.6 / 76.3 / 94.8 | $22.2K / $3.70M / $6.65M | 33.3% | 0.0% |
+| `east_asia` | 12 | 60.5 / 81.3 / 92.3 | $12.2K / $82.2K / $5.00M | 58.3% | 0.0% |
+| `south_southeast_asia` | 12 | 45.6 / 77.2 / 89.8 | $6,989 / $11.5K / $376.7K | 16.7% | 0.0% |
+| `mena` | 12 | 67.7 / 78.8 / 95.2 | $14.2K / $36.0K / $7.68M | 16.7% | 0.0% |
+| `sub_saharan_africa` | 12 | 43.8 / 67.5 / 77.6 | $6,295 / $14.1K / $22.5K | 0.0% | 0.0% |
+| `latin_america_oceania` | 12 | 66.1 / 80.8 / 93.0 | $12.9K / $44.8K / $275.8K | 0.0% | 0.0% |
+
+### 12.2 `BaseFX > 10,000` Sovereign Currency Stress Cohort
+
+| Cohort | Countries | Seeds | Lifespan (p10/p50/p90) | Peak NW USD (p10/p50/p90) | Burnout% | Bankrupt% |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `BaseFX > 10,000` (`IDN/VNM/UZB/LBN/IRN/SYR/LAO`) | 7 | 14 | 62.7 / 77.5 / 90.5 | $12.8K / $22.5K / $102.8K | 21.4% | 0.0% |
 
