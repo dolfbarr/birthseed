@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.9.1] - 2026-12-21
+
+### Added
+- **Linux `.rpm` Desktop Packaging (`desktop/electron/`, `.github/workflows/release.yml`, `site/`)**:
+  - Added native Fedora/RHEL/openSUSE `.rpm` packaging (`birthseed_v2.9.1_linux_x86_64.rpm`) to `desktop/electron/electron-builder.yml` and the `build-desktop (linux)` GitHub Actions release matrix alongside `.AppImage` and `.deb`.
+  - Added direct `.rpm` download link on the Linux Desktop card of the GitHub Pages promo portal (`site/index.html`, `site/app.js`).
+
 ## [2.9.0] - 2026-12-21
 
 ### Added

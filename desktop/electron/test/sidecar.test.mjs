@@ -13,6 +13,7 @@ test('electron-builder.yml configures unsigned cross-platform desktop targets an
   assert.match(cfg, /maintainer:/);
   assert.match(cfg, /target:\s*AppImage/);
   assert.match(cfg, /target:\s*deb/);
+  assert.match(cfg, /target:\s*rpm/);
   assert.match(cfg, /target:\s*dmg/);
   assert.match(cfg, /target:\s*nsis/);
   assert.match(cfg, /identity:\s*null/);

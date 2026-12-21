@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var DEFAULT_TAG = 'v2.9.0';
+  var DEFAULT_TAG = 'v2.9.1';
   var REPO_API = 'https://api.github.com/repos/dolfbarr/birthseed/releases/latest';
   var RELEASES_PAGE = 'https://github.com/dolfbarr/birthseed/releases';
 
@@ -103,7 +103,7 @@
       'dl.desktopHeading': 'Desktop App (Electron + Bundled Go Engine)',
       'dl.recommended': 'Recommended',
       'dl.forYourOs': 'Your OS',
-      'dl.linuxDesc': 'Portable AppImage & Debian/Ubuntu .deb package. Works offline on X11, Wayland, and SteamOS.',
+      'dl.linuxDesc': 'Portable AppImage, Debian/Ubuntu .deb & Fedora/RHEL/openSUSE .rpm packages. Works offline on X11, Wayland, and SteamOS.',
       'dl.macDesc': 'Native .dmg disk image and portable .zip bundle. Unsigned ad-hoc build (right-click → Open on first launch).',
       'dl.winDesc': 'Per-user NSIS Setup installer (.exe) and zero-install portable .zip archive. Windows 10 & 11 supported.',
       'dl.cliHeading': 'Terminal CLI, Headless Server & Mod Pack SDK',
@@ -180,7 +180,7 @@
       'dl.desktopHeading': 'Десктопное приложение (Electron + встроенный Go-движок)',
       'dl.recommended': 'Рекомендуется',
       'dl.forYourOs': 'Ваша ОС',
-      'dl.linuxDesc': 'Портативный AppImage и пакет .deb для Debian/Ubuntu. Работает офлайн на X11, Wayland и SteamOS.',
+      'dl.linuxDesc': 'Портативный AppImage, пакеты .deb (Debian/Ubuntu) и .rpm (Fedora/RHEL/openSUSE). Работает офлайн на X11, Wayland и SteamOS.',
       'dl.macDesc': 'Образ .dmg и портативный .zip. Неподписанная сборка (при первом запуске: правый клик → Открыть).',
       'dl.winDesc': 'Установщик NSIS (.exe) и портативный архив .zip без установки. Поддержка Windows 10 и 11.',
       'dl.cliHeading': 'Терминальный CLI, Headless-сервер и Mod Pack SDK',
@@ -306,6 +306,7 @@
     if (os === 'linux') {
       var appImgArch = arch === 'x64' ? 'x86_64' : arch;
       var debArch = arch === 'x64' ? 'amd64' : arch;
+      var rpmArch = arch === 'x64' ? 'x86_64' : (arch === 'arm64' ? 'aarch64' : arch);
       return {
         primaryFile: 'birthseed_' + t + '_linux_' + appImgArch + '.AppImage',
         primaryLblEn: 'Download .AppImage',
@@ -313,6 +314,9 @@
         secondaryFile: 'birthseed_' + t + '_linux_' + debArch + '.deb',
         secondaryLblEn: 'Download .deb Package',
         secondaryLblRu: 'Скачать .deb пакет',
+        tertiaryFile: 'birthseed_' + t + '_linux_' + rpmArch + '.rpm',
+        tertiaryLblEn: 'Download .rpm Package',
+        tertiaryLblRu: 'Скачать .rpm пакет',
         osLabel: 'Linux'
       };
     }
@@ -504,6 +508,12 @@
         sBtn.href = releaseAssetURL(art.secondaryFile);
         var sSpan = sBtn.querySelector('span');
         if (sSpan) sSpan.textContent = isRu ? art.secondaryLblRu : art.secondaryLblEn;
+      }
+      var tBtn = document.querySelector('[data-desktop-tertiary="' + os + '"]');
+      if (tBtn && art.tertiaryFile) {
+        tBtn.href = releaseAssetURL(art.tertiaryFile);
+        var tSpan = tBtn.querySelector('span');
+        if (tSpan) tSpan.textContent = isRu ? art.tertiaryLblRu : art.tertiaryLblEn;
       }
       var fEl = document.querySelector('[data-desktop-file="' + os + '"]');
       if (fEl) fEl.textContent = art.primaryFile;
@@ -700,7 +710,7 @@
         state.assets = map;
         updateDownloads();
       })
-      .catch(function () { /* keep static v2.9.0 fallback cleanly */ });
+      .catch(function () { /* keep static v2.9.1 fallback cleanly */ });
   }
 
   updateLangControls();
