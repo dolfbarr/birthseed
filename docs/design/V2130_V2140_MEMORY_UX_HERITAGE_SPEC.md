@@ -39,16 +39,13 @@
   - `internal/chronicle` elevates starred beats into chapter highlights and weaves player notes into the corresponding chapter prose and `.md`/`.html`/`.json` biography exports.
   - Add `BuildBiographyPrompt(lang)` returning a compact, structured plain-text summary + literary prompt that users copy locally with one click (`Copy Prompt for External AI`) with zero built-in LLM APIs.
 
-### D2. Cross-Life Hall of Fame Dashboard & Deterministic 4-Axis Life Compass SVG
+### D2. Cross-Life Hall of Fame Dashboard (3,000+ Lives) & Enhanced Charts / World Map / Survival Curve
 - **Hall of Fame Aggregate (`internal/sim/hall_of_fame_summary.go`)**:
-  - Compute local SQLite aggregate summary (`query.hall_of_fame_summary`): total archived lives, longest lifespan, peak net worth, distinct birth/lived countries, total generations played, most frequent career sector, and top outcome distribution. Render as a compact KPI strip at the top of the Hall of Fame modal in both TUI and WebUI/Electron.
-- **4-Axis Life Compass (`internal/sim/reflection_v2100.go` + `internal/webui/assets/js/render_viz.js`)**:
-  - Deterministic offline 4-axis behavioral telemetry compass derived purely from run state (zero hidden RNG):
-    1. **Rooted <-> Global** (migrations, countries visited, foreign languages, international assets)
-    2. **Cautious <-> Bold** (entrepreneurship, equity/risky investments, leverage, career pivots)
-    3. **Household <-> Ambition** (family/kin closeness, parenting, elder care vs career rung/work hours)
-    4. **Material <-> Civic/Creative** (net worth/luxury vs philanthropy, civic office, creative studio works, hobbies)
-  - Render as a crisp 4-axis geometric SVG compass emblem on the Shareable End-of-Life Life Card (`.svg`/`.png`) and compact Unicode quadrant summary in TUI `EndScreen`.
+  - Compute local SQLite aggregate summary (`query.hall_of_fame_summary`) scaling cleanly to `3,000+` archived local lives with pagination/filtering: total archived lives, longest lifespan, peak net worth, distinct birth/lived countries, total generations played, most frequent career sector, and top outcome distribution. Render as a compact KPI strip at the top of the Hall of Fame modal in both TUI and WebUI/Electron. *(Full 16-archetype Behavioral Typology, Generative Botanical Flower, Cross-Life "My Grain", Pairwise Reflection & NPC Typology are expanded into dedicated Wave L [`V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md`](./V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md).)*
+- **Annual Income/Wealth Chart, Personal Migration World Map & Gompertz Survival Curve (`internal/webui/assets/js/render_viz.js`, `state.js`, `internal/tui/journal_graph.go`)**:
+  - Hydrate `JournalPoint` `IncomeUSD`, `ExpensesUSD`, `PassiveIncomeUSD`, and `DebtUSD` into WebUI `state.js` & render an interactive **Annual Income vs. Expenses vs. Net Worth Trajectory SVG** alongside TUI sparklines.
+  - Add a **Personal Migration Overlay** on `buildWorldMapSVG` showing birth-origin pin, lived/visited country highlights, and curved **migration arcs** between cities lived in.
+  - Add a **Gompertz Country Survival Curve SVG (`S(age)` `0–100y`)** plotting the character's birth/residence country cohort survival curve, current age marker, and exact longevity survival percentile.
 
 ### D3. Emergent Age-5 Temperament, 6 Hidden Childhood Gifts & Childhood Dream
 - **Blank-Slate Infancy -> Emergent Age-5 Temperament (`internal/domain/modern/temperament_v2130.go`, `internal/systems/household/`)**:
@@ -58,12 +55,18 @@
   - Roll `0..2` of 6 latent childhood gifts (`musical_ear`, `spatial_eye`, `number_sense`, `storyteller`, `kinesthetic_grace`, `social_magnet`) linked to the top `LatentAptitudes` axes (discovered via Fog-of-Discovery beats at ages `5–14`, granting early hobby/school velocity).
   - Set an optional formative `ChildhoodDreamTrack` (`omitempty`) at age `6–10` shown on the Character Dossier; reaching `Rung >= 3` in that track grants a one-shot fulfillment milestone + `MemoryAnchor`, while leaving it unfulfilled surfaces in Death Screen `UnachievedDreams`.
 
-### D4. Controls, Accessibility, Finance & Romance Polish
-- **`Next Decision / Milestone »` Fast-Forward**: Deterministic `StepUntilBoundary(maxTicks=24)` advancing `StepOneTick` until a `PendingInterrupt`, milestone birthday, major life shock, death, or guardrail fires (exposed in TUI & WebUI topbar).
-- **WebUI/Electron Font Scale (`90%`/`100%`/`115%`/`130%`)**, **Local Name Blocklist (`BlockedNames []string`, cap `64` in `config.yaml`)**, and **Offline Help/Death Support Footer (`findahelpline.com`)**.
+### D4. Playback Speeds (`1x–16x`), Accessibility, Safety Controls, Finance & Romance Polish
+- **Unified `1x / 2x / 4x / 8x / 16x` Playback Speeds & `Next Decision / Milestone »`**:
+  - Expand TUI (`internal/tui/model.go`) from `1x/2x/4x` to `1x/2x/4x/8x/16x` and add a full **`1x / 2x / 4x / 8x / 16x` Speed Selector + hotkeys** in WebUI/Electron (replacing hardcoded `650ms` `setTimeout` in `actions.js:56`), persisted via `DefaultPlaySpeed` in `config.yaml`.
+  - Add deterministic `StepUntilBoundary(maxTicks=24)` (`Next Decision / Milestone »`) advancing `StepOneTick` until a `PendingInterrupt`, milestone birthday, major life shock, death, or guardrail fires.
+- **Accessibility, Localized Crisis Helplines & `"Leave out frightening scenes"` Toggle**:
+  - WebUI/Electron Font Scale (`90%`/`100%`/`115%`/`130%`) and Local Name Blocklist (`BlockedNames []string`, cap `64` in `config.yaml`).
+  - Wire `Config.ContentFilter` parity into TUI Settings (`internal/tui/settings_modal.go`) AND add an independent **`LeaveOutFrighteningScenes bool`** toggle (`config.yaml` + TUI/WebUI Settings) softening/suppressing distressing events (disasters, kinetic wars, severe medical/trauma scares) independently of `classroom` crime filtering.
+  - Add an offline **Country-Localized Crisis Helpline Footer** (`988` US/CA, `116 123` Samaritans UK/IE, national EU/JP/KR/RU lines + `findahelpline.com`) on Help, MH Crisis, and Death screens with zero network calls.
 - **Reverse Mortgage (`65+` Homeowners)**: Two-phase `open_reverse_mortgage` for `AgeYears >= 65` with low-LTV primary residence drawing SFC-conserved tax-free monthly equity up to `60%` LTV, settled cleanly on sale or estate liquidation.
 - **Multi-Country Pension Breakdown UI**: Surface existing `v0.16.2` `PensionContribMonthsByISO`, bilateral totalization (`IsPensionTotalizationISO`), and per-country FX pension entitlements cleanly in Money / Retirement Planner (zero duplicate engine rewrite).
-- **Custom Pet Naming (`rename_pet`, `<= 32` runes)**, **Vehicle Trade-In (`65%` depreciated value on `CompGarage`)**, and **Destination Legal-Safety Badges** (`IdentityFamilyLaw`) in the 186-country Visa Matrix.
+- **Custom Pet Naming, Breeds/Coat Colors & Cap Upgrade**: Add `rename_pet` (`<= 32` runes), `Breed` and `CoatColor` fields on `PetRecord` across all 5 species (`dog`/`cat`/`bird`/`small_pet`/`horse`), and raise max concurrent pets from `2 -> 4`.
+- **Vehicle Trade-In (`65%` depreciated value on `CompGarage`)** and **Destination Legal-Safety Badges** (`IdentityFamilyLaw`) in the 186-country Visa Matrix.
 - **Romance & Pre-Wedding Enhancements**:
   - **Pre-Wedding Financial Disclosure Card** inside `CmdMarry` preview & `OpenWeddingModal` (partner savings, debt/liabilities carried into marriage, credit score, joint-pool/prenup projection).
   - **Post-Affair Open Relationship Option**: Add 4th direct choice (`negotiate_open_relationship`, governed by `ComputeOpenPolyConsentOdds`) inside `affair_discovery_confrontation` (`expanded_v122.go:165-167`).
@@ -113,8 +116,14 @@
 - **Safe Mental-Health Crisis Tail & Non-Graphic Trauma (`ptsd_grief`)**:
   - Involuntary statistical mortality tail ONLY under prolonged severe untreated `depression` + extreme `stress >= 90` + isolation AFTER multiple therapy/medication/intervention warnings, rendered neutrally (`Unexpected passing during a severe personal crisis`) — zero player action, zero self-harm prose, **100% disabled in `classroom`** (replaced by medical-leave hospitalization).
   - Abstract non-graphic severe personal trauma storylet (`personal_trauma_crisis`) triggering existing `ptsd_grief` + therapy/legal recovery with zero sexual or graphic-violence wording — **100% disabled in `classroom`**.
-- **3 Deterministic Offline Cohort Peers & Infrastructure Hooks**:
-  - 3 seed-derived same-tick contemporaries across Low / Middle / High income countries surfacing comparative check-ins at Ages `18`, `35`, `60`, and End-of-Life Reflection; plus city-level `PM2.5` air quality & grid-outage hooks wired to `air_purifier` / `solar_backup`.
+- **3 Deterministic Offline Cohort Peers & Offline Humanitarian NGO Directory ("The World This Life Met")**:
+  - 3 seed-derived same-tick contemporaries across Low / Middle / High income countries surfacing comparative check-ins at Ages `18`, `35`, `60`, and End-of-Life Reflection.
+  - Static offline directory of verified international humanitarian/SDG organizations (e.g., UNHCR, UNICEF, MSF, WaterAid, IRC, GiveDirectly) contextually matched to challenges experienced during the run (statelessness, disasters, WASH/poverty, health) on the End-of-Life Reflection card with zero outbound tracking.
+- **Environmental Hazards, Historical/Regional Wars (`1960–2026`), Air Quality, Grid Outages & WASH Infrastructure**:
+  - **Dedicated Wildfire Channel & NOAA Seismic Intensity Tiers**: Split `wildfire` out from `drought_heat` (`queries_planners.go:839`) with wildfire smoke/evacuation events and tiered seismic severity.
+  - **WHO Fine-Dust Haze (`PM2.5`) & Indoor Solid-Fuel Cooking Smoke**: Country/city seasonal haze episodes + rural solid-fuel indoor smoke exposure coupled to respiratory NCD risk and mitigated by `water_air_filtration` / clean-cookstove upgrade.
+  - **World Bank Power Outages / Load-Shedding & WASH Infrastructure**: Empirical country/city outage frequency (rolling blackouts impacting remote work & SMEs, mitigated by `solar_backup`) + clean piped water & sanitation/toilet access tiers (`WASH` rural/urban split affecting waterborne CMNN risk & household plumbing upgrades).
+  - **Regional & Historical Kinetic Wars (`1960–2026`)**: Non-graphic macro/geopolitical war shocks across supported birth eras (`1960`–`2026`) modeling mobilization/draft surges, rationing, infrastructure damage, currency shocks, and refugee/asylum waves (respecting `LeaveOutFrighteningScenes` & `classroom` guardrails).
 
 ---
 

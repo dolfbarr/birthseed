@@ -79,7 +79,22 @@ Grounded in Monden, Pison & Smits (2021, *Human Reproduction*, 165 countries) & 
 
 ---
 
-## 4. Verification & Acceptance Gate (`v2.15.0`)
+## 4. Custom Birth Studio — Deep Character Creator (`F4`)
+
+Expands `LaunchOptions` (`internal/sim/bootstrap.go:39-60`, already supporting 14 overrides) into a full-featured, engine-faithful Character Creator across both WebUI/Electron (`[F5]` Launch Modal) and TUI (`LaunchScreen`):
+- **Interactive Name Picker & Dice Roller (Powered by `F1` Onomastics Pools)**:
+  - Pick Given Name, Patronymic, and Surname(s) directly from the selected country/era/heritage/religion pool via searchable selector OR 1-click Dice Roll (`Roll Given` / `Roll Surname` / `Roll Full Name`) OR optional free-text custom input, with live EN/RU feminine-inflection and CLDR order preview.
+- **Birth Calendar, Dual Heritage & Family Circumstances**:
+  - Explicit **Birth Month (`1..12`)** selector (interacting with school cutoffs & seasonal festivals), optional **Secondary Parent Ethnicity** (`SecondaryEthnicityOverride` for custom blended `[]HeritageShare`), **Family Structure** (`two_parents` | `single_parent` | `orphan_kin` | `orphan_foster`), **Multiple Birth Toggle** (`single` | `mz_twin` | `dz_twin` | `triplet`), contextual **Social Stratum / Caste / Traditional Livelihood** picker, and **Birth Registration / Banking Tier** override.
+- **Balanced Point-Buy vs. Sandbox Customization**:
+  - **Balanced Point-Buy Mode** (tagged `[Custom]`): allocate a fixed budget across the 5 `InnateAttributes` (`INT`/`PHY`/`CHA`/`WIL`/`LCK`), 7 `LatentAptitudes`, `0..2` Congenital Traits / Neurodivergence / Disability options, and starting `ChildhoodDreamTrack`.
+  - **Free Sandbox Sliders Mode** (tagged `[Sandbox]`): unrestricted tuning across all character stats, cash, education, and traits.
+- **Live Procedural Portrait Preview & Local Presets**:
+  - WebUI/Electron renders `buildAgingPortraitSVG` live as the user edits sex, heritage, era, and age; save/load named character build presets locally in `config.yaml` / SQLite.
+
+---
+
+## 5. Verification & Acceptance Gate (`v2.15.0`)
 1. `packs/packcheck_world_tables.go`: every names shard `<= 300 KiB`, 186/186 ISO3 routing, zero missing EN/RU pairs, zero zero-weight alias pools, zero `math.Pow` in `internal/statsdb`.
 2. Automated onomastics property tests across `10,000` generated families covering all 11 feminine-inflection systems, Spanish/Portuguese dual-surname inheritance, Sinosphere *bìhuì*/homophone & Korean surname-syllable collision rate = `0.0%`, full-graph `NameGuard` collision rate = `0.0%`, and birth-era cohort distribution checks (`1960` vs `2026`).
 3. Empirical moment tests for menarche/menopause/MZ-DZ twinning rates (`Monden 2021` SSA vs East Asia spread) + `make check`, `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0` golden compat, Playwright E2E + `axe-core`, and visual screenshot inspection.

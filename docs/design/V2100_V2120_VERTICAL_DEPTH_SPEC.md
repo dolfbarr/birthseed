@@ -80,8 +80,9 @@ All changes strictly obey `AGENTS.md` `depguard` boundaries:
   - Full `make check`, `ArchOptimizerBot` balance envelope gate, `TestDeterminism -count=5`, golden save compat, Playwright E2E + `axe-core`, and visual inspection.
 
 ### Wave C — `v2.12.0`: Garage, Motorsport & Regulated Gambling / Casino
-- [ ] **C1. Garage, Collector Vehicles & Motorsport**:
+- [ ] **C1. Garage, Collector Vehicles, Country Driving Ages & Motorsport**:
   - Add `modern.CompGarage` (`GarageComponent`, `omitempty`, max 24 vehicles) tracking owned cars/motorcycles, condition/maintenance, tuning tier, appreciation/depreciation, legal amateur/pro circuit racing, and underground street racing (linked to `crime`, heat, license suspension, crash injury, and `classroom` suppression).
+  - Fix verified age-gating bug (`packs/modern-2026/items.yaml:278,930` where age-16 scooter requires age-18 `drivers_license`) by introducing country-varied minimum driving & motorcycle/moped licensing ages (`16–18`).
   - Add two-phase commands (`tune_vehicle`, `enter_circuit_race`, `enter_street_race`), `query.garage` RPC, and contextual panels in `People -> Inventory` & `People -> Crime`.
 - [ ] **C2. Regulated Gambling & Casino Loop**:
   - Add `GamblingState` (`omitempty`) on `HealthComponent` / `PersonComponent` (behavioral compulsion risk, self-exclusion lock, therapy recovery) + casino business archetype (`casino_venue` with licensing fee, regulatory audits, compliance risk, SFC pool clearing).

@@ -1,0 +1,82 @@
+# Birthseed `v2.18.0` Specification: Clinical Medicine, Comprehensive Disability & Assistive Tech, Justice/Safety & Irregular Migration
+
+**Status:** Approved Roadmap Specification (`2026-12-21`)  
+**Target Release:** `v2.18.0` (Wave I)  
+**Predecessor:** [`V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md`](./V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md)  
+**Architectural Constraints:** Strict acyclic package DAG (`golangci-lint` `depguard`), 128-bit SFC ledger conservation (`VerifyConservation`), two-phase `Plan == Execute` commands, `omitempty` backward snapshot compatibility with `v1.0.0`/`v2.0.0`, full `classroom` & `LeaveOutFrighteningScenes` safety parity, and full TUI + WebUI/Electron parity.
+
+---
+
+## 1. Deep Clinical Medicine & End-of-Life Care (`I1`)
+
+Upgrades `internal/systems/health/` beyond the 4 silent-until-screened NCDs (`hypertension`, `cardiovascular`, `diabetes_t2`, `copd`) and generic `burnout_cardiac_flare`:
+- **Symptom-First Diagnostic Triage**:
+  - Replace strictly silent onset with progressive symptom cues (`fatigue`, `chest_tightness`, `pelvic_pain`, `visual_blur`, `unexplained_weight_loss`) triggering targeted clinical workup options (`visit_clinic_workup` vs `ignore_symptoms`) alongside annual `CmdPreventiveScreening`.
+- **Heart Attack (MI) Survival, Emergency PCI Stent & Cardiac Rehab**:
+  - Dedicated acute myocardial infarction survival curve scaled by country emergency-care tier (`healthcare_tier`) and time-to-care; emergency PCI/stent procedure, 6-month cardiac rehabilitation, and secondary-prevention medication adherence reducing recurrence.
+- **Endometriosis, PCOS & Sickle Cell Disease**:
+  - **Endometriosis** & **PCOS** (sex-stratified clinical prevalence on `BioSexFemale`): symptom-first diagnostic delay, pain/fatigue bandwidth friction, fertility/conception probability modifiers, and hormonal/surgical clinical management.
+  - **Sickle Cell Disease** (ancestry/heritage-calibrated congenital trait/condition): intermittent vaso-occlusive pain crises, hydration/hydroxyurea management, and country care disparity.
+- **Age-/Sex-Gated Cancer Screening & Oncology Survivorship**:
+  - Add age-/sex-gated screening programs (mammography, cervical Pap, colorectal colonoscopy, PSA, LDCT for heavy smokers) detecting early-stage oncology tracks (`stage_1` -> `stage_4`), treatment modalities (surgery/chemo/radiation), remission/5-year survivorship, and relapse surveillance.
+- **Organ Donation Registry & Transplants**:
+  - Country opt-in vs opt-out donor registration (`CmdSetOrganDonorStatus`), end-stage organ failure / dialysis burden, transplant waitlist & living-kin donor match, and lifelong post-transplant immunosuppression upkeep.
+- **Hospice, Palliative Care & Advance Directives**:
+  - Terminal-prognosis state allowing explicit **Hospice / Palliative Care Election (`CmdElectPalliativeCare`)** vs aggressive life-prolonging intervention, advance directive / DNR preference, comfort/stress relief, and direct integration into Death-Screen `Farewells` (`v2.13.0`).
+
+---
+
+## 2. Comprehensive Disability, Neurodivergence, Assistive Gear & Adult *Hikikomori* (`I2`)
+
+Expands existing binary mobility (`CongLame` / `AcquiredMobilityImpaired`) and `v2.14.0` baseline neurodivergence into a respectful, capability-aware system with zero stereotyping:
+- **Sensory, Graded Mobility & Developmental Conditions (`omitempty` on `PersonComponent`/`HealthComponent`)**:
+  - **Vision**: congenital or acquired low-vision / blindness.
+  - **Hearing**: congenital or acquired hard-of-hearing / deaf.
+  - **Graded Mobility & Cerebral Palsy (CP) Subtypes**: spastic / dyskinetic / ataxic GMFCS grades replacing binary mobility lock.
+  - **Down Syndrome** (maternal-age-calibrated incidence + cardiac/thyroid clinical surveillance) & **Intellectual Disability (ID ~2%, 3 Support Tiers)**: independent-with-support / supported-employment / residential-guardianship tiers.
+  - **Autism (~1/127), ADHD (~5%), Dyslexia (~7%) Deepening**: add adult late-diagnosis assessment, sensory/masking burnout mechanics, and explicit IEP/workplace accommodation commands (`CmdRequestAccommodation`).
+- **Assistive Gear & Regional Sign Languages (`packs/modern-2026/items.yaml`, `languages_v140.go`)**:
+  - Add assistive devices offsetting bandwidth/career/mobility/accessibility friction: manual & power wheelchair, hearing aid, cochlear implant, screen reader & Braille display, AAC communicator (country health-system subsidy / insurance coverage).
+  - Add regional sign languages (`ASL`, `BSL`, `RSL`, `DGS`, `JSL`, `KSL`, `LSF`, `ISL`) to `languages_v140.go` learnable by deaf/HoH characters and their families/interpreters.
+- **Disabled Children Parenting & Special-Needs Caregiving (`internal/systems/household/parenting_elder_v130.go`)**:
+  - Diagnosis/disclosure milestone, country-subsidized early intervention/therapy costs, IEP advocacy, respite care, and adult guardianship / special-needs trust planning.
+- **Adult *Hikikomori* (`KR` *eundun-hyeong oetori* / `JP` *hikikomori* + global tail)**:
+  - Prolonged homebound social withdrawal triggered by sustained severe isolation/burnout/rejection; aging-parent ("8050") household dependency dynamics and graded community-outreach / part-time re-entry recovery path.
+
+---
+
+## 3. Crime Realism, Wrongful Convictions, Criminal Deportation, Scams & Workplace Harassment (`I3`)
+
+- **Everyday Minor Offenses, Upper-Wealth Guards & Income-Scaled Day-Fines**:
+  - Add realistic minor infractions (DUI/reckless driving, transit fare evasion, noise/trespass, modest tax underreporting below `$100K` NW) and Nordic/German **income-indexed day-fines**.
+  - Add upper-wealth realism guard preventing billionaires from casually executing T1 street robbery/petty theft (substituting white-collar/regulatory pathways instead).
+  - Upgrade prison library & vocational trade certification from a one-off event into a standing custodial routine alongside GED/Workshop.
+- **Wrongful Convictions & Exoneration**:
+  - Low-probability false-arrest / wrongful criminal conviction hazard scaled by low `RuleOfLaw` / high corruption; innocence-project appeal path overturning conviction, expunging `CriminalRecord`, and paying statutory wrongful-imprisonment compensation via `TreasuryID`.
+- **Non-Citizen Criminal Deportation**:
+  - Wire felony / aggravated convictions inside `imposeCustodialSentence` (`commands_crime.go:1165`) and prison release (`systems/legal/system.go:167`) to revoke host visas/PR for non-citizens, triggering post-sentence immigration removal (`repatriatePerson`), jurisdiction-calibrated re-entry ban, and optional hardship appeal.
+- **Scams, MLM Traps & Overseas Labor-Trafficking Traps**:
+  - Add consumer/phishing/crypto/elder fraud scam storylets, MLM/pyramid-scheme recruitment traps (negative-EV inventory sunk costs + social strain), and fraudulent overseas job-offer / passport-seizure / recruitment-debt bondage traps with consular/NGO escape paths (suppressed in `classroom`).
+- **Role-Tailored Workplace Harassment Card**:
+  - Sector- and role-tailored workplace harassment interrupt (corporate, clinical/hospital, academic, hospitality, trades, military power-imbalance variants) with explicit HR, union, regulator, civil-lawsuit (`CivilKindWrongfulTerm`), or quiet-exit paths, retaliation risk, and classroom-safe non-graphic framing.
+
+---
+
+## 4. Deep Migration Edge Cases & Dual-Citizenship Origin-Loss Bugfix (`I4`)
+
+- **Fix Verified Origin-Country Dual-Citizenship Auto-Loss Bug (`commands_migration.go:1374`)**:
+  - Check **both** target country AND every existing `citISO` against `dualCitizenshipDisallowed` (`CHN`/`IND`/`JPN`/`AUT`/`NLD`/`SGP`/`IDN`/`MYS`/`GCC`/etc.) upon naturalization abroad so naturalizing in a dual-allowing host (`USA`) properly triggers statutory loss/renunciation of restricted origin citizenships (with grace/retention permit where statutory, e.g., `AUT`/`NLD` exceptions).
+- **US Green-Card India / China EB-2 / EB-3 Per-Country Backlog**:
+  - Replace flat `prYears: 5` in `mobility_top60_v240.go:18` for `USA` employment-based PR with birth-country priority-date backlog queues (`IND`/`CHN` multi-year wait vs ROW, bypassable via `EB-1` extraordinary ability / PhD+citations / MNC executive `L-1A` or spousal sponsorship).
+- **Low-Skill / Seasonal Guest-Worker Visas & Irregular Entry / Regularization**:
+  - Add sponsor-tied seasonal/construction/domestic guest-worker visas (GCC *kafala* / seasonal ag corridors) linking to recruitment-debt risk and sponsor-transfer reform.
+  - Add **Undocumented Border Crossing** entry option alongside visa overstay, plus country-specific **Regularization / Amnesty** pathways (long-term residence, family ties, or statutory amnesty clearing `IrregularOverstayISO3`).
+- **North Korea (`PRK`) Defection Pathway**:
+  - Dedicated multi-stage `PRK` exit arc (`CmdAttemptDefection`): border crossing risk -> third-country transit & broker debt -> arrival in `KOR` granting automatic constitutional citizenship + Hanawon resettlement stipend/training and adaptation storylets (respecting `LeaveOutFrighteningScenes` & `classroom`).
+
+---
+
+## 5. Verification & Acceptance Gate (`v2.18.0`)
+1. `make check`, `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0` golden compat, `packcheck` EN/RU parity (zero hardcoded Cyrillic Go literals).
+2. Regression tests for `commands_migration.go:1374` origin-country dual-citizenship auto-loss, US EB-2/EB-3 backlog, non-citizen criminal deportation, wrongful conviction exoneration, assistive-gear offsets, and `classroom` / `LeaveOutFrighteningScenes` suppression.
+3. `tools/balance -mc -seeds 200 -strict` (`ArchOptimizerBot`) + Playwright Chromium E2E + `axe-core` + visual TUI/WebUI PNG inspection.

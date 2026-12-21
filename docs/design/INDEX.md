@@ -1,17 +1,22 @@
 # Birthseed Design Specifications & Audit Index
 
-This index catalogs all 65 technical specifications, design documents, UI guidelines, and audits stored under `docs/design/`. For live milestone release status, see [`ROADMAP.md`](../architecture/ROADMAP.md) and [`ADR-0003`](../architecture/ADR-0003-architecture-hardening-waves.md).
+This index catalogs all 70 technical specifications, design documents, UI guidelines, and audits stored under `docs/design/`. For live milestone release status, see [`ROADMAP.md`](../architecture/ROADMAP.md) and [`ADR-0003`](../architecture/ADR-0003-architecture-hardening-waves.md).
 
 ---
 
-## Post-GA Releases, Compliance & Platform (`v1.0.1` – `v2.17.0`)
+## Post-GA Releases, Compliance & Platform (`v1.0.1` – `v2.22.0`)
 
 | Document | Scope / Target Release | Document Status Header |
 | :--- | :--- | :--- |
+| [V2220_PROCEDURAL_AUDIO_AND_GLOBAL_LOCALES_SPEC.md](./V2220_PROCEDURAL_AUDIO_AND_GLOBAL_LOCALES_SPEC.md) | `v2.22.0` Procedural WebAudio Soundscape & Global Localization Wave (`11–15` Languages) | Approved (`2026-12-21`) |
+| [V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md](./V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md) | `v2.21.0` 4-Axis Behavioral Typology (Player & NPCs), Generative Flower, "My Grain", Diorama & PDF Album | Approved (`2026-12-21`) |
+| [V2200_HOBBIES_ARTS_SPORTS_OLYMPICS_SPEC.md](./V2200_HOBBIES_ARTS_SPORTS_OLYMPICS_SPEC.md) | `v2.20.0` Lifelong Hobbies (`cap 5`), Performing Arts/Idol/Symphony & Global Sports/Olympics/Go | Approved (`2026-12-21`) |
+| [V2190_POLITICAL_OVERHAUL_SPEC.md](./V2190_POLITICAL_OVERHAUL_SPEC.md) | `v2.19.0` Grand Political & Statecraft Overhaul (Parties, Coalitions, Budgets, Impeachment & Post-Presidency) | Approved (`2026-12-21`) |
+| [V2180_CLINICAL_DISABILITY_JUSTICE_MIGRATION_SPEC.md](./V2180_CLINICAL_DISABILITY_JUSTICE_MIGRATION_SPEC.md) | `v2.18.0` Clinical Medicine, Disability/Assistive Tech, Justice/Safety & Irregular Migration | Approved (`2026-12-21`) |
 | [V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md](./V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md) | `v2.17.0` Financial Inclusion, Expanded Markets, Historical Curves, Self-Build & Named Benefits | Approved (`2026-12-21`) |
-| [V2160_EDUCATION_CAREERS_MILITARY_SPEC.md](./V2160_EDUCATION_CAREERS_MILITARY_SPEC.md) | `v2.16.0` School Tracking, Lifelong Higher-Ed, National Exams, Commodity Jobs & Military Academies | Approved (`2026-12-21`) |
-| [V2150_ONOMASTICS_BIOLOGY_MULTIPLES_SPEC.md](./V2150_ONOMASTICS_BIOLOGY_MULTIPLES_SPEC.md) | `v2.15.0` Next-Gen Global Onomastics Engine, Biological Milestones & Playable Twins/Triplets | Approved (`2026-12-21`) |
-| [V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md](./V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md) | `v2.13.0`–`v2.14.0` Memory UX, Death Epilogue, Bilateral History, 57-Country Caste/Culture & Family Law | Approved (`2026-12-21`) |
+| [V2160_EDUCATION_CAREERS_MILITARY_SPEC.md](./V2160_EDUCATION_CAREERS_MILITARY_SPEC.md) | `v2.16.0` School Tracking, Bullying, Lifelong Higher-Ed, National Exams, Commodity Jobs & Military Academies | Approved (`2026-12-21`) |
+| [V2150_ONOMASTICS_BIOLOGY_MULTIPLES_SPEC.md](./V2150_ONOMASTICS_BIOLOGY_MULTIPLES_SPEC.md) | `v2.15.0` Next-Gen Global Onomastics Engine, Biological Milestones, Multiples & Custom Birth Studio | Approved (`2026-12-21`) |
+| [V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md](./V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md) | `v2.13.0`–`v2.14.0` Memory UX, Death Epilogue, `1x–16x` Speeds, Bilateral History, 57-Country Caste/Culture & Family Law | Approved (`2026-12-21`) |
 | [V2100_V2120_VERTICAL_DEPTH_SPEC.md](./V2100_V2120_VERTICAL_DEPTH_SPEC.md) | `v2.10.0`–`v2.12.0` Stateful Echoes, Creative Studio, Restaurant/Retail/Inventor/Sports, Garage & Casino | `v2.10.0` Shipped; `v2.11`–`v2.12` Approved |
 | [V260_V270_WEBUI_ELECTRON_SPEC.md](./V260_V270_WEBUI_ELECTRON_SPEC.md) | `v2.6.0`–`v2.8.0` WebUI Parity, Fluid SVG UX & Electron Desktop Packaging | Shipped (`v2.6.0`–`v2.8.0`) |
 | [V211_TO_V250_ROADMAP_ADR.md](./V211_TO_V250_ROADMAP_ADR.md) | `v2.1.1`–`v2.5.0` Post-v2.1.0 hardening, realism, WebUI/era parity & WASM demo | Shipped (`v2.1.1`–`v2.5.0`) |

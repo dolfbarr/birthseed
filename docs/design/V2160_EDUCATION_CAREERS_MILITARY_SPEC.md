@@ -25,9 +25,10 @@ Closes verified gaps in `internal/domain/modern/education.go` and `internal/syst
   - **Structured Cram-School Retake Year (`CmdEnterExamRetakeYear`)**: Authentic *rōnin* (JP) / *jaesu* & *bansu* (KR) / *fùdú* (CN) 12-month cram-school loop (`+16 BW`, stress vs score uplift) allowing a second shot at Tier 1/2 universities.
 - **High-School Club Tournaments**:
   - Multi-stage seasonal club bracket arc (`JP Koshien / Inter-High`, regional Varsity Nationals, Academic Olympiad Finals) wired into existing `ChildhoodActivity` and `hobbies` tracks for scholarships & `MemoryAnchors`.
-- **Homeschooling & School Refusal (*Futōkō*)**:
+- **Homeschooling, School Refusal (*Futōkō*) & Student Bullying with Reporting Paths**:
   - Country-regulated **Homeschooling** option (legal in `USA`/`GBR`/`CAN`/`RUS`/`AUS`; strictly prohibited/restricted in `DEU`/`SWE`/`JPN` except medical exemption) managed via parenting/guardian choice.
   - Clinical **School Refusal (*futōkō*)** withdrawal arc distinct from behavioral truancy: triggered by severe teen stress/bullying/anxiety -> parental support, home-study/correspondence school, or therapy recovery path (with `classroom`-safe framing).
+  - **Student-Perspective School & Cyberbullying Deck (Ages `6–17`)**: Adds protagonist-as-student bullying storylets (closing the gap where only parent-perspective `parent_bullying_counsel` existed) with explicit reporting paths (`report_teacher_principal`, `tell_parents`, `school_counselor`, `bystander_solidarity`, `request_school_transfer`) whose resolution odds scale by country institutional governance & school tier.
 
 ---
 

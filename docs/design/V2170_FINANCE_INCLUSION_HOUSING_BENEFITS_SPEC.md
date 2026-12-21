@@ -61,6 +61,9 @@ Upgrades `CountryComponent.AccountOwnershipRate` (World Bank Global Findex, alre
   - During `1960` and `1980` historical birth eras, adult tenants in state/work-unit apartments in post-Soviet states (`1991–1996` tenant voucher privatization) and urban China (`1998–2002` *danwei* subsidized buyout) receive a one-shot historical privatization interrupt converting state tenancy into private residential equity (seeding authentic generational wealth dynamics).
 - **Urban Gentrification Waves (`internal/systems/housing/`, `internal/systems/macro/`)**:
   - Multi-year city/district gentrification cycles (`GentrificationWave` on `CityComponent` triggered by rapid tech/creative/foreign-inflow growth): accelerates local `RentIndex` and `PropertyIndex` `+6%–12%/yr` above national CPI, creating rent-displacement pressure and housing-cost storylets for renters while lifting equity and property-tax bills for existing homeowners.
+- **Distinct Homelessness Shelter Tiers & Named Roommate Mechanics**:
+  - Expand `HousingEmergency` into distinct recovery stages (`rough_sleeping` -> `public_shelter` -> `transitional_housing`) with explicit shelter-entry/caseworker commands alongside `CmdRequestFamilyShelter`.
+  - Upgrade `HousingRoommates` with persistent named roommate NPC contact links (`RelRoommate`) unlocking shared-flat split-lease, noise/expense conflict, and friendship storylets.
 
 ---
 
