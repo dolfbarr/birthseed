@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-21
+
+### Added
+- **Stateful Multi-Decade Memory Anchors & 20 Echo Storylets (`internal/domain/modern`, `internal/systems/events`, `internal/sim`, `packs/modern-2026/storylets_v2100.yaml`)**:
+  - Added bounded `PersonComponent.MemoryAnchors` (`<= 24` entries, `omitempty` backward-compatible with `v1.0.0`/`v2.0.0` snapshots) passively capturing pivotal childhood, mentor, university, career, migration, family, business, creative, crisis, and civic milestones without touching simulation RNG.
+  - Added 20 bilingual (`en`/`ru`) 3-choice stateful callback storylets (`v210_echo_*`) firing 15–20+ years after qualifying anchors with deceased-NPC zombie-dialogue guards and automatic literary echo synthesis in `internal/chronicle` Life Books.
+- **100% Offline End-of-Life Milestone Album & SDG / Birth-Cohort Reflection (`internal/sim/reflection_v2100.go`, `internal/tui/endscreen.go`, `internal/webui/assets/js/`)**:
+  - Added `QueryLifeReflection` and `query.life_reflection` JSON-RPC endpoint comparing longevity, education attainment, birth-country income Gini, global mobility, and echoed memory anchors strictly offline against embedded UN WPP / World Bank / OECD country datasets plus local SQLite Hall of Fame percentiles (zero outbound telemetry).
+  - Surfaced contextual Birth-Cohort Reflection & Milestone Album cards in both the TUI End-of-Life screen and WebUI/Electron Death & Succession modal.
+- **Active Creative & Media Production Studio (`CompCreative`, `internal/systems/hobbies/creative_v2100.go`, `internal/sim/commands_creative_v2100.go`)**:
+  - Added independent Film, Studio Music Album, and Book/Documentary production (`start_creative_project`), standing Creator/Media Channel cadence strategy (`set_creator_channel_policy`: Paused/Casual/Consistent/Aggressive with Pareto audience dynamics, burnout, and algorithm decay), decaying back-catalog royalties (`4%/mo`), and lump-sum IP catalog buyout (`sell_catalog_rights`), all 100% Stock-Flow Consistent via `HouseholdPoolID` and bounded in monthly bandwidth.
+  - Exposed progressive-disclosure Creative & Media Studio controls across TUI Actions Hub, `query.creative_studio`, and the WebUI/Electron `Life -> Career` tab (`#creative-studio-panel`).
+
 ## [2.9.1] - 2026-12-21
 
 ### Added

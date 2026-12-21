@@ -279,6 +279,8 @@ type StoryletDef struct {
 	MinSecretSeverity         float64             `yaml:"min_secret_severity,omitempty" json:"min_secret_severity,omitempty"`
 	RequireHoldsLeverage      bool                `yaml:"require_holds_leverage,omitempty" json:"require_holds_leverage,omitempty"`
 	RequireActiveNDA          bool                `yaml:"require_active_nda,omitempty" json:"require_active_nda,omitempty"`
+	RequireAnchorKind         string              `yaml:"require_anchor_kind,omitempty" json:"require_anchor_kind,omitempty"`
+	MinAnchorAgeYears         int                 `yaml:"min_anchor_age_years,omitempty" json:"min_anchor_age_years,omitempty"`
 	Weight                    float64             `yaml:"weight" json:"weight"`
 	Choices                   []StoryletChoiceDef `yaml:"choices" json:"choices"`
 }

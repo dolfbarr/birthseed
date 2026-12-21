@@ -543,3 +543,344 @@ strings:
     text: "Send brief recorded opening remarks from home (Free, +2 Rep)"
   modern.story.v24_ret_memoir_publisher.c3:
     text: "Keep your journals purely for quiet personal reflection (Free)"
+
+  # v2.10.0 Stateful Echoes (20 multi-decade callback storylets)
+  modern.story.v210_echo_childhood_time_capsule.title:
+    text: "An Unearthed Childhood Time Capsule"
+  modern.story.v210_echo_childhood_time_capsule.body:
+    text: "Decades after leaving your childhood neighborhood, municipal workers renovate the old courtyard and locate a tin box bearing your early sketches and letters."
+  modern.story.v210_echo_childhood_time_capsule.c1:
+    text: "Fund a small restoration of the old courtyard ($3,500)"
+  modern.story.v210_echo_childhood_time_capsule.c2:
+    text: "Donate the letters to the local school archive ($600)"
+  modern.story.v210_echo_childhood_time_capsule.c3:
+    text: "Keep the childhood notebook for quiet reflection (Free)"
+
+  modern.story.v210_echo_childhood_old_neighbor.title:
+    text: "A Letter From Your Childhood Street"
+  modern.story.v210_echo_childhood_old_neighbor.body:
+    text: "A former neighbor from your childhood block writes to say the corner bakery is closing after forty years, inviting old residents to share memories."
+  modern.story.v210_echo_childhood_old_neighbor.c1:
+    text: "Host a farewell dinner for old neighbors ($1,200)"
+  modern.story.v210_echo_childhood_old_neighbor.c2:
+    text: "Record an oral history interview for the district (Free)"
+  modern.story.v210_echo_childhood_old_neighbor.c3:
+    text: "Send a warm handwritten card (Free)"
+
+  modern.story.v210_echo_mentor_festschrift.title:
+    text: "A Festschrift for Your Early Mentor"
+  modern.story.v210_echo_mentor_festschrift.body:
+    text: "Colleagues are compiling a commemorative volume honoring the mentor who shaped your early years. They invite you to contribute or endow a tribute."
+  modern.story.v210_echo_mentor_festschrift.c1:
+    text: "Endow a junior fellowship in their name ($12,000)"
+  modern.story.v210_echo_mentor_festschrift.c2:
+    text: "Write a candid reflection essay on their craft (Free)"
+  modern.story.v210_echo_mentor_festschrift.c3:
+    text: "Attend the reception quietly without a speech (Free)"
+
+  modern.story.v210_echo_mentor_protege_call.title:
+    text: "Passing Down the Mentor's Torch"
+  modern.story.v210_echo_mentor_protege_call.body:
+    text: "A young specialist reaches out after tracing your early mentor's methods to your work, asking for guidance on a difficult career crossroads."
+  modern.story.v210_echo_mentor_protege_call.c1:
+    text: "Take them on as an informal mentee (Free)"
+  modern.story.v210_echo_mentor_protege_call.c2:
+    text: "Co-sign a small research travel grant ($2,500)"
+  modern.story.v210_echo_mentor_protege_call.c3:
+    text: "Send a curated reading list and honest notes (Free)"
+
+  modern.story.v210_echo_university_reunion_lecture.title:
+    text: "Return to the Lecture Hall"
+  modern.story.v210_echo_university_reunion_lecture.body:
+    text: "More than fifteen years after your university years, your former faculty invites you back to address graduating students on what actually mattered."
+  modern.story.v210_echo_university_reunion_lecture.c1:
+    text: "Deliver an unvarnished career retrospective (Free)"
+  modern.story.v210_echo_university_reunion_lecture.c2:
+    text: "Sponsor a student laboratory bench ($8,000)"
+  modern.story.v210_echo_university_reunion_lecture.c3:
+    text: "Send a concise alumni note to the dean (Free)"
+
+  modern.story.v210_echo_university_roommate_venture.title:
+    text: "An Old Classmate's New Venture"
+  modern.story.v210_echo_university_roommate_venture.body:
+    text: "A classmate from your university days resurfaces with a weathered business plan and asks whether you still trust the instincts you shared as students."
+  modern.story.v210_echo_university_roommate_venture.c1:
+    text: "Back a small convertible seed note ($5,000)"
+  modern.story.v210_echo_university_roommate_venture.c2:
+    text: "Review their model pro bono over a weekend (Free)"
+  modern.story.v210_echo_university_roommate_venture.c3:
+    text: "Decline the pitch and simply catch up over coffee (Free)"
+
+  modern.story.v210_echo_career_first_desk_revisit.title:
+    text: "Invitation From Your First Workplace"
+  modern.story.v210_echo_career_first_desk_revisit.body:
+    text: "Your earliest professional employer is undergoing a generational transition and invites alumni who started on the ground floor to weigh in."
+  modern.story.v210_echo_career_first_desk_revisit.c1:
+    text: "Chair the alumni industry roundtable (Free)"
+  modern.story.v210_echo_career_first_desk_revisit.c2:
+    text: "Accept a short paid turnaround advisory stint (+$4,500)"
+  modern.story.v210_echo_career_first_desk_revisit.c3:
+    text: "Walk past the old building and keep moving forward (Free)"
+
+  modern.story.v210_echo_career_first_apprentice.title:
+    text: "Your Former Junior Takes the Helm"
+  modern.story.v210_echo_career_first_apprentice.body:
+    text: "Someone who once learned the ropes beside you early in your career has just been appointed director and credits your standards in their speech."
+  modern.story.v210_echo_career_first_apprentice.c1:
+    text: "Join their external advisory board (+$6,000)"
+  modern.story.v210_echo_career_first_apprentice.c2:
+    text: "Host a celebratory toast for their team ($400)"
+  modern.story.v210_echo_career_first_apprentice.c3:
+    text: "Send a sincere message of congratulations (Free)"
+
+  modern.story.v210_echo_migration_dual_roots.title:
+    text: "Between Two Homelands"
+  modern.story.v210_echo_migration_dual_roots.body:
+    text: "Years after relocating to build a life in a new city, you realize your accent, habits, and family memories now belong equally to two places."
+  modern.story.v210_echo_migration_dual_roots.c1:
+    text: "Sponsor a local newcomer integration clinic ($4,000)"
+  modern.story.v210_echo_migration_dual_roots.c2:
+    text: "Translate old family letters for the next generation (Free)"
+  modern.story.v210_echo_migration_dual_roots.c3:
+    text: "Visit the train station where you first arrived (Free)"
+
+  modern.story.v210_echo_migration_diaspora_symposium.title:
+    text: "Voices of the Diaspora"
+  modern.story.v210_echo_migration_diaspora_symposium.body:
+    text: "A civic archive documenting international migrants invites long-term residents to reflect on what it cost to start over far from home."
+  modern.story.v210_echo_migration_diaspora_symposium.c1:
+    text: "Speak candidly on the closing panel (Free)"
+  modern.story.v210_echo_migration_diaspora_symposium.c2:
+    text: "Fund a community language microgrant ($3,000)"
+  modern.story.v210_echo_migration_diaspora_symposium.c3:
+    text: "Listen quietly from the back row (Free)"
+
+  modern.story.v210_echo_family_heirloom_ledger.title:
+    text: "The Family Photo Ledger"
+  modern.story.v210_echo_family_heirloom_ledger.body:
+    text: "Sorting through boxes from decades of family life, you uncover annotated receipts, school drawings, and dated photographs spanning half a lifetime."
+  modern.story.v210_echo_family_heirloom_ledger.c1:
+    text: "Restore and bind an archival family album ($1,500)"
+  modern.story.v210_echo_family_heirloom_ledger.c2:
+    text: "Host a long Sunday dinner to share the stories ($300)"
+  modern.story.v210_echo_family_heirloom_ledger.c3:
+    text: "Write quiet margin notes for future heirs (Free)"
+
+  modern.story.v210_echo_family_anniversary_vows.title:
+    text: "Twenty Years of Shared Weather"
+  modern.story.v210_echo_family_anniversary_vows.body:
+    text: "Looking back across two decades of household milestones, crises weathered, and quiet mornings, the family considers how to mark the passage of time."
+  modern.story.v210_echo_family_anniversary_vows.c1:
+    text: "Organize a multi-generation coastal gathering ($4,500)"
+  modern.story.v210_echo_family_anniversary_vows.c2:
+    text: "Plant a commemorative tree in the neighborhood (Free)"
+  modern.story.v210_echo_family_anniversary_vows.c3:
+    text: "Share a quiet evening toast at home (Free)"
+
+  modern.story.v210_echo_business_first_customer.title:
+    text: "Your Very First Client Returns"
+  modern.story.v210_echo_business_first_customer.body:
+    text: "Fifteen years after you took the leap to found a business, the original customer who signed your first invoice reaches out with a commemorative request."
+  modern.story.v210_echo_business_first_customer.c1:
+    text: "Grant them a lifetime legacy partnership discount ($2,000)"
+  modern.story.v210_echo_business_first_customer.c2:
+    text: "Co-publish a paid industry case study (+$3,500)"
+  modern.story.v210_echo_business_first_customer.c3:
+    text: "Frame a copy of the original invoice for the office (Free)"
+
+  modern.story.v210_echo_business_founder_retrospective.title:
+    text: "A Founder's Long View"
+  modern.story.v210_echo_business_founder_retrospective.body:
+    text: "An economic journal profiling resilient small-business founders asks for an honest retrospective on the bets that worked and the mistakes that stung."
+  modern.story.v210_echo_business_founder_retrospective.c1:
+    text: "Publish a candid founder monograph (+$5,000)"
+  modern.story.v210_echo_business_founder_retrospective.c2:
+    text: "Sponsor a local entrepreneurship clinic ($6,000)"
+  modern.story.v210_echo_business_founder_retrospective.c3:
+    text: "Decline the spotlight and guard your privacy (Free)"
+
+  modern.story.v210_echo_creative_cult_revival.title:
+    text: "A Cult Revival of Early Work"
+  modern.story.v210_echo_creative_cult_revival.body:
+    text: "A younger audience rediscovers one of your early creative releases fifteen years later, sparking essays, tribute playlists, and licensing inquiries."
+  modern.story.v210_echo_creative_cult_revival.c1:
+    text: "Remaster an anniversary edition ($2,500 -> +$7,500)"
+  modern.story.v210_echo_creative_cult_revival.c2:
+    text: "License it free for a student festival showcase (Free)"
+  modern.story.v210_echo_creative_cult_revival.c3:
+    text: "Leave the original release untouched as a time capsule (Free)"
+
+  modern.story.v210_echo_creative_archive_tribute.title:
+    text: "Cultural Archive Retrospective"
+  modern.story.v210_echo_creative_archive_tribute.body:
+    text: "A municipal cultural museum plans an exhibition on independent regional creators and asks to include original drafts from your early catalog."
+  modern.story.v210_echo_creative_archive_tribute.c1:
+    text: "Donate original working masters to the public archive (Free)"
+  modern.story.v210_echo_creative_archive_tribute.c2:
+    text: "Curate a ticketed retrospective screening ($1,500 -> +$6,500)"
+  modern.story.v210_echo_creative_archive_tribute.c3:
+    text: "Contribute a written foreword for the catalog (Free)"
+
+  modern.story.v210_echo_crisis_hardship_counsel.title:
+    text: "Echoes of a Darker Season"
+  modern.story.v210_echo_crisis_hardship_counsel.body:
+    text: "Years after surviving a severe financial or legal crisis, a community support network asks whether you would speak to people facing the same cliff."
+  modern.story.v210_echo_crisis_hardship_counsel.c1:
+    text: "Fund a second-chance legal and debt aid microfund ($3,000)"
+  modern.story.v210_echo_crisis_hardship_counsel.c2:
+    text: "Share your recovery story at an evening workshop (Free)"
+  modern.story.v210_echo_crisis_hardship_counsel.c3:
+    text: "Keep that chapter firmly in the past (Free)"
+
+  modern.story.v210_echo_crisis_debt_ledger_closed.title:
+    text: "Settling an Old Moral Debt"
+  modern.story.v210_echo_crisis_debt_ledger_closed.body:
+    text: "Two decades after your hardest year, you come across the name of someone who quietly kept a door open for you when no institution would."
+  modern.story.v210_echo_crisis_debt_ledger_closed.c1:
+    text: "Repay the kindness with an anonymous gift ($2,000)"
+  modern.story.v210_echo_crisis_debt_ledger_closed.c2:
+    text: "Volunteer at a neighborhood legal aid clinic (Free)"
+  modern.story.v210_echo_crisis_debt_ledger_closed.c3:
+    text: "Close the old file and breathe freely (Free)"
+
+  modern.story.v210_echo_civic_ordinance_legacy.title:
+    text: "A Policy Tested by Time"
+  modern.story.v210_echo_civic_ordinance_legacy.body:
+    text: "Fifteen years after your term in civic office, a municipal commission audits an ordinance you championed to decide whether to renew or repeal it."
+  modern.story.v210_echo_civic_ordinance_legacy.c1:
+    text: "Testify at the public hearing to defend the reform (Free)"
+  modern.story.v210_echo_civic_ordinance_legacy.c2:
+    text: "Endow an independent civic policy fellowship ($7,500)"
+  modern.story.v210_echo_civic_ordinance_legacy.c3:
+    text: "Submit a brief factual memorandum for the record (Free)"
+
+  modern.story.v210_echo_civic_town_hall_portrait.title:
+    text: "The Town Hall Archive"
+  modern.story.v210_echo_civic_town_hall_portrait.body:
+    text: "City archivists invite former public officials back to mark twenty years of civic service and record reflections on local governance."
+  modern.story.v210_echo_civic_town_hall_portrait.c1:
+    text: "Dedicate a commemorative plaque to civil servants ($1,500)"
+  modern.story.v210_echo_civic_town_hall_portrait.c2:
+    text: "Deliver a brief nonpartisan farewell address (Free)"
+  modern.story.v210_echo_civic_town_hall_portrait.c3:
+    text: "Decline the ceremony and stay out of public view (Free)"
+
+  # v2.10.0 Creative & Media Production Studio + Offline Life Reflection
+  modern.vital.driver.bw_creative_studio:
+    text: "Creative & media studio"
+  modern.creative.medium.film:
+    text: "Independent Film Production"
+  modern.creative.medium.music_album:
+    text: "Studio Music Album"
+  modern.creative.medium.book_doc:
+    text: "Long-Form Book / Documentary"
+  modern.creative.niche.tech_essays:
+    text: "Technology & Engineering Essays"
+  modern.creative.niche.documentary:
+    text: "Independent Documentary & Field Reports"
+  modern.creative.niche.music_audio:
+    text: "Music Production & Audio Breakdowns"
+  modern.creative.niche.lifestyle_vlog:
+    text: "Everyday Craft & Lifestyle"
+  modern.creative.niche.finance_macro:
+    text: "Macroeconomics & Personal Finance"
+  modern.creative.policy.paused:
+    text: "Paused (0 BW)"
+  modern.creative.policy.casual:
+    text: "Casual Monthly (6 BW)"
+  modern.creative.policy.consistent:
+    text: "Consistent Weekly (10 BW)"
+  modern.creative.policy.aggressive:
+    text: "Aggressive Daily (14 BW)"
+  modern.creative.award.none:
+    text: "Modest Niche Release"
+  modern.creative.award.cult_classic:
+    text: "Cult Audience Hit"
+  modern.creative.award.nominee:
+    text: "Festival / Industry Nominee"
+  modern.creative.award.winner:
+    text: "Major Award Winner"
+  modern.cmd.start_creative_project:
+    text: "Start creative project: {{.Medium}}"
+  modern.cmd.set_creator_channel_policy:
+    text: "Creator channel strategy: {{.Policy}}"
+  modern.cmd.sell_catalog_rights:
+    text: "Sell catalog IP rights"
+  modern.chron.creative_work_released:
+    text: "Released {{.Medium}} ({{.Award}}), earning {{.Amount}} in launch proceeds."
+  modern.chron.creative_rights_sold:
+    text: "Sold back-catalog rights to {{.Medium}} for {{.Amount}}."
+  modern.reflection.title:
+    text: "Offline Life Reflection & Birth-Cohort Context"
+  modern.reflection.longevity:
+    text: "Lifespan vs Birth-Country Life Expectancy"
+  modern.reflection.education:
+    text: "Education vs Upper-Secondary Benchmark"
+  modern.reflection.income_gini:
+    text: "Birth-Country Inequality Context (Gini)"
+  modern.reflection.mobility:
+    text: "Countries Visited / Global Horizon"
+  modern.reflection.echoes:
+    text: "Multi-Decade Memory Anchors Echoed"
+  modern.reflection.hall_rank:
+    text: "Local Hall of Fame Percentile"
+
+  # v2.10.0 UI command titles, action hub strings, chronicle echo epilogue & reflection labels
+  ui.cmd.start_creative_project:
+    text: "Start Creative Production"
+  ui.cmd.set_creator_channel_policy:
+    text: "Set Creator Channel Strategy"
+  ui.cmd.sell_catalog_rights:
+    text: "Sell Creative Catalog Rights"
+  ui.end.cohort_label:
+    text: "Cohort"
+  ui.end.echoes_label:
+    text: "Echoes"
+  modern.chron.echo_epilogue:
+    text: "Across the decades, {{.Count}} early turning points echoed back into later chapters."
+  modern.action.creative_proj_title:
+    text: "Studio Project: {{.Label}}"
+  modern.action.creative_proj_sub:
+    text: "{{.Months}}m · {{.BW}} BW/mo · Min {{.Budget}} (Pareto royalties)"
+  modern.action.creator_channel_title:
+    text: "Creator Channel: {{.Policy}}"
+  modern.action.creator_channel_sub:
+    text: "Standing media channel strategy (subs, sponsorships, algorithm decay)"
+  modern.action.creative_sell_title:
+    text: "Sell Creative Catalog IP ({{.Amount}})"
+  modern.action.creative_sell_sub:
+    text: "Lump-sum ~24x monthly royalties buyout via SFC clearing pool"
+  modern.reflection.unit_years:
+    text: "y"
+  modern.reflection.gini.low:
+    text: "Low inequality"
+  modern.reflection.gini.moderate:
+    text: "Moderate"
+  modern.reflection.gini.high:
+    text: "High inequality"
+  modern.reflection.summary_note:
+    text: "Born in {{.Country}} (LE {{.LE}}y, Gini {{.Gini}}). Recorded {{.Total}} memory anchors with {{.Echoed}} multi-decade echoes."
+  modern.reflection.offline_footnote:
+    text: "100% offline calculation using embedded UN WPP/World Bank data and local Hall of Fame. Zero telemetry."
+  modern.anchor.kind.childhood:
+    text: "Childhood"
+  modern.anchor.kind.mentor:
+    text: "Mentor"
+  modern.anchor.kind.university:
+    text: "University"
+  modern.anchor.kind.career:
+    text: "Career"
+  modern.anchor.kind.migration:
+    text: "Migration"
+  modern.anchor.kind.family:
+    text: "Family"
+  modern.anchor.kind.business:
+    text: "Business"
+  modern.anchor.kind.creative:
+    text: "Creative Work"
+  modern.anchor.kind.crisis:
+    text: "Hardship"
+  modern.anchor.kind.civic:
+    text: "Civic Office"
+  modern.anchor.kind.default:
+    text: "Milestone"

@@ -654,6 +654,101 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 			})
 		}
 
+	case "query.creative_studio":
+		st := e.QueryCreativeStudio(lang)
+		out.Meta["unlocked"] = st.Unlocked
+		out.Meta["active_bandwidth"] = st.ActiveBandwidth
+		out.Meta["total_royalties"] = e.WireMoney(st.TotalRoyaltiesUSD, resCcy)
+		out.Meta["total_awards"] = st.TotalAwards
+		out.Meta["buyout_value"] = e.WireMoney(st.BuyoutValueUSD, resCcy)
+		if st.Channel != nil {
+			out.Meta["channel"] = map[string]any{
+				"active":         st.Channel.Active,
+				"niche":          st.Channel.Niche,
+				"niche_label":    st.ChannelNicheLabel,
+				"policy":         st.Channel.Policy,
+				"policy_label":   st.ChannelPolicyText,
+				"subscribers":    st.Channel.Subscribers,
+				"momentum":       st.Channel.Momentum,
+				"total_releases": st.Channel.TotalReleases,
+				"burnout_streak": st.Channel.BurnoutStreak,
+				"ad_rev":         e.WireMoney(st.Channel.MonthlyAdRevUSD, resCcy),
+				"sponsor_rev":    e.WireMoney(st.Channel.MonthlySponsorUSD, resCcy),
+			}
+		}
+		if st.ActiveProject != nil {
+			out.Meta["active_project"] = map[string]any{
+				"id":            st.ActiveProject.ID,
+				"medium":        st.ActiveProject.Medium,
+				"medium_label":  st.ActiveMediumLabel,
+				"budget":        e.WireMoney(st.ActiveProject.BudgetUSD, resCcy),
+				"months_done":   st.ActiveProject.MonthsDone,
+				"months_total":  st.ActiveProject.MonthsTotal,
+				"quality_score": st.ActiveProject.QualityScore,
+			}
+		}
+		projOpts := make([]map[string]any, 0, len(st.ProjectOptions))
+		for _, opt := range st.ProjectOptions {
+			projOpts = append(projOpts, map[string]any{
+				"medium":         opt.Medium,
+				"label":          opt.Label,
+				"min_budget":     e.WireMoney(opt.MinBudgetUSD, resCcy),
+				"max_budget":     e.WireMoney(opt.MaxBudgetUSD, resCcy),
+				"min_budget_usd": int64(opt.MinBudgetUSD),
+				"months":         opt.Months,
+				"bandwidth_cost": opt.BandwidthCost,
+				"can_start":      opt.CanStart,
+			})
+		}
+		out.Meta["project_options"] = projOpts
+		out.Meta["channel_policies"] = st.ChannelPolicies
+		out.Meta["channel_niches"] = st.ChannelNiches
+		for _, w := range st.Catalog {
+			out.Items = append(out.Items, map[string]any{
+				"id":               w.ID,
+				"medium":           w.Medium,
+				"medium_label":     w.MediumLabel,
+				"release_age":      w.ReleaseAge,
+				"quality_score":    w.QualityScore,
+				"award_tier":       w.AwardTier,
+				"award_label":      w.AwardLabel,
+				"monthly_royalty":  e.WireMoney(w.MonthlyRoyaltyUSD, resCcy),
+				"lifetime_revenue": e.WireMoney(w.LifetimeRevenueUSD, resCcy),
+				"rights_sold":      w.RightsSold,
+			})
+		}
+
+	case "query.life_reflection":
+		rf := e.QueryLifeReflection(lang)
+		out.Meta["birth_country_iso3"] = rf.BirthCountryISO3
+		out.Meta["birth_country_name"] = rf.BirthCountryName
+		out.Meta["age_years"] = rf.AgeYears
+		out.Meta["birth_life_expectancy"] = rf.BirthLifeExpectancy
+		out.Meta["birth_upper_sec_rate"] = rf.BirthUpperSecRate
+		out.Meta["birth_income_gini"] = rf.BirthIncomeGini
+		out.Meta["countries_visited"] = rf.CountriesVisited
+		out.Meta["memory_anchors_total"] = rf.MemoryAnchorsTotal
+		out.Meta["memory_anchors_echoed"] = rf.MemoryAnchorsEchoed
+		out.Meta["creative_works_count"] = rf.CreativeWorksCount
+		out.Meta["creative_awards_count"] = rf.CreativeAwardsCount
+		out.Meta["local_hall_runs_count"] = rf.LocalHallRunsCount
+		out.Meta["local_hall_wealth_pct"] = rf.LocalHallWealthPct
+		out.Meta["local_hall_longevity_pct"] = rf.LocalHallLongevityPct
+		out.Meta["summary_note"] = rf.SummaryNote
+		out.Meta["offline_privacy_footnote"] = rf.OfflinePrivacyFootnote
+		out.Meta["album"] = rf.Album
+		for _, m := range rf.Metrics {
+			out.Items = append(out.Items, map[string]any{
+				"id":             m.ID,
+				"label":          m.Label,
+				"actor_value":    m.ActorValue,
+				"benchmark_text": m.BenchmarkText,
+				"delta_text":     m.DeltaText,
+				"source_note":    m.SourceNote,
+				"score_pct":      m.ScorePct,
+			})
+		}
+
 	default:
 		return wire.GenericViewDTO{}, fmt.Errorf("%w: %s", ErrUnknownCommand, viewName)
 	}

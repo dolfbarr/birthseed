@@ -247,6 +247,41 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions) {
         <td class="num">${esc(r.salary_text || '')}</td>
         <td>${r.eligible ? `<button class="cmd-btn cmd-primary" data-apply-job="${esc(r.def_id)}" type="button">Apply</button>` : `<span class="muted small-note">${esc(r.block_reason || 'Blocked')}</span>`}</td>
       </tr>`).join('');
+    const cs = views.creative_studio;
+    const csMeta = (cs && cs.meta) || {};
+    const csCatalog = (cs && cs.items) || [];
+    const ru = state.lang === 'ru';
+    let studioHTML = '';
+    if (cs && csMeta.unlocked) {
+      const ch = csMeta.channel || null;
+      const proj = csMeta.active_project || null;
+      const policies = csMeta.channel_policies || [];
+      const niches = csMeta.channel_niches || [];
+      const projOpts = csMeta.project_options || [];
+      const nicheSel = niches.map((n) => `<option value="${esc(n.niche)}"${ch && ch.niche === n.niche ? ' selected' : ''}>${esc(n.label)}</option>`).join('');
+      const policyBtns = policies.map((pol) => `<button class="cmd-btn${pol.current ? ' cmd-primary' : ''}" data-creator-policy="${esc(pol.policy)}" type="button">${esc(pol.label)}</button>`).join('');
+      const projBlock = proj
+        ? `<div class="kv-row"><span>${esc(ru ? 'В производстве' : 'In Production')}: <strong>${esc(proj.medium_label)}</strong></span><span class="num accent">${proj.months_done}/${proj.months_total}m · Q ${Math.round(proj.quality_score || 0)}</span></div>`
+        : `<div class="action-row">${projOpts.map((opt) => `<button class="cmd-btn${opt.can_start ? ' cmd-primary' : ''}" data-start-creative="${esc(opt.medium)}" data-creative-budget="${esc(String(opt.min_budget_usd || 0))}" ${opt.can_start ? '' : 'disabled'} type="button">${esc(opt.label)} (${esc(formatMoney(opt.min_budget))}, ${opt.months}m)</button>`).join('')}</div>`;
+      const catRows = csCatalog.slice(0, 8).map((w) => `<tr><td class="bold">${esc(w.medium_label)}</td><td>${esc(w.award_label)}</td><td class="num">${Math.round(w.quality_score || 0)}</td><td class="num pos">${w.rights_sold ? esc(ru ? 'Продано' : 'Sold') : esc(formatMoney(w.monthly_royalty))}</td><td class="num">${esc(formatMoney(w.lifetime_revenue))}</td></tr>`).join('');
+      const buyoutAmt = csMeta.buyout_value && Number(csMeta.buyout_value.minor || 0) > 0;
+      studioHTML = `
+      <div class="card divider-top" id="creative-studio-panel">
+        <div class="kv-row">
+          <div class="section-title">${esc(ru ? 'Творческая и медиа-студия' : 'Creative & Media Studio')}</div>
+          <span class="pill">${csMeta.active_bandwidth || 0} BW · ${esc(formatMoney(csMeta.total_royalties))}</span>
+        </div>
+        <div class="form-row">
+          <label class="field-label" for="creator-niche-select">${esc(ru ? 'Ниша канала' : 'Channel Niche')}</label>
+          <select id="creator-niche-select" class="select-input">${nicheSel}</select>
+          ${ch ? `<span class="muted small-note">${(ch.subscribers || 0).toLocaleString()} ${esc(ru ? 'подп.' : 'subs')} · ${esc(formatMoney(ch.ad_rev))}/m</span>` : ''}
+        </div>
+        <div class="action-row">${policyBtns}</div>
+        ${projBlock}
+        ${catRows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Проект' : 'Work')}</th><th>${esc(ru ? 'Оценка' : 'Reception')}</th><th class="num">Q</th><th class="num">${esc(ru ? 'Роялти/м' : 'Royalty/m')}</th><th class="num">${esc(ru ? 'Всего' : 'Lifetime')}</th></tr></thead><tbody>${catRows}</tbody></table></div>` : ''}
+        ${buyoutAmt ? `<div class="action-row"><button class="cmd-btn" data-sell-catalog="1" type="button">${esc(ru ? 'Продать права на каталог' : 'Sell Catalog IP Rights')} (${esc(formatMoney(csMeta.buyout_value))})</button></div>` : ''}
+      </div>`;
+    }
     el.innerHTML = `
       <div class="kpi-strip">
         <div class="kpi-box"><div class="kpi-lbl">Current Role</div><div class="kpi-val">${esc(meta.career_name || 'None')}</div></div>
@@ -258,10 +293,21 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions) {
         <button class="cmd-btn" data-career-act="toggle_job_search" type="button">Toggle Active Job Search</button>
         ${meta.employed ? '<button class="cmd-btn" data-career-act="negotiate_cola_raise" type="button">Negotiate Raise</button><button class="cmd-btn" data-career-act="resign_job" type="button">Resign</button>' : ''}
       </div>
-      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Role</th><th>Sector</th><th class="num">Est. Salary</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Role</th><th>Sector</th><th class="num">Est. Salary</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${studioHTML}`;
     if (onApply) {
       el.querySelectorAll('[data-apply-job]').forEach((btn) => btn.addEventListener('click', () => onApply('apply_job', { career_def_id: btn.dataset.applyJob })));
       el.querySelectorAll('[data-career-act]').forEach((btn) => btn.addEventListener('click', () => onApply(btn.dataset.careerAct, {})));
+      el.querySelectorAll('[data-creator-policy]').forEach((btn) => btn.addEventListener('click', () => {
+        const nicheEl = $('creator-niche-select');
+        onApply('set_creator_channel_policy', { policy: btn.dataset.creatorPolicy, niche: (nicheEl && nicheEl.value) || '' });
+      }));
+      el.querySelectorAll('[data-start-creative]').forEach((btn) => btn.addEventListener('click', () => {
+        onApply('start_creative_project', { medium: btn.dataset.startCreative, budget_usd: Number(btn.dataset.creativeBudget || 0) });
+      }));
+      el.querySelectorAll('[data-sell-catalog]').forEach((btn) => btn.addEventListener('click', () => {
+        onApply('sell_catalog_rights', {});
+      }));
     }
     return;
   }
@@ -534,7 +580,12 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
   }
 }
 
-export function renderDeathModal(summary, onHeir, onNewLife) {
+export function renderDeathModal(summary, reflection, onHeir, onNewLife) {
+  if (typeof reflection === 'function') {
+    onNewLife = onHeir;
+    onHeir = reflection;
+    reflection = null;
+  }
   const body = $('death-summary-body');
   if (!body) return;
   const meta = (summary && summary.meta) || {};
@@ -544,6 +595,23 @@ export function renderDeathModal(summary, onHeir, onNewLife) {
   const heirBtns = heirs.filter((h) => h.eligible).map((h) =>
     `<button class="cmd-btn cmd-primary" data-heir-id="${esc(h.entity_id)}" type="button">Continue as ${esc(h.name)} (${esc(h.relation)}, ${h.age_years}y)</button>`
   ).join('');
+  const refMeta = (reflection && reflection.meta) || {};
+  const refItems = (reflection && reflection.items) || [];
+  const refAlbum = Array.isArray(refMeta.album) ? refMeta.album : [];
+  let reflectionHTML = '';
+  if (refItems.length > 0) {
+    const ru = state.lang === 'ru';
+    const refRows = refItems.map((m) => `<tr><td class="bold">${esc(m.label)}</td><td class="num">${esc(m.actor_value)}</td><td class="num">${esc(m.benchmark_text)}</td><td class="num accent">${esc(m.delta_text)}</td><td class="muted">${esc(m.source_note)}</td></tr>`).join('');
+    const albumChips = refAlbum.slice(0, 8).map((a) => `<span class="pill${a.echoed ? ' pos' : ''}">${esc(a.title)} (${a.age_years}y${a.detail ? ' · ' + esc(a.detail) : ''})</span>`).join(' ');
+    reflectionHTML = `
+      <div class="card divider-top" id="death-reflection-panel">
+        <div class="section-title">${esc(ru ? 'Офлайн-рефлексия и контекст когорты' : 'Offline Birth-Cohort Reflection & Milestone Album')}</div>
+        <div class="muted small-note">${esc(refMeta.summary_note || '')}</div>
+        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th class="num">${esc(ru ? 'Итог' : 'Life')}</th><th class="num">${esc(ru ? 'Ориентир' : 'Cohort')}</th><th class="num">Δ</th><th>${esc(ru ? 'Источник' : 'Source')}</th></tr></thead><tbody>${refRows}</tbody></table></div>
+        ${albumChips ? `<div class="action-row">${albumChips}</div>` : ''}
+        <div class="muted small-note">${esc(refMeta.offline_privacy_footnote || '')}</div>
+      </div>`;
+  }
   body.innerHTML = `
     <div class="life-card-preview">${cardSVG}</div>
     <div class="action-row">
@@ -554,6 +622,7 @@ export function renderDeathModal(summary, onHeir, onNewLife) {
     <div class="neg">${esc(meta.death_cause || 'Deceased')}</div>
     <div class="kv-row"><span>Final Net Worth</span><span class="num bold">${esc(formatMoney(meta.final_nw))}</span></div>
     <div class="kv-row"><span>Peak Net Worth</span><span class="num pos bold">${esc(formatMoney(meta.peak_nw))}</span></div>
+    ${reflectionHTML}
     <div class="form-stack divider-top">
       ${heirBtns || '<div class="muted small-note">No eligible heirs for succession.</div>'}
       <button id="btn-death-newlife" class="cmd-btn" type="button">Start New Life</button>

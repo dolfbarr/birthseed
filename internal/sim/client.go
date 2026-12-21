@@ -109,6 +109,8 @@ type SimClient interface {
 	QueryEligibleCofounders(lang string, bizID kernel.EntityID) []EligibleCofounderRow
 	QueryAcquirableFirms(lang string, buyerBizID kernel.EntityID) []AcquirableFirmRow
 	QueryLifeSummary(lang string) LifeSummaryView
+	QueryLifeReflection(lang string) LifeReflectionView
+	QueryCreativeStudio(lang string) CreativeStudioView
 	QueryBirthRegions() []BirthRegionInfo
 	QueryLaunchSandboxCities(lang, query string, limit int) []GlobalCityRow
 	SearchGlobalCities(lang, query string, limit int) []GlobalCityRow

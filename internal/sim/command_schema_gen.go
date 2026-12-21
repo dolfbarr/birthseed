@@ -548,6 +548,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"sell_bond": {
 		{Name: "bond_id", Type: "entity_id", Required: true},
 	},
+	"sell_catalog_rights": {
+		{Name: "work_id", Type: "string"},
+	},
 	"sell_item": {
 		{Name: "item_id", Type: "entity_id", Required: true},
 	},
@@ -585,6 +588,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"set_contraception": {
 		{Name: "stance", Type: "string", Required: true},
+	},
+	"set_creator_channel_policy": {
+		{Name: "policy", Type: "string", Required: true},
+		{Name: "niche", Type: "string"},
 	},
 	"set_focus": {
 		{Name: "focus", Type: "string", Required: true},
@@ -652,6 +659,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "hire_manager", Type: "bool"},
 		{Name: "archetype", Type: "string"},
 		{Name: "license_tag", Type: "string"},
+	},
+	"start_creative_project": {
+		{Name: "medium", Type: "string", Required: true},
+		{Name: "budget_usd", Type: "money_minor"},
 	},
 	"start_hobby": {
 		{Name: "discipline", Type: "string", Required: true},

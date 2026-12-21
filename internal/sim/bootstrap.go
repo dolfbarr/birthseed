@@ -635,6 +635,7 @@ func (e *Engine) wireModernRuntime(capPoolID kernel.EntityID, sectorIDs []string
 	e.registerGeopoliticsV140Commands()
 	e.registerMigrationV140Commands()
 	e.registerSecretsCommands()
+	e.registerCreativeV2100Commands()
 	e.registerModernActionProviders()
 	e.reconcileV140OnLoad()
 }
