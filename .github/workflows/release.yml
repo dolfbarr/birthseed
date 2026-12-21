@@ -201,7 +201,7 @@ jobs:
             goos: linux
             goarch: amd64
             ext: ""
-            eb_cmd: "pnpm --dir desktop/electron exec electron-builder --linux AppImage deb --x64 --publish never"
+            eb_cmd: "pnpm --dir desktop/electron exec electron-builder --linux AppImage deb rpm --x64 --publish never"
           - label: macos
             os: macos-latest
             goos: darwin
@@ -228,6 +228,10 @@ jobs:
       - name: Enable pnpm
         shell: bash
         run: corepack enable && corepack prepare pnpm@10 --activate
+      - name: Install rpmbuild for Linux RPM packaging
+        if: ${{ matrix.label == 'linux' }}
+        shell: bash
+        run: sudo apt-get update && sudo apt-get install -y rpm
       - name: Build bundled pure-Go sidecar binary
         shell: bash
         run: |
@@ -256,7 +260,7 @@ jobs:
           pnpm --dir desktop/electron run test:unit
           ${{ matrix.eb_cmd }}
           mkdir -p desktop-out
-          find desktop/electron/release -maxdepth 1 -type f \( -name 'birthseed_v*.AppImage' -o -name 'birthseed_v*.deb' -o -name 'birthseed_v*.dmg' -o -name 'birthseed_v*.exe' -o -name 'birthseed_v*.zip' \) -exec cp {} desktop-out/ \;
+          find desktop/electron/release -maxdepth 1 -type f \( -name 'birthseed_v*.AppImage' -o -name 'birthseed_v*.deb' -o -name 'birthseed_v*.rpm' -o -name 'birthseed_v*.dmg' -o -name 'birthseed_v*.exe' -o -name 'birthseed_v*.zip' \) -exec cp {} desktop-out/ \;
           ls -la desktop-out
       - name: Upload desktop installers (${{ matrix.label }})
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

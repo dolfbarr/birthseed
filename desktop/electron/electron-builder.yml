@@ -37,6 +37,10 @@ linux:
       arch:
         - x64
         - arm64
+    - target: rpm
+      arch:
+        - x64
+        - arm64
   artifactName: "birthseed_v${version}_linux_${arch}.${ext}"
 mac:
   category: public.app-category.simulation-games
