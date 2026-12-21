@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"os"
 	"strings"
-
-	_ "modernc.org/sqlite" // Pure-Go SQLite driver
 )
 
 var (

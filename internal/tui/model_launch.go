@@ -3,6 +3,7 @@ package tui
 import (
 	"crypto/rand"
 	"encoding/binary"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
@@ -77,6 +78,8 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 	case "p":
 		m.OpenPackManagerModal()
 		return m, nil
+	case "x":
+		return m, m.launchWeeklyChallenge()
 	case "1":
 		m.LaunchMode = sim.LaunchModeRandomBirth
 		m.ClearToast()
@@ -149,6 +152,28 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 		return m, m.launchCharacterFromFork()
 	}
 	return m, nil
+}
+
+func (m *Model) launchWeeklyChallenge() tea.Cmd {
+	packHash := ""
+	if c := m.client(); c != nil {
+		packHash = c.StateSummary().PackSimHash
+	}
+	spec := sim.WeeklyChallengeForTime(time.Now().UTC(), packHash)
+	opts := sim.LaunchOptionsForChallenge(spec)
+	m.Seed = spec.Seed
+	m.LaunchMode = opts.Mode
+	m.LaunchBirthRegion = opts.BirthRegion
+	m.LaunchIronman = opts.Ironman
+	if opts.ScenarioID != "" && m.client() != nil {
+		for idx, sc := range m.client().QueryScenarios(m.Lang) {
+			if sc.ID == opts.ScenarioID {
+				m.LaunchScenarioCursor = idx
+				break
+			}
+		}
+	}
+	return m.launchCharacterFromFork()
 }
 
 // handleLaunchSandboxKey traps raw Unicode/Cyrillic runes on the Launch Screen when Sandbox Mode

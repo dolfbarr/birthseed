@@ -199,6 +199,16 @@ func (s *Server) loadTimelineLocked(ctx context.Context, timelineID string) erro
 	return nil
 }
 
+// CurrentTick returns the active simulation engine's current tick under lock.
+func (s *Server) CurrentTick() kernel.Tick {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.engine == nil || s.engine.State == nil {
+		return 0
+	}
+	return s.engine.State.Clock.Tick
+}
+
 // HandleRawJSON decodes a single JSON-RPC 2.0 request payload and returns its serialized JSON-RPC 2.0 response.
 func (s *Server) HandleRawJSON(ctx context.Context, raw []byte) []byte {
 	var req wire.RPCRequest
@@ -265,6 +275,23 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 		return s.engine.LocaleCatalogWithMorphology(lang), nil, nil
 	case "commands.catalog":
 		return s.engine.WireCommandCatalogLocalized(s.langFromParamsLocked(params)), nil, nil
+	case "challenge.weekly":
+		spec := sim.WeeklyChallengeForTime(time.Now().UTC(), s.engine.Bundle.SimPackHash())
+		return sim.SummarizeChallenge(spec), nil, nil
+	case "challenge.decode":
+		var req struct {
+			Code string `json:"code"`
+		}
+		if err := json.Unmarshal(params, &req); err != nil || strings.TrimSpace(req.Code) == "" {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: "code is required"}, nil
+		}
+		spec, err := sim.DecodeChallengeCode(req.Code)
+		if err != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidInput, Message: err.Error()}, nil
+		}
+		return sim.SummarizeChallenge(spec), nil, nil
+	case "challenge.start":
+		return s.handleChallengeStartLocked(ctx, params)
 	case "timeline.list":
 		return s.handleTimelineListLocked(ctx)
 	case "timeline.create":
@@ -542,6 +569,49 @@ func (s *Server) handleTimelineCreateLocked(ctx context.Context, params json.Raw
 		tlName = tlID
 	}
 
+	s.engine = eng
+	s.activeTimelineID = tlID
+	s.headSeq = 0
+	if err := s.persistInitialTimelineLocked(ctx, tlID, tlName, launchOpts); err != nil {
+		return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: err.Error()}, nil
+	}
+	return s.handleSimResyncLocked(ctx, nil)
+}
+
+func (s *Server) handleChallengeStartLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	var req struct {
+		Code string `json:"code"`
+		Name string `json:"name,omitempty"`
+	}
+	if len(params) > 0 {
+		if err := json.Unmarshal(params, &req); err != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+		}
+	}
+	var spec sim.ChallengeSpec
+	if strings.TrimSpace(req.Code) != "" {
+		decoded, err := sim.DecodeChallengeCode(req.Code)
+		if err != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidInput, Message: err.Error()}, nil
+		}
+		spec = decoded
+	} else {
+		spec = sim.WeeklyChallengeForTime(time.Now().UTC(), s.engine.Bundle.SimPackHash())
+	}
+	launchOpts := sim.LaunchOptionsForChallenge(spec)
+	eng, err := sim.NewPlayableEngineFromBundle(s.engine.Bundle, spec.Seed, s.cfg.Cadence, launchOpts)
+	if err != nil {
+		return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: err.Error()}, nil
+	}
+	eng.SetDisplayCurrency(s.prefs.DisplayCurrency)
+	eng.SetMeasurementUnits(s.prefs.Units)
+
+	sum := sim.SummarizeChallenge(spec)
+	tlID := fmt.Sprintf("ch-%d", time.Now().UTC().UnixNano())
+	tlName := strings.TrimSpace(req.Name)
+	if tlName == "" {
+		tlName = sum.Title
+	}
 	s.engine = eng
 	s.activeTimelineID = tlID
 	s.headSeq = 0

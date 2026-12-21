@@ -1039,6 +1039,8 @@ strings:
     text: "[B] Ветки сохранений"
   ui.launch.packs_btn:
     text: "[P: Паки]"
+  ui.launch.weekly_btn:
+    text: "[X: Вызов недели]"
   ui.packmgr.title:
     text: "Менеджер модов и языковых пакетов"
   ui.packmgr.empty:

@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-21
+
+### Added
+- **Shared-Seed Weekly Challenges & Deterministic Replay Verifier (`F9`)**:
+  - Added canonical ISO-week deterministic challenge generator (`WeeklyChallengeSpec` / `WeeklyChallengeForTime`) alternating between curated medal scenarios and Ironman whole-world births, encoded as Base32 + CRC16-CCITT `BS25-*` challenge codes (`EncodeChallengeCode` / `DecodeChallengeCode`).
+  - Added deterministic `ReplayBundle` export & headless cryptographic verifier (`ExportReplayFromTimeline`, `BuildReplayBundle`, `VerifyReplay`) enforcing exact `SimPackHash`, `Ledger.VerifyConservation()`, bit-exact `StateSHA256`, and final `NetWorthUSD`.
+  - Added CLI subcommands `birthseed challenge [--week YYYY-Www | --code BS25-... | --json]`, `birthseed export-replay --data-dir <dir> --out <replay.json>`, `birthseed verify-replay [--json] <replay.json>`, and `--challenge-code <BS25-...>` launch flag.
+  - Added JSON-RPC 2.0 handlers `challenge.weekly`, `challenge.decode`, and `challenge.start`, `[X]` Launch Screen Weekly Challenge hotkey in the TUI, and Weekly Challenge launcher + `BS25-*` code entry inside the WebUI Timelines dialog.
+- **Stateless `js/wasm` 10-Year Browser Demo & Portal Launch (`F10`)**:
+  - Isolated `modernc.org/sqlite` blank driver import behind `//go:build !js` (`internal/storage/sqlite_driver_native.go`) so the pure-Go simulation + JSON-RPC engine compiles cleanly to `GOOS=js GOARCH=wasm`.
+  - Added `cmd/birthseed-wasm` exposing `window.birthseedWasmRPC` with a strict stateless 10-year (`120`-tick) ceiling and structured `demo_cap_reached` (`-32090`) download CTA response.
+  - Upgraded WebUI transport (`internal/webui/assets/js/rpc.js`) to detect and route seamlessly through `window.birthseedWasmRPC` (`WASM: DEMO (10Y)` pill) with zero network fetch.
+  - Added zero-install browser demo entry (`site/demo/index.html`, `site/demo/demo_boot.js`), `packaging/itch/build_itch_html5.sh` HTML5 bundler, automated `birthseed.wasm` build inside `.github/workflows/pages.yml`, CI `js/wasm` build check in `.github/workflows/verify.yml`, and `[ ▶ Play 10-Year Browser Demo ]` CTA on the bilingual promo portal.
+
 ## [2.4.0] - 2026-12-21
 
 ### Added

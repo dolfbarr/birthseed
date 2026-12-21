@@ -84,3 +84,38 @@ test('uuidKey produces distinct non-empty keys', () => {
   assert.ok(a.length >= 8);
   assert.notEqual(a, b);
 });
+
+test('rpc() routes directly through globalThis.birthseedWasmRPC when WASM bridge is active', async () => {
+  const { rpc, isWasmMode } = await import('../../internal/webui/assets/js/rpc.js');
+  assert.equal(isWasmMode(), false);
+  const calls = [];
+  globalThis.birthseedWasmRPC = (raw) => {
+    const req = JSON.parse(raw);
+    calls.push(req);
+    if (req.method === 'sim.advance') {
+      return JSON.stringify({
+        jsonrpc: '2.0',
+        id: req.id,
+        error: {
+          code: -32090,
+          message: 'demo cap',
+          data: { code: 'demo_cap_reached', max_ticks: 120 },
+        },
+      });
+    }
+    return JSON.stringify({ jsonrpc: '2.0', id: req.id, result: { sim_version: '2.5.0', mode: 'wasm' } });
+  };
+  try {
+    assert.equal(isWasmMode(), true);
+    const res = await rpc('session.hello', {});
+    assert.equal(res.sim_version, '2.5.0');
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].method, 'session.hello');
+    await assert.rejects(
+      () => rpc('sim.advance', { ticks: 1 }),
+      (err) => err.code === -32090 && err.data && err.data.code === 'demo_cap_reached',
+    );
+  } finally {
+    delete globalThis.birthseedWasmRPC;
+  }
+});

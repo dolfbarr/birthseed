@@ -58,6 +58,8 @@ jobs:
         run: python3 scripts/check_tracked_file_sizes.py
       - name: Check formatting & vet
         run: make fmt-check vet
+      - name: Verify stateless js/wasm browser demo compiles
+        run: GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o /tmp/birthseed-ci.wasm ./cmd/birthseed-wasm && rm -f /tmp/birthseed-ci.wasm
       - name: Run golangci-lint (includes depguard DAG rules)
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:

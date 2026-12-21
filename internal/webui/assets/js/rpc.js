@@ -1,4 +1,4 @@
-/* WebSocket / HTTP JSON-RPC 2.0 transport with backoff reconnect and pending-promise cleanup */
+/* WebSocket / HTTP / in-browser js/wasm JSON-RPC 2.0 transport with backoff reconnect and pending-promise cleanup */
 
 import { state, $ } from './state.js';
 import { nextReconnectDelay } from './format.js';
@@ -7,6 +7,17 @@ let pushHandler = null;
 
 export function setPushHandler(fn) {
   pushHandler = fn;
+}
+
+export function isWasmMode() {
+  return typeof globalThis !== 'undefined' && typeof globalThis.birthseedWasmRPC === 'function';
+}
+
+function makeRPCError(errObj) {
+  const err = new Error(`${errObj.message} (${errObj.code})`);
+  err.code = errObj.code;
+  err.data = errObj.data;
+  return err;
 }
 
 export function rejectPendingRPCs(reason, pendingMap = state.pending) {
@@ -18,6 +29,15 @@ export function rejectPendingRPCs(reason, pendingMap = state.pending) {
 }
 
 export async function rpc(method, params = {}) {
+  if (isWasmMode()) {
+    const id = state.nextRpcId++;
+    const raw = globalThis.birthseedWasmRPC(JSON.stringify({ jsonrpc: '2.0', id, method, params }));
+    const body = JSON.parse(raw);
+    if (body.error) {
+      throw makeRPCError(body.error);
+    }
+    return body.result;
+  }
   if (state.ws && state.wsReady && state.ws.readyState === WebSocket.OPEN) {
     return new Promise((resolve, reject) => {
       const id = state.nextRpcId++;
@@ -37,12 +57,21 @@ export async function rpc(method, params = {}) {
   });
   const body = await res.json();
   if (body.error) {
-    throw new Error(`${body.error.message} (${body.error.code})`);
+    throw makeRPCError(body.error);
   }
   return body.result;
 }
 
 export function connectWS() {
+  if (isWasmMode()) {
+    state.wsReady = false;
+    const el = $('ws-status');
+    if (el) {
+      el.textContent = 'WASM: DEMO (10Y)';
+      el.className = 'pill pos';
+    }
+    return;
+  }
   clearTimeout(state.wsReconnectTimer);
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const ws = new WebSocket(`${proto}//${location.host}/ws`, ['birthseed-v1']);

@@ -528,7 +528,8 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		btnSep = " "
 	}
 	btnLine := m.Theme.Positive.Render(startBtn) + btnSep + m.Theme.Badge.Render(rerollBtn) + btnSep +
-		m.Theme.Badge.Render(iconsBtn) + btnSep + m.Theme.Badge.Render(langBtn) + btnSep + m.Theme.Muted.Render(settingsBtn)
+		m.Theme.Badge.Render(iconsBtn) + btnSep + m.Theme.Badge.Render(langBtn) + btnSep + m.Theme.Muted.Render(settingsBtn) +
+		btnSep + m.Theme.Badge.Render(m.tr("ui.launch.weekly_btn"))
 	if m.HasSavedTimelines() {
 		contBtn := m.tr("ui.launch.continue_btn")
 		brBtn := m.tr("ui.launch.branches_btn")

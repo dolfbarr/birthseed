@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var DEFAULT_TAG = 'v2.4.0';
+  var DEFAULT_TAG = 'v2.5.0';
   var REPO_API = 'https://api.github.com/repos/dolfbarr/birthseed/releases/latest';
   var RELEASES_PAGE = 'https://github.com/dolfbarr/birthseed/releases';
   var SHA_CMD = 'sha256sum -c SHA256SUMS.txt --ignore-missing';
@@ -90,9 +90,10 @@
       'hero.lead': 'Simulate an entire human lifespan from Age 0 through multi-generation dynasty succession in either a 120x36 Terminal TUI or the embedded 1440x900 Desktop Companion GUI (--web). Powered by a double-entry Stock-Flow-Consistent (SFC) monthly economy, Mod Pack SDK, JSON-RPC/WebSocket server, and branching SQLite timelines.',
       'chip.ui': '[TUI + Desktop GUI --web]',
       'chip.countries': '[186 Countries · 1,116 Cities]',
-      'chip.careers': '[175+ Careers · 4 Scenarios]',
+      'chip.careers': '[175+ Careers · 10 Scenarios]',
       'chip.sdk': '[Mod SDK + JSON-RPC/WS]',
       'cta.downloadLatest': '[ ↓ Download Latest ]',
+      'cta.playDemo': '[ ▶ Play 10-Year Browser Demo ]',
       'cta.inspectTui': '[Inspect GUI & TUI Showcase]',
       'tbl.os': 'OS',
       'tbl.arch': 'Arch',
@@ -216,9 +217,10 @@
       'hero.lead': 'Пройдите полный жизненный цикл с 0 лет до смены поколений династии в терминальном TUI (120x36) или встроенном Desktop Companion GUI (1440x900, --web). Двойная запись в SFC-экономике, Mod Pack SDK, сервер JSON-RPC/WebSocket и ветвящиеся таймлайны в SQLite.',
       'chip.ui': '[TUI + Desktop GUI --web]',
       'chip.countries': '[186 стран · 1 116 городов]',
-      'chip.careers': '[175+ профессий · 4 сценария]',
+      'chip.careers': '[175+ профессий · 10 сценариев]',
       'chip.sdk': '[Mod SDK + JSON-RPC/WS]',
       'cta.downloadLatest': '[ ↓ Скачать релиз ]',
+      'cta.playDemo': '[ ▶ Играть в демо в браузере (10 лет) ]',
       'cta.inspectTui': '[Смотреть GUI и TUI]',
       'tbl.os': 'ОС',
       'tbl.arch': 'Арх.',
