@@ -133,8 +133,8 @@
   --warning: #fde047;
   --critical-bg: #fca5a5;
   --critical-fg: #000000;
-  --selected-bg: #ffffff;
-  --selected-fg: #000000;
+  --selected-bg: #172554;
+  --selected-fg: #ffffff;
   --focus-ring: #fde047;
   --chart-1: #7dd3fc;
   --chart-2: #86efac;
@@ -161,8 +161,8 @@
   --warning: #7a4100;
   --critical-bg: #990000;
   --critical-fg: #ffffff;
-  --selected-bg: #000000;
-  --selected-fg: #ffffff;
+  --selected-bg: #dbeafe;
+  --selected-fg: #000000;
   --focus-ring: #004488;
   --chart-1: #004488;
   --chart-2: #005a32;

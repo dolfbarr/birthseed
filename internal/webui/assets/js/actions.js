@@ -362,7 +362,7 @@ export async function hydrateMoneySub(sub = state.moneySub) {
   else if (sub === 'ledger') state.domainViews.ledger = await safeRPC('query.sfc_ledger', p);
   else if (sub === 'planners') {
     const pSub = state.plannerSub || 'visa';
-    const map = { visa: 'query.planner_visa_matrix', city: 'query.planner_city_compare', fire: 'query.planner_tax_fire' };
+    const map = { visa: 'query.planner_visa', city: 'query.planner_city_compare', fire: 'query.planner_tax_fire' };
     state.domainViews[`planner_${pSub}`] = await safeRPC(map[pSub] || map.visa, p);
   }
   state.dirty.money = false;

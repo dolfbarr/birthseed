@@ -111,6 +111,8 @@ test('rpc() routes directly through globalThis.birthseedWasmRPC when WASM bridge
     assert.equal(res.sim_version, '2.5.0');
     assert.equal(calls.length, 1);
     assert.equal(calls[0].method, 'session.hello');
+    assert.equal(typeof calls[0].id, 'number');
+    assert.ok(Number.isInteger(calls[0].id) && calls[0].id >= 1);
     await assert.rejects(
       () => rpc('sim.advance', { ticks: 1 }),
       (err) => err.code === -32090 && err.data && err.data.code === 'demo_cap_reached',
