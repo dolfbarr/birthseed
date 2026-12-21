@@ -40,6 +40,23 @@ func (e *Engine) reconcileV140OnLoad() {
 		return
 	}
 	ws := e.State
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		ent := ws.Entities.Get(pid)
+		if ent == nil {
+			continue
+		}
+		if legacy, ok := ent.BaseStats["core:stat:compliance_risk"]; ok {
+			if legacy > 0 {
+				if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](ent, e.Components, modern.CompPerson); okP {
+					if legacy > pc.ComplianceRisk {
+						pc.ComplianceRisk = kernel.Clamp(legacy, 0, 100)
+						_ = kernel.SetComponent(ent, e.Components, modern.CompPerson, pc)
+					}
+				}
+			}
+			delete(ent.BaseStats, "core:stat:compliance_risk")
+		}
+	}
 	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
 		ent := ws.Entities.Get(cid)
 		if ent == nil || !ent.Alive {

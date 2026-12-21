@@ -225,7 +225,7 @@ func (s *System) tickFamilyReunificationSponsorships(
 			}
 		}
 		hasCrim := len(sponsorPC.CriminalRecord) > 0
-		compRisk := sponsorEnt.BaseStats["core:stat:compliance_risk"]
+		compRisk := sponsorPC.ComplianceRisk
 		odds := modern.ComputeFamilyReunificationOdds(hasCrim, compRisk, maxSanc, 1.5)
 		rng := kernel.SplitRNG(ws.Seed, "reunification_adj", rec.RelativeID, ws.Clock.Tick)
 		if rng.Float64() >= odds {

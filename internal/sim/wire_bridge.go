@@ -332,15 +332,28 @@ func (e *Engine) WirePortfolio(lang string) wire.PortfolioDTO {
 		})
 	}
 	var totalCashRes, totalDebtRes kernel.Amount
+	var trajectory []wire.TrajectoryPt
 	if ws.ActiveActorID != 0 {
 		for _, r := range e.Bundle.ResourceList() {
 			bal := ws.Ledger.Balance(ws.ActiveActorID, r.ID)
 			if bal > 0 {
 				conv, _ := ws.Ledger.ConvertToReserve(r.ID, bal)
 				totalCashRes += conv
-			} else if bal < 0 {
-				conv, _ := ws.Ledger.ConvertToReserve(r.ID, -bal)
-				totalDebtRes += conv
+			}
+		}
+		totalDebtRes = modern.EstimateTotalDebtReserve(ws, e.Components, ws.ActiveActorID)
+		if actorEnt := ws.Entities.Get(ws.ActiveActorID); actorEnt != nil {
+			if pc, okP, _ := kernel.BorrowComponent[modern.PersonComponent](actorEnt, e.Components, modern.CompPerson); okP && len(pc.JournalHistory) > 0 {
+				trajectory = make([]wire.TrajectoryPt, 0, len(pc.JournalHistory))
+				for _, pt := range pc.JournalHistory {
+					nwPt := pt.EffectiveNetWorthUSD()
+					trajectory = append(trajectory, wire.TrajectoryPt{
+						Tick:    pt.Tick,
+						Label:   ws.Clock.FormatLang(pt.Tick, lang),
+						Value:   float64(nwPt) / 100.0,
+						Display: e.FormatDisplayMoney(nwPt, resCur),
+					})
+				}
 			}
 		}
 	}
@@ -351,6 +364,7 @@ func (e *Engine) WirePortfolio(lang string) wire.PortfolioDTO {
 		TotalDebtReserve: e.WireMoney(totalDebtRes, resCur),
 		NetWorthReserve:  e.WireMoney(nw, resCur),
 		Holdings:         holdings,
+		WealthTrajectory: trajectory,
 	}
 }
 

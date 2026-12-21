@@ -42,7 +42,7 @@ func TestV140FamilyOffice220HELOCRemittanceAndTaxRollover(t *testing.T) {
 
 	owner := ws.Entities.Add(kernel.Entity{
 		Kind: kernel.KindPerson, Alive: true,
-		BaseStats: map[kernel.StatID]float64{"core:stat:credit_score": 760, "core:stat:compliance_risk": 5},
+		BaseStats: map[kernel.StatID]float64{"core:stat:credit_score": 760},
 	})
 	ws.ActiveActorID = owner.ID
 	parent := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
@@ -92,7 +92,7 @@ func TestV140FamilyOffice220HELOCRemittanceAndTaxRollover(t *testing.T) {
 	modern.BookCapitalGainOrLoss(&tl, 2026, 6, kernel.ReserveCurrency, 1, 100_000, 600_000)
 	_ = kernel.SetComponent(owner, comps, modern.CompPerson, modern.PersonComponent{
 		ResidenceCountryID: country.ID, ResidenceCityID: city.ID, FamilyOfficeID: foEnt.ID,
-		TaxLedger: tl,
+		ComplianceRisk: 5, TaxLedger: tl,
 		Remittances: []modern.RemittanceOrder{{
 			ID: "r1", RecipientID: parent.ID, ContractID: remContract.ID,
 			SendCurrency: kernel.ReserveCurrency, ReceiveCurrency: kernel.ReserveCurrency,

@@ -66,9 +66,13 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 			}
 		}
 		v.JournalHistory = slices.Clone(pc.JournalHistory)
+		v.PeakNetWorthUSD = v.FinalNetWorthUSD
 		for _, pt := range pc.JournalHistory {
 			if pt.CashUSD > v.PeakCashUSD {
 				v.PeakCashUSD = pt.CashUSD
+			}
+			if nw := pt.EffectiveNetWorthUSD(); nw > v.PeakNetWorthUSD {
+				v.PeakNetWorthUSD = nw
 			}
 		}
 	}

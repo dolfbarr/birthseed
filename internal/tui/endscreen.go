@@ -256,10 +256,14 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			causeLbl := pickLang(ru, "Cause of death: ", "Причина смерти: ")
 			lines = append(lines, WrapStyledLines(m.Icons.Death+causeLbl+sum.DeathCauseText, colW, m.Theme.Negative)...)
 		}
+		peakNW := sum.PeakNetWorthUSD
+		if peakNW == 0 && sum.PeakCashUSD > 0 {
+			peakNW = sum.PeakCashUSD
+		}
 		lines = append(lines,
 			WrapStyledLines(fmt.Sprintf("%s: %s  ·  %s: %s",
 				pickLang(ru, "Net Worth", "Капитал"), m.formatMoney(sum.FinalNetWorthUSD, kernel.ReserveCurrency),
-				pickLang(ru, "Peak", "Пик"), m.formatMoney(sum.PeakCashUSD, kernel.ReserveCurrency)), colW, m.Theme.Positive)...,
+				pickLang(ru, "Peak", "Пик"), m.formatMoney(peakNW, kernel.ReserveCurrency)), colW, m.Theme.Positive)...,
 		)
 		lines = append(lines,
 			WrapStyledLines(fmt.Sprintf("%s: %.0f  ·  %s: %.0f",

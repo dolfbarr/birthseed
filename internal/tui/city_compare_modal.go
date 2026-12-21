@@ -110,6 +110,7 @@ func (m *Model) handleCityCompareKey(key string) (tea.Model, tea.Cmd) {
 
 // RenderCityCompareModal renders side-by-side comparison metrics for 2 to 3 cities (read-only).
 func (m *Model) RenderCityCompareModal(width, height int) string {
+	m.clearHits()
 	ru := m.Lang == "ru"
 	innerW := clampInt(width-6, 56, 108)
 
@@ -186,11 +187,20 @@ func (m *Model) RenderCityCompareModal(width, height int) string {
 	}
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
+	footerLineIdx := len(lines)
 	footer := pickLang(ru,
 		"[2] Cycle Col 2  [3] Cycle Col 3  [X] Visa Matrix  [Tab] Min  [Esc] Close",
 		"[2] Город 2  [3] Город 3  [X] Матрица виз  [Tab] Свернуть  [Esc] Закрыть",
 	)
 	lines = append(lines, m.Theme.Muted.Render(ClampLine(footer, innerW)))
-	box := m.Theme.RenderModalSurface(minInt(innerW+6, width), 1, 2, false, strings.Join(lines, "\n"))
+	boxW := minInt(innerW+6, width)
+	box := m.Theme.RenderModalSurface(boxW, 1, 2, false, strings.Join(lines, "\n"))
+	boxH := lipgloss.Height(box)
+	ox := maxInt((width-lipgloss.Width(box))/2, 0)
+	oy := maxInt((height-boxH)/2, 0)
+	fy := oy + 2 + footerLineIdx
+	m.addHit(ox+boxW-16, fy, ox+boxW-3, fy, func(mod *Model) tea.Cmd {
+		return mod.closeModal("city_compare")
+	})
 	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box)
 }

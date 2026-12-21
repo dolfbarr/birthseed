@@ -50,7 +50,8 @@ func (s *System) onSecretExposed(ctx *kernel.TickContext, ev kernel.Event) error
 			return nil
 		}
 		riskAdd := kernel.Clamp((25.0+p.Severity*0.20)*preemptMult, 10, 45)
-		ent.BaseStats["core:stat:compliance_risk"] = kernel.Clamp(ent.BaseStats["core:stat:compliance_risk"]+riskAdd, 0, 100)
+		pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+riskAdd, 0, 100)
+		_ = kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
 		if ctx.Bus != nil {
 			penUSD := max(minEnforcementFineUSD, kernel.Amount(math.Round(float64(p.IllicitAmountUSD)*0.30*preemptMult)))
 			penLocal := modern.ConvertCurrencyFX(ws, penUSD, kernel.ReserveCurrency, cc.Currency)
@@ -98,7 +99,8 @@ func (s *System) onSecretExposed(ctx *kernel.TickContext, ev kernel.Event) error
 				ws.Contracts.RebuildIndexes()
 			}
 		}
-		ent.BaseStats["core:stat:compliance_risk"] = kernel.Clamp(ent.BaseStats["core:stat:compliance_risk"]+25*preemptMult, 0, 100)
+		pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+25*preemptMult, 0, 100)
+		_ = kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
 		if p.EvidenceStrength >= 60 && !p.Preemptive && pc.PendingCase == nil && pc.LegalStatus != modern.LegalStatusIncarcerated {
 			offID := modern.OffenseInsiderTrading
 			if p.Kind == modern.SecretKindAccountingFraud {

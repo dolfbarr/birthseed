@@ -24,29 +24,29 @@ func (m *Model) RenderHelpOverlay(width, height int) string {
 		bodySrc = []string{
 			"  [Space]      Запуск / пауза времени · [.] Шаг · [+ / -] Скорость · [C] Темп",
 			"  [Мышь]       Клик по кнопкам, вкладкам и строкам · Колёсико — прокрутка",
-			"  [1]..[3]     Разделы · [4] Рынки · [5] Портфель · [6] Бюджет · [Tab] Подразделы",
+			"  [1]..[3]     Разделы · [4] Бизнес · [5] Люди · [6] Мир · [Tab] Подразделы",
 			"  [[ / ]]      Фокус панели (PgUp/PgDn) · [X / Backspace] Отмена в очереди",
 			"  [/, Ctrl+P, K] Центр действий · [Ctrl+G] Поиск городов · [Ctrl+A / Alt+A] Авто",
 			"  [F2]         Настройки (язык, валюта, единицы, палитра, тема, мышь)",
 			"  [Tab]        Свернуть активное окно решения в панель возможностей",
-			"  [H / B / L]  Вакансии/Лицензии/Жильё · [N] Новости (80x24) · [J] График",
+			"  [W / Y / X / H] Инспектор [W] · Древо [Y] · Визы [X] · Зал славы [H] · [J] График",
 			"  [i / Ш]      Панель подробностей · [L / Ctrl+L] Язык EN/RU · [V] Иконки",
-			"  [G / K / D / E] Города · Криминал/Таймлайн · Сравнение · Досье",
+			"  [G / K / D / E] Города · Криминал/Таймлайн · Сравнение · Досье · [N] Новости",
 			"  [? / F1]     Открыть или закрыть справку · [Q x2 / Ctrl+C] Выход",
 		}
 	} else {
 		bodySrc = []string{
 			"  [Space]      Play / Pause time · [.] Step · [+ / -] Speed (1x/2x/4x) · [C] Cadence",
 			"  [Mouse]      Click buttons, tabs & rows · Wheel scrolls feeds and modals",
-			"  [1]..[3]     Views · [4] Markets · [5] Items · [6] Cashflow · [Tab] Sub-views",
+			"  [1]..[3]     Views · [4] Business · [5] Social · [6] World · [Tab] Sub-views",
 			"  [[ / ]]      Cycle focused pane (PgUp/PgDn) · [X / Backspace] Cancel Queue item",
 			"  [/, Ctrl+P, K] Actions Hub · [Ctrl+G] Global Search · [Ctrl+A / Alt+A] Autopilot",
 			"  [F2]         Settings (lang, currency, units, color mode, theme, mouse)",
 			"  [Tab]        Minimize active decision modal to the Opportunities Dock",
-			"  [H / B / L]  Jobs/Licenses/Housing · [N] Compact News toggle · [J] Life Graph",
-			"  [i]          Toggle Details Inspector (also Cyrillic Ш) · [V] Icon Style",
+			"  [W / Y / X / H] Vital Status [W] · Family Tree [Y] · Visa Matrix [X] · Hall of Fame [H]",
+			"  [i]          Toggle Details Inspector (also Cyrillic Ш) · [J] Graph · [V] Icons",
 			"  [L / Ctrl+L] Language EN <-> RU (works in modals via Ctrl+L)",
-			"  [G / K / D / E] Cities (1,116) · Justice/Timelines · Timeline Diff · Dossier",
+			"  [G / K / D / E] Cities (1,116) · Justice/Timelines · Diff · Dossier · [N] News",
 			"  [? / F1]     Toggle Help · [Q x2 / Ctrl+C] Quit",
 		}
 	}

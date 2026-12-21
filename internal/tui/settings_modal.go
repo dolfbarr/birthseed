@@ -53,6 +53,9 @@ func (m *Model) buildConfigSnapshot() config.Config {
 		AutopilotMilestoneMode:  m.AutopilotMilestoneMode,
 		AutopilotMilestones:     m.AutopilotMilestones,
 		PronounPolicy:           m.PronounPolicy,
+		MemoirVoice:             m.MemoirVoice,
+		DefaultIronman:          m.LaunchIronman,
+		DefaultQuickStart:       m.LaunchQuickStart,
 		ColorMode:               string(m.ColorMode),
 		ColorPolarity:           string(m.ColorPolarity),
 		MouseEnabled:            m.MouseEnabled,
@@ -96,6 +99,9 @@ func (m *Model) applyConfigToSession(cfg config.Config) {
 	m.AutopilotMilestoneMode = cfg.AutopilotMilestoneMode
 	m.AutopilotMilestones = cfg.AutopilotMilestones
 	m.PronounPolicy = cfg.PronounPolicy
+	m.MemoirVoice = cfg.MemoirVoice
+	m.LaunchIronman = cfg.DefaultIronman
+	m.LaunchQuickStart = cfg.DefaultQuickStart
 
 	if c := m.client(); c != nil {
 		c.SetDisplayCurrency(m.DisplayCurrency)

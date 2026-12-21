@@ -447,7 +447,7 @@ func (h *sponsorRelativeVisaHandler) Plan(state *kernel.WorldState, payload json
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusNeedCash, RequiredMinor: feeLocal, RequiredCcy: cc.Currency, Detail: "insufficient_funds"}
 	}
 	incomeRatio := float64(salary) / math.Max(1.0, float64(scaledW))
-	odds := modern.ComputeFamilyReunificationOdds(len(pc.CriminalRecord) > 0, actor.BaseStats["core:stat:compliance_risk"], maxSanc, incomeRatio)
+	odds := modern.ComputeFamilyReunificationOdds(len(pc.CriminalRecord) > 0, pc.ComplianceRisk, maxSanc, incomeRatio)
 	return ActionPlan{
 		CommandType: CmdSponsorRelativeVisa,
 		GuaranteedDeltas: []PlanDelta{{

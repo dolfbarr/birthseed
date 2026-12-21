@@ -58,6 +58,8 @@
     nextRpcId: 1,
     ws: null,
     wsReady: false,
+    wsReconnectDelay: 1000,
+    wsReconnectTimer: null,
     pending: new Map(),
     headSeq: 0,
     timelineId: 'main',
@@ -95,6 +97,16 @@
     }
   }
 
+  function formatBigIntMinor(minorBigInt, sampleMoney) {
+    const neg = minorBigInt < 0n;
+    const abs = neg ? -minorBigInt : minorBigInt;
+    const whole = abs / 100n;
+    const wholeStr = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const sym = (sampleMoney && sampleMoney.display && sampleMoney.display.symbol) ||
+      (sampleMoney && sampleMoney.symbol) || '$';
+    return `${neg ? '-' : '+'}${sym}${wholeStr}`;
+  }
+
   function formatMoney(money) {
     if (!money) return '--';
     if (money.display && money.display.formatted) {
@@ -127,11 +139,23 @@
     $('set-theme').value = norm;
   }
 
+  function rejectPendingRPCs(reason) {
+    for (const [id, entry] of state.pending.entries()) {
+      clearTimeout(entry.timer);
+      entry.reject(new Error(reason));
+      state.pending.delete(id);
+    }
+  }
+
   async function rpc(method, params = {}) {
     if (state.ws && state.wsReady && state.ws.readyState === WebSocket.OPEN) {
       return new Promise((resolve, reject) => {
         const id = state.nextRpcId++;
-        state.pending.set(id, { resolve, reject });
+        const timer = setTimeout(() => {
+          state.pending.delete(id);
+          reject(new Error(`RPC timeout: ${method}`));
+        }, 15000);
+        state.pending.set(id, { resolve, reject, timer });
         state.ws.send(JSON.stringify({ jsonrpc: '2.0', id, method, params }));
       });
     }
@@ -149,18 +173,27 @@
   }
 
   function connectWS() {
+    clearTimeout(state.wsReconnectTimer);
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(`${proto}//${location.host}/ws`, ['birthseed-v1']);
     state.ws = ws;
     ws.addEventListener('open', () => {
       state.wsReady = true;
+      state.wsReconnectDelay = 1000;
       $('ws-status').textContent = 'WS: LIVE';
       $('ws-status').className = 'pill pos';
     });
     ws.addEventListener('close', () => {
       state.wsReady = false;
+      rejectPendingRPCs('WebSocket disconnected');
       $('ws-status').textContent = 'HTTP FALLBACK';
       $('ws-status').className = 'pill warn';
+      const delay = state.wsReconnectDelay;
+      state.wsReconnectDelay = Math.min(state.wsReconnectDelay * 2, 30000);
+      state.wsReconnectTimer = setTimeout(() => connectWS(), delay);
+    });
+    ws.addEventListener('error', () => {
+      state.wsReady = false;
     });
     ws.addEventListener('message', (ev) => {
       let frame;
@@ -170,7 +203,8 @@
         return;
       }
       if (frame.id !== undefined && state.pending.has(frame.id)) {
-        const { resolve, reject } = state.pending.get(frame.id);
+        const { resolve, reject, timer } = state.pending.get(frame.id);
+        clearTimeout(timer);
         state.pending.delete(frame.id);
         if (frame.error) {
           reject(new Error(`${frame.error.message} (${frame.error.code})`));
@@ -332,18 +366,25 @@
       btn.classList.toggle('active', btn.dataset.focus === ov.focus);
     });
 
-    // Cashflow (BigInt net calculation)
+    // Cashflow (BigInt net calculation without >2^53 Number truncation)
     $('cf-cash').textContent = formatMoney(ov.cash_local);
     $('cf-in').textContent = formatMoney(ov.monthly_income);
     $('cf-out').textContent = formatMoney(ov.monthly_expenses);
     const netMinor = safeBigInt(ov.monthly_income) - safeBigInt(ov.monthly_expenses);
-    const netSign = netMinor >= 0n ? '+' : '-';
-    const absNet = netMinor < 0n ? -netMinor : netMinor;
-    $('cf-net').textContent = `${netSign}${(Number(absNet) / 100).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+    $('cf-net').textContent = formatBigIntMinor(netMinor, ov.cash_local || ov.monthly_income);
     $('cf-net').className = `bold ${netMinor >= 0n ? 'pos' : 'neg'}`;
     const pf = b.portfolio || {};
     $('cf-equity').textContent = formatMoney(pf.total_equity_value);
     $('cf-debt').textContent = formatMoney(pf.total_debt_reserve);
+    if (Array.isArray(pf.wealth_trajectory) && pf.wealth_trajectory.length > state.historyPts.length) {
+      state.historyPts = pf.wealth_trajectory.slice(-60).map((pt) => ({
+        tick: pt.tick,
+        date: pt.label || '',
+        nw: Number(pt.value || 0),
+        hp: Number(ov.health || 0),
+        st: Number(ov.stress || 0),
+      }));
+    }
 
     renderTrajectorySVG();
     renderMiniMarkets(b.markets || []);
@@ -807,11 +848,26 @@
       }
     });
 
+    const focusVitals = () => {
+      const card = $('lbl-vitals');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    ['btn-hud-hp', 'btn-hud-st', 'btn-hud-bw'].forEach((id) => {
+      const el = $(id);
+      if (el) el.addEventListener('click', focusVitals);
+    });
+
     $('btn-chron-more').addEventListener('click', async () => {
       try {
         const page = await rpc('query.chronicle', { lang: state.lang, before_seq: state.chronicleBefore, limit: 40 });
         if (page.entries && page.entries.length) {
-          state.bundle.chronicle = page.entries.concat(state.bundle.chronicle || []);
+          const merged = page.entries.concat(state.bundle.chronicle || []);
+          const seen = new Set();
+          state.bundle.chronicle = merged.filter((e) => {
+            if (!e || seen.has(e.seq)) return false;
+            seen.add(e.seq);
+            return true;
+          });
           renderChronicle(state.bundle.chronicle);
         } else {
           showToast('Reached start of chronicle.');
@@ -846,14 +902,16 @@
       $('dlg-actions').close();
     });
 
-    // Global keyboard shortcuts (disabled when typing inside inputs/modals)
+    // Global keyboard shortcuts (disabled when typing inside inputs or when any <dialog> is open)
     document.addEventListener('keydown', (e) => {
       if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
-      if (e.key === ' ') { e.preventDefault(); advanceTicks(1); }
-      else if (e.key === '/') { e.preventDefault(); $('dlg-actions').showModal(); }
-      else if (e.key === 'b' || e.key === 'B') { switchCenterTab(state.activeTab === 'book' ? 'chronicle' : 'book'); }
-      else if (e.key === 't' || e.key === 'T') { $('dlg-timelines').showModal(); }
-      else if (e.key === 'F2') { e.preventDefault(); $('dlg-settings').showModal(); }
+      if (document.querySelector('dialog[open]')) return;
+      if (e.code === 'Space') { e.preventDefault(); advanceTicks(1); }
+      else if (e.code === 'Slash' || e.key === '/') { e.preventDefault(); $('dlg-actions').showModal(); }
+      else if (e.code === 'KeyB') { switchCenterTab(state.activeTab === 'book' ? 'chronicle' : 'book'); }
+      else if (e.code === 'KeyT') { $('dlg-timelines').showModal(); }
+      else if (e.code === 'KeyW') { focusVitals(); }
+      else if (e.code === 'F2' || e.key === 'F2') { e.preventDefault(); $('dlg-settings').showModal(); }
     });
   }
 

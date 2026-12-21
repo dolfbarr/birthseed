@@ -128,6 +128,7 @@ func (m *Model) handleHallOfFameKey(key string) (tea.Model, tea.Cmd) {
 
 // RenderHallOfFameModal renders the permanent Legacy Hall of Fame modal.
 func (m *Model) RenderHallOfFameModal(width, height int) string {
+	m.clearHits()
 	ru := m.Lang == "ru"
 	innerW := clampInt(width-6, 56, 108)
 	innerH := clampInt(height-8, 12, 26)
@@ -144,16 +145,23 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 	)))
 	lines = append(lines, m.Theme.RuleLine(innerW))
 
+	listStartLine := -1
+	var rowStart, rowEnd int
 	if len(m.HOFEntries) == 0 {
 		lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.hof.empty"), innerW)))
 	} else {
-		hdr := pickLang(ru, "Name                 Years      Age  Gen  Peak NW      Mode / Medal",
-			"Имя                  Годы       Лет  Пок  Пик капит.   Режим / Медаль")
+		hdr := padRightCols(pickLang(ru, "Name", "Имя"), 21) +
+			padRightCols(pickLang(ru, "Years", "Годы"), 11) +
+			padRightCols(pickLang(ru, "Age", "Лет"), 5) +
+			padRightCols(pickLang(ru, "Gen", "Пок"), 5) +
+			padRightCols(pickLang(ru, "Peak NW", "Пик капит."), 13) +
+			pickLang(ru, "Mode / Medal", "Режим / Медаль")
 		lines = append(lines, m.Theme.Badge.Render(ClampLine(hdr, innerW)))
 		listH := maxInt(innerH-7, 4)
-		start := clampInt(m.HOFCursor-listH/2, 0, maxInt(len(m.HOFEntries)-listH, 0))
-		end := minInt(start+listH, len(m.HOFEntries))
-		for i := start; i < end; i++ {
+		rowStart = clampInt(m.HOFCursor-listH/2, 0, maxInt(len(m.HOFEntries)-listH, 0))
+		rowEnd = minInt(rowStart+listH, len(m.HOFEntries))
+		listStartLine = len(lines)
+		for i := rowStart; i < rowEnd; i++ {
 			rec := m.HOFEntries[i]
 			name := rec.FullNameEN
 			if ru && rec.FullNameRU != "" {
@@ -164,6 +172,14 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 				nwText = m.client().FormatDisplayMoney(rec.PeakNetWorthUSD, kernel.ReserveCurrency)
 			}
 			badge := rec.Outcome
+			switch rec.Outcome {
+			case "deceased":
+				badge = pickLang(ru, "Deceased", "Умер")
+			case "retired":
+				badge = pickLang(ru, "Retired", "Пенсия")
+			case "handed_off":
+				badge = pickLang(ru, "Succession", "Наследник")
+			}
 			if rec.ScenarioMedal != "" {
 				badge = rec.ScenarioID + " [" + rec.ScenarioMedal + "]"
 			}
@@ -174,10 +190,12 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 			if i == m.HOFCursor {
 				cur = ">"
 			}
-			row := fmt.Sprintf("%s%-19s %4d-%-4d  %3d  G%-2d  %-12s %s",
-				cur, ClampLine(name, 19), rec.BirthYear, rec.EndYear, rec.AgeYears, rec.DynastyGeneration,
-				ClampLine(nwText, 12), ClampLine(badge, 24),
-			)
+			row := padRightCols(cur+name, 21) +
+				padRightCols(fmt.Sprintf("%4d-%d", rec.BirthYear, rec.EndYear), 11) +
+				padRightCols(fmt.Sprintf("%d", rec.AgeYears), 5) +
+				padRightCols(fmt.Sprintf("G%d", rec.DynastyGeneration), 5) +
+				padRightCols(nwText, 13) +
+				ClampLine(badge, 24)
 			st := m.Theme.Value
 			if i == m.HOFCursor {
 				st = m.Theme.Selected
@@ -187,11 +205,30 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 	}
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
+	footerLineIdx := len(lines)
 	footer := pickLang(ru,
 		"[Up/Dn] Select  [F] Filter  [S] Sort  [W] New Life in Evolved World  [Esc] Close",
 		"[Вверх/Вниз] Выбор  [F] Фильтр  [S] Сорт.  [W] Новая жизнь в этом мире  [Esc] Закрыть",
 	)
 	lines = append(lines, m.Theme.Muted.Render(ClampLine(footer, innerW)))
-	box := m.Theme.RenderModalSurface(minInt(innerW+6, width), 1, 2, false, strings.Join(lines, "\n"))
+	boxW := minInt(innerW+6, width)
+	box := m.Theme.RenderModalSurface(boxW, 1, 2, false, strings.Join(lines, "\n"))
+	boxH := lipgloss.Height(box)
+	ox := maxInt((width-lipgloss.Width(box))/2, 0)
+	oy := maxInt((height-boxH)/2, 0)
+	if listStartLine >= 0 {
+		for i := rowStart; i < rowEnd; i++ {
+			idx := i
+			y := oy + 2 + listStartLine + (i - rowStart)
+			m.addHit(ox+2, y, ox+boxW-3, y, func(mod *Model) tea.Cmd {
+				mod.HOFCursor = idx
+				return nil
+			})
+		}
+	}
+	fy := oy + 2 + footerLineIdx
+	m.addHit(ox+boxW-16, fy, ox+boxW-3, fy, func(mod *Model) tea.Cmd {
+		return mod.closeModal("hall_of_fame")
+	})
 	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box)
 }
