@@ -304,11 +304,13 @@
   function desktopArtifacts(os, arch) {
     var t = state.tag;
     if (os === 'linux') {
+      var appImgArch = arch === 'x64' ? 'x86_64' : arch;
+      var debArch = arch === 'x64' ? 'amd64' : arch;
       return {
-        primaryFile: 'birthseed_' + t + '_linux_' + arch + '.AppImage',
+        primaryFile: 'birthseed_' + t + '_linux_' + appImgArch + '.AppImage',
         primaryLblEn: 'Download .AppImage',
         primaryLblRu: 'Скачать .AppImage',
-        secondaryFile: 'birthseed_' + t + '_linux_' + arch + '.deb',
+        secondaryFile: 'birthseed_' + t + '_linux_' + debArch + '.deb',
         secondaryLblEn: 'Download .deb Package',
         secondaryLblRu: 'Скачать .deb пакет',
         osLabel: 'Linux'
