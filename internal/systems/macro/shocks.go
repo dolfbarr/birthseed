@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
@@ -239,7 +240,7 @@ func stepMacroRegime(ctx *kernel.TickContext) error {
 				EndTick:   ws.Clock.Tick + dur,
 			}
 			if len(countryIDs) >= 2 {
-				cA, cB := pickTradeWarPair(ws, ctx.Components, countryIDs)
+				cA, cB := pickTradeWarPair(ws, ctx.Components, ctx.Catalog, countryIDs)
 				ws.Graph.Add(kernel.Relation{
 					From:      cA,
 					To:        cB,
@@ -359,21 +360,26 @@ func ApplySovereignHaircut(ctx *kernel.TickContext, countryEnt *kernel.Entity, c
 	return nil
 }
 
-func pickTradeWarPair(ws *kernel.WorldState, comps *kernel.ComponentRegistry, countryIDs []kernel.EntityID) (kernel.EntityID, kernel.EntityID) {
-	// v1.4.0: Prefer populist/state-capitalist rivals lacking a TradePact before falling back to major economies.
+func pickTradeWarPair(ws *kernel.WorldState, comps *kernel.ComponentRegistry, catalog kernel.WorldCatalog, countryIDs []kernel.EntityID) (kernel.EntityID, kernel.EntityID) {
+	// v1.4.0 / v2.3.0: Prefer populist/state-capitalist rivals lacking a TradePact before falling back to ruleset trade-war poles.
+	poles := modern.ActiveRuleset(catalog).EffectiveTradeWarPoles()
+	poleA, poleB := "", ""
+	if len(poles) >= 2 {
+		poleA = strings.ToUpper(strings.TrimSpace(poles[0]))
+		poleB = strings.ToUpper(strings.TrimSpace(poles[1]))
+	}
 	var hawkIDs, openIDs []kernel.EntityID
-	var usaID, chnID kernel.EntityID
+	var poleAID, poleBID kernel.EntityID
 	for _, cid := range countryIDs {
 		ent := ws.Entities.Get(cid)
 		if ent == nil || !ent.Alive {
 			continue
 		}
 		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](ent, comps, modern.CompCountry); ok {
-			switch cc.ISO3 {
-			case "USA":
-				usaID = cid
-			case "CHN":
-				chnID = cid
+			if poleA != "" && strings.EqualFold(cc.ISO3, poleA) {
+				poleAID = cid
+			} else if poleB != "" && strings.EqualFold(cc.ISO3, poleB) {
+				poleBID = cid
 			}
 			if cc.RulingCoalition == modern.CoalitionPopulist || cc.RulingCoalition == modern.CoalitionStateCap {
 				hawkIDs = append(hawkIDs, cid)
@@ -391,8 +397,8 @@ func pickTradeWarPair(ws *kernel.WorldState, comps *kernel.ComponentRegistry, co
 			}
 		}
 	}
-	if usaID != 0 && chnID != 0 {
-		return usaID, chnID
+	if poleAID != 0 && poleBID != 0 {
+		return poleAID, poleBID
 	}
 	return countryIDs[0], countryIDs[1]
 }

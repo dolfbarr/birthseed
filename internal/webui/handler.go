@@ -57,6 +57,12 @@ func Handler(srv *server.Server) (http.Handler, error) {
 
 // Serve binds addr (enforcing server.ValidateBindConfig loopback/auth rules) and serves the Desktop Companion GUI.
 func Serve(ctx context.Context, srv *server.Server, cfg server.Config, addr string) error {
+	return ServeWithCallback(ctx, srv, cfg, addr, nil)
+}
+
+// ServeWithCallback binds addr, invokes onListen with the resolved listener address (supporting 127.0.0.1:0),
+// and serves the Desktop Companion GUI until ctx is canceled.
+func ServeWithCallback(ctx context.Context, srv *server.Server, cfg server.Config, addr string, onListen func(actualAddr string)) error {
 	cfg.ListenAddr = addr
 	if err := server.ValidateBindConfig(cfg); err != nil {
 		return err
@@ -68,6 +74,9 @@ func Serve(ctx context.Context, srv *server.Server, cfg server.Config, addr stri
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
+	}
+	if onListen != nil {
+		onListen(ln.Addr().String())
 	}
 	httpSrv := &http.Server{
 		Handler:           h,

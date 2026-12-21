@@ -369,8 +369,22 @@ func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
 			CanIPO:                 canIPO,
 			IPOBlockReason:         ipoBlock,
 			PositiveEBITDAStreak:   fc.PositiveEBITDAStreak,
-			Ticker:                 fc.Ticker,
-			CapTable:               capRows,
+			TrailingEBITDA: func() kernel.Amount {
+				var sum kernel.Amount
+				start := max(0, len(fc.TrailingEBITDA)-12)
+				for _, v := range fc.TrailingEBITDA[start:] {
+					sum += v
+				}
+				return sum
+			}(),
+			RDAllocBps:        fc.RDAllocBps,
+			RDProgramsCount:   len(fc.RDPrograms),
+			DebtTranchesCount: len(fc.DebtTranches),
+			ExecutiveRole:     fc.ExecutiveRole,
+			DividendPayoutBps: fc.DividendPayoutBps,
+			FrozenByCountryID: fc.FrozenByCountryID,
+			Ticker:            fc.Ticker,
+			CapTable:          capRows,
 		})
 	}
 	return out

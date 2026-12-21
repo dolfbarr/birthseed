@@ -734,7 +734,7 @@ func (h *investAngelHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	}
 	_, hasAngel, _, _ := modern.ComputeInvestorEdge(state, actor.ID)
 	nwUSD := modern.EstimateNetWorthUSD(state, h.eng.Components, actor.ID)
-	if nwUSD < modern.AngelMinNetWorthUSD && !hasAngel {
+	if nwUSD < modern.ActiveRuleset(h.eng.Bundle).EffectiveAngelMinNetWorth() && !hasAngel {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusPrereq,
 			PrereqTextEN: "$250K+ NW or Investor",
@@ -888,7 +888,7 @@ func (h *commitLPFundHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	}
 	_, _, hasVC, _ := modern.ComputeInvestorEdge(state, actor.ID)
 	nwUSD := modern.EstimateNetWorthUSD(state, h.eng.Components, actor.ID)
-	if nwUSD < modern.LPMinNetWorthUSD && !hasVC {
+	if nwUSD < modern.ActiveRuleset(h.eng.Bundle).EffectiveLPMinNetWorth() && !hasVC {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusPrereq,
 			PrereqTextEN: "$1M+ NW or VC Contact",

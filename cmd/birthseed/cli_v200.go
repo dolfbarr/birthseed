@@ -7,9 +7,12 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"os/signal"
+	"runtime"
 	"strings"
 	"syscall"
+	"time"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/server"
@@ -99,8 +102,25 @@ func runPackcheckCLI(args []string, out io.Writer) int {
 	return 0
 }
 
+var defaultBrowserOpener = openSystemBrowser
+
+func openSystemBrowser(targetURL string) error {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "darwin":
+		cmd = exec.Command("open", targetURL) // #nosec G204 -- targetURL is always local http://127.0.0.1:<port>/
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", targetURL) // #nosec G204 -- local loopback URL
+	default:
+		cmd = exec.Command("xdg-open", targetURL) // #nosec G204 -- local loopback URL
+	}
+	return cmd.Start()
+}
+
 func runServeCLI(
 	mode, listenAddr string,
+	listenExplicit bool,
+	noBrowser bool,
 	allowRemote bool,
 	authToken string,
 	allowedOrigins []string,
@@ -119,7 +139,13 @@ func runServeCLI(
 		return 2
 	}
 	if strings.TrimSpace(listenAddr) == "" {
-		listenAddr = "127.0.0.1:7777"
+		if normMode == "web" && !listenExplicit {
+			listenAddr = "127.0.0.1:0"
+		} else {
+			listenAddr = "127.0.0.1:7777"
+		}
+	} else if normMode == "web" && !listenExplicit {
+		listenAddr = "127.0.0.1:0"
 	}
 	cfg := server.Config{
 		DataDir:        dataDir,
@@ -141,8 +167,10 @@ func runServeCLI(
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	runCtx, cancelRun := context.WithCancel(ctx)
+	defer cancelRun()
 
-	srv, err := server.New(ctx, cfg)
+	srv, err := server.New(runCtx, cfg)
 	if err != nil {
 		_, _ = fmt.Fprintf(out, "server init error: %v\n", err)
 		return 1
@@ -150,22 +178,32 @@ func runServeCLI(
 	defer func() { _ = srv.Close() }()
 
 	if normMode == "stdio" {
-		if err := srv.ServeStdio(ctx, os.Stdin, out); err != nil {
+		if err := srv.ServeStdio(runCtx, os.Stdin, out); err != nil {
 			_, _ = fmt.Fprintf(os.Stderr, "stdio server error: %v\n", err)
 			return 1
 		}
 		return 0
 	}
 	if normMode == "web" {
-		_, _ = fmt.Fprintf(out, "birthseed %s desktop companion GUI listening on http://%s\n", sim.SimVersion, listenAddr)
-		if err := webui.Serve(ctx, srv, cfg, listenAddr); err != nil {
+		autoBrowser := !noBrowser && strings.TrimSpace(os.Getenv("CI")) == ""
+		if autoBrowser {
+			srv.SetIdleExit(30*time.Second, cancelRun)
+		}
+		onListen := func(actualAddr string) {
+			urlStr := "http://" + actualAddr + "/"
+			_, _ = fmt.Fprintf(out, "birthseed %s desktop companion GUI listening on %s\n", sim.SimVersion, urlStr)
+			if autoBrowser && defaultBrowserOpener != nil {
+				go func() { _ = defaultBrowserOpener(urlStr) }()
+			}
+		}
+		if err := webui.ServeWithCallback(runCtx, srv, cfg, listenAddr, onListen); err != nil {
 			_, _ = fmt.Fprintf(out, "web companion error: %v\n", err)
 			return 1
 		}
 		return 0
 	}
 	_, _ = fmt.Fprintf(out, "birthseed %s rpc server listening on http://%s (ws://%s/ws)\n", sim.SimVersion, listenAddr, listenAddr)
-	if err := srv.ServeHTTP(ctx, listenAddr); err != nil {
+	if err := srv.ServeHTTP(runCtx, listenAddr); err != nil {
 		_, _ = fmt.Fprintf(out, "http server error: %v\n", err)
 		return 1
 	}

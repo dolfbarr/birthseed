@@ -322,8 +322,9 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 			_, hasAngel, hasVC, invCnt := modern.ComputeInvestorEdge(ws, actorID)
 			investorContacts = invCnt
 			nwUSD := e.NetWorthUSD(actorID)
-			angelAccredited = nwUSD >= modern.AngelMinNetWorthUSD || hasAngel
-			lpQualified = nwUSD >= modern.LPMinNetWorthUSD || hasVC
+			rs := modern.ActiveRuleset(e.Bundle)
+			angelAccredited = nwUSD >= rs.EffectiveAngelMinNetWorth() || hasAngel
+			lpQualified = nwUSD >= rs.EffectiveLPMinNetWorth() || hasVC
 			for _, o := range modern.GenerateDeterministicAngelOffers(ws, e.Components, actorID, ws.Clock.Tick) {
 				minLoc := modern.ConvertCurrencyFX(ws, o.MinTicketUSD, kernel.ReserveCurrency, localCcy)
 				maxLoc := modern.ConvertCurrencyFX(ws, o.MaxTicketUSD, kernel.ReserveCurrency, localCcy)
@@ -437,6 +438,8 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 
 	var ytdRealizedPnL, lossCF kernel.Amount
 	var foID kernel.EntityID
+	var ytdGain, ytdLoss kernel.Amount
+	var taxYear, washLocks int
 	if actorID != 0 {
 		if actorEnt := ws.Entities.Get(actorID); actorEnt != nil {
 			if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, e.Components, modern.CompPerson); okP {
@@ -448,6 +451,8 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 					}
 				}
 				if pc.TaxLedger != nil {
+					taxYear = pc.TaxLedger.TaxYear
+					washLocks = len(pc.TaxLedger.WashSaleLocks)
 					sumTaxMap := func(m map[kernel.ResourceID]kernel.Amount) kernel.Amount {
 						keys := make([]kernel.ResourceID, 0, len(m))
 						for ccy := range m {
@@ -460,8 +465,9 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 						}
 						return total
 					}
-					ytdRealizedPnL += sumTaxMap(pc.TaxLedger.YTDRealizedGain)
-					ytdRealizedPnL -= sumTaxMap(pc.TaxLedger.YTDRealizedLoss)
+					ytdGain = sumTaxMap(pc.TaxLedger.YTDRealizedGain)
+					ytdLoss = sumTaxMap(pc.TaxLedger.YTDRealizedLoss)
+					ytdRealizedPnL += ytdGain - ytdLoss
 					lossCF += sumTaxMap(pc.TaxLedger.LossCarryforward)
 				}
 			}
@@ -485,6 +491,10 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 		LPQualified:                 lpQualified,
 		InvestorContactCount:        investorContacts,
 		YTDRealizedPnLLocal:         ytdRealizedPnL,
+		YTDRealizedGainLocal:        ytdGain,
+		YTDRealizedLossLocal:        ytdLoss,
+		TaxYear:                     taxYear,
+		WashSaleLocksCount:          washLocks,
 		LossCarryforwardLocal:       lossCF,
 		FamilyOfficeID:              foID,
 	}

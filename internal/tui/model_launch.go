@@ -64,13 +64,40 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 	case "h":
 		m.OpenHallOfFameModal()
 		return m, nil
+	case "c":
+		if m.HasSavedTimelines() {
+			return m, m.ResumeSavedTimeline("")
+		}
+		return m, nil
+	case "b":
+		if m.TimelineStore != nil {
+			m.OpenTimelineManagerModal()
+		}
+		return m, nil
+	case "1":
+		m.LaunchMode = sim.LaunchModeRandomBirth
+		m.ClearToast()
+		m.clearHits()
+		return m, nil
+	case "2":
+		m.LaunchMode = sim.LaunchModeCustomBirth
+		m.LaunchCityCursor = 0
+		m.ClearToast()
+		m.clearHits()
+		return m, nil
+	case "3":
+		m.LaunchMode = sim.LaunchModeScenario
+		m.LaunchScenarioCursor = 0
+		m.ClearToast()
+		m.clearHits()
+		return m, nil
 	case "i":
 		m.LaunchIronman = !m.LaunchIronman
 	case "k":
 		m.cycleLaunchQuickStart()
 	case "w":
 		m.LaunchEvolved2070 = !m.LaunchEvolved2070
-	case "tab", "shift+tab":
+	case "tab":
 		switch m.LaunchMode {
 		case sim.LaunchModeRandomBirth:
 			m.LaunchMode = sim.LaunchModeCustomBirth
@@ -78,6 +105,19 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 		case sim.LaunchModeCustomBirth:
 			m.LaunchMode = sim.LaunchModeScenario
 			m.LaunchScenarioCursor = 0
+		default:
+			m.LaunchMode = sim.LaunchModeRandomBirth
+		}
+		m.ClearToast()
+		m.clearHits()
+	case "shift+tab":
+		switch m.LaunchMode {
+		case sim.LaunchModeRandomBirth:
+			m.LaunchMode = sim.LaunchModeScenario
+			m.LaunchScenarioCursor = 0
+		case sim.LaunchModeScenario:
+			m.LaunchMode = sim.LaunchModeCustomBirth
+			m.LaunchCityCursor = 0
 		default:
 			m.LaunchMode = sim.LaunchModeRandomBirth
 		}
@@ -121,9 +161,14 @@ func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case tea.KeyCtrlT:
 		m.CycleColorPolarity()
 		return m, nil
-	case tea.KeyTab, tea.KeyShiftTab:
+	case tea.KeyTab:
 		m.LaunchMode = sim.LaunchModeScenario
 		m.LaunchScenarioCursor = 0
+		m.ClearToast()
+		m.clearHits()
+		return m, nil
+	case tea.KeyShiftTab:
+		m.LaunchMode = sim.LaunchModeRandomBirth
 		m.ClearToast()
 		m.clearHits()
 		return m, nil

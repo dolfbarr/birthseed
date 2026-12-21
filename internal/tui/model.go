@@ -545,6 +545,10 @@ type Model struct {
 	VisaMatrixSortIdx           int
 	VisaMatrixCursor            int
 	VisaMatrixSearch            string
+	VisaMatrixSearchActive      bool
+	TimelineManagerCursor       int
+	TimelineManagerEntries      []sim.TimelineMeta
+	DismissedOnboardingStage    string
 	CityCompareSlots            []string
 	TaxFIRESWRPct               float64
 	TaxFIRERealReturn           float64

@@ -84,18 +84,40 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	}
 
 	mode1RelY := len(lines)
-	if m.LaunchMode == sim.LaunchModeRandomBirth {
+	scenMark := "( ) "
+	if m.LaunchMode == sim.LaunchModeScenario {
+		scenMark = "(●) "
+		if m.Theme.ASCII {
+			scenMark = "(*) "
+		}
+		trueMark = "( ) "
+		customMark = "( ) "
+	}
+	tab1Label := "[1] " + trueMark + m.tr("ui.launch.mode_true")
+	tab2Label := "[2] " + customMark + m.tr("ui.launch.mode_custom")
+	tab3Label := "[3] " + scenMark + m.tr("ui.launch.tab_scenario")
+	switch m.LaunchMode {
+	case sim.LaunchModeRandomBirth:
 		lines = append(lines,
-			m.Theme.Selected.Render(FitWidth(trueMark+m.tr("ui.launch.mode_true"), innerW)),
-			m.Theme.Muted.Render(FitWidth(customMark+m.tr("ui.launch.mode_custom"), innerW)),
+			m.Theme.Selected.Render(FitWidth(tab1Label, innerW)),
+			m.Theme.Muted.Render(FitWidth(tab2Label, innerW)),
+			m.Theme.Muted.Render(FitWidth(tab3Label, innerW)),
 		)
-	} else {
+	case sim.LaunchModeCustomBirth:
 		lines = append(lines,
-			m.Theme.Muted.Render(FitWidth(trueMark+m.tr("ui.launch.mode_true"), innerW)),
-			m.Theme.Selected.Render(FitWidth(customMark+m.tr("ui.launch.mode_custom"), innerW)),
+			m.Theme.Muted.Render(FitWidth(tab1Label, innerW)),
+			m.Theme.Selected.Render(FitWidth(tab2Label, innerW)),
+			m.Theme.Muted.Render(FitWidth(tab3Label, innerW)),
+		)
+	default:
+		lines = append(lines,
+			m.Theme.Muted.Render(FitWidth(tab1Label, innerW)),
+			m.Theme.Muted.Render(FitWidth(tab2Label, innerW)),
+			m.Theme.Selected.Render(FitWidth(tab3Label, innerW)),
 		)
 	}
 	mode2RelY := mode1RelY + 1
+	mode3RelY := mode1RelY + 2
 
 	type boxHit struct {
 		x, relY, w int
@@ -507,6 +529,11 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	}
 	btnLine := m.Theme.Positive.Render(startBtn) + btnSep + m.Theme.Badge.Render(rerollBtn) + btnSep +
 		m.Theme.Badge.Render(iconsBtn) + btnSep + m.Theme.Badge.Render(langBtn) + btnSep + m.Theme.Muted.Render(settingsBtn)
+	if m.HasSavedTimelines() {
+		contBtn := m.tr("ui.launch.continue_btn")
+		brBtn := m.tr("ui.launch.branches_btn")
+		btnLine = m.Theme.Positive.Render(contBtn) + btnSep + m.Theme.Badge.Render(brBtn) + btnSep + btnLine
+	}
 	lines = append(lines,
 		FitWidth(btnLine, innerW),
 		m.Theme.Footer.Render(FitWidth(hintText, innerW)),
@@ -541,6 +568,12 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 	m.addHit(startX, startY+mode2RelY, startX+innerW-1, startY+mode2RelY, func(mod *Model) tea.Cmd {
 		mod.LaunchMode = sim.LaunchModeCustomBirth
 		mod.LaunchCityCursor = 0
+		mod.StatusMsg = ""
+		return nil
+	})
+	m.addHit(startX, startY+mode3RelY, startX+innerW-1, startY+mode3RelY, func(mod *Model) tea.Cmd {
+		mod.LaunchMode = sim.LaunchModeScenario
+		mod.LaunchScenarioCursor = 0
 		mod.StatusMsg = ""
 		return nil
 	})

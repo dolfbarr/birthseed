@@ -415,8 +415,8 @@ func TestV103ModalsLaunchAndEndScreen(t *testing.T) {
 		if !strings.Contains(lp, mL.tr("ui.launch.region_label")) || !strings.Contains(lp, mL.tr("ui.launch.city_label")) {
 			t.Fatalf("expected 2-column Launch Explorer in %s 120x36:\n%s", lang, lp)
 		}
-		if strings.Contains(strings.ToLower(lp), "scenarios") || strings.Contains(strings.ToLower(lp), "сценарии") {
-			t.Fatalf("unexpected v1.6.0 scenario mode on v1.0.3 LaunchScreen:\n%s", lp)
+		if !strings.Contains(lp, "[1]") || !strings.Contains(lp, "[2]") || !strings.Contains(lp, "[3]") {
+			t.Fatalf("expected 3-tab LaunchScreen ([1]/[2]/[3]) in %s:\n%s", lang, lp)
 		}
 	}
 	mL := NewModel(engLaunch, Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36, StartOnFork: true, Seed: 10306})

@@ -121,6 +121,41 @@ func TestV200SciFiStarterPack120TickSoakDeterminismAndZeroUSDLeakage(t *testing.
 	if _, err := engA.WireQueryGenericView("en", "query.unknown_xyz", nil); err == nil {
 		t.Fatalf("expected error for unknown generic view")
 	}
+	// Verify v2.3.0 F3 multi-era WorldRuleset parity on scifi-sol-starter:
+	// custom display currencies (credits, luna_marks), offshore jurisdiction (LUN),
+	// energy exporters (SOL), trade-war poles ([SOL, LUN]), sanctioned hard ban (XEN),
+	// citizenship tax (SOL), and angel/LP thresholds.
+	availCcy := engA.AvailableDisplayCurrencies()
+	if len(availCcy) < 3 || availCcy[1].Code != "credits" || availCcy[2].Code != "luna_marks" {
+		t.Fatalf("expected scifi ruleset display currencies [local, credits, luna_marks], got %+v", availCcy)
+	}
+	engA.SetDisplayCurrency("luna_marks")
+	if engA.DisplayCurrency() != "luna_marks" {
+		t.Fatalf("expected ruleset display currency luna_marks, got %q", engA.DisplayCurrency())
+	}
+	rs := engA.Bundle.RulesetDef
+	if rs == nil || !rs.IsOffshoreJurisdiction("LUN") || rs.IsOffshoreJurisdiction("CHE") {
+		t.Fatalf("expected only LUN offshore jurisdiction in scifi ruleset, got %+v", rs)
+	}
+	if !rs.IsEnergyExporter("SOL") || rs.IsEnergyExporter("USA") {
+		t.Fatalf("expected only SOL energy exporter in scifi ruleset")
+	}
+	if !rs.IsSanctionedHardBan("XEN") || rs.IsSanctionedHardBan("PRK") {
+		t.Fatalf("expected only XEN sanctioned hard ban in scifi ruleset")
+	}
+	if rs.EffectiveAngelMinNetWorth() != 15_000_000 || rs.EffectiveLPMinNetWorth() != 60_000_000 {
+		t.Fatalf("expected scifi angel/LP thresholds 15M/60M, got %d/%d", rs.EffectiveAngelMinNetWorth(), rs.EffectiveLPMinNetWorth())
+	}
+	if _, hasSOLCBT := rs.CitizenshipTaxRuleForISO("SOL"); !hasSOLCBT {
+		t.Fatalf("expected SOL citizenship tax rule in scifi ruleset")
+	}
+	if _, hasUSCBT := rs.CitizenshipTaxRuleForISO("USA"); hasUSCBT {
+		t.Fatalf("modern USA citizenship tax leaked into standalone scifi ruleset")
+	}
+	if engA.State.Clock.TicksPerYearInt() != 10 {
+		t.Fatalf("expected 10-decacycle calendar, got %d ticks/yr", engA.State.Clock.TicksPerYearInt())
+	}
+
 	engA.SetDisplayCurrency("eur")
 	mWithDisp := engA.WireMoney(500_000, "credits")
 	if mWithDisp.Display == nil || mWithDisp.Display.Resource != "eur" {

@@ -43,13 +43,16 @@ func (m *Model) queuePreview(env kernel.CommandEnvelope) tea.Cmd {
 	})
 }
 
-// ToggleLang switches live display language between English ("en") and Russian ("ru") without touching sim state.
+// ToggleLang cycles live display language across all languages loaded in the active pack bundle
+// (e.g. en, ru, de, pt-br) without touching simulation state.
 func (m *Model) ToggleLang() {
-	if m.Lang == "en" {
-		m.Lang = "ru"
-	} else {
-		m.Lang = "en"
+	langs := []string{"en", "ru"}
+	if c := m.client(); c != nil {
+		if avail := c.AvailableLanguages(); len(avail) > 0 {
+			langs = avail
+		}
 	}
+	m.Lang = cycleOptionIndex(langs, m.Lang, 1)
 	m.StatusMsg = ""
 }
 
@@ -430,13 +433,7 @@ func (m *Model) syncActiveTimelineHeadInternal(forceSnapshot bool) {
 				newChron := c.StateChronicleSince(prevChronSeq)
 				var telemetry []sim.TelemetryPoint
 				if curTick > prevHeadTick && st.ActiveActorID != 0 {
-					nw := c.NetWorthUSD(st.ActiveActorID)
-					telemetry = append(telemetry, sim.TelemetryPoint{
-						Tick:     curTick,
-						EntityID: st.ActiveActorID,
-						Metric:   "net_worth_usd",
-						Value:    float64(nw),
-					})
+					telemetry = c.CollectMonthlyTelemetry()
 				}
 				cmds := m.pendingTurnCmds
 				m.pendingTurnCmds = nil

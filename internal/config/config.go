@@ -280,10 +280,9 @@ func (c Config) Normalized() Config {
 	out := c
 	out.SchemaVersion = CurrentSchemaVersion
 
-	switch strings.ToLower(strings.TrimSpace(out.Language)) {
-	case "ru":
-		out.Language = "ru"
-	default:
+	if lang := normalizeLanguageTag(out.Language); lang != "" {
+		out.Language = lang
+	} else {
 		out.Language = "en"
 	}
 
@@ -581,4 +580,33 @@ func Save(path string, cfg Config) error {
 	}
 	cleanup = false
 	return nil
+}
+
+// normalizeLanguageTag validates a lowercase BCP-47 language tag (e.g. "en", "ru", "de", "pt-br").
+func normalizeLanguageTag(raw string) string {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	if len(s) < 2 || len(s) > 12 {
+		return ""
+	}
+	parts := strings.Split(s, "-")
+	if len(parts) > 2 {
+		return ""
+	}
+	for i, p := range parts {
+		if len(p) < 2 || len(p) > 4 {
+			return ""
+		}
+		for j := 0; j < len(p); j++ {
+			ch := p[j]
+			isAlpha := ch >= 'a' && ch <= 'z'
+			isDigit := ch >= '0' && ch <= '9'
+			if i == 0 && !isAlpha {
+				return ""
+			}
+			if i > 0 && !isAlpha && !isDigit {
+				return ""
+			}
+		}
+	}
+	return s
 }

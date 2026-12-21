@@ -63,6 +63,27 @@
   --critical-fg: #0B1120;
 }
 
+[data-theme="high_contrast"] {
+  --canvas: #000000;
+  --chrome: #000000;
+  --surface: #0A0A0A;
+  --border: #FFFFFF;
+  --thumb: #FFFFFF;
+  --accent: #7DD3FC;
+  --brand: #FDE047;
+  --brand-fg: #000000;
+  --text: #FFFFFF;
+  --muted: #E5E7EB;
+  --selected-bg: #1E3A8A;
+  --selected-fg: #FFFFFF;
+  --positive: #86EFAC;
+  --rail-success: #86EFAC;
+  --warning: #FDE047;
+  --negative: #FCA5A5;
+  --critical: #FCA5A5;
+  --critical-fg: #000000;
+}
+
 * {
   box-sizing: border-box;
   border-radius: 0;
@@ -704,8 +725,102 @@ dialog.modal-dialog::backdrop {
   color: var(--muted);
 }
 
+.schema-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.schema-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.schema-field-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trade-ticket {
+  border: 1px solid var(--accent);
+  background: var(--canvas);
+  padding: 10px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sub-nav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.opp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  background: var(--canvas);
+}
+
+.opp-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.vital-pillar {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  font-size: 12px;
+}
+
+.memoir-controls {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.compact-select {
+  background: var(--canvas);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.raw-json-details {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  background: var(--canvas);
+}
+
+.raw-json-details summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 @media (max-width: 1120px) {
   body { overflow: auto; }
   .workstation { grid-template-columns: 1fr; overflow: visible; }
   .topbar { flex-wrap: wrap; }
+}
+
+@media (max-width: 760px) {
+  .topbar-left, .topbar-right, .hud-vitals { flex-wrap: wrap; }
+  .modal-split { grid-template-columns: 1fr; }
+  .workstation { padding: 8px; gap: 8px; }
+  .bottombar { flex-wrap: wrap; gap: 6px; }
 }

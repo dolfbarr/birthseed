@@ -256,7 +256,7 @@ func maybeEnqueueCatfishInterrupt(
 	ws.StoryletCooldowns[modern.StoryletRomanceDatingCatfish] = ws.Clock.Tick + 24
 	isScam := !modern.HasRelationTag(rel, "verified_video") && cRNG.Float64() < 0.40
 	if isScam {
-		var ccy kernel.ResourceID = "usd"
+		ccy := ws.ReserveCurrency()
 		var amt kernel.Amount = 50_000
 		if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
 			if city, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); okCi {

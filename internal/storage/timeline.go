@@ -971,6 +971,67 @@ ORDER BY tick ASC;`
 	return pts, rows.Err()
 }
 
+// QueryTelemetryBatch returns monthly telemetry points for multiple metrics along the full recursive lineage
+// in a single SQLite query, keyed by metric name in ascending tick order (v2.3.0 S1).
+func (s *TimelineStore) QueryTelemetryBatch(ctx context.Context, timelineID string, entityID kernel.EntityID, metrics []string) (map[string][]TelemetryPoint, error) {
+	out := make(map[string][]TelemetryPoint)
+	if len(metrics) == 0 {
+		return out, nil
+	}
+	placeholders := make([]string, len(metrics))
+	args := make([]any, 0, 2+len(metrics))
+	args = append(args, timelineID, int64(entityID)) // #nosec G115 -- entity id fits int64
+	for i, m := range metrics {
+		placeholders[i] = "?"
+		args = append(args, m)
+	}
+	// #nosec G202 -- placeholders strictly contains static "?" parameter tokens
+	query := `
+WITH RECURSIVE lineage(id, max_tick, depth) AS (
+	SELECT id, head_tick, 0 FROM timelines WHERE id = ?
+	UNION ALL
+	SELECT p.id, c.fork_tick, l.depth + 1
+	FROM timelines c
+	JOIN lineage l ON c.id = l.id
+	JOIN timelines p ON p.id = c.parent_id
+),
+ranked AS (
+	SELECT tm.tick, tm.entity_id, tm.metric, tm.value,
+	       ROW_NUMBER() OVER (PARTITION BY tm.metric, tm.tick ORDER BY l.depth ASC) AS rn
+	FROM telemetry_monthly tm
+	JOIN lineage l ON tm.timeline_id = l.id
+	WHERE tm.tick <= l.max_tick AND tm.entity_id = ? AND tm.metric IN (` + strings.Join(placeholders, ",") + `)
+)
+SELECT tick, entity_id, metric, value
+FROM ranked
+WHERE rn = 1
+ORDER BY metric ASC, tick ASC;`
+
+	rows, err := s.reader.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	for rows.Next() {
+		var (
+			tVal, eVal int64
+			met        string
+			val        float64
+		)
+		if err := rows.Scan(&tVal, &eVal, &met, &val); err != nil {
+			return nil, err
+		}
+		out[met] = append(out[met], TelemetryPoint{
+			Tick:     kernel.Tick(tVal),
+			EntityID: kernel.EntityID(eVal), // #nosec G115 -- non-negative entity id
+			Metric:   met,
+			Value:    val,
+		})
+	}
+	return out, rows.Err()
+}
+
 // FindLCA computes the Lowest Common Ancestor timeline ID and branch fork tick between idA and idB.
 func (s *TimelineStore) FindLCA(ctx context.Context, idA, idB string) (ancestorID string, forkTick kernel.Tick, err error) {
 	ancA := make(map[string]kernel.Tick)

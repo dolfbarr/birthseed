@@ -7575,7 +7575,37 @@ strings:
   modern.vital.driver.bw_hobbies:
     text: "Active Hobbies"
   modern.vital.driver.bw_social:
-    text: "Social Circles & VIP Pins"
+    text: "Other Bandwidth Overhead"
+  modern.vital.driver.bw_focus:
+    text: "Active Focus Allocation"
+  modern.vital.driver.bw_social_circles:
+    text: "Social Circles & Apprenticeship"
+  modern.vital.driver.bw_relationships:
+    text: "Dating & Close Relationships"
+  modern.vital.driver.bw_pets:
+    text: "Companion Pets"
+  modern.vital.driver.bw_caregiving:
+    text: "Parenting & Elder Caregiving"
+  modern.vital.driver.bw_civic_ops:
+    text: "Civic, Syndicate, Secrets & Ops"
+  modern.vital.driver.bw_biz_property:
+    text: "Businesses & Self-Managed Properties"
+  modern.vital.driver.bw_remote_save:
+    text: "Remote Work Setup Savings"
+  modern.vital.driver.bw_admin:
+    text: "Domestic Life Administration"
+  modern.vital.relief.rest:
+    text: "Rest & Recovery"
+  modern.vital.relief.vacation:
+    text: "Travel & Vacation"
+  modern.vital.relief.hobby:
+    text: "Hobbies & Recreation"
+  modern.vital.relief.social:
+    text: "Socializing"
+  modern.vital.relief.therapy:
+    text: "Psychotherapy"
+  modern.vital.relief.substance:
+    text: "Coping Habits"
   modern.vital.driver.bw_injuries:
     text: "Injuries & Chronic Fatigue"
   modern.vital.driver.bw_mental_health:

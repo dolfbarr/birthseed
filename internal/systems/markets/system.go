@@ -255,7 +255,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			case modern.AssetClassCommodity:
 				shockDrift += 0.055
 			default:
-				if mc.SectorID == "energy" && modern.IsEnergyExporterISO(iso3) {
+				if mc.SectorID == "energy" && modern.ActiveRuleset(ctx.Catalog).IsEnergyExporter(iso3) {
 					shockDrift += 0.015
 				}
 			}

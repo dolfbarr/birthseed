@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -533,14 +534,64 @@ func (e *Engine) BuildHallOfFameRecord(timelineID, outcome string) HallOfFameRec
 
 	finalNW := modern.EstimateNetWorthUSD(ws, e.Components, actor.ID)
 	peakNW := finalNW
+	peakEdu := actor.BaseStats["core:stat:education"]
+	peakRep := actor.BaseStats["core:stat:reputation"]
 	for _, pt := range pc.JournalHistory {
-		if pt.NetWorthUSD > peakNW {
-			peakNW = pt.NetWorthUSD
+		if effNW := pt.EffectiveNetWorthUSD(); effNW > peakNW {
+			peakNW = effNW
+		}
+		if pt.Education > peakEdu {
+			peakEdu = pt.Education
+		}
+		if pt.Reputation > peakRep {
+			peakRep = pt.Reputation
 		}
 	}
 	peakCareer := ""
-	if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar && car.CareerDefID != "" {
-		peakCareer = car.CareerDefID
+	totalWorkMonths := 0
+	if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar {
+		if car.CareerDefID != "" {
+			peakCareer = car.CareerDefID
+		}
+		totalWorkMonths = car.TenureMonths
+	}
+	for _, exp := range pc.CareerHistory {
+		totalWorkMonths += exp.TotalMonths
+	}
+	childrenCount := 0
+	businessesFounded := 0
+	if ws.Graph != nil {
+		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelChild) {
+			if ws.Entities.Get(edge.To) != nil {
+				childrenCount++
+			}
+		}
+		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			if bEnt := ws.Entities.Get(edge.To); bEnt != nil && bEnt.Kind == kernel.KindBusiness {
+				businessesFounded++
+			}
+		}
+	}
+	countriesLived := len(pc.VisitedISO3s)
+	if countriesLived < 1 {
+		countriesLived = 1
+	}
+	// Capture up to 5 personal chronicle highlights as JSON string array (v2.3.0 S9).
+	var highlights []string
+	for i := len(ws.Chronicle) - 1; i >= 0 && len(highlights) < 5; i-- {
+		ce := ws.Chronicle[i]
+		if ce.WorldNews || (ce.ActorID != 0 && ce.ActorID != actor.ID) {
+			continue
+		}
+		if txt := strings.TrimSpace(e.RenderTextRef("en", ce.Text)); txt != "" {
+			highlights = append(highlights, fmt.Sprintf("%d: %s", ws.Clock.Year(ce.Tick), txt))
+		}
+	}
+	highlightsJSON := "[]"
+	if len(highlights) > 0 {
+		if rawHL, jErr := json.Marshal(highlights); jErr == nil {
+			highlightsJSON = string(rawHL)
+		}
 	}
 	peakCivic := 0
 	if pc.CivicOffice != nil {
@@ -566,34 +617,42 @@ func (e *Engine) BuildHallOfFameRecord(timelineID, outcome string) HallOfFameRec
 	endYear := ws.Clock.Year(ws.Clock.Tick)
 	birthYear := endYear - pc.AgeYears
 	return HallOfFameRecord{
-		ID:                fmt.Sprintf("hof_%s_%d", timelineID, actor.ID),
-		TimelineID:        timelineID,
-		ActorEntityID:     actor.ID,
-		FullNameEN:        pc.FullNameEN,
-		FullNameRU:        pc.FullNameRU,
-		BirthCountryISO3:  birthISO,
-		BirthCityDefID:    birthCityDef,
-		FinalCountryISO3:  finalISO,
-		FinalCityDefID:    finalCityDef,
-		BirthYear:         birthYear,
-		EndYear:           endYear,
-		AgeYears:          pc.AgeYears,
-		Outcome:           outcome,
-		DeathCauseKey:     pc.DeathCauseKey,
-		LaunchMode:        pc.Mode,
-		QuickStartPreset:  pc.QuickStartPreset,
-		ScenarioID:        scID,
-		ScenarioMedal:     scMedal,
-		IsIronman:         ws.IronmanMode,
-		VerifiedIronman:   verIron,
-		Seed:              ws.Seed,
-		DynastyGeneration: max(pc.DynastyGeneration, 1),
-		FinalNetWorthUSD:  finalNW,
-		PeakNetWorthUSD:   peakNW,
-		PeakCareerDefID:   peakCareer,
-		PeakCivicRung:     peakCivic,
-		BucketCompleted:   bDone,
-		BucketTotal:       len(pc.BucketList),
-		WorldSnapshotTick: ws.Clock.Tick,
+		ID:                      fmt.Sprintf("hof_%s_%d", timelineID, actor.ID),
+		TimelineID:              timelineID,
+		ActorEntityID:           actor.ID,
+		FullNameEN:              pc.FullNameEN,
+		FullNameRU:              pc.FullNameRU,
+		BirthCountryISO3:        birthISO,
+		BirthCityDefID:          birthCityDef,
+		FinalCountryISO3:        finalISO,
+		FinalCityDefID:          finalCityDef,
+		BirthYear:               birthYear,
+		EndYear:                 endYear,
+		AgeYears:                pc.AgeYears,
+		Outcome:                 outcome,
+		DeathCauseKey:           pc.DeathCauseKey,
+		LaunchMode:              pc.Mode,
+		QuickStartPreset:        pc.QuickStartPreset,
+		ScenarioID:              scID,
+		ScenarioMedal:           scMedal,
+		IsIronman:               ws.IronmanMode,
+		VerifiedIronman:         verIron,
+		Seed:                    ws.Seed,
+		DynastyGeneration:       max(pc.DynastyGeneration, 1),
+		FinalNetWorthUSD:        finalNW,
+		PeakNetWorthUSD:         peakNW,
+		PeakCareerDefID:         peakCareer,
+		PeakCivicRung:           peakCivic,
+		BucketCompleted:         bDone,
+		BucketTotal:             len(pc.BucketList),
+		ChildrenCount:           childrenCount,
+		CountriesLived:          countriesLived,
+		BusinessesFounded:       businessesFounded,
+		PeakEducation:           peakEdu,
+		PeakReputation:          peakRep,
+		TotalCharityUSD:         pc.TotalCharityDonatedUSD,
+		TotalWorkMonths:         totalWorkMonths,
+		ChronicleHighlightsJSON: highlightsJSON,
+		WorldSnapshotTick:       ws.Clock.Tick,
 	}
 }

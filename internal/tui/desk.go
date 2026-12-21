@@ -421,15 +421,22 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			if ch.AgeYears >= 18 {
 				b = append(b, m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.life.budget"), w, m.Theme.ASCII)))
 				perMo := pickLang(ru, "/mo", "/мес.")
-				inc := ch.MonthlyIncomeLocal + ch.MonthlyPassiveIncomeLocal
-				tax := ch.MonthlyTaxLocal
-				living := ch.MonthlyRentLocal + ch.MonthlyLivingLocal
-				net := inc - tax - living
+				cf := m.cachedCashflow()
+				inc := cf.TotalGrossInflow
+				var tax kernel.Amount
+				for _, ln := range cf.TaxAndStatutory {
+					tax += ln.AmountLocal
+				}
+				var living kernel.Amount
+				for _, ln := range cf.HousingAndLiving {
+					living += ln.AmountLocal
+				}
+				net := cf.NetMonthlySurplus
 				incTxt := fmt.Sprintf("%s%s (%s: -%s)", m.formatMoney(inc, hud.CashCurrency), perMo, pickLang(ru, "Tax", "Налог"), m.formatMoney(tax, hud.CashCurrency))
 				liveTxt := fmt.Sprintf("-%s%s (%s: %s)", m.formatMoney(living, hud.CashCurrency), perMo, pickLang(ru, "Rent", "Жильё"), m.formatMoney(ch.MonthlyRentLocal, hud.CashCurrency))
 				b = append(b, RenderWrappedKV(pickLang(ru, "Income", "Доход"), incTxt, w, m.Theme.Label, m.Theme.Value)...)
-				if ch.MonthlyPassiveIncomeLocal > 0 {
-					b = append(b, RenderWrappedKV(pickLang(ru, "Passive", "Пассив."), m.formatMoney(ch.MonthlyPassiveIncomeLocal, hud.CashCurrency)+perMo, w, m.Theme.Label, m.Theme.Positive)...)
+				if cf.TotalPassiveInflow > 0 {
+					b = append(b, RenderWrappedKV(pickLang(ru, "Passive", "Пассив."), m.formatMoney(cf.TotalPassiveInflow, hud.CashCurrency)+perMo, w, m.Theme.Label, m.Theme.Positive)...)
 				}
 				if ch.WelfareProgramText != "" && ch.WelfareMonthsLeft > 0 {
 					wVal := fmt.Sprintf("%s · %s (%d %s)", ch.WelfareProgramText, ch.WelfareMonthlyText, ch.WelfareMonthsLeft, pickLang(ru, "mo", "мес."))
@@ -553,6 +560,19 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				b = append(b, RenderWrappedKV(pickLang(ru, "Civil Docket", "Гражд. суды"),
 					fmt.Sprintf("%d/%d · [K]", ch.ActiveCivilCasesCount, sim.MaxActiveCivilCases),
 					w, m.Theme.Label, m.Theme.Warning)...)
+			}
+			if stageKey := onboardingStageKey(ch.LifeStage); stageKey != "" && m.DismissedOnboardingStage != stageKey {
+				tipIdx := len(b)
+				tipTxt := m.tr("ui.onboarding.stage." + stageKey)
+				b = append(b, "", m.Theme.Badge.Render(TruncateTail(tipTxt+" [x]", w, m.Theme.ASCII)))
+				sk := stageKey
+				hits = append(hits, PaneHit{
+					LineIdx: tipIdx + 1, X1: 0, X2: w - 1,
+					Target: func(mod *Model) tea.Cmd {
+						mod.DismissedOnboardingStage = sk
+						return nil
+					},
+				})
 			}
 			return b, hits
 		}
@@ -1150,12 +1170,11 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 		})
 		budgetTxt := pickLang(ru, "Family support (under 18)", "На обеспечении семьи (до 18)")
 		if ch.AgeYears >= 18 {
-			inc := ch.MonthlyIncomeLocal + ch.MonthlyPassiveIncomeLocal
-			net := inc - ch.MonthlyTaxLocal - ch.MonthlyRentLocal - ch.MonthlyLivingLocal
+			cf := m.cachedCashflow()
 			budgetTxt = fmt.Sprintf("%s %s · %s -%s · %s %s",
-				pickLang(ru, "Income", "Доход"), m.formatMoney(inc, hud.CashCurrency),
-				pickLang(ru, "Living", "Быт"), m.formatMoney(ch.MonthlyRentLocal+ch.MonthlyLivingLocal, hud.CashCurrency),
-				pickLang(ru, "Net", "Итог"), m.formatMoney(net, hud.CashCurrency))
+				pickLang(ru, "Income", "Доход"), m.formatMoney(cf.TotalGrossInflow, hud.CashCurrency),
+				pickLang(ru, "Outflow", "Расход"), m.formatMoney(cf.TotalOutflow, hud.CashCurrency),
+				pickLang(ru, "Net", "Итог"), m.formatMoney(cf.NetMonthlySurplus, hud.CashCurrency))
 		}
 		topStrip := m.Theme.PaintChromeLine(ClampLine(m.Theme.CharName.Render(TruncateTail(summary1, width, m.Theme.ASCII)), width), width) + "\n" +
 			m.Theme.PaintChromeLine(joinLeftRightOpt(m.Theme.Muted.Render(budgetTxt), m.Theme.Badge.Render(focusPill), width, m.Theme.ASCII), width)
@@ -1300,4 +1319,21 @@ func formatActorIdentitySummary(ch sim.CharacterView) string {
 		parts = append(parts, ch.OrientationLabel)
 	}
 	return strings.Join(parts, " · ")
+}
+
+func onboardingStageKey(lifeStage string) string {
+	switch strings.ToLower(strings.TrimSpace(lifeStage)) {
+	case "early_childhood", "infancy":
+		return "early_childhood"
+	case "childhood", "school_age", "adolescence", "teen":
+		return "school_age"
+	case "young_adult":
+		return "young_adult"
+	case "adult", "adulthood", "midlife":
+		return "adulthood"
+	case "senior", "elder", "retirement":
+		return "retirement"
+	default:
+		return ""
+	}
 }

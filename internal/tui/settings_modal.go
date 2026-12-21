@@ -159,10 +159,25 @@ func (m *Model) savePrefs() {
 func (m *Model) cycleSettingRow(row, delta int) tea.Cmd {
 	cfg := m.buildConfigSnapshot()
 	switch row {
-	case 0: // Language
-		cfg.Language = cycleOptionIndex([]string{"en", "ru"}, cfg.Language, delta)
-	case 1: // Display Currency
-		cfg.DisplayCurrency = cycleOptionIndex(config.DisplayCurrencies(), cfg.DisplayCurrency, delta)
+	case 0: // Language (dynamic from loaded pack bundle)
+		langs := []string{"en", "ru"}
+		if c := m.client(); c != nil {
+			if avail := c.AvailableLanguages(); len(avail) > 0 {
+				langs = avail
+			}
+		}
+		cfg.Language = cycleOptionIndex(langs, cfg.Language, delta)
+	case 1: // Display Currency (dynamic from active WorldRuleset + built-ins)
+		ccys := config.DisplayCurrencies()
+		if c := m.client(); c != nil {
+			if avail := c.AvailableDisplayCurrencies(); len(avail) > 0 {
+				ccys = make([]string, 0, len(avail))
+				for _, info := range avail {
+					ccys = append(ccys, info.Code)
+				}
+			}
+		}
+		cfg.DisplayCurrency = cycleOptionIndex(ccys, cfg.DisplayCurrency, delta)
 	case 2: // Measurement Units
 		cfg.MeasurementUnits = cycleOptionIndex(config.MeasurementUnitOptions(), cfg.MeasurementUnits, delta)
 	case 3: // Icon & Border Style

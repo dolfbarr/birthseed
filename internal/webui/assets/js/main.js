@@ -4,7 +4,7 @@ import { state, THEMES, $, showToast, setTheme } from './state.js';
 import { mergeChronicleUnique, shouldIgnoreGlobalShortcut } from './format.js';
 import { rpc, connectWS, setPushHandler } from './rpc.js';
 import { renderBook, renderChronicle } from './render_center.js';
-import { renderCommandCatalog } from './render_panels.js';
+import { renderCommandCatalog, renderDynamicSettingsOptions } from './render_panels.js';
 import {
   resync,
   handleTickDeltaPush,
@@ -15,6 +15,15 @@ import {
   createTimeline,
   savePrefs,
   switchCenterTab,
+  toggleAutoPlay,
+  toggleAutopilot,
+  refreshLocaleCatalog,
+  refreshBook,
+  refreshLifeSub,
+  refreshPlannerSub,
+  refreshLegacySub,
+  runTimelineDiff,
+  renderAll,
 } from './actions.js';
 
 async function bootstrap() {
@@ -23,26 +32,32 @@ async function bootstrap() {
   const hello = await rpc('session.hello');
   state.headSeq = hello.head_seq || 0;
   state.timelineId = hello.active_timeline_id || 'main';
-  state.lang = (hello.prefs && hello.prefs.lang) || 'en';
+  state.languages = (Array.isArray(hello.languages) && hello.languages.length) ? hello.languages : ['en', 'ru'];
+  state.displayCurrencies = (Array.isArray(hello.display_currencies) && hello.display_currencies.length)
+    ? hello.display_currencies
+    : ['local', 'usd', 'eur', 'gbp', 'rub', 'jpy', 'chf', 'cny'];
+  state.lang = (hello.prefs && hello.prefs.lang) || state.languages[0] || 'en';
   state.displayCurrency = (hello.prefs && hello.prefs.display_currency) || 'local';
   state.units = (hello.prefs && hello.prefs.units) || 'metric';
+  renderDynamicSettingsOptions();
 
   const qp = new URLSearchParams(location.search);
   const reqTheme = qp.get('theme');
   const reqLang = qp.get('lang');
   const reqTab = qp.get('tab');
   setTheme(reqTheme || (hello.prefs && hello.prefs.theme) || 'obsidian');
-  if (reqLang && (reqLang === 'en' || reqLang === 'ru') && reqLang !== state.lang) {
+  if (reqLang && state.languages.includes(reqLang) && reqLang !== state.lang) {
     state.lang = reqLang;
     await rpc('session.set_prefs', { lang: reqLang, theme: state.theme });
   }
-  if (reqTab && ['book', 'chronicle', 'markets', 'world'].includes(reqTab)) {
+  if (reqTab && ['book', 'chronicle', 'markets', 'world', 'life', 'planners', 'legacy'].includes(reqTab)) {
     switchCenterTab(reqTab);
   }
   $('footer-version').textContent = `BIRTHSEED Desktop v${hello.sim_version}`;
   $('footer-pack-info').textContent = `wire v${hello.wire_version} · ${(hello.pack_sim_hash || '').slice(0, 8)}`;
 
-  const cat = await rpc('commands.catalog');
+  await refreshLocaleCatalog();
+  const cat = await rpc('commands.catalog', { lang: state.lang });
   state.commands = (cat && cat.commands) || [];
   renderCommandCatalog('', previewSelectedCommand);
 
@@ -50,6 +65,8 @@ async function bootstrap() {
 }
 
 function wireEvents() {
+  $('btn-play').addEventListener('click', () => toggleAutoPlay());
+  $('btn-autopilot').addEventListener('click', () => toggleAutopilot());
   $('btn-step-1').addEventListener('click', () => advanceTicks(1));
   $('btn-step-3').addEventListener('click', () => advanceTicks(3));
   $('btn-step-12').addEventListener('click', () => advanceTicks(12));
@@ -70,6 +87,7 @@ function wireEvents() {
     $('dlg-timelines').close();
   });
   $('btn-new-timeline').addEventListener('click', () => createTimeline());
+  if ($('btn-diff-run')) $('btn-diff-run').addEventListener('click', () => runTimelineDiff());
 
   $('btn-theme').addEventListener('click', () => {
     const next = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
@@ -77,7 +95,9 @@ function wireEvents() {
     savePrefs({ theme: next });
   });
   $('btn-lang').addEventListener('click', () => {
-    const next = state.lang === 'en' ? 'ru' : 'en';
+    const langs = state.languages && state.languages.length ? state.languages : ['en', 'ru'];
+    const idx = langs.indexOf(state.lang);
+    const next = langs[(idx + 1) % langs.length];
     savePrefs({ lang: next });
   });
   $('btn-save-settings').addEventListener('click', () => {
@@ -106,9 +126,28 @@ function wireEvents() {
       renderBook();
     }
   });
+  if ($('memoir-voice')) {
+    $('memoir-voice').addEventListener('change', async (e) => {
+      state.memoirVoice = e.target.value;
+      await refreshBook();
+      renderBook();
+    });
+  }
+  if ($('memoir-scope')) {
+    $('memoir-scope').addEventListener('change', async (e) => {
+      state.memoirScope = e.target.value;
+      await refreshBook();
+      renderBook();
+    });
+  }
   $('btn-export-md').addEventListener('click', async () => {
     try {
-      const res = await rpc('export.biography', { lang: state.lang, format: 'md' });
+      const res = await rpc('export.biography', {
+        lang: state.lang,
+        format: 'md',
+        scope: state.memoirScope || 'actor',
+        voice: state.memoirVoice || 'auto',
+      });
       const blob = new Blob([res.markdown || ''], { type: 'text/markdown' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -121,6 +160,28 @@ function wireEvents() {
       showToast(e.message, true);
     }
   });
+  if ($('btn-export-json')) {
+    $('btn-export-json').addEventListener('click', async () => {
+      try {
+        const res = await rpc('export.biography', {
+          lang: state.lang,
+          format: 'json',
+          scope: state.memoirScope || 'actor',
+          voice: state.memoirVoice || 'auto',
+        });
+        const blob = new Blob([JSON.stringify(res.book || {}, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `birthseed_biography_${state.timelineId}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported biography JSON.');
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    });
+  }
 
   const focusVitals = () => {
     const card = $('lbl-vitals');
@@ -147,6 +208,24 @@ function wireEvents() {
 
   document.querySelectorAll('.center-tab').forEach((btn) => {
     btn.addEventListener('click', () => switchCenterTab(btn.dataset.tab));
+  });
+  document.querySelectorAll('[data-life-sub]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await refreshLifeSub(btn.dataset.lifeSub);
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-planner-sub]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await refreshPlannerSub(btn.dataset.plannerSub);
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-legacy-sub]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await refreshLegacySub(btn.dataset.legacySub);
+      renderAll();
+    });
   });
   document.querySelectorAll('.focus-pill').forEach((btn) => {
     btn.addEventListener('click', () => applyCommand('set_focus', { focus: btn.dataset.focus }));

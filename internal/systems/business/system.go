@@ -287,7 +287,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
 		shockRevMult := 1.0
 		if _, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, city.CountryID); hasE {
-			if fc.SectorID == "energy" && modern.IsEnergyExporterISO(cc.ISO3) {
+			if fc.SectorID == "energy" && modern.ActiveRuleset(ctx.Catalog).IsEnergyExporter(cc.ISO3) {
 				shockRevMult *= 1.15
 			} else if arch == modern.BizArchetypeHospitalityVenue {
 				shockRevMult *= 0.88

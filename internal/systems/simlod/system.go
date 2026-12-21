@@ -82,7 +82,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		kernel.SplitRNGInto(rng, ws.Seed, "simlod_macro", kernel.EntityID(i+1), ws.Clock.Tick) // #nosec G115 -- loop index non-negative
 		shockGDP := rng.NormFloat64() * 0.0045
 		shockCPI := rng.NormFloat64() * 0.0035
-		if globEnergy && !modern.IsEnergyExporterISO(c.ISO3) {
+		if globEnergy && !modern.ActiveRuleset(ctx.Catalog).IsEnergyExporter(c.ISO3) {
 			shockGDP -= 0.0015
 			shockCPI += 0.0028
 		}

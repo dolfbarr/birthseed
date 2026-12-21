@@ -206,6 +206,17 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 		}
 	}
 
+	if len(m.HOFEntries) > 0 && m.HOFCursor >= 0 && m.HOFCursor < len(m.HOFEntries) {
+		sel := m.HOFEntries[m.HOFCursor]
+		detail := fmt.Sprintf(
+			pickLang(ru,
+				"Details: Children %d · Countries %d · Businesses %d · Peak Edu %.0f · Peak Rep %.0f · Work %dm",
+				"Детали: Дети %d · Страны %d · Бизнесы %d · Макс. обр. %.0f · Макс. реп. %.0f · Стаж %dм"),
+			sel.ChildrenCount, sel.CountriesLived, sel.BusinessesFounded,
+			sel.PeakEducation, sel.PeakReputation, sel.TotalWorkMonths,
+		)
+		lines = append(lines, m.Theme.Label.Render(ClampLine(detail, innerW)))
+	}
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	footerLineIdx := len(lines)
 	lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.hof.footer"), innerW)))

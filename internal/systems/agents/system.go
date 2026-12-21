@@ -118,7 +118,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		// Convex administrative overhead grows mildly with headcount; healthy sectors retain steady margin.
 		revMult := (1.12 + gdp*2.2 + bonus - float64(fc.Headcount)*0.0004) * noise
-		if _, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, city.CountryID); hasE && fc.SectorID == "energy" && modern.IsEnergyExporterISO(cc.ISO3) {
+		if _, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, city.CountryID); hasE && fc.SectorID == "energy" && modern.ActiveRuleset(ctx.Catalog).IsEnergyExporter(cc.ISO3) {
 			revMult *= 1.15
 		}
 		if _, hasC := modern.HasActiveShock(mr, modern.ShockCreditCrisis, city.CountryID); hasC {

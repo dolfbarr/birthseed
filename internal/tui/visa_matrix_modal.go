@@ -19,6 +19,7 @@ var (
 func (m *Model) OpenVisaMatrixModal() {
 	m.Playing = false
 	m.VisaMatrixCursor = 0
+	m.VisaMatrixSearchActive = false
 	m.setPaneOffset("visa_matrix_rows", 0)
 	m.openModal("visa_matrix")
 }
@@ -39,13 +40,60 @@ func (m *Model) activeVisaMatrixFilter() sim.VisaMatrixFilter {
 	}
 }
 
+func (m *Model) handleVisaMatrixKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if m.VisaMatrixSearchActive {
+		switch msg.Type {
+		case tea.KeyCtrlC:
+			m.Quitting = true
+			return m, tea.Quit
+		case tea.KeyEsc:
+			if m.VisaMatrixSearch != "" {
+				m.VisaMatrixSearch = ""
+				m.VisaMatrixCursor = 0
+			} else {
+				m.VisaMatrixSearchActive = false
+			}
+			return m, nil
+		case tea.KeyEnter:
+			m.VisaMatrixSearchActive = false
+			return m, nil
+		case tea.KeyBackspace:
+			runes := []rune(m.VisaMatrixSearch)
+			if len(runes) > 0 {
+				m.VisaMatrixSearch = string(runes[:len(runes)-1])
+				m.VisaMatrixCursor = 0
+			}
+			return m, nil
+		case tea.KeyRunes:
+			m.VisaMatrixSearch += string(msg.Runes)
+			m.VisaMatrixCursor = 0
+			return m, nil
+		case tea.KeySpace:
+			m.VisaMatrixSearch += " "
+			m.VisaMatrixCursor = 0
+			return m, nil
+		default:
+			return m, nil
+		}
+	}
+	return m.handleVisaMatrixKey(NormalizeKey(msg))
+}
+
 func (m *Model) handleVisaMatrixKey(key string) (tea.Model, tea.Cmd) {
 	if m.client() == nil {
 		return m, nil
 	}
 	view := m.client().QueryVisaMatrix(m.Lang, m.activeVisaMatrixFilter())
 	switch key {
+	case "/":
+		m.VisaMatrixSearchActive = true
+		return m, nil
 	case "esc", "q":
+		if m.VisaMatrixSearch != "" {
+			m.VisaMatrixSearch = ""
+			m.VisaMatrixCursor = 0
+			return m, nil
+		}
 		m.CloseModal("visa_matrix")
 		return m, nil
 	case "tab":
@@ -139,8 +187,17 @@ func (m *Model) RenderVisaMatrixModal(width, height int) string {
 	var lines []string
 	lines = append(lines, m.Theme.PanelTitle.Render(ClampLine(m.tr("ui.planner.visa.title"), innerW)))
 	metaLine := fmt.Sprintf(
-		pickLang(ru, "Passports: %s | Filter [F]: %s (%d/%d) | Sort [S]: %s", "Паспорта: %s | Фильтр [F]: %s (%d/%d) | Сорт. [S]: %s"),
+		pickLang(ru, "Passports: %s | Filter [F]: %s (%d/%d) | Sort [S]: %s | [/] Search: %s", "Паспорта: %s | Фильтр [F]: %s (%d/%d) | Сорт. [S]: %s | [/] Поиск: %s"),
 		strings.Join(view.PassportISO3s, ","), m.tr(modeKey), view.MatchedCountries, view.TotalCountries, sortName,
+		func() string {
+			if m.VisaMatrixSearchActive {
+				return m.VisaMatrixSearch + "_"
+			}
+			if m.VisaMatrixSearch != "" {
+				return m.VisaMatrixSearch
+			}
+			return "-"
+		}(),
 	)
 	lines = append(lines, m.Theme.Muted.Render(ClampLine(metaLine, innerW)))
 	lines = append(lines, m.Theme.RuleLine(innerW))

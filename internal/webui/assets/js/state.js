@@ -1,6 +1,6 @@
 /* Shared Desktop Companion client state and theme/copy definitions */
 
-export const THEMES = ['obsidian', 'light', 'okabe-ito'];
+export const THEMES = ['obsidian', 'light', 'okabe-ito', 'high_contrast'];
 
 export const UI_COPY = {
   en: {
@@ -16,6 +16,9 @@ export const UI_COPY = {
     tabChron: 'Chronicle',
     tabMkts: 'Markets',
     tabWorld: 'World',
+    tabLife: 'Life',
+    tabPlanners: 'Planners',
+    tabLegacy: 'Legacy',
     cfCash: 'Cash',
     cfIn: 'Income/mo',
     cfOut: 'Expenses/mo',
@@ -40,6 +43,9 @@ export const UI_COPY = {
     tabChron: 'Хроника',
     tabMkts: 'Рынки',
     tabWorld: 'Мир',
+    tabLife: 'Жизнь',
+    tabPlanners: 'Планировщик',
+    tabLegacy: 'Наследие',
     cfCash: 'Наличные',
     cfIn: 'Доход/мес',
     cfOut: 'Расход/мес',
@@ -63,6 +69,9 @@ export const state = {
   headSeq: 0,
   timelineId: 'main',
   lang: 'en',
+  languages: ['en', 'ru'],
+  displayCurrencies: ['local', 'usd', 'eur', 'gbp', 'rub', 'jpy', 'chf', 'cny'],
+  localeCatalog: {},
   theme: 'obsidian',
   displayCurrency: 'local',
   units: 'metric',
@@ -70,8 +79,21 @@ export const state = {
   fullMarkets: null,
   worldCountries: null,
   book: null,
+  memoirVoice: 'auto',
+  memoirScope: 'actor',
   chapterIdx: 0,
   activeTab: 'book',
+  lifeSub: 'career',
+  plannerSub: 'visa',
+  legacySub: 'hof',
+  domainViews: {},
+  tradeMarket: null,
+  tradeLiq: null,
+  playing: false,
+  playTimer: null,
+  autopilotEnabled: false,
+  autopilotPreset: 'balanced',
+  deathShownTick: -1,
   commands: [],
   selectedCmd: '',
   chronicleBefore: 0,
@@ -82,6 +104,9 @@ export const state = {
     book: true,
     markets: true,
     world: true,
+    life: true,
+    planners: true,
+    legacy: true,
   },
 };
 
@@ -101,7 +126,10 @@ export function setTheme(theme) {
   const norm = THEMES.includes(theme) ? theme : 'obsidian';
   state.theme = norm;
   document.documentElement.setAttribute('data-theme', norm);
-  const label = norm === 'obsidian' ? 'Obsidian' : norm === 'light' ? 'Light' : 'Okabe-Ito';
+  const label = norm === 'obsidian' ? 'Obsidian'
+    : norm === 'light' ? 'Light'
+      : norm === 'high_contrast' ? 'High Contrast'
+        : 'Okabe-Ito';
   const btn = $('btn-theme');
   if (btn) btn.textContent = label;
   const sel = $('set-theme');
@@ -112,6 +140,9 @@ export function markTabsDirty() {
   state.dirty.book = true;
   state.dirty.markets = true;
   state.dirty.world = true;
+  state.dirty.life = true;
+  state.dirty.planners = true;
+  state.dirty.legacy = true;
 }
 
 export function recordTrajectoryPoint(tick, date, nwMinorBigInt, health, stress) {

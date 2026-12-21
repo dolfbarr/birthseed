@@ -664,14 +664,33 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 			}
 			nwUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID)
+			var debtUSD kernel.Amount
+			resCcy := ws.ReserveCurrency()
+			for _, lid := range modern.SortedLoanIDsForActor(ws, ent.ID) {
+				if lEnt := ws.Entities.Get(lid); lEnt != nil && lEnt.Alive {
+					if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, ctx.Components, modern.CompLoan); okL && lc.RemainingPrincipal > 0 {
+						debtUSD += modern.ConvertCurrencyFX(ws, lc.RemainingPrincipal, lc.Currency, resCcy)
+					}
+				}
+			}
+			for _, icl := range pc.ActiveICLLoans {
+				if icl.RemainingPrincipal > 0 {
+					debtUSD += modern.ConvertCurrencyFX(ws, icl.RemainingPrincipal, icl.Currency, resCcy)
+				}
+			}
 			jp := modern.JournalPoint{
-				Tick:        ws.Clock.Tick,
-				AgeYears:    pc.AgeYears,
-				Health:      ent.BaseStats[statHealth],
-				Stress:      ent.BaseStats[statStress],
-				Education:   ent.BaseStats["core:stat:education"],
-				CashUSD:     cashUSD,
-				NetWorthUSD: nwUSD,
+				Tick:          ws.Clock.Tick,
+				AgeYears:      pc.AgeYears,
+				Health:        ent.BaseStats[statHealth],
+				Stress:        ent.BaseStats[statStress],
+				Education:     ent.BaseStats["core:stat:education"],
+				CashUSD:       cashUSD,
+				NetWorthUSD:   nwUSD,
+				Reputation:    ent.BaseStats["core:stat:reputation"],
+				SocialCapital: ent.BaseStats["core:stat:social_capital"],
+				DebtUSD:       debtUSD,
+				BandwidthUsed: pc.BandwidthUsed,
+				BioAge:        float64(pc.AgeYears) + pc.BioAgeOffsetYears,
 			}
 			if len(pc.JournalHistory) < 400 {
 				pc.JournalHistory = append(pc.JournalHistory, jp)
@@ -723,9 +742,23 @@ type stressUpkeepPrecomp struct {
 	HasLivingCost bool
 }
 
+// BWBreakdown itemizes all 8 non-core bandwidth buckets computed inside computeStressContext (v2.3.0 S5).
+type BWBreakdown struct {
+	FocusBW            int
+	SocialCirclesBW    int
+	RelationshipsBW    int
+	PetsBW             int
+	CaregivingBW       int
+	CivicOpsBW         int
+	BusinessPropertyBW int
+	RemoteItemSaveBW   int
+	AdminBW            int
+}
+
 // StressInspectionContext holds the read-only deterministic household stress, bandwidth, and upkeep snapshot.
 type StressInspectionContext struct {
 	BandwidthUsed      int
+	BWBreakdown        BWBreakdown
 	HasPrimary         bool
 	SpouseOwnsPrimary  bool
 	MinorChildAgesMo   []int
@@ -761,9 +794,10 @@ func InspectStressContext(
 		Components: comps,
 		Catalog:    cat,
 	}
-	used, hasPrimary, spouseOwnsPrimary, minorAges, nonCustAges, stressIn, buf, agg, hasItems, pre := (&System{}).computeStressContext(roCtx, ent, pc, hcPtr, city, cc, hasGeo, true)
+	used, bwBrk, hasPrimary, spouseOwnsPrimary, minorAges, nonCustAges, stressIn, buf, agg, hasItems, pre := (&System{}).computeStressContext(roCtx, ent, pc, hcPtr, city, cc, hasGeo, true)
 	return StressInspectionContext{
 		BandwidthUsed:      used,
+		BWBreakdown:        bwBrk,
 		HasPrimary:         hasPrimary,
 		SpouseOwnsPrimary:  spouseOwnsPrimary,
 		MinorChildAgesMo:   minorAges,
@@ -799,7 +833,8 @@ func (s *System) buildStressContext(
 	hasOwnedItems bool,
 	pre stressUpkeepPrecomp,
 ) {
-	return s.computeStressContext(ctx, ent, pc, hcPtr, city, cc, hasGeo, false)
+	used, _, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, stressIn, buf, agg, hasOwnedItems, pre = s.computeStressContext(ctx, ent, pc, hcPtr, city, cc, hasGeo, false)
+	return
 }
 
 func (s *System) computeStressContext(
@@ -813,6 +848,7 @@ func (s *System) computeStressContext(
 	readOnly bool,
 ) (
 	used int,
+	bwBrk BWBreakdown,
 	hasPrimary bool,
 	spouseOwnsPrimary bool,
 	minorChildAgesMo []int,
@@ -858,6 +894,7 @@ func (s *System) computeStressContext(
 						agencyRentalCount++
 						if pc.AgeYears >= 18 && prop.OccupiedByBusinessID == 0 {
 							used += 3
+							bwBrk.BusinessPropertyBW += 3
 						}
 					} else {
 						relief := 2.0
@@ -870,10 +907,12 @@ func (s *System) computeStressContext(
 					reStressOffset += 1.5
 					if pc.AgeYears >= 18 {
 						used += 4
+						bwBrk.BusinessPropertyBW += 4
 					}
 				case modern.PropUsePrimary:
 					if pc.AgeYears >= 18 && !prop.ManagedByAgency && prop.OccupiedByBusinessID == 0 {
 						used += 10
+						bwBrk.BusinessPropertyBW += 10
 					}
 				default:
 					if prop.OccupiedByBusinessID == 0 {
@@ -887,16 +926,19 @@ func (s *System) computeStressContext(
 						}
 					}
 					if pc.AgeYears >= 18 && !prop.ManagedByAgency && prop.OccupiedByBusinessID == 0 {
+						var propBW int
 						switch {
 						case modern.IsCommercialPropertyClass(prop.PropertyClass):
-							used += 15
+							propBW = 15
 						case modern.IsMultifamilyPropertyClass(prop.PropertyClass):
-							used += 12
+							propBW = 12
 						case modern.IsLandAgriPropertyClass(prop.PropertyClass):
-							used += 3
+							propBW = 3
 						default:
-							used += 10
+							propBW = 10
 						}
+						used += propBW
+						bwBrk.BusinessPropertyBW += propBW
 					}
 				}
 			}
@@ -999,8 +1041,10 @@ func (s *System) computeStressContext(
 	} else {
 		if hasLivingPartnerForCircles(ws, pid) {
 			used += 7 // shared domestic life administration (7 + 8 partnered default Social Circles = 15 BW)
+			bwBrk.AdminBW += 7
 		} else {
 			used += 9 // base life administration (9 + 6 single default Social Circles = 15 BW)
+			bwBrk.AdminBW += 9
 		}
 		if isStudent && !onServicePause {
 			if spec, ok := modern.DegreeSpecFor(pc.EnrolledDegree); ok {
@@ -1013,20 +1057,26 @@ func (s *System) computeStressContext(
 		used += sideHustleBW
 		if pc.ActiveLanguageCourse != "" {
 			used += 6
+			bwBrk.CivicOpsBW += 6
 		}
 		if pc.NomadBurnoutActive {
 			used += 6
+			bwBrk.CivicOpsBW += 6
 		}
 		if onServicePause {
 			used += 85
+			bwBrk.CivicOpsBW += 85
 		} else if pc.Conscription.WeekendOnlyActive && modern.IsInAnyActiveConscription(pc.Conscription) {
 			used += 8
+			bwBrk.CivicOpsBW += 8
 		}
 		if pc.JobSearchActive {
 			if employed {
 				used += 12
+				bwBrk.CivicOpsBW += 12
 			} else {
 				used += 8
+				bwBrk.CivicOpsBW += 8
 			}
 		}
 		switch pc.LifestyleTier {
@@ -1042,24 +1092,28 @@ func (s *System) computeStressContext(
 			used += 5
 		}
 		if pid == ws.ActiveActorID {
+			var focusBW int
 			switch ws.Focus {
 			case kernel.FocusGrindCareer:
-				used += 25
+				focusBW = 25
 			case kernel.FocusUpskill:
-				used += 20
+				focusBW = 20
 			case kernel.FocusNetwork:
-				used += 18
+				focusBW = 18
 			case kernel.FocusScoutDeals:
-				used += 22
+				focusBW = 22
 			case kernel.FocusRecover:
-				used += 5
+				focusBW = 5
 			}
+			used += focusBW
+			bwBrk.FocusBW += focusBW
 		}
 		if employed && !onSabbatical && !onMedicalLeave && !onParentalLeave && !onServicePause && carPtr != nil && carPtr.RemoteTier == modern.RemoteOnsite && agg.CommuteBWSave > 0 {
 			used -= agg.CommuteBWSave
 		}
 		if ((employed && !onServicePause && carPtr != nil && carPtr.RemoteTier != modern.RemoteOnsite) || (isStudent && !onServicePause)) && agg.RemoteBWSave > 0 {
 			used -= agg.RemoteBWSave
+			bwBrk.RemoteItemSaveBW -= agg.RemoteBWSave
 		}
 		if !onServicePause && pc.AgeYears >= 18 && agg.DomesticBWSave > 0 {
 			used -= agg.DomesticBWSave
@@ -1067,22 +1121,30 @@ func (s *System) computeStressContext(
 		if hcPtr != nil {
 			if hcPtr.TherapyActive {
 				used += 4
+				bwBrk.CivicOpsBW += 4
 			}
 			used += modern.MentalHealthBandwidthPenalty(hcPtr)
 			if len(hcPtr.Pets) > 0 {
-				used += modern.TotalPetsBandwidth(hcPtr)
+				petBW := modern.TotalPetsBandwidth(hcPtr)
+				used += petBW
+				bwBrk.PetsBW += petBW
 			}
 			if hcPtr.Injury != nil && hcPtr.Injury.BandwidthPen > 0 {
 				used += hcPtr.Injury.BandwidthPen
 			}
 			if hcPtr.RehabInpatient && hcPtr.RehabUntilTick > ws.Clock.Tick {
 				used += 40
+				bwBrk.CivicOpsBW += 40
 			}
 		}
-		used += s.v130ParentCareAndExtrasBW(ws, ctx.Components, pid, *pc)
+		careBW := s.v130ParentCareAndExtrasBW(ws, ctx.Components, pid, *pc)
+		used += careBW
+		bwBrk.CaregivingBW += careBW
 		if hcPtr != nil && hcPtr.ElderAutonomy != nil {
 			if penPct := modern.ElderBandwidthPenaltyPct(hcPtr.ElderAutonomy); penPct > 0 {
-				used += int(math.Round(float64(pc.BandwidthCap) * penPct))
+				elderPen := int(math.Round(float64(pc.BandwidthCap) * penPct))
+				used += elderPen
+				bwBrk.CaregivingBW += elderPen
 			}
 		}
 		if hasHobAct {
@@ -1091,11 +1153,18 @@ func (s *System) computeStressContext(
 		socAct, hasSocAct, _ := kernel.BorrowComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial)
 		if hasSocAct && socAct.DatingProfile.Active {
 			used += modern.DatingProfileBWCost
+			bwBrk.RelationshipsBW += modern.DatingProfileBWCost
 		}
-		used += s.v130SocialCirclesAndApprenticeBW(ws, pid, pc, socAct, hasSocAct)
-		used += s.v122ExpandedRelationshipBW(ws, pid, pc)
+		circBW := s.v130SocialCirclesAndApprenticeBW(ws, pid, pc, socAct, hasSocAct)
+		used += circBW
+		bwBrk.SocialCirclesBW += circBW
+		relBW := s.v122ExpandedRelationshipBW(ws, pid, pc)
+		used += relBW
+		bwBrk.RelationshipsBW += relBW
 		if syn, hasSyn, _ := kernel.BorrowComponent[modern.SyndicateProfileComponent](ent, ctx.Components, modern.CompSyndicate); hasSyn {
-			used += modern.SyndicateBandwidthCost(*syn, pc.LegalStatus)
+			synBW := modern.SyndicateBandwidthCost(*syn, pc.LegalStatus)
+			used += synBW
+			bwBrk.CivicOpsBW += synBW
 		}
 		if pc.CivicOffice != nil {
 			var civicCountryTrack string
@@ -1106,9 +1175,13 @@ func (s *System) computeStressContext(
 					}
 				}
 			}
-			used += modern.CivicOfficeBandwidthCost(pc.CivicOffice, civicCountryTrack, pc.LegalStatus)
+			civBW := modern.CivicOfficeBandwidthCost(pc.CivicOffice, civicCountryTrack, pc.LegalStatus)
+			used += civBW
+			bwBrk.CivicOpsBW += civBW
 		}
-		used += modern.SecretsBandwidthCost(ws, ctx.Components, pid, pc.LegalStatus)
+		secBW := modern.SecretsBandwidthCost(ws, ctx.Components, pid, pc.LegalStatus)
+		used += secBW
+		bwBrk.CivicOpsBW += secBW
 		if used < 0 {
 			used = 0
 		}
@@ -1443,7 +1516,7 @@ func (s *System) computeStressContext(
 		buf.CongregationAtten = congAtten
 		buf.MainEffectSum += congMain
 	}
-	return used, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, stressIn, buf, agg, hasOwnedItems, pre
+	return used, bwBrk, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, stressIn, buf, agg, hasOwnedItems, pre
 }
 
 func (*System) personGeo(ctx *kernel.TickContext, cityID, countryID kernel.EntityID) (modern.CityComponent, modern.CountryComponent, bool) {
@@ -1668,7 +1741,7 @@ func (s *System) payMonthlyUpkeep(
 		}
 	}
 	if hasMR {
-		if _, hasEnergy := modern.HasActiveShock(mr, modern.ShockEnergy, pc.ResidenceCountryID); hasEnergy && !modern.IsEnergyExporterISO(cc.ISO3) && livingLocal > 0 {
+		if _, hasEnergy := modern.HasActiveShock(mr, modern.ShockEnergy, pc.ResidenceCountryID); hasEnergy && !modern.ActiveRuleset(ctx.Catalog).IsEnergyExporter(cc.ISO3) && livingLocal > 0 {
 			surgePct := int64(12)
 			if agg.HasGridResilient {
 				surgePct = 3

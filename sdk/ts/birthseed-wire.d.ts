@@ -15,12 +15,12 @@ export interface ActionPreviewDTO {
   status?: string;
   badge_text?: string;
   cost_text?: string;
-  required_money?: MoneyDTO;
+  required_money?: MoneyDTO | null;
   duration_months?: number;
   error_text?: string;
   guaranteed_deltas?: DeltaLineDTO[];
-  odds?: OddsBreakdownDTO;
-  risk_odds?: OddsBreakdownDTO;
+  odds?: OddsBreakdownDTO | null;
+  risk_odds?: OddsBreakdownDTO | null;
   on_success?: DeltaLineDTO[];
   on_failure?: DeltaLineDTO[];
 }
@@ -28,9 +28,26 @@ export interface ActionPreviewDTO {
 export interface AdvanceRequestDTO {
   timeline_id?: string;
   idempotency_key?: string;
-  expected_seq?: number;
+  expected_seq?: number | null;
   ticks?: number;
   cadence?: string;
+}
+
+export interface CharacterBenchmarkRowDTO {
+  metric_id: string;
+  label: string;
+  value_text: string;
+  cohort_pct: number;
+  country_pct: number;
+  global_pct: number;
+  peer_count: number;
+  summary_label: string;
+}
+
+export interface CharacterBenchmarksDTO {
+  country_iso3: string;
+  age_years: number;
+  rows: CharacterBenchmarkRowDTO[];
 }
 
 export interface ChronicleEntryWireDTO {
@@ -59,9 +76,9 @@ export interface CommandCatalogDTO {
 export interface CommandEnvelopeDTO {
   timeline_id?: string;
   idempotency_key?: string;
-  expected_seq?: number;
+  expected_seq?: number | null;
   type: string;
-  payload?: number[];
+  payload?: string;
 }
 
 export interface CommandFieldSchemaDTO {
@@ -69,6 +86,8 @@ export interface CommandFieldSchemaDTO {
   type: string;
   required?: boolean;
   enum?: string[];
+  default?: string;
+  placeholder?: string;
   description?: string;
 }
 
@@ -81,17 +100,18 @@ export interface CommandReceiptDTO {
   date: string;
   command_type: string;
   outcome?: string;
-  notice?: LocalizedText;
-  delta?: TickDeltaDTO;
+  notice?: LocalizedText | null;
+  delta?: TickDeltaDTO | null;
   preview_error?: string;
   error_code?: string;
   applied_deltas?: DeltaLineDTO[];
-  head_interrupt?: InterruptDTO;
-  overview?: WorkstationBundle;
+  head_interrupt?: InterruptDTO | null;
+  overview?: WorkstationBundle | null;
 }
 
 export interface CommandSchemaDTO {
   type: string;
+  title?: string;
   category: string;
   fields?: CommandFieldSchemaDTO[];
 }
@@ -114,7 +134,7 @@ export interface ExportBiographyResultDTO {
   format: string;
   lang: string;
   markdown?: string;
-  book?: LifeBookDTO;
+  book?: LifeBookDTO | null;
 }
 
 export interface GenericViewDTO {
@@ -124,6 +144,32 @@ export interface GenericViewDTO {
   summary?: string;
   items?: Record<string, unknown>[];
   meta?: Record<string, unknown>;
+}
+
+export interface HallOfFameRowDTO {
+  id: string;
+  timeline_id: string;
+  full_name: string;
+  birth_country_iso3: string;
+  final_country_iso3: string;
+  birth_year: number;
+  end_year: number;
+  age_years: number;
+  outcome: string;
+  scenario_id?: string;
+  scenario_medal?: string;
+  is_ironman?: boolean;
+  verified_ironman?: boolean;
+  dynasty_generation: number;
+  final_net_worth: MoneyDTO;
+  peak_net_worth: MoneyDTO;
+  children_count?: number;
+  countries_lived?: number;
+  businesses_founded?: number;
+  peak_education?: number;
+  peak_reputation?: number;
+  total_work_months?: number;
+  highlights?: string[];
 }
 
 export interface HoldingRowDTO {
@@ -140,7 +186,7 @@ export interface HoldingRowDTO {
 export interface InterruptChoiceDTO {
   id: string;
   label: LocalizedText;
-  cost?: MoneyDTO;
+  cost?: MoneyDTO | null;
   stress_hint?: number;
 }
 
@@ -270,7 +316,7 @@ export interface MoneyDTO {
   minor_units: string;
   resource: ResourceID;
   formatted: string;
-  display?: MoneyDTO;
+  display?: MoneyDTO | null;
 }
 
 export interface OddsBreakdownDTO {
@@ -290,7 +336,7 @@ export interface OpportunityDTO {
   kind: string;
   title: LocalizedText;
   expires_tick: Tick;
-  pay?: MoneyDTO;
+  pay?: MoneyDTO | null;
   city_name?: string;
   career_id?: string;
 }
@@ -347,7 +393,7 @@ export interface PortfolioDTO {
 export interface RPCError {
   code: number;
   message: string;
-  data?: number[];
+  data?: string;
 }
 
 export interface RPCNotification {
@@ -358,16 +404,16 @@ export interface RPCNotification {
 
 export interface RPCRequest {
   jsonrpc: string;
-  id?: number[];
+  id?: string;
   method: string;
-  params?: number[];
+  params?: string;
 }
 
 export interface RPCResponse {
   jsonrpc: string;
-  id: number[];
+  id: string;
   result?: unknown;
-  error?: RPCError;
+  error?: RPCError | null;
 }
 
 export interface ResyncBundleDTO {
@@ -378,7 +424,7 @@ export interface ResyncBundleDTO {
   date: string;
   pack_sim_hash: string;
   locale_hash: string;
-  workstation?: WorkstationBundle;
+  workstation: WorkstationBundle | null;
 }
 
 export interface ScenarioRowDTO {
@@ -399,6 +445,7 @@ export interface SessionHelloDTO {
   pack_sim_hash: string;
   locale_hash: string;
   languages: string[];
+  display_currencies?: string[];
   reserve_currency: ResourceID;
   active_timeline_id?: string;
   head_seq: number;
@@ -427,6 +474,17 @@ export interface SocialContactDTO {
   is_heir_target?: boolean;
 }
 
+export interface TelemetryPointDTO {
+  tick: Tick;
+  value: number;
+}
+
+export interface TelemetrySeriesDTO {
+  timeline_id: string;
+  entity_id: EntityIDStr;
+  series: Record<string, TelemetryPointDTO[]>;
+}
+
 export interface TickDeltaDTO {
   wire_version?: number;
   timeline_id?: string;
@@ -439,8 +497,8 @@ export interface TickDeltaDTO {
   paused_by_interrupt: boolean;
   paused_by_milestone?: boolean;
   paused_reason?: string;
-  notice?: LocalizedText;
-  head_interrupt?: InterruptDTO;
+  notice?: LocalizedText | null;
+  head_interrupt?: InterruptDTO | null;
   opportunities_count?: number;
   autopilot_enabled?: boolean;
   autopilot_preset?: string;
@@ -448,7 +506,7 @@ export interface TickDeltaDTO {
   pending_interrupts: number;
   new_chronicle?: LocalizedText[];
   net_worth_usd: MoneyDTO;
-  cash_local?: MoneyDTO;
+  cash_local?: MoneyDTO | null;
   age_years?: number;
   alive: boolean;
   health: number;
@@ -508,6 +566,10 @@ export interface TrajectoryPt {
   label: string;
   value: number;
   display?: string;
+  health?: number;
+  stress?: number;
+  cash_usd?: number;
+  debt_usd?: number;
 }
 
 export interface VitalBarDTO {
@@ -535,6 +597,8 @@ export interface VitalStatusDTO {
   life_stage: string;
   bars: VitalBarDTO[];
   conditions?: string[];
+  resilience_score?: number;
+  relief_habituation?: VitalContributorDTO[];
 }
 
 export interface WorkstationBundle {

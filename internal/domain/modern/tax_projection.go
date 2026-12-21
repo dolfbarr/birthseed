@@ -215,7 +215,7 @@ func EstimateIncomeTaxBreakdownForCountry(
 		out.EffectiveHostRate = 0
 	}
 
-	// US Citizenship-Based Taxation (G2): FEIE on foreign earned wage up to CPI-indexed cap + FTC residual.
+	// Citizenship-Based Taxation (G2 / v2.3.0 F3): resolve any ruleset CBT sovereign (USA in modern-2026, SOL in sci-fi).
 	citISO := ""
 	if pc.CitizenshipCountryID != 0 {
 		if citEnt := ws.Entities.Get(pc.CitizenshipCountryID); citEnt != nil {
@@ -224,56 +224,80 @@ func EstimateIncomeTaxBreakdownForCountry(
 			}
 		}
 	}
-	if !strings.EqualFold(taxCC.ISO3, "USA") && HasCitizenship(pc, citISO, "USA") {
-		if usID, usCC, hasUS := ResolveCountryByISO(ws, comps, "USA"); hasUS {
-			out.USTreasuryID = usCC.TreasuryID
-			usRate := usCC.IncomeTaxRate
-			if usRate < 0 {
-				usRate = 0
-			} else if usRate > 0.65 {
-				usRate = 0.65
-			}
-			monthlyCapUSD := FEIEAnnualCapUSD(usCC.CPIIndex) / 12
-			out.USFEIECapMonthlyUSD = monthlyCapUSD
-			if usRate > 0 {
-				taxableLocal := gross
-				if isEarned && (QualifiesForUSFEIE(pc, usID) || !strings.EqualFold(taxCC.ISO3, "USA")) {
-					// When projecting a foreign residency for a US citizen, check actual FEIE status if comparing current country,
-					// or treat a non-US residency projection as FEIE-eligible when evaluating a foreign move.
-					feieOK := QualifiesForUSFEIE(pc, usID)
-					if !feieOK && pc.TaxResidencyCountryID != 0 {
-						if curEnt := ws.Entities.Get(pc.TaxResidencyCountryID); curEnt != nil {
-							if curCC, okCur, _ := kernel.GetComponent[CountryComponent](curEnt, comps, CompCountry); okCur && !strings.EqualFold(curCC.ISO3, taxCC.ISO3) {
-								feieOK = true
-							}
-						}
-					}
-					if feieOK {
-						out.USFEIEApplied = true
-						grossUSD := ConvertCurrencyFX(ws, gross, ccy, kernel.ReserveCurrency)
-						if grossUSD <= monthlyCapUSD {
-							taxableLocal = 0
-						} else {
-							excessUSD := grossUSD - monthlyCapUSD
-							taxableLocal = ConvertCurrencyFX(ws, excessUSD, kernel.ReserveCurrency, ccy)
-							if taxableLocal > gross {
-								taxableLocal = gross
-							}
+	resCcy := ws.ReserveCurrency()
+	cbtISO := ""
+	var cbtID kernel.EntityID
+	var cbtCC CountryComponent
+	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+		cEnt := ws.Entities.Get(cid)
+		if cEnt == nil || !cEnt.Alive {
+			continue
+		}
+		cc, okC, _ := kernel.GetComponent[CountryComponent](cEnt, comps, CompCountry)
+		if !okC {
+			continue
+		}
+		isCBT := cc.HasCitizenshipTax || (strings.EqualFold(cc.ISO3, "USA") && resCcy == kernel.ReserveCurrency)
+		if isCBT && !strings.EqualFold(taxCC.ISO3, cc.ISO3) && HasCitizenship(pc, citISO, cc.ISO3) {
+			cbtISO = cc.ISO3
+			cbtID = cid
+			cbtCC = cc
+			break
+		}
+	}
+	if cbtISO != "" {
+		out.USTreasuryID = cbtCC.TreasuryID
+		usRate := cbtCC.IncomeTaxRate
+		if usRate < 0 {
+			usRate = 0
+		} else if usRate > 0.65 {
+			usRate = 0.65
+		}
+		tpy := ws.Clock.TicksPerYearInt()
+		var annualFEIE kernel.Amount
+		if cbtCC.FEIEThresholdMinor > 0 {
+			annualFEIE = kernel.Amount(math.Round(float64(cbtCC.FEIEThresholdMinor) * max(1.0, cbtCC.CPIIndex)))
+		} else {
+			annualFEIE = FEIEAnnualCapUSD(cbtCC.CPIIndex)
+		}
+		monthlyCapUSD := annualFEIE / kernel.Amount(tpy)
+		out.USFEIECapMonthlyUSD = monthlyCapUSD
+		if usRate > 0 {
+			taxableLocal := gross
+			if isEarned && (QualifiesForUSFEIE(pc, cbtID) || !strings.EqualFold(taxCC.ISO3, cbtISO)) {
+				feieOK := QualifiesForUSFEIE(pc, cbtID)
+				if !feieOK && pc.TaxResidencyCountryID != 0 {
+					if curEnt := ws.Entities.Get(pc.TaxResidencyCountryID); curEnt != nil {
+						if curCC, okCur, _ := kernel.GetComponent[CountryComponent](curEnt, comps, CompCountry); okCur && !strings.EqualFold(curCC.ISO3, taxCC.ISO3) {
+							feieOK = true
 						}
 					}
 				}
-				if taxableLocal > 0 {
-					usMedAnchor := resolveCountryMedianWageInCurrency(ws, usCC, ccy)
-					usTaxLocal, _ := ComputeProgressivePIT(taxableLocal, usMedAnchor, usRate, usCC.TaxRegime)
-					if usTaxLocal > pitAmt {
-						residual := usTaxLocal - pitAmt
-						if residual > net {
-							residual = net
+				if feieOK {
+					out.USFEIEApplied = true
+					grossUSD := ConvertCurrencyFX(ws, gross, ccy, resCcy)
+					if grossUSD <= monthlyCapUSD {
+						taxableLocal = 0
+					} else {
+						excessUSD := grossUSD - monthlyCapUSD
+						taxableLocal = ConvertCurrencyFX(ws, excessUSD, resCcy, ccy)
+						if taxableLocal > gross {
+							taxableLocal = gross
 						}
-						if residual > 0 {
-							out.USResidualLocal = residual
-							net -= residual
-						}
+					}
+				}
+			}
+			if taxableLocal > 0 {
+				usMedAnchor := resolveCountryMedianWageInCurrency(ws, cbtCC, ccy)
+				usTaxLocal, _ := ComputeProgressivePIT(taxableLocal, usMedAnchor, usRate, cbtCC.TaxRegime)
+				if usTaxLocal > pitAmt {
+					residual := usTaxLocal - pitAmt
+					if residual > net {
+						residual = net
+					}
+					if residual > 0 {
+						out.USResidualLocal = residual
+						net -= residual
 					}
 				}
 			}

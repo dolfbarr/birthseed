@@ -560,6 +560,13 @@ type BusinessRow struct {
 	CanIPO                 bool
 	IPOBlockReason         string
 	PositiveEBITDAStreak   int
+	TrailingEBITDA         kernel.Amount
+	RDAllocBps             int64
+	RDProgramsCount        int
+	DebtTranchesCount      int
+	ExecutiveRole          string
+	DividendPayoutBps      int64
+	FrozenByCountryID      kernel.EntityID
 	Ticker                 string
 	CapTable               []CapTableRowDTO
 }

@@ -107,7 +107,7 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		}
 
 		var shockGDP, shockCPI, shockUnemp float64
-		if _, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, cid); hasE && !modern.IsEnergyExporterISO(cc.ISO3) {
+		if _, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, cid); hasE && !modern.ActiveRuleset(ctx.Catalog).IsEnergyExporter(cc.ISO3) {
 			shockGDP -= 0.0017
 			shockCPI += 0.0033
 		}

@@ -29,6 +29,8 @@ type MetricDiffRow struct {
 	Label          string
 	ValueA         string
 	ValueB         string
+	ValueARaw      float64
+	ValueBRaw      float64
 	Delta          string
 	DeltaRaw       float64
 	PositiveIsGood bool
@@ -462,6 +464,8 @@ func (e *Engine) moneyDiffRow(key, label string, valA, valB kernel.Amount, posGo
 		Label:          label,
 		ValueA:         e.FormatDisplayMoney(valA, kernel.ReserveCurrency),
 		ValueB:         e.FormatDisplayMoney(valB, kernel.ReserveCurrency),
+		ValueARaw:      float64(valA),
+		ValueBRaw:      float64(valB),
 		Delta:          deltaStr,
 		DeltaRaw:       float64(diff),
 		PositiveIsGood: posGood,
@@ -476,6 +480,8 @@ func floatDiffRow(key, label string, valA, valB float64, format string, posGood 
 		Label:          label,
 		ValueA:         fmt.Sprintf(format, valA),
 		ValueB:         fmt.Sprintf(format, valB),
+		ValueARaw:      valA,
+		ValueBRaw:      valB,
 		Delta:          fmt.Sprintf(signFmt, diff),
 		DeltaRaw:       diff,
 		PositiveIsGood: posGood,
@@ -492,6 +498,8 @@ func pctDiffRow(key, label string, valA, valB float64, unit string, posGood bool
 		Label:          label,
 		ValueA:         fmt.Sprintf("%.1f%%", valA),
 		ValueB:         fmt.Sprintf("%.1f%%", valB),
+		ValueARaw:      valA,
+		ValueBRaw:      valB,
 		Delta:          fmt.Sprintf("%+.1f%s", diff, unit),
 		DeltaRaw:       diff,
 		PositiveIsGood: posGood,

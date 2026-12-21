@@ -4,8 +4,80 @@ import { state, UI_COPY, $, showToast, setTheme, markTabsDirty, recordTrajectory
 import { safeBigInt, uuidKey, classifyTickDeltaPush } from './format.js';
 import { rpc } from './rpc.js';
 import { renderHUDAndDossier, renderTrajectorySVG, renderMiniMarkets, renderVitals } from './render_hud.js';
-import { renderInterrupts, renderBook, renderChronicle, renderFullMarkets, renderWorld } from './render_center.js';
-import { renderKinship, renderTimelines, renderOpportunities, renderScenarioOptions } from './render_panels.js';
+import {
+  renderInterrupts,
+  renderBook,
+  renderChronicle,
+  renderFullMarkets,
+  renderWorld,
+  renderLifePanel,
+  renderPlannersPanel,
+  renderLegacyPanel,
+  renderDeathModal,
+} from './render_center.js';
+import {
+  renderKinship,
+  renderTimelines,
+  renderTimelineDiff,
+  renderOpportunities,
+  renderScenarioOptions,
+  renderDynamicSettingsOptions,
+  renderCommandCatalog,
+} from './render_panels.js';
+
+export function stopAutoPlay() {
+  state.playing = false;
+  if (state.playTimer) {
+    clearInterval(state.playTimer);
+    state.playTimer = null;
+  }
+  const btn = $('btn-play');
+  if (btn) btn.textContent = '[Play]';
+}
+
+export function toggleAutoPlay() {
+  if (state.playing) {
+    stopAutoPlay();
+    return;
+  }
+  state.playing = true;
+  const btn = $('btn-play');
+  if (btn) btn.textContent = '[Pause]';
+  state.playTimer = setInterval(async () => {
+    if (!state.playing || state.advanceInFlight || document.querySelector('dialog[open]')) return;
+    await advanceTicks(1);
+  }, 900);
+}
+
+export async function refreshAutopilotStatus() {
+  try {
+    const res = await rpc('query.autopilot', { lang: state.lang });
+    const meta = (res && res.meta) || {};
+    state.autopilotEnabled = Boolean(meta.enabled);
+    state.autopilotPreset = meta.preset || 'balanced';
+    const btn = $('btn-autopilot');
+    if (btn) {
+      btn.textContent = state.autopilotEnabled ? `[Auto: ${state.autopilotPreset}]` : '[Auto: OFF]';
+      btn.classList.toggle('cmd-primary', state.autopilotEnabled);
+    }
+  } catch {
+    // ignore if unsupported
+  }
+}
+
+export async function toggleAutopilot() {
+  await applyCommand('toggle_autopilot', { enabled: !state.autopilotEnabled, preset: state.autopilotPreset || 'balanced' });
+  await refreshAutopilotStatus();
+}
+
+export async function refreshLocaleCatalog() {
+  try {
+    const cat = await rpc('locale.catalog', { lang: state.lang });
+    state.localeCatalog = (cat && cat.messages) || {};
+  } catch {
+    state.localeCatalog = {};
+  }
+}
 
 export function renderAll() {
   if (!state.bundle) return;
@@ -26,6 +98,9 @@ export function renderAll() {
   $('tab-chronicle').textContent = copy.tabChron;
   $('tab-markets').textContent = copy.tabMkts;
   $('tab-world').textContent = copy.tabWorld;
+  if ($('tab-life')) $('tab-life').textContent = copy.tabLife || 'Life';
+  if ($('tab-planners')) $('tab-planners').textContent = copy.tabPlanners || 'Planners';
+  if ($('tab-legacy')) $('tab-legacy').textContent = copy.tabLegacy || 'Legacy';
   $('lbl-cf-cash').textContent = copy.cfCash;
   $('lbl-cf-in').textContent = copy.cfIn;
   $('lbl-cf-out').textContent = copy.cfOut;
@@ -34,8 +109,7 @@ export function renderAll() {
   $('lbl-cf-debt').textContent = copy.cfDebt;
   $('footer-hotkeys').textContent = copy.hotkeys;
   $('btn-lang').textContent = state.lang.toUpperCase();
-  $('set-lang').value = state.lang;
-  $('set-currency').value = state.displayCurrency;
+  renderDynamicSettingsOptions();
   $('set-units').value = state.units;
   $('footer-seq').textContent = `seq ${state.headSeq}`;
   $('badge-timeline').textContent = state.timelineId;
@@ -46,18 +120,76 @@ export function renderAll() {
   renderInterrupts(b.interrupts || [], resolveInterrupt);
   renderBook();
   renderChronicle(b.chronicle || []);
-  renderFullMarkets(pf, state.fullMarkets || b.markets || []);
+  renderFullMarkets(pf, state.fullMarkets || b.markets || [], selectTradeMarket, applyCommand);
   renderWorld(state.worldCountries || b.countries || []);
   renderVitals(b.vital_status || {});
   renderKinship(b.contacts || [], copy);
   renderTimelines(b.timelines || [], loadTimeline);
-  renderOpportunities(b.opportunities || [], copy);
+  renderOpportunities(b.opportunities || [], copy, handleOpportunityAction);
   renderScenarioOptions(b.scenarios || []);
+
+  if (state.activeTab === 'life') {
+    renderLifePanel(state.lifeSub, state.domainViews[`life:${state.lifeSub}`], applyCommand);
+  } else if (state.activeTab === 'planners') {
+    renderPlannersPanel(state.plannerSub, state.domainViews[`planner:${state.plannerSub}`]);
+  } else if (state.activeTab === 'legacy') {
+    renderLegacyPanel(state.legacySub, state.domainViews[`legacy:${state.legacySub}`]);
+  }
+
+  if (ov.alive === false && state.deathShownTick !== ov.tick) {
+    state.deathShownTick = ov.tick;
+    stopAutoPlay();
+    openDeathDialog();
+  }
+}
+
+export async function openDeathDialog() {
+  try {
+    const summary = await rpc('query.life_summary', { lang: state.lang });
+    renderDeathModal(
+      summary,
+      async (heirId) => {
+        $('dlg-death').close();
+        await applyCommand('switch_heir', { heir_id: heirId });
+      },
+      () => {
+        $('dlg-death').close();
+        $('dlg-timelines').showModal();
+      },
+    );
+    const dlg = $('dlg-death');
+    if (dlg && !dlg.open) dlg.showModal();
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+export async function selectTradeMarket(m) {
+  state.tradeMarket = m;
+  state.tradeLiq = null;
+  try {
+    state.tradeLiq = await rpc('query.asset_liquidation', { lang: state.lang, market_id: String(m.entity_id || '') });
+  } catch {
+    state.tradeLiq = null;
+  }
+  renderAll();
+}
+
+export async function handleOpportunityAction(act, oppId) {
+  const cmdMap = { accept: 'accept_opportunity', pin: 'pin_opportunity', dismiss: 'dismiss_opportunity' };
+  const cmd = cmdMap[act];
+  if (!cmd) return;
+  await applyCommand(cmd, { opportunity_id: oppId });
 }
 
 export async function refreshBook() {
   try {
-    const res = await rpc('export.biography', { lang: state.lang, format: 'json', scope: 'actor', voice: 'auto' });
+    const res = await rpc('export.biography', {
+      lang: state.lang,
+      format: 'json',
+      scope: state.memoirScope || 'actor',
+      voice: state.memoirVoice || 'auto',
+    });
     state.book = res.book || null;
     state.dirty.book = false;
     if (state.book && state.book.chapters && state.book.chapters.length > 0) {
@@ -90,6 +222,53 @@ export async function refreshWorld() {
   }
 }
 
+export async function refreshLifeSub(sub = state.lifeSub) {
+  state.lifeSub = sub;
+  const methodMap = {
+    career: 'query.character',
+    education: 'query.education',
+    businesses: 'query.businesses',
+    housing: 'query.housing',
+    benchmarks: 'query.benchmarks',
+  };
+  try {
+    state.domainViews[`life:${sub}`] = await rpc(methodMap[sub] || 'query.character', { lang: state.lang });
+    state.dirty.life = false;
+  } catch {
+    state.domainViews[`life:${sub}`] = null;
+  }
+}
+
+export async function refreshPlannerSub(sub = state.plannerSub) {
+  state.plannerSub = sub;
+  const methodMap = {
+    visa: 'query.planner_visa',
+    city: 'query.planner_city_compare',
+    fire: 'query.planner_tax_fire',
+  };
+  try {
+    state.domainViews[`planner:${sub}`] = await rpc(methodMap[sub] || 'query.planner_visa', { lang: state.lang });
+    state.dirty.planners = false;
+  } catch {
+    state.domainViews[`planner:${sub}`] = null;
+  }
+}
+
+export async function refreshLegacySub(sub = state.legacySub) {
+  state.legacySub = sub;
+  const methodMap = {
+    hof: 'query.hall_of_fame',
+    bucket: 'query.bucket_list',
+    retirement: 'query.retirement',
+  };
+  try {
+    state.domainViews[`legacy:${sub}`] = await rpc(methodMap[sub] || 'query.hall_of_fame', { lang: state.lang });
+    state.dirty.legacy = false;
+  } catch {
+    state.domainViews[`legacy:${sub}`] = null;
+  }
+}
+
 export async function hydrateActiveTab() {
   if (state.activeTab === 'book' && state.dirty.book) {
     await refreshBook();
@@ -97,6 +276,12 @@ export async function hydrateActiveTab() {
     await refreshFullMarkets();
   } else if (state.activeTab === 'world' && state.dirty.world) {
     await refreshWorld();
+  } else if (state.activeTab === 'life' && state.dirty.life) {
+    await refreshLifeSub(state.lifeSub);
+  } else if (state.activeTab === 'planners' && state.dirty.planners) {
+    await refreshPlannerSub(state.plannerSub);
+  } else if (state.activeTab === 'legacy' && state.dirty.legacy) {
+    await refreshLegacySub(state.legacySub);
   }
 }
 
@@ -107,13 +292,14 @@ export async function resync() {
   state.bundle = res.workstation;
   state.fullMarkets = (res.workstation && res.workstation.markets) || null;
   state.worldCountries = (res.workstation && res.workstation.countries) || null;
-  state.dirty.book = true;
+  markTabsDirty();
   state.dirty.markets = !state.fullMarkets;
   state.dirty.world = !state.worldCountries;
   if (state.bundle && state.bundle.overview) {
     const ov = state.bundle.overview;
     recordTrajectoryPoint(ov.tick, ov.date, safeBigInt(ov.net_worth_reserve), ov.health, ov.stress);
   }
+  await refreshAutopilotStatus();
   await hydrateActiveTab();
   renderAll();
 }
@@ -152,6 +338,9 @@ export async function handleTickDeltaPush(delta) {
   }
   state.headSeq = delta.to_seq;
   recordTrajectoryPoint(delta.tick, delta.date, safeBigInt(delta.net_worth_usd), delta.health, delta.stress);
+  if (delta.paused_by_interrupt || delta.paused_by_milestone || delta.alive === false) {
+    stopAutoPlay();
+  }
   await refreshBundle();
 }
 
@@ -204,11 +393,14 @@ export async function advanceTicks(ticks) {
     });
     state.headSeq = delta.to_seq;
     recordTrajectoryPoint(delta.tick, delta.date, safeBigInt(delta.net_worth_usd), delta.health, delta.stress);
-    if (delta.paused_by_interrupt) {
-      showToast('Paused: decision interrupt requires input.');
+    if (delta.paused_by_interrupt || delta.paused_by_milestone || delta.alive === false) {
+      stopAutoPlay();
+      if (delta.paused_by_interrupt) showToast('Paused: decision interrupt requires input.');
+      else if (delta.paused_by_milestone) showToast(`Milestone: ${delta.paused_reason || 'reached'}`);
     }
     await refreshBundle();
   } catch (e) {
+    stopAutoPlay();
     showToast(e.message, true);
   } finally {
     state.advanceInFlight = false;
@@ -230,8 +422,21 @@ export async function forkActive(name) {
   }
 }
 
+export async function runTimelineDiff() {
+  const a = $('diff-branch-a') && $('diff-branch-a').value;
+  const b = $('diff-branch-b') && $('diff-branch-b').value;
+  if (!a || !b) return;
+  try {
+    const diff = await rpc('timeline.diff', { branch_a_id: a, branch_b_id: b, latest_heads: true, lang: state.lang });
+    renderTimelineDiff(diff);
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
 export async function loadTimeline(id) {
   try {
+    stopAutoPlay();
     state.historyPts = [];
     const res = await rpc('timeline.load', { timeline_id: id });
     state.headSeq = res.head_seq || 0;
@@ -239,7 +444,7 @@ export async function loadTimeline(id) {
     state.bundle = res.workstation;
     state.fullMarkets = (res.workstation && res.workstation.markets) || null;
     state.worldCountries = (res.workstation && res.workstation.countries) || null;
-    state.dirty.book = true;
+    markTabsDirty();
     state.dirty.markets = !state.fullMarkets;
     state.dirty.world = !state.worldCountries;
     showToast(`Loaded branch: ${id}`);
@@ -252,9 +457,11 @@ export async function loadTimeline(id) {
 
 export async function createTimeline() {
   try {
+    stopAutoPlay();
     const seed = $('new-seed-input').value.trim();
     const scenario = $('new-scenario-select').value;
     state.historyPts = [];
+    state.deathShownTick = -1;
     const res = await rpc('timeline.create', {
       name: scenario ? `Scenario: ${scenario}` : 'New Worldline',
       seed,
@@ -265,7 +472,7 @@ export async function createTimeline() {
     state.bundle = res.workstation;
     state.fullMarkets = (res.workstation && res.workstation.markets) || null;
     state.worldCountries = (res.workstation && res.workstation.countries) || null;
-    state.dirty.book = true;
+    markTabsDirty();
     state.dirty.markets = !state.fullMarkets;
     state.dirty.world = !state.worldCountries;
     $('dlg-timelines').close();
@@ -279,11 +486,18 @@ export async function createTimeline() {
 
 export async function savePrefs(next) {
   try {
+    const prevLang = state.lang;
     const prefs = await rpc('session.set_prefs', next);
     state.lang = prefs.lang || state.lang;
     state.displayCurrency = prefs.display_currency || state.displayCurrency;
     state.units = prefs.units || state.units;
     setTheme(prefs.theme || state.theme);
+    if (state.lang !== prevLang) {
+      await refreshLocaleCatalog();
+      const cat = await rpc('commands.catalog', { lang: state.lang });
+      state.commands = (cat && cat.commands) || state.commands;
+      renderCommandCatalog($('cmd-search').value || '', previewSelectedCommand);
+    }
     await resync();
   } catch (e) {
     showToast(e.message, true);
@@ -297,10 +511,9 @@ export function switchCenterTab(tab) {
     b.classList.toggle('active', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  ['book', 'chronicle', 'markets', 'world'].forEach((t) => {
-    $(`panel-${t}`).classList.toggle('hidden', t !== tab);
+  ['book', 'chronicle', 'markets', 'world', 'life', 'planners', 'legacy'].forEach((t) => {
+    const p = $(`panel-${t}`);
+    if (p) p.classList.toggle('hidden', t !== tab);
   });
-  if (state.bundle) {
-    hydrateActiveTab().then(() => renderAll()).catch(() => {});
-  }
+  hydrateActiveTab().then(() => renderAll());
 }

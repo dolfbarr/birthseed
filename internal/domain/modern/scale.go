@@ -78,9 +78,13 @@ func ReserveAnchorCPIIndex(ws *kernel.WorldState, comps *kernel.ComponentRegistr
 	return 1.0
 }
 
-// USCPIIndex returns the active USA (or active reserve-currency anchor) CPIIndex from WorldState, falling back to 1.0.
+// USCPIIndex returns the active reserve-currency anchor CPIIndex from WorldState (falling back to 1.0).
 func USCPIIndex(ws *kernel.WorldState, comps *kernel.ComponentRegistry) float64 {
-	return ReserveAnchorCPIIndex(ws, comps, "USA")
+	anchor := "USA"
+	if ws != nil && ws.ReserveCurrency() != kernel.ReserveCurrency {
+		anchor = ""
+	}
+	return ReserveAnchorCPIIndex(ws, comps, anchor)
 }
 
 // ScaleUSDReal2026ToLocal converts a 2026-real USD minor-unit baseline amount into current local nominal minor units
