@@ -594,10 +594,16 @@ func (e *Engine) WireOpportunities(lang string) []wire.OpportunityDTO {
 	}
 	out := make([]wire.OpportunityDTO, 0, len(e.State.Opportunities))
 	for _, opp := range e.State.Opportunities {
+		var summary wire.LocalizedText
+		if opp.Detail.Key != "" {
+			summary = wire.LocalizedText{Key: opp.Detail.Key, Text: e.RenderTextRef(lang, opp.Detail)}
+		}
 		out = append(out, wire.OpportunityDTO{
 			ID:          opp.ID,
 			Kind:        opp.Kind,
 			Title:       wire.LocalizedText{Key: opp.Title.Key, Text: e.RenderTextRef(lang, opp.Title)},
+			Summary:     summary,
+			Pinned:      opp.Pinned,
 			ExpiresTick: opp.ExpiresAt,
 		})
 	}
@@ -833,6 +839,30 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		appendLines("tax_and_statutory", cf.TaxAndStatutory)
 		appendLines("housing_and_living", cf.HousingAndLiving)
 		appendLines("debt_service", cf.DebtService)
+	case "query.sfc_ledger":
+		ws := e.State
+		resCcy := ws.ReserveCurrency()
+		conservedErr := ws.Ledger.VerifyConservation()
+		rows := e.WireLedgerBalances()
+		ov := e.WireOverview(lang, "")
+		pf := e.WirePortfolio(lang)
+		out.Meta["conserved"] = conservedErr == nil
+		if conservedErr != nil {
+			out.Meta["conservation_error"] = conservedErr.Error()
+		}
+		out.Meta["reserve_currency"] = resCcy
+		out.Meta["resource_count"] = len(rows)
+		out.Meta["net_worth_reserve"] = ov.NetWorthReserve
+		out.Meta["cash_local"] = ov.CashLocal
+		out.Meta["total_debt_reserve"] = pf.TotalDebtReserve
+		out.Meta["equity_reserve"] = pf.TotalEquityValue
+		for _, r := range rows {
+			out.Items = append(out.Items, map[string]any{
+				"resource": r.Resource,
+				"balance":  r.Balance,
+				"fx_rate":  r.FXRate,
+			})
+		}
 	case "query.housing":
 		h := e.QueryHousingSummary(lang)
 		items := e.QueryItems(lang)

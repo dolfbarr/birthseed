@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-21
+
+### Added
+- **100% WebUI Feature Parity (`Capital`, `Power`, `Launch & Packs`, `Replays & Offline Tools`)**:
+  - Added 7 parity JSON-RPC 2.0 endpoints in `internal/server` (`query.launch_catalog`, `packs.list`, `packs.validate`, `packs.apply`, `replay.export`, `replay.verify`, `meta.licenses`) plus `query.sfc_ledger` double-entry conservation audit view and full `CustomBirth` launch options forwarding.
+  - Expanded WebUI (`internal/webui/assets/` and `site/demo/`) to 9 center tabs adding **`Capital`** (`Family Office 2/20`, `Geopolitics & Sanctions`, `Remittances`, `SFC Ledger`) and **`Power`** (`Secrets & Fog-of-War`, `Crime & Syndicate`, `Civic & Politics`, `Inventory & Items`).
+  - Added `[F5]` 3-tab Launch Screen dialog (`Random Birth`, `Custom Sandbox` 186-country / 1,116-city bilingual explorer + Class/Gender/Quick-Start/Age/Cash/Ironman/Seed, `10 Curated Scenarios`), Weekly Shared-Seed Challenge (`BS25-*`) banner, Continue Saved Life list, and `[P]` Mod & Locale Pack Manager (`packs.validate` / hot reload).
+  - Added `Replays, Verification & Offline Tools` modal supporting deterministic `replay.json` export, bit-exact `StateSHA256` replay verification, Literary Memoir `.md`/`.json` export, and bundled Open-Data Licenses viewer.
+  - Hardened `1280×800` (Steam Deck / 13" laptop) topbar ellipsis, full-width sub-tab tables for EN/RU Cyrillic parity, 2×2 non-truncating modal utility grids, and solid brutalist dialog backdrops across all 4 themes.
+- **Replay Verification Fix**:
+  - Filtered server `"advance"` marker entries from `ExportReplayFromTimeline` and `VerifyReplay` and preserved active timeline `LaunchOptions` in `replay.export` so custom sandbox and server-driven replays verify bit-exact.
+
+### Fixed
+- Fixed 10 WebUI command/payload/DTO mismatches: Trade Ticket (`millis` instead of `quantity_millis`), Education enrollment (`enroll_education` with `kind: "degree"`), Family Office buttons (`modern:cmd:establish_family_office` / `fund_family_office` / `raise_fo_lp_capital`), Secrets/Civic/Item actions (`negotiate_nda`, `demand_blackmail`, `leak_to_press`, `declare_candidacy`, numeric `item_id`), Death heir succession (`pass_to_heir`), Opportunity dismiss (`accept_opportunity` with `choice_id: "pass"`), Opportunity DTO `summary`/`pinned` fields, and Vital habituation (`delta`).
+- Fixed `refreshLocaleCatalog()` reading `cat.strings`, Launch Catalog `woman`/`man`/`non_binary` gender IDs and `modern.background.*` keys, `launchRegion: "whole_world"`, Actions Hub schema form `bool`/`int`/`float` types, missing `ui.autopilot.preset_desc.underworld` EN/RU locale entries, active sub-tab highlights, and `.kpi-lbl`/`.kpi-val`/`.num` styles.
+
 ## [2.5.0] - 2026-12-21
 
 ### Added

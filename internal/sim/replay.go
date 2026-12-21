@@ -162,6 +162,9 @@ func ExportReplayFromTimeline(
 	records := make([]ReplayCommandRecord, 0, len(cmds))
 	var seq uint64
 	for _, cmd := range cmds {
+		if cmd.Type == "advance" {
+			continue
+		}
 		seq++
 		records = append(records, ReplayCommandRecord{
 			Seq:      seq,
@@ -234,7 +237,7 @@ func VerifyReplay(bundle ReplayBundle, packCfg PackLoadConfig) (ReplayVerifyRepo
 				return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)
 			}
 		}
-		if rec.Envelope.Type != "" {
+		if rec.Envelope.Type != "" && rec.Envelope.Type != "advance" {
 			if _, err := eng.Apply(rec.Envelope); err != nil {
 				rep.Error = fmt.Sprintf("seq %d (%s) apply failed: %v", rec.Seq, rec.Envelope.Type, err)
 				return rep, fmt.Errorf("%w: %s", ErrReplayMismatch, rep.Error)

@@ -28,6 +28,8 @@ type OpportunityDTO struct {
 	ID          string        `json:"id"`
 	Kind        string        `json:"kind"`
 	Title       LocalizedText `json:"title"`
+	Summary     LocalizedText `json:"summary,omitempty"`
+	Pinned      bool          `json:"pinned,omitempty"`
 	ExpiresTick kernel.Tick   `json:"expires_tick"`
 	Pay         *MoneyDTO     `json:"pay,omitempty"`
 	CityName    string        `json:"city_name,omitempty"`

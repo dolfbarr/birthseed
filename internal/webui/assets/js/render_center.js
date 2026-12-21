@@ -90,12 +90,12 @@ export function renderTradeTicket(onApply) {
   if (buyBtn && onApply) {
     buyBtn.addEventListener('click', () => {
       const shares = Math.max(1, parseInt($('trade-buy-qty').value || '1', 10));
-      onApply('buy_asset', { market_id: Number(m.entity_id), quantity_millis: shares * 1000 });
+      onApply('buy_asset', { market_id: Number(m.entity_id), millis: shares * 1000 });
     });
   }
   box.querySelectorAll('[data-sell-millis]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (onApply) onApply('sell_asset', { market_id: Number(m.entity_id), quantity_millis: Number(btn.dataset.sellMillis) });
+      if (onApply) onApply('sell_asset', { market_id: Number(m.entity_id), millis: Number(btn.dataset.sellMillis) });
     });
   });
 }
@@ -159,6 +159,9 @@ export function renderWorld(countries) {
 export function renderLifePanel(sub, data, onApply) {
   const el = $('life-content');
   if (!el) return;
+  document.querySelectorAll('[data-life-sub]').forEach((b) => {
+    b.classList.toggle('cmd-primary', b.dataset.lifeSub === sub);
+  });
   if (!data) {
     el.innerHTML = '<div class="muted">Loading view…</div>';
     return;
@@ -211,14 +214,14 @@ export function renderLifePanel(sub, data, onApply) {
     el.innerHTML = `<table class="data-table"><thead><tr><th>Degree</th><th>Duration</th><th>Tuition</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table>`;
     if (onApply) {
       el.querySelectorAll('[data-enroll-deg]').forEach((btn) => {
-        btn.addEventListener('click', () => onApply('enroll_degree', { degree_tier: btn.dataset.enrollDeg }));
+        btn.addEventListener('click', () => onApply('enroll_education', { kind: 'degree', degree_tier: btn.dataset.enrollDeg }));
       });
     }
     return;
   }
   if (sub === 'businesses') {
     if (!items.length) {
-      el.innerHTML = '<div class="muted">No active businesses founded yet. Use Actions Hub (/ -> found_business) to launch one.</div>';
+      el.innerHTML = '<div class="muted">No active businesses founded yet. Use Actions Hub (/ -> start_business) to launch one.</div>';
       return;
     }
     const rows = items.map((b) => `
@@ -253,6 +256,9 @@ export function renderLifePanel(sub, data, onApply) {
 export function renderPlannersPanel(sub, data) {
   const el = $('planners-content');
   if (!el) return;
+  document.querySelectorAll('[data-planner-sub]').forEach((b) => {
+    b.classList.toggle('cmd-primary', b.dataset.plannerSub === sub);
+  });
   if (!data) {
     el.innerHTML = '<div class="muted">Loading planner…</div>';
     return;
@@ -303,6 +309,9 @@ export function renderPlannersPanel(sub, data) {
 export function renderLegacyPanel(sub, data) {
   const el = $('legacy-content');
   if (!el) return;
+  document.querySelectorAll('[data-legacy-sub]').forEach((b) => {
+    b.classList.toggle('cmd-primary', b.dataset.legacySub === sub);
+  });
   if (!data) {
     el.innerHTML = '<div class="muted">Loading legacy…</div>';
     return;

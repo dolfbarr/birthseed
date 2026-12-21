@@ -24,6 +24,10 @@ import {
   renderDynamicSettingsOptions,
   renderCommandCatalog,
 } from './render_panels.js';
+import { renderCapitalPanel } from './render_capital.js';
+import { renderPowerPanel } from './render_power.js';
+import { renderLaunchModal, renderPackManagerCard } from './render_launch.js';
+import { renderReplayVerifyReport, renderLicensesModalText } from './render_tools.js';
 
 export function stopAutoPlay() {
   state.playing = false;
@@ -73,7 +77,7 @@ export async function toggleAutopilot() {
 export async function refreshLocaleCatalog() {
   try {
     const cat = await rpc('locale.catalog', { lang: state.lang });
-    state.localeCatalog = (cat && cat.messages) || {};
+    state.localeCatalog = (cat && (cat.strings || cat.messages)) || {};
   } catch {
     state.localeCatalog = {};
   }
@@ -99,6 +103,8 @@ export function renderAll() {
   $('tab-markets').textContent = copy.tabMkts;
   $('tab-world').textContent = copy.tabWorld;
   if ($('tab-life')) $('tab-life').textContent = copy.tabLife || 'Life';
+  if ($('tab-capital')) $('tab-capital').textContent = copy.tabCapital || 'Capital';
+  if ($('tab-power')) $('tab-power').textContent = copy.tabPower || 'Power';
   if ($('tab-planners')) $('tab-planners').textContent = copy.tabPlanners || 'Planners';
   if ($('tab-legacy')) $('tab-legacy').textContent = copy.tabLegacy || 'Legacy';
   $('lbl-cf-cash').textContent = copy.cfCash;
@@ -130,6 +136,10 @@ export function renderAll() {
 
   if (state.activeTab === 'life') {
     renderLifePanel(state.lifeSub, state.domainViews[`life:${state.lifeSub}`], applyCommand);
+  } else if (state.activeTab === 'capital') {
+    renderCapitalPanel(state.capitalSub, state.domainViews[`capital:${state.capitalSub}`], applyCommand);
+  } else if (state.activeTab === 'power') {
+    renderPowerPanel(state.powerSub, state.domainViews[`power:${state.powerSub}`], applyCommand);
   } else if (state.activeTab === 'planners') {
     renderPlannersPanel(state.plannerSub, state.domainViews[`planner:${state.plannerSub}`]);
   } else if (state.activeTab === 'legacy') {
@@ -150,7 +160,7 @@ export async function openDeathDialog() {
       summary,
       async (heirId) => {
         $('dlg-death').close();
-        await applyCommand('switch_heir', { heir_id: heirId });
+        await applyCommand('pass_to_heir', { heir_id: heirId });
       },
       () => {
         $('dlg-death').close();
@@ -176,10 +186,13 @@ export async function selectTradeMarket(m) {
 }
 
 export async function handleOpportunityAction(act, oppId) {
-  const cmdMap = { accept: 'accept_opportunity', pin: 'pin_opportunity', dismiss: 'dismiss_opportunity' };
-  const cmd = cmdMap[act];
-  if (!cmd) return;
-  await applyCommand(cmd, { opportunity_id: oppId });
+  if (act === 'accept') {
+    await applyCommand('accept_opportunity', { opportunity_id: oppId, choice_id: 'full' });
+  } else if (act === 'pin') {
+    await applyCommand('pin_opportunity', { opportunity_id: oppId });
+  } else if (act === 'dismiss') {
+    await applyCommand('accept_opportunity', { opportunity_id: oppId, choice_id: 'pass' });
+  }
 }
 
 export async function refreshBook() {
@@ -269,6 +282,38 @@ export async function refreshLegacySub(sub = state.legacySub) {
   }
 }
 
+export async function refreshCapitalSub(sub = state.capitalSub) {
+  state.capitalSub = sub;
+  const methodMap = {
+    fo: 'query.family_office',
+    geo: 'query.geopolitics',
+    remit: 'query.remittances',
+    ledger: 'query.sfc_ledger',
+  };
+  try {
+    state.domainViews[`capital:${sub}`] = await rpc(methodMap[sub] || 'query.family_office', { lang: state.lang });
+    state.dirty.capital = false;
+  } catch {
+    state.domainViews[`capital:${sub}`] = null;
+  }
+}
+
+export async function refreshPowerSub(sub = state.powerSub) {
+  state.powerSub = sub;
+  const methodMap = {
+    secrets: 'query.secrets',
+    crime: 'query.crime_legal',
+    civic: 'query.civic',
+    items: 'query.items',
+  };
+  try {
+    state.domainViews[`power:${sub}`] = await rpc(methodMap[sub] || 'query.secrets', { lang: state.lang });
+    state.dirty.power = false;
+  } catch {
+    state.domainViews[`power:${sub}`] = null;
+  }
+}
+
 export async function hydrateActiveTab() {
   if (state.activeTab === 'book' && state.dirty.book) {
     await refreshBook();
@@ -278,6 +323,10 @@ export async function hydrateActiveTab() {
     await refreshWorld();
   } else if (state.activeTab === 'life' && state.dirty.life) {
     await refreshLifeSub(state.lifeSub);
+  } else if (state.activeTab === 'capital' && state.dirty.capital) {
+    await refreshCapitalSub(state.capitalSub);
+  } else if (state.activeTab === 'power' && state.dirty.power) {
+    await refreshPowerSub(state.powerSub);
   } else if (state.activeTab === 'planners' && state.dirty.planners) {
     await refreshPlannerSub(state.plannerSub);
   } else if (state.activeTab === 'legacy' && state.dirty.legacy) {
@@ -551,9 +600,181 @@ export function switchCenterTab(tab) {
     b.classList.toggle('active', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  ['book', 'chronicle', 'markets', 'world', 'life', 'planners', 'legacy'].forEach((t) => {
+  ['book', 'chronicle', 'markets', 'world', 'life', 'capital', 'power', 'planners', 'legacy'].forEach((t) => {
     const p = $(`panel-${t}`);
     if (p) p.classList.toggle('hidden', t !== tab);
   });
   hydrateActiveTab().then(() => renderAll());
+}
+
+function launchModalHandlers() {
+  return {
+    onResume: async (tlId) => {
+      const dlg = $('dlg-launch');
+      if (dlg && dlg.open) dlg.close();
+      await loadTimeline(tlId);
+    },
+    onTogglePack: async (packId) => {
+      await togglePackID(packId);
+    },
+  };
+}
+
+export async function openLaunchModal() {
+  const dlg = $('dlg-launch');
+  if (dlg && !dlg.open) dlg.showModal();
+  const q = ($('launch-city-search') && $('launch-city-search').value) || '';
+  try {
+    const [cat, packs, wk] = await Promise.all([
+      rpc('query.launch_catalog', { lang: state.lang, query: q, limit: 40 }),
+      rpc('packs.list', {}),
+      rpc('challenge.weekly', {}),
+    ]);
+    state.launchCatalog = cat;
+    state.packsInfo = packs;
+    state.weeklySummary = wk;
+    if (!state.launchCityId && cat && cat.cities && cat.cities.length) {
+      state.launchCityId = cat.cities[0].city_id;
+      state.launchCountryIso3 = cat.cities[0].country_iso3;
+    }
+    if (!state.launchScenarioId && cat && cat.scenarios && cat.scenarios.length) {
+      state.launchScenarioId = cat.scenarios[0].id;
+    }
+    renderLaunchModal(cat, packs, wk, (state.bundle && state.bundle.timelines) || [], launchModalHandlers());
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+export async function searchLaunchCities(query) {
+  try {
+    const cat = await rpc('query.launch_catalog', { lang: state.lang, query, limit: 40 });
+    state.launchCatalog = cat;
+    renderLaunchModal(cat, state.packsInfo, state.weeklySummary, (state.bundle && state.bundle.timelines) || [], launchModalHandlers());
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+export async function submitLaunchNewWorld() {
+  try {
+    stopAutoPlay();
+    state.historyPts = [];
+    state.deathShownTick = -1;
+    const mode = state.launchMode || 'custom_birth';
+    const seed = (($('launch-seed-input') && $('launch-seed-input').value) || '').trim();
+    const ironman = Boolean($('launch-ironman-chk') && $('launch-ironman-chk').checked);
+    const launch = { mode, ironman };
+    let name = 'New Worldline';
+    if (mode === 'random_birth') {
+      launch.birth_region = state.launchRegion || 'world';
+      name = `Random (${launch.birth_region})`;
+    } else if (mode === 'custom_birth') {
+      launch.city_def_id = state.launchCityId || '';
+      launch.country_iso3 = state.launchCountryIso3 || '';
+      launch.family_wealth_class = ($('launch-family-class') && $('launch-family-class').value) || '';
+      launch.gender_identity = ($('launch-gender') && $('launch-gender').value) || '';
+      launch.quick_start_preset = ($('launch-quick-start') && $('launch-quick-start').value) || '';
+      const ageVal = Number(($('launch-age-input') && $('launch-age-input').value) || 0);
+      if (ageVal > 0) launch.starting_age = ageVal;
+      const cashMajor = Number(($('launch-cash-input') && $('launch-cash-input').value) || 0);
+      if (cashMajor > 0) launch.starting_cash_minor = String(Math.round(cashMajor * 100));
+      name = launch.country_iso3 ? `Sandbox (${launch.country_iso3})` : 'Custom Sandbox';
+    } else if (mode === 'scenario') {
+      launch.scenario_id = state.launchScenarioId || '';
+      name = `Scenario: ${launch.scenario_id}`;
+    }
+    const res = await rpc('timeline.create', { name, seed, launch });
+    state.headSeq = res.head_seq || 0;
+    state.timelineId = res.timeline_id;
+    state.bundle = res.workstation;
+    state.fullMarkets = (res.workstation && res.workstation.markets) || null;
+    state.worldCountries = (res.workstation && res.workstation.countries) || null;
+    markTabsDirty();
+    state.dirty.markets = !state.fullMarkets;
+    state.dirty.world = !state.worldCountries;
+    const dlg = $('dlg-launch');
+    if (dlg && dlg.open) dlg.close();
+    showToast(`Started ${name}`);
+    await hydrateActiveTab();
+    renderAll();
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+export async function togglePackID(packId) {
+  if (!state.packsInfo) return;
+  const active = new Set(state.packsInfo.enabled_ids || []);
+  if (active.has(packId)) active.delete(packId);
+  else active.add(packId);
+  try {
+    const res = await rpc('packs.apply', { pack_ids: Array.from(active) });
+    state.headSeq = res.head_seq || 0;
+    state.timelineId = res.timeline_id || 'main';
+    state.bundle = res.workstation;
+    state.packsInfo = await rpc('packs.list', {});
+    renderPackManagerCard(state.packsInfo, launchModalHandlers());
+    markTabsDirty();
+    showToast(`Updated pack configuration (${packId})`);
+    await hydrateActiveTab();
+    renderAll();
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+export async function validateAllPacks() {
+  try {
+    const rep = await rpc('packs.validate', {});
+    if (rep.ok) {
+      showToast(`Pack validation OK (${(rep.order || []).join(', ')})`);
+    } else {
+      const cnt = (rep.diagnostics || []).length;
+      showToast(`Pack validation found ${cnt} issue(s)`, true);
+    }
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+export async function exportActiveReplay() {
+  try {
+    const res = await rpc('replay.export', { timeline_id: state.timelineId });
+    const raw = JSON.stringify(res.bundle || {}, null, 2);
+    if (typeof globalThis.birthseedDesktop !== 'undefined' && typeof globalThis.birthseedDesktop.saveTextFile === 'function') {
+      await globalThis.birthseedDesktop.saveTextFile(`birthseed_replay_${state.timelineId}.json`, raw);
+    } else {
+      const blob = new Blob([raw], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `birthseed_replay_${state.timelineId}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+    showToast(`Exported deterministic replay for ${state.timelineId}`);
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+export async function verifyReplayJSON(rawText) {
+  try {
+    const parsed = JSON.parse(rawText);
+    const rep = await rpc('replay.verify', { bundle: parsed });
+    renderReplayVerifyReport(rep);
+    showToast(rep.verified ? 'Replay VERIFIED OK (bit-exact StateSHA256)' : `Replay mismatch: ${rep.error || 'failed'}`, !rep.verified);
+  } catch (e) {
+    showToast(`Invalid replay JSON: ${e.message}`, true);
+  }
+}
+
+export async function loadBundledLicenses() {
+  try {
+    const res = await rpc('meta.licenses', {});
+    renderLicensesModalText(res);
+  } catch (e) {
+    showToast(e.message, true);
+  }
 }

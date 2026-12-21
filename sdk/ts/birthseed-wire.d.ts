@@ -335,6 +335,8 @@ export interface OpportunityDTO {
   id: string;
   kind: string;
   title: LocalizedText;
+  summary?: LocalizedText;
+  pinned?: boolean;
   expires_tick: Tick;
   pay?: MoneyDTO | null;
   city_name?: string;

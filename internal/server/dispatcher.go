@@ -31,6 +31,7 @@ type Config struct {
 	ListenAddr     string
 	DefaultLang    string
 	LaunchOptions  *sim.LaunchOptions
+	LicensesText   string
 }
 
 // Server hosts a deterministic Birthseed simulation over JSON-RPC 2.0 (Stdio, HTTP, WebSocket).
@@ -40,6 +41,7 @@ type Server struct {
 	archive          *sim.TimelineArchive
 	engine           *sim.Engine
 	activeTimelineID string
+	activeLaunchOpts sim.LaunchOptions
 	headSeq          uint64
 	prefs            wire.SessionPrefsDTO
 
@@ -90,6 +92,7 @@ func New(ctx context.Context, cfg Config) (*Server, error) {
 		archive:          archive,
 		engine:           eng,
 		activeTimelineID: "main",
+		activeLaunchOpts: launchOpts,
 		headSeq:          0,
 		prefs: wire.SessionPrefsDTO{
 			Lang:            lang,
@@ -292,6 +295,20 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 		return sim.SummarizeChallenge(spec), nil, nil
 	case "challenge.start":
 		return s.handleChallengeStartLocked(ctx, params)
+	case "query.launch_catalog":
+		return s.handleLaunchCatalogLocked(params)
+	case "packs.list":
+		return s.handlePacksListLocked(params)
+	case "packs.validate":
+		return s.handlePacksValidateLocked(params)
+	case "packs.apply":
+		return s.handlePacksApplyLocked(ctx, params)
+	case "replay.export":
+		return s.handleReplayExportLocked(ctx, params)
+	case "replay.verify":
+		return s.handleReplayVerifyLocked(params)
+	case "meta.licenses":
+		return s.handleMetaLicensesLocked()
 	case "timeline.list":
 		return s.handleTimelineListLocked(ctx)
 	case "timeline.create":
@@ -444,7 +461,7 @@ func (s *Server) handleHelloLocked() wire.SessionHelloDTO {
 		HeadSeq:           s.headSeq,
 		HeadTick:          s.engine.State.Clock.Tick,
 		Prefs:             s.prefs,
-		Capabilities:      []string{"ws", "http", "stdio", "idempotency", "expected_seq", "push_tick_delta", "mod_packs", "telemetry", "benchmarks", "schema_forms"},
+		Capabilities:      []string{"ws", "http", "stdio", "idempotency", "expected_seq", "push_tick_delta", "mod_packs", "telemetry", "benchmarks", "schema_forms", "launch_catalog", "pack_manager", "replays", "capital_power_tabs"},
 	}
 }
 
@@ -571,6 +588,7 @@ func (s *Server) handleTimelineCreateLocked(ctx context.Context, params json.Raw
 
 	s.engine = eng
 	s.activeTimelineID = tlID
+	s.activeLaunchOpts = launchOpts
 	s.headSeq = 0
 	if err := s.persistInitialTimelineLocked(ctx, tlID, tlName, launchOpts); err != nil {
 		return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: err.Error()}, nil
@@ -614,6 +632,7 @@ func (s *Server) handleChallengeStartLocked(ctx context.Context, params json.Raw
 	}
 	s.engine = eng
 	s.activeTimelineID = tlID
+	s.activeLaunchOpts = launchOpts
 	s.headSeq = 0
 	if err := s.persistInitialTimelineLocked(ctx, tlID, tlName, launchOpts); err != nil {
 		return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: err.Error()}, nil
