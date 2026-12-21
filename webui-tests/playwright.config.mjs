@@ -9,5 +9,6 @@ export default defineConfig({
     baseURL: process.env.BIRTHSEED_WEB_URL || 'http://127.0.0.1:17777',
     viewport: { width: 1440, height: 900 },
     headless: true,
+    actionTimeout: 10_000,
   },
 });

@@ -55,8 +55,12 @@ function wireEvents() {
   $('btn-step-12').addEventListener('click', () => advanceTicks(12));
   $('btn-resync').addEventListener('click', () => resync());
 
-  $('btn-actions').addEventListener('click', () => $('dlg-actions').showModal());
-  $('btn-open-hub-footer').addEventListener('click', () => $('dlg-actions').showModal());
+  const openActionsDialog = () => {
+    $('dlg-actions').showModal();
+    $('cmd-search').focus();
+  };
+  $('btn-actions').addEventListener('click', openActionsDialog);
+  $('btn-open-hub-footer').addEventListener('click', openActionsDialog);
   $('btn-timelines').addEventListener('click', () => $('dlg-timelines').showModal());
   $('btn-settings').addEventListener('click', () => $('dlg-settings').showModal());
   $('btn-fork-quick').addEventListener('click', () => forkActive(''));
@@ -169,7 +173,7 @@ function wireEvents() {
   document.addEventListener('keydown', (e) => {
     if (shouldIgnoreGlobalShortcut(e.target && e.target.tagName, Boolean(document.querySelector('dialog[open]')))) return;
     if (e.code === 'Space') { e.preventDefault(); advanceTicks(1); }
-    else if (e.code === 'Slash' || e.key === '/') { e.preventDefault(); $('dlg-actions').showModal(); }
+    else if (e.code === 'Slash' || e.key === '/') { e.preventDefault(); openActionsDialog(); }
     else if (e.code === 'KeyB') { switchCenterTab(state.activeTab === 'book' ? 'chronicle' : 'book'); }
     else if (e.code === 'KeyT') { $('dlg-timelines').showModal(); }
     else if (e.code === 'KeyW') { focusVitals(); }

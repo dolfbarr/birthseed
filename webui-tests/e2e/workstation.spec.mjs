@@ -15,13 +15,16 @@ test.describe('Birthseed Desktop Companion WebUI', () => {
     await expect(page.locator('#footer-seq')).not.toHaveText(seqBefore, { timeout: 10_000 });
     const seqAfterStep = await page.locator('#footer-seq').textContent();
 
-    // Opening Actions Hub dialog must block Space from advancing the simulation.
+    // Opening Actions Hub dialog focuses #cmd-search and must block Space from advancing the simulation.
     await page.locator('#btn-actions').click();
     await expect(page.locator('#dlg-actions')).toBeVisible();
+    await page.locator('#dlg-actions-title').click();
     await page.keyboard.press('Space');
     await page.waitForTimeout(300);
+    await expect(page.locator('#dlg-actions')).toBeVisible();
     await expect(page.locator('#footer-seq')).toHaveText(seqAfterStep);
     await page.locator('#dlg-actions [data-close="dlg-actions"]').click();
+    await expect(page.locator('#dlg-actions')).toBeHidden();
 
     // Switch lazy tabs (Markets, World, Chronicle, Book) and verify hydration.
     await page.locator('#tab-markets').click();
