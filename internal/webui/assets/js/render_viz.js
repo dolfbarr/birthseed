@@ -366,3 +366,115 @@ export function buildFIRECurveSVG(points, fiNumberMoney) {
       </svg>
     </div>`;
 }
+
+// 9. Procedural Aging SVG Character Portrait (v2.9.0, 100% deterministic & offline)
+export function buildAgingPortraitSVG(ov, lang = 'en') {
+  const name = String((ov && ov.full_name) || 'Birthseed');
+  let h = 2166136261;
+  for (let i = 0; i < name.length; i += 1) {
+    h ^= name.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  const age = Math.max(0, Number((ov && ov.age_years) || 0));
+  const hp = Math.max(0, Math.min(100, Number((ov && ov.health) ?? 85)));
+  const alive = ov && ov.alive !== undefined ? Boolean(ov.alive) : true;
+  const genderStr = String((ov && ov.gender_identity) || '').toLowerCase();
+
+  const skinTones = ['#f3d2b3', '#e6b89c', '#d19a72', '#b0744f', '#825036', '#f7dec8'];
+  const hairBase = ['#1e293b', '#3f2a1d', '#5c3d28', '#8a5a32', '#2b1d17', '#6b4c35'];
+  const coatColors = ['#2563eb', '#0f766e', '#4f46e5', '#b45309', '#334155', '#7c3aed'];
+  const skin = skinTones[h % skinTones.length];
+  const baseHair = hairBase[(h >>> 4) % hairBase.length];
+  const coat = coatColors[(h >>> 8) % coatColors.length];
+
+  // Hair silvering progression across life stages
+  const hairColor = age >= 65 ? '#cbd5e1' : age >= 50 ? '#94a3b8' : baseHair;
+  const ringColor = !alive ? 'var(--muted)' : hp >= 65 ? 'var(--positive)' : hp >= 35 ? 'var(--warning)' : 'var(--negative)';
+  const ringCirc = 2 * Math.PI * 28;
+  const ringDash = (hp / 100) * ringCirc;
+
+  const isChild = age < 13;
+  const isLongHair = genderStr.includes('woman') || genderStr.includes('жен') || ((h >>> 12) % 3 === 0);
+  const headR = isChild ? 10.5 : 11.5;
+  const headY = isChild ? 27 : 25;
+  const hasGlasses = age >= 46 || ((h >>> 15) % 4 === 0 && age >= 16);
+  const hasWrinkles = age >= 52;
+  const label = lang === 'ru'
+    ? `Портрет: ${name}, ${age} лет`
+    : `Portrait: ${name}, age ${age}`;
+
+  const hairBack = isLongHair
+    ? `<path d="M18,${headY} C17,${headY + 14} 20,${headY + 18} 22,${headY + 18} L42,${headY + 18} C44,${headY + 18} 47,${headY + 14} 46,${headY} Z" fill="${hairColor}" />`
+    : '';
+  const hairTop = `<path d="M${32 - headR - 1},${headY + 1} C${32 - headR},${headY - headR - 3} ${32 + headR},${headY - headR - 3} ${32 + headR + 1},${headY + 1} C${32 + headR - 2},${headY - 4} ${32 - headR + 2},${headY - 4} ${32 - headR - 1},${headY + 1} Z" fill="${hairColor}" />`;
+  const glasses = hasGlasses
+    ? `<g fill="none" stroke="var(--text)" stroke-width="1.1" opacity="0.82"><rect x="24.2" y="${headY - 2.2}" width="6.2" height="4.2" rx="1.4"/><rect x="33.6" y="${headY - 2.2}" width="6.2" height="4.2" rx="1.4"/><line x1="30.4" y1="${headY - 0.3}" x2="33.6" y2="${headY - 0.3}"/></g>`
+    : '';
+  const wrinkles = hasWrinkles
+    ? `<path d="M27,${headY - 5.5} Q32,${headY - 6.5} 37,${headY - 5.5}" fill="none" stroke="rgba(15,23,42,0.28)" stroke-width="0.8"/>`
+    : '';
+  const mouth = hp >= 45
+    ? `<path d="M28.5,${headY + 4.8} Q32,${headY + 7.2} 35.5,${headY + 4.8}" fill="none" stroke="#1e293b" stroke-width="1.1" stroke-linecap="round"/>`
+    : `<line x1="29" y1="${headY + 5.5}" x2="35" y2="${headY + 5.5}" stroke="#1e293b" stroke-width="1.1" stroke-linecap="round"/>`;
+
+  return `
+    <svg viewBox="0 0 64 64" class="portrait-svg" role="img" aria-label="${esc(label)}">
+      <circle cx="32" cy="32" r="30" fill="var(--surface-2)" />
+      <circle cx="32" cy="32" r="28" fill="none" stroke="var(--border)" stroke-width="2.5" />
+      <circle cx="32" cy="32" r="28" fill="none" stroke="${ringColor}" stroke-width="2.5" stroke-dasharray="${ringDash.toFixed(1)} ${ringCirc.toFixed(1)}" transform="rotate(-90 32 32)" />
+      <clipPath id="cp-port-${h}"><circle cx="32" cy="32" r="25.5" /></clipPath>
+      <g clip-path="url(#cp-port-${h})">
+        ${hairBack}
+        <path d="M12,62 C13,46 21,42 32,42 C43,42 51,46 52,62 Z" fill="${coat}" />
+        <rect x="28.5" y="${headY + headR - 2}" width="7" height="8" rx="3" fill="${skin}" />
+        <circle cx="32" cy="${headY}" r="${headR}" fill="${skin}" />
+        ${hairTop}
+        <circle cx="27.5" cy="${headY - 0.3}" r="1.2" fill="#0f172a" />
+        <circle cx="36.5" cy="${headY - 0.3}" r="1.2" fill="#0f172a" />
+        ${wrinkles}
+        ${glasses}
+        ${mouth}
+      </g>
+    </svg>`;
+}
+
+// 10. Shareable End-of-Life Visual Life Card SVG (v2.9.0, self-contained exportable SVG/PNG)
+export function buildShareableLifeCardSVG(summary, ov, lang = 'en') {
+  const meta = (summary && summary.meta) || {};
+  const ru = lang === 'ru';
+  const name = meta.full_name || (ov && ov.full_name) || 'Birthseed';
+  const age = meta.age_years ?? (ov && ov.age_years) ?? 0;
+  const cause = meta.death_cause || (ru ? 'Жизнь завершена' : 'Life Concluded');
+  const city = meta.final_city || (ov && ov.city_name) || '';
+  const country = meta.final_country || (ov && ov.country_name) || '';
+  const loc = [city, country].filter(Boolean).join(', ') || 'Earth';
+  const finalNW = formatMoney(meta.final_nw);
+  const peakNW = formatMoney(meta.peak_nw);
+  const gen = Number(meta.dynasty_generation || 1);
+  const subtitle = ru
+    ? `Поколение ${gen} · Возраст ${age} · ${loc}`
+    : `Generation ${gen} · Age ${age} · ${loc}`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420" role="img" aria-label="${esc(name)} Life Card">
+  <defs>
+    <linearGradient id="bs-card-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="420" rx="18" fill="url(#bs-card-bg)" stroke="#38bdf8" stroke-width="2"/>
+  <text x="44" y="54" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700" letter-spacing="2">BIRTHSEED · LIFE RECORD</text>
+  <text x="756" y="54" text-anchor="end" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v2.9.0</text>
+  <line x1="44" y1="74" x2="756" y2="74" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="44" y="132" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="36" font-weight="700">${esc(name)}</text>
+  <text x="44" y="166" fill="#cbd5e1" font-family="system-ui, -apple-system, sans-serif" font-size="17">${esc(subtitle)}</text>
+  <text x="44" y="202" fill="#f87171" font-family="system-ui, -apple-system, sans-serif" font-size="16">${esc(cause)}</text>
+  <rect x="44" y="236" width="336" height="110" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+  <text x="68" y="272" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="14">${esc(ru ? 'Итоговый капитал' : 'FINAL NET WORTH')}</text>
+  <text x="68" y="318" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, monospace" font-size="28" font-weight="700">${esc(finalNW)}</text>
+  <rect x="420" y="236" width="336" height="110" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+  <text x="444" y="272" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="14">${esc(ru ? 'Пиковый капитал' : 'PEAK NET WORTH')}</text>
+  <text x="444" y="318" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="28" font-weight="700">${esc(peakNW)}</text>
+  <text x="44" y="388" fill="#64748b" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">dolfbarr.github.io/birthseed · 100% Deterministic 186-Country Life &amp; Macro Simulation</text>
+</svg>`;
+}

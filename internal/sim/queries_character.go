@@ -151,7 +151,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			v.JobSearchTargetBranch = pc.JobSearchTargetBranch
 			if pc.ActiveInterview != nil {
 				v.ActiveInterviewStage = pc.ActiveInterview.Stage
-				v.ActiveInterviewRole = e.resolveCareerRoleLabel(lang, pc.ActiveInterview.CareerDefID, "")
+				v.ActiveInterviewRole = e.ResolveCareerRoleLabelForEntity(lang, pc.ActiveInterview.CareerDefID, "", actor.ID)
 			}
 			v.SeveranceMonthsLeft = pc.SeveranceMonthsLeft
 			if pc.SeveranceMonthsLeft > 0 && pc.SeveranceMonthlyAmt > 0 {
@@ -534,7 +534,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				v.EmployerName = e.RenderTextRef(lang, empEnt.NameRef)
 			}
 			if def, hasDef := e.Bundle.Careers[car.CareerDefID]; hasDef {
-				v.RoleName = e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil))
+				v.RoleName = e.ResolveCareerRoleLabelForEntity(lang, car.CareerDefID, car.SectorID, actor.ID)
 				branch := car.Branch
 				if branch == "" {
 					branch = def.Branch
@@ -552,7 +552,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				}
 				v.RoleBadge = e.FormatCareerGradeBadge(lang, branch, gradeKey)
 			} else {
-				v.RoleName = e.resolveCareerRoleLabel(lang, car.CareerDefID, car.SectorID)
+				v.RoleName = e.ResolveCareerRoleLabelForEntity(lang, car.CareerDefID, car.SectorID, actor.ID)
 				branch := car.Branch
 				gradeKey := car.GradeKey
 				if car.CareerDefID == "direct_offer" {
@@ -724,7 +724,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				if peakRoleID == "" {
 					peakRoleID = h.LastCareerDefID
 				}
-				peakRoleName := e.resolveCareerRoleLabel(lang, peakRoleID, h.TrackID)
+				peakRoleName := e.ResolveCareerRoleLabelForEntity(lang, peakRoleID, h.TrackID, actor.ID)
 				gradeKey := h.LastGradeKey
 				if e.Bundle != nil {
 					if cdef, hasDef := e.Bundle.Careers[peakRoleID]; hasDef && cdef.GradeKey != "" {

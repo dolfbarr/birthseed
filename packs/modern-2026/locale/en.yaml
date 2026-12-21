@@ -680,11 +680,11 @@ strings:
   modern.rel.mentor:
     text: "Mentor"
   modern.rel.spouse:
-    text: "Spouse"
+    text: "{{g:Husband|Wife|Spouse}}"
   modern.rel.child:
-    text: "Child"
+    text: "{{g:Son|Daughter|Child}}"
   modern.rel.parent:
-    text: "Parent"
+    text: "{{g:Father|Mother|Parent}}"
   modern.rel.rival:
     text: "Rival"
   modern.rel.peer:
@@ -1086,19 +1086,31 @@ strings:
   modern.rel.father:
     text: "Father"
   modern.rel.sibling:
-    text: "Sibling"
+    text: "{{g:Brother|Sister|Sibling}}"
   modern.rel.grandparent:
-    text: "Grandparent"
+    text: "{{g:Grandfather|Grandmother|Grandparent}}"
   modern.rel.aunt_uncle:
-    text: "Aunt / Uncle"
+    text: "{{g:Uncle|Aunt|Aunt / Uncle}}"
   modern.rel.grandchild:
-    text: "Grandchild"
+    text: "{{g:Grandson|Granddaughter|Grandchild}}"
   modern.rel.niece_nephew:
-    text: "Niece / Nephew"
+    text: "{{g:Nephew|Niece|Sibling's Child}}"
   modern.rel.cousin:
     text: "Cousin"
   modern.rel.in_law:
     text: "In-Law"
+  modern.rel.in_law_parent_wife:
+    text: "{{g:Father-in-Law|Mother-in-Law|Parent-in-Law}}"
+  modern.rel.in_law_parent_husband:
+    text: "{{g:Father-in-Law|Mother-in-Law|Parent-in-Law}}"
+  modern.rel.in_law_parent:
+    text: "{{g:Father-in-Law|Mother-in-Law|Parent-in-Law}}"
+  modern.rel.in_law_child:
+    text: "{{g:Son-in-Law|Daughter-in-Law|Child-in-Law}}"
+  modern.status.living:
+    text: "Living"
+  modern.status.deceased:
+    text: "Deceased"
   modern.friend_ctx.school:
     text: "school"
   modern.friend_ctx.university:
@@ -3258,7 +3270,7 @@ strings:
   modern.rel.ex_partner:
     text: "Ex-Partner"
   modern.rel.ex_spouse:
-    text: "Ex-Spouse"
+    text: "{{g:Ex-Husband|Ex-Wife|Ex-Spouse}}"
   modern.rel.guardian:
     text: "Guardian"
   modern.contact_cat.family:
@@ -10462,3 +10474,87 @@ strings:
     text: "Bohemia Precision Auto"
   modern.mnc.steppe_corridor_energy:
     text: "Steppe Corridor Energy"
+
+  # v2.9.0 Multi-Decade Birth Eras, Content Safety & Long-Arc/Creative Storylets
+  ui.launch.era.1960:
+    text: "1960 · Post-War Expansion"
+  ui.launch.era.1980:
+    text: "1980 · Disinflation & Computing Boom"
+  ui.launch.era.2000:
+    text: "2000 · Turn of the Millennium"
+  ui.launch.era.2026:
+    text: "2026 · Modern Era (Default)"
+  ui.settings.content_filter.standard:
+    text: "Standard (Full Simulation)"
+  ui.settings.content_filter.classroom:
+    text: "Classroom / Safe Mode"
+  modern.story.v29_long_arc_mentor_reunion.title:
+    text: "Reunion With an Early Mentor"
+  modern.story.v29_long_arc_mentor_reunion.body:
+    text: "Decades after your first major break, the mentor who guided your early years is retiring. Colleagues invite you to decide how to honor that chapter."
+  modern.story.v29_long_arc_mentor_reunion.c1:
+    text: "Host a retrospective dinner ($1,500)"
+  modern.story.v29_long_arc_mentor_reunion.c2:
+    text: "Endow a student fellowship in their name ($10,000)"
+  modern.story.v29_long_arc_mentor_reunion.c3:
+    text: "Send a handwritten letter of gratitude"
+  modern.story.v29_long_arc_hometown_return.title:
+    text: "Return to Your Birthplace"
+  modern.story.v29_long_arc_hometown_return.body:
+    text: "An invitation arrives from the school district where you grew up, asking how you might reconnect with the next generation of students."
+  modern.story.v29_long_arc_hometown_return.c1:
+    text: "Fund a modern classroom science lab ($8,000)"
+  modern.story.v29_long_arc_hometown_return.c2:
+    text: "Deliver the annual graduation keynote"
+  modern.story.v29_long_arc_hometown_return.c3:
+    text: "Walk the old neighborhood quietly on your own"
+  modern.story.v29_long_arc_legacy_letter.title:
+    text: "Letters for the Next Generation"
+  modern.story.v29_long_arc_legacy_letter.body:
+    text: "Sorting through decades of notebooks, ledgers, and photographs sparks an urge to leave a lasting written record of what mattered most."
+  modern.story.v29_long_arc_legacy_letter.c1:
+    text: "Commission a bound family archive ($2,500)"
+  modern.story.v29_long_arc_legacy_letter.c2:
+    text: "Seal private letters for your heirs"
+  modern.story.v29_long_arc_legacy_letter.c3:
+    text: "Publish a collection of essays (+$4,500)"
+  modern.story.v29_long_arc_youth_dream_revisited.title:
+    text: "An Unfinished Youthful Ambition"
+  modern.story.v29_long_arc_youth_dream_revisited.body:
+    text: "Halfway through life, you rediscover sketches and plans from a passion you set aside in your twenties. You finally have the perspective to choose."
+  modern.story.v29_long_arc_youth_dream_revisited.c1:
+    text: "Take a short craft sabbatical ($4,000)"
+  modern.story.v29_long_arc_youth_dream_revisited.c2:
+    text: "Set up an evening studio routine ($500)"
+  modern.story.v29_long_arc_youth_dream_revisited.c3:
+    text: "Stay focused on core earnings (+$2,000)"
+  modern.story.v29_creative_indie_festival.title:
+    text: "Independent Festival Showcase"
+  modern.story.v29_creative_indie_festival.body:
+    text: "An independent short film and documentary project you produced earns a surprise regional festival slot, drawing distributors with competing offers."
+  modern.story.v29_creative_indie_festival.c1:
+    text: "Retain IP rights and self-distribute (+$6,500)"
+  modern.story.v29_creative_indie_festival.c2:
+    text: "License catalog rights to a streaming network (+$18,000)"
+  modern.story.v29_creative_indie_festival.c3:
+    text: "Release under Creative Commons for public reach"
+  modern.story.v29_creator_channel_breakout.title:
+    text: "Independent Media Channel Breakout"
+  modern.story.v29_creator_channel_breakout.body:
+    text: "Your long-form analytical essays and video breakdowns cross a breakout audience threshold, opening distinct monetization paths."
+  modern.story.v29_creator_channel_breakout.c1:
+    text: "Sign a sponsored editorial series (+$9,500)"
+  modern.story.v29_creator_channel_breakout.c2:
+    text: "Launch an ad-free reader membership (+$5,500)"
+  modern.story.v29_creator_channel_breakout.c3:
+    text: "Keep it an independent hobby without sponsors"
+  modern.story.v29_music_album_royalty_deal.title:
+    text: "Master Recordings & Royalty Terms"
+  modern.story.v29_music_album_royalty_deal.body:
+    text: "A studio recording you co-wrote gains steady traction across regional radio and playlists. A boutique label offers an upfront advance."
+  modern.story.v29_music_album_royalty_deal.c1:
+    text: "Finance pressing and keep 100% of masters (+$4,000)"
+  modern.story.v29_music_album_royalty_deal.c2:
+    text: "Take the label advance and split royalties (+$22,000)"
+  modern.story.v29_music_album_royalty_deal.c3:
+    text: "Book a regional acoustic showcase tour (+$7,500)"

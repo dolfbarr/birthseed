@@ -398,10 +398,12 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 
 	if isPrimaryKin {
 		berParams := map[string]kernel.ParamValue{
-			"Name":     kernel.EntityParam(p.PersonID),
-			"Relation": kernel.RefParam(kernel.NewTextRef("modern.rel."+matchedKind, nil)),
-			"Age":      kernel.IntParam(int64(p.AgeYears)),
-			"Cause":    kernel.RefParam(causeRef),
+			"Name": kernel.EntityParam(p.PersonID),
+			"Relation": kernel.RefParam(kernel.NewTextRef("modern.rel."+matchedKind, map[string]kernel.ParamValue{
+				"__target_id": kernel.IntParam(int64(p.PersonID)), // #nosec G115 -- EntityID fits in int64
+			})),
+			"Age":   kernel.IntParam(int64(p.AgeYears)),
+			"Cause": kernel.RefParam(causeRef),
 		}
 		ws.EnqueueInterrupt(kernel.PendingInterrupt{
 			ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletBereavementMourning, p.PersonID, ws.Clock.Tick),

@@ -803,6 +803,7 @@ func ParseLaunchOptionsDTO(dto wire.LaunchOptionsDTO) (LaunchOptions, error) {
 	opts.RomanticOrientation = strings.TrimSpace(dto.RomanticOrientation)
 	opts.StorytellerPreset = strings.TrimSpace(dto.StorytellerPreset)
 	opts.QuickStartPreset = strings.TrimSpace(dto.QuickStartPreset)
+	opts.BirthEra = strings.TrimSpace(dto.BirthEra)
 	opts.ScenarioID = strings.TrimSpace(dto.ScenarioID)
 	opts.Ironman = dto.Ironman
 	return opts, nil

@@ -61,6 +61,7 @@ type LaunchOptionsDTO struct {
 	RomanticOrientation string  `json:"romantic_orientation,omitempty"`
 	StorytellerPreset   string  `json:"storyteller_preset,omitempty"`
 	QuickStartPreset    string  `json:"quick_start_preset,omitempty"`
+	BirthEra            string  `json:"birth_era,omitempty"`
 	ScenarioID          string  `json:"scenario_id,omitempty"`
 	Ironman             bool    `json:"ironman,omitempty"`
 }

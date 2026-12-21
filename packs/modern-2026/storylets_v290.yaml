@@ -1,0 +1,208 @@
+# v2.9.0 Narrative & Creative Depth: Long-Arc 40+ Callbacks & Creative/Media Production Loops
+storylets:
+  - id: "v29_long_arc_mentor_reunion"
+    title_key: "modern.story.v29_long_arc_mentor_reunion.title"
+    body_key: "modern.story.v29_long_arc_mentor_reunion.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 96
+    min_age: 40
+    max_age: 72
+    weight: 0.14
+    choices:
+      - id: "host_retrospective"
+        label_key: "modern.story.v29_long_arc_mentor_reunion.c1"
+        cost_usd: 1500
+        cash_delta_usd: -1500
+        reputation_delta: 6
+        stress_delta: -4
+        add_tags: ["mentor_honored"]
+      - id: "endow_fellowship"
+        label_key: "modern.story.v29_long_arc_mentor_reunion.c2"
+        cost_usd: 10000
+        cash_delta_usd: -10000
+        reputation_delta: 10
+        stress_delta: -5
+        add_tags: ["mentor_honored", "civic_patron"]
+      - id: "quiet_letter"
+        label_key: "modern.story.v29_long_arc_mentor_reunion.c3"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -3
+
+  - id: "v29_long_arc_hometown_return"
+    title_key: "modern.story.v29_long_arc_hometown_return.title"
+    body_key: "modern.story.v29_long_arc_hometown_return.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 120
+    min_age: 42
+    max_age: 78
+    weight: 0.14
+    choices:
+      - id: "fund_school_lab"
+        label_key: "modern.story.v29_long_arc_hometown_return.c1"
+        cost_usd: 8000
+        cash_delta_usd: -8000
+        reputation_delta: 8
+        stress_delta: -4
+        add_tags: ["hometown_benefactor"]
+      - id: "deliver_keynote"
+        label_key: "modern.story.v29_long_arc_hometown_return.c2"
+        cost_usd: 0
+        reputation_delta: 5
+        stress_delta: -2
+      - id: "walk_old_neighborhood"
+        label_key: "modern.story.v29_long_arc_hometown_return.c3"
+        cost_usd: 0
+        stress_delta: -5
+
+  - id: "v29_long_arc_legacy_letter"
+    title_key: "modern.story.v29_long_arc_legacy_letter.title"
+    body_key: "modern.story.v29_long_arc_legacy_letter.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 120
+    min_age: 50
+    max_age: 88
+    weight: 0.15
+    choices:
+      - id: "archive_family_memoir"
+        label_key: "modern.story.v29_long_arc_legacy_letter.c1"
+        cost_usd: 2500
+        cash_delta_usd: -2500
+        reputation_delta: 5
+        stress_delta: -5
+        add_tags: ["dynasty_chronicler"]
+      - id: "seal_letter_heirs"
+        label_key: "modern.story.v29_long_arc_legacy_letter.c2"
+        cost_usd: 0
+        reputation_delta: 3
+        stress_delta: -4
+      - id: "publish_essays"
+        label_key: "modern.story.v29_long_arc_legacy_letter.c3"
+        cost_usd: 0
+        cash_delta_usd: 4500
+        reputation_delta: 6
+        stress_delta: 2
+
+  - id: "v29_long_arc_youth_dream_revisited"
+    title_key: "modern.story.v29_long_arc_youth_dream_revisited.title"
+    body_key: "modern.story.v29_long_arc_youth_dream_revisited.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 96
+    min_age: 40
+    max_age: 68
+    weight: 0.13
+    choices:
+      - id: "sabbatical_craft"
+        label_key: "modern.story.v29_long_arc_youth_dream_revisited.c1"
+        cost_usd: 4000
+        cash_delta_usd: -4000
+        education_delta: 3
+        stress_delta: -6
+        add_tags: ["late_bloomer_craft"]
+      - id: "evening_studio"
+        label_key: "modern.story.v29_long_arc_youth_dream_revisited.c2"
+        cost_usd: 500
+        cash_delta_usd: -500
+        education_delta: 2
+        stress_delta: -2
+      - id: "keep_focus_pragmatic"
+        label_key: "modern.story.v29_long_arc_youth_dream_revisited.c3"
+        cost_usd: 0
+        cash_delta_usd: 2000
+        stress_delta: 2
+
+  - id: "v29_creative_indie_festival"
+    title_key: "modern.story.v29_creative_indie_festival.title"
+    body_key: "modern.story.v29_creative_indie_festival.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 22
+    max_age: 65
+    min_reputation: 25
+    weight: 0.12
+    choices:
+      - id: "retain_ip_independent"
+        label_key: "modern.story.v29_creative_indie_festival.c1"
+        cost_usd: 2000
+        cash_delta_usd: 6500
+        reputation_delta: 6
+        stress_delta: 3
+        add_tags: ["indie_ip_owner"]
+      - id: "license_streaming_catalog"
+        label_key: "modern.story.v29_creative_indie_festival.c2"
+        cost_usd: 0
+        cash_delta_usd: 18000
+        reputation_delta: 4
+        stress_delta: -1
+      - id: "release_creative_commons"
+        label_key: "modern.story.v29_creative_indie_festival.c3"
+        cost_usd: 0
+        reputation_delta: 8
+        stress_delta: -3
+
+  - id: "v29_creator_channel_breakout"
+    title_key: "modern.story.v29_creator_channel_breakout.title"
+    body_key: "modern.story.v29_creator_channel_breakout.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 20
+    max_age: 60
+    min_reputation: 25
+    weight: 0.13
+    choices:
+      - id: "sponsor_editorial_series"
+        label_key: "modern.story.v29_creator_channel_breakout.c1"
+        cost_usd: 0
+        cash_delta_usd: 9500
+        reputation_delta: 5
+        stress_delta: 4
+        add_tags: ["media_creator"]
+      - id: "reader_membership_tier"
+        label_key: "modern.story.v29_creator_channel_breakout.c2"
+        cost_usd: 1000
+        cash_delta_usd: 5500
+        reputation_delta: 7
+        stress_delta: 1
+        add_tags: ["media_creator"]
+      - id: "keep_ad_free_hobby"
+        label_key: "modern.story.v29_creator_channel_breakout.c3"
+        cost_usd: 0
+        reputation_delta: 3
+        stress_delta: -3
+
+  - id: "v29_music_album_royalty_deal"
+    title_key: "modern.story.v29_music_album_royalty_deal.title"
+    body_key: "modern.story.v29_music_album_royalty_deal.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 22
+    max_age: 65
+    min_reputation: 25
+    weight: 0.11
+    choices:
+      - id: "own_master_recordings"
+        label_key: "modern.story.v29_music_album_royalty_deal.c1"
+        cost_usd: 3000
+        cash_delta_usd: 4000
+        reputation_delta: 6
+        stress_delta: 2
+        add_tags: ["catalog_owner"]
+      - id: "label_advance_deal"
+        label_key: "modern.story.v29_music_album_royalty_deal.c2"
+        cost_usd: 0
+        cash_delta_usd: 22000
+        reputation_delta: 5
+        stress_delta: 4
+      - id: "regional_tour_only"
+        label_key: "modern.story.v29_music_album_royalty_deal.c3"
+        cost_usd: 500
+        cash_delta_usd: 7500
+        reputation_delta: 4
+        stress_delta: 1

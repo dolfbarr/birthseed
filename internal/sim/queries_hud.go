@@ -107,7 +107,7 @@ func (e *Engine) QueryLifeSummary(lang string) LifeSummaryView {
 				PersonID:     otherID,
 				Name:         e.RenderTextRef(lang, ent.NameRef),
 				Nationality:  nat,
-				RelationText: e.RenderTextRef(lang, kernel.NewTextRef("modern.rel."+relKey, nil)),
+				RelationText: e.ResolveRelationLabel(lang, relKey, ws.ActiveActorID, otherID),
 				AgeYears:     hpc.AgeYears,
 				CityName:     cityName,
 				NetWorthUSD:  e.NetWorthUSD(otherID),

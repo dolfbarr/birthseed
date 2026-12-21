@@ -23,6 +23,7 @@ type FamilyTreeNode struct {
 	StageText      string
 	AgeYears       int
 	Alive          bool
+	StatusText     string
 	IsActiveActor  bool
 	CityName       string
 	OccupationText string
@@ -174,7 +175,7 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 				occ = "Retired"
 			}
 		} else if tCar, okC, _ := kernel.GetComponent[modern.CareerComponent](ent, e.Components, modern.CompCareer); okC && tCar.EmployerID != 0 && tCar.CareerDefID != "" {
-			occ = e.resolveCareerRoleLabel(lang, tCar.CareerDefID, tCar.SectorID)
+			occ = e.ResolveCareerRoleLabelForEntity(lang, tCar.CareerDefID, tCar.SectorID, ent.ID)
 		}
 		spName := ""
 		for _, rk := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
@@ -214,6 +215,7 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 		RelationText:   selfRelText,
 		AgeYears:       apc.AgeYears,
 		Alive:          actor.Alive,
+		StatusText:     e.ResolveLivingStatus(lang, actor.Alive, actor.ID),
 		IsActiveActor:  true,
 		CityName:       city0,
 		OccupationText: occ0,
@@ -279,11 +281,12 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 				TierLabel:      tierLbl,
 				Name:           e.RenderTextRef(lang, ent.NameRef),
 				Relation:       rk,
-				RelationText:   e.RenderTextRef(lang, kernel.NewTextRef("modern.rel."+relKey, nil)),
+				RelationText:   e.ResolveRelationLabel(lang, relKey, ws.ActiveActorID, otherID),
 				Stage:          stage,
 				StageText:      stageText,
 				AgeYears:       pc.AgeYears,
 				Alive:          ent.Alive,
+				StatusText:     e.ResolveLivingStatus(lang, ent.Alive, otherID),
 				CityName:       cName,
 				OccupationText: oText,
 				SpouseName:     sName,

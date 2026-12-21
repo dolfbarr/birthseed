@@ -138,6 +138,10 @@ export function renderDynamicSettingsOptions() {
     }).join('');
     ccySel.value = state.displayCurrency;
   }
+  const cfSel = $('set-content-filter');
+  if (cfSel) {
+    cfSel.value = state.contentFilter || 'standard';
+  }
 }
 
 export function renderCommandSchemaForm(cmdObj, onPayloadChange) {

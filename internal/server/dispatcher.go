@@ -196,6 +196,7 @@ func (s *Server) loadTimelineLocked(ctx context.Context, timelineID string) erro
 	}
 	fresh.SetDisplayCurrency(s.prefs.DisplayCurrency)
 	fresh.SetMeasurementUnits(s.prefs.Units)
+	fresh.SetContentFilter(s.prefs.ContentFilter)
 	s.engine = fresh
 	s.activeTimelineID = timelineID
 	s.headSeq = meta.HeadSeq
@@ -492,6 +493,10 @@ func (s *Server) handleSetPrefsLocked(params json.RawMessage) (any, *wire.RPCErr
 	if strings.TrimSpace(req.Theme) != "" {
 		s.prefs.Theme = strings.TrimSpace(req.Theme)
 	}
+	if cf := strings.ToLower(strings.TrimSpace(req.ContentFilter)); cf != "" {
+		s.engine.SetContentFilter(cf)
+		s.prefs.ContentFilter = s.engine.ContentFilter()
+	}
 	return s.prefs, nil, nil
 }
 
@@ -576,6 +581,7 @@ func (s *Server) handleTimelineCreateLocked(ctx context.Context, params json.Raw
 	}
 	eng.SetDisplayCurrency(s.prefs.DisplayCurrency)
 	eng.SetMeasurementUnits(s.prefs.Units)
+	eng.SetContentFilter(s.prefs.ContentFilter)
 
 	tlID := strings.TrimSpace(req.ID)
 	if tlID == "" {
@@ -623,6 +629,7 @@ func (s *Server) handleChallengeStartLocked(ctx context.Context, params json.Raw
 	}
 	eng.SetDisplayCurrency(s.prefs.DisplayCurrency)
 	eng.SetMeasurementUnits(s.prefs.Units)
+	eng.SetContentFilter(s.prefs.ContentFilter)
 
 	sum := sim.SummarizeChallenge(spec)
 	tlID := fmt.Sprintf("ch-%d", time.Now().UTC().UnixNano())

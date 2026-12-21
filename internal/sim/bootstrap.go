@@ -54,6 +54,7 @@ type LaunchOptions struct {
 	AutoPilotGuardrails bool
 	StorytellerPreset   string // "" / "balanced" (default), "calm", or "intense"
 	QuickStartPreset    string // "" | "age18_uni_trade" | "age25_early_career" | "age35_mid_family" | "age50_late_pivot"
+	BirthEra            string // "" | "1960" | "1980" | "2000" | "2026"
 	ScenarioID          string // optional scenario ID from packs/modern-2026/scenarios.yaml
 	Ironman             bool   // locks single timeline; disables forks, rewinds, and actor switching
 }
@@ -710,6 +711,9 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	}
 	if opts.StorytellerPreset != "" {
 		ws.StorytellerPreset = opts.StorytellerPreset
+	}
+	if strings.TrimSpace(opts.BirthEra) != "" {
+		ApplyBirthEra(ws, e.Components, opts.BirthEra)
 	}
 	mode := opts.Mode
 	if mode == "" {

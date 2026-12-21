@@ -1409,7 +1409,7 @@ func (e *Engine) QueryEligibleCofounders(lang string, bizID kernel.EntityID) []E
 			rows = append(rows, EligibleCofounderRow{
 				PersonID:  pid,
 				Name:      e.RenderTextRef(lang, ent.NameRef),
-				Relation:  e.RenderTextRef(lang, kernel.NewTextRef("modern.rel."+kind, nil)),
+				Relation:  e.ResolveRelationLabel(lang, kind, ws.ActiveActorID, pid),
 				Strength:  edge.Strength,
 				EquityBps: 2500,
 			})

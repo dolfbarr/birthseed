@@ -247,6 +247,7 @@ func (e *Engine) BuildDynastySaga(lang string, voice chronicle.VoiceMode) (chron
 		var ancJournal []chronicle.JournalSnapshot
 		var ancCity string
 		var ancNarr func(kernel.Tick) chronicle.NarrativeContext
+		var ancGenderFn func(kernel.Tick) i18n.Gender
 		deathAge := int(max(0, int64(anc.EndTick-anc.BirthTick)) / 12)
 		if anc.EntityID != 0 {
 			ancEntries = e.mergedActorChronicleEntries(anc.EntityID)
@@ -254,6 +255,10 @@ func (e *Engine) BuildDynastySaga(lang string, voice chronicle.VoiceMode) (chron
 				if apc, okA, _ := kernel.GetComponent[modern.PersonComponent](ancEnt, e.Components, modern.CompPerson); okA {
 					ancJournal = buildChronicleJournal(apc.JournalHistory)
 					ancNarr = e.buildNarrativeContextFn(ancEnt, apc, ancJournal)
+					apcCopy := apc
+					ancGenderFn = func(tick kernel.Tick) i18n.Gender {
+						return e.personGenderAtTick(lang, apcCopy, tick)
+					}
 					if apc.AgeYears > 0 {
 						deathAge = apc.AgeYears
 					}
@@ -265,21 +270,22 @@ func (e *Engine) BuildDynastySaga(lang string, voice chronicle.VoiceMode) (chron
 		}
 		peakRole := ""
 		if anc.PeakCareerDefID != "" {
-			peakRole = e.RenderTextRef(lang, kernel.NewTextRef("modern.career."+anc.PeakCareerDefID, nil))
+			peakRole = e.ResolveCareerRoleLabelForEntity(lang, anc.PeakCareerDefID, "", anc.EntityID)
 		}
 		members = append(members, chronicle.DynastyMemberInput{
 			Generation: anc.Generation,
 			Actor: chronicle.ActorProfile{
-				ID:          anc.EntityID,
-				FullName:    ancName,
-				FirstName:   firstName,
-				BirthCity:   ancCity,
-				CurrentCity: ancCity,
-				CurrentRole: peakRole,
-				BirthTick:   anc.BirthTick,
-				CurrentTick: anc.EndTick,
-				CurrentAge:  deathAge,
-				Alive:       false,
+				ID:           anc.EntityID,
+				FullName:     ancName,
+				FirstName:    firstName,
+				BirthCity:    ancCity,
+				CurrentCity:  ancCity,
+				CurrentRole:  peakRole,
+				BirthTick:    anc.BirthTick,
+				CurrentTick:  anc.EndTick,
+				CurrentAge:   deathAge,
+				Alive:        false,
+				GenderAtTick: ancGenderFn,
 			},
 			Entries:       ancEntries,
 			Journal:       ancJournal,
@@ -317,9 +323,11 @@ func (e *Engine) BuildDynastySaga(lang string, voice chronicle.VoiceMode) (chron
 				schoolPlan = e.RenderTextRef(lang, kernel.NewTextRef("modern.school_plan."+pc.ChildSchoolPlan, nil))
 			}
 			var spouseName string
+			var spouseGender i18n.Gender
 			for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelSpouse) {
 				if sp := ws.Entities.Get(edge.OtherEnd(actor.ID)); sp != nil {
 					spouseName = e.RenderTextRef(lang, sp.NameRef)
+					spouseGender = e.ResolveEntityGender(lang, sp.ID, ws.Clock.Tick)
 					break
 				}
 			}
@@ -339,6 +347,7 @@ func (e *Engine) BuildDynastySaga(lang string, voice chronicle.VoiceMode) (chron
 				EarnedDegrees:  degs,
 				InitialRole:    ch.RoleName,
 				SpouseName:     spouseName,
+				SpouseGender:   spouseGender,
 				ChildrenNames:  childNames,
 			}
 		}

@@ -548,9 +548,11 @@ func (s *System) tickAutonomousNPCLife(
 
 						if relToPlayer := isKinOfActiveActor(ws, babyEnt.ID); relToPlayer != "" {
 							ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.npc_child_born", map[string]kernel.ParamValue{
-								"Parent":   kernel.EntityParam(ent.ID),
-								"Child":    kernel.EntityParam(babyEnt.ID),
-								"Relation": kernel.RefParam(kernel.NewTextRef("modern.rel."+relToPlayer, nil)),
+								"Parent": kernel.EntityParam(ent.ID),
+								"Child":  kernel.EntityParam(babyEnt.ID),
+								"Relation": kernel.RefParam(kernel.NewTextRef("modern.rel."+relToPlayer, map[string]kernel.ParamValue{
+									"__target_id": kernel.IntParam(int64(babyEnt.ID)), // #nosec G115 -- EntityID fits in int64
+								})),
 							}), nil)
 						}
 					}

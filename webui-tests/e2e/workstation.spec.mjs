@@ -46,6 +46,10 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.7.0)', () => {
 
     await expect(page.locator('#ws-status')).toHaveText('WS: LIVE', { timeout: 10_000 });
     await expect(page.locator('#dossier-name')).not.toHaveText('--');
+    await expect(page.locator('#dossier-portrait svg')).toBeVisible({ timeout: 5_000 });
+    const kinshipText = (await page.locator('#kinship-list').textContent()) || '';
+    expect(kinshipText).not.toContain('Grandparent');
+    expect(kinshipText).not.toContain('Бабушка / Дедушка');
     const seqBefore = await page.locator('#footer-seq').textContent();
 
     // Advance 1 month and verify month indicator increments cleanly.
@@ -130,13 +134,28 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.7.0)', () => {
     await expect(page.locator('#story-dag-wrap .viz-svg-dag')).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-story-sub="book"]').click();
 
-    // Launch Modal (186-Country Sandbox Search + Orientation + Pack Manager)
+    // Launch Modal (186-Country Sandbox Search + Orientation + 4 Birth Eras + Pack Manager)
     await page.locator('#btn-launch').click();
     await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#launch-orientation')).toBeVisible();
+    await expect(page.locator('#launch-birth-era option')).toHaveCount(4);
     await page.locator('#launch-city-search').fill('Zurich');
     await expect(page.locator('#launch-cities-body')).toContainText('CHE', { timeout: 10_000 });
     await page.locator('#dlg-launch [data-close="dlg-launch"]').click();
+
+    // Settings Modal: Content Safety Classroom Filter hides Crime sub-tab
+    await page.locator('#tab-people').click();
+    await expect(page.locator('[data-people-sub="crime"]')).toBeVisible({ timeout: 5_000 });
+    await page.locator('#btn-settings').click();
+    await expect(page.locator('#dlg-settings')).toBeVisible();
+    await page.locator('#set-content-filter').selectOption('classroom');
+    await page.locator('#btn-save-settings').click();
+    await expect(page.locator('[data-people-sub="crime"]')).toBeHidden({ timeout: 5_000 });
+    await page.locator('#btn-settings').click();
+    await page.locator('#set-content-filter').selectOption('standard');
+    await page.locator('#btn-save-settings').click();
+    await expect(page.locator('[data-people-sub="crime"]')).toBeVisible({ timeout: 5_000 });
+    await page.locator('#tab-story').click();
 
     // Replays & Offline Tools Modal (Open-Data Licenses)
     await page.locator('#btn-tools').click();

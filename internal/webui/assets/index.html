@@ -69,9 +69,14 @@
         </div>
 
         <section class="block">
-          <div id="dossier-name" class="entity-name">--</div>
-          <div id="dossier-sub" class="muted small-note">--</div>
-          <div id="dossier-meta" class="meta-line">--</div>
+          <div class="dossier-head-row">
+            <div id="dossier-portrait" class="dossier-portrait" aria-hidden="false"></div>
+            <div class="dossier-head-text">
+              <div id="dossier-name" class="entity-name">--</div>
+              <div id="dossier-sub" class="muted small-note">--</div>
+              <div id="dossier-meta" class="meta-line">--</div>
+            </div>
+          </div>
           <div class="focus-strip" role="group" aria-label="Monthly Focus">
             <button class="focus-pill" data-focus="grind_career" type="button">Career</button>
             <button class="focus-pill" data-focus="upskill" type="button">Upskill</button>
@@ -422,6 +427,12 @@
               <label class="field-label">Gender Identity <select id="launch-gender" class="text-input"></select></label>
               <label class="field-label">Orientation <select id="launch-orientation" class="text-input"></select></label>
               <label class="field-label">Quick-Start <select id="launch-quick-start" class="text-input"></select></label>
+              <label class="field-label">Birth Era <select id="launch-birth-era" class="text-input">
+                <option value="2026">2026 · Modern Era (Default)</option>
+                <option value="2000">2000 · Turn of the Millennium</option>
+                <option value="1980">1980 · Disinflation &amp; Computing Boom</option>
+                <option value="1960">1960 · Post-War Expansion</option>
+              </select></label>
               <label class="field-label">Start Age <input id="launch-age-input" class="text-input" type="number" min="0" max="80" value="0"></label>
               <label class="field-label">Start Cash (USD) <input id="launch-cash-input" class="text-input" type="number" min="0" step="1000" placeholder="Default"></label>
             </div>
@@ -522,6 +533,12 @@
         <select id="set-units" class="text-input">
           <option value="metric">Metric (m², km)</option>
           <option value="imperial">Imperial (sq ft, mi)</option>
+        </select>
+
+        <label class="field-label" for="set-content-filter">Content Safety Filter</label>
+        <select id="set-content-filter" class="text-input">
+          <option value="standard">Standard (Full Simulation)</option>
+          <option value="classroom">Classroom / Safe Mode</option>
         </select>
 
         <div class="modal-btn-row">
