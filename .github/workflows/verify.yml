@@ -395,7 +395,7 @@ jobs:
           ./bin/birthseed --headless-sim=24 --no-config --log-file=off
           ./bin/birthseed --headless-sim=24 --scenario=refugee_to_founder --ironman --no-config --log-file=off
           ./bin/birthseed --headless-sim=12 --quick-start=age35_mid_family --no-config --log-file=off
-          ./bin/birthseed packcheck examples/packs/mod-starter --json | grep -q '"ok": true'
+          ./bin/birthseed packcheck --json examples/packs/mod-starter | grep -q '"ok": true'
           printf '{"jsonrpc":"2.0","id":1,"method":"session.hello"}\n' | ./bin/birthseed --serve stdio --data-dir=off --no-config --log-file=off | grep -q '"wire_version":1'
       - name: Build native binary and run CLI smoke checks (Windows)
         if: ${{ startsWith(matrix.os, 'windows') }}
@@ -418,7 +418,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\bin\birthseed.exe --headless-sim=12 --quick-start=age35_mid_family --no-config --log-file=off
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & .\bin\birthseed.exe packcheck examples\packs\mod-starter --json | Out-String | ForEach-Object { if (-not $_.Contains('"ok": true')) { throw "packcheck smoke failed: $_" } }
+          & .\bin\birthseed.exe packcheck --json examples\packs\mod-starter | Out-String | ForEach-Object { if (-not $_.Contains('"ok": true')) { throw "packcheck smoke failed: $_" } }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $hello = '{"jsonrpc":"2.0","id":1,"method":"session.hello"}' | & .\bin\birthseed.exe --serve stdio --data-dir=off --no-config --log-file=off | Out-String
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
