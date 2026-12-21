@@ -1,10 +1,16 @@
 package server_test
 
 import (
+	"bufio"
 	"context"
+	"encoding/binary"
 	"encoding/json"
+	"io"
+	"net"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/server"
@@ -140,5 +146,131 @@ func TestV270NextGenQueriesAndAdultShowcase(t *testing.T) {
 	unk := dispatch("query.nonexistent_v270", map[string]any{"lang": "en"})
 	if unk.Error == nil {
 		t.Fatalf("expected error for unknown query view")
+	}
+}
+
+func TestV270WebSocketLargeLocaleCatalogThenAdvance(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	srv, err := server.New(ctx, server.Config{
+		Seed:        42,
+		Cadence:     kernel.CadenceMonthly,
+		DefaultLang: "en",
+	})
+	if err != nil {
+		t.Fatalf("server.New: %v", err)
+	}
+	defer func() { _ = srv.Close() }()
+
+	ts := httptest.NewServer(srv.Handler())
+	defer ts.Close()
+
+	addr := strings.TrimPrefix(ts.URL, "http://")
+	conn, err := net.DialTimeout("tcp", addr, 3*time.Second)
+	if err != nil {
+		t.Fatalf("dial %s: %v", addr, err)
+	}
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
+
+	hs := "GET /ws HTTP/1.1\r\nHost: " + addr + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Protocol: birthseed-v1\r\n\r\n"
+	if _, err := conn.Write([]byte(hs)); err != nil {
+		t.Fatalf("write handshake: %v", err)
+	}
+	br := bufio.NewReader(conn)
+	for {
+		line, err := br.ReadString('\n')
+		if err != nil {
+			t.Fatalf("read handshake: %v", err)
+		}
+		if line == "\r\n" {
+			break
+		}
+	}
+
+	writeMasked := func(payload []byte) {
+		var hdr []byte
+		hdr = append(hdr, 0x81)
+		n := len(payload)
+		switch {
+		case n < 126:
+			hdr = append(hdr, byte(0x80|n))
+		case n <= 65535:
+			hdr = append(hdr, 0x80|126, byte(n>>8), byte(n))
+		default:
+			var ext [8]byte
+			binary.BigEndian.PutUint64(ext[:], uint64(n))
+			hdr = append(hdr, 0x80|127)
+			hdr = append(hdr, ext[:]...)
+		}
+		mask := [4]byte{0x11, 0x22, 0x33, 0x44}
+		hdr = append(hdr, mask[:]...)
+		masked := make([]byte, n)
+		for i := range payload {
+			masked[i] = payload[i] ^ mask[i%4]
+		}
+		if _, err := conn.Write(append(hdr, masked...)); err != nil {
+			t.Fatalf("write masked ws frame: %v", err)
+		}
+	}
+
+	readFrame := func() []byte {
+		var h [2]byte
+		if _, err := io.ReadFull(br, h[:]); err != nil {
+			t.Fatalf("read frame header: %v", err)
+		}
+		l := int64(h[1] & 0x7F)
+		switch l {
+		case 126:
+			var ext [2]byte
+			if _, err := io.ReadFull(br, ext[:]); err != nil {
+				t.Fatalf("read ext16: %v", err)
+			}
+			l = int64(binary.BigEndian.Uint16(ext[:]))
+		case 127:
+			var ext [8]byte
+			if _, err := io.ReadFull(br, ext[:]); err != nil {
+				t.Fatalf("read ext64: %v", err)
+			}
+			l = int64(binary.BigEndian.Uint64(ext[:]))
+		}
+		buf := make([]byte, l)
+		if _, err := io.ReadFull(br, buf); err != nil {
+			t.Fatalf("read payload (%d bytes): %v", l, err)
+		}
+		return buf
+	}
+
+	// 1. Request large locale.catalog (~1.04 MB) over WebSocket.
+	writeMasked([]byte(`{"jsonrpc":"2.0","id":4,"method":"locale.catalog","params":{"lang":"en"}}`))
+	catRaw := readFrame()
+	var catResp wire.RPCResponse
+	if err := json.Unmarshal(catRaw, &catResp); err != nil {
+		t.Fatalf("unmarshal locale.catalog ws frame (%d bytes): %v", len(catRaw), err)
+	}
+	if catResp.Error != nil {
+		t.Fatalf("locale.catalog ws error: %+v", catResp.Error)
+	}
+
+	// 2. Immediately send sim.advance (>126 byte client frame) over the same WebSocket.
+	writeMasked([]byte(`{"jsonrpc":"2.0","id":5,"method":"sim.advance","params":{"timeline_id":"main","expected_seq":0,"idempotency_key":"ws-test-adv-1","ticks":1}}`))
+	gotAdvanceResp := false
+	for i := 0; i < 3; i++ {
+		frame := readFrame()
+		var obj map[string]any
+		if err := json.Unmarshal(frame, &obj); err != nil {
+			t.Fatalf("unmarshal ws frame %d: %v", i, err)
+		}
+		if id, ok := obj["id"]; ok && id != nil {
+			gotAdvanceResp = true
+			if obj["error"] != nil {
+				t.Fatalf("sim.advance ws error: %v", obj["error"])
+			}
+			break
+		}
+	}
+	if !gotAdvanceResp {
+		t.Fatalf("did not receive sim.advance response over WebSocket")
 	}
 }

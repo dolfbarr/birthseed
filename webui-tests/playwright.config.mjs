@@ -10,5 +10,8 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     headless: true,
     actionTimeout: 10_000,
+    ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+      ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } }
+      : {}),
   },
 });
