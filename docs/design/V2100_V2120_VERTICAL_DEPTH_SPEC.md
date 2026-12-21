@@ -64,22 +64,21 @@ All changes strictly obey `AGENTS.md` `depguard` boundaries:
 - [x] **A4. Verification Gate (`v2.10.0`)**:
   - `make check` (`>=85%` coverage), `TestDeterminism -count=5`, `testdata/golden/v1.0.0` + `v2.0.0` compat, `tools/balance -mc -strict` (`ArchOptimizerBot`), Playwright E2E + `axe-core`, and visual screenshot inspection.
 
-### Wave B — `v2.11.0`: Operational Verticals — Restaurant/Retail Ops, Inventor's Lab & Pro/Combat Sports
+### Wave C — `v2.12.0`: Operational Verticals — Restaurant/Retail Ops, Inventor's Lab & Pro/Combat Sports
 - [ ] **B1. Hands-On Hospitality, Ethnic Restaurants, Small Retail & Franchise Operations**:
   - Extend `modern.FirmComponent` with `HospitalityOps *HospitalityOpsState` (`omitempty`: menu tier, **origin/ethnic cuisine tag** linking player heritage/birth/lived countries to local & diaspora demand, kitchen/FOH staffing ratio, hygiene/inspection score, star rating `0..3`, reputation/review trend) for `hospitality` businesses.
-  - Add dedicated `small_retail_shop` (corner shop / neighborhood market) archetype and regional convenience/cafe franchise formats (`convenience_mini_mart`, `specialty_cafe_chain`) alongside existing `franchise_unit`.
-  - Add two-phase commands (`set_restaurant_ops`, `expand_venue_location` supporting multi-unit expansion gambles for `<30`-staff small/mid-size firms), monthly inspection/critic storylets, structured **Retirement Business Disposition Prompt** on `CmdRetire` (Sell / Hand over to `HeirGMID` / Keep passive GM), and TUI & WebUI contextual controls inside `Money -> Businesses`.
-  - Raise macOS runner `timeout-minutes` to `35` in `.github/workflows/release.yml` to eliminate queue-wait cancellations.
+  - Add dedicated `small_retail_shop` (corner shop / neighborhood market) archetype and regional convenience/cafe franchise formats (`convenience_mini_mart`, `specialty_cafe_chain`) alongside existing `franchise_unit` (strictly distinct archetype IDs from `v2.24.0` `BizArchetypePassionVenture`).
+  - Add two-phase commands (`set_restaurant_ops`, `expand_venue_location` supporting multi-unit expansion gambles for `<30`-staff small/mid-size firms), monthly inspection/critic storylets, structured **Retirement Business Disposition Prompt** on `CmdRetire` (Sell / Hand over to `HeirGMID` / Keep passive GM), and TUI & WebUI contextual controls inside `Money -> Businesses`. *(macOS CI `timeout-minutes: 35` moved upfront to `v2.11.0` Foundation.)*
 - [ ] **B2. Inventor's Lab (Prototypes -> Products)**:
   - Extend `PersonComponent` with `Prototypes []PrototypeProject` (`omitempty`) linking R&D work, `TechWaves` phase, `Patents`, hardware/software prototyping costs, regulatory testing, and commercial product launch/licensing royalties.
   - Add two-phase commands (`start_prototype`, `commercialize_prototype`), `query.inventor_lab` RPC, and contextual TUI/WebUI panels under `Life -> Career`.
 - [ ] **B3. Pro & Combat Sports Career Loop**:
-  - Add `SportsProfile *SportsCareerState` (`omitempty`) on `CareerComponent` / `PersonComponent` for pro-athlete & combat-sports tracks: division ranking, seasonal schedule / bout offers, purse & endorsement contracts, championship titles, age-30–35 physical peak curve, concussion/injury wear, and transition to Coach/Commentator.
+  - Add `SportsProfile *SportsCareerState` (`omitempty`, with upfront `LeagueID`/`DisciplineID` extensibility slots for `v2.21.0` Pro Team Leagues/Martial Arts/Olympics) on `CareerComponent` / `PersonComponent` for pro-athlete & combat-sports tracks: division ranking, seasonal schedule / bout offers, purse & endorsement contracts, championship titles, age-30–35 physical peak curve, concussion/injury wear, and transition to Coach/Commentator.
   - Add two-phase commands (`schedule_bout_or_season`, `sign_sports_endorsement`, `retire_from_sport`), `query.sports_career` RPC, and contextual TUI/WebUI panels under `Life -> Career`.
-- [ ] **B4. Verification Gate (`v2.11.0`)**:
+- [ ] **B4. Verification Gate (`v2.12.0`)**:
   - Full `make check`, `ArchOptimizerBot` balance envelope gate, `TestDeterminism -count=5`, golden save compat, Playwright E2E + `axe-core`, and visual inspection.
 
-### Wave C — `v2.12.0`: Garage, Motorsport & Regulated Gambling / Casino
+### Wave D — `v2.13.0`: Garage, Motorsport & Regulated Gambling / Casino
 - [ ] **C1. Garage, Collector Vehicles, Country Driving Ages & Motorsport**:
   - Add `modern.CompGarage` (`GarageComponent`, `omitempty`, max 24 vehicles) tracking owned cars/motorcycles, condition/maintenance, tuning tier, appreciation/depreciation, legal amateur/pro circuit racing, and underground street racing (linked to `crime`, heat, license suspension, crash injury, and `classroom` suppression).
   - Fix verified age-gating bug (`packs/modern-2026/items.yaml:278,930` where age-16 scooter requires age-18 `drivers_license`) by introducing country-varied minimum driving & motorcycle/moped licensing ages (`16–18`).

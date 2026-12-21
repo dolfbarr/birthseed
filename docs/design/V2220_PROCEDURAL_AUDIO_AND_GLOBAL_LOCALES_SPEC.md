@@ -1,7 +1,7 @@
 # Birthseed `v2.22.0` Specification: Zero-Download Procedural WebAudio Soundscape & Global Localization Expansion
 
-**Status:** Approved Roadmap Specification (`2026-12-21`)  
-**Target Release:** `v2.22.0` (Wave M)  
+**Status:** Approved Roadmap Specification (`2026-12-21`; decoupled: **§1 Procedural WebAudio ships early in `v2.14.0` Wave E**, while **§2 Global Localization Wave runs LAST in `v2.25.0` Wave P** once all EN/RU content is frozen)  
+**Target Releases:** `v2.14.0` (Wave E — Audio) & `v2.25.0` (Wave P — `11–15` Global Locales)  
 **Predecessor:** [`V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md`](./V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md)  
 **Architectural Constraints:** Zero external audio assets (`0` MP3/OGG downloads, `0` third-party licensing risk), 100% offline WebAudio synthesis in WebUI/Electron/WASM, zero TUI audio breakage, `<= 512 KiB` per tracked locale file, and automated 5-gate CI localization verification across all shipped languages.
 

@@ -1,7 +1,7 @@
 # Birthseed `v2.15.0` Specification: Next-Gen Global Onomastics Engine, Country-Calibrated Biological Milestones & Playable Multiples
 
-**Status:** Approved Roadmap Specification (`2026-12-21`)  
-**Target Release:** `v2.15.0` (Wave F)  
+**Status:** Approved Roadmap Specification (`2026-12-21`; Wave G = `v2.16.0`)  
+**Target Release:** `v2.16.0` (Wave G)  
 **Predecessor:** [`V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md`](./V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md)  
 **Architectural Constraints:** Strict acyclic package DAG (`packs` -> `internal/statsdb` -> `internal/sim`; zero `yaml.v3` in `statsdb`/`systems`), tracked file size budget `<= 300 KiB` per YAML shard (well under CI `512 KiB` hard cap), exact `uint64` Vose Alias PCG determinism (`zero math.Pow` at runtime), `omitempty` backward snapshot compatibility with `v1.0.0`/`v2.0.0`, and full EN/RU parity.
 
@@ -85,10 +85,9 @@ Expands `LaunchOptions` (`internal/sim/bootstrap.go:39-60`, already supporting 1
 - **Interactive Name Picker & Dice Roller (Powered by `F1` Onomastics Pools)**:
   - Pick Given Name, Patronymic, and Surname(s) directly from the selected country/era/heritage/religion pool via searchable selector OR 1-click Dice Roll (`Roll Given` / `Roll Surname` / `Roll Full Name`) OR optional free-text custom input, with live EN/RU feminine-inflection and CLDR order preview.
 - **Birth Calendar, Dual Heritage & Family Circumstances**:
-  - Explicit **Birth Month (`1..12`)** selector (interacting with school cutoffs & seasonal festivals), optional **Secondary Parent Ethnicity** (`SecondaryEthnicityOverride` for custom blended `[]HeritageShare`), **Family Structure** (`two_parents` | `single_parent` | `orphan_kin` | `orphan_foster`), **Multiple Birth Toggle** (`single` | `mz_twin` | `dz_twin` | `triplet`), contextual **Social Stratum / Caste / Traditional Livelihood** picker, and **Birth Registration / Banking Tier** override.
-- **Balanced Point-Buy vs. Sandbox Customization**:
-  - **Balanced Point-Buy Mode** (tagged `[Custom]`): allocate a fixed budget across the 5 `InnateAttributes` (`INT`/`PHY`/`CHA`/`WIL`/`LCK`), 7 `LatentAptitudes`, `0..2` Congenital Traits / Neurodivergence / Disability options, and starting `ChildhoodDreamTrack`.
-  - **Free Sandbox Sliders Mode** (tagged `[Sandbox]`): unrestricted tuning across all character stats, cash, education, and traits.
+  - Explicit **Birth Month (`1..12`)** selector (interacting with school cutoffs & seasonal festivals), optional **Secondary Parent Ethnicity** (`SecondaryEthnicityOverride` for custom blended `[]HeritageShare`), **Family Structure** (`two_parents` | `single_parent` | `orphan_kin` | `orphan_foster`), **Multiple Birth Toggle** (`single` | `mz_twin` | `dz_twin` | `triplet`), contextual **Social Stratum / Caste / Traditional Livelihood** picker, and **Birth Registration** override. *(Banking Tier picker mounts progressively in `v2.18.0`; Disability/Neurodivergence picker mounts progressively in `v2.19.0`.)*
+- **Balanced Point-Buy vs. Sandbox Customization & `"Wildcard Roll"` Premise Button**:
+  - **Balanced Point-Buy Mode** (`[Custom]`) vs **Free Sandbox Sliders Mode** (`[Sandbox]`), plus a 1-click **`"Wildcard Roll"` Fun Premise Button** sampling a colorful city/era/age/family hook preview before launch.
 - **Live Procedural Portrait Preview & Local Presets**:
   - WebUI/Electron renders `buildAgingPortraitSVG` live as the user edits sex, heritage, era, and age; save/load named character build presets locally in `config.yaml` / SQLite.
 

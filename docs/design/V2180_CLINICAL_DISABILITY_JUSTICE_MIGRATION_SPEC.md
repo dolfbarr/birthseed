@@ -1,7 +1,7 @@
 # Birthseed `v2.18.0` Specification: Clinical Medicine, Comprehensive Disability & Assistive Tech, Justice/Safety & Irregular Migration
 
-**Status:** Approved Roadmap Specification (`2026-12-21`)  
-**Target Release:** `v2.18.0` (Wave I)  
+**Status:** Approved Roadmap Specification (`2026-12-21`; Wave J = `v2.19.0`, consolidating all Neurodivergence, Disability, Para-Sports & Justice/Secrets Integrity)  
+**Target Release:** `v2.19.0` (Wave J)  
 **Predecessor:** [`V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md`](./V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md)  
 **Architectural Constraints:** Strict acyclic package DAG (`golangci-lint` `depguard`), 128-bit SFC ledger conservation (`VerifyConservation`), two-phase `Plan == Execute` commands, `omitempty` backward snapshot compatibility with `v1.0.0`/`v2.0.0`, full `classroom` & `LeaveOutFrighteningScenes` safety parity, and full TUI + WebUI/Electron parity.
 
@@ -21,8 +21,9 @@ Upgrades `internal/systems/health/` beyond the 4 silent-until-screened NCDs (`hy
   - Add age-/sex-gated screening programs (mammography, cervical Pap, colorectal colonoscopy, PSA, LDCT for heavy smokers) detecting early-stage oncology tracks (`stage_1` -> `stage_4`), treatment modalities (surgery/chemo/radiation), remission/5-year survivorship, and relapse surveillance.
 - **Organ Donation Registry & Transplants**:
   - Country opt-in vs opt-out donor registration (`CmdSetOrganDonorStatus`), end-stage organ failure / dialysis burden, transplant waitlist & living-kin donor match, and lifelong post-transplant immunosuppression upkeep.
-- **Hospice, Palliative Care & Advance Directives**:
-  - Terminal-prognosis state allowing explicit **Hospice / Palliative Care Election (`CmdElectPalliativeCare`)** vs aggressive life-prolonging intervention, advance directive / DNR preference, comfort/stress relief, and direct integration into Death-Screen `Farewells` (`v2.13.0`).
+- **Hospice, Palliative Care, Advance Directives & Everyday Routine Health (Dental, Vision, Sleep & Diet)**:
+  - Terminal-prognosis state allowing explicit **Hospice / Palliative Care Election (`CmdElectPalliativeCare`)** vs aggressive life-prolonging intervention, advance directive / DNR preference, comfort/stress relief, and direct integration into Death-Screen `Farewells`.
+  - Add **Routine Dental, Vision (Myopia/Presbyopia Glasses & LASIK), Sleep & Diet Habits** linking everyday preventive care and sleep/nutrition patterns to chronic NCD risks & surprise dental/optical expenses.
 
 ---
 
@@ -34,7 +35,7 @@ Expands existing binary mobility (`CongLame` / `AcquiredMobilityImpaired`) and `
   - **Hearing**: congenital or acquired hard-of-hearing / deaf.
   - **Graded Mobility & Cerebral Palsy (CP) Subtypes**: spastic / dyskinetic / ataxic GMFCS grades replacing binary mobility lock.
   - **Down Syndrome** (maternal-age-calibrated incidence + cardiac/thyroid clinical surveillance) & **Intellectual Disability (ID ~2%, 3 Support Tiers)**: independent-with-support / supported-employment / residential-guardianship tiers.
-  - **Autism (~1/127), ADHD (~5%), Dyslexia (~7%) Deepening**: add adult late-diagnosis assessment, sensory/masking burnout mechanics, and explicit IEP/workplace accommodation commands (`CmdRequestAccommodation`).
+  - **Autism (~1/127), ADHD (~5%), Dyslexia (~7%) & Para-Sports (Consolidated)**: Positive-capability neurodivergence profiles (`omitempty`, balanced `+3..+4` aptitude ceilings, country-dependent diagnosis, adult late-diagnosis assessment, sensory/masking burnout, IEP/workplace accommodation `CmdRequestAccommodation`), **Para-Sports branch** in `internal/systems/hobbies/`, and progressive **Disability/Neurodivergence picker** inside Custom Birth Studio.
 - **Assistive Gear & Regional Sign Languages (`packs/modern-2026/items.yaml`, `languages_v140.go`)**:
   - Add assistive devices offsetting bandwidth/career/mobility/accessibility friction: manual & power wheelchair, hearing aid, cochlear implant, screen reader & Braille display, AAC communicator (country health-system subsidy / insurance coverage).
   - Add regional sign languages (`ASL`, `BSL`, `RSL`, `DGS`, `JSL`, `KSL`, `LSF`, `ISL`) to `languages_v140.go` learnable by deaf/HoH characters and their families/interpreters.
@@ -71,8 +72,9 @@ Expands existing binary mobility (`CongLame` / `AcquiredMobilityImpaired`) and `
 - **Low-Skill / Seasonal Guest-Worker Visas & Irregular Entry / Regularization**:
   - Add sponsor-tied seasonal/construction/domestic guest-worker visas (GCC *kafala* / seasonal ag corridors) linking to recruitment-debt risk and sponsor-transfer reform.
   - Add **Undocumented Border Crossing** entry option alongside visa overstay, plus country-specific **Regularization / Amnesty** pathways (long-term residence, family ties, or statutory amnesty clearing `IrregularOverstayISO3`).
-- **North Korea (`PRK`) Defection Pathway**:
+- **North Korea (`PRK`) Defection, Naturalization Oath & Everyday Civic Duties**:
   - Dedicated multi-stage `PRK` exit arc (`CmdAttemptDefection`): border crossing risk -> third-country transit & broker debt -> arrival in `KOR` granting automatic constitutional citizenship + Hanawon resettlement stipend/training and adaptation storylets (respecting `LeaveOutFrighteningScenes` & `classroom`).
+  - Add a **Naturalization Oath Ceremony** milestone beat (`MemoryAnchor` + pride/belonging) and everyday civic duties (**Jury Duty**, **Blood Donation**). *(Origin dual-citizenship auto-loss bugfix promoted upfront to `v2.11.0` Foundation.)*
 
 ---
 

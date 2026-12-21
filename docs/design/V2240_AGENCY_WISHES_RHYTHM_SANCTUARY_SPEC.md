@@ -1,7 +1,7 @@
 # Birthseed `v2.24.0` Specification: Daily Agency, Wishes, Life Rhythm & Sanctuary Living
 
-**Status:** Approved Roadmap Specification (`2026-12-21`)  
-**Target Release:** `v2.24.0` (Wave O)  
+**Status:** Approved Roadmap Specification (`2026-12-21`; Wave N = `v2.23.0`)  
+**Target Release:** `v2.23.0` (Wave N)  
 **Predecessor:** [`V2230_REAL_SIM_INTEGRITY_AND_SOFT_CAPS_SPEC.md`](./V2230_REAL_SIM_INTEGRITY_AND_SOFT_CAPS_SPEC.md)  
 **Architectural Constraints:** Strict acyclic package DAG (`golangci-lint` `depguard`), 128-bit SFC ledger conservation (`VerifyConservation`), two-phase `Plan == Execute` commands, `omitempty` backward snapshot compatibility with `v1.0.0`/`v2.0.0`, YAML-driven content via `packs.Loader` + `SimPackHash`, and full TUI + WebUI/Electron parity with zero new top-level tabs.
 
@@ -22,8 +22,8 @@ Gives players constant, self-authored short- and medium-term expression between 
 
 - **40-Block Customizable Weekly Life-Rhythm Sliders (`RoutineAlloc *[6]uint8`, `omitempty`)**:
   - Optional replacement for rigid single-choice `FocusMode` (`nil` = legacy `FocusMode` for 100% golden-save compat; existing presets act as 1-click templates): distribute 40 weekly blocks across *Work/Study*, *Rest/Sleep*, *Family/Social*, *Hobbies/Craft*, *Fitness/Outdoors*, and *Side Ventures* via two-phase `set_life_rhythm` (compact bar widget in `Life` Desk: numeric keys in TUI, sliders in WebUI).
-- **Situational Micro-Moodlets (`Moodlets []Moodlet`, cap `8`, `omitempty`)**:
-  - Short-lived (`1–6m`) positive and negative emotional weather chips (*Creative Flow*, *Fresh Nest*, *First Harvest Joy*, *Homesick*, *Sleep-Deprived New Parent*, *Heartbroken*, *Post-Concert Euphoria*, *Cabin Fever*) triggered via `EventBus`, with net stat/stress nudges strictly clamped inside `MaxStackedAfterglow` / `PassiveStressBuffer` bounds and reflected subtly in portrait mood & `Life` HUD chips.
+- **Situational Micro-Moodlets & Everyday Seasonal Weather Atmosphere (`Moodlets []Moodlet`, cap `8`, `omitempty`)**:
+  - Short-lived (`1–6m`) positive and negative emotional weather chips (*Creative Flow*, *Fresh Nest*, *First Harvest Joy*, *Homesick*, *Sleep-Deprived New Parent*, *Heartbroken*, *Post-Concert Euphoria*, *Cabin Fever*) triggered via `EventBus`, plus **hemisphere/latitude seasonal weather atmosphere** (winter heating spikes, heatwave AC costs, first snow, monsoon/spring-allergy moodlets), with net stat/stress nudges strictly clamped inside `MaxStackedAfterglow` / `PassiveStressBuffer` bounds and reflected subtly in portrait mood & `Life` HUD chips.
 - **Signature Personal Rituals (`Rituals []string`, `packs/modern-2026/rituals.yaml`)**:
   - Choose personal recurring rhythms (*Dawn 5K Run*, *Evening Journaling* enriching Memoir prose, *Sunday Family Dinner*, *Coffee-Shop Regular* spawning neighborhood acquaintances, *Weekly Farmers' Market*, *Vinyl Listening Hour*, *Letter-Writing to Distant Kin*, *Digital Sabbath*) with soft-capped `1–2 BW` + modest SFC upkeep (`HouseholdPoolID`) feeding `"How They Lived"` Memoir passages.
 

@@ -1,7 +1,7 @@
 # Birthseed `v2.25.0` Specification: Living Circles, Intentional Hosting, Passion Ventures & Eccentric Moonshots
 
-**Status:** Approved Roadmap Specification (`2026-12-21`)  
-**Target Release:** `v2.25.0` (Wave P)  
+**Status:** Approved Roadmap Specification (`2026-12-21`; Wave O = `v2.24.0`)  
+**Target Release:** `v2.24.0` (Wave O)  
 **Predecessor:** [`V2240_AGENCY_WISHES_RHYTHM_SANCTUARY_SPEC.md`](./V2240_AGENCY_WISHES_RHYTHM_SANCTUARY_SPEC.md)  
 **Architectural Constraints:** Strict acyclic package DAG (`golangci-lint` `depguard`), 128-bit SFC ledger conservation (`VerifyConservation`), two-phase `Plan == Execute` commands, `omitempty` backward snapshot compatibility with `v1.0.0`/`v2.0.0`, YAML-driven content via `packs.Loader` + `SimPackHash`, and full TUI + WebUI/Electron parity.
 
@@ -14,8 +14,9 @@
   - Tracks **Cohesion** and **Tradition**, spawns organic hobby/club peers (`OriginHobby`), and triggers emergent member cross-drama (members dating, creative splits, local exhibitions/tournaments, charity drives).
 - **Intentional Hosting & Guest Chemistry Matrix (`CmdHostGathering`)**:
   - Two-phase proactive hosting command (*Dinner Party*, *Housewarming*, *Holiday Reunion*, *Listening Salon*, *Circle Salon*, *Farewell Toast*) letting players invite 2–8 guests across circles, pick budget & home-cooked vs catered (`Chef's Kitchen` / `Guest Suite` bonuses from `v2.24.0`), and resolve a deterministic **Guest Chemistry Matrix** using `ComputeCompatibility` + `v2.21` NPC Typology — forging real **NPC-to-NPC graph edges** and warm introductions (`OriginMutual`).
-- **Roommate House Rules & Found-Family Households**:
-  - Extend `v2.17` named roommates with compatibility/tidiness screening, **House Rules** (*Quiet*, *Communal Meals*, *Loose*), and chore/lease storylets.
+- **Named Neighbors (`RelNeighbor`), Local Barista/Neighbor Chain, Roommate House Rules & Found-Family Households**:
+  - Add persistent named neighbor links (`RelNeighbor` in `kernel/graph.go`, 1–2 local neighbors: spare key, noise dispute, borrowing tools, local block warmth) + a recurring **Local Barista / Corner-Shop Owner & Neighbor** 3-beat chain (`min_residency_months: 12`, gentle stress relief during tough periods).
+  - Extend `v2.18` named roommates with compatibility/tidiness screening, **House Rules** (*Quiet*, *Communal Meals*, *Loose*), and chore/lease storylets.
   - Allow promoting long-term close friends/housemates (`Strength >= 80`, `>= 36m`) to **`FoundFamily`** (`Relation.Tags`, zero extra entities): unlocks shared holidays, hospital/elder caregiving, and optional will/heirloom inclusion without romance.
 - **Organic Relationship Arcs**:
   - Three two-phase commands operating on existing `RelationGraph` edges + `MemoryAnchors`: **Confess to Best Friend** (slow-burn romance vs awkward rift), **Propose Rival Truce** (convert rival into ally/co-founder), and **Convene Mentorship Circle** (late-career players guide protégés whose autonomous wins feed Chronicle pride).

@@ -1,7 +1,7 @@
 # Birthseed `v2.17.0` Specification: Financial Inclusion, Expanded Markets, Historical Return Curves, Rural Self-Build, Housing Privatization & Named Benefits
 
-**Status:** Approved Roadmap Specification (`2026-12-21`)  
-**Target Release:** `v2.17.0` (Wave H)  
+**Status:** Approved Roadmap Specification (`2026-12-21`; Wave I = `v2.18.0`)  
+**Target Release:** `v2.18.0` (Wave I)  
 **Predecessor:** [`V2160_EDUCATION_CAREERS_MILITARY_SPEC.md`](./V2160_EDUCATION_CAREERS_MILITARY_SPEC.md)  
 **Architectural Constraints:** Strict acyclic package DAG (`golangci-lint` `depguard`), 128-bit SFC ledger conservation (`VerifyConservation`), two-phase `Plan == Execute` commands, `omitempty` backward snapshot compatibility with `v1.0.0`/`v2.0.0`, `ArchOptimizerBot` balance lock, and full TUI + WebUI/Electron parity.
 
@@ -61,9 +61,11 @@ Upgrades `CountryComponent.AccountOwnershipRate` (World Bank Global Findex, alre
   - During `1960` and `1980` historical birth eras, adult tenants in state/work-unit apartments in post-Soviet states (`1991–1996` tenant voucher privatization) and urban China (`1998–2002` *danwei* subsidized buyout) receive a one-shot historical privatization interrupt converting state tenancy into private residential equity (seeding authentic generational wealth dynamics).
 - **Urban Gentrification Waves (`internal/systems/housing/`, `internal/systems/macro/`)**:
   - Multi-year city/district gentrification cycles (`GentrificationWave` on `CityComponent` triggered by rapid tech/creative/foreign-inflow growth): accelerates local `RentIndex` and `PropertyIndex` `+6%–12%/yr` above national CPI, creating rent-displacement pressure and housing-cost storylets for renters while lifting equity and property-tax bills for existing homeowners.
-- **Distinct Homelessness Shelter Tiers & Named Roommate Mechanics**:
+- **Distinct Homelessness Shelter Tiers, Named Roommates, Owner Home Emergencies & Commute Mode**:
   - Expand `HousingEmergency` into distinct recovery stages (`rough_sleeping` -> `public_shelter` -> `transitional_housing`) with explicit shelter-entry/caseworker commands alongside `CmdRequestFamilyShelter`.
-  - Upgrade `HousingRoommates` with persistent named roommate NPC contact links (`RelRoommate`) unlocking shared-flat split-lease, noise/expense conflict, and friendship storylets.
+  - Upgrade `HousingRoommates` with persistent named roommate NPC contact links (`RelRoommate`) unlocking shared-flat split-lease, noise/expense conflict, and friendship storylets, plus **First Apartment Move-Out Comedy** one-shot beats (`rent`/`roommates`, ages `18–29`).
+  - Add **Everyday Owner-Occupied Home Emergencies** (boiler/roof/mold repairs, break-in insurance claims, HOA/condo-board disputes) and **Daily Commute Mode (`walk`/`transit`/`car`/`remote`) & Suburb-vs-Downtown Trade-Off** (rent vs BW/stress + transit strikes).
+  - Mount the **`BankingTier` picker** inside `v2.16.0` Custom Birth Studio.
 
 ---
 

@@ -1,7 +1,7 @@
 # Birthseed `v2.19.0` Specification: Grand Political & Statecraft Overhaul
 
-**Status:** Approved Roadmap Specification (`2026-12-21`)  
-**Target Release:** `v2.19.0` (Wave J)  
+**Status:** Approved Roadmap Specification (`2026-12-21`; Wave K = `v2.20.0`)  
+**Target Release:** `v2.20.0` (Wave K)  
 **Predecessor:** [`V2180_CLINICAL_DISABILITY_JUSTICE_MIGRATION_SPEC.md`](./V2180_CLINICAL_DISABILITY_JUSTICE_MIGRATION_SPEC.md)  
 **Architectural Constraints:** Strict acyclic package DAG (`internal/systems/politics` imports ONLY `kernel`, `domain/modern`, `statsdb`), 128-bit SFC ledger conservation (`VerifyConservation`), two-phase `Plan == Execute` commands, `omitempty` backward snapshot compatibility with `v1.0.0`/`v2.0.0`, and full TUI + WebUI/Electron parity.
 
@@ -51,8 +51,9 @@ Splits merged rungs and introduces authentic executive/legislative/ministerial r
   - Replaces the single stochastic bill roll (`commands_civic.go:765-777`) with a 3-stage loop: **Committee Draft -> Floor Amendment Compromise** (trade concessions for swing votes, lobbyist/union backing, or party-whip enforcement) **-> Final Passage & Executive Veto / Supermajority Override**.
 - **Annual National Budget Allocation (`CmdSetNationalBudget`)**:
   - Heads of government and Finance Ministers balance Tax Rates, Healthcare/Education Funding, Welfare/Pensions, Defense, and Infrastructure against Sovereign Debt/GDP, Bond Yields, and Voter Approval (wiring directly into `internal/systems/macro` and `markets`!).
-- **Formal Constitutional Impeachment, Censure & Recall**:
+- **Formal Constitutional Impeachment, Censure, Recall & Citizen Voting**:
   - Decouples constitutional removal from criminal embezzlement (`commands_civic.go:1280`): low approval + high `ScandalHeat` or constitutional overreach triggers a formal **Legislative Impeachment / Censure / Voter Recall** proceeding (requiring supermajority vote in legislature or recall election) with distinct political vs criminal outcomes.
+  - Allow non-politician adult citizens to **cast a vote in national elections** (`CmdCastElectionVote`) influencing local turnout/civic engagement & Chronicle beats.
 
 ---
 

@@ -1,7 +1,7 @@
 # Birthseed `v2.21.0` Specification: 4-Axis Behavioral Typology (Player & NPCs), Generative Botanical Emblem, "My Grain", Pairwise Reflection, Village Diorama & PDF Life Album
 
-**Status:** Approved Roadmap Specification (`2026-12-21`)  
-**Target Release:** `v2.21.0` (Wave L)  
+**Status:** Approved Roadmap Specification (`2026-12-21`; Wave M = `v2.22.0`, running natively atop `v2.11.0` live NPC careers & NPC-NPC graph)  
+**Target Release:** `v2.22.0` (Wave M)  
 **Predecessor:** [`V2200_HOBBIES_ARTS_SPORTS_OLYMPICS_SPEC.md`](./V2200_HOBBIES_ARTS_SPORTS_OLYMPICS_SPEC.md)  
 **Architectural Constraints:** Strict acyclic package DAG (`golangci-lint` `depguard`), 100% offline zero-telemetry computation, zero hidden RNG in typology scoring, `[4]int8` `omitzero` zero-bloat snapshot storage preserving `v1.0.0`/`v2.0.0` golden fixtures, and full TUI + WebUI/Electron parity.
 

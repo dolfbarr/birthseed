@@ -1,7 +1,7 @@
 # Birthseed `v2.23.0` Specification: Real-Simulation Integrity, Organic Soft-Caps, High-ROI Expansions & Mod Future-Proofing
 
-**Status:** Approved Roadmap Specification (`2026-12-21`)  
-**Target Release:** `v2.23.0` (Wave N)  
+**Status:** Approved Roadmap Specification (`2026-12-21`; re-ordered into **`v2.11.0` Wave B Foundation** + targeted market/justice couplings in `v2.18.0`/`v2.19.0` to eliminate double-touch churn)  
+**Target Releases:** `v2.11.0` (Wave B — Bugfixes, Soft-Caps, Core NPC/Payroll Plumbing & Mod Readiness; plus macOS CI `timeout-minutes: 35`), with market/vacancy couplings in `v2.18.0` and organic secrets/syndicate crew/local institutions in `v2.19.0`.  
 **Predecessor:** [`V2220_PROCEDURAL_AUDIO_AND_GLOBAL_LOCALES_SPEC.md`](./V2220_PROCEDURAL_AUDIO_AND_GLOBAL_LOCALES_SPEC.md)  
 **Architectural Constraints:** Strict acyclic package DAG (`golangci-lint` `depguard`), 128-bit SFC ledger conservation (`VerifyConservation`), two-phase `Plan == Execute` commands, `omitempty` backward snapshot compatibility with `v1.0.0`/`v2.0.0`, `ArchOptimizerBot` balance lock, and full TUI + WebUI/Electron parity.
 
@@ -28,6 +28,7 @@ Eliminates 20 arbitrary gameplay hard caps across `internal/domain/modern/` and 
 Closes the 11 remaining simulation "imitations" and live wiring bugs verified during the codebase truth audit (the 12th, political parties/candidates, ships in `v2.19.0`):
 
 ### Economy, Markets & Firms
+0. **Upfront `v2.11.0` Live Bugfixes & CI Hardening**: Fix `birth_era_v290.go:103-110` (`"core:stat:*"` -> `"modern:stat:*"`), `commands_migration.go:1374` (origin-country dual-citizenship auto-loss check), `items.yaml:278,930` (age-16 scooter vs age-18 `drivers_license`), and raise macOS runner `timeout-minutes` to `35` in `.github/workflows/release.yml`.
 1. **Fix Live Bond Yield V140 Mismatch (`commands_bonds.go:63`, `accounting/system.go:421`)**: Switch bond issuance & monthly tick from legacy `SovereignBondYield()` to `SovereignBondYieldV140()` so `DebtToGDP`, `ForeignDebtShare`, and sanctions govern both primary coupons and secondary MTM identically.
 2. **Fix Dead R&D Market-Share Wire & Employer Payroll Integrity (`business/system.go:358`, `commands_apply_job.go:220`, `career/system.go:1138`)**: Wire computed `rdShareAdd` into `fc.MarketShare` growth; track vacancies & increment `FirmComponent.Headcount` on hire; trigger real employer payroll arrears/distress when an employer runs out of cash instead of silently draining `HouseholdPoolID`.
 3. **Couple Sector Equities to Live AI Firm Fundamentals & Order Flow (`markets/system.go:177-286,474`)**: Aggregate per-`(Country, Sector)` AI firm EBITDA growth, distress rate, and bankruptcies into sector equity drift + dividends, and apply `mc.TickSignedFlowUSD / mc.MarketDepthUSD` price impact before tick-end reset.

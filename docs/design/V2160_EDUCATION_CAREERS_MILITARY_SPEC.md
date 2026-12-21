@@ -1,7 +1,7 @@
 # Birthseed `v2.16.0` Specification: School Tracking, Lifelong Higher-Ed, National Exams, Commodity Careers & Military Academies
 
-**Status:** Approved Roadmap Specification (`2026-12-21`)  
-**Target Release:** `v2.16.0` (Wave G)  
+**Status:** Approved Roadmap Specification (`2026-12-21`; Wave H = `v2.17.0`)  
+**Target Release:** `v2.17.0` (Wave H)  
 **Predecessor:** [`V2150_ONOMASTICS_BIOLOGY_MULTIPLES_SPEC.md`](./V2150_ONOMASTICS_BIOLOGY_MULTIPLES_SPEC.md)  
 **Architectural Constraints:** Strict acyclic package DAG (`golangci-lint` `depguard`), 128-bit SFC ledger conservation, two-phase `Plan == Execute` commands, `omitempty` backward snapshot compatibility with `v1.0.0`/`v2.0.0`, `ArchOptimizerBot` balance envelope compliance, and full TUI + WebUI/Electron parity.
 
@@ -29,6 +29,7 @@ Closes verified gaps in `internal/domain/modern/education.go` and `internal/syst
   - Country-regulated **Homeschooling** option (legal in `USA`/`GBR`/`CAN`/`RUS`/`AUS`; strictly prohibited/restricted in `DEU`/`SWE`/`JPN` except medical exemption) managed via parenting/guardian choice.
   - Clinical **School Refusal (*futōkō*)** withdrawal arc distinct from behavioral truancy: triggered by severe teen stress/bullying/anxiety -> parental support, home-study/correspondence school, or therapy recovery path (with `classroom`-safe framing).
   - **Student-Perspective School & Cyberbullying Deck (Ages `6–17`)**: Adds protagonist-as-student bullying storylets (closing the gap where only parent-perspective `parent_bullying_counsel` existed) with explicit reporting paths (`report_teacher_principal`, `tell_parents`, `school_counselor`, `bystander_solidarity`, `request_school_transfer`) whose resolution odds scale by country institutional governance & school tier.
+  - **Youth Life Milestones (`5–17`) & Personal Quirk Tags**: Add **Teen First Crush & Adolescent Dating (`13–17`)** (classroom-safe romantic-only arc feeding `MemoryAnchor` -> adult reunion), **Protagonist-as-Child Sibling Rivalry/Alliance (`5–17`)**, **Childhood Physical Rites** (learn to bike/swim, parent driving lessons `15–17`, glasses/braces, summer camp), and **Personal Taste & Quirk Tags** (`quirk:coffee`/`tea`/`night_owl`/`early_bird`/`bookworm`/`thrift_hunter`).
 
 ---
 

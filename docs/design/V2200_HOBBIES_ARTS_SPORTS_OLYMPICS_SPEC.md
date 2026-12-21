@@ -1,7 +1,7 @@
 # Birthseed `v2.20.0` Specification: Soft-Capped Lifelong Hobbies (`30+` Pastimes), Performing Arts/Idol/Symphony & Global Sports/Olympics/Go
 
-**Status:** Approved Roadmap Specification (`2026-12-21`)  
-**Target Release:** `v2.20.0` (Wave K)  
+**Status:** Approved Roadmap Specification (`2026-12-21`; Wave L = `v2.21.0`, running natively on `v2.11.0` organic soft-caps)  
+**Target Release:** `v2.21.0` (Wave L)  
 **Predecessor:** [`V2190_POLITICAL_OVERHAUL_SPEC.md`](./V2190_POLITICAL_OVERHAUL_SPEC.md)  
 **Architectural Constraints:** Strict acyclic package DAG (`golangci-lint` `depguard`), 128-bit SFC ledger conservation, two-phase `Plan == Execute` commands, `omitempty` backward snapshot compatibility with `v1.0.0`/`v2.0.0`, `ArchOptimizerBot` Pareto balance compliance, and full TUI + WebUI/Electron parity.
 
