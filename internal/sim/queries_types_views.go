@@ -53,6 +53,8 @@ type CharacterView struct {
 	BucketTotalCount           int
 	LifeStage                  string
 	LifeStageText              string
+	ChildhoodActivityText      string
+	RetirementPursuitText      string
 	AgeYears                   int
 	TraitsText                 []string
 	EarnedTraits               []string

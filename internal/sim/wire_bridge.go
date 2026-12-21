@@ -166,6 +166,18 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 		out.Happiness = math.Max(0, math.Min(100, 100.0-hud.Stress*0.65+hud.Health*0.15))
 		out.SocialCapital = actor.BaseStats["modern:stat:social_capital"]
 		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+			out.LifeStage = lifeStageKey(pc.AgeYears)
+			idOv := e.QueryIdentityOverview(lang)
+			out.BiologicalSex = idOv.BioSexLabel
+			out.GenderIdentity = idOv.GenderLabel
+			out.RomanticOrientation = idOv.OrientationLabel
+			out.PronounPolicy = idOv.PronounPolicyLabel
+			if pc.ChildhoodActivity != "" {
+				out.ChildhoodActivity = e.RenderTextRef(lang, kernel.NewTextRef("modern.child_act."+pc.ChildhoodActivity, nil))
+			}
+			if pc.RetirementPursuit != "" {
+				out.RetirementPursuit = e.RenderTextRef(lang, kernel.NewTextRef("modern.ret_pursuit."+pc.RetirementPursuit, nil))
+			}
 			out.LifestyleTier = pc.LifestyleTier
 			out.HousingMode = pc.HousingMode
 			if pc.ResidenceCountryID != 0 {
@@ -270,14 +282,36 @@ func (e *Engine) WireVitalStatus(lang string) wire.VitalStatusDTO {
 			Direction: dir,
 		})
 	}
+	rems := make([]wire.VitalRemediationDTO, 0, len(v.Remediations))
+	for _, r := range v.Remediations {
+		rems = append(rems, wire.VitalRemediationDTO{
+			ActionID:    r.ActionID,
+			Label:       r.Label,
+			Subtitle:    r.Subtitle,
+			CommandType: r.CommandType,
+			PayloadJSON: r.PayloadJSON,
+			Available:   r.Available,
+			Reason:      r.Reason,
+		})
+	}
+	var copingText wire.LocalizedText
+	if v.CopingSummaryText != "" {
+		copingText = wire.LocalizedText{Key: "modern.vital.coping_summary", Text: v.CopingSummaryText}
+	}
 	return wire.VitalStatusDTO{
-		Tick:              ws.Clock.Tick,
-		Date:              ws.Clock.FormatLang(ws.Clock.Tick, lang),
-		AgeYears:          v.AgeYears,
-		Alive:             alive,
-		LifeStage:         lifeStageKey(v.AgeYears),
-		ResilienceScore:   v.ResilienceScore,
-		ReliefHabituation: habRows,
+		Tick:                ws.Clock.Tick,
+		Date:                ws.Clock.FormatLang(ws.Clock.Tick, lang),
+		AgeYears:            v.AgeYears,
+		Alive:               alive,
+		LifeStage:           lifeStageKey(v.AgeYears),
+		BioAge:              v.EffectiveBioAge,
+		BioAgeOffset:        v.BioAgeOffsetYears,
+		StressEquilibrium:   v.StressEquilibrium,
+		NextStressThreshold: v.NextStressThreshold,
+		CopingSummary:       copingText,
+		ResilienceScore:     v.ResilienceScore,
+		ReliefHabituation:   habRows,
+		Remediations:        rems,
 		Bars: []wire.VitalBarDTO{
 			{
 				ID:           "health",
@@ -467,16 +501,17 @@ func (e *Engine) WireSocialContacts(lang string) []wire.SocialContactDTO {
 	appendRows := func(dst []wire.SocialContactDTO, rows []SocialContactRow, alive bool) []wire.SocialContactDTO {
 		for _, r := range rows {
 			dst = append(dst, wire.SocialContactDTO{
-				EntityID:     wire.NewEntityIDStr(r.PersonID),
-				FullName:     r.Name,
-				Relation:     r.Relation,
-				AgeYears:     r.AgeYears,
-				Alive:        alive,
-				Affinity:     r.Strength,
-				Trust:        r.Strength,
-				CityName:     r.CityName,
-				DeathCause:   r.DeathCauseText,
-				IsHeirTarget: r.Relation == "child" && alive,
+				EntityID:      wire.NewEntityIDStr(r.PersonID),
+				FullName:      r.Name,
+				Relation:      r.Relation,
+				RelationLabel: r.RelationText,
+				AgeYears:      r.AgeYears,
+				Alive:         alive,
+				Affinity:      r.Strength,
+				Trust:         r.Strength,
+				CityName:      r.CityName,
+				DeathCause:    r.DeathCauseText,
+				IsHeirTarget:  r.Relation == "child" && alive,
 			})
 		}
 		return dst
@@ -1187,6 +1222,7 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["projected_fire_age"] = tf.ProjectedFIREAge
 		out.Meta["current_nw"] = e.WireMoney(tf.CurrentNetWorthUSD, resCcy)
 		out.Meta["annual_savings"] = e.WireMoney(tf.AnnualSavingsUSD, resCcy)
+		out.Meta["jurisdictions"] = tf.Jurisdictions
 		for _, pt := range tf.Trajectory {
 			out.Items = append(out.Items, map[string]any{
 				"year":          pt.Year,
@@ -1290,7 +1326,7 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 			out.Meta["paused_reason"] = pc.Autopilot.PausedReasonKey
 		}
 	default:
-		return wire.GenericViewDTO{}, fmt.Errorf("%w: %s", ErrUnknownCommand, viewName)
+		return e.wireQueryV270(lang, viewName, params, out)
 	}
 	return out, nil
 }

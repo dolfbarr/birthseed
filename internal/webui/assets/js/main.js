@@ -1,4 +1,4 @@
-/* BIRTHSEED Desktop Companion entry point (native zero-build ES module graph) */
+/* Birthseed Next-Gen Workstation Entry Point (v2.7.0) */
 
 import { state, THEMES, $, showToast, setTheme } from './state.js';
 import { mergeChronicleUnique, shouldIgnoreGlobalShortcut } from './format.js';
@@ -13,6 +13,7 @@ import {
   advanceTicks,
   forkActive,
   createTimeline,
+  startDemoPreset,
   refreshWeeklyChallenge,
   startChallenge,
   savePrefs,
@@ -21,11 +22,11 @@ import {
   toggleAutopilot,
   refreshLocaleCatalog,
   refreshBook,
-  refreshLifeSub,
-  refreshCapitalSub,
-  refreshPowerSub,
-  refreshPlannerSub,
-  refreshLegacySub,
+  hydrateStorySub,
+  hydrateLifeSub,
+  hydrateMoneySub,
+  hydrateWorldSub,
+  hydratePeopleSub,
   openLaunchModal,
   searchLaunchCities,
   submitLaunchNewWorld,
@@ -41,7 +42,6 @@ import { renderReplayVerifyReport } from './render_tools.js';
 
 async function bootstrap() {
   setPushHandler(handleTickDeltaPush);
-  connectWS();
   const hello = await rpc('session.hello');
   state.headSeq = hello.head_seq || 0;
   state.timelineId = hello.active_timeline_id || 'main';
@@ -56,25 +56,52 @@ async function bootstrap() {
 
   const qp = new URLSearchParams(location.search);
   const reqTheme = qp.get('theme');
+  let savedTheme = '';
+  try { savedTheme = localStorage.getItem('birthseed_webui_theme') || ''; } catch { savedTheme = ''; }
   const reqLang = qp.get('lang');
   const reqTab = qp.get('tab');
-  setTheme(reqTheme || (hello.prefs && hello.prefs.theme) || 'obsidian');
+  const reqSub = qp.get('sub') || '';
+  setTheme(reqTheme || savedTheme || (hello.prefs && hello.prefs.theme) || 'auto');
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const onSysChange = () => { if (state.theme === 'auto') setTheme('auto'); };
+    if (mq.addEventListener) mq.addEventListener('change', onSysChange);
+  }
   if (reqLang && state.languages.includes(reqLang) && reqLang !== state.lang) {
     state.lang = reqLang;
     await rpc('session.set_prefs', { lang: reqLang, theme: state.theme });
   }
-  if (reqTab && ['book', 'chronicle', 'markets', 'world', 'life', 'capital', 'power', 'planners', 'legacy'].includes(reqTab)) {
-    switchCenterTab(reqTab);
+  if (reqTab) {
+    switchCenterTab(reqTab, reqSub);
   }
-  $('footer-version').textContent = `BIRTHSEED Desktop v${hello.sim_version}`;
-  $('footer-pack-info').textContent = `wire v${hello.wire_version} · ${(hello.pack_sim_hash || '').slice(0, 8)}`;
+  if ($('footer-version')) $('footer-version').textContent = `Birthseed v${hello.sim_version}`;
+  if ($('footer-pack-info')) $('footer-pack-info').textContent = `v${hello.sim_version}`;
 
-  await refreshLocaleCatalog();
+  await resync();
   const cat = await rpc('commands.catalog', { lang: state.lang });
   state.commands = (cat && cat.commands) || [];
   renderCommandCatalog('', previewSelectedCommand);
+  connectWS();
+  refreshLocaleCatalog().then(() => renderAll()).catch(() => {});
+}
 
-  await resync();
+function wireRovingTablist(containerId, onSelect) {
+  const list = $(containerId);
+  if (!list) return;
+  list.addEventListener('keydown', (e) => {
+    const tabs = Array.from(list.querySelectorAll('[role="tab"]'));
+    const cur = tabs.indexOf(document.activeElement);
+    if (cur < 0) return;
+    let next = cur;
+    if (e.key === 'ArrowRight') next = (cur + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') next = (cur - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = tabs.length - 1;
+    else return;
+    e.preventDefault();
+    tabs[next].focus();
+    onSelect(tabs[next]);
+  });
 }
 
 function wireEvents() {
@@ -102,16 +129,11 @@ function wireEvents() {
     $('dlg-timelines').showModal();
     refreshWeeklyChallenge();
   });
-  if ($('btn-start-weekly')) {
-    $('btn-start-weekly').addEventListener('click', () => startChallenge(''));
-  }
+  if ($('btn-start-weekly')) $('btn-start-weekly').addEventListener('click', () => startChallenge(''));
   if ($('btn-start-challenge-code')) {
     $('btn-start-challenge-code').addEventListener('click', () => {
-      const code = ($('challenge-code-input') && $('challenge-code-input').value || '').trim();
-      if (!code) {
-        showToast('Enter a BS25-... challenge code first.', true);
-        return;
-      }
+      const code = (($('challenge-code-input') && $('challenge-code-input').value) || '').trim();
+      if (!code) { showToast('Enter a BS25-... challenge code first.', true); return; }
       startChallenge(code);
     });
   }
@@ -133,8 +155,7 @@ function wireEvents() {
   $('btn-lang').addEventListener('click', () => {
     const langs = state.languages && state.languages.length ? state.languages : ['en', 'ru'];
     const idx = langs.indexOf(state.lang);
-    const next = langs[(idx + 1) % langs.length];
-    savePrefs({ lang: next });
+    savePrefs({ lang: langs[(idx + 1) % langs.length] });
   });
   $('btn-save-settings').addEventListener('click', () => {
     savePrefs({
@@ -146,44 +167,38 @@ function wireEvents() {
     $('dlg-settings').close();
   });
 
-  $('btn-view-markets').addEventListener('click', () => switchCenterTab('markets'));
+  // Left-rail & Right-rail shortcut buttons
+  if ($('btn-view-cashflow')) $('btn-view-cashflow').addEventListener('click', () => switchCenterTab('money', 'cashflow'));
+  if ($('btn-view-trajectory')) $('btn-view-trajectory').addEventListener('click', () => switchCenterTab('money', 'balance'));
+  if ($('btn-view-markets')) $('btn-view-markets').addEventListener('click', () => switchCenterTab('money', 'markets'));
+  if ($('btn-view-kinship')) $('btn-view-kinship').addEventListener('click', () => switchCenterTab('people', 'kinship'));
+
+  // Browser Demo Adult Showcase preset switcher (present in site/demo/index.html)
+  if ($('demo-preset-select')) {
+    $('demo-preset-select').addEventListener('change', (e) => {
+      startDemoPreset(e.target.value);
+    });
+  }
+
   $('btn-toggle-log').addEventListener('click', () => {
-    switchCenterTab(state.activeTab === 'book' ? 'chronicle' : 'book');
+    switchCenterTab('story', state.activeTab === 'story' && state.storySub === 'book' ? 'chronicle' : 'book');
   });
   $('btn-prev-chap').addEventListener('click', () => {
-    if (state.chapterIdx > 0) {
-      state.chapterIdx--;
-      renderBook();
-    }
+    if (state.chapterIdx > 0) { state.chapterIdx--; renderBook(); }
   });
   $('btn-next-chap').addEventListener('click', () => {
-    if (state.book && state.book.chapters && state.chapterIdx < state.book.chapters.length - 1) {
-      state.chapterIdx++;
-      renderBook();
-    }
+    if (state.book && state.book.chapters && state.chapterIdx < state.book.chapters.length - 1) { state.chapterIdx++; renderBook(); }
   });
   if ($('memoir-voice')) {
-    $('memoir-voice').addEventListener('change', async (e) => {
-      state.memoirVoice = e.target.value;
-      await refreshBook();
-      renderBook();
-    });
+    $('memoir-voice').addEventListener('change', async (e) => { state.memoirVoice = e.target.value; await refreshBook(); renderBook(); });
   }
   if ($('memoir-scope')) {
-    $('memoir-scope').addEventListener('change', async (e) => {
-      state.memoirScope = e.target.value;
-      await refreshBook();
-      renderBook();
-    });
+    $('memoir-scope').addEventListener('change', async (e) => { state.memoirScope = e.target.value; await refreshBook(); renderBook(); });
   }
+
   $('btn-export-md').addEventListener('click', async () => {
     try {
-      const res = await rpc('export.biography', {
-        lang: state.lang,
-        format: 'md',
-        scope: state.memoirScope || 'actor',
-        voice: state.memoirVoice || 'auto',
-      });
+      const res = await rpc('export.biography', { lang: state.lang, format: 'md', scope: state.memoirScope || 'actor', voice: state.memoirVoice || 'auto' });
       const blob = new Blob([res.markdown || ''], { type: 'text/markdown' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -192,19 +207,12 @@ function wireEvents() {
       a.click();
       URL.revokeObjectURL(url);
       showToast('Exported biography Markdown.');
-    } catch (e) {
-      showToast(e.message, true);
-    }
+    } catch (e) { showToast(e.message, true); }
   });
   if ($('btn-export-json')) {
     $('btn-export-json').addEventListener('click', async () => {
       try {
-        const res = await rpc('export.biography', {
-          lang: state.lang,
-          format: 'json',
-          scope: state.memoirScope || 'actor',
-          voice: state.memoirVoice || 'auto',
-        });
+        const res = await rpc('export.biography', { lang: state.lang, format: 'json', scope: state.memoirScope || 'actor', voice: state.memoirVoice || 'auto' });
         const blob = new Blob([JSON.stringify(res.book || {}, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -213,9 +221,7 @@ function wireEvents() {
         a.click();
         URL.revokeObjectURL(url);
         showToast('Exported biography JSON.');
-      } catch (e) {
-        showToast(e.message, true);
-      }
+      } catch (e) { showToast(e.message, true); }
     });
   }
 
@@ -237,14 +243,46 @@ function wireEvents() {
       } else {
         showToast('Reached start of chronicle.');
       }
-    } catch (e) {
-      showToast(e.message, true);
-    }
+    } catch (e) { showToast(e.message, true); }
   });
 
-  document.querySelectorAll('.center-tab[data-tab]').forEach((btn) => {
+  document.querySelectorAll('[data-chron-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.chronFilter = btn.dataset.chronCat;
+      renderChronicle((state.bundle && state.bundle.chronicle) || []);
+    });
+  });
+
+  // Primary 5-group tab navigation + roving tabindex
+  document.querySelectorAll('#primary-tablist .center-tab[data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => switchCenterTab(btn.dataset.tab));
   });
+  wireRovingTablist('primary-tablist', (btn) => switchCenterTab(btn.dataset.tab));
+
+  // Sub-tab wiring for all 5 groups
+  document.querySelectorAll('[data-story-sub]').forEach((btn) => {
+    btn.addEventListener('click', async () => { await hydrateStorySub(btn.dataset.storySub); renderAll(); });
+  });
+  document.querySelectorAll('[data-life-sub]').forEach((btn) => {
+    btn.addEventListener('click', async () => { await hydrateLifeSub(btn.dataset.lifeSub); renderAll(); });
+  });
+  document.querySelectorAll('[data-money-sub]').forEach((btn) => {
+    btn.addEventListener('click', async () => { await hydrateMoneySub(btn.dataset.moneySub); renderAll(); });
+  });
+  document.querySelectorAll('[data-planner-sub]').forEach((btn) => {
+    btn.addEventListener('click', async () => { state.plannerSub = btn.dataset.plannerSub; await hydrateMoneySub('planners'); renderAll(); });
+  });
+  document.querySelectorAll('[data-world-sub]').forEach((btn) => {
+    btn.addEventListener('click', async () => { await hydrateWorldSub(btn.dataset.worldSub); renderAll(); });
+  });
+  document.querySelectorAll('[data-people-sub]').forEach((btn) => {
+    btn.addEventListener('click', async () => { await hydratePeopleSub(btn.dataset.peopleSub); renderAll(); });
+  });
+  document.querySelectorAll('[data-legacy-sub]').forEach((btn) => {
+    btn.addEventListener('click', async () => { state.legacySub = btn.dataset.legacySub; await hydratePeopleSub('legacy'); renderAll(); });
+  });
+
+  // Launch & Packs modal wiring
   document.querySelectorAll('[data-launch-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.launchMode = btn.dataset.launchTab;
@@ -258,30 +296,20 @@ function wireEvents() {
   if ($('launch-city-search')) {
     $('launch-city-search').addEventListener('input', (e) => {
       clearTimeout(citySearchTimer);
-      const q = e.target.value;
-      citySearchTimer = setTimeout(() => searchLaunchCities(q), 180);
+      citySearchTimer = setTimeout(() => searchLaunchCities(e.target.value), 180);
     });
   }
   if ($('btn-launch-reroll')) {
     $('btn-launch-reroll').addEventListener('click', () => {
-      const rnd = Math.floor(Math.random() * 900000000) + 100000000;
-      if ($('launch-seed-input')) $('launch-seed-input').value = String(rnd);
+      if ($('launch-seed-input')) $('launch-seed-input').value = String(Math.floor(Math.random() * 900000000) + 100000000);
     });
   }
   if ($('btn-launch-begin')) $('btn-launch-begin').addEventListener('click', () => submitLaunchNewWorld());
-  if ($('btn-launch-weekly')) {
-    $('btn-launch-weekly').addEventListener('click', async () => {
-      $('dlg-launch').close();
-      await startChallenge('');
-    });
-  }
+  if ($('btn-launch-weekly')) $('btn-launch-weekly').addEventListener('click', async () => { $('dlg-launch').close(); await startChallenge(''); });
   if ($('btn-launch-code')) {
     $('btn-launch-code').addEventListener('click', async () => {
       const code = (($('launch-code-input') && $('launch-code-input').value) || '').trim();
-      if (!code) {
-        showToast('Enter a BS25-... challenge code first.', true);
-        return;
-      }
+      if (!code) { showToast('Enter a BS25-... challenge code first.', true); return; }
       $('dlg-launch').close();
       await startChallenge(code);
     });
@@ -291,10 +319,7 @@ function wireEvents() {
   if ($('btn-replay-verify')) {
     $('btn-replay-verify').addEventListener('click', () => {
       const raw = (($('replay-json-input') && $('replay-json-input').value) || '').trim();
-      if (!raw) {
-        showToast('Paste or load a replay.json file first.', true);
-        return;
-      }
+      if (!raw) { showToast('Paste or load a replay.json file first.', true); return; }
       verifyReplayJSON(raw);
     });
   }
@@ -310,42 +335,7 @@ function wireEvents() {
   if ($('btn-tools-export-md')) $('btn-tools-export-md').addEventListener('click', () => $('btn-export-md').click());
   if ($('btn-tools-export-json')) $('btn-tools-export-json').addEventListener('click', () => $('btn-export-json').click());
   if ($('btn-tools-licenses')) $('btn-tools-licenses').addEventListener('click', () => loadBundledLicenses());
-  if ($('btn-tools-open-launch')) {
-    $('btn-tools-open-launch').addEventListener('click', () => {
-      $('dlg-tools').close();
-      openLaunchModal();
-    });
-  }
-  document.querySelectorAll('[data-life-sub]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await refreshLifeSub(btn.dataset.lifeSub);
-      renderAll();
-    });
-  });
-  document.querySelectorAll('[data-capital-sub]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await refreshCapitalSub(btn.dataset.capitalSub);
-      renderAll();
-    });
-  });
-  document.querySelectorAll('[data-power-sub]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await refreshPowerSub(btn.dataset.powerSub);
-      renderAll();
-    });
-  });
-  document.querySelectorAll('[data-planner-sub]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await refreshPlannerSub(btn.dataset.plannerSub);
-      renderAll();
-    });
-  });
-  document.querySelectorAll('[data-legacy-sub]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await refreshLegacySub(btn.dataset.legacySub);
-      renderAll();
-    });
-  });
+
   document.querySelectorAll('.focus-pill').forEach((btn) => {
     btn.addEventListener('click', () => applyCommand('set_focus', { focus: btn.dataset.focus }));
   });
@@ -358,12 +348,8 @@ function wireEvents() {
   $('btn-cmd-apply').addEventListener('click', async () => {
     if (!state.selectedCmd) return;
     let payload = {};
-    try {
-      payload = JSON.parse($('cmd-payload').value || '{}');
-    } catch (e) {
-      showToast(`Invalid JSON: ${e.message}`, true);
-      return;
-    }
+    try { payload = JSON.parse($('cmd-payload').value || '{}'); }
+    catch (e) { showToast(`Invalid JSON: ${e.message}`, true); return; }
     await applyCommand(state.selectedCmd, payload);
     $('dlg-actions').close();
   });
@@ -371,8 +357,8 @@ function wireEvents() {
   document.addEventListener('keydown', (e) => {
     if (shouldIgnoreGlobalShortcut(e.target && e.target.tagName, Boolean(document.querySelector('dialog[open]')))) return;
     if (e.code === 'Space') { e.preventDefault(); advanceTicks(1); }
-    else if (e.code === 'Slash' || e.key === '/') { e.preventDefault(); openActionsDialog(); }
-    else if (e.code === 'KeyB') { switchCenterTab(state.activeTab === 'book' ? 'chronicle' : 'book'); }
+    else if (e.code === 'Slash' || e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); openActionsDialog(); }
+    else if (e.code === 'KeyB') { switchCenterTab('story', state.activeTab === 'story' && state.storySub === 'book' ? 'chronicle' : 'book'); }
     else if (e.code === 'KeyT') { $('dlg-timelines').showModal(); refreshWeeklyChallenge(); }
     else if (e.code === 'KeyP') { openLaunchModal(); }
     else if (e.code === 'KeyW') { focusVitals(); }

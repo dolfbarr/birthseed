@@ -31,6 +31,12 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			v.AgeYears = pc.AgeYears
 			v.LifeStage = lifeStageKey(pc.AgeYears)
 			v.LifeStageText = e.RenderTextRef(lang, kernel.NewTextRef("modern.stage."+v.LifeStage, nil))
+			if pc.ChildhoodActivity != "" {
+				v.ChildhoodActivityText = e.RenderTextRef(lang, kernel.NewTextRef("modern.child_act."+pc.ChildhoodActivity, nil))
+			}
+			if pc.RetirementPursuit != "" {
+				v.RetirementPursuitText = e.RenderTextRef(lang, kernel.NewTextRef("modern.ret_pursuit."+pc.RetirementPursuit, nil))
+			}
 			v.Nationality = e.resolveDisplayNationality(lang, ws, pc)
 			idOv := e.QueryIdentityOverview(lang)
 			v.BioSexLabel = idOv.BioSexLabel

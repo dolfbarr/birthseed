@@ -3,69 +3,76 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BIRTHSEED — Desktop Companion Workstation</title>
+  <title>Birthseed — Life Simulation Workstation</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header class="topbar" role="banner">
-    <div class="topbar-left">
+    <div class="topbar-group topbar-brand">
       <span class="brand-badge">BIRTHSEED</span>
       <span id="hud-identity" class="hud-identity">Loading…</span>
-      <span class="sep">|</span>
-      <div class="hud-vitals" aria-label="Primary Vitals">
-        <button id="btn-hud-hp" class="hud-chip" type="button" title="Vital Diagnostics [W]">
-          <span class="muted">HP</span>
-          <span id="hud-hp-meter" class="meter pos">████</span>
-          <span id="hud-hp-val">--</span>
-        </button>
-        <button id="btn-hud-st" class="hud-chip" type="button" title="Vital Diagnostics [W]">
-          <span class="muted">ST</span>
-          <span id="hud-st-meter" class="meter warn">░░░░</span>
-          <span id="hud-st-val">--</span>
-        </button>
-        <button id="btn-hud-bw" class="hud-chip" type="button" title="Bandwidth [W]">
-          <span class="muted">BW</span>
-          <span id="hud-bw-val">--/--</span>
-        </button>
-        <span class="hud-nw">
-          <span class="muted">NW</span>
-          <span id="hud-nw-val" class="pos bold">--</span>
-        </span>
+    </div>
+
+    <div class="topbar-group topbar-vitals" aria-label="Primary Vitals">
+      <button id="btn-hud-hp" class="hud-chip" type="button" title="Health &amp; Vital Causes [W]">
+        <svg class="ico" aria-hidden="true"><use href="icons.svg#i-heart"></use></svg>
+        <span id="lbl-top-hp" class="hud-lbl">Health</span>
+        <span class="mini-bar" aria-hidden="true"><span id="hud-hp-bar" class="mini-bar-fill healthy" style="width:100%"></span></span>
+        <span id="hud-hp-val" class="num bold">--</span>
+      </button>
+      <button id="btn-hud-st" class="hud-chip" type="button" title="Stress &amp; Equilibrium [W]">
+        <svg class="ico" aria-hidden="true"><use href="icons.svg#i-activity"></use></svg>
+        <span id="lbl-top-st" class="hud-lbl">Stress</span>
+        <span class="mini-bar" aria-hidden="true"><span id="hud-st-bar" class="mini-bar-fill healthy" style="width:0%"></span></span>
+        <span id="hud-st-val" class="num bold">--</span>
+      </button>
+      <button id="btn-hud-bw" class="hud-chip" type="button" title="Monthly Bandwidth [W]">
+        <svg class="ico" aria-hidden="true"><use href="icons.svg#i-cpu"></use></svg>
+        <span id="lbl-top-bw" class="hud-lbl">Bandwidth</span>
+        <span id="hud-bw-val" class="num bold">--/--</span>
+      </button>
+      <div class="hud-chip hud-nw" title="Total Net Worth">
+        <svg class="ico" aria-hidden="true"><use href="icons.svg#i-wallet"></use></svg>
+        <span id="lbl-top-nw" class="hud-lbl">Net Worth</span>
+        <span id="hud-nw-val" class="num pos bold">--</span>
       </div>
     </div>
-    <div class="topbar-right">
-      <span id="ws-status" class="pill pill-accent">WS</span>
-      <button id="btn-play" class="cmd-btn" type="button" title="Toggle Auto-Play">[Play]</button>
-      <button id="btn-autopilot" class="cmd-btn" type="button" title="Toggle Autopilot">[Auto: OFF]</button>
-      <button id="btn-step-1" class="cmd-btn cmd-primary" type="button" title="Advance 1 tick [Space]">[+1m]</button>
-      <button id="btn-step-3" class="cmd-btn" type="button" title="Advance 3 ticks">[+3m]</button>
-      <button id="btn-step-12" class="cmd-btn" type="button" title="Advance 12 ticks">[+12m]</button>
-      <button id="btn-actions" class="cmd-btn accent" type="button" title="Actions Hub [/]">[/] Actions</button>
-      <button id="btn-launch" class="cmd-btn" type="button" title="Launch, Sandbox &amp; Mod Packs [F5]">[F5] Launch</button>
-      <button id="btn-timelines" class="cmd-btn" type="button" title="Timeline Branches [T]">[T] DAG</button>
-      <button id="btn-tools" class="cmd-btn" type="button" title="Replays, Verification &amp; Offline Tools">Tools</button>
-      <button id="btn-theme" class="cmd-btn" type="button" title="Cycle Theme">Obsidian</button>
-      <button id="btn-lang" class="cmd-btn" type="button" title="Cycle Language">EN</button>
-      <button id="btn-settings" class="cmd-btn" type="button" title="Settings [F2]">[F2]</button>
+
+    <div class="topbar-group topbar-controls">
+      <span id="ws-status" class="pill pill-accent">Live</span>
+      <div class="btn-seg" role="group" aria-label="Simulation Time Controls">
+        <button id="btn-play" class="cmd-btn" type="button" title="Play / Pause"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-play"></use></svg><span id="lbl-play">Play</span></button>
+        <button id="btn-step-1" class="cmd-btn cmd-primary" type="button" title="Advance 1 month [Space]">+1m</button>
+        <button id="btn-step-3" class="cmd-btn" type="button" title="Advance 3 months">+3m</button>
+        <button id="btn-step-12" class="cmd-btn" type="button" title="Advance 12 months">+12m</button>
+      </div>
+      <button id="btn-autopilot" class="cmd-btn" type="button" title="Toggle Autopilot"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-bot"></use></svg><span id="lbl-autopilot">Autopilot: Off</span></button>
+      <button id="btn-actions" class="cmd-btn accent" type="button" title="Action Command Center [/]"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-search"></use></svg><span id="lbl-actions">Actions</span></button>
+      <button id="btn-launch" class="cmd-btn" type="button" title="New Life, Sandbox &amp; Mod Packs [F5]"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-rocket"></use></svg><span id="lbl-launch">New / Packs</span></button>
+      <button id="btn-timelines" class="cmd-btn" type="button" title="Timeline Branches [T]"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-git-branch"></use></svg><span id="lbl-timelines">Branches</span></button>
+      <button id="btn-tools" class="cmd-btn" type="button" title="Replays &amp; Offline Tools"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-wrench"></use></svg><span id="lbl-tools">Tools</span></button>
+      <button id="btn-theme" class="cmd-btn" type="button" title="Cycle Theme"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-palette"></use></svg><span id="btn-theme-lbl">Obsidian</span></button>
+      <button id="btn-lang" class="cmd-btn" type="button" title="Switch Language"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-globe"></use></svg><span id="btn-lang-lbl">EN</span></button>
+      <button id="btn-settings" class="cmd-btn icon-only" type="button" title="Settings [F2]" aria-label="Settings"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-settings"></use></svg></button>
     </div>
   </header>
 
-  <div id="toast-bar" class="toast-bar" role="status" aria-live="polite"></div>
+  <div id="toast-bar" class="toast-stack" aria-live="polite"></div>
 
   <main class="workstation" role="main">
-    <!-- LEFT PANE: Character Dossier, Focus, Cashflow, SVG Trajectory & Markets Snapshot -->
-    <aside class="pane pane-left" aria-label="Character Telemetry">
+    <!-- LEFT PANE: Character Dossier, Focus, Cashflow Snapshot, Compact Sparkline & Mini Markets -->
+    <aside class="pane pane-left" aria-label="Character Summary">
       <div class="pane-scroll">
         <div class="pane-header">
-          <h2 id="lbl-dossier" class="pane-title">CHARACTER DOSSIER</h2>
+          <h2 id="lbl-dossier" class="pane-title">Character</h2>
           <span id="badge-timeline" class="pill">main</span>
         </div>
 
         <section class="block">
           <div id="dossier-name" class="entity-name">--</div>
-          <div id="dossier-sub" class="muted">--</div>
+          <div id="dossier-sub" class="muted small-note">--</div>
           <div id="dossier-meta" class="meta-line">--</div>
-          <div class="focus-strip" role="group" aria-label="Focus Mode">
+          <div class="focus-strip" role="group" aria-label="Monthly Focus">
             <button class="focus-pill" data-focus="grind_career" type="button">Career</button>
             <button class="focus-pill" data-focus="upskill" type="button">Upskill</button>
             <button class="focus-pill" data-focus="network" type="button">Network</button>
@@ -75,59 +82,58 @@
         </section>
 
         <section class="block divider-top">
-          <div id="lbl-cashflow" class="section-title">CASHFLOW &amp; CAPITAL</div>
-          <div class="kv-row"><span id="lbl-cf-cash">Cash</span><span id="cf-cash" class="bold">--</span></div>
-          <div class="kv-row"><span id="lbl-cf-in">Income/mo</span><span id="cf-in" class="pos">--</span></div>
-          <div class="kv-row"><span id="lbl-cf-out">Expenses/mo</span><span id="cf-out" class="neg">--</span></div>
-          <div class="kv-row"><span id="lbl-cf-net">Net/mo</span><span id="cf-net" class="bold">--</span></div>
-          <div class="kv-row"><span id="lbl-cf-eq">Portfolio</span><span id="cf-equity" class="accent">--</span></div>
-          <div class="kv-row"><span id="lbl-cf-debt">Debt</span><span id="cf-debt" class="warn">--</span></div>
-        </section>
-
-        <section class="block divider-top">
           <div class="section-header-row">
-            <span id="lbl-trajectory" class="section-title">TRAJECTORY (SVG)</span>
-            <span id="chart-meta" class="muted">NW · HP · ST</span>
+            <span id="lbl-cashflow" class="section-title">Money Snapshot</span>
+            <button id="btn-view-cashflow" class="link-btn" type="button">Details</button>
           </div>
-          <div id="svg-chart-wrap" class="svg-chart-wrap" aria-label="Net Worth and Vitals Trajectory Chart"></div>
+          <div class="kv-row"><span id="lbl-cf-cash">Liquid Cash</span><span id="cf-cash" class="num bold">--</span></div>
+          <div class="kv-row"><span id="lbl-cf-in">Income / mo</span><span id="cf-in" class="num pos">--</span></div>
+          <div class="kv-row"><span id="lbl-cf-out">Expenses / mo</span><span id="cf-out" class="num neg">--</span></div>
+          <div class="kv-row"><span id="lbl-cf-net">Net / mo</span><span id="cf-net" class="num bold">--</span></div>
+          <div class="kv-row"><span id="lbl-cf-eq">Portfolio</span><span id="cf-equity" class="num accent">--</span></div>
+          <div class="kv-row"><span id="lbl-cf-debt">Total Debt</span><span id="cf-debt" class="num warn">--</span></div>
+        </section>
+
+        <section class="block divider-top spark-block">
+          <div class="section-header-row">
+            <span id="lbl-trajectory" class="section-title">Recent Trend</span>
+            <button id="btn-view-trajectory" class="link-btn" type="button">Full Chart</button>
+          </div>
+          <div id="svg-chart-wrap" class="svg-chart-wrap"></div>
         </section>
 
         <section class="block divider-top">
           <div class="section-header-row">
-            <span id="lbl-markets" class="section-title">MARKETS SNAPSHOT</span>
-            <button id="btn-view-markets" class="link-btn" type="button">[2] All</button>
+            <span id="lbl-markets" class="section-title">Markets Snapshot</span>
+            <button id="btn-view-markets" class="link-btn" type="button">Open All</button>
           </div>
           <div id="markets-mini" class="mini-table"></div>
         </section>
       </div>
 
       <div class="pane-footer">
-        <span id="footer-pack-info" class="muted">wire v1</span>
-        <button id="btn-export-md" class="link-btn" type="button">[Export MD]</button>
+        <span id="footer-pack-info" class="muted small-note">Birthseed</span>
+        <button id="btn-export-md" class="link-btn" type="button"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-download"></use></svg> Memoir</button>
       </div>
     </aside>
 
-    <!-- CENTER PANE: Literary Life Book (Inter prose) / Event Chronicle / Markets / World Macro -->
+    <!-- CENTER PANE: 5-Group Next-Gen Workspace (Story | Life | Money | World | People & Power) -->
     <section class="pane pane-center" aria-label="Primary Workspace">
       <div class="pane-header center-header">
-        <div class="center-tabs" role="tablist">
-          <button id="tab-book" class="center-tab active" data-tab="book" role="tab" aria-selected="true" type="button">Life Book</button>
-          <button id="tab-chronicle" class="center-tab" data-tab="chronicle" role="tab" aria-selected="false" type="button">Chronicle</button>
-          <button id="tab-markets" class="center-tab" data-tab="markets" role="tab" aria-selected="false" type="button">Markets</button>
-          <button id="tab-world" class="center-tab" data-tab="world" role="tab" aria-selected="false" type="button">World</button>
-          <button id="tab-life" class="center-tab" data-tab="life" role="tab" aria-selected="false" type="button">Life</button>
-          <button id="tab-capital" class="center-tab" data-tab="capital" role="tab" aria-selected="false" type="button">Capital</button>
-          <button id="tab-power" class="center-tab" data-tab="power" role="tab" aria-selected="false" type="button">Power</button>
-          <button id="tab-planners" class="center-tab" data-tab="planners" role="tab" aria-selected="false" type="button">Planners</button>
-          <button id="tab-legacy" class="center-tab" data-tab="legacy" role="tab" aria-selected="false" type="button">Legacy</button>
+        <div id="primary-tablist" class="center-tabs" role="tablist" aria-label="Workspace Sections">
+          <button id="tab-story" class="center-tab active" data-tab="story" role="tab" aria-selected="true" aria-controls="panel-story" tabindex="0" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-book"></use></svg><span id="lbl-tab-story">Story</span></button>
+          <button id="tab-life" class="center-tab" data-tab="life" role="tab" aria-selected="false" aria-controls="panel-life" tabindex="-1" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-user"></use></svg><span id="lbl-tab-life">Life</span></button>
+          <button id="tab-money" class="center-tab" data-tab="money" role="tab" aria-selected="false" aria-controls="panel-money" tabindex="-1" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-coins"></use></svg><span id="lbl-tab-money">Money</span></button>
+          <button id="tab-world" class="center-tab" data-tab="world" role="tab" aria-selected="false" aria-controls="panel-world" tabindex="-1" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-map"></use></svg><span id="lbl-tab-world">World</span></button>
+          <button id="tab-people" class="center-tab" data-tab="people" role="tab" aria-selected="false" aria-controls="panel-people" tabindex="-1" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-users"></use></svg><span id="lbl-tab-people">People &amp; Power</span></button>
         </div>
-        <span id="center-badge" class="pill pill-accent">CHAPTER I</span>
+        <span id="center-badge" class="pill pill-accent">Prologue</span>
       </div>
 
-      <!-- Blocking Interrupt Rail (visible whenever pending_interrupts > 0) -->
+      <!-- Blocking Interrupt Rail -->
       <div id="interrupt-banner" class="interrupt-banner hidden" role="alert">
         <div class="interrupt-head">
-          <span class="pill pill-crit">ACTION REQUIRED</span>
+          <span id="lbl-intr-badge" class="pill pill-crit">Decision Required</span>
           <strong id="intr-title"></strong>
         </div>
         <p id="intr-body" class="interrupt-body"></p>
@@ -135,270 +141,286 @@
       </div>
 
       <div class="pane-scroll center-scroll">
-        <!-- Tab 1: Editorial Sans-Serif Literary Life Book -->
-        <div id="panel-book" class="center-panel">
-          <div class="memoir-controls">
-            <label class="field-label" for="memoir-voice">Voice</label>
-            <select id="memoir-voice" class="compact-select">
-              <option value="auto">Auto</option>
-              <option value="literary">Literary</option>
-              <option value="chronicle">Chronicle</option>
-            </select>
-            <label class="field-label" for="memoir-scope">Scope</label>
-            <select id="memoir-scope" class="compact-select">
-              <option value="actor">Actor</option>
-              <option value="dynasty">Dynasty</option>
-            </select>
-            <button id="btn-export-json" class="link-btn" type="button">[Export JSON]</button>
+        <!-- Group 1: Story (Life Book, Chronicle, World News, Timelines DAG) -->
+        <div id="panel-story" class="center-panel" role="tabpanel" aria-labelledby="tab-story">
+          <div class="sub-nav" role="group" aria-label="Story Views">
+            <button class="cmd-btn cmd-primary" data-story-sub="book" type="button">Life Book</button>
+            <button class="cmd-btn" data-story-sub="chronicle" type="button">Chronicle</button>
+            <button class="cmd-btn" data-story-sub="news" type="button">World News</button>
+            <button class="cmd-btn" data-story-sub="dag" type="button">Timelines</button>
           </div>
-          <article id="book-article" class="book-article"></article>
-        </div>
-
-        <!-- Tab 2: Paginated Event Chronicle -->
-        <div id="panel-chronicle" class="center-panel hidden">
-          <div id="chronicle-list" class="chronicle-list"></div>
-          <div class="center-actions">
-            <button id="btn-chron-more" class="cmd-btn" type="button">Load Older Entries</button>
+          <div id="story-sub-book">
+            <div class="memoir-controls">
+              <label class="field-label" for="memoir-voice">Voice</label>
+              <select id="memoir-voice" class="compact-select">
+                <option value="auto">Auto</option>
+                <option value="literary">Literary</option>
+                <option value="chronicle">Chronicle</option>
+              </select>
+              <label class="field-label" for="memoir-scope">Scope</label>
+              <select id="memoir-scope" class="compact-select">
+                <option value="actor">Character</option>
+                <option value="dynasty">Dynasty</option>
+              </select>
+              <button id="btn-export-json" class="link-btn" type="button">Export JSON</button>
+            </div>
+            <article id="book-article" class="book-article"></article>
+          </div>
+          <div id="story-sub-chronicle" class="hidden">
+            <div class="sub-nav-inline" id="chron-filters">
+              <button class="cmd-btn cmd-primary" data-chron-cat="all" type="button">All</button>
+              <button class="cmd-btn" data-chron-cat="career" type="button">Career</button>
+              <button class="cmd-btn" data-chron-cat="finance" type="button">Finance</button>
+              <button class="cmd-btn" data-chron-cat="social" type="button">Family</button>
+              <button class="cmd-btn" data-chron-cat="health" type="button">Health</button>
+              <button class="cmd-btn" data-chron-cat="event" type="button">Choices</button>
+            </div>
+            <div id="chronicle-list" class="chronicle-list"></div>
+            <div class="center-actions">
+              <button id="btn-chron-more" class="cmd-btn" type="button">Load Older Entries</button>
+            </div>
+          </div>
+          <div id="story-sub-news" class="hidden">
+            <div id="world-news-list" class="chronicle-list"></div>
+          </div>
+          <div id="story-sub-dag" class="hidden">
+            <div id="story-dag-wrap"></div>
           </div>
         </div>
 
-        <!-- Tab 3: Markets & Portfolio -->
-        <div id="panel-markets" class="center-panel hidden">
-          <div id="portfolio-summary" class="kpi-strip"></div>
-          <div id="allocation-svg-wrap" class="alloc-wrap"></div>
-          <div id="trade-ticket" class="trade-ticket hidden"></div>
-          <div id="markets-full-table" class="data-table-wrap"></div>
-        </div>
-
-        <!-- Tab 4: World & Macro -->
-        <div id="panel-world" class="center-panel hidden">
-          <div id="world-table" class="data-table-wrap"></div>
-        </div>
-
-        <!-- Tab 5: Life Hub (Career, Education, Business, Housing, Benchmarks) -->
-        <div id="panel-life" class="center-panel hidden">
-          <div class="sub-nav" role="group" aria-label="Life Subviews">
+        <!-- Group 2: Life (Profile & Identity, Career, Education & Credentials, Health & Lifestyle, Housing, Benchmarks) -->
+        <div id="panel-life" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-life">
+          <div class="sub-nav" role="group" aria-label="Life Views">
+            <button class="cmd-btn cmd-primary" data-life-sub="profile" type="button">Profile &amp; Identity</button>
             <button class="cmd-btn" data-life-sub="career" type="button">Career</button>
-            <button class="cmd-btn" data-life-sub="education" type="button">Education</button>
-            <button class="cmd-btn" data-life-sub="businesses" type="button">Business</button>
+            <button class="cmd-btn" data-life-sub="education" type="button">Education &amp; Licenses</button>
+            <button class="cmd-btn" data-life-sub="health" type="button">Health &amp; Lifestyle</button>
             <button class="cmd-btn" data-life-sub="housing" type="button">Housing</button>
             <button class="cmd-btn" data-life-sub="benchmarks" type="button">Benchmarks</button>
           </div>
-          <div id="life-content" class="data-table-wrap"></div>
+          <div id="life-content" class="panel-body-stack"></div>
         </div>
 
-        <!-- Tab 6: Capital & State Endgame (Family Office 2/20, Geopolitics, Remittances, SFC Ledger) -->
-        <div id="panel-capital" class="center-panel hidden">
-          <div class="sub-nav" role="group" aria-label="Capital Subviews">
-            <button class="cmd-btn" data-capital-sub="fo" type="button">Family Office 2/20</button>
-            <button class="cmd-btn" data-capital-sub="geo" type="button">Geopolitics &amp; Sanctions</button>
-            <button class="cmd-btn" data-capital-sub="remit" type="button">Remittances</button>
-            <button class="cmd-btn" data-capital-sub="ledger" type="button">SFC Ledger</button>
+        <!-- Group 3: Money (Cashflow & Taxes, Balance Sheet & Loans, Markets, Businesses, Family Office, Planners, Audit Ledger) -->
+        <div id="panel-money" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-money">
+          <div class="sub-nav" role="group" aria-label="Money Views">
+            <button class="cmd-btn cmd-primary" data-money-sub="cashflow" type="button">Cashflow &amp; Taxes</button>
+            <button class="cmd-btn" data-money-sub="balance" type="button">Balance Sheet &amp; Loans</button>
+            <button class="cmd-btn" data-money-sub="markets" type="button">Markets</button>
+            <button class="cmd-btn" data-money-sub="businesses" type="button">Businesses</button>
+            <button class="cmd-btn" data-money-sub="fo" type="button">Family Office (2/20)</button>
+            <button class="cmd-btn" data-money-sub="planners" type="button">Planners</button>
+            <button class="cmd-btn" data-money-sub="ledger" type="button">Audit Ledger</button>
           </div>
-          <div id="capital-content" class="data-table-wrap"></div>
-        </div>
-
-        <!-- Tab 7: Power & Shadows (Secrets, Crime & Syndicate, Civic Politics, Inventory) -->
-        <div id="panel-power" class="center-panel hidden">
-          <div class="sub-nav" role="group" aria-label="Power Subviews">
-            <button class="cmd-btn" data-power-sub="secrets" type="button">Secrets &amp; Fog-of-War</button>
-            <button class="cmd-btn" data-power-sub="crime" type="button">Crime &amp; Syndicate</button>
-            <button class="cmd-btn" data-power-sub="civic" type="button">Civic &amp; Politics</button>
-            <button class="cmd-btn" data-power-sub="items" type="button">Inventory &amp; Items</button>
-          </div>
-          <div id="power-content" class="data-table-wrap"></div>
-        </div>
-
-        <!-- Tab 6: Planners (Visa Matrix, City Compare, Tax & FIRE) -->
-        <div id="panel-planners" class="center-panel hidden">
-          <div class="sub-nav" role="group" aria-label="Planners Subviews">
-            <button class="cmd-btn" data-planner-sub="visa" type="button">Visa Matrix</button>
+          <div id="money-planners-sub" class="sub-nav-inline hidden">
+            <button class="cmd-btn cmd-primary" data-planner-sub="visa" type="button">Visa Matrix</button>
             <button class="cmd-btn" data-planner-sub="city" type="button">City Compare</button>
             <button class="cmd-btn" data-planner-sub="fire" type="button">Tax &amp; FIRE</button>
           </div>
-          <div id="planners-content" class="data-table-wrap"></div>
+          <div id="money-markets-wrap" class="hidden">
+            <div id="portfolio-summary" class="kpi-strip"></div>
+            <div id="trade-ticket" class="trade-ticket hidden"></div>
+            <div id="markets-full-table" class="data-table-wrap"></div>
+            <div id="markets-extended-wrap"></div>
+          </div>
+          <div id="money-content" class="panel-body-stack"></div>
         </div>
 
-        <!-- Tab 7: Legacy (Hall of Fame, Bucket List, Retirement) -->
-        <div id="panel-legacy" class="center-panel hidden">
-          <div class="sub-nav" role="group" aria-label="Legacy Subviews">
+        <!-- Group 4: World (Vector Map, 186 Countries, Visas & Travel, Geopolitics, Remittances) -->
+        <div id="panel-world" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-world">
+          <div class="sub-nav" role="group" aria-label="World Views">
+            <button class="cmd-btn cmd-primary" data-world-sub="map" type="button">World Map</button>
+            <button class="cmd-btn" data-world-sub="macro" type="button">186 Countries</button>
+            <button class="cmd-btn" data-world-sub="mobility" type="button">Visas &amp; Travel</button>
+            <button class="cmd-btn" data-world-sub="geo" type="button">Geopolitics</button>
+            <button class="cmd-btn" data-world-sub="remit" type="button">Remittances</button>
+          </div>
+          <div id="world-content" class="panel-body-stack"></div>
+        </div>
+
+        <!-- Group 5: People & Power (Family Tree & Kin, Secrets, Crime & Syndicate, Civic & Politics, Inventory, Legacy & Estate) -->
+        <div id="panel-people" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-people">
+          <div class="sub-nav" role="group" aria-label="People and Power Views">
+            <button class="cmd-btn cmd-primary" data-people-sub="kinship" type="button">Family Tree &amp; Kin</button>
+            <button class="cmd-btn" data-people-sub="secrets" type="button">Secrets</button>
+            <button class="cmd-btn" data-people-sub="crime" type="button">Crime &amp; Syndicate</button>
+            <button class="cmd-btn" data-people-sub="civic" type="button">Civic &amp; Politics</button>
+            <button class="cmd-btn" data-people-sub="items" type="button">Inventory</button>
+            <button class="cmd-btn" data-people-sub="legacy" type="button">Legacy &amp; Estate</button>
+          </div>
+          <div id="people-legacy-sub" class="sub-nav-inline hidden">
+            <button class="cmd-btn cmd-primary" data-legacy-sub="estate" type="button">Wills &amp; Estate</button>
             <button class="cmd-btn" data-legacy-sub="hof" type="button">Hall of Fame</button>
             <button class="cmd-btn" data-legacy-sub="bucket" type="button">Bucket List</button>
             <button class="cmd-btn" data-legacy-sub="retirement" type="button">Retirement</button>
           </div>
-          <div id="legacy-content" class="data-table-wrap"></div>
+          <div id="people-content" class="panel-body-stack"></div>
         </div>
       </div>
 
       <div class="pane-footer">
-        <span id="book-footer-left" class="muted">Chapter 1 of 1 · Auto-Chronicle</span>
+        <span id="book-footer-left" class="muted small-note">Chapter 0 · Auto-Chronicle</span>
         <div class="footer-btn-group">
-          <button id="btn-prev-chap" class="link-btn" type="button">[&lt; Prev]</button>
-          <button id="btn-next-chap" class="link-btn" type="button">[Next &gt;]</button>
-          <button id="btn-toggle-log" class="link-btn" type="button">[B: Toggle Log/Book]</button>
+          <button id="btn-prev-chap" class="link-btn" type="button"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-left"></use></svg> Prev</button>
+          <button id="btn-next-chap" class="link-btn" type="button">Next <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-right"></use></svg></button>
+          <button id="btn-toggle-log" class="link-btn" type="button">Book / Log</button>
         </div>
       </div>
     </section>
 
-    <!-- RIGHT PANE: Docked [W] Vital Causality, Kinship & Legacy, Timeline DAG & Queue -->
-    <aside class="pane pane-right" aria-label="Diagnostics and Legacy">
+    <!-- RIGHT PANE: Docked Vital Causality, Close Relationships, Branches & Active Opportunities -->
+    <aside class="pane pane-right" aria-label="Diagnostics and Opportunities">
       <div class="pane-scroll">
         <div class="pane-header">
-          <h2 id="lbl-vitals" class="pane-title">VITAL DIAGNOSTICS</h2>
-          <span class="muted">[W]</span>
+          <h2 id="lbl-vitals" class="pane-title">Health &amp; Stress Causes</h2>
+          <span class="muted small-note">[W]</span>
         </div>
 
         <section id="vitals-inspector" class="block"></section>
 
         <section class="block divider-top">
-          <div id="lbl-kinship" class="section-title">KINSHIP &amp; LEGACY</div>
+          <div class="section-header-row">
+            <span id="lbl-kinship" class="section-title">Close Relationships</span>
+            <button id="btn-view-kinship" class="link-btn" type="button">Family Tree</button>
+          </div>
           <div id="kinship-list" class="compact-list"></div>
         </section>
 
         <section class="block divider-top">
           <div class="section-header-row">
-            <span id="lbl-branches" class="section-title">TIMELINE DAG</span>
-            <button id="btn-fork-quick" class="link-btn" type="button">[+ Fork]</button>
+            <span id="lbl-branches" class="section-title">Timeline Branches</span>
+            <button id="btn-fork-quick" class="link-btn" type="button">+ Fork</button>
           </div>
-          <div id="timeline-dag-list" class="compact-list"></div>
+          <div id="branches-mini" class="compact-list"></div>
         </section>
 
         <section class="block divider-top">
-          <div id="lbl-opps" class="section-title">OPPORTUNITIES</div>
+          <div id="lbl-opps" class="section-title">Active Opportunities</div>
           <div id="opps-list" class="compact-list"></div>
         </section>
       </div>
 
       <div class="pane-footer">
-        <button id="btn-open-hub-footer" class="link-btn bold" type="button">[/] Open Actions Hub</button>
-        <button id="btn-resync" class="link-btn" type="button">[Resync]</button>
+        <span id="footer-seq" class="muted small-note">Ready</span>
+        <button id="btn-open-hub-footer" class="link-btn accent" type="button">All Actions</button>
       </div>
     </aside>
   </main>
 
   <footer class="bottombar" role="contentinfo">
-    <span id="footer-hotkeys">[Space] +1m · [B] Book/Log · [/] Actions · [T] Branches · [F2] Settings</span>
+    <span id="footer-hotkeys">Space: +1m · /: Actions · F5: New Life &amp; Packs · B: Book/Log · F2: Settings</span>
     <div class="bottombar-right">
-      <span id="footer-seq" class="pill">seq 0</span>
-      <span id="footer-version" class="muted">BIRTHSEED Desktop v2.6.0</span>
+      <span id="footer-version">Birthseed Workstation</span>
+      <button id="btn-resync" class="link-btn" type="button">Refresh</button>
     </div>
   </footer>
 
-  <!-- Actions Hub Dialog -->
+  <!-- Actions Command Center Modal (Structured Preview Card, Zero Raw JSON) -->
   <dialog id="dlg-actions" class="modal-dialog" aria-labelledby="dlg-actions-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-actions-title" class="accent">ACTIONS HUB · COMMAND CATALOG</strong>
-        <button class="cmd-btn" data-close="dlg-actions" type="button">[Esc]</button>
+        <strong id="dlg-actions-title" class="accent">Action Command Center</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-actions" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
-      <div class="modal-body modal-split">
-        <div class="modal-col">
-          <input id="cmd-search" class="text-input" type="search" autofocus placeholder="Filter commands (e.g. set_focus, study, invest)…">
+      <div class="modal-body">
+        <input id="cmd-search" class="text-input" type="search" placeholder="Search actions by name or category…" autocomplete="off">
+        <div class="modal-split">
           <div id="cmd-list" class="cmd-list"></div>
-        </div>
-        <div class="modal-col">
-          <div class="section-title">LIVE ACTION PREVIEW (Plan())</div>
-          <div id="cmd-selected-name" class="bold">Select a command</div>
-          <div id="cmd-schema-form" class="schema-form"></div>
-          <details class="raw-json-details">
-            <summary>Advanced JSON Payload</summary>
-            <label class="field-label" for="cmd-payload">JSON Payload</label>
-            <textarea id="cmd-payload" class="code-input" rows="4">{}</textarea>
-          </details>
-          <div class="modal-btn-row">
-            <button id="btn-cmd-preview" class="cmd-btn" type="button">Preview</button>
-            <button id="btn-cmd-apply" class="cmd-btn cmd-primary" type="button">Execute Command</button>
+          <div class="cmd-detail">
+            <div class="section-title" id="cmd-selected-title">Select an action</div>
+            <div id="cmd-schema-form" class="schema-form"></div>
+            <details class="adv-json">
+              <summary class="muted small-note">Advanced parameters</summary>
+              <textarea id="cmd-payload" class="code-input" rows="4" spellcheck="false">{}</textarea>
+            </details>
+            <div class="modal-btn-row">
+              <button id="btn-cmd-preview" class="cmd-btn" type="button">Check Impact</button>
+              <button id="btn-cmd-apply" class="cmd-btn cmd-primary" type="button">Execute Action</button>
+            </div>
+            <div id="cmd-preview-box" class="preview-box"></div>
           </div>
-          <pre id="cmd-preview-out" class="preview-box">Select a command to inspect guaranteed deltas and odds.</pre>
         </div>
       </div>
     </div>
   </dialog>
 
-  <!-- Timeline Branches Dialog -->
+  <!-- Timeline Branches & Weekly Challenges Modal -->
   <dialog id="dlg-timelines" class="modal-dialog" aria-labelledby="dlg-timelines-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-timelines-title" class="accent">TIMELINE BRANCHES &amp; NEW LIFE</strong>
-        <button class="cmd-btn" data-close="dlg-timelines" type="button">[Esc]</button>
+        <strong id="dlg-timelines-title" class="accent">Timeline Branches &amp; Weekly Challenge</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-timelines" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div class="modal-body">
         <div class="form-row">
-          <input id="fork-name-input" class="text-input" type="text" placeholder="Fork branch name (e.g. Zurich Pivot)">
-          <button id="btn-fork-submit" class="cmd-btn cmd-primary" type="button">Fork Active Branch</button>
+          <input id="fork-name-input" class="text-input" type="text" placeholder="Fork branch name (optional)">
+          <button id="btn-fork-submit" class="cmd-btn cmd-primary" type="button">Fork Current Branch</button>
         </div>
-        <div class="form-row divider-top">
-          <input id="new-seed-input" class="text-input" type="text" placeholder="Seed (optional)">
+        <div class="form-row">
+          <input id="new-name-input" class="text-input" type="text" placeholder="New worldline name">
           <select id="new-scenario-select" class="text-input">
-            <option value="">Classic Random Birth</option>
+            <option value="">Free Sandbox Birth</option>
           </select>
-          <button id="btn-new-timeline" class="cmd-btn" type="button">Create New Timeline</button>
+          <button id="btn-new-timeline" class="cmd-btn" type="button">Start New Life</button>
         </div>
-        <div class="block divider-top">
-          <div class="section-title">SHARED-SEED WEEKLY CHALLENGE (BS25)</div>
-          <div id="weekly-challenge-summary" class="muted">Loading weekly seed…</div>
+        <div class="divider-top">
+          <div class="section-title">Weekly Shared-Seed Challenge</div>
+          <div id="weekly-challenge-info" class="muted small-note">Loading weekly challenge…</div>
           <div class="form-row">
-            <button id="btn-start-weekly" class="cmd-btn cmd-primary" type="button">Play Weekly Challenge</button>
-            <input id="challenge-code-input" class="text-input" type="text" placeholder="Enter BS25-… challenge code">
+            <button id="btn-start-weekly" class="cmd-btn cmd-primary" type="button">Start Weekly Challenge</button>
+            <input id="challenge-code-input" class="text-input" type="text" placeholder="Challenge code (BS25-…)">
             <button id="btn-start-challenge-code" class="cmd-btn" type="button">Launch Code</button>
           </div>
         </div>
-        <div id="dlg-timeline-list" class="compact-list divider-top"></div>
-        <div class="form-row divider-top">
-          <select id="diff-branch-a" class="text-input" aria-label="Branch A"></select>
-          <select id="diff-branch-b" class="text-input" aria-label="Branch B"></select>
-          <button id="btn-diff-run" class="cmd-btn" type="button">Compare Diff</button>
+        <div class="divider-top">
+          <div class="section-title">Compare Branches</div>
+          <div class="form-row">
+            <select id="diff-branch-a" class="text-input"></select>
+            <select id="diff-branch-b" class="text-input"></select>
+            <button id="btn-diff-run" class="cmd-btn" type="button">Compare</button>
+          </div>
+          <div id="timeline-diff-result" class="data-table-wrap"></div>
         </div>
-        <div id="timeline-diff-out" class="data-table-wrap"></div>
+        <div id="timeline-modal-list" class="compact-list"></div>
       </div>
     </div>
   </dialog>
 
-  <!-- Death & Succession Dialog -->
-  <dialog id="dlg-death" class="modal-dialog" aria-labelledby="dlg-death-title">
-    <div class="modal-frame modal-narrow">
-      <div class="modal-head">
-        <strong id="dlg-death-title" class="accent">END OF LIFE &amp; SUCCESSION</strong>
-        <button class="cmd-btn" data-close="dlg-death" type="button">[Esc]</button>
-      </div>
-      <div id="death-summary-body" class="modal-body"></div>
-    </div>
-  </dialog>
-
-  <!-- Launch Screen, Custom Sandbox 186 Explorer & Mod Pack Manager Dialog (v2.6.0) -->
+  <!-- Launch Screen & Mod Pack Manager Modal [F5] -->
   <dialog id="dlg-launch" class="modal-dialog modal-wide" aria-labelledby="dlg-launch-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-launch-title" class="accent">LAUNCH WORKSTATION · 186-COUNTRY SANDBOX &amp; MOD PACKS</strong>
-        <button class="cmd-btn" data-close="dlg-launch" type="button">[Esc]</button>
+        <strong id="dlg-launch-title" class="accent">New Life, 186-Country Sandbox &amp; Mod Packs</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-launch" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div class="modal-body launch-modal-grid">
-        <div class="modal-col">
+        <div class="launch-main-col">
           <div class="center-tabs" role="tablist" aria-label="Launch Mode">
-            <button class="center-tab" data-launch-tab="random_birth" role="tab" aria-selected="false" type="button">[1] Random Birth</button>
-            <button class="center-tab active" data-launch-tab="custom_birth" role="tab" aria-selected="true" type="button">[2] Custom Sandbox</button>
-            <button class="center-tab" data-launch-tab="scenario" role="tab" aria-selected="false" type="button">[3] 10 Scenarios</button>
+            <button class="center-tab" data-launch-tab="random_birth" role="tab" aria-selected="false" type="button">Random Birth</button>
+            <button class="center-tab active" data-launch-tab="custom_birth" role="tab" aria-selected="true" type="button">Custom Sandbox</button>
+            <button class="center-tab" data-launch-tab="scenario" role="tab" aria-selected="false" type="button">10 Scenarios</button>
           </div>
 
           <div id="launch-pane-random_birth" class="hidden">
-            <p class="muted">Sample a real UN WPP 2024 birth across all 186 countries or constrain to a macro region.</p>
             <div id="launch-regions-list" class="launch-region-grid"></div>
           </div>
 
           <div id="launch-pane-custom_birth">
             <div class="form-row">
               <input id="launch-city-search" class="text-input" type="search" placeholder="Filter 186 countries / 1,116 cities (EN/RU)…">
-              <span id="launch-city-count" class="pill">186 countries · 1116 cities</span>
+              <span id="launch-city-count" class="pill">186 countries · 1,116 cities</span>
             </div>
             <div class="launch-table-scroll">
               <table class="data-table">
-                <thead><tr><th>City / Country</th><th>ISO</th><th class="num">Median Wage</th><th class="num">COL</th><th>Action</th></tr></thead>
+                <thead><tr><th>City / Country</th><th>ISO</th><th class="num">Median Wage</th><th class="num">COL</th><th>Select</th></tr></thead>
                 <tbody id="launch-cities-body"></tbody>
               </table>
             </div>
             <div class="launch-controls-grid">
               <label class="field-label">Family Class <select id="launch-family-class" class="text-input"></select></label>
-              <label class="field-label">Gender <select id="launch-gender" class="text-input"></select></label>
+              <label class="field-label">Biological Sex <select id="launch-bio-sex" class="text-input"></select></label>
+              <label class="field-label">Gender Identity <select id="launch-gender" class="text-input"></select></label>
+              <label class="field-label">Orientation <select id="launch-orientation" class="text-input"></select></label>
               <label class="field-label">Quick-Start <select id="launch-quick-start" class="text-input"></select></label>
               <label class="field-label">Start Age <input id="launch-age-input" class="text-input" type="number" min="0" max="80" value="0"></label>
               <label class="field-label">Start Cash (USD) <input id="launch-cash-input" class="text-input" type="number" min="0" step="1000" placeholder="Default"></label>
@@ -411,36 +433,36 @@
 
           <div class="form-row divider-top">
             <input id="launch-seed-input" class="text-input" type="text" placeholder="Seed (optional)">
-            <button id="btn-launch-reroll" class="cmd-btn" type="button">[R] Reroll</button>
+            <button id="btn-launch-reroll" class="cmd-btn" type="button">Reroll</button>
             <label class="schema-field-inline"><input id="launch-ironman-chk" type="checkbox"> Ironman Lock</label>
-            <button id="btn-launch-begin" class="cmd-btn cmd-primary" type="button">[▶ Begin Life]</button>
+            <button id="btn-launch-begin" class="cmd-btn cmd-primary" type="button">Begin Life</button>
           </div>
         </div>
 
-        <div class="modal-col">
-          <div class="block">
-            <div class="section-title">WEEKLY SHARED-SEED CHALLENGE (BS25)</div>
-            <div id="launch-weekly-summary" class="muted">Loading weekly seed…</div>
+        <div class="launch-side-col">
+          <div class="launch-card">
+            <div class="section-title">Weekly Shared-Seed Challenge</div>
+            <div id="launch-weekly-summary" class="muted small-note">Loading weekly seed…</div>
             <div class="form-row">
-              <button id="btn-launch-weekly" class="cmd-btn cmd-primary" type="button">[X] Launch Weekly</button>
-              <input id="launch-code-input" class="text-input" type="text" placeholder="Enter BS25-… code">
-              <button id="btn-launch-code" class="cmd-btn" type="button">[Launch Code]</button>
+              <button id="btn-launch-weekly" class="cmd-btn cmd-primary" type="button">Launch Weekly</button>
+              <input id="launch-code-input" class="text-input" type="text" placeholder="BS25-… code">
+              <button id="btn-launch-code" class="cmd-btn" type="button">Launch</button>
             </div>
           </div>
 
-          <div class="block divider-top">
-            <div class="section-title">CONTINUE SAVED LIFE &amp; BRANCHES</div>
+          <div class="launch-card">
+            <div class="section-title">Continue Saved Life</div>
             <div id="launch-saved-list" class="compact-list"></div>
           </div>
 
-          <div class="block divider-top">
+          <div class="launch-card">
             <div class="section-header-row">
-              <span class="section-title">MOD &amp; LOCALE PACK MANAGER [P]</span>
-              <span id="launch-packs-meta" class="muted"></span>
+              <span class="section-title">Mod &amp; Locale Packs</span>
+              <span id="launch-packs-meta" class="muted small-note"></span>
             </div>
             <div id="launch-packs-list" class="compact-list"></div>
             <div class="modal-btn-row">
-              <button id="btn-packs-validate" class="cmd-btn" type="button">[Validate All (packcheck)]</button>
+              <button id="btn-packs-validate" class="cmd-btn" type="button">Validate Packs</button>
             </div>
           </div>
         </div>
@@ -448,87 +470,75 @@
     </div>
   </dialog>
 
-  <!-- Replays, Verification & Offline Tools Dialog (v2.6.0) -->
+  <!-- Replays, Verification & Offline Tools Modal -->
   <dialog id="dlg-tools" class="modal-dialog" aria-labelledby="dlg-tools-title">
     <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-tools-title" class="accent">REPLAYS, VERIFICATION &amp; OFFLINE TOOLS</strong>
-        <button class="cmd-btn" data-close="dlg-tools" type="button">[Esc]</button>
+        <strong id="dlg-tools-title" class="accent">Replays, Verification &amp; Offline Tools</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-tools" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
-      <div class="modal-body form-stack">
-        <div class="block">
-          <div class="section-title">01 // EXPORT ACTIVE TIMELINE REPLAY</div>
-          <div class="form-row">
-            <span class="muted">Export deterministic seed, commands &amp; SHA-256 digest for headless verification.</span>
-            <button id="btn-replay-export" class="cmd-btn cmd-primary" type="button">[Export Deterministic replay.json]</button>
-          </div>
+      <div class="modal-body">
+        <div class="tools-grid">
+          <button id="btn-replay-export" class="cmd-btn cmd-primary" type="button">Export Replay JSON</button>
+          <button id="btn-tools-export-md" class="cmd-btn" type="button">Export Memoir (.md)</button>
+          <button id="btn-tools-export-json" class="cmd-btn" type="button">Export Memoir (.json)</button>
+          <button id="btn-tools-licenses" class="cmd-btn" type="button">Open-Data Licenses</button>
         </div>
-
-        <div class="block divider-top">
-          <div class="section-title">02 // VERIFY REPLAY BUNDLE (BIT-EXACT SHA-256)</div>
+        <div class="divider-top">
+          <div class="section-title">Verify Deterministic Replay Bundle</div>
           <div class="form-row">
             <input id="replay-file-input" class="text-input" type="file" accept=".json,application/json">
-            <button id="btn-replay-verify" class="cmd-btn cmd-primary" type="button">[Verify Pasted JSON]</button>
+            <button id="btn-replay-verify" class="cmd-btn cmd-primary" type="button">Verify Replay</button>
           </div>
-          <textarea id="replay-json-input" class="code-input" rows="4" placeholder="Or paste replay.json contents here…"></textarea>
-          <div id="replay-verify-out"></div>
+          <textarea id="replay-json-input" class="code-input" rows="5" placeholder="Paste exported replay JSON or select a .json file…"></textarea>
+          <div id="replay-verify-out" class="preview-box"></div>
         </div>
-
-        <div class="tools-util-grid divider-top">
-          <button id="btn-tools-export-md" class="cmd-btn" type="button">[Export Memoir MD]</button>
-          <button id="btn-tools-export-json" class="cmd-btn" type="button">[Export Memoir JSON]</button>
-          <button id="btn-tools-licenses" class="cmd-btn" type="button">[Open-Data Licenses]</button>
-          <button id="btn-tools-open-launch" class="cmd-btn" type="button">[F5] Launch &amp; Packs</button>
+        <div class="divider-top">
+          <div class="section-title">Bundled Licenses &amp; Attributions</div>
+          <pre id="tools-licenses-out" class="preview-box hidden"></pre>
         </div>
-        <pre id="tools-licenses-out" class="preview-box hidden"></pre>
       </div>
     </div>
   </dialog>
 
-  <!-- Settings Dialog -->
-  <dialog id="dlg-settings" class="modal-dialog" aria-labelledby="dlg-settings-title">
-    <div class="modal-frame modal-narrow">
+  <!-- Settings Modal [F2] -->
+  <dialog id="dlg-settings" class="modal-dialog modal-narrow" aria-labelledby="dlg-settings-title">
+    <div class="modal-frame">
       <div class="modal-head">
-        <strong id="dlg-settings-title" class="accent">WORKSTATION SETTINGS</strong>
-        <button class="cmd-btn" data-close="dlg-settings" type="button">[Esc]</button>
+        <strong id="dlg-settings-title" class="accent">Workstation Settings</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-settings" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
       </div>
       <div class="modal-body form-stack">
-        <label class="field-label" for="set-theme">Color Theme</label>
-        <select id="set-theme" class="text-input">
-          <option value="obsidian">Obsidian Dark (Default)</option>
-          <option value="light">Light Editorial</option>
-          <option value="okabe-ito">Okabe-Ito Colorblind-Safe</option>
-          <option value="high_contrast">High Contrast (WCAG AAA)</option>
-        </select>
+        <label class="field-label" for="set-theme">Color Theme (WCAG AA/AAA)</label>
+        <select id="set-theme" class="text-input"></select>
 
         <label class="field-label" for="set-lang">Language</label>
-        <select id="set-lang" class="text-input">
-          <option value="en">English (EN)</option>
-          <option value="ru">Русский (RU)</option>
-        </select>
+        <select id="set-lang" class="text-input"></select>
 
         <label class="field-label" for="set-currency">Display Currency</label>
-        <select id="set-currency" class="text-input">
-          <option value="local">Local (Native)</option>
-          <option value="usd">USD ($)</option>
-          <option value="eur">EUR (€)</option>
-          <option value="gbp">GBP (£)</option>
-          <option value="rub">RUB (₽)</option>
-          <option value="jpy">JPY (¥)</option>
-          <option value="chf">CHF (Fr)</option>
-          <option value="cny">CNY (¥)</option>
-        </select>
+        <select id="set-currency" class="text-input"></select>
 
         <label class="field-label" for="set-units">Measurement Units</label>
         <select id="set-units" class="text-input">
-          <option value="metric">Metric (km, °C, m²)</option>
-          <option value="imperial">Imperial (mi, °F, sq ft)</option>
+          <option value="metric">Metric (m², km)</option>
+          <option value="imperial">Imperial (sq ft, mi)</option>
         </select>
 
         <div class="modal-btn-row">
-          <button id="btn-save-settings" class="cmd-btn cmd-primary" type="button">Apply Preferences</button>
+          <button id="btn-save-settings" class="cmd-btn cmd-primary" type="button">Apply &amp; Save</button>
         </div>
       </div>
+    </div>
+  </dialog>
+
+  <!-- Death & Heir Succession Modal -->
+  <dialog id="dlg-death" class="modal-dialog modal-narrow" aria-labelledby="dlg-death-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-death-title" class="neg">End of Chapter — Succession</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-death" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="death-summary-body" class="modal-body form-stack"></div>
     </div>
   </dialog>
 

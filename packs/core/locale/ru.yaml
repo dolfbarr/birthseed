@@ -62,7 +62,7 @@ strings:
   ui.launch.mode_true:
     text: "Случайное рождение (старт с 0 лет)"
   ui.launch.mode_custom:
-    text: "Песочница (выбор города и таймлайны)"
+    text: "Песочница (выбор города и ветки времени)"
   ui.launch.city_label:
     text: "Город рождения (Песочница)"
   ui.launch.hint:
@@ -222,7 +222,7 @@ strings:
   ui.palette.footer:
     text: "[Ввод] Поиск · [↑/↓] Выбор · [Enter] Выполнить · [Esc] Закрыть"
   core.bilingual:
-    text: "{{.en}}"
+    text: "{{.ru}}"
   ui.status.bankrupt:
     text: "БАНКРОТ"
   ui.status.burnout:
@@ -483,6 +483,26 @@ strings:
     text: "Случайно"
   ui.launch.gender_random:
     text: "Случайно"
+  ui.balance.cash:
+    text: "Ликвидные деньги"
+  ui.balance.equities:
+    text: "Акции и ETF"
+  ui.balance.bonds_cds:
+    text: "Облигации и вклады"
+  ui.balance.real_estate:
+    text: "Недвижимость"
+  ui.balance.businesses:
+    text: "Бизнес"
+  ui.balance.retirement:
+    text: "Пенсионные счета"
+  ui.balance.alternatives:
+    text: "Венчурные и прямые инвестиции"
+  ui.balance.collectibles:
+    text: "Активы и коллекции"
+  ui.desk.youth_activity:
+    text: "Кружок"
+  ui.desk.retirement_focus:
+    text: "Занятие на пенсии"
   ui.settings.save_btn:
     text: "[S: Сохранить]"
   ui.settings.reset_btn:

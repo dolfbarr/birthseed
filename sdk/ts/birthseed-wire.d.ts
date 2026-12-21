@@ -348,6 +348,13 @@ export interface OverviewDTO {
   actor_id: EntityIDStr;
   full_name: string;
   age_years: number;
+  life_stage?: string;
+  biological_sex?: string;
+  gender_identity?: string;
+  romantic_orientation?: string;
+  pronoun_policy?: string;
+  childhood_activity?: string;
+  retirement_pursuit?: string;
   alive: boolean;
   tick: Tick;
   date: string;
@@ -467,6 +474,7 @@ export interface SocialContactDTO {
   entity_id: EntityIDStr;
   full_name: string;
   relation: string;
+  relation_label?: string;
   age_years: number;
   alive: boolean;
   affinity: number;
@@ -597,10 +605,16 @@ export interface VitalStatusDTO {
   age_years: number;
   alive: boolean;
   life_stage: string;
+  bio_age?: number;
+  bio_age_offset?: number;
+  stress_equilibrium?: number;
+  next_stress_threshold?: number;
+  coping_summary?: LocalizedText;
   bars: VitalBarDTO[];
   conditions?: string[];
   resilience_score?: number;
   relief_habituation?: VitalContributorDTO[];
+  remediations?: VitalRemediationDTO[];
 }
 
 export interface WorkstationBundle {

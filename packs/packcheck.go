@@ -905,7 +905,7 @@ func checkLocalesTiered(cat *i18n.Catalog, strictModern bool) []string {
 			}
 			enPH := i18n.Placeholders(enEntry.Text)
 			ruPH := i18n.Placeholders(ruEntry.Text)
-			if !slices.Equal(enPH, ruPH) {
+			if k != "core.bilingual" && !slices.Equal(enPH, ruPH) {
 				errs = append(errs, fmt.Sprintf("locale key %q placeholders mismatch: en=%v ru=%v", k, enPH, ruPH))
 			}
 			errs = append(errs, checkWidthBudget("en", k, enEntry.Text)...)

@@ -36,16 +36,18 @@ type LaunchEnumOptionDTO struct {
 	Label string `json:"label"`
 }
 
-// LaunchCatalogDTO returns localized launch/sandbox metadata for WebUI and Desktop clients (v2.6.0).
+// LaunchCatalogDTO returns localized launch/sandbox metadata for WebUI and Desktop clients (v2.6.0+).
 type LaunchCatalogDTO struct {
-	TotalCountries int                     `json:"total_countries"`
-	TotalCities    int                     `json:"total_cities"`
-	Regions        []LaunchRegionOptionDTO `json:"regions"`
-	Cities         []LaunchCityOptionDTO   `json:"cities"`
-	FamilyClasses  []LaunchEnumOptionDTO   `json:"family_classes"`
-	Genders        []LaunchEnumOptionDTO   `json:"genders"`
-	QuickStarts    []LaunchEnumOptionDTO   `json:"quick_starts"`
-	Scenarios      []wire.ScenarioRowDTO   `json:"scenarios"`
+	TotalCountries       int                     `json:"total_countries"`
+	TotalCities          int                     `json:"total_cities"`
+	Regions              []LaunchRegionOptionDTO `json:"regions"`
+	Cities               []LaunchCityOptionDTO   `json:"cities"`
+	FamilyClasses        []LaunchEnumOptionDTO   `json:"family_classes"`
+	BiologicalSexes      []LaunchEnumOptionDTO   `json:"biological_sexes"`
+	Genders              []LaunchEnumOptionDTO   `json:"genders"`
+	RomanticOrientations []LaunchEnumOptionDTO   `json:"romantic_orientations"`
+	QuickStarts          []LaunchEnumOptionDTO   `json:"quick_starts"`
+	Scenarios            []wire.ScenarioRowDTO   `json:"scenarios"`
 }
 
 // WireLaunchCatalog builds the localized Launch Screen & 186-country/1,116-city Sandbox Explorer payload.
@@ -106,11 +108,25 @@ func (e *Engine) WireLaunchCatalog(lang, query string, limit int) LaunchCatalogD
 		{ID: "ultra_wealthy", Label: e.launchOptionLabel(lang, "modern.background.ultra_wealthy", "Ultra-Wealthy")},
 	}
 
+	bioSexes := []LaunchEnumOptionDTO{
+		{ID: "", Label: e.launchOptionLabel(lang, "ui.launch.gender_random", "Random")},
+		{ID: "female", Label: e.launchOptionLabel(lang, "modern.bio_sex.female", "Female")},
+		{ID: "male", Label: e.launchOptionLabel(lang, "modern.bio_sex.male", "Male")},
+	}
+
 	genders := []LaunchEnumOptionDTO{
 		{ID: "", Label: e.launchOptionLabel(lang, "ui.launch.gender_random", "Random")},
 		{ID: "woman", Label: e.launchOptionLabel(lang, "ui.gender.woman", "Woman")},
 		{ID: "man", Label: e.launchOptionLabel(lang, "ui.gender.man", "Man")},
 		{ID: "non_binary", Label: e.launchOptionLabel(lang, "ui.gender.non_binary", "Non-Binary")},
+	}
+
+	orientations := []LaunchEnumOptionDTO{
+		{ID: "", Label: e.launchOptionLabel(lang, "ui.launch.gender_random", "Random")},
+		{ID: "straight", Label: e.launchOptionLabel(lang, "modern.orientation.straight", "Heterosexual")},
+		{ID: "bi", Label: e.launchOptionLabel(lang, "modern.orientation.bi", "Bisexual")},
+		{ID: "gay", Label: e.launchOptionLabel(lang, "modern.orientation.gay", "Gay / Lesbian")},
+		{ID: "aro", Label: e.launchOptionLabel(lang, "modern.orientation.aro", "Aromantic / Asexual")},
 	}
 
 	quickStarts := []LaunchEnumOptionDTO{
@@ -122,14 +138,16 @@ func (e *Engine) WireLaunchCatalog(lang, query string, limit int) LaunchCatalogD
 	}
 
 	return LaunchCatalogDTO{
-		TotalCountries: totalCountries,
-		TotalCities:    totalCities,
-		Regions:        regions,
-		Cities:         cities,
-		FamilyClasses:  famClasses,
-		Genders:        genders,
-		QuickStarts:    quickStarts,
-		Scenarios:      e.WireScenarios(lang),
+		TotalCountries:       totalCountries,
+		TotalCities:          totalCities,
+		Regions:              regions,
+		Cities:               cities,
+		FamilyClasses:        famClasses,
+		BiologicalSexes:      bioSexes,
+		Genders:              genders,
+		RomanticOrientations: orientations,
+		QuickStarts:          quickStarts,
+		Scenarios:            e.WireScenarios(lang),
 	}
 }
 

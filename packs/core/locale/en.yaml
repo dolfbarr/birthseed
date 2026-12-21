@@ -479,6 +479,26 @@ strings:
     text: "Random"
   ui.launch.gender_random:
     text: "Random"
+  ui.balance.cash:
+    text: "Liquid Cash"
+  ui.balance.equities:
+    text: "Equities & ETFs"
+  ui.balance.bonds_cds:
+    text: "Bonds & Fixed CDs"
+  ui.balance.real_estate:
+    text: "Real Estate"
+  ui.balance.businesses:
+    text: "Private Businesses"
+  ui.balance.retirement:
+    text: "Retirement Accounts"
+  ui.balance.alternatives:
+    text: "Angel & VC/PE LP"
+  ui.balance.collectibles:
+    text: "Items & Collectibles"
+  ui.desk.youth_activity:
+    text: "Youth Activity"
+  ui.desk.retirement_focus:
+    text: "Retirement Focus"
   ui.settings.save_btn:
     text: "[S: Save config.yaml]"
   ui.settings.reset_btn:

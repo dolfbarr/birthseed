@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-21
+
+### Added
+- **Full Data & Character Transparency (`query.*` Wire Expansion + TUI Parity)**:
+  - Added 17 read-only JSON-RPC 2.0 domain views (`query.identity`, `query.balance_sheet`, `query.tax_breakdown`, `query.loans`, `query.mobility`, `query.estate`, `query.family_tree`, `query.markets_extended`, `query.parenting`, `query.elder_care`, `query.family_plan`, `query.civil_legal`, `query.credentials`, `query.subscriptions`, `query.lifestyle`, `query.travel`, `query.world_news`), expanded `OverviewDTO` (`BiologicalSex`, `GenderIdentity`, `RomanticOrientation`, `PronounPolicy`, `ChildhoodActivity`, `RetirementPursuit`), expanded `VitalStatusDTO` to full 5-pillar parity (`BioAge`, `BioAgeOffset`, `StressEquilibrium`, `CopingSummary`, 1-click `Remediations`), and added `BiologicalSexes` & `RomanticOrientations` to `query.launch_catalog`.
+  - Surfaced `RomanticOrientation`, `ChildhoodActivity` (ages 6–17), and `RetirementPursuit` (65+ / retired) directly on both the WebUI `Profile & Identity` view and the TUI Life Desk.
+- **Next-Gen Fluid WebUI Overhaul, Offline SVG Graphics & 6-Theme WCAG AA/AAA**:
+  - Reorganized WebUI into a decluttered 3-group fluid topbar and 5 primary workspace groups (`Story`, `Life`, `Money`, `World`, `People & Power`) with offline inline Lucide-style SVG icons (`assets/icons.svg`), roving tabindex, `:focus-visible`, `scrollbar-gutter: stable`, `prefers-reduced-motion`, and floating non-shifting persistent-error toasts.
+  - Added offline fluid SVG visualizations with strict fixed gutters and HTML legends: compact `76px` left-rail sparkline (moving full `1Y / 5Y / All` Trajectory to `Money -> Balance Sheet & Loans`), Cashflow Waterfall, 4-Bracket Progressive Tax & `CapitalTaxLedger` view, Multi-Asset Balance Sheet Allocation Donut, Interactive 186-Country Vector World Map, 5-Generation Family Tree, Git-style Timeline Branching DAG, FIRE Crossover Curve, and structured human-readable `⌘K` Action Preview Cards.
+  - Added `okabe-ito-light` and `high_contrast_light` WebUI themes (6-theme WCAG AA/AAA parity), complete EN/RU bilingual WebUI localization (`js/i18n_ui.js`) eliminating raw enum/calque leaks, and an automated Playwright geometric zero-overlap gate across `1440×900`, `1280×800`, `1024×768`, `768×1024`, and `390×844`.
+- **Adult Showcase Browser WASM Demo**:
+  - Updated `cmd/birthseed-wasm` and `site/demo/` to boot the 10-year (`120`-month) stateless browser demo in Adulthood (`QuickStartAge35` — Age 35 Mid-Career & Family) by default so visitors immediately experience careers, taxes, cashflow, investing, loans, family/parenting, housing, and mobility, with `?preset=age35|age25|age18|birth` support and a 1-click Demo Start preset switcher.
+
+### Fixed
+- Fixed `core.bilingual` in `packs/core/locale/ru.yaml` (`{{.ru}}`) with `packcheck` exemption, TUI `okabe-ito-light` `posL` WCAG AA contrast (`#005A8D`), TUI High Contrast border contrast (`#475569` / `#94A3B8`), safe 1-cell BMP glyphs in `IconUnicode`, and `icons.svg` copying in Pages/itch.io HTML5 pipelines.
+
 ## [2.6.0] - 2026-12-21
 
 ### Added

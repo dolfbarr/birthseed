@@ -125,14 +125,11 @@ func BuildDynastySaga(
 			title = fmt.Sprintf("Dynasty Saga of %s", strings.TrimSpace(latest.Actor.FullName))
 		}
 	}
-	subtitle := fmt.Sprintf(pickText(ru, "%d поколений · %d–%d", "%d Generations · %d–%d"), len(sorted), startYear, endYear)
-	if ru {
-		subtitle = fmt.Sprintf("Поколений: %d · %d–%d", len(sorted), startYear, endYear)
-	}
+	subtitle := fmt.Sprintf(pickText(ru, "%d Generations · %d–%d", "Поколений: %d · %d–%d"), len(sorted), startYear, endYear)
 	epilogue := fmt.Sprintf(
 		pickText(ru,
-			"Спустя %d поколений семейная летопись продолжается в руках %s.",
 			"Across %d generations, the family chronicle continues in the hands of %s.",
+			"Спустя %d поколений семейная летопись продолжается в руках %s.",
 		),
 		len(sorted),
 		strings.TrimSpace(latest.Actor.FullName),
@@ -167,9 +164,9 @@ func synthesizeHeirPreHistoryChapter(lang string, voice VoiceMode, clock kernel.
 	subject := name
 	switch voice {
 	case VoiceFirstPerson:
-		subject = pickText(ru, "Я", "I")
+		subject = pickText(ru, "I", "Я")
 	case VoiceSecondPerson:
-		subject = pickText(ru, "Вы", "You")
+		subject = pickText(ru, "You", "Вы")
 	case VoiceThirdPerson:
 		subject = name
 	}

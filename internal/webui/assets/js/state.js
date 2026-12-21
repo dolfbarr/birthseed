@@ -1,72 +1,71 @@
-/* Shared Desktop Companion client state and theme/copy definitions */
+/* Shared Desktop Companion client state, 6-theme WCAG registry & floating toast stack (v2.7.0) */
 
-export const THEMES = ['obsidian', 'light', 'okabe-ito', 'high_contrast'];
+export const THEMES = [
+  'auto',
+  'obsidian',
+  'light',
+  'okabe-ito',
+  'okabe-ito-light',
+  'high_contrast',
+  'high_contrast_light',
+];
+
+export const THEME_LABELS = {
+  auto: 'Auto (System)',
+  obsidian: 'Obsidian',
+  light: 'Light',
+  'okabe-ito': 'Okabe-Ito Dark',
+  'okabe-ito-light': 'Okabe-Ito Light',
+  high_contrast: 'High Contrast Dark',
+  high_contrast_light: 'High Contrast Light',
+};
 
 export const UI_COPY = {
   en: {
-    dossier: 'CHARACTER DOSSIER',
-    cashflow: 'CASHFLOW & CAPITAL',
-    trajectory: 'TRAJECTORY (SVG)',
-    markets: 'MARKETS SNAPSHOT',
-    vitals: 'VITAL DIAGNOSTICS',
-    kinship: 'KINSHIP & LEGACY',
-    branches: 'TIMELINE DAG',
-    opps: 'OPPORTUNITIES',
-    tabBook: 'Life Book',
-    tabChron: 'Chronicle',
-    tabMkts: 'Markets',
-    tabWorld: 'World',
-    tabLife: 'Life',
-    tabCapital: 'Capital',
-    tabPower: 'Power',
-    tabPlanners: 'Planners',
-    tabLegacy: 'Legacy',
-    cfCash: 'Cash',
-    cfIn: 'Income/mo',
-    cfOut: 'Expenses/mo',
-    cfNet: 'Net/mo',
+    dossier: 'Character',
+    cashflow: 'Money Snapshot',
+    trajectory: 'Recent Trend',
+    markets: 'Markets Snapshot',
+    vitals: 'Health & Stress Causes',
+    kinship: 'Close Relationships',
+    branches: 'Timeline Branches',
+    opps: 'Active Opportunities',
+    cfCash: 'Liquid Cash',
+    cfIn: 'Income / mo',
+    cfOut: 'Expenses / mo',
+    cfNet: 'Net / mo',
     cfEq: 'Portfolio',
-    cfDebt: 'Debt',
+    cfDebt: 'Total Debt',
     noContacts: 'No close contacts recorded yet.',
     noOpps: 'No active opportunities right now.',
-    noChapters: 'Advance time to generate the first chapter of your Literary Life Book.',
-    hotkeys: '[Space] +1m · [B] Book/Log · [/] Actions · [T] DAG · [F5] Launch · [F2] Settings',
+    noChapters: 'Advance time to begin the first chapter of your Literary Life Book.',
+    hotkeys: 'Space: +1m · /: Actions · F5: New Life & Packs · B: Book/Log · F2: Settings',
   },
   ru: {
-    dossier: 'ДОСЬЕ ПЕРСОНАЖА',
-    cashflow: 'КЭШФЛОУ И КАПИТАЛ',
-    trajectory: 'ТРАЕКТОРИЯ (SVG)',
-    markets: 'СВОДКА РЫНКОВ',
-    vitals: 'ДИАГНОСТИКА ВИТАЛОВ',
-    kinship: 'СЕМЬЯ И НАСЛЕДИЕ',
-    branches: 'ВЕТКИ ВРЕМЕНИ',
-    opps: 'ВОЗМОЖНОСТИ',
-    tabBook: 'Книга жизни',
-    tabChron: 'Хроника',
-    tabMkts: 'Рынки',
-    tabWorld: 'Мир',
-    tabLife: 'Жизнь',
-    tabCapital: 'Капитал',
-    tabPower: 'Власть',
-    tabPlanners: 'Планировщик',
-    tabLegacy: 'Наследие',
+    dossier: 'Персонаж',
+    cashflow: 'Финансы в месяц',
+    trajectory: 'Тренд за период',
+    markets: 'Сводка рынков',
+    vitals: 'Состояние и причины',
+    kinship: 'Близкие связи',
+    branches: 'Ветки времени',
+    opps: 'Возможности',
     cfCash: 'Наличные',
-    cfIn: 'Доход/мес',
-    cfOut: 'Расход/мес',
-    cfNet: 'Чистый/мес',
-    cfEq: 'Портфель',
-    cfDebt: 'Долг',
+    cfIn: 'Доход / мес.',
+    cfOut: 'Расход / мес.',
+    cfNet: 'Остаток / мес.',
+    cfEq: 'Инвестиции',
+    cfDebt: 'Общий долг',
     noContacts: 'Близких контактов пока нет.',
-    noOpps: 'Активных предложений сейчас нет.',
-    noChapters: 'Продвиньте время, чтобы сформировать первую главу Книги Жизни.',
-    hotkeys: '[Space] +1м · [B] Книга/Лог · [/] Действия · [T] Ветки · [F5] Старт · [F2] Настройки',
+    noOpps: 'Активных возможностей сейчас нет.',
+    noChapters: 'Продвиньте время, чтобы начать первую главу Книги жизни.',
+    hotkeys: 'Пробел: +1м · /: Действия · F5: Новая жизнь · B: Книга/Хроника · F2: Настройки',
   },
 };
 
 export const state = {
-  nextRpcId: 1,
   ws: null,
-  wsReady: false,
+  wsConnected: false,
   wsReconnectDelay: 1000,
   wsReconnectTimer: null,
   pending: new Map(),
@@ -76,7 +75,7 @@ export const state = {
   languages: ['en', 'ru'],
   displayCurrencies: ['local', 'usd', 'eur', 'gbp', 'rub', 'jpy', 'chf', 'cny'],
   localeCatalog: {},
-  theme: 'obsidian',
+  theme: 'auto',
   displayCurrency: 'local',
   units: 'metric',
   bundle: null,
@@ -86,12 +85,20 @@ export const state = {
   memoirVoice: 'auto',
   memoirScope: 'actor',
   chapterIdx: 0,
-  activeTab: 'book',
-  lifeSub: 'career',
-  capitalSub: 'fo',
-  powerSub: 'secrets',
+  // 5-group next-gen IA + subviews
+  activeTab: 'story',
+  storySub: 'book',
+  lifeSub: 'profile',
+  moneySub: 'cashflow',
+  worldSub: 'map',
+  peopleSub: 'kinship',
   plannerSub: 'visa',
-  legacySub: 'hof',
+  legacySub: 'estate',
+  mapOverlay: 'gdp',
+  mapSelectedIso: '',
+  trajRange: 60,
+  chronFilter: 'all',
+  // Launch & Packs
   launchMode: 'custom_birth',
   launchRegion: 'whole_world',
   launchCityId: '',
@@ -119,34 +126,55 @@ export const state = {
     markets: true,
     world: true,
     life: true,
-    capital: true,
-    power: true,
-    planners: true,
-    legacy: true,
+    money: true,
+    people: true,
   },
 };
 
 export const $ = (id) => document.getElementById(id);
 
-export function showToast(msg, isErr = false) {
-  const bar = $('toast-bar');
-  if (!bar) return;
-  bar.textContent = msg;
-  bar.style.color = isErr ? 'var(--negative)' : 'var(--accent)';
-  bar.classList.add('visible');
-  clearTimeout(bar._timer);
-  bar._timer = setTimeout(() => bar.classList.remove('visible'), 4000);
+export function showToast(msg, isError = false) {
+  const stack = $('toast-bar');
+  if (!stack) return;
+  const chip = document.createElement('div');
+  chip.className = `toast-chip ${isError ? 'toast-err' : 'toast-ok'}`;
+  chip.setAttribute('role', isError ? 'alert' : 'status');
+  const txt = document.createElement('span');
+  txt.textContent = String(msg || '');
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'toast-close';
+  closeBtn.setAttribute('aria-label', 'Dismiss notification');
+  closeBtn.textContent = '×';
+  closeBtn.addEventListener('click', () => chip.remove());
+  chip.appendChild(txt);
+  chip.appendChild(closeBtn);
+  stack.appendChild(chip);
+  while (stack.children.length > 4) {
+    stack.firstElementChild.remove();
+  }
+  if (!isError) {
+    setTimeout(() => { if (chip.isConnected) chip.remove(); }, 4200);
+  }
+}
+
+export function resolveEffectiveTheme(pref) {
+  if (pref && pref !== 'auto' && THEMES.includes(pref)) return pref;
+  const prefersLight = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+  return prefersLight ? 'light' : 'obsidian';
 }
 
 export function setTheme(theme) {
-  const norm = THEMES.includes(theme) ? theme : 'obsidian';
+  const norm = THEMES.includes(theme) ? theme : 'auto';
   state.theme = norm;
-  document.documentElement.setAttribute('data-theme', norm);
-  const label = norm === 'obsidian' ? 'Obsidian'
-    : norm === 'light' ? 'Light'
-      : norm === 'high_contrast' ? 'High Contrast'
-        : 'Okabe-Ito';
-  const btn = $('btn-theme');
+  const eff = resolveEffectiveTheme(norm);
+  document.documentElement.dataset.theme = eff;
+  try {
+    if (norm === 'auto') localStorage.removeItem('birthseed_webui_theme');
+    else localStorage.setItem('birthseed_webui_theme', norm);
+  } catch { /* ignore storage restrictions */ }
+  const label = norm === 'auto' ? `Auto (${THEME_LABELS[eff] || eff})` : (THEME_LABELS[norm] || norm);
+  const btn = $('btn-theme-lbl');
   if (btn) btn.textContent = label;
   const sel = $('set-theme');
   if (sel) sel.value = norm;
@@ -157,23 +185,15 @@ export function markTabsDirty() {
   state.dirty.markets = true;
   state.dirty.world = true;
   state.dirty.life = true;
-  state.dirty.capital = true;
-  state.dirty.power = true;
-  state.dirty.planners = true;
-  state.dirty.legacy = true;
+  state.dirty.money = true;
+  state.dirty.people = true;
 }
 
 export function recordTrajectoryPoint(tick, date, nwMinorBigInt, health, stress) {
-  const nwMajor = Number(nwMinorBigInt) / 100.0;
-  const prev = state.historyPts[state.historyPts.length - 1];
-  if (prev && prev.tick === tick) {
-    prev.nw = nwMajor;
-    prev.hp = health;
-    prev.st = stress;
-    return;
-  }
-  state.historyPts.push({ tick, date, nw: nwMajor, hp: health, st: stress });
-  if (state.historyPts.length > 60) {
-    state.historyPts.shift();
-  }
+  const nwNum = Number(nwMinorBigInt);
+  const existing = state.historyPts.findIndex((p) => p.tick === tick);
+  const pt = { tick, date, nw: Number.isFinite(nwNum) ? nwNum : 0, hp: Number(health || 0), st: Number(stress || 0) };
+  if (existing >= 0) state.historyPts[existing] = pt;
+  else state.historyPts.push(pt);
+  if (state.historyPts.length > 240) state.historyPts = state.historyPts.slice(-240);
 }

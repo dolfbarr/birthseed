@@ -10,7 +10,15 @@ import (
 
 func main() {
 	ctx := context.Background()
-	bridge, err := NewDemoBridge(ctx, 20260501, "en", DemoMaxTicks)
+	preset := DefaultDemoPreset
+	if v := js.Global().Get("birthseedWasmPreset"); v.Type() == js.TypeString && v.String() != "" {
+		preset = v.String()
+	}
+	lang := "en"
+	if v := js.Global().Get("birthseedWasmLang"); v.Type() == js.TypeString && v.String() != "" {
+		lang = v.String()
+	}
+	bridge, err := NewDemoBridgeWithPreset(ctx, 20260501, lang, preset, DemoMaxTicks)
 	if err != nil {
 		js.Global().Set("birthseedWasmError", err.Error())
 		return
@@ -26,8 +34,9 @@ func main() {
 
 	js.Global().Set("birthseedWasmRPC", rpcFn)
 	js.Global().Set("birthseedWasmMaxTicks", int(bridge.MaxTicks()))
+	js.Global().Set("birthseedWasmActivePreset", bridge.Preset())
 	js.Global().Set("birthseedWasmReady", true)
-	fmt.Printf("birthseed-wasm initialized (demo cap: %d ticks)\n", bridge.MaxTicks())
+	fmt.Printf("birthseed-wasm initialized (preset=%s, demo cap=%d ticks)\n", bridge.Preset(), bridge.MaxTicks())
 
 	select {}
 }
