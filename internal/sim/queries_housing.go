@@ -90,6 +90,26 @@ func (e *Engine) QueryLoans(lang string) []LoanRow {
 			MarginCallCount:     lc.MarginCallCount,
 		})
 	}
+	// Surface Income-Contingent Student Loans (ICL) stored on PersonComponent (v2.3.0 S7).
+	if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okP {
+		for _, icl := range pc.ActiveICLLoans {
+			if icl.RemainingPrincipal <= 0 {
+				continue
+			}
+			out = append(out, LoanRow{
+				LoanKind:           "student_icl",
+				LoanKindText:       e.RenderCatalogKey(lang, "ui.loan.student_icl", nil),
+				RateType:           "income_contingent",
+				RateTypeText:       fmt.Sprintf("%.0f%% > %s", icl.RepaymentRate*100, e.FormatDisplayMoney(icl.RepaymentThresholdLocal, icl.Currency)),
+				Currency:           icl.Currency,
+				OriginalPrincipal:  icl.RemainingPrincipal,
+				RemainingPrincipal: icl.RemainingPrincipal,
+				RemainingText:      e.FormatDisplayMoney(icl.RemainingPrincipal, icl.Currency),
+				AnnualRate:         icl.AnnualRate,
+				RemainingMonths:    icl.WriteOffMonthsLeft,
+			})
+		}
+	}
 	return out
 }
 

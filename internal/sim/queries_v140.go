@@ -215,12 +215,13 @@ type GeopoliticsEdgeDTO struct {
 	Strength float64
 }
 
-// GeopoliticsView summarizes active bilateral diplomatic relations and actor frozen-asset status (v1.4.0).
+// GeopoliticsView summarizes active bilateral diplomatic relations and actor frozen-asset status (v1.4.0 / v2.3.0).
 type GeopoliticsView struct {
-	Edges           []GeopoliticsEdgeDTO
-	HasFrozenAssets bool
-	FrozenOffshore  kernel.Amount
-	EscrowTotalUSD  kernel.Amount
+	Edges             []GeopoliticsEdgeDTO
+	HasFrozenAssets   bool
+	FrozenOffshore    kernel.Amount
+	EscrowTotalUSD    kernel.Amount
+	FrozenEscrowByCcy map[kernel.ResourceID]kernel.Amount
 }
 
 // QueryGeopolitics returns sorted active sanctions, trade pacts, tariffs, and actor frozen status.
@@ -253,12 +254,17 @@ func (e *Engine) QueryGeopolitics(_ string) GeopoliticsView {
 			})
 		}
 	}
+	resCcy := ws.ReserveCurrency()
 	if actor, pc, _, _, err := e.activeActorContext(ws); err == nil {
 		out.HasFrozenAssets = e.actorHasFrozenAssets(ws, actor.ID, pc)
 		out.FrozenOffshore = pc.FrozenOffshoreUSD
-		for ccy, amt := range pc.FrozenEscrowByCcy {
-			if amt > 0 {
-				out.EscrowTotalUSD += modern.ConvertCurrencyFX(ws, amt, ccy, kernel.ReserveCurrency)
+		if len(pc.FrozenEscrowByCcy) > 0 {
+			out.FrozenEscrowByCcy = make(map[kernel.ResourceID]kernel.Amount, len(pc.FrozenEscrowByCcy))
+			for ccy, amt := range pc.FrozenEscrowByCcy {
+				if amt > 0 {
+					out.FrozenEscrowByCcy[ccy] = amt
+					out.EscrowTotalUSD += modern.ConvertCurrencyFX(ws, amt, ccy, resCcy)
+				}
 			}
 		}
 	}

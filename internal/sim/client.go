@@ -29,12 +29,16 @@ type SimClient interface {
 	PruneArchivedPersonalChronicle(keep int)
 
 	// Presentation settings, logging & persistence archive
+	AvailableLanguages() []string
+	AvailableDisplayCurrencies() []DisplayCurrencyInfo
 	SetDisplayCurrency(code string)
 	DisplayCurrency() string
 	SetMeasurementUnits(units string)
 	MeasurementUnits() string
 	SetRunLogger(l *RunLogger)
 	AttachTimelineArchive(archive *TimelineArchive, timelineID string)
+	CollectMonthlyTelemetry() []TelemetryPoint
+	ResumeTimelineFromArchive(ctx context.Context, archive *TimelineArchive, timelineID string) (TimelineMeta, error)
 
 	// Narrow wire-boundary state & helper queries
 	StateCacheKey() wire.StateCacheKey
@@ -141,6 +145,7 @@ type SimClient interface {
 	QueryVisaMatrix(lang string, f VisaMatrixFilter) VisaMatrixView
 	QueryCityComparison(lang string, cityDefIDs []string) CityComparisonView
 	QueryTaxFIRESimulation(lang string, params TaxFIRESimParams) TaxFIRESimView
+	QueryCharacterBenchmarks(lang string) CharacterBenchmarksView
 }
 
 // InProcessClient wraps a live *Engine to satisfy SimClient in-process while allowing
@@ -194,6 +199,45 @@ func (c *InProcessClient) ResetWorld(seed uint64, cadence kernel.TurnCadence) er
 	}
 	c.Engine = nextEng
 	return nil
+}
+
+// AvailableLanguages returns the sorted list of available locale language tags in the loaded pack bundle.
+func (e *Engine) AvailableLanguages() []string {
+	if e != nil && e.Bundle != nil {
+		if langs := e.Bundle.Languages(); len(langs) > 0 {
+			return langs
+		}
+	}
+	return []string{"en", "ru"}
+}
+
+// ResumeTimelineFromArchive replays timelineID from archive into a fresh Engine and swaps it into c.
+func (c *InProcessClient) ResumeTimelineFromArchive(ctx context.Context, archive *TimelineArchive, timelineID string) (TimelineMeta, error) {
+	if c == nil || c.Engine == nil {
+		return TimelineMeta{}, ErrTimelineArchiveNil
+	}
+	cadence := kernel.CadenceQuarterly
+	if c.State != nil {
+		cadence = c.State.Clock.Cadence
+	}
+	fresh, meta, err := ReplayTimelineFromArchive(ctx, archive, c.Engine, timelineID, cadence)
+	if err != nil {
+		return TimelineMeta{}, err
+	}
+	if prev := c.Engine; prev != nil {
+		if prev.DisplayCurrency() != "" {
+			fresh.SetDisplayCurrency(prev.DisplayCurrency())
+		}
+		if prev.MeasurementUnits() != "" {
+			fresh.SetMeasurementUnits(prev.MeasurementUnits())
+		}
+		if prev.runLog != nil {
+			fresh.SetRunLogger(prev.runLog)
+		}
+	}
+	fresh.AttachTimelineArchive(archive, timelineID)
+	c.Engine = fresh
+	return meta, nil
 }
 
 // IsIronman reports whether the active world is locked under Ironman rules.

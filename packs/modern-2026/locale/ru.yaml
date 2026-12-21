@@ -7577,7 +7577,37 @@ strings:
   modern.vital.driver.bw_hobbies:
     text: "Активные хобби"
   modern.vital.driver.bw_social:
-    text: "Круги общения и контакты"
+    text: "Прочие затраты ресурса"
+  modern.vital.driver.bw_focus:
+    text: "Режим фокуса"
+  modern.vital.driver.bw_social_circles:
+    text: "Круги общения и ученичество"
+  modern.vital.driver.bw_relationships:
+    text: "Свидания и близкие отношения"
+  modern.vital.driver.bw_pets:
+    text: "Питомцы"
+  modern.vital.driver.bw_caregiving:
+    text: "Уход за детьми и пожилыми"
+  modern.vital.driver.bw_civic_ops:
+    text: "Политика, синдикат, тайны и учёба"
+  modern.vital.driver.bw_biz_property:
+    text: "Бизнес и управление недвижимостью"
+  modern.vital.driver.bw_remote_save:
+    text: "Экономия удалённого рабочего места"
+  modern.vital.driver.bw_admin:
+    text: "Базовый быт и хозяйство"
+  modern.vital.relief.rest:
+    text: "Отдых и восстановление"
+  modern.vital.relief.vacation:
+    text: "Путешествия и отпуск"
+  modern.vital.relief.hobby:
+    text: "Хобби и досуг"
+  modern.vital.relief.social:
+    text: "Общение"
+  modern.vital.relief.therapy:
+    text: "Психотерапия"
+  modern.vital.relief.substance:
+    text: "Вредные привычки"
   modern.vital.driver.bw_injuries:
     text: "Травмы и хроническая усталость"
   modern.vital.driver.bw_mental_health:

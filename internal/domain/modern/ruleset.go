@@ -178,6 +178,169 @@ func (rs *WorldRuleset) EffectivePPPWageAnchor() float64 {
 	return 600_000.0
 }
 
+// EffectiveFallbackISO3 returns the ruleset fallback country ISO3 ("USA" for modern-2026).
+func (rs *WorldRuleset) EffectiveFallbackISO3() string {
+	if rs != nil {
+		if iso := strings.ToUpper(strings.TrimSpace(rs.DefaultFallbackISO3)); iso != "" {
+			return iso
+		}
+		if iso := strings.ToUpper(strings.TrimSpace(rs.ReserveAnchorISO3)); iso != "" {
+			return iso
+		}
+		if !rs.InheritModern2026 {
+			return ""
+		}
+	}
+	return "USA"
+}
+
+// EffectiveReserveAnchorISO3 returns the ruleset reserve-anchor ISO3 ("USA" for modern-2026).
+func (rs *WorldRuleset) EffectiveReserveAnchorISO3() string {
+	if rs != nil {
+		if iso := strings.ToUpper(strings.TrimSpace(rs.ReserveAnchorISO3)); iso != "" {
+			return iso
+		}
+		if !rs.InheritModern2026 {
+			return ""
+		}
+	}
+	return "USA"
+}
+
+// EffectiveAngelMinNetWorth returns the minimum net worth in reserve minor units for angel investing.
+func (rs *WorldRuleset) EffectiveAngelMinNetWorth() kernel.Amount {
+	if rs != nil && rs.AngelMinNetWorth > 0 {
+		return rs.AngelMinNetWorth
+	}
+	return AngelMinNetWorthUSD
+}
+
+// EffectiveLPMinNetWorth returns the minimum net worth in reserve minor units for VC/PE LP commitments.
+func (rs *WorldRuleset) EffectiveLPMinNetWorth() kernel.Amount {
+	if rs != nil && rs.LPMinNetWorth > 0 {
+		return rs.LPMinNetWorth
+	}
+	return LPMinNetWorthUSD
+}
+
+// EffectiveOffshoreJurisdictions returns the ruleset's configured offshore jurisdictions,
+// falling back to modern-2026 CHE/SGP/CYM when InheritModern2026 is true and none are defined.
+func (rs *WorldRuleset) EffectiveOffshoreJurisdictions() []OffshoreJurisdictionDef {
+	if rs != nil && len(rs.OffshoreJurisdictions) > 0 {
+		return rs.OffshoreJurisdictions
+	}
+	if rs != nil && !rs.InheritModern2026 {
+		return nil
+	}
+	return []OffshoreJurisdictionDef{
+		{ISO3: "CHE", MinDepositMinor: int64(OffshorePrivateBankMinUSD), CRSReportingTier: "crs_auto"},
+		{ISO3: "SGP", MinDepositMinor: int64(OffshorePrivateBankMinUSD), CRSReportingTier: "crs_auto"},
+		{ISO3: "CYM", MinDepositMinor: int64(OffshorePrivateBankMinUSD), CRSReportingTier: "crs_delayed"},
+	}
+}
+
+// OffshoreJurisdictionSpec looks up an offshore jurisdiction definition by ISO3 (case-insensitive).
+func (rs *WorldRuleset) OffshoreJurisdictionSpec(iso3 string) (OffshoreJurisdictionDef, bool) {
+	key := strings.ToUpper(strings.TrimSpace(iso3))
+	if key == "" {
+		return OffshoreJurisdictionDef{}, false
+	}
+	for _, d := range rs.EffectiveOffshoreJurisdictions() {
+		if strings.EqualFold(d.ISO3, key) {
+			return d, true
+		}
+	}
+	return OffshoreJurisdictionDef{}, false
+}
+
+// IsOffshoreJurisdiction reports whether iso3 is a permitted offshore jurisdiction under rs.
+func (rs *WorldRuleset) IsOffshoreJurisdiction(iso3 string) bool {
+	_, ok := rs.OffshoreJurisdictionSpec(iso3)
+	return ok
+}
+
+// IsEnergyExporter reports whether iso3 is an energy exporter under rs.
+func (rs *WorldRuleset) IsEnergyExporter(iso3 string) bool {
+	key := strings.ToUpper(strings.TrimSpace(iso3))
+	if key == "" {
+		return false
+	}
+	if rs != nil && len(rs.EnergyExporters) > 0 {
+		return rs.EnergyExporters[key]
+	}
+	if rs != nil && !rs.InheritModern2026 {
+		return false
+	}
+	return IsEnergyExporterISO(key)
+}
+
+// EffectiveTradeWarPoles returns the ruleset trade-war geopolitical poles.
+func (rs *WorldRuleset) EffectiveTradeWarPoles() []string {
+	if rs != nil && len(rs.TradeWarPoles) >= 2 {
+		return rs.TradeWarPoles
+	}
+	if rs != nil && !rs.InheritModern2026 {
+		return nil
+	}
+	return defaultModern2026Ruleset.TradeWarPoles
+}
+
+// IsSanctionedHardBan reports whether iso3 is subject to a hard sanctions travel/financial ban under rs.
+func (rs *WorldRuleset) IsSanctionedHardBan(iso3 string) bool {
+	key := strings.ToUpper(strings.TrimSpace(iso3))
+	if key == "" {
+		return false
+	}
+	if rs != nil && len(rs.SanctionedHardBan) > 0 {
+		return rs.SanctionedHardBan[key]
+	}
+	if rs != nil && !rs.InheritModern2026 {
+		return false
+	}
+	return key == "PRK"
+}
+
+// CitizenshipTaxRuleForISO resolves citizenship-based taxation rules for iso3 under rs.
+func (rs *WorldRuleset) CitizenshipTaxRuleForISO(iso3 string) (CitizenshipTaxRule, bool) {
+	key := strings.ToUpper(strings.TrimSpace(iso3))
+	if key == "" {
+		return CitizenshipTaxRule{}, false
+	}
+	if rs != nil && len(rs.CitizenshipTaxStates) > 0 {
+		rule, ok := rs.CitizenshipTaxStates[key]
+		return rule, ok
+	}
+	if rs != nil && !rs.InheritModern2026 {
+		return CitizenshipTaxRule{}, false
+	}
+	if key == "USA" {
+		return CitizenshipTaxRule{FEIEThresholdMinor: int64(FEIEAnnualCapUSD(1.0))}, true
+	}
+	return CitizenshipTaxRule{}, false
+}
+
+// CitizenshipTaxISO3s returns all sorted ISO3 codes subject to citizenship-based taxation under rs.
+func (rs *WorldRuleset) CitizenshipTaxISO3s() []string {
+	if rs != nil && len(rs.CitizenshipTaxStates) > 0 {
+		out := make([]string, 0, len(rs.CitizenshipTaxStates))
+		for iso := range rs.CitizenshipTaxStates {
+			out = append(out, strings.ToUpper(strings.TrimSpace(iso)))
+		}
+		for i := 0; i < len(out); i++ {
+			for j := i + 1; j < len(out); j++ {
+				if out[j] < out[i] {
+					out[i], out[j] = out[j], out[i]
+				}
+			}
+		}
+		return out
+	}
+	if rs != nil && !rs.InheritModern2026 {
+		return nil
+	}
+	return []string{"USA"}
+}
+
 // IsCanonicalPoolDefID reports whether defID matches either "core:pool:<suffix>" or legacy "modern:pool:<suffix>".
 func IsCanonicalPoolDefID(defID, suffix string) bool {
 	return defID == "modern:pool:"+suffix || defID == "core:pool:"+suffix

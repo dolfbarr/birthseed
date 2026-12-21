@@ -979,3 +979,57 @@ strings:
     text: "Civil Litigation Docket"
   ui.civil.hint:
     text: "Left/Right switch tab · Up/Down select · Enter file/settle · C toggle counsel · Esc close"
+  ui.loan.student_icl:
+    text: "Income-Contingent Student Loan"
+  ui.bench.net_worth:
+    text: "Net Worth"
+  ui.bench.income:
+    text: "Monthly Income"
+  ui.bench.health:
+    text: "Health"
+  ui.bench.title:
+    text: "Peer, Country & Global Benchmarks"
+  ui.bench.cohort_short:
+    text: "coh"
+  ui.bench.global_short:
+    text: "glb"
+  ui.bench.education:
+    text: "Education"
+  ui.bench.longevity:
+    text: "Bio-Age Longevity"
+  ui.bench.social_capital:
+    text: "Social Capital"
+  ui.vitals.resilience_header:
+    text: "Resilience & Relief Habituation"
+  ui.vitals.resilience_label:
+    text: "Resilience:"
+  ui.onboarding.stage.early_childhood:
+    text: "Stage Guide (0-5): Press [Space] to advance childhood milestones; press [/] for Actions Hub."
+  ui.onboarding.stage.school_age:
+    text: "Stage Guide (6-17): Choose Focus & school activities; watch [W] Vitals & build early education."
+  ui.onboarding.stage.young_adult:
+    text: "Stage Guide (18-24): Adult life unlocked — [2] Career & Money, [E] University/Loans, [H] Housing."
+  ui.onboarding.stage.adulthood:
+    text: "Stage Guide (25-64): Balance Career/Business, Markets, Family ([3]), and [W] Stress/Bandwidth."
+  ui.onboarding.stage.retirement:
+    text: "Stage Guide (65+): Manage pension/retirement accounts, estate wills, heirlooms & succession."
+  ui.timeline_mgr.title:
+    text: "Timeline Branch Manager"
+  ui.timeline_mgr.empty:
+    text: "No saved timelines found in archive."
+  ui.timeline_mgr.resumed:
+    text: "Resumed timeline"
+  ui.timeline_mgr.footer:
+    text: "[Enter] Load · [↑/↓] Select · [Esc] Close"
+  ui.timeline_mgr.hint:
+    text: "[↑/↓] Select · [Enter] Resume/Switch · [F] Fork Active · [D] Diff vs Active · [Esc] Close"
+  ui.launch.tab_random:
+    text: "[1] Random Birth"
+  ui.launch.tab_custom:
+    text: "[2] Custom Sandbox"
+  ui.launch.tab_scenario:
+    text: "[3] Scenarios"
+  ui.launch.continue_btn:
+    text: "[C] Continue Saved Life"
+  ui.launch.branches_btn:
+    text: "[B] Saved Branches"

@@ -431,6 +431,10 @@ type MarketsView struct {
 	LPQualified                 bool
 	InvestorContactCount        int
 	YTDRealizedPnLLocal         kernel.Amount
+	YTDRealizedGainLocal        kernel.Amount
+	YTDRealizedLossLocal        kernel.Amount
+	TaxYear                     int
+	WashSaleLocksCount          int
 	LossCarryforwardLocal       kernel.Amount
 	FamilyOfficeID              kernel.EntityID
 }

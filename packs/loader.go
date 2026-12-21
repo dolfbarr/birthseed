@@ -508,7 +508,13 @@ func (b *LoadedBundle) Clone() *LoadedBundle {
 		c := *b.RulesetDef
 		c.ValidRegions = slices.Clone(b.RulesetDef.ValidRegions)
 		c.BenchmarkMarkets = slices.Clone(b.RulesetDef.BenchmarkMarkets)
+		c.TechWaves = slices.Clone(b.RulesetDef.TechWaves)
 		c.DisplayCurrencies = slices.Clone(b.RulesetDef.DisplayCurrencies)
+		c.OffshoreJurisdictions = slices.Clone(b.RulesetDef.OffshoreJurisdictions)
+		c.EnergyExporters = maps.Clone(b.RulesetDef.EnergyExporters)
+		c.TradeWarPoles = slices.Clone(b.RulesetDef.TradeWarPoles)
+		c.SanctionedHardBan = maps.Clone(b.RulesetDef.SanctionedHardBan)
+		c.CitizenshipTaxStates = maps.Clone(b.RulesetDef.CitizenshipTaxStates)
 		rsCopy = &c
 	}
 	return &LoadedBundle{

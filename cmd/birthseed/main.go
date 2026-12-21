@@ -91,7 +91,8 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	allowBuiltinOverride := fs.Bool("allow-builtin-override", false, "allow disk packs to shadow embedded core/modern-2026 IDs")
 	serveFlag := fs.String("serve", "", "run headless JSON-RPC 2.0 server (stdio, ws, http, web)")
 	webFlag := fs.Bool("web", false, "launch embedded Birthseed Desktop Companion GUI (shorthand for --serve web)")
-	listenFlag := fs.String("listen", "127.0.0.1:7777", "listen address for --serve ws|http")
+	noBrowserFlag := fs.Bool("no-browser", false, "do not auto-open browser when launching --web")
+	listenFlag := fs.String("listen", "127.0.0.1:7777", "listen address for --serve ws|http|web (default ephemeral 127.0.0.1:0 for --web)")
 	allowRemoteFlag := fs.Bool("allow-remote", false, "allow binding non-loopback address (requires --auth-token)")
 	authTokenFlag := fs.String("auth-token", "", "bearer token for HTTP/WebSocket JSON-RPC authentication")
 	var allowedOriginsFlag multiStringFlag
@@ -314,7 +315,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 			serveDataDir = sim.DefaultDataDir()
 		}
 		return runServeCLI(
-			effectiveServe, *listenFlag, *allowRemoteFlag, *authTokenFlag, allowedOriginsFlag,
+			effectiveServe, *listenFlag, explicit["listen"], *noBrowserFlag, *allowRemoteFlag, *authTokenFlag, allowedOriginsFlag,
 			serveDataDir, packCfg, *seed, cadence, cfg.Language, out,
 		)
 	}

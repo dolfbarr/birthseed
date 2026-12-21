@@ -264,6 +264,7 @@ func NewEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadence kernel
 			IllnessRiskMult:           illnessMult,
 			CMNNHazardMult:            wdC.CMNNHazardMult,
 			NCDHazardMult:             wdC.NCDHazardMult,
+			PPPAnchorMinor:            modern.ActiveRuleset(bundle).EffectivePPPWageAnchor(),
 			HealthcareRegime:          hRegime,
 			HealthcareOOPShare:        hOOP,
 			PaidSickTier:              sickTier,
@@ -283,6 +284,10 @@ func NewEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadence kernel
 		}
 		modern.HydrateCountryPension(&countryComp)
 		modern.HydrateCountryGovernance(&countryComp)
+		if cbtRule, hasCBT := modern.ActiveRuleset(bundle).CitizenshipTaxRuleForISO(cdef.ISO3); hasCBT {
+			countryComp.HasCitizenshipTax = true
+			countryComp.FEIEThresholdMinor = cbtRule.FEIEThresholdMinor
+		}
 		modern.HydrateCountryCivic(&countryComp)
 		if err := kernel.SetComponent(cEnt, eng.Components, modern.CompCountry, countryComp); err != nil {
 			return nil, err

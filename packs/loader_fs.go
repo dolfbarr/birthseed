@@ -323,6 +323,9 @@ func loadFromSources(sources map[string]PackSource, engineVersion string, limits
 					return nil, fmt.Errorf("pack %s ruleset %s: %w", id, m.Ruleset, err)
 				}
 				bundle.RulesetDef = &rs
+				if rs.BaseEpochYear > 0 && bundle.Calendar.StartYear == 0 {
+					bundle.Calendar.StartYear = rs.BaseEpochYear
+				}
 			}
 			if err := mergePackGameplayYAMLs(bundle, id, m, fsys, dir, limits, &totalBytes, bilateralMap, &bilateralOrder); err != nil {
 				return nil, err

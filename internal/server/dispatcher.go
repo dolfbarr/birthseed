@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -45,6 +46,13 @@ type Server struct {
 	subMu  sync.Mutex
 	nextID int64
 	subs   map[int64]chan wire.RPCNotification
+
+	idleMu     sync.Mutex
+	activeWS   int64
+	hadWS      bool
+	idleGrace  time.Duration
+	onIdleExit func()
+	idleTimer  *time.Timer
 }
 
 // New initializes a headless Birthseed server, loading packs and attaching optional SQLite persistence.
@@ -256,7 +264,7 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 		lang := s.effectiveLangLocked(req.Lang)
 		return s.engine.LocaleCatalogWithMorphology(lang), nil, nil
 	case "commands.catalog":
-		return s.engine.WireCommandCatalog(), nil, nil
+		return s.engine.WireCommandCatalogLocalized(s.langFromParamsLocked(params)), nil, nil
 	case "timeline.list":
 		return s.handleTimelineListLocked(ctx)
 	case "timeline.create":
@@ -316,6 +324,12 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 		return s.engine.WireOpportunities(s.langFromParamsLocked(params)), nil, nil
 	case "query.chronicle":
 		return s.handleQueryChronicleLocked(ctx, params)
+	case "query.telemetry":
+		return s.handleQueryTelemetryLocked(ctx, params)
+	case "query.hall_of_fame":
+		return s.handleQueryHallOfFameLocked(ctx, params)
+	case "query.benchmarks":
+		return s.engine.WireCharacterBenchmarks(s.langFromParamsLocked(params)), nil, nil
 	case "query.workstation_bundle":
 		var req struct {
 			Lang             string `json:"lang"`
@@ -385,19 +399,25 @@ func (s *Server) langFromParamsLocked(params json.RawMessage) string {
 }
 
 func (s *Server) handleHelloLocked() wire.SessionHelloDTO {
+	availCcy := s.engine.AvailableDisplayCurrencies()
+	ccyCodes := make([]string, 0, len(availCcy))
+	for _, c := range availCcy {
+		ccyCodes = append(ccyCodes, c.Code)
+	}
 	return wire.SessionHelloDTO{
-		WireVersion:      wire.WireVersion,
-		SimVersion:       sim.SimVersion,
-		PackOrder:        s.engine.Bundle.Order,
-		PackSimHash:      s.engine.Bundle.SimPackHash(),
-		LocaleHash:       s.engine.Bundle.LocaleHash(),
-		Languages:        s.engine.Bundle.Languages(),
-		ReserveCurrency:  s.engine.State.ReserveCurrency(),
-		ActiveTimelineID: s.activeTimelineID,
-		HeadSeq:          s.headSeq,
-		HeadTick:         s.engine.State.Clock.Tick,
-		Prefs:            s.prefs,
-		Capabilities:     []string{"ws", "http", "stdio", "idempotency", "expected_seq", "push_tick_delta", "mod_packs"},
+		WireVersion:       wire.WireVersion,
+		SimVersion:        sim.SimVersion,
+		PackOrder:         s.engine.Bundle.Order,
+		PackSimHash:       s.engine.Bundle.SimPackHash(),
+		LocaleHash:        s.engine.Bundle.LocaleHash(),
+		Languages:         s.engine.AvailableLanguages(),
+		DisplayCurrencies: ccyCodes,
+		ReserveCurrency:   s.engine.State.ReserveCurrency(),
+		ActiveTimelineID:  s.activeTimelineID,
+		HeadSeq:           s.headSeq,
+		HeadTick:          s.engine.State.Clock.Tick,
+		Prefs:             s.prefs,
+		Capabilities:      []string{"ws", "http", "stdio", "idempotency", "expected_seq", "push_tick_delta", "mod_packs", "telemetry", "benchmarks", "schema_forms"},
 	}
 }
 
@@ -406,8 +426,16 @@ func (s *Server) handleSetPrefsLocked(params json.RawMessage) (any, *wire.RPCErr
 	if err := json.Unmarshal(params, &req); err != nil {
 		return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
 	}
-	if strings.TrimSpace(req.Lang) != "" {
-		s.prefs.Lang = strings.TrimSpace(req.Lang)
+	if lang := strings.ToLower(strings.TrimSpace(req.Lang)); lang != "" {
+		avail := s.engine.AvailableLanguages()
+		if slices.Contains(avail, lang) {
+			s.prefs.Lang = lang
+		} else {
+			return nil, &wire.RPCError{
+				Code:    wire.CodeInvalidInput,
+				Message: fmt.Sprintf("unsupported language %q (available: %s)", lang, strings.Join(avail, ", ")),
+			}, nil
+		}
 	}
 	if strings.TrimSpace(req.DisplayCurrency) != "" {
 		s.engine.SetDisplayCurrency(req.DisplayCurrency)
@@ -614,6 +642,8 @@ func (s *Server) handleTimelineDiffLocked(ctx context.Context, params json.RawMe
 	for _, m := range diff.ActorMetrics {
 		metrics = append(metrics, wire.TimelineMetricDiffDTO{
 			Metric:  m.Key,
+			ValueA:  m.ValueARaw,
+			ValueB:  m.ValueBRaw,
 			DeltaBA: m.DeltaRaw,
 		})
 	}
@@ -733,6 +763,7 @@ func (s *Server) handleSimApplyLocked(ctx context.Context, params json.RawMessag
 				},
 			},
 			NewChronicle: newChron,
+			Telemetry:    s.engine.CollectMonthlyTelemetry(),
 		}
 		if pErr := s.archive.RecordTurn(ctx, tlID, batch); pErr != nil {
 			// Roll back in-memory engine state deterministically from durable SQLite so memory never diverges.
@@ -861,6 +892,7 @@ func (s *Server) handleSimAdvanceLocked(ctx context.Context, params json.RawMess
 				},
 			},
 			NewChronicle: adv.NewChronicle,
+			Telemetry:    s.engine.CollectMonthlyTelemetry(),
 		}
 		if pErr := s.archive.RecordTurn(ctx, tlID, batch); pErr != nil {
 			if rbErr := s.loadTimelineLocked(ctx, tlID); rbErr != nil {
@@ -964,6 +996,143 @@ func (s *Server) handleQueryChronicleLocked(ctx context.Context, params json.Raw
 		NextBefore:  nextBefore,
 		TotalStored: len(all),
 	}, nil, nil
+}
+
+func (s *Server) handleQueryTelemetryLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	var req struct {
+		TimelineID string           `json:"timeline_id"`
+		EntityID   wire.EntityIDStr `json:"entity_id"`
+		Metrics    []string         `json:"metrics"`
+		FromTick   kernel.Tick      `json:"from_tick"`
+		ToTick     kernel.Tick      `json:"to_tick"`
+	}
+	if len(params) > 0 {
+		if err := json.Unmarshal(params, &req); err != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+		}
+	}
+	tlID := strings.TrimSpace(req.TimelineID)
+	if tlID == "" {
+		tlID = s.activeTimelineID
+	}
+	entityID := s.engine.State.ActiveActorID
+	if strings.TrimSpace(string(req.EntityID)) != "" {
+		if parsed, err := req.EntityID.ParseEntityID(); err == nil && parsed != 0 {
+			entityID = parsed
+		}
+	}
+	metrics := req.Metrics
+	if len(metrics) == 0 {
+		metrics = []string{
+			"net_worth_usd", "cash_usd", "debt_usd",
+			"income_usd", "expenses_usd", "passive_income_usd",
+			"health", "stress", "education", "reputation",
+			"social_capital", "bandwidth_used",
+		}
+	}
+	out := wire.TelemetrySeriesDTO{
+		TimelineID: tlID,
+		EntityID:   wire.NewEntityIDStr(entityID),
+		Series:     make(map[string][]wire.TelemetryPointDTO, len(metrics)),
+	}
+	if s.archive != nil {
+		raw, err := s.archive.QueryTelemetryBatch(ctx, tlID, entityID, metrics)
+		if err == nil {
+			for m, pts := range raw {
+				dtoPts := make([]wire.TelemetryPointDTO, 0, len(pts))
+				for _, pt := range pts {
+					if req.FromTick > 0 && pt.Tick < req.FromTick {
+						continue
+					}
+					if req.ToTick > 0 && pt.Tick > req.ToTick {
+						continue
+					}
+					dtoPts = append(dtoPts, wire.TelemetryPointDTO{Tick: pt.Tick, Value: pt.Value})
+				}
+				out.Series[m] = dtoPts
+			}
+			return out, nil, nil
+		}
+	}
+	// Fallback when no SQLite archive is attached: return live telemetry point at current tick.
+	live := s.engine.CollectMonthlyTelemetry()
+	want := make(map[string]bool, len(metrics))
+	for _, m := range metrics {
+		want[m] = true
+	}
+	for _, pt := range live {
+		if want[pt.Metric] {
+			out.Series[pt.Metric] = append(out.Series[pt.Metric], wire.TelemetryPointDTO{
+				Tick:  pt.Tick,
+				Value: pt.Value,
+			})
+		}
+	}
+	return out, nil, nil
+}
+
+func (s *Server) handleQueryHallOfFameLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	var req struct {
+		Lang       string `json:"lang"`
+		FilterMode string `json:"filter_mode"`
+		SortBy     string `json:"sort_by"`
+		Limit      int    `json:"limit"`
+	}
+	if len(params) > 0 {
+		if err := json.Unmarshal(params, &req); err != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+		}
+	}
+	if s.archive == nil {
+		return []wire.HallOfFameRowDTO{}, nil, nil
+	}
+	recs, err := s.archive.QueryHallOfFame(ctx, sim.HallOfFameFilter{
+		FilterMode: req.FilterMode,
+		SortBy:     req.SortBy,
+		Limit:      req.Limit,
+	})
+	if err != nil {
+		return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+	}
+	lang := s.effectiveLangLocked(req.Lang)
+	resCcy := s.engine.State.ReserveCurrency()
+	out := make([]wire.HallOfFameRowDTO, 0, len(recs))
+	for _, r := range recs {
+		var hl []string
+		if strings.TrimSpace(r.ChronicleHighlightsJSON) != "" {
+			_ = json.Unmarshal([]byte(r.ChronicleHighlightsJSON), &hl)
+		}
+		name := r.FullNameEN
+		if lang == "ru" && strings.TrimSpace(r.FullNameRU) != "" {
+			name = r.FullNameRU
+		}
+		out = append(out, wire.HallOfFameRowDTO{
+			ID:                r.ID,
+			TimelineID:        r.TimelineID,
+			FullName:          name,
+			BirthCountryISO3:  r.BirthCountryISO3,
+			FinalCountryISO3:  r.FinalCountryISO3,
+			BirthYear:         r.BirthYear,
+			EndYear:           r.EndYear,
+			AgeYears:          r.AgeYears,
+			Outcome:           r.Outcome,
+			ScenarioID:        r.ScenarioID,
+			ScenarioMedal:     r.ScenarioMedal,
+			IsIronman:         r.IsIronman,
+			VerifiedIronman:   r.VerifiedIronman,
+			DynastyGeneration: r.DynastyGeneration,
+			FinalNetWorth:     s.engine.WireMoney(r.FinalNetWorthUSD, resCcy),
+			PeakNetWorth:      s.engine.WireMoney(r.PeakNetWorthUSD, resCcy),
+			ChildrenCount:     r.ChildrenCount,
+			CountriesLived:    r.CountriesLived,
+			BusinessesFounded: r.BusinessesFounded,
+			PeakEducation:     r.PeakEducation,
+			PeakReputation:    r.PeakReputation,
+			TotalWorkMonths:   r.TotalWorkMonths,
+			Highlights:        hl,
+		})
+	}
+	return out, nil, nil
 }
 
 func rpcErrResp(id json.RawMessage, code int, msg string) wire.RPCResponse {

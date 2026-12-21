@@ -181,6 +181,42 @@ func (a *TimelineArchive) LookupIdempotencyKey(ctx context.Context, timelineID, 
 	return a.store.LookupIdempotencyKey(ctx, timelineID, key)
 }
 
+// QueryTelemetry returns monthly telemetry points along the full recursive lineage for one metric.
+func (a *TimelineArchive) QueryTelemetry(ctx context.Context, timelineID string, entityID kernel.EntityID, metric string) ([]TelemetryPoint, error) {
+	if a == nil || a.store == nil {
+		return nil, ErrTimelineArchiveNil
+	}
+	raw, err := a.store.QueryTelemetry(ctx, timelineID, entityID, metric)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]TelemetryPoint, len(raw))
+	for i, pt := range raw {
+		out[i] = TelemetryPoint{Tick: pt.Tick, EntityID: pt.EntityID, Metric: pt.Metric, Value: pt.Value}
+	}
+	return out, nil
+}
+
+// QueryTelemetryBatch returns monthly telemetry points for multiple metrics in a single recursive query.
+func (a *TimelineArchive) QueryTelemetryBatch(ctx context.Context, timelineID string, entityID kernel.EntityID, metrics []string) (map[string][]TelemetryPoint, error) {
+	if a == nil || a.store == nil {
+		return nil, ErrTimelineArchiveNil
+	}
+	raw, err := a.store.QueryTelemetryBatch(ctx, timelineID, entityID, metrics)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string][]TelemetryPoint, len(raw))
+	for k, slice := range raw {
+		pts := make([]TelemetryPoint, len(slice))
+		for i, pt := range slice {
+			pts[i] = TelemetryPoint{Tick: pt.Tick, EntityID: pt.EntityID, Metric: pt.Metric, Value: pt.Value}
+		}
+		out[k] = pts
+	}
+	return out, nil
+}
+
 // QueryChroniclePage returns cursor-paginated chronicle entries strictly older than beforeSeq.
 func (a *TimelineArchive) QueryChroniclePage(
 	ctx context.Context,

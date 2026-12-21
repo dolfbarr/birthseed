@@ -77,6 +77,13 @@ func TestV212MigrationV3ToV4ToV5AndHoFIndexes(t *testing.T) {
 		t.Fatalf("sql.Open: %v", err)
 	}
 	for _, stmt := range []string{
+		`ALTER TABLE hall_of_fame DROP COLUMN children_count;`,
+		`ALTER TABLE hall_of_fame DROP COLUMN countries_lived;`,
+		`ALTER TABLE hall_of_fame DROP COLUMN businesses_founded;`,
+		`ALTER TABLE hall_of_fame DROP COLUMN peak_education;`,
+		`ALTER TABLE hall_of_fame DROP COLUMN peak_reputation;`,
+		`ALTER TABLE hall_of_fame DROP COLUMN total_charity_usd;`,
+		`ALTER TABLE hall_of_fame DROP COLUMN total_work_months;`,
 		`DROP INDEX IF EXISTS idx_hof_peak_nw;`,
 		`DROP INDEX IF EXISTS idx_hof_age;`,
 		`DROP INDEX IF EXISTS idx_hof_gen;`,
@@ -225,5 +232,79 @@ func TestV212StorageCorruptionAndOversizedSnapshotGuards(t *testing.T) {
 	}
 	if page, more, err := faultStore.QueryChroniclePage(ctx, "tl-fault", nil, 0, 999); err != nil || len(page) != 0 || more {
 		t.Fatalf("QueryChroniclePage max clamp: len=%d more=%v err=%v", len(page), more, err)
+	}
+}
+
+func TestV230QueryTelemetryBatchLineageAndHallOfFameV6(t *testing.T) {
+	ctx := context.Background()
+	st, err := storage.OpenTimelineStore(ctx, t.TempDir())
+	if err != nil {
+		t.Fatalf("OpenTimelineStore: %v", err)
+	}
+	defer func() { _ = st.Close() }()
+
+	if err := st.CreateTimeline(ctx, storage.TimelineMeta{
+		ID: "root", Name: "Root", Seed: 1, PackSimHash: "h1", Packs: []string{"core"},
+	}, []byte(`{"tick":0}`)); err != nil {
+		t.Fatalf("CreateTimeline: %v", err)
+	}
+	if err := st.RecordTurn(ctx, "root", storage.TurnBatch{
+		HeadTick: 2, HeadSeq: 1,
+		Telemetry: []storage.TelemetryPoint{
+			{Tick: 1, EntityID: 10, Metric: "net_worth_usd", Value: 100},
+			{Tick: 1, EntityID: 10, Metric: "health", Value: 90},
+			{Tick: 2, EntityID: 10, Metric: "net_worth_usd", Value: 200},
+			{Tick: 2, EntityID: 10, Metric: "health", Value: 88},
+		},
+	}); err != nil {
+		t.Fatalf("RecordTurn root: %v", err)
+	}
+	if _, err := st.ForkTimeline(ctx, "root", "child", "Child", 1, 1, 0, []byte(`{"tick":1}`)); err != nil {
+		t.Fatalf("ForkTimeline: %v", err)
+	}
+	if err := st.RecordTurn(ctx, "child", storage.TurnBatch{
+		HeadTick: 2, HeadSeq: 2,
+		Telemetry: []storage.TelemetryPoint{
+			{Tick: 2, EntityID: 10, Metric: "net_worth_usd", Value: 500},
+			{Tick: 2, EntityID: 10, Metric: "health", Value: 95},
+		},
+	}); err != nil {
+		t.Fatalf("RecordTurn child: %v", err)
+	}
+
+	empty, err := st.QueryTelemetryBatch(ctx, "child", 10, nil)
+	if err != nil || len(empty) != 0 {
+		t.Fatalf("expected empty map for empty metrics, got %v err=%v", empty, err)
+	}
+	batch, err := st.QueryTelemetryBatch(ctx, "child", 10, []string{"net_worth_usd", "health", "net_worth_usd", " "})
+	if err != nil {
+		t.Fatalf("QueryTelemetryBatch: %v", err)
+	}
+	if len(batch["net_worth_usd"]) != 2 || batch["net_worth_usd"][1].Value != 500 {
+		t.Fatalf("unexpected child lineage net_worth_usd: %+v", batch["net_worth_usd"])
+	}
+	if len(batch["health"]) != 2 || batch["health"][1].Value != 95 {
+		t.Fatalf("unexpected child lineage health: %+v", batch["health"])
+	}
+
+	rec := storage.HallOfFameRecord{
+		ID: "hof-v6", TimelineID: "child", ActorEntityID: 10,
+		FullNameEN: "Ada Test", FullNameRU: "Ада Тест",
+		BirthCountryISO3: "USA", FinalCountryISO3: "DEU",
+		BirthYear: 2026, EndYear: 2100, AgeYears: 74, Outcome: "retired",
+		LaunchMode: "random_birth", DynastyGeneration: 2,
+		FinalNetWorthUSD: 1_000_000_00, PeakNetWorthUSD: 2_000_000_00,
+		ChildrenCount: 3, CountriesLived: 4, BusinessesFounded: 2,
+		PeakEducation: 92.5, PeakReputation: 84.0, TotalCharityUSD: 50_000_00, TotalWorkMonths: 360,
+	}
+	if err := st.UpsertHallOfFame(ctx, rec); err != nil {
+		t.Fatalf("UpsertHallOfFame: %v", err)
+	}
+	got, err := st.GetHallOfFameEntry(ctx, "hof-v6")
+	if err != nil {
+		t.Fatalf("GetHallOfFameEntry: %v", err)
+	}
+	if got.ChildrenCount != 3 || got.CountriesLived != 4 || got.BusinessesFounded != 2 || got.TotalWorkMonths != 360 {
+		t.Fatalf("v6 HoF fields mismatch: %+v", got)
 	}
 }

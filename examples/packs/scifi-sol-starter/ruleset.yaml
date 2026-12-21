@@ -6,6 +6,22 @@ default_fallback_iso3: SOL
 reserve_baseline_inflation: 0.015
 reserve_baseline_rate: 0.03
 ppp_wage_anchor_minor: 500000
+angel_min_net_worth: 15000000
+lp_min_net_worth: 60000000
+offshore_jurisdictions:
+  - iso3: "LUN"
+    min_deposit_minor: 5000000
+    crs_reporting_tier: "lunar_freeport"
+energy_exporters:
+  SOL: true
+trade_war_poles:
+  - SOL
+  - LUN
+sanctioned_hard_ban:
+  XEN: true
+citizenship_tax_states:
+  SOL:
+    feie_threshold_minor: 10000000
 valid_regions:
   - inner_sol
   - belt

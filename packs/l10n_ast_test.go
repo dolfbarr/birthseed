@@ -614,3 +614,54 @@ func TestL10nASTNoBilingualRefAndCyrillicRatchet(t *testing.T) {
 			len(violations), strings.Join(violations, "\n- "), b.String())
 	}
 }
+
+// TestPickLangUsageRatchet enforces strict per-package ceilings on pickLang / pickLangLocal calls
+// across internal/sim and internal/tui so new multi-language UI strings use locale catalog keys (v2.3.0 CQ8).
+func TestPickLangUsageRatchet(t *testing.T) {
+	t.Parallel()
+
+	fset := token.NewFileSet()
+	caps := map[string]int{
+		"internal/sim": 60,
+		"internal/tui": 2200,
+	}
+	for dir, maxCalls := range caps {
+		count := 0
+		err := filepath.WalkDir(filepath.Join("..", dir), func(path string, d os.DirEntry, walkErr error) error {
+			if walkErr != nil {
+				return walkErr
+			}
+			if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return nil
+			}
+			fileAST, parseErr := parser.ParseFile(fset, path, nil, 0)
+			if parseErr != nil {
+				return parseErr
+			}
+			ast.Inspect(fileAST, func(n ast.Node) bool {
+				call, ok := n.(*ast.CallExpr)
+				if !ok {
+					return true
+				}
+				var name string
+				switch fun := call.Fun.(type) {
+				case *ast.Ident:
+					name = fun.Name
+				case *ast.SelectorExpr:
+					name = fun.Sel.Name
+				}
+				if name == "pickLang" || name == "pickLangLocal" {
+					count++
+				}
+				return true
+			})
+			return nil
+		})
+		if err != nil {
+			t.Fatalf("walk %s: %v", dir, err)
+		}
+		if count > maxCalls {
+			t.Fatalf("%s pickLang/pickLangLocal call count %d exceeds v2.3.0 ratchet ceiling %d", dir, count, maxCalls)
+		}
+	}
+}

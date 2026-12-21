@@ -858,7 +858,7 @@ func init() {
 			blockingClock: true,
 			title:         func(m *Model, _ bool) string { return m.tr("ui.planner.visa.title") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-				return m.handleVisaMatrixKey(NormalizeKey(msg))
+				return m.handleVisaMatrixKeyMsg(msg)
 			},
 			handleWheel: func(m *Model, delta int) bool {
 				m.VisaMatrixCursor = maxInt(m.VisaMatrixCursor+delta, 0)
@@ -899,6 +899,20 @@ func init() {
 				return true
 			},
 			render: func(m *Model, w, h int) string { return m.RenderHallOfFameModal(w, h) },
+		},
+		{
+			id:            "timeline_manager",
+			minimizable:   false,
+			blockingClock: true,
+			title:         func(m *Model, _ bool) string { return m.tr("ui.timeline_mgr.title") },
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handleTimelineManagerKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				m.TimelineManagerCursor = clampInt(m.TimelineManagerCursor+delta, 0, maxInt(len(m.TimelineManagerEntries)-1, 0))
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderTimelineManagerModal(w, h) },
 		},
 		{
 			id:            "settings",

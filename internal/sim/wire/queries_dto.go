@@ -55,13 +55,15 @@ type VitalBarDTO struct {
 
 // VitalStatusDTO is returned by query.vital_status.
 type VitalStatusDTO struct {
-	Tick       kernel.Tick   `json:"tick"`
-	Date       string        `json:"date"`
-	AgeYears   int           `json:"age_years"`
-	Alive      bool          `json:"alive"`
-	LifeStage  string        `json:"life_stage"`
-	Bars       []VitalBarDTO `json:"bars"`
-	Conditions []string      `json:"conditions,omitempty"`
+	Tick              kernel.Tick           `json:"tick"`
+	Date              string                `json:"date"`
+	AgeYears          int                   `json:"age_years"`
+	Alive             bool                  `json:"alive"`
+	LifeStage         string                `json:"life_stage"`
+	Bars              []VitalBarDTO         `json:"bars"`
+	Conditions        []string              `json:"conditions,omitempty"`
+	ResilienceScore   float64               `json:"resilience_score,omitempty"`
+	ReliefHabituation []VitalContributorDTO `json:"relief_habituation,omitempty"`
 }
 
 // OverviewDTO is the transport-safe primary character dossier and HUD snapshot.
@@ -170,6 +172,69 @@ type TrajectoryPt struct {
 	Label   string      `json:"label"`
 	Value   float64     `json:"value"`
 	Display string      `json:"display,omitempty"`
+	Health  float64     `json:"health,omitempty"`
+	Stress  float64     `json:"stress,omitempty"`
+	CashUSD float64     `json:"cash_usd,omitempty"`
+	DebtUSD float64     `json:"debt_usd,omitempty"`
+}
+
+// TelemetryPointDTO is one numeric time-series observation from telemetry_monthly (v2.3.0 S1).
+type TelemetryPointDTO struct {
+	Tick  kernel.Tick `json:"tick"`
+	Value float64     `json:"value"`
+}
+
+// TelemetrySeriesDTO is returned by query.telemetry for multi-metric desktop charts (v2.3.0 S1).
+type TelemetrySeriesDTO struct {
+	TimelineID string                         `json:"timeline_id"`
+	EntityID   EntityIDStr                    `json:"entity_id"`
+	Series     map[string][]TelemetryPointDTO `json:"series"`
+}
+
+// CharacterBenchmarkRowDTO is one peer/country/global percentile row (v2.3.0 S10).
+type CharacterBenchmarkRowDTO struct {
+	MetricID     string  `json:"metric_id"`
+	Label        string  `json:"label"`
+	ValueText    string  `json:"value_text"`
+	CohortPct    float64 `json:"cohort_pct"`
+	CountryPct   float64 `json:"country_pct"`
+	GlobalPct    float64 `json:"global_pct"`
+	PeerCount    int     `json:"peer_count"`
+	SummaryLabel string  `json:"summary_label"`
+}
+
+// CharacterBenchmarksDTO is returned by query.benchmarks (v2.3.0 S10).
+type CharacterBenchmarksDTO struct {
+	CountryISO3 string                     `json:"country_iso3"`
+	AgeYears    int                        `json:"age_years"`
+	Rows        []CharacterBenchmarkRowDTO `json:"rows"`
+}
+
+// HallOfFameRowDTO is one archived past-life milestone returned by query.hall_of_fame (v2.3.0 S9).
+type HallOfFameRowDTO struct {
+	ID                string   `json:"id"`
+	TimelineID        string   `json:"timeline_id"`
+	FullName          string   `json:"full_name"`
+	BirthCountryISO3  string   `json:"birth_country_iso3"`
+	FinalCountryISO3  string   `json:"final_country_iso3"`
+	BirthYear         int      `json:"birth_year"`
+	EndYear           int      `json:"end_year"`
+	AgeYears          int      `json:"age_years"`
+	Outcome           string   `json:"outcome"`
+	ScenarioID        string   `json:"scenario_id,omitempty"`
+	ScenarioMedal     string   `json:"scenario_medal,omitempty"`
+	IsIronman         bool     `json:"is_ironman,omitempty"`
+	VerifiedIronman   bool     `json:"verified_ironman,omitempty"`
+	DynastyGeneration int      `json:"dynasty_generation"`
+	FinalNetWorth     MoneyDTO `json:"final_net_worth"`
+	PeakNetWorth      MoneyDTO `json:"peak_net_worth"`
+	ChildrenCount     int      `json:"children_count,omitempty"`
+	CountriesLived    int      `json:"countries_lived,omitempty"`
+	BusinessesFounded int      `json:"businesses_founded,omitempty"`
+	PeakEducation     float64  `json:"peak_education,omitempty"`
+	PeakReputation    float64  `json:"peak_reputation,omitempty"`
+	TotalWorkMonths   int      `json:"total_work_months,omitempty"`
+	Highlights        []string `json:"highlights,omitempty"`
 }
 
 // WorldCountryRowDTO summarizes one country for query.world_map & macro panels.

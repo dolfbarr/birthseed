@@ -145,13 +145,17 @@ func pppScaleWithRedenom(city *CityComponent, cc *CountryComponent, usCPI, fx, r
 	}
 	nominalMedian := ScaledNominalAmount(city.MedianFormalWage, cpi, redenom)
 	wageUSD := float64(nominalMedian) / fx
-	wageRatio := clampApt(wageUSD/(600_000.0*usCPI), 0.08, 1.45)
+	wageAnchor := 600_000.0
+	if cc != nil && cc.PPPAnchorMinor > 0 {
+		wageAnchor = cc.PPPAnchorMinor
+	}
+	wageRatio := clampApt(wageUSD/(wageAnchor*usCPI), 0.08, 1.45)
 	col := clampApt(city.CostOfLivingMult, 0.30, 1.80)
 	return clampApt(0.65*wageRatio+0.35*col, 0.12, 1.40)
 }
 
 func usCPIIndexFromState(ws *kernel.WorldState, comps *kernel.ComponentRegistry) float64 {
-	return ReserveAnchorCPIIndex(ws, comps, "USA")
+	return USCPIIndex(ws, comps)
 }
 
 func roundNonZeroAmount(raw float64) kernel.Amount {

@@ -48,6 +48,59 @@ func isLoopbackHost(host string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
+// SetIdleExit configures an optional callback invoked after all WebSocket clients disconnect
+// (following at least one connection) and stay disconnected for grace duration.
+func (s *Server) SetIdleExit(grace time.Duration, onIdle func()) {
+	s.idleMu.Lock()
+	defer s.idleMu.Unlock()
+	s.idleGrace = grace
+	s.onIdleExit = onIdle
+}
+
+func (s *Server) trackWSConnect() {
+	s.idleMu.Lock()
+	defer s.idleMu.Unlock()
+	s.activeWS++
+	s.hadWS = true
+	if s.idleTimer != nil {
+		s.idleTimer.Stop()
+		s.idleTimer = nil
+	}
+}
+
+func (s *Server) trackWSDisconnect() {
+	s.idleMu.Lock()
+	defer s.idleMu.Unlock()
+	if s.activeWS > 0 {
+		s.activeWS--
+	}
+	if s.activeWS == 0 && s.hadWS && s.onIdleExit != nil {
+		grace := s.idleGrace
+		if grace <= 0 {
+			grace = 30 * time.Second
+		}
+		cb := s.onIdleExit
+		if s.idleTimer != nil {
+			s.idleTimer.Stop()
+		}
+		s.idleTimer = time.AfterFunc(grace, func() {
+			s.idleMu.Lock()
+			stillIdle := s.activeWS == 0
+			s.idleMu.Unlock()
+			if stillIdle {
+				cb()
+			}
+		})
+	}
+}
+
+// ActiveWebSockets returns the current live WebSocket client count (for tests/monitoring).
+func (s *Server) ActiveWebSockets() int64 {
+	s.idleMu.Lock()
+	defer s.idleMu.Unlock()
+	return s.activeWS
+}
+
 // Handler returns the HTTP/WebSocket multiplexer serving /healthz, /rpc, and /ws.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -149,6 +202,8 @@ func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 
 	subID, subCh := s.Subscribe()
 	defer s.Unsubscribe(subID)
+	s.trackWSConnect()
+	defer s.trackWSDisconnect()
 
 	done := make(chan struct{})
 	defer close(done)

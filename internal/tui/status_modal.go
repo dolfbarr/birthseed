@@ -767,6 +767,31 @@ func (m *Model) renderEfficiencyPillar(w int, pHits *[]PaneHit, vs sim.VitalStat
 			out = append(out, WrapStyledLines(fmt.Sprintf("  • %s — %s", sh.Date, sh.Text), w, m.Theme.Muted)...)
 		}
 	}
+	if vs.ResilienceScore > 0 || len(vs.ReliefHabituation) > 0 {
+		out = append(out, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.vitals.resilience_header"), w, m.Theme.ASCII)))
+		out = append(out, RenderWrappedKV(m.tr("ui.vitals.resilience_label"),
+			fmt.Sprintf("%.0f/100 · %s", vs.ResilienceScore, vs.CopingSummaryText),
+			w, m.Theme.Label, m.Theme.Badge)...)
+		for _, h := range vs.ReliefHabituation {
+			out = append(out, m.Theme.Muted.Render(FitWidth(fmt.Sprintf("  • %s: %.0f%% (load %.1f)", h.Label, h.EffectPct, h.Load), w)))
+		}
+	}
+	if m.client() != nil {
+		bm := m.client().QueryCharacterBenchmarks(m.Lang)
+		if len(bm.Rows) > 0 {
+			out = append(out, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.bench.title"), w, m.Theme.ASCII)))
+			cohLbl := m.tr("ui.bench.cohort_short")
+			glbLbl := m.tr("ui.bench.global_short")
+			for _, r := range bm.Rows {
+				line := fmt.Sprintf("  • %s: %s (P%.0f %s · P%.0f %s · P%.0f %s)",
+					r.Label, r.ValueText,
+					r.CohortPct, cohLbl,
+					r.CountryPct, bm.CountryISO3,
+					r.GlobalPct, glbLbl)
+				out = append(out, m.Theme.Value.Render(FitWidth(line, w)))
+			}
+		}
+	}
 	out = append(out, m.renderVitalRemediationsSection(w, pHits, vs.Remediations, true)...)
 	return out
 }

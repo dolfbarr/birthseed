@@ -81,7 +81,15 @@ type VitalStressBreakTier struct {
 	CooldownMonths int
 }
 
-// VitalStatusBreakdownView is the zero-persistence, deterministic 4-pillar vital causality view for [W] & [i] Drawer.
+// VitalHabituationRow summarizes diminishing-returns habituation for one active stress-relief channel (v2.3.0 S5).
+type VitalHabituationRow struct {
+	Channel   string
+	Label     string
+	Load      float64
+	EffectPct float64
+}
+
+// VitalStatusBreakdownView is the zero-persistence, deterministic 5-pillar vital causality view for [W] & [i] Drawer.
 type VitalStatusBreakdownView struct {
 	FocusKey  string
 	FocusText string
@@ -151,6 +159,11 @@ type VitalStatusBreakdownView struct {
 	PromotionStatusText   string
 	RecentShocks          []VitalShockRow
 	Remediations          []VitalRemediationAction
+
+	// Pillar 5: Resilience, Relief Habituation & Recovery Outlook (v2.3.0 S5)
+	ResilienceScore   float64
+	CopingSummaryText string
+	ReliefHabituation []VitalHabituationRow
 }
 
 // QueryVitalStatus deterministically reconstructs all 4 causality pillars from live WorldState
@@ -203,7 +216,7 @@ func (e *Engine) QueryVitalStatus(lang string) VitalStatusBreakdownView {
 		hasGeo = okC
 	}
 	if !hasGeo {
-		cc = modern.CountryComponent{ISO3: "USA", Currency: "usd", LifeExpectancy: 78.0}
+		cc = modern.CountryComponent{ISO3: modern.ActiveRuleset(e.Bundle).EffectiveFallbackISO3(), Currency: ws.ReserveCurrency(), LifeExpectancy: 78.0}
 	}
 	prof := modern.HealthProfileFor(cc)
 	v.HealthRegimeText = e.RenderTextRef(lang, kernel.NewTextRef("modern.healthcare.regime."+prof.Regime, nil))
@@ -512,7 +525,52 @@ func (e *Engine) appendRemainingBWDrivers(
 		}
 	}
 
-	// Recompute non-itemized residual BW (focus / social circles / VIP pins / pets / caregiving / congregation / businesses / remote item save)
+	// Itemize all 8 canonical household BW buckets directly from inspect.BWBreakdown (v2.3.0 S5).
+	brk := inspect.BWBreakdown
+	if brk.FocusBW != 0 {
+		sev := "neutral"
+		if brk.FocusBW >= 20 {
+			sev = "warning"
+		}
+		appendBW("bw_focus", "modern.vital.driver.bw_focus", brk.FocusBW, sev)
+	}
+	if brk.SocialCirclesBW != 0 {
+		appendBW("bw_social_circles", "modern.vital.driver.bw_social_circles", brk.SocialCirclesBW, "neutral")
+	}
+	if brk.RelationshipsBW != 0 {
+		appendBW("bw_relationships", "modern.vital.driver.bw_relationships", brk.RelationshipsBW, "neutral")
+	}
+	if brk.PetsBW != 0 {
+		appendBW("bw_pets", "modern.vital.driver.bw_pets", brk.PetsBW, "neutral")
+	}
+	if brk.CaregivingBW != 0 {
+		sev := "neutral"
+		if brk.CaregivingBW >= 10 {
+			sev = "warning"
+		}
+		appendBW("bw_caregiving", "modern.vital.driver.bw_caregiving", brk.CaregivingBW, sev)
+	}
+	if brk.CivicOpsBW != 0 {
+		sev := "neutral"
+		if brk.CivicOpsBW >= 12 {
+			sev = "warning"
+		}
+		appendBW("bw_civic_ops", "modern.vital.driver.bw_civic_ops", brk.CivicOpsBW, sev)
+	}
+	if brk.BusinessPropertyBW != 0 {
+		sev := "neutral"
+		if brk.BusinessPropertyBW >= 12 {
+			sev = "warning"
+		}
+		appendBW("bw_biz_property", "modern.vital.driver.bw_biz_property", brk.BusinessPropertyBW, sev)
+	}
+	if brk.RemoteItemSaveBW != 0 {
+		appendBW("bw_remote_save", "modern.vital.driver.bw_remote_save", brk.RemoteItemSaveBW, "positive")
+	}
+	if brk.AdminBW != 0 {
+		appendBW("bw_admin", "modern.vital.driver.bw_admin", brk.AdminBW, "neutral")
+	}
+	// Any remaining rounding/youth base BW stays transparently reconciled.
 	listedSum := 0
 	for _, d := range v.BWDrivers {
 		listedSum += int(math.Round(d.Delta))
@@ -526,6 +584,22 @@ func (e *Engine) appendRemainingBWDrivers(
 		}
 		appendBW("bw_social", "modern.vital.driver.bw_social", remBW, sev)
 	}
+
+	// Populate Pillar 5: Relief habituation & resilience score (v2.3.0 S5).
+	for _, ru := range pc.ReliefUsage {
+		if ru.Load <= 0.01 {
+			continue
+		}
+		eff := modern.DiminishingReturnsFactor(ru.Load, 0.45, 1.25, 0.15) * 100.0
+		v.ReliefHabituation = append(v.ReliefHabituation, VitalHabituationRow{
+			Channel:   ru.Channel,
+			Label:     e.RenderCatalogKey(lang, "modern.vital.relief."+ru.Channel, nil),
+			Load:      ru.Load,
+			EffectPct: eff,
+		})
+	}
+	v.ResilienceScore = kernel.Clamp(50.0+v.PassiveAttenPct*0.8+(v.StressRecoverMult-1.0)*40.0-(v.StressGainMult-1.0)*35.0-float64(v.StrainLevel)*10.0, 0, 100)
+	v.CopingSummaryText = fmt.Sprintf("%.0f/100", v.ResilienceScore)
 }
 
 func (v *VitalStatusBreakdownView) computeStressBreakState(e *Engine, lang string, tick kernel.Tick, pc *modern.PersonComponent) {

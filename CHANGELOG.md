@@ -6,6 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-21
+
+### Added
+- **Hybrid Desktop WebUI Parity & Typed Schema Forms**:
+  - Upgraded `tools/wiregen` with AST `-cmd-schema-out` generation (`internal/sim/command_schema_gen.go`) and localized `WireCommandCatalogLocalized` so WebUI Actions Hub renders auto-generated typed HTML forms (`text`, `number`, `checkbox`, `select`) synced with live `sim.preview`, replacing raw JSON payload entry while keeping an expandable Advanced JSON view.
+  - Replaced all 16 count-only `WireQueryGenericView` shims with structured `items`/`meta` projections and added `query.telemetry`, `query.hall_of_fame`, `query.benchmarks`, `query.character`, `query.actions_hub`, `query.life_summary`, `query.asset_liquidation`, and `query.autopilot` RPCs.
+  - Upgraded WebUI (`internal/webui/assets/*`) with `[Play/Pause]` interval auto-runner, `[Auto]` Autopilot toggle, interactive Opportunities (`Accept`/`Pin`/`Dismiss`), Markets inline Buy/Sell Trade Ticket, `Life` / `Planners` / `Legacy` tabs, Memoir Voice/Scope/JSON Export controls, Timeline Branch Diff UI (`ValueA`/`ValueB`/`DeltaBA`), Death/Heir Succession modal, `high_contrast` WCAG AAA theme, responsive tablet/mobile CSS, and hydrated true historical `Health`/`Stress` SVG charts.
+  - Enhanced `--web` CLI UX: defaults to ephemeral `127.0.0.1:0` loopback port, auto-opens the system browser (disable with `--no-browser` or `CI`), and tracks WebSocket client idle-exit cleanly.
+- **Full Stats, Telemetry & Benchmarks (`S1–S10`)**:
+  - Added 12-metric monthly SQLite telemetry persistence (`CollectMonthlyTelemetry` + recursive-CTE `QueryTelemetryBatch`) across both TUI and Server.
+  - Added Pillar 5 Vital Resilience & Relief Habituation (`ResilienceScore`, `ReliefHabituation`) + 8 itemized Cognitive Bandwidth drivers (`BWBreakdown`) and Peer/Country/Global Character Benchmarks (`QueryCharacterBenchmarks`).
+  - Added additive SQLite schema `v6` enriching `hall_of_fame` with `children_count`, `countries_lived`, `businesses_founded`, `peak_education`, `peak_reputation`, `total_charity_usd`, and `total_work_months`, surfaced in both TUI and WebUI.
+  - Surfaced `TrailingEBITDA`, `RDAllocBps`, `RDProgramsCount`, `DebtTranchesCount`, `ExecutiveRole`, `DividendPayoutBps`, `FrozenByCountryID` on `BusinessRow`; `TaxYear`, `YTDRealizedGainLocal`, `YTDRealizedLossLocal`, `WashSaleLocksCount` on `MarketsView`; `ActiveICLLoans` on `QueryLoans`; and `FrozenEscrowByCcy` on `QueryGeopolitics`.
+- **Multi-Era `WorldRuleset` Wiring & Dynamic Localization Parity**:
+  - Wired all 9 `WorldRuleset` knobs into runtime simulation systems (`PPPWageAnchorMinor`, `USCPIIndex`, `TradeWarPoles`, `EnergyExporters`, `AngelMinNetWorth`, `LPMinNetWorth`, `SanctionedHardBan`, `OffshoreJurisdictions`, `CitizenshipTaxStates`, `DisplayCurrencies`) and deep-cloned ruleset fields in `LoadedBundle.Clone()`.
+  - Enabled dynamic pack-driven BCP-47 languages and display currencies across `internal/config`, `internal/sim`, `internal/server`, `internal/webui`, and `internal/tui`, validated end-to-end with `examples/packs/locale-de-starter` and `examples/packs/scifi-sol-starter` plus an AST `pickLang` usage ratchet (`TestPickLangUsageRatchet`).
+- **TUI QoL Upgrades**:
+  - Added 3-Tab Launch Screen (`[1] Random Birth`, `[2] Custom Sandbox`, `[3] Scenarios`, fixed `Shift+Tab`), `[C]` Continue Saved Life & `[B]` persistent SQLite Timeline Manager modal (`ResumeTimelineFromArchive`), `/` interactive raw-rune search in `visa_matrix`, unified Desk & Cashflow budget projection (`m.cachedCashflow()`), and dismissible contextual Stage Onboarding strip.
+
 ## [2.2.0] - 2026-12-21
 
 ### Changed

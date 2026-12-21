@@ -342,7 +342,7 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot apply for visas while incarcerated"}
 	}
-	if iso == "PRK" || tgt.SanctionRisk >= 0.85 || (pc.VisaBanUntil != nil && pc.VisaBanUntil[iso] > state.Clock.Tick) {
+	if modern.ActiveRuleset(h.eng.Bundle).IsSanctionedHardBan(iso) || tgt.SanctionRisk >= 0.85 || (pc.VisaBanUntil != nil && pc.VisaBanUntil[iso] > state.Clock.Tick) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("visa_banned_or_sanctioned %s", iso)}
 	}
 
@@ -2197,7 +2197,7 @@ func (h *requestICTHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 		left := int(pc.ICTCoolingOff[tgt.TargetISO3] - state.Clock.Tick)
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: left, Detail: "ict_cooling_off_active"}
 	}
-	if tgt.TargetISO3 == "PRK" || tgt.SanctionRisk >= 0.85 {
+	if modern.ActiveRuleset(h.eng.Bundle).IsSanctionedHardBan(tgt.TargetISO3) || tgt.SanctionRisk >= 0.85 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("visa_banned_or_sanctioned %s", tgt.TargetISO3)}
 	}
 

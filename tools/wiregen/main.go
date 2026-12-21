@@ -1,13 +1,18 @@
+// SPDX-License-Identifier: MIT
 package main
 
 import (
 	"bytes"
 	"flag"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 
 	"birthseed/internal/sim/wire"
@@ -15,6 +20,8 @@ import (
 
 func main() {
 	outPath := flag.String("out", "sdk/ts/birthseed-wire.d.ts", "output TypeScript declaration path")
+	cmdSchemaOut := flag.String("cmd-schema-out", "", "optional Go file path to generate command payload field schemas from internal/sim")
+	simDir := flag.String("sim-dir", "internal/sim", "source directory for internal/sim command schema generation")
 	flag.Parse()
 
 	src := generateTS()
@@ -25,6 +32,22 @@ func main() {
 	if err := os.WriteFile(*outPath, []byte(src), 0o600); err != nil {
 		fmt.Fprintf(os.Stderr, "write %s: %v\n", *outPath, err)
 		os.Exit(1)
+	}
+
+	if strings.TrimSpace(*cmdSchemaOut) != "" {
+		schemaSrc, err := generateCommandSchemas(*simDir)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "generateCommandSchemas: %v\n", err)
+			os.Exit(1)
+		}
+		if err := os.MkdirAll(filepath.Dir(*cmdSchemaOut), 0o750); err != nil {
+			fmt.Fprintf(os.Stderr, "mkdir schema: %v\n", err)
+			os.Exit(1)
+		}
+		if err := os.WriteFile(*cmdSchemaOut, []byte(schemaSrc), 0o600); err != nil {
+			fmt.Fprintf(os.Stderr, "write %s: %v\n", *cmdSchemaOut, err)
+			os.Exit(1)
+		}
 	}
 }
 
@@ -77,6 +100,11 @@ func generateTS() string {
 		wire.HoldingRowDTO{},
 		wire.PortfolioDTO{},
 		wire.TrajectoryPt{},
+		wire.TelemetryPointDTO{},
+		wire.TelemetrySeriesDTO{},
+		wire.CharacterBenchmarkRowDTO{},
+		wire.CharacterBenchmarksDTO{},
+		wire.HallOfFameRowDTO{},
 		wire.WorldCountryRowDTO{},
 		wire.SocialContactDTO{},
 		wire.LedgerRowDTO{},
@@ -121,23 +149,21 @@ func generateTS() string {
 			}
 			parts := strings.Split(tag, ",")
 			name := parts[0]
-			opt := ""
-			if slices.Contains(parts[1:], "omitempty") || f.Type.Kind() == reflect.Pointer {
-				opt = "?"
+			optional := slices.Contains(parts[1:], "omitempty")
+			optMark := ""
+			if optional {
+				optMark = "?"
 			}
-			fmt.Fprintf(&buf, "  %s%s: %s;\n", name, opt, tsType(f.Type))
+			fmt.Fprintf(&buf, "  %s%s: %s;\n", name, optMark, goTypeToTS(f.Type))
 		}
 		buf.WriteString("}\n\n")
 	}
 	return buf.String()
 }
 
-func tsType(t reflect.Type) string {
+func goTypeToTS(t reflect.Type) string {
 	for t.Kind() == reflect.Pointer {
-		t = t.Elem()
-	}
-	if t.PkgPath() == "encoding/json" && t.Name() == "RawMessage" {
-		return "unknown"
+		return goTypeToTS(t.Elem()) + " | null"
 	}
 	switch t.Name() {
 	case "EntityIDStr":
@@ -148,8 +174,8 @@ func tsType(t reflect.Type) string {
 		return "ResourceID"
 	case "Tick":
 		return "Tick"
-	case "ActionAvailabilityStatus":
-		return "string"
+	case "RawMessage":
+		return "unknown"
 	}
 	switch t.Kind() {
 	case reflect.String:
@@ -161,12 +187,240 @@ func tsType(t reflect.Type) string {
 		reflect.Float32, reflect.Float64:
 		return "number"
 	case reflect.Slice, reflect.Array:
-		return tsType(t.Elem()) + "[]"
+		if t.Elem().Kind() == reflect.Uint8 {
+			return "string"
+		}
+		return goTypeToTS(t.Elem()) + "[]"
 	case reflect.Map:
-		return fmt.Sprintf("Record<%s, %s>", tsType(t.Key()), tsType(t.Elem()))
+		return fmt.Sprintf("Record<string, %s>", goTypeToTS(t.Elem()))
 	case reflect.Struct:
 		return t.Name()
 	default:
 		return "unknown"
+	}
+}
+
+// generateCommandSchemas parses internal/sim Go files to map every registered Cmd* command
+// to its typed payload fields for zero-reflection WebUI Actions Hub form generation (v2.3.0 F2).
+func generateCommandSchemas(simDir string) (string, error) {
+	fset := token.NewFileSet()
+	entries, err := os.ReadDir(simDir)
+	if err != nil {
+		return "", err
+	}
+	cmdConsts := make(map[string]string)                          // CmdFoo -> "foo"
+	structFields := make(map[string][]wire.CommandFieldSchemaDTO) // FooPayload -> fields
+	handlerPayload := make(map[string]string)                     // fooHandler -> FooPayload
+	cmdHandler := make(map[string]string)                         // "foo" -> fooHandler
+
+	for _, ent := range entries {
+		if ent.IsDir() || !strings.HasSuffix(ent.Name(), ".go") || strings.HasSuffix(ent.Name(), "_test.go") || ent.Name() == "command_schema_gen.go" {
+			continue
+		}
+		f, pErr := parser.ParseFile(fset, filepath.Join(simDir, ent.Name()), nil, 0)
+		if pErr != nil {
+			return "", fmt.Errorf("parse %s: %w", ent.Name(), pErr)
+		}
+		for _, decl := range f.Decls {
+			switch d := decl.(type) {
+			case *ast.GenDecl:
+				for _, spec := range d.Specs {
+					switch s := spec.(type) {
+					case *ast.ValueSpec:
+						for i, name := range s.Names {
+							if strings.HasPrefix(name.Name, "Cmd") && i < len(s.Values) {
+								if lit, ok := s.Values[i].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+									if v, uErr := strconv.Unquote(lit.Value); uErr == nil && v != "" {
+										cmdConsts[name.Name] = v
+									}
+								}
+							}
+						}
+					case *ast.TypeSpec:
+						st, ok := s.Type.(*ast.StructType)
+						if !ok || !strings.HasSuffix(s.Name.Name, "Payload") {
+							continue
+						}
+						var fields []wire.CommandFieldSchemaDTO
+						for _, fld := range st.Fields.List {
+							if len(fld.Names) == 0 || !fld.Names[0].IsExported() || fld.Tag == nil {
+								continue
+							}
+							tagRaw, uErr := strconv.Unquote(fld.Tag.Value)
+							if uErr != nil {
+								continue
+							}
+							jTag := reflect.StructTag(tagRaw).Get("json")
+							if jTag == "" || jTag == "-" {
+								continue
+							}
+							parts := strings.Split(jTag, ",")
+							jName := parts[0]
+							if jName == "" {
+								continue
+							}
+							req := !slices.Contains(parts[1:], "omitempty")
+							fType := astExprToWireFieldType(fld.Type, jName)
+							fields = append(fields, wire.CommandFieldSchemaDTO{
+								Name:     jName,
+								Type:     fType,
+								Required: req,
+							})
+						}
+						structFields[s.Name.Name] = fields
+					}
+				}
+			case *ast.FuncDecl:
+				// Detect handler.Plan() -> UnmarshalPayload[SomePayload](...)
+				if d.Recv != nil && len(d.Recv.List) == 1 && d.Name.Name == "Plan" && d.Body != nil {
+					recvName := exprTypeName(d.Recv.List[0].Type)
+					if recvName != "" {
+						ast.Inspect(d.Body, func(n ast.Node) bool {
+							if idx, ok := n.(*ast.IndexExpr); ok {
+								if id, okID := idx.X.(*ast.Ident); okID && id.Name == "UnmarshalPayload" {
+									if pName := exprTypeName(idx.Index); strings.HasSuffix(pName, "Payload") {
+										handlerPayload[recvName] = pName
+									}
+								}
+							}
+							return true
+						})
+					}
+				}
+				// Detect e.RegisterCommand(CmdFoo, &fooHandler{...})
+				if d.Body != nil {
+					ast.Inspect(d.Body, func(n ast.Node) bool {
+						call, ok := n.(*ast.CallExpr)
+						if !ok || len(call.Args) != 2 {
+							return true
+						}
+						sel, okS := call.Fun.(*ast.SelectorExpr)
+						if !okS || sel.Sel.Name != "RegisterCommand" {
+							return true
+						}
+						cmdArg := ""
+						switch a0 := call.Args[0].(type) {
+						case *ast.Ident:
+							cmdArg = a0.Name
+						case *ast.BasicLit:
+							if a0.Kind == token.STRING {
+								if v, uErr := strconv.Unquote(a0.Value); uErr == nil {
+									cmdArg = v
+								}
+							}
+						}
+						hName := exprTypeName(call.Args[1])
+						if cmdArg != "" && hName != "" {
+							cmdHandler[cmdArg] = hName
+						}
+						return true
+					})
+				}
+			}
+		}
+	}
+
+	resolved := make(map[string][]wire.CommandFieldSchemaDTO)
+	for cmdRef, hName := range cmdHandler {
+		cmdType := cmdRef
+		if mapped, ok := cmdConsts[cmdRef]; ok {
+			cmdType = mapped
+		}
+		if pName, okP := handlerPayload[hName]; okP {
+			if flds, okF := structFields[pName]; okF && len(flds) > 0 {
+				resolved[cmdType] = flds
+			}
+		}
+	}
+	// Also bind any direct Payload name heuristic (CmdBuyAsset -> BuyAssetPayload) for commands
+	// that unmarshal via helper functions.
+	for constName, cmdType := range cmdConsts {
+		if _, exists := resolved[cmdType]; exists {
+			continue
+		}
+		cand := strings.TrimPrefix(constName, "Cmd") + "Payload"
+		if flds, ok := structFields[cand]; ok && len(flds) > 0 {
+			resolved[cmdType] = flds
+		}
+	}
+
+	keys := make([]string, 0, len(resolved))
+	for k := range resolved {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+
+	var buf bytes.Buffer
+	buf.WriteString("// Code generated by tools/wiregen; DO NOT EDIT.\n")
+	buf.WriteString("package sim\n\n")
+	buf.WriteString("import \"birthseed/internal/sim/wire\"\n\n")
+	buf.WriteString("var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{\n")
+	for _, k := range keys {
+		fmt.Fprintf(&buf, "\t%q: {\n", k)
+		for _, f := range resolved[k] {
+			if f.Required {
+				fmt.Fprintf(&buf, "\t\t{Name: %q, Type: %q, Required: true},\n", f.Name, f.Type)
+			} else {
+				fmt.Fprintf(&buf, "\t\t{Name: %q, Type: %q},\n", f.Name, f.Type)
+			}
+		}
+		buf.WriteString("\t},\n")
+	}
+	buf.WriteString("}\n")
+	return buf.String(), nil
+}
+
+func exprTypeName(e ast.Expr) string {
+	switch t := e.(type) {
+	case *ast.Ident:
+		return t.Name
+	case *ast.StarExpr:
+		return exprTypeName(t.X)
+	case *ast.UnaryExpr:
+		return exprTypeName(t.X)
+	case *ast.CompositeLit:
+		return exprTypeName(t.Type)
+	case *ast.SelectorExpr:
+		return t.Sel.Name
+	default:
+		return ""
+	}
+}
+
+func astExprToWireFieldType(e ast.Expr, jsonName string) string {
+	switch t := e.(type) {
+	case *ast.StarExpr:
+		return astExprToWireFieldType(t.X, jsonName)
+	case *ast.SelectorExpr:
+		switch t.Sel.Name {
+		case "Amount":
+			return "money_minor"
+		case "EntityID", "ContractID":
+			return "entity_id"
+		case "ResourceID", "FocusMode":
+			return "string"
+		case "Tick":
+			return "int"
+		default:
+			return "string"
+		}
+	case *ast.Ident:
+		switch t.Name {
+		case "bool":
+			return "bool"
+		case "float32", "float64":
+			return "float"
+		case "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64":
+			if strings.Contains(jsonName, "amount") || strings.Contains(jsonName, "minor") || strings.Contains(jsonName, "usd") {
+				return "money_minor"
+			}
+			return "int"
+		default:
+			return "string"
+		}
+	case *ast.ArrayType:
+		return "string"
+	default:
+		return "string"
 	}
 }

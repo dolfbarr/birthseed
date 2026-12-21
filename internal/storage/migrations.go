@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const CurrentSchemaVersion = 5
+const CurrentSchemaVersion = 6
 
 type migration struct {
 	version int
@@ -143,6 +143,18 @@ var migrations = []migration{
 			`CREATE INDEX IF NOT EXISTS idx_hof_gen ON hall_of_fame(dynasty_generation DESC, peak_net_worth_usd DESC, id ASC);`,
 			`CREATE INDEX IF NOT EXISTS idx_hof_is_ironman ON hall_of_fame(is_ironman, archived_at DESC);`,
 			`ALTER TABLE chronicle_archive ADD COLUMN world_news INTEGER NOT NULL DEFAULT 0;`,
+		},
+	},
+	{
+		version: 6,
+		stmts: []string{
+			`ALTER TABLE hall_of_fame ADD COLUMN children_count INTEGER NOT NULL DEFAULT 0;`,
+			`ALTER TABLE hall_of_fame ADD COLUMN countries_lived INTEGER NOT NULL DEFAULT 1;`,
+			`ALTER TABLE hall_of_fame ADD COLUMN businesses_founded INTEGER NOT NULL DEFAULT 0;`,
+			`ALTER TABLE hall_of_fame ADD COLUMN peak_education REAL NOT NULL DEFAULT 0;`,
+			`ALTER TABLE hall_of_fame ADD COLUMN peak_reputation REAL NOT NULL DEFAULT 0;`,
+			`ALTER TABLE hall_of_fame ADD COLUMN total_charity_usd INTEGER NOT NULL DEFAULT 0;`,
+			`ALTER TABLE hall_of_fame ADD COLUMN total_work_months INTEGER NOT NULL DEFAULT 0;`,
 		},
 	},
 }

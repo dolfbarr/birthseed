@@ -86,20 +86,22 @@ func (h *offshoreTransferHandler) Plan(state *kernel.WorldState, payload json.Ra
 	if p.AmountUSD < minOffshoreTransferUSD {
 		return ActionPlan{}, fmt.Errorf("%w: minimum offshore transfer is $10,000", ErrInvalidCommand)
 	}
+	rs := modern.ActiveRuleset(h.eng.Bundle)
 	jur := strings.ToUpper(strings.TrimSpace(p.Jurisdiction))
 	if jur == "" {
 		if pc.OffshoreJurisdiction != "" {
 			jur = pc.OffshoreJurisdiction
+		} else if jurs := rs.EffectiveOffshoreJurisdictions(); len(jurs) > 0 {
+			jur = strings.ToUpper(strings.TrimSpace(jurs[0].ISO3))
 		} else {
 			jur = "CHE"
 		}
 	}
-	switch jur {
-	case "CHE", "SGP", "CYM":
-	default:
+	if !rs.IsOffshoreJurisdiction(jur) {
 		return ActionPlan{}, fmt.Errorf("%w: unsupported offshore jurisdiction %q", ErrInvalidCommand, jur)
 	}
 
+	resCcy := state.ReserveCurrency()
 	var feeUSD kernel.Amount
 	var riskDelta float64
 	var nextOffshore kernel.Amount
@@ -108,11 +110,11 @@ func (h *offshoreTransferHandler) Plan(state *kernel.WorldState, payload json.Ra
 	case OffshoreDeposit:
 		feeUSD, _ = kernel.MulDiv(p.AmountUSD, 150, 10_000) // 1.5% structuring fee
 		totalReq := p.AmountUSD + feeUSD
-		if !canAffordWithAutoFX(state, actor.ID, kernel.ReserveCurrency, cc.Currency, totalReq) {
+		if !canAffordWithAutoFX(state, actor.ID, resCcy, cc.Currency, totalReq) {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:        wire.ActionStatusNeedCash,
 				RequiredMinor: totalReq,
-				RequiredCcy:   kernel.ReserveCurrency,
+				RequiredCcy:   resCcy,
 				Detail:        "insufficient funds for offshore deposit",
 			}
 		}
@@ -123,7 +125,7 @@ func (h *offshoreTransferHandler) Plan(state *kernel.WorldState, payload json.Ra
 			return ActionPlan{}, &ActionBlockedError{
 				Status:        wire.ActionStatusNeedCash,
 				RequiredMinor: p.AmountUSD,
-				RequiredCcy:   kernel.ReserveCurrency,
+				RequiredCcy:   resCcy,
 				Detail:        "insufficient offshore balance",
 			}
 		}
@@ -144,9 +146,9 @@ func (h *offshoreTransferHandler) Plan(state *kernel.WorldState, payload json.Ra
 		GuaranteedDeltas: []PlanDelta{
 			{
 				Label:  kernel.NewTextRef("modern.delta.offshore", nil),
-				Before: h.eng.FormatDisplayMoney(pc.OffshoreBalanceUSD, kernel.ReserveCurrency),
-				After:  h.eng.FormatDisplayMoney(nextOffshore, kernel.ReserveCurrency),
-				Delta:  fmt.Sprintf("%s (%s, fee %s)", p.Direction, jur, h.eng.FormatDisplayMoney(feeUSD, kernel.ReserveCurrency)),
+				Before: h.eng.FormatDisplayMoney(pc.OffshoreBalanceUSD, resCcy),
+				After:  h.eng.FormatDisplayMoney(nextOffshore, resCcy),
+				Delta:  fmt.Sprintf("%s (%s, fee %s)", p.Direction, jur, h.eng.FormatDisplayMoney(feeUSD, resCcy)),
 			},
 			{
 				Label:  kernel.NewTextRef("modern.delta.compliance_risk", nil),

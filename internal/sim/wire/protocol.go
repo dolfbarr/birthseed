@@ -60,18 +60,19 @@ type RPCNotification struct {
 
 // SessionHelloDTO is returned by session.hello for version and capability handshake.
 type SessionHelloDTO struct {
-	WireVersion      int               `json:"wire_version"`
-	SimVersion       string            `json:"sim_version"`
-	PackOrder        []string          `json:"pack_order"`
-	PackSimHash      string            `json:"pack_sim_hash"`
-	LocaleHash       string            `json:"locale_hash"`
-	Languages        []string          `json:"languages"`
-	ReserveCurrency  kernel.ResourceID `json:"reserve_currency"`
-	ActiveTimelineID string            `json:"active_timeline_id,omitempty"`
-	HeadSeq          uint64            `json:"head_seq"`
-	HeadTick         kernel.Tick       `json:"head_tick"`
-	Prefs            SessionPrefsDTO   `json:"prefs"`
-	Capabilities     []string          `json:"capabilities"`
+	WireVersion       int               `json:"wire_version"`
+	SimVersion        string            `json:"sim_version"`
+	PackOrder         []string          `json:"pack_order"`
+	PackSimHash       string            `json:"pack_sim_hash"`
+	LocaleHash        string            `json:"locale_hash"`
+	Languages         []string          `json:"languages"`
+	DisplayCurrencies []string          `json:"display_currencies,omitempty"`
+	ReserveCurrency   kernel.ResourceID `json:"reserve_currency"`
+	ActiveTimelineID  string            `json:"active_timeline_id,omitempty"`
+	HeadSeq           uint64            `json:"head_seq"`
+	HeadTick          kernel.Tick       `json:"head_tick"`
+	Prefs             SessionPrefsDTO   `json:"prefs"`
+	Capabilities      []string          `json:"capabilities"`
 }
 
 // SessionPrefsDTO mirrors user presentation preferences negotiated for the session.

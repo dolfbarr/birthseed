@@ -6,8 +6,9 @@
    │   BIRTHSEED   New Life                                                 186 countries · 1116 cities  [T: Auto]  │   
    │  Deterministic Life & World Simulation  ·  v<SIM_VERSION>  ·  Seed #2026                                               │   
    │  ────────────────────────────────────────────────────────────────────────────────────────────────────────────  │   
-   │  (●) Random Birthplace (UN WPP 2024 · Age 0)                                                                   │   
-   │  ( ) Sandbox Mode (186 Countries & Territories · ISO 3166-1)                                                   │   
+   │  [1] (●) Random Birthplace (UN WPP 2024 · Age 0)                                                               │   
+   │  [2] ( ) Sandbox Mode (186 Countries & Territories · ISO 3166-1)                                               │   
+   │  [3] ( ) Scenarios                                                                                             │   
    │  ────────────────────────────────────────────────────────────────────────────────────────────────────────────  │   
    │  Birth Region (Weighted by Annual Births):       Birth City (Sandbox Mode):         Quick-select · 1116 total  │   
    │  > [●] Whole World (186)        IND 17%, CHN 6%  > Type country or city (EN/RU), e.g. Munich, Bengaluru, Мос…  │   
@@ -30,7 +31,6 @@
    │  Fiction & simulation only (18+ themes) · Not professional advice · See --licenses                             │   
    │                                                                                                                │   
    ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯   
-                                                                                                                        
                                                                                                                         
                                                                                                                         
                                                                                                                         

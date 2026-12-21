@@ -44,6 +44,13 @@ type HallOfFameRecord struct {
 	PeakCivicRung           int             `json:"peak_civic_rung,omitempty"`
 	BucketCompleted         int             `json:"bucket_completed,omitempty"`
 	BucketTotal             int             `json:"bucket_total,omitempty"`
+	ChildrenCount           int             `json:"children_count,omitempty"`
+	CountriesLived          int             `json:"countries_lived,omitempty"`
+	BusinessesFounded       int             `json:"businesses_founded,omitempty"`
+	PeakEducation           float64         `json:"peak_education,omitempty"`
+	PeakReputation          float64         `json:"peak_reputation,omitempty"`
+	TotalCharityUSD         kernel.Amount   `json:"total_charity_usd,omitempty"`
+	TotalWorkMonths         int             `json:"total_work_months,omitempty"`
 	ChronicleHighlightsJSON string          `json:"chronicle_highlights_json,omitempty"`
 	WorldSnapshotTick       kernel.Tick     `json:"world_snapshot_tick"`
 	ArchivedAt              int64           `json:"archived_at"`
@@ -106,8 +113,10 @@ INSERT INTO hall_of_fame (
 	launch_mode, quick_start_preset, scenario_id, scenario_medal,
 	is_ironman, verified_ironman, seed, dynasty_generation,
 	final_net_worth_usd, peak_net_worth_usd, peak_career_def_id, peak_civic_rung,
-	bucket_completed, bucket_total, chronicle_highlights_json, world_snapshot_tick, archived_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	bucket_completed, bucket_total, children_count, countries_lived, businesses_founded,
+	peak_education, peak_reputation, total_charity_usd, total_work_months,
+	chronicle_highlights_json, world_snapshot_tick, archived_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(timeline_id, actor_entity_id) DO UPDATE SET
 	full_name_en = excluded.full_name_en,
 	full_name_ru = excluded.full_name_ru,
@@ -133,6 +142,13 @@ ON CONFLICT(timeline_id, actor_entity_id) DO UPDATE SET
 	peak_civic_rung = MAX(hall_of_fame.peak_civic_rung, excluded.peak_civic_rung),
 	bucket_completed = MAX(hall_of_fame.bucket_completed, excluded.bucket_completed),
 	bucket_total = MAX(hall_of_fame.bucket_total, excluded.bucket_total),
+	children_count = MAX(hall_of_fame.children_count, excluded.children_count),
+	countries_lived = MAX(hall_of_fame.countries_lived, excluded.countries_lived),
+	businesses_founded = MAX(hall_of_fame.businesses_founded, excluded.businesses_founded),
+	peak_education = MAX(hall_of_fame.peak_education, excluded.peak_education),
+	peak_reputation = MAX(hall_of_fame.peak_reputation, excluded.peak_reputation),
+	total_charity_usd = MAX(hall_of_fame.total_charity_usd, excluded.total_charity_usd),
+	total_work_months = MAX(hall_of_fame.total_work_months, excluded.total_work_months),
 	chronicle_highlights_json = excluded.chronicle_highlights_json,
 	world_snapshot_tick = MAX(hall_of_fame.world_snapshot_tick, excluded.world_snapshot_tick),
 	archived_at = excluded.archived_at;`,
@@ -142,7 +158,9 @@ ON CONFLICT(timeline_id, actor_entity_id) DO UPDATE SET
 		rec.LaunchMode, rec.QuickStartPreset, rec.ScenarioID, rec.ScenarioMedal,
 		isIron, verIron, int64(rec.Seed), rec.DynastyGeneration, // #nosec G115 -- seed bit pattern
 		int64(rec.FinalNetWorthUSD), int64(rec.PeakNetWorthUSD), rec.PeakCareerDefID, rec.PeakCivicRung,
-		rec.BucketCompleted, rec.BucketTotal, rec.ChronicleHighlightsJSON, int64(rec.WorldSnapshotTick), rec.ArchivedAt,
+		rec.BucketCompleted, rec.BucketTotal, rec.ChildrenCount, max(rec.CountriesLived, 1), rec.BusinessesFounded,
+		rec.PeakEducation, rec.PeakReputation, int64(rec.TotalCharityUSD), rec.TotalWorkMonths,
+		rec.ChronicleHighlightsJSON, int64(rec.WorldSnapshotTick), rec.ArchivedAt,
 	)
 	if err != nil {
 		_ = tx.Rollback()
@@ -155,7 +173,7 @@ func scanHallOfFameRecord(scan func(dest ...any) error) (HallOfFameRecord, error
 	var (
 		r                            HallOfFameRecord
 		actorID, seed, finalNW, pkNW int64
-		snapTick                     int64
+		charityUSD, snapTick         int64
 		isIron, verIron              int
 	)
 	if err := scan(
@@ -165,7 +183,9 @@ func scanHallOfFameRecord(scan func(dest ...any) error) (HallOfFameRecord, error
 		&r.LaunchMode, &r.QuickStartPreset, &r.ScenarioID, &r.ScenarioMedal,
 		&isIron, &verIron, &seed, &r.DynastyGeneration,
 		&finalNW, &pkNW, &r.PeakCareerDefID, &r.PeakCivicRung,
-		&r.BucketCompleted, &r.BucketTotal, &r.ChronicleHighlightsJSON, &snapTick, &r.ArchivedAt,
+		&r.BucketCompleted, &r.BucketTotal, &r.ChildrenCount, &r.CountriesLived, &r.BusinessesFounded,
+		&r.PeakEducation, &r.PeakReputation, &charityUSD, &r.TotalWorkMonths,
+		&r.ChronicleHighlightsJSON, &snapTick, &r.ArchivedAt,
 	); err != nil {
 		return HallOfFameRecord{}, err
 	}
@@ -173,6 +193,7 @@ func scanHallOfFameRecord(scan func(dest ...any) error) (HallOfFameRecord, error
 	r.Seed = uint64(seed)                      // #nosec G115 -- exact bit pattern
 	r.FinalNetWorthUSD = kernel.Amount(finalNW)
 	r.PeakNetWorthUSD = kernel.Amount(pkNW)
+	r.TotalCharityUSD = kernel.Amount(charityUSD)
 	r.WorldSnapshotTick = kernel.Tick(snapTick)
 	r.IsIronman = isIron != 0
 	r.VerifiedIronman = verIron != 0
@@ -186,7 +207,9 @@ SELECT id, timeline_id, actor_entity_id, full_name_en, full_name_ru,
 	launch_mode, quick_start_preset, scenario_id, scenario_medal,
 	is_ironman, verified_ironman, seed, dynasty_generation,
 	final_net_worth_usd, peak_net_worth_usd, peak_career_def_id, peak_civic_rung,
-	bucket_completed, bucket_total, chronicle_highlights_json, world_snapshot_tick, archived_at
+	bucket_completed, bucket_total, children_count, countries_lived, businesses_founded,
+	peak_education, peak_reputation, total_charity_usd, total_work_months,
+	chronicle_highlights_json, world_snapshot_tick, archived_at
 FROM hall_of_fame`
 
 // QueryHallOfFame queries archived past lives with deterministic filter & sort semantics.

@@ -983,3 +983,57 @@ strings:
     text: "Гражданские иски"
   ui.civil.hint:
     text: "Влево/Вправо вкладка · Вверх/Вниз выбор · Enter иск/мировое · C адвокат · Esc закрыть"
+  ui.loan.student_icl:
+    text: "Студкредит с привязкой к доходу"
+  ui.bench.net_worth:
+    text: "Чистый капитал"
+  ui.bench.income:
+    text: "Доход в месяц"
+  ui.bench.health:
+    text: "Здоровье"
+  ui.bench.title:
+    text: "Сравнение с ровесниками, страной и миром"
+  ui.bench.cohort_short:
+    text: "ког"
+  ui.bench.global_short:
+    text: "мир"
+  ui.bench.education:
+    text: "Образование"
+  ui.bench.longevity:
+    text: "Био-возраст"
+  ui.bench.social_capital:
+    text: "Социальный капитал"
+  ui.vitals.resilience_header:
+    text: "Устойчивость и привыкание к отдыху"
+  ui.vitals.resilience_label:
+    text: "Устойчивость:"
+  ui.onboarding.stage.early_childhood:
+    text: "Подсказка (0-5): [Пробел] прокрутка детства; [/] меню всех действий."
+  ui.onboarding.stage.school_age:
+    text: "Подсказка (6-17): Настраивайте фокус и учёбу; следите за [W] состоянием."
+  ui.onboarding.stage.young_adult:
+    text: "Подсказка (18-24): Взрослая жизнь открыта — [2] Карьера и деньги, [E] ВУЗ, [H] Жильё."
+  ui.onboarding.stage.adulthood:
+    text: "Подсказка (25-64): Развивайте карьеру, бизнес, рынки и семью ([3]); берегите [W] ресурс."
+  ui.onboarding.stage.retirement:
+    text: "Подсказка (65+): Управляйте пенсией, завещанием, реликвиями и передачей наследия."
+  ui.timeline_mgr.title:
+    text: "Менеджер веток таймлайна"
+  ui.timeline_mgr.empty:
+    text: "Сохранённые ветки в архиве не найдены."
+  ui.timeline_mgr.resumed:
+    text: "Возобновлена ветка"
+  ui.timeline_mgr.footer:
+    text: "[Enter] Загрузить · [↑/↓] Выбор · [Esc] Закрыть"
+  ui.timeline_mgr.hint:
+    text: "[↑/↓] Выбор · [Enter] Загрузить · [F] Ветвить · [D] Сравнить · [Esc] Закрыть"
+  ui.launch.tab_random:
+    text: "[1] Случайное рождение"
+  ui.launch.tab_custom:
+    text: "[2] Песочница"
+  ui.launch.tab_scenario:
+    text: "[3] Сценарии"
+  ui.launch.continue_btn:
+    text: "[C] Продолжить жизнь"
+  ui.launch.branches_btn:
+    text: "[B] Ветки сохранений"

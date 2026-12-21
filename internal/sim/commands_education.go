@@ -512,7 +512,7 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			if !okTgt {
 				return ActionPlan{}, fmt.Errorf("%w: unknown study destination %q", ErrInvalidCommand, p.TargetCountryISO3)
 			}
-			if targetISO == "PRK" || tgt.SanctionRisk >= 0.85 || (pc.VisaBanUntil != nil && pc.VisaBanUntil[targetISO] > state.Clock.Tick) {
+			if modern.ActiveRuleset(h.eng.Bundle).IsSanctionedHardBan(targetISO) || tgt.SanctionRisk >= 0.85 || (pc.VisaBanUntil != nil && pc.VisaBanUntil[targetISO] > state.Clock.Tick) {
 				return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("visa_banned_or_sanctioned %s", targetISO)}
 			}
 			if okLang, _ := modern.MeetsStudyAbroadLanguageGate(pc.LanguageFluencies, targetISO); !okLang {

@@ -64,12 +64,56 @@ func displayCurrencyMeta(code string) (DisplayCurrencyInfo, bool) {
 	return DisplayCurrencyInfo{}, false
 }
 
+// AvailableDisplayCurrencies returns the active ruleset's display currencies (always starting with Local).
+func (e *Engine) AvailableDisplayCurrencies() []DisplayCurrencyInfo {
+	if e != nil && e.Bundle != nil && e.Bundle.RulesetDef != nil && len(e.Bundle.RulesetDef.DisplayCurrencies) > 0 {
+		out := make([]DisplayCurrencyInfo, 0, 1+len(e.Bundle.RulesetDef.DisplayCurrencies))
+		out = append(out, DisplayCurrencyInfo{Code: DisplayCurrencyLocal, Label: "Local", Symbol: "", BaselineFX: 1.0})
+		for _, dc := range e.Bundle.RulesetDef.DisplayCurrencies {
+			code := strings.ToLower(strings.TrimSpace(dc.Code))
+			if code == "" || code == DisplayCurrencyLocal {
+				continue
+			}
+			lbl := dc.LabelEN
+			if lbl == "" {
+				lbl = strings.ToUpper(code)
+			}
+			fx := 1.0
+			if e.State != nil && e.State.Ledger != nil && e.State.Ledger.FXRates[dc.Ccy] > 0 {
+				fx = e.State.Ledger.FXRates[dc.Ccy]
+			} else if res, ok := e.Bundle.Resources[dc.Ccy]; ok && res.BaseFX > 0 {
+				fx = res.BaseFX
+			}
+			out = append(out, DisplayCurrencyInfo{
+				Code:       code,
+				Label:      lbl,
+				Symbol:     dc.Symbol,
+				BaselineFX: fx,
+			})
+		}
+		return out
+	}
+	return AllDisplayCurrencies()
+}
+
+// NormalizeDisplayCurrencyForEngine canonicalizes code against the active ruleset's display currencies
+// and the built-in display currency table.
+func (e *Engine) NormalizeDisplayCurrencyForEngine(code string) string {
+	norm := strings.ToLower(strings.TrimSpace(code))
+	for _, info := range e.AvailableDisplayCurrencies() {
+		if info.Code == norm {
+			return norm
+		}
+	}
+	return NormalizeDisplayCurrency(norm)
+}
+
 // SetDisplayCurrency sets non-serialized UI presentation currency on Engine without touching WorldState or RNG.
 func (e *Engine) SetDisplayCurrency(code string) {
 	if e == nil {
 		return
 	}
-	norm := NormalizeDisplayCurrency(code)
+	norm := e.NormalizeDisplayCurrencyForEngine(code)
 	if e.displayCurrency != norm {
 		e.displayCurrency = norm
 		e.mutSeq++
@@ -81,7 +125,7 @@ func (e *Engine) DisplayCurrency() string {
 	if e == nil || e.displayCurrency == "" {
 		return DisplayCurrencyLocal
 	}
-	return NormalizeDisplayCurrency(e.displayCurrency)
+	return e.NormalizeDisplayCurrencyForEngine(e.displayCurrency)
 }
 
 // SetMeasurementUnits sets non-serialized UI measurement units ("metric" or "imperial") without touching WorldState or RNG.
@@ -121,6 +165,15 @@ func (e *Engine) LiveFXRatePerUSD(ccy kernel.ResourceID) (float64, string) {
 
 	sym := ""
 	meta, hasMeta := displayCurrencyMeta(string(norm))
+	if !hasMeta && e != nil {
+		for _, info := range e.AvailableDisplayCurrencies() {
+			if info.Code == string(norm) {
+				meta = info
+				hasMeta = true
+				break
+			}
+		}
+	}
 	if hasMeta && meta.Symbol != "" {
 		sym = meta.Symbol
 	}

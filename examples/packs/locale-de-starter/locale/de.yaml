@@ -11,3 +11,23 @@ strings:
     text: "Gesund."
   hud.stress:
     text: "Stress"
+  ui.launch.tab_random:
+    text: "[1] Zufällige Geburt"
+  ui.launch.tab_custom:
+    text: "[2] Sandbox"
+  ui.launch.tab_scenario:
+    text: "[3] Szenarien"
+  ui.launch.continue_btn:
+    text: "[C] Gespeichertes Leben fortsetzen"
+  ui.launch.branches_btn:
+    text: "[B] Zeitlinien"
+  ui.bench.net_worth:
+    text: "Nettovermögen"
+  ui.bench.income:
+    text: "Monatseinkommen"
+  ui.bench.health:
+    text: "Gesundheit"
+  ui.bench.education:
+    text: "Bildung"
+  ui.timeline_mgr.title:
+    text: "Zeitlinien-Manager"

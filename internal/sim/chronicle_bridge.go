@@ -133,7 +133,7 @@ func (e *Engine) BuildLifeBook(lang string, voice chronicle.VoiceMode) (chronicl
 		Catalog:      cat,
 		NarrativeCtx: narrCtx,
 		FormatAmount: func(amt kernel.Amount) string {
-			return e.FormatDisplayMoney(amt, "usd")
+			return e.FormatDisplayMoney(amt, e.State.ReserveCurrency())
 		},
 		ResolveParams: func(ref kernel.TextRef, atTick kernel.Tick) map[string]i18n.Param {
 			params, _ := e.ResolveTextRefParamsAtTick(lang, ref, atTick, 0)

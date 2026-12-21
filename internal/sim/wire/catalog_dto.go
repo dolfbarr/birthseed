@@ -8,12 +8,15 @@ type CommandFieldSchemaDTO struct {
 	Type        string   `json:"type"` // "string" | "int" | "float" | "bool" | "money_minor" | "entity_id"
 	Required    bool     `json:"required,omitempty"`
 	Enum        []string `json:"enum,omitempty"`
+	Default     string   `json:"default,omitempty"`
+	Placeholder string   `json:"placeholder,omitempty"`
 	Description string   `json:"description,omitempty"`
 }
 
 // CommandSchemaDTO describes one registered two-phase player command for dynamic GUI forms.
 type CommandSchemaDTO struct {
 	Type     string                  `json:"type"`
+	Title    string                  `json:"title,omitempty"`
 	Category string                  `json:"category"`
 	Fields   []CommandFieldSchemaDTO `json:"fields,omitempty"`
 }

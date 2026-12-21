@@ -35,13 +35,15 @@
     </div>
     <div class="topbar-right">
       <span id="ws-status" class="pill pill-accent">WS</span>
+      <button id="btn-play" class="cmd-btn" type="button" title="Toggle Auto-Play">[Play]</button>
+      <button id="btn-autopilot" class="cmd-btn" type="button" title="Toggle Autopilot">[Auto: OFF]</button>
       <button id="btn-step-1" class="cmd-btn cmd-primary" type="button" title="Advance 1 tick [Space]">[+1m]</button>
       <button id="btn-step-3" class="cmd-btn" type="button" title="Advance 3 ticks">[+3m]</button>
       <button id="btn-step-12" class="cmd-btn" type="button" title="Advance 12 ticks">[+12m]</button>
       <button id="btn-actions" class="cmd-btn accent" type="button" title="Actions Hub [/]">[/] Actions</button>
       <button id="btn-timelines" class="cmd-btn" type="button" title="Timeline Branches [T]">[T] DAG</button>
       <button id="btn-theme" class="cmd-btn" type="button" title="Cycle Theme">Obsidian</button>
-      <button id="btn-lang" class="cmd-btn" type="button" title="Toggle Language">EN</button>
+      <button id="btn-lang" class="cmd-btn" type="button" title="Cycle Language">EN</button>
       <button id="btn-settings" class="cmd-btn" type="button" title="Settings [F2]">[F2]</button>
     </div>
   </header>
@@ -111,6 +113,9 @@
           <button id="tab-chronicle" class="center-tab" data-tab="chronicle" role="tab" aria-selected="false" type="button">Chronicle</button>
           <button id="tab-markets" class="center-tab" data-tab="markets" role="tab" aria-selected="false" type="button">Markets</button>
           <button id="tab-world" class="center-tab" data-tab="world" role="tab" aria-selected="false" type="button">World</button>
+          <button id="tab-life" class="center-tab" data-tab="life" role="tab" aria-selected="false" type="button">Life</button>
+          <button id="tab-planners" class="center-tab" data-tab="planners" role="tab" aria-selected="false" type="button">Planners</button>
+          <button id="tab-legacy" class="center-tab" data-tab="legacy" role="tab" aria-selected="false" type="button">Legacy</button>
         </div>
         <span id="center-badge" class="pill pill-accent">CHAPTER I</span>
       </div>
@@ -128,6 +133,20 @@
       <div class="pane-scroll center-scroll">
         <!-- Tab 1: Editorial Sans-Serif Literary Life Book -->
         <div id="panel-book" class="center-panel">
+          <div class="memoir-controls">
+            <label class="field-label" for="memoir-voice">Voice</label>
+            <select id="memoir-voice" class="compact-select">
+              <option value="auto">Auto</option>
+              <option value="literary">Literary</option>
+              <option value="chronicle">Chronicle</option>
+            </select>
+            <label class="field-label" for="memoir-scope">Scope</label>
+            <select id="memoir-scope" class="compact-select">
+              <option value="actor">Actor</option>
+              <option value="dynasty">Dynasty</option>
+            </select>
+            <button id="btn-export-json" class="link-btn" type="button">[Export JSON]</button>
+          </div>
           <article id="book-article" class="book-article"></article>
         </div>
 
@@ -143,12 +162,45 @@
         <div id="panel-markets" class="center-panel hidden">
           <div id="portfolio-summary" class="kpi-strip"></div>
           <div id="allocation-svg-wrap" class="alloc-wrap"></div>
+          <div id="trade-ticket" class="trade-ticket hidden"></div>
           <div id="markets-full-table" class="data-table-wrap"></div>
         </div>
 
         <!-- Tab 4: World & Macro -->
         <div id="panel-world" class="center-panel hidden">
           <div id="world-table" class="data-table-wrap"></div>
+        </div>
+
+        <!-- Tab 5: Life Hub (Career, Education, Business, Housing, Benchmarks) -->
+        <div id="panel-life" class="center-panel hidden">
+          <div class="sub-nav" role="group" aria-label="Life Subviews">
+            <button class="cmd-btn" data-life-sub="career" type="button">Career</button>
+            <button class="cmd-btn" data-life-sub="education" type="button">Education</button>
+            <button class="cmd-btn" data-life-sub="businesses" type="button">Business</button>
+            <button class="cmd-btn" data-life-sub="housing" type="button">Housing</button>
+            <button class="cmd-btn" data-life-sub="benchmarks" type="button">Benchmarks</button>
+          </div>
+          <div id="life-content" class="data-table-wrap"></div>
+        </div>
+
+        <!-- Tab 6: Planners (Visa Matrix, City Compare, Tax & FIRE) -->
+        <div id="panel-planners" class="center-panel hidden">
+          <div class="sub-nav" role="group" aria-label="Planners Subviews">
+            <button class="cmd-btn" data-planner-sub="visa" type="button">Visa Matrix</button>
+            <button class="cmd-btn" data-planner-sub="city" type="button">City Compare</button>
+            <button class="cmd-btn" data-planner-sub="fire" type="button">Tax &amp; FIRE</button>
+          </div>
+          <div id="planners-content" class="data-table-wrap"></div>
+        </div>
+
+        <!-- Tab 7: Legacy (Hall of Fame, Bucket List, Retirement) -->
+        <div id="panel-legacy" class="center-panel hidden">
+          <div class="sub-nav" role="group" aria-label="Legacy Subviews">
+            <button class="cmd-btn" data-legacy-sub="hof" type="button">Hall of Fame</button>
+            <button class="cmd-btn" data-legacy-sub="bucket" type="button">Bucket List</button>
+            <button class="cmd-btn" data-legacy-sub="retirement" type="button">Retirement</button>
+          </div>
+          <div id="legacy-content" class="data-table-wrap"></div>
         </div>
       </div>
 
@@ -202,7 +254,7 @@
     <span id="footer-hotkeys">[Space] +1m · [B] Book/Log · [/] Actions · [T] Branches · [F2] Settings</span>
     <div class="bottombar-right">
       <span id="footer-seq" class="pill">seq 0</span>
-      <span id="footer-version" class="muted">BIRTHSEED Desktop v2.1.2</span>
+      <span id="footer-version" class="muted">BIRTHSEED Desktop v2.3.0</span>
     </div>
   </footer>
 
@@ -221,8 +273,12 @@
         <div class="modal-col">
           <div class="section-title">LIVE ACTION PREVIEW (Plan())</div>
           <div id="cmd-selected-name" class="bold">Select a command</div>
-          <label class="field-label" for="cmd-payload">JSON Payload</label>
-          <textarea id="cmd-payload" class="code-input" rows="4">{}</textarea>
+          <div id="cmd-schema-form" class="schema-form"></div>
+          <details class="raw-json-details">
+            <summary>Advanced JSON Payload</summary>
+            <label class="field-label" for="cmd-payload">JSON Payload</label>
+            <textarea id="cmd-payload" class="code-input" rows="4">{}</textarea>
+          </details>
           <div class="modal-btn-row">
             <button id="btn-cmd-preview" class="cmd-btn" type="button">Preview</button>
             <button id="btn-cmd-apply" class="cmd-btn cmd-primary" type="button">Execute Command</button>
@@ -253,7 +309,24 @@
           <button id="btn-new-timeline" class="cmd-btn" type="button">Create New Timeline</button>
         </div>
         <div id="dlg-timeline-list" class="compact-list divider-top"></div>
+        <div class="form-row divider-top">
+          <select id="diff-branch-a" class="text-input" aria-label="Branch A"></select>
+          <select id="diff-branch-b" class="text-input" aria-label="Branch B"></select>
+          <button id="btn-diff-run" class="cmd-btn" type="button">Compare Diff</button>
+        </div>
+        <div id="timeline-diff-out" class="data-table-wrap"></div>
       </div>
+    </div>
+  </dialog>
+
+  <!-- Death & Succession Dialog -->
+  <dialog id="dlg-death" class="modal-dialog" aria-labelledby="dlg-death-title">
+    <div class="modal-frame modal-narrow">
+      <div class="modal-head">
+        <strong id="dlg-death-title" class="accent">END OF LIFE &amp; SUCCESSION</strong>
+        <button class="cmd-btn" data-close="dlg-death" type="button">[Esc]</button>
+      </div>
+      <div id="death-summary-body" class="modal-body"></div>
     </div>
   </dialog>
 
@@ -270,6 +343,7 @@
           <option value="obsidian">Obsidian Dark (Default)</option>
           <option value="light">Light Editorial</option>
           <option value="okabe-ito">Okabe-Ito Colorblind-Safe</option>
+          <option value="high_contrast">High Contrast (WCAG AAA)</option>
         </select>
 
         <label class="field-label" for="set-lang">Language</label>

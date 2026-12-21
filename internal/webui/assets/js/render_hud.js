@@ -36,8 +36,8 @@ export function renderHUDAndDossier(ov, pf) {
       tick: pt.tick,
       date: pt.label || '',
       nw: Number(pt.value || 0),
-      hp: Number(ov.health || 0),
-      st: Number(ov.stress || 0),
+      hp: pt.health !== undefined && pt.health !== null ? Number(pt.health) : Number(ov.health || 0),
+      st: pt.stress !== undefined && pt.stress !== null ? Number(pt.stress) : Number(ov.stress || 0),
     }));
   }
 }
@@ -97,7 +97,7 @@ export function renderMiniMarkets(markets) {
 export function renderVitals(vs) {
   const el = $('vitals-inspector');
   const bars = vs.bars || [];
-  el.innerHTML = bars.map((bar) => {
+  let html = bars.map((bar) => {
     const pct = bar.max > 0 ? Math.max(0, Math.min(100, (bar.value / bar.max) * 100)) : 0;
     const drivers = (bar.contributors || []).slice(0, 3).map((d) => {
       const sign = d.delta > 0 ? '+' : '';
@@ -112,4 +112,17 @@ export function renderVitals(vs) {
       </div>
     `;
   }).join('');
+  if (vs.resilience_score || (vs.relief_habituation && vs.relief_habituation.length)) {
+    const habs = (vs.relief_habituation || []).slice(0, 4).map((h) =>
+      `<div class="driver-line"><span>${esc((h.label && h.label.text) || h.channel)}</span><span class="muted">${Math.round((h.efficacy_mult || 1) * 100)}%</span></div>`
+    ).join('');
+    html += `
+      <div class="vital-pillar">
+        <div class="kv-row"><span class="bold">Resilience</span><span class="accent">${Math.round(vs.resilience_score || 0)}/100</span></div>
+        ${vs.coping_summary && vs.coping_summary.text ? `<div class="muted">${esc(vs.coping_summary.text)}</div>` : ''}
+        ${habs}
+      </div>
+    `;
+  }
+  el.innerHTML = html;
 }

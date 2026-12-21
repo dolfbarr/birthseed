@@ -267,6 +267,9 @@ type CountryComponent struct {
 	IllnessRiskMult           float64                   `json:"illness_risk_mult,omitempty"`
 	CMNNHazardMult            float64                   `json:"cmnn_hazard_mult,omitempty"`
 	NCDHazardMult             float64                   `json:"ncd_hazard_mult,omitempty"`
+	PPPAnchorMinor            float64                   `json:"ppp_anchor_minor,omitempty"`
+	HasCitizenshipTax         bool                      `json:"has_citizenship_tax,omitempty"`
+	FEIEThresholdMinor        int64                     `json:"feie_threshold_minor,omitempty"`
 	HealthcareRegime          string                    `json:"healthcare_regime,omitempty"`
 	HealthcareOOPShare        float64                   `json:"healthcare_oop_share,omitempty"`
 	PaidSickTier              string                    `json:"paid_sick_tier,omitempty"`
@@ -471,13 +474,21 @@ type FirmComponent struct {
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
 type JournalPoint struct {
-	Tick        kernel.Tick   `json:"tick"`
-	AgeYears    int           `json:"age_years"`
-	Health      float64       `json:"health"`
-	Stress      float64       `json:"stress"`
-	Education   float64       `json:"education"`
-	CashUSD     kernel.Amount `json:"cash_usd"`
-	NetWorthUSD kernel.Amount `json:"net_worth_usd,omitempty"`
+	Tick             kernel.Tick   `json:"tick"`
+	AgeYears         int           `json:"age_years"`
+	Health           float64       `json:"health"`
+	Stress           float64       `json:"stress"`
+	Education        float64       `json:"education"`
+	CashUSD          kernel.Amount `json:"cash_usd"`
+	NetWorthUSD      kernel.Amount `json:"net_worth_usd,omitempty"`
+	Reputation       float64       `json:"reputation,omitempty"`
+	SocialCapital    float64       `json:"social_capital,omitempty"`
+	DebtUSD          kernel.Amount `json:"debt_usd,omitempty"`
+	IncomeUSD        kernel.Amount `json:"income_usd,omitempty"`
+	ExpensesUSD      kernel.Amount `json:"expenses_usd,omitempty"`
+	PassiveIncomeUSD kernel.Amount `json:"passive_income_usd,omitempty"`
+	BandwidthUsed    int           `json:"bandwidth_used,omitempty"`
+	BioAge           float64       `json:"bio_age,omitempty"`
 }
 
 // EffectiveNetWorthUSD returns NetWorthUSD or falls back to legacy CashUSD on pre-v1.0.4 timelines.
