@@ -205,7 +205,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: .ci-scripts
-          sparse-checkout: scripts
+          sparse-checkout: |
+            scripts
+            packaging
       - name: Download packaged release archives
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -223,7 +225,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 target-repo/packaging/check_sbom_licenses.py "release-assets/birthseed_${{ needs.resolve-tag.outputs.tag }}.cdx.json"
+          python3 .ci-scripts/packaging/check_sbom_licenses.py "release-assets/birthseed_${{ needs.resolve-tag.outputs.tag }}.cdx.json"
       - name: Verify all 6 archives, SDK bundle & SBOM, compute SHA256SUMS & extract CHANGELOG notes
         shell: bash
         run: |
