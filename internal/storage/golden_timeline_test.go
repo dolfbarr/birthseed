@@ -205,3 +205,62 @@ func TestGoldenV100TimelineSQLiteMigrationAndPackHashContinuation(t *testing.T) 
 		t.Fatalf("expected ErrHallOfFameNotFound, got %v", err)
 	}
 }
+
+func TestGoldenV200TimelineSQLiteMigration(t *testing.T) {
+	t.Parallel()
+
+	goldenDir := filepath.Join("..", "..", "testdata", "golden", "v2.0.0")
+	manifestRaw, err := os.ReadFile(filepath.Join(goldenDir, "MANIFEST.json"))
+	if err != nil {
+		t.Fatalf("read v2.0.0 MANIFEST.json: %v", err)
+	}
+	var man goldenTimelineManifest
+	if err := json.Unmarshal(manifestRaw, &man); err != nil {
+		t.Fatalf("parse v2.0.0 MANIFEST.json: %v", err)
+	}
+	if man.SQLiteSchemaVersion > storage.CurrentSchemaVersion {
+		t.Fatalf("manifest sqlite_schema_version=%d > current=%d", man.SQLiteSchemaVersion, storage.CurrentSchemaVersion)
+	}
+
+	dbRaw, err := os.ReadFile(filepath.Join(goldenDir, "v2.0.0_timeline.sqlite"))
+	if err != nil {
+		t.Fatalf("read v2.0.0_timeline.sqlite: %v", err)
+	}
+	sum := sha256.Sum256(dbRaw)
+	gotDigest := hex.EncodeToString(sum[:])
+	want, ok := man.Fixtures["v2.0.0_timeline.sqlite"]
+	if !ok {
+		t.Fatal("v2.0.0 MANIFEST.json missing v2.0.0_timeline.sqlite")
+	}
+	if gotDigest != want.SHA256 || int64(len(dbRaw)) != want.Bytes {
+		t.Fatalf("v2.0.0_timeline.sqlite digest mismatch: got (%s, %d), want (%s, %d)", gotDigest, len(dbRaw), want.SHA256, want.Bytes)
+	}
+
+	rootDir := t.TempDir()
+	stateDir := filepath.Join(rootDir, "state")
+	if err := os.MkdirAll(stateDir, 0o750); err != nil {
+		t.Fatalf("mkdir state: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(stateDir, "timelines.sqlite"), dbRaw, 0o600); err != nil {
+		t.Fatalf("copy timelines.sqlite: %v", err)
+	}
+
+	ctx := context.Background()
+	store, err := storage.OpenTimelineStore(ctx, rootDir)
+	if err != nil {
+		t.Fatalf("OpenTimelineStore(v2.0.0): %v", err)
+	}
+	defer func() { _ = store.Close() }()
+
+	if ver, err := store.SchemaVersion(ctx); err != nil || ver != storage.CurrentSchemaVersion {
+		t.Fatalf("SchemaVersion=%d err=%v", ver, err)
+	}
+	timelines, err := store.ListTimelines(ctx)
+	if err != nil || len(timelines) != 2 {
+		t.Fatalf("ListTimelines=%d err=%v", len(timelines), err)
+	}
+	chron, err := store.QueryChronicle(ctx, "fork-1", 0)
+	if err != nil || len(chron) < 2 {
+		t.Fatalf("QueryChronicle fork-1 len=%d err=%v", len(chron), err)
+	}
+}

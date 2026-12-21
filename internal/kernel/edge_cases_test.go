@@ -391,8 +391,8 @@ func TestKernelPruneArchivedPersonalChronicleAndMutationSeqs(t *testing.T) {
 			worldCount++
 		}
 	}
-	if worldCount > 200 {
-		t.Fatalf("expected bounded world news <= 200 after prune + AppendChronicle, got %d", worldCount)
+	if worldCount > 216 {
+		t.Fatalf("expected bounded world news <= 216 (limit+slack) after prune + AppendChronicle, got %d", worldCount)
 	}
 }
 
@@ -589,20 +589,20 @@ func TestKernelCoverageAndBranchContracts(t *testing.T) {
 	}
 
 	// 6. Bus IsWorldNewsEntry branches & State RecordWorldChronicle + Prune guards.
-	if !kernel.IsWorldNewsEntry(kernel.ChronicleEntry{Text: kernel.NewTextRef("modern.chron.election", nil)}) {
-		t.Fatal("expected election to classify as world news")
+	if !kernel.IsWorldNewsEntry(kernel.ChronicleEntry{WorldNews: true, Category: "politics", Text: kernel.NewTextRef("modern.chron.election", nil)}) {
+		t.Fatal("expected explicit WorldNews=true entry to classify as world news")
 	}
-	if kernel.IsWorldNewsEntry(kernel.ChronicleEntry{Text: kernel.NewTextRef("modern.chron.biotech_therapy", nil)}) {
-		t.Fatal("expected personal biotech_therapy NOT to classify as world news")
+	if kernel.IsWorldNewsEntry(kernel.ChronicleEntry{ActorID: 42, Category: "tech", Text: kernel.NewTextRef("modern.chron.biotech_therapy", nil)}) {
+		t.Fatal("expected personal ActorID>0 entry NOT to classify as world news")
 	}
 	if !kernel.IsWorldNewsEntry(kernel.ChronicleEntry{Category: "macro", Text: kernel.NewTextRef("modern.chron.firm_bankrupt", nil)}) {
-		t.Fatal("expected macro firm_bankrupt to classify as world news")
+		t.Fatal("expected ActorID==0 macro entry to classify as world news")
 	}
 	if kernel.IsWorldNewsEntry(kernel.ChronicleEntry{Category: "business", Text: kernel.NewTextRef("modern.chron.firm_bankrupt", nil)}) {
-		t.Fatal("expected business firm_bankrupt NOT to classify as world news")
+		t.Fatal("expected business entry NOT to classify as world news")
 	}
-	if kernel.IsWorldNewsEntry(kernel.ChronicleEntry{Category: "civic", Text: kernel.NewTextRef("modern.chron.civic_vote", nil)}) {
-		t.Fatal("expected civic_ prefix NOT to classify as world news")
+	if kernel.IsWorldNewsEntry(kernel.ChronicleEntry{ActorID: 42, Category: "civic", Text: kernel.NewTextRef("modern.chron.civic_vote", nil)}) {
+		t.Fatal("expected personal civic entry NOT to classify as world news")
 	}
 
 	ws := kernel.NewWorldState(11, kernel.DefaultMonthlyCalendar(), []kernel.ResourceDef{{ID: "usd"}}, 1, 2, 3)

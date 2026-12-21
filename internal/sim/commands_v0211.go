@@ -67,7 +67,7 @@ func (h *setParentCareHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	var p SetParentCarePayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	rawMode := strings.ToLower(strings.TrimSpace(p.Mode))
@@ -202,7 +202,7 @@ func (h *setParentCareHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 			depth = 1_000_000_000
 		}
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.FirstCost, depth, "life:parent_care"); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
@@ -256,7 +256,7 @@ func (h *attendHobbyClubHandler) Plan(state *kernel.WorldState, payload json.Raw
 	var p AttendHobbyClubPayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
@@ -345,7 +345,7 @@ func (h *attendHobbyClubHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 			depth = 1_000_000_000
 		}
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.FeeLocal, depth, "hobby:club"); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
@@ -395,7 +395,7 @@ func (h *trainPetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	var p TrainPetPayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	mode := strings.ToLower(strings.TrimSpace(p.Mode))
@@ -517,7 +517,7 @@ func (h *trainPetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 			depth = 1_000_000_000
 		}
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.FeeLocal, depth, "health:pet_train"); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)

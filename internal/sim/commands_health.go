@@ -262,7 +262,7 @@ func (h *preventiveScreeningHandler) Execute(ctx *kernel.TickContext, plan Actio
 	}
 	if p.CostLocal > 0 && p.HHPoolID != 0 {
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.CostLocal, 1_000_000_000, "health:screening"); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
@@ -379,7 +379,7 @@ func (h *attendTherapyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 	if p.Enable {
 		if p.CostLocal > 0 && p.HHPoolID != 0 {
 			if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.CostLocal, 1_000_000_000, "health:therapy_start"); err != nil {
-				return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+				return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 			}
 		}
 		hc.TherapyActive = true
@@ -545,7 +545,7 @@ func (h *takeVacationHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	}
 	if p.CostLocal > 0 && p.HHPoolID != 0 {
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.CostLocal, 1_000_000_000, "health:vacation"); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
@@ -688,7 +688,7 @@ func (h *startSabbaticalHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	}
 	if p.CostLocal > 0 && p.HHPoolID != 0 {
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.CostLocal, 1_000_000_000, "health:sabbatical"); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
@@ -951,7 +951,7 @@ func (h *adoptPetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	}
 	if p.FeeLocal > 0 && p.HHPoolID != 0 {
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.FeeLocal, 1_000_000_000, "health:pet_adopt"); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)

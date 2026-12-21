@@ -6,6 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-21
+
+### Changed
+- **Simulation, Persistence & Transport Performance**:
+  - Removed eager pre-mutation `EncodeSnapshot()` in `internal/server` (`handleSimApplyLocked` / `handleSimAdvanceLocked`) and per-turn TUI snapshot+gzip encoding in `internal/tui/model_timelines_render.go`; replaced server rollback with deterministic SQLite keyframe+command replay (`sim.ReplayTimelineFromArchive`) and pooled `*gzip.Writer`/`*gzip.Reader` in `internal/storage`.
+  - Skipped redundant JSON unmarshal validation in `Entity.FlushAndValidate` for freshly marshaled typed component cache entries (enforcing type registration parity in `SetComponent[T]`).
+  - Deduplicated WebUI `refreshBundle()` against self-originated `sim.tick_delta` WebSocket pushes, added lazy loading for `LifeBook`, `World`, and full `Markets` tabs, added `include_countries` / `markets_limit` options on `query.workstation_bundle`, and deduplicated `QueryMarkets` equity scans in `internal/sim/wire_bridge.go`.
+  - Added server RAM pruning (`PruneArchivedPersonalChronicle(200)`), lineage-safe annual GC (`internal/sim/gc.go` purging dead unreferenced non-person firms/loans/items, stale contracts, and zero-balance dead accounts while preserving 100% of `KindPerson` lineage/memorial entities), `O(k)` backward chronicle tail scans, and WorldNews compaction hysteresis.
+  - Hardened SQLite `TimelineStore` (`_txlock=immediate`, page `cache_size`, `query_only(ON)` reader pool, 7 prepared statements, `ca.actor_id IN (?, 0)` index lookups, and additive schema `v5` Hall of Fame sort indexes + `chronicle_archive.world_news`).
+  - Completed hot-loop allocation sweep: `SplitRNGInto` zero-alloc PRNG reseeding in `simlod` and `markets`, `BorrowComponent` read paths, `EventBus.Drain` cursor reset, O(1) ring-buffered `ResourceLedger.RecentEntries()`, incremental `ContractStore` indexing + `minExpiry` fast paths across `ModifierStack`/`RelationGraph`/`ContractStore`, immutable shared `LoadedBundle`, and single-syscall coalesced RFC 6455 WebSocket frame writes.
+- **Architecture & Code Quality**:
+  - Moved 35 domain-specific `modern.chron.*` keys out of `internal/kernel/bus.go` onto explicit `ChronicleEntry.WorldNews bool` with pre-`v2.1.2` snapshot upcasting in `internal/sim/chronicle_legacy.go`.
+  - Extracted shared `sim.TimelineSession`, cached converted pack world tables per `SimPackHash` in `internal/sim/hydrate.go`, propagated malformed JSON-RPC parameter errors as `CodeInvalidParams`, split `internal/webui/assets/app.js` into 8 zero-build native ES modules under `internal/webui/assets/js/`, and enabled `bodyclose`, `errorlint`, `nilerr`, `rowserrcheck`, and `sqlclosecheck` in `.golangci.yml`.
+
+### Added
+- **Verification & Fuzzing Gates**:
+  - Added zero-dependency `node --test` WebUI ES module unit tests, Playwright Chromium E2E + `axe-core` accessibility suite (`webui-tests/`), live RFC 6455 `/ws` proxy test in `internal/webui/webui_test.go`, and 5 Go `Fuzz*` targets (`FuzzDecodeSnapshot`, `FuzzTemplateValidateAndRender`, `FuzzLoadPackYAML`, `FuzzServerHandleRawJSON`, `FuzzCommandPlanPayload`) wired into `.github/workflows/verify.yml`.
+  - Added exhaustive 181-command `TestAllRegisteredCommandsPlanReadOnlyAndDeltaParity`, server `-race` concurrency & SQLite fault-injection rollback tests, true future-schema + `v3->v4->v5` migration + corruption tests, frozen `testdata/golden/v2.0.0/` corpus under the 8-point compatibility gate, AST wire DTO safety & `tools/wiregen` golden drift checks, all-6 Mod SDK quota + live server pack tests, styled SGR & all-modal TUI matrix tests, and shard `-run`/`-skip` regex symmetry checks while deduplicating redundant playthrough runs in CI.
+
 ## [2.1.1] - 2026-12-21
 
 ### Fixed

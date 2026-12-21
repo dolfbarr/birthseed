@@ -77,8 +77,9 @@ func main() {
 func run(args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("gen_golden", flag.ContinueOnError)
 	fs.SetOutput(out)
-	outDirFlag := fs.String("out", "testdata/golden/v1.0.0", "output directory for frozen v1.0.0 golden fixtures")
-	gitCommit := fs.String("commit", "e0e81f612a926d13968d83f51b4a237af24929cf", "v1.0.0 GA baseline git commit SHA recorded in MANIFEST.json")
+	outDirFlag := fs.String("out", "testdata/golden/v1.0.0", "output directory for frozen golden fixtures")
+	prefixFlag := fs.String("prefix", "v1.0.0", "filename prefix for frozen golden fixtures (e.g. v1.0.0 or v2.0.0)")
+	gitCommit := fs.String("commit", "e0e81f612a926d13968d83f51b4a237af24929cf", "baseline git commit SHA recorded in MANIFEST.json")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -112,12 +113,13 @@ func run(args []string, out io.Writer) error {
 		name  string
 		build func() ([]byte, error)
 	}
+	pfx := *prefixFlag
 	specs := []snapSpec{
-		{name: "v1.0.0_fresh_newborn.json.gz", build: buildFreshNewborn},
-		{name: "v1.0.0_mid_career_family.json.gz", build: buildMidCareerFamily},
-		{name: "v1.0.0_uhnw_founder_syndicate_civic.json.gz", build: buildUHNWFounderSyndicateCivic},
-		{name: "v1.0.0_dynasty_3gen_heirlooms.json.gz", build: buildDynasty3GenHeirlooms},
-		{name: "v1.0.0_item_v1_upcast.json.gz", build: buildItemV1Upcast},
+		{name: pfx + "_fresh_newborn.json.gz", build: buildFreshNewborn},
+		{name: pfx + "_mid_career_family.json.gz", build: buildMidCareerFamily},
+		{name: pfx + "_uhnw_founder_syndicate_civic.json.gz", build: buildUHNWFounderSyndicateCivic},
+		{name: pfx + "_dynasty_3gen_heirlooms.json.gz", build: buildDynasty3GenHeirlooms},
+		{name: pfx + "_item_v1_upcast.json.gz", build: buildItemV1Upcast},
 	}
 
 	for _, sp := range specs {
@@ -135,21 +137,21 @@ func run(args []string, out io.Writer) error {
 		}
 	}
 
-	if err := buildGoldenSQLite(root, "v1.0.0_timeline.sqlite"); err != nil {
+	if err := buildGoldenSQLite(root, pfx+"_timeline.sqlite"); err != nil {
 		return fmt.Errorf("build sqlite fixture: %w", err)
 	}
-	if err := buildGoldenConfig(filepath.Join(outDir, "v1.0.0_config.yaml")); err != nil {
+	if err := buildGoldenConfig(filepath.Join(outDir, pfx+"_config.yaml")); err != nil {
 		return fmt.Errorf("build config fixture: %w", err)
 	}
 
 	allFiles := []string{
-		"v1.0.0_fresh_newborn.json.gz",
-		"v1.0.0_mid_career_family.json.gz",
-		"v1.0.0_uhnw_founder_syndicate_civic.json.gz",
-		"v1.0.0_dynasty_3gen_heirlooms.json.gz",
-		"v1.0.0_item_v1_upcast.json.gz",
-		"v1.0.0_timeline.sqlite",
-		"v1.0.0_config.yaml",
+		pfx + "_fresh_newborn.json.gz",
+		pfx + "_mid_career_family.json.gz",
+		pfx + "_uhnw_founder_syndicate_civic.json.gz",
+		pfx + "_dynasty_3gen_heirlooms.json.gz",
+		pfx + "_item_v1_upcast.json.gz",
+		pfx + "_timeline.sqlite",
+		pfx + "_config.yaml",
 	}
 	for _, fn := range allFiles {
 		digest, size, dErr := sha256File(root, fn)

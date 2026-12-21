@@ -13,7 +13,7 @@ import (
 	"birthseed/internal/server"
 )
 
-//go:embed assets/*
+//go:embed all:assets
 var embeddedAssets embed.FS
 
 // Handler returns an http.Handler serving the embedded Birthseed Desktop Companion GUI

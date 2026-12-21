@@ -78,7 +78,7 @@ type takeMortgageHandler struct{ eng *Engine }
 func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p TakeMortgagePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {

@@ -147,7 +147,7 @@ func (h *publishPaperHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	var p PublishPaperPayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
@@ -394,7 +394,7 @@ func (h *filePatentHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	var p FilePatentPayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
@@ -689,7 +689,7 @@ func (h *spinoutDeepTechHandler) Plan(state *kernel.WorldState, payload json.Raw
 	var p SpinoutDeepTechPayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, pc, _, resCC, err := h.eng.activeActorContext(state)

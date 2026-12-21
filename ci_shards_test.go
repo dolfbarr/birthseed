@@ -84,4 +84,46 @@ func TestVerifyWorkflowCoversAllGoPackages(t *testing.T) {
 	if len(missing) > 0 {
 		t.Fatalf("Go packages missing from .github/workflows/verify.yml coverage shards: %v", missing)
 	}
+
+	// Verify paired -run / -skip regex symmetry for split shards (sim and balance).
+	runSkipPairs := []struct {
+		pkg  string
+		run  string
+		skip string
+	}{
+		{pkg: "./internal/sim"},
+		{pkg: "./tools/balance"},
+	}
+	runRe := regexp.MustCompile(`(?m)^\s+` + regexp.QuoteMeta(`./internal/sim`) + `\s*\n\s+-run\s+"([^"]+)"`)
+	skipRe := regexp.MustCompile(`(?m)^\s+` + regexp.QuoteMeta(`./internal/sim`) + `\s*\n\s+-skip\s+"([^"]+)"`)
+	balRunRe := regexp.MustCompile(`(?m)^\s+` + regexp.QuoteMeta(`./tools/balance`) + `\s*\n\s+-run\s+"([^"]+)"`)
+	balSkipRe := regexp.MustCompile(`(?m)^\s+` + regexp.QuoteMeta(`./tools/balance`) + `\s*\n\s+-skip\s+"([^"]+)"`)
+	if rm, sm := runRe.FindStringSubmatch(text), skipRe.FindStringSubmatch(text); len(rm) < 2 || len(sm) < 2 || rm[1] != sm[1] {
+		t.Fatalf("./internal/sim shard -run/-skip regex asymmetry: run=%v skip=%v", rm, sm)
+	} else if _, err := regexp.Compile(rm[1]); err != nil {
+		t.Fatalf("invalid ./internal/sim shard regex %q: %v", rm[1], err)
+	}
+	if rm, sm := balRunRe.FindStringSubmatch(text), balSkipRe.FindStringSubmatch(text); len(rm) < 2 || len(sm) < 2 || rm[1] != sm[1] {
+		t.Fatalf("./tools/balance shard -run/-skip regex asymmetry: run=%v skip=%v", rm, sm)
+	} else if _, err := regexp.Compile(rm[1]); err != nil {
+		t.Fatalf("invalid ./tools/balance shard regex %q: %v", rm[1], err)
+	}
+	_ = runSkipPairs
+
+	// Verify every uploaded covshard-* artifact matches coverage-gate.needs count.
+	shardUploads := regexp.MustCompile(`name:\s+covshard-([a-z0-9-]+)`).FindAllStringSubmatch(text, -1)
+	needsMatch := regexp.MustCompile(`coverage-gate:[\s\S]*?needs:\s*\[([^\]]+)\]`).FindStringSubmatch(text)
+	if len(needsMatch) < 2 {
+		t.Fatal("could not parse coverage-gate.needs in verify.yml")
+	}
+	needSet := make(map[string]bool)
+	for _, n := range strings.Split(needsMatch[1], ",") {
+		needSet[strings.TrimSpace(n)] = true
+	}
+	for _, u := range shardUploads {
+		wantJob := "test-" + u[1]
+		if !needSet[wantJob] {
+			t.Errorf("coverage shard uploader %q (covshard-%s) missing from coverage-gate.needs", wantJob, u[1])
+		}
+	}
 }

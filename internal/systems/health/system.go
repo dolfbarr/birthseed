@@ -57,7 +57,7 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 
 	pc, hasPC, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
 	if err != nil || !hasPC {
-		return nil
+		return err
 	}
 	hc, _, errHC := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth)
 	if errHC != nil {

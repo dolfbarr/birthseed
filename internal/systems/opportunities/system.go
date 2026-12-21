@@ -66,7 +66,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	}
 	pc, ok, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	if err != nil || !ok {
-		return nil
+		return err
 	}
 	if pc.AgeYears < 10 || pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return nil // young children and incarcerated actors do not receive routine deal cards
@@ -77,9 +77,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		return nil
 	}
 	city, ok1, err1 := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
+	if err1 != nil || !ok1 {
+		return err1
+	}
 	cc, ok2, err2 := kernel.GetComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry)
-	if err1 != nil || err2 != nil || !ok1 || !ok2 {
-		return nil
+	if err2 != nil || !ok2 {
+		return err2
 	}
 
 	scale := modern.NominalScale(cc.CPIIndex, ws.RedenomFactor[cc.Currency])

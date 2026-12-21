@@ -180,7 +180,7 @@ func (h *applyWelfareHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	var p ApplyWelfarePayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	if p.Program != modern.WelfareProgramUnemployment && p.Program != modern.WelfareProgramBasicAid {

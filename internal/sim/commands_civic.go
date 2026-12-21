@@ -174,7 +174,7 @@ func (h *declareCandidacyHandler) Plan(state *kernel.WorldState, payload json.Ra
 	var p DeclareCandidacyPayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
@@ -379,7 +379,7 @@ func (h *applyCivicAppointmentHandler) Plan(state *kernel.WorldState, payload js
 	var p ApplyCivicAppointmentPayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
@@ -537,7 +537,7 @@ func (h *campaignActionHandler) Plan(state *kernel.WorldState, payload json.RawM
 	var p CampaignActionPayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
@@ -700,7 +700,7 @@ func (h *enactCivicPolicyHandler) Plan(state *kernel.WorldState, payload json.Ra
 	var p EnactCivicPolicyPayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
@@ -910,7 +910,7 @@ func (h *acceptIllicitCampaignFundsHandler) Plan(state *kernel.WorldState, paylo
 	var p AcceptIllicitCampaignFundsPayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)

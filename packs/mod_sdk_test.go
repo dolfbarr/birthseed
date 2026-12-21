@@ -182,12 +182,77 @@ func TestV200ModSDKSecurityOverridesTombstonesAndLimits(t *testing.T) {
 		t.Fatalf("expected reserve_currency base_fx=1.0 error, got %v", err)
 	}
 
-	// 9. Limits enforcement (MaxPacks).
+	// 9. All 6 PackLoadLimits security quotas enforcement.
+	// 9a. MaxPacks.
 	if _, err := packs.LoadLayered(packs.LoadOptions{
 		PackDirs: []string{filepath.Join("..", "examples", "packs", "mod-starter")},
 		Limits:   packs.PackLoadLimits{MaxPacks: 2},
 	}); err == nil || !strings.Contains(err.Error(), "exceeds limit") {
 		t.Fatalf("expected MaxPacks limit error, got %v", err)
+	}
+
+	// 9b. MaxDependencyDepth.
+	depRoot := t.TempDir()
+	p1 := filepath.Join(depRoot, "dep-p1")
+	p2 := filepath.Join(depRoot, "dep-p2")
+	writeFile(t, filepath.Join(p1, "pack.yaml"), "id: dep-p1\nmanifest_version: 2\nversion: '1.0.0'\nkind: mod\ndepends_on: [modern-2026]\n")
+	writeFile(t, filepath.Join(p2, "pack.yaml"), "id: dep-p2\nmanifest_version: 2\nversion: '1.0.0'\nkind: mod\ndepends_on: [dep-p1]\n")
+	if _, err := packs.LoadLayered(packs.LoadOptions{
+		PackDirs: []string{p1, p2},
+		PackIDs:  []string{"dep-p2"},
+		Limits:   packs.PackLoadLimits{MaxDependencyDepth: 1},
+	}); err == nil || !strings.Contains(err.Error(), "dependency depth") {
+		t.Fatalf("expected MaxDependencyDepth limit error, got %v", err)
+	}
+
+	// 9c. MaxSingleFileBytes.
+	bigFileDir := t.TempDir()
+	writeFile(t, filepath.Join(bigFileDir, "pack.yaml"), "id: big-file\nmanifest_version: 2\nversion: '1.0.0'\nkind: mod\ndepends_on: [modern-2026]\n")
+	writeFile(t, filepath.Join(bigFileDir, "items.yaml"), "items:\n  - id: big:item:a\n    name_key: 'a'\n    category: gear\n    base_price: 100\n# "+strings.Repeat("x", 256)+"\n")
+	if _, err := packs.LoadLayered(packs.LoadOptions{
+		PackDirs: []string{bigFileDir},
+		Limits:   packs.PackLoadLimits{MaxSingleFileBytes: 128},
+	}); err == nil || !strings.Contains(err.Error(), "exceeds") {
+		t.Fatalf("expected MaxSingleFileBytes limit error, got %v", err)
+	}
+
+	// 9d. MaxTotalBundleBytes (each file <= MaxSingleFileBytes, combined > MaxTotalBundleBytes).
+	totalDir := t.TempDir()
+	writeFile(t, filepath.Join(totalDir, "pack.yaml"), "id: total-cap\nmanifest_version: 2\nversion: '1.0.0'\nkind: mod\ndepends_on: [modern-2026]\n")
+	writeFile(t, filepath.Join(totalDir, "items.yaml"), "items:\n  - id: tot:item:a\n    name_key: 'tot.a'\n    category: gear\n    base_price: 100\n")
+	writeFile(t, filepath.Join(totalDir, "locale", "en.yaml"), "strings:\n  tot.a:\n    text: '"+strings.Repeat("a", 120)+"'\n")
+	if _, err := packs.LoadLayered(packs.LoadOptions{
+		PackDirs: []string{totalDir},
+		Limits:   packs.PackLoadLimits{MaxSingleFileBytes: 4096, MaxTotalBundleBytes: 180},
+	}); err == nil || !strings.Contains(err.Error(), "exceeds") {
+		t.Fatalf("expected MaxTotalBundleBytes limit error, got %v", err)
+	}
+
+	// 9e. MaxWorldDataBytes + path traversal escape rejection.
+	wdDir := t.TempDir()
+	writeFile(t, filepath.Join(wdDir, "pack.yaml"), "id: wd-big\nmanifest_version: 2\nversion: '1.0.0'\nkind: mod\ndepends_on: [modern-2026]\nworlddata:\n  sqlite_path: world.sqlite\n")
+	writeFile(t, filepath.Join(wdDir, "world.sqlite"), strings.Repeat("Z", 128))
+	if _, err := packs.LoadLayered(packs.LoadOptions{
+		PackDirs: []string{wdDir},
+		Limits:   packs.PackLoadLimits{MaxWorldDataBytes: 64},
+	}); err == nil || !strings.Contains(err.Error(), "exceeds") {
+		t.Fatalf("expected MaxWorldDataBytes limit error, got %v", err)
+	}
+	wdEscDir := t.TempDir()
+	writeFile(t, filepath.Join(wdEscDir, "pack.yaml"), "id: wd-esc\nmanifest_version: 2\nversion: '1.0.0'\nkind: mod\ndepends_on: [modern-2026]\nworlddata:\n  sqlite_path: ../escape.sqlite\n")
+	if _, err := packs.LoadLayered(packs.LoadOptions{PackDirs: []string{wdEscDir}}); err == nil {
+		t.Fatal("expected worlddata ../ path traversal rejection")
+	}
+
+	// 9f. MaxEntriesPerCollection.
+	entriesDir := t.TempDir()
+	writeFile(t, filepath.Join(entriesDir, "pack.yaml"), "id: many-entries\nmanifest_version: 2\nversion: '1.0.0'\nkind: scenario\ndepends_on: [core]\n")
+	writeFile(t, filepath.Join(entriesDir, "items.yaml"), "items:\n  - id: me:1\n    name_key: 'a'\n    category: gear\n    base_price: 100\n  - id: me:2\n    name_key: 'b'\n    category: gear\n    base_price: 100\n  - id: me:3\n    name_key: 'c'\n    category: gear\n    base_price: 100\n")
+	if _, err := packs.LoadLayered(packs.LoadOptions{
+		PackDirs: []string{entriesDir},
+		Limits:   packs.PackLoadLimits{MaxEntriesPerCollection: 2},
+	}); err == nil || !strings.Contains(err.Error(), "exceed cap") {
+		t.Fatalf("expected MaxEntriesPerCollection limit error, got %v", err)
 	}
 }
 

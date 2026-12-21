@@ -112,7 +112,7 @@ type setSocialPriorityHandler struct{ eng *Engine }
 func (h *setSocialPriorityHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SetSocialPriorityPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if !slices.Contains(modern.AllCircles, p.Circle) {
 		return ActionPlan{}, fmt.Errorf("%w: unknown social circle %q", ErrInvalidCommand, p.Circle)
@@ -206,7 +206,7 @@ type setContactPinHandler struct{ eng *Engine }
 func (h *setContactPinHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SetContactPinPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	switch p.Pin {
 	case modern.PinHigh, modern.PinNormal, modern.PinLow:
@@ -329,7 +329,7 @@ type networkGiveHandler struct{ eng *Engine }
 func (h *networkGiveHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p NetworkGivePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -532,7 +532,7 @@ type askRecommendationHandler struct{ eng *Engine }
 func (h *askRecommendationHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p AskRecommendationPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	switch p.Category {
 	case modern.LetterUndergrad, modern.LetterGradPhD, modern.LetterCareer:
@@ -701,7 +701,7 @@ type requestIntroHandler struct{ eng *Engine }
 func (h *requestIntroHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RequestIntroPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	targetKind := p.TargetKind
 	if targetKind == "" {
@@ -900,7 +900,7 @@ type pitchInvestorHandler struct{ eng *Engine }
 func (h *pitchInvestorHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p PitchInvestorPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -1053,7 +1053,7 @@ type enrollApprenticeshipHandler struct{ eng *Engine }
 func (h *enrollApprenticeshipHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p EnrollApprenticeshipPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	switch p.TradeSpec {
 	case modern.TradeElecHVAC, modern.TradeIndustrialCNC, modern.TradeITFieldOps:

@@ -36,7 +36,7 @@ func TestSelectiveChronicleRetentionAndActorStamp(t *testing.T) {
 		case 2:
 			cat = "fx"
 		}
-		ctx.RecordChronicle(cat, kernel.NewTextRef("world.beat", map[string]kernel.ParamValue{
+		ctx.RecordWorldChronicle(cat, kernel.NewTextRef("world.beat", map[string]kernel.ParamValue{
 			"n": kernel.IntParam(int64(i)),
 		}), nil)
 	}
@@ -57,15 +57,18 @@ func TestSelectiveChronicleRetentionAndActorStamp(t *testing.T) {
 			t.Fatalf("chronicle out of chronological seq order: prev=%d cur=%d", prevSeq, entry.Seq)
 		}
 		prevSeq = entry.Seq
-		if entry.ActorID != 77 {
-			t.Fatalf("expected ActorID=77 stamped by RecordChronicle, got %d", entry.ActorID)
-		}
-		if kernel.IsWorldNewsChronicle(entry.Category) {
+		if kernel.IsWorldNewsEntry(entry) {
+			if entry.ActorID != 0 || !entry.WorldNews {
+				t.Fatalf("expected ActorID=0 & WorldNews=true stamped by RecordWorldChronicle, got %+v", entry)
+			}
 			worldCount++
 			if firstWorldN == -1 {
 				firstWorldN = entry.Text.Params["n"].Int
 			}
 		} else {
+			if entry.ActorID != 77 {
+				t.Fatalf("expected ActorID=77 stamped by RecordChronicle, got %d", entry.ActorID)
+			}
 			personalCount++
 		}
 	}
@@ -73,16 +76,16 @@ func TestSelectiveChronicleRetentionAndActorStamp(t *testing.T) {
 	if personalCount != 50 {
 		t.Fatalf("expected all 50 personal entries preserved unbounded, got %d", personalCount)
 	}
-	if worldCount != 200 {
-		t.Fatalf("expected exactly 200 world news entries retained, got %d", worldCount)
+	if worldCount < 200 || worldCount > 216 {
+		t.Fatalf("expected world news entries within hysteresis window [200..216], got %d", worldCount)
 	}
-	if firstWorldN != 50 {
-		t.Fatalf("expected oldest world news kept to be n=50, got n=%d", firstWorldN)
+	if firstWorldN < 34 || firstWorldN > 50 {
+		t.Fatalf("expected oldest world news kept in [34..50], got n=%d", firstWorldN)
 	}
 
-	// Zero-value WorldState (MaxWorldNews==0 && MaxChronicle==0) still caps world news at 200 while retaining personal history.
+	// Zero-value WorldState (MaxWorldNews==0 && MaxChronicle==0) still caps world news at 200 (compacting once > 200+slack=216) while retaining personal history.
 	zeroWS := &kernel.WorldState{}
-	for i := range 210 {
+	for i := range 217 {
 		zeroWS.AppendChronicle(kernel.ChronicleEntry{
 			Tick:     kernel.Tick(i),
 			Seq:      uint64(i + 1),
@@ -92,11 +95,11 @@ func TestSelectiveChronicleRetentionAndActorStamp(t *testing.T) {
 	}
 	zeroWS.AppendChronicle(kernel.ChronicleEntry{
 		Tick:     300,
-		Seq:      211,
+		Seq:      218,
 		Category: "career",
 		Text:     kernel.NewTextRef("p", nil),
 	})
 	if len(zeroWS.Chronicle) != 201 {
-		t.Fatalf("expected 200 world + 1 personal on zero-value WorldState, got %d", len(zeroWS.Chronicle))
+		t.Fatalf("expected 200 world + 1 personal on zero-value WorldState after hysteresis compaction, got %d", len(zeroWS.Chronicle))
 	}
 }

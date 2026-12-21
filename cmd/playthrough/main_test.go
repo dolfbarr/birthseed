@@ -60,9 +60,9 @@ func TestPlaythroughAllScenariosPassAndWriteMarkdown(t *testing.T) {
 		t.Fatalf("unexpected failure markdown:\n%s", failMD)
 	}
 
-	// Cover helper fallback branches cleanly.
-	if r := RunAllScenarios(); len(r) != 19 {
-		t.Fatalf("expected 19 scenarios, got %d", len(r))
+	// Verify all 19 scenarios executed and passed in the single run above (no redundant second full run).
+	if passCnt := strings.Count(buf.String(), "[PASS]"); passCnt != 19 {
+		t.Fatalf("expected 19 [PASS] scenarios, got %d:\n%s", passCnt, buf.String())
 	}
 	if fr := failReport(&ScenarioReport{Name: "x", Passed: true}, "err"); fr.Passed || fr.FailureReason != "err" {
 		t.Fatalf("unexpected failReport: %+v", fr)

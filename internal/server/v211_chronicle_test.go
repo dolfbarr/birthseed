@@ -27,16 +27,17 @@ func TestV211SimApplyArchivesChronicleDuringWorldNewsCompaction(t *testing.T) {
 	}
 	defer func() { _ = srv.Close() }()
 
-	// Pre-fill world-news entries past the 200 cap so any new world-news entry triggers compaction
-	// (keeping len(Chronicle) constant while ChronSeqCounter strictly increases).
+	// Pre-fill world-news entries to the hysteresis ceiling (200 + 16 = 216) so the next
+	// world-news entry triggers compaction (keeping len(Chronicle) <= beforeLen while ChronSeqCounter strictly increases).
 	ws := srv.engine.State
-	for i := 0; i < 205; i++ {
+	for i := 0; i < 216; i++ {
 		ws.ChronSeqCounter++
 		ws.AppendChronicle(kernel.ChronicleEntry{
-			Seq:      ws.ChronSeqCounter,
-			Tick:     ws.Clock.Tick,
-			Category: "macro",
-			Text:     kernel.NewTextRef("modern.chron.macro_shock", nil),
+			Seq:       ws.ChronSeqCounter,
+			Tick:      ws.Clock.Tick,
+			Category:  "macro",
+			WorldNews: true,
+			Text:      kernel.NewTextRef("modern.chron.macro_shock", nil),
 		})
 	}
 	beforeLen := len(ws.Chronicle)
@@ -104,6 +105,6 @@ func (compactChronicleTestHandler) Plan(_ *kernel.WorldState, _ json.RawMessage)
 }
 
 func (compactChronicleTestHandler) Execute(ctx *kernel.TickContext, _ sim.ActionPlan) error {
-	ctx.RecordChronicle("macro", kernel.NewTextRef("modern.chron.macro_shock", nil), nil)
+	ctx.RecordWorldChronicle("macro", kernel.NewTextRef("modern.chron.macro_shock", nil), nil)
 	return nil
 }

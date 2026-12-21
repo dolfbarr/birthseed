@@ -187,7 +187,7 @@ type commitOffenseHandler struct{ eng *Engine }
 func (h *commitOffenseHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p CommitOffensePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	def, ok := modern.OffenseDefByID(p.OffenseID)
 	if !ok {
@@ -565,7 +565,7 @@ type setPrisonRoutineHandler struct{ eng *Engine }
 func (h *setPrisonRoutineHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SetPrisonRoutinePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -635,7 +635,7 @@ type launderProceedsHandler struct{ eng *Engine }
 func (h *launderProceedsHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p LaunderProceedsPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	mode := p.Mode
 	if mode == "" {
@@ -895,7 +895,7 @@ type expungeRecordHandler struct{ eng *Engine }
 func (h *expungeRecordHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p ExpungeRecordPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {

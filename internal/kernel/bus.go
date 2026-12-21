@@ -3,7 +3,6 @@ package kernel
 import (
 	"errors"
 	"fmt"
-	"strings"
 )
 
 var (
@@ -81,44 +80,42 @@ func (b *EventBus) Pending() int {
 
 // Drain processes all queued events in BFS FIFO wave order until empty, guarding against infinite cycles.
 func (b *EventBus) Drain(ctx *TickContext) error {
+	defer func() {
+		clear(b.queue)
+		b.queue = b.queue[:0]
+		b.currentWave = 0
+	}()
 	processed := 0
-	for len(b.queue) > 0 {
-		item := b.queue[0]
-		b.queue = b.queue[1:]
+	for head := 0; head < len(b.queue); head++ {
+		item := b.queue[head]
 
 		if item.wave > b.maxWaveDepth {
-			b.queue = b.queue[:0]
-			b.currentWave = 0
 			return fmt.Errorf("%w: event %q reached wave %d (max %d)", ErrEventCycleDetected, item.event.Type, item.wave, b.maxWaveDepth)
 		}
 		processed++
 		if processed > b.maxEvents {
-			b.queue = b.queue[:0]
-			b.currentWave = 0
 			return fmt.Errorf("%w: processed %d events (max %d)", ErrEventFloodDetected, processed, b.maxEvents)
 		}
 
 		b.currentWave = item.wave
 		for _, h := range b.handlers[item.event.Type] {
 			if err := h(ctx, item.event); err != nil {
-				b.queue = b.queue[:0]
-				b.currentWave = 0
 				return err
 			}
 		}
 	}
-	b.currentWave = 0
 	return nil
 }
 
 // ChronicleEntry is a language-agnostic historical record with an optional 1-line causal headline.
 type ChronicleEntry struct {
-	Tick     Tick     `json:"tick"`
-	Seq      uint64   `json:"seq"`
-	ActorID  EntityID `json:"actor_id,omitempty"`
-	Category string   `json:"category"` // "macro", "market", "career", "family", "event", "fx"
-	Text     TextRef  `json:"text"`
-	Cause    *TextRef `json:"cause,omitempty"`
+	Tick      Tick     `json:"tick"`
+	Seq       uint64   `json:"seq"`
+	ActorID   EntityID `json:"actor_id,omitempty"`
+	Category  string   `json:"category"` // "macro", "market", "career", "family", "event", "fx"
+	WorldNews bool     `json:"world_news,omitempty"`
+	Text      TextRef  `json:"text"`
+	Cause     *TextRef `json:"cause,omitempty"`
 }
 
 // IsWorldNewsChronicle reports whether a chronicle category represents a global/macro
@@ -134,48 +131,11 @@ func IsWorldNewsChronicle(category string) bool {
 
 // IsWorldNewsEntry reports whether a chronicle entry is global world ticker news
 // (subject to bounded WorldNews retention and excluded from the personal Life Book).
+// Explicit WorldNews=true always classifies as world news; entries with ActorID == 0
+// fall back to category classification for kernel-level/legacy records.
 func IsWorldNewsEntry(entry ChronicleEntry) bool {
-	switch entry.Text.Key {
-	case "modern.chron.biotech_therapy",
-		"modern.chron.equity_trade",
-		"modern.chron.bond_bought",
-		"modern.chron.bond_sold",
-		"modern.chron.bond_matured",
-		"modern.chron.cd_opened",
-		"modern.chron.cd_matured",
-		"modern.chron.cd_redeemed_early",
-		"modern.chron.offshore_yield",
-		"modern.chron.angel_invested",
-		"modern.chron.angel_exit_win",
-		"modern.chron.angel_writeoff",
-		"modern.chron.lp_committed",
-		"modern.chron.lp_call_paid",
-		"modern.chron.lp_call_shortfall",
-		"modern.chron.lp_matured",
-		"modern.chron.world_inflation_hit",
-		"modern.chron.world_boom_hit",
-		"modern.chron.world_recession_hit",
-		"modern.chron.world_tech_tailwind",
-		"modern.chron.world_tech_disrupt",
-		"modern.chron.lobby_success",
-		"modern.chron.lobby_failed":
-		return false
-	case "modern.chron.firm_bankrupt":
-		return entry.Category != "business"
-	case "modern.chron.election",
-		"modern.chron.capital_controls",
-		"modern.chron.policy_rate",
-		"modern.chron.redenom",
-		"modern.chron.tech_wave_phase",
-		"modern.chron.country_promoted",
-		"modern.chron.macro_shock_started",
-		"modern.chron.macro_shock_ended",
-		"modern.chron.sovereign_haircut",
-		"modern.chron.world_disaster":
+	if entry.WorldNews {
 		return true
 	}
-	if strings.HasPrefix(entry.Text.Key, "modern.chron.civic_") {
-		return false
-	}
-	return IsWorldNewsChronicle(entry.Category)
+	return entry.ActorID == 0 && IsWorldNewsChronicle(entry.Category)
 }

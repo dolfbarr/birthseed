@@ -272,6 +272,36 @@ func (m *Model) RenderDatingModal(width, height int) string {
 	compact := height <= 25 || width < 96
 	soc := m.client().QuerySocial(m.Lang)
 	dv := soc.DatingProfile
+	if m.DatingEditPlatform == "" {
+		m.DatingEditPlatform = dv.PlatformStyle
+		if m.DatingEditPlatform == "" {
+			m.DatingEditPlatform = sim.DatingPlatformSerious
+		}
+	}
+	if m.DatingEditIntent == "" {
+		m.DatingEditIntent = dv.Intent
+		if m.DatingEditIntent == "" {
+			m.DatingEditIntent = sim.DatingIntentLongTerm
+		}
+	}
+	if m.DatingEditRadius == "" {
+		m.DatingEditRadius = dv.SearchRadius
+		if m.DatingEditRadius == "" {
+			m.DatingEditRadius = sim.DatingRadiusLocal
+		}
+	}
+	if m.DatingEditBio == "" {
+		m.DatingEditBio = dv.BioPresentation
+		if m.DatingEditBio == "" {
+			m.DatingEditBio = sim.DatingBioAuthentic
+		}
+	}
+	if m.DatingEditMinAge < 18 {
+		m.DatingEditMinAge = maxInt(18, dv.MinAge)
+	}
+	if m.DatingEditMaxAge < m.DatingEditMinAge {
+		m.DatingEditMaxAge = maxInt(m.DatingEditMinAge+4, dv.MaxAge)
+	}
 	m.DatingModalCursor = clampInt(m.DatingModalCursor, 0, datingModalRowCount-1)
 
 	boxW := minInt(width-4, 88)

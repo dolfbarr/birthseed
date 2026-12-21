@@ -9,7 +9,7 @@ import (
 	"birthseed/internal/kernel"
 )
 
-func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
+func (e *Engine) queryMarketEquities(lang string, offset, limit int) []EquityRow {
 	ws := e.State
 	actorID := ws.ActiveActorID
 
@@ -19,12 +19,12 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 	var ipoMkts, benchMkts, secMkts []kernel.EntityID
 	for _, mid := range rawMkts {
 		if mEnt := ws.Entities.Get(mid); mEnt != nil {
-			if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, e.Components, modern.CompMarket); okM {
+			if mc, okM, _ := kernel.BorrowComponent[modern.MarketComponent](mEnt, e.Components, modern.CompMarket); okM {
 				if mc.IsCompanyListing {
 					ipoMkts = append(ipoMkts, mid)
 					continue
 				}
-				if modern.NormalizeMarketAssetClass(mc) != modern.AssetClassSectorEquity {
+				if modern.NormalizeMarketAssetClass(*mc) != modern.AssetClassSectorEquity {
 					benchMkts = append(benchMkts, mid)
 					continue
 				}
@@ -50,7 +50,7 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 	equities := make([]EquityRow, 0, end-offset)
 	for _, mid := range allMkts[offset:end] {
 		ent := ws.Entities.Get(mid)
-		mc, ok, _ := kernel.GetComponent[modern.MarketComponent](ent, e.Components, modern.CompMarket)
+		mc, ok, _ := kernel.BorrowComponent[modern.MarketComponent](ent, e.Components, modern.CompMarket)
 		if !ok {
 			continue
 		}
@@ -58,7 +58,7 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 		if mc.CountryID == 0 {
 			iso3 = "GLB"
 		} else if cEnt := ws.Entities.Get(mc.CountryID); cEnt != nil {
-			if cc, hasC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); hasC {
+			if cc, hasC, _ := kernel.BorrowComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); hasC {
 				iso3 = cc.ISO3
 			}
 		}
@@ -93,7 +93,7 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 				}
 			}
 		}
-		cls := modern.NormalizeMarketAssetClass(mc)
+		cls := modern.NormalizeMarketAssetClass(*mc)
 		clsText := e.RenderTextRef(lang, kernel.NewTextRef("modern.asset_class."+cls, nil))
 		defVol, defDiv := modern.DefaultSectorVolAndDiv(mc.SectorID)
 		vol := mc.Volatility
@@ -151,6 +151,13 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 			FrozenByCountryID:       frozenBy,
 		})
 	}
+	return equities
+}
+
+func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
+	ws := e.State
+	actorID := ws.ActiveActorID
+	equities := e.queryMarketEquities(lang, offset, limit)
 
 	// Sovereign bonds by country + actor holdings (duration PV, term yields, moratorium & haircut state).
 	type aggBondHold struct {

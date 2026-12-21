@@ -115,7 +115,7 @@ type donateCharityHandler struct{ eng *Engine }
 func (h *donateCharityHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p DonateCharityPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.Amount <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: charitable donation must be positive", ErrInvalidCommand)
@@ -204,7 +204,7 @@ func (h *donateCharityHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 	}
 	if p.HHPoolID != 0 {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, actor.ID, p.HHPoolID, p.Currency, p.Amount, "charity:donation", false); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	if p.RebateAmt > 0 && p.TreasuryID != 0 {
@@ -269,7 +269,7 @@ type createFoundationHandler struct{ eng *Engine }
 func (h *createFoundationHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p CreateFoundationPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.Amount <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: foundation endowment must be positive", ErrInvalidCommand)
@@ -426,11 +426,11 @@ func (h *createFoundationHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 	}
 	if p.EscrowCcy == p.Currency {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, actor.ID, escrowID, p.Currency, p.Amount, "foundation:endow", false); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	} else {
 		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, escrowID, p.EscrowCcy, p.Currency, p.TransferAmt, p.DepthUSD, "foundation:endow"); err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	if p.RebateAmt > 0 && p.TreasuryID != 0 {
@@ -553,7 +553,7 @@ func normalizeChildTrustStipulation(stip string) (string, bool) {
 func (h *createChildTrustHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p CreateChildTrustPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.Amount <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: child trust principal must be positive", ErrInvalidCommand)
@@ -667,7 +667,7 @@ func (h *createChildTrustHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 		Kind: kernel.KindPool, DefID: "modern:pool:trust", CreatedAt: ws.Clock.Tick, Alive: true,
 	})
 	if err := ws.Ledger.Transfer(ws.Clock.Tick, actor.ID, escrow.ID, p.Currency, p.Amount, "trust:create_child_trust", false); err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	childPC.TrustFunds = append(childPC.TrustFunds, modern.TrustFundAccount{
 		ID:               fmt.Sprintf("ct_%d_%d_%d", actor.ID, childEnt.ID, ws.Clock.Tick),
@@ -720,7 +720,7 @@ type investAngelHandler struct{ eng *Engine }
 func (h *investAngelHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p InvestAngelPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -817,7 +817,7 @@ func (h *investAngelHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 		return fmt.Errorf("%w: missing person component", ErrInvalidCommand)
 	}
 	if err := ws.Ledger.Transfer(ws.Clock.Tick, actor.ID, p.CapPoolID, p.Currency, p.InvestedLocal, "angel:invest", false); err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	pc.AngelInvestments = append(pc.AngelInvestments, modern.AngelInvestment{
 		ID:            fmt.Sprintf("angel_%d_%d_%d", actor.ID, ws.Clock.Tick, len(pc.AngelInvestments)+1),
@@ -874,7 +874,7 @@ type commitLPFundHandler struct{ eng *Engine }
 func (h *commitLPFundHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p CommitLPFundPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -975,7 +975,7 @@ func (h *commitLPFundHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 		return fmt.Errorf("%w: missing person component", ErrInvalidCommand)
 	}
 	if err := ws.Ledger.Transfer(ws.Clock.Tick, actor.ID, p.CapPoolID, p.Currency, p.InitialCall, "lp:capital_call", false); err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	pc.LPFundCommitments = append(pc.LPFundCommitments, modern.LPFundCommitment{
 		ID:              fmt.Sprintf("lp_%d_%d_%d", actor.ID, ws.Clock.Tick, len(pc.LPFundCommitments)+1),
@@ -1041,7 +1041,7 @@ type drawSBLOCHandler struct{ eng *Engine }
 func (h *drawSBLOCHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p DrawSBLOCPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.Amount <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: draw amount must be positive", ErrInvalidCommand)
@@ -1229,7 +1229,7 @@ type repaySBLOCHandler struct{ eng *Engine }
 func (h *repaySBLOCHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RepaySBLOCPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.Amount <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: repayment amount must be positive", ErrInvalidCommand)

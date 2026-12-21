@@ -9,6 +9,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	_ "modernc.org/sqlite"
@@ -324,11 +325,44 @@ func TestTimelineStoreMultiGenLCAErrorAndSchemaVersionGuards(t *testing.T) {
 		t.Fatal("expected async keyframe FK error to be surfaced on Close()")
 	}
 
-	// Future schema_meta version must fail cleanly on OpenTimelineStore.
+	// Opening a store over a regular file path must fail cleanly.
 	badFile := filepath.Join(dir, "not_a_dir")
 	_ = os.WriteFile(badFile, []byte("x"), 0o600)
 	if _, err := storage.OpenTimelineStore(ctx, badFile); err == nil {
 		t.Fatal("expected error opening store over regular file path")
+	}
+
+	// Future schema_meta version must fail cleanly on OpenTimelineStore without mutating schema_meta.
+	futureDir := t.TempDir()
+	fs, err := storage.OpenTimelineStore(ctx, futureDir)
+	if err != nil {
+		t.Fatalf("OpenTimelineStore futureDir: %v", err)
+	}
+	futureDBPath := fs.DBPath()
+	if err := fs.Close(); err != nil {
+		t.Fatalf("Close futureDir: %v", err)
+	}
+	rawFuture, err := sql.Open("sqlite", futureDBPath)
+	if err != nil {
+		t.Fatalf("sql.Open future: %v", err)
+	}
+	futureVer := storage.CurrentSchemaVersion + 1
+	if _, err := rawFuture.ExecContext(ctx, `INSERT INTO schema_meta(version, applied_at) VALUES (?, '2099-01-01T00:00:00Z');`, futureVer); err != nil {
+		_ = rawFuture.Close()
+		t.Fatalf("insert future schema_meta: %v", err)
+	}
+	_ = rawFuture.Close()
+	if _, err := storage.OpenTimelineStore(ctx, futureDir); err == nil || !strings.Contains(err.Error(), "exceeds supported") {
+		t.Fatalf("expected exceeds supported error for future schema_meta version %d, got %v", futureVer, err)
+	}
+	verifyFuture, err := sql.Open("sqlite", futureDBPath)
+	if err != nil {
+		t.Fatalf("sql.Open verifyFuture: %v", err)
+	}
+	defer func() { _ = verifyFuture.Close() }()
+	var persistedMax int
+	if err := verifyFuture.QueryRowContext(ctx, `SELECT MAX(version) FROM schema_meta;`).Scan(&persistedMax); err != nil || persistedMax != futureVer {
+		t.Fatalf("expected future schema_meta untouched at %d, got %d (err=%v)", futureVer, persistedMax, err)
 	}
 }
 
@@ -390,6 +424,7 @@ func TestTimelineStoreSchemaV2ActorFilterAndV1Upgrade(t *testing.T) {
 		`DROP INDEX IF EXISTS idx_command_log_idempotency;`,
 		`ALTER TABLE command_log DROP COLUMN idempotency_key;`,
 		`ALTER TABLE command_log DROP COLUMN result_json;`,
+		`ALTER TABLE chronicle_archive DROP COLUMN world_news;`,
 		`DELETE FROM schema_meta WHERE version > 1;`,
 	} {
 		if _, err := rawDB.ExecContext(ctx, stmt); err != nil {

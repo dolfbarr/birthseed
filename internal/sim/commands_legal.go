@@ -64,7 +64,7 @@ type offshoreTransferHandler struct{ eng *Engine }
 func (h *offshoreTransferHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p OffshoreTransferPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -247,7 +247,7 @@ type legalDefenseHandler struct{ eng *Engine }
 func (h *legalDefenseHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p LegalDefensePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.Tier != 1 && p.Tier != 2 {
 		return ActionPlan{}, fmt.Errorf("%w: legal defense tier must be 1 or 2", ErrInvalidCommand)
@@ -363,7 +363,7 @@ type setTaxRetainerHandler struct{ eng *Engine }
 func (h *setTaxRetainerHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SetTaxRetainerPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {

@@ -21,7 +21,7 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 	}
 	actorPC, hasPC, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	if err != nil || !hasPC || actorPC.AgeYears < 18 || actorPC.LegalStatus == modern.LegalStatusIncarcerated {
-		return nil
+		return err
 	}
 	soc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, ctx.Components, modern.CompSocial)
 	if soc.ActionCooldowns == nil {

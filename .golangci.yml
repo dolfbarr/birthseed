@@ -7,13 +7,18 @@ run:
 linters:
   default: standard
   enable:
+    - bodyclose
     - depguard
     - errcheck
+    - errorlint
     - exhaustive
     - gosec
     - govet
     - ineffassign
+    - nilerr
     - revive
+    - rowserrcheck
+    - sqlclosecheck
     - staticcheck
     - unconvert
   settings:

@@ -101,16 +101,17 @@ func (ctx *TickContext) RecordChronicle(category string, text TextRef, cause *Te
 	return entry
 }
 
-// RecordWorldChronicle appends a global/macro world-news entry (ActorID = 0)
+// RecordWorldChronicle appends a global/macro world-news entry (ActorID = 0, WorldNews = true)
 // to both TickContext.NewChronicle and WorldState's bounded WorldNews buffer.
 func (ctx *TickContext) RecordWorldChronicle(category string, text TextRef, cause *TextRef) ChronicleEntry {
 	entry := ChronicleEntry{
-		Tick:     ctx.State.Clock.Tick,
-		Seq:      ctx.State.NextChronicleSeq(),
-		ActorID:  0,
-		Category: category,
-		Text:     text,
-		Cause:    cause,
+		Tick:      ctx.State.Clock.Tick,
+		Seq:       ctx.State.NextChronicleSeq(),
+		ActorID:   0,
+		Category:  category,
+		WorldNews: true,
+		Text:      text,
+		Cause:     cause,
 	}
 	ctx.NewChronicle = append(ctx.NewChronicle, entry)
 	ctx.State.AppendChronicle(entry)
@@ -222,7 +223,8 @@ func (ws *WorldState) AppendChronicle(e ChronicleEntry) {
 	} else if IsWorldNewsEntry(e) {
 		ws.worldNewsCount++
 	}
-	if ws.worldNewsCount <= limit {
+	slack := min(max(limit/12, 8), 16)
+	if ws.worldNewsCount <= limit+slack {
 		ws.worldNewsTrackedLen = len(ws.Chronicle)
 		return
 	}
@@ -237,6 +239,7 @@ func (ws *WorldState) AppendChronicle(e ChronicleEntry) {
 		ws.Chronicle[dst] = entry
 		dst++
 	}
+	clear(ws.Chronicle[dst:])
 	ws.Chronicle = ws.Chronicle[:dst]
 	ws.worldNewsTrackedLen = len(ws.Chronicle)
 }

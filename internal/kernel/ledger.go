@@ -64,6 +64,8 @@ type ResourceLedger struct {
 	RedenomRoundID  EntityID                           `json:"redenom_round_id"`
 	Recent          []LedgerEntry                      `json:"recent,omitempty"`
 	MaxRecent       int                                `json:"max_recent"`
+	recentHead      int
+	recentWrapped   bool
 }
 
 // Reserve returns the ledger's active reserve currency (defaulting to ReserveCurrency "usd").
@@ -662,22 +664,44 @@ func (l *ResourceLedger) verifyConservationCanonical(sums map[ResourceID]Amount)
 	return nil
 }
 
+// RecentEntries returns the ledger's bounded recent entries in chronological order.
+func (l *ResourceLedger) RecentEntries() []LedgerEntry {
+	if l == nil || len(l.Recent) == 0 {
+		return nil
+	}
+	if !l.recentWrapped || l.recentHead <= 0 || l.recentHead >= len(l.Recent) {
+		return l.Recent
+	}
+	out := make([]LedgerEntry, 0, len(l.Recent))
+	out = append(out, l.Recent[l.recentHead:]...)
+	out = append(out, l.Recent[:l.recentHead]...)
+	return out
+}
+
 func (l *ResourceLedger) appendRecent(e LedgerEntry) {
 	if l.MaxRecent <= 0 {
+		return
+	}
+	if len(l.Recent) > l.MaxRecent {
+		ordered := l.RecentEntries()
+		trimmed := make([]LedgerEntry, l.MaxRecent)
+		copy(trimmed, ordered[len(ordered)-l.MaxRecent+1:])
+		trimmed[l.MaxRecent-1] = e
+		l.Recent = trimmed
+		l.recentHead = 0
+		l.recentWrapped = false
 		return
 	}
 	if len(l.Recent) < l.MaxRecent {
 		l.Recent = append(l.Recent, e)
 		return
 	}
-	if len(l.Recent) > l.MaxRecent {
-		copy(l.Recent, l.Recent[len(l.Recent)-l.MaxRecent+1:])
-		l.Recent[l.MaxRecent-1] = e
-		l.Recent = l.Recent[:l.MaxRecent]
-		return
+	l.Recent[l.recentHead] = e
+	l.recentHead++
+	if l.recentHead >= l.MaxRecent {
+		l.recentHead = 0
 	}
-	copy(l.Recent, l.Recent[1:])
-	l.Recent[l.MaxRecent-1] = e
+	l.recentWrapped = true
 }
 
 type accountJSON struct {
@@ -727,7 +751,7 @@ func (l *ResourceLedger) MarshalJSON() ([]byte, error) {
 		FXPoolID:        l.FXPoolID,
 		FXSpreadRevID:   l.FXSpreadRevID,
 		RedenomRoundID:  l.RedenomRoundID,
-		Recent:          l.Recent,
+		Recent:          l.RecentEntries(),
 		MaxRecent:       l.MaxRecent,
 	})
 }
@@ -772,5 +796,7 @@ func (l *ResourceLedger) UnmarshalJSON(data []byte) error {
 	l.RedenomRoundID = raw.RedenomRoundID
 	l.Recent = raw.Recent
 	l.MaxRecent = raw.MaxRecent
+	l.recentHead = 0
+	l.recentWrapped = false
 	return nil
 }

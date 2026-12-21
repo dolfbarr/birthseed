@@ -49,7 +49,7 @@ type relocateHandler struct{ eng *Engine }
 func (h *relocateHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RelocatePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, fromCC, err := h.eng.activeActorContext(state)
 	if err != nil {

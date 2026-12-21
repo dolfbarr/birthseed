@@ -114,10 +114,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
 
 	// Draw deterministic global and per-country equity factors once per tick (sorted order).
-	zGlobal := kernel.SplitRNG(ws.Seed, "mkt_glob", 0, ws.Clock.Tick).NormFloat64()
-	countryZ := make(map[kernel.EntityID]float64)
-	for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
-		countryZ[cid] = kernel.SplitRNG(ws.Seed, "mkt_cty", cid, ws.Clock.Tick).NormFloat64()
+	mktRNG := kernel.NewRNG(1, 1)
+	kernel.SplitRNGInto(mktRNG, ws.Seed, "mkt_glob", 0, ws.Clock.Tick)
+	zGlobal := mktRNG.NormFloat64()
+	countryIDs := ws.Entities.ByKind(kernel.KindCountry)
+	countryZ := make(map[kernel.EntityID]float64, len(countryIDs))
+	for _, cid := range countryIDs {
+		kernel.SplitRNGInto(mktRNG, ws.Seed, "mkt_cty", cid, ws.Clock.Tick)
+		countryZ[cid] = mktRNG.NormFloat64()
 	}
 
 	// 1. Reprice sector equities & handle quarterly ex-dividend drop.
@@ -142,7 +146,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			cpi = countryEnt.BaseStats[statInflation]
 			rate := countryEnt.BaseStats[statPolicyRate]
 			prevRate := rate
-			if cc, hasCC, cErr := kernel.GetComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry); cErr == nil && hasCC {
+			if cc, hasCC, cErr := kernel.BorrowComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry); cErr == nil && hasCC {
 				iso3 = cc.ISO3
 				if cc.PrevPolicyRate > 0 {
 					prevRate = cc.PrevPolicyRate
@@ -181,7 +185,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		sigmaEff := vol * volMult
 
-		zIdio := kernel.SplitRNG(ws.Seed, "mkt_idio", mid, ws.Clock.Tick).NormFloat64()
+		kernel.SplitRNGInto(mktRNG, ws.Seed, "mkt_idio", mid, ws.Clock.Tick)
+		zIdio := mktRNG.NormFloat64()
 		noiseFactor := 0.45*zGlobal + 0.45*countryZVal + 0.771*zIdio
 		noiseCap := 0.22
 		retMin, retMax := -0.28, 0.25

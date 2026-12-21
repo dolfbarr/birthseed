@@ -337,8 +337,57 @@ jobs:
         run: go run ./tools/ingest --out /tmp/ci_worlddata.sqlite --verify --strict-sync
       - name: Enforce N=10000 empirical calibration, 7-archetype + stratified MC & 5-preset autopilot MC
         run: go run ./tools/balance -calibrate-ci -n 10000 -mc -seeds 40 -autopilot-mc -workers 4 -strict -out /tmp/ci_balance.md
-      - name: Verify all scripted end-to-end playthrough scenarios
-        run: make playthrough
+
+  fuzz-smoke:
+    name: Go Fuzzing Smoke (5 targets x 10s)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [lint]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Run bounded 10s fuzz smoke across 5 parsers/dispatchers
+        run: |
+          go test -run=^$ -fuzz=^FuzzDecodeSnapshot$ -fuzztime=10s ./internal/kernel
+          go test -run=^$ -fuzz=^FuzzTemplateValidateAndRender$ -fuzztime=10s ./internal/i18n
+          go test -run=^$ -fuzz=^FuzzLoadPackYAML$ -fuzztime=10s ./packs
+          go test -run=^$ -fuzz=^FuzzServerHandleRawJSON$ -fuzztime=10s ./internal/server
+          go test -run=^$ -fuzz=^FuzzCommandPlanPayload$ -fuzztime=10s ./internal/sim
+
+  webui-e2e:
+    name: WebUI JS Unit & Playwright Chromium E2E (axe-core)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [lint]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Run zero-dependency WebUI ES module unit tests
+        run: node --test webui-tests/unit/*.test.mjs
+      - name: Build birthseed binary and run Playwright Chromium E2E + axe-core a11y
+        run: |
+          mkdir -p bin /tmp/pw-data
+          CGO_ENABLED=0 go build -trimpath -o bin/birthseed ./cmd/birthseed
+          npm --prefix webui-tests install --no-audit --no-fund
+          npx --prefix webui-tests playwright install --with-deps chromium
+          ./bin/birthseed --web --listen 127.0.0.1:17777 --data-dir /tmp/pw-data --no-config --log-file=off >/tmp/pw-server.log 2>&1 &
+          SRV_PID=$!
+          trap 'kill $SRV_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:17777/healthz >/dev/null; then break; fi
+            sleep 0.25
+          done
+          BIRTHSEED_WEB_URL=http://127.0.0.1:17777 npm --prefix webui-tests run test:e2e
 
   tui-visual-shots:
     name: Headless TUI Screenshots

@@ -20,7 +20,7 @@ func (s *System) tickNetworkingV130(ctx *kernel.TickContext) error {
 	}
 	pc, hasPC, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	if err != nil || !hasPC {
-		return nil
+		return err
 	}
 	soc, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, ctx.Components, modern.CompSocial)
 	city, cc, hasGeo := s.personCountryCity(ctx, pc)

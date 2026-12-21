@@ -48,7 +48,7 @@ func (h *lobbyPolicyHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	var p LobbyPolicyPayload
 	if len(payload) > 0 {
 		if err := json.Unmarshal(payload, &p); err != nil {
-			return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 		}
 	}
 	if p.Target == "" {

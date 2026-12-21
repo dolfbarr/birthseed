@@ -9,11 +9,14 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/tui/kit"
 )
 
 var updateTUIGolden = flag.Bool("update-tui-golden", false, "overwrite canonical TUI golden frames")
@@ -297,5 +300,33 @@ func TestTUIGoldenFrames(t *testing.T) {
 				t.Fatalf("%s diverged from %s:\n%s", tc.name, goldenPath, firstDiffLine(want, got))
 			}
 		})
+	}
+}
+
+func TestTUIGoldenStyledSGRAndASCIIPurity(t *testing.T) {
+	prevProfile := lipgloss.ColorProfile()
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(prevProfile)
+
+	eng := buildGoldenEngine(t, 2026107, "en")
+	m := NewModel(eng, Options{Lang: "en", ForceColorUnicode: true, Width: 120, Height: 36})
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+
+	for _, tab := range []Tab{TabDesk, TabMarkets, TabCashflow} {
+		m.ActiveTab = tab
+		styled := m.RenderFrame()
+		sgrCount := strings.Count(styled, "\x1b[")
+		if sgrCount < 20 {
+			t.Fatalf("expected rich SGR styling (>=20 escapes) on tab %v with ForceColorUnicode=true, got %d", tab, sgrCount)
+		}
+		if !strings.Contains(styled, "\x1b[0m") && !strings.Contains(styled, "\x1b[m") {
+			t.Fatalf("expected balanced SGR reset codes on tab %v", tab)
+		}
+	}
+
+	mASCII := NewModel(eng, Options{Lang: "en", ASCII: true, Width: 80, Height: 24})
+	mASCII.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	if bad, r := kit.HasNonASCIIChrome(mASCII.RenderFrame()); bad {
+		t.Fatalf("ASCII mode frame leaked non-ASCII chrome rune %U", r)
 	}
 }

@@ -55,6 +55,7 @@ type ModifierStack struct {
 	bySource    map[string][]string // keyed by SourceTag
 	allIDs      []string
 	allIDsDirty bool
+	minExpiry   Tick
 }
 
 // NewModifierStack constructs an empty indexed modifier stack.
@@ -81,6 +82,9 @@ func (ms *ModifierStack) Add(m Modifier) error {
 	ms.byTarget[tk] = insertSortedString(ms.byTarget[tk], m.ID)
 	if m.ExpiresAt > 0 {
 		ms.byExpiry[m.ExpiresAt] = insertSortedString(ms.byExpiry[m.ExpiresAt], m.ID)
+		if ms.minExpiry == 0 || m.ExpiresAt < ms.minExpiry {
+			ms.minExpiry = m.ExpiresAt
+		}
 	}
 	if m.SourceTag != "" {
 		ms.bySource[m.SourceTag] = insertSortedString(ms.bySource[m.SourceTag], m.ID)
@@ -125,10 +129,16 @@ func (ms *ModifierStack) RemoveBySourceTag(sourceTag string) {
 
 // Expire atomically evicts all modifiers with 0 < ExpiresAt <= currentTick and prunes buckets.
 func (ms *ModifierStack) Expire(currentTick Tick) {
+	if len(ms.byExpiry) == 0 || (ms.minExpiry > 0 && currentTick < ms.minExpiry) {
+		return
+	}
 	var due []Tick
+	var nextMin Tick
 	for t := range ms.byExpiry {
 		if t > 0 && t <= currentTick {
 			due = append(due, t)
+		} else if t > 0 && (nextMin == 0 || t < nextMin) {
+			nextMin = t
 		}
 	}
 	slices.Sort(due)
@@ -139,6 +149,7 @@ func (ms *ModifierStack) Expire(currentTick Tick) {
 			ms.RemoveByID(id)
 		}
 	}
+	ms.minExpiry = nextMin
 }
 
 // HasTarget reports whether ms has any modifier targeting (entityID, stat).
@@ -266,6 +277,7 @@ func (ms *ModifierStack) RebuildIndexes() {
 	ms.byExpiry = make(map[Tick][]string)
 	ms.bySource = make(map[string][]string)
 	ms.allIDs = make([]string, 0, len(ms.Items))
+	ms.minExpiry = 0
 
 	for id := range ms.Items {
 		ms.allIDs = append(ms.allIDs, id)
@@ -278,6 +290,9 @@ func (ms *ModifierStack) RebuildIndexes() {
 		ms.byTarget[tk] = append(ms.byTarget[tk], id)
 		if m.ExpiresAt > 0 {
 			ms.byExpiry[m.ExpiresAt] = append(ms.byExpiry[m.ExpiresAt], id)
+			if ms.minExpiry == 0 || m.ExpiresAt < ms.minExpiry {
+				ms.minExpiry = m.ExpiresAt
+			}
 		}
 		if m.SourceTag != "" {
 			ms.bySource[m.SourceTag] = append(ms.bySource[m.SourceTag], id)

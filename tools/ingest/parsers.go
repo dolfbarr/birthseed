@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/csv"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -76,7 +77,7 @@ func ParseBISPolicyCSV(r io.Reader) (map[string]float64, error) {
 	out := make(map[string]float64)
 	for {
 		rec, err := cr.Read()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
@@ -141,7 +142,7 @@ func ParseOWIDHistoricalCSV(r io.Reader) ([]storage.HistoricalSeriesPoint, error
 	var pts []storage.HistoricalSeriesPoint
 	for {
 		rec, err := cr.Read()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {

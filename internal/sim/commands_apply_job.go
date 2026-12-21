@@ -36,7 +36,7 @@ type applyJobHandler struct{ eng *Engine }
 func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p ApplyJobPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	cdef, ok := h.eng.Bundle.Careers[p.CareerDefID]
 	if !ok {

@@ -134,12 +134,12 @@ func (s *Server) Close() error {
 	if s.archive == nil {
 		return nil
 	}
-	if s.engine != nil && s.activeTimelineID != "" {
-		if snap, err := s.engine.EncodeSnapshot(); err == nil {
-			_ = s.archive.SaveKeyframeSync(context.Background(), s.activeTimelineID, s.engine.State.Clock.Tick, s.headSeq, snap)
-		}
+	sess := &sim.TimelineSession{
+		Archive:          s.archive,
+		ActiveTimelineID: s.activeTimelineID,
+		HeadSeq:          s.headSeq,
 	}
-	return s.archive.Close()
+	return sess.Close(context.Background(), s.engine)
 }
 
 // Subscribe registers a channel receiving server-pushed JSON-RPC notifications (e.g. sim.tick_delta).
@@ -175,86 +175,16 @@ func (s *Server) broadcast(n wire.RPCNotification) {
 }
 
 func (s *Server) persistInitialTimelineLocked(ctx context.Context, id, name string, opts sim.LaunchOptions) error {
-	if s.archive == nil {
-		return nil
-	}
-	snap, err := s.engine.EncodeSnapshot()
-	if err != nil {
-		return fmt.Errorf("encode initial snapshot: %w", err)
-	}
-	meta := sim.TimelineMeta{
-		ID:               id,
-		Name:             name,
-		Seed:             s.engine.State.Seed,
-		PackSimHash:      s.engine.Bundle.SimPackHash(),
-		Packs:            s.engine.Bundle.Order,
-		HeadTick:         s.engine.State.Clock.Tick,
-		HeadSeq:          s.headSeq,
-		HeadChronSeq:     s.engine.State.ChronSeqCounter,
-		CreatedAt:        time.Now().UTC().Unix(),
-		IsIronman:        s.engine.State.IronmanMode,
-		ScenarioID:       opts.ScenarioID,
-		QuickStartPreset: opts.QuickStartPreset,
-		WorldEpochYear:   s.engine.State.Clock.Calendar.StartYear,
-	}
-	if err := s.archive.CreateTimeline(ctx, meta, snap); err != nil {
-		return err
-	}
-	s.engine.AttachTimelineArchive(s.archive, id)
-	return nil
+	return sim.PersistInitialTimeline(ctx, s.archive, s.engine, id, name, s.headSeq, opts)
 }
 
 func (s *Server) loadTimelineLocked(ctx context.Context, timelineID string) error {
-	if s.archive == nil {
-		return fmt.Errorf("timeline archive not configured")
-	}
-	meta, err := s.archive.GetTimeline(ctx, timelineID)
+	fresh, meta, err := sim.ReplayTimelineFromArchive(ctx, s.archive, s.engine, timelineID, s.cfg.Cadence)
 	if err != nil {
 		return err
-	}
-	raw, kfTick, kfSeq, err := s.archive.LoadNearestKeyframe(ctx, timelineID, meta.HeadTick)
-	if err != nil {
-		return err
-	}
-	fresh, err := sim.NewEngineFromBundle(s.engine.Bundle.Clone(), meta.Seed, s.cfg.Cadence)
-	if err != nil {
-		return err
-	}
-	if _, err := fresh.LoadSnapshot(raw); err != nil {
-		return err
-	}
-	cmds, err := s.archive.LoadCommandsAfter(ctx, timelineID, kfSeq, fresh.Bundle.SimPackHash())
-	if err != nil {
-		return err
-	}
-	cmdIdx := 0
-	for fresh.State.Clock.Tick < meta.HeadTick {
-		for cmdIdx < len(cmds) && cmds[cmdIdx].Tick <= fresh.State.Clock.Tick {
-			if cmds[cmdIdx].Tick >= kfTick && cmds[cmdIdx].Type != "advance" {
-				if _, err := fresh.Apply(cmds[cmdIdx]); err != nil {
-					return fmt.Errorf("replay seq %d: %w", cmds[cmdIdx].SeqNo, err)
-				}
-			}
-			cmdIdx++
-		}
-		if len(fresh.State.PendingInterrupts) > 0 {
-			break
-		}
-		if _, err := fresh.StepOneTick(); err != nil {
-			return fmt.Errorf("replay step tick %d: %w", fresh.State.Clock.Tick, err)
-		}
-	}
-	for cmdIdx < len(cmds) && cmds[cmdIdx].Tick == meta.HeadTick {
-		if cmds[cmdIdx].Type != "advance" {
-			if _, err := fresh.Apply(cmds[cmdIdx]); err != nil {
-				return fmt.Errorf("replay tail seq %d: %w", cmds[cmdIdx].SeqNo, err)
-			}
-		}
-		cmdIdx++
 	}
 	fresh.SetDisplayCurrency(s.prefs.DisplayCurrency)
 	fresh.SetMeasurementUnits(s.prefs.Units)
-	fresh.AttachTimelineArchive(s.archive, timelineID)
 	s.engine = fresh
 	s.activeTimelineID = timelineID
 	s.headSeq = meta.HeadSeq
@@ -319,7 +249,9 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 			Lang string `json:"lang"`
 		}
 		if len(params) > 0 {
-			_ = json.Unmarshal(params, &req)
+			if err := json.Unmarshal(params, &req); err != nil {
+				return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+			}
 		}
 		lang := s.effectiveLangLocked(req.Lang)
 		return s.engine.LocaleCatalogWithMorphology(lang), nil, nil
@@ -362,7 +294,9 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 			Limit  int    `json:"limit"`
 		}
 		if len(params) > 0 {
-			_ = json.Unmarshal(params, &req)
+			if err := json.Unmarshal(params, &req); err != nil {
+				return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+			}
 		}
 		if req.Limit <= 0 {
 			req.Limit = 100
@@ -383,8 +317,28 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 	case "query.chronicle":
 		return s.handleQueryChronicleLocked(ctx, params)
 	case "query.workstation_bundle":
+		var req struct {
+			Lang             string `json:"lang"`
+			IncludeCountries *bool  `json:"include_countries"`
+			MarketsLimit     *int   `json:"markets_limit"`
+		}
+		if len(params) > 0 {
+			if err := json.Unmarshal(params, &req); err != nil {
+				return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+			}
+		}
+		opts := sim.WorkstationBundleOptions{
+			IncludeCountries: true,
+			MarketsLimit:     60,
+		}
+		if req.IncludeCountries != nil {
+			opts.IncludeCountries = *req.IncludeCountries
+		}
+		if req.MarketsLimit != nil && *req.MarketsLimit >= 0 {
+			opts.MarketsLimit = *req.MarketsLimit
+		}
 		timelines := s.listTimelinesWireLocked(ctx)
-		return s.engine.WireWorkstationBundle(s.langFromParamsLocked(params), s.activeTimelineID, timelines), nil, nil
+		return s.engine.WireWorkstationBundleWithOptions(s.effectiveLangLocked(req.Lang), s.activeTimelineID, timelines, opts), nil, nil
 	case "query.biography", "export.biography":
 		var req wire.ExportBiographyRequestDTO
 		if len(params) > 0 {
@@ -544,7 +498,7 @@ func (s *Server) handleTimelineCreateLocked(ctx context.Context, params json.Raw
 		}
 		cadence = c
 	}
-	eng, err := sim.NewPlayableEngineFromBundle(s.engine.Bundle.Clone(), seed, cadence, launchOpts)
+	eng, err := sim.NewPlayableEngineFromBundle(s.engine.Bundle, seed, cadence, launchOpts)
 	if err != nil {
 		return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: err.Error()}, nil
 	}
@@ -723,16 +677,6 @@ func (s *Server) handleSimApplyLocked(ctx context.Context, params json.RawMessag
 		}, nil
 	}
 
-	// Capture rollback snapshot before mutation when persistence is active.
-	var rollbackSnap []byte
-	if s.archive != nil {
-		var sErr error
-		rollbackSnap, sErr = s.engine.EncodeSnapshot()
-		if sErr != nil {
-			return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: sErr.Error()}, nil
-		}
-	}
-
 	prevChronSeq := s.engine.State.ChronSeqCounter
 	nextSeq := s.headSeq + 1
 	env := kernel.CommandEnvelope{
@@ -791,9 +735,14 @@ func (s *Server) handleSimApplyLocked(ctx context.Context, params json.RawMessag
 			NewChronicle: newChron,
 		}
 		if pErr := s.archive.RecordTurn(ctx, tlID, batch); pErr != nil {
-			// Roll back in-memory engine state so memory never diverges from SQLite!
-			_, _ = s.engine.LoadSnapshot(rollbackSnap)
+			// Roll back in-memory engine state deterministically from durable SQLite so memory never diverges.
+			if rbErr := s.loadTimelineLocked(ctx, tlID); rbErr != nil {
+				return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: fmt.Sprintf("%v (rollback reload failed: %v)", pErr, rbErr)}, nil
+			}
 			return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: pErr.Error()}, nil
+		}
+		if s.engine.State.MaxChronicle == 0 {
+			s.engine.PruneArchivedPersonalChronicle(200)
 		}
 	}
 	s.headSeq = nextSeq
@@ -828,15 +777,6 @@ func (s *Server) handleSimAdvanceLocked(ctx context.Context, params json.RawMess
 			Code:    wire.CodeSeqMismatch,
 			Message: fmt.Sprintf("expected_seq %d != head_seq %d", *req.ExpectedSeq, s.headSeq),
 		}, nil
-	}
-
-	var rollbackSnap []byte
-	if s.archive != nil {
-		var sErr error
-		rollbackSnap, sErr = s.engine.EncodeSnapshot()
-		if sErr != nil {
-			return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: sErr.Error()}, nil
-		}
 	}
 
 	ticks := req.Ticks
@@ -923,8 +863,13 @@ func (s *Server) handleSimAdvanceLocked(ctx context.Context, params json.RawMess
 			NewChronicle: adv.NewChronicle,
 		}
 		if pErr := s.archive.RecordTurn(ctx, tlID, batch); pErr != nil {
-			_, _ = s.engine.LoadSnapshot(rollbackSnap)
+			if rbErr := s.loadTimelineLocked(ctx, tlID); rbErr != nil {
+				return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: fmt.Sprintf("%v (rollback reload failed: %v)", pErr, rbErr)}, nil
+			}
 			return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: pErr.Error()}, nil
+		}
+		if s.engine.State.MaxChronicle == 0 {
+			s.engine.PruneArchivedPersonalChronicle(200)
 		}
 		if s.engine.State.Clock.Tick%12 == 0 {
 			if snap, sErr := s.engine.EncodeSnapshot(); sErr == nil {
@@ -965,7 +910,9 @@ func (s *Server) handleQueryChronicleLocked(ctx context.Context, params json.Raw
 		ActorOnly bool   `json:"actor_only"`
 	}
 	if len(params) > 0 {
-		_ = json.Unmarshal(params, &req)
+		if err := json.Unmarshal(params, &req); err != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+		}
 	}
 	if req.Limit <= 0 {
 		req.Limit = 50

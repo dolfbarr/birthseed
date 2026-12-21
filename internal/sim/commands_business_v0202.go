@@ -234,7 +234,7 @@ func eligibleCofounderRelation(ws *kernel.WorldState, actorID, personID kernel.E
 func (h *recruitCofounderHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RecruitCofounderPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -397,7 +397,7 @@ type raiseFundingRoundHandler struct{ eng *Engine }
 func (h *raiseFundingRoundHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RaiseFundingRoundPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -599,7 +599,7 @@ type acquireFirmHandler struct{ eng *Engine }
 func (h *acquireFirmHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p AcquireFirmPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -886,7 +886,7 @@ type takeCompanyPublicHandler struct{ eng *Engine }
 func (h *takeCompanyPublicHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p TakeCompanyPublicPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {

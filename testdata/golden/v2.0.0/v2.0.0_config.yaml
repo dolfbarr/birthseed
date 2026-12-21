@@ -1,0 +1,33 @@
+# Birthseed persistent user settings (edit via [F2] Settings or directly).
+schema_version: 2
+language: ru
+display_currency: eur
+measurement_units: metric
+ascii_mode: false
+nerd_fonts: true
+default_cadence: 1m
+storyteller_preset: calm
+default_birth_region: europe
+pro_markets_mode: true
+auto_invest_mode: index
+auto_invest_basis: net_income
+auto_invest_pct: 15
+auto_invest_reserve_months: 6
+log_file_mode: "off"
+autopilot_default: false
+autopilot_preset: balanced
+autopilot_milestone_mode: custom
+autopilot_milestones:
+    marriage_or_proposal: true
+    child_birth_or_adoption: true
+    university_graduation: false
+    layoff_or_termination: true
+    arrest_indictment_audit: true
+    international_relocation: false
+    chronic_illness_or_crisis: true
+    death_or_heir_selection: true
+pronoun_policy: historical
+memoir_voice: third_person
+color_mode: default
+color_polarity: auto
+mouse_enabled: false

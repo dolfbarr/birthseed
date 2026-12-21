@@ -39,8 +39,18 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	_, globCredit := modern.HasActiveShock(mr, modern.ShockCreditCrisis, 0)
 	_, globTrade := modern.HasActiveShock(mr, modern.ShockTradeWar, 0)
 
-	// Build fast index of promoted active countries & country macro lookup by ISO3.
-	byISO := make(map[string]*modern.SimLODCountry, len(comp.Countries))
+	isQuarter := ws.Clock.IsQuarterBoundary(ws.Clock.Tick)
+	tpy := ws.Clock.TicksPerYearFloat()
+	rs := modern.ActiveRuleset(ctx.Catalog)
+	baseInf, _ := rs.EffectiveReserveBaseline()
+	resCode := strings.ToUpper(string(ws.ReserveCurrency()))
+
+	// Build fast index of country macro lookup by ISO3 only on quarter boundaries when cities update.
+	var byISO map[string]*modern.SimLODCountry
+	if isQuarter {
+		byISO = make(map[string]*modern.SimLODCountry, len(comp.Countries))
+	}
+	rng := kernel.NewRNG(1, 1)
 	for i := range comp.Countries {
 		c := &comp.Countries[i]
 		if !modern.IsValidWelfareTier(c.WelfareTier) {
@@ -48,10 +58,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		modern.HydrateSimLODPension(c)
 		modern.HydrateSimLODGovernance(c)
-		byISO[c.ISO3] = c
+		if isQuarter {
+			byISO[c.ISO3] = c
+		}
 		if c.Promoted && c.EntityID != 0 {
 			if ent := ws.Entities.Get(c.EntityID); ent != nil && ent.Alive {
-				if cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](ent, ctx.Components, modern.CompCountry); hasCC {
+				if cc, hasCC, _ := kernel.BorrowComponent[modern.CountryComponent](ent, ctx.Components, modern.CompCountry); hasCC {
 					c.GDPGrowth = ent.BaseStats["modern:stat:gdp_growth"]
 					c.Inflation = ent.BaseStats["modern:stat:inflation"]
 					c.PolicyRate = ent.BaseStats["modern:stat:policy_rate"]
@@ -67,7 +79,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 
 		// Deterministic statistical mean-reversion for cohort countries (zero heavy allocations).
-		rng := kernel.SplitRNG(ws.Seed, "simlod_macro", kernel.EntityID(i+1), ws.Clock.Tick) // #nosec G115 -- loop index non-negative
+		kernel.SplitRNGInto(rng, ws.Seed, "simlod_macro", kernel.EntityID(i+1), ws.Clock.Tick) // #nosec G115 -- loop index non-negative
 		shockGDP := rng.NormFloat64() * 0.0045
 		shockCPI := rng.NormFloat64() * 0.0035
 		if globEnergy && !modern.IsEnergyExporterISO(c.ISO3) {
@@ -90,11 +102,6 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		taylor := 0.02 + 1.3*c.Inflation + 0.4*(c.GDPGrowth-c.PotentialGDP)
 		c.PolicyRate = kernel.Clamp(c.PolicyRate+0.18*(taylor-c.PolicyRate), 0.0, 0.48)
 
-		tpy := ws.Clock.TicksPerYearFloat()
-		rs := modern.ActiveRuleset(ctx.Catalog)
-		baseInf, _ := rs.EffectiveReserveBaseline()
-		resCode := strings.ToUpper(string(ws.ReserveCurrency()))
-
 		// Okun's law cohort unemployment drift.
 		c.Unemployment = kernel.Clamp(c.Unemployment-0.25*(c.GDPGrowth-c.PotentialGDP)/tpy, 0.015, 0.38)
 		c.Stability = kernel.Clamp(c.Stability+0.04*(70.0-c.Stability)-0.3*math.Max(0, c.Inflation-0.08)*100.0/tpy, 15, 98)
@@ -116,13 +123,13 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	}
 
 	// Update urban cohort property & rent indices every quarter to keep hot-path minimal.
-	if ws.Clock.IsQuarterBoundary(ws.Clock.Tick) {
-		qFrac := float64(ws.Clock.TicksPerQuarterInt()) / ws.Clock.TicksPerYearFloat()
+	if isQuarter {
+		qFrac := float64(ws.Clock.TicksPerQuarterInt()) / tpy
 		for i := range comp.Cities {
 			ci := &comp.Cities[i]
 			if ci.Promoted && ci.EntityID != 0 {
 				if ent := ws.Entities.Get(ci.EntityID); ent != nil && ent.Alive {
-					if cc, hasC, _ := kernel.GetComponent[modern.CityComponent](ent, ctx.Components, modern.CompCity); hasC {
+					if cc, hasC, _ := kernel.BorrowComponent[modern.CityComponent](ent, ctx.Components, modern.CompCity); hasC {
 						ci.PropertyIndex = cc.PropertyIndex
 						ci.RentIndex = cc.RentIndex
 						ci.MedianFormalWage = cc.MedianFormalWage

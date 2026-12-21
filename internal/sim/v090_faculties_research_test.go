@@ -501,7 +501,7 @@ func TestV090AcademicPublishingPatentsIPRoyaltiesAndDeepTechSpinout(t *testing.T
 		}
 	}
 	foundRoyaltyReason := false
-	for _, entry := range ws.Ledger.Recent {
+	for _, entry := range ws.Ledger.RecentEntries() {
 		if entry.Category == "ip:royalty" && entry.To == actor.ID && entry.Amount == cRoy.Amount {
 			foundRoyaltyReason = true
 			break

@@ -41,7 +41,9 @@ func (s *Server) ServeStdio(ctx context.Context, r io.Reader, w io.Writer) error
 					return
 				}
 				if raw, err := json.Marshal(notif); err == nil {
-					_ = writeLine(raw)
+					if wErr := writeLine(raw); wErr != nil {
+						return
+					}
 				}
 			}
 		}

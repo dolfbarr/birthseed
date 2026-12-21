@@ -164,7 +164,9 @@ func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 				}
 				raw, mErr := json.Marshal(notif)
 				if mErr == nil {
-					_ = ws.WriteText(raw)
+					if wErr := ws.WriteText(raw); wErr != nil {
+						return
+					}
 				}
 			}
 		}

@@ -115,24 +115,27 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 	}
 	eng.State.Chronicle = append(eng.State.Chronicle,
 		kernel.ChronicleEntry{
-			Tick:     1,
-			Category: "politics",
+			Tick:      1,
+			Category:  "politics",
+			WorldNews: true,
 			Text: kernel.NewTextRef("modern.chron.capital_controls", map[string]kernel.ParamValue{
 				"Country": kernel.EntityParam(ngaID),
 				"Rate":    kernel.IntParam(10),
 			}),
 		},
 		kernel.ChronicleEntry{
-			Tick:     2,
-			Category: "macro",
+			Tick:      2,
+			Category:  "macro",
+			WorldNews: true,
 			Text: kernel.NewTextRef("modern.chron.policy_rate", map[string]kernel.ParamValue{
 				"Country": kernel.EntityParam(deuID),
 				"NewRate": kernel.StrParam("3.25"),
 			}),
 		},
 		kernel.ChronicleEntry{
-			Tick:     3,
-			Category: "tech",
+			Tick:      3,
+			Category:  "tech",
+			WorldNews: true,
 			Text: kernel.NewTextRef("modern.chron.tech_wave_phase", map[string]kernel.ParamValue{
 				"Wave":  kernel.RefParam(kernel.NewTextRef("modern.techwave.ai_automation", nil)),
 				"Phase": kernel.RefParam(kernel.NewTextRef("modern.wavephase.boom", nil)),

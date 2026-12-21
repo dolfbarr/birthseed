@@ -12,13 +12,21 @@ import (
 	"birthseed/packs"
 )
 
+type hydratedPackTables struct {
+	worldEarth *storage.FullEarthTableData
+	heritage   *statsdb.HeritageTableData
+	names      *statsdb.NamesTableData
+}
+
 var (
-	hydrateMu           sync.Mutex
+	hydrateMu           sync.RWMutex
+	hydratedTableCache  = make(map[string]*hydratedPackTables)
 	lastHydratedSimHash string
 )
 
 // HydratePackTables installs the canonical YAML world tables from bundle into the
-// thread-safe atomic registries of storage, domain/modern, and statsdb.
+// thread-safe atomic registries of storage, domain/modern, and statsdb, caching converted
+// tables per SimPackHash so multi-pack engines avoid redundant conversions.
 func HydratePackTables(b *packs.LoadedBundle) {
 	if b == nil {
 		return
@@ -27,6 +35,19 @@ func HydratePackTables(b *packs.LoadedBundle) {
 		return
 	}
 	hash := b.SimPackHash()
+	hydrateMu.RLock()
+	if hash != "" && hash == lastHydratedSimHash &&
+		(b.WorldEarth == nil || storage.HasFullEarthData()) &&
+		(b.Religions == nil || modern.HasReligionData()) &&
+		(b.TuitionTiers == nil || modern.HasTuitionData()) &&
+		(b.Heritage == nil || statsdb.HasHeritageData()) &&
+		(b.Names == nil || statsdb.HasNamesData()) {
+		hydrateMu.RUnlock()
+		return
+	}
+	cached := hydratedTableCache[hash]
+	hydrateMu.RUnlock()
+
 	hydrateMu.Lock()
 	defer hydrateMu.Unlock()
 	if hash != "" && hash == lastHydratedSimHash &&
@@ -37,8 +58,21 @@ func HydratePackTables(b *packs.LoadedBundle) {
 		(b.Names == nil || statsdb.HasNamesData()) {
 		return
 	}
-	if b.WorldEarth != nil {
-		storage.SetFullEarthData(worldEarthFromPack(b.WorldEarth))
+	if cached == nil && hash != "" {
+		cached = hydratedTableCache[hash]
+	}
+	if cached == nil {
+		cached = &hydratedPackTables{
+			worldEarth: worldEarthFromPack(b.WorldEarth),
+			heritage:   heritageFromPack(b.Heritage),
+			names:      namesFromPack(b.Names),
+		}
+		if hash != "" {
+			hydratedTableCache[hash] = cached
+		}
+	}
+	if cached.worldEarth != nil {
+		storage.SetFullEarthData(cached.worldEarth)
 	}
 	if b.Religions != nil {
 		modern.SetReligionData(b.Religions)
@@ -46,11 +80,11 @@ func HydratePackTables(b *packs.LoadedBundle) {
 	if b.TuitionTiers != nil {
 		modern.SetTuitionData(b.TuitionTiers)
 	}
-	if b.Heritage != nil {
-		statsdb.SetHeritageData(heritageFromPack(b.Heritage))
+	if cached.heritage != nil {
+		statsdb.SetHeritageData(cached.heritage)
 	}
-	if b.Names != nil {
-		statsdb.SetNamesData(namesFromPack(b.Names))
+	if cached.names != nil {
+		statsdb.SetNamesData(cached.names)
 	}
 	lastHydratedSimHash = hash
 }

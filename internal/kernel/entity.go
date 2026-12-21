@@ -3,6 +3,7 @@ package kernel
 import (
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"slices"
 	"sync/atomic"
 )
@@ -166,6 +167,7 @@ type ComponentRegistration struct {
 	SchemaVersion int
 	Upcast        ComponentUpcaster
 	Validate      func(raw json.RawMessage) error
+	valType       reflect.Type
 }
 
 // ComponentRegistry tracks strongly typed domain components and validates round-trip encoding.
@@ -202,6 +204,7 @@ func RegisterComponent[T any](reg *ComponentRegistry, id string, schemaVersion i
 		ID:            id,
 		SchemaVersion: schemaVersion,
 		Upcast:        upcast,
+		valType:       reflect.TypeFor[T](),
 		Validate: func(raw json.RawMessage) error {
 			var v T
 			if err := json.Unmarshal(raw, &v); err != nil {
@@ -334,12 +337,16 @@ func (e *Entity) FlushAndValidate(reg *ComponentRegistry) error {
 				Payload:       raw,
 			}
 			if reg != nil {
-				var vErr error
-				env, vErr = reg.ValidateEnvelope(cc.id, env)
-				if vErr != nil {
-					return vErr
+				if entry, ok := reg.entries[cc.id]; ok && cc.schemaVersion == entry.SchemaVersion {
+					env.validated = true
+				} else {
+					var vErr error
+					env, vErr = reg.ValidateEnvelope(cc.id, env)
+					if vErr != nil {
+						return vErr
+					}
+					env.validated = true
 				}
-				env.validated = true
 			}
 			if e.Components == nil {
 				e.Components = make(map[string]ComponentEnvelope, len(e.compCache))
@@ -395,6 +402,9 @@ func SetComponent[T any](e *Entity, reg *ComponentRegistry, id string, val T) er
 	entry, ok := reg.entries[id]
 	if !ok {
 		return fmt.Errorf("component %q not registered", id)
+	}
+	if entry.valType != nil && reflect.TypeFor[T]() != entry.valType {
+		return fmt.Errorf("component %q type mismatch: got %v, want %v", id, reflect.TypeFor[T](), entry.valType)
 	}
 	for i := range e.compCache {
 		if e.compCache[i].id == id {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -46,7 +47,7 @@ func parseKeyedFloatCSV(r io.Reader, label string, keyCols, timeCols, valCols []
 	out := make(map[string]float64)
 	for {
 		rec, err := cr.Read()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
@@ -162,7 +163,7 @@ func ParseNOAAIBTrACSCSV(r io.Reader) ([]GeoHazardEvent, error) {
 	var events []GeoHazardEvent
 	for {
 		rec, err := cr.Read()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {

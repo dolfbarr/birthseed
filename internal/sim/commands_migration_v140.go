@@ -57,7 +57,7 @@ type setRemittanceHandler struct{ eng *Engine }
 func (h *setRemittanceHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SetRemittancePayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, fromCC, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -225,7 +225,7 @@ type sendRemittanceOneOffHandler struct{ eng *Engine }
 func (h *sendRemittanceOneOffHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SendRemittanceOneOffPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, fromCC, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -361,7 +361,7 @@ type sponsorRelativeVisaHandler struct{ eng *Engine }
 func (h *sponsorRelativeVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SponsorRelativeVisaPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -520,7 +520,7 @@ type setChildHeritagePlanHandler struct{ eng *Engine }
 func (h *setChildHeritagePlanHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SetChildHeritagePlanPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, _, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {

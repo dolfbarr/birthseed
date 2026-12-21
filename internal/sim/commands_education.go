@@ -309,7 +309,7 @@ type enrollEducationHandler struct{ eng *Engine }
 func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p EnrollEducationPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
@@ -1411,7 +1411,7 @@ type setChildSchoolHandler struct{ eng *Engine }
 func (h *setChildSchoolHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p SetChildSchoolPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if !modern.IsValidChildSchoolPlan(p.Plan) {
 		return ActionPlan{}, fmt.Errorf("%w: unknown child school plan %q", ErrInvalidCommand, p.Plan)
@@ -1545,7 +1545,7 @@ type runCampaignHandler struct{ eng *Engine }
 func (h *runCampaignHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p RunCampaignPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	if p.Kind != "job_hunt" && p.Kind != "venture_pitch" {
 		return ActionPlan{}, fmt.Errorf("%w: unknown campaign kind %q", ErrInvalidCommand, p.Kind)
@@ -1894,7 +1894,7 @@ type toggleJobSearchHandler struct{ eng *Engine }
 func (h *toggleJobSearchHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
 	var p ToggleJobSearchPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		return ActionPlan{}, fmt.Errorf("%w: %v", ErrInvalidCommand, err)
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
 	actor, pc, _, _, err := h.eng.activeActorContext(state)
 	if err != nil {

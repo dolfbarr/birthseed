@@ -13,17 +13,17 @@ import (
 func TestV0195WorldNewsExclusionAndPersonalRetention(t *testing.T) {
 	t.Parallel()
 
-	// 1. Key-aware kernel.IsWorldNewsEntry classification.
+	// 1. WorldNews-flag & ActorID-aware kernel.IsWorldNewsEntry classification.
 	worldCases := []kernel.ChronicleEntry{
-		{Category: "politics", Text: kernel.NewTextRef("modern.chron.election", nil)},
-		{Category: "politics", Text: kernel.NewTextRef("modern.chron.capital_controls", nil)},
-		{Category: "macro", Text: kernel.NewTextRef("modern.chron.policy_rate", nil)},
-		{Category: "fx", Text: kernel.NewTextRef("modern.chron.redenom", nil)},
-		{Category: "tech", Text: kernel.NewTextRef("modern.chron.tech_wave_phase", nil)},
-		{Category: "macro", Text: kernel.NewTextRef("modern.chron.country_promoted", nil)},
-		{Category: "macro", Text: kernel.NewTextRef("modern.chron.macro_shock_started", nil)},
-		{Category: "market", Text: kernel.NewTextRef("modern.chron.firm_bankrupt", nil)},
-		{Category: "world", Text: kernel.NewTextRef("modern.chron.world_disaster", nil)},
+		{Category: "politics", WorldNews: true, Text: kernel.NewTextRef("modern.chron.election", nil)},
+		{Category: "politics", WorldNews: true, Text: kernel.NewTextRef("modern.chron.capital_controls", nil)},
+		{Category: "macro", WorldNews: true, Text: kernel.NewTextRef("modern.chron.policy_rate", nil)},
+		{Category: "fx", WorldNews: true, Text: kernel.NewTextRef("modern.chron.redenom", nil)},
+		{Category: "tech", WorldNews: true, Text: kernel.NewTextRef("modern.chron.tech_wave_phase", nil)},
+		{Category: "macro", WorldNews: true, Text: kernel.NewTextRef("modern.chron.country_promoted", nil)},
+		{Category: "macro", WorldNews: true, Text: kernel.NewTextRef("modern.chron.macro_shock_started", nil)},
+		{Category: "market", WorldNews: true, Text: kernel.NewTextRef("modern.chron.firm_bankrupt", nil)},
+		{Category: "world", WorldNews: true, Text: kernel.NewTextRef("modern.chron.world_disaster", nil)},
 	}
 	for _, e := range worldCases {
 		if !kernel.IsWorldNewsEntry(e) {
@@ -35,33 +35,33 @@ func TestV0195WorldNewsExclusionAndPersonalRetention(t *testing.T) {
 	}
 
 	personalCases := []kernel.ChronicleEntry{
-		{Category: "tech", Text: kernel.NewTextRef("modern.chron.biotech_therapy", nil)},
-		{Category: "market", Text: kernel.NewTextRef("modern.chron.equity_trade", nil)},
-		{Category: "market", Text: kernel.NewTextRef("modern.chron.bond_bought", nil)},
-		{Category: "market", Text: kernel.NewTextRef("modern.chron.bond_sold", nil)},
-		{Category: "market", Text: kernel.NewTextRef("modern.chron.bond_matured", nil)},
-		{Category: "market", Text: kernel.NewTextRef("modern.chron.cd_matured", nil)},
-		{Category: "market", Text: kernel.NewTextRef("modern.chron.cd_redeemed_early", nil)},
-		{Category: "market", Text: kernel.NewTextRef("modern.chron.angel_invested", nil)},
-		{Category: "market", Text: kernel.NewTextRef("modern.chron.angel_exit_win", nil)},
-		{Category: "market", Text: kernel.NewTextRef("modern.chron.angel_writeoff", nil)},
-		{Category: "market", Text: kernel.NewTextRef("modern.chron.lp_committed", nil)},
-		{Category: "market", Text: kernel.NewTextRef("modern.chron.lp_call_paid", nil)},
-		{Category: "market", Text: kernel.NewTextRef("modern.chron.lp_call_shortfall", nil)},
-		{Category: "market", Text: kernel.NewTextRef("modern.chron.lp_matured", nil)},
-		{Category: "health", Text: kernel.NewTextRef("modern.chron.psych_med_started", nil)},
-		{Category: "health", Text: kernel.NewTextRef("modern.chron.psych_med_paused", nil)},
-		{Category: "world", Text: kernel.NewTextRef("modern.chron.world_inflation_hit", nil)},
-		{Category: "world", Text: kernel.NewTextRef("modern.chron.world_boom_hit", nil)},
-		{Category: "world", Text: kernel.NewTextRef("modern.chron.world_recession_hit", nil)},
-		{Category: "world", Text: kernel.NewTextRef("modern.chron.world_tech_tailwind", nil)},
-		{Category: "world", Text: kernel.NewTextRef("modern.chron.world_tech_disrupt", nil)},
-		{Category: "politics", Text: kernel.NewTextRef("modern.chron.lobby_success", nil)},
-		{Category: "politics", Text: kernel.NewTextRef("modern.chron.lobby_failed", nil)},
-		{Category: "politics", Text: kernel.NewTextRef("modern.chron.civic_elected", nil)},
-		{Category: "politics", Text: kernel.NewTextRef("modern.chron.civic_policy_enacted", nil)},
-		{Category: "politics", Text: kernel.NewTextRef("modern.chron.civic_vacated", nil)},
-		{Category: "business", Text: kernel.NewTextRef("modern.chron.firm_bankrupt", nil)},
+		{ActorID: 1, Category: "tech", Text: kernel.NewTextRef("modern.chron.biotech_therapy", nil)},
+		{ActorID: 1, Category: "market", Text: kernel.NewTextRef("modern.chron.equity_trade", nil)},
+		{ActorID: 1, Category: "market", Text: kernel.NewTextRef("modern.chron.bond_bought", nil)},
+		{ActorID: 1, Category: "market", Text: kernel.NewTextRef("modern.chron.bond_sold", nil)},
+		{ActorID: 1, Category: "market", Text: kernel.NewTextRef("modern.chron.bond_matured", nil)},
+		{ActorID: 1, Category: "market", Text: kernel.NewTextRef("modern.chron.cd_matured", nil)},
+		{ActorID: 1, Category: "market", Text: kernel.NewTextRef("modern.chron.cd_redeemed_early", nil)},
+		{ActorID: 1, Category: "market", Text: kernel.NewTextRef("modern.chron.angel_invested", nil)},
+		{ActorID: 1, Category: "market", Text: kernel.NewTextRef("modern.chron.angel_exit_win", nil)},
+		{ActorID: 1, Category: "market", Text: kernel.NewTextRef("modern.chron.angel_writeoff", nil)},
+		{ActorID: 1, Category: "market", Text: kernel.NewTextRef("modern.chron.lp_committed", nil)},
+		{ActorID: 1, Category: "market", Text: kernel.NewTextRef("modern.chron.lp_call_paid", nil)},
+		{ActorID: 1, Category: "market", Text: kernel.NewTextRef("modern.chron.lp_call_shortfall", nil)},
+		{ActorID: 1, Category: "market", Text: kernel.NewTextRef("modern.chron.lp_matured", nil)},
+		{ActorID: 1, Category: "health", Text: kernel.NewTextRef("modern.chron.psych_med_started", nil)},
+		{ActorID: 1, Category: "health", Text: kernel.NewTextRef("modern.chron.psych_med_paused", nil)},
+		{ActorID: 1, Category: "world", Text: kernel.NewTextRef("modern.chron.world_inflation_hit", nil)},
+		{ActorID: 1, Category: "world", Text: kernel.NewTextRef("modern.chron.world_boom_hit", nil)},
+		{ActorID: 1, Category: "world", Text: kernel.NewTextRef("modern.chron.world_recession_hit", nil)},
+		{ActorID: 1, Category: "world", Text: kernel.NewTextRef("modern.chron.world_tech_tailwind", nil)},
+		{ActorID: 1, Category: "world", Text: kernel.NewTextRef("modern.chron.world_tech_disrupt", nil)},
+		{ActorID: 1, Category: "politics", Text: kernel.NewTextRef("modern.chron.lobby_success", nil)},
+		{ActorID: 1, Category: "politics", Text: kernel.NewTextRef("modern.chron.lobby_failed", nil)},
+		{ActorID: 1, Category: "politics", Text: kernel.NewTextRef("modern.chron.civic_elected", nil)},
+		{ActorID: 1, Category: "politics", Text: kernel.NewTextRef("modern.chron.civic_policy_enacted", nil)},
+		{ActorID: 1, Category: "politics", Text: kernel.NewTextRef("modern.chron.civic_vacated", nil)},
+		{ActorID: 1, Category: "business", Text: kernel.NewTextRef("modern.chron.firm_bankrupt", nil)},
 	}
 	for _, e := range personalCases {
 		if kernel.IsWorldNewsEntry(e) {

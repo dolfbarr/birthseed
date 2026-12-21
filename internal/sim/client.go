@@ -174,7 +174,7 @@ func (c *InProcessClient) ResetWorld(seed uint64, cadence kernel.TurnCadence) er
 		err     error
 	)
 	if prev := c.Engine; prev != nil && prev.Bundle != nil {
-		nextEng, err = NewEngineFromBundle(prev.Bundle.Clone(), seed, cadence)
+		nextEng, err = NewEngineFromBundle(prev.Bundle, seed, cadence)
 	} else {
 		nextEng, err = NewModernEngine(seed, cadence)
 	}
@@ -324,18 +324,20 @@ func (e *Engine) StateSummary() wire.ClientStateSummary {
 	return out
 }
 
-// StateChronicleSince returns chronicle entries with Seq > prevSeq in chronological order.
+// StateChronicleSince returns chronicle entries with Seq > prevSeq in chronological order in O(k) time.
 func (e *Engine) StateChronicleSince(prevSeq uint64) []kernel.ChronicleEntry {
 	if e == nil || e.State == nil {
 		return nil
 	}
-	var out []kernel.ChronicleEntry
-	for _, ce := range e.State.Chronicle {
-		if ce.Seq > prevSeq {
-			out = append(out, ce)
-		}
+	entries := e.State.Chronicle
+	if len(entries) == 0 || entries[len(entries)-1].Seq <= prevSeq {
+		return nil
 	}
-	return out
+	start := len(entries) - 1
+	for start > 0 && entries[start-1].Seq > prevSeq {
+		start--
+	}
+	return slices.Clone(entries[start:])
 }
 
 // FormatTickDate formats tick using the active simulation calendar and language.

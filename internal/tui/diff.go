@@ -27,7 +27,7 @@ func (m *Model) OpenTimelineDiff() {
 		m.StatusMsg = m.tr("ui.sandbox_only")
 		return
 	}
-	m.syncActiveTimelineHead()
+	m.syncActiveTimelineHeadWithSnapshot()
 	if len(m.Timelines) < 2 {
 		if m.Lang == "ru" {
 			m.StatusMsg = "Сначала создайте форк [K/Л] для сравнения веток"
@@ -130,6 +130,13 @@ func (m *Model) buildTimelineDiffInputs() []sim.TimelineBranchInput {
 }
 
 func (m *Model) resolveTimelineDiff() (sim.TimelineDiffDTO, error) {
+	for i := range m.Timelines {
+		if m.Timelines[i].ID == m.ActiveTimelineID &&
+			(len(m.Timelines[i].SnapshotGZ) == 0 || m.Timelines[i].LastKeyframeTick != m.Timelines[i].HeadTick) {
+			m.syncActiveTimelineHeadWithSnapshot()
+			break
+		}
+	}
 	var headTickA, headTickB kernel.Tick
 	var headSeqA, headSeqB uint64
 	for _, tl := range m.Timelines {

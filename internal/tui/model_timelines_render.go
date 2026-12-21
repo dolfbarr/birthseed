@@ -289,7 +289,7 @@ func (m *Model) ForkTimeline() {
 		m.StatusMsg = m.tr("ui.sandbox_only")
 		return
 	}
-	m.syncActiveTimelineHead()
+	m.syncActiveTimelineHeadWithSnapshot()
 	var parent *TimelineBranch
 	for i := range m.Timelines {
 		if m.Timelines[i].ID == m.ActiveTimelineID {
@@ -352,7 +352,7 @@ func (m *Model) SwitchNextTimeline() {
 	if len(m.Timelines) <= 1 {
 		return
 	}
-	m.syncActiveTimelineHead()
+	m.syncActiveTimelineHeadWithSnapshot()
 	idx := 0
 	for i, tl := range m.Timelines {
 		if tl.ID == m.ActiveTimelineID {
@@ -380,17 +380,17 @@ func (m *Model) SwitchNextTimeline() {
 }
 
 func (m *Model) syncActiveTimelineHead() {
+	m.syncActiveTimelineHeadInternal(false)
+}
+
+func (m *Model) syncActiveTimelineHeadWithSnapshot() {
+	m.syncActiveTimelineHeadInternal(true)
+}
+
+func (m *Model) syncActiveTimelineHeadInternal(forceSnapshot bool) {
 	c := m.client()
 	st := m.stateSummary()
 	if c == nil || !st.HasState {
-		return
-	}
-	raw, err := c.EncodeSnapshot()
-	if err != nil {
-		return
-	}
-	gz, err := sim.CompressSnapshot(raw)
-	if err != nil {
 		return
 	}
 	curTick := st.Tick
@@ -402,12 +402,29 @@ func (m *Model) syncActiveTimelineHead() {
 			tl.HeadTick = curTick
 			tl.HeadSeq = m.cmdSeq
 			tl.HeadChronSeq = st.ChronSeqCounter
-			tl.SnapshotGZ = gz
-			if m.snapCache == nil {
-				m.snapCache = newSnapshotCache(defaultSnapshotCacheMaxBytes)
-			}
-			m.snapCache.Put(tl.ID, curTick, gz)
 			m.diffCache = nil
+
+			needKeyframe := m.TimelineStore != nil && curTick-tl.LastKeyframeTick >= 60
+			needMemorySnap := m.TimelineStore == nil && (len(tl.SnapshotGZ) == 0 || curTick-tl.LastKeyframeTick >= 12)
+			var raw []byte
+			if forceSnapshot || needKeyframe || needMemorySnap {
+				var err error
+				raw, err = c.EncodeSnapshot()
+				if err == nil {
+					if forceSnapshot || needMemorySnap {
+						if gz, gErr := sim.CompressSnapshot(raw); gErr == nil {
+							tl.SnapshotGZ = gz
+							if m.snapCache == nil {
+								m.snapCache = newSnapshotCache(defaultSnapshotCacheMaxBytes)
+							}
+							m.snapCache.Put(tl.ID, curTick, gz)
+						}
+					}
+					if needMemorySnap {
+						tl.LastKeyframeTick = curTick
+					}
+				}
+			}
 
 			if m.TimelineStore != nil {
 				newChron := c.StateChronicleSince(prevChronSeq)
@@ -434,7 +451,7 @@ func (m *Model) syncActiveTimelineHead() {
 				}); err == nil && st.MaxChronicle == 0 {
 					c.PruneArchivedPersonalChronicle(200)
 				}
-				if curTick-tl.LastKeyframeTick >= 60 {
+				if needKeyframe && len(raw) > 0 {
 					tl.LastKeyframeTick = curTick
 					m.TimelineStore.SaveKeyframeAsync(tl.ID, curTick, tl.HeadSeq, raw)
 				}

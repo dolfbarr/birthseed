@@ -2,6 +2,7 @@ package sim_test
 
 import (
 	"bytes"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -167,7 +168,7 @@ func TestAutopilotToggleCommandPlanExecuteAndLegacyParity(t *testing.T) {
 		Title:      kernel.NewTextRef("modern.story.burnout.title", nil),
 		Choices:    []kernel.InterruptChoice{{ID: "rest_unpaid", Label: kernel.NewTextRef("modern.story.burnout.choice_rest", nil)}},
 	})
-	if _, advErr := eng.Advance(1); advErr != sim.ErrPendingInterrupt {
+	if _, advErr := eng.Advance(1); !errors.Is(advErr, sim.ErrPendingInterrupt) {
 		t.Fatalf("expected ErrPendingInterrupt when Autopilot disabled, got %v", advErr)
 	}
 }

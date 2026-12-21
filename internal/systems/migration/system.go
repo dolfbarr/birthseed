@@ -42,7 +42,7 @@ func (s *System) onJobLost(ctx *kernel.TickContext, ev kernel.Event) error {
 	}
 	pc, hasPC, err := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
 	if err != nil || !hasPC {
-		return nil
+		return err
 	}
 
 	var empCountryID kernel.EntityID
