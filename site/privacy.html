@@ -28,12 +28,12 @@
   <header class="chrome-bar">
     <div class="container chrome-inner">
       <div class="brand-group">
-        <a class="brand-badge mono-kpi" href="./">[ BIRTHSEED ]</a>
-        <a class="ctrl-btn mono" href="./" data-i18n="nav.back">[ &larr; Back to Portal ]</a>
+        <a class="brand-badge mono-kpi" href="./">BIRTHSEED</a>
+        <a class="ctrl-btn" href="./" data-i18n="nav.back">Back to Portal</a>
       </div>
-      <div class="chrome-controls mono">
-        <button class="ctrl-btn" id="lang-toggle" type="button" aria-label="Switch language">[EN | RU]</button>
-        <button class="ctrl-btn is-accent" id="theme-toggle" type="button" aria-label="Toggle color theme">[Theme: Auto]</button>
+      <div class="chrome-controls">
+        <button class="ctrl-btn" id="lang-toggle" type="button" title="Switch language"><span id="lang-toggle-lbl">EN</span></button>
+        <button class="ctrl-btn is-accent" id="theme-toggle" type="button" title="Toggle color theme"><span id="theme-toggle-lbl">Theme: Auto</span></button>
       </div>
     </div>
   </header>
@@ -98,6 +98,16 @@
                 <td class="path-cell">~/.local/share/birthseed/biographies/</td>
                 <td class="purpose-cell" data-i18n="priv.row4.purpose">Voluntary Markdown memoir ([S]) and life dossier exports created only on explicit command.</td>
                 <td class="retention-cell" data-i18n="priv.row4.ret">User-initiated only</td>
+              </tr>
+              <tr>
+                <td class="path-cell">Electron Desktop userData/saves/</td>
+                <td class="purpose-cell">Local SQLite WAL timelines and settings managed by the Electron Desktop App with strict loopback-only CSP (ephemeral 256-bit bearer token via BIRTHSEED_AUTH_TOKEN env var; zero outbound requests).</td>
+                <td class="retention-cell">Persistent until deleted</td>
+              </tr>
+              <tr>
+                <td class="path-cell">Browser Demo (js/wasm)</td>
+                <td class="purpose-cell">10-year Adult Showcase demo runs 100% locally inside your browser WebAssembly sandbox with zero server uploads or persistent database writes.</td>
+                <td class="retention-cell">In-memory session only</td>
               </tr>
             </tbody>
           </table>

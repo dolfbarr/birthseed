@@ -18,6 +18,7 @@ import (
 	"birthseed/internal/kernel"
 	"birthseed/internal/server"
 	"birthseed/internal/sim"
+	"birthseed/internal/sim/wire"
 	"birthseed/internal/webui"
 )
 
@@ -188,10 +189,36 @@ func openSystemBrowser(targetURL string) error {
 	return cmd.Start()
 }
 
+type sidecarReadyEnvelope struct {
+	Ready       bool   `json:"ready"`
+	Mode        string `json:"mode"`
+	Addr        string `json:"addr"`
+	HTTPURL     string `json:"http_url"`
+	WSURL       string `json:"ws_url"`
+	SimVersion  string `json:"sim_version"`
+	WireVersion int    `json:"wire_version"`
+}
+
+func writeReadyJSON(out io.Writer, mode, actualAddr string) {
+	env := sidecarReadyEnvelope{
+		Ready:       true,
+		Mode:        mode,
+		Addr:        actualAddr,
+		HTTPURL:     "http://" + actualAddr + "/",
+		WSURL:       "ws://" + actualAddr + "/ws",
+		SimVersion:  sim.SimVersion,
+		WireVersion: wire.WireVersion,
+	}
+	if raw, err := json.Marshal(env); err == nil {
+		_, _ = fmt.Fprintf(out, "%s\n", raw)
+	}
+}
+
 func runServeCLI(
 	mode, listenAddr string,
 	listenExplicit bool,
 	noBrowser bool,
+	readyJSON bool,
 	allowRemote bool,
 	authToken string,
 	allowedOrigins []string,
@@ -257,13 +284,17 @@ func runServeCLI(
 		return 0
 	}
 	if normMode == "web" {
-		autoBrowser := !noBrowser && strings.TrimSpace(os.Getenv("CI")) == ""
+		autoBrowser := !noBrowser && !readyJSON && strings.TrimSpace(os.Getenv("CI")) == ""
 		if autoBrowser {
 			srv.SetIdleExit(30*time.Second, cancelRun)
 		}
 		onListen := func(actualAddr string) {
 			urlStr := "http://" + actualAddr + "/"
-			_, _ = fmt.Fprintf(out, "birthseed %s desktop companion GUI listening on %s\n", sim.SimVersion, urlStr)
+			if readyJSON {
+				writeReadyJSON(out, normMode, actualAddr)
+			} else {
+				_, _ = fmt.Fprintf(out, "birthseed %s desktop companion GUI listening on %s\n", sim.SimVersion, urlStr)
+			}
 			if autoBrowser && defaultBrowserOpener != nil {
 				go func() { _ = defaultBrowserOpener(urlStr) }()
 			}
@@ -274,8 +305,14 @@ func runServeCLI(
 		}
 		return 0
 	}
-	_, _ = fmt.Fprintf(out, "birthseed %s rpc server listening on http://%s (ws://%s/ws)\n", sim.SimVersion, listenAddr, listenAddr)
-	if err := srv.ServeHTTP(runCtx, listenAddr); err != nil {
+	onListen := func(actualAddr string) {
+		if readyJSON {
+			writeReadyJSON(out, normMode, actualAddr)
+		} else {
+			_, _ = fmt.Fprintf(out, "birthseed %s rpc server listening on http://%s (ws://%s/ws)\n", sim.SimVersion, actualAddr, actualAddr)
+		}
+	}
+	if err := srv.ServeHTTPWithCallback(runCtx, listenAddr, onListen); err != nil {
 		_, _ = fmt.Fprintf(out, "http server error: %v\n", err)
 		return 1
 	}

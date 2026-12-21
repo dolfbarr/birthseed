@@ -67,4 +67,36 @@ func TestV200CLISubcommandPackcheckAndServeGuards(t *testing.T) {
 	if code != 0 || !launched {
 		t.Fatalf("expected --pack-dir launch success, got code=%d launched=%v out=%s", code, launched, out.String())
 	}
+
+	// 6. --auth-token-env rejects unset/empty env var with exit code 2, and writeReadyJSON formats valid envelope.
+	out.Reset()
+	if code := run([]string{"--serve", "ws", "--auth-token-env", "BIRTHSEED_TEST_UNSET_TOKEN_XYZ"}, &out, nil); code != 2 {
+		t.Fatalf("expected exit 2 on unset --auth-token-env, got %d (%s)", code, out.String())
+	}
+	if !strings.Contains(out.String(), "unset or empty") {
+		t.Fatalf("expected unset/empty env error, got %q", out.String())
+	}
+
+	out.Reset()
+	writeReadyJSON(&out, "web", "127.0.0.1:45678")
+	var readyEnv sidecarReadyEnvelope
+	if err := json.Unmarshal(bytes.TrimSpace(out.Bytes()), &readyEnv); err != nil {
+		t.Fatalf("writeReadyJSON invalid JSON: %v (%s)", err, out.String())
+	}
+	if !readyEnv.Ready || readyEnv.Mode != "web" || readyEnv.Addr != "127.0.0.1:45678" ||
+		readyEnv.HTTPURL != "http://127.0.0.1:45678/" || readyEnv.WSURL != "ws://127.0.0.1:45678/ws" || readyEnv.WireVersion != 1 {
+		t.Fatalf("unexpected sidecar ready envelope: %+v", readyEnv)
+	}
+}
+
+func TestV280AuthTokenEnvValidResolution(t *testing.T) {
+	t.Setenv("BIRTHSEED_TEST_TOKEN", "ephemeral-secret-256bit")
+	var out bytes.Buffer
+	// Invalid listen host still validates after resolving env token cleanly (no env error).
+	if code := run([]string{"--serve", "ws", "--listen", "0.0.0.0:9999", "--auth-token-env", "BIRTHSEED_TEST_TOKEN"}, &out, nil); code != 2 {
+		t.Fatalf("expected bind guard exit 2, got %d (%s)", code, out.String())
+	}
+	if strings.Contains(out.String(), "unset or empty") {
+		t.Fatalf("expected valid env token resolution, got %q", out.String())
+	}
 }

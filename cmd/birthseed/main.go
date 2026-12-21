@@ -106,8 +106,10 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	webFlag := fs.Bool("web", false, "launch embedded Birthseed Desktop Companion GUI (shorthand for --serve web)")
 	noBrowserFlag := fs.Bool("no-browser", false, "do not auto-open browser when launching --web")
 	listenFlag := fs.String("listen", "127.0.0.1:7777", "listen address for --serve ws|http|web (default ephemeral 127.0.0.1:0 for --web)")
-	allowRemoteFlag := fs.Bool("allow-remote", false, "allow binding non-loopback address (requires --auth-token)")
+	allowRemoteFlag := fs.Bool("allow-remote", false, "allow binding non-loopback address (requires --auth-token or --auth-token-env)")
 	authTokenFlag := fs.String("auth-token", "", "bearer token for HTTP/WebSocket JSON-RPC authentication")
+	authTokenEnvFlag := fs.String("auth-token-env", "", "environment variable name containing bearer token (avoids leaking secret in argv)")
+	readyJSONFlag := fs.Bool("ready-json", false, "emit single-line JSON readiness envelope with bound listener address on stdout")
 	var allowedOriginsFlag multiStringFlag
 	fs.Var(&allowedOriginsFlag, "allowed-origins", "additional allowed browser Origin headers for --serve ws|http")
 
@@ -329,6 +331,17 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	}
 
 	if effectiveServe != "" {
+		effectiveAuthToken := strings.TrimSpace(*authTokenFlag)
+		if envName := strings.TrimSpace(*authTokenEnvFlag); envName != "" {
+			if effectiveAuthToken == "" {
+				val := strings.TrimSpace(os.Getenv(envName))
+				if val == "" {
+					_, _ = fmt.Fprintf(out, "error: --auth-token-env %q is unset or empty\n", envName)
+					return 2
+				}
+				effectiveAuthToken = val
+			}
+		}
 		serveDataDir := cleanDataDir
 		if strings.EqualFold(strings.TrimSpace(*dataDirFlag), "off") {
 			serveDataDir = ""
@@ -336,7 +349,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 			serveDataDir = sim.DefaultDataDir()
 		}
 		return runServeCLI(
-			effectiveServe, *listenFlag, explicit["listen"], *noBrowserFlag, *allowRemoteFlag, *authTokenFlag, allowedOriginsFlag,
+			effectiveServe, *listenFlag, explicit["listen"], *noBrowserFlag, *readyJSONFlag, *allowRemoteFlag, effectiveAuthToken, allowedOriginsFlag,
 			serveDataDir, packCfg, *seed, cadence, cfg.Language, out,
 		)
 	}

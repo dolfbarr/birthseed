@@ -1,0 +1,26 @@
+app-id: io.github.dolfbarr.Birthseed
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '24.08'
+command: birthseed-desktop
+separate-locales: false
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=xdg-documents:create
+modules:
+  - name: birthseed-desktop
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 birthseed-desktop /app/bin/birthseed-desktop
+      - install -Dm644 io.github.dolfbarr.Birthseed.desktop /app/share/applications/io.github.dolfbarr.Birthseed.desktop
+      - install -Dm644 io.github.dolfbarr.Birthseed.metainfo.xml /app/share/metainfo/io.github.dolfbarr.Birthseed.metainfo.xml
+    sources:
+      - type: file
+        path: io.github.dolfbarr.Birthseed.desktop
+      - type: file
+        path: io.github.dolfbarr.Birthseed.metainfo.xml

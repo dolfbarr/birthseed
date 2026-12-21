@@ -1,0 +1,73 @@
+appId: io.github.dolfbarr.Birthseed
+productName: Birthseed
+copyright: "Copyright (c) 2026 Dolf Barr"
+asar: true
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - package.json
+extraResources:
+  - from: resources/bin
+    to: bin
+    filter:
+      - "**/*"
+  - from: ../../LICENSE
+    to: LICENSE
+  - from: ../../EULA.txt
+    to: EULA.txt
+  - from: ../../PRIVACY.md
+    to: PRIVACY.md
+  - from: ../../THIRD_PARTY_NOTICES.md
+    to: THIRD_PARTY_NOTICES.md
+  - from: ../../NOTICE
+    to: NOTICE
+linux:
+  category: Game
+  synopsis: Deterministic Offline Life & Economic Simulation
+  description: Offline, deterministic pure-Go life and economic simulation spanning 186 countries, double-entry SFC accounting, and branching SQLite timelines.
+  target:
+    - target: AppImage
+      arch:
+        - x64
+        - arm64
+    - target: deb
+      arch:
+        - x64
+        - arm64
+  artifactName: "birthseed_v${version}_linux_${arch}.${ext}"
+mac:
+  category: public.app-category.simulation-games
+  # Unsigned / ad-hoc default; CI sets CSC_LINK & APPLE_ID when signing credentials are configured.
+  identity: null
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+    - target: zip
+      arch:
+        - arm64
+        - x64
+  artifactName: "birthseed_v${version}_macos_${arch}.${ext}"
+win:
+  # Unsigned default; CI sets CSC_LINK when Authenticode signing credentials are configured.
+  signAndEditExecutable: false
+  target:
+    - target: nsis
+      arch:
+        - x64
+        - arm64
+    - target: zip
+      arch:
+        - x64
+        - arm64
+  artifactName: "birthseed_v${version}_windows_${arch}.${ext}"
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  artifactName: "birthseed_v${version}_windows_${arch}_setup.${ext}"

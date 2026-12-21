@@ -6,7 +6,7 @@ import { t, humanizeEnum, formatCompactMoney } from './i18n_ui.js';
 import { buildCompactSparklineSVG } from './render_viz.js';
 
 export function renderHUDAndDossier(ov, pf) {
-  const ageUnit = state.lang === 'ru' ? 'лет' : 'y';
+  const ageUnit = state.lang === 'ru' ? ' лет' : 'y';
   $('hud-identity').textContent = `${ov.date || '--'} · ${ov.age_years ?? 0}${ageUnit} · ${ov.city_name || '--'}`;
   $('hud-identity').title = `${ov.full_name || ''} · ${ov.city_name || ''}, ${ov.country_name || ov.country_iso3 || ''}`;
 

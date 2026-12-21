@@ -1,0 +1,31 @@
+{
+  "name": "birthseed-desktop",
+  "version": "2.8.0",
+  "description": "Birthseed Desktop — Native Electron workstation wrapping the deterministic pure-Go Birthseed simulation sidecar.",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "private": true,
+  "author": "Dolf Barr",
+  "homepage": "https://dolfbarr.github.io/birthseed/",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:unit": "node --test test/*.test.mjs",
+    "test:e2e": "playwright test --config=e2e/playwright.config.mjs",
+    "start": "pnpm run build && electron .",
+    "dist:linux": "pnpm run build && electron-builder --linux --publish never",
+    "dist:mac": "pnpm run build && electron-builder --mac --publish never",
+    "dist:win": "pnpm run build && electron-builder --win --publish never"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@playwright/test": "^1.51.1",
+    "@types/node": "^22.13.10",
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12",
+    "typescript": "^5.8.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Birthseed
+GenericName=Life & Economic Simulation
+Comment=Offline, deterministic pure-Go life and economic simulation across 186 countries
+Exec=birthseed-desktop %U
+Icon=io.github.dolfbarr.Birthseed
+Terminal=false
+Categories=Game;Simulation;
+Keywords=life;simulation;economy;strategy;deterministic;
+StartupWMClass=Birthseed

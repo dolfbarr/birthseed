@@ -1,570 +1,574 @@
 (function () {
   'use strict';
 
-  var DEFAULT_TAG = 'v2.6.0';
+  var DEFAULT_TAG = 'v2.8.0';
   var REPO_API = 'https://api.github.com/repos/dolfbarr/birthseed/releases/latest';
   var RELEASES_PAGE = 'https://github.com/dolfbarr/birthseed/releases';
-  var SHA_CMD = 'sha256sum -c SHA256SUMS.txt --ignore-missing';
 
+  // Paired Dark & Light screenshots — auto-swap cleanly on OS prefers-color-scheme and manual theme toggle!
   var SHOTS = {
-    desktop_en: {
-      src: './assets/shots/desktop_obsidian_en.png',
-      alt: 'Birthseed embedded 1440x900 Desktop Companion GUI in Obsidian Dark theme',
-      captionEn: 'Desktop Companion GUI (1440x900, EN) · Embedded zero-CGO workstation with Literary Life Book, SVG charts & live WebSocket telemetry.',
-      captionRu: 'Десктопный клиент GUI (1440x900, EN) · Встроенный интерфейс с Книгой жизни, SVG-графиками и WebSocket-телеметрией.',
-      meta: 'SHOT: desktop_obsidian_en.png · 1440x900'
+    story: {
+      dark: './assets/shots/desktop_story_dark.png',
+      light: './assets/shots/desktop_story_light.png',
+      w: 1440,
+      h: 900,
+      altEn: 'Birthseed Desktop Workstation Life Book and Story view',
+      altRu: 'Рабочая станция Birthseed — Книга жизни и история',
+      captionEn: 'Workstation Story & Life Book (1440x900) · Live literary chapters, 3-way dilemmas, compact trend sparkline & 5-pillar vital causality.',
+      captionRu: 'Книга жизни и хроника (1440x900) · Живые главы, дилеммы, компактный график трендов и 5-факторная диагностика состояния.'
     },
-    desktop_light: {
-      src: './assets/shots/desktop_light_en.png',
-      alt: 'Birthseed embedded 1440x900 Desktop Companion GUI in Light Editorial theme',
-      captionEn: 'Desktop Companion GUI — Light Editorial (1440x900, EN) · High-contrast daylight layout & live markets panel.',
-      captionRu: 'Десктопный клиент — Светлая тема (1440x900, EN) · Контрастная дневная палитра и панель рынков.',
-      meta: 'SHOT: desktop_light_en.png · 1440x900'
+    money: {
+      dark: './assets/shots/desktop_money_dark.png',
+      light: './assets/shots/desktop_money_light.png',
+      w: 1440,
+      h: 900,
+      altEn: 'Birthseed Cashflow Waterfall and Progressive Income Tax analytics',
+      altRu: 'Аналитика денежного потока и прогрессивных налогов Birthseed',
+      captionEn: 'Cashflow & Progressive Taxes (1440x900) · Monthly income/outflow waterfall, savings rate, FIRE coverage & 4-bracket PIT/capital gains.',
+      captionRu: 'Денежный поток и налоги (1440x900) · Диаграмма доходов и расходов, норма сбережений, покрытие FIRE и прогрессивная шкала.'
     },
-    desktop_okabe: {
-      src: './assets/shots/desktop_okabe_ito_en.png',
-      alt: 'Birthseed embedded 1440x900 Desktop Companion GUI in Okabe-Ito colorblind-safe theme',
-      captionEn: 'Desktop Companion GUI — Okabe-Ito (1440x900, EN) · Colorblind-safe semantic status & world map indicators.',
-      captionRu: 'Десктопный клиент — Окабэ–Ито (1440x900, EN) · Цветобезопасная палитра для графиков и карты мира.',
-      meta: 'SHOT: desktop_okabe_ito_en.png · 1440x900'
+    world: {
+      dark: './assets/shots/desktop_world_dark.png',
+      light: './assets/shots/desktop_world_light.png',
+      w: 1440,
+      h: 900,
+      altEn: 'Birthseed 186-Country Interactive Vector World Map',
+      altRu: 'Интерактивная векторная карта 186 стран мира Birthseed',
+      captionEn: '186-Country Interactive Vector Map (1440x900) · Macro GDP growth, CPI inflation, stability overlays & instant visa/relocation checks.',
+      captionRu: 'Интерактивная карта 186 стран (1440x900) · Макроэкономика, инфляция, стабильность и проверка визовых требований.'
     },
-    desktop_ru: {
-      src: './assets/shots/desktop_obsidian_ru.png',
-      alt: 'Birthseed embedded 1440x900 Desktop Companion GUI in Russian Cyrillic localization',
-      captionEn: 'Desktop Companion GUI — Russian (1440x900, RU) · Live bilingual switch with morphologically inflected Russian prose.',
-      captionRu: 'Десктопный клиент — Русский (1440x900, RU) · Мгновенное переключение языка и склоняемая русская проза.',
-      meta: 'SHOT: desktop_obsidian_ru.png · 1440x900'
+    life: {
+      dark: './assets/shots/desktop_life_dark.png',
+      light: './assets/shots/desktop_life_light.png',
+      w: 1440,
+      h: 900,
+      altEn: 'Birthseed Character Profile, Identity, Orientation and Languages panel',
+      altRu: 'Профиль персонажа, идентичность, ориентация и языки Birthseed',
+      captionEn: 'Profile, Identity & Languages (1440x900) · Biological sex, gender identity, orientation, legal recognition, innate caps & CEFR languages.',
+      captionRu: 'Профиль и идентичность (1440x900) · Биологический пол, гендер, ориентация, правовой статус, задатки и языки CEFR.'
     },
-    desk_en: {
-      src: './assets/shots/desk_en.png',
-      alt: 'Birthseed 3-Pane Life Desk TUI with Inspect Drawer in Obsidian Dark theme',
-      captionEn: 'Terminal TUI — Life Desk (120x36, EN) · About You, Life Story chronicle & contextual Inspect Drawer [i].',
-      captionRu: 'Терминальный TUI — Главный экран (120x36, EN) · Профиль, хроника жизни и контекстный инспектор [i].',
-      meta: 'SHOT: desk_en.png · 1236x820'
+    ru: {
+      dark: './assets/shots/desktop_ru_dark.png',
+      light: './assets/shots/desktop_ru_light.png',
+      w: 1440,
+      h: 900,
+      altEn: 'Birthseed Desktop Workstation in full Russian Cyrillic localization',
+      altRu: 'Десктопная рабочая станция Birthseed полностью на русском языке',
+      captionEn: 'Russian Localization (1440x900, RU) · Live bilingual switching with natural Russian prose, morphology, and zero raw keys.',
+      captionRu: 'Русская локализация (1440x900, RU) · Мгновенное переключение языка, естественная русская проза и склонения.'
     },
-    markets: {
-      src: './assets/shots/markets.png',
-      alt: 'Birthseed Pro Markets TUI view showing equities, sparklines, sovereign bonds and selected asset footer',
-      captionEn: 'Terminal TUI — Pro Markets (120x36, EN) · Equities, 24m sparklines, bonds, CDs, VC/PE & pinned asset summary.',
-      captionRu: 'Терминальный TUI — Про-рынки (120x36, EN) · Акции, спарклайны, облигации, депозиты и сводка по активу.',
-      meta: 'SHOT: markets.png · 1236x820'
-    },
-    vital: {
-      src: './assets/shots/vital_inspector.png',
-      alt: 'Birthseed [W] Vital and Status Causality Inspector showing 4-column summary and drivers',
-      captionEn: 'Terminal TUI — Vital Inspector [W] (120x36, EN) · Bio-age, Stress equilibrium (55/78/95), BW & drivers.',
-      captionRu: 'Терминальный TUI — Инспектор здоровья [W] (120x36, EN) · Биовозраст, равновесие стресса (55/78/95) и нагрузка.',
-      meta: 'SHOT: vital_inspector.png · 1236x820'
-    },
-    desk_ru: {
-      src: './assets/shots/desk_ru.png',
-      alt: 'Birthseed full Russian Cyrillic TUI interface showing inflected Chronicle and localized HUD',
-      captionEn: 'Terminal TUI — Russian Localization (120x36, RU) · Full Cyrillic HUD, declensions & morphology-aware Chronicle.',
-      captionRu: 'Терминальный TUI — Русская локализация (120x36, RU) · Полная кириллица, склонения ролей и хроника.',
-      meta: 'SHOT: desk_ru.png · 1236x820'
+    tui: {
+      dark: './assets/shots/desk_en.png',
+      light: './assets/shots/desk_light.png',
+      w: 1236,
+      h: 820,
+      altEn: 'Birthseed 120x36 Bubble Tea Terminal TUI Life Desk',
+      altRu: 'Терминальный TUI Birthseed (120x36)',
+      captionEn: 'Terminal TUI Life Desk (120x36) · Zero-dependency Bubble Tea interface with Inspect Drawer [I], OKabe-Ito & Light polarity.',
+      captionRu: 'Терминальный TUI (120x36) · Лёгкий интерфейс Bubble Tea с инспектором [I], палитрой Окабэ–Ито и светлой темой.'
     }
   };
 
-  var TARGETS = [
-    { key: 'linux-amd64', os: 'linux', arch: 'amd64', label: 'Linux', ext: '.tar.gz' },
-    { key: 'linux-arm64', os: 'linux', arch: 'arm64', label: 'Linux', ext: '.tar.gz' },
-    { key: 'darwin-arm64', os: 'darwin', arch: 'arm64', label: 'macOS', ext: '.tar.gz' },
-    { key: 'darwin-amd64', os: 'darwin', arch: 'amd64', label: 'macOS', ext: '.tar.gz' },
-    { key: 'windows-amd64', os: 'windows', arch: 'amd64', label: 'Windows', ext: '.zip' },
-    { key: 'windows-arm64', os: 'windows', arch: 'arm64', label: 'Windows', ext: '.zip' }
+  var CLI_TARGETS = [
+    { key: 'linux-amd64', os: 'linux', arch: 'amd64', ext: '.tar.gz' },
+    { key: 'linux-arm64', os: 'linux', arch: 'arm64', ext: '.tar.gz' },
+    { key: 'darwin-arm64', os: 'darwin', arch: 'arm64', ext: '.tar.gz' },
+    { key: 'darwin-amd64', os: 'darwin', arch: 'amd64', ext: '.tar.gz' },
+    { key: 'windows-amd64', os: 'windows', arch: 'amd64', ext: '.zip' },
+    { key: 'windows-arm64', os: 'windows', arch: 'arm64', ext: '.zip' }
   ];
 
   var I18N = {
     en: {
-      'nav.overview': '[Overview]',
-      'nav.showcase': '[Showcase]',
-      'nav.downloads': '[Downloads]',
-      'nav.downloadCta': '[ ↓ Downloads ]',
-      'nav.roadmap': '[Roadmap]',
-      'nav.cli': '[CLI]',
-      'nav.privacy': '[Privacy]',
-      'nav.menu': '[≡ Menu]',
-      'nav.back': '[ ← Back to Portal ]',
-      'hero.eyebrow': 'OFFLINE · DETERMINISTIC · TUI + DESKTOP GUI + MOD SDK',
+      'nav.overview': 'Overview',
+      'nav.downloads': 'Downloads',
+      'nav.showcase': 'Showcase',
+      'nav.architecture': 'Architecture',
+      'nav.cli': 'CLI & SDK',
+      'nav.privacy': 'Privacy',
+      'nav.menu': 'Menu',
+      'nav.back': 'Back to Portal',
+      'hero.eyebrow': 'OFFLINE · DETERMINISTIC · DESKTOP APP & TERMINAL TUI',
       'hero.title': 'One Seed. 186 Countries. Every Month Accounted For.',
-      'hero.lead': 'Simulate an entire human lifespan from Age 0 through multi-generation dynasty succession in either a 120x36 Terminal TUI or the embedded 1440x900 Desktop Companion GUI (--web). Powered by a double-entry Stock-Flow-Consistent (SFC) monthly economy, Mod Pack SDK, JSON-RPC/WebSocket server, and branching SQLite timelines.',
-      'chip.ui': '[TUI + Desktop GUI --web]',
-      'chip.countries': '[186 Countries · 1,116 Cities]',
-      'chip.careers': '[175+ Careers · 10 Scenarios]',
-      'chip.sdk': '[Mod SDK + JSON-RPC/WS]',
-      'cta.downloadLatest': '[ ↓ Download Latest ]',
-      'cta.playDemo': '[ ▶ Play 10-Year Browser Demo ]',
-      'cta.inspectTui': '[Inspect GUI & TUI Showcase]',
+      'hero.lead': 'Simulate a complete human lifespan and multi-generation dynasty in the native Birthseed Desktop App or 120x36 Terminal TUI. Backed by a zero-CGO pure-Go engine with double-entry Stock-Flow-Consistent monthly accounting, progressive taxes, 175+ careers, Mod Pack SDK, and SQLite branching timelines.',
+      'chip.desktop': 'Desktop App (Electron + Go)',
+      'chip.countries': '186 Countries · 1,116 Cities',
+      'chip.careers': '175+ Careers · 10 Scenarios',
+      'chip.offline': '100% Offline · Zero Telemetry',
+      'cta.playDemo': 'Play 10-Year Browser Demo',
+      'cta.cliOther': 'CLI & Other Platforms',
+      'hero.allInstallers': 'All installers & SHA256 verification',
+      'dl.title': 'Download Birthseed',
+      'dl.sub': 'Choose the native Desktop App for the full visual workstation, or grab the single-file pure-Go CLI binary for terminal play, headless RPC, and Mod SDK tooling.',
+      'dl.desktopHeading': 'Desktop App (Electron + Bundled Go Engine)',
+      'dl.recommended': 'Recommended',
+      'dl.forYourOs': 'Your OS',
+      'dl.linuxDesc': 'Portable AppImage & Debian/Ubuntu .deb package. Works offline on X11, Wayland, and SteamOS.',
+      'dl.macDesc': 'Native .dmg disk image and portable .zip bundle. Unsigned ad-hoc build (right-click → Open on first launch).',
+      'dl.winDesc': 'Per-user NSIS Setup installer (.exe) and zero-install portable .zip archive. Windows 10 & 11 supported.',
+      'dl.cliHeading': 'Terminal CLI, Headless Server & Mod Pack SDK',
+      'dl.filterAll': 'All',
+      'dl.verifyTitle': 'Verify Downloads (SHA256 Checksums, Cosign & CycloneDX SBOM)',
+      'dl.copySha': 'Copy Command',
+      'dl.copiedSha': 'Copied',
+      'dl.allReleases': 'All GitHub Releases',
       'tbl.os': 'OS',
       'tbl.arch': 'Arch',
-      'tbl.artifact': 'Artifact',
+      'tbl.artifact': 'Binary Archive',
       'tbl.size': 'Size',
-      'dl.checksums': '[SHA256SUMS.txt]',
-      'dl.copySha': '[Copy SHA256]',
-      'dl.copiedSha': '[Copied]',
-      'dl.meta': 'Zero outbound telemetry · Pure Go static binary · Cosign signed',
-      'dl.allReleases': '[All GitHub Releases]',
-      's1.title': '[01] Live Desktop GUI & TUI Showcase',
-      's1.spec': '1440x900 DESKTOP COMPANION (--web) · 120x36 BUBBLETEA TUI',
-      'tab.desktopEn': '[Desktop GUI Obsidian]',
-      'tab.desktopLight': '[Desktop Light]',
-      'tab.desktopOkabe': '[Desktop Okabe-Ito]',
-      'tab.desktopRu': '[Desktop RU]',
-      'tab.deskEn': '[TUI Life Desk]',
-      'tab.markets': '[TUI Pro Markets]',
-      'tab.vital': '[TUI Vital W]',
-      'tab.ru': '[TUI RU Cyrillic]',
-      's1.railLead': '┃ Dual-Interface Architecture:',
-      's1.railBody': 'One static Go binary runs either the 120x36 Bubble Tea TUI, the embedded 1440x900 Desktop Companion GUI (--web), or a headless JSON-RPC 2.0 / WebSocket / Stdio server (--serve) backed by deterministic WAL SQLite timelines.',
-      's2.title': '[02] Simulation Platform Architecture',
-      'c1.title': '1. 186 Countries & 1,116 Cities',
-      'c1.body': 'Macroeconomic baselines, tax & visa regimes, purchasing power parity, regulated medicine/law ladders, and geopolitical shocks weighted by UN WPP 2024 births.',
-      'c2.title': '2. 1-Month SFC Economy & Endgame',
-      'c2.body': 'Strict 128-bit double-entry Stock-Flow-Consistent accounting spanning salaries, progressive markets, post-IPO corporations, 2/20 Family Offices, HELOC/SBLOC, and estate waterfalls.',
-      'c3.title': '3. Embedded Desktop GUI + TUI',
-      'c3.body': 'Launch straight into the 120x36 Bubble Tea terminal or pass --web for the embedded 1440x900 workstation with Literary Life Book prose, SVG charts, and timeline branching.',
-      'c4.title': '4. Scenarios, Planners & Secrets',
-      'c4.body': '4 curated medal scenarios, Adult Quick-Starts, Ironman permadeath, Legacy Hall of Fame, 3 read-only Decision Planners (Visa/City/FIRE), and covert secrets & fog-of-war.',
-      'c5.title': '5. Mod Pack SDK & Multi-Era Kernel',
-      'c5.body': 'Sandboxed (--pack-dir via os.OpenRoot) YAML mod, locale, and multi-era total-conversion packs validated via birthseed packcheck, plus MIT-licensed TypeScript JSON-RPC wire contracts.',
-      'c6.title': '6. Clean-Room Open Data & Accessibility',
-      'c6.body': 'Compiled from verified commercial-safe open datasets. Ships with Okabe-Ito colorblind-safe palettes, WCAG AAA contrast polarity, full NO_COLOR compliance, --ascii drawing, and EN/RU morphology.',
-      's3.title': '[03] Quick-Start & CLI Reference',
-      'cli.colFlag': 'Flag / Subcommand',
+      's1.title': 'Live Desktop Workstation & TUI Showcase',
+      's1.sub': 'Real captures rendered by the Birthseed engine. Screenshots automatically adapt to your system Dark or Light theme.',
+      'tab.story': 'Life Book & Story',
+      'tab.money': 'Cashflow & Taxes',
+      'tab.world': '186-Country Map',
+      'tab.life': 'Profile & Identity',
+      'tab.ru': 'Russian UI (RU)',
+      'tab.tui': 'Terminal TUI',
+      's2.title': 'Simulation Platform Architecture',
+      'c1.title': '186 Countries & 1,116 Cities',
+      'c1.body': 'Macroeconomic baselines, progressive tax brackets, visa & relocation regimes, PPP living costs, regulated professions, and geopolitical shocks weighted by UN WPP 2024 births.',
+      'c2.title': '128-Bit SFC Monthly Economy',
+      'c2.body': 'Strict double-entry Stock-Flow-Consistent accounting verified every tick across salaries, equities, sovereign bonds, post-IPO corporations, 2/20 Family Offices, and estate waterfalls.',
+      'c3.title': 'Native Desktop App + Terminal TUI',
+      'c3.body': 'Run the native Electron Desktop Workstation with OS Dark/Light sync and local file dialogs, or launch the zero-dependency 120x36 Bubble Tea TUI directly in any terminal.',
+      'c4.title': 'Scenarios, Planners & Branching',
+      'c4.body': '4 medal scenarios, Adult Quick-Starts, Ironman permadeath, Visa/City/FIRE decision planners, covert secrets, and instant SQLite WAL timeline forking and diffing.',
+      'c5.title': 'Mod Pack SDK & JSON-RPC Engine',
+      'c5.body': 'Sandboxed (--pack-dir via os.OpenRoot) YAML mod, locale, and multi-era packs validated by birthseed packcheck, plus typed JSON-RPC 2.0 / WebSocket / Stdio APIs.',
+      'c6.title': 'Clean-Room Data & 6-Theme WCAG',
+      'c6.body': 'Compiled from verified commercial-safe open datasets. Ships with Obsidian Dark, Light, Okabe-Ito Dark/Light, and High-Contrast Dark/Light themes with full EN/RU parity.',
+      's3.title': 'CLI Quick-Start & Headless Server',
+      'cli.colFlag': 'Flag / Command',
       'cli.colValues': 'Values',
       'cli.colDesc': 'Description',
-      'cli.web': 'Launch embedded 1440x900 Desktop Companion GUI on loopback 127.0.0.1',
-      'cli.serve': 'Start headless JSON-RPC 2.0 / WebSocket / Stdio simulation server',
+      'cli.web': 'Launch embedded 1440x900 Desktop Workstation on loopback 127.0.0.1',
+      'cli.serve': 'Start headless JSON-RPC 2.0 / WebSocket / Stdio simulation sidecar',
+      'cli.tokenEnv': 'Read loopback bearer token from env var (zero argv secret exposure)',
       'cli.pack': 'Validate or load external mod, locale, and multi-era scenario packs',
-      'cli.scenario': 'Launch curated medal scenario or adult quick-start (--ironman supported)',
-      'cli.lang': 'Set UI & Life Book language, live FX display currency, and units',
-      'cli.theme': 'Select polarity, colorblind palette, --no-mouse, or --ascii mode',
-      'cli.dataDir': 'Custom SQLite dir, stateless mode, or headless biography export (--licenses)',
-      's4.title': '[04] Roadmap (v1.0.0 -> v2.5.0)',
-      'rm.colRelease': 'Release',
-      'rm.colStatus': 'Status',
-      'rm.colMilestone': 'Milestone',
-      'rm.colScope': 'Scope & Deliverables',
-      'rm.shipped': '[SHIPPED]',
-      'rm.planned': '[PLANNED]',
-      'rm.m10': 'Global Life & Dynasty Engine',
-      'rm.d10': '186 countries, regulated Med/Law (v1.1), predispositions (v1.2), Parenting & Dynasty Saga (v1.3), Business/FO/Geopolitics (v1.4), Secrets (v1.5), Scenarios & Planners (v1.6), YAML SSoT (v1.7).',
-      'rm.m20': 'Mod SDK, Wire Server & Desktop GUI',
-      'rm.d20': 'Sandboxed Mod Pack SDK, JSON-RPC/WS/Stdio server, Multi-Era WorldRuleset, embedded 1440x900 Desktop Companion GUI (--web) & v2.1.1 P0 integrity fixes.',
-      'rm.m212': 'Perf, Persistence & Verification',
-      'rm.d212': 'Lazy snapshots, annual entity GC, SQLite v5 HoF indexes, Playwright WebUI E2E, Go fuzz targets, 181-command Plan/Execute parity & v2.0 golden saves.',
-      'rm.m220': 'Empirical Balance & Real-World ETL',
-      'rm.d220': 'Equity/ETF risk premiums, 4-bracket progressive PIT, passive-income tax parity, GeoNames 1,116-city overhaul, UN WPP 2024/OWID/WDI/IMF re-ingestion & Schema v3 wiring.',
-      'rm.m230': 'WebUI Parity, Multi-Era & Depth',
-      'rm.d230': 'Hybrid schema-driven WebUI parity, full telemetry & percentiles, multi-era/locale wiring, Childhood/Retirement/Proxy-Fight loops, +50 storylets & +6 scenarios.',
-      'rm.m250': 'Shared Seeds & WASM Browser Demo',
-      'rm.d250': 'Deterministic Weekly Challenge Seed Codes, cryptographic command-log replay verifier & zero-install stateless 10-year js/wasm browser demo.',
-      'footer.copy': '© 2026 Birthseed · Dolf Barr. Deterministic Pure-Go Simulation Engine.',
-      'footer.disclaimer': 'Source-Available License (LICENSE / EULA.txt, MIT Mod Wire SDK) · Fiction & Non-Advice Disclaimer: Simulation outputs are synthetic and not financial, medical, or legal advice.',
+      'cli.scenario': 'Launch Adult Quick-Start (age18/25/35/50) or curated medal scenario',
+      'footer.copy': '© 2026 Birthseed · Dolf Barr. Offline Deterministic Simulation Platform.',
+      'footer.demo': 'Browser Demo',
       'footer.privacy': 'Privacy Policy',
-      'footer.license': 'Source License',
-      'footer.notices': 'Third-Party Notices',
-      'priv.badge': '[v2.1+ Clean-Room · Zero Outbound Telemetry]',
-      'priv.title': 'Privacy Policy — Birthseed (Offline Desktop & Terminal Application)',
-      'priv.meta': 'EFFECTIVE_DATE: 2026-12-21  |  ENGINE: Pure-Go Deterministic Binary  |  OUTBOUND_NET: NONE (OPT-IN LOOPBACK 127.0.0.1)',
-      'priv.s1.title': '01. Strict Offline Execution, Opt-In Loopback & Zero Telemetry',
-      'priv.s1.body': 'Birthseed is engineered as a local-first, deterministic simulation binary (cmd/birthseed). Once downloaded and verified, both the terminal TUI and the opt-in Desktop Companion GUI (--web) operate strictly locally without requiring an internet connection or user account.',
-      'priv.s1.calloutTitle': '┃ ZERO_OUTBOUND_TELEMETRY_GUARANTEE',
-      'priv.s1.calloutBody': 'The compiled Birthseed runtime collects zero telemetry, zero analytics, zero crash dumps, and zero personal identifiers, and makes zero outbound network connections. When explicitly launched with --web or --serve http|ws, the local server binds strictly to loopback 127.0.0.1 by default (--allow-remote requires an explicit --auth-token). External mod packs (--pack-dir) are read strictly inside an os.OpenRoot filesystem jail.',
-      'priv.s2.title': '02. Local Files Stored on Your Device',
-      'priv.s2.body': 'Configuration, save timelines, and voluntary exports stay strictly on your local filesystem inside standard XDG directories (0750 directories, 0600 files). Pass --no-config --data-dir=off --log-file=off to run statelessly with zero disk writes.',
-      'priv.tbl.purpose': 'PURPOSE',
-      'priv.tbl.retention': 'RETENTION',
-      'priv.row1.purpose': 'User settings, UI locale, theme polarity, colorblind mode, and Auto-Invest rules (0600).',
-      'priv.row1.ret': 'Persistent until deleted',
-      'priv.row2.purpose': 'Local SQLite WAL database storing world seeds, Hall of Fame, and branched timeline keyframes (TRUNCATE on exit).',
-      'priv.row2.ret': 'Persistent until deleted',
-      'priv.row3.purpose': 'Legacy pre-v1.0.5 paths mounted strictly read-only on first launch for non-destructive migration.',
-      'priv.row3.ret': 'Read-only; never modified',
-      'priv.row4.purpose': 'Voluntary Markdown memoir ([S]) and life dossier exports created only on explicit command.',
-      'priv.row4.ret': 'User-initiated only',
-      'priv.s3.title': '03. Log & Cloud Sync Exclusion Contract',
-      'priv.s3.body': 'During runtime, Birthseed can write a local debug run log truncated on each launch (--log-file=off or [F2] Settings disables logging).',
-      'priv.s3.calloutTitle': '┃ CLOUD_SYNC_EXCLUSION: logs/latest.log',
-      'priv.s3.calloutBody': 'Runtime log ~/.local/share/birthseed/logs/latest.log contains local OS filesystem paths and session traces. Storefront and OS cloud-sync profiles must sync only state/timelines.sqlite and config.yaml while strictly excluding logs/latest.log and transient -wal/-shm sidecars.',
-      'priv.s4.title': '04. Clean-Room Open-Data Attributions',
-      'priv.s4.body': 'Statistical baseline tables are compiled from clean-room, commercial-safe open datasets (Public Domain, CC0, CC BY 3.0 IGO, CC BY 4.0) with zero scraped personal data. Print the full offline bundled license and attribution manifest anytime:',
-      'priv.s5.title': '05. Website Hosting & Contact',
-      'priv.s5.body': 'This release portal is a static site hosted on GitHub Pages. It sets zero cookies, loads zero external CDN fonts or stylesheets, and runs zero analytics scripts.',
-      'priv.s5.item1': 'Optional UI Preferences: The portal may store birthseed_lang (en/ru) and birthseed_theme (dark/light) in browser localStorage strictly to keep your toggle choice across visits.',
-      'priv.s5.item2': 'Download Portal API: index.html performs one read-only GET request to https://api.github.com/repos/dolfbarr/birthseed/releases/latest to resolve live release archives and byte sizes.',
-      'priv.contact.title': 'REPOSITORY & ISSUE TRACKER',
-      'priv.contact.desc': 'Questions or privacy inquiries may be filed directly via the public GitHub issue tracker or repository PRIVACY.md.',
-      'priv.contact.btn': '[ Open Issue Tracker ]',
-      'notfound.badge': '[EXIT CODE 404 · UNKNOWN ROUTE]',
+      'footer.releases': 'Releases',
+      'notfound.badge': 'EXIT CODE 404 · UNKNOWN ROUTE',
       'notfound.title': 'Route not found on this portal',
       'notfound.body': 'The requested path does not exist in this static Birthseed release portal. Return to the main download portal or open the offline Privacy Policy.',
-      'notfound.portal': '[Return to Portal]',
-      'notfound.privacy': '[Privacy Policy]'
+      'notfound.portal': 'Return to Portal',
+      'notfound.privacy': 'Privacy Policy'
     },
     ru: {
-      'nav.overview': '[Обзор]',
-      'nav.showcase': '[Интерфейс]',
-      'nav.downloads': '[Скачать]',
-      'nav.downloadCta': '[ ↓ Скачать ]',
-      'nav.roadmap': '[План]',
-      'nav.cli': '[CLI]',
-      'nav.privacy': '[Приватность]',
-      'nav.menu': '[≡ Меню]',
-      'nav.back': '[ ← На портал ]',
-      'hero.eyebrow': 'ОФФЛАЙН · ДЕТЕРМИНИРОВАННЫЙ · TUI + DESKTOP GUI + MOD SDK',
+      'nav.overview': 'Обзор',
+      'nav.downloads': 'Скачать',
+      'nav.showcase': 'Скриншоты',
+      'nav.architecture': 'Архитектура',
+      'nav.cli': 'CLI и SDK',
+      'nav.privacy': 'Приватность',
+      'nav.menu': 'Меню',
+      'nav.back': 'Назад на портал',
+      'hero.eyebrow': 'ОФЛАЙН · ДЕТЕРМИНИЗМ · ДЕСКТОПНОЕ ПРИЛОЖЕНИЕ И TUI',
       'hero.title': 'Один сид. 186 стран. Учтён каждый месяц.',
-      'hero.lead': 'Пройдите полный жизненный цикл с 0 лет до смены поколений династии в терминальном TUI (120x36) или встроенном Desktop Companion GUI (1440x900, --web). Двойная запись в SFC-экономике, Mod Pack SDK, сервер JSON-RPC/WebSocket и ветвящиеся таймлайны в SQLite.',
-      'chip.ui': '[TUI + Desktop GUI --web]',
-      'chip.countries': '[186 стран · 1 116 городов]',
-      'chip.careers': '[175+ профессий · 10 сценариев]',
-      'chip.sdk': '[Mod SDK + JSON-RPC/WS]',
-      'cta.downloadLatest': '[ ↓ Скачать релиз ]',
-      'cta.playDemo': '[ ▶ Играть в демо в браузере (10 лет) ]',
-      'cta.inspectTui': '[Смотреть GUI и TUI]',
+      'hero.lead': 'Проживите полную человеческую жизнь и династию в нативном десктопном приложении Birthseed или терминальном TUI 120x36. Внутри — чистый Go-движок с двойной записью SFC, прогрессивными налогами, 175+ карьерами, Mod Pack SDK и ветвящимися сохранениями SQLite.',
+      'chip.desktop': 'Desktop App (Electron + Go)',
+      'chip.countries': '186 стран · 1 116 городов',
+      'chip.careers': '175+ карьер · 10 сценариев',
+      'chip.offline': '100% Офлайн · Без телеметрии',
+      'cta.playDemo': 'Демо в браузере (10 лет)',
+      'cta.cliOther': 'CLI и другие платформы',
+      'hero.allInstallers': 'Все установщики и проверка SHA256',
+      'dl.title': 'Скачать Birthseed',
+      'dl.sub': 'Выберите нативное десктопное приложение для полной графической станции или автономный CLI-бинарник для терминала, сервера JSON-RPC и Mod SDK.',
+      'dl.desktopHeading': 'Десктопное приложение (Electron + встроенный Go-движок)',
+      'dl.recommended': 'Рекомендуется',
+      'dl.forYourOs': 'Ваша ОС',
+      'dl.linuxDesc': 'Портативный AppImage и пакет .deb для Debian/Ubuntu. Работает офлайн на X11, Wayland и SteamOS.',
+      'dl.macDesc': 'Образ .dmg и портативный .zip. Неподписанная сборка (при первом запуске: правый клик → Открыть).',
+      'dl.winDesc': 'Установщик NSIS (.exe) и портативный архив .zip без установки. Поддержка Windows 10 и 11.',
+      'dl.cliHeading': 'Терминальный CLI, Headless-сервер и Mod Pack SDK',
+      'dl.filterAll': 'Все',
+      'dl.verifyTitle': 'Проверить загрузки (SHA256, Cosign и CycloneDX SBOM)',
+      'dl.copySha': 'Скопировать команду',
+      'dl.copiedSha': 'Скопировано',
+      'dl.allReleases': 'Все релизы на GitHub',
       'tbl.os': 'ОС',
-      'tbl.arch': 'Арх.',
-      'tbl.artifact': 'Архив',
+      'tbl.arch': 'Архитектура',
+      'tbl.artifact': 'Архив бинарника',
       'tbl.size': 'Размер',
-      'dl.checksums': '[SHA256SUMS.txt]',
-      'dl.copySha': '[Копировать SHA256]',
-      'dl.copiedSha': '[Скопировано]',
-      'dl.meta': 'Ноль телеметрии · Статический Go-бинарник · Подпись Cosign',
-      'dl.allReleases': '[Все релизы GitHub]',
-      's1.title': '[01] Галерея Desktop GUI и TUI',
-      's1.spec': '1440x900 DESKTOP COMPANION (--web) · 120x36 BUBBLETEA TUI',
-      'tab.desktopEn': '[Desktop Obsidian]',
-      'tab.desktopLight': '[Desktop Светлая]',
-      'tab.desktopOkabe': '[Desktop Окабэ–Ито]',
-      'tab.desktopRu': '[Desktop RU]',
-      'tab.deskEn': '[TUI Главный]',
-      'tab.markets': '[TUI Рынки]',
-      'tab.vital': '[TUI Инспектор W]',
-      'tab.ru': '[TUI Кириллица RU]',
-      's1.railLead': '┃ Двойная архитектура интерфейса:',
-      's1.railBody': 'Один статический Go-бинарник запускает терминальный TUI (120x36), встроенный Desktop Companion GUI (1440x900, --web) или headless JSON-RPC 2.0 / WebSocket / Stdio сервер (--serve) поверх детерминированных таймлайнов SQLite WAL.',
-      's2.title': '[02] Архитектура платформы',
-      'c1.title': '1. 186 стран и 1 116 городов',
-      'c1.body': 'Макропоказатели, налоги и визы, ППС, регулируемые треки медицины и права, а также геополитические шоки по демографическим весам ООН (UN WPP 2024).',
-      'c2.title': '2. Месячная SFC-экономика и эндгейм',
-      'c2.body': 'Строгий 128-битный учёт двойной записи: зарплаты, рынки, пост-IPO компании, Family Office 2/20, HELOC/SBLOC и каскады наследования.',
-      'c3.title': '3. Встроенный Desktop GUI + TUI',
-      'c3.body': 'Запускайте терминальный Bubble Tea TUI или передайте --web для встроенного 1440x900 интерфейса с Книгой жизни, SVG-графиками и графом таймлайнов.',
-      'c4.title': '4. Сценарии, планировщики и секреты',
-      'c4.body': '4 сценария с медалями, взрослые быстрые старты, Ironman, Зал славы, 3 read-only планировщика (Визы/Города/FIRE), а также система секретов и контрразведки.',
-      'c5.title': '5. Mod Pack SDK и муль эпоха',
-      'c5.body': 'Изолированные (--pack-dir через os.OpenRoot) YAML-паки модов, локализаций и сценариев с проверкой birthseed packcheck + MIT-контракты TypeScript wire API.',
-      'c6.title': '6. Чистые открытые данные и доступность',
-      'c6.body': 'Коммерчески чистые открытые датасеты, палитра Окабэ–Ито, контраст AAA, полная поддержка NO_COLOR, --ascii и морфологически склоняемый русский язык.',
-      's3.title': '[03] Быстрый старт и CLI',
-      'cli.colFlag': 'Флаг / Команда',
+      's1.title': 'Живая витрина десктопного клиента и TUI',
+      's1.sub': 'Настоящие снимки движка Birthseed. Скриншоты автоматически подстраиваются под тёмную или светлую тему вашей системы.',
+      'tab.story': 'Книга жизни',
+      'tab.money': 'Финансы и налоги',
+      'tab.world': 'Карта 186 стран',
+      'tab.life': 'Профиль',
+      'tab.ru': 'Русский интерфейс',
+      'tab.tui': 'Терминал TUI',
+      's2.title': 'Архитектура симулятора',
+      'c1.title': '186 стран и 1 116 городов',
+      'c1.body': 'Макроэкономика, прогрессивные налоги, визовые режимы, паритет покупательной способности, лицензируемые профессии и геополитика по данным ООН WPP 2024.',
+      'c2.title': '128-битная экономика SFC',
+      'c2.body': 'Строгая двойная запись на каждом месячном шаге: зарплаты, акции, гособлигации, компании после IPO, семейные офисы 2/20 и наследование.',
+      'c3.title': 'Десктопный клиент + TUI',
+      'c3.body': 'Нативное десктопное приложение Electron с синхронизацией системной темы и диалогами сохранения, либо лёгкий Bubble Tea TUI в любом терминале.',
+      'c4.title': 'Сценарии, планировщики и ветки',
+      'c4.body': '4 сценария с медалями, быстрый старт во взрослом возрасте, режим Ironman, планировщики виз/городов/FIRE и ветвление таймлайнов в SQLite WAL.',
+      'c5.title': 'Mod Pack SDK и JSON-RPC',
+      'c5.body': 'Песочница (--pack-dir через os.OpenRoot) для YAML-модов, локализаций и исторических эпох с проверкой birthseed packcheck и API JSON-RPC 2.0 / WebSocket.',
+      'c6.title': 'Открытые данные и 6 тем WCAG',
+      'c6.body': 'Только проверенные открытые датасеты. Темы Obsidian Dark, Light, Okabe-Ito Dark/Light и High-Contrast Dark/Light с полной двуязычностью EN/RU.',
+      's3.title': 'Быстрый старт CLI и сервер',
+      'cli.colFlag': 'Флаг / команда',
       'cli.colValues': 'Значения',
-      'cli.colDesc': 'Назначение',
-      'cli.web': 'Запуск встроенного 1440x900 Desktop Companion GUI на 127.0.0.1',
+      'cli.colDesc': 'Описание',
+      'cli.web': 'Запуск встроенной веб-станции 1440x900 на 127.0.0.1',
       'cli.serve': 'Запуск headless-сервера JSON-RPC 2.0 / WebSocket / Stdio',
-      'cli.pack': 'Проверка или подключение внешних модов, локализаций и сценариев',
-      'cli.scenario': 'Запуск сценария с медалями или взрослого старта (поддержка --ironman)',
-      'cli.lang': 'Язык интерфейса и Книги жизни, валюта отображения и единицы',
-      'cli.theme': 'Полярность темы, цветобезопасная палитра, --no-mouse и --ascii',
-      'cli.dataDir': 'Каталог SQLite, режим без записи на диск или экспорт биографии (--licenses)',
-      's4.title': '[04] Дорожная карта (v1.0.0 -> v2.5.0)',
-      'rm.colRelease': 'Релиз',
-      'rm.colStatus': 'Статус',
-      'rm.colMilestone': 'Веха',
-      'rm.colScope': 'Состав и результаты',
-      'rm.shipped': '[ВЫПУЩЕНО]',
-      'rm.planned': '[В ПЛАНЕ]',
-      'rm.m10': 'Глобальный движок жизни и династий',
-      'rm.d10': '186 стран, медицина и право (v1.1), склонности (v1.2), семья и династии (v1.3), пост-IPO/FO/геополитика (v1.4), секреты (v1.5), сценарии и планировщики (v1.6), YAML SSoT (v1.7).',
-      'rm.m20': 'Mod SDK, Wire-сервер и Desktop GUI',
-      'rm.d20': 'Изолированный Mod Pack SDK, JSON-RPC/WS/Stdio сервер, мульти-эпоха WorldRuleset, встроенный 1440x900 Desktop GUI (--web) и P0-фиксы v2.1.1.',
-      'rm.m212': 'Производительность и верификация',
-      'rm.d212': 'Ленивые снапшоты, годовой GC сущностей, SQLite v5 индексы, Playwright E2E, Go-фаззинг, паритет 181 команды и эталоны v2.0.',
-      'rm.m220': 'Эмпирический баланс и ETL данных',
-      'rm.d220': 'Премии за риск ETF/акций, 4-ступенчатый прогрессивный НДФЛ, налоги на пассивный доход, GeoNames 1 116 городов, UN WPP 2024/OWID/WDI/IMF и подключение Schema v3.',
-      'rm.m230': 'Паритет WebUI, эпохи и глубина',
-      'rm.d230': 'Гибридный паритет WebUI, полная телеметрия и перцентили, подключение локалей/эпох, механики детства/пенсии/борьбы за совет, +50 ивентов и +6 сценариев.',
-      'rm.m250': 'Общие сиды и WASM-демо в браузере',
-      'rm.d250': 'Еженедельные коды челленджей, криптографическая проверка реплеев по command_log и автономное 10-летнее js/wasm демо прямо в браузере.',
-      'footer.copy': '© 2026 Birthseed · Dolf Barr. Детерминированный движок симуляции на Go.',
-      'footer.disclaimer': 'Source-Available лицензия (LICENSE / EULA.txt, MIT Mod Wire SDK) · Вымысел: результаты симуляции не являются финансовым, медицинским или юридическим советом.',
-      'footer.privacy': 'Политика приватности',
-      'footer.license': 'Лицензия кода',
-      'footer.notices': 'Атрибуции',
-      'priv.badge': '[v2.1+ Clean-Room · Без исходящей телеметрии]',
-      'priv.title': 'Политика приватности — Birthseed (Оффлайн-приложение для терминала и десктопа)',
-      'priv.meta': 'ДАТА: 2026-12-21  |  ДВИЖОК: Детерминированный Go-бинарник  |  ИСХОДЯЩАЯ СЕТЬ: ОТСУТСТВУЕТ (ЛОКАЛЬНЫЙ 127.0.0.1 ПО ЗАПРОСУ)',
-      'priv.s1.title': '01. Локальное выполнение, опциональный loopback и ноль телеметрии',
-      'priv.s1.body': 'Birthseed спроектирован как автономный оффлайн-бинарник (cmd/birthseed). После загрузки и проверки терминальный TUI и опциональный Desktop Companion GUI (--web) работают полностью локально без доступа в интернет и учётных записей.',
-      'priv.s1.calloutTitle': '┃ ГАРАНТИЯ ZERO_OUTBOUND_TELEMETRY',
-      'priv.s1.calloutBody': 'Бинарник Birthseed не собирает телеметрию, аналитику, дампы сбоев и идентификаторы и не открывает исходящих сетевых соединений. При явном запуске --web или --serve http|ws локальный сервер слушает строго 127.0.0.1 (--allow-remote требует явный --auth-token). Внешние мод-паки (--pack-dir) читаются строго внутри песочницы os.OpenRoot.',
-      'priv.s2.title': '02. Локальные файлы на вашем устройстве',
-      'priv.s2.body': 'Настройки, сохранения и добровольные экспорты хранятся только локально в каталогах XDG (права 0750 для папок, 0600 для файлов). Флаги --no-config --data-dir=off --log-file=off полностью отключают запись на диск.',
-      'priv.tbl.purpose': 'НАЗНАЧЕНИЕ',
-      'priv.tbl.retention': 'ХРАНЕНИЕ',
-      'priv.row1.purpose': 'Пользовательские настройки, язык, тема, палитра и правила авто-инвестирования (0600).',
-      'priv.row1.ret': 'До удаления пользователем',
-      'priv.row2.purpose': 'Локальная база SQLite WAL с сидами миров, Залом славы и ветвлениями таймлайнов (TRUNCATE при выходе).',
-      'priv.row2.ret': 'До удаления пользователем',
-      'priv.row3.purpose': 'Устаревшие каталоги pre-v1.0.5; открываются строго на чтение для безопасной миграции.',
-      'priv.row3.ret': 'Только чтение',
-      'priv.row4.purpose': 'Добровольные экспорты мемуаров ([S]) и досье жизни в Markdown по команде пользователя.',
-      'priv.row4.ret': 'По запросу пользователя',
-      'priv.s3.title': '03. Контракт логов и исключения облачной синхронизации',
-      'priv.s3.body': 'Во время работы приложение ведёт локальный журнал запуска, очищаемый при старте (отключается через --log-file=off или в [F2] Настройках).',
-      'priv.s3.calloutTitle': '┃ ИСКЛЮЧЕНИЕ ОБЛАКА: logs/latest.log',
-      'priv.s3.calloutBody': 'Файл ~/.local/share/birthseed/logs/latest.log содержит локальные пути ОС и трассировку сеанса. Профили облачных сохранений должны синхронизировать только state/timelines.sqlite и config.yaml, строго исключая logs/latest.log и временные -wal/-shm файлы.',
-      'priv.s4.title': '04. Открытые коммерчески чистые датасеты',
-      'priv.s4.body': 'Демографические и макроэкономические таблицы собраны исключительно из коммерчески совместимых открытых наборов данных (Public Domain, CC0, CC BY 3.0 IGO, CC BY 4.0) без персональных данных. Вывести полный офлайн-реестр атрибуций:',
-      'priv.s5.title': '05. Хостинг веб-портала и обратная связь',
-      'priv.s5.body': 'Портал размещён как статический сайт на GitHub Pages, не устанавливает cookie, не грузит внешние шрифты/CDN-скрипты и не запускает стороннюю аналитику.',
-      'priv.s5.item1': 'Необязательные настройки UI: сайт может сохранять birthseed_lang (en/ru) и birthseed_theme (dark/light) только в localStorage браузера.',
-      'priv.s5.item2': 'API релизов: главная страница выполняет один read-only GET-запрос к GitHub Releases API для подстановки актуальных архивов и размеров.',
-      'priv.contact.title': 'РЕПОЗИТОРИЙ И ТРЕКЕР ЗАДАЧ',
-      'priv.contact.desc': 'Вопросы и обращения по приватности можно направить через публичный GitHub Issue Tracker или сверить с PRIVACY.md в репозитории.',
-      'priv.contact.btn': '[ Открыть Issue Tracker ]',
-      'notfound.badge': '[КОД 404 · МАРШРУТ НЕ НАЙДЕН]',
-      'notfound.title': 'Страница не найдена на портале',
-      'notfound.body': 'Запрошенный адрес отсутствует в статическом портале релизов Birthseed. Вернитесь на главную страницу загрузки или откройте политику приватности.',
-      'notfound.portal': '[На главную]',
-      'notfound.privacy': '[Политика приватности]'
+      'cli.tokenEnv': 'Чтение Bearer-токена из переменной окружения без утечки в argv',
+      'cli.pack': 'Проверка и загрузка внешних модов, локализаций и сценариев',
+      'cli.scenario': 'Быстрый старт (age18/25/35/50) или кураторский сценарий',
+      'footer.copy': '© 2026 Birthseed · Dolf Barr. Офлайн-симулятор на чистом Go.',
+      'footer.demo': 'Браузерное демо',
+      'footer.privacy': 'Приватность',
+      'footer.releases': 'Релизы',
+      'notfound.badge': 'КОД 404 · МАРШРУТ НЕ НАЙДЕН',
+      'notfound.title': 'Страница не найдена',
+      'notfound.body': 'Запрошенный путь отсутствует на портале релизов Birthseed. Вернитесь на главную страницу загрузок или откройте политику приватности.',
+      'notfound.portal': 'На главную',
+      'notfound.privacy': 'Политика приватности'
     }
   };
 
-  var state = {
-    lang: document.documentElement.lang === 'ru' ? 'ru' : 'en',
-    theme: document.documentElement.getAttribute('data-theme') || 'auto',
-    os: 'linux',
-    arch: 'amd64',
-    tag: DEFAULT_TAG,
-    assets: {},
-    shotKey: 'desktop_en'
-  };
+  function safeStorageGet(key) {
+    try { return localStorage.getItem(key); } catch (_) { return null; }
+  }
+  function safeStorageSet(key, val) {
+    try { localStorage.setItem(key, val); } catch (_) {}
+  }
+  function safeStorageDel(key) {
+    try { localStorage.removeItem(key); } catch (_) {}
+  }
 
   function detectTarget() {
     var ua = (navigator.userAgent || '').toLowerCase();
-    var plat = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || ua).toLowerCase();
+    var plat = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '').toLowerCase();
     var os = 'linux';
-    if (plat.indexOf('win') !== -1 || ua.indexOf('windows') !== -1) {
-      os = 'windows';
-    } else if (plat.indexOf('mac') !== -1 || ua.indexOf('mac os') !== -1) {
-      os = 'darwin';
-    }
-    // Modern macOS browsers freeze UA as Intel Mac OS X on Apple Silicon; default darwin to arm64.
-    var arch = os === 'darwin' ? 'arm64' : 'amd64';
-    if (ua.indexOf('arm64') !== -1 || ua.indexOf('aarch64') !== -1) {
-      arch = 'arm64';
-    }
+    if (plat.indexOf('win') >= 0 || ua.indexOf('windows') >= 0) os = 'windows';
+    else if (plat.indexOf('mac') >= 0 || ua.indexOf('mac os') >= 0 || ua.indexOf('macintosh') >= 0) os = 'darwin';
+
+    var arch = 'x64';
+    if (os === 'darwin' || ua.indexOf('arm64') >= 0 || ua.indexOf('aarch64') >= 0) arch = 'arm64';
     return { os: os, arch: arch };
   }
 
-  function probeHighEntropyArch() {
-    if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === 'function') {
-      navigator.userAgentData.getHighEntropyValues(['architecture']).then(function (vals) {
-        if (!vals || !vals.architecture) return;
-        var a = String(vals.architecture).toLowerCase();
-        if (a.indexOf('arm') !== -1) {
-          state.arch = 'arm64';
-          updateDownloads();
-        } else if (a.indexOf('x86') !== -1) {
-          state.arch = 'amd64';
-          updateDownloads();
-        }
-      }).catch(function () {});
-    }
-  }
+  var detected = detectTarget();
+
+  var state = {
+    tag: DEFAULT_TAG,
+    lang: (function () {
+      var saved = safeStorageGet('birthseed_lang');
+      if (saved === 'en' || saved === 'ru') return saved;
+      var nav = (navigator.language || 'en').toLowerCase();
+      return nav.indexOf('ru') === 0 ? 'ru' : 'en';
+    })(),
+    theme: (function () {
+      var saved = safeStorageGet('birthseed_theme');
+      return (saved === 'dark' || saved === 'light') ? saved : 'auto';
+    })(),
+    detectedTarget: { os: detected.os, arch: detected.arch },
+    desktopArch: {
+      linux: detected.os === 'linux' ? detected.arch : 'x64',
+      darwin: detected.os === 'darwin' ? detected.arch : 'arm64',
+      windows: detected.os === 'windows' ? detected.arch : 'x64'
+    },
+    cliFilter: 'all',
+    shotKey: 'story',
+    assets: {}
+  };
 
   function effectiveTheme() {
-    if (state.theme === 'dark' || state.theme === 'light') {
-      return state.theme;
-    }
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    if (state.theme === 'dark' || state.theme === 'light') return state.theme;
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+    return 'light';
   }
 
   function formatBytes(bytes) {
-    if (!bytes || typeof bytes !== 'number') {
-      return '—';
-    }
-    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    if (!bytes || bytes <= 0) return '—';
+    if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
+    return Math.round(bytes / 1024) + ' KB';
   }
 
-  function archiveName(os, arch, tag) {
-    var ext = os === 'windows' ? '.zip' : '.tar.gz';
-    return 'birthseed_' + tag + '_' + os + '_' + arch + ext;
+  function releaseAssetURL(filename) {
+    if (state.assets[filename] && state.assets[filename].url) {
+      return state.assets[filename].url;
+    }
+    return RELEASES_PAGE + '/download/' + state.tag + '/' + filename;
   }
 
-  function assetUrl(fileName) {
-    if (state.assets[fileName] && state.assets[fileName].url) {
-      return state.assets[fileName].url;
+  function desktopArtifacts(os, arch) {
+    var t = state.tag;
+    if (os === 'linux') {
+      return {
+        primaryFile: 'birthseed_' + t + '_linux_' + arch + '.AppImage',
+        primaryLblEn: 'Download .AppImage',
+        primaryLblRu: 'Скачать .AppImage',
+        secondaryFile: 'birthseed_' + t + '_linux_' + arch + '.deb',
+        secondaryLblEn: 'Download .deb Package',
+        secondaryLblRu: 'Скачать .deb пакет',
+        osLabel: 'Linux'
+      };
     }
-    return 'https://github.com/dolfbarr/birthseed/releases/download/' + state.tag + '/' + fileName;
+    if (os === 'darwin') {
+      return {
+        primaryFile: 'birthseed_' + t + '_macos_' + arch + '.dmg',
+        primaryLblEn: 'Download .dmg',
+        primaryLblRu: 'Скачать .dmg',
+        secondaryFile: 'birthseed_' + t + '_macos_' + arch + '.zip',
+        secondaryLblEn: 'Download .zip Archive',
+        secondaryLblRu: 'Скачать .zip архив',
+        osLabel: 'macOS'
+      };
+    }
+    return {
+      primaryFile: 'birthseed_' + t + '_windows_' + arch + '_setup.exe',
+      primaryLblEn: 'Download Setup (.exe)',
+      primaryLblRu: 'Скачать Setup (.exe)',
+      secondaryFile: 'birthseed_' + t + '_windows_' + arch + '.zip',
+      secondaryLblEn: 'Download Portable .zip',
+      secondaryLblRu: 'Скачать Portable .zip',
+      osLabel: 'Windows'
+    };
   }
 
-  function updateThemeControls() {
-    var eff = effectiveTheme();
-    var label;
-    if (state.lang === 'ru') {
-      label = state.theme === 'auto'
-        ? '[Тема: Авто (' + (eff === 'dark' ? 'Тёмн.' : 'Светл.') + ')]'
-        : '[Тема: ' + (state.theme === 'dark' ? 'Тёмная' : 'Светлая') + ']';
-    } else {
-      label = state.theme === 'auto'
-        ? '[Theme: Auto]'
-        : '[Theme: ' + (state.theme === 'dark' ? 'Dark' : 'Light') + ']';
-    }
-    ['theme-toggle', 'mobile-theme-toggle'].forEach(function (id) {
-      var btn = document.getElementById(id);
-      if (btn) {
-        btn.textContent = label;
-      }
-    });
+  function verifyCommandForOS(os) {
+    if (os === 'darwin') return 'shasum -a 256 -c SHA256SUMS.txt --ignore-missing';
+    if (os === 'windows') return 'Get-FileHash birthseed_' + state.tag + '_windows_x64_setup.exe -Algorithm SHA256';
+    return 'sha256sum -c SHA256SUMS.txt --ignore-missing';
   }
 
-  function updateLangControls() {
-    var btn = document.getElementById('lang-toggle');
-    if (btn) {
-      btn.textContent = state.lang === 'ru' ? '[RU | EN]' : '[EN | RU]';
-    }
-    document.documentElement.lang = state.lang;
-    var dict = I18N[state.lang] || I18N.en;
-    document.querySelectorAll('[data-i18n]').forEach(function (el) {
-      var key = el.getAttribute('data-i18n');
-      if (dict[key] !== undefined) {
-        el.textContent = dict[key];
-      }
-    });
-  }
+  function updateThemeSyncedScreenshots() {
+    var mode = effectiveTheme(); // 'dark' | 'light'
+    var isRu = state.lang === 'ru';
 
-  function updateDownloads() {
-    var osNames = { linux: 'Linux', darwin: 'macOS', windows: 'Windows' };
-    var archLabel = state.arch === 'arm64' ? 'arm64' : 'x86_64 · amd64';
-    var detected = document.getElementById('detected-label');
-    if (detected) {
-      detected.textContent = (state.lang === 'ru' ? 'ОС: ' : 'Detected: ') + osNames[state.os] + ' (' + archLabel + ')';
+    // 1. Update Hero preview screenshot to match active theme (and RU capture when RU locale is active)
+    var heroImg = document.getElementById('hero-preview-img');
+    if (heroImg) {
+      var heroKey = isRu ? 'ru' : 'story';
+      var heroShot = SHOTS[heroKey] || SHOTS.story;
+      var heroSrc = mode === 'light' ? heroShot.light : heroShot.dark;
+      if (heroImg.getAttribute('src') !== heroSrc) heroImg.setAttribute('src', heroSrc);
+      heroImg.alt = isRu ? heroShot.altRu : heroShot.altEn;
     }
 
-    var tagEl = document.getElementById('release-tag');
-    if (tagEl) {
-      tagEl.textContent = state.tag;
+    var syncPill = document.getElementById('hero-theme-sync-pill');
+    if (syncPill) {
+      syncPill.textContent = isRu
+        ? (mode === 'light' ? 'Светлая тема' : 'Тёмная тема')
+        : (mode === 'light' ? 'Light Theme' : 'Dark Theme');
     }
 
-    var archToggle = document.getElementById('arch-toggle');
-    if (archToggle) {
-      archToggle.textContent = '[arch: ' + state.arch + ']';
+    var badge = document.getElementById('showcase-theme-badge');
+    if (badge) {
+      badge.textContent = isRu
+        ? (mode === 'light' ? 'Показано: светлая тема' : 'Показано: тёмная тема')
+        : (mode === 'light' ? 'Showing: Light Capture' : 'Showing: Dark Capture');
     }
 
-    document.querySelectorAll('.os-tab').forEach(function (tab) {
-      var active = tab.getAttribute('data-os') === state.os;
-      tab.classList.toggle('is-active', active);
-      tab.setAttribute('aria-selected', active ? 'true' : 'false');
-    });
-
-    var primaryName = archiveName(state.os, state.arch, state.tag);
-    var primaryUrl = assetUrl(primaryName);
-    var primaryBtn = document.getElementById('primary-download');
-    if (primaryBtn) {
-      primaryBtn.href = primaryUrl;
-      primaryBtn.textContent = '[ ↓ ' + (state.lang === 'ru' ? 'Скачать ' : 'Download ') + primaryName + ' ]';
-    }
-
-    var shaLink = document.getElementById('sha-file-link');
-    if (shaLink) {
-      shaLink.href = assetUrl('SHA256SUMS.txt');
-    }
-    var sigLink = document.getElementById('sigstore-link');
-    if (sigLink) {
-      sigLink.href = assetUrl('SHA256SUMS.txt.sigstore.json');
-    }
-    var sbomLink = document.getElementById('sbom-link');
-    if (sbomLink) {
-      sbomLink.href = assetUrl('birthseed_' + state.tag + '.cdx.json');
-    }
-    var sdkLink = document.getElementById('sdk-link');
-    if (sdkLink) {
-      sdkLink.href = assetUrl('birthseed_' + state.tag + '_sdk.tar.gz');
-    }
-
-    var matrix = document.getElementById('release-matrix');
-    if (matrix) {
-      TARGETS.forEach(function (t) {
-        var row = matrix.querySelector('tr[data-target="' + t.key + '"]');
-        if (!row) {
-          return;
-        }
-        var fname = archiveName(t.os, t.arch, state.tag);
-        var info = state.assets[fname];
-        row.classList.toggle('is-detected', t.os === state.os && t.arch === state.arch);
-        var link = row.querySelector('a');
-        if (link) {
-          link.href = info ? info.url : assetUrl(fname);
-        }
-        var sizeCell = row.querySelector('[data-size]');
-        if (sizeCell) {
-          sizeCell.textContent = info ? formatBytes(info.size) : '—';
-        }
-      });
-    }
-
-    var quickCode = document.getElementById('quickstart-code');
-    var quickPlat = document.getElementById('quickstart-platform');
-    var quickShell = document.getElementById('quickstart-shell');
-    if (quickCode) {
-      var cliTheme = effectiveTheme();
-      var cliLang = state.lang;
-      if (state.os === 'windows') {
-        if (quickShell) quickShell.textContent = 'TERMINAL · POWERSHELL';
-        if (quickPlat) quickPlat.textContent = 'windows/' + state.arch;
-        quickCode.textContent =
-          '> Expand-Archive birthseed_' + state.tag + '_windows_' + state.arch + '.zip -DestinationPath birthseed\n' +
-          '> cd birthseed\\birthseed_' + state.tag + '_windows_' + state.arch + '\n' +
-          '> .\\birthseed.exe --lang ' + cliLang + ' --theme ' + cliTheme + '  # Terminal TUI\n' +
-          '> .\\birthseed.exe --web                                 # Desktop GUI';
-      } else {
-        if (quickShell) quickShell.textContent = 'TERMINAL · BASH / ZSH';
-        if (quickPlat) quickPlat.textContent = state.os + '/' + state.arch;
-        quickCode.textContent =
-          '$ sha256sum -c SHA256SUMS.txt --ignore-missing\n' +
-          '$ tar -xzf ' + primaryName + '\n' +
-          '$ cd birthseed_' + state.tag + '_' + state.os + '_' + state.arch + '\n' +
-          '$ ./birthseed --lang ' + cliLang + ' --theme ' + cliTheme + '     # Terminal TUI\n' +
-          '$ ./birthseed --web                      # 1440x900 Desktop GUI';
-      }
-    }
+    // 2. Update active Showcase tab screenshot cleanly to match Dark/Light theme!
+    selectShot(state.shotKey);
   }
 
   function selectShot(key) {
-    var shot = SHOTS[key] || SHOTS.desktop_en;
-    state.shotKey = key;
+    var shot = SHOTS[key] || SHOTS.story;
+    state.shotKey = SHOTS[key] ? key : 'story';
+    var mode = effectiveTheme();
+    var src = mode === 'light' ? shot.light : shot.dark;
+    var isRu = state.lang === 'ru';
+
     document.querySelectorAll('.tui-tab').forEach(function (tab) {
-      var active = tab.getAttribute('data-shot') === key;
+      var active = tab.getAttribute('data-shot') === state.shotKey;
       tab.classList.toggle('is-active', active);
       tab.setAttribute('aria-selected', active ? 'true' : 'false');
     });
+
     var img = document.getElementById('tui-preview-img');
-    if (img && img.getAttribute('src') !== shot.src) {
-      img.src = shot.src;
-      img.alt = shot.alt;
+    if (img) {
+      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+      img.width = shot.w;
+      img.height = shot.h;
+      img.alt = isRu ? shot.altRu : shot.altEn;
     }
+
     var cap = document.getElementById('tui-shot-caption');
-    if (cap) {
-      cap.textContent = state.lang === 'ru' ? shot.captionRu : shot.captionEn;
-    }
+    if (cap) cap.textContent = isRu ? shot.captionRu : shot.captionEn;
+
     var meta = document.getElementById('tui-shot-meta');
     if (meta) {
-      meta.textContent = shot.meta;
+      var base = src.split('/').pop();
+      meta.textContent = base + ' · ' + shot.w + 'x' + shot.h;
     }
+  }
+
+  function updateThemeControls() {
+    var mode = effectiveTheme();
+    var isRu = state.lang === 'ru';
+    var label;
+    if (state.theme === 'auto') {
+      label = isRu
+        ? (mode === 'dark' ? 'Тема: Авто (Тёмн.)' : 'Тема: Авто (Светл.)')
+        : (mode === 'dark' ? 'Theme: Auto (Dark)' : 'Theme: Auto (Light)');
+    } else if (state.theme === 'dark') {
+      label = isRu ? 'Тема: Тёмная' : 'Theme: Dark';
+    } else {
+      label = isRu ? 'Тема: Светлая' : 'Theme: Light';
+    }
+    var lblEl = document.getElementById('theme-toggle-lbl');
+    if (lblEl) lblEl.textContent = label;
+    var mobEl = document.getElementById('mobile-theme-toggle');
+    if (mobEl) mobEl.textContent = label;
+    var icoUse = document.getElementById('theme-ico-use');
+    if (icoUse) icoUse.setAttribute('href', mode === 'light' ? './assets/icons.svg#i-sun' : './assets/icons.svg#i-moon');
   }
 
   function applyTheme() {
     if (state.theme === 'dark' || state.theme === 'light') {
       document.documentElement.setAttribute('data-theme', state.theme);
-      try { localStorage.setItem('birthseed_theme', state.theme); } catch (_) {}
+      safeStorageSet('birthseed_theme', state.theme);
     } else {
       document.documentElement.removeAttribute('data-theme');
-      try { localStorage.removeItem('birthseed_theme'); } catch (_) {}
+      safeStorageDel('birthseed_theme');
     }
     updateThemeControls();
-    updateDownloads();
+    updateThemeSyncedScreenshots();
+  }
+
+  function updateLangControls() {
+    var dict = I18N[state.lang] || I18N.en;
+    document.documentElement.lang = state.lang;
+    var lbl = document.getElementById('lang-toggle-lbl');
+    if (lbl) lbl.textContent = state.lang.toUpperCase();
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var k = el.getAttribute('data-i18n');
+      if (dict[k] !== undefined) el.textContent = dict[k];
+    });
+  }
+
+  function updateDownloads() {
+    var isRu = state.lang === 'ru';
+    var detOS = state.detectedTarget.os;
+    var detArch = state.desktopArch[detOS] || state.detectedTarget.arch;
+    var detArt = desktopArtifacts(detOS, detArch);
+
+    var tagEl = document.getElementById('release-tag');
+    if (tagEl) tagEl.textContent = state.tag;
+
+    // 1. Primary Hero CTA -> Detected OS Electron Desktop Installer
+    var heroBtn = document.getElementById('hero-download-btn');
+    var heroLbl = document.getElementById('hero-download-lbl');
+    if (heroBtn) heroBtn.href = releaseAssetURL(detArt.primaryFile);
+    if (heroLbl) {
+      heroLbl.textContent = isRu
+        ? ('Скачать для ' + detArt.osLabel + ' (' + state.tag + ')')
+        : ('Download for ' + detArt.osLabel + ' (' + state.tag + ')');
+    }
+    var heroNote = document.getElementById('hero-detected-note');
+    if (heroNote) {
+      heroNote.textContent = (isRu ? 'Определена ОС: ' : 'Detected: ') + detArt.osLabel + ' (' + detArch + ') · ' + state.tag;
+    }
+    var detLbl = document.getElementById('detected-label');
+    if (detLbl) {
+      detLbl.textContent = (isRu ? 'Ваша система: ' : 'Detected system: ') + detArt.osLabel + ' (' + detArch + ')';
+    }
+
+    // 2. Track 1: 3 Equal OS Desktop Cards
+    ['linux', 'darwin', 'windows'].forEach(function (os) {
+      var card = document.querySelector('[data-desktop-os="' + os + '"]');
+      var recBadge = document.querySelector('[data-rec-badge="' + os + '"]');
+      var arch = state.desktopArch[os] || (os === 'darwin' ? 'arm64' : 'x64');
+      var art = desktopArtifacts(os, arch);
+
+      if (card) card.classList.toggle('is-detected', os === detOS);
+      if (recBadge) recBadge.style.display = (os === detOS) ? 'inline-flex' : 'none';
+
+      document.querySelectorAll('[data-card-arch^="' + os + ':"]').forEach(function (btn) {
+        var bArch = btn.getAttribute('data-card-arch').split(':')[1];
+        btn.classList.toggle('is-active', bArch === arch);
+      });
+
+      var pBtn = document.querySelector('[data-desktop-primary="' + os + '"]');
+      if (pBtn) {
+        pBtn.href = releaseAssetURL(art.primaryFile);
+        var pSpan = pBtn.querySelector('span');
+        if (pSpan) pSpan.textContent = isRu ? art.primaryLblRu : art.primaryLblEn;
+      }
+      var sBtn = document.querySelector('[data-desktop-secondary="' + os + '"]');
+      if (sBtn) {
+        sBtn.href = releaseAssetURL(art.secondaryFile);
+        var sSpan = sBtn.querySelector('span');
+        if (sSpan) sSpan.textContent = isRu ? art.secondaryLblRu : art.secondaryLblEn;
+      }
+      var fEl = document.querySelector('[data-desktop-file="' + os + '"]');
+      if (fEl) fEl.textContent = art.primaryFile;
+      var szEl = document.querySelector('[data-desktop-size="' + os + '"]');
+      if (szEl) szEl.textContent = formatBytes(state.assets[art.primaryFile] && state.assets[art.primaryFile].size);
+    });
+
+    // 3. Track 2: Terminal CLI Matrix (with working OS filter!)
+    document.querySelectorAll('[data-cli-filter]').forEach(function (tab) {
+      var active = tab.getAttribute('data-cli-filter') === state.cliFilter;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+
+    var detGoArch = state.detectedTarget.arch === 'arm64' ? 'arm64' : 'amd64';
+    CLI_TARGETS.forEach(function (t) {
+      var row = document.querySelector('#release-matrix tr[data-target="' + t.key + '"]');
+      if (!row) return;
+      var visible = state.cliFilter === 'all' || state.cliFilter === t.os;
+      row.classList.toggle('is-hidden', !visible);
+      row.classList.toggle('is-detected', t.os === detOS && t.arch === detGoArch);
+      var fname = 'birthseed_' + state.tag + '_' + t.os + '_' + t.arch + t.ext;
+      var link = row.querySelector('a.link-accent');
+      if (link) {
+        link.href = releaseAssetURL(fname);
+        link.textContent = fname;
+      }
+      var sz = row.querySelector('[data-size]');
+      if (sz) sz.textContent = formatBytes(state.assets[fname] && state.assets[fname].size);
+    });
+
+    // 4. Verify Downloads Accordion & Quick-Start CLI snippet
+    var shaCmdEl = document.getElementById('sha-cmd');
+    if (shaCmdEl) shaCmdEl.textContent = verifyCommandForOS(detOS);
+
+    var shaLink = document.getElementById('sha-file-link');
+    if (shaLink) shaLink.href = releaseAssetURL('SHA256SUMS.txt');
+    var sigLink = document.getElementById('sigstore-link');
+    if (sigLink) sigLink.href = releaseAssetURL('SHA256SUMS.txt.sigstore.json');
+    var sbomLink = document.getElementById('sbom-link');
+    if (sbomLink) sbomLink.href = releaseAssetURL('birthseed_' + state.tag + '.cdx.json');
+    var sdkLink = document.getElementById('sdk-link');
+    if (sdkLink) sdkLink.href = releaseAssetURL('birthseed_' + state.tag + '_sdk.tar.gz');
+
+    var qsShell = document.getElementById('quickstart-shell');
+    var qsPlat = document.getElementById('quickstart-platform');
+    var qsCode = document.getElementById('quickstart-code');
+    if (qsPlat) qsPlat.textContent = detOS + '/' + detGoArch;
+    if (qsCode) {
+      var cliArchFile = 'birthseed_' + state.tag + '_' + detOS + '_' + detGoArch + (detOS === 'windows' ? '.zip' : '.tar.gz');
+      if (detOS === 'windows') {
+        if (qsShell) qsShell.textContent = 'POWERSHELL · WINDOWS';
+        qsCode.textContent =
+          'PS> Expand-Archive ' + cliArchFile + ' .\n' +
+          'PS> cd birthseed_' + state.tag + '_windows_' + detGoArch + '\n' +
+          'PS> .\\birthseed.exe --lang ' + state.lang + ' --theme auto   # Terminal TUI\n' +
+          'PS> .\\birthseed.exe --web                       # Browser Workstation';
+      } else {
+        if (qsShell) qsShell.textContent = 'TERMINAL · BASH / ZSH';
+        qsCode.textContent =
+          '$ ' + verifyCommandForOS(detOS) + '\n' +
+          '$ tar -xzf ' + cliArchFile + '\n' +
+          '$ cd birthseed_' + state.tag + '_' + detOS + '_' + detGoArch + '\n' +
+          '$ ./birthseed --lang ' + state.lang + ' --theme auto     # Terminal TUI\n' +
+          '$ ./birthseed --web                      # Browser Workstation';
+      }
+    }
   }
 
   function wireControls() {
@@ -572,19 +576,11 @@
     if (langBtn) {
       langBtn.addEventListener('click', function () {
         state.lang = state.lang === 'en' ? 'ru' : 'en';
-        try { localStorage.setItem('birthseed_lang', state.lang); } catch (_) {}
+        safeStorageSet('birthseed_lang', state.lang);
         updateLangControls();
         updateThemeControls();
         updateDownloads();
-        selectShot(state.shotKey);
-      });
-    }
-
-    var archBtn = document.getElementById('arch-toggle');
-    if (archBtn) {
-      archBtn.addEventListener('click', function () {
-        state.arch = state.arch === 'arm64' ? 'amd64' : 'arm64';
-        updateDownloads();
+        updateThemeSyncedScreenshots();
       });
     }
 
@@ -598,41 +594,48 @@
       }
     });
 
+    // Live OS theme auto-swap (swaps CSS AND all screenshots immediately!)
     if (window.matchMedia) {
       var mq = window.matchMedia('(prefers-color-scheme: dark)');
       if (typeof mq.addEventListener === 'function') {
         mq.addEventListener('change', function () {
           if (state.theme === 'auto') {
             updateThemeControls();
-            updateDownloads();
+            updateThemeSyncedScreenshots();
           }
         });
       }
     }
 
-    document.querySelectorAll('.os-tab').forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        var nextOs = tab.getAttribute('data-os');
-        if (nextOs) {
-          state.os = nextOs;
-          if (nextOs === 'darwin') {
-            state.arch = 'arm64';
-          }
+    document.querySelectorAll('[data-card-arch]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var parts = btn.getAttribute('data-card-arch').split(':');
+        if (parts.length === 2) {
+          state.desktopArch[parts[0]] = parts[1];
           updateDownloads();
         }
+      });
+    });
+
+    document.querySelectorAll('[data-cli-filter]').forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        state.cliFilter = tab.getAttribute('data-cli-filter') || 'all';
+        updateDownloads();
       });
     });
 
     var copyBtn = document.getElementById('copy-sha-btn');
     if (copyBtn) {
       copyBtn.addEventListener('click', function () {
+        var cmd = verifyCommandForOS(state.detectedTarget.os);
         var dict = I18N[state.lang] || I18N.en;
+        var lbl = document.getElementById('copy-sha-lbl');
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-          navigator.clipboard.writeText(SHA_CMD).catch(function () {});
+          navigator.clipboard.writeText(cmd).catch(function () {});
         }
-        copyBtn.textContent = dict['dl.copiedSha'];
+        if (lbl) lbl.textContent = dict['dl.copiedSha'];
         window.setTimeout(function () {
-          copyBtn.textContent = (I18N[state.lang] || I18N.en)['dl.copySha'];
+          if (lbl) lbl.textContent = (I18N[state.lang] || I18N.en)['dl.copySha'];
         }, 1500);
       });
     }
@@ -640,7 +643,7 @@
     var tabNodes = Array.prototype.slice.call(document.querySelectorAll('.tui-tab'));
     tabNodes.forEach(function (tab, idx) {
       tab.addEventListener('click', function () {
-        selectShot(tab.getAttribute('data-shot') || 'desktop_en');
+        selectShot(tab.getAttribute('data-shot') || 'story');
       });
       tab.addEventListener('keydown', function (ev) {
         if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
@@ -649,7 +652,7 @@
           var next = tabNodes[(idx + dir + tabNodes.length) % tabNodes.length];
           if (next) {
             next.focus();
-            selectShot(next.getAttribute('data-shot') || 'desktop_en');
+            selectShot(next.getAttribute('data-shot') || 'story');
           }
         }
       });
@@ -665,75 +668,43 @@
           menuToggle.setAttribute('aria-expanded', 'true');
         }
       });
-      if (menuClose) {
-        menuClose.addEventListener('click', function () {
-          menuDlg.close();
-        });
-      }
-      menuDlg.addEventListener('close', function () {
-        menuToggle.setAttribute('aria-expanded', 'false');
-      });
-      menuDlg.addEventListener('click', function (ev) {
-        if (ev.target === menuDlg) {
-          menuDlg.close();
-        }
-      });
+      if (menuClose) menuClose.addEventListener('click', function () { menuDlg.close(); });
+      menuDlg.addEventListener('close', function () { menuToggle.setAttribute('aria-expanded', 'false'); });
+      menuDlg.addEventListener('click', function (ev) { if (ev.target === menuDlg) menuDlg.close(); });
       menuDlg.querySelectorAll('a').forEach(function (link) {
-        link.addEventListener('click', function () {
-          menuDlg.close();
-        });
+        link.addEventListener('click', function () { menuDlg.close(); });
       });
     }
   }
 
   function fetchLatestRelease() {
-    if (!document.getElementById('release-matrix') || typeof fetch !== 'function') {
-      return;
-    }
+    if (!document.getElementById('release-matrix') || typeof fetch !== 'function') return;
     fetch(REPO_API, { headers: { Accept: 'application/vnd.github+json' } })
-      .then(function (resp) {
-        if (!resp.ok) {
-          throw new Error('HTTP ' + resp.status);
-        }
-        return resp.json();
-      })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (rel) {
-        if (!rel || !rel.tag_name) {
-          return;
-        }
+        if (!rel || !rel.tag_name) return;
         var map = {};
-        var hasBirthseedAsset = false;
+        var hasAsset = false;
         if (Array.isArray(rel.assets)) {
           rel.assets.forEach(function (a) {
             if (a && a.name && a.browser_download_url && (a.name.indexOf('birthseed_') === 0 || a.name.indexOf('SHA256SUMS.txt') === 0)) {
               map[a.name] = { url: a.browser_download_url, size: a.size || 0 };
-              if (a.name.indexOf('birthseed_') === 0) {
-                hasBirthseedAsset = true;
-              }
+              if (a.name.indexOf('birthseed_') === 0) hasAsset = true;
             }
           });
         }
-        if (!hasBirthseedAsset) {
-          return;
-        }
+        if (!hasAsset) return;
         state.tag = rel.tag_name;
         state.assets = map;
         updateDownloads();
       })
-      .catch(function () {
-        // Keep verified static v2.1.1 fallback links cleanly.
-      });
+      .catch(function () { /* keep static v2.8.0 fallback cleanly */ });
   }
-
-  var det = detectTarget();
-  state.os = det.os;
-  state.arch = det.arch;
 
   updateLangControls();
   updateThemeControls();
   updateDownloads();
-  selectShot('desktop_en');
+  updateThemeSyncedScreenshots();
   wireControls();
-  probeHighEntropyArch();
   fetchLatestRelease();
 })();

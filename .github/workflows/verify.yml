@@ -384,12 +384,14 @@ jobs:
           npx --prefix webui-tests playwright install --with-deps chromium
           ./bin/birthseed --web --listen 127.0.0.1:17777 --data-dir /tmp/pw-data --no-config --log-file=off >/tmp/pw-server.log 2>&1 &
           SRV_PID=$!
-          trap 'kill $SRV_PID 2>/dev/null || true' EXIT
+          python3 -m http.server 17778 --bind 127.0.0.1 --directory site >/tmp/pw-site.log 2>&1 &
+          SITE_PID=$!
+          trap 'kill $SRV_PID $SITE_PID 2>/dev/null || true' EXIT
           for i in $(seq 1 40); do
-            if curl -sf http://127.0.0.1:17777/healthz >/dev/null; then break; fi
+            if curl -sf http://127.0.0.1:17777/healthz >/dev/null && curl -sf http://127.0.0.1:17778/ >/dev/null; then break; fi
             sleep 0.25
           done
-          BIRTHSEED_WEB_URL=http://127.0.0.1:17777 npm --prefix webui-tests run test:e2e
+          BIRTHSEED_WEB_URL=http://127.0.0.1:17777 BIRTHSEED_PROMO_URL=http://127.0.0.1:17778 npm --prefix webui-tests run test:e2e
 
   tui-visual-shots:
     name: Headless TUI Screenshots
