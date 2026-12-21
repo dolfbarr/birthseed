@@ -24,7 +24,7 @@ export function renderPowerPanel(sub, data, onApply) {
         <td class="bold">${esc(r.kind)}</td>
         <td class="num"><span class="pill ${Number(r.severity) >= 75 ? 'pill-crit' : 'warn'}">${esc(String(r.severity))}/100 ${esc(r.band || '')}</span></td>
         <td>${r.exposed ? '<span class="neg bold">EXPOSED</span>' : '<span class="muted">CONCEALED</span>'}</td>
-        <td>${!r.exposed ? `<button class="cmd-btn" data-pow-cmd="suppress_secret" data-pow-id="${esc(r.id)}" type="button">[Suppress]</button>` : '—'}</td>
+        <td>${!r.exposed ? `<button class="cmd-btn" data-pow-cmd="negotiate_nda" data-pow-id="${esc(r.id)}" type="button">[Negotiate NDA]</button>` : '—'}</td>
       </tr>`).join('');
     const levRows = lev.map((r) => `
       <tr>
@@ -32,8 +32,8 @@ export function renderPowerPanel(sub, data, onApply) {
         <td>${esc(r.kind)}</td>
         <td class="num"><span class="pill ${Number(r.severity) >= 75 ? 'pill-crit' : 'warn'}">${esc(String(r.severity))}/100 ${esc(r.band || '')}</span></td>
         <td>
-          <button class="cmd-btn" data-pow-cmd="blackmail_npc" data-pow-id="${esc(r.id)}" data-pow-target="${esc(r.target_id)}" type="button">[Blackmail]</button>
-          <button class="cmd-btn" data-pow-cmd="leak_secret" data-pow-id="${esc(r.id)}" type="button">[Leak]</button>
+          <button class="cmd-btn" data-pow-cmd="demand_blackmail" data-pow-id="${esc(r.id)}" type="button">[Blackmail]</button>
+          <button class="cmd-btn" data-pow-cmd="leak_to_press" data-pow-id="${esc(r.id)}" type="button">[Leak]</button>
         </td>
       </tr>`).join('');
     wrap.innerHTML = `
@@ -82,7 +82,7 @@ export function renderPowerPanel(sub, data, onApply) {
         <td>${esc(r.title)}</td>
         <td class="num">${esc(r.salary_text || '—')}</td>
         <td><span class="pill ${r.eligible ? 'pos' : ''}">${esc(r.status || (r.eligible ? 'ELIGIBLE' : 'LOCKED'))}</span></td>
-        <td>${r.eligible ? `<button class="cmd-btn cmd-primary" data-pow-cmd="run_political_campaign" data-pow-rung="${esc(String(r.rung))}" type="button">[Campaign]</button>` : '—'}</td>
+        <td>${r.eligible ? `<button class="cmd-btn cmd-primary" data-pow-cmd="declare_candidacy" data-pow-rung="${esc(String(r.rung))}" type="button">[Campaign]</button>` : '—'}</td>
       </tr>`).join('');
     wrap.innerHTML = `
       <div class="kpi-strip">
@@ -135,16 +135,18 @@ export function renderPowerPanel(sub, data, onApply) {
     btn.addEventListener('click', () => {
       const cmd = btn.dataset.powCmd;
       if (!onApply) return;
-      if (cmd === 'suppress_secret' || cmd === 'leak_secret') {
-        onApply(cmd, { secret_id: btn.dataset.powId });
-      } else if (cmd === 'blackmail_npc') {
-        onApply(cmd, { secret_id: btn.dataset.powId, target_id: btn.dataset.powTarget });
+      if (cmd === 'negotiate_nda') {
+        onApply(cmd, { secret_id: btn.dataset.powId, payment_mode: 'lump_sum' });
+      } else if (cmd === 'leak_to_press') {
+        onApply(cmd, { secret_id: btn.dataset.powId, anonymous: true });
+      } else if (cmd === 'demand_blackmail') {
+        onApply(cmd, { secret_id: btn.dataset.powId, demand_kind: 'cash' });
       } else if (cmd === 'commit_offense') {
         onApply(cmd, { offense_id: btn.dataset.powId });
-      } else if (cmd === 'run_political_campaign') {
+      } else if (cmd === 'declare_candidacy') {
         onApply(cmd, { target_rung: Number(btn.dataset.powRung) });
       } else if (cmd === 'sell_item') {
-        onApply(cmd, { item_entity_id: btn.dataset.powEid });
+        onApply(cmd, { item_id: Number(btn.dataset.powEid) });
       } else if (cmd === 'buy_item') {
         onApply(cmd, { item_def_id: btn.dataset.powDef });
       }

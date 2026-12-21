@@ -473,6 +473,12 @@ strings:
     text: "Pushes ladders, degrees, startups & equities; thin buffer (2m)."
   ui.autopilot.preset_desc.balanced:
     text: "Steady multi-pillar growth across health, work, family & 40/60 portfolio."
+  ui.autopilot.preset_desc.underworld:
+    text: "Opportunistic gray-market & syndicate track with active heat management."
+  ui.launch.class_random:
+    text: "Random"
+  ui.launch.gender_random:
+    text: "Random"
   ui.settings.save_btn:
     text: "[S: Save config.yaml]"
   ui.settings.reset_btn:

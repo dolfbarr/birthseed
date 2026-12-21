@@ -77,7 +77,7 @@ export async function toggleAutopilot() {
 export async function refreshLocaleCatalog() {
   try {
     const cat = await rpc('locale.catalog', { lang: state.lang });
-    state.localeCatalog = (cat && cat.messages) || {};
+    state.localeCatalog = (cat && (cat.strings || cat.messages)) || {};
   } catch {
     state.localeCatalog = {};
   }
@@ -160,7 +160,7 @@ export async function openDeathDialog() {
       summary,
       async (heirId) => {
         $('dlg-death').close();
-        await applyCommand('switch_heir', { heir_id: heirId });
+        await applyCommand('pass_to_heir', { heir_id: heirId });
       },
       () => {
         $('dlg-death').close();
@@ -186,10 +186,13 @@ export async function selectTradeMarket(m) {
 }
 
 export async function handleOpportunityAction(act, oppId) {
-  const cmdMap = { accept: 'accept_opportunity', pin: 'pin_opportunity', dismiss: 'dismiss_opportunity' };
-  const cmd = cmdMap[act];
-  if (!cmd) return;
-  await applyCommand(cmd, { opportunity_id: oppId });
+  if (act === 'accept') {
+    await applyCommand('accept_opportunity', { opportunity_id: oppId, choice_id: 'full' });
+  } else if (act === 'pin') {
+    await applyCommand('pin_opportunity', { opportunity_id: oppId });
+  } else if (act === 'dismiss') {
+    await applyCommand('accept_opportunity', { opportunity_id: oppId, choice_id: 'pass' });
+  }
 }
 
 export async function refreshBook() {

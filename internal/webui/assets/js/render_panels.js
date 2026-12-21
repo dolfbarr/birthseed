@@ -138,7 +138,10 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange) {
     const fid = `schema-f-${idx}`;
     const label = f.title || f.name;
     const req = f.required ? ' *' : '';
-    if (f.type === 'boolean') {
+    const isBool = f.type === 'bool' || f.type === 'boolean';
+    const isInt = f.type === 'int' || f.type === 'integer';
+    const isNum = isInt || f.type === 'float' || f.type === 'number';
+    if (isBool) {
       const defBool = f.default === 'true';
       if (defBool) initPayload[f.name] = true;
       return `<label class="schema-field-inline" for="${fid}">
@@ -155,14 +158,15 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange) {
         <select id="${fid}" class="text-input" data-sf-name="${esc(f.name)}" data-sf-type="string">${opts}</select>
       </div>`;
     }
-    const inputType = (f.type === 'integer' || f.type === 'number') ? 'number' : 'text';
+    const inputType = isNum ? 'number' : 'text';
+    const normType = isInt ? 'integer' : isNum ? 'number' : 'string';
     const defVal = f.default || '';
     if (defVal !== '') {
-      initPayload[f.name] = inputType === 'number' ? Number(defVal) : defVal;
+      initPayload[f.name] = isNum ? Number(defVal) : defVal;
     }
     return `<div class="schema-field">
       <label class="field-label" for="${fid}">${esc(label)}${req}</label>
-      <input id="${fid}" class="text-input" type="${inputType}" data-sf-name="${esc(f.name)}" data-sf-type="${esc(f.type || 'string')}" value="${esc(defVal)}" placeholder="${esc(f.placeholder || f.description || '')}">
+      <input id="${fid}" class="text-input" type="${inputType}" data-sf-name="${esc(f.name)}" data-sf-type="${normType}" value="${esc(defVal)}" placeholder="${esc(f.placeholder || f.description || '')}">
     </div>`;
   }).join('');
 

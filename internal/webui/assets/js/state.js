@@ -93,7 +93,7 @@ export const state = {
   plannerSub: 'visa',
   legacySub: 'hof',
   launchMode: 'custom_birth',
-  launchRegion: 'world',
+  launchRegion: 'whole_world',
   launchCityId: '',
   launchCountryIso3: '',
   launchScenarioId: '',

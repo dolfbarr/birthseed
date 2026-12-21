@@ -113,9 +113,10 @@ export function renderVitals(vs) {
     `;
   }).join('');
   if (vs.resilience_score || (vs.relief_habituation && vs.relief_habituation.length)) {
-    const habs = (vs.relief_habituation || []).slice(0, 4).map((h) =>
-      `<div class="driver-line"><span>${esc((h.label && h.label.text) || h.channel)}</span><span class="muted">${Math.round((h.efficacy_mult || 1) * 100)}%</span></div>`
-    ).join('');
+    const habs = (vs.relief_habituation || []).slice(0, 4).map((h) => {
+      const pct = h.delta !== undefined && h.delta !== null ? Math.round(Number(h.delta)) : Math.round((h.efficacy_mult || 1) * 100);
+      return `<div class="driver-line"><span>${esc((h.label && h.label.text) || h.category || '')}</span><span class="muted">${pct}%</span></div>`;
+    }).join('');
     html += `
       <div class="vital-pillar">
         <div class="kv-row"><span class="bold">Resilience</span><span class="accent">${Math.round(vs.resilience_score || 0)}/100</span></div>

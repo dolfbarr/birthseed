@@ -594,10 +594,16 @@ func (e *Engine) WireOpportunities(lang string) []wire.OpportunityDTO {
 	}
 	out := make([]wire.OpportunityDTO, 0, len(e.State.Opportunities))
 	for _, opp := range e.State.Opportunities {
+		var summary wire.LocalizedText
+		if opp.Detail.Key != "" {
+			summary = wire.LocalizedText{Key: opp.Detail.Key, Text: e.RenderTextRef(lang, opp.Detail)}
+		}
 		out = append(out, wire.OpportunityDTO{
 			ID:          opp.ID,
 			Kind:        opp.Kind,
 			Title:       wire.LocalizedText{Key: opp.Title.Key, Text: e.RenderTextRef(lang, opp.Title)},
+			Summary:     summary,
+			Pinned:      opp.Pinned,
 			ExpiresTick: opp.ExpiresAt,
 		})
 	}

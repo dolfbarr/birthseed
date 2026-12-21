@@ -99,18 +99,18 @@ func (e *Engine) WireLaunchCatalog(lang, query string, limit int) LaunchCatalogD
 
 	famClasses := []LaunchEnumOptionDTO{
 		{ID: "", Label: e.launchOptionLabel(lang, "ui.launch.class_random", "Random")},
-		{ID: "extreme_poverty", Label: e.launchOptionLabel(lang, "ui.wealth_tier.extreme_poverty", "Extreme Poverty")},
-		{ID: "working_class", Label: e.launchOptionLabel(lang, "ui.wealth_tier.working_class", "Working Class")},
-		{ID: "middle_class", Label: e.launchOptionLabel(lang, "ui.wealth_tier.middle_class", "Middle Class")},
-		{ID: "affluent", Label: e.launchOptionLabel(lang, "ui.wealth_tier.affluent", "Affluent")},
-		{ID: "ultra_wealthy", Label: e.launchOptionLabel(lang, "ui.wealth_tier.ultra_wealthy", "Ultra-Wealthy")},
+		{ID: "extreme_poverty", Label: e.launchOptionLabel(lang, "modern.background.extreme_poverty", "Extreme Poverty")},
+		{ID: "working_class", Label: e.launchOptionLabel(lang, "modern.background.working_class", "Working Class")},
+		{ID: "middle_class", Label: e.launchOptionLabel(lang, "modern.background.middle_class", "Middle Class")},
+		{ID: "affluent", Label: e.launchOptionLabel(lang, "modern.background.affluent", "Affluent")},
+		{ID: "ultra_wealthy", Label: e.launchOptionLabel(lang, "modern.background.ultra_wealthy", "Ultra-Wealthy")},
 	}
 
 	genders := []LaunchEnumOptionDTO{
 		{ID: "", Label: e.launchOptionLabel(lang, "ui.launch.gender_random", "Random")},
-		{ID: "female", Label: e.launchOptionLabel(lang, "ui.gender.female", "Female")},
-		{ID: "male", Label: e.launchOptionLabel(lang, "ui.gender.male", "Male")},
-		{ID: "nonbinary", Label: e.launchOptionLabel(lang, "ui.gender.nonbinary", "Non-Binary")},
+		{ID: "woman", Label: e.launchOptionLabel(lang, "ui.gender.woman", "Woman")},
+		{ID: "man", Label: e.launchOptionLabel(lang, "ui.gender.man", "Man")},
+		{ID: "non_binary", Label: e.launchOptionLabel(lang, "ui.gender.non_binary", "Non-Binary")},
 	}
 
 	quickStarts := []LaunchEnumOptionDTO{

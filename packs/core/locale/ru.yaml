@@ -477,6 +477,12 @@ strings:
     text: "Карьера, учёба, бизнес и акции с минимальным резервом (2 мес.)."
   ui.autopilot.preset_desc.balanced:
     text: "Сбалансированный рост: здоровье, карьера, семья и портфель 40/60."
+  ui.autopilot.preset_desc.underworld:
+    text: "Теневая и синдикатная стратегия с контролем розыска и рисков."
+  ui.launch.class_random:
+    text: "Случайно"
+  ui.launch.gender_random:
+    text: "Случайно"
   ui.settings.save_btn:
     text: "[S: Сохранить]"
   ui.settings.reset_btn:

@@ -58,6 +58,21 @@ func TestV260WebUIParityRPCs(t *testing.T) {
 		t.Fatalf("unexpected launch catalog counts: countries=%d cities=%d matched=%d scenarios=%d",
 			cat.TotalCountries, cat.TotalCities, len(cat.Cities), len(cat.Scenarios))
 	}
+	if len(cat.Genders) < 4 || cat.Genders[1].ID != "woman" || cat.Genders[2].ID != "man" || cat.Genders[3].ID != "non_binary" {
+		t.Fatalf("expected canonical gender IDs woman/man/non_binary, got %+v", cat.Genders)
+	}
+	catRU := dispatch("query.launch_catalog", map[string]any{"lang": "ru", "limit": 5})
+	if catRU.Error != nil {
+		t.Fatalf("query.launch_catalog (ru) error: %+v", catRU.Error)
+	}
+	rawCatRU, _ := json.Marshal(catRU.Result)
+	var dtoRU sim.LaunchCatalogDTO
+	if err := json.Unmarshal(rawCatRU, &dtoRU); err != nil {
+		t.Fatalf("unmarshal LaunchCatalogDTO (ru): %v", err)
+	}
+	if len(dtoRU.FamilyClasses) < 6 || dtoRU.FamilyClasses[1].Label == "Extreme Poverty" {
+		t.Fatalf("expected localized RU family class labels, got %+v", dtoRU.FamilyClasses)
+	}
 
 	// 2. query.sfc_ledger
 	ledResp := dispatch("query.sfc_ledger", map[string]any{"lang": "en"})

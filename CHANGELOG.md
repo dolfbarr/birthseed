@@ -18,6 +18,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Replay Verification Fix**:
   - Filtered server `"advance"` marker entries from `ExportReplayFromTimeline` and `VerifyReplay` and preserved active timeline `LaunchOptions` in `replay.export` so custom sandbox and server-driven replays verify bit-exact.
 
+### Fixed
+- Fixed 10 WebUI command/payload/DTO mismatches: Trade Ticket (`millis` instead of `quantity_millis`), Education enrollment (`enroll_education` with `kind: "degree"`), Family Office buttons (`modern:cmd:establish_family_office` / `fund_family_office` / `raise_fo_lp_capital`), Secrets/Civic/Item actions (`negotiate_nda`, `demand_blackmail`, `leak_to_press`, `declare_candidacy`, numeric `item_id`), Death heir succession (`pass_to_heir`), Opportunity dismiss (`accept_opportunity` with `choice_id: "pass"`), Opportunity DTO `summary`/`pinned` fields, and Vital habituation (`delta`).
+- Fixed `refreshLocaleCatalog()` reading `cat.strings`, Launch Catalog `woman`/`man`/`non_binary` gender IDs and `modern.background.*` keys, `launchRegion: "whole_world"`, Actions Hub schema form `bool`/`int`/`float` types, missing `ui.autopilot.preset_desc.underworld` EN/RU locale entries, active sub-tab highlights, and `.kpi-lbl`/`.kpi-val`/`.num` styles.
+
 ## [2.5.0] - 2026-12-21
 
 ### Added

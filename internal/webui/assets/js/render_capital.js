@@ -35,10 +35,10 @@ export function renderCapitalPanel(sub, data, onApply) {
         <div class="kpi-box"><div class="kpi-lbl">Monthly OpEx</div><div class="kpi-val neg">${esc(formatMoney(m.monthly_opex))}</div></div>
       </div>
       <div class="modal-btn-row">
-        ${!active ? '<button class="cmd-btn cmd-primary" data-cap-act="establish_family_office" type="button">[Establish Single Family Office]</button>' : ''}
-        ${active && canUpgrade ? '<button class="cmd-btn cmd-primary" data-cap-act="upgrade_family_office_mfo" type="button">[Upgrade to Multi-Family Office]</button>' : ''}
-        ${active ? '<button class="cmd-btn" data-cap-act="raise_lp_capital" type="button">[Raise External LP Capital]</button>' : ''}
-        ${active ? '<button class="cmd-btn" data-cap-act="distribute_fo_carry" type="button">[Distribute Carry]</button>' : ''}
+        ${!active ? '<button class="cmd-btn cmd-primary" data-cap-act="establish_fo" type="button">[Establish Single Family Office]</button>' : ''}
+        ${active ? '<button class="cmd-btn" data-cap-act="fund_fo" type="button">[Contribute GP Capital (+$1M)]</button>' : ''}
+        ${active && canUpgrade ? '<button class="cmd-btn cmd-primary" data-cap-act="raise_lp" type="button">[Raise External LP Capital (MFO)]</button>' : ''}
+        ${active ? '<button class="cmd-btn" data-cap-act="withdraw_fo" type="button">[Withdraw GP Capital ($500K)]</button>' : ''}
       </div>
       <p class="muted">Single Family Offices manage proprietary capital; Multi-Family Offices (MFO) unlock external LP mandates under 2% management / 20% carry over High Water Mark.</p>`;
   } else if (sub === 'geo') {
@@ -117,8 +117,16 @@ export function renderCapitalPanel(sub, data, onApply) {
 
   wrap.querySelectorAll('[data-cap-act]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (state.bundle && state.bundle.overview && onApply) {
-        onApply(btn.dataset.capAct, {});
+      if (!state.bundle || !state.bundle.overview || !onApply) return;
+      const act = btn.dataset.capAct;
+      if (act === 'establish_fo') {
+        onApply('modern:cmd:establish_family_office', {});
+      } else if (act === 'fund_fo') {
+        onApply('modern:cmd:fund_family_office', { amount: 100000000 });
+      } else if (act === 'withdraw_fo') {
+        onApply('modern:cmd:fund_family_office', { amount: 50000000, withdraw: true });
+      } else if (act === 'raise_lp') {
+        onApply('modern:cmd:raise_fo_lp_capital', { target_lp_amount: 500000000 });
       }
     });
   });
