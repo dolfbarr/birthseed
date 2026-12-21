@@ -25,7 +25,7 @@
     "description": "Offline, deterministic, pure-Go economic and life simulation platform spanning 186 countries, 1,116 cities, double-entry SFC monthly accounting, Terminal TUI, embedded 1440x900 Desktop Companion GUI, and Mod Pack SDK.",
     "url": "https://dolfbarr.github.io/birthseed/",
     "image": "https://dolfbarr.github.io/birthseed/assets/shots/desktop_obsidian_en.png",
-    "softwareVersion": "2.1.1",
+    "softwareVersion": "2.5.0",
     "operatingSystem": "Linux, macOS, Windows",
     "applicationCategory": "Game",
     "genre": ["Life Simulation", "Economic Simulation", "Grand Strategy"],
@@ -107,12 +107,13 @@
           <div class="badge-row mono tabular">
             <span class="spec-chip" data-i18n="chip.ui">[TUI + Desktop GUI --web]</span>
             <span class="spec-chip" data-i18n="chip.countries">[186 Countries &middot; 1,116 Cities]</span>
-            <span class="spec-chip" data-i18n="chip.careers">[175+ Careers &middot; 4 Scenarios]</span>
+            <span class="spec-chip" data-i18n="chip.careers">[175+ Careers &middot; 10 Scenarios]</span>
             <span class="spec-chip" data-i18n="chip.sdk">[Mod SDK + JSON-RPC/WS]</span>
             <span class="spec-chip">[EN / RU]</span>
           </div>
           <div class="cta-row mono-kpi">
-            <a class="btn-primary" id="hero-download-btn" href="#downloads" data-i18n="cta.downloadLatest">[ &darr; Download v2.1.1 ]</a>
+            <a class="btn-primary" id="hero-download-btn" href="#downloads" data-i18n="cta.downloadLatest">[ &darr; Download v2.5.0 ]</a>
+            <a class="btn-secondary" href="./demo/" data-i18n="cta.playDemo">[ &#9654; Play 10-Year Browser Demo ]</a>
             <a class="btn-secondary" href="#showcase" data-i18n="cta.inspectTui">[Inspect GUI &amp; TUI Showcase]</a>
           </div>
         </div>
@@ -120,7 +121,7 @@
         <aside class="release-card" id="downloads" aria-label="Release Downloads">
           <div class="release-card-head mono">
             <span class="mono-kpi" id="detected-label">Detected: Linux (x86_64 &middot; amd64)</span>
-            <span class="release-version mono-kpi tabular" id="release-tag">v2.1.1</span>
+            <span class="release-version mono-kpi tabular" id="release-tag">v2.5.0</span>
           </div>
           <div class="release-card-body">
             <div class="os-tabs mono" role="tablist" aria-label="Target operating system">
@@ -131,7 +132,7 @@
             </div>
 
             <a class="btn-primary mono-kpi tabular" id="primary-download" href="https://github.com/dolfbarr/birthseed/releases/latest">
-              [ &darr; Download birthseed_v2.1.1_linux_amd64.tar.gz ]
+              [ &darr; Download birthseed_v2.5.0_linux_amd64.tar.gz ]
             </a>
 
             <div class="matrix-wrap">
@@ -307,8 +308,8 @@
               <span id="quickstart-platform">linux/amd64</span>
             </div>
             <pre class="code-block mono"><code id="quickstart-code">$ sha256sum -c SHA256SUMS.txt --ignore-missing
-$ tar -xzf birthseed_v2.1.1_linux_amd64.tar.gz
-$ cd birthseed_v2.1.1_linux_amd64
+$ tar -xzf birthseed_v2.5.0_linux_amd64.tar.gz
+$ cd birthseed_v2.5.0_linux_amd64
 $ ./birthseed --lang en --theme dark     # Terminal TUI
 $ ./birthseed --web                      # 1440x900 Desktop GUI</code></pre>
           </div>
@@ -395,27 +396,27 @@ $ ./birthseed --web                      # 1440x900 Desktop GUI</code></pre>
                 <td data-i18n="rm.m20">Mod SDK, Wire Server &amp; Desktop GUI</td>
                 <td class="flag-desc" data-i18n="rm.d20">Sandboxed Mod Pack SDK, JSON-RPC/WS/Stdio server, Multi-Era WorldRuleset, embedded 1440x900 Desktop Companion GUI (--web) &amp; v2.1.1 P0 integrity fixes.</td>
               </tr>
-              <tr>
+              <tr class="is-detected">
                 <td class="mono-kpi">v2.1.2</td>
-                <td class="status-planned" data-i18n="rm.planned">[PLANNED]</td>
+                <td class="mono-kpi status-shipped" data-i18n="rm.shipped">[SHIPPED]</td>
                 <td data-i18n="rm.m212">Perf, Persistence &amp; Verification</td>
                 <td class="flag-desc" data-i18n="rm.d212">Lazy snapshots, annual entity GC, SQLite v5 HoF indexes, Playwright WebUI E2E, Go fuzz targets, 181-command Plan/Execute parity &amp; v2.0 golden saves.</td>
               </tr>
-              <tr>
+              <tr class="is-detected">
                 <td class="mono-kpi">v2.2.0</td>
-                <td class="status-planned" data-i18n="rm.planned">[PLANNED]</td>
+                <td class="mono-kpi status-shipped" data-i18n="rm.shipped">[SHIPPED]</td>
                 <td data-i18n="rm.m220">Empirical Balance &amp; Real-World ETL</td>
                 <td class="flag-desc" data-i18n="rm.d220">Equity/ETF risk premiums, 4-bracket progressive PIT, passive-income tax parity, GeoNames 1,116-city overhaul, UN WPP 2024/OWID/WDI/IMF re-ingestion &amp; Schema v3 wiring.</td>
               </tr>
-              <tr>
+              <tr class="is-detected">
                 <td class="mono-kpi">v2.3.0&ndash;v2.4.0</td>
-                <td class="status-planned" data-i18n="rm.planned">[PLANNED]</td>
+                <td class="mono-kpi status-shipped" data-i18n="rm.shipped">[SHIPPED]</td>
                 <td data-i18n="rm.m230">WebUI Parity, Multi-Era &amp; Depth</td>
-                <td class="flag-desc" data-i18n="rm.d230">Hybrid schema-driven WebUI parity, full telemetry &amp; percentiles, multi-era/locale wiring, Childhood/Retirement/Proxy-Fight loops, +50 storylets &amp; +6 scenarios.</td>
+                <td class="flag-desc" data-i18n="rm.d230">Hybrid schema-driven WebUI parity, full telemetry &amp; percentiles, multi-era/locale wiring, Childhood/Retirement/Proxy-Fight loops, +75 storylets &amp; 10 curated scenarios.</td>
               </tr>
-              <tr>
+              <tr class="is-detected">
                 <td class="mono-kpi">v2.5.0</td>
-                <td class="status-planned" data-i18n="rm.planned">[PLANNED]</td>
+                <td class="mono-kpi status-shipped" data-i18n="rm.shipped">[SHIPPED]</td>
                 <td data-i18n="rm.m250">Shared Seeds &amp; WASM Browser Demo</td>
                 <td class="flag-desc" data-i18n="rm.d250">Deterministic Weekly Challenge Seed Codes, cryptographic command-log replay verifier &amp; zero-install stateless 10-year js/wasm browser demo.</td>
               </tr>

@@ -1035,6 +1035,8 @@ strings:
     text: "[B] Saved Branches"
   ui.launch.packs_btn:
     text: "[P: Packs]"
+  ui.launch.weekly_btn:
+    text: "[X: Weekly]"
   ui.packmgr.title:
     text: "Mod & Locale Pack Manager"
   ui.packmgr.empty:

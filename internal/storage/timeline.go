@@ -16,8 +16,6 @@ import (
 	"sync"
 	"time"
 
-	_ "modernc.org/sqlite" // Pure-Go SQLite driver (zero CGO)
-
 	"birthseed/internal/kernel"
 )
 

@@ -401,7 +401,11 @@ export async function advanceTicks(ticks) {
     await refreshBundle();
   } catch (e) {
     stopAutoPlay();
-    showToast(e.message, true);
+    if (e && (e.code === -32090 || (e.data && e.data.code === 'demo_cap_reached'))) {
+      showToast('10-year browser demo cap reached. Download the full offline binary at dolfbarr.github.io/birthseed/#downloads', true);
+    } else {
+      showToast(e.message, true);
+    }
   } finally {
     state.advanceInFlight = false;
   }
@@ -477,6 +481,42 @@ export async function createTimeline() {
     state.dirty.world = !state.worldCountries;
     $('dlg-timelines').close();
     showToast(`Created timeline ${res.timeline_id}`);
+    await hydrateActiveTab();
+    renderAll();
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+export async function refreshWeeklyChallenge() {
+  const el = $('weekly-challenge-summary');
+  if (!el) return;
+  try {
+    const sum = await rpc('challenge.weekly', {});
+    const parts = [sum.title || 'Weekly Challenge', sum.code || '', `Seed #${sum.seed}`];
+    if (sum.ironman) parts.push('IRONMAN');
+    el.textContent = parts.filter(Boolean).join(' · ');
+  } catch (e) {
+    el.textContent = `Weekly challenge unavailable: ${e.message}`;
+  }
+}
+
+export async function startChallenge(code = '') {
+  try {
+    stopAutoPlay();
+    state.historyPts = [];
+    state.deathShownTick = -1;
+    const res = await rpc('challenge.start', code ? { code } : {});
+    state.headSeq = res.head_seq || 0;
+    state.timelineId = res.timeline_id;
+    state.bundle = res.workstation;
+    state.fullMarkets = (res.workstation && res.workstation.markets) || null;
+    state.worldCountries = (res.workstation && res.workstation.countries) || null;
+    markTabsDirty();
+    state.dirty.markets = !state.fullMarkets;
+    state.dirty.world = !state.worldCountries;
+    $('dlg-timelines').close();
+    showToast(code ? `Started challenge ${code}` : 'Started weekly shared-seed challenge');
     await hydrateActiveTab();
     renderAll();
   } catch (e) {

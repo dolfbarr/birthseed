@@ -1,4 +1,4 @@
-.PHONY: all build build-all run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
+.PHONY: all build build-all build-wasm run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
@@ -16,6 +16,10 @@ all: check
 build:
 	@mkdir -p $(BIN_DIR)
 	CGO_ENABLED=0 $(GO) build -trimpath -ldflags="$(LDFLAGS)" -o $(BIN_DIR)/birthseed ./cmd/birthseed
+
+build-wasm:
+	@mkdir -p $(DIST_DIR)
+	GOOS=js GOARCH=wasm $(GO) build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/birthseed.wasm ./cmd/birthseed-wasm
 
 build-all:
 	@mkdir -p $(DIST_DIR)

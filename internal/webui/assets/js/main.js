@@ -13,6 +13,8 @@ import {
   advanceTicks,
   forkActive,
   createTimeline,
+  refreshWeeklyChallenge,
+  startChallenge,
   savePrefs,
   switchCenterTab,
   toggleAutoPlay,
@@ -78,7 +80,23 @@ function wireEvents() {
   };
   $('btn-actions').addEventListener('click', openActionsDialog);
   $('btn-open-hub-footer').addEventListener('click', openActionsDialog);
-  $('btn-timelines').addEventListener('click', () => $('dlg-timelines').showModal());
+  $('btn-timelines').addEventListener('click', () => {
+    $('dlg-timelines').showModal();
+    refreshWeeklyChallenge();
+  });
+  if ($('btn-start-weekly')) {
+    $('btn-start-weekly').addEventListener('click', () => startChallenge(''));
+  }
+  if ($('btn-start-challenge-code')) {
+    $('btn-start-challenge-code').addEventListener('click', () => {
+      const code = ($('challenge-code-input') && $('challenge-code-input').value || '').trim();
+      if (!code) {
+        showToast('Enter a BS25-... challenge code first.', true);
+        return;
+      }
+      startChallenge(code);
+    });
+  }
   $('btn-settings').addEventListener('click', () => $('dlg-settings').showModal());
   $('btn-fork-quick').addEventListener('click', () => forkActive(''));
   $('btn-fork-submit').addEventListener('click', () => {

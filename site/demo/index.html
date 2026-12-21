@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BIRTHSEED — 10-Year Stateless Browser Demo (WebAssembly)</title>
+  <meta name="description" content="Play a zero-install 10-year Birthseed life &amp; economic simulation directly in your browser via pure-Go WebAssembly.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <style>
+    .wasm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0d1117;
+      color: #e6edf3;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      padding: 24px;
+    }
+    .wasm-overlay.hidden { display: none; }
+    .wasm-card {
+      max-width: 560px;
+      width: 100%;
+      border: 1px solid #30363d;
+      background: #161b22;
+      padding: 24px;
+      border-radius: 6px;
+    }
+    .wasm-card h1 { margin: 0 0 8px; font-size: 16px; color: #58a6ff; }
+    .wasm-card p { margin: 0 0 12px; font-size: 13px; color: #8b949e; line-height: 1.5; }
+    .wasm-status { font-size: 13px; color: #3fb950; margin-bottom: 12px; }
+    .wasm-error { color: #f85149; }
+    .wasm-demo-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 14px;
+      background: #161b22;
+      border-bottom: 1px solid #30363d;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: #c9d1d9;
+    }
+    .wasm-demo-banner a { color: #58a6ff; text-decoration: none; font-weight: 600; }
+    .wasm-demo-banner a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div id="wasm-loading" class="wasm-overlay" role="status" aria-live="polite">
+    <div class="wasm-card">
+      <h1>[ BIRTHSEED · WASM BROWSER DEMO ]</h1>
+      <p>Zero-install, 100% client-side pure-Go simulation running locally in your browser (stateless 10-year / 120-month preview, zero outbound telemetry).</p>
+      <div id="wasm-status-text" class="wasm-status">Loading birthseed.wasm runtime…</div>
+      <p><a href="../#downloads" style="color:#58a6ff;">← Return to Portal &amp; Offline Native Downloads</a></p>
+    </div>
+  </div>
+
+  <div class="wasm-demo-banner">
+    <span><strong>STATELESS WASM DEMO (10-YEAR / 120-MONTH CAP)</strong> · Running 100% offline in your browser · Zero telemetry</span>
+    <a href="../#downloads">[ ↓ Download Full Unlimited Offline Binary ]</a>
+  </div>
+
+  <header class="topbar" role="banner">
+    <div class="topbar-left">
+      <span class="brand-badge">BIRTHSEED</span>
+      <span id="hud-identity" class="hud-identity">Initializing…</span>
+      <span class="sep">|</span>
+      <div class="hud-vitals" aria-label="Primary Vitals">
+        <button id="btn-hud-hp" class="hud-chip" type="button" title="Vital Diagnostics [W]">
+          <span class="muted">HP</span>
+          <span id="hud-hp-meter" class="meter pos">████</span>
+          <span id="hud-hp-val">--</span>
+        </button>
+        <button id="btn-hud-st" class="hud-chip" type="button" title="Vital Diagnostics [W]">
+          <span class="muted">ST</span>
+          <span id="hud-st-meter" class="meter warn">░░░░</span>
+          <span id="hud-st-val">--</span>
+        </button>
+        <button id="btn-hud-bw" class="hud-chip" type="button" title="Bandwidth [W]">
+          <span class="muted">BW</span>
+          <span id="hud-bw-val">--/--</span>
+        </button>
+        <span class="hud-nw">
+          <span class="muted">NW</span>
+          <span id="hud-nw-val" class="pos bold">--</span>
+        </span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="ws-status" class="pill pos">WASM: DEMO (10Y)</span>
+      <button id="btn-play" class="cmd-btn" type="button" title="Toggle Auto-Play">[Play]</button>
+      <button id="btn-autopilot" class="cmd-btn" type="button" title="Toggle Autopilot">[Auto: OFF]</button>
+      <button id="btn-step-1" class="cmd-btn cmd-primary" type="button" title="Advance 1 tick [Space]">[+1m]</button>
+      <button id="btn-step-3" class="cmd-btn" type="button" title="Advance 3 ticks">[+3m]</button>
+      <button id="btn-step-12" class="cmd-btn" type="button" title="Advance 12 ticks">[+12m]</button>
+      <button id="btn-actions" class="cmd-btn accent" type="button" title="Actions Hub [/]">[/] Actions</button>
+      <button id="btn-timelines" class="cmd-btn" type="button" title="Challenges &amp; New Life [T]">[T] Seed</button>
+      <button id="btn-theme" class="cmd-btn" type="button" title="Cycle Theme">Obsidian</button>
+      <button id="btn-lang" class="cmd-btn" type="button" title="Cycle Language">EN</button>
+      <button id="btn-settings" class="cmd-btn" type="button" title="Settings [F2]">[F2]</button>
+    </div>
+  </header>
+
+  <div id="toast-bar" class="toast-bar" role="status" aria-live="polite"></div>
+
+  <main class="workstation" role="main">
+    <aside class="pane pane-left" aria-label="Character Telemetry">
+      <div class="pane-scroll">
+        <div class="pane-header">
+          <h2 id="lbl-dossier" class="pane-title">CHARACTER DOSSIER</h2>
+          <span id="badge-timeline" class="pill">demo</span>
+        </div>
+        <section class="block">
+          <div id="dossier-name" class="entity-name">--</div>
+          <div id="dossier-sub" class="muted">--</div>
+          <div id="dossier-meta" class="meta-line">--</div>
+          <div class="focus-strip" role="group" aria-label="Focus Mode">
+            <button class="focus-pill" data-focus="grind_career" type="button">Career</button>
+            <button class="focus-pill" data-focus="upskill" type="button">Upskill</button>
+            <button class="focus-pill" data-focus="network" type="button">Network</button>
+            <button class="focus-pill" data-focus="scout_deals" type="button">Deals</button>
+            <button class="focus-pill" data-focus="recover" type="button">Recover</button>
+          </div>
+        </section>
+        <section class="block divider-top">
+          <div id="lbl-cashflow" class="section-title">CASHFLOW &amp; CAPITAL</div>
+          <div class="kv-row"><span id="lbl-cf-cash">Cash</span><span id="cf-cash" class="bold">--</span></div>
+          <div class="kv-row"><span id="lbl-cf-in">Income/mo</span><span id="cf-in" class="pos">--</span></div>
+          <div class="kv-row"><span id="lbl-cf-out">Expenses/mo</span><span id="cf-out" class="neg">--</span></div>
+          <div class="kv-row"><span id="lbl-cf-net">Net/mo</span><span id="cf-net" class="bold">--</span></div>
+          <div class="kv-row"><span id="lbl-cf-eq">Portfolio</span><span id="cf-equity" class="accent">--</span></div>
+          <div class="kv-row"><span id="lbl-cf-debt">Debt</span><span id="cf-debt" class="warn">--</span></div>
+        </section>
+        <section class="block divider-top">
+          <div class="section-header-row">
+            <span id="lbl-trajectory" class="section-title">TRAJECTORY (SVG)</span>
+            <span id="chart-meta" class="muted">NW · HP · ST</span>
+          </div>
+          <div id="svg-chart-wrap" class="svg-chart-wrap" aria-label="Net Worth and Vitals Trajectory Chart"></div>
+        </section>
+        <section class="block divider-top">
+          <div class="section-header-row">
+            <span id="lbl-markets" class="section-title">MARKETS SNAPSHOT</span>
+            <button id="btn-view-markets" class="link-btn" type="button">[2] All</button>
+          </div>
+          <div id="markets-mini" class="mini-table"></div>
+        </section>
+      </div>
+      <div class="pane-footer">
+        <span id="footer-pack-info" class="muted">wasm demo</span>
+        <button id="btn-export-md" class="link-btn" type="button">[Export MD]</button>
+      </div>
+    </aside>
+
+    <section class="pane pane-center" aria-label="Primary Workspace">
+      <div class="pane-header center-header">
+        <div class="center-tabs" role="tablist">
+          <button id="tab-book" class="center-tab active" data-tab="book" role="tab" aria-selected="true" type="button">Life Book</button>
+          <button id="tab-chronicle" class="center-tab" data-tab="chronicle" role="tab" aria-selected="false" type="button">Chronicle</button>
+          <button id="tab-markets" class="center-tab" data-tab="markets" role="tab" aria-selected="false" type="button">Markets</button>
+          <button id="tab-world" class="center-tab" data-tab="world" role="tab" aria-selected="false" type="button">World</button>
+          <button id="tab-life" class="center-tab" data-tab="life" role="tab" aria-selected="false" type="button">Life</button>
+          <button id="tab-planners" class="center-tab" data-tab="planners" role="tab" aria-selected="false" type="button">Planners</button>
+          <button id="tab-legacy" class="center-tab" data-tab="legacy" role="tab" aria-selected="false" type="button">Legacy</button>
+        </div>
+        <span id="center-badge" class="pill pill-accent">CHAPTER I</span>
+      </div>
+      <div id="interrupt-banner" class="interrupt-banner hidden" role="alert">
+        <div class="interrupt-head">
+          <span class="pill pill-crit">ACTION REQUIRED</span>
+          <strong id="intr-title"></strong>
+        </div>
+        <p id="intr-body" class="interrupt-body"></p>
+        <div id="intr-choices" class="interrupt-choices"></div>
+      </div>
+      <div class="pane-scroll center-scroll">
+        <div id="panel-book" class="center-panel">
+          <div class="memoir-controls">
+            <label class="field-label" for="memoir-voice">Voice</label>
+            <select id="memoir-voice" class="compact-select">
+              <option value="auto">Auto</option>
+              <option value="literary">Literary</option>
+              <option value="chronicle">Chronicle</option>
+            </select>
+            <label class="field-label" for="memoir-scope">Scope</label>
+            <select id="memoir-scope" class="compact-select">
+              <option value="actor">Actor</option>
+              <option value="dynasty">Dynasty</option>
+            </select>
+            <button id="btn-export-json" class="link-btn" type="button">[Export JSON]</button>
+          </div>
+          <article id="book-article" class="book-article"></article>
+        </div>
+        <div id="panel-chronicle" class="center-panel hidden">
+          <div id="chronicle-list" class="chronicle-list"></div>
+          <div class="center-actions">
+            <button id="btn-chron-more" class="cmd-btn" type="button">Load Older Entries</button>
+          </div>
+        </div>
+        <div id="panel-markets" class="center-panel hidden">
+          <div id="portfolio-summary" class="kpi-strip"></div>
+          <div id="allocation-svg-wrap" class="alloc-wrap"></div>
+          <div id="trade-ticket" class="trade-ticket hidden"></div>
+          <div id="markets-full-table" class="data-table-wrap"></div>
+        </div>
+        <div id="panel-world" class="center-panel hidden">
+          <div id="world-table" class="data-table-wrap"></div>
+        </div>
+        <div id="panel-life" class="center-panel hidden">
+          <div class="sub-nav" role="group" aria-label="Life Subviews">
+            <button class="cmd-btn" data-life-sub="career" type="button">Career</button>
+            <button class="cmd-btn" data-life-sub="education" type="button">Education</button>
+            <button class="cmd-btn" data-life-sub="businesses" type="button">Business</button>
+            <button class="cmd-btn" data-life-sub="housing" type="button">Housing</button>
+            <button class="cmd-btn" data-life-sub="benchmarks" type="button">Benchmarks</button>
+          </div>
+          <div id="life-content" class="data-table-wrap"></div>
+        </div>
+        <div id="panel-planners" class="center-panel hidden">
+          <div class="sub-nav" role="group" aria-label="Planners Subviews">
+            <button class="cmd-btn" data-planner-sub="visa" type="button">Visa Matrix</button>
+            <button class="cmd-btn" data-planner-sub="city" type="button">City Compare</button>
+            <button class="cmd-btn" data-planner-sub="fire" type="button">Tax &amp; FIRE</button>
+          </div>
+          <div id="planners-content" class="data-table-wrap"></div>
+        </div>
+        <div id="panel-legacy" class="center-panel hidden">
+          <div class="sub-nav" role="group" aria-label="Legacy Subviews">
+            <button class="cmd-btn" data-legacy-sub="hof" type="button">Hall of Fame</button>
+            <button class="cmd-btn" data-legacy-sub="bucket" type="button">Bucket List</button>
+            <button class="cmd-btn" data-legacy-sub="retirement" type="button">Retirement</button>
+          </div>
+          <div id="legacy-content" class="data-table-wrap"></div>
+        </div>
+      </div>
+      <div class="pane-footer">
+        <span id="book-footer-left" class="muted">Chapter 1 of 1 · Auto-Chronicle</span>
+        <div class="footer-btn-group">
+          <button id="btn-prev-chap" class="link-btn" type="button">[&lt; Prev]</button>
+          <button id="btn-next-chap" class="link-btn" type="button">[Next &gt;]</button>
+          <button id="btn-toggle-log" class="link-btn" type="button">[B: Toggle Log/Book]</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="pane pane-right" aria-label="Diagnostics and Legacy">
+      <div class="pane-scroll">
+        <div class="pane-header">
+          <h2 id="lbl-vitals" class="pane-title">VITAL DIAGNOSTICS</h2>
+          <span class="muted">[W]</span>
+        </div>
+        <section id="vitals-inspector" class="block"></section>
+        <section class="block divider-top">
+          <div id="lbl-kinship" class="section-title">KINSHIP &amp; LEGACY</div>
+          <div id="kinship-list" class="compact-list"></div>
+        </section>
+        <section class="block divider-top">
+          <div class="section-header-row">
+            <span id="lbl-branches" class="section-title">TIMELINE DAG</span>
+            <button id="btn-fork-quick" class="link-btn" type="button">[+ Fork]</button>
+          </div>
+          <div id="timeline-dag-list" class="compact-list"></div>
+        </section>
+        <section class="block divider-top">
+          <div id="lbl-opps" class="section-title">OPPORTUNITIES</div>
+          <div id="opps-list" class="compact-list"></div>
+        </section>
+      </div>
+      <div class="pane-footer">
+        <button id="btn-open-hub-footer" class="link-btn bold" type="button">[/] Open Actions Hub</button>
+        <button id="btn-resync" class="link-btn" type="button">[Resync]</button>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="bottombar" role="contentinfo">
+    <span id="footer-hotkeys">[Space] +1m · [B] Book/Log · [/] Actions · [T] Challenges · [F2] Settings</span>
+    <div class="bottombar-right">
+      <span id="footer-seq" class="pill">seq 0</span>
+      <span id="footer-version" class="muted">BIRTHSEED WASM Demo v2.5.0</span>
+    </div>
+  </footer>
+
+  <dialog id="dlg-actions" class="modal-dialog" aria-labelledby="dlg-actions-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-actions-title" class="accent">ACTIONS HUB · COMMAND CATALOG</strong>
+        <button class="cmd-btn" data-close="dlg-actions" type="button">[Esc]</button>
+      </div>
+      <div class="modal-body modal-split">
+        <div class="modal-col">
+          <input id="cmd-search" class="text-input" type="search" autofocus placeholder="Filter commands…">
+          <div id="cmd-list" class="cmd-list"></div>
+        </div>
+        <div class="modal-col">
+          <div class="section-title">LIVE ACTION PREVIEW (Plan())</div>
+          <div id="cmd-selected-name" class="bold">Select a command</div>
+          <div id="cmd-schema-form" class="schema-form"></div>
+          <details class="raw-json-details">
+            <summary>Advanced JSON Payload</summary>
+            <label class="field-label" for="cmd-payload">JSON Payload</label>
+            <textarea id="cmd-payload" class="code-input" rows="4">{}</textarea>
+          </details>
+          <div class="modal-btn-row">
+            <button id="btn-cmd-preview" class="cmd-btn" type="button">Preview</button>
+            <button id="btn-cmd-apply" class="cmd-btn cmd-primary" type="button">Execute Command</button>
+          </div>
+          <pre id="cmd-preview-out" class="preview-box">Select a command to inspect guaranteed deltas and odds.</pre>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-timelines" class="modal-dialog" aria-labelledby="dlg-timelines-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-timelines-title" class="accent">CHALLENGES &amp; NEW LIFE</strong>
+        <button class="cmd-btn" data-close="dlg-timelines" type="button">[Esc]</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <input id="fork-name-input" class="text-input" type="text" placeholder="Fork branch name">
+          <button id="btn-fork-submit" class="cmd-btn cmd-primary" type="button">Fork Active Branch</button>
+        </div>
+        <div class="form-row divider-top">
+          <input id="new-seed-input" class="text-input" type="text" placeholder="Seed (optional)">
+          <select id="new-scenario-select" class="text-input">
+            <option value="">Classic Random Birth</option>
+          </select>
+          <button id="btn-new-timeline" class="cmd-btn" type="button">Create New Timeline</button>
+        </div>
+        <div class="block divider-top">
+          <div class="section-title">SHARED-SEED WEEKLY CHALLENGE (BS25)</div>
+          <div id="weekly-challenge-summary" class="muted">Loading weekly seed…</div>
+          <div class="form-row">
+            <button id="btn-start-weekly" class="cmd-btn cmd-primary" type="button">Play Weekly Challenge</button>
+            <input id="challenge-code-input" class="text-input" type="text" placeholder="Enter BS25-… challenge code">
+            <button id="btn-start-challenge-code" class="cmd-btn" type="button">Launch Code</button>
+          </div>
+        </div>
+        <div id="dlg-timeline-list" class="compact-list divider-top"></div>
+        <div class="form-row divider-top">
+          <select id="diff-branch-a" class="text-input" aria-label="Branch A"></select>
+          <select id="diff-branch-b" class="text-input" aria-label="Branch B"></select>
+          <button id="btn-diff-run" class="cmd-btn" type="button">Compare Diff</button>
+        </div>
+        <div id="timeline-diff-out" class="data-table-wrap"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-death" class="modal-dialog" aria-labelledby="dlg-death-title">
+    <div class="modal-frame modal-narrow">
+      <div class="modal-head">
+        <strong id="dlg-death-title" class="accent">END OF LIFE &amp; SUCCESSION</strong>
+        <button class="cmd-btn" data-close="dlg-death" type="button">[Esc]</button>
+      </div>
+      <div id="death-summary-body" class="modal-body"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-settings" class="modal-dialog" aria-labelledby="dlg-settings-title">
+    <div class="modal-frame modal-narrow">
+      <div class="modal-head">
+        <strong id="dlg-settings-title" class="accent">WORKSTATION SETTINGS</strong>
+        <button class="cmd-btn" data-close="dlg-settings" type="button">[Esc]</button>
+      </div>
+      <div class="modal-body form-stack">
+        <label class="field-label" for="set-theme">Color Theme</label>
+        <select id="set-theme" class="text-input">
+          <option value="obsidian">Obsidian Dark (Default)</option>
+          <option value="light">Light Editorial</option>
+          <option value="okabe-ito">Okabe-Ito Colorblind-Safe</option>
+          <option value="high_contrast">High Contrast (WCAG AAA)</option>
+        </select>
+        <label class="field-label" for="set-lang">Language</label>
+        <select id="set-lang" class="text-input">
+          <option value="en">English (EN)</option>
+          <option value="ru">Русский (RU)</option>
+        </select>
+        <label class="field-label" for="set-currency">Display Currency</label>
+        <select id="set-currency" class="text-input">
+          <option value="local">Local (Native)</option>
+          <option value="usd">USD ($)</option>
+          <option value="eur">EUR (€)</option>
+          <option value="gbp">GBP (£)</option>
+          <option value="rub">RUB (₽)</option>
+          <option value="jpy">JPY (¥)</option>
+          <option value="chf">CHF (Fr)</option>
+          <option value="cny">CNY (¥)</option>
+        </select>
+        <label class="field-label" for="set-units">Measurement Units</label>
+        <select id="set-units" class="text-input">
+          <option value="metric">Metric (km, °C, m²)</option>
+          <option value="imperial">Imperial (mi, °F, sq ft)</option>
+        </select>
+        <div class="modal-btn-row">
+          <button id="btn-save-settings" class="cmd-btn cmd-primary" type="button">Apply Preferences</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="./wasm_exec.js"></script>
+  <script type="module" src="./demo_boot.js"></script>
+</body>
+</html>

@@ -58,6 +58,15 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	if len(args) > 0 && args[0] == "pack" {
 		return runPackCLI(args[1:], out)
 	}
+	if len(args) > 0 && args[0] == "challenge" {
+		return runChallengeCLI(args[1:], out)
+	}
+	if len(args) > 0 && args[0] == "export-replay" {
+		return runExportReplayCLI(args[1:], out)
+	}
+	if len(args) > 0 && args[0] == "verify-replay" {
+		return runVerifyReplayCLI(args[1:], out)
+	}
 	fs := flag.NewFlagSet("birthseed", flag.ContinueOnError)
 	fs.SetOutput(out)
 
@@ -84,6 +93,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	exportBio := fs.String("export-bio", "", "export literary biography file path or directory after --headless-sim (use 'auto' for current dir)")
 	exportBioFmt := fs.String("export-bio-format", "md", "biography export format (md, html, json)")
 	scenarioFlag := fs.String("scenario", "", "launch curated scenario ID (e.g. refugee_to_founder, high_fx_survivor, three_gen_dynasty, clean_hands_politician)")
+	challengeCodeFlag := fs.String("challenge-code", "", "launch a deterministic BS25-* community challenge seed code")
 	quickStartFlag := fs.String("quick-start", "", "adult quick-start preset (age18_uni_trade, age25_early_career, age35_mid_family, age50_late_pivot)")
 	ironmanFlag := fs.Bool("ironman", false, "lock single timeline with Ironman rules (no forks, rewinds, or actor switching)")
 	evolveToYear := fs.Int("evolve-to-year", 0, "pre-evolve world headlessly to target year (e.g. 2070) before spawning")
@@ -329,6 +339,20 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 			effectiveServe, *listenFlag, explicit["listen"], *noBrowserFlag, *allowRemoteFlag, *authTokenFlag, allowedOriginsFlag,
 			serveDataDir, packCfg, *seed, cadence, cfg.Language, out,
 		)
+	}
+
+	if strings.TrimSpace(*challengeCodeFlag) != "" {
+		spec, cErr := sim.DecodeChallengeCode(*challengeCodeFlag)
+		if cErr != nil {
+			_, _ = fmt.Fprintf(out, "error: invalid --challenge-code: %v\n", cErr)
+			return 2
+		}
+		*seed = spec.Seed
+		explicit["seed"] = true
+		if spec.ScenarioID != "" {
+			effectiveScenario = spec.ScenarioID
+		}
+		cfg.DefaultIronman = spec.Ironman
 	}
 
 	if *simBatch > 0 {
