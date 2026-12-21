@@ -30,6 +30,7 @@ const (
 	CompFamilyOffice = "modern:family_office"
 	CompSecrets      = "modern:secrets"
 	CompScenario     = "modern:scenario"
+	CompCreative     = "modern:creative"
 
 	MacroRegimePoolDefID = "modern:pool:macro_regime"
 	SecretsPoolDefID     = "modern:pool:secrets" //nolint:gosec // canonical entity DefID, not a credential
@@ -1019,6 +1020,9 @@ type PersonComponent struct {
 	// v1.6.0 Adult Quick-Start & Evolved World spawn metadata (omitempty for golden snapshot compat).
 	QuickStartPreset string `json:"quick_start_preset,omitempty"`
 	WorldOriginYear  int    `json:"world_origin_year,omitempty"`
+
+	// v2.10.0 Stateful Long-Arc Memory Anchors (capped <= 24, omitempty for golden snapshot compat).
+	MemoryAnchors []MemoryAnchor `json:"memory_anchors,omitempty"`
 }
 
 // CapitalTaxLedger tracks annual realized capital gains/losses, loss carryforward, and wash-sale windows (v1.4.0).
@@ -1808,6 +1812,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompFamilyOffice, func() error { return kernel.RegisterComponent[FamilyOfficeComponent](reg, CompFamilyOffice, 1, nil) }},
 		{CompSecrets, func() error { return kernel.RegisterComponent[SecretsStoreComponent](reg, CompSecrets, 1, nil) }},
 		{CompScenario, func() error { return kernel.RegisterComponent[ScenarioRuntimeComponent](reg, CompScenario, 1, nil) }},
+		{CompCreative, func() error { return kernel.RegisterComponent[CreativeStudioComponent](reg, CompCreative, 1, nil) }},
 	}
 	for _, r := range registrations {
 		if err := r.fn(); err != nil {

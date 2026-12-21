@@ -201,6 +201,7 @@ export function renderAll() {
     renderLifeGroup(state.lifeSub, {
       identity: state.domainViews.identity,
       career: state.domainViews.career,
+      creative_studio: state.domainViews.creative_studio,
       education: state.domainViews.education,
       credentials: state.domainViews.credentials,
       lifestyle: state.domainViews.lifestyle,
@@ -260,9 +261,13 @@ export function renderAll() {
 
 export async function openDeathDialog() {
   try {
-    const summary = await rpc('query.life_summary', { lang: state.lang });
+    const [summary, reflection] = await Promise.all([
+      rpc('query.life_summary', { lang: state.lang }),
+      safeRPC('query.life_reflection', { lang: state.lang }),
+    ]);
     renderDeathModal(
       summary,
+      reflection,
       async (heirId) => {
         $('dlg-death').close();
         await applyCommand('pass_to_heir', { heir_id: heirId });
@@ -326,8 +331,11 @@ export async function hydrateLifeSub(sub = state.lifeSub) {
   state.lifeSub = sub;
   const p = { lang: state.lang };
   if (sub === 'profile') state.domainViews.identity = await safeRPC('query.identity', p);
-  else if (sub === 'career') state.domainViews.career = await safeRPC('query.character', p);
-  else if (sub === 'education') {
+  else if (sub === 'career') {
+    const [car, cs] = await Promise.all([safeRPC('query.character', p), safeRPC('query.creative_studio', p)]);
+    state.domainViews.career = car;
+    state.domainViews.creative_studio = cs;
+  } else if (sub === 'education') {
     const [edu, cred] = await Promise.all([safeRPC('query.education', p), safeRPC('query.credentials', p)]);
     state.domainViews.education = edu;
     state.domainViews.credentials = cred;

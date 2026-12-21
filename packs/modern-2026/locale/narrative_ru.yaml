@@ -543,3 +543,344 @@ strings:
     text: "Записать короткое приветствие из дома (бесплатно, +2 репутации)"
   modern.story.v24_ret_memoir_publisher.c3:
     text: "Оставить дневники исключительно для себя (бесплатно)"
+
+  # v2.10.0 Stateful Echoes (20 multi-decade callback storylets)
+  modern.story.v210_echo_childhood_time_capsule.title:
+    text: "Капсула времени из детства"
+  modern.story.v210_echo_childhood_time_capsule.body:
+    text: "Спустя десятилетия после отъезда из родного района рабочие при ремонте старого двора находят жестяную коробку с вашими детскими рисунками и письмами."
+  modern.story.v210_echo_childhood_time_capsule.c1:
+    text: "Профинансировать благоустройство старого двора ($3 500)"
+  modern.story.v210_echo_childhood_time_capsule.c2:
+    text: "Передать письма в архив местной школы ($600)"
+  modern.story.v210_echo_childhood_time_capsule.c3:
+    text: "Оставить детскую тетрадь себе на память (бесплатно)"
+
+  modern.story.v210_echo_childhood_old_neighbor.title:
+    text: "Письмо со старой улицы"
+  modern.story.v210_echo_childhood_old_neighbor.body:
+    text: "Бывший сосед из квартала вашего детства пишет, что угловая пекарня закрывается спустя сорок лет, и зовёт прежних жильцов вспомнить прошлое."
+  modern.story.v210_echo_childhood_old_neighbor.c1:
+    text: "Устроить прощальный ужин для старых соседей ($1 200)"
+  modern.story.v210_echo_childhood_old_neighbor.c2:
+    text: "Записать устную историю района для архива (бесплатно)"
+  modern.story.v210_echo_childhood_old_neighbor.c3:
+    text: "Отправить тёплую открытку от руки (бесплатно)"
+
+  modern.story.v210_echo_mentor_festschrift.title:
+    text: "Памятный сборник в честь наставника"
+  modern.story.v210_echo_mentor_festschrift.body:
+    text: "Коллеги готовят памятный сборник в честь наставника, сформировавшего ваш ранний путь, и предлагают вам принять участие."
+  modern.story.v210_echo_mentor_festschrift.c1:
+    text: "Учредить стипендию для молодых специалистов ($12 000)"
+  modern.story.v210_echo_mentor_festschrift.c2:
+    text: "Написать честное эссе о его ремесле (бесплатно)"
+  modern.story.v210_echo_mentor_festschrift.c3:
+    text: "Прийти на вечер без выступления (бесплатно)"
+
+  modern.story.v210_echo_mentor_protege_call.title:
+    text: "Эстафета наставничества"
+  modern.story.v210_echo_mentor_protege_call.body:
+    text: "Молодой специалист выходит на связь, проследив методы вашего первого наставника в ваших работах, и просит совета на карьерной развилке."
+  modern.story.v210_echo_mentor_protege_call.c1:
+    text: "Взять его под неформальное наставничество (бесплатно)"
+  modern.story.v210_echo_mentor_protege_call.c2:
+    text: "Поддержать грант на исследовательскую поездку ($2 500)"
+  modern.story.v210_echo_mentor_protege_call.c3:
+    text: "Отправить список литературы и краткий разбор (бесплатно)"
+
+  modern.story.v210_echo_university_reunion_lecture.title:
+    text: "Возвращение в лекционную аудиторию"
+  modern.story.v210_echo_university_reunion_lecture.body:
+    text: "Более чем через пятнадцать лет после учёбы родной факультет приглашает вас выступить перед выпускниками о том, что действительно имело значение."
+  modern.story.v210_echo_university_reunion_lecture.c1:
+    text: "Прочитать честную ретроспективу карьеры (бесплатно)"
+  modern.story.v210_echo_university_reunion_lecture.c2:
+    text: "Оснастить студенческую лабораторию ($8 000)"
+  modern.story.v210_echo_university_reunion_lecture.c3:
+    text: "Направить краткое письмо выпускника декану (бесплатно)"
+
+  modern.story.v210_echo_university_roommate_venture.title:
+    text: "Стартап бывшего однокурсника"
+  modern.story.v210_echo_university_roommate_venture.body:
+    text: "Однокурсник из университетских лет появляется с потёртым бизнес-планом и спрашивает, доверяете ли вы прежнему чутью."
+  modern.story.v210_echo_university_roommate_venture.c1:
+    text: "Вложить посевной конвертируемый заём ($5 000)"
+  modern.story.v210_echo_university_roommate_venture.c2:
+    text: "Разобрать финансовую модель безвозмездно (бесплатно)"
+  modern.story.v210_echo_university_roommate_venture.c3:
+    text: "Вежливо отказаться и просто выпить кофе (бесплатно)"
+
+  modern.story.v210_echo_career_first_desk_revisit.title:
+    text: "Приглашение с первого места работы"
+  modern.story.v210_echo_career_first_desk_revisit.body:
+    text: "Ваш первый работодатель переживает смену поколений и зовёт бывших сотрудников, начинавших с низов, поделиться опытом."
+  modern.story.v210_echo_career_first_desk_revisit.c1:
+    text: "Провести отраслевой круглый стол выпускников (бесплатно)"
+  modern.story.v210_echo_career_first_desk_revisit.c2:
+    text: "Взять короткий контракт на антикризисный аудит (+$4 500)"
+  modern.story.v210_echo_career_first_desk_revisit.c3:
+    text: "Пройти мимо старого офиса и двигаться дальше (бесплатно)"
+
+  modern.story.v210_echo_career_first_apprentice.title:
+    text: "Бывший младший коллега возглавил отдел"
+  modern.story.v210_echo_career_first_apprentice.body:
+    text: "Человек, который когда-то осваивал профессию рядом с вами в начале пути, назначен директором и благодарит вас в своей речи."
+  modern.story.v210_echo_career_first_apprentice.c1:
+    text: "Войти во внешний консультативный совет (+$6 000)"
+  modern.story.v210_echo_career_first_apprentice.c2:
+    text: "Устроить праздничный ужин для его команды ($400)"
+  modern.story.v210_echo_career_first_apprentice.c3:
+    text: "Отправить искреннее поздравление (бесплатно)"
+
+  modern.story.v210_echo_migration_dual_roots.title:
+    text: "Между двумя домами"
+  modern.story.v210_echo_migration_dual_roots.body:
+    text: "Спустя годы после переезда в новый город вы ловите себя на мысли, что ваши привычки, язык и память одинаково принадлежат двум мирам."
+  modern.story.v210_echo_migration_dual_roots.c1:
+    text: "Поддержать центр адаптации для новоприбывших ($4 000)"
+  modern.story.v210_echo_migration_dual_roots.c2:
+    text: "Перевести старые семейные письма для наследников (бесплатно)"
+  modern.story.v210_echo_migration_dual_roots.c3:
+    text: "Пройтись по вокзалу, куда вы впервые приехали (бесплатно)"
+
+  modern.story.v210_echo_migration_diaspora_symposium.title:
+    text: "Голоса диаспоры"
+  modern.story.v210_echo_migration_diaspora_symposium.body:
+    text: "Городской архив, документирующий судьбы переселенцев, приглашает старожилов рассказать о цене начала жизни с нуля."
+  modern.story.v210_echo_migration_diaspora_symposium.c1:
+    text: "Открыто выступить на итоговой дискуссии (бесплатно)"
+  modern.story.v210_echo_migration_diaspora_symposium.c2:
+    text: "Профинансировать микрогрант на языковые курсы ($3 000)"
+  modern.story.v210_echo_migration_diaspora_symposium.c3:
+    text: "Спокойно послушать из последнего ряда (бесплатно)"
+
+  modern.story.v210_echo_family_heirloom_ledger.title:
+    text: "Семейный фотоархив"
+  modern.story.v210_echo_family_heirloom_ledger.body:
+    text: "Разбирая коробки за десятилетия семейной жизни, вы находите старые квитанции, детские рисунки и подписанные снимки."
+  modern.story.v210_echo_family_heirloom_ledger.c1:
+    text: "Отреставрировать и переплести семейный альбом ($1 500)"
+  modern.story.v210_echo_family_heirloom_ledger.c2:
+    text: "Собрать большой воскресный стол для родных ($300)"
+  modern.story.v210_echo_family_heirloom_ledger.c3:
+    text: "Оставить пометки на полях для будущих поколений (бесплатно)"
+
+  modern.story.v210_echo_family_anniversary_vows.title:
+    text: "Двадцать лет общих дорог"
+  modern.story.v210_echo_family_anniversary_vows.body:
+    text: "Оглядываясь на два десятилетия семейных вех, пережитых бурь и тихих утр, близкие обсуждают, как отметить эту дату."
+  modern.story.v210_echo_family_anniversary_vows.c1:
+    text: "Организовать семейный сбор всех поколений ($4 500)"
+  modern.story.v210_echo_family_anniversary_vows.c2:
+    text: "Посадить памятное дерево в своём районе (бесплатно)"
+  modern.story.v210_echo_family_anniversary_vows.c3:
+    text: "Поднять тихий вечерний тост дома (бесплатно)"
+
+  modern.story.v210_echo_business_first_customer.title:
+    text: "Возвращение первого клиента"
+  modern.story.v210_echo_business_first_customer.body:
+    text: "Спустя пятнадцать лет после запуска вашего дела клиент, оплативший самый первый счёт, возвращается с особым предложением."
+  modern.story.v210_echo_business_first_customer.c1:
+    text: "Предоставить пожизненную партнёрскую скидку ($2 000)"
+  modern.story.v210_echo_business_first_customer.c2:
+    text: "Опубликовать совместный отраслевой кейс (+$3 500)"
+  modern.story.v210_echo_business_first_customer.c3:
+    text: "Повесить копию первого счёта в рамке (бесплатно)"
+
+  modern.story.v210_echo_business_founder_retrospective.title:
+    text: "Взгляд основателя спустя годы"
+  modern.story.v210_echo_business_founder_retrospective.body:
+    text: "Экономический журнал о стойких предпринимателях просит честно разобрать удачные ставки и болезненные ошибки прошлых лет."
+  modern.story.v210_echo_business_founder_retrospective.c1:
+    text: "Издать откровенную монографию основателя (+$5 000)"
+  modern.story.v210_echo_business_founder_retrospective.c2:
+    text: "Поддержать местную клинику для стартапов ($6 000)"
+  modern.story.v210_echo_business_founder_retrospective.c3:
+    text: "Отказаться от прессы и сохранить приватность (бесплатно)"
+
+  modern.story.v210_echo_creative_cult_revival.title:
+    text: "Культовое возрождение ранней работы"
+  modern.story.v210_echo_creative_cult_revival.body:
+    text: "Новое поколение спустя пятнадцать лет заново открывает один из ваших ранних творческих релизов: появляются обзоры и запросы на лицензию."
+  modern.story.v210_echo_creative_cult_revival.c1:
+    text: "Выпустить юбилейный ремастер ($2 500 -> +$7 500)"
+  modern.story.v210_echo_creative_cult_revival.c2:
+    text: "Передать права бесплатно для студенческого фестиваля (бесплатно)"
+  modern.story.v210_echo_creative_cult_revival.c3:
+    text: "Оставить оригинал нетронутым как слепок эпохи (бесплатно)"
+
+  modern.story.v210_echo_creative_archive_tribute.title:
+    text: "Ретроспектива культурного архива"
+  modern.story.v210_echo_creative_archive_tribute.body:
+    text: "Муниципальный музей готовит выставку о независимых авторах региона и просит включить черновики из вашего раннего каталога."
+  modern.story.v210_echo_creative_archive_tribute.c1:
+    text: "Передать оригинальные мастер-копии в публичный архив (бесплатно)"
+  modern.story.v210_echo_creative_archive_tribute.c2:
+    text: "Провести платную ретроспективу ($1 500 -> +$6 500)"
+  modern.story.v210_echo_creative_archive_tribute.c3:
+    text: "Написать предисловие для каталога выставки (бесплатно)"
+
+  modern.story.v210_echo_crisis_hardship_counsel.title:
+    text: "Отголосок тяжёлой полосы"
+  modern.story.v210_echo_crisis_hardship_counsel.body:
+    text: "Спустя годы после пережитого финансового или правового кризиса общественный центр просит вас поговорить с людьми у того же края."
+  modern.story.v210_echo_crisis_hardship_counsel.c1:
+    text: "Создать микрофонд правовой и долговой помощи ($3 000)"
+  modern.story.v210_echo_crisis_hardship_counsel.c2:
+    text: "Рассказать о восстановлении на вечерней встрече (бесплатно)"
+  modern.story.v210_echo_crisis_hardship_counsel.c3:
+    text: "Оставить эту главу в прошлом (бесплатно)"
+
+  modern.story.v210_echo_crisis_debt_ledger_closed.title:
+    text: "Закрывая старый моральный долг"
+  modern.story.v210_echo_crisis_debt_ledger_closed.body:
+    text: "Через двадцать лет после самого тяжёлого года вы находите имя человека, который тихо помог вам, когда все институты отвернулись."
+  modern.story.v210_echo_crisis_debt_ledger_closed.c1:
+    text: "Отблагодарить анонимным денежным подарком ($2 000)"
+  modern.story.v210_echo_crisis_debt_ledger_closed.c2:
+    text: "Стать волонтёром в районной юридической клинике (бесплатно)"
+  modern.story.v210_echo_crisis_debt_ledger_closed.c3:
+    text: "Закрыть старую папку и выдохнуть свободно (бесплатно)"
+
+  modern.story.v210_echo_civic_ordinance_legacy.title:
+    text: "Реформа, проверенная временем"
+  modern.story.v210_echo_civic_ordinance_legacy.body:
+    text: "Через пятнадцать лет после вашего срока на государственной службе комиссия проверяет принятый при вас закон, решая его дальнейшую судьбу."
+  modern.story.v210_echo_civic_ordinance_legacy.c1:
+    text: "Выступить на общественных слушаниях в защиту реформы (бесплатно)"
+  modern.story.v210_echo_civic_ordinance_legacy.c2:
+    text: "Учредить независимую стипендию по городской политике ($7 500)"
+  modern.story.v210_echo_civic_ordinance_legacy.c3:
+    text: "Направить краткий аналитический меморандум в протокол (бесплатно)"
+
+  modern.story.v210_echo_civic_town_hall_portrait.title:
+    text: "Архив городской ратуши"
+  modern.story.v210_echo_civic_town_hall_portrait.body:
+    text: "Городские архивисты приглашают бывших должностных лиц отметить двадцатилетие гражданской службы и записать воспоминания о местном управлении."
+  modern.story.v210_echo_civic_town_hall_portrait.c1:
+    text: "Установить памятную табличку рядовым служащим ($1 500)"
+  modern.story.v210_echo_civic_town_hall_portrait.c2:
+    text: "Произнести короткую надпартийную речь (бесплатно)"
+  modern.story.v210_echo_civic_town_hall_portrait.c3:
+    text: "Отказаться от церемонии и остаться в тени (бесплатно)"
+
+  # v2.10.0 Creative & Media Production Studio + Offline Life Reflection
+  modern.vital.driver.bw_creative_studio:
+    text: "Творческая и медиа-студия"
+  modern.creative.medium.film:
+    text: "Независимый фильм"
+  modern.creative.medium.music_album:
+    text: "Студийный музыкальный альбом"
+  modern.creative.medium.book_doc:
+    text: "Книга / документальный проект"
+  modern.creative.niche.tech_essays:
+    text: "Технологии и инженерные эссе"
+  modern.creative.niche.documentary:
+    text: "Независимая документалистика"
+  modern.creative.niche.music_audio:
+    text: "Музыка и разбор продакшена"
+  modern.creative.niche.lifestyle_vlog:
+    text: "Повседневное ремесло и быт"
+  modern.creative.niche.finance_macro:
+    text: "Макроэкономика и личные финансы"
+  modern.creative.policy.paused:
+    text: "На паузе (0 РВ)"
+  modern.creative.policy.casual:
+    text: "Спокойный выпуск (6 РВ)"
+  modern.creative.policy.consistent:
+    text: "Регулярный график (10 РВ)"
+  modern.creative.policy.aggressive:
+    text: "Интенсивный темп (14 РВ)"
+  modern.creative.award.none:
+    text: "Нишевый релиз"
+  modern.creative.award.cult_classic:
+    text: "Культовый хит аудитории"
+  modern.creative.award.nominee:
+    text: "Номинант фестиваля / премии"
+  modern.creative.award.winner:
+    text: "Лауреат крупной премии"
+  modern.cmd.start_creative_project:
+    text: "Запустить творческий проект: {{.Medium}}"
+  modern.cmd.set_creator_channel_policy:
+    text: "Стратегия медиаканала: {{.Policy}}"
+  modern.cmd.sell_catalog_rights:
+    text: "Продать права на каталог"
+  modern.chron.creative_work_released:
+    text: "Вышел проект «{{.Medium}}» ({{.Award}}), стартовые сборы составили {{.Amount}}."
+  modern.chron.creative_rights_sold:
+    text: "Права на каталог «{{.Medium}}» проданы за {{.Amount}}."
+  modern.reflection.title:
+    text: "Офлайн-рефлексия жизни и контекст когорты"
+  modern.reflection.longevity:
+    text: "Возраст и ожидаемая продолжительность жизни страны рождения"
+  modern.reflection.education:
+    text: "Образование и порог полного среднего образования"
+  modern.reflection.income_gini:
+    text: "Неравенство в стране рождения (индекс Джини)"
+  modern.reflection.mobility:
+    text: "Посещённые страны и географический кругозор"
+  modern.reflection.echoes:
+    text: "Сработавшие отголоски прошлых десятилетий"
+  modern.reflection.hall_rank:
+    text: "Процентиль в локальном Зале славы"
+
+  # v2.10.0 UI command titles, action hub strings, chronicle echo epilogue & reflection labels
+  ui.cmd.start_creative_project:
+    text: "Запустить творческий проект"
+  ui.cmd.set_creator_channel_policy:
+    text: "Настроить стратегию медиаканала"
+  ui.cmd.sell_catalog_rights:
+    text: "Продать права на каталог"
+  ui.end.cohort_label:
+    text: "Когорта"
+  ui.end.echoes_label:
+    text: "Отголоски"
+  modern.chron.echo_epilogue:
+    text: "Спустя десятилетия {{.Count}} ранних вех жизни отозвались в поздних главах."
+  modern.action.creative_proj_title:
+    text: "Студийный проект: {{.Label}}"
+  modern.action.creative_proj_sub:
+    text: "{{.Months}} мес. · {{.BW}} нагр./мес. · от {{.Budget}} (роялти Парето)"
+  modern.action.creator_channel_title:
+    text: "Медиаканал: {{.Policy}}"
+  modern.action.creator_channel_sub:
+    text: "Стратегия авторского канала (подписчики, спонсоры, выгорание)"
+  modern.action.creative_sell_title:
+    text: "Продать права на каталог ({{.Amount}})"
+  modern.action.creative_sell_sub:
+    text: "Единовременный выкуп прав (~24 мес. роялти)"
+  modern.reflection.unit_years:
+    text: "л."
+  modern.reflection.gini.low:
+    text: "Низкое неравенство"
+  modern.reflection.gini.moderate:
+    text: "Умеренное"
+  modern.reflection.gini.high:
+    text: "Высокое неравенство"
+  modern.reflection.summary_note:
+    text: "Рождение: {{.Country}} (ОПС {{.LE}} л., Джини {{.Gini}}). Зафиксировано {{.Total}} опорных вех, сработало {{.Echoed}} отголосков."
+  modern.reflection.offline_footnote:
+    text: "100% локальный расчёт по встроенным данным ООН/Всемирного банка и локальному Залу славы. Без телеметрии."
+  modern.anchor.kind.childhood:
+    text: "Детство"
+  modern.anchor.kind.mentor:
+    text: "Наставник"
+  modern.anchor.kind.university:
+    text: "Университет"
+  modern.anchor.kind.career:
+    text: "Карьера"
+  modern.anchor.kind.migration:
+    text: "Переезд"
+  modern.anchor.kind.family:
+    text: "Семья"
+  modern.anchor.kind.business:
+    text: "Бизнес"
+  modern.anchor.kind.creative:
+    text: "Творчество"
+  modern.anchor.kind.crisis:
+    text: "Испытание"
+  modern.anchor.kind.civic:
+    text: "Гражданская служба"
+  modern.anchor.kind.default:
+    text: "Веха"

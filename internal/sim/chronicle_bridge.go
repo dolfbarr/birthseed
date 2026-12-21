@@ -145,6 +145,22 @@ func (e *Engine) BuildLifeBook(lang string, voice chronicle.VoiceMode) (chronicl
 	})
 	book.Scope = chronicle.ScopeCurrentLife
 	book.Generations = max(1, pc.DynastyGeneration)
+	echoedCount := 0
+	for _, anc := range pc.MemoryAnchors {
+		if anc.Echoed {
+			echoedCount++
+		}
+	}
+	if echoedCount > 0 {
+		echoLine := e.RenderTextRef(lang, kernel.NewTextRef("modern.chron.echo_epilogue", map[string]kernel.ParamValue{
+			"Count": kernel.IntParam(int64(echoedCount)),
+		}))
+		if strings.TrimSpace(book.Epilogue) == "" {
+			book.Epilogue = echoLine
+		} else {
+			book.Epilogue = strings.TrimSpace(book.Epilogue) + " " + echoLine
+		}
+	}
 	return book, nil
 }
 

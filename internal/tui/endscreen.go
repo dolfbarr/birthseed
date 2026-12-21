@@ -311,6 +311,16 @@ func (m *Model) RenderEndScreen(width, height int) string {
 				sum.BucketCompleted, sum.BucketTotal, sum.BucketRatingText)
 			lines = append(lines, WrapStyledLines(blLine, colW, m.Theme.Positive)...)
 		}
+		if rf := m.client().QueryLifeReflection(m.Lang); rf.MemoryAnchorsTotal > 0 || rf.CreativeWorksCount > 0 || rf.LocalHallRunsCount > 0 {
+			refLine := fmt.Sprintf("%s: %s (LE %.0fy, Gini %.2f) · %s %d/%d",
+				m.tr("ui.end.cohort_label"),
+				rf.BirthCountryISO3, rf.BirthLifeExpectancy, rf.BirthIncomeGini,
+				m.tr("ui.end.echoes_label"), rf.MemoryAnchorsEchoed, rf.MemoryAnchorsTotal)
+			if rf.LocalHallRunsCount > 0 {
+				refLine += fmt.Sprintf(" · HoF P%.0f", rf.LocalHallWealthPct)
+			}
+			lines = append(lines, WrapStyledLines(refLine, colW, m.Theme.Muted)...)
+		}
 		if len(sum.JournalHistory) > 1 {
 			cashHist := make([]kernel.Amount, len(sum.JournalHistory))
 			for i, pt := range sum.JournalHistory {

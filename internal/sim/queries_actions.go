@@ -1141,6 +1141,65 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			MinAge:   6,
 		})
 	}
+	cs := e.QueryCreativeStudio(lang)
+	if cs.Unlocked {
+		if cs.ActiveProject == nil {
+			for i, opt := range cs.ProjectOptions {
+				budgetTxt := e.FormatDisplayMoney(opt.MinBudgetUSD, kernel.ReserveCurrency)
+				specs = append(specs, ActionSpec{
+					ID:       "wellness:creative_proj_" + opt.Medium,
+					Category: ActionCatWellness,
+					Order:    210 + i,
+					Kind:     ActionKindCommand,
+					Title: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.creative_proj_title", map[string]kernel.ParamValue{
+						"Label": kernel.StrParam(opt.Label),
+					})),
+					Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.creative_proj_sub", map[string]kernel.ParamValue{
+						"Months": kernel.IntParam(int64(opt.Months)),
+						"BW":     kernel.IntParam(int64(opt.BandwidthCost)),
+						"Budget": kernel.StrParam(budgetTxt),
+					})),
+					Keywords: "creative studio film music album book media " + opt.Medium + " " + opt.Label,
+					Command:  hubCmd(CmdStartCreativeProject, StartCreativeProjectPayload{Medium: opt.Medium, BudgetUSD: opt.MinBudgetUSD}),
+					MinAge:   16,
+				})
+			}
+		}
+		nextPol := modern.CreatorPolicyConsistent
+		if cs.Channel != nil && cs.Channel.Active && cs.Channel.Policy == modern.CreatorPolicyConsistent {
+			nextPol = modern.CreatorPolicyPaused
+		}
+		polTxt := e.RenderTextRef(lang, kernel.NewTextRef("modern.creative.policy."+nextPol, nil))
+		specs = append(specs, ActionSpec{
+			ID:       "wellness:creator_channel_policy",
+			Category: ActionCatWellness,
+			Order:    220,
+			Kind:     ActionKindCommand,
+			Title: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.creator_channel_title", map[string]kernel.ParamValue{
+				"Policy": kernel.StrParam(polTxt),
+			})),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.creator_channel_sub", nil)),
+			Keywords: "creator channel youtube media stream " + polTxt,
+			Command:  hubCmd(CmdSetCreatorChannelPolicy, SetCreatorChannelPolicyPayload{Policy: nextPol}),
+			MinAge:   16,
+		})
+		if cs.BuyoutValueUSD > 0 {
+			buyoutTxt := e.FormatDisplayMoney(cs.BuyoutValueUSD, kernel.ReserveCurrency)
+			specs = append(specs, ActionSpec{
+				ID:       "wellness:creative_sell_catalog",
+				Category: ActionCatWellness,
+				Order:    225,
+				Kind:     ActionKindCommand,
+				Title: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.creative_sell_title", map[string]kernel.ParamValue{
+					"Amount": kernel.StrParam(buyoutTxt),
+				})),
+				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.creative_sell_sub", nil)),
+				Keywords: "catalog ip rights buyout royalties " + buyoutTxt,
+				Command:  hubCmd(CmdSellCatalogRights, SellCatalogRightsPayload{}),
+				MinAge:   16,
+			})
+		}
+	}
 	return specs
 }
 

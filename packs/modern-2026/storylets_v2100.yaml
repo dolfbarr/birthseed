@@ -1,0 +1,593 @@
+# v2.10.0 Stateful Echoes: 20 multi-decade callback storylets bound to MemoryAnchors (15-35+ years later)
+storylets:
+  - id: "v210_echo_childhood_time_capsule"
+    title_key: "modern.story.v210_echo_childhood_time_capsule.title"
+    body_key: "modern.story.v210_echo_childhood_time_capsule.body"
+    category: "life"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 35
+    max_age: 85
+    weight: 0.16
+    require_anchor_kind: "childhood"
+    min_anchor_age_years: 15
+    choices:
+      - id: "restore_courtyard"
+        label_key: "modern.story.v210_echo_childhood_time_capsule.c1"
+        cost_usd: 3500
+        cash_delta_usd: -3500
+        reputation_delta: 6
+        stress_delta: -5
+        add_tags: ["echo_childhood_honored"]
+      - id: "donate_school_archive"
+        label_key: "modern.story.v210_echo_childhood_time_capsule.c2"
+        cost_usd: 600
+        cash_delta_usd: -600
+        reputation_delta: 3
+        stress_delta: -3
+      - id: "keep_notebook_private"
+        label_key: "modern.story.v210_echo_childhood_time_capsule.c3"
+        cost_usd: 0
+        stress_delta: -4
+
+  - id: "v210_echo_childhood_old_neighbor"
+    title_key: "modern.story.v210_echo_childhood_old_neighbor.title"
+    body_key: "modern.story.v210_echo_childhood_old_neighbor.body"
+    category: "social"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 38
+    max_age: 88
+    weight: 0.15
+    require_anchor_kind: "childhood"
+    min_anchor_age_years: 20
+    choices:
+      - id: "host_neighborhood_dinner"
+        label_key: "modern.story.v210_echo_childhood_old_neighbor.c1"
+        cost_usd: 1200
+        cash_delta_usd: -1200
+        reputation_delta: 5
+        stress_delta: -4
+      - id: "record_oral_history"
+        label_key: "modern.story.v210_echo_childhood_old_neighbor.c2"
+        cost_usd: 0
+        education_delta: 2
+        stress_delta: -3
+      - id: "send_courteous_note"
+        label_key: "modern.story.v210_echo_childhood_old_neighbor.c3"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v210_echo_mentor_festschrift"
+    title_key: "modern.story.v210_echo_mentor_festschrift.title"
+    body_key: "modern.story.v210_echo_mentor_festschrift.body"
+    category: "social"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 38
+    max_age: 85
+    weight: 0.18
+    require_anchor_kind: "mentor"
+    min_anchor_age_years: 15
+    choices:
+      - id: "fund_scholarship_chair"
+        label_key: "modern.story.v210_echo_mentor_festschrift.c1"
+        cost_usd: 12000
+        cash_delta_usd: -12000
+        reputation_delta: 10
+        stress_delta: -4
+        add_tags: ["echo_mentor_patron"]
+      - id: "write_tribute_essay"
+        label_key: "modern.story.v210_echo_mentor_festschrift.c2"
+        cost_usd: 0
+        reputation_delta: 5
+        education_delta: 2
+        stress_delta: -2
+      - id: "attend_quietly"
+        label_key: "modern.story.v210_echo_mentor_festschrift.c3"
+        cost_usd: 0
+        stress_delta: -3
+
+  - id: "v210_echo_mentor_protege_call"
+    title_key: "modern.story.v210_echo_mentor_protege_call.title"
+    body_key: "modern.story.v210_echo_mentor_protege_call.body"
+    category: "career"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 40
+    max_age: 82
+    weight: 0.17
+    require_anchor_kind: "mentor"
+    min_anchor_age_years: 18
+    choices:
+      - id: "mentor_new_fellow"
+        label_key: "modern.story.v210_echo_mentor_protege_call.c1"
+        cost_usd: 0
+        reputation_delta: 6
+        stress_delta: 2
+      - id: "co_sign_grant"
+        label_key: "modern.story.v210_echo_mentor_protege_call.c2"
+        cost_usd: 2500
+        cash_delta_usd: -2500
+        reputation_delta: 7
+        stress_delta: -1
+      - id: "offer_reading_list"
+        label_key: "modern.story.v210_echo_mentor_protege_call.c3"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -1
+
+  - id: "v210_echo_university_reunion_lecture"
+    title_key: "modern.story.v210_echo_university_reunion_lecture.title"
+    body_key: "modern.story.v210_echo_university_reunion_lecture.body"
+    category: "education"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 38
+    max_age: 80
+    weight: 0.16
+    require_anchor_kind: "university"
+    min_anchor_age_years: 15
+    choices:
+      - id: "deliver_honest_retrospective"
+        label_key: "modern.story.v210_echo_university_reunion_lecture.c1"
+        cost_usd: 0
+        reputation_delta: 6
+        stress_delta: -2
+      - id: "sponsor_lab_bench"
+        label_key: "modern.story.v210_echo_university_reunion_lecture.c2"
+        cost_usd: 8000
+        cash_delta_usd: -8000
+        reputation_delta: 9
+        stress_delta: -3
+      - id: "send_alumni_letter"
+        label_key: "modern.story.v210_echo_university_reunion_lecture.c3"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+
+  - id: "v210_echo_university_roommate_venture"
+    title_key: "modern.story.v210_echo_university_roommate_venture.title"
+    body_key: "modern.story.v210_echo_university_roommate_venture.body"
+    category: "social"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 40
+    max_age: 78
+    weight: 0.15
+    require_anchor_kind: "university"
+    min_anchor_age_years: 18
+    choices:
+      - id: "back_seed_note"
+        label_key: "modern.story.v210_echo_university_roommate_venture.c1"
+        cost_usd: 5000
+        cash_delta_usd: -5000
+        reputation_delta: 5
+        stress_delta: 1
+      - id: "advise_pro_bono"
+        label_key: "modern.story.v210_echo_university_roommate_venture.c2"
+        cost_usd: 0
+        reputation_delta: 4
+        stress_delta: 1
+      - id: "catch_up_over_coffee"
+        label_key: "modern.story.v210_echo_university_roommate_venture.c3"
+        cost_usd: 0
+        stress_delta: -4
+
+  - id: "v210_echo_career_first_desk_revisit"
+    title_key: "modern.story.v210_echo_career_first_desk_revisit.title"
+    body_key: "modern.story.v210_echo_career_first_desk_revisit.body"
+    category: "career"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 38
+    max_age: 82
+    weight: 0.16
+    require_anchor_kind: "career"
+    min_anchor_age_years: 15
+    choices:
+      - id: "chair_industry_panel"
+        label_key: "modern.story.v210_echo_career_first_desk_revisit.c1"
+        cost_usd: 0
+        reputation_delta: 6
+        stress_delta: 1
+      - id: "consult_turnaround"
+        label_key: "modern.story.v210_echo_career_first_desk_revisit.c2"
+        cost_usd: 0
+        cash_delta_usd: 4500
+        reputation_delta: 4
+        stress_delta: 3
+      - id: "walk_past_quietly"
+        label_key: "modern.story.v210_echo_career_first_desk_revisit.c3"
+        cost_usd: 0
+        stress_delta: -3
+
+  - id: "v210_echo_career_apprentice_now_director"
+    title_key: "modern.story.v210_echo_career_first_apprentice.title"
+    body_key: "modern.story.v210_echo_career_first_apprentice.body"
+    category: "career"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 42
+    max_age: 84
+    weight: 0.16
+    require_anchor_kind: "career"
+    min_anchor_age_years: 20
+    choices:
+      - id: "accept_advisory_honorarium"
+        label_key: "modern.story.v210_echo_career_first_apprentice.c1"
+        cost_usd: 0
+        cash_delta_usd: 6000
+        reputation_delta: 5
+        stress_delta: 2
+      - id: "toast_their_promotion"
+        label_key: "modern.story.v210_echo_career_first_apprentice.c2"
+        cost_usd: 400
+        cash_delta_usd: -400
+        reputation_delta: 6
+        stress_delta: -4
+      - id: "send_congratulations"
+        label_key: "modern.story.v210_echo_career_first_apprentice.c3"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+
+  - id: "v210_echo_migration_dual_roots"
+    title_key: "modern.story.v210_echo_migration_dual_roots.title"
+    body_key: "modern.story.v210_echo_migration_dual_roots.body"
+    category: "life"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 38
+    max_age: 86
+    weight: 0.17
+    require_anchor_kind: "migration"
+    min_anchor_age_years: 15
+    choices:
+      - id: "sponsor_newcomer_clinic"
+        label_key: "modern.story.v210_echo_migration_dual_roots.c1"
+        cost_usd: 4000
+        cash_delta_usd: -4000
+        reputation_delta: 8
+        stress_delta: -4
+      - id: "translate_family_letters"
+        label_key: "modern.story.v210_echo_migration_dual_roots.c2"
+        cost_usd: 0
+        education_delta: 2
+        stress_delta: -4
+      - id: "visit_old_station"
+        label_key: "modern.story.v210_echo_migration_dual_roots.c3"
+        cost_usd: 0
+        stress_delta: -3
+
+  - id: "v210_echo_migration_diaspora_symposium"
+    title_key: "modern.story.v210_echo_migration_diaspora_symposium.title"
+    body_key: "modern.story.v210_echo_migration_diaspora_symposium.body"
+    category: "social"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 42
+    max_age: 85
+    weight: 0.15
+    require_anchor_kind: "migration"
+    min_anchor_age_years: 20
+    choices:
+      - id: "speak_on_migration"
+        label_key: "modern.story.v210_echo_migration_diaspora_symposium.c1"
+        cost_usd: 0
+        reputation_delta: 6
+        stress_delta: -1
+      - id: "fund_language_microgrant"
+        label_key: "modern.story.v210_echo_migration_diaspora_symposium.c2"
+        cost_usd: 3000
+        cash_delta_usd: -3000
+        reputation_delta: 7
+        stress_delta: -3
+      - id: "listen_from_back_row"
+        label_key: "modern.story.v210_echo_migration_diaspora_symposium.c3"
+        cost_usd: 0
+        stress_delta: -3
+
+  - id: "v210_echo_family_heirloom_ledger"
+    title_key: "modern.story.v210_echo_family_heirloom_ledger.title"
+    body_key: "modern.story.v210_echo_family_heirloom_ledger.body"
+    category: "family"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 40
+    max_age: 88
+    weight: 0.17
+    require_anchor_kind: "family"
+    min_anchor_age_years: 15
+    choices:
+      - id: "restore_family_album"
+        label_key: "modern.story.v210_echo_family_heirloom_ledger.c1"
+        cost_usd: 1500
+        cash_delta_usd: -1500
+        reputation_delta: 4
+        stress_delta: -6
+      - id: "host_sunday_table"
+        label_key: "modern.story.v210_echo_family_heirloom_ledger.c2"
+        cost_usd: 300
+        cash_delta_usd: -300
+        stress_delta: -5
+      - id: "write_margin_notes"
+        label_key: "modern.story.v210_echo_family_heirloom_ledger.c3"
+        cost_usd: 0
+        stress_delta: -4
+
+  - id: "v210_echo_family_anniversary_vows"
+    title_key: "modern.story.v210_echo_family_anniversary_vows.title"
+    body_key: "modern.story.v210_echo_family_anniversary_vows.body"
+    category: "family"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 44
+    max_age: 88
+    weight: 0.16
+    require_anchor_kind: "family"
+    min_anchor_age_years: 20
+    choices:
+      - id: "plan_coastal_gathering"
+        label_key: "modern.story.v210_echo_family_anniversary_vows.c1"
+        cost_usd: 4500
+        cash_delta_usd: -4500
+        reputation_delta: 5
+        stress_delta: -7
+      - id: "plant_commemorative_tree"
+        label_key: "modern.story.v210_echo_family_anniversary_vows.c2"
+        cost_usd: 0
+        stress_delta: -5
+      - id: "quiet_evening_toast"
+        label_key: "modern.story.v210_echo_family_anniversary_vows.c3"
+        cost_usd: 0
+        stress_delta: -4
+
+  - id: "v210_echo_business_first_customer"
+    title_key: "modern.story.v210_echo_business_first_customer.title"
+    body_key: "modern.story.v210_echo_business_first_customer.body"
+    category: "business"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 38
+    max_age: 85
+    weight: 0.17
+    require_anchor_kind: "business"
+    min_anchor_age_years: 15
+    choices:
+      - id: "grant_legacy_discount"
+        label_key: "modern.story.v210_echo_business_first_customer.c1"
+        cost_usd: 2000
+        cash_delta_usd: -2000
+        reputation_delta: 8
+        stress_delta: -3
+      - id: "co_publish_case_study"
+        label_key: "modern.story.v210_echo_business_first_customer.c2"
+        cost_usd: 0
+        cash_delta_usd: 3500
+        reputation_delta: 5
+        stress_delta: 1
+      - id: "frame_original_invoice"
+        label_key: "modern.story.v210_echo_business_first_customer.c3"
+        cost_usd: 0
+        stress_delta: -3
+
+  - id: "v210_echo_business_founder_retrospective"
+    title_key: "modern.story.v210_echo_business_founder_retrospective.title"
+    body_key: "modern.story.v210_echo_business_founder_retrospective.body"
+    category: "business"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 42
+    max_age: 86
+    weight: 0.15
+    require_anchor_kind: "business"
+    min_anchor_age_years: 20
+    choices:
+      - id: "publish_postmortem_book"
+        label_key: "modern.story.v210_echo_business_founder_retrospective.c1"
+        cost_usd: 0
+        cash_delta_usd: 5000
+        reputation_delta: 7
+        stress_delta: 2
+      - id: "sponsor_founder_clinic"
+        label_key: "modern.story.v210_echo_business_founder_retrospective.c2"
+        cost_usd: 6000
+        cash_delta_usd: -6000
+        reputation_delta: 9
+        stress_delta: -3
+      - id: "decline_press_profile"
+        label_key: "modern.story.v210_echo_business_founder_retrospective.c3"
+        cost_usd: 0
+        stress_delta: -3
+
+  - id: "v210_echo_creative_cult_revival"
+    title_key: "modern.story.v210_echo_creative_cult_revival.title"
+    body_key: "modern.story.v210_echo_creative_cult_revival.body"
+    category: "creative"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 35
+    max_age: 86
+    weight: 0.18
+    require_anchor_kind: "creative"
+    min_anchor_age_years: 15
+    choices:
+      - id: "remaster_anniversary_edition"
+        label_key: "modern.story.v210_echo_creative_cult_revival.c1"
+        cost_usd: 2500
+        cash_delta_usd: 7500
+        reputation_delta: 8
+        stress_delta: 2
+      - id: "license_student_showcase"
+        label_key: "modern.story.v210_echo_creative_cult_revival.c2"
+        cost_usd: 0
+        reputation_delta: 6
+        stress_delta: -4
+      - id: "leave_original_untouched"
+        label_key: "modern.story.v210_echo_creative_cult_revival.c3"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -3
+
+  - id: "v210_echo_creative_archive_tribute"
+    title_key: "modern.story.v210_echo_creative_archive_tribute.title"
+    body_key: "modern.story.v210_echo_creative_archive_tribute.body"
+    category: "creative"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 40
+    max_age: 88
+    weight: 0.16
+    require_anchor_kind: "creative"
+    min_anchor_age_years: 20
+    choices:
+      - id: "donate_original_masters"
+        label_key: "modern.story.v210_echo_creative_archive_tribute.c1"
+        cost_usd: 0
+        reputation_delta: 9
+        stress_delta: -4
+      - id: "curate_ticketed_retrospective"
+        label_key: "modern.story.v210_echo_creative_archive_tribute.c2"
+        cost_usd: 1500
+        cash_delta_usd: 6500
+        reputation_delta: 7
+        stress_delta: 2
+      - id: "send_written_foreword"
+        label_key: "modern.story.v210_echo_creative_archive_tribute.c3"
+        cost_usd: 0
+        reputation_delta: 3
+        stress_delta: -2
+
+  - id: "v210_echo_crisis_hardship_counsel"
+    title_key: "modern.story.v210_echo_crisis_hardship_counsel.title"
+    body_key: "modern.story.v210_echo_crisis_hardship_counsel.body"
+    category: "life"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 38
+    max_age: 86
+    weight: 0.17
+    require_anchor_kind: "crisis"
+    min_anchor_age_years: 15
+    choices:
+      - id: "fund_second_chance_aid"
+        label_key: "modern.story.v210_echo_crisis_hardship_counsel.c1"
+        cost_usd: 3000
+        cash_delta_usd: -3000
+        reputation_delta: 8
+        stress_delta: -5
+      - id: "share_recovery_testimony"
+        label_key: "modern.story.v210_echo_crisis_hardship_counsel.c2"
+        cost_usd: 0
+        reputation_delta: 5
+        stress_delta: -4
+      - id: "keep_past_closed"
+        label_key: "modern.story.v210_echo_crisis_hardship_counsel.c3"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v210_echo_crisis_debt_ledger_closed"
+    title_key: "modern.story.v210_echo_crisis_debt_ledger_closed.title"
+    body_key: "modern.story.v210_echo_crisis_debt_ledger_closed.body"
+    category: "life"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 42
+    max_age: 88
+    weight: 0.16
+    require_anchor_kind: "crisis"
+    min_anchor_age_years: 20
+    choices:
+      - id: "repay_forgotten_favor"
+        label_key: "modern.story.v210_echo_crisis_debt_ledger_closed.c1"
+        cost_usd: 2000
+        cash_delta_usd: -2000
+        reputation_delta: 7
+        stress_delta: -6
+      - id: "volunteer_legal_clinic"
+        label_key: "modern.story.v210_echo_crisis_debt_ledger_closed.c2"
+        cost_usd: 0
+        reputation_delta: 5
+        stress_delta: -3
+      - id: "burn_old_notices"
+        label_key: "modern.story.v210_echo_crisis_debt_ledger_closed.c3"
+        cost_usd: 0
+        stress_delta: -4
+
+  - id: "v210_echo_civic_ordinance_legacy"
+    title_key: "modern.story.v210_echo_civic_ordinance_legacy.title"
+    body_key: "modern.story.v210_echo_civic_ordinance_legacy.body"
+    category: "civic"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 40
+    max_age: 88
+    weight: 0.17
+    require_anchor_kind: "civic"
+    min_anchor_age_years: 15
+    choices:
+      - id: "defend_reform_in_hearing"
+        label_key: "modern.story.v210_echo_civic_ordinance_legacy.c1"
+        cost_usd: 0
+        reputation_delta: 8
+        stress_delta: 2
+      - id: "endow_civic_fellowship"
+        label_key: "modern.story.v210_echo_civic_ordinance_legacy.c2"
+        cost_usd: 7500
+        cash_delta_usd: -7500
+        reputation_delta: 10
+        stress_delta: -3
+      - id: "submit_brief_archive"
+        label_key: "modern.story.v210_echo_civic_ordinance_legacy.c3"
+        cost_usd: 0
+        reputation_delta: 3
+        stress_delta: -2
+
+  - id: "v210_echo_civic_town_hall_portrait"
+    title_key: "modern.story.v210_echo_civic_town_hall_portrait.title"
+    body_key: "modern.story.v210_echo_civic_town_hall_portrait.body"
+    category: "civic"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 45
+    max_age: 90
+    weight: 0.16
+    require_anchor_kind: "civic"
+    min_anchor_age_years: 20
+    choices:
+      - id: "dedicate_plaque_to_staff"
+        label_key: "modern.story.v210_echo_civic_town_hall_portrait.c1"
+        cost_usd: 1500
+        cash_delta_usd: -1500
+        reputation_delta: 9
+        stress_delta: -4
+      - id: "deliver_farewell_address"
+        label_key: "modern.story.v210_echo_civic_town_hall_portrait.c2"
+        cost_usd: 0
+        reputation_delta: 6
+        stress_delta: -2
+      - id: "decline_ceremony"
+        label_key: "modern.story.v210_echo_civic_town_hall_portrait.c3"
+        cost_usd: 0
+        stress_delta: -4

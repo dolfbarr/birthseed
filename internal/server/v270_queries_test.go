@@ -119,6 +119,8 @@ func TestV270NextGenQueriesAndAdultShowcase(t *testing.T) {
 		"query.lifestyle",
 		"query.travel",
 		"query.world_news",
+		"query.creative_studio",
+		"query.life_reflection",
 	}
 	for _, lang := range []string{"en", "ru"} {
 		for _, v := range views {

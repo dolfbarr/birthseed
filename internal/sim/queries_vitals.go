@@ -506,6 +506,11 @@ func (e *Engine) appendRemainingBWDrivers(
 		if hob, okH, _ := kernel.BorrowComponent[modern.HobbiesComponent](actor, e.Components, modern.CompHobbies); okH {
 			appendBW("bw_hobbies", "modern.vital.driver.bw_hobbies", modern.ActiveHobbiesBandwidth(hob), "neutral")
 		}
+		if cs, okCS, _ := kernel.BorrowComponent[modern.CreativeStudioComponent](actor, e.Components, modern.CompCreative); okCS && cs != nil {
+			if cbw := modern.ActiveCreativeBandwidth(*cs); cbw > 0 {
+				appendBW("bw_creative_studio", "modern.vital.driver.bw_creative_studio", cbw, "neutral")
+			}
+		}
 		if hcPtr != nil {
 			if hcPtr.Injury != nil && hcPtr.Injury.BandwidthPen > 0 {
 				appendBW("bw_injuries", "modern.vital.driver.bw_injuries", hcPtr.Injury.BandwidthPen, "negative")

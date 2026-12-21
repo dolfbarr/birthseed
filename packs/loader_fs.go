@@ -568,7 +568,7 @@ func mergePackGameplayYAMLs(
 	}); err != nil {
 		return fmt.Errorf("pack %s careers: %w", id, err)
 	}
-	for _, stFile := range []string{"storylets.yaml", "storylets_v240.yaml", "storylets_v290.yaml"} {
+	for _, stFile := range []string{"storylets.yaml", "storylets_v240.yaml", "storylets_v290.yaml", "storylets_v2100.yaml"} {
 		if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, stFile), limits.MaxSingleFileBytes, totalBytes, func(stf *storyletsFile) error {
 			seen := make(map[string]bool, len(stf.Storylets))
 			for _, st := range stf.Storylets {

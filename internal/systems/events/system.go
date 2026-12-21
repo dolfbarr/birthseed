@@ -108,6 +108,8 @@ type storyletEvalCtx struct {
 	acquiredMobilityImpaired bool
 	dynastyGen               int
 	hasFamilyOffice          bool
+	curTick                  kernel.Tick
+	memoryAnchors            []modern.MemoryAnchor
 }
 
 func (s *System) Tick(ctx *kernel.TickContext) error {
@@ -204,6 +206,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				return nil
 			}
 		}
+	}
+
+	// 1c. Capture deterministic passive memory anchors (zero RNG touch).
+	if capturePassiveMemoryAnchors(ws, ctx.Components, actor, &pc) {
+		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 	}
 
 	// 2. Focus-only QBN evaluation in sorted ID order:
@@ -325,6 +332,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				pc.FiredOneShotStorylets = append(pc.FiredOneShotStorylets, st.ID)
 				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 			}
+			var echoTargetID kernel.EntityID
+			if st.RequireAnchorKind != "" {
+				var okAnc bool
+				echoTargetID, okAnc = consumeMatchedAnchor(ws, &pc, st)
+				if okAnc {
+					_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+				}
+			}
 			if !isCrisisOrHealthStorylet(st) {
 				ws.StoryletCooldowns[globalNarrativeCooldownKey] = ws.Clock.Tick + sc.NarrativeGapTicks
 			}
@@ -335,6 +350,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					Label: kernel.NewTextRef(ch.LabelKey, nil),
 				})
 			}
+			var bodyParams map[string]kernel.ParamValue
+			if echoTargetID != 0 {
+				bodyParams = map[string]kernel.ParamValue{
+					"Target": kernel.EntityParam(echoTargetID),
+				}
+			}
 			ws.EnqueueInterrupt(kernel.PendingInterrupt{
 				ID:         fmt.Sprintf("intr_%s_%d", st.ID, ws.Clock.Tick),
 				StoryletID: st.ID,
@@ -342,7 +363,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				PhaseOrder: int(kernel.PhaseEvents),
 				EventSeq:   ws.NextEventSeq(),
 				Title:      kernel.NewTextRef(st.TitleKey, nil),
-				Body:       kernel.NewTextRef(st.BodyKey, nil),
+				Body:       kernel.NewTextRef(st.BodyKey, bodyParams),
 				Choices:    choices,
 			})
 		}
@@ -610,6 +631,8 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		hasActiveNDA:             hasActiveNDA,
 		dynastyGen:               pc.DynastyGeneration,
 		hasFamilyOffice:          pc.FamilyOfficeID != 0,
+		curTick:                  ws.Clock.Tick,
+		memoryAnchors:            pc.MemoryAnchors,
 	}
 }
 
@@ -1034,6 +1057,16 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 	}
 	if st.RequireActiveNDA && !c.hasActiveNDA {
 		return false
+	}
+	if st.RequireAnchorKind != "" {
+		minYears := st.MinAnchorAgeYears
+		if minYears <= 0 {
+			minYears = 15
+		}
+		tmp := modern.PersonComponent{MemoryAnchors: c.memoryAnchors}
+		if _, ok := modern.FindMatureAnchor(tmp, st.RequireAnchorKind, c.curTick, minYears); !ok {
+			return false
+		}
 	}
 	return true
 }

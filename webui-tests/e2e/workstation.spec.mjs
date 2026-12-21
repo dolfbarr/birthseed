@@ -75,7 +75,9 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.7.0)', () => {
     await page.locator('#tab-life').click();
     await expect(page.locator('#life-content')).toContainText('Romantic & Sexual Orientation', { timeout: 10_000 });
     await page.locator('[data-life-sub="career"]').click();
-    await expect(page.locator('#life-content table')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#life-content table').first()).toBeVisible({ timeout: 10_000 });
+    // Progressive disclosure: Creative & Media Studio unlocks at age 16+.
+    await expect(page.locator('#creative-studio-panel')).toHaveCount(0);
     await page.locator('[data-life-sub="education"]').click();
     await expect(page.locator('#life-content table').first()).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-life-sub="health"]').click();
@@ -134,14 +136,26 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.7.0)', () => {
     await expect(page.locator('#story-dag-wrap .viz-svg-dag')).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-story-sub="book"]').click();
 
-    // Launch Modal (186-Country Sandbox Search + Orientation + 4 Birth Eras + Pack Manager)
+    // Launch Modal (186-Country Sandbox Search + Orientation + 4 Birth Eras + Adult Creative Studio E2E)
     await page.locator('#btn-launch').click();
     await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#launch-orientation')).toBeVisible();
     await expect(page.locator('#launch-birth-era option')).toHaveCount(4);
     await page.locator('#launch-city-search').fill('Zurich');
     await expect(page.locator('#launch-cities-body')).toContainText('CHE', { timeout: 10_000 });
-    await page.locator('#dlg-launch [data-close="dlg-launch"]').click();
+    await page.locator('#launch-age-input').fill('28');
+    await page.locator('#btn-launch-begin').click();
+    await expect(page.locator('#dlg-launch')).toBeHidden({ timeout: 10_000 });
+
+    // Adult Progressive Disclosure: Creative & Media Studio unlocks inside Life -> Career
+    await page.locator('#tab-life').click();
+    await page.locator('[data-life-sub="career"]').click();
+    await expect(page.locator('#creative-studio-panel')).toBeVisible({ timeout: 10_000 });
+    await page.locator('#creative-studio-panel [data-creator-policy="casual"]').click();
+    await expect(page.locator('#creative-studio-panel [data-creator-policy="casual"]')).toHaveClass(/cmd-primary/, { timeout: 10_000 });
+    if (process.env.CAPTURE_V2100_SHOT) {
+      await page.screenshot({ path: process.env.CAPTURE_V2100_SHOT, fullPage: false });
+    }
 
     // Settings Modal: Content Safety Classroom Filter hides Crime sub-tab
     await page.locator('#tab-people').click();

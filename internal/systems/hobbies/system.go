@@ -197,5 +197,5 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 	}
-	return nil
+	return s.tickCreativeStudios(ctx)
 }
