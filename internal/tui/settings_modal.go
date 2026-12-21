@@ -56,6 +56,8 @@ func (m *Model) buildConfigSnapshot() config.Config {
 		MemoirVoice:             m.MemoirVoice,
 		DefaultIronman:          m.LaunchIronman,
 		DefaultQuickStart:       m.LaunchQuickStart,
+		PackDirs:                m.PackDirs,
+		EnabledPackIDs:          m.EnabledPackIDs,
 		ColorMode:               string(m.ColorMode),
 		ColorPolarity:           string(m.ColorPolarity),
 		MouseEnabled:            m.MouseEnabled,

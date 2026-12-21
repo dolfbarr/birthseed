@@ -1,0 +1,545 @@
+strings:
+  # === A. UHNW & FAMILY OFFICE (8) ===
+  modern.story.v24_uhnw_art_auction_gala.title:
+    text: "Evening Modernist Art Auction"
+  modern.story.v24_uhnw_art_auction_gala.body:
+    text: "An invitation-only auction house previewed a museum-grade canvas drawing international collectors and curators."
+  modern.story.v24_uhnw_art_auction_gala.c1:
+    text: "Raise paddle to acquire the centerpiece ($250k, +8 Rep)"
+  modern.story.v24_uhnw_art_auction_gala.c2:
+    text: "Network quietly with curators and collectors (Free, +3 Rep)"
+  modern.story.v24_fo_sovereign_coinvest.title:
+    text: "Sovereign Infrastructure Co-Investment"
+  modern.story.v24_fo_sovereign_coinvest.body:
+    text: "Your Family Office was invited into a closed sovereign-backed grid and fiber co-investment tranche maturing in 12 months."
+  modern.story.v24_fo_sovereign_coinvest.c1:
+    text: "Commit $500k tranche for 12-month structured payout"
+  modern.story.v24_fo_sovereign_coinvest.c2:
+    text: "Keep liquidity dry for core mandates (Free)"
+  modern.story.v24_fo_sovereign_dividend.title:
+    text: "Sovereign Tranche Distribution Cleared"
+  modern.story.v24_fo_sovereign_dividend.body:
+    text: "The infrastructure consortium closed refinancing ahead of schedule and wired your Family Office distribution."
+  modern.story.v24_fo_sovereign_dividend.c1:
+    text: "Book $680k distribution into liquid reserves"
+  modern.story.v24_fo_cio_poaching.title:
+    text: "Rival Fund Targets Your Chief Investment Officer"
+  modern.story.v24_fo_cio_poaching.body:
+    text: "A competing multi-family platform approached your senior investment lead with a lucrative signing package."
+  modern.story.v24_fo_cio_poaching.c1:
+    text: "Match with retention bonus ($150k, steady continuity)"
+  modern.story.v24_fo_cio_poaching.c2:
+    text: "Promote your deputy analyst from within (Free)"
+  modern.story.v24_fo_annual_summit.title:
+    text: "Private Family Office Roundtable"
+  modern.story.v24_fo_annual_summit.body:
+    text: "Principals from peer family offices gathered to compare macro hedges, direct deals, and succession governance."
+  modern.story.v24_fo_annual_summit.c1:
+    text: "Share asset allocation lessons with peers (+5 Rep)"
+  modern.story.v24_uhnw_endowment_naming.title:
+    text: "University Research Chair Endowment"
+  modern.story.v24_uhnw_endowment_naming.body:
+    text: "A flagship university invited you to endow an applied sciences chair carrying your family name in perpetuity."
+  modern.story.v24_uhnw_endowment_naming.c1:
+    text: "Endow the permanent chair ($400k, +12 Rep)"
+  modern.story.v24_uhnw_endowment_naming.c2:
+    text: "Offer guest mentorship lectures instead (Free, +3 Rep)"
+  modern.story.v24_uhnw_private_aviation_audit.title:
+    text: "Private Aviation Carbon Scrutiny"
+  modern.story.v24_uhnw_private_aviation_audit.body:
+    text: "Business press published an emissions leaderboard featuring regional ultra-high-net-worth travelers."
+  modern.story.v24_uhnw_private_aviation_audit.c1:
+    text: "Fund sustainable aviation fuel credits ($80k, +5 Rep)"
+  modern.story.v24_uhnw_private_aviation_audit.c2:
+    text: "Shift short hops to rail and scheduled flights (Free)"
+  modern.story.v24_uhnw_tax_treaty_forum.title:
+    text: "Cross-Border Tax Compliance Review"
+  modern.story.v24_uhnw_tax_treaty_forum.body:
+    text: "Counsel flagged newly harmonized reporting standards across your international accounts and trusts."
+  modern.story.v24_uhnw_tax_treaty_forum.c1:
+    text: "File proactive transparent disclosures (-6 Compliance Risk)"
+
+  # === B. DYNASTY & MULTI-GENERATION (6) ===
+  modern.story.v24_dynasty_charter_council.title:
+    text: "Multi-Generation Family Charter Council"
+  modern.story.v24_dynasty_charter_council.body:
+    text: "Relatives convened to formalize stewardship principles, education grants, and governance rules for future heirs."
+  modern.story.v24_dynasty_charter_council.c1:
+    text: "Ratify the family stewardship charter (+4 Rep, +6 Bonds)"
+  modern.story.v24_dynasty_charter_council.c2:
+    text: "Keep family arrangements informal for now (Free)"
+  modern.story.v24_dynasty_archive_exhibit.title:
+    text: "Municipal Heritage Archive Exhibition"
+  modern.story.v24_dynasty_archive_exhibit.body:
+    text: "Local historians requested photographs and ledgers documenting your family's multi-generation journey."
+  modern.story.v24_dynasty_archive_exhibit.c1:
+    text: "Loan digitized family chronicles (+5 Rep, -3 Stress)"
+  modern.story.v24_dynasty_heir_rivalry.title:
+    text: "Intergenerational Stewardship Friction"
+  modern.story.v24_dynasty_heir_rivalry.body:
+    text: "Younger and older relatives clashed over balancing capital preservation against bold new ventures."
+  modern.story.v24_dynasty_heir_rivalry.c1:
+    text: "Host an open family roundtable yourself (Free, +8 Bonds)"
+  modern.story.v24_dynasty_heir_rivalry.c2:
+    text: "Retain a neutral governance mediator ($5k, +12 Bonds)"
+  modern.story.v24_dynasty_centennial_reunion.title:
+    text: "Three-Generation Dynasty Gathering"
+  modern.story.v24_dynasty_centennial_reunion.body:
+    text: "Branch lines from across cities reunited for a milestone toast honoring three generations of resilience."
+  modern.story.v24_dynasty_centennial_reunion.c1:
+    text: "Lead the milestone family toast (+10 Bonds, -6 Stress)"
+  modern.story.v24_dynasty_scholarship_fund.title:
+    text: "Family Name Scholarship Ceremony"
+  modern.story.v24_dynasty_scholarship_fund.body:
+    text: "First-generation students funded in your lineage's name presented their graduation theses."
+  modern.story.v24_dynasty_scholarship_fund.c1:
+    text: "Congratulate the graduating fellows (+4 Rep, -3 Stress)"
+  modern.story.v24_dynasty_portrait_commission.title:
+    text: "Generational Portrait Sitting"
+  modern.story.v24_dynasty_portrait_commission.body:
+    text: "A respected portraitist offered to capture your generation alongside archival family keepsakes."
+  modern.story.v24_dynasty_portrait_commission.c1:
+    text: "Sit for the generational portrait (-3 Stress, +2 Rep)"
+
+  # === C. CIVIC OFFICE & HIGH POLITICS (7) ===
+  modern.story.v24_civic_infrastructure_ribbon.title:
+    text: "Transit Corridor Ribbon-Cutting"
+  modern.story.v24_civic_infrastructure_ribbon.body:
+    text: "A long-awaited commuter rail expansion opened on schedule under your office's oversight."
+  modern.story.v24_civic_infrastructure_ribbon.c1:
+    text: "Thank the engineers and ride the inaugural train (+5 Rep)"
+  modern.story.v24_civic_coalition_deadlock.title:
+    text: "Legislative Coalition Impasse"
+  modern.story.v24_civic_coalition_deadlock.body:
+    text: "Rival factions stalled the quarterly budget bill hours before the procedural deadline."
+  modern.story.v24_civic_coalition_deadlock.c1:
+    text: "Broker a late-night bipartisan compromise (+4 Rep, +4 Stress)"
+  modern.story.v24_civic_coalition_deadlock.c2:
+    text: "Hold firm on fiscal discipline (+2 Rep, +2 Stress)"
+  modern.story.v24_civic_diplomatic_delegation.title:
+    text: "Visiting Trade & Civic Delegation"
+  modern.story.v24_civic_diplomatic_delegation.body:
+    text: "Foreign municipal leaders arrived to exchange lessons on urban transit, clinics, and clean power."
+  modern.story.v24_civic_diplomatic_delegation.c1:
+    text: "Host the bilateral working dinner (+6 Rep, +1 Edu)"
+  modern.story.v24_civic_budget_audit_praise.title:
+    text: "Clean Municipal Audit Report"
+  modern.story.v24_civic_budget_audit_praise.body:
+    text: "Independent public auditors commended your office for transparent procurement and timely reporting."
+  modern.story.v24_civic_budget_audit_praise.c1:
+    text: "Publish the open budget dashboard (+5 Rep, -4 Risk)"
+  modern.story.v24_civic_civic_townhall_storm.title:
+    text: "Heated District Town Hall"
+  modern.story.v24_civic_civic_townhall_storm.body:
+    text: "Residents packed the civic auditorium demanding concrete answers on rent, clinics, and local transit."
+  modern.story.v24_civic_civic_townhall_storm.c1:
+    text: "Stay on stage and answer every question (+6 Rep, +5 Stress)"
+  modern.story.v24_civic_civic_townhall_storm.c2:
+    text: "Publish a structured written policy reply (+1 Rep)"
+  modern.story.v24_civic_policy_thinktank_keynote.title:
+    text: "Public Policy Forum Keynote"
+  modern.story.v24_civic_policy_thinktank_keynote.body:
+    text: "An independent economic institute invited you to outline long-horizon infrastructure priorities."
+  modern.story.v24_civic_policy_thinktank_keynote.c1:
+    text: "Deliver a data-grounded keynote (+4 Rep, +1.5 Edu)"
+  modern.story.v24_civic_emergency_relief_dispatch.title:
+    text: "Regional Storm Relief Coordination"
+  modern.story.v24_civic_emergency_relief_dispatch.body:
+    text: "Severe storms knocked out suburban substations, requiring rapid coordination across civic crews."
+  modern.story.v24_civic_emergency_relief_dispatch.c1:
+    text: "Coordinate overnight power restoration (+7 Rep, +3 Stress)"
+
+  # === D. SYNDICATE & SECRETS / ESPIONAGE (8) ===
+  modern.story.v24_syn_port_customs_window.title:
+    text: "Unmonitored Port Customs Shift"
+  modern.story.v24_syn_port_customs_window.body:
+    text: "Dock contacts signaled a brief inspection gap on high-margin freight containers."
+  modern.story.v24_syn_port_customs_window.c1:
+    text: "Push the off-ledger shipment (+1.8x monthly wage, +8 Risk)"
+  modern.story.v24_syn_port_customs_window.c2:
+    text: "Stay dark and let the window pass (Free, -2 Stress)"
+  modern.story.v24_syn_safe_house_rotation.title:
+    text: "Surveillance Sweep & Safe-House Shift"
+  modern.story.v24_syn_safe_house_rotation.body:
+    text: "Lookouts spotted unfamiliar sedans circling a syndicate drop address."
+  modern.story.v24_syn_safe_house_rotation.c1:
+    text: "Rotate drop locations manually (Free, -5 Risk)"
+  modern.story.v24_syn_safe_house_rotation.c2:
+    text: "Fund full counter-surveillance sweep ($3k, -12 Risk)"
+  modern.story.v24_syn_lieutenant_loyalty_test.title:
+    text: "Crew Ledger Reconciliation"
+  modern.story.v24_syn_lieutenant_loyalty_test.body:
+    text: "A junior captain's weekly collection envelopes came up slightly light with an apologetic explanation."
+  modern.story.v24_syn_lieutenant_loyalty_test.c1:
+    text: "Grant a one-time grace buffer to lock loyalty (+4 Rep)"
+  modern.story.v24_syn_lieutenant_loyalty_test.c2:
+    text: "Audit every ledger line personally (-4 Risk, +3 Stress)"
+  modern.story.v24_syn_front_business_inspection.title:
+    text: "Routine Front-Business Tax Visit"
+  modern.story.v24_syn_front_business_inspection.body:
+    text: "Municipal inspectors scheduled a routine receipt check at an affiliated cash business."
+  modern.story.v24_syn_front_business_inspection.c1:
+    text: "Reconcile invoices cleanly ahead of inspection (-6 Risk)"
+  modern.story.v24_secret_encrypted_drive_drop.title:
+    text: "Encrypted Dossier Courier Drop"
+  modern.story.v24_secret_encrypted_drive_drop.body:
+    text: "An intermediary delivered an air-gapped storage drive corroborating sensitive leverage you hold."
+  modern.story.v24_secret_encrypted_drive_drop.c1:
+    text: "Seal the drive in offline vault storage (-2 Stress)"
+  modern.story.v24_secret_encrypted_drive_drop.c2:
+    text: "Cross-check timestamps and metadata (+1 Edu, +2 Stress)"
+  modern.story.v24_secret_burner_phone_ping.title:
+    text: "Anonymous Encrypted Message"
+  modern.story.v24_secret_burner_phone_ping.body:
+    text: "An unknown sender hinted they noticed loose ends tied to an undisclosed chapter in your past."
+  modern.story.v24_secret_burner_phone_ping.c1:
+    text: "Scrub old digital trails immediately (-6 Evidence, +2 Stress)"
+  modern.story.v24_secret_burner_phone_ping.c2:
+    text: "Refuse to take the bait and stay silent (-1 Stress)"
+  modern.story.v24_secret_offshore_registry_leak.title:
+    text: "Offshore Corporate Registry Leak Rumors"
+  modern.story.v24_secret_offshore_registry_leak.body:
+    text: "Investigative reporters are sifting through a newly leaked batch of offshore corporate filings."
+  modern.story.v24_secret_offshore_registry_leak.c1:
+    text: "Retain specialist privacy counsel ($5k, -12 Evidence)"
+  modern.story.v24_secret_offshore_registry_leak.c2:
+    text: "Draft a calm factual press statement (Free, +1 Rep)"
+  modern.story.v24_secret_boardroom_whisper.title:
+    text: "Compliance Whistleblower Tip"
+  modern.story.v24_secret_boardroom_whisper.body:
+    text: "An internal auditor flagged questionable vendor invoices before they reached quarterly filings."
+  modern.story.v24_secret_boardroom_whisper.c1:
+    text: "Enforce zero-tolerance compliance immediately (-5 Risk, +3 Rep)"
+
+  # === E. CHILDHOOD & TEEN YEARS 6-17 (8) ===
+  modern.story.v24_child_science_fair.title:
+    text: "Regional School Science Fair"
+  modern.story.v24_child_science_fair.body:
+    text: "Your school opened submissions for the annual science and engineering showcase."
+  modern.story.v24_child_science_fair.c1:
+    text: "Build an ambitious working prototype (+3.5 Edu, reveals Intellect)"
+  modern.story.v24_child_science_fair.c2:
+    text: "Present a collaborative team poster (+1.5 Edu, +2 Rep)"
+  modern.story.v24_child_youth_athletics_finals.title:
+    text: "Inter-School Athletics Finals"
+  modern.story.v24_child_youth_athletics_finals.body:
+    text: "Track and field heats brought rival schools together at the municipal stadium."
+  modern.story.v24_child_youth_athletics_finals.c1:
+    text: "Push hard in the final relay (+4 Health, reveals Physique)"
+  modern.story.v24_child_youth_athletics_finals.c2:
+    text: "Rally teammates from the sidelines (-3 Stress, +4 Bonds)"
+  modern.story.v24_child_school_debate_cup.title:
+    text: "Youth Civic Debate Cup"
+  modern.story.v24_child_school_debate_cup.body:
+    text: "The debate club reached the district semifinals on an economics and ethics motion."
+  modern.story.v24_child_school_debate_cup.c1:
+    text: "Deliver the closing rebuttal (+4 Rep, reveals Charisma)"
+  modern.story.v24_child_school_debate_cup.c2:
+    text: "Compile the statistical brief (+3 Edu)"
+  modern.story.v24_child_music_recital.title:
+    text: "Autumn Conservatory Recital"
+  modern.story.v24_child_music_recital.body:
+    text: "Weeks of quiet afternoon practice culminated in a neighborhood recital evening."
+  modern.story.v24_child_music_recital.c1:
+    text: "Perform your practiced solo piece (-4 Stress, reveals Willpower)"
+  modern.story.v24_child_summer_coding_camp.title:
+    text: "Community Summer Coding Workshop"
+  modern.story.v24_child_summer_coding_camp.body:
+    text: "Volunteer engineers ran a free neighborhood workshop on algorithms and small games."
+  modern.story.v24_child_summer_coding_camp.c1:
+    text: "Build and demo a tiny playable program (+3 Edu, -2 Stress)"
+  modern.story.v24_child_library_mentor.title:
+    text: "Public Library Reading Challenge"
+  modern.story.v24_child_library_mentor.body:
+    text: "A patient librarian curated a shelf of science, history, and biography classics for you."
+  modern.story.v24_child_library_mentor.c1:
+    text: "Devour the biography collection (+2.5 Edu, -3 Stress)"
+  modern.story.v24_child_neighborhood_cleanup.title:
+    text: "Neighborhood Park Tree Planting"
+  modern.story.v24_child_neighborhood_cleanup.body:
+    text: "Local families organized a sunny Saturday morning sapling drive along the creek."
+  modern.story.v24_child_neighborhood_cleanup.c1:
+    text: "Plant saplings with neighbors (+3 Rep, +2 Health, -3 Stress)"
+  modern.story.v24_child_teen_entrepreneur_stand.title:
+    text: "Weekend Maker & Repair Stall"
+  modern.story.v24_child_teen_entrepreneur_stand.body:
+    text: "A neighborhood flea market offered free youth tables for crafts, baked goods, and phone repairs."
+  modern.story.v24_child_teen_entrepreneur_stand.c1:
+    text: "Run a busy weekend stall (+0.25x wage pocket money, +2 Rep)"
+
+  # === F. ACTIVE RETIREMENT & SENIOR LEGACY 65+ (8) ===
+  modern.story.v24_ret_advisory_keynote.title:
+    text: "Industry Alumni Keynote Invitation"
+  modern.story.v24_ret_advisory_keynote.body:
+    text: "Conference organizers invited you to share decades of hard-won operational judgment."
+  modern.story.v24_ret_advisory_keynote.c1:
+    text: "Deliver keynote and accept honorarium (+0.6x wage, +4 Rep)"
+  modern.story.v24_ret_advisory_keynote.c2:
+    text: "Donate the speaker fee to student scholarships (+7 Rep, -4 Stress)"
+  modern.story.v24_ret_memoir_publisher.title:
+    text: "Memoir Manuscript Interest"
+  modern.story.v24_ret_memoir_publisher.body:
+    text: "An independent press expressed interest in publishing your reflections on life and work."
+  modern.story.v24_ret_memoir_publisher.c1:
+    text: "Publish a public trade edition (+0.8x wage, +6 Rep)"
+  modern.story.v24_ret_memoir_publisher.c2:
+    text: "Print bound copies exclusively for family (+8 Bonds, -5 Stress)"
+  modern.story.v24_ret_botanical_walking_club.title:
+    text: "Dawn Botanical Walking Group"
+  modern.story.v24_ret_botanical_walking_club.body:
+    text: "Retired neighbors invited you on brisk morning loops beneath the park trees."
+  modern.story.v24_ret_botanical_walking_club.c1:
+    text: "Join the daily walking circle (+5 Health, -6 Stress)"
+  modern.story.v24_ret_guild_apprentice.title:
+    text: "Mentoring an Emerging Practitioner"
+  modern.story.v24_ret_guild_apprentice.body:
+    text: "A driven young newcomer asked for monthly coffee chats to learn from your career pivots."
+  modern.story.v24_ret_guild_apprentice.c1:
+    text: "Become their informal mentor (+5 Rep, -4 Stress, new contact)"
+  modern.story.v24_ret_civic_budget_panel.title:
+    text: "Citizen Participatory Budget Panel"
+  modern.story.v24_ret_civic_budget_panel.body:
+    text: "City hall sought seasoned residents to review park, library, and clinic improvement proposals."
+  modern.story.v24_ret_civic_budget_panel.c1:
+    text: "Serve on the neighborhood review board (+4 Rep, -2 Stress)"
+  modern.story.v24_ret_grandchild_storytime.title:
+    text: "Passing Down Family Stories"
+  modern.story.v24_ret_grandchild_storytime.body:
+    text: "A quiet rainy afternoon opened space to share old family photographs and turning points."
+  modern.story.v24_ret_grandchild_storytime.c1:
+    text: "Tell stories around the table (+8 Bonds, -7 Stress)"
+  modern.story.v24_ret_heritage_craft_guild.title:
+    text: "Neighborhood Woodwork & Craft Studio"
+  modern.story.v24_ret_heritage_craft_guild.body:
+    text: "A community workshop offered quiet bench time for woodworking, ceramics, and bookbinding."
+  modern.story.v24_ret_heritage_craft_guild.c1:
+    text: "Craft a hand-finished keepsake (-6 Stress, +2 Health)"
+  modern.story.v24_ret_longevity_checkup.title:
+    text: "Comprehensive Preventive Wellness Screen"
+  modern.story.v24_ret_longevity_checkup.body:
+    text: "Your clinic ran a thorough mobility, heart, and sleep panel with tailored recovery advice."
+  modern.story.v24_ret_longevity_checkup.c1:
+    text: "Adopt the preventive routine (+6 Health, -4 Stress)"
+
+  # === G. GLOBAL REGIONAL FLAVOR ACROSS ALL 7 REGIONS (30) ===
+  modern.story.v24_reg_latam_carnival_parade.title:
+    text: "Neighborhood Carnival Street Rhythm"
+  modern.story.v24_reg_latam_carnival_parade.body:
+    text: "Brass bands and percussion groups filled the boulevard with exuberant seasonal celebration."
+  modern.story.v24_reg_latam_carnival_parade.c1:
+    text: "Dance along with friends in the street parade (-7 Stress, +4 Bonds)"
+  modern.story.v24_reg_latam_coffee_harvest_coop.title:
+    text: "Highland Coffee Roasters Tasting"
+  modern.story.v24_reg_latam_coffee_harvest_coop.body:
+    text: "Smallholder growers hosted a direct-trade cupping showcase in the city square."
+  modern.story.v24_reg_latam_coffee_harvest_coop.c1:
+    text: "Sample single-origin harvests with growers (+3 Rep, -3 Stress)"
+  modern.story.v24_reg_latam_andean_rail_pass.title:
+    text: "Scenic Mountain Rail Excursion"
+  modern.story.v24_reg_latam_andean_rail_pass.body:
+    text: "Crisp highland air and sweeping valley switchbacks offered a restorative weekend escape."
+  modern.story.v24_reg_latam_andean_rail_pass.c1:
+    text: "Take the scenic ridge journey (-6 Stress, +2 Health)"
+  modern.story.v24_reg_latam_fintech_summit.title:
+    text: "Regional Digital Payments Forum"
+  modern.story.v24_reg_latam_fintech_summit.body:
+    text: "Founders and engineers debated instant transfers, credit access, and regional expansion."
+  modern.story.v24_reg_latam_fintech_summit.c1:
+    text: "Join the builder roundtables (+2 Edu, +3 Rep)"
+  modern.story.v24_reg_oceania_coastal_regatta.title:
+    text: "Harbor Twilight Sailing Regatta"
+  modern.story.v24_reg_oceania_coastal_regatta.body:
+    text: "Steady trade winds drew amateur crews onto the bay for a lively twilight race."
+  modern.story.v24_reg_oceania_coastal_regatta.c1:
+    text: "Lend a hand on deck (+3 Health, -5 Stress)"
+  modern.story.v24_reg_mena_souq_spice_evening.title:
+    text: "Lantern-Lit Old Quarter Evening"
+  modern.story.v24_reg_mena_souq_spice_evening.body:
+    text: "Cool desert twilight brought families and artisans out into bustling spice and textile alleys."
+  modern.story.v24_reg_mena_souq_spice_evening.c1:
+    text: "Stroll the market and share mint tea (-6 Stress, +3 Bonds)"
+  modern.story.v24_reg_mena_solar_corridor_expo.title:
+    text: "Clean Energy & Desalination Showcase"
+  modern.story.v24_reg_mena_solar_corridor_expo.body:
+    text: "Regional engineers unveiled next-generation solar storage and coastal water systems."
+  modern.story.v24_reg_mena_solar_corridor_expo.c1:
+    text: "Tour the technical pavilions (+2 Edu, +3 Rep)"
+  modern.story.v24_reg_mena_gulf_trade_majlis.title:
+    text: "Evening Business & Community Salon"
+  modern.story.v24_reg_mena_gulf_trade_majlis.body:
+    text: "Local hosts welcomed merchants, professionals, and elders for unhurried conversation."
+  modern.story.v24_reg_mena_gulf_trade_majlis.c1:
+    text: "Exchange insights over cardamom coffee (+4 Rep, +4 Bonds)"
+  modern.story.v24_reg_mena_desert_observatory.title:
+    text: "Clear-Sky Desert Stargazing Night"
+  modern.story.v24_reg_mena_desert_observatory.body:
+    text: "Amateur astronomers set up telescopes past the city glare under a crystal-clear sky."
+  modern.story.v24_reg_mena_desert_observatory.c1:
+    text: "Spend the evening beneath the stars (-7 Stress, +1 Edu)"
+  modern.story.v24_reg_mena_maritime_heritage_dock.title:
+    text: "Historic Wooden Boatyard Visit"
+  modern.story.v24_reg_mena_maritime_heritage_dock.body:
+    text: "Master shipwrights demonstrated traditional coastal hull joinery along the waterfront."
+  modern.story.v24_reg_mena_maritime_heritage_dock.c1:
+    text: "Talk with the craft builders (-5 Stress, +2 Rep)"
+  modern.story.v24_reg_ssa_mobile_money_hub.title:
+    text: "Mobile Commerce Innovation Hub"
+  modern.story.v24_reg_ssa_mobile_money_hub.body:
+    text: "Local developers showcased offline-capable merchant tools serving fast-growing districts."
+  modern.story.v24_reg_ssa_mobile_money_hub.c1:
+    text: "Test the new payment demos (+2.5 Edu, +3 Rep)"
+  modern.story.v24_reg_ssa_creative_film_festival.title:
+    text: "Independent Cinema & Music Showcase"
+  modern.story.v24_reg_ssa_creative_film_festival.body:
+    text: "Directors and musicians premiered vibrant contemporary stories to a packed outdoor courtyard."
+  modern.story.v24_reg_ssa_creative_film_festival.c1:
+    text: "Attend the opening-night screening (-6 Stress, +3 Rep)"
+  modern.story.v24_reg_ssa_community_microgrid.title:
+    text: "District Solar Microgrid Launch"
+  modern.story.v24_reg_ssa_community_microgrid.body:
+    text: "Neighbors celebrated steady rooftop power cutting generator noise across the block."
+  modern.story.v24_reg_ssa_community_microgrid.c1:
+    text: "Back the neighborhood cooperative (+4 Rep, -3 Stress)"
+  modern.story.v24_reg_ssa_savanna_conservation.title:
+    text: "Weekend Reserve Conservation Walk"
+  modern.story.v24_reg_ssa_savanna_conservation.body:
+    text: "Park rangers invited local volunteers to help log birdlife and trail restoration."
+  modern.story.v24_reg_ssa_savanna_conservation.c1:
+    text: "Join the sunrise trail survey (+3 Health, -6 Stress)"
+  modern.story.v24_reg_ssea_monsoon_tea_house.title:
+    text: "Monsoon Rain at the Corner Teahouse"
+  modern.story.v24_reg_ssea_monsoon_tea_house.body:
+    text: "Warm downpours drummed on tin awnings while neighbors traded stories over spiced tea."
+  modern.story.v24_reg_ssea_monsoon_tea_house.c1:
+    text: "Slow down and watch the rain pass (-6 Stress, +1 Health)"
+  modern.story.v24_reg_ssea_tech_corridor_hackathon.title:
+    text: "Weekend Software Builders Sprint"
+  modern.story.v24_reg_ssea_tech_corridor_hackathon.body:
+    text: "Engineers and students filled a coworking hall to prototype logistics and clinic tools."
+  modern.story.v24_reg_ssea_tech_corridor_hackathon.c1:
+    text: "Collaborate on a working prototype (+3 Edu, +3 Rep)"
+  modern.story.v24_reg_ssea_night_hawker_feast.title:
+    text: "Night Market Culinary Gathering"
+  modern.story.v24_reg_ssea_night_hawker_feast.body:
+    text: "Fragrant wok smoke and glowing stalls drew colleagues and neighbors together after dusk."
+  modern.story.v24_reg_ssea_night_hawker_feast.c1:
+    text: "Share dishes across a long table (-5 Stress, +5 Bonds)"
+  modern.story.v24_reg_ssea_archipelago_ferry_day.title:
+    text: "Island Strait Ferry Crossing"
+  modern.story.v24_reg_ssea_archipelago_ferry_day.body:
+    text: "Salt breeze on the upper deck turned an ordinary regional crossing into a peaceful reset."
+  modern.story.v24_reg_ssea_archipelago_ferry_day.c1:
+    text: "Take in the coastal horizon (-6 Stress, +2 Health)"
+  modern.story.v24_reg_ea_autumn_maple_trail.title:
+    text: "Autumn Foliage Mountain Path"
+  modern.story.v24_reg_ea_autumn_maple_trail.body:
+    text: "Crimson maples lined the stone trail above the city, drawing quiet weekend walkers."
+  modern.story.v24_reg_ea_autumn_maple_trail.c1:
+    text: "Climb the ridge at an unhurried pace (+3 Health, -6 Stress)"
+  modern.story.v24_reg_ea_highspeed_rail_commute.title:
+    text: "High-Speed Intercity Industry Brief"
+  modern.story.v24_reg_ea_highspeed_rail_commute.body:
+    text: "A smooth bullet-train morning hop connected you with specialists across the corridor."
+  modern.story.v24_reg_ea_highspeed_rail_commute.c1:
+    text: "Exchange notes at the afternoon seminar (+3 Rep, +1.5 Edu)"
+  modern.story.v24_reg_ea_robotics_open_lab.title:
+    text: "Precision Robotics Open House"
+  modern.story.v24_reg_ea_robotics_open_lab.body:
+    text: "University and factory teams opened their floor to demonstrate dexterous assembly arms."
+  modern.story.v24_reg_ea_robotics_open_lab.c1:
+    text: "Study the live control demonstrations (+2.5 Edu, -2 Stress)"
+  modern.story.v24_reg_ea_lantern_river_night.title:
+    text: "Riverside Lantern Evening"
+  modern.story.v24_reg_ea_lantern_river_night.body:
+    text: "Hundreds of warm paper lanterns drifted across the water as families strolled the embankment."
+  modern.story.v24_reg_ea_lantern_river_night.c1:
+    text: "Release a lantern along the quay (-6 Stress, +4 Bonds)"
+  modern.story.v24_reg_eu_night_train_crossing.title:
+    text: "Overnight Cross-Border Sleeper Train"
+  modern.story.v24_reg_eu_night_train_crossing.body:
+    text: "An overnight rail line glided quietly through alpine tunnels toward a neighboring capital."
+  modern.story.v24_reg_eu_night_train_crossing.c1:
+    text: "Read in the dining car and arrive rested (-6 Stress, +1 Edu)"
+  modern.story.v24_reg_eu_municipal_concert_hall.title:
+    text: "Civic Philharmonic Evening"
+  modern.story.v24_reg_eu_municipal_concert_hall.body:
+    text: "Subsidized resident seating opened the historic hall for a stirring chamber program."
+  modern.story.v24_reg_eu_municipal_concert_hall.c1:
+    text: "Attend the evening concert (-6 Stress, +2 Rep)"
+  modern.story.v24_reg_eu_craft_guild_market.title:
+    text: "Old Square Seasonal Craft Market"
+  modern.story.v24_reg_eu_craft_guild_market.body:
+    text: "Bakers, potters, and woodworkers lined the cobblestones with regional autumn specialties."
+  modern.story.v24_reg_eu_craft_guild_market.c1:
+    text: "Walk the square with friends (-5 Stress, +3 Bonds)"
+  modern.story.v24_reg_eu_green_industrial_forum.title:
+    text: "Circular Manufacturing Symposium"
+  modern.story.v24_reg_eu_green_industrial_forum.body:
+    text: "Engineers from across the continent compared heat-pump retrofits and industrial recycling."
+  modern.story.v24_reg_eu_green_industrial_forum.c1:
+    text: "Participate in the technical sessions (+2 Edu, +3 Rep)"
+  modern.story.v24_reg_na_national_park_loop.title:
+    text: "National Park Canyon Trail Weekend"
+  modern.story.v24_reg_na_national_park_loop.body:
+    text: "Wide horizons and quiet pine switchbacks offered a clean break from city screens."
+  modern.story.v24_reg_na_national_park_loop.c1:
+    text: "Complete the scenic ridge loop (+4 Health, -6 Stress)"
+  modern.story.v24_reg_na_university_demo_day.title:
+    text: "Campus Startup Showcase Day"
+  modern.story.v24_reg_na_university_demo_day.body:
+    text: "Student founders pitched robotics, biotech, and software prototypes to local operators."
+  modern.story.v24_reg_na_university_demo_day.c1:
+    text: "Trade candid feedback with teams (+3 Rep, +2 Edu)"
+  modern.story.v24_reg_na_civic_library_lecture.title:
+    text: "Public Library Author & History Talk"
+  modern.story.v24_reg_na_civic_library_lecture.body:
+    text: "A packed reading room hosted an evening discussion on urban economics and civic craft."
+  modern.story.v24_reg_na_civic_library_lecture.c1:
+    text: "Join the audience discussion (+2 Edu, -3 Stress)"
+  modern.story.v24_reg_na_neighborhood_block_potluck.title:
+    text: "Neighborhood Block Potluck Supper"
+  modern.story.v24_reg_na_neighborhood_block_potluck.body:
+    text: "Folding tables stretched down a tree-lined street as neighbors shared home-cooked dishes."
+  modern.story.v24_reg_na_neighborhood_block_potluck.c1:
+    text: "Bring a dish and catch up with everyone (-5 Stress, +5 Bonds)"
+  # 3rd choices for critical v2.4.0 storylets
+  modern.story.v24_uhnw_art_auction_gala.c3:
+    text: "Decline the bidding floor and enjoy a quiet evening (Free)"
+  modern.story.v24_fo_sovereign_coinvest.c3:
+    text: "Request an observer seat without capital commitment (Free, +2 Rep)"
+  modern.story.v24_fo_cio_poaching.c3:
+    text: "Split portfolio mandates across outside advisors (Free)"
+  modern.story.v24_uhnw_endowment_naming.c3:
+    text: "Politely decline naming rights to keep a low profile (Free)"
+  modern.story.v24_uhnw_private_aviation_audit.c3:
+    text: "Decline press comment and move on (Free, -2 Rep)"
+  modern.story.v24_dynasty_charter_council.c3:
+    text: "Draft a simple family education compact first (Free, +3 Bonds)"
+  modern.story.v24_dynasty_heir_rivalry.c3:
+    text: "Give both sides space to cool off before next quarter (Free)"
+  modern.story.v24_civic_coalition_deadlock.c3:
+    text: "Pass a short continuing budget resolution to buy time (Free)"
+  modern.story.v24_civic_civic_townhall_storm.c3:
+    text: "Convene a citizen working committee on top concerns (Free, +3 Rep)"
+  modern.story.v24_syn_port_customs_window.c3:
+    text: "Test a small low-profile shipment (+0.6x wage, +3 Risk)"
+  modern.story.v24_syn_safe_house_rotation.c3:
+    text: "Suspend field pickups for one week (Free, -3 Risk)"
+  modern.story.v24_syn_lieutenant_loyalty_test.c3:
+    text: "Reassign their collection route quietly (Free)"
+  modern.story.v24_secret_encrypted_drive_drop.c3:
+    text: "Wipe redundant copies to minimize exposure (Free, -4 Risk)"
+  modern.story.v24_secret_burner_phone_ping.c3:
+    text: "Trace the routing trail carefully (Free, +1 Edu)"
+  modern.story.v24_secret_offshore_registry_leak.c3:
+    text: "Monitor press coverage quietly without tipping your hand (Free)"
+  modern.story.v24_child_science_fair.c3:
+    text: "Tour classmates' exhibits for inspiration (Free, -3 Stress)"
+  modern.story.v24_child_youth_athletics_finals.c3:
+    text: "Run a steady paced lap without overexerting (Free, +2 Health)"
+  modern.story.v24_child_school_debate_cup.c3:
+    text: "Serve as calm match timekeeper and moderator (Free, -2 Stress)"
+  modern.story.v24_ret_advisory_keynote.c3:
+    text: "Send brief recorded opening remarks from home (Free, +2 Rep)"
+  modern.story.v24_ret_memoir_publisher.c3:
+    text: "Keep your journals purely for quiet personal reflection (Free)"

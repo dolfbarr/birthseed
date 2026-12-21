@@ -322,6 +322,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "millis", Type: "int"},
 		{Name: "swap_target_market_id", Type: "entity_id"},
 	},
+	"modern:cmd:launch_proxy_fight": {
+		{Name: "business_id", Type: "entity_id", Required: true},
+	},
 	"modern:cmd:launch_rd_program": {
 		{Name: "business_id", Type: "entity_id", Required: true},
 		{Name: "kind", Type: "string", Required: true},
@@ -358,6 +361,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "child_id", Type: "entity_id", Required: true},
 		{Name: "plan", Type: "string", Required: true},
 	},
+	"modern:cmd:set_childhood_activity": {
+		{Name: "activity", Type: "string", Required: true},
+	},
 	"modern:cmd:set_corporate_governance": {
 		{Name: "business_id", Type: "entity_id", Required: true},
 		{Name: "executive_role", Type: "string"},
@@ -369,6 +375,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "monthly_amount", Type: "money_minor", Required: true},
 		{Name: "cancel", Type: "bool"},
 	},
+	"modern:cmd:set_retirement_pursuit": {
+		{Name: "pursuit", Type: "string", Required: true},
+	},
 	"modern:cmd:sponsor_relative_visa": {
 		{Name: "relative_id", Type: "entity_id", Required: true},
 	},
@@ -377,6 +386,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "target_class", Type: "string", Required: true},
 		{Name: "target_tier", Type: "string"},
 		{Name: "use_construction_loan", Type: "bool"},
+	},
+	"modern:cmd:take_private_lbo": {
+		{Name: "business_id", Type: "entity_id", Required: true},
+		{Name: "leverage_pct", Type: "int"},
 	},
 	"modern:family_plan": {
 		{Name: "kind", Type: "string", Required: true},

@@ -202,6 +202,33 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		case "mutual_aid":
 			cand.Outcome = modern.OutcomeVector{SocialDelta: 2.5, StressDelta: -3.5, AffinityTraits: []string{"gregarious", "diligent"}}
 		}
+	case modern.StoryletNPCKinBailout:
+		switch ch.ID {
+		case "send_bailout":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 14, CashCostUSD: head.Amount}
+		case "offer_partial":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 7, CashCostUSD: head.Amount / 2}
+		default:
+			cand.Outcome = modern.OutcomeVector{SocialDelta: -3}
+		}
+	case modern.StoryletNPCVentureInvite:
+		switch ch.ID {
+		case "coinvest_full":
+			cand.Outcome = modern.OutcomeVector{NetWorthDeltaUSD: float64(head.Amount) * 0.45, CashCostUSD: head.Amount, RiskExposure: 1.4, SocialDelta: 6}
+		case "advise_only":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 6}
+		default:
+			cand.Outcome = modern.OutcomeVector{SocialDelta: -1}
+		}
+	case modern.StoryletNPCReconciliation:
+		switch ch.ID {
+		case "host_dinner":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 20, StressDelta: -6, CashCostUSD: head.Amount}
+		case "meet_coffee":
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 12, StressDelta: -3}
+		default:
+			cand.Outcome = modern.OutcomeVector{SocialDelta: -3}
+		}
 	case modern.StoryletMilestoneBirthday:
 		switch ch.ID {
 		case "quiet_reflection":
@@ -1510,6 +1537,9 @@ func (e *Engine) executeAutopilotProactive(maxCmds int, chronCount *int) (bool, 
 	}
 	// Teens 14-17 in extreme poverty may take teen part-time shift or stay in school; youth 8-17 may engage hobbies; adult suite starts at Age 18.
 	if prof.AgeYears < 18 {
+		if prof.AgeYears >= 6 && pc.ChildhoodActivity == "" {
+			e.runAutopilotChildhoodActivity(prof, &pc, actor, chronCount)
+		}
 		if prof.AgeYears >= 14 && pc.FamilyWealthClass == modern.FamilyClassExtremePoverty && pc.ActiveSideHustle == "" && prof.RunwayMonths < 2.0 {
 			raw, _ := MarshalPayload(ToggleSideHustlePayload{HustleID: modern.SideHustleTeenPartTime})
 			env := kernel.CommandEnvelope{Type: CmdToggleSideHustle, Payload: raw}
@@ -3495,6 +3525,8 @@ func (e *Engine) runProactiveSocialAndFamily(
 			})
 		}
 	}
+
+	e.executeAutopilotV240Parity(prof, actor, pc, executed, maxCmds, chronCount)
 
 	return false, ""
 }

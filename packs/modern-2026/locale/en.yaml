@@ -10240,3 +10240,225 @@ strings:
     text: "This action only applies to your own secrets."
   modern.err.cmd.op_not_found:
     text: "No matching active covert operation found."
+  modern.err.cmd.no_external_board:
+    text: "Proxy fight requires an institutional or publicly listed board."
+  modern.err.cmd.board_control_intact:
+    text: "Proxy fight requires board pressure >= 45 or an ousted executive role."
+  modern.err.cmd.proxy_fight_cooldown:
+    text: "Proxy fight campaign is currently on cooldown."
+  modern.err.cmd.not_public_company:
+    text: "Take-private buyout requires a publicly listed company."
+  modern.err.cmd.no_public_float:
+    text: "No public share float remains to retire."
+  modern.err.cmd.age_6_17:
+    text: "Childhood activities are available between ages 6 and 17."
+  modern.err.cmd.retired_or_65:
+    text: "Retirement pursuits require retirement or age 65+."
+  modern.delta.proxy_fight_fee:
+    text: "Proxy Fight Advisory Fee"
+  modern.delta.take_private_equity:
+    text: "Take-Private Cash Equity"
+  modern.delta.childhood_activity:
+    text: "Childhood Activity"
+  modern.delta.retirement_pursuit:
+    text: "Retirement Pursuit"
+  modern.chron.proxy_fight_won:
+    text: "Won a decisive shareholder proxy fight at {{.Firm}}, reclaiming founder control and cutting board pressure."
+  modern.chron.proxy_fight_lost:
+    text: "Fell short in the shareholder proxy contest at {{.Firm}}; institutional investors tightened oversight."
+  modern.chron.take_private_lbo:
+    text: "Completed a leveraged take-private buyout of {{.Firm}}, retiring public float and restoring private founder control."
+  modern.chron.childhood_activity_set:
+    text: "Committed after-school schedule to a new childhood activity ({{.Activity}})."
+  modern.chron.retirement_pursuit_set:
+    text: "Set active retirement pursuit ({{.Pursuit}})."
+  modern.opp_kind.board_advisory:
+    text: "Board Advisory Seat"
+  modern.opp_kind.senior_mentorship:
+    text: "Senior Mentorship Fellowship"
+  modern.opp.board_advisory.title:
+    text: "Independent Board Advisory Seat"
+  modern.opp.board_advisory.detail:
+    text: "Regional executives invited you onto an advisory board offering steady honoraria and civic influence."
+  modern.opp.senior_mentorship.title:
+    text: "Senior Mentorship & Guild Circle"
+  modern.opp.senior_mentorship.detail:
+    text: "A local guild invited you to mentor emerging practitioners, boosting fulfillment and community respect."
+  ui.cmd.launch_proxy_fight:
+    text: "Launch Shareholder Proxy Fight"
+  ui.cmd.take_private_lbo:
+    text: "Take Company Private (Buyout)"
+  ui.cmd.set_childhood_activity:
+    text: "Set Childhood After-School Activity"
+  ui.cmd.set_retirement_pursuit:
+    text: "Set Active Retirement Pursuit"
+  modern.action.proxy_fight:
+    text: "Launch Shareholder Proxy Fight"
+  modern.action.take_private_lbo:
+    text: "Take Company Private (Leveraged Buyout)"
+  modern.action.childhood_activity:
+    text: "After-School Activity (Ages 6–17)"
+  modern.action.retirement_pursuit:
+    text: "Active Retirement Pursuit (65+)"
+  modern.story.npc_kin_bailout.title:
+    text: "Family Cash-Flow Call from {{.Relative}}"
+  modern.story.npc_kin_bailout.body:
+    text: "{{.Relative}} hit an urgent cash shortfall and asked if you could help bridge {{.Amount}}."
+  modern.story.npc_kin_bailout.choice_full:
+    text: "Wire full support amount (+14 Bond, +3 Rep)"
+  modern.story.npc_kin_bailout.choice_partial:
+    text: "Send half to cushion the month (+7 Bond)"
+  modern.story.npc_kin_bailout.choice_decline:
+    text: "Decline politely and offer advice instead (Free)"
+  modern.story.npc_venture_invite.title:
+    text: "Co-Investment Pitch from {{.Contact}}"
+  modern.story.npc_venture_invite.body:
+    text: "{{.Contact}} is launching a local venture and invited you to join with a {{.Amount}} early ticket."
+  modern.story.npc_venture_invite.choice_invest:
+    text: "Co-invest early ticket (high upside, risk of loss)"
+  modern.story.npc_venture_invite.choice_advise:
+    text: "Offer strategic advice without cash (Free, +6 Bond)"
+  modern.story.npc_venture_invite.choice_pass:
+    text: "Pass on the venture politely (Free)"
+  modern.story.npc_reconciliation.title:
+    text: "Olive Branch from {{.Contact}}"
+  modern.story.npc_reconciliation.body:
+    text: "After a long quiet stretch, {{.Contact}} reached out hoping to clear the air and reconnect."
+  modern.story.npc_reconciliation.choice_coffee:
+    text: "Meet for coffee and talk openly (Free, +12 Bond)"
+  modern.story.npc_reconciliation.choice_dinner:
+    text: "Host a warm reconciliation dinner (+20 Bond, -6 Stress)"
+  modern.story.npc_reconciliation.choice_distance:
+    text: "Keep polite distance for now (Free)"
+  modern.chron.npc_kin_bailout_sent:
+    text: "Wired {{.Amount}} to help {{.Relative}} bridge a household crunch."
+  modern.chron.npc_kin_bailout_declined:
+    text: "Politely declined a financial bailout request from {{.Relative}}."
+  modern.chron.npc_venture_won:
+    text: "Co-investment with {{.Contact}} paid off handsomely, returning {{.Amount}}!"
+  modern.chron.npc_venture_backed:
+    text: "Backed {{.Contact}}'s early venture with {{.Amount}}."
+  modern.chron.npc_venture_advised:
+    text: "Advised {{.Contact}} on their venture launch without risking personal capital."
+  modern.chron.npc_reconciled:
+    text: "Reconnected warmly with {{.Contact}}, repairing a strained bond."
+  modern.autopilot.action.estate_will:
+    text: "Register Family Estate Will"
+  modern.autopilot.action.naturalization:
+    text: "Apply for Citizenship Naturalization"
+  modern.autopilot.action.family_office:
+    text: "Establish Single-Family Office"
+  modern.autopilot.action.corp_rd:
+    text: "Launch Corporate R&D Track"
+  modern.autopilot.action.counter_intel:
+    text: "Run Counter-Intelligence Sweep"
+  # --- v2.4.0 G7: +6 Curated Scenarios ---
+  modern.scenario.singapore_family_office.title:
+    text: "Singapore Family Office"
+  modern.scenario.singapore_family_office.summary:
+    text: "Scale private wealth in Singapore into an institutional Single-Family Office, multi-property portfolio, and $50M dynastic balance sheet without going bankrupt."
+  modern.scenario.singapore_family_office.obj_fo:
+    text: "Establish a Single-Family Office"
+  modern.scenario.singapore_family_office.obj_props:
+    text: "Own at least 2 real estate properties"
+  modern.scenario.singapore_family_office.obj_50m:
+    text: "Reach $50M global net worth"
+  modern.scenario.tokyo_polyglot_scholar.title:
+    text: "Tokyo Polyglot Scholar"
+  modern.scenario.tokyo_polyglot_scholar.summary:
+    text: "Master three languages, complete doctoral research in Tokyo, and rise to senior executive rank across international corridors."
+  modern.scenario.tokyo_polyglot_scholar.obj_langs:
+    text: "Achieve fluency in 3 languages"
+  modern.scenario.tokyo_polyglot_scholar.obj_phd:
+    text: "Earn a Doctoral (PhD) degree"
+  modern.scenario.tokyo_polyglot_scholar.obj_rung4:
+    text: "Reach Career Rung 4+"
+  modern.scenario.lagos_fintech_builder.title:
+    text: "Lagos Fintech Builder"
+  modern.scenario.lagos_fintech_builder.summary:
+    text: "Navigate emerging-market inflation and FX volatility from Lagos to build a $5M venture and take it public."
+  modern.scenario.lagos_fintech_builder.obj_survive:
+    text: "Survive to year 2040 solvent"
+  modern.scenario.lagos_fintech_builder.obj_biz:
+    text: "Build a company valued at $5M+"
+  modern.scenario.lagos_fintech_builder.obj_ipo:
+    text: "Take your company public"
+  modern.scenario.medellin_underworld_kingpin.title:
+    text: "Shadow Syndicate Architect"
+  modern.scenario.medellin_underworld_kingpin.summary:
+    text: "Climb to the upper echelons of an international syndicate from Medellin in Ironman mode without ever catching a conviction."
+  modern.scenario.medellin_underworld_kingpin.obj_rank3:
+    text: "Reach Syndicate Rank 3 (Captain)"
+  modern.scenario.medellin_underworld_kingpin.obj_rank4:
+    text: "Reach Syndicate Rank 4 (Underboss)"
+  modern.scenario.medellin_underworld_kingpin.obj_10m:
+    text: "Accumulate $10M net worth"
+  modern.scenario.zurich_property_baron.title:
+    text: "Zurich Property Baron"
+  modern.scenario.zurich_property_baron.summary:
+    text: "Assemble a Swiss real estate empire from Zurich across residential and commercial tiers while keeping debt disciplined."
+  modern.scenario.zurich_property_baron.obj_props2:
+    text: "Acquire 2 real estate properties"
+  modern.scenario.zurich_property_baron.obj_props3:
+    text: "Acquire 3 real estate properties"
+  modern.scenario.zurich_property_baron.obj_15m:
+    text: "Reach $15M net worth"
+  modern.scenario.global_nomad_bucket_master.title:
+    text: "Global Nomad Bucket List"
+  modern.scenario.global_nomad_bucket_master.summary:
+    text: "Launch from Lisbon as a multilingual world citizen, fulfilling lifetime bucket goals while living richly past age 55."
+  modern.scenario.global_nomad_bucket_master.obj_langs2:
+    text: "Achieve fluency in 2 languages"
+  modern.scenario.global_nomad_bucket_master.obj_bucket3:
+    text: "Complete 3 lifetime bucket goals"
+  modern.scenario.global_nomad_bucket_master.obj_age55:
+    text: "Thrive past age 55"
+  # --- v2.4.0 D5: +24 Non-Western Regional MNCs ---
+  modern.mnc.andes_cloud_systems:
+    text: "Andes Cloud Systems"
+  modern.mnc.solaris_latam_bank:
+    text: "Solaris LatAm Bancorp"
+  modern.mnc.pacifico_energias:
+    text: "Pacifico Energias"
+  modern.mnc.mercator_sur_logistics:
+    text: "Mercator Sur Logistics"
+  modern.mnc.crescent_horizon_energy:
+    text: "Crescent Horizon Energy"
+  modern.mnc.gulf_sovereign_capital:
+    text: "Gulf Sovereign Capital"
+  modern.mnc.levant_maritime_ports:
+    text: "Levant Maritime Ports"
+  modern.mnc.nile_urban_holdings:
+    text: "Nile Urban Holdings"
+  modern.mnc.deccan_digital_foundry:
+    text: "Deccan Digital Foundry"
+  modern.mnc.bharat_biosciences:
+    text: "Bharat Biosciences"
+  modern.mnc.nusantara_mobility_group:
+    text: "Nusantara Mobility Group"
+  modern.mnc.mekong_precision_works:
+    text: "Mekong Precision Works"
+  modern.mnc.straits_med_network:
+    text: "Straits Medical Network"
+  modern.mnc.hanriver_semiconductor:
+    text: "HanRiver Semiconductor"
+  modern.mnc.formosa_wafer_systems:
+    text: "Formosa Wafer Systems"
+  modern.mnc.pearl_river_robotics:
+    text: "Pearl River Robotics"
+  modern.mnc.seoul_aegis_systems:
+    text: "Seoul Aegis Systems"
+  modern.mnc.ekko_pan_africa_pay:
+    text: "Ekko Pan-Africa Pay"
+  modern.mnc.savanna_telecom_grid:
+    text: "Savanna Telecom Grid"
+  modern.mnc.cape_minerals_energy:
+    text: "Cape Minerals & Energy"
+  modern.mnc.atlas_maghreb_industry:
+    text: "Atlas Maghreb Industries"
+  modern.mnc.vistula_cloud_forge:
+    text: "Vistula Cloud Forge"
+  modern.mnc.bohemia_precision_auto:
+    text: "Bohemia Precision Auto"
+  modern.mnc.steppe_corridor_energy:
+    text: "Steppe Corridor Energy"

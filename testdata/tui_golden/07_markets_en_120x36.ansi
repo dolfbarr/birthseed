@@ -1,5 +1,5 @@
  BIRTHSEED  2026-04 (Q2) · Age 32 (Adulthood) · New York           [|| Paused] [1x][2x][4x] [C:3m] [Progress Graph] [EN]
-Health ████ 90 Stress ░░░░ 9 Load 25/100 Education 88 Reputation 10 Cash $11,967 NW $11,967      [Auto:Off]   [Sandbox] 
+Health ████ 90 Stress ░░░░ 6 Load 25/100 Education 88 Reputation 10 Cash $11,963 NW $11,963      [Auto:Off]   [Sandbox] 
 [1] Life   [2] Career & Money   [3] People & World                                           [/: Actions] [F2: Settings]
  Jobs & Lifestyle    My Businesses    Markets & Bonds    My Stuff & Shop    Cashflow 
 [M: Easy Mode]  [B: Buy 1]  [Z: Size]  [S: Sell (x)]  [A: Auto]  [O: Buy Bond]  [T: 5Y]  [X: Sell Bond (x)]
@@ -7,27 +7,27 @@ Health ████ 90 Stress ░░░░ 9 Load 25/100 Education 88 Reputation
 │ Stock Markets (24-Month Trend)           [H: All Sectors] [Y: Default] │ │ Government Bonds & Active Debt            │
 │ Ticker                               Price Trend            Δ     Qty┃ │ │ Country             Yield 5Y      MtM Val │
 │ ─────────────────────────────────────────────────────────────────────┃ │ │ ───────────────────────────────────────── │
-│ > Global All-World ETF (WRLD)         $131       ▁▁▄█   +5.3%       -┃ │ │   Germany               3.1%           €0 │
-│   US 500 Large-Cap ETF (US500)        $608       ▁▁▄█   +4.6%       -┃ │ │   Japan                 1.3%           ¥0 │
-│   Europe Blue-Chip ETF (EURX)         €101       ▁▁▅█   +3.9%       -┃ │ │   Nigeria              31.3%           ₦0 │
+│ > Global All-World ETF (WRLD)         $131       ▁▁▄█   +5.3%       -┃ │ │   Germany               3.3%           €0 │
+│   US 500 Large-Cap ETF (US500)        $608       ▁▁▄█   +4.6%       -┃ │ │   Japan                 1.2%           ¥0 │
+│   Europe Blue-Chip ETF (EURX)         €101       ▁▁▅█   +3.9%       -┃ │ │   Nigeria              31.5%           ₦0 │
 │   Asia-Pacific Index ETF (APAC)        $88       ▁▁▄█   +4.3%       -┃ │ │   Singapore             3.7%          S$0 │
-│   Emerging Markets ETF (EMKT)          $51       ▁▁▄█   +5.7%       -┃ │ │   Turkey               42.5%           ₺0 │
-│   Physical Gold Bullion (XAU)       $2,762       ▂▁█▇    0.0%       -┃ │ │   United States         4.4%           $0 │
+│   Emerging Markets ETF (EMKT)          $51       ▁▁▄█   +5.7%       -┃ │ │   Turkey               42.2%           ₺0 │
+│   Physical Gold Bullion (XAU)       $2,762       ▂▁▇█    0.0%       -┃ │ │   United States         4.5%           $0 │
 │   Global Commodities Basket (CMD…     $115       ▁▁▅█   +5.4%       -┃ │ │                                           │
 │   Major Digital Assets (CRYP)         $587       █▅▁▁   +0.5%       -│ │ │ Fixed-Term Deposits                       │
 │   Germany Consumer Index               €71       ▅▁▄█   +2.7%       -│ │ │ [D: Open CD] [K: 12m] [R: Redeem (x)]     │
 │   Germany Defense Index               €135       ▁▁▄█   +3.0%       -│ │ │ 3m 3.7% · 12m 4.3% · 36m 4.9%             │
 │   Germany Energy Index                 €87       ▆▁█▅   -1.3%       -│ │ │ No active fixed deposits.                 │
 │   Germany Finance Index               €103       ▃▁█▆   -1.0%       -│ │ │                                           │
-│   Germany Healthcare & Medicine …     €121       ▃▃█▁   -5.5%       -│ │ │ Private Markets (Angel & VC)              │
-│   Germany Legal Services Index        €119       ▁▁▄█   +3.2%       -│ │ │ Angel: Locked (<$250K) · VC/PE LP: Locked │
-│   Germany Real Estate Index            €84       ▁▁▇█   +0.7%       -│ │ │ (<$1M) · Investor Net: 0                  │
-│   Germany Technology Index            €183       ▁▂▃█   +5.9%       -│ │ │ [N: Next Deal] [U: Angel (x)] [G: VC LP … │
-│   Japan Consumer Index             ¥11,879       ▁▅█▇   -0.5%       -│ │ │ Angel Deal: HyperLocal ColdChain          │
-│   Japan Defense Index              ¥22,321       ▁▄▆█   +1.1%       -│ │ │             (Consumer) · Min $25,000 ·    │
-│   Japan Energy Index               ¥14,863       ▁▁█▆   -0.9%       -│ │ │             48m                           │
-│   Japan Finance Index              ¥16,586       ▁▇█▃   -1.1%       -│ │ │ Fund Offer: Apex Frontier VC Fund ·       │
-│   Japan Healthcare & Medicine In…  ¥21,578       ▁▄▇█   +0.4%       -│ │ │             Venture Growth Fund · Min     │
+│   Germany Healthcare & Medicine …     €121       ▄▃█▁   -5.5%       -│ │ │ Private Markets (Angel & VC)              │
+│   Germany Legal Services Index        €119       ▁▁▄█   +3.3%       -│ │ │ Angel: Locked (<$250K) · VC/PE LP: Locked │
+│   Germany Real Estate Index            €83       ▁▁▇█   +0.7%       -│ │ │ (<$1M) · Investor Net: 0                  │
+│   Germany Technology Index            €182       ▁▂▃█   +5.9%       -│ │ │ [N: Next Deal] [U: Angel (x)] [G: VC LP … │
+│   Japan Consumer Index             ¥11,894       ▁▅█▇   -0.4%       -│ │ │ Angel Deal: HyperLocal ColdChain          │
+│   Japan Defense Index              ¥22,338       ▁▄▆█   +1.1%       -│ │ │             (Consumer) · Min $25,000 ·    │
+│   Japan Energy Index               ¥14,878       ▁▁█▆   -0.8%       -│ │ │             48m                           │
+│   Japan Finance Index              ¥16,579       ▁█▇▃   -1.1%       -│ │ │ Fund Offer: Apex Frontier VC Fund ·       │
+│   Japan Healthcare & Medicine In…  ¥21,592       ▁▄▇█   +0.5%       -│ │ │             Venture Growth Fund · Min     │
 │ ────────────────────────────────────────────────────────────────────── │ │             $250,000 · 6y                 │
 │ Selected: Global All-World ETF (WRLD) · Pos: 0 ($0)                    │ │                                           │
 │ Div Yield: 1.7% · Vol: 3% · Beta: 1.00                                 │ │ Debt                                      │

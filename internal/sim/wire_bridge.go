@@ -111,13 +111,13 @@ func categorizeWireCommand(cmdType string) string {
 	switch {
 	case strings.Contains(cmdType, "equity"), strings.Contains(cmdType, "bond"), strings.Contains(cmdType, "deposit"), strings.Contains(cmdType, "invest"), strings.Contains(cmdType, "loan"), strings.Contains(cmdType, "heloc"), strings.Contains(cmdType, "bankrupt"), strings.Contains(cmdType, "pension"), strings.Contains(cmdType, "retire"), strings.Contains(cmdType, "tax"), strings.Contains(cmdType, "remit"):
 		return "finance"
-	case strings.Contains(cmdType, "career"), strings.Contains(cmdType, "job"), strings.Contains(cmdType, "study"), strings.Contains(cmdType, "degree"), strings.Contains(cmdType, "uni"), strings.Contains(cmdType, "side_hustle"), strings.Contains(cmdType, "promotion"), strings.Contains(cmdType, "license"), strings.Contains(cmdType, "credential"):
+	case strings.Contains(cmdType, "career"), strings.Contains(cmdType, "job"), strings.Contains(cmdType, "study"), strings.Contains(cmdType, "degree"), strings.Contains(cmdType, "uni"), strings.Contains(cmdType, "side_hustle"), strings.Contains(cmdType, "promotion"), strings.Contains(cmdType, "license"), strings.Contains(cmdType, "credential"), strings.Contains(cmdType, "childhood_activity"):
 		return "career_education"
-	case strings.Contains(cmdType, "business"), strings.Contains(cmdType, "firm"), strings.Contains(cmdType, "ipo"), strings.Contains(cmdType, "vc"), strings.Contains(cmdType, "family_office"):
+	case strings.Contains(cmdType, "business"), strings.Contains(cmdType, "firm"), strings.Contains(cmdType, "ipo"), strings.Contains(cmdType, "vc"), strings.Contains(cmdType, "family_office"), strings.Contains(cmdType, "proxy_fight"), strings.Contains(cmdType, "take_private"):
 		return "business"
 	case strings.Contains(cmdType, "housing"), strings.Contains(cmdType, "property"), strings.Contains(cmdType, "mortgage"), strings.Contains(cmdType, "relocate"), strings.Contains(cmdType, "visa"), strings.Contains(cmdType, "travel"):
 		return "housing_mobility"
-	case strings.Contains(cmdType, "health"), strings.Contains(cmdType, "therapy"), strings.Contains(cmdType, "wellness"), strings.Contains(cmdType, "habit"), strings.Contains(cmdType, "hobby"), strings.Contains(cmdType, "pet"), strings.Contains(cmdType, "lifestyle"):
+	case strings.Contains(cmdType, "health"), strings.Contains(cmdType, "therapy"), strings.Contains(cmdType, "wellness"), strings.Contains(cmdType, "habit"), strings.Contains(cmdType, "hobby"), strings.Contains(cmdType, "pet"), strings.Contains(cmdType, "lifestyle"), strings.Contains(cmdType, "retirement_pursuit"):
 		return "health_lifestyle"
 	case strings.Contains(cmdType, "social"), strings.Contains(cmdType, "date"), strings.Contains(cmdType, "marry"), strings.Contains(cmdType, "divorce"), strings.Contains(cmdType, "child"), strings.Contains(cmdType, "family"), strings.Contains(cmdType, "heir"), strings.Contains(cmdType, "estate"), strings.Contains(cmdType, "secret"):
 		return "social_family"

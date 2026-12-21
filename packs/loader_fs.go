@@ -3,6 +3,8 @@ package packs
 import (
 	"bytes"
 	"cmp"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -310,7 +312,18 @@ func loadFromSources(sources map[string]PackSource, engineVersion string, limits
 						if st.Size() > limits.MaxWorldDataBytes {
 							return nil, fmt.Errorf("pack %s worlddata %q exceeds %d bytes", id, m.WorldData.SQLitePath, limits.MaxWorldDataBytes)
 						}
+						wdFile, oErr := fsys.Open(joinPackPath(dir, filepath.ToSlash(cleanRel)))
+						if oErr != nil {
+							return nil, fmt.Errorf("pack %s open worlddata %q: %w", id, m.WorldData.SQLitePath, oErr)
+						}
+						h := sha256.New()
+						_, cErr := io.Copy(h, io.LimitReader(wdFile, limits.MaxWorldDataBytes+1))
+						_ = wdFile.Close()
+						if cErr != nil {
+							return nil, fmt.Errorf("pack %s hash worlddata %q: %w", id, m.WorldData.SQLitePath, cErr)
+						}
 						bundle.WorldDataSQLitePath = filepath.Join(src.DiskPath, cleanRel)
+						bundle.WorldDataSQLiteSHA256 = hex.EncodeToString(h.Sum(nil))
 					}
 				}
 			}
@@ -555,21 +568,23 @@ func mergePackGameplayYAMLs(
 	}); err != nil {
 		return fmt.Errorf("pack %s careers: %w", id, err)
 	}
-	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "storylets.yaml"), limits.MaxSingleFileBytes, totalBytes, func(stf *storyletsFile) error {
-		seen := make(map[string]bool, len(stf.Storylets))
-		for _, st := range stf.Storylets {
-			if seen[st.ID] {
-				return fmt.Errorf("duplicate storylet id %q", st.ID)
+	for _, stFile := range []string{"storylets.yaml", "storylets_v240.yaml"} {
+		if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, stFile), limits.MaxSingleFileBytes, totalBytes, func(stf *storyletsFile) error {
+			seen := make(map[string]bool, len(stf.Storylets))
+			for _, st := range stf.Storylets {
+				if seen[st.ID] {
+					return fmt.Errorf("duplicate storylet id %q", st.ID)
+				}
+				seen[st.ID] = true
+				if _, exists := bundle.Storylets[st.ID]; exists && !m.AllowsOverride("storylets") {
+					return fmt.Errorf("override of storylet %q not permitted by merge_policy", st.ID)
+				}
+				bundle.Storylets[st.ID] = st
 			}
-			seen[st.ID] = true
-			if _, exists := bundle.Storylets[st.ID]; exists && !m.AllowsOverride("storylets") {
-				return fmt.Errorf("override of storylet %q not permitted by merge_policy", st.ID)
-			}
-			bundle.Storylets[st.ID] = st
+			return checkCollectionCap("storylets", len(bundle.Storylets), limits.MaxEntriesPerCollection)
+		}); err != nil {
+			return fmt.Errorf("pack %s %s: %w", id, stFile, err)
 		}
-		return checkCollectionCap("storylets", len(bundle.Storylets), limits.MaxEntriesPerCollection)
-	}); err != nil {
-		return fmt.Errorf("pack %s storylets: %w", id, err)
 	}
 	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "mncs.yaml"), limits.MaxSingleFileBytes, totalBytes, func(mf *mncsFile) error {
 		seen := make(map[string]bool, len(mf.MNCs))
@@ -660,6 +675,7 @@ func mergePackLocales(
 			}
 			base := strings.TrimSuffix(ent.Name(), ".yaml")
 			base = strings.TrimPrefix(base, "chronicle_")
+			base = strings.TrimPrefix(base, "narrative_")
 			base = strings.ToLower(base)
 			if bcp47Pattern.MatchString(base) {
 				langSet[base] = true
@@ -673,7 +689,7 @@ func mergePackLocales(
 	slices.Sort(langs)
 
 	for _, lang := range langs {
-		for _, fname := range []string{lang + ".yaml", "chronicle_" + lang + ".yaml"} {
+		for _, fname := range []string{lang + ".yaml", "chronicle_" + lang + ".yaml", "narrative_" + lang + ".yaml"} {
 			if err := mergeOptionalYAMLLimited(fsys, joinPackPath(locDir, fname), limits.MaxSingleFileBytes, totalBytes, func(lf *localeFile) error {
 				entries := make(map[string]i18n.Entry, len(lf.Strings))
 				for k, v := range lf.Strings {

@@ -170,56 +170,40 @@ func CountryMobilityProfileForISO(iso3 string, gdpPerCapitaUSD float64) CountryM
 	}
 
 	prYears := 5
-	switch upper {
-	case "CAN", "AUS", "SGP", "NZL":
-		prYears = 3
-	}
-
 	natYears := 5
-	switch upper {
-	case "CAN":
-		natYears = 3
-	case "AUS":
-		natYears = 4
-	case "ESP", "CHE", "AUT", "ITA", "ARE", "SAU", "QAT", "KWT", "CHN", "IND":
-		natYears = 10
-	}
-
 	skilledFeeUSD := kernel.Amount(15_000)
 	if gdpPerCapitaUSD > 0 && gdpPerCapitaUSD < 8_000 {
 		skilledFeeUSD = 7_500
 	}
-	switch upper {
-	case "USA":
-		skilledFeeUSD = 50_000
-	case "GBR":
-		skilledFeeUSD = 95_000
-	case "AUS":
-		skilledFeeUSD = 110_000
-	case "CAN":
-		skilledFeeUSD = 20_000
-	case "CHE":
-		skilledFeeUSD = 35_000
-	case "DEU", "FRA", "NLD", "ESP", "ITA", "PRT", "SWE", "POL":
-		skilledFeeUSD = 11_000
-	}
-
 	prFeeUSD := kernel.Amount(45_000)
 	natFeeUSD := kernel.Amount(50_000)
 	if gdpPerCapitaUSD > 0 && gdpPerCapitaUSD < 10_000 {
 		prFeeUSD = 15_000
 		natFeeUSD = 20_000
 	}
-	switch upper {
-	case "GBR":
-		prFeeUSD = 280_000
-		natFeeUSD = 190_000
-	case "USA":
-		prFeeUSD = 144_000
-		natFeeUSD = 76_000
-	case "DEU":
-		prFeeUSD = 12_500
-		natFeeUSD = 28_000
+	graceMo := 3
+
+	// Top-60 curated statutory mobility profiles (v2.4.0 D5): exact empirical PR/naturalization residency
+	// years, statutory filing fees (USD cents), and job-loss grace periods.
+	if rule, ok := curatedMobilityTop60[upper]; ok {
+		if rule.prYears > 0 {
+			prYears = rule.prYears
+		}
+		if rule.natYears > 0 {
+			natYears = rule.natYears
+		}
+		if rule.skilledFeeUSD > 0 {
+			skilledFeeUSD = rule.skilledFeeUSD
+		}
+		if rule.prFeeUSD > 0 {
+			prFeeUSD = rule.prFeeUSD
+		}
+		if rule.natFeeUSD > 0 {
+			natFeeUSD = rule.natFeeUSD
+		}
+		if rule.graceMo > 0 {
+			graceMo = rule.graceMo
+		}
 	}
 
 	floorMult := 1.15
@@ -230,11 +214,6 @@ func CountryMobilityProfileForISO(iso3 string, gdpPerCapitaUSD float64) CountryM
 		floorMult = 1.35
 	case upper == "GBR" || upper == "SGP" || upper == "AUS":
 		floorMult = 1.25
-	}
-
-	graceMo := 3
-	if upper == "USA" {
-		graceMo = 2
 	}
 
 	gv := goldenVisaSpecs[upper]

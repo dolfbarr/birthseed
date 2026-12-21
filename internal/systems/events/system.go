@@ -28,6 +28,7 @@ const (
 // critical PendingInterrupt per tick (always with >= 1 free unblocked choice) or ambient chronicle notes.
 type System struct {
 	storylets []modern.StoryletDef
+	byID      map[string]modern.StoryletDef
 }
 
 func New(storylets []modern.StoryletDef) *System {
@@ -35,7 +36,11 @@ func New(storylets []modern.StoryletDef) *System {
 	slices.SortFunc(cp, func(a, b modern.StoryletDef) int {
 		return cmp.Compare(a.ID, b.ID)
 	})
-	return &System{storylets: cp}
+	byID := make(map[string]modern.StoryletDef, len(cp))
+	for _, st := range cp {
+		byID[st.ID] = st
+	}
+	return &System{storylets: cp, byID: byID}
 }
 
 func (*System) Name() string        { return "events" }
@@ -101,6 +106,8 @@ type storyletEvalCtx struct {
 	syndicateRank            int
 	activeHobbies            map[string]float64
 	acquiredMobilityImpaired bool
+	dynastyGen               int
+	hasFamilyOffice          bool
 }
 
 func (s *System) Tick(ctx *kernel.TickContext) error {
@@ -147,6 +154,53 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						{ID: "ack", Label: kernel.NewTextRef("modern.story.autopilot_guard.choice_resume", nil)},
 					},
 				})
+				return nil
+			}
+		}
+	}
+
+	// 1b. Process due delayed storylet chains scheduled by ChainStoryletID (v2.4.0 F5).
+	if len(pc.PendingStoryletChains) > 0 && len(ws.PendingInterrupts) == 0 {
+		dueIdx := -1
+		var dueSt modern.StoryletDef
+		for i, ch := range pc.PendingStoryletChains {
+			if ch.TriggerTick <= ws.Clock.Tick {
+				if nextSt, ok := s.byID[ch.StoryletID]; ok {
+					dueIdx = i
+					dueSt = nextSt
+					break
+				}
+			}
+		}
+		if dueIdx >= 0 {
+			remaining := make([]modern.ScheduledStoryletChain, 0, len(pc.PendingStoryletChains)-1)
+			remaining = append(remaining, pc.PendingStoryletChains[:dueIdx]...)
+			remaining = append(remaining, pc.PendingStoryletChains[dueIdx+1:]...)
+			pc.PendingStoryletChains = remaining
+			if dueSt.Critical {
+				choices := make([]kernel.InterruptChoice, 0, len(dueSt.Choices))
+				for _, opt := range dueSt.Choices {
+					choices = append(choices, kernel.InterruptChoice{
+						ID:    opt.ID,
+						Label: kernel.NewTextRef(opt.LabelKey, nil),
+					})
+				}
+				ws.EnqueueInterrupt(kernel.PendingInterrupt{
+					ID:         fmt.Sprintf("intr_%s_%d_%d", dueSt.ID, ws.Clock.Tick, ws.NextEventSeq()),
+					StoryletID: dueSt.ID,
+					Tick:       ws.Clock.Tick,
+					PhaseOrder: int(kernel.PhaseEvents),
+					EventSeq:   ws.NextEventSeq(),
+					Title:      kernel.NewTextRef(dueSt.TitleKey, nil),
+					Body:       kernel.NewTextRef(dueSt.BodyKey, nil),
+					Choices:    choices,
+				})
+			} else if len(dueSt.Choices) > 0 {
+				applyAmbientChoice(ctx, actor, &pc, dueSt.Choices[0], s.byID)
+				ctx.RecordChronicle(dueSt.Category, kernel.NewTextRef(dueSt.BodyKey, nil), nil)
+			}
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+			if len(ws.PendingInterrupts) > 0 {
 				return nil
 			}
 		}
@@ -221,7 +275,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		// Ambient storylet resolves immediately via its first choice and logs to Chronicle.
 		if len(st.Choices) > 0 {
 			ch := st.Choices[0]
-			applyAmbientChoice(ctx, actor, &pc, ch)
+			applyAmbientChoice(ctx, actor, &pc, ch, s.byID)
 		}
 		ctx.RecordChronicle(st.Category, kernel.NewTextRef("modern.chron.storylet", map[string]kernel.ParamValue{
 			"Title": kernel.RefParam(kernel.NewTextRef(st.TitleKey, nil)),
@@ -554,6 +608,8 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		maxOwnSecretSeverity:     maxOwnSecretSev,
 		holdsLeverage:            holdsLeverage,
 		hasActiveNDA:             hasActiveNDA,
+		dynastyGen:               pc.DynastyGeneration,
+		hasFamilyOffice:          pc.FamilyOfficeID != 0,
 	}
 }
 
@@ -943,6 +999,18 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 			return false
 		}
 	}
+	for _, forbTag := range st.ForbiddenTags {
+		hasTag := (c.actorTags != nil && c.actorTags[forbTag]) || slices.Contains(c.activeCredTags, forbTag)
+		if hasTag {
+			return false
+		}
+	}
+	if st.MinDynastyGeneration > 0 && c.dynastyGen < st.MinDynastyGeneration {
+		return false
+	}
+	if st.RequireFamilyOffice && !c.hasFamilyOffice {
+		return false
+	}
 	if st.RequireHasOwnSecret && !c.hasOwnSecret {
 		return false
 	}
@@ -970,7 +1038,7 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 	return true
 }
 
-func applyAmbientChoice(ctx *kernel.TickContext, actor *kernel.Entity, pc *modern.PersonComponent, ch modern.StoryletChoiceDef) {
+func applyAmbientChoice(ctx *kernel.TickContext, actor *kernel.Entity, pc *modern.PersonComponent, ch modern.StoryletChoiceDef, byID map[string]modern.StoryletDef) {
 	ws := ctx.State
 	stressDelta := modern.EffectiveChoiceStressDelta(ch.StressDelta, pc.Traits, ch.TraitAffinity, ch.TraitConflict)
 	eduDelta := ch.EducationDelta
@@ -1025,10 +1093,32 @@ func applyAmbientChoice(ctx *kernel.TickContext, actor *kernel.Entity, pc *moder
 			}
 		}
 	}
-	applyAmbientExtendedHooks(ctx, actor, ch)
+	if ch.CashDeltaWageMult != 0 {
+		if countryEnt := ws.Entities.Get(pc.ResidenceCountryID); countryEnt != nil {
+			if cc, ok, err := kernel.GetComponent[modern.CountryComponent](countryEnt, ctx.Components, modern.CompCountry); err == nil && ok && cc.HouseholdPoolID != 0 {
+				var baseWage kernel.Amount
+				if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+					if city, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); okCi && city.MedianFormalWage > 0 {
+						baseWage = city.MedianFormalWage
+					}
+				}
+				if baseWage > 0 {
+					bps := int64(math.Round(math.Abs(ch.CashDeltaWageMult) * 10_000))
+					if amt, mErr := kernel.MulDiv(baseWage, bps, 10_000); mErr == nil && amt > 0 {
+						if ch.CashDeltaWageMult > 0 {
+							_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, actor.ID, cc.Currency, amt, "storylet:windfall", true)
+						} else {
+							_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, amt, 1_000_000_000, "storylet:choice_cost")
+						}
+					}
+				}
+			}
+		}
+	}
+	applyAmbientExtendedHooks(ctx, actor, pc, ch, byID)
 }
 
-func applyAmbientExtendedHooks(ctx *kernel.TickContext, actor *kernel.Entity, ch modern.StoryletChoiceDef) {
+func applyAmbientExtendedHooks(ctx *kernel.TickContext, actor *kernel.Entity, pc *modern.PersonComponent, ch modern.StoryletChoiceDef, byID map[string]modern.StoryletDef) {
 	ws := ctx.State
 	if ch.RelStrengthDelta != 0 && ws.Graph != nil {
 		for _, rk := range []string{
@@ -1102,5 +1192,51 @@ func applyAmbientExtendedHooks(ctx *kernel.TickContext, actor *kernel.Entity, ch
 			}
 		}
 		_ = kernel.SetComponent(storeEnt, ctx.Components, modern.CompSecrets, sc)
+	}
+	if len(ch.AddTags) > 0 {
+		if actor.Tags == nil {
+			actor.Tags = make(map[string]bool, len(ch.AddTags))
+		}
+		for _, tag := range ch.AddTags {
+			if t := strings.TrimSpace(tag); t != "" {
+				actor.Tags[t] = true
+			}
+		}
+	}
+	if len(ch.RemoveTags) > 0 && actor.Tags != nil {
+		for _, tag := range ch.RemoveTags {
+			if t := strings.TrimSpace(tag); t != "" {
+				delete(actor.Tags, t)
+			}
+		}
+	}
+	if ch.ChainStoryletID != "" && byID != nil {
+		if nextSt, ok := byID[ch.ChainStoryletID]; ok {
+			if ch.ChainDelayTicks > 0 && pc != nil {
+				pc.PendingStoryletChains = append(pc.PendingStoryletChains, modern.ScheduledStoryletChain{
+					StoryletID:  nextSt.ID,
+					TriggerTick: ws.Clock.Tick + kernel.Tick(ch.ChainDelayTicks),
+				})
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, *pc)
+			} else if nextSt.Critical {
+				choices := make([]kernel.InterruptChoice, 0, len(nextSt.Choices))
+				for _, opt := range nextSt.Choices {
+					choices = append(choices, kernel.InterruptChoice{
+						ID:    opt.ID,
+						Label: kernel.NewTextRef(opt.LabelKey, nil),
+					})
+				}
+				ws.EnqueueInterrupt(kernel.PendingInterrupt{
+					ID:         fmt.Sprintf("intr_%s_%d_%d", nextSt.ID, ws.Clock.Tick, ws.NextEventSeq()),
+					StoryletID: nextSt.ID,
+					Tick:       ws.Clock.Tick,
+					PhaseOrder: int(kernel.PhaseEvents),
+					EventSeq:   ws.NextEventSeq(),
+					Title:      kernel.NewTextRef(nextSt.TitleKey, nil),
+					Body:       kernel.NewTextRef(nextSt.BodyKey, nil),
+					Choices:    choices,
+				})
+			}
+		}
 	}
 }

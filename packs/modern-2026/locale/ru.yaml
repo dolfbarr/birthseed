@@ -10242,3 +10242,225 @@ strings:
     text: "Это действие применимо только к вашим собственным тайнам."
   modern.err.cmd.op_not_found:
     text: "Подходящая активная тайная операция не найдена."
+  modern.err.cmd.no_external_board:
+    text: "Борьба за голоса акционеров требует наличия внешнего или публичного совета директоров."
+  modern.err.cmd.board_control_intact:
+    text: "Кампания за голоса акционеров доступна при давлении совета от 45 или после отстранения от руководства."
+  modern.err.cmd.proxy_fight_cooldown:
+    text: "Повторная кампания за голоса акционеров временно на перезарядке."
+  modern.err.cmd.not_public_company:
+    text: "Выкуп компании с биржи доступен только для публичных компаний."
+  modern.err.cmd.no_public_float:
+    text: "У компании нет публичных акций в свободном обращении для выкупа."
+  modern.err.cmd.age_6_17:
+    text: "Школьные кружки и секции доступны в возрасте от 6 до 17 лет."
+  modern.err.cmd.retired_or_65:
+    text: "Активные занятия на пенсии доступны после выхода на пенсию или с 65 лет."
+  modern.delta.proxy_fight_fee:
+    text: "Расходы на кампанию за голоса"
+  modern.delta.take_private_equity:
+    text: "Собственный капитал выкупа"
+  modern.delta.childhood_activity:
+    text: "Школьный кружок"
+  modern.delta.retirement_pursuit:
+    text: "Занятие на пенсии"
+  modern.chron.proxy_fight_won:
+    text: "Победа в борьбе за голоса акционеров в {{.Firm}}: контроль основателя восстановлен, давление совета снижено."
+  modern.chron.proxy_fight_lost:
+    text: "Поражение в борьбе за голоса акционеров в {{.Firm}}: внешние инвесторы усилили контроль."
+  modern.chron.take_private_lbo:
+    text: "Завершён выкуп {{.Firm}} с биржи с привлечением долга: компания снова частная под контролем основателя."
+  modern.chron.childhood_activity_set:
+    text: "Выбрано внешкольное направление на учебный период ({{.Activity}})."
+  modern.chron.retirement_pursuit_set:
+    text: "Выбрано активное занятие на пенсии ({{.Pursuit}})."
+  modern.opp_kind.board_advisory:
+    text: "Консультативный совет"
+  modern.opp_kind.senior_mentorship:
+    text: "Наставничество мастеров"
+  modern.opp.board_advisory.title:
+    text: "Место в консультативном совете"
+  modern.opp.board_advisory.detail:
+    text: "Региональные руководители пригласили вас в совет директоров с регулярным гонораром и влиянием."
+  modern.opp.senior_mentorship.title:
+    text: "Круг наставничества и передачи опыта"
+  modern.opp.senior_mentorship.detail:
+    text: "Профессиональное сообщество предложило вести молодых специалистов, укрепляя уважение и душевный подъём."
+  ui.cmd.launch_proxy_fight:
+    text: "Начать борьбу за голоса акционеров"
+  ui.cmd.take_private_lbo:
+    text: "Выкупить компанию с биржи"
+  ui.cmd.set_childhood_activity:
+    text: "Выбрать школьный кружок"
+  ui.cmd.set_retirement_pursuit:
+    text: "Выбрать занятие на пенсии"
+  modern.action.proxy_fight:
+    text: "Начать борьбу за голоса акционеров"
+  modern.action.take_private_lbo:
+    text: "Выкупить компанию с биржи в частную собственность"
+  modern.action.childhood_activity:
+    text: "Внешкольный кружок (6–17 лет)"
+  modern.action.retirement_pursuit:
+    text: "Активное занятие на пенсии (65+)"
+  modern.story.npc_kin_bailout.title:
+    text: "Просьба о помощи от {{.Relative:gen}}"
+  modern.story.npc_kin_bailout.body:
+    text: "{{.Relative}} столкнулись с кассовым разрывом и просят помочь суммой {{.Amount}}."
+  modern.story.npc_kin_bailout.choice_full:
+    text: "Перевести полную сумму (+14 связь, +3 репутация)"
+  modern.story.npc_kin_bailout.choice_partial:
+    text: "Помочь половиной суммы (+7 связь)"
+  modern.story.npc_kin_bailout.choice_decline:
+    text: "Вежливо отказать и поддержать советом (бесплатно)"
+  modern.story.npc_venture_invite.title:
+    text: "Деловое предложение от {{.Contact:gen}}"
+  modern.story.npc_venture_invite.body:
+    text: "{{.Contact}} запускают проект и предлагают войти на раннем этапе с чеком {{.Amount}}."
+  modern.story.npc_venture_invite.choice_invest:
+    text: "Вложиться в проект (высокий потенциал и риск)"
+  modern.story.npc_venture_invite.choice_advise:
+    text: "Помочь советом без вложений (бесплатно, +6 связь)"
+  modern.story.npc_venture_invite.choice_pass:
+    text: "Вежливо отказаться от участия (бесплатно)"
+  modern.story.npc_reconciliation.title:
+    text: "Шаг к примирению от {{.Contact:gen}}"
+  modern.story.npc_reconciliation.body:
+    text: "После долгого молчания {{.Contact}} выходят на связь, чтобы поговорить и наладить отношения."
+  modern.story.npc_reconciliation.choice_coffee:
+    text: "Встретиться за кофе и поговорить (бесплатно, +12 связь)"
+  modern.story.npc_reconciliation.choice_dinner:
+    text: "Устроить тёплый ужин для примирения (+20 связь, -6 стресс)"
+  modern.story.npc_reconciliation.choice_distance:
+    text: "Пока сохранить дистанцию (бесплатно)"
+  modern.chron.npc_kin_bailout_sent:
+    text: "Переведена помощь {{.Amount}} для поддержки {{.Relative:gen}} в трудный месяц."
+  modern.chron.npc_kin_bailout_declined:
+    text: "Дан вежливый отказ на просьбу о финансовой помощи от {{.Relative:gen}}."
+  modern.chron.npc_venture_won:
+    text: "Совместный проект с {{.Contact:ins}} принес отличный доход — возвращено {{.Amount}}!"
+  modern.chron.npc_venture_backed:
+    text: "Вложено {{.Amount}} в начинание {{.Contact:gen}}."
+  modern.chron.npc_venture_advised:
+    text: "Оказана консультационная поддержка проекту {{.Contact:gen}} без финансовых вложений."
+  modern.chron.npc_reconciled:
+    text: "Отношения с {{.Contact:ins}} потеплели после искреннего разговора."
+  modern.autopilot.action.estate_will:
+    text: "Оформить семейное завещание"
+  modern.autopilot.action.naturalization:
+    text: "Подать заявление на гражданство"
+  modern.autopilot.action.family_office:
+    text: "Учредить семейный офис"
+  modern.autopilot.action.corp_rd:
+    text: "Запустить корпоративный трек НИОКР"
+  modern.autopilot.action.counter_intel:
+    text: "Провести проверку контрразведки"
+  # --- v2.4.0 G7: +6 Curated Scenarios ---
+  modern.scenario.singapore_family_office.title:
+    text: "Сингапурский семейный офис"
+  modern.scenario.singapore_family_office.summary:
+    text: "Превратите стартовый капитал в Сингапуре в институциональный семейный офис, портфель недвижимости и династическое состояние от $50 млн без банкротства."
+  modern.scenario.singapore_family_office.obj_fo:
+    text: "Учредить семейный офис"
+  modern.scenario.singapore_family_office.obj_props:
+    text: "Приобрести не менее 2 объектов недвижимости"
+  modern.scenario.singapore_family_office.obj_50m:
+    text: "Достичь чистого капитала $50 млн"
+  modern.scenario.tokyo_polyglot_scholar.title:
+    text: "Токийский полиглот-учёный"
+  modern.scenario.tokyo_polyglot_scholar.summary:
+    text: "Освойте три языка, защитите докторскую степень в Токио и поднимитесь до старшего руководителя в международной карьере."
+  modern.scenario.tokyo_polyglot_scholar.obj_langs:
+    text: "Свободно владеть 3 языками"
+  modern.scenario.tokyo_polyglot_scholar.obj_phd:
+    text: "Получить докторскую степень"
+  modern.scenario.tokyo_polyglot_scholar.obj_rung4:
+    text: "Достичь 4-й ступени карьеры"
+  modern.scenario.lagos_fintech_builder.title:
+    text: "Создатель финтеха в Лагосе"
+  modern.scenario.lagos_fintech_builder.summary:
+    text: "Преодолейте инфляцию и валютную волатильность в Лагосе, построив компанию стоимостью от $5 млн с выходом на биржу."
+  modern.scenario.lagos_fintech_builder.obj_survive:
+    text: "Дожить до 2040 года без банкротства"
+  modern.scenario.lagos_fintech_builder.obj_biz:
+    text: "Построить бизнес с оценкой от $5 млн"
+  modern.scenario.lagos_fintech_builder.obj_ipo:
+    text: "Вывести компанию на биржу"
+  modern.scenario.medellin_underworld_kingpin.title:
+    text: "Архитектор теневого синдиката"
+  modern.scenario.medellin_underworld_kingpin.summary:
+    text: "Поднимитесь на вершину международного синдиката из Медельина в железном режиме без единого обвинительного приговора."
+  modern.scenario.medellin_underworld_kingpin.obj_rank3:
+    text: "Достичь 3-го ранга в синдикате"
+  modern.scenario.medellin_underworld_kingpin.obj_rank4:
+    text: "Достичь 4-го ранга в синдикате"
+  modern.scenario.medellin_underworld_kingpin.obj_10m:
+    text: "Накопить $10 млн чистого капитала"
+  modern.scenario.zurich_property_baron.title:
+    text: "Цюрихский магнат недвижимости"
+  modern.scenario.zurich_property_baron.summary:
+    text: "Соберите швейцарский портфель жилой и коммерческой недвижимости из Цюриха при строгой долговой дисциплине."
+  modern.scenario.zurich_property_baron.obj_props2:
+    text: "Владеть 2 объектами недвижимости"
+  modern.scenario.zurich_property_baron.obj_props3:
+    text: "Владеть 3 объектами недвижимости"
+  modern.scenario.zurich_property_baron.obj_15m:
+    text: "Достичь чистого капитала $15 млн"
+  modern.scenario.global_nomad_bucket_master.title:
+    text: "Кочевник списка желаний"
+  modern.scenario.global_nomad_bucket_master.summary:
+    text: "Стартуйте в Лиссабоне, освойте иностранные языки и исполните главные цели жизни, сохранив благополучие после 55 лет."
+  modern.scenario.global_nomad_bucket_master.obj_langs2:
+    text: "Свободно владеть 2 языками"
+  modern.scenario.global_nomad_bucket_master.obj_bucket3:
+    text: "Выполнить 3 цели списка желаний"
+  modern.scenario.global_nomad_bucket_master.obj_age55:
+    text: "Дожить в благополучии до 55 лет"
+  # --- v2.4.0 D5: +24 Non-Western Regional MNCs ---
+  modern.mnc.andes_cloud_systems:
+    text: "Анды Клауд Системс"
+  modern.mnc.solaris_latam_bank:
+    text: "Солярис Латам Банк"
+  modern.mnc.pacifico_energias:
+    text: "Пасифико Энергиас"
+  modern.mnc.mercator_sur_logistics:
+    text: "Меркатор Сур Логистикс"
+  modern.mnc.crescent_horizon_energy:
+    text: "Кресент Хорайзон Энерджи"
+  modern.mnc.gulf_sovereign_capital:
+    text: "Галф Соверин Капитал"
+  modern.mnc.levant_maritime_ports:
+    text: "Левант Маритайм Портс"
+  modern.mnc.nile_urban_holdings:
+    text: "Нил Урбан Холдингс"
+  modern.mnc.deccan_digital_foundry:
+    text: "Деккан Диджитал Фаундри"
+  modern.mnc.bharat_biosciences:
+    text: "Бхарат Биосайнсес"
+  modern.mnc.nusantara_mobility_group:
+    text: "Нусантара Мобилити Групп"
+  modern.mnc.mekong_precision_works:
+    text: "Меконг Пресижн Воркс"
+  modern.mnc.straits_med_network:
+    text: "Стрейтс Медикал Нетворк"
+  modern.mnc.hanriver_semiconductor:
+    text: "Ханривер Полупроводники"
+  modern.mnc.formosa_wafer_systems:
+    text: "Формоза Микроэлектроника"
+  modern.mnc.pearl_river_robotics:
+    text: "Жемчужная Река Роботикс"
+  modern.mnc.seoul_aegis_systems:
+    text: "Сеул Эгида Системс"
+  modern.mnc.ekko_pan_africa_pay:
+    text: "Экко Пан-Африка Пэй"
+  modern.mnc.savanna_telecom_grid:
+    text: "Саванна Телеком Грид"
+  modern.mnc.cape_minerals_energy:
+    text: "Кейп Минералс и Энергия"
+  modern.mnc.atlas_maghreb_industry:
+    text: "Атлас Магриб Индастриз"
+  modern.mnc.vistula_cloud_forge:
+    text: "Висла Клауд Фордж"
+  modern.mnc.bohemia_precision_auto:
+    text: "Богемия Пресижн Авто"
+  modern.mnc.steppe_corridor_energy:
+    text: "Степной Коридор Энергия"

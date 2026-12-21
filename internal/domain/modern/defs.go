@@ -197,6 +197,11 @@ type StoryletChoiceDef struct {
 	DiscoverAptitudeAxis   string        `yaml:"discover_aptitude_axis,omitempty" json:"discover_aptitude_axis,omitempty"`
 	SeedSecretKind         string        `yaml:"seed_secret_kind,omitempty" json:"seed_secret_kind,omitempty"`
 	SecretEvidenceDelta    float64       `yaml:"secret_evidence_delta,omitempty" json:"secret_evidence_delta,omitempty"`
+	AddTags                []string      `yaml:"add_tags,omitempty" json:"add_tags,omitempty"`
+	RemoveTags             []string      `yaml:"remove_tags,omitempty" json:"remove_tags,omitempty"`
+	ChainStoryletID        string        `yaml:"chain_storylet_id,omitempty" json:"chain_storylet_id,omitempty"`
+	ChainDelayTicks        int           `yaml:"chain_delay_ticks,omitempty" json:"chain_delay_ticks,omitempty"`
+	CashDeltaWageMult      float64       `yaml:"cash_delta_wage_mult,omitempty" json:"cash_delta_wage_mult,omitempty"`
 }
 
 // StoryletDef defines a focus-only Quality-Based Narrative (QBN) event loaded from scenario packs.
@@ -265,6 +270,9 @@ type StoryletDef struct {
 	TargetRole                string              `yaml:"target_role,omitempty" json:"target_role,omitempty"`
 	RequiredOwnedItems        []string            `yaml:"required_owned_items,omitempty" json:"required_owned_items,omitempty"`
 	RequiredTags              []string            `yaml:"required_tags,omitempty" json:"required_tags,omitempty"`
+	ForbiddenTags             []string            `yaml:"forbidden_tags,omitempty" json:"forbidden_tags,omitempty"`
+	MinDynastyGeneration      int                 `yaml:"min_dynasty_generation,omitempty" json:"min_dynasty_generation,omitempty"`
+	RequireFamilyOffice       bool                `yaml:"require_family_office,omitempty" json:"require_family_office,omitempty"`
 	BlocksCongenitalTraits    []string            `yaml:"blocks_congenital_traits,omitempty" json:"blocks_congenital_traits,omitempty"`
 	RequireHasOwnSecret       bool                `yaml:"require_has_own_secret,omitempty" json:"require_has_own_secret,omitempty"`
 	RequireSecretKinds        []string            `yaml:"require_secret_kinds,omitempty" json:"require_secret_kinds,omitempty"`

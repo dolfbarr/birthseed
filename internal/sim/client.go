@@ -25,6 +25,8 @@ type SimClient interface {
 	EncodeSnapshot() ([]byte, error)
 	LoadSnapshot(raw []byte) (kernel.SnapshotEnvelope, error)
 	ResetWorld(seed uint64, cadence kernel.TurnCadence) error
+	ReloadWorldWithPacks(cfg PackLoadConfig, seed uint64, cadence kernel.TurnCadence) error
+	ActivePackOrder() []string
 	SetStorytellerPreset(preset string)
 	PruneArchivedPersonalChronicle(keep int)
 
@@ -193,6 +195,36 @@ func (c *InProcessClient) ResetWorld(seed uint64, cadence kernel.TurnCadence) er
 		if prev.MeasurementUnits() != "" {
 			nextEng.SetMeasurementUnits(prev.MeasurementUnits())
 		}
+		if prev.runLog != nil {
+			nextEng.SetRunLogger(prev.runLog)
+		}
+	}
+	c.Engine = nextEng
+	return nil
+}
+
+// ActivePackOrder returns the ordered active pack IDs loaded in the current bundle.
+func (c *InProcessClient) ActivePackOrder() []string {
+	if c == nil || c.Engine == nil || c.Bundle == nil {
+		return nil
+	}
+	out := make([]string, len(c.Bundle.Order))
+	copy(out, c.Bundle.Order)
+	return out
+}
+
+// ReloadWorldWithPacks reloads the active bundle from cfg and resets the simulation world cleanly (v2.4.0 F5).
+func (c *InProcessClient) ReloadWorldWithPacks(cfg PackLoadConfig, seed uint64, cadence kernel.TurnCadence) error {
+	if c == nil {
+		return ErrTimelineArchiveNil
+	}
+	nextEng, err := NewEngineFromPackConfig(cfg, seed, cadence)
+	if err != nil {
+		return err
+	}
+	if prev := c.Engine; prev != nil {
+		nextEng.SetDisplayCurrency(prev.DisplayCurrency())
+		nextEng.SetMeasurementUnits(prev.MeasurementUnits())
 		if prev.runLog != nil {
 			nextEng.SetRunLogger(prev.runLog)
 		}

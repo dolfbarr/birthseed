@@ -185,34 +185,35 @@ type localeFile struct {
 // LoadedBundle is the merged, validated, read-only output of loading one or more layered packs.
 // Implements kernel.WorldCatalog and kernel.RulesetProvider.
 type LoadedBundle struct {
-	Order               []string
-	Manifests           map[string]PackManifest
-	Calendar            kernel.CalendarDef
-	ReserveCurrency     kernel.ResourceID
-	ReserveAnchorISO3   string
-	DisableDefaultEarth bool
-	WorldDataSQLitePath string
-	RulesetDef          *modern.WorldRuleset
-	Stats               map[kernel.StatID]kernel.StatDef
-	Resources           map[kernel.ResourceID]kernel.ResourceDef
-	Items               map[string]kernel.ItemDef
-	Countries           map[string]CountryDef
-	Cities              map[string]CityDef
-	Bilateral           []BilateralDef
-	Sectors             map[string]SectorDef
-	Faculties           map[string]modern.FacultyDef
-	Careers             map[string]modern.CareerDef
-	Storylets           map[string]modern.StoryletDef
-	MNCs                map[string]MNCDef
-	Scenarios           map[string]modern.ScenarioDef
-	WorldEarth          *WorldEarthPackData
-	Religions           *modern.ReligionTableData
-	TuitionTiers        *modern.TuitionTableData
-	Heritage            *HeritagePackData
-	Names               *NamesPackData
-	Catalog             *i18n.Catalog
-	simHash             string
-	localeHash          string
+	Order                 []string
+	Manifests             map[string]PackManifest
+	Calendar              kernel.CalendarDef
+	ReserveCurrency       kernel.ResourceID
+	ReserveAnchorISO3     string
+	DisableDefaultEarth   bool
+	WorldDataSQLitePath   string
+	WorldDataSQLiteSHA256 string
+	RulesetDef            *modern.WorldRuleset
+	Stats                 map[kernel.StatID]kernel.StatDef
+	Resources             map[kernel.ResourceID]kernel.ResourceDef
+	Items                 map[string]kernel.ItemDef
+	Countries             map[string]CountryDef
+	Cities                map[string]CityDef
+	Bilateral             []BilateralDef
+	Sectors               map[string]SectorDef
+	Faculties             map[string]modern.FacultyDef
+	Careers               map[string]modern.CareerDef
+	Storylets             map[string]modern.StoryletDef
+	MNCs                  map[string]MNCDef
+	Scenarios             map[string]modern.ScenarioDef
+	WorldEarth            *WorldEarthPackData
+	Religions             *modern.ReligionTableData
+	TuitionTiers          *modern.TuitionTableData
+	Heritage              *HeritagePackData
+	Names                 *NamesPackData
+	Catalog               *i18n.Catalog
+	simHash               string
+	localeHash            string
 
 	cachedResources   []kernel.ResourceDef
 	cachedCountries   []CountryDef
@@ -518,45 +519,46 @@ func (b *LoadedBundle) Clone() *LoadedBundle {
 		rsCopy = &c
 	}
 	return &LoadedBundle{
-		Order:               slices.Clone(b.Order),
-		Manifests:           maps.Clone(b.Manifests),
-		Calendar:            b.Calendar,
-		ReserveCurrency:     b.ReserveCurrency,
-		ReserveAnchorISO3:   b.ReserveAnchorISO3,
-		DisableDefaultEarth: b.DisableDefaultEarth,
-		WorldDataSQLitePath: b.WorldDataSQLitePath,
-		RulesetDef:          rsCopy,
-		Stats:               maps.Clone(b.Stats),
-		Resources:           maps.Clone(b.Resources),
-		Items:               maps.Clone(b.Items),
-		Countries:           maps.Clone(b.Countries),
-		Cities:              maps.Clone(b.Cities),
-		Bilateral:           slices.Clone(b.Bilateral),
-		Sectors:             maps.Clone(b.Sectors),
-		Faculties:           maps.Clone(b.Faculties),
-		Careers:             maps.Clone(b.Careers),
-		Storylets:           maps.Clone(b.Storylets),
-		MNCs:                maps.Clone(b.MNCs),
-		Scenarios:           maps.Clone(b.Scenarios),
-		WorldEarth:          b.WorldEarth.Clone(),
-		Religions:           cloneReligionTableData(b.Religions),
-		TuitionTiers:        cloneTuitionTableData(b.TuitionTiers),
-		Heritage:            b.Heritage.Clone(),
-		Names:               b.Names.Clone(),
-		Catalog:             b.Catalog.Clone(),
-		simHash:             b.simHash,
-		localeHash:          b.localeHash,
-		cachedResources:     slices.Clone(b.cachedResources),
-		cachedCountries:     slices.Clone(b.cachedCountries),
-		cachedCities:        slices.Clone(b.cachedCities),
-		cachedSectors:       slices.Clone(b.cachedSectors),
-		cachedFaculties:     slices.Clone(b.cachedFaculties),
-		cachedCareers:       slices.Clone(b.cachedCareers),
-		cachedStorylets:     slices.Clone(b.cachedStorylets),
-		cachedMNCs:          slices.Clone(b.cachedMNCs),
-		cachedScenarios:     slices.Clone(b.cachedScenarios),
-		legacyMNCAliases:    maps.Clone(b.legacyMNCAliases),
-		legacyMNCNameKeys:   maps.Clone(b.legacyMNCNameKeys),
+		Order:                 slices.Clone(b.Order),
+		Manifests:             maps.Clone(b.Manifests),
+		Calendar:              b.Calendar,
+		ReserveCurrency:       b.ReserveCurrency,
+		ReserveAnchorISO3:     b.ReserveAnchorISO3,
+		DisableDefaultEarth:   b.DisableDefaultEarth,
+		WorldDataSQLitePath:   b.WorldDataSQLitePath,
+		WorldDataSQLiteSHA256: b.WorldDataSQLiteSHA256,
+		RulesetDef:            rsCopy,
+		Stats:                 maps.Clone(b.Stats),
+		Resources:             maps.Clone(b.Resources),
+		Items:                 maps.Clone(b.Items),
+		Countries:             maps.Clone(b.Countries),
+		Cities:                maps.Clone(b.Cities),
+		Bilateral:             slices.Clone(b.Bilateral),
+		Sectors:               maps.Clone(b.Sectors),
+		Faculties:             maps.Clone(b.Faculties),
+		Careers:               maps.Clone(b.Careers),
+		Storylets:             maps.Clone(b.Storylets),
+		MNCs:                  maps.Clone(b.MNCs),
+		Scenarios:             maps.Clone(b.Scenarios),
+		WorldEarth:            b.WorldEarth.Clone(),
+		Religions:             cloneReligionTableData(b.Religions),
+		TuitionTiers:          cloneTuitionTableData(b.TuitionTiers),
+		Heritage:              b.Heritage.Clone(),
+		Names:                 b.Names.Clone(),
+		Catalog:               b.Catalog.Clone(),
+		simHash:               b.simHash,
+		localeHash:            b.localeHash,
+		cachedResources:       slices.Clone(b.cachedResources),
+		cachedCountries:       slices.Clone(b.cachedCountries),
+		cachedCities:          slices.Clone(b.cachedCities),
+		cachedSectors:         slices.Clone(b.cachedSectors),
+		cachedFaculties:       slices.Clone(b.cachedFaculties),
+		cachedCareers:         slices.Clone(b.cachedCareers),
+		cachedStorylets:       slices.Clone(b.cachedStorylets),
+		cachedMNCs:            slices.Clone(b.cachedMNCs),
+		cachedScenarios:       slices.Clone(b.cachedScenarios),
+		legacyMNCAliases:      maps.Clone(b.legacyMNCAliases),
+		legacyMNCNameKeys:     maps.Clone(b.legacyMNCNameKeys),
 	}
 }
 
@@ -568,45 +570,46 @@ func (b *LoadedBundle) ShallowClone() *LoadedBundle {
 		return nil
 	}
 	return &LoadedBundle{
-		Order:               slices.Clone(b.Order),
-		Manifests:           maps.Clone(b.Manifests),
-		Calendar:            b.Calendar,
-		ReserveCurrency:     b.ReserveCurrency,
-		ReserveAnchorISO3:   b.ReserveAnchorISO3,
-		DisableDefaultEarth: b.DisableDefaultEarth,
-		WorldDataSQLitePath: b.WorldDataSQLitePath,
-		RulesetDef:          b.RulesetDef,
-		Stats:               maps.Clone(b.Stats),
-		Resources:           maps.Clone(b.Resources),
-		Items:               maps.Clone(b.Items),
-		Countries:           maps.Clone(b.Countries),
-		Cities:              maps.Clone(b.Cities),
-		Bilateral:           slices.Clone(b.Bilateral),
-		Sectors:             maps.Clone(b.Sectors),
-		Faculties:           maps.Clone(b.Faculties),
-		Careers:             maps.Clone(b.Careers),
-		Storylets:           maps.Clone(b.Storylets),
-		MNCs:                maps.Clone(b.MNCs),
-		Scenarios:           maps.Clone(b.Scenarios),
-		WorldEarth:          b.WorldEarth,
-		Religions:           b.Religions,
-		TuitionTiers:        b.TuitionTiers,
-		Heritage:            b.Heritage,
-		Names:               b.Names,
-		Catalog:             b.Catalog,
-		simHash:             b.simHash,
-		localeHash:          b.localeHash,
-		cachedResources:     b.cachedResources,
-		cachedCountries:     b.cachedCountries,
-		cachedCities:        b.cachedCities,
-		cachedSectors:       b.cachedSectors,
-		cachedFaculties:     b.cachedFaculties,
-		cachedCareers:       b.cachedCareers,
-		cachedStorylets:     b.cachedStorylets,
-		cachedMNCs:          b.cachedMNCs,
-		cachedScenarios:     b.cachedScenarios,
-		legacyMNCAliases:    b.legacyMNCAliases,
-		legacyMNCNameKeys:   b.legacyMNCNameKeys,
+		Order:                 slices.Clone(b.Order),
+		Manifests:             maps.Clone(b.Manifests),
+		Calendar:              b.Calendar,
+		ReserveCurrency:       b.ReserveCurrency,
+		ReserveAnchorISO3:     b.ReserveAnchorISO3,
+		DisableDefaultEarth:   b.DisableDefaultEarth,
+		WorldDataSQLitePath:   b.WorldDataSQLitePath,
+		WorldDataSQLiteSHA256: b.WorldDataSQLiteSHA256,
+		RulesetDef:            b.RulesetDef,
+		Stats:                 maps.Clone(b.Stats),
+		Resources:             maps.Clone(b.Resources),
+		Items:                 maps.Clone(b.Items),
+		Countries:             maps.Clone(b.Countries),
+		Cities:                maps.Clone(b.Cities),
+		Bilateral:             slices.Clone(b.Bilateral),
+		Sectors:               maps.Clone(b.Sectors),
+		Faculties:             maps.Clone(b.Faculties),
+		Careers:               maps.Clone(b.Careers),
+		Storylets:             maps.Clone(b.Storylets),
+		MNCs:                  maps.Clone(b.MNCs),
+		Scenarios:             maps.Clone(b.Scenarios),
+		WorldEarth:            b.WorldEarth,
+		Religions:             b.Religions,
+		TuitionTiers:          b.TuitionTiers,
+		Heritage:              b.Heritage,
+		Names:                 b.Names,
+		Catalog:               b.Catalog,
+		simHash:               b.simHash,
+		localeHash:            b.localeHash,
+		cachedResources:       b.cachedResources,
+		cachedCountries:       b.cachedCountries,
+		cachedCities:          b.cachedCities,
+		cachedSectors:         b.cachedSectors,
+		cachedFaculties:       b.cachedFaculties,
+		cachedCareers:         b.cachedCareers,
+		cachedStorylets:       b.cachedStorylets,
+		cachedMNCs:            b.cachedMNCs,
+		cachedScenarios:       b.cachedScenarios,
+		legacyMNCAliases:      b.legacyMNCAliases,
+		legacyMNCNameKeys:     b.legacyMNCNameKeys,
 	}
 }
 
@@ -736,45 +739,47 @@ func computeSimPackHash(b *LoadedBundle) (string, error) {
 	}
 
 	payload := struct {
-		Order               []string                `json:"order"`
-		Calendar            kernel.CalendarDef      `json:"calendar"`
-		ReserveCurrency     kernel.ResourceID       `json:"reserve_currency,omitempty"`
-		ReserveAnchorISO3   string                  `json:"reserve_anchor_iso3,omitempty"`
-		DisableDefaultEarth bool                    `json:"disable_default_earth,omitempty"`
-		Ruleset             *modern.WorldRuleset    `json:"ruleset,omitempty"`
-		Stats               []kernel.StatDef        `json:"stats"`
-		Resources           []kernel.ResourceDef    `json:"resources"`
-		Items               []kernel.ItemDef        `json:"items"`
-		Countries           []CountryDef            `json:"countries"`
-		Cities              []CityDef               `json:"cities"`
-		Bilateral           []BilateralDef          `json:"bilateral"`
-		Sectors             []SectorDef             `json:"sectors"`
-		Faculties           []modern.FacultyDef     `json:"faculties"`
-		Careers             []modern.CareerDef      `json:"careers"`
-		Storylets           []modern.StoryletDef    `json:"storylets"`
-		MNCs                []MNCDef                `json:"mncs"`
-		Scenarios           []modern.ScenarioDef    `json:"scenarios,omitempty"`
-		WorldTables         *worldTablesHashPayload `json:"world_tables,omitempty"`
+		Order                 []string                `json:"order"`
+		Calendar              kernel.CalendarDef      `json:"calendar"`
+		ReserveCurrency       kernel.ResourceID       `json:"reserve_currency,omitempty"`
+		ReserveAnchorISO3     string                  `json:"reserve_anchor_iso3,omitempty"`
+		DisableDefaultEarth   bool                    `json:"disable_default_earth,omitempty"`
+		WorldDataSQLiteSHA256 string                  `json:"worlddata_sqlite_sha256,omitempty"`
+		Ruleset               *modern.WorldRuleset    `json:"ruleset,omitempty"`
+		Stats                 []kernel.StatDef        `json:"stats"`
+		Resources             []kernel.ResourceDef    `json:"resources"`
+		Items                 []kernel.ItemDef        `json:"items"`
+		Countries             []CountryDef            `json:"countries"`
+		Cities                []CityDef               `json:"cities"`
+		Bilateral             []BilateralDef          `json:"bilateral"`
+		Sectors               []SectorDef             `json:"sectors"`
+		Faculties             []modern.FacultyDef     `json:"faculties"`
+		Careers               []modern.CareerDef      `json:"careers"`
+		Storylets             []modern.StoryletDef    `json:"storylets"`
+		MNCs                  []MNCDef                `json:"mncs"`
+		Scenarios             []modern.ScenarioDef    `json:"scenarios,omitempty"`
+		WorldTables           *worldTablesHashPayload `json:"world_tables,omitempty"`
 	}{
-		Order:               simOrder,
-		Calendar:            b.Calendar,
-		ReserveCurrency:     b.ReserveCurrency,
-		ReserveAnchorISO3:   b.ReserveAnchorISO3,
-		DisableDefaultEarth: b.DisableDefaultEarth,
-		Ruleset:             b.RulesetDef,
-		Stats:               stats,
-		Resources:           b.ResourceList(),
-		Items:               items,
-		Countries:           b.CountryList(),
-		Cities:              b.CityList(),
-		Bilateral:           sortedBilateralForHash(b.Bilateral),
-		Sectors:             b.SectorList(),
-		Faculties:           b.FacultyList(),
-		Careers:             b.CareerList(),
-		Storylets:           b.StoryletList(),
-		MNCs:                b.MNCList(),
-		Scenarios:           b.ScenarioList(),
-		WorldTables:         buildWorldTablesHashPayload(b),
+		Order:                 simOrder,
+		Calendar:              b.Calendar,
+		ReserveCurrency:       b.ReserveCurrency,
+		ReserveAnchorISO3:     b.ReserveAnchorISO3,
+		DisableDefaultEarth:   b.DisableDefaultEarth,
+		WorldDataSQLiteSHA256: b.WorldDataSQLiteSHA256,
+		Ruleset:               b.RulesetDef,
+		Stats:                 stats,
+		Resources:             b.ResourceList(),
+		Items:                 items,
+		Countries:             b.CountryList(),
+		Cities:                b.CityList(),
+		Bilateral:             sortedBilateralForHash(b.Bilateral),
+		Sectors:               b.SectorList(),
+		Faculties:             b.FacultyList(),
+		Careers:               b.CareerList(),
+		Storylets:             b.StoryletList(),
+		MNCs:                  b.MNCList(),
+		Scenarios:             b.ScenarioList(),
+		WorldTables:           buildWorldTablesHashPayload(b),
 	}
 	raw, err := json.Marshal(payload)
 	if err != nil {

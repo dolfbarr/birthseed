@@ -74,6 +74,9 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 			m.OpenTimelineManagerModal()
 		}
 		return m, nil
+	case "p":
+		m.OpenPackManagerModal()
+		return m, nil
 	case "1":
 		m.LaunchMode = sim.LaunchModeRandomBirth
 		m.ClearToast()

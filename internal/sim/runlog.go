@@ -55,6 +55,11 @@ func DefaultRunLogPath() string {
 	return filepath.Join(DefaultDataDir(), "logs", "latest.log")
 }
 
+// DefaultPacksDir returns the standard XDG user mod/locale/scenario packs directory (~/.local/share/birthseed/packs).
+func DefaultPacksDir() string {
+	return filepath.Join(DefaultDataDir(), "packs")
+}
+
 // MigrateLegacyTimelineStoreIfNeeded non-destructively copies legacy state/timelines.sqlite
 // (and optional -wal) into primaryDataDir/state/timelines.sqlite if primary does not yet exist.
 func MigrateLegacyTimelineStoreIfNeeded(primaryDataDir, legacyDataDir string) (bool, error) {

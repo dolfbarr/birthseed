@@ -15,6 +15,8 @@ import (
 const (
 	statHealth      kernel.StatID = "core:stat:health"
 	statStress      kernel.StatID = "core:stat:stress"
+	statEducation   kernel.StatID = "core:stat:education"
+	statReputation  kernel.StatID = "core:stat:reputation"
 	statCreditScore kernel.StatID = "core:stat:credit_score"
 	statEfficiency  kernel.StatID = "modern:stat:efficiency"
 )
@@ -640,6 +642,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 			if pc.AgeYears >= 18 {
 				s.tickWelfare(ctx, ent, &pc, city, country)
+				s.tickChildhoodAndRetirementPursuits(ctx, ent, &pc, city, country)
 				s.tickPensionsAndRetirement(ctx, ent, &pc, city, country)
 				s.tickActiveICLLoans(ctx, ent, &pc, country)
 				s.payMonthlyUpkeep(ctx, ent, &pc, city, country, mr, hasMR, hasPrimary || spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, agg, hasOwnedItems, upkeepPre)
@@ -2137,6 +2140,57 @@ func (*System) tickWelfare(ctx *kernel.TickContext, ent *kernel.Entity, pc *mode
 	pc.WelfareMonthsLeft--
 	if pc.WelfareMonthsLeft <= 0 {
 		clearWelfare()
+	}
+}
+
+// tickChildhoodAndRetirementPursuits applies monthly skill, wellbeing, and stipend progression
+// for active Childhood Activities (ages 6-17) and Active Retirement Pursuits (retired/65+) (v2.4.0 G3).
+func (*System) tickChildhoodAndRetirementPursuits(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, city modern.CityComponent, cc modern.CountryComponent) {
+	ws := ctx.State
+	if ent.ID != ws.ActiveActorID {
+		return
+	}
+	if pc.AgeYears >= 6 && pc.AgeYears < 18 && pc.ChildhoodActivity != "" {
+		switch pc.ChildhoodActivity {
+		case modern.ChildActSports:
+			ent.BaseStats[statHealth] = kernel.Clamp(ent.BaseStats[statHealth]+0.45, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-0.35, 0, 100)
+		case modern.ChildActOlympiad, modern.ChildActCoding:
+			eduGain := modern.ApplySoftCapGain(ent.BaseStats[statEducation], 0.55, modern.EduRateMult(pc.Innate, pc.CongenitalTraits), modern.SoftCapFor(pc.Innate.Normalized().Intellect))
+			ent.BaseStats[statEducation] = kernel.Clamp(ent.BaseStats[statEducation]+eduGain, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+0.20, 0, 100)
+		case modern.ChildActArts:
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-0.40, 0, 100)
+			ent.BaseStats[statReputation] = kernel.Clamp(ent.BaseStats[statReputation]+0.25, -100, 100)
+		case modern.ChildActVolunteer:
+			ent.BaseStats[statReputation] = kernel.Clamp(ent.BaseStats[statReputation]+0.40, -100, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-0.20, 0, 100)
+		}
+	}
+	if (pc.Retired || pc.AgeYears >= 65) && pc.RetirementPursuit != "" {
+		switch pc.RetirementPursuit {
+		case modern.RetPursuitBoard:
+			ent.BaseStats[statReputation] = kernel.Clamp(ent.BaseStats[statReputation]+0.30, -100, 100)
+			if ent.BaseStats[statReputation] >= 40 && cc.HouseholdPoolID != 0 && city.MedianFormalWage > 0 {
+				scaled := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+				stipend := scaled / 5
+				if stipend > 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ent.ID, cc.Currency, stipend, "retire:board_advisory", true)
+				}
+			}
+		case modern.RetPursuitMentoring:
+			ent.BaseStats[statReputation] = kernel.Clamp(ent.BaseStats[statReputation]+0.35, -100, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-0.45, 0, 100)
+		case modern.RetPursuitVolunteer:
+			ent.BaseStats[statReputation] = kernel.Clamp(ent.BaseStats[statReputation]+0.40, -100, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-0.35, 0, 100)
+		case modern.RetPursuitMemoir:
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-0.50, 0, 100)
+			ent.BaseStats[statEducation] = kernel.Clamp(ent.BaseStats[statEducation]+0.15, 0, 100)
+		case modern.RetPursuitWellness:
+			ent.BaseStats[statHealth] = kernel.Clamp(ent.BaseStats[statHealth]+0.50, 0, 100)
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-0.60, 0, 100)
+		}
 	}
 }
 

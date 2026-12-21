@@ -410,6 +410,9 @@ func (e *Engine) reconcileWorldDataV3OnLoad(_ string) {
 	if e == nil || e.State == nil {
 		return
 	}
+	if e.Bundle != nil && (e.Bundle.DisableDefaultEarth || e.Bundle.WorldDataSQLitePath != "") {
+		return
+	}
 	_, citiesAll, _, _, countryByISO, cityByID := storage.DefaultFullEarthDatasetRef()
 	medianWageByISO := make(map[string]kernel.Amount, len(countryByISO))
 	for _, ci := range citiesAll {

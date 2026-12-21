@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "2.3.0"
+const SimVersion = "2.4.0"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -75,6 +75,18 @@ type Engine struct {
 	pendingNotice    *kernel.TextRef
 	timelineStore    *storage.TimelineStore
 	timelineID       string
+	worldDataDigest  string
+}
+
+// EffectiveWorldDataDigest returns the schema digest for the active worlddata SQLite or default Earth dataset.
+func (e *Engine) EffectiveWorldDataDigest() string {
+	if e != nil && e.worldDataDigest != "" {
+		return e.worldDataDigest
+	}
+	if e != nil && e.Bundle != nil && e.Bundle.DisableDefaultEarth && e.Bundle.WorldDataSQLitePath == "" {
+		return ""
+	}
+	return storage.DefaultWorldDataDigest()
 }
 
 // AttachTimelineStore links a persistent SQLite archive and active timeline ID for deep history queries.
@@ -459,7 +471,7 @@ func (e *Engine) EncodeSnapshot() ([]byte, error) {
 	return kernel.EncodeSnapshot(e.State, kernel.SnapshotMeta{
 		SimVersion:    SimVersion,
 		PackSimHash:   e.Bundle.SimPackHash(),
-		WorldDataHash: storage.DefaultWorldDataDigest(),
+		WorldDataHash: e.EffectiveWorldDataDigest(),
 	}, e.Components)
 }
 

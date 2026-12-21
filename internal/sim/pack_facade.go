@@ -1,10 +1,12 @@
 package sim
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
 	"birthseed/internal/kernel"
+	"birthseed/internal/storage"
 	"birthseed/packs"
 )
 
@@ -62,7 +64,25 @@ func LoadBundleFromPackConfig(cfg PackLoadConfig) (*packs.LoadedBundle, error) {
 	if err := packs.Check(bundle); err != nil {
 		return nil, err
 	}
+	if bundle.WorldDataSQLitePath != "" {
+		if err := validateWorldDataSQLiteFile(bundle.WorldDataSQLitePath); err != nil {
+			return nil, err
+		}
+	}
 	return bundle, nil
+}
+
+func validateWorldDataSQLiteFile(path string) error {
+	ctx := context.Background()
+	st, err := storage.OpenWorldDataStore(ctx, path)
+	if err != nil {
+		return fmt.Errorf("worlddata sqlite %q invalid: %w", path, err)
+	}
+	defer func() { _ = st.Close() }()
+	if _, _, err := st.Counts(ctx); err != nil {
+		return fmt.Errorf("worlddata sqlite %q schema check failed: %w", path, err)
+	}
+	return nil
 }
 
 // NewEngineFromPackConfig constructs a headless Engine from cfg (falling back to modern-2026 when empty).
@@ -81,6 +101,28 @@ func NewPlayableEngineFromPackConfig(cfg PackLoadConfig, seed uint64, cadence ke
 		return nil, err
 	}
 	return NewPlayableEngineFromBundle(bundle, seed, cadence, opts)
+}
+
+// PackScaffoldOptions mirrors packs.PackScaffoldOptions across the sim boundary.
+type PackScaffoldOptions = packs.PackScaffoldOptions
+
+// PackScaffoldResult mirrors packs.PackScaffoldResult across the sim boundary.
+type PackScaffoldResult = packs.PackScaffoldResult
+
+// PackInfo mirrors packs.DiscoveredPack across the sim boundary for Launch Screen Pack Manager.
+type PackInfo = packs.DiscoveredPack
+
+// ScaffoldPack writes a valid starter pack directory via packs.ScaffoldPack.
+func ScaffoldPack(opts PackScaffoldOptions) (PackScaffoldResult, error) {
+	if opts.EngineVersion == "" {
+		opts.EngineVersion = SimVersion
+	}
+	return packs.ScaffoldPack(opts)
+}
+
+// DiscoverPacks enumerates embedded and disk packs inside dirs for UI/CLI pack managers.
+func DiscoverPacks(dirs []string) []PackInfo {
+	return packs.DiscoverPacks(dirs, SimVersion)
 }
 
 // RunPackCheck loads and statically validates a pack configuration, returning a structured report.
@@ -107,6 +149,15 @@ func RunPackCheck(cfg PackLoadConfig, opts PackCheckOptions) (PackCheckReport, e
 			Code:     d.Code,
 			Message:  d.Message,
 		})
+	}
+	if bundle.WorldDataSQLitePath != "" {
+		if wdErr := validateWorldDataSQLiteFile(bundle.WorldDataSQLitePath); wdErr != nil {
+			diags = append(diags, PackCheckDiagnostic{
+				Severity: "error",
+				Code:     "WORLDDATA_SQLITE_INVALID",
+				Message:  wdErr.Error(),
+			})
+		}
 	}
 	rep := PackCheckReport{
 		OK:              len(diags) == 0,
