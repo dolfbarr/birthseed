@@ -345,7 +345,7 @@ careers:
     required_cred_tag: "licensed_md"
     name_key: "modern.career.emergency_physician"
     min_education: 66
-    wage_mult: 2.10
+    wage_mult: 2.80
     bandwidth_cost: 54
     remote_tier: "onsite"
     layoff_risk: 0.01
@@ -364,7 +364,7 @@ careers:
     required_cred_tag: "licensed_md"
     name_key: "modern.career.attending_physician"
     min_education: 66
-    wage_mult: 1.98
+    wage_mult: 2.65
     bandwidth_cost: 50
     remote_tier: "onsite"
     layoff_risk: 0.01
@@ -383,7 +383,7 @@ careers:
     require_surgical_residency: true
     name_key: "modern.career.attending_surgeon"
     min_education: 70
-    wage_mult: 2.35
+    wage_mult: 3.15
     bandwidth_cost: 56
     remote_tier: "onsite"
     layoff_risk: 0.01
@@ -401,7 +401,7 @@ careers:
     required_cred_tag: "board_specialist"
     name_key: "modern.career.senior_consultant_physician"
     min_education: 74
-    wage_mult: 2.52
+    wage_mult: 3.30
     bandwidth_cost: 50
     remote_tier: "onsite"
     layoff_risk: 0.01
@@ -420,7 +420,7 @@ careers:
     require_surgical_residency: true
     name_key: "modern.career.senior_surgeon"
     min_education: 78
-    wage_mult: 2.85
+    wage_mult: 3.65
     bandwidth_cost: 56
     remote_tier: "onsite"
     layoff_risk: 0.01
@@ -437,7 +437,7 @@ careers:
     required_cred_tag: "board_specialist"
     name_key: "modern.career.chief_clinical_specialist"
     min_education: 80
-    wage_mult: 2.95
+    wage_mult: 3.70
     bandwidth_cost: 52
     remote_tier: "onsite"
     layoff_risk: 0.01
@@ -455,7 +455,7 @@ careers:
     require_surgical_residency: true
     name_key: "modern.career.chief_of_surgery"
     min_education: 84
-    wage_mult: 3.30
+    wage_mult: 4.10
     bandwidth_cost: 56
     remote_tier: "onsite"
     layoff_risk: 0.01
@@ -472,7 +472,7 @@ careers:
     required_cred_tag: "licensed_md"
     name_key: "modern.career.medical_dept_head"
     min_education: 72
-    wage_mult: 2.48
+    wage_mult: 3.10
     bandwidth_cost: 54
     remote_tier: "onsite"
     layoff_risk: 0.01
@@ -488,7 +488,7 @@ careers:
     required_cred_tag: "licensed_md"
     name_key: "modern.career.chief_medical_officer"
     min_education: 78
-    wage_mult: 3.05
+    wage_mult: 3.85
     bandwidth_cost: 56
     remote_tier: "domestic"
     layoff_risk: 0.01
@@ -853,7 +853,7 @@ careers:
     required_cred_tag: "bar_admitted"
     name_key: "modern.career.legal_associate"
     min_education: 60
-    wage_mult: 1.75
+    wage_mult: 1.90
     bandwidth_cost: 52
     remote_tier: "domestic"
     layoff_risk: 0.02
@@ -925,7 +925,7 @@ careers:
     required_cred_tag: "bar_admitted"
     name_key: "modern.career.senior_litigation_counsel"
     min_education: 68
-    wage_mult: 2.22
+    wage_mult: 2.45
     bandwidth_cost: 52
     remote_tier: "domestic"
     layoff_risk: 0.02
@@ -943,7 +943,7 @@ careers:
     required_cred_tag: "bar_admitted"
     name_key: "modern.career.senior_corporate_counsel"
     min_education: 70
-    wage_mult: 2.38
+    wage_mult: 2.65
     bandwidth_cost: 54
     remote_tier: "domestic"
     layoff_risk: 0.02
@@ -998,7 +998,7 @@ careers:
     required_cred_tag: "bar_admitted"
     name_key: "modern.career.principal_counsel"
     min_education: 76
-    wage_mult: 2.60
+    wage_mult: 2.95
     bandwidth_cost: 52
     remote_tier: "regional"
     layoff_risk: 0.02
@@ -1031,7 +1031,7 @@ careers:
     required_cred_tag: "bar_admitted"
     name_key: "modern.career.managing_law_partner"
     min_education: 76
-    wage_mult: 3.15
+    wage_mult: 3.60
     bandwidth_cost: 58
     remote_tier: "regional"
     layoff_risk: 0.02
@@ -1048,7 +1048,7 @@ careers:
     required_cred_tag: "bar_admitted"
     name_key: "modern.career.general_counsel_clo"
     min_education: 78
-    wage_mult: 3.10
+    wage_mult: 3.45
     bandwidth_cost: 54
     remote_tier: "regional"
     layoff_risk: 0.02
@@ -1176,7 +1176,7 @@ careers:
     major_gate_mode: "hard"
     name_key: "modern.career.senior_research_scientist"
     min_education: 72
-    wage_mult: 1.92
+    wage_mult: 2.20
     bandwidth_cost: 48
     remote_tier: "global"
     layoff_risk: 0.02
@@ -1192,7 +1192,7 @@ careers:
     major_gate_mode: "hard"
     name_key: "modern.career.distinguished_fellow"
     min_education: 82
-    wage_mult: 2.45
+    wage_mult: 2.95
     bandwidth_cost: 48
     remote_tier: "global"
     layoff_risk: 0.01
@@ -1208,7 +1208,7 @@ careers:
     major_gate_mode: "hard"
     name_key: "modern.career.principal_investigator"
     min_education: 72
-    wage_mult: 1.95
+    wage_mult: 2.28
     bandwidth_cost: 50
     remote_tier: "global"
     layoff_risk: 0.02
@@ -1223,7 +1223,7 @@ careers:
     major_gate_mode: "hard"
     name_key: "modern.career.lab_director"
     min_education: 80
-    wage_mult: 2.55
+    wage_mult: 3.05
     bandwidth_cost: 54
     remote_tier: "global"
     layoff_risk: 0.01
@@ -1728,7 +1728,7 @@ careers:
     major_gate_mode: "soft"
     name_key: "modern.career.university_professor"
     min_education: 72
-    wage_mult: 2.02
+    wage_mult: 2.35
     bandwidth_cost: 48
     remote_tier: "domestic"
     layoff_risk: 0.01
@@ -1744,7 +1744,7 @@ careers:
     major_gate_mode: "soft"
     name_key: "modern.career.university_dean"
     min_education: 78
-    wage_mult: 2.38
+    wage_mult: 2.75
     bandwidth_cost: 52
     remote_tier: "domestic"
     layoff_risk: 0.01
@@ -3184,10 +3184,10 @@ careers:
     next_career_id: "esports_hall_of_famer"
     name_key: "modern.career.esports_world_finalist"
     min_education: 20
-    wage_mult: 3.40
+    wage_mult: 2.80
     bandwidth_cost: 54
     remote_tier: "global"
-    layoff_risk: 0.03
+    layoff_risk: 0.08
   - id: "esports_hall_of_famer"
     sector_id: "consumer"
     track_id: "esports"
@@ -3196,10 +3196,10 @@ careers:
     rung: 4
     name_key: "modern.career.esports_hall_of_famer"
     min_education: 22
-    wage_mult: 5.20
+    wage_mult: 3.60
     bandwidth_cost: 52
-    remote_tier: "global"
-    layoff_risk: 0.02
+    remote_tier: "regional"
+    layoff_risk: 0.07
   - id: "open_source_maintainer"
     sector_id: "tech"
     track_id: "tech"
@@ -3233,8 +3233,8 @@ careers:
     grade_key: "fellow"
     rung: 4
     name_key: "modern.career.indie_tech_fellow"
-    min_education: 50
-    wage_mult: 2.85
+    min_education: 62
+    wage_mult: 2.45
     bandwidth_cost: 46
     remote_tier: "global"
-    layoff_risk: 0.02
+    layoff_risk: 0.05

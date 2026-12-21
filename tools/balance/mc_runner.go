@@ -247,13 +247,24 @@ func EvaluateMonteCarloStrict(s MonteCarloSummary) []string {
 	if dis.Seeds == 0 || dis.LifespanP50 < 40.0 {
 		failures = append(failures, fmt.Sprintf("disadvantaged_birth Lifespan P50 %.1fy below 40.0y floor", dis.LifespanP50))
 	}
+	opt, hasOpt := s.Archetypes[ArchOptimizerBot]
+	if !hasOpt || opt.Seeds == 0 {
+		failures = append(failures, "missing optimizer_bot results")
+	} else {
+		if opt.PeakNWP90USD >= 500_000_000 {
+			failures = append(failures, fmt.Sprintf("optimizer_bot PeakNW P90 %s exceeds $500M anti-exploit ceiling", fmtUSD(opt.PeakNWP90USD)))
+		}
+		if opt.LifespanP90 > 98.0 {
+			failures = append(failures, fmt.Sprintf("optimizer_bot Lifespan P90 %.1fy exceeds 98.0y mortality ceiling", opt.LifespanP90))
+		}
+	}
 	return failures
 }
 
-// FormatMonteCarloMarkdown renders the 7-archetype calibration summary and life-stage envelopes to Markdown.
+// FormatMonteCarloMarkdown renders the 8-archetype calibration summary and life-stage envelopes to Markdown.
 func FormatMonteCarloMarkdown(s MonteCarloSummary) string {
 	var b bytes.Buffer
-	b.WriteString("## 9. Monte Carlo 7-Archetype Calibration Summary\n\n")
+	b.WriteString("## 9. Monte Carlo 8-Archetype Calibration Summary\n\n")
 	_, _ = fmt.Fprintf(&b, "- **Sample Size**: `%d` seeds × `%d` archetypes (`%d` total full lives) in `%s` (`workers=%d`)\n",
 		s.Config.Seeds, len(AllArchetypes), s.Config.Seeds*len(AllArchetypes), s.Elapsed.Round(time.Millisecond), s.Config.Workers)
 	_, _ = fmt.Fprintf(&b, "- **SFC Conservation / NaN Errors**: `%d` / `%d`\n\n", s.ConservationErrors, s.NaNOrPanicErrors)

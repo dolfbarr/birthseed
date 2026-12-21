@@ -872,6 +872,8 @@ type takeCompanyPublicPlan struct {
 	RetainedValue      kernel.Amount
 	SharePrice         kernel.Amount
 	FounderShares      int64
+	TotalSharesMillis  int64
+	PrimaryProceeds    kernel.Amount
 	RetainedCostBasis  kernel.Amount
 	CapGainsTax        kernel.Amount
 	HostCapGainsTax    kernel.Amount
@@ -965,6 +967,13 @@ func (h *takeCompanyPublicHandler) Plan(state *kernel.WorldState, payload json.R
 			sharePrice = 100
 		}
 	}
+	// Primary issuance dilution (v2.2.0 B3): 35% primary proceeds mint new public float shares so
+	// post-IPO fairEV / TotalSharesMillis cannot create free founder equity out of primary cash.
+	primaryProceeds, _ := kernel.MulDiv(ipoGross, 3500, 10_000)
+	preMoneyShares := max(int64(ipoNet/sharePrice), founderShares)
+	primaryShares := int64(primaryProceeds / sharePrice)
+	totalShares := max(preMoneyShares+primaryShares, founderShares+primaryShares)
+	totalSharesMillis := max(int64(1000), totalShares*1000)
 
 	var bizCountryID kernel.EntityID
 	if cEnt := state.Entities.Get(fc.CityID); cEnt != nil {
@@ -1030,6 +1039,8 @@ func (h *takeCompanyPublicHandler) Plan(state *kernel.WorldState, payload json.R
 			RetainedValue:      retainedVal,
 			SharePrice:         sharePrice,
 			FounderShares:      founderShares,
+			TotalSharesMillis:  totalSharesMillis,
+			PrimaryProceeds:    primaryProceeds,
 			RetainedCostBasis:  retainedBasis,
 			CapGainsTax:        capTax,
 			HostCapGainsTax:    hostCapTax,
@@ -1057,12 +1068,11 @@ func (h *takeCompanyPublicHandler) Execute(ctx *kernel.TickContext, plan ActionP
 	if poolID == 0 {
 		poolID = cc.HouseholdPoolID
 	}
-	// v1.4.0 Keep KindBusiness alive post-IPO: retain existing corporate cash & deposit 35% Primary IPO Proceeds.
-	if p.IPOGross > 0 && poolID != 0 {
-		if primaryProceeds, mErr := kernel.MulDiv(p.IPOGross, 3500, 10_000); mErr == nil && primaryProceeds > 0 {
-			if err := ws.Ledger.Transfer(ws.Clock.Tick, poolID, p.BusinessID, p.Currency, primaryProceeds, "business:ipo_primary_proceeds", true); err != nil {
-				return err
-			}
+	// v1.4.0 Keep KindBusiness alive post-IPO: retain existing corporate cash & deposit 35% Primary IPO Proceeds
+	// (diluted proportionally in TotalSharesMillis and fc.CapTable).
+	if p.PrimaryProceeds > 0 && poolID != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, poolID, p.BusinessID, p.Currency, p.PrimaryProceeds, "business:ipo_primary_proceeds", true); err != nil {
+			return err
 		}
 	}
 	if p.FounderCashSlice > 0 && poolID != 0 {
@@ -1127,7 +1137,7 @@ func (h *takeCompanyPublicHandler) Execute(ctx *kernel.TickContext, plan ActionP
 		FounderID:            p.ActorID,
 		FounderLockupUntil:   lockUntil,
 		LastEarningsTick:     ws.Clock.Tick,
-		TotalSharesMillis:    max(int64(100_000_000), p.FounderShares*2000),
+		TotalSharesMillis:    p.TotalSharesMillis,
 	}); err != nil {
 		return err
 	}
@@ -1151,6 +1161,23 @@ func (h *takeCompanyPublicHandler) Execute(ctx *kernel.TickContext, plan ActionP
 	fc.Ticker = p.Ticker
 	fc.FundingStage = modern.FundingStagePublic
 	fc.IPOLockupUntil = lockUntil
+	if p.TotalSharesMillis > 0 {
+		founderPostBps := (p.FounderShares * 1000 * 10_000) / p.TotalSharesMillis
+		if founderPostBps < 1 {
+			founderPostBps = 1
+		} else if founderPostBps > 10_000 {
+			founderPostBps = 10_000
+		}
+		publicFloatBps := 10_000 - founderPostBps
+		fc.CapTable = []modern.EquityHolder{
+			{HolderID: p.ActorID, Role: modern.EquityRoleFounder, EquityBps: founderPostBps, Active: true},
+		}
+		if publicFloatBps > 0 {
+			fc.CapTable = append(fc.CapTable, modern.EquityHolder{
+				HolderID: 0, Role: modern.EquityRolePublicFloat, EquityBps: publicFloatBps, Active: true,
+			})
+		}
+	}
 	if !fc.DividendPayoutSet {
 		fc.DividendPayoutBps = 2500
 	}

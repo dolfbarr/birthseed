@@ -366,3 +366,26 @@ func TestWave3LayeredWorldTablesMerge(t *testing.T) {
 		t.Fatal("unexpected CanonicalizeMNCNameKey fallback")
 	}
 }
+
+func TestV220WorldEarthEmpiricalIntegrityCatchesSyntheticDefects(t *testing.T) {
+	t.Parallel()
+
+	base, err := packs.LoadEmbeddedModern()
+	if err != nil {
+		t.Fatalf("LoadEmbeddedModern: %v", err)
+	}
+	clone := base.ShallowClone()
+	weCopy := *base.WorldEarth
+	weCopy.Countries = append([]packs.WorldCountryYAML(nil), base.WorldEarth.Countries...)
+	weCopy.Cities = append([]packs.WorldCityYAML(nil), base.WorldEarth.Cities...)
+	weCopy.Historical = append([]packs.HistoricalPointYAML(nil), base.WorldEarth.Historical...)
+	clone.WorldEarth = &weCopy
+
+	// Inject universal 10% estate tax defect -> must fail packcheck empirical integrity.
+	for i := range clone.WorldEarth.Countries {
+		clone.WorldEarth.Countries[i].InheritanceTaxRate = 0.10
+	}
+	if err := packs.Check(clone); err == nil {
+		t.Fatal("expected packs.Check to reject universal 10% inheritance_tax_rate")
+	}
+}

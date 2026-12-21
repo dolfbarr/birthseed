@@ -1116,7 +1116,7 @@ func (e *Engine) evaluateAutopilotOpportunities(chronCount *int) (bool, string) 
 			(prof.SelfManagedBusinessCount >= 2 ||
 				prof.Preset == modern.AutopilotPresetCautious ||
 				(prof.Preset == modern.AutopilotPresetBalanced && (prof.SelfManagedBusinessCount >= 1 || prof.Stress >= 52 || prof.BWHeadroom < 14 || prof.AxRisk < 0)) ||
-				(prof.Preset == modern.AutopilotPresetPersonality && (prof.SelfManagedBusinessCount >= 2 || prof.Stress >= 56 || prof.BWHeadroom < 14)))
+				(prof.Preset == modern.AutopilotPresetPersonality && (prof.SelfManagedBusinessCount >= 2 || (prof.SelfManagedBusinessCount >= 1 && (prof.Stress >= 48 || prof.BWHeadroom < 18)) || prof.Stress >= 52 || prof.BWHeadroom < 14)))
 		canAffordFull := (priceUSD == 0 || (prof.LiquidCashUSD-priceUSD >= maxAmount(prof.ReserveTargetUSD, 100_000))) && !bizBlocked
 		fullRaw, _ := MarshalPayload(OpportunityPayload{OpportunityID: opp.ID, ChoiceID: "full"})
 		fullEnv := kernel.CommandEnvelope{Type: CmdAcceptOpportunity, Payload: fullRaw}
@@ -1299,7 +1299,7 @@ func (e *Engine) optimizeFocusAndLifestyle(chronCount *int) {
 		}
 		if fm != kernel.FocusRecover {
 			guardStress := prof.BurnoutGuardStress
-			if prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced {
+			if prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced || prof.Preset == modern.AutopilotPresetPersonality {
 				guardStress -= 6.0
 			}
 			modeBW := focusModeBW(prof.AgeYears, fm)
@@ -1325,7 +1325,7 @@ func (e *Engine) optimizeFocusAndLifestyle(chronCount *int) {
 		switch fm {
 		case kernel.FocusRecover:
 			guardStress := prof.BurnoutGuardStress
-			if prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced {
+			if prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced || prof.Preset == modern.AutopilotPresetPersonality {
 				guardStress -= 6.0
 			}
 			relief := 8.0
@@ -2102,6 +2102,8 @@ func (e *Engine) runProactiveEducationAndGear(
 		eduHoldHyst := 1.00
 		if prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced {
 			eduHoldHyst = 1.25
+		} else if prof.Preset == modern.AutopilotPresetPersonality && prof.AxCur <= 0 {
+			eduHoldHyst = 1.15
 		} else if prof.AxCur > 0 {
 			eduHoldHyst = 0.75
 		}
@@ -3219,7 +3221,7 @@ func (e *Engine) runProactiveSocialAndFamily(
 	}
 	floorBWChild := max(0, prof.BandwidthUsed-focusModeBW(prof.AgeYears, ws.Focus)+focusModeBW(prof.AgeYears, kernel.FocusRecover))
 	childReqBW := 14
-	if prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced {
+	if prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced || prof.Preset == modern.AutopilotPresetPersonality {
 		childReqBW = 18
 	}
 	if prof.AgeYears >= 22 && prof.HasSpouse && prof.AgeYears <= 40 && prof.MinorChildrenCount < 2 && prof.RunwayMonths >= 5.0 &&

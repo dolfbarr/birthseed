@@ -24,9 +24,21 @@ type CountryHealthProfile struct {
 	IllnessRiskMult float64
 	TobaccoPrev     float64
 	AUDPrev         float64
+	CMNNHazardMult  float64
+	NCDHazardMult   float64
 }
 
-var countryHealthTable = map[string]CountryHealthProfile{
+type countryHealthSeed struct {
+	Regime          string
+	OOPShare        float64
+	PaidSickTier    string
+	Region          string
+	IllnessRiskMult float64
+	TobaccoPrev     float64
+	AUDPrev         float64
+}
+
+var countryHealthTable = map[string]countryHealthSeed{
 	// North America
 	"CAN": {HealthRegimeUTF, 0.15, PaidSickModerate, "north_america", 0.72, 0.12, 0.09},
 	"MEX": {HealthRegimeMEP, 0.38, PaidSickModerate, "latin_america_oceania", 1.02, 0.14, 0.05},
@@ -246,6 +258,16 @@ func HealthProfileFor(cc CountryComponent) CountryHealthProfile {
 	if cc.IllnessRiskMult > 0 {
 		prof.IllnessRiskMult = clampApt(cc.IllnessRiskMult, 0.65, 2.30)
 	}
+	if cc.CMNNHazardMult > 0 {
+		prof.CMNNHazardMult = clampApt(cc.CMNNHazardMult, 0.45, 3.00)
+	} else {
+		prof.CMNNHazardMult = prof.IllnessRiskMult
+	}
+	if cc.NCDHazardMult > 0 {
+		prof.NCDHazardMult = clampApt(cc.NCDHazardMult, 0.50, 2.20)
+	} else {
+		prof.NCDHazardMult = prof.IllnessRiskMult
+	}
 	if cc.TobaccoPrev > 0 {
 		prof.TobaccoPrev = clampApt(cc.TobaccoPrev, 0.02, 0.45)
 	}
@@ -258,10 +280,21 @@ func HealthProfileFor(cc CountryComponent) CountryHealthProfile {
 // HealthProfileForISO returns deterministic health baselines (OECD Health / Eurostat / U.S. CDC / UN WPP 2024) for any ISO3 sovereign.
 func HealthProfileForISO(iso3, region string, gdpPerCapita, lifeExp float64) CountryHealthProfile {
 	if base, ok := countryHealthTable[iso3]; ok {
+		reg := base.Region
 		if region != "" {
-			base.Region = region
+			reg = region
 		}
-		return base
+		return CountryHealthProfile{
+			Regime:          base.Regime,
+			OOPShare:        base.OOPShare,
+			PaidSickTier:    base.PaidSickTier,
+			Region:          reg,
+			IllnessRiskMult: base.IllnessRiskMult,
+			TobaccoPrev:     base.TobaccoPrev,
+			AUDPrev:         base.AUDPrev,
+			CMNNHazardMult:  base.IllnessRiskMult,
+			NCDHazardMult:   base.IllnessRiskMult,
+		}
 	}
 	if lifeExp <= 40 {
 		lifeExp = 72.0
@@ -291,6 +324,8 @@ func HealthProfileForISO(iso3, region string, gdpPerCapita, lifeExp float64) Cou
 		IllnessRiskMult: illness,
 		TobaccoPrev:     0.18,
 		AUDPrev:         0.05,
+		CMNNHazardMult:  illness,
+		NCDHazardMult:   illness,
 	}
 }
 

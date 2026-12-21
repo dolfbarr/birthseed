@@ -235,10 +235,18 @@ func tickActivePrisonLoop(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 
 	switch ps.Routine {
 	case modern.PrisonRoutineGEDStudy:
-		ent.BaseStats[statEducation] = kernel.Clamp(ent.BaseStats[statEducation]+0.8, 0, 100)
+		curEdu := ent.BaseStats[statEducation]
+		if curEdu < 45.0 {
+			softCap := modern.SoftCapFor(pc.Innate.Normalized().Intellect)
+			nextEdu := curEdu + modern.ApplySoftCapGain(curEdu, 0.45, 1.0, softCap)
+			if nextEdu > 45.0 {
+				nextEdu = 45.0
+			}
+			ent.BaseStats[statEducation] = kernel.Clamp(nextEdu, 0, 100)
+		}
 		ps.StudyMonths++
 		ps.GoodBehavior = kernel.Clamp(ps.GoodBehavior+1.5, 0, 100)
-		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-1.0, 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-0.3, 0, 100)
 		if ps.StudyMonths >= 12 && !ps.PrisonEduCompleted {
 			ps.PrisonEduCompleted = true
 			if ent.Tags == nil {
@@ -256,6 +264,14 @@ func tickActivePrisonLoop(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+0.5, 0, 100)
 		if hasCC && cc.TreasuryID != 0 {
 			stipend := modern.ScaleUSDReal2026ToLocal(12_000, modern.USCPIIndex(ws, ctx.Components), fx)
+			if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+				if cityC, okCi, _ := kernel.BorrowComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); okCi && cityC.MedianFormalWage > 0 {
+					scaledWage := modern.ScaledNominalAmount(cityC.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+					if localCap := (scaledWage * 6) / 100; localCap > 0 && localCap < stipend {
+						stipend = localCap
+					}
+				}
+			}
 			if stipend > 0 {
 				if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, ent.ID, cc.Currency, stipend, "prison:workshop_stipend", true); err != nil {
 					return err

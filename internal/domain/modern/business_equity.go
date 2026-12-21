@@ -222,6 +222,12 @@ func ComputeRDMoatEffects(fc FirmComponent, tick kernel.Tick) (opexDisc float64,
 	if opexDisc > 0.24 {
 		opexDisc = 0.24
 	}
+	if revMultAdd > 0.45 {
+		revMultAdd = 0.45
+	}
+	if shareCapAdd > 0.30 {
+		shareCapAdd = 0.30
+	}
 	if evMultAdd > 3.0 {
 		evMultAdd = 3.0
 	}

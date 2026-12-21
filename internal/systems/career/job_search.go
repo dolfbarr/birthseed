@@ -542,7 +542,7 @@ func (s *System) tickJobSearchAndInterviews(
 	}
 
 	effHist := modern.EffectiveCareerHistory(pc.CareerHistory, career, ws.Clock.Tick)
-	estSalary := s.estimateOfferSalary(ws, *pc, tCC, tCity, targetCountryID, cand.WageMult, remTier, cand.Rung, modern.TotalCareerMonths(effHist))
+	estSalary := s.estimateOfferSalary(ws, ctx.Components, *pc, tCC, tCity, targetCountryID, cand.WageMult, remTier, cand.Rung, modern.TotalCareerMonths(effHist))
 	iv := modern.InterviewState{
 		Stage:           "screen",
 		CareerDefID:     cand.ID,
@@ -790,6 +790,7 @@ func (s *System) findHiringFirmForRole(
 
 func (s *System) estimateOfferSalary(
 	ws *kernel.WorldState,
+	comps *kernel.ComponentRegistry,
 	pc modern.PersonComponent,
 	tCC modern.CountryComponent,
 	tCity modern.CityComponent,
@@ -801,8 +802,23 @@ func (s *System) estimateOfferSalary(
 ) kernel.Amount {
 	scale := modern.NominalScale(tCC.CPIIndex, ws.RedenomFactor[tCC.Currency])
 	colaMult := 1.0
-	if remTier == modern.RemoteGlobal && targetCountryID != pc.ResidenceCountryID {
-		colaMult = 0.85
+	if (remTier == modern.RemoteRegional || remTier == modern.RemoteGlobal) && targetCountryID != pc.ResidenceCountryID {
+		empWageUSD := float64(modern.ConvertCurrencyFX(ws, tCity.MedianFormalWage, tCC.Currency, kernel.ReserveCurrency)) / 100.0
+		resWageUSD := empWageUSD
+		if comps != nil && pc.ResidenceCityID != 0 {
+			if rCityEnt := ws.Entities.Get(pc.ResidenceCityID); rCityEnt != nil {
+				if rCity, okRC, _ := kernel.GetComponent[modern.CityComponent](rCityEnt, comps, modern.CompCity); okRC && rCity.MedianFormalWage > 0 {
+					resCcy := tCC.Currency
+					if rCtyEnt := ws.Entities.Get(pc.ResidenceCountryID); rCtyEnt != nil {
+						if rCC, okRCC, _ := kernel.GetComponent[modern.CountryComponent](rCtyEnt, comps, modern.CompCountry); okRCC {
+							resCcy = rCC.Currency
+						}
+					}
+					resWageUSD = float64(modern.ConvertCurrencyFX(ws, rCity.MedianFormalWage, resCcy, kernel.ReserveCurrency)) / 100.0
+				}
+			}
+		}
+		colaMult = modern.RemoteGeoLocalizationMult(remTier, resWageUSD, empWageUSD)
 	}
 	tierMult := modern.UniTierStartingSalaryMult(pc.EarnedDegrees, rung, trackMonths)
 	sal := kernel.Amount(math.Round(float64(tCity.MedianFormalWage) * wageMult * colaMult * scale * tierMult))

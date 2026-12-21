@@ -421,9 +421,14 @@ func (h *drawCreditLineHandler) Plan(state *kernel.WorldState, payload json.RawM
 	}
 
 	spreadAdd, creditCrisis, _ := macroCreditHooks(state, h.eng.Components, pc.ResidenceCountryID)
+	_, inclSpread, inclLimitMult := modern.FinancialInclusionCreditAdjustment(cc.AccountOwnershipRate)
+	spreadAdd += inclSpread
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 	qualInc := h.eng.qualifyingMonthlyIncomeLocal(state, actor, pc, cc)
 	limit := modern.ComputeCreditLineLimit(scaledWage, cs, qualInc)
+	if inclLimitMult < 1.0 && limit > 0 {
+		limit = kernel.Amount(float64(limit)*inclLimitMult + 0.5)
+	}
 	if creditCrisis && limit > 0 {
 		limit = (limit * 50) / 100
 	}

@@ -206,13 +206,10 @@ func (s *System) settleAngelAndLPFunds(ctx *kernel.TickContext) error {
 			}
 			if ws.Clock.Tick >= lp.MaturityTick || (elapsedMo > 0 && elapsedMo%12 == 0) {
 				rng := kernel.SplitRNG(ws.Seed, "lp_nav", pid, kernel.Tick(i)+ws.Clock.Tick)
-				nextNAV, interimDist := modern.ComputeLPAnnualNAVAndDPI(rng, lp.Strategy, lp.TechWaveBonus, elapsedMo, totalMo, lp.CalledLocal, lp.DilutionPenaltyBps)
+				nextNAV, interimDist := modern.ComputeLPAnnualNAVAndDPI(rng, lp.Strategy, lp.TechWaveBonus, elapsedMo, totalMo, lp.CalledLocal, lp.DistributedLocal, lp.DilutionPenaltyBps)
 				dirty = true
 				if ws.Clock.Tick >= lp.MaturityTick {
 					finalPayout := nextNAV + interimDist
-					if finalPayout <= 0 {
-						finalPayout = lp.CurrentNAVLocal
-					}
 					lp.CurrentNAVLocal = 0
 					lp.Status = modern.PrivateWealthStatusMatured
 					lp.SettledTick = ws.Clock.Tick

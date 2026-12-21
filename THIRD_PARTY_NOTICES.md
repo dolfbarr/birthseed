@@ -67,7 +67,7 @@ respective upstream licenses and attribution notices below.
 
 ---
 
-## 2. Clean-Room Statistical & Geographic Open-Data Attributions (`v1.0.5`)
+## 2. Clean-Room Statistical & Geographic Open-Data Attributions (`v1.0.5`–`v2.2.0`)
 
 Birthseed calibrates macroeconomic, demographic, labor, governance, health, education, and geographic tables using verified commercial-permissive public open-data sources (`Public Domain`, `CC0`, `CC BY 3.0 IGO`, `CC BY 4.0`, `CC BY`) and uncopyrightable public national statutes (no raw proprietary dumps are redistributed). All 25 active `DefaultAttributions()` entries enforced by `packs/packcheck_world_tables.go`:
 

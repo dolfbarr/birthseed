@@ -380,8 +380,16 @@ func (e *Engine) EstimatePropertyQuoteForCity(
 	}
 	var spreadAdd float64
 	var creditCrisis bool
+	var inclDownAdd int64
 	if tgtCtx.CountryID != 0 {
 		spreadAdd, creditCrisis, _ = macroCreditHooks(ws, e.Components, tgtCtx.CountryID)
+		if cEnt := ws.Entities.Get(tgtCtx.CountryID); cEnt != nil {
+			if cCC, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); okCC {
+				var inclSpread float64
+				inclDownAdd, inclSpread, _ = modern.FinancialInclusionCreditAdjustment(cCC.AccountOwnershipRate)
+				spreadAdd += inclSpread
+			}
+		}
 	}
 	spreadAdd += foreignPol.RateSpreadAdd
 	annualRate, _, pmiSpread := modern.ComputeMortgageAnnualRate(tgtCtx.PolicyRate, cs, cls, isPrimary, rateType, termMonths, 0.80, spreadAdd)
@@ -395,6 +403,10 @@ func (e *Engine) EstimatePropertyQuoteForCity(
 		}
 	} else if isPrimary && cs >= 700 && !foreignPol.IsForeign {
 		minDownPct = 10
+	}
+	minDownPct += int(inclDownAdd)
+	if minDownPct > 60 {
+		minDownPct = 60
 	}
 	if foreignPol.IsForeign {
 		if fDown := 100 - foreignPol.MaxLTVPct; fDown > minDownPct {

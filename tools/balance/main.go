@@ -244,7 +244,15 @@ func computeCityMetrics(bundle *packs.LoadedBundle) []cityIncomeMetrics {
 		shortLabel := shortCityLabel(cityName)
 
 		medUSD := toUSD(city.MedianFormalWage, fx)
-		taxKeep := 1.0 - clampFloat(country.IncomeTaxRate, 0, 0.65)
+		taxRegime := "progressive_oecd"
+		if country.ISO3 == "SGP" {
+			taxRegime = "territorial"
+		}
+		netAfterPIT := func(grossUSD float64) float64 {
+			grossLocal := kernel.Amount(math.Round(grossUSD * fx * 100.0))
+			taxLocal, _ := modern.ComputeProgressivePIT(grossLocal, city.MedianFormalWage, country.IncomeTaxRate, taxRegime)
+			return toUSD(grossLocal-taxLocal, fx)
+		}
 		// Empirically tapered 10y merit progression: +5% yrs 1-3, +3% yrs 4-7, +2% yrs 8-10 (capped at 1.65x role base).
 		merit10Y := math.Min((1.05*1.05*1.05)*(1.03*1.03*1.03*1.03)*(1.02*1.02*1.02), 1.65)
 
@@ -255,13 +263,16 @@ func computeCityMetrics(bundle *packs.LoadedBundle) []cityIncomeMetrics {
 
 		globalGross := maxGross
 		if nycGrossUSD > 0 && country.ISO3 != "USA" {
-			globalGross = nycGrossUSD * 0.85 // RemoteGlobal cross-border 0.85x COLA
+			geoMult := modern.RemoteGeoLocalizationMult(modern.RemoteGlobal, medUSD, nycGrossUSD)
+			globalGross = nycGrossUSD * geoMult
 		}
 
 		cc := modern.CountryComponent{
-			Currency:      country.Currency,
-			CPIIndex:      1.0,
-			IncomeTaxRate: country.IncomeTaxRate,
+			Currency:        country.Currency,
+			CPIIndex:        1.0,
+			TaxRegime:       taxRegime,
+			MedianWageLocal: city.MedianFormalWage,
+			IncomeTaxRate:   country.IncomeTaxRate,
 		}
 		cityComp := modern.CityComponent{
 			MedianFormalWage: city.MedianFormalWage,
@@ -285,14 +296,14 @@ func computeCityMetrics(bundle *packs.LoadedBundle) []cityIncomeMetrics {
 			MedianLocal:   city.MedianFormalWage,
 			MedianUSD:     medUSD,
 			EntryGrossUSD: entryGross,
-			EntryNetUSD:   entryGross * taxKeep,
+			EntryNetUSD:   netAfterPIT(entryGross),
 			MidGrossUSD:   midGross,
-			MidNetUSD:     midGross * taxKeep,
+			MidNetUSD:     netAfterPIT(midGross),
 			MaxGrossUSD:   maxGross,
-			MaxNetUSD:     maxGross * taxKeep,
+			MaxNetUSD:     netAfterPIT(maxGross),
 			Peak10YGross:  peak10Y,
-			Peak10YNet:    peak10Y * taxKeep,
-			GlobalRemNet:  globalGross * taxKeep,
+			Peak10YNet:    netAfterPIT(peak10Y),
+			GlobalRemNet:  netAfterPIT(globalGross),
 			FrugalUSD:     frugalUSD,
 			ModestUSD:     modestUSD,
 			OwnerModest:   ownerModestUSD,

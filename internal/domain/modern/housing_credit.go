@@ -792,6 +792,21 @@ func ComputeBusinessPremisesRent(scaledMedianWage kernel.Amount, rentIndex float
 	return amt
 }
 
+// FinancialInclusionCreditAdjustment translates World Bank Global Findex AccountOwnershipRate (0..1)
+// into formal banking underwriting friction: neutral for high-inclusion markets (>= 0.80 or unset legacy 0),
+// tighter down-payment requirements (+0..+15pp), higher risk spreads (+0..+3.5%), and lower credit limits (0.50..1.00)
+// in underbanked economies (v2.2.0 Schema v3 D2).
+func FinancialInclusionCreditAdjustment(accountOwnershipRate float64) (minDownPctAdd int64, rateSpreadAdd float64, limitMult float64) {
+	if accountOwnershipRate <= 0 || accountOwnershipRate >= 0.80 {
+		return 0, 0.0, 1.0
+	}
+	gap := clampApt((0.80-accountOwnershipRate)/0.65, 0.0, 1.0)
+	minDownPctAdd = int64(math.Round(gap * 15.0))
+	rateSpreadAdd = gap * 0.035
+	limitMult = clampApt(1.0-gap*0.50, 0.50, 1.0)
+	return minDownPctAdd, rateSpreadAdd, limitMult
+}
+
 // CreditScoreRateSpread maps credit score 300..850 to borrower risk spread (annual decimal).
 func CreditScoreRateSpread(creditScore float64) float64 {
 	switch {

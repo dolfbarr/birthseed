@@ -97,12 +97,20 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 		usRedenom = e.State.RedenomFactor[kernel.ReserveCurrency]
 	}
 	var parts []string
+	var actorPC modern.PersonComponent
+	hasActorPC := false
+	if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+		actorPC, hasActorPC, _ = kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	}
 	if ch.CostUSD > 0 {
 		costBase := ch.CostUSD
 		if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
 			if disc := e.medicalStoryletDiscount(e.State, actor, st); disc > 0 {
 				costBase = applyPercentDiscountAmount(costBase, disc)
 			}
+		}
+		if hasActorPC {
+			costBase = e.scaleStoryletUSDByPPP(e.State, actorPC, st, ch, costBase)
 		}
 		dispUSD := modern.ScaleLocalReal2026(costBase, usCPI, usRedenom)
 		costTxt := e.FormatDisplayMoney(dispUSD, kernel.ReserveCurrency)
@@ -113,7 +121,11 @@ func (e *Engine) FormatInterruptChoiceEffects(lang, storyletID, choiceID string)
 		}
 	}
 	if ch.CashDeltaUSD > 0 {
-		dispUSD := modern.ScaleLocalReal2026(ch.CashDeltaUSD, usCPI, usRedenom)
+		gainBase := ch.CashDeltaUSD
+		if hasActorPC {
+			gainBase = e.scaleStoryletUSDByPPP(e.State, actorPC, st, ch, gainBase)
+		}
+		dispUSD := modern.ScaleLocalReal2026(gainBase, usCPI, usRedenom)
 		cashTxt := e.FormatDisplayMoney(dispUSD, kernel.ReserveCurrency)
 		if ru {
 			parts = append(parts, "Доход +"+cashTxt)
@@ -518,6 +530,7 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 	if disc := e.medicalStoryletDiscount(ws, actor, st); disc > 0 {
 		upfrontUSD = applyPercentDiscountAmount(upfrontUSD, disc)
 	}
+	upfrontUSD = e.scaleStoryletUSDByPPP(ws, pc, st, chosen, upfrontUSD)
 	localAmt := modern.ScaleUSDReal2026ToLocal(upfrontUSD, modern.USCPIIndex(ws, e.Components), fx)
 	if localAmt <= 0 {
 		return true

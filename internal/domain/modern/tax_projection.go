@@ -74,6 +74,89 @@ func EstimateIncomeTaxBreakdown(
 	return EstimateIncomeTaxBreakdownForCountry(ws, comps, pc, taxCC, cityDefID, ccy, gross, isEarned, isForeignEmployer, expatActive, expatRate)
 }
 
+// ComputeProgressivePIT applies a 4-bracket progressive marginal personal income tax schedule anchored
+// to local monthly median wage (OECD Taxing Wages / statutory bracket calibration, v2.2.0).
+// Flat-tax and zero-PIT regimes preserve exact flat/zero withholding; when medianWageLocal <= 0 and
+// taxRegime is unset (synthetic test fixtures), it falls back to flat baseRate.
+func ComputeProgressivePIT(gross, medianWageLocal kernel.Amount, baseRate float64, taxRegime string) (kernel.Amount, float64) {
+	if gross <= 0 || baseRate <= 0 {
+		return 0, 0
+	}
+	if baseRate > 0.65 {
+		baseRate = 0.65
+	}
+	regime := strings.ToLower(strings.TrimSpace(taxRegime))
+	if regime == "zero_pit" {
+		return 0, 0
+	}
+	if regime == "flat_tax" || medianWageLocal <= 0 {
+		bps := int64(math.Round(baseRate * 10_000))
+		taxAmt, err := kernel.MulDiv(gross, bps, 10_000)
+		if err != nil || taxAmt < 0 {
+			return 0, 0
+		}
+		if taxAmt > gross {
+			taxAmt = gross
+		}
+		return taxAmt, float64(taxAmt) / float64(gross)
+	}
+
+	b1Cap := medianWageLocal / 2       // 0.0x - 0.5x median
+	b2Cap := (medianWageLocal * 3) / 2 // 0.5x - 1.5x median
+	b3Cap := medianWageLocal * 4       // 1.5x - 4.0x median
+	r1 := math.Min(0.55, baseRate*0.20)
+	r2 := math.Min(0.55, baseRate*0.70)
+	r3 := math.Min(0.55, baseRate*1.20)
+	r4 := math.Min(0.58, baseRate*1.55)
+
+	type bracket struct {
+		lo, hi kernel.Amount
+		rate   float64
+	}
+	brackets := [4]bracket{
+		{0, b1Cap, r1},
+		{b1Cap, b2Cap, r2},
+		{b2Cap, b3Cap, r3},
+		{b3Cap, gross, r4},
+	}
+	var totalTax kernel.Amount
+	for i, br := range brackets {
+		if gross <= br.lo {
+			break
+		}
+		upper := gross
+		if i < 3 && br.hi < upper {
+			upper = br.hi
+		}
+		sliceAmt := upper - br.lo
+		if sliceAmt <= 0 {
+			continue
+		}
+		bps := int64(math.Round(br.rate * 10_000))
+		if bps <= 0 {
+			continue
+		}
+		if part, err := kernel.MulDiv(sliceAmt, bps, 10_000); err == nil && part > 0 {
+			totalTax += part
+		}
+	}
+	if totalTax > gross {
+		totalTax = gross
+	}
+	return totalTax, float64(totalTax) / float64(gross)
+}
+
+func resolveCountryMedianWageInCurrency(ws *kernel.WorldState, cc CountryComponent, targetCcy kernel.ResourceID) kernel.Amount {
+	if cc.MedianWageLocal <= 0 {
+		return 0
+	}
+	scaled := ScaledNominalAmount(cc.MedianWageLocal, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+	if targetCcy != "" && cc.Currency != "" && targetCcy != cc.Currency {
+		return ConvertCurrencyFX(ws, scaled, cc.Currency, targetCcy)
+	}
+	return scaled
+}
+
 // EstimateIncomeTaxBreakdownForCountry evaluates exact income tax withholding for an arbitrary target CountryComponent
 // (active or SimLOD stack-projected) with zero mutation.
 func EstimateIncomeTaxBreakdownForCountry(
@@ -100,11 +183,14 @@ func EstimateIncomeTaxBreakdownForCountry(
 	}
 
 	rate := taxCC.IncomeTaxRate
+	regime := taxCC.TaxRegime
 	if expatRegimeActive {
 		rate = expatFlatRate
+		regime = "flat_tax"
 		out.ExpatRegimeApplied = true
 	} else if IsTerritorialTaxISO(taxCC.ISO3) && isForeignEmployer {
 		rate = 0
+		regime = "zero_pit"
 		out.TerritorialApplied = true
 	}
 	if rate < 0 {
@@ -112,20 +198,21 @@ func EstimateIncomeTaxBreakdownForCountry(
 	} else if rate > 0.65 {
 		rate = 0.65
 	}
-	out.EffectiveHostRate = rate
 
 	net := gross
 	var pitAmt kernel.Amount
-	taxBps := int64(math.Round(rate * 10_000))
-	if taxBps > 0 {
-		if taxAmt, err := kernel.MulDiv(gross, taxBps, 10_000); err == nil && taxAmt > 0 {
-			if taxAmt > net {
-				taxAmt = net
-			}
-			pitAmt = taxAmt
-			out.HostPITLocal = pitAmt
-			net -= pitAmt
+	medAnchor := resolveCountryMedianWageInCurrency(ws, taxCC, ccy)
+	if rate > 0 {
+		taxAmt, effRate := ComputeProgressivePIT(gross, medAnchor, rate, regime)
+		if taxAmt > net {
+			taxAmt = net
 		}
+		pitAmt = taxAmt
+		out.HostPITLocal = pitAmt
+		out.EffectiveHostRate = effRate
+		net -= pitAmt
+	} else {
+		out.EffectiveHostRate = 0
 	}
 
 	// US Citizenship-Based Taxation (G2): FEIE on foreign earned wage up to CPI-indexed cap + FTC residual.
@@ -176,8 +263,9 @@ func EstimateIncomeTaxBreakdownForCountry(
 					}
 				}
 				if taxableLocal > 0 {
-					usBps := int64(math.Round(usRate * 10_000))
-					if usTaxLocal, err := kernel.MulDiv(taxableLocal, usBps, 10_000); err == nil && usTaxLocal > pitAmt {
+					usMedAnchor := resolveCountryMedianWageInCurrency(ws, usCC, ccy)
+					usTaxLocal, _ := ComputeProgressivePIT(taxableLocal, usMedAnchor, usRate, usCC.TaxRegime)
+					if usTaxLocal > pitAmt {
 						residual := usTaxLocal - pitAmt
 						if residual > net {
 							residual = net

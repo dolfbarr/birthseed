@@ -208,39 +208,52 @@ func NewEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadence kernel
 		langProf := modern.CountryLanguageProfileForISO(cdef.ISO3)
 		mobProf := modern.CountryMobilityProfileForISO(cdef.ISO3, cdef.GDPPerCapitaUSD)
 		wdC := wdCountryByISO[cdef.ISO3]
+		var countryMedianWage kernel.Amount
+		for _, ci := range bundle.CityList() {
+			if ci.CountryID == cdef.ID && ci.MedianFormalWage > 0 {
+				if countryMedianWage == 0 || ci.MedianFormalWage > countryMedianWage {
+					countryMedianWage = ci.MedianFormalWage
+				}
+			}
+		}
 		countryComp := modern.CountryComponent{
-			ISO3:                   cdef.ISO3,
-			Currency:               cdef.Currency,
-			PotentialGDP:           cdef.PotentialGDP,
-			TargetInflation:        cdef.TargetInflation,
-			NaturalUnemp:           cdef.NaturalUnemp,
-			NeutralRate:            cdef.NeutralRate,
-			PrevPolicyRate:         cdef.InitPolicyRate,
-			CPIIndex:               1.0,
-			IncomeTaxRate:          cdef.IncomeTaxRate,
-			CapGainsTaxRate:        cdef.CapGainsTaxRate,
-			InheritanceTaxRate:     cdef.InheritanceTaxRate,
-			ExitTaxThreshold:       cdef.ExitTaxThreshold,
-			PropCGTExemptMonths:    wdC.PropCGTExemptMonths,
-			EqCGTExemptMonths:      wdC.EqCGTExemptMonths,
-			LifeExpectancy:         cdef.LifeExpectancy,
-			IncomeGini:             cdef.IncomeGini,
-			WealthGini:             cdef.WealthGini,
-			AnnualBirths:           cdef.AnnualBirths,
-			TZOffset:               cdef.TZOffset,
-			RegimeType:             wdC.RegimeType,
-			CentralBankID:          cbEnt.ID,
-			TreasuryID:             trEnt.ID,
-			HouseholdPoolID:        hhEnt.ID,
-			PrimaryEnrollRate:      cdef.PrimaryEnrollRate,
-			SecondaryEnrollRate:    cdef.SecondaryEnrollRate,
-			TertiaryEnrollRate:     cdef.TertiaryEnrollRate,
-			UpperSecCompletionRate: wdC.UpperSecCompletionRate,
-			ChildLabourRate:        cdef.ChildLabourRate,
-			InformalEmpRate:        wdC.InformalEmpRate,
-			LayoffEPLMult:          wdC.LayoffEPLMult,
-			HomicideRatePer100K:    wdC.HomicideRatePer100K,
-			GDPPerCapitaUSD:        cdef.GDPPerCapitaUSD,
+			ISO3:                      cdef.ISO3,
+			Currency:                  cdef.Currency,
+			PotentialGDP:              cdef.PotentialGDP,
+			TargetInflation:           cdef.TargetInflation,
+			NaturalUnemp:              cdef.NaturalUnemp,
+			NeutralRate:               cdef.NeutralRate,
+			PrevPolicyRate:            cdef.InitPolicyRate,
+			CPIIndex:                  1.0,
+			TaxRegime:                 wdC.TaxRegime,
+			MedianWageLocal:           countryMedianWage,
+			IncomeTaxRate:             cdef.IncomeTaxRate,
+			CapGainsTaxRate:           cdef.CapGainsTaxRate,
+			InheritanceTaxRate:        cdef.InheritanceTaxRate,
+			ExitTaxThreshold:          cdef.ExitTaxThreshold,
+			PropCGTExemptMonths:       wdC.PropCGTExemptMonths,
+			EqCGTExemptMonths:         wdC.EqCGTExemptMonths,
+			LifeExpectancy:            cdef.LifeExpectancy,
+			IncomeGini:                cdef.IncomeGini,
+			WealthGini:                cdef.WealthGini,
+			AnnualBirths:              cdef.AnnualBirths,
+			TZOffset:                  cdef.TZOffset,
+			RegimeType:                wdC.RegimeType,
+			CentralBankID:             cbEnt.ID,
+			TreasuryID:                trEnt.ID,
+			HouseholdPoolID:           hhEnt.ID,
+			PrimaryEnrollRate:         cdef.PrimaryEnrollRate,
+			SecondaryEnrollRate:       cdef.SecondaryEnrollRate,
+			TertiaryEnrollRate:        cdef.TertiaryEnrollRate,
+			UpperSecCompletionRate:    wdC.UpperSecCompletionRate,
+			ChildLabourRate:           cdef.ChildLabourRate,
+			InformalEmpRate:           wdC.InformalEmpRate,
+			LayoffEPLMult:             wdC.LayoffEPLMult,
+			AccountOwnershipRate:      wdC.AccountOwnershipRate,
+			HomicideRatePer100K:       wdC.HomicideRatePer100K,
+			ViolentVictimizationRate:  wdC.ViolentVictimizationRate,
+			PropertyVictimizationRate: wdC.PropertyVictimizationRate,
+			GDPPerCapitaUSD:           cdef.GDPPerCapitaUSD,
 			WealthParetoAlpha: func() float64 {
 				if cdef.WealthParetoAlpha > 0 {
 					return cdef.WealthParetoAlpha
@@ -249,6 +262,8 @@ func NewEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadence kernel
 			}(),
 			Region:                    region,
 			IllnessRiskMult:           illnessMult,
+			CMNNHazardMult:            wdC.CMNNHazardMult,
+			NCDHazardMult:             wdC.NCDHazardMult,
 			HealthcareRegime:          hRegime,
 			HealthcareOOPShare:        hOOP,
 			PaidSickTier:              sickTier,
@@ -2137,26 +2152,28 @@ func assignMNCFirmMetadata(bundle *packs.LoadedBundle, cityDefID, iso3, sectorID
 }
 
 type globalBenchmarkSpec struct {
-	SectorID   string
-	Ticker     string
-	AssetClass string
-	Currency   kernel.ResourceID
-	BasePrice  kernel.Amount
-	Volatility float64
-	DivYield   float64
-	Beta       float64
-	DepthUSD   kernel.Amount
+	SectorID             string
+	Ticker               string
+	AssetClass           string
+	Currency             kernel.ResourceID
+	BasePrice            kernel.Amount
+	Volatility           float64
+	DivYield             float64
+	Beta                 float64
+	RateSensitivity      float64
+	InflationPassthrough float64
+	DepthUSD             kernel.Amount
 }
 
 var globalBenchmarkSpecs = []globalBenchmarkSpec{
-	{SectorID: "etf_world", Ticker: "WRLD", AssetClass: modern.AssetClassIndexETF, Currency: kernel.ReserveCurrency, BasePrice: 12_000, Volatility: 0.032, DivYield: 0.018, Beta: 1.00, DepthUSD: 500_000_000_000},
-	{SectorID: "etf_us500", Ticker: "US500", AssetClass: modern.AssetClassIndexETF, Currency: kernel.ReserveCurrency, BasePrice: 55_000, Volatility: 0.036, DivYield: 0.014, Beta: 1.05, DepthUSD: 500_000_000_000},
-	{SectorID: "etf_eu", Ticker: "EURX", AssetClass: modern.AssetClassIndexETF, Currency: "eur", BasePrice: 10_000, Volatility: 0.035, DivYield: 0.030, Beta: 0.95, DepthUSD: 250_000_000_000},
-	{SectorID: "etf_apac", Ticker: "APAC", AssetClass: modern.AssetClassIndexETF, Currency: kernel.ReserveCurrency, BasePrice: 8_000, Volatility: 0.040, DivYield: 0.024, Beta: 1.05, DepthUSD: 200_000_000_000},
-	{SectorID: "etf_em", Ticker: "EMKT", AssetClass: modern.AssetClassIndexETF, Currency: kernel.ReserveCurrency, BasePrice: 4_500, Volatility: 0.052, DivYield: 0.028, Beta: 1.20, DepthUSD: 150_000_000_000},
-	{SectorID: "gold", Ticker: "XAU", AssetClass: modern.AssetClassGold, Currency: kernel.ReserveCurrency, BasePrice: 265_000, Volatility: 0.034, DivYield: 0, Beta: -0.10, DepthUSD: 300_000_000_000},
-	{SectorID: "commodities", Ticker: "CMDT", AssetClass: modern.AssetClassCommodity, Currency: kernel.ReserveCurrency, BasePrice: 9_500, Volatility: 0.048, DivYield: 0, Beta: 0.35, DepthUSD: 200_000_000_000},
-	{SectorID: "crypto_majors", Ticker: "CRYP", AssetClass: modern.AssetClassCrypto, Currency: kernel.ReserveCurrency, BasePrice: 65_000, Volatility: 0.135, DivYield: 0, Beta: 1.65, DepthUSD: 150_000_000_000},
+	{SectorID: "etf_world", Ticker: "WRLD", AssetClass: modern.AssetClassIndexETF, Currency: kernel.ReserveCurrency, BasePrice: 12_000, Volatility: 0.032, DivYield: 0.018, Beta: 1.00, RateSensitivity: 1.40, InflationPassthrough: 0.60, DepthUSD: 500_000_000_000},
+	{SectorID: "etf_us500", Ticker: "US500", AssetClass: modern.AssetClassIndexETF, Currency: kernel.ReserveCurrency, BasePrice: 55_000, Volatility: 0.036, DivYield: 0.014, Beta: 1.05, RateSensitivity: 1.55, InflationPassthrough: 0.60, DepthUSD: 500_000_000_000},
+	{SectorID: "etf_eu", Ticker: "EURX", AssetClass: modern.AssetClassIndexETF, Currency: "eur", BasePrice: 10_000, Volatility: 0.035, DivYield: 0.030, Beta: 0.95, RateSensitivity: 1.35, InflationPassthrough: 0.58, DepthUSD: 250_000_000_000},
+	{SectorID: "etf_apac", Ticker: "APAC", AssetClass: modern.AssetClassIndexETF, Currency: kernel.ReserveCurrency, BasePrice: 8_000, Volatility: 0.040, DivYield: 0.024, Beta: 1.05, RateSensitivity: 1.45, InflationPassthrough: 0.58, DepthUSD: 200_000_000_000},
+	{SectorID: "etf_em", Ticker: "EMKT", AssetClass: modern.AssetClassIndexETF, Currency: kernel.ReserveCurrency, BasePrice: 4_500, Volatility: 0.052, DivYield: 0.028, Beta: 1.20, RateSensitivity: 1.60, InflationPassthrough: 0.55, DepthUSD: 150_000_000_000},
+	{SectorID: "gold", Ticker: "XAU", AssetClass: modern.AssetClassGold, Currency: kernel.ReserveCurrency, BasePrice: 265_000, Volatility: 0.034, DivYield: 0, Beta: -0.10, RateSensitivity: 1.40, InflationPassthrough: 0.85, DepthUSD: 300_000_000_000},
+	{SectorID: "commodities", Ticker: "CMDT", AssetClass: modern.AssetClassCommodity, Currency: kernel.ReserveCurrency, BasePrice: 9_500, Volatility: 0.048, DivYield: 0, Beta: 0.35, RateSensitivity: 0.50, InflationPassthrough: 0.90, DepthUSD: 200_000_000_000},
+	{SectorID: "crypto_majors", Ticker: "CRYP", AssetClass: modern.AssetClassCrypto, Currency: kernel.ReserveCurrency, BasePrice: 65_000, Volatility: 0.135, DivYield: 0, Beta: 1.65, RateSensitivity: 2.20, InflationPassthrough: 0.40, DepthUSD: 150_000_000_000},
 }
 
 func ensureGlobalBenchmarkMarketsForBundle(ws *kernel.WorldState, comps *kernel.ComponentRegistry, bundle *packs.LoadedBundle) error {
@@ -2246,19 +2263,21 @@ func ensureGlobalBenchmarkMarketsForBundle(ws *kernel.WorldState, comps *kernel.
 			Alive:     true,
 		})
 		if err := kernel.SetComponent(mEnt, comps, modern.CompMarket, modern.MarketComponent{
-			SectorID:          sp.SectorID,
-			CountryID:         0,
-			Currency:          ccy,
-			Ticker:            sp.Ticker,
-			AssetClass:        sp.AssetClass,
-			Price:             localPrice,
-			PrevPrice:         localPrice,
-			QuarterlyDividend: qDiv,
-			MarketDepthUSD:    sp.DepthUSD,
-			History:           []kernel.Amount{localPrice},
-			Beta:              sp.Beta,
-			Volatility:        sp.Volatility,
-			DividendYieldBase: sp.DivYield,
+			SectorID:             sp.SectorID,
+			CountryID:            0,
+			Currency:             ccy,
+			Ticker:               sp.Ticker,
+			AssetClass:           sp.AssetClass,
+			Price:                localPrice,
+			PrevPrice:            localPrice,
+			QuarterlyDividend:    qDiv,
+			MarketDepthUSD:       sp.DepthUSD,
+			History:              []kernel.Amount{localPrice},
+			Beta:                 sp.Beta,
+			RateSensitivity:      sp.RateSensitivity,
+			InflationPassthrough: sp.InflationPassthrough,
+			Volatility:           sp.Volatility,
+			DividendYieldBase:    sp.DivYield,
 		}); err != nil {
 			return err
 		}

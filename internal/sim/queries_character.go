@@ -347,6 +347,9 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 					scaledW := modern.ScaledNominalAmount(curCity.MedianFormalWage, curCC.CPIIndex, ws.RedenomFactor[curCC.Currency])
 					qualI := e.qualifyingMonthlyIncomeLocal(ws, actor, pc, curCC)
 					v.CreditLineLimitLocal = modern.ComputeCreditLineLimit(scaledW, actor.BaseStats["core:stat:credit_score"], qualI)
+					if _, _, inclLimitMult := modern.FinancialInclusionCreditAdjustment(curCC.AccountOwnershipRate); inclLimitMult < 1.0 && v.CreditLineLimitLocal > 0 {
+						v.CreditLineLimitLocal = kernel.Amount(math.Round(float64(v.CreditLineLimitLocal) * inclLimitMult))
+					}
 					if _, creditCrisis, _ := macroCreditHooks(ws, e.Components, pc.ResidenceCountryID); creditCrisis && v.CreditLineLimitLocal > 0 {
 						v.CreditLineLimitLocal = (v.CreditLineLimitLocal * 50) / 100
 					}

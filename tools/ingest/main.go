@@ -36,7 +36,11 @@ func run(args []string, out io.Writer) int {
 	iloInformalPath := fs.String("ilostat-informal", "", "optional ILOSTAT informal employment CSV file")
 	wriFloodPath := fs.String("wri-flood", "", "optional WRI Aqueduct flood exceedance CSV file")
 	noaaCyclonePath := fs.String("noaa-ibtracs", "", "optional NOAA IBTrACS tropical cyclone track CSV file")
+	noaaTsunamiPath := fs.String("noaa-tsunami", "", "optional NOAA NCEI coastal tsunami run-up CSV file")
 	tiCPIPath := fs.String("ti-cpi", "", "optional Transparency International CPI CSV file")
+	unWPPQXPath := fs.String("un-wpp-qx", "", "optional UN WPP 2024 abridged life-table q_x CSV file")
+	unWPPASFRPath := fs.String("un-wpp-asfr", "", "optional UN WPP 2024 7-bin ASFR CSV file")
+	applyEmpiricalV220 := fs.Bool("apply-v220-empirical", false, "apply v2.2.0 empirical city/demographic/historical/estate refinements")
 	packsDir := fs.String("packs-dir", "", "optional packs directory for strict zero-drift sync check")
 	strictSync := fs.Bool("strict-sync", true, "enforce packs.CheckWithWorldData zero-drift guard when no overrides supplied")
 	verify := fs.Bool("verify", true, "re-open generated worlddata.sqlite in immutable mode and assert v3 invariants")
@@ -51,6 +55,14 @@ func run(args []string, out io.Writer) int {
 		return 2
 	}
 
+	if *applyEmpiricalV220 {
+		rawB, rErr := packs.LoadFromFS(packs.EmbeddedFS, []string{"core", "modern-2026"})
+		if rErr != nil {
+			_, _ = fmt.Fprintf(out, "load raw embedded bundle error: %v\n", rErr)
+			return 1
+		}
+		sim.HydratePackTables(rawB)
+	}
 	bundle := sim.BuildFullWorldDataBundleV3()
 	countries := bundle.Countries
 	cities := bundle.Cities
@@ -60,7 +72,8 @@ func run(args []string, out io.Writer) int {
 		*owidPath != "" || *geoNamesPath != "" || *unescoPriPath != "" || *unescoSecPath != "" ||
 		*unescoTerPath != "" || *whoLEPath != "" || *iloChildPath != "" || *usgsPath != "" ||
 		*usgsCatalogPath != "" || *unodcPath != "" || *iloInformalPath != "" || *wriFloodPath != "" ||
-		*noaaCyclonePath != "" || *tiCPIPath != ""
+		*noaaCyclonePath != "" || *noaaTsunamiPath != "" || *tiCPIPath != "" ||
+		*unWPPQXPath != "" || *unWPPASFRPath != "" || *applyEmpiricalV220
 
 	var wbGDP, wbCPI, wbUnemp, bisRates map[string]float64
 	var err error
@@ -129,8 +142,20 @@ func run(args []string, out io.Writer) int {
 	}
 	merged += MergeV04Overrides(countries, uPri, uSec, uTer, whoLE, iloChild, usgsSeis)
 
+	// Reconcile GeoNames coordinates/populations/capitals BEFORE spatial hazard matching (v2.2.0 D1).
+	if *geoNamesPath != "" {
+		parsedCities, err := parseFile(*geoNamesPath, func(r io.Reader) ([]storage.WorldCityRecord, error) {
+			return ParseGeoNamesCitiesTSV(r, 15_000)
+		})
+		if err != nil {
+			_, _ = fmt.Fprintf(out, "geonames-tsv error: %v\n", err)
+			return 1
+		}
+		merged += ReconcileGeoNamesCities(countries, cities, parsedCities)
+	}
+
 	var unodcHom, iloInformal, tiCPI, wriFlood map[string]float64
-	var usgsCat, noaaCyclones []GeoHazardEvent
+	var usgsCat, noaaCyclones, noaaTsunami []GeoHazardEvent
 	if *unodcPath != "" {
 		if unodcHom, err = parseFile(*unodcPath, ParseUNODCHomicideCSV); err != nil {
 			_, _ = fmt.Fprintf(out, "unodc-homicide error: %v\n", err)
@@ -167,7 +192,50 @@ func run(args []string, out io.Writer) int {
 			return 1
 		}
 	}
+	if *noaaTsunamiPath != "" {
+		if noaaTsunami, err = parseFile(*noaaTsunamiPath, ParseUSGSEarthquakeCatalog); err != nil {
+			_, _ = fmt.Fprintf(out, "noaa-tsunami error: %v\n", err)
+			return 1
+		}
+	}
 	merged += MergeV3Overrides(countries, cities, unodcHom, iloInformal, tiCPI, wriFlood, usgsCat, noaaCyclones)
+	merged += ApplyCityTsunamiCatalog(cities, noaaTsunami)
+
+	if *unWPPQXPath != "" {
+		qxMap, qErr := parseFile(*unWPPQXPath, ParseUNWPPQXCSV)
+		if qErr != nil {
+			_, _ = fmt.Fprintf(out, "un-wpp-qx error: %v\n", qErr)
+			return 1
+		}
+		for i := range countries {
+			if qj, ok := qxMap[countries[i].ISO3]; ok {
+				countries[i].LifeTableQXJSON = qj
+				merged++
+			}
+		}
+	}
+	if *unWPPASFRPath != "" {
+		f, fErr := os.Open(*unWPPASFRPath)
+		if fErr != nil {
+			_, _ = fmt.Fprintf(out, "un-wpp-asfr error: %v\n", fErr)
+			return 1
+		}
+		asfrMap, tfrMap, aErr := ParseUNWPPASFRCSV(f)
+		_ = f.Close()
+		if aErr != nil {
+			_, _ = fmt.Fprintf(out, "un-wpp-asfr error: %v\n", aErr)
+			return 1
+		}
+		for i := range countries {
+			if aj, ok := asfrMap[countries[i].ISO3]; ok {
+				countries[i].ASFRCurveJSON = aj
+				if tv, okT := tfrMap[countries[i].ISO3]; okT && tv > 0 {
+					countries[i].TFR = tv
+				}
+				merged++
+			}
+		}
+	}
 
 	if *owidPath != "" {
 		extraHist, err := parseFile(*owidPath, ParseOWIDHistoricalCSV)
@@ -179,41 +247,27 @@ func run(args []string, out io.Writer) int {
 		for _, c := range countries {
 			knownC[c.ISO3] = true
 		}
-		seenHist := make(map[string]bool, len(hist))
-		for _, h := range hist {
-			seenHist[fmt.Sprintf("%s:%d", h.CountryISO3, h.Year)] = true
+		histIdx := make(map[string]int, len(hist))
+		for i, h := range hist {
+			histIdx[fmt.Sprintf("%s:%d", h.CountryISO3, h.Year)] = i
 		}
 		for _, h := range extraHist {
+			if !knownC[h.CountryISO3] {
+				continue
+			}
 			k := fmt.Sprintf("%s:%d", h.CountryISO3, h.Year)
-			if knownC[h.CountryISO3] && !seenHist[k] {
-				seenHist[k] = true
+			if pos, exists := histIdx[k]; exists {
+				hist[pos] = h
+			} else {
+				histIdx[k] = len(hist)
 				hist = append(hist, h)
 			}
+			merged++
 		}
 	}
 
-	if *geoNamesPath != "" {
-		extraCities, err := parseFile(*geoNamesPath, func(r io.Reader) ([]storage.WorldCityRecord, error) {
-			return ParseGeoNamesCitiesTSV(r, 100_000)
-		})
-		if err != nil {
-			_, _ = fmt.Fprintf(out, "geonames-tsv error: %v\n", err)
-			return 1
-		}
-		knownC := make(map[string]bool, len(countries))
-		for _, c := range countries {
-			knownC[c.ISO3] = true
-		}
-		seenID := make(map[string]bool, len(cities))
-		for _, ci := range cities {
-			seenID[ci.ID] = true
-		}
-		for _, ci := range extraCities {
-			if knownC[ci.CountryISO3] && !seenID[ci.ID] {
-				seenID[ci.ID] = true
-				cities = append(cities, ci)
-			}
-		}
+	if *applyEmpiricalV220 {
+		ApplyEmpiricalV220Refinements(countries, cities, hist)
 	}
 
 	bundle.Countries = countries

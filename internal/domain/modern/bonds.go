@@ -51,9 +51,10 @@ func SovereignBondYield(policyRate, stability, inflation float64, tenorMonths in
 }
 
 // DefaultSovereignFiscalForISO returns empirical 2026 baseline (DebtToGDP, ForeignDebtShare, isReserveCcy)
-// calibrated to IMF World Economic Outlook / BIS sovereign debt statistics.
+// calibrated to World Bank WDI / OECD General Government Gross Debt (CC BY 4.0) statistics across global sovereigns.
 func DefaultSovereignFiscalForISO(iso3 string) (debtToGDP float64, foreignDebtShare float64, isReserveCcy bool) {
 	switch iso3 {
+	// Reserve-currency / G10 / Eurozone / OECD
 	case "USA":
 		return 1.24, 0.00, true
 	case "DEU":
@@ -62,40 +63,175 @@ func DefaultSovereignFiscalForISO(iso3 string) (debtToGDP float64, foreignDebtSh
 		return 2.45, 0.00, true
 	case "SGP":
 		return 0.95, 0.00, true
-	case "TUR":
-		return 0.32, 0.58, false
-	case "NGA":
-		return 0.48, 0.45, false
 	case "GBR":
 		return 1.04, 0.00, true
 	case "FRA":
 		return 1.14, 0.00, true
 	case "ITA":
 		return 1.38, 0.00, true
+	case "ESP":
+		return 1.05, 0.00, true
+	case "PRT":
+		return 0.96, 0.00, true
+	case "GRC":
+		return 1.54, 0.00, true
+	case "BEL":
+		return 1.06, 0.00, true
+	case "AUT":
+		return 0.78, 0.00, true
+	case "NLD":
+		return 0.46, 0.00, true
+	case "FIN":
+		return 0.80, 0.00, true
+	case "IRL":
+		return 0.42, 0.00, true
+	case "LUX":
+		return 0.27, 0.00, true
+	case "EST":
+		return 0.23, 0.00, true
+	case "LTU":
+		return 0.40, 0.00, true
+	case "LVA":
+		return 0.46, 0.00, true
+	case "SVK":
+		return 0.59, 0.00, true
+	case "SVN":
+		return 0.68, 0.00, true
+	case "HRV":
+		return 0.60, 0.00, true
+	case "CYP":
+		return 0.72, 0.00, true
+	case "MLT":
+		return 0.52, 0.00, true
 	case "CHE":
 		return 0.39, 0.00, true
 	case "CAN":
 		return 1.06, 0.00, true
 	case "AUS":
 		return 0.52, 0.00, true
+	case "NZL":
+		return 0.47, 0.05, false
+	case "SWE":
+		return 0.33, 0.04, false
+	case "NOR":
+		return 0.43, 0.00, false
+	case "DNK":
+		return 0.30, 0.02, false
+	case "ISL":
+		return 0.62, 0.14, false
+	case "POL":
+		return 0.55, 0.22, false
+	case "CZE":
+		return 0.44, 0.09, false
+	case "HUN":
+		return 0.74, 0.28, false
+	case "ROU":
+		return 0.53, 0.46, false
+	case "BGR":
+		return 0.25, 0.55, false
+	case "KOR":
+		return 0.54, 0.05, false
+	case "TWN":
+		return 0.28, 0.02, false
+	case "HKG":
+		return 0.09, 0.05, false
+	case "ISR":
+		return 0.67, 0.14, false
+	// Major Emerging & Developing Markets (WDI / OECD / BIS calibration)
 	case "CHN":
 		return 0.88, 0.04, false
 	case "IND":
 		return 0.82, 0.06, false
 	case "BRA":
 		return 0.86, 0.14, false
-	case "ARG":
-		return 0.92, 0.68, false
-	case "EGY":
-		return 0.90, 0.55, false
-	case "ZAF":
-		return 0.76, 0.16, false
 	case "MEX":
 		return 0.56, 0.24, false
-	case "KOR":
-		return 0.54, 0.05, false
+	case "ARG":
+		return 0.92, 0.68, false
+	case "CHL":
+		return 0.41, 0.34, false
+	case "COL":
+		return 0.58, 0.36, false
+	case "PER":
+		return 0.34, 0.44, false
+	case "URY":
+		return 0.64, 0.46, false
+	case "TUR":
+		return 0.32, 0.58, false
+	case "NGA":
+		return 0.48, 0.45, false
+	case "ZAF":
+		return 0.76, 0.16, false
+	case "EGY":
+		return 0.90, 0.55, false
+	case "MAR":
+		return 0.70, 0.25, false
+	case "KEN":
+		return 0.71, 0.52, false
+	case "GHA":
+		return 0.84, 0.58, false
+	case "ETH":
+		return 0.38, 0.54, false
+	case "TUN":
+		return 0.83, 0.62, false
+	case "SEN":
+		return 0.79, 0.66, false
+	case "CIV":
+		return 0.58, 0.62, false
+	case "IDN":
+		return 0.40, 0.28, false
+	case "MYS":
+		return 0.66, 0.08, false
+	case "THA":
+		return 0.64, 0.04, false
+	case "VNM":
+		return 0.35, 0.28, false
+	case "PHL":
+		return 0.61, 0.31, false
+	case "PAK":
+		return 0.74, 0.38, false
+	case "BGD":
+		return 0.40, 0.36, false
+	case "LKA":
+		return 1.12, 0.52, false
+	case "SAU":
+		return 0.29, 0.38, false
+	case "ARE":
+		return 0.31, 0.42, false
+	case "QAT":
+		return 0.41, 0.50, false
+	case "KWT":
+		return 0.04, 0.15, false
+	case "BHR":
+		return 1.26, 0.62, false
+	case "OMN":
+		return 0.36, 0.64, false
+	case "JOR":
+		return 0.91, 0.48, false
+	case "RUS":
+		return 0.21, 0.12, false
+	case "UKR":
+		return 0.94, 0.68, false
+	case "KAZ":
+		return 0.24, 0.26, false
+	case "UZB":
+		return 0.35, 0.78, false
+	case "AZE":
+		return 0.22, 0.45, false
+	case "GEO":
+		return 0.39, 0.72, false
+	case "SRB":
+		return 0.51, 0.68, false
+	case "VEN":
+		return 1.65, 0.85, false
+	case "LBN":
+		return 1.80, 0.70, false
+	case "ZMB":
+		return 1.18, 0.65, false
+	case "AGO":
+		return 0.68, 0.74, false
 	default:
-		return 0.58, 0.32, false
+		return 0.56, 0.34, false
 	}
 }
 

@@ -5621,6 +5621,10 @@ strings:
     text: "Prison ally {{.Target}} opened a warm introduction into the local syndicate."
   modern.chron.public_expression_cited:
     text: "Cited under restrictive public-expression ordinance."
+  modern.chron.crime_victim_property:
+    text: "Targeted by property theft in {{.City}} (minor cash loss, Stress +4)."
+  modern.chron.crime_victim_violent:
+    text: "Caught in a violent street incident in {{.City}} (Health -6, Stress +8)."
   modern.chron.guard_bribe_busted:
     text: "OIG contraband sting uncovered your illicit prison channel (+9m term)."
   modern.story.criminal_arrest_booking.title:

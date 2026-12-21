@@ -450,19 +450,25 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			screeningDelta = -0.45
 		}
 
-		// Channel A: Acute CMNN infection / cardiac burnout flare.
+		// Channel A: Acute CMNN infection / cardiac burnout flare (single CMNNHazardMult factor, zero double-count).
 		if hc.Acute == nil {
 			iso3 := ""
 			if in.Country != nil {
 				iso3 = in.Country.ISO3
 			}
-			baseCMNN := 0.06 * in.Profile.IllnessRiskMult
+			cmnnMult := in.Profile.CMNNHazardMult
+			if cmnnMult <= 0 {
+				cmnnMult = in.Profile.IllnessRiskMult
+			}
+			if cmnnMult <= 0 {
+				cmnnMult = 1.0
+			}
+			baseCMNN := 0.06 * cmnnMult
 			if iso3 == "NGA" || in.Profile.Region == "sub_saharan_africa" {
-				baseCMNN = kernel.Clamp(0.11*in.Profile.IllnessRiskMult, 0.03, 0.35)
+				baseCMNN = kernel.Clamp(0.11*cmnnMult, 0.03, 0.35)
 			}
 			factors := fBuf[:0]
 			factors = append(factors,
-				statsdb.LogOddsFactor{LabelKey: "modern.factor.country_risk", LogOddsDelta: math.Log(kernel.Clamp(in.Profile.IllnessRiskMult, 0.5, 2.5))},
 				statsdb.LogOddsFactor{LabelKey: "modern.factor.screening", LogOddsDelta: screeningDelta},
 			)
 			if stress >= 75 || pc.ChronicBurnout {
@@ -558,9 +564,16 @@ func stepMorbidityAndMortality(in morbidityStepInput) morbidityStepOutcome {
 			if effAge >= 45 {
 				baseChronic += 0.0012 * (effAge - 45)
 			}
+			ncdMult := in.Profile.NCDHazardMult
+			if ncdMult <= 0 {
+				ncdMult = in.Profile.IllnessRiskMult
+			}
+			if ncdMult <= 0 {
+				ncdMult = 1.0
+			}
 			factors := fBuf[:0]
 			factors = append(factors,
-				statsdb.LogOddsFactor{LabelKey: "modern.factor.country_risk", LogOddsDelta: 0.25 * math.Log(kernel.Clamp(in.Profile.IllnessRiskMult, 0.6, 2.2))},
+				statsdb.LogOddsFactor{LabelKey: "modern.factor.country_risk", LogOddsDelta: 0.45 * math.Log(kernel.Clamp(ncdMult, 0.5, 2.2))},
 				statsdb.LogOddsFactor{LabelKey: "modern.factor.screening", LogOddsDelta: screeningDelta},
 			)
 			if stress >= 65 || pc.ChronicBurnout {

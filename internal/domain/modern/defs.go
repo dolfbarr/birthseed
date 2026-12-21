@@ -50,6 +50,25 @@ func IsNonDividendAssetClass(assetClass string) bool {
 	}
 }
 
+// AssetClassAnnualERP returns the empirical annual arithmetic equity/asset risk premium (above cash/CPI)
+// for each tradable KindMarket asset class (DMS Global Investment Returns / Shiller / WGC calibration, v2.2.0).
+func AssetClassAnnualERP(assetClass string) float64 {
+	switch assetClass {
+	case AssetClassIndexETF:
+		return 0.050
+	case AssetClassSectorEquity, AssetClassCompanyIPO:
+		return 0.048
+	case AssetClassGold:
+		return 0.012
+	case AssetClassCommodity:
+		return 0.015
+	case AssetClassCrypto:
+		return 0.095
+	default:
+		return 0.048
+	}
+}
+
 // Canonical launch modes.
 const (
 	LaunchModeRandomBirth = "random_birth"
@@ -145,6 +164,7 @@ type StoryletChoiceDef struct {
 	LabelKey               string        `yaml:"label_key" json:"label_key"`
 	CostUSD                kernel.Amount `yaml:"cost_usd" json:"cost_usd"` // 2026 real USD minor units (>= 0)
 	CashDeltaUSD           kernel.Amount `yaml:"cash_delta_usd" json:"cash_delta_usd"`
+	RawUSD                 bool          `yaml:"raw_usd,omitempty" json:"raw_usd,omitempty"` // bypass local PPP scaling for international USD-priced deals
 	StressDelta            float64       `yaml:"stress_delta" json:"stress_delta"`
 	HealthDelta            float64       `yaml:"health_delta" json:"health_delta"`
 	EducationDelta         float64       `yaml:"education_delta" json:"education_delta"`

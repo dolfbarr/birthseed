@@ -726,20 +726,8 @@ func (h *spinoutDeepTechHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: unknown sector %q", ErrInvalidCommand, chosen.SectorID)
 	}
-	if !p.HireManager {
-		selfManaged := 0
-		for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
-			ent := state.Entities.Get(edge.To)
-			if ent == nil || !ent.Alive || ent.Kind != kernel.KindBusiness {
-				continue
-			}
-			if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](ent, h.eng.Components, modern.CompFirm); hasF && fc.PlayerOwned && !fc.HasGM {
-				selfManaged++
-			}
-		}
-		if selfManaged >= 2 {
-			return ActionPlan{}, fmt.Errorf("%w: already self-managing %d businesses — hire a Manager [G] on an existing venture or launch with a Manager", ErrInvalidCommand, selfManaged)
-		}
+	if capErr := h.eng.checkActiveBusinessCap(state, actor.ID, pc, p.HireManager); capErr != nil {
+		return ActionPlan{}, capErr
 	}
 
 	cityID := p.CityID

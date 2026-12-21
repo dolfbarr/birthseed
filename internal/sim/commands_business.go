@@ -160,21 +160,10 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: unknown sector %q", ErrInvalidCommand, sectorID)
 	}
-	// Owning many delegated businesses is fine, but actively self-managing more than 2 at once is blocked to prevent unrealistic burnout spam.
-	if !p.HireManager {
-		selfManaged := 0
-		for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
-			ent := state.Entities.Get(edge.To)
-			if ent == nil || !ent.Alive || ent.Kind != kernel.KindBusiness {
-				continue
-			}
-			if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](ent, h.eng.Components, modern.CompFirm); hasF && fc.PlayerOwned && !fc.HasGM {
-				selfManaged++
-			}
-		}
-		if selfManaged >= 2 {
-			return ActionPlan{}, fmt.Errorf("%w: already self-managing %d businesses — hire a Manager [G] on an existing venture or launch with a Manager", ErrInvalidCommand, selfManaged)
-		}
+	// Enforce hard active business portfolio cap (max 5 without Family Office, max 10 with active Family Office, v2.2.0 B3)
+	// and self-managed cap (max 2 without GM).
+	if capErr := h.eng.checkActiveBusinessCap(state, actor.ID, pc, p.HireManager); capErr != nil {
+		return ActionPlan{}, capErr
 	}
 	if av := modern.FindActiveVisa(pc.ActiveVisas, cc.ISO3, state.Clock.Tick); av != nil && av.Kind == modern.VisaStudent {
 		if !modern.StudentWorkPolicyForISO(cc.ISO3, pc.EnrolledDegree).AllowBusiness {
@@ -713,25 +702,34 @@ func (h *takeBusinessDebtHandler) Plan(state *kernel.WorldState, payload json.Ra
 		return ActionPlan{}, fmt.Errorf("%w: invalid business", ErrInvalidCommand)
 	}
 
-	// Debt Covenant: total corporate debt <= max(50% of business cash, 2x annualized EBITDA).
+	// Debt Covenant: total corporate debt <= max(50% of business cash, 2x annualized EBITDA),
+	// adjusted by local financial inclusion (AccountOwnershipRate, Schema v3 D2).
 	bizCash := state.Ledger.Balance(p.BusinessID, fc.Currency)
 	covenantCap := bizCash / 2
 	eqVal := business.ComputeEquityValue(fc, bizCash)
 	if eqVal/2 > covenantCap {
 		covenantCap = eqVal / 2
 	}
-	if fc.DebtPrincipal+p.Amount > covenantCap {
-		return ActionPlan{}, fmt.Errorf("%w: corporate debt covenant exceeded (new debt %d > cap %d)", ErrInvalidCommand, fc.DebtPrincipal+p.Amount, covenantCap)
-	}
 
-	// Monthly interest payment at local policy_rate + 3.5% credit spread.
+	// Monthly interest payment at local policy_rate + 3.5% credit spread + financial inclusion spread.
 	rate := 0.08
 	if cityEnt := state.Entities.Get(fc.CityID); cityEnt != nil {
 		if ci, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, h.eng.Components, modern.CompCity); okCi {
 			if cEnt := state.Entities.Get(ci.CountryID); cEnt != nil {
-				rate = clampFloat(cEnt.BaseStats["modern:stat:policy_rate"]+0.035, 0.04, 0.45)
+				inclSpread := 0.0
+				inclLimitMult := 1.0
+				if cCC, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, h.eng.Components, modern.CompCountry); okCC {
+					_, inclSpread, inclLimitMult = modern.FinancialInclusionCreditAdjustment(cCC.AccountOwnershipRate)
+				}
+				if inclLimitMult < 1.0 && covenantCap > 0 {
+					covenantCap = kernel.Amount(math.Round(float64(covenantCap) * inclLimitMult))
+				}
+				rate = clampFloat(cEnt.BaseStats["modern:stat:policy_rate"]+0.035+inclSpread, 0.04, 0.45)
 			}
 		}
+	}
+	if fc.DebtPrincipal+p.Amount > covenantCap {
+		return ActionPlan{}, fmt.Errorf("%w: corporate debt covenant exceeded (new debt %d > cap %d)", ErrInvalidCommand, fc.DebtPrincipal+p.Amount, covenantCap)
 	}
 	monthlyBps := int64(math.Round((rate / 12.0) * 100_000))
 	interest, _ := kernel.MulDiv(p.Amount, monthlyBps, 100_000)
@@ -1381,20 +1379,8 @@ func (h *incorporateSideHustleHandler) Plan(state *kernel.WorldState, payload js
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "student_visa_forbids_business"}
 		}
 	}
-	if !p.HireManager {
-		selfManaged := 0
-		for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
-			ent := state.Entities.Get(edge.To)
-			if ent == nil || !ent.Alive || ent.Kind != kernel.KindBusiness {
-				continue
-			}
-			if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](ent, h.eng.Components, modern.CompFirm); hasF && fc.PlayerOwned && !fc.HasGM {
-				selfManaged++
-			}
-		}
-		if selfManaged >= 2 {
-			return ActionPlan{}, fmt.Errorf("%w: already self-managing %d businesses — hire a Manager [G] on an existing venture or launch with a Manager", ErrInvalidCommand, selfManaged)
-		}
+	if capErr := h.eng.checkActiveBusinessCap(state, actor.ID, pc, p.HireManager); capErr != nil {
+		return ActionPlan{}, capErr
 	}
 
 	activeTags := h.eng.actorActiveCredTags(state, actor, cc.ISO3)
@@ -1559,5 +1545,41 @@ func (h *incorporateSideHustleHandler) Execute(ctx *kernel.TickContext, plan Act
 		"Business": kernel.EntityParam(bizEnt.ID),
 		"Hustle":   kernel.RefParam(kernel.NewTextRef("modern.hustle."+p.HustleID, nil)),
 	}), nil)
+	return nil
+}
+
+// checkActiveBusinessCap enforces both the self-managed limit (max 2 without GM) and the total active
+// player-owned business portfolio cap (max 5 without an active Family Office, max 10 with Family Office, v2.2.0 B3).
+func (e *Engine) checkActiveBusinessCap(state *kernel.WorldState, actorID kernel.EntityID, pc modern.PersonComponent, hireManager bool) error {
+	totalOwned := 0
+	selfManaged := 0
+	for _, edge := range state.Graph.Outgoing(actorID, kernel.RelOwns) {
+		ent := state.Entities.Get(edge.To)
+		if ent == nil || !ent.Alive || ent.Kind != kernel.KindBusiness {
+			continue
+		}
+		if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](ent, e.Components, modern.CompFirm); hasF && fc.PlayerOwned {
+			totalOwned++
+			if !fc.HasGM {
+				selfManaged++
+			}
+		}
+	}
+	maxTotal := 5
+	if pc.FamilyOfficeID != 0 {
+		if foEnt := state.Entities.Get(pc.FamilyOfficeID); foEnt != nil && foEnt.Alive {
+			maxTotal = 10
+		}
+	}
+	if totalOwned >= maxTotal {
+		return &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: fmt.Sprintf("Max %d active businesses", maxTotal),
+			Detail:       fmt.Sprintf("active business portfolio cap reached (%d/%d)", totalOwned, maxTotal),
+		}
+	}
+	if !hireManager && selfManaged >= 2 {
+		return fmt.Errorf("%w: already self-managing %d businesses — hire a Manager [G] on an existing venture or launch with a Manager", ErrInvalidCommand, selfManaged)
+	}
 	return nil
 }

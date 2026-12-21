@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-21
+
+### Changed
+- **Macroeconomic Balance & Exploit Closure**:
+  - Restored positive Equity Risk Premium across asset classes (`AssetClassAnnualERP`: Index ETF `+5.0%/yr`, Sector/IPO `+4.8%/yr`, Gold `+1.2%/yr`, Commodity `+1.5%/yr`, Crypto `+9.5%/yr`), GDP-weighted global/EU macro aggregation for global benchmarks, and populated `RateSensitivity`/`InflationPassthrough`.
+  - Closed passive income tax loopholes (`WithholdCapitalDividendTax` / `WithholdIncomeTaxWithReason`) on dividends, sovereign/corporate bond coupons, CD interest, offshore private-bank yield, rental/co-owner rent, and civic salaries.
+  - Enforced active business portfolio caps (`5` personal / `10` Family Office), tapered SaaS scaling & concave payroll above 50 staff, capped R&D moat multipliers (`revMultAdd <= 0.45`, `shareCapAdd <= 0.30`), and modeled true 35% primary IPO dilution (`TotalSharesMillis` + `EquityRolePublicFloat`).
+  - Added `RemoteGeoLocalizationMult` (`0.45..0.90`) and `CrossBorderNoWorkAuth` (`-0.10`) interview penalty, progressive 4-bracket PIT (`ComputeProgressivePIT`), aligned Frugal housing factor (`0.58`), non-double-counted LP NAV with VC/PE downside tails, calibrated Angel exit EV (`~2.0x`), Prison GED (`<= 45`) and workshop pay caps, tightened Esports/Indie Tech careers alongside boosted MD/Law/PhD wage multipliers, PPP-scaled storylet costs (`scaleStoryletUSDByPPP`), and CMNN `IllnessRiskMult` de-duplication.
+- **Real-Life Empirical World Earth Overhaul (`world_earth.yaml` & `tools/ingest`)**:
+  - Replaced synthetic grid coordinates, uniform urban CoL, identical q_x/ASFR arrays, synthetic 1950–2026 macro curves, and universal 10% estate taxes with audited empirical tables: 95+ global hub anchors/coords/pops/sector bonuses, canonical capitals, non-linear city coordinates, Brass-logit UN WPP 2024 `life_table_qx_json`, Hadwiger `asfr_curve_json`, Maddison/OWID region-specific historical series, 85+ WDI/OECD sovereign Debt/GDP priors, and statutory `inheritance_tax_rate` (`>= 135` zero-estate sovereigns).
+  - Wired all 17 runtime Schema v3 `WorldCountryRecord` columns into production simulation systems (`CMNNHazardMult`, `NCDHazardMult`, `UpperSecCompletionRate`, `AccountOwnershipRate`, `ViolentVictimizationRate`, `PropertyVictimizationRate`, etc.).
+  - Updated `docs/engineering/PROBABILITY_CALIBRATION.md`, `docs/engineering/DATA_SOURCES.md`, `THIRD_PARTY_NOTICES.md`, `site/app.js`, and bumped `SimVersion` to `"2.2.0"`.
+
+### Added
+- **Empirical Integrity & Balance Regression Gates**:
+  - Added `packs/packcheck_world_tables.go` empirical integrity gate (`checkWorldEarthEmpiricalIntegrity`), AST Schema v3 consumer gate (`TestSchemaV3WorldCountryColumnsConsumedOrClassified`), `ArchOptimizerBot` 8th Monte Carlo archetype (`<= $500M` P90 / `98y` ceiling), and empirical moments #14 (`equity_over_bond_erp`) & #15 (`urban_entry_frugal_solvency`) in `tools/balance`.
+  - Added GeoNames in-place reconciliation (`ReconcileGeoNamesCities`), UN WPP `q_x`/`ASFR` CSV parsers, and NOAA NCEI tsunami Haversine catalog matcher in `tools/ingest/empirical_v220.go`.
+
 ## [2.1.2] - 2026-12-21
 
 ### Changed

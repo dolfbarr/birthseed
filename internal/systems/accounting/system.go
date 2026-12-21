@@ -447,6 +447,10 @@ func (*System) settleSovereignBonds(ctx *kernel.TickContext) error {
 				}
 			} else if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, ownerID, bond.Currency, coupon, "bond:coupon", true); err != nil {
 				return err
+			} else if ownerEnt := ws.Entities.Get(ownerID); ownerEnt != nil && ownerEnt.Alive && ownerEnt.Kind == kernel.KindPerson {
+				if opc, okP, _ := kernel.BorrowComponent[modern.PersonComponent](ownerEnt, ctx.Components, modern.CompPerson); okP {
+					modern.WithholdIncomeTaxWithReason(ws, ctx.Components, ownerID, *opc, bond.Currency, coupon, false, bond.CountryID, "tax:passive_income")
+				}
 			}
 		}
 
@@ -582,6 +586,10 @@ func (*System) settleFixedDeposits(ctx *kernel.TickContext) error {
 				}
 			} else if err := ws.Ledger.Transfer(ws.Clock.Tick, payerID, ownerID, dep.Currency, interest, "cd:interest", true); err != nil {
 				return err
+			} else if ownerEnt := ws.Entities.Get(ownerID); ownerEnt != nil && ownerEnt.Alive && ownerEnt.Kind == kernel.KindPerson {
+				if opc, okP, _ := kernel.BorrowComponent[modern.PersonComponent](ownerEnt, ctx.Components, modern.CompPerson); okP {
+					modern.WithholdIncomeTaxWithReason(ws, ctx.Components, ownerID, *opc, dep.Currency, interest, false, dep.CountryID, "tax:passive_income")
+				}
 			}
 			dep.AccruedInterest += interest
 		}
@@ -659,7 +667,21 @@ func (*System) settleOffshorePrivateBankYield(ctx *kernel.TickContext) error {
 		if err := ws.Ledger.Transfer(ws.Clock.Tick, usdTreasuryID, capPoolID, resCcy, yieldUSD, "offshore:private_bank_yield", true); err != nil {
 			return err
 		}
-		pc.OffshoreBalanceUSD += yieldUSD
+		netYieldUSD := yieldUSD
+		if pc.TaxResidencyCountryID != 0 {
+			bd := modern.EstimateIncomeTaxBreakdown(ws, ctx.Components, pid, pc, resCcy, yieldUSD, false, 0)
+			if bd.HostPITLocal > 0 && bd.HostTreasuryID != 0 && bd.HostPITLocal <= netYieldUSD {
+				if tErr := ws.Ledger.Transfer(ws.Clock.Tick, capPoolID, bd.HostTreasuryID, resCcy, bd.HostPITLocal, "tax:passive_income", true); tErr == nil {
+					netYieldUSD -= bd.HostPITLocal
+				}
+			}
+			if bd.USResidualLocal > 0 && bd.USTreasuryID != 0 && bd.USResidualLocal <= netYieldUSD {
+				if tErr := ws.Ledger.Transfer(ws.Clock.Tick, capPoolID, bd.USTreasuryID, resCcy, bd.USResidualLocal, "tax:us_ftc_residual", true); tErr == nil {
+					netYieldUSD -= bd.USResidualLocal
+				}
+			}
+		}
+		pc.OffshoreBalanceUSD += netYieldUSD
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 			return err
 		}

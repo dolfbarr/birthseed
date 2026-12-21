@@ -222,7 +222,7 @@ func TestLifeStorySeparatedFromWorldNewsAndHumanReadableEvents(t *testing.T) {
 		t.Fatalf("unexpected EN choice effects (trait spoilers must stay hidden): %q", fxEN)
 	}
 	fxRU := eng.FormatInterruptChoiceEffects("ru", "burnout_warning", "clinic_retreat")
-	if !strings.Contains(fxRU, "$1,500") || !strings.Contains(fxRU, "Стресс -24") {
+	if !strings.Contains(fxRU, "Стоимость $") || !strings.Contains(fxRU, "Стресс -24") {
 		t.Fatalf("unexpected RU choice effects: %q", fxRU)
 	}
 	fxPush := eng.FormatInterruptChoiceEffects("ru", "burnout_warning", "ignore_push_on")

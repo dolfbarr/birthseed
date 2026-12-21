@@ -283,8 +283,16 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 
 	var spreadAdd float64
 	var creditCrisis bool
+	var inclDownAdd int64
 	if tgtCtx.CountryID != 0 {
 		spreadAdd, creditCrisis, _ = macroCreditHooks(state, h.eng.Components, tgtCtx.CountryID)
+		if cEnt := state.Entities.Get(tgtCtx.CountryID); cEnt != nil {
+			if cCC, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, h.eng.Components, modern.CompCountry); okCC {
+				var inclSpread float64
+				inclDownAdd, inclSpread, _ = modern.FinancialInclusionCreditAdjustment(cCC.AccountOwnershipRate)
+				spreadAdd += inclSpread
+			}
+		}
 	}
 	spreadAdd += foreignPol.RateSpreadAdd
 
@@ -299,6 +307,10 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			}
 		} else if p.PropertyTier != "" && p.IsPrimary && cs >= 700 && !foreignPol.IsForeign {
 			minPct = 10
+		}
+		minPct += inclDownAdd
+		if minPct > 60 {
+			minPct = 60
 		}
 		if foreignPol.IsForeign {
 			if fMin := int64(100 - foreignPol.MaxLTVPct); fMin > minPct {
