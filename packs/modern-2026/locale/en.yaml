@@ -8802,6 +8802,40 @@ strings:
     text: "Dual Citizenship"
   ui.planner.visa.filter_eligible:
     text: "Eligible Now"
+  ui.planner.visa.sort_odds:
+    text: "Odds"
+  ui.planner.visa.sort_tax:
+    text: "Tax"
+  ui.planner.visa.sort_col:
+    text: "COL"
+  ui.planner.visa.sort_upfront:
+    text: "Move Cost"
+  ui.planner.visa.sort_nat_years:
+    text: "Nat. Years"
+  ui.planner.visa.sort_name:
+    text: "Name"
+  ui.planner.visa.col_country:
+    text: "Country"
+  ui.planner.visa.col_status:
+    text: "Status"
+  ui.planner.visa.col_odds:
+    text: "Odds"
+  ui.planner.visa.col_pit:
+    text: "PIT%"
+  ui.planner.visa.col_expat:
+    text: "Expat"
+  ui.planner.visa.col_col:
+    text: "COL"
+  ui.planner.visa.col_upfront:
+    text: "Upfront"
+  ui.planner.visa.col_dual:
+    text: "Dual"
+  ui.planner.visa.yes:
+    text: "Yes"
+  ui.planner.visa.no:
+    text: "No"
+  ui.planner.visa.footer:
+    text: "[Up/Dn] Select  [F/1-7] Filter  [S] Sort  [C] Compare City  [Enter] Visas  [Tab] Min  [Esc] Close"
 
   ui.planner.city.title:
     text: "Side-by-Side City Comparison (Read-Only)"
@@ -8811,6 +8845,46 @@ strings:
     text: "Tax & Retirement Independence Planner (Read-Only)"
   ui.planner.tax_fire.us_cbt_note:
     text: "US citizenship-based taxation applies above the annual FEIE exclusion and on capital gains."
+  ui.planner.tax_fire.strat_max_wrapper:
+    text: "Max Wrapper"
+  ui.planner.tax_fire.strat_taxable_only:
+    text: "Taxable Only"
+  ui.planner.tax_fire.strat_balanced:
+    text: "Balanced"
+  ui.planner.tax_fire.col_age:
+    text: "Age"
+  ui.planner.tax_fire.col_year:
+    text: "Year"
+  ui.planner.tax_fire.col_taxable:
+    text: "Taxable"
+  ui.planner.tax_fire.col_wrapper:
+    text: "Wrapper"
+  ui.planner.tax_fire.col_total:
+    text: "Total"
+  ui.planner.tax_fire.col_safe_draw:
+    text: "Safe Draw/yr"
+  ui.planner.tax_fire.col_pension:
+    text: "Pension/yr"
+  ui.planner.tax_fire.col_jurisdiction:
+    text: "Jurisdiction"
+  ui.planner.tax_fire.col_pit:
+    text: "PIT%"
+  ui.planner.tax_fire.col_cgt:
+    text: "CGT%"
+  ui.planner.tax_fire.col_annual_tax:
+    text: "Annual Tax"
+  ui.planner.tax_fire.col_savings:
+    text: "Savings/yr"
+  ui.planner.tax_fire.col_move_cost:
+    text: "Move Cost"
+  ui.planner.tax_fire.col_breakeven:
+    text: "Break-Even"
+  ui.planner.tax_fire.col_fire:
+    text: "FIRE"
+  ui.planner.tax_fire.yr_short:
+    text: "y"
+  ui.planner.tax_fire.footer:
+    text: "[1/2] SWR  [3/4] Return  [W] Strategy  [P] Pension  [E] Expat  [+/-] Spend  [Tab] Min  [Esc] Close"
 
   ui.hof.title:
     text: "Legacy Hall of Fame"
@@ -8834,6 +8908,26 @@ strings:
     text: "Generation"
   ui.hof.sort_medal:
     text: "Medal"
+  ui.hof.col_name:
+    text: "Name"
+  ui.hof.col_years:
+    text: "Years"
+  ui.hof.col_age:
+    text: "Age"
+  ui.hof.col_gen:
+    text: "Gen"
+  ui.hof.col_peak_nw:
+    text: "Peak NW"
+  ui.hof.col_mode_medal:
+    text: "Mode / Medal"
+  ui.hof.outcome_deceased:
+    text: "Deceased"
+  ui.hof.outcome_retired:
+    text: "Retired"
+  ui.hof.outcome_handed_off:
+    text: "Succession"
+  ui.hof.footer:
+    text: "[Up/Dn] Select  [F] Filter  [S] Sort  [W] New Life in Evolved World  [Esc] Close"
   ui.hof.evolved_spawn_ok:
     text: "Started a new life in the evolved {{.Year}} world."
   ui.hof.evolved_spawn_missing:

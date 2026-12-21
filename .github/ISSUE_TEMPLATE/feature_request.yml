@@ -1,0 +1,16 @@
+name: Feature Request
+description: Propose a gameplay loop, QoL improvement, planner, or era expansion.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Opportunity
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design
+    validations:
+      required: true

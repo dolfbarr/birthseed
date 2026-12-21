@@ -26,13 +26,20 @@ summarized below and set out in full in EULA.txt:
    are governed by EULA.txt (and, where applicable, the distributing platform's
    subscriber agreement).
 
-5. Contributions:
+5. Community Mod Packs & Third-Party Wire Clients:
+   Creators retain ownership of original external mod/locale/scenario packs
+   (not bundling built-in binaries or assets) and original third-party thin
+   clients targeting the MIT-licensed wire schema (`sdk/ts/birthseed-wire.d.ts`),
+   and may freely distribute them for non-commercial community use per EULA.txt
+   Section 1(e).
+
+6. Contributions:
    By submitting pull requests, patches, packs, translations, or documentation,
    You grant Licensor a perpetual, worldwide, royalty-free, irrevocable,
    sublicensable license to reproduce, modify, distribute, and commercially
    exploit those contributions across source and official binary editions.
 
-6. Third-Party Software & Open Data:
+7. Third-Party Software & Open Data:
    Compiled third-party Go modules (MIT, BSD-3-Clause, Apache-2.0) and
    clean-room statistical open-data attributions (Public Domain, CC0,
    CC BY 3.0 IGO, CC BY 4.0, CC BY) are documented in NOTICE and

@@ -32,10 +32,10 @@ func newTestSecretsWorld(t *testing.T) (*kernel.WorldState, *kernel.ComponentReg
 	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, DefID: "modern:city:nyc", Alive: true})
 	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: country.ID})
 
-	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:reputation": 75, "core:stat:compliance_risk": 10}})
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:reputation": 75}})
 	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{
 		AgeYears: 38, ResidenceCountryID: country.ID, ResidenceCityID: city.ID,
-		CitizenshipCountryID: country.ID, OffshoreBalanceUSD: 60_000_000,
+		CitizenshipCountryID: country.ID, OffshoreBalanceUSD: 60_000_000, ComplianceRisk: 10,
 		CivicOffice:           &modern.CivicOfficeState{Rung: 2, IllicitFundsTaken: 1, IllicitFundsUSD: 2_000_000},
 		DelayedInvestigations: []modern.DelayedInvestigation{{ID: "inv1", OffenseID: modern.OffenseShellTaxFraud, Class: modern.OffenseClassFelWhiteCol, ExpiresTick: 50, IllicitUSD: 1_000_000, AnnualHazard: 0.2}},
 	})

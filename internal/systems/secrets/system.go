@@ -525,8 +525,8 @@ func (s *System) applyOpDetectionFallout(ctx *kernel.TickContext, operatorID, ta
 		return
 	}
 	if corporate {
-		opEnt.BaseStats["core:stat:compliance_risk"] = kernel.Clamp(opEnt.BaseStats["core:stat:compliance_risk"]+18, 0, 100)
 		if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](opEnt, ctx.Components, modern.CompPerson); okP {
+			pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+18, 0, 100)
 			pc.IllicitHeat = kernel.Clamp(pc.IllicitHeat+15, 0, 100)
 			pc.DelayedInvestigations = append(pc.DelayedInvestigations, modern.DelayedInvestigation{
 				ID:           "corp_esp_inv",
@@ -539,7 +539,7 @@ func (s *System) applyOpDetectionFallout(ctx *kernel.TickContext, operatorID, ta
 			_ = kernel.SetComponent(opEnt, ctx.Components, modern.CompPerson, pc)
 		}
 	} else {
-		opEnt.BaseStats["core:stat:compliance_risk"] = kernel.Clamp(opEnt.BaseStats["core:stat:compliance_risk"]+6, 0, 100)
+		modern.AddComplianceRisk(opEnt, ctx.Components, 6)
 		for _, edge := range ws.Graph.Outgoing(operatorID, "") {
 			if edge.To == targetID {
 				edge.Strength = kernel.Clamp(edge.Strength-25, 0, 100)

@@ -2015,6 +2015,7 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 	// Step 2 (v1.4.0 Unified Creditor Settlement Waterfall on death, or living-succession reconciliation to heir).
 	capPoolID := modern.FindCapitalMarketsPoolID(ws)
 	var assumedDebtsUSD, settledDebtsUSD kernel.Amount
+	assumedLoanIDs := make(map[kernel.EntityID]bool)
 	if !p.FromAlive {
 		changedContracts := false
 		for _, c := range ws.Contracts.ActiveOutflows() {
@@ -2053,6 +2054,12 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 				if pEnt := ws.Entities.Get(lc.CollateralEntityID); pEnt != nil && pEnt.Alive {
 					if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, ctx.Components, modern.CompProperty); okP && prop.CurrentValue > 0 && float64(lc.RemainingPrincipal)/float64(prop.CurrentValue) <= 0.85 {
 						assumed = true
+						assumedLoanIDs[loanEnt.ID] = true
+						if lc.CoBorrowerID == p.HeirID {
+							lc.CoBorrowerID = 0
+							lc.CoBorrowerShareBps = 0
+							_ = kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, lc)
+						}
 						ws.Graph.Remove(edge.ID)
 						ws.Graph.Add(kernel.Relation{From: p.HeirID, To: loanEnt.ID, Kind: kernel.RelOwes, CreatedAt: ws.Clock.Tick})
 						if lc.ContractID != 0 {
@@ -2487,7 +2494,7 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		if ent := ws.Entities.Get(targetID); ent != nil && ent.Alive && ent.Kind == kernel.KindProperty {
 			if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](ent, ctx.Components, modern.CompProperty); okP {
 				changedProp := false
-				if !p.FromAlive && prop.LoanEntityID != 0 {
+				if !p.FromAlive && prop.LoanEntityID != 0 && !assumedLoanIDs[prop.LoanEntityID] {
 					prop.LoanEntityID = 0
 					prop.JointMortgage = false
 					changedProp = true
@@ -2500,6 +2507,21 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 				}
 				if changedProp {
 					_ = kernel.SetComponent(ent, ctx.Components, modern.CompProperty, prop)
+				}
+			}
+		} else if ent := ws.Entities.Get(targetID); ent != nil && ent.Alive && ent.Kind == kernel.KindFamilyOffice {
+			if fo, okFO, _ := kernel.GetComponent[modern.FamilyOfficeComponent](ent, ctx.Components, modern.CompFamilyOffice); okFO {
+				fo.OwnerID = destOwnerID
+				_ = kernel.SetComponent(ent, ctx.Components, modern.CompFamilyOffice, fo)
+				if heirPC.FamilyOfficeID == 0 {
+					heirPC.FamilyOfficeID = targetID
+					heirPCDirty = true
+				}
+				if fromEnt := ws.Entities.Get(p.FromID); fromEnt != nil {
+					if fpc, okF, _ := kernel.GetComponent[modern.PersonComponent](fromEnt, ctx.Components, modern.CompPerson); okF && fpc.FamilyOfficeID == targetID {
+						fpc.FamilyOfficeID = 0
+						_ = kernel.SetComponent(fromEnt, ctx.Components, modern.CompPerson, fpc)
+					}
 				}
 			}
 		} else if ent := ws.Entities.Get(targetID); ent != nil && ent.Alive && ent.Kind == kernel.KindBusiness {

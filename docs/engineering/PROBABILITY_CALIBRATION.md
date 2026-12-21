@@ -1,4 +1,4 @@
-# Worldline Empirical Probability Calibration Audit (`v0.19.0–v0.19.1`)
+# Birthseed Empirical Probability Calibration Audit (`v0.19.0–v2.1.1`)
 
 - **Status:** `CALIBRATED & LOCKED` (`v0.19.1` Balance Checkpoint #5 & `v0.21.4` Balance Checkpoint #6, verified via `make balance-strict` at `N = 10,000` across `13/13` empirical moments, 7 macro-regions, `BaseFX > 10,000`, and 5 Autopilot presets with `0` conservation/NaN errors)
 - **Original Audit Baseline:** `v0.6.0` codebase (`internal/statsdb`, `internal/domain/modern`, `internal/systems/*`, `internal/sim`, `internal/storage`, `packs/modern-2026`, `tools/ingest`)
@@ -29,7 +29,7 @@ The initial `v0.6.0` sweep identified 9 critical calibration gaps across **37 st
 
 ## 2. Master Calibration Inventory (37 Mechanics)
 
-| # | Domain | Mechanism / Symbol | Cadence | Current Worldline | Empirical Benchmark | Status |
+| # | Domain | Mechanism / Symbol | Cadence | Current Birthseed | Empirical Benchmark | Status |
 | ---: | :--- | :--- | :--- | :--- | :--- | :---: |
 | 1 | Labor | Job Application Hiring (`apply_job`) | 1m action | `ComputeInterviewOdds` (`Base 0.42`, piecewise BLS cyclical slope; exp `4%` = `44.02%` / rec `10.5%` = `21.00%`, unified Preview/Panel parity) | Monthly U->E `40%–45%` growth / `10%–25%` recession (BLS CPS/Shimer) | `CALIBRATED` |
 | 2 | Labor | Annual Rung Promotion (`PromotionChanceForRung`) | Annual | `ComputeLogOddsProb` rung decay `L1 48.8% -> L4 12.9%` | Managerial promo `5.5%–7.3%/yr` (ADP); declines by rung (NLSY) | `CALIBRATED` |
@@ -131,7 +131,7 @@ The initial `v0.6.0` sweep identified 9 critical calibration gaps across **37 st
 
 ## 7. Global & Emerging-Market Calibration Addendum: Africa, Asia & Latin America
 
-> **Historical Calibration Note (Updated through `v0.19.5`):** This §7 addendum records the pre-`v0.19.0` baseline audit of the earlier 180-country / 1,080-city table in `internal/storage/fullearth.go`. The §7.7 Schema v3 and regional-prior overhaul, expanded **186-country / 1,116-city** SimLOD matrix, informal-employment/account-ownership columns, and 4-channel city hazard rates shipped in **`v0.19.0`** (`worlddata.sqlite` Schema v3) and **`v0.19.1`**, with 525 synthetic city names replaced by authentic GeoNames hubs in **`v0.19.5`**.
+> **Historical Calibration Note (Updated through `v2.1.1`):** This §7 addendum records the pre-`v0.19.0` baseline audit of the earlier 180-country / 1,080-city table in the now-retired `internal/storage/fullearth.go` (migrated to `packs/modern-2026/world_earth.yaml` in `v1.7.0`). The §7.7 Schema v3 and regional-prior overhaul, expanded **186-country / 1,116-city** SimLOD matrix, informal-employment/account-ownership columns, and 4-channel city hazard rates shipped in **`v0.19.0`** (`worlddata.sqlite` Schema v3) and **`v0.19.1`**, with 525 synthetic city names replaced by authentic GeoNames hubs in **`v0.19.5`**. Full open-data GeoNames/WPP/OWID/WDI/IMF re-ingestion and wiring of remaining Schema v3 columns is scheduled for **`v2.2.0`** per [`V211_TO_V250_ROADMAP_ADR.md`](../design/V211_TO_V250_ROADMAP_ADR.md).
 
 This addendum extends the `v0.16.0` Empirical Probability Calibration Audit beyond the `USA`/`DEU`/`JPN`/`SGP` high-income core to Worldline's earlier **180-country / 1,080-city SimLOD database** (`internal/storage/fullearth.go`), benchmarking 12 major economies across **Africa** (`NGA`, `KEN`, `ZAF`, `EGY`, `ETH`), **East, Southeast & South Asia** (`CHN`, `KOR`, `IND`, `IDN`, `VNM`), and **Latin America** (`BRA`, `MEX`).
 

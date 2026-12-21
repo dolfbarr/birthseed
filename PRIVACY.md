@@ -2,10 +2,12 @@
 
 Birthseed is a **100% offline, local-first simulation** (`cmd/birthseed`).
 
-## 1. Zero Telemetry, Zero Analytics & Zero Network Calls
+## 1. Zero Telemetry, Zero Analytics & Zero Outbound Network Calls
 
 - Birthseed collects **zero telemetry**, **zero analytics**, **zero crash dumps**, and **zero personal identifiers**.
-- The compiled `birthseed` runtime binary makes **zero outbound network connections** (`net/http` and `net.Dial` are unused in runtime simulation/TUI packages).
+- The compiled `birthseed` runtime binary makes **zero outbound network connections** (`net/http` and `net.Dial` are unused in core simulation, kernel, and TUI packages).
+- **Opt-In Local Loopback Mode (`--web` / `--serve http|ws`):** When explicitly launched with `--web` (embedded Desktop Companion GUI) or `--serve http|ws`, Birthseed binds strictly to local loopback (`127.0.0.1`) by default with zero external traffic. Exposing a listener beyond loopback requires explicit `--allow-remote` plus an explicit `--auth-token`.
+- **Opt-In Local Mod Packs (`--pack-dir`):** External community packs are read strictly from user-selected local directories inside an `os.OpenRoot` filesystem jail (preventing symlink or path-traversal reads outside the selected pack folder).
 - All random seeds, character names, careers, finances, timelines, and chronicles are generated and stored strictly on your local device.
 
 ## 2. Exact Local Filesystem Storage (`XDG` Directories)

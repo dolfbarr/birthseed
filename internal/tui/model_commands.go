@@ -415,19 +415,10 @@ func (m *Model) handleInterruptModalKey(key string) (tea.Model, tea.Cmd) {
 		if m.InterruptCursor+1 < n {
 			m.InterruptCursor++
 		}
-	case "1":
-		if n > 0 {
-			m.InterruptCursor = 0
-			return m, m.resolveActiveInterrupt(intr)
-		}
-	case "2":
-		if n > 1 {
-			m.InterruptCursor = 1
-			return m, m.resolveActiveInterrupt(intr)
-		}
-	case "3":
-		if n > 2 {
-			m.InterruptCursor = 2
+	case "1", "2", "3", "4", "5", "6", "7", "8", "9":
+		idx := int(key[0] - '1')
+		if idx >= 0 && idx < n {
+			m.InterruptCursor = idx
 			return m, m.resolveActiveInterrupt(intr)
 		}
 	case "enter":

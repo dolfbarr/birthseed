@@ -83,7 +83,7 @@ func (h *applySanctionsLicenseHandler) Plan(state *kernel.WorldState, _ json.Raw
 			}
 		}
 	}
-	odds -= actor.BaseStats["core:stat:compliance_risk"] * 0.005
+	odds -= pc.ComplianceRisk * 0.005
 	odds = kernel.Clamp(odds, 0.10, 0.92)
 	bal := state.Ledger.Balance(actor.ID, cc.Currency)
 	return ActionPlan{

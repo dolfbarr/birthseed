@@ -69,7 +69,7 @@ respective upstream licenses and attribution notices below.
 
 ## 2. Clean-Room Statistical & Geographic Open-Data Attributions (`v1.0.5`)
 
-Birthseed calibrates macroeconomic, demographic, labor, governance, health, education, and geographic tables using verified commercial-permissive public open-data sources (`Public Domain`, `CC0`, `CC BY 3.0 IGO`, `CC BY 4.0`, `CC BY`) and uncopyrightable public national statutes (no raw proprietary dumps are redistributed). All 25 active `DefaultAttributions()` entries enforced by `packcheck_sync`:
+Birthseed calibrates macroeconomic, demographic, labor, governance, health, education, and geographic tables using verified commercial-permissive public open-data sources (`Public Domain`, `CC0`, `CC BY 3.0 IGO`, `CC BY 4.0`, `CC BY`) and uncopyrightable public national statutes (no raw proprietary dumps are redistributed). All 25 active `DefaultAttributions()` entries enforced by `packs/packcheck_world_tables.go`:
 
 - **`worldbank_v2` (`CC BY 4.0`):** World Bank Open Data API v2 / World Development Indicators (`https://api.worldbank.org/v2/`, excluding third-party-restricted series).
 - **`wb_wgi_findex` (`CC BY 4.0`):** World Bank Worldwide Governance Indicators (Rule of Law) and Global Findex financial account ownership (`https://www.worldbank.org/en/publication/globalfindex`).

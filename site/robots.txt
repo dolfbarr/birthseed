@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dolfbarr.github.io/birthseed/sitemap.xml

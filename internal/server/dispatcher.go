@@ -733,7 +733,7 @@ func (s *Server) handleSimApplyLocked(ctx context.Context, params json.RawMessag
 		}
 	}
 
-	prevChronLen := len(s.engine.State.Chronicle)
+	prevChronSeq := s.engine.State.ChronSeqCounter
 	nextSeq := s.headSeq + 1
 	env := kernel.CommandEnvelope{
 		TimelineID: tlID,
@@ -755,10 +755,7 @@ func (s *Server) handleSimApplyLocked(ctx context.Context, params json.RawMessag
 		return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
 	}
 
-	var newChron []kernel.ChronicleEntry
-	if len(s.engine.State.Chronicle) > prevChronLen {
-		newChron = s.engine.State.Chronicle[prevChronLen:]
-	}
+	newChron := s.engine.StateChronicleSince(prevChronSeq)
 	noticeText := s.engine.ConsumeNotice(lang)
 	var notice *wire.LocalizedText
 	if noticeText != "" {

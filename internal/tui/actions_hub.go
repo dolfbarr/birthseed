@@ -126,18 +126,17 @@ func (m *Model) buildActionHubContext() sim.ActionHubContext {
 	}
 	ctx.SelectedArchetype = m.selectedBusinessArchetype()
 	mkts := m.cachedMarkets()
-	if len(mkts.Equities) > 0 {
-		ctx.SelectedMarketID = mkts.Equities[clampInt(m.MarketCursor, 0, len(mkts.Equities)-1)].MarketID
+	visEq := m.visibleMarketEquities(mkts)
+	if len(visEq) > 0 {
+		ctx.SelectedMarketID = visEq[clampInt(m.MarketCursor, 0, len(visEq)-1)].MarketID
 	}
 	if len(mkts.Bonds) > 0 {
 		ctx.SelectedBondCountryID = mkts.Bonds[clampInt(m.BondCursor, 0, len(mkts.Bonds)-1)].CountryID
 	}
 	soc := m.cachedSocial()
-	if len(soc.Contacts) > 0 && m.SocialCursor < len(soc.Contacts) {
-		ctx.SelectedContactID = soc.Contacts[clampInt(m.SocialCursor, 0, len(soc.Contacts)-1)].PersonID
-	} else if len(soc.Peers) > 0 && m.SocialCursor < len(soc.Contacts)+len(soc.Peers) {
-		pIdx := clampInt(m.SocialCursor-len(soc.Contacts), 0, len(soc.Peers)-1)
-		ctx.SelectedContactID = soc.Peers[pIdx].PersonID
+	visSoc := m.visibleSocialContacts(soc)
+	if len(visSoc) > 0 {
+		ctx.SelectedContactID = visSoc[clampInt(m.SocialCursor, 0, len(visSoc)-1)].PersonID
 	}
 	world := m.cachedWorld()
 	if len(world.Cities) > 0 {

@@ -475,7 +475,7 @@ func (h *leakToPressHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 			exposedBy = 0
 		} else if p.Anonymous {
 			// Source burned: compliance + reputation hit.
-			actor.BaseStats["core:stat:compliance_risk"] = kernel.Clamp(actor.BaseStats["core:stat:compliance_risk"]+10, 0, 100)
+			modern.AddComplianceRisk(actor, ctx.Components, 10)
 		}
 		modern.EmitSecretExposure(ctx, sec, modern.ExposureChannelPress, false, exposedBy)
 		_ = kernel.SetComponent(storeEnt, ctx.Components, modern.CompSecrets, sc)
@@ -634,7 +634,7 @@ func (h *demandBlackmailHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	// Refused: roll extortion backfire.
 	if rng.Float64() < p.BackfireRisk {
 		pc.IllicitHeat = kernel.Clamp(pc.IllicitHeat+18, 0, 100)
-		actor.BaseStats["core:stat:compliance_risk"] = kernel.Clamp(actor.BaseStats["core:stat:compliance_risk"]+12, 0, 100)
+		pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+12, 0, 100)
 		pc.DelayedInvestigations = append(pc.DelayedInvestigations, modern.DelayedInvestigation{
 			ID:           fmt.Sprintf("extort_%s_%d", p.SecretID, ws.Clock.Tick),
 			OffenseID:    modern.OffenseEmbezzlement,
@@ -775,7 +775,7 @@ func (h *negotiateNDAHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	setSecretsCooldown(&pc, "secrets:nda:"+p.SecretID, ws.Clock.Tick+3)
 	if p.Category == modern.SecretCatCriminal || p.Category == modern.SecretCatCivic {
-		actor.BaseStats["core:stat:compliance_risk"] = kernel.Clamp(actor.BaseStats["core:stat:compliance_risk"]+8, 0, 100)
+		pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+8, 0, 100)
 	}
 	_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 
@@ -964,7 +964,7 @@ func (h *counterIntelHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 	} else {
 		// Obstruction fallout -> immediate regulatory audit exposure!
 		sec.EvidenceStrength = kernel.Clamp(sec.EvidenceStrength+25, 0, 100)
-		actor.BaseStats["core:stat:compliance_risk"] = kernel.Clamp(actor.BaseStats["core:stat:compliance_risk"]+20, 0, 100)
+		modern.AddComplianceRisk(actor, ctx.Components, 20)
 		modern.EmitSecretExposure(ctx, sec, modern.ExposureChannelRegAudit, false, 0)
 		_ = kernel.SetComponent(storeEnt, ctx.Components, modern.CompSecrets, sc)
 		ctx.RecordChronicle("secrets", kernel.NewTextRef("modern.chron.secret_shred_obstruction", map[string]kernel.ParamValue{
@@ -1305,7 +1305,8 @@ func (e *Engine) resolveSecretsStoryletChoice(ctx *kernel.TickContext, intr kern
 			}
 		case "discredit_counter_intel":
 			payFee(cc.HouseholdPoolID, "secrets:counter_intel")
-			actor.BaseStats["core:stat:compliance_risk"] = kernel.Clamp(actor.BaseStats["core:stat:compliance_risk"]+10, 0, 100)
+			pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+10, 0, 100)
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 			if sec != nil {
 				sec.EvidenceStrength = kernel.Clamp(sec.EvidenceStrength-20, 5, 100)
 			}

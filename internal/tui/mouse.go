@@ -132,7 +132,8 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 			m.BondCursor = clampInt(m.BondCursor+delta, 0, maxInt(len(mkts.Bonds)-1, 0))
 		} else {
 			mkts := m.cachedMarkets()
-			m.MarketCursor = clampInt(m.MarketCursor+delta, 0, maxInt(len(mkts.Equities)-1, 0))
+			visEq := m.visibleMarketEquities(mkts)
+			m.MarketCursor = clampInt(m.MarketCursor+delta, 0, maxInt(len(visEq)-1, 0))
 		}
 	case TabItems:
 		items := m.cachedItems()
@@ -147,7 +148,7 @@ func (m *Model) handleWheel(delta, mouseX, mouseY int) (tea.Model, tea.Cmd) {
 		m.setPaneOffset("cashflow_out", maxInt(m.paneOffset("cashflow_out")+delta, 0))
 	case TabSocial:
 		soc := m.cachedSocial()
-		total := len(soc.Contacts) + len(soc.Peers) + len(soc.Memorial)
+		total := len(m.visibleSocialContacts(soc))
 		m.SocialCursor = clampInt(m.SocialCursor+delta, 0, maxInt(total-1, 0))
 	case TabWorld:
 		w := m.cachedWorld()

@@ -481,13 +481,13 @@ func (m *Model) handleKey(key string) (tea.Model, tea.Cmd) {
 		m.clearHits()
 		return m, nil
 	case "c":
-		if m.ActiveTab == TabCashflow || m.ActiveTab == TabItems {
+		if m.ActiveTab == TabCashflow || m.ActiveTab == TabItems || m.ActiveTab == TabWorld {
 			return m.handlePaneKey(key, hasIntr)
 		}
 		m.cycleCadence()
 		return m, nil
 	case "f":
-		if m.ActiveTab == TabItems {
+		if m.ActiveTab == TabItems || m.ActiveTab == TabCashflow {
 			return m.handlePaneKey(key, hasIntr)
 		}
 		m.cycleFocus()

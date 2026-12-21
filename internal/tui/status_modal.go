@@ -58,7 +58,7 @@ func (m *Model) handleStatusModalKey(key string) (tea.Model, tea.Cmd) {
 	case "tab":
 		m.MinimizeActiveModal()
 		return m, nil
-	case "l":
+	case "ctrl+l":
 		m.ToggleLang()
 		return m, nil
 	case "v":
@@ -74,10 +74,17 @@ func (m *Model) handleStatusModalKey(key string) (tea.Model, tea.Cmd) {
 		m.StatusModalCursor = 0
 		m.setPaneOffset("status_inspector_body", 0)
 		return m, nil
-	case "right":
+	case "right", "l":
 		m.StatusModalTab = (m.StatusModalTab + 1) % statusModalTabCount
 		m.StatusModalCursor = 0
 		m.setPaneOffset("status_inspector_body", 0)
+		return m, nil
+	case "a", "b", "c", "d", "e", "f":
+		idx := int(key[0] - 'a')
+		if idx >= 0 && idx < len(vs.Remediations) {
+			m.StatusModalCursor = idx
+			return m, m.executeStatusRemediation(vs.Remediations[idx])
+		}
 		return m, nil
 	case "up", "k":
 		if len(vs.Remediations) > 0 && (m.StatusModalTab == 0 || m.StatusModalTab == 4) && m.StatusModalCursor > 0 {
@@ -499,7 +506,11 @@ func (m *Model) renderVitalRemediationsSection(w int, pHits *[]PaneHit, rems []s
 			right = TruncateTail("["+rem.Reason+"]", maxInt(w/3, 14), m.Theme.ASCII)
 		}
 		yIdx := len(out)
-		out = append(out, st.Render(FitWidth(joinLeftRightOpt(fmt.Sprintf("%s[%d] %s", prefix, i+1, rem.Label), right, w, m.Theme.ASCII), w)))
+		hotLbl := fmt.Sprintf("%d", i+1)
+		if i < 6 {
+			hotLbl = string(rune('A' + i))
+		}
+		out = append(out, st.Render(FitWidth(joinLeftRightOpt(fmt.Sprintf("%s[%s] %s", prefix, hotLbl, rem.Label), right, w, m.Theme.ASCII), w)))
 		if rem.Subtitle != "" {
 			for _, wl := range WrapPlain("    "+rem.Subtitle, w) {
 				out = append(out, m.Theme.Muted.Render(FitWidth(wl, w)))

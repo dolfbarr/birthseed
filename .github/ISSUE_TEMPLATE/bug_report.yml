@@ -1,0 +1,48 @@
+name: Bug Report
+description: Report a crash, simulation invariant failure, TUI layout defect, or WebUI bug.
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Birthseed Version
+      description: Output of `birthseed --version`
+      placeholder: "birthseed 2.1.1 (...)"
+    validations:
+      required: true
+  - type: dropdown
+    id: interface
+    attributes:
+      label: Interface
+      options:
+        - Terminal TUI
+        - Desktop Companion GUI (--web)
+        - Headless Server (--serve stdio/ws/http)
+        - CLI (packcheck / headless-sim)
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS, Architecture & Terminal/Browser
+      placeholder: "Linux amd64 / Kitty 0.36 (120x36) or Chrome 131"
+    validations:
+      required: true
+  - type: input
+    id: seed
+    attributes:
+      label: Seed, Scenario & Pack IDs (if applicable)
+      placeholder: "seed=1337, scenario=none, packs=modern-2026"
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      placeholder: "1. Launch with ...\n2. Press ...\n3. Observe ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior
+    validations:
+      required: true

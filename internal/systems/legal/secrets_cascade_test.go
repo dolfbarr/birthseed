@@ -21,8 +21,8 @@ func TestV150LegalSecretExposedCascade(t *testing.T) {
 	_ = kernel.SetComponent(cty, reg, modern.CompCountry, modern.CountryComponent{
 		ISO3: "USA", Currency: kernel.ReserveCurrency, CPIIndex: 1.0, RuleOfLaw: 85, GDPPerCapitaUSD: 75_000, TreasuryID: treasury.ID,
 	})
-	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true, BaseStats: map[kernel.StatID]float64{"core:stat:compliance_risk": 10}})
-	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 40, ResidenceCountryID: cty.ID})
+	actor := ws.Entities.Add(kernel.Entity{Kind: kernel.KindPerson, Alive: true})
+	_ = kernel.SetComponent(actor, reg, modern.CompPerson, modern.PersonComponent{AgeYears: 40, ResidenceCountryID: cty.ID, ComplianceRisk: 10})
 	_ = kernel.SetComponent(actor, reg, modern.CompSyndicate, modern.SyndicateProfileComponent{InWitnessProtection: false})
 	ws.ActiveActorID = actor.ID
 	_ = ws.Ledger.Transfer(0, treasury.ID, actor.ID, kernel.ReserveCurrency, 1_000_000, "seed", true)
@@ -68,6 +68,9 @@ func TestV150LegalSecretExposedCascade(t *testing.T) {
 		t.Fatalf("expected 1 tax audit, got %d", audits)
 	}
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, reg, modern.CompPerson)
+	if pc.ComplianceRisk <= 10 {
+		t.Fatalf("expected ComplianceRisk raised on PersonComponent after offshore+insider exposure, got %.2f", pc.ComplianceRisk)
+	}
 	if pc.PendingCase == nil || len(pc.ActiveCivilCases) != 1 {
 		t.Fatalf("expected PendingCase + 1 CivilCase, got pending=%v civil=%d", pc.PendingCase != nil, len(pc.ActiveCivilCases))
 	}

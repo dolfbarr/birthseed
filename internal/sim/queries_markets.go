@@ -434,16 +434,28 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 		if actorEnt := ws.Entities.Get(actorID); actorEnt != nil {
 			if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actorEnt, e.Components, modern.CompPerson); okP {
 				foID = pc.FamilyOfficeID
+				localCcy := ws.ReserveCurrency()
+				if ctEnt := ws.Entities.Get(pc.ResidenceCountryID); ctEnt != nil {
+					if cc, okC, _ := kernel.BorrowComponent[modern.CountryComponent](ctEnt, e.Components, modern.CompCountry); okC && cc.Currency != "" {
+						localCcy = cc.Currency
+					}
+				}
 				if pc.TaxLedger != nil {
-					for _, v := range pc.TaxLedger.YTDRealizedGain {
-						ytdRealizedPnL += v
+					sumTaxMap := func(m map[kernel.ResourceID]kernel.Amount) kernel.Amount {
+						keys := make([]kernel.ResourceID, 0, len(m))
+						for ccy := range m {
+							keys = append(keys, ccy)
+						}
+						slices.Sort(keys)
+						var total kernel.Amount
+						for _, ccy := range keys {
+							total += modern.ConvertCurrencyFX(ws, m[ccy], ccy, localCcy)
+						}
+						return total
 					}
-					for _, v := range pc.TaxLedger.YTDRealizedLoss {
-						ytdRealizedPnL -= v
-					}
-					for _, v := range pc.TaxLedger.LossCarryforward {
-						lossCF += v
-					}
+					ytdRealizedPnL += sumTaxMap(pc.TaxLedger.YTDRealizedGain)
+					ytdRealizedPnL -= sumTaxMap(pc.TaxLedger.YTDRealizedLoss)
+					lossCF += sumTaxMap(pc.TaxLedger.LossCarryforward)
 				}
 			}
 		}

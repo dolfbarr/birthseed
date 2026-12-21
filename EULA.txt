@@ -45,6 +45,17 @@ the SOFTWARE PRODUCT, You agree to be bound by this EULA.
     to those platform services without limiting Licensor's intellectual property
     protections hereunder.
 
+(e) Community Mod Packs & Third-Party Wire Clients Carve-Out.
+    Notwithstanding Section 2(a), You retain copyright in original data/locale/
+    scenario packs You author for the Birthseed Mod Pack SDK (YAML/JSON/locale
+    overlays that do not redistribute the SOFTWARE PRODUCT binaries or built-in
+    pack assets) and in original third-party thin clients targeting the public
+    JSON-RPC 2.0 / WebSocket / Stdio wire schema (`sdk/ts/birthseed-wire.d.ts`,
+    licensed under MIT). You may freely publish and share such original packs
+    and thin clients for non-commercial community use (e.g., GitHub, itch.io,
+    or Steam Workshop) provided they do not bundle unauthorized binaries of the
+    SOFTWARE PRODUCT or imply official endorsement by Licensor.
+
 -------------------------------------------------------------------------------
 2. RESTRICTIONS ON REDISTRIBUTION AND COMMERCIAL EXPLOITATION
 -------------------------------------------------------------------------------

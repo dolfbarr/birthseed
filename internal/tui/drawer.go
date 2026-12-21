@@ -59,8 +59,9 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 		return InspectTarget{Kind: InspectStats, EntityID: m.stateSummary().ActiveActorID, Title: m.tr("ui.drawer.modifiers")}
 	case TabMarkets:
 		mkts := m.cachedMarkets()
-		if m.MarketCursor >= 0 && m.MarketCursor < len(mkts.Equities) {
-			eq := mkts.Equities[m.MarketCursor]
+		visEq := m.visibleMarketEquities(mkts)
+		if m.MarketCursor >= 0 && m.MarketCursor < len(visEq) {
+			eq := visEq[m.MarketCursor]
 			return InspectTarget{Kind: InspectEquity, EntityID: eq.MarketID, Title: eq.Name}
 		}
 	case TabCareer:
@@ -104,7 +105,7 @@ func (m *Model) ActiveInspectTarget() InspectTarget {
 			}
 		}
 		soc := m.cachedSocial()
-		all := append(append(append([]sim.SocialContactRow(nil), soc.Contacts...), soc.Peers...), soc.Memorial...)
+		all := m.visibleSocialContacts(soc)
 		if m.SocialCursor >= 0 && m.SocialCursor < len(all) {
 			p := all[m.SocialCursor]
 			return InspectTarget{Kind: InspectPerson, EntityID: p.PersonID, Title: p.Name}

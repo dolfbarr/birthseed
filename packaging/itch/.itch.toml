@@ -5,13 +5,31 @@ platform = "windows"
 console = true
 
 [[actions]]
+name = "play-gui"
+path = "birthseed.exe"
+args = ["--web"]
+platform = "windows"
+
+[[actions]]
 name = "play"
 path = "birthseed"
 platform = "linux"
 console = true
 
 [[actions]]
+name = "play-gui"
+path = "birthseed"
+args = ["--web"]
+platform = "linux"
+
+[[actions]]
 name = "play"
 path = "birthseed"
 platform = "osx"
 console = true
+
+[[actions]]
+name = "play-gui"
+path = "birthseed"
+args = ["--web"]
+platform = "osx"

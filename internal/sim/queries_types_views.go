@@ -591,6 +591,7 @@ type LifeSummaryView struct {
 	DeathCauseKey     string
 	DeathCauseText    string
 	FinalNetWorthUSD  kernel.Amount
+	PeakNetWorthUSD   kernel.Amount
 	PeakCashUSD       kernel.Amount
 	Education         float64
 	Reputation        float64

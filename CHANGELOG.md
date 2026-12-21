@@ -6,6 +6,38 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-21
+
+### Fixed
+- **Simulation & Succession Integrity**:
+  - Unified split-brain `ComplianceRisk` across `v1.4.0` Family Office LP redemptions, sanctions/reunification odds, and `v1.5.0` secrets/espionage onto canonical `PersonComponent.ComplianceRisk` (`modern.GetComplianceRisk` / `modern.AddComplianceRisk`), with automatic legacy `BaseStats["core:stat:compliance_risk"]` reconciliation on snapshot load.
+  - Fixed `CmdPassToHeir` estate succession to transfer `KindFamilyOffice` ownership (`fo.OwnerID` / `heirPC.FamilyOfficeID`) and preserve `prop.LoanEntityID` collateral links on mortgages/HELOCs assumed by adult heirs.
+  - Fixed `internal/server` `handleSimApplyLocked` chronicle archival to track `ChronSeqCounter` instead of `len(Chronicle)`, preventing dropped SQLite chronicle rows during world-news compaction.
+  - Fixed multi-currency `CapitalTaxLedger` aggregation in `QueryMarkets` to FX-convert each currency into local residence currency instead of summing raw minor units.
+  - Fixed `QueryLifeSummary` / End Screen to display true `PeakNetWorthUSD` instead of `PeakCashUSD`, and fixed `WirePortfolio` to include all `KindLoan` liabilities (mortgages, SBLOC, HELOC, co-borrower shares, arrears, student/ICL loans) and hydrate `WealthTrajectory` from `JournalHistory`.
+- **TUI & WebUI QoL**:
+  - Fixed global `c`/`f` key dispatch in `internal/tui/model_update.go` so `[F]` opens `Tax & FIRE` on `TabCashflow` and `[C]` opens `City Compare` on `TabWorld`.
+  - Fixed `[F2]` Settings persistence (`buildConfigSnapshot` / `applyConfigToSession`) so `MemoirVoice`, `DefaultIronman`, and `DefaultQuickStart` are no longer silently wiped on save.
+  - Fixed stale background mouse hitboxes, Cyrillic `%-Ns` column alignment, and raw English enums/`%v` booleans in `visa_matrix`, `city_compare`, `tax_fire`, and `hall_of_fame` modals.
+  - Fixed filtered/sorted Markets and Social cursor mismatches across `[i]` Inspect Drawer, `/` Actions Hub, and mouse wheel scrolling.
+  - Fixed Status Inspector (`[W]`) `1..5`/`h`/`l` key collisions (remediations bound to `[A..F]`/`Enter`, language toggle on `Ctrl+L`), Interrupt modal choices `1..9`, and Help overlay tab/hotkey documentation.
+  - Fixed WebUI (`internal/webui`) `<dialog>` `Space` key bleed, `e.code` Cyrillic hotkey parity, BigInt `cf-net` formatting with currency symbol, HUD vital button wiring (`[W]`), WebSocket disconnect promise rejection + exponential-backoff reconnect, chronicle pagination `seq` deduplication, and `CHF`/`CNY` display currency options.
+- **Packaging**:
+  - Fixed Homebrew formula smoke test assertion in `packaging/homebrew/render_formula.py` (`birthseed #{version}` matching `birthseed --version` output without leading `v`).
+
+### Added
+- **Community Health, Modding Carve-Out & CI Supply-Chain Gates**:
+  - Added `EULA.txt` Section 1(e) (and mirrored in `LICENSE`) Community Mod Packs & Third-Party Wire Clients carve-out, plus `SPDX-License-Identifier: MIT` on `sdk/ts/birthseed-wire.d.ts` and `tools/wiregen`.
+  - Added `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `.github/CODEOWNERS`, `.github/PULL_REQUEST_TEMPLATE.md`, and structured YAML issue templates under `.github/ISSUE_TEMPLATE/`.
+  - Added `scripts/check_tracked_file_sizes.py` (`<= 512 KiB` tracked-file CI guard), wired `packaging/check_sbom_licenses.py`, `packcheck`, and `--serve stdio` smoke tests into CI/release workflows, and added a `birthseed_<tag>_sdk.tar.gz` Mod SDK release bundle.
+  - Added `play-gui` (`--web`) launch actions in `packaging/itch/.itch.toml`.
+
+### Changed
+- **Promo Portal (`site/`), `README.md`, `PRIVACY.md` & Docs Refresh**:
+  - Upgraded the GitHub Pages portal (`site/`) from `v1.0.6` to `v2.1.1` with `1440x900` Desktop Companion GUI + TUI showcase, Apple Silicon `arm64` detection + arch toggle, Cosign/SBOM/Mod SDK links, OpenGraph/Twitter/JSON-LD SEO metadata, favicon, `robots.txt`, `sitemap.xml`, and `pages.yml` version-sync gate.
+  - Updated `PRIVACY.md` and `site/privacy.html` to explicitly scope opt-in `127.0.0.1` loopback `--web`/`--serve` and `os.OpenRoot` `--pack-dir` behavior alongside the zero-outbound-telemetry guarantee.
+  - Rewrote `README.md` for `v2.1.1` and synchronized stale engineering/playthrough docs; bumped `SimVersion` to `"2.1.1"`.
+
 ## [2.1.0] - 2026-12-20
 
 ### Added

@@ -31,6 +31,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Verify site DEFAULT_TAG matches SimVersion
+        shell: bash
+        run: |
+          set -euo pipefail
+          sim_ver="$(sed -n 's/^const SimVersion = "\([^"]*\)"/\1/p' internal/sim/engine.go)"
+          site_tag="$(sed -n "s/.*DEFAULT_TAG = '\([^']*\)'.*/\1/p" site/app.js | head -n 1)"
+          if [ "$site_tag" != "v${sim_ver}" ]; then
+            echo "ERROR: site/app.js DEFAULT_TAG ($site_tag) != v${sim_ver}" >&2
+            exit 1
+          fi
+          echo "OK: site DEFAULT_TAG=$site_tag matches SimVersion=$sim_ver"
+
       - name: Setup GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 

@@ -8804,6 +8804,40 @@ strings:
     text: "Двойное гражданство"
   ui.planner.visa.filter_eligible:
     text: "Доступно сейчас"
+  ui.planner.visa.sort_odds:
+    text: "Шансы"
+  ui.planner.visa.sort_tax:
+    text: "Налог"
+  ui.planner.visa.sort_col:
+    text: "ЦЖ"
+  ui.planner.visa.sort_upfront:
+    text: "Переезд"
+  ui.planner.visa.sort_nat_years:
+    text: "Срок гражд."
+  ui.planner.visa.sort_name:
+    text: "Страна"
+  ui.planner.visa.col_country:
+    text: "Страна"
+  ui.planner.visa.col_status:
+    text: "Статус"
+  ui.planner.visa.col_odds:
+    text: "Шанс"
+  ui.planner.visa.col_pit:
+    text: "НДФЛ"
+  ui.planner.visa.col_expat:
+    text: "Режим"
+  ui.planner.visa.col_col:
+    text: "ЦЖ"
+  ui.planner.visa.col_upfront:
+    text: "Переезд"
+  ui.planner.visa.col_dual:
+    text: "2-е"
+  ui.planner.visa.yes:
+    text: "Да"
+  ui.planner.visa.no:
+    text: "Нет"
+  ui.planner.visa.footer:
+    text: "[Вверх/Вниз] Выбор  [F/1-7] Фильтр  [S] Сорт.  [C] Сравнить  [Enter] Визы  [Tab] Свернуть  [Esc] Закрыть"
 
   ui.planner.city.title:
     text: "Сравнение городов (просмотр)"
@@ -8813,6 +8847,46 @@ strings:
     text: "Налоговый и пенсионный планировщик (просмотр)"
   ui.planner.tax_fire.us_cbt_note:
     text: "Для граждан США действует налогообложение по гражданству сверх вычета и на прирост капитала."
+  ui.planner.tax_fire.strat_max_wrapper:
+    text: "Макс. льготн."
+  ui.planner.tax_fire.strat_taxable_only:
+    text: "Только брокер"
+  ui.planner.tax_fire.strat_balanced:
+    text: "Баланс"
+  ui.planner.tax_fire.col_age:
+    text: "Лет"
+  ui.planner.tax_fire.col_year:
+    text: "Год"
+  ui.planner.tax_fire.col_taxable:
+    text: "Брокер"
+  ui.planner.tax_fire.col_wrapper:
+    text: "Льготный"
+  ui.planner.tax_fire.col_total:
+    text: "Итого"
+  ui.planner.tax_fire.col_safe_draw:
+    text: "Доход/год"
+  ui.planner.tax_fire.col_pension:
+    text: "Пенсия/год"
+  ui.planner.tax_fire.col_jurisdiction:
+    text: "Юрисдикция"
+  ui.planner.tax_fire.col_pit:
+    text: "НДФЛ"
+  ui.planner.tax_fire.col_cgt:
+    text: "Прир."
+  ui.planner.tax_fire.col_annual_tax:
+    text: "Налог/год"
+  ui.planner.tax_fire.col_savings:
+    text: "Эконом./год"
+  ui.planner.tax_fire.col_move_cost:
+    text: "Переезд"
+  ui.planner.tax_fire.col_breakeven:
+    text: "Окупаем."
+  ui.planner.tax_fire.col_fire:
+    text: "ФН"
+  ui.planner.tax_fire.yr_short:
+    text: "л"
+  ui.planner.tax_fire.footer:
+    text: "[1/2] Изъятие  [3/4] Доходн.  [W] Счета  [P] Пенсия  [E] Экспат  [+/-] Расходы  [Tab] Свернуть  [Esc] Закрыть"
 
   ui.hof.title:
     text: "Зал славы"
@@ -8836,6 +8910,26 @@ strings:
     text: "Поколение"
   ui.hof.sort_medal:
     text: "Медаль"
+  ui.hof.col_name:
+    text: "Имя"
+  ui.hof.col_years:
+    text: "Годы"
+  ui.hof.col_age:
+    text: "Лет"
+  ui.hof.col_gen:
+    text: "Пок"
+  ui.hof.col_peak_nw:
+    text: "Пик капит."
+  ui.hof.col_mode_medal:
+    text: "Режим / Медаль"
+  ui.hof.outcome_deceased:
+    text: "Умер"
+  ui.hof.outcome_retired:
+    text: "Пенсия"
+  ui.hof.outcome_handed_off:
+    text: "Наследник"
+  ui.hof.footer:
+    text: "[Вверх/Вниз] Выбор  [F] Фильтр  [S] Сорт.  [W] Новая жизнь в этом мире  [Esc] Закрыть"
   ui.hof.evolved_spawn_ok:
     text: "Начата новая жизнь в развитом мире {{.Year}} года."
   ui.hof.evolved_spawn_missing:

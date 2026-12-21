@@ -1,0 +1,29 @@
+name: Mod Pack SDK & Wire API Issue
+description: Report a packcheck validation issue, pack loader bug, or JSON-RPC/WebSocket wire schema gap.
+labels: ["mod-sdk"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Birthseed Version
+      placeholder: "birthseed 2.1.1 (...)"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: SDK Area
+      options:
+        - Mod / Scenario Pack (--pack-dir)
+        - Community Locale Pack (kind: locale)
+        - packcheck CLI
+        - JSON-RPC / WebSocket / Stdio Server
+        - TypeScript Wire Definitions (sdk/ts/birthseed-wire.d.ts)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Manifest / Payload / Error Output
+    validations:
+      required: true

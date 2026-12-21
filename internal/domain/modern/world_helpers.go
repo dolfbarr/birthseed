@@ -358,6 +358,132 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 	return total
 }
 
+// EstimateTotalDebtReserve sums all active liabilities for actorID in the world's reserve currency:
+// negative cash overdrafts, primary & co-borrower KindLoan principals, contract arrears, and
+// pending/active student loans.
+func EstimateTotalDebtReserve(ws *kernel.WorldState, reg *kernel.ComponentRegistry, actorID kernel.EntityID) kernel.Amount {
+	if ws == nil || ws.Ledger == nil || reg == nil || actorID == 0 {
+		return 0
+	}
+	resCur := ws.ReserveCurrency()
+	toRes := func(amt kernel.Amount, ccy kernel.ResourceID) kernel.Amount {
+		if amt <= 0 {
+			return 0
+		}
+		if ccy == "" || ccy == resCur {
+			return amt
+		}
+		conv, err := ws.Ledger.ConvertToReserve(ccy, amt)
+		if err != nil {
+			return amt
+		}
+		return conv
+	}
+	var total kernel.Amount
+	if acct, ok := ws.Ledger.Accounts[actorID]; ok && len(acct) > 0 {
+		ccys := make([]kernel.ResourceID, 0, len(acct))
+		for ccy, bal := range acct {
+			if bal < 0 {
+				ccys = append(ccys, ccy)
+			}
+		}
+		if len(ccys) > 1 {
+			slices.Sort(ccys)
+		}
+		for _, ccy := range ccys {
+			if s, err := kernel.SafeAdd(total, toRes(-acct[ccy], ccy)); err == nil {
+				total = s
+			}
+		}
+	}
+	if ws.Graph != nil {
+		ws.Graph.ForEachOutgoing(actorID, kernel.RelOwes, func(debtEdge *kernel.Relation) bool {
+			loanEnt := ws.Entities.Get(debtEdge.To)
+			if loanEnt == nil || !loanEnt.Alive || loanEnt.Kind != kernel.KindLoan {
+				return true
+			}
+			if lc, ok, _ := kernel.BorrowComponent[LoanComponent](loanEnt, reg, CompLoan); ok && lc.RemainingPrincipal > 0 {
+				debtShare := lc.RemainingPrincipal
+				if shareBps := LoanPrimaryBorrowerShareBps(*lc); shareBps < 10_000 {
+					if shDebt, mErr := kernel.MulDiv(lc.RemainingPrincipal, shareBps, 10_000); mErr == nil {
+						debtShare = shDebt
+					}
+				}
+				if s, err := kernel.SafeAdd(total, toRes(debtShare, lc.Currency)); err == nil {
+					total = s
+				}
+			}
+			return true
+		})
+		for _, loanID := range ws.Entities.ByKind(kernel.KindLoan) {
+			loanEnt := ws.Entities.Get(loanID)
+			if loanEnt == nil || !loanEnt.Alive || len(ws.Graph.FindBetween(actorID, loanID, kernel.RelOwes)) > 0 {
+				continue
+			}
+			if lc, ok, _ := kernel.BorrowComponent[LoanComponent](loanEnt, reg, CompLoan); ok && lc.RemainingPrincipal > 0 && lc.CoBorrowerID == actorID && lc.CoBorrowerShareBps > 0 && lc.CoBorrowerShareBps < 10_000 {
+				if coDebt, mErr := kernel.MulDiv(lc.RemainingPrincipal, lc.CoBorrowerShareBps, 10_000); mErr == nil && coDebt > 0 {
+					if s, err := kernel.SafeAdd(total, toRes(coDebt, lc.Currency)); err == nil {
+						total = s
+					}
+				}
+			}
+		}
+	}
+	if ws.Contracts != nil {
+		for _, c := range ws.Contracts.OutflowsForPayer(actorID) {
+			if c.ArrearsAmount > 0 {
+				if s, err := kernel.SafeAdd(total, toRes(c.ArrearsAmount, c.Resource)); err == nil {
+					total = s
+				}
+			}
+		}
+	}
+	if actorEnt := ws.Entities.Get(actorID); actorEnt != nil {
+		if pc, ok, _ := kernel.BorrowComponent[PersonComponent](actorEnt, reg, CompPerson); ok {
+			for _, sl := range pc.PendingStudentLoans {
+				if sl.Principal > 0 {
+					if s, err := kernel.SafeAdd(total, toRes(sl.Principal, sl.Currency)); err == nil {
+						total = s
+					}
+				}
+			}
+			for _, icl := range pc.ActiveICLLoans {
+				if icl.RemainingPrincipal > 0 {
+					if s, err := kernel.SafeAdd(total, toRes(icl.RemainingPrincipal, icl.Currency)); err == nil {
+						total = s
+					}
+				}
+			}
+		}
+	}
+	return total
+}
+
+// GetComplianceRisk returns the canonical ComplianceRisk (0..100) stored on PersonComponent.
+func GetComplianceRisk(ent *kernel.Entity, reg *kernel.ComponentRegistry) float64 {
+	if ent == nil || reg == nil {
+		return 0
+	}
+	if pc, ok, _ := kernel.BorrowComponent[PersonComponent](ent, reg, CompPerson); ok {
+		return pc.ComplianceRisk
+	}
+	return 0
+}
+
+// AddComplianceRisk updates PersonComponent.ComplianceRisk clamped to [0, 100] and returns the new value.
+func AddComplianceRisk(ent *kernel.Entity, reg *kernel.ComponentRegistry, delta float64) float64 {
+	if ent == nil || reg == nil {
+		return 0
+	}
+	pc, ok, _ := kernel.GetComponent[PersonComponent](ent, reg, CompPerson)
+	if !ok {
+		return 0
+	}
+	pc.ComplianceRisk = kernel.Clamp(pc.ComplianceRisk+delta, 0, 100)
+	_ = kernel.SetComponent(ent, reg, CompPerson, pc)
+	return pc.ComplianceRisk
+}
+
 // ComputeLockedTrustFundsUSD sums the USD value of unvested or stipulation-pending trust escrows
 // for actorID, keeping escrowed trusts cleanly separated from liquid NetWorthUSD.
 func ComputeLockedTrustFundsUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, actorID kernel.EntityID) kernel.Amount {

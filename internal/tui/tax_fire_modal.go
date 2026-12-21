@@ -77,6 +77,7 @@ func (m *Model) handleTaxFIRESimKey(key string) (tea.Model, tea.Cmd) {
 
 // RenderTaxFIRESimModal renders the read-only Tax & FIRE Retirement Simulator modal.
 func (m *Model) RenderTaxFIRESimModal(width, height int) string {
+	m.clearHits()
 	ru := m.Lang == "ru"
 	innerW := clampInt(width-6, 56, 108)
 
@@ -90,6 +91,21 @@ func (m *Model) RenderTaxFIRESimModal(width, height int) string {
 		}
 		return fmt.Sprintf("$%d", amt/100)
 	}
+	yesNo := func(b bool) string {
+		if b {
+			return m.tr("ui.planner.visa.yes")
+		}
+		return m.tr("ui.planner.visa.no")
+	}
+	stratText := view.WrapperStrategy
+	switch view.WrapperStrategy {
+	case "max_wrapper":
+		stratText = m.tr("ui.planner.tax_fire.strat_max_wrapper")
+	case "taxable_only":
+		stratText = m.tr("ui.planner.tax_fire.strat_taxable_only")
+	case "balanced":
+		stratText = m.tr("ui.planner.tax_fire.strat_balanced")
+	}
 
 	var lines []string
 	lines = append(lines, m.Theme.PanelTitle.Render(ClampLine(m.tr("ui.planner.tax_fire.title"), innerW)))
@@ -100,9 +116,9 @@ func (m *Model) RenderTaxFIRESimModal(width, height int) string {
 	)
 	lines = append(lines, m.Theme.Positive.Render(ClampLine(kpi, innerW)))
 	ctrl := fmt.Sprintf(
-		pickLang(ru, "SWR [1/2]: %.1f%% | Real Return [3/4]: %.1f%% | Strategy [W]: %s | Pension [P]: %v | Expat [E]: %v",
-			"Изъятие [1/2]: %.1f%% | Доходность [3/4]: %.1f%% | Счета [W]: %s | Пенсия [P]: %v | Экспат [E]: %v"),
-		view.SafeWithdrawalPct, view.ExpectedRealReturnPct, view.WrapperStrategy, view.IncludeStatePension, view.AssumeExpatRegime,
+		pickLang(ru, "SWR [1/2]: %.1f%% | Real Return [3/4]: %.1f%% | Strategy [W]: %s | Pension [P]: %s | Expat [E]: %s",
+			"Изъятие [1/2]: %.1f%% | Доходность [3/4]: %.1f%% | Счета [W]: %s | Пенсия [P]: %s | Экспат [E]: %s"),
+		view.SafeWithdrawalPct, view.ExpectedRealReturnPct, stratText, yesNo(view.IncludeStatePension), yesNo(view.AssumeExpatRegime),
 	)
 	lines = append(lines, m.Theme.Muted.Render(ClampLine(ctrl, innerW)))
 	if view.IsUSCitizen {
@@ -112,8 +128,13 @@ func (m *Model) RenderTaxFIRESimModal(width, height int) string {
 
 	// Trajectory table (compact up to 6 rows).
 	lines = append(lines, m.Theme.Badge.Render(ClampLine(
-		pickLang(ru, "Age  Year  Taxable       Wrapper       Total         Safe Draw/yr  Pension/yr",
-			"Лет  Год   Брокер        Льготный      Итого         Доход/год     Пенсия/год"),
+		padRightCols(m.tr("ui.planner.tax_fire.col_age"), 5)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_year"), 6)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_taxable"), 14)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_wrapper"), 14)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_total"), 14)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_safe_draw"), 14)+
+			m.tr("ui.planner.tax_fire.col_pension"),
 		innerW,
 	)))
 	maxTraj := minInt(len(view.Trajectory), 6)
@@ -123,14 +144,13 @@ func (m *Model) RenderTaxFIRESimModal(width, height int) string {
 		if pt.FIREDone {
 			mark = "*"
 		}
-		row := fmt.Sprintf("%s%-3d %4d  %-13s %-13s %-13s %-13s %s",
-			mark, pt.AgeYears, pt.Year,
-			ClampLine(fmtUSD(pt.TaxableBalanceUSD), 13),
-			ClampLine(fmtUSD(pt.WrapperBalanceUSD), 13),
-			ClampLine(fmtUSD(pt.TotalPortfolioUSD), 13),
-			ClampLine(fmtUSD(pt.SafeAnnualDrawUSD), 13),
-			fmtUSD(pt.StatePensionAnnUSD),
-		)
+		row := padRightCols(fmt.Sprintf("%s%d", mark, pt.AgeYears), 5) +
+			padRightCols(fmt.Sprintf("%d", pt.Year), 6) +
+			padRightCols(fmtUSD(pt.TaxableBalanceUSD), 14) +
+			padRightCols(fmtUSD(pt.WrapperBalanceUSD), 14) +
+			padRightCols(fmtUSD(pt.TotalPortfolioUSD), 14) +
+			padRightCols(fmtUSD(pt.SafeAnnualDrawUSD), 14) +
+			fmtUSD(pt.StatePensionAnnUSD)
 		st := m.Theme.Value
 		if pt.FIREDone {
 			st = m.Theme.Positive
@@ -140,36 +160,48 @@ func (m *Model) RenderTaxFIRESimModal(width, height int) string {
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	lines = append(lines, m.Theme.Badge.Render(ClampLine(
-		pickLang(ru, "Jurisdiction        PIT%   CGT%   Annual Tax    Savings/yr    Move Cost    Break-Even  FIRE",
-			"Юрисдикция          НДФЛ   Прир.  Налог/год     Экономия/год  Переезд      Окупаем.    FI"),
+		padRightCols(m.tr("ui.planner.tax_fire.col_jurisdiction"), 20)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_pit"), 7)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_cgt"), 7)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_annual_tax"), 14)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_savings"), 14)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_move_cost"), 13)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_breakeven"), 11)+
+			m.tr("ui.planner.tax_fire.col_fire"),
 		innerW,
 	)))
+	yrUnit := m.tr("ui.planner.tax_fire.yr_short")
 	for _, jr := range view.Jurisdictions {
 		be := "-"
 		if jr.BreakEvenYears > 0 {
-			be = fmt.Sprintf("%.1fy", jr.BreakEvenYears)
+			be = fmt.Sprintf("%.1f%s", jr.BreakEvenYears, yrUnit)
 		}
 		cur := " "
 		if jr.IsCurrent {
 			cur = "*"
 		}
-		row := fmt.Sprintf("%s%-18s %4.1f%% %4.1f%%  %-13s %-13s %-12s %-10s  %d",
-			cur, ClampLine(jr.CountryName+" ("+jr.ISO3+")", 18),
-			jr.EffectivePITPct, jr.EffectiveCGTPct,
-			ClampLine(fmtUSD(jr.AnnualTaxTotalUSD), 13),
-			ClampLine(fmtUSD(jr.AnnualTaxSavingsUSD), 13),
-			ClampLine(fmtUSD(jr.ExitAndMoveCostUSD), 12),
-			be, jr.ProjectedFIREAge,
-		)
+		row := padRightCols(cur+jr.CountryName+" ("+jr.ISO3+")", 20) +
+			padRightCols(fmt.Sprintf("%.1f%%", jr.EffectivePITPct), 7) +
+			padRightCols(fmt.Sprintf("%.1f%%", jr.EffectiveCGTPct), 7) +
+			padRightCols(fmtUSD(jr.AnnualTaxTotalUSD), 14) +
+			padRightCols(fmtUSD(jr.AnnualTaxSavingsUSD), 14) +
+			padRightCols(fmtUSD(jr.ExitAndMoveCostUSD), 13) +
+			padRightCols(be, 11) +
+			fmt.Sprintf("%d", jr.ProjectedFIREAge)
 		lines = append(lines, m.Theme.Value.Render(ClampLine(row, innerW)))
 	}
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
-	footer := pickLang(ru,
-		"[1/2] SWR  [3/4] Return  [W] Strategy  [P] Pension  [E] Expat  [+/-] Spend  [Tab] Min  [Esc] Close",
-		"[1/2] Изъятие  [3/4] Доходн.  [W] Счета  [P] Пенсия  [E] Экспат  [+/-] Расходы  [Tab] Свернуть  [Esc] Закрыть",
-	)
-	lines = append(lines, m.Theme.Muted.Render(ClampLine(footer, innerW)))
-	box := m.Theme.RenderModalSurface(minInt(innerW+6, width), 1, 2, false, strings.Join(lines, "\n"))
+	footerLineIdx := len(lines)
+	lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.planner.tax_fire.footer"), innerW)))
+	boxW := minInt(innerW+6, width)
+	box := m.Theme.RenderModalSurface(boxW, 1, 2, false, strings.Join(lines, "\n"))
+	boxH := lipgloss.Height(box)
+	ox := maxInt((width-lipgloss.Width(box))/2, 0)
+	oy := maxInt((height-boxH)/2, 0)
+	fy := oy + 2 + footerLineIdx
+	m.addHit(ox+boxW-16, fy, ox+boxW-3, fy, func(mod *Model) tea.Cmd {
+		return mod.closeModal("tax_fire_sim")
+	})
 	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box)
 }

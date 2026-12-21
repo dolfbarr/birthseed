@@ -28,6 +28,8 @@ Enforced on **every iteration** via `scripts/check_coverage.sh` and `scripts/cov
 | `birthseed/packs` | **85.0%** |
 | `birthseed/internal/systems/...` | **85.0%** |
 | `birthseed/internal/sim` | **85.0%** |
+| `birthseed/internal/server` | **85.0%** |
+| `birthseed/internal/webui` | **85.0%** |
 | `birthseed/internal/tui` | **75.0%** |
 | `birthseed/cmd/birthseed` | **70.0%** |
 | `birthseed/tools/...` | **60.0%** |
@@ -42,7 +44,7 @@ Enforced on **every iteration** via `scripts/check_coverage.sh` and `scripts/cov
 - **Scale Benchmark (`make bench`)**: `BenchmarkScale100RegionsWithSQLite` targeting `< 10ms/tick` with 100 regions, 1,000 actors, 10,000 active modifiers, batched SQLite writes, and async keyframes.
 - **Empirical Calibration & Balance Gates (`make calibrate-ci`, `make balance-strict`)**: 10,000-seed Monte Carlo demographic/economic calibration checks (`tools/balance -calibrate-ci`, `13` empirical population moments), 7-macro-region & `BaseFX > 10,000` stratification, 5-preset Autopilot MC (incl. `underworld`), and strict ceiling verification.
 - **Offline Data ETL Gate (`make ingest`)**: Builds and verifies `worlddata.sqlite` Schema v3 against pack data (`tools/ingest --verify --strict-sync`).
-- **Playthrough Gate (`make playthrough`)**: Scripted 12-scenario multi-year QA suite outputting telemetry under `docs/playthroughs/`.
+- **Playthrough Gate (`make playthrough`)**: Scripted 19-scenario multi-year QA suite (`cmd/playthrough`) outputting telemetry under `docs/playthroughs/`.
 - **Visual TUI Regression & Capture Gates (`TestTUIGoldenFrames`, `make shots`)**: Fast deterministic ANSI golden frame diffs run in `internal/tui` (`testdata/tui_golden/*.ansi`); `make shots` runs headless `tools/tuishot` to generate real-app PNG captures into gitignored `docs/playthroughs/screenshots/` (uploaded as CI workflow artifacts).
 
 ## 4. GitHub Actions CI & Release Supply Chain (`.github/workflows/verify.yml`, `.github/workflows/release.yml`)

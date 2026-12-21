@@ -115,7 +115,7 @@ func (s *System) settleFamilyOffices(ctx *kernel.TickContext) error {
 			// LP Redemption check post-36m lockup on >10% drawdown or high ComplianceRisk (>=50).
 			if fo.PriorYearLPNAV > 0 && ws.Clock.Tick >= fo.LastFundraiseTick+modern.FOLPLockupTicks {
 				drawdown := float64(fo.ExternalLPNAV-fo.PriorYearLPNAV) / float64(fo.PriorYearLPNAV)
-				compRisk := ownerEnt.BaseStats["core:stat:compliance_risk"]
+				compRisk := ownerPC.ComplianceRisk
 				if (drawdown < -0.10 || compRisk >= 50.0) && fo.ExternalLPNAV > 0 && capPoolID != 0 {
 					redeemAmt, _ := kernel.MulDiv(fo.ExternalLPNAV, 2500, 10_000)
 					if redeemAmt > liquidCash {
