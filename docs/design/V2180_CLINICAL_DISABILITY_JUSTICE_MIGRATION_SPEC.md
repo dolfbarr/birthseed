@@ -78,7 +78,16 @@ Expands existing binary mobility (`CongLame` / `AcquiredMobilityImpaired`) and `
 
 ---
 
-## 5. Verification & Acceptance Gate (`v2.18.0`)
+## 5. First-Principles Physiology, SEIR Epidemics, Mincer Human Capital & Social/Secret Graph Dynamics (`I5`)
+
+Replaces remaining flat probability cliffs & integer countdowns across `health`, `career`, `social`, `secrets`, and `events` (`~0.20 ms/tick` added):
+- **Health, Aging & Epidemics**: **Vaupel (1979) Gamma Frailty** ($Z_i$) + **McEwen (1998) Allostatic Load** on Gompertz–Makeham mortality; **City-Level SEIR Epidemic Waves** (`SEIRState{S,E,I,R}`, 4 weekly RK2 substeps feeding morbidity, consumer demand & remote-work shocks); physiological illness/injury recovery hazard (replacing flat `MonthsLeft`); smooth Strehler–Mildvan HP/senescence curves (replacing Age-45/HP-50 cliffs); live actuarial Term-Life pricing integrating Birthseed's own `ComputeMonthlyMortalityHazard`; Weibull/logistic MH & smooth SART/ASRM fertility/IVF sigmoids; continuous Pareto disaster intensity coupled to `PropertyComponent.Condition`.
+- **Human Capital & Learning**: **Mincer (1974) Concave Earnings + `TechWave` Skill Obsolescence**, smooth Compa-Ratio merit raises & Phillips-curve COLA (wiring `UnionActive`), bio-age/performance athlete & esports roster-cut hazard (replacing hard age `37`/`29` cliffs), and cognitive learning efficiency multiplier on study/hobby XP (closing the `95` stress / `140%` BW grind exploit).
+- **Social Networks & Secret Diffusion**: **Jackson–Rogers (2007) Triadic Closure** (`45%` 2-hop spawns), **Granovetter (1973) Strength of Weak Ties** (`2.2x` cross-firm job referral lift vs strong-tie mutual aid), **Discrete-Time SIR Rumor/Secret Diffusion** over `WitnessIDs` & graph edges (replacing flat passive leak rolls), and Dunbar silence-duration friendship decay + smooth infidelity log-odds.
+
+---
+
+## 6. Verification & Acceptance Gate (`v2.19.0`)
 1. `make check`, `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0` golden compat, `packcheck` EN/RU parity (zero hardcoded Cyrillic Go literals).
 2. Regression tests for `commands_migration.go:1374` origin-country dual-citizenship auto-loss, US EB-2/EB-3 backlog, non-citizen criminal deportation, wrongful conviction exoneration, assistive-gear offsets, and `classroom` / `LeaveOutFrighteningScenes` suppression.
 3. `tools/balance -mc -seeds 200 -strict` (`ArchOptimizerBot`) + Playwright Chromium E2E + `axe-core` + visual TUI/WebUI PNG inspection.

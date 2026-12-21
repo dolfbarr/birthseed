@@ -1,14 +1,15 @@
 # Birthseed Design Specifications & Audit Index
 
-This index catalogs all 73 technical specifications, design documents, UI guidelines, and audits stored under `docs/design/`. For live milestone release status, see [`ROADMAP.md`](../architecture/ROADMAP.md) and [`ADR-0003`](../architecture/ADR-0003-architecture-hardening-waves.md).
+This index catalogs all 74 technical specifications, design documents, UI guidelines, and audits stored under `docs/design/`. For live milestone release status, see [`ROADMAP.md`](../architecture/ROADMAP.md) and [`ADR-0003`](../architecture/ADR-0003-architecture-hardening-waves.md).
 
 ---
 
-## Post-GA Releases, Compliance & Platform (`v1.0.1` – `v2.25.0`)
+## Post-GA Releases, Compliance & Platform (`v1.0.1` – `v2.26.0`)
 
 | Document | Scope / Target Release | Document Status Header |
 | :--- | :--- | :--- |
-| [V2220_PROCEDURAL_AUDIO_AND_GLOBAL_LOCALES_SPEC.md](./V2220_PROCEDURAL_AUDIO_AND_GLOBAL_LOCALES_SPEC.md) | `v2.14.0` (Audio) & `v2.25.0` (Global Locales `11–15` Freeze) | Approved (`2026-12-21`) |
+| [V2220_PROCEDURAL_AUDIO_AND_GLOBAL_LOCALES_SPEC.md](./V2220_PROCEDURAL_AUDIO_AND_GLOBAL_LOCALES_SPEC.md) | `v2.14.0` (Audio) & `v2.26.0` (Global Locales `11–15` Freeze) | Approved (`2026-12-22`) |
+| [V2260_DEEP_COMPUTATIONAL_ENGINE_AND_GLOBAL_DATA_SPEC.md](./V2260_DEEP_COMPUTATIONAL_ENGINE_AND_GLOBAL_DATA_SPEC.md) | `v2.25.0` 12 Commercial-Safe Open Columns, Parametric Diversity, 5-Sector SFC & 18-Bin Leslie Aging | Approved (`2026-12-22`) |
 | [V2250_LIVING_CIRCLES_HOSTING_DREAM_VENTURES_SPEC.md](./V2250_LIVING_CIRCLES_HOSTING_DREAM_VENTURES_SPEC.md) | `v2.24.0` Custom Social Clubs, Hosting, Named Neighbors, Found Family, Passion Ventures & Moonshots | Approved (`2026-12-21`) |
 | [V2240_AGENCY_WISHES_RHYTHM_SANCTUARY_SPEC.md](./V2240_AGENCY_WISHES_RHYTHM_SANCTUARY_SPEC.md) | `v2.23.0` Whims/Fears/Goals, Life-Rhythm Sliders, Moodlets/Weather, Rituals, Home Rooms, Collections & Homesteading | Approved (`2026-12-21`) |
 | [V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md](./V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md) | `v2.22.0` 4-Axis Behavioral Typology (Player & NPCs), Generative Flower, "My Grain", Diorama & PDF Album | Approved (`2026-12-21`) |

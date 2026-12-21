@@ -69,7 +69,17 @@ Upgrades `CountryComponent.AccountOwnershipRate` (World Bank Global Findex, alre
 
 ---
 
-## 5. Verification & Acceptance Gate (`v2.17.0`)
+## 5. First-Principles Macro, Labor, Housing, Cost-Basket & Actuarial Computations (`H5`)
+
+Replaces flat constants and step-cliffs across `internal/systems/{macro,markets,housing,accounting,household,career}` with smooth, state-derived equations (`~0.14 ms/tick` added, zero schema bloat):
+- **`8×8` Leontief Input-Output Sector Matrix (`packs/modern-2026/sectors.yaml`)**: Precomputed inverse $L=(I-A)^{-1}$ ($\rho(A) \le 0.65$) propagating energy shocks, tariffs, `TechWaves`, and housing slumps endogenously into sector output, firm EBITDA margins (`agents`/`business`), and sector equity drift.
+- **Mortensen–Pissarides (1994) DMP Labor Matching & Poterba (1984) User-Cost Housing**: Per-country tightness $\theta = V/U$ driving job-finding $f(\theta)$, vacancy-filling $q(\theta)$, and Nash wage curve; Poterba user-cost cap rates (`u_t >= 0.025`), Tobin's-$q$ 18-month construction pipeline, and error-correcting `RentIndex` replacing hardcoded `18.5x` price-to-rent & GDP-only rent drift.
+- **Smooth Finance & Welfare Equations**: Continuous FICO target-score reversion & risk spread (`accounting/system.go:978`), live macro/WACC DCF private firm multiple (replacing flat `4.0x` at `world_helpers.go:76`), Negative-Income-Tax smooth `BasicAid` withdrawal taper (eliminating `>100%` phase-out cliff at `household/system.go:2124`), and **Actuarial Home/Renter/Health/Auto Insurance Underwriting** from live 4-channel disaster probabilities, `BuildingCodeResilience`, and age/chronic load.
+- **Engel's Law 4-Bucket Cost Baskets, OECD Household Equivalence & 6 Dormant `world_earth.yaml` Columns**: Income-tiered `food`/`energy`/`transport`/`services` weights, OECD-modified scale (`1.0 + 0.5*adult + 0.3*child<14 + 0.5*child14+`) on shared `livingLocal`, and runtime wiring of the 6 already-ingested dormant columns (`CrudeMarriageRate`, `CrudeDivorceRate`, `HousingOverburdenRate`, `InsurancePenetration`, `StrikeDaysPer1K`, `PovertyHeadcountRate` at `hydrate.go:154-171`).
+
+---
+
+## 6. Verification & Acceptance Gate (`v2.18.0`)
 1. `make check`, `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0` golden save compat (`BankingTier == ""` defaults safely to `"formal_bank"` on legacy saves), `packcheck` EN/RU parity.
 2. `TestBirthEraMacroApplied` regression test confirming `birth_era_v290.go` mutates `"modern:stat:*"` accurately + historical era return smoke tests (`1960`/`1980`/`2000`).
 3. `tools/balance -mc -seeds 200 -strict` (`ArchOptimizerBot`) confirming HYSA, REITs, TIPS, retail FX, named benefits, Alaska PFD, and self-build preserve `Ledger.VerifyConservation() == 0` and wealth envelopes.

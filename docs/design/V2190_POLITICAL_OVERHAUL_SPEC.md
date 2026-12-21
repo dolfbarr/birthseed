@@ -45,8 +45,10 @@ Splits merged rungs and introduces authentic executive/legislative/ministerial r
 
 ## 4. Coalitions, Legislation, Budget Statecraft & Constitutional Impeachment (`J3`)
 
-- **Seat-Share Elections & Multi-Party Coalition Negotiation (`CmdNegotiateCoalition`)**:
-  - In parliamentary (`CPARM`) and mixed regimes, elections compute realistic seat distributions (`D'Hondt` / plurality by country). When no party holds `>50%`, the player negotiates a governing coalition by trading Cabinet ministries and policy planks; unstable coalitions risk junior-partner walkouts and **Votes of No Confidence (`VoteOfNoConfidence`)**.
+- **2D Spatial Voting (`Downs / Enelow–Hinich`), Seat Allocation & `Laver–Sergenti` Coalition Stability (`~0.04 ms/tick`)**:
+  - Replace the 4-line election argmax (`politics/system.go:167`) with a 2D policy space (`x_econ`, `x_inst` $\in [-1,+1]^2$) evaluated over **7 live socio-economic voter blocs** (`Working`, `Middle`, `Affluent`, `Rural`, `Urban`, `Youth`, `Retiree`) whose weights and ideal points shift endogenously with country demographics, Gini, inflation, and unemployment (`softmax` utility + incumbency valence).
+  - Allocate seats via exact **D'Hondt PR** (`CPARM`, 3–5% threshold) or empirical **Cube Law (`v^2.6`, `CPRES`/FPTP)**; form **Minimal-Winning-Connected Coalitions (`MWCC`)** minimizing ideological diameter $D(C)$ where monthly no-confidence collapse hazard scales quadratically with $D(C)^2$.
+  - Make `CountryComponent.RuleOfLaw` and `CorruptionIndex` live endogenous state variables updated quarterly from coalition institutional axis, exposed `EventSecretExposed` scandals, prosecution resilience, and `Debt/GDP` stress (feeding tax leakage, sovereign spreads, and business permitting delays).
 - **Multi-Stage Legislative Process (`CmdDraftLegislation`, `CmdNegotiateAmendment`)**:
   - Replaces the single stochastic bill roll (`commands_civic.go:765-777`) with a 3-stage loop: **Committee Draft -> Floor Amendment Compromise** (trade concessions for swing votes, lobbyist/union backing, or party-whip enforcement) **-> Final Passage & Executive Veto / Supermajority Override**.
 - **Annual National Budget Allocation (`CmdSetNationalBudget`)**:
