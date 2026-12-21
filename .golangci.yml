@@ -253,6 +253,22 @@ linters:
               desc: "internal/server must use internal/sim persistence facade"
             - pkg: "gopkg.in/yaml.v3"
               desc: "internal/server must not parse YAML directly"
+        webui_isolation:
+          files:
+            - "**/internal/webui/**"
+          deny:
+            - pkg: "birthseed/internal/sim"
+              desc: "internal/webui must be a pure thin client over internal/server HTTP/WS JSON-RPC"
+            - pkg: "birthseed/internal/tui"
+              desc: "internal/webui must not import internal/tui"
+            - pkg: "birthseed/internal/systems"
+              desc: "internal/webui must not import internal/systems"
+            - pkg: "birthseed/internal/domain/"
+              desc: "internal/webui must not import internal/domain/*"
+            - pkg: "birthseed/internal/storage"
+              desc: "internal/webui must not import internal/storage"
+            - pkg: "birthseed/packs"
+              desc: "internal/webui must not import packs"
         cmd_isolation:
           files:
             - "**/cmd/**"

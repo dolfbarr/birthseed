@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-20
+
+### Added
+- **Next-Gen Desktop & Web Companion GUI (`internal/webui/`, `birthseed --web` / `--serve web`)**:
+  - Shipped a self-contained, zero-CGO, zero-CDN `1440x900` multi-pane Desktop Companion workstation embedded directly inside the `birthseed` binary (`//go:embed assets/*`) communicating strictly as a thin client over the `v2.0.0` JSON-RPC 2.0 + WebSocket `/ws` (`birthseed-v1`) & `/rpc` wire protocol (enforced by `.golangci.yml` `webui_isolation` `depguard` rule).
+  - Implemented all three Stitch design system palettes (`Obsidian Dark`, `Light Editorial`, and `Okabe-Ito` colorblind-safe), pairing tabular `JetBrains Mono` financial/vital telemetry with editorial `Inter` sans-serif prose for the Chaptered Literary Life Book & Markdown Biography export.
+  - Added interactive inline SVG Net Worth / Health / Stress trajectory & asset allocation charts, live docked `[W]` Vital Causality Inspector, Kinship & Legacy panel with Memorial death causes, Timeline Branch DAG switcher with 1-click Fork/Load/New Life, native `<dialog>` Actions Hub (`/` with live `sim.preview`), Settings (`[F2]`), live EN/RU bilingual switching, BigInt-safe `MoneyDTO` arithmetic, `IdempotencyKey` + `ExpectedSeq` guards, and automatic `sim.resync` gap recovery.
+
+### Changed
+- **Simulation Version**: Bumped `SimVersion` to `"2.1.0"`.
+
 ## [2.0.0] - 2026-12-20
 
 ### Added

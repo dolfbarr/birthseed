@@ -52,6 +52,10 @@ func TestV200CLISubcommandPackcheckAndServeGuards(t *testing.T) {
 	if code := run([]string{"--serve", "ws", "--listen", "0.0.0.0:9999"}, &out, nil); code != 2 {
 		t.Fatalf("expected exit 2 on non-loopback without --allow-remote, got %d (%s)", code, out.String())
 	}
+	out.Reset()
+	if code := run([]string{"--web", "--listen", "0.0.0.0:9999"}, &out, nil); code != 2 {
+		t.Fatalf("expected exit 2 on --web non-loopback without --allow-remote, got %d (%s)", code, out.String())
+	}
 
 	// 5. --pack-dir launches TUI model with merged mod pack bundle.
 	out.Reset()
