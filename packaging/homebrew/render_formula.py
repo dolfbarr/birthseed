@@ -66,7 +66,7 @@ def main() -> None:
   end
 
   test do
-    assert_match "birthseed v#{{version}}", shell_output("#{{bin}}/birthseed --version")
+    assert_match "birthseed #{{version}}", shell_output("#{{bin}}/birthseed --version")
     system "#{{bin}}/birthseed", "--headless-sim=6", "--no-config", "--log-file=off"
   end
 end

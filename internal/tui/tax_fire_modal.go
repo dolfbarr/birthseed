@@ -93,18 +93,18 @@ func (m *Model) RenderTaxFIRESimModal(width, height int) string {
 	}
 	yesNo := func(b bool) string {
 		if b {
-			return pickLang(ru, "Yes", "Да")
+			return m.tr("ui.planner.visa.yes")
 		}
-		return pickLang(ru, "No", "Нет")
+		return m.tr("ui.planner.visa.no")
 	}
 	stratText := view.WrapperStrategy
 	switch view.WrapperStrategy {
 	case "max_wrapper":
-		stratText = pickLang(ru, "Max Wrapper", "Макс. льготн.")
+		stratText = m.tr("ui.planner.tax_fire.strat_max_wrapper")
 	case "taxable_only":
-		stratText = pickLang(ru, "Taxable Only", "Только брокер")
+		stratText = m.tr("ui.planner.tax_fire.strat_taxable_only")
 	case "balanced":
-		stratText = pickLang(ru, "Balanced", "Баланс")
+		stratText = m.tr("ui.planner.tax_fire.strat_balanced")
 	}
 
 	var lines []string
@@ -128,13 +128,13 @@ func (m *Model) RenderTaxFIRESimModal(width, height int) string {
 
 	// Trajectory table (compact up to 6 rows).
 	lines = append(lines, m.Theme.Badge.Render(ClampLine(
-		padRightCols(pickLang(ru, "Age", "Лет"), 5)+
-			padRightCols(pickLang(ru, "Year", "Год"), 6)+
-			padRightCols(pickLang(ru, "Taxable", "Брокер"), 14)+
-			padRightCols(pickLang(ru, "Wrapper", "Льготный"), 14)+
-			padRightCols(pickLang(ru, "Total", "Итого"), 14)+
-			padRightCols(pickLang(ru, "Safe Draw/yr", "Доход/год"), 14)+
-			pickLang(ru, "Pension/yr", "Пенсия/год"),
+		padRightCols(m.tr("ui.planner.tax_fire.col_age"), 5)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_year"), 6)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_taxable"), 14)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_wrapper"), 14)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_total"), 14)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_safe_draw"), 14)+
+			m.tr("ui.planner.tax_fire.col_pension"),
 		innerW,
 	)))
 	maxTraj := minInt(len(view.Trajectory), 6)
@@ -160,17 +160,17 @@ func (m *Model) RenderTaxFIRESimModal(width, height int) string {
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	lines = append(lines, m.Theme.Badge.Render(ClampLine(
-		padRightCols(pickLang(ru, "Jurisdiction", "Юрисдикция"), 20)+
-			padRightCols(pickLang(ru, "PIT%", "НДФЛ"), 7)+
-			padRightCols(pickLang(ru, "CGT%", "Прир."), 7)+
-			padRightCols(pickLang(ru, "Annual Tax", "Налог/год"), 14)+
-			padRightCols(pickLang(ru, "Savings/yr", "Эконом./год"), 14)+
-			padRightCols(pickLang(ru, "Move Cost", "Переезд"), 13)+
-			padRightCols(pickLang(ru, "Break-Even", "Окупаем."), 11)+
-			pickLang(ru, "FIRE", "FI"),
+		padRightCols(m.tr("ui.planner.tax_fire.col_jurisdiction"), 20)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_pit"), 7)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_cgt"), 7)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_annual_tax"), 14)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_savings"), 14)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_move_cost"), 13)+
+			padRightCols(m.tr("ui.planner.tax_fire.col_breakeven"), 11)+
+			m.tr("ui.planner.tax_fire.col_fire"),
 		innerW,
 	)))
-	yrUnit := pickLang(ru, "y", "л")
+	yrUnit := m.tr("ui.planner.tax_fire.yr_short")
 	for _, jr := range view.Jurisdictions {
 		be := "-"
 		if jr.BreakEvenYears > 0 {
@@ -193,11 +193,7 @@ func (m *Model) RenderTaxFIRESimModal(width, height int) string {
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	footerLineIdx := len(lines)
-	footer := pickLang(ru,
-		"[1/2] SWR  [3/4] Return  [W] Strategy  [P] Pension  [E] Expat  [+/-] Spend  [Tab] Min  [Esc] Close",
-		"[1/2] Изъятие  [3/4] Доходн.  [W] Счета  [P] Пенсия  [E] Экспат  [+/-] Расходы  [Tab] Свернуть  [Esc] Закрыть",
-	)
-	lines = append(lines, m.Theme.Muted.Render(ClampLine(footer, innerW)))
+	lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.planner.tax_fire.footer"), innerW)))
 	boxW := minInt(innerW+6, width)
 	box := m.Theme.RenderModalSurface(boxW, 1, 2, false, strings.Join(lines, "\n"))
 	boxH := lipgloss.Height(box)

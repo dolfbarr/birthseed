@@ -1,66 +1,66 @@
 (function () {
   'use strict';
 
-  var DEFAULT_TAG = 'v1.0.6';
+  var DEFAULT_TAG = 'v2.1.1';
   var REPO_API = 'https://api.github.com/repos/dolfbarr/birthseed/releases/latest';
   var RELEASES_PAGE = 'https://github.com/dolfbarr/birthseed/releases';
   var SHA_CMD = 'sha256sum -c SHA256SUMS.txt --ignore-missing';
 
   var SHOTS = {
+    desktop_en: {
+      src: './assets/shots/desktop_obsidian_en.png',
+      alt: 'Birthseed embedded 1440x900 Desktop Companion GUI in Obsidian Dark theme',
+      captionEn: 'Desktop Companion GUI (1440x900, EN) · Embedded zero-CGO workstation with Literary Life Book, SVG charts & live WebSocket telemetry.',
+      captionRu: 'Десктопный клиент GUI (1440x900, EN) · Встроенный интерфейс с Книгой жизни, SVG-графиками и WebSocket-телеметрией.',
+      meta: 'SHOT: desktop_obsidian_en.png · 1440x900'
+    },
+    desktop_light: {
+      src: './assets/shots/desktop_light_en.png',
+      alt: 'Birthseed embedded 1440x900 Desktop Companion GUI in Light Editorial theme',
+      captionEn: 'Desktop Companion GUI — Light Editorial (1440x900, EN) · High-contrast daylight layout & live markets panel.',
+      captionRu: 'Десктопный клиент — Светлая тема (1440x900, EN) · Контрастная дневная палитра и панель рынков.',
+      meta: 'SHOT: desktop_light_en.png · 1440x900'
+    },
+    desktop_okabe: {
+      src: './assets/shots/desktop_okabe_ito_en.png',
+      alt: 'Birthseed embedded 1440x900 Desktop Companion GUI in Okabe-Ito colorblind-safe theme',
+      captionEn: 'Desktop Companion GUI — Okabe-Ito (1440x900, EN) · Colorblind-safe semantic status & world map indicators.',
+      captionRu: 'Десктопный клиент — Окабэ–Ито (1440x900, EN) · Цветобезопасная палитра для графиков и карты мира.',
+      meta: 'SHOT: desktop_okabe_ito_en.png · 1440x900'
+    },
+    desktop_ru: {
+      src: './assets/shots/desktop_obsidian_ru.png',
+      alt: 'Birthseed embedded 1440x900 Desktop Companion GUI in Russian Cyrillic localization',
+      captionEn: 'Desktop Companion GUI — Russian (1440x900, RU) · Live bilingual switch with morphologically inflected Russian prose.',
+      captionRu: 'Десктопный клиент — Русский (1440x900, RU) · Мгновенное переключение языка и склоняемая русская проза.',
+      meta: 'SHOT: desktop_obsidian_ru.png · 1440x900'
+    },
     desk_en: {
       src: './assets/shots/desk_en.png',
       alt: 'Birthseed 3-Pane Life Desk TUI with Inspect Drawer in Obsidian Dark theme',
-      captionEn: 'Life Desk (120x36, EN) · About You, Life Story chronicle & contextual Inspect Drawer [i].',
-      captionRu: 'Главный экран (120x36, EN) · Профиль, хроника жизни и контекстный инспектор [i].',
+      captionEn: 'Terminal TUI — Life Desk (120x36, EN) · About You, Life Story chronicle & contextual Inspect Drawer [i].',
+      captionRu: 'Терминальный TUI — Главный экран (120x36, EN) · Профиль, хроника жизни и контекстный инспектор [i].',
       meta: 'SHOT: desk_en.png · 1236x820'
-    },
-    desk_light: {
-      src: './assets/shots/desk_light.png',
-      alt: 'Birthseed 3-Pane Life Desk TUI in Light Terminal Polarity',
-      captionEn: 'Light Terminal Polarity (120x36, EN) · High-contrast daylight surface tokens.',
-      captionRu: 'Светлая палитра (120x36, EN) · Контрастная дневная тема терминала.',
-      meta: 'SHOT: desk_light.png · 1236x820'
-    },
-    desk_okabe: {
-      src: './assets/shots/desk_okabe_ito.png',
-      alt: 'Birthseed Life Desk rendered with Okabe-Ito colorblind-safe palette',
-      captionEn: 'Okabe-Ito Palette (120x36, EN) · Colorblind-safe semantic status & graph hues.',
-      captionRu: 'Палитра Окабэ–Ито (120x36, EN) · Цветобезопасные семантические индикаторы.',
-      meta: 'SHOT: desk_okabe_ito.png · 1236x820'
     },
     markets: {
       src: './assets/shots/markets.png',
-      alt: 'Birthseed Pro Markets view showing equities, sparklines, sovereign bonds and selected asset footer',
-      captionEn: 'Pro Markets (120x36, EN) · Equities, 24m sparklines, bonds, CDs, VC/PE & pinned asset summary.',
-      captionRu: 'Про-рынки (120x36, EN) · Акции, спарклайны, облигации, депозиты и сводка по активу.',
+      alt: 'Birthseed Pro Markets TUI view showing equities, sparklines, sovereign bonds and selected asset footer',
+      captionEn: 'Terminal TUI — Pro Markets (120x36, EN) · Equities, 24m sparklines, bonds, CDs, VC/PE & pinned asset summary.',
+      captionRu: 'Терминальный TUI — Про-рынки (120x36, EN) · Акции, спарклайны, облигации, депозиты и сводка по активу.',
       meta: 'SHOT: markets.png · 1236x820'
-    },
-    preview: {
-      src: './assets/shots/preview.png',
-      alt: 'Birthseed Action Preview modal displaying deterministic deltas and odds breakdown',
-      captionEn: 'Action Preview (120x36, EN) · Transparent guaranteed deltas, probability drivers & branch outcomes.',
-      captionRu: 'Предпросмотр действия (120x36, EN) · Точные дельты, факторы шансов и исходы.',
-      meta: 'SHOT: preview.png · 1236x820'
     },
     vital: {
       src: './assets/shots/vital_inspector.png',
       alt: 'Birthseed [W] Vital and Status Causality Inspector showing 4-column summary and drivers',
-      captionEn: 'Vital & Status Inspector [W] (120x36, EN) · Bio-age, Stress equilibrium (55/78/95), BW & drivers.',
-      captionRu: 'Инспектор здоровья [W] (120x36, EN) · Биовозраст, равновесие стресса (55/78/95) и нагрузка.',
+      captionEn: 'Terminal TUI — Vital Inspector [W] (120x36, EN) · Bio-age, Stress equilibrium (55/78/95), BW & drivers.',
+      captionRu: 'Терминальный TUI — Инспектор здоровья [W] (120x36, EN) · Биовозраст, равновесие стресса (55/78/95) и нагрузка.',
       meta: 'SHOT: vital_inspector.png · 1236x820'
-    },
-    launch: {
-      src: './assets/shots/launch_en.png',
-      alt: 'Birthseed 186-country and 1,116-city Sandbox birthplace explorer with custom overrides',
-      captionEn: '186-Country Explorer (120x36, EN) · Weighted UN WPP birth distribution & custom origin overrides.',
-      captionRu: 'Выбор страны из 186 (120x36, EN) · Мировое распределение рождений и настройки старта.',
-      meta: 'SHOT: launch_en.png · 1236x820'
     },
     desk_ru: {
       src: './assets/shots/desk_ru.png',
-      alt: 'Birthseed full Russian Cyrillic interface showing inflected Chronicle and localized HUD',
-      captionEn: 'Russian Localization (120x36, RU) · Full Cyrillic HUD, declensions & morphology-aware Chronicle.',
-      captionRu: 'Русская локализация (120x36, RU) · Полная кириллица, склонения ролей и хроника.',
+      alt: 'Birthseed full Russian Cyrillic TUI interface showing inflected Chronicle and localized HUD',
+      captionEn: 'Terminal TUI — Russian Localization (120x36, RU) · Full Cyrillic HUD, declensions & morphology-aware Chronicle.',
+      captionRu: 'Терминальный TUI — Русская локализация (120x36, RU) · Полная кириллица, склонения ролей и хроника.',
       meta: 'SHOT: desk_ru.png · 1236x820'
     }
   };
@@ -85,15 +85,15 @@
       'nav.privacy': '[Privacy]',
       'nav.menu': '[≡ Menu]',
       'nav.back': '[ ← Back to Portal ]',
-      'hero.eyebrow': 'OFFLINE · DETERMINISTIC · PURE-GO LIFE SIMULATION',
+      'hero.eyebrow': 'OFFLINE · DETERMINISTIC · TUI + DESKTOP GUI + MOD SDK',
       'hero.title': 'One Seed. 186 Countries. Every Month Accounted For.',
-      'hero.lead': 'Simulate an entire human lifespan from Age 0 through multi-generation dynasty succession. Built on a double-entry Stock-Flow-Consistent (SFC) monthly economy, deterministic PRNG seeding, and embedded SQLite branching timelines.',
-      'chip.countries': '[186 Countries & Territories]',
-      'chip.cities': '[1,116 Real Cities]',
-      'chip.careers': '[175+ Careers]',
-      'chip.sqlite': '[SQLite Branching Timelines]',
+      'hero.lead': 'Simulate an entire human lifespan from Age 0 through multi-generation dynasty succession in either a 120x36 Terminal TUI or the embedded 1440x900 Desktop Companion GUI (--web). Powered by a double-entry Stock-Flow-Consistent (SFC) monthly economy, Mod Pack SDK, JSON-RPC/WebSocket server, and branching SQLite timelines.',
+      'chip.ui': '[TUI + Desktop GUI --web]',
+      'chip.countries': '[186 Countries · 1,116 Cities]',
+      'chip.careers': '[175+ Careers · 4 Scenarios]',
+      'chip.sdk': '[Mod SDK + JSON-RPC/WS]',
       'cta.downloadLatest': '[ ↓ Download Latest ]',
-      'cta.inspectTui': '[Inspect TUI Showcase]',
+      'cta.inspectTui': '[Inspect GUI & TUI Showcase]',
       'tbl.os': 'OS',
       'tbl.arch': 'Arch',
       'tbl.artifact': 'Artifact',
@@ -101,82 +101,82 @@
       'dl.checksums': '[SHA256SUMS.txt]',
       'dl.copySha': '[Copy SHA256]',
       'dl.copiedSha': '[Copied]',
-      'dl.meta': 'Zero telemetry · Pure Go static binary',
+      'dl.meta': 'Zero outbound telemetry · Pure Go static binary · Cosign signed',
       'dl.allReleases': '[All GitHub Releases]',
-      's1.title': '[01] Live TUI Showcase',
-      's1.spec': '120x36 TERMINAL VIEWPORT · BUBBLETEA RENDER',
-      'tab.deskEn': '[Life Desk 3-Pane]',
-      'tab.light': '[Light Polarity]',
-      'tab.okabe': '[Okabe-Ito]',
-      'tab.markets': '[Pro Markets]',
-      'tab.preview': '[Action Preview]',
-      'tab.vital': '[Vital Inspector W]',
-      'tab.launch': '[186-Country Launch]',
-      'tab.ru': '[RU Cyrillic]',
-      's1.railLead': '┃ 3-Pane TUI Architecture:',
-      's1.railBody': 'Every monthly tick executes a deterministic state transition, commits double-entry ledger rows to SQLite, and refreshes the 120x36 Bubbletea TUI viewport.',
-      's2.title': '[02] Simulation Architecture',
+      's1.title': '[01] Live Desktop GUI & TUI Showcase',
+      's1.spec': '1440x900 DESKTOP COMPANION (--web) · 120x36 BUBBLETEA TUI',
+      'tab.desktopEn': '[Desktop GUI Obsidian]',
+      'tab.desktopLight': '[Desktop Light]',
+      'tab.desktopOkabe': '[Desktop Okabe-Ito]',
+      'tab.desktopRu': '[Desktop RU]',
+      'tab.deskEn': '[TUI Life Desk]',
+      'tab.markets': '[TUI Pro Markets]',
+      'tab.vital': '[TUI Vital W]',
+      'tab.ru': '[TUI RU Cyrillic]',
+      's1.railLead': '┃ Dual-Interface Architecture:',
+      's1.railBody': 'One static Go binary runs either the 120x36 Bubble Tea TUI, the embedded 1440x900 Desktop Companion GUI (--web), or a headless JSON-RPC 2.0 / WebSocket / Stdio server (--serve) backed by deterministic WAL SQLite timelines.',
+      's2.title': '[02] Simulation Platform Architecture',
       'c1.title': '1. 186 Countries & 1,116 Cities',
-      'c1.body': 'Macroeconomic baselines, tax brackets, purchasing power parity, and local cost-of-living indices modeled across 1,116 real municipalities weighted by UN WPP 2024 births.',
-      'c2.title': '2. 1-Month SFC Economy',
-      'c2.body': 'Strict double-entry Stock-Flow-Consistent accounting. Every unit of salary, tax, rent, dividend, and debt service reconciles identically across ledgers.',
-      'c3.title': '3. 175+ Careers & Ladders',
-      'c3.body': 'Dual contributor and management progression tracks, credential gates, industry cycles, private practices, and skill-decay curves across 8 sectors.',
-      'c4.title': '4. [W] Vital Causality & Fair Odds',
-      'c4.body': 'Inspectable probability log-odds and causal modifiers. Press [W] at any point to audit bio-age drivers, stress equilibrium, bandwidth load, and promotion odds.',
-      'c5.title': '5. SQLite Timelines & EN/RU Chronicles',
-      'c5.body': 'Branch your life at any month into an isolated WAL SQLite timeline diff. Built-in bilingual English and morphologically inflected Russian Life Book generation.',
+      'c1.body': 'Macroeconomic baselines, tax & visa regimes, purchasing power parity, regulated medicine/law ladders, and geopolitical shocks weighted by UN WPP 2024 births.',
+      'c2.title': '2. 1-Month SFC Economy & Endgame',
+      'c2.body': 'Strict 128-bit double-entry Stock-Flow-Consistent accounting spanning salaries, progressive markets, post-IPO corporations, 2/20 Family Offices, HELOC/SBLOC, and estate waterfalls.',
+      'c3.title': '3. Embedded Desktop GUI + TUI',
+      'c3.body': 'Launch straight into the 120x36 Bubble Tea terminal or pass --web for the embedded 1440x900 workstation with Literary Life Book prose, SVG charts, and timeline branching.',
+      'c4.title': '4. Scenarios, Planners & Secrets',
+      'c4.body': '4 curated medal scenarios, Adult Quick-Starts, Ironman permadeath, Legacy Hall of Fame, 3 read-only Decision Planners (Visa/City/FIRE), and covert secrets & fog-of-war.',
+      'c5.title': '5. Mod Pack SDK & Multi-Era Kernel',
+      'c5.body': 'Sandboxed (--pack-dir via os.OpenRoot) YAML mod, locale, and multi-era total-conversion packs validated via birthseed packcheck, plus MIT-licensed TypeScript JSON-RPC wire contracts.',
       'c6.title': '6. Clean-Room Open Data & Accessibility',
-      'c6.body': 'Compiled from verified commercial-safe open datasets. Ships with Okabe-Ito colorblind-safe palettes, WCAG AAA contrast polarity, full NO_COLOR compliance, and --ascii drawing.',
+      'c6.body': 'Compiled from verified commercial-safe open datasets. Ships with Okabe-Ito colorblind-safe palettes, WCAG AAA contrast polarity, full NO_COLOR compliance, --ascii drawing, and EN/RU morphology.',
       's3.title': '[03] Quick-Start & CLI Reference',
-      'cli.colFlag': 'Flag',
+      'cli.colFlag': 'Flag / Subcommand',
       'cli.colValues': 'Values',
       'cli.colDesc': 'Description',
-      'cli.lang': 'Set UI, Chronicle & Life Book language',
-      'cli.theme': 'Select terminal polarity theme',
-      'cli.color': 'Select accessible semantic palette',
-      'cli.mouse': 'Disable terminal mouse capture for text selection',
-      'cli.ascii': 'Force 7-bit ASCII borders & sparklines',
-      'cli.dataDir': 'Set custom SQLite state dir or disable disk saves',
-      'cli.licenses': 'Print bundled EULA, notices & Privacy Policy',
-      's4.title': '[04] Roadmap (v1.0.x -> v2.1.0)',
+      'cli.web': 'Launch embedded 1440x900 Desktop Companion GUI on loopback 127.0.0.1',
+      'cli.serve': 'Start headless JSON-RPC 2.0 / WebSocket / Stdio simulation server',
+      'cli.pack': 'Validate or load external mod, locale, and multi-era scenario packs',
+      'cli.scenario': 'Launch curated medal scenario or adult quick-start (--ironman supported)',
+      'cli.lang': 'Set UI & Life Book language, live FX display currency, and units',
+      'cli.theme': 'Select polarity, colorblind palette, --no-mouse, or --ascii mode',
+      'cli.dataDir': 'Custom SQLite dir, stateless mode, or headless biography export (--licenses)',
+      's4.title': '[04] Roadmap (v1.0.0 -> v2.5.0)',
       'rm.colRelease': 'Release',
       'rm.colStatus': 'Status',
       'rm.colMilestone': 'Milestone',
       'rm.colScope': 'Scope & Deliverables',
       'rm.shipped': '[SHIPPED]',
       'rm.planned': '[PLANNED]',
-      'rm.m10': 'Clean-Room Foundation',
-      'rm.d10': '186 countries, 1,116 cities, SFC ledger, [W] vital inspector, open-data clean-room & Birthseed portal.',
-      'rm.m11': 'Regulated Med & Law',
-      'rm.d11': 'Pre-med, residency match, surgical board certification, legal bar/clerkship tracks, judiciary & malpractice liability.',
-      'rm.m12': 'Predispositions & Affinity',
-      'rm.d12': '7 latent heritable predispositions, socioeconomic university crossroads, campus storylets & organic vocation gravity.',
-      'rm.m13': 'Parenting & Dynasty Saga',
-      'rm.d13': 'Active minor parenting, schooling, custody, elder care & deeper multi-generation Life Book chronicles.',
-      'rm.m14': 'Business & Geopolitics',
-      'rm.d14': 'Post-IPO public firms, 2/20 family office carry, land dev/HELOC, estate waterfalls, sanctions & diaspora networks.',
-      'rm.m15': 'Espionage, Mod SDK & GUI',
-      'rm.d15': 'Secrets & intrigue (v1.5), decision planners & scenarios (v1.6), wire Mod SDK (v2.0), Desktop Companion (v2.1).',
+      'rm.m10': 'Global Life & Dynasty Engine',
+      'rm.d10': '186 countries, regulated Med/Law (v1.1), predispositions (v1.2), Parenting & Dynasty Saga (v1.3), Business/FO/Geopolitics (v1.4), Secrets (v1.5), Scenarios & Planners (v1.6), YAML SSoT (v1.7).',
+      'rm.m20': 'Mod SDK, Wire Server & Desktop GUI',
+      'rm.d20': 'Sandboxed Mod Pack SDK, JSON-RPC/WS/Stdio server, Multi-Era WorldRuleset, embedded 1440x900 Desktop Companion GUI (--web) & v2.1.1 P0 integrity fixes.',
+      'rm.m212': 'Perf, Persistence & Verification',
+      'rm.d212': 'Lazy snapshots, annual entity GC, SQLite v5 HoF indexes, Playwright WebUI E2E, Go fuzz targets, 181-command Plan/Execute parity & v2.0 golden saves.',
+      'rm.m220': 'Empirical Balance & Real-World ETL',
+      'rm.d220': 'Equity/ETF risk premiums, 4-bracket progressive PIT, passive-income tax parity, GeoNames 1,116-city overhaul, UN WPP 2024/OWID/WDI/IMF re-ingestion & Schema v3 wiring.',
+      'rm.m230': 'WebUI Parity, Multi-Era & Depth',
+      'rm.d230': 'Hybrid schema-driven WebUI parity, full telemetry & percentiles, multi-era/locale wiring, Childhood/Retirement/Proxy-Fight loops, +50 storylets & +6 scenarios.',
+      'rm.m250': 'Shared Seeds & WASM Browser Demo',
+      'rm.d250': 'Deterministic Weekly Challenge Seed Codes, cryptographic command-log replay verifier & zero-install stateless 10-year js/wasm browser demo.',
       'footer.copy': '© 2026 Birthseed · Dolf Barr. Deterministic Pure-Go Simulation Engine.',
-      'footer.disclaimer': 'Source-Available License (LICENSE / EULA.txt) · Fiction & Non-Advice Disclaimer: Simulation outputs are synthetic and not financial, medical, or legal advice.',
+      'footer.disclaimer': 'Source-Available License (LICENSE / EULA.txt, MIT Mod Wire SDK) · Fiction & Non-Advice Disclaimer: Simulation outputs are synthetic and not financial, medical, or legal advice.',
       'footer.privacy': 'Privacy Policy',
       'footer.license': 'Source License',
       'footer.notices': 'Third-Party Notices',
-      'priv.badge': '[v1.0.5+ Clean-Room · Zero Telemetry]',
+      'priv.badge': '[v2.1+ Clean-Room · Zero Outbound Telemetry]',
       'priv.title': 'Privacy Policy — Birthseed (Offline Desktop & Terminal Application)',
-      'priv.meta': 'EFFECTIVE_DATE: 2026-12-14  |  ENGINE: Pure-Go Deterministic Binary  |  NETWORK_PERM: NONE',
-      'priv.s1.title': '01. Strict Offline Execution & Zero Telemetry',
-      'priv.s1.body': 'Birthseed is engineered as an offline, deterministic simulation binary (cmd/birthseed). Once downloaded and verified, the terminal application operates strictly offline without requiring an internet connection or user account.',
-      'priv.s1.calloutTitle': '┃ ZERO_TELEMETRY_GUARANTEE',
-      'priv.s1.calloutBody': 'The compiled Birthseed runtime collects zero telemetry, zero analytics, zero crash dumps, and zero personal identifiers, and makes zero outbound network connections (net/http and net.Dial are unused across simulation and TUI packages).',
+      'priv.meta': 'EFFECTIVE_DATE: 2026-12-21  |  ENGINE: Pure-Go Deterministic Binary  |  OUTBOUND_NET: NONE (OPT-IN LOOPBACK 127.0.0.1)',
+      'priv.s1.title': '01. Strict Offline Execution, Opt-In Loopback & Zero Telemetry',
+      'priv.s1.body': 'Birthseed is engineered as a local-first, deterministic simulation binary (cmd/birthseed). Once downloaded and verified, both the terminal TUI and the opt-in Desktop Companion GUI (--web) operate strictly locally without requiring an internet connection or user account.',
+      'priv.s1.calloutTitle': '┃ ZERO_OUTBOUND_TELEMETRY_GUARANTEE',
+      'priv.s1.calloutBody': 'The compiled Birthseed runtime collects zero telemetry, zero analytics, zero crash dumps, and zero personal identifiers, and makes zero outbound network connections. When explicitly launched with --web or --serve http|ws, the local server binds strictly to loopback 127.0.0.1 by default (--allow-remote requires an explicit --auth-token). External mod packs (--pack-dir) are read strictly inside an os.OpenRoot filesystem jail.',
       'priv.s2.title': '02. Local Files Stored on Your Device',
       'priv.s2.body': 'Configuration, save timelines, and voluntary exports stay strictly on your local filesystem inside standard XDG directories (0750 directories, 0600 files). Pass --no-config --data-dir=off --log-file=off to run statelessly with zero disk writes.',
       'priv.tbl.purpose': 'PURPOSE',
       'priv.tbl.retention': 'RETENTION',
       'priv.row1.purpose': 'User settings, UI locale, theme polarity, colorblind mode, and Auto-Invest rules (0600).',
       'priv.row1.ret': 'Persistent until deleted',
-      'priv.row2.purpose': 'Local SQLite WAL database storing world seeds and branched timeline keyframes (TRUNCATE on exit).',
+      'priv.row2.purpose': 'Local SQLite WAL database storing world seeds, Hall of Fame, and branched timeline keyframes (TRUNCATE on exit).',
       'priv.row2.ret': 'Persistent until deleted',
       'priv.row3.purpose': 'Legacy pre-v1.0.5 paths mounted strictly read-only on first launch for non-destructive migration.',
       'priv.row3.ret': 'Read-only; never modified',
@@ -211,15 +211,15 @@
       'nav.privacy': '[Приватность]',
       'nav.menu': '[≡ Меню]',
       'nav.back': '[ ← На портал ]',
-      'hero.eyebrow': 'ОФФЛАЙН · ДЕТЕРМИНИРОВАННЫЙ · PURE-GO СИМУЛЯТОР ЖИЗНИ',
+      'hero.eyebrow': 'ОФФЛАЙН · ДЕТЕРМИНИРОВАННЫЙ · TUI + DESKTOP GUI + MOD SDK',
       'hero.title': 'Один сид. 186 стран. Учтён каждый месяц.',
-      'hero.lead': 'Пройдите полный жизненный цикл с возраста 0 лет до смены поколений династии. Двойная запись в Stock-Flow-Consistent (SFC) экономике, детерминированный ГПСЧ и ветвящиеся таймлайны в SQLite.',
-      'chip.countries': '[186 стран и территорий]',
-      'chip.cities': '[1 116 реальных городов]',
-      'chip.careers': '[175+ профессий]',
-      'chip.sqlite': '[Ветки в SQLite]',
+      'hero.lead': 'Пройдите полный жизненный цикл с 0 лет до смены поколений династии в терминальном TUI (120x36) или встроенном Desktop Companion GUI (1440x900, --web). Двойная запись в SFC-экономике, Mod Pack SDK, сервер JSON-RPC/WebSocket и ветвящиеся таймлайны в SQLite.',
+      'chip.ui': '[TUI + Desktop GUI --web]',
+      'chip.countries': '[186 стран · 1 116 городов]',
+      'chip.careers': '[175+ профессий · 4 сценария]',
+      'chip.sdk': '[Mod SDK + JSON-RPC/WS]',
       'cta.downloadLatest': '[ ↓ Скачать релиз ]',
-      'cta.inspectTui': '[Смотреть интерфейс]',
+      'cta.inspectTui': '[Смотреть GUI и TUI]',
       'tbl.os': 'ОС',
       'tbl.arch': 'Арх.',
       'tbl.artifact': 'Архив',
@@ -227,82 +227,82 @@
       'dl.checksums': '[SHA256SUMS.txt]',
       'dl.copySha': '[Копировать SHA256]',
       'dl.copiedSha': '[Скопировано]',
-      'dl.meta': 'Ноль телеметрии · Статический Go-бинарник',
+      'dl.meta': 'Ноль телеметрии · Статический Go-бинарник · Подпись Cosign',
       'dl.allReleases': '[Все релизы GitHub]',
-      's1.title': '[01] Галерея интерфейса TUI',
-      's1.spec': 'СЕТКА ТЕРМИНАЛА 120x36 · BUBBLETEA',
-      'tab.deskEn': '[Главный экран 3-Pane]',
-      'tab.light': '[Светлая тема]',
-      'tab.okabe': '[Окабэ–Ито]',
-      'tab.markets': '[Рынки]',
-      'tab.preview': '[Предпросмотр]',
-      'tab.vital': '[Инспектор W]',
-      'tab.launch': '[Выбор из 186 стран]',
-      'tab.ru': '[Кириллица RU]',
-      's1.railLead': '┃ Трёхпанельная архитектура TUI:',
-      's1.railBody': 'Каждый месячный тик выполняет детерминированный переход состояния, фиксирует проводки двойной записи в SQLite и обновляет терминал 120x36.',
-      's2.title': '[02] Архитектура симуляции',
+      's1.title': '[01] Галерея Desktop GUI и TUI',
+      's1.spec': '1440x900 DESKTOP COMPANION (--web) · 120x36 BUBBLETEA TUI',
+      'tab.desktopEn': '[Desktop Obsidian]',
+      'tab.desktopLight': '[Desktop Светлая]',
+      'tab.desktopOkabe': '[Desktop Окабэ–Ито]',
+      'tab.desktopRu': '[Desktop RU]',
+      'tab.deskEn': '[TUI Главный]',
+      'tab.markets': '[TUI Рынки]',
+      'tab.vital': '[TUI Инспектор W]',
+      'tab.ru': '[TUI Кириллица RU]',
+      's1.railLead': '┃ Двойная архитектура интерфейса:',
+      's1.railBody': 'Один статический Go-бинарник запускает терминальный TUI (120x36), встроенный Desktop Companion GUI (1440x900, --web) или headless JSON-RPC 2.0 / WebSocket / Stdio сервер (--serve) поверх детерминированных таймлайнов SQLite WAL.',
+      's2.title': '[02] Архитектура платформы',
       'c1.title': '1. 186 стран и 1 116 городов',
-      'c1.body': 'Макропоказатели, налоговые шкалы, ППС и локальная стоимость жизни в 1 116 реальных городах по демографическим весам ООН (UN WPP 2024).',
-      'c2.title': '2. Месячная SFC-экономика',
-      'c2.body': 'Строгий учёт с двойной записью: зарплаты, налоги, аренда, дивиденды и обслуживание долга сходятся по балансу без погрешностей.',
-      'c3.title': '3. 175+ профессий и треков',
-      'c3.body': 'Ветки специалистов и руководителей, лицензии, циклы отраслей, частная практика и деградация навыков в 8 секторах экономики.',
-      'c4.title': '4. [W] Инспектор здоровья и шансов',
-      'c4.body': 'Прозрачный разбор лог-шансов и причинных факторов. Нажмите [W], чтобы проверить биовозраст, равновесие стресса, нагрузку и карьерные шансы.',
-      'c5.title': '5. Таймлайны SQLite и хроника EN/RU',
-      'c5.body': 'Ветвление жизни в любом месяце через SQLite WAL с diff-сравнением. Литературная Книга жизни на английском и склоняемом русском языке.',
-      'c6.title': '6. Открытые датасеты и доступность',
-      'c6.body': 'Сборка на коммерчески чистых открытых данных. Палитра Окабэ–Ито, контрастная тема AAA, поддержка NO_COLOR и режим --ascii.',
-      's3.title': '[03] Быстрый старт и флаги CLI',
-      'cli.colFlag': 'Флаг',
+      'c1.body': 'Макропоказатели, налоги и визы, ППС, регулируемые треки медицины и права, а также геополитические шоки по демографическим весам ООН (UN WPP 2024).',
+      'c2.title': '2. Месячная SFC-экономика и эндгейм',
+      'c2.body': 'Строгий 128-битный учёт двойной записи: зарплаты, рынки, пост-IPO компании, Family Office 2/20, HELOC/SBLOC и каскады наследования.',
+      'c3.title': '3. Встроенный Desktop GUI + TUI',
+      'c3.body': 'Запускайте терминальный Bubble Tea TUI или передайте --web для встроенного 1440x900 интерфейса с Книгой жизни, SVG-графиками и графом таймлайнов.',
+      'c4.title': '4. Сценарии, планировщики и секреты',
+      'c4.body': '4 сценария с медалями, взрослые быстрые старты, Ironman, Зал славы, 3 read-only планировщика (Визы/Города/FIRE), а также система секретов и контрразведки.',
+      'c5.title': '5. Mod Pack SDK и муль эпоха',
+      'c5.body': 'Изолированные (--pack-dir через os.OpenRoot) YAML-паки модов, локализаций и сценариев с проверкой birthseed packcheck + MIT-контракты TypeScript wire API.',
+      'c6.title': '6. Чистые открытые данные и доступность',
+      'c6.body': 'Коммерчески чистые открытые датасеты, палитра Окабэ–Ито, контраст AAA, полная поддержка NO_COLOR, --ascii и морфологически склоняемый русский язык.',
+      's3.title': '[03] Быстрый старт и CLI',
+      'cli.colFlag': 'Флаг / Команда',
       'cli.colValues': 'Значения',
       'cli.colDesc': 'Назначение',
-      'cli.lang': 'Язык интерфейса, хроники и Книги жизни',
-      'cli.theme': 'Полярность темы терминала',
-      'cli.color': 'Выбор доступной цветовой палитры',
-      'cli.mouse': 'Отключить перехват мыши для выделения текста',
-      'cli.ascii': 'Принудительные 7-битные ASCII-рамки',
-      'cli.dataDir': 'Каталог базы SQLite или отключение записи',
-      'cli.licenses': 'Вывести лицензии, EULA и политику приватности',
-      's4.title': '[04] Дорожная карта (v1.0.x -> v2.1.0)',
+      'cli.web': 'Запуск встроенного 1440x900 Desktop Companion GUI на 127.0.0.1',
+      'cli.serve': 'Запуск headless-сервера JSON-RPC 2.0 / WebSocket / Stdio',
+      'cli.pack': 'Проверка или подключение внешних модов, локализаций и сценариев',
+      'cli.scenario': 'Запуск сценария с медалями или взрослого старта (поддержка --ironman)',
+      'cli.lang': 'Язык интерфейса и Книги жизни, валюта отображения и единицы',
+      'cli.theme': 'Полярность темы, цветобезопасная палитра, --no-mouse и --ascii',
+      'cli.dataDir': 'Каталог SQLite, режим без записи на диск или экспорт биографии (--licenses)',
+      's4.title': '[04] Дорожная карта (v1.0.0 -> v2.5.0)',
       'rm.colRelease': 'Релиз',
       'rm.colStatus': 'Статус',
       'rm.colMilestone': 'Веха',
-      'rm.colScope': 'Состав и цели',
+      'rm.colScope': 'Состав и результаты',
       'rm.shipped': '[ВЫПУЩЕНО]',
       'rm.planned': '[В ПЛАНЕ]',
-      'rm.m10': 'Clean-Room база',
-      'rm.d10': '186 стран, 1 116 городов, SFC-баланс, инспектор [W], чистые датасеты и портал Birthseed.',
-      'rm.m11': 'Медицина и право',
-      'rm.d11': 'Ординатура, хирургические и судебные треки, адвокатура, судейство и ответственность за ошибки.',
-      'rm.m12': 'Предрасположенности',
-      'rm.d12': '7 наследуемых склонностей, социоэкономические развилки образования и органический выбор пути.',
-      'rm.m13': 'Семья и династии',
-      'rm.d13': 'Активное воспитание детей, опека, уход за старшими и сквозные хроники поколений.',
-      'rm.m14': 'Бизнес и геополитика',
-      'rm.d14': 'Пост-IPO компании, фонды 2/20, девелопмент, наследство, санкции и диаспоры.',
-      'rm.m15': 'Интриги, Mod SDK и GUI',
-      'rm.d15': 'Секреты (v1.5), планировщики и сценарии (v1.6), Mod SDK over wire (v2.0), Desktop-клиент (v2.1).',
+      'rm.m10': 'Глобальный движок жизни и династий',
+      'rm.d10': '186 стран, медицина и право (v1.1), склонности (v1.2), семья и династии (v1.3), пост-IPO/FO/геополитика (v1.4), секреты (v1.5), сценарии и планировщики (v1.6), YAML SSoT (v1.7).',
+      'rm.m20': 'Mod SDK, Wire-сервер и Desktop GUI',
+      'rm.d20': 'Изолированный Mod Pack SDK, JSON-RPC/WS/Stdio сервер, мульти-эпоха WorldRuleset, встроенный 1440x900 Desktop GUI (--web) и P0-фиксы v2.1.1.',
+      'rm.m212': 'Производительность и верификация',
+      'rm.d212': 'Ленивые снапшоты, годовой GC сущностей, SQLite v5 индексы, Playwright E2E, Go-фаззинг, паритет 181 команды и эталоны v2.0.',
+      'rm.m220': 'Эмпирический баланс и ETL данных',
+      'rm.d220': 'Премии за риск ETF/акций, 4-ступенчатый прогрессивный НДФЛ, налоги на пассивный доход, GeoNames 1 116 городов, UN WPP 2024/OWID/WDI/IMF и подключение Schema v3.',
+      'rm.m230': 'Паритет WebUI, эпохи и глубина',
+      'rm.d230': 'Гибридный паритет WebUI, полная телеметрия и перцентили, подключение локалей/эпох, механики детства/пенсии/борьбы за совет, +50 ивентов и +6 сценариев.',
+      'rm.m250': 'Общие сиды и WASM-демо в браузере',
+      'rm.d250': 'Еженедельные коды челленджей, криптографическая проверка реплеев по command_log и автономное 10-летнее js/wasm демо прямо в браузере.',
       'footer.copy': '© 2026 Birthseed · Dolf Barr. Детерминированный движок симуляции на Go.',
-      'footer.disclaimer': 'Source-Available лицензия (LICENSE / EULA.txt) · Вымысел: результаты симуляции не являются финансовым, медицинским или юридическим советом.',
+      'footer.disclaimer': 'Source-Available лицензия (LICENSE / EULA.txt, MIT Mod Wire SDK) · Вымысел: результаты симуляции не являются финансовым, медицинским или юридическим советом.',
       'footer.privacy': 'Политика приватности',
       'footer.license': 'Лицензия кода',
       'footer.notices': 'Атрибуции',
-      'priv.badge': '[v1.0.5+ Clean-Room · Без телеметрии]',
-      'priv.title': 'Политика приватности — Birthseed (Оффлайн-приложение для терминала)',
-      'priv.meta': 'ДАТА: 2026-12-14  |  ДВИЖОК: Детерминированный Go-бинарник  |  СЕТЬ: ОТСУТСТВУЕТ',
-      'priv.s1.title': '01. Строгий оффлайн-режим и ноль телеметрии',
-      'priv.s1.body': 'Birthseed спроектирован как автономный оффлайн-бинарник (cmd/birthseed). После загрузки и проверки приложение работает полностью без доступа к сети и учётных записей.',
-      'priv.s1.calloutTitle': '┃ ГАРАНТИЯ ZERO_TELEMETRY',
-      'priv.s1.calloutBody': 'Бинарник Birthseed не собирает телеметрию, аналитику, дампы сбоев и идентификаторы и не открывает исходящих сетевых соединений (пакеты симуляции и TUI не используют net/http и net.Dial).',
+      'priv.badge': '[v2.1+ Clean-Room · Без исходящей телеметрии]',
+      'priv.title': 'Политика приватности — Birthseed (Оффлайн-приложение для терминала и десктопа)',
+      'priv.meta': 'ДАТА: 2026-12-21  |  ДВИЖОК: Детерминированный Go-бинарник  |  ИСХОДЯЩАЯ СЕТЬ: ОТСУТСТВУЕТ (ЛОКАЛЬНЫЙ 127.0.0.1 ПО ЗАПРОСУ)',
+      'priv.s1.title': '01. Локальное выполнение, опциональный loopback и ноль телеметрии',
+      'priv.s1.body': 'Birthseed спроектирован как автономный оффлайн-бинарник (cmd/birthseed). После загрузки и проверки терминальный TUI и опциональный Desktop Companion GUI (--web) работают полностью локально без доступа в интернет и учётных записей.',
+      'priv.s1.calloutTitle': '┃ ГАРАНТИЯ ZERO_OUTBOUND_TELEMETRY',
+      'priv.s1.calloutBody': 'Бинарник Birthseed не собирает телеметрию, аналитику, дампы сбоев и идентификаторы и не открывает исходящих сетевых соединений. При явном запуске --web или --serve http|ws локальный сервер слушает строго 127.0.0.1 (--allow-remote требует явный --auth-token). Внешние мод-паки (--pack-dir) читаются строго внутри песочницы os.OpenRoot.',
       'priv.s2.title': '02. Локальные файлы на вашем устройстве',
       'priv.s2.body': 'Настройки, сохранения и добровольные экспорты хранятся только локально в каталогах XDG (права 0750 для папок, 0600 для файлов). Флаги --no-config --data-dir=off --log-file=off полностью отключают запись на диск.',
       'priv.tbl.purpose': 'НАЗНАЧЕНИЕ',
       'priv.tbl.retention': 'ХРАНЕНИЕ',
       'priv.row1.purpose': 'Пользовательские настройки, язык, тема, палитра и правила авто-инвестирования (0600).',
       'priv.row1.ret': 'До удаления пользователем',
-      'priv.row2.purpose': 'Локальная база SQLite WAL с сидами миров и ключевыми кадрами ветвлений (TRUNCATE при выходе).',
+      'priv.row2.purpose': 'Локальная база SQLite WAL с сидами миров, Залом славы и ветвлениями таймлайнов (TRUNCATE при выходе).',
       'priv.row2.ret': 'До удаления пользователем',
       'priv.row3.purpose': 'Устаревшие каталоги pre-v1.0.5; открываются строго на чтение для безопасной миграции.',
       'priv.row3.ret': 'Только чтение',
@@ -336,7 +336,7 @@
     arch: 'amd64',
     tag: DEFAULT_TAG,
     assets: {},
-    shotKey: 'desk_en'
+    shotKey: 'desktop_en'
   };
 
   function detectTarget() {
@@ -348,11 +348,28 @@
     } else if (plat.indexOf('mac') !== -1 || ua.indexOf('mac os') !== -1) {
       os = 'darwin';
     }
-    var arch = 'amd64';
+    // Modern macOS browsers freeze UA as Intel Mac OS X on Apple Silicon; default darwin to arm64.
+    var arch = os === 'darwin' ? 'arm64' : 'amd64';
     if (ua.indexOf('arm64') !== -1 || ua.indexOf('aarch64') !== -1) {
       arch = 'arm64';
     }
     return { os: os, arch: arch };
+  }
+
+  function probeHighEntropyArch() {
+    if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === 'function') {
+      navigator.userAgentData.getHighEntropyValues(['architecture']).then(function (vals) {
+        if (!vals || !vals.architecture) return;
+        var a = String(vals.architecture).toLowerCase();
+        if (a.indexOf('arm') !== -1) {
+          state.arch = 'arm64';
+          updateDownloads();
+        } else if (a.indexOf('x86') !== -1) {
+          state.arch = 'amd64';
+          updateDownloads();
+        }
+      }).catch(function () {});
+    }
   }
 
   function effectiveTheme() {
@@ -429,6 +446,11 @@
       tagEl.textContent = state.tag;
     }
 
+    var archToggle = document.getElementById('arch-toggle');
+    if (archToggle) {
+      archToggle.textContent = '[arch: ' + state.arch + ']';
+    }
+
     document.querySelectorAll('.os-tab').forEach(function (tab) {
       var active = tab.getAttribute('data-os') === state.os;
       tab.classList.toggle('is-active', active);
@@ -436,13 +458,7 @@
     });
 
     var primaryName = archiveName(state.os, state.arch, state.tag);
-    var primaryUrl = state.assets[primaryName] ? state.assets[primaryName].url : RELEASES_PAGE + '/tag/' + state.tag;
-    if (state.assets[primaryName]) {
-      primaryUrl = state.assets[primaryName].url;
-    } else if (Object.keys(state.assets).length === 0) {
-      primaryUrl = assetUrl(primaryName);
-    }
-
+    var primaryUrl = assetUrl(primaryName);
     var primaryBtn = document.getElementById('primary-download');
     if (primaryBtn) {
       primaryBtn.href = primaryUrl;
@@ -451,9 +467,19 @@
 
     var shaLink = document.getElementById('sha-file-link');
     if (shaLink) {
-      shaLink.href = state.assets['SHA256SUMS.txt']
-        ? state.assets['SHA256SUMS.txt'].url
-        : assetUrl('SHA256SUMS.txt');
+      shaLink.href = assetUrl('SHA256SUMS.txt');
+    }
+    var sigLink = document.getElementById('sigstore-link');
+    if (sigLink) {
+      sigLink.href = assetUrl('SHA256SUMS.txt.sigstore.json');
+    }
+    var sbomLink = document.getElementById('sbom-link');
+    if (sbomLink) {
+      sbomLink.href = assetUrl('birthseed_' + state.tag + '.cdx.json');
+    }
+    var sdkLink = document.getElementById('sdk-link');
+    if (sdkLink) {
+      sdkLink.href = assetUrl('birthseed_' + state.tag + '_sdk.tar.gz');
     }
 
     var matrix = document.getElementById('release-matrix');
@@ -489,7 +515,8 @@
         quickCode.textContent =
           '> Expand-Archive birthseed_' + state.tag + '_windows_' + state.arch + '.zip -DestinationPath birthseed\n' +
           '> cd birthseed\\birthseed_' + state.tag + '_windows_' + state.arch + '\n' +
-          '> .\\birthseed.exe --lang ' + cliLang + ' --theme ' + cliTheme;
+          '> .\\birthseed.exe --lang ' + cliLang + ' --theme ' + cliTheme + '  # Terminal TUI\n' +
+          '> .\\birthseed.exe --web                                 # Desktop GUI';
       } else {
         if (quickShell) quickShell.textContent = 'TERMINAL · BASH / ZSH';
         if (quickPlat) quickPlat.textContent = state.os + '/' + state.arch;
@@ -497,13 +524,14 @@
           '$ sha256sum -c SHA256SUMS.txt --ignore-missing\n' +
           '$ tar -xzf ' + primaryName + '\n' +
           '$ cd birthseed_' + state.tag + '_' + state.os + '_' + state.arch + '\n' +
-          '$ ./birthseed --lang ' + cliLang + ' --theme ' + cliTheme;
+          '$ ./birthseed --lang ' + cliLang + ' --theme ' + cliTheme + '     # Terminal TUI\n' +
+          '$ ./birthseed --web                      # 1440x900 Desktop GUI';
       }
     }
   }
 
   function selectShot(key) {
-    var shot = SHOTS[key] || SHOTS.desk_en;
+    var shot = SHOTS[key] || SHOTS.desktop_en;
     state.shotKey = key;
     document.querySelectorAll('.tui-tab').forEach(function (tab) {
       var active = tab.getAttribute('data-shot') === key;
@@ -550,6 +578,14 @@
       });
     }
 
+    var archBtn = document.getElementById('arch-toggle');
+    if (archBtn) {
+      archBtn.addEventListener('click', function () {
+        state.arch = state.arch === 'arm64' ? 'amd64' : 'arm64';
+        updateDownloads();
+      });
+    }
+
     ['theme-toggle', 'mobile-theme-toggle'].forEach(function (id) {
       var btn = document.getElementById(id);
       if (btn) {
@@ -577,6 +613,9 @@
         var nextOs = tab.getAttribute('data-os');
         if (nextOs) {
           state.os = nextOs;
+          if (nextOs === 'darwin') {
+            state.arch = 'arm64';
+          }
           updateDownloads();
         }
       });
@@ -599,7 +638,7 @@
     var tabNodes = Array.prototype.slice.call(document.querySelectorAll('.tui-tab'));
     tabNodes.forEach(function (tab, idx) {
       tab.addEventListener('click', function () {
-        selectShot(tab.getAttribute('data-shot') || 'desk_en');
+        selectShot(tab.getAttribute('data-shot') || 'desktop_en');
       });
       tab.addEventListener('keydown', function (ev) {
         if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
@@ -608,7 +647,7 @@
           var next = tabNodes[(idx + dir + tabNodes.length) % tabNodes.length];
           if (next) {
             next.focus();
-            selectShot(next.getAttribute('data-shot') || 'desk_en');
+            selectShot(next.getAttribute('data-shot') || 'desktop_en');
           }
         }
       });
@@ -664,7 +703,7 @@
         var hasBirthseedAsset = false;
         if (Array.isArray(rel.assets)) {
           rel.assets.forEach(function (a) {
-            if (a && a.name && a.browser_download_url && (a.name.indexOf('birthseed_') === 0 || a.name === 'SHA256SUMS.txt')) {
+            if (a && a.name && a.browser_download_url && (a.name.indexOf('birthseed_') === 0 || a.name.indexOf('SHA256SUMS.txt') === 0)) {
               map[a.name] = { url: a.browser_download_url, size: a.size || 0 };
               if (a.name.indexOf('birthseed_') === 0) {
                 hasBirthseedAsset = true;
@@ -680,7 +719,7 @@
         updateDownloads();
       })
       .catch(function () {
-        // Keep verified static v1.0.6 fallback links cleanly.
+        // Keep verified static v2.1.1 fallback links cleanly.
       });
   }
 
@@ -691,7 +730,8 @@
   updateLangControls();
   updateThemeControls();
   updateDownloads();
-  selectShot('desk_en');
+  selectShot('desktop_en');
   wireControls();
+  probeHighEntropyArch();
   fetchLatestRelease();
 })();

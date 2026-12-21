@@ -380,12 +380,19 @@ func EstimateTotalDebtReserve(ws *kernel.WorldState, reg *kernel.ComponentRegist
 		return conv
 	}
 	var total kernel.Amount
-	if acct, ok := ws.Ledger.Accounts[actorID]; ok {
+	if acct, ok := ws.Ledger.Accounts[actorID]; ok && len(acct) > 0 {
+		ccys := make([]kernel.ResourceID, 0, len(acct))
 		for ccy, bal := range acct {
 			if bal < 0 {
-				if s, err := kernel.SafeAdd(total, toRes(-bal, ccy)); err == nil {
-					total = s
-				}
+				ccys = append(ccys, ccy)
+			}
+		}
+		if len(ccys) > 1 {
+			slices.Sort(ccys)
+		}
+		for _, ccy := range ccys {
+			if s, err := kernel.SafeAdd(total, toRes(-acct[ccy], ccy)); err == nil {
+				total = s
 			}
 		}
 	}

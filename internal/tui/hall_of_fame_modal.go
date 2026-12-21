@@ -150,12 +150,12 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 	if len(m.HOFEntries) == 0 {
 		lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.hof.empty"), innerW)))
 	} else {
-		hdr := padRightCols(pickLang(ru, "Name", "Имя"), 21) +
-			padRightCols(pickLang(ru, "Years", "Годы"), 11) +
-			padRightCols(pickLang(ru, "Age", "Лет"), 5) +
-			padRightCols(pickLang(ru, "Gen", "Пок"), 5) +
-			padRightCols(pickLang(ru, "Peak NW", "Пик капит."), 13) +
-			pickLang(ru, "Mode / Medal", "Режим / Медаль")
+		hdr := padRightCols(m.tr("ui.hof.col_name"), 21) +
+			padRightCols(m.tr("ui.hof.col_years"), 11) +
+			padRightCols(m.tr("ui.hof.col_age"), 5) +
+			padRightCols(m.tr("ui.hof.col_gen"), 5) +
+			padRightCols(m.tr("ui.hof.col_peak_nw"), 13) +
+			m.tr("ui.hof.col_mode_medal")
 		lines = append(lines, m.Theme.Badge.Render(ClampLine(hdr, innerW)))
 		listH := maxInt(innerH-7, 4)
 		rowStart = clampInt(m.HOFCursor-listH/2, 0, maxInt(len(m.HOFEntries)-listH, 0))
@@ -174,11 +174,11 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 			badge := rec.Outcome
 			switch rec.Outcome {
 			case "deceased":
-				badge = pickLang(ru, "Deceased", "Умер")
+				badge = m.tr("ui.hof.outcome_deceased")
 			case "retired":
-				badge = pickLang(ru, "Retired", "Пенсия")
+				badge = m.tr("ui.hof.outcome_retired")
 			case "handed_off":
-				badge = pickLang(ru, "Succession", "Наследник")
+				badge = m.tr("ui.hof.outcome_handed_off")
 			}
 			if rec.ScenarioMedal != "" {
 				badge = rec.ScenarioID + " [" + rec.ScenarioMedal + "]"
@@ -206,11 +206,7 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
 	footerLineIdx := len(lines)
-	footer := pickLang(ru,
-		"[Up/Dn] Select  [F] Filter  [S] Sort  [W] New Life in Evolved World  [Esc] Close",
-		"[Вверх/Вниз] Выбор  [F] Фильтр  [S] Сорт.  [W] Новая жизнь в этом мире  [Esc] Закрыть",
-	)
-	lines = append(lines, m.Theme.Muted.Render(ClampLine(footer, innerW)))
+	lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.hof.footer"), innerW)))
 	boxW := minInt(innerW+6, width)
 	box := m.Theme.RenderModalSurface(boxW, 1, 2, false, strings.Join(lines, "\n"))
 	boxH := lipgloss.Height(box)

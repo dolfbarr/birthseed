@@ -24,6 +24,7 @@ EOF
 
 python3 "$ROOT_DIR/packaging/homebrew/render_formula.py" \
   --version "$VER" --checksums "$TMP_DIR/SHA256SUMS.txt" --out "$TMP_DIR/birthseed.rb"
+grep -q 'assert_match "birthseed #{version}"' "$TMP_DIR/birthseed.rb"
 if command -v ruby >/dev/null 2>&1; then
   ruby -c "$TMP_DIR/birthseed.rb"
 fi

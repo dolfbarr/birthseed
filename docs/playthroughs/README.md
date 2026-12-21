@@ -16,6 +16,13 @@ This directory archives automated multi-year playthrough reports (`make playthro
 10. **Civic Politics & Schema v3 Natural Disasters** — Elected R4 municipal/civic office, `anti_corruption_taskforce` policy enactment, and insured Schema v3 seismic disaster handling across 8 years.
 11. **BaseFX > 10,000 Start (Ho Chi Minh City) & M&A/IPO Scaling** — Atomic 1,000:1 VND redenomination (`epoch=1`), leveraged M&A acquisition, and public IPO (`TCH41`) with zero SFC drift across 9 years.
 12. **3-Generation Dynasty, Heirlooms, Philanthropy & Life Book** — Protected heirloom propagation (`gen=3`), charity endowments, child trusts, 3-generation lineage succession, and EN/RU literary Life Book export across 10 years.
+13. **Regulated Medicine & Surgical Residency (`v1.1.0`)** — Pre-med/MD, residency match, surgical board certification, and private surgical practice lifecycle.
+14. **Legal Qualification, Judiciary & Equity Partner (`v1.1.0`)** — Law degree, bar/clerkship qualification, BigLaw equity partner buy-in, and judicial separation-of-powers compliance.
+15. **Latent Predispositions & Campus Crossroads (`v1.2.0`)** — Heritable predispositions, socioeconomic post-secondary prompt, and campus storylet arc.
+16. **Active Parenting, Elder Care & Dynasty Saga (`v1.3.0`)** — Minor parenting focus/mentoring, aging-parent care tiers, and multi-generation memoir continuity.
+17. **Post-IPO Corporate Endgame, Family Office & Geopolitics (`v1.4.0`)** — Post-IPO governance, 2/20 Family Office carry, land development/HELOC, sanctions, and remittance corridors.
+18. **Secrets, Fog-of-War & Covert Operations (`v1.5.0`)** — Covert ops, counter-intel, NDAs, and exposure cascades.
+19. **Curated Scenarios, Ironman & Decision Planners (`v1.6.0`)** — Scenario medal evaluation, Ironman constraints, Hall of Fame archival, and zero-mutation Visa/City/FIRE planners.
 
 ## Archived Reports
 

@@ -44,4 +44,5 @@ When a remote repository is configured:
    gh pr create --title "<conventional title>" --body-file .github/pr_body.md
    ```
 4. Monitor CI checks: `gh pr checks <number> --watch`.
-5. Merge via squash or rebase only after all required checks (`lint`, `test-and-coverage`, `determinism-and-soak`, `tui-visual-shots`, `build-binaries`, `balance-and-playthrough`) pass.
+5. Merge via signed commit (`-S`) only after all required `verify.yml` checks (`lint`, `vulncheck`, `test-core`, `coverage-gate`, `determinism-and-soak`, `tui-visual-shots`, `build-and-smoke`, `balance-and-playthrough`, `packaging-dry-run`) pass.
+6. For releases, follow the **CI-First Two-Step Policy**: push `main` first (`git push origin main`), wait for remote `CI (main)` to finish `success`, and tag via `./scripts/tag_release.sh vX.Y.Z --push`.

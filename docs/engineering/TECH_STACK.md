@@ -2,7 +2,7 @@
 
 ## Runtime & Language
 
-- **Language**: Go `1.27+` (verified locally: `go1.27.4 linux/amd64`), zero CGO for single-binary portability.
+- **Language**: Go `1.27+` (pinned via `go.mod` & `mise.toml`), zero CGO (`CGO_ENABLED=0`) for single-binary cross-platform portability.
 - **PRNG**: Standard library `math/rand/v2` (`*rand.PCG`) with binary state marshaling.
 - **Compression & Hashing**: Standard library `compress/gzip` (`BestSpeed`), `crypto/sha256`, `math/bits` (128-bit arithmetic).
 
@@ -12,7 +12,10 @@
 | :--- | :--- | :--- |
 | `gopkg.in/yaml.v3` | Strict YAML scenario pack & user config decoding (`KnownFields(true)`) | `packs`, `internal/i18n`, `internal/config` only |
 | `modernc.org/sqlite` | Pure-Go SQLite (WAL, CTE lineage, migrations, zero CGO) | `internal/storage` only |
-| `github.com/charmbracelet/bubbletea` | Elm-architecture TUI runtime | `internal/tui`, `cmd/worldline`, `tools/tuishot` |
+| `github.com/charmbracelet/bubbletea` | Elm-architecture TUI runtime | `internal/tui`, `cmd/birthseed`, `tools/tuishot` |
+| `internal/server` (pure stdlib) | JSON-RPC 2.0, RFC 6455 WebSocket & NDJSON Stdio server | `internal/server`, `cmd/birthseed` |
+| `internal/webui` (pure stdlib `//go:embed`) | Embedded `1440x900` Desktop Companion SPA (`--web`) | `internal/webui`, `cmd/birthseed` |
+| `tools/wiregen` (pure stdlib `reflect`) | Generates MIT TypeScript wire contracts (`sdk/ts/birthseed-wire.d.ts`) | `tools/wiregen` |
 | `github.com/charmbracelet/lipgloss` | Terminal layout, borders, `AdaptiveColor`, `Width` | `internal/tui`, `tools/tuishot` |
 | `github.com/charmbracelet/bubbles` | Text inputs, viewports, spinners | `internal/tui` |
 | `github.com/charmbracelet/x/ansi` | ANSI-aware `StringWidth` and `Truncate` (UTF-8/Cyrillic safe) | `internal/tui`, `packs/packcheck`, `tools/tuishot` |
@@ -23,7 +26,7 @@
 
 | Tool | Purpose |
 | :--- | :--- |
-| `go` (`1.27.4`) | Build, race detector (`-race`), coverage, benchmarks |
+| `go` (`1.27+`, `mise.toml`) | Build, race detector (`-race`), coverage, benchmarks |
 | `gofumpt` | Strict canonical Go formatting |
 | `golangci-lint` | Static analysis + `depguard` compile-time package DAG enforcement |
 | `git` + `gh` | Worktree isolation, Conventional Commits, GitHub PR automation |

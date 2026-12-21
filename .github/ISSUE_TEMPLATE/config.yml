@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/dolfbarr/birthseed/security/advisories/new
+    about: Report security issues privately instead of opening a public issue.
+  - name: Mod Pack SDK Guide
+    url: https://github.com/dolfbarr/birthseed/blob/main/docs/modding/PACK_SDK_GUIDE.md
+    about: Authoring guide for external mod, locale, and scenario packs.

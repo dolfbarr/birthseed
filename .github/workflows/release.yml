@@ -96,6 +96,13 @@ jobs:
               fi
             done
           done
+          sdk_dir="dist/birthseed_${tag}_sdk"
+          mkdir -p "$sdk_dir/sdk/ts" "$sdk_dir/docs/modding"
+          cp sdk/ts/birthseed-wire.d.ts "$sdk_dir/sdk/ts/"
+          cp docs/modding/PACK_SDK_GUIDE.md "$sdk_dir/docs/modding/"
+          cp -r examples/packs "$sdk_dir/examples-packs"
+          cp LICENSE EULA.txt "$sdk_dir/"
+          tar -C dist -czf "artifacts/birthseed_${tag}_sdk.tar.gz" "birthseed_${tag}_sdk"
       - name: Upload packaged release archives
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -150,6 +157,7 @@ jobs:
           "$bin" --headless-sim=24 --no-config --log-file=off
           "$bin" --headless-sim=24 --scenario=refugee_to_founder --ironman --no-config --log-file=off
           "$bin" --headless-sim=12 --quick-start=age35_mid_family --no-config --log-file=off
+          printf '{"jsonrpc":"2.0","id":1,"method":"session.hello"}\n' | "$bin" --serve stdio --data-dir=off --no-config --log-file=off | grep -q '"wire_version":1'
       - name: Run native smoke tests (Windows)
         if: ${{ startsWith(matrix.os, 'windows') }}
         shell: pwsh
@@ -175,6 +183,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $bin --headless-sim=12 --quick-start=age35_mid_family --no-config --log-file=off
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hello = '{"jsonrpc":"2.0","id":1,"method":"session.hello"}' | & $bin --serve stdio --data-dir=off --no-config --log-file=off | Out-String
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not $hello.Contains('"wire_version":1')) { throw "stdio smoke failed: $hello" }
 
   publish-release:
     name: Publish GitHub Release
@@ -208,7 +219,12 @@ jobs:
           output-file: release-assets/birthseed_${{ needs.resolve-tag.outputs.tag }}.cdx.json
           upload-artifact: false
           upload-release-assets: false
-      - name: Verify all 6 archives & SBOM, compute SHA256SUMS & extract CHANGELOG notes
+      - name: Enforce SBOM commercial license allowlist (zero copyleft)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 target-repo/packaging/check_sbom_licenses.py "release-assets/birthseed_${{ needs.resolve-tag.outputs.tag }}.cdx.json"
+      - name: Verify all 6 archives, SDK bundle & SBOM, compute SHA256SUMS & extract CHANGELOG notes
         shell: bash
         run: |
           set -euo pipefail
@@ -221,6 +237,7 @@ jobs:
             "release-assets/birthseed_${tag}_darwin_arm64.tar.gz"
             "release-assets/birthseed_${tag}_windows_amd64.zip"
             "release-assets/birthseed_${tag}_windows_arm64.zip"
+            "release-assets/birthseed_${tag}_sdk.tar.gz"
             "release-assets/birthseed_${tag}.cdx.json"
           )
           for f in "${archives[@]}"; do
@@ -229,7 +246,7 @@ jobs:
               exit 1
             fi
           done
-          (cd release-assets && LC_ALL=C sha256sum "birthseed_${tag}_linux_amd64.tar.gz" "birthseed_${tag}_linux_arm64.tar.gz" "birthseed_${tag}_darwin_amd64.tar.gz" "birthseed_${tag}_darwin_arm64.tar.gz" "birthseed_${tag}_windows_amd64.zip" "birthseed_${tag}_windows_arm64.zip" "birthseed_${tag}.cdx.json" > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          (cd release-assets && LC_ALL=C sha256sum "birthseed_${tag}_linux_amd64.tar.gz" "birthseed_${tag}_linux_arm64.tar.gz" "birthseed_${tag}_darwin_amd64.tar.gz" "birthseed_${tag}_darwin_arm64.tar.gz" "birthseed_${tag}_windows_amd64.zip" "birthseed_${tag}_windows_arm64.zip" "birthseed_${tag}_sdk.tar.gz" "birthseed_${tag}.cdx.json" > SHA256SUMS.txt && cat SHA256SUMS.txt)
           python3 .ci-scripts/scripts/extract_changelog.py "$version" target-repo/CHANGELOG.md release-notes.md
           if [ ! -s release-notes.md ]; then
             echo "Automated release build for Birthseed \`$tag\`." > release-notes.md

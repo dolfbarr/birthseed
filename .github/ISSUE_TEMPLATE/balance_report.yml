@@ -1,0 +1,25 @@
+name: Balance & Empirical Data Report
+description: Report an economic exploit, unrealistic progression curve, or country/city dataset error.
+labels: ["balance"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Birthseed Version
+      placeholder: "birthseed 2.1.1 (...)"
+    validations:
+      required: true
+  - type: input
+    id: scope
+    attributes:
+      label: Country / City / Career / System
+      placeholder: "USA / NYC / Medicine / Tax Brackets"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Observed Numbers & Expected Empirical Baseline
+      description: Include observed in-game numbers, seed/age if applicable, and primary data source (UN WPP, ILO, OECD, World Bank, BLS, etc.) if correcting real-world data.
+    validations:
+      required: true

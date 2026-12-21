@@ -4,8 +4,39 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Birthseed — Offline, deterministic, pure-Go economic and life simulation spanning 186 countries, 1,116 cities, double-entry SFC monthly accounting, and SQLite branching timelines.">
-  <title>Birthseed — Offline · Deterministic · Pure-Go Life Simulation</title>
+  <meta name="description" content="Birthseed — Offline, deterministic, pure-Go life and economic simulation platform with Terminal TUI, embedded 1440x900 Desktop Companion GUI (--web), Mod Pack SDK, JSON-RPC/WebSocket engine, 186 countries, and SQLite branching timelines.">
+  <link rel="canonical" href="https://dolfbarr.github.io/birthseed/">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Birthseed — Offline · Deterministic · Pure-Go Life &amp; Economic Simulation">
+  <meta property="og:description" content="One seed. 186 countries. 1,116 cities. Double-entry SFC monthly accounting, Terminal TUI + embedded 1440x900 Desktop Companion GUI, Mod Pack SDK, and SQLite branching timelines.">
+  <meta property="og:url" content="https://dolfbarr.github.io/birthseed/">
+  <meta property="og:image" content="https://dolfbarr.github.io/birthseed/assets/shots/desktop_obsidian_en.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Birthseed — Pure-Go Life &amp; Economic Simulation Platform">
+  <meta name="twitter:description" content="Terminal TUI + embedded 1440x900 Desktop Companion GUI (--web), 186 countries, 175+ careers, Mod Pack SDK, and SQLite timelines.">
+  <meta name="twitter:image" content="https://dolfbarr.github.io/birthseed/assets/shots/desktop_obsidian_en.png">
+  <title>Birthseed — Offline · Deterministic · Pure-Go Life &amp; Economic Simulation</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "Birthseed",
+    "description": "Offline, deterministic, pure-Go economic and life simulation platform spanning 186 countries, 1,116 cities, double-entry SFC monthly accounting, Terminal TUI, embedded 1440x900 Desktop Companion GUI, and Mod Pack SDK.",
+    "url": "https://dolfbarr.github.io/birthseed/",
+    "image": "https://dolfbarr.github.io/birthseed/assets/shots/desktop_obsidian_en.png",
+    "softwareVersion": "2.1.1",
+    "operatingSystem": "Linux, macOS, Windows",
+    "applicationCategory": "Game",
+    "genre": ["Life Simulation", "Economic Simulation", "Grand Strategy"],
+    "inLanguage": ["en", "ru"],
+    "author": {
+      "@type": "Person",
+      "name": "Dolf Barr"
+    },
+    "codeRepository": "https://github.com/dolfbarr/birthseed"
+  }
+  </script>
   <script>
     (function () {
       try {
@@ -23,6 +54,7 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <a class="skip-link mono" href="#overview">Skip to main content</a>
   <header class="chrome-bar">
     <div class="container chrome-inner">
       <div class="brand-group">
@@ -67,38 +99,39 @@
     <section class="section-band" id="overview">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow mono" data-i18n="hero.eyebrow">OFFLINE &middot; DETERMINISTIC &middot; PURE-GO LIFE SIMULATION</p>
+          <p class="eyebrow mono" data-i18n="hero.eyebrow">OFFLINE &middot; DETERMINISTIC &middot; TUI + DESKTOP GUI + MOD SDK</p>
           <h1 class="hero-title" data-i18n="hero.title">One Seed. 186 Countries. Every Month Accounted For.</h1>
           <p class="hero-lead" data-i18n="hero.lead">
-            Simulate an entire human lifespan from Age 0 through multi-generation dynasty succession. Built on a double-entry Stock-Flow-Consistent (SFC) monthly economy, deterministic PRNG seeding, and embedded SQLite branching timelines.
+            Simulate an entire human lifespan from Age 0 through multi-generation dynasty succession in either a 120x36 Terminal TUI or the embedded 1440x900 Desktop Companion GUI (--web). Powered by a double-entry Stock-Flow-Consistent (SFC) monthly economy, Mod Pack SDK, JSON-RPC/WebSocket server, and branching SQLite timelines.
           </p>
           <div class="badge-row mono tabular">
-            <span class="spec-chip" data-i18n="chip.countries">[186 Countries &amp; Territories]</span>
-            <span class="spec-chip" data-i18n="chip.cities">[1,116 Real Cities]</span>
-            <span class="spec-chip" data-i18n="chip.careers">[175+ Careers]</span>
-            <span class="spec-chip" data-i18n="chip.sqlite">[SQLite Branching Timelines]</span>
+            <span class="spec-chip" data-i18n="chip.ui">[TUI + Desktop GUI --web]</span>
+            <span class="spec-chip" data-i18n="chip.countries">[186 Countries &middot; 1,116 Cities]</span>
+            <span class="spec-chip" data-i18n="chip.careers">[175+ Careers &middot; 4 Scenarios]</span>
+            <span class="spec-chip" data-i18n="chip.sdk">[Mod SDK + JSON-RPC/WS]</span>
             <span class="spec-chip">[EN / RU]</span>
           </div>
           <div class="cta-row mono-kpi">
-            <a class="btn-primary" id="hero-download-btn" href="#downloads" data-i18n="cta.downloadLatest">[ &darr; Download Latest ]</a>
-            <a class="btn-secondary" href="#showcase" data-i18n="cta.inspectTui">[Inspect TUI Showcase]</a>
+            <a class="btn-primary" id="hero-download-btn" href="#downloads" data-i18n="cta.downloadLatest">[ &darr; Download v2.1.1 ]</a>
+            <a class="btn-secondary" href="#showcase" data-i18n="cta.inspectTui">[Inspect GUI &amp; TUI Showcase]</a>
           </div>
         </div>
 
         <aside class="release-card" id="downloads" aria-label="Release Downloads">
           <div class="release-card-head mono">
             <span class="mono-kpi" id="detected-label">Detected: Linux (x86_64 &middot; amd64)</span>
-            <span class="release-version mono-kpi tabular" id="release-tag">v1.0.6</span>
+            <span class="release-version mono-kpi tabular" id="release-tag">v2.1.1</span>
           </div>
           <div class="release-card-body">
             <div class="os-tabs mono" role="tablist" aria-label="Target operating system">
               <button class="os-tab is-active" type="button" role="tab" aria-selected="true" data-os="linux">[Linux]</button>
               <button class="os-tab" type="button" role="tab" aria-selected="false" data-os="darwin">[macOS]</button>
               <button class="os-tab" type="button" role="tab" aria-selected="false" data-os="windows">[Windows]</button>
+              <button class="ctrl-btn" id="arch-toggle" type="button" aria-label="Toggle CPU architecture">[arch: amd64]</button>
             </div>
 
             <a class="btn-primary mono-kpi tabular" id="primary-download" href="https://github.com/dolfbarr/birthseed/releases/latest">
-              [ &darr; Download birthseed_v1.0.6_linux_amd64.tar.gz ]
+              [ &darr; Download birthseed_v2.1.1_linux_amd64.tar.gz ]
             </a>
 
             <div class="matrix-wrap">
@@ -156,12 +189,15 @@
               <code id="sha-cmd">$ sha256sum -c SHA256SUMS.txt --ignore-missing</code>
               <div class="sha-actions">
                 <a class="text-link" id="sha-file-link" href="https://github.com/dolfbarr/birthseed/releases/latest" data-i18n="dl.checksums">[SHA256SUMS.txt]</a>
+                <a class="text-link" id="sigstore-link" href="https://github.com/dolfbarr/birthseed/releases/latest">[Cosign]</a>
+                <a class="text-link" id="sbom-link" href="https://github.com/dolfbarr/birthseed/releases/latest">[SBOM]</a>
+                <a class="text-link" id="sdk-link" href="https://github.com/dolfbarr/birthseed/releases/latest">[Mod SDK]</a>
                 <button class="ctrl-btn is-accent" id="copy-sha-btn" type="button" data-i18n="dl.copySha">[Copy SHA256]</button>
               </div>
             </div>
 
             <div class="release-foot mono">
-              <span id="release-status" data-i18n="dl.meta">Zero telemetry &middot; Pure Go static binary</span>
+              <span id="release-status" data-i18n="dl.meta">Zero outbound telemetry &middot; Pure Go static binary &middot; Cosign signed</span>
               <a class="text-link" href="https://github.com/dolfbarr/birthseed/releases" rel="noopener noreferrer" target="_blank" data-i18n="dl.allReleases">[All GitHub Releases]</a>
             </div>
           </div>
@@ -169,49 +205,49 @@
       </div>
     </section>
 
-    <!-- [01] Live TUI Showcase -->
+    <!-- [01] Live Desktop GUI & TUI Showcase -->
     <section class="section-band" id="showcase">
       <div class="container">
         <div class="section-head">
-          <h2 class="section-title" data-i18n="s1.title">[01] Live TUI Showcase</h2>
-          <span class="mono tabular" style="color:var(--text-muted);" data-i18n="s1.spec">120x36 TERMINAL VIEWPORT &middot; BUBBLETEA RENDER</span>
+          <h2 class="section-title" data-i18n="s1.title">[01] Live Desktop GUI &amp; TUI Showcase</h2>
+          <span class="mono tabular" style="color:var(--text-muted);" data-i18n="s1.spec">1440x900 DESKTOP COMPANION (--web) &middot; 120x36 BUBBLETEA TUI</span>
         </div>
 
         <div class="tui-bezel">
-          <div class="tui-tabs mono" role="tablist" aria-label="TUI screenshot showcase tabs">
-            <button class="tui-tab is-active" type="button" role="tab" aria-selected="true" data-shot="desk_en" data-i18n="tab.deskEn">[Life Desk 3-Pane]</button>
-            <button class="tui-tab" type="button" role="tab" aria-selected="false" data-shot="desk_light" data-i18n="tab.light">[Light Polarity]</button>
-            <button class="tui-tab" type="button" role="tab" aria-selected="false" data-shot="desk_okabe" data-i18n="tab.okabe">[Okabe-Ito]</button>
-            <button class="tui-tab" type="button" role="tab" aria-selected="false" data-shot="markets" data-i18n="tab.markets">[Pro Markets]</button>
-            <button class="tui-tab" type="button" role="tab" aria-selected="false" data-shot="preview" data-i18n="tab.preview">[Action Preview]</button>
-            <button class="tui-tab" type="button" role="tab" aria-selected="false" data-shot="vital" data-i18n="tab.vital">[Vital Inspector W]</button>
-            <button class="tui-tab" type="button" role="tab" aria-selected="false" data-shot="launch" data-i18n="tab.launch">[186-Country Launch]</button>
-            <button class="tui-tab" type="button" role="tab" aria-selected="false" data-shot="desk_ru" data-i18n="tab.ru">[RU Cyrillic]</button>
+          <div class="tui-tabs mono" role="tablist" aria-label="Interface screenshot showcase tabs">
+            <button class="tui-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="showcase-panel" data-shot="desktop_en" data-i18n="tab.desktopEn">[Desktop GUI Obsidian]</button>
+            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="desktop_light" data-i18n="tab.desktopLight">[Desktop Light]</button>
+            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="desktop_okabe" data-i18n="tab.desktopOkabe">[Desktop Okabe-Ito]</button>
+            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="desktop_ru" data-i18n="tab.desktopRu">[Desktop RU]</button>
+            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="desk_en" data-i18n="tab.deskEn">[TUI Life Desk]</button>
+            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="markets" data-i18n="tab.markets">[TUI Pro Markets]</button>
+            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="vital" data-i18n="tab.vital">[TUI Vital W]</button>
+            <button class="tui-tab" type="button" role="tab" aria-selected="false" aria-controls="showcase-panel" data-shot="desk_ru" data-i18n="tab.ru">[TUI RU Cyrillic]</button>
           </div>
 
-          <div class="tui-stage">
+          <div class="tui-stage" id="showcase-panel" role="tabpanel">
             <div class="tui-frame">
               <img
                 id="tui-preview-img"
-                src="./assets/shots/desk_en.png"
-                width="1236"
-                height="820"
+                src="./assets/shots/desktop_obsidian_en.png"
+                width="1440"
+                height="900"
                 loading="eager"
                 fetchpriority="high"
                 decoding="sync"
-                alt="Birthseed 3-Pane Life Desk TUI with Inspect Drawer in Obsidian Dark theme">
+                alt="Birthseed embedded 1440x900 Desktop Companion GUI in Obsidian Dark theme">
             </div>
           </div>
 
           <div class="tui-caption-row mono">
-            <span id="tui-shot-caption">Life Desk (120x36, EN) &middot; About You, Life Story chronicle &amp; contextual Inspect Drawer [i].</span>
-            <span id="tui-shot-meta">SHOT: desk_en.png &middot; 1236x820</span>
+            <span id="tui-shot-caption">Desktop Companion GUI (1440x900, EN) &middot; Embedded zero-CGO workstation with Literary Life Book, SVG charts &amp; live WebSocket telemetry.</span>
+            <span id="tui-shot-meta">SHOT: desktop_obsidian_en.png &middot; 1440x900</span>
           </div>
         </div>
 
         <div class="rail-callout">
-          <strong data-i18n="s1.railLead">┃ 3-Pane TUI Architecture:</strong>
-          <span data-i18n="s1.railBody">Every monthly tick executes a deterministic state transition, commits double-entry ledger rows to SQLite, and refreshes the 120x36 Bubbletea TUI viewport.</span>
+          <strong data-i18n="s1.railLead">┃ Dual-Interface Architecture:</strong>
+          <span data-i18n="s1.railBody">One static Go binary runs either the 120x36 Bubble Tea TUI, the embedded 1440x900 Desktop Companion GUI (--web), or a headless JSON-RPC 2.0 / WebSocket / Stdio server (--serve) backed by deterministic WAL SQLite timelines.</span>
         </div>
       </div>
     </section>
@@ -220,38 +256,38 @@
     <section class="section-band" id="architecture">
       <div class="container">
         <div class="section-head">
-          <h2 class="section-title" data-i18n="s2.title">[02] Simulation Architecture</h2>
+          <h2 class="section-title" data-i18n="s2.title">[02] Simulation Platform Architecture</h2>
         </div>
 
         <div class="arch-grid">
           <article class="arch-card">
             <h3 class="mono-kpi" data-i18n="c1.title">1. 186 Countries &amp; 1,116 Cities</h3>
-            <p data-i18n="c1.body">Macroeconomic baselines, tax brackets, purchasing power parity, and local cost-of-living indices modeled across 1,116 real municipalities weighted by UN WPP 2024 births.</p>
+            <p data-i18n="c1.body">Macroeconomic baselines, tax &amp; visa regimes, purchasing power parity, regulated medicine/law ladders, and geopolitical shocks weighted by UN WPP 2024 births.</p>
           </article>
 
           <article class="arch-card is-positive">
-            <h3 class="mono-kpi" data-i18n="c2.title">2. 1-Month SFC Economy</h3>
-            <p data-i18n="c2.body">Strict double-entry Stock-Flow-Consistent accounting. Every unit of salary, tax, rent, dividend, and debt service reconciles identically across ledgers.</p>
+            <h3 class="mono-kpi" data-i18n="c2.title">2. 1-Month SFC Economy &amp; Endgame</h3>
+            <p data-i18n="c2.body">Strict 128-bit double-entry Stock-Flow-Consistent accounting spanning salaries, progressive markets, post-IPO corporations, 2/20 Family Offices, HELOC/SBLOC, and estate waterfalls.</p>
           </article>
 
           <article class="arch-card">
-            <h3 class="mono-kpi" data-i18n="c3.title">3. 175+ Careers &amp; Ladders</h3>
-            <p data-i18n="c3.body">Dual contributor and management progression tracks, credential gates, industry cycles, private practices, and skill-decay curves across 8 sectors.</p>
+            <h3 class="mono-kpi" data-i18n="c3.title">3. Embedded Desktop GUI + TUI</h3>
+            <p data-i18n="c3.body">Launch straight into the 120x36 Bubble Tea terminal or pass --web for the embedded 1440x900 workstation with Literary Life Book prose, SVG charts, and timeline branching.</p>
           </article>
 
           <article class="arch-card is-warning">
-            <h3 class="mono-kpi" data-i18n="c4.title">4. [W] Vital Causality &amp; Fair Odds</h3>
-            <p data-i18n="c4.body">Inspectable probability log-odds and causal modifiers. Press [W] at any point to audit bio-age drivers, stress equilibrium, bandwidth load, and promotion odds.</p>
+            <h3 class="mono-kpi" data-i18n="c4.title">4. Scenarios, Planners &amp; Secrets</h3>
+            <p data-i18n="c4.body">4 curated medal scenarios, Adult Quick-Starts, Ironman permadeath, Legacy Hall of Fame, 3 read-only Decision Planners (Visa/City/FIRE), and covert secrets &amp; fog-of-war.</p>
           </article>
 
           <article class="arch-card is-positive">
-            <h3 class="mono-kpi" data-i18n="c5.title">5. SQLite Timelines &amp; EN/RU Chronicles</h3>
-            <p data-i18n="c5.body">Branch your life at any month into an isolated WAL SQLite timeline diff. Built-in bilingual English and morphologically inflected Russian Life Book generation.</p>
+            <h3 class="mono-kpi" data-i18n="c5.title">5. Mod Pack SDK &amp; Multi-Era Kernel</h3>
+            <p data-i18n="c5.body">Sandboxed (--pack-dir via os.OpenRoot) YAML mod, locale, and multi-era total-conversion packs validated via birthseed packcheck, plus MIT-licensed TypeScript JSON-RPC wire contracts.</p>
           </article>
 
           <article class="arch-card">
             <h3 class="mono-kpi" data-i18n="c6.title">6. Clean-Room Open Data &amp; Accessibility</h3>
-            <p data-i18n="c6.body">Compiled from verified commercial-safe open datasets. Ships with Okabe-Ito colorblind-safe palettes, WCAG AAA contrast polarity, full <code>NO_COLOR</code> compliance, and <code>--ascii</code> drawing.</p>
+            <p data-i18n="c6.body">Compiled from verified commercial-safe open datasets. Ships with Okabe-Ito colorblind-safe palettes, WCAG AAA contrast polarity, full NO_COLOR compliance, --ascii drawing, and EN/RU morphology.</p>
           </article>
         </div>
       </div>
@@ -271,55 +307,56 @@
               <span id="quickstart-platform">linux/amd64</span>
             </div>
             <pre class="code-block mono"><code id="quickstart-code">$ sha256sum -c SHA256SUMS.txt --ignore-missing
-$ tar -xzf birthseed_v1.0.6_linux_amd64.tar.gz
-$ cd birthseed_v1.0.6_linux_amd64
-$ ./birthseed --lang en --theme dark</code></pre>
+$ tar -xzf birthseed_v2.1.1_linux_amd64.tar.gz
+$ cd birthseed_v2.1.1_linux_amd64
+$ ./birthseed --lang en --theme dark     # Terminal TUI
+$ ./birthseed --web                      # 1440x900 Desktop GUI</code></pre>
           </div>
 
           <div class="panel-box">
             <table class="data-table mono">
               <thead>
                 <tr>
-                  <th data-i18n="cli.colFlag">Flag</th>
+                  <th data-i18n="cli.colFlag">Flag / Subcommand</th>
                   <th data-i18n="cli.colValues">Values</th>
                   <th data-i18n="cli.colDesc">Description</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td class="flag-name">--lang</td>
-                  <td class="flag-val">en | ru</td>
-                  <td class="flag-desc" data-i18n="cli.lang">Set UI, Chronicle &amp; Life Book language</td>
-                </tr>
-                <tr>
-                  <td class="flag-name">--theme</td>
-                  <td class="flag-val">auto | dark | light</td>
-                  <td class="flag-desc" data-i18n="cli.theme">Select terminal polarity theme</td>
-                </tr>
-                <tr>
-                  <td class="flag-name">--color-mode</td>
-                  <td class="flag-val">default | colorblind_okabe_ito | high_contrast</td>
-                  <td class="flag-desc" data-i18n="cli.color">Select accessible semantic palette</td>
-                </tr>
-                <tr>
-                  <td class="flag-name">--no-mouse</td>
+                  <td class="flag-name">--web</td>
                   <td class="flag-val">bool</td>
-                  <td class="flag-desc" data-i18n="cli.mouse">Disable terminal mouse capture for text selection</td>
+                  <td class="flag-desc" data-i18n="cli.web">Launch embedded 1440x900 Desktop Companion GUI on loopback 127.0.0.1</td>
                 </tr>
                 <tr>
-                  <td class="flag-name">--ascii</td>
-                  <td class="flag-val">bool</td>
-                  <td class="flag-desc" data-i18n="cli.ascii">Force 7-bit ASCII borders &amp; sparklines</td>
+                  <td class="flag-name">--serve</td>
+                  <td class="flag-val">stdio | ws | http | web</td>
+                  <td class="flag-desc" data-i18n="cli.serve">Start headless JSON-RPC 2.0 / WebSocket / Stdio simulation server</td>
                 </tr>
                 <tr>
-                  <td class="flag-name">--data-dir</td>
+                  <td class="flag-name">packcheck / --pack-dir</td>
+                  <td class="flag-val">path</td>
+                  <td class="flag-desc" data-i18n="cli.pack">Validate or load external mod, locale, and multi-era scenario packs</td>
+                </tr>
+                <tr>
+                  <td class="flag-name">--scenario / --quick-start</td>
+                  <td class="flag-val">id</td>
+                  <td class="flag-desc" data-i18n="cli.scenario">Launch curated medal scenario or adult quick-start (--ironman supported)</td>
+                </tr>
+                <tr>
+                  <td class="flag-name">--lang / --currency / --units</td>
+                  <td class="flag-val">en|ru / usd|eur|... / metric|imperial</td>
+                  <td class="flag-desc" data-i18n="cli.lang">Set UI &amp; Life Book language, live FX display currency, and units</td>
+                </tr>
+                <tr>
+                  <td class="flag-name">--theme / --color-mode</td>
+                  <td class="flag-val">dark|light / okabe_ito|high_contrast</td>
+                  <td class="flag-desc" data-i18n="cli.theme">Select polarity, colorblind palette, --no-mouse, or --ascii mode</td>
+                </tr>
+                <tr>
+                  <td class="flag-name">--data-dir / --export-bio</td>
                   <td class="flag-val">path | off</td>
-                  <td class="flag-desc" data-i18n="cli.dataDir">Set custom SQLite state dir or disable disk saves</td>
-                </tr>
-                <tr>
-                  <td class="flag-name">--licenses</td>
-                  <td class="flag-val">bool</td>
-                  <td class="flag-desc" data-i18n="cli.licenses">Print bundled EULA, notices &amp; Privacy Policy</td>
+                  <td class="flag-desc" data-i18n="cli.dataDir">Custom SQLite dir, stateless mode, or headless biography export (--licenses)</td>
                 </tr>
               </tbody>
             </table>
@@ -332,7 +369,7 @@ $ ./birthseed --lang en --theme dark</code></pre>
     <section class="section-band" id="roadmap">
       <div class="container">
         <div class="section-head">
-          <h2 class="section-title" data-i18n="s4.title">[04] Roadmap (v1.0.x -&gt; v2.1.0)</h2>
+          <h2 class="section-title" data-i18n="s4.title">[04] Roadmap (v1.0.0 -&gt; v2.5.0)</h2>
         </div>
 
         <div class="panel-box">
@@ -347,40 +384,40 @@ $ ./birthseed --lang en --theme dark</code></pre>
             </thead>
             <tbody>
               <tr class="is-detected">
-                <td class="mono-kpi">v1.0.x</td>
+                <td class="mono-kpi">v1.0.x&ndash;v1.7.0</td>
                 <td class="mono-kpi status-shipped" data-i18n="rm.shipped">[SHIPPED]</td>
-                <td data-i18n="rm.m10">Clean-Room Foundation</td>
-                <td class="flag-desc" data-i18n="rm.d10">186 countries, 1,116 cities, SFC ledger, [W] vital inspector, open-data clean-room &amp; Birthseed portal.</td>
+                <td data-i18n="rm.m10">Global Life &amp; Dynasty Engine</td>
+                <td class="flag-desc" data-i18n="rm.d10">186 countries, regulated Med/Law (v1.1), predispositions (v1.2), Parenting &amp; Dynasty Saga (v1.3), Business/FO/Geopolitics (v1.4), Secrets (v1.5), Scenarios &amp; Planners (v1.6), YAML SSoT (v1.7).</td>
+              </tr>
+              <tr class="is-detected">
+                <td class="mono-kpi">v2.0.0&ndash;v2.1.1</td>
+                <td class="mono-kpi status-shipped" data-i18n="rm.shipped">[SHIPPED]</td>
+                <td data-i18n="rm.m20">Mod SDK, Wire Server &amp; Desktop GUI</td>
+                <td class="flag-desc" data-i18n="rm.d20">Sandboxed Mod Pack SDK, JSON-RPC/WS/Stdio server, Multi-Era WorldRuleset, embedded 1440x900 Desktop Companion GUI (--web) &amp; v2.1.1 P0 integrity fixes.</td>
               </tr>
               <tr>
-                <td class="mono-kpi">v1.1.0</td>
+                <td class="mono-kpi">v2.1.2</td>
                 <td class="status-planned" data-i18n="rm.planned">[PLANNED]</td>
-                <td data-i18n="rm.m11">Regulated Med &amp; Law</td>
-                <td class="flag-desc" data-i18n="rm.d11">Pre-med, residency match, surgical board certification, legal bar/clerkship tracks, judiciary &amp; malpractice liability.</td>
+                <td data-i18n="rm.m212">Perf, Persistence &amp; Verification</td>
+                <td class="flag-desc" data-i18n="rm.d212">Lazy snapshots, annual entity GC, SQLite v5 HoF indexes, Playwright WebUI E2E, Go fuzz targets, 181-command Plan/Execute parity &amp; v2.0 golden saves.</td>
               </tr>
               <tr>
-                <td class="mono-kpi">v1.2.0</td>
+                <td class="mono-kpi">v2.2.0</td>
                 <td class="status-planned" data-i18n="rm.planned">[PLANNED]</td>
-                <td data-i18n="rm.m12">Predispositions &amp; Affinity</td>
-                <td class="flag-desc" data-i18n="rm.d12">7 latent heritable predispositions, socioeconomic university crossroads, campus storylets &amp; organic vocation gravity.</td>
+                <td data-i18n="rm.m220">Empirical Balance &amp; Real-World ETL</td>
+                <td class="flag-desc" data-i18n="rm.d220">Equity/ETF risk premiums, 4-bracket progressive PIT, passive-income tax parity, GeoNames 1,116-city overhaul, UN WPP 2024/OWID/WDI/IMF re-ingestion &amp; Schema v3 wiring.</td>
               </tr>
               <tr>
-                <td class="mono-kpi">v1.3.0</td>
+                <td class="mono-kpi">v2.3.0&ndash;v2.4.0</td>
                 <td class="status-planned" data-i18n="rm.planned">[PLANNED]</td>
-                <td data-i18n="rm.m13">Parenting &amp; Dynasty Saga</td>
-                <td class="flag-desc" data-i18n="rm.d13">Active minor parenting, schooling, custody, elder care &amp; deeper multi-generation Life Book chronicles.</td>
+                <td data-i18n="rm.m230">WebUI Parity, Multi-Era &amp; Depth</td>
+                <td class="flag-desc" data-i18n="rm.d230">Hybrid schema-driven WebUI parity, full telemetry &amp; percentiles, multi-era/locale wiring, Childhood/Retirement/Proxy-Fight loops, +50 storylets &amp; +6 scenarios.</td>
               </tr>
               <tr>
-                <td class="mono-kpi">v1.4.0</td>
+                <td class="mono-kpi">v2.5.0</td>
                 <td class="status-planned" data-i18n="rm.planned">[PLANNED]</td>
-                <td data-i18n="rm.m14">Business &amp; Geopolitics</td>
-                <td class="flag-desc" data-i18n="rm.d14">Post-IPO public firms, 2/20 family office carry, land dev/HELOC, estate waterfalls, sanctions &amp; diaspora networks.</td>
-              </tr>
-              <tr>
-                <td class="mono-kpi">v1.5.0&ndash;v2.1.0</td>
-                <td class="status-planned" data-i18n="rm.planned">[PLANNED]</td>
-                <td data-i18n="rm.m15">Espionage, Mod SDK &amp; GUI</td>
-                <td class="flag-desc" data-i18n="rm.d15">Secrets &amp; intrigue (v1.5), decision planners &amp; scenarios (v1.6), wire Mod SDK (v2.0), Desktop Companion (v2.1).</td>
+                <td data-i18n="rm.m250">Shared Seeds &amp; WASM Browser Demo</td>
+                <td class="flag-desc" data-i18n="rm.d250">Deterministic Weekly Challenge Seed Codes, cryptographic command-log replay verifier &amp; zero-install stateless 10-year js/wasm browser demo.</td>
               </tr>
             </tbody>
           </table>
@@ -393,7 +430,7 @@ $ ./birthseed --lang en --theme dark</code></pre>
     <div class="container footer-inner mono">
       <div class="footer-meta">
         <span class="footer-copy" data-i18n="footer.copy">&copy; 2026 Birthseed &middot; Dolf Barr. Deterministic Pure-Go Simulation Engine.</span>
-        <span data-i18n="footer.disclaimer">Source-Available License (LICENSE / EULA.txt) &middot; Fiction &amp; Non-Advice Disclaimer: Simulation outputs are synthetic and not financial, medical, or legal advice.</span>
+        <span data-i18n="footer.disclaimer">Source-Available License (LICENSE / EULA.txt, MIT Mod Wire SDK) &middot; Fiction &amp; Non-Advice Disclaimer: Simulation outputs are synthetic and not financial, medical, or legal advice.</span>
       </div>
       <nav class="footer-links" aria-label="Legal and repository links">
         <a href="./privacy.html" data-i18n="footer.privacy">Privacy Policy</a>

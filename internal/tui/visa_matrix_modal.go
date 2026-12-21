@@ -134,19 +134,7 @@ func (m *Model) RenderVisaMatrixModal(width, height int) string {
 		modeKey = "ui.planner.visa.filter_eligible"
 	}
 	sortRaw := visaMatrixSortModes[clampInt(m.VisaMatrixSortIdx, 0, len(visaMatrixSortModes)-1)]
-	sortName := sortRaw
-	switch sortRaw {
-	case "odds":
-		sortName = pickLang(ru, "Odds", "Шансы")
-	case "tax":
-		sortName = pickLang(ru, "Tax", "Налог")
-	case "col":
-		sortName = pickLang(ru, "COL", "ЦЖ")
-	case "upfront":
-		sortName = pickLang(ru, "Move Cost", "Переезд")
-	case "name":
-		sortName = pickLang(ru, "Name", "Страна")
-	}
+	sortName := m.tr("ui.planner.visa.sort_" + sortRaw)
 
 	var lines []string
 	lines = append(lines, m.Theme.PanelTitle.Render(ClampLine(m.tr("ui.planner.visa.title"), innerW)))
@@ -163,11 +151,11 @@ func (m *Model) RenderVisaMatrixModal(width, height int) string {
 	if len(view.Rows) == 0 {
 		lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.planner.visa.empty"), innerW)))
 	} else {
-		hdr := padRightCols("ISO", 5) + padRightCols(pickLang(ru, "Country", "Страна"), 19) +
-			padRightCols(pickLang(ru, "Status", "Статус"), 14) + padRightCols(pickLang(ru, "Odds", "Шанс"), 6) +
-			padRightCols(pickLang(ru, "PIT%", "НДФЛ"), 6) + padRightCols(pickLang(ru, "Expat", "Режим"), 12) +
-			padRightCols(pickLang(ru, "COL", "ЦЖ"), 6) + padRightCols(pickLang(ru, "Upfront", "Переезд"), 10) +
-			pickLang(ru, "Dual", "2-е")
+		hdr := padRightCols("ISO", 5) + padRightCols(m.tr("ui.planner.visa.col_country"), 19) +
+			padRightCols(m.tr("ui.planner.visa.col_status"), 14) + padRightCols(m.tr("ui.planner.visa.col_odds"), 6) +
+			padRightCols(m.tr("ui.planner.visa.col_pit"), 6) + padRightCols(m.tr("ui.planner.visa.col_expat"), 12) +
+			padRightCols(m.tr("ui.planner.visa.col_col"), 6) + padRightCols(m.tr("ui.planner.visa.col_upfront"), 10) +
+			m.tr("ui.planner.visa.col_dual")
 		lines = append(lines, m.Theme.Badge.Render(ClampLine(hdr, innerW)))
 		listH := maxInt(innerH-8, 4)
 		scroll := m.paneOffset("visa_matrix_rows")
@@ -182,11 +170,13 @@ func (m *Model) RenderVisaMatrixModal(width, height int) string {
 		rowScroll = scroll
 		rowEnd = minInt(scroll+listH, len(view.Rows))
 		listStartLine = len(lines)
+		yesText := m.tr("ui.planner.visa.yes")
+		noText := m.tr("ui.planner.visa.no")
 		for i := scroll; i < rowEnd; i++ {
 			r := view.Rows[i]
-			dual := pickLang(ru, "No", "Нет")
+			dual := noText
 			if r.DualCitAllowed {
-				dual = pickLang(ru, "Yes", "Да")
+				dual = yesText
 			}
 			curMark := " "
 			if i == m.VisaMatrixCursor {
@@ -211,9 +201,9 @@ func (m *Model) RenderVisaMatrixModal(width, height int) string {
 		}
 		if m.VisaMatrixCursor >= 0 && m.VisaMatrixCursor < len(view.Rows) {
 			sel := view.Rows[m.VisaMatrixCursor]
-			dnvYes := pickLang(ru, "No", "Нет")
+			dnvYes := noText
 			if sel.DNVEligible {
-				dnvYes = pickLang(ru, "Yes", "Да")
+				dnvYes = yesText
 			}
 			detail := fmt.Sprintf(
 				pickLang(ru, "%s (%s) | DNV: %s (%d%%) | Nat: %dy | Lang: %s %d%%",
@@ -227,11 +217,7 @@ func (m *Model) RenderVisaMatrixModal(width, height int) string {
 	}
 
 	footerLineIdx := len(lines)
-	footer := pickLang(ru,
-		"[Up/Dn] Select  [F/1-7] Filter  [S] Sort  [C] Compare City  [Enter] Visas  [Tab] Min  [Esc] Close",
-		"[Вверх/Вниз] Выбор  [F/1-7] Фильтр  [S] Сорт.  [C] Сравнить  [Enter] Визы  [Tab] Свернуть  [Esc] Закрыть",
-	)
-	lines = append(lines, m.Theme.Muted.Render(ClampLine(footer, innerW)))
+	lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.planner.visa.footer"), innerW)))
 	boxW := minInt(innerW+6, width)
 	box := m.Theme.RenderModalSurface(boxW, 1, 2, false, strings.Join(lines, "\n"))
 	boxH := lipgloss.Height(box)

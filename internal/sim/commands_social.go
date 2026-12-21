@@ -2055,6 +2055,11 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 					if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, ctx.Components, modern.CompProperty); okP && prop.CurrentValue > 0 && float64(lc.RemainingPrincipal)/float64(prop.CurrentValue) <= 0.85 {
 						assumed = true
 						assumedLoanIDs[loanEnt.ID] = true
+						if lc.CoBorrowerID == p.HeirID {
+							lc.CoBorrowerID = 0
+							lc.CoBorrowerShareBps = 0
+							_ = kernel.SetComponent(loanEnt, ctx.Components, modern.CompLoan, lc)
+						}
 						ws.Graph.Remove(edge.ID)
 						ws.Graph.Add(kernel.Relation{From: p.HeirID, To: loanEnt.ID, Kind: kernel.RelOwes, CreatedAt: ws.Clock.Tick})
 						if lc.ContractID != 0 {

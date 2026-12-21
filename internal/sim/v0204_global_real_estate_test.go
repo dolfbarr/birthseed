@@ -574,8 +574,17 @@ func TestV0204SpousalCoOwnershipDivorceHeirSnapshotAndAutopilot(t *testing.T) {
 	mustApplyRE(t, engHeir, sim.CmdPassToHeir, sim.PassToHeirPayload{HeirID: spHeir.ID})
 	pEnt := wsH.Entities.Get(propID)
 	pComp, _, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, engHeir.Components, modern.CompProperty)
-	if pComp.CoOwnerID != 0 || pComp.CoOwnerShareBps != 0 || pComp.LoanEntityID != 0 {
-		t.Fatalf("expected PassToHeir to consolidate co-ownership and clear dead borrower loan link, got %+v", pComp)
+	if pComp.CoOwnerID != 0 || pComp.CoOwnerShareBps != 0 || pComp.JointMortgage {
+		t.Fatalf("expected PassToHeir to consolidate co-ownership, got %+v", pComp)
+	}
+	if pComp.LoanEntityID == 0 {
+		t.Fatalf("expected adult spouse heir assuming <=85%% CLTV mortgage to preserve PropertyComponent.LoanEntityID, got %+v", pComp)
+	}
+	if len(wsH.Graph.FindBetween(spHeir.ID, pComp.LoanEntityID, kernel.RelOwes)) == 0 {
+		t.Fatalf("expected RelOwes edge for assumed loan %d to transfer to heir %d", pComp.LoanEntityID, spHeir.ID)
+	}
+	if assumedLoan, okL, _ := kernel.GetComponent[modern.LoanComponent](wsH.Entities.Get(pComp.LoanEntityID), engHeir.Components, modern.CompLoan); !okL || assumedLoan.CoBorrowerID != 0 || assumedLoan.CoBorrowerShareBps != 0 {
+		t.Fatalf("expected assumed loan co-borrower consolidation, got %+v", assumedLoan)
 	}
 	if err := wsH.Ledger.VerifyConservation(); err != nil {
 		t.Fatalf("VerifyConservation heir: %v", err)
