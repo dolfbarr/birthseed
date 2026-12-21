@@ -98,7 +98,7 @@ func New(ctx context.Context, cfg Config) (*Server, error) {
 			Lang:            lang,
 			DisplayCurrency: eng.DisplayCurrency(),
 			Units:           eng.MeasurementUnits(),
-			Theme:           "obsidian",
+			Theme:           "auto",
 		},
 		subs: make(map[int64]chan wire.RPCNotification),
 	}

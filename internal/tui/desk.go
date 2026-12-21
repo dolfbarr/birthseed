@@ -168,8 +168,14 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			if ch.BeliefSummary != "" {
 				b = append(b, RenderWrappedKV(pickLang(ru, "Belief", "Убеждения"), ch.BeliefSummary, w, m.Theme.Label, m.Theme.Muted)...)
 			}
-			if idSummary := formatActorIdentityBrief(ch); idSummary != "" {
+			if idSummary := formatActorIdentitySummary(ch); idSummary != "" {
 				b = append(b, RenderWrappedKV(pickLang(ru, "Gender", "Пол"), idSummary, w, m.Theme.Label, m.Theme.Value)...)
+			}
+			if ch.AgeYears >= 6 && ch.AgeYears < 18 && ch.ChildhoodActivityText != "" {
+				b = append(b, RenderWrappedKV(m.tr("ui.desk.youth_activity"), ch.ChildhoodActivityText, w, m.Theme.Label, m.Theme.Badge)...)
+			}
+			if (ch.Retired || ch.AgeYears >= 65) && ch.RetirementPursuitText != "" {
+				b = append(b, RenderWrappedKV(m.tr("ui.desk.retirement_focus"), ch.RetirementPursuitText, w, m.Theme.Label, m.Theme.Badge)...)
 			}
 			if ch.ChurchTaxNotice != "" && ch.ChurchTaxActive {
 				b = append(b, WrapStyledLines(ch.ChurchTaxNotice, w, m.Theme.Warning)...)
@@ -1296,24 +1302,12 @@ func humanCategoryLabel(cat string, ru bool) string {
 	}
 }
 
-func formatActorIdentityBrief(ch sim.CharacterView) string {
-	var parts []string
-	if ch.BioSexLabel != "" {
-		parts = append(parts, ch.BioSexLabel)
-	}
-	if ch.GenderLabel != "" {
-		parts = append(parts, ch.GenderLabel)
-	}
-	return strings.Join(parts, " · ")
-}
-
 func formatActorIdentitySummary(ch sim.CharacterView) string {
 	var parts []string
-	if ch.BioSexLabel != "" {
-		parts = append(parts, ch.BioSexLabel)
-	}
 	if ch.GenderLabel != "" {
 		parts = append(parts, ch.GenderLabel)
+	} else if ch.BioSexLabel != "" {
+		parts = append(parts, ch.BioSexLabel)
 	}
 	if ch.OrientationLabel != "" {
 		parts = append(parts, ch.OrientationLabel)

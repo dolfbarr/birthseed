@@ -50,6 +50,8 @@ func Handler(srv *server.Server) (http.Handler, error) {
 			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 		} else if strings.HasSuffix(r.URL.Path, ".css") {
 			w.Header().Set("Content-Type", "text/css; charset=utf-8")
+		} else if strings.HasSuffix(r.URL.Path, ".svg") {
+			w.Header().Set("Content-Type", "image/svg+xml")
 		}
 		fileSrv.ServeHTTP(w, r)
 	}), nil

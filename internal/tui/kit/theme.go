@@ -525,7 +525,7 @@ func resolvePalette(mode ColorMode) themePalette {
 		base.accentD = cc("#D68FB5", "175", "13")
 		base.brandBgL = cc("#8C2D62", "89", "5")
 		base.brandBgD = cc("#D68FB5", "175", "13")
-		base.posL = cc("#0072B2", "25", "4")
+		base.posL = cc("#005A8D", "24", "4")
 		base.posD = cc("#56B4E9", "74", "12")
 		base.railPosL = base.posL
 		base.railPosD = base.posD
@@ -588,6 +588,8 @@ func resolvePalette(mode ColorMode) themePalette {
 		base.mutedD = cc("#CBD5E1", "252", "7")
 		base.textL = cc("#000000", "16", "0")
 		base.textD = cc("#FFFFFF", "15", "15")
+		base.borderL = cc("#475569", "240", "8")
+		base.borderD = cc("#94A3B8", "246", "7")
 		base.pillMutedBgL = cc("#E2E8F0", "254", "7")
 		base.pillMutedBgD = cc("#1E293B", "235", "8")
 		base.pillOkBgL = cc("#ECFDF5", "194", "7")

@@ -65,6 +65,7 @@ jobs:
             exit 1
           fi
           cp internal/webui/assets/styles.css site/demo/styles.css
+          cp internal/webui/assets/icons.svg site/demo/icons.svg
           cp -r internal/webui/assets/js/. site/demo/js/
           ls -lh site/demo/birthseed.wasm site/demo/wasm_exec.js
 

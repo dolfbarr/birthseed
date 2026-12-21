@@ -69,7 +69,9 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
   };
   if (catalog) {
     fillSelect('launch-family-class', catalog.family_classes);
+    fillSelect('launch-bio-sex', catalog.biological_sexes);
     fillSelect('launch-gender', catalog.genders);
+    fillSelect('launch-orientation', catalog.romantic_orientations);
     fillSelect('launch-quick-start', catalog.quick_starts);
   }
 

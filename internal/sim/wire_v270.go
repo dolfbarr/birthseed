@@ -1,0 +1,667 @@
+package sim
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"strings"
+
+	"birthseed/internal/domain/modern"
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim/wire"
+)
+
+// wireQueryV270 handles the expanded v2.7.0 read-only domain views over JSON-RPC 2.0
+// (identity, balance_sheet, tax_breakdown, loans, mobility, estate, family_tree, markets_extended,
+// parenting, elder_care, family_plan, civil_legal, credentials, subscriptions, lifestyle, travel, world_news).
+func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, out wire.GenericViewDTO) (wire.GenericViewDTO, error) {
+	ws := e.State
+	resCcy := ws.ReserveCurrency()
+
+	switch viewName {
+	case "query.identity":
+		idOv := e.QueryIdentityOverview(lang)
+		ch := e.QueryCharacter(lang)
+		mob := e.QueryMobilityOverview(lang, "")
+		out.Meta["full_name"] = ch.FullName
+		out.Meta["full_name_en"] = idOv.FullNameEN
+		out.Meta["full_name_ru"] = idOv.FullNameRU
+		out.Meta["age_years"] = idOv.AgeYears
+		out.Meta["life_stage"] = ch.LifeStage
+		out.Meta["life_stage_text"] = ch.LifeStageText
+		out.Meta["nationality"] = ch.Nationality
+		out.Meta["birth_origin"] = ch.BirthOriginText
+		out.Meta["residence_city"] = ch.ResidenceCityName
+		out.Meta["residence_country"] = ch.ResidenceCountryName
+		out.Meta["bio_sex_id"] = idOv.BioSexID
+		out.Meta["bio_sex_label"] = idOv.BioSexLabel
+		out.Meta["gender_id"] = idOv.GenderID
+		out.Meta["gender_label"] = idOv.GenderLabel
+		out.Meta["orientation_id"] = idOv.OrientationID
+		out.Meta["orientation_label"] = idOv.OrientationLabel
+		out.Meta["transition_id"] = idOv.TransitionID
+		out.Meta["transition_label"] = idOv.TransitionLabel
+		out.Meta["pronoun_policy"] = idOv.PronounPolicy
+		out.Meta["pronoun_policy_label"] = idOv.PronounPolicyLabel
+		out.Meta["heritage_inline"] = idOv.HeritageInline
+		out.Meta["heritage_full"] = idOv.HeritageFull
+		out.Meta["religion_label"] = idOv.ReligionLabel
+		out.Meta["religiosity_label"] = idOv.ReligiosityLabel
+		out.Meta["belief_summary"] = idOv.BeliefSummary
+		out.Meta["congregation_summary"] = idOv.CongregationSummary
+		out.Meta["church_tax_active"] = idOv.ChurchTaxActive
+		out.Meta["church_tax_notice"] = idOv.ChurchTaxNotice
+		out.Meta["can_church_tax_opt_out"] = idOv.CanChurchTaxOptOut
+		out.Meta["family_wealth_class"] = ch.FamilyWealthClassText
+		out.Meta["school_status"] = ch.SchoolStatusText
+		out.Meta["secondary_track"] = ch.SecondaryTrackText
+		out.Meta["enrolled_degree"] = ch.EnrolledDegreeText
+		out.Meta["is_sandbox"] = ch.IsSandbox
+		out.Meta["host_law"] = map[string]any{
+			"country_iso3":           idOv.HostLaw.CountryISO3,
+			"summary_chip":           idOv.HostLaw.SummaryChip,
+			"union_tier":             idOv.HostLaw.UnionTier,
+			"union_tier_label":       idOv.HostLaw.UnionTierLabel,
+			"parenting_tier_label":   idOv.HostLaw.ParentingTierLabel,
+			"surrogacy_label":        idOv.HostLaw.SurrogacyLabel,
+			"lgr_label":              idOv.HostLaw.LGRLabel,
+			"med_label":              idOv.HostLaw.MedLabel,
+			"public_expr_restricted": idOv.HostLaw.PublicExprRestricted,
+			"discreet_recommended":   idOv.HostLaw.DiscreetRecommended,
+			"can_civil_union":        idOv.HostLaw.CanCivilUnion,
+			"civil_union_target_id":  wire.NewEntityIDStr(idOv.HostLaw.CivilUnionTargetID),
+			"can_discreet_toggle":    idOv.HostLaw.CanDiscreetToggle,
+			"discreet_active":        idOv.HostLaw.DiscreetActive,
+		}
+		out.Meta["innate"] = map[string]any{
+			"intellect":        ch.Innate.Intellect,
+			"physique":         ch.Innate.Physique,
+			"charisma":         ch.Innate.Charisma,
+			"willpower":        ch.Innate.Willpower,
+			"luck":             ch.Innate.Luck,
+			"edu_soft_cap":     ch.EduSoftCap,
+			"social_soft_cap":  ch.SocialSoftCap,
+			"above_edu_cap":    ch.AboveEduSoftCap,
+			"above_social_cap": ch.AboveSocialSoftCap,
+		}
+		out.Meta["traits"] = ch.TraitsText
+		out.Meta["earned_traits"] = ch.EarnedTraitsText
+		out.Meta["congenital_traits"] = ch.RevealedCongenitalText
+		out.Meta["passports"] = mob.Passports
+		out.Meta["tax_residency_iso3"] = mob.TaxResidencyISO3
+		out.Meta["tax_regime_text"] = mob.TaxRegimeText
+		if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
+			if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
+				out.Meta["lifestyle_tier"] = pc.LifestyleTier
+				out.Meta["lifestyle_label"] = e.RenderTextRef(lang, kernel.NewTextRef("modern.lifestyle."+pc.LifestyleTier, nil))
+				out.Meta["childhood_activity_id"] = pc.ChildhoodActivity
+				if pc.ChildhoodActivity != "" {
+					out.Meta["childhood_activity_label"] = e.RenderTextRef(lang, kernel.NewTextRef("modern.child_act."+pc.ChildhoodActivity, nil))
+				}
+				out.Meta["retirement_pursuit_id"] = pc.RetirementPursuit
+				if pc.RetirementPursuit != "" {
+					out.Meta["retirement_pursuit_label"] = e.RenderTextRef(lang, kernel.NewTextRef("modern.ret_pursuit."+pc.RetirementPursuit, nil))
+				}
+				out.Meta["retired"] = pc.Retired
+				var hobbies []map[string]any
+				for _, hb := range ch.Hobbies.Active {
+					hobbies = append(hobbies, map[string]any{
+						"id":     hb.Discipline,
+						"label":  hb.DisciplineText,
+						"domain": hb.DomainText,
+						"tier":   hb.TierText,
+						"skill":  hb.Skill,
+						"active": hb.Active,
+					})
+				}
+				out.Meta["hobbies"] = hobbies
+				var habits []map[string]any
+				for _, h := range ch.Health.Habits {
+					habits = append(habits, map[string]any{
+						"kind":         h.Kind,
+						"label":        h.KindText,
+						"stage":        h.Stage,
+						"stage_text":   h.StageText,
+						"months_sober": h.MonthsSober,
+					})
+				}
+				out.Meta["habits"] = habits
+			}
+		}
+		for _, lg := range mob.Languages {
+			out.Items = append(out.Items, map[string]any{
+				"kind":         "language",
+				"lang_id":      lg.LangID,
+				"name":         lg.Name,
+				"fluency":      lg.Fluency,
+				"cefr":         lg.CEFR,
+				"is_native":    lg.IsNative,
+				"is_active":    lg.IsActiveCourse,
+				"is_host":      lg.IsHostPrimary,
+				"tuition_text": lg.TuitionText,
+				"monthly_gain": lg.MonthlyGain,
+			})
+		}
+
+	case "query.balance_sheet":
+		pf := e.WirePortfolio(lang)
+		mkts := e.QueryMarkets(lang, 0, 10)
+		items := e.QueryItems(lang)
+		bizs := e.QueryBusinesses(lang)
+		ret := e.QueryRetirement(lang)
+		loans := e.QueryLoans(lang)
+
+		var bondRes, cdRes, reRes, bizRes, altRes, itemRes, retRes kernel.Amount
+		for _, b := range mkts.Bonds {
+			if b.OwnedMarketValue > 0 {
+				bondRes += modern.ConvertCurrencyFX(ws, b.OwnedMarketValue, b.Currency, resCcy)
+			}
+		}
+		for _, d := range mkts.Deposits {
+			if d.Principal+d.AccruedInterest > 0 {
+				cdRes += modern.ConvertCurrencyFX(ws, d.Principal+d.AccruedInterest, d.Currency, resCcy)
+			}
+		}
+		if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
+			if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
+				for _, ap := range pc.AngelInvestments {
+					if ap.Status == "active" && ap.InvestedLocal > 0 {
+						altRes += modern.ConvertCurrencyFX(ws, ap.InvestedLocal, ap.Currency, resCcy)
+					}
+				}
+				for _, lp := range pc.LPFundCommitments {
+					if lp.Status == "active" && lp.CurrentNAVLocal > 0 {
+						altRes += modern.ConvertCurrencyFX(ws, lp.CurrentNAVLocal, lp.Currency, resCcy)
+					}
+				}
+			}
+		}
+		for _, prop := range items.OwnedProperties {
+			if pEnt := ws.Entities.Get(prop.EntityID); pEnt != nil {
+				if pcProp, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, e.Components, modern.CompProperty); okP {
+					reRes += modern.ConvertCurrencyFX(ws, pcProp.CurrentValue, pcProp.Currency, resCcy)
+				}
+			}
+		}
+		for _, it := range items.OwnedItems {
+			itemRes += modern.ConvertCurrencyFX(ws, it.ResaleLocal, items.CashCurrency, resCcy)
+		}
+		for _, bz := range bizs {
+			bizRes += modern.ConvertCurrencyFX(ws, bz.EstimatedOwnerEquity, bz.Currency, resCcy)
+		}
+		for _, acc := range ret.Accounts {
+			retRes += modern.ConvertCurrencyFX(ws, acc.Balance, acc.Currency, resCcy)
+		}
+
+		cashRes, _ := parseMoneyMinor(pf.TotalCashReserve.MinorUnits)
+		eqRes, _ := parseMoneyMinor(pf.TotalEquityValue.MinorUnits)
+		totalAssets := cashRes + eqRes + bondRes + cdRes + reRes + bizRes + altRes + itemRes + retRes
+		out.Meta["net_worth"] = pf.NetWorthReserve
+		out.Meta["total_assets"] = e.WireMoney(totalAssets, resCcy)
+		out.Meta["total_debt"] = pf.TotalDebtReserve
+		out.Meta["loans_count"] = len(loans)
+		buckets := []struct {
+			id  string
+			key string
+			amt kernel.Amount
+		}{
+			{"cash", "ui.balance.cash", cashRes},
+			{"equities", "ui.balance.equities", eqRes},
+			{"bonds_cds", "ui.balance.bonds_cds", bondRes + cdRes},
+			{"real_estate", "ui.balance.real_estate", reRes},
+			{"businesses", "ui.balance.businesses", bizRes},
+			{"retirement", "ui.balance.retirement", retRes},
+			{"alternatives", "ui.balance.alternatives", altRes},
+			{"collectibles", "ui.balance.collectibles", itemRes},
+		}
+		for _, b := range buckets {
+			lbl := e.RenderTextRef(lang, kernel.NewTextRef(b.key, nil))
+			pct := 0.0
+			if totalAssets > 0 && b.amt > 0 {
+				pct = (float64(b.amt) / float64(totalAssets)) * 100.0
+			}
+			out.Items = append(out.Items, map[string]any{
+				"id":     b.id,
+				"label":  lbl,
+				"amount": e.WireMoney(b.amt, resCcy),
+				"pct":    math.Round(pct*10) / 10,
+			})
+		}
+
+	case "query.tax_breakdown":
+		actor, pc, city, cc, errCtx := e.activeActorContext(ws)
+		if errCtx != nil {
+			return out, fmt.Errorf("tax breakdown context: %w", errCtx)
+		}
+		mkts := e.QueryMarkets(lang, 0, 1)
+		mob := e.QueryMobilityOverview(lang, "")
+		scaledMed := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+		var grossSalary, incomeTax kernel.Amount
+		if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
+			grossSalary, incomeTax = e.monthlyIncomeAndTaxLocal(ws, pc, car, cc)
+		}
+		effRate := 0.0
+		if grossSalary > 0 {
+			effRate = (float64(incomeTax) / float64(grossSalary)) * 100.0
+		}
+		regime := strings.ToLower(strings.TrimSpace(cc.TaxRegime))
+		if regime == "" {
+			regime = "progressive_oecd"
+		}
+		baseRate := cc.IncomeTaxRate
+		if baseRate > 0.65 {
+			baseRate = 0.65
+		}
+		out.Meta["country_iso3"] = cc.ISO3
+		out.Meta["currency"] = cc.Currency
+		out.Meta["tax_regime"] = regime
+		out.Meta["tax_regime_text"] = mob.TaxRegimeText
+		out.Meta["base_rate_pct"] = math.Round(baseRate*1000) / 10
+		out.Meta["effective_pit_pct"] = math.Round(effRate*10) / 10
+		out.Meta["gross_salary"] = e.WireMoney(grossSalary, cc.Currency)
+		out.Meta["monthly_pit"] = e.WireMoney(incomeTax, cc.Currency)
+		cgtBD := modern.EstimateCapitalGainsTaxBreakdown(ws, e.Components, pc, cc, 1_000_000, 24, false, false)
+		out.Meta["cap_gains_rate_pct"] = math.Round(cgtBD.EffectiveRate*1000) / 10
+		out.Meta["ytd_realized_pnl"] = e.WireMoney(mkts.YTDRealizedPnLLocal, cc.Currency)
+		out.Meta["ytd_realized_gain"] = e.WireMoney(mkts.YTDRealizedGainLocal, cc.Currency)
+		out.Meta["ytd_realized_loss"] = e.WireMoney(mkts.YTDRealizedLossLocal, cc.Currency)
+		out.Meta["loss_carryforward"] = e.WireMoney(mkts.LossCarryforwardLocal, cc.Currency)
+		out.Meta["wash_sale_locks"] = mkts.WashSaleLocksCount
+		out.Meta["tax_year"] = mkts.TaxYear
+		out.Meta["expat_flat_rate_pct"] = math.Round(mob.ExpatFlatTaxRate*1000) / 10
+		out.Meta["expat_months_left"] = mob.ExpatTaxMonthsLeft
+
+		b1 := scaledMed / 2
+		b2 := (scaledMed * 3) / 2
+		b3 := scaledMed * 4
+		rates := [4]float64{
+			math.Min(0.55, baseRate*0.20),
+			math.Min(0.55, baseRate*0.70),
+			math.Min(0.55, baseRate*1.20),
+			math.Min(0.58, baseRate*1.55),
+		}
+		switch regime {
+		case "zero_pit":
+			rates = [4]float64{0, 0, 0, 0}
+		case "flat_tax":
+			rates = [4]float64{baseRate, baseRate, baseRate, baseRate}
+		}
+		bounds := [4][2]kernel.Amount{{0, b1}, {b1, b2}, {b2, b3}, {b3, 0}}
+		for i := range 4 {
+			lo, hi := bounds[i][0], bounds[i][1]
+			var taxable, taxAmt kernel.Amount
+			if grossSalary > lo {
+				upper := grossSalary
+				if i < 3 && hi > 0 && hi < upper {
+					upper = hi
+				}
+				taxable = upper - lo
+				if taxable > 0 {
+					bps := int64(math.Round(rates[i] * 10_000))
+					if tAmt, errM := kernel.MulDiv(taxable, bps, 10_000); errM == nil {
+						taxAmt = tAmt
+					}
+				}
+			}
+			out.Items = append(out.Items, map[string]any{
+				"bracket":      i + 1,
+				"min_local":    e.WireMoney(lo, cc.Currency),
+				"max_local":    e.WireMoney(hi, cc.Currency),
+				"open_top":     i == 3,
+				"rate_pct":     math.Round(rates[i]*1000) / 10,
+				"taxable":      e.WireMoney(taxable, cc.Currency),
+				"tax_due":      e.WireMoney(taxAmt, cc.Currency),
+				"active_slice": taxable > 0,
+			})
+		}
+
+	case "query.loans":
+		loans := e.QueryLoans(lang)
+		out.Meta["count"] = len(loans)
+		for _, ln := range loans {
+			out.Items = append(out.Items, map[string]any{
+				"loan_id":          wire.NewEntityIDStr(ln.LoanID),
+				"loan_kind":        ln.LoanKind,
+				"label":            ln.LoanKindText,
+				"rate_type":        ln.RateType,
+				"rate_type_text":   ln.RateTypeText,
+				"collateral_id":    wire.NewEntityIDStr(ln.CollateralEntityID),
+				"collateral_name":  ln.CollateralName,
+				"currency":         ln.Currency,
+				"original":         e.WireMoney(ln.OriginalPrincipal, ln.Currency),
+				"remaining":        e.WireMoney(ln.RemainingPrincipal, ln.Currency),
+				"credit_limit":     e.WireMoney(ln.CreditLimit, ln.Currency),
+				"monthly_payment":  e.WireMoney(ln.MonthlyPaymentLocal, ln.Currency),
+				"annual_rate_pct":  math.Round(ln.AnnualRate*10000) / 100,
+				"pmi_spread_pct":   math.Round(ln.PMISpread*10000) / 100,
+				"remaining_months": ln.RemainingMonths,
+				"can_refinance":    ln.CanRefinance,
+				"refi_reason":      ln.RefiBlockReason,
+				"margin_calls":     ln.MarginCallCount,
+			})
+		}
+
+	case "query.mobility":
+		var req struct {
+			TargetISO3 string `json:"target_iso3"`
+		}
+		if len(params) > 0 {
+			_ = json.Unmarshal(params, &req)
+		}
+		mob := e.QueryMobilityOverview(lang, req.TargetISO3)
+		out.Meta["target_iso3"] = mob.TargetISO3
+		out.Meta["target_name"] = mob.TargetName
+		out.Meta["passports"] = mob.Passports
+		out.Meta["tax_residency_iso3"] = mob.TaxResidencyISO3
+		out.Meta["tax_regime_text"] = mob.TaxRegimeText
+		out.Meta["presence_in_target"] = mob.PresenceInTarget
+		out.Meta["stay_months"] = mob.StayMonthsInTarget
+		out.Meta["pr_req_months"] = mob.PRReqMonths
+		out.Meta["nat_req_months"] = mob.NatReqMonths
+		out.Meta["dual_allowed"] = mob.DualAllowed
+		out.Meta["mnc_group"] = mob.MNCGroupName
+		out.Meta["active_course_lang"] = mob.ActiveCourseLangName
+		out.Meta["visas"] = mob.ActiveVisas
+		out.Meta["languages"] = mob.Languages
+		for _, p := range mob.Pathways {
+			out.Items = append(out.Items, map[string]any{
+				"command_type": p.CommandType,
+				"kind":         p.Kind,
+				"name":         p.Name,
+				"fee_text":     p.FeeText,
+				"min_capital":  p.MinCapitalText,
+				"odds_text":    p.OddsText,
+				"eligible":     p.Eligible,
+				"blocked":      p.BlockedReason,
+				"already_held": p.AlreadyHeld,
+				"is_closed":    p.IsClosed,
+			})
+		}
+
+	case "query.estate":
+		est := e.QueryEstateOverview(lang)
+		out.Meta["iso3"] = est.ISO3
+		out.Meta["heirship_label"] = est.HeirshipLabel
+		out.Meta["will_preset"] = est.WillPreset
+		out.Meta["will_preset_label"] = est.WillPresetLabel
+		out.Meta["probate_pct"] = est.ProbatePct
+		out.Meta["inheritance_tax_pct"] = math.Round(est.InheritanceTaxRate*1000) / 10
+		out.Meta["primary_heir_id"] = wire.NewEntityIDStr(est.PrimaryHeirID)
+		out.Meta["primary_heir_name"] = est.PrimaryHeirName
+		out.Meta["guardian_name"] = est.GuardianName
+		out.Meta["est_estate_tax"] = e.WireMoney(est.EstEstateTaxLocal, est.Currency)
+		out.Meta["est_probate_fee"] = e.WireMoney(est.EstProbateFeeLocal, est.Currency)
+		out.Meta["term_life_active"] = est.TermLifeActive
+		out.Meta["term_life_face"] = e.WireMoney(est.TermLifeFaceLocal, est.Currency)
+		out.Meta["term_life_monthly"] = e.WireMoney(est.TermLifeMonthlyLocal, est.Currency)
+		out.Meta["can_enroll_term_life"] = est.CanEnrollTermLife
+		out.Meta["custody_summary"] = est.CustodySummaryText
+		for _, h := range est.HeirCandidates {
+			out.Items = append(out.Items, map[string]any{
+				"group":     "heir",
+				"entity_id": wire.NewEntityIDStr(h.PersonID),
+				"name":      h.Name,
+				"relation":  h.RelationText,
+				"age_years": h.AgeYears,
+			})
+		}
+
+	case "query.family_tree":
+		ft := e.QueryFamilyTree(lang)
+		out.Meta["dynasty_gen"] = ft.DynastyGeneration
+		out.Meta["dynasty_surname"] = ft.DynastySurname
+		out.Meta["founder_name"] = ft.FounderName
+		out.Meta["living_count"] = ft.LivingCount
+		out.Meta["deceased_count"] = ft.DeceasedCount
+		out.Meta["heirloom_count"] = ft.HeirloomCount
+		out.Meta["heirloom_resale"] = ft.HeirloomResaleText
+		ancs := make([]map[string]any, 0, len(ft.Ancestors))
+		for _, a := range ft.Ancestors {
+			ancs = append(ancs, map[string]any{
+				"entity_id":  wire.NewEntityIDStr(a.EntityID),
+				"generation": a.Generation,
+				"name":       a.Name,
+				"lifespan":   a.LifespanText,
+				"cause":      a.DeathCauseText,
+				"final_nw":   a.FinalNetWorthText,
+				"career":     a.CareerText,
+				"country":    a.CountryName,
+			})
+		}
+		out.Meta["ancestors"] = ancs
+		for _, n := range ft.Nodes {
+			out.Items = append(out.Items, map[string]any{
+				"entity_id":      wire.NewEntityIDStr(n.PersonID),
+				"tier":           n.Tier,
+				"tier_label":     n.TierLabel,
+				"name":           n.Name,
+				"relation":       n.Relation,
+				"relation_text":  n.RelationText,
+				"stage_text":     n.StageText,
+				"age_years":      n.AgeYears,
+				"alive":          n.Alive,
+				"is_active":      n.IsActiveActor,
+				"city":           n.CityName,
+				"occupation":     n.OccupationText,
+				"spouse_name":    n.SpouseName,
+				"children_count": n.ChildrenCount,
+			})
+		}
+
+	case "query.markets_extended":
+		mkts := e.QueryMarkets(lang, 0, 20)
+		out.Meta["angel_accredited"] = mkts.AngelAccredited
+		out.Meta["lp_qualified"] = mkts.LPQualified
+		out.Meta["investor_contacts"] = mkts.InvestorContactCount
+		out.Meta["offshore_balance"] = e.WireMoney(mkts.OffshoreBalanceUSD, resCcy)
+		out.Meta["offshore_rate_pct"] = math.Round(mkts.OffshoreAnnualRate*1000) / 10
+		out.Meta["cd_quotes"] = mkts.CDQuotes
+		for _, b := range mkts.Bonds {
+			out.Items = append(out.Items, map[string]any{
+				"group":        "bond",
+				"country_id":   wire.NewEntityIDStr(b.CountryID),
+				"country_name": b.CountryName,
+				"iso3":         b.ISO3,
+				"yield_1y":     math.Round(b.LiveYield1Y*10000) / 100,
+				"yield_5y":     math.Round(b.LiveYield5Y*10000) / 100,
+				"yield_10y":    math.Round(b.LiveYield10Y*10000) / 100,
+				"owned_value":  e.WireMoney(b.OwnedMarketValue, b.Currency),
+				"bond_id":      wire.NewEntityIDStr(b.BondEntityID),
+			})
+		}
+		for _, d := range mkts.Deposits {
+			out.Items = append(out.Items, map[string]any{
+				"group":        "deposit",
+				"deposit_id":   wire.NewEntityIDStr(d.DepositID),
+				"country_name": d.CountryName,
+				"iso3":         d.ISO3,
+				"principal":    e.WireMoney(d.Principal, d.Currency),
+				"accrued":      e.WireMoney(d.AccruedInterest, d.Currency),
+				"annual_rate":  math.Round(d.AnnualRate*10000) / 100,
+				"tenor_months": d.TenorMonths,
+				"maturity":     d.MaturityTick,
+			})
+		}
+		for _, ao := range mkts.AngelOffers {
+			out.Items = append(out.Items, map[string]any{
+				"group":       "angel_offer",
+				"slot":        ao.Slot,
+				"deal_name":   ao.DealName,
+				"sector":      ao.SectorText,
+				"min_ticket":  ao.MinTicketText,
+				"max_ticket":  ao.MaxTicketText,
+				"maturity_mo": ao.MaturityMonths,
+			})
+		}
+		for _, lo := range mkts.LPOffers {
+			out.Items = append(out.Items, map[string]any{
+				"group":      "lp_offer",
+				"slot":       lo.Slot,
+				"fund_name":  lo.FundName,
+				"strategy":   lo.StrategyText,
+				"sector":     lo.SectorText,
+				"min_commit": lo.MinCommitText,
+				"lockup_mo":  lo.LockupMonths,
+			})
+		}
+
+	case "query.parenting":
+		pv := e.QueryParentingOverview(lang)
+		out.Meta["childcare_tier"] = pv.ChildCareTier
+		out.Meta["childcare_tier_text"] = pv.ChildCareTierText
+		for _, c := range pv.Children {
+			out.Items = append(out.Items, map[string]any{
+				"child_id":    wire.NewEntityIDStr(c.ChildID),
+				"name":        c.Name,
+				"age_years":   c.AgeYears,
+				"school_plan": c.SchoolPlanText,
+				"focus":       c.Focus,
+				"focus_text":  c.FocusText,
+				"extras":      c.ExtraTexts,
+				"involvement": math.Round(c.ParentInvolvement),
+				"trust":       math.Round(c.RelationshipTrust),
+				"aptitudes":   c.ObservedAptitudes,
+				"mentor_cd":   c.MentorCooldownLeft,
+			})
+		}
+
+	case "query.elder_care":
+		ev := e.QueryElderCareOverview(lang)
+		out.Meta["actor_age"] = ev.ActorAge
+		out.Meta["self_care_mode"] = ev.SelfCareModeText
+		out.Meta["self_care_cost"] = ev.SelfCareCostText
+		out.Meta["self_care_quality"] = ev.SelfCareQuality
+		out.Meta["physio_active"] = ev.PhysioActive
+		for _, p := range ev.Parents {
+			out.Items = append(out.Items, map[string]any{
+				"parent_id":    wire.NewEntityIDStr(p.ParentID),
+				"name":         p.Name,
+				"age_years":    p.AgeYears,
+				"city":         p.CityName,
+				"care_need":    p.CareNeedText,
+				"care_mode":    p.CareMode,
+				"care_mode_tx": p.CareModeText,
+				"care_quality": math.Round(p.CareQuality),
+				"monthly_cost": p.MonthlyCostText,
+			})
+		}
+
+	case "query.family_plan":
+		fp := e.QueryFamilyPlanOverview(lang)
+		out.Meta["can_start_ivf"] = fp.CanStartIVF
+		out.Meta["ivf_cost"] = fp.IVFCostText
+		out.Meta["has_active_ivf"] = fp.HasActiveIVF
+		out.Meta["ivf_months_left"] = fp.IVFMonthsLeft
+		out.Meta["can_start_surrogacy"] = fp.CanStartSurrogacy
+		out.Meta["surrogacy_cost"] = fp.SurrogacyCostText
+		out.Meta["has_active_surrogacy"] = fp.HasActiveSurrogacy
+		out.Meta["has_active_adoption"] = fp.HasActiveAdoption
+		out.Meta["adoption_months_left"] = fp.AdoptionMonthsLeft
+		out.Meta["can_preserve_fertility"] = fp.CanPreserveFertility
+		out.Meta["preserve_cost"] = fp.PreserveCostText
+
+	case "query.civil_legal":
+		cl := e.QueryCivilLegal(lang)
+		out.Meta["retainer_active"] = cl.RetainerActive
+		out.Meta["docket_full"] = cl.DocketFull
+		out.Meta["active_judgments"] = cl.ActiveJudgments
+		out.Meta["monthly_judgment"] = cl.MonthlyJudgmentText
+		out.Meta["active_cases"] = cl.ActiveCases
+		out.Meta["file_options"] = cl.FileOptions
+
+	case "query.credentials":
+		cv := e.QueryCredentials(lang, true)
+		out.Meta["country_iso3"] = cv.CountryISO3
+		for _, o := range cv.OwnedCredentials {
+			out.Items = append(out.Items, map[string]any{
+				"group": "owned", "def_id": o.DefID, "name": o.Name, "category": o.CategoryText,
+			})
+		}
+		for _, l := range cv.Licenses {
+			out.Items = append(out.Items, map[string]any{
+				"group": "license", "def_id": l.DefID, "name": l.Name, "price": e.WireMoney(l.PriceLocal, cv.CashCurrency), "owned": l.AlreadyOwned, "blocked": l.EligibilityBlocked, "reason": l.EligibilityReason,
+			})
+		}
+		for _, c := range cv.Certifications {
+			out.Items = append(out.Items, map[string]any{
+				"group": "cert", "def_id": c.DefID, "name": c.Name, "price": e.WireMoney(c.PriceLocal, cv.CashCurrency), "owned": c.AlreadyOwned, "blocked": c.EligibilityBlocked, "reason": c.EligibilityReason,
+			})
+		}
+
+	case "query.subscriptions":
+		sv := e.QuerySubscriptions(lang)
+		out.Meta["healthcare_regime"] = sv.HealthcareRegimeText
+		out.Meta["total_monthly"] = sv.TotalMonthlyText
+		for _, a := range sv.ActivePlans {
+			out.Items = append(out.Items, map[string]any{
+				"group": "active", "entity_id": wire.NewEntityIDStr(a.EntityID), "def_id": a.DefID, "name": a.Name, "upkeep": a.UpkeepText,
+			})
+		}
+		for _, c := range sv.Catalog {
+			out.Items = append(out.Items, map[string]any{
+				"group": "catalog", "def_id": c.DefID, "name": c.Name, "upkeep": e.WireMoney(c.UpkeepLocal, sv.CashCurrency), "owned": c.AlreadyOwned || c.SubscriptionActive, "blocked": c.EligibilityBlocked, "reason": c.EligibilityReason,
+			})
+		}
+
+	case "query.lifestyle":
+		opts := e.QueryLifestyleOptions(lang)
+		for _, o := range opts {
+			out.Items = append(out.Items, map[string]any{
+				"tier":         o.Tier,
+				"label":        o.Label,
+				"monthly_cost": o.MonthlyCostText,
+				"bw_cost":      o.BWCost,
+				"stress_delta": o.StressDelta,
+				"health_cue":   o.HealthCueText,
+				"rep_cue":      o.RepCueText,
+				"current":      o.Current,
+				"unaffordable": o.Unaffordable,
+			})
+		}
+
+	case "query.travel":
+		dests := e.QueryTravelCatalog(lang)
+		for _, d := range dests {
+			out.Items = append(out.Items, map[string]any{
+				"iso3":          d.ISO3,
+				"country":       d.CountryName,
+				"visa_required": d.VisaRequired,
+				"is_domestic":   d.IsDomestic,
+				"visited":       d.Visited,
+				"cost_text":     d.BaseCostText,
+			})
+		}
+
+	case "query.world_news":
+		var news []kernel.ChronicleEntry
+		for _, ce := range ws.Chronicle {
+			if ce.WorldNews {
+				news = append(news, ce)
+			}
+		}
+		out.Meta["total"] = len(news)
+		if len(news) > 60 {
+			news = news[len(news)-60:]
+		}
+		for i := len(news) - 1; i >= 0; i-- {
+			ce := news[i]
+			out.Items = append(out.Items, map[string]any{
+				"seq":      ce.Seq,
+				"tick":     ce.Tick,
+				"date":     ws.Clock.FormatLang(ce.Tick, lang),
+				"category": ce.Category,
+				"text":     e.RenderTextRef(lang, ce.Text),
+			})
+		}
+
+	default:
+		return wire.GenericViewDTO{}, fmt.Errorf("%w: %s", ErrUnknownCommand, viewName)
+	}
+	return out, nil
+}
+
+func parseMoneyMinor(s string) (kernel.Amount, error) {
+	var v int64
+	_, err := fmt.Sscanf(strings.TrimSpace(s), "%d", &v)
+	return kernel.Amount(v), err
+}

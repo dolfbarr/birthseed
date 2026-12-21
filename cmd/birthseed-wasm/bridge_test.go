@@ -119,12 +119,56 @@ func TestV250WasmDemoBridgeHelloChallengeAndCap(t *testing.T) {
 	if !strings.Contains(bad, `"error"`) {
 		t.Fatalf("expected JSON-RPC error on invalid JSON, got %s", bad)
 	}
-	// Default DemoMaxTicks check.
+	// Default DemoMaxTicks & Adult Age 35 showcase check.
 	defBridge, err := NewDemoBridge(context.Background(), 42, "ru", 0)
 	if err != nil {
 		t.Fatalf("NewDemoBridge default: %v", err)
 	}
 	if defBridge.MaxTicks() != kernel.Tick(120) {
 		t.Fatalf("expected default DemoMaxTicks=120, got %d", defBridge.MaxTicks())
+	}
+	if defBridge.Preset() != DefaultDemoPreset {
+		t.Fatalf("expected default preset %q, got %q", DefaultDemoPreset, defBridge.Preset())
+	}
+	ov := callRPC(t, defBridge, "query.overview", map[string]any{"lang": "en"})
+	if ov.Error != nil {
+		t.Fatalf("query.overview failed: %+v", ov.Error)
+	}
+	rawOv, _ := json.Marshal(ov.Result)
+	var ovDTO wire.OverviewDTO
+	if err := json.Unmarshal(rawOv, &ovDTO); err != nil {
+		t.Fatalf("unmarshal overview: %v", err)
+	}
+	if ovDTO.AgeYears != 35 {
+		t.Fatalf("expected default browser demo to boot in adulthood (age 35), got %d", ovDTO.AgeYears)
+	}
+
+	// Explicit preset switching checks (age25, age18, birth).
+	for _, tc := range []struct {
+		preset  string
+		wantAge int
+		norm    string
+	}{
+		{"age25", 25, "age25"},
+		{"age18", 18, "age18"},
+		{"birth", 0, "birth"},
+	} {
+		b, err := NewDemoBridgeWithPreset(context.Background(), 99, "en", tc.preset, 12)
+		if err != nil {
+			t.Fatalf("NewDemoBridgeWithPreset(%s): %v", tc.preset, err)
+		}
+		if b.Preset() != tc.norm {
+			t.Fatalf("preset %s normalized to %q, want %q", tc.preset, b.Preset(), tc.norm)
+		}
+		r := callRPC(t, b, "query.overview", map[string]any{"lang": "en"})
+		if r.Error != nil {
+			t.Fatalf("overview(%s) error: %+v", tc.preset, r.Error)
+		}
+		raw, _ := json.Marshal(r.Result)
+		var d wire.OverviewDTO
+		_ = json.Unmarshal(raw, &d)
+		if d.AgeYears != tc.wantAge {
+			t.Fatalf("preset %s age = %d, want %d", tc.preset, d.AgeYears, tc.wantAge)
+		}
 	}
 }

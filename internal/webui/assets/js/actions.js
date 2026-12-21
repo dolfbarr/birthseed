@@ -1,18 +1,17 @@
-/* Simulation orchestration, coalesced refresh, lazy tab loading, and RPC actions */
+/* Simulation actions, 5-group data hydration, Launch/Packs, Replays & Demo Preset switching (v2.7.0) */
 
 import { state, UI_COPY, $, showToast, setTheme, markTabsDirty, recordTrajectoryPoint } from './state.js';
-import { safeBigInt, uuidKey, classifyTickDeltaPush } from './format.js';
+import { safeBigInt, uuidKey, mergeChronicleUnique, classifyTickDeltaPush } from './format.js';
 import { rpc } from './rpc.js';
+import { t } from './i18n_ui.js';
 import { renderHUDAndDossier, renderTrajectorySVG, renderMiniMarkets, renderVitals } from './render_hud.js';
 import {
   renderInterrupts,
-  renderBook,
-  renderChronicle,
-  renderFullMarkets,
-  renderWorld,
-  renderLifePanel,
-  renderPlannersPanel,
-  renderLegacyPanel,
+  renderStoryGroup,
+  renderLifeGroup,
+  renderMoneyGroup,
+  renderWorldGroup,
+  renderPeopleGroup,
   renderDeathModal,
 } from './render_center.js';
 import {
@@ -23,20 +22,21 @@ import {
   renderScenarioOptions,
   renderDynamicSettingsOptions,
   renderCommandCatalog,
+  renderStructuredPreview,
 } from './render_panels.js';
-import { renderCapitalPanel } from './render_capital.js';
-import { renderPowerPanel } from './render_power.js';
 import { renderLaunchModal, renderPackManagerCard } from './render_launch.js';
 import { renderReplayVerifyReport, renderLicensesModalText } from './render_tools.js';
 
 export function stopAutoPlay() {
   state.playing = false;
   if (state.playTimer) {
-    clearInterval(state.playTimer);
+    clearTimeout(state.playTimer);
     state.playTimer = null;
   }
   const btn = $('btn-play');
-  if (btn) btn.textContent = '[Play]';
+  const lbl = $('lbl-play');
+  if (lbl) lbl.textContent = t('top.play');
+  if (btn) btn.classList.remove('cmd-primary');
 }
 
 export function toggleAutoPlay() {
@@ -46,27 +46,32 @@ export function toggleAutoPlay() {
   }
   state.playing = true;
   const btn = $('btn-play');
-  if (btn) btn.textContent = '[Pause]';
-  state.playTimer = setInterval(async () => {
-    if (!state.playing || state.advanceInFlight || document.querySelector('dialog[open]')) return;
+  const lbl = $('lbl-play');
+  if (lbl) lbl.textContent = t('top.pause');
+  if (btn) btn.classList.add('cmd-primary');
+  const stepLoop = async () => {
+    if (!state.playing) return;
+    if (state.bundle && ((state.bundle.interrupts && state.bundle.interrupts.length > 0) || (state.bundle.overview && !state.bundle.overview.alive))) {
+      stopAutoPlay();
+      return;
+    }
     await advanceTicks(1);
-  }, 900);
+    if (state.playing) state.playTimer = setTimeout(stepLoop, 650);
+  };
+  state.playTimer = setTimeout(stepLoop, 120);
 }
 
 export async function refreshAutopilotStatus() {
   try {
-    const res = await rpc('query.autopilot', { lang: state.lang });
-    const meta = (res && res.meta) || {};
+    const ap = await rpc('query.autopilot', { lang: state.lang });
+    const meta = (ap && ap.meta) || {};
     state.autopilotEnabled = Boolean(meta.enabled);
     state.autopilotPreset = meta.preset || 'balanced';
     const btn = $('btn-autopilot');
-    if (btn) {
-      btn.textContent = state.autopilotEnabled ? `[Auto: ${state.autopilotPreset}]` : '[Auto: OFF]';
-      btn.classList.toggle('cmd-primary', state.autopilotEnabled);
-    }
-  } catch {
-    // ignore if unsupported
-  }
+    const lbl = $('lbl-autopilot');
+    if (lbl) lbl.textContent = state.autopilotEnabled ? `${t('top.auto_on')}: ${state.autopilotPreset}` : t('top.auto_off');
+    if (btn) btn.classList.toggle('cmd-primary', state.autopilotEnabled);
+  } catch { /* ignore */ }
 }
 
 export async function toggleAutopilot() {
@@ -83,6 +88,92 @@ export async function refreshLocaleCatalog() {
   }
 }
 
+export function openActionInHub(cmdType) {
+  const dlg = $('dlg-actions');
+  if (dlg && !dlg.open) dlg.showModal();
+  if (cmdType) {
+    state.selectedCmd = cmdType;
+    const search = $('cmd-search');
+    if (search) search.value = '';
+    renderCommandCatalog('', previewSelectedCommand);
+    const hit = document.querySelector(`.cmd-item[data-cmd="${cmdType}"]`);
+    if (hit) hit.click();
+  }
+}
+
+function applyLocalizedChromeLabels() {
+  const copy = UI_COPY[state.lang] || UI_COPY.en;
+  const setText = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
+  setText('lbl-top-hp', t('top.health'));
+  setText('lbl-top-st', t('top.stress'));
+  setText('lbl-top-bw', t('top.bandwidth'));
+  setText('lbl-top-nw', t('top.networth'));
+  setText('lbl-play', state.playing ? t('top.pause') : t('top.play'));
+  setText('lbl-actions', t('top.actions'));
+  setText('lbl-launch', t('top.launch'));
+  setText('lbl-timelines', t('top.timelines'));
+  setText('lbl-tools', t('top.tools'));
+  setText('lbl-tab-story', t('nav.story'));
+  setText('lbl-tab-life', t('nav.life'));
+  setText('lbl-tab-money', t('nav.money'));
+  setText('lbl-tab-world', t('nav.world'));
+  setText('lbl-tab-people', t('nav.people'));
+  setText('lbl-dossier', copy.dossier);
+  setText('lbl-cashflow', copy.cashflow);
+  setText('lbl-trajectory', copy.trajectory);
+  setText('lbl-markets', copy.markets);
+  setText('lbl-vitals', copy.vitals);
+  setText('lbl-kinship', copy.kinship);
+  setText('lbl-branches', copy.branches);
+  setText('lbl-opps', copy.opps);
+  setText('lbl-cf-cash', copy.cfCash);
+  setText('lbl-cf-in', copy.cfIn);
+  setText('lbl-cf-out', copy.cfOut);
+  setText('lbl-cf-net', copy.cfNet);
+  setText('lbl-cf-eq', copy.cfEq);
+  setText('lbl-cf-debt', copy.cfDebt);
+  setText('lbl-intr-badge', t('intr.required'));
+  setText('footer-hotkeys', copy.hotkeys);
+  setText('btn-lang-lbl', state.lang.toUpperCase());
+  setText('badge-timeline', state.timelineId);
+  setText('footer-seq', state.lang === 'ru' ? `Месяц ${(state.bundle && state.bundle.overview && state.bundle.overview.tick) || 0}` : `Month ${(state.bundle && state.bundle.overview && state.bundle.overview.tick) || 0}`);
+
+  const subLabels = {
+    '[data-story-sub="book"]': 'sub.book',
+    '[data-story-sub="chronicle"]': 'sub.chronicle',
+    '[data-story-sub="news"]': 'sub.news',
+    '[data-story-sub="dag"]': 'sub.dag',
+    '[data-life-sub="profile"]': 'sub.profile',
+    '[data-life-sub="career"]': 'sub.career',
+    '[data-life-sub="education"]': 'sub.education',
+    '[data-life-sub="health"]': 'sub.health',
+    '[data-life-sub="housing"]': 'sub.housing',
+    '[data-life-sub="benchmarks"]': 'sub.benchmarks',
+    '[data-money-sub="cashflow"]': 'sub.cashflow',
+    '[data-money-sub="balance"]': 'sub.balance',
+    '[data-money-sub="markets"]': 'sub.markets',
+    '[data-money-sub="businesses"]': 'sub.businesses',
+    '[data-money-sub="fo"]': 'sub.fo',
+    '[data-money-sub="planners"]': 'sub.planners',
+    '[data-money-sub="ledger"]': 'sub.ledger',
+    '[data-world-sub="map"]': 'sub.map',
+    '[data-world-sub="macro"]': 'sub.macro',
+    '[data-world-sub="mobility"]': 'sub.mobility',
+    '[data-world-sub="geo"]': 'sub.geo',
+    '[data-world-sub="remit"]': 'sub.remit',
+    '[data-people-sub="kinship"]': 'sub.kinship',
+    '[data-people-sub="secrets"]': 'sub.secrets',
+    '[data-people-sub="crime"]': 'sub.crime',
+    '[data-people-sub="civic"]': 'sub.civic',
+    '[data-people-sub="items"]': 'sub.items',
+    '[data-people-sub="legacy"]': 'sub.legacy',
+  };
+  Object.entries(subLabels).forEach(([sel, key]) => {
+    const el = document.querySelector(sel);
+    if (el) el.textContent = t(key);
+  });
+}
+
 export function renderAll() {
   if (!state.bundle) return;
   const b = state.bundle;
@@ -90,60 +181,74 @@ export function renderAll() {
   const pf = b.portfolio || {};
   const copy = UI_COPY[state.lang] || UI_COPY.en;
 
-  $('lbl-dossier').textContent = copy.dossier;
-  $('lbl-cashflow').textContent = copy.cashflow;
-  $('lbl-trajectory').textContent = copy.trajectory;
-  $('lbl-markets').textContent = copy.markets;
-  $('lbl-vitals').textContent = copy.vitals;
-  $('lbl-kinship').textContent = copy.kinship;
-  $('lbl-branches').textContent = copy.branches;
-  $('lbl-opps').textContent = copy.opps;
-  $('tab-book').textContent = copy.tabBook;
-  $('tab-chronicle').textContent = copy.tabChron;
-  $('tab-markets').textContent = copy.tabMkts;
-  $('tab-world').textContent = copy.tabWorld;
-  if ($('tab-life')) $('tab-life').textContent = copy.tabLife || 'Life';
-  if ($('tab-capital')) $('tab-capital').textContent = copy.tabCapital || 'Capital';
-  if ($('tab-power')) $('tab-power').textContent = copy.tabPower || 'Power';
-  if ($('tab-planners')) $('tab-planners').textContent = copy.tabPlanners || 'Planners';
-  if ($('tab-legacy')) $('tab-legacy').textContent = copy.tabLegacy || 'Legacy';
-  $('lbl-cf-cash').textContent = copy.cfCash;
-  $('lbl-cf-in').textContent = copy.cfIn;
-  $('lbl-cf-out').textContent = copy.cfOut;
-  $('lbl-cf-net').textContent = copy.cfNet;
-  $('lbl-cf-eq').textContent = copy.cfEq;
-  $('lbl-cf-debt').textContent = copy.cfDebt;
-  $('footer-hotkeys').textContent = copy.hotkeys;
-  $('btn-lang').textContent = state.lang.toUpperCase();
+  applyLocalizedChromeLabels();
   renderDynamicSettingsOptions();
-  $('set-units').value = state.units;
-  $('footer-seq').textContent = `seq ${state.headSeq}`;
-  $('badge-timeline').textContent = state.timelineId;
+  if ($('set-units')) $('set-units').value = state.units;
 
   renderHUDAndDossier(ov, pf);
   renderTrajectorySVG();
   renderMiniMarkets(b.markets || []);
   renderInterrupts(b.interrupts || [], resolveInterrupt);
-  renderBook();
-  renderChronicle(b.chronicle || []);
-  renderFullMarkets(pf, state.fullMarkets || b.markets || [], selectTradeMarket, applyCommand);
-  renderWorld(state.worldCountries || b.countries || []);
-  renderVitals(b.vital_status || {});
+  renderVitals(b.vital_status || {}, applyCommand);
   renderKinship(b.contacts || [], copy);
   renderTimelines(b.timelines || [], loadTimeline);
   renderOpportunities(b.opportunities || [], copy, handleOpportunityAction);
   renderScenarioOptions(b.scenarios || []);
 
-  if (state.activeTab === 'life') {
-    renderLifePanel(state.lifeSub, state.domainViews[`life:${state.lifeSub}`], applyCommand);
-  } else if (state.activeTab === 'capital') {
-    renderCapitalPanel(state.capitalSub, state.domainViews[`capital:${state.capitalSub}`], applyCommand);
-  } else if (state.activeTab === 'power') {
-    renderPowerPanel(state.powerSub, state.domainViews[`power:${state.powerSub}`], applyCommand);
-  } else if (state.activeTab === 'planners') {
-    renderPlannersPanel(state.plannerSub, state.domainViews[`planner:${state.plannerSub}`]);
-  } else if (state.activeTab === 'legacy') {
-    renderLegacyPanel(state.legacySub, state.domainViews[`legacy:${state.legacySub}`]);
+  if (state.activeTab === 'story') {
+    renderStoryGroup(b.timelines || [], state.domainViews.world_news);
+  } else if (state.activeTab === 'life') {
+    renderLifeGroup(state.lifeSub, {
+      identity: state.domainViews.identity,
+      career: state.domainViews.career,
+      education: state.domainViews.education,
+      credentials: state.domainViews.credentials,
+      lifestyle: state.domainViews.lifestyle,
+      subscriptions: state.domainViews.subscriptions,
+      housing: state.domainViews.housing,
+      benchmarks: state.domainViews.benchmarks,
+    }, applyCommand, openActionInHub);
+  } else if (state.activeTab === 'money') {
+    renderMoneyGroup(state.moneySub, pf, state.fullMarkets || b.markets || [], {
+      cashflow: state.domainViews.cashflow,
+      tax: state.domainViews.tax,
+      balance: state.domainViews.balance,
+      loans: state.domainViews.loans,
+      markets_ext: state.domainViews.markets_ext,
+      businesses: state.domainViews.businesses,
+      fo: state.domainViews.fo,
+      ledger: state.domainViews.ledger,
+      planner_visa: state.domainViews.planner_visa,
+      planner_city: state.domainViews.planner_city,
+      planner_fire: state.domainViews.planner_fire,
+    }, selectTradeMarket, applyCommand, openActionInHub);
+  } else if (state.activeTab === 'world') {
+    renderWorldGroup(state.worldSub, state.worldCountries || b.countries || [], {
+      mobility: state.domainViews.mobility,
+      travel: state.domainViews.travel,
+      geo: state.domainViews.geo,
+      remit: state.domainViews.remit,
+    }, applyCommand, async (iso) => {
+      state.mapSelectedIso = iso;
+      state.worldSub = 'mobility';
+      await hydrateWorldSub('mobility', iso);
+      renderAll();
+    });
+  } else if (state.activeTab === 'people') {
+    renderPeopleGroup(state.peopleSub, b.contacts || [], {
+      family_tree: state.domainViews.family_tree,
+      parenting: state.domainViews.parenting,
+      elder_care: state.domainViews.elder_care,
+      family_plan: state.domainViews.family_plan,
+      secrets: state.domainViews.secrets,
+      crime: state.domainViews.crime,
+      civic: state.domainViews.civic,
+      items: state.domainViews.items,
+      estate: state.domainViews.estate,
+      legacy_hof: state.domainViews.legacy_hof,
+      legacy_bucket: state.domainViews.legacy_bucket,
+      legacy_retirement: state.domainViews.legacy_retirement,
+    }, applyCommand);
   }
 
   if (ov.alive === false && state.deathShownTick !== ov.tick) {
@@ -164,7 +269,7 @@ export async function openDeathDialog() {
       },
       () => {
         $('dlg-death').close();
-        $('dlg-timelines').showModal();
+        openLaunchModal();
       },
     );
     const dlg = $('dlg-death');
@@ -186,211 +291,184 @@ export async function selectTradeMarket(m) {
 }
 
 export async function handleOpportunityAction(act, oppId) {
-  if (act === 'accept') {
-    await applyCommand('accept_opportunity', { opportunity_id: oppId, choice_id: 'full' });
-  } else if (act === 'pin') {
-    await applyCommand('pin_opportunity', { opportunity_id: oppId });
-  } else if (act === 'dismiss') {
-    await applyCommand('accept_opportunity', { opportunity_id: oppId, choice_id: 'pass' });
-  }
+  if (act === 'accept') await applyCommand('accept_opportunity', { opportunity_id: oppId, choice_id: 'full' });
+  else if (act === 'pin') await applyCommand('pin_opportunity', { opportunity_id: oppId });
+  else if (act === 'dismiss') await applyCommand('accept_opportunity', { opportunity_id: oppId, choice_id: 'pass' });
+}
+
+async function safeRPC(method, params) {
+  try { return await rpc(method, params); } catch { return null; }
 }
 
 export async function refreshBook() {
-  try {
-    const res = await rpc('export.biography', {
-      lang: state.lang,
-      format: 'json',
-      scope: state.memoirScope || 'actor',
-      voice: state.memoirVoice || 'auto',
-    });
-    state.book = res.book || null;
-    state.dirty.book = false;
-    if (state.book && state.book.chapters && state.book.chapters.length > 0) {
-      if (state.chapterIdx >= state.book.chapters.length) {
-        state.chapterIdx = state.book.chapters.length - 1;
-      }
-    } else {
-      state.chapterIdx = 0;
-    }
-  } catch {
-    state.book = null;
+  const res = await safeRPC('export.biography', {
+    lang: state.lang,
+    format: 'json',
+    scope: state.memoirScope || 'actor',
+    voice: state.memoirVoice || 'auto',
+  });
+  state.book = (res && res.book) || null;
+  state.dirty.book = false;
+  if (state.book && state.book.chapters && state.book.chapters.length > 0) {
+    if (state.chapterIdx >= state.book.chapters.length) state.chapterIdx = state.book.chapters.length - 1;
+  } else {
+    state.chapterIdx = 0;
   }
 }
 
-export async function refreshFullMarkets() {
-  try {
-    state.fullMarkets = await rpc('query.markets', { lang: state.lang, offset: 0, limit: 60 });
-    state.dirty.markets = false;
-  } catch {
-    state.fullMarkets = null;
-  }
+export async function hydrateStorySub(sub = state.storySub) {
+  state.storySub = sub;
+  if (sub === 'book') await refreshBook();
+  else if (sub === 'news') state.domainViews.world_news = await safeRPC('query.world_news', { lang: state.lang });
 }
 
-export async function refreshWorld() {
-  try {
-    state.worldCountries = await rpc('query.world_map', { lang: state.lang });
-    state.dirty.world = false;
-  } catch {
-    state.worldCountries = null;
-  }
-}
-
-export async function refreshLifeSub(sub = state.lifeSub) {
+export async function hydrateLifeSub(sub = state.lifeSub) {
   state.lifeSub = sub;
-  const methodMap = {
-    career: 'query.character',
-    education: 'query.education',
-    businesses: 'query.businesses',
-    housing: 'query.housing',
-    benchmarks: 'query.benchmarks',
-  };
-  try {
-    state.domainViews[`life:${sub}`] = await rpc(methodMap[sub] || 'query.character', { lang: state.lang });
-    state.dirty.life = false;
-  } catch {
-    state.domainViews[`life:${sub}`] = null;
-  }
+  const p = { lang: state.lang };
+  if (sub === 'profile') state.domainViews.identity = await safeRPC('query.identity', p);
+  else if (sub === 'career') state.domainViews.career = await safeRPC('query.character', p);
+  else if (sub === 'education') {
+    const [edu, cred] = await Promise.all([safeRPC('query.education', p), safeRPC('query.credentials', p)]);
+    state.domainViews.education = edu;
+    state.domainViews.credentials = cred;
+  } else if (sub === 'health') {
+    const [id, life, subs] = await Promise.all([safeRPC('query.identity', p), safeRPC('query.lifestyle', p), safeRPC('query.subscriptions', p)]);
+    state.domainViews.identity = id;
+    state.domainViews.lifestyle = life;
+    state.domainViews.subscriptions = subs;
+  } else if (sub === 'housing') state.domainViews.housing = await safeRPC('query.housing', p);
+  else if (sub === 'benchmarks') state.domainViews.benchmarks = await safeRPC('query.benchmarks', p);
+  state.dirty.life = false;
 }
 
-export async function refreshPlannerSub(sub = state.plannerSub) {
-  state.plannerSub = sub;
-  const methodMap = {
-    visa: 'query.planner_visa',
-    city: 'query.planner_city_compare',
-    fire: 'query.planner_tax_fire',
-  };
-  try {
-    state.domainViews[`planner:${sub}`] = await rpc(methodMap[sub] || 'query.planner_visa', { lang: state.lang });
-    state.dirty.planners = false;
-  } catch {
-    state.domainViews[`planner:${sub}`] = null;
+export async function hydrateMoneySub(sub = state.moneySub) {
+  state.moneySub = sub;
+  const p = { lang: state.lang };
+  if (sub === 'cashflow') {
+    const [cf, tx] = await Promise.all([safeRPC('query.cashflow', p), safeRPC('query.tax_breakdown', p)]);
+    state.domainViews.cashflow = cf;
+    state.domainViews.tax = tx;
+  } else if (sub === 'balance') {
+    const [bal, ln] = await Promise.all([safeRPC('query.balance_sheet', p), safeRPC('query.loans', p)]);
+    state.domainViews.balance = bal;
+    state.domainViews.loans = ln;
+  } else if (sub === 'markets') {
+    const [mk, ext] = await Promise.all([safeRPC('query.markets', { lang: state.lang, offset: 0, limit: 60 }), safeRPC('query.markets_extended', p)]);
+    state.fullMarkets = mk;
+    state.domainViews.markets_ext = ext;
+    state.dirty.markets = false;
+  } else if (sub === 'businesses') state.domainViews.businesses = await safeRPC('query.businesses', p);
+  else if (sub === 'fo') state.domainViews.fo = await safeRPC('query.family_office', p);
+  else if (sub === 'ledger') state.domainViews.ledger = await safeRPC('query.sfc_ledger', p);
+  else if (sub === 'planners') {
+    const pSub = state.plannerSub || 'visa';
+    const map = { visa: 'query.planner_visa_matrix', city: 'query.planner_city_compare', fire: 'query.planner_tax_fire' };
+    state.domainViews[`planner_${pSub}`] = await safeRPC(map[pSub] || map.visa, p);
   }
+  state.dirty.money = false;
 }
 
-export async function refreshLegacySub(sub = state.legacySub) {
-  state.legacySub = sub;
-  const methodMap = {
-    hof: 'query.hall_of_fame',
-    bucket: 'query.bucket_list',
-    retirement: 'query.retirement',
-  };
-  try {
-    state.domainViews[`legacy:${sub}`] = await rpc(methodMap[sub] || 'query.hall_of_fame', { lang: state.lang });
-    state.dirty.legacy = false;
-  } catch {
-    state.domainViews[`legacy:${sub}`] = null;
-  }
+export async function hydrateWorldSub(sub = state.worldSub, isoOverride = '') {
+  state.worldSub = sub;
+  const p = { lang: state.lang };
+  if (sub === 'map' || sub === 'macro') {
+    if (!state.worldCountries || state.dirty.world) {
+      state.worldCountries = await safeRPC('query.world_map', p);
+      state.dirty.world = false;
+    }
+  } else if (sub === 'mobility') {
+    const target = isoOverride || state.mapSelectedIso || '';
+    const [mob, tr] = await Promise.all([safeRPC('query.mobility', { lang: state.lang, target_iso3: target }), safeRPC('query.travel', p)]);
+    state.domainViews.mobility = mob;
+    state.domainViews.travel = tr;
+  } else if (sub === 'geo') state.domainViews.geo = await safeRPC('query.geopolitics', p);
+  else if (sub === 'remit') state.domainViews.remit = await safeRPC('query.remittances', p);
 }
 
-export async function refreshCapitalSub(sub = state.capitalSub) {
-  state.capitalSub = sub;
-  const methodMap = {
-    fo: 'query.family_office',
-    geo: 'query.geopolitics',
-    remit: 'query.remittances',
-    ledger: 'query.sfc_ledger',
-  };
-  try {
-    state.domainViews[`capital:${sub}`] = await rpc(methodMap[sub] || 'query.family_office', { lang: state.lang });
-    state.dirty.capital = false;
-  } catch {
-    state.domainViews[`capital:${sub}`] = null;
+export async function hydratePeopleSub(sub = state.peopleSub) {
+  state.peopleSub = sub;
+  const p = { lang: state.lang };
+  if (sub === 'kinship') {
+    const [ft, par, eld, fp] = await Promise.all([
+      safeRPC('query.family_tree', p),
+      safeRPC('query.parenting', p),
+      safeRPC('query.elder_care', p),
+      safeRPC('query.family_plan', p),
+    ]);
+    state.domainViews.family_tree = ft;
+    state.domainViews.parenting = par;
+    state.domainViews.elder_care = eld;
+    state.domainViews.family_plan = fp;
+  } else if (sub === 'secrets') state.domainViews.secrets = await safeRPC('query.secrets', p);
+  else if (sub === 'crime') state.domainViews.crime = await safeRPC('query.crime_legal', p);
+  else if (sub === 'civic') state.domainViews.civic = await safeRPC('query.civic_office', p);
+  else if (sub === 'items') state.domainViews.items = await safeRPC('query.items', p);
+  else if (sub === 'legacy') {
+    const lSub = state.legacySub || 'estate';
+    if (lSub === 'estate') state.domainViews.estate = await safeRPC('query.estate', p);
+    else if (lSub === 'hof') state.domainViews.legacy_hof = await safeRPC('query.hall_of_fame', { limit: 30 });
+    else if (lSub === 'bucket') state.domainViews.legacy_bucket = await safeRPC('query.bucket_list', p);
+    else state.domainViews.legacy_retirement = await safeRPC('query.retirement', p);
   }
-}
-
-export async function refreshPowerSub(sub = state.powerSub) {
-  state.powerSub = sub;
-  const methodMap = {
-    secrets: 'query.secrets',
-    crime: 'query.crime_legal',
-    civic: 'query.civic',
-    items: 'query.items',
-  };
-  try {
-    state.domainViews[`power:${sub}`] = await rpc(methodMap[sub] || 'query.secrets', { lang: state.lang });
-    state.dirty.power = false;
-  } catch {
-    state.domainViews[`power:${sub}`] = null;
-  }
+  state.dirty.people = false;
 }
 
 export async function hydrateActiveTab() {
-  if (state.activeTab === 'book' && state.dirty.book) {
-    await refreshBook();
-  } else if (state.activeTab === 'markets' && state.dirty.markets) {
-    await refreshFullMarkets();
-  } else if (state.activeTab === 'world' && state.dirty.world) {
-    await refreshWorld();
-  } else if (state.activeTab === 'life' && state.dirty.life) {
-    await refreshLifeSub(state.lifeSub);
-  } else if (state.activeTab === 'capital' && state.dirty.capital) {
-    await refreshCapitalSub(state.capitalSub);
-  } else if (state.activeTab === 'power' && state.dirty.power) {
-    await refreshPowerSub(state.powerSub);
-  } else if (state.activeTab === 'planners' && state.dirty.planners) {
-    await refreshPlannerSub(state.plannerSub);
-  } else if (state.activeTab === 'legacy' && state.dirty.legacy) {
-    await refreshLegacySub(state.legacySub);
-  }
+  if (state.activeTab === 'story') await hydrateStorySub(state.storySub);
+  else if (state.activeTab === 'life') await hydrateLifeSub(state.lifeSub);
+  else if (state.activeTab === 'money') await hydrateMoneySub(state.moneySub);
+  else if (state.activeTab === 'world') await hydrateWorldSub(state.worldSub);
+  else if (state.activeTab === 'people') await hydratePeopleSub(state.peopleSub);
+}
+
+export async function refreshBundle() {
+  if (state.refreshPromise) return state.refreshPromise;
+  state.refreshPromise = (async () => {
+    const needCountries = state.activeTab === 'world';
+    const b = await rpc('query.workstation_bundle', {
+      lang: state.lang,
+      include_countries: needCountries,
+      markets_limit: state.activeTab === 'money' && state.moneySub === 'markets' ? 60 : 5,
+    });
+    state.bundle = b;
+    if (needCountries && Array.isArray(b.countries)) {
+      state.worldCountries = b.countries;
+      state.dirty.world = false;
+    }
+    if (b && b.overview) {
+      const ov = b.overview;
+      recordTrajectoryPoint(ov.tick, ov.date, safeBigInt(ov.net_worth_reserve), ov.health, ov.stress);
+    }
+    await hydrateActiveTab();
+    renderAll();
+  })();
+  try { await state.refreshPromise; } finally { state.refreshPromise = null; }
 }
 
 export async function resync() {
   const res = await rpc('sim.resync', { lang: state.lang });
   state.headSeq = res.head_seq || 0;
-  state.timelineId = res.timeline_id || 'main';
+  state.timelineId = res.timeline_id || state.timelineId;
   state.bundle = res.workstation;
-  state.fullMarkets = (res.workstation && res.workstation.markets) || null;
-  state.worldCountries = (res.workstation && res.workstation.countries) || null;
+  if (res.workstation && Array.isArray(res.workstation.markets)) state.fullMarkets = res.workstation.markets;
+  if (res.workstation && Array.isArray(res.workstation.countries)) state.worldCountries = res.workstation.countries;
   markTabsDirty();
-  state.dirty.markets = !state.fullMarkets;
-  state.dirty.world = !state.worldCountries;
-  if (state.bundle && state.bundle.overview) {
-    const ov = state.bundle.overview;
+  if (res.workstation && res.workstation.overview) {
+    const ov = res.workstation.overview;
     recordTrajectoryPoint(ov.tick, ov.date, safeBigInt(ov.net_worth_reserve), ov.health, ov.stress);
   }
-  await refreshAutopilotStatus();
-  await hydrateActiveTab();
+  await Promise.all([hydrateActiveTab(), refreshAutopilotStatus()]);
   renderAll();
 }
 
-export async function refreshBundle() {
-  if (state.refreshPromise) {
-    return state.refreshPromise;
-  }
-  state.refreshPromise = (async () => {
-    try {
-      state.bundle = await rpc('query.workstation_bundle', {
-        lang: state.lang,
-        include_countries: false,
-        markets_limit: 5,
-      });
-      markTabsDirty();
-      if (state.bundle && state.bundle.overview) {
-        const ov = state.bundle.overview;
-        recordTrajectoryPoint(ov.tick, ov.date, safeBigInt(ov.net_worth_reserve), ov.health, ov.stress);
-      }
-      await hydrateActiveTab();
-      renderAll();
-    } finally {
-      state.refreshPromise = null;
-    }
-  })();
-  return state.refreshPromise;
-}
-
-export async function handleTickDeltaPush(delta) {
+export function handleTickDeltaPush(delta) {
   const action = classifyTickDeltaPush(delta, state.headSeq, state.advanceInFlight);
   if (action === 'skip') return;
-  if (action === 'resync') {
-    await resync();
-    return;
-  }
-  state.headSeq = delta.to_seq;
+  if (action === 'resync') { resync().catch(() => {}); return; }
+  state.headSeq = delta.to_seq || state.headSeq;
   recordTrajectoryPoint(delta.tick, delta.date, safeBigInt(delta.net_worth_usd), delta.health, delta.stress);
-  if (delta.paused_by_interrupt || delta.paused_by_milestone || delta.alive === false) {
-    stopAutoPlay();
-  }
-  await refreshBundle();
+  markTabsDirty();
+  refreshBundle().catch(() => {});
 }
 
 export async function previewSelectedCommand() {
@@ -399,64 +477,33 @@ export async function previewSelectedCommand() {
   try {
     payload = JSON.parse($('cmd-payload').value || '{}');
   } catch (e) {
-    $('cmd-preview-out').textContent = `Invalid JSON payload: ${e.message}`;
+    renderStructuredPreview({ valid: false, error: `Invalid JSON: ${e.message}` });
     return;
   }
   try {
     const prev = await rpc('sim.preview', { lang: state.lang, type: state.selectedCmd, payload });
-    $('cmd-preview-out').textContent = JSON.stringify(prev, null, 2);
+    renderStructuredPreview(prev);
   } catch (e) {
-    $('cmd-preview-out').textContent = `Preview error: ${e.message}`;
+    renderStructuredPreview({ valid: false, error: e.message });
   }
 }
 
 export async function applyCommand(type, payload) {
   try {
-    const rec = await rpc('sim.apply', {
+    const res = await rpc('sim.apply', {
       timeline_id: state.timelineId,
-      idempotency_key: uuidKey(),
       expected_seq: state.headSeq,
+      idempotency_key: uuidKey(),
       type,
       payload,
     });
-    state.headSeq = rec.new_seq;
-    if (rec.notice && rec.notice.text) {
-      showToast(rec.notice.text);
-    } else {
-      showToast(`Executed ${type} (seq ${rec.new_seq})`);
-    }
+    state.headSeq = res.head_seq || state.headSeq;
+    markTabsDirty();
     await refreshBundle();
+    showToast(`${state.lang === 'ru' ? 'Выполнено' : 'Applied'}: ${type.replace(/^modern:cmd:/, '').replace(/_/g, ' ')}`);
   } catch (e) {
+    if (e.code === -32004) await resync();
     showToast(e.message, true);
-  }
-}
-
-export async function advanceTicks(ticks) {
-  state.advanceInFlight = true;
-  try {
-    const delta = await rpc('sim.advance', {
-      timeline_id: state.timelineId,
-      idempotency_key: uuidKey(),
-      expected_seq: state.headSeq,
-      ticks,
-    });
-    state.headSeq = delta.to_seq;
-    recordTrajectoryPoint(delta.tick, delta.date, safeBigInt(delta.net_worth_usd), delta.health, delta.stress);
-    if (delta.paused_by_interrupt || delta.paused_by_milestone || delta.alive === false) {
-      stopAutoPlay();
-      if (delta.paused_by_interrupt) showToast('Paused: decision interrupt requires input.');
-      else if (delta.paused_by_milestone) showToast(`Milestone: ${delta.paused_reason || 'reached'}`);
-    }
-    await refreshBundle();
-  } catch (e) {
-    stopAutoPlay();
-    if (e && (e.code === -32090 || (e.data && e.data.code === 'demo_cap_reached'))) {
-      showToast('10-year browser demo cap reached. Download the full offline binary at dolfbarr.github.io/birthseed/#downloads', true);
-    } else {
-      showToast(e.message, true);
-    }
-  } finally {
-    state.advanceInFlight = false;
   }
 }
 
@@ -464,12 +511,47 @@ export async function resolveInterrupt(intrId, choiceId) {
   await applyCommand('resolve_interrupt', { interrupt_id: intrId, choice_id: choiceId });
 }
 
-export async function forkActive(name) {
+export async function advanceTicks(ticks) {
+  if (state.advanceInFlight) return;
+  state.advanceInFlight = true;
   try {
-    const meta = await rpc('timeline.fork', { name: name || `Fork @t${state.bundle.overview.tick}` });
-    state.timelineId = meta.id;
-    showToast(`Forked branch: ${meta.name}`);
-    await resync();
+    const delta = await rpc('sim.advance', {
+      timeline_id: state.timelineId,
+      expected_seq: state.headSeq,
+      idempotency_key: uuidKey(),
+      ticks,
+    });
+    state.headSeq = delta.to_seq || state.headSeq;
+    recordTrajectoryPoint(delta.tick, delta.date, safeBigInt(delta.net_worth_usd), delta.health, delta.stress);
+    markTabsDirty();
+    await refreshBundle();
+    if (delta.stopped_by_interrupt) showToast(t('intr.required'));
+  } catch (e) {
+    stopAutoPlay();
+    if (e.code === -32004) await resync();
+    showToast(e.message, true);
+  } finally {
+    state.advanceInFlight = false;
+  }
+}
+
+export async function loadTimeline(id) {
+  try {
+    stopAutoPlay();
+    state.historyPts = [];
+    state.deathShownTick = -1;
+    const res = await rpc('timeline.load', { timeline_id: id });
+    state.headSeq = res.head_seq || 0;
+    state.timelineId = res.timeline_id;
+    state.bundle = res.workstation;
+    state.fullMarkets = (res.workstation && res.workstation.markets) || null;
+    state.worldCountries = (res.workstation && res.workstation.countries) || null;
+    markTabsDirty();
+    const dlg = $('dlg-timelines');
+    if (dlg && dlg.open) dlg.close();
+    showToast(`Switched to branch: ${id}`);
+    await hydrateActiveTab();
+    renderAll();
   } catch (e) {
     showToast(e.message, true);
   }
@@ -480,27 +562,38 @@ export async function runTimelineDiff() {
   const b = $('diff-branch-b') && $('diff-branch-b').value;
   if (!a || !b) return;
   try {
-    const diff = await rpc('timeline.diff', { branch_a_id: a, branch_b_id: b, latest_heads: true, lang: state.lang });
+    const diff = await rpc('timeline.diff', { branch_a: a, branch_b: b, lang: state.lang });
     renderTimelineDiff(diff);
   } catch (e) {
     showToast(e.message, true);
   }
 }
 
-export async function loadTimeline(id) {
+export async function forkActive(name) {
+  try {
+    const res = await rpc('timeline.fork', { name: name || '' });
+    showToast(`Forked branch: ${res.name} (${res.id})`);
+    await refreshBundle();
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+export async function createTimeline() {
+  const name = $('new-name-input').value.trim();
+  const sc = $('new-scenario-select').value;
+  const launch = sc ? { mode: 'scenario', scenario_id: sc } : { mode: 'random_birth' };
   try {
     stopAutoPlay();
     state.historyPts = [];
-    const res = await rpc('timeline.load', { timeline_id: id });
+    state.deathShownTick = -1;
+    const res = await rpc('timeline.create', { name, launch });
     state.headSeq = res.head_seq || 0;
     state.timelineId = res.timeline_id;
     state.bundle = res.workstation;
-    state.fullMarkets = (res.workstation && res.workstation.markets) || null;
-    state.worldCountries = (res.workstation && res.workstation.countries) || null;
     markTabsDirty();
-    state.dirty.markets = !state.fullMarkets;
-    state.dirty.world = !state.worldCountries;
-    showToast(`Loaded branch: ${id}`);
+    $('dlg-timelines').close();
+    showToast(`Created life: ${res.timeline_id}`);
     await hydrateActiveTab();
     renderAll();
   } catch (e) {
@@ -508,28 +601,27 @@ export async function loadTimeline(id) {
   }
 }
 
-export async function createTimeline() {
+export async function startDemoPreset(presetSlug) {
+  const map = {
+    age35: { mode: 'custom_birth', quick_start_preset: 'age35_mid_family', label: 'Age 35 · Mid-Career & Family' },
+    age25: { mode: 'custom_birth', quick_start_preset: 'age25_early_career', label: 'Age 25 · Early Career' },
+    age18: { mode: 'custom_birth', quick_start_preset: 'age18_uni_trade', label: 'Age 18 · University' },
+    birth: { mode: 'random_birth', quick_start_preset: '', label: 'Age 0 · Classic Birth' },
+  };
+  const cfg = map[presetSlug] || map.age35;
   try {
     stopAutoPlay();
-    const seed = $('new-seed-input').value.trim();
-    const scenario = $('new-scenario-select').value;
     state.historyPts = [];
     state.deathShownTick = -1;
     const res = await rpc('timeline.create', {
-      name: scenario ? `Scenario: ${scenario}` : 'New Worldline',
-      seed,
-      launch: scenario ? { scenario_id: scenario } : {},
+      name: cfg.label,
+      launch: { mode: cfg.mode, quick_start_preset: cfg.quick_start_preset },
     });
     state.headSeq = res.head_seq || 0;
     state.timelineId = res.timeline_id;
     state.bundle = res.workstation;
-    state.fullMarkets = (res.workstation && res.workstation.markets) || null;
-    state.worldCountries = (res.workstation && res.workstation.countries) || null;
     markTabsDirty();
-    state.dirty.markets = !state.fullMarkets;
-    state.dirty.world = !state.worldCountries;
-    $('dlg-timelines').close();
-    showToast(`Created timeline ${res.timeline_id}`);
+    showToast(`Started ${cfg.label}`);
     await hydrateActiveTab();
     renderAll();
   } catch (e) {
@@ -538,16 +630,11 @@ export async function createTimeline() {
 }
 
 export async function refreshWeeklyChallenge() {
-  const el = $('weekly-challenge-summary');
-  if (!el) return;
   try {
-    const sum = await rpc('challenge.weekly', {});
-    const parts = [sum.title || 'Weekly Challenge', sum.code || '', `Seed #${sum.seed}`];
-    if (sum.ironman) parts.push('IRONMAN');
-    el.textContent = parts.filter(Boolean).join(' · ');
-  } catch (e) {
-    el.textContent = `Weekly challenge unavailable: ${e.message}`;
-  }
+    const wk = await rpc('challenge.weekly', {});
+    const info = $('weekly-challenge-info');
+    if (info && wk) info.textContent = `${wk.week_id} · ${wk.title} · Code: ${wk.code}`;
+  } catch { /* ignore */ }
 }
 
 export async function startChallenge(code = '') {
@@ -559,13 +646,10 @@ export async function startChallenge(code = '') {
     state.headSeq = res.head_seq || 0;
     state.timelineId = res.timeline_id;
     state.bundle = res.workstation;
-    state.fullMarkets = (res.workstation && res.workstation.markets) || null;
-    state.worldCountries = (res.workstation && res.workstation.countries) || null;
     markTabsDirty();
-    state.dirty.markets = !state.fullMarkets;
-    state.dirty.world = !state.worldCountries;
-    $('dlg-timelines').close();
-    showToast(code ? `Started challenge ${code}` : 'Started weekly shared-seed challenge');
+    const dlg = $('dlg-timelines');
+    if (dlg && dlg.open) dlg.close();
+    showToast(code ? `Started challenge ${code}` : 'Started weekly challenge');
     await hydrateActiveTab();
     renderAll();
   } catch (e) {
@@ -585,7 +669,7 @@ export async function savePrefs(next) {
       await refreshLocaleCatalog();
       const cat = await rpc('commands.catalog', { lang: state.lang });
       state.commands = (cat && cat.commands) || state.commands;
-      renderCommandCatalog($('cmd-search').value || '', previewSelectedCommand);
+      renderCommandCatalog(($('cmd-search') && $('cmd-search').value) || '', previewSelectedCommand);
     }
     await resync();
   } catch (e) {
@@ -593,16 +677,43 @@ export async function savePrefs(next) {
   }
 }
 
-export function switchCenterTab(tab) {
-  state.activeTab = tab;
-  document.querySelectorAll('.center-tab').forEach((b) => {
-    const on = b.dataset.tab === tab;
+const LEGACY_TAB_MAP = {
+  book: ['story', 'book'],
+  chronicle: ['story', 'chronicle'],
+  markets: ['money', 'markets'],
+  world: ['world', 'map'],
+  life: ['life', 'profile'],
+  capital: ['money', 'fo'],
+  power: ['people', 'secrets'],
+  planners: ['money', 'planners'],
+  legacy: ['people', 'legacy'],
+};
+
+export function switchCenterTab(tab, subOverride = '') {
+  let targetTab = tab;
+  let sub = subOverride;
+  if (LEGACY_TAB_MAP[tab]) {
+    [targetTab, sub] = LEGACY_TAB_MAP[tab];
+    if (subOverride) sub = subOverride;
+  }
+  if (!['story', 'life', 'money', 'world', 'people'].includes(targetTab)) targetTab = 'story';
+  state.activeTab = targetTab;
+  if (sub) {
+    if (targetTab === 'story') state.storySub = sub;
+    else if (targetTab === 'life') state.lifeSub = sub;
+    else if (targetTab === 'money') state.moneySub = sub;
+    else if (targetTab === 'world') state.worldSub = sub;
+    else if (targetTab === 'people') state.peopleSub = sub;
+  }
+  document.querySelectorAll('#primary-tablist .center-tab').forEach((b) => {
+    const on = b.dataset.tab === targetTab;
     b.classList.toggle('active', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.setAttribute('tabindex', on ? '0' : '-1');
   });
-  ['book', 'chronicle', 'markets', 'world', 'life', 'capital', 'power', 'planners', 'legacy'].forEach((t) => {
-    const p = $(`panel-${t}`);
-    if (p) p.classList.toggle('hidden', t !== tab);
+  ['story', 'life', 'money', 'world', 'people'].forEach((k) => {
+    const p = $(`panel-${k}`);
+    if (p) p.classList.toggle('hidden', k !== targetTab);
   });
   hydrateActiveTab().then(() => renderAll());
 }
@@ -614,9 +725,7 @@ function launchModalHandlers() {
       if (dlg && dlg.open) dlg.close();
       await loadTimeline(tlId);
     },
-    onTogglePack: async (packId) => {
-      await togglePackID(packId);
-    },
+    onTogglePack: async (packId) => togglePackID(packId),
   };
 }
 
@@ -665,15 +774,17 @@ export async function submitLaunchNewWorld() {
     const seed = (($('launch-seed-input') && $('launch-seed-input').value) || '').trim();
     const ironman = Boolean($('launch-ironman-chk') && $('launch-ironman-chk').checked);
     const launch = { mode, ironman };
-    let name = 'New Worldline';
+    let name = 'New Life';
     if (mode === 'random_birth') {
-      launch.birth_region = state.launchRegion || 'world';
+      launch.birth_region = state.launchRegion || 'whole_world';
       name = `Random (${launch.birth_region})`;
     } else if (mode === 'custom_birth') {
       launch.city_def_id = state.launchCityId || '';
       launch.country_iso3 = state.launchCountryIso3 || '';
       launch.family_wealth_class = ($('launch-family-class') && $('launch-family-class').value) || '';
+      launch.biological_sex = ($('launch-bio-sex') && $('launch-bio-sex').value) || '';
       launch.gender_identity = ($('launch-gender') && $('launch-gender').value) || '';
+      launch.romantic_orientation = ($('launch-orientation') && $('launch-orientation').value) || '';
       launch.quick_start_preset = ($('launch-quick-start') && $('launch-quick-start').value) || '';
       const ageVal = Number(($('launch-age-input') && $('launch-age-input').value) || 0);
       if (ageVal > 0) launch.starting_age = ageVal;
@@ -688,11 +799,7 @@ export async function submitLaunchNewWorld() {
     state.headSeq = res.head_seq || 0;
     state.timelineId = res.timeline_id;
     state.bundle = res.workstation;
-    state.fullMarkets = (res.workstation && res.workstation.markets) || null;
-    state.worldCountries = (res.workstation && res.workstation.countries) || null;
     markTabsDirty();
-    state.dirty.markets = !state.fullMarkets;
-    state.dirty.world = !state.worldCountries;
     const dlg = $('dlg-launch');
     if (dlg && dlg.open) dlg.close();
     showToast(`Started ${name}`);
@@ -727,12 +834,8 @@ export async function togglePackID(packId) {
 export async function validateAllPacks() {
   try {
     const rep = await rpc('packs.validate', {});
-    if (rep.ok) {
-      showToast(`Pack validation OK (${(rep.order || []).join(', ')})`);
-    } else {
-      const cnt = (rep.diagnostics || []).length;
-      showToast(`Pack validation found ${cnt} issue(s)`, true);
-    }
+    if (rep.ok) showToast(`Pack validation OK (${(rep.order || []).join(', ')})`);
+    else showToast(`Pack validation found ${(rep.diagnostics || []).length} issue(s)`, true);
   } catch (e) {
     showToast(e.message, true);
   }
@@ -753,7 +856,7 @@ export async function exportActiveReplay() {
       a.click();
       URL.revokeObjectURL(url);
     }
-    showToast(`Exported deterministic replay for ${state.timelineId}`);
+    showToast(`Exported deterministic replay (${state.timelineId})`);
   } catch (e) {
     showToast(e.message, true);
   }
@@ -764,7 +867,7 @@ export async function verifyReplayJSON(rawText) {
     const parsed = JSON.parse(rawText);
     const rep = await rpc('replay.verify', { bundle: parsed });
     renderReplayVerifyReport(rep);
-    showToast(rep.verified ? 'Replay VERIFIED OK (bit-exact StateSHA256)' : `Replay mismatch: ${rep.error || 'failed'}`, !rep.verified);
+    showToast(rep.verified ? 'Replay verified bit-exact' : `Replay mismatch: ${rep.error || 'failed'}`, !rep.verified);
   } catch (e) {
     showToast(`Invalid replay JSON: ${e.message}`, true);
   }

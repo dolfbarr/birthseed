@@ -25,6 +25,7 @@ fi
 cp "${ROOT_DIR}/site/demo/index.html" "${OUT_DIR}/index.html"
 cp "${ROOT_DIR}/site/demo/demo_boot.js" "${OUT_DIR}/demo_boot.js"
 cp "${ROOT_DIR}/internal/webui/assets/styles.css" "${OUT_DIR}/styles.css"
+cp "${ROOT_DIR}/internal/webui/assets/icons.svg" "${OUT_DIR}/icons.svg"
 cp -r "${ROOT_DIR}/internal/webui/assets/js/." "${OUT_DIR}/js/"
 
 if command -v zip >/dev/null 2>&1; then

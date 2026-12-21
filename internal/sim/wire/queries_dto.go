@@ -55,58 +55,82 @@ type VitalBarDTO struct {
 	Contributors []VitalContributorDTO `json:"contributors,omitempty"`
 }
 
+// VitalRemediationDTO describes an actionable 1-click remediation offered in the Vital Diagnostics inspector (v2.7.0).
+type VitalRemediationDTO struct {
+	ActionID    string `json:"action_id"`
+	Label       string `json:"label"`
+	Subtitle    string `json:"subtitle,omitempty"`
+	CommandType string `json:"command_type"`
+	PayloadJSON string `json:"payload_json,omitempty"`
+	Available   bool   `json:"available"`
+	Reason      string `json:"reason,omitempty"`
+}
+
 // VitalStatusDTO is returned by query.vital_status.
 type VitalStatusDTO struct {
-	Tick              kernel.Tick           `json:"tick"`
-	Date              string                `json:"date"`
-	AgeYears          int                   `json:"age_years"`
-	Alive             bool                  `json:"alive"`
-	LifeStage         string                `json:"life_stage"`
-	Bars              []VitalBarDTO         `json:"bars"`
-	Conditions        []string              `json:"conditions,omitempty"`
-	ResilienceScore   float64               `json:"resilience_score,omitempty"`
-	ReliefHabituation []VitalContributorDTO `json:"relief_habituation,omitempty"`
+	Tick                kernel.Tick           `json:"tick"`
+	Date                string                `json:"date"`
+	AgeYears            int                   `json:"age_years"`
+	Alive               bool                  `json:"alive"`
+	LifeStage           string                `json:"life_stage"`
+	BioAge              float64               `json:"bio_age,omitempty"`
+	BioAgeOffset        float64               `json:"bio_age_offset,omitempty"`
+	StressEquilibrium   float64               `json:"stress_equilibrium,omitempty"`
+	NextStressThreshold float64               `json:"next_stress_threshold,omitempty"`
+	CopingSummary       LocalizedText         `json:"coping_summary,omitempty"`
+	Bars                []VitalBarDTO         `json:"bars"`
+	Conditions          []string              `json:"conditions,omitempty"`
+	ResilienceScore     float64               `json:"resilience_score,omitempty"`
+	ReliefHabituation   []VitalContributorDTO `json:"relief_habituation,omitempty"`
+	Remediations        []VitalRemediationDTO `json:"remediations,omitempty"`
 }
 
 // OverviewDTO is the transport-safe primary character dossier and HUD snapshot.
 type OverviewDTO struct {
-	TimelineID        string            `json:"timeline_id"`
-	ActorID           EntityIDStr       `json:"actor_id"`
-	FullName          string            `json:"full_name"`
-	AgeYears          int               `json:"age_years"`
-	Alive             bool              `json:"alive"`
-	Tick              kernel.Tick       `json:"tick"`
-	Date              string            `json:"date"`
-	Cadence           string            `json:"cadence"`
-	Focus             string            `json:"focus"`
-	CountryISO3       string            `json:"country_iso3"`
-	CountryName       string            `json:"country_name"`
-	CityDefID         string            `json:"city_def_id"`
-	CityName          string            `json:"city_name"`
-	Currency          kernel.ResourceID `json:"currency"`
-	ReserveCurrency   kernel.ResourceID `json:"reserve_currency"`
-	CashLocal         MoneyDTO          `json:"cash_local"`
-	NetWorthReserve   MoneyDTO          `json:"net_worth_reserve"`
-	MonthlyIncome     MoneyDTO          `json:"monthly_income"`
-	MonthlyExpenses   MoneyDTO          `json:"monthly_expenses"`
-	Health            float64           `json:"health"`
-	Stress            float64           `json:"stress"`
-	Happiness         float64           `json:"happiness"`
-	Education         float64           `json:"education"`
-	Reputation        float64           `json:"reputation"`
-	SocialCapital     float64           `json:"social_capital"`
-	BandwidthUsed     int               `json:"bandwidth_used"`
-	BandwidthTotal    int               `json:"bandwidth_total"`
-	CareerTitle       string            `json:"career_title,omitempty"`
-	LifestyleTier     string            `json:"lifestyle_tier,omitempty"`
-	HousingMode       string            `json:"housing_mode,omitempty"`
-	MaritalStatus     string            `json:"marital_status,omitempty"`
-	IronmanMode       bool              `json:"ironman_mode,omitempty"`
-	ScenarioID        string            `json:"scenario_id,omitempty"`
-	ScenarioStatus    string            `json:"scenario_status,omitempty"`
-	ScenarioMedal     string            `json:"scenario_medal,omitempty"`
-	PendingInterrupts int               `json:"pending_interrupts"`
-	Opportunities     int               `json:"opportunities"`
+	TimelineID          string            `json:"timeline_id"`
+	ActorID             EntityIDStr       `json:"actor_id"`
+	FullName            string            `json:"full_name"`
+	AgeYears            int               `json:"age_years"`
+	LifeStage           string            `json:"life_stage,omitempty"`
+	BiologicalSex       string            `json:"biological_sex,omitempty"`
+	GenderIdentity      string            `json:"gender_identity,omitempty"`
+	RomanticOrientation string            `json:"romantic_orientation,omitempty"`
+	PronounPolicy       string            `json:"pronoun_policy,omitempty"`
+	ChildhoodActivity   string            `json:"childhood_activity,omitempty"`
+	RetirementPursuit   string            `json:"retirement_pursuit,omitempty"`
+	Alive               bool              `json:"alive"`
+	Tick                kernel.Tick       `json:"tick"`
+	Date                string            `json:"date"`
+	Cadence             string            `json:"cadence"`
+	Focus               string            `json:"focus"`
+	CountryISO3         string            `json:"country_iso3"`
+	CountryName         string            `json:"country_name"`
+	CityDefID           string            `json:"city_def_id"`
+	CityName            string            `json:"city_name"`
+	Currency            kernel.ResourceID `json:"currency"`
+	ReserveCurrency     kernel.ResourceID `json:"reserve_currency"`
+	CashLocal           MoneyDTO          `json:"cash_local"`
+	NetWorthReserve     MoneyDTO          `json:"net_worth_reserve"`
+	MonthlyIncome       MoneyDTO          `json:"monthly_income"`
+	MonthlyExpenses     MoneyDTO          `json:"monthly_expenses"`
+	Health              float64           `json:"health"`
+	Stress              float64           `json:"stress"`
+	Happiness           float64           `json:"happiness"`
+	Education           float64           `json:"education"`
+	Reputation          float64           `json:"reputation"`
+	SocialCapital       float64           `json:"social_capital"`
+	BandwidthUsed       int               `json:"bandwidth_used"`
+	BandwidthTotal      int               `json:"bandwidth_total"`
+	CareerTitle         string            `json:"career_title,omitempty"`
+	LifestyleTier       string            `json:"lifestyle_tier,omitempty"`
+	HousingMode         string            `json:"housing_mode,omitempty"`
+	MaritalStatus       string            `json:"marital_status,omitempty"`
+	IronmanMode         bool              `json:"ironman_mode,omitempty"`
+	ScenarioID          string            `json:"scenario_id,omitempty"`
+	ScenarioStatus      string            `json:"scenario_status,omitempty"`
+	ScenarioMedal       string            `json:"scenario_medal,omitempty"`
+	PendingInterrupts   int               `json:"pending_interrupts"`
+	Opportunities       int               `json:"opportunities"`
 }
 
 // ChronicleEntryWireDTO is a single localized chronicle entry for cursor-paginated feeds.
@@ -258,16 +282,17 @@ type WorldCountryRowDTO struct {
 
 // SocialContactDTO summarizes one family/social contact for query.social.
 type SocialContactDTO struct {
-	EntityID     EntityIDStr `json:"entity_id"`
-	FullName     string      `json:"full_name"`
-	Relation     string      `json:"relation"`
-	AgeYears     int         `json:"age_years"`
-	Alive        bool        `json:"alive"`
-	Affinity     float64     `json:"affinity"`
-	Trust        float64     `json:"trust"`
-	CityName     string      `json:"city_name,omitempty"`
-	DeathCause   string      `json:"death_cause,omitempty"`
-	IsHeirTarget bool        `json:"is_heir_target,omitempty"`
+	EntityID      EntityIDStr `json:"entity_id"`
+	FullName      string      `json:"full_name"`
+	Relation      string      `json:"relation"`
+	RelationLabel string      `json:"relation_label,omitempty"`
+	AgeYears      int         `json:"age_years"`
+	Alive         bool        `json:"alive"`
+	Affinity      float64     `json:"affinity"`
+	Trust         float64     `json:"trust"`
+	CityName      string      `json:"city_name,omitempty"`
+	DeathCause    string      `json:"death_cause,omitempty"`
+	IsHeirTarget  bool        `json:"is_heir_target,omitempty"`
 }
 
 // LedgerRowDTO summarizes one currency balance for query.ledger.
