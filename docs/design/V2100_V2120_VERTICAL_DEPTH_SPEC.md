@@ -2,7 +2,7 @@
 
 - **Status**: Proposed (All 6 architectural decision branches locked via `/grill-me` on `2026-12-21`)
 - **Target Releases**: `v2.10.0`, `v2.11.0`, `v2.12.0` (strictly forward-only atomic releases)
-- **Scope Origin**: Cleanroom game-design benchmarking of public competitor changelogs (*1 in 8 Billion*, *BitLife*, *AltLife*, *RealLives*) — zero copied prose, art, trademarks, or formulas.
+- **Scope Origin**: Cleanroom vertical-depth expansion — 100% original simulation architecture, prose, formulas, and empirical calibration.
 - **Explicit Exclusions**: Further expansion of historical birth eras beyond `v2.9.0` (`1960`/`1980`/`2000`/`2026`); interactive card/roulette gambling minigames; outbound telemetry / server-hosted memorial walls; supernatural/magic/cult mechanics (left strictly to external Mod SDK packs).
 
 ---
@@ -14,7 +14,7 @@
 | 1 | **Domain Scope** | Include 5 vertical clusters: (a) Stateful Long-Arc Echoes + Offline SDG/Cohort Album, (b) Creative & Media Production Studio, (c) Restaurant Ops + Inventor's Lab + Pro/Combat Sports, (d) Garage & Motorsport (Circuit + Street), (e) Gambling & Casino. Exclude deeper historical era timelines. | Keeps modern-2026 empirical world cohesive while closing the highest-replayability mechanical gaps. |
 | 2 | **Gambling & Casino Compliance / SFC** | Full loop (player gambling sessions + casino ownership/licensing/compliance) with strictly negative EV (`-2%..-8%`) cleared through SFC counterparty pools, behavioral gambling-compulsion habit + therapy/self-exclusion, abstract two-phase `Plan`/`Execute` sessions (zero interactive minigames), zero positive stress buffs, and automatic hiding/suppression in `classroom` mode. | Preserves `Ledger.VerifyConservation()`, eliminates `ArchOptimizerBot` infinite-money exploits, avoids PEGI/ACB/Steam minigame pitfalls, and maintains 100% TUI + WebUI/Electron parity. |
 | 3 | **UX Disclosure & Turn Pacing** | **Progressive Disclosure** with zero new top-level tabs: each loop surfaces contextually where relevant (`Creative/Sports/Inventor` in `Life -> Career/Hobbies`, `Restaurant/Casino` in `Money -> Businesses`, `Garage/Racing` in `People -> Inventory/Crime`) and runs monthly via standing policies with rare high-leverage decisions (release, bout, race, inspection, audit). | Prevents top-bar bloat and preserves crisp monthly tick pacing for players not engaging in a given vertical. |
-| 4 | **Economic Variance & Anti-Exploit Balance** | **Realistic Pareto (winner-take-most)** distribution: median creator/athlete earns modest/side-hustle income; top 1–3% reach millions via royalties/contracts/purses; real risks include audience/algorithm decay, burnout, athletic peak decline (`30–35`) & career-ending injuries, vehicle depreciation/maintenance & street-racing crash/arrest liability — strictly enforced by `ArchOptimizerBot` & `tools/balance -mc -strict`. | Prevents BitLife/AltLife-style guaranteed age-25 multimillionaire inflation while rewarding mastery and lucky breakouts. |
+| 4 | **Economic Variance & Anti-Exploit Balance** | **Realistic Pareto (winner-take-most)** distribution: median creator/athlete earns modest/side-hustle income; top 1–3% reach millions via royalties/contracts/purses; real risks include audience/algorithm decay, burnout, athletic peak decline (`30–35`) & career-ending injuries, vehicle depreciation/maintenance & street-racing crash/arrest liability — strictly enforced by `ArchOptimizerBot` & `tools/balance -mc -strict`. | Prevents arcade-style guaranteed age-25 multimillionaire inflation while rewarding mastery and lucky breakouts. |
 | 5 | **Stateful Echoes & Offline Privacy** | 100% offline, zero-telemetry architecture: bounded `MemoryAnchor` list (`<= 24` entries, `omitempty`) on `PersonComponent` tracking pivotal early decisions with live/deceased `TargetID` guards for 15–35y callbacks + Chronicle integration; local End-of-Life Milestone Album & SDG/Cohort Reflection powered strictly by embedded 186-country UN WPP / World Bank / OECD baselines + local SQLite Hall of Fame. | Strictly honors `PRIVACY.md` zero-telemetry contract and guarantees `v1.0.0`/`v2.0.0` golden save backward compatibility (`< 2 KiB` serialized overhead). |
 | 6 | **Release Sequencing & Client Parity** | 3 atomic releases (`v2.10.0` -> `v2.11.0` -> `v2.12.0`) with **100% TUI + WebUI/Electron parity** (`wire` DTOs + `query.*` RPCs + TUI views/modals + WebUI contextual panels) and full balance/coverage gates on every release. | Eliminates giant risky diffs and preserves permanent CLI/TUI/WebUI/Desktop parity. |
 
@@ -50,24 +50,26 @@ All changes strictly obey `AGENTS.md` `depguard` boundaries:
 
 ## 4. Three-Wave Implementation Roadmap & Checklist
 
-### Wave A — `v2.10.0`: Stateful Narrative Echoes, Offline SDG Cohort Album & Creative/Media Studio
-- [ ] **A1. `MemoryAnchor` Engine & Long-Arc Echoes**:
+### Wave A — `v2.10.0`: Stateful Narrative Echoes, Offline SDG Cohort Album & Creative/Media Studio *(Shipped)*
+- [x] **A1. `MemoryAnchor` Engine & Long-Arc Echoes**:
   - Add `MemoryAnchor` (`ID`, `Kind`, `Tick`, `TargetID`, `CityID`, `Tag`, `Weight`) + `MemoryAnchors []MemoryAnchor` (`omitempty`, max 24) on `modern.PersonComponent`.
   - Record anchors on pivotal life events (mentorship, university/olympiad, emigration, first startup/rejection, arrest, marriage/divorce, breakout creative release).
   - Add `20+` bilingual EN/RU stateful 15–35y callback storylets (`packs/modern-2026/storylets_v2100.yaml`) referencing live/deceased `TargetID` and `CityID` cleanly; wire echo references into `internal/chronicle` literary chapters.
-- [ ] **A2. Offline End-of-Life Milestone Album & SDG / Birth-Cohort Reflection**:
+- [x] **A2. Offline End-of-Life Milestone Album & SDG / Birth-Cohort Reflection**:
   - Add `QueryLifeReflection(lang)` (`internal/sim`) & `query.life_reflection` RPC comparing finished life outcomes (lifespan, education attainment, real peak/final net worth, health/stability, mobility, civic/philanthropic footprint) against embedded 186-country UN WPP / World Bank / OECD baselines + local SQLite Hall of Fame percentiles.
   - Render visual Milestone Album & SDG Cohort Reflection card in Death/Succession modal (WebUI/Electron + TUI `EndScreen`) and enrich the downloadable `.svg`/`.png` Life Card.
-- [ ] **A3. Active Creative & Media Production Studio**:
+- [x] **A3. Active Creative & Media Production Studio**:
   - Add `modern.CompCreative` (`CreativeStudioComponent`, `omitempty`) supporting 3 production tracks: **Film/Documentary**, **Music Album/Masters**, and **Creator/Video Channel** (standing monthly cadence, audience/subscribers, algorithm decay, sponsorships, festival/award rolls, back-catalog royalties cleared via SFC).
   - Add two-phase commands (`start_creative_project`, `set_creator_channel_policy`, `sell_catalog_rights`), `query.creative_studio` RPC, TUI contextual panel in `Career/Hobbies`, and WebUI contextual card in `Life -> Career`.
-- [ ] **A4. Verification Gate (`v2.10.0`)**:
+- [x] **A4. Verification Gate (`v2.10.0`)**:
   - `make check` (`>=85%` coverage), `TestDeterminism -count=5`, `testdata/golden/v1.0.0` + `v2.0.0` compat, `tools/balance -mc -strict` (`ArchOptimizerBot`), Playwright E2E + `axe-core`, and visual screenshot inspection.
 
-### Wave B — `v2.11.0`: Operational Verticals — Restaurant Ops, Inventor's Lab & Pro/Combat Sports
-- [ ] **B1. Hands-On Hospitality & Restaurant Operations**:
-  - Extend `modern.FirmComponent` with `HospitalityOps *HospitalityOpsState` (`omitempty`: menu tier, kitchen/FOH staffing ratio, hygiene/inspection score, star rating `0..3`, reputation/review trend) for `hospitality` businesses.
-  - Add two-phase commands (`set_restaurant_ops`, `expand_venue_location`), monthly inspection/critic storylets, TUI & WebUI contextual controls inside `Money -> Businesses`.
+### Wave B — `v2.11.0`: Operational Verticals — Restaurant/Retail Ops, Inventor's Lab & Pro/Combat Sports
+- [ ] **B1. Hands-On Hospitality, Ethnic Restaurants, Small Retail & Franchise Operations**:
+  - Extend `modern.FirmComponent` with `HospitalityOps *HospitalityOpsState` (`omitempty`: menu tier, **origin/ethnic cuisine tag** linking player heritage/birth/lived countries to local & diaspora demand, kitchen/FOH staffing ratio, hygiene/inspection score, star rating `0..3`, reputation/review trend) for `hospitality` businesses.
+  - Add dedicated `small_retail_shop` (corner shop / neighborhood market) archetype and regional convenience/cafe franchise formats (`convenience_mini_mart`, `specialty_cafe_chain`) alongside existing `franchise_unit`.
+  - Add two-phase commands (`set_restaurant_ops`, `expand_venue_location` supporting multi-unit expansion gambles for `<30`-staff small/mid-size firms), monthly inspection/critic storylets, structured **Retirement Business Disposition Prompt** on `CmdRetire` (Sell / Hand over to `HeirGMID` / Keep passive GM), and TUI & WebUI contextual controls inside `Money -> Businesses`.
+  - Raise macOS runner `timeout-minutes` to `35` in `.github/workflows/release.yml` to eliminate queue-wait cancellations.
 - [ ] **B2. Inventor's Lab (Prototypes -> Products)**:
   - Extend `PersonComponent` with `Prototypes []PrototypeProject` (`omitempty`) linking R&D work, `TechWaves` phase, `Patents`, hardware/software prototyping costs, regulatory testing, and commercial product launch/licensing royalties.
   - Add two-phase commands (`start_prototype`, `commercialize_prototype`), `query.inventor_lab` RPC, and contextual TUI/WebUI panels under `Life -> Career`.

@@ -1,8 +1,9 @@
-# Birthseed `v2.13.0` – `v2.14.0` Specification: Personal Memory UX, Lifecycle Realism, Bilateral Historical Memory & Cultural Depth
+# Birthseed `v2.13.0` – `v2.14.0` Specification: Personal Memory UX, Death-Screen Epilogue, Bilateral Historical Memory, 57-Country Cultural/Caste Depth & Family Law
 
 **Status:** Approved Roadmap Specification (`2026-12-21`)  
 **Target Releases:** `v2.13.0` (Wave D), `v2.14.0` (Wave E)  
 **Predecessor:** [`V2100_V2120_VERTICAL_DEPTH_SPEC.md`](./V2100_V2120_VERTICAL_DEPTH_SPEC.md)  
+**Successors:** [`V2150_ONOMASTICS_BIOLOGY_MULTIPLES_SPEC.md`](./V2150_ONOMASTICS_BIOLOGY_MULTIPLES_SPEC.md), [`V2160_EDUCATION_CAREERS_MILITARY_SPEC.md`](./V2160_EDUCATION_CAREERS_MILITARY_SPEC.md), [`V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md`](./V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md)  
 **Architectural Constraints:** Strict acyclic package DAG (`golangci-lint` `depguard`), 100% offline zero-telemetry execution, 128-bit SFC ledger conservation (`VerifyConservation`), two-phase `Plan == Execute` commands, `omitempty` backward snapshot compatibility with `v1.0.0`/`v2.0.0` golden fixtures, and full TUI + WebUI/Electron parity.
 
 ---
@@ -10,113 +11,117 @@
 ## 1. Design Principles & Guardrails
 
 1. **100% Offline & Privacy-First**: All bookmarks, journal notes, Hall of Fame dashboards, Life Compass emblems, blocked-name filters, and external-AI clipboard prompt exports stay strictly local. Zero outbound HTTP calls, zero third-party API keys, zero analytics.
-2. **Institutional, Symmetric Historical Memory (Zero Stereotyping)**: Bilateral historical ties and tensions (`v2.14.0`) model verifiable institutional, diplomatic, linguistic, and legal-ancestry structures (visa barriers, diplomatic recognition, trade blocs, *jus sanguinis* repatriation, shared lingua franca, multi-decade sanction scars, generational family reconciliation). Every tension is dynamic, symmetric across all 186 countries, and capable of decaying across peaceful decades or escalating after simulation wars/sanctions.
-3. **Positive-Capability Neurodivergence**: Neurodivergent profiles (`v2.14.0`) never act as flat statistical debuffs; every profile pairs realistic country-dependent diagnosis/accommodation friction with distinct aptitude upsides (e.g., hyperfocus/divergent creativity/spatial-analytical lift).
-4. **Content Safety & Classroom Compliance**:
-   - Excludes graphic wartime atrocities, self-harm/suicide, and non-consensual sexual violence to protect multi-region age ratings (`ACB`/`USK`/`PEGI`/`ESRB`/Steam) and classroom usability.
-   - When `ContentFilter == "classroom"`, bilateral diplomacy, visa rules, repatriation, and languages remain active while acute ethno-political household-friction storylets are suppressed.
-5. **Progressive Disclosure**: Zero new top-level navigation tabs in TUI or WebUI/Electron. All controls mount cleanly inside existing Story, Life, Money, World, People, Settings, and Hall of Fame panels.
+2. **Institutional, Symmetric Historical & Structural Modeling (Zero Stereotyping)**:
+   - Bilateral historical ties and tensions (`v2.14.0`) model verifiable institutional, diplomatic, linguistic, and legal-ancestry structures (visa barriers, diplomatic recognition, trade blocs, *jus sanguinis* repatriation, shared lingua franca, multi-decade sanction scars, generational family reconciliation). Every tension is dynamic, symmetric across 186 countries, and capable of decaying across peaceful decades or escalating after simulation wars/sanctions.
+   - Ethnic, minority, caste, Indigenous, and subnational disparities model **strictly structural/socioeconomic environments** (access to schooling, formal credit, registration, regional life expectancy, and traditional livelihoods) with **zero innate attribute bias**.
+3. **Positive-Capability Neurodivergence**: Neurodivergent profiles (`v2.14.0`) never act as flat statistical debuffs; every profile pairs realistic country-dependent diagnosis/accommodation friction with distinct aptitude upsides.
+4. **Content Safety, Rating Compliance & Classroom Mode**:
+   - Excludes graphic wartime atrocities, player-selectable self-harm, and any depiction or framing of sexual violence to protect multi-region age ratings (`ACB`/`USK`/`PEGI`/`ESRB`/Steam) and classroom usability.
+   - Severe untreated mental-health crisis mortality (non-interactive statistical tail after repeated treatment/support off-ramps, phrased neutrally as sudden/undetermined passing) and non-graphic severe personal trauma (`ptsd_grief` with zero sexual or graphic-violence wording) are **completely disabled** when `ContentFilter == "classroom"`, as are acute ethno-political household-friction storylets.
+5. **Progressive Disclosure**: Zero new top-level navigation tabs in TUI or WebUI/Electron. All controls mount cleanly inside existing Story, Life, Money, World, People, Settings, Death/Succession, and Hall of Fame panels.
 
 ---
 
-## 2. `v2.13.0` (Wave D) — Personal Memory UX, Accessibility & Lifecycle Realism
+## 2. `v2.13.0` (Wave D) — Personal Memory UX, Death-Screen Epilogue, Age-5 Temperament & Romance Polish
 
-### D1. Chronicle Bookmarks (`★`), 1-Line Player Notes (`✎`) & "Unfinished Threads"
+### D1. Chronicle Bookmarks (`★`), 1-Line Player Notes (`✎`) & Death-Screen Epilogue
 - **State (`internal/domain/modern/components.go`)**:
   - Add `StarredChronicleSeqs []uint64` (`json:"starred_chronicle_seqs,omitempty"`, cap `32`) and `PlayerNotes []PlayerJournalNote` (`json:"player_notes,omitempty"`, cap `64`: `{Tick, Seq, Text string <= 160 runes}`) on `PersonComponent`.
 - **Commands (`internal/sim/`)**:
   - `toggle_star_chronicle` (`{seq}`): toggles bookmark on any personal chronicle entry (deterministic, zero RNG).
   - `add_journal_note` (`{text, seq}`): appends a UTF-8 rune-capped (`<= 160` runes) personal note at current tick.
-- **Chronicle & Reflection Integration**:
+- **Explicit Death-Screen Summary (`internal/sim/reflection_v2100.go`, `internal/tui/endscreen.go`, `internal/webui/assets/js/render_center.js`)**:
+  - Extend `LifeReflectionView` (`query.life_reflection`) with three dedicated epilogue sections rendered **directly on the Death Screen** (both TUI `EndScreen` and WebUI/Electron `renderDeathModal`):
+    1. **`UnachievedDreams []string`**: Uncompleted Bucket List goals, unfulfilled `ChildhoodDreamTrack`, and un-echoed high-weight `MemoryAnchors`.
+    2. **`EstrangedKin []string`**: Living or deceased close relatives (`RelParent`/`RelChild`/`RelSibling`/`RelExSpouse`) with severed/low-opinion ties (`Strength < 25` or prolonged estrangement) at time of passing.
+    3. **`Farewells []string`**: Final farewell reflections from closest living spouse/partner, children, and confidants (`Strength >= 65`) — or a quiet solitude note if none remain.
+- **Chronicle & Offline AI Clipboard Prompt Export**:
   - `internal/chronicle` elevates starred beats into chapter highlights and weaves player notes into the corresponding chapter prose and `.md`/`.html`/`.json` biography exports.
-  - `QueryLifeReflection` (`internal/sim/reflection_v2100.go`) adds an `UnfinishedThreads []string` section summarizing uncompleted Bucket List goals, un-echoed high-weight `MemoryAnchors`, or unachieved childhood dreams.
-- **External AI Clipboard Prompt Export (100% Offline)**:
-  - Add `BuildBiographyPrompt(lang)` returning a compact, structured plain-text summary + literary prompt that users can copy locally with one click in TUI/WebUI Biography Reader (`Copy Prompt for External AI`) without any built-in LLM API or subscription.
+  - Add `BuildBiographyPrompt(lang)` returning a compact, structured plain-text summary + literary prompt that users copy locally with one click (`Copy Prompt for External AI`) with zero built-in LLM APIs.
 
 ### D2. Cross-Life Hall of Fame Dashboard & Deterministic 4-Axis Life Compass SVG
 - **Hall of Fame Aggregate (`internal/sim/hall_of_fame_summary.go`)**:
-  - Compute local SQLite aggregate summary (`query.hall_of_fame_summary`): total archived lives, longest lifespan, peak net worth, distinct birth/lived countries, total generations played, most frequent career sector, and top outcome distribution.
-  - Render as a compact KPI strip at the top of the Hall of Fame modal in both TUI and WebUI/Electron.
+  - Compute local SQLite aggregate summary (`query.hall_of_fame_summary`): total archived lives, longest lifespan, peak net worth, distinct birth/lived countries, total generations played, most frequent career sector, and top outcome distribution. Render as a compact KPI strip at the top of the Hall of Fame modal in both TUI and WebUI/Electron.
 - **4-Axis Life Compass (`internal/sim/reflection_v2100.go` + `internal/webui/assets/js/render_viz.js`)**:
-  - Deterministic offline 4-axis behavioral telemetry compass derived purely from real run state (no hidden RNG):
+  - Deterministic offline 4-axis behavioral telemetry compass derived purely from run state (zero hidden RNG):
     1. **Rooted <-> Global** (migrations, countries visited, foreign languages, international assets)
     2. **Cautious <-> Bold** (entrepreneurship, equity/risky investments, leverage, career pivots)
-    3. **Household <-> Ambition** (family/kin closeness, parenting involvement, elder care vs career rung/work hours)
+    3. **Household <-> Ambition** (family/kin closeness, parenting, elder care vs career rung/work hours)
     4. **Material <-> Civic/Creative** (net worth/luxury vs philanthropy, civic office, creative studio works, hobbies)
-  - Render as a crisp 4-axis geometric SVG compass emblem on the Shareable End-of-Life Life Card (`.svg`/`.png`) and compact ASCII/Unicode quadrant indicator in TUI End Screen.
+  - Render as a crisp 4-axis geometric SVG compass emblem on the Shareable End-of-Life Life Card (`.svg`/`.png`) and compact Unicode quadrant summary in TUI `EndScreen`.
 
-### D3. Controls, Accessibility & Wellbeing Polish
-- **`Next Decision / Milestone »` Fast-Forward**:
-  - Add deterministic `StepUntilBoundary(maxTicks)` (default cap `24` ticks) in `internal/sim` advancing `StepOneTick` cleanly until a `PendingInterrupt`, milestone birthday, major health/bereavement/job-loss event, death, or guardrail fires. Expose in TUI and WebUI topbar (`Next »`) — strictly deterministic, zero RNG drift.
-- **WebUI/Electron Font Scale (`internal/config/config.go`, `internal/webui/`)**:
-  - Add `FontScale int` (`90`, `100`, `115`, `130`; default `100`) to `config.yaml`, `session.set_prefs`, WebUI Settings modal, and root CSS variable `--font-scale` verified under Playwright zero-overlap & `axe-core`.
-- **Local Name Blocklist (`internal/config/config.go`, `internal/statsdb/names.go`)**:
-  - Add `BlockedNames []string` (`omitempty`, cap `64`) in `config.yaml` (passed non-serialized to `Engine` / name picker so deterministic seed rerolls skip case-insensitive blocked given/surnames without mutating save schemas).
-- **Offline Support Resources (`internal/tui/help.go`, `internal/webui/`)**:
-  - Add a static, offline, non-intrusive support-resources footer in the Help modal (`findahelpline.com`) with zero network calls.
+### D3. Emergent Age-5 Temperament, 6 Hidden Childhood Gifts & Childhood Dream
+- **Blank-Slate Infancy -> Emergent Age-5 Temperament (`internal/domain/modern/temperament_v2130.go`, `internal/systems/household/`)**:
+  - Grounded in Rothbart's Children's Behavior Questionnaire (CBQ; Rothbart et al., 2001, *Child Development* 72(5):1394–1408) & Thomas-Chess goodness-of-fit:
+  - Replace hardcoded Age-0 starter trait pairs (`bootstrap.go:860-864`) and hardcoded `["curious"]` newborns (`reproduction_v132.go:494`) with blank-slate infancy (`0–4`) where 3 continuous temperament dimensions (**Surgency/Extraversion**, **Negative Affectivity**, **Effortful Control**, `1..100`) emerge by Age `5` from moderate parental heritability + early household stability/parenting goodness-of-fit, mapping smoothly into starting `Traits` at Age `5` (`r = 0.48–0.79` stability).
+- **6 Hidden Childhood Gifts & Childhood Dream (`internal/domain/modern/components.go`)**:
+  - Roll `0..2` of 6 latent childhood gifts (`musical_ear`, `spatial_eye`, `number_sense`, `storyteller`, `kinesthetic_grace`, `social_magnet`) linked to the top `LatentAptitudes` axes (discovered via Fog-of-Discovery beats at ages `5–14`, granting early hobby/school velocity).
+  - Set an optional formative `ChildhoodDreamTrack` (`omitempty`) at age `6–10` shown on the Character Dossier; reaching `Rung >= 3` in that track grants a one-shot fulfillment milestone + `MemoryAnchor`, while leaving it unfulfilled surfaces in Death Screen `UnachievedDreams`.
 
-### D4. Financial & Lifecycle Realism Additions
-- **Reverse Mortgage for `65+` Homeowners (`internal/sim/commands_housing.go`, `internal/systems/housing/`)**:
-  - Two-phase `open_reverse_mortgage` command for `AgeYears >= 65` owning unencumbered or low-LTV primary residence: pays monthly SFC-conserved tax-free equity draw from bank/household clearing pool up to `60%` equity cap, settled cleanly in the existing estate liquidation waterfall on sale or death.
-- **Multi-Country Pro-Rata Pension Portability (`internal/domain/modern/pension.go`, `internal/systems/accounting/`)**:
-  - Track `PensionContribByCountry map[string]int` (`omitempty`) on `PersonComponent` so characters who worked across 2+ countries receive proportional state pension entitlements upon retirement (converted via live FX, 100% SFC via origin `TreasuryID`).
-- **Childhood Dream Profession (`internal/domain/modern/components.go`, `internal/systems/events/`)**:
-  - Optional formative childhood aspiration (`ChildhoodDreamTrack string`, `omitempty`, set around age `6–10`) displayed on Character Dossier; achieving `Rung >= 3` in that track grants a one-shot fulfillment milestone + `MemoryAnchor`.
-- **Custom Pet Naming & Vehicle Trade-In**:
-  - Add `rename_pet` (`{pet_id, name}`) command (`<= 32` runes, UTF-8 safe) and automatic trade-in credit (`65%` depreciated value) when upgrading owned vehicles in `CompGarage` (`v2.12.0`).
-- **Destination Legal Safety Notice in Visa Matrix (`internal/sim/queries_planners.go`, `internal/webui/`, `internal/tui/`)**:
-  - Surface existing `IdentityFamilyLaw` legal-recognition / safety badges (`Same-sex union`, `Legal gender recognition`, `Public expression risk`) directly inside the 186-country Visa Matrix & Relocation Planner before moving.
+### D4. Controls, Accessibility, Finance & Romance Polish
+- **`Next Decision / Milestone »` Fast-Forward**: Deterministic `StepUntilBoundary(maxTicks=24)` advancing `StepOneTick` until a `PendingInterrupt`, milestone birthday, major life shock, death, or guardrail fires (exposed in TUI & WebUI topbar).
+- **WebUI/Electron Font Scale (`90%`/`100%`/`115%`/`130%`)**, **Local Name Blocklist (`BlockedNames []string`, cap `64` in `config.yaml`)**, and **Offline Help/Death Support Footer (`findahelpline.com`)**.
+- **Reverse Mortgage (`65+` Homeowners)**: Two-phase `open_reverse_mortgage` for `AgeYears >= 65` with low-LTV primary residence drawing SFC-conserved tax-free monthly equity up to `60%` LTV, settled cleanly on sale or estate liquidation.
+- **Multi-Country Pension Breakdown UI**: Surface existing `v0.16.2` `PensionContribMonthsByISO`, bilateral totalization (`IsPensionTotalizationISO`), and per-country FX pension entitlements cleanly in Money / Retirement Planner (zero duplicate engine rewrite).
+- **Custom Pet Naming (`rename_pet`, `<= 32` runes)**, **Vehicle Trade-In (`65%` depreciated value on `CompGarage`)**, and **Destination Legal-Safety Badges** (`IdentityFamilyLaw`) in the 186-country Visa Matrix.
+- **Romance & Pre-Wedding Enhancements**:
+  - **Pre-Wedding Financial Disclosure Card** inside `CmdMarry` preview & `OpenWeddingModal` (partner savings, debt/liabilities carried into marriage, credit score, joint-pool/prenup projection).
+  - **Post-Affair Open Relationship Option**: Add 4th direct choice (`negotiate_open_relationship`, governed by `ComputeOpenPolyConsentOdds`) inside `affair_discovery_confrontation` (`expanded_v122.go:165-167`).
+  - **Matchmaking Agencies (`DatingPlatformMatchmaker = "matchmaking_agency"`)**: Paid vetted marriage-broker tier (regional formats: *Kekkon Sōdanjo*, *Gyeolhon Jeongbo Hoesa*, family matchmaker) with upfront fee, verified income/education/marriage-intent filters, and higher compatibility baseline; plus 3 dedicated late-life (`65+`) widowed/senior romance storylets.
 
 ---
 
-## 3. `v2.14.0` (Wave E) — Bilateral Historical Memory, Cultural Depth & Adaptive Pathways
+## 3. `v2.14.0` (Wave E) — Bilateral Historical Memory, 57-Country Structural/Caste Depth, Statelessness, Cultural Family Law & Seasonal Festivals
 
 ### E1. Bilateral Historical Memory & Evolving Geopolitical Scars (`BilateralHistory`)
 - **Static Seed Table (`packs/modern-2026/world_earth.yaml` / `internal/domain/modern/bilateral_history_v2140.go`)**:
-  - Define curated, empirically grounded bilateral & regional-bloc entries (`BilateralTieDef`) covering:
-    - **Shared Linguistic / Institutional / Post-Colonial Blocs**: `post_soviet` (`rus` lingua franca, mutual networks, divergent EU/CIS trajectories), `ex_yugoslav` (`hbs` mutual intelligibility + bilateral diplomatic friction), `ibero_america` & `lusophone` (fast-track Spain/Portugal naturalization), `commonwealth`, `francophonie`, `nordic`, `eu_eea`, `gcc`, `asean`.
-    - **Documented Diplomatic / Border Frictions**: pairs with verifiable real-world passport/visa restrictions, non-recognition, or elevated sanction risk (e.g., `ISR` <-> non-recognizing MENA states, `IND` <-> `PAK`, `ARM` <-> `AZE`, `PRK` <-> `KOR`/`USA`/`JPN`, `RUS` <-> sanctioned EU/Baltic corridors, `GRC`/`CYP` <-> `TUR`, `SRB` <-> `XKX`/`HRV`/`BIH`).
+  - Curated institutional & diplomatic ties (`BilateralTieDef`) covering:
+    - **Linguistic / Institutional / Post-Colonial Blocs**: `post_soviet` (`rus` lingua franca, mutual networks, divergent EU/CIS paths), `ex_yugoslav` (`hbs` mutual intelligibility + bilateral friction), `ibero_america` & `lusophone` (fast-track Spain/Portugal naturalization), `commonwealth`, `francophonie`, `nordic`, `eu_eea`, `gcc`, `asean`.
+    - **Documented Diplomatic / Border Frictions**: verifiable passport/visa bans, non-recognition, or elevated sanction risk (`ISR` <-> non-recognizing MENA states, `IND` <-> `PAK`, `ARM` <-> `AZE`, `PRK` <-> `KOR`/`USA`/`JPN`, `RUS` <-> sanctioned EU/Baltic corridors, `GRC`/`CYP` <-> `TUR`, `SRB` <-> `XKX`/`HRV`/`BIH`).
 - **Dynamic Runtime Graph Memory (`internal/kernel/graph.go`, `internal/systems/macro/geopolitics.go`)**:
-  - Add `RelHistoricalScar` (`Strength` in `[-1.0, +1.0]`, negative = friction, positive = affinity) seeded deterministically at bootstrap from `BilateralHistory` (scaled by `BirthEra`: `1960`/`1980` carry deeper Cold War/post-colonial ties; `2000`/`2026` reflect modern alignments).
-  - **Living Generational Evolution**:
-    - Active `RelSanctions` or border crises deposit a decaying negative `RelHistoricalScar` persisting `30–50` years into Generation 2+ and `Evolved World 2070+`.
-    - Sustained `RelTradePact` and peaceful decades monotonically heal negative scars (`+0.02/yr`), letting simulated history genuinely reshape the world across dynasties.
-- **Concrete Gameplay Consumers**:
-  1. **Visa, Border & Asset Corridors (`internal/systems/migration`, `mobility_v140.go`)**: Hard diplomatic entry bans where verified in reality; elevated visa scrutiny and slower clearance for high-friction corridors; faster citizenship/work paths for positive-affinity blocs.
-  2. ***Jus Sanguinis* / Ancestry Repatriation (`internal/domain/modern/heritage.go`, `mobility_v140.go`)**: Characters whose `[]HeritageShare` holds `>= 25%` (`2500 BPS`) ancestry matching a country with statutory repatriation/ancestry citizenship (`ISR`, `DEU`, `POL`, `HUN`, `ITA`, `IRL`, `ESP`, `PRT`, `ARM`, `GRC`) unlock a verifiable `VisaAncestryRepatriation` / accelerated naturalization pathway.
-  3. **Security Clearance & Regulated Career Checks (`internal/systems/career/`)**: Defense, intelligence, and senior diplomatic roles apply realistic background-check wait times or dual-citizenship restrictions when holding passports from high-tension/sanctioned states.
-  4. **Intergenerational Family & Social Reconciliation Storylets (`packs/modern-2026/storylets_v2140.yaml`)**: 12 bilingual 3-choice storylets triggered by cross-border marriages, relocations, or multi-heritage children across high-friction pairs (elder-generation skepticism, language/name choices, diaspora community bridges, and multi-decade reconciliation recording a `MemoryAnchor`). Automatically suppressed when `ContentFilter == "classroom"`.
+  - Add `RelHistoricalScar` (`Strength` in `[-1.0, +1.0]`) seeded from `BilateralHistory` and scaled by `BirthEra` (`1960`/`1980`/`2000`/`2026`). Active `RelSanctions`/crises deposit `30–50`y decaying scars into Gen 2+ and `Evolved World 2070+`; sustained `RelTradePact`/peace heals scars (`+0.02/yr`).
+- **Gameplay Consumers**: Visa/border corridors, *Jus Sanguinis* Ancestry Repatriation (`>= 25%` `HeritageShare` unlocking `VisaAncestryRepatriation` in `ISR`/`DEU`/`POL`/`HUN`/`ITA`/`IRL`/`ESP`/`PRT`/`ARM`/`GRC`), defense/diplomatic security clearances, and 12 cross-border family reconciliation storylets (suppressed in `classroom`).
 
-### E2. Positive-Capability Neurodivergence & Adaptive Accessibility
-- **State (`internal/domain/modern/neurodivergence_v2140.go`)**:
-  - Optional congenital traits (`adhd`, `dyslexia`, `autism_spectrum`) sampled at WHO/CDC prevalence rates (`omitempty`), with country-dependent diagnosis probability (`SchoolSupport`, `AdultAssessment` command).
-  - **Balanced Trade-Offs (Zero Pure Penalty)**:
-    - `adhd`: `+3` `Aesthetic`/`Strategic` aptitude ceiling + creative/entrepreneurial breakthrough lift; `+3 BW` routine administrative friction (mitigable via coaching/medication/accommodations).
-    - `dyslexia`: `+3` `Practical`/`Aesthetic` spatial-design aptitude lift; early schooling literacy support option (`CmdRequestSchoolSupport`).
-    - `autism_spectrum`: `+4` `Analytical` deep-focus ceiling & STEM/research velocity lift; elevated social-circle bandwidth cost + workplace accommodation support.
-  - Add adaptive/Para-sports competition branch inside `internal/systems/hobbies/` for mobility/sensory-impaired characters.
+### E2. 57-Country Ethnicities, Minorities, Caste, Subnational Disparities & Traditional Livelihoods
+- **Empirical Grounding (Zero NC/SA Databases)**: Grounded in primary national censuses and surveys (India NFHS-5 2019–21 & SRS; Nepal NSO 2021; Pakistan PBS 2023; Bangladesh BBS 2022; Sri Lanka DCS 2012; China NBS 2020; Stats SA 2022; KNBS 2019; GSS 2021; CSA Ethiopia; NPC Nigeria; US Census 2020; StatCan 2021; IBGE Censo 2022; INEGI 2020; INE Guatemala 2018; DANE/INEC/INEI/INE Bolivia 2024/INE Chile/INDEC 2022; ABS 2021; Stats NZ 2023; ONS 2021; Destatis; INSEE; INE Spain; GUS Poland; INS Romania; NSI Bulgaria; KSH Hungary; Rosstat 2021; Israel CBS; HCP Morocco 2024; UNESCO ICH; Council of Europe / EU FRA; DellaPergola AJYB).
+- **Schema & Structural Mechanics (`packs/modern-2026/heritage.yaml`, `world_earth.yaml`, `internal/domain/modern/subnational_v2140.go`)**:
+  - Extend `CityComponent` / `world_earth.yaml` with `AdminRegion`, `SettlementTier` (`metro` | `urban` | `peri_urban` | `rural`), and subnational structural scalars (`SubnationalLEDeltaYears`, `SubnationalLiteracyMult`, `SubnationalInformalMult`) — e.g., India Kerala (LE `>75y`, literacy `96–99%`) vs UP/Bihar (LE `64–66y`), China Shanghai (`84y`) vs Tibet/Qinghai (`70–73y`), Australia Indigenous LE gap (`-8.1..-8.8y`).
+  - Add optional `SocialStratum` (`omitempty`: India `general`/`obc`/`sc`/`st` with NFHS-5 state weights + affirmative-action *Reservation* university/civil-service quotas; Nepal `khas_arya`/`janajati`/`madhesi`/`dalit`; South Africa `black_african`/`coloured`/`white`/`indian_asian` + BEE/linguistic profiles; Brazil `parda`/`branca`/`preta`/`indigena`/`quilombola` + public-uni quotas).
+  - Add **Traditional Livelihoods** (`TraditionalLivelihoodID`, `omitempty` on `PersonComponent` / rural-heritage cohorts): *Jeju haenyeo* (Korea, UNESCO ICH), Sámi reindeer herding (`NOR`/`SWE`/`FIN`), Maasai pastoralism (`KEN`/`TZA`), Inuit Arctic subsistence (`CAN`/`GRL`/`USA`), Mongolian *malchin* herding (`MNG`, *dzud* climate risk), Quechua/Aymara Andean agro-pastoralism (`PER`/`BOL`), Maya (`GTM`/`MEX`), Māori (`NZL`), First Nations/Métis (`CAN`), Adivasi/ST (`IND`), plus transnational **Roma**, **Jewish**, **Armenian**, **Kurdish**, and **Amazigh** diaspora networks (wiring previously unused `HeritageOverlap` into diaspora mutual-aid, language preservation, and community storylets — strictly zero innate stat bias).
 
-### E3. Top-20 Country Everyday Cultural Vignettes & Infrastructure Hooks
-- **Everyday Local Culture Deck (`packs/modern-2026/storylets_v2140.yaml`)**:
-  - 40 bilingual, non-stereotyping everyday cultural/seasonal vignettes gated by `RequireISO3s` across the 20 highest-birth/most-played countries (seasonal festivals, transit/market rhythms, local family rituals, civic milestones).
-- **Infrastructure Mechanics (`internal/systems/household/`, `internal/systems/health/`)**:
-  - Wire existing `CountryComponent.AccountOwnershipRate` into a lightweight unbanked-to-banked onboarding step (`open_bank_account` or automatic on formal payroll) in low-inclusion economies.
-  - Wire city-level ambient air-quality (`PM2.5` proxy from World Bank/WHO Schema v3) and grid-outage frequency so existing store items (`solar_backup`, `air_purifier`) provide concrete health and remote-work productivity protection.
+### E3. Unregistered Births & Statelessness (UNICEF 2024 & UNHCR 2024–2025)
+- **Empirical Parameters (`packs/modern-2026/world_earth.yaml`)**:
+  - Add `BirthRegistrationRate` per country + `30%` urban-rural ratio (`UNICEF 2024`: global `77%`, SSA `51%` [Eastern/Middle `41%`, Southern `88%`], Central/Southern Asia `78%`, E/SE Asia `94%`, LatAm `95%`, HIC `99%+`).
+  - Replace hardcoded universal *jus soli* in `bootstrap.go:944-945` and `reproduction_v132.go:485` with country citizenship acquisition rules (*jus soli* vs *jus sanguinis* vs GCC citizen-only rules) + `BirthRegistered bool` and `StatelessCohortID string` (`omitempty` on `PersonComponent`, default `true` for pre-`v2.14.0` saves).
+- **Documented Stateless Cohorts & Legal Remedies**:
+  - Model verifiable UNHCR 2024–2025 stateless populations: **Rohingya** (`BGD` / `MMR` / `MYS`), **Côte d'Ivoire** non-displaced, **Thailand** hill-tribe & unregistered minorities (incl. 2024 Cabinet naturalization pathway), **Latvia** (*nepilsoņi*) & **Estonia** ("grey passport") non-citizens, **Kuwait** Bidoon, and **Dominican Republic** undocumented cohorts.
+  - **Concrete Gameplay Friction & Remedies**: Unregistered births block issuing a passport, Study Abroad, formal university exams in strict states, and formal bank KYC (`v2.17.0`) until resolved via **`CmdRegisterBirth`** (late civil registration with document fee/wait + local legal aid), administrative naturalization amnesties, or UNHCR asylum/resettlement pathways.
 
-### E4. Deterministic Offline Cohort Peers, Kinship Guardianship & Marital Surnames
-- **3 Offline Same-Tick Cohort Peers (`internal/domain/modern/cohort_peers_v2140.go`, `internal/sim/reflection_v2100.go`)**:
-  - Deterministically generate 3 lightweight background contemporaries (`CohortPeerSummary`) born on the same tick across Low / Middle / High income countries (pure seed-derived struct, zero EntityStore bloat), surfacing 1-line comparative check-ins at Ages `18`, `35`, `60`, and End-of-Life Reflection.
-- **Kinship Guardianship & Foster Care (`internal/systems/social/`, `internal/sim/commands_social.go`)**:
-  - Allow adult players to assume guardianship of orphaned minor nieces/nephews/grandchildren (`accept_kinship_guardianship`), and route orphaned minor protagonists to living grandparents/aunts/uncles/adult siblings before institutional foster fallback.
-- **Marital & Divorce Surname Choice (`internal/sim/commands_social.go`, `internal/sim/gender_labels.go`)**:
-  - Extend wedding & divorce commands with explicit `SurnameChoice` (`keep`, `take_partner`, `hyphenate`, `revert_birth`), respecting `rumorph` Slavic feminine declension and `IdentityHistory`.
+### E4. Cultural Marriage Law, Polygyny (Where Legal), *Mahr*/*Khula*, *Kafala* & Surname Choice
+- **Bride Price / Dowry**: Optional culturally gated SFC transfer in `CmdMarry` (*lobola*, *mahari*, *caili*, regional dowry) with family-opinion impact and negotiation choice.
+- **Statutory Legal Polygyny (`<= 4` Wives Where Legal)**: Generalize `ValidateNoBigamyInvariant` (`relationships_v122.go:196`) -> `ValidateLegalMarriageLimit(ws, actorID, cc, pc)` preserving strict `<= 1` legal spouse in all monogamous jurisdictions while allowing up to `4` wives where permitted by statutory Islamic or customary personal-status law (`SAU`, `ARE`, `EGY`, `IDN`, `MYS`, `NGA` customary/Sharia, `SEN`, `KEN`, `ZAF` customary, etc.), subject to financial maintenance minimums, first-wife notification/consent laws, and household `Strain` dynamics.
+- **Islamic *Mahr* & *Khula***: Add prompt + deferred *mahr* marital dower contract (`MahrDeferredAmount` in SFC obligation) on Islamic personal-status weddings and wife-initiated *khula* divorce option (waiving/returning *mahr*).
+- ***Kafala* Legal Guardianship**: In MENA/Islamic personal-status jurisdictions where plenary adoption is prohibited, offer *kafala* sponsorship/guardianship preserving the child's birth lineage and surname while allowing voluntary testamentary bequests (`<= 1/3` *wasiyya* compatible with *Faraid*).
+- **Kinship Guardianship, Foster Care & Matrilineal/Marital Surnames**:
+  - Add `accept_kinship_guardianship` for orphaned minor nieces/nephews/grandchildren and route orphaned minor protagonists to living adult kin before institutional foster care.
+  - Extend wedding, divorce, and childbirth with explicit `SurnameChoice` (`keep`, `take_partner`, `hyphenate`, `revert_birth`, `matrilineal`), fixing the dead `"matrilineal"` branch (`reproduction_v132.go:369`) for matrilineal communities (Minangkabau, Khasi, Akan) and recording every change in `IdentityHistory`.
+
+### E5. Seasonal Festivals (`30+`), Returning-Day Micro-Choices, Neurodivergence & Wellbeing Guardrails
+- **Seasonal Festivals (`packs/modern-2026/storylets_v2140.yaml`)**: `30+` bilingual, month/faith/region-gated (`RequireMonthIn` + `RequireISO3s`/`RequireReligions`) cultural festivals (Lunar New Year, Diwali, Eid al-Fitr/al-Adha, Nowruz, Obon/Hanami, Chuseok, Songkran, Día de los Muertos, Carnival, Midsommar, Maslenitsa, Rosh Hashanah/Passover, Diwali/Holi, Thanksgiving/Christmas/New Year) plus `40` Top-20 everyday cultural vignettes.
+- **Returning-Day Micro-Choices**: Lightweight, non-blocking everyday micro-choices (commute rhythm, neighborhood favor, family dinner, small habit nudge) firing calmly during ordinary months and **automatically suppressed** during war, acute illness, bereavement, incarceration, or bankruptcy crises.
+- **Positive-Capability Neurodivergence & Para-Sports**: Congenital `adhd`, `dyslexia`, `autism_spectrum` (`omitempty`, WHO/CDC prevalence) with country-dependent diagnosis/school-support accommodations, balanced aptitude ceilings (`+3..+4`), and Para-sports branch in `internal/systems/hobbies/`.
+- **Safe Mental-Health Crisis Tail & Non-Graphic Trauma (`ptsd_grief`)**:
+  - Involuntary statistical mortality tail ONLY under prolonged severe untreated `depression` + extreme `stress >= 90` + isolation AFTER multiple therapy/medication/intervention warnings, rendered neutrally (`Unexpected passing during a severe personal crisis`) — zero player action, zero self-harm prose, **100% disabled in `classroom`** (replaced by medical-leave hospitalization).
+  - Abstract non-graphic severe personal trauma storylet (`personal_trauma_crisis`) triggering existing `ptsd_grief` + therapy/legal recovery with zero sexual or graphic-violence wording — **100% disabled in `classroom`**.
+- **3 Deterministic Offline Cohort Peers & Infrastructure Hooks**:
+  - 3 seed-derived same-tick contemporaries across Low / Middle / High income countries surfacing comparative check-ins at Ages `18`, `35`, `60`, and End-of-Life Reflection; plus city-level `PM2.5` air quality & grid-outage hooks wired to `air_purifier` / `solar_backup`.
 
 ---
 
 ## 4. Verification & Release Contract (Per Wave)
 
 Every wave (`v2.13.0`, `v2.14.0`) MUST pass before merging to `main`:
-1. `make check` (`0` `golangci-lint` issues including `depguard` DAG rules, `TestDeterminism -count=5`, all 44+ packages meeting coverage thresholds).
+1. `make check` (`0` `golangci-lint` issues incl. `depguard`, `TestDeterminism -count=5`, all per-package coverage gates).
 2. `go test -race ./internal/sim -run TestGolden` verifying 100% backward compatibility with frozen `v1.0.0` & `v2.0.0` snapshots.
 3. `go run ./tools/balance -mc -seeds 200 -strict` & `ArchOptimizerBot` wealth/burnout envelopes + `Ledger.VerifyConservation()` = `0` leaks.
 4. `packs/l10n_ast_test.go` (`0` new hardcoded Cyrillic Go literals, `100%` EN/RU parity in `packs/modern-2026/locale/`).

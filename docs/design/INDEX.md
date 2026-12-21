@@ -1,15 +1,18 @@
 # Birthseed Design Specifications & Audit Index
 
-This index catalogs all 62 technical specifications, design documents, UI guidelines, and audits stored under `docs/design/`. For live milestone release status, see [`ROADMAP.md`](../architecture/ROADMAP.md) and [`ADR-0003`](../architecture/ADR-0003-architecture-hardening-waves.md).
+This index catalogs all 65 technical specifications, design documents, UI guidelines, and audits stored under `docs/design/`. For live milestone release status, see [`ROADMAP.md`](../architecture/ROADMAP.md) and [`ADR-0003`](../architecture/ADR-0003-architecture-hardening-waves.md).
 
 ---
 
-## Post-GA Releases, Compliance & Platform (`v1.0.1` – `v2.14.0`)
+## Post-GA Releases, Compliance & Platform (`v1.0.1` – `v2.17.0`)
 
 | Document | Scope / Target Release | Document Status Header |
 | :--- | :--- | :--- |
-| [V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md](./V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md) | `v2.13.0`–`v2.14.0` Memory UX, Life Compass, Bilateral Historical Memory & Cultural Depth | Approved (`2026-12-21`) |
-| [V2100_V2120_VERTICAL_DEPTH_SPEC.md](./V2100_V2120_VERTICAL_DEPTH_SPEC.md) | `v2.10.0`–`v2.12.0` Stateful Echoes, Creative Studio, Restaurant/Inventor/Sports, Garage & Casino | Approved (`2026-12-21`) |
+| [V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md](./V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md) | `v2.17.0` Financial Inclusion, Expanded Markets, Historical Curves, Self-Build & Named Benefits | Approved (`2026-12-21`) |
+| [V2160_EDUCATION_CAREERS_MILITARY_SPEC.md](./V2160_EDUCATION_CAREERS_MILITARY_SPEC.md) | `v2.16.0` School Tracking, Lifelong Higher-Ed, National Exams, Commodity Jobs & Military Academies | Approved (`2026-12-21`) |
+| [V2150_ONOMASTICS_BIOLOGY_MULTIPLES_SPEC.md](./V2150_ONOMASTICS_BIOLOGY_MULTIPLES_SPEC.md) | `v2.15.0` Next-Gen Global Onomastics Engine, Biological Milestones & Playable Twins/Triplets | Approved (`2026-12-21`) |
+| [V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md](./V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md) | `v2.13.0`–`v2.14.0` Memory UX, Death Epilogue, Bilateral History, 57-Country Caste/Culture & Family Law | Approved (`2026-12-21`) |
+| [V2100_V2120_VERTICAL_DEPTH_SPEC.md](./V2100_V2120_VERTICAL_DEPTH_SPEC.md) | `v2.10.0`–`v2.12.0` Stateful Echoes, Creative Studio, Restaurant/Retail/Inventor/Sports, Garage & Casino | `v2.10.0` Shipped; `v2.11`–`v2.12` Approved |
 | [V260_V270_WEBUI_ELECTRON_SPEC.md](./V260_V270_WEBUI_ELECTRON_SPEC.md) | `v2.6.0`–`v2.8.0` WebUI Parity, Fluid SVG UX & Electron Desktop Packaging | Shipped (`v2.6.0`–`v2.8.0`) |
 | [V211_TO_V250_ROADMAP_ADR.md](./V211_TO_V250_ROADMAP_ADR.md) | `v2.1.1`–`v2.5.0` Post-v2.1.0 hardening, realism, WebUI/era parity & WASM demo | Shipped (`v2.1.1`–`v2.5.0`) |
 | [GOLDEN_SAVE_MIGRATION_SPEC.md](./GOLDEN_SAVE_MIGRATION_SPEC.md) | `v1.0.1` Golden save migration | Shipped (`v1.0.1`) |

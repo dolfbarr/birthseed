@@ -1,0 +1,71 @@
+# Birthseed `v2.17.0` Specification: Financial Inclusion, Expanded Markets, Historical Return Curves, Rural Self-Build, Housing Privatization & Named Benefits
+
+**Status:** Approved Roadmap Specification (`2026-12-21`)  
+**Target Release:** `v2.17.0` (Wave H)  
+**Predecessor:** [`V2160_EDUCATION_CAREERS_MILITARY_SPEC.md`](./V2160_EDUCATION_CAREERS_MILITARY_SPEC.md)  
+**Architectural Constraints:** Strict acyclic package DAG (`golangci-lint` `depguard`), 128-bit SFC ledger conservation (`VerifyConservation`), two-phase `Plan == Execute` commands, `omitempty` backward snapshot compatibility with `v1.0.0`/`v2.0.0`, `ArchOptimizerBot` balance lock, and full TUI + WebUI/Electron parity.
+
+---
+
+## 1. Financial Inclusion: Unbanked & Mobile-Money Gating (`H1`)
+
+Upgrades `CountryComponent.AccountOwnershipRate` (World Bank Global Findex, already hydrated for all 186 countries) from a passive underwriting penalty into a real personal-finance progression loop:
+- **Schema (`packs/modern-2026/world_earth.yaml`, `internal/domain/modern/components.go`)**:
+  - Add `MobileMoneyRate` (World Bank Findex) & regional rail tag (`mpesa`, `pix`, `upi`, `gcash`, `wave`, `alipay_wechat`, `standard`) per country.
+  - Add `BankingTier string` (`""`/`"formal_bank"` default for pre-`v2.17.0` saves, or `"unbanked"` | `"mobile_money"` | `"formal_bank"` for new runs) on `PersonComponent`, seeded deterministically at adulthood/bootstrap from country `AccountOwnershipRate`, `MobileMoneyRate`, urban/rural tier, and household wealth class.
+- **Hard Mechanical Gates & Onboarding Commands**:
+  - **`unbanked`**: Blocks formal brokerage (`buy_asset`, `buy_bond`), fixed deposits (`open_cd`), HYSA interest accrual, formal mortgages, and bank credit lines; incurs higher informal remittance fees and cash-erosion/theft exposure.
+  - **`mobile_money`** (`CmdOpenMobileWallet`): Low-friction phone-based rail unlocking low-fee domestic transfers, mobile remittances, and capped micro-savings without a full bank branch; still requires `formal_bank` KYC for equities, sovereign bonds, and mortgages.
+  - **`formal_bank`** (`CmdOpenBankAccount` or auto-onboarded on formal payroll): Requires valid legal ID / registered birth (`v2.14.0` `BirthRegistered == true`, creating a direct systemic bridge with unregistered births!) and unlocks full banking, HYSA, brokerage, and credit.
+
+---
+
+## 2. Markets, Cashflow Views, Historical Return Curves & Hyperinflation Hedges (`H2`)
+
+- **Fix Verified Historical Birth-Era Macro Bug + Multi-Decade Historical Trajectories**:
+  - **Bugfix**: Fix `internal/sim/birth_era_v290.go:103-110`, which currently writes `"core:stat:{gdp_growth,inflation,policy_rate}"` instead of `"modern:stat:*"` (causing tick-0 era macro shifts to silently no-op).
+  - **Era-Accurate Historical Macro/Return Regimes (`1960`/`1980`/`2000`)**: Add decade-anchored historical drift/volatility overlays (1970s oil/stagflation, 1980–82 Volcker disinflation, 1990s bull/EM crises, 2000–02 dot-com, 2008–09 GFC, 2020–23 inflation wave) blending cleanly into stochastic macro past 2026.
+- **Monthly / Annual Cashflow Toggle & PPP Real-Power Display**:
+  - Extend `CashflowBreakdownView` (`internal/sim/queries_cashflow.go`), `query.cashflow`, TUI `cashflow_view.go`, and WebUI `render_money.js` with a **Monthly / Annual (`×12` & YTD realized)** toggle and an optional **PPP International-Dollar (`Int$`)** display mode alongside nominal spot FX.
+- **Missing Investment & Hedging Instruments (100% SFC-Conserved)**:
+  1. **Liquid Savings Account / HYSA (`CompSavings` / `deposit_savings` / `withdraw_savings`)**: Instant-liquidity interest-bearing cash account tracking `max(0, PolicyRate - spread)` monthly (blocked while `unbanked`).
+  2. **Balanced (`60/40`) & Target-Date Glidepath Funds**: Dedicated investable funds auto-rebalancing equity/bond mix (fixing the misnamed `"2. Balanced Local Index Fund"` TUI label in `items_view.go:812`).
+  3. **Per-Country Broad Domestic Index ETFs**: Seed country-specific broad equity ETFs for major/active economies (`DAX`, `NKY`, `FTSE`, `NIFTY`, `BVSP`, `KOSPI`, `CAC`, `TSX`, `ASX`, `MOEX`, `SSE`, etc.) beyond `US500` and regional baskets.
+  4. **REITs (`AssetClassREIT`)**: Investable real-estate investment trust asset class coupled to regional property/rent indices & policy rates with high mandatory dividend distribution (`70–90%` payout).
+  5. **Individual Publicly Listed Blue-Chip / MNC Stocks**: Pre-seed tradable individual company equities derived from `mncs.yaml` & national bellwethers (`AssetClassCompanyStock`) for real stock-picking (idiosyncratic earnings/scandal/disruption volatility alongside sector beta).
+  6. **Inflation-Linked Sovereign Bonds (`TIPS` / Linkers)**: Principal-indexed sovereign bonds protecting real purchasing power during high-inflation regimes.
+  7. **Retail FX Cash Accounts (`CmdSwapRetailFX` — `USD`/`EUR` Dollarization)**: Allows residents of high-inflation/EM economies to hold modest retail foreign-currency cash balances (`USD`/`EUR`) directly at realistic bank FX spreads **without** the `$10k` offshore minimum or illicit compliance penalties (subject to capital controls during `ShockCurrencyCrisis`/sanctions).
+
+---
+
+## 3. Predatory Moneylenders, Country Garnishment Caps, Named Benefits & Resource Dividends (`H3`)
+
+- **Informal Moneylenders (`LoanKindMoneylender`, `24%–120%` APR)**:
+  - Accessible to `unbanked` or low-credit-score characters facing cash distress; zero bank underwriting, punitive compounding interest (`>20%` APR), escalating collector pressure/stress, and debt-trap vs community-bailout storylets (100% SFC via informal household pool).
+- **Country-Calibrated Wage Garnishment Caps**:
+  - Extend `ComputeGarnishedBankruptcyAmount` (`bankruptcy.go:158-174`) into a general country-tiered wage-garnishment schedule covering delinquent unsecured loans, civil judgments, and unpaid child support (e.g., US CCPA `25%` disposable / `50–65%` support, DE *Pfändungsfreigrenze* subsistence table, JP `25%`, RU `50%`/`70%`).
+- **Named Country Child & Disability Benefits (`internal/domain/modern/benefits_v2170.go`, `internal/systems/accounting/`)**:
+  - Promote `WelfarePolicy.FamilyPovertyShield` from a passive stress damper into real SFC-conserved monthly `TreasuryID` transfers with country-authentic program names & means-testing:
+    - **Child Benefits**: Brazil *Bolsa Família*, Pakistan *BISP*, UK *Child Benefit*, Japan *Jidō Teate*, South Korea *Child Allowance*, Germany *Kindergeld*, France *Allocations Familiales (CAF)*, Russia *Единое пособие*, Canada *CCB*, US *CTC* credit, India *PDS/PM-KISAN* household tiers.
+    - **Disability Benefits**: Brazil *BPC/LOAS*, UK *PIP*, Japan *Shōgai Nenkin*, South Korea *Disability Pension*, US *SSDI/SSI*, India *NSAP/UDID*, Germany *Erwerbsminderungsrente* — wired to `HealthComponent` chronic/mobility disability states.
+- **Regional Sovereign Resource Dividends**:
+  - **Alaska Permanent Fund Dividend (`PFD`)** for Anchorage / Alaska residents (annual October SFC payout scaled by commodity/energy returns) plus verifiable national sovereign/citizen dividends (`NOR` sovereign fiscal buffer, `ARE`/`QAT` citizen housing/dividend transfers).
+
+---
+
+## 4. Incremental Rural Self-Build, Historical Housing Privatization & Urban Gentrification (`H4`)
+
+- **Incremental Rural Self-Build (`CmdStartSelfBuild`, `CmdAdvanceSelfBuildStage`)**:
+  - Enables low-income, rural, or `unbanked` households to build an owner-occupied home **mortgage-free** across 4 incremental cash stages (`Stage 1: Land/Plot` -> `Stage 2: Structural Shell` -> `Stage 3: Roof & Utilities` -> `Stage 4: Interior Finish & Room Expansion`), usable for shelter from Stage 2 onward and upgradable over years as savings/remittances arrive.
+- **Historical Housing Privatization (`1991` ex-USSR & `1998` China *Danwei*)**:
+  - During `1960` and `1980` historical birth eras, adult tenants in state/work-unit apartments in post-Soviet states (`1991–1996` tenant voucher privatization) and urban China (`1998–2002` *danwei* subsidized buyout) receive a one-shot historical privatization interrupt converting state tenancy into private residential equity (seeding authentic generational wealth dynamics).
+- **Urban Gentrification Waves (`internal/systems/housing/`, `internal/systems/macro/`)**:
+  - Multi-year city/district gentrification cycles (`GentrificationWave` on `CityComponent` triggered by rapid tech/creative/foreign-inflow growth): accelerates local `RentIndex` and `PropertyIndex` `+6%–12%/yr` above national CPI, creating rent-displacement pressure and housing-cost storylets for renters while lifting equity and property-tax bills for existing homeowners.
+
+---
+
+## 5. Verification & Acceptance Gate (`v2.17.0`)
+1. `make check`, `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0` golden save compat (`BankingTier == ""` defaults safely to `"formal_bank"` on legacy saves), `packcheck` EN/RU parity.
+2. `TestBirthEraMacroApplied` regression test confirming `birth_era_v290.go` mutates `"modern:stat:*"` accurately + historical era return smoke tests (`1960`/`1980`/`2000`).
+3. `tools/balance -mc -seeds 200 -strict` (`ArchOptimizerBot`) confirming HYSA, REITs, TIPS, retail FX, named benefits, Alaska PFD, and self-build preserve `Ledger.VerifyConservation() == 0` and wealth envelopes.
+4. Playwright Chromium E2E + `axe-core` across all 6 themes + visual TUI/WebUI PNG inspection.
