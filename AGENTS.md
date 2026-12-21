@@ -18,7 +18,9 @@ Never violate the unidirectional dependency graph:
 8. `internal/storage` — Imports ONLY `internal/kernel`, `modernc.org/sqlite`. **NEVER imports `internal/sim`.**
 9. `internal/sim/wire` — Imports ONLY `internal/kernel`. Transport-safe DTOs (`MoneyDTO` strings, sequenced `TickDelta`).
 10. `internal/sim` — Orchestrator. Wires `kernel`, `domain/modern`, `packs`, `systems/*`, `storage`, `statsdb`, `i18n`, `wire`.
-11. `internal/tui` & `cmd/*` — Imports ONLY `internal/config`, `internal/sim` (incl. `SimClient` and `TimelineArchive` persistence facade), `internal/sim/wire`, `internal/kernel` read types, `internal/i18n`, Bubble Tea / Lipgloss / `x/ansi` (strictly zero `internal/domain/*` or `internal/storage` imports in non-test code).
+11. `internal/server` — Headless JSON-RPC 2.0 / WebSocket / Stdio server. Imports ONLY `internal/sim`, `internal/sim/wire`, `internal/kernel` (strictly zero `internal/tui`, `internal/systems/*`, `internal/domain/*`, `internal/storage`, or `packs` imports).
+12. `internal/webui` — Thin-client embedded Desktop Companion GUI (`//go:embed assets/*`). Imports ONLY stdlib + `internal/server` (strictly zero `internal/sim`, `internal/tui`, `internal/systems/*`, `internal/domain/*`, `internal/storage`, or `packs` imports).
+13. `internal/tui` & `cmd/*` — Imports ONLY `internal/config`, `internal/sim` (incl. `SimClient`, `PackLoadConfig`, and `TimelineArchive` persistence facade), `internal/sim/wire`, `internal/server` / `internal/webui` (`cmd/birthseed` only), `internal/kernel` read types, `internal/i18n`, Bubble Tea / Lipgloss / `x/ansi` (strictly zero `internal/domain/*` or `internal/storage` imports in non-test code).
 
 ---
 
@@ -46,9 +48,10 @@ Never violate the unidirectional dependency graph:
 - Use repo-local role skills under `.agents/skills/` (`worldline-orchestrator`, `worldline-blind-tester`, `worldline-kernel-dev`, `worldline-economist-auditor`, `worldline-playthrough-qa`, `worldline-tui-screenshot`).
 - Operate in isolated feature branches / Git worktrees (`.worktrees/<branch>`) for all code and pack work; keep commits small, atomic, and formatted with Conventional Commits (zero AI attribution trailers).
 - **Direct `main` Persistence for Roadmap & Design Docs**: Whenever the user requests adding, updating, or reorganizing items in `docs/architecture/ROADMAP.md` (or archiving verified design/research specifications under `docs/`), commit and push those documentation updates directly on `main` immediately so zero decisions are lost; resolve any rare doc conflicts when merging active feature branches.
-- Every commit MUST pass `make check` including per-package statement coverage thresholds:
+- **CI-First Two-Step Release Tagging (Zero Superseded Tags / No Backports)**: NEVER push `main` and a release tag `vX.Y.Z` simultaneously. Always push `main` first (`git push origin main`), wait for remote `CI (main)` (`ci.yml`) to finish `success` on that exact commit SHA, and only then create and push the signed tag via `./scripts/tag_release.sh vX.Y.Z --push` (which refuses to tag unless GitHub `CI` is green on `HEAD`, `SimVersion` and `CHANGELOG.md` match, and the tag does not already exist). Keep release history strictly forward-only (`vX.Y.Z` -> next minor/patch) without rewriting published tags or backporting superseded tags.
+- Every commit MUST pass `make check` including per-package statement coverage thresholds and CI shard completeness (`TestVerifyWorkflowCoversAllGoPackages`):
   - `internal/kernel`: `>= 90%`
-  - `internal/config`, `internal/statsdb`, `internal/i18n`, `internal/storage`, `packs`, `internal/systems/*`, `internal/sim`: `>= 85%`
+  - `internal/config`, `internal/statsdb`, `internal/i18n`, `internal/storage`, `packs`, `internal/systems/*`, `internal/sim`, `internal/server`, `internal/webui`: `>= 85%`
   - `internal/tui`: `>= 75%`
   - `cmd/birthseed`: `>= 70%`
 - Update `CHANGELOG.md` under `[Unreleased]` for every user-visible change.
