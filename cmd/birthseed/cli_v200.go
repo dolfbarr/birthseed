@@ -14,6 +14,7 @@ import (
 	"birthseed/internal/kernel"
 	"birthseed/internal/server"
 	"birthseed/internal/sim"
+	"birthseed/internal/webui"
 )
 
 type multiStringFlag []string
@@ -112,9 +113,9 @@ func runServeCLI(
 ) int {
 	normMode := strings.ToLower(strings.TrimSpace(mode))
 	switch normMode {
-	case "stdio", "ws", "http":
+	case "stdio", "ws", "http", "web":
 	default:
-		_, _ = fmt.Fprintf(out, "error: invalid --serve mode %q (expected stdio, ws, or http)\n", mode)
+		_, _ = fmt.Fprintf(out, "error: invalid --serve mode %q (expected stdio, ws, http, or web)\n", mode)
 		return 2
 	}
 	if strings.TrimSpace(listenAddr) == "" {
@@ -131,7 +132,7 @@ func runServeCLI(
 		ListenAddr:     listenAddr,
 		DefaultLang:    lang,
 	}
-	if normMode == "ws" || normMode == "http" {
+	if normMode == "ws" || normMode == "http" || normMode == "web" {
 		if err := server.ValidateBindConfig(cfg); err != nil {
 			_, _ = fmt.Fprintf(out, "error: %v\n", err)
 			return 2
@@ -151,6 +152,14 @@ func runServeCLI(
 	if normMode == "stdio" {
 		if err := srv.ServeStdio(ctx, os.Stdin, out); err != nil {
 			_, _ = fmt.Fprintf(os.Stderr, "stdio server error: %v\n", err)
+			return 1
+		}
+		return 0
+	}
+	if normMode == "web" {
+		_, _ = fmt.Fprintf(out, "birthseed %s desktop companion GUI listening on http://%s\n", sim.SimVersion, listenAddr)
+		if err := webui.Serve(ctx, srv, cfg, listenAddr); err != nil {
+			_, _ = fmt.Fprintf(out, "web companion error: %v\n", err)
 			return 1
 		}
 		return 0

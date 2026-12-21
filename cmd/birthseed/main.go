@@ -89,7 +89,8 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	var packsFlag multiStringFlag
 	fs.Var(&packsFlag, "packs", "explicit comma-separated pack IDs to activate")
 	allowBuiltinOverride := fs.Bool("allow-builtin-override", false, "allow disk packs to shadow embedded core/modern-2026 IDs")
-	serveFlag := fs.String("serve", "", "run headless JSON-RPC 2.0 server (stdio, ws, http)")
+	serveFlag := fs.String("serve", "", "run headless JSON-RPC 2.0 server (stdio, ws, http, web)")
+	webFlag := fs.Bool("web", false, "launch embedded Birthseed Desktop Companion GUI (shorthand for --serve web)")
 	listenFlag := fs.String("listen", "127.0.0.1:7777", "listen address for --serve ws|http")
 	allowRemoteFlag := fs.Bool("allow-remote", false, "allow binding non-loopback address (requires --auth-token)")
 	authTokenFlag := fs.String("auth-token", "", "bearer token for HTTP/WebSocket JSON-RPC authentication")
@@ -196,7 +197,11 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		}
 	}
 
-	isHeadless := *simBatch > 0 || *headlessTicks > 0 || strings.TrimSpace(*serveFlag) != ""
+	effectiveServe := strings.TrimSpace(*serveFlag)
+	if *webFlag && effectiveServe == "" {
+		effectiveServe = "web"
+	}
+	isHeadless := *simBatch > 0 || *headlessTicks > 0 || effectiveServe != ""
 	cfg := config.Default()
 	resolvedConfigPath := ""
 	configWarning := ""
@@ -301,7 +306,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		AllowBuiltinOverride: *allowBuiltinOverride,
 	}
 
-	if strings.TrimSpace(*serveFlag) != "" {
+	if effectiveServe != "" {
 		serveDataDir := cleanDataDir
 		if strings.EqualFold(strings.TrimSpace(*dataDirFlag), "off") {
 			serveDataDir = ""
@@ -309,7 +314,7 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 			serveDataDir = sim.DefaultDataDir()
 		}
 		return runServeCLI(
-			*serveFlag, *listenFlag, *allowRemoteFlag, *authTokenFlag, allowedOriginsFlag,
+			effectiveServe, *listenFlag, *allowRemoteFlag, *authTokenFlag, allowedOriginsFlag,
 			serveDataDir, packCfg, *seed, cadence, cfg.Language, out,
 		)
 	}
