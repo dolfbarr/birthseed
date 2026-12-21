@@ -1,4 +1,4 @@
-# Birthseed `v2.20.0` Specification: Lifelong Hobbies (`cap 2->5`), Performing Arts/Idol/Symphony & Global Sports/Olympics/Go
+# Birthseed `v2.20.0` Specification: Soft-Capped Lifelong Hobbies (`30+` Pastimes), Performing Arts/Idol/Symphony & Global Sports/Olympics/Go
 
 **Status:** Approved Roadmap Specification (`2026-12-21`)  
 **Target Release:** `v2.20.0` (Wave K)  
@@ -9,9 +9,9 @@
 
 ## 1. Lifelong Hobbies & Pastimes Expansion (`K1`)
 
-Upgrades `internal/domain/modern/hobbies.go` (currently `MaxActiveHobbies = 2`, `19` hobbies):
-- **Raise Hobby Cap (`MaxActiveHobbies: 2 -> 5`)**:
-  - Support up to **5 simultaneous lifelong hobbies/pastimes** (balancing serious competitive/mastery hobbies with low-bandwidth restorative pastimes so characters can maintain rich multi-dimensional personal lives from childhood through retirement without BW lock).
+Upgrades `internal/domain/modern/hobbies.go` (currently hard-capped at `MaxActiveHobbies = 2`, `19` hobbies):
+- **Replace Artificial Hard Cap with Organic Soft Cap (`BW` + Upkeep + Diminishing Returns)**:
+  - Lift `MaxActiveHobbies = 2` completely (retaining only an anti-OOM safety ceiling of `16`): each active hobby consumes rank-indexed bandwidth (`6 * (1 + 0.25*(k-1))` for serious pursuits, `1–2 BW` for restorative pastimes), monthly gear/club upkeep, and skill-gain diminishing returns (`1 / (1 + 0.35*(k-1))`) so characters can pursue as many pastimes as their time, money, and stress allow.
 - **Expand Catalog from `19 -> 30+` Pastimes**:
   - Add all 11 requested cultural & everyday pastimes with authentic skill/restoration/social hooks and bilingual EN/RU locales:
     - `calligraphy` (mindfulness/aesthetic/East Asian & Arabic arts), `diy_woodworking` (home maintenance savings & craft), `camping` (nature stress relief & family trips), `stargazing` (curiosity/STEM & quiet joy), `birdwatching` (outdoor health & longevity), `sauna` (Nordic/Russian/Korean cardiovascular/stress recovery), `bowling` (social league & neighborhood friends), `golf` (networking with executives/clients + senior activity), `tea_ceremony` (cultural refinement & calm), `manga_comics` (creative inspiration & subculture community), `walking` (zero-cost lifelong aerobic health & low-injury senior fitness).

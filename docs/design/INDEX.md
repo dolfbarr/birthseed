@@ -1,16 +1,19 @@
 # Birthseed Design Specifications & Audit Index
 
-This index catalogs all 70 technical specifications, design documents, UI guidelines, and audits stored under `docs/design/`. For live milestone release status, see [`ROADMAP.md`](../architecture/ROADMAP.md) and [`ADR-0003`](../architecture/ADR-0003-architecture-hardening-waves.md).
+This index catalogs all 73 technical specifications, design documents, UI guidelines, and audits stored under `docs/design/`. For live milestone release status, see [`ROADMAP.md`](../architecture/ROADMAP.md) and [`ADR-0003`](../architecture/ADR-0003-architecture-hardening-waves.md).
 
 ---
 
-## Post-GA Releases, Compliance & Platform (`v1.0.1` – `v2.22.0`)
+## Post-GA Releases, Compliance & Platform (`v1.0.1` – `v2.25.0`)
 
 | Document | Scope / Target Release | Document Status Header |
 | :--- | :--- | :--- |
+| [V2250_LIVING_CIRCLES_HOSTING_DREAM_VENTURES_SPEC.md](./V2250_LIVING_CIRCLES_HOSTING_DREAM_VENTURES_SPEC.md) | `v2.25.0` Custom Social Clubs, Intentional Hosting, Found Family, Boutique Passion Ventures & Moonshots | Approved (`2026-12-21`) |
+| [V2240_AGENCY_WISHES_RHYTHM_SANCTUARY_SPEC.md](./V2240_AGENCY_WISHES_RHYTHM_SANCTUARY_SPEC.md) | `v2.24.0` Whims/Fears/Custom Goals, Life-Rhythm Sliders, Moodlets, Rituals, Home Rooms, Collections & Homesteading | Approved (`2026-12-21`) |
+| [V2230_REAL_SIM_INTEGRITY_AND_SOFT_CAPS_SPEC.md](./V2230_REAL_SIM_INTEGRITY_AND_SOFT_CAPS_SPEC.md) | `v2.23.0` Organic Soft-Cap Overhaul, 11 Real-Sim Integrity Upgrades, High-ROI Expansions & Mod Future-Proofing | Approved (`2026-12-21`) |
 | [V2220_PROCEDURAL_AUDIO_AND_GLOBAL_LOCALES_SPEC.md](./V2220_PROCEDURAL_AUDIO_AND_GLOBAL_LOCALES_SPEC.md) | `v2.22.0` Procedural WebAudio Soundscape & Global Localization Wave (`11–15` Languages) | Approved (`2026-12-21`) |
 | [V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md](./V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md) | `v2.21.0` 4-Axis Behavioral Typology (Player & NPCs), Generative Flower, "My Grain", Diorama & PDF Album | Approved (`2026-12-21`) |
-| [V2200_HOBBIES_ARTS_SPORTS_OLYMPICS_SPEC.md](./V2200_HOBBIES_ARTS_SPORTS_OLYMPICS_SPEC.md) | `v2.20.0` Lifelong Hobbies (`cap 5`), Performing Arts/Idol/Symphony & Global Sports/Olympics/Go | Approved (`2026-12-21`) |
+| [V2200_HOBBIES_ARTS_SPORTS_OLYMPICS_SPEC.md](./V2200_HOBBIES_ARTS_SPORTS_OLYMPICS_SPEC.md) | `v2.20.0` Soft-Capped Lifelong Hobbies (`30+`), Performing Arts/Idol/Symphony & Global Sports/Olympics/Go | Approved (`2026-12-21`) |
 | [V2190_POLITICAL_OVERHAUL_SPEC.md](./V2190_POLITICAL_OVERHAUL_SPEC.md) | `v2.19.0` Grand Political & Statecraft Overhaul (Parties, Coalitions, Budgets, Impeachment & Post-Presidency) | Approved (`2026-12-21`) |
 | [V2180_CLINICAL_DISABILITY_JUSTICE_MIGRATION_SPEC.md](./V2180_CLINICAL_DISABILITY_JUSTICE_MIGRATION_SPEC.md) | `v2.18.0` Clinical Medicine, Disability/Assistive Tech, Justice/Safety & Irregular Migration | Approved (`2026-12-21`) |
 | [V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md](./V2170_FINANCE_INCLUSION_HOUSING_BENEFITS_SPEC.md) | `v2.17.0` Financial Inclusion, Expanded Markets, Historical Curves, Self-Build & Named Benefits | Approved (`2026-12-21`) |
