@@ -3,6 +3,7 @@ package config_test
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -86,7 +87,7 @@ func TestConfigRoundTripAndAtomicSavePermissions(t *testing.T) {
 		t.Fatalf("Load: status=%v err=%v", status, err)
 	}
 	want := in.Normalized()
-	if got != want {
+	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("round-trip mismatch:\n got=%+v\nwant=%+v", got, want)
 	}
 
@@ -117,7 +118,7 @@ func TestConfigLoadMissingPartialCorruptAndNormalization(t *testing.T) {
 	if err != nil || status != config.LoadMissing {
 		t.Fatalf("missing load: status=%v err=%v", status, err)
 	}
-	if cfg != config.Default() {
+	if !reflect.DeepEqual(cfg, config.Default()) {
 		t.Fatalf("missing load must return Default(), got %+v", cfg)
 	}
 	if _, statErr := os.Stat(missingPath); !os.IsNotExist(statErr) {
@@ -153,7 +154,7 @@ func TestConfigLoadMissingPartialCorruptAndNormalization(t *testing.T) {
 		t.Fatalf("write corrupt: %v", err)
 	}
 	gotCorrupt, stCorrupt, err := config.Load(corruptPath)
-	if err == nil || stCorrupt != config.LoadCorrupt || gotCorrupt != config.Default() {
+	if err == nil || stCorrupt != config.LoadCorrupt || !reflect.DeepEqual(gotCorrupt, config.Default()) {
 		t.Fatalf("corrupt load: cfg=%+v st=%v err=%v", gotCorrupt, stCorrupt, err)
 	}
 	afterRaw, err := os.ReadFile(corruptPath)
@@ -295,7 +296,7 @@ func TestConfigHardeningAndLegacyFallback(t *testing.T) {
 	if err := os.WriteFile(emptyPath, []byte("# Comment only\n\n"), 0o600); err != nil {
 		t.Fatalf("write empty yaml: %v", err)
 	}
-	if got, st, err := config.Load(emptyPath); err != nil || st != config.LoadOK || got != config.Default() {
+	if got, st, err := config.Load(emptyPath); err != nil || st != config.LoadOK || !reflect.DeepEqual(got, config.Default()) {
 		t.Fatalf("expected comment-only config to load defaults cleanly, got cfg=%+v st=%v err=%v", got, st, err)
 	}
 

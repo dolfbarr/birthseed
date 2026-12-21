@@ -288,7 +288,103 @@ func (s *System) tickAutonomousNPCLife(
 		}
 	}
 
-	// C. Autonomous NPC Marriage (ages 22..52, unmarried, strictly under global person cap).
+	// B3. Bidirectional NPC-initiated interrupts (v2.4.0 G5): kin bailout, venture co-invest invite, estranged reconciliation.
+	if ws.ActiveActorID != 0 && ent.ID != ws.ActiveActorID && len(ws.PendingInterrupts) == 0 && ws.Clock.Tick%6 == 0 {
+		if actEnt := ws.Entities.Get(ws.ActiveActorID); actEnt != nil && actEnt.Alive {
+			if actPC, okAct, _ := kernel.GetComponent[modern.PersonComponent](actEnt, ctx.Components, modern.CompPerson); okAct && actPC.AgeYears >= 20 && actPC.LegalStatus != modern.LegalStatusIncarcerated {
+				actCash := ws.Ledger.Balance(actEnt.ID, cc.Currency)
+				kinRel := isKinOfActiveActor(ws, ent.ID)
+				bestStrength := 0.0
+				hasRel := false
+				for _, relKindCheck := range []string{kernel.RelSibling, kernel.RelParent, kernel.RelChild, kernel.RelFriend, kernel.RelColleague, kernel.RelCousin} {
+					for _, rid := range ws.Graph.FindBetween(ws.ActiveActorID, ent.ID, relKindCheck) {
+						if r := ws.Graph.Get(rid); r != nil {
+							hasRel = true
+							if r.Strength > bestStrength {
+								bestStrength = r.Strength
+							}
+						}
+					}
+				}
+				if hasRel && scaledMedWage > 0 {
+					npcCash := ws.Ledger.Balance(ent.ID, cc.Currency)
+					biRNG := kernel.SplitRNG(ws.Seed, "social.npc_bidirectional", ent.ID, ws.Clock.Tick)
+					if ws.StoryletCooldowns == nil {
+						ws.StoryletCooldowns = make(map[string]kernel.Tick)
+					}
+					switch {
+					case kinRel != "" && bestStrength >= 45 && npcCash < scaledMedWage/2 && actCash >= scaledMedWage*3 &&
+						ws.StoryletCooldowns[modern.StoryletNPCKinBailout] <= ws.Clock.Tick && biRNG.Float64() < 0.08:
+						askAmt := scaledMedWage
+						ws.StoryletCooldowns[modern.StoryletNPCKinBailout] = ws.Clock.Tick + 48
+						ws.EnqueueInterrupt(kernel.PendingInterrupt{
+							ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletNPCKinBailout, ent.ID, ws.Clock.Tick),
+							StoryletID: modern.StoryletNPCKinBailout,
+							Tick:       ws.Clock.Tick,
+							PhaseOrder: int(kernel.PhasePlayer),
+							EventSeq:   ws.NextEventSeq(),
+							TargetID:   ent.ID,
+							Amount:     askAmt,
+							Resource:   cc.Currency,
+							Title:      kernel.NewTextRef("modern.story.npc_kin_bailout.title", map[string]kernel.ParamValue{"Relative": kernel.EntityParam(ent.ID)}),
+							Body:       kernel.NewTextRef("modern.story.npc_kin_bailout.body", map[string]kernel.ParamValue{"Relative": kernel.EntityParam(ent.ID), "Amount": kernel.MoneyValParam(askAmt, cc.Currency)}),
+							Choices: []kernel.InterruptChoice{
+								{ID: "decline_politely", Label: kernel.NewTextRef("modern.story.npc_kin_bailout.choice_decline", nil)},
+								{ID: "offer_partial", Label: kernel.NewTextRef("modern.story.npc_kin_bailout.choice_partial", nil)},
+								{ID: "send_bailout", Label: kernel.NewTextRef("modern.story.npc_kin_bailout.choice_full", nil)},
+							},
+						})
+					case pc.AgeYears >= 24 && pc.AgeYears <= 55 && bestStrength >= 55 && actCash >= scaledMedWage*5 &&
+						ws.StoryletCooldowns[modern.StoryletNPCVentureInvite] <= ws.Clock.Tick && biRNG.Float64() < 0.05:
+						stakeAmt := scaledMedWage * 2
+						ws.StoryletCooldowns[modern.StoryletNPCVentureInvite] = ws.Clock.Tick + 60
+						ws.EnqueueInterrupt(kernel.PendingInterrupt{
+							ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletNPCVentureInvite, ent.ID, ws.Clock.Tick),
+							StoryletID: modern.StoryletNPCVentureInvite,
+							Tick:       ws.Clock.Tick,
+							PhaseOrder: int(kernel.PhasePlayer),
+							EventSeq:   ws.NextEventSeq(),
+							TargetID:   ent.ID,
+							Amount:     stakeAmt,
+							Resource:   cc.Currency,
+							Title:      kernel.NewTextRef("modern.story.npc_venture_invite.title", map[string]kernel.ParamValue{"Contact": kernel.EntityParam(ent.ID)}),
+							Body:       kernel.NewTextRef("modern.story.npc_venture_invite.body", map[string]kernel.ParamValue{"Contact": kernel.EntityParam(ent.ID), "Amount": kernel.MoneyValParam(stakeAmt, cc.Currency)}),
+							Choices: []kernel.InterruptChoice{
+								{ID: "advise_only", Label: kernel.NewTextRef("modern.story.npc_venture_invite.choice_advise", nil)},
+								{ID: "coinvest_full", Label: kernel.NewTextRef("modern.story.npc_venture_invite.choice_invest", nil)},
+								{ID: "pass_invite", Label: kernel.NewTextRef("modern.story.npc_venture_invite.choice_pass", nil)},
+							},
+						})
+					case bestStrength >= 5 && bestStrength <= 35 &&
+						ws.StoryletCooldowns[modern.StoryletNPCReconciliation] <= ws.Clock.Tick && biRNG.Float64() < 0.07:
+						dinnerAmt := scaledMedWage / 10
+						ws.StoryletCooldowns[modern.StoryletNPCReconciliation] = ws.Clock.Tick + 48
+						ws.EnqueueInterrupt(kernel.PendingInterrupt{
+							ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletNPCReconciliation, ent.ID, ws.Clock.Tick),
+							StoryletID: modern.StoryletNPCReconciliation,
+							Tick:       ws.Clock.Tick,
+							PhaseOrder: int(kernel.PhasePlayer),
+							EventSeq:   ws.NextEventSeq(),
+							TargetID:   ent.ID,
+							Amount:     dinnerAmt,
+							Resource:   cc.Currency,
+							Title:      kernel.NewTextRef("modern.story.npc_reconciliation.title", map[string]kernel.ParamValue{"Contact": kernel.EntityParam(ent.ID)}),
+							Body:       kernel.NewTextRef("modern.story.npc_reconciliation.body", map[string]kernel.ParamValue{"Contact": kernel.EntityParam(ent.ID)}),
+							Choices: []kernel.InterruptChoice{
+								{ID: "meet_coffee", Label: kernel.NewTextRef("modern.story.npc_reconciliation.choice_coffee", nil)},
+								{ID: "host_dinner", Label: kernel.NewTextRef("modern.story.npc_reconciliation.choice_dinner", nil)},
+								{ID: "keep_distance", Label: kernel.NewTextRef("modern.story.npc_reconciliation.choice_distance", nil)},
+							},
+						})
+					}
+				}
+			}
+		}
+	}
+
+	// C. Orientation-Aware Autonomous NPC Marriage / Union (ages 22..52, unmarried, strictly under global person cap, v2.4.0 G5).
+	modern.EnsurePersonIdentity(ws.Seed, ent.ID, pc)
+	famLaw, _ := modern.IdentityFamilyLawFor(cc.ISO3)
 	hasExcl, _ := modern.HasActiveExclusiveOrMarried(ws, ent.ID)
 	hasPart := false
 	for _, pe := range ws.Graph.Outgoing(ent.ID, kernel.RelPartner) {
@@ -302,99 +398,105 @@ func (s *System) tickAutonomousNPCLife(
 	if !pc.Retired && pc.AgeYears >= 22 && pc.AgeYears <= 52 && !hasExcl && !hasPart &&
 		!npcHasRomanticEdgeWith(ws, ent.ID, ws.ActiveActorID) &&
 		*livingPersons < modern.MaxAutonomousLivingPersons && rng.Float64() < 0.06 {
-		spSex := modern.BioSexFemale
-		if pc.BiologicalSex == modern.BioSexFemale {
-			spSex = modern.BioSexMale
-		}
-		spGender := modern.GenderWoman
-		if spSex == modern.BioSexMale {
-			spGender = modern.GenderMan
-		}
-		spIdent := statsdb.GenerateIdentityForSex(rng, cc.ISO3, spSex)
-		spAge := pc.AgeYears + rng.IntN(7) - 3
-		if spAge < 21 {
-			spAge = 21
-		}
-		if spAge > 55 {
-			spAge = 55
-		}
-		spApt := statsdb.SampleBirthAptitude(rng)
-		spEnt := ws.Entities.Add(kernel.Entity{
-			Kind: kernel.KindPerson,
-			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-				"en": kernel.StrParam(spIdent.FullNameEN),
-				"ru": kernel.StrParam(spIdent.FullNameRU),
-			}),
-			CreatedAt: ws.Clock.Tick,
-			Alive:     true,
-			BaseStats: map[kernel.StatID]float64{
-				"core:stat:health":       float64(76 + rng.IntN(18)),
-				"core:stat:stress":       float64(18 + rng.IntN(20)),
-				statEducation:            float64(45 + rng.IntN(42)),
-				"core:stat:credit_score": 650,
-			},
-		})
-		_ = kernel.SetComponent(spEnt, ctx.Components, modern.CompPerson, modern.PersonComponent{
-			FullNameEN:            spIdent.FullNameEN,
-			FullNameRU:            spIdent.FullNameRU,
-			NationalityEN:         spIdent.NationalityEN,
-			NationalityRU:         spIdent.NationalityRU,
-			BirthCityID:           pc.ResidenceCityID,
-			BirthTick:             ws.Clock.Tick - kernel.Tick(spAge*12),
-			AgeYears:              spAge,
-			BiologicalSex:         spSex,
-			GenderIdentity:        spGender,
-			RomanticOrientation:   modern.OrientHetero,
-			ResidenceCityID:       pc.ResidenceCityID,
-			ResidenceCountryID:    pc.ResidenceCountryID,
-			TaxResidencyCountryID: pc.ResidenceCountryID,
-			CitizenshipCountryID:  pc.ResidenceCountryID,
-			HousingMode:           modern.HousingRent,
-			HousingTier:           modern.TierStudio,
-			LifestyleTier:         modern.LifestyleModest,
-			BandwidthCap:          modern.PersonalBandwidthCap(spApt.Innate, spApt.CongenitalTraits),
-			Innate:                spApt.Innate,
-			CongenitalTraits:      spApt.CongenitalTraits,
-			RevealedCongenital:    spApt.RevealedCongenital,
-			Traits:                []string{"diligent"},
-		})
-		setEntityLocatedCity(ws, spEnt.ID, pc.ResidenceCityID)
-		if cc.HouseholdPoolID != 0 {
-			seedCash := scaledMedWage * 3
-			if seedCash > 0 {
-				_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, spEnt.ID, cc.Currency, seedCash, "npc:autonomy_seed", true)
+		canUnion, spSex, spGender, spOrient, unionKind := modern.NPCOrientationMarriageOutcome(pc.RomanticOrientation, pc.BiologicalSex, pc.GenderIdentity, famLaw, rng)
+		if canUnion {
+			spIdent := statsdb.GenerateIdentityForSex(rng, cc.ISO3, spSex)
+			spAge := pc.AgeYears + rng.IntN(7) - 3
+			if spAge < 21 {
+				spAge = 21
 			}
-		}
-		spRel := kernel.Relation{
-			From: ent.ID, To: spEnt.ID, Kind: kernel.RelSpouse, Symmetric: true, Strength: 80, CreatedAt: ws.Clock.Tick,
-		}
-		modern.SetRelationStage(&spRel, modern.StageMarried, ws.Clock.Tick)
-		ws.Graph.Add(spRel)
-		modern.WireInLawEdges(ws, ent.ID, spEnt.ID)
-		*livingPersons++
+			if spAge > 55 {
+				spAge = 55
+			}
+			spApt := statsdb.SampleBirthAptitude(rng)
+			spEnt := ws.Entities.Add(kernel.Entity{
+				Kind: kernel.KindPerson,
+				NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+					"en": kernel.StrParam(spIdent.FullNameEN),
+					"ru": kernel.StrParam(spIdent.FullNameRU),
+				}),
+				CreatedAt: ws.Clock.Tick,
+				Alive:     true,
+				BaseStats: map[kernel.StatID]float64{
+					"core:stat:health":       float64(76 + rng.IntN(18)),
+					"core:stat:stress":       float64(18 + rng.IntN(20)),
+					statEducation:            float64(45 + rng.IntN(42)),
+					"core:stat:credit_score": 650,
+				},
+			})
+			_ = kernel.SetComponent(spEnt, ctx.Components, modern.CompPerson, modern.PersonComponent{
+				FullNameEN:            spIdent.FullNameEN,
+				FullNameRU:            spIdent.FullNameRU,
+				NationalityEN:         spIdent.NationalityEN,
+				NationalityRU:         spIdent.NationalityRU,
+				BirthCityID:           pc.ResidenceCityID,
+				BirthTick:             ws.Clock.Tick - kernel.Tick(spAge*12),
+				AgeYears:              spAge,
+				BiologicalSex:         spSex,
+				GenderIdentity:        spGender,
+				RomanticOrientation:   spOrient,
+				ResidenceCityID:       pc.ResidenceCityID,
+				ResidenceCountryID:    pc.ResidenceCountryID,
+				TaxResidencyCountryID: pc.ResidenceCountryID,
+				CitizenshipCountryID:  pc.ResidenceCountryID,
+				HousingMode:           modern.HousingRent,
+				HousingTier:           modern.TierStudio,
+				LifestyleTier:         modern.LifestyleModest,
+				BandwidthCap:          modern.PersonalBandwidthCap(spApt.Innate, spApt.CongenitalTraits),
+				Innate:                spApt.Innate,
+				CongenitalTraits:      spApt.CongenitalTraits,
+				RevealedCongenital:    spApt.RevealedCongenital,
+				Traits:                []string{"diligent"},
+			})
+			setEntityLocatedCity(ws, spEnt.ID, pc.ResidenceCityID)
+			if cc.HouseholdPoolID != 0 {
+				seedCash := scaledMedWage * 3
+				if seedCash > 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, spEnt.ID, cc.Currency, seedCash, "npc:autonomy_seed", true)
+				}
+			}
+			spRel := kernel.Relation{
+				From: ent.ID, To: spEnt.ID, Kind: unionKind, Symmetric: true, Strength: 80, CreatedAt: ws.Clock.Tick,
+			}
+			if unionKind == kernel.RelPartner {
+				modern.SetRelationStage(&spRel, modern.StageCohabiting, ws.Clock.Tick)
+			} else {
+				modern.SetRelationStage(&spRel, modern.StageMarried, ws.Clock.Tick)
+			}
+			ws.Graph.Add(spRel)
+			if unionKind == kernel.RelSpouse || unionKind == kernel.RelCivilPartner {
+				modern.WireInLawEdges(ws, ent.ID, spEnt.ID)
+			}
+			*livingPersons++
 
-		if isKinOfActiveActor(ws, ent.ID) != "" {
-			ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.npc_married", map[string]kernel.ParamValue{
-				"Relative": kernel.EntityParam(ent.ID),
-				"Spouse":   kernel.EntityParam(spEnt.ID),
-			}), nil)
+			if isKinOfActiveActor(ws, ent.ID) != "" {
+				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.npc_married", map[string]kernel.ParamValue{
+					"Relative": kernel.EntityParam(ent.ID),
+					"Spouse":   kernel.EntityParam(spEnt.ID),
+				}), nil)
+			}
 		}
 	}
 
-	// D. Autonomous NPC Reproduction (married ages 23..42, max 2 children, only rolled by lower EntityID spouse).
+	// D. Orientation-Aware Autonomous NPC Reproduction (married/civil-partner ages 23..42, max 2 children, v2.4.0 G5).
 	if spID, hasSp := npcLivingSpouseID(ws, ent.ID); hasSp && ent.ID < spID &&
 		pc.AgeYears >= 23 && pc.AgeYears <= 42 && *livingPersons < modern.MaxAutonomousLivingPersons {
 		spEnt := ws.Entities.Get(spID)
 		if spEnt != nil && spEnt.Alive {
 			if spPC, okSP, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson); okSP && spPC.AgeYears <= 48 {
+				canRepro, viaAdopt := modern.NPCCanReproduce(pc.BiologicalSex, spPC.BiologicalSex, famLaw)
 				existingKids := npcCountLivingChildren(ws, ent.ID)
-				if existingKids < modern.MaxAutonomousNPCChildren {
+				if canRepro && existingKids < modern.MaxAutonomousNPCChildren {
 					birthProb := 0.055
 					if existingKids > 0 {
 						birthProb = 0.035
 					}
+					if viaAdopt {
+						birthProb *= 0.45
+					}
 					if rng.Float64() < birthProb {
-						femaleChild := rng.IntN(2) == 0
+						chSex, chGender, chOrient := modern.SampleIdentity(rng)
+						femaleChild := chSex == modern.BioSexFemale
 						surEN := statsdb.ExtractSurname(pc.FullNameEN)
 						surRU := statsdb.ExtractSurname(pc.FullNameRU)
 						if spPC.BiologicalSex == modern.BioSexMale && statsdb.ExtractSurname(spPC.FullNameEN) != "" {
@@ -402,12 +504,6 @@ func (s *System) tickAutonomousNPCLife(
 							surRU = statsdb.ExtractSurname(spPC.FullNameRU)
 						}
 						chIdent := statsdb.GenerateRelativeIdentity(rng, cc.ISO3, surEN, surRU, &femaleChild)
-						chSex := modern.BioSexMale
-						chGender := modern.GenderMan
-						if femaleChild {
-							chSex = modern.BioSexFemale
-							chGender = modern.GenderWoman
-						}
 						chApt := statsdb.InheritBirthAptitude(rng, pc.Innate, spPC.Innate, pc.CongenitalTraits, spPC.CongenitalTraits)
 						babyEnt := ws.Entities.Add(kernel.Entity{
 							Kind: kernel.KindPerson,
@@ -433,7 +529,7 @@ func (s *System) tickAutonomousNPCLife(
 							AgeYears:              0,
 							BiologicalSex:         chSex,
 							GenderIdentity:        chGender,
-							RomanticOrientation:   modern.OrientHetero,
+							RomanticOrientation:   chOrient,
 							ResidenceCityID:       pc.ResidenceCityID,
 							ResidenceCountryID:    pc.ResidenceCountryID,
 							TaxResidencyCountryID: pc.ResidenceCountryID,

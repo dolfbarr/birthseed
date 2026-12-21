@@ -285,6 +285,8 @@ type Options struct {
 	DefaultIronman          bool
 	DefaultQuickStart       string
 	InitialScenarioID       string
+	PackDirs                []string
+	EnabledPackIDs          []string
 }
 
 type previewDebounceMsg struct {
@@ -549,6 +551,13 @@ type Model struct {
 	TimelineManagerCursor       int
 	TimelineManagerEntries      []sim.TimelineMeta
 	DismissedOnboardingStage    string
+	PackDirs                    []string
+	EnabledPackIDs              []string
+	PackManagerItems            []sim.PackInfo
+	PackManagerPending          map[string]bool
+	PackManagerCursor           int
+	PackManagerNotice           string
+	PackManagerError            string
 	CityCompareSlots            []string
 	TaxFIRESWRPct               float64
 	TaxFIRERealReturn           float64
@@ -757,6 +766,8 @@ func NewModelWithClient(c sim.SimClient, opts Options) *Model {
 		LaunchIronman:           opts.DefaultIronman,
 		LaunchQuickStart:        opts.DefaultQuickStart,
 		LaunchScenarioID:        opts.InitialScenarioID,
+		PackDirs:                opts.PackDirs,
+		EnabledPackIDs:          opts.EnabledPackIDs,
 		ActiveTab:               TabDesk,
 		ActiveTimelineID:        "main",
 		TimelineStore:           opts.TimelineStore,

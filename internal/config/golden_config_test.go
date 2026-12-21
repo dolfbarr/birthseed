@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"birthseed/internal/config"
@@ -69,7 +70,7 @@ func TestGoldenV100ConfigRoundTripAndFutureSchemaGuard(t *testing.T) {
 		t.Fatalf("config.Save: %v", err)
 	}
 	rtCfg, rtSt, err := config.Load(rtPath)
-	if err != nil || rtSt != config.LoadOK || rtCfg != gotCfg {
+	if err != nil || rtSt != config.LoadOK || !reflect.DeepEqual(rtCfg, gotCfg) {
 		t.Fatalf("round-trip mismatch: st=%v err=%v got=%+v want=%+v", rtSt, err, rtCfg, gotCfg)
 	}
 

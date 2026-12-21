@@ -2643,6 +2643,59 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 	}
 	specs = append(specs, ipoSpec)
 
+	// 7c. Shareholder Proxy Fight & Take-Private LBO (v2.4.0 G4)
+	proxySpec := ActionSpec{
+		ID:       "biz:proxy_fight",
+		Category: ActionCatBusinessMoney,
+		Order:    76,
+		Kind:     ActionKindCommand,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.proxy_fight", nil)),
+		Keywords: "proxy fight board shareholder activist governance",
+		MinAge:   18,
+	}
+	lboSpec := ActionSpec{
+		ID:       "biz:take_private_lbo",
+		Category: ActionCatBusinessMoney,
+		Order:    77,
+		Kind:     ActionKindCommand,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.take_private_lbo", nil)),
+		Keywords: "take private lbo buyout delist public float",
+		MinAge:   18,
+	}
+	if selBiz != nil {
+		proxySpec.Subtitle = selBiz.Name
+		proxySpec.Command = hubCmd(CmdLaunchProxyFight, LaunchProxyFightPayload{BusinessID: selBiz.BusinessID})
+		lboSpec.Subtitle = selBiz.Name
+		lboSpec.Command = hubCmd(CmdTakePrivateLBO, TakePrivateLBOPayload{BusinessID: selBiz.BusinessID, LeveragePct: 40})
+	} else {
+		noBiz := &ActionBlockedError{Status: wire.ActionStatusPrereq, Code: "modern.err.cmd.no_external_board", Detail: "no owned business"}
+		proxySpec.OverrideBlocked = noBiz
+		lboSpec.OverrideBlocked = noBiz
+	}
+	specs = append(specs, proxySpec, lboSpec)
+
+	// 7d. Childhood After-School Activity & Active Retirement Pursuit (v2.4.0 G3)
+	specs = append(specs,
+		ActionSpec{
+			ID:       "edu:childhood_activity",
+			Category: ActionCatEducation,
+			Order:    12,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.childhood_activity", nil)),
+			Keywords: "childhood school club sports olympiad arts coding volunteer",
+			Command:  hubCmd(CmdSetChildhoodActivity, SetChildhoodActivityPayload{Activity: modern.ChildActOlympiad}),
+		},
+		ActionSpec{
+			ID:       "wellness:retirement_pursuit",
+			Category: ActionCatWellness,
+			Order:    92,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.retirement_pursuit", nil)),
+			Keywords: "retirement senior pursuit board advisory mentoring volunteer memoir",
+			Command:  hubCmd(CmdSetRetirementPursuit, SetRetirementPursuitPayload{Pursuit: modern.RetPursuitMentoring}),
+		},
+	)
+
 	// 8. Buy Equity Shares
 	if selEq != nil {
 		specs = append(specs, ActionSpec{

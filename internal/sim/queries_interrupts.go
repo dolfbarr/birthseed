@@ -473,6 +473,9 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 		if costLocal, ccy, poolID := e.realEstateInterruptCostLocal(e.State, e.State.PendingInterrupts[0], choiceID); costLocal > 0 && poolID != 0 {
 			return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
 		}
+		if costLocal, ccy, poolID := e.npcBidirectionalInterruptCostLocal(e.State, e.State.PendingInterrupts[0], choiceID); costLocal > 0 && poolID != 0 {
+			return canAffordWithAutoFX(e.State, e.State.ActiveActorID, ccy, ccy, costLocal)
+		}
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
 	if !ok {
@@ -503,37 +506,42 @@ func (e *Engine) CanAffordInterruptChoice(storyletID, choiceID string) bool {
 	if chosen.CashDeltaUSD < 0 && -chosen.CashDeltaUSD > upfrontUSD {
 		upfrontUSD = -chosen.CashDeltaUSD
 	}
-	if upfrontUSD <= 0 {
-		return true
-	}
 	ws := e.State
 	actor := ws.Entities.Get(ws.ActiveActorID)
 	if actor == nil || !actor.Alive {
-		return false
+		return upfrontUSD <= 0 && chosen.CashDeltaWageMult >= 0
 	}
 	pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
 	if !hasPC {
-		return false
+		return upfrontUSD <= 0 && chosen.CashDeltaWageMult >= 0
 	}
 	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
 	if countryEnt == nil {
-		return false
+		return upfrontUSD <= 0 && chosen.CashDeltaWageMult >= 0
 	}
 	cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](countryEnt, e.Components, modern.CompCountry)
 	if !hasCC || cc.HouseholdPoolID == 0 {
 		return true
 	}
-	fx := ws.Ledger.FXRates[cc.Currency]
-	if fx <= 0 {
-		fx = 1.0
+	var totalLocal kernel.Amount
+	if upfrontUSD > 0 {
+		fx := ws.Ledger.FXRates[cc.Currency]
+		if fx <= 0 {
+			fx = 1.0
+		}
+		if disc := e.medicalStoryletDiscount(ws, actor, st); disc > 0 {
+			upfrontUSD = applyPercentDiscountAmount(upfrontUSD, disc)
+		}
+		upfrontUSD = e.scaleStoryletUSDByPPP(ws, pc, st, chosen, upfrontUSD)
+		totalLocal += modern.ScaleUSDReal2026ToLocal(upfrontUSD, modern.USCPIIndex(ws, e.Components), fx)
 	}
-	if disc := e.medicalStoryletDiscount(ws, actor, st); disc > 0 {
-		upfrontUSD = applyPercentDiscountAmount(upfrontUSD, disc)
+	if chosen.CashDeltaWageMult < 0 {
+		if wageAmt, _, _, isGain := e.storyletWageDeltaLocal(ws, actor, pc, st, chosen); !isGain && wageAmt > 0 {
+			totalLocal += wageAmt
+		}
 	}
-	upfrontUSD = e.scaleStoryletUSDByPPP(ws, pc, st, chosen, upfrontUSD)
-	localAmt := modern.ScaleUSDReal2026ToLocal(upfrontUSD, modern.USCPIIndex(ws, e.Components), fx)
-	if localAmt <= 0 {
+	if totalLocal <= 0 {
 		return true
 	}
-	return canAffordWithAutoFX(ws, actor.ID, cc.Currency, cc.Currency, localAmt)
+	return canAffordWithAutoFX(ws, actor.ID, cc.Currency, cc.Currency, totalLocal)
 }

@@ -102,6 +102,76 @@ func runPackcheckCLI(args []string, out io.Writer) int {
 	return 0
 }
 
+func runPackCLI(args []string, out io.Writer) int {
+	if len(args) < 1 {
+		_, _ = fmt.Fprintln(out, "usage: birthseed pack init <pack-id> [--kind mod|locale|scenario] [--dir <path>] [--name <title>] [--author <name>] [--lang <code>] [--force]")
+		return 2
+	}
+	sub := strings.ToLower(strings.TrimSpace(args[0]))
+	rest := args[1:]
+	switch sub {
+	case "init":
+		return runPackInitCLI(rest, out)
+	case "check":
+		return runPackcheckCLI(rest, out)
+	default:
+		_, _ = fmt.Fprintf(out, "error: unknown pack subcommand %q (expected init or check)\n", sub)
+		return 2
+	}
+}
+
+func runPackInitCLI(args []string, out io.Writer) int {
+	fs := flag.NewFlagSet("birthseed pack init", flag.ContinueOnError)
+	fs.SetOutput(out)
+
+	idFlag := fs.String("id", "", "pack ID (e.g. my-mod)")
+	kindFlag := fs.String("kind", "mod", "pack kind (mod, locale, scenario)")
+	dirFlag := fs.String("dir", "", "target directory (default ./<pack-id>)")
+	nameFlag := fs.String("name", "", "human-readable pack display name")
+	authorFlag := fs.String("author", "Community Author", "pack author name")
+	langFlag := fs.String("lang", "de", "BCP-47 locale tag when --kind=locale")
+	forceFlag := fs.Bool("force", false, "overwrite non-empty target directory")
+
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	packID := strings.TrimSpace(*idFlag)
+	if packID == "" && fs.NArg() > 0 {
+		packID = strings.TrimSpace(fs.Arg(0))
+	}
+	if packID == "" {
+		_, _ = fmt.Fprintln(out, "error: pack ID is required (usage: birthseed pack init <pack-id> [--kind mod|locale|scenario] [--dir <path>])")
+		return 2
+	}
+	res, err := sim.ScaffoldPack(sim.PackScaffoldOptions{
+		ID:        packID,
+		Kind:      *kindFlag,
+		TargetDir: *dirFlag,
+		Name:      *nameFlag,
+		Author:    *authorFlag,
+		Lang:      *langFlag,
+		Force:     *forceFlag,
+	})
+	if err != nil {
+		_, _ = fmt.Fprintf(out, "pack init FAILED: %v\n", err)
+		return 2
+	}
+	var baseEmb []string
+	if res.Kind == "scenario" {
+		baseEmb = []string{"core"}
+	}
+	if _, checkErr := sim.RunPackCheck(sim.PackLoadConfig{
+		PackDirs:     []string{res.Dir},
+		BaseEmbedded: baseEmb,
+	}, sim.PackCheckOptions{}); checkErr != nil {
+		_, _ = fmt.Fprintf(out, "pack init validation warning: %v\n", checkErr)
+		return 1
+	}
+	_, _ = fmt.Fprintf(out, "pack init OK: id=%s kind=%s dir=%s files=%d\n", res.ID, res.Kind, res.Dir, len(res.CreatedFiles))
+	_, _ = fmt.Fprintf(out, "next: birthseed packcheck %s\n", res.Dir)
+	return 0
+}
+
 var defaultBrowserOpener = openSystemBrowser
 
 func openSystemBrowser(targetURL string) error {

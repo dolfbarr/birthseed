@@ -1033,3 +1033,19 @@ strings:
     text: "[C] Continue Saved Life"
   ui.launch.branches_btn:
     text: "[B] Saved Branches"
+  ui.launch.packs_btn:
+    text: "[P: Packs]"
+  ui.packmgr.title:
+    text: "Mod & Locale Pack Manager"
+  ui.packmgr.empty:
+    text: "No packs found in pack directories."
+  ui.packmgr.hint:
+    text: "[Space] Toggle · [V] Validate · [Enter] Apply & Reload · [Esc] Close"
+  ui.packmgr.applied:
+    text: "Pack configuration applied and world reloaded."
+  ui.packmgr.validated:
+    text: "Validation OK"
+  ui.packmgr.builtin:
+    text: "CORE"
+  ui.packmgr.invalid:
+    text: "Invalid pack"

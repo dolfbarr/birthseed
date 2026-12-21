@@ -1637,6 +1637,13 @@ func humanCommandTitle(cmdType string, ru bool) string {
 	case sim.CmdCancelCovertOp:
 		return pickLang(ru, "Cancel Active Covert Operation", "Отменить активную операцию")
 	default:
+		lang := "en"
+		if ru {
+			lang = "ru"
+		}
+		if title := sim.LookupCommandTitle(lang, cmdType); title != "" {
+			return title
+		}
 		return cmdType
 	}
 }

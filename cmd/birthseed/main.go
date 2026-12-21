@@ -55,6 +55,9 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	if len(args) > 0 && args[0] == "packcheck" {
 		return runPackcheckCLI(args[1:], out)
 	}
+	if len(args) > 0 && args[0] == "pack" {
+		return runPackCLI(args[1:], out)
+	}
 	fs := flag.NewFlagSet("birthseed", flag.ContinueOnError)
 	fs.SetOutput(out)
 
@@ -301,9 +304,17 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		return 2
 	}
 
+	effectivePackDirs := append([]string{}, packDirsFlag...)
+	if len(effectivePackDirs) == 0 && len(cfg.PackDirs) > 0 {
+		effectivePackDirs = append(effectivePackDirs, cfg.PackDirs...)
+	}
+	effectivePackIDs := append([]string{}, packsFlag...)
+	if len(effectivePackIDs) == 0 && len(cfg.EnabledPackIDs) > 0 {
+		effectivePackIDs = append(effectivePackIDs, cfg.EnabledPackIDs...)
+	}
 	packCfg := sim.PackLoadConfig{
-		PackDirs:             packDirsFlag,
-		PackIDs:              packsFlag,
+		PackDirs:             effectivePackDirs,
+		PackIDs:              effectivePackIDs,
 		AllowBuiltinOverride: *allowBuiltinOverride,
 	}
 
@@ -449,6 +460,8 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		AutopilotMilestones:     cfg.AutopilotMilestones,
 		PronounPolicy:           cfg.PronounPolicy,
 		ColorMode:               cfg.ColorMode,
+		PackDirs:                packCfg.PackDirs,
+		EnabledPackIDs:          packCfg.PackIDs,
 		ColorPolarity:           cfg.ColorPolarity,
 		DisableMouse:            !cfg.MouseEnabled,
 		DefaultIronman:          cfg.DefaultIronman,

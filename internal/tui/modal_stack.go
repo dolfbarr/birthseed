@@ -915,6 +915,20 @@ func init() {
 			render: func(m *Model, w, h int) string { return m.RenderTimelineManagerModal(w, h) },
 		},
 		{
+			id:            "pack_manager",
+			minimizable:   false,
+			blockingClock: true,
+			title:         func(m *Model, _ bool) string { return m.tr("ui.packmgr.title") },
+			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				return m.handlePackManagerKey(NormalizeKey(msg))
+			},
+			handleWheel: func(m *Model, delta int) bool {
+				m.PackManagerCursor = clampInt(m.PackManagerCursor+delta, 0, maxInt(len(m.PackManagerItems)-1, 0))
+				return true
+			},
+			render: func(m *Model, w, h int) string { return m.RenderPackManagerModal(w, h) },
+		},
+		{
 			id:            "settings",
 			minimizable:   false,
 			blockingClock: true,

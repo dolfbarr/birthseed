@@ -83,6 +83,8 @@ type Config struct {
 	MouseEnabled            bool                `yaml:"mouse_enabled"`            // true enables terminal mouse capture
 	DefaultIronman          bool                `yaml:"default_ironman,omitempty"`
 	DefaultQuickStart       string              `yaml:"default_quick_start,omitempty"` // "" | "age18_uni_trade" | "age25_early_career" | "age35_mid_family" | "age50_late_pivot"
+	PackDirs                []string            `yaml:"pack_dirs,omitempty"`
+	EnabledPackIDs          []string            `yaml:"enabled_pack_ids,omitempty"`
 }
 
 // QuickStartOptions returns canonical Adult Quick-Start preset IDs ("" = classic birth age 0).

@@ -572,6 +572,22 @@ func (h *acceptOpportunityHandler) Execute(ctx *kernel.TickContext, plan ActionP
 			addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 3)
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+3, 0, 100)
 		}
+	case "board_advisory":
+		addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 3)
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+1, 0, 100)
+		if p.HHPoolID != 0 && p.MedianWage > 0 {
+			stipend := p.MedianWage / 2
+			if p.ChoiceID == "light" {
+				stipend = p.MedianWage / 4
+			}
+			if stipend > 0 {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, p.HHPoolID, p.ActorID, p.Opp.Resource, stipend, "opp:board_advisory", true)
+			}
+		}
+	case "senior_mentorship":
+		addSoftCapStatDelta(actor, pcStat, hasPCStat, "core:stat:reputation", 2.5)
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-3.0, 0, 100)
+		actor.BaseStats["core:stat:health"] = clampFloat(actor.BaseStats["core:stat:health"]+1.0, 0, 100)
 	case "job_offer":
 		if p.ChoiceID == "light" {
 			actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-1, 0, 100)

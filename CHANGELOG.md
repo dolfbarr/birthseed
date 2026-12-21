@@ -6,6 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-21
+
+### Added
+- **Narrative Depth, Childhood & Active Retirement Loops (`G3`, `G7`)**:
+  - Added `75` new pack storylets (`packs/modern-2026/storylets_v240.yaml` with full EN/RU catalogs in `locale/narrative_{en,ru}.yaml`) spanning UHNW & Family Office governance, multi-generation dynasties, high civic politics, syndicate/secrets covert play, childhood/teen ages `6–17`, active retirement `65+`, and all 7 global regions.
+  - Added two-phase `CmdSetChildhoodActivity` (ages `6–17`: sports, olympiad, arts, coding, volunteer) and `CmdSetRetirementPursuit` (retired / `65+`: board advisory with stipend, mentoring, civic volunteering, memoir craft, active wellness), plus expanded youth (`6–17`) and senior (`board_advisory`, `senior_mentorship`) opportunities.
+  - Expanded curated playable scenarios from 4 to **10** (`singapore_family_office`, `tokyo_polyglot_scholar`, `lagos_fintech_builder`, `medellin_underworld_kingpin`, `zurich_property_baron`, `global_nomad_bucket_master`) with 6 new `ScenarioObjectiveDef` evaluators (`establish_family_office`, `syndicate_rank`, `career_rung`, `properties_owned`, `languages_fluent`, `bucket_completed`).
+- **Corporate M&A Endgame (`G4`)**:
+  - Added two-phase `CmdLaunchProxyFight` (activist shareholder proxy contests to reclaim executive control and relieve board pressure) and `CmdTakePrivateLBO` (leveraged take-private buyouts at a 20% control premium retiring `EquityRolePublicFloat`, delisting `PublicMarketID`, and issuing a `CorpDebtLBOFacility` tranche).
+- **Orientation-Aware NPC Autonomy, Bidirectional NPC Interrupts & Autopilot Parity (`G5`, `G6`)**:
+  - Upgraded autonomous NPC marriage and reproduction to honor `RomanticOrientation` (`OrientAro` abstention, same-sex & bi unions respecting host `CountryIdentityFamilyLaw` marriage/civil union/partner tiers, and legal joint adoption/ART alongside biological birth with sampled orientation on newborns).
+  - Added gated bidirectional NPC-initiated interrupts (`StoryletNPCKinBailout`, `StoryletNPCVentureInvite`, `StoryletNPCReconciliation`) with cooldowns and guaranteed free choices.
+  - Extended Whole-Character Autopilot proactive parity across `v1.3–v1.5` and `v2.4.0` loops (childhood activities, retirement pursuits, estate wills, self elder care, naturalization, Family Office formation, corporate R&D & proxy fights, and secrets counter-intelligence) under strict burnout guardrails.
+- **Global Mobility & Non-Western Regional MNC Expansion (`D5`)**:
+  - Expanded curated statutory PR/naturalization/fee/grace-period mobility profiles to the top-60 global economies & migration hubs (`mobility_top60_v240.go`) and expanded Digital Nomad Visa hubs across Latin America, Europe, MENA, Africa, and Asia-Pacific.
+  - Added `24` non-Western regional MNCs across LATAM, MENA, South/SE Asia, East Asia, Sub-Saharan Africa, and CEE/CIS (`54` total MNCs).
+- **Mod SDK v2.4 Expressiveness, CLI Scaffolding & Launch Pack Manager (`F5`, `F7`, `F8`)**:
+  - Added declarative YAML storylet verbs (`add_tags`, `remove_tags`, `chain_storylet_id`, `chain_delay_ticks`, `cash_delta_wage_mult`) and gates (`forbidden_tags`, `min_dynasty_generation`, `require_family_office`) with `packcheck` soft-lock and zero-delay DFS cycle validation.
+  - Wired `worlddata.sqlite_path` runtime resolution and SHA-256 digest hashing into `SimPackHash`, SimLOD bootstrap, and snapshot metadata.
+  - Added `birthseed pack init` (`--kind mod|locale|scenario`) CLI scaffolding (`packs.ScaffoldPack`), `packs.DiscoverPacks`, persistent `PackDirs`/`EnabledPackIDs` config, and the `[P]` Launch Screen Pack Manager modal.
+
 ## [2.3.0] - 2026-12-21
 
 ### Added

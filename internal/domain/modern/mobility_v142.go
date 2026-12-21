@@ -50,9 +50,12 @@ func IsRemittanceTaxedISO(iso3 string) bool {
 }
 
 var regionalDNVHubs = map[string]bool{
-	"BRA": true, "COL": true, "CYP": true, "CZE": true, "GEO": true,
-	"GRC": true, "HUN": true, "IDN": true, "ITA": true, "MEX": true,
-	"MLT": true, "MYS": true, "TUR": true,
+	"ALB": true, "ARG": true, "BGR": true, "BRA": true, "COL": true,
+	"CRI": true, "CYP": true, "CZE": true, "ECU": true, "GEO": true,
+	"GRC": true, "HUN": true, "IDN": true, "ISL": true, "ITA": true,
+	"LTU": true, "LVA": true, "MEX": true, "MLT": true, "MNE": true,
+	"MUS": true, "MYS": true, "NAM": true, "PAN": true, "PHL": true,
+	"ROU": true, "TUR": true, "TWN": true, "URY": true, "ZAF": true,
 }
 
 // IsTerritorialTaxISO reports whether iso3 taxes only locally sourced income

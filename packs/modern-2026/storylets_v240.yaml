@@ -1,0 +1,1361 @@
+# v2.4.0 Narrative Expansion: +45 Late-Game/Childhood/Retirement + 30 Regional Storylets (75 total)
+storylets:
+  # === A. UHNW & FAMILY OFFICE (8) ===
+  - id: "v24_uhnw_art_auction_gala"
+    title_key: "modern.story.v24_uhnw_art_auction_gala.title"
+    body_key: "modern.story.v24_uhnw_art_auction_gala.body"
+    category: "wealth"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 26
+    min_net_worth_usd: 1000000000
+    weight: 0.14
+    choices:
+      - id: "network_collectors"
+        label_key: "modern.story.v24_uhnw_art_auction_gala.c2"
+        cost_usd: 0
+        reputation_delta: 3
+        stress_delta: -1
+      - id: "bid_masterpiece"
+        label_key: "modern.story.v24_uhnw_art_auction_gala.c1"
+        cost_usd: 25000000
+        cash_delta_usd: -25000000
+        reputation_delta: 8
+        stress_delta: -2
+        add_tags: ["patron_of_arts"]
+      - id: "skip_auction"
+        label_key: "modern.story.v24_uhnw_art_auction_gala.c3"
+        cost_usd: 0
+        stress_delta: -2
+  - id: "v24_fo_sovereign_coinvest"
+    title_key: "modern.story.v24_fo_sovereign_coinvest.title"
+    body_key: "modern.story.v24_fo_sovereign_coinvest.body"
+    category: "wealth"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 28
+    require_family_office: true
+    weight: 0.16
+    choices:
+      - id: "decline_syndicate"
+        label_key: "modern.story.v24_fo_sovereign_coinvest.c2"
+        cost_usd: 0
+        stress_delta: -2
+      - id: "commit_tranche"
+        label_key: "modern.story.v24_fo_sovereign_coinvest.c1"
+        cost_usd: 50000000
+        cash_delta_usd: -50000000
+        reputation_delta: 7
+        chain_storylet_id: "v24_fo_sovereign_dividend"
+        chain_delay_ticks: 12
+      - id: "advisory_observer"
+        label_key: "modern.story.v24_fo_sovereign_coinvest.c3"
+        cost_usd: 0
+        reputation_delta: 2
+  - id: "v24_fo_sovereign_dividend"
+    title_key: "modern.story.v24_fo_sovereign_dividend.title"
+    body_key: "modern.story.v24_fo_sovereign_dividend.body"
+    category: "wealth"
+    critical: false
+    manual_trigger: true
+    cooldown_ticks: 24
+    min_age: 28
+    weight: 0.01
+    choices:
+      - id: "collect_yield"
+        label_key: "modern.story.v24_fo_sovereign_dividend.c1"
+        cost_usd: 0
+        cash_delta_usd: 68000000
+        reputation_delta: 4
+  - id: "v24_fo_cio_poaching"
+    title_key: "modern.story.v24_fo_cio_poaching.title"
+    body_key: "modern.story.v24_fo_cio_poaching.body"
+    category: "wealth"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 30
+    require_family_office: true
+    weight: 0.14
+    choices:
+      - id: "promote_internal"
+        label_key: "modern.story.v24_fo_cio_poaching.c2"
+        cost_usd: 0
+        stress_delta: 3
+        reputation_delta: 2
+      - id: "retain_bonus"
+        label_key: "modern.story.v24_fo_cio_poaching.c1"
+        cost_usd: 15000000
+        cash_delta_usd: -15000000
+        stress_delta: -3
+      - id: "split_mandate"
+        label_key: "modern.story.v24_fo_cio_poaching.c3"
+        cost_usd: 0
+        stress_delta: 1
+  - id: "v24_fo_annual_summit"
+    title_key: "modern.story.v24_fo_annual_summit.title"
+    body_key: "modern.story.v24_fo_annual_summit.body"
+    category: "wealth"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 28
+    require_family_office: true
+    weight: 0.16
+    choices:
+      - id: "host_summit"
+        label_key: "modern.story.v24_fo_annual_summit.c1"
+        cost_usd: 0
+        reputation_delta: 5
+        stress_delta: -2
+  - id: "v24_uhnw_endowment_naming"
+    title_key: "modern.story.v24_uhnw_endowment_naming.title"
+    body_key: "modern.story.v24_uhnw_endowment_naming.body"
+    category: "wealth"
+    critical: true
+    cooldown_ticks: 60
+    min_age: 35
+    min_net_worth_usd: 2500000000
+    weight: 0.12
+    choices:
+      - id: "annual_fellowships"
+        label_key: "modern.story.v24_uhnw_endowment_naming.c2"
+        cost_usd: 0
+        reputation_delta: 3
+      - id: "endow_chair"
+        label_key: "modern.story.v24_uhnw_endowment_naming.c1"
+        cost_usd: 40000000
+        cash_delta_usd: -40000000
+        reputation_delta: 12
+        stress_delta: -4
+        add_tags: ["university_benefactor"]
+      - id: "decline_naming"
+        label_key: "modern.story.v24_uhnw_endowment_naming.c3"
+        cost_usd: 0
+        stress_delta: -1
+  - id: "v24_uhnw_private_aviation_audit"
+    title_key: "modern.story.v24_uhnw_private_aviation_audit.title"
+    body_key: "modern.story.v24_uhnw_private_aviation_audit.body"
+    category: "wealth"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 30
+    min_net_worth_usd: 1500000000
+    weight: 0.11
+    choices:
+      - id: "charter_commercial"
+        label_key: "modern.story.v24_uhnw_private_aviation_audit.c2"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: 2
+      - id: "offset_green_fuel"
+        label_key: "modern.story.v24_uhnw_private_aviation_audit.c1"
+        cost_usd: 8000000
+        cash_delta_usd: -8000000
+        reputation_delta: 5
+      - id: "no_comment"
+        label_key: "modern.story.v24_uhnw_private_aviation_audit.c3"
+        cost_usd: 0
+        reputation_delta: -2
+  - id: "v24_uhnw_tax_treaty_forum"
+    title_key: "modern.story.v24_uhnw_tax_treaty_forum.title"
+    body_key: "modern.story.v24_uhnw_tax_treaty_forum.body"
+    category: "wealth"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 32
+    min_net_worth_usd: 800000000
+    weight: 0.14
+    choices:
+      - id: "restructure_clean"
+        label_key: "modern.story.v24_uhnw_tax_treaty_forum.c1"
+        cost_usd: 0
+        compliance_risk_delta: -6
+        reputation_delta: 2
+
+  # === B. DYNASTY & MULTI-GENERATION (6) ===
+  - id: "v24_dynasty_charter_council"
+    title_key: "modern.story.v24_dynasty_charter_council.title"
+    body_key: "modern.story.v24_dynasty_charter_council.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 22
+    min_dynasty_generation: 2
+    weight: 0.16
+    choices:
+      - id: "codify_charter"
+        label_key: "modern.story.v24_dynasty_charter_council.c1"
+        cost_usd: 0
+        reputation_delta: 4
+        rel_strength_delta: 6
+        add_tags: ["dynasty_charter_ratified"]
+      - id: "defer_council"
+        label_key: "modern.story.v24_dynasty_charter_council.c2"
+        cost_usd: 0
+        stress_delta: -2
+      - id: "education_compact"
+        label_key: "modern.story.v24_dynasty_charter_council.c3"
+        cost_usd: 0
+        education_delta: 1
+        rel_strength_delta: 3
+  - id: "v24_dynasty_archive_exhibit"
+    title_key: "modern.story.v24_dynasty_archive_exhibit.title"
+    body_key: "modern.story.v24_dynasty_archive_exhibit.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 25
+    min_dynasty_generation: 2
+    weight: 0.14
+    choices:
+      - id: "curate_exhibit"
+        label_key: "modern.story.v24_dynasty_archive_exhibit.c1"
+        cost_usd: 0
+        reputation_delta: 5
+        stress_delta: -3
+  - id: "v24_dynasty_heir_rivalry"
+    title_key: "modern.story.v24_dynasty_heir_rivalry.title"
+    body_key: "modern.story.v24_dynasty_heir_rivalry.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 24
+    min_dynasty_generation: 2
+    weight: 0.13
+    choices:
+      - id: "mediate_roundtable"
+        label_key: "modern.story.v24_dynasty_heir_rivalry.c1"
+        cost_usd: 0
+        rel_strength_delta: 8
+        stress_delta: 3
+      - id: "hire_family_mediator"
+        label_key: "modern.story.v24_dynasty_heir_rivalry.c2"
+        cost_usd: 500000
+        cash_delta_usd: -500000
+        rel_strength_delta: 12
+        stress_delta: -2
+      - id: "step_back_cool_off"
+        label_key: "modern.story.v24_dynasty_heir_rivalry.c3"
+        cost_usd: 0
+        stress_delta: -1
+        rel_strength_delta: -2
+  - id: "v24_dynasty_centennial_reunion"
+    title_key: "modern.story.v24_dynasty_centennial_reunion.title"
+    body_key: "modern.story.v24_dynasty_centennial_reunion.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 72
+    min_age: 20
+    min_dynasty_generation: 3
+    weight: 0.18
+    choices:
+      - id: "celebrate_lineage"
+        label_key: "modern.story.v24_dynasty_centennial_reunion.c1"
+        cost_usd: 0
+        rel_strength_delta: 10
+        stress_delta: -6
+        reputation_delta: 4
+  - id: "v24_dynasty_scholarship_fund"
+    title_key: "modern.story.v24_dynasty_scholarship_fund.title"
+    body_key: "modern.story.v24_dynasty_scholarship_fund.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 25
+    min_dynasty_generation: 2
+    weight: 0.14
+    choices:
+      - id: "award_scholars"
+        label_key: "modern.story.v24_dynasty_scholarship_fund.c1"
+        cost_usd: 0
+        reputation_delta: 4
+        stress_delta: -3
+  - id: "v24_dynasty_portrait_commission"
+    title_key: "modern.story.v24_dynasty_portrait_commission.title"
+    body_key: "modern.story.v24_dynasty_portrait_commission.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 28
+    min_dynasty_generation: 2
+    weight: 0.12
+    choices:
+      - id: "sit_for_portrait"
+        label_key: "modern.story.v24_dynasty_portrait_commission.c1"
+        cost_usd: 0
+        stress_delta: -3
+        reputation_delta: 2
+
+  # === C. CIVIC OFFICE & HIGH POLITICS (7) ===
+  - id: "v24_civic_infrastructure_ribbon"
+    title_key: "modern.story.v24_civic_infrastructure_ribbon.title"
+    body_key: "modern.story.v24_civic_infrastructure_ribbon.body"
+    category: "civic"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 25
+    require_civic_office: true
+    weight: 0.18
+    choices:
+      - id: "dedicate_transit"
+        label_key: "modern.story.v24_civic_infrastructure_ribbon.c1"
+        cost_usd: 0
+        reputation_delta: 5
+        stress_delta: -2
+  - id: "v24_civic_coalition_deadlock"
+    title_key: "modern.story.v24_civic_coalition_deadlock.title"
+    body_key: "modern.story.v24_civic_coalition_deadlock.body"
+    category: "civic"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 25
+    require_civic_office: true
+    weight: 0.15
+    choices:
+      - id: "broker_compromise"
+        label_key: "modern.story.v24_civic_coalition_deadlock.c1"
+        cost_usd: 0
+        reputation_delta: 4
+        stress_delta: 4
+      - id: "hold_principles"
+        label_key: "modern.story.v24_civic_coalition_deadlock.c2"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: 2
+      - id: "continuing_resolution"
+        label_key: "modern.story.v24_civic_coalition_deadlock.c3"
+        cost_usd: 0
+        stress_delta: 1
+  - id: "v24_civic_diplomatic_delegation"
+    title_key: "modern.story.v24_civic_diplomatic_delegation.title"
+    body_key: "modern.story.v24_civic_diplomatic_delegation.body"
+    category: "civic"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 28
+    require_civic_office: true
+    weight: 0.15
+    choices:
+      - id: "host_envoys"
+        label_key: "modern.story.v24_civic_diplomatic_delegation.c1"
+        cost_usd: 0
+        reputation_delta: 6
+        education_delta: 1
+  - id: "v24_civic_budget_audit_praise"
+    title_key: "modern.story.v24_civic_budget_audit_praise.title"
+    body_key: "modern.story.v24_civic_budget_audit_praise.body"
+    category: "civic"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 25
+    require_civic_office: true
+    weight: 0.14
+    choices:
+      - id: "publish_ledger"
+        label_key: "modern.story.v24_civic_budget_audit_praise.c1"
+        cost_usd: 0
+        reputation_delta: 5
+        compliance_risk_delta: -4
+  - id: "v24_civic_civic_townhall_storm"
+    title_key: "modern.story.v24_civic_civic_townhall_storm.title"
+    body_key: "modern.story.v24_civic_civic_townhall_storm.body"
+    category: "civic"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 25
+    require_civic_office: true
+    weight: 0.14
+    choices:
+      - id: "take_tough_questions"
+        label_key: "modern.story.v24_civic_civic_townhall_storm.c1"
+        cost_usd: 0
+        reputation_delta: 6
+        stress_delta: 5
+      - id: "publish_written_response"
+        label_key: "modern.story.v24_civic_civic_townhall_storm.c2"
+        cost_usd: 0
+        reputation_delta: 1
+        stress_delta: -1
+      - id: "form_citizens_committee"
+        label_key: "modern.story.v24_civic_civic_townhall_storm.c3"
+        cost_usd: 0
+        reputation_delta: 3
+        stress_delta: 1
+  - id: "v24_civic_policy_thinktank_keynote"
+    title_key: "modern.story.v24_civic_policy_thinktank_keynote.title"
+    body_key: "modern.story.v24_civic_policy_thinktank_keynote.body"
+    category: "civic"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 28
+    require_civic_office: true
+    weight: 0.13
+    choices:
+      - id: "deliver_keynote"
+        label_key: "modern.story.v24_civic_policy_thinktank_keynote.c1"
+        cost_usd: 0
+        reputation_delta: 4
+        education_delta: 1.5
+  - id: "v24_civic_emergency_relief_dispatch"
+    title_key: "modern.story.v24_civic_emergency_relief_dispatch.title"
+    body_key: "modern.story.v24_civic_emergency_relief_dispatch.body"
+    category: "civic"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 25
+    require_civic_office: true
+    weight: 0.13
+    choices:
+      - id: "coordinate_relief"
+        label_key: "modern.story.v24_civic_emergency_relief_dispatch.c1"
+        cost_usd: 0
+        reputation_delta: 7
+        stress_delta: 3
+
+  # === D. SYNDICATE & SECRETS / ESPIONAGE (8) ===
+  - id: "v24_syn_port_customs_window"
+    title_key: "modern.story.v24_syn_port_customs_window.title"
+    body_key: "modern.story.v24_syn_port_customs_window.body"
+    category: "crime"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 21
+    min_syndicate_rank: 2
+    weight: 0.16
+    choices:
+      - id: "move_cargo"
+        label_key: "modern.story.v24_syn_port_customs_window.c1"
+        cost_usd: 0
+        cash_delta_wage_mult: 1.8
+        compliance_risk_delta: 8
+        stress_delta: 4
+      - id: "skip_shipment"
+        label_key: "modern.story.v24_syn_port_customs_window.c2"
+        cost_usd: 0
+        stress_delta: -2
+      - id: "run_small_sample"
+        label_key: "modern.story.v24_syn_port_customs_window.c3"
+        cost_usd: 0
+        cash_delta_wage_mult: 0.6
+        compliance_risk_delta: 3
+  - id: "v24_syn_safe_house_rotation"
+    title_key: "modern.story.v24_syn_safe_house_rotation.title"
+    body_key: "modern.story.v24_syn_safe_house_rotation.body"
+    category: "crime"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 21
+    min_syndicate_rank: 2
+    weight: 0.14
+    choices:
+      - id: "rotate_cleanly"
+        label_key: "modern.story.v24_syn_safe_house_rotation.c1"
+        cost_usd: 0
+        compliance_risk_delta: -5
+        stress_delta: 2
+      - id: "fund_counter_surveillance"
+        label_key: "modern.story.v24_syn_safe_house_rotation.c2"
+        cost_usd: 300000
+        cash_delta_usd: -300000
+        compliance_risk_delta: -12
+      - id: "pause_ops_week"
+        label_key: "modern.story.v24_syn_safe_house_rotation.c3"
+        cost_usd: 0
+        compliance_risk_delta: -3
+        stress_delta: -1
+  - id: "v24_syn_lieutenant_loyalty_test"
+    title_key: "modern.story.v24_syn_lieutenant_loyalty_test.title"
+    body_key: "modern.story.v24_syn_lieutenant_loyalty_test.body"
+    category: "crime"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 24
+    min_syndicate_rank: 3
+    weight: 0.14
+    choices:
+      - id: "share_cut"
+        label_key: "modern.story.v24_syn_lieutenant_loyalty_test.c1"
+        cost_usd: 0
+        reputation_delta: 4
+        stress_delta: -2
+      - id: "audit_books"
+        label_key: "modern.story.v24_syn_lieutenant_loyalty_test.c2"
+        cost_usd: 0
+        stress_delta: 3
+        compliance_risk_delta: -4
+      - id: "reassign_route"
+        label_key: "modern.story.v24_syn_lieutenant_loyalty_test.c3"
+        cost_usd: 0
+        stress_delta: 1
+  - id: "v24_syn_front_business_inspection"
+    title_key: "modern.story.v24_syn_front_business_inspection.title"
+    body_key: "modern.story.v24_syn_front_business_inspection.body"
+    category: "crime"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 22
+    min_syndicate_rank: 2
+    weight: 0.13
+    choices:
+      - id: "tidy_receipts"
+        label_key: "modern.story.v24_syn_front_business_inspection.c1"
+        cost_usd: 0
+        compliance_risk_delta: -6
+        stress_delta: 2
+  - id: "v24_secret_encrypted_drive_drop"
+    title_key: "modern.story.v24_secret_encrypted_drive_drop.title"
+    body_key: "modern.story.v24_secret_encrypted_drive_drop.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 24
+    require_holds_leverage: true
+    weight: 0.14
+    choices:
+      - id: "archive_cold_storage"
+        label_key: "modern.story.v24_secret_encrypted_drive_drop.c1"
+        cost_usd: 0
+        stress_delta: -2
+      - id: "verify_provenance"
+        label_key: "modern.story.v24_secret_encrypted_drive_drop.c2"
+        cost_usd: 0
+        education_delta: 1
+        stress_delta: 2
+      - id: "destroy_copies"
+        label_key: "modern.story.v24_secret_encrypted_drive_drop.c3"
+        cost_usd: 0
+        compliance_risk_delta: -4
+        stress_delta: -3
+  - id: "v24_secret_burner_phone_ping"
+    title_key: "modern.story.v24_secret_burner_phone_ping.title"
+    body_key: "modern.story.v24_secret_burner_phone_ping.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 24
+    require_has_own_secret: true
+    weight: 0.13
+    choices:
+      - id: "tighten_opsec"
+        label_key: "modern.story.v24_secret_burner_phone_ping.c1"
+        cost_usd: 0
+        secret_evidence_delta: -6
+        stress_delta: 2
+      - id: "ignore_ping"
+        label_key: "modern.story.v24_secret_burner_phone_ping.c2"
+        cost_usd: 0
+        stress_delta: -1
+      - id: "trace_sender"
+        label_key: "modern.story.v24_secret_burner_phone_ping.c3"
+        cost_usd: 0
+        stress_delta: 3
+        education_delta: 1
+  - id: "v24_secret_offshore_registry_leak"
+    title_key: "modern.story.v24_secret_offshore_registry_leak.title"
+    body_key: "modern.story.v24_secret_offshore_registry_leak.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 60
+    min_age: 26
+    require_has_own_secret: true
+    weight: 0.12
+    choices:
+      - id: "prepare_public_statement"
+        label_key: "modern.story.v24_secret_offshore_registry_leak.c2"
+        cost_usd: 0
+        stress_delta: 3
+        reputation_delta: 1
+      - id: "retain_privacy_counsel"
+        label_key: "modern.story.v24_secret_offshore_registry_leak.c1"
+        cost_usd: 500000
+        cash_delta_usd: -500000
+        secret_evidence_delta: -12
+      - id: "wait_and_monitor"
+        label_key: "modern.story.v24_secret_offshore_registry_leak.c3"
+        cost_usd: 0
+        stress_delta: 1
+  - id: "v24_secret_boardroom_whisper"
+    title_key: "modern.story.v24_secret_boardroom_whisper.title"
+    body_key: "modern.story.v24_secret_boardroom_whisper.body"
+    category: "business"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 26
+    require_business_owner: true
+    weight: 0.12
+    choices:
+      - id: "enforce_compliance"
+        label_key: "modern.story.v24_secret_boardroom_whisper.c1"
+        cost_usd: 0
+        compliance_risk_delta: -5
+        reputation_delta: 3
+
+  # === E. CHILDHOOD & TEEN YEARS 6-17 (8) ===
+  - id: "v24_child_science_fair"
+    title_key: "modern.story.v24_child_science_fair.title"
+    body_key: "modern.story.v24_child_science_fair.body"
+    category: "education"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 8
+    max_age: 16
+    weight: 0.22
+    choices:
+      - id: "build_working_prototype"
+        label_key: "modern.story.v24_child_science_fair.c1"
+        cost_usd: 0
+        education_delta: 3.5
+        stress_delta: 2
+        discover_aptitude_axis: "analytical"
+        add_tags: ["science_fair_finalist"]
+      - id: "team_poster"
+        label_key: "modern.story.v24_child_science_fair.c2"
+        cost_usd: 0
+        education_delta: 1.5
+        reputation_delta: 2
+        stress_delta: -2
+      - id: "visit_exhibits"
+        label_key: "modern.story.v24_child_science_fair.c3"
+        cost_usd: 0
+        stress_delta: -3
+        education_delta: 0.5
+  - id: "v24_child_youth_athletics_finals"
+    title_key: "modern.story.v24_child_youth_athletics_finals.title"
+    body_key: "modern.story.v24_child_youth_athletics_finals.body"
+    category: "health"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 9
+    max_age: 17
+    weight: 0.20
+    choices:
+      - id: "sprint_hard"
+        label_key: "modern.story.v24_child_youth_athletics_finals.c1"
+        cost_usd: 0
+        health_delta: 4
+        reputation_delta: 3
+        discover_aptitude_axis: "kinesthetic"
+      - id: "cheer_teammates"
+        label_key: "modern.story.v24_child_youth_athletics_finals.c2"
+        cost_usd: 0
+        stress_delta: -3
+        rel_strength_delta: 4
+      - id: "pace_steady_lap"
+        label_key: "modern.story.v24_child_youth_athletics_finals.c3"
+        cost_usd: 0
+        health_delta: 2
+        stress_delta: -1
+  - id: "v24_child_school_debate_cup"
+    title_key: "modern.story.v24_child_school_debate_cup.title"
+    body_key: "modern.story.v24_child_school_debate_cup.body"
+    category: "education"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 11
+    max_age: 17
+    weight: 0.20
+    choices:
+      - id: "lead_rebuttal"
+        label_key: "modern.story.v24_child_school_debate_cup.c1"
+        cost_usd: 0
+        reputation_delta: 4
+        education_delta: 2
+        discover_aptitude_axis: "verbal"
+      - id: "research_briefs"
+        label_key: "modern.story.v24_child_school_debate_cup.c2"
+        cost_usd: 0
+        education_delta: 3
+        stress_delta: 1
+      - id: "timekeeper_role"
+        label_key: "modern.story.v24_child_school_debate_cup.c3"
+        cost_usd: 0
+        stress_delta: -2
+        reputation_delta: 1
+  - id: "v24_child_music_recital"
+    title_key: "modern.story.v24_child_music_recital.title"
+    body_key: "modern.story.v24_child_music_recital.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 7
+    max_age: 16
+    weight: 0.18
+    choices:
+      - id: "perform_solo"
+        label_key: "modern.story.v24_child_music_recital.c1"
+        cost_usd: 0
+        stress_delta: -4
+        reputation_delta: 3
+        discover_aptitude_axis: "aesthetic"
+  - id: "v24_child_summer_coding_camp"
+    title_key: "modern.story.v24_child_summer_coding_camp.title"
+    body_key: "modern.story.v24_child_summer_coding_camp.body"
+    category: "education"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 11
+    max_age: 17
+    weight: 0.18
+    choices:
+      - id: "ship_mini_game"
+        label_key: "modern.story.v24_child_summer_coding_camp.c1"
+        cost_usd: 0
+        education_delta: 3
+        stress_delta: -2
+        add_tags: ["early_coder"]
+  - id: "v24_child_library_mentor"
+    title_key: "modern.story.v24_child_library_mentor.title"
+    body_key: "modern.story.v24_child_library_mentor.body"
+    category: "education"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 6
+    max_age: 15
+    weight: 0.18
+    choices:
+      - id: "read_biographies"
+        label_key: "modern.story.v24_child_library_mentor.c1"
+        cost_usd: 0
+        education_delta: 2.5
+        stress_delta: -3
+  - id: "v24_child_neighborhood_cleanup"
+    title_key: "modern.story.v24_child_neighborhood_cleanup.title"
+    body_key: "modern.story.v24_child_neighborhood_cleanup.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 8
+    max_age: 17
+    weight: 0.18
+    choices:
+      - id: "plant_trees"
+        label_key: "modern.story.v24_child_neighborhood_cleanup.c1"
+        cost_usd: 0
+        reputation_delta: 3
+        health_delta: 2
+        stress_delta: -3
+  - id: "v24_child_teen_entrepreneur_stand"
+    title_key: "modern.story.v24_child_teen_entrepreneur_stand.title"
+    body_key: "modern.story.v24_child_teen_entrepreneur_stand.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 12
+    max_age: 17
+    weight: 0.18
+    choices:
+      - id: "run_weekend_stall"
+        label_key: "modern.story.v24_child_teen_entrepreneur_stand.c1"
+        cost_usd: 0
+        cash_delta_wage_mult: 0.25
+        reputation_delta: 2
+        education_delta: 1
+
+  # === F. ACTIVE RETIREMENT & SENIOR LEGACY 65+ (8) ===
+  - id: "v24_ret_advisory_keynote"
+    title_key: "modern.story.v24_ret_advisory_keynote.title"
+    body_key: "modern.story.v24_ret_advisory_keynote.body"
+    category: "life"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 65
+    allow_retired: true
+    weight: 0.18
+    choices:
+      - id: "accept_honorarium"
+        label_key: "modern.story.v24_ret_advisory_keynote.c1"
+        cost_usd: 0
+        cash_delta_wage_mult: 0.6
+        reputation_delta: 4
+        stress_delta: 1
+      - id: "donate_fee_students"
+        label_key: "modern.story.v24_ret_advisory_keynote.c2"
+        cost_usd: 0
+        reputation_delta: 7
+        stress_delta: -4
+      - id: "send_recorded_remarks"
+        label_key: "modern.story.v24_ret_advisory_keynote.c3"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+  - id: "v24_ret_memoir_publisher"
+    title_key: "modern.story.v24_ret_memoir_publisher.title"
+    body_key: "modern.story.v24_ret_memoir_publisher.body"
+    category: "life"
+    critical: true
+    cooldown_ticks: 60
+    min_age: 65
+    allow_retired: true
+    weight: 0.15
+    choices:
+      - id: "publish_memoir"
+        label_key: "modern.story.v24_ret_memoir_publisher.c1"
+        cost_usd: 0
+        cash_delta_wage_mult: 0.8
+        reputation_delta: 6
+        add_tags: ["published_memoirist"]
+      - id: "print_family_edition"
+        label_key: "modern.story.v24_ret_memoir_publisher.c2"
+        cost_usd: 0
+        rel_strength_delta: 8
+        stress_delta: -5
+      - id: "keep_private_journals"
+        label_key: "modern.story.v24_ret_memoir_publisher.c3"
+        cost_usd: 0
+        stress_delta: -3
+  - id: "v24_ret_botanical_walking_club"
+    title_key: "modern.story.v24_ret_botanical_walking_club.title"
+    body_key: "modern.story.v24_ret_botanical_walking_club.body"
+    category: "health"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 65
+    allow_retired: true
+    weight: 0.18
+    choices:
+      - id: "join_morning_walks"
+        label_key: "modern.story.v24_ret_botanical_walking_club.c1"
+        cost_usd: 0
+        health_delta: 5
+        stress_delta: -6
+  - id: "v24_ret_guild_apprentice"
+    title_key: "modern.story.v24_ret_guild_apprentice.title"
+    body_key: "modern.story.v24_ret_guild_apprentice.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 65
+    allow_retired: true
+    weight: 0.16
+    choices:
+      - id: "coach_young_talent"
+        label_key: "modern.story.v24_ret_guild_apprentice.c1"
+        cost_usd: 0
+        reputation_delta: 5
+        stress_delta: -4
+        spawn_friend: true
+  - id: "v24_ret_civic_budget_panel"
+    title_key: "modern.story.v24_ret_civic_budget_panel.title"
+    body_key: "modern.story.v24_ret_civic_budget_panel.body"
+    category: "civic"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 65
+    allow_retired: true
+    weight: 0.15
+    choices:
+      - id: "serve_citizen_panel"
+        label_key: "modern.story.v24_ret_civic_budget_panel.c1"
+        cost_usd: 0
+        reputation_delta: 4
+        stress_delta: -2
+  - id: "v24_ret_grandchild_storytime"
+    title_key: "modern.story.v24_ret_grandchild_storytime.title"
+    body_key: "modern.story.v24_ret_grandchild_storytime.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 65
+    allow_retired: true
+    require_has_children: true
+    weight: 0.18
+    choices:
+      - id: "share_family_lore"
+        label_key: "modern.story.v24_ret_grandchild_storytime.c1"
+        cost_usd: 0
+        rel_strength_delta: 8
+        stress_delta: -7
+  - id: "v24_ret_heritage_craft_guild"
+    title_key: "modern.story.v24_ret_heritage_craft_guild.title"
+    body_key: "modern.story.v24_ret_heritage_craft_guild.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 65
+    allow_retired: true
+    weight: 0.15
+    choices:
+      - id: "carve_keepsake"
+        label_key: "modern.story.v24_ret_heritage_craft_guild.c1"
+        cost_usd: 0
+        stress_delta: -6
+        health_delta: 2
+  - id: "v24_ret_longevity_checkup"
+    title_key: "modern.story.v24_ret_longevity_checkup.title"
+    body_key: "modern.story.v24_ret_longevity_checkup.body"
+    category: "health"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 68
+    allow_retired: true
+    weight: 0.17
+    choices:
+      - id: "follow_preventive_plan"
+        label_key: "modern.story.v24_ret_longevity_checkup.c1"
+        cost_usd: 0
+        health_delta: 6
+        stress_delta: -4
+
+  # === G. GLOBAL REGIONAL FLAVOR ACROSS ALL 7 REGIONS (30) ===
+  # Latin America & Oceania (5)
+  - id: "v24_reg_latam_carnival_parade"
+    title_key: "modern.story.v24_reg_latam_carnival_parade.title"
+    body_key: "modern.story.v24_reg_latam_carnival_parade.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    require_regions: ["latin_america_oceania"]
+    weight: 0.18
+    choices:
+      - id: "join_bloco"
+        label_key: "modern.story.v24_reg_latam_carnival_parade.c1"
+        cost_usd: 0
+        stress_delta: -7
+        rel_strength_delta: 4
+  - id: "v24_reg_latam_coffee_harvest_coop"
+    title_key: "modern.story.v24_reg_latam_coffee_harvest_coop.title"
+    body_key: "modern.story.v24_reg_latam_coffee_harvest_coop.body"
+    category: "business"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 20
+    require_regions: ["latin_america_oceania"]
+    weight: 0.16
+    choices:
+      - id: "sample_micro_lot"
+        label_key: "modern.story.v24_reg_latam_coffee_harvest_coop.c1"
+        cost_usd: 0
+        reputation_delta: 3
+        stress_delta: -3
+  - id: "v24_reg_latam_andean_rail_pass"
+    title_key: "modern.story.v24_reg_latam_andean_rail_pass.title"
+    body_key: "modern.story.v24_reg_latam_andean_rail_pass.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 18
+    require_regions: ["latin_america_oceania"]
+    weight: 0.15
+    choices:
+      - id: "take_mountain_route"
+        label_key: "modern.story.v24_reg_latam_andean_rail_pass.c1"
+        cost_usd: 0
+        stress_delta: -6
+        health_delta: 2
+  - id: "v24_reg_latam_fintech_summit"
+    title_key: "modern.story.v24_reg_latam_fintech_summit.title"
+    body_key: "modern.story.v24_reg_latam_fintech_summit.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 22
+    require_regions: ["latin_america_oceania"]
+    weight: 0.15
+    choices:
+      - id: "attend_panels"
+        label_key: "modern.story.v24_reg_latam_fintech_summit.c1"
+        cost_usd: 0
+        education_delta: 2
+        reputation_delta: 3
+  - id: "v24_reg_oceania_coastal_regatta"
+    title_key: "modern.story.v24_reg_oceania_coastal_regatta.title"
+    body_key: "modern.story.v24_reg_oceania_coastal_regatta.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 18
+    require_regions: ["latin_america_oceania"]
+    weight: 0.14
+    choices:
+      - id: "crew_harbor_sail"
+        label_key: "modern.story.v24_reg_oceania_coastal_regatta.c1"
+        cost_usd: 0
+        health_delta: 3
+        stress_delta: -5
+
+  # MENA (5)
+  - id: "v24_reg_mena_souq_spice_evening"
+    title_key: "modern.story.v24_reg_mena_souq_spice_evening.title"
+    body_key: "modern.story.v24_reg_mena_souq_spice_evening.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    require_regions: ["mena"]
+    weight: 0.18
+    choices:
+      - id: "stroll_lantern_market"
+        label_key: "modern.story.v24_reg_mena_souq_spice_evening.c1"
+        cost_usd: 0
+        stress_delta: -6
+        rel_strength_delta: 3
+  - id: "v24_reg_mena_solar_corridor_expo"
+    title_key: "modern.story.v24_reg_mena_solar_corridor_expo.title"
+    body_key: "modern.story.v24_reg_mena_solar_corridor_expo.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 22
+    require_regions: ["mena"]
+    weight: 0.16
+    choices:
+      - id: "tour_solar_park"
+        label_key: "modern.story.v24_reg_mena_solar_corridor_expo.c1"
+        cost_usd: 0
+        education_delta: 2
+        reputation_delta: 3
+  - id: "v24_reg_mena_gulf_trade_majlis"
+    title_key: "modern.story.v24_reg_mena_gulf_trade_majlis.title"
+    body_key: "modern.story.v24_reg_mena_gulf_trade_majlis.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 24
+    require_regions: ["mena"]
+    weight: 0.16
+    choices:
+      - id: "share_cardamom_coffee"
+        label_key: "modern.story.v24_reg_mena_gulf_trade_majlis.c1"
+        cost_usd: 0
+        reputation_delta: 4
+        rel_strength_delta: 4
+  - id: "v24_reg_mena_desert_observatory"
+    title_key: "modern.story.v24_reg_mena_desert_observatory.title"
+    body_key: "modern.story.v24_reg_mena_desert_observatory.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 16
+    require_regions: ["mena"]
+    weight: 0.15
+    choices:
+      - id: "stargaze_dunes"
+        label_key: "modern.story.v24_reg_mena_desert_observatory.c1"
+        cost_usd: 0
+        stress_delta: -7
+        education_delta: 1
+  - id: "v24_reg_mena_maritime_heritage_dock"
+    title_key: "modern.story.v24_reg_mena_maritime_heritage_dock.title"
+    body_key: "modern.story.v24_reg_mena_maritime_heritage_dock.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 18
+    require_regions: ["mena"]
+    weight: 0.14
+    choices:
+      - id: "visit_dhow_yard"
+        label_key: "modern.story.v24_reg_mena_maritime_heritage_dock.c1"
+        cost_usd: 0
+        stress_delta: -5
+        reputation_delta: 2
+
+  # Sub-Saharan Africa (4)
+  - id: "v24_reg_ssa_mobile_money_hub"
+    title_key: "modern.story.v24_reg_ssa_mobile_money_hub.title"
+    body_key: "modern.story.v24_reg_ssa_mobile_money_hub.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 20
+    require_regions: ["sub_saharan_africa"]
+    weight: 0.18
+    choices:
+      - id: "demo_payment_rails"
+        label_key: "modern.story.v24_reg_ssa_mobile_money_hub.c1"
+        cost_usd: 0
+        education_delta: 2.5
+        reputation_delta: 3
+  - id: "v24_reg_ssa_creative_film_festival"
+    title_key: "modern.story.v24_reg_ssa_creative_film_festival.title"
+    body_key: "modern.story.v24_reg_ssa_creative_film_festival.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 16
+    require_regions: ["sub_saharan_africa"]
+    weight: 0.17
+    choices:
+      - id: "attend_premiere"
+        label_key: "modern.story.v24_reg_ssa_creative_film_festival.c1"
+        cost_usd: 0
+        stress_delta: -6
+        reputation_delta: 3
+  - id: "v24_reg_ssa_community_microgrid"
+    title_key: "modern.story.v24_reg_ssa_community_microgrid.title"
+    body_key: "modern.story.v24_reg_ssa_community_microgrid.body"
+    category: "civic"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 20
+    require_regions: ["sub_saharan_africa"]
+    weight: 0.16
+    choices:
+      - id: "support_solar_coop"
+        label_key: "modern.story.v24_reg_ssa_community_microgrid.c1"
+        cost_usd: 0
+        reputation_delta: 4
+        stress_delta: -3
+  - id: "v24_reg_ssa_savanna_conservation"
+    title_key: "modern.story.v24_reg_ssa_savanna_conservation.title"
+    body_key: "modern.story.v24_reg_ssa_savanna_conservation.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 16
+    require_regions: ["sub_saharan_africa"]
+    weight: 0.15
+    choices:
+      - id: "join_wildlife_census"
+        label_key: "modern.story.v24_reg_ssa_savanna_conservation.c1"
+        cost_usd: 0
+        health_delta: 3
+        stress_delta: -6
+
+  # South & Southeast Asia (4)
+  - id: "v24_reg_ssea_monsoon_tea_house"
+    title_key: "modern.story.v24_reg_ssea_monsoon_tea_house.title"
+    body_key: "modern.story.v24_reg_ssea_monsoon_tea_house.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    require_regions: ["south_southeast_asia"]
+    weight: 0.18
+    choices:
+      - id: "wait_out_rain"
+        label_key: "modern.story.v24_reg_ssea_monsoon_tea_house.c1"
+        cost_usd: 0
+        stress_delta: -6
+        health_delta: 1
+  - id: "v24_reg_ssea_tech_corridor_hackathon"
+    title_key: "modern.story.v24_reg_ssea_tech_corridor_hackathon.title"
+    body_key: "modern.story.v24_reg_ssea_tech_corridor_hackathon.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 18
+    require_regions: ["south_southeast_asia"]
+    weight: 0.17
+    choices:
+      - id: "build_api_prototype"
+        label_key: "modern.story.v24_reg_ssea_tech_corridor_hackathon.c1"
+        cost_usd: 0
+        education_delta: 3
+        reputation_delta: 3
+  - id: "v24_reg_ssea_night_hawker_feast"
+    title_key: "modern.story.v24_reg_ssea_night_hawker_feast.title"
+    body_key: "modern.story.v24_reg_ssea_night_hawker_feast.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    require_regions: ["south_southeast_asia"]
+    weight: 0.17
+    choices:
+      - id: "gather_neighbors"
+        label_key: "modern.story.v24_reg_ssea_night_hawker_feast.c1"
+        cost_usd: 0
+        stress_delta: -5
+        rel_strength_delta: 5
+  - id: "v24_reg_ssea_archipelago_ferry_day"
+    title_key: "modern.story.v24_reg_ssea_archipelago_ferry_day.title"
+    body_key: "modern.story.v24_reg_ssea_archipelago_ferry_day.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 18
+    require_regions: ["south_southeast_asia"]
+    weight: 0.15
+    choices:
+      - id: "cross_island_strait"
+        label_key: "modern.story.v24_reg_ssea_archipelago_ferry_day.c1"
+        cost_usd: 0
+        stress_delta: -6
+        health_delta: 2
+
+  # East Asia (4)
+  - id: "v24_reg_ea_autumn_maple_trail"
+    title_key: "modern.story.v24_reg_ea_autumn_maple_trail.title"
+    body_key: "modern.story.v24_reg_ea_autumn_maple_trail.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    require_regions: ["east_asia"]
+    weight: 0.18
+    choices:
+      - id: "walk_temple_steps"
+        label_key: "modern.story.v24_reg_ea_autumn_maple_trail.c1"
+        cost_usd: 0
+        health_delta: 3
+        stress_delta: -6
+  - id: "v24_reg_ea_highspeed_rail_commute"
+    title_key: "modern.story.v24_reg_ea_highspeed_rail_commute.title"
+    body_key: "modern.story.v24_reg_ea_highspeed_rail_commute.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 20
+    require_regions: ["east_asia"]
+    weight: 0.16
+    choices:
+      - id: "attend_regional_briefing"
+        label_key: "modern.story.v24_reg_ea_highspeed_rail_commute.c1"
+        cost_usd: 0
+        reputation_delta: 3
+        education_delta: 1.5
+  - id: "v24_reg_ea_robotics_open_lab"
+    title_key: "modern.story.v24_reg_ea_robotics_open_lab.title"
+    body_key: "modern.story.v24_reg_ea_robotics_open_lab.body"
+    category: "education"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 16
+    require_regions: ["east_asia"]
+    weight: 0.16
+    choices:
+      - id: "inspect_actuators"
+        label_key: "modern.story.v24_reg_ea_robotics_open_lab.c1"
+        cost_usd: 0
+        education_delta: 2.5
+        stress_delta: -2
+  - id: "v24_reg_ea_lantern_river_night"
+    title_key: "modern.story.v24_reg_ea_lantern_river_night.title"
+    body_key: "modern.story.v24_reg_ea_lantern_river_night.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    require_regions: ["east_asia"]
+    weight: 0.16
+    choices:
+      - id: "float_paper_lantern"
+        label_key: "modern.story.v24_reg_ea_lantern_river_night.c1"
+        cost_usd: 0
+        stress_delta: -6
+        rel_strength_delta: 4
+
+  # Europe (4)
+  - id: "v24_reg_eu_night_train_crossing"
+    title_key: "modern.story.v24_reg_eu_night_train_crossing.title"
+    body_key: "modern.story.v24_reg_eu_night_train_crossing.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 18
+    require_regions: ["europe"]
+    weight: 0.17
+    choices:
+      - id: "book_sleeper_berth"
+        label_key: "modern.story.v24_reg_eu_night_train_crossing.c1"
+        cost_usd: 0
+        stress_delta: -6
+        education_delta: 1
+  - id: "v24_reg_eu_municipal_concert_hall"
+    title_key: "modern.story.v24_reg_eu_municipal_concert_hall.title"
+    body_key: "modern.story.v24_reg_eu_municipal_concert_hall.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 16
+    require_regions: ["europe"]
+    weight: 0.16
+    choices:
+      - id: "enjoy_symphony"
+        label_key: "modern.story.v24_reg_eu_municipal_concert_hall.c1"
+        cost_usd: 0
+        stress_delta: -6
+        reputation_delta: 2
+  - id: "v24_reg_eu_craft_guild_market"
+    title_key: "modern.story.v24_reg_eu_craft_guild_market.title"
+    body_key: "modern.story.v24_reg_eu_craft_guild_market.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 16
+    require_regions: ["europe"]
+    weight: 0.15
+    choices:
+      - id: "browse_artisans"
+        label_key: "modern.story.v24_reg_eu_craft_guild_market.c1"
+        cost_usd: 0
+        stress_delta: -5
+        rel_strength_delta: 3
+  - id: "v24_reg_eu_green_industrial_forum"
+    title_key: "modern.story.v24_reg_eu_green_industrial_forum.title"
+    body_key: "modern.story.v24_reg_eu_green_industrial_forum.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 22
+    require_regions: ["europe"]
+    weight: 0.15
+    choices:
+      - id: "exchange_whitepapers"
+        label_key: "modern.story.v24_reg_eu_green_industrial_forum.c1"
+        cost_usd: 0
+        education_delta: 2
+        reputation_delta: 3
+
+  # North America (4)
+  - id: "v24_reg_na_national_park_loop"
+    title_key: "modern.story.v24_reg_na_national_park_loop.title"
+    body_key: "modern.story.v24_reg_na_national_park_loop.body"
+    category: "health"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    require_regions: ["north_america"]
+    weight: 0.17
+    choices:
+      - id: "hike_canyon_ridge"
+        label_key: "modern.story.v24_reg_na_national_park_loop.c1"
+        cost_usd: 0
+        health_delta: 4
+        stress_delta: -6
+  - id: "v24_reg_na_university_demo_day"
+    title_key: "modern.story.v24_reg_na_university_demo_day.title"
+    body_key: "modern.story.v24_reg_na_university_demo_day.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 20
+    require_regions: ["north_america"]
+    weight: 0.16
+    choices:
+      - id: "meet_founders"
+        label_key: "modern.story.v24_reg_na_university_demo_day.c1"
+        cost_usd: 0
+        reputation_delta: 3
+        education_delta: 2
+  - id: "v24_reg_na_civic_library_lecture"
+    title_key: "modern.story.v24_reg_na_civic_library_lecture.title"
+    body_key: "modern.story.v24_reg_na_civic_library_lecture.body"
+    category: "education"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 16
+    require_regions: ["north_america"]
+    weight: 0.15
+    choices:
+      - id: "attend_qa"
+        label_key: "modern.story.v24_reg_na_civic_library_lecture.c1"
+        cost_usd: 0
+        education_delta: 2
+        stress_delta: -3
+  - id: "v24_reg_na_neighborhood_block_potluck"
+    title_key: "modern.story.v24_reg_na_neighborhood_block_potluck.title"
+    body_key: "modern.story.v24_reg_na_neighborhood_block_potluck.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    require_regions: ["north_america"]
+    weight: 0.16
+    choices:
+      - id: "bring_homemade_dish"
+        label_key: "modern.story.v24_reg_na_neighborhood_block_potluck.c1"
+        cost_usd: 0
+        stress_delta: -5
+        rel_strength_delta: 5

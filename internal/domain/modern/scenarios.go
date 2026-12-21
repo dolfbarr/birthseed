@@ -22,11 +22,13 @@ const (
 	ScenarioDiffHard     = "hard"
 	ScenarioDiffExtreme  = "extreme"
 
-	ScenarioCatMigration = "migration"
-	ScenarioCatMacro     = "macro"
-	ScenarioCatDynasty   = "dynasty"
-	ScenarioCatCivic     = "civic"
-	ScenarioCatBusiness  = "business"
+	ScenarioCatMigration  = "migration"
+	ScenarioCatMacro      = "macro"
+	ScenarioCatDynasty    = "dynasty"
+	ScenarioCatCivic      = "civic"
+	ScenarioCatBusiness   = "business"
+	ScenarioCatUnderworld = "underworld"
+	ScenarioCatAcademic   = "academic"
 
 	ScenarioObjNetWorthUSD      = "net_worth_usd"
 	ScenarioObjOwnBusinessEV    = "own_business_ev_usd"
@@ -39,6 +41,12 @@ const (
 	ScenarioObjSurviveAge       = "survive_age"
 	ScenarioObjRealNWPreserve   = "real_nw_preserve"
 	ScenarioObjZeroCriminalHist = "zero_criminal_history"
+	ScenarioObjFamilyOffice     = "establish_family_office"
+	ScenarioObjSyndicateRank    = "syndicate_rank"
+	ScenarioObjCareerRung       = "career_rung"
+	ScenarioObjPropertiesOwned  = "properties_owned"
+	ScenarioObjLanguagesFluent  = "languages_fluent"
+	ScenarioObjBucketCompleted  = "bucket_completed"
 
 	ScenarioFailDeathBeforeWin  = "death_before_win"
 	ScenarioFailBankruptcy      = "bankruptcy"
@@ -130,7 +138,7 @@ func IsValidScenarioDifficulty(d string) bool {
 // IsValidScenarioCategory validates canonical scenario category values.
 func IsValidScenarioCategory(c string) bool {
 	switch strings.ToLower(strings.TrimSpace(c)) {
-	case ScenarioCatMigration, ScenarioCatMacro, ScenarioCatDynasty, ScenarioCatCivic, ScenarioCatBusiness:
+	case ScenarioCatMigration, ScenarioCatMacro, ScenarioCatDynasty, ScenarioCatCivic, ScenarioCatBusiness, ScenarioCatUnderworld, ScenarioCatAcademic:
 		return true
 	default:
 		return false
@@ -167,7 +175,9 @@ func IsValidScenarioObjectiveKind(k string) bool {
 	case ScenarioObjNetWorthUSD, ScenarioObjOwnBusinessEV, ScenarioObjTakePublicIPO,
 		ScenarioObjCivicRung, ScenarioObjCitizenshipISO, ScenarioObjDynastyGen,
 		ScenarioObjDegreeTier, ScenarioObjSurviveYear, ScenarioObjSurviveAge,
-		ScenarioObjRealNWPreserve, ScenarioObjZeroCriminalHist:
+		ScenarioObjRealNWPreserve, ScenarioObjZeroCriminalHist,
+		ScenarioObjFamilyOffice, ScenarioObjSyndicateRank, ScenarioObjCareerRung,
+		ScenarioObjPropertiesOwned, ScenarioObjLanguagesFluent, ScenarioObjBucketCompleted:
 		return true
 	default:
 		return false

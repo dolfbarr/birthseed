@@ -198,3 +198,148 @@ mncs:
     sector_id: "real_estate"
     footprint_iso3s: ["DEU", "CHE", "AUT", "HRV", "TUR"]
     footprint_cities: ["modern:city:berlin", "modern:city:frankfurt", "world:city:che_zurich", "world:city:aut_vienna", "world:city:hrv_zagreb", "modern:city:istanbul"]
+  # --- v2.4.0 D5: +24 Non-Western Regional MNCs (LATAM, MENA, South/SE Asia, East Asia, Africa, CEE/CIS) ---
+  - id: "mnc:andes_cloud_systems"
+    name_key: "modern.mnc.andes_cloud_systems"
+    hq_iso3: "BRA"
+    sector_id: "tech"
+    footprint_iso3s: ["BRA", "MEX", "COL", "CHL", "ARG"]
+    footprint_cities: ["world:city:bra_sao_paulo", "world:city:mex_mexico_city", "world:city:col_bogota", "world:city:chl_santiago", "world:city:arg_buenos_aires"]
+  - id: "mnc:solaris_latam_bank"
+    name_key: "modern.mnc.solaris_latam_bank"
+    hq_iso3: "MEX"
+    sector_id: "finance"
+    footprint_iso3s: ["MEX", "BRA", "COL", "CHL", "USA"]
+    footprint_cities: ["world:city:mex_mexico_city", "world:city:mex_monterrey", "world:city:bra_sao_paulo", "world:city:col_bogota", "world:city:chl_santiago", "modern:city:nyc"]
+  - id: "mnc:pacifico_energias"
+    name_key: "modern.mnc.pacifico_energias"
+    hq_iso3: "CHL"
+    sector_id: "energy"
+    footprint_iso3s: ["CHL", "BRA", "ARG", "COL", "MEX"]
+    footprint_cities: ["world:city:chl_santiago", "world:city:bra_rio_de_janeiro", "world:city:arg_buenos_aires", "world:city:col_medellin", "world:city:mex_guadalajara"]
+  - id: "mnc:mercator_sur_logistics"
+    name_key: "modern.mnc.mercator_sur_logistics"
+    hq_iso3: "ARG"
+    sector_id: "consumer"
+    footprint_iso3s: ["ARG", "BRA", "CHL", "MEX", "COL"]
+    footprint_cities: ["world:city:arg_buenos_aires", "world:city:bra_sao_paulo", "world:city:chl_valparaiso", "world:city:mex_monterrey", "world:city:col_cartagena"]
+  - id: "mnc:crescent_horizon_energy"
+    name_key: "modern.mnc.crescent_horizon_energy"
+    hq_iso3: "SAU"
+    sector_id: "energy"
+    footprint_iso3s: ["SAU", "ARE", "QAT", "EGY", "SGP"]
+    footprint_cities: ["world:city:sau_riyadh", "world:city:sau_dammam", "world:city:are_abu_dhabi", "world:city:qat_doha", "world:city:egy_cairo", "modern:city:singapore"]
+  - id: "mnc:gulf_sovereign_capital"
+    name_key: "modern.mnc.gulf_sovereign_capital"
+    hq_iso3: "ARE"
+    sector_id: "finance"
+    footprint_iso3s: ["ARE", "SAU", "QAT", "GBR", "SGP"]
+    footprint_cities: ["world:city:are_dubai", "world:city:are_abu_dhabi", "world:city:sau_riyadh", "world:city:qat_doha", "world:city:gbr_london", "modern:city:singapore"]
+  - id: "mnc:levant_maritime_ports"
+    name_key: "modern.mnc.levant_maritime_ports"
+    hq_iso3: "QAT"
+    sector_id: "legal"
+    footprint_iso3s: ["QAT", "ARE", "EGY", "MAR", "TUR"]
+    footprint_cities: ["world:city:qat_doha", "world:city:are_dubai", "world:city:egy_alexandria", "world:city:mar_tangier", "modern:city:istanbul"]
+  - id: "mnc:nile_urban_holdings"
+    name_key: "modern.mnc.nile_urban_holdings"
+    hq_iso3: "EGY"
+    sector_id: "real_estate"
+    footprint_iso3s: ["EGY", "ARE", "SAU", "MAR", "TUR"]
+    footprint_cities: ["world:city:egy_cairo", "world:city:are_dubai", "world:city:sau_jeddah", "world:city:mar_casablanca", "modern:city:istanbul"]
+  - id: "mnc:deccan_digital_foundry"
+    name_key: "modern.mnc.deccan_digital_foundry"
+    hq_iso3: "IND"
+    sector_id: "tech"
+    footprint_iso3s: ["IND", "SGP", "GBR", "USA", "ARE"]
+    footprint_cities: ["world:city:ind_bengaluru", "world:city:ind_hyderabad", "world:city:ind_pune", "modern:city:singapore", "world:city:gbr_london", "modern:city:austin", "world:city:are_dubai"]
+  - id: "mnc:bharat_biosciences"
+    name_key: "modern.mnc.bharat_biosciences"
+    hq_iso3: "IND"
+    sector_id: "healthcare"
+    footprint_iso3s: ["IND", "ZAF", "NGA", "BRA", "USA"]
+    footprint_cities: ["world:city:ind_mumbai", "world:city:ind_hyderabad", "world:city:zaf_johannesburg", "modern:city:lagos", "world:city:bra_sao_paulo", "modern:city:nyc"]
+  - id: "mnc:nusantara_mobility_group"
+    name_key: "modern.mnc.nusantara_mobility_group"
+    hq_iso3: "IDN"
+    sector_id: "consumer"
+    footprint_iso3s: ["IDN", "MYS", "SGP", "THA", "VNM"]
+    footprint_cities: ["world:city:idn_jakarta", "world:city:idn_surabaya", "world:city:mys_kuala_lumpur", "modern:city:singapore", "world:city:tha_bangkok", "world:city:vnm_ho_chi_minh_city"]
+  - id: "mnc:mekong_precision_works"
+    name_key: "modern.mnc.mekong_precision_works"
+    hq_iso3: "VNM"
+    sector_id: "consumer"
+    footprint_iso3s: ["VNM", "THA", "MYS", "KOR", "JPN"]
+    footprint_cities: ["world:city:vnm_ho_chi_minh_city", "world:city:vnm_hanoi", "world:city:tha_bangkok", "world:city:mys_penang", "world:city:kor_seoul", "modern:city:tokyo"]
+  - id: "mnc:straits_med_network"
+    name_key: "modern.mnc.straits_med_network"
+    hq_iso3: "MYS"
+    sector_id: "healthcare"
+    footprint_iso3s: ["MYS", "SGP", "THA", "IDN", "IND"]
+    footprint_cities: ["world:city:mys_kuala_lumpur", "modern:city:singapore", "world:city:tha_bangkok", "world:city:idn_jakarta", "world:city:ind_chennai"]
+  - id: "mnc:hanriver_semiconductor"
+    name_key: "modern.mnc.hanriver_semiconductor"
+    hq_iso3: "KOR"
+    sector_id: "tech"
+    footprint_iso3s: ["KOR", "TWN", "JPN", "USA", "VNM"]
+    footprint_cities: ["world:city:kor_seoul", "world:city:kor_daejeon", "world:city:twn_hsinchu", "modern:city:tokyo", "modern:city:austin", "world:city:vnm_hanoi"]
+  - id: "mnc:formosa_wafer_systems"
+    name_key: "modern.mnc.formosa_wafer_systems"
+    hq_iso3: "TWN"
+    sector_id: "tech"
+    footprint_iso3s: ["TWN", "JPN", "USA", "DEU", "SGP"]
+    footprint_cities: ["world:city:twn_taipei", "world:city:twn_hsinchu", "modern:city:tokyo", "modern:city:austin", "modern:city:berlin", "modern:city:singapore"]
+  - id: "mnc:pearl_river_robotics"
+    name_key: "modern.mnc.pearl_river_robotics"
+    hq_iso3: "CHN"
+    sector_id: "tech"
+    footprint_iso3s: ["CHN", "SGP", "THA", "MEX", "DEU"]
+    footprint_cities: ["world:city:chn_shenzhen", "world:city:chn_shanghai", "world:city:chn_hangzhou", "modern:city:singapore", "world:city:tha_bangkok", "world:city:mex_monterrey", "modern:city:frankfurt"]
+  - id: "mnc:seoul_aegis_systems"
+    name_key: "modern.mnc.seoul_aegis_systems"
+    hq_iso3: "KOR"
+    sector_id: "defense"
+    footprint_iso3s: ["KOR", "POL", "ARE", "AUS", "SGP"]
+    footprint_cities: ["world:city:kor_seoul", "world:city:kor_busan", "world:city:pol_warsaw", "world:city:are_abu_dhabi", "modern:city:singapore"]
+  - id: "mnc:ekko_pan_africa_pay"
+    name_key: "modern.mnc.ekko_pan_africa_pay"
+    hq_iso3: "NGA"
+    sector_id: "finance"
+    footprint_iso3s: ["NGA", "KEN", "ZAF", "MAR", "GBR"]
+    footprint_cities: ["modern:city:lagos", "world:city:nga_abuja", "world:city:ken_nairobi", "world:city:zaf_johannesburg", "world:city:mar_casablanca", "world:city:gbr_london"]
+  - id: "mnc:savanna_telecom_grid"
+    name_key: "modern.mnc.savanna_telecom_grid"
+    hq_iso3: "KEN"
+    sector_id: "tech"
+    footprint_iso3s: ["KEN", "NGA", "ZAF", "EGY", "ARE"]
+    footprint_cities: ["world:city:ken_nairobi", "world:city:ken_mombasa", "modern:city:lagos", "world:city:zaf_cape_town", "world:city:egy_cairo", "world:city:are_dubai"]
+  - id: "mnc:cape_minerals_energy"
+    name_key: "modern.mnc.cape_minerals_energy"
+    hq_iso3: "ZAF"
+    sector_id: "energy"
+    footprint_iso3s: ["ZAF", "NGA", "KEN", "MAR", "GBR"]
+    footprint_cities: ["world:city:zaf_johannesburg", "world:city:zaf_cape_town", "world:city:nga_port_harcourt", "world:city:ken_nairobi", "world:city:mar_casablanca", "world:city:gbr_london"]
+  - id: "mnc:atlas_maghreb_industry"
+    name_key: "modern.mnc.atlas_maghreb_industry"
+    hq_iso3: "MAR"
+    sector_id: "consumer"
+    footprint_iso3s: ["MAR", "ESP", "FRA", "EGY", "TUR"]
+    footprint_cities: ["world:city:mar_casablanca", "world:city:mar_tangier", "world:city:esp_madrid", "world:city:fra_paris", "world:city:egy_cairo", "modern:city:istanbul"]
+  - id: "mnc:vistula_cloud_forge"
+    name_key: "modern.mnc.vistula_cloud_forge"
+    hq_iso3: "POL"
+    sector_id: "tech"
+    footprint_iso3s: ["POL", "CZE", "DEU", "GBR", "USA"]
+    footprint_cities: ["world:city:pol_warsaw", "world:city:pol_krakow", "world:city:cze_prague", "modern:city:berlin", "world:city:gbr_london", "modern:city:nyc"]
+  - id: "mnc:bohemia_precision_auto"
+    name_key: "modern.mnc.bohemia_precision_auto"
+    hq_iso3: "CZE"
+    sector_id: "consumer"
+    footprint_iso3s: ["CZE", "POL", "DEU", "AUT", "TUR"]
+    footprint_cities: ["world:city:cze_prague", "world:city:cze_brno", "world:city:pol_wroclaw", "modern:city:berlin", "world:city:aut_vienna", "modern:city:istanbul"]
+  - id: "mnc:steppe_corridor_energy"
+    name_key: "modern.mnc.steppe_corridor_energy"
+    hq_iso3: "KAZ"
+    sector_id: "energy"
+    footprint_iso3s: ["KAZ", "TUR", "CHN", "ARE", "DEU"]
+    footprint_cities: ["world:city:kaz_almaty", "world:city:kaz_astana", "modern:city:istanbul", "world:city:chn_beijing", "world:city:are_dubai", "modern:city:frankfurt"]

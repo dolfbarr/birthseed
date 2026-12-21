@@ -1037,3 +1037,19 @@ strings:
     text: "[C] Продолжить жизнь"
   ui.launch.branches_btn:
     text: "[B] Ветки сохранений"
+  ui.launch.packs_btn:
+    text: "[P: Паки]"
+  ui.packmgr.title:
+    text: "Менеджер модов и языковых пакетов"
+  ui.packmgr.empty:
+    text: "Пакеты в каталогах модов не найдены."
+  ui.packmgr.hint:
+    text: "[Пробел] Вкл/Выкл · [V] Проверить · [Enter] Применить · [Esc] Закрыть"
+  ui.packmgr.applied:
+    text: "Конфигурация пакетов применена, мир перезагружен."
+  ui.packmgr.validated:
+    text: "Проверка пройдена"
+  ui.packmgr.builtin:
+    text: "ЯДРО"
+  ui.packmgr.invalid:
+    text: "Ошибка пакета"

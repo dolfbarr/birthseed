@@ -3,6 +3,7 @@ package sim
 import (
 	"fmt"
 	"math"
+	"strings"
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
@@ -290,6 +291,87 @@ func (e *Engine) applyStoryletExtendedHooks(ctx *kernel.TickContext, actor *kern
 					fc.Productivity = clampFloat(fc.Productivity+chosen.BusinessProdDelta, 0.25, 2.50)
 					_ = kernel.SetComponent(target, e.Components, modern.CompFirm, fc)
 				}
+			}
+		}
+	}
+	// v2.4.0 Secrets parity: mirror ambient SeedSecretKind / SecretEvidenceDelta onto critical storylets.
+	if chosen.SeedSecretKind != "" || chosen.SecretEvidenceDelta != 0 {
+		storeEnt, sc := modern.FindOrCreateSecretsStore(ws, e.Components)
+		if chosen.SeedSecretKind != "" {
+			modern.UpsertSecret(&sc, modern.SecretRecord{
+				SubjectID:        actor.ID,
+				Kind:             chosen.SeedSecretKind,
+				Severity:         55,
+				EvidenceStrength: kernel.Clamp(40+chosen.SecretEvidenceDelta, 10, 100),
+				CreatedTick:      ws.Clock.Tick,
+			})
+		} else if chosen.SecretEvidenceDelta != 0 {
+			for i := range sc.Secrets {
+				if sc.Secrets[i].ExposedTick == 0 && sc.Secrets[i].SubjectID == actor.ID {
+					sc.Secrets[i].EvidenceStrength = kernel.Clamp(sc.Secrets[i].EvidenceStrength+chosen.SecretEvidenceDelta, 0, 100)
+					break
+				}
+			}
+		}
+		_ = kernel.SetComponent(storeEnt, e.Components, modern.CompSecrets, sc)
+	}
+	// v2.4.0 Mod SDK declarative tag & chain verbs (F5).
+	if len(chosen.AddTags) > 0 {
+		if actor.Tags == nil {
+			actor.Tags = make(map[string]bool, len(chosen.AddTags))
+		}
+		for _, tag := range chosen.AddTags {
+			if t := strings.TrimSpace(tag); t != "" {
+				actor.Tags[t] = true
+			}
+		}
+	}
+	if len(chosen.RemoveTags) > 0 && actor.Tags != nil {
+		for _, tag := range chosen.RemoveTags {
+			if t := strings.TrimSpace(tag); t != "" {
+				delete(actor.Tags, t)
+			}
+		}
+	}
+	if chosen.ChainStoryletID != "" && e.Bundle != nil {
+		if nextSt, ok := e.Bundle.Storylets[chosen.ChainStoryletID]; ok {
+			if chosen.ChainDelayTicks > 0 {
+				if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
+					pc.PendingStoryletChains = append(pc.PendingStoryletChains, modern.ScheduledStoryletChain{
+						StoryletID:  nextSt.ID,
+						TriggerTick: ws.Clock.Tick + kernel.Tick(chosen.ChainDelayTicks),
+					})
+					_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+				}
+			} else if nextSt.Critical {
+				dup := false
+				for _, pi := range ws.PendingInterrupts {
+					if pi.StoryletID == nextSt.ID {
+						dup = true
+						break
+					}
+				}
+				if !dup {
+					choices := make([]kernel.InterruptChoice, 0, len(nextSt.Choices))
+					for _, ch := range nextSt.Choices {
+						choices = append(choices, kernel.InterruptChoice{
+							ID:    ch.ID,
+							Label: kernel.NewTextRef(ch.LabelKey, nil),
+						})
+					}
+					ws.EnqueueInterrupt(kernel.PendingInterrupt{
+						ID:         fmt.Sprintf("intr_%s_%d_%d", nextSt.ID, ws.Clock.Tick, ws.NextEventSeq()),
+						StoryletID: nextSt.ID,
+						Tick:       ws.Clock.Tick,
+						PhaseOrder: int(kernel.PhasePlayer),
+						EventSeq:   ws.NextEventSeq(),
+						Title:      kernel.NewTextRef(nextSt.TitleKey, nil),
+						Body:       kernel.NewTextRef(nextSt.BodyKey, nil),
+						Choices:    choices,
+					})
+				}
+			} else if len(nextSt.Choices) > 0 {
+				ctx.RecordChronicle(nextSt.Category, kernel.NewTextRef(nextSt.BodyKey, nil), nil)
 			}
 		}
 	}

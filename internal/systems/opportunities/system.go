@@ -89,11 +89,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	sc := modern.StorytellerConfigFor(ws.StorytellerPreset)
 
 	if pc.AgeYears < 18 {
-		// Youth (ages 10-17) receive age-appropriate activities/grants:
+		// Youth (ages 6-17) receive age-appropriate activities/grants:
+		// - Ages 6-14 enrolled youth get school_club (sports/olympiad/hobby fair).
 		// - Out-of-school youth get guaranteed free skill_grant catch-up leads.
-		// - Ages 10-14 enrolled youth get school_club (olympiad/hobby fair), never adult grants or university scholarships.
 		// - Age 15 gets skill_grant; Ages 16-17 can receive skill_grant or uni_scholarship.
-		mustCatchUp := pc.SchoolStatus == modern.SchoolStatusNotEnrolled
+		if pc.AgeYears < 6 {
+			return nil
+		}
+		mustCatchUp := pc.SchoolStatus == modern.SchoolStatusNotEnrolled && pc.AgeYears >= 10
 		if len(ws.Opportunities) == 0 && (mustCatchUp || ws.Clock.Tick == 0 || ws.RNG.Float64() < sc.OppYouthSpawnChance) {
 			kind := "skill_grant"
 			cat := modern.OppCatUniversity
@@ -128,6 +131,28 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			})
 		}
 		return nil
+	}
+
+	// Active Retirement loop (v2.4.0 G3): retired / 65+ actors receive board advisory & mentoring leads.
+	if (pc.Retired || pc.AgeYears >= 65) && len(ws.Opportunities) < 2 && ws.RNG.Float64() < 0.14 {
+		kind := "senior_mentorship"
+		if actor.BaseStats["core:stat:reputation"] >= 45 && ws.RNG.Float64() < 0.50 {
+			kind = "board_advisory"
+		}
+		params := map[string]kernel.ParamValue{"City": kernel.EntityParam(pc.ResidenceCityID)}
+		ws.Opportunities = append(ws.Opportunities, kernel.Opportunity{
+			ID:        fmt.Sprintf("opp_%d_%s", ws.Clock.Tick, kind),
+			Kind:      kind,
+			Category:  modern.OppCatLife,
+			Tier:      modern.OppTierLikely,
+			Title:     kernel.NewTextRef("modern.opp."+kind+".title", params),
+			Detail:    kernel.NewTextRef("modern.opp."+kind+".detail", params),
+			TargetID:  pc.ResidenceCityID,
+			Resource:  cc.Currency,
+			Price:     0,
+			CreatedAt: ws.Clock.Tick,
+			ExpiresAt: ws.Clock.Tick + 6,
+		})
 	}
 
 	// Paced adult opportunity generation across the eligible categorized pools.

@@ -17,6 +17,8 @@ const (
 	CmdLaunchRDProgram        = "modern:cmd:launch_rd_program"
 	CmdRepayBusinessDebt      = "modern:cmd:repay_business_debt"
 	CmdRefinanceBusinessDebt  = "modern:cmd:refinance_business_debt"
+	CmdLaunchProxyFight       = "modern:cmd:launch_proxy_fight"
+	CmdTakePrivateLBO         = "modern:cmd:take_private_lbo"
 )
 
 func (e *Engine) registerBusinessV140Commands() {
@@ -26,6 +28,8 @@ func (e *Engine) registerBusinessV140Commands() {
 	e.RegisterCommand(CmdLaunchRDProgram, &launchRDProgramHandler{eng: e})
 	e.RegisterCommand(CmdRepayBusinessDebt, &repayBusinessDebtHandler{eng: e})
 	e.RegisterCommand(CmdRefinanceBusinessDebt, &refinanceBusinessDebtHandler{eng: e})
+	e.RegisterCommand(CmdLaunchProxyFight, &launchProxyFightHandler{eng: e})
+	e.RegisterCommand(CmdTakePrivateLBO, &takePrivateLBOHandler{eng: e})
 }
 
 // --- 1. CmdSetCorporateGovernance ---
@@ -865,5 +869,310 @@ func (h *refinanceBusinessDebtHandler) Execute(ctx *kernel.TickContext, plan Act
 	}
 	fc.LastDebtRefiTick = ws.Clock.Tick
 	_ = kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fc)
+	return nil
+}
+
+// --- 7. CmdLaunchProxyFight (v2.4.0 G4) ---
+
+type LaunchProxyFightPayload struct {
+	BusinessID kernel.EntityID `json:"business_id"`
+}
+
+type launchProxyFightPlan struct {
+	ActorID    kernel.EntityID
+	BusinessID kernel.EntityID
+	PoolID     kernel.EntityID
+	Currency   kernel.ResourceID
+	FeeLocal   kernel.Amount
+	WinOdds    float64
+}
+
+type launchProxyFightHandler struct{ eng *Engine }
+
+func (h *launchProxyFightHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p LaunchProxyFightPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
+	}
+	actor, _, _, _, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	bizEnt, fc, err := h.eng.ownedBusinessForActor(state, actor.ID, p.BusinessID)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if fc.PublicMarketID == 0 && len(fc.CapTable) <= 1 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Code:   "modern.err.cmd.no_external_board",
+			Detail: "no_external_board",
+		}
+	}
+	if modern.EffectiveExecutiveRole(fc) != modern.ExecRoleOusted && fc.BoardPressure < 45 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Code:   "modern.err.cmd.board_control_intact",
+			Detail: "board_control_intact",
+		}
+	}
+	if state.Clock.Tick < fc.ProxyFightCooldownUntil {
+		left := int(fc.ProxyFightCooldownUntil - state.Clock.Tick)
+		return ActionPlan{}, &ActionBlockedError{
+			Status:         wire.ActionStatusCooldown,
+			CooldownMonths: left,
+			Code:           "modern.err.cmd.proxy_fight_cooldown",
+			Detail:         "proxy_fight_cooldown",
+		}
+	}
+	_, cc, _ := h.eng.resolveBusinessGeo(state, fc.CityID)
+	val := fc.LastValuation
+	if fc.PublicMarketID != 0 {
+		if mEnt := state.Entities.Get(fc.PublicMarketID); mEnt != nil {
+			if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, h.eng.Components, modern.CompMarket); okM && mc.Price > 0 && mc.TotalSharesMillis > 0 {
+				if mcap, errM := kernel.MulDiv(mc.Price, mc.TotalSharesMillis, 1000); errM == nil && mcap > 0 {
+					val = mcap
+				}
+			}
+		}
+	}
+	if val <= 0 {
+		val = max(fc.MonthlyRevenue*18, state.Ledger.Balance(bizEnt.ID, fc.Currency))
+	}
+	terms := modern.ComputeProxyFightTerms(fc, actor.ID, actor.BaseStats["core:stat:reputation"], val)
+	if !canAffordWithAutoFX(state, actor.ID, fc.Currency, fc.Currency, terms.AdvisoryFeeLocal) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: terms.AdvisoryFeeLocal,
+			RequiredCcy:   fc.Currency,
+			Detail:        "insufficient_funds",
+		}
+	}
+	poolID := h.eng.CapPoolID
+	if poolID == 0 {
+		poolID = cc.HouseholdPoolID
+	}
+	return ActionPlan{
+		CommandType: CmdLaunchProxyFight,
+		GuaranteedDeltas: []PlanDelta{{
+			Label: kernel.NewTextRef("modern.delta.proxy_fight_fee", nil),
+			Delta: "-" + h.eng.FormatDisplayMoney(terms.AdvisoryFeeLocal, fc.Currency),
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: terms.WinOdds, FinalOdds: terms.WinOdds},
+		InternalData: launchProxyFightPlan{
+			ActorID:    actor.ID,
+			BusinessID: bizEnt.ID,
+			PoolID:     poolID,
+			Currency:   fc.Currency,
+			FeeLocal:   terms.AdvisoryFeeLocal,
+			WinOdds:    terms.WinOdds,
+		},
+	}, nil
+}
+
+func (h *launchProxyFightHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	pl, ok := plan.InternalData.(launchProxyFightPlan)
+	if !ok {
+		return ErrInvalidCommand
+	}
+	ws := ctx.State
+	bizEnt := ws.Entities.Get(pl.BusinessID)
+	if bizEnt == nil || !bizEnt.Alive {
+		return ErrInvalidCommand
+	}
+	fc, okF, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, h.eng.Components, modern.CompFirm)
+	if !okF {
+		return ErrInvalidCommand
+	}
+	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, pl.ActorID, pl.PoolID, pl.Currency, pl.Currency, pl.FeeLocal, 1_000_000_000, "corp:proxy_fight"); err != nil {
+		return err
+	}
+	fc.ProxyFightCooldownUntil = ws.Clock.Tick + 12
+	won := ws.RNG.Float64() < pl.WinOdds
+	if won {
+		fc.ExecutiveRole = modern.ExecRoleFounderCEO
+		fc.BoardPressure = math.Max(0, fc.BoardPressure-55)
+		ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.proxy_fight_won", map[string]kernel.ParamValue{
+			"Firm": kernel.EntityParam(pl.BusinessID),
+		}), nil)
+	} else {
+		fc.BoardPressure = math.Min(100, fc.BoardPressure+15)
+		ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.proxy_fight_lost", map[string]kernel.ParamValue{
+			"Firm": kernel.EntityParam(pl.BusinessID),
+		}), nil)
+	}
+	return kernel.SetComponent(bizEnt, h.eng.Components, modern.CompFirm, fc)
+}
+
+// --- 8. CmdTakePrivateLBO (v2.4.0 G4) ---
+
+type TakePrivateLBOPayload struct {
+	BusinessID  kernel.EntityID `json:"business_id"`
+	LeveragePct int             `json:"leverage_pct,omitempty"` // 0..60
+}
+
+type takePrivateLBOPlan struct {
+	ActorID       kernel.EntityID
+	BusinessID    kernel.EntityID
+	PoolID        kernel.EntityID
+	Currency      kernel.ResourceID
+	CashEquity    kernel.Amount
+	DebtPrincipal kernel.Amount
+	AnnualRate    float64
+}
+
+type takePrivateLBOHandler struct{ eng *Engine }
+
+func (h *takePrivateLBOHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p TakePrivateLBOPayload
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
+	}
+	actor, _, _, _, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	bizEnt, fc, err := h.eng.ownedBusinessForActor(state, actor.ID, p.BusinessID)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if fc.PublicMarketID == 0 || fc.FundingStage != modern.FundingStagePublic {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Code:   "modern.err.cmd.not_public_company",
+			Detail: "not_public_company",
+		}
+	}
+	city, cc, _ := h.eng.resolveBusinessGeo(state, fc.CityID)
+	policyRate := 0.04
+	if cEnt := state.Entities.Get(city.CountryID); cEnt != nil && cEnt.BaseStats["modern:stat:policy_rate"] > 0 {
+		policyRate = cEnt.BaseStats["modern:stat:policy_rate"]
+	}
+	val := fc.LastValuation
+	if mEnt := state.Entities.Get(fc.PublicMarketID); mEnt != nil {
+		if mc, okM, _ := kernel.GetComponent[modern.MarketComponent](mEnt, h.eng.Components, modern.CompMarket); okM && mc.Price > 0 && mc.TotalSharesMillis > 0 {
+			if mcap, errM := kernel.MulDiv(mc.Price, mc.TotalSharesMillis, 1000); errM == nil && mcap > 0 {
+				val = mcap
+			}
+		}
+	}
+	if val <= 0 {
+		val = max(fc.MonthlyRevenue*18, state.Ledger.Balance(bizEnt.ID, fc.Currency))
+	}
+	quote := modern.ComputeTakePrivateLBOQuote(fc, actor.ID, val, p.LeveragePct, policyRate)
+	if quote.FloatBps <= 0 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Code:   "modern.err.cmd.no_public_float",
+			Detail: "no_public_float",
+		}
+	}
+	if !canAffordWithAutoFX(state, actor.ID, fc.Currency, fc.Currency, quote.CashEquity) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: quote.CashEquity,
+			RequiredCcy:   fc.Currency,
+			Detail:        "insufficient_funds",
+		}
+	}
+	poolID := h.eng.CapPoolID
+	if poolID == 0 {
+		poolID = cc.HouseholdPoolID
+	}
+	return ActionPlan{
+		CommandType: CmdTakePrivateLBO,
+		GuaranteedDeltas: []PlanDelta{{
+			Label: kernel.NewTextRef("modern.delta.take_private_equity", nil),
+			Delta: "-" + h.eng.FormatDisplayMoney(quote.CashEquity, fc.Currency),
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: takePrivateLBOPlan{
+			ActorID:       actor.ID,
+			BusinessID:    bizEnt.ID,
+			PoolID:        poolID,
+			Currency:      fc.Currency,
+			CashEquity:    quote.CashEquity,
+			DebtPrincipal: quote.DebtPrincipal,
+			AnnualRate:    quote.AnnualDebtRate,
+		},
+	}, nil
+}
+
+func (h *takePrivateLBOHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	pl, ok := plan.InternalData.(takePrivateLBOPlan)
+	if !ok {
+		return ErrInvalidCommand
+	}
+	ws := ctx.State
+	bizEnt := ws.Entities.Get(pl.BusinessID)
+	if bizEnt == nil || !bizEnt.Alive {
+		return ErrInvalidCommand
+	}
+	fc, okF, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, h.eng.Components, modern.CompFirm)
+	if !okF {
+		return ErrInvalidCommand
+	}
+	if pl.CashEquity > 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, pl.ActorID, pl.PoolID, pl.Currency, pl.Currency, pl.CashEquity, 1_000_000_000, "corp:take_private_lbo"); err != nil {
+			return err
+		}
+	}
+	if pl.DebtPrincipal > 0 {
+		fc.DebtTranches = append(fc.DebtTranches, modern.CorpDebtTranche{
+			ID:           fmt.Sprintf("lbo_%d_%d", pl.BusinessID, ws.Clock.Tick),
+			Kind:         modern.CorpDebtLBOFacility,
+			Principal:    pl.DebtPrincipal,
+			AnnualRate:   pl.AnnualRate,
+			MaturityTick: ws.Clock.Tick + 60,
+			IssuedTick:   ws.Clock.Tick,
+		})
+		modern.SyncFirmDebtPrincipal(&fc)
+	}
+	var retiredBps int64
+	kept := make([]modern.EquityHolder, 0, len(fc.CapTable))
+	for _, eh := range fc.CapTable {
+		if eh.Active && eh.Role == modern.EquityRolePublicFloat {
+			retiredBps += eh.EquityBps
+			continue
+		}
+		kept = append(kept, eh)
+	}
+	if retiredBps > 0 {
+		added := false
+		for i := range kept {
+			if kept[i].Active && kept[i].HolderID == pl.ActorID {
+				kept[i].EquityBps += retiredBps
+				added = true
+				break
+			}
+		}
+		if !added {
+			kept = append(kept, modern.EquityHolder{
+				HolderID:   pl.ActorID,
+				Role:       modern.EquityRoleFounder,
+				EquityBps:  retiredBps,
+				Active:     true,
+				BoardSeat:  true,
+				HolderKind: modern.HolderKindPerson,
+			})
+		}
+	}
+	fc.CapTable = kept
+	modern.NormalizeCapTable(&fc, pl.ActorID)
+	if fc.PublicMarketID != 0 {
+		if mEnt := ws.Entities.Get(fc.PublicMarketID); mEnt != nil {
+			mEnt.Alive = false
+		}
+		fc.PublicMarketID = 0
+	}
+	fc.FundingStage = modern.FundingStageBootstrapped
+	fc.ExecutiveRole = modern.ExecRoleFounderCEO
+	fc.BoardPressure = 0
+	if err := kernel.SetComponent(bizEnt, h.eng.Components, modern.CompFirm, fc); err != nil {
+		return err
+	}
+	ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.take_private_lbo", map[string]kernel.ParamValue{
+		"Firm": kernel.EntityParam(pl.BusinessID),
+	}), nil)
 	return nil
 }

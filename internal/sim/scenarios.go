@@ -342,6 +342,42 @@ func (e *Engine) checkScenarioObjectiveMet(
 		return realNW >= float64(rt.InitialRealNWUSD)*mult
 	case modern.ScenarioObjZeroCriminalHist:
 		return !rt.EverConvicted && !rt.EverIllicit && len(pc.CriminalRecord) == 0
+	case modern.ScenarioObjFamilyOffice:
+		if pc.FamilyOfficeID == 0 {
+			return false
+		}
+		foEnt := ws.Entities.Get(pc.FamilyOfficeID)
+		return foEnt != nil && foEnt.Alive
+	case modern.ScenarioObjSyndicateRank:
+		syn, okS, _ := kernel.GetComponent[modern.SyndicateProfileComponent](actor, e.Components, modern.CompSyndicate)
+		return okS && int64(syn.Rank) >= obj.TargetNum
+	case modern.ScenarioObjCareerRung:
+		car, okC, _ := kernel.GetComponent[modern.CareerComponent](actor, e.Components, modern.CompCareer)
+		return okC && car.EmployerID != 0 && int64(car.Rung) >= obj.TargetNum
+	case modern.ScenarioObjPropertiesOwned:
+		var cnt int64
+		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			if pEnt := ws.Entities.Get(edge.To); pEnt != nil && pEnt.Alive && pEnt.Kind == kernel.KindProperty {
+				cnt++
+			}
+		}
+		return cnt >= obj.TargetNum
+	case modern.ScenarioObjLanguagesFluent:
+		var fluent int64
+		for _, prof := range pc.LanguageFluencies {
+			if prof >= 75 {
+				fluent++
+			}
+		}
+		return fluent >= obj.TargetNum
+	case modern.ScenarioObjBucketCompleted:
+		var done int64
+		for _, g := range pc.BucketList {
+			if g.Completed {
+				done++
+			}
+		}
+		return done >= obj.TargetNum
 	default:
 		return false
 	}

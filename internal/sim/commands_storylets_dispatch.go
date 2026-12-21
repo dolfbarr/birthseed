@@ -3,6 +3,7 @@ package sim
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
 
 	"birthseed/internal/domain/modern"
@@ -159,6 +160,9 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 		return
 	case modern.StoryletUniCrossroadsYouth, modern.StoryletUniCrossroadsAdult:
 		e.resolveUniCrossroadsChoice(ctx, intr.StoryletID, choiceID)
+		return
+	case modern.StoryletNPCKinBailout, modern.StoryletNPCVentureInvite, modern.StoryletNPCReconciliation:
+		e.resolveNPCBidirectionalStoryletChoice(ctx, intr, choiceID)
 		return
 	}
 	st, ok := e.Bundle.Storylets[storyletID]
@@ -326,7 +330,63 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 			}
 		}
 	}
+	if chosen.CashDeltaWageMult != 0 && hasPC {
+		if localAmt, ccy, poolID, isGain := e.storyletWageDeltaLocal(ws, actor, pc, st, chosen); localAmt > 0 && poolID != 0 {
+			if isGain {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, poolID, actor.ID, ccy, localAmt, "storylet:choice", true)
+			} else {
+				_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, poolID, ccy, ccy, localAmt, 1_000_000_000, "storylet:choice_cost")
+			}
+		}
+	}
 	e.applyStoryletExtendedHooks(ctx, actor, chosen)
+}
+
+// storyletWageDeltaLocal computes the local-currency settlement for CashDeltaWageMult scaled by
+// the residence city's MedianFormalWage (v2.4.0 Mod SDK F5).
+func (e *Engine) storyletWageDeltaLocal(
+	ws *kernel.WorldState,
+	actor *kernel.Entity,
+	pc modern.PersonComponent,
+	st modern.StoryletDef,
+	chosen *modern.StoryletChoiceDef,
+) (kernel.Amount, kernel.ResourceID, kernel.EntityID, bool) {
+	if ws == nil || chosen == nil || chosen.CashDeltaWageMult == 0 {
+		return 0, "", 0, false
+	}
+	countryEnt := ws.Entities.Get(pc.ResidenceCountryID)
+	if countryEnt == nil {
+		return 0, "", 0, false
+	}
+	cc, hasCC, _ := kernel.GetComponent[modern.CountryComponent](countryEnt, e.Components, modern.CompCountry)
+	if !hasCC || cc.HouseholdPoolID == 0 {
+		return 0, "", 0, false
+	}
+	var baseWage kernel.Amount
+	if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+		if city, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity); okCi && city.MedianFormalWage > 0 {
+			baseWage = city.MedianFormalWage
+		}
+	}
+	if baseWage <= 0 {
+		fx := ws.Ledger.FXRates[cc.Currency]
+		if fx <= 0 {
+			fx = 1.0
+		}
+		baseWage = modern.ScaleUSDReal2026ToLocal(300_000, modern.USCPIIndex(ws, e.Components), fx)
+	}
+	bps := int64(math.Round(math.Abs(chosen.CashDeltaWageMult) * 10_000))
+	localAmt, err := kernel.MulDiv(baseWage, bps, 10_000)
+	if err != nil || localAmt <= 0 {
+		return 0, cc.Currency, cc.HouseholdPoolID, chosen.CashDeltaWageMult > 0
+	}
+	isGain := chosen.CashDeltaWageMult > 0
+	if !isGain {
+		if disc := e.medicalStoryletDiscount(ws, actor, st); disc > 0 {
+			localAmt = applyPercentDiscountAmount(localAmt, disc)
+		}
+	}
+	return localAmt, cc.Currency, cc.HouseholdPoolID, isGain
 }
 
 // scaleStoryletUSDByPPP scales domestic storylet USD cash amounts by local purchasing power

@@ -1,0 +1,545 @@
+strings:
+  # === A. КРУПНЫЙ КАПИТАЛ И СЕМЕЙНЫЙ ОФИС (8) ===
+  modern.story.v24_uhnw_art_auction_gala.title:
+    text: "Вечерний аукцион модернистского искусства"
+  modern.story.v24_uhnw_art_auction_gala.body:
+    text: "Закрытый аукционный дом выставил полотно музейного уровня, собрав коллекционеров и кураторов со всего мира."
+  modern.story.v24_uhnw_art_auction_gala.c1:
+    text: "Выиграть торги за центральный лот ($250 тыс., +8 репутации)"
+  modern.story.v24_uhnw_art_auction_gala.c2:
+    text: "Пообщаться с кураторами и коллекционерами (бесплатно, +3 репутации)"
+  modern.story.v24_fo_sovereign_coinvest.title:
+    text: "Соинвестиция в суверенную инфраструктуру"
+  modern.story.v24_fo_sovereign_coinvest.body:
+    text: "Ваш семейный офис получил приглашение в закрытый консорциум энергосетей и связи со сроком выплаты 12 месяцев."
+  modern.story.v24_fo_sovereign_coinvest.c1:
+    text: "Внести транш $500 тыс. ради выплаты через год"
+  modern.story.v24_fo_sovereign_coinvest.c2:
+    text: "Сохранить ликвидность для основных мандатов (бесплатно)"
+  modern.story.v24_fo_sovereign_dividend.title:
+    text: "Поступила выплата от инфраструктурного консорциума"
+  modern.story.v24_fo_sovereign_dividend.body:
+    text: "Консорциум досрочно завершил рефинансирование и перечислил распределение прибыли вашему семейному офису."
+  modern.story.v24_fo_sovereign_dividend.c1:
+    text: "Зачислить $680 тыс. в ликвидный резерв"
+  modern.story.v24_fo_cio_poaching.title:
+    text: "Конкуренты переманивают главного инвестиционного директора"
+  modern.story.v24_fo_cio_poaching.body:
+    text: "Крупная инвестиционная платформа сделала щедрое предложение руководителю вашего портфеля."
+  modern.story.v24_fo_cio_poaching.c1:
+    text: "Выплатить премию за удержание ($150 тыс., стабильность)"
+  modern.story.v24_fo_cio_poaching.c2:
+    text: "Повысить заместителя внутри команды (бесплатно)"
+  modern.story.v24_fo_annual_summit.title:
+    text: "Закрытый форум семейных офисов"
+  modern.story.v24_fo_annual_summit.body:
+    text: "Учредители частных капиталов собрались обсудить макрохеджирование, прямые сделки и передачу управления."
+  modern.story.v24_fo_annual_summit.c1:
+    text: "Поделиться опытом распределения активов (+5 репутации)"
+  modern.story.v24_uhnw_endowment_naming.title:
+    text: "Именная кафедра в ведущем университете"
+  modern.story.v24_uhnw_endowment_naming.body:
+    text: "Крупный университет предложил учредить вечный эндаумент научной кафедры с именем вашей семьи."
+  modern.story.v24_uhnw_endowment_naming.c1:
+    text: "Учредить постоянную кафедру ($400 тыс., +12 репутации)"
+  modern.story.v24_uhnw_endowment_naming.c2:
+    text: "Провести серию открытых лекций вместо взноса (бесплатно, +3 репутации)"
+  modern.story.v24_uhnw_private_aviation_audit.title:
+    text: "Публичный аудит выбросов частной авиации"
+  modern.story.v24_uhnw_private_aviation_audit.body:
+    text: "Деловая пресса опубликовала рейтинг углеродного следа крупнейших владельцев капитала региона."
+  modern.story.v24_uhnw_private_aviation_audit.c1:
+    text: "Оплатить программу чистого авиатоплива ($80 тыс., +5 репутации)"
+  modern.story.v24_uhnw_private_aviation_audit.c2:
+    text: "Перевести короткие поездки на поезда и регулярные рейсы (бесплатно)"
+  modern.story.v24_uhnw_tax_treaty_forum.title:
+    text: "Международная сверка налоговой отчётности"
+  modern.story.v24_uhnw_tax_treaty_forum.body:
+    text: "Юристы сообщили об обновлении стандартов обмена данными по зарубежным счетам и трастам."
+  modern.story.v24_uhnw_tax_treaty_forum.c1:
+    text: "Подать упреждающие прозрачные декларации (-6 риска проверок)"
+
+  # === B. ДИНАСТИЯ И ПРЕЕМСТВЕННОСТЬ (6) ===
+  modern.story.v24_dynasty_charter_council.title:
+    text: "Семейный совет по хартии династии"
+  modern.story.v24_dynasty_charter_council.body:
+    text: "Родственники собрались закрепить принципы управления капиталом, учебные гранты и правила для будущих поколений."
+  modern.story.v24_dynasty_charter_council.c1:
+    text: "Утвердить семейную хартию (+4 репутации, +6 к связям)"
+  modern.story.v24_dynasty_charter_council.c2:
+    text: "Оставить договорённости неформальными (бесплатно)"
+  modern.story.v24_dynasty_archive_exhibit.title:
+    text: "Городская выставка семейных архивов"
+  modern.story.v24_dynasty_archive_exhibit.body:
+    text: "Краеведы попросили снимки и хроники, отражающие путь вашей семьи через несколько поколений."
+  modern.story.v24_dynasty_archive_exhibit.c1:
+    text: "Передать оцифрованные хроники (+5 репутации, -3 стресса)"
+  modern.story.v24_dynasty_heir_rivalry.title:
+    text: "Спор поколений о стратегии капитала"
+  modern.story.v24_dynasty_heir_rivalry.body:
+    text: "Старшие и младшие члены семьи разошлись во взглядах между сохранением резервов и смелыми проектами."
+  modern.story.v24_dynasty_heir_rivalry.c1:
+    text: "Провести открытый семейный разговор лично (бесплатно, +8 к связям)"
+  modern.story.v24_dynasty_heir_rivalry.c2:
+    text: "Пригласить независимого медиатора ($5 тыс., +12 к связям)"
+  modern.story.v24_dynasty_centennial_reunion.title:
+    text: "Большой съезд трёх поколений"
+  modern.story.v24_dynasty_centennial_reunion.body:
+    text: "Ветви семьи из разных городов собрались вместе отметить устойчивость трёх поколений рода."
+  modern.story.v24_dynasty_centennial_reunion.c1:
+    text: "Произнести памятный семейный тост (+10 к связям, -6 стресса)"
+  modern.story.v24_dynasty_scholarship_fund.title:
+    text: "Вручение именных стипендий семьи"
+  modern.story.v24_dynasty_scholarship_fund.body:
+    text: "Студенты, получившие гранты в честь вашей династии, представили свои дипломные исследования."
+  modern.story.v24_dynasty_scholarship_fund.c1:
+    text: "Поздравить выпускников стипендиальной программы (+4 репутации, -3 стресса)"
+  modern.story.v24_dynasty_portrait_commission.title:
+    text: "Сеанс семейного портрета"
+  modern.story.v24_dynasty_portrait_commission.body:
+    text: "Известный портретист предложил запечатлеть ваше поколение вместе с родовыми реликвиями."
+  modern.story.v24_dynasty_portrait_commission.c1:
+    text: "Попозировать для портрета поколения (-3 стресса, +2 репутации)"
+
+  # === C. ГОССЛУЖБА И БОЛЬШАЯ ПОЛИТИКА (7) ===
+  modern.story.v24_civic_infrastructure_ribbon.title:
+    text: "Открытие новой транспортной ветки"
+  modern.story.v24_civic_infrastructure_ribbon.body:
+    text: "Долгожданное расширение пригородной железной дороги завершилось точно в срок при вашем кураторстве."
+  modern.story.v24_civic_infrastructure_ribbon.c1:
+    text: "Поблагодарить инженеров и проехать первым рейсом (+5 репутации)"
+  modern.story.v24_civic_coalition_deadlock.title:
+    text: "Бюджетный тупик в коалиции"
+  modern.story.v24_civic_coalition_deadlock.body:
+    text: "Фракции заблокировали квартальный бюджет за считанные часы до регламентного срока."
+  modern.story.v24_civic_coalition_deadlock.c1:
+    text: "Добиться ночного компромисса (+4 репутации, +4 стресса)"
+  modern.story.v24_civic_coalition_deadlock.c2:
+    text: "Удержать твёрдую бюджетную позицию (+2 репутации, +2 стресса)"
+  modern.story.v24_civic_diplomatic_delegation.title:
+    text: "Визит зарубежной муниципальной делегации"
+  modern.story.v24_civic_diplomatic_delegation.body:
+    text: "Иностранные градоначальники прибыли обменяться опытом в транспорте, клиниках и чистой энергетике."
+  modern.story.v24_civic_diplomatic_delegation.c1:
+    text: "Принять гостей на рабочем ужине (+6 репутации, +1 к знаниям)"
+  modern.story.v24_civic_budget_audit_praise.title:
+    text: "Безупречный отчёт счётной палаты"
+  modern.story.v24_civic_budget_audit_praise.body:
+    text: "Независимые аудиторы отметили прозрачность закупок и точность отчётности вашего ведомства."
+  modern.story.v24_civic_budget_audit_praise.c1:
+    text: "Опубликовать открытый бюджетный портал (+5 репутации, -4 риска)"
+  modern.story.v24_civic_civic_townhall_storm.title:
+    text: "Напряжённые общественные слушания"
+  modern.story.v24_civic_civic_townhall_storm.body:
+    text: "Жители заполнили зал, требуя конкретных шагов по аренде, поликлиникам и городскому транспорту."
+  modern.story.v24_civic_civic_townhall_storm.c1:
+    text: "Остаться на сцене и ответить на каждый вопрос (+6 репутации, +5 стресса)"
+  modern.story.v24_civic_civic_townhall_storm.c2:
+    text: "Опубликовать подробный письменный ответ (+1 репутации)"
+  modern.story.v24_civic_policy_thinktank_keynote.title:
+    text: "Доклад на форуме экономической политики"
+  modern.story.v24_civic_policy_thinktank_keynote.body:
+    text: "Независимый аналитический центр пригласил вас представить долгосрочную программу развития инфраструктуры."
+  modern.story.v24_civic_policy_thinktank_keynote.c1:
+    text: "Выступить с докладом на основе данных (+4 репутации, +1.5 к знаниям)"
+  modern.story.v24_civic_emergency_relief_dispatch.title:
+    text: "Штаб ликвидации последствий шторма"
+  modern.story.v24_civic_emergency_relief_dispatch.body:
+    text: "Ураганный ветер обесточил пригородные подстанции, потребовав круглосуточной координации служб."
+  modern.story.v24_civic_emergency_relief_dispatch.c1:
+    text: "Координировать ночное восстановление сетей (+7 репутации, +3 стресса)"
+
+  # === D. СИНДИКАТ И ТАЙНЫ / КОНТРРАЗВЕДКА (8) ===
+  modern.story.v24_syn_port_customs_window.title:
+    text: "Неохраняемая смена в портовом терминале"
+  modern.story.v24_syn_port_customs_window.body:
+    text: "Связи в доках сообщили о коротком окне без досмотра для высокодоходных контейнеров."
+  modern.story.v24_syn_port_customs_window.c1:
+    text: "Провести неучтённую партию (+1.8 месячного дохода, +8 риска)"
+  modern.story.v24_syn_port_customs_window.c2:
+    text: "Не рисковать и пропустить окно (бесплатно, -2 стресса)"
+  modern.story.v24_syn_safe_house_rotation.title:
+    text: "Проверка хвостов и смена конспиративных точек"
+  modern.story.v24_syn_safe_house_rotation.body:
+    text: "Наблюдатели заметили незнакомые машины рядом с точкой передачи документов."
+  modern.story.v24_syn_safe_house_rotation.c1:
+    text: "Сменить точки вручную (бесплатно, -5 риска)"
+  modern.story.v24_syn_safe_house_rotation.c2:
+    text: "Оплатить полную зачистку наружного наблюдения ($3 тыс., -12 риска)"
+  modern.story.v24_syn_lieutenant_loyalty_test.title:
+    text: "Сверка кассы младшего капитана"
+  modern.story.v24_syn_lieutenant_loyalty_test.body:
+    text: "Недельный сбор одного из лейтенантов оказался чуть ниже плана с подробным объяснением задержки."
+  modern.story.v24_syn_lieutenant_loyalty_test.c1:
+    text: "Дать разовую отсрочку ради укрепления верности (+4 репутации)"
+  modern.story.v24_syn_lieutenant_loyalty_test.c2:
+    text: "Лично перепроверить всю бухгалтерию (-4 риска, +3 стресса)"
+  modern.story.v24_syn_front_business_inspection.title:
+    text: "Плановая проверка кассового предприятия"
+  modern.story.v24_syn_front_business_inspection.body:
+    text: "Муниципальные инспекторы назначили сверку чеков в связанном розничном заведении."
+  modern.story.v24_syn_front_business_inspection.c1:
+    text: "Привести все накладные в порядок заранее (-6 риска)"
+  modern.story.v24_secret_encrypted_drive_drop.title:
+    text: "Доставка зашифрованного накопителя"
+  modern.story.v24_secret_encrypted_drive_drop.body:
+    text: "Посредник передал автономный носитель с документами, подтверждающими ваш рычаг влияния."
+  modern.story.v24_secret_encrypted_drive_drop.c1:
+    text: "Убрать носитель в закрытую ячейку (-2 стресса)"
+  modern.story.v24_secret_encrypted_drive_drop.c2:
+    text: "Сверить метаданные и хронологию (+1 к знаниям, +2 стресса)"
+  modern.story.v24_secret_burner_phone_ping.title:
+    text: "Анонимное зашифрованное сообщение"
+  modern.story.v24_secret_burner_phone_ping.body:
+    text: "Неизвестный собеседник намекнул, что заметил следы нераскрытого эпизода из вашего прошлого."
+  modern.story.v24_secret_burner_phone_ping.c1:
+    text: "Немедленно подчистить цифровые хвосты (-6 улик, +2 стресса)"
+  modern.story.v24_secret_burner_phone_ping.c2:
+    text: "Не поддаваться на провокацию и промолчать (-1 стресса)"
+  modern.story.v24_secret_offshore_registry_leak.title:
+    text: "Слухи об утечке офшорного реестра"
+  modern.story.v24_secret_offshore_registry_leak.body:
+    text: "Журналисты-расследователи изучают свежий архив зарубежных корпоративных регистраций."
+  modern.story.v24_secret_offshore_registry_leak.c1:
+    text: "Привлечь профильных юристов по защите данных ($5 тыс., -12 улик)"
+  modern.story.v24_secret_offshore_registry_leak.c2:
+    text: "Подготовить спокойное фактическое заявление (бесплатно, +1 репутации)"
+  modern.story.v24_secret_boardroom_whisper.title:
+    text: "Сигнал от внутреннего аудитора"
+  modern.story.v24_secret_boardroom_whisper.body:
+    text: "Служба контроля заметила сомнительные счета подрядчика до сдачи квартальной отчётности."
+  modern.story.v24_secret_boardroom_whisper.c1:
+    text: "Немедленно пресечь нарушения (-5 риска, +3 репутации)"
+
+  # === E. ДЕТСТВО И ПОДРОСТКОВЫЕ ГОДЫ 6-17 (8) ===
+  modern.story.v24_child_science_fair.title:
+    text: "Городская школьная научная ярмарка"
+  modern.story.v24_child_science_fair.body:
+    text: "В школе открылся приём проектов на ежегодный смотр научных и инженерных изобретений."
+  modern.story.v24_child_science_fair.c1:
+    text: "Собрать действующий прототип (+3.5 к знаниям, раскрывает Интеллект)"
+  modern.story.v24_child_science_fair.c2:
+    text: "Подготовить командный доклад (+1.5 к знаниям, +2 репутации)"
+  modern.story.v24_child_youth_athletics_finals.title:
+    text: "Межшкольный финал по лёгкой атлетике"
+  modern.story.v24_child_youth_athletics_finals.body:
+    text: "На городском стадионе собрались сборные соседних школ на решающие эстафеты."
+  modern.story.v24_child_youth_athletics_finals.c1:
+    text: "Выложиться на финальном этапе (+4 здоровья, раскрывает Физику)"
+  modern.story.v24_child_youth_athletics_finals.c2:
+    text: "Поддержать команду с трибуны (-3 стресса, +4 к связям)"
+  modern.story.v24_child_school_debate_cup.title:
+    text: "Школьный кубок дебатов"
+  modern.story.v24_child_school_debate_cup.body:
+    text: "Клуб дебатов вышел в районный полуфинал с темой экономики и общественной этики."
+  modern.story.v24_child_school_debate_cup.c1:
+    text: "Выступить с финальным опровержением (+4 репутации, раскрывает Харизму)"
+  modern.story.v24_child_school_debate_cup.c2:
+    text: "Подготовить статистическую подборку (+3 к знаниям)"
+  modern.story.v24_child_music_recital.title:
+    text: "Осенний концерт в музыкальной школе"
+  modern.story.v24_child_music_recital.body:
+    text: "Недели спокойных репетиций завершились тёплым отчётным вечером перед родителями и соседями."
+  modern.story.v24_child_music_recital.c1:
+    text: "Исполнить сольную партию (-4 стресса, раскрывает Силу воли)"
+  modern.story.v24_child_summer_coding_camp.title:
+    text: "Летняя мастерская программирования"
+  modern.story.v24_child_summer_coding_camp.body:
+    text: "Инженеры-волонтёры провели бесплатные занятия по алгоритмам и созданию мини-игр."
+  modern.story.v24_child_summer_coding_camp.c1:
+    text: "Собрать и показать свою первую программу (+3 к знаниям, -2 стресса)"
+  modern.story.v24_child_library_mentor.title:
+    text: "Читательский вызов городской библиотеки"
+  modern.story.v24_child_library_mentor.body:
+    text: "Внимательный библиотекарь подобрал для вас полку книг по науке, истории и биографиям."
+  modern.story.v24_child_library_mentor.c1:
+    text: "Прочитать цикл биографий (+2.5 к знаниям, -3 стресса)"
+  modern.story.v24_child_neighborhood_cleanup.title:
+    text: "Посадка деревьев в районном парке"
+  modern.story.v24_child_neighborhood_cleanup.body:
+    text: "Семьи квартала устроили солнечный субботник с высадкой саженцев вдоль ручья."
+  modern.story.v24_child_neighborhood_cleanup.c1:
+    text: "Посадить саженцы вместе с соседями (+3 репутации, +2 здоровья, -3 стресса)"
+  modern.story.v24_child_teen_entrepreneur_stand.title:
+    text: "Выходной прилавок юных мастеров"
+  modern.story.v24_child_teen_entrepreneur_stand.body:
+    text: "На районной ярмарке выделили бесплатные столы школьникам для поделок, выпечки и мелкого ремонта."
+  modern.story.v24_child_teen_entrepreneur_stand.c1:
+    text: "Провести бойкие выходные за прилавком (+0.25 зарплаты на карманные, +2 репутации)"
+
+  # === F. АКТИВНАЯ ПЕНСИЯ И НАСЛЕДИЕ 65+ (8) ===
+  modern.story.v24_ret_advisory_keynote.title:
+    text: "Приглашение на отраслевой конгресс"
+  modern.story.v24_ret_advisory_keynote.body:
+    text: "Организаторы конференции попросили вас поделиться многолетним опытом принятия решений."
+  modern.story.v24_ret_advisory_keynote.c1:
+    text: "Выступить и получить гонорар (+0.6 зарплаты, +4 репутации)"
+  modern.story.v24_ret_advisory_keynote.c2:
+    text: "Передать гонорар на стипендии студентам (+7 репутации, -4 стресса)"
+  modern.story.v24_ret_memoir_publisher.title:
+    text: "Предложение издать мемуары"
+  modern.story.v24_ret_memoir_publisher.body:
+    text: "Независимое издательство заинтересовалось вашими заметками о прожитых десятилетиях и деле жизни."
+  modern.story.v24_ret_memoir_publisher.c1:
+    text: "Выпустить тираж для широкой публики (+0.8 зарплаты, +6 репутации)"
+  modern.story.v24_ret_memoir_publisher.c2:
+    text: "Напечатать памятный переплёт только для семьи (+8 к связям, -5 стресса)"
+  modern.story.v24_ret_botanical_walking_club.title:
+    text: "Утренний клуб прогулок в ботаническом саду"
+  modern.story.v24_ret_botanical_walking_club.body:
+    text: "Соседи-пенсионеры пригласили на бодрые утренние прогулки по тенистым аллеям парка."
+  modern.story.v24_ret_botanical_walking_club.c1:
+    text: "Присоединиться к ежедневным прогулкам (+5 здоровья, -6 стресса)"
+  modern.story.v24_ret_guild_apprentice.title:
+    text: "Наставничество молодого специалиста"
+  modern.story.v24_ret_guild_apprentice.body:
+    text: "Целеустремлённый новичок попросил о ежемесячных встречах, чтобы перенять ваш жизненный опыт."
+  modern.story.v24_ret_guild_apprentice.c1:
+    text: "Стать неформальным наставником (+5 репутации, -4 стресса, новый контакт)"
+  modern.story.v24_ret_civic_budget_panel.title:
+    text: "Общественный совет городского бюджета"
+  modern.story.v24_ret_civic_budget_panel.body:
+    text: "Мэрия пригласила опытных жителей оценить проекты обновления парков, библиотек и поликлиник."
+  modern.story.v24_ret_civic_budget_panel.c1:
+    text: "Войти в районную комиссию (+4 репутации, -2 стресса)"
+  modern.story.v24_ret_grandchild_storytime.title:
+    text: "Вечер семейных историй"
+  modern.story.v24_ret_grandchild_storytime.body:
+    text: "Тихий дождливый день подарил повод открыть старые альбомы и рассказать о главных поворотах судьбы."
+  modern.story.v24_ret_grandchild_storytime.c1:
+    text: "Рассказать семейные истории за столом (+8 к связям, -7 стресса)"
+  modern.story.v24_ret_heritage_craft_guild.title:
+    text: "Соседская ремесленная мастерская"
+  modern.story.v24_ret_heritage_craft_guild.body:
+    text: "Местный клуб открыл тихую мастерскую для резьбы по дереву, керамики и переплётного дела."
+  modern.story.v24_ret_heritage_craft_guild.c1:
+    text: "Смастерить памятную вещь своими руками (-6 стресса, +2 здоровья)"
+  modern.story.v24_ret_longevity_checkup.title:
+    text: "Комплексный профилактический осмотр"
+  modern.story.v24_ret_longevity_checkup.body:
+    text: "Врачи провели подробную проверку сердца, подвижности и сна, составив бережный план восстановления."
+  modern.story.v24_ret_longevity_checkup.c1:
+    text: "Следовать профилактическому режиму (+6 здоровья, -4 стресса)"
+
+  # === G. РЕГИОНАЛЬНЫЕ СОБЫТИЯ ПО ВСЕМ 7 РЕГИОНАМ МИРА (30) ===
+  modern.story.v24_reg_latam_carnival_parade.title:
+    text: "Уличный ритм районного карнавала"
+  modern.story.v24_reg_latam_carnival_parade.body:
+    text: "Духовые оркестры и барабанщики наполнили проспект ярким сезонным праздником."
+  modern.story.v24_reg_latam_carnival_parade.c1:
+    text: "Пройти в праздничном шествии с друзьями (-7 стресса, +4 к связям)"
+  modern.story.v24_reg_latam_coffee_harvest_coop.title:
+    text: "Дегустация высокогорного кофе"
+  modern.story.v24_reg_latam_coffee_harvest_coop.body:
+    text: "Фермерский кооператив устроил на площади открытую дегустацию свежего урожая."
+  modern.story.v24_reg_latam_coffee_harvest_coop.c1:
+    text: "Попробовать редкие сорта с фермерами (+3 репутации, -3 стресса)"
+  modern.story.v24_reg_latam_andean_rail_pass.title:
+    text: "Живописная горная железная дорога"
+  modern.story.v24_reg_latam_andean_rail_pass.body:
+    text: "Свежий горный воздух и панорамные серпантины подарили редкую передышку на выходных."
+  modern.story.v24_reg_latam_andean_rail_pass.c1:
+    text: "Проехать по высокогорному маршруту (-6 стресса, +2 здоровья)"
+  modern.story.v24_reg_latam_fintech_summit.title:
+    text: "Региональный форум цифровых платежей"
+  modern.story.v24_reg_latam_fintech_summit.body:
+    text: "Предприниматели и инженеры обсуждали мгновенные переводы, доступность кредитов и рост рынков."
+  modern.story.v24_reg_latam_fintech_summit.c1:
+    text: "Поучаствовать в дискуссиях создателей (+2 к знаниям, +3 репутации)"
+  modern.story.v24_reg_oceania_coastal_regatta.title:
+    text: "Вечерняя парусная регата в бухте"
+  modern.story.v24_reg_oceania_coastal_regatta.body:
+    text: "Ровный пассатный ветер вывел любительские экипажи на оживлённую вечернюю гонку."
+  modern.story.v24_reg_oceania_coastal_regatta.c1:
+    text: "Помочь экипажу на палубе (+3 здоровья, -5 стресса)"
+  modern.story.v24_reg_mena_souq_spice_evening.title:
+    text: "Вечерние огни старого базара"
+  modern.story.v24_reg_mena_souq_spice_evening.body:
+    text: "Прохладные сумерки вывели семьи и ремесленников в оживлённые переулки пряностей и тканей."
+  modern.story.v24_reg_mena_souq_spice_evening.c1:
+    text: "Пройтись по рядам и выпить мятного чая (-6 стресса, +3 к связям)"
+  modern.story.v24_reg_mena_solar_corridor_expo.title:
+    text: "Выставка солнечной энергетики и опреснения"
+  modern.story.v24_reg_mena_solar_corridor_expo.body:
+    text: "Региональные инженеры представили накопители энергии нового поколения и прибрежные водоочистные комплексы."
+  modern.story.v24_reg_mena_solar_corridor_expo.c1:
+    text: "Осмотреть технические павильоны (+2 к знаниям, +3 репутации)"
+  modern.story.v24_reg_mena_gulf_trade_majlis.title:
+    text: "Вечерний деловой и соседский салон"
+  modern.story.v24_reg_mena_gulf_trade_majlis.body:
+    text: "Хозяева собрали купцов, специалистов и старейшин для неспешного разговора о делах и жизни."
+  modern.story.v24_reg_mena_gulf_trade_majlis.c1:
+    text: "Обменяться взглядами за кофе с кардамоном (+4 репутации, +4 к связям)"
+  modern.story.v24_reg_mena_desert_observatory.title:
+    text: "Ночь наблюдений за звёздами в пустыне"
+  modern.story.v24_reg_mena_desert_observatory.body:
+    text: "Астрономы-любители установили телескопы вдали от городской засветки под кристально чистым небом."
+  modern.story.v24_reg_mena_desert_observatory.c1:
+    text: "Провести вечер под звёздным небом (-7 стресса, +1 к знаниям)"
+  modern.story.v24_reg_mena_maritime_heritage_dock.title:
+    text: "Визит на старинную деревянную верфь"
+  modern.story.v24_reg_mena_maritime_heritage_dock.body:
+    text: "Мастера-корабелы показали традиционную сборку прибрежных деревянных судов на набережной."
+  modern.story.v24_reg_mena_maritime_heritage_dock.c1:
+    text: "Побеседовать с мастерами верфи (-5 стресса, +2 репутации)"
+  modern.story.v24_reg_ssa_mobile_money_hub.title:
+    text: "Центр инноваций мобильной торговли"
+  modern.story.v24_reg_ssa_mobile_money_hub.body:
+    text: "Местные разработчики показали платёжные инструменты для быстрорастущих городских кварталов."
+  modern.story.v24_reg_ssa_mobile_money_hub.c1:
+    text: "Протестировать новые платёжные решения (+2.5 к знаниям, +3 репутации)"
+  modern.story.v24_reg_ssa_creative_film_festival.title:
+    text: "Фестиваль независимого кино и музыки"
+  modern.story.v24_reg_ssa_creative_film_festival.body:
+    text: "Режиссёры и музыканты представили яркие современные истории в полном зрителей летнем дворе."
+  modern.story.v24_reg_ssa_creative_film_festival.c1:
+    text: "Посетить премьерный показ (-6 стресса, +3 репутации)"
+  modern.story.v24_reg_ssa_community_microgrid.title:
+    text: "Запуск районной солнечной микросети"
+  modern.story.v24_reg_ssa_community_microgrid.body:
+    text: "Соседи отметили запуск стабильного солнечного питания, избавившего квартал от шума генераторов."
+  modern.story.v24_reg_ssa_community_microgrid.c1:
+    text: "Поддержать соседский кооператив (+4 репутации, -3 стресса)"
+  modern.story.v24_reg_ssa_savanna_conservation.title:
+    text: "Выходная прогулка в природном заповеднике"
+  modern.story.v24_reg_ssa_savanna_conservation.body:
+    text: "Смотрители парка пригласили добровольцев помочь с учётом птиц и обновлением троп."
+  modern.story.v24_reg_ssa_savanna_conservation.c1:
+    text: "Присоединиться к утреннему обходу тропы (+3 здоровья, -6 стресса)"
+  modern.story.v24_reg_ssea_monsoon_tea_house.title:
+    text: "Муссонный ливень в угловой чайной"
+  modern.story.v24_reg_ssea_monsoon_tea_house.body:
+    text: "Тёплый дождь барабанил по навесам, пока соседи делились новостями за пряным чаем."
+  modern.story.v24_reg_ssea_monsoon_tea_house.c1:
+    text: "Замедлиться и переждать ливень (-6 стресса, +1 здоровья)"
+  modern.story.v24_reg_ssea_tech_corridor_hackathon.title:
+    text: "Выходной марафон разработчиков"
+  modern.story.v24_reg_ssea_tech_corridor_hackathon.body:
+    text: "Инженеры и студенты собрались в коворкинге создать прототипы сервисов логистики и медицины."
+  modern.story.v24_reg_ssea_tech_corridor_hackathon.c1:
+    text: "Собрать рабочий прототип в команде (+3 к знаниям, +3 репутации)"
+  modern.story.v24_reg_ssea_night_hawker_feast.title:
+    text: "Вечерний ужин на ночном рынке"
+  modern.story.v24_reg_ssea_night_hawker_feast.body:
+    text: "Ароматные лавки и тёплые фонари собрали коллег и соседей после заката."
+  modern.story.v24_reg_ssea_night_hawker_feast.c1:
+    text: "Разделить блюда за общим столом (-5 стресса, +5 к связям)"
+  modern.story.v24_reg_ssea_archipelago_ferry_day.title:
+    text: "Переправа на пароме через пролив"
+  modern.story.v24_reg_ssea_archipelago_ferry_day.body:
+    text: "Солёный ветер на верхней палубе превратил обычную поездку в спокойный отдых."
+  modern.story.v24_reg_ssea_archipelago_ferry_day.c1:
+    text: "Полюбоваться морским горизонтом (-6 стресса, +2 здоровья)"
+  modern.story.v24_reg_ea_autumn_maple_trail.title:
+    text: "Осенняя кленовая тропа в горах"
+  modern.story.v24_reg_ea_autumn_maple_trail.body:
+    text: "Алые клёны обрамляли каменную лестницу над городом, привлекая любителей тихих прогулок."
+  modern.story.v24_reg_ea_autumn_maple_trail.c1:
+    text: "Пройти по хребту без спешки (+3 здоровья, -6 стресса)"
+  modern.story.v24_reg_ea_highspeed_rail_commute.title:
+    text: "Межгородской семинар по скоростной ветке"
+  modern.story.v24_reg_ea_highspeed_rail_commute.body:
+    text: "Утренний скоростной экспресс за час доставил вас на встречу специалистов соседнего мегаполиса."
+  modern.story.v24_reg_ea_highspeed_rail_commute.c1:
+    text: "Обменяться заметками на дневном семинаре (+3 репутации, +1.5 к знаниям)"
+  modern.story.v24_reg_ea_robotics_open_lab.title:
+    text: "День открытых дверей лаборатории робототехники"
+  modern.story.v24_reg_ea_robotics_open_lab.body:
+    text: "Университетские и заводские инженеры показали точные манипуляторы в работе."
+  modern.story.v24_reg_ea_robotics_open_lab.c1:
+    text: "Изучить живые демонстрации управления (+2.5 к знаниям, -2 стресса)"
+  modern.story.v24_reg_ea_lantern_river_night.title:
+    text: "Вечер речных фонариков"
+  modern.story.v24_reg_ea_lantern_river_night.body:
+    text: "Сотни тёплых бумажных фонарей плыли по воде, пока семьи прогуливались по набережной."
+  modern.story.v24_reg_ea_lantern_river_night.c1:
+    text: "Отпустить фонарик с причала (-6 стресса, +4 к связям)"
+  modern.story.v24_reg_eu_night_train_crossing.title:
+    text: "Ночной международный спальный поезд"
+  modern.story.v24_reg_eu_night_train_crossing.body:
+    text: "Ночной состав мягко прошёл через горные тоннели навстречу утренней соседней столице."
+  modern.story.v24_reg_eu_night_train_crossing.c1:
+    text: "Почитать в вагоне-ресторане и выспаться (-6 стресса, +1 к знаниям)"
+  modern.story.v24_reg_eu_municipal_concert_hall.title:
+    text: "Вечер в городской филармонии"
+  modern.story.v24_reg_eu_municipal_concert_hall.body:
+    text: "Льготные билеты для горожан открыли исторический зал на камерную симфоническую программу."
+  modern.story.v24_reg_eu_municipal_concert_hall.c1:
+    text: "Послушать вечерний концерт (-6 стресса, +2 репутации)"
+  modern.story.v24_reg_eu_craft_guild_market.title:
+    text: "Сезонная ремесленная ярмарка на старой площади"
+  modern.story.v24_reg_eu_craft_guild_market.body:
+    text: "Пекари, гончары и резчики по дереву развернули ряды с осенними изделиями на брусчатке."
+  modern.story.v24_reg_eu_craft_guild_market.c1:
+    text: "Прогуляться по площади с друзьями (-5 стресса, +3 к связям)"
+  modern.story.v24_reg_eu_green_industrial_forum.title:
+    text: "Симпозиум бережливой промышленности"
+  modern.story.v24_reg_eu_green_industrial_forum.body:
+    text: "Инженеры со всего континента обсуждали модернизацию теплосетей и замкнутую переработку сырья."
+  modern.story.v24_reg_eu_green_industrial_forum.c1:
+    text: "Принять участие в профильных секциях (+2 к знаниям, +3 репутации)"
+  modern.story.v24_reg_na_national_park_loop.title:
+    text: "Выходные на тропе национального парка"
+  modern.story.v24_reg_na_national_park_loop.body:
+    text: "Просторные горизонты и тихие сосновые тропы подарили чистую передышку от городских экранов."
+  modern.story.v24_reg_na_national_park_loop.c1:
+    text: "Пройти круговой маршрут по хребту (+4 здоровья, -6 стресса)"
+  modern.story.v24_reg_na_university_demo_day.title:
+    text: "Университетский день показа проектов"
+  modern.story.v24_reg_na_university_demo_day.body:
+    text: "Студенческие команды представили прототипы в робототехнике, биотехе и софте местным практикам."
+  modern.story.v24_reg_na_university_demo_day.c1:
+    text: "Обсудить идеи с молодыми командами (+3 репутации, +2 к знаниям)"
+  modern.story.v24_reg_na_civic_library_lecture.title:
+    text: "Открытая лекция в публичной библиотеке"
+  modern.story.v24_reg_na_civic_library_lecture.body:
+    text: "В полном читальном зале прошла вечерняя дискуссия об экономике городов и местном самоуправлении."
+  modern.story.v24_reg_na_civic_library_lecture.c1:
+    text: "Присоединиться к обсуждению в зале (+2 к знаниям, -3 стресса)"
+  modern.story.v24_reg_na_neighborhood_block_potluck.title:
+    text: "Соседский ужин на тихой улице"
+  modern.story.v24_reg_na_neighborhood_block_potluck.body:
+    text: "Складные столы протянулись вдоль тенистой улицы, где соседи угощали друг друга домашней кухней."
+  modern.story.v24_reg_na_neighborhood_block_potluck.c1:
+    text: "Принести домашнее блюдо и пообщаться (-5 стресса, +5 к связям)"
+  # Третьи варианты выбора для ключевых событий v2.4.0
+  modern.story.v24_uhnw_art_auction_gala.c3:
+    text: "Отказаться от торгов и провести спокойный вечер (бесплатно)"
+  modern.story.v24_fo_sovereign_coinvest.c3:
+    text: "Запросить место наблюдателя без внесения капитала (бесплатно, +2 репутации)"
+  modern.story.v24_fo_cio_poaching.c3:
+    text: "Распределить часть мандатов между внешними управляющими (бесплатно)"
+  modern.story.v24_uhnw_endowment_naming.c3:
+    text: "Вежливо отказаться от упоминания имени ради приватности (бесплатно)"
+  modern.story.v24_uhnw_private_aviation_audit.c3:
+    text: "Оставить публикацию без комментариев (бесплатно, -2 репутации)"
+  modern.story.v24_dynasty_charter_council.c3:
+    text: "Начать с простого соглашения об образовании детей (бесплатно, +3 к связям)"
+  modern.story.v24_dynasty_heir_rivalry.c3:
+    text: "Дать сторонам время остыть до следующего квартала (бесплатно)"
+  modern.story.v24_civic_coalition_deadlock.c3:
+    text: "Провести временную бюджетную резолюцию (бесплатно)"
+  modern.story.v24_civic_civic_townhall_storm.c3:
+    text: "Создать рабочую комиссию с жителями района (бесплатно, +3 репутации)"
+  modern.story.v24_syn_port_customs_window.c3:
+    text: "Провести пробную малую партию (+0.6 зарплаты, +3 риска)"
+  modern.story.v24_syn_safe_house_rotation.c3:
+    text: "Приостановить встречи на неделю (бесплатно, -3 риска)"
+  modern.story.v24_syn_lieutenant_loyalty_test.c3:
+    text: "Тихо перевести его на другой участок (бесплатно)"
+  modern.story.v24_secret_encrypted_drive_drop.c3:
+    text: "Уничтожить лишние копии ради безопасности (бесплатно, -4 риска)"
+  modern.story.v24_secret_burner_phone_ping.c3:
+    text: "Аккуратно отследить маршрут отправителя (бесплатно, +1 к знаниям)"
+  modern.story.v24_secret_offshore_registry_leak.c3:
+    text: "Спокойно отслеживать публикации без лишних шагов (бесплатно)"
+  modern.story.v24_child_science_fair.c3:
+    text: "Осмотреть проекты одноклассников для вдохновения (бесплатно, -3 стресса)"
+  modern.story.v24_child_youth_athletics_finals.c3:
+    text: "Пробежать дистанцию в ровном темпе без надрыва (бесплатно, +2 здоровья)"
+  modern.story.v24_child_school_debate_cup.c3:
+    text: "Выступить ведущим и хранителем регламента (бесплатно, -2 стресса)"
+  modern.story.v24_ret_advisory_keynote.c3:
+    text: "Записать короткое приветствие из дома (бесплатно, +2 репутации)"
+  modern.story.v24_ret_memoir_publisher.c3:
+    text: "Оставить дневники исключительно для себя (бесплатно)"

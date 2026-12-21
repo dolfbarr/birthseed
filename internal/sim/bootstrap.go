@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"slices"
@@ -119,7 +120,36 @@ func NewEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadence kernel
 	// 1. Spawn countries + SFC per-country clearing entities (Central Bank, Treasury, HouseholdPool).
 	wdCountryByISO := make(map[string]storage.WorldCountryRecord)
 	wdCityByID := make(map[string]storage.WorldCityRecord)
-	if !bundle.DisableDefaultEarth {
+	var customWDCountries []storage.WorldCountryRecord
+	var customWDCities []storage.WorldCityRecord
+	if bundle.WorldDataSQLitePath != "" {
+		wstore, wErr := storage.OpenWorldDataStore(context.Background(), bundle.WorldDataSQLitePath)
+		if wErr != nil {
+			return nil, fmt.Errorf("open pack worlddata sqlite %q: %w", bundle.WorldDataSQLitePath, wErr)
+		}
+		var lErr error
+		customWDCountries, lErr = wstore.ListCountries(context.Background())
+		if lErr == nil {
+			customWDCities, lErr = wstore.ListCities(context.Background(), 0)
+		}
+		digest, _ := wstore.SchemaDigest(context.Background())
+		_ = wstore.Close()
+		if lErr != nil {
+			return nil, fmt.Errorf("read pack worlddata sqlite %q: %w", bundle.WorldDataSQLitePath, lErr)
+		}
+		if digest == "" {
+			digest = bundle.WorldDataSQLiteSHA256
+		}
+		eng.worldDataDigest = digest
+		wdCountryByISO = make(map[string]storage.WorldCountryRecord, len(customWDCountries))
+		for _, rec := range customWDCountries {
+			wdCountryByISO[rec.ISO3] = rec
+		}
+		wdCityByID = make(map[string]storage.WorldCityRecord, len(customWDCities))
+		for _, rec := range customWDCities {
+			wdCityByID[rec.ID] = rec
+		}
+	} else if !bundle.DisableDefaultEarth {
 		wdCountries, wdCities, _, _ := storage.DefaultFullEarthDataset()
 		wdCountryByISO = make(map[string]storage.WorldCountryRecord, len(wdCountries))
 		for _, rec := range wdCountries {
@@ -489,7 +519,11 @@ func NewEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadence kernel
 
 	// 6-7. Wire modern systems, EventBus subscriptions, two-phase commands & initialize SimLOD pool.
 	eng.wireModernRuntime(capPool.ID, sectorIDs)
-	if !bundle.DisableDefaultEarth {
+	if bundle.WorldDataSQLitePath != "" {
+		if err := eng.InitSimLODFromDataset(customWDCountries, customWDCities); err != nil {
+			return nil, fmt.Errorf("init custom simlod cohort pool: %w", err)
+		}
+	} else if !bundle.DisableDefaultEarth {
 		if err := eng.InitSimLODDefault(); err != nil {
 			return nil, fmt.Errorf("init simlod cohort pool: %w", err)
 		}
@@ -595,6 +629,7 @@ func (e *Engine) wireModernRuntime(capPoolID kernel.EntityID, sectorIDs []string
 	registerV0205WealthCommands(e)
 	e.registerV0213Commands()
 	e.registerBusinessV140Commands()
+	e.registerLifecycleV240Commands()
 	e.registerWealthV140Commands()
 	e.registerGeopoliticsV140Commands()
 	e.registerMigrationV140Commands()

@@ -2,6 +2,7 @@ package packs
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"unicode"
@@ -742,12 +743,70 @@ func checkCareersAndStorylets(b *LoadedBundle, reqLangs []string) []string {
 			if ch.SeedSecretKind != "" && !modern.IsValidSecretKind(ch.SeedSecretKind) {
 				errs = append(errs, fmt.Sprintf("storylet %q choice %q references invalid seed_secret_kind %q", st.ID, ch.ID, ch.SeedSecretKind))
 			}
-			if ch.CostUSD <= 0 && len(ch.BlocksCongenitalTraits) == 0 {
+			for _, tag := range ch.AddTags {
+				if strings.TrimSpace(tag) == "" {
+					errs = append(errs, fmt.Sprintf("storylet %q choice %q has empty add_tags entry", st.ID, ch.ID))
+				}
+			}
+			for _, tag := range ch.RemoveTags {
+				if strings.TrimSpace(tag) == "" {
+					errs = append(errs, fmt.Sprintf("storylet %q choice %q has empty remove_tags entry", st.ID, ch.ID))
+				}
+			}
+			if math.IsNaN(ch.CashDeltaWageMult) || math.IsInf(ch.CashDeltaWageMult, 0) || ch.CashDeltaWageMult < -100 || ch.CashDeltaWageMult > 100 {
+				errs = append(errs, fmt.Sprintf("storylet %q choice %q cash_delta_wage_mult (%v) out of [-100,100]", st.ID, ch.ID, ch.CashDeltaWageMult))
+			}
+			if ch.ChainDelayTicks < 0 {
+				errs = append(errs, fmt.Sprintf("storylet %q choice %q chain_delay_ticks (%d) must be >= 0", st.ID, ch.ID, ch.ChainDelayTicks))
+			}
+			if ch.ChainStoryletID != "" {
+				if ch.ChainStoryletID == st.ID {
+					errs = append(errs, fmt.Sprintf("storylet %q choice %q chain_storylet_id cannot self-loop", st.ID, ch.ID))
+				} else if _, ok := b.Storylets[ch.ChainStoryletID]; !ok {
+					errs = append(errs, fmt.Sprintf("storylet %q choice %q references unknown chain_storylet_id %q", st.ID, ch.ID, ch.ChainStoryletID))
+				}
+			}
+			if ch.CostUSD <= 0 && ch.CashDeltaUSD >= 0 && ch.CashDeltaWageMult >= 0 && len(ch.BlocksCongenitalTraits) == 0 {
 				hasSafeChoice = true
 			}
 		}
 		if st.Critical && !hasSafeChoice {
 			errs = append(errs, fmt.Sprintf("critical storylet %q lacks an unconditional free choice (soft-lock risk)", st.ID))
+		}
+	}
+	// Detect zero-delay chain_storylet_id cycles across storylets.
+	errs = append(errs, checkStoryletChainCycles(b)...)
+	return errs
+}
+
+func checkStoryletChainCycles(b *LoadedBundle) []string {
+	var errs []string
+	// 0=unvisited, 1=visiting, 2=done
+	state := make(map[string]int, len(b.Storylets))
+	var dfs func(id string) bool
+	dfs = func(id string) bool {
+		state[id] = 1
+		st, ok := b.Storylets[id]
+		if ok {
+			for _, ch := range st.Choices {
+				if ch.ChainStoryletID != "" && ch.ChainDelayTicks == 0 {
+					next := ch.ChainStoryletID
+					if state[next] == 1 {
+						errs = append(errs, fmt.Sprintf("storylet %q participates in zero-delay chain_storylet_id cycle via %q", id, next))
+						return true
+					}
+					if state[next] == 0 && dfs(next) {
+						return true
+					}
+				}
+			}
+		}
+		state[id] = 2
+		return false
+	}
+	for _, st := range b.StoryletList() {
+		if state[st.ID] == 0 {
+			dfs(st.ID)
 		}
 	}
 	return errs

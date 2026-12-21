@@ -167,3 +167,238 @@ scenarios:
       - id: "fail_illicit"
         label_key: "modern.scenario.fail.illicit_accepted"
         kind: "illicit_accepted"
+
+  - id: "singapore_family_office"
+    title_key: "modern.scenario.singapore_family_office.title"
+    summary_key: "modern.scenario.singapore_family_office.summary"
+    difficulty: "hard"
+    category: "business"
+    start:
+      country_iso3: "SGP"
+      city_def_id: "modern:city:singapore"
+      starting_age: 30
+      starting_cash_usd: 15000000
+      starting_education: 78
+      family_wealth_class: "upper_middle"
+      storyteller_preset: "balanced"
+    objectives:
+      - id: "obj_fo_establish"
+        label_key: "modern.scenario.singapore_family_office.obj_fo"
+        kind: "establish_family_office"
+        target_num: 1
+        required: true
+        medal_tier: "bronze"
+      - id: "obj_fo_props"
+        label_key: "modern.scenario.singapore_family_office.obj_props"
+        kind: "properties_owned"
+        target_num: 2
+        required: true
+        medal_tier: "silver"
+      - id: "obj_fo_50m"
+        label_key: "modern.scenario.singapore_family_office.obj_50m"
+        kind: "net_worth_usd"
+        target_num: 5000000000
+        required: false
+        medal_tier: "gold"
+    fail_rules:
+      - id: "fail_death"
+        label_key: "modern.scenario.fail.death_before_win"
+        kind: "death_before_win"
+      - id: "fail_bankrupt"
+        label_key: "modern.scenario.fail.bankruptcy"
+        kind: "bankruptcy"
+
+  - id: "tokyo_polyglot_scholar"
+    title_key: "modern.scenario.tokyo_polyglot_scholar.title"
+    summary_key: "modern.scenario.tokyo_polyglot_scholar.summary"
+    difficulty: "standard"
+    category: "academic"
+    start:
+      country_iso3: "JPN"
+      city_def_id: "modern:city:tokyo"
+      starting_age: 22
+      starting_cash_usd: 800000
+      starting_education: 72
+      family_wealth_class: "middle_class"
+      storyteller_preset: "calm"
+    objectives:
+      - id: "obj_langs_3"
+        label_key: "modern.scenario.tokyo_polyglot_scholar.obj_langs"
+        kind: "languages_fluent"
+        target_num: 3
+        required: true
+        medal_tier: "bronze"
+      - id: "obj_phd"
+        label_key: "modern.scenario.tokyo_polyglot_scholar.obj_phd"
+        kind: "degree_tier"
+        target_str: "phd"
+        required: true
+        medal_tier: "silver"
+      - id: "obj_rung4"
+        label_key: "modern.scenario.tokyo_polyglot_scholar.obj_rung4"
+        kind: "career_rung"
+        target_num: 4
+        required: false
+        medal_tier: "gold"
+    fail_rules:
+      - id: "fail_death"
+        label_key: "modern.scenario.fail.death_before_win"
+        kind: "death_before_win"
+
+  - id: "lagos_fintech_builder"
+    title_key: "modern.scenario.lagos_fintech_builder.title"
+    summary_key: "modern.scenario.lagos_fintech_builder.summary"
+    difficulty: "hard"
+    category: "business"
+    start:
+      country_iso3: "NGA"
+      city_def_id: "modern:city:lagos"
+      starting_age: 25
+      starting_cash_usd: 500000
+      starting_education: 66
+      family_wealth_class: "working_class"
+      storyteller_preset: "intense"
+    objectives:
+      - id: "obj_survive_2040"
+        label_key: "modern.scenario.lagos_fintech_builder.obj_survive"
+        kind: "survive_year"
+        target_num: 2040
+        required: true
+        medal_tier: "bronze"
+      - id: "obj_biz_5m"
+        label_key: "modern.scenario.lagos_fintech_builder.obj_biz"
+        kind: "own_business_ev_usd"
+        target_num: 500000000
+        required: true
+        medal_tier: "silver"
+      - id: "obj_ipo_lagos"
+        label_key: "modern.scenario.lagos_fintech_builder.obj_ipo"
+        kind: "take_company_public"
+        target_num: 1
+        required: false
+        medal_tier: "gold"
+    fail_rules:
+      - id: "fail_death"
+        label_key: "modern.scenario.fail.death_before_win"
+        kind: "death_before_win"
+      - id: "fail_bankrupt"
+        label_key: "modern.scenario.fail.bankruptcy"
+        kind: "bankruptcy"
+
+  - id: "medellin_underworld_kingpin"
+    title_key: "modern.scenario.medellin_underworld_kingpin.title"
+    summary_key: "modern.scenario.medellin_underworld_kingpin.summary"
+    difficulty: "extreme"
+    category: "underworld"
+    start:
+      country_iso3: "COL"
+      city_def_id: "world:city:col_medellin"
+      starting_age: 24
+      starting_cash_usd: 400000
+      starting_education: 50
+      family_wealth_class: "working_class"
+      storyteller_preset: "intense"
+      lock_ironman_default: true
+    objectives:
+      - id: "obj_syn_rank3"
+        label_key: "modern.scenario.medellin_underworld_kingpin.obj_rank3"
+        kind: "syndicate_rank"
+        target_num: 3
+        required: true
+        medal_tier: "bronze"
+      - id: "obj_syn_rank4"
+        label_key: "modern.scenario.medellin_underworld_kingpin.obj_rank4"
+        kind: "syndicate_rank"
+        target_num: 4
+        required: true
+        medal_tier: "silver"
+      - id: "obj_syn_10m"
+        label_key: "modern.scenario.medellin_underworld_kingpin.obj_10m"
+        kind: "net_worth_usd"
+        target_num: 1000000000
+        required: false
+        medal_tier: "gold"
+    fail_rules:
+      - id: "fail_death"
+        label_key: "modern.scenario.fail.death_before_win"
+        kind: "death_before_win"
+      - id: "fail_conviction"
+        label_key: "modern.scenario.fail.conviction"
+        kind: "conviction"
+
+  - id: "zurich_property_baron"
+    title_key: "modern.scenario.zurich_property_baron.title"
+    summary_key: "modern.scenario.zurich_property_baron.summary"
+    difficulty: "standard"
+    category: "macro"
+    start:
+      country_iso3: "CHE"
+      city_def_id: "world:city:che_zurich"
+      starting_age: 29
+      starting_cash_usd: 8000000
+      starting_education: 74
+      family_wealth_class: "upper_middle"
+      storyteller_preset: "balanced"
+    objectives:
+      - id: "obj_props_2"
+        label_key: "modern.scenario.zurich_property_baron.obj_props2"
+        kind: "properties_owned"
+        target_num: 2
+        required: true
+        medal_tier: "bronze"
+      - id: "obj_props_3"
+        label_key: "modern.scenario.zurich_property_baron.obj_props3"
+        kind: "properties_owned"
+        target_num: 3
+        required: true
+        medal_tier: "silver"
+      - id: "obj_nw_15m"
+        label_key: "modern.scenario.zurich_property_baron.obj_15m"
+        kind: "net_worth_usd"
+        target_num: 1500000000
+        required: false
+        medal_tier: "gold"
+    fail_rules:
+      - id: "fail_death"
+        label_key: "modern.scenario.fail.death_before_win"
+        kind: "death_before_win"
+      - id: "fail_bankrupt"
+        label_key: "modern.scenario.fail.bankruptcy"
+        kind: "bankruptcy"
+
+  - id: "global_nomad_bucket_master"
+    title_key: "modern.scenario.global_nomad_bucket_master.title"
+    summary_key: "modern.scenario.global_nomad_bucket_master.summary"
+    difficulty: "standard"
+    category: "migration"
+    start:
+      country_iso3: "PRT"
+      city_def_id: "world:city:prt_lisbon"
+      starting_age: 26
+      starting_cash_usd: 3000000
+      starting_education: 68
+      family_wealth_class: "middle_class"
+      storyteller_preset: "balanced"
+    objectives:
+      - id: "obj_langs_2"
+        label_key: "modern.scenario.global_nomad_bucket_master.obj_langs2"
+        kind: "languages_fluent"
+        target_num: 2
+        required: true
+        medal_tier: "bronze"
+      - id: "obj_bucket_3"
+        label_key: "modern.scenario.global_nomad_bucket_master.obj_bucket3"
+        kind: "bucket_completed"
+        target_num: 3
+        required: true
+        medal_tier: "silver"
+      - id: "obj_age_55"
+        label_key: "modern.scenario.global_nomad_bucket_master.obj_age55"
+        kind: "survive_age"
+        target_num: 55
+        required: false
+        medal_tier: "gold"
+    fail_rules:
+      - id: "fail_death"
+        label_key: "modern.scenario.fail.death_before_win"
+        kind: "death_before_win"
