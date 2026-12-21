@@ -1,31 +1,32 @@
 # Birthseed Design Specifications & Audit Index
 
-This index catalogs all 58 technical specifications, design documents, UI guidelines, and audits stored under `docs/design/`. For live milestone release status, see [`ROADMAP.md`](../architecture/ROADMAP.md) and [`ADR-0003`](../architecture/ADR-0003-architecture-hardening-waves.md).
+This index catalogs all 59 technical specifications, design documents, UI guidelines, and audits stored under `docs/design/`. For live milestone release status, see [`ROADMAP.md`](../architecture/ROADMAP.md) and [`ADR-0003`](../architecture/ADR-0003-architecture-hardening-waves.md).
 
 ---
 
-## Post-GA Releases, Compliance & Platform (`v1.0.1` – `v2.1.0`)
+## Post-GA Releases, Compliance & Platform (`v1.0.1` – `v2.5.0`)
 
 | Document | Scope / Target Release | Document Status Header |
 | :--- | :--- | :--- |
-| [GOLDEN_SAVE_MIGRATION_SPEC.md](./GOLDEN_SAVE_MIGRATION_SPEC.md) | `v1.0.1` Golden save migration | Audited & Promoted (`v1.0.1`) |
-| [PERFORMANCE_AND_PERSISTENCE_SPEC.md](./PERFORMANCE_AND_PERSISTENCE_SPEC.md) | `v1.0.1` SimLOD & SQLite timeline store | Audited & Promoted (`v1.0.1`) |
-| [TUI_UI_KIT_UNIFICATION_SPEC.md](./TUI_UI_KIT_UNIFICATION_SPEC.md) | `v1.0.2` UI kit & UX contracts | Audited & Scheduled (`v1.0.2`) |
-| [ACCESSIBILITY_AND_TERMINAL_COMPAT_AUDIT.md](./ACCESSIBILITY_AND_TERMINAL_COMPAT_AUDIT.md) | `v1.0.2` A11y & terminal compatibility | Audited & Promoted (`v1.0.2`) |
-| [STITCH_DESIGN_SYSTEM_ANALYSIS.md](./STITCH_DESIGN_SYSTEM_ANALYSIS.md) | `v1.0.3`–`v2.1.0` Stitch design analysis | Audited & Integrated |
-| [V10X_DEAD_HOOKS_AND_UX_PARITY_SPEC.md](./V10X_DEAD_HOOKS_AND_UX_PARITY_SPEC.md) | `v1.0.2`–`v1.0.4` Dead hooks & UX parity | Audited & Scheduled |
-| [V101_QOL_PORTFOLIO_MEMORIAL_LIFESTYLE_SPEC.md](./V101_QOL_PORTFOLIO_MEMORIAL_LIFESTYLE_SPEC.md) | `v1.0.4` QoL upgrades & lifestyle picker | Planned (`v1.0.4`) |
-| [V102_VITAL_STATUS_DIAGNOSTICS_SPEC.md](./V102_VITAL_STATUS_DIAGNOSTICS_SPEC.md) | `v1.0.4` Vital & status causality inspector | Planned (`v1.0.4`) |
-| [V105_CLEANROOM_COMPLIANCE_SPEC.md](./V105_CLEANROOM_COMPLIANCE_SPEC.md) | `v1.0.5` Clean-room data & legal packaging | Active Specification (`v1.0.5`) |
-| [COMMERCIAL_LICENSING_AND_DATASETS_AUDIT.md](./COMMERCIAL_LICENSING_AND_DATASETS_AUDIT.md) | `v1.0.5` Commercial license & open data audit | Audited & Scheduled (`v1.0.5`) |
-| [MEDICINE_AND_LAW_OVERHAUL_SPEC.md](./MEDICINE_AND_LAW_OVERHAUL_SPEC.md) | `v1.1.0` Regulated medicine, surgery & law | Planned (`v1.1.0`) |
-| [APTITUDES_AND_UNIVERSITY_EVENTS_SPEC.md](./APTITUDES_AND_UNIVERSITY_EVENTS_SPEC.md) | `v1.2.0` Predispositions & university events | Planned (`v1.2.0`) |
-| [V130_FAMILY_PARENTING_ELDER_SAGA_SPEC.md](./V130_FAMILY_PARENTING_ELDER_SAGA_SPEC.md) | `v1.3.0` Parenting, elder care & dynasty saga | Active reference (`v1.3.0`) |
-| [V140_BUSINESS_FAMILY_OFFICE_GEOPOLITICS_SPEC.md](./V140_BUSINESS_FAMILY_OFFICE_GEOPOLITICS_SPEC.md) | `v1.4.0` Business endgame & geopolitics | Active reference (`v1.4.0`) |
-| [V150_SECRETS_ESPIONAGE_SPEC.md](./V150_SECRETS_ESPIONAGE_SPEC.md) | `v1.5.0` Secrets, fog-of-war & espionage | Active reference (`v1.5.0`) |
-| [V160_SCENARIOS_PLANNERS_DISTRIBUTION_SPEC.md](./V160_SCENARIOS_PLANNERS_DISTRIBUTION_SPEC.md) | `v1.6.0` Scenarios, planners & distribution | Active reference (`v1.6.0`) |
-| [V200_PLATFORM_WIRE_MODSDK_ERA_SPEC.md](./V200_PLATFORM_WIRE_MODSDK_ERA_SPEC.md) | `v2.0.0` Wire RPC, Mod SDK & historical era | Active reference (`v2.0.0`) |
-| [V210_DESKTOP_ARCHITECTURE_RESEARCH.md](./V210_DESKTOP_ARCHITECTURE_RESEARCH.md) | `v2.1.0` Desktop packaging & GUI research | Research Complete (`v2.1.0`) |
+| [V211_TO_V250_ROADMAP_ADR.md](./V211_TO_V250_ROADMAP_ADR.md) | `v2.1.1`–`v2.5.0` Post-v2.1.0 hardening, realism, WebUI/era parity & WASM demo | Approved (`2026-12-21`) |
+| [GOLDEN_SAVE_MIGRATION_SPEC.md](./GOLDEN_SAVE_MIGRATION_SPEC.md) | `v1.0.1` Golden save migration | Shipped (`v1.0.1`) |
+| [PERFORMANCE_AND_PERSISTENCE_SPEC.md](./PERFORMANCE_AND_PERSISTENCE_SPEC.md) | `v1.0.1` SimLOD & SQLite timeline store | Shipped (`v1.0.1`) |
+| [TUI_UI_KIT_UNIFICATION_SPEC.md](./TUI_UI_KIT_UNIFICATION_SPEC.md) | `v1.0.2` UI kit & UX contracts | Shipped (`v1.0.2`) |
+| [ACCESSIBILITY_AND_TERMINAL_COMPAT_AUDIT.md](./ACCESSIBILITY_AND_TERMINAL_COMPAT_AUDIT.md) | `v1.0.2` A11y & terminal compatibility | Shipped (`v1.0.2`) |
+| [STITCH_DESIGN_SYSTEM_ANALYSIS.md](./STITCH_DESIGN_SYSTEM_ANALYSIS.md) | `v1.0.3`–`v2.1.0` Stitch design analysis | Shipped (`v1.0.3`–`v2.1.0`) |
+| [V10X_DEAD_HOOKS_AND_UX_PARITY_SPEC.md](./V10X_DEAD_HOOKS_AND_UX_PARITY_SPEC.md) | `v1.0.2`–`v1.0.4` Dead hooks & UX parity | Shipped (`v1.0.4`) |
+| [V101_QOL_PORTFOLIO_MEMORIAL_LIFESTYLE_SPEC.md](./V101_QOL_PORTFOLIO_MEMORIAL_LIFESTYLE_SPEC.md) | `v1.0.4` QoL upgrades & lifestyle picker | Shipped (`v1.0.4`) |
+| [V102_VITAL_STATUS_DIAGNOSTICS_SPEC.md](./V102_VITAL_STATUS_DIAGNOSTICS_SPEC.md) | `v1.0.4` Vital & status causality inspector | Shipped (`v1.0.4`) |
+| [V105_CLEANROOM_COMPLIANCE_SPEC.md](./V105_CLEANROOM_COMPLIANCE_SPEC.md) | `v1.0.5` Clean-room data & legal packaging | Shipped (`v1.0.5`) |
+| [COMMERCIAL_LICENSING_AND_DATASETS_AUDIT.md](./COMMERCIAL_LICENSING_AND_DATASETS_AUDIT.md) | `v1.0.5` Commercial license & open data audit | Shipped (`v1.0.5`) |
+| [MEDICINE_AND_LAW_OVERHAUL_SPEC.md](./MEDICINE_AND_LAW_OVERHAUL_SPEC.md) | `v1.1.0` Regulated medicine, surgery & law | Shipped (`v1.1.0`) |
+| [APTITUDES_AND_UNIVERSITY_EVENTS_SPEC.md](./APTITUDES_AND_UNIVERSITY_EVENTS_SPEC.md) | `v1.2.0` Predispositions & university events | Shipped (`v1.2.0`) |
+| [V130_FAMILY_PARENTING_ELDER_SAGA_SPEC.md](./V130_FAMILY_PARENTING_ELDER_SAGA_SPEC.md) | `v1.3.0` Parenting, elder care & dynasty saga | Shipped (`v1.3.0`) |
+| [V140_BUSINESS_FAMILY_OFFICE_GEOPOLITICS_SPEC.md](./V140_BUSINESS_FAMILY_OFFICE_GEOPOLITICS_SPEC.md) | `v1.4.0` Business endgame & geopolitics | Shipped (`v1.4.0`) |
+| [V150_SECRETS_ESPIONAGE_SPEC.md](./V150_SECRETS_ESPIONAGE_SPEC.md) | `v1.5.0` Secrets, fog-of-war & espionage | Shipped (`v1.5.0`) |
+| [V160_SCENARIOS_PLANNERS_DISTRIBUTION_SPEC.md](./V160_SCENARIOS_PLANNERS_DISTRIBUTION_SPEC.md) | `v1.6.0` Scenarios, planners & distribution | Shipped (`v1.6.0`) |
+| [V200_PLATFORM_WIRE_MODSDK_ERA_SPEC.md](./V200_PLATFORM_WIRE_MODSDK_ERA_SPEC.md) | `v2.0.0` Wire RPC, Mod SDK & historical era | Shipped (`v2.0.0`) |
+| [V210_DESKTOP_ARCHITECTURE_RESEARCH.md](./V210_DESKTOP_ARCHITECTURE_RESEARCH.md) | `v2.1.0` Desktop packaging & GUI research | Shipped (`v2.1.0`) |
 
 ---
 
