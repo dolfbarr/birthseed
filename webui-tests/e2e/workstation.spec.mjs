@@ -39,30 +39,24 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.23.1)', () => {
     await expect(page.locator('#footer-seq')).not.toHaveText(seqBefore, { timeout: 10_000 });
     const seqAfterStep = await page.locator('#footer-seq').textContent();
 
-    // Actions Command Center: structured preview card (zero raw JSON), Space blocked while open.
-    await page.locator('#btn-actions').click();
-    await expect(page.locator('#dlg-actions')).toBeVisible();
-    await assertNoDoubleScrollbars(page, 'Actions modal');
-    await page.locator('#cmd-search').fill('set_focus');
-    await page.locator('#cmd-list .cmd-item').first().click();
-    await expect(page.locator('#cmd-schema-form [data-sf-name]')).toHaveCount(1, { timeout: 5_000 });
-    await expect(page.locator('#cmd-preview-box .preview-card')).toBeVisible({ timeout: 5_000 });
-    await page.locator('#dlg-actions-title').click();
+    // Keyboard Shortcuts Help Modal (?): clean layout, Space blocked while open; #btn-actions retired.
+    await expect(page.locator('#btn-actions')).toHaveCount(0);
+    await page.locator('#foot-btn-help').click();
+    await expect(page.locator('#dlg-shortcuts')).toBeVisible();
+    await assertNoDoubleScrollbars(page, 'Shortcuts modal');
+    await page.locator('#dlg-shortcuts-title').click();
     await page.keyboard.press('Space');
     await page.waitForTimeout(250);
     await expect(page.locator('#footer-seq')).toHaveText(seqAfterStep);
-    await page.locator('#dlg-actions [data-close="dlg-actions"]').click();
-    await expect(page.locator('#dlg-actions')).toBeHidden();
+    await page.locator('#dlg-shortcuts [data-close="dlg-shortcuts"]').click();
+    await expect(page.locator('#dlg-shortcuts')).toBeHidden();
 
     // Group 2: Life -> Profile & Identity + Typology Reflection + sub-tabs
     await page.locator('#tab-life').click();
     await expect(page.locator('#typology-compass-card')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#typology-compass-card svg[viewBox="0 0 120 120"]')).toBeVisible({ timeout: 5_000 });
-    await page.locator('#bt-reflection-details summary').click();
-    await page.locator('input[name="bt_pair_0"][value="1"]').check();
-    await page.locator('input[name="bt_pair_3"][value="1"]').check();
-    await page.locator('#btn-bt-submit').click();
-    await expect(page.locator('#typology-compass-card')).toContainText('The Life I Wish For', { timeout: 10_000 });
+    // Progressive disclosure (v2.23.2): Aspiration Reflection quiz unlocks at age 13+.
+    await expect(page.locator('#bt-reflection-details')).toHaveCount(0);
     await page.locator('[data-life-sub="career"]').click();
     await expect(page.locator('#life-content')).not.toBeEmpty({ timeout: 10_000 });
     // Progressive disclosure: Creative & Media Studio unlocks at age 16+.
@@ -154,10 +148,15 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.23.1)', () => {
     await page.locator('#btn-launch-begin').click();
     await expect(page.locator('#dlg-launch')).toBeHidden({ timeout: 10_000 });
 
-    // Adult Progressive Disclosure: Orientation visible + Creative Studio, Inventor's Lab & Pro Sports unlock
+    // Adult Progressive Disclosure: Orientation + Aspiration Reflection quiz + Creative Studio, Inventor's Lab & Pro Sports unlock
     await page.locator('#tab-life').click();
     await page.locator('[data-life-sub="profile"]').click();
     await expect(page.locator('#life-content')).toContainText('Romantic & Sexual Orientation', { timeout: 10_000 });
+    await page.locator('#bt-reflection-details summary').click();
+    await page.locator('input[name="bt_pair_0"][value="1"]').check();
+    await page.locator('input[name="bt_pair_3"][value="1"]').check();
+    await page.locator('#btn-bt-submit').click();
+    await expect(page.locator('#typology-compass-card')).toContainText('The Life I Wish For', { timeout: 10_000 });
     await page.locator('[data-life-sub="career"]').click();
     await expect(page.locator('#creative-studio-panel')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#inventor-lab-panel')).toBeVisible({ timeout: 10_000 });

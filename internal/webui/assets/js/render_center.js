@@ -330,7 +330,18 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
   const tbl = $('markets-full-table');
   const age = Number((state.bundle && state.bundle.overview && state.bundle.overview.age_years) || 0);
   if (tbl) {
-    const rows = (markets || []).slice(0, 60).map((m, i) => {
+    const allMkts = Array.isArray(markets) ? markets : [];
+    const sectors = Array.from(new Set(allMkts.map((m) => m.sector_id).filter(Boolean))).sort();
+    const curSector = state.marketsSectorFilter || 'all';
+    const curSort = state.marketsSortBy || 'ticker';
+    let viewMkts = curSector === 'all' ? allMkts.slice() : allMkts.filter((m) => m.sector_id === curSector);
+    viewMkts.sort((a, b) => {
+      if (curSort === 'change_desc') return Number(b.change_1m_pct || 0) - Number(a.change_1m_pct || 0);
+      if (curSort === 'held_desc') return Number(b.held_shares || 0) - Number(a.held_shares || 0);
+      return String(a.ticker || a.sector_id || '').localeCompare(String(b.ticker || b.sector_id || ''));
+    });
+    const rows = viewMkts.slice(0, 60).map((m) => {
+      const origIdx = allMkts.indexOf(m);
       const ch = Number(m.change_1m_pct || 0);
       const cls = ch >= 0 ? 'pos' : 'neg';
       return `<tr>
@@ -340,13 +351,47 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
         <td class="num">${esc(formatMoney(m.price))}</td>
         <td class="num ${cls}">${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%</td>
         <td class="num">${m.held_shares || 0}</td>
-        <td>${age >= 18 ? `<button class="cmd-btn" data-trade-idx="${i}" type="button">${esc(ru ? 'Торговать' : 'Trade')}</button>` : `<span class="muted small-note">18+</span>`}</td>
+        <td>${age >= 18 ? `<button class="cmd-btn" data-trade-idx="${origIdx}" type="button">${esc(ru ? 'Торговать' : 'Trade')}</button>` : `<span class="muted small-note">18+</span>`}</td>
       </tr>`;
     }).join('');
-    tbl.innerHTML = `<table class="data-table"><thead><tr><th>${esc(ru ? 'Тикер' : 'Ticker')}</th><th>${esc(ru ? 'Инструмент' : 'Instrument')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Цена' : 'Price')}</th><th class="num">1M %</th><th class="num">${esc(ru ? 'В портфеле' : 'Held')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    tbl.innerHTML = `
+      <div class="form-row" style="margin-bottom:8px;">
+        <select id="markets-sector-filter" class="compact-select" aria-label="${esc(ru ? 'Фильтр по сектору' : 'Sector Filter')}">
+          <option value="all" ${curSector === 'all' ? 'selected' : ''}>${esc(ru ? 'Все секторы' : 'All Sectors')}</option>
+          ${sectors.map((s) => `<option value="${esc(s)}" ${curSector === s ? 'selected' : ''}>${esc(humanizeEnum(s))}</option>`).join('')}
+        </select>
+        <select id="markets-sort-sel" class="compact-select" aria-label="${esc(ru ? 'Сортировка рынков' : 'Sort Markets')}">
+          <option value="ticker" ${curSort === 'ticker' ? 'selected' : ''}>${esc(ru ? 'По тикеру' : 'Sort: Ticker')}</option>
+          <option value="change_desc" ${curSort === 'change_desc' ? 'selected' : ''}>${esc(ru ? 'По росту 1M %' : 'Sort: 1M %')}</option>
+          <option value="held_desc" ${curSort === 'held_desc' ? 'selected' : ''}>${esc(ru ? 'По доле в портфеле' : 'Sort: Held')}</option>
+        </select>
+        ${age >= 18 ? `<button id="btn-sell-all-assets" class="cmd-btn" type="button">${esc(ru ? 'Продать все акции' : 'Sell All Assets')}</button>` : ''}
+      </div>
+      <table class="data-table"><thead><tr><th>${esc(ru ? 'Тикер' : 'Ticker')}</th><th>${esc(ru ? 'Инструмент' : 'Instrument')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Цена' : 'Price')}</th><th class="num">1M %</th><th class="num">${esc(ru ? 'В портфеле' : 'Held')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    const secSel = tbl.querySelector('#markets-sector-filter');
+    if (secSel) {
+      secSel.addEventListener('change', () => {
+        state.marketsSectorFilter = secSel.value || 'all';
+        renderFullMarkets(pf, markets, extData, onSelectTrade, onApply);
+      });
+    }
+    const sortSel = tbl.querySelector('#markets-sort-sel');
+    if (sortSel) {
+      sortSel.addEventListener('change', () => {
+        state.marketsSortBy = sortSel.value || 'ticker';
+        renderFullMarkets(pf, markets, extData, onSelectTrade, onApply);
+      });
+    }
+    const sellAllBtn = tbl.querySelector('#btn-sell-all-assets');
+    if (sellAllBtn && onApply) {
+      sellAllBtn.addEventListener('click', () => {
+        const sector_id = state.marketsSectorFilter && state.marketsSectorFilter !== 'all' ? state.marketsSectorFilter : '';
+        onApply('sell_all_assets', sector_id ? { sector_id } : {});
+      });
+    }
     if (onSelectTrade) {
       tbl.querySelectorAll('[data-trade-idx]').forEach((btn) => {
-        btn.addEventListener('click', () => onSelectTrade(markets[Number(btn.dataset.tradeIdx)]));
+        btn.addEventListener('click', () => onSelectTrade(allMkts[Number(btn.dataset.tradeIdx)]));
       });
     }
   }
@@ -906,6 +951,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
           <div class="action-row">
             ${!i.is_primary ? `<button class="cmd-btn" data-prop-act="toggle_property_rental" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Аренда' : 'Rental')}</button>` : ''}
             <button class="cmd-btn" data-prop-act="repair_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Ремонт' : 'Repair')}</button>
+            <button class="cmd-btn" data-prop-act="renovate_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Реновация' : 'Renovate')}</button>
             <button class="cmd-btn" data-prop-act="sell_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Sell')}</button>
           </div>
         </td>
@@ -1113,7 +1159,10 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       });
     }));
     el.querySelectorAll('[data-prop-act]').forEach((btn) => btn.addEventListener('click', () => {
-      onApply(btn.dataset.propAct, { property_id: Number(btn.dataset.propId) });
+      const act = btn.dataset.propAct;
+      const pid = Number(btn.dataset.propId);
+      if (act === 'renovate_property') onApply(act, { property_id: pid, target_level: 1 });
+      else onApply(act, { property_id: pid });
     }));
     el.querySelectorAll('[data-alt-dwelling]').forEach((btn) => btn.addEventListener('click', () => onApply('switch_alternative_dwelling', { mode: btn.dataset.altDwelling })));
     el.querySelectorAll('[data-reno-prop]').forEach((btn) => btn.addEventListener('click', () => onApply('renovate_property_room', { property_id: Number(btn.dataset.renoProp), room_kind: btn.dataset.renoRoom })));
@@ -1161,10 +1210,12 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
               : 'Found companies, hospitality venues, retail stores, or tech startups, hire staff, and expand across locations.')}</div>
           </div>
           ${age >= 18
-            ? `<button class="cmd-btn cmd-primary" data-biz-open="start_business" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>`
+            ? `<button class="cmd-btn cmd-primary" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>`
             : `<span class="pill">${icon('lock', 'ico-xs')} 18+</span>`}
         </div>`;
-      el.querySelectorAll('[data-biz-open]').forEach((btn) => btn.addEventListener('click', () => onOpenActions && onOpenActions(btn.dataset.bizOpen)));
+      el.querySelectorAll('[data-biz-start]').forEach((btn) => btn.addEventListener('click', () => {
+        if (onApply) onApply('start_business', { name: ru ? 'Новое предприятие' : 'New Venture', sector_id: 'services', initial_capital: 2500000 });
+      }));
       return;
     }
     const hospCards = items.filter((b) => b.is_hospitality || b.can_expand_venue).map((b) => {
@@ -1190,9 +1241,9 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
     }).join('');
     el.innerHTML = `
       <div class="action-row">
-        <button class="cmd-btn cmd-primary" data-biz-open="start_business" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
+        <button class="cmd-btn cmd-primary" data-biz-start="1" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
       </div>
-      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Компания' : 'Business')}</th><th>${esc(ru ? 'Тип' : 'Type')}</th><th class="num">${esc(ru ? 'Штат' : 'Staff')}</th><th class="num">${esc(ru ? 'Точки' : 'Venues')}</th><th class="num">${esc(ru ? 'Выручка/м' : 'Rev/mo')}</th><th class="num">EBITDA</th><th class="num">${esc(ru ? 'Доля' : 'Equity')}</th><th class="num">R&amp;D</th></tr></thead><tbody>${items.map((b) => `
+      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Компания' : 'Business')}</th><th>${esc(ru ? 'Тип' : 'Type')}</th><th class="num">${esc(ru ? 'Штат' : 'Staff')}</th><th class="num">${esc(ru ? 'Точки' : 'Venues')}</th><th class="num">${esc(ru ? 'Выручка/м' : 'Rev/mo')}</th><th class="num">EBITDA</th><th class="num">${esc(ru ? 'Доля' : 'Equity')}</th><th>${esc(ru ? 'Управление' : 'Lifecycle')}</th></tr></thead><tbody>${items.map((b) => `
         <tr>
           <td class="bold">${esc(b.name)}</td>
           <td>${esc(b.archetype_text || humanizeEnum(b.archetype))}${b.is_casino ? ` <span class="pill ${b.casino_suspended ? 'neg' : ''}">${Math.round(b.casino_compliance || 0)}/100</span>` : ''}</td>
@@ -1201,10 +1252,42 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
           <td class="num">${esc(formatMoney(b.revenue))}</td>
           <td class="num">${esc(formatMoney(b.trailing_ebitda))}</td>
           <td class="num pos">${esc(formatMoney(b.owner_equity))}</td>
-          <td class="num">${b.rd_alloc_bps ? `${(b.rd_alloc_bps / 100).toFixed(1)}%` : '0%'}</td>
+          <td>
+            <div class="action-row">
+              <button class="cmd-btn" data-biz-cmd="set_business_levers" data-biz-id="${esc(b.entity_id)}" data-biz-hc="${esc(String((b.headcount || 1) + 1))}" type="button">${esc(ru ? 'Рычаги' : 'Levers')}</button>
+              <button class="cmd-btn" data-biz-cmd="take_business_debt" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Кредит' : 'Debt')}</button>
+              <button class="cmd-btn" data-biz-cmd="raise_funding_round" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Раунд' : 'Raise Round')}</button>
+              <button class="cmd-btn" data-biz-cmd="take_company_public" data-biz-id="${esc(b.entity_id)}" type="button">IPO</button>
+              <button class="cmd-btn" data-biz-cmd="exit_business" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Exit')}</button>
+            </div>
+          </td>
         </tr>`).join('')}</tbody></table></div>${hospCards}`;
-    el.querySelectorAll('[data-biz-open]').forEach((btn) => btn.addEventListener('click', () => onOpenActions && onOpenActions(btn.dataset.bizOpen)));
+    el.querySelectorAll('[data-biz-start]').forEach((btn) => btn.addEventListener('click', () => {
+      if (onApply) onApply('start_business', { name: ru ? 'Новое предприятие' : 'New Venture', sector_id: 'services', initial_capital: 2500000 });
+    }));
     if (onApply) {
+      el.querySelectorAll('[data-biz-cmd]').forEach((btn) => btn.addEventListener('click', () => {
+        const cmd = btn.dataset.bizCmd;
+        const bid = Number(btn.dataset.bizId);
+        if (cmd === 'set_business_levers') {
+          onApply(cmd, {
+            business_id: bid,
+            headcount: Number(btn.dataset.bizHc || 2),
+            pricing_lever: 0.05,
+            marketing_lever: 0.1,
+            reinvest_lever: 0.2,
+            has_gm: false,
+          });
+        } else if (cmd === 'take_business_debt') {
+          onApply(cmd, { business_id: bid, amount: 5000000 });
+        } else if (cmd === 'raise_funding_round') {
+          onApply(cmd, { business_id: bid, secondary_pct: 0 });
+        } else if (cmd === 'take_company_public') {
+          onApply(cmd, { business_id: bid, secondary_sell_pct: 10 });
+        } else if (cmd === 'exit_business') {
+          onApply(cmd, { business_id: bid });
+        }
+      }));
       el.querySelectorAll('[data-hosp-biz]').forEach((btn) => btn.addEventListener('click', () => {
         const bid = btn.dataset.hospBiz;
         const cuiEl = document.getElementById(`hosp-cuisine-${bid}`);
@@ -1360,7 +1443,12 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
     return;
   }
   if (sub === 'mobility') {
-    renderMobilityAndTravelView(el, views.mobility, views.travel, onApply, { lang: state.lang });
+    renderMobilityAndTravelView(el, views.mobility, views.travel, onApply, {
+      lang: state.lang,
+      globalCityQuery: state.globalCityQuery || '',
+      globalCityResults: state.globalCityResults || [],
+      onSearchGlobalCities: views.onSearchGlobalCities,
+    });
     return;
   }
   if (sub === 'geo' || sub === 'remit') {
@@ -1433,19 +1521,31 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
             <button class="cmd-btn" data-est-cmd="set_will" type="button">${esc(ru ? 'Сохранить завещание' : 'Save Will')}</button>
             ${m.can_enroll_term_life ? `<button class="cmd-btn cmd-primary" data-est-cmd="manage_term_life" data-tl-tier="5x" type="button">${esc(ru ? 'Страхование жизни · 5x' : 'Enroll Term Life · 5x')}</button>` : ''}
             ${m.term_life_active ? `<button class="cmd-btn" data-est-cmd="cancel_term_life" type="button">${esc(ru ? 'Отменить полис' : 'Cancel Policy')}</button>` : ''}
+          </div>
+          <div class="action-row divider-top" id="estate-philanthropy-trusts">
+            ${heirs.length ? `<button class="cmd-btn" data-est-cmd="create_child_trust" data-trust-child="${esc(String(heirs[0].entity_id || heirs[0].person_id || 0))}" type="button">${esc(ru ? 'Траст ребёнку $10K' : 'Create Child Trust $10K')}</button>` : ''}
+            <button class="cmd-btn" data-est-cmd="donate_charity" type="button">${esc(ru ? 'Пожертвовать $5K' : 'Donate Charity $5K')}</button>
+            <button class="cmd-btn" data-est-cmd="create_foundation" type="button">${esc(ru ? 'Частный фонд $250K' : 'Create Foundation $250K')}</button>
           </div>` : `<div class="muted small-note divider-top">${esc(ru ? 'Завещание и страхование жизни доступны с 18 лет.' : 'Wills and term life insurance unlock at age 18.')}</div>`}
           ${heirs.length ? `<div class="divider-top"><div class="kpi-lbl">${esc(ru ? 'Возможные наследники' : 'Eligible Heirs')}</div>${heirs.map((h) => `<div class="kv-row"><span>${esc(h.name)}<span class="meta-inline">${esc(h.relation)}</span></span><span class="muted">${esc(formatAge(h.age_years, state.lang))}</span></div>`).join('')}</div>` : ''}
         </div>`;
       el.querySelectorAll('[data-est-cmd]').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (!onApply) return;
-          if (btn.dataset.estCmd === 'set_will') {
+          const cmd = btn.dataset.estCmd;
+          if (cmd === 'set_will') {
             const preset = (el.querySelector('#est-will-preset') && el.querySelector('#est-will-preset').value) || 'equal_family';
             onApply('set_will', { preset });
-          } else if (btn.dataset.estCmd === 'manage_term_life') {
+          } else if (cmd === 'manage_term_life') {
             onApply('manage_term_life', { action: 'enroll', tier: btn.dataset.tlTier || '5x' });
-          } else if (btn.dataset.estCmd === 'cancel_term_life') {
+          } else if (cmd === 'cancel_term_life') {
             onApply('manage_term_life', { action: 'cancel' });
+          } else if (cmd === 'create_child_trust') {
+            onApply('create_child_trust', { child_id: Number(btn.dataset.trustChild || 0), amount: 1000000, unlock_age: 21 });
+          } else if (cmd === 'donate_charity') {
+            onApply('donate_charity', { amount: 500000, cause: 'education' });
+          } else if (cmd === 'create_foundation') {
+            onApply('create_foundation', { amount: 25000000, focus: 'education' });
           }
         });
       });
@@ -1578,8 +1678,9 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
   }
 }
 
-export function renderDeathModal(summary, reflection, onHeir, onNewLife) {
+export function renderDeathModal(summary, reflection, onHeir, onNewLife, onEvolvedWorld) {
   if (typeof reflection === 'function') {
+    onEvolvedWorld = onNewLife;
     onNewLife = onHeir;
     onHeir = reflection;
     reflection = null;
@@ -1652,8 +1753,18 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife) {
     <div class="kv-row"><span>${esc(ru ? 'Пиковый капитал' : 'Peak Net Worth')}</span><span class="num pos bold">${esc(formatMoney(meta.peak_nw))}</span></div>
     ${reflectionHTML}
     <div class="form-stack divider-top">
+      <label class="field-label-inline" for="death-pet-custody"><span>${esc(ru ? 'Опека над питомцами' : 'Pet Custody Override')}</span>
+        <select id="death-pet-custody" class="select-input">
+          <option value="transfer_to_heir">${esc(ru ? 'Передать наследнику' : 'Transfer to Heir')}</option>
+          <option value="rehome_shelter">${esc(ru ? 'Приют / новые хозяева' : 'Rehome / Shelter')}</option>
+          <option value="keep_with_retiree">${esc(ru ? 'Оставить в хозяйстве' : 'Keep with Retiree')}</option>
+        </select>
+      </label>
       ${heirBtns || `<div class="muted small-note">${esc(ru ? 'Подходящих наследников для продолжения нет.' : 'No eligible heirs for succession.')}</div>`}
-      <button id="btn-death-newlife" class="cmd-btn" type="button">${esc(ru ? 'Начать новую жизнь' : 'Start New Life')}</button>
+      <div class="action-row">
+        <button id="btn-death-evolved-world" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Новая жизнь в развившемся мире' : 'Start New Life in Evolved World')}</button>
+        <button id="btn-death-newlife" class="cmd-btn" type="button">${esc(ru ? 'Начать новую жизнь' : 'Start New Life')}</button>
+      </div>
     </div>`;
   const svgBtn = $('btn-lifecard-svg');
   if (svgBtn) {
@@ -1694,8 +1805,14 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife) {
     });
   }
   body.querySelectorAll('[data-heir-id]').forEach((btn) => {
-    btn.addEventListener('click', () => { if (onHeir) onHeir(Number(btn.dataset.heirId)); });
+    btn.addEventListener('click', () => {
+      const petSel = $('death-pet-custody');
+      const petCustody = (petSel && petSel.value) || 'transfer_to_heir';
+      if (onHeir) onHeir(Number(btn.dataset.heirId), petCustody);
+    });
   });
+  const evolvedBtn = $('btn-death-evolved-world');
+  if (evolvedBtn && onEvolvedWorld) evolvedBtn.addEventListener('click', onEvolvedWorld);
   const newBtn = $('btn-death-newlife');
   if (newBtn && onNewLife) newBtn.addEventListener('click', onNewLife);
   const aiBtn = $('btn-copy-ai-prompt');

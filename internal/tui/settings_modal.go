@@ -66,6 +66,7 @@ func (m *Model) buildConfigSnapshot() config.Config {
 		ColorMode:                 string(m.ColorMode),
 		ColorPolarity:             string(m.ColorPolarity),
 		MouseEnabled:              m.MouseEnabled,
+		CharacterPresets:          m.LaunchPresets,
 	}.Normalized()
 }
 
@@ -114,6 +115,9 @@ func (m *Model) applyConfigToSession(cfg config.Config) {
 	m.MemoirVoice = cfg.MemoirVoice
 	m.LaunchIronman = cfg.DefaultIronman
 	m.LaunchQuickStart = cfg.DefaultQuickStart
+	if len(cfg.CharacterPresets) > 0 {
+		m.LaunchPresets = cfg.CharacterPresets
+	}
 
 	if c := m.client(); c != nil {
 		c.SetDisplayCurrency(m.DisplayCurrency)

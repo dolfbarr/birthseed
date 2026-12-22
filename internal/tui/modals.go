@@ -316,11 +316,55 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 			studioTag += " · [^X] " + cname
 		}
 		chipsLine2 := fmt.Sprintf("[^O] %s · [^K] %s%s", oriLbl, cashLbl, studioTag)
+		eraTxt := sim.NormalizeBirthEra(m.LaunchBirthEra)
+		modeLbl := m.tr("ui.v2232.launch_auto")
+		switch m.LaunchStudioMode {
+		case "custom":
+			modeLbl = fmt.Sprintf(m.tr("ui.v2232.launch_ptbuy"), m.launchInnateAttrSum())
+		case "sandbox":
+			modeLbl = m.tr("ui.v2232.launch_sandbox_attrs")
+		}
+		presetLbl := fmt.Sprintf(m.tr("ui.v2232.launch_presets_count"), len(m.LaunchPresets))
+		if m.LaunchPresetIdx >= 0 && m.LaunchPresetIdx < len(m.LaunchPresets) {
+			presetLbl = TruncateTail(m.LaunchPresets[m.LaunchPresetIdx].Name, 14, m.Theme.ASCII)
+		}
+		codeLbl := m.tr("ui.v2232.launch_code")
+		if m.LaunchChallengeCode != "" {
+			codeLbl = TruncateTail(m.LaunchChallengeCode, 12, m.Theme.ASCII)
+		}
+		studioLine := fmt.Sprintf("[F3] %s:%s · [F4] %s · [F5] %s · [F6/7/8] %s",
+			m.tr("ui.v2232.launch_era"), eraTxt, modeLbl, codeLbl, presetLbl)
 		chipBaseRel := len(out)
 		out = append(out,
 			m.Theme.Muted.Render(FitWidth(TruncateTail(chipsLine1, colW, m.Theme.ASCII), colW)),
 			m.Theme.Muted.Render(FitWidth(TruncateTail(chipsLine2, colW, m.Theme.ASCII), colW)),
+			m.Theme.Badge.Render(FitWidth(TruncateTail(studioLine, colW, m.Theme.ASCII), colW)),
 		)
+		if m.LaunchChallengeInputActive {
+			codePrompt := fmt.Sprintf("%s %s_ [Enter/Esc]",
+				m.tr("ui.v2232.launch_bs25_prompt"), m.LaunchChallengeCode)
+			out = append(out, m.Theme.Selected.Render(FitWidth(TruncateTail(codePrompt, colW, m.Theme.ASCII), colW)))
+		} else if m.LaunchStudioMode != "" {
+			m.ensureLaunchInnateDefaults()
+			vals := m.launchInnateAttrValues()
+			names := [5]string{
+				m.tr("ui.v2232.attr_int"),
+				m.tr("ui.v2232.attr_phy"),
+				m.tr("ui.v2232.attr_cha"),
+				m.tr("ui.v2232.attr_wil"),
+				m.tr("ui.v2232.attr_lck"),
+			}
+			var parts []string
+			for i := 0; i < 5; i++ {
+				seg := fmt.Sprintf("%s:%d", names[i], vals[i])
+				if i == m.LaunchInnateAttrCursor {
+					seg = "[" + seg + "]"
+				}
+				parts = append(parts, seg)
+			}
+			attrLine := strings.Join(parts, " ") + " [<-/-> PgUp/Dn]"
+			out = append(out, m.Theme.Value.Render(FitWidth(TruncateTail(attrLine, colW, m.Theme.ASCII), colW)))
+		}
 
 		if wide && len(matches) > 0 && m.LaunchCityCursor < len(matches) {
 			selCity := matches[m.LaunchCityCursor]
@@ -403,7 +447,10 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		leftW := innerW * 43 / 100
 		gutter := 2
 		rightW := innerW - leftW - gutter
-		maxCityRows := clampInt(height-22, 5, 8)
+		maxCityRows := clampInt(height-23, 4, 7)
+		if m.LaunchChallengeInputActive || m.LaunchStudioMode != "" {
+			maxCityRows = clampInt(height-24, 3, 6)
+		}
 		leftCol, lHits := buildRegionLines(leftW, m.LaunchMode == sim.LaunchModeRandomBirth)
 		var rightCol []string
 		var rHits []cityHitSpec
@@ -490,7 +537,11 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 				}
 			}
 		} else {
-			maxRows := clampInt(height-18, 3, 10)
+			extra := 1
+			if m.LaunchChallengeInputActive || m.LaunchStudioMode != "" {
+				extra = 2
+			}
+			maxRows := clampInt(height-18-extra, 2, 9)
 			sbLines, cHits, cFamRel, cGenRel, cChipRel, cWrapped := buildSandboxLines(innerW, true, maxRows)
 			lines = append(lines, sbLines...)
 			for _, ch := range cHits {

@@ -10570,3 +10570,107 @@ strings:
     text: "Pocket Money (Parents)"
   ui.cashflow.student_allowance:
     text: "Student Living Allowance (Parents)"
+  ui.v2232.star_chip:
+    text: "[*:Star]"
+  ui.v2232.note_chip:
+    text: "[M:Note]"
+  ui.v2232.note_prefix:
+    text: "Note:"
+  ui.v2232.hof_tab_ledger:
+    text: "[1] Ledger"
+  ui.v2232.hof_tab_trophies:
+    text: "[2] Trophy Wall"
+  ui.v2232.hof_tab_compare:
+    text: "[3] Compare Lives"
+  ui.v2232.hof_trophies_hdr:
+    text: "Cross-Life Trophy Wall · Unlocked: %d / %d"
+  ui.v2232.hof_trophies_empty:
+    text: "No trophies tracked yet."
+  ui.v2232.hof_trophies_footer:
+    text: "[Tab/1-3] Views · [Up/Down] Scroll · [Esc] Close"
+  ui.v2232.hof_compare_need2:
+    text: "Archive at least 2 lives in the Hall of Fame to compare them side-by-side."
+  ui.v2232.hof_compare_metric:
+    text: "Metric"
+  ui.v2232.hof_compare_delta:
+    text: "Delta (A-B)"
+  ui.v2232.hof_compare_diff:
+    text: "Different"
+  ui.v2232.hof_compare_same:
+    text: "Same"
+  ui.v2232.hof_compare_birth_country:
+    text: "Birth Country"
+  ui.v2232.hof_compare_lifespan:
+    text: "Lifespan"
+  ui.v2232.hof_compare_peak_nw:
+    text: "Peak Net Worth"
+  ui.v2232.hof_compare_children:
+    text: "Children"
+  ui.v2232.hof_compare_countries:
+    text: "Countries"
+  ui.v2232.hof_compare_charity:
+    text: "Charity"
+  ui.v2232.hof_compare_dynasty_gen:
+    text: "Dynasty Gen"
+  ui.v2232.hof_compare_businesses:
+    text: "Businesses"
+  ui.v2232.hof_compare_footer:
+    text: "[Tab/1-3] Views · [A] Cycle Life A · [B/Up/Down] Cycle Life B · [Esc] Close"
+  ui.v2232.hof_filter_bar:
+    text: "Filter [F]: %s | Sort [S]: %s | Entries: %d"
+  ui.v2232.hof_details:
+    text: "Details: Children %d · Countries %d · Businesses %d · Peak Edu %.0f · Peak Rep %.0f · Work %dm"
+  ui.v2232.hof_footer_tabs:
+    text: " · [Tab] Trophies/Compare"
+  ui.v2232.chron_no_selection:
+    text: "No chronicle entry selected to star"
+  ui.v2232.chron_unstarred:
+    text: "Removed chronicle bookmark"
+  ui.v2232.chron_starred:
+    text: "Starred chronicle entry"
+  ui.v2232.memoir_note_saved:
+    text: "Personal memoir note saved"
+  ui.v2232.memoir_footer_note:
+    text: " · [M] Note"
+  ui.v2232.memoir_note_prefix:
+    text: "Memoir Note:"
+  ui.v2232.memoir_note_hint:
+    text: "[Enter: Save · Esc: Cancel]"
+  ui.v2232.launch_auto:
+    text: "Auto"
+  ui.v2232.launch_ptbuy:
+    text: "PtBuy %d/55"
+  ui.v2232.launch_sandbox_attrs:
+    text: "Sandbox 1-20"
+  ui.v2232.launch_presets_count:
+    text: "Presets:%d"
+  ui.v2232.launch_code:
+    text: "Code"
+  ui.v2232.launch_era:
+    text: "Era"
+  ui.v2232.launch_bs25_prompt:
+    text: "BS25 Code:"
+  ui.v2232.attr_int:
+    text: "INT"
+  ui.v2232.attr_phy:
+    text: "PHY"
+  ui.v2232.attr_cha:
+    text: "CHA"
+  ui.v2232.attr_wil:
+    text: "WIL"
+  ui.v2232.attr_lck:
+    text: "LCK"
+  ui.v2232.bs25_invalid:
+    text: "Invalid BS25 challenge code"
+  ui.v2232.bs25_applied:
+    text: "Challenge code applied: %s (Seed #%d)"
+  ui.v2232.preset_saved:
+    text: "Saved character preset: %s"
+  ui.v2232.preset_none:
+    text: "No saved presets yet — press [F7] to save"
+  ui.v2232.preset_loaded:
+    text: "Loaded preset: %s (%d/%d)"
+  ui.v2232.preset_select_del:
+    text: "Select a preset [F6] before deleting"
+  ui.v2232.preset_deleted:
+    text: "Deleted preset: %s"

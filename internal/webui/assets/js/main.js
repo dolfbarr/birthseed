@@ -4,7 +4,7 @@ import { state, $, showToast, setTheme, applyFontScale } from './state.js';
 import { shouldIgnoreGlobalShortcut, formatRPCError, setButtonLoading } from './format.js';
 import { rpc, connectWS, setPushHandler } from './rpc.js';
 import { renderBook, renderChronicle } from './render_center.js';
-import { renderCommandCatalog, renderDynamicSettingsOptions } from './render_panels.js';
+import { renderCommandCatalog, renderDynamicSettingsOptions, renderShortcutsHelpModal } from './render_panels.js';
 import { audioEngine } from './audio_engine.js';
 import { TutorialController, renderTutorialOverlay } from './tutorial.js';
 import {
@@ -169,7 +169,7 @@ function wireBackdropClose() {
   // CRITICAL: Use mousedown + strict bounding-rect check instead of click === dlg!
   // In Chromium/Electron, clicking an <option> inside a native <select> inside a <dialog>
   // fires a synthetic click event with e.target === dlg, which previously slammed Settings shut!
-  ['dlg-actions', 'dlg-timelines', 'dlg-launch', 'dlg-tools', 'dlg-settings', 'dlg-note'].forEach((id) => {
+  ['dlg-actions', 'dlg-timelines', 'dlg-launch', 'dlg-tools', 'dlg-settings', 'dlg-note', 'dlg-shortcuts'].forEach((id) => {
     const dlg = $(id);
     if (!dlg) return;
     dlg.addEventListener('mousedown', (e) => {
@@ -187,6 +187,12 @@ function wireBackdropClose() {
       minimizeInterrupt();
     });
   }
+}
+
+function openShortcutsModal() {
+  renderShortcutsHelpModal();
+  const dlg = $('dlg-shortcuts');
+  if (dlg && !dlg.open) dlg.showModal();
 }
 
 function openSettingsModal() {
@@ -229,7 +235,6 @@ function wireEvents() {
   if ($('btn-step-12')) $('btn-step-12').addEventListener('click', () => advanceTicks(12));
   if ($('btn-step-boundary')) $('btn-step-boundary').addEventListener('click', () => { audioEngine.unlockFromGesture(); stepUntilBoundary(); });
   if ($('btn-autopilot')) $('btn-autopilot').addEventListener('click', () => toggleAutopilot());
-  if ($('btn-actions')) $('btn-actions').addEventListener('click', () => { stopAutoPlay(false); openActionInHub(''); });
   if ($('btn-save')) $('btn-save').addEventListener('click', () => saveActiveTimeline());
   if ($('btn-launch')) $('btn-launch').addEventListener('click', () => { stopAutoPlay(false); openLaunchModal(); });
   if ($('btn-settings')) $('btn-settings').addEventListener('click', () => openSettingsModal());
@@ -239,7 +244,7 @@ function wireEvents() {
 
   // Clickable <kbd> Footer Shortcut Pills
   if ($('foot-btn-step')) $('foot-btn-step').addEventListener('click', () => { audioEngine.unlockFromGesture(); advanceTicks(1); });
-  if ($('foot-btn-actions')) $('foot-btn-actions').addEventListener('click', () => { stopAutoPlay(false); openActionInHub(''); });
+  if ($('foot-btn-help')) $('foot-btn-help').addEventListener('click', () => openShortcutsModal());
   if ($('foot-btn-launch')) $('foot-btn-launch').addEventListener('click', () => { stopAutoPlay(false); openLaunchModal(); });
   if ($('foot-btn-log')) $('foot-btn-log').addEventListener('click', () => switchCenterTab('story', state.activeTab === 'story' && state.storySub === 'book' ? 'chronicle' : 'book'));
   if ($('foot-btn-settings')) $('foot-btn-settings').addEventListener('click', () => openSettingsModal());
@@ -420,12 +425,43 @@ function wireEvents() {
           pause_and_reflect: Boolean($('set-pause-reflect') && $('set-pause-reflect').checked),
           hide_decision_cards_auto: Boolean($('set-hide-cards-auto') && $('set-hide-cards-auto').checked),
           tutorial_hints_enabled: Boolean(!$('set-tutorial-hints') || $('set-tutorial-hints').checked),
+          default_cadence: ($('set-default-cadence') && $('set-default-cadence').value) || '1m',
+          storyteller_preset: ($('set-storyteller-preset') && $('set-storyteller-preset').value) || 'balanced',
+          pronoun_policy: ($('set-pronoun-policy') && $('set-pronoun-policy').value) || 'current',
+          autopilot_preset: ($('set-autopilot-preset') && $('set-autopilot-preset').value) || 'balanced',
+          autopilot_milestones: {
+            marriage_or_proposal: Boolean(!$('set-ap-ms-marriage') || $('set-ap-ms-marriage').checked),
+            child_birth_or_adoption: Boolean(!$('set-ap-ms-child') || $('set-ap-ms-child').checked),
+            university_graduation: Boolean(!$('set-ap-ms-grad') || $('set-ap-ms-grad').checked),
+            layoff_or_termination: Boolean(!$('set-ap-ms-layoff') || $('set-ap-ms-layoff').checked),
+            arrest_indictment_audit: Boolean(!$('set-ap-ms-arrest') || $('set-ap-ms-arrest').checked),
+            international_relocation: Boolean(!$('set-ap-ms-reloc') || $('set-ap-ms-reloc').checked),
+            chronic_illness_or_crisis: Boolean(!$('set-ap-ms-illness') || $('set-ap-ms-illness').checked),
+            death_or_heir_selection: Boolean(!$('set-ap-ms-death') || $('set-ap-ms-death').checked),
+          },
           break_reminder_minutes: Number(($('set-break-reminder') && $('set-break-reminder').value) || 0),
           audio_enabled: Boolean($('set-audio-enabled') && $('set-audio-enabled').checked),
           master_volume: Number(($('set-audio-master') && $('set-audio-master').value) || 80),
           music_volume: Number(($('set-audio-music') && $('set-audio-music').value) || 55),
           sfx_volume: Number(($('set-audio-sfx') && $('set-audio-sfx').value) || 65),
         });
+        if ($('set-autopilot-preset')) {
+          state.autopilotPreset = $('set-autopilot-preset').value || 'balanced';
+          state.autopilotMilestones = {
+            marriage_or_proposal: Boolean(!$('set-ap-ms-marriage') || $('set-ap-ms-marriage').checked),
+            child_birth_or_adoption: Boolean(!$('set-ap-ms-child') || $('set-ap-ms-child').checked),
+            university_graduation: Boolean(!$('set-ap-ms-grad') || $('set-ap-ms-grad').checked),
+            layoff_or_termination: Boolean(!$('set-ap-ms-layoff') || $('set-ap-ms-layoff').checked),
+            arrest_indictment_audit: Boolean(!$('set-ap-ms-arrest') || $('set-ap-ms-arrest').checked),
+            international_relocation: Boolean(!$('set-ap-ms-reloc') || $('set-ap-ms-reloc').checked),
+            chronic_illness_or_crisis: Boolean(!$('set-ap-ms-illness') || $('set-ap-ms-illness').checked),
+            death_or_heir_selection: Boolean(!$('set-ap-ms-death') || $('set-ap-ms-death').checked),
+          };
+          await applyCommand('toggle_autopilot', {
+            preset: state.autopilotPreset,
+            milestones: state.autopilotMilestones,
+          }, { silentToast: true });
+        }
         $('dlg-settings').close();
       } finally {
         setButtonLoading(btn, false);
@@ -699,10 +735,9 @@ function wireEvents() {
     } else if (e.code === 'KeyM' && !e.ctrlKey && !e.metaKey) {
       audioEngine.toggleMute();
       renderAll();
-    } else if (e.code === 'Slash' || e.key === '/' || ((e.metaKey || e.ctrlKey) && (e.code === 'KeyK' || e.key.toLowerCase() === 'k'))) {
+    } else if (e.key === '?' || (e.code === 'Slash' && e.shiftKey)) {
       e.preventDefault();
-      stopAutoPlay(false);
-      openActionInHub('');
+      openShortcutsModal();
     } else if (e.code === 'KeyB' && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
       switchCenterTab('story', state.activeTab === 'story' && state.storySub === 'book' ? 'chronicle' : 'book');

@@ -174,13 +174,11 @@ test.describe('Full 5-Tab EN/RU Matrix, Dual Viewports & v2.23.1 Visual Verifica
     await expect(page.locator('#world-content .viz-svg-map .map-country').first()).toBeVisible({ timeout: 10_000 });
     await maybeShot(page, '02_world_map_natural_earth_ru.png');
 
-    // Capture 04_actions_hub_ru.png
-    await page.locator('#btn-actions').click();
-    await expect(page.locator('#dlg-actions')).toBeVisible();
-    await page.locator('#cmd-list .cmd-item').first().click();
-    await expect(page.locator('#cmd-preview-box .preview-card')).toBeVisible({ timeout: 5_000 });
-    await maybeShot(page, '04_actions_hub_ru.png');
-    await page.locator('#dlg-actions [data-close="dlg-actions"]').click();
+    // Capture 04_shortcuts_help_ru.png (#dlg-actions retired in v2.23.2)
+    await page.locator('#foot-btn-help').click();
+    await expect(page.locator('#dlg-shortcuts')).toBeVisible();
+    await maybeShot(page, '04_shortcuts_help_ru.png');
+    await page.locator('#dlg-shortcuts [data-close="dlg-shortcuts"]').click();
 
     // Capture 05_settings_5tab_ru.png
     await page.locator('#btn-settings').click();

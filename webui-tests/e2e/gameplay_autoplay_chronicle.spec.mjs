@@ -166,11 +166,11 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
     await page.waitForTimeout(250);
     await dismissInterruptIfOpen(page);
 
-    await page.locator('#foot-btn-actions').click();
-    await expect(page.locator('#dlg-actions')).toBeVisible();
-    // Backdrop click closes #dlg-actions
+    await page.locator('#foot-btn-help').click();
+    await expect(page.locator('#dlg-shortcuts')).toBeVisible();
+    // Backdrop click closes #dlg-shortcuts
     await page.mouse.click(5, 5);
-    await expect(page.locator('#dlg-actions')).toBeHidden({ timeout: 5_000 });
+    await expect(page.locator('#dlg-shortcuts')).toBeHidden({ timeout: 5_000 });
 
     await page.locator('#foot-btn-launch').click();
     await expect(page.locator('#dlg-launch')).toBeVisible();

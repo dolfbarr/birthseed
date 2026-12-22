@@ -595,6 +595,14 @@ export interface SessionPrefsDTO {
   auto_invest_basis?: string;
   auto_invest_pct?: number;
   auto_invest_reserve_months?: number;
+  default_cadence?: string;
+  storyteller_preset?: string;
+  default_birth_region?: string;
+  pro_markets_mode?: boolean | null;
+  autopilot_default?: boolean | null;
+  autopilot_preset?: string;
+  autopilot_milestone_mode?: string;
+  pronoun_policy?: string;
 }
 
 export interface SocialContactDTO {

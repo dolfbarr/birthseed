@@ -38,10 +38,6 @@
     </div>
 
     <div class="topbar-group topbar-controls">
-      <button id="btn-actions" class="cmd-btn" type="button" title="Action Command Center">
-        <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-search"></use></svg>
-        <span id="lbl-actions">Actions</span>
-      </button>
       <button id="btn-save" class="cmd-btn cmd-save-cta" type="button" title="Save Current Timeline Snapshot">
         <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-save"></use></svg>
         <span id="lbl-save">Save</span>
@@ -358,10 +354,10 @@
   <footer class="bottombar" role="contentinfo">
     <div id="footer-hotkeys" class="footer-shortcuts" role="group" aria-label="Keyboard Shortcuts">
       <button id="foot-btn-step" class="footer-shortcut-btn" type="button"><kbd class="keycap">Space</kbd> <span id="lbl-foot-step">+1m</span></button>
-      <button id="foot-btn-actions" class="footer-shortcut-btn" type="button"><kbd class="keycap">/</kbd> <span id="lbl-foot-actions">Actions</span></button>
       <button id="foot-btn-launch" class="footer-shortcut-btn" type="button"><kbd class="keycap">F5</kbd> <span id="lbl-foot-launch">New Life</span></button>
       <button id="foot-btn-log" class="footer-shortcut-btn" type="button"><kbd class="keycap">B</kbd> <span id="lbl-foot-log">Book / Log</span></button>
       <button id="foot-btn-settings" class="footer-shortcut-btn" type="button"><kbd class="keycap">F2</kbd> <span id="lbl-foot-settings">Settings</span></button>
+      <button id="foot-btn-help" class="footer-shortcut-btn" type="button"><kbd class="keycap">?</kbd> <span id="lbl-foot-help">Shortcuts</span></button>
     </div>
     <div class="bottombar-right">
       <button id="btn-resync" class="link-btn" type="button">
@@ -802,6 +798,36 @@
                 <option value="classroom">Classroom / Safe Mode</option>
               </select>
             </label>
+            <label class="field-label" for="set-default-cadence"><span id="lbl-set-cadence">Default Cadence</span>
+              <select id="set-default-cadence" class="text-input">
+                <option value="1m">1 Month</option>
+                <option value="3m">3 Months</option>
+                <option value="12m">12 Months</option>
+              </select>
+            </label>
+            <label class="field-label" for="set-storyteller-preset"><span id="lbl-set-storyteller">Storyteller Preset</span>
+              <select id="set-storyteller-preset" class="text-input">
+                <option value="calm">Calm</option>
+                <option value="balanced">Balanced</option>
+                <option value="intense">Intense</option>
+              </select>
+            </label>
+            <label class="field-label" for="set-pronoun-policy"><span id="lbl-set-pronoun">Pronoun Policy</span>
+              <select id="set-pronoun-policy" class="text-input">
+                <option value="current">Current Pronouns</option>
+                <option value="historical">Historical Pronouns</option>
+              </select>
+            </label>
+            <label class="field-label" for="set-autopilot-preset"><span id="lbl-set-autopilot-preset">Autopilot Preset</span>
+              <select id="set-autopilot-preset" class="text-input">
+                <option value="balanced">Balanced</option>
+                <option value="ambitious">Ambitious</option>
+                <option value="cautious">Cautious</option>
+                <option value="family_first">Family First</option>
+                <option value="hedonist">Hedonist</option>
+                <option value="personality">Personality-Driven</option>
+              </select>
+            </label>
           </div>
           <label class="field-label" for="set-break-reminder"><span id="lbl-set-break">Long-Session Break Reminder</span>
             <select id="set-break-reminder" class="text-input">
@@ -812,6 +838,19 @@
               <option value="120">Every 120 min</option>
             </select>
           </label>
+          <div class="form-stack divider-top" id="set-autopilot-milestones">
+            <div class="section-title" id="lbl-set-ap-milestones">Autopilot Milestone Guardrails</div>
+            <div class="card-grid-2">
+              <label class="schema-field-inline"><input id="set-ap-ms-marriage" type="checkbox" checked> <span id="lbl-ap-ms-marriage">Marriage or proposal</span></label>
+              <label class="schema-field-inline"><input id="set-ap-ms-child" type="checkbox" checked> <span id="lbl-ap-ms-child">Childbirth or adoption</span></label>
+              <label class="schema-field-inline"><input id="set-ap-ms-grad" type="checkbox" checked> <span id="lbl-ap-ms-grad">University graduation</span></label>
+              <label class="schema-field-inline"><input id="set-ap-ms-layoff" type="checkbox" checked> <span id="lbl-ap-ms-layoff">Layoff or termination</span></label>
+              <label class="schema-field-inline"><input id="set-ap-ms-arrest" type="checkbox" checked> <span id="lbl-ap-ms-arrest">Arrest, indictment or audit</span></label>
+              <label class="schema-field-inline"><input id="set-ap-ms-reloc" type="checkbox" checked> <span id="lbl-ap-ms-reloc">International relocation</span></label>
+              <label class="schema-field-inline"><input id="set-ap-ms-illness" type="checkbox" checked> <span id="lbl-ap-ms-illness">Chronic illness or crisis</span></label>
+              <label class="schema-field-inline"><input id="set-ap-ms-death" type="checkbox" checked> <span id="lbl-ap-ms-death">Death or heir selection</span></label>
+            </div>
+          </div>
           <div class="form-stack divider-top">
             <label class="schema-field-inline"><input id="set-frightening" type="checkbox"> <span id="lbl-set-frightening">Leave out frightening scenes</span></label>
             <label class="schema-field-inline"><input id="set-pause-reflect" type="checkbox"> <span id="lbl-set-pause-reflect">Milestone reflection prompts · Ages 5, 15, 30, 50, 70</span></label>
@@ -848,6 +887,17 @@
         <button class="cmd-btn" data-close="dlg-settings" id="btn-settings-cancel" type="button">Close</button>
         <button id="btn-save-settings" class="cmd-btn cmd-primary" type="button">Apply &amp; Save</button>
       </div>
+    </div>
+  </dialog>
+
+  <!-- Keyboard Shortcuts Help Modal [?] -->
+  <dialog id="dlg-shortcuts" class="modal-dialog modal-narrow" aria-labelledby="dlg-shortcuts-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-shortcuts-title" class="accent">Keyboard Shortcuts</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-shortcuts" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="shortcuts-body" class="modal-body form-stack"></div>
     </div>
   </dialog>
 

@@ -88,12 +88,12 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     await expect(page.locator('#lbl-play')).toHaveText('Play', { timeout: 5_000 });
     await dismissInterruptIfOpen(page);
 
-    // '/' opens Action Command Center, Escape closes
-    await page.keyboard.press('Slash');
-    await expect(page.locator('#dlg-actions')).toBeVisible({ timeout: 5_000 });
-    await assertNoDoubleScrollbars(page, 'Actions via Slash');
+    // '?' opens Keyboard Shortcuts Help modal, Escape closes (#dlg-actions retired in v2.23.2)
+    await page.keyboard.press('Shift+Slash');
+    await expect(page.locator('#dlg-shortcuts')).toBeVisible({ timeout: 5_000 });
+    await assertNoDoubleScrollbars(page, 'Shortcuts via ?');
     await page.keyboard.press('Escape');
-    await expect(page.locator('#dlg-actions')).toBeHidden({ timeout: 5_000 });
+    await expect(page.locator('#dlg-shortcuts')).toBeHidden({ timeout: 5_000 });
 
     // 'B' toggles Life Book <-> Chronicle
     await page.keyboard.press('KeyB');
@@ -234,15 +234,15 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     expect(tokens.focusBottom, 'Monthly Focus card must be visible above the fold at 1280x800').toBeLessThanOrEqual(810);
 
     // Top-Layer Modal Toast Host: when a modal is open, showToast mounts INSIDE dialog[open]
-    await page.keyboard.press('Slash');
-    await expect(page.locator('#dlg-actions')).toBeVisible({ timeout: 5_000 });
+    await page.keyboard.press('F2');
+    await expect(page.locator('#dlg-settings')).toBeVisible({ timeout: 5_000 });
     await page.evaluate(async () => {
       const mod = await import('/js/state.js');
       mod.showToast('Top-layer modal error test', true);
     });
-    await expect(page.locator('#dlg-actions > .modal-toast-host .toast-err')).toBeVisible({ timeout: 3_000 });
+    await expect(page.locator('#dlg-settings > .modal-toast-host .toast-err')).toBeVisible({ timeout: 3_000 });
     await page.keyboard.press('Escape');
-    await expect(page.locator('#dlg-actions')).toBeHidden({ timeout: 5_000 });
+    await expect(page.locator('#dlg-settings')).toBeHidden({ timeout: 5_000 });
 
     // Advance until an interrupt opens, then verify zero stat spoilers + Minimize -> Inspect tabs -> Reopen!
     await page.locator('#btn-step-boundary').click();
@@ -343,11 +343,11 @@ test.describe('v2.23.1 Exhaustive Playtest Regression & Stitch 1:1 Fidelity Suit
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(outDir, '07_world_map_light_en.png') });
 
-    // 8. Action Command Center Modal
-    await page.keyboard.press('Slash');
-    await expect(page.locator('#dlg-actions')).toBeVisible({ timeout: 5_000 });
+    // 8. Keyboard Shortcuts Help Modal
+    await page.keyboard.press('Shift+Slash');
+    await expect(page.locator('#dlg-shortcuts')).toBeVisible({ timeout: 5_000 });
     await page.waitForTimeout(200);
-    await page.screenshot({ path: path.join(outDir, '08_modal_actions_light_en.png') });
+    await page.screenshot({ path: path.join(outDir, '08_modal_shortcuts_light_en.png') });
     await page.keyboard.press('Escape');
 
     // 9. Settings Modal + Russian Chronicle Check

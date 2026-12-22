@@ -29,13 +29,16 @@ test('Topbar decluttering: ZERO duplicate stat pills, required CTAs, quiet New L
   assert.ok(headerMatch, 'header.topbar must exist');
   const topbar = headerMatch[0];
 
-  for (const forbidden of ['id="btn-hud-hp"', 'id="btn-hud-st"', 'id="btn-hud-bw"', 'id="hud-nw-val"', 'id="ws-status"', 'id="btn-price-basis"']) {
+  for (const forbidden of ['id="btn-hud-hp"', 'id="btn-hud-st"', 'id="btn-hud-bw"', 'id="hud-nw-val"', 'id="ws-status"', 'id="btn-price-basis"', 'id="btn-actions"']) {
     assert.ok(!topbar.includes(forbidden), `Topbar must NOT contain ${forbidden}`);
   }
 
-  for (const required of ['id="btn-play"', 'id="btn-save"', 'id="btn-launch"', 'id="btn-settings"', 'id="btn-actions"']) {
+  for (const required of ['id="btn-play"', 'id="btn-save"', 'id="btn-launch"', 'id="btn-settings"']) {
     assert.ok(topbar.includes(required), `Topbar must contain ${required}`);
   }
+  assert.ok(!indexHTML.includes('id="foot-btn-actions"'), 'Footer must NOT contain retired #foot-btn-actions');
+  assert.ok(indexHTML.includes('id="foot-btn-help"'), 'Footer must contain #foot-btn-help');
+  assert.ok(indexHTML.includes('id="dlg-shortcuts"'), 'index.html must contain #dlg-shortcuts');
 
   const launchBtnMatch = topbar.match(/<button[^>]*id="btn-launch"[^>]*>/);
   assert.ok(launchBtnMatch, '#btn-launch button tag must exist');

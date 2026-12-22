@@ -328,6 +328,35 @@ func (e *Engine) SetStorytellerPreset(preset string) {
 	e.mutSeq++
 }
 
+// SetCadence updates the active world turn cadence safely via the Engine boundary.
+func (e *Engine) SetCadence(cadence kernel.TurnCadence) {
+	if e == nil || e.State == nil || cadence <= 0 {
+		return
+	}
+	e.State.Clock.Cadence = cadence
+	e.mutSeq++
+}
+
+// SetPronounPolicy updates the active protagonist's pronoun policy ("current" | "historical") safely via the Engine boundary.
+func (e *Engine) SetPronounPolicy(policy string) {
+	if e == nil || e.State == nil {
+		return
+	}
+	norm, ok := normalizePronounPolicyValue(policy)
+	if !ok {
+		return
+	}
+	actor := e.State.Entities.Get(e.State.ActiveActorID)
+	if actor == nil {
+		return
+	}
+	if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
+		pc.PronounPolicy = norm
+		_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+		e.mutSeq++
+	}
+}
+
 // PruneArchivedPersonalChronicle trims archived personal chronicle rows beyond keep when MaxChronicle == 0.
 func (e *Engine) PruneArchivedPersonalChronicle(keep int) {
 	if e == nil || e.State == nil || e.State.MaxChronicle != 0 {

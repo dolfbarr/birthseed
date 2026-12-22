@@ -1338,6 +1338,78 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["alt_dwellings"] = sv.AltDwellings
 		out.Meta["housing_mode"] = sv.HousingMode
 
+	case "query.global_cities":
+		var req struct {
+			Query        string `json:"query"`
+			Limit        int    `json:"limit"`
+			Lang         string `json:"lang"`
+			RegionFilter string `json:"region_filter"`
+		}
+		if len(params) > 0 {
+			_ = json.Unmarshal(params, &req)
+		}
+		effLang := lang
+		if strings.TrimSpace(req.Lang) != "" {
+			effLang = strings.TrimSpace(req.Lang)
+		}
+		limit := req.Limit
+		if limit <= 0 {
+			limit = 30
+		}
+		if limit > 200 {
+			limit = 200
+		}
+		summary := e.QuerySimLODSummary()
+		out.Meta["total_countries"] = summary.TotalCountries
+		out.Meta["active_countries"] = summary.ActiveCountries
+		out.Meta["total_cities"] = summary.TotalCities
+		out.Meta["active_cities"] = summary.ActiveCities
+		out.Meta["query"] = strings.TrimSpace(req.Query)
+		searchLimit := limit
+		rf := strings.ToLower(strings.TrimSpace(req.RegionFilter))
+		if rf == "core" || rf == "world" {
+			searchLimit = 2000
+		}
+		rows := e.SearchGlobalCities(effLang, req.Query, searchLimit)
+		for _, ci := range rows {
+			if rf == "core" && !ci.Promoted {
+				continue
+			}
+			if rf == "world" && ci.Promoted {
+				continue
+			}
+			out.Items = append(out.Items, map[string]any{
+				"city_def_id":        ci.CityID,
+				"name":               ci.CityName,
+				"country_iso3":       ci.CountryISO3,
+				"country_name":       ci.CountryName,
+				"region":             ci.Region,
+				"currency_code":      ci.CurrencyCode,
+				"currency_symbol":    ci.CurrencySymbol,
+				"promoted":           ci.Promoted,
+				"is_capital":         ci.IsCapital,
+				"population":         ci.Population,
+				"col_mult":           math.Round(ci.COLMult*100) / 100,
+				"col_delta_pct":      math.Round(ci.COLDeltaPct*10) / 10,
+				"distance_km":        math.Round(ci.DistanceKm),
+				"distance_text":      ci.DistanceText,
+				"move_cost_text":     ci.MoveCostText,
+				"visa_fee_text":      ci.VisaFeeText,
+				"total_upfront_text": ci.TotalUpfrontText,
+				"visa_status":        ci.VisaStatus,
+				"visa_status_text":   ci.VisaStatusText,
+				"best_visa_kind":     ci.BestVisaKind,
+				"host_lang_id":       ci.HostLangID,
+				"host_lang_cefr":     ci.HostLangCEFR,
+				"can_afford_upfront": ci.CanAffordUpfront,
+				"eligible_now":       ci.EligibleNow,
+			})
+			if len(out.Items) >= limit {
+				break
+			}
+		}
+		out.Meta["returned_count"] = len(out.Items)
+
 	default:
 		return wire.GenericViewDTO{}, fmt.Errorf("%w: %s", ErrUnknownCommand, viewName)
 	}

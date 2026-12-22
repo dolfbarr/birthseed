@@ -155,11 +155,12 @@ test.describe('Electron Desktop Shell, Security, IPC & Cold-Restart Persistence'
       await expect(page.locator('#dlg-settings')).toBeHidden({ timeout: 5_000 });
       await expect(page.locator('#lbl-focus')).toHaveText('Фокус месяца', { timeout: 10_000 });
 
-      // Global hotkeys in Russian locale: /, B, F5, F6
-      await page.keyboard.press('Slash');
-      await expect(page.locator('#dlg-actions')).toBeVisible({ timeout: 5_000 });
+      // Global hotkeys in Russian locale: ?, B, F5, F6 (#dlg-actions retired in v2.23.2)
+      await expect(page.locator('#btn-actions')).toHaveCount(0);
+      await page.keyboard.press('Shift+Slash');
+      await expect(page.locator('#dlg-shortcuts')).toBeVisible({ timeout: 5_000 });
       await page.keyboard.press('Escape');
-      await expect(page.locator('#dlg-actions')).toBeHidden({ timeout: 5_000 });
+      await expect(page.locator('#dlg-shortcuts')).toBeHidden({ timeout: 5_000 });
 
       await page.keyboard.press('KeyB');
       await expect(page.locator('#story-sub-chronicle')).toBeVisible({ timeout: 5_000 });

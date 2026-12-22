@@ -875,6 +875,7 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 						action: func(mod *Model) tea.Cmd {
 							mod.ChronicleCategory = catID
 							mod.ChroniclePageOffset = 0
+							mod.ChronicleCursor = 0
 							mod.JournalScroll = 0
 							mod.setPaneOffset("desk_story", 0)
 							return nil
@@ -884,7 +885,46 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				barParts = append(barParts, st.Render(lbl))
 				cx += cw
 			}
+			starChip := m.tr("ui.v2232.star_chip")
+			noteChip := m.tr("ui.v2232.note_chip")
+			if cx+1+ansi.StringWidth(starChip) <= innerW {
+				barParts = append(barParts, m.Theme.Muted.Render(" "))
+				cx++
+				sw := ansi.StringWidth(starChip)
+				rightHits = append(rightHits, rightHitRect{
+					relY:   catBarRelY,
+					xStart: cx,
+					xEnd:   minInt(cx+sw-1, innerW-1),
+					action: func(mod *Model) tea.Cmd {
+						mod.ToggleStarSelectedChronicle()
+						return nil
+					},
+				})
+				barParts = append(barParts, m.Theme.Badge.Render(starChip))
+				cx += sw
+			}
+			if cx+1+ansi.StringWidth(noteChip) <= innerW {
+				barParts = append(barParts, m.Theme.Muted.Render(" "))
+				cx++
+				nw := ansi.StringWidth(noteChip)
+				rightHits = append(rightHits, rightHitRect{
+					relY:   catBarRelY,
+					xStart: cx,
+					xEnd:   minInt(cx+nw-1, innerW-1),
+					action: func(mod *Model) tea.Cmd {
+						mod.OpenNotePrompt()
+						return nil
+					},
+				})
+				barParts = append(barParts, m.Theme.Badge.Render(noteChip))
+			}
 			lines = append(lines, ClampLine(strings.Join(barParts, ""), innerW))
+			if m.NotePromptActive {
+				noteBar := fmt.Sprintf("%s %s_ [Enter/Esc]",
+					m.tr("ui.v2232.note_prefix"),
+					m.NotePromptInput)
+				lines = append(lines, m.Theme.Selected.Render(FitWidth(TruncateTail(noteBar, innerW, m.Theme.ASCII), innerW)))
+			}
 
 			pageView = m.client().QueryChroniclePage(m.Lang, m.ChronicleCategory, m.ChroniclePageOffset, chronPageSize)
 			if pageView.TotalCount > 0 && m.ChroniclePageOffset >= pageView.TotalCount {
@@ -957,7 +997,18 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				rail = "| "
 			}
 			innerFeedW := maxInt(w-2, 10)
-			for _, c := range feedItems {
+			var pageSeqs []uint64
+			starredSet := make(map[uint64]bool)
+			if showFilterStrip {
+				pageSeqs = m.chroniclePageSeqs(m.ChronicleCategory, m.ChroniclePageOffset, chronPageSize)
+				for _, sq := range m.starredChronicleSeqs() {
+					starredSet[sq] = true
+				}
+				if len(feedItems) > 0 {
+					m.ChronicleCursor = clampInt(m.ChronicleCursor, 0, len(feedItems)-1)
+				}
+			}
+			for rowIdx, c := range feedItems {
 				tag := humanCategoryLabel(c.Category, ru)
 				toneMark := ""
 				style := m.Theme.Value
@@ -978,7 +1029,21 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 					style = m.Theme.Warning
 					railStyle = m.Theme.RailWarning
 				}
-				prefix := fmt.Sprintf("%s%s · %s — ", toneMark, c.Date, tag)
+				starMark := ""
+				if rowIdx < len(pageSeqs) && starredSet[pageSeqs[rowIdx]] {
+					starMark = "★ "
+					if m.Theme.ASCII {
+						starMark = "* "
+					}
+				}
+				curMark := ""
+				if showFilterStrip && rowIdx == m.ChronicleCursor && len(feedItems) > 0 {
+					curMark = "▸ "
+					if m.Theme.ASCII {
+						curMark = "> "
+					}
+				}
+				prefix := fmt.Sprintf("%s%s%s%s · %s — ", curMark, starMark, toneMark, c.Date, tag)
 				for _, line := range RenderWrappedBullet(prefix, c.Text, innerFeedW, style, style) {
 					fLines = append(fLines, ClampLine(railStyle.Render(rail)+line, w))
 				}

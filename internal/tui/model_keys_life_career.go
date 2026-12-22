@@ -28,13 +28,43 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 		totalDock := len(m.MinimizedModals) + len(opps)
 		switch key {
 		case "up":
-			if m.DeskCursor > 0 {
-				m.DeskCursor--
+			if totalDock > 0 {
+				if m.DeskCursor > 0 {
+					m.DeskCursor--
+				}
+			} else if !m.ShowBookMode && m.ChronicleCursor > 0 {
+				m.ChronicleCursor--
 			}
 		case "down":
-			if m.DeskCursor+1 < totalDock {
-				m.DeskCursor++
+			if totalDock > 0 {
+				if m.DeskCursor+1 < totalDock {
+					m.DeskCursor++
+				}
+			} else if !m.ShowBookMode {
+				seqs := m.chroniclePageSeqs(m.ChronicleCategory, m.ChroniclePageOffset, 25)
+				if m.ChronicleCursor+1 < len(seqs) {
+					m.ChronicleCursor++
+				}
 			}
+		case "shift+up", ",":
+			if !m.ShowBookMode && m.ChronicleCursor > 0 {
+				m.ChronicleCursor--
+			}
+		case "shift+down", ";":
+			if !m.ShowBookMode {
+				seqs := m.chroniclePageSeqs(m.ChronicleCategory, m.ChroniclePageOffset, 25)
+				if m.ChronicleCursor+1 < len(seqs) {
+					m.ChronicleCursor++
+				}
+			}
+		case "*":
+			if !m.ShowBookMode {
+				m.ToggleStarSelectedChronicle()
+				return m, nil
+			}
+		case "m":
+			m.OpenNotePrompt()
+			return m, nil
 		case "enter":
 			if len(m.MinimizedModals) > 0 && m.DeskCursor < len(m.MinimizedModals) {
 				m.ReopenMinimizedModal(m.DeskCursor)
@@ -105,6 +135,7 @@ func (m *Model) handlePaneKey(key string, hasIntr bool) (tea.Model, tea.Cmd) {
 				cats := []string{"", "career", "finance", "family", "health", "world"}
 				m.ChronicleCategory = cycleOptionIndex(cats, m.ChronicleCategory, 1)
 				m.ChroniclePageOffset = 0
+				m.ChronicleCursor = 0
 				m.JournalScroll = 0
 				m.setPaneOffset("desk_story", 0)
 				return m, nil
