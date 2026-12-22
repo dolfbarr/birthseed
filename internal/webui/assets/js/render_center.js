@@ -488,7 +488,7 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
       ${items.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Business</th><th>Type</th><th class="num">Staff</th><th class="num">Venues</th><th class="num">Rev/mo</th><th class="num">EBITDA</th><th class="num">Equity</th><th class="num">R&amp;D</th></tr></thead><tbody>${items.map((b) => `
         <tr>
           <td class="bold">${esc(b.name)}</td>
-          <td>${esc(b.archetype_text || humanizeEnum(b.archetype))}</td>
+          <td>${esc(b.archetype_text || humanizeEnum(b.archetype))}${b.is_casino ? ` <span class="pill ${b.casino_suspended ? 'neg' : ''}">${Math.round(b.casino_compliance || 0)}/100</span>` : ''}</td>
           <td class="num">${b.headcount || 0}</td>
           <td class="num">${b.venue_count || 1}${b.is_hospitality && b.star_rating ? ` (${b.star_rating}★)` : ''}</td>
           <td class="num">${esc(formatMoney(b.revenue))}</td>
@@ -630,7 +630,7 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
   }
   if (sub === 'secrets' || sub === 'crime' || sub === 'civic' || sub === 'items') {
     el.id = 'power-content';
-    renderPowerPanel(sub, views[sub], onApply);
+    renderPowerPanel(sub, views[sub], onApply, { garage: views.garage, gambling: views.gambling });
     el.id = 'people-content';
     return;
   }

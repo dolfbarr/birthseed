@@ -123,6 +123,8 @@ func TestV270NextGenQueriesAndAdultShowcase(t *testing.T) {
 		"query.life_reflection",
 		"query.inventor_lab",
 		"query.sports_career",
+		"query.garage",
+		"query.gambling",
 	}
 	for _, lang := range []string{"en", "ru"} {
 		for _, v := range views {

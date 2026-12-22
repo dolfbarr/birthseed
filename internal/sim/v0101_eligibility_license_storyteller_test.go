@@ -221,8 +221,8 @@ func TestV0101DriversLicenseCarGateAndTrafficCitation(t *testing.T) {
 	engMinor, err := sim.NewPlayableModernEngine(202604, kernel.CadenceMonthly, sim.LaunchOptions{
 		Mode:                modern.LaunchModeCustomBirth,
 		StartingAge:         16,
-		CountryISO3:         "USA",
-		CityDefID:           "modern:city:new_york",
+		CountryISO3:         "DEU",
+		CityDefID:           "modern:city:berlin",
 		StartingCashUSD:     500_000,
 		AutoPilotGuardrails: true,
 	})

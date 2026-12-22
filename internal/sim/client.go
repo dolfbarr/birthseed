@@ -113,6 +113,8 @@ type SimClient interface {
 	QueryCreativeStudio(lang string) CreativeStudioView
 	QueryInventorLab(lang string) InventorLabView
 	QuerySportsCareer(lang string) SportsCareerView
+	QueryGarage(lang string) GarageView
+	QueryGambling(lang string) GamblingView
 	QueryBirthRegions() []BirthRegionInfo
 	QueryLaunchSandboxCities(lang, query string, limit int) []GlobalCityRow
 	SearchGlobalCities(lang, query string, limit int) []GlobalCityRow

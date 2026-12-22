@@ -180,6 +180,13 @@ func TestL10nASTAllCodeKeysExistAndMatchParams(t *testing.T) {
 			"standard", "private_practice", "saas_digital", "agency_consultancy",
 			"hospitality_venue", "trades_contractor", "franchise_unit",
 			"small_retail_shop", "convenience_mini_mart", "specialty_cafe_chain",
+			"casino_venue",
+		},
+		"modern.garage.kind.": {
+			"car", "motorbike", "collector",
+		},
+		"modern.gambling.profile.": {
+			"table_low_edge", "slots_standard", "high_roller",
 		},
 		"modern.property.class.": {
 			"residential", "residential_multifamily", "land_agri_timber",

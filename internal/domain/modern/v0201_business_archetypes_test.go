@@ -12,8 +12,8 @@ func TestV0201BusinessArchetypesLicensesCREAndIncorporation(t *testing.T) {
 	t.Parallel()
 
 	archs := CanonicalBusinessArchetypes()
-	if len(archs) != 10 {
-		t.Fatalf("expected 10 canonical business archetypes, got %d", len(archs))
+	if len(archs) != 11 {
+		t.Fatalf("expected 11 canonical business archetypes, got %d", len(archs))
 	}
 	std, okStd := LookupBusinessArchetype("")
 	if !okStd || std.ID != BizArchetypeStandard || std.MinSeedMult != 2.0 || std.InitHeadcount != 4 {

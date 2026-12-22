@@ -159,6 +159,7 @@ type HealthComponent struct {
 	PsychMedStreakMonths     int                 `json:"psych_med_streak_months,omitempty"`
 	SocialIsolationMonths    int                 `json:"social_isolation_months,omitempty"`
 	ElderAutonomy            *ElderAutonomyState `json:"elder_autonomy,omitempty"`
+	Gambling                 *GamblingState      `json:"gambling,omitempty"`
 }
 
 // HasMobilityLimitation returns true if the actor has either congenital, trauma-acquired, or homebound geriatric mobility impairment.

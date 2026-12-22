@@ -287,6 +287,26 @@ func (m *Model) RenderItemsTab(items sim.ItemsView, width, bodyHeight int, compa
 		buildBody := func(w int) ([]string, []PaneHit) {
 			var b []string
 			var hits []PaneHit
+			if c := m.client(); c != nil {
+				gv := c.QueryGarage(m.Lang)
+				ageSummary := m.trParams("ui.garage.driving_ages", map[string]kernel.ParamValue{
+					"CarAge":   kernel.IntParam(int64(gv.MinCarLicenseAge)),
+					"MopedAge": kernel.IntParam(int64(gv.MinMopedLicenseAge)),
+				})
+				if len(gv.Vehicles) > 0 {
+					v0 := gv.Vehicles[0]
+					vehLine := fmt.Sprintf("%s %d/%d · %s %.0f%% T%d · %s",
+						m.tr("ui.garage.summary_label"), gv.VehicleCount, gv.MaxVehicles,
+						v0.Name, v0.Condition, v0.TuningTier, ageSummary)
+					b = append(b, WrapStyledLines(vehLine, w, m.Theme.Badge)...)
+					btnLine := fmt.Sprintf("%s %s %s %s",
+						m.tr("ui.garage.btn_tune"), m.tr("ui.garage.btn_maint"),
+						m.tr("ui.garage.btn_circuit"), m.tr("ui.garage.btn_tradein"))
+					b = append(b, WrapStyledLines(btnLine, w, m.Theme.Muted)...)
+				} else {
+					b = append(b, WrapStyledLines(fmt.Sprintf("%s: %s", m.tr("ui.garage.summary_label"), ageSummary), w, m.Theme.Muted)...)
+				}
+			}
 			if len(items.OwnedItems) == 0 {
 				b = append(b, WrapStyledLines(pickLang(ru, "No gear owned yet — browse the Store aisles on the right.", "Вещей пока нет — выберите товар справа."), w, m.Theme.Muted)...)
 			}

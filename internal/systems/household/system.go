@@ -1996,6 +1996,7 @@ func (s *System) payMonthlyUpkeep(
 	if touchedItems && ctx.Catalog != nil {
 		modern.RebuildActorItemTags(ws, ctx.Components, ctx.Catalog, ent)
 	}
+	tickGarageMonthly(ctx, ent, cc, depth)
 }
 
 func (*System) checkBankruptcy(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, city modern.CityComponent, cc modern.CountryComponent) {

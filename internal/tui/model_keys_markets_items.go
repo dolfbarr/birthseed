@@ -520,6 +520,39 @@ func (m *Model) handleItemsKey(key string) (tea.Model, tea.Cmd) {
 			raw, _ := sim.MarshalPayload(sim.RenovatePropertyPayload{PropertyID: prop.EntityID, TargetLevel: minInt(prop.RenovationLevel+1, 2)})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdRenovateProperty, Payload: raw})
 		}
+	case "t":
+		if c := m.client(); c != nil {
+			if gv := c.QueryGarage(m.Lang); len(gv.Vehicles) > 0 {
+				raw, _ := sim.MarshalPayload(sim.TuneVehiclePayload{VehicleID: gv.Vehicles[0].ID})
+				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdTuneVehicle, Payload: raw})
+			}
+		}
+	case "g":
+		if c := m.client(); c != nil {
+			if gv := c.QueryGarage(m.Lang); len(gv.Vehicles) > 0 {
+				raw, _ := sim.MarshalPayload(sim.MaintainVehiclePayload{VehicleID: gv.Vehicles[0].ID})
+				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdMaintainVehicle, Payload: raw})
+			}
+		}
+	case "e":
+		if c := m.client(); c != nil {
+			if gv := c.QueryGarage(m.Lang); len(gv.Vehicles) > 0 {
+				raw, _ := sim.MarshalPayload(sim.EnterCircuitRacePayload{VehicleID: gv.Vehicles[0].ID, Tier: sim.RaceTierAmateur})
+				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdEnterCircuitRace, Payload: raw})
+			}
+		}
+	case "w":
+		if c := m.client(); c != nil {
+			if gv := c.QueryGarage(m.Lang); len(gv.Vehicles) > 0 {
+				v0 := gv.Vehicles[0]
+				target := "commuter_car"
+				if v0.ItemID == target {
+					target = "ev_crossover"
+				}
+				raw, _ := sim.MarshalPayload(sim.TradeInVehiclePayload{TradeInVehicleID: v0.ID, TargetItemDefID: target})
+				return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdTradeInVehicle, Payload: raw})
+			}
+		}
 	case "k":
 		propIdx := m.ItemOwnedCursor - len(items.OwnedItems)
 		if propIdx < 0 {

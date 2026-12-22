@@ -1287,6 +1287,88 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			})
 		}
 	}
+	gv := e.QueryGarage(lang)
+	if len(gv.Vehicles) > 0 {
+		v0 := gv.Vehicles[0]
+		if v0.CanMaintain {
+			specs = append(specs, ActionSpec{
+				ID:       "wellness:garage_maintain",
+				Category: ActionCatWellness,
+				Order:    252,
+				Kind:     ActionKindCommand,
+				Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.maintain_vehicle", nil)),
+				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.garage_maintain_sub", map[string]kernel.ParamValue{"Vehicle": kernel.StrParam(v0.Name)})),
+				Keywords: "garage car motorbike maintain service repair vehicle",
+				Command:  hubCmd(CmdMaintainVehicle, MaintainVehiclePayload{VehicleID: v0.ID}),
+			})
+		}
+		if v0.CanTune {
+			specs = append(specs, ActionSpec{
+				ID:       "wellness:garage_tune",
+				Category: ActionCatWellness,
+				Order:    254,
+				Kind:     ActionKindCommand,
+				Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.tune_vehicle", nil)),
+				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.garage_tune_sub", map[string]kernel.ParamValue{"Vehicle": kernel.StrParam(v0.Name)})),
+				Keywords: "garage car motorbike tune upgrade motorsport",
+				Command:  hubCmd(CmdTuneVehicle, TuneVehiclePayload{VehicleID: v0.ID}),
+			})
+		}
+		if v0.CanCircuitRace {
+			specs = append(specs, ActionSpec{
+				ID:       "wellness:garage_circuit_race",
+				Category: ActionCatWellness,
+				Order:    256,
+				Kind:     ActionKindCommand,
+				Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.enter_circuit_race", nil)),
+				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.garage_circuit_sub", map[string]kernel.ParamValue{"Vehicle": kernel.StrParam(v0.Name)})),
+				Keywords: "circuit race motorsport track car motorbike",
+				Command:  hubCmd(CmdEnterCircuitRace, EnterCircuitRacePayload{VehicleID: v0.ID, Tier: modern.RaceTierAmateur}),
+				MinAge:   gv.MinCarLicenseAge,
+			})
+		}
+		if !gv.ClassroomSuppressed && v0.CanStreetRace {
+			specs = append(specs, ActionSpec{
+				ID:       "wellness:garage_street_race",
+				Category: ActionCatWellness,
+				Order:    258,
+				Kind:     ActionKindCommand,
+				Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.enter_street_race", nil)),
+				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.garage_street_sub", map[string]kernel.ParamValue{"Vehicle": kernel.StrParam(v0.Name)})),
+				Keywords: "street race underground motorsport heat wager",
+				Command:  hubCmd(CmdEnterStreetRace, EnterStreetRacePayload{VehicleID: v0.ID, WagerUSD: 100_000}),
+				MinAge:   18,
+			})
+		}
+	}
+	gm := e.QueryGambling(lang)
+	if !gm.ClassroomSuppressed && gm.JurisdictionLegal {
+		if gm.Eligible {
+			specs = append(specs, ActionSpec{
+				ID:       "wellness:gamble_table",
+				Category: ActionCatWellness,
+				Order:    260,
+				Kind:     ActionKindCommand,
+				Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.gamble_session", nil)),
+				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.gamble_session_sub", nil)),
+				Keywords: "gamble casino table slots negative ev wager",
+				Command:  hubCmd(CmdGambleSession, GambleSessionPayload{StakeUSD: 10_000, GameProfile: modern.GambleProfileTableLowEdge}),
+				MinAge:   gm.MinGamblingAge,
+			})
+		}
+		if gm.CompulsionRisk > 0 || gm.TotalWageredUSD > 0 {
+			specs = append(specs, ActionSpec{
+				ID:       "wellness:gamble_self_exclude",
+				Category: ActionCatWellness,
+				Order:    262,
+				Kind:     ActionKindCommand,
+				Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.toggle_gambling_self_exclusion", nil)),
+				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.gamble_exclude_sub", nil)),
+				Keywords: "gambling self exclusion therapy recovery cooling off",
+				Command:  hubCmd(CmdToggleGamblingSelfExclusion, ToggleGamblingSelfExclusionPayload{Months: 12, StartTherapy: true}),
+			})
+		}
+	}
 	return specs
 }
 

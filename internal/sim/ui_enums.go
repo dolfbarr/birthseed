@@ -117,6 +117,12 @@ const (
 	BizArchetypeSmallRetailShop     = modern.BizArchetypeSmallRetailShop
 	BizArchetypeConvenienceMiniMart = modern.BizArchetypeConvenienceMiniMart
 	BizArchetypeSpecialtyCafeChain  = modern.BizArchetypeSpecialtyCafeChain
+	BizArchetypeCasino              = modern.BizArchetypeCasino
+	RaceTierAmateur                 = modern.RaceTierAmateur
+	RaceTierPro                     = modern.RaceTierPro
+	GambleProfileTableLowEdge       = modern.GambleProfileTableLowEdge
+	GambleProfileSlotsStandard      = modern.GambleProfileSlotsStandard
+	GambleProfileHighRoller         = modern.GambleProfileHighRoller
 	MenuTierCasual                  = modern.MenuTierCasual
 	MenuTierBistro                  = modern.MenuTierBistro
 	MenuTierFineDining              = modern.MenuTierFineDining

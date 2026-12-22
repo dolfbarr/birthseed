@@ -247,6 +247,8 @@ export function renderAll() {
       crime: state.domainViews.crime,
       civic: state.domainViews.civic,
       items: state.domainViews.items,
+      garage: state.domainViews.garage,
+      gambling: state.domainViews.gambling,
       estate: state.domainViews.estate,
       legacy_hof: state.domainViews.legacy_hof,
       legacy_bucket: state.domainViews.legacy_bucket,
@@ -417,10 +419,24 @@ export async function hydratePeopleSub(sub = state.peopleSub) {
     state.domainViews.elder_care = eld;
     state.domainViews.family_plan = fp;
   } else if (sub === 'secrets') state.domainViews.secrets = await safeRPC('query.secrets', p);
-  else if (sub === 'crime') state.domainViews.crime = await safeRPC('query.crime_legal', p);
-  else if (sub === 'civic') state.domainViews.civic = await safeRPC('query.civic_office', p);
-  else if (sub === 'items') state.domainViews.items = await safeRPC('query.items', p);
-  else if (sub === 'legacy') {
+  else if (sub === 'crime') {
+    const [cr, gar, gam] = await Promise.all([
+      safeRPC('query.crime_legal', p),
+      safeRPC('query.garage', p),
+      safeRPC('query.gambling', p),
+    ]);
+    state.domainViews.crime = cr;
+    state.domainViews.garage = gar;
+    state.domainViews.gambling = gam;
+  } else if (sub === 'civic') state.domainViews.civic = await safeRPC('query.civic_office', p);
+  else if (sub === 'items') {
+    const [it, gar] = await Promise.all([
+      safeRPC('query.items', p),
+      safeRPC('query.garage', p),
+    ]);
+    state.domainViews.items = it;
+    state.domainViews.garage = gar;
+  } else if (sub === 'legacy') {
     const lSub = state.legacySub || 'estate';
     if (lSub === 'estate') state.domainViews.estate = await safeRPC('query.estate', p);
     else if (lSub === 'hof') state.domainViews.legacy_hof = await safeRPC('query.hall_of_fame', { limit: 30 });

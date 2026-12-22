@@ -833,6 +833,79 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 			})
 		}
 
+	case "query.garage":
+		gv := e.QueryGarage(lang)
+		out.Meta["country_iso3"] = gv.CountryISO3
+		out.Meta["min_car_license_age"] = gv.MinCarLicenseAge
+		out.Meta["min_moped_license_age"] = gv.MinMopedLicenseAge
+		out.Meta["has_drivers_license"] = gv.HasDriversLicense
+		out.Meta["license_suspended"] = gv.LicenseSuspended
+		out.Meta["suspended_months_left"] = gv.SuspendedMonthsLeft
+		out.Meta["classroom_suppressed"] = gv.ClassroomSuppressed
+		out.Meta["vehicle_count"] = gv.VehicleCount
+		out.Meta["max_vehicles"] = gv.MaxVehicles
+		out.Meta["monthly_storage"] = e.WireMoney(gv.MonthlyStorageUSD, resCcy)
+		out.Meta["career_circuit_wins"] = gv.CareerCircuitWins
+		out.Meta["career_street_wins"] = gv.CareerStreetWins
+		out.Meta["total_race_purses"] = e.WireMoney(gv.TotalRacePursesUSD, resCcy)
+		out.Meta["can_race_this_month"] = gv.CanRaceThisMonth
+		out.Meta["trade_in_targets"] = gv.TradeInTargets
+		for _, vr := range gv.Vehicles {
+			out.Items = append(out.Items, map[string]any{
+				"id":                   vr.ID,
+				"item_entity_id":       wire.NewEntityIDStr(vr.ItemEntityID),
+				"item_id":              vr.ItemID,
+				"name":                 vr.Name,
+				"kind":                 vr.Kind,
+				"kind_label":           vr.KindLabel,
+				"condition":            math.Round(vr.Condition*10) / 10,
+				"tuning_tier":          vr.TuningTier,
+				"current_value":        e.WireMoney(vr.CurrentValueUSD, resCcy),
+				"trade_in_credit":      e.WireMoney(vr.TradeInCreditUSD, resCcy),
+				"classic_appreciation": math.Round(vr.ClassicAppreciation*1000) / 1000,
+				"races_entered":        vr.RacesEntered,
+				"wins":                 vr.Wins,
+				"tune_cost":            e.WireMoney(vr.TuneCostUSD, resCcy),
+				"maintain_cost":        e.WireMoney(vr.MaintainCostUSD, resCcy),
+				"can_tune":             vr.CanTune,
+				"can_maintain":         vr.CanMaintain,
+				"can_circuit_race":     vr.CanCircuitRace,
+				"can_street_race":      vr.CanStreetRace,
+			})
+		}
+
+	case "query.gambling":
+		gm := e.QueryGambling(lang)
+		out.Meta["country_iso3"] = gm.CountryISO3
+		out.Meta["classroom_suppressed"] = gm.ClassroomSuppressed
+		out.Meta["jurisdiction_legal"] = gm.JurisdictionLegal
+		out.Meta["min_gambling_age"] = gm.MinGamblingAge
+		out.Meta["eligible"] = gm.Eligible
+		out.Meta["total_wagered"] = e.WireMoney(gm.TotalWageredUSD, resCcy)
+		out.Meta["total_won"] = e.WireMoney(gm.TotalWonUSD, resCcy)
+		out.Meta["monthly_sessions"] = gm.MonthlySessions
+		out.Meta["max_monthly_sessions"] = gm.MaxMonthlySessions
+		out.Meta["compulsion_risk"] = math.Round(gm.CompulsionRisk*10) / 10
+		out.Meta["compulsion_active"] = gm.CompulsionActive
+		out.Meta["self_excluded"] = gm.SelfExcluded
+		out.Meta["self_excluded_months"] = gm.SelfExcludedMonths
+		out.Meta["in_therapy"] = gm.InTherapy
+		out.Meta["monthly_loss_limit"] = e.WireMoney(gm.MonthlyLossLimitUSD, resCcy)
+		out.Meta["monthly_net_loss"] = e.WireMoney(gm.MonthlyNetLossUSD, resCcy)
+		for _, pr := range gm.Profiles {
+			out.Items = append(out.Items, map[string]any{
+				"id":             pr.ID,
+				"label":          pr.Label,
+				"house_edge_pct": pr.HouseEdgePct,
+				"expected_roi":   pr.ExpectedROI,
+				"min_stake":      e.WireMoney(pr.MinStakeUSD, resCcy),
+				"min_stake_usd":  int64(pr.MinStakeUSD),
+				"max_stake":      e.WireMoney(pr.MaxStakeUSD, resCcy),
+				"max_stake_usd":  int64(pr.MaxStakeUSD),
+				"win_odds":       pr.WinOdds,
+			})
+		}
+
 	default:
 		return wire.GenericViewDTO{}, fmt.Errorf("%w: %s", ErrUnknownCommand, viewName)
 	}
