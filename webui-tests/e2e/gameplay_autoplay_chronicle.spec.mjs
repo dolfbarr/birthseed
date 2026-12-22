@@ -72,11 +72,13 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
       await expect.poll(() => getCurrentMonth(page), { timeout: 12_000 }).toBeGreaterThan(monthAtInterrupt);
     }
 
-    // Pause manual Play before testing Autopilot auto-start.
-    if (await page.locator('#lbl-play').textContent() === 'Pause') {
+    // Pause manual Play before testing Autopilot auto-start (clear any interrupt that fired on resume).
+    await dismissInterruptIfOpen(page);
+    if ((await page.locator('#lbl-play').textContent()) === 'Pause') {
       await page.locator('#btn-play').click();
       await expect(page.locator('#lbl-play')).toHaveText('Play', { timeout: 5_000 });
     }
+    await dismissInterruptIfOpen(page);
     await assertNoRawErrorsOrCodes(page, 'After Play + Interrupt');
 
     // 3. Toggling Autopilot ON auto-starts Play and visibly advances multiple months through interrupts without stalling!
@@ -88,13 +90,14 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
     await expect.poll(() => getCurrentMonth(page), { timeout: 15_000 }).toBeGreaterThanOrEqual(monthBeforeAuto + 3);
     await assertNoRawErrorsOrCodes(page, 'During Autopilot');
 
-    // Turn Autopilot off and stop Play cleanly.
-    await page.locator('#btn-autopilot').click();
-    await expect(page.locator('#btn-autopilot')).not.toHaveClass(/cmd-primary/, { timeout: 5_000 });
+    // Stop Play FIRST so turning Autopilot off at 16x cannot race with an incoming Decision Interrupt!
     if ((await page.locator('#lbl-play').textContent()) !== 'Play') {
       await page.locator('#btn-play').click();
       await expect(page.locator('#lbl-play')).toHaveText('Play', { timeout: 5_000 });
     }
+    await dismissInterruptIfOpen(page);
+    await page.locator('#btn-autopilot').click();
+    await expect(page.locator('#btn-autopilot')).not.toHaveClass(/cmd-primary/, { timeout: 5_000 });
   });
 
   test('Save button, + Note modal, Chronicle bookmarking & infinite scroll, clickable footer shortcuts, and modal backdrop dismissal', async ({ page }) => {
