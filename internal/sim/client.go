@@ -167,6 +167,8 @@ type SimClient interface {
 	QueryCharacterBenchmarks(lang string) CharacterBenchmarksView
 	QueryTypology(lang string) TypologyView
 	QueryMyGrain(ctx context.Context, archive *TimelineArchive, lang string, offset, limit int) MyGrainView
+	QueryAgencyRhythm(lang string) AgencyRhythmView
+	QuerySanctuary(lang string) SanctuaryView
 }
 
 // InProcessClient wraps a live *Engine to satisfy SimClient in-process while allowing

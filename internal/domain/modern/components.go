@@ -1233,6 +1233,23 @@ type PersonComponent struct {
 
 	// v2.22.0 Wave M: 4-Axis Behavioral Typology [Horizon, Venture, Devotion, Purpose] in [-100, +100] (omitzero for golden compat).
 	Typology [4]int8 `json:"typology,omitzero"`
+
+	// v2.23.0 Wave N: Daily Agency, Wishes/Fears/Goals/Vows, 40-Block Life Rhythm, Moodlets, Rituals,
+	// Magnum Opus Passion Projects, Themed Collections, Homesteading & Alternative Dwellings (omitempty for golden compat).
+	Whims                   []ActiveWhim           `json:"whims,omitempty"`
+	CustomGoals             []CustomGoal           `json:"custom_goals,omitempty"`
+	LifeVows                []ActiveVow            `json:"life_vows,omitempty"`
+	RoutineAlloc            *[6]uint8              `json:"routine_alloc,omitempty"`
+	Moodlets                []Moodlet              `json:"moodlets,omitempty"`
+	Rituals                 []string               `json:"rituals,omitempty"`
+	PassionProjects         []PassionProject       `json:"passion_projects,omitempty"`
+	CollectionPieces        []OwnedCollectionPiece `json:"collection_pieces,omitempty"`
+	LoanedCollections       []string               `json:"loaned_collections,omitempty"`
+	Homestead               *HomesteadState        `json:"homestead,omitempty"`
+	DwellingMeta            *DwellingMeta          `json:"dwelling_meta,omitempty"`
+	TotalWhimsFulfilled     int                    `json:"total_whims_fulfilled,omitempty"`
+	TotalVowMonthsSustained int                    `json:"total_vow_months_sustained,omitempty"`
+	JournalRitualEntries    int                    `json:"journal_ritual_entries,omitempty"`
 }
 
 // SelfBuildProject tracks mortgage-free 4-stage incremental rural/owner home construction (v2.18.0 H4).
@@ -1634,11 +1651,15 @@ type CareerComponent struct {
 
 // Housing arrangements, 7 residential tiers, multifamily/agri/CRE classes/grades, property use modes, and loan constants (v0.15.0 / v0.20.4).
 const (
-	HousingParents      = "parents"
-	HousingRoommates    = "roommates"
-	HousingRent         = "rent"
-	HousingOwnedPrimary = "owned_primary"
-	HousingEmergency    = "emergency"
+	HousingParents              = "parents"
+	HousingRoommates            = "roommates"
+	HousingRent                 = "rent"
+	HousingOwnedPrimary         = "owned_primary"
+	HousingEmergency            = "emergency"
+	HousingCamperVan            = "camper_van"
+	HousingLiveaboardSailboat   = "liveaboard_sailboat"
+	HousingOffGridCabin         = "off_grid_cabin"
+	HousingIntentionalCohousing = "intentional_cohousing"
 
 	TierStudio        = "studio"
 	Tier1BR           = "apartment_1br"
@@ -1747,6 +1768,10 @@ type PropertyComponent struct {
 	Development       *LandDevState   `json:"development,omitempty"`
 	HELOCLoanID       kernel.EntityID `json:"heloc_loan_id,omitempty"`
 	FrozenByCountryID kernel.EntityID `json:"frozen_by_country_id,omitempty"`
+
+	// v2.23.0 Wave N: Home Sanctuary Rooms & Interior Decor Style (omitempty for golden snapshot compat).
+	Rooms      []RoomUpgrade `json:"rooms,omitempty"`
+	DecorStyle string        `json:"decor_style,omitempty"`
 }
 
 // LoanComponent stores amortized or revolving debt linked to a KindLoan entity via RelOwes (v0.15.0 / v0.20.4).

@@ -1,0 +1,156 @@
+# Birthseed v2.23.0 (Wave N): Daily Agency, Seasonal Atmosphere, Sanctuary & Alternative Living Storylets
+storylets:
+  - id: "v2230_sunday_flea_market_find"
+    title_key: "modern.story.v2230_flea_market.title"
+    body_key: "modern.story.v2230_flea_market.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 18
+    max_age: 88
+    weight: 0.14
+    choices:
+      - id: "browse_stalls"
+        label_key: "modern.story.v2230_flea_market.c_browse"
+        cost_usd: 2500
+        stress_delta: -2
+        reputation_delta: 1
+      - id: "chat_artisan"
+        label_key: "modern.story.v2230_flea_market.c_chat"
+        cost_usd: 0
+        stress_delta: -2
+        reputation_delta: 2
+      - id: "keep_walking"
+        label_key: "modern.story.v2230_flea_market.c_walk"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v2230_first_frost_morning"
+    title_key: "modern.story.v2230_first_frost.title"
+    body_key: "modern.story.v2230_first_frost.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 14
+    max_age: 95
+    weight: 0.12
+    choices:
+      - id: "brew_spiced_tea"
+        label_key: "modern.story.v2230_first_frost.c_tea"
+        cost_usd: 1000
+        stress_delta: -2
+        health_delta: 1
+      - id: "weatherproof_home"
+        label_key: "modern.story.v2230_first_frost.c_prep"
+        cost_usd: 6000
+        stress_delta: -1
+        reputation_delta: 1
+      - id: "walk_crisp_air"
+        label_key: "modern.story.v2230_first_frost.c_walk"
+        cost_usd: 0
+        stress_delta: -2
+        health_delta: 1
+
+  - id: "v2230_cohousing_potluck_evening"
+    title_key: "modern.story.v2230_cohousing_potluck.title"
+    body_key: "modern.story.v2230_cohousing_potluck.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 18
+    max_age: 90
+    weight: 0.15
+    required_tags: ["housing_cohousing"]
+    choices:
+      - id: "cook_signature_dish"
+        label_key: "modern.story.v2230_cohousing_potluck.c_cook"
+        cost_usd: 3500
+        stress_delta: -2
+        reputation_delta: 3
+      - id: "mediate_chore_rota"
+        label_key: "modern.story.v2230_cohousing_potluck.c_rota"
+        cost_usd: 0
+        stress_delta: 1
+        reputation_delta: 2
+      - id: "quiet_night_in"
+        label_key: "modern.story.v2230_cohousing_potluck.c_quiet"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v2230_liveaboard_squall_watch"
+    title_key: "modern.story.v2230_liveaboard_squall.title"
+    body_key: "modern.story.v2230_liveaboard_squall.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 18
+    max_age: 85
+    weight: 0.18
+    required_tags: ["housing_liveaboard"]
+    choices:
+      - id: "double_mooring_lines"
+        label_key: "modern.story.v2230_liveaboard_squall.c_lines"
+        cost_usd: 8000
+        stress_delta: 1
+        health_delta: 0
+      - id: "haul_out_inspection"
+        label_key: "modern.story.v2230_liveaboard_squall.c_haul"
+        cost_usd: 35000
+        stress_delta: -2
+      - id: "ride_out_anchorage"
+        label_key: "modern.story.v2230_liveaboard_squall.c_ride"
+        cost_usd: 0
+        stress_delta: 3
+
+  - id: "v2230_homestead_first_harvest"
+    title_key: "modern.story.v2230_homestead_harvest.title"
+    body_key: "modern.story.v2230_homestead_harvest.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 18
+    max_age: 95
+    weight: 0.20
+    required_tags: ["has_homestead"]
+    choices:
+      - id: "share_with_neighbors"
+        label_key: "modern.story.v2230_homestead_harvest.c_share"
+        cost_usd: 0
+        stress_delta: -3
+        reputation_delta: 3
+      - id: "preserve_pantry"
+        label_key: "modern.story.v2230_homestead_harvest.c_preserve"
+        cost_usd: 4000
+        stress_delta: -2
+        health_delta: 1
+      - id: "host_harvest_supper"
+        label_key: "modern.story.v2230_homestead_harvest.c_supper"
+        cost_usd: 6000
+        stress_delta: -3
+        reputation_delta: 2
+
+  - id: "v2230_quiet_craft_breakthrough"
+    title_key: "modern.story.v2230_craft_breakthrough.title"
+    body_key: "modern.story.v2230_craft_breakthrough.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 18
+    max_age: 95
+    weight: 0.16
+    required_tags: ["has_passion_project"]
+    choices:
+      - id: "refine_joinery"
+        label_key: "modern.story.v2230_craft_breakthrough.c_refine"
+        cost_usd: 5000
+        stress_delta: -3
+        education_delta: 1
+      - id: "invite_friend_workshop"
+        label_key: "modern.story.v2230_craft_breakthrough.c_invite"
+        cost_usd: 2000
+        stress_delta: -2
+        reputation_delta: 2
+      - id: "sketch_blueprints"
+        label_key: "modern.story.v2230_craft_breakthrough.c_sketch"
+        cost_usd: 0
+        stress_delta: -2

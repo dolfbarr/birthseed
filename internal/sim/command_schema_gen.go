@@ -18,12 +18,22 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "include_family", Type: "bool"},
 		{Name: "safe_city_id", Type: "entity_id"},
 	},
+	"acquire_collection_piece": {
+		{Name: "collection_id", Type: "string", Required: true},
+		{Name: "piece_id", Type: "string", Required: true},
+	},
 	"acquire_firm": {
 		{Name: "buyer_business_id", Type: "entity_id", Required: true},
 		{Name: "target_firm_id", Type: "entity_id", Required: true},
 		{Name: "leverage_pct", Type: "int"},
 		{Name: "funding_mix", Type: "string"},
 		{Name: "stock_consideration_bps", Type: "int"},
+	},
+	"add_custom_goal": {
+		{Name: "title", Type: "string", Required: true},
+		{Name: "metric_kind", Type: "string", Required: true},
+		{Name: "target_value", Type: "int", Required: true},
+		{Name: "deadline_months", Type: "int"},
 	},
 	"add_journal_note": {
 		{Name: "text", Type: "string", Required: true},
@@ -40,6 +50,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"adopt_pet": {
 		{Name: "species", Type: "string"},
 		{Name: "origin", Type: "string"},
+	},
+	"advance_passion_project": {
+		{Name: "project_id", Type: "string", Required: true},
+		{Name: "inscription", Type: "string"},
 	},
 	"appeal_wrongful_conviction": {
 		{Name: "conviction_id", Type: "string"},
@@ -188,6 +202,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "discipline_id", Type: "string"},
 		{Name: "paralympic", Type: "bool"},
 	},
+	"confront_fear": {
+		{Name: "whim_id", Type: "string", Required: true},
+	},
 	"contest_primary": {
 		{Name: "party_id", Type: "string", Required: true},
 		{Name: "target_role", Type: "string"},
@@ -244,6 +261,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"direct_foundation_grant": {
 		{Name: "kind", Type: "string", Required: true},
 		{Name: "amount_local", Type: "money_minor", Required: true},
+	},
+	"dismiss_whim": {
+		{Name: "whim_id", Type: "string", Required: true},
 	},
 	"divorce": {
 		{Name: "spouse_id", Type: "entity_id", Required: true},
@@ -317,6 +337,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"enter_street_race": {
 		{Name: "vehicle_id", Type: "string", Required: true},
 		{Name: "wager_usd", Type: "money_minor", Required: true},
+	},
+	"establish_homestead": {
+		{Name: "property_id", Type: "entity_id", Required: true},
+		{Name: "kind", Type: "string", Required: true},
 	},
 	"establish_presidential_foundation": {
 		{Name: "focus", Type: "string", Required: true},
@@ -400,6 +424,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"legal_defense": {
 		{Name: "tier", Type: "int", Required: true},
+	},
+	"loan_collection_to_museum": {
+		{Name: "collection_id", Type: "string", Required: true},
 	},
 	"lobby_policy": {
 		{Name: "target", Type: "string", Required: true},
@@ -681,6 +708,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "property_id", Type: "entity_id", Required: true},
 		{Name: "target_level", Type: "int", Required: true},
 	},
+	"renovate_property_room": {
+		{Name: "property_id", Type: "entity_id", Required: true},
+		{Name: "room_kind", Type: "string", Required: true},
+	},
 	"repair_property": {
 		{Name: "property_id", Type: "entity_id", Required: true},
 	},
@@ -717,6 +748,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"resolve_interrupt": {
 		{Name: "interrupt_id", Type: "string", Required: true},
 		{Name: "choice_id", Type: "string", Required: true},
+	},
+	"resolve_vow_crossroads": {
+		{Name: "vow_id", Type: "string", Required: true},
+		{Name: "resolution", Type: "string", Required: true},
 	},
 	"respond_reciprocal_care": {
 		{Name: "child_id", Type: "entity_id", Required: true},
@@ -816,6 +851,11 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "supporter_id", Type: "entity_id"},
 		{Name: "allowance_frac", Type: "float"},
 	},
+	"set_life_rhythm": {
+		{Name: "blocks", Type: "string", Required: true},
+		{Name: "preset_focus", Type: "string"},
+		{Name: "reset_legacy", Type: "bool"},
+	},
 	"set_lifestyle": {
 		{Name: "tier", Type: "string", Required: true},
 	},
@@ -848,6 +888,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"set_pronoun_policy": {
 		{Name: "policy", Type: "string", Required: true},
+	},
+	"set_property_decor": {
+		{Name: "property_id", Type: "entity_id", Required: true},
+		{Name: "decor_style", Type: "string", Required: true},
 	},
 	"set_property_rent": {
 		{Name: "property_id", Type: "entity_id", Required: true},
@@ -919,6 +963,12 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"start_hobby": {
 		{Name: "discipline", Type: "string", Required: true},
 	},
+	"start_passion_project": {
+		{Name: "kind", Type: "string", Required: true},
+		{Name: "title", Type: "string"},
+		{Name: "inscription", Type: "string"},
+		{Name: "co_builder_id", Type: "entity_id"},
+	},
 	"start_prototype": {
 		{Name: "domain", Type: "string", Required: true},
 		{Name: "budget_usd", Type: "money_minor"},
@@ -931,6 +981,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"switch_actor": {
 		{Name: "target_person_id", Type: "entity_id", Required: true},
 	},
+	"switch_alternative_dwelling": {
+		{Name: "mode", Type: "string", Required: true},
+		{Name: "name", Type: "string"},
+	},
 	"take_business_debt": {
 		{Name: "business_id", Type: "entity_id", Required: true},
 		{Name: "amount", Type: "money_minor", Required: true},
@@ -941,6 +995,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"take_language_course": {
 		{Name: "language_id", Type: "string", Required: true},
+	},
+	"take_life_vow": {
+		{Name: "vow_id", Type: "string", Required: true},
 	},
 	"take_mortgage": {
 		{Name: "city_id", Type: "entity_id", Required: true},
@@ -999,6 +1056,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"toggle_psych_med": {
 		{Name: "enable", Type: "bool"},
+	},
+	"toggle_ritual": {
+		{Name: "ritual_id", Type: "string", Required: true},
 	},
 	"toggle_side_hustle": {
 		{Name: "hustle_id", Type: "string", Required: true},

@@ -279,7 +279,11 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     return;
   }
   if (sub === 'health') {
-    renderHealthLifestyleView(el, views.identity, views.lifestyle, views.subscriptions, onApply);
+    renderHealthLifestyleView(el, views.identity, views.lifestyle, views.subscriptions, onApply, {
+      agency_rhythm: views.agency_rhythm,
+      sanctuary: views.sanctuary,
+      lang: state.lang,
+    });
     return;
   }
   const data = views[sub];
@@ -584,8 +588,16 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     }
     return;
   }
-  // housing
+  // housing (+ v2.23.0 O3 Sanctuary Home Rooms, DecorStyle, Homesteading & Alternative Dwellings)
   const meta = data.meta || {};
+  const sanc = (views.sanctuary && views.sanctuary.meta) || {};
+  const ru = state.lang === 'ru';
+  const sancProps = Array.isArray(sanc.properties) ? sanc.properties : [];
+  const roomOpts = Array.isArray(sanc.room_options) ? sanc.room_options : [];
+  const decorOpts = Array.isArray(sanc.decor_options) ? sanc.decor_options : [];
+  const hs = sanc.homestead || {};
+  const hsOpts = Array.isArray(sanc.homestead_options) ? sanc.homestead_options : [];
+  const altDwell = Array.isArray(sanc.alt_dwellings) ? sanc.alt_dwellings : [];
   const rows = items.map((i) => `
     <tr>
       <td>${esc(humanizeEnum(i.kind))}</td>
@@ -594,6 +606,44 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       <td class="num">${esc(i.value_text || formatMoney(i.remaining))}</td>
       <td class="num">${esc(i.loan_text || formatMoney(i.monthly_payment))}</td>
     </tr>`).join('');
+  const sanctuaryHTML = `
+    <div class="card divider-top" id="sanctuary-housing-card">
+      <div class="section-title">${esc(ru ? 'Альтернативное и кочевое жильё' : 'Alternative & Nomadic Dwellings')}</div>
+      <div class="card-grid-2">
+        ${altDwell.map((ad) => `
+          <div class="sub-card ${ad.current ? 'selected-card' : ''}">
+            <div class="kv-row"><strong>${esc(ad.label)}</strong><span class="pill">${esc(ad.cost_text)}</span></div>
+            <div class="muted small-note">${esc(ad.desc)}</div>
+            <button class="cmd-btn ${ad.current ? 'cmd-primary' : ''}" data-alt-dwelling="${esc(ad.mode)}" ${ad.current ? 'disabled' : ''} type="button">${ad.current ? (ru ? 'Текущее' : 'Current') : (ru ? 'Переехать' : 'Switch')}</button>
+          </div>`).join('')}
+      </div>
+    </div>
+    ${sancProps.length ? `
+    <div class="card divider-top" id="sanctuary-rooms-card">
+      <div class="section-title">${esc(ru ? 'Комнаты-убежища и стиль интерьера' : 'Sanctuary Rooms & Interior Decor')}</div>
+      ${sancProps.map((pr) => `
+        <div class="sub-card">
+          <div class="kv-row"><strong>${esc(pr.name)}</strong><span class="pill">${(pr.rooms || []).length}/${pr.max_rooms || 1} ${esc(ru ? 'комн.' : 'rooms')} · ${esc(pr.decor_label || '—')}</span></div>
+          <div class="chip-row">${(pr.room_labels || []).map((rl) => `<span class="pill pos">${esc(rl)}</span>`).join('') || `<span class="muted small-note">${esc(ru ? 'Комнаты ещё не обустроены' : 'No custom rooms yet')}</span>`}</div>
+          <div class="action-row divider-top">
+            ${roomOpts.filter((ro) => !(pr.rooms || []).includes(ro.kind)).slice(0, 4).map((ro) => `<button class="cmd-btn" data-reno-prop="${esc(pr.property_id)}" data-reno-room="${esc(ro.kind)}" type="button">+ ${esc(ro.name)} (${esc(ro.cost_text)})</button>`).join('')}
+          </div>
+          <div class="action-row">
+            ${decorOpts.map((dc) => `<button class="cmd-btn ${pr.decor_style === dc.style ? 'cmd-primary' : ''}" data-decor-prop="${esc(pr.property_id)}" data-decor-style="${esc(dc.style)}" type="button">${esc(dc.name)}</button>`).join('')}
+          </div>
+        </div>`).join('')}
+    </div>` : ''}
+    <div class="card divider-top" id="sanctuary-homestead-card">
+      <div class="section-header-row">
+        <strong class="card-title">${esc(ru ? 'Подворье, сад, виноградник и приют' : 'Homesteading, Smallholding & Sanctuary')}</strong>
+        ${hs.active ? `<span class="pill pos">${esc(hs.name)} · -${hs.grocery_offset_pct || 0}% ${esc(ru ? 'прод.' : 'groceries')}</span>` : ''}
+      </div>
+      ${hs.active
+        ? `<div class="kv-row"><span>${esc(ru ? 'Почва' : 'Soil')}: ${Math.round(hs.soil_health || 0)}% · ${esc(ru ? 'Урожаев' : 'Harvests')}: ${hs.total_harvests || 0} · ${esc(hs.lifetime_market_text || '')}</span><button class="cmd-btn cmd-primary" data-tend-homestead="1" type="button">${esc(ru ? 'Ухаживать в сезон' : 'Tend Homestead')}</button></div>`
+        : sancProps.length
+          ? `<div class="action-row">${hsOpts.map((ho) => `<button class="cmd-btn" data-est-hs-prop="${esc(sancProps[0].property_id)}" data-est-hs-kind="${esc(ho.kind)}" type="button">${esc(ho.name)} (${esc(ho.cost_text)})</button>`).join('')}</div>`
+          : `<div class="muted small-note">${esc(ru ? 'Требуется собственный дом или участок.' : 'Requires an owned suburban/rural home or plot.')}</div>`}
+    </div>`;
   el.innerHTML = `
     <div class="kpi-strip">
       <div class="kpi-box"><div class="kpi-lbl">Housing Mode</div><div class="kpi-val">${esc(meta.housing_mode || '—')}</div></div>
@@ -604,8 +654,16 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     <div class="action-row">
       <button class="cmd-btn cmd-primary" data-housing-open="take_mortgage" type="button">Buy Property / Mortgage</button>
     </div>
-    <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Kind</th><th>Name</th><th>Detail</th><th class="num">Value / Bal</th><th class="num">Debt / Pmt</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="muted">No owned properties or loans.</td></tr>'}</tbody></table></div>`;
+    <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Kind</th><th>Name</th><th>Detail</th><th class="num">Value / Bal</th><th class="num">Debt / Pmt</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="muted">No owned properties or loans.</td></tr>'}</tbody></table></div>
+    ${sanctuaryHTML}`;
   el.querySelectorAll('[data-housing-open]').forEach((btn) => btn.addEventListener('click', () => onOpenActions && onOpenActions(btn.dataset.housingOpen)));
+  if (onApply) {
+    el.querySelectorAll('[data-alt-dwelling]').forEach((btn) => btn.addEventListener('click', () => onApply('switch_alternative_dwelling', { mode: btn.dataset.altDwelling })));
+    el.querySelectorAll('[data-reno-prop]').forEach((btn) => btn.addEventListener('click', () => onApply('renovate_property_room', { property_id: Number(btn.dataset.renoProp), room_kind: btn.dataset.renoRoom })));
+    el.querySelectorAll('[data-decor-prop]').forEach((btn) => btn.addEventListener('click', () => onApply('set_property_decor', { property_id: Number(btn.dataset.decorProp), decor_style: btn.dataset.decorStyle })));
+    el.querySelectorAll('[data-est-hs-prop]').forEach((btn) => btn.addEventListener('click', () => onApply('establish_homestead', { property_id: Number(btn.dataset.estHsProp), kind: btn.dataset.estHsKind })));
+    el.querySelectorAll('[data-tend-homestead]').forEach((btn) => btn.addEventListener('click', () => onApply('tend_homestead', {})));
+  }
 }
 
 export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply, onOpenActions) {

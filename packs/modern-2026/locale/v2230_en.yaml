@@ -1,0 +1,620 @@
+# Birthseed v2.23.0 (Wave N): Daily Agency, Wishes, Life Rhythm & Sanctuary Living (EN)
+strings:
+  # Whims & Fears (O1)
+  modern.v2230.whim.cook_for_parent:
+    text: "Cook a warm meal for an aging parent"
+  modern.v2230.whim.learn_a_song:
+    text: "Learn to play or sing a favorite song"
+  modern.v2230.whim.apologize_to_rival:
+    text: "Make peace and apologize to a rival"
+  modern.v2230.whim.stargaze_night:
+    text: "Spend a quiet night stargazing"
+  modern.v2230.whim.bake_sourdough:
+    text: "Bake a loaf of sourdough from scratch"
+  modern.v2230.whim.handwrite_letter:
+    text: "Write a handwritten letter to someone dear"
+  modern.v2230.whim.visit_botanical_garden:
+    text: "Spend an afternoon in a botanical garden"
+  modern.v2230.whim.read_classic_novel:
+    text: "Finish a classic novel cover to cover"
+  modern.v2230.whim.host_sunday_table:
+    text: "Host a long Sunday dinner table"
+  modern.v2230.whim.explore_neighbor_town:
+    text: "Take a day trip to a nearby town"
+  modern.v2230.whim.fear_stagnant_career:
+    text: "Fear: drifting in a stagnant career"
+  modern.v2230.whim.fear_outliving_friends:
+    text: "Fear: outliving old friends in solitude"
+  modern.v2230.whim.fear_unfulfilled_craft:
+    text: "Fear: leaving a cherished craft unfinished"
+  modern.v2230.whim.fear_losing_roots:
+    text: "Fear: losing touch with home and roots"
+  modern.v2230.whim.fear_financial_cliff:
+    text: "Fear: slipping over a sudden financial cliff"
+
+  # Custom Goal Metrics (O1)
+  modern.v2230.goal_metric.net_worth_usd:
+    text: "Net Worth (USD)"
+  modern.v2230.goal_metric.education:
+    text: "Education Score"
+  modern.v2230.goal_metric.health:
+    text: "Health Score"
+  modern.v2230.goal_metric.reputation:
+    text: "Reputation Score"
+  modern.v2230.goal_metric.countries_visited:
+    text: "Countries Visited"
+  modern.v2230.goal_metric.books_read:
+    text: "Books Read"
+  modern.v2230.goal_metric.savings_usd:
+    text: "Liquid Savings (USD)"
+  modern.v2230.goal_metric.hobby_skill:
+    text: "Peak Hobby Mastery"
+  modern.v2230.goal_metric.whims_fulfilled:
+    text: "Wishes Fulfilled"
+  modern.v2230.goal_metric.vow_months:
+    text: "Vow Months Sustained"
+
+  # Personal Life Vows (O1)
+  modern.v2230.vow.zero_debt.name:
+    text: "Zero-Debt Vow"
+  modern.v2230.vow.zero_debt.desc:
+    text: "Live without personal loans, credit lines, or unpaid debt."
+  modern.v2230.vow_title.zero_debt:
+    text: "Keeper of the Clean Ledger"
+  modern.v2230.vow.minimalist_4_items.name:
+    text: "Minimalist (<= 4 Items)"
+  modern.v2230.vow.minimalist_4_items.desc:
+    text: "Own no more than four durable consumer store items at once."
+  modern.v2230.vow_title.minimalist_4_items:
+    text: "Walker Who Traveled Light"
+  modern.v2230.vow.zero_flight_climate.name:
+    text: "Zero-Flight Climate Pledge"
+  modern.v2230.vow.zero_flight_climate.desc:
+    text: "Forego air travel and keep a grounded carbon footprint."
+  modern.v2230.vow_title.zero_flight_climate:
+    text: "Steward of the Quiet Sky"
+  modern.v2230.vow.radical_generosity_10pct.name:
+    text: "10% Radical Generosity"
+  modern.v2230.vow.radical_generosity_10pct.desc:
+    text: "Commit annual charitable giving proportional to household income."
+  modern.v2230.vow_title.radical_generosity_10pct:
+    text: "Open-Handed Neighbor"
+  modern.v2230.vow.lifelong_learner.name:
+    text: "Lifelong Learner"
+  modern.v2230.vow.lifelong_learner.desc:
+    text: "Keep active study, reading, hobby craft, or language growth alive."
+  modern.v2230.vow_title.lifelong_learner:
+    text: "Perpetual Student of Life"
+
+  modern.v2230.vow_crossroads.title:
+    text: "Vow Crossroads: {{.Vow}}"
+  modern.v2230.vow_crossroads.body:
+    text: "Recent choices broke your personal commitment ({{.Vow}}). You can renounce it openly or make deliberate amends to restore it."
+  modern.v2230.vow_crossroads.renounce:
+    text: "Renounce the vow honestly"
+  modern.v2230.vow_crossroads.amends:
+    text: "Make amends and recommit"
+
+  # Weekly 40-Block Life Rhythm (O2)
+  modern.v2230.rhythm.work_study:
+    text: "Work / Study"
+  modern.v2230.rhythm.rest_sleep:
+    text: "Rest / Sleep"
+  modern.v2230.rhythm.family_social:
+    text: "Family / Social"
+  modern.v2230.rhythm.hobbies_craft:
+    text: "Hobbies / Craft"
+  modern.v2230.rhythm.fitness_outdoors:
+    text: "Fitness / Outdoors"
+  modern.v2230.rhythm.side_ventures:
+    text: "Side Ventures"
+
+  # Micro-Moodlets (O2)
+  modern.v2230.moodlet.creative_flow:
+    text: "Creative Flow"
+  modern.v2230.moodlet.fresh_nest:
+    text: "Fresh Nest"
+  modern.v2230.moodlet.first_harvest_joy:
+    text: "First Harvest Joy"
+  modern.v2230.moodlet.homesick:
+    text: "Homesick"
+  modern.v2230.moodlet.sleep_deprived_parent:
+    text: "Sleep-Deprived Parent"
+  modern.v2230.moodlet.heartbroken:
+    text: "Heartbroken"
+  modern.v2230.moodlet.post_concert_euphoria:
+    text: "Post-Concert Euphoria"
+  modern.v2230.moodlet.cabin_fever:
+    text: "Cabin Fever"
+  modern.v2230.moodlet.first_snow:
+    text: "First Snow"
+  modern.v2230.moodlet.heatwave_drain:
+    text: "Heatwave Drain"
+  modern.v2230.moodlet.monsoon_gloom:
+    text: "Monsoon Gloom"
+  modern.v2230.moodlet.spring_allergy:
+    text: "Spring Allergy"
+  modern.v2230.moodlet.winter_cozy:
+    text: "Winter Hearth"
+  modern.v2230.moodlet.whim_fulfilled:
+    text: "Wish Fulfilled"
+  modern.v2230.moodlet.fear_confronted:
+    text: "Fear Confronted"
+  modern.v2230.moodlet.vow_steadfast:
+    text: "Steadfast Vow"
+  modern.v2230.moodlet.goal_achieved:
+    text: "Goal Achieved"
+  modern.v2230.moodlet.vow_guilt:
+    text: "Broken Vow Weight"
+  modern.v2230.moodlet.sanctuary_calm:
+    text: "Sanctuary Calm"
+  modern.v2230.moodlet.magnum_opus_pride:
+    text: "Magnum Opus Pride"
+
+  # Signature Personal Rituals (O2)
+  modern.v2230.ritual.dawn_5k_run.name:
+    text: "Dawn 5K Run"
+  modern.v2230.ritual.dawn_5k_run.desc:
+    text: "Early morning five-kilometer run before the streets wake."
+  modern.v2230.ritual.dawn_5k_run.memoir:
+    text: "kept a quiet habit of running five kilometers at dawn"
+  modern.v2230.ritual.evening_journaling.name:
+    text: "Evening Journaling"
+  modern.v2230.ritual.evening_journaling.desc:
+    text: "Nightly notebook reflections that enrich memoir passages."
+  modern.v2230.ritual.evening_journaling.memoir:
+    text: "filled stack after stack of evening notebooks by lamplight"
+  modern.v2230.ritual.sunday_family_dinner.name:
+    text: "Sunday Family Dinner"
+  modern.v2230.ritual.sunday_family_dinner.desc:
+    text: "Unrushed weekly table anchoring family bonds."
+  modern.v2230.ritual.sunday_family_dinner.memoir:
+    text: "gathered loved ones around a warm Sunday dinner table"
+  modern.v2230.ritual.coffee_shop_regular.name:
+    text: "Coffee-Shop Regular"
+  modern.v2230.ritual.coffee_shop_regular.desc:
+    text: "Familiar corner table that naturally sparks neighborhood acquaintances."
+  modern.v2230.ritual.coffee_shop_regular.memoir:
+    text: "held court at a favorite corner cafe where everyone knew their order"
+  modern.v2230.ritual.weekly_farmers_market.name:
+    text: "Weekly Farmers' Market"
+  modern.v2230.ritual.weekly_farmers_market.desc:
+    text: "Seasonal produce walks supporting local growers and health."
+  modern.v2230.ritual.weekly_farmers_market.memoir:
+    text: "walked the Saturday farmers' market with canvas bags in every season"
+  modern.v2230.ritual.vinyl_listening_hour.name:
+    text: "Vinyl Listening Hour"
+  modern.v2230.ritual.vinyl_listening_hour.desc:
+    text: "Uninterrupted side-to-side album hour to unwind."
+  modern.v2230.ritual.vinyl_listening_hour.memoir:
+    text: "reserved an unhurried evening hour for spinning records end to end"
+  modern.v2230.ritual.letter_writing_kin.name:
+    text: "Letter-Writing to Distant Kin"
+  modern.v2230.ritual.letter_writing_kin.desc:
+    text: "Thoughtful correspondence keeping far-flung family close."
+  modern.v2230.ritual.letter_writing_kin.memoir:
+    text: "kept distant relatives close through steady handwritten letters"
+  modern.v2230.ritual.digital_sabbath.name:
+    text: "Digital Sabbath"
+  modern.v2230.ritual.digital_sabbath.desc:
+    text: "One screen-free day each week for deep calm and focus."
+  modern.v2230.ritual.digital_sabbath.memoir:
+    text: "protected one screen-free day every week for stillness"
+
+  # Magnum Opus Passion Projects (O3)
+  modern.v2230.passion.wooden_sailboat.name:
+    text: "Restore a Wooden Sailboat"
+  modern.v2230.passion.wooden_sailboat.desc:
+    text: "Multi-year cedar-plank hull restoration and hand-varnished rigging."
+  modern.v2230.passion.family_cookbook.name:
+    text: "Illustrated Family Cookbook"
+  modern.v2230.passion.family_cookbook.desc:
+    text: "Collect, test, and bind three generations of kitchen recipes."
+  modern.v2230.passion.handbuilt_violin.name:
+    text: "Hand-Build a Violin"
+  modern.v2230.passion.handbuilt_violin.desc:
+    text: "Carve spruce and maple into a resonant heirloom instrument."
+  modern.v2230.passion.stone_cottage.name:
+    text: "Restore a Stone Cottage"
+  modern.v2230.passion.stone_cottage.desc:
+    text: "Rebuild dry-stone walls, timber beams, and a welcoming hearth."
+  modern.v2230.passion.backyard_observatory.name:
+    text: "Backyard Observatory"
+  modern.v2230.passion.backyard_observatory.desc:
+    text: "Construct a timber dome and hand-ground mirror telescope."
+
+  # Sanctuary Home Rooms & Decor (O3)
+  modern.v2230.room.home_library.name:
+    text: "Home Library"
+  modern.v2230.room.home_library.desc:
+    text: "Floor-to-ceiling shelving aiding study, reading, and calm."
+  modern.v2230.room.soundproof_studio.name:
+    text: "Soundproof Studio"
+  modern.v2230.room.soundproof_studio.desc:
+    text: "Acoustic sanctuary for music, recording, and creative work."
+  modern.v2230.room.sunroom_greenhouse.name:
+    text: "Sunroom Greenhouse"
+  modern.v2230.room.sunroom_greenhouse.desc:
+    text: "Glass-walled botanical room bringing winter light and serenity."
+  modern.v2230.room.chefs_kitchen.name:
+    text: "Chef's Kitchen"
+  modern.v2230.room.chefs_kitchen.desc:
+    text: "Warm culinary hub boosting family dinners and hosting."
+  modern.v2230.room.maker_workshop.name:
+    text: "Maker Workshop"
+  modern.v2230.room.maker_workshop.desc:
+    text: "Woodworking and craft bench accelerating hands-on builds."
+  modern.v2230.room.home_sauna_gym.name:
+    text: "Home Sauna & Gym"
+  modern.v2230.room.home_sauna_gym.desc:
+    text: "Private thermal and fitness room supporting longevity."
+  modern.v2230.room.guest_suite.name:
+    text: "Guest Suite"
+  modern.v2230.room.guest_suite.desc:
+    text: "Welcoming private quarters for visiting kin and friends."
+
+  modern.v2230.decor.minimalist:
+    text: "Minimalist"
+  modern.v2230.decor.warm_rustic:
+    text: "Warm Rustic"
+  modern.v2230.decor.heritage:
+    text: "Heritage"
+  modern.v2230.decor.bohemian:
+    text: "Bohemian"
+
+  # Themed Collections & Personal Gallery (O3)
+  modern.v2230.col.first_edition_books.name:
+    text: "First-Edition Books"
+  modern.v2230.col.first_edition_books.desc:
+    text: "Five prized clothbound printings spanning atlases to folios."
+  modern.v2230.col.first_edition_books.p1:
+    text: "1924 Pocket World Atlas"
+  modern.v2230.col.first_edition_books.p2:
+    text: "Harbor Poems (First Printing)"
+  modern.v2230.col.first_edition_books.p3:
+    text: "Alpine Travelogue Cloth Edition"
+  modern.v2230.col.first_edition_books.p4:
+    text: "Author-Inscribed Novella"
+  modern.v2230.col.first_edition_books.p5:
+    text: "Gilded Natural History Folio"
+
+  modern.v2230.col.vinyl_records.name:
+    text: "Vinyl Records"
+  modern.v2230.col.vinyl_records.desc:
+    text: "Five milestone pressings curated for late-night listening."
+  modern.v2230.col.vinyl_records.p1:
+    text: "Midnight Quartet Blue-Label LP"
+  modern.v2230.col.vinyl_records.p2:
+    text: "Tokyo City-Pop Obi Pressing"
+  modern.v2230.col.vinyl_records.p3:
+    text: "Unaccompanied Cello Suites Box"
+  modern.v2230.col.vinyl_records.p4:
+    text: "Numbered Indie Test Pressing"
+  modern.v2230.col.vinyl_records.p5:
+    text: "1959 Mono First-State LP"
+
+  modern.v2230.col.fossils_minerals.name:
+    text: "Fossils & Minerals"
+  modern.v2230.col.fossils_minerals.desc:
+    text: "Five deep-time geological specimens displayed in a cabinet."
+  modern.v2230.col.fossils_minerals.p1:
+    text: "Iridescent Ammonite Shell"
+  modern.v2230.col.fossils_minerals.p2:
+    text: "Ordovician Trilobite Plate"
+  modern.v2230.col.fossils_minerals.p3:
+    text: "Cathedral Amethyst Geode"
+  modern.v2230.col.fossils_minerals.p4:
+    text: "Baltic Amber Inclusion"
+  modern.v2230.col.fossils_minerals.p5:
+    text: "Etched Iron Meteorite Slice"
+
+  modern.v2230.col.mechanical_watches.name:
+    text: "Mechanical Watches"
+  modern.v2230.col.mechanical_watches.desc:
+    text: "Five horological movements collected across a lifetime."
+  modern.v2230.col.mechanical_watches.p1:
+    text: "Hand-Wound Field Watch"
+  modern.v2230.col.mechanical_watches.p2:
+    text: "Steel Diver with Enamel Bezel"
+  modern.v2230.col.mechanical_watches.p3:
+    text: "Dual-Time Traveler GMT"
+  modern.v2230.col.mechanical_watches.p4:
+    text: "Column-Wheel Dress Chronograph"
+  modern.v2230.col.mechanical_watches.p5:
+    text: "Perpetual Calendar Caliber"
+
+  modern.v2230.col.postage_stamps.name:
+    text: "Postage Stamps"
+  modern.v2230.col.postage_stamps.desc:
+    text: "Five engraved philatelic blocks preserved in archival sleeves."
+  modern.v2230.col.postage_stamps.p1:
+    text: "1936 Transoceanic Airmail Block"
+  modern.v2230.col.postage_stamps.p2:
+    text: "Polar Expedition Commemorative"
+  modern.v2230.col.postage_stamps.p3:
+    text: "Wildflower Engraved Sheet"
+  modern.v2230.col.postage_stamps.p4:
+    text: "Harbor Lighthouse Maritime Pair"
+  modern.v2230.col.postage_stamps.p5:
+    text: "Inverted Biplane Misprint"
+
+  modern.v2230.col.botanical_specimens.name:
+    text: "Botanical Specimens"
+  modern.v2230.col.botanical_specimens.desc:
+    text: "Five archival pressed flora mounts from woods and coasts."
+  modern.v2230.col.botanical_specimens.p1:
+    text: "Woodland Maidenhair Fern Sheet"
+  modern.v2230.col.botanical_specimens.p2:
+    text: "High-Pass Alpine Edelweiss"
+  modern.v2230.col.botanical_specimens.p3:
+    text: "Pressed Winter Camellia"
+  modern.v2230.col.botanical_specimens.p4:
+    text: "Pacific Coastal Kelp Plate"
+  modern.v2230.col.botanical_specimens.p5:
+    text: "Gilded Wild Orchid Herbarium"
+
+  modern.v2230.col.vintage_cameras.name:
+    text: "Vintage Cameras"
+  modern.v2230.col.vintage_cameras.desc:
+    text: "Five classic mechanical film cameras still clicking cleanly."
+  modern.v2230.col.vintage_cameras.p1:
+    text: "6x6 Twin-Lens Reflex"
+  modern.v2230.col.vintage_cameras.p2:
+    text: "35mm Brass Rangefinder"
+  modern.v2230.col.vintage_cameras.p3:
+    text: "Kyoto Mechanical SLR"
+  modern.v2230.col.vintage_cameras.p4:
+    text: "Folding Bellows Field Camera"
+  modern.v2230.col.vintage_cameras.p5:
+    text: "Modular Medium-Format Studio Kit"
+
+  # Homesteading & Smallholding (O3)
+  modern.v2230.homestead.permaculture_garden.name:
+    text: "Permaculture Garden"
+  modern.v2230.homestead.permaculture_garden.desc:
+    text: "Raised beds, compost loops, and rich household vegetable harvests."
+  modern.v2230.homestead.artisanal_vineyard.name:
+    text: "Artisanal Vineyard"
+  modern.v2230.homestead.artisanal_vineyard.desc:
+    text: "Small hillside vines yielding seasonal vintage crates."
+  modern.v2230.homestead.heritage_orchard.name:
+    text: "Heritage Orchard"
+  modern.v2230.homestead.heritage_orchard.desc:
+    text: "Heirloom apple, pear, and plum trees shading the yard."
+  modern.v2230.homestead.apiary.name:
+    text: "Backyard Apiary"
+  modern.v2230.homestead.apiary.desc:
+    text: "Pollinator hives producing raw wildflower honey jars."
+  modern.v2230.homestead.animal_rescue_sanctuary.name:
+    text: "Animal Rescue Sanctuary"
+  modern.v2230.homestead.animal_rescue_sanctuary.desc:
+    text: "Gentle rural refuge caring for rescued farm and companion animals."
+
+  # Alternative & Nomadic Dwellings (O3)
+  modern.housing_mode.camper_van:
+    text: "Camper-Van / RV"
+  modern.housing_mode.liveaboard_sailboat:
+    text: "Liveaboard Sailboat"
+  modern.housing_mode.off_grid_cabin:
+    text: "Off-Grid Cabin"
+  modern.housing_mode.intentional_cohousing:
+    text: "Intentional Co-Housing"
+
+  modern.v2230.dwelling.camper_van.desc:
+    text: "Low-cost domestic city hopping with compact living space."
+  modern.v2230.dwelling.liveaboard_sailboat.desc:
+    text: "Coastal marina life with mooring fees, sailing calm, and storm risk."
+  modern.v2230.dwelling.off_grid_cabin.desc:
+    text: "Solar-backed low utilities and deep solitude with commute friction."
+  modern.v2230.dwelling.intentional_cohousing.desc:
+    text: "Shared meals and upkeep with built-in community and privacy trade-offs."
+
+  # Chronicle Entries & Delta Labels
+  modern.delta.v2230_rhythm:
+    text: "Weekly Life Rhythm (40 blocks)"
+  modern.delta.v2230_ritual:
+    text: "Personal Ritual"
+  modern.delta.v2230_vow:
+    text: "Personal Life Vow"
+  modern.delta.v2230_goal:
+    text: "Custom Life Goal"
+  modern.delta.v2230_passion:
+    text: "Magnum Opus Project"
+  modern.delta.v2230_room:
+    text: "Sanctuary Room Upgrade"
+  modern.delta.v2230_decor:
+    text: "Home Decor Style"
+  modern.delta.v2230_collection:
+    text: "Collection Piece"
+  modern.delta.v2230_homestead:
+    text: "Homestead & Smallholding"
+
+  modern.chron.v2230_whim_fulfilled:
+    text: "Fulfilled a personal wish: {{.Whim}}."
+  modern.chron.v2230_fear_confronted:
+    text: "Confronted a lingering fear head-on: {{.Fear}}."
+  modern.chron.v2230_custom_goal_added:
+    text: "Set a personal life goal: {{.Title}}."
+  modern.chron.v2230_custom_goal_done:
+    text: "Achieved self-authored life goal: {{.Title}}."
+  modern.chron.v2230_vow_taken:
+    text: "Adopted a personal life vow: {{.Vow}}."
+  modern.chron.v2230_vow_sustained:
+    text: "Sustained the {{.Vow}} for two full years, earning the quiet title {{.Title}}."
+  modern.chron.v2230_vow_renounced:
+    text: "Renounced the personal vow ({{.Vow}}) after a candid reckoning."
+  modern.chron.v2230_vow_amends:
+    text: "Made deliberate amends and renewed the personal vow: {{.Vow}}."
+  modern.chron.v2230_rhythm_set:
+    text: "Rebalanced weekly life rhythm across work, rest, family, craft, and fitness."
+  modern.chron.v2230_ritual_started:
+    text: "Began a personal ritual: {{.Ritual}}."
+  modern.chron.v2230_ritual_stopped:
+    text: "Set aside the ritual: {{.Ritual}}."
+  modern.chron.v2230_passion_started:
+    text: "Started a long-term Magnum Opus project: {{.Project}}."
+  modern.chron.v2230_passion_completed:
+    text: "Completed a Magnum Opus heirloom artifact: {{.Project}}."
+  modern.chron.v2230_room_renovated:
+    text: "Renovated a home sanctuary room: {{.Room}}."
+  modern.chron.v2230_decor_set:
+    text: "Refreshed home interior style to {{.Decor}}."
+  modern.chron.v2230_collection_acquired:
+    text: "Added {{.Piece}} to the {{.Collection}} collection."
+  modern.chron.v2230_collection_museum_loan:
+    text: "Loaned the completed {{.Collection}} collection to a public museum gallery."
+  modern.chron.v2230_homestead_started:
+    text: "Established a home smallholding: {{.Homestead}}."
+  modern.chron.v2230_homestead_harvest:
+    text: "Brought in a seasonal harvest from the {{.Homestead}}."
+  modern.chron.v2230_alt_dwelling:
+    text: "Moved into an alternative living arrangement: {{.Mode}}."
+
+  # Memoir "How They Lived" passages (O1/O2/O3)
+  modern.v2230.memoir.how_they_lived_heading:
+    text: "How They Lived"
+  modern.v2230.memoir.rituals_line:
+    text: "Across ordinary weeks, they {{.Rituals}}."
+  modern.v2230.memoir.vows_line:
+    text: "They kept personal codes that earned the quiet remembrance: {{.Titles}}."
+  modern.v2230.memoir.artifacts_line:
+    text: "With patient hands they left behind crafted heirlooms: {{.Artifacts}}."
+
+  # Storylets (packs/modern-2026/storylets_v2230.yaml)
+  modern.story.v2230_flea_market.title:
+    text: "Sunday Flea Market Treasure"
+  modern.story.v2230_flea_market.body:
+    text: "Between crates of faded postcards and brass lamps at the neighborhood market, an old bookseller waves you over to inspect a quiet curiosity."
+  modern.story.v2230_flea_market.c_browse:
+    text: "Pick up a small curiosity ($25)"
+  modern.story.v2230_flea_market.c_chat:
+    text: "Trade stories with the stallholders"
+  modern.story.v2230_flea_market.c_walk:
+    text: "Stroll on with morning coffee"
+
+  modern.story.v2230_first_frost.title:
+    text: "First Frost on the Windowpane"
+  modern.story.v2230_first_frost.body:
+    text: "The season turns overnight. Breath plumes in the morning air and radiators click awake across the block."
+  modern.story.v2230_first_frost.c_tea:
+    text: "Brew spiced tea and savor the quiet ($10)"
+  modern.story.v2230_first_frost.c_prep:
+    text: "Weatherstrip drafts and prep for winter ($60)"
+  modern.story.v2230_first_frost.c_walk:
+    text: "Take a brisk walk in the crisp air"
+
+  modern.story.v2230_cohousing_potluck.title:
+    text: "Co-Housing Courtyard Potluck"
+  modern.story.v2230_cohousing_potluck.body:
+    text: "String lights flicker above the shared courtyard tables as neighbors carry out steaming bowls and debate the monthly maintenance rota."
+  modern.story.v2230_cohousing_potluck.c_cook:
+    text: "Cook a big pot of your favorite dish ($35)"
+  modern.story.v2230_cohousing_potluck.c_rota:
+    text: "Help organize the shared upkeep rota"
+  modern.story.v2230_cohousing_potluck.c_quiet:
+    text: "Wave kindly and enjoy a quiet evening indoors"
+
+  modern.story.v2230_liveaboard_squall.title:
+    text: "Harbor Squall Watch"
+  modern.story.v2230_liveaboard_squall.body:
+    text: "Barometric pressure drops fast and halyards slap against masts across the marina as an evening gale rolls off the water."
+  modern.story.v2230_liveaboard_squall.c_lines:
+    text: "Double mooring lines and chafe guards ($80)"
+  modern.story.v2230_liveaboard_squall.c_haul:
+    text: "Schedule a preventive boatyard haul-out ($350)"
+  modern.story.v2230_liveaboard_squall.c_ride:
+    text: "Stay aboard and ride out the squall"
+
+  modern.story.v2230_homestead_harvest.title:
+    text: "Baskets of the First Harvest"
+  modern.story.v2230_homestead_harvest.body:
+    text: "Morning dew clings to heavy baskets gathered from your own plot—more than one kitchen table can eat in a single week."
+  modern.story.v2230_homestead_harvest.c_share:
+    text: "Leave full baskets on neighbors' porches"
+  modern.story.v2230_homestead_harvest.c_preserve:
+    text: "Can jars and stock the winter pantry ($40)"
+  modern.story.v2230_homestead_harvest.c_supper:
+    text: "Host a long outdoor harvest supper ($60)"
+
+  modern.story.v2230_craft_breakthrough.title:
+    text: "Quiet Workshop Breakthrough"
+  modern.story.v2230_craft_breakthrough.body:
+    text: "After weeks of stubborn fits and false starts on your Magnum Opus build, a tricky joint finally seats flush with a soft click."
+  modern.story.v2230_craft_breakthrough.c_refine:
+    text: "Upgrade hand tools for the fine finish ($50)"
+  modern.story.v2230_craft_breakthrough.c_invite:
+    text: "Invite a friend over to share the workbench ($20)"
+  modern.story.v2230_craft_breakthrough.c_sketch:
+    text: "Sketch the next stage in your workshop notebook"
+
+  # Command Titles (ui.cmd.*)
+  ui.cmd.dismiss_whim:
+    text: "Dismiss Wish"
+  ui.cmd.confront_fear:
+    text: "Confront Active Fear"
+  ui.cmd.add_custom_goal:
+    text: "Add Custom Life Goal"
+  ui.cmd.take_life_vow:
+    text: "Take Personal Life Vow"
+  ui.cmd.resolve_vow_crossroads:
+    text: "Resolve Life Vow Crossroads"
+  ui.cmd.set_life_rhythm:
+    text: "Set Weekly Life Rhythm"
+  ui.cmd.toggle_ritual:
+    text: "Toggle Personal Ritual"
+  ui.cmd.start_passion_project:
+    text: "Start Magnum Opus Project"
+  ui.cmd.advance_passion_project:
+    text: "Advance Magnum Opus Project"
+  ui.cmd.renovate_property_room:
+    text: "Renovate Sanctuary Room"
+  ui.cmd.set_property_decor:
+    text: "Set Home Decor Style"
+  ui.cmd.acquire_collection_piece:
+    text: "Acquire Collection Piece"
+  ui.cmd.loan_collection_to_museum:
+    text: "Loan Collection to Museum"
+  ui.cmd.establish_homestead:
+    text: "Establish Homestead"
+  ui.cmd.tend_homestead:
+    text: "Tend Homestead"
+  ui.cmd.switch_alternative_dwelling:
+    text: "Switch Alternative Dwelling"
+
+  # Prereq Badges, Memoir Conjunctions & TUI Labels
+  modern.v2230.prereq.foreign_travel:
+    text: "International travel"
+  modern.v2230.prereq.complete_set:
+    text: "Complete 5/5 set"
+  modern.v2230.prereq.owned_home_land:
+    text: "Owned home/land"
+  modern.v2230.prereq.suburban_rural_plot:
+    text: "Suburban/rural plot"
+  modern.v2230.memoir.conj_and:
+    text: " and "
+  modern.v2230.memoir.conj_oxford_and:
+    text: ", and "
+  modern.v2230.dwelling.camper_van.short:
+    text: "Low-cost domestic mobility"
+  modern.v2230.dwelling.liveaboard_sailboat.short:
+    text: "Marina mooring · sailing calm"
+  modern.v2230.dwelling.off_grid_cabin.short:
+    text: "Low utilities · solitude calm"
+  modern.v2230.dwelling.intentional_cohousing.short:
+    text: "Shared meals & community"
+  ui.v2230.desk.rhythm:
+    text: "Rhythm 40"
+  ui.v2230.desk.mood:
+    text: "Mood"
+  ui.v2230.desk.wishes:
+    text: "Wishes"
+  ui.v2230.desk.rituals:
+    text: "Rituals"
+  ui.v2230.desk.vows:
+    text: "Life Vows"
+  ui.v2230.housing.rooms:
+    text: "Rooms"
+  ui.v2230.housing.decor:
+    text: "Decor"
+  ui.v2230.housing.homestead:
+    text: "Homestead"

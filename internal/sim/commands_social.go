@@ -2806,6 +2806,36 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 	heirPC.DynastySurnameEN = surEN
 	heirPC.DynastySurnameRU = surRU
 	heirPC.DynastyLineage = lineage
+	// v2.23.0 O3: Unified dynasty heirloom inheritance of completed Magnum Opus Crafted Artifacts & Themed Collections.
+	for _, pp := range fromPCSnap.PassionProjects {
+		if !pp.Completed {
+			continue
+		}
+		inherited := pp
+		if inherited.InheritedGen < 1 {
+			inherited.InheritedGen = 1
+		}
+		inherited.InheritedGen++
+		heirPC.PassionProjects = append(heirPC.PassionProjects, inherited)
+		heirloomCount++
+	}
+	for _, cp := range fromPCSnap.CollectionPieces {
+		if modern.HasOwnedCollectionPiece(heirPC.CollectionPieces, cp.CollectionID, cp.PieceID) {
+			continue
+		}
+		inherited := cp
+		if inherited.InheritedGen < 1 {
+			inherited.InheritedGen = 1
+		}
+		inherited.InheritedGen++
+		heirPC.CollectionPieces = append(heirPC.CollectionPieces, inherited)
+	}
+	for _, colID := range fromPCSnap.LoanedCollections {
+		if !slices.Contains(heirPC.LoanedCollections, colID) {
+			heirPC.LoanedCollections = append(heirPC.LoanedCollections, colID)
+			heirloomCount++
+		}
+	}
 	heirPC.IsPeer = false
 	if fromPCSnap.Mode != "" {
 		heirPC.Mode = fromPCSnap.Mode

@@ -21,6 +21,7 @@ type housingChoiceRow struct {
 	detail    string
 	isCurrent bool
 	available bool
+	isAlt     bool
 }
 
 func buildHousingChoices(hs sim.HousingSummaryView, units string, ru bool) []housingChoiceRow {
@@ -65,6 +66,17 @@ func buildHousingChoices(hs sim.HousingSummaryView, units string, ru bool) []hou
 			available: true,
 		})
 	}
+	// v2.23.0 O3: Alternative & Nomadic Dwellings (listed before Owned Residence so Owned Residence remains the final row).
+	for _, am := range []string{"camper_van", "liveaboard_sailboat", "off_grid_cabin", "intentional_cohousing"} {
+		rows = append(rows, housingChoiceRow{
+			mode:      am,
+			label:     sim.LookupPackLocaleText(lang, "modern.housing_mode."+am),
+			detail:    sim.LookupPackLocaleText(lang, "modern.v2230.dwelling."+am+".short"),
+			isCurrent: hs.Mode == am,
+			available: true,
+			isAlt:     true,
+		})
+	}
 	if hs.HasOwnedLocalHome {
 		rows = append(rows, housingChoiceRow{
 			mode:      sim.HousingOwnedPrimary,
@@ -97,6 +109,11 @@ func (m *Model) OpenHousingModal() {
 func (m *Model) housingRowPreview(r housingChoiceRow) (kernel.CommandEnvelope, wire.ActionPreviewDTO) {
 	if m.client() == nil {
 		return kernel.CommandEnvelope{}, wire.ActionPreviewDTO{}
+	}
+	if r.isAlt {
+		raw, _ := sim.MarshalPayload(sim.SwitchAlternativeDwellingPayload{Mode: r.mode})
+		env := kernel.CommandEnvelope{Type: sim.CmdSwitchAlternativeDwelling, Payload: raw}
+		return env, m.client().Preview(m.Lang, env)
 	}
 	raw, _ := sim.MarshalPayload(sim.ChangeHousingPayload{Mode: r.mode, Tier: r.tier})
 	env := kernel.CommandEnvelope{Type: sim.CmdChangeHousing, Payload: raw}
@@ -238,6 +255,24 @@ func (m *Model) RenderHousingModal(width, height int) string {
 		lines = append(lines, m.Theme.Negative.Render(FitWidth(fmt.Sprintf(
 			pickLang(ru, "Overcrowded by %d child slot(s) — upgrade recommended", "Нехватка места (%d дет. слот.) — лучше расширить жильё"),
 			hs.OvercrowdedSlots), innerW)))
+	}
+	if sanc := m.client().QuerySanctuary(m.Lang); sanc.Homestead.Active || len(sanc.Properties) > 0 {
+		var sParts []string
+		if len(sanc.Properties) > 0 {
+			pr := sanc.Properties[0]
+			if len(pr.RoomLabels) > 0 {
+				sParts = append(sParts, fmt.Sprintf("%s: %s", m.tr("ui.v2230.housing.rooms"), strings.Join(pr.RoomLabels, ", ")))
+			}
+			if pr.DecorLabel != "" {
+				sParts = append(sParts, fmt.Sprintf("%s: %s", m.tr("ui.v2230.housing.decor"), pr.DecorLabel))
+			}
+		}
+		if sanc.Homestead.Active {
+			sParts = append(sParts, fmt.Sprintf("%s: %s (-%d%%)", m.tr("ui.v2230.housing.homestead"), sanc.Homestead.Name, sanc.Homestead.GroceryOffsetPct))
+		}
+		if len(sParts) > 0 {
+			lines = append(lines, m.Theme.Positive.Render(FitWidth(strings.Join(sParts, " · "), innerW)))
+		}
 	}
 	if !compact {
 		lines = append(lines, "")

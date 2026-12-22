@@ -1,0 +1,620 @@
+# Birthseed v2.23.0 (Wave N): Ежедневная агентность, желания, ритм жизни и уют дома (RU)
+strings:
+  # Желания и страхи (O1)
+  modern.v2230.whim.cook_for_parent:
+    text: "Приготовить тёплый ужин для пожилого родителя"
+  modern.v2230.whim.learn_a_song:
+    text: "Выучить любимую песню на инструменте или голосом"
+  modern.v2230.whim.apologize_to_rival:
+    text: "Примириться и извиниться перед давним соперником"
+  modern.v2230.whim.stargaze_night:
+    text: "Провести тихую ночь под звёздным небом"
+  modern.v2230.whim.bake_sourdough:
+    text: "Испечь домашний хлеб на закваске"
+  modern.v2230.whim.handwrite_letter:
+    text: "Написать бумажное письмо близкому человеку"
+  modern.v2230.whim.visit_botanical_garden:
+    text: "Провести день в ботаническом саду"
+  modern.v2230.whim.read_classic_novel:
+    text: "Прочесть классический роман от корки до корки"
+  modern.v2230.whim.host_sunday_table:
+    text: "Накрыть большой воскресный стол"
+  modern.v2230.whim.explore_neighbor_town:
+    text: "Съездить на день в соседний городок"
+  modern.v2230.whim.fear_stagnant_career:
+    text: "Страх: застрять в карьерном застое"
+  modern.v2230.whim.fear_outliving_friends:
+    text: "Страх: пережить старых друзей в одиночестве"
+  modern.v2230.whim.fear_unfulfilled_craft:
+    text: "Страх: оставить любимое дело незавершённым"
+  modern.v2230.whim.fear_losing_roots:
+    text: "Страх: потерять связь с домом и корнями"
+  modern.v2230.whim.fear_financial_cliff:
+    text: "Страх: оступиться на финансовом обрыве"
+
+  # Метрики пользовательских целей (O1)
+  modern.v2230.goal_metric.net_worth_usd:
+    text: "Чистый капитал (USD)"
+  modern.v2230.goal_metric.education:
+    text: "Уровень образования"
+  modern.v2230.goal_metric.health:
+    text: "Уровень здоровья"
+  modern.v2230.goal_metric.reputation:
+    text: "Репутация"
+  modern.v2230.goal_metric.countries_visited:
+    text: "Посещённые страны"
+  modern.v2230.goal_metric.books_read:
+    text: "Прочитанные книги"
+  modern.v2230.goal_metric.savings_usd:
+    text: "Ликвидные сбережения (USD)"
+  modern.v2230.goal_metric.hobby_skill:
+    text: "Мастерство в хобби"
+  modern.v2230.goal_metric.whims_fulfilled:
+    text: "Исполненные желания"
+  modern.v2230.goal_metric.vow_months:
+    text: "Месяцев верности обету"
+
+  # Личные жизненные обеты (O1)
+  modern.v2230.vow.zero_debt.name:
+    text: "Обет жизни без долгов"
+  modern.v2230.vow.zero_debt.desc:
+    text: "Обходиться без кредитов, займов и непогашенных долгов."
+  modern.v2230.vow_title.zero_debt:
+    text: "Хранитель чистого баланса"
+  modern.v2230.vow.minimalist_4_items.name:
+    text: "Минималист (<= 4 вещей)"
+  modern.v2230.vow.minimalist_4_items.desc:
+    text: "Владеть не более чем четырьмя предметами длительного пользования."
+  modern.v2230.vow_title.minimalist_4_items:
+    text: "Путник налегке"
+  modern.v2230.vow.zero_flight_climate.name:
+    text: "Климатический обет без перелётов"
+  modern.v2230.vow.zero_flight_climate.desc:
+    text: "Отказаться от авиаперелётов и беречь углеродный след."
+  modern.v2230.vow_title.zero_flight_climate:
+    text: "Хранитель тихого неба"
+  modern.v2230.vow.radical_generosity_10pct.name:
+    text: "Десятина щедрости (10%)"
+  modern.v2230.vow.radical_generosity_10pct.desc:
+    text: "Регулярно направлять долю дохода на благотворительность."
+  modern.v2230.vow_title.radical_generosity_10pct:
+    text: "Щедрый сосед"
+  modern.v2230.vow.lifelong_learner.name:
+    text: "Учёба всю жизнь"
+  modern.v2230.vow.lifelong_learner.desc:
+    text: "Не прекращать учёбу, языки, чтение или оттачивание ремесла."
+  modern.v2230.vow_title.lifelong_learner:
+    text: "Вечный ученик жизни"
+
+  modern.v2230.vow_crossroads.title:
+    text: "Развилка обета: {{.Vow}}"
+  modern.v2230.vow_crossroads.body:
+    text: "Недавние шаги нарушили личный обет ({{.Vow}}). Вы можете честно сложить его или искупить промах и вернуться к нему."
+  modern.v2230.vow_crossroads.renounce:
+    text: "Честно отказаться от обета"
+  modern.v2230.vow_crossroads.amends:
+    text: "Искупить промах и возобновить обет"
+
+  # 40-блочный недельный ритм жизни (O2)
+  modern.v2230.rhythm.work_study:
+    text: "Работа / Учёба"
+  modern.v2230.rhythm.rest_sleep:
+    text: "Отдых / Сон"
+  modern.v2230.rhythm.family_social:
+    text: "Семья / Общение"
+  modern.v2230.rhythm.hobbies_craft:
+    text: "Хобби / Ремесло"
+  modern.v2230.rhythm.fitness_outdoors:
+    text: "Спорт / Природа"
+  modern.v2230.rhythm.side_ventures:
+    text: "Проекты"
+
+  # Микро-настроения (O2)
+  modern.v2230.moodlet.creative_flow:
+    text: "Творческий поток"
+  modern.v2230.moodlet.fresh_nest:
+    text: "Свежее гнездо"
+  modern.v2230.moodlet.first_harvest_joy:
+    text: "Радость урожая"
+  modern.v2230.moodlet.homesick:
+    text: "Тоска по дому"
+  modern.v2230.moodlet.sleep_deprived_parent:
+    text: "Бессонные ночи родителя"
+  modern.v2230.moodlet.heartbroken:
+    text: "Разбитое сердце"
+  modern.v2230.moodlet.post_concert_euphoria:
+    text: "Эйфория после концерта"
+  modern.v2230.moodlet.cabin_fever:
+    text: "Зимняя хандра"
+  modern.v2230.moodlet.first_snow:
+    text: "Первый снег"
+  modern.v2230.moodlet.heatwave_drain:
+    text: "Изнуряющая жара"
+  modern.v2230.moodlet.monsoon_gloom:
+    text: "Муссонная хмарь"
+  modern.v2230.moodlet.spring_allergy:
+    text: "Весенняя аллергия"
+  modern.v2230.moodlet.winter_cozy:
+    text: "Зимний очаг"
+  modern.v2230.moodlet.whim_fulfilled:
+    text: "Желание исполнено"
+  modern.v2230.moodlet.fear_confronted:
+    text: "Страх преодолён"
+  modern.v2230.moodlet.vow_steadfast:
+    text: "Стойкость обета"
+  modern.v2230.moodlet.goal_achieved:
+    text: "Цель достигнута"
+  modern.v2230.moodlet.vow_guilt:
+    text: "Тяжесть нарушенного обета"
+  modern.v2230.moodlet.sanctuary_calm:
+    text: "Покой убежища"
+  modern.v2230.moodlet.magnum_opus_pride:
+    text: "Гордость за дело жизни"
+
+  # Личные ритуалы (O2)
+  modern.v2230.ritual.dawn_5k_run.name:
+    text: "Рассветная пробежка 5 км"
+  modern.v2230.ritual.dawn_5k_run.desc:
+    text: "Ранние пять километров по тихим утренним улицам."
+  modern.v2230.ritual.dawn_5k_run.memoir:
+    text: "сохраняли привычку пробегать пять километров на рассвете"
+  modern.v2230.ritual.evening_journaling.name:
+    text: "Вечерний дневник"
+  modern.v2230.ritual.evening_journaling.desc:
+    text: "Записи перед сном, обогащающие прозу мемуаров."
+  modern.v2230.ritual.evening_journaling.memoir:
+    text: "исписали целые стопки вечерних дневников при свете лампы"
+  modern.v2230.ritual.sunday_family_dinner.name:
+    text: "Воскресный семейный ужин"
+  modern.v2230.ritual.sunday_family_dinner.desc:
+    text: "Неторопливый еженедельный стол, скрепляющий семью."
+  modern.v2230.ritual.sunday_family_dinner.memoir:
+    text: "собирали близких за тёплым воскресным столом"
+  modern.v2230.ritual.coffee_shop_regular.name:
+    text: "Завсегдатай кофейни"
+  modern.v2230.ritual.coffee_shop_regular.desc:
+    text: "Любимый столик у окна, приносящий соседские знакомства."
+  modern.v2230.ritual.coffee_shop_regular.memoir:
+    text: "имели свой столик в соседской кофейне, где их заказ знали без слов"
+  modern.v2230.ritual.weekly_farmers_market.name:
+    text: "Фермерский рынок по выходным"
+  modern.v2230.ritual.weekly_farmers_market.desc:
+    text: "Сезонные прогулки за свежими продуктами и здоровьем."
+  modern.v2230.ritual.weekly_farmers_market.memoir:
+    text: "в любой сезон ходили по субботам на фермерский рынок с холщовыми сумками"
+  modern.v2230.ritual.vinyl_listening_hour.name:
+    text: "Час виниловых пластинок"
+  modern.v2230.ritual.vinyl_listening_hour.desc:
+    text: "Спокойный вечерний час для цельного прослушивания альбома."
+  modern.v2230.ritual.vinyl_listening_hour.memoir:
+    text: "берегли тихий вечерний час для прослушивания пластинок от начала до конца"
+  modern.v2230.ritual.letter_writing_kin.name:
+    text: "Письма далёким родным"
+  modern.v2230.ritual.letter_writing_kin.desc:
+    text: "Тёплая переписка, сохраняющая связь через расстояния."
+  modern.v2230.ritual.letter_writing_kin.memoir:
+    text: "поддерживали связь с далёкой роднёй неторопливыми письмами от руки"
+  modern.v2230.ritual.digital_sabbath.name:
+    text: "Цифровой день тишины"
+  modern.v2230.ritual.digital_sabbath.desc:
+    text: "Один день в неделю без экранов ради ясности ума."
+  modern.v2230.ritual.digital_sabbath.memoir:
+    text: "каждую неделю берегли день полной тишины без экранов"
+
+  # Проекты Magnum Opus (O3)
+  modern.v2230.passion.wooden_sailboat.name:
+    text: "Реставрация деревянной парусной лодки"
+  modern.v2230.passion.wooden_sailboat.desc:
+    text: "Многолетнее восстановление кедрового корпуса и такелажа."
+  modern.v2230.passion.family_cookbook.name:
+    text: "Иллюстрированная семейная кулинарная книга"
+  modern.v2230.passion.family_cookbook.desc:
+    text: "Сбор, проверка и переплёт рецептов трёх поколений."
+  modern.v2230.passion.handbuilt_violin.name:
+    text: "Скрипка ручной работы"
+  modern.v2230.passion.handbuilt_violin.desc:
+    text: "Вырезанный из ели и клёна фамильный музыкальный инструмент."
+  modern.v2230.passion.stone_cottage.name:
+    text: "Восстановление каменного коттеджа"
+  modern.v2230.passion.stone_cottage.desc:
+    text: "Кладка стен, дубовые балки и живой домашний очаг."
+  modern.v2230.passion.backyard_observatory.name:
+    text: "Домашняя обсерватория во дворе"
+  modern.v2230.passion.backyard_observatory.desc:
+    text: "Деревянный купол и телескоп со шлифованным вручную зеркалом."
+
+  # Комнаты-убежища и стиль интерьера (O3)
+  modern.v2230.room.home_library.name:
+    text: "Домашняя библиотека"
+  modern.v2230.room.home_library.desc:
+    text: "Стеллажи до потолка для учёбы, чтения и внутреннего покоя."
+  modern.v2230.room.soundproof_studio.name:
+    text: "Звукоизолированная студия"
+  modern.v2230.room.soundproof_studio.desc:
+    text: "Акустическое пространство для музыки, записи и творчества."
+  modern.v2230.room.sunroom_greenhouse.name:
+    text: "Зимний сад-оранжерея"
+  modern.v2230.room.sunroom_greenhouse.desc:
+    text: "Светлая застеклённая комната с зеленью круглый год."
+  modern.v2230.room.chefs_kitchen.name:
+    text: "Кухня шефа"
+  modern.v2230.room.chefs_kitchen.desc:
+    text: "Просторный кулинарный центр для семейных ужинов и гостей."
+  modern.v2230.room.maker_workshop.name:
+    text: "Мастерская ремесленника"
+  modern.v2230.room.maker_workshop.desc:
+    text: "Верстак и инструменты для ручной работы и проектов."
+  modern.v2230.room.home_sauna_gym.name:
+    text: "Домашняя сауна и зал"
+  modern.v2230.room.home_sauna_gym.desc:
+    text: "Уголок восстановления, тепла и долголетия."
+  modern.v2230.room.guest_suite.name:
+    text: "Гостевая спальня"
+  modern.v2230.room.guest_suite.desc:
+    text: "Уютные комнаты для приезжающих родных и друзей."
+
+  modern.v2230.decor.minimalist:
+    text: "Минимализм"
+  modern.v2230.decor.warm_rustic:
+    text: "Тёплый рустик"
+  modern.v2230.decor.heritage:
+    text: "Наследие"
+  modern.v2230.decor.bohemian:
+    text: "Бохо"
+
+  # Тематические коллекции и личная галерея (O3)
+  modern.v2230.col.first_edition_books.name:
+    text: "Первые издания книг"
+  modern.v2230.col.first_edition_books.desc:
+    text: "Пять редких изданий в тканевых переплётах — от атласов до фолиантов."
+  modern.v2230.col.first_edition_books.p1:
+    text: "Карманный атлас мира 1924 года"
+  modern.v2230.col.first_edition_books.p2:
+    text: "Сборник «Стихи гавани» (1-й тираж)"
+  modern.v2230.col.first_edition_books.p3:
+    text: "Альпийская хроника в тканевом переплёте"
+  modern.v2230.col.first_edition_books.p4:
+    text: "Повесть с дарственной надписью автора"
+  modern.v2230.col.first_edition_books.p5:
+    text: "Позолоченный фолиант естественной истории"
+
+  modern.v2230.col.vinyl_records.name:
+    text: "Виниловые пластинки"
+  modern.v2230.col.vinyl_records.desc:
+    text: "Пять знаковых изданий для неспешных вечерних прослушиваний."
+  modern.v2230.col.vinyl_records.p1:
+    text: "Джазовый квартет на синем лейбле"
+  modern.v2230.col.vinyl_records.p2:
+    text: "Токийский сити-поп с лентой оби"
+  modern.v2230.col.vinyl_records.p3:
+    text: "Бокс-сет виолончельных сюит"
+  modern.v2230.col.vinyl_records.p4:
+    text: "Пронумерованный тестовый пресс инди-альбома"
+  modern.v2230.col.vinyl_records.p5:
+    text: "Первое моно-издание 1959 года"
+
+  modern.v2230.col.fossils_minerals.name:
+    text: "Окаменелости и минералы"
+  modern.v2230.col.fossils_minerals.desc:
+    text: "Пять геологических экспонатов глубокой древности в витрине."
+  modern.v2230.col.fossils_minerals.p1:
+    text: "Перламутровая раковина аммонита"
+  modern.v2230.col.fossils_minerals.p2:
+    text: "Плита с ордовикским трилобитом"
+  modern.v2230.col.fossils_minerals.p3:
+    text: "Соборная жеода аметиста"
+  modern.v2230.col.fossils_minerals.p4:
+    text: "Балтийский янтарь с инклюзом"
+  modern.v2230.col.fossils_minerals.p5:
+    text: "Травлёный срез железного метеорита"
+
+  modern.v2230.col.mechanical_watches.name:
+    text: "Механические часы"
+  modern.v2230.col.mechanical_watches.desc:
+    text: "Пять часовых калибров, собранных за долгую жизнь."
+  modern.v2230.col.mechanical_watches.p1:
+    text: "Полевые часы с ручным заводом"
+  modern.v2230.col.mechanical_watches.p2:
+    text: "Стальной дайвер с эмалевым безелем"
+  modern.v2230.col.mechanical_watches.p3:
+    text: "Путешественнические часы на два пояса"
+  modern.v2230.col.mechanical_watches.p4:
+    text: "Костюмный хронограф с колонным колесом"
+  modern.v2230.col.mechanical_watches.p5:
+    text: "Калибр с вечным календарём"
+
+  modern.v2230.col.postage_stamps.name:
+    text: "Почтовые марки"
+  modern.v2230.col.postage_stamps.desc:
+    text: "Пять гравированных филателистических блоков в архивных кляссерах."
+  modern.v2230.col.postage_stamps.p1:
+    text: "Блок трансокеанской авиапочты 1936 года"
+  modern.v2230.col.postage_stamps.p2:
+    text: "Юбилейная марка полярной экспедиции"
+  modern.v2230.col.postage_stamps.p3:
+    text: "Гравированный лист полевых цветов"
+  modern.v2230.col.postage_stamps.p4:
+    text: "Морская пара с маяком гавани"
+  modern.v2230.col.postage_stamps.p5:
+    text: "Перевёртка с бипланом"
+
+  modern.v2230.col.botanical_specimens.name:
+    text: "Ботанический гербарий"
+  modern.v2230.col.botanical_specimens.desc:
+    text: "Пять архивных гербарных листов из лесов, гор и побережий."
+  modern.v2230.col.botanical_specimens.p1:
+    text: "Лист лесного адиантума"
+  modern.v2230.col.botanical_specimens.p2:
+    text: "Высокогорный альпийский эдельвейс"
+  modern.v2230.col.botanical_specimens.p3:
+    text: "Засушенная зимняя камелия"
+  modern.v2230.col.botanical_specimens.p4:
+    text: "Лист тихоокеанской ламинарии"
+  modern.v2230.col.botanical_specimens.p5:
+    text: "Позолоченный гербарий дикой орхидеи"
+
+  modern.v2230.col.vintage_cameras.name:
+    text: "Винтажные фотоаппараты"
+  modern.v2230.col.vintage_cameras.desc:
+    text: "Пять классических плёночных камер с живым затвором."
+  modern.v2230.col.vintage_cameras.p1:
+    text: "Двухобъективная зеркалка 6×6"
+  modern.v2230.col.vintage_cameras.p2:
+    text: "Латунный дальномер 35 мм"
+  modern.v2230.col.vintage_cameras.p3:
+    text: "Киотская механическая зеркалка"
+  modern.v2230.col.vintage_cameras.p4:
+    text: "Складная полевая камера с мехами"
+  modern.v2230.col.vintage_cameras.p5:
+    text: "Модульный среднеформатный комплект"
+
+  # Подворье и хозяйство (O3)
+  modern.v2230.homestead.permaculture_garden.name:
+    text: "Пермакультурный огород"
+  modern.v2230.homestead.permaculture_garden.desc:
+    text: "Высокие грядки, компост и щедрый домашний урожай овощей."
+  modern.v2230.homestead.artisanal_vineyard.name:
+    text: "Ремесленный виноградник"
+  modern.v2230.homestead.artisanal_vineyard.desc:
+    text: "Скромные лозы на склоне, дающие осенний урожай."
+  modern.v2230.homestead.heritage_orchard.name:
+    text: "Старинный фруктовый сад"
+  modern.v2230.homestead.heritage_orchard.desc:
+    text: "Яблони, груши и сливы старинных сортов в тени двора."
+  modern.v2230.homestead.apiary.name:
+    text: "Домашняя пасека"
+  modern.v2230.homestead.apiary.desc:
+    text: "Ульи опылителей и банки натурального лугового мёда."
+  modern.v2230.homestead.animal_rescue_sanctuary.name:
+    text: "Приют-убежище для животных"
+  modern.v2230.homestead.animal_rescue_sanctuary.desc:
+    text: "Тихое сельское прибежище для спасённых животных."
+
+  # Альтернативное и кочевое жильё (O3)
+  modern.housing_mode.camper_van:
+    text: "Автодом / Кемпер"
+  modern.housing_mode.liveaboard_sailboat:
+    text: "Жилая парусная яхта"
+  modern.housing_mode.off_grid_cabin:
+    text: "Автономный домик"
+  modern.housing_mode.intentional_cohousing:
+    text: "Кохаузинг-коммуна"
+
+  modern.v2230.dwelling.camper_van.desc:
+    text: "Доступные переезды между городами страны и компактный быт."
+  modern.v2230.dwelling.liveaboard_sailboat.desc:
+    text: "Жизнь у причала: стоянка, покой моря и риск штормов."
+  modern.v2230.dwelling.off_grid_cabin.desc:
+    text: "Низкие счета на солнечной энергии и уединение, но долгая дорога."
+  modern.v2230.dwelling.intentional_cohousing.desc:
+    text: "Общие ужины и хозяйство: сильное сообщество при меньшей приватности."
+
+  # Записи хроники и подписи дельт
+  modern.delta.v2230_rhythm:
+    text: "Недельный ритм жизни (40 блоков)"
+  modern.delta.v2230_ritual:
+    text: "Личный ритуал"
+  modern.delta.v2230_vow:
+    text: "Личный жизненный обет"
+  modern.delta.v2230_goal:
+    text: "Личная цель"
+  modern.delta.v2230_passion:
+    text: "Проект «Дело жизни»"
+  modern.delta.v2230_room:
+    text: "Комната-убежище"
+  modern.delta.v2230_decor:
+    text: "Стиль интерьера"
+  modern.delta.v2230_collection:
+    text: "Экспонат коллекции"
+  modern.delta.v2230_homestead:
+    text: "Подворье и хозяйство"
+
+  modern.chron.v2230_whim_fulfilled:
+    text: "Исполнено личное желание: {{.Whim}}."
+  modern.chron.v2230_fear_confronted:
+    text: "Лицом к лицу преодолён давний страх: {{.Fear}}."
+  modern.chron.v2230_custom_goal_added:
+    text: "Поставлена личная цель: {{.Title}}."
+  modern.chron.v2230_custom_goal_done:
+    text: "Достигнута собственная жизненная цель: {{.Title}}."
+  modern.chron.v2230_vow_taken:
+    text: "Принят личный жизненный обет: {{.Vow}}."
+  modern.chron.v2230_vow_sustained:
+    text: "Обет «{{.Vow}}» выдержан два полных года — заслужен тихий титул: {{.Title}}."
+  modern.chron.v2230_vow_renounced:
+    text: "Личный обет ({{.Vow}}) честно сложен после раздумья."
+  modern.chron.v2230_vow_amends:
+    text: "Промах искуплён, и личный обет возобновлён: {{.Vow}}."
+  modern.chron.v2230_rhythm_set:
+    text: "Перенастроен недельный ритм жизни между работой, отдыхом, семьёй, хобби и спортом."
+  modern.chron.v2230_ritual_started:
+    text: "Начат личный ритуал: {{.Ritual}}."
+  modern.chron.v2230_ritual_stopped:
+    text: "Отложен личный ритуал: {{.Ritual}}."
+  modern.chron.v2230_passion_started:
+    text: "Начат многолетний проект «Дело жизни»: {{.Project}}."
+  modern.chron.v2230_passion_completed:
+    text: "Завершён фамильный артефакт дела жизни: {{.Project}}."
+  modern.chron.v2230_room_renovated:
+    text: "Обустроена домашняя комната-убежище: {{.Room}}."
+  modern.chron.v2230_decor_set:
+    text: "Стиль интерьера дома обновлён на «{{.Decor}}»."
+  modern.chron.v2230_collection_acquired:
+    text: "Экспонат «{{.Piece}}» пополнил коллекцию «{{.Collection}}»."
+  modern.chron.v2230_collection_museum_loan:
+    text: "Полная коллекция «{{.Collection}}» передана на выставку в музейную галерею."
+  modern.chron.v2230_homestead_started:
+    text: "Заложено домашнее хозяйство: {{.Homestead}}."
+  modern.chron.v2230_homestead_harvest:
+    text: "Собран сезонный урожай с хозяйства «{{.Homestead}}»."
+  modern.chron.v2230_alt_dwelling:
+    text: "Выбран альтернативный уклад жилья: {{.Mode}}."
+
+  # Мемуарные фрагменты «Как они жили» (O1/O2/O3)
+  modern.v2230.memoir.how_they_lived_heading:
+    text: "Как они жили"
+  modern.v2230.memoir.rituals_line:
+    text: "В обычные недели они {{.Rituals}}."
+  modern.v2230.memoir.vows_line:
+    text: "Верность личным правилам оставила тихую память: {{.Titles}}."
+  modern.v2230.memoir.artifacts_line:
+    text: "Терпеливые руки оставили после себя фамильные вещи: {{.Artifacts}}."
+
+  # Сторилеты (packs/modern-2026/storylets_v2230.yaml)
+  modern.story.v2230_flea_market.title:
+    text: "Находка на воскресной барахолке"
+  modern.story.v2230_flea_market.body:
+    text: "Между ящиками выцветших открыток и латунных ламп на районном рынке старый букинист подзывает взглянуть на тихую диковинку."
+  modern.story.v2230_flea_market.c_browse:
+    text: "Купить небольшую находку ($25)"
+  modern.story.v2230_flea_market.c_chat:
+    text: "Поболтать с мастерами у прилавков"
+  modern.story.v2230_flea_market.c_walk:
+    text: "Пройти дальше с утренним кофе"
+
+  modern.story.v2230_first_frost.title:
+    text: "Первый иней на стекле"
+  modern.story.v2230_first_frost.body:
+    text: "Сезон сменился за одну ночь: дыхание белеет на морозном воздухе, а по всему кварталу оживают батареи."
+  modern.story.v2230_first_frost.c_tea:
+    text: "Заварить пряный чай и насладиться тишиной ($10)"
+  modern.story.v2230_first_frost.c_prep:
+    text: "Утеплить окна и подготовить дом к зиме ($60)"
+  modern.story.v2230_first_frost.c_walk:
+    text: "Выйти на бодрую прогулку по свежему воздуху"
+
+  modern.story.v2230_cohousing_potluck.title:
+    text: "Общий ужин во дворе кохаузинга"
+  modern.story.v2230_cohousing_potluck.body:
+    text: "Над общими столами во дворе зажигаются гирлянды, соседи выносят дымящиеся блюда и обсуждают график дежурств на месяц."
+  modern.story.v2230_cohousing_potluck.c_cook:
+    text: "Приготовить большую кастрюлю фирменного блюда ($35)"
+  modern.story.v2230_cohousing_potluck.c_rota:
+    text: "Помочь наладить график общих дел"
+  modern.story.v2230_cohousing_potluck.c_quiet:
+    text: "Тепло помахать и провести тихий вечер у себя"
+
+  modern.story.v2230_liveaboard_squall.title:
+    text: "Вахта перед шквалом в марине"
+  modern.story.v2230_liveaboard_squall.body:
+    text: "Барометр резко падает, фалы стучат о мачты по всей гавани — с воды накатывает вечерний шквал."
+  modern.story.v2230_liveaboard_squall.c_lines:
+    text: "Продублировать швартовы и протекторы ($80)"
+  modern.story.v2230_liveaboard_squall.c_haul:
+    text: "Записаться на профилактический подъём на верфь ($350)"
+  modern.story.v2230_liveaboard_squall.c_ride:
+    text: "Остаться на борту и переждать шквал"
+
+  modern.story.v2230_homestead_harvest.title:
+    text: "Корзины первого урожая"
+  modern.story.v2230_homestead_harvest.body:
+    text: "Утренняя роса блестит на тяжёлых корзинах с собственного участка — больше, чем съест одна семья за неделю."
+  modern.story.v2230_homestead_harvest.c_share:
+    text: "Разнести полные корзины по крыльцам соседей"
+  modern.story.v2230_homestead_harvest.c_preserve:
+    text: "Закатать банки в зимнюю кладовую ($40)"
+  modern.story.v2230_homestead_harvest.c_supper:
+    text: "Устроить длинный ужин урожая во дворе ($60)"
+
+  modern.story.v2230_craft_breakthrough.title:
+    text: "Тихий прорыв в мастерской"
+  modern.story.v2230_craft_breakthrough.body:
+    text: "После недель упорных подгонок и неудачных попыток в вашем главном ремесленном проекте сложный узел наконец встаёт на место с мягким щелчком."
+  modern.story.v2230_craft_breakthrough.c_refine:
+    text: "Обновить ручной инструмент для тонкой отделки ($50)"
+  modern.story.v2230_craft_breakthrough.c_invite:
+    text: "Позвать друга разделить вечер за верстаком ($20)"
+  modern.story.v2230_craft_breakthrough.c_sketch:
+    text: "Набросать следующий этап в рабочей тетради"
+
+  # Названия команд (ui.cmd.*)
+  ui.cmd.dismiss_whim:
+    text: "Отпустить желание"
+  ui.cmd.confront_fear:
+    text: "Преодолеть страх"
+  ui.cmd.add_custom_goal:
+    text: "Добавить личную цель"
+  ui.cmd.take_life_vow:
+    text: "Принять жизненный обет"
+  ui.cmd.resolve_vow_crossroads:
+    text: "Разрешить развилку обета"
+  ui.cmd.set_life_rhythm:
+    text: "Настроить недельный ритм"
+  ui.cmd.toggle_ritual:
+    text: "Переключить личный ритуал"
+  ui.cmd.start_passion_project:
+    text: "Начать дело жизни"
+  ui.cmd.advance_passion_project:
+    text: "Продвинуть дело жизни"
+  ui.cmd.renovate_property_room:
+    text: "Обустроить комнату-убежище"
+  ui.cmd.set_property_decor:
+    text: "Выбрать стиль интерьера"
+  ui.cmd.acquire_collection_piece:
+    text: "Приобрести предмет коллекции"
+  ui.cmd.loan_collection_to_museum:
+    text: "Передать коллекцию в музей"
+  ui.cmd.establish_homestead:
+    text: "Основать подворье"
+  ui.cmd.tend_homestead:
+    text: "Поухаживать за подворьем"
+  ui.cmd.switch_alternative_dwelling:
+    text: "Выбрать альтернативное жильё"
+
+  # Требования, союзы мемуаров и подписи интерфейса
+  modern.v2230.prereq.foreign_travel:
+    text: "Поездка за рубеж"
+  modern.v2230.prereq.complete_set:
+    text: "Полный набор 5/5"
+  modern.v2230.prereq.owned_home_land:
+    text: "Свой дом/участок"
+  modern.v2230.prereq.suburban_rural_plot:
+    text: "Пригород/участок"
+  modern.v2230.memoir.conj_and:
+    text: " и "
+  modern.v2230.memoir.conj_oxford_and:
+    text: " и "
+  modern.v2230.dwelling.camper_van.short:
+    text: "Недорогие переезды"
+  modern.v2230.dwelling.liveaboard_sailboat.short:
+    text: "Стоянка · морской покой"
+  modern.v2230.dwelling.off_grid_cabin.short:
+    text: "Низкие счета · уединение"
+  modern.v2230.dwelling.intentional_cohousing.short:
+    text: "Общие ужины и сообщество"
+  ui.v2230.desk.rhythm:
+    text: "Ритм 40"
+  ui.v2230.desk.mood:
+    text: "Настрой"
+  ui.v2230.desk.wishes:
+    text: "Желания"
+  ui.v2230.desk.rituals:
+    text: "Ритуалы"
+  ui.v2230.desk.vows:
+    text: "Обеты"
+  ui.v2230.housing.rooms:
+    text: "Комнаты"
+  ui.v2230.housing.decor:
+    text: "Стиль"
+  ui.v2230.housing.homestead:
+    text: "Подворье"

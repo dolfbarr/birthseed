@@ -1,0 +1,83 @@
+# Birthseed v2.23.0 (Wave N): Signature Personal Rituals
+# Soft-capped 1-2 BW + modest SFC upkeep (HouseholdPoolID) feeding "How They Lived" Memoir prose.
+rituals:
+  - id: "dawn_5k_run"
+    name_key: "modern.v2230.ritual.dawn_5k_run.name"
+    desc_key: "modern.v2230.ritual.dawn_5k_run.desc"
+    memoir_key: "modern.v2230.ritual.dawn_5k_run.memoir"
+    bandwidth_cost: 2
+    monthly_cost_usd: 1500
+    stress_atten: 0.025
+    health_delta: 0.25
+    min_age: 14
+
+  - id: "evening_journaling"
+    name_key: "modern.v2230.ritual.evening_journaling.name"
+    desc_key: "modern.v2230.ritual.evening_journaling.desc"
+    memoir_key: "modern.v2230.ritual.evening_journaling.memoir"
+    bandwidth_cost: 1
+    monthly_cost_usd: 800
+    stress_atten: 0.020
+    enriches_memoir: true
+    min_age: 12
+
+  - id: "sunday_family_dinner"
+    name_key: "modern.v2230.ritual.sunday_family_dinner.name"
+    desc_key: "modern.v2230.ritual.sunday_family_dinner.desc"
+    memoir_key: "modern.v2230.ritual.sunday_family_dinner.memoir"
+    bandwidth_cost: 2
+    monthly_cost_usd: 8500
+    stress_atten: 0.025
+    social_delta: 0.40
+    min_age: 16
+
+  - id: "coffee_shop_regular"
+    name_key: "modern.v2230.ritual.coffee_shop_regular.name"
+    desc_key: "modern.v2230.ritual.coffee_shop_regular.desc"
+    memoir_key: "modern.v2230.ritual.coffee_shop_regular.memoir"
+    bandwidth_cost: 1
+    monthly_cost_usd: 6500
+    stress_atten: 0.015
+    social_delta: 0.25
+    spawns_contact: true
+    min_age: 16
+
+  - id: "weekly_farmers_market"
+    name_key: "modern.v2230.ritual.weekly_farmers_market.name"
+    desc_key: "modern.v2230.ritual.weekly_farmers_market.desc"
+    memoir_key: "modern.v2230.ritual.weekly_farmers_market.memoir"
+    bandwidth_cost: 1
+    monthly_cost_usd: 5500
+    stress_atten: 0.018
+    health_delta: 0.18
+    min_age: 16
+
+  - id: "vinyl_listening_hour"
+    name_key: "modern.v2230.ritual.vinyl_listening_hour.name"
+    desc_key: "modern.v2230.ritual.vinyl_listening_hour.desc"
+    memoir_key: "modern.v2230.ritual.vinyl_listening_hour.memoir"
+    bandwidth_cost: 1
+    monthly_cost_usd: 3500
+    stress_atten: 0.022
+    min_age: 14
+
+  - id: "letter_writing_kin"
+    name_key: "modern.v2230.ritual.letter_writing_kin.name"
+    desc_key: "modern.v2230.ritual.letter_writing_kin.desc"
+    memoir_key: "modern.v2230.ritual.letter_writing_kin.memoir"
+    bandwidth_cost: 1
+    monthly_cost_usd: 1200
+    stress_atten: 0.016
+    social_delta: 0.30
+    enriches_memoir: true
+    min_age: 12
+
+  - id: "digital_sabbath"
+    name_key: "modern.v2230.ritual.digital_sabbath.name"
+    desc_key: "modern.v2230.ritual.digital_sabbath.desc"
+    memoir_key: "modern.v2230.ritual.digital_sabbath.memoir"
+    bandwidth_cost: 1
+    monthly_cost_usd: 0
+    stress_atten: 0.030
+    health_delta: 0.10
+    min_age: 14

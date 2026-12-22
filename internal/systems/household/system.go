@@ -24,8 +24,10 @@ const (
 // System manages the 2-layer 100-slot Bandwidth + Strain engine, Chronic Burnout and max-stress debuffs,
 // CPI-scaled lifestyle & item upkeep, playable 3-year bankruptcy, >$2M capital visibility friction, and aging.
 type System struct {
-	careers   []modern.CareerDef
-	faculties []modern.FacultyDef
+	careers     []modern.CareerDef
+	faculties   []modern.FacultyDef
+	rituals     []modern.RitualDef
+	ritualsByID map[string]modern.RitualDef
 }
 
 func New() *System { return &System{} }
@@ -52,6 +54,7 @@ func (s *System) Subscribe(bus *kernel.EventBus) {
 	bus.Subscribe(modern.EventPersonDied, HandlePersonDied)
 	bus.Subscribe(modern.EventContractPaidOff, HandleContractPaidOff)
 	bus.Subscribe(modern.EventReliefShock, HandleReliefShock)
+	bus.Subscribe(modern.EventMoodletTriggered, HandleMoodletTriggered)
 }
 
 func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
@@ -310,6 +313,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		bwUsed, hasPrimary, spouseOwnsPrimary, minorChildAgesMo, nonCustodialAgesMo, stressIn, buf, agg, hasOwnedItems, upkeepPre := s.buildStressContext(ctx, ent, &pc, hcPtr, city, country, hasGeo)
 		pc.BandwidthUsed = bwUsed
 		if err := ApplyV0102StressTick(ctx, ent, &pc, stressIn, buf); err != nil {
+			return err
+		}
+		if err := s.tickV2230AgencyRhythmSanctuary(ctx, ent, &pc, city, country, hasGeo); err != nil {
 			return err
 		}
 		if ws.Clock.Tick > 0 && ws.Clock.Tick%3 == 0 {
@@ -1199,20 +1205,29 @@ func (s *System) computeStressContext(
 		}
 		if pid == ws.ActiveActorID {
 			var focusBW int
-			switch ws.Focus {
-			case kernel.FocusGrindCareer:
-				focusBW = 25
-			case kernel.FocusUpskill:
-				focusBW = 20
-			case kernel.FocusNetwork:
-				focusBW = 18
-			case kernel.FocusScoutDeals:
-				focusBW = 22
-			case kernel.FocusRecover:
-				focusBW = 5
+			if pc.RoutineAlloc != nil && modern.ValidateRoutineAlloc(*pc.RoutineAlloc) {
+				focusBW = modern.RoutineAllocBandwidth(pc.RoutineAlloc)
+			} else {
+				switch ws.Focus {
+				case kernel.FocusGrindCareer:
+					focusBW = 25
+				case kernel.FocusUpskill:
+					focusBW = 20
+				case kernel.FocusNetwork:
+					focusBW = 18
+				case kernel.FocusScoutDeals:
+					focusBW = 22
+				case kernel.FocusRecover:
+					focusBW = 5
+				}
 			}
 			used += focusBW
 			bwBrk.FocusBW += focusBW
+			onsite := employed && !onSabbatical && !onMedicalLeave && !onParentalLeave && !onServicePause && carPtr != nil && carPtr.RemoteTier == modern.RemoteOnsite
+			if v2230BW := s.v2230ExtraBandwidth(pc, onsite); v2230BW > 0 {
+				used += v2230BW
+				bwBrk.CivicOpsBW += v2230BW
+			}
 		}
 		if employed && !onSabbatical && !onMedicalLeave && !onParentalLeave && !onServicePause && carPtr != nil && carPtr.RemoteTier == modern.RemoteOnsite && agg.CommuteBWSave > 0 {
 			used -= agg.CommuteBWSave
@@ -1592,6 +1607,7 @@ func (s *System) computeStressContext(
 		ErgonomicOverloadRelief:    agg.HasErgonomicSetup && (employed || isStudent),
 		ActiveTraumas:              pc.ActiveTraumas,
 		Focus:                      focus,
+		RoutineAlloc:               pc.RoutineAlloc,
 		Tick:                       ws.Clock.Tick,
 		OnSabbatical:               onSabbatical,
 		OnMedicalLeave:             onMedicalLeave,
@@ -1621,6 +1637,17 @@ func (s *System) computeStressContext(
 	}
 	if hasPrimary || spouseOwnsPrimary {
 		housingAtten = 0.05
+	}
+	if pid == ws.ActiveActorID {
+		sancExtra, ritAtten, moodStress := s.v2230StressBufferExtras(ws, ctx, pid, pc)
+		housingAtten = math.Min(0.11, housingAtten+sancExtra)
+		hobbyAtten = math.Min(0.14, hobbyAtten+ritAtten)
+		// Positive moodlet relief routes through PassiveStressBuffer; negative moodlets add bounded ambient stress.
+		if moodStress < 0 {
+			mainSum += math.Min(0.35, -moodStress*0.10)
+		} else if moodStress > 0 {
+			stressIn.HealthAmbientStressOffset += moodStress
+		}
 	}
 	if modern.HasTherapyPet(hcPtr) {
 		petAtten = 0.09
@@ -1700,6 +1727,22 @@ func EstimateMonthlyLivingCost(
 	if pc.HousingMode != "" {
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 		livingLocal = modern.ComputeBaseLivingCost(scaledWage, city.CostOfLivingMult, pc.LifestyleTier)
+		if altSpec, okAlt := modern.LookupAlternativeDwellingSpec(pc.HousingMode); okAlt && altSpec.LivingCostMult > 0 && altSpec.LivingCostMult != 1.0 {
+			livingLocal = kernel.Amount(math.Round(float64(livingLocal) * altSpec.LivingCostMult))
+		}
+		if pc.Homestead != nil {
+			lat := city.Latitude
+			if lat == 0 {
+				lat = 40.0
+			}
+			atm := modern.ComputeSeasonalWeatherAtmosphere(lat, int(ws.Clock.Tick%12), city.ActiveDisasterKind, ws.Seed, pc.ResidenceCityID, ws.Clock.Tick)
+			if off := modern.HomesteadGroceryOffsetFraction(pc.Homestead, atm.SeasonKey); off > 0 {
+				offBps := int64(math.Round(off * 10_000))
+				if saved, errS := kernel.MulDiv(livingLocal, offBps, 10_000); errS == nil && saved > 0 {
+					livingLocal -= saved
+				}
+			}
+		}
 		if !ownsPrimary && pc.HousingMode != modern.HousingOwnedPrimary {
 			rentLocal = modern.ComputeHousingMonthlyRent(scaledWage, city.RentIndex, pc.HousingMode, pc.HousingTier, false, false)
 			if (pc.HousingMode == modern.HousingRent || pc.HousingMode == modern.HousingRoommates) && modern.IsShortStayNomadRent(pc, ws.Clock.Tick) && rentLocal > 0 {

@@ -312,6 +312,7 @@ type OngoingStressInput struct {
 	ErgonomicOverloadRelief    bool
 	ActiveTraumas              []StressTrauma
 	Focus                      kernel.FocusMode
+	RoutineAlloc               *[6]uint8
 	Tick                       kernel.Tick
 	OnSabbatical               bool
 	OnMedicalLeave             bool
@@ -690,6 +691,10 @@ func OngoingStressLoadWithBreakdown(in OngoingStressInput) OngoingStressBreakdow
 		case TierPenthouse:
 			housingAmb = -3.0
 		}
+	case HousingCamperVan, HousingLiveaboardSailboat, HousingOffGridCabin, HousingIntentionalCohousing:
+		if altSpec, okAlt := LookupAlternativeDwellingSpec(in.HousingMode); okAlt {
+			housingAmb = altSpec.StressOffset
+		}
 	}
 	workAmb += housingAmb
 	appendStressDriver(&bd.StressDrivers, "housing", "modern.vital.driver.housing", housingAmb)
@@ -707,17 +712,21 @@ func OngoingStressLoadWithBreakdown(in OngoingStressInput) OngoingStressBreakdow
 	}
 
 	var focusAmb float64
-	switch in.Focus {
-	case kernel.FocusGrindCareer:
-		focusAmb = 10.0
-	case kernel.FocusUpskill:
-		focusAmb = 6.0
-	case kernel.FocusNetwork:
-		focusAmb = 4.0
-	case kernel.FocusScoutDeals:
-		focusAmb = 6.0
-	case kernel.FocusRecover:
-		// Recovery focus imposes zero work-life strain bonus.
+	if in.RoutineAlloc != nil && ValidateRoutineAlloc(*in.RoutineAlloc) {
+		focusAmb = RoutineAllocStressAmbient(in.RoutineAlloc)
+	} else {
+		switch in.Focus {
+		case kernel.FocusGrindCareer:
+			focusAmb = 10.0
+		case kernel.FocusUpskill:
+			focusAmb = 6.0
+		case kernel.FocusNetwork:
+			focusAmb = 4.0
+		case kernel.FocusScoutDeals:
+			focusAmb = 6.0
+		case kernel.FocusRecover:
+			// Recovery focus imposes zero work-life strain bonus.
+		}
 	}
 	workAmb += focusAmb
 	appendStressDriver(&bd.StressDrivers, "focus", "modern.vital.driver.focus", focusAmb)

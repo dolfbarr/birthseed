@@ -182,6 +182,17 @@ type OverviewDTO struct {
 	CommuteZone             string            `json:"commute_zone,omitempty"`
 	SelfBuildStage          int               `json:"self_build_stage,omitempty"`
 	FoundationChairRole     bool              `json:"foundation_chair_role,omitempty"`
+	Moodlets                []MoodletChipDTO  `json:"moodlets,omitempty"`
+	RoutineAlloc            *[6]uint8         `json:"routine_alloc,omitempty"`
+}
+
+// MoodletChipDTO is a compact transport-safe situational emotional weather chip (v2.23.0 O2).
+type MoodletChipDTO struct {
+	ID         string `json:"id"`
+	Kind       string `json:"kind"`
+	Label      string `json:"label"`
+	Valence    int    `json:"valence"`
+	MonthsLeft int    `json:"months_left"`
 }
 
 // ChronicleEntryWireDTO is a single localized chronicle entry for cursor-paginated feeds.

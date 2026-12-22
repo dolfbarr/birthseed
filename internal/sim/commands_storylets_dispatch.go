@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
@@ -13,6 +14,10 @@ import (
 
 func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr kernel.PendingInterrupt, choiceID string) {
 	storyletID := intr.StoryletID
+	if strings.HasPrefix(storyletID, "v2230_vow_crossroads:") {
+		e.resolveV2230VowCrossroadsInterrupt(ctx, storyletID, choiceID)
+		return
+	}
 	switch storyletID {
 	case legal.StoryletTaxEnforcement:
 		e.resolveTaxEnforcementChoice(ctx, choiceID)

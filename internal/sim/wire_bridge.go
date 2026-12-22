@@ -189,6 +189,11 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 			}
 			out.LifestyleTier = pc.LifestyleTier
 			out.HousingMode = pc.HousingMode
+			out.Moodlets = e.queryMoodletChips(lang, pc, ws.Clock.Tick)
+			if pc.RoutineAlloc != nil && modern.ValidateRoutineAlloc(*pc.RoutineAlloc) {
+				cp := *pc.RoutineAlloc
+				out.RoutineAlloc = &cp
+			}
 			out.CustomNickname = pc.CustomNickname
 			out.CustomEpitaph = pc.CustomEpitaph
 			out.StarredChronicleSeqs = slices.Clone(pc.StarredChronicleSeqs)

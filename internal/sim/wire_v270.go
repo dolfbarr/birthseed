@@ -1198,6 +1198,34 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 	case "query.typology":
 		return e.wireTypologyViewToGeneric(lang), nil
 
+	case "query.agency_rhythm":
+		ar := e.QueryAgencyRhythm(lang)
+		out.Meta["custom_rhythm_active"] = ar.CustomRhythmActive
+		out.Meta["routine_blocks"] = ar.RoutineBlocks
+		out.Meta["rhythm_slot_labels"] = ar.RhythmSlotLabels
+		out.Meta["rhythm_bw"] = ar.RhythmBW
+		out.Meta["whims"] = ar.Whims
+		out.Meta["custom_goals"] = ar.CustomGoals
+		out.Meta["life_vows"] = ar.LifeVows
+		out.Meta["moodlets"] = ar.Moodlets
+		out.Meta["rituals"] = ar.Rituals
+		out.Meta["weather_season_key"] = ar.WeatherSeasonKey
+		out.Meta["weather_utility_pct"] = ar.WeatherUtilityPct
+		out.Meta["total_whims_done"] = ar.TotalWhimsDone
+
+	case "query.sanctuary":
+		sv := e.QuerySanctuary(lang)
+		out.Meta["passion_projects"] = sv.PassionProjects
+		out.Meta["passion_options"] = sv.PassionOptions
+		out.Meta["properties"] = sv.Properties
+		out.Meta["room_options"] = sv.RoomOptions
+		out.Meta["decor_options"] = sv.DecorOptions
+		out.Meta["collections"] = sv.Collections
+		out.Meta["homestead"] = sv.Homestead
+		out.Meta["homestead_options"] = sv.HomesteadOpts
+		out.Meta["alt_dwellings"] = sv.AltDwellings
+		out.Meta["housing_mode"] = sv.HousingMode
+
 	default:
 		return wire.GenericViewDTO{}, fmt.Errorf("%w: %s", ErrUnknownCommand, viewName)
 	}
