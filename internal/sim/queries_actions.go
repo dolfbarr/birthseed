@@ -678,6 +678,60 @@ func provideEducationActions(e *Engine, lang string, _ ActionHubContext) []Actio
 		MinAge:   18,
 	})
 
+	// 6b. v2.17.0 G1-G4 Education, Gap Year, Civil Service & Military Academy commands.
+	specs = append(specs,
+		ActionSpec{
+			ID:       "education:exam_retake_year",
+			Category: ActionCatEducation,
+			Order:    62,
+			Kind:     ActionKindCommand,
+			Title:    LookupCommandTitle(lang, CmdEnterExamRetakeYear),
+			Keywords: "exam retake ronin jaesu fudu gaokao suneung ege cram",
+			Command:  hubCmd(CmdEnterExamRetakeYear, EnterExamRetakeYearPayload{}),
+			MinAge:   17,
+		},
+		ActionSpec{
+			ID:       "education:semester_exchange",
+			Category: ActionCatEducation,
+			Order:    64,
+			Kind:     ActionKindCommand,
+			Title:    LookupCommandTitle(lang, CmdApplySemesterExchange),
+			Keywords: "erasmus exchange semester study abroad bilateral",
+			Command:  hubCmd(CmdApplySemesterExchange, ApplySemesterExchangePayload{TargetISO3: "FRA", Months: 6}),
+			MinAge:   18,
+		},
+		ActionSpec{
+			ID:       "education:start_gap_year",
+			Category: ActionCatEducation,
+			Order:    66,
+			Kind:     ActionKindCommand,
+			Title:    LookupCommandTitle(lang, CmdStartGapYear),
+			Keywords: "gap year working holiday travel youth",
+			Command:  hubCmd(CmdStartGapYear, StartGapYearPayload{TargetISO3: "AUS"}),
+			MinAge:   17,
+		},
+		ActionSpec{
+			ID:       "career:civil_service_exam",
+			Category: ActionCatCareer,
+			Order:    68,
+			Kind:     ActionKindCommand,
+			Title:    LookupCommandTitle(lang, CmdTakeCivilServiceExam),
+			Keywords: "civil service exam guokao upsc insp fso diplomat policy",
+			Command:  hubCmd(CmdTakeCivilServiceExam, TakeCivilServiceExamPayload{}),
+			MinAge:   20,
+		},
+		ActionSpec{
+			ID:       "career:military_academy",
+			Category: ActionCatCareer,
+			Order:    70,
+			Kind:     ActionKindCommand,
+			Title:    LookupCommandTitle(lang, CmdApplyMilitaryAcademy),
+			Keywords: "military academy officer aviator sandhurst west point",
+			Command:  hubCmd(CmdApplyMilitaryAcademy, ApplyMilitaryAcademyPayload{Branch: "officer"}),
+			MinAge:   17,
+		},
+	)
+
 	// 7. Dual-System Trade Apprenticeships (Ages 16-20, all 3 tracks).
 	for idx, tradeID := range []string{modern.TradeElecHVAC, modern.TradeIndustrialCNC, modern.TradeITFieldOps} {
 		specID := "education:apprenticeship"

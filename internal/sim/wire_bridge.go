@@ -214,6 +214,17 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 			out.SurgicalMenopause = pc.SurgicalMenopause
 			out.HRTActive = pc.HRTActive
 			out.FamilyStructure = pc.FamilyStructure
+			out.SecondaryTrackID = pc.SecondaryTrackID
+			out.MagnetSchool = pc.MagnetSchool
+			out.NationalExamScore = pc.NationalExamScore
+			out.ExamRetakeMonthsLeft = pc.ExamRetakeMonthsLeft
+			out.EnrolledStudyMode = pc.EnrolledStudyMode
+			out.HIndex = pc.HIndex
+			out.MilitaryServiceMonths = pc.MilitaryServiceMonths
+			if pc.Military != nil {
+				out.MilitaryAcademyActive = pc.Military.AcademyActive
+				out.MilitaryPensionVested = pc.Military.PensionVested
+			}
 			if pc.ResidenceCountryID != 0 {
 				if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 					out.CountryName = e.RenderTextRef(lang, cEnt.NameRef)
@@ -1062,6 +1073,21 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["tuition_regime"] = string(edu.TuitionRegime)
 		out.Meta["degrees_count"] = len(edu.Degrees)
 		out.Meta["faculties_count"] = len(edu.Faculties)
+		chEdu := e.QueryCharacter(lang)
+		out.Meta["secondary_track_label"] = chEdu.SecondaryTrackIDText
+		out.Meta["magnet_school_label"] = chEdu.MagnetSchoolText
+		out.Meta["national_exam_label"] = chEdu.NationalExamText
+		out.Meta["national_exam_score"] = chEdu.NationalExamScore
+		out.Meta["exam_retake_months_left"] = chEdu.ExamRetakeMonthsLeft
+		out.Meta["study_mode_label"] = chEdu.EnrolledStudyModeText
+		out.Meta["semester_exchange_label"] = chEdu.SemesterExchangeText
+		out.Meta["h_index"] = chEdu.HIndex
+		out.Meta["publications_count"] = chEdu.PublicationsCount
+		out.Meta["military_service_months"] = chEdu.MilitaryServiceMonths
+		out.Meta["military_academy_label"] = chEdu.MilitaryAcademyText
+		out.Meta["military_officer_grade"] = chEdu.MilitaryOfficerGrade
+		out.Meta["military_pension_vested"] = chEdu.MilitaryPensionVested
+		out.Meta["military_gi_bill"] = chEdu.MilitaryGIBillEligible
 		for _, d := range edu.Degrees {
 			out.Items = append(out.Items, map[string]any{
 				"kind":         "degree",

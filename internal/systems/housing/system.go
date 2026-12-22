@@ -592,6 +592,10 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			}
 			adjMult := kernel.Clamp(prop.RentAskMult, 0.85, 1.15) * modern.PropertyRenovationRentMult(prop.Condition, prop.RenovationLevel, prop.RenovationAgeMonths)
 			eff, _ := kernel.MulDiv(br, int64(math.Round(adjMult*10_000)), 10_000)
+			// v2.17.0 G3: Cash-crop / cropland revenues scale dynamically (±15-25%) with live commodity cycles.
+			if prop.PropertyClass == modern.PropClassLandAgri && prop.PropertyTier == modern.LandGradeCropland && eff > 0 {
+				eff = modern.ApplyCommodityCycleToAmount(eff, modern.CommodityCycleMultiplier(ws, ctx.Components, city.CountryID))
+			}
 			if prop.ManagedByAgency && eff > 0 {
 				eff, _ = kernel.MulDiv(eff, 90, 100)
 			}

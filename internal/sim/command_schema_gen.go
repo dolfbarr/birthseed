@@ -40,11 +40,18 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "target_city_id", Type: "entity_id", Required: true},
 		{Name: "remote_tier", Type: "string"},
 	},
+	"apply_military_academy": {
+		{Name: "branch", Type: "string"},
+	},
 	"apply_naturalization": {
 		{Name: "target_iso3", Type: "string", Required: true},
 		{Name: "adopt_local_given_name", Type: "bool"},
 		{Name: "adopted_given_en", Type: "string"},
 		{Name: "adopted_given_ru", Type: "string"},
+	},
+	"apply_semester_exchange": {
+		{Name: "target_iso3", Type: "string", Required: true},
+		{Name: "months", Type: "int"},
 	},
 	"apply_visa": {
 		{Name: "target_iso3", Type: "string", Required: true},
@@ -209,6 +216,8 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "use_loan", Type: "bool"},
 		{Name: "target_country_iso3", Type: "string"},
 		{Name: "accompany_family", Type: "bool"},
+		{Name: "study_mode", Type: "string"},
+		{Name: "thesis_topic", Type: "string"},
 	},
 	"enter_circuit_race": {
 		{Name: "vehicle_id", Type: "string", Required: true},
@@ -713,6 +722,11 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "kitchen_foh_ratio", Type: "float"},
 		{Name: "hygiene_budget_tier", Type: "string"},
 	},
+	"set_school_option": {
+		{Name: "action", Type: "string", Required: true},
+		{Name: "kind", Type: "string"},
+		{Name: "child_id", Type: "entity_id"},
+	},
 	"set_self_elder_care": {
 		{Name: "mode", Type: "string"},
 		{Name: "toggle_physio", Type: "bool"},
@@ -760,6 +774,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "budget_usd", Type: "money_minor"},
 		{Name: "collaborator_id", Type: "entity_id"},
 		{Name: "collaborator_share_bps", Type: "int"},
+	},
+	"start_gap_year": {
+		{Name: "target_iso3", Type: "string", Required: true},
 	},
 	"start_hobby": {
 		{Name: "discipline", Type: "string", Required: true},

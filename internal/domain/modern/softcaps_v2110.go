@@ -36,6 +36,7 @@ type ActiveSideHustleRecord struct {
 type EnrolledDegree struct {
 	Tier             string          `json:"tier"`
 	MonthsLeft       int             `json:"months_left"`
+	TotalMonths      int             `json:"total_months,omitempty"`
 	MajorID          string          `json:"major_id,omitempty"`
 	SpecializationID string          `json:"specialization_id,omitempty"`
 	MinorMajorID     string          `json:"minor_major_id,omitempty"`
@@ -45,6 +46,8 @@ type EnrolledDegree struct {
 	LanguageTrack    string          `json:"lang_track,omitempty"`
 	FellowshipID     string          `json:"fellowship_id,omitempty"`
 	StipendMonthly   kernel.Amount   `json:"stipend_monthly,omitempty"`
+	StudyMode        string          `json:"study_mode,omitempty"`   // "" | "full_time" | "part_time_evening" | "open_university"
+	ThesisTopic      string          `json:"thesis_topic,omitempty"` // optional Master's/PhD thesis topic
 }
 
 // ExceedsPhysicalBWCeiling reports whether adding delta BW breaches the physical ceiling (BandwidthCap + 75).
@@ -282,6 +285,7 @@ func (pc PersonComponent) EffectiveEnrolledDegrees() []EnrolledDegree {
 			LanguageTrack:    pc.EnrolledLanguageTrack,
 			FellowshipID:     pc.EnrolledFellowshipID,
 			StipendMonthly:   pc.EnrolledStipendMonthly,
+			StudyMode:        pc.EnrolledStudyMode,
 		}}
 	}
 	return nil
@@ -316,6 +320,7 @@ func (pc *PersonComponent) SyncEnrolledDegrees(list []EnrolledDegree) {
 		pc.EnrolledLanguageTrack = ""
 		pc.EnrolledFellowshipID = ""
 		pc.EnrolledStipendMonthly = 0
+		pc.EnrolledStudyMode = ""
 		return
 	}
 	pc.EnrolledDegrees = clean
@@ -331,6 +336,7 @@ func (pc *PersonComponent) SyncEnrolledDegrees(list []EnrolledDegree) {
 	pc.EnrolledLanguageTrack = p0.LanguageTrack
 	pc.EnrolledFellowshipID = p0.FellowshipID
 	pc.EnrolledStipendMonthly = p0.StipendMonthly
+	pc.EnrolledStudyMode = p0.StudyMode
 }
 
 // EffectiveLanguageCourses returns active language courses, seamlessly promoting legacy scalar ActiveLanguageCourse.

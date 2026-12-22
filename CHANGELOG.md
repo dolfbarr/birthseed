@@ -6,6 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.17.0] - 2026-12-22
+
+### Added
+- **Primary/Secondary School Tracking, Cutoffs, National Entrance Exams, Tournaments, Homeschooling, *Futōkō*, Bullying & Youth Rites (`G1`)**:
+  - Replaced birthday-only primary entry with country academic-calendar cutoffs (`Sep 1` US/EU/RU/CN, `Apr 1` JP, `Mar 1` KR, `Jan 1` Southern Hemisphere) and border birth-month redshirting/early-entry choices (`set_school_option` `entry_timing`) affecting peer relative-age advantage.
+  - Added country-authentic secondary pathways (`SecondaryTrackID`, `omitempty`): DACH (*Gymnasium*/*Realschule*/*Hauptschule* + *Abendgymnasium*/*Fachabitur* late bridge), UK (Grammar/Comprehensive -> `A-Levels`/`BTEC`), France (*Lycée Général*/*Technologique*/*Professionnel*), and East Asia (`CN Zhongkao` Academic Prep vs. Vocational HS).
+  - Added competitive selective magnet high schools (`gifted_science`, `arts_magnet`, `sports_magnet`, ages `12–15`), named high-stakes national entrance exams (`CN Gaokao`, `KR Suneung`, `JP Kyōtsū`, `RUS ЕГЭ`, `FRA Bac`, `GBR A-Levels`, `USA SAT/ACT`), and structured 12-month cram-school retake years (`enter_exam_retake_year` — *rōnin*/*jaesu*/*fùdú*, `+16 BW`).
+  - Added 3-stage high-school club tournaments (`JP Koshien / Inter-High`, Varsity Nationals, Academic Olympiad Finals), country-regulated homeschooling (legal in US/GB/CA/RU/AU; restricted in DE/SE/JP except medical exemption), clinical *futōkō* school-refusal recovery distinct from truancy, student-perspective bullying & cyberbullying storylets (`packs/modern-2026/storylets_v2170.yaml`) with 5 governance-scaled reporting paths, youth physical/social milestones (`5–17`), and personal quirk tags (`quirk:coffee`/`tea`/`night_owl`/`early_bird`/`bookworm`/`thrift_hunter`).
+- **Lifelong Higher Education, Credit Carryover, Exchange, Gap Year, Target-ISO3 Sabbaticals & Named Research (`G2`)**:
+  - Added `StudyMode` (`full_time` | `part_time_evening` | `open_university`) on higher-education enrollments with lower bandwidth (`8–12 BW`), `1.5x` duration, halved working-student dropout penalty, and statutory `65+` senior-auditor tuition waivers.
+  - Added `CompletedCreditsByFaculty` preserving `50%–75%` of completed months on dropout/major-switch re-enrollment, two-phase `apply_semester_exchange` (`6m`/`12m` Erasmus/bilateral exchange with monthly stipend & zero degree reset), player-directed `start_gap_year` (`17–25`, Working Holiday visa), `TargetISO3` sabbaticals with strict host-country `PropUseVacation` discounts & companion relation edge updates, and named `ResearchRecords` (`Title/Field`, `JournalTier 1–3`, annual `Citations`, `HIndex`) + Master's/PhD thesis defense milestones.
+- **New Professions, Localized Licensing & Civil-Service Exams, Commodity-Indexed Wages & Foreign Relicensing (`G3`)**:
+  - Added 12 roles to `packs/modern-2026/careers.yaml` (`train_driver`, `rail_operations_manager`, `library_assistant`, `librarian`, `chief_archivist`, `bartender_mixologist`, `head_sommelier_bar_mgr`, `military_aviator`, and the 4-rung `mining` track: `mine_technician` -> `mining_engineer` -> `site_superintendent` -> `mining_operations_director`).
+  - Localized medical/legal/teacher licensing exam labels by jurisdiction (`USMLE`/`MCCQE`/`PLAB`, `Staatsexamen`/`SQE`/`Shihō Shiken`/`UBE`, `Praxis`/`QTS`/`CAPES`) and added two-phase `take_civil_service_exam` (`CN Guokao`, `IND UPSC`, `KR Grade 5/9`, `FRA INSP`, `USA FSO`, `JPN Kokka Kōmuin`).
+  - Coupled `agritech`, `mining`, and `energy` wages plus `LandGradeCropland` farm revenues dynamically (`±15%–25%`) to live `AssetClassCommodity` / `ShockEnergy` cycles.
+  - Added host-language `>= B2` fluency gate and `3–12m` supervised adaptation bridging windows (`LicenseAdaptations`) for cross-system foreign medical/legal relicensing.
+- **Military Academies, Officer Promotion Boards, Aviator->Airline & 20-Year Military Pensions (`G4`)**:
+  - Added two-phase `apply_military_academy` (USMA/USNA/USAFA, KMA, NDA, NUDT, RUS institutes, Sandhurst, Saint-Cyr, generic; `$0` tuition, SFC cadet stipend, `5–8y` active-duty obligation with early-resignation buyout).
+  - Replaced generic layoff rolls for commissioned officers with `36–60m` Officer Promotion Boards (`O-1..O-6`) and honorable Up-or-Out separation with severance after 2 non-selections.
+  - Added `military_aviator` `>= 60m` flight-duty `ATPL` credit (`-60%` fee, `+30%` pass odds, direct `commercial_first_officer`/`airline_captain` eligibility), 20-year (`240m`) immediate CPI-indexed defined-benefit military pension (`40%–50%` via `TreasuryID`), `36m` GI-Bill veteran education stipend, and SFC Line-of-Duty Survivor Gratuity + monthly family stipend.
+
 ## [2.16.0] - 2026-12-22
 
 ### Added

@@ -316,12 +316,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			weight *= 2.5
 		}
 
+		tpyEv := ws.Clock.Calendar.TicksPerYear
+		if tpyEv <= 0 {
+			tpyEv = 12
+		}
+		isComingOfAgeTick := pc.AgeYears == 18 && int64(ws.Clock.Tick-pc.BirthTick) == 18*tpyEv
 		if st.Critical {
 			if st.MaxHealth > 0 && !strings.HasPrefix(st.ID, "desire_") {
 				emergencyHealthCandidates = append(emergencyHealthCandidates, weightedCandidate{st: st, weight: weight})
 			} else if isCrisisOrHealthStorylet(st) {
 				crisisCandidates = append(crisisCandidates, weightedCandidate{st: st, weight: weight})
-			} else if narrativeGapClear && ws.Clock.Tick > 0 && len(ws.PendingInterrupts) == 0 && pc.PendingCase == nil && pc.LegalStatus != modern.LegalStatusIndicted {
+			} else if narrativeGapClear && !isComingOfAgeTick && ws.Clock.Tick > 0 && len(ws.PendingInterrupts) == 0 && pc.PendingCase == nil && pc.LegalStatus != modern.LegalStatusIndicted {
 				narrativeCandidates = append(narrativeCandidates, weightedCandidate{st: st, weight: weight})
 			}
 			continue

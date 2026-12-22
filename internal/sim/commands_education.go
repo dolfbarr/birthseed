@@ -43,6 +43,8 @@ type EnrollEducationPayload struct {
 	UseLoan           bool                   `json:"use_loan,omitempty"`            // deferred student loan (CreditScore >= 620; also combines with parents_copay)
 	TargetCountryISO3 string                 `json:"target_country_iso3,omitempty"` // optional foreign study hub (v0.14.1 Study Abroad)
 	AccompanyFamily   bool                   `json:"accompany_family,omitempty"`    // G3 move spouse + minor children together (+35% subsistence proof)
+	StudyMode         string                 `json:"study_mode,omitempty"`          // v2.17.0 G2: full_time | part_time_evening | open_university
+	ThesisTopic       string                 `json:"thesis_topic,omitempty"`        // v2.17.0 G2: optional Master's/PhD thesis topic
 }
 
 type qualifyingParentShare struct {
@@ -302,6 +304,9 @@ type enrollEducationPlan struct {
 	DepthUSD            kernel.Amount
 	FinalOdds           float64
 	Deterministic       bool
+	StudyMode           string
+	ThesisTopic         string
+	UsedCreditFaculty   string
 }
 
 type enrollEducationHandler struct{ eng *Engine }
@@ -435,7 +440,12 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 				}
 			}
 		}
-		if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, spec.BandwidthCost) {
+		if !modern.IsValidStudyMode(p.StudyMode) {
+			return ActionPlan{}, fmt.Errorf("%w: unknown study_mode %q", ErrInvalidCommand, p.StudyMode)
+		}
+		studyMode := modern.NormalizeStudyMode(p.StudyMode)
+		effBWCost := modern.StudyModeBandwidthCost(spec.BandwidthCost, studyMode)
+		if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, effBWCost) {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusBlocked,
 				PrereqTextEN: "Mental Bandwidth Ceiling",
@@ -629,13 +639,20 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 			return ActionPlan{}, fmt.Errorf("%w: university tier/seat (%q, %q) unavailable in %s", ErrInvalidCommand, instTier, seatTrack, studyCC.ISO3)
 		}
 
-		// National duration & tuition multiplier with GEM credit, faculty, university tier & minor scaling.
+		// National duration & tuition multiplier with GEM credit, faculty, study mode (1.5x part-time/open), credit carryover (50-75%), university tier & minor scaling.
 		durMo := modern.EffectiveDegreeDurationMonths(studyCC.ISO3, spec.Tier, majorID, pc.EarnedDegrees, pc.Degrees)
 		if hasFac && fac.DurationMult > 0 && spec.Tier != modern.DegreeProfessional {
 			durMo = int(math.Round(float64(durMo) * fac.DurationMult))
 			if durMo < 12 {
 				durMo = 12
 			}
+		}
+		if modeMult := modern.StudyModeDurationMult(studyMode); modeMult > 1.0 {
+			durMo = int(math.Round(float64(durMo) * modeMult))
+		}
+		savedCredits, usedCreditFac := modern.ComputeCreditCarryoverMonths(pc.CompletedCreditsByFaculty, majorID, durMo)
+		if savedCredits > 0 && durMo-savedCredits >= 6 {
+			durMo -= savedCredits
 		}
 		facTuitionMult := 1.0
 		if hasFac && fac.TuitionMult > 0 {
@@ -660,6 +677,12 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		if pc.ScholarshipVoucherPct > 0 && state.Clock.Tick <= pc.ScholarshipVoucherExpires {
 			usedVoucher = true
 			voucherPct = math.Min(pc.ScholarshipVoucherPct, 1.0)
+		}
+		if modern.SeniorAuditorTuitionWaiver(studyCC.ISO3, pc.AgeYears, studyMode) {
+			voucherPct = 1.0
+		}
+		if pc.Military != nil && pc.Military.GIBillEligible && pc.Military.GIBillMonthsRemaining > 0 {
+			voucherPct = 1.0
 		}
 		var recLtr *modern.RecommendationLetter
 		socEdu, _, _ := kernel.GetComponent[modern.SocialProfileComponent](actor, h.eng.Components, modern.CompSocial)
@@ -939,6 +962,18 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 				factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.secondary_track", Delta: trBonus})
 			}
 		}
+		if secD := modern.SecondaryTrackUniOddsDelta(pc.SecondaryTrackID); secD != 0 && spec.Tier == modern.DegreeBachelors {
+			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.secondary_track", Delta: secD})
+		}
+		if _, _, magD := modern.MagnetMonthlyBonuses(pc.MagnetSchool); magD > 0 && spec.Tier == modern.DegreeBachelors {
+			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.aptitude", Delta: magD})
+		}
+		if pc.NationalExamScore > 0 && !isAbroad && spec.Tier == modern.DegreeBachelors {
+			exDef := modern.NationalExamForISO(studyCC.ISO3)
+			if exD := modern.ExamScoreUniOddsDelta(exDef, pc.NationalExamScore, uniOpt.Tier); exD != 0 {
+				factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.education", Delta: exD})
+			}
+		}
 		if hasFac && fac.SelectivityDelta != 0 {
 			factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.selectivity", Delta: fac.SelectivityDelta})
 		}
@@ -1128,6 +1163,9 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 				DepthUSD:          studyCity.MonthlyDepthUSD,
 				FinalOdds:         odds.FinalOdds,
 				Deterministic:     false,
+				StudyMode:         studyMode,
+				ThesisTopic:       strings.TrimSpace(p.ThesisTopic),
+				UsedCreditFaculty: usedCreditFac,
 			},
 		}, nil
 
@@ -1359,6 +1397,7 @@ func (h *enrollEducationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 		curDegs = append(curDegs, modern.EnrolledDegree{
 			Tier:             p.DegreeTier,
 			MonthsLeft:       p.DurationMo,
+			TotalMonths:      p.DurationMo,
 			MajorID:          p.MajorID,
 			SpecializationID: p.SpecializationID,
 			MinorMajorID:     p.MinorMajorID,
@@ -1366,8 +1405,13 @@ func (h *enrollEducationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 			InstitutionTier:  p.InstitutionTier,
 			SeatTrack:        p.SeatTrack,
 			StipendMonthly:   p.MonthlyStipendLocal,
+			StudyMode:        p.StudyMode,
+			ThesisTopic:      p.ThesisTopic,
 		})
 		pc.SyncEnrolledDegrees(curDegs)
+		if p.UsedCreditFaculty != "" && pc.CompletedCreditsByFaculty != nil {
+			delete(pc.CompletedCreditsByFaculty, p.UsedCreditFaculty)
+		}
 		if p.UsedVoucher {
 			pc.ScholarshipVoucherPct = 0
 			pc.ScholarshipVoucherExpires = 0

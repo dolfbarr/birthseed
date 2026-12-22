@@ -1,0 +1,298 @@
+# Birthseed v2.17.0 (Wave H): Student Bullying & Cyberbullying, Futoko School Refusal,
+# Youth Rites (Ages 5-17), Teen Crush & Adolescent Dating, Club Tournaments & Thesis Defense.
+storylets:
+  - id: "v217_schoolyard_bullying"
+    title_key: "modern.story.v217_schoolyard_bullying.title"
+    body_key: "modern.story.v217_schoolyard_bullying.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 6
+    max_age: 14
+    weight: 0.24
+    choices:
+      - id: "report_teacher_principal"
+        label_key: "modern.story.v217_schoolyard_bullying.c_report"
+        cost_usd: 0
+        stress_delta: -3
+        reputation_delta: 1
+      - id: "tell_parents"
+        label_key: "modern.story.v217_schoolyard_bullying.c_parents"
+        cost_usd: 0
+        stress_delta: -4
+        rel_strength_delta: 4
+      - id: "school_counselor"
+        label_key: "modern.story.v217_schoolyard_bullying.c_counselor"
+        cost_usd: 0
+        stress_delta: -5
+        health_delta: 1
+      - id: "bystander_solidarity"
+        label_key: "modern.story.v217_schoolyard_bullying.c_bystander"
+        cost_usd: 0
+        stress_delta: -2
+        reputation_delta: 3
+      - id: "request_school_transfer"
+        label_key: "modern.story.v217_schoolyard_bullying.c_transfer"
+        cost_usd: 0
+        stress_delta: -6
+        education_delta: 1
+
+  - id: "v217_cyberbullying_groupchat"
+    title_key: "modern.story.v217_cyberbullying_groupchat.title"
+    body_key: "modern.story.v217_cyberbullying_groupchat.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 11
+    max_age: 17
+    weight: 0.22
+    choices:
+      - id: "report_teacher_principal"
+        label_key: "modern.story.v217_cyberbullying_groupchat.c_report"
+        cost_usd: 0
+        stress_delta: -3
+        reputation_delta: 1
+      - id: "tell_parents"
+        label_key: "modern.story.v217_cyberbullying_groupchat.c_parents"
+        cost_usd: 0
+        stress_delta: -4
+        rel_strength_delta: 3
+      - id: "school_counselor"
+        label_key: "modern.story.v217_cyberbullying_groupchat.c_counselor"
+        cost_usd: 0
+        stress_delta: -5
+        health_delta: 1
+      - id: "bystander_solidarity"
+        label_key: "modern.story.v217_cyberbullying_groupchat.c_bystander"
+        cost_usd: 0
+        stress_delta: -3
+        reputation_delta: 3
+      - id: "request_school_transfer"
+        label_key: "modern.story.v217_cyberbullying_groupchat.c_transfer"
+        cost_usd: 0
+        stress_delta: -5
+
+  - id: "v217_futoko_school_refusal"
+    title_key: "modern.story.v217_futoko_school_refusal.title"
+    body_key: "modern.story.v217_futoko_school_refusal.body"
+    category: "health"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 10
+    max_age: 17
+    weight: 0.12
+    choices:
+      - id: "correspondence_study"
+        label_key: "modern.story.v217_futoko_school_refusal.c_correspondence"
+        cost_usd: 0
+        stress_delta: -6
+        education_delta: 1
+      - id: "school_therapy_plan"
+        label_key: "modern.story.v217_futoko_school_refusal.c_therapy"
+        cost_usd: 0
+        stress_delta: -8
+        health_delta: 2
+      - id: "parent_supported_return"
+        label_key: "modern.story.v217_futoko_school_refusal.c_return"
+        cost_usd: 0
+        stress_delta: -4
+        education_delta: 2
+        rel_strength_delta: 4
+
+  - id: "v217_teen_first_crush"
+    title_key: "modern.story.v217_teen_first_crush.title"
+    body_key: "modern.story.v217_teen_first_crush.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 13
+    max_age: 17
+    weight: 0.28
+    choices:
+      - id: "pass_a_note"
+        label_key: "modern.story.v217_teen_first_crush.c_note"
+        cost_usd: 0
+        stress_delta: -4
+        reputation_delta: 2
+      - id: "study_library_together"
+        label_key: "modern.story.v217_teen_first_crush.c_study"
+        cost_usd: 0
+        stress_delta: -3
+        education_delta: 2
+      - id: "keep_it_secret"
+        label_key: "modern.story.v217_teen_first_crush.c_secret"
+        cost_usd: 0
+        stress_delta: 1
+
+  - id: "v217_adolescent_dating"
+    title_key: "modern.story.v217_adolescent_dating.title"
+    body_key: "modern.story.v217_adolescent_dating.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    max_age: 17
+    weight: 0.24
+    choices:
+      - id: "school_festival_walk"
+        label_key: "modern.story.v217_adolescent_dating.c_festival"
+        cost_usd: 0
+        stress_delta: -5
+        reputation_delta: 2
+      - id: "balance_exams_and_time"
+        label_key: "modern.story.v217_adolescent_dating.c_balance"
+        cost_usd: 0
+        education_delta: 2
+        stress_delta: -2
+
+  - id: "v217_sibling_rivalry_alliance"
+    title_key: "modern.story.v217_sibling_rivalry_alliance.title"
+    body_key: "modern.story.v217_sibling_rivalry_alliance.body"
+    category: "family"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 5
+    max_age: 17
+    weight: 0.26
+    choices:
+      - id: "team_up_against_chores"
+        label_key: "modern.story.v217_sibling_rivalry_alliance.c_alliance"
+        cost_usd: 0
+        stress_delta: -4
+        rel_strength_delta: 6
+      - id: "compete_for_top_marks"
+        label_key: "modern.story.v217_sibling_rivalry_alliance.c_rivalry"
+        cost_usd: 0
+        education_delta: 3
+        stress_delta: 2
+
+  - id: "v217_childhood_learn_bike_swim"
+    title_key: "modern.story.v217_childhood_learn_bike_swim.title"
+    body_key: "modern.story.v217_childhood_learn_bike_swim.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 72
+    min_age: 5
+    max_age: 10
+    weight: 0.30
+    choices:
+      - id: "keep_pedaling_and_kicking"
+        label_key: "modern.story.v217_childhood_learn_bike_swim.c_persist"
+        cost_usd: 0
+        health_delta: 3
+        stress_delta: -3
+      - id: "practice_slowly_with_parent"
+        label_key: "modern.story.v217_childhood_learn_bike_swim.c_parent"
+        cost_usd: 0
+        health_delta: 2
+        rel_strength_delta: 4
+
+  - id: "v217_childhood_glasses_braces"
+    title_key: "modern.story.v217_childhood_glasses_braces.title"
+    body_key: "modern.story.v217_childhood_glasses_braces.body"
+    category: "health"
+    critical: false
+    cooldown_ticks: 84
+    min_age: 9
+    max_age: 14
+    weight: 0.24
+    choices:
+      - id: "embrace_new_look"
+        label_key: "modern.story.v217_childhood_glasses_braces.c_embrace"
+        cost_usd: 0
+        health_delta: 2
+        reputation_delta: 2
+      - id: "focus_on_books"
+        label_key: "modern.story.v217_childhood_glasses_braces.c_books"
+        cost_usd: 0
+        education_delta: 2
+        health_delta: 1
+
+  - id: "v217_childhood_summer_camp"
+    title_key: "modern.story.v217_childhood_summer_camp.title"
+    body_key: "modern.story.v217_childhood_summer_camp.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 8
+    max_age: 15
+    weight: 0.24
+    choices:
+      - id: "campfire_friendships"
+        label_key: "modern.story.v217_childhood_summer_camp.c_friends"
+        cost_usd: 0
+        stress_delta: -5
+        reputation_delta: 3
+      - id: "science_robotics_cabin"
+        label_key: "modern.story.v217_childhood_summer_camp.c_stem"
+        cost_usd: 0
+        education_delta: 3
+        stress_delta: -2
+
+  - id: "v217_teen_learners_permit"
+    title_key: "modern.story.v217_teen_learners_permit.title"
+    body_key: "modern.story.v217_teen_learners_permit.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 15
+    max_age: 17
+    weight: 0.30
+    choices:
+      - id: "parking_lot_lessons"
+        label_key: "modern.story.v217_teen_learners_permit.c_lessons"
+        cost_usd: 0
+        education_delta: 1
+        rel_strength_delta: 4
+        stress_delta: -2
+      - id: "study_road_rules"
+        label_key: "modern.story.v217_teen_learners_permit.c_rules"
+        cost_usd: 0
+        education_delta: 2
+        reputation_delta: 1
+
+  - id: "v217_club_tournament_spotlight"
+    title_key: "modern.story.v217_club_tournament_spotlight.title"
+    body_key: "modern.story.v217_club_tournament_spotlight.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 14
+    max_age: 17
+    weight: 0.22
+    choices:
+      - id: "extra_practice_drills"
+        label_key: "modern.story.v217_club_tournament_spotlight.c_train"
+        cost_usd: 0
+        education_delta: 2
+        reputation_delta: 3
+        stress_delta: 2
+      - id: "enjoy_team_camaraderie"
+        label_key: "modern.story.v217_club_tournament_spotlight.c_team"
+        cost_usd: 0
+        stress_delta: -4
+        reputation_delta: 2
+
+  - id: "v217_thesis_defense_milestone"
+    title_key: "modern.story.v217_thesis_defense_milestone.title"
+    body_key: "modern.story.v217_thesis_defense_milestone.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 21
+    max_age: 75
+    weight: 0.24
+    require_enrolled_degree: true
+    choices:
+      - id: "defend_empirical_methods"
+        label_key: "modern.story.v217_thesis_defense_milestone.c_defend"
+        cost_usd: 0
+        education_delta: 3
+        reputation_delta: 4
+        stress_delta: 3
+      - id: "publish_preprint_early"
+        label_key: "modern.story.v217_thesis_defense_milestone.c_preprint"
+        cost_usd: 0
+        education_delta: 2
+        reputation_delta: 5
+        stress_delta: 1

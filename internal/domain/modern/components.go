@@ -1124,6 +1124,28 @@ type PersonComponent struct {
 	PregnancyZygosity    string `json:"pregnancy_zygosity,omitempty"`
 	BirthMonth           int    `json:"birth_month,omitempty"` // 1..12
 	FamilyStructure      string `json:"family_structure,omitempty"`
+
+	// v2.17.0 Wave H: School Tracking, Youth Rites, Lifelong Higher-Ed, Named Research, Adaptation & Military Career (omitempty).
+	SecondaryTrackID          string                   `json:"secondary_track_id,omitempty"`
+	SchoolEntryChoice         string                   `json:"school_entry_choice,omitempty"` // "" | "redshirt" | "early_entry"
+	MagnetSchool              string                   `json:"magnet_school,omitempty"`       // "" | "gifted_science" | "arts_magnet" | "sports_magnet"
+	HomeschoolActive          bool                     `json:"homeschool_active,omitempty"`
+	FutokoActive              bool                     `json:"futoko_active,omitempty"`
+	NationalExamID            string                   `json:"national_exam_id,omitempty"`
+	NationalExamScore         float64                  `json:"national_exam_score,omitempty"`
+	ExamRetakeMonthsLeft      int                      `json:"exam_retake_months_left,omitempty"`
+	ExamRetakeCount           int                      `json:"exam_retake_count,omitempty"`
+	ClubTournamentStage       int                      `json:"club_tournament_stage,omitempty"` // 0..3
+	PersonalQuirks            []string                 `json:"personal_quirks,omitempty"`
+	EnrolledStudyMode         string                   `json:"enrolled_study_mode,omitempty"`
+	CompletedCreditsByFaculty map[string]int           `json:"completed_credits_by_faculty,omitempty"`
+	SemesterExchange          *SemesterExchangeState   `json:"semester_exchange,omitempty"`
+	ResearchRecords           []ResearchRecord         `json:"research_records,omitempty"`
+	HIndex                    int                      `json:"h_index,omitempty"`
+	LicenseAdaptations        []LicenseAdaptationState `json:"license_adaptations,omitempty"`
+	MilitaryServiceMonths     int                      `json:"military_service_months,omitempty"`
+	Military                  *MilitaryCareerState     `json:"military,omitempty"`
+	SurvivorStipend           *SurvivorStipendState    `json:"survivor_stipend,omitempty"`
 }
 
 // IsBirthRegistered reports whether the person's birth is formally registered (defaults to true for pre-v2.15.0 saves).

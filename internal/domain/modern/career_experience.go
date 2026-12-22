@@ -30,6 +30,7 @@ func CanonicalCareerTracks() []string {
 		"public_safety",
 		"military",
 		"agritech",
+		"mining",
 		"sports",
 		"coaching",
 		"creative",
@@ -45,7 +46,7 @@ func AdjacentTracks(trackID string) []string {
 	case "tech":
 		return []string{"defense", "energy", "esports", "science", "strategy", "trades"}
 	case "energy":
-		return []string{"agritech", "defense", "real_estate", "tech", "trades", "transport"}
+		return []string{"agritech", "defense", "mining", "real_estate", "tech", "trades", "transport"}
 	case "finance":
 		return []string{"consumer", "law", "policy", "real_estate"}
 	case "law":
@@ -65,13 +66,13 @@ func AdjacentTracks(trackID string) []string {
 	case "education":
 		return []string{"coaching", "consumer", "policy", "science"}
 	case "transport":
-		return []string{"consumer", "defense", "energy", "military"}
+		return []string{"consumer", "defense", "energy", "military", "mining"}
 	case "policy":
 		return []string{"defense", "education", "finance", "law", "media", "military", "public_safety"}
 	case "hospitality":
 		return []string{"consumer", "media", "real_estate"}
 	case "trades":
-		return []string{"agritech", "energy", "real_estate", "tech"}
+		return []string{"agritech", "energy", "mining", "real_estate", "tech"}
 	case "media":
 		return []string{"consumer", "creative", "hospitality", "policy"}
 	case "public_safety":
@@ -79,7 +80,9 @@ func AdjacentTracks(trackID string) []string {
 	case "military":
 		return []string{"defense", "policy", "public_safety", "transport"}
 	case "agritech":
-		return []string{"consumer", "energy", "science", "trades"}
+		return []string{"consumer", "energy", "mining", "science", "trades"}
+	case "mining":
+		return []string{"agritech", "energy", "trades", "transport"}
 	case "sports":
 		return []string{"coaching"}
 	case "coaching":

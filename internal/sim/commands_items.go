@@ -111,6 +111,12 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			priceLocal = 100
 		}
 	}
+	// v2.17.0 G4: Military Aviator >= 60m flight duty grants -60% ATPL licensing fee credit.
+	if def.ID == "atpl_pilot_license" && modern.HasMilitaryAviatorATPLCredit(pc.Military) && priceLocal > 100 {
+		if disc, errD := kernel.MulDiv(priceLocal, 40, 100); errD == nil && disc >= 100 {
+			priceLocal = disc
+		}
+	}
 	isExam := def.EffectiveSurface() == kernel.SurfaceCredential && def.ExamBaseOdds > 0 && def.ExamBaseOdds < 1.0
 	_, isVehiclePurchase := modern.VehicleKindForItemDef(def)
 	var tradeInEntID kernel.EntityID
@@ -260,7 +266,13 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			Detail:        fmt.Sprintf("insufficient funds for item %q", def.ID),
 		}
 	}
-	itemNameRef := kernel.NewTextRef(def.NameKey, nil)
+	itemNameKey := def.NameKey
+	if isExam {
+		if locKey := modern.LocalizedLicenseExamKey(def.ID, cc.ISO3); locKey != "" {
+			itemNameKey = locKey
+		}
+	}
+	itemNameRef := kernel.NewTextRef(itemNameKey, nil)
 	itemName := h.eng.RenderTextRef("en", itemNameRef)
 
 	if isExam {
@@ -415,6 +427,29 @@ func (h *buyItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 
 	if p.NeedsRecert {
 		if existingEnt, existingIC, has := h.eng.findOwnedItemByDef(ws, p.ActorID, p.ItemDef.ID); has {
+			// v2.17.0 G3: Cross-system foreign medical/legal relicensing enters a 3-12m supervised adaptation bridge.
+			_, adaptMo := modern.ForeignRelicensingAdaptationPolicy(existingIC.JurisdictionISO3, p.CountryISO3, p.ItemDef.ID)
+			if adaptMo > 0 {
+				if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okPC {
+					pc.LicenseAdaptations = append(pc.LicenseAdaptations, modern.LicenseAdaptationState{
+						ItemDefID:   p.ItemDef.ID,
+						TargetISO3:  p.CountryISO3,
+						MonthsLeft:  adaptMo,
+						TotalMonths: adaptMo,
+						StartedTick: ws.Clock.Tick,
+					})
+					if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+						return err
+					}
+					locKey := modern.LocalizedLicenseExamKey(p.ItemDef.ID, p.CountryISO3)
+					ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.license_adaptation_started", map[string]kernel.ParamValue{
+						"Months":  kernel.IntParam(int64(adaptMo)),
+						"License": kernel.RefParam(kernel.NewTextRef(locKey, nil)),
+						"Country": kernel.StrParam(p.CountryISO3),
+					}), nil)
+					return nil
+				}
+			}
 			existingIC.JurisdictionISO3 = p.CountryISO3
 			if err := kernel.SetComponent(existingEnt, ctx.Components, modern.CompItem, existingIC); err != nil {
 				return err

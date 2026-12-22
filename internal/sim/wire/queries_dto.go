@@ -166,6 +166,15 @@ type OverviewDTO struct {
 	SurgicalMenopause       bool              `json:"surgical_menopause,omitempty"`
 	HRTActive               bool              `json:"hrt_active,omitempty"`
 	FamilyStructure         string            `json:"family_structure,omitempty"`
+	SecondaryTrackID        string            `json:"secondary_track_id,omitempty"`
+	MagnetSchool            string            `json:"magnet_school,omitempty"`
+	NationalExamScore       float64           `json:"national_exam_score,omitempty"`
+	ExamRetakeMonthsLeft    int               `json:"exam_retake_months_left,omitempty"`
+	EnrolledStudyMode       string            `json:"enrolled_study_mode,omitempty"`
+	HIndex                  int               `json:"h_index,omitempty"`
+	MilitaryServiceMonths   int               `json:"military_service_months,omitempty"`
+	MilitaryAcademyActive   bool              `json:"military_academy_active,omitempty"`
+	MilitaryPensionVested   bool              `json:"military_pension_vested,omitempty"`
 }
 
 // ChronicleEntryWireDTO is a single localized chronicle entry for cursor-paginated feeds.

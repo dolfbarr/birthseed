@@ -436,6 +436,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions) {
   }
   if (sub === 'education') {
     const degrees = items.filter((i) => i.kind === 'degree');
+    const eduMeta = data.meta || {};
     const creds = (views.credentials && views.credentials.items) || [];
     const licRows = creds.filter((c) => c.group !== 'owned').slice(0, 12).map((l) => `
       <tr>
@@ -443,9 +444,34 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions) {
         <td class="num">${esc(formatMoney(l.price))}</td>
         <td>${l.owned ? '<span class="pill pos">Held</span>' : `<button class="cmd-btn" data-buy-cred="${esc(l.def_id)}" ${l.blocked ? 'disabled' : ''} type="button">${l.blocked ? esc(l.reason || 'Locked') : 'Enroll Exam'}</button>`}</td>
       </tr>`).join('');
+    const eduBadges = [];
+    if (eduMeta.secondary_track_label) eduBadges.push(`<span class="pill">${esc(eduMeta.secondary_track_label)}</span>`);
+    if (eduMeta.magnet_school_label) eduBadges.push(`<span class="pill pill-accent">${esc(eduMeta.magnet_school_label)}</span>`);
+    if (eduMeta.national_exam_score > 0) eduBadges.push(`<span class="pill pos">${esc(eduMeta.national_exam_label || 'Exam')}: ${Math.round(eduMeta.national_exam_score)}</span>`);
+    if (eduMeta.semester_exchange_label) eduBadges.push(`<span class="pill pill-accent">${esc(eduMeta.semester_exchange_label)}</span>`);
+    if (eduMeta.h_index > 0) eduBadges.push(`<span class="pill">h-index: ${eduMeta.h_index}</span>`);
+    if (eduMeta.military_service_months > 0) eduBadges.push(`<span class="pill ${eduMeta.military_pension_vested ? 'pos' : ''}">Military: ${eduMeta.military_service_months}m${eduMeta.military_officer_grade > 0 ? ` · O-${eduMeta.military_officer_grade}` : ''}${eduMeta.military_pension_vested ? ' · 20y DB' : ''}</span>`);
+    if (eduMeta.military_academy_label) eduBadges.push(`<span class="pill pill-accent">${esc(eduMeta.military_academy_label)}</span>`);
     el.innerHTML = `
       <div class="card">
-        <div class="section-title">Degrees &amp; Higher Education</div>
+        <div class="section-header-row">
+          <strong class="card-title">Degrees &amp; Higher Education</strong>
+          <label class="small-note muted">Study Mode
+            <select id="edu-study-mode-select" class="compact-select">
+              <option value="full_time">Full-Time</option>
+              <option value="part_time_evening">Part-Time / Evening</option>
+              <option value="open_university">Open University</option>
+            </select>
+          </label>
+        </div>
+        ${eduBadges.length ? `<div class="chip-row">${eduBadges.join('')}</div>` : ''}
+        <div class="action-row">
+          <button class="cmd-btn" data-v217-cmd="enter_exam_retake_year" type="button">Exam Retake Year</button>
+          <button class="cmd-btn" data-v217-cmd="apply_semester_exchange" type="button">Semester Exchange</button>
+          <button class="cmd-btn" data-v217-cmd="start_gap_year" type="button">Gap Year (WHV)</button>
+          <button class="cmd-btn" data-v217-cmd="take_civil_service_exam" type="button">Civil-Service Exam</button>
+          <button class="cmd-btn" data-v217-cmd="apply_military_academy" type="button">Military Academy</button>
+        </div>
         <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Degree</th><th class="num">Duration</th><th class="num">Tuition</th><th>Action</th></tr></thead><tbody>${degrees.map((d) => `
           <tr>
             <td class="bold">${esc(d.label)}</td>
@@ -459,8 +485,18 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions) {
         <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Credential</th><th class="num">Fee</th><th>Action</th></tr></thead><tbody>${licRows || '<tr><td colspan="3" class="muted">No credentials listed.</td></tr>'}</tbody></table></div>
       </div>`;
     if (onApply) {
-      el.querySelectorAll('[data-enroll-deg]').forEach((btn) => btn.addEventListener('click', () => onApply('enroll_education', { kind: 'degree', degree_tier: btn.dataset.enrollDeg })));
+      el.querySelectorAll('[data-enroll-deg]').forEach((btn) => btn.addEventListener('click', () => {
+        const modeEl = $('edu-study-mode-select');
+        onApply('enroll_education', { kind: 'degree', degree_tier: btn.dataset.enrollDeg, study_mode: (modeEl && modeEl.value) || 'full_time' });
+      }));
       el.querySelectorAll('[data-buy-cred]').forEach((btn) => btn.addEventListener('click', () => onApply('buy_item', { item_def_id: btn.dataset.buyCred })));
+      el.querySelectorAll('[data-v217-cmd]').forEach((btn) => btn.addEventListener('click', () => {
+        const cmd = btn.dataset.v217Cmd;
+        if (cmd === 'apply_semester_exchange') onApply(cmd, { target_iso3: 'FRA', months: 6 });
+        else if (cmd === 'start_gap_year') onApply(cmd, { target_iso3: 'AUS' });
+        else if (cmd === 'apply_military_academy') onApply(cmd, { branch: 'officer' });
+        else onApply(cmd, {});
+      }));
     }
     return;
   }

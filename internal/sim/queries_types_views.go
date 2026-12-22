@@ -69,6 +69,20 @@ type CharacterView struct {
 	SchoolStatus               string
 	SchoolStatusText           string
 	SecondaryTrackText         string
+	SecondaryTrackIDText       string
+	MagnetSchoolText           string
+	NationalExamText           string
+	NationalExamScore          float64
+	ExamRetakeMonthsLeft       int
+	EnrolledStudyModeText      string
+	SemesterExchangeText       string
+	HIndex                     int
+	PersonalQuirksText         []string
+	MilitaryServiceMonths      int
+	MilitaryAcademyText        string
+	MilitaryOfficerGrade       int
+	MilitaryPensionVested      bool
+	MilitaryGIBillEligible     bool
 	EnrolledDegree             string
 	EnrolledDegreeText         string
 	EnrolledMajorText          string
