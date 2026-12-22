@@ -65,3 +65,12 @@ Never violate the unidirectional dependency graph:
 - **Empirical Data for Simulation Design**: Every probability, demographic weight, salary curve, tuition ratio, tax bracket, mortality hazard, crime rate, visa refusal rate, or macroeconomic parameter MUST be grounded in verified primary open datasets (UN WPP, ILO, OECD, World Bank, Eurostat, BLS, U.S. Census/CDC/BJS/FRED/NCES) or explicitly marked as a gameplay-calibrated deviation in `docs/engineering/PROBABILITY_CALIBRATION.md` with rationale.
 - **Zero Fabrication**: Never invent file paths, CLI flags, APIs, statistics, citations, or URLs. If verified data is unavailable or inconclusive, state that explicitly (`"Insufficient verified data available."`) instead of guessing.
 - **Evidence Trail**: Cite exact local file paths (`file://` links with line numbers where relevant) for codebase claims and primary authoritative sources for external domain data.
+
+---
+
+## 6. Strict TUI ↔ Desktop Feature Parity Rule (Zero Single-Client Drift)
+
+- **Mandatory Dual-Client Delivery**: Every player-facing feature, tab/subtab, modal, interactive control, simulation command (`sim.Cmd*`), query view (`query.*`), `LaunchOptions` field, or user preference (`config.Config` / `wire.SessionPrefsDTO`) MUST be implemented and tested in **BOTH** the TUI (`internal/tui`) and Desktop/WebUI (`internal/server` + `internal/webui` + `desktop/electron`) within the same release iteration.
+- **Explicit Allowlist Only for Platform-Native Exceptions**: Only strictly platform-native capabilities (e.g., terminal ASCII/Nerd-Font/mouse toggles in TUI; WebAudio procedural soundscape, Electron native file/PDF dialogs, and Steamworks bridge in Desktop) may exist in a single client, and each exception MUST be documented in `docs/engineering/TUI_DESKTOP_PARITY_AND_PLAYTEST_MASTER_LOG.md` (and the automated parity test allowlist once `v2.23.2` lands).
+- **No Read-Only Stubs or Raw JSON Fallbacks**: Never ship a feature as interactive controls in one client and a read-only summary or raw `{}` JSON textarea in the other. Every actionable domain panel must expose direct, localized, form-driven controls in both clients.
+- **Dual-Client Verification Gate**: Any PR adding or modifying player-facing mechanics MUST pass Go tests (`make check`), TUI tests/screenshots, WebUI JS unit + Chromium E2E (`>= 80%` V8 line coverage), and real-Electron Desktop E2E tests before merging.
