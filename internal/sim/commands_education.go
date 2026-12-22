@@ -515,6 +515,13 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 
 		// Resolve target study jurisdiction (domestic default vs v0.14.1 Study Abroad host country).
 		citISO := resolveCountryISO3(state, h.eng.Components, pc.CitizenshipCountryID)
+		if modern.BlocksStrictStateExam(pc, cc.ISO3) {
+			return ActionPlan{}, &ActionBlockedError{
+				Code:   "modern.err.exam_blocked_unregistered",
+				Status: wire.ActionStatusPrereq,
+				Detail: "modern.err.exam_blocked_unregistered",
+			}
+		}
 		studyCC := cc
 		studyCity := city
 		studyCityID := pc.ResidenceCityID
@@ -524,6 +531,13 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		studyFXOverride := 0.0
 		targetISO := strings.ToUpper(strings.TrimSpace(p.TargetCountryISO3))
 		if targetISO != "" && !strings.EqualFold(targetISO, cc.ISO3) {
+			if modern.BlocksPassportAndForeignTravel(pc) {
+				return ActionPlan{}, &ActionBlockedError{
+					Code:   "modern.err.passport_blocked_unregistered",
+					Status: wire.ActionStatusPrereq,
+					Detail: "modern.err.passport_blocked_unregistered",
+				}
+			}
 			tgt, okTgt := h.eng.resolveTargetCountrySnapshot(state, targetISO)
 			if !okTgt {
 				return ActionPlan{}, fmt.Errorf("%w: unknown study destination %q", ErrInvalidCommand, p.TargetCountryISO3)

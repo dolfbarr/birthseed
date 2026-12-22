@@ -145,6 +145,17 @@ type OverviewDTO struct {
 	TemperamentSurgency     int               `json:"temperament_surgency,omitempty"`
 	TemperamentNegAff       int               `json:"temperament_neg_aff,omitempty"`
 	TemperamentEffCtrl      int               `json:"temperament_eff_ctrl,omitempty"`
+	BirthRegistered         bool              `json:"birth_registered"`
+	StatelessCohortID       string            `json:"stateless_cohort_id,omitempty"`
+	SocialStratum           string            `json:"social_stratum,omitempty"`
+	TraditionalLivelihoodID string            `json:"traditional_livelihood_id,omitempty"`
+	AdminRegion             string            `json:"admin_region,omitempty"`
+	SettlementTier          string            `json:"settlement_tier,omitempty"`
+	PM25AnnualUgM3          float64           `json:"pm25_annual_ug_m3,omitempty"`
+	PowerOutageMonthlyAvg   float64           `json:"power_outage_monthly_avg,omitempty"`
+	WASHSafeWaterPct        float64           `json:"wash_safe_water_pct,omitempty"`
+	WildfireHazardPct       int               `json:"wildfire_hazard_pct,omitempty"`
+	ActiveWarKind           string            `json:"active_war_kind,omitempty"`
 }
 
 // ChronicleEntryWireDTO is a single localized chronicle entry for cursor-paginated feeds.

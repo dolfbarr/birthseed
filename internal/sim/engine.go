@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "2.14.0"
+const SimVersion = "2.15.0"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -278,6 +278,12 @@ func (e *Engine) SetContentFilter(mode string) {
 		e.contentFilter = "classroom"
 	} else {
 		e.contentFilter = "standard"
+	}
+	type contentFilterSetter interface{ SetContentFilter(string) }
+	for _, rs := range e.systems {
+		if cfs, ok := rs.sys.(contentFilterSetter); ok {
+			cfs.SetContentFilter(e.contentFilter)
+		}
 	}
 }
 

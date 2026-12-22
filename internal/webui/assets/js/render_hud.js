@@ -49,6 +49,21 @@ export function renderHUDAndDossier(ov, pf) {
   if (ov.childhood_dream_track) {
     idBits.push(`${ov.childhood_dream_fulfilled ? '★' : '◇'} ${humanizeEnum(ov.childhood_dream_track)}`);
   }
+  if (ov.birth_registered === false) {
+    idBits.push(state.lang === 'ru' ? '⚠ Рождение не зарегистрировано' : '⚠ Unregistered Birth');
+  }
+  if (ov.stateless_cohort_id) {
+    idBits.push(state.lang === 'ru' ? `⚠ Без гражданства (${humanizeEnum(ov.stateless_cohort_id)})` : `⚠ Stateless (${humanizeEnum(ov.stateless_cohort_id)})`);
+  }
+  if (ov.social_stratum) {
+    idBits.push(humanizeEnum(ov.social_stratum));
+  }
+  if (ov.traditional_livelihood_id) {
+    idBits.push(humanizeEnum(ov.traditional_livelihood_id));
+  }
+  if (ov.active_war_kind) {
+    idBits.push(state.lang === 'ru' ? '⚠ Региональный конфликт' : '⚠ Active Conflict');
+  }
   $('dossier-meta').textContent = idBits.length
     ? idBits.join(' · ')
     : `${humanizeEnum(ov.lifestyle_tier)} · ${humanizeEnum(ov.housing_mode)}`;

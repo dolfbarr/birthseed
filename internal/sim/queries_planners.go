@@ -836,9 +836,15 @@ func (e *Engine) QueryCityComparison(lang string, cityDefIDs []string) CityCompa
 			RemoteSyncPenaltyText: tzPenText,
 			SeismicHazardPct:      int(math.Round(ci.SeismicAnnualProb * 100)),
 			FloodHazardPct:        int(math.Round(ci.FloodAnnualProb * 100)),
-			WildfireHazardPct:     int(math.Round(ci.DroughtHeatAnnualProb * 100)),
-			HomicidePer100K:       cc.HomicideRatePer100K,
-			DistanceText:          distText,
+			WildfireHazardPct: func() int {
+				p := ci.WildfireAnnualProb
+				if p <= 0 {
+					p = ci.DroughtHeatAnnualProb * 0.45
+				}
+				return int(math.Round(p * 100))
+			}(),
+			HomicidePer100K: cc.HomicideRatePer100K,
+			DistanceText:    distText,
 		})
 	}
 	return out

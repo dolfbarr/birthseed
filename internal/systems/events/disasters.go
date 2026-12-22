@@ -14,6 +14,7 @@ var disasterChannels = []string{
 	modern.HazardCyclone,
 	modern.HazardFlood,
 	modern.HazardDroughtHeat,
+	modern.HazardWildfire,
 }
 
 func (s *System) tickSchemaV3Disasters(ctx *kernel.TickContext) {
@@ -348,7 +349,7 @@ func (s *System) tickSchemaV3Disasters(ctx *kernel.TickContext) {
 					}), nil)
 				}
 
-				if actor.Alive && !disasterInterruptEnqueued && (sev == modern.HazardSeverityMajor || sev == modern.HazardSeverityCatastrophic) {
+				if actor.Alive && !s.leaveOutFrightening && !disasterInterruptEnqueued && (sev == modern.HazardSeverityMajor || sev == modern.HazardSeverityCatastrophic) {
 					storyID := modern.StoryletDisasterStrike
 					titleKey := "modern.story.disaster_strike.title"
 					bodyRef := kernel.NewTextRef("modern.story.disaster_strike.body", map[string]kernel.ParamValue{
@@ -463,6 +464,8 @@ func cityHazardAnnualProb(ci modern.CityComponent, ch string) float64 {
 		return ci.FloodAnnualProb
 	case modern.HazardDroughtHeat:
 		return ci.DroughtHeatAnnualProb
+	case modern.HazardWildfire:
+		return ci.WildfireAnnualProb
 	default:
 		return 0
 	}

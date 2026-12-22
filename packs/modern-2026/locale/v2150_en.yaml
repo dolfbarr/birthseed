@@ -1,0 +1,855 @@
+strings:
+  # === Commands (ui.cmd.*) ===
+  ui.cmd.register_birth:
+    text: "Register Birth / Civil Docs"
+  ui.cmd.become_foster_parent:
+    text: "Become Foster Parent"
+  ui.cmd.accept_kinship_guardianship:
+    text: "Accept Kinship Guardianship"
+  ui.cmd.estrange_relative:
+    text: "Estrange / Reconcile Relative"
+
+  # === Plan Deltas & Errors ===
+  modern.delta.birth_registration:
+    text: "Birth Registration"
+  modern.delta.guardianship:
+    text: "Guardianship"
+  modern.delta.foster_stipend:
+    text: "Monthly Foster Stipend"
+  modern.delta.estrangement:
+    text: "Family Tie Status"
+  modern.delta.mahr_deferred:
+    text: "Deferred Mahr Obligation"
+  modern.delta.cultural_transfer:
+    text: "Cultural Marriage Transfer"
+  modern.err.birth_already_registered:
+    text: "Birth and civil status are already formally registered."
+  modern.err.stateless_no_domestic_reg:
+    text: "Domestic late registration is unavailable for this stateless cohort; pursue UNHCR asylum or resettlement."
+  modern.err.passport_blocked_unregistered:
+    text: "Passport and international travel require a registered birth certificate (use Register Birth first)."
+  modern.err.exam_blocked_unregistered:
+    text: "Formal state or university admissions require a registered birth certificate."
+  modern.err.polygyny_limit_reached:
+    text: "Legal marriage limit reached for this jurisdiction."
+  modern.err.polygyny_maintenance_shortfall:
+    text: "Additional legal marriage requires sufficient monthly household maintenance capacity."
+  modern.err.polygyny_notice_required:
+    text: "This jurisdiction requires first-wife notification/consent before contracting an additional marriage."
+  modern.err.khula_not_applicable:
+    text: "Khula divorce applies only to wives under Islamic personal-status marriage contracts."
+  modern.err.no_orphaned_kin:
+    text: "No eligible orphaned minor relative requires kinship guardianship right now."
+  modern.err.foster_ineligible:
+    text: "Becoming a foster parent requires age 25+, clean legal standing, and stable housing."
+  modern.err.estrangement_target_invalid:
+    text: "Target must be an adult relative (parent, child, sibling, or in-law)."
+  modern.err.ancestry_repatriation_ineligible:
+    text: "Ancestry repatriation requires at least 25% documented qualifying heritage share for this country."
+  modern.err.bilateral_non_recognition:
+    text: "Bilateral diplomatic non-recognition blocks standard entry between these countries."
+
+  # === Visas, Death Causes, Hazards ===
+  modern.visa.ancestry_repatriation:
+    text: "Ancestry Repatriation (Jus Sanguinis)"
+  modern.death_cause.severe_personal_crisis:
+    text: "Unexpected passing during a severe personal crisis"
+  modern.hazard.wildfire:
+    text: "Wildfire"
+  modern.hazard.pm25_haze:
+    text: "PM2.5 Haze"
+  modern.hazard.power_outage:
+    text: "Power Outage"
+  modern.hazard.regional_war:
+    text: "Regional Conflict"
+
+  # === Chronicles ===
+  modern.chron.birth_registered:
+    text: "Completed late civil birth registration and secured official identity documents."
+  modern.chron.foster_parent_placed:
+    text: "Welcomed foster child {{.Child}} into your home with a monthly state support stipend."
+  modern.chron.kinship_guardian_accepted:
+    text: "Accepted legal kinship guardianship of your orphaned minor relative {{.Child}}."
+  modern.chron.kafala_guardianship:
+    text: "Established legal Kafala guardianship for {{.Child}}, preserving their birth lineage and surname."
+  modern.chron.relative_estranged:
+    text: "Formally cut ties and stepped back from family obligations with {{.Target}}."
+  modern.chron.relative_reconciled:
+    text: "Reopened communication and ended formal estrangement with {{.Target}}."
+  modern.chron.orphan_kinship_guardian:
+    text: "Following the loss of your parents, your relative {{.Guardian}} stepped in as your kinship guardian."
+  modern.chron.entered_foster_care:
+    text: "With no adult kin available, you entered institutional foster care until adulthood."
+  modern.chron.regional_war_shock:
+    text: "Regional kinetic conflict involving {{.Country}} triggered rationing, price pressure, and displacement."
+  modern.chron.pm25_haze_episode:
+    text: "Seasonal fine-dust haze (PM2.5 ~{{.PM25}} ug/m3) settled over {{.City}}."
+  modern.chron.power_outage_wave:
+    text: "Rolling grid load-shedding disrupted work and households across {{.City}}."
+  modern.chron.cohort_peers_checkin:
+    text: "Age {{.Age}} Global Cohort Check-In — contemporaries born the same month: {{.Peer1}}, {{.Peer2}}, {{.Peer3}}."
+  modern.chron.mh_crisis_support_warning:
+    text: "Prolonged severe distress is taking a dangerous toll. Counseling, medical leave, or helpline support is strongly advised."
+  modern.chron.mh_classroom_medical_leave:
+    text: "Doctors intervened with protective medical leave to stabilize your health and recovery."
+  modern.chron.mahr_contracted:
+    text: "Recorded Islamic marital contract with deferred Mahr obligation toward {{.Target}}."
+  modern.chron.khula_divorce:
+    text: "Completed wife-initiated Khula dissolution with {{.Target}}, releasing deferred Mahr obligations."
+  modern.chron.cultural_marriage_transfer:
+    text: "Completed traditional marriage transfer ({{.Custom}}) with {{.Target}}'s family."
+  modern.chron.surname_changed:
+    text: "Updated legal family surname following marital status change."
+
+  # === Programmatic Interrupts ===
+  modern.story.foster_aging_out.title:
+    text: "Age 18: Aging Out of Foster Care"
+  modern.story.foster_aging_out.body:
+    text: "At eighteen, state foster placement concludes. You must chart your first independent step into adulthood."
+  modern.story.foster_aging_out.choice_stipend:
+    text: "Claim youth transition stipend & shared housing (+cash, steady start)"
+  modern.story.foster_aging_out.choice_independent:
+    text: "Strike out independently right away (+2 Rep, +4 Stress)"
+  modern.story.foster_aging_out.choice_adult_adoption:
+    text: "Formalize lifelong adult family bond with former foster carers (-5 Stress)"
+
+  modern.story.inlaw_elder_care.title:
+    text: "Aging In-Law Needs Care ({{.InLaw}})"
+  modern.story.inlaw_elder_care.body:
+    text: "Your spouse's aging parent {{.InLaw}} needs growing day-to-day support, testing household time and finances."
+  modern.story.inlaw_elder_care.choice_cost:
+    text: "Co-fund home care support (+5 Spouse/In-Law Bond)"
+  modern.story.inlaw_elder_care.choice_hands_on:
+    text: "Share hands-on caregiving duties (+6 Bond, +5 Stress)"
+  modern.story.inlaw_elder_care.choice_decline:
+    text: "Set firm boundaries and decline extra duties (-4 Bond)"
+
+  modern.story.mh_crisis_intervention.title:
+    text: "Urgent Support & Recovery Check-In"
+  modern.story.mh_crisis_intervention.body:
+    text: "Months of severe untreated depression, isolation, and extreme stress have pushed you to a critical threshold. Free helplines, medical leave, and care remain open."
+  modern.story.mh_crisis_intervention.choice_leave:
+    text: "Take protective medical leave & start recovery (-25 Stress, +8 Health)"
+  modern.story.mh_crisis_intervention.choice_reach_out:
+    text: "Call a support line and reach out to trusted contacts (-15 Stress)"
+  modern.story.mh_crisis_intervention.choice_defer:
+    text: "Defer help for now"
+
+  # === Cohort Peers & Offline NGO Directory ===
+  modern.cohort_peer.low.age18:
+    text: "Balancing youth work and secondary completion in a low-income economy."
+  modern.cohort_peer.low.age35:
+    text: "Supporting an extended household through informal trade and local resilience."
+  modern.cohort_peer.low.age60:
+    text: "Respected neighborhood elder navigating health care without a formal pension."
+  modern.cohort_peer.low.eol:
+    text: "Remembered by family and neighbors for steadfast warmth across hard decades."
+  modern.cohort_peer.mid.age18:
+    text: "Preparing for technical college or university exams in a growing metro."
+  modern.cohort_peer.mid.age35:
+    text: "Juggling mortgage payments, formal employment, and children's schooling."
+  modern.cohort_peer.mid.age60:
+    text: "Approaching retirement with a contributory pension and multigenerational ties."
+  modern.cohort_peer.mid.eol:
+    text: "Lived through rapid urban transformation and left a home for the next generation."
+  modern.cohort_peer.high.age18:
+    text: "Entering tuition-free higher education with universal healthcare coverage."
+  modern.cohort_peer.high.age35:
+    text: "Established specialist balancing career mobility, savings, and parental leave."
+  modern.cohort_peer.high.age60:
+    text: "Planning phased retirement with robust pension pillars and long life expectancy."
+  modern.cohort_peer.high.eol:
+    text: "Enjoyed a long, well-supported life shaped by high-income social infrastructure."
+
+  modern.ngo.unhcr.focus:
+    text: "UN Refugee Agency — statelessness reduction, legal identity & asylum protection."
+  modern.ngo.unicef.focus:
+    text: "UN Children's Fund — universal birth registration, child nutrition & education."
+  modern.ngo.msf.focus:
+    text: "Doctors Without Borders — independent emergency medical care in crises."
+  modern.ngo.wateraid.focus:
+    text: "Clean piped water, decent sanitation & hygiene (WASH) infrastructure."
+  modern.ngo.irc.focus:
+    text: "Humanitarian relief & recovery for families affected by conflict and disasters."
+  modern.ngo.givedirectly.focus:
+    text: "Direct unconditional cash transfers to households in extreme poverty."
+
+  # === Customs, Strata, Livelihoods, Stateless Cohorts, UI ===
+  modern.marriage_custom.lobola:
+    text: "Lobola"
+  modern.marriage_custom.mahari:
+    text: "Mahari"
+  modern.marriage_custom.caili:
+    text: "Caili"
+  modern.marriage_custom.dowry:
+    text: "Dowry"
+  modern.marriage_custom.mahr:
+    text: "Mahr"
+
+  modern.stratum.general:
+    text: "General Category"
+  modern.stratum.obc:
+    text: "OBC (Other Backward Class)"
+  modern.stratum.sc:
+    text: "Scheduled Caste (SC)"
+  modern.stratum.st:
+    text: "Scheduled Tribe (ST)"
+  modern.stratum.khas_arya:
+    text: "Khas Arya"
+  modern.stratum.janajati:
+    text: "Janajati"
+  modern.stratum.madhesi:
+    text: "Madhesi"
+  modern.stratum.dalit:
+    text: "Dalit"
+  modern.stratum.black_african:
+    text: "Black African"
+  modern.stratum.coloured:
+    text: "Coloured"
+  modern.stratum.white:
+    text: "White"
+  modern.stratum.indian_asian:
+    text: "Indian / Asian"
+  modern.stratum.parda:
+    text: "Parda"
+  modern.stratum.branca:
+    text: "Branca"
+  modern.stratum.preta:
+    text: "Preta"
+  modern.stratum.indigena:
+    text: "Indigena"
+  modern.stratum.quilombola:
+    text: "Quilombola"
+
+  modern.livelihood.jeju_haenyeo:
+    text: "Jeju Haenyeo Free-Diver"
+  modern.livelihood.sami_reindeer:
+    text: "Sami Reindeer Herding"
+  modern.livelihood.maasai_pastoral:
+    text: "Maasai Pastoralism"
+  modern.livelihood.inuit_arctic:
+    text: "Inuit Arctic Subsistence"
+  modern.livelihood.mongolian_malchin:
+    text: "Mongolian Malchin Herding"
+  modern.livelihood.andean_quechua_aymara:
+    text: "Andean Agro-Pastoralism"
+  modern.livelihood.maya_milpa:
+    text: "Maya Milpa Farming"
+  modern.livelihood.maori_kaitiakitanga:
+    text: "Maori Kaitiakitanga"
+  modern.livelihood.first_nations_metis:
+    text: "First Nations & Metis Stewardship"
+  modern.livelihood.adivasi_forest:
+    text: "Adivasi Forest Livelihood"
+
+  modern.stateless.rohingya:
+    text: "Rohingya (Stateless)"
+  modern.stateless.cote_divoire:
+    text: "Unregistered Resident (CIV)"
+  modern.stateless.thailand_hill_tribe:
+    text: "Highland Minority (THA)"
+  modern.stateless.latvia_noncitizen:
+    text: "Latvia Non-Citizen (Nepilsonis)"
+  modern.stateless.estonia_grey_passport:
+    text: "Estonia Grey Passport"
+  modern.stateless.kuwait_bidoon:
+    text: "Kuwait Bidoon"
+  modern.stateless.dominican_undocumented:
+    text: "Undocumented Birth Cohort (DOM)"
+
+  ui.epilogue.cohort_peers:
+    text: "Global Cohort Peers (Born Same Month)"
+  ui.epilogue.ngo_directory:
+    text: "The World This Life Met (Offline Humanitarian Directory)"
+  ui.badge.unregistered_birth:
+    text: "Unregistered Birth"
+  ui.badge.stateless:
+    text: "Stateless"
+  ui.badge.active_war:
+    text: "Active Conflict"
+
+  # === Storylets: E1 Reconciliation (12) ===
+  modern.story.v215_recon_border_letters.title:
+    text: "Letters Across a Closed Border"
+  modern.story.v215_recon_border_letters.body:
+    text: "Old family correspondence resurfaces across a strained diplomatic border, inviting quiet personal contact."
+  modern.story.v215_recon_border_letters.c1:
+    text: "Participate constructively (+2 Rep, -2 Stress)"
+  modern.story.v215_recon_border_letters.c2:
+    text: "Listen respectfully from the sidelines (Free)"
+  modern.story.v215_recon_shared_kitchen.title:
+    text: "Shared Table Beyond Politics"
+  modern.story.v215_recon_shared_kitchen.body:
+    text: "Neighbors from historically rival countries meet at a community kitchen abroad and trade childhood recipes."
+  modern.story.v215_recon_shared_kitchen.c1:
+    text: "Participate constructively (+2 Rep, -2 Stress)"
+  modern.story.v215_recon_shared_kitchen.c2:
+    text: "Listen respectfully from the sidelines (Free)"
+  modern.story.v215_recon_academic_bridge.title:
+    text: "Cross-Border Academic Colloquium"
+  modern.story.v215_recon_academic_bridge.body:
+    text: "Scholars from two estranged states convene a neutral symposium on shared regional history and water stewardship."
+  modern.story.v215_recon_academic_bridge.c1:
+    text: "Participate constructively (+2 Rep, -2 Stress)"
+  modern.story.v215_recon_academic_bridge.c2:
+    text: "Listen respectfully from the sidelines (Free)"
+  modern.story.v215_recon_music_ensemble.title:
+    text: "Two-Bank Chamber Ensemble"
+  modern.story.v215_recon_music_ensemble.body:
+    text: "Musicians from opposing sides of a long-standing border divide invite you to a reconciliation benefit concert."
+  modern.story.v215_recon_music_ensemble.c1:
+    text: "Participate constructively (+2 Rep, -2 Stress)"
+  modern.story.v215_recon_music_ensemble.c2:
+    text: "Listen respectfully from the sidelines (Free)"
+  modern.story.v215_recon_grandparent_archive.title:
+    text: "Grandparent's Borderland Archive"
+  modern.story.v215_recon_grandparent_archive.body:
+    text: "A box of pre-partition photographs reveals how intertwined neighboring towns once were before diplomatic walls rose."
+  modern.story.v215_recon_grandparent_archive.c1:
+    text: "Participate constructively (+2 Rep, -2 Stress)"
+  modern.story.v215_recon_grandparent_archive.c2:
+    text: "Listen respectfully from the sidelines (Free)"
+  modern.story.v215_recon_trade_guild.title:
+    text: "Quiet Chamber of Commerce Dialogue"
+  modern.story.v215_recon_trade_guild.body:
+    text: "Regional small-business owners test a neutral logistics corridor to restore civilian commerce across tense frontiers."
+  modern.story.v215_recon_trade_guild.c1:
+    text: "Participate constructively (+2 Rep, -2 Stress)"
+  modern.story.v215_recon_trade_guild.c2:
+    text: "Listen respectfully from the sidelines (Free)"
+  modern.story.v215_recon_youth_camp.title:
+    text: "Neutral-Ground Youth Exchange"
+  modern.story.v215_recon_youth_camp.body:
+    text: "Families from strained neighboring countries send students to a neutral third-country summer science camp."
+  modern.story.v215_recon_youth_camp.c1:
+    text: "Participate constructively (+2 Rep, -2 Stress)"
+  modern.story.v215_recon_youth_camp.c2:
+    text: "Listen respectfully from the sidelines (Free)"
+  modern.story.v215_recon_memorial_garden.title:
+    text: "Shared Remembrance Garden"
+  modern.story.v215_recon_memorial_garden.body:
+    text: "Civic volunteers plant an olive-and-cedar grove honoring civilian losses on both sides of a past conflict."
+  modern.story.v215_recon_memorial_garden.c1:
+    text: "Participate constructively (+2 Rep, -2 Stress)"
+  modern.story.v215_recon_memorial_garden.c2:
+    text: "Listen respectfully from the sidelines (Free)"
+  modern.story.v215_recon_translation_circle.title:
+    text: "Borderland Literary Translation"
+  modern.story.v215_recon_translation_circle.body:
+    text: "A small press translates poetry between rival languages, sparking thoughtful public conversation."
+  modern.story.v215_recon_translation_circle.c1:
+    text: "Participate constructively (+2 Rep, -2 Stress)"
+  modern.story.v215_recon_translation_circle.c2:
+    text: "Listen respectfully from the sidelines (Free)"
+  modern.story.v215_recon_medical_corridor.title:
+    text: "Humanitarian Medical Exchange"
+  modern.story.v215_recon_medical_corridor.body:
+    text: "Clinicians coordinate a neutral pediatric referral channel despite frozen diplomatic ties."
+  modern.story.v215_recon_medical_corridor.c1:
+    text: "Participate constructively (+2 Rep, -2 Stress)"
+  modern.story.v215_recon_medical_corridor.c2:
+    text: "Listen respectfully from the sidelines (Free)"
+  modern.story.v215_recon_heritage_restoration.title:
+    text: "Joint Heritage Site Restoration"
+  modern.story.v215_recon_heritage_restoration.body:
+    text: "Architects from neighboring nations collaborate quietly to stabilize a centuries-old stone bridge."
+  modern.story.v215_recon_heritage_restoration.c1:
+    text: "Participate constructively (+2 Rep, -2 Stress)"
+  modern.story.v215_recon_heritage_restoration.c2:
+    text: "Listen respectfully from the sidelines (Free)"
+  modern.story.v215_recon_mixed_wedding_toast.title:
+    text: "Cross-Border Family Toast"
+  modern.story.v215_recon_mixed_wedding_toast.body:
+    text: "Two families shaped by decades of border friction share a tentative, heartfelt toast at a wedding."
+  modern.story.v215_recon_mixed_wedding_toast.c1:
+    text: "Participate constructively (+2 Rep, -2 Stress)"
+  modern.story.v215_recon_mixed_wedding_toast.c2:
+    text: "Listen respectfully from the sidelines (Free)"
+
+  # === Storylets: E5 32 Seasonal Festivals ===
+  modern.story.v215_fest_lunar_new_year.title:
+    text: "Lunar New Year Reunion"
+  modern.story.v215_fest_lunar_new_year.body:
+    text: "Lanterns glow along the avenues as families gather for dumplings, red envelopes, and New Year blessings."
+  modern.story.v215_fest_lunar_new_year.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_lunar_new_year.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_diwali.title:
+    text: "Diwali Festival of Lights"
+  modern.story.v215_fest_diwali.body:
+    text: "Clay oil lamps line balconies and courtyards as sweets and wishes of prosperity are exchanged with neighbors."
+  modern.story.v215_fest_diwali.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_diwali.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_eid_fitr.title:
+    text: "Eid al-Fitr Morning Feast"
+  modern.story.v215_fest_eid_fitr.body:
+    text: "Festive prayers, charity alms, and trays of cardamom pastries fill the neighborhood after the month of fasting."
+  modern.story.v215_fest_eid_fitr.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_eid_fitr.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_eid_adha.title:
+    text: "Eid al-Adha Community Sharing"
+  modern.story.v215_fest_eid_adha.body:
+    text: "Families prepare generous shared meals, setting aside portions for relatives, friends, and neighbors in need."
+  modern.story.v215_fest_eid_adha.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_eid_adha.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_nowruz.title:
+    text: "Nowruz Spring Equinox"
+  modern.story.v215_fest_nowruz.body:
+    text: "Sprouted wheatgrass, painted eggs, and fresh herbs mark the arrival of spring and a clean ledger for the year."
+  modern.story.v215_fest_nowruz.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_nowruz.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_songkran.title:
+    text: "Songkran Water New Year"
+  modern.story.v215_fest_songkran.body:
+    text: "Cool jasmine-scented water blessings and joyous street splashes welcome the hot-season New Year."
+  modern.story.v215_fest_songkran.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_songkran.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_maslenitsa.title:
+    text: "Maslenitsa Pancake Week"
+  modern.story.v215_fest_maslenitsa.body:
+    text: "Warm stacks of blini with honey and sour cream bring friends together to bid farewell to winter frost."
+  modern.story.v215_fest_maslenitsa.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_maslenitsa.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_midsommar.title:
+    text: "Midsummer White Night"
+  modern.story.v215_fest_midsommar.body:
+    text: "Flower crowns, birch garlands, and long twilight songs celebrate the brightest night of the northern summer."
+  modern.story.v215_fest_midsommar.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_midsommar.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_carnival.title:
+    text: "Carnival Street Parades"
+  modern.story.v215_fest_carnival.body:
+    text: "Drums, brass bands, and neighborhood dance troupes transform the boulevards into a vibrant celebration."
+  modern.story.v215_fest_carnival.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_carnival.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_dia_muertos.title:
+    text: "Day of the Dead Marigold Altars"
+  modern.story.v215_fest_dia_muertos.body:
+    text: "Candlelit marigold petals, pan de muerto, and framed family portraits honor ancestors with warmth and stories."
+  modern.story.v215_fest_dia_muertos.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_dia_muertos.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_chuseok.title:
+    text: "Chuseok Autumn Harvest"
+  modern.story.v215_fest_chuseok.body:
+    text: "Families steam pine-scented songpyeon rice cakes and travel home to pay respects to elders under the harvest moon."
+  modern.story.v215_fest_chuseok.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_chuseok.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_hanami.title:
+    text: "Cherry Blossom Hanami"
+  modern.story.v215_fest_hanami.body:
+    text: "Picnic blankets spread beneath blooming cherry boughs as colleagues and families pause to welcome spring."
+  modern.story.v215_fest_hanami.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_hanami.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_obon.title:
+    text: "Obon Lantern Evening"
+  modern.story.v215_fest_obon.body:
+    text: "Paper lanterns drift gently along the river and neighborhood Bon Odori dances remember departed kin."
+  modern.story.v215_fest_obon.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_obon.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_rosh_hashanah.title:
+    text: "Rosh Hashanah Sweet New Year"
+  modern.story.v215_fest_rosh_hashanah.body:
+    text: "Apples dipped in honey, round challah, and reflective melodies welcome the turning of the year."
+  modern.story.v215_fest_rosh_hashanah.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_rosh_hashanah.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_hanukkah.title:
+    text: "Hanukkah Festival of Dedication"
+  modern.story.v215_fest_hanukkah.body:
+    text: "Eight evenings of glowing candlelight, crispy latkes, and warm family games brighten the winter solstice."
+  modern.story.v215_fest_hanukkah.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_hanukkah.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_christmas.title:
+    text: "Winter Holiday Eve Gathering"
+  modern.story.v215_fest_christmas.body:
+    text: "Evergreen boughs, mulled spices, and wrapped tokens bring loved ones together against the winter dark."
+  modern.story.v215_fest_christmas.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_christmas.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_orthodox_easter.title:
+    text: "Pascha Spring Vigil"
+  modern.story.v215_fest_orthodox_easter.body:
+    text: "Painted eggs, sweet kulich loaves, and resonant bells greet the bright spring morning."
+  modern.story.v215_fest_orthodox_easter.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_orthodox_easter.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_holi.title:
+    text: "Holi Festival of Colors"
+  modern.story.v215_fest_holi.body:
+    text: "Playful clouds of saffron, rose, and turquoise powder celebrate the return of spring and old friendships renewed."
+  modern.story.v215_fest_holi.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_holi.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_pongal.title:
+    text: "Harvest Pongal & Makar Sankranti"
+  modern.story.v215_fest_pongal.body:
+    text: "Freshly harvested rice boils over earthenware pots as bright kites dot the clear January sky."
+  modern.story.v215_fest_pongal.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_pongal.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_vesak.title:
+    text: "Vesak Lantern & Compassion Day"
+  modern.story.v215_fest_vesak.body:
+    text: "Temple courtyards glow with lotus lanterns while volunteers serve vegetarian meals to passersby."
+  modern.story.v215_fest_vesak.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_vesak.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_mid_autumn.title:
+    text: "Mid-Autumn Mooncake Evening"
+  modern.story.v215_fest_mid_autumn.body:
+    text: "Friends slice lotus-paste mooncakes under a crisp full moon and carry glowing paper lanterns through the park."
+  modern.story.v215_fest_mid_autumn.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_mid_autumn.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_qingming.title:
+    text: "Qingming Ancestral Tomb Sweeping"
+  modern.story.v215_fest_qingming.body:
+    text: "Families walk up misty green hillsides to tend ancestral graves and fly spring kites afterward."
+  modern.story.v215_fest_qingming.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_qingming.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_thanksgiving.title:
+    text: "Autumn Harvest Table"
+  modern.story.v215_fest_thanksgiving.body:
+    text: "Relatives travel across highways and airports to crowd around a warm autumn roast and share gratitude."
+  modern.story.v215_fest_thanksgiving.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_thanksgiving.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_bastille.title:
+    text: "Midsummer Civic Fireworks"
+  modern.story.v215_fest_bastille.body:
+    text: "Neighborhood fire-station dances and riverfront fireworks draw citizens out into the warm July night."
+  modern.story.v215_fest_bastille.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_bastille.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_autumn_folk.title:
+    text: "Autumn Folk & Harvest Fair"
+  modern.story.v215_fest_autumn_folk.body:
+    text: "Brass ensembles, roast chestnuts, and long timber tables celebrate the end of the autumn harvest."
+  modern.story.v215_fest_autumn_folk.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_autumn_folk.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_inti_raymi.title:
+    text: "Inti Raymi Winter Solstice"
+  modern.story.v215_fest_inti_raymi.body:
+    text: "Andean flutes, woven textiles, and highland dances welcome the return of the winter sun."
+  modern.story.v215_fest_inti_raymi.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_inti_raymi.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_timkat.title:
+    text: "Timkat Epiphany Procession"
+  modern.story.v215_fest_timkat.body:
+    text: "Embroidered umbrellas, liturgical drums, and joyful crowds gather near town springs at dawn."
+  modern.story.v215_fest_timkat.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_timkat.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_meskel.title:
+    text: "Meskel Bonfire Gathering"
+  modern.story.v215_fest_meskel.body:
+    text: "Golden daisies and a ceremonial evening bonfire unite neighbors in song as the rainy season clears."
+  modern.story.v215_fest_meskel.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_meskel.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_matariki.title:
+    text: "Matariki Star-Cluster New Year"
+  modern.story.v215_fest_matariki.body:
+    text: "Communities gather before dawn to watch the Matariki stars rise, remember the past year, and share warm kai."
+  modern.story.v215_fest_matariki.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_matariki.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_loy_krathong.title:
+    text: "Loy Krathong River Lights"
+  modern.story.v215_fest_loy_krathong.body:
+    text: "Hand-folded banana-leaf floats carrying incense and candles drift downstream into the warm night."
+  modern.story.v215_fest_loy_krathong.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_loy_krathong.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_navaratri.title:
+    text: "Navaratri Nine Nights of Dance"
+  modern.story.v215_fest_navaratri.body:
+    text: "Rhythmic circle dances, vibrant textiles, and temple concerts fill nine crisp autumn evenings."
+  modern.story.v215_fest_navaratri.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_navaratri.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+  modern.story.v215_fest_heritage_harvest.title:
+    text: "Community Heritage & Harvest Week"
+  modern.story.v215_fest_heritage_harvest.body:
+    text: "Neighbors host storytelling circles, drumming, and shared potluck tables celebrating resilience and craft."
+  modern.story.v215_fest_heritage_harvest.c1:
+    text: "Join the celebration with family & neighbors (-4 Stress, +2 Rep)"
+  modern.story.v215_fest_heritage_harvest.c2:
+    text: "Observe quietly at home (Free, -2 Stress)"
+
+  # === Storylets: Returning-Day Micro-Choices (8) ===
+  modern.story.v215_ret_bakery_aroma.title:
+    text: "Morning Bakery Detour"
+  modern.story.v215_ret_bakery_aroma.body:
+    text: "The neighborhood baker pulls cardamom and sourdough loaves from the oven just as you pass on an ordinary morning."
+  modern.story.v215_ret_bakery_aroma.c1:
+    text: "Pause and enjoy the moment (-3 Stress)"
+  modern.story.v215_ret_bakery_aroma.c2:
+    text: "Smile and keep moving on schedule (+1 Edu)"
+  modern.story.v215_ret_library_corner.title:
+    text: "Quiet Public Library Hour"
+  modern.story.v215_ret_library_corner.body:
+    text: "Rain taps softly against the reading-room glass, offering an unhurried hour with essays and local archives."
+  modern.story.v215_ret_library_corner.c1:
+    text: "Pause and enjoy the moment (-3 Stress)"
+  modern.story.v215_ret_library_corner.c2:
+    text: "Smile and keep moving on schedule (+1 Edu)"
+  modern.story.v215_ret_street_chess.title:
+    text: "Park Bench Chess Match"
+  modern.story.v215_ret_street_chess.body:
+    text: "Two regulars wave you over to an outdoor wooden chess table under dappled afternoon leaves."
+  modern.story.v215_ret_street_chess.c1:
+    text: "Pause and enjoy the moment (-3 Stress)"
+  modern.story.v215_ret_street_chess.c2:
+    text: "Smile and keep moving on schedule (+1 Edu)"
+  modern.story.v215_ret_market_haggle.title:
+    text: "Sunday Farmers Market Walk"
+  modern.story.v215_ret_market_haggle.body:
+    text: "Fresh herbs, seasonal fruit, and friendly banter with local growers turn errands into a small pleasure."
+  modern.story.v215_ret_market_haggle.c1:
+    text: "Pause and enjoy the moment (-3 Stress)"
+  modern.story.v215_ret_market_haggle.c2:
+    text: "Smile and keep moving on schedule (+1 Edu)"
+  modern.story.v215_ret_transit_stranger.title:
+    text: "Kindness on the Evening Commute"
+  modern.story.v215_ret_transit_stranger.body:
+    text: "A brief conversation on the bus or train leaves you unexpectedly lighter after a busy week."
+  modern.story.v215_ret_transit_stranger.c1:
+    text: "Pause and enjoy the moment (-3 Stress)"
+  modern.story.v215_ret_transit_stranger.c2:
+    text: "Smile and keep moving on schedule (+1 Edu)"
+  modern.story.v215_ret_rooftop_sunset.title:
+    text: "Clear Evening Sky"
+  modern.story.v215_ret_rooftop_sunset.body:
+    text: "The city skyline glows amber at dusk, inviting ten quiet minutes without screens or errands."
+  modern.story.v215_ret_rooftop_sunset.c1:
+    text: "Pause and enjoy the moment (-3 Stress)"
+  modern.story.v215_ret_rooftop_sunset.c2:
+    text: "Smile and keep moving on schedule (+1 Edu)"
+  modern.story.v215_ret_old_vinyl.title:
+    text: "Neighborhood Record & Book Stall"
+  modern.story.v215_ret_old_vinyl.body:
+    text: "A sidewalk crate holds classic recordings and dog-eared novels from decades past."
+  modern.story.v215_ret_old_vinyl.c1:
+    text: "Pause and enjoy the moment (-3 Stress)"
+  modern.story.v215_ret_old_vinyl.c2:
+    text: "Smile and keep moving on schedule (+1 Edu)"
+  modern.story.v215_ret_neighbor_garden.title:
+    text: "Shared Courtyard Garden"
+  modern.story.v215_ret_neighbor_garden.body:
+    text: "Neighbors are pruning tomato vines and herbs in the courtyard and offer you a spare pair of gloves."
+  modern.story.v215_ret_neighbor_garden.c1:
+    text: "Pause and enjoy the moment (-3 Stress)"
+  modern.story.v215_ret_neighbor_garden.c2:
+    text: "Smile and keep moving on schedule (+1 Edu)"
+
+  # === Storylets: Cultural, Diaspora, Livelihoods (14) ===
+  modern.story.v215_cult_tea_ceremony.title:
+    text: "Neighborhood Tea House Ritual"
+  modern.story.v215_cult_tea_ceremony.body:
+    text: "An unhurried pot of tea shared with elders and artisans turns an afternoon into a lesson in patience."
+  modern.story.v215_cult_tea_ceremony.c1:
+    text: "Join and contribute (+2 Rep, -2 Stress)"
+  modern.story.v215_cult_tea_ceremony.c2:
+    text: "Take away quiet inspiration (Free)"
+  modern.story.v215_cult_sauna_evening.title:
+    text: "Wood-Fired Sauna & Cold Plunge"
+  modern.story.v215_cult_sauna_evening.body:
+    text: "Steam, birch whisks, and candid conversation melt away a month of winter tension."
+  modern.story.v215_cult_sauna_evening.c1:
+    text: "Join and contribute (+2 Rep, -2 Stress)"
+  modern.story.v215_cult_sauna_evening.c2:
+    text: "Take away quiet inspiration (Free)"
+  modern.story.v215_cult_asado_sunday.title:
+    text: "Sunday Courtyard Asado"
+  modern.story.v215_cult_asado_sunday.body:
+    text: "Friends gather around slow-glowing embers for hours of conversation, guitar chords, and shared dishes."
+  modern.story.v215_cult_asado_sunday.c1:
+    text: "Join and contribute (+2 Rep, -2 Stress)"
+  modern.story.v215_cult_asado_sunday.c2:
+    text: "Take away quiet inspiration (Free)"
+  modern.story.v215_cult_hawker_supper.title:
+    text: "Late-Night Hawker Center Supper"
+  modern.story.v215_cult_hawker_supper.body:
+    text: "Sizzling woks, iced lime tea, and packed tables bring every generation of the city together under ceiling fans."
+  modern.story.v215_cult_hawker_supper.c1:
+    text: "Join and contribute (+2 Rep, -2 Stress)"
+  modern.story.v215_cult_hawker_supper.c2:
+    text: "Take away quiet inspiration (Free)"
+  modern.story.v215_cult_fika_break.title:
+    text: "Afternoon Coffee & Pastry Pause"
+  modern.story.v215_cult_fika_break.body:
+    text: "Colleagues set aside laptops for twenty unhurried minutes of cinnamon buns and genuine check-ins."
+  modern.story.v215_cult_fika_break.c1:
+    text: "Join and contribute (+2 Rep, -2 Stress)"
+  modern.story.v215_cult_fika_break.c2:
+    text: "Take away quiet inspiration (Free)"
+  modern.story.v215_cult_jollof_debate.title:
+    text: "Community Feast & Friendly Culinary Debate"
+  modern.story.v215_cult_jollof_debate.body:
+    text: "Neighbors passionately compare family spice blends while music spills out across the courtyard."
+  modern.story.v215_cult_jollof_debate.c1:
+    text: "Join and contribute (+2 Rep, -2 Stress)"
+  modern.story.v215_cult_jollof_debate.c2:
+    text: "Take away quiet inspiration (Free)"
+  modern.story.v215_cult_dzud_winter.title:
+    text: "Steppe Dzud Winter Resilience"
+  modern.story.v215_cult_dzud_winter.body:
+    text: "Heavy snow crusts over winter pastures, uniting herder families to share hay reserves and shelter livestock."
+  modern.story.v215_cult_dzud_winter.c1:
+    text: "Join and contribute (+2 Rep, -2 Stress)"
+  modern.story.v215_cult_dzud_winter.c2:
+    text: "Take away quiet inspiration (Free)"
+  modern.story.v215_cult_haenyeo_tide.title:
+    text: "Coastal Diving Cooperative"
+  modern.story.v215_cult_haenyeo_tide.body:
+    text: "Elder sea-divers pass down breath-hold techniques, tide tables, and strict marine conservation rules."
+  modern.story.v215_cult_haenyeo_tide.c1:
+    text: "Join and contribute (+2 Rep, -2 Stress)"
+  modern.story.v215_cult_haenyeo_tide.c2:
+    text: "Take away quiet inspiration (Free)"
+  modern.story.v215_cult_traditional_craft.title:
+    text: "Ancestral Livelihood Stewardship"
+  modern.story.v215_cult_traditional_craft.body:
+    text: "Community elders document seasonal migration routes, ecological lore, and cooperative marketing for younger kin."
+  modern.story.v215_cult_traditional_craft.c1:
+    text: "Join and contribute (+2 Rep, -2 Stress)"
+  modern.story.v215_cult_traditional_craft.c2:
+    text: "Take away quiet inspiration (Free)"
+  modern.story.v215_cult_diaspora_roma.title:
+    text: "Roma Mutual-Aid & Music Circle"
+  modern.story.v215_cult_diaspora_roma.body:
+    text: "Extended relatives across borders coordinate mutual aid, craft fairs, and youth scholarship support."
+  modern.story.v215_cult_diaspora_roma.c1:
+    text: "Join and contribute (+2 Rep, -2 Stress)"
+  modern.story.v215_cult_diaspora_roma.c2:
+    text: "Take away quiet inspiration (Free)"
+  modern.story.v215_cult_diaspora_jewish.title:
+    text: "Jewish Diaspora Community Network"
+  modern.story.v215_cult_diaspora_jewish.body:
+    text: "A local community center connects newcomers with language classes, holiday dinners, and career mentors."
+  modern.story.v215_cult_diaspora_jewish.c1:
+    text: "Join and contribute (+2 Rep, -2 Stress)"
+  modern.story.v215_cult_diaspora_jewish.c2:
+    text: "Take away quiet inspiration (Free)"
+  modern.story.v215_cult_diaspora_armenian.title:
+    text: "Armenian Diaspora Heritage Guild"
+  modern.story.v215_cult_diaspora_armenian.body:
+    text: "Diaspora schools, musical ensembles, and family-business mentors welcome you into a transcontinental network."
+  modern.story.v215_cult_diaspora_armenian.c1:
+    text: "Join and contribute (+2 Rep, -2 Stress)"
+  modern.story.v215_cult_diaspora_armenian.c2:
+    text: "Take away quiet inspiration (Free)"
+  modern.story.v215_cult_diaspora_kurdish.title:
+    text: "Kurdish Diaspora Language & Aid Circle"
+  modern.story.v215_cult_diaspora_kurdish.body:
+    text: "Community volunteers preserve folk poetry, language classes, and newcomer mutual-aid funds."
+  modern.story.v215_cult_diaspora_kurdish.c1:
+    text: "Join and contribute (+2 Rep, -2 Stress)"
+  modern.story.v215_cult_diaspora_kurdish.c2:
+    text: "Take away quiet inspiration (Free)"
+  modern.story.v215_cult_diaspora_amazigh.title:
+    text: "Amazigh Cultural & Tifinagh Guild"
+  modern.story.v215_cult_diaspora_amazigh.body:
+    text: "Artisans and educators celebrate Amazigh weaving, Tifinagh calligraphy, and mountain village cooperatives."
+  modern.story.v215_cult_diaspora_amazigh.c1:
+    text: "Join and contribute (+2 Rep, -2 Stress)"
+  modern.story.v215_cult_diaspora_amazigh.c2:
+    text: "Take away quiet inspiration (Free)"
+
+  # === Storylets: Homeland, Reunion, DNA, Expat, Safe Trauma ===
+  modern.story.v215_homeland_pilgrimage.title:
+    text: "Ancestral Homeland Pilgrimage"
+  modern.story.v215_homeland_pilgrimage.body:
+    text: "Standing in the town your grandparents once spoke of bridges decades of migration and quiet family memory."
+  modern.story.v215_homeland_pilgrimage.c1:
+    text: "Make the pilgrimage & gather oral histories ($600, -6 Stress, +3 Rep)"
+  modern.story.v215_homeland_pilgrimage.c2:
+    text: "Trace municipal archives and maps from home (Free, +2 Edu)"
+  modern.story.v215_homeland_pilgrimage.c3:
+    text: "Save the trip for another season (Free)"
+  modern.story.v215_first_love_reunion.title:
+    text: "Reunion After Two Decades"
+  modern.story.v215_first_love_reunion.body:
+    text: "An unexpected message arrives from a childhood friend or first love you haven't seen in twenty to forty years."
+  modern.story.v215_first_love_reunion.c1:
+    text: "Meet for an unhurried afternoon coffee (-5 Stress, +3 Rel)"
+  modern.story.v215_first_love_reunion.c2:
+    text: "Exchange a warm, honest letter and wish them well (Free, -2 Stress)"
+  modern.story.v215_first_love_reunion.c3:
+    text: "Keep the fond memory as it was (Free)"
+  modern.story.v215_consumer_dna_secret.title:
+    text: "Consumer DNA Kit & Family Archive"
+  modern.story.v215_consumer_dna_secret.body:
+    text: "A genealogy test reveals a previously unknown distant branch of cousins and a long-kept generational family secret."
+  modern.story.v215_consumer_dna_secret.c1:
+    text: "Reach out gently to the newly discovered relatives (+2 Rep, +1 Edu)"
+  modern.story.v215_consumer_dna_secret.c2:
+    text: "Discuss the discovery openly with close family (+2 Rel)"
+  modern.story.v215_consumer_dna_secret.c3:
+    text: "Reflect privately and leave old family matters undisturbed (Free)"
+  modern.story.v215_expat_care_package.title:
+    text: "Diaspora Care Package & Holiday Call Home"
+  modern.story.v215_expat_care_package.body:
+    text: "A parcel arrives from back home packed with familiar spices, snacks, and handwritten notes, followed by a long video call across time zones."
+  modern.story.v215_expat_care_package.c1:
+    text: "Host a taste-of-home dinner & send a care package back ($120, -5 Stress)"
+  modern.story.v215_expat_care_package.c2:
+    text: "Spend the evening talking with family across time zones (Free, -3 Stress)"
+  modern.story.personal_trauma_crisis.title:
+    text: "Severe Personal Crisis & Shock"
+  modern.story.personal_trauma_crisis.body:
+    text: "A sudden, deeply distressing personal crisis shakes your sense of safety and leaves lingering emotional aftershocks."
+  modern.story.personal_trauma_crisis.c1:
+    text: "Seek trauma-informed counseling & legal support ($180, starts recovery)"
+  modern.story.personal_trauma_crisis.c2:
+    text: "Rely on trusted community support & rest (Free)"
+  modern.story.personal_trauma_crisis.c3:
+    text: "Step back and take quiet time to recover (Free)"

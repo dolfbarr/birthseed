@@ -22,7 +22,20 @@ const (
 // System simulates empirical acute CMNN morbidity, injuries, chronic NCDs,
 // preventive screening dampers, therapy, pets, sabbaticals/medical leaves, aging wear,
 // and raw Age 0+ Gompertz-Makeham mortality for both active protagonists and NPCs.
-type System struct{}
+type System struct {
+	contentFilter string
+}
+
+// SetContentFilter configures non-serialized classroom mode (disables severe MH crisis mortality tail).
+func (s *System) SetContentFilter(mode string) {
+	if s != nil {
+		if mode == "classroom" {
+			s.contentFilter = "classroom"
+		} else {
+			s.contentFilter = "standard"
+		}
+	}
+}
 
 // New returns a stateless Health System ready for kernel registration.
 func New() *System { return &System{} }
@@ -73,6 +86,9 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	lifeExp := ccPtr.LifeExpectancy
 	if lifeExp <= 40 {
 		lifeExp = 78.0
+	}
+	if hasGeo && cityPtr != nil {
+		lifeExp = kernel.Clamp(lifeExp+modern.SubnationalStructuralLEDelta(*cityPtr, pc, ccPtr.ISO3), 45.0, 92.0)
 	}
 	prof := modern.HealthProfileForISO(ccPtr.ISO3, ccPtr.Region, ccPtr.GDPPerCapitaUSD, lifeExp)
 
@@ -195,6 +211,42 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	if s.tickGranularMentalHealthRemissionAndOnset(ctx, ent, &pc, &hc, isActive) {
 		hcChanged = true
 	}
+	if mhPC, mhHC, mhFatal := s.tickSafeMHCrisisGuardrail(ctx, ent, &pc, &hc, isActive); mhPC || mhHC || mhFatal {
+		if mhPC {
+			pcChanged = true
+		}
+		if mhHC {
+			hcChanged = true
+		}
+		if mhFatal {
+			ent.Alive = false
+			pc.DeathTick = ws.Clock.Tick
+			pidStr := strconv.FormatUint(uint64(pid), 10)
+			ws.Modifiers.RemoveByID("acute_eff:" + pidStr)
+			ws.Modifiers.RemoveByID("injury_eff:" + pidStr)
+			ws.Modifiers.RemoveByID("habit_eff:" + pidStr)
+			if isActive {
+				cause := kernel.NewTextRef("modern.death_cause."+pc.DeathCauseKey, nil)
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.death", map[string]kernel.ParamValue{
+					"Age": kernel.IntParam(int64(pc.AgeYears)),
+				}), &cause)
+			}
+			ctx.Bus.Emit(kernel.Event{
+				Type:     modern.EventPersonDied,
+				Tick:     ws.Clock.Tick,
+				Seq:      ws.NextEventSeq(),
+				SourceID: pid,
+				Payload: modern.PersonDiedPayload{
+					PersonID:      pid,
+					AgeYears:      pc.AgeYears,
+					DeathCauseKey: pc.DeathCauseKey,
+				},
+			})
+			_ = kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
+			_ = kernel.SetComponent(ent, ctx.Components, modern.CompHealth, hc)
+			return nil
+		}
+	}
 
 	// 3. Companion pets: monthly aging, SFC upkeep, shortfalls, vet emergencies, end-of-life mourning.
 	if len(hc.Pets) > 0 {
@@ -286,6 +338,19 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	chronicHazardMult := 1.0
 	if agg.HasActiveCommute || agg.HasFitnessGear {
 		chronicHazardMult = 0.92
+	}
+	if hasGeo && cityPtr != nil {
+		hasFilter := false
+		for _, edge := range ws.Graph.Outgoing(pid, kernel.RelOwns) {
+			if it := ws.Entities.Get(edge.To); it != nil && it.Alive && it.Kind == kernel.KindItem {
+				if ic, okIC, _ := kernel.BorrowComponent[modern.ItemComponent](it, ctx.Components, modern.CompItem); okIC && ic.DefID == "water_air_filtration" && ic.IsActivePaid() {
+					hasFilter = true
+					break
+				}
+			}
+		}
+		acuteHazardMult *= modern.WASHWaterborneCMNNMult(*cityPtr, hasFilter, pc.LifestyleTier)
+		chronicHazardMult *= modern.RespiratoryNCDRiskMult(*cityPtr, hasFilter, pc.LifestyleTier)
 	}
 	outcome := stepMorbidityAndMortality(morbidityStepInput{
 		Seed:                ws.Seed,

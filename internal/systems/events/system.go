@@ -30,8 +30,20 @@ type System struct {
 	storylets           []modern.StoryletDef
 	byID                map[string]modern.StoryletDef
 	leaveOutFrightening bool
+	contentFilter       string
 	seenStorylets       map[string]bool
 	ironmanStrictReplay bool
+}
+
+// SetContentFilter configures non-serialized classroom-mode suppression of sensitive storylets.
+func (s *System) SetContentFilter(mode string) {
+	if s != nil {
+		if strings.EqualFold(strings.TrimSpace(mode), "classroom") {
+			s.contentFilter = "classroom"
+		} else {
+			s.contentFilter = "standard"
+		}
+	}
 }
 
 // SetLeaveOutFrightening configures non-serialized suppression of distressing storylets independently of classroom mode.
@@ -139,6 +151,16 @@ type storyletEvalCtx struct {
 	hasFamilyOffice          bool
 	curTick                  kernel.Tick
 	memoryAnchors            []modern.MemoryAnchor
+	isExpat                  bool
+	religionID               string
+	heritage                 []modern.HeritageShare
+	diasporaNetworks         []string
+	stateless                bool
+	unregisteredBirth        bool
+	isReturningDay           bool
+	contentFilter            string
+	hasTraditionalLivelihood bool
+	hasBilateralFriction     bool
 }
 
 func (s *System) Tick(ctx *kernel.TickContext) error {
@@ -242,12 +264,18 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
 	}
 
+	// 1d. v2.15.0 E5: Environmental haze/outage ticks & deterministic Offline Cohort Peer check-ins (Ages 18/35/60).
+	if tickV2150EnvironmentalAndCohortEvents(ctx, actor, &pc) {
+		_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+	}
+
 	// 2. Focus-only QBN evaluation in sorted ID order:
 	// - Ambient storylets resolve independently;
 	// - Eligible critical storylets compete via weighted probability (preventing alphabetical shadowing),
 	//   prioritizing acute crises/health over general narrative beats which respect the global pacing gap.
 	sc := modern.StorytellerConfigFor(ws.StorytellerPreset)
 	evalCtx := buildEvalCtx(ctx, actor, pc, stress, health, nwUSD)
+	evalCtx.contentFilter = s.contentFilter
 
 	type weightedCandidate struct {
 		st     modern.StoryletDef
@@ -261,6 +289,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 		if s.leaveOutFrightening && st.Frightening {
+			continue
+		}
+		if st.SuppressInClassroom && s.contentFilter == "classroom" {
 			continue
 		}
 		if st.ID == "tax_audit_notice" && (pc.TaxRetainerActive || actor.Tags["retained_counsel"]) {
@@ -668,6 +699,16 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		hasFamilyOffice:          pc.FamilyOfficeID != 0,
 		curTick:                  ws.Clock.Tick,
 		memoryAnchors:            pc.MemoryAnchors,
+		isExpat:                  pc.ResidenceCountryID != 0 && pc.CitizenshipCountryID != 0 && pc.ResidenceCountryID != pc.CitizenshipCountryID,
+		religionID:               pc.ReligionID,
+		heritage:                 pc.Heritage,
+		diasporaNetworks:         modern.MatchingDiasporaNetworks(pc.Heritage),
+		stateless:                pc.StatelessCohortID != "",
+		unregisteredBirth:        !pc.IsBirthRegistered(),
+		isReturningDay:           health >= 55 && stress < 78 && pc.LegalStatus != modern.LegalStatusIncarcerated && (ccPtr == nil || ccPtr.ActiveWarKind == "") && (cityPtr == nil || cityPtr.ActiveDisasterKind == ""),
+		contentFilter:            "",
+		hasTraditionalLivelihood: pc.TraditionalLivelihoodID != "",
+		hasBilateralFriction:     pc.CitizenshipCountryID != 0 && pc.ResidenceCountryID != 0 && modern.LookupRuntimeHistoricalScar(ws, pc.CitizenshipCountryID, pc.ResidenceCountryID) <= -0.30,
 	}
 }
 
@@ -1106,6 +1147,54 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 			return false
 		}
 	}
+	if st.SuppressInClassroom && c.contentFilter == "classroom" {
+		return false
+	}
+	if st.RequireExpat && !c.isExpat {
+		return false
+	}
+	if len(st.RequireReligions) > 0 {
+		matchedRel := false
+		for _, r := range st.RequireReligions {
+			if strings.EqualFold(r, c.religionID) || (r != "" && strings.HasPrefix(strings.ToLower(c.religionID), strings.ToLower(r))) {
+				matchedRel = true
+				break
+			}
+		}
+		if !matchedRel {
+			return false
+		}
+	}
+	if len(st.RequireHeritageIDs) > 0 {
+		matchedHer := false
+		for _, hid := range st.RequireHeritageIDs {
+			if modern.HeritageOverlap(c.heritage, hid) >= 0.25 {
+				matchedHer = true
+				break
+			}
+		}
+		if !matchedHer {
+			return false
+		}
+	}
+	if st.RequireDiasporaNetwork != "" && !slices.Contains(c.diasporaNetworks, st.RequireDiasporaNetwork) {
+		return false
+	}
+	if st.RequireStateless && !c.stateless {
+		return false
+	}
+	if st.RequireUnregisteredBirth && !c.unregisteredBirth {
+		return false
+	}
+	if st.RequireReturningDay && !c.isReturningDay {
+		return false
+	}
+	if st.RequireTraditionalLivelihood && !c.hasTraditionalLivelihood {
+		return false
+	}
+	if st.RequireBilateralFriction && !c.hasBilateralFriction {
+		return false
+	}
 	return true
 }
 
@@ -1279,6 +1368,18 @@ func applyAmbientExtendedHooks(ctx *kernel.TickContext, actor *kernel.Entity, pc
 			if t := strings.TrimSpace(tag); t != "" {
 				delete(actor.Tags, t)
 			}
+		}
+	}
+	if ch.GrantChronicKind != "" {
+		hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, ctx.Components, modern.CompHealth)
+		if _, exists := modern.HasChronic(&hc, ch.GrantChronicKind); !exists {
+			hc.Chronics = modern.UpsertChronic(hc.Chronics, modern.ChronicCondition{
+				Kind:      ch.GrantChronicKind,
+				Stage:     "undiagnosed",
+				Severity:  0.50,
+				OnsetTick: ws.Clock.Tick,
+			})
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompHealth, hc)
 		}
 	}
 	if ch.ChainStoryletID != "" && byID != nil {

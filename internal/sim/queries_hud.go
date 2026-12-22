@@ -533,12 +533,21 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 
 		var city modern.CityComponent
 		var hasCity bool
+		v.BirthRegistered = pc.IsBirthRegistered()
+		v.StatelessCohortID = pc.StatelessCohortID
+		v.SocialStratum = pc.SocialStratum
+		v.TraditionalLivelihoodID = pc.TraditionalLivelihoodID
 		if cityEnt := ws.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
 			v.CityName = e.RenderTextRef(lang, cityEnt.NameRef)
 			city, hasCity, _ = kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity)
-			if hasCity && city.ActiveDisasterKind != "" && city.ActiveDisasterUntilTick > ws.Clock.Tick {
-				v.ActiveDisasterKind = city.ActiveDisasterKind
-				v.ActiveDisasterMonthsLeft = int(city.ActiveDisasterUntilTick - ws.Clock.Tick)
+			if hasCity {
+				v.PM25AnnualUgM3 = city.PM25AnnualUgM3
+				v.PowerOutageMonthlyAvg = city.PowerOutageMonthlyAvg
+				v.WASHSafeWaterPct = city.WASHSafeWaterPct
+				if city.ActiveDisasterKind != "" && city.ActiveDisasterUntilTick > ws.Clock.Tick {
+					v.ActiveDisasterKind = city.ActiveDisasterKind
+					v.ActiveDisasterMonthsLeft = int(city.ActiveDisasterUntilTick - ws.Clock.Tick)
+				}
 			}
 		}
 		if pc.ClimateTPSUntilTick > ws.Clock.Tick {
@@ -549,6 +558,7 @@ func (e *Engine) QueryHUD(lang, timelineName string) HUDView {
 			v.CountryName = e.RenderTextRef(lang, cEnt.NameRef)
 			if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); ok {
 				v.CountryISO3 = cc.ISO3
+				v.ActiveWarKind = cc.ActiveWarKind
 				v.CashCurrency = cc.Currency
 				v.CashSymbol = e.currencySymbol(cc.Currency)
 				v.CashLocal = ws.Ledger.Balance(actor.ID, cc.Currency)

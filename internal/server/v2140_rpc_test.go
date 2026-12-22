@@ -61,7 +61,7 @@ func TestV2140ServerPrefsStepBoundaryAndQueries(t *testing.T) {
 	if err := json.Unmarshal(helloBytes, &hDTO); err != nil {
 		t.Fatalf("unmarshal hello: %v", err)
 	}
-	if hDTO.SimVersion != "2.14.0" || hDTO.Prefs.DisplayPriceBasis != "real_2026" || hDTO.Prefs.DefaultPlaySpeed != 8 {
+	if hDTO.SimVersion != sim.SimVersion || hDTO.Prefs.DisplayPriceBasis != "real_2026" || hDTO.Prefs.DefaultPlaySpeed != 8 {
 		t.Fatalf("unexpected hello prefs: %+v", hDTO)
 	}
 

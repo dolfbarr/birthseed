@@ -29,9 +29,12 @@ func (*System) v130ParentCareAndExtrasBW(
 		}
 	}
 
-	// Per-parent elder caregiving BW (with legacy ParentCareMode fallback).
+	// Per-parent elder caregiving BW (with legacy ParentCareMode fallback; skips estranged parents).
 	if len(pc.ParentCarePlans) > 0 {
 		for _, plan := range pc.ParentCarePlans {
+			if modern.IsEstrangedFrom(ws, pid, plan.ParentID) {
+				continue
+			}
 			pEnt := ws.Entities.Get(plan.ParentID)
 			if pEnt == nil || !pEnt.Alive {
 				continue
@@ -58,6 +61,9 @@ func (*System) v130ElderCareStressDelta(
 	delta := 0.0
 	if len(pc.ParentCarePlans) > 0 {
 		for _, plan := range pc.ParentCarePlans {
+			if modern.IsEstrangedFrom(ws, pid, plan.ParentID) {
+				continue
+			}
 			pEnt := ws.Entities.Get(plan.ParentID)
 			if pEnt == nil || !pEnt.Alive {
 				continue
@@ -89,6 +95,10 @@ func (*System) v130ElderCareStressDelta(
 			delta += 1.5 * float64(len(cpc.ChildDev.Extracurriculars)-2)
 		}
 	}
+	// v2.15.0 E4: Household strain from multi-spouse maintenance obligations in statutory polygyny jurisdictions.
+	if spCount := modern.CountActiveLegalSpouses(ws, pid); spCount > 1 {
+		delta += modern.PolygynyHouseholdStrainDelta(spCount)
+	}
 	return delta
 }
 
@@ -103,9 +113,12 @@ func (*System) applyV130ElderCareUpkeep(
 	ws := ctx.State
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 
-	// 1. Per-parent care plans (with legacy scalar fallback).
+	// 1. Per-parent care plans (with legacy scalar fallback; skips estranged parents).
 	var livingParents []kernel.EntityID
 	for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelParent) {
+		if modern.IsEstrangedEdge(edge) {
+			continue
+		}
 		if pEnt := ws.Entities.Get(edge.OtherEnd(ent.ID)); pEnt != nil && pEnt.Alive {
 			livingParents = append(livingParents, pEnt.ID)
 		}
@@ -207,6 +220,113 @@ func (*System) applyV130ElderCareUpkeep(
 		}
 		hc.ElderAutonomy.ActiveCareQuality = modern.SelfElderCareQuality(selfMode, modern.CareNeedTier(hc.ElderAutonomy))
 		_ = kernel.SetComponent(ent, ctx.Components, modern.CompHealth, hc)
+	}
+
+	// 3. v2.15.0 E4: Monthly state foster stipend (SFC conserved from HouseholdPoolID) for active non-kin foster wards.
+	if cc.HouseholdPoolID != 0 {
+		stipend := modern.FosterMonthlyStipendLocal(scaledWage, cc.GDPPerCapitaUSD)
+		if stipend > 0 {
+			for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelGuardian) {
+				if !modern.HasRelationTag(edge, modern.TagFosterWard) {
+					continue
+				}
+				ward := ws.Entities.Get(edge.OtherEnd(ent.ID))
+				if ward == nil || !ward.Alive {
+					continue
+				}
+				wpc, okW, _ := kernel.BorrowComponent[modern.PersonComponent](ward, ctx.Components, modern.CompPerson)
+				if !okW || wpc.AgeYears >= 18 {
+					continue
+				}
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ent.ID, cc.Currency, stipend, "welfare:foster_stipend", true)
+			}
+		}
+	}
+
+	// 4. v2.15.0 E4: Active protagonist checks — Age-18 Foster Aging-Out Crossroads & In-Law Elder Care dilemmas.
+	if ent.ID == ws.ActiveActorID {
+		if pc.IsFosterChild && pc.AgeYears >= 18 && !pc.FosterAgingOutPrompted && len(ws.PendingInterrupts) == 0 {
+			pc.FosterAgingOutPrompted = true
+			ws.EnqueueInterrupt(kernel.PendingInterrupt{
+				ID:         fmt.Sprintf("intr_%s_%d", modern.StoryletFosterAgingOut, ws.Clock.Tick),
+				StoryletID: modern.StoryletFosterAgingOut,
+				Tick:       ws.Clock.Tick,
+				PhaseOrder: int(kernel.PhasePlayer),
+				EventSeq:   ws.NextEventSeq(),
+				Title:      kernel.NewTextRef("modern.story.foster_aging_out.title", nil),
+				Body:       kernel.NewTextRef("modern.story.foster_aging_out.body", nil),
+				Choices: []kernel.InterruptChoice{
+					{ID: "transition_stipend", Label: kernel.NewTextRef("modern.story.foster_aging_out.choice_stipend", nil)},
+					{ID: "independent_housing", Label: kernel.NewTextRef("modern.story.foster_aging_out.choice_independent", nil)},
+					{ID: "adult_adoption_tie", Label: kernel.NewTextRef("modern.story.foster_aging_out.choice_adult_adoption", nil)},
+				},
+			})
+		}
+		if pc.AgeYears >= 25 && len(ws.PendingInterrupts) == 0 && ws.StoryletCooldowns[modern.StoryletInLawElderCare] <= ws.Clock.Tick {
+			for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelInLaw) {
+				if modern.IsEstrangedEdge(edge) {
+					continue
+				}
+				ilEnt := ws.Entities.Get(edge.OtherEnd(ent.ID))
+				if ilEnt == nil || !ilEnt.Alive {
+					continue
+				}
+				ilPC, okIL, _ := kernel.BorrowComponent[modern.PersonComponent](ilEnt, ctx.Components, modern.CompPerson)
+				if !okIL || ilPC.AgeYears < 70 {
+					continue
+				}
+				ws.StoryletCooldowns[modern.StoryletInLawElderCare] = ws.Clock.Tick + 72
+				ws.EnqueueInterrupt(kernel.PendingInterrupt{
+					ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletInLawElderCare, ilEnt.ID, ws.Clock.Tick),
+					StoryletID: modern.StoryletInLawElderCare,
+					Tick:       ws.Clock.Tick,
+					PhaseOrder: int(kernel.PhasePlayer),
+					EventSeq:   ws.NextEventSeq(),
+					TargetID:   ilEnt.ID,
+					Title:      kernel.NewTextRef("modern.story.inlaw_elder_care.title", map[string]kernel.ParamValue{"InLaw": kernel.EntityParam(ilEnt.ID)}),
+					Body:       kernel.NewTextRef("modern.story.inlaw_elder_care.body", map[string]kernel.ParamValue{"InLaw": kernel.EntityParam(ilEnt.ID)}),
+					Choices: []kernel.InterruptChoice{
+						{ID: "share_care_cost", Label: kernel.NewTextRef("modern.story.inlaw_elder_care.choice_cost", nil)},
+						{ID: "hands_on_support", Label: kernel.NewTextRef("modern.story.inlaw_elder_care.choice_hands_on", nil)},
+						{ID: "decline_politely", Label: kernel.NewTextRef("modern.story.inlaw_elder_care.choice_decline", nil)},
+					},
+				})
+				break
+			}
+		}
+	}
+}
+
+// routeOrphanMinorGuardian routes an orphaned minor active protagonist to living adult kin
+// (grandparents -> aunts/uncles -> adult siblings) before falling back to institutional foster care.
+func (*System) routeOrphanMinorGuardian(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent) {
+	ws := ctx.State
+	if ws == nil || ent == nil || pc == nil || pc.AgeYears >= 18 {
+		return
+	}
+	for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelParent) {
+		if pEnt := ws.Entities.Get(edge.OtherEnd(ent.ID)); pEnt != nil && pEnt.Alive {
+			return
+		}
+	}
+	if len(ws.Graph.Incoming(ent.ID, kernel.RelGuardian)) > 0 || len(ws.Graph.Outgoing(ent.ID, kernel.RelGuardian)) > 0 {
+		return
+	}
+	if kinID := modern.FindOrphanKinGuardian(ws, ctx.Components, ent.ID); kinID != 0 {
+		ws.Graph.Add(kernel.Relation{
+			From:      kinID,
+			To:        ent.ID,
+			Kind:      kernel.RelGuardian,
+			Strength:  78,
+			Tags:      []string{modern.TagKinshipWard},
+			CreatedAt: ws.Clock.Tick,
+		})
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.orphan_kinship_guardian", map[string]kernel.ParamValue{
+			"Guardian": kernel.EntityParam(kinID),
+		}), nil)
+	} else if !pc.IsFosterChild {
+		pc.IsFosterChild = true
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.entered_foster_care", nil), nil)
 	}
 }
 

@@ -347,6 +347,22 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 	}
 
 	citISO := resolveCountryISO3(state, h.eng.Components, pc.CitizenshipCountryID)
+	if p.Kind != modern.VisaAsylum && modern.BlocksPassportAndForeignTravel(pc) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.passport_blocked_unregistered",
+			Status: wire.ActionStatusPrereq,
+			Detail: "modern.err.passport_blocked_unregistered",
+		}
+	}
+	if p.Kind != modern.VisaAsylum {
+		if bilatBlocked, _ := modern.EvaluateBilateralVisaBarrier(state, pc.CitizenshipCountryID, tgt.CountryID, citISO, iso); bilatBlocked {
+			return ActionPlan{}, &ActionBlockedError{
+				Code:   "modern.err.bilateral_non_recognition",
+				Status: wire.ActionStatusBlocked,
+				Detail: "modern.err.bilateral_non_recognition",
+			}
+		}
+	}
 	if modern.HasCitizenship(pc, citISO, iso) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, PrereqTextEN: "Citizen", PrereqTextRU: "Гражданин", Detail: "already a citizen of target country"}
 	}
@@ -745,8 +761,28 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		feeLocal = modern.ScaleUSDReal2026ToLocal(dnvPol.VisaFeeUSD, usCPI, tgt.FXRate)
 		oddsRes = modern.ComputeDNVVisaOdds(modern.CountryMobilityProfileForISO(citISO, resCC.GDPPerCapitaUSD).PassportTier, pc.LegalStatus, pc.ComplianceRisk, resCC.SanctionRisk, incomeRatio)
 
+	case modern.VisaAncestryRepatriation:
+		prof, _, elig := modern.EligibleForAncestryRepatriation(pc, iso)
+		if !elig {
+			return ActionPlan{}, &ActionBlockedError{
+				Code:   "modern.err.ancestry_repatriation_ineligible",
+				Status: wire.ActionStatusPrereq,
+				Detail: "modern.err.ancestry_repatriation_ineligible",
+			}
+		}
+		if av != nil && (av.Kind == modern.VisaPermanentRes || av.Kind == modern.VisaAncestryRepatriation) {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "ancestry repatriation or PR already held"}
+		}
+		feeLocal = modern.ScaleUSDReal2026ToLocal(prof.FilingFeeUSD, usCPI, tgt.FXRate)
+		oddsRes = modern.LogOddsResult{BaseRate: 0.92, FinalOdds: 0.95}
+
 	default:
 		return ActionPlan{}, fmt.Errorf("%w: unsupported visa kind %q", ErrInvalidCommand, p.Kind)
+	}
+	if p.Kind != modern.VisaAsylum && p.Kind != modern.VisaAncestryRepatriation {
+		if _, scarDelta := modern.EvaluateBilateralVisaBarrier(state, pc.CitizenshipCountryID, tgt.CountryID, citISO, iso); scarDelta != 0 {
+			oddsRes.FinalOdds = kernel.Clamp(oddsRes.FinalOdds+scarDelta*0.12, 0.05, 0.98)
+		}
 	}
 
 	totalNeeded := feeLocal + lockLocal + fundsProofLocal
@@ -1047,6 +1083,16 @@ func (h *applyVisaHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 			GrantedAtTick:   ws.Clock.Tick,
 			ExpiresAtTick:   ws.Clock.Tick + 24,
 			WorkRight:       modern.WorkRightFull,
+		})
+
+	case modern.VisaAncestryRepatriation:
+		modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+			CountryISO3:   p.TargetISO3,
+			CountryID:     tgt.CountryID,
+			Kind:          modern.VisaAncestryRepatriation,
+			GrantedAtTick: ws.Clock.Tick,
+			ExpiresAtTick: 0, // permanent ancestry repatriation right
+			WorkRight:     modern.WorkRightFull,
 		})
 
 	case modern.VisaInvestor:
@@ -1396,6 +1442,12 @@ func (h *applyNaturalizationHandler) Plan(state *kernel.WorldState, payload json
 
 	mobProf := modern.CountryMobilityProfileForISO(iso, tgt.GDPPerCapitaUSD)
 	reqMo := mobProf.NaturalizationYears * 12
+	if tie, hasTie := modern.LookupBilateralHistory(citISO, iso); hasTie && tie.FastTrackNaturalizationYrs > 0 {
+		fastMo := tie.FastTrackNaturalizationYrs * 12
+		if fastMo < reqMo {
+			reqMo = fastMo
+		}
+	}
 	if hasCitizenSpouseInISO(state, h.eng.Components, actor.ID, iso) && reqMo > 36 {
 		reqMo = max(int(math.Round(float64(reqMo)*0.60)), 36)
 	}

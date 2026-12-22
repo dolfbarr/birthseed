@@ -16,6 +16,7 @@ const (
 	RelSanctions        = "sanctions"
 	RelTradePact        = "trade_pact"
 	RelTariffs          = "tariffs"
+	RelHistoricalScar   = "historical_scar"
 	RelParent           = "parent"
 	RelSibling          = "sibling"
 	RelGrandparent      = "grandparent"

@@ -568,7 +568,7 @@ func mergePackGameplayYAMLs(
 	}); err != nil {
 		return fmt.Errorf("pack %s careers: %w", id, err)
 	}
-	for _, stFile := range []string{"storylets.yaml", "storylets_v240.yaml", "storylets_v290.yaml", "storylets_v2100.yaml", "storylets_v2120.yaml", "storylets_v2130.yaml"} {
+	for _, stFile := range []string{"storylets.yaml", "storylets_v240.yaml", "storylets_v290.yaml", "storylets_v2100.yaml", "storylets_v2120.yaml", "storylets_v2130.yaml", "storylets_v2150.yaml"} {
 		if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, stFile), limits.MaxSingleFileBytes, totalBytes, func(stf *storyletsFile) error {
 			seen := make(map[string]bool, len(stf.Storylets))
 			for _, st := range stf.Storylets {
@@ -676,6 +676,7 @@ func mergePackLocales(
 			base := strings.TrimSuffix(ent.Name(), ".yaml")
 			base = strings.TrimPrefix(base, "chronicle_")
 			base = strings.TrimPrefix(base, "narrative_")
+			base = strings.TrimPrefix(base, "v2150_")
 			base = strings.ToLower(base)
 			if bcp47Pattern.MatchString(base) {
 				langSet[base] = true
@@ -689,7 +690,7 @@ func mergePackLocales(
 	slices.Sort(langs)
 
 	for _, lang := range langs {
-		for _, fname := range []string{lang + ".yaml", "chronicle_" + lang + ".yaml", "narrative_" + lang + ".yaml"} {
+		for _, fname := range []string{lang + ".yaml", "chronicle_" + lang + ".yaml", "narrative_" + lang + ".yaml", "v2150_" + lang + ".yaml"} {
 			if err := mergeOptionalYAMLLimited(fsys, joinPackPath(locDir, fname), limits.MaxSingleFileBytes, totalBytes, func(lf *localeFile) error {
 				entries := make(map[string]i18n.Entry, len(lf.Strings))
 				for k, v := range lf.Strings {

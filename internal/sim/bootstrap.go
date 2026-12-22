@@ -247,6 +247,7 @@ func NewEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadence kernel
 				}
 			}
 		}
+		birthRegProf := modern.CountryBirthRegistrationProfile(cdef.ISO3, region, cdef.GDPPerCapitaUSD)
 		countryComp := modern.CountryComponent{
 			ISO3:                      cdef.ISO3,
 			Currency:                  cdef.Currency,
@@ -312,6 +313,9 @@ func NewEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadence kernel
 			GoldenVisaMinUSD:          mobProf.GoldenVisaMinUSD,
 			GoldenVisaAllowRealEstate: mobProf.GoldenVisaAllowRealEstate,
 			VisaCriminalStrictness:    langProf.VisaCriminalStrictness,
+			BirthRegistrationRate:     birthRegProf.BirthRegistrationRate,
+			BirthRegUrbanRuralRatio:   birthRegProf.UrbanRuralRatio,
+			CitizenshipRule:           birthRegProf.CitizenshipRule,
 		}
 		modern.HydrateCountryPension(&countryComp)
 		modern.HydrateCountryGovernance(&countryComp)
@@ -361,6 +365,35 @@ func NewEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadence kernel
 		})
 	}
 
+	// 2b. v2.15.0 E1: Seed RelHistoricalScar edges from BilateralHistory scaled by birth era.
+	originYear := ws.Clock.Calendar.StartYear
+	if originYear <= 0 {
+		originYear = 2026
+	}
+	cList := bundle.CountryList()
+	for i := 0; i < len(cList); i++ {
+		idA := countryIDByDef[cList[i].ID]
+		if idA == 0 {
+			continue
+		}
+		for j := i + 1; j < len(cList); j++ {
+			idB := countryIDByDef[cList[j].ID]
+			if idB == 0 {
+				continue
+			}
+			if scar, okScar := modern.SeedBilateralScarStrength(cList[i].ISO3, cList[j].ISO3, originYear); okScar {
+				ws.Graph.Add(kernel.Relation{
+					From:      idA,
+					To:        idB,
+					Kind:      kernel.RelHistoricalScar,
+					Strength:  scar,
+					Symmetric: true,
+					CreatedAt: 0,
+				})
+			}
+		}
+	}
+
 	// 3. Spawn 8 cities linked via RelLocatedIn -> Country.
 	cityIDs := make([]kernel.EntityID, 0, len(bundle.Cities))
 	for _, cidef := range bundle.CityList() {
@@ -373,22 +406,42 @@ func NewEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadence kernel
 			Alive:     true,
 		})
 		wdCi := wdCityByID[cidef.ID]
+		var cISO, cReg string
+		var cGDP float64
+		if cEnt := ws.Entities.Get(countryID); cEnt != nil {
+			if cc, okCC, _ := kernel.BorrowComponent[modern.CountryComponent](cEnt, eng.Components, modern.CompCountry); okCC {
+				cISO, cReg, cGDP = cc.ISO3, cc.Region, cc.GDPPerCapitaUSD
+			}
+		}
+		subProf := modern.ResolveSubnationalCityProfile(cidef.ID, cISO, cidef.Population)
+		envProf := modern.ResolveCityEnvironmentalProfile(cISO, cReg, subProf.SettlementTier, wdCi.DroughtHeatAnnualProb, cGDP)
 		if err := kernel.SetComponent(cityEnt, eng.Components, modern.CompCity, modern.CityComponent{
-			CountryID:              countryID,
-			Population:             cidef.Population,
-			CostOfLivingMult:       cidef.CostOfLivingMult,
-			MedianFormalWage:       cidef.MedianFormalWage,
-			PropertyIndex:          cidef.PropertyIndex,
-			RentIndex:              cidef.RentIndex,
-			MonthlyDepthUSD:        cidef.MonthlyDepthUSD,
-			SectorBonuses:          cidef.SectorBonuses,
-			SeismicAnnualProb:      wdCi.SeismicAnnualProb,
-			CycloneAnnualProb:      wdCi.CycloneAnnualProb,
-			FloodAnnualProb:        wdCi.FloodAnnualProb,
-			DroughtHeatAnnualProb:  wdCi.DroughtHeatAnnualProb,
-			CoastalTsunamiRisk:     wdCi.CoastalTsunamiRisk,
-			BuildingCodeResilience: wdCi.BuildingCodeResilience,
-			Latitude:               wdCi.Latitude,
+			CountryID:               countryID,
+			Population:              cidef.Population,
+			CostOfLivingMult:        cidef.CostOfLivingMult,
+			MedianFormalWage:        cidef.MedianFormalWage,
+			PropertyIndex:           cidef.PropertyIndex,
+			RentIndex:               cidef.RentIndex,
+			MonthlyDepthUSD:         cidef.MonthlyDepthUSD,
+			SectorBonuses:           cidef.SectorBonuses,
+			SeismicAnnualProb:       wdCi.SeismicAnnualProb,
+			CycloneAnnualProb:       wdCi.CycloneAnnualProb,
+			FloodAnnualProb:         wdCi.FloodAnnualProb,
+			DroughtHeatAnnualProb:   wdCi.DroughtHeatAnnualProb,
+			CoastalTsunamiRisk:      wdCi.CoastalTsunamiRisk,
+			BuildingCodeResilience:  wdCi.BuildingCodeResilience,
+			Latitude:                wdCi.Latitude,
+			AdminRegion:             subProf.AdminRegion,
+			SettlementTier:          subProf.SettlementTier,
+			SubnationalLEDeltaYears: subProf.LEDeltaYears,
+			SubnationalLiteracyMult: subProf.LiteracyMult,
+			SubnationalInformalMult: subProf.InformalMult,
+			WildfireAnnualProb:      envProf.WildfireAnnualProb,
+			PM25AnnualUgM3:          envProf.PM25AnnualUgM3,
+			CleanCookingAccessPct:   envProf.CleanCookingAccessPct,
+			PowerOutageMonthlyAvg:   envProf.PowerOutageMonthlyAvg,
+			WASHSafeWaterPct:        envProf.WASHSafeWaterPct,
+			WASHSanitationPct:       envProf.WASHSanitationPct,
 		}); err != nil {
 			return nil, err
 		}
@@ -640,6 +693,7 @@ func (e *Engine) wireModernRuntime(capPoolID kernel.EntityID, sectorIDs []string
 	e.registerV2120Commands()
 	e.registerV2130Commands()
 	e.registerV2140Commands()
+	e.registerV2150Commands()
 	e.registerModernActionProviders()
 	e.reconcileV140OnLoad()
 }
@@ -962,6 +1016,32 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	if startAge >= 14 {
 		initDiscoveredGifts = slices.Clone(initGifts)
 	}
+	// v2.15.0 E2/E3: Structural SocialStratum, TraditionalLivelihoodID, and UNICEF/UNHCR birth registration on random births.
+	var birthAdminRegion, birthSettlementTier string
+	if cEnt := ws.Entities.Get(cityID); cEnt != nil {
+		if bci, okBC, _ := kernel.BorrowComponent[modern.CityComponent](cEnt, e.Components, modern.CompCity); okBC {
+			birthAdminRegion = bci.AdminRegion
+			birthSettlementTier = bci.SettlementTier
+		}
+	}
+	initStratum := modern.SampleSocialStratum(cc.ISO3, birthAdminRegion, kernel.SplitRNG(ws.Seed, "birth_stratum_v2150", person.ID, ws.Clock.Tick))
+	initLivelihood := modern.SampleTraditionalLivelihood(cc.ISO3, birthSettlementTier, initStratum, lineage.ChildHer, kernel.SplitRNG(ws.Seed, "birth_livelihood_v2150", person.ID, ws.Clock.Tick))
+	initBirthUnregistered := false
+	initStatelessCohort := ""
+	initCitISO3s := []string{cc.ISO3}
+	if mode == modern.LaunchModeRandomBirth && startAge == 0 {
+		citOut := modern.ResolveNewbornCitizenship(
+			cc.ISO3, cc.Region, cc.GDPPerCapitaUSD, birthSettlementTier, nil, nil,
+			kernel.SplitRNG(ws.Seed, "birth_reg_v2150", person.ID, ws.Clock.Tick),
+		)
+		initBirthUnregistered = !citOut.BirthRegistered
+		initStatelessCohort = citOut.StatelessCohortID
+		if len(citOut.CitizenshipISO3s) > 0 {
+			initCitISO3s = citOut.CitizenshipISO3s
+		} else if initStatelessCohort != "" {
+			initCitISO3s = nil
+		}
+	}
 	if err := kernel.SetComponent(person, e.Components, modern.CompPerson, modern.PersonComponent{
 		FullNameEN:               ident.FullNameEN,
 		FullNameRU:               ident.FullNameRU,
@@ -973,6 +1053,10 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		TransitionState:          modern.TransitionNone,
 		Heritage:                 lineage.ChildHer,
 		CulturePoolID:            lineage.ChildPool,
+		SocialStratum:            initStratum,
+		TraditionalLivelihoodID:  initLivelihood,
+		BirthUnregistered:        initBirthUnregistered,
+		StatelessCohortID:        initStatelessCohort,
 		ReligionID:               string(lineage.PlayerRel),
 		UpbringingReligionID:     string(lineage.PlayerRel),
 		Religiosity:              string(lineage.PlayerObs),
@@ -981,7 +1065,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		AgeYears:                 startAge,
 		LastBirthdayMilestoneAge: startAge,
 		CitizenshipCountryID:     countryID,
-		CitizenshipISO3s:         []string{cc.ISO3},
+		CitizenshipISO3s:         initCitISO3s,
 		ResidenceCountryID:       countryID,
 		ResidenceCityID:          cityID,
 		ResidencyMonths:          startAge * 12,

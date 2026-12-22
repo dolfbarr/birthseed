@@ -1,0 +1,1625 @@
+# Birthseed v2.15.0 (Wave F): Bilateral reconciliation (12), seasonal festivals (32),
+# returning-day micro-choices (8), cultural/diaspora/livelihood vignettes (14),
+# homeland pilgrimage, first-love reunion, consumer DNA secrets, expat care package & safe personal trauma.
+storylets:
+  # === E1: 12 Cross-Border Reconciliation Storylets (suppressed in classroom) ===
+  - id: "v215_recon_border_letters"
+    title_key: "modern.story.v215_recon_border_letters.title"
+    body_key: "modern.story.v215_recon_border_letters.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 18
+    weight: 0.12
+    suppress_in_classroom: true
+    require_bilateral_friction: true
+    choices:
+      - id: "build_bridge"
+        label_key: "modern.story.v215_recon_border_letters.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        rel_strength_delta: 3
+      - id: "observe_quietly"
+        label_key: "modern.story.v215_recon_border_letters.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_recon_shared_kitchen"
+    title_key: "modern.story.v215_recon_shared_kitchen.title"
+    body_key: "modern.story.v215_recon_shared_kitchen.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 18
+    weight: 0.12
+    suppress_in_classroom: true
+    require_bilateral_friction: true
+    choices:
+      - id: "build_bridge"
+        label_key: "modern.story.v215_recon_shared_kitchen.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        rel_strength_delta: 3
+      - id: "observe_quietly"
+        label_key: "modern.story.v215_recon_shared_kitchen.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_recon_academic_bridge"
+    title_key: "modern.story.v215_recon_academic_bridge.title"
+    body_key: "modern.story.v215_recon_academic_bridge.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 18
+    weight: 0.12
+    suppress_in_classroom: true
+    require_bilateral_friction: true
+    choices:
+      - id: "build_bridge"
+        label_key: "modern.story.v215_recon_academic_bridge.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        rel_strength_delta: 3
+      - id: "observe_quietly"
+        label_key: "modern.story.v215_recon_academic_bridge.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_recon_music_ensemble"
+    title_key: "modern.story.v215_recon_music_ensemble.title"
+    body_key: "modern.story.v215_recon_music_ensemble.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 18
+    weight: 0.12
+    suppress_in_classroom: true
+    require_bilateral_friction: true
+    choices:
+      - id: "build_bridge"
+        label_key: "modern.story.v215_recon_music_ensemble.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        rel_strength_delta: 3
+      - id: "observe_quietly"
+        label_key: "modern.story.v215_recon_music_ensemble.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_recon_grandparent_archive"
+    title_key: "modern.story.v215_recon_grandparent_archive.title"
+    body_key: "modern.story.v215_recon_grandparent_archive.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 18
+    weight: 0.12
+    suppress_in_classroom: true
+    require_bilateral_friction: true
+    choices:
+      - id: "build_bridge"
+        label_key: "modern.story.v215_recon_grandparent_archive.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        rel_strength_delta: 3
+      - id: "observe_quietly"
+        label_key: "modern.story.v215_recon_grandparent_archive.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_recon_trade_guild"
+    title_key: "modern.story.v215_recon_trade_guild.title"
+    body_key: "modern.story.v215_recon_trade_guild.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 18
+    weight: 0.12
+    suppress_in_classroom: true
+    require_bilateral_friction: true
+    choices:
+      - id: "build_bridge"
+        label_key: "modern.story.v215_recon_trade_guild.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        rel_strength_delta: 3
+      - id: "observe_quietly"
+        label_key: "modern.story.v215_recon_trade_guild.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_recon_youth_camp"
+    title_key: "modern.story.v215_recon_youth_camp.title"
+    body_key: "modern.story.v215_recon_youth_camp.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 18
+    weight: 0.12
+    suppress_in_classroom: true
+    require_bilateral_friction: true
+    choices:
+      - id: "build_bridge"
+        label_key: "modern.story.v215_recon_youth_camp.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        rel_strength_delta: 3
+      - id: "observe_quietly"
+        label_key: "modern.story.v215_recon_youth_camp.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_recon_memorial_garden"
+    title_key: "modern.story.v215_recon_memorial_garden.title"
+    body_key: "modern.story.v215_recon_memorial_garden.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 18
+    weight: 0.12
+    suppress_in_classroom: true
+    require_bilateral_friction: true
+    choices:
+      - id: "build_bridge"
+        label_key: "modern.story.v215_recon_memorial_garden.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        rel_strength_delta: 3
+      - id: "observe_quietly"
+        label_key: "modern.story.v215_recon_memorial_garden.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_recon_translation_circle"
+    title_key: "modern.story.v215_recon_translation_circle.title"
+    body_key: "modern.story.v215_recon_translation_circle.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 18
+    weight: 0.12
+    suppress_in_classroom: true
+    require_bilateral_friction: true
+    choices:
+      - id: "build_bridge"
+        label_key: "modern.story.v215_recon_translation_circle.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        rel_strength_delta: 3
+      - id: "observe_quietly"
+        label_key: "modern.story.v215_recon_translation_circle.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_recon_medical_corridor"
+    title_key: "modern.story.v215_recon_medical_corridor.title"
+    body_key: "modern.story.v215_recon_medical_corridor.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 18
+    weight: 0.12
+    suppress_in_classroom: true
+    require_bilateral_friction: true
+    choices:
+      - id: "build_bridge"
+        label_key: "modern.story.v215_recon_medical_corridor.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        rel_strength_delta: 3
+      - id: "observe_quietly"
+        label_key: "modern.story.v215_recon_medical_corridor.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_recon_heritage_restoration"
+    title_key: "modern.story.v215_recon_heritage_restoration.title"
+    body_key: "modern.story.v215_recon_heritage_restoration.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 18
+    weight: 0.12
+    suppress_in_classroom: true
+    require_bilateral_friction: true
+    choices:
+      - id: "build_bridge"
+        label_key: "modern.story.v215_recon_heritage_restoration.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        rel_strength_delta: 3
+      - id: "observe_quietly"
+        label_key: "modern.story.v215_recon_heritage_restoration.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_recon_mixed_wedding_toast"
+    title_key: "modern.story.v215_recon_mixed_wedding_toast.title"
+    body_key: "modern.story.v215_recon_mixed_wedding_toast.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 18
+    weight: 0.12
+    suppress_in_classroom: true
+    require_bilateral_friction: true
+    choices:
+      - id: "build_bridge"
+        label_key: "modern.story.v215_recon_mixed_wedding_toast.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        rel_strength_delta: 3
+      - id: "observe_quietly"
+        label_key: "modern.story.v215_recon_mixed_wedding_toast.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  # === E5: 32 Seasonal Festivals ===
+  - id: "v215_fest_lunar_new_year"
+    title_key: "modern.story.v215_fest_lunar_new_year.title"
+    body_key: "modern.story.v215_fest_lunar_new_year.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [1, 2]
+    require_iso3s: ["CHN", "TWN", "HKG", "SGP", "KOR", "VNM", "MYS", "IDN", "MNG"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_lunar_new_year.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_lunar_new_year.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_diwali"
+    title_key: "modern.story.v215_fest_diwali.title"
+    body_key: "modern.story.v215_fest_diwali.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [10, 11]
+    require_iso3s: ["IND", "NPL", "SGP", "MYS", "FJI", "MUS", "LKA", "GBR"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_diwali.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_diwali.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_eid_fitr"
+    title_key: "modern.story.v215_fest_eid_fitr.title"
+    body_key: "modern.story.v215_fest_eid_fitr.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [3, 4]
+    require_religions: ["islam"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_eid_fitr.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_eid_fitr.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_eid_adha"
+    title_key: "modern.story.v215_fest_eid_adha.title"
+    body_key: "modern.story.v215_fest_eid_adha.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [6, 7]
+    require_religions: ["islam"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_eid_adha.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_eid_adha.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_nowruz"
+    title_key: "modern.story.v215_fest_nowruz.title"
+    body_key: "modern.story.v215_fest_nowruz.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [3]
+    require_iso3s: ["IRN", "AZE", "KAZ", "UZB", "KGZ", "TJK", "TKM", "AFG", "TUR", "GEO"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_nowruz.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_nowruz.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_songkran"
+    title_key: "modern.story.v215_fest_songkran.title"
+    body_key: "modern.story.v215_fest_songkran.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [4]
+    require_iso3s: ["THA", "LAO", "KHM", "MMR"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_songkran.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_songkran.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_maslenitsa"
+    title_key: "modern.story.v215_fest_maslenitsa.title"
+    body_key: "modern.story.v215_fest_maslenitsa.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [2, 3]
+    require_iso3s: ["RUS", "BLR", "UKR", "KAZ"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_maslenitsa.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_maslenitsa.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_midsommar"
+    title_key: "modern.story.v215_fest_midsommar.title"
+    body_key: "modern.story.v215_fest_midsommar.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [6]
+    require_iso3s: ["SWE", "NOR", "FIN", "DNK", "ISL", "EST", "LVA", "LTU"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_midsommar.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_midsommar.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_carnival"
+    title_key: "modern.story.v215_fest_carnival.title"
+    body_key: "modern.story.v215_fest_carnival.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [2, 3]
+    require_iso3s: ["BRA", "COL", "ARG", "URY", "TTO", "VEN", "ITA", "ESP", "DEU"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_carnival.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_carnival.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_dia_muertos"
+    title_key: "modern.story.v215_fest_dia_muertos.title"
+    body_key: "modern.story.v215_fest_dia_muertos.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [11]
+    require_iso3s: ["MEX", "GTM", "PER", "BOL", "ECU", "COL"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_dia_muertos.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_dia_muertos.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_chuseok"
+    title_key: "modern.story.v215_fest_chuseok.title"
+    body_key: "modern.story.v215_fest_chuseok.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [9, 10]
+    require_iso3s: ["KOR"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_chuseok.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_chuseok.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_hanami"
+    title_key: "modern.story.v215_fest_hanami.title"
+    body_key: "modern.story.v215_fest_hanami.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [4]
+    require_iso3s: ["JPN"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_hanami.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_hanami.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_obon"
+    title_key: "modern.story.v215_fest_obon.title"
+    body_key: "modern.story.v215_fest_obon.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [8]
+    require_iso3s: ["JPN"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_obon.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_obon.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_rosh_hashanah"
+    title_key: "modern.story.v215_fest_rosh_hashanah.title"
+    body_key: "modern.story.v215_fest_rosh_hashanah.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [9, 10]
+    require_religions: ["judaism"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_rosh_hashanah.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_rosh_hashanah.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_hanukkah"
+    title_key: "modern.story.v215_fest_hanukkah.title"
+    body_key: "modern.story.v215_fest_hanukkah.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [12]
+    require_religions: ["judaism"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_hanukkah.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_hanukkah.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_christmas"
+    title_key: "modern.story.v215_fest_christmas.title"
+    body_key: "modern.story.v215_fest_christmas.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [12]
+    require_religions: ["christian"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_christmas.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_christmas.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_orthodox_easter"
+    title_key: "modern.story.v215_fest_orthodox_easter.title"
+    body_key: "modern.story.v215_fest_orthodox_easter.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [4, 5]
+    require_iso3s: ["RUS", "UKR", "BLR", "GRC", "CYP", "SRB", "ROU", "BGR", "GEO", "ARM", "ETH"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_orthodox_easter.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_orthodox_easter.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_holi"
+    title_key: "modern.story.v215_fest_holi.title"
+    body_key: "modern.story.v215_fest_holi.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [3]
+    require_iso3s: ["IND", "NPL"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_holi.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_holi.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_pongal"
+    title_key: "modern.story.v215_fest_pongal.title"
+    body_key: "modern.story.v215_fest_pongal.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [1]
+    require_iso3s: ["IND", "LKA"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_pongal.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_pongal.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_vesak"
+    title_key: "modern.story.v215_fest_vesak.title"
+    body_key: "modern.story.v215_fest_vesak.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [5]
+    require_religions: ["buddhism"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_vesak.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_vesak.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_mid_autumn"
+    title_key: "modern.story.v215_fest_mid_autumn.title"
+    body_key: "modern.story.v215_fest_mid_autumn.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [9, 10]
+    require_iso3s: ["CHN", "TWN", "HKG", "SGP", "VNM", "MYS"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_mid_autumn.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_mid_autumn.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_qingming"
+    title_key: "modern.story.v215_fest_qingming.title"
+    body_key: "modern.story.v215_fest_qingming.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [4]
+    require_iso3s: ["CHN", "TWN", "HKG", "SGP", "MYS"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_qingming.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_qingming.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_thanksgiving"
+    title_key: "modern.story.v215_fest_thanksgiving.title"
+    body_key: "modern.story.v215_fest_thanksgiving.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [11]
+    require_iso3s: ["USA", "CAN"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_thanksgiving.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_thanksgiving.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_bastille"
+    title_key: "modern.story.v215_fest_bastille.title"
+    body_key: "modern.story.v215_fest_bastille.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [7]
+    require_iso3s: ["FRA", "BEL", "CHE"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_bastille.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_bastille.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_autumn_folk"
+    title_key: "modern.story.v215_fest_autumn_folk.title"
+    body_key: "modern.story.v215_fest_autumn_folk.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [9, 10]
+    require_iso3s: ["DEU", "AUT", "CHE", "CZE", "POL"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_autumn_folk.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_autumn_folk.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_inti_raymi"
+    title_key: "modern.story.v215_fest_inti_raymi.title"
+    body_key: "modern.story.v215_fest_inti_raymi.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [6]
+    require_iso3s: ["PER", "BOL", "ECU"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_inti_raymi.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_inti_raymi.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_timkat"
+    title_key: "modern.story.v215_fest_timkat.title"
+    body_key: "modern.story.v215_fest_timkat.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [1]
+    require_iso3s: ["ETH"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_timkat.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_timkat.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_meskel"
+    title_key: "modern.story.v215_fest_meskel.title"
+    body_key: "modern.story.v215_fest_meskel.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [9]
+    require_iso3s: ["ETH"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_meskel.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_meskel.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_matariki"
+    title_key: "modern.story.v215_fest_matariki.title"
+    body_key: "modern.story.v215_fest_matariki.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [6, 7]
+    require_iso3s: ["NZL"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_matariki.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_matariki.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_loy_krathong"
+    title_key: "modern.story.v215_fest_loy_krathong.title"
+    body_key: "modern.story.v215_fest_loy_krathong.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [11]
+    require_iso3s: ["THA"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_loy_krathong.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_loy_krathong.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_navaratri"
+    title_key: "modern.story.v215_fest_navaratri.title"
+    body_key: "modern.story.v215_fest_navaratri.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [10]
+    require_iso3s: ["IND", "NPL"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_navaratri.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_navaratri.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v215_fest_heritage_harvest"
+    title_key: "modern.story.v215_fest_heritage_harvest.title"
+    body_key: "modern.story.v215_fest_heritage_harvest.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 11
+    min_age: 6
+    weight: 0.22
+    require_month_in: [12]
+    require_iso3s: ["USA", "CAN", "GBR", "ZAF", "NGA", "GHA", "KEN", "SEN"]
+    require_returning_day: true
+    choices:
+      - id: "celebrate"
+        label_key: "modern.story.v215_fest_heritage_harvest.c1"
+        cost_usd: 45
+        cash_delta_usd: -45
+        stress_delta: -4
+        reputation_delta: 2
+        rel_strength_delta: 2
+      - id: "quiet_observance"
+        label_key: "modern.story.v215_fest_heritage_harvest.c2"
+        cost_usd: 0
+        stress_delta: -2
+
+  # === E5: 8 Returning-Day Micro-Choices ===
+  - id: "v215_ret_bakery_aroma"
+    title_key: "modern.story.v215_ret_bakery_aroma.title"
+    body_key: "modern.story.v215_ret_bakery_aroma.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 12
+    weight: 0.10
+    require_returning_day: true
+    choices:
+      - id: "savor_moment"
+        label_key: "modern.story.v215_ret_bakery_aroma.c1"
+        cost_usd: 0
+        stress_delta: -3
+        health_delta: 1
+      - id: "keep_pace"
+        label_key: "modern.story.v215_ret_bakery_aroma.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_ret_library_corner"
+    title_key: "modern.story.v215_ret_library_corner.title"
+    body_key: "modern.story.v215_ret_library_corner.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 12
+    weight: 0.10
+    require_returning_day: true
+    choices:
+      - id: "savor_moment"
+        label_key: "modern.story.v215_ret_library_corner.c1"
+        cost_usd: 0
+        stress_delta: -3
+        health_delta: 1
+      - id: "keep_pace"
+        label_key: "modern.story.v215_ret_library_corner.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_ret_street_chess"
+    title_key: "modern.story.v215_ret_street_chess.title"
+    body_key: "modern.story.v215_ret_street_chess.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 12
+    weight: 0.10
+    require_returning_day: true
+    choices:
+      - id: "savor_moment"
+        label_key: "modern.story.v215_ret_street_chess.c1"
+        cost_usd: 0
+        stress_delta: -3
+        health_delta: 1
+      - id: "keep_pace"
+        label_key: "modern.story.v215_ret_street_chess.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_ret_market_haggle"
+    title_key: "modern.story.v215_ret_market_haggle.title"
+    body_key: "modern.story.v215_ret_market_haggle.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 12
+    weight: 0.10
+    require_returning_day: true
+    choices:
+      - id: "savor_moment"
+        label_key: "modern.story.v215_ret_market_haggle.c1"
+        cost_usd: 0
+        stress_delta: -3
+        health_delta: 1
+      - id: "keep_pace"
+        label_key: "modern.story.v215_ret_market_haggle.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_ret_transit_stranger"
+    title_key: "modern.story.v215_ret_transit_stranger.title"
+    body_key: "modern.story.v215_ret_transit_stranger.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 12
+    weight: 0.10
+    require_returning_day: true
+    choices:
+      - id: "savor_moment"
+        label_key: "modern.story.v215_ret_transit_stranger.c1"
+        cost_usd: 0
+        stress_delta: -3
+        health_delta: 1
+      - id: "keep_pace"
+        label_key: "modern.story.v215_ret_transit_stranger.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_ret_rooftop_sunset"
+    title_key: "modern.story.v215_ret_rooftop_sunset.title"
+    body_key: "modern.story.v215_ret_rooftop_sunset.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 12
+    weight: 0.10
+    require_returning_day: true
+    choices:
+      - id: "savor_moment"
+        label_key: "modern.story.v215_ret_rooftop_sunset.c1"
+        cost_usd: 0
+        stress_delta: -3
+        health_delta: 1
+      - id: "keep_pace"
+        label_key: "modern.story.v215_ret_rooftop_sunset.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_ret_old_vinyl"
+    title_key: "modern.story.v215_ret_old_vinyl.title"
+    body_key: "modern.story.v215_ret_old_vinyl.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 12
+    weight: 0.10
+    require_returning_day: true
+    choices:
+      - id: "savor_moment"
+        label_key: "modern.story.v215_ret_old_vinyl.c1"
+        cost_usd: 0
+        stress_delta: -3
+        health_delta: 1
+      - id: "keep_pace"
+        label_key: "modern.story.v215_ret_old_vinyl.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v215_ret_neighbor_garden"
+    title_key: "modern.story.v215_ret_neighbor_garden.title"
+    body_key: "modern.story.v215_ret_neighbor_garden.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 12
+    weight: 0.10
+    require_returning_day: true
+    choices:
+      - id: "savor_moment"
+        label_key: "modern.story.v215_ret_neighbor_garden.c1"
+        cost_usd: 0
+        stress_delta: -3
+        health_delta: 1
+      - id: "keep_pace"
+        label_key: "modern.story.v215_ret_neighbor_garden.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  # === E2/E5: Cultural, Diaspora & Traditional Livelihood Vignettes ===
+  - id: "v215_cult_tea_ceremony"
+    title_key: "modern.story.v215_cult_tea_ceremony.title"
+    body_key: "modern.story.v215_cult_tea_ceremony.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    weight: 0.14
+    require_iso3s: ["JPN", "CHN", "TWN", "TUR", "MAR", "GBR", "IND", "RUS", "IRN"]
+    choices:
+      - id: "engage"
+        label_key: "modern.story.v215_cult_tea_ceremony.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        education_delta: 1
+      - id: "appreciate"
+        label_key: "modern.story.v215_cult_tea_ceremony.c2"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_cult_sauna_evening"
+    title_key: "modern.story.v215_cult_sauna_evening.title"
+    body_key: "modern.story.v215_cult_sauna_evening.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    weight: 0.14
+    require_iso3s: ["FIN", "EST", "RUS", "SWE", "NOR", "LVA", "LTU"]
+    choices:
+      - id: "engage"
+        label_key: "modern.story.v215_cult_sauna_evening.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        education_delta: 1
+      - id: "appreciate"
+        label_key: "modern.story.v215_cult_sauna_evening.c2"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_cult_asado_sunday"
+    title_key: "modern.story.v215_cult_asado_sunday.title"
+    body_key: "modern.story.v215_cult_asado_sunday.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    weight: 0.14
+    require_iso3s: ["ARG", "URY", "CHL", "BRA", "PRY"]
+    choices:
+      - id: "engage"
+        label_key: "modern.story.v215_cult_asado_sunday.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        education_delta: 1
+      - id: "appreciate"
+        label_key: "modern.story.v215_cult_asado_sunday.c2"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_cult_hawker_supper"
+    title_key: "modern.story.v215_cult_hawker_supper.title"
+    body_key: "modern.story.v215_cult_hawker_supper.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    weight: 0.14
+    require_iso3s: ["SGP", "MYS", "THA", "VNM", "IDN", "PHL", "TWN", "HKG"]
+    choices:
+      - id: "engage"
+        label_key: "modern.story.v215_cult_hawker_supper.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        education_delta: 1
+      - id: "appreciate"
+        label_key: "modern.story.v215_cult_hawker_supper.c2"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_cult_fika_break"
+    title_key: "modern.story.v215_cult_fika_break.title"
+    body_key: "modern.story.v215_cult_fika_break.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    weight: 0.14
+    require_iso3s: ["SWE", "NOR", "DNK", "AUT", "ITA", "FRA", "ESP", "PRT"]
+    choices:
+      - id: "engage"
+        label_key: "modern.story.v215_cult_fika_break.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        education_delta: 1
+      - id: "appreciate"
+        label_key: "modern.story.v215_cult_fika_break.c2"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_cult_jollof_debate"
+    title_key: "modern.story.v215_cult_jollof_debate.title"
+    body_key: "modern.story.v215_cult_jollof_debate.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    weight: 0.14
+    require_iso3s: ["NGA", "GHA", "SEN", "CIV", "KEN", "ZAF", "ETH"]
+    choices:
+      - id: "engage"
+        label_key: "modern.story.v215_cult_jollof_debate.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        education_delta: 1
+      - id: "appreciate"
+        label_key: "modern.story.v215_cult_jollof_debate.c2"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_cult_dzud_winter"
+    title_key: "modern.story.v215_cult_dzud_winter.title"
+    body_key: "modern.story.v215_cult_dzud_winter.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    weight: 0.16
+    require_traditional_livelihood: true
+    require_iso3s: ["MNG"]
+    choices:
+      - id: "engage"
+        label_key: "modern.story.v215_cult_dzud_winter.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        education_delta: 1
+      - id: "appreciate"
+        label_key: "modern.story.v215_cult_dzud_winter.c2"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_cult_haenyeo_tide"
+    title_key: "modern.story.v215_cult_haenyeo_tide.title"
+    body_key: "modern.story.v215_cult_haenyeo_tide.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    weight: 0.16
+    require_traditional_livelihood: true
+    require_iso3s: ["KOR"]
+    choices:
+      - id: "engage"
+        label_key: "modern.story.v215_cult_haenyeo_tide.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        education_delta: 1
+      - id: "appreciate"
+        label_key: "modern.story.v215_cult_haenyeo_tide.c2"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_cult_traditional_craft"
+    title_key: "modern.story.v215_cult_traditional_craft.title"
+    body_key: "modern.story.v215_cult_traditional_craft.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    weight: 0.15
+    require_traditional_livelihood: true
+    choices:
+      - id: "engage"
+        label_key: "modern.story.v215_cult_traditional_craft.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        education_delta: 1
+      - id: "appreciate"
+        label_key: "modern.story.v215_cult_traditional_craft.c2"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_cult_diaspora_roma"
+    title_key: "modern.story.v215_cult_diaspora_roma.title"
+    body_key: "modern.story.v215_cult_diaspora_roma.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    weight: 0.16
+    require_diaspora_network: "roma"
+    choices:
+      - id: "engage"
+        label_key: "modern.story.v215_cult_diaspora_roma.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        education_delta: 1
+      - id: "appreciate"
+        label_key: "modern.story.v215_cult_diaspora_roma.c2"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_cult_diaspora_jewish"
+    title_key: "modern.story.v215_cult_diaspora_jewish.title"
+    body_key: "modern.story.v215_cult_diaspora_jewish.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    weight: 0.16
+    require_diaspora_network: "jewish"
+    choices:
+      - id: "engage"
+        label_key: "modern.story.v215_cult_diaspora_jewish.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        education_delta: 1
+      - id: "appreciate"
+        label_key: "modern.story.v215_cult_diaspora_jewish.c2"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_cult_diaspora_armenian"
+    title_key: "modern.story.v215_cult_diaspora_armenian.title"
+    body_key: "modern.story.v215_cult_diaspora_armenian.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    weight: 0.16
+    require_diaspora_network: "armenian"
+    choices:
+      - id: "engage"
+        label_key: "modern.story.v215_cult_diaspora_armenian.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        education_delta: 1
+      - id: "appreciate"
+        label_key: "modern.story.v215_cult_diaspora_armenian.c2"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_cult_diaspora_kurdish"
+    title_key: "modern.story.v215_cult_diaspora_kurdish.title"
+    body_key: "modern.story.v215_cult_diaspora_kurdish.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    weight: 0.16
+    require_diaspora_network: "kurdish"
+    choices:
+      - id: "engage"
+        label_key: "modern.story.v215_cult_diaspora_kurdish.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        education_delta: 1
+      - id: "appreciate"
+        label_key: "modern.story.v215_cult_diaspora_kurdish.c2"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_cult_diaspora_amazigh"
+    title_key: "modern.story.v215_cult_diaspora_amazigh.title"
+    body_key: "modern.story.v215_cult_diaspora_amazigh.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 14
+    weight: 0.16
+    require_diaspora_network: "amazigh"
+    choices:
+      - id: "engage"
+        label_key: "modern.story.v215_cult_diaspora_amazigh.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        education_delta: 1
+      - id: "appreciate"
+        label_key: "modern.story.v215_cult_diaspora_amazigh.c2"
+        cost_usd: 0
+        stress_delta: -1
+
+  # === E5: Homeland Pilgrimage, First-Love Reunion, DNA Secrets, Expat Care Package & Safe Personal Trauma ===
+  - id: "v215_homeland_pilgrimage"
+    title_key: "modern.story.v215_homeland_pilgrimage.title"
+    body_key: "modern.story.v215_homeland_pilgrimage.body"
+    category: "life"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 24
+    weight: 0.14
+    choices:
+      - id: "archive_from_home"
+        label_key: "modern.story.v215_homeland_pilgrimage.c2"
+        cost_usd: 0
+        education_delta: 2
+        stress_delta: -2
+      - id: "make_journey"
+        label_key: "modern.story.v215_homeland_pilgrimage.c1"
+        cost_usd: 600
+        cash_delta_usd: -600
+        stress_delta: -6
+        reputation_delta: 3
+        education_delta: 2
+      - id: "defer_trip"
+        label_key: "modern.story.v215_homeland_pilgrimage.c3"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_first_love_reunion"
+    title_key: "modern.story.v215_first_love_reunion.title"
+    body_key: "modern.story.v215_first_love_reunion.body"
+    category: "social"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 180
+    min_age: 38
+    weight: 0.14
+    choices:
+      - id: "write_warm_reply"
+        label_key: "modern.story.v215_first_love_reunion.c2"
+        cost_usd: 0
+        stress_delta: -2
+      - id: "meet_for_coffee"
+        label_key: "modern.story.v215_first_love_reunion.c1"
+        cost_usd: 25
+        cash_delta_usd: -25
+        stress_delta: -5
+        rel_strength_delta: 3
+      - id: "cherish_memory"
+        label_key: "modern.story.v215_first_love_reunion.c3"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_consumer_dna_secret"
+    title_key: "modern.story.v215_consumer_dna_secret.title"
+    body_key: "modern.story.v215_consumer_dna_secret.body"
+    category: "life"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 180
+    min_age: 22
+    weight: 0.12
+    choices:
+      - id: "reach_out_branch"
+        label_key: "modern.story.v215_consumer_dna_secret.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        education_delta: 1
+        stress_delta: 2
+      - id: "share_with_family"
+        label_key: "modern.story.v215_consumer_dna_secret.c2"
+        cost_usd: 0
+        rel_strength_delta: 2
+        stress_delta: 1
+      - id: "keep_private"
+        label_key: "modern.story.v215_consumer_dna_secret.c3"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v215_expat_care_package"
+    title_key: "modern.story.v215_expat_care_package.title"
+    body_key: "modern.story.v215_expat_care_package.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 24
+    min_age: 18
+    weight: 0.20
+    require_expat: true
+    choices:
+      - id: "send_package_back"
+        label_key: "modern.story.v215_expat_care_package.c1"
+        cost_usd: 120
+        cash_delta_usd: -120
+        stress_delta: -5
+        rel_strength_delta: 4
+      - id: "long_video_call"
+        label_key: "modern.story.v215_expat_care_package.c2"
+        cost_usd: 0
+        stress_delta: -3
+        rel_strength_delta: 2
+
+  - id: "personal_trauma_crisis"
+    title_key: "modern.story.personal_trauma_crisis.title"
+    body_key: "modern.story.personal_trauma_crisis.body"
+    category: "health"
+    critical: true
+    one_shot: true
+    cooldown_ticks: 120
+    min_age: 18
+    weight: 0.04
+    suppress_in_classroom: true
+    frightening: true
+    choices:
+      - id: "lean_on_trusted"
+        label_key: "modern.story.personal_trauma_crisis.c2"
+        cost_usd: 0
+        stress_delta: 14
+        grant_chronic_kind: "ptsd_grief"
+      - id: "seek_therapy_legal"
+        label_key: "modern.story.personal_trauma_crisis.c1"
+        cost_usd: 180
+        cash_delta_usd: -180
+        stress_delta: 8
+        grant_chronic_kind: "ptsd_grief"
+      - id: "focus_on_rest"
+        label_key: "modern.story.personal_trauma_crisis.c3"
+        cost_usd: 0
+        stress_delta: 10
+        grant_chronic_kind: "ptsd_grief"
