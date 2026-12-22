@@ -530,17 +530,27 @@ func namesFromPack(src *packs.NamesPackData) *statsdb.NamesTableData {
 		Nationalities:         make(map[string]statsdb.BiName, len(src.Nationalities)),
 		FemRussianDemonymMap:  make(map[string]string, len(src.FemRussianDemonymOverrides)),
 		NeutralOriginRUByISO3: make(map[string]string, len(src.NeutralOriginRU)),
+		SubcommunityRoutes:    make([]statsdb.SubcommunityRoute, len(src.SubcommunityRoutes)),
+		MorphologyRules:       make([]statsdb.MorphologyRule, len(src.MorphologyRules)),
+		IrregularPatronymics:  make([]statsdb.IrregularPatronymic, len(src.IrregularPatronymics)),
+		SinosphereTaboos:      make([]statsdb.SinosphereTaboo, len(src.SinosphereTaboos)),
 	}
 	for k, p := range src.CulturePools {
 		cp := statsdb.CulturePool{
-			First: make([]statsdb.BiName, len(p.First)),
-			Last:  make([]statsdb.BiName, len(p.Last)),
+			Order:       p.Order,
+			Morph:       p.Morph,
+			DualSurname: p.DualSurname,
+			Patronymic:  p.Patronymic,
+			Honorific:   p.Honorific,
+			WifeRetains: p.WifeRetains,
+			First:       make([]statsdb.BiName, len(p.First)),
+			Last:        make([]statsdb.BiName, len(p.Last)),
 		}
 		for i, n := range p.First {
-			cp.First[i] = statsdb.BiName{EN: n.EN, RU: n.RU}
+			cp.First[i] = statsdb.BiName{EN: n.EN, RU: n.RU, W: slices.Clone(n.W), Py: slices.Clone(n.Py), Hz: n.Hz, Syl: slices.Clone(n.Syl)}
 		}
 		for i, n := range p.Last {
-			cp.Last[i] = statsdb.BiName{EN: n.EN, RU: n.RU}
+			cp.Last[i] = statsdb.BiName{EN: n.EN, RU: n.RU, Wt: n.Wt, Py: slices.Clone(n.Py), Hz: n.Hz, Syl: slices.Clone(n.Syl)}
 		}
 		out.CulturePools[k] = cp
 	}
@@ -556,6 +566,42 @@ func namesFromPack(src *packs.NamesPackData) *statsdb.NamesTableData {
 	for k, v := range src.NeutralOriginRU {
 		out.NeutralOriginRUByISO3[k] = v
 	}
+	for i, r := range src.SubcommunityRoutes {
+		sr := statsdb.SubcommunityRoute{
+			ID: r.ID, ISO3: r.ISO3, HeritageID: r.HeritageID, ReligionID: r.ReligionID,
+			CityPattern: r.CityPattern, Pool: r.Pool, Morph: r.Morph, Order: r.Order,
+			DualSurname: r.DualSurname, Patronymic: r.Patronymic, Honorific: r.Honorific,
+			Priority: r.Priority,
+		}
+		if r.WifeRetains != nil {
+			v := *r.WifeRetains
+			sr.WifeRetains = &v
+		}
+		out.SubcommunityRoutes[i] = sr
+	}
+	for i, m := range src.MorphologyRules {
+		out.MorphologyRules[i] = statsdb.MorphologyRule{
+			System: m.System, InvariantSuffix: slices.Clone(m.InvariantSuffix),
+			EraCutoverYear: m.EraCutoverYear, MaritalStatusReq: m.MaritalStatusReq,
+		}
+	}
+	for i, p := range src.IrregularPatronymics {
+		out.IrregularPatronymics[i] = statsdb.IrregularPatronymic{
+			System: p.System, Father: p.Father, MaleEN: p.MaleEN, FemaleEN: p.FemaleEN, MaleRU: p.MaleRU, FemaleRU: p.FemaleRU,
+		}
+	}
+	for i, t := range src.SinosphereTaboos {
+		st := statsdb.SinosphereTaboo{
+			System: t.System, BannedGlobalPy: slices.Clone(t.BannedGlobalPy), UrbanMatrilineal: t.UrbanMatrilineal,
+		}
+		if len(t.BannedSurnamePy) > 0 {
+			st.BannedSurnamePy = make(map[string][]string, len(t.BannedSurnamePy))
+			for sk, sv := range t.BannedSurnamePy {
+				st.BannedSurnamePy[sk] = slices.Clone(sv)
+			}
+		}
+		out.SinosphereTaboos[i] = st
+	}
 	return out
 }
 
@@ -568,17 +614,27 @@ func BuildNamesPackData() packs.NamesPackData {
 		Nationalities:              make(map[string]packs.BiNameYAML, len(src.Nationalities)),
 		FemRussianDemonymOverrides: make(map[string]string, len(src.FemRussianDemonymMap)),
 		NeutralOriginRU:            make(map[string]string, len(src.NeutralOriginRUByISO3)),
+		SubcommunityRoutes:         make([]packs.SubcommunityRouteYAML, len(src.SubcommunityRoutes)),
+		MorphologyRules:            make([]packs.MorphologyRuleYAML, len(src.MorphologyRules)),
+		IrregularPatronymics:       make([]packs.IrregularPatronymicYAML, len(src.IrregularPatronymics)),
+		SinosphereTaboos:           make([]packs.SinosphereTabooYAML, len(src.SinosphereTaboos)),
 	}
 	for k, p := range src.CulturePools {
 		cp := packs.CulturePoolYAML{
-			First: make([]packs.BiNameYAML, len(p.First)),
-			Last:  make([]packs.BiNameYAML, len(p.Last)),
+			Order:       p.Order,
+			Morph:       p.Morph,
+			DualSurname: p.DualSurname,
+			Patronymic:  p.Patronymic,
+			Honorific:   p.Honorific,
+			WifeRetains: p.WifeRetains,
+			First:       make([]packs.BiNameYAML, len(p.First)),
+			Last:        make([]packs.BiNameYAML, len(p.Last)),
 		}
 		for i, n := range p.First {
-			cp.First[i] = packs.BiNameYAML{EN: n.EN, RU: n.RU}
+			cp.First[i] = packs.BiNameYAML{EN: n.EN, RU: n.RU, W: slices.Clone(n.W), Py: slices.Clone(n.Py), Hz: n.Hz, Syl: slices.Clone(n.Syl)}
 		}
 		for i, n := range p.Last {
-			cp.Last[i] = packs.BiNameYAML{EN: n.EN, RU: n.RU}
+			cp.Last[i] = packs.BiNameYAML{EN: n.EN, RU: n.RU, Wt: n.Wt, Py: slices.Clone(n.Py), Hz: n.Hz, Syl: slices.Clone(n.Syl)}
 		}
 		out.CulturePools[k] = cp
 	}
@@ -593,6 +649,42 @@ func BuildNamesPackData() packs.NamesPackData {
 	}
 	for k, v := range src.NeutralOriginRUByISO3 {
 		out.NeutralOriginRU[k] = v
+	}
+	for i, r := range src.SubcommunityRoutes {
+		sr := packs.SubcommunityRouteYAML{
+			ID: r.ID, ISO3: r.ISO3, HeritageID: r.HeritageID, ReligionID: r.ReligionID,
+			CityPattern: r.CityPattern, Pool: r.Pool, Morph: r.Morph, Order: r.Order,
+			DualSurname: r.DualSurname, Patronymic: r.Patronymic, Honorific: r.Honorific,
+			Priority: r.Priority,
+		}
+		if r.WifeRetains != nil {
+			v := *r.WifeRetains
+			sr.WifeRetains = &v
+		}
+		out.SubcommunityRoutes[i] = sr
+	}
+	for i, m := range src.MorphologyRules {
+		out.MorphologyRules[i] = packs.MorphologyRuleYAML{
+			System: m.System, InvariantSuffix: slices.Clone(m.InvariantSuffix),
+			EraCutoverYear: m.EraCutoverYear, MaritalStatusReq: m.MaritalStatusReq,
+		}
+	}
+	for i, p := range src.IrregularPatronymics {
+		out.IrregularPatronymics[i] = packs.IrregularPatronymicYAML{
+			System: p.System, Father: p.Father, MaleEN: p.MaleEN, FemaleEN: p.FemaleEN, MaleRU: p.MaleRU, FemaleRU: p.FemaleRU,
+		}
+	}
+	for i, t := range src.SinosphereTaboos {
+		st := packs.SinosphereTabooYAML{
+			System: t.System, BannedGlobalPy: slices.Clone(t.BannedGlobalPy), UrbanMatrilineal: t.UrbanMatrilineal,
+		}
+		if len(t.BannedSurnamePy) > 0 {
+			st.BannedSurnamePy = make(map[string][]string, len(t.BannedSurnamePy))
+			for sk, sv := range t.BannedSurnamePy {
+				st.BannedSurnamePy[sk] = slices.Clone(sv)
+			}
+		}
+		out.SinosphereTaboos[i] = st
 	}
 	return out
 }

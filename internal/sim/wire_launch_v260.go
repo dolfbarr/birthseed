@@ -1,9 +1,13 @@
 package sim
 
 import (
+	"fmt"
+	"strings"
+
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim/wire"
+	"birthseed/internal/statsdb"
 )
 
 // LaunchCityOptionDTO represents one searchable city row for the WebUI/Desktop Custom Sandbox explorer.
@@ -38,17 +42,26 @@ type LaunchEnumOptionDTO struct {
 
 // LaunchCatalogDTO returns localized launch/sandbox metadata for WebUI and Desktop clients (v2.6.0+).
 type LaunchCatalogDTO struct {
-	TotalCountries       int                     `json:"total_countries"`
-	TotalCities          int                     `json:"total_cities"`
-	Regions              []LaunchRegionOptionDTO `json:"regions"`
-	Cities               []LaunchCityOptionDTO   `json:"cities"`
-	FamilyClasses        []LaunchEnumOptionDTO   `json:"family_classes"`
-	BiologicalSexes      []LaunchEnumOptionDTO   `json:"biological_sexes"`
-	Genders              []LaunchEnumOptionDTO   `json:"genders"`
-	RomanticOrientations []LaunchEnumOptionDTO   `json:"romantic_orientations"`
-	QuickStarts          []LaunchEnumOptionDTO   `json:"quick_starts"`
-	BirthEras            []LaunchEnumOptionDTO   `json:"birth_eras"`
-	Scenarios            []wire.ScenarioRowDTO   `json:"scenarios"`
+	TotalCountries         int                     `json:"total_countries"`
+	TotalCities            int                     `json:"total_cities"`
+	Regions                []LaunchRegionOptionDTO `json:"regions"`
+	Cities                 []LaunchCityOptionDTO   `json:"cities"`
+	FamilyClasses          []LaunchEnumOptionDTO   `json:"family_classes"`
+	BiologicalSexes        []LaunchEnumOptionDTO   `json:"biological_sexes"`
+	Genders                []LaunchEnumOptionDTO   `json:"genders"`
+	RomanticOrientations   []LaunchEnumOptionDTO   `json:"romantic_orientations"`
+	QuickStarts            []LaunchEnumOptionDTO   `json:"quick_starts"`
+	BirthEras              []LaunchEnumOptionDTO   `json:"birth_eras"`
+	BirthMonths            []LaunchEnumOptionDTO   `json:"birth_months,omitempty"`
+	FamilyStructures       []LaunchEnumOptionDTO   `json:"family_structures,omitempty"`
+	MultipleBirthModes     []LaunchEnumOptionDTO   `json:"multiple_birth_modes,omitempty"`
+	BirthRegistrationModes []LaunchEnumOptionDTO   `json:"birth_registration_modes,omitempty"`
+	Religions              []LaunchEnumOptionDTO   `json:"religions,omitempty"`
+	Religiosities          []LaunchEnumOptionDTO   `json:"religiosities,omitempty"`
+	SocialStrata           []LaunchEnumOptionDTO   `json:"social_strata,omitempty"`
+	TraditionalLivelihoods []LaunchEnumOptionDTO   `json:"traditional_livelihoods,omitempty"`
+	Ethnicities            []LaunchEnumOptionDTO   `json:"ethnicities,omitempty"`
+	Scenarios              []wire.ScenarioRowDTO   `json:"scenarios"`
 }
 
 // WireLaunchCatalog builds the localized Launch Screen & 186-country/1,116-city Sandbox Explorer payload.
@@ -145,18 +158,119 @@ func (e *Engine) WireLaunchCatalog(lang, query string, limit int) LaunchCatalogD
 		{ID: BirthEra1960, Label: e.launchOptionLabel(lang, "ui.launch.era.1960", "1960 · Post-War Expansion")},
 	}
 
+	birthMonths := []LaunchEnumOptionDTO{
+		{ID: "", Label: e.launchOptionLabel(lang, "ui.launch.gender_random", "Random")},
+	}
+	for m := 1; m <= 12; m++ {
+		id := fmt.Sprintf("%d", m)
+		birthMonths = append(birthMonths, LaunchEnumOptionDTO{
+			ID:    id,
+			Label: e.launchOptionLabel(lang, fmt.Sprintf("ui.studio.month.%02d", m), id),
+		})
+	}
+
+	famStructures := []LaunchEnumOptionDTO{
+		{ID: modern.FamilyStructTwoParents, Label: e.launchOptionLabel(lang, "ui.studio.fam.two_parents", "Two Parents")},
+		{ID: modern.FamilyStructSingleParent, Label: e.launchOptionLabel(lang, "ui.studio.fam.single_parent", "Single Parent")},
+		{ID: modern.FamilyStructOrphanKin, Label: e.launchOptionLabel(lang, "ui.studio.fam.orphan_kin", "Orphan (Kinship Care)")},
+		{ID: modern.FamilyStructOrphanFoster, Label: e.launchOptionLabel(lang, "ui.studio.fam.orphan_foster", "Orphan (Foster Care)")},
+	}
+
+	multModes := []LaunchEnumOptionDTO{
+		{ID: "", Label: e.launchOptionLabel(lang, "ui.studio.mult.auto", "Demographic Natural Roll")},
+		{ID: modern.MultipleModeSingle, Label: e.launchOptionLabel(lang, "ui.studio.mult.single", "Singleton")},
+		{ID: modern.MultipleModeMZTwin, Label: e.launchOptionLabel(lang, "ui.studio.mult.mz_twin", "Identical (MZ) Twin")},
+		{ID: modern.MultipleModeDZTwin, Label: e.launchOptionLabel(lang, "ui.studio.mult.dz_twin", "Fraternal (DZ) Twin")},
+		{ID: modern.MultipleModeTriplet, Label: e.launchOptionLabel(lang, "ui.studio.mult.triplet", "Triplet")},
+	}
+
+	birthRegModes := []LaunchEnumOptionDTO{
+		{ID: "", Label: e.launchOptionLabel(lang, "ui.studio.birth_reg.auto", "Country Natural Rate")},
+		{ID: "registered", Label: e.launchOptionLabel(lang, "ui.studio.birth_reg.registered", "Registered at Birth")},
+		{ID: "unregistered", Label: e.launchOptionLabel(lang, "ui.studio.birth_reg.unregistered", "Unregistered at Birth")},
+	}
+
+	religions := []LaunchEnumOptionDTO{
+		{ID: "", Label: e.launchOptionLabel(lang, "ui.launch.gender_random", "Random")},
+	}
+	for _, r := range modern.AllCanonicalReligions() {
+		id := string(r)
+		religions = append(religions, LaunchEnumOptionDTO{
+			ID:    id,
+			Label: e.launchOptionLabel(lang, "modern.religion."+id, id),
+		})
+	}
+
+	religiosities := []LaunchEnumOptionDTO{
+		{ID: "", Label: e.launchOptionLabel(lang, "ui.launch.gender_random", "Random")},
+		{ID: string(modern.ReligiositySecular), Label: e.launchOptionLabel(lang, "modern.religiosity.secular", "Secular")},
+		{ID: string(modern.ReligiosityCultural), Label: e.launchOptionLabel(lang, "modern.religiosity.cultural", "Cultural")},
+		{ID: string(modern.ReligiosityObservant), Label: e.launchOptionLabel(lang, "modern.religiosity.observant", "Observant")},
+		{ID: string(modern.ReligiosityDevout), Label: e.launchOptionLabel(lang, "modern.religiosity.devout", "Devout")},
+	}
+
+	socialStrata := []LaunchEnumOptionDTO{
+		{ID: "", Label: e.launchOptionLabel(lang, "ui.studio.stratum.auto", "Country Natural Roll")},
+		{ID: "general_forward", Label: e.launchOptionLabel(lang, "modern.stratum.general_forward", "General / Forward")},
+		{ID: "obc", Label: e.launchOptionLabel(lang, "modern.stratum.obc", "OBC")},
+		{ID: "sc_dalit", Label: e.launchOptionLabel(lang, "modern.stratum.sc_dalit", "Scheduled Caste (SC)")},
+		{ID: "st_adivasi", Label: e.launchOptionLabel(lang, "modern.stratum.st_adivasi", "Scheduled Tribe (ST)")},
+		{ID: "hukou_urban", Label: e.launchOptionLabel(lang, "modern.stratum.hukou_urban", "Urban Hukou")},
+		{ID: "hukou_rural", Label: e.launchOptionLabel(lang, "modern.stratum.hukou_rural", "Rural Hukou")},
+		{ID: "burakumin", Label: e.launchOptionLabel(lang, "modern.stratum.burakumin", "Burakumin")},
+		{ID: "indigenous_protected", Label: e.launchOptionLabel(lang, "modern.stratum.indigenous_protected", "Indigenous Community")},
+	}
+
+	tradLivelihoods := []LaunchEnumOptionDTO{
+		{ID: "", Label: e.launchOptionLabel(lang, "ui.studio.livelihood.auto", "Country Natural Roll")},
+		{ID: "smallholder_farmer", Label: e.launchOptionLabel(lang, "modern.livelihood.smallholder_farmer", "Smallholder Farmer")},
+		{ID: "pastoralist_herder", Label: e.launchOptionLabel(lang, "modern.livelihood.pastoralist_herder", "Pastoralist / Herder")},
+		{ID: "artisanal_fisher", Label: e.launchOptionLabel(lang, "modern.livelihood.artisanal_fisher", "Artisanal Fisher")},
+		{ID: "nomadic_steppe", Label: e.launchOptionLabel(lang, "modern.livelihood.nomadic_steppe", "Steppe Nomad")},
+		{ID: "arctic_reindeer", Label: e.launchOptionLabel(lang, "modern.livelihood.arctic_reindeer", "Arctic Reindeer Herder")},
+	}
+
+	ethnicities := []LaunchEnumOptionDTO{
+		{ID: "", Label: e.launchOptionLabel(lang, "ui.launch.gender_random", "Random")},
+	}
+	ethISO := "USA"
+	if len(cities) > 0 && strings.TrimSpace(query) != "" {
+		ethISO = cities[0].CountryISO3
+	}
+	seenEth := make(map[string]bool)
+	for _, spec := range statsdb.TopCountryEthnicities(ethISO, 24) {
+		if spec.ID == "" || seenEth[spec.ID] {
+			continue
+		}
+		seenEth[spec.ID] = true
+		lbl := spec.LabelEN
+		if lang == "ru" && spec.LabelRU != "" {
+			lbl = spec.LabelRU
+		}
+		ethnicities = append(ethnicities, LaunchEnumOptionDTO{ID: spec.ID, Label: lbl})
+	}
+
 	return LaunchCatalogDTO{
-		TotalCountries:       totalCountries,
-		TotalCities:          totalCities,
-		Regions:              regions,
-		Cities:               cities,
-		FamilyClasses:        famClasses,
-		BiologicalSexes:      bioSexes,
-		Genders:              genders,
-		RomanticOrientations: orientations,
-		QuickStarts:          quickStarts,
-		BirthEras:            birthEras,
-		Scenarios:            e.WireScenarios(lang),
+		TotalCountries:         totalCountries,
+		TotalCities:            totalCities,
+		Regions:                regions,
+		Cities:                 cities,
+		FamilyClasses:          famClasses,
+		BiologicalSexes:        bioSexes,
+		Genders:                genders,
+		RomanticOrientations:   orientations,
+		QuickStarts:            quickStarts,
+		BirthEras:              birthEras,
+		BirthMonths:            birthMonths,
+		FamilyStructures:       famStructures,
+		MultipleBirthModes:     multModes,
+		BirthRegistrationModes: birthRegModes,
+		Religions:              religions,
+		Religiosities:          religiosities,
+		SocialStrata:           socialStrata,
+		TraditionalLivelihoods: tradLivelihoods,
+		Ethnicities:            ethnicities,
+		Scenarios:              e.WireScenarios(lang),
 	}
 }
 

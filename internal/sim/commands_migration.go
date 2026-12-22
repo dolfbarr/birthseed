@@ -10,6 +10,7 @@ import (
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim/wire"
+	"birthseed/internal/statsdb"
 )
 
 // v0.14.0 - v0.14.2 Global Mobility, Visa, Naturalization, Language & MNC command names.
@@ -57,7 +58,10 @@ type TakeLanguageCoursePayload struct {
 
 // ApplyNaturalizationPayload petitions for citizenship naturalization in TargetISO3.
 type ApplyNaturalizationPayload struct {
-	TargetISO3 string `json:"target_iso3"`
+	TargetISO3          string `json:"target_iso3"`
+	AdoptLocalGivenName bool   `json:"adopt_local_given_name,omitempty"`
+	AdoptedGivenEN      string `json:"adopted_given_en,omitempty"`
+	AdoptedGivenRU      string `json:"adopted_given_ru,omitempty"`
 }
 
 type targetCountrySnapshot struct {
@@ -1376,21 +1380,24 @@ func (h *takeLanguageCourseHandler) Execute(ctx *kernel.TickContext, plan Action
 // --- ApplyNaturalization ---
 
 type naturalizationPlan struct {
-	ActorID            kernel.EntityID
-	TargetISO3         string
-	TargetCountryID    kernel.EntityID
-	TargetCurrency     kernel.ResourceID
-	TargetTreasuryID   kernel.EntityID
-	PriorCitISO3       string
-	PriorCitCountryID  kernel.EntityID
-	PriorCitCurrency   kernel.ResourceID
-	PriorCitTreasuryID kernel.EntityID
-	RenouncedISOs      []string
-	FeeLocal           kernel.Amount
-	ExitTaxLocal       kernel.Amount
-	RenouncePrior      bool
-	FromCurrency       kernel.ResourceID
-	FinalOdds          float64
+	ActorID             kernel.EntityID
+	TargetISO3          string
+	TargetCountryID     kernel.EntityID
+	TargetCurrency      kernel.ResourceID
+	TargetTreasuryID    kernel.EntityID
+	PriorCitISO3        string
+	PriorCitCountryID   kernel.EntityID
+	PriorCitCurrency    kernel.ResourceID
+	PriorCitTreasuryID  kernel.EntityID
+	RenouncedISOs       []string
+	FeeLocal            kernel.Amount
+	ExitTaxLocal        kernel.Amount
+	RenouncePrior       bool
+	FromCurrency        kernel.ResourceID
+	FinalOdds           float64
+	AdoptLocalGivenName bool
+	AdoptedGivenEN      string
+	AdoptedGivenRU      string
 }
 
 type applyNaturalizationHandler struct{ eng *Engine }
@@ -1556,26 +1563,50 @@ func (h *applyNaturalizationHandler) Plan(state *kernel.WorldState, payload json
 		})
 	}
 
+	adoptGivenEN := strings.TrimSpace(p.AdoptedGivenEN)
+	adoptGivenRU := strings.TrimSpace(p.AdoptedGivenRU)
+	if len([]rune(adoptGivenEN)) > 48 {
+		adoptGivenEN = string([]rune(adoptGivenEN)[:48])
+	}
+	if len([]rune(adoptGivenRU)) > 48 {
+		adoptGivenRU = string([]rune(adoptGivenRU)[:48])
+	}
+	if p.AdoptLocalGivenName {
+		afterName := "Local birth-era given name"
+		if adoptGivenEN != "" {
+			afterName = adoptGivenEN
+		}
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.adopted_given_name", nil),
+			Before: pc.FullNameEN,
+			After:  afterName,
+			Delta:  "Naturalization",
+		})
+	}
+
 	return ActionPlan{
 		CommandType:      CmdApplyNaturalization,
 		GuaranteedDeltas: deltas,
 		Odds:             oddsFromResult(h.eng, "en", oddsRes),
 		InternalData: naturalizationPlan{
-			ActorID:            actor.ID,
-			TargetISO3:         iso,
-			TargetCountryID:    tgt.CountryID,
-			TargetCurrency:     tgt.Currency,
-			TargetTreasuryID:   tgt.TreasuryID,
-			PriorCitISO3:       citISO,
-			PriorCitCountryID:  pc.CitizenshipCountryID,
-			PriorCitCurrency:   priorCC.Currency,
-			PriorCitTreasuryID: priorCC.TreasuryID,
-			RenouncedISOs:      renouncedISOs,
-			FeeLocal:           feeLocal,
-			ExitTaxLocal:       exitTaxLocal,
-			RenouncePrior:      renouncePrior,
-			FromCurrency:       resCC.Currency,
-			FinalOdds:          oddsRes.FinalOdds,
+			ActorID:             actor.ID,
+			TargetISO3:          iso,
+			TargetCountryID:     tgt.CountryID,
+			TargetCurrency:      tgt.Currency,
+			TargetTreasuryID:    tgt.TreasuryID,
+			PriorCitISO3:        citISO,
+			PriorCitCountryID:   pc.CitizenshipCountryID,
+			PriorCitCurrency:    priorCC.Currency,
+			PriorCitTreasuryID:  priorCC.TreasuryID,
+			RenouncedISOs:       renouncedISOs,
+			FeeLocal:            feeLocal,
+			ExitTaxLocal:        exitTaxLocal,
+			RenouncePrior:       renouncePrior,
+			FromCurrency:        resCC.Currency,
+			FinalOdds:           oddsRes.FinalOdds,
+			AdoptLocalGivenName: p.AdoptLocalGivenName,
+			AdoptedGivenEN:      adoptGivenEN,
+			AdoptedGivenRU:      adoptGivenRU,
 		},
 	}, nil
 }
@@ -1657,8 +1688,92 @@ func (h *applyNaturalizationHandler) Execute(ctx *kernel.TickContext, plan Actio
 	}
 	pc.CitizenshipISO3s = cits
 	modern.RemoveVisaRecord(&pc, p.TargetISO3, "")
+
+	// v2.16.0 F1: Optional birth-era-matched naturalization adopted local given name recorded in IdentityHistory.
+	adoptedLocal := false
+	if p.AdoptLocalGivenName {
+		oldEN, oldRU := pc.FullNameEN, pc.FullNameRU
+		birthYear := ws.Clock.Year(pc.BirthTick)
+		newGivenEN := p.AdoptedGivenEN
+		newGivenRU := p.AdoptedGivenRU
+		if newGivenEN == "" {
+			natRNG := kernel.SplitRNG(ws.Seed, "nat_adopt_name_v2160", p.ActorID, ws.Clock.Tick)
+			sampled := statsdb.GenerateIdentityV2160(natRNG, statsdb.NameGenRequest{
+				ISO3:      p.TargetISO3,
+				Sex:       pc.BiologicalSex,
+				BirthYear: birthYear,
+			}, nil)
+			newGivenEN = sampled.FirstNameEN
+			newGivenRU = sampled.FirstNameRU
+		}
+		if newGivenRU == "" {
+			newGivenRU = newGivenEN
+		}
+		if newGivenEN != "" {
+			sur1EN, sur1RU := pc.Surname1EN, pc.Surname1RU
+			if sur1EN == "" {
+				sur1EN = statsdb.ExtractSurname(pc.FullNameEN)
+			}
+			if sur1RU == "" {
+				sur1RU = statsdb.ExtractSurname(pc.FullNameRU)
+			}
+			order := pc.NameOrder
+			if order == "" {
+				order = statsdb.NameOrderGivenFirst
+			}
+			pc.GivenNameEN = newGivenEN
+			pc.GivenNameRU = newGivenRU
+			tok := statsdb.NameTokens{
+				GivenEN:     newGivenEN,
+				GivenRU:     newGivenRU,
+				Surname1EN:  sur1EN,
+				Surname1RU:  sur1RU,
+				Surname2EN:  pc.Surname2EN,
+				Surname2RU:  pc.Surname2RU,
+				HonorificEN: pc.HonorificEN,
+				HonorificRU: pc.HonorificRU,
+				Order:       order,
+			}
+			pc.FullNameEN = statsdb.FormatDisplayName(tok, "en")
+			pc.FullNameRU = statsdb.FormatDisplayName(tok, "ru")
+			actor.NameRef = kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam(pc.FullNameEN),
+				"ru": kernel.StrParam(pc.FullNameRU),
+			})
+			if len(pc.IdentityHistory) == 0 {
+				pc.IdentityHistory = append(pc.IdentityHistory, modern.IdentityChangeRecord{
+					Tick:           pc.BirthTick,
+					FullNameEN:     oldEN,
+					FullNameRU:     oldRU,
+					PatronymicRU:   pc.PatronymicRU,
+					GenderIdentity: pc.GenderIdentity,
+				})
+			}
+			pc.IdentityHistory = append(pc.IdentityHistory, modern.IdentityChangeRecord{
+				Tick:              ws.Clock.Tick,
+				FullNameEN:        pc.FullNameEN,
+				FullNameRU:        pc.FullNameRU,
+				PatronymicRU:      pc.PatronymicRU,
+				GenderIdentity:    pc.GenderIdentity,
+				Reason:            "naturalization",
+				TargetISO3:        p.TargetISO3,
+				AdoptedLocalGiven: true,
+			})
+			adoptedLocal = true
+		}
+	}
+
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
+	}
+	if adoptedLocal {
+		ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.naturalized_adopted_name", map[string]kernel.ParamValue{
+			"Country": kernel.EntityParam(p.TargetCountryID),
+			"Name": kernel.RefParam(kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam(pc.FullNameEN),
+				"ru": kernel.StrParam(pc.FullNameRU),
+			})),
+		}), nil)
 	}
 	ctx.Bus.Emit(kernel.Event{
 		Type:     modern.EventReliefShock,

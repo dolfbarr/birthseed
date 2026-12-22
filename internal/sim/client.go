@@ -126,6 +126,8 @@ type SimClient interface {
 	QueryGambling(lang string) GamblingView
 	QueryBirthRegions() []BirthRegionInfo
 	QueryLaunchSandboxCities(lang, query string, limit int) []GlobalCityRow
+	WireNamePool(req wire.NamePoolRequestDTO) wire.NamePoolResponseDTO
+	WireWildcardRoll(req wire.WildcardRollRequestDTO) wire.WildcardRollResponseDTO
 	SearchGlobalCities(lang, query string, limit int) []GlobalCityRow
 	QueryTechWaves(lang string) ([]TechWaveRow, float64)
 	QuerySimLODSummary() SimLODSummary

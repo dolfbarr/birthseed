@@ -1,0 +1,114 @@
+# Birthseed v2.16.0 (Wave G): Playable MZ/DZ Twin & Triplet Storylets (F3)
+storylets:
+  - id: "v216_twin_classroom_mixup"
+    title_key: "modern.story.v216_twin_classroom_mixup.title"
+    body_key: "modern.story.v216_twin_classroom_mixup.body"
+    category: "family"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 7
+    max_age: 13
+    weight: 0.28
+    require_multiple_birth: true
+    choices:
+      - id: "laugh_and_correct"
+        label_key: "modern.story.v216_twin_classroom_mixup.c1"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: -2
+        rel_strength_delta: 4
+      - id: "play_along"
+        label_key: "modern.story.v216_twin_classroom_mixup.c2"
+        cost_usd: 0
+        stress_delta: -3
+        rel_strength_delta: 6
+
+  - id: "v216_twin_shared_birthday"
+    title_key: "modern.story.v216_twin_shared_birthday.title"
+    body_key: "modern.story.v216_twin_shared_birthday.body"
+    category: "family"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 10
+    max_age: 17
+    weight: 0.26
+    require_multiple_birth: true
+    choices:
+      - id: "celebrate_together"
+        label_key: "modern.story.v216_twin_shared_birthday.c1"
+        cost_usd: 0
+        stress_delta: -4
+        rel_strength_delta: 6
+      - id: "carve_own_identity"
+        label_key: "modern.story.v216_twin_shared_birthday.c2"
+        cost_usd: 0
+        education_delta: 1
+        reputation_delta: 2
+
+  - id: "v216_twin_rivalry_or_alliance"
+    title_key: "modern.story.v216_twin_rivalry_or_alliance.title"
+    body_key: "modern.story.v216_twin_rivalry_or_alliance.body"
+    category: "family"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 14
+    max_age: 20
+    weight: 0.24
+    require_multiple_birth: true
+    choices:
+      - id: "study_as_team"
+        label_key: "modern.story.v216_twin_rivalry_or_alliance.c1"
+        cost_usd: 0
+        education_delta: 3
+        rel_strength_delta: 5
+      - id: "friendly_wager"
+        label_key: "modern.story.v216_twin_rivalry_or_alliance.c2"
+        cost_usd: 0
+        education_delta: 2
+        reputation_delta: 2
+        stress_delta: 1
+
+  - id: "v216_twin_paths_diverge"
+    title_key: "modern.story.v216_twin_paths_diverge.title"
+    body_key: "modern.story.v216_twin_paths_diverge.body"
+    category: "family"
+    critical: false
+    cooldown_ticks: 72
+    min_age: 19
+    max_age: 32
+    weight: 0.22
+    require_multiple_birth: true
+    choices:
+      - id: "weekly_calls"
+        label_key: "modern.story.v216_twin_paths_diverge.c1"
+        cost_usd: 0
+        stress_delta: -3
+        rel_strength_delta: 6
+      - id: "focus_on_career"
+        label_key: "modern.story.v216_twin_paths_diverge.c2"
+        cost_usd: 0
+        reputation_delta: 2
+        stress_delta: 1
+
+  - id: "v216_twin_midlife_mirror"
+    title_key: "modern.story.v216_twin_midlife_mirror.title"
+    body_key: "modern.story.v216_twin_midlife_mirror.body"
+    category: "family"
+    critical: false
+    cooldown_ticks: 96
+    min_age: 35
+    max_age: 65
+    weight: 0.18
+    require_multiple_birth: true
+    choices:
+      - id: "reunion_retreat"
+        label_key: "modern.story.v216_twin_midlife_mirror.c1"
+        cost_usd: 0
+        stress_delta: -5
+        health_delta: 2
+        rel_strength_delta: 7
+      - id: "swap_life_notes"
+        label_key: "modern.story.v216_twin_midlife_mirror.c2"
+        cost_usd: 0
+        stress_delta: -2
+        reputation_delta: 1

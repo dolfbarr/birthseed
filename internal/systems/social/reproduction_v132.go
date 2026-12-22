@@ -65,15 +65,19 @@ func (s *System) tickPlannedTTCV132(
 			continue
 		}
 
-		p := modern.MonthlyTTCConceptionProb(gestPC.AgeYears, gestEnt.BaseStats["core:stat:health"], gestEnt.BaseStats[statStress])
+		p := modern.MonthlyTTCConceptionProbForPerson(gestPC, gestEnt.BaseStats["core:stat:health"], gestEnt.BaseStats[statStress])
 		if p > 0 && kernel.SplitRNG(ws.Seed, "ttc_conception_v132", partner.ID, ws.Clock.Tick).Float64() < p {
-			twins := 1
-			if kernel.SplitRNG(ws.Seed, "ttc_twin_v132", gestEnt.ID, ws.Clock.Tick).Float64() < modern.SpontaneousTwinProb(gestPC.AgeYears) {
-				twins = 2
+			iso, reg := "USA", ""
+			if cEnt := ws.Entities.Get(gestPC.ResidenceCountryID); cEnt != nil {
+				if gcc, okC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okC {
+					iso, reg = gcc.ISO3, gcc.Region
+				}
 			}
+			fetusCount, zyg := modern.SampleMultipleDelivery(iso, reg, gestPC.AgeYears, false, kernel.SplitRNG(ws.Seed, "ttc_twin_v132", gestEnt.ID, ws.Clock.Tick))
 			gestPC.PregnancyMonthsLeft = 9
 			gestPC.PregnancyPartnerID = otherEnt.ID
-			gestPC.PregnancyFetusCount = twins
+			gestPC.PregnancyFetusCount = fetusCount
+			gestPC.PregnancyZygosity = zyg
 			gestPC.PregnancyConfirmed = false
 			gestPC.PregnancyOrigin = modern.PregnancyOriginNatural
 			gestPC.TryingToConceive = false
@@ -129,16 +133,14 @@ func (s *System) tickFamilyBuildingQueuesV132(
 			okCarry, _ := modern.CanCarryIVF(gestPC, gestEnt.Alive, ws.Clock.Tick, ivf.DonorEgg)
 			pIVF := modern.IVFCycleSuccessProb(ivf.EggAgeYears, ivf.DonorEgg, gestEnt.BaseStats["core:stat:health"], gestEnt.BaseStats[statStress])
 			if okCarry && kernel.SplitRNG(ws.Seed, "ivf_cycle_v132", gestEnt.ID, ws.Clock.Tick).Float64() < pIVF {
-				twins := 1
-				if kernel.SplitRNG(ws.Seed, "ivf_twin_v132", gestEnt.ID, ws.Clock.Tick).Float64() < 0.06 {
-					twins = 2
-				}
+				fetusCount, zyg := modern.SampleMultipleDelivery(cc.ISO3, cc.Region, gestPC.AgeYears, true, kernel.SplitRNG(ws.Seed, "ivf_twin_v132", gestEnt.ID, ws.Clock.Tick))
 				gestPC.PregnancyMonthsLeft = 9
 				gestPC.PregnancyPartnerID = ivf.PartnerID
 				if gestEnt.ID != actor.ID {
 					gestPC.PregnancyPartnerID = actor.ID
 				}
-				gestPC.PregnancyFetusCount = twins
+				gestPC.PregnancyFetusCount = fetusCount
+				gestPC.PregnancyZygosity = zyg
 				gestPC.PregnancyConfirmed = true
 				gestPC.PregnancyOrigin = modern.PregnancyOriginIVF
 				gestPC.TryingToConceive = false
@@ -150,7 +152,7 @@ func (s *System) tickFamilyBuildingQueuesV132(
 				}
 				_ = kernel.SetComponent(gestEnt, ctx.Components, modern.CompPerson, gestPC)
 				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.ivf_success", map[string]kernel.ParamValue{
-					"Count": kernel.IntParam(int64(twins)),
+					"Count": kernel.IntParam(int64(fetusCount)),
 				}), nil)
 			} else {
 				soc.IVFCyclesAttempted++
@@ -355,58 +357,220 @@ func (s *System) spawnDeliveredChildren(
 	}
 
 	chHeritage := modern.BlendParentHeritage(parentAPC.Heritage, parentBPC.Heritage)
+	domEth := modern.PrimaryEthnicity(chHeritage)
 	chPool := parentAPC.CulturePoolID
-	chDecl := ""
-	if domEth := modern.PrimaryEthnicity(chHeritage); domEth != "" {
-		if spec, okSpec := statsdb.LookupEthnicity(domEth); okSpec {
-			if spec.NamingPoolID != "" {
-				chPool = spec.NamingPoolID
-			}
-			chDecl = spec.DeclensionClass
+	if domEth != "" {
+		if spec, okSpec := statsdb.LookupEthnicity(domEth); okSpec && spec.NamingPoolID != "" {
+			chPool = spec.NamingPoolID
 		}
 	}
-	surnameParent := parentAPC
+	birthCityDefID := ""
+	if birthCityEnt := ws.Entities.Get(actorPC.ResidenceCityID); birthCityEnt != nil {
+		birthCityDefID = birthCityEnt.DefID
+	}
+	birthYear := ws.Clock.Year(ws.Clock.Tick)
+	chRelSample, _ := modern.InheritChildReligion(
+		kernel.SplitRNG(ws.Seed, "child_rel_route_v2160", parentAEnt.ID, ws.Clock.Tick),
+		modern.ReligionID(parentAPC.ReligionID), modern.ReligionID(parentBPC.ReligionID),
+		modern.ReligiosityLevel(parentAPC.Religiosity), modern.ReligiosityLevel(parentBPC.Religiosity),
+	)
+	route := statsdb.ResolveOnomasticsRoute(childISO, domEth, string(chRelSample), birthCityDefID, birthYear)
+	if chPool == "" || (route.PoolID != "" && route.PoolID != "anglo") {
+		chPool = route.PoolID
+	}
+
+	// Build deterministic full-graph NameGuard (ID-sorted entities + pets + ascendant/sibling Sinosphere tags).
+	guard := statsdb.NewNameGuard()
+	personIDs := ws.Entities.ByKind(kernel.KindPerson)
+	slices.Sort(personIDs)
+	for _, pid := range personIDs {
+		pEnt := ws.Entities.Get(pid)
+		if pEnt == nil {
+			continue
+		}
+		ppc, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson)
+		if !okP {
+			continue
+		}
+		if !pEnt.Alive && pid != parentAEnt.ID && pid != otherParentID {
+			continue
+		}
+		given := ppc.GivenNameEN
+		if given == "" {
+			if flds := strings.Fields(ppc.FullNameEN); len(flds) > 0 {
+				given = flds[0]
+			}
+		}
+		isAsc := pid == parentAEnt.ID || pid == otherParentID ||
+			len(ws.Graph.FindBetween(actor.ID, pid, kernel.RelParent)) > 0
+		isSib := len(ws.Graph.FindBetween(actor.ID, pid, kernel.RelChild)) > 0
+		if isAsc || isSib || pid == actor.ID || ppc.ResidenceCityID == actorPC.ResidenceCityID {
+			py, hz, syl := statsdb.LookupEntryTags(chPool, given)
+			guard.RecordPerson(given, ppc.FullNameEN, py, hz, syl, isAsc, isSib)
+		}
+	}
+	if hcActor, okHC, _ := kernel.GetComponent[modern.HealthComponent](actor, ctx.Components, modern.CompHealth); okHC {
+		for _, pet := range hcActor.Pets {
+			if pet.CustomName != "" {
+				guard.RecordPerson(pet.CustomName, pet.CustomName, nil, "", nil, false, false)
+			}
+		}
+	}
+
+	// Resolve parental surnames (including Spanish/Portuguese dual surnames, matrilineal communities, and China MPS urban maternal uptake).
+	motherPC, fatherPC := parentAPC, &parentBPC
+	if hasOtherP && parentAPC.BiologicalSex == modern.BioSexMale && parentBPC.BiologicalSex == modern.BioSexFemale {
+		motherPC, fatherPC = &parentBPC, parentAPC
+	} else if !hasOtherP {
+		if parentAPC.BiologicalSex == modern.BioSexMale {
+			motherPC, fatherPC = nil, parentAPC
+		} else {
+			motherPC, fatherPC = parentAPC, nil
+		}
+	}
+	extractSur := func(pc *modern.PersonComponent, ru bool) string {
+		if pc == nil {
+			return ""
+		}
+		if ru {
+			if pc.Surname1RU != "" {
+				return pc.Surname1RU
+			}
+			return statsdb.ExtractSurname(pc.FullNameRU)
+		}
+		if pc.Surname1EN != "" {
+			return pc.Surname1EN
+		}
+		return statsdb.ExtractSurname(pc.FullNameEN)
+	}
+	var surname1EN, surname1RU, surname2EN, surname2RU string
 	isMatrilineal := modern.IsMatrilinealCommunity(chHeritage, childISO)
-	if hasOtherP {
-		if isMatrilineal {
-			// Matrilineal community (Minangkabau, Khasi, Akan): inherit mother's family surname.
-			if parentAPC.BiologicalSex != modern.BioSexFemale && parentBPC.BiologicalSex == modern.BioSexFemale {
-				surnameParent = &parentBPC
+	if !isMatrilineal && (chPool == "chinese" || childISO == "CHN") && motherPC != nil && fatherPC != nil {
+		if kernel.SplitRNG(ws.Seed, "cn_matrilineal_v2160", parentAEnt.ID, ws.Clock.Tick).Float64() < statsdb.UrbanMatrilinealRateChina() {
+			isMatrilineal = true
+		}
+	}
+	switch route.DualSurname {
+	case statsdb.DualSurnameSpanish:
+		surname1EN, surname2EN = statsdb.ComposeSpanishDualSurname(extractSur(fatherPC, false), extractSur(motherPC, false))
+		surname1RU, surname2RU = statsdb.ComposeSpanishDualSurname(extractSur(fatherPC, true), extractSur(motherPC, true))
+	case statsdb.DualSurnamePortuguese:
+		surname1EN, surname2EN = statsdb.ComposePortugueseDualSurname(extractSur(motherPC, false), extractSur(fatherPC, false))
+		surname1RU, surname2RU = statsdb.ComposePortugueseDualSurname(extractSur(motherPC, true), extractSur(fatherPC, true))
+	default:
+		surParent := fatherPC
+		if isMatrilineal && motherPC != nil {
+			surParent = motherPC
+		} else if surParent == nil {
+			surParent = motherPC
+		}
+		surname1EN = extractSur(surParent, false)
+		surname1RU = extractSur(surParent, true)
+	}
+
+	var fatherGivenEN, fatherGivenRU string
+	if fatherPC != nil {
+		if flds := strings.Fields(fatherPC.FullNameEN); len(flds) > 0 && fatherPC.NameOrder != statsdb.NameOrderSurnameFirst {
+			fatherGivenEN = flds[0]
+		} else if fatherPC.GivenNameEN != "" {
+			fatherGivenEN = fatherPC.GivenNameEN
+		}
+		if flds := strings.Fields(fatherPC.FullNameRU); len(flds) > 0 && fatherPC.NameOrder != statsdb.NameOrderSurnameFirst {
+			fatherGivenRU = flds[0]
+		} else if fatherPC.GivenNameRU != "" {
+			fatherGivenRU = fatherPC.GivenNameRU
+		}
+	}
+
+	// Multiple birth zygosity & group metadata (v2.16.0 F3).
+	zygosity := parentAPC.PregnancyZygosity
+	var multGroupID uint64
+	if count >= 2 {
+		if zygosity == "" {
+			if count >= 3 {
+				zygosity = modern.ZygosityTZ
+			} else {
+				zygosity = modern.ZygosityDZ
 			}
-		} else if parentAPC.BiologicalSex != modern.BioSexMale && parentBPC.BiologicalSex == modern.BioSexMale {
-			surnameParent = &parentBPC
 		}
+		multGroupID = (uint64(max(ws.Clock.Tick, 0)) << 32) | uint64(parentAEnt.ID) // #nosec G115 -- non-negative tick
 	}
-	surnameEN := statsdb.ExtractSurname(surnameParent.FullNameEN)
-	surnameRU := statsdb.ExtractSurname(surnameParent.FullNameRU)
-	surDecl := chDecl
-	if domSurEth := modern.PrimaryEthnicity(surnameParent.Heritage); domSurEth != "" {
-		if spec, okSpec := statsdb.LookupEthnicity(domSurEth); okSpec && spec.DeclensionClass != "" {
-			surDecl = spec.DeclensionClass
-		}
-	}
+	existingChildren := len(ws.Graph.Outgoing(actor.ID, kernel.RelChild))
+
+	// For MZ multiples, sample the shared biological template once from the first twin/triplet.
+	var mzSex, mzGender, mzOrient string
+	var mzApt statsdb.BirthAptitudeResult
+	var mzLatent modern.LatentAptitudes
+	mzInitialized := false
 
 	childIDs := make([]kernel.EntityID, 0, count)
 	for i := 0; i < count; i++ {
 		chRNG := kernel.SplitRNG(ws.Seed, "child_name_v122", parentAEnt.ID, ws.Clock.Tick+kernel.Tick(i+1))
-		chSex, chGender, chOrient := modern.SampleIdentity(chRNG)
-		femaleChild := chSex == modern.BioSexFemale
-		var chIdent statsdb.GeneratedIdentity
-		if chPool != "" && surnameEN != "" {
-			chIdent = statsdb.GenerateRelativeIdentityForPool(chRNG, childISO, chPool, surnameEN, surnameRU, surDecl, &femaleChild)
-		} else if chPool != "" {
-			chIdent = statsdb.GenerateIdentityForPool(chRNG, childISO, chPool, chSex, chDecl)
-		} else if surnameEN != "" {
-			chIdent = statsdb.GenerateRelativeIdentity(chRNG, childISO, surnameEN, surnameRU, &femaleChild)
-		} else {
-			chIdent = statsdb.GenerateIdentityForSex(chRNG, childISO, chSex)
+		var chSex, chGender, chOrient string
+		var chApt statsdb.BirthAptitudeResult
+		var childLat modern.LatentAptitudes
+		pALat := modern.EffectiveLatentAptitudes(*parentAPC, ws.Seed, actor.ID)
+		pBLat := pALat
+		if hasOtherP {
+			pBLat = modern.EffectiveLatentAptitudes(parentBPC, ws.Seed, otherDisplayID)
 		}
+		if count >= 2 && zygosity == modern.ZygosityMZ {
+			if !mzInitialized {
+				mzSex, mzGender, mzOrient = modern.SampleIdentity(chRNG)
+				mzApt = statsdb.InheritBirthAptitude(kernel.SplitRNG(ws.Seed, "child_apt_v122", parentAEnt.ID, ws.Clock.Tick+1), parentAPC.Innate, parentBInnate, parentAPC.CongenitalTraits, parentBCong)
+				mzLatent = modern.InheritLatentAptitudes(pALat, pBLat, kernel.SplitRNG(ws.Seed, "child_latent_apt", parentAEnt.ID, ws.Clock.Tick+1))
+				mzInitialized = true
+				chSex, chGender, chOrient = mzSex, mzGender, mzOrient
+				chApt = mzApt
+				childLat = mzLatent
+			} else {
+				// Identical (MZ) twin/triplet shares biological sex, heritage, congenital traits, and r ≈ 0.85 innate/latent traits.
+				chSex, chGender, chOrient = mzSex, mzGender, mzOrient
+				corrRNG := kernel.SplitRNG(ws.Seed, "mz_corr_v2160", parentAEnt.ID, ws.Clock.Tick+kernel.Tick(i+1))
+				chApt = statsdb.BirthAptitudeResult{
+					Innate:             modern.CorrelatedMZInnate(mzApt.Innate, corrRNG),
+					CongenitalTraits:   slices.Clone(mzApt.CongenitalTraits),
+					RevealedCongenital: slices.Clone(mzApt.RevealedCongenital),
+				}
+				childLat = modern.CorrelatedMZLatent(mzLatent, corrRNG)
+			}
+		} else {
+			chSex, chGender, chOrient = modern.SampleIdentity(chRNG)
+			chApt = statsdb.InheritBirthAptitude(kernel.SplitRNG(ws.Seed, "child_apt_v122", parentAEnt.ID, ws.Clock.Tick+kernel.Tick(i+1)), parentAPC.Innate, parentBInnate, parentAPC.CongenitalTraits, parentBCong)
+		}
+
 		chRel, chObs := modern.InheritChildReligion(
 			kernel.SplitRNG(ws.Seed, "child_rel_v131", parentAEnt.ID, ws.Clock.Tick+kernel.Tick(i+1)),
 			modern.ReligionID(parentAPC.ReligionID), modern.ReligionID(parentBPC.ReligionID),
 			modern.ReligiosityLevel(parentAPC.Religiosity), modern.ReligiosityLevel(parentBPC.Religiosity),
 		)
-		chApt := statsdb.InheritBirthAptitude(kernel.SplitRNG(ws.Seed, "child_apt_v122", parentAEnt.ID, ws.Clock.Tick+kernel.Tick(i+1)), parentAPC.Innate, parentBInnate, parentAPC.CongenitalTraits, parentBCong)
+		birthOrdMult := 0
+		if count >= 2 {
+			birthOrdMult = i + 1
+		}
+		chIdent := statsdb.GenerateIdentityV2160(chRNG, statsdb.NameGenRequest{
+			ISO3:                 childISO,
+			HeritageID:           domEth,
+			ReligionID:           string(chRel),
+			CityDefID:            birthCityDefID,
+			PoolOverride:         chPool,
+			Sex:                  chSex,
+			BirthYear:            birthYear,
+			SurnameEN:            surname1EN,
+			SurnameRU:            surname1RU,
+			Surname2EN:           surname2EN,
+			Surname2RU:           surname2RU,
+			FatherGivenEN:        fatherGivenEN,
+			FatherGivenRU:        fatherGivenRU,
+			BirthOrderInMultiple: birthOrdMult,
+			BirthOrderInFamily:   existingChildren + i + 1,
+			AgeYears:             0,
+		}, guard)
+		// Also mark this newborn's Sinosphere syllables as sibling-used for twin/triplet #2/#3.
+		if chIdent.PyCSV != "" {
+			guard.RecordPerson(chIdent.FirstNameEN, chIdent.FullNameEN, strings.Split(chIdent.PyCSV, ","), chIdent.Hz, nil, false, true)
+		}
+
 		child := ws.Entities.Add(kernel.Entity{
 			Kind:  kernel.KindPerson,
 			DefID: "modern:person:child",
@@ -418,28 +582,13 @@ func (s *System) spawnDeliveredChildren(
 			CreatedAt: ws.Clock.Tick,
 			Alive:     true,
 		})
-		var patronymicRU string
-		if chPool == "east_slavic" {
-			var fatherFirstRU string
-			if parentAPC.BiologicalSex == modern.BioSexMale {
-				if fields := strings.Fields(parentAPC.FullNameRU); len(fields) > 0 {
-					fatherFirstRU = fields[0]
-				}
-			} else if hasOtherP && parentBPC.BiologicalSex == modern.BioSexMale {
-				if fields := strings.Fields(parentBPC.FullNameRU); len(fields) > 0 {
-					fatherFirstRU = fields[0]
-				}
-			}
-			if fatherFirstRU != "" {
-				patronymicRU = statsdb.PatronymicFromFather(fatherFirstRU, femaleChild)
-			}
+		if count < 2 || zygosity != modern.ZygosityMZ {
+			childLat = modern.InheritLatentAptitudes(pALat, pBLat, kernel.SplitRNG(ws.Seed, "child_latent_apt", child.ID, ws.Clock.Tick))
 		}
-		pALat := modern.EffectiveLatentAptitudes(*parentAPC, ws.Seed, actor.ID)
-		pBLat := pALat
-		if hasOtherP {
-			pBLat = modern.EffectiveLatentAptitudes(parentBPC, ws.Seed, otherDisplayID)
+		patronymicRU := chIdent.PatronymicRU
+		if patronymicRU == "" && chPool == "east_slavic" && fatherGivenRU != "" {
+			patronymicRU = statsdb.PatronymicFromFather(fatherGivenRU, chSex == modern.BioSexFemale)
 		}
-		childLat := modern.InheritLatentAptitudes(pALat, pBLat, kernel.SplitRNG(ws.Seed, "child_latent_apt", child.ID, ws.Clock.Tick))
 		// v1.4.0 Seed newborn heritage languages from both parents whenever distinct from birth country's PrimaryLangs.
 		var birthPrimaryLangs []string
 		if birthCtryEnt := ws.Entities.Get(actorPC.ResidenceCountryID); birthCtryEnt != nil {
@@ -525,12 +674,22 @@ func (s *System) spawnDeliveredChildren(
 			}
 		}
 		childPC := modern.PersonComponent{
-			FullNameEN: chIdent.FullNameEN, FullNameRU: chIdent.FullNameRU, PatronymicRU: patronymicRU,
+			FullNameEN: chIdent.FullNameEN, FullNameRU: chIdent.FullNameRU,
+			GivenNameEN: chIdent.FirstNameEN, GivenNameRU: chIdent.FirstNameRU,
+			Surname1EN: chIdent.Surname1EN, Surname1RU: chIdent.Surname1RU,
+			Surname2EN: chIdent.Surname2EN, Surname2RU: chIdent.Surname2RU,
+			PatronymicEN: chIdent.PatronymicEN, PatronymicRU: patronymicRU,
+			HonorificEN: chIdent.HonorificEN, HonorificRU: chIdent.HonorificRU,
+			NameOrder:     chIdent.NameOrder,
 			NationalityEN: chIdent.NationalityEN, NationalityRU: chIdent.NationalityRU,
 			BiologicalSex: chSex, GenderIdentity: chGender, RomanticOrientation: chOrient, TransitionState: modern.TransitionNone,
 			Heritage: chHeritage, CulturePoolID: chPool,
 			ReligionID: string(chRel), UpbringingReligionID: string(chRel), Religiosity: string(chObs),
 			BirthCityID: actorPC.ResidenceCityID, BirthTick: ws.Clock.Tick, AgeYears: 0,
+			BirthMonth:           ws.Clock.SubUnit(ws.Clock.Tick),
+			MultipleBirthGroupID: multGroupID,
+			Zygosity:             zygosity,
+			BirthOrderInMultiple: birthOrdMult,
 			CitizenshipCountryID: childCitCountryID, CitizenshipISO3s: citOutcome.CitizenshipISO3s,
 			ResidenceCountryID: actorPC.ResidenceCountryID,
 			ResidenceCityID:    actorPC.ResidenceCityID, TaxResidencyCountryID: actorPC.ResidenceCountryID,
@@ -567,6 +726,22 @@ func (s *System) spawnDeliveredChildren(
 		}
 		modern.WireExtendedKinEdges(ws, actor.ID, otherDisplayID, child.ID)
 		childIDs = append(childIDs, child.ID)
+	}
+	// Elevate baseline twin/triplet sibling bond strength (88 MZ / 82 DZ-TZ).
+	if len(childIDs) >= 2 {
+		bond := 82.0
+		if zygosity == modern.ZygosityMZ {
+			bond = 88.0
+		}
+		for i := 0; i < len(childIDs); i++ {
+			for j := i + 1; j < len(childIDs); j++ {
+				for _, eid := range ws.Graph.FindBetween(childIDs[i], childIDs[j], kernel.RelSibling) {
+					if rel := ws.Graph.Get(eid); rel != nil && rel.Strength < bond {
+						rel.Strength = bond
+					}
+				}
+			}
+		}
 	}
 	if pendingSupport && edgeWithOther != nil {
 		modern.RemoveRelationTag(edgeWithOther, "pending_child_support")

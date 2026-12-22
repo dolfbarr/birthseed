@@ -168,25 +168,83 @@ type WorldEarthPackData struct {
 	Attributions []DataAttributionYAML `yaml:"attributions" json:"attributions"`
 }
 
-// BiNameYAML mirrors statsdb.BiName in packs/modern-2026/names.yaml.
+// BiNameYAML mirrors statsdb.BiName in packs/modern-2026/names_*.yaml.
 type BiNameYAML struct {
-	EN string `yaml:"en" json:"en"`
-	RU string `yaml:"ru" json:"ru"`
+	EN  string   `yaml:"en" json:"en"`
+	RU  string   `yaml:"ru" json:"ru"`
+	W   []uint64 `yaml:"w,omitempty" json:"w,omitempty"`
+	Wt  uint64   `yaml:"wt,omitempty" json:"wt,omitempty"`
+	Py  []string `yaml:"py,omitempty" json:"py,omitempty"`
+	Hz  string   `yaml:"hz,omitempty" json:"hz,omitempty"`
+	Syl []string `yaml:"syl,omitempty" json:"syl,omitempty"`
 }
 
-// CulturePoolYAML mirrors statsdb.CulturePool in packs/modern-2026/names.yaml.
+// CulturePoolYAML mirrors statsdb.CulturePool in packs/modern-2026/names_*.yaml.
 type CulturePoolYAML struct {
-	First []BiNameYAML `yaml:"first" json:"first"`
-	Last  []BiNameYAML `yaml:"last" json:"last"`
+	Order       string       `yaml:"order,omitempty" json:"order,omitempty"`
+	Morph       string       `yaml:"morph,omitempty" json:"morph,omitempty"`
+	DualSurname string       `yaml:"dual_surname,omitempty" json:"dual_surname,omitempty"`
+	Patronymic  string       `yaml:"patronymic,omitempty" json:"patronymic,omitempty"`
+	Honorific   string       `yaml:"honorific,omitempty" json:"honorific,omitempty"`
+	WifeRetains bool         `yaml:"wife_retains,omitempty" json:"wife_retains,omitempty"`
+	First       []BiNameYAML `yaml:"first" json:"first"`
+	Last        []BiNameYAML `yaml:"last" json:"last"`
 }
 
-// NamesPackData holds naming pools & 186-country nationality maps from names.yaml.
+// SubcommunityRouteYAML routes composite (iso3, heritage, religion, city) to a specialized naming pool.
+type SubcommunityRouteYAML struct {
+	ID          string `yaml:"id" json:"id"`
+	ISO3        string `yaml:"iso3,omitempty" json:"iso3,omitempty"`
+	HeritageID  string `yaml:"heritage_id,omitempty" json:"heritage_id,omitempty"`
+	ReligionID  string `yaml:"religion_id,omitempty" json:"religion_id,omitempty"`
+	CityPattern string `yaml:"city_pattern,omitempty" json:"city_pattern,omitempty"`
+	Pool        string `yaml:"pool" json:"pool"`
+	Morph       string `yaml:"morph,omitempty" json:"morph,omitempty"`
+	Order       string `yaml:"order,omitempty" json:"order,omitempty"`
+	DualSurname string `yaml:"dual_surname,omitempty" json:"dual_surname,omitempty"`
+	Patronymic  string `yaml:"patronymic,omitempty" json:"patronymic,omitempty"`
+	Honorific   string `yaml:"honorific,omitempty" json:"honorific,omitempty"`
+	WifeRetains *bool  `yaml:"wife_retains,omitempty" json:"wife_retains,omitempty"`
+	Priority    int    `yaml:"priority,omitempty" json:"priority,omitempty"`
+}
+
+// MorphologyRuleYAML describes one of the 11 feminine surname inflection systems.
+type MorphologyRuleYAML struct {
+	System           string   `yaml:"system" json:"system"`
+	InvariantSuffix  []string `yaml:"invariant_suffix,omitempty" json:"invariant_suffix,omitempty"`
+	EraCutoverYear   int      `yaml:"era_cutover_year,omitempty" json:"era_cutover_year,omitempty"`
+	MaritalStatusReq bool     `yaml:"marital_status_req,omitempty" json:"marital_status_req,omitempty"`
+}
+
+// IrregularPatronymicYAML describes one YAML-driven irregular patronymic entry.
+type IrregularPatronymicYAML struct {
+	System   string `yaml:"system" json:"system"`
+	Father   string `yaml:"father" json:"father"`
+	MaleEN   string `yaml:"male_en,omitempty" json:"male_en,omitempty"`
+	FemaleEN string `yaml:"female_en,omitempty" json:"female_en,omitempty"`
+	MaleRU   string `yaml:"male_ru,omitempty" json:"male_ru,omitempty"`
+	FemaleRU string `yaml:"female_ru,omitempty" json:"female_ru,omitempty"`
+}
+
+// SinosphereTabooYAML encodes Chinese/Korean surname-given taboo & homophone rules.
+type SinosphereTabooYAML struct {
+	System           string              `yaml:"system" json:"system"`
+	BannedSurnamePy  map[string][]string `yaml:"banned_surname_py,omitempty" json:"banned_surname_py,omitempty"`
+	BannedGlobalPy   []string            `yaml:"banned_global_py,omitempty" json:"banned_global_py,omitempty"`
+	UrbanMatrilineal float64             `yaml:"urban_matrilineal,omitempty" json:"urban_matrilineal,omitempty"`
+}
+
+// NamesPackData holds sharded naming pools & 186-country nationality/onomastics maps.
 type NamesPackData struct {
-	CulturePools               map[string]CulturePoolYAML `yaml:"culture_pools" json:"culture_pools"`
-	ISOCultureMap              map[string]string          `yaml:"iso_culture_map" json:"iso_culture_map"`
-	Nationalities              map[string]BiNameYAML      `yaml:"nationalities" json:"nationalities"`
-	FemRussianDemonymOverrides map[string]string          `yaml:"fem_russian_demonym_overrides" json:"fem_russian_demonym_overrides"`
-	NeutralOriginRU            map[string]string          `yaml:"neutral_origin_ru" json:"neutral_origin_ru"`
+	CulturePools               map[string]CulturePoolYAML `yaml:"culture_pools,omitempty" json:"culture_pools,omitempty"`
+	ISOCultureMap              map[string]string          `yaml:"iso_culture_map,omitempty" json:"iso_culture_map,omitempty"`
+	Nationalities              map[string]BiNameYAML      `yaml:"nationalities,omitempty" json:"nationalities,omitempty"`
+	FemRussianDemonymOverrides map[string]string          `yaml:"fem_russian_demonym_overrides,omitempty" json:"fem_russian_demonym_overrides,omitempty"`
+	NeutralOriginRU            map[string]string          `yaml:"neutral_origin_ru,omitempty" json:"neutral_origin_ru,omitempty"`
+	SubcommunityRoutes         []SubcommunityRouteYAML    `yaml:"subcommunity_routes,omitempty" json:"subcommunity_routes,omitempty"`
+	MorphologyRules            []MorphologyRuleYAML       `yaml:"morphology_rules,omitempty" json:"morphology_rules,omitempty"`
+	IrregularPatronymics       []IrregularPatronymicYAML  `yaml:"irregular_patronymics,omitempty" json:"irregular_patronymics,omitempty"`
+	SinosphereTaboos           []SinosphereTabooYAML      `yaml:"sinosphere_taboos,omitempty" json:"sinosphere_taboos,omitempty"`
 }
 
 // EthnicitySpecYAML mirrors statsdb.EthnicitySpec in packs/modern-2026/heritage.yaml.
@@ -225,6 +283,38 @@ func (d *WorldEarthPackData) Clone() *WorldEarthPackData {
 	}
 }
 
+func cloneBiNameYAML(n BiNameYAML) BiNameYAML {
+	return BiNameYAML{
+		EN:  n.EN,
+		RU:  n.RU,
+		W:   slices.Clone(n.W),
+		Wt:  n.Wt,
+		Py:  slices.Clone(n.Py),
+		Hz:  n.Hz,
+		Syl: slices.Clone(n.Syl),
+	}
+}
+
+func cloneCulturePoolYAML(p CulturePoolYAML) CulturePoolYAML {
+	out := CulturePoolYAML{
+		Order:       p.Order,
+		Morph:       p.Morph,
+		DualSurname: p.DualSurname,
+		Patronymic:  p.Patronymic,
+		Honorific:   p.Honorific,
+		WifeRetains: p.WifeRetains,
+		First:       make([]BiNameYAML, len(p.First)),
+		Last:        make([]BiNameYAML, len(p.Last)),
+	}
+	for i, n := range p.First {
+		out.First[i] = cloneBiNameYAML(n)
+	}
+	for i, n := range p.Last {
+		out.Last[i] = cloneBiNameYAML(n)
+	}
+	return out
+}
+
 // Clone returns a deep copy of NamesPackData.
 func (d *NamesPackData) Clone() *NamesPackData {
 	if d == nil {
@@ -236,21 +326,50 @@ func (d *NamesPackData) Clone() *NamesPackData {
 		Nationalities:              make(map[string]BiNameYAML, len(d.Nationalities)),
 		FemRussianDemonymOverrides: make(map[string]string, len(d.FemRussianDemonymOverrides)),
 		NeutralOriginRU:            make(map[string]string, len(d.NeutralOriginRU)),
+		SubcommunityRoutes:         make([]SubcommunityRouteYAML, len(d.SubcommunityRoutes)),
+		MorphologyRules:            make([]MorphologyRuleYAML, len(d.MorphologyRules)),
+		IrregularPatronymics:       slices.Clone(d.IrregularPatronymics),
+		SinosphereTaboos:           make([]SinosphereTabooYAML, len(d.SinosphereTaboos)),
 	}
 	for k, p := range d.CulturePools {
-		out.CulturePools[k] = CulturePoolYAML{First: slices.Clone(p.First), Last: slices.Clone(p.Last)}
+		out.CulturePools[k] = cloneCulturePoolYAML(p)
 	}
 	for k, v := range d.ISOCultureMap {
 		out.ISOCultureMap[k] = v
 	}
 	for k, v := range d.Nationalities {
-		out.Nationalities[k] = v
+		out.Nationalities[k] = cloneBiNameYAML(v)
 	}
 	for k, v := range d.FemRussianDemonymOverrides {
 		out.FemRussianDemonymOverrides[k] = v
 	}
 	for k, v := range d.NeutralOriginRU {
 		out.NeutralOriginRU[k] = v
+	}
+	for i, r := range d.SubcommunityRoutes {
+		if r.WifeRetains != nil {
+			v := *r.WifeRetains
+			r.WifeRetains = &v
+		}
+		out.SubcommunityRoutes[i] = r
+	}
+	for i, m := range d.MorphologyRules {
+		m.InvariantSuffix = slices.Clone(m.InvariantSuffix)
+		out.MorphologyRules[i] = m
+	}
+	for i, t := range d.SinosphereTaboos {
+		nt := SinosphereTabooYAML{
+			System:           t.System,
+			BannedGlobalPy:   slices.Clone(t.BannedGlobalPy),
+			UrbanMatrilineal: t.UrbanMatrilineal,
+		}
+		if len(t.BannedSurnamePy) > 0 {
+			nt.BannedSurnamePy = make(map[string][]string, len(t.BannedSurnamePy))
+			for sk, sv := range t.BannedSurnamePy {
+				nt.BannedSurnamePy[sk] = slices.Clone(sv)
+			}
+		}
+		out.SinosphereTaboos[i] = nt
 	}
 	return out
 }
@@ -369,12 +488,23 @@ type heritageHashDTO struct {
 	CityOverrides  []kvPair[[]EthnicityWeightYAML] `json:"city_overrides,omitempty"`
 }
 
+type sinosphereTabooHashDTO struct {
+	System           string             `json:"system"`
+	BannedSurnamePy  []kvPair[[]string] `json:"banned_surname_py,omitempty"`
+	BannedGlobalPy   []string           `json:"banned_global_py,omitempty"`
+	UrbanMatrilineal float64            `json:"urban_matrilineal,omitempty"`
+}
+
 type namesHashDTO struct {
 	CulturePools               []kvPair[CulturePoolYAML] `json:"culture_pools,omitempty"`
 	ISOCultureMap              []kvPair[string]          `json:"iso_culture_map,omitempty"`
 	Nationalities              []kvPair[BiNameYAML]      `json:"nationalities,omitempty"`
 	FemRussianDemonymOverrides []kvPair[string]          `json:"fem_russian_demonym_overrides,omitempty"`
 	NeutralOriginRU            []kvPair[string]          `json:"neutral_origin_ru,omitempty"`
+	SubcommunityRoutes         []SubcommunityRouteYAML   `json:"subcommunity_routes,omitempty"`
+	MorphologyRules            []MorphologyRuleYAML      `json:"morphology_rules,omitempty"`
+	IrregularPatronymics       []IrregularPatronymicYAML `json:"irregular_patronymics,omitempty"`
+	SinosphereTaboos           []sinosphereTabooHashDTO  `json:"sinosphere_taboos,omitempty"`
 }
 
 func buildWorldTablesHashPayload(b *LoadedBundle) *worldTablesHashPayload {
@@ -429,12 +559,37 @@ func buildWorldTablesHashPayload(b *LoadedBundle) *worldTablesHashPayload {
 		}
 	}
 	if b.Names != nil {
+		routes := slices.Clone(b.Names.SubcommunityRoutes)
+		slices.SortFunc(routes, func(a, c SubcommunityRouteYAML) int { return strings.Compare(a.ID, c.ID) })
+		morphs := slices.Clone(b.Names.MorphologyRules)
+		slices.SortFunc(morphs, func(a, c MorphologyRuleYAML) int { return strings.Compare(a.System, c.System) })
+		pats := slices.Clone(b.Names.IrregularPatronymics)
+		slices.SortFunc(pats, func(a, c IrregularPatronymicYAML) int {
+			if cmp := strings.Compare(a.System, c.System); cmp != 0 {
+				return cmp
+			}
+			return strings.Compare(a.Father, c.Father)
+		})
+		taboos := make([]sinosphereTabooHashDTO, 0, len(b.Names.SinosphereTaboos))
+		for _, t := range b.Names.SinosphereTaboos {
+			taboos = append(taboos, sinosphereTabooHashDTO{
+				System:           t.System,
+				BannedSurnamePy:  sortedKVs(t.BannedSurnamePy),
+				BannedGlobalPy:   slices.Clone(t.BannedGlobalPy),
+				UrbanMatrilineal: t.UrbanMatrilineal,
+			})
+		}
+		slices.SortFunc(taboos, func(a, c sinosphereTabooHashDTO) int { return strings.Compare(a.System, c.System) })
 		out.Names = &namesHashDTO{
 			CulturePools:               sortedKVs(b.Names.CulturePools),
 			ISOCultureMap:              sortedKVs(b.Names.ISOCultureMap),
 			Nationalities:              sortedKVs(b.Names.Nationalities),
 			FemRussianDemonymOverrides: sortedKVs(b.Names.FemRussianDemonymOverrides),
 			NeutralOriginRU:            sortedKVs(b.Names.NeutralOriginRU),
+			SubcommunityRoutes:         routes,
+			MorphologyRules:            morphs,
+			IrregularPatronymics:       pats,
+			SinosphereTaboos:           taboos,
 		}
 	}
 	return out
@@ -583,18 +738,91 @@ func mergeNamesPackData(dst **NamesPackData, src *NamesPackData) {
 	}
 	d := *dst
 	for k, v := range src.CulturePools {
-		d.CulturePools[k] = CulturePoolYAML{First: slices.Clone(v.First), Last: slices.Clone(v.Last)}
+		d.CulturePools[k] = cloneCulturePoolYAML(v)
 	}
 	for k, v := range src.ISOCultureMap {
 		d.ISOCultureMap[k] = v
 	}
 	for k, v := range src.Nationalities {
-		d.Nationalities[k] = v
+		d.Nationalities[k] = cloneBiNameYAML(v)
 	}
 	for k, v := range src.FemRussianDemonymOverrides {
 		d.FemRussianDemonymOverrides[k] = v
 	}
 	for k, v := range src.NeutralOriginRU {
 		d.NeutralOriginRU[k] = v
+	}
+	if len(src.SubcommunityRoutes) > 0 {
+		idx := make(map[string]int, len(d.SubcommunityRoutes))
+		for i, r := range d.SubcommunityRoutes {
+			idx[r.ID] = i
+		}
+		for _, r := range src.SubcommunityRoutes {
+			if r.WifeRetains != nil {
+				v := *r.WifeRetains
+				r.WifeRetains = &v
+			}
+			if pos, ok := idx[r.ID]; ok {
+				d.SubcommunityRoutes[pos] = r
+			} else {
+				idx[r.ID] = len(d.SubcommunityRoutes)
+				d.SubcommunityRoutes = append(d.SubcommunityRoutes, r)
+			}
+		}
+	}
+	if len(src.MorphologyRules) > 0 {
+		idx := make(map[string]int, len(d.MorphologyRules))
+		for i, m := range d.MorphologyRules {
+			idx[m.System] = i
+		}
+		for _, m := range src.MorphologyRules {
+			m.InvariantSuffix = slices.Clone(m.InvariantSuffix)
+			if pos, ok := idx[m.System]; ok {
+				d.MorphologyRules[pos] = m
+			} else {
+				idx[m.System] = len(d.MorphologyRules)
+				d.MorphologyRules = append(d.MorphologyRules, m)
+			}
+		}
+	}
+	if len(src.IrregularPatronymics) > 0 {
+		idx := make(map[string]int, len(d.IrregularPatronymics))
+		for i, p := range d.IrregularPatronymics {
+			idx[p.System+"|"+p.Father] = i
+		}
+		for _, p := range src.IrregularPatronymics {
+			k := p.System + "|" + p.Father
+			if pos, ok := idx[k]; ok {
+				d.IrregularPatronymics[pos] = p
+			} else {
+				idx[k] = len(d.IrregularPatronymics)
+				d.IrregularPatronymics = append(d.IrregularPatronymics, p)
+			}
+		}
+	}
+	if len(src.SinosphereTaboos) > 0 {
+		idx := make(map[string]int, len(d.SinosphereTaboos))
+		for i, t := range d.SinosphereTaboos {
+			idx[t.System] = i
+		}
+		for _, t := range src.SinosphereTaboos {
+			nt := SinosphereTabooYAML{
+				System:           t.System,
+				BannedGlobalPy:   slices.Clone(t.BannedGlobalPy),
+				UrbanMatrilineal: t.UrbanMatrilineal,
+			}
+			if len(t.BannedSurnamePy) > 0 {
+				nt.BannedSurnamePy = make(map[string][]string, len(t.BannedSurnamePy))
+				for sk, sv := range t.BannedSurnamePy {
+					nt.BannedSurnamePy[sk] = slices.Clone(sv)
+				}
+			}
+			if pos, ok := idx[nt.System]; ok {
+				d.SinosphereTaboos[pos] = nt
+			} else {
+				idx[nt.System] = len(d.SinosphereTaboos)
+				d.SinosphereTaboos = append(d.SinosphereTaboos, nt)
+			}
+		}
 	}
 }

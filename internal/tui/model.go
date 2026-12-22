@@ -574,6 +574,14 @@ type Model struct {
 	LaunchStartingCashIdx       int
 	LaunchQuickStart            string
 	LaunchScenarioID            string
+	LaunchBirthMonth            int
+	LaunchFamilyStructure       string
+	LaunchMultipleBirthMode     string
+	LaunchCustomGivenEN         string
+	LaunchCustomGivenRU         string
+	LaunchCustomSurname1EN      string
+	LaunchCustomSurname1RU      string
+	LaunchStudioRollSeq         uint64
 	LaunchScenarioCursor        int
 	LaunchIronman               bool
 	LaunchEvolved2070           bool

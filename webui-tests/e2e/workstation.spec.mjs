@@ -141,11 +141,19 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.7.0)', () => {
     await expect(page.locator('#story-dag-wrap .viz-svg-dag')).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-story-sub="book"]').click();
 
-    // Launch Modal (186-Country Sandbox Search + Orientation + 4 Birth Eras + Adult Creative Studio E2E)
+    // Launch Modal -> v2.16.0 Custom Birth Studio (Portrait preview, Name dice, Wildcard Roll, 186-Country Explorer, 4 Birth Eras)
     await page.locator('#btn-launch').click();
     await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#studio-portrait-preview svg')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#launch-orientation')).toBeVisible();
     await expect(page.locator('#launch-birth-era option')).toHaveCount(4);
+    await expect(page.locator('#launch-multiple-birth')).toBeVisible();
+    await expect(page.locator('#launch-family-structure')).toBeVisible();
+    await page.locator('#btn-roll-fullname').click();
+    await expect(page.locator('#launch-given-en')).not.toHaveValue('', { timeout: 5_000 });
+    if (process.env.CAPTURE_V2160_STUDIO_SHOT) {
+      await page.screenshot({ path: process.env.CAPTURE_V2160_STUDIO_SHOT, fullPage: false });
+    }
     await page.locator('#launch-city-search').fill('Zurich');
     await expect(page.locator('#launch-cities-body')).toContainText('CHE', { timeout: 10_000 });
     await page.locator('#launch-age-input').fill('28');

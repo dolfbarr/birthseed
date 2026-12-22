@@ -101,7 +101,7 @@ func humanizeCommandTitle(cmdType string) string {
 			continue
 		}
 		switch p {
-		case "ipo", "vc", "lp", "cd", "sbloc", "heloc", "mfo", "sfo", "cre", "usd", "ai", "rd", "gm", "ivf", "id", "dna", "nda", "whv":
+		case "ipo", "vc", "lp", "cd", "sbloc", "heloc", "mfo", "sfo", "cre", "usd", "ai", "rd", "gm", "ivf", "id", "dna", "nda", "whv", "hrt":
 			parts[i] = strings.ToUpper(p)
 		default:
 			parts[i] = strings.ToUpper(p[:1]) + p[1:]
@@ -120,7 +120,7 @@ func categorizeWireCommand(cmdType string) string {
 		return "business"
 	case strings.Contains(cmdType, "housing"), strings.Contains(cmdType, "property"), strings.Contains(cmdType, "mortgage"), strings.Contains(cmdType, "relocate"), strings.Contains(cmdType, "visa"), strings.Contains(cmdType, "travel"):
 		return "housing_mobility"
-	case strings.Contains(cmdType, "health"), strings.Contains(cmdType, "therapy"), strings.Contains(cmdType, "wellness"), strings.Contains(cmdType, "habit"), strings.Contains(cmdType, "hobby"), strings.Contains(cmdType, "pet"), strings.Contains(cmdType, "lifestyle"), strings.Contains(cmdType, "retirement_pursuit"):
+	case strings.Contains(cmdType, "health"), strings.Contains(cmdType, "therapy"), strings.Contains(cmdType, "hrt"), strings.Contains(cmdType, "wellness"), strings.Contains(cmdType, "habit"), strings.Contains(cmdType, "hobby"), strings.Contains(cmdType, "pet"), strings.Contains(cmdType, "lifestyle"), strings.Contains(cmdType, "retirement_pursuit"):
 		return "health_lifestyle"
 	case strings.Contains(cmdType, "social"), strings.Contains(cmdType, "date"), strings.Contains(cmdType, "marry"), strings.Contains(cmdType, "divorce"), strings.Contains(cmdType, "child"), strings.Contains(cmdType, "family"), strings.Contains(cmdType, "heir"), strings.Contains(cmdType, "estate"), strings.Contains(cmdType, "secret"):
 		return "social_family"
@@ -204,6 +204,16 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 			out.StatelessCohortID = pc.StatelessCohortID
 			out.SocialStratum = pc.SocialStratum
 			out.TraditionalLivelihoodID = pc.TraditionalLivelihoodID
+			out.BirthMonth = pc.BirthMonth
+			out.Zygosity = pc.Zygosity
+			out.MultipleBirthGroupID = pc.MultipleBirthGroupID
+			out.BirthOrderInMultiple = pc.BirthOrderInMultiple
+			out.MenarcheOccurred = pc.MenarcheOccurred
+			out.VoiceBreakOccurred = pc.VoiceBreakOccurred
+			out.MenopauseOccurred = pc.MenopauseOccurred
+			out.SurgicalMenopause = pc.SurgicalMenopause
+			out.HRTActive = pc.HRTActive
+			out.FamilyStructure = pc.FamilyStructure
 			if pc.ResidenceCountryID != 0 {
 				if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 					out.CountryName = e.RenderTextRef(lang, cEnt.NameRef)
@@ -834,11 +844,37 @@ func ParseLaunchOptionsDTO(dto wire.LaunchOptionsDTO) (LaunchOptions, error) {
 	opts.BiologicalSex = strings.TrimSpace(dto.BiologicalSex)
 	opts.GenderIdentity = strings.TrimSpace(dto.GenderIdentity)
 	opts.RomanticOrientation = strings.TrimSpace(dto.RomanticOrientation)
+	opts.EthnicityOverride = strings.TrimSpace(dto.EthnicityOverride)
+	opts.SecondaryEthnicityOverride = strings.TrimSpace(dto.SecondaryEthnicityOverride)
+	opts.ReligionOverride = strings.TrimSpace(dto.ReligionOverride)
+	opts.ReligiosityOverride = strings.TrimSpace(dto.ReligiosityOverride)
 	opts.StorytellerPreset = strings.TrimSpace(dto.StorytellerPreset)
 	opts.QuickStartPreset = strings.TrimSpace(dto.QuickStartPreset)
 	opts.BirthEra = strings.TrimSpace(dto.BirthEra)
 	opts.ScenarioID = strings.TrimSpace(dto.ScenarioID)
 	opts.Ironman = dto.Ironman
+	opts.CustomGivenEN = clampStudioText(dto.CustomGivenEN, 48)
+	opts.CustomGivenRU = clampStudioText(dto.CustomGivenRU, 48)
+	opts.CustomPatronymicEN = clampStudioText(dto.CustomPatronymicEN, 48)
+	opts.CustomPatronymicRU = clampStudioText(dto.CustomPatronymicRU, 48)
+	opts.CustomSurname1EN = clampStudioText(dto.CustomSurname1EN, 48)
+	opts.CustomSurname1RU = clampStudioText(dto.CustomSurname1RU, 48)
+	opts.CustomSurname2EN = clampStudioText(dto.CustomSurname2EN, 48)
+	opts.CustomSurname2RU = clampStudioText(dto.CustomSurname2RU, 48)
+	if dto.BirthMonth >= 1 && dto.BirthMonth <= 12 {
+		opts.BirthMonth = dto.BirthMonth
+	}
+	opts.FamilyStructure = strings.TrimSpace(dto.FamilyStructure)
+	opts.MultipleBirthMode = strings.TrimSpace(dto.MultipleBirthMode)
+	opts.SocialStratumOverride = strings.TrimSpace(dto.SocialStratumOverride)
+	opts.TraditionalLivelihoodOverride = strings.TrimSpace(dto.TraditionalLivelihoodOverride)
+	opts.BirthRegisteredOverride = strings.TrimSpace(dto.BirthRegisteredOverride)
+	opts.StudioMode = strings.TrimSpace(dto.StudioMode)
+	opts.InnateIntellect = dto.InnateIntellect
+	opts.InnatePhysique = dto.InnatePhysique
+	opts.InnateCharisma = dto.InnateCharisma
+	opts.InnateWillpower = dto.InnateWillpower
+	opts.InnateLuck = dto.InnateLuck
 	return opts, nil
 }
 

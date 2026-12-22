@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"birthseed"
+	"birthseed/internal/config"
 	"birthseed/internal/kernel"
 	"birthseed/internal/server"
 	"birthseed/internal/sim"
@@ -245,6 +246,7 @@ func runServeCLI(
 	} else if normMode == "web" && !listenExplicit {
 		listenAddr = "127.0.0.1:0"
 	}
+	cfgPath := config.DefaultPath()
 	cfg := server.Config{
 		DataDir:        dataDir,
 		PackConfig:     packCfg,
@@ -256,6 +258,26 @@ func runServeCLI(
 		ListenAddr:     listenAddr,
 		DefaultLang:    lang,
 		LicensesText:   birthseed.FormatLicensesOutput(),
+		LoadPresets: func() []wire.CharacterPresetDTO {
+			uCfg, _, _ := config.Load(cfgPath)
+			out := make([]wire.CharacterPresetDTO, 0, len(uCfg.CharacterPresets))
+			for _, p := range uCfg.CharacterPresets {
+				out = append(out, presetConfigToWire(p))
+			}
+			return out
+		},
+		SavePresets: func(list []wire.CharacterPresetDTO) error {
+			uCfg, status, _ := config.Load(cfgPath)
+			if status == config.LoadNewerSchema {
+				return fmt.Errorf("config schema newer than supported; refusing to overwrite")
+			}
+			next := make([]config.CharacterBuildPreset, 0, len(list))
+			for _, p := range list {
+				next = append(next, presetWireToConfig(p))
+			}
+			uCfg.CharacterPresets = next
+			return config.Save(cfgPath, uCfg)
+		},
 	}
 	if normMode == "ws" || normMode == "http" || normMode == "web" {
 		if err := server.ValidateBindConfig(cfg); err != nil {
@@ -317,4 +339,96 @@ func runServeCLI(
 		return 1
 	}
 	return 0
+}
+
+func presetConfigToWire(p config.CharacterBuildPreset) wire.CharacterPresetDTO {
+	return wire.CharacterPresetDTO{
+		ID:        p.ID,
+		Name:      p.Name,
+		UpdatedAt: p.UpdatedAt,
+		Launch: wire.LaunchOptionsDTO{
+			Mode:                          p.Mode,
+			CountryISO3:                   p.CountryISO3,
+			CityDefID:                     p.CityDefID,
+			BirthEra:                      p.BirthEra,
+			BirthMonth:                    p.BirthMonth,
+			StartingAge:                   p.StartingAge,
+			QuickStartPreset:              p.QuickStartPreset,
+			FamilyWealthClass:             p.FamilyWealthClass,
+			BiologicalSex:                 p.BiologicalSex,
+			GenderIdentity:                p.GenderIdentity,
+			RomanticOrientation:           p.RomanticOrientation,
+			EthnicityOverride:             p.EthnicityOverride,
+			SecondaryEthnicityOverride:    p.SecondaryEthnicityOverride,
+			ReligionOverride:              p.ReligionOverride,
+			ReligiosityOverride:           p.ReligiosityOverride,
+			FamilyStructure:               p.FamilyStructure,
+			MultipleBirthMode:             p.MultipleBirthMode,
+			SocialStratumOverride:         p.SocialStratumOverride,
+			TraditionalLivelihoodOverride: p.TraditionalLivelihoodOverride,
+			BirthRegisteredOverride:       p.BirthRegisteredOverride,
+			StudioMode:                    p.StudioMode,
+			CustomGivenEN:                 p.CustomGivenEN,
+			CustomGivenRU:                 p.CustomGivenRU,
+			CustomPatronymicEN:            p.CustomPatronymicEN,
+			CustomPatronymicRU:            p.CustomPatronymicRU,
+			CustomSurname1EN:              p.CustomSurname1EN,
+			CustomSurname1RU:              p.CustomSurname1RU,
+			CustomSurname2EN:              p.CustomSurname2EN,
+			CustomSurname2RU:              p.CustomSurname2RU,
+			InnateIntellect:               p.InnateIntellect,
+			InnatePhysique:                p.InnatePhysique,
+			InnateCharisma:                p.InnateCharisma,
+			InnateWillpower:               p.InnateWillpower,
+			InnateLuck:                    p.InnateLuck,
+			StartingCashMinor:             p.StartingCashMinor,
+			StartingEducation:             p.StartingEducation,
+			Ironman:                       p.Ironman,
+		},
+	}
+}
+
+func presetWireToConfig(p wire.CharacterPresetDTO) config.CharacterBuildPreset {
+	return config.CharacterBuildPreset{
+		ID:                            p.ID,
+		Name:                          p.Name,
+		UpdatedAt:                     p.UpdatedAt,
+		Mode:                          p.Launch.Mode,
+		CountryISO3:                   p.Launch.CountryISO3,
+		CityDefID:                     p.Launch.CityDefID,
+		BirthEra:                      p.Launch.BirthEra,
+		BirthMonth:                    p.Launch.BirthMonth,
+		StartingAge:                   p.Launch.StartingAge,
+		QuickStartPreset:              p.Launch.QuickStartPreset,
+		FamilyWealthClass:             p.Launch.FamilyWealthClass,
+		BiologicalSex:                 p.Launch.BiologicalSex,
+		GenderIdentity:                p.Launch.GenderIdentity,
+		RomanticOrientation:           p.Launch.RomanticOrientation,
+		EthnicityOverride:             p.Launch.EthnicityOverride,
+		SecondaryEthnicityOverride:    p.Launch.SecondaryEthnicityOverride,
+		ReligionOverride:              p.Launch.ReligionOverride,
+		ReligiosityOverride:           p.Launch.ReligiosityOverride,
+		FamilyStructure:               p.Launch.FamilyStructure,
+		MultipleBirthMode:             p.Launch.MultipleBirthMode,
+		SocialStratumOverride:         p.Launch.SocialStratumOverride,
+		TraditionalLivelihoodOverride: p.Launch.TraditionalLivelihoodOverride,
+		BirthRegisteredOverride:       p.Launch.BirthRegisteredOverride,
+		StudioMode:                    p.Launch.StudioMode,
+		CustomGivenEN:                 p.Launch.CustomGivenEN,
+		CustomGivenRU:                 p.Launch.CustomGivenRU,
+		CustomPatronymicEN:            p.Launch.CustomPatronymicEN,
+		CustomPatronymicRU:            p.Launch.CustomPatronymicRU,
+		CustomSurname1EN:              p.Launch.CustomSurname1EN,
+		CustomSurname1RU:              p.Launch.CustomSurname1RU,
+		CustomSurname2EN:              p.Launch.CustomSurname2EN,
+		CustomSurname2RU:              p.Launch.CustomSurname2RU,
+		InnateIntellect:               p.Launch.InnateIntellect,
+		InnatePhysique:                p.Launch.InnatePhysique,
+		InnateCharisma:                p.Launch.InnateCharisma,
+		InnateWillpower:               p.Launch.InnateWillpower,
+		InnateLuck:                    p.Launch.InnateLuck,
+		StartingCashMinor:             p.Launch.StartingCashMinor,
+		StartingEducation:             p.Launch.StartingEducation,
+		Ironman:                       p.Launch.Ironman,
+	}
 }

@@ -719,13 +719,16 @@ type InvestorTermVoucher struct {
 	ExpiresAt      kernel.Tick       `json:"expires_at"`
 }
 
-// IdentityChangeRecord captures an affirmed name/pronoun/gender transition snapshot at a specific tick (v0.18.0).
+// IdentityChangeRecord captures an affirmed name/pronoun/gender or naturalization transition snapshot (v0.18.0, extended v2.16.0).
 type IdentityChangeRecord struct {
-	Tick           kernel.Tick `json:"tick"`
-	FullNameEN     string      `json:"full_name_en,omitempty"`
-	FullNameRU     string      `json:"full_name_ru,omitempty"`
-	PatronymicRU   string      `json:"patronymic_ru,omitempty"`
-	GenderIdentity string      `json:"gender_identity,omitempty"`
+	Tick              kernel.Tick `json:"tick"`
+	FullNameEN        string      `json:"full_name_en,omitempty"`
+	FullNameRU        string      `json:"full_name_ru,omitempty"`
+	PatronymicRU      string      `json:"patronymic_ru,omitempty"`
+	GenderIdentity    string      `json:"gender_identity,omitempty"`
+	Reason            string      `json:"reason,omitempty"`
+	AdoptedLocalGiven bool        `json:"adopted_local_given,omitempty"`
+	TargetISO3        string      `json:"target_iso3,omitempty"`
 }
 
 // PersonComponent stores identity, lifecycle, residency, tax, bandwidth/strain, bankruptcy, and mode state for a KindPerson entity.
@@ -1095,6 +1098,32 @@ type PersonComponent struct {
 	MHCrisisWarnings          int               `json:"mh_crisis_warnings,omitempty"`
 	UntreatedSevereMHMonths   int               `json:"untreated_severe_mh_months,omitempty"`
 	CohortPeerCheckinAgesSeen []int             `json:"cohort_peer_checkin_ages_seen,omitempty"`
+
+	// v2.16.0 Structured CLDR Onomastics tokens, Country-Calibrated Biological Milestones, MZ/DZ Multiples & Birth Studio (omitempty).
+	NameOrder            string `json:"name_order,omitempty"`
+	GivenNameEN          string `json:"given_name_en,omitempty"`
+	GivenNameRU          string `json:"given_name_ru,omitempty"`
+	Surname1EN           string `json:"surname1_en,omitempty"`
+	Surname1RU           string `json:"surname1_ru,omitempty"`
+	Surname2EN           string `json:"surname2_en,omitempty"`
+	Surname2RU           string `json:"surname2_ru,omitempty"`
+	PatronymicEN         string `json:"patronymic_en,omitempty"`
+	HonorificEN          string `json:"honorific_en,omitempty"`
+	HonorificRU          string `json:"honorific_ru,omitempty"`
+	MenarcheAgeMonths    int    `json:"menarche_age_months,omitempty"`
+	MenarcheOccurred     bool   `json:"menarche_occurred,omitempty"`
+	VoiceBreakAgeMonths  int    `json:"voice_break_age_months,omitempty"`
+	VoiceBreakOccurred   bool   `json:"voice_break_occurred,omitempty"`
+	MenopauseAgeMonths   int    `json:"menopause_age_months,omitempty"`
+	MenopauseOccurred    bool   `json:"menopause_occurred,omitempty"`
+	SurgicalMenopause    bool   `json:"surgical_menopause,omitempty"`
+	HRTActive            bool   `json:"hrt_active,omitempty"`
+	MultipleBirthGroupID uint64 `json:"multiple_birth_group_id,omitempty"`
+	Zygosity             string `json:"zygosity,omitempty"` // "mz" | "dz" | "tz"
+	BirthOrderInMultiple int    `json:"birth_order_in_multiple,omitempty"`
+	PregnancyZygosity    string `json:"pregnancy_zygosity,omitempty"`
+	BirthMonth           int    `json:"birth_month,omitempty"` // 1..12
+	FamilyStructure      string `json:"family_structure,omitempty"`
 }
 
 // IsBirthRegistered reports whether the person's birth is formally registered (defaults to true for pre-v2.15.0 saves).

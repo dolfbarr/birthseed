@@ -268,7 +268,14 @@ func CanConceive(gestPC, otherPC PersonComponent, gestAlive, otherAlive bool, cu
 		otherPC.TransitionState == TransitionMedical || otherPC.HadMedicalTransition {
 		return false, "medical_transition"
 	}
-	if gestPC.AgeYears >= 49 {
+	if gestPC.MenopauseOccurred || gestPC.SurgicalMenopause {
+		return false, "menopause"
+	}
+	if gestPC.MenopauseAgeMonths > 0 {
+		if gestPC.AgeYears*12 >= gestPC.MenopauseAgeMonths {
+			return false, "menopause"
+		}
+	} else if gestPC.AgeYears >= 49 {
 		return false, "age_limit"
 	}
 	if gestPC.PregnancyMonthsLeft > 0 {

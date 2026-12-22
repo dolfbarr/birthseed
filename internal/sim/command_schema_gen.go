@@ -42,6 +42,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"apply_naturalization": {
 		{Name: "target_iso3", Type: "string", Required: true},
+		{Name: "adopt_local_given_name", Type: "bool"},
+		{Name: "adopted_given_en", Type: "string"},
+		{Name: "adopted_given_ru", Type: "string"},
 	},
 	"apply_visa": {
 		{Name: "target_iso3", Type: "string", Required: true},

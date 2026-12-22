@@ -1,0 +1,152 @@
+strings:
+  # === v2.16.0 Commands & Deltas ===
+  ui.cmd.toggle_hrt:
+    text: "Гормонозаместительная терапия (ГЗТ)"
+  ui.cmd.toggle_hrt.sub:
+    text: "Снижает сердечно-сосудистый и костный риск при ранней или хирургической менопаузе"
+  modern.delta.hrt:
+    text: "Гормонозаместительная терапия (ГЗТ)"
+  modern.delta.adopted_given_name:
+    text: "Локальное личное имя при натурализации"
+
+  # === v2.16.0 Biological Milestones (F2) & Multiples (F3) Chronicles ===
+  modern.chron.menarche_reached:
+    text: "Начался подростковый период — наступило менархе."
+  modern.chron.voice_break_reached:
+    text: "Начался подростковый период — голос сломался и стал ниже."
+  modern.chron.menopause_natural:
+    text: "Наступила естественная менопауза, завершив репродуктивный этап жизни."
+  modern.chron.menopause_early:
+    text: "Наступила ранняя менопауза (40-44 года); наблюдение врача и ГЗТ помогают защитить сосуды и костную ткань."
+  modern.chron.menopause_poi:
+    text: "Диагностирована первичная яичниковая недостаточность (до 40 лет); настоятельно рекомендуется курс ГЗТ."
+  modern.chron.menopause_surgical:
+    text: "После гинекологической операции наступила хирургическая менопауза с немедленным прекращением фертильности."
+  modern.chron.hrt_started:
+    text: "Начат ежемесячный курс гормонозаместительной терапии (ГЗТ) стоимостью {{.Cost}}/мес."
+  modern.chron.hrt_stopped:
+    text: "Курс гормонозаместительной терапии (ГЗТ) прекращён."
+  modern.chron.hrt_paused_funds:
+    text: "Курс ГЗТ приостановлен из-за нехватки средств."
+  modern.chron.naturalized_adopted_name:
+    text: "При получении гражданства ({{.Country}}) принято локальное имя {{.Name}}."
+  modern.chron.born_twin:
+    text: "Рождение в паре ({{.Zygosity}}) вместе с близнецом {{.Sibling}}."
+  modern.chron.born_triplet:
+    text: "Рождение в тройне ({{.Zygosity}}) вместе с {{.Sibling}} и остальными детьми из тройни."
+
+  # === Zygosity Labels ===
+  modern.zygosity.mz:
+    text: "однояйцевые близнецы"
+  modern.zygosity.dz:
+    text: "разнояйцевые двойняшки"
+  modern.zygosity.tz:
+    text: "трёхъяйцевая тройня"
+
+  # === Custom Birth Studio (F4) Labels ===
+  ui.studio.title:
+    text: "Студия создания жизни"
+  ui.studio.wildcard_roll:
+    text: "Случайный сюжет"
+  ui.studio.mode.custom:
+    text: "Баланс (55 очков)"
+  ui.studio.mode.sandbox:
+    text: "Песочница (свободно)"
+  ui.studio.fam.two_parents:
+    text: "Полная семья"
+  ui.studio.fam.single_parent:
+    text: "Один родитель"
+  ui.studio.fam.orphan_kin:
+    text: "Сирота (опека родных)"
+  ui.studio.fam.orphan_foster:
+    text: "Сирота (приёмная семья)"
+  ui.studio.mult.auto:
+    text: "Естественная статистика"
+  ui.studio.mult.single:
+    text: "Один ребёнок"
+  ui.studio.mult.mz_twin:
+    text: "Однояйцевый близнец"
+  ui.studio.mult.dz_twin:
+    text: "Разнояйцевый двойняшка"
+  ui.studio.mult.triplet:
+    text: "Тройняшка"
+  ui.studio.birth_reg.auto:
+    text: "По статистике страны"
+  ui.studio.birth_reg.registered:
+    text: "Зарегистрировано при рождении"
+  ui.studio.birth_reg.unregistered:
+    text: "Без регистрации при рождении"
+  ui.studio.stratum.auto:
+    text: "По статистике страны"
+  ui.studio.livelihood.auto:
+    text: "По статистике страны"
+  ui.studio.month.01:
+    text: "Январь"
+  ui.studio.month.02:
+    text: "Февраль"
+  ui.studio.month.03:
+    text: "Март"
+  ui.studio.month.04:
+    text: "Апрель"
+  ui.studio.month.05:
+    text: "Май"
+  ui.studio.month.06:
+    text: "Июнь"
+  ui.studio.month.07:
+    text: "Июль"
+  ui.studio.month.08:
+    text: "Август"
+  ui.studio.month.09:
+    text: "Сентябрь"
+  ui.studio.month.10:
+    text: "Октябрь"
+  ui.studio.month.11:
+    text: "Ноябрь"
+  ui.studio.month.12:
+    text: "Декабрь"
+
+  # === Twin & Triplet Storylets (F3) ===
+  modern.story.v216_twin_classroom_mixup.title:
+    text: "Двойная путаница в коридоре"
+  modern.story.v216_twin_classroom_mixup.body:
+    text: "Учитель на замене перепутал вас с близнецом и вручил чужую тетрадь перед всем классом."
+  modern.story.v216_twin_classroom_mixup.c1:
+    text: "Улыбнуться и объяснить, кто есть кто"
+  modern.story.v216_twin_classroom_mixup.c2:
+    text: "Переглянуться и подыграть до конца дня"
+
+  modern.story.v216_twin_shared_birthday.title:
+    text: "Один торт, два желания"
+  modern.story.v216_twin_shared_birthday.body:
+    text: "С самого младенчества день рождения всегда был общим. В этом году родители спрашивают, устроить ли один праздник или два разных."
+  modern.story.v216_twin_shared_birthday.c1:
+    text: "Сохранить традицию общего праздника"
+  modern.story.v216_twin_shared_birthday.c2:
+    text: "Отпраздновать порознь со своим кругом друзей"
+
+  modern.story.v216_twin_rivalry_or_alliance.title:
+    text: "Две половины экзамена"
+  modern.story.v216_twin_rivalry_or_alliance.body:
+    text: "До важных экзаменов остаются недели, и все вокруг постоянно сравнивают ваши оценки с успехами близнеца."
+  modern.story.v216_twin_rivalry_or_alliance.c1:
+    text: "Объединить конспекты и готовиться вдвоём"
+  modern.story.v216_twin_rivalry_or_alliance.c2:
+    text: "Заключить дружеское пари, кто наберёт больше баллов"
+
+  modern.story.v216_twin_paths_diverge.title:
+    text: "Разные горизонты"
+  modern.story.v216_twin_paths_diverge.body:
+    text: "Взрослая жизнь разводит вас с близнецом по разным графикам, планам и амбициям."
+  modern.story.v216_twin_paths_diverge.c1:
+    text: "Договориться о постоянном еженедельном созвоне"
+  modern.story.v216_twin_paths_diverge.c2:
+    text: "Дать друг другу пространство для самостоятельного пути"
+
+  modern.story.v216_twin_midlife_mirror.title:
+    text: "Живое зеркало"
+  modern.story.v216_twin_midlife_mirror.body:
+    text: "Встреча с близнецом спустя десятилетия после детства напоминает взгляд на альтернативную ветку судьбы."
+  modern.story.v216_twin_midlife_mirror.c1:
+    text: "Устроить тихие совместные выходные, чтобы побыть рядом"
+  modern.story.v216_twin_midlife_mirror.c2:
+    text: "Обменяться историями за кофе и поднять тост за будущее"

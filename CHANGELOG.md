@@ -6,6 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.16.0] - 2026-12-22
+
+### Added
+- **Next-Gen Global Onomastics Engine (`F1`)**:
+  - Replaced flat `names.yaml` with 7 regional bilingual YAML shards (`names_meta.yaml`, `names_anglo_west_eu.yaml`, `names_slavic_baltic.yaml`, `names_east_asia.yaml`, `names_south_se_asia.yaml`, `names_mena_central_asia.yaml`, `names_latam_africa.yaml`; each `<= 300 KiB`) covering all 186 ISO3 countries and 94 cultural/sub-community pools (including Uyghur, Tibetan, Taiwan Indigenous, Ainu, Sikh `Singh`/`Kaur`, Indian regional/religious pools, Myanmar Bamar/Karen/Shan/Muslim, Indonesian Javanese/Balinese/Batak/Chinese-ID, Coptic, Levantine Christian/Druze, Amazigh, Yoruba, Igbo, Hausa, Akan, Swahili, Horn of Africa, Malagasy, and Pacific pools).
+  - Added 4-era cohort given-name weights (`1960`/`1980`/`2000`/`2020` decades) and Zipf-weighted surnames (`200–300` in top macro-pools, `80–120` in sub-communities) sampled in `O(1)` via exact `uint64` Vose Alias tables in `internal/statsdb` (zero runtime `math.Pow`).
+  - Added 11-system bi-directional EN/RU feminine surname morphology (Russian/Belarusian, Ukrainian invariants, Bulgarian/Macedonian, Czech/Slovak, Polish adjectival vs noun invariants, Greek, Lithuanian unmarried/married suffixes, Latvian, Azerbaijani/Tajik post-1992 shift, Icelandic patronymics, and invariant systems), consolidated `PatronymicFromFather`, Spanish & Portuguese dual-surname inheritance, Unicode CLDR UTS #35 Part 8 display order (`given_first`, `surname_first`, `mononym`, `patronymic_only`), Chinese `py`+`hz` *bìhuì*/homophone & Korean `syl` surname-syllable guards, deterministic ID-sorted full-graph `NameGuard` (`0.0%` intra-family/peer/pet collision), and optional birth-era-matched naturalization adopted local given names recorded in `IdentityHistory`.
+- **Country-Calibrated Biological Milestones (`F2`)**:
+  - Added country-, income-, urban/rural-, and birth-era-calibrated female menarche (`11.9–14.5y`), male voice breaking (`13.1–13.6y` with nutrition/income shift), and individualized natural, early (`40–44`), POI (`<40`), and surgical menopause anchored to InterLACE cohorts (`50.5–51.4y` HIC, `46–47y` LMIC, `2.0x` smoking/underweight acceleration).
+  - Smoothly wired individualized `MenopauseAgeMonths` into `CanConceive` and `FecundabilityFactorForPerson` (replacing the hard age-49 cutoff), added early/surgical menopause `<45y` cardiovascular/osteoporosis risk modifiers, and shipped two-phase **`toggle_hrt`** clinical Hormone Replacement Therapy with SFC monthly billing.
+- **Playable & Reproductive Identical (MZ) vs. Fraternal (DZ) Twins & Triplets (`F3`)**:
+  - Decomposed multiple births into constant MZ (`4.0/1,000`), Monden (2021) country + maternal-age + ART DZ (`6–27/1,000`), and triplet rates (`~0.11/1,000` spontaneous, `0.74/1,000` ART).
+  - Added `MultipleBirthGroupID`, `Zygosity` (`mz`/`dz`/`tz`), and `BirthOrderInMultiple` (`omitempty`), shared biological sex/heritage/congenital traits + `r ≈ 0.85` correlated innate/latent aptitudes for MZ multiples, playable twin/triplet protagonists at birth (plus Custom Birth Studio toggle), Yoruba `Taiwo`/`Kehinde` ritual twin naming, elevated twin sibling bonds, and 5 twin/triplet life storylets (`packs/modern-2026/storylets_v2160.yaml`).
+- **Custom Birth Studio (`F4`)**:
+  - Upgraded WebUI/Electron (`[F5]`) and TUI (`LaunchScreen`) custom character creation with `query.name_pool`, `query.wildcard_roll`, and `presets.{list,save,delete}` RPCs persisted locally in `config.yaml`.
+  - Added searchable era-weighted name pickers, 1-click dice rollers (`Roll Given`/`Roll Surname`/`Roll Full Name`), free-text inputs with live EN/RU inflected CLDR preview and `buildAgingPortraitSVG` portrait preview, Birth Month (`1..12`), Secondary Parent Ethnicity, Family Structure (`two_parents`/`single_parent`/`orphan_kin`/`orphan_foster`), Multiple Birth Toggle, contextual Social Stratum / Traditional Livelihood / Birth Registration overrides, Balanced Point-Buy (`[Custom]` `<= 55`) vs. Free Sandbox (`[Sandbox]`) 5-attribute sliders, and a 1-click `"Wildcard Roll"` premise generator.
+
+### Fixed
+- Fixed `spawnBirthFamily` ignoring `CountrySurnameNorm == "retain_own"` and `WifeRetains` so mothers retain their own natal surnames in retain-own jurisdictions (Spain/LatAm, China/Taiwan/Korea/Vietnam, MENA, Quebec, Italy, Greece, etc.).
+
 ## [2.15.0] - 2026-12-22
 
 ### Added

@@ -21,6 +21,7 @@ const (
 	CmdEndSabbaticalEarly  = "end_sabbatical_early"
 	CmdTakeMedicalLeave    = "take_medical_leave"
 	CmdAdoptPet            = "adopt_pet"
+	CmdToggleHRT           = "toggle_hrt"
 )
 
 const (
@@ -30,6 +31,7 @@ const (
 
 	screeningBaseUSD  kernel.Amount = 18_000  // $180
 	therapySessionUSD kernel.Amount = 14_000  // $140/mo
+	hrtMonthlyBaseUSD kernel.Amount = 6_500   // $65/mo hormone replacement therapy
 	vacationDomUSD    kernel.Amount = 65_000  // $650 domestic
 	vacationAbrUSD    kernel.Amount = 220_000 // $2,200 abroad
 	sabbaticalAbrUSD  kernel.Amount = 120_000 // $1,200 travel deposit if abroad
@@ -68,6 +70,7 @@ func (e *Engine) registerHealthCommands() {
 	e.RegisterCommand(CmdTakeMedicalLeave, &takeMedicalLeaveHandler{eng: e})
 	e.RegisterCommand(CmdAdoptPet, &adoptPetHandler{eng: e})
 	e.RegisterCommand(CmdTrainPet, &trainPetHandler{eng: e})
+	e.RegisterCommand(CmdToggleHRT, &toggleHRTHandler{eng: e})
 }
 
 // reconcileCountriesForHealthOnLoad backfills v0.11.0 healthcare/morbidity metadata
@@ -1435,4 +1438,96 @@ func (e *Engine) formatHealthInterruptEffects(lang, storyletID, choiceID string)
 		}
 	}
 	return strings.Join(parts, " · ")
+}
+
+// ToggleHRTPayload toggles monthly clinical Hormone Replacement Therapy (HRT) for post-menopausal characters (v2.16.0 F2).
+type ToggleHRTPayload struct{}
+
+type hrtPlan struct {
+	ActorID   kernel.EntityID
+	HHPoolID  kernel.EntityID
+	Currency  kernel.ResourceID
+	Enable    bool
+	CostLocal kernel.Amount
+}
+
+type toggleHRTHandler struct{ eng *Engine }
+
+func (h *toggleHRTHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (ActionPlan, error) {
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.BiologicalSex != modern.BioSexFemale {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "HRT is available only after female menopause"}
+	}
+	if !pc.MenopauseOccurred && !pc.SurgicalMenopause {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "HRT requires menopause onset"}
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "unavailable while incarcerated"}
+	}
+	nextEnable := !pc.HRTActive
+	var costLocal kernel.Amount
+	if nextEnable {
+		costLocal, _ = h.eng.actorHealthServiceCost(state, actor, &city, &cc, hrtMonthlyBaseUSD, true)
+		if costLocal > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, costLocal) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusNeedCash, RequiredMinor: costLocal, RequiredCcy: cc.Currency,
+				Detail: "insufficient cash to begin HRT",
+			}
+		}
+	}
+	beforeStr, afterStr := "Off", "On"
+	if !nextEnable {
+		beforeStr, afterStr = "On", "Off"
+	}
+	deltaStr := "Pause"
+	if nextEnable {
+		deltaStr = fmt.Sprintf("-%s/mo", h.eng.FormatDisplayMoney(costLocal, cc.Currency))
+	}
+	return ActionPlan{
+		CommandType: CmdToggleHRT,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.hrt", nil),
+			Before: beforeStr,
+			After:  afterStr,
+			Delta:  deltaStr,
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: hrtPlan{
+			ActorID: actor.ID, HHPoolID: cc.HouseholdPoolID, Currency: cc.Currency,
+			Enable: nextEnable, CostLocal: costLocal,
+		},
+	}, nil
+}
+
+func (h *toggleHRTHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(hrtPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid hrt plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	if actor == nil || !actor.Alive {
+		return fmt.Errorf("%w: actor unavailable", ErrInvalidCommand)
+	}
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson)
+	if p.Enable {
+		if p.CostLocal > 0 && p.HHPoolID != 0 {
+			if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.CostLocal, 1_000_000_000, "health:hrt_start"); err != nil {
+				return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
+			}
+		}
+		pc.HRTActive = true
+		_ = kernel.SetComponent(actor, h.eng.Components, modern.CompPerson, pc)
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.hrt_started", map[string]kernel.ParamValue{
+			"Cost": kernel.MoneyValParam(p.CostLocal, p.Currency),
+		}), nil)
+	} else {
+		pc.HRTActive = false
+		_ = kernel.SetComponent(actor, h.eng.Components, modern.CompPerson, pc)
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.hrt_stopped", nil), nil)
+	}
+	return nil
 }

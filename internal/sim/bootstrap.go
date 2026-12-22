@@ -37,26 +37,47 @@ import (
 
 // LaunchOptions configures new character creation ("random_birth" vs "custom_birth").
 type LaunchOptions struct {
-	Mode                string        // modern.LaunchModeRandomBirth (default) or modern.LaunchModeCustomBirth
-	BirthRegion         string        // "" or "whole_world" (default, all 186), "europe", "asia", "africa", "americas", "mena", "core_6"
-	StartingAge         int           // 0 (birth, default) or explicit starting age for adult scenarios
-	CountryISO3         string        // optional override in custom_birth (e.g. "NGA", "DEU", "IND", "PAK")
-	CityDefID           string        // optional override in custom_birth (e.g. "modern:city:lagos", "world:city:deu_munich")
-	StartingCashUSD     kernel.Amount // >= 0 overrides sampled cash in custom_birth; < 0 uses default
-	StartingEducation   float64       // > 0 overrides starting education
-	FamilyWealthClass   string        // optional explicit 5-tier family wealth class in custom_birth
-	BiologicalSex       string        // optional override in custom_birth ("female" | "male")
-	GenderIdentity      string        // optional override in custom_birth ("woman" | "man" | "non_binary")
-	RomanticOrientation string        // optional override in custom_birth ("heteroromantic" | "homoromantic" | "biromantic" | "aromantic")
-	EthnicityOverride   string        // optional override in custom_birth (e.g. "russian_slavic", "emirati_citizen")
-	ReligionOverride    string        // optional override in custom_birth (e.g. "orthodox", "unaffiliated")
-	ReligiosityOverride string        // optional override in custom_birth ("secular" | "cultural" | "observant" | "devout")
-	AutoPilotGuardrails bool
-	StorytellerPreset   string // "" / "balanced" (default), "calm", or "intense"
-	QuickStartPreset    string // "" | "age18_uni_trade" | "age25_early_career" | "age35_mid_family" | "age50_late_pivot"
-	BirthEra            string // "" | "1960" | "1980" | "2000" | "2026"
-	ScenarioID          string // optional scenario ID from packs/modern-2026/scenarios.yaml
-	Ironman             bool   // locks single timeline; disables forks, rewinds, and actor switching
+	Mode                          string        // modern.LaunchModeRandomBirth (default) or modern.LaunchModeCustomBirth
+	BirthRegion                   string        // "" or "whole_world" (default, all 186), "europe", "asia", "africa", "americas", "mena", "core_6"
+	StartingAge                   int           // 0 (birth, default) or explicit starting age for adult scenarios
+	CountryISO3                   string        // optional override in custom_birth (e.g. "NGA", "DEU", "IND", "PAK")
+	CityDefID                     string        // optional override in custom_birth (e.g. "modern:city:lagos", "world:city:deu_munich")
+	StartingCashUSD               kernel.Amount // >= 0 overrides sampled cash in custom_birth; < 0 uses default
+	StartingEducation             float64       // > 0 overrides starting education
+	FamilyWealthClass             string        // optional explicit 5-tier family wealth class in custom_birth
+	BiologicalSex                 string        // optional override in custom_birth ("female" | "male")
+	GenderIdentity                string        // optional override in custom_birth ("woman" | "man" | "non_binary")
+	RomanticOrientation           string        // optional override in custom_birth ("heteroromantic" | "homoromantic" | "biromantic" | "aromantic")
+	EthnicityOverride             string        // optional override in custom_birth (e.g. "russian_slavic", "emirati_citizen")
+	SecondaryEthnicityOverride    string        // optional second parent ethnicity in custom_birth -> 50/50 blended child heritage (v2.16.0)
+	ReligionOverride              string        // optional override in custom_birth (e.g. "orthodox", "unaffiliated")
+	ReligiosityOverride           string        // optional override in custom_birth ("secular" | "cultural" | "observant" | "devout")
+	AutoPilotGuardrails           bool
+	StorytellerPreset             string // "" / "balanced" (default), "calm", or "intense"
+	QuickStartPreset              string // "" | "age18_uni_trade" | "age25_early_career" | "age35_mid_family" | "age50_late_pivot"
+	BirthEra                      string // "" | "1960" | "1980" | "2000" | "2026"
+	ScenarioID                    string // optional scenario ID from packs/modern-2026/scenarios.yaml
+	Ironman                       bool   // locks single timeline; disables forks, rewinds, and actor switching
+	CustomGivenEN                 string // optional custom given name EN (v2.16.0 Custom Birth Studio)
+	CustomGivenRU                 string // optional custom given name RU
+	CustomPatronymicEN            string // optional custom patronymic EN
+	CustomPatronymicRU            string // optional custom patronymic RU
+	CustomSurname1EN              string // optional custom primary surname EN
+	CustomSurname1RU              string // optional custom primary surname RU
+	CustomSurname2EN              string // optional custom secondary dual surname EN
+	CustomSurname2RU              string // optional custom secondary dual surname RU
+	BirthMonth                    int    // 1..12 optional birth month override (0 = default)
+	FamilyStructure               string // "" | "two_parents" | "single_parent" | "orphan_kin" | "orphan_foster"
+	MultipleBirthMode             string // "" (natural) | "single" | "mz_twin" | "dz_twin" | "triplet"
+	SocialStratumOverride         string // optional contextual social stratum / caste override
+	TraditionalLivelihoodOverride string // optional traditional livelihood override
+	BirthRegisteredOverride       string // "" (auto) | "registered" | "unregistered"
+	StudioMode                    string // "" | "custom" (point-buy <= 55) | "sandbox" (free sliders 1..20)
+	InnateIntellect               int    // optional studio attribute override (1..20)
+	InnatePhysique                int    // optional studio attribute override (1..20)
+	InnateCharisma                int    // optional studio attribute override (1..20)
+	InnateWillpower               int    // optional studio attribute override (1..20)
+	InnateLuck                    int    // optional studio attribute override (1..20)
 }
 
 func allowLaunchOverrides(mode string) bool {
@@ -894,48 +915,51 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	if cEnt := ws.Entities.Get(cityID); cEnt != nil {
 		cityDefID = cEnt.DefID
 	}
-	lineage := buildBirthLineageV131(ws.Seed, cityID, ws.Clock.Tick, cc.ISO3, cityDefID, opts)
+	if allowLaunchOverrides(mode) && startAge == 0 && ws.Clock.Tick == 0 && opts.BirthMonth >= 2 && opts.BirthMonth <= 12 {
+		ws.Clock.Tick = kernel.Tick(opts.BirthMonth - 1)
+	}
+	birthYear := resolveBirthYearFromEraOrClock(ws, opts.BirthEra, startAge)
+	lineage := buildBirthLineageV131(ws.Seed, cityID, ws.Clock.Tick, cc.ISO3, cityDefID, birthYear, opts)
 	isFemPlayer := bioSex == modern.BioSexFemale
-	var ident statsdb.GeneratedIdentity
-	if lineage.FamilyPool != "" && lineage.FamilySurEN != "" {
-		ident = statsdb.GenerateRelativeIdentityForPool(birthRNG, cc.ISO3, lineage.ChildPool, lineage.FamilySurEN, lineage.FamilySurRU, lineage.ChildDecl, &isFemPlayer)
-	} else if lineage.ChildPool != "" {
-		ident = statsdb.GenerateIdentityForPool(birthRNG, cc.ISO3, lineage.ChildPool, bioSex, lineage.ChildDecl)
-	} else {
-		ident = statsdb.GenerateIdentityForSex(birthRNG, cc.ISO3, bioSex)
+	nameGuard := statsdb.NewNameGuard()
+	nameGuard.BlockedSubstrings = e.blockedNames
+	ident := statsdb.GenerateIdentityV2160(birthRNG, statsdb.NameGenRequest{
+		ISO3:               cc.ISO3,
+		HeritageID:         modern.PrimaryEthnicity(lineage.ChildHer),
+		ReligionID:         string(lineage.PlayerRel),
+		CityDefID:          cityDefID,
+		PoolOverride:       lineage.ChildRoute.PoolID,
+		Sex:                bioSex,
+		BirthYear:          birthYear,
+		SurnameEN:          lineage.ChildSur1EN,
+		SurnameRU:          lineage.ChildSur1RU,
+		Surname2EN:         lineage.ChildSur2EN,
+		Surname2RU:         lineage.ChildSur2RU,
+		BirthOrderInFamily: 1,
+		AgeYears:           startAge,
+	}, nameGuard)
+	ident = applyCustomNameOverrides(ident, lineage.ChildRoute, isFemPlayer, birthYear, opts)
+	nameGuard.RecordPerson(ident.FirstNameEN, ident.FullNameEN, splitCSVTokens(ident.PyCSV), ident.Hz, splitCSVTokens(ident.SylCSV), false, true)
+	if ident.Surname1EN != "" {
+		lineage.ChildSur1EN = statsdb.InflectSurnameBySystemEN(ident.Surname1EN, lineage.ChildDecl, false, false, birthYear)
+		lineage.FamilySurEN = lineage.ChildSur1EN
 	}
-	if ident.LastNameEN != "" {
-		lineage.FamilySurEN = statsdb.InflectSurnameEN(ident.LastNameEN, lineage.ChildDecl, false)
+	if ident.Surname1RU != "" {
+		lineage.ChildSur1RU = statsdb.InflectSurnameBySystemRU(ident.Surname1RU, lineage.ChildDecl, false, false, birthYear)
+		lineage.FamilySurRU = lineage.ChildSur1RU
 	}
-	if ident.LastNameRU != "" {
-		lineage.FamilySurRU = statsdb.InflectSurnameRU(ident.LastNameRU, lineage.ChildDecl, false)
+	if ident.Surname2EN != "" {
+		lineage.ChildSur2EN = ident.Surname2EN
 	}
-	// Respect local BlockedNames filter (up to 8 deterministic redraw attempts).
-	if len(e.blockedNames) > 0 {
-		isBlocked := func(enName, ruName string) bool {
-			for _, b := range e.blockedNames {
-				nb := strings.ToLower(strings.TrimSpace(b))
-				if nb == "" {
-					continue
-				}
-				if strings.Contains(strings.ToLower(enName), nb) || strings.Contains(strings.ToLower(ruName), nb) {
-					return true
-				}
-			}
-			return false
-		}
-		for attempt := 0; attempt < 8 && isBlocked(ident.FullNameEN, ident.FullNameRU); attempt++ {
-			altRNG := kernel.SplitRNG(ws.Seed, fmt.Sprintf("birth_name_unblock_%d", attempt), cityID, ws.Clock.Tick)
-			if lineage.FamilyPool != "" && lineage.FamilySurEN != "" {
-				ident = statsdb.GenerateRelativeIdentityForPool(altRNG, cc.ISO3, lineage.ChildPool, lineage.FamilySurEN, lineage.FamilySurRU, lineage.ChildDecl, &isFemPlayer)
-			} else if lineage.ChildPool != "" {
-				ident = statsdb.GenerateIdentityForPool(altRNG, cc.ISO3, lineage.ChildPool, bioSex, lineage.ChildDecl)
-			} else {
-				ident = statsdb.GenerateIdentityForSex(altRNG, cc.ISO3, bioSex)
-			}
-		}
+	if ident.Surname2RU != "" {
+		lineage.ChildSur2RU = ident.Surname2RU
 	}
 	apt := statsdb.SampleBirthAptitude(kernel.SplitRNG(ws.Seed, "birth_aptitude", 0, ws.Clock.Tick))
+	studioInnate, err := applyStudioInnateOverrides(apt.Innate, opts)
+	if err != nil {
+		return 0, err
+	}
+	apt.Innate = studioInnate
 	revealedCong := apt.RevealedCongenital
 	if startAge >= 14 {
 		revealedCong = slices.Clone(apt.CongenitalTraits)
@@ -1025,7 +1049,13 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		}
 	}
 	initStratum := modern.SampleSocialStratum(cc.ISO3, birthAdminRegion, kernel.SplitRNG(ws.Seed, "birth_stratum_v2150", person.ID, ws.Clock.Tick))
+	if allowLaunchOverrides(mode) && strings.TrimSpace(opts.SocialStratumOverride) != "" {
+		initStratum = strings.TrimSpace(opts.SocialStratumOverride)
+	}
 	initLivelihood := modern.SampleTraditionalLivelihood(cc.ISO3, birthSettlementTier, initStratum, lineage.ChildHer, kernel.SplitRNG(ws.Seed, "birth_livelihood_v2150", person.ID, ws.Clock.Tick))
+	if allowLaunchOverrides(mode) && strings.TrimSpace(opts.TraditionalLivelihoodOverride) != "" {
+		initLivelihood = strings.TrimSpace(opts.TraditionalLivelihoodOverride)
+	}
 	initBirthUnregistered := false
 	initStatelessCohort := ""
 	initCitISO3s := []string{cc.ISO3}
@@ -1042,9 +1072,41 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 			initCitISO3s = nil
 		}
 	}
+	if allowLaunchOverrides(mode) {
+		switch strings.ToLower(strings.TrimSpace(opts.BirthRegisteredOverride)) {
+		case "unregistered":
+			initBirthUnregistered = true
+		case "registered":
+			initBirthUnregistered = false
+		}
+	}
+	initBirthTick := ws.Clock.Tick - kernel.Tick(startAge*int(tpy))
+	initBirthMonth := ws.Clock.SubUnit(initBirthTick)
+	if allowLaunchOverrides(mode) && opts.BirthMonth >= 1 && opts.BirthMonth <= 12 {
+		initBirthMonth = opts.BirthMonth
+		if startAge > 0 {
+			curSub := ws.Clock.SubUnit(initBirthTick)
+			initBirthTick += kernel.Tick(opts.BirthMonth - curSub)
+		}
+	}
+	famStructure := modern.FamilyStructTwoParents
+	if allowLaunchOverrides(mode) && strings.TrimSpace(opts.FamilyStructure) != "" {
+		famStructure = modern.NormalizeFamilyStructure(opts.FamilyStructure)
+	}
 	if err := kernel.SetComponent(person, e.Components, modern.CompPerson, modern.PersonComponent{
 		FullNameEN:               ident.FullNameEN,
 		FullNameRU:               ident.FullNameRU,
+		GivenNameEN:              ident.FirstNameEN,
+		GivenNameRU:              ident.FirstNameRU,
+		Surname1EN:               ident.Surname1EN,
+		Surname1RU:               ident.Surname1RU,
+		Surname2EN:               ident.Surname2EN,
+		Surname2RU:               ident.Surname2RU,
+		PatronymicEN:             ident.PatronymicEN,
+		PatronymicRU:             ident.PatronymicRU,
+		HonorificEN:              ident.HonorificEN,
+		HonorificRU:              ident.HonorificRU,
+		NameOrder:                ident.NameOrder,
 		NationalityEN:            ident.NationalityEN,
 		NationalityRU:            ident.NationalityRU,
 		BiologicalSex:            bioSex,
@@ -1061,7 +1123,10 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		UpbringingReligionID:     string(lineage.PlayerRel),
 		Religiosity:              string(lineage.PlayerObs),
 		BirthCityID:              cityID,
-		BirthTick:                ws.Clock.Tick - kernel.Tick(startAge*int(tpy)),
+		BirthTick:                initBirthTick,
+		BirthMonth:               initBirthMonth,
+		FamilyStructure:          famStructure,
+		IsFosterChild:            famStructure == modern.FamilyStructOrphanFoster && startAge < 18,
 		AgeYears:                 startAge,
 		LastBirthdayMilestoneAge: startAge,
 		CitizenshipCountryID:     countryID,
@@ -1157,10 +1222,10 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 			}),
 		})
 	}
-	if err := e.spawnParallelPeersAndContacts(person.ID, cityID, countryID, startAge); err != nil {
+	if err := e.spawnParallelPeersAndContacts(person.ID, cityID, countryID, startAge, nameGuard); err != nil {
 		return 0, err
 	}
-	if err := e.spawnBirthFamily(person.ID, ident, cc, city, cityID, countryID, startAge, famWealth, lineage); err != nil {
+	if err := e.spawnBirthFamily(person.ID, ident, cc, city, cityID, countryID, startAge, famWealth, lineage, opts, famStructure, nameGuard); err != nil {
 		return 0, err
 	}
 	if opts.QuickStartPreset != "" {
@@ -1213,7 +1278,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	return person.ID, nil
 }
 
-func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountryID kernel.EntityID, startAge int) error {
+func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountryID kernel.EntityID, startAge int, guard *statsdb.NameGuard) error {
 	ws := e.State
 	tpy := ws.Clock.Calendar.TicksPerYear
 	if tpy <= 0 {
@@ -1256,21 +1321,24 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 		}
 		pEth := statsdb.SampleNonMixedBirthEthnicity(pCC.ISO3, pCityDefID, "", peerRNG)
 		pHer := []modern.HeritageShare(nil)
-		pPool, pDecl := "", ""
 		if pEth != "" {
 			pHer = modern.NormalizeHeritage([]modern.HeritageShare{{EthnicityID: pEth, WeightBPS: 10_000}})
-			if spec, okSpec := statsdb.LookupEthnicity(pEth); okSpec {
-				pPool = spec.NamingPoolID
-				pDecl = spec.DeclensionClass
-			}
-		}
-		var peerIdent statsdb.GeneratedIdentity
-		if pPool != "" {
-			peerIdent = statsdb.GenerateIdentityForPool(peerRNG, pCC.ISO3, pPool, pSex, pDecl)
-		} else {
-			peerIdent = statsdb.GenerateIdentityForSex(peerRNG, pCC.ISO3, pSex)
 		}
 		pRel, pObs := modern.SampleBirthReligion(peerRNG, pCC.ISO3, pCityDefID, pEth)
+		peerBirthYear := ws.Clock.Year(ws.Clock.Tick) - startAge
+		peerIdent := statsdb.GenerateIdentityV2160(peerRNG, statsdb.NameGenRequest{
+			ISO3:       pCC.ISO3,
+			HeritageID: pEth,
+			ReligionID: string(pRel),
+			CityDefID:  pCityDefID,
+			Sex:        pSex,
+			BirthYear:  peerBirthYear,
+			AgeYears:   startAge,
+		}, guard)
+		if guard != nil {
+			guard.RecordPerson(peerIdent.FirstNameEN, peerIdent.FullNameEN, splitCSVTokens(peerIdent.PyCSV), peerIdent.Hz, splitCSVTokens(peerIdent.SylCSV), false, false)
+		}
+		pPool := peerIdent.Culture
 		peer := ws.Entities.Add(kernel.Entity{
 			Kind:  kernel.KindPerson,
 			DefID: fmt.Sprintf("modern:peer:%d", i+1),
@@ -1368,21 +1436,23 @@ func (e *Engine) spawnParallelPeersAndContacts(playerID, homeCityID, homeCountry
 		}
 		cEth := statsdb.SampleNonMixedBirthEthnicity(homeISO, homeCityDefID, "", peerRNG)
 		cHer := []modern.HeritageShare(nil)
-		cPool, cDecl := "", ""
 		if cEth != "" {
 			cHer = modern.NormalizeHeritage([]modern.HeritageShare{{EthnicityID: cEth, WeightBPS: 10_000}})
-			if spec, okSpec := statsdb.LookupEthnicity(cEth); okSpec {
-				cPool = spec.NamingPoolID
-				cDecl = spec.DeclensionClass
-			}
-		}
-		var cIdent statsdb.GeneratedIdentity
-		if cPool != "" {
-			cIdent = statsdb.GenerateIdentityForPool(peerRNG, homeISO, cPool, cSex, cDecl)
-		} else {
-			cIdent = statsdb.GenerateIdentityForSex(peerRNG, homeISO, cSex)
 		}
 		cRel, cObs := modern.SampleBirthReligion(peerRNG, homeISO, homeCityDefID, cEth)
+		cIdent := statsdb.GenerateIdentityV2160(peerRNG, statsdb.NameGenRequest{
+			ISO3:       homeISO,
+			HeritageID: cEth,
+			ReligionID: string(cRel),
+			CityDefID:  homeCityDefID,
+			Sex:        cSex,
+			BirthYear:  ws.Clock.Year(ws.Clock.Tick) - friendAge,
+			AgeYears:   friendAge,
+		}, guard)
+		if guard != nil {
+			guard.RecordPerson(cIdent.FirstNameEN, cIdent.FullNameEN, splitCSVTokens(cIdent.PyCSV), cIdent.Hz, splitCSVTokens(cIdent.SylCSV), false, false)
+		}
+		cPool := cIdent.Culture
 		cApt := statsdb.SampleBirthAptitude(peerRNG)
 		c := ws.Entities.Add(kernel.Entity{
 			Kind:  kernel.KindPerson,
@@ -1443,6 +1513,9 @@ func (e *Engine) spawnBirthFamily(
 	startAge int,
 	famWealth statsdb.FamilyWealthSample,
 	lineage birthLineageInfo,
+	opts LaunchOptions,
+	famStructure string,
+	guard *statsdb.NameGuard,
 ) error {
 	ws := e.State
 	homeISO := cc.ISO3
@@ -1451,30 +1524,37 @@ func (e *Engine) spawnBirthFamily(
 		tpy = 12
 	}
 	famRNG := kernel.SplitRNG(ws.Seed, "birth_family", playerID, ws.Clock.Tick)
-	surnameEN := playerIdent.LastNameEN
-	surnameRU := playerIdent.LastNameRU
-	if lineage.FamilySurEN != "" {
-		surnameEN = lineage.FamilySurEN
+	if guard == nil {
+		guard = statsdb.NewNameGuard()
+		guard.BlockedSubstrings = e.blockedNames
+		guard.RecordPerson(playerIdent.FirstNameEN, playerIdent.FullNameEN, splitCSVTokens(playerIdent.PyCSV), playerIdent.Hz, splitCSVTokens(playerIdent.SylCSV), false, true)
 	}
-	if lineage.FamilySurRU != "" {
-		surnameRU = lineage.FamilySurRU
-	}
-	usedFirstNames := map[string]bool{playerIdent.FirstNameEN: true}
 	relProf, _ := modern.CountryReligionProfileFor(homeISO)
 	gpShiftProb := 0.10
 	if relProf.YouthSwitchBps >= 1800 {
 		gpShiftProb = 0.35
 	}
+	homeCityDefID := ""
+	if cEnt := ws.Entities.Get(homeCityID); cEnt != nil {
+		homeCityDefID = cEnt.DefID
+	}
 
-	spawnRelative := func(defSuffix, relKind string, tags []string, symmetric bool, female *bool, age int, strength float64, traits []string, relHer []modern.HeritageShare, relPool, relDecl string, rID modern.ReligionID, rLvl modern.ReligiosityLevel) (kernel.EntityID, error) {
+	spawnRelative := func(
+		defSuffix, relKind string, tags []string, symmetric bool,
+		female *bool, age int, strength float64, traits []string,
+		relHer []modern.HeritageShare, relPool string,
+		rID modern.ReligionID, rLvl modern.ReligiosityLevel,
+		sur1EN, sur1RU, sur2EN, sur2RU string,
+		married, isAsc, isSib bool,
+		fatherGivenEN, fatherGivenRU string,
+		birthOrder int,
+	) (kernel.EntityID, error) {
 		if age < 0 || age >= 96 {
 			return 0, nil
 		}
 		relBioSex, relGender, relOrient := modern.SampleIdentity(famRNG)
-		isFem := relBioSex == modern.BioSexFemale
 		if female != nil {
-			isFem = *female
-			if isFem {
+			if *female {
 				relBioSex = modern.BioSexFemale
 				relGender = modern.GenderWoman
 			} else {
@@ -1482,24 +1562,27 @@ func (e *Engine) spawnBirthFamily(
 				relGender = modern.GenderMan
 			}
 		}
-		poolToUse := relPool
-		declToUse := relDecl
-		if poolToUse == "" {
-			poolToUse = lineage.ChildPool
-			declToUse = lineage.ChildDecl
-		}
-		var relIdent statsdb.GeneratedIdentity
-		for attempt := 0; attempt < 8; attempt++ {
-			if poolToUse != "" {
-				relIdent = statsdb.GenerateRelativeIdentityForPool(famRNG, homeISO, poolToUse, surnameEN, surnameRU, declToUse, &isFem)
-			} else {
-				relIdent = statsdb.GenerateRelativeIdentity(famRNG, homeISO, surnameEN, surnameRU, &isFem)
-			}
-			if !usedFirstNames[relIdent.FirstNameEN] {
-				break
-			}
-		}
-		usedFirstNames[relIdent.FirstNameEN] = true
+		relBirthYear := ws.Clock.Year(ws.Clock.Tick) - age
+		relIdent := statsdb.GenerateIdentityV2160(famRNG, statsdb.NameGenRequest{
+			ISO3:               homeISO,
+			HeritageID:         modern.PrimaryEthnicity(relHer),
+			ReligionID:         string(rID),
+			CityDefID:          homeCityDefID,
+			PoolOverride:       relPool,
+			Sex:                relBioSex,
+			BirthYear:          relBirthYear,
+			Married:            married,
+			SurnameEN:          sur1EN,
+			SurnameRU:          sur1RU,
+			Surname2EN:         sur2EN,
+			Surname2RU:         sur2RU,
+			FatherGivenEN:      fatherGivenEN,
+			FatherGivenRU:      fatherGivenRU,
+			BirthOrderInFamily: birthOrder,
+			AgeYears:           age,
+		}, guard)
+		guard.RecordPerson(relIdent.FirstNameEN, relIdent.FullNameEN, splitCSVTokens(relIdent.PyCSV), relIdent.Hz, splitCSVTokens(relIdent.SylCSV), isAsc, isSib)
+
 		health := 92.0 - math.Max(0, float64(age-20))*0.45
 		if health < 55 {
 			health = 55
@@ -1538,6 +1621,17 @@ func (e *Engine) spawnBirthFamily(
 		if err := kernel.SetComponent(relEnt, e.Components, modern.CompPerson, modern.PersonComponent{
 			FullNameEN:            relIdent.FullNameEN,
 			FullNameRU:            relIdent.FullNameRU,
+			GivenNameEN:           relIdent.FirstNameEN,
+			GivenNameRU:           relIdent.FirstNameRU,
+			Surname1EN:            relIdent.Surname1EN,
+			Surname1RU:            relIdent.Surname1RU,
+			Surname2EN:            relIdent.Surname2EN,
+			Surname2RU:            relIdent.Surname2RU,
+			PatronymicEN:          relIdent.PatronymicEN,
+			PatronymicRU:          relIdent.PatronymicRU,
+			HonorificEN:           relIdent.HonorificEN,
+			HonorificRU:           relIdent.HonorificRU,
+			NameOrder:             relIdent.NameOrder,
 			NationalityEN:         relIdent.NationalityEN,
 			NationalityRU:         relIdent.NationalityRU,
 			BiologicalSex:         relBioSex,
@@ -1545,7 +1639,7 @@ func (e *Engine) spawnBirthFamily(
 			RomanticOrientation:   relOrient,
 			TransitionState:       modern.TransitionNone,
 			Heritage:              relHer,
-			CulturePoolID:         poolToUse,
+			CulturePoolID:         relIdent.Culture,
 			ReligionID:            string(rID),
 			UpbringingReligionID:  string(rID),
 			Religiosity:           string(rLvl),
@@ -1582,13 +1676,32 @@ func (e *Engine) spawnBirthFamily(
 	isMale := false
 	motherAge := startAge + 24 + famRNG.IntN(11)
 	fatherAge := startAge + 26 + famRNG.IntN(13)
-	motherID, err := spawnRelative("mother", kernel.RelParent, []string{"mother"}, false, &isFemale, motherAge, 85, []string{"empathetic", "loyal"}, lineage.MotherHer, lineage.MotherPool, lineage.MotherDecl, lineage.MotherRel, lineage.MotherObs)
-	if err != nil {
-		return err
+
+	// Fix audited v2.16.0 retain_own bug: when CountrySurnameNorm == "retain_own" or ChildRoute.WifeRetains,
+	// mother keeps her own natal surname (lineage.MotherSurEN/RU); in shared_family she inflects FatherSur with Married=true.
+	motherSur1EN, motherSur1RU := lineage.FatherSurEN, lineage.FatherSurRU
+	motherMarriedSur := true
+	if lineage.SurnameNorm == "retain_own" || lineage.ChildRoute.WifeRetains {
+		motherSur1EN, motherSur1RU = lineage.MotherSurEN, lineage.MotherSurRU
+		motherMarriedSur = false
 	}
-	fatherID, err := spawnRelative("father", kernel.RelParent, []string{"father"}, false, &isMale, fatherAge, 82, []string{"diligent", "loyal"}, lineage.FatherHer, lineage.FatherPool, lineage.FatherDecl, lineage.FatherRel, lineage.FatherObs)
-	if err != nil {
-		return err
+
+	var motherID, fatherID kernel.EntityID
+	var err error
+	spawnMother := famStructure == modern.FamilyStructTwoParents || (famStructure == modern.FamilyStructSingleParent && famRNG.Float64() < 0.80)
+	spawnFather := famStructure == modern.FamilyStructTwoParents || (famStructure == modern.FamilyStructSingleParent && !spawnMother)
+
+	if spawnMother {
+		motherID, err = spawnRelative("mother", kernel.RelParent, []string{"mother"}, false, &isFemale, motherAge, 85, []string{"empathetic", "loyal"}, lineage.MotherHer, lineage.MotherPool, lineage.MotherRel, lineage.MotherObs, motherSur1EN, motherSur1RU, "", "", motherMarriedSur, true, false, "", "", 1)
+		if err != nil {
+			return err
+		}
+	}
+	if spawnFather {
+		fatherID, err = spawnRelative("father", kernel.RelParent, []string{"father"}, false, &isMale, fatherAge, 82, []string{"diligent", "loyal"}, lineage.FatherHer, lineage.FatherPool, lineage.FatherRel, lineage.FatherObs, lineage.FatherSurEN, lineage.FatherSurRU, "", "", false, true, false, "", "", 1)
+		if err != nil {
+			return err
+		}
 	}
 	if motherID != 0 && fatherID != 0 {
 		ws.Graph.Add(kernel.Relation{
@@ -1619,22 +1732,50 @@ func (e *Engine) spawnBirthFamily(
 		})
 	}
 
-	var fatherFirstRU string
-	if fatherID != 0 && (lineage.ChildPool == "east_slavic" || lineage.FatherPool == "east_slavic") {
+	var fatherGivenEN, fatherGivenRU string
+	if fatherID != 0 {
 		if fEnt := ws.Entities.Get(fatherID); fEnt != nil {
 			if fPC, okF, _ := kernel.GetComponent[modern.PersonComponent](fEnt, e.Components, modern.CompPerson); okF {
-				if fields := strings.Fields(fPC.FullNameRU); len(fields) > 0 {
-					fatherFirstRU = fields[0]
+				fatherGivenEN = fPC.GivenNameEN
+				if fatherGivenEN == "" {
+					if fields := strings.Fields(fPC.FullNameEN); len(fields) > 0 {
+						fatherGivenEN = fields[0]
+					}
+				}
+				fatherGivenRU = fPC.GivenNameRU
+				if fatherGivenRU == "" {
+					if fields := strings.Fields(fPC.FullNameRU); len(fields) > 0 {
+						fatherGivenRU = fields[0]
+					}
 				}
 			}
 		}
 	}
-	if fatherFirstRU != "" && lineage.ChildPool == "east_slavic" {
+	if fatherGivenEN != "" && lineage.ChildRoute.PatronymicSystem != "" && strings.TrimSpace(opts.CustomPatronymicEN) == "" && strings.TrimSpace(opts.CustomPatronymicRU) == "" {
 		if pEnt := ws.Entities.Get(playerID); pEnt != nil {
 			if pPC, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, e.Components, modern.CompPerson); okP {
-				pPC.PatronymicRU = statsdb.PatronymicFromFather(fatherFirstRU, pPC.BiologicalSex == modern.BioSexFemale)
-				if err := kernel.SetComponent(pEnt, e.Components, modern.CompPerson, pPC); err != nil {
-					return err
+				patEN, patRU := statsdb.DerivePatronymic(lineage.ChildRoute.PatronymicSystem, fatherGivenEN, fatherGivenRU, pPC.BiologicalSex == modern.BioSexFemale, lineage.BirthYear)
+				if patEN != "" || patRU != "" {
+					pPC.PatronymicEN = patEN
+					pPC.PatronymicRU = patRU
+					if lineage.ChildRoute.PatronymicSystem == "icelandic" && patEN != "" && strings.TrimSpace(opts.CustomSurname1EN) == "" {
+						pPC.Surname1EN = patEN
+						pPC.Surname1RU = patRU
+						tok := statsdb.NameTokens{
+							GivenEN: pPC.GivenNameEN, GivenRU: pPC.GivenNameRU,
+							Surname1EN: patEN, Surname1RU: patRU,
+							Order: pPC.NameOrder,
+						}
+						pPC.FullNameEN = statsdb.FormatDisplayName(tok, "en")
+						pPC.FullNameRU = statsdb.FormatDisplayName(tok, "ru")
+						pEnt.NameRef = kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+							"en": kernel.StrParam(pPC.FullNameEN),
+							"ru": kernel.StrParam(pPC.FullNameRU),
+						})
+					}
+					if err := kernel.SetComponent(pEnt, e.Components, modern.CompPerson, pPC); err != nil {
+						return err
+					}
 				}
 			}
 		}
@@ -1642,6 +1783,17 @@ func (e *Engine) spawnBirthFamily(
 
 	if err := e.fundBirthParents(playerID, motherID, fatherID, motherAge, fatherAge, cc, city, homeCityID, homeCountryID, famWealth, famRNG); err != nil {
 		return err
+	}
+
+	// v2.16.0 F3: Playable MZ/DZ twins & triplets at natural demographic rates (or Custom Birth Studio toggle).
+	multCount, multZyg := resolveMultipleBirthForLaunch(cc.ISO3, cc.Region, motherAge-startAge, opts, famRNG)
+	if multCount >= 2 {
+		if err := e.spawnProtagonistMultiplesV2160(
+			playerID, motherID, fatherID, cc, homeCityID, homeCountryID, startAge,
+			famWealth, lineage, multCount, multZyg, fatherGivenEN, fatherGivenRU, guard, famRNG,
+		); err != nil {
+			return err
+		}
 	}
 
 	// Siblings: 0..2 siblings around protagonist age (-4..+5y).
@@ -1652,19 +1804,14 @@ func (e *Engine) spawnBirthFamily(
 			sibAge = 0
 		}
 		sibRel, sibObs := modern.InheritChildReligion(famRNG, lineage.MotherRel, lineage.FatherRel, lineage.MotherObs, lineage.FatherObs)
-		sibID, err := spawnRelative(fmt.Sprintf("sibling_%d", i+1), kernel.RelSibling, nil, true, nil, sibAge, 75, []string{"loyal"}, lineage.ChildHer, lineage.ChildPool, lineage.ChildDecl, sibRel, sibObs)
+		sibID, err := spawnRelative(
+			fmt.Sprintf("sibling_%d", i+1), kernel.RelSibling, nil, true, nil, sibAge, 75, []string{"loyal"},
+			lineage.ChildHer, lineage.ChildPool, sibRel, sibObs,
+			lineage.ChildSur1EN, lineage.ChildSur1RU, lineage.ChildSur2EN, lineage.ChildSur2RU,
+			false, false, true, fatherGivenEN, fatherGivenRU, i+2,
+		)
 		if err != nil {
 			return err
-		}
-		if sibID != 0 && fatherFirstRU != "" && lineage.ChildPool == "east_slavic" {
-			if sEnt := ws.Entities.Get(sibID); sEnt != nil {
-				if sPC, okS, _ := kernel.GetComponent[modern.PersonComponent](sEnt, e.Components, modern.CompPerson); okS {
-					sPC.PatronymicRU = statsdb.PatronymicFromFather(fatherFirstRU, sPC.BiologicalSex == modern.BioSexFemale)
-					if err := kernel.SetComponent(sEnt, e.Components, modern.CompPerson, sPC); err != nil {
-						return err
-					}
-				}
-			}
 		}
 		if sibID != 0 {
 			modern.WireExtendedKinEdges(ws, motherID, fatherID, sibID)
@@ -1673,19 +1820,31 @@ func (e *Engine) spawnBirthFamily(
 
 	// Grandparents: 1..3 grandparents (+52..68y) endowed with lightweight retired wealth.
 	gpCount := 1 + famRNG.IntN(3)
+	var firstGuardianID kernel.EntityID
+	if famStructure == modern.FamilyStructOrphanFoster {
+		gpCount = 0
+	}
 	for i := 0; i < gpCount; i++ {
 		gpFemale := i%2 == 0
 		gpAge := startAge + 52 + famRNG.IntN(17)
-		gpHer, gpPool, gpDecl, gpRel, gpObs := lineage.MotherHer, lineage.MotherPool, lineage.MotherDecl, lineage.MotherRel, lineage.MotherObs
+		gpHer, gpPool, gpRel, gpObs := lineage.MotherHer, lineage.MotherPool, lineage.MotherRel, lineage.MotherObs
+		gpSurEN, gpSurRU := lineage.MotherSurEN, lineage.MotherSurRU
 		if i%2 == 1 {
-			gpHer, gpPool, gpDecl, gpRel, gpObs = lineage.FatherHer, lineage.FatherPool, lineage.FatherDecl, lineage.FatherRel, lineage.FatherObs
+			gpHer, gpPool, gpRel, gpObs = lineage.FatherHer, lineage.FatherPool, lineage.FatherRel, lineage.FatherObs
+			gpSurEN, gpSurRU = lineage.FatherSurEN, lineage.FatherSurRU
 		}
 		if famRNG.Float64() < gpShiftProb {
 			gpObs = stepReligiosityUpOne(gpObs, gpRel)
 		}
-		gpID, err := spawnRelative(fmt.Sprintf("grandparent_%d", i+1), kernel.RelGrandparent, nil, false, &gpFemale, gpAge, 72, []string{"frugal", "loyal"}, gpHer, gpPool, gpDecl, gpRel, gpObs)
+		gpID, err := spawnRelative(
+			fmt.Sprintf("grandparent_%d", i+1), kernel.RelGrandparent, nil, false, &gpFemale, gpAge, 72, []string{"frugal", "loyal"},
+			gpHer, gpPool, gpRel, gpObs, gpSurEN, gpSurRU, "", "", gpFemale && lineage.SurnameNorm == "shared_family", true, false, "", "", 1,
+		)
 		if err != nil {
 			return err
+		}
+		if gpID != 0 && firstGuardianID == 0 {
+			firstGuardianID = gpID
 		}
 		if gpID != 0 {
 			ws.Graph.Add(kernel.Relation{
@@ -1726,16 +1885,27 @@ func (e *Engine) spawnBirthFamily(
 
 	// Aunts/Uncles: 1..2 relatives (+24..40y) endowed with modest independent savings.
 	auCount := 1 + famRNG.IntN(2)
+	if famStructure == modern.FamilyStructOrphanFoster {
+		auCount = 0
+	}
 	for i := 0; i < auCount; i++ {
 		auFemale := i%2 == 0
 		auAge := startAge + 24 + famRNG.IntN(17)
-		auHer, auPool, auDecl, auRel, auObs := lineage.MotherHer, lineage.MotherPool, lineage.MotherDecl, lineage.MotherRel, lineage.MotherObs
+		auHer, auPool, auRel, auObs := lineage.MotherHer, lineage.MotherPool, lineage.MotherRel, lineage.MotherObs
+		auSurEN, auSurRU := lineage.MotherSurEN, lineage.MotherSurRU
 		if i%2 == 1 {
-			auHer, auPool, auDecl, auRel, auObs = lineage.FatherHer, lineage.FatherPool, lineage.FatherDecl, lineage.FatherRel, lineage.FatherObs
+			auHer, auPool, auRel, auObs = lineage.FatherHer, lineage.FatherPool, lineage.FatherRel, lineage.FatherObs
+			auSurEN, auSurRU = lineage.FatherSurEN, lineage.FatherSurRU
 		}
-		auID, err := spawnRelative(fmt.Sprintf("aunt_uncle_%d", i+1), kernel.RelAuntUncle, nil, false, &auFemale, auAge, 65, []string{"connected"}, auHer, auPool, auDecl, auRel, auObs)
+		auID, err := spawnRelative(
+			fmt.Sprintf("aunt_uncle_%d", i+1), kernel.RelAuntUncle, nil, false, &auFemale, auAge, 65, []string{"connected"},
+			auHer, auPool, auRel, auObs, auSurEN, auSurRU, "", "", false, false, false, "", "", 1,
+		)
 		if err != nil {
 			return err
+		}
+		if auID != 0 && firstGuardianID == 0 {
+			firstGuardianID = auID
 		}
 		if auID != 0 {
 			ws.Graph.Add(kernel.Relation{
@@ -1766,6 +1936,18 @@ func (e *Engine) spawnBirthFamily(
 				_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, auID, cc.Currency, auAmt, "launch:relative_wealth", true)
 			}
 		}
+	}
+
+	if famStructure == modern.FamilyStructOrphanKin && firstGuardianID != 0 {
+		ws.Graph.Add(kernel.Relation{
+			From:      playerID,
+			To:        firstGuardianID,
+			Kind:      kernel.RelGuardian,
+			Symmetric: true,
+			Strength:  84,
+			Tags:      []string{"kinship_guardian"},
+			CreatedAt: ws.Clock.Tick,
+		})
 	}
 	return nil
 }

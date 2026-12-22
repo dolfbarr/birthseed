@@ -295,7 +295,21 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		}
 		ethLbl, relLbl, obsLbl, oriLbl, cashLbl := m.customBirthOverrideLabels(matches, ru)
 		chipsLine1 := fmt.Sprintf("[^E] %s · [^Y] %s · [^U] %s", ethLbl, relLbl, obsLbl)
-		chipsLine2 := fmt.Sprintf("[^O] %s · [^K] %s", oriLbl, cashLbl)
+		studioTag := ""
+		if m.LaunchMultipleBirthMode != "" {
+			studioTag += " · [^D] " + m.tr("ui.studio.mult."+m.LaunchMultipleBirthMode)
+		}
+		if m.LaunchFamilyStructure != "" {
+			studioTag += " · [^F] " + m.tr("ui.studio.fam."+m.LaunchFamilyStructure)
+		}
+		if m.LaunchCustomGivenEN != "" {
+			cname := m.LaunchCustomGivenEN
+			if ru && m.LaunchCustomGivenRU != "" {
+				cname = m.LaunchCustomGivenRU
+			}
+			studioTag += " · [^X] " + cname
+		}
+		chipsLine2 := fmt.Sprintf("[^O] %s · [^K] %s%s", oriLbl, cashLbl, studioTag)
 		chipBaseRel := len(out)
 		out = append(out,
 			m.Theme.Muted.Render(FitWidth(TruncateTail(chipsLine1, colW, m.Theme.ASCII), colW)),

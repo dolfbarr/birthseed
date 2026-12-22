@@ -1,0 +1,152 @@
+strings:
+  # === v2.16.0 Commands & Deltas ===
+  ui.cmd.toggle_hrt:
+    text: "Toggle Hormone Replacement Therapy (HRT)"
+  ui.cmd.toggle_hrt.sub:
+    text: "Mitigate early or surgical menopause cardiovascular and bone risk"
+  modern.delta.hrt:
+    text: "Hormone Replacement Therapy (HRT)"
+  modern.delta.adopted_given_name:
+    text: "Adopted Local Given Name"
+
+  # === v2.16.0 Biological Milestones (F2) & Multiples (F3) Chronicles ===
+  modern.chron.menarche_reached:
+    text: "Entered adolescence with the onset of menarche."
+  modern.chron.voice_break_reached:
+    text: "Entered adolescence as your voice broke and deepened."
+  modern.chron.menopause_natural:
+    text: "Reached natural menopause, closing the reproductive chapter of life."
+  modern.chron.menopause_early:
+    text: "Experienced early menopause (ages 40-44); clinical monitoring and HRT can offset long-term bone and vascular risk."
+  modern.chron.menopause_poi:
+    text: "Diagnosed with primary ovarian insufficiency (POI, under age 40); hormone replacement therapy (HRT) is strongly recommended."
+  modern.chron.menopause_surgical:
+    text: "Underwent surgical menopause following gynecologic surgery, ending fertility immediately."
+  modern.chron.hrt_started:
+    text: "Began monthly clinical hormone replacement therapy (HRT) at {{.Cost}}/mo."
+  modern.chron.hrt_stopped:
+    text: "Discontinued clinical hormone replacement therapy (HRT)."
+  modern.chron.hrt_paused_funds:
+    text: "Paused hormone replacement therapy (HRT) due to insufficient funds."
+  modern.chron.naturalized_adopted_name:
+    text: "Upon naturalizing in {{.Country}}, adopted the local given name {{.Name}}."
+  modern.chron.born_twin:
+    text: "Born as one of {{.Zygosity}} twins alongside your twin sibling {{.Sibling}}."
+  modern.chron.born_triplet:
+    text: "Born as one of {{.Zygosity}} triplets alongside {{.Sibling}} and your multiple-birth siblings."
+
+  # === Zygosity Labels ===
+  modern.zygosity.mz:
+    text: "identical (MZ)"
+  modern.zygosity.dz:
+    text: "fraternal (DZ)"
+  modern.zygosity.tz:
+    text: "trizygotic"
+
+  # === Custom Birth Studio (F4) Labels ===
+  ui.studio.title:
+    text: "Custom Birth Studio"
+  ui.studio.wildcard_roll:
+    text: "Wildcard Roll"
+  ui.studio.mode.custom:
+    text: "Custom (Point-Buy 55)"
+  ui.studio.mode.sandbox:
+    text: "Sandbox (Free Sliders)"
+  ui.studio.fam.two_parents:
+    text: "Two Parents"
+  ui.studio.fam.single_parent:
+    text: "Single Parent"
+  ui.studio.fam.orphan_kin:
+    text: "Orphan (Kinship Care)"
+  ui.studio.fam.orphan_foster:
+    text: "Orphan (Foster Care)"
+  ui.studio.mult.auto:
+    text: "Natural Demographic Roll"
+  ui.studio.mult.single:
+    text: "Singleton"
+  ui.studio.mult.mz_twin:
+    text: "Identical (MZ) Twin"
+  ui.studio.mult.dz_twin:
+    text: "Fraternal (DZ) Twin"
+  ui.studio.mult.triplet:
+    text: "Triplet"
+  ui.studio.birth_reg.auto:
+    text: "Country Natural Rate"
+  ui.studio.birth_reg.registered:
+    text: "Registered at Birth"
+  ui.studio.birth_reg.unregistered:
+    text: "Unregistered at Birth"
+  ui.studio.stratum.auto:
+    text: "Country Natural Roll"
+  ui.studio.livelihood.auto:
+    text: "Country Natural Roll"
+  ui.studio.month.01:
+    text: "January"
+  ui.studio.month.02:
+    text: "February"
+  ui.studio.month.03:
+    text: "March"
+  ui.studio.month.04:
+    text: "April"
+  ui.studio.month.05:
+    text: "May"
+  ui.studio.month.06:
+    text: "June"
+  ui.studio.month.07:
+    text: "July"
+  ui.studio.month.08:
+    text: "August"
+  ui.studio.month.09:
+    text: "September"
+  ui.studio.month.10:
+    text: "October"
+  ui.studio.month.11:
+    text: "November"
+  ui.studio.month.12:
+    text: "December"
+
+  # === Twin & Triplet Storylets (F3) ===
+  modern.story.v216_twin_classroom_mixup.title:
+    text: "Double Take in the Hallway"
+  modern.story.v216_twin_classroom_mixup.body:
+    text: "A substitute teacher called out your twin's name while handing you their graded notebook in front of the entire class."
+  modern.story.v216_twin_classroom_mixup.c1:
+    text: "Smile and clarify who is who"
+  modern.story.v216_twin_classroom_mixup.c2:
+    text: "Trade a sly glance and play along for the afternoon"
+
+  modern.story.v216_twin_shared_birthday.title:
+    text: "One Cake, Two Wishes"
+  modern.story.v216_twin_shared_birthday.body:
+    text: "Every birthday since infancy has been shared. This year your parents ask whether you want one big joint party or separate celebrations."
+  modern.story.v216_twin_shared_birthday.c1:
+    text: "Keep the joint tradition alive"
+  modern.story.v216_twin_shared_birthday.c2:
+    text: "Host separate gatherings to carve out your own circle"
+
+  modern.story.v216_twin_rivalry_or_alliance.title:
+    text: "Two Halves of an Exam"
+  modern.story.v216_twin_rivalry_or_alliance.body:
+    text: "Major school exams are weeks away, and everyone keeps comparing your grades with your twin's."
+  modern.story.v216_twin_rivalry_or_alliance.c1:
+    text: "Pool notes and study together every evening"
+  modern.story.v216_twin_rivalry_or_alliance.c2:
+    text: "Make a friendly wager over who scores higher"
+
+  modern.story.v216_twin_paths_diverge.title:
+    text: "Separate Horizons"
+  modern.story.v216_twin_paths_diverge.body:
+    text: "Adulthood is pulling you and your twin toward different schedules, routines, and ambitions."
+  modern.story.v216_twin_paths_diverge.c1:
+    text: "Set a standing weekly call no matter how busy life gets"
+  modern.story.v216_twin_paths_diverge.c2:
+    text: "Give each other space to build independent lives"
+
+  modern.story.v216_twin_midlife_mirror.title:
+    text: "A Living Mirror"
+  modern.story.v216_twin_midlife_mirror.body:
+    text: "Catching up with your twin decades after childhood feels like glimpsing an alternate timeline shaped by a thousand small choices."
+  modern.story.v216_twin_midlife_mirror.c1:
+    text: "Plan a quiet weekend together to reconnect"
+  modern.story.v216_twin_midlife_mirror.c2:
+    text: "Trade stories over coffee and toast the years ahead"

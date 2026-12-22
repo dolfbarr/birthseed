@@ -214,11 +214,35 @@ export interface LaunchOptionsDTO {
   biological_sex?: string;
   gender_identity?: string;
   romantic_orientation?: string;
+  ethnicity_override?: string;
+  secondary_ethnicity_override?: string;
+  religion_override?: string;
+  religiosity_override?: string;
   storyteller_preset?: string;
   quick_start_preset?: string;
   birth_era?: string;
   scenario_id?: string;
   ironman?: boolean;
+  custom_given_en?: string;
+  custom_given_ru?: string;
+  custom_patronymic_en?: string;
+  custom_patronymic_ru?: string;
+  custom_surname1_en?: string;
+  custom_surname1_ru?: string;
+  custom_surname2_en?: string;
+  custom_surname2_ru?: string;
+  birth_month?: number;
+  family_structure?: string;
+  multiple_birth_mode?: string;
+  social_stratum_override?: string;
+  traditional_livelihood_override?: string;
+  birth_registered_override?: string;
+  studio_mode?: string;
+  innate_intellect?: number;
+  innate_physique?: number;
+  innate_charisma?: number;
+  innate_willpower?: number;
+  innate_luck?: number;
 }
 
 export interface LedgerRowDTO {
@@ -414,6 +438,16 @@ export interface OverviewDTO {
   wash_safe_water_pct?: number;
   wildfire_hazard_pct?: number;
   active_war_kind?: string;
+  birth_month?: number;
+  zygosity?: string;
+  multiple_birth_group_id?: number;
+  birth_order_in_multiple?: number;
+  menarche_occurred?: boolean;
+  voice_break_occurred?: boolean;
+  menopause_occurred?: boolean;
+  surgical_menopause?: boolean;
+  hrt_active?: boolean;
+  family_structure?: string;
 }
 
 export interface PortfolioDTO {

@@ -156,6 +156,16 @@ type OverviewDTO struct {
 	WASHSafeWaterPct        float64           `json:"wash_safe_water_pct,omitempty"`
 	WildfireHazardPct       int               `json:"wildfire_hazard_pct,omitempty"`
 	ActiveWarKind           string            `json:"active_war_kind,omitempty"`
+	BirthMonth              int               `json:"birth_month,omitempty"`
+	Zygosity                string            `json:"zygosity,omitempty"`
+	MultipleBirthGroupID    uint64            `json:"multiple_birth_group_id,omitempty"`
+	BirthOrderInMultiple    int               `json:"birth_order_in_multiple,omitempty"`
+	MenarcheOccurred        bool              `json:"menarche_occurred,omitempty"`
+	VoiceBreakOccurred      bool              `json:"voice_break_occurred,omitempty"`
+	MenopauseOccurred       bool              `json:"menopause_occurred,omitempty"`
+	SurgicalMenopause       bool              `json:"surgical_menopause,omitempty"`
+	HRTActive               bool              `json:"hrt_active,omitempty"`
+	FamilyStructure         string            `json:"family_structure,omitempty"`
 }
 
 // ChronicleEntryWireDTO is a single localized chronicle entry for cursor-paginated feeds.
