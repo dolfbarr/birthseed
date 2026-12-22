@@ -1242,6 +1242,13 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 		case modern.HobbyGardening, modern.HobbyVolunteering, modern.HobbyHikingOutdoors:
 			subEN = "6 BW/mo · civic & outdoor balance, social goodwill & stress buffer"
 			subRU = "6 нагр./мес. · сад, волонтёрство или походы для баланса и репутации"
+		case modern.HobbyCalligraphy, modern.HobbyDIYWoodworking, modern.HobbyCamping,
+			modern.HobbyStargazing, modern.HobbyBirdwatching, modern.HobbySauna,
+			modern.HobbyBowling, modern.HobbyGolf, modern.HobbyTeaCeremony,
+			modern.HobbyMangaComics, modern.HobbyWalking, modern.HobbyGoBaduk:
+			subLoc := e.RenderTextRef(lang, kernel.NewTextRef("modern.action.hobby_sub."+disc, nil))
+			subEN = subLoc
+			subRU = subLoc
 		}
 		specs = append(specs, ActionSpec{
 			ID:       "wellness:hobby_" + disc,
@@ -1313,6 +1320,49 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 				MinAge:   16,
 			})
 		}
+	}
+	if cs.Idol.CanAudition {
+		specs = append(specs, ActionSpec{
+			ID:       "wellness:idol_audition",
+			Category: ActionCatWellness,
+			Order:    226,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.audition_idol", nil)),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.idol_audition_sub", nil)),
+			Keywords: "kpop pop idol trainee audition debut vocal dance",
+			Command:  hubCmd(CmdAuditionIdol, AuditionIdolPayload{AgencyTier: modern.IdolAgencyMidTier}),
+			MinAge:   13,
+		})
+	}
+	if cs.Idol.Active {
+		mode := modern.IdolModeComebackTour
+		if cs.Idol.Stage == modern.IdolStageTrainee {
+			mode = modern.IdolModeDebutEval
+		}
+		specs = append(specs, ActionSpec{
+			ID:       "wellness:idol_lifecycle",
+			Category: ActionCatWellness,
+			Order:    227,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.idol_lifecycle_action", nil)),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.idol_lifecycle_sub", nil)),
+			Keywords: "idol debut comeback tour contract solo kpop",
+			Command:  hubCmd(CmdIdolLifecycleAction, IdolLifecycleActionPayload{Mode: mode}),
+			MinAge:   13,
+		})
+	}
+	if cs.Symphony.CanAudition {
+		specs = append(specs, ActionSpec{
+			ID:       "wellness:symphony_audition",
+			Category: ActionCatWellness,
+			Order:    228,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.audition_symphony", nil)),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.symphony_audition_sub", nil)),
+			Keywords: "symphony orchestra conservatory blind audition conductor",
+			Command:  hubCmd(CmdAuditionSymphony, AuditionSymphonyPayload{Instrument: "violin"}),
+			MinAge:   16,
+		})
 	}
 	inv := e.QueryInventorLab(lang)
 	if inv.Unlocked {
@@ -1400,6 +1450,67 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 				MinAge:   18,
 			})
 		}
+	}
+	if sp.CanCompeteOlympics {
+		specs = append(specs, ActionSpec{
+			ID:       "wellness:sports_olympics",
+			Category: ActionCatWellness,
+			Order:    249,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.compete_olympics", nil)),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.olympics_sub", nil)),
+			Keywords: "olympics paralympics gold silver bronze medal pension",
+			Command:  hubCmd(CmdCompeteOlympics, CompeteOlympicsPayload{}),
+			MinAge:   15,
+		})
+	}
+	specs = append(specs,
+		ActionSpec{
+			ID:       "wellness:sports_pro_draft",
+			Category: ActionCatWellness,
+			Order:    250,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.enter_pro_draft", nil)),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.pro_draft_sub", nil)),
+			Keywords: "pro league draft mlb npb kbo nfl nba nhl khl soccer football",
+			Command:  hubCmd(CmdEnterProDraft, EnterProDraftPayload{LeagueID: modern.ProLeagueSoccerPyramid}),
+			MinAge:   17,
+		},
+		ActionSpec{
+			ID:       "wellness:board_tournament",
+			Category: ActionCatWellness,
+			Order:    251,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.compete_board_tournament", nil)),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.board_tournament_sub", nil)),
+			Keywords: "chess elo grandmaster go baduk weiqi dan tournament",
+			Command:  hubCmd(CmdCompeteBoardTournament, CompeteBoardTournamentPayload{Game: modern.BoardGameChess, Tier: modern.BoardTierLocal}),
+			MinAge:   10,
+		},
+		ActionSpec{
+			ID:       "wellness:favorite_club",
+			Category: ActionCatWellness,
+			Order:    251,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.adopt_favorite_club", nil)),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.favorite_club_sub", nil)),
+			Keywords: "fandom favorite club stadium season ticket derby",
+			Command:  hubCmd(CmdAdoptFavoriteClub, AdoptFavoriteClubPayload{Sport: modern.ClubSportFootball}),
+			MinAge:   6,
+		},
+	)
+	if sp.FavoriteClub != nil && sp.FavoriteClub.ClubID != "" {
+		specs = append(specs, ActionSpec{
+			ID:       "wellness:attend_club_match",
+			Category: ActionCatWellness,
+			Order:    251,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.cmd.attend_club_match", nil)),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.attend_match_sub", nil)),
+			Keywords: "match stadium derby championship club friends",
+			Command:  hubCmd(CmdAttendClubMatch, AttendClubMatchPayload{WithFriends: true, MatchKind: "derby"}),
+			MinAge:   6,
+		})
 	}
 	gv := e.QueryGarage(lang)
 	if len(gv.Vehicles) > 0 {

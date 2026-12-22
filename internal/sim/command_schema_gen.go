@@ -32,6 +32,11 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"add_poly_partner": {
 		{Name: "target_id", Type: "entity_id", Required: true},
 	},
+	"adopt_favorite_club": {
+		{Name: "sport", Type: "string"},
+		{Name: "inherited_from_family", Type: "bool"},
+		{Name: "season_ticket", Type: "bool"},
+	},
 	"adopt_pet": {
 		{Name: "species", Type: "string"},
 		{Name: "origin", Type: "string"},
@@ -88,8 +93,18 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"attempt_irregular_crossing": {
 		{Name: "target_iso3", Type: "string", Required: true},
 	},
+	"attend_club_match": {
+		{Name: "with_friends", Type: "bool"},
+		{Name: "match_kind", Type: "string"},
+	},
 	"attend_hobby_club": {
 		{Name: "discipline", Type: "string"},
+	},
+	"audition_idol": {
+		{Name: "agency_tier", Type: "string"},
+	},
+	"audition_symphony": {
+		{Name: "instrument", Type: "string"},
 	},
 	"borrow_moneylender": {
 		{Name: "amount_local", Type: "money_minor", Required: true},
@@ -164,6 +179,14 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"commit_offense": {
 		{Name: "offense_id", Type: "string", Required: true},
 		{Name: "stake_usd", Type: "money_minor"},
+	},
+	"compete_board_tournament": {
+		{Name: "game", Type: "string"},
+		{Name: "tier", Type: "string"},
+	},
+	"compete_olympics": {
+		{Name: "discipline_id", Type: "string"},
+		{Name: "paralympic", Type: "bool"},
 	},
 	"contest_primary": {
 		{Name: "party_id", Type: "string", Required: true},
@@ -285,6 +308,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"enter_competition": {
 		{Name: "discipline", Type: "string"},
 	},
+	"enter_pro_draft": {
+		{Name: "league_id", Type: "string", Required: true},
+	},
 	"enter_shelter": {
 		{Name: "target_stage", Type: "string", Required: true},
 	},
@@ -341,6 +367,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "target_id", Type: "entity_id", Required: true},
 		{Name: "scope", Type: "string"},
 		{Name: "tier", Type: "int"},
+	},
+	"idol_lifecycle_action": {
+		{Name: "mode", Type: "string", Required: true},
+		{Name: "post_idol_track", Type: "string"},
 	},
 	"incorporate_creator_channel": {
 		{Name: "hire_manager", Type: "bool"},
@@ -541,6 +571,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "counterparty_id", Type: "entity_id"},
 		{Name: "payment_mode", Type: "string", Required: true},
 		{Name: "duration_months", Type: "int"},
+	},
+	"negotiate_sports_contract": {
+		{Name: "mode", Type: "string"},
 	},
 	"network_give": {
 		{Name: "target_id", Type: "entity_id", Required: true},

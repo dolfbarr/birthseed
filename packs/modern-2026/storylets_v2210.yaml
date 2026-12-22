@@ -1,0 +1,150 @@
+# Birthseed v2.21.0 (Wave L): Lifelong Hobbies 30+, Performing Arts / Idol / Symphony,
+# Pro Team Leagues, Martial Arts, Olympics / Paralympics, Go/Chess & Local Team Fandom Storylets.
+storylets:
+  - id: "v2210_restorative_pastime_circle"
+    title_key: "modern.story.v2210_restorative_pastime_circle.title"
+    body_key: "modern.story.v2210_restorative_pastime_circle.body"
+    category: "hobby"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 16
+    max_age: 92
+    weight: 0.06
+    choices:
+      - id: "join_seasonal_gathering"
+        label_key: "modern.story.v2210_restorative_pastime_circle.c_join"
+        cost_usd: 15000
+        stress_delta: -5
+        health_delta: 2
+        reputation_delta: 2
+      - id: "practice_quietly_solo"
+        label_key: "modern.story.v2210_restorative_pastime_circle.c_solo"
+        cost_usd: 0
+        stress_delta: -3
+        health_delta: 1
+      - id: "skip_busy_week"
+        label_key: "modern.story.v2210_restorative_pastime_circle.c_skip"
+        cost_usd: 0
+        stress_delta: 1
+
+  - id: "v2210_idol_public_scrutiny"
+    title_key: "modern.story.v2210_idol_public_scrutiny.title"
+    body_key: "modern.story.v2210_idol_public_scrutiny.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 16
+    max_age: 35
+    weight: 0.05
+    choices:
+      - id: "issue_sincere_letter"
+        label_key: "modern.story.v2210_idol_public_scrutiny.c_letter"
+        cost_usd: 0
+        stress_delta: 3
+        reputation_delta: 3
+      - id: "focus_on_comeback_stage"
+        label_key: "modern.story.v2210_idol_public_scrutiny.c_stage"
+        cost_usd: 0
+        stress_delta: 4
+        reputation_delta: 4
+      - id: "take_media_break"
+        label_key: "modern.story.v2210_idol_public_scrutiny.c_break"
+        cost_usd: 0
+        stress_delta: -4
+        reputation_delta: -1
+
+  - id: "v2210_symphony_blind_audition"
+    title_key: "modern.story.v2210_symphony_blind_audition.title"
+    body_key: "modern.story.v2210_symphony_blind_audition.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 18
+    max_age: 70
+    weight: 0.05
+    choices:
+      - id: "play_expressive_cadenza"
+        label_key: "modern.story.v2210_symphony_blind_audition.c_cadenza"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 3
+      - id: "prioritize_metronomic_precision"
+        label_key: "modern.story.v2210_symphony_blind_audition.c_precision"
+        cost_usd: 0
+        stress_delta: 1
+        reputation_delta: 2
+      - id: "sit_chamber_rehearsal"
+        label_key: "modern.story.v2210_symphony_blind_audition.c_chamber"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v2210_pro_trade_rumor"
+    title_key: "modern.story.v2210_pro_trade_rumor.title"
+    body_key: "modern.story.v2210_pro_trade_rumor.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 19
+    max_age: 40
+    weight: 0.05
+    choices:
+      - id: "commit_to_hometown_club"
+        label_key: "modern.story.v2210_pro_trade_rumor.c_stay"
+        cost_usd: 0
+        stress_delta: -1
+        reputation_delta: 3
+      - id: "test_transfer_market"
+        label_key: "modern.story.v2210_pro_trade_rumor.c_transfer"
+        cost_usd: 0
+        stress_delta: 3
+        reputation_delta: 1
+      - id: "let_agent_handle"
+        label_key: "modern.story.v2210_pro_trade_rumor.c_agent"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v2210_olympic_trials_village"
+    title_key: "modern.story.v2210_olympic_trials_village.title"
+    body_key: "modern.story.v2210_olympic_trials_village.body"
+    category: "hobby"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 16
+    max_age: 44
+    weight: 0.05
+    choices:
+      - id: "attend_national_camp"
+        label_key: "modern.story.v2210_olympic_trials_village.c_camp"
+        cost_usd: 20000
+        stress_delta: 2
+        health_delta: 2
+        reputation_delta: 3
+      - id: "cheer_from_stands"
+        label_key: "modern.story.v2210_olympic_trials_village.c_stands"
+        cost_usd: 0
+        stress_delta: -3
+        reputation_delta: 1
+
+  - id: "v2210_hometown_derby_night"
+    title_key: "modern.story.v2210_hometown_derby_night.title"
+    body_key: "modern.story.v2210_hometown_derby_night.body"
+    category: "hobby"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 12
+    max_age: 90
+    weight: 0.06
+    choices:
+      - id: "march_with_supporters"
+        label_key: "modern.story.v2210_hometown_derby_night.c_march"
+        cost_usd: 12000
+        stress_delta: -4
+        reputation_delta: 2
+      - id: "watch_with_family"
+        label_key: "modern.story.v2210_hometown_derby_night.c_family"
+        cost_usd: 0
+        stress_delta: -3
+      - id: "check_final_score"
+        label_key: "modern.story.v2210_hometown_derby_night.c_score"
+        cost_usd: 0
+        stress_delta: -1

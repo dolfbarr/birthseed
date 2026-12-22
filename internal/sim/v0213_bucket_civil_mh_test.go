@@ -254,6 +254,7 @@ func TestV0213CivilLawsuitFilingSettlingTrialAndInterrupts(t *testing.T) {
 	}
 
 	// Defendant civil_lawsuit_served interrupt affordability & resolution.
+	eng.State.PendingInterrupts = nil
 	eng.State.EnqueueInterrupt(kernel.PendingInterrupt{
 		ID:         "test_civil_intr",
 		StoryletID: modern.StoryletCivilLawsuit,

@@ -547,6 +547,15 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 							rawCost -= covered
 						}
 					}
+					if ownerEnt != nil {
+						if hobOwn, hasHobOwn, _ := kernel.GetComponent[modern.HobbiesComponent](ownerEnt, ctx.Components, modern.CompHobbies); hasHobOwn {
+							if diyDisc := modern.HobbyDIYMaintenanceDiscount(&hobOwn); diyDisc > 0 && rawCost > 0 {
+								if saved, dErr := kernel.MulDiv(rawCost, int64(math.Round(diyDisc*10_000)), 10_000); dErr == nil && saved > 0 && saved < rawCost {
+									rawCost -= saved
+								}
+							}
+						}
+					}
 					ownerPays := rawCost
 					if ownerPays > 0 {
 						if pErr := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ownerID, cc.HouseholdPoolID, prop.Currency, resCcy, ownerPays, depthUSD, "property:emergency_repair"); pErr == nil {

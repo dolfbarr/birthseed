@@ -3440,3 +3440,472 @@ careers:
     bandwidth_cost: 52
     remote_tier: "onsite"
     layoff_risk: 0.01
+
+  # --- AC. v2.21.0 Wave L: Dedicated Performing & Creative Arts Tracks, Idol, Symphony & Pro Go (35 roles) ---
+  # 1. Musician
+  - id: "musician_session_player"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "musician_touring_artist"
+    name_key: "modern.career.musician_session_player"
+    min_education: 22
+    wage_mult: 1.00
+    bandwidth_cost: 42
+    remote_tier: "domestic"
+    layoff_risk: 0.03
+  - id: "musician_touring_artist"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "musician_recording_headliner"
+    name_key: "modern.career.musician_touring_artist"
+    min_education: 28
+    wage_mult: 1.70
+    bandwidth_cost: 46
+    remote_tier: "regional"
+    layoff_risk: 0.02
+  - id: "musician_recording_headliner"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 3
+    next_career_id: "musician_hof_virtuoso"
+    name_key: "modern.career.musician_recording_headliner"
+    min_education: 34
+    wage_mult: 2.65
+    bandwidth_cost: 48
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "musician_hof_virtuoso"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "ic"
+    grade_key: "principal"
+    rung: 4
+    name_key: "modern.career.musician_hof_virtuoso"
+    min_education: 40
+    wage_mult: 3.60
+    bandwidth_cost: 46
+    remote_tier: "global"
+    layoff_risk: 0.01
+
+  # 2. Visual Artist
+  - id: "artist_gallery_exhibitor"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "artist_represented_fine"
+    name_key: "modern.career.artist_gallery_exhibitor"
+    min_education: 24
+    wage_mult: 0.95
+    bandwidth_cost: 40
+    remote_tier: "global"
+    layoff_risk: 0.03
+  - id: "artist_represented_fine"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "artist_museum_retrospective"
+    name_key: "modern.career.artist_represented_fine"
+    min_education: 30
+    wage_mult: 1.65
+    bandwidth_cost: 44
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "artist_museum_retrospective"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 3
+    next_career_id: "artist_master_sculptor"
+    name_key: "modern.career.artist_museum_retrospective"
+    min_education: 36
+    wage_mult: 2.50
+    bandwidth_cost: 46
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "artist_master_sculptor"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "ic"
+    grade_key: "principal"
+    rung: 4
+    name_key: "modern.career.artist_master_sculptor"
+    min_education: 42
+    wage_mult: 3.35
+    bandwidth_cost: 44
+    remote_tier: "global"
+    layoff_risk: 0.01
+
+  # 3. Actor
+  - id: "actor_stage_extra"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "actor_supporting_cast"
+    name_key: "modern.career.actor_stage_extra"
+    min_education: 22
+    wage_mult: 0.92
+    bandwidth_cost: 42
+    remote_tier: "onsite"
+    layoff_risk: 0.03
+  - id: "actor_supporting_cast"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "actor_lead"
+    name_key: "modern.career.actor_supporting_cast"
+    min_education: 28
+    wage_mult: 1.75
+    bandwidth_cost: 46
+    remote_tier: "domestic"
+    layoff_risk: 0.02
+  - id: "actor_lead"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 3
+    next_career_id: "actor_screen_icon"
+    name_key: "modern.career.actor_lead"
+    min_education: 34
+    wage_mult: 2.80
+    bandwidth_cost: 48
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "actor_screen_icon"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "ic"
+    grade_key: "principal"
+    rung: 4
+    name_key: "modern.career.actor_screen_icon"
+    min_education: 40
+    wage_mult: 3.80
+    bandwidth_cost: 46
+    remote_tier: "global"
+    layoff_risk: 0.01
+
+  # 4. Dancer (realistic physical peak curve -> Choreographer/Artistic Director)
+  - id: "dancer_corps_ballet"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "dancer_soloist"
+    name_key: "modern.career.dancer_corps_ballet"
+    min_education: 22
+    wage_mult: 0.95
+    bandwidth_cost: 46
+    remote_tier: "onsite"
+    layoff_risk: 0.03
+  - id: "dancer_soloist"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "dancer_principal"
+    name_key: "modern.career.dancer_soloist"
+    min_education: 26
+    wage_mult: 1.55
+    bandwidth_cost: 48
+    remote_tier: "domestic"
+    layoff_risk: 0.02
+  - id: "dancer_principal"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 3
+    next_career_id: "dancer_choreographer_director"
+    name_key: "modern.career.dancer_principal"
+    min_education: 30
+    wage_mult: 2.30
+    bandwidth_cost: 48
+    remote_tier: "regional"
+    layoff_risk: 0.02
+  - id: "dancer_choreographer_director"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "management"
+    grade_key: "director"
+    rung: 4
+    name_key: "modern.career.dancer_choreographer_director"
+    min_education: 36
+    wage_mult: 2.95
+    bandwidth_cost: 46
+    remote_tier: "global"
+    layoff_risk: 0.01
+
+  # 5. Published Writer
+  - id: "writer_freelance_essayist"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "writer_debut_novelist"
+    name_key: "modern.career.writer_freelance_essayist"
+    min_education: 28
+    wage_mult: 0.95
+    bandwidth_cost: 40
+    remote_tier: "global"
+    layoff_risk: 0.03
+  - id: "writer_debut_novelist"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "writer_bestselling_author"
+    name_key: "modern.career.writer_debut_novelist"
+    min_education: 34
+    wage_mult: 1.65
+    bandwidth_cost: 42
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "writer_bestselling_author"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 3
+    next_career_id: "writer_literary_laureate"
+    name_key: "modern.career.writer_bestselling_author"
+    min_education: 40
+    wage_mult: 2.60
+    bandwidth_cost: 44
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "writer_literary_laureate"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "ic"
+    grade_key: "principal"
+    rung: 4
+    name_key: "modern.career.writer_literary_laureate"
+    min_education: 46
+    wage_mult: 3.45
+    bandwidth_cost: 42
+    remote_tier: "global"
+    layoff_risk: 0.01
+
+  # 6. Film Director
+  - id: "director_indie_short"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "director_feature"
+    name_key: "modern.career.director_indie_short"
+    min_education: 28
+    wage_mult: 1.05
+    bandwidth_cost: 44
+    remote_tier: "domestic"
+    layoff_risk: 0.03
+  - id: "director_feature"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "director_festival_auteur"
+    name_key: "modern.career.director_feature"
+    min_education: 34
+    wage_mult: 1.90
+    bandwidth_cost: 48
+    remote_tier: "regional"
+    layoff_risk: 0.02
+  - id: "director_festival_auteur"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 3
+    next_career_id: "director_studio_visionary"
+    name_key: "modern.career.director_festival_auteur"
+    min_education: 40
+    wage_mult: 2.95
+    bandwidth_cost: 50
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "director_studio_visionary"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "management"
+    grade_key: "director"
+    rung: 4
+    name_key: "modern.career.director_studio_visionary"
+    min_education: 44
+    wage_mult: 3.95
+    bandwidth_cost: 50
+    remote_tier: "global"
+    layoff_risk: 0.01
+
+  # 7. K-Pop / Pop Idol Lifecycle Track
+  - id: "idol_trainee"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "idol_group_member"
+    name_key: "modern.career.idol_trainee"
+    min_education: 18
+    wage_mult: 0.78
+    bandwidth_cost: 48
+    remote_tier: "onsite"
+    layoff_risk: 0.04
+  - id: "idol_group_member"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "idol_lead_star"
+    name_key: "modern.career.idol_group_member"
+    min_education: 22
+    wage_mult: 1.85
+    bandwidth_cost: 52
+    remote_tier: "regional"
+    layoff_risk: 0.03
+  - id: "idol_lead_star"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 3
+    next_career_id: "idol_solo_producer"
+    name_key: "modern.career.idol_lead_star"
+    min_education: 26
+    wage_mult: 3.10
+    bandwidth_cost: 50
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "idol_solo_producer"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "management"
+    grade_key: "director"
+    rung: 4
+    name_key: "modern.career.idol_solo_producer"
+    min_education: 32
+    wage_mult: 3.60
+    bandwidth_cost: 46
+    remote_tier: "global"
+    layoff_risk: 0.01
+
+  # 8. Symphony Orchestra Conservatory Track
+  - id: "symphony_section_musician"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "symphony_principal_chair"
+    required_majors: ["arts_media_journalism", "humanities_languages"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.symphony_section_musician"
+    min_education: 36
+    wage_mult: 1.25
+    bandwidth_cost: 44
+    remote_tier: "onsite"
+    layoff_risk: 0.02
+  - id: "symphony_principal_chair"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "core"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "symphony_concertmaster"
+    required_majors: ["arts_media_journalism", "humanities_languages"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.symphony_principal_chair"
+    min_education: 42
+    wage_mult: 1.85
+    bandwidth_cost: 46
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "symphony_concertmaster"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 3
+    next_career_id: "symphony_conductor"
+    name_key: "modern.career.symphony_concertmaster"
+    min_education: 46
+    wage_mult: 2.55
+    bandwidth_cost: 48
+    remote_tier: "regional"
+    layoff_risk: 0.01
+  - id: "symphony_conductor"
+    sector_id: "consumer"
+    track_id: "creative"
+    branch: "management"
+    grade_key: "director"
+    rung: 4
+    name_key: "modern.career.symphony_conductor"
+    min_education: 50
+    wage_mult: 3.30
+    bandwidth_cost: 48
+    remote_tier: "global"
+    layoff_risk: 0.01
+
+  # 9. Pro Go (Baduk / Weiqi) Ladder
+  - id: "go_insei_pro"
+    sector_id: "consumer"
+    track_id: "strategy"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "go_high_dan_pro"
+    name_key: "modern.career.go_insei_pro"
+    min_education: 26
+    wage_mult: 1.15
+    bandwidth_cost: 42
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "go_high_dan_pro"
+    sector_id: "consumer"
+    track_id: "strategy"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 2
+    next_career_id: "go_title_holder"
+    name_key: "modern.career.go_high_dan_pro"
+    min_education: 34
+    wage_mult: 1.85
+    bandwidth_cost: 46
+    remote_tier: "global"
+    layoff_risk: 0.02
+  - id: "go_title_holder"
+    sector_id: "consumer"
+    track_id: "strategy"
+    branch: "ic"
+    grade_key: "principal"
+    rung: 3
+    name_key: "modern.career.go_title_holder"
+    min_education: 40
+    wage_mult: 2.50
+    bandwidth_cost: 48
+    remote_tier: "global"
+    layoff_risk: 0.01

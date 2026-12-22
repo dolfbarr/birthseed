@@ -719,19 +719,6 @@ func (h *scheduleBoutOrSeasonHandler) Plan(state *kernel.WorldState, payload jso
 	if err != nil {
 		return ActionPlan{}, err
 	}
-	if pc.AgeYears < 18 || pc.AgeYears > 42 {
-		return ActionPlan{}, &ActionBlockedError{
-			Status: wire.ActionStatusAgeLocked,
-			MinAge: 18,
-			Detail: "pro sports competition requires age 18-42",
-		}
-	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot compete while incarcerated"}
-	}
-	if pc.SportsProfile != nil && pc.SportsProfile.Retired {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "already retired from active sports competition"}
-	}
 	discID := p.DisciplineID
 	if discID == "" && pc.SportsProfile != nil && pc.SportsProfile.DisciplineID != "" {
 		discID = pc.SportsProfile.DisciplineID
@@ -742,6 +729,23 @@ func (h *scheduleBoutOrSeasonHandler) Plan(state *kernel.WorldState, payload jso
 	spec, ok := modern.LookupSportsDiscipline(discID)
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: unknown sports discipline %q", ErrInvalidCommand, discID)
+	}
+	minAge := 18
+	if discID == modern.SportDisciplineFigureSkating || discID == modern.SportDisciplineSwimming {
+		minAge = 16
+	}
+	if pc.AgeYears < minAge || pc.AgeYears > 42 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusAgeLocked,
+			MinAge: minAge,
+			Detail: fmt.Sprintf("pro sports competition requires age %d-42", minAge),
+		}
+	}
+	if pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot compete while incarcerated"}
+	}
+	if pc.SportsProfile != nil && pc.SportsProfile.Retired {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, Detail: "already retired from active sports competition"}
 	}
 	if pc.SportsProfile != nil {
 		if pc.SportsProfile.SuspendedUntilTick > state.Clock.Tick {
@@ -790,8 +794,17 @@ func (h *scheduleBoutOrSeasonHandler) Plan(state *kernel.WorldState, payload jso
 	health := actor.BaseStats["core:stat:health"]
 	rep := actor.BaseStats["core:stat:reputation"]
 	winOdds := modern.ComputeSportsBoutWinOdds(pc.AgeYears, phys, health, curWear, curRank, isTitle)
+	if spec.ID == modern.SportDisciplineFigureSkating {
+		peakFS := modern.ComputeAthleticPeakFactorForDiscipline(spec.ID, pc.AgeYears, phys, curWear)
+		winOdds = clampFloat(0.44+(peakFS-0.85)*0.55, 0.12, 0.86)
+	}
 	estWin := modern.ComputeSportsPurseUSD(spec.ID, curRank, true, isTitle, rep)
 	estLoss := modern.ComputeSportsPurseUSD(spec.ID, curRank, false, isTitle, rep)
+	if modern.IsMartialArtDiscipline(spec.ID) {
+		regMult := modern.MartialArtRegionalPrestigeMult(spec.ID, cc.ISO3)
+		estWin = kernel.Amount(math.Round(float64(estWin) * regMult))
+		estLoss = kernel.Amount(math.Round(float64(estLoss) * regMult))
+	}
 	poolID := h.eng.CapPoolID
 	if poolID == 0 {
 		poolID = cc.HouseholdPoolID
@@ -910,6 +923,12 @@ func (h *scheduleBoutOrSeasonHandler) Execute(ctx *kernel.TickContext, plan Acti
 		actor.BaseStats["core:stat:stress"] = kernel.Clamp(actor.BaseStats["core:stat:stress"]+4.0, 0, 100)
 	}
 	sp.LeagueID = modern.LeagueForDivisionRank(sp.DivisionRank, p.Spec.DefaultLeagueID)
+	if modern.IsMartialArtDiscipline(sp.DisciplineID) {
+		sp.MartialArtDiscipline = sp.DisciplineID
+		if won && sp.BeltDanGrade < 10 {
+			sp.BeltDanGrade++
+		}
+	}
 
 	// SFC Purse payout from clearing pool -> actor.
 	localPurse := convertUSDToLocalAmount(ws, purseUSD, p.Currency)
@@ -1447,6 +1466,29 @@ type SportsCareerView struct {
 	CanSignEndorsement     bool                         `json:"can_sign_endorsement"`
 	NextEndorsementMonthly kernel.Amount                `json:"next_endorsement_monthly"`
 	Disciplines            []SportsDisciplineOptionView `json:"disciplines"`
+
+	// v2.21.0 Wave L: Regional Pro Team Leagues, Martial Arts Belt/Dan, Olympics/Paralympics, Go/Chess & Fandom.
+	ProTeamLeagueID          string                    `json:"pro_team_league_id,omitempty"`
+	ProTeamLeagueLabel       string                    `json:"pro_team_league_label,omitempty"`
+	TeamClubID               string                    `json:"team_club_id,omitempty"`
+	ContractYearsLeft        int                       `json:"contract_years_left,omitempty"`
+	ContractAnnualUSD        kernel.Amount             `json:"contract_annual_usd,omitempty"`
+	PyramidTier              int                       `json:"pyramid_tier,omitempty"`
+	PlayoffRuns              int                       `json:"playoff_runs,omitempty"`
+	FranchiseLegend          bool                      `json:"franchise_legend,omitempty"`
+	MartialArtDiscipline     string                    `json:"martial_art_discipline,omitempty"`
+	BeltDanGrade             int                       `json:"belt_dan_grade,omitempty"`
+	BeltDanLabel             string                    `json:"belt_dan_label,omitempty"`
+	OlympicGold              int                       `json:"olympic_gold,omitempty"`
+	OlympicSilver            int                       `json:"olympic_silver,omitempty"`
+	OlympicBronze            int                       `json:"olympic_bronze,omitempty"`
+	ParalympicMedals         int                       `json:"paralympic_medals,omitempty"`
+	OlympicPensionPoints     int                       `json:"olympic_pension_points,omitempty"`
+	OlympicPensionMonthlyUSD kernel.Amount             `json:"olympic_pension_monthly_usd,omitempty"`
+	CanCompeteOlympics       bool                      `json:"can_compete_olympics"`
+	ProLeagues               []ProTeamLeagueOptionView `json:"pro_leagues,omitempty"`
+	BoardGames               *BoardGamesView           `json:"board_games,omitempty"`
+	FavoriteClub             *FavoriteClubView         `json:"favorite_club,omitempty"`
 }
 
 func (e *Engine) QuerySportsCareer(lang string) SportsCareerView {
@@ -1509,8 +1551,45 @@ func (e *Engine) QuerySportsCareer(lang string) SportsCareerView {
 		v.CanSignEndorsement = eTier != modern.SportEndorseNone && eMonthly > sp.EndorsementMonthlyUSD
 		v.NextEndorsementMonthly = eMonthly
 		v.CanTitleBout = v.Active && !v.Retired && !v.Suspended && v.CooldownMonthsLeft == 0 && sp.DivisionRank > 0 && sp.DivisionRank <= 5
+		v.ProTeamLeagueID = sp.ProTeamLeagueID
+		if sp.ProTeamLeagueID != "" {
+			v.ProTeamLeagueLabel = e.RenderTextRef(lang, kernel.NewTextRef("modern.sports.pro_league."+sp.ProTeamLeagueID, nil))
+		}
+		v.TeamClubID = sp.TeamClubID
+		v.ContractYearsLeft = sp.ContractYearsLeft
+		v.ContractAnnualUSD = sp.ContractAnnualUSD
+		v.PyramidTier = sp.PyramidTier
+		v.PlayoffRuns = sp.PlayoffRuns
+		v.FranchiseLegend = sp.FranchiseLegend
+		v.MartialArtDiscipline = sp.MartialArtDiscipline
+		v.BeltDanGrade = sp.BeltDanGrade
+		if sp.MartialArtDiscipline != "" {
+			v.BeltDanLabel = e.RenderTextRef(lang, kernel.NewTextRef(modern.BeltDanLabelKey(sp.BeltDanGrade), nil))
+		}
+		v.OlympicGold = sp.OlympicGold
+		v.OlympicSilver = sp.OlympicSilver
+		v.OlympicBronze = sp.OlympicBronze
+		v.ParalympicMedals = sp.ParalympicMedals
+		v.OlympicPensionPoints = sp.OlympicPensionPoints
+		v.OlympicPensionMonthlyUSD = sp.OlympicPensionMonthlyUSD
 	}
-	v.AthleticPeakFactor = modern.ComputeAthleticPeakFactor(pc.AgeYears, phys, wear)
+	cycle := int(ws.Clock.Tick/modern.OlympicsCycleMonths) + 1
+	hob := e.actorHobbies(ws, actor)
+	v.CanCompeteOlympics = pc.AgeYears >= 15 && pc.AgeYears <= 44 && pc.LegalStatus != modern.LegalStatusIncarcerated &&
+		(pc.SportsProfile == nil || pc.SportsProfile.LastOlympicsCycle < cycle) &&
+		(modern.HobbyMaxSkillInDomain(hob, modern.HobbyDomainSports) >= 60 || (pc.SportsProfile != nil && pc.SportsProfile.Active))
+	for _, pl := range modern.CanonicalProTeamLeagues() {
+		v.ProLeagues = append(v.ProLeagues, ProTeamLeagueOptionView{
+			ID:                 pl.ID,
+			Label:              e.RenderTextRef(lang, kernel.NewTextRef("modern.sports.pro_league."+pl.ID, nil)),
+			Sport:              pl.Sport,
+			RookieAnnualUSD:    pl.RookieAnnualUSD,
+			HasPromoRelegation: pl.HasPromoRelegation,
+		})
+	}
+	v.BoardGames = buildBoardGamesView(pc)
+	v.FavoriteClub = buildFavoriteClubView(pc)
+	v.AthleticPeakFactor = modern.ComputeAthleticPeakFactorForDiscipline(v.DisciplineID, pc.AgeYears, phys, wear)
 	v.CanCompete = v.Unlocked && !v.Retired && !v.Suspended && v.CooldownMonthsLeft == 0
 	for _, d := range modern.CanonicalSportsDisciplines() {
 		v.Disciplines = append(v.Disciplines, SportsDisciplineOptionView{

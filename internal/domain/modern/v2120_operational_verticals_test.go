@@ -163,8 +163,8 @@ func TestV2120InventorLabAndSportsMath(t *testing.T) {
 	}
 
 	discs := CanonicalSportsDisciplines()
-	if len(discs) != 4 {
-		t.Fatalf("expected 4 sports disciplines, got %d", len(discs))
+	if len(discs) != 12 {
+		t.Fatalf("expected 12 sports disciplines, got %d", len(discs))
 	}
 	for _, d := range discs {
 		if _, ok := LookupSportsDiscipline(d.ID); !ok {

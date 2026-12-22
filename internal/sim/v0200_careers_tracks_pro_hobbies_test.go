@@ -91,14 +91,14 @@ func TestV0200CareersTracksPreferredSpecsMedicineSplitAndProHobbies(t *testing.T
 	if err != nil {
 		t.Fatalf("NewPlayableModernEngine: %v", err)
 	}
-	if len(eng.Bundle.Faculties) != 19 || len(eng.Bundle.Careers) != 206 {
-		t.Fatalf("expected 19 faculties and 206 careers, got fac=%d car=%d", len(eng.Bundle.Faculties), len(eng.Bundle.Careers))
+	if len(eng.Bundle.Faculties) != 19 || len(eng.Bundle.Careers) != 241 {
+		t.Fatalf("expected 19 faculties and 241 careers, got fac=%d car=%d", len(eng.Bundle.Faculties), len(eng.Bundle.Careers))
 	}
 	if got := len(modern.CanonicalCareerTracks()); got != 25 {
 		t.Fatalf("expected 25 canonical career tracks, got %d", got)
 	}
-	if got := len(modern.AllHobbyDisciplines()); got != 23 {
-		t.Fatalf("expected 23 canonical hobby disciplines, got %d", got)
+	if got := len(modern.AllHobbyDisciplines()); got != 35 {
+		t.Fatalf("expected 35 canonical hobby disciplines, got %d", got)
 	}
 
 	// 1. Hospitality faculty (19th) enrollment & real PreferredSpecs specialization matching.

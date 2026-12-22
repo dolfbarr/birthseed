@@ -36,9 +36,9 @@ func TestV0112HobbiesDomainFormulasCapsAndSerialization(t *testing.T) {
 		t.Fatalf("unexpected CompHobbies round-trip: ok=%v err=%v got=%+v", ok, err, got)
 	}
 
-	// 2. Specs, canonical disciplines, bandwidths, skill gains, aptitude soft caps (23 incl. 4 v2.19.0 Para-Sports).
-	if all := modern.AllHobbyDisciplines(); len(all) != 23 {
-		t.Fatalf("expected 23 canonical hobbies, got %d", len(all))
+	// 2. Specs, canonical disciplines, bandwidths, skill gains, aptitude soft caps (35 incl. 4 Para-Sports + 12 v2.21.0).
+	if all := modern.AllHobbyDisciplines(); len(all) != 35 {
+		t.Fatalf("expected 35 canonical hobbies, got %d", len(all))
 	}
 	if sp, ok := modern.HobbySpecFor(modern.HobbyGardening); !ok || sp.Domain != modern.HobbyDomainCivicLifestyle {
 		t.Fatalf("unexpected gardening spec: %+v ok=%v", sp, ok)

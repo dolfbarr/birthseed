@@ -372,17 +372,18 @@ func PrimaryAxisForTrack(trackID string) string {
 // PrimaryAxisForHobby returns the dominant latent predisposition axis exercised by a hobby discipline.
 func PrimaryAxisForHobby(discipline string) string {
 	switch discipline {
-	case HobbySwimming, HobbyTennis, HobbyMartialArts, HobbyFootball, HobbyBasketball, HobbySailing, HobbyHikingOutdoors:
+	case HobbySwimming, HobbyTennis, HobbyMartialArts, HobbyFootball, HobbyBasketball, HobbySailing, HobbyHikingOutdoors,
+		HobbyParaAthletics, HobbyWheelchairBasketball, HobbyParaSwimming, HobbyGoalball, HobbyGolf, HobbyBowling, HobbyWalking, HobbyCamping:
 		return AptAxisKinesthetic
-	case HobbyDesign, HobbyPhotography, HobbyMusic, HobbyFilmmaking:
+	case HobbyDesign, HobbyPhotography, HobbyMusic, HobbyFilmmaking, HobbyCalligraphy, HobbyTeaCeremony, HobbyMangaComics:
 		return AptAxisAesthetic
 	case HobbyWriting:
 		return AptAxisVerbal
-	case HobbyChess, HobbyEsports:
+	case HobbyChess, HobbyGoBaduk, HobbyEsports:
 		return AptAxisStrategic
-	case HobbyCoding, HobbyRobotics:
+	case HobbyCoding, HobbyRobotics, HobbyStargazing:
 		return AptAxisAnalytical
-	case HobbyCulinary, HobbyGardening:
+	case HobbyCulinary, HobbyGardening, HobbyDIYWoodworking, HobbyBirdwatching, HobbySauna:
 		return AptAxisPractical
 	case HobbyVolunteering:
 		return AptAxisEmpathic
@@ -394,17 +395,18 @@ func PrimaryAxisForHobby(discipline string) string {
 // HobbyAptitudeAffinity computes normalized organic alignment in [-1.0, +1.0] for a hobby discipline.
 func HobbyAptitudeAffinity(lat LatentAptitudes, discipline string) float64 {
 	switch discipline {
-	case HobbySwimming, HobbyTennis, HobbyMartialArts, HobbyFootball, HobbyBasketball, HobbySailing, HobbyHikingOutdoors:
+	case HobbySwimming, HobbyTennis, HobbyMartialArts, HobbyFootball, HobbyBasketball, HobbySailing, HobbyHikingOutdoors,
+		HobbyParaAthletics, HobbyWheelchairBasketball, HobbyParaSwimming, HobbyGoalball, HobbyGolf, HobbyBowling, HobbyWalking, HobbyCamping:
 		return weightedAffinity(lat, []aptWeight{{AptAxisKinesthetic, 0.80}, {AptAxisStrategic, 0.20}})
-	case HobbyDesign, HobbyPhotography, HobbyMusic, HobbyFilmmaking:
+	case HobbyDesign, HobbyPhotography, HobbyMusic, HobbyFilmmaking, HobbyCalligraphy, HobbyTeaCeremony, HobbyMangaComics:
 		return weightedAffinity(lat, []aptWeight{{AptAxisAesthetic, 0.80}, {AptAxisPractical, 0.20}})
 	case HobbyWriting:
 		return weightedAffinity(lat, []aptWeight{{AptAxisVerbal, 0.65}, {AptAxisAesthetic, 0.35}})
-	case HobbyChess, HobbyEsports:
+	case HobbyChess, HobbyGoBaduk, HobbyEsports:
 		return weightedAffinity(lat, []aptWeight{{AptAxisStrategic, 0.60}, {AptAxisAnalytical, 0.40}})
-	case HobbyCoding, HobbyRobotics:
+	case HobbyCoding, HobbyRobotics, HobbyStargazing:
 		return weightedAffinity(lat, []aptWeight{{AptAxisAnalytical, 0.65}, {AptAxisPractical, 0.35}})
-	case HobbyCulinary, HobbyGardening:
+	case HobbyCulinary, HobbyGardening, HobbyDIYWoodworking, HobbyBirdwatching, HobbySauna:
 		return weightedAffinity(lat, []aptWeight{{AptAxisPractical, 0.70}, {AptAxisAesthetic, 0.30}})
 	case HobbyVolunteering:
 		return weightedAffinity(lat, []aptWeight{{AptAxisEmpathic, 0.75}, {AptAxisVerbal, 0.25}})

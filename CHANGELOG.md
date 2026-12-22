@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.21.0] - 2026-12-22
+
+### Added
+- **Soft-Capped Lifelong Hobbies & Pastimes Expansion (`K1`, `19 -> 30+` Pastimes)**:
+  - Expanded canonical hobbies to 35 disciplines by adding 11 cultural & everyday pastimes (`calligraphy`, `diy_woodworking`, `camping`, `stargazing`, `birdwatching`, `sauna`, `bowling`, `golf`, `tea_ceremony`, `manga_comics`, `walking`) plus `go_baduk`, integrated atop `v2.11.0`'s organic soft-cap bandwidth (`6*(1+0.25*(k-1))` for serious pursuits, `1–2 BW` for restorative pastimes), monthly SFC gear/club upkeep, and diminishing returns (`1/(1+0.35*(k-1))`).
+  - Added authentic domain hooks: DIY Woodworking home-repair maintenance savings (up to `-15%`), Golf executive networking (`+6%` hiring odds in finance/law/real estate), Stargazing STEM synergy (`+4%`), and zero-injury cardiovascular longevity/stress buffering for Walking, Sauna, Birdwatching, Tea Ceremony, Calligraphy, and Camping.
+- **Dedicated Performing & Creative Arts Careers, K-Pop/Pop Idol & Symphony Orchestra (`K2`)**:
+  - Added 6 dedicated 4-rung performing & creative arts career ladders (**Musician**, **Visual Artist**, **Actor**, **Dancer** with realistic physical peak curve -> Choreographer/Artistic Director, **Published Writer**, and **Film Director**) while preserving backward compatibility for legacy `creative` careers.
+  - Added K-Pop / Pop Idol Lifecycle (`audition_idol`, `idol_lifecycle_action`): ages `13–21` trainee contracts (vocal/dance BW, living stipend, agency debt), debut evaluation checks, group comebacks & touring revenue splits, fanclub growth, public scrutiny storylets, 7-year contract renewal / solo pivot, and post-idol transition to acting, producing, or business.
+  - Added Symphony Orchestra Conservatory & Blind Audition Path (`audition_symphony`): blind screen audition -> Section Musician -> Principal Chair -> Concertmaster / Touring Soloist / Conductor linked to `music` skill and conservatory degrees.
+- **Global Pro Team Leagues, 5 Martial Arts, Olympics/Paralympics, Go/Chess & Local Team Fandom (`K3`)**:
+  - Extended `SportsCareerState` (`omitempty`) with 9 regional Pro Team Leagues (`MLB`, `NPB`, `KBO`, `NFL`, `NBA`, `EuroLeague`, `NHL`, `KHL`, and `Soccer Pyramid` with promotion/relegation), rookie drafts (`enter_pro_draft`), free-agency/transfer contract negotiations (`negotiate_sports_contract`), playoff runs, and franchise legend status.
+  - Added Competitive Swimming (`swimming`), Figure Skating (`figure_skating`, early peak `16–24`), Track & Field (`track_and_field`), and split martial arts into 5 distinct belt/dan disciplines (**Judo**, **Karate**, **Taekwondo**, **Kendo**, **Sambo**) with regional prestige multipliers.
+  - Added Quadrennial 48-month Olympic & Paralympic Games (`compete_olympics`, integrating `v2.19.0` Para-sports), Gold/Silver/Bronze medal storylets & `MemoryAnchors`, and country-authentic national Olympic/Paralympic medallist bonuses & lifetime pensions (`USA` USOPC, `KOR` KSPO pension points, `RUS`/`CHN`/`EU`/`JPN` stipends, 100% SFC via `TreasuryID`).
+  - Added Go (Baduk / Weiqi) `insei` -> `1-dan..9-dan` pro ladder + Chess FIDE Elo (`FM`/`IM`/`GM`/`Super-GM`) tournament progression (`compete_board_tournament`), and Local Sports Team Fandom (`FavoriteClub` on `PersonComponent`, `adopt_favorite_club`, `attend_club_match`) with season tickets and shared derby/championship beats.
+  - Added sharded bilingual locales (`packs/modern-2026/locale/v2210_{en,ru}.yaml`), storylet deck (`packs/modern-2026/storylets_v2210.yaml`), and full Wire/RPC, TUI, and WebUI/Electron parity.
+
 ## [2.20.0] - 2026-12-22
 
 ### Added

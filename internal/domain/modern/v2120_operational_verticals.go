@@ -481,6 +481,24 @@ type SportsCareerState struct {
 	NextEventReadyTick    kernel.Tick   `json:"next_event_ready_tick,omitempty"`
 	LifetimePurseUSD      kernel.Amount `json:"lifetime_purse_usd,omitempty"`
 	PostCareerRole        string        `json:"post_career_role,omitempty"`
+
+	// v2.21.0 Wave L: Regional Pro Team Leagues, Martial Arts Belt/Dan, Olympics/Paralympics & Lifetime Medallist Pensions (omitempty).
+	ProTeamLeagueID          string        `json:"pro_team_league_id,omitempty"`
+	TeamClubID               string        `json:"team_club_id,omitempty"`
+	ContractYearsLeft        int           `json:"contract_years_left,omitempty"`
+	ContractAnnualUSD        kernel.Amount `json:"contract_annual_usd,omitempty"`
+	PyramidTier              int           `json:"pyramid_tier,omitempty"` // 1..3 for soccer promotion-relegation
+	PlayoffRuns              int           `json:"playoff_runs,omitempty"`
+	FranchiseLegend          bool          `json:"franchise_legend,omitempty"`
+	MartialArtDiscipline     string        `json:"martial_art_discipline,omitempty"` // judo | karate | taekwondo | kendo | sambo
+	BeltDanGrade             int           `json:"belt_dan_grade,omitempty"`         // 0=kyu, 1..10=dan
+	OlympicGold              int           `json:"olympic_gold,omitempty"`
+	OlympicSilver            int           `json:"olympic_silver,omitempty"`
+	OlympicBronze            int           `json:"olympic_bronze,omitempty"`
+	ParalympicMedals         int           `json:"paralympic_medals,omitempty"`
+	OlympicPensionPoints     int           `json:"olympic_pension_points,omitempty"`
+	OlympicPensionMonthlyUSD kernel.Amount `json:"olympic_pension_monthly_usd,omitempty"`
+	LastOlympicsCycle        int           `json:"last_olympics_cycle,omitempty"`
 }
 
 // SportsDisciplineSpec defines camp fees, cooldown cadence, injury/concussion risk, and purse bounds.
@@ -540,6 +558,95 @@ var canonicalSportsDisciplines = []SportsDisciplineSpec{
 		BasePurseUSD:    550_000,    // $5,500 meet purse
 		MaxPurseUSD:     25_000_000, // $250,000 grand-prix cap
 		IsCombat:        false,
+	},
+	// v2.21.0 K3: Competitive Swimming, Figure Skating, Track & Field, and 5 Distinct Martial Arts.
+	{
+		ID:              SportDisciplineSwimming,
+		DefaultLeagueID: SportLeagueNational,
+		CampFeeUSD:      110_000,
+		CooldownMonths:  5,
+		BaseInjuryProb:  0.06,
+		WearPerEvent:    3.5,
+		BasePurseUSD:    600_000,
+		MaxPurseUSD:     28_000_000,
+		IsCombat:        false,
+	},
+	{
+		ID:              SportDisciplineFigureSkating,
+		DefaultLeagueID: SportLeagueNational,
+		CampFeeUSD:      160_000,
+		CooldownMonths:  5,
+		BaseInjuryProb:  0.11,
+		WearPerEvent:    5.5,
+		BasePurseUSD:    700_000,
+		MaxPurseUSD:     32_000_000,
+		IsCombat:        false,
+	},
+	{
+		ID:              SportDisciplineTrackAndField,
+		DefaultLeagueID: SportLeagueNational,
+		CampFeeUSD:      100_000,
+		CooldownMonths:  5,
+		BaseInjuryProb:  0.08,
+		WearPerEvent:    4.0,
+		BasePurseUSD:    580_000,
+		MaxPurseUSD:     26_000_000,
+		IsCombat:        false,
+	},
+	{
+		ID:              SportDisciplineJudo,
+		DefaultLeagueID: SportLeagueRegional,
+		CampFeeUSD:      120_000,
+		CooldownMonths:  4,
+		BaseInjuryProb:  0.12,
+		WearPerEvent:    5.0,
+		BasePurseUSD:    620_000,
+		MaxPurseUSD:     24_000_000,
+		IsCombat:        true,
+	},
+	{
+		ID:              SportDisciplineKarate,
+		DefaultLeagueID: SportLeagueRegional,
+		CampFeeUSD:      110_000,
+		CooldownMonths:  4,
+		BaseInjuryProb:  0.11,
+		WearPerEvent:    4.5,
+		BasePurseUSD:    560_000,
+		MaxPurseUSD:     20_000_000,
+		IsCombat:        true,
+	},
+	{
+		ID:              SportDisciplineTaekwondo,
+		DefaultLeagueID: SportLeagueRegional,
+		CampFeeUSD:      115_000,
+		CooldownMonths:  4,
+		BaseInjuryProb:  0.12,
+		WearPerEvent:    5.0,
+		BasePurseUSD:    590_000,
+		MaxPurseUSD:     22_000_000,
+		IsCombat:        true,
+	},
+	{
+		ID:              SportDisciplineKendo,
+		DefaultLeagueID: SportLeagueRegional,
+		CampFeeUSD:      105_000,
+		CooldownMonths:  5,
+		BaseInjuryProb:  0.07,
+		WearPerEvent:    3.0,
+		BasePurseUSD:    520_000,
+		MaxPurseUSD:     18_000_000,
+		IsCombat:        true,
+	},
+	{
+		ID:              SportDisciplineSambo,
+		DefaultLeagueID: SportLeagueRegional,
+		CampFeeUSD:      120_000,
+		CooldownMonths:  4,
+		BaseInjuryProb:  0.14,
+		WearPerEvent:    5.5,
+		BasePurseUSD:    640_000,
+		MaxPurseUSD:     26_000_000,
+		IsCombat:        true,
 	},
 }
 

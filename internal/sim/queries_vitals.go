@@ -517,6 +517,12 @@ func (e *Engine) appendRemainingBWDrivers(
 		if spBW := modern.ActiveSportsBandwidth(pc.SportsProfile); spBW > 0 {
 			appendBW("bw_sports_career", "modern.vital.driver.bw_sports_career", spBW, "neutral")
 		}
+		if idBW := modern.ActiveIdolBandwidth(pc.IdolCareer); idBW > 0 {
+			appendBW("bw_idol_career", "modern.vital.driver.bw_idol_career", idBW, "neutral")
+		}
+		if symBW := modern.ActiveSymphonyBandwidth(pc.Symphony); symBW > 0 {
+			appendBW("bw_symphony", "modern.vital.driver.bw_symphony", symBW, "neutral")
+		}
 		if hcPtr != nil {
 			if hcPtr.Injury != nil && hcPtr.Injury.BandwidthPen > 0 {
 				appendBW("bw_injuries", "modern.vital.driver.bw_injuries", hcPtr.Injury.BandwidthPen, "negative")
@@ -793,8 +799,10 @@ func (v *VitalStatusBreakdownView) computeHealthDrivers(
 			}
 			if hr.Domain == modern.HobbyDomainSports {
 				sportsOrOutdoor = 0.20
-			} else if hr.Discipline == modern.HobbyHikingOutdoors && sportsOrOutdoor < 0.15 {
+			} else if (hr.Discipline == modern.HobbyHikingOutdoors || hr.Discipline == modern.HobbySauna || hr.Discipline == modern.HobbyWalking) && sportsOrOutdoor < 0.15 {
 				sportsOrOutdoor = 0.15
+			} else if (hr.Discipline == modern.HobbyBirdwatching || hr.Discipline == modern.HobbyCamping) && sportsOrOutdoor < 0.12 {
+				sportsOrOutdoor = 0.12
 			} else if hr.Discipline == modern.HobbyGardening && garden < 0.10 {
 				garden = 0.10
 			}

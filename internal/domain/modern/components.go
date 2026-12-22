@@ -1109,6 +1109,12 @@ type PersonComponent struct {
 	Prototypes    []PrototypeProject `json:"prototypes,omitempty"`
 	SportsProfile *SportsCareerState `json:"sports_profile,omitempty"`
 
+	// v2.21.0 Wave L: Performing Arts (Idol / Symphony), Go/Chess Ratings & Local Team Fandom (omitempty).
+	IdolCareer   *IdolCareerState      `json:"idol_career,omitempty"`
+	Symphony     *SymphonyCareerState  `json:"symphony,omitempty"`
+	BoardGames   *BoardGameRatingState `json:"board_games,omitempty"`
+	FavoriteClub *FavoriteClubState    `json:"favorite_club,omitempty"`
+
 	// v2.14.0 Memory UX, Death Epilogue, Emergent Age-5 Temperament & Childhood Gifts (omitempty for golden snapshot compat).
 	StarredChronicleSeqs    []uint64              `json:"starred_chronicle_seqs,omitempty"`
 	PlayerNotes             []PlayerJournalNote   `json:"player_notes,omitempty"`

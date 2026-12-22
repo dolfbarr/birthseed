@@ -1259,6 +1259,12 @@ func (s *System) computeStressContext(
 		if spBW := modern.ActiveSportsBandwidth(pc.SportsProfile); spBW > 0 {
 			used += spBW
 		}
+		if idBW := modern.ActiveIdolBandwidth(pc.IdolCareer); idBW > 0 {
+			used += idBW
+		}
+		if symBW := modern.ActiveSymphonyBandwidth(pc.Symphony); symBW > 0 {
+			used += symBW
+		}
 		socAct, hasSocAct, _ := kernel.BorrowComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial)
 		if hasSocAct && socAct.DatingProfile.Active {
 			used += modern.DatingProfileBWCost

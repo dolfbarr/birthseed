@@ -122,13 +122,27 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 				continue
 			}
-			wantInjPause := r.Domain == modern.HobbyDomainSports && injuredSports
+			wantInjPause := r.Domain == modern.HobbyDomainSports && injuredSports && r.Discipline != modern.HobbyBowling
 			if r.InjuryPaused != wantInjPause {
 				r.InjuryPaused = wantInjPause
 				changed = true
 			}
 			if r.InjuryPaused || (r.Discipline == modern.HobbyRobotics && roboticsPaused) {
 				continue
+			}
+			// v2.21.0 K1: Monthly gear/club upkeep for adult paid pastimes (100% SFC via HouseholdPoolID).
+			if r.Discipline != modern.HobbyRobotics && pc.AgeYears >= 18 && !pc.HasAnyEnrolledDegree() &&
+				ccPtr != nil && ccPtr.Currency != "" && ccPtr.HouseholdPoolID != 0 && cityPtr != nil {
+				if upkeepBps := modern.HobbyMonthlyUpkeepBps(r.Discipline); upkeepBps > 0 {
+					scaledWage := modern.ScaledNominalAmount(cityPtr.MedianFormalWage, ccPtr.CPIIndex, ws.RedenomFactor[ccPtr.Currency])
+					if upkeep, uErr := kernel.MulDiv(scaledWage, upkeepBps, 10_000); uErr == nil && upkeep > 0 {
+						if ws.Ledger.Balance(pid, ccPtr.Currency) >= upkeep {
+							_ = ws.Ledger.Transfer(ws.Clock.Tick, pid, ccPtr.HouseholdPoolID, ccPtr.Currency, upkeep, "hobby:club_gear_upkeep", false)
+						} else {
+							continue
+						}
+					}
+				}
 			}
 
 			activeRank++
@@ -176,13 +190,29 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					civicHealthDelta = 0.15
 				}
 			}
+			if pc.AgeYears >= 6 && (r.Discipline == modern.HobbySauna || r.Discipline == modern.HobbyWalking) && !r.InjuryPaused {
+				if civicHealthDelta < 0.15 {
+					civicHealthDelta = 0.15
+				}
+			}
+			if pc.AgeYears >= 6 && (r.Discipline == modern.HobbyBirdwatching || r.Discipline == modern.HobbyCamping) && !r.InjuryPaused {
+				if civicHealthDelta < 0.12 {
+					civicHealthDelta = 0.12
+				}
+			}
 			if pc.AgeYears >= 6 && r.Discipline == modern.HobbyGardening && !r.InjuryPaused {
 				if civicHealthDelta < 0.10 {
 					civicHealthDelta = 0.10
 				}
 			}
 			if pc.AgeYears >= 12 && r.Discipline == modern.HobbyVolunteering {
-				volRepDelta = 0.15
+				volRepDelta = math.Max(volRepDelta, 0.15)
+			}
+			if pc.AgeYears >= 12 && r.Discipline == modern.HobbyBowling {
+				volRepDelta = math.Max(volRepDelta, 0.08)
+			}
+			if pc.AgeYears >= 18 && r.Discipline == modern.HobbyGolf {
+				volRepDelta = math.Max(volRepDelta, 0.10)
 			}
 			changed = true
 		}
