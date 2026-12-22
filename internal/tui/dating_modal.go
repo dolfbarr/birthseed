@@ -57,7 +57,7 @@ func (m *Model) OpenDatingModal() {
 }
 
 func cycleDatingPlatform(cur string, dir int) string {
-	opts := []string{sim.DatingPlatformSerious, sim.DatingPlatformCasual}
+	opts := []string{sim.DatingPlatformSerious, sim.DatingPlatformCasual, sim.DatingPlatformMatchmaker}
 	return cycleStringOption(opts, cur, dir)
 }
 

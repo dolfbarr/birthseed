@@ -14,7 +14,7 @@ import (
 	"birthseed/internal/tui/kit"
 )
 
-const settingsRowCount = 20
+const settingsRowCount = 25
 
 // OpenSettingsModal opens the persistent Settings modal ([F2]) from either the Launch Screen or active gameplay.
 func (m *Model) OpenSettingsModal() {
@@ -33,34 +33,39 @@ func (m *Model) buildConfigSnapshot() config.Config {
 		cad = st.Cadence.String()
 	}
 	return config.Config{
-		SchemaVersion:           config.CurrentSchemaVersion,
-		Language:                m.Lang,
-		DisplayCurrency:         sim.NormalizeDisplayCurrency(m.DisplayCurrency),
-		MeasurementUnits:        i18n.NormalizeUnits(m.MeasurementUnits),
-		ASCIIMode:               m.IconMode == IconASCII,
-		NerdFonts:               m.IconMode == IconNerd,
-		DefaultCadence:          cad,
-		StorytellerPreset:       m.StorytellerPreset,
-		DefaultBirthRegion:      sim.NormalizeBirthRegion(m.DefaultBirthRegion),
-		ProMarketsMode:          m.ProMarketsMode,
-		AutoInvestMode:          config.AutoInvestModeFromIndex(m.AutoInvestMode),
-		AutoInvestBasis:         m.AutoInvestBasis,
-		AutoInvestPct:           m.AutoInvestPct,
-		AutoInvestReserveMonths: m.AutoInvestReserveMonths,
-		LogFileMode:             m.LogFileMode,
-		AutopilotDefault:        m.AutopilotDefault,
-		AutopilotPreset:         m.AutopilotPreset,
-		AutopilotMilestoneMode:  m.AutopilotMilestoneMode,
-		AutopilotMilestones:     m.AutopilotMilestones,
-		PronounPolicy:           m.PronounPolicy,
-		MemoirVoice:             m.MemoirVoice,
-		DefaultIronman:          m.LaunchIronman,
-		DefaultQuickStart:       m.LaunchQuickStart,
-		PackDirs:                m.PackDirs,
-		EnabledPackIDs:          m.EnabledPackIDs,
-		ColorMode:               string(m.ColorMode),
-		ColorPolarity:           string(m.ColorPolarity),
-		MouseEnabled:            m.MouseEnabled,
+		SchemaVersion:             config.CurrentSchemaVersion,
+		Language:                  m.Lang,
+		DisplayCurrency:           sim.NormalizeDisplayCurrency(m.DisplayCurrency),
+		DisplayPriceBasis:         sim.NormalizeDisplayPriceBasis(m.DisplayPriceBasis),
+		MeasurementUnits:          i18n.NormalizeUnits(m.MeasurementUnits),
+		ContentFilter:             m.ContentFilter,
+		LeaveOutFrighteningScenes: m.LeaveOutFrightening,
+		PauseAndReflect:           m.PauseAndReflect,
+		DefaultPlaySpeed:          speedMultiplierForIdx(m.SpeedIdx),
+		ASCIIMode:                 m.IconMode == IconASCII,
+		NerdFonts:                 m.IconMode == IconNerd,
+		DefaultCadence:            cad,
+		StorytellerPreset:         m.StorytellerPreset,
+		DefaultBirthRegion:        sim.NormalizeBirthRegion(m.DefaultBirthRegion),
+		ProMarketsMode:            m.ProMarketsMode,
+		AutoInvestMode:            config.AutoInvestModeFromIndex(m.AutoInvestMode),
+		AutoInvestBasis:           m.AutoInvestBasis,
+		AutoInvestPct:             m.AutoInvestPct,
+		AutoInvestReserveMonths:   m.AutoInvestReserveMonths,
+		LogFileMode:               m.LogFileMode,
+		AutopilotDefault:          m.AutopilotDefault,
+		AutopilotPreset:           m.AutopilotPreset,
+		AutopilotMilestoneMode:    m.AutopilotMilestoneMode,
+		AutopilotMilestones:       m.AutopilotMilestones,
+		PronounPolicy:             m.PronounPolicy,
+		MemoirVoice:               m.MemoirVoice,
+		DefaultIronman:            m.LaunchIronman,
+		DefaultQuickStart:         m.LaunchQuickStart,
+		PackDirs:                  m.PackDirs,
+		EnabledPackIDs:            m.EnabledPackIDs,
+		ColorMode:                 string(m.ColorMode),
+		ColorPolarity:             string(m.ColorPolarity),
+		MouseEnabled:              m.MouseEnabled,
 	}.Normalized()
 }
 
@@ -68,7 +73,12 @@ func (m *Model) applyConfigToSession(cfg config.Config) {
 	cfg = cfg.Normalized()
 	m.Lang = cfg.Language
 	m.DisplayCurrency = cfg.DisplayCurrency
+	m.DisplayPriceBasis = cfg.DisplayPriceBasis
 	m.MeasurementUnits = cfg.MeasurementUnits
+	m.ContentFilter = cfg.ContentFilter
+	m.LeaveOutFrightening = cfg.LeaveOutFrighteningScenes
+	m.PauseAndReflect = cfg.PauseAndReflect
+	m.SpeedIdx = speedIdxForMultiplier(cfg.DefaultPlaySpeed)
 	switch {
 	case cfg.ASCIIMode:
 		m.IconMode = IconASCII
@@ -107,7 +117,11 @@ func (m *Model) applyConfigToSession(cfg config.Config) {
 
 	if c := m.client(); c != nil {
 		c.SetDisplayCurrency(m.DisplayCurrency)
+		c.SetDisplayPriceBasis(m.DisplayPriceBasis)
 		c.SetMeasurementUnits(m.MeasurementUnits)
+		c.SetContentFilter(m.ContentFilter)
+		c.SetLeaveOutFrightening(m.LeaveOutFrightening)
+		c.SetPauseAndReflect(m.PauseAndReflect)
 		c.SetStorytellerPreset(m.StorytellerPreset)
 		if raw, err := sim.MarshalPayload(sim.SetCadencePayload{Cadence: cfg.DefaultCadence}); err == nil {
 			_, _ = c.Apply(kernel.CommandEnvelope{Type: sim.CmdSetCadence, Payload: raw})
@@ -230,6 +244,16 @@ func (m *Model) cycleSettingRow(row, delta int) tea.Cmd {
 		cfg.AutoInvestPct = cycleIntOptionIndex(config.AutoInvestPctOptions(), cfg.AutoInvestPct, delta)
 	case 19: // Auto-Invest Cash Reserve Floor (Months)
 		cfg.AutoInvestReserveMonths = cycleIntOptionIndex(config.AutoInvestReserveMonthsOptions(), cfg.AutoInvestReserveMonths, delta)
+	case 20: // Price Basis (Nominal vs Real 2026)
+		cfg.DisplayPriceBasis = cycleOptionIndex(config.DisplayPriceBasisOptions(), cfg.DisplayPriceBasis, delta)
+	case 21: // Default Play Speed (1x..16x)
+		cfg.DefaultPlaySpeed = cycleIntOptionIndex(config.PlaySpeedOptions(), cfg.DefaultPlaySpeed, delta)
+	case 22: // Content Filter (Standard / Classroom)
+		cfg.ContentFilter = cycleOptionIndex(config.ContentFilterOptions(), cfg.ContentFilter, delta)
+	case 23: // Leave Out Frightening Scenes
+		cfg.LeaveOutFrighteningScenes = !cfg.LeaveOutFrighteningScenes
+	case 24: // Pause & Reflect Milestone Prompts
+		cfg.PauseAndReflect = !cfg.PauseAndReflect
 	}
 	m.applyConfigToSession(cfg)
 	m.SettingsDirty = true
@@ -421,6 +445,23 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 	}
 	pctVal := fmt.Sprintf("%d%%", cfg.AutoInvestPct)
 	resVal := sim.FormatHumanDuration(cfg.AutoInvestReserveMonths, m.Lang)
+	basisPriceVal := m.tr("ui.settings.price_basis_nominal")
+	if cfg.DisplayPriceBasis == sim.DisplayPriceBasisReal2026 {
+		basisPriceVal = m.tr("ui.settings.price_basis_real2026")
+	}
+	speedVal := fmt.Sprintf("%dx", cfg.DefaultPlaySpeed)
+	filterVal := m.tr("ui.settings.filter_standard")
+	if cfg.ContentFilter == "classroom" {
+		filterVal = m.tr("ui.settings.filter_classroom")
+	}
+	frightVal := m.tr("ui.toggle.off")
+	if cfg.LeaveOutFrighteningScenes {
+		frightVal = m.tr("ui.toggle.on")
+	}
+	reflectVal := m.tr("ui.toggle.off")
+	if cfg.PauseAndReflect {
+		reflectVal = m.tr("ui.toggle.on")
+	}
 
 	return [settingsRowCount]struct{ label, value string }{
 		{m.tr("ui.settings.language"), langVal},
@@ -443,6 +484,11 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 		{m.tr("ui.settings.autoinvest_basis"), basisVal},
 		{m.tr("ui.settings.autoinvest_pct"), pctVal},
 		{m.tr("ui.settings.autoinvest_reserve"), resVal},
+		{m.tr("ui.settings.price_basis"), basisPriceVal},
+		{m.tr("ui.settings.play_speed"), speedVal},
+		{m.tr("ui.settings.content_filter"), filterVal},
+		{m.tr("ui.settings.leave_out_frightening"), frightVal},
+		{m.tr("ui.settings.pause_and_reflect"), reflectVal},
 	}
 }
 

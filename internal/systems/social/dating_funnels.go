@@ -151,9 +151,12 @@ func (s *System) tickOnlineDatingAndRomance(ctx *kernel.TickContext) error {
 	// 4. Generate up to MaxDatingQueue (3) active Online Dating matches when enabled.
 	if soc.DatingProfile.Active && !isExcl && pc.RomanticOrientation != modern.OrientAro && activeMatches < modern.MaxDatingQueue {
 		spawnOdds := 0.24
-		if soc.DatingProfile.PlatformStyle == modern.DatingPlatformCasual {
+		switch soc.DatingProfile.PlatformStyle {
+		case modern.DatingPlatformCasual:
 			spawnOdds *= 1.25
-		} else {
+		case modern.DatingPlatformMatchmaker:
+			spawnOdds *= 1.10
+		default:
 			spawnOdds *= 0.85
 		}
 		switch soc.DatingProfile.BioPresentation {
@@ -236,8 +239,11 @@ func maybeEnqueueCatfishInterrupt(
 		return false
 	}
 	risk := 0.05
-	if cfg.PlatformStyle == modern.DatingPlatformCasual {
+	switch cfg.PlatformStyle {
+	case modern.DatingPlatformCasual:
 		risk *= 1.25
+	case modern.DatingPlatformMatchmaker:
+		risk *= 0.15
 	}
 	if cfg.SearchRadius == modern.DatingRadiusCrossBorder {
 		risk *= 1.30

@@ -59,6 +59,8 @@ func AllKinRelKinds() []string {
 		kernel.RelSibling,
 		kernel.RelGrandparent,
 		kernel.RelGrandchild,
+		kernel.RelGreatGrandparent,
+		kernel.RelGreatGrandchild,
 		kernel.RelAuntUncle,
 		kernel.RelNieceNephew,
 		kernel.RelCousin,
@@ -154,7 +156,7 @@ func WireExtendedKinEdges(ws *kernel.WorldState, parentA, parentB, childID kerne
 		return
 	}
 
-	var siblingIDs, grandparentIDs, auntUncleIDs, cousinIDs []kernel.EntityID
+	var siblingIDs, grandparentIDs, greatGrandparentIDs, auntUncleIDs, cousinIDs []kernel.EntityID
 	for _, pid := range parents {
 		addDirectedKinIfMissing(ws, pid, childID, kernel.RelChild, 85, nil)
 		addDirectedKinIfMissing(ws, childID, pid, kernel.RelParent, 85, nil)
@@ -172,6 +174,13 @@ func WireExtendedKinEdges(ws *kernel.WorldState, parentA, parentB, childID kerne
 		for _, e := range ws.Graph.Incoming(pid, kernel.RelChild) {
 			grandparentIDs = append(grandparentIDs, e.From)
 		}
+		// Grandparents of this parent become great-grandparents (4th generation).
+		for _, e := range ws.Graph.Outgoing(pid, kernel.RelGrandparent) {
+			greatGrandparentIDs = append(greatGrandparentIDs, e.To)
+		}
+		for _, e := range ws.Graph.Incoming(pid, kernel.RelGrandchild) {
+			greatGrandparentIDs = append(greatGrandparentIDs, e.From)
+		}
 		// Siblings of this parent become aunts/uncles; their children become cousins.
 		for _, auID := range collectConnectedIDs(ws, pid, kernel.RelSibling) {
 			auntUncleIDs = append(auntUncleIDs, auID)
@@ -184,15 +193,29 @@ func WireExtendedKinEdges(ws *kernel.WorldState, parentA, parentB, childID kerne
 	for _, sibID := range sortedUniqueEntityIDs(siblingIDs, childID) {
 		addSymmetricKinIfMissing(ws, childID, sibID, kernel.RelSibling, 75)
 	}
-	for _, gpID := range sortedUniqueEntityIDs(grandparentIDs, append([]kernel.EntityID{childID}, parents...)...) {
+	gpExcl := append([]kernel.EntityID{childID}, parents...)
+	resolvedGPs := sortedUniqueEntityIDs(grandparentIDs, gpExcl...)
+	for _, gpID := range resolvedGPs {
 		addDirectedKinIfMissing(ws, gpID, childID, kernel.RelGrandchild, 72, nil)
 		addDirectedKinIfMissing(ws, childID, gpID, kernel.RelGrandparent, 72, nil)
+		// Also traverse parents of each grandparent so 4th-gen edges link even on older saves.
+		for _, e := range ws.Graph.Outgoing(gpID, kernel.RelParent) {
+			greatGrandparentIDs = append(greatGrandparentIDs, e.To)
+		}
+		for _, e := range ws.Graph.Incoming(gpID, kernel.RelChild) {
+			greatGrandparentIDs = append(greatGrandparentIDs, e.From)
+		}
 	}
-	for _, auID := range sortedUniqueEntityIDs(auntUncleIDs, append([]kernel.EntityID{childID}, parents...)...) {
+	ggpExcl := append(slices.Clone(gpExcl), resolvedGPs...)
+	for _, ggpID := range sortedUniqueEntityIDs(greatGrandparentIDs, ggpExcl...) {
+		addDirectedKinIfMissing(ws, ggpID, childID, kernel.RelGreatGrandchild, 66, nil)
+		addDirectedKinIfMissing(ws, childID, ggpID, kernel.RelGreatGrandparent, 66, nil)
+	}
+	for _, auID := range sortedUniqueEntityIDs(auntUncleIDs, gpExcl...) {
 		addDirectedKinIfMissing(ws, auID, childID, kernel.RelNieceNephew, 62, nil)
 		addDirectedKinIfMissing(ws, childID, auID, kernel.RelAuntUncle, 62, nil)
 	}
-	for _, cousID := range sortedUniqueEntityIDs(cousinIDs, append([]kernel.EntityID{childID}, parents...)...) {
+	for _, cousID := range sortedUniqueEntityIDs(cousinIDs, gpExcl...) {
 		addSymmetricKinIfMissing(ws, childID, cousID, kernel.RelCousin, 58)
 	}
 }
@@ -214,7 +237,7 @@ func WireInLawEdges(ws *kernel.WorldState, spouseA, spouseB kernel.EntityID) {
 		rels = append(rels, collectConnectedIDs(ws, otherID, kernel.RelSibling)...)
 		for _, rid := range sortedUniqueEntityIDs(rels, selfID, otherID) {
 			isBlood := false
-			for _, bk := range []string{kernel.RelParent, kernel.RelChild, kernel.RelSibling, kernel.RelGrandparent, kernel.RelGrandchild, kernel.RelAuntUncle, kernel.RelNieceNephew, kernel.RelCousin} {
+			for _, bk := range []string{kernel.RelParent, kernel.RelChild, kernel.RelSibling, kernel.RelGrandparent, kernel.RelGrandchild, kernel.RelGreatGrandparent, kernel.RelGreatGrandchild, kernel.RelAuntUncle, kernel.RelNieceNephew, kernel.RelCousin} {
 				if len(ws.Graph.FindBetween(selfID, rid, bk)) > 0 || len(ws.Graph.FindBetween(rid, selfID, bk)) > 0 {
 					isBlood = true
 					break

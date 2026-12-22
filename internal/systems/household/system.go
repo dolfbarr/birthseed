@@ -684,7 +684,25 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 			nwUSD := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID)
 			var debtUSD kernel.Amount
+			var incomeUSD, expensesUSD, passiveUSD kernel.Amount
 			resCcy := ws.ReserveCurrency()
+			for _, c := range ws.Contracts.ActiveOutflows() {
+				if c.Amount <= 0 {
+					continue
+				}
+				amtUSD := modern.ConvertCurrencyFX(ws, c.Amount, c.Resource, resCcy)
+				if c.Payee == ent.ID {
+					incomeUSD += amtUSD
+					if c.Kind != "salary" && c.Kind != "allowance" {
+						passiveUSD += amtUSD
+					}
+				} else if c.Payer == ent.ID {
+					expensesUSD += amtUSD
+				}
+			}
+			if hasGeo {
+				expensesUSD += modern.ConvertCurrencyFX(ws, upkeepPre.BaseUpkeep, country.Currency, resCcy)
+			}
 			for _, lid := range modern.SortedLoanIDsForActor(ws, ent.ID) {
 				if lEnt := ws.Entities.Get(lid); lEnt != nil && lEnt.Alive {
 					if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, ctx.Components, modern.CompLoan); okL && lc.RemainingPrincipal > 0 {
@@ -698,18 +716,21 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				}
 			}
 			jp := modern.JournalPoint{
-				Tick:          ws.Clock.Tick,
-				AgeYears:      pc.AgeYears,
-				Health:        ent.BaseStats[statHealth],
-				Stress:        ent.BaseStats[statStress],
-				Education:     ent.BaseStats["core:stat:education"],
-				CashUSD:       cashUSD,
-				NetWorthUSD:   nwUSD,
-				Reputation:    ent.BaseStats["core:stat:reputation"],
-				SocialCapital: ent.BaseStats["core:stat:social_capital"],
-				DebtUSD:       debtUSD,
-				BandwidthUsed: pc.BandwidthUsed,
-				BioAge:        float64(pc.AgeYears) + pc.BioAgeOffsetYears,
+				Tick:             ws.Clock.Tick,
+				AgeYears:         pc.AgeYears,
+				Health:           ent.BaseStats[statHealth],
+				Stress:           ent.BaseStats[statStress],
+				Education:        ent.BaseStats["core:stat:education"],
+				CashUSD:          cashUSD,
+				NetWorthUSD:      nwUSD,
+				Reputation:       ent.BaseStats["core:stat:reputation"],
+				SocialCapital:    ent.BaseStats["core:stat:social_capital"],
+				DebtUSD:          debtUSD,
+				IncomeUSD:        incomeUSD,
+				ExpensesUSD:      expensesUSD,
+				PassiveIncomeUSD: passiveUSD,
+				BandwidthUsed:    pc.BandwidthUsed,
+				BioAge:           float64(pc.AgeYears) + pc.BioAgeOffsetYears,
 			}
 			if len(pc.JournalHistory) < 400 {
 				pc.JournalHistory = append(pc.JournalHistory, jp)
@@ -2408,7 +2429,7 @@ func (*System) tickPeakNetWorthCrashShock(ctx *kernel.TickContext, ent *kernel.E
 	}
 }
 
-func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, city modern.CityComponent, cc modern.CountryComponent, hasGeo bool) {
+func (s *System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, city modern.CityComponent, cc modern.CountryComponent, hasGeo bool) {
 	ws := ctx.State
 	tpy := ws.Clock.Calendar.TicksPerYear
 	if tpy <= 0 {
@@ -2420,6 +2441,147 @@ func (*System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Entit
 		age = 0
 	}
 	pc.AgeYears = age
+
+	// v2.14.0 D3: Blank-slate infancy -> Emergent Age-5 Rothbart CBQ temperament, 6 Childhood Gifts & Childhood Dream.
+	if age >= 5 && (len(pc.Traits) == 0 || (pc.Temperament != nil && !pc.Temperament.Emerged)) {
+		var pATraits, pBTraits []string
+		livingParents := 0
+		for _, pe := range ws.Graph.Outgoing(ent.ID, kernel.RelParent) {
+			pEnt := ws.Entities.Get(pe.To)
+			if pEnt == nil {
+				continue
+			}
+			if pEnt.Alive {
+				livingParents++
+			}
+			if ppc, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson); okP {
+				if len(pATraits) == 0 {
+					pATraits = ppc.Traits
+				} else if len(pBTraits) == 0 {
+					pBTraits = ppc.Traits
+				}
+			}
+		}
+		stab := 0.55
+		if livingParents >= 2 {
+			stab += 0.15
+		} else if livingParents == 0 {
+			stab -= 0.25
+		}
+		if ent.BaseStats[statStress] > 55 {
+			stab -= 0.15
+		}
+		switch pc.StartingWealthTier {
+		case "wealthy", "upper_middle":
+			stab += 0.10
+		case "destitute", "poverty":
+			stab -= 0.12
+		}
+		tRNG := kernel.SplitRNG(ws.Seed, "age5_temperament", ent.ID, ws.Clock.Tick)
+		temp, emergedTraits := modern.EmergeAge5Temperament(pATraits, pBTraits, stab, tRNG)
+		pc.Temperament = &temp
+		if len(pc.Traits) == 0 {
+			pc.Traits = emergedTraits
+		}
+		if ent.ID == ws.ActiveActorID {
+			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.temperament_emerged", nil), nil)
+		}
+	}
+
+	// v2.14.0 D3: Fog-of-Discovery reveal for 6 hidden childhood gifts across Ages 5-14.
+	if len(pc.ChildhoodGifts) > 0 && len(pc.DiscoveredGifts) < len(pc.ChildhoodGifts) {
+		revealGift := func(all bool) {
+			for _, g := range pc.ChildhoodGifts {
+				if slices.Contains(pc.DiscoveredGifts, g) {
+					continue
+				}
+				pc.DiscoveredGifts = append(pc.DiscoveredGifts, g)
+				if ent.ID == ws.ActiveActorID {
+					ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.gift_discovered", map[string]kernel.ParamValue{
+						"Gift": kernel.RefParam(kernel.NewTextRef("modern.gift."+g, nil)),
+					}), nil)
+				}
+				if !all {
+					return
+				}
+			}
+		}
+		switch {
+		case age >= 14:
+			revealGift(true)
+		case prevAge < 6 && age >= 6:
+			revealGift(false)
+		case prevAge < 10 && age >= 10:
+			revealGift(false)
+		}
+	}
+
+	// v2.14.0 D3: Formative Childhood Dream track (Age 6-10) & Career Rung >= 3 fulfillment milestone.
+	if ent.ID == ws.ActiveActorID {
+		if pc.ChildhoodDreamTrack == "" && age >= 7 && age <= 10 && prevAge < 7 {
+			dRNG := kernel.SplitRNG(ws.Seed, "childhood_dream", ent.ID, ws.Clock.Tick)
+			pc.ChildhoodDreamTrack = modern.SampleChildhoodDreamTrack(pc.LatentAptitudes, pc.ChildhoodGifts, dRNG)
+			if pc.ChildhoodDreamTrack != "" {
+				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.childhood_dream_formed", map[string]kernel.ParamValue{
+					"Track": kernel.RefParam(kernel.NewTextRef("modern.track."+pc.ChildhoodDreamTrack, nil)),
+				}), nil)
+			}
+		}
+		if pc.ChildhoodDreamTrack != "" && !pc.ChildhoodDreamFulfilled {
+			if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
+				for _, cdef := range s.careers {
+					if cdef.ID == car.CareerDefID && cdef.TrackID == pc.ChildhoodDreamTrack && cdef.Rung >= 3 {
+						pc.ChildhoodDreamFulfilled = true
+						modern.RecordMemoryAnchor(pc, modern.MemoryAnchor{
+							ID:       fmt.Sprintf("dream_%d", ws.Clock.Tick),
+							Kind:     modern.AnchorKindCareer,
+							Tick:     ws.Clock.Tick,
+							AgeYears: age,
+							CityID:   pc.ResidenceCityID,
+							Tag:      "childhood_dream:" + pc.ChildhoodDreamTrack,
+							Weight:   3,
+						})
+						ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.childhood_dream_fulfilled", map[string]kernel.ParamValue{
+							"Track": kernel.RefParam(kernel.NewTextRef("modern.track."+pc.ChildhoodDreamTrack, nil)),
+						}), nil)
+						break
+					}
+				}
+			}
+		}
+		// v2.14.0 D1: Lightweight LifetimeMetrics counters for Death Screen "Life in Quirky Numbers".
+		if pc.LifetimeMetrics == nil {
+			pc.LifetimeMetrics = &modern.LifetimeMetrics{}
+		}
+		if age >= 14 {
+			cups := 18
+			if ent.BaseStats[statStress] >= 55 {
+				cups += 12
+			}
+			if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
+				cups += 8
+			}
+			pc.LifetimeMetrics.CoffeesOrTeas += cups
+		}
+		if age >= 6 && ws.Clock.Tick%3 == 0 {
+			books := 1
+			if pc.SchoolStatus == modern.SchoolStatusEnrolled || pc.EnrolledDegree != "" || ent.BaseStats[statEducation] >= 65 {
+				books = 2
+			}
+			pc.LifetimeMetrics.BooksRead += books
+		}
+		if pc.TripsTaken > pc.LifetimeMetrics.FlightsTaken {
+			pc.LifetimeMetrics.FlightsTaken = pc.TripsTaken
+		}
+		if hc, okHC, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth); okHC && hc.PetSeq > pc.LifetimeMetrics.PetsLoved {
+			pc.LifetimeMetrics.PetsLoved = hc.PetSeq
+		}
+		if age > prevAge {
+			if car, okCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCar && car.EmployerID != 0 {
+				pc.LifetimeMetrics.YearsWorked++
+			}
+		}
+	}
 
 	// Childhood discovery ("Fog of Birth"): latent innate talents/conditions surface organically across Ages 5-14.
 	if len(pc.RevealedCongenital) < len(pc.CongenitalTraits) {

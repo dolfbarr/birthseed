@@ -36,6 +36,28 @@ export function formatMoney(money) {
   return money.formatted || '--';
 }
 
+export function formatNominalMoney(money) {
+  if (!money) return '--';
+  return money.formatted || '--';
+}
+
+export function deflateAmountToReal2026(minor, deflator) {
+  const n = Number(minor || 0);
+  const d = Number(deflator || 1);
+  if (!Number.isFinite(n) || !Number.isFinite(d) || d <= 0) return n;
+  return Math.round(n / d);
+}
+
+export function playSpeedDelayMs(speed) {
+  switch (Number(speed)) {
+    case 2: return 325;
+    case 4: return 160;
+    case 8: return 80;
+    case 16: return 40;
+    default: return 650;
+  }
+}
+
 export function meter4(val) {
   const filled = Math.max(0, Math.min(4, Math.round((val || 0) / 25)));
   return '█'.repeat(filled) + '░'.repeat(4 - filled);

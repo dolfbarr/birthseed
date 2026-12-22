@@ -6022,3 +6022,169 @@ storylets:
         cash_delta_usd: -100000
         reputation_delta: 5
         compliance_risk_delta: 4
+  - id: "v214_pet_quirk_zoomies"
+    title_key: "modern.story.v214_pet_quirk_zoomies.title"
+    body_key: "modern.story.v214_pet_quirk_zoomies.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 24
+    min_age: 10
+    require_has_pets: true
+    allow_retired: true
+    weight: 0.22
+    choices:
+      - id: "join_play"
+        label_key: "modern.story.v214_pet_quirk_zoomies.c1"
+        cost_usd: 0
+        stress_delta: -4
+        health_delta: 1
+  - id: "v214_pet_quirk_clever_trick"
+    title_key: "modern.story.v214_pet_quirk_clever_trick.title"
+    body_key: "modern.story.v214_pet_quirk_clever_trick.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 30
+    min_age: 12
+    require_has_pets: true
+    allow_retired: true
+    weight: 0.20
+    choices:
+      - id: "reward_treat"
+        label_key: "modern.story.v214_pet_quirk_clever_trick.c1"
+        cost_usd: 0
+        stress_delta: -3
+        reputation_delta: 1
+  - id: "v214_pet_quirk_mischief"
+    title_key: "modern.story.v214_pet_quirk_mischief.title"
+    body_key: "modern.story.v214_pet_quirk_mischief.body"
+    category: "life"
+    critical: true
+    cooldown_ticks: 36
+    min_age: 18
+    require_has_pets: true
+    allow_retired: true
+    weight: 0.16
+    choices:
+      - id: "laugh_and_clean"
+        label_key: "modern.story.v214_pet_quirk_mischief.c1"
+        cost_usd: 0
+        stress_delta: -2
+      - id: "buy_puzzle_toy"
+        label_key: "modern.story.v214_pet_quirk_mischief.c2"
+        cost_usd: 4500
+        cash_delta_usd: -4500
+        stress_delta: -5
+      - id: "firm_training"
+        label_key: "modern.story.v214_pet_quirk_mischief.c3"
+        cost_usd: 0
+        stress_delta: 1
+        reputation_delta: 1
+  - id: "v214_pet_quirk_park_friend"
+    title_key: "modern.story.v214_pet_quirk_park_friend.title"
+    body_key: "modern.story.v214_pet_quirk_park_friend.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 42
+    min_age: 18
+    require_has_pets: true
+    allow_retired: true
+    weight: 0.15
+    choices:
+      - id: "chat_with_owner"
+        label_key: "modern.story.v214_pet_quirk_park_friend.c1"
+        cost_usd: 0
+        stress_delta: -3
+        spawn_friend: true
+      - id: "polite_nod"
+        label_key: "modern.story.v214_pet_quirk_park_friend.c2"
+        cost_usd: 0
+        stress_delta: -1
+      - id: "share_treats"
+        label_key: "modern.story.v214_pet_quirk_park_friend.c3"
+        cost_usd: 1500
+        cash_delta_usd: -1500
+        stress_delta: -4
+        reputation_delta: 1
+        spawn_friend: true
+  - id: "v214_senior_romance_bookshop"
+    title_key: "modern.story.v214_senior_romance_bookshop.title"
+    body_key: "modern.story.v214_senior_romance_bookshop.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 65
+    require_no_partner: true
+    allow_retired: true
+    weight: 0.18
+    choices:
+      - id: "invite_tea"
+        label_key: "modern.story.v214_senior_romance_bookshop.c1"
+        cost_usd: 0
+        stress_delta: -5
+        spawn_friend: true
+      - id: "enjoy_quiet_read"
+        label_key: "modern.story.v214_senior_romance_bookshop.c2"
+        cost_usd: 0
+        stress_delta: -2
+      - id: "gift_hardcover"
+        label_key: "modern.story.v214_senior_romance_bookshop.c3"
+        cost_usd: 3500
+        cash_delta_usd: -3500
+        stress_delta: -6
+        reputation_delta: 2
+        spawn_friend: true
+  - id: "v214_senior_romance_dance_club"
+    title_key: "modern.story.v214_senior_romance_dance_club.title"
+    body_key: "modern.story.v214_senior_romance_dance_club.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 48
+    min_age: 65
+    require_no_partner: true
+    allow_retired: true
+    weight: 0.16
+    choices:
+      - id: "join_waltz"
+        label_key: "modern.story.v214_senior_romance_dance_club.c1"
+        cost_usd: 0
+        stress_delta: -6
+        health_delta: 2
+        spawn_friend: true
+      - id: "watch_from_table"
+        label_key: "modern.story.v214_senior_romance_dance_club.c2"
+        cost_usd: 0
+        stress_delta: -2
+      - id: "book_dance_class"
+        label_key: "modern.story.v214_senior_romance_dance_club.c3"
+        cost_usd: 8000
+        cash_delta_usd: -8000
+        stress_delta: -7
+        health_delta: 3
+        spawn_friend: true
+  - id: "v214_senior_romance_travel_group"
+    title_key: "modern.story.v214_senior_romance_travel_group.title"
+    body_key: "modern.story.v214_senior_romance_travel_group.body"
+    category: "social"
+    critical: true
+    cooldown_ticks: 60
+    min_age: 65
+    require_no_partner: true
+    allow_retired: true
+    weight: 0.14
+    choices:
+      - id: "walk_botanical_garden"
+        label_key: "modern.story.v214_senior_romance_travel_group.c2"
+        cost_usd: 0
+        stress_delta: -4
+        health_delta: 1
+      - id: "book_day_excursion"
+        label_key: "modern.story.v214_senior_romance_travel_group.c1"
+        cost_usd: 15000
+        cash_delta_usd: -15000
+        stress_delta: -8
+        spawn_friend: true
+      - id: "swap_postcards"
+        label_key: "modern.story.v214_senior_romance_travel_group.c3"
+        cost_usd: 0
+        stress_delta: -2
+        reputation_delta: 1

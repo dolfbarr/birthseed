@@ -106,10 +106,11 @@ const (
 	LandGradeCropland   = modern.LandGradeCropland
 	LandGradeTimberland = modern.LandGradeTimberland
 
-	RateTypeFixed      = modern.RateTypeFixed
-	RateTypeVariable   = modern.RateTypeVariable
-	LoanKindCreditLine = modern.LoanKindCreditLine
-	LoanKindMortgage   = modern.LoanKindMortgage
+	RateTypeFixed           = modern.RateTypeFixed
+	RateTypeVariable        = modern.RateTypeVariable
+	LoanKindCreditLine      = modern.LoanKindCreditLine
+	LoanKindMortgage        = modern.LoanKindMortgage
+	LoanKindReverseMortgage = modern.LoanKindReverseMortgage
 
 	BizArchetypeStandard            = modern.BizArchetypeStandard
 	BizArchetypePrivatePractice     = modern.BizArchetypePrivatePractice
@@ -180,18 +181,19 @@ const (
 	StageDivorced           = modern.StageDivorced
 	StageWidowed            = modern.StageWidowed
 
-	DatingPlatformSerious   = modern.DatingPlatformSerious
-	DatingPlatformCasual    = modern.DatingPlatformCasual
-	DatingIntentCasual      = modern.DatingIntentCasual
-	DatingIntentLongTerm    = modern.DatingIntentLongTerm
-	DatingIntentMarriage    = modern.DatingIntentMarriage
-	DatingRadiusLocal       = modern.DatingRadiusLocal
-	DatingRadiusCrossBorder = modern.DatingRadiusCrossBorder
-	DatingBioAuthentic      = modern.DatingBioAuthentic
-	DatingBioPolished       = modern.DatingBioPolished
-	DatingBioExaggerated    = modern.DatingBioExaggerated
-	DatingProfileBWCost     = modern.DatingProfileBWCost
-	MaxDatingQueue          = modern.MaxDatingQueue
+	DatingPlatformSerious    = modern.DatingPlatformSerious
+	DatingPlatformCasual     = modern.DatingPlatformCasual
+	DatingPlatformMatchmaker = modern.DatingPlatformMatchmaker
+	DatingIntentCasual       = modern.DatingIntentCasual
+	DatingIntentLongTerm     = modern.DatingIntentLongTerm
+	DatingIntentMarriage     = modern.DatingIntentMarriage
+	DatingRadiusLocal        = modern.DatingRadiusLocal
+	DatingRadiusCrossBorder  = modern.DatingRadiusCrossBorder
+	DatingBioAuthentic       = modern.DatingBioAuthentic
+	DatingBioPolished        = modern.DatingBioPolished
+	DatingBioExaggerated     = modern.DatingBioExaggerated
+	DatingProfileBWCost      = modern.DatingProfileBWCost
+	MaxDatingQueue           = modern.MaxDatingQueue
 
 	PrenatalPrepStandard      = modern.PrenatalPrepStandard
 	PrenatalPrepComprehensive = modern.PrenatalPrepComprehensive

@@ -182,12 +182,33 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.7.0)', () => {
     await expect(page.locator('[data-people-sub="crime"]')).toBeVisible({ timeout: 5_000 });
     await page.locator('#tab-story').click();
 
-    // Replays & Offline Tools Modal (Open-Data Licenses)
+    // Replays & Offline Tools Modal (Open-Data Licenses + v2.14.0 Interactive Spotlight Tutorial)
     await page.locator('#btn-tools').click();
     await expect(page.locator('#dlg-tools')).toBeVisible({ timeout: 10_000 });
     await page.locator('#btn-tools-licenses').click();
     await expect(page.locator('#tools-licenses-out')).toBeVisible({ timeout: 10_000 });
-    await page.locator('#dlg-tools [data-close="dlg-tools"]').click();
+    await page.locator('#btn-tools-tutorial').click();
+    await expect(page.locator('#tutorial-overlay')).toBeVisible({ timeout: 10_000 });
+    if (process.env.CAPTURE_V2140_TUTORIAL_SHOT) {
+      await page.screenshot({ path: process.env.CAPTURE_V2140_TUTORIAL_SHOT, fullPage: false });
+    }
+    await page.locator('#btn-tut-next').click();
+    await expect(page.locator('#tutorial-overlay .pill-accent')).toContainText('2 / 8');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#tutorial-overlay')).toBeHidden({ timeout: 5_000 });
+
+    // v2.14.0 Price Basis Toggle (Nominal <-> Real 2026), 1x-16x Speed Cycle & Procedural Audio Mute
+    await page.locator('#btn-price-basis').click();
+    await expect(page.locator('#btn-price-basis')).toContainText('2026', { timeout: 5_000 });
+    await page.locator('#btn-speed').click();
+    await page.locator('#btn-audio-mute').click();
+    if (process.env.CAPTURE_V2140_CHARTS_SHOT) {
+      await page.locator('#tab-money').click();
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: process.env.CAPTURE_V2140_CHARTS_SHOT, fullPage: false });
+      await page.locator('#tab-story').click();
+    }
+    await page.locator('#btn-price-basis').click();
 
     // Language toggle EN -> RU -> EN (zero Russian calques)
     await page.locator('#btn-lang').click();

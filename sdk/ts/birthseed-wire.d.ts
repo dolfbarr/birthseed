@@ -389,6 +389,20 @@ export interface OverviewDTO {
   scenario_medal?: string;
   pending_interrupts: number;
   opportunities: number;
+  custom_nickname?: string;
+  custom_epitaph?: string;
+  display_price_basis?: string;
+  price_basis_deflator?: number;
+  seasonal_weather_label?: string;
+  seasonal_weather_key?: string;
+  seasonal_temp_c?: number;
+  starred_chronicle_seqs?: number[];
+  discovered_gifts?: string[];
+  childhood_dream_track?: string;
+  childhood_dream_fulfilled?: boolean;
+  temperament_surgency?: number;
+  temperament_neg_aff?: number;
+  temperament_eff_ctrl?: number;
 }
 
 export interface PortfolioDTO {
@@ -467,9 +481,22 @@ export interface SessionHelloDTO {
 export interface SessionPrefsDTO {
   lang: string;
   display_currency: string;
+  display_price_basis?: string;
   units: string;
   theme?: string;
   content_filter?: string;
+  leave_out_frightening_scenes?: boolean | null;
+  pause_and_reflect?: boolean | null;
+  hide_decision_cards_auto?: boolean | null;
+  default_play_speed?: number;
+  break_reminder_minutes?: number;
+  font_scale?: number;
+  tutorial_completed?: boolean | null;
+  tutorial_hints_enabled?: boolean | null;
+  audio_enabled?: boolean | null;
+  master_volume?: number | null;
+  music_volume?: number | null;
+  sfx_volume?: number | null;
 }
 
 export interface SocialContactDTO {

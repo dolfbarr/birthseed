@@ -75,9 +75,34 @@ var speedIntervals = []time.Duration{
 	900 * time.Millisecond, // 1x
 	420 * time.Millisecond, // 2x
 	160 * time.Millisecond, // 4x
+	80 * time.Millisecond,  // 8x
+	40 * time.Millisecond,  // 16x
 }
 
-var speedLabels = []string{"1x", "2x", "4x"}
+var speedLabels = []string{"1x", "2x", "4x", "8x", "16x"}
+
+func speedIdxForMultiplier(mult int) int {
+	switch mult {
+	case 2:
+		return 1
+	case 4:
+		return 2
+	case 8:
+		return 3
+	case 16:
+		return 4
+	default:
+		return 0
+	}
+}
+
+func speedMultiplierForIdx(idx int) int {
+	opts := config.PlaySpeedOptions()
+	if idx >= 0 && idx < len(opts) {
+		return opts[idx]
+	}
+	return 1
+}
 
 // TimelineBranch stores lightweight branch metadata + compressed head snapshot
 // for Sandbox timeline forking/switching/diffing (backed by bounded LRU + SQLite TimelineStore).
@@ -268,7 +293,12 @@ type Options struct {
 	ConfigPath              string
 	ConfigWarning           string
 	DisplayCurrency         string
+	DisplayPriceBasis       string
 	MeasurementUnits        string
+	ContentFilter           string
+	LeaveOutFrightening     bool
+	PauseAndReflect         bool
+	DefaultPlaySpeed        int
 	StorytellerPreset       string
 	DefaultBirthRegion      string
 	ProMarketsMode          bool
@@ -375,7 +405,11 @@ type Model struct {
 	ConfigPath             string
 	ConfigWarning          string
 	DisplayCurrency        string
+	DisplayPriceBasis      string
 	MeasurementUnits       string
+	ContentFilter          string
+	LeaveOutFrightening    bool
+	PauseAndReflect        bool
 	StorytellerPreset      string
 	DefaultBirthRegion     string
 	LogFileMode            string

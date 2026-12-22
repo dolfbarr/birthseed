@@ -58,16 +58,28 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 	}
 	playBtn := playStyle.Render(playBtnRaw)
 
-	// Speed pills [1x][2x][4x].
-	speedParts := make([]string, len(speedLabels))
-	speedRaws := make([]string, len(speedLabels))
-	for i, lbl := range speedLabels {
-		raw := "[" + lbl + "]"
-		speedRaws[i] = raw
-		if i == m.SpeedIdx {
-			speedParts[i] = m.Theme.Selected.Render(raw)
-		} else {
-			speedParts[i] = m.Theme.Muted.Render(raw)
+	// Speed pills: compact single cycle pill at < 100w, full [1x][2x][4x][8x][16x] at >= 100w.
+	var speedParts, speedRaws []string
+	var speedIdxs []int
+	if compact {
+		curIdx := clampInt(m.SpeedIdx, 0, len(speedLabels)-1)
+		raw := "[" + speedLabels[curIdx] + "]"
+		speedRaws = []string{raw}
+		speedParts = []string{m.Theme.Selected.Render(raw)}
+		speedIdxs = []int{(curIdx + 1) % len(speedLabels)}
+	} else {
+		speedParts = make([]string, len(speedLabels))
+		speedRaws = make([]string, len(speedLabels))
+		speedIdxs = make([]int, len(speedLabels))
+		for i, lbl := range speedLabels {
+			raw := "[" + lbl + "]"
+			speedRaws[i] = raw
+			speedIdxs[i] = i
+			if i == m.SpeedIdx {
+				speedParts[i] = m.Theme.Selected.Render(raw)
+			} else {
+				speedParts[i] = m.Theme.Muted.Render(raw)
+			}
 		}
 	}
 	speedGroup := strings.Join(speedParts, "")
@@ -106,7 +118,7 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		cx := rx + pw + 1
 		for i, raw := range speedRaws {
 			sw := ansi.StringWidth(raw)
-			idx := i
+			idx := speedIdxs[i]
 			m.addHit(cx, 0, cx+sw-1, 0, func(mod *Model) tea.Cmd { return mod.SetSpeed(idx) })
 			cx += sw
 		}

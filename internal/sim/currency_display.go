@@ -14,6 +14,22 @@ import (
 // DisplayCurrencyLocal disables display conversion and renders amounts in their native currency.
 const DisplayCurrencyLocal = "local"
 
+// DisplayPriceBasis constants select nominal currency vs 2026 constant purchasing power display (v2.14.0 D4).
+const (
+	DisplayPriceBasisNominal  = "nominal"
+	DisplayPriceBasisReal2026 = "real_2026"
+)
+
+// NormalizeDisplayPriceBasis canonicalizes a price basis mode to "nominal" or "real_2026".
+func NormalizeDisplayPriceBasis(basis string) string {
+	switch strings.ToLower(strings.TrimSpace(basis)) {
+	case DisplayPriceBasisReal2026, "real2026", "2026":
+		return DisplayPriceBasisReal2026
+	default:
+		return DisplayPriceBasisNominal
+	}
+}
+
 const displayFXScale int64 = 1_000_000
 
 // DisplayCurrencyInfo describes one supported UI presentation currency.
@@ -128,6 +144,106 @@ func (e *Engine) DisplayCurrency() string {
 	return e.NormalizeDisplayCurrencyForEngine(e.displayCurrency)
 }
 
+// SetDisplayPriceBasis configures non-serialized "nominal" vs "real_2026" purchasing-power presentation
+// without mutating WorldState or RNG.
+func (e *Engine) SetDisplayPriceBasis(basis string) {
+	if e == nil {
+		return
+	}
+	norm := NormalizeDisplayPriceBasis(basis)
+	if e.displayPriceBasis != norm {
+		e.displayPriceBasis = norm
+		e.mutSeq++
+	}
+}
+
+// DisplayPriceBasis returns the active presentation price basis ("nominal" or "real_2026").
+func (e *Engine) DisplayPriceBasis() string {
+	if e == nil || e.displayPriceBasis == "" {
+		return DisplayPriceBasisNominal
+	}
+	return NormalizeDisplayPriceBasis(e.displayPriceBasis)
+}
+
+// PriceBasisDeflator returns the pure presentation-layer CPI/Redenomination deflator (> 0) for sourceCcy
+// to convert nominal amounts into constant 2026 purchasing power: real2026 = nominal / (CPIIndex / RedenomFactor).
+func (e *Engine) PriceBasisDeflator(sourceCcy kernel.ResourceID) float64 {
+	if e == nil || e.State == nil {
+		return 1.0
+	}
+	src := kernel.ResourceID(strings.ToLower(strings.TrimSpace(string(sourceCcy))))
+	if src == "" {
+		src = e.State.ReserveCurrency()
+	}
+	redenom := e.State.RedenomFactor[src]
+	if redenom <= 0 {
+		redenom = 1
+	}
+	cpi := 0.0
+	for _, cid := range e.State.Entities.ByKind(kernel.KindCountry) {
+		cEnt := e.State.Entities.Get(cid)
+		if cEnt == nil {
+			continue
+		}
+		if cc, ok, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); ok && cc.Currency == src && cc.CPIIndex > 0 {
+			cpi = cc.CPIIndex
+			break
+		}
+	}
+	if cpi <= 0 {
+		if poolEnt := e.findSimLODPool(); poolEnt != nil {
+			if comp, ok, _ := kernel.BorrowComponent[modern.SimLODComponent](poolEnt, e.Components, modern.CompSimLOD); ok {
+				upper := strings.ToUpper(string(src))
+				for _, c := range comp.Countries {
+					if strings.EqualFold(c.CurrencyCode, upper) && c.CPIIndex > 0 {
+						cpi = c.CPIIndex
+						break
+					}
+				}
+			}
+		}
+	}
+	if cpi <= 0 {
+		cpi = 1.0
+	}
+	deflator := cpi / float64(redenom)
+	if deflator <= 0 || math.IsNaN(deflator) || math.IsInf(deflator, 0) {
+		return 1.0
+	}
+	return deflator
+}
+
+func (e *Engine) applyPriceBasisDeflation(minor kernel.Amount, sourceCcy kernel.ResourceID) kernel.Amount {
+	if e == nil || e.DisplayPriceBasis() != DisplayPriceBasisReal2026 || minor == 0 {
+		return minor
+	}
+	deflator := e.PriceBasisDeflator(sourceCcy)
+	if math.Abs(deflator-1.0) < 1e-6 {
+		return minor
+	}
+	scaledDef := int64(math.Round(deflator * float64(displayFXScale)))
+	if scaledDef <= 0 {
+		return minor
+	}
+	neg := minor < 0
+	absMinor := minor
+	if neg {
+		if minor == math.MinInt64 {
+			absMinor = math.MaxInt64
+		} else {
+			absMinor = -minor
+		}
+	}
+	out, err := kernel.MulDiv(absMinor, displayFXScale, scaledDef)
+	if err != nil {
+		return minor
+	}
+	if neg {
+		return -out
+	}
+	return out
+}
+
 // SetMeasurementUnits sets non-serialized UI measurement units ("metric" or "imperial") without touching WorldState or RNG.
 func (e *Engine) SetMeasurementUnits(units string) {
 	if e == nil {
@@ -229,8 +345,20 @@ func (e *Engine) LiveFXRatePerUSD(ccy kernel.ResourceID) (float64, string) {
 }
 
 // ConvertForDisplay converts a monetary amount from sourceCcy into the active DisplayCurrency
-// at mid-market spot FX (zero spread) using exact 128-bit kernel.MulDiv arithmetic.
+// (and optional 2026 constant purchasing power basis) at mid-market spot FX using exact 128-bit kernel.MulDiv arithmetic.
 func (e *Engine) ConvertForDisplay(minor kernel.Amount, sourceCcy kernel.ResourceID) (kernel.Amount, string) {
+	conv, sym := e.convertNominalForDisplay(minor, sourceCcy)
+	if e != nil && e.DisplayPriceBasis() == DisplayPriceBasisReal2026 {
+		targetCcy := sourceCcy
+		if dc := e.DisplayCurrency(); dc != DisplayCurrencyLocal {
+			targetCcy = kernel.ResourceID(dc)
+		}
+		conv = e.applyPriceBasisDeflation(conv, targetCcy)
+	}
+	return conv, sym
+}
+
+func (e *Engine) convertNominalForDisplay(minor kernel.Amount, sourceCcy kernel.ResourceID) (kernel.Amount, string) {
 	src := kernel.ResourceID(strings.ToLower(strings.TrimSpace(string(sourceCcy))))
 	if src == "" {
 		src = kernel.ReserveCurrency
@@ -284,9 +412,15 @@ func (e *Engine) ConvertForDisplay(minor kernel.Amount, sourceCcy kernel.Resourc
 	return dstMinor, dstSym
 }
 
-// FormatDisplayMoney converts minor from sourceCcy into the active DisplayCurrency and renders human-readable money.
+// FormatDisplayMoney converts minor from sourceCcy into the active DisplayCurrency (and active PriceBasis) and renders human-readable money.
 func (e *Engine) FormatDisplayMoney(minor kernel.Amount, sourceCcy kernel.ResourceID) string {
 	conv, sym := e.ConvertForDisplay(minor, sourceCcy)
+	return FormatHumanMoney(conv, sym)
+}
+
+// FormatNominalMoney always formats minor in nominal (undeflated) DisplayCurrency for tooltips and nominal drawers.
+func (e *Engine) FormatNominalMoney(minor kernel.Amount, sourceCcy kernel.ResourceID) string {
+	conv, sym := e.convertNominalForDisplay(minor, sourceCcy)
 	return FormatHumanMoney(conv, sym)
 }
 

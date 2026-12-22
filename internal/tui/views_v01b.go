@@ -1588,7 +1588,7 @@ func socialRelationBucket(rel string) int {
 	switch rel {
 	case "grandparent", "great_grandparent", "parent", "aunt_uncle":
 		return 0
-	case "child", "grandchild", "niece_nephew":
+	case "child", "grandchild", "great_grandchild", "niece_nephew":
 		return 2
 	default:
 		return 1

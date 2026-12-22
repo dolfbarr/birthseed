@@ -165,6 +165,7 @@ func (s *System) tickAffairDiscovery(
 					{ID: "confess_apologize", Label: kernel.NewTextRef("modern.story.affair_discovery.choice_confess", nil)},
 					{ID: "deny_cover_up", Label: kernel.NewTextRef("modern.story.affair_discovery.choice_deny", nil)},
 					{ID: "leave_for_lover", Label: kernel.NewTextRef("modern.story.affair_discovery.choice_leave", nil)},
+					{ID: "negotiate_open_relationship", Label: kernel.NewTextRef("modern.story.affair_discovery.choice_open", nil)},
 				},
 			})
 			if actor.BaseStats["core:stat:reputation"] >= 60 && ws.StoryletCooldowns[modern.StoryletCivicAffairScandal] <= ws.Clock.Tick {

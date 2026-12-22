@@ -28,10 +28,14 @@ const (
 	TransitionLegalComplete = "legal_complete"
 )
 
-// Online dating configuration enums (Locked R5).
+// Online dating configuration enums (Locked R5 + v2.14.0 Matchmaking Agency tier).
 const (
-	DatingPlatformCasual  = "casual_app"
-	DatingPlatformSerious = "serious_site"
+	DatingPlatformCasual     = "casual_app"
+	DatingPlatformSerious    = "serious_site"
+	DatingPlatformMatchmaker = "matchmaking_agency"
+
+	// MatchmakingAgencyFeeUSD is the 2026 baseline upfront vetting retainer (minor units = $1,200).
+	MatchmakingAgencyFeeUSD kernel.Amount = 120_000
 
 	DatingIntentCasual   = "casual"
 	DatingIntentLongTerm = "long_term"
@@ -149,8 +153,11 @@ func NormalizeDatingProfile(cfg *DatingProfileConfig, actorAge int) {
 	if cfg == nil {
 		return
 	}
-	if cfg.PlatformStyle != DatingPlatformCasual && cfg.PlatformStyle != DatingPlatformSerious {
+	if cfg.PlatformStyle != DatingPlatformCasual && cfg.PlatformStyle != DatingPlatformSerious && cfg.PlatformStyle != DatingPlatformMatchmaker {
 		cfg.PlatformStyle = DatingPlatformSerious
+	}
+	if cfg.PlatformStyle == DatingPlatformMatchmaker {
+		cfg.Intent = DatingIntentMarriage
 	}
 	if cfg.Intent != DatingIntentCasual && cfg.Intent != DatingIntentLongTerm && cfg.Intent != DatingIntentMarriage {
 		cfg.Intent = DatingIntentLongTerm
@@ -889,8 +896,11 @@ func ComputeRekindleOdds(compat, trust, charismaBias float64) LogOddsResult {
 // ComputeDatingGhostOdds evaluates monthly ghosting risk on RelAppMatch or early stage:dating app connections.
 func ComputeDatingGhostOdds(platformStyle string, compat float64, intentAligned bool, bioPresentation string, boostActive bool) LogOddsResult {
 	base := 0.13
-	if platformStyle == DatingPlatformCasual {
+	switch platformStyle {
+	case DatingPlatformCasual:
 		base = 0.28
+	case DatingPlatformMatchmaker:
+		base = 0.05
 	}
 	var factors []LogOddsFactor
 	if compat >= 70 {

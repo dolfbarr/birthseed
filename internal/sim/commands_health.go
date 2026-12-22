@@ -967,11 +967,17 @@ func (h *adoptPetHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	spec := modern.PetSpeciesSpec(p.Species)
 	span := max(1, spec.MaxLifeMonths-spec.MinLifeMonths+1)
 	lifespan := spec.MinLifeMonths + rng.IntN(span)
+	breed, coat, startAgeMonths := modern.SamplePetAppearance(p.Species, p.Origin, rng)
+	if startAgeMonths >= lifespan-12 && lifespan > 24 {
+		startAgeMonths = lifespan - 18
+	}
 	rec := modern.PetRecord{
 		ID:             fmt.Sprintf("pet_%d_%d", ws.Clock.Tick, hc.PetSeq),
 		Species:        p.Species,
 		NameKey:        nameKey,
-		AgeMonths:      12,
+		Breed:          breed,
+		CoatColor:      coat,
+		AgeMonths:      startAgeMonths,
 		LifespanMonths: lifespan,
 		Health:         95.0,
 		AdoptedAtTick:  ws.Clock.Tick,
@@ -1198,6 +1204,109 @@ func (e *Engine) resolvePetCareWarning(ctx *kernel.TickContext, intr kernel.Pend
 		hc.Pets[idx].Health = clampFloat(hc.Pets[idx].Health-10, 0, 100)
 	}
 	_ = kernel.SetComponent(actor, e.Components, modern.CompHealth, hc)
+}
+
+func (e *Engine) resolvePetLitter(ctx *kernel.TickContext, intr kernel.PendingInterrupt, choiceID string) {
+	ws := ctx.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return
+	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth)
+	if len(hc.Pets) == 0 {
+		return
+	}
+	idx := targetPetIndex(hc.Pets, intr)
+	parent := hc.Pets[idx]
+	if choiceID == "keep_one" && len(hc.Pets) < modern.MaxCompanionPets {
+		hc.PetSeq++
+		rng := kernel.SplitRNG(ws.Seed, fmt.Sprintf("pet_litter_baby_%d", hc.PetSeq), actor.ID, ws.Clock.Tick)
+		nameKey := fmt.Sprintf("modern.pet.name.%s.%d", parent.Species, rng.IntN(6))
+		spec := modern.PetSpeciesSpec(parent.Species)
+		span := max(1, spec.MaxLifeMonths-spec.MinLifeMonths+1)
+		breed, coat, ageMo := modern.SamplePetAppearance(parent.Species, "litter", rng)
+		if parent.Breed != "" {
+			breed = parent.Breed
+		}
+		hc.Pets = append(hc.Pets, modern.PetRecord{
+			ID:             fmt.Sprintf("pet_%d_%d", ws.Clock.Tick, hc.PetSeq),
+			Species:        parent.Species,
+			NameKey:        nameKey,
+			Breed:          breed,
+			CoatColor:      coat,
+			AgeMonths:      ageMo,
+			LifespanMonths: spec.MinLifeMonths + rng.IntN(span),
+			Health:         98.0,
+			AdoptedAtTick:  ws.Clock.Tick,
+			Origin:         "litter",
+		})
+		_ = kernel.SetComponent(actor, e.Components, modern.CompHealth, hc)
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-5, 0, 100)
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.pet_litter_kept", map[string]kernel.ParamValue{
+			"Name": kernel.RefParam(kernel.NewTextRef(nameKey, nil)),
+		}), nil)
+		return
+	}
+	actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+1, -100, 100)
+	ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.pet_litter_rehomed", nil), nil)
+}
+
+func (e *Engine) resolvePetLostSearch(ctx *kernel.TickContext, intr kernel.PendingInterrupt, choiceID string) {
+	ws := ctx.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return
+	}
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth)
+	if len(hc.Pets) == 0 {
+		return
+	}
+	idx := targetPetIndex(hc.Pets, intr)
+	pet := hc.Pets[idx]
+	odds := 0.72
+	if choiceID == "post_reward" {
+		odds = 0.94
+		if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
+			if ctEnt := ws.Entities.Get(pc.ResidenceCountryID); ctEnt != nil {
+				if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, e.Components, modern.CompCountry); okCC && cc.HouseholdPoolID != 0 {
+					reward := e.ScaleUSD2026ToLocal(25_000, cc.Currency)
+					_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, cc.HouseholdPoolID, cc.Currency, cc.Currency, reward, 1_000_000_000, "health:pet_lost_reward")
+				}
+			}
+		}
+	}
+	rng := kernel.SplitRNG(ws.Seed, "pet_lost_find_"+pet.ID, actor.ID, ws.Clock.Tick)
+	nameParam := kernel.RefParam(kernel.NewTextRef(pet.NameKey, nil))
+	if pet.CustomName != "" {
+		nameParam = kernel.StrParam(pet.CustomName)
+	}
+	if rng.Float64() < odds {
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-4, 0, 100)
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.pet_found_safe", map[string]kernel.ParamValue{"Name": nameParam}), nil)
+	} else {
+		hc.Pets = append(hc.Pets[:idx], hc.Pets[idx+1:]...)
+		_ = kernel.SetComponent(actor, e.Components, modern.CompHealth, hc)
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+10, 0, 100)
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.pet_lost_gone", map[string]kernel.ParamValue{"Name": nameParam}), nil)
+	}
+}
+
+func (e *Engine) resolvePauseAndReflect(ctx *kernel.TickContext, choiceID string) {
+	ws := ctx.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return
+	}
+	if choiceID == "savor_and_star" {
+		if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+			if ws.ChronSeqCounter > 0 && len(pc.StarredChronicleSeqs) < modern.MaxStarredChronicleSeqs && !slices.Contains(pc.StarredChronicleSeqs, ws.ChronSeqCounter) {
+				pc.StarredChronicleSeqs = append(pc.StarredChronicleSeqs, ws.ChronSeqCounter)
+				slices.Sort(pc.StarredChronicleSeqs)
+				_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+			}
+		}
+		actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-3, 0, 100)
+	}
 }
 
 func (e *Engine) formatHealthInterruptEffects(lang, storyletID, choiceID string) string {

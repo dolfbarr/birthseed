@@ -492,7 +492,7 @@ func (s *System) spawnDeliveredChildren(
 			LanguageFluencies: initLangFluency,
 			HeritageLangIDs:   heritageLangs,
 			HeritageLangPlan:  heritagePlan,
-			Traits:            []string{"curious"},
+			ChildhoodGifts:    modern.SampleChildhoodGifts(childLat, kernel.SplitRNG(ws.Seed, "child_gifts", child.ID, ws.Clock.Tick)),
 		})
 		tags := []string{"origin:" + resolvedOrigin}
 		if jointCustody {

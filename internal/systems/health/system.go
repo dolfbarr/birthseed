@@ -832,6 +832,23 @@ func tickPets(
 				enqueuePetVetEmergencyInterrupt(ws, pet)
 			}
 		}
+		// v2.14.0 D4: Rare lost-pet search & optional pet litter events for dog/cat companions.
+		if isActive && !pet.IsLost && len(ws.PendingInterrupts) == 0 && pet.AgeMonths >= 12 {
+			if (pet.Species == modern.PetSpeciesDog || pet.Species == modern.PetSpeciesCat) && !pet.LitterBorn && pet.AgeMonths <= 84 && ws.StoryletCooldowns[modern.StoryletPetLitter] <= ws.Clock.Tick {
+				lRNG := kernel.SplitRNG(ws.Seed, "pet_litter_"+pet.ID, pid, ws.Clock.Tick)
+				if lRNG.Float64() < 0.004 {
+					pet.LitterBorn = true
+					ws.StoryletCooldowns[modern.StoryletPetLitter] = ws.Clock.Tick + 60
+					enqueuePetLitterInterrupt(ws, pet)
+				}
+			} else if ws.StoryletCooldowns[modern.StoryletPetLostSearch] <= ws.Clock.Tick {
+				lostRNG := kernel.SplitRNG(ws.Seed, "pet_lost_"+pet.ID, pid, ws.Clock.Tick)
+				if lostRNG.Float64() < 0.003 {
+					ws.StoryletCooldowns[modern.StoryletPetLostSearch] = ws.Clock.Tick + 72
+					enqueuePetLostInterrupt(ws, pet)
+				}
+			}
+		}
 		alive = append(alive, pet)
 	}
 	return alive
@@ -1153,8 +1170,15 @@ func enqueuePetMourningInterrupt(ws *kernel.WorldState, pet modern.PetRecord) {
 	})
 }
 
+func petNameParam(pet modern.PetRecord) kernel.ParamValue {
+	if pet.CustomName != "" {
+		return kernel.StrParam(pet.CustomName)
+	}
+	return kernel.RefParam(kernel.NewTextRef(pet.NameKey, nil))
+}
+
 func enqueuePetCareWarningInterrupt(ws *kernel.WorldState, pet modern.PetRecord) {
-	nameParam := kernel.RefParam(kernel.NewTextRef(pet.NameKey, nil))
+	nameParam := petNameParam(pet)
 	ws.EnqueueInterrupt(kernel.PendingInterrupt{
 		ID:         fmt.Sprintf("intr_%s_%s_%d", modern.StoryletPetCareWarning, pet.ID, ws.Clock.Tick),
 		StoryletID: modern.StoryletPetCareWarning,
@@ -1167,6 +1191,40 @@ func enqueuePetCareWarningInterrupt(ws *kernel.WorldState, pet modern.PetRecord)
 			{ID: "catch_up", Label: kernel.NewTextRef("modern.story.pet_care_warning.choice_catchup", nil)},
 			{ID: "rehome_pet", Label: kernel.NewTextRef("modern.story.pet_care_warning.choice_rehome", nil)},
 			{ID: "defer", Label: kernel.NewTextRef("modern.story.pet_care_warning.choice_delay", nil)},
+		},
+	})
+}
+
+func enqueuePetLitterInterrupt(ws *kernel.WorldState, pet modern.PetRecord) {
+	nameParam := petNameParam(pet)
+	ws.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         fmt.Sprintf("intr_%s_%s_%d", modern.StoryletPetLitter, pet.ID, ws.Clock.Tick),
+		StoryletID: modern.StoryletPetLitter,
+		Tick:       ws.Clock.Tick,
+		PhaseOrder: int(kernel.PhasePlayer),
+		EventSeq:   ws.NextEventSeq(),
+		Title:      kernel.NewTextRef("modern.story.pet_litter.title", map[string]kernel.ParamValue{"Name": nameParam}),
+		Body:       kernel.NewTextRef("modern.story.pet_litter.body", map[string]kernel.ParamValue{"Name": nameParam}),
+		Choices: []kernel.InterruptChoice{
+			{ID: "keep_one", Label: kernel.NewTextRef("modern.story.pet_litter.choice_keep", nil)},
+			{ID: "rehome_litter", Label: kernel.NewTextRef("modern.story.pet_litter.choice_rehome", nil)},
+		},
+	})
+}
+
+func enqueuePetLostInterrupt(ws *kernel.WorldState, pet modern.PetRecord) {
+	nameParam := petNameParam(pet)
+	ws.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         fmt.Sprintf("intr_%s_%s_%d", modern.StoryletPetLostSearch, pet.ID, ws.Clock.Tick),
+		StoryletID: modern.StoryletPetLostSearch,
+		Tick:       ws.Clock.Tick,
+		PhaseOrder: int(kernel.PhasePlayer),
+		EventSeq:   ws.NextEventSeq(),
+		Title:      kernel.NewTextRef("modern.story.pet_lost.title", map[string]kernel.ParamValue{"Name": nameParam}),
+		Body:       kernel.NewTextRef("modern.story.pet_lost.body", map[string]kernel.ParamValue{"Name": nameParam}),
+		Choices: []kernel.InterruptChoice{
+			{ID: "search_neighborhood", Label: kernel.NewTextRef("modern.story.pet_lost.choice_search", nil)},
+			{ID: "post_reward", Label: kernel.NewTextRef("modern.story.pet_lost.choice_reward", nil)},
 		},
 	})
 }

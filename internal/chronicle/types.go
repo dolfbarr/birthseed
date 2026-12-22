@@ -143,6 +143,13 @@ type DynastyMemberInput struct {
 	DeathAge       int
 }
 
+// JournalNote carries one player-authored 1-line memoir annotation woven into Life Book chapters (v2.14.0 D1).
+type JournalNote struct {
+	Tick kernel.Tick
+	Seq  uint64
+	Text string
+}
+
 // BuildInput holds all immutable inputs required to deterministically synthesize a LifeBook.
 type BuildInput struct {
 	Seed           uint64
@@ -152,6 +159,8 @@ type BuildInput struct {
 	Actor          ActorProfile
 	Entries        []kernel.ChronicleEntry
 	Journal        []JournalSnapshot
+	StarredSeqs    []uint64
+	PlayerNotes    []JournalNote
 	Catalog        *i18n.Catalog
 	NarrativeCtx   func(tick kernel.Tick) NarrativeContext
 	FormatAmount   func(amt kernel.Amount) string

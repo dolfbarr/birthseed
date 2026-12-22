@@ -20,6 +20,8 @@ const (
 	RelSibling          = "sibling"
 	RelGrandparent      = "grandparent"
 	RelGrandchild       = "grandchild"
+	RelGreatGrandparent = "great_grandparent"
+	RelGreatGrandchild  = "great_grandchild"
 	RelAuntUncle        = "aunt_uncle"
 	RelNieceNephew      = "niece_nephew"
 	RelCousin           = "cousin"

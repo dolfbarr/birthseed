@@ -1264,3 +1264,345 @@ strings:
     text: "Compliance {{.Score}}/100"
   ui.casino.suspended_badge:
     text: "SUSPENDED"
+  modern.rel.great_grandparent:
+    text: "Great-grandparent"
+  modern.rel.great_grandchild:
+    text: "Great-grandchild"
+  modern.loan_kind.reverse_mortgage:
+    text: "Reverse Mortgage"
+  modern.dating.platform.matchmaking_agency:
+    text: "Matchmaking Agency"
+  modern.track.tech:
+    text: "Technology"
+  modern.track.medicine:
+    text: "Medicine"
+  modern.track.engineering:
+    text: "Engineering"
+  modern.track.creative:
+    text: "Creative Arts"
+  modern.track.science:
+    text: "Science"
+  modern.track.law:
+    text: "Law"
+  modern.track.finance:
+    text: "Finance"
+  modern.track.education:
+    text: "Education"
+  modern.track.sports:
+    text: "Athletics"
+  modern.gift.musical_ear:
+    text: "Musical Ear"
+  modern.gift.spatial_eye:
+    text: "Spatial Eye"
+  modern.gift.number_sense:
+    text: "Number Sense"
+  modern.gift.storyteller:
+    text: "Storyteller"
+  modern.gift.kinesthetic_grace:
+    text: "Kinesthetic Grace"
+  modern.gift.social_magnet:
+    text: "Social Magnet"
+  modern.season.spring:
+    text: "Spring"
+  modern.season.summer:
+    text: "Summer"
+  modern.season.autumn:
+    text: "Autumn"
+  modern.season.winter:
+    text: "Winter"
+  modern.helpline.global:
+    text: "Find A Helpline (International Directory)"
+  modern.helpline.us_ca:
+    text: "988 Suicide & Crisis Lifeline"
+  modern.helpline.uk_ie:
+    text: "Samaritans"
+  modern.helpline.dach:
+    text: "TelefonSeelsorge"
+  modern.helpline.fr_be:
+    text: "3114 Prevention Suicide"
+  modern.helpline.rus:
+    text: "EMERCOM Psychological Aid"
+  modern.helpline.jpn:
+    text: "Yorisoi Hotline / TELL Japan"
+  modern.helpline.kor:
+    text: "Korea Crisis Prevention Hotline"
+  modern.helpline.au_nz:
+    text: "Lifeline"
+  modern.helpline.eu:
+    text: "EU Emotional Support Helpline"
+  modern.delta.bookmarks:
+    text: "Chronicle Bookmarks"
+  modern.delta.journal_notes:
+    text: "Journal Notes"
+  modern.delta.heir_letter:
+    text: "Farewell Letter & Ethical Will"
+  modern.delta.nickname:
+    text: "Nickname"
+  modern.delta.epitaph:
+    text: "Memorial Epitaph"
+  modern.delta.reverse_mortgage:
+    text: "Reverse Mortgage Draw"
+  modern.delta.matchmaking_agency:
+    text: "Matchmaking Agency Retainer"
+  modern.delta.prewedding_disclosure:
+    text: "Pre-Wedding Financial Disclosure"
+  modern.chron.temperament_emerged:
+    text: "By age five, an unmistakable childhood temperament begins to shine through."
+  modern.chron.gift_discovered:
+    text: "An early natural spark surfaces: {{.Gift}}."
+  modern.chron.childhood_dream_formed:
+    text: "A formative childhood dream takes root: a future in {{.Track}}."
+  modern.chron.childhood_dream_fulfilled:
+    text: "A childhood dream comes full circle after reaching senior standing in {{.Track}}."
+  modern.chron.heir_letter_written:
+    text: "Sealed a personal farewell letter and ethical will for the next generation."
+  modern.chron.heir_letter_received:
+    text: "Opened a farewell letter left by {{.From}}: \"{{.Letter}}\""
+  modern.chron.funeral_wishes_noted:
+    text: "Honored the memorial wishes recorded by {{.From}}: \"{{.Wishes}}\""
+  modern.chron.reverse_mortgage_opened:
+    text: "Opened a senior reverse mortgage drawing {{.Draw}} per month in tax-free home equity."
+  modern.chron.matchmaking_agency_joined:
+    text: "Engaged a vetted matchmaking agency (retainer {{.Fee}})."
+  modern.chron.affair_negotiated_open:
+    text: "After a raw confrontation, {{.Primary}} agreed to renegotiate terms into an open relationship."
+  modern.chron.affair_open_rejected:
+    text: "{{.Primary}} rejected the proposal for an open arrangement and stepped away from the relationship."
+  modern.chron.pet_litter_kept:
+    text: "Welcomed a newborn companion from the litter into the home: {{.Name}}."
+  modern.chron.pet_litter_rehomed:
+    text: "Found loving neighborhood homes for every little one in the litter."
+  modern.chron.pet_found_safe:
+    text: "Relief washes over the household as {{.Name}} is brought home safe and sound."
+  modern.chron.pet_lost_gone:
+    text: "Despite days of searching, {{.Name}} was never found."
+  modern.story.affair_discovery.choice_open:
+    text: "Propose renegotiating into an open relationship"
+  modern.story.pause_reflect.title:
+    text: "Pause & Reflect — Age {{.Age}}"
+  modern.story.pause_reflect.body:
+    text: "At age {{.Age}}, take a quiet breath to look back on the chapter just lived before stepping into the next decade."
+  modern.story.pause_reflect.choice_star:
+    text: "Star this moment in my chronicle & savor the milestone"
+  modern.story.pause_reflect.choice_continue:
+    text: "Turn the page and keep moving forward"
+  modern.story.pet_litter.title:
+    text: "Surprise Litter — {{.Name}}"
+  modern.story.pet_litter.body:
+    text: "{{.Name}} has welcomed a healthy little litter! Will you keep one companion or place them with caring neighbors?"
+  modern.story.pet_litter.choice_keep:
+    text: "Keep one youngster in the family"
+  modern.story.pet_litter.choice_rehome:
+    text: "Rehome the litter with caring local families"
+  modern.story.pet_lost.title:
+    text: "Missing Companion — {{.Name}}"
+  modern.story.pet_lost.body:
+    text: "{{.Name}} slipped out through an unlatched gate and has not returned by dusk."
+  modern.story.pet_lost.choice_search:
+    text: "Search the neighborhood on foot and put up flyers (Free)"
+  modern.story.pet_lost.choice_reward:
+    text: "Post a local reward notice and alert nearby vets ($250)"
+  modern.story.v214_pet_quirk_zoomies.title:
+    text: "Evening Zoomies"
+  modern.story.v214_pet_quirk_zoomies.body:
+    text: "Your companion erupts into a sudden sprint around the living room, sliding across rugs with pure contagious joy."
+  modern.story.v214_pet_quirk_zoomies.c1:
+    text: "Laugh and toss a favorite toy across the room"
+  modern.story.v214_pet_quirk_clever_trick.title:
+    text: "An Unexpected Trick"
+  modern.story.v214_pet_quirk_clever_trick.body:
+    text: "Your companion figures out how to fetch your keys right before you head out the door."
+  modern.story.v214_pet_quirk_clever_trick.c1:
+    text: "Celebrate with praise and a well-earned treat"
+  modern.story.v214_pet_quirk_mischief.title:
+    text: "Household Mischief"
+  modern.story.v214_pet_quirk_mischief.body:
+    text: "You return home to a trail of shredded paper and one unmistakably guilty pair of eyes."
+  modern.story.v214_pet_quirk_mischief.c1:
+    text: "Sigh, laugh it off, and sweep up the mess (Free)"
+  modern.story.v214_pet_quirk_mischief.c2:
+    text: "Order an enrichment puzzle toy to channel the energy ($45)"
+  modern.story.v214_pet_quirk_mischief.c3:
+    text: "Spend an extra hour practicing calm obedience commands (Free)"
+  modern.story.v214_pet_quirk_park_friend.title:
+    text: "Park Bench Conversation"
+  modern.story.v214_pet_quirk_park_friend.body:
+    text: "During an afternoon walk, your pet trots straight up to a fellow animal lover on the trail."
+  modern.story.v214_pet_quirk_park_friend.c1:
+    text: "Strike up a warm conversation and exchange contacts (Free)"
+  modern.story.v214_pet_quirk_park_friend.c2:
+    text: "Smile politely and continue the walk (Free)"
+  modern.story.v214_pet_quirk_park_friend.c3:
+    text: "Share specialty pet treats and arrange a weekend park meetup ($15)"
+  modern.story.v214_senior_romance_bookshop.title:
+    text: "Late-Life Spark at the Bookshop"
+  modern.story.v214_senior_romance_bookshop.body:
+    text: "Reaching for the same history volume in a quiet neighborhood bookshop leads to an effortless, witty conversation."
+  modern.story.v214_senior_romance_bookshop.c1:
+    text: "Invite them for tea across the street (Free)"
+  modern.story.v214_senior_romance_bookshop.c2:
+    text: "Exchange a warm smile and enjoy a quiet afternoon reading (Free)"
+  modern.story.v214_senior_romance_bookshop.c3:
+    text: "Buy the companion volume and offer to trade notes next week ($35)"
+  modern.story.v214_senior_romance_dance_club.title:
+    text: "Evening Social Dance"
+  modern.story.v214_senior_romance_dance_club.body:
+    text: "A local community pavilion hosts a classic evening social with live strings, and a charming partner asks for a dance."
+  modern.story.v214_senior_romance_dance_club.c1:
+    text: "Step onto the floor and share a lively waltz (Free)"
+  modern.story.v214_senior_romance_dance_club.c2:
+    text: "Applaud the band from a quiet corner table (Free)"
+  modern.story.v214_senior_romance_dance_club.c3:
+    text: "Sign up together for the monthly ballroom dance series ($80)"
+  modern.story.v214_senior_romance_travel_group.title:
+    text: "Silver Horizon Day Tour"
+  modern.story.v214_senior_romance_travel_group.body:
+    text: "A local retirees' cultural circle is organizing a coastal excursion and invites you to join a friendly table of companions."
+  modern.story.v214_senior_romance_travel_group.c1:
+    text: "Book a seat on the coastal excursion ($150)"
+  modern.story.v214_senior_romance_travel_group.c2:
+    text: "Join their free weekend walk through the botanical garden (Free)"
+  modern.story.v214_senior_romance_travel_group.c3:
+    text: "Swap travel recommendations and stay in touch by mail (Free)"
+  modern.epilogue.unfulfilled_dream:
+    text: "Childhood dream left unfulfilled: {{.Track}}"
+  modern.epilogue.estranged_entry:
+    text: "{{.Name}} ({{.Relation}}) — drifted into estrangement"
+  modern.epilogue.farewell_entry:
+    text: "{{.Name}} ({{.Relation}}) remembered you with deep warmth at the end."
+  modern.epilogue.farewell_solitude:
+    text: "Passed quietly in solitude, leaving memories to the archive."
+  modern.trivia.coffees:
+    text: "Cups of Coffee / Tea"
+  modern.trivia.books:
+    text: "Books Read"
+  modern.trivia.flights:
+    text: "Flights & Trips"
+  modern.trivia.pets:
+    text: "Pets Loved"
+  modern.trivia.years_worked:
+    text: "Years Worked"
+  modern.export.ai_prompt_header:
+    text: "Write a warm, literary biographical sketch based on this Birthseed life archive (100% local export):"
+  modern.trophy.centenarian.title:
+    text: "Centenarian"
+  modern.trophy.centenarian.desc:
+    text: "Reach age 100 in any archived or active life."
+  modern.trophy.octogenarian.title:
+    text: "Eight Decades"
+  modern.trophy.octogenarian.desc:
+    text: "Reach age 80 in any archived or active life."
+  modern.trophy.first_million.title:
+    text: "First Million"
+  modern.trophy.first_million.desc:
+    text: "Reach $1,000,000 peak net worth."
+  modern.trophy.decamillionaire.title:
+    text: "Decamillionaire"
+  modern.trophy.decamillionaire.desc:
+    text: "Reach $10,000,000 peak net worth."
+  modern.trophy.billionaire.title:
+    text: "Three Commas"
+  modern.trophy.billionaire.desc:
+    text: "Reach $1,000,000,000 peak net worth."
+  modern.trophy.three_gen_dynasty.title:
+    text: "Three-Generation Dynasty"
+  modern.trophy.three_gen_dynasty.desc:
+    text: "Continue a family lineage to Generation 3."
+  modern.trophy.four_gen_patriarch.title:
+    text: "Four Living Generations"
+  modern.trophy.four_gen_patriarch.desc:
+    text: "Reach Generation 4 or greet a great-grandchild."
+  modern.trophy.big_family.title:
+    text: "Full Table"
+  modern.trophy.big_family.desc:
+    text: "Raise 4 or more children in a single life."
+  modern.trophy.global_nomad.title:
+    text: "Global Horizon"
+  modern.trophy.global_nomad.desc:
+    text: "Live in or visit 10 different countries."
+  modern.trophy.atlas_explorer.title:
+    text: "World Atlas"
+  modern.trophy.atlas_explorer.desc:
+    text: "Begin archived lives across 15 unique birth countries."
+  modern.trophy.serial_founder.title:
+    text: "Serial Founder"
+  modern.trophy.serial_founder.desc:
+    text: "Found 3 or more businesses in one lifetime."
+  modern.trophy.philanthropist.title:
+    text: "Philanthropist"
+  modern.trophy.philanthropist.desc:
+    text: "Donate $100,000+ to charitable causes."
+  modern.trophy.statesperson.title:
+    text: "Statesperson"
+  modern.trophy.statesperson.desc:
+    text: "Reach Civic Office Rung 3 or higher."
+  modern.trophy.gold_medalist.title:
+    text: "Gold Medalist"
+  modern.trophy.gold_medalist.desc:
+    text: "Earn a Gold Medal in any scenario."
+  modern.trophy.ironman_veteran.title:
+    text: "Ironman Veteran"
+  modern.trophy.ironman_veteran.desc:
+    text: "Archive 3 Ironman lives without timeline rewinds."
+  modern.trophy.chronicler.title:
+    text: "Devoted Chronicler"
+  modern.trophy.chronicler.desc:
+    text: "Bookmark 3 chronicle beats or write 3 journal notes."
+  modern.trophy.childhood_dreamer.title:
+    text: "Dream Fulfilled"
+  modern.trophy.childhood_dreamer.desc:
+    text: "Fulfill a formative childhood career dream."
+  modern.trophy.gifted_spark.title:
+    text: "Double Spark"
+  modern.trophy.gifted_spark.desc:
+    text: "Discover 2 hidden childhood gifts."
+  modern.trophy.animal_friend.title:
+    text: "Kindred Spirits"
+  modern.trophy.animal_friend.desc:
+    text: "Care for 3 or more companion animals."
+  modern.trophy.archive_keeper.title:
+    text: "Archive Keeper"
+  modern.trophy.archive_keeper.desc:
+    text: "Archive 10 lives, publish 3 creative works, or work 40 years."
+  ui.cmd.toggle_star_chronicle:
+    text: "Star / Unstar Chronicle Entry"
+  ui.cmd.add_journal_note:
+    text: "Add 1-Line Journal Note"
+  ui.cmd.write_heir_letter:
+    text: "Write Heir Letter & Funeral Wishes"
+  ui.cmd.set_nickname_epitaph:
+    text: "Set Nickname & Memorial Epitaph"
+  ui.cmd.rename_pet:
+    text: "Rename Companion Pet"
+  ui.cmd.open_reverse_mortgage:
+    text: "Open Senior Reverse Mortgage (65+)"
+  ui.settings.price_basis:
+    text: "Price Display Basis"
+  ui.settings.price_basis_nominal:
+    text: "Nominal (current era)"
+  ui.settings.price_basis_real2026:
+    text: "Real 2026 Purchasing Power"
+  ui.settings.play_speed:
+    text: "Default Play Speed"
+  ui.settings.content_filter:
+    text: "Content Safety Filter"
+  ui.settings.filter_standard:
+    text: "Standard"
+  ui.settings.filter_classroom:
+    text: "Classroom Safe"
+  ui.settings.leave_out_frightening:
+    text: "Leave Out Frightening Scenes"
+  ui.settings.pause_and_reflect:
+    text: "Pause & Reflect Prompts"
+  ui.end.farewells_label:
+    text: "Farewells"
+  ui.end.dreams_label:
+    text: "Unachieved"
+  ui.end.estranged_label:
+    text: "Estranged"
+  ui.end.helpline_label:
+    text: "Support"
+  ui.help.quickstart:
+    text: "Quick-Start: Press [Space] to advance, [/] for Actions Hub, [W] for Vitals/Bandwidth, [F2] for 2026 Prices & Speeds."
+  ui.help.helpline_footer:
+    text: "Crisis Support (Offline): 988 (US/CA) · 116 123 (UK/EU) · findahelpline.com"

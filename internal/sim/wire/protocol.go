@@ -77,11 +77,24 @@ type SessionHelloDTO struct {
 
 // SessionPrefsDTO mirrors user presentation preferences negotiated for the session.
 type SessionPrefsDTO struct {
-	Lang            string `json:"lang"`
-	DisplayCurrency string `json:"display_currency"`
-	Units           string `json:"units"`
-	Theme           string `json:"theme,omitempty"`
-	ContentFilter   string `json:"content_filter,omitempty"`
+	Lang                      string `json:"lang"`
+	DisplayCurrency           string `json:"display_currency"`
+	DisplayPriceBasis         string `json:"display_price_basis,omitempty"` // "nominal" | "real_2026"
+	Units                     string `json:"units"`
+	Theme                     string `json:"theme,omitempty"`
+	ContentFilter             string `json:"content_filter,omitempty"`
+	LeaveOutFrighteningScenes *bool  `json:"leave_out_frightening_scenes,omitempty"`
+	PauseAndReflect           *bool  `json:"pause_and_reflect,omitempty"`
+	HideDecisionCardsAuto     *bool  `json:"hide_decision_cards_auto,omitempty"`
+	DefaultPlaySpeed          int    `json:"default_play_speed,omitempty"`
+	BreakReminderMinutes      int    `json:"break_reminder_minutes,omitempty"`
+	FontScale                 int    `json:"font_scale,omitempty"`
+	TutorialCompleted         *bool  `json:"tutorial_completed,omitempty"`
+	TutorialHintsEnabled      *bool  `json:"tutorial_hints_enabled,omitempty"`
+	AudioEnabled              *bool  `json:"audio_enabled,omitempty"`
+	MasterVolume              *int   `json:"master_volume,omitempty"`
+	MusicVolume               *int   `json:"music_volume,omitempty"`
+	SFXVolume                 *int   `json:"sfx_volume,omitempty"`
 }
 
 // CommandEnvelopeDTO carries a transport-safe player mutation request with optimistic locking & idempotency.

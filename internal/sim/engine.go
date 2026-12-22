@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "2.13.0"
+const SimVersion = "2.14.0"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -58,25 +58,31 @@ type registeredSystem struct {
 
 // Engine orchestrates the headless simulation pipeline, two-phase command registry, and projections.
 type Engine struct {
-	State            *kernel.WorldState
-	Bus              *kernel.EventBus
-	Bundle           *packs.LoadedBundle
-	Components       *kernel.ComponentRegistry
-	CapPoolID        kernel.EntityID
-	systems          []registeredSystem
-	handlers         map[string]CommandHandler
-	actionProviders  []registeredActionProvider
-	cmdSeq           uint64
-	mutSeq           uint64
-	deltaSeq         uint64
-	runLog           *RunLogger
-	displayCurrency  string // non-serialized presentation currency ("local", "usd", "eur", ...)
-	measurementUnits string // non-serialized measurement system ("metric", "imperial")
-	contentFilter    string // non-serialized content safety mode ("standard" | "classroom")
-	pendingNotice    *kernel.TextRef
-	timelineStore    *storage.TimelineStore
-	timelineID       string
-	worldDataDigest  string
+	State               *kernel.WorldState
+	Bus                 *kernel.EventBus
+	Bundle              *packs.LoadedBundle
+	Components          *kernel.ComponentRegistry
+	CapPoolID           kernel.EntityID
+	systems             []registeredSystem
+	handlers            map[string]CommandHandler
+	actionProviders     []registeredActionProvider
+	cmdSeq              uint64
+	mutSeq              uint64
+	deltaSeq            uint64
+	runLog              *RunLogger
+	displayCurrency     string // non-serialized presentation currency ("local", "usd", "eur", ...)
+	displayPriceBasis   string // non-serialized presentation price basis ("nominal" | "real_2026")
+	measurementUnits    string // non-serialized measurement system ("metric", "imperial")
+	contentFilter       string // non-serialized content safety mode ("standard" | "classroom")
+	leaveOutFrightening bool   // non-serialized safety filter independent of classroom mode
+	pauseAndReflect     bool   // non-serialized optional in-life Pause & Reflect prompts (5/15/30/50/70)
+	seenStorylets       []string
+	blockedNames        []string
+	ironmanStrict       bool
+	pendingNotice       *kernel.TextRef
+	timelineStore       *storage.TimelineStore
+	timelineID          string
+	worldDataDigest     string
 }
 
 // EffectiveWorldDataDigest returns the schema digest for the active worlddata SQLite or default Earth dataset.
@@ -251,6 +257,8 @@ func (e *Engine) StepOneTick() (TickResult, error) {
 	}
 	e.evaluateScenarioProgress(ctx)
 	e.filterClassroomInterrupts()
+	e.filterFrighteningInterrupts()
+	e.maybeEnqueuePauseAndReflect()
 	e.mutSeq++
 	e.runLog.LogTickSnapshot(e)
 
@@ -279,6 +287,190 @@ func (e *Engine) ContentFilter() string {
 		return "standard"
 	}
 	return "classroom"
+}
+
+// SetLeaveOutFrightening toggles non-serialized suppression of frightening scenes independently of classroom mode.
+func (e *Engine) SetLeaveOutFrightening(v bool) {
+	if e == nil {
+		return
+	}
+	e.leaveOutFrightening = v
+	type frighteningSetter interface{ SetLeaveOutFrightening(bool) }
+	for _, rs := range e.systems {
+		if fs, ok := rs.sys.(frighteningSetter); ok {
+			fs.SetLeaveOutFrightening(v)
+		}
+	}
+}
+
+// LeaveOutFrightening reports whether frightening scenes are suppressed.
+func (e *Engine) LeaveOutFrightening() bool {
+	return e != nil && e.leaveOutFrightening
+}
+
+// SetPauseAndReflect toggles optional in-life Pause & Reflect milestone cards at ages 5/15/30/50/70.
+func (e *Engine) SetPauseAndReflect(v bool) {
+	if e != nil {
+		e.pauseAndReflect = v
+	}
+}
+
+// PauseAndReflect reports whether optional Pause & Reflect cards are enabled.
+func (e *Engine) PauseAndReflect() bool {
+	return e != nil && e.pauseAndReflect
+}
+
+// SetSeenStorylets supplies per-device cross-life storylet IDs for soft deduplication outside Ironman/Challenge runs.
+func (e *Engine) SetSeenStorylets(ids []string, ironmanStrict bool) {
+	if e == nil {
+		return
+	}
+	e.seenStorylets = slices.Clone(ids)
+	e.ironmanStrict = ironmanStrict
+	type seenSetter interface{ SetSeenStorylets([]string, bool) }
+	for _, rs := range e.systems {
+		if ss, ok := rs.sys.(seenSetter); ok {
+			ss.SetSeenStorylets(e.seenStorylets, ironmanStrict)
+		}
+	}
+}
+
+// SetBlockedNames configures the local blocked-name filter list (cap 64) used during character generation.
+func (e *Engine) SetBlockedNames(names []string) {
+	if e == nil {
+		return
+	}
+	if len(names) > 64 {
+		names = names[:64]
+	}
+	e.blockedNames = slices.Clone(names)
+}
+
+// BlockedNames returns a defensive copy of the local blocked-name list.
+func (e *Engine) BlockedNames() []string {
+	if e == nil {
+		return nil
+	}
+	return slices.Clone(e.blockedNames)
+}
+
+func (e *Engine) filterFrighteningInterrupts() {
+	if e == nil || e.State == nil || !e.leaveOutFrightening || len(e.State.PendingInterrupts) == 0 {
+		return
+	}
+	kept := e.State.PendingInterrupts[:0]
+	for _, intr := range e.State.PendingInterrupts {
+		if isFrighteningInterrupt(intr) {
+			continue
+		}
+		kept = append(kept, intr)
+	}
+	e.State.PendingInterrupts = kept
+}
+
+func isFrighteningInterrupt(intr kernel.PendingInterrupt) bool {
+	check := intr.StoryletID + " " + intr.Title.Key + " " + intr.Body.Key
+	for _, tok := range []string{"disaster", "tsunami", "earthquake", "war_", "kinetic_war", "overdose", "trauma", "assault", "retaliation", "violence", "fatal"} {
+		if containsFoldASCII(check, tok) {
+			return true
+		}
+	}
+	return false
+}
+
+func (e *Engine) maybeEnqueuePauseAndReflect() {
+	if e == nil || e.State == nil || !e.pauseAndReflect || len(e.State.PendingInterrupts) > 0 || e.State.ActiveActorID == 0 {
+		return
+	}
+	actor := e.State.Entities.Get(e.State.ActiveActorID)
+	if actor == nil || !actor.Alive {
+		return
+	}
+	pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	if !ok {
+		return
+	}
+	reflectAges := []int{5, 15, 30, 50, 70}
+	if !slices.Contains(reflectAges, pc.AgeYears) || slices.Contains(pc.PauseReflectAgesSeen, pc.AgeYears) {
+		return
+	}
+	pc.PauseReflectAgesSeen = append(pc.PauseReflectAgesSeen, pc.AgeYears)
+	_ = kernel.SetComponent(actor, e.Components, modern.CompPerson, pc)
+	e.State.EnqueueInterrupt(kernel.PendingInterrupt{
+		ID:         fmt.Sprintf("intr_%s_%d_%d", modern.StoryletPauseReflect, pc.AgeYears, e.State.Clock.Tick),
+		StoryletID: modern.StoryletPauseReflect,
+		Tick:       e.State.Clock.Tick,
+		PhaseOrder: int(kernel.PhaseEvents),
+		EventSeq:   e.State.NextEventSeq(),
+		Title: kernel.NewTextRef("modern.story.pause_reflect.title", map[string]kernel.ParamValue{
+			"Age": kernel.IntParam(int64(pc.AgeYears)),
+		}),
+		Body: kernel.NewTextRef("modern.story.pause_reflect.body", map[string]kernel.ParamValue{
+			"Age": kernel.IntParam(int64(pc.AgeYears)),
+		}),
+		Choices: []kernel.InterruptChoice{
+			{ID: "savor_and_star", Label: kernel.NewTextRef("modern.story.pause_reflect.choice_star", nil)},
+			{ID: "continue_forward", Label: kernel.NewTextRef("modern.story.pause_reflect.choice_continue", nil)},
+		},
+	})
+}
+
+// StepUntilBoundary deterministically advances StepOneTick up to maxTicks (default 24) until a
+// PendingInterrupt, milestone birthday (18/30/50/65/75), major life shock, death, or guardrail fires.
+func (e *Engine) StepUntilBoundary(maxTicks int64) (AdvanceResult, error) {
+	if maxTicks <= 0 {
+		maxTicks = 24
+	}
+	if maxTicks > 120 {
+		maxTicks = 120
+	}
+	res := AdvanceResult{RequestedTicks: maxTicks}
+	if len(e.State.PendingInterrupts) > 0 {
+		res.PausedByInterrupt = true
+		res.PausedReason = "interrupt"
+		return res, ErrPendingInterrupt
+	}
+	milestoneAges := []int{18, 30, 50, 65, 75}
+	for i := int64(0); i < maxTicks; i++ {
+		preAlive, preAge := e.activeActorSnapshot()
+		var preStress, preHealth float64
+		if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+			preStress = actor.BaseStats["core:stat:stress"]
+			preHealth = actor.BaseStats["core:stat:health"]
+		}
+		tr, err := e.StepOneTick()
+		if err != nil {
+			return res, err
+		}
+		res.TicksExecuted++
+		res.NewChronicle = append(res.NewChronicle, tr.NewChronicle...)
+		postAlive, postAge := e.activeActorSnapshot()
+		if preAlive && !postAlive {
+			res.PausedByInterrupt = tr.TriggeredInterrupt
+			res.PausedReason = "death"
+			break
+		}
+		if tr.TriggeredInterrupt {
+			res.PausedByInterrupt = true
+			res.PausedReason = "interrupt"
+			break
+		}
+		if postAge > preAge && slices.Contains(milestoneAges, postAge) {
+			res.PausedByMilestone = true
+			res.PausedReason = fmt.Sprintf("milestone_age_%d", postAge)
+			break
+		}
+		if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+			postStress := actor.BaseStats["core:stat:stress"]
+			postHealth := actor.BaseStats["core:stat:health"]
+			if (preStress < 80 && postStress >= 80) || (preHealth > 35 && postHealth <= 35) {
+				res.PausedByMilestone = true
+				res.PausedReason = "vital_guardrail"
+				break
+			}
+		}
+	}
+	return res, nil
 }
 
 func (e *Engine) filterClassroomInterrupts() {

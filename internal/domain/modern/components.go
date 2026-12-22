@@ -1043,7 +1043,59 @@ type PersonComponent struct {
 	// v2.12.0 Inventor's Lab prototypes (capped <= 16) and Pro/Combat Sports career profile (omitempty for golden snapshot compat).
 	Prototypes    []PrototypeProject `json:"prototypes,omitempty"`
 	SportsProfile *SportsCareerState `json:"sports_profile,omitempty"`
+
+	// v2.14.0 Memory UX, Death Epilogue, Emergent Age-5 Temperament & Childhood Gifts (omitempty for golden snapshot compat).
+	StarredChronicleSeqs    []uint64              `json:"starred_chronicle_seqs,omitempty"`
+	PlayerNotes             []PlayerJournalNote   `json:"player_notes,omitempty"`
+	CustomNickname          string                `json:"custom_nickname,omitempty"`
+	CustomEpitaph           string                `json:"custom_epitaph,omitempty"`
+	HeirLetter              string                `json:"heir_letter,omitempty"`
+	FuneralWishes           string                `json:"funeral_wishes,omitempty"`
+	LifetimeMetrics         *LifetimeMetrics      `json:"lifetime_metrics,omitempty"`
+	Temperament             *ChildhoodTemperament `json:"temperament,omitempty"`
+	ChildhoodGifts          []string              `json:"childhood_gifts,omitempty"`
+	DiscoveredGifts         []string              `json:"discovered_gifts,omitempty"`
+	ChildhoodDreamTrack     string                `json:"childhood_dream_track,omitempty"`
+	ChildhoodDreamFulfilled bool                  `json:"childhood_dream_fulfilled,omitempty"`
+	PauseReflectAgesSeen    []int                 `json:"pause_reflect_ages_seen,omitempty"`
 }
+
+// PlayerJournalNote stores one player-authored 1-line memoir annotation (<= 160 runes, cap 64 per life).
+type PlayerJournalNote struct {
+	Tick kernel.Tick `json:"tick"`
+	Seq  uint64      `json:"seq,omitempty"`
+	Text string      `json:"text"`
+}
+
+// LifetimeMetrics tracks lightweight quirk/trivia counters rendered on the Death Screen ("Life in Quirky Numbers").
+type LifetimeMetrics struct {
+	CoffeesOrTeas  int `json:"coffees_or_teas,omitempty"`
+	BooksRead      int `json:"books_read,omitempty"`
+	FlightsTaken   int `json:"flights_taken,omitempty"`
+	PetsLoved      int `json:"pets_loved,omitempty"`
+	YearsWorked    int `json:"years_worked,omitempty"`
+	LettersWritten int `json:"letters_written,omitempty"`
+}
+
+// ChildhoodTemperament models Rothbart CBQ continuous infant/early-childhood temperament axes (1..100)
+// that emerge into starting personality Traits at Age 5.
+type ChildhoodTemperament struct {
+	Surgency            int  `json:"surgency"`             // 1..100 (extraversion/activity)
+	NegativeAffectivity int  `json:"negative_affectivity"` // 1..100 (caution/sensitivity)
+	EffortfulControl    int  `json:"effortful_control"`    // 1..100 (diligence/focus)
+	Emerged             bool `json:"emerged,omitempty"`
+}
+
+// Memory UX structural caps (v2.14.0).
+const (
+	MaxStarredChronicleSeqs = 32
+	MaxPlayerJournalNotes   = 64
+	MaxPlayerNoteRunes      = 160
+	MaxHeirLetterRunes      = 400
+	MaxNicknameRunes        = 40
+	MaxEpitaphRunes         = 140
+	MaxFuneralWishesRunes   = 200
+)
 
 // CapitalTaxLedger tracks annual realized capital gains/losses, loss carryforward, and wash-sale windows (v1.4.0).
 type CapitalTaxLedger struct {
@@ -1411,12 +1463,13 @@ const (
 	StoryletREMunicipalRezoning = "re_municipal_rezoning_vote"
 	StoryletREVocationSTRReg    = "re_vacation_str_regulation"
 
-	LoanKindMortgage     = "mortgage"
-	LoanKindAuto         = "auto"
-	LoanKindCreditLine   = "credit_line"
-	LoanKindSBLOC        = "sbloc"
-	LoanKindHELOC        = "heloc"
-	LoanKindConstruction = "construction"
+	LoanKindMortgage        = "mortgage"
+	LoanKindAuto            = "auto"
+	LoanKindCreditLine      = "credit_line"
+	LoanKindSBLOC           = "sbloc"
+	LoanKindHELOC           = "heloc"
+	LoanKindConstruction    = "construction"
+	LoanKindReverseMortgage = "reverse_mortgage"
 
 	RateTypeFixed    = "fixed"
 	RateTypeVariable = "variable"
@@ -1480,29 +1533,32 @@ type PropertyComponent struct {
 
 // LoanComponent stores amortized or revolving debt linked to a KindLoan entity via RelOwes (v0.15.0 / v0.20.4).
 type LoanComponent struct {
-	LoanKind           string            `json:"loan_kind"` // mortgage, auto, credit_line
-	RateType           string            `json:"rate_type"` // fixed, variable
-	CountryID          kernel.EntityID   `json:"country_id"`
-	Currency           kernel.ResourceID `json:"currency"`
-	LenderID           kernel.EntityID   `json:"lender_id"`
-	CollateralEntityID kernel.EntityID   `json:"collateral_entity_id,omitempty"`
-	ContractID         kernel.ContractID `json:"contract_id"`
-	OriginalPrincipal  kernel.Amount     `json:"original_principal"`
-	RemainingPrincipal kernel.Amount     `json:"remaining_principal"`
-	CreditLimit        kernel.Amount     `json:"credit_limit,omitempty"`
-	AnnualRate         float64           `json:"annual_rate"`
-	BaseSpread         float64           `json:"base_spread"`
-	InitialRate        float64           `json:"initial_rate"`
-	TermMonths         int               `json:"term_months"`
-	RemainingMonths    int               `json:"remaining_months"`
-	ResetCadenceTicks  int               `json:"reset_cadence_ticks,omitempty"`
-	NextResetTick      kernel.Tick       `json:"next_reset_tick,omitempty"`
-	LastRefiTick       kernel.Tick       `json:"last_refi_tick,omitempty"`
-	PMISpread          float64           `json:"pmi_spread,omitempty"`
-	CoBorrowerID       kernel.EntityID   `json:"co_borrower_id,omitempty"`
-	CoBorrowerShareBps int64             `json:"co_borrower_share_bps,omitempty"`
-	MarginCallCount    int               `json:"margin_call_count,omitempty"`
-	LienRank           int               `json:"lien_rank,omitempty"` // 1=senior, 2=heloc
+	LoanKind            string            `json:"loan_kind"` // mortgage, auto, credit_line
+	RateType            string            `json:"rate_type"` // fixed, variable
+	CountryID           kernel.EntityID   `json:"country_id"`
+	Currency            kernel.ResourceID `json:"currency"`
+	LenderID            kernel.EntityID   `json:"lender_id"`
+	CollateralEntityID  kernel.EntityID   `json:"collateral_entity_id,omitempty"`
+	ContractID          kernel.ContractID `json:"contract_id"`
+	OriginalPrincipal   kernel.Amount     `json:"original_principal"`
+	RemainingPrincipal  kernel.Amount     `json:"remaining_principal"`
+	CreditLimit         kernel.Amount     `json:"credit_limit,omitempty"`
+	AnnualRate          float64           `json:"annual_rate"`
+	BaseSpread          float64           `json:"base_spread"`
+	InitialRate         float64           `json:"initial_rate"`
+	TermMonths          int               `json:"term_months"`
+	RemainingMonths     int               `json:"remaining_months"`
+	ResetCadenceTicks   int               `json:"reset_cadence_ticks,omitempty"`
+	NextResetTick       kernel.Tick       `json:"next_reset_tick,omitempty"`
+	LastRefiTick        kernel.Tick       `json:"last_refi_tick,omitempty"`
+	PMISpread           float64           `json:"pmi_spread,omitempty"`
+	CoBorrowerID        kernel.EntityID   `json:"co_borrower_id,omitempty"`
+	CoBorrowerShareBps  int64             `json:"co_borrower_share_bps,omitempty"`
+	MarginCallCount     int               `json:"margin_call_count,omitempty"`
+	LienRank            int               `json:"lien_rank,omitempty"` // 1=senior, 2=heloc
+	IsReverseMortgage   bool              `json:"is_reverse_mortgage,omitempty"`
+	ReverseMonthlyDraw  kernel.Amount     `json:"reverse_monthly_draw,omitempty"`
+	ReverseMaxPrincipal kernel.Amount     `json:"reverse_max_principal,omitempty"`
 }
 
 // BondHoldingComponent represents sovereign bond holdings with tenor, fixed coupon, duration PV, and haircut support (v0.16.0).

@@ -102,6 +102,9 @@ const (
 	StoryletGapYearCrossroads         = "gap_year_crossroads"
 	StoryletUniCrossroadsYouth        = "uni_crossroads_youth"
 	StoryletUniCrossroadsAdult        = "uni_crossroads_adult"
+	StoryletPauseReflect              = "pause_and_reflect_era"
+	StoryletPetLostSearch             = "pet_lost_search"
+	StoryletPetLitter                 = "pet_litter_arrival"
 )
 
 // SpecializationDef describes a narrow sub-specialization within an ISCED-F academic faculty.
@@ -226,6 +229,8 @@ type StoryletDef struct {
 	RequireBankrupt           bool                `yaml:"require_bankrupt" json:"require_bankrupt"`
 	RequireNotBankrupt        bool                `yaml:"require_not_bankrupt,omitempty" json:"require_not_bankrupt,omitempty"`
 	RequireNoPets             bool                `yaml:"require_no_pets,omitempty" json:"require_no_pets,omitempty"`
+	RequireHasPets            bool                `yaml:"require_has_pets,omitempty" json:"require_has_pets,omitempty"`
+	Frightening               bool                `yaml:"frightening,omitempty" json:"frightening,omitempty"`
 	RequireNoHobbies          bool                `yaml:"require_no_hobbies,omitempty" json:"require_no_hobbies,omitempty"`
 	RequireNoPartner          bool                `yaml:"require_no_partner,omitempty" json:"require_no_partner,omitempty"`
 	RequireNotOwnsPrimaryHome bool                `yaml:"require_not_owns_primary_home,omitempty" json:"require_not_owns_primary_home,omitempty"`

@@ -6,6 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.14.0] - 2026-12-22
+
+### Added
+- **Personal Memory UX, Death-Screen Epilogue & Offline Exports (`D1`)**:
+  - Added Chronicle Bookmarks (`★`, `toggle_star_chronicle`, cap 32), 1-line Player Journal Notes (`✎`, `add_journal_note`, cap 64, `<=160` runes), Custom Nickname & Memorial Epitaph (`set_nickname_epitaph`), Player-Authored Farewell Letter / Ethical Will & Funeral Wishes (`write_heir_letter`, surfaced to chosen heir on `pass_to_heir`), and lightweight `LifetimeMetrics` ("Life in Quirky Numbers").
+  - Extended `LifeReflectionView` (`query.life_reflection`), TUI `EndScreen`, and WebUI `renderDeathModal` with explicit Death-Screen Epilogue sections (`UnachievedDreams`, `EstrangedKin`, `Farewells`, `QuirkyTrivia`), 1-click offline `"Copy Prompt for External AI"`, `"Copy Plain-Text Life Summary"`, and country-localized offline Crisis Helplines.
+  - Added `internal/chronicle` weaving of starred beats (`★`) and player notes (`✎`) into chapters & exports, optional in-life `"Pause & Reflect"` milestone prompts (Ages `5/15/30/50/70`), and per-device cross-life storylet deduplication (`seen_storylets` in `config.yaml`, preserving deterministic Ironman/Challenge seed replay).
+- **Hall of Fame Dashboard (`3,000+` Lives), Compare Two Lives, Trophy Wall, 3 Charts & 4th Generation (`D2`)**:
+  - Added `query.hall_of_fame_summary` (paginated/filterable local SQLite aggregates), side-by-side `"Compare Two Lives"` (`query.compare_lives`), and derived Cross-Life Trophy Wall (`20` feats via `query.trophy_wall`, zero save bloat).
+  - Hydrated `JournalPoint` `IncomeUSD`/`ExpensesUSD`/`PassiveIncomeUSD`/`DebtUSD` into an interactive Annual Income vs. Expenses vs. Net Worth SVG (`query.journal_trajectory`), added Personal Migration-Arcs Overlay (`query.migration_arcs`) on `buildWorldMapSVG`, and added a Gompertz Country Survival Curve SVG (`S(age)` `0–100y`, `query.survival_curve`).
+  - Added `"What If? Fork Here"` 1-click button on blocking interrupt modals (`!IronmanMode`), `"On This Day — 10/20/30 Years Ago"` chronicle flash (`query.on_this_day`), Chronicle quick-search / `"Milestones Only"` / Year dividers, mood-reactive aging SVG portrait, hemisphere-aware Seasonal Weather HUD strip (`query.seasonal_weather`), reduced-motion-safe Milestone Celebration Toasts, and 4th living generation **Great-Grandchildren / Great-Grandparents** (`RelGreatGrandparent` / `RelGreatGrandchild`).
+- **Emergent Age-5 Temperament, 6 Hidden Childhood Gifts & Childhood Dream (`D3`)**:
+  - Replaced hardcoded starter/newborn traits with blank-slate infancy (`0–4`) -> Rothbart CBQ Age-5 emergent temperament (`Surgency`, `NegativeAffectivity`, `EffortfulControl`) derived from parental heritability and early household stability, `0..2` of 6 Fog-of-Discovery childhood gifts (`musical_ear`, `spatial_eye`, `number_sense`, `storyteller`, `kinesthetic_grace`, `social_magnet`), and formative `ChildhoodDreamTrack` with Rung `>= 3` fulfillment milestone.
+- **Unified `1x–16x` Speeds, Interactive Desktop Tutorial, `Nominal` vs `Real 2026` Price Basis, Safety, Finance, Pets & Romance (`D4`)**:
+  - Expanded playback speeds to `1x / 2x / 4x / 8x / 16x` across TUI & WebUI/Electron + deterministic `StepUntilBoundary(maxTicks=24)` (`sim.step_until_boundary`, `Next »`), `"Hide decision cards"` in Auto mode, and long-session break reminder settings.
+  - Added 8-step skippable (`Esc`), replayable interactive Desktop Spotlight UI Tutorial (`tutorial.js`) + just-in-time coaching tips (`TutorialCompleted` / `TutorialHintsEnabled` in `config.yaml`) + compact TUI Help quick-start parity.
+  - Added pure presentation-layer **Inflation-Adjusted Price Basis Toggle (`Nominal` vs `Real 2026`)** (`DisplayPriceBasis` in `config.yaml`, `[F2]` Settings, and clickable Topbar pill) dividing displayed money by `CPIIndex / RedenomFactor` with nominal hover tooltips and zero simulation/RNG mutation.
+  - Added WebUI Font Scale (`90%–130%`), `BlockedNames` (cap 64), TUI `ContentFilter` parity + independent `LeaveOutFrighteningScenes` toggle, offline localized Crisis Helpline footers, Senior **Reverse Mortgage (`65+`, `open_reverse_mortgage`)**, Multi-Country Pension Breakdown UI (`query.multi_country_pensions`), Pet `rename_pet` / breeds / coat colors / varied shelter ages / litters / lost-pet search / `RequireHasPets` + 4 pet quirk vignettes, Destination Legal-Safety Badges in the 186-country Visa Matrix, Pre-Wedding Financial Disclosure Card in `CmdMarry` preview, `negotiate_open_relationship` choice in `affair_discovery_confrontation`, and Matchmaking Agencies (`matchmaking_agency`) + 3 senior (`65+`) romance storylets.
+- **Zero-Download Procedural WebAudio Soundscape (`M1`)**:
+  - Added `audio_engine.js` synthesizing state-reactive ambient pads, regional modal Markov chimes, and `4x–16x` rate-throttled micro-SFX with strictly user-gesture-gated `AudioContext`, Master/Music/SFX volume sliders, `[M]` topbar mute, `visibilityState` ducking, and graceful silent no-op in headless Playwright/TUI.
+
 ## [2.13.0] - 2026-12-22
 
 ### Added

@@ -898,3 +898,104 @@ dialog.modal-dialog::backdrop { background: rgba(11, 17, 32, 0.78); }
   width: 100%;
   height: auto;
 }
+
+/* v2.14.0 Interactive Tutorial Spotlight, Coaching Tips, Chronicle Tools & Epilogue */
+.tutorial-overlay {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 950;
+  max-width: min(440px, calc(100vw - 24px));
+}
+.tutorial-card {
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+.tutorial-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.tutorial-card-body {
+  margin: 0 0 12px 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.tutorial-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.tutorial-highlight {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.coaching-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 14px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.chron-toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.chron-year-divider {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  border-bottom: 1px solid var(--border);
+  padding: 6px 0 2px;
+  margin-top: 4px;
+}
+.chron-star-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 1px 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.chron-star-btn.starred {
+  color: var(--warning);
+  border-color: var(--warning);
+}
+.toast-milestone {
+  border-color: var(--warning);
+  background: var(--surface);
+}
+.trophy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.trophy-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--surface-2);
+}
+.trophy-card.unlocked {
+  border-color: var(--positive);
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-chip, .toast-milestone, .tutorial-card {
+    transition: none !important;
+    animation: none !important;
+  }
+}
