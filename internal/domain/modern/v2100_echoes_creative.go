@@ -26,6 +26,7 @@ const (
 	AnchorKindCreative   = "creative"
 	AnchorKindCrisis     = "crisis"
 	AnchorKindCivic      = "civic"
+	AnchorKindPinned     = "pinned"
 )
 
 // MemoryAnchor records a compact pivotal life moment for stateful 15-35y callbacks & Chronicle echoes.
@@ -37,6 +38,7 @@ type MemoryAnchor struct {
 	TargetID kernel.EntityID `json:"target_id,omitempty"`
 	CityID   kernel.EntityID `json:"city_id,omitempty"`
 	Tag      string          `json:"tag,omitempty"`
+	Caption  string          `json:"caption,omitempty"`
 	Weight   int             `json:"weight,omitempty"` // 1..10 significance
 	Echoed   bool            `json:"echoed,omitempty"`
 }
@@ -166,32 +168,37 @@ type CreatorChannelState struct {
 
 // CreativeProject tracks one in-progress Film, Music Album, or Book/Documentary production.
 type CreativeProject struct {
-	ID           string        `json:"id"`
-	Medium       string        `json:"medium"` // film | music_album | book_doc
-	BudgetUSD    kernel.Amount `json:"budget_usd"`
-	MonthsTotal  int           `json:"months_total"`
-	MonthsDone   int           `json:"months_done"`
-	QualityScore float64       `json:"quality_score"` // 0..100
-	StartedTick  kernel.Tick   `json:"started_tick"`
+	ID                   string          `json:"id"`
+	Medium               string          `json:"medium"` // film | music_album | book_doc
+	BudgetUSD            kernel.Amount   `json:"budget_usd"`
+	MonthsTotal          int             `json:"months_total"`
+	MonthsDone           int             `json:"months_done"`
+	QualityScore         float64         `json:"quality_score"` // 0..100
+	StartedTick          kernel.Tick     `json:"started_tick"`
+	CollaboratorID       kernel.EntityID `json:"collaborator_id,omitempty"`
+	CollaboratorShareBps int64           `json:"collaborator_share_bps,omitempty"`
 }
 
 // CreativeWorkRecord archives a released creative work generating decaying back-catalog royalties.
 type CreativeWorkRecord struct {
-	ID                 string        `json:"id"`
-	Medium             string        `json:"medium"`
-	ReleasedTick       kernel.Tick   `json:"released_tick"`
-	ReleaseAge         int           `json:"release_age"`
-	QualityScore       float64       `json:"quality_score"`
-	AwardTier          string        `json:"award_tier"`
-	MonthlyRoyaltyUSD  kernel.Amount `json:"monthly_royalty_usd"`
-	LifetimeRevenueUSD kernel.Amount `json:"lifetime_revenue_usd"`
-	RightsSold         bool          `json:"rights_sold,omitempty"`
+	ID                   string          `json:"id"`
+	Medium               string          `json:"medium"`
+	ReleasedTick         kernel.Tick     `json:"released_tick"`
+	ReleaseAge           int             `json:"release_age"`
+	QualityScore         float64         `json:"quality_score"`
+	AwardTier            string          `json:"award_tier"`
+	MonthlyRoyaltyUSD    kernel.Amount   `json:"monthly_royalty_usd"`
+	LifetimeRevenueUSD   kernel.Amount   `json:"lifetime_revenue_usd"`
+	RightsSold           bool            `json:"rights_sold,omitempty"`
+	CollaboratorID       kernel.EntityID `json:"collaborator_id,omitempty"`
+	CollaboratorShareBps int64           `json:"collaborator_share_bps,omitempty"`
 }
 
-// CreativeStudioComponent stores a character's independent media channel, active production, and IP catalog (v2.10.0).
+// CreativeStudioComponent stores a character's independent media channel, active productions, and IP catalog (v2.10.0/v2.11.0).
 type CreativeStudioComponent struct {
 	Channel           *CreatorChannelState `json:"channel,omitempty"`
 	ActiveProject     *CreativeProject     `json:"active_project,omitempty"`
+	ActiveProjects    []CreativeProject    `json:"active_projects,omitempty"`
 	Catalog           []CreativeWorkRecord `json:"catalog,omitempty"`
 	TotalRoyaltiesUSD kernel.Amount        `json:"total_royalties_usd,omitempty"`
 	TotalAwards       int                  `json:"total_awards,omitempty"`
@@ -282,8 +289,8 @@ func ActiveCreativeBandwidth(cs CreativeStudioComponent) int {
 	if cs.Channel != nil && cs.Channel.Active {
 		bw += CreatorPolicyBandwidth(cs.Channel.Policy)
 	}
-	if cs.ActiveProject != nil {
-		if spec, ok := LookupCreativeProjectSpec(cs.ActiveProject.Medium); ok {
+	for _, proj := range cs.EffectiveActiveProjects() {
+		if spec, ok := LookupCreativeProjectSpec(proj.Medium); ok {
 			bw += spec.BandwidthCost
 		}
 	}

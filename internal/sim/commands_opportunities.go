@@ -201,8 +201,8 @@ func (*pinOpportunityHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if idx < 0 {
 		return ActionPlan{}, fmt.Errorf("%w: unknown opportunity %q", ErrInvalidCommand, p.OpportunityID)
 	}
-	if !state.Opportunities[idx].Pinned && pinnedCount >= 2 {
-		return ActionPlan{}, fmt.Errorf("%w: max 2 opportunities may be pinned", ErrInvalidCommand)
+	if !state.Opportunities[idx].Pinned && pinnedCount >= modern.MaxPinnedOpportunities {
+		return ActionPlan{}, fmt.Errorf("%w: max %d opportunities may be pinned", ErrInvalidCommand, modern.MaxPinnedOpportunities)
 	}
 	return ActionPlan{
 		CommandType:  CmdPinOpportunity,

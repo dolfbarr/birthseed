@@ -22,6 +22,22 @@ func TestEmbeddedCorePackPassesPackcheck(t *testing.T) {
 	if b.SimPackHash() == "" || b.LocaleHash() == "" {
 		t.Fatal("expected non-empty SimPackHash and LocaleHash")
 	}
+	// v2.11.0 N4 Mod Readiness: enforce all embedded YAML pack files <= 512 KiB and deterministic SimPackHash.
+	modern2, err := packs.LoadEmbeddedModern()
+	if err != nil {
+		t.Fatalf("second LoadEmbeddedModern failed: %v", err)
+	}
+	bMod, err := packs.LoadEmbeddedModern()
+	if err != nil {
+		t.Fatalf("LoadEmbeddedModern failed: %v", err)
+	}
+	if bMod.SimPackHash() != modern2.SimPackHash() || bMod.LocaleHash() != modern2.LocaleHash() {
+		t.Fatalf("expected deterministic SimPackHash & LocaleHash across loads: %s vs %s", bMod.SimPackHash(), modern2.SimPackHash())
+	}
+	const maxPackYAMLBytes = 512 * 1024
+	if err := fsWalkYAMLSize(t, packs.EmbeddedFS, maxPackYAMLBytes); err != nil {
+		t.Fatalf("pack YAML size limit exceeded: %v", err)
+	}
 	if _, ok := b.StatDef("core:stat:health"); !ok {
 		t.Fatal("expected core:stat:health")
 	}

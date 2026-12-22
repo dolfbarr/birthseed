@@ -66,12 +66,12 @@ func TestV0110SevenHealthCommandsInterruptsLeaveMobilityAndMigration(t *testing.
 		t.Fatalf("expected vacation immediate relief shock, stress stayed at %.1f", actor.BaseStats["core:stat:stress"])
 	}
 
-	// 4. Adopt Dog & Cat (cap 2, 3rd pet blocked).
+	// 4. Adopt Dog & Cat (v2.11.0 N1: 3rd pet allowed with convex care BW & upkeep surcharge, ceiling 16).
 	mustApply(t, eng, sim.CmdAdoptPet, sim.AdoptPetPayload{Species: "dog"})
 	mustApply(t, eng, sim.CmdAdoptPet, sim.AdoptPetPayload{Species: "cat"})
 	raw3rd, _ := sim.MarshalPayload(sim.AdoptPetPayload{Species: "dog"})
-	if prev3 := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdAdoptPet, Payload: raw3rd}); prev3.Valid {
-		t.Fatal("expected 3rd pet blocked at max 2 pets")
+	if prev3 := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdAdoptPet, Payload: raw3rd}); !prev3.Valid {
+		t.Fatalf("expected 3rd pet allowed under v2.11.0 soft-caps, got %+v", prev3)
 	}
 
 	// 5. Start Sabbatical (3m) -> $0 salary, frozen Performance, then End Sabbatical Early (0m).

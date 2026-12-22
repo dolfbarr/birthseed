@@ -224,8 +224,8 @@ func (h *toggleChildExtraHandler) Plan(state *kernel.WorldState, payload json.Ra
 		}
 		if cpc.ChildDev != nil && len(cpc.ChildDev.Extracurriculars) >= modern.MaxChildExtracurriculars {
 			return ActionPlan{}, &ActionBlockedError{
-				Status: wire.ActionStatusBlocked, PrereqTextEN: "Max 2 activities", PrereqTextRU: "Максимум 2 кружка",
-				Detail: "maximum 2 extracurriculars per child",
+				Status: wire.ActionStatusBlocked, PrereqTextEN: fmt.Sprintf("Max %d activities", modern.MaxChildExtracurriculars), PrereqTextRU: fmt.Sprintf("Максимум %d кружков", modern.MaxChildExtracurriculars),
+				Detail: fmt.Sprintf("maximum %d extracurriculars per child", modern.MaxChildExtracurriculars),
 			}
 		}
 	} else if !has {
@@ -242,10 +242,10 @@ func (h *toggleChildExtraHandler) Plan(state *kernel.WorldState, payload json.Ra
 			bwDelta = -2
 		}
 	}
-	if p.Enroll && bwDelta > 0 && pc.BandwidthUsed+bwDelta > pc.BandwidthCap {
+	if p.Enroll && bwDelta > 0 && modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, bwDelta) {
 		return ActionPlan{}, &ActionBlockedError{
-			Status: wire.ActionStatusBlocked, PrereqTextEN: "Mental Bandwidth", PrereqTextRU: "Ментальный ресурс",
-			Detail: "insufficient mental bandwidth for extracurricular coordination",
+			Status: wire.ActionStatusBlocked, PrereqTextEN: "Mental Bandwidth Ceiling", PrereqTextRU: "Предел ментального ресурса",
+			Detail: "exceeds physical mental bandwidth ceiling for extracurricular coordination",
 		}
 	}
 	deltas := []PlanDelta{{
@@ -368,10 +368,10 @@ func (h *mentorChildHandler) Plan(state *kernel.WorldState, payload json.RawMess
 			Detail: fmt.Sprintf("child mentoring on cooldown (%d months)", rem),
 		}
 	}
-	if pc.BandwidthUsed+4 > pc.BandwidthCap {
+	if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, 4) {
 		return ActionPlan{}, &ActionBlockedError{
-			Status: wire.ActionStatusBlocked, PrereqTextEN: "4 Free BW", PrereqTextRU: "4 своб. нагр.",
-			Detail: "insufficient mental bandwidth for mentoring session",
+			Status: wire.ActionStatusBlocked, PrereqTextEN: "Mental Bandwidth Ceiling", PrereqTextRU: "Предел ментального ресурса",
+			Detail: "exceeds physical mental bandwidth ceiling for mentoring session",
 		}
 	}
 	curStress := actor.BaseStats["core:stat:stress"]

@@ -27,8 +27,8 @@ const (
 	SyndRankUnderboss = 4
 	SyndRankBoss      = 5
 
-	MaxSyndicateCrew    = 12
-	MaxCorruptOfficials = 2
+	MaxSyndicateCrew    = 32
+	MaxCorruptOfficials = 12
 )
 
 // Front-bound recurring racket identifiers (ORGANIZED_CRIME_SPEC §4.1).

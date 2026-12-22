@@ -64,6 +64,10 @@ func (s *System) tickOnlineDatingAndRomance(ctx *kernel.TickContext) error {
 
 	// 2. Evaluate ghosting & catfishing on active app matches and early app dates.
 	appMatches := slices.Clone(ws.Graph.Outgoing(actor.ID, kernel.RelAppMatch))
+	queueGhostMult := 1.0
+	if len(appMatches) > 3 {
+		queueGhostMult = 1.0 + 0.18*float64(len(appMatches)-3)
+	}
 	activeMatches := 0
 	for _, edge := range appMatches {
 		rel := ws.Graph.Get(edge.ID)
@@ -89,7 +93,7 @@ func (s *System) tickOnlineDatingAndRomance(ctx *kernel.TickContext) error {
 				soc.DatingProfile.BioPresentation,
 				soc.DatingProfile.BoostActive,
 			).FinalOdds
-			if kernel.SplitRNG(ws.Seed, "dating_ghost", other.ID, ws.Clock.Tick).Float64() < ghostProb*0.5 {
+			if kernel.SplitRNG(ws.Seed, "dating_ghost", other.ID, ws.Clock.Tick).Float64() < math.Min(0.85, ghostProb*0.5*queueGhostMult) {
 				ws.Graph.Remove(edge.ID)
 				actor.BaseStats[statStress] = kernel.Clamp(actor.BaseStats[statStress]+2.0, 0, 100)
 				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.dating_ghosted", map[string]kernel.ParamValue{

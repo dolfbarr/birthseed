@@ -114,7 +114,7 @@ jobs:
     name: Native Smoke Test (${{ matrix.os }})
     needs: [resolve-tag, build-all]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -191,7 +191,7 @@ jobs:
     name: Build Electron Desktop App (${{ matrix.label }})
     needs: [resolve-tag, verify]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:

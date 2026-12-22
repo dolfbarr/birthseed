@@ -28,7 +28,7 @@ const (
 	CivilKindIPPatent       = "ip_patent_infringement"
 	CivilKindDefamationNDA  = "defamation_nda"
 
-	MaxActiveCivilCases    = 2
+	MaxActiveCivilCases    = 8
 	CivilCaseDurationTicks = 3
 )
 

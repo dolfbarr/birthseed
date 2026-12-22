@@ -90,7 +90,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				break
 			}
 		}
-		if hasActiveRobotics && pc.AgeYears >= 18 && pc.EnrolledDegree == "" && ccPtr != nil && ccPtr.Currency != "" && ccPtr.HouseholdPoolID != 0 && cityPtr != nil {
+		if hasActiveRobotics && pc.AgeYears >= 18 && !pc.HasAnyEnrolledDegree() && ccPtr != nil && ccPtr.Currency != "" && ccPtr.HouseholdPoolID != 0 && cityPtr != nil {
 			scaledWage := modern.ScaledNominalAmount(cityPtr.MedianFormalWage, ccPtr.CPIIndex, ws.RedenomFactor[ccPtr.Currency])
 			upkeep, uErr := kernel.MulDiv(scaledWage, 300, 10_000)
 			if uErr == nil && upkeep > 0 {
@@ -112,6 +112,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		sportsHealthDelta := 0.0
 		civicHealthDelta := 0.0
 		volRepDelta := 0.0
+		activeRank := 0
 		for i := range hob.Hobbies {
 			r := &hob.Hobbies[i]
 			if !r.Active {
@@ -130,8 +131,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				continue
 			}
 
+			activeRank++
 			r.MonthsActive++
-			baseGain := modern.HobbyTierMonthlySkillGain(r.Tier)
+			baseGain := modern.HobbyTierMonthlySkillGain(r.Tier) * modern.HobbyRankSkillDR(activeRank)
 			rateMult := modern.HobbyDisciplineRateMult(r.Discipline, r.Domain, pc.Innate, pc.CongenitalTraits) *
 				agg.HobbySpeedMultiplier(r.Domain, r.Discipline) *
 				modern.HobbyVelocityMultFromAptitude(lat, r.Discipline)

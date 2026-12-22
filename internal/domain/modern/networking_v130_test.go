@@ -21,7 +21,7 @@ func TestSocialCirclesBWPinsAndFocusSynergies(t *testing.T) {
 		t.Fatalf("expected 8 BW for default partnered adult, got %d", partBW)
 	}
 
-	// VIP pin hard cap <= 3 -> max 9 BW even with 4 pin_high entries in map.
+	// v2.11.0 N1 convex VIP pin BW: 3 + 3 + 3 + 4 = 13 BW across 4 pin_high entries (safety ceiling 16).
 	soc := SocialProfileComponent{
 		CirclePriorities: map[string]string{
 			CircleFamily: PrioHigh, CirclePartner: PrioHigh, CircleFriends: PrioHigh,
@@ -32,8 +32,8 @@ func TestSocialCirclesBWPinsAndFocusSynergies(t *testing.T) {
 		},
 	}
 	hiBW, hiVIP, vipCount := ComputeSocialCirclesBW(soc, 28, true)
-	if hiBW != 50 || hiVIP != 9 || vipCount != 3 {
-		t.Fatalf("expected 50 BW circles + 9 BW capped 3 VIPs, got bw=%d vip=%d cnt=%d", hiBW, hiVIP, vipCount)
+	if hiBW != 50 || hiVIP != 13 || vipCount != 4 {
+		t.Fatalf("expected 50 BW circles + 13 convex VIP BW across 4 VIPs, got bw=%d vip=%d cnt=%d", hiBW, hiVIP, vipCount)
 	}
 
 	if got := EffectiveCircleTier(PrioLow, kernel.FocusNetwork, CircleFriends); got != PrioNorm {

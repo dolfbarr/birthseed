@@ -328,6 +328,14 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 	if len(effectivePackDirs) == 0 && len(cfg.PackDirs) > 0 {
 		effectivePackDirs = append(effectivePackDirs, cfg.PackDirs...)
 	}
+	if wsEnv := strings.TrimSpace(os.Getenv("BIRTHSEED_WORKSHOP_DIRS")); wsEnv != "" {
+		for _, chunk := range strings.FieldsFunc(wsEnv, func(r rune) bool { return r == ',' || r == os.PathListSeparator }) {
+			dir := strings.TrimSpace(chunk)
+			if dir != "" && !slices.Contains(effectivePackDirs, dir) {
+				effectivePackDirs = append(effectivePackDirs, dir)
+			}
+		}
+	}
 	effectivePackIDs := append([]string{}, packsFlag...)
 	if len(effectivePackIDs) == 0 && len(cfg.EnabledPackIDs) > 0 {
 		effectivePackIDs = append(effectivePackIDs, cfg.EnabledPackIDs...)

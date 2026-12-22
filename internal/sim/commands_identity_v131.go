@@ -803,10 +803,10 @@ func (h *changeBeliefHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			}
 		}
 	}
-	if pc.BandwidthUsed+2 > pc.BandwidthCap {
+	if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, 2) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusBlocked,
-			Detail: "insufficient mental bandwidth",
+			Detail: "exceeds physical mental bandwidth ceiling",
 		}
 	}
 

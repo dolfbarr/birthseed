@@ -60,12 +60,7 @@ func (h *buyBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		}
 	}
 	tenor := modern.NormalizeBondTenor(p.TenorMonths)
-	couponRate := modern.SovereignBondYield(
-		cEnt.BaseStats["modern:stat:policy_rate"],
-		cEnt.BaseStats["modern:stat:stability"],
-		cEnt.BaseStats["modern:stat:inflation"],
-		tenor,
-	)
+	couponRate := modern.LiveSovereignBondYield(state, h.eng.Components, cEnt.ID, tenor)
 	return ActionPlan{
 		CommandType: CmdBuyBond,
 		GuaranteedDeltas: []PlanDelta{{
@@ -180,12 +175,7 @@ func (h *sellBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if !ok || cc.TreasuryID == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: missing issuer treasury", ErrInvalidCommand)
 	}
-	liveYield := modern.SovereignBondYield(
-		cEnt.BaseStats["modern:stat:policy_rate"],
-		cEnt.BaseStats["modern:stat:stability"],
-		cEnt.BaseStats["modern:stat:inflation"],
-		modern.NormalizeBondTenor(bc.TenorMonths),
-	)
+	liveYield := modern.LiveSovereignBondYield(state, h.eng.Components, bc.CountryID, bc.TenorMonths)
 	gross := modern.ComputeBondMarketValue(bc, liveYield, state.Clock.Tick)
 	if gross <= 0 {
 		gross = bc.Principal

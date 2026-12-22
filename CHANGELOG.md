@@ -6,6 +6,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-21
+
+### Fixed
+- **Historical Birth-Era Macro Shifts (`internal/sim/birth_era_v290.go`)**: Fixed tick-0 birth-era macro baseline adjustments to mutate `"modern:stat:{gdp_growth,inflation,policy_rate}"` instead of dead `"core:stat:*"` keys.
+- **Sovereign Bond V140 Yield Parity (`internal/domain/modern/bonds.go`, `internal/sim/commands_bonds.go`, `internal/systems/accounting/system.go`, `internal/sim/queries_markets.go`)**: Unified bond issuance coupons, monthly settlement mark-to-market, secondary sale quotes, and market rows onto `LiveSovereignBondYield` (`SovereignBondYieldV140`) so `DebtToGDP`, `ForeignDebtShare`, and sanctions govern primary and secondary pricing identically.
+- **R&D Adjacent SKU Market-Share Wiring (`internal/systems/business/system.go`)**: Wired computed `rdShareAdd` into monthly `FirmComponent.MarketShare` growth and addressable ceiling instead of discarding it.
+- **Origin-Country Dual-Citizenship Auto-Loss (`internal/sim/commands_migration.go`)**: Naturalization now checks both the target country and every existing origin citizenship against `dualCitizenshipDisallowed` so naturalizing in a dual-allowing host triggers origin citizenship loss/renunciation when origin law forbids dual nationality.
+- **Age-16 Commuter Scooter Eligibility (`packs/modern-2026/items.yaml`)**: Removed the age-18 `drivers_license` gate from `commuter_scooter_moto` (AM-class light scooter usable from age 16) while preserving `drivers_license` at age 18 for full cars.
+- **macOS CI Release Timeout Hardening (`.github/workflows/release.yml`)**: Raised `smoke` and `build-desktop` runner `timeout-minutes` to `35`.
+
+### Changed
+- **Organic Soft-Caps Overhaul (`N1`) & Backward-Compatible Scalar->Slice Migrations**:
+  - Replaced arbitrary gameplay hard caps across hobbies (`2` -> ceiling `16`, rank-indexed BW + skill DR), companion pets (`2` -> ceiling `16`, convex care BW + upkeep surcharge `>2`), owned/self-managed businesses (`5`/`2` -> ceiling `32`, governed by `SelfManagedBusinessBW`, GM payroll & board drag), dating queue (`3` -> `16`, excess BW + faster ghosting), VIP pins (`3` -> `16`, convex BW), pinned opportunities (`2` -> `12`, excess BW), child extracurriculars (`2` -> `6`, fee + BW + stress), R&D tracks (`3` -> `12`, burn + concurrent DR), co-founders (`2` -> `8`, dilution + governance drag), Angel/LP/Child Trusts (`6/4/2` -> `32/24/8`, oversight BW `>4`), civil cases (`2` -> `8`, fees + excess BW), covert ops (`4` -> `16`, exponential exposure heat `1.25^(k-1)`), syndicate crew/corrupt officials (`12/2` -> `32/12`, payroll + quadratic wiretap risk), bucket list (`5` -> `16`, top-5 focus milestone), and physical `SurfaceStore` durables (lifted 1-per-slot lock up to ceiling `32`, keeping 1-per-slot for `SurfaceSubscription`).
+  - Migrated `ActiveSideHustles`, `EnrolledDegrees`, `ActiveLanguageCourses`, and `CreativeStudioComponent.ActiveProjects` to `omitempty` slices synchronized with legacy scalar fields for 100% `v1.0.0`/`v2.0.0` golden save compatibility.
+  - Replaced 5 inconsistent hard `BandwidthUsed + delta > BandwidthCap` blocks with unified soft overload stress and a physical ceiling at `BandwidthCap + 75`.
+
+### Added
+- **Core Real-Sim Plumbing (`N2` Foundation)**:
+  - Firm hiring & payroll integrity: `FirmComponent.Headcount` now increments on hire and decrements on resign/layoff; cash-exhausted real employer firms record `PayrollArrears` and escalate `DistressStreak` instead of silently masking insolvency via unlimited `HouseholdPoolID` overdraft.
+  - Spawned social-graph contacts (`social/networking_v130.go`) now receive real `KindFirm` employers, `CareerComponent` salaries, `RelEmployedBy` edges, and seeded ledger balances while keeping `MetaNpcRung` synced.
+  - Lightweight deterministic NPC-to-NPC mini-graph edges (`npc_autonomy_v0212.go`) form bilateral friendships, dating, workplace partnerships, and rivalries among close living contacts.
+- **High-ROI Quick Plumbing (`N3` Foundation) & Mod Readiness (`N4`)**:
+  - Added two-phase `SandboxOnly` god-mode commands (`sandbox_adjust_stat`, `sandbox_grant_cash`, `sandbox_teleport_city`, `sandbox_trigger_storylet`), `pin_memory_anchor` Chronicle-to-`MemoryAnchors` pinning, collaborative multi-project Creative Studio (`CollaboratorID` stat blending & royalty sharing + `incorporate_creator_channel` into `KindBusiness` at `>=10,000` subscribers), and per-domain goal-driven Autopilot toggles (`DomainCareer`/`DomainFinance`/`DomainRomance`/`DomainSocial`/`DomainHealth`) fed by active `BucketList` goals.
+  - Added `BIRTHSEED_WORKSHOP_DIRS` ordered `--pack-dir` overlay support across `cmd/birthseed` and `desktop/electron` `SidecarSupervisor`, plus a `packs/packcheck` YAML `<= 512 KiB` & deterministic `SimPackHash` gate.
+
 ## [2.10.0] - 2026-12-21
 
 ### Added

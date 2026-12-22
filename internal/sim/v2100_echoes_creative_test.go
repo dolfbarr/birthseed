@@ -203,9 +203,10 @@ func TestV2100CreativeStudioLifecycleParetoRoyaltiesBuyoutAndSFC(t *testing.T) {
 		t.Fatalf("StartCreativeProject apply: %v", err)
 	}
 
-	// Duplicate concurrent project must be rejected.
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdStartCreativeProject, Payload: projPayload}); err == nil {
-		t.Fatal("expected error when starting second concurrent creative project")
+	// v2.11.0 N1: concurrent creative projects are allowed up to MaxActiveCreativeProjects (8) with stacking BW & -8% quality DR.
+	prevProj2 := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdStartCreativeProject, Payload: projPayload})
+	if !prevProj2.Valid {
+		t.Fatalf("expected second concurrent creative project valid under v2.11.0 soft-caps, got %+v", prevProj2)
 	}
 
 	// Verify ActiveCreativeBandwidth reflected in QueryCreativeStudio & QueryVitals.

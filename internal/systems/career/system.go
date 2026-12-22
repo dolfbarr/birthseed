@@ -415,6 +415,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				if pc.AgeYears >= 37 || (pc.AgeYears >= 30 && career.Performance < 25) || modern.HasMobilityLimitation(pc.CongenitalTraits, hcPtr) {
 					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
 					oldFirmID := career.EmployerID
+					decrementEmployerHeadcount(ws, ctx.Components, oldFirmID)
 					forfeitEmployerRSUs(ws, pid, oldFirmID)
 					clearCareerFields(&career)
 					for _, edge := range ws.Graph.Outgoing(pid, kernel.RelEmployedBy) {
@@ -461,6 +462,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				if pc.AgeYears >= 29 || (pc.AgeYears >= 25 && career.Performance < 25) {
 					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
 					oldFirmID := career.EmployerID
+					decrementEmployerHeadcount(ws, ctx.Components, oldFirmID)
 					forfeitEmployerRSUs(ws, pid, oldFirmID)
 					clearCareerFields(&career)
 					for _, edge := range ws.Graph.Outgoing(pid, kernel.RelEmployedBy) {
@@ -515,24 +517,70 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 4. SFC Salary & Expat Stipend Transfers: Employer firm -> Person (fallback to HouseholdPool).
+		// 4. SFC Salary & Expat Stipend Transfers: Employer firm -> Person.
+		// v2.11.0 N2 Payroll Integrity: when a real employer firm (with CompFirm) lacks cash, pay available
+		// cash and record payroll arrears + distress escalation instead of masking insolvency via HouseholdPoolID.
 		var netSalary kernel.Amount
 		if grossSalary > 0 {
-			payerID, allowOD := resolveFirmOrPoolPayer(ctx, career.EmployerID, career.EmployerCountryID, pc.ResidenceCountryID, career.Currency, grossSalary)
-			if payerID != 0 {
-				txReason := "career:salary"
-				if onParentalLeave {
-					txReason = "career:parental_leave"
-				}
-				if err := ws.Ledger.Transfer(ws.Clock.Tick, payerID, pid, career.Currency, grossSalary, txReason, allowOD); err != nil {
-					grossSalary = 0
+			txReason := "career:salary"
+			if onParentalLeave {
+				txReason = "career:parental_leave"
+			}
+			paidSalary := kernel.Amount(0)
+			var handledRealFirm bool
+			if career.EmployerID != 0 {
+				if fEnt := ws.Entities.Get(career.EmployerID); fEnt != nil && fEnt.Alive {
+					if empFC, hasEmpFC, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); hasEmpFC {
+						handledRealFirm = true
+						firmBal := ws.Ledger.Balance(career.EmployerID, career.Currency)
+						if firmBal >= grossSalary {
+							if err := ws.Ledger.Transfer(ws.Clock.Tick, career.EmployerID, pid, career.Currency, grossSalary, txReason, false); err == nil {
+								paidSalary = grossSalary
+								if empFC.PayrollArrearsStreak > 0 {
+									empFC.PayrollArrearsStreak = 0
+									_ = kernel.SetComponent(fEnt, ctx.Components, modern.CompFirm, empFC)
+								}
+							}
+						} else {
+							if firmBal > 0 {
+								if err := ws.Ledger.Transfer(ws.Clock.Tick, career.EmployerID, pid, career.Currency, firmBal, txReason, false); err == nil {
+									paidSalary = firmBal
+								}
+							}
+							shortfall := grossSalary - paidSalary
+							if shortfall > 0 {
+								empFC.PayrollArrears += shortfall
+								empFC.PayrollArrearsStreak++
+								empFC.DistressStreak++
+								_ = kernel.SetComponent(fEnt, ctx.Components, modern.CompFirm, empFC)
+								if pid == ws.ActiveActorID {
+									ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+4.0, 0, 100)
+									ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.payroll_arrears", map[string]kernel.ParamValue{
+										"Firm":   kernel.EntityParam(career.EmployerID),
+										"Amount": kernel.MoneyValParam(shortfall, career.Currency),
+									}), nil)
+								}
+							}
+						}
+					}
 				}
 			}
+			if !handledRealFirm {
+				payerID, allowOD := resolveFirmOrPoolPayer(ctx, career.EmployerID, career.EmployerCountryID, pc.ResidenceCountryID, career.Currency, grossSalary)
+				if payerID != 0 {
+					if err := ws.Ledger.Transfer(ws.Clock.Tick, payerID, pid, career.Currency, grossSalary, txReason, allowOD); err == nil {
+						paidSalary = grossSalary
+					}
+				}
+			}
+			grossSalary = paidSalary
 
 			// 5. Tax Residency Personal Income Tax Withholding & Mandatory Payroll Pension Contributions.
-			netSalary = s.withholdIncomeTax(ctx, pid, pc, career.Currency, grossSalary)
-			if !onSabbatical && !onMedicalLeave {
-				netSalary = s.applyPayrollPensionContribution(ctx, pid, &pc, career.Currency, career.EmployerID, career.EmployerCountryID, grossSalary, netSalary)
+			if grossSalary > 0 {
+				netSalary = s.withholdIncomeTax(ctx, pid, pc, career.Currency, grossSalary)
+				if !onSabbatical && !onMedicalLeave {
+					netSalary = s.applyPayrollPensionContribution(ctx, pid, &pc, career.Currency, career.EmployerID, career.EmployerCountryID, grossSalary, netSalary)
+				}
 			}
 		}
 		if !onSabbatical && !onMedicalLeave && !onParentalLeave && career.ExpatStipendMonthsLeft > 0 && career.ExpatStipendMonthly > 0 {
@@ -763,6 +811,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					// Non-active NPC/peer immediate restructuring layoff.
 					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
 					oldFirmID := career.EmployerID
+					decrementEmployerHeadcount(ws, ctx.Components, oldFirmID)
 					forfeitEmployerRSUs(ws, pid, oldFirmID)
 					clearCareerFields(&career)
 					for _, edge := range ws.Graph.Outgoing(pid, kernel.RelEmployedBy) {
@@ -1178,206 +1227,232 @@ func forfeitEmployerRSUs(ws *kernel.WorldState, pid, employerID kernel.EntityID)
 	}
 }
 
+func decrementEmployerHeadcount(ws *kernel.WorldState, comps *kernel.ComponentRegistry, firmID kernel.EntityID) {
+	if ws == nil || comps == nil || firmID == 0 {
+		return
+	}
+	fEnt := ws.Entities.Get(firmID)
+	if fEnt == nil || !fEnt.Alive {
+		return
+	}
+	if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, comps, modern.CompFirm); hasF && fc.Headcount > 1 {
+		fc.Headcount--
+		_ = kernel.SetComponent(fEnt, comps, modern.CompFirm, fc)
+	}
+}
+
 func (s *System) processSideHustle(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, agg modern.ItemAggregateEffects) {
-	if pc.ActiveSideHustle == "" {
-		return
-	}
-	if pc.ActiveSideHustle == modern.SideHustleTeenPartTime && pc.AgeYears >= 18 {
-		pc.ActiveSideHustle = ""
-		pc.SideHustleMonths = 0
-		pc.TeenWorkRemitShare = 0
-		return
-	}
-	spec, ok := modern.LookupSideHustle(pc.ActiveSideHustle)
-	if !ok {
-		pc.ActiveSideHustle = ""
-		pc.SideHustleMonths = 0
-		pc.TeenWorkRemitShare = 0
+	hustles := pc.EffectiveSideHustles()
+	if len(hustles) == 0 {
 		return
 	}
 	ws := ctx.State
 	cityEnt := ws.Entities.Get(pc.ResidenceCityID)
 	ctryEnt := ws.Entities.Get(pc.ResidenceCountryID)
-	if cityEnt == nil || ctryEnt == nil {
-		return
+	var city modern.CityComponent
+	var cc modern.CountryComponent
+	var hasGeo bool
+	if cityEnt != nil && ctryEnt != nil {
+		var okCi, okCC bool
+		city, okCi, _ = kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
+		cc, okCC, _ = kernel.GetComponent[modern.CountryComponent](ctryEnt, ctx.Components, modern.CompCountry)
+		hasGeo = okCi && okCC && cc.HouseholdPoolID != 0
 	}
-	city, okCi, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
-	cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](ctryEnt, ctx.Components, modern.CompCountry)
-	if !okCi || !okCC || cc.HouseholdPoolID == 0 {
-		return
-	}
-	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-	gross := modern.ComputeSideHustleMonthlyGross(spec, scaledWage, ent.BaseStats[statEducation])
-	pc.SideHustleMonths++
-	if spec.AdultTaxed && gross > 0 {
-		hustleBps := int64(10_000)
-		switch pc.ActiveSideHustle {
-		case modern.SideHustleFreelanceConsulting, modern.SideHustleDigitalMicroshop:
-			if agg.FreelanceYieldBonus > 0 {
-				hustleBps = int64(math.Round((1.0 + kernel.Clamp(agg.FreelanceYieldBonus, 0, 0.60)) * 10_000))
+
+	kept := make([]modern.ActiveSideHustleRecord, 0, len(hustles))
+	rank := 0
+	for _, rec := range hustles {
+		if rec.HustleID == modern.SideHustleTeenPartTime && pc.AgeYears >= 18 {
+			continue
+		}
+		spec, ok := modern.LookupSideHustle(rec.HustleID)
+		if !ok {
+			continue
+		}
+		rec.MonthsActive++
+		kept = append(kept, rec)
+		rank++
+		if !hasGeo {
+			continue
+		}
+		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+		gross := modern.ComputeSideHustleMonthlyGross(spec, scaledWage, ent.BaseStats[statEducation])
+		// v2.11.0 N1: diminishing returns 1 / (1 + 0.25*(k-1)) across concurrent side hustles.
+		if rank > 1 && gross > 0 {
+			drBps := int64(math.Round(modern.SideHustleEarningsDR(rank) * 10_000))
+			if scaledDR, dErr := kernel.MulDiv(gross, drBps, 10_000); dErr == nil && scaledDR > 0 {
+				gross = scaledDR
 			}
-		case modern.SideHustleGigDelivery:
-			if agg.HasVehicle {
-				hustleBps = 12_500
-				if agg.HasEVDrivetrain {
-					hustleBps += 500
+		}
+		if spec.AdultTaxed && gross > 0 {
+			hustleBps := int64(10_000)
+			switch rec.HustleID {
+			case modern.SideHustleFreelanceConsulting, modern.SideHustleDigitalMicroshop:
+				if agg.FreelanceYieldBonus > 0 {
+					hustleBps = int64(math.Round((1.0 + kernel.Clamp(agg.FreelanceYieldBonus, 0, 0.60)) * 10_000))
 				}
-			} else if agg.HasActiveCommute {
-				hustleBps = 11_200
-			}
-		case modern.SideHustleAcademicTutoring:
-			mult := 1.0 + kernel.Clamp(agg.FreelanceYieldBonus*0.35, 0, 0.20)
-			if len(pc.EarnedDegrees) > 0 || len(pc.Degrees) > 0 {
-				mult += 0.15
-				for _, deg := range pc.EarnedDegrees {
-					switch deg.MajorID {
-					case "cs_ict", "natural_sciences", "medicine_clinical", "education_pedagogy", "elec_energy_eng", "civil_mech_eng", "pharmacy_nursing", "agri_biotech_vet", "economics_finance":
-						mult += 0.15
+			case modern.SideHustleGigDelivery:
+				if agg.HasVehicle {
+					hustleBps = 12_500
+					if agg.HasEVDrivetrain {
+						hustleBps += 500
 					}
-					if mult >= 1.45 {
-						break
+				} else if agg.HasActiveCommute {
+					hustleBps = 11_200
+				}
+			case modern.SideHustleAcademicTutoring:
+				mult := 1.0 + kernel.Clamp(agg.FreelanceYieldBonus*0.35, 0, 0.20)
+				if len(pc.EarnedDegrees) > 0 || len(pc.Degrees) > 0 {
+					mult += 0.15
+					for _, deg := range pc.EarnedDegrees {
+						switch deg.MajorID {
+						case "cs_ict", "natural_sciences", "medicine_clinical", "education_pedagogy", "elec_energy_eng", "civil_mech_eng", "pharmacy_nursing", "agri_biotech_vet", "economics_finance":
+							mult += 0.15
+						}
+						if mult >= 1.45 {
+							break
+						}
 					}
 				}
-			}
-			hustleBps = int64(math.Round(kernel.Clamp(mult, 1.0, 1.65) * 10_000))
-		case modern.SideHustleRideshareDriver:
-			mult := 0.50
-			if agg.HasVehicle {
-				mult = 1.25
-				if agg.HasEVDrivetrain {
-					mult += 0.05
+				hustleBps = int64(math.Round(kernel.Clamp(mult, 1.0, 1.65) * 10_000))
+			case modern.SideHustleRideshareDriver:
+				mult := 0.50
+				if agg.HasVehicle {
+					mult = 1.25
+					if agg.HasEVDrivetrain {
+						mult += 0.05
+					}
+					if agg.HasStatus {
+						mult = 1.35
+					}
 				}
-				if agg.HasStatus {
-					mult = 1.35
-				}
-			}
-			hustleBps = int64(math.Round(mult * 10_000))
-		case modern.SideHustleSkilledHandyman:
-			mult := 1.0 + kernel.Clamp(agg.FreelanceYieldBonus, 0, 0.60)
-			credTags := s.activeCredTags(ctx, ent, cc.ISO3)
-			hasTradeCred := slices.Contains(credTags, "trade_certified")
-			if !hasTradeCred {
-				if car, okC, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okC && (car.TrackID == "trades" || car.TrackID == "energy" || car.TrackID == "real_estate") {
-					hasTradeCred = true
-				}
-			}
-			if !hasTradeCred {
-				for _, deg := range pc.EarnedDegrees {
-					if deg.MajorID == "applied_trades" || deg.MajorID == "civil_mech_eng" || deg.MajorID == "elec_energy_eng" {
+				hustleBps = int64(math.Round(mult * 10_000))
+			case modern.SideHustleSkilledHandyman:
+				mult := 1.0 + kernel.Clamp(agg.FreelanceYieldBonus, 0, 0.60)
+				credTags := s.activeCredTags(ctx, ent, cc.ISO3)
+				hasTradeCred := slices.Contains(credTags, "trade_certified")
+				if !hasTradeCred {
+					if car, okC, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okC && (car.TrackID == "trades" || car.TrackID == "energy" || car.TrackID == "real_estate") {
 						hasTradeCred = true
-						break
 					}
 				}
-			}
-			if hasTradeCred {
-				mult += 0.15
-			}
-			if ent.BaseStats[statHealth] >= 70.0 {
-				mult += 0.10
-			}
-			hustleBps = int64(math.Round(kernel.Clamp(mult, 1.0, 1.85) * 10_000))
-		case modern.SideHustleCreatorChannel:
-			mult := 1.0 + kernel.Clamp(agg.FreelanceYieldBonus, 0, 0.60)
-			if hc, okH, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); okH {
-				maxSkill := 0.0
-				for _, hr := range hc.Hobbies {
-					if hr.Discipline == modern.HobbyFilmmaking || hr.Discipline == modern.HobbyWriting || hr.Discipline == modern.HobbyDesign || hr.Discipline == modern.HobbyPhotography {
-						if hr.Skill > maxSkill {
-							maxSkill = hr.Skill
+				if !hasTradeCred {
+					for _, deg := range pc.EarnedDegrees {
+						if deg.MajorID == "applied_trades" || deg.MajorID == "civil_mech_eng" || deg.MajorID == "elec_energy_eng" {
+							hasTradeCred = true
+							break
 						}
 					}
 				}
-				if maxSkill > 20.0 {
-					mult += kernel.Clamp((maxSkill-20.0)*0.005, 0, 0.40)
+				if hasTradeCred {
+					mult += 0.15
 				}
-				if hc.PublishedWorks >= 2 {
-					mult += 0.20
+				if ent.BaseStats[statHealth] >= 70.0 {
+					mult += 0.10
+				}
+				hustleBps = int64(math.Round(kernel.Clamp(mult, 1.0, 1.85) * 10_000))
+			case modern.SideHustleCreatorChannel:
+				mult := 1.0 + kernel.Clamp(agg.FreelanceYieldBonus, 0, 0.60)
+				if hc, okH, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); okH {
+					maxSkill := 0.0
+					for _, hr := range hc.Hobbies {
+						if hr.Discipline == modern.HobbyFilmmaking || hr.Discipline == modern.HobbyWriting || hr.Discipline == modern.HobbyDesign || hr.Discipline == modern.HobbyPhotography {
+							if hr.Skill > maxSkill {
+								maxSkill = hr.Skill
+							}
+						}
+					}
+					if maxSkill > 20.0 {
+						mult += kernel.Clamp((maxSkill-20.0)*0.005, 0, 0.40)
+					}
+					if hc.PublishedWorks >= 2 {
+						mult += 0.20
+					}
+				}
+				if rep := ent.BaseStats["core:stat:reputation"]; rep > 20.0 {
+					mult += kernel.Clamp((rep-20.0)/200.0, 0, 0.30)
+				}
+				if curRep := ent.BaseStats["core:stat:reputation"]; curRep < 85.0 {
+					ent.BaseStats["core:stat:reputation"] = kernel.Clamp(curRep+0.25, -100, 85.0)
+				}
+				hustleBps = int64(math.Round(kernel.Clamp(mult, 1.0, 2.20) * 10_000))
+			case modern.SideHustleLicensedAdvisory:
+				credTags := s.activeCredTags(ctx, ent, cc.ISO3)
+				if _, okLic := modern.FirstActivePrivatePracticeLicense(credTags); okLic {
+					mult := 1.25 + kernel.Clamp(agg.FreelanceYieldBonus*0.50, 0, 0.30)
+					if rep := ent.BaseStats["core:stat:reputation"]; rep > 30.0 {
+						mult += kernel.Clamp((rep-30.0)/160.0, 0, 0.35)
+					}
+					hustleBps = int64(math.Round(kernel.Clamp(mult, 1.25, 1.90) * 10_000))
+				} else {
+					hustleBps = 4_000 // lost local license reciprocity drag
+				}
+			case modern.SideHustleIndieAppSideproject:
+				mult := 1.0 + kernel.Clamp(agg.FreelanceYieldBonus, 0, 0.60)
+				if hc, okH, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); okH {
+					maxSkill := 0.0
+					for _, hr := range hc.Hobbies {
+						if hr.Discipline == modern.HobbyCoding || hr.Discipline == modern.HobbyRobotics {
+							if hr.Skill > maxSkill {
+								maxSkill = hr.Skill
+							}
+						}
+					}
+					if maxSkill > 20.0 {
+						mult += kernel.Clamp((maxSkill-20.0)*0.005, 0, 0.40)
+					}
+				}
+				if modern.ActiveTechWaveBoostForSector(ws, ctx.Components, "tech") > 0 {
+					mult += 0.25
+				}
+				if rec.MonthsActive >= 12 {
+					mult += 0.15
+				}
+				hustleBps = int64(math.Round(kernel.Clamp(mult, 1.0, 2.20) * 10_000))
+			}
+			if hustleBps != 10_000 {
+				if scaledGross, sErr := kernel.MulDiv(gross, hustleBps, 10_000); sErr == nil && scaledGross > 0 {
+					gross = scaledGross
 				}
 			}
-			if rep := ent.BaseStats["core:stat:reputation"]; rep > 20.0 {
-				mult += kernel.Clamp((rep-20.0)/200.0, 0, 0.30)
-			}
-			if curRep := ent.BaseStats["core:stat:reputation"]; curRep < 85.0 {
-				ent.BaseStats["core:stat:reputation"] = kernel.Clamp(curRep+0.25, -100, 85.0)
-			}
-			hustleBps = int64(math.Round(kernel.Clamp(mult, 1.0, 2.20) * 10_000))
-		case modern.SideHustleLicensedAdvisory:
-			credTags := s.activeCredTags(ctx, ent, cc.ISO3)
-			if _, okLic := modern.FirstActivePrivatePracticeLicense(credTags); okLic {
-				mult := 1.25 + kernel.Clamp(agg.FreelanceYieldBonus*0.50, 0, 0.30)
-				if rep := ent.BaseStats["core:stat:reputation"]; rep > 30.0 {
-					mult += kernel.Clamp((rep-30.0)/160.0, 0, 0.35)
+		}
+		if gross <= 0 {
+			continue
+		}
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ent.ID, cc.Currency, gross, "career:side_hustle", true); err != nil {
+			continue
+		}
+		if spec.AdultTaxed {
+			_ = s.withholdIncomeTax(ctx, ent.ID, *pc, cc.Currency, gross)
+		}
+		if rec.HustleID == modern.SideHustleTeenPartTime && rec.TeenWorkRemitShare > 0 {
+			var parentIDs []kernel.EntityID
+			for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelParent) {
+				if pEnt := ws.Entities.Get(edge.To); pEnt != nil && pEnt.Alive {
+					parentIDs = append(parentIDs, pEnt.ID)
 				}
-				hustleBps = int64(math.Round(kernel.Clamp(mult, 1.25, 1.90) * 10_000))
-			} else {
-				hustleBps = 4_000 // lost local license reciprocity drag
 			}
-		case modern.SideHustleIndieAppSideproject:
-			mult := 1.0 + kernel.Clamp(agg.FreelanceYieldBonus, 0, 0.60)
-			if hc, okH, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies); okH {
-				maxSkill := 0.0
-				for _, hr := range hc.Hobbies {
-					if hr.Discipline == modern.HobbyCoding || hr.Discipline == modern.HobbyRobotics {
-						if hr.Skill > maxSkill {
-							maxSkill = hr.Skill
+			if len(parentIDs) > 0 {
+				slices.Sort(parentIDs)
+				remitBps := int64(math.Round(kernel.Clamp(rec.TeenWorkRemitShare, 0, 0.80) * 10_000))
+				remitTotal, err := kernel.MulDiv(gross, remitBps, 10_000)
+				if err == nil && remitTotal > 0 {
+					each := remitTotal / kernel.Amount(len(parentIDs))
+					rem := remitTotal - each*kernel.Amount(len(parentIDs))
+					for i, parentID := range parentIDs {
+						share := each
+						if i == 0 {
+							share += rem
+						}
+						if share > 0 {
+							_ = ws.Ledger.Transfer(ws.Clock.Tick, ent.ID, parentID, cc.Currency, share, "family:youth_remittance", false)
 						}
 					}
 				}
-				if maxSkill > 20.0 {
-					mult += kernel.Clamp((maxSkill-20.0)*0.005, 0, 0.40)
-				}
-			}
-			if modern.ActiveTechWaveBoostForSector(ws, ctx.Components, "tech") > 0 {
-				mult += 0.25
-			}
-			if pc.SideHustleMonths >= 12 {
-				mult += 0.15
-			}
-			hustleBps = int64(math.Round(kernel.Clamp(mult, 1.0, 2.20) * 10_000))
-		}
-		if hustleBps != 10_000 {
-			if scaledGross, sErr := kernel.MulDiv(gross, hustleBps, 10_000); sErr == nil && scaledGross > 0 {
-				gross = scaledGross
 			}
 		}
 	}
-	if gross <= 0 {
-		return
-	}
-	if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, ent.ID, cc.Currency, gross, "career:side_hustle", true); err != nil {
-		return
-	}
-	if spec.AdultTaxed {
-		_ = s.withholdIncomeTax(ctx, ent.ID, *pc, cc.Currency, gross)
-	}
-	if pc.ActiveSideHustle == modern.SideHustleTeenPartTime && pc.TeenWorkRemitShare > 0 {
-		var parentIDs []kernel.EntityID
-		for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelParent) {
-			if pEnt := ws.Entities.Get(edge.To); pEnt != nil && pEnt.Alive {
-				parentIDs = append(parentIDs, pEnt.ID)
-			}
-		}
-		if len(parentIDs) == 0 {
-			return
-		}
-		slices.Sort(parentIDs)
-		remitBps := int64(math.Round(kernel.Clamp(pc.TeenWorkRemitShare, 0, 0.80) * 10_000))
-		remitTotal, err := kernel.MulDiv(gross, remitBps, 10_000)
-		if err != nil || remitTotal <= 0 {
-			return
-		}
-		each := remitTotal / kernel.Amount(len(parentIDs))
-		rem := remitTotal - each*kernel.Amount(len(parentIDs))
-		for i, parentID := range parentIDs {
-			share := each
-			if i == 0 {
-				share += rem
-			}
-			if share > 0 {
-				_ = ws.Ledger.Transfer(ws.Clock.Tick, ent.ID, parentID, cc.Currency, share, "family:youth_remittance", false)
-			}
-		}
-	}
+	pc.SyncSideHustles(kept)
 }
 
 func (s *System) processRSUVesting(

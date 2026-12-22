@@ -28,7 +28,7 @@ const (
 
 	CofounderVestCliffMonths  = 12
 	CofounderVestTotalMonths  = 48
-	MaxActiveCofounders       = 2
+	MaxActiveCofounders       = 8
 	MinFounderFloorBps        = 2000 // >= 20.0% founder floor post venture round
 	MinFounderPostGrantBps    = 3000 // >= 30.0% founder floor when recruiting a co-founder
 	FundingRoundCooldownTicks = 12

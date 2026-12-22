@@ -380,7 +380,7 @@ func TestCareerV08SeverancePromoForkAndJobSearch(t *testing.T) {
 	city := ws.Entities.Add(kernel.Entity{Kind: kernel.KindCity, DefID: "modern:city:nyc", Alive: true})
 	_ = kernel.SetComponent(city, reg, modern.CompCity, modern.CityComponent{CountryID: us.ID, MedianFormalWage: 680_000})
 	firm := ws.Entities.Add(kernel.Entity{Kind: kernel.KindFirm, DefID: "modern:firm:tech", Alive: true})
-	_ = ws.Ledger.Mint(0, firm.ID, "usd", 20_000_000, "firm_cash")
+	_ = ws.Ledger.Mint(0, firm.ID, "usd", 200_000_000, "firm_cash")
 	_ = kernel.SetComponent(firm, reg, modern.CompFirm, modern.FirmComponent{CityID: city.ID, SectorID: "tech", Currency: "usd"})
 
 	actor := ws.Entities.Add(kernel.Entity{

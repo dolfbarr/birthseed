@@ -403,10 +403,11 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 		if !ok {
 			return ActionPlan{}, fmt.Errorf("%w: unknown degree tier %q", ErrInvalidCommand, p.DegreeTier)
 		}
-		if pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 {
+		activeDegs := pc.EffectiveEnrolledDegrees()
+		if len(activeDegs) >= modern.MaxEnrolledDegrees {
 			return ActionPlan{}, &ActionBlockedError{
 				Status: wire.ActionStatusInProgress,
-				Detail: fmt.Sprintf("already enrolled in %s (%d months remaining)", pc.EnrolledDegree, pc.DegreeMonthsLeft),
+				Detail: fmt.Sprintf("already enrolled in %d concurrent degrees (max %d)", len(activeDegs), modern.MaxEnrolledDegrees),
 			}
 		}
 
@@ -424,6 +425,21 @@ func (h *enrollEducationHandler) Plan(state *kernel.WorldState, payload json.Raw
 				majorID = "applied_trades"
 			default:
 				majorID = "cs_ict"
+			}
+		}
+		for _, ad := range activeDegs {
+			if ad.Tier == spec.Tier && (ad.MajorID == majorID || (ad.MajorID == "" && majorID == "")) {
+				return ActionPlan{}, &ActionBlockedError{
+					Status: wire.ActionStatusInProgress,
+					Detail: fmt.Sprintf("already enrolled in %s (%d months remaining)", ad.Tier, ad.MonthsLeft),
+				}
+			}
+		}
+		if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, spec.BandwidthCost) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqTextEN: "Mental Bandwidth Ceiling",
+				Detail:       "exceeds physical bandwidth ceiling (cap + 75)",
 			}
 		}
 		var fac modern.FacultyDef
@@ -1325,15 +1341,19 @@ func (h *enrollEducationHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 				"Country": kernel.EntityParam(targetCountryID),
 			}), nil)
 		}
-		pc.EnrolledDegree = p.DegreeTier
-		pc.EnrolledMajor = p.MajorID
-		pc.EnrolledSpecialization = p.SpecializationID
-		pc.EnrolledMinorMajor = p.MinorMajorID
-		pc.EnrolledUniTier = p.InstitutionTier
-		pc.EnrolledSeatTrack = p.SeatTrack
-		pc.EnrolledStipendMonthly = p.MonthlyStipendLocal
-		pc.EnrolledCountryISO3 = p.CountryISO3
-		pc.DegreeMonthsLeft = p.DurationMo
+		curDegs := pc.EffectiveEnrolledDegrees()
+		curDegs = append(curDegs, modern.EnrolledDegree{
+			Tier:             p.DegreeTier,
+			MonthsLeft:       p.DurationMo,
+			MajorID:          p.MajorID,
+			SpecializationID: p.SpecializationID,
+			MinorMajorID:     p.MinorMajorID,
+			CountryISO3:      p.CountryISO3,
+			InstitutionTier:  p.InstitutionTier,
+			SeatTrack:        p.SeatTrack,
+			StipendMonthly:   p.MonthlyStipendLocal,
+		})
+		pc.SyncEnrolledDegrees(curDegs)
 		if p.UsedVoucher {
 			pc.ScholarshipVoucherPct = 0
 			pc.ScholarshipVoucherExpires = 0

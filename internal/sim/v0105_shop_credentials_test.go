@@ -126,14 +126,14 @@ func TestV0105ThreeSurfaceSplitPricingDepreciationAndUpkeep(t *testing.T) {
 		}
 	}
 
-	// 3. Slot exclusivity + tag cleanup on sell: used_laptop -> remote_ready -> sell strips tag -> workstation_pro allowed.
+	// 3. Multi-ownership of physical SurfaceStore durables (v2.11.0 N1) + tag cleanup on sell.
 	mustApply(t, engDEU, sim.CmdBuyItem, sim.BuyItemPayload{ItemDefID: "used_laptop"})
 	if !deuActor.Tags["remote_ready"] {
 		t.Fatal("expected remote_ready tag after buying used_laptop")
 	}
 	rawWS, _ := sim.MarshalPayload(sim.BuyItemPayload{ItemDefID: "workstation_pro"})
-	if prev := engDEU.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawWS}); prev.Valid {
-		t.Fatal("expected workstation_pro blocked by occupied primary_pc slot while owning used_laptop")
+	if prev := engDEU.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBuyItem, Payload: rawWS}); !prev.Valid {
+		t.Fatalf("expected workstation_pro allowed alongside used_laptop under v2.11.0 store durable multi-ownership, got %q", prev.ErrorText)
 	}
 	var laptopID kernel.EntityID
 	for _, it := range engDEU.QueryItems("en").OwnedItems {

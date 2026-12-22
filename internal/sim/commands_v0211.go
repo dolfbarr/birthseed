@@ -149,11 +149,11 @@ func (h *setParentCareHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		}
 	}
 	bwDelta := modern.ParentCareBandwidth(mode) - modern.ParentCareBandwidth(prevMode)
-	if pc.BandwidthUsed+bwDelta > pc.BandwidthCap {
+	if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, bwDelta) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusBlocked,
-			PrereqTextEN: "Mental Bandwidth", PrereqTextRU: "Ментальный ресурс",
-			Detail: fmt.Sprintf("insufficient mental bandwidth: need %d more slots", bwDelta),
+			PrereqTextEN: "Mental Bandwidth Ceiling", PrereqTextRU: "Предел ментального ресурса",
+			Detail: fmt.Sprintf("exceeds physical mental bandwidth ceiling (cap + %d)", modern.MaxBandwidthOverloadCeiling),
 		}
 	}
 	deltas := []PlanDelta{{

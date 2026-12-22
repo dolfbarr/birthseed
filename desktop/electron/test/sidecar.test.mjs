@@ -33,13 +33,15 @@ test('main.ts enforces contextIsolation, sandbox, nodeIntegration:false, and loo
   assert.match(src, /sidecar\?\.stop\(\)/);
 });
 
-test('sidecar.ts passes bearer token strictly via env var and never via argv', () => {
+test('sidecar.ts passes bearer token strictly via env var and forwards ordered workshop --pack-dir overlays', () => {
   const src = readFileSync(join(rootDir, 'src', 'sidecar.ts'), 'utf8');
   assert.match(src, /'--auth-token-env',\s*'BIRTHSEED_AUTH_TOKEN'/);
   assert.match(src, /'--ready-json'/);
   assert.match(src, /BIRTHSEED_AUTH_TOKEN:\s*this\.authToken/);
   assert.doesNotMatch(src, /'--auth-token',/);
   assert.match(src, /child\.kill\('SIGTERM'\)/);
+  assert.match(src, /BIRTHSEED_WORKSHOP_DIRS/);
+  assert.match(src, /'--pack-dir',\s*dir/);
 });
 
 test('preload.ts exposes only typed birthseedDesktop bridge via contextBridge', () => {

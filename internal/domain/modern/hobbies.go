@@ -40,7 +40,7 @@ const (
 	HobbyVolunteering   = "volunteering"
 	HobbyHikingOutdoors = "hiking_outdoors"
 
-	MaxActiveHobbies          = 2
+	MaxActiveHobbies          = 16
 	HobbyCmdCooldownMonths    = 3
 	PublishWorkCooldownMonths = 6
 	CompetitionCooldownMonths = 6
@@ -222,15 +222,19 @@ func HobbyDisciplineRateMult(discipline, domain string, inn InnateAttributes, co
 	return HobbySkillRateMult(domain, inn, cong)
 }
 
-// ActiveHobbiesBandwidth computes total ongoing monthly bandwidth committed to non-paused active hobbies.
+// ActiveHobbiesBandwidth computes total ongoing monthly bandwidth committed to non-paused active hobbies,
+// applying rank-indexed convex scaling baseBW*(1+0.25*(k-1)) across concurrent hobbies (v2.11.0 N1).
 func ActiveHobbiesBandwidth(hc *HobbiesComponent) int {
 	if hc == nil {
 		return 0
 	}
 	used := 0
+	rank := 0
 	for _, r := range hc.Hobbies {
 		if r.Active && !r.InjuryPaused {
-			used += max(r.BandwidthCost, HobbyTierBandwidth(r.Tier))
+			rank++
+			base := max(r.BandwidthCost, HobbyTierBandwidth(r.Tier))
+			used += HobbyRankBandwidth(base, rank)
 		}
 	}
 	return used

@@ -20,6 +20,11 @@ type ToggleAutopilotPayload struct {
 	Preset           modern.AutopilotPreset      `json:"preset,omitempty"`
 	Milestones       *modern.MilestoneGuardrails `json:"milestones,omitempty"`
 	ResumeAfterPause bool                        `json:"resume_after_pause,omitempty"`
+	DomainCareer     *bool                       `json:"domain_career,omitempty"`
+	DomainFinance    *bool                       `json:"domain_finance,omitempty"`
+	DomainRomance    *bool                       `json:"domain_romance,omitempty"`
+	DomainSocial     *bool                       `json:"domain_social,omitempty"`
+	DomainHealth     *bool                       `json:"domain_health,omitempty"`
 }
 
 type toggleAutopilotPlan struct {
@@ -29,6 +34,11 @@ type toggleAutopilotPlan struct {
 	NextMilestones   modern.MilestoneGuardrails
 	ResumeAfterPause bool
 	ChangedState     bool
+	DomainCareer     *bool
+	DomainFinance    *bool
+	DomainRomance    *bool
+	DomainSocial     *bool
+	DomainHealth     *bool
 }
 
 type toggleAutopilotHandler struct{ eng *Engine }
@@ -56,9 +66,10 @@ func (h *toggleAutopilotHandler) Plan(state *kernel.WorldState, payload json.Raw
 	}
 
 	nextEnabled := pc.Autopilot.Enabled
+	hasDomainUpdate := p.DomainCareer != nil || p.DomainFinance != nil || p.DomainRomance != nil || p.DomainSocial != nil || p.DomainHealth != nil
 	if p.Enabled != nil {
 		nextEnabled = *p.Enabled
-	} else if p.Preset == "" && p.Milestones == nil && !p.ResumeAfterPause {
+	} else if p.Preset == "" && p.Milestones == nil && !p.ResumeAfterPause && !hasDomainUpdate {
 		nextEnabled = !pc.Autopilot.Enabled
 	}
 	if nextEnabled && h.eng.isScenarioAutopilotDisabled() {
@@ -110,6 +121,11 @@ func (h *toggleAutopilotHandler) Plan(state *kernel.WorldState, payload json.Raw
 			NextMilestones:   nextMs,
 			ResumeAfterPause: p.ResumeAfterPause,
 			ChangedState:     pc.Autopilot.Enabled != nextEnabled || pc.Autopilot.Preset != nextPreset,
+			DomainCareer:     p.DomainCareer,
+			DomainFinance:    p.DomainFinance,
+			DomainRomance:    p.DomainRomance,
+			DomainSocial:     p.DomainSocial,
+			DomainHealth:     p.DomainHealth,
 		},
 	}, nil
 }
@@ -139,6 +155,21 @@ func (h *toggleAutopilotHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	pc.Autopilot.Enabled = p.NextEnabled
 	pc.Autopilot.Preset = p.NextPreset
 	pc.Autopilot.Milestones = p.NextMilestones
+	if p.DomainCareer != nil {
+		pc.Autopilot.DomainCareer = modern.BoolPtr(*p.DomainCareer)
+	}
+	if p.DomainFinance != nil {
+		pc.Autopilot.DomainFinance = modern.BoolPtr(*p.DomainFinance)
+	}
+	if p.DomainRomance != nil {
+		pc.Autopilot.DomainRomance = modern.BoolPtr(*p.DomainRomance)
+	}
+	if p.DomainSocial != nil {
+		pc.Autopilot.DomainSocial = modern.BoolPtr(*p.DomainSocial)
+	}
+	if p.DomainHealth != nil {
+		pc.Autopilot.DomainHealth = modern.BoolPtr(*p.DomainHealth)
+	}
 
 	if p.ResumeAfterPause || !p.NextEnabled {
 		if pc.Autopilot.PausedReasonKey != "" {

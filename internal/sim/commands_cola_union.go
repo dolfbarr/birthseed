@@ -180,10 +180,10 @@ func (h *negotiateCOLARaiseHandler) Plan(state *kernel.WorldState, payload json.
 			Detail:         "COLA raise negotiation on 12-month cooldown",
 		}
 	}
-	if pc.BandwidthCap > 0 && pc.BandwidthUsed+10 > pc.BandwidthCap {
+	if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, 10) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusBlocked,
-			Detail: "insufficient mental bandwidth",
+			Detail: "exceeds physical mental bandwidth ceiling",
 		}
 	}
 

@@ -72,15 +72,14 @@ func TestV0130SocialCirclesVIPCapAntiBriberyAndReciprocity(t *testing.T) {
 	}
 	mustApply(t, eng, sim.CmdSetSocialPriority, sim.SetSocialPriorityPayload{Circle: modern.CircleWork, Priority: modern.PrioHigh})
 
-	// 2. 0-month CmdSetContactPin + strict 3-VIP pin cap (EN/RU error).
+	// 2. 0-month CmdSetContactPin + v2.11.0 N1 soft-capped convex VIP pins (4th VIP pin allowed with convex BW).
 	mustApply(t, eng, sim.CmdSetContactPin, sim.SetContactPinPayload{TargetID: bossID, Pin: modern.PinHigh})
 	mustApply(t, eng, sim.CmdSetContactPin, sim.SetContactPinPayload{TargetID: profID, Pin: modern.PinHigh})
 	mustApply(t, eng, sim.CmdSetContactPin, sim.SetContactPinPayload{TargetID: friendID, Pin: modern.PinHigh})
 	rawVIP4, _ := sim.MarshalPayload(sim.SetContactPinPayload{TargetID: protegeID, Pin: modern.PinHigh})
 	prev4EN := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdSetContactPin, Payload: rawVIP4})
-	prev4RU := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdSetContactPin, Payload: rawVIP4})
-	if prev4EN.Valid || !strings.Contains(prev4EN.ErrorText, "3") || !strings.Contains(prev4RU.ErrorText, "3") {
-		t.Fatalf("expected EN/RU vip_pin_cap error, EN=%q RU=%q", prev4EN.ErrorText, prev4RU.ErrorText)
+	if !prev4EN.Valid {
+		t.Fatalf("expected 4th VIP pin allowed under v2.11.0 convex soft-cap, got %+v", prev4EN)
 	}
 
 	// 3. Anti-bribery block on gift_support to Boss / Professor / Civic official (EN & RU), allowed on Friend.

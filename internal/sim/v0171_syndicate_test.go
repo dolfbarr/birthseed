@@ -290,7 +290,11 @@ func TestBribeOfficialCleanBuyoutAndAllSyndicateInterrupts(t *testing.T) {
 	if len(curSyn.Bribes) != 2 {
 		t.Fatalf("expected 2 active bribes, got %d", len(curSyn.Bribes))
 	}
-	assertSyndicateBlockedENRU(t, eng, sim.CmdBribeOfficial, sim.BribeOfficialPayload{Role: modern.BribeCustomsPort}, "syndicate_bribe_at_cap")
+	// v2.11.0 N1: 3rd corrupt official is allowed (ceiling MaxCorruptOfficials=12) governed by payroll + quadratic wiretap risk.
+	rawBribe3, _ := sim.MarshalPayload(sim.BribeOfficialPayload{Role: modern.BribeCustomsPort})
+	if prev3 := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdBribeOfficial, Payload: rawBribe3}); !prev3.Valid {
+		t.Fatalf("expected 3rd bribe allowed under v2.11.0 soft-caps, got %+v", prev3)
+	}
 
 	bribedRisk := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdCommitOffense, Payload: rawBurg}).RiskOdds.FinalOdds
 	if bribedRisk >= baseRisk {
@@ -679,7 +683,7 @@ func TestV0171CustodyZeroCashAndCapEdgeBranches(t *testing.T) {
 
 	syn.Rank = modern.SyndRankBoss
 	syn.CrewLoyalty = 60
-	for i := 0; i < 12; i++ {
+	for i := 0; i < modern.MaxSyndicateCrew; i++ {
 		syn.Crew = append(syn.Crew, modern.CrewMemberRecord{ID: "x", NameEN: "X", NameRU: "Х", Role: modern.CrewRoleEnforcer, Loyalty: 60})
 	}
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompSyndicate, syn)

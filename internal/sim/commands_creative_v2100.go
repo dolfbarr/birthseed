@@ -10,11 +10,12 @@ import (
 	"birthseed/internal/sim/wire"
 )
 
-// Canonical v2.10.0 Creative & Media Production Studio commands.
+// Canonical v2.10.0 / v2.11.0 Creative & Media Production Studio commands.
 const (
-	CmdStartCreativeProject    = "start_creative_project"
-	CmdSetCreatorChannelPolicy = "set_creator_channel_policy"
-	CmdSellCatalogRights       = "sell_catalog_rights"
+	CmdStartCreativeProject      = "start_creative_project"
+	CmdSetCreatorChannelPolicy   = "set_creator_channel_policy"
+	CmdSellCatalogRights         = "sell_catalog_rights"
+	CmdIncorporateCreatorChannel = "incorporate_creator_channel"
 )
 
 // CreativeStudioView is the read projection for the contextual Creative & Media Studio panel (TUI + WebUI).
@@ -28,6 +29,7 @@ type CreativeStudioView struct {
 	ChannelNicheLabel string                       `json:"channel_niche_label,omitempty"`
 	ChannelPolicyText string                       `json:"channel_policy_text,omitempty"`
 	ActiveProject     *modern.CreativeProject      `json:"active_project,omitempty"`
+	ActiveProjects    []modern.CreativeProject     `json:"active_projects,omitempty"`
 	ActiveMediumLabel string                       `json:"active_medium_label,omitempty"`
 	Catalog           []CreativeWorkDisplayRow     `json:"catalog"`
 	ProjectOptions    []CreativeProjectOptionView  `json:"project_options"`
@@ -74,6 +76,7 @@ func (e *Engine) registerCreativeV2100Commands() {
 	e.RegisterCommand(CmdStartCreativeProject, &startCreativeProjectHandler{eng: e})
 	e.RegisterCommand(CmdSetCreatorChannelPolicy, &setCreatorChannelPolicyHandler{eng: e})
 	e.RegisterCommand(CmdSellCatalogRights, &sellCatalogRightsHandler{eng: e})
+	e.RegisterCommand(CmdIncorporateCreatorChannel, &incorporateCreatorChannelHandler{eng: e})
 }
 
 // QueryCreativeStudio projects the active actor's Creative & Media Production Studio state.
@@ -106,8 +109,10 @@ func (e *Engine) QueryCreativeStudio(lang string) CreativeStudioView {
 		v.ChannelNicheLabel = e.RenderTextRef(lang, kernel.NewTextRef("modern.creative.niche."+cp.Niche, nil))
 		v.ChannelPolicyText = e.RenderTextRef(lang, kernel.NewTextRef("modern.creative.policy."+cp.Policy, nil))
 	}
-	if cs.ActiveProject != nil {
-		cp := *cs.ActiveProject
+	activeProjs := cs.EffectiveActiveProjects()
+	if len(activeProjs) > 0 {
+		v.ActiveProjects = activeProjs
+		cp := activeProjs[0]
 		v.ActiveProject = &cp
 		v.ActiveMediumLabel = e.RenderTextRef(lang, kernel.NewTextRef("modern.creative.medium."+cp.Medium, nil))
 	}
@@ -135,7 +140,7 @@ func (e *Engine) QueryCreativeStudio(lang string) CreativeStudioView {
 				MaxBudgetUSD:  spec.MaxBudgetUSD,
 				Months:        spec.Months,
 				BandwidthCost: spec.BandwidthCost,
-				CanStart:      v.Unlocked && cs.ActiveProject == nil && liquidUSD >= spec.MinBudgetUSD,
+				CanStart:      v.Unlocked && len(activeProjs) < modern.MaxActiveCreativeProjects && liquidUSD >= spec.MinBudgetUSD,
 			})
 		}
 	}
@@ -169,17 +174,21 @@ func (e *Engine) QueryCreativeStudio(lang string) CreativeStudioView {
 // --- Command 1: Start Creative Project (Film / Music Album / Book-Documentary) ---
 
 type StartCreativeProjectPayload struct {
-	Medium    string        `json:"medium"`
-	BudgetUSD kernel.Amount `json:"budget_usd,omitempty"`
+	Medium               string          `json:"medium"`
+	BudgetUSD            kernel.Amount   `json:"budget_usd,omitempty"`
+	CollaboratorID       kernel.EntityID `json:"collaborator_id,omitempty"`
+	CollaboratorShareBps int64           `json:"collaborator_share_bps,omitempty"`
 }
 
 type startCreativeProjectPlan struct {
-	ActorID   kernel.EntityID
-	PoolID    kernel.EntityID
-	Currency  kernel.ResourceID
-	LocalCost kernel.Amount
-	BudgetUSD kernel.Amount
-	Spec      modern.CreativeProjectSpec
+	ActorID              kernel.EntityID
+	PoolID               kernel.EntityID
+	Currency             kernel.ResourceID
+	LocalCost            kernel.Amount
+	BudgetUSD            kernel.Amount
+	CollaboratorID       kernel.EntityID
+	CollaboratorShareBps int64
+	Spec                 modern.CreativeProjectSpec
 }
 
 type startCreativeProjectHandler struct{ eng *Engine }
@@ -201,8 +210,36 @@ func (h *startCreativeProjectHandler) Plan(state *kernel.WorldState, payload jso
 		return ActionPlan{}, fmt.Errorf("%w: creative studio unavailable", ErrInvalidCommand)
 	}
 	cs, _, _ := kernel.GetComponent[modern.CreativeStudioComponent](actor, h.eng.Components, modern.CompCreative)
-	if cs.ActiveProject != nil {
-		return ActionPlan{}, fmt.Errorf("%w: creative project already in production", ErrInvalidCommand)
+	activeProjs := cs.EffectiveActiveProjects()
+	if len(activeProjs) >= modern.MaxActiveCreativeProjects {
+		return ActionPlan{}, fmt.Errorf("%w: maximum %d concurrent creative projects reached", ErrInvalidCommand, modern.MaxActiveCreativeProjects)
+	}
+	if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, spec.BandwidthCost) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Mental Bandwidth Ceiling",
+			Detail:       "exceeds physical bandwidth ceiling (cap + 75)",
+		}
+	}
+	var collabShareBps int64
+	if p.CollaboratorID != 0 {
+		if p.CollaboratorID == actor.ID {
+			return ActionPlan{}, fmt.Errorf("%w: cannot collaborate with self", ErrInvalidCommand)
+		}
+		cEnt := state.Entities.Get(p.CollaboratorID)
+		if cEnt == nil || !cEnt.Alive || cEnt.Kind != kernel.KindPerson {
+			return ActionPlan{}, fmt.Errorf("%w: collaborator %d unavailable", ErrInvalidCommand, p.CollaboratorID)
+		}
+		if len(state.Graph.FindBetween(actor.ID, p.CollaboratorID, "")) == 0 {
+			return ActionPlan{}, fmt.Errorf("%w: collaborator %d must be an existing contact", ErrInvalidCommand, p.CollaboratorID)
+		}
+		collabShareBps = p.CollaboratorShareBps
+		if collabShareBps <= 0 {
+			collabShareBps = 3500
+		}
+		if collabShareBps < 500 || collabShareBps > 5000 {
+			return ActionPlan{}, fmt.Errorf("%w: collaborator_share_bps must be in [500, 5000]", ErrInvalidCommand)
+		}
 	}
 	budgetUSD := p.BudgetUSD
 	if budgetUSD <= 0 {
@@ -234,12 +271,14 @@ func (h *startCreativeProjectHandler) Plan(state *kernel.WorldState, payload jso
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: startCreativeProjectPlan{
-			ActorID:   actor.ID,
-			PoolID:    cc.HouseholdPoolID,
-			Currency:  cc.Currency,
-			LocalCost: localCost,
-			BudgetUSD: budgetUSD,
-			Spec:      spec,
+			ActorID:              actor.ID,
+			PoolID:               cc.HouseholdPoolID,
+			Currency:             cc.Currency,
+			LocalCost:            localCost,
+			BudgetUSD:            budgetUSD,
+			CollaboratorID:       p.CollaboratorID,
+			CollaboratorShareBps: collabShareBps,
+			Spec:                 spec,
 		},
 	}, nil
 }
@@ -257,15 +296,19 @@ func (h *startCreativeProjectHandler) Execute(ctx *kernel.TickContext, plan Acti
 		return err
 	}
 	cs, _, _ := kernel.GetComponent[modern.CreativeStudioComponent](actor, ctx.Components, modern.CompCreative)
-	cs.ActiveProject = &modern.CreativeProject{
-		ID:           fmt.Sprintf("work_%s_%d_%d", p.Spec.Medium, ctx.State.Clock.Tick, len(cs.Catalog)+1),
-		Medium:       p.Spec.Medium,
-		BudgetUSD:    p.BudgetUSD,
-		MonthsTotal:  p.Spec.Months,
-		MonthsDone:   0,
-		QualityScore: 15.0,
-		StartedTick:  ctx.State.Clock.Tick,
-	}
+	projs := cs.EffectiveActiveProjects()
+	projs = append(projs, modern.CreativeProject{
+		ID:                   fmt.Sprintf("work_%s_%d_%d", p.Spec.Medium, ctx.State.Clock.Tick, len(cs.Catalog)+len(projs)+1),
+		Medium:               p.Spec.Medium,
+		BudgetUSD:            p.BudgetUSD,
+		MonthsTotal:          p.Spec.Months,
+		MonthsDone:           0,
+		QualityScore:         15.0,
+		StartedTick:          ctx.State.Clock.Tick,
+		CollaboratorID:       p.CollaboratorID,
+		CollaboratorShareBps: p.CollaboratorShareBps,
+	})
+	cs.SyncActiveProjects(projs)
 	return kernel.SetComponent(actor, ctx.Components, modern.CompCreative, cs)
 }
 
@@ -480,4 +523,122 @@ func convertUSDToLocalAmount(ws *kernel.WorldState, amountUSD kernel.Amount, ccy
 
 func formatMoneyShort(amt kernel.Amount, ccy kernel.ResourceID) string {
 	return fmt.Sprintf("%.0f %s", float64(amt)/100.0, ccy)
+}
+
+// --- Command 4 (v2.11.0 N3): Incorporate Creator Channel into KindBusiness Media Studio ---
+
+type IncorporateCreatorChannelPayload struct {
+	HireManager bool `json:"hire_manager,omitempty"`
+}
+
+type incorporateCreatorChannelPlan struct {
+	ActorID     kernel.EntityID
+	CityID      kernel.EntityID
+	Currency    kernel.ResourceID
+	SeedLocal   kernel.Amount
+	HireManager bool
+	Niche       string
+	Subscribers int64
+}
+
+type incorporateCreatorChannelHandler struct{ eng *Engine }
+
+func (h *incorporateCreatorChannelHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (ActionPlan, error) {
+	var p IncorporateCreatorChannelPayload
+	if len(payload) > 0 {
+		if err := json.Unmarshal(payload, &p); err != nil {
+			return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
+		}
+	}
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
+	if err != nil {
+		return ActionPlan{}, err
+	}
+	if pc.AgeYears < 18 || pc.LegalStatus == modern.LegalStatusIncarcerated {
+		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: 18, Detail: "incorporation requires age 18+"}
+	}
+	if err := h.eng.checkActiveBusinessCap(state, actor.ID, pc, p.HireManager); err != nil {
+		return ActionPlan{}, err
+	}
+	cs, hasCS, _ := kernel.GetComponent[modern.CreativeStudioComponent](actor, h.eng.Components, modern.CompCreative)
+	if !hasCS || cs.Channel == nil || !cs.Channel.Active || cs.Channel.Subscribers < 10_000 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusPrereq,
+			PrereqTextEN: "10,000+ Subscribers",
+			Detail:       "creator channel requires >= 10,000 subscribers to incorporate",
+		}
+	}
+	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+	seedLocal := maxAmount(100_000, scaledWage*2)
+	bal := state.Ledger.Balance(actor.ID, cc.Currency)
+	if bal < seedLocal {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:        wire.ActionStatusNeedCash,
+			RequiredMinor: seedLocal,
+			RequiredCcy:   cc.Currency,
+			Detail:        "insufficient cash to capitalize media studio",
+		}
+	}
+	return ActionPlan{
+		CommandType: CmdIncorporateCreatorChannel,
+		GuaranteedDeltas: []PlanDelta{{
+			Label:  kernel.NewTextRef("modern.delta.biz_cash", nil),
+			Before: h.eng.FormatDisplayMoney(bal, cc.Currency),
+			After:  h.eng.FormatDisplayMoney(bal-seedLocal, cc.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(seedLocal, cc.Currency),
+		}},
+		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+		InternalData: incorporateCreatorChannelPlan{
+			ActorID:     actor.ID,
+			CityID:      pc.ResidenceCityID,
+			Currency:    cc.Currency,
+			SeedLocal:   seedLocal,
+			HireManager: p.HireManager,
+			Niche:       cs.Channel.Niche,
+			Subscribers: cs.Channel.Subscribers,
+		},
+	}, nil
+}
+
+func (h *incorporateCreatorChannelHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
+	p, ok := plan.InternalData.(incorporateCreatorChannelPlan)
+	if !ok {
+		return fmt.Errorf("%w: invalid incorporate_creator_channel plan", ErrInvalidCommand)
+	}
+	ws := ctx.State
+	actor := ws.Entities.Get(p.ActorID)
+	if actor == nil || !actor.Alive {
+		return fmt.Errorf("%w: actor missing", ErrInvalidCommand)
+	}
+	bizEnt := ws.Entities.Add(kernel.Entity{
+		Kind:      kernel.KindBusiness,
+		DefID:     "modern:business:media_studio",
+		NameRef:   kernel.NewTextRef("modern.creative.studio_business_name", map[string]kernel.ParamValue{"Niche": kernel.RefParam(kernel.NewTextRef("modern.creative.niche."+p.Niche, nil))}),
+		CreatedAt: ws.Clock.Tick,
+		Alive:     true,
+	})
+	if err := ws.Ledger.Transfer(ws.Clock.Tick, p.ActorID, bizEnt.ID, p.Currency, p.SeedLocal, "creative:incorporate_studio", false); err != nil {
+		return err
+	}
+	ws.Graph.Add(kernel.Relation{From: p.ActorID, To: bizEnt.ID, Kind: kernel.RelOwns, CreatedAt: ws.Clock.Tick})
+	ws.Graph.Add(kernel.Relation{From: bizEnt.ID, To: p.CityID, Kind: kernel.RelLocatedIn, CreatedAt: ws.Clock.Tick})
+	fc := modern.FirmComponent{
+		CityID:       p.CityID,
+		SectorID:     "tech",
+		Currency:     p.Currency,
+		Headcount:    2,
+		PlayerOwned:  true,
+		HasGM:        p.HireManager,
+		Productivity: 1.35,
+		MarketShare:  kernel.Clamp(0.03+float64(p.Subscribers)/5_000_000.0, 0.03, 0.15),
+		SeedCapital:  p.SeedLocal,
+		Archetype:    modern.BizArchetypeStandard,
+	}
+	if err := kernel.SetComponent(bizEnt, ctx.Components, modern.CompFirm, fc); err != nil {
+		return err
+	}
+	ctx.RecordChronicle("business", kernel.NewTextRef("modern.chron.creator_channel_incorporated", map[string]kernel.ParamValue{
+		"Business": kernel.EntityParam(bizEnt.ID),
+	}), nil)
+	return nil
 }

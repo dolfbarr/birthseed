@@ -906,8 +906,13 @@ func (h *adoptPetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Incarcerated", PrereqTextRU: "В заключении", Detail: "unavailable while incarcerated"}
 	}
 	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
-	if len(hc.Pets) >= 2 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCompleted, PrereqTextEN: "Max 2 Pets", PrereqTextRU: "Лимит 2 питомца", Detail: "maximum 2 companion pets reached"}
+	if len(hc.Pets) >= modern.MaxCompanionPets {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusCompleted,
+			PrereqTextEN: fmt.Sprintf("Max %d Pets", modern.MaxCompanionPets),
+			PrereqTextRU: fmt.Sprintf("Лимит %d питомцев", modern.MaxCompanionPets),
+			Detail:       fmt.Sprintf("maximum %d companion pets reached", modern.MaxCompanionPets),
+		}
 	}
 	feeLocal, _ := h.eng.actorHealthServiceCost(state, actor, &city, &cc, baseFeeUSD, false)
 	if feeLocal > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, feeLocal) {
@@ -922,8 +927,8 @@ func (h *adoptPetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		CommandType: CmdAdoptPet,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.pet", nil),
-			Before: fmt.Sprintf("%d/2", len(hc.Pets)),
-			After:  fmt.Sprintf("%d/2 (%s)", len(hc.Pets)+1, spEN),
+			Before: fmt.Sprintf("%d/%d", len(hc.Pets), modern.MaxCompanionPets),
+			After:  fmt.Sprintf("%d/%d (%s)", len(hc.Pets)+1, modern.MaxCompanionPets, spEN),
 			AfterRef: textRefPtr("modern.preview.pet_count_species", map[string]kernel.ParamValue{
 				"Count":   kernel.IntParam(int64(len(hc.Pets) + 1)),
 				"Species": kernel.RefParam(kernel.NewTextRef("modern.pet.species."+species, nil)),

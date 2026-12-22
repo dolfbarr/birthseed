@@ -487,8 +487,13 @@ func (h *launchRDProgramHandler) Plan(state *kernel.WorldState, payload json.Raw
 			activeCount++
 		}
 	}
-	if activeCount >= 3 {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Max 3 concurrent R&D tracks", PrereqTextRU: "Макс. 3 активных НИОКР-трека", Detail: "rd_cap_reached"}
+	if activeCount >= modern.MaxActiveRDPrograms {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: fmt.Sprintf("Max %d concurrent R&D tracks", modern.MaxActiveRDPrograms),
+			PrereqTextRU: fmt.Sprintf("Макс. %d активных НИОКР-треков", modern.MaxActiveRDPrograms),
+			Detail:       "rd_cap_reached",
+		}
 	}
 	var targetTicks int
 	var payrollMult int64

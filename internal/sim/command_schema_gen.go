@@ -229,6 +229,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "scope", Type: "string"},
 		{Name: "tier", Type: "int"},
 	},
+	"incorporate_creator_channel": {
+		{Name: "hire_manager", Type: "bool"},
+	},
 	"incorporate_side_hustle": {
 		{Name: "hire_manager", Type: "bool"},
 	},
@@ -433,6 +436,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "heir_id", Type: "entity_id", Required: true},
 		{Name: "pet_custody_override", Type: "string"},
 	},
+	"pin_memory_anchor": {
+		{Name: "chronicle_seq", Type: "int"},
+		{Name: "caption", Type: "string"},
+	},
 	"pitch_investor": {
 		{Name: "investor_id", Type: "entity_id", Required: true},
 		{Name: "sector_id", Type: "string"},
@@ -539,6 +546,20 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"run_campaign": {
 		{Name: "kind", Type: "string", Required: true},
+	},
+	"sandbox_adjust_stat": {
+		{Name: "stat_id", Type: "string", Required: true},
+		{Name: "value", Type: "float", Required: true},
+	},
+	"sandbox_grant_cash": {
+		{Name: "amount", Type: "money_minor", Required: true},
+		{Name: "currency", Type: "string"},
+	},
+	"sandbox_teleport_city": {
+		{Name: "city_id", Type: "entity_id", Required: true},
+	},
+	"sandbox_trigger_storylet": {
+		{Name: "storylet_id", Type: "string", Required: true},
 	},
 	"sell_asset": {
 		{Name: "market_id", Type: "entity_id", Required: true},
@@ -663,6 +684,8 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"start_creative_project": {
 		{Name: "medium", Type: "string", Required: true},
 		{Name: "budget_usd", Type: "money_minor"},
+		{Name: "collaborator_id", Type: "entity_id"},
+		{Name: "collaborator_share_bps", Type: "int"},
 	},
 	"start_hobby": {
 		{Name: "discipline", Type: "string", Required: true},
@@ -701,6 +724,11 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "preset", Type: "string"},
 		{Name: "milestones", Type: "string"},
 		{Name: "resume_after_pause", Type: "bool"},
+		{Name: "domain_career", Type: "bool"},
+		{Name: "domain_finance", Type: "bool"},
+		{Name: "domain_romance", Type: "bool"},
+		{Name: "domain_social", Type: "bool"},
+		{Name: "domain_health", Type: "bool"},
 	},
 	"toggle_bucket_goal": {
 		{Name: "goal_id", Type: "string", Required: true},

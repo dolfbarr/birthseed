@@ -523,24 +523,8 @@ func (h *setBusinessLeversHandler) Plan(state *kernel.WorldState, payload json.R
 			Detail:       "franchise unit pricing is locked by franchisor",
 		}
 	}
-	if fc.HasGM && !p.HasGM {
-		otherSelfManaged := 0
-		for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
-			if edge.To == p.BusinessID {
-				continue
-			}
-			ent := state.Entities.Get(edge.To)
-			if ent == nil || !ent.Alive || ent.Kind != kernel.KindBusiness {
-				continue
-			}
-			if otherFC, hasF, _ := kernel.GetComponent[modern.FirmComponent](ent, h.eng.Components, modern.CompFirm); hasF && otherFC.PlayerOwned && !otherFC.HasGM {
-				otherSelfManaged++
-			}
-		}
-		if otherSelfManaged >= 2 {
-			return ActionPlan{}, fmt.Errorf("%w: already self-managing %d businesses — cannot remove GM", ErrInvalidCommand, otherSelfManaged)
-		}
-	}
+	// v2.11.0 N1: removing GM is governed organically by convex SelfManagedBusinessBW + BandwidthOverloadStress
+	// (no arbitrary 2-firm hard lock).
 
 	var onboardingCost kernel.Amount
 	bizCcy := fc.Currency
@@ -1548,11 +1532,10 @@ func (h *incorporateSideHustleHandler) Execute(ctx *kernel.TickContext, plan Act
 	return nil
 }
 
-// checkActiveBusinessCap enforces both the self-managed limit (max 2 without GM) and the total active
-// player-owned business portfolio cap (max 5 without an active Family Office, max 10 with Family Office, v2.2.0 B3).
-func (e *Engine) checkActiveBusinessCap(state *kernel.WorldState, actorID kernel.EntityID, pc modern.PersonComponent, hireManager bool) error {
+// checkActiveBusinessCap enforces only the generous anti-OOM safety ceiling (MaxOwnedBusinesses = 32);
+// portfolio size & self-management load are governed organically by convex SelfManagedBusinessBW, GM payroll, and board drag (v2.11.0 N1).
+func (e *Engine) checkActiveBusinessCap(state *kernel.WorldState, actorID kernel.EntityID, _ modern.PersonComponent, _ bool) error {
 	totalOwned := 0
-	selfManaged := 0
 	for _, edge := range state.Graph.Outgoing(actorID, kernel.RelOwns) {
 		ent := state.Entities.Get(edge.To)
 		if ent == nil || !ent.Alive || ent.Kind != kernel.KindBusiness {
@@ -1560,26 +1543,14 @@ func (e *Engine) checkActiveBusinessCap(state *kernel.WorldState, actorID kernel
 		}
 		if fc, hasF, _ := kernel.GetComponent[modern.FirmComponent](ent, e.Components, modern.CompFirm); hasF && fc.PlayerOwned {
 			totalOwned++
-			if !fc.HasGM {
-				selfManaged++
-			}
 		}
 	}
-	maxTotal := 5
-	if pc.FamilyOfficeID != 0 {
-		if foEnt := state.Entities.Get(pc.FamilyOfficeID); foEnt != nil && foEnt.Alive {
-			maxTotal = 10
-		}
-	}
-	if totalOwned >= maxTotal {
+	if totalOwned >= modern.MaxOwnedBusinesses {
 		return &ActionBlockedError{
 			Status:       wire.ActionStatusBlocked,
-			PrereqTextEN: fmt.Sprintf("Max %d active businesses", maxTotal),
-			Detail:       fmt.Sprintf("active business portfolio cap reached (%d/%d)", totalOwned, maxTotal),
+			PrereqTextEN: fmt.Sprintf("Max %d active businesses", modern.MaxOwnedBusinesses),
+			Detail:       fmt.Sprintf("active business portfolio cap reached (%d/%d)", totalOwned, modern.MaxOwnedBusinesses),
 		}
-	}
-	if !hireManager && selfManaged >= 2 {
-		return fmt.Errorf("%w: already self-managing %d businesses — hire a Manager [G] on an existing venture or launch with a Manager", ErrInvalidCommand, selfManaged)
 	}
 	return nil
 }

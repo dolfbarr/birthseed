@@ -39,7 +39,7 @@ const (
 
 	ChildTrustClawbackTicks kernel.Tick = 36
 	ChildTrustCooldownTicks kernel.Tick = 12
-	ChildTrustMaxPerChild               = 2
+	ChildTrustMaxPerChild               = 8
 
 	// AngelMinNetWorthUSD ($250K) and LPMinNetWorthUSD ($1M) accredited / qualified-purchaser thresholds in USD minor units.
 	AngelMinNetWorthUSD kernel.Amount = 25_000_000
@@ -50,8 +50,8 @@ const (
 
 	LPInitialCallBps          int64 = 2_500 // 25% upfront call + 3 annual 25% tranches
 	LPCallShortfallDilution   int64 = 1_500 // -15% distribution dilution per missed call
-	MaxActiveAngelInvestments       = 6
-	MaxActiveLPCommitments          = 4
+	MaxActiveAngelInvestments       = 32
+	MaxActiveLPCommitments          = 24
 
 	PrivateWealthStatusActive     = "active"
 	PrivateWealthStatusExited     = "exited"

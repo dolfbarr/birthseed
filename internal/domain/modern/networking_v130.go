@@ -25,7 +25,7 @@ const (
 	PinNormal = "pin_normal"
 	PinLow    = "pin_low"
 
-	MaxVIPPins                 = 3
+	MaxVIPPins                 = 16
 	VIPPinBWCost               = 3
 	MaxNonFamilyLivingContacts = 32
 	MaxUnderworldB6aContacts   = 4
@@ -170,7 +170,7 @@ func ComputeSocialCirclesBW(soc SocialProfileComponent, ageYears int, hasPartner
 			}
 		}
 	}
-	vipBW = vipCount * VIPPinBWCost
+	vipBW = VIPPinConvexBandwidth(vipCount)
 	return circleBW, vipBW, vipCount
 }
 

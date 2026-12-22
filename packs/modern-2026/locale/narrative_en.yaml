@@ -882,5 +882,29 @@ strings:
     text: "Hardship"
   modern.anchor.kind.civic:
     text: "Civic Office"
+  modern.anchor.kind.pinned:
+    text: "Pinned Memory"
   modern.anchor.kind.default:
     text: "Milestone"
+
+  # v2.11.0 Wave B Foundation strings (payroll arrears, sandbox god-mode, pinned anchors, creator studio incorporation)
+  modern.chron.payroll_arrears:
+    text: "{{.Firm}} lacked cash to cover full payroll ({{.Amount}} in arrears recorded)."
+  modern.chron.sandbox_adjusted:
+    text: "Sandbox adjustment applied: {{.Detail}}."
+  modern.chron.creator_channel_incorporated:
+    text: "Incorporated creator channel into media studio {{.Business}}."
+  modern.creative.studio_business_name:
+    text: "{{.Niche}} Media Studio"
+  ui.cmd.sandbox_adjust_stat:
+    text: "Sandbox: Adjust Stat"
+  ui.cmd.sandbox_grant_cash:
+    text: "Sandbox: Adjust Cash"
+  ui.cmd.sandbox_teleport_city:
+    text: "Sandbox: Teleport City"
+  ui.cmd.sandbox_trigger_storylet:
+    text: "Sandbox: Trigger Storylet"
+  ui.cmd.pin_memory_anchor:
+    text: "Pin Chronicle Memory"
+  ui.cmd.incorporate_creator_channel:
+    text: "Incorporate Creator Studio"
