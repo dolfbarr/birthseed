@@ -1,6 +1,6 @@
 # Birthseed `v2.23.1` Playtest Remediation, Editorial-Analytics UX Overhaul, Test Parity & Promo Site Alignment Specification
 
-- **Status:** Active — P0 Priority (blocks Waves O–R `v2.24.0`–`v2.27.0`)
+- **Status:** Shipped (`v2.23.1`)
 - **Target Release:** `v2.23.1`
 - **Active Branch / Worktree:** `fix/v2231-proper-world-map` (`.worktrees/fix-v2231-world-map`)
 - **Stitch Design System:** Clean Unified Project `14809272388822417453` (`Birthseed v2.23.1 — Final Unified Design & Promo Site`, design system `assets/14065964392971690118`, 8 canonical unified desktop + promo screens; supersedes earlier exploratory draft project `7381111679083399760`)
