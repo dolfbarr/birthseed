@@ -11,12 +11,16 @@ import (
 func TestV2230AgencyRhythmRitualsPassionHomesteadAndSFC(t *testing.T) {
 	t.Parallel()
 
-	ws, reg, _, actor, _, countryID, cityID := setupHouseholdFinancesFixture(t, 22301)
+	// setupHouseholdFinancesFixture returns (ws, reg, sys, actor, partner, cityID, householdPoolID).
+	ws, reg, _, actor, _, cityID, _ := setupHouseholdFinancesFixture(t, 22301)
 	ws.ActiveActorID = actor.ID
-	country := ws.Entities.Get(countryID)
 	city := ws.Entities.Get(cityID)
-	cc, _, _ := kernel.GetComponent[modern.CountryComponent](country, reg, modern.CompCountry)
 	ci, _, _ := kernel.GetComponent[modern.CityComponent](city, reg, modern.CompCity)
+	country := ws.Entities.Get(ci.CountryID)
+	cc, _, _ := kernel.GetComponent[modern.CountryComponent](country, reg, modern.CompCountry)
+	if cc.Currency == "" || cc.HouseholdPoolID == 0 {
+		t.Fatalf("fixture country unresolved: %+v", cc)
+	}
 	ci.Latitude = 58.0
 	if ci.MedianFormalWage <= 0 {
 		ci.MedianFormalWage = 400_000

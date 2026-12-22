@@ -16,6 +16,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:unit": "node --test test/*.test.mjs",
     "test:e2e": "playwright test --config=e2e/playwright.config.mjs",
+    "test:cov": "node ../../scripts/check_js_coverage.mjs",
     "start": "pnpm run build && electron .",
     "dist:linux": "pnpm run build && electron-builder --linux --publish never",
     "dist:mac": "pnpm run build && electron-builder --mac --publish never",

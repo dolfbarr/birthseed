@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/coverage_fixture.mjs';
 import {
   waitForWorkstationReady,
   dismissInterruptIfOpen,
@@ -155,6 +155,9 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
     const monthBeforeFoot = await getCurrentMonth(page);
     await page.locator('#foot-btn-step').click();
     await expect.poll(() => getCurrentMonth(page), { timeout: 8_000 }).toBeGreaterThan(monthBeforeFoot);
+    // A month step can legitimately raise a decision interrupt; resolve it before using other footer shortcuts.
+    await page.waitForTimeout(250);
+    await dismissInterruptIfOpen(page);
 
     await page.locator('#foot-btn-actions').click();
     await expect(page.locator('#dlg-actions')).toBeVisible();

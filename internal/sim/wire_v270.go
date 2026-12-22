@@ -591,6 +591,92 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["can_preserve_fertility"] = fp.CanPreserveFertility
 		out.Meta["preserve_cost"] = fp.PreserveCostText
 
+	case "query.social_hub":
+		sv := e.QuerySocial(lang)
+		out.Meta["gift_cost_text"] = sv.GiftCostText
+		out.Meta["can_afford_gift"] = sv.CanAffordGift
+		out.Meta["household_finance_mode"] = sv.HouseholdFinanceMode
+		out.Meta["household_finance_mode_text"] = sv.HouseholdFinanceModeText
+		out.Meta["committed_partner_count"] = sv.CommittedPartnerCount
+		out.Meta["has_active_affair"] = sv.HasActiveAffair
+		out.Meta["city_hub_text"] = sv.CityHubText
+		out.Meta["marital_prop_text"] = sv.MaritalPropText
+		out.Meta["divorce_access_text"] = sv.DivorceAccessText
+		out.Meta["circle_priorities"] = sv.CirclePriorities
+		out.Meta["dating_profile"] = map[string]any{
+			"active":               sv.DatingProfile.Active,
+			"paused_for_exclusive": sv.DatingProfile.PausedForExclusive,
+			"platform":             sv.DatingProfile.PlatformStyle,
+			"platform_text":        sv.DatingProfile.PlatformText,
+			"intent":               sv.DatingProfile.Intent,
+			"intent_text":          sv.DatingProfile.IntentText,
+			"boost_active":         sv.DatingProfile.BoostActive,
+			"boost_fee_text":       sv.DatingProfile.BoostFeeText,
+			"active_matches":       sv.DatingProfile.ActiveMatchCount,
+			"match_cap":            sv.DatingProfile.MaxMatchCount,
+			"eligible":             sv.DatingProfile.Eligible,
+			"block_reason":         sv.DatingProfile.BlockReason,
+		}
+		encodeContact := func(group string, r SocialContactRow) map[string]any {
+			acts := make([]map[string]any, 0, len(r.AvailableActions))
+			for _, a := range r.AvailableActions {
+				var payloadObj any
+				if len(a.Payload) > 0 {
+					_ = json.Unmarshal(a.Payload, &payloadObj)
+				}
+				acts = append(acts, map[string]any{
+					"kind":            a.Kind,
+					"command_type":    a.CommandType,
+					"title":           a.Title,
+					"badge_text":      a.BadgeText,
+					"enabled":         a.Enabled,
+					"duration_months": a.DurationMonths,
+					"payload":         payloadObj,
+				})
+			}
+			return map[string]any{
+				"group":                   group,
+				"person_id":               uint64(r.PersonID),
+				"name":                    r.Name,
+				"nationality":             r.Nationality,
+				"relation":                r.Relation,
+				"relation_text":           r.RelationText,
+				"category":                r.Category,
+				"category_text":           r.CategoryText,
+				"stage":                   r.Stage,
+				"stage_text":              r.StageText,
+				"age_years":               r.AgeYears,
+				"city":                    r.CityName,
+				"strength":                math.Round(r.Strength),
+				"romance":                 math.Round(r.Romance),
+				"strain":                  math.Round(r.Strain),
+				"compatibility":           math.Round(r.Compatibility),
+				"compat_tier_text":        r.CompatTierText,
+				"is_romantic_eligible":    r.IsRomanticEligible,
+				"is_ldr":                  r.IsLDR,
+				"rel_mode":                r.RelMode,
+				"rel_mode_text":           r.RelModeText,
+				"is_secret_affair":        r.IsSecretAffair,
+				"occupation":              r.OccupationText,
+				"finances_text":           r.FinancesText,
+				"alive":                   r.Alive,
+				"death_cause":             r.DeathCauseText,
+				"death_year":              r.DeathYear,
+				"typology_badge":          r.TypologyBadge,
+				"typology_archetype_name": r.TypologyArchetypeName,
+				"available_actions":       acts,
+			}
+		}
+		for _, r := range sv.Contacts {
+			out.Items = append(out.Items, encodeContact("contact", r))
+		}
+		for _, r := range sv.Peers {
+			out.Items = append(out.Items, encodeContact("peer", r))
+		}
+		for _, r := range sv.Memorial {
+			out.Items = append(out.Items, encodeContact("memorial", r))
+		}
+
 	case "query.civil_legal":
 		cl := e.QueryCivilLegal(lang)
 		out.Meta["retainer_active"] = cl.RetainerActive

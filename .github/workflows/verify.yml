@@ -374,9 +374,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - name: Run zero-dependency WebUI ES module unit tests
-        run: node --test webui-tests/unit/*.test.mjs
+      - name: Run zero-dependency WebUI ES module unit tests (V8 coverage)
+        run: NODE_V8_COVERAGE=/tmp/js-cov-unit node --test webui-tests/unit/*.test.mjs
       - name: Build birthseed binary and run Playwright Chromium E2E + axe-core a11y
+        env:
+          JS_COVERAGE_DIR: /tmp/js-cov-e2e
         run: |
           mkdir -p bin /tmp/pw-data
           CGO_ENABLED=0 go build -trimpath -o bin/birthseed ./cmd/birthseed
@@ -392,11 +394,13 @@ jobs:
             sleep 0.25
           done
           BIRTHSEED_WEB_URL=http://127.0.0.1:17777 BIRTHSEED_PROMO_URL=http://127.0.0.1:17778 npm --prefix webui-tests run test:e2e
+      - name: Enforce >= 80% WebUI JS line coverage (unit + Chromium E2E)
+        run: node scripts/check_js_coverage.mjs --dir=/tmp/js-cov-unit --dir=/tmp/js-cov-e2e --min=80
 
   electron-e2e:
     name: Electron Desktop Sidecar & Playwright E2E
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     needs: [lint]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -410,13 +414,19 @@ jobs:
         run: |
           mkdir -p desktop/electron/resources/bin
           CGO_ENABLED=0 go build -trimpath -o desktop/electron/resources/bin/birthseed ./cmd/birthseed
-          BIRTHSEED_SIDECAR_BIN="$PWD/desktop/electron/resources/bin/birthseed" node --test desktop/electron/test/*.test.mjs
-      - name: Build Electron desktop shell and run headless Playwright Electron E2E
-        run: |
           npm --prefix desktop/electron install --no-audit --no-fund
           npm --prefix desktop/electron run build
           npm --prefix desktop/electron run typecheck
+          NODE_V8_COVERAGE=/tmp/elec-cov-unit BIRTHSEED_SIDECAR_BIN="$PWD/desktop/electron/resources/bin/birthseed" node --test desktop/electron/test/*.test.mjs
+          NODE_V8_COVERAGE=/tmp/js-cov-unit node --test webui-tests/unit/*.test.mjs
+      - name: Run 12-test real-Electron Playwright E2E suite (headless xvfb)
+        env:
+          JS_COVERAGE_DIR: /tmp/elec-cov-e2e
+          ELECTRON_MAIN_COV_DIR: /tmp/elec-cov-main
+        run: |
           BIRTHSEED_SIDECAR_BIN="$PWD/desktop/electron/resources/bin/birthseed" xvfb-run -a npm --prefix desktop/electron run test:e2e
+      - name: Enforce >= 80% combined WebUI + Electron JS line coverage
+        run: node scripts/check_js_coverage.mjs --dir=/tmp/js-cov-unit --dir=/tmp/elec-cov-unit --dir=/tmp/elec-cov-e2e --dir=/tmp/elec-cov-main --include-electron --min=80
 
   tui-visual-shots:
     name: Headless TUI Screenshots

@@ -162,3 +162,52 @@ func TestV260WebUIParityRPCs(t *testing.T) {
 		t.Fatalf("stateless replay.export error: %+v", stExp.Error)
 	}
 }
+
+func TestTick0FreshBootReplayExportVerify(t *testing.T) {
+	ctx := context.Background()
+	srv, err := server.New(ctx, server.Config{
+		DataDir:     t.TempDir(),
+		Seed:        42,
+		Cadence:     kernel.CadenceQuarterly,
+		DefaultLang: "en",
+	})
+	if err != nil {
+		t.Fatalf("server.New: %v", err)
+	}
+	defer func() { _ = srv.Close() }()
+
+	expResp := srv.Dispatch(ctx, wire.RPCRequest{JSONRPC: "2.0", ID: json.RawMessage("1"), Method: "replay.export"})
+	if expResp.Error != nil {
+		t.Fatalf("replay.export error: %+v", expResp.Error)
+	}
+	rawExp, _ := json.Marshal(expResp.Result)
+	var expObj struct {
+		Bundle sim.ReplayBundle `json:"bundle"`
+	}
+	if err := json.Unmarshal(rawExp, &expObj); err != nil {
+		t.Fatalf("unmarshal replay.export: %v", err)
+	}
+	verResp := srv.Dispatch(ctx, wire.RPCRequest{
+		JSONRPC: "2.0",
+		ID:      json.RawMessage("2"),
+		Method:  "replay.verify",
+		Params:  mustMarshalJSON(t, map[string]any{"bundle": expObj.Bundle}),
+	})
+	if verResp.Error != nil {
+		t.Fatalf("replay.verify error: %+v", verResp.Error)
+	}
+	rawVer, _ := json.Marshal(verResp.Result)
+	var rep sim.ReplayVerifyReport
+	if err := json.Unmarshal(rawVer, &rep); err != nil || !rep.Verified {
+		t.Fatalf("tick-0 fresh boot replay.verify failed: %s (err=%v)", string(rawVer), err)
+	}
+}
+
+func mustMarshalJSON(t *testing.T, v any) json.RawMessage {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	return b
+}

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/coverage_fixture.mjs';
 import path from 'node:path';
 import {
   waitForWorkstationReady,

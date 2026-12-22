@@ -236,6 +236,82 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 			}
 		}
 	}
+	// Youth pocket money (12-17) & enrolled university student living allowance (18-24) from living parents
+	// (mirrors household/wealth_family.go ProcessYouthAndStudentAllowances so teens/students never see ghost cash).
+	if scaledWageAllow := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency]); scaledWageAllow > 0 {
+		hasQualifyingParent := func(minStrength float64, minBal kernel.Amount) bool {
+			found := false
+			ws.Graph.ForEachOutgoing(actor.ID, kernel.RelParent, func(edge *kernel.Relation) bool {
+				pEnt := ws.Entities.Get(edge.To)
+				if pEnt == nil || !pEnt.Alive || edge.Strength < minStrength {
+					return true
+				}
+				if ws.Ledger.Balance(pEnt.ID, cc.Currency) >= minBal {
+					found = true
+					return false
+				}
+				return true
+			})
+			return found
+		}
+		if pc.AgeYears >= 12 && pc.AgeYears <= 17 {
+			var frac float64
+			switch pc.FamilyWealthClass {
+			case modern.FamilyClassWorkingClass:
+				frac = 0.005
+			case modern.FamilyClassMiddleClass:
+				frac = 0.015
+			case modern.FamilyClassAffluent:
+				frac = 0.035
+			case modern.FamilyClassUltraWealthy:
+				frac = 0.060
+			}
+			if frac > 0 {
+				if target, errA := kernel.MulDiv(scaledWageAllow, int64(math.Round(frac*10_000)), 10_000); errA == nil && target >= 50 && hasQualifyingParent(40.0, scaledWageAllow*2) {
+					v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
+						Key:         "youth_allowance",
+						Label:       e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.youth_allowance", nil)),
+						AmountLocal: target,
+						Category:    "active_inflow",
+					})
+					v.TotalGrossInflow += target
+				}
+			}
+		} else if pc.AgeYears >= 18 && pc.AgeYears <= 24 && pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 && !pc.StudentAllowancePaused {
+			var tierForCost string
+			var share float64
+			switch pc.FamilyWealthClass {
+			case modern.FamilyClassWorkingClass:
+				tierForCost, share = modern.LifestyleFrugal, 0.25
+			case modern.FamilyClassMiddleClass:
+				tierForCost, share = modern.LifestyleFrugal, 0.45
+			case modern.FamilyClassAffluent:
+				tierForCost, share = modern.LifestyleModest, 0.85
+			case modern.FamilyClassUltraWealthy:
+				tierForCost, share = modern.LifestyleComfortable, 1.15
+			}
+			if share > 0 {
+				probePC := pc
+				probePC.LifestyleTier = tierForCost
+				_, _, baseLiving := household.EstimateMonthlyLivingCost(ws, city, cc, probePC, false)
+				if target, errA := kernel.MulDiv(baseLiving, int64(math.Round(share*10_000)), 10_000); errA == nil && target >= 100 {
+					resMin := scaledWageAllow * 3
+					if pc.FamilyWealthClass == modern.FamilyClassWorkingClass {
+						resMin = scaledWageAllow * 6
+					}
+					if hasQualifyingParent(50.0, resMin+target) {
+						v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
+							Key:         "student_allowance",
+							Label:       e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.student_allowance", nil)),
+							AmountLocal: target,
+							Category:    "active_inflow",
+						})
+						v.TotalGrossInflow += target
+					}
+				}
+			}
+		}
+	}
 	if pc.ActiveSideHustle != "" && !pc.Retired {
 		if shSpec, okSH := modern.LookupSideHustle(pc.ActiveSideHustle); okSH {
 			scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])

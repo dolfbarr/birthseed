@@ -2022,6 +2022,11 @@ func (s *System) payMonthlyUpkeep(
 		depth = 1_000_000_000
 	}
 	if err := s.applyActorHouseholdFinanceUpkeep(ctx, ent, city, cc, upkeep, depth); err != nil {
+		// Unpaid living expenses are never forgiven: drain remaining cash and accrue the rest as
+		// unsecured household arrears (credit hit, insolvency metrics, eviction, bankruptcy).
+		if ent.ID == ws.ActiveActorID {
+			settleHouseholdUpkeepShortfall(ctx, ent, cc, upkeep, depth)
+		}
 		// Shortfall on living expenses triggers streak and lifestyle auto-downgrade on simulated actors.
 		if ent.ID == ws.ActiveActorID || pc.IsPeer {
 			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+1.2, 0, 100)
@@ -2042,6 +2047,9 @@ func (s *System) payMonthlyUpkeep(
 		}
 	} else {
 		pc.UpkeepShortfallStreak = 0
+		if ent.ID == ws.ActiveActorID {
+			repayHouseholdArrears(ctx, ent, cc, depth)
+		}
 	}
 	if pc.HousingMode == modern.HousingEmergency && ent.ID == ws.ActiveActorID {
 		s.tickEmergencyHousingConsequences(ctx, ent, pc, cc)

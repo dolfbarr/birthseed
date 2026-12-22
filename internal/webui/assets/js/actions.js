@@ -179,6 +179,8 @@ export async function refreshAutopilotStatus() {
 
 export async function toggleAutopilot() {
   const nextEnabled = !state.autopilotEnabled;
+  state.autopilotPaused = false;
+  state.autopilotPausedByInterrupt = false;
   const ok = await applyCommand('toggle_autopilot', { enabled: nextEnabled, preset: state.autopilotPreset || 'balanced' }, { silentToast: true });
   if (!ok) return;
   await refreshAutopilotStatus();
@@ -489,6 +491,7 @@ function applyLocalizedChromeLabels() {
     '[data-world-sub="mobility"]': 'sub.mobility',
     '[data-world-sub="geo"]': 'sub.geo',
     '[data-world-sub="remit"]': 'sub.remit',
+    '[data-people-sub="social"]': 'sub.social',
     '[data-people-sub="kinship"]': 'sub.kinship',
     '[data-people-sub="secrets"]': 'sub.secrets',
     '[data-people-sub="crime"]': 'sub.crime',
@@ -607,6 +610,7 @@ export function renderAll() {
     }, openActionInHub);
   } else if (state.activeTab === 'people') {
     renderPeopleGroup(state.peopleSub, b.contacts || [], {
+      social_hub: state.domainViews.social_hub,
       family_tree: state.domainViews.family_tree,
       parenting: state.domainViews.parenting,
       elder_care: state.domainViews.elder_care,
@@ -931,7 +935,9 @@ export async function hydrateWorldSub(sub = state.worldSub, isoOverride = '') {
 export async function hydratePeopleSub(sub = state.peopleSub) {
   state.peopleSub = sub;
   const p = { lang: state.lang };
-  if (sub === 'kinship') {
+  if (sub === 'social') {
+    state.domainViews.social_hub = await safeRPC('query.social_hub', p);
+  } else if (sub === 'kinship') {
     const [ft, par, eld, fp] = await Promise.all([
       safeRPC('query.family_tree', p),
       safeRPC('query.parenting', p),
@@ -1063,6 +1069,12 @@ export async function previewSelectedCommand() {
 }
 
 export async function applyCommand(type, payload, opts = {}) {
+  if (type === '__save_prefs__') {
+    await savePrefs(payload || {});
+    showToast(state.lang === 'ru' ? 'Настройки автоинвеста сохранены' : 'Auto-Invest settings saved');
+    renderAll();
+    return true;
+  }
   const sendOnce = () => rpc('sim.apply', {
     timeline_id: state.timelineId,
     expected_seq: state.headSeq,
@@ -1152,6 +1164,8 @@ export async function resolveInterrupt(intrId, choiceId) {
   const ok = await applyCommand('resolve_interrupt', { interrupt_id: intrId, choice_id: choiceId }, { silentToast: true });
   if (!ok) return;
   state.minimizedInterruptId = '';
+  state.autopilotPaused = false;
+  state.autopilotPausedByInterrupt = false;
   const stillPending = state.bundle && state.bundle.interrupts && state.bundle.interrupts.length > 0;
   const alive = !state.bundle || !state.bundle.overview || state.bundle.overview.alive !== false;
   if (shouldResume && !stillPending && alive) {
@@ -1162,6 +1176,12 @@ export async function resolveInterrupt(intrId, choiceId) {
 
 export async function advanceTicks(ticks) {
   if (state.advanceInFlight) return false;
+  // If Autopilot was paused by a non-interrupt milestone, explicitly acknowledge & clear the pause
+  // so clicking Start or +1m resumes cleanly instead of spinning at 0 ticks forever.
+  if (state.autopilotEnabled && state.autopilotPaused && !state.autopilotPausedByInterrupt) {
+    await applyCommand('toggle_autopilot', { resume_after_pause: true }, { silentToast: true });
+    state.autopilotPaused = false;
+  }
   state.advanceInFlight = true;
   const sendOnce = () => rpc('sim.advance', {
     timeline_id: state.timelineId,
@@ -1185,11 +1205,21 @@ export async function advanceTicks(ticks) {
     recordTrajectoryPoint(delta.tick, delta.date, safeBigInt(delta.net_worth_usd), delta.health, delta.stress);
     markTabsDirty();
     const wasPlaying = state.playing;
-    if (delta.paused_by_interrupt && !state.autopilotEnabled) {
+    if (delta.paused_by_milestone) {
+      state.autopilotPaused = true;
+      state.autopilotPausedByInterrupt = Boolean(delta.paused_by_interrupt);
+      if (wasPlaying) {
+        if (delta.paused_by_interrupt) state.resumePlayAfterInterrupt = true;
+        stopAutoPlay(Boolean(delta.paused_by_interrupt));
+      }
+    } else if (delta.paused_by_interrupt && !state.autopilotEnabled) {
       if (wasPlaying) {
         state.resumePlayAfterInterrupt = true;
         stopAutoPlay(true);
       }
+    } else {
+      state.autopilotPaused = false;
+      state.autopilotPausedByInterrupt = false;
     }
     await refreshBundle();
     if (delta.paused_by_milestone && delta.paused_reason) {
@@ -1360,6 +1390,10 @@ export async function savePrefs(next) {
     state.contentFilter = prefs.content_filter || state.contentFilter || 'standard';
     if (typeof prefs.leave_out_frightening_scenes === 'boolean') state.leaveOutFrightening = prefs.leave_out_frightening_scenes;
     if (typeof prefs.pause_and_reflect === 'boolean') state.pauseAndReflect = prefs.pause_and_reflect;
+    if (prefs.auto_invest_mode) state.autoInvestMode = prefs.auto_invest_mode;
+    if (prefs.auto_invest_basis) state.autoInvestBasis = prefs.auto_invest_basis;
+    if (prefs.auto_invest_pct) state.autoInvestPct = prefs.auto_invest_pct;
+    if (prefs.auto_invest_reserve_months) state.autoInvestReserveMonths = prefs.auto_invest_reserve_months;
     if (typeof prefs.hide_decision_cards_auto === 'boolean') state.hideDecisionCardsAuto = prefs.hide_decision_cards_auto;
     if (prefs.default_play_speed) state.playSpeed = prefs.default_play_speed;
     if (prefs.break_reminder_minutes !== undefined) state.breakReminderMinutes = prefs.break_reminder_minutes;

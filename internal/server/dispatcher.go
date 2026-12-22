@@ -616,6 +616,23 @@ func (s *Server) handleSetPrefsLocked(params json.RawMessage) (any, *wire.RPCErr
 		v := *req.SFXVolume
 		s.prefs.SFXVolume = &v
 	}
+	if mode := strings.ToLower(strings.TrimSpace(req.AutoInvestMode)); mode != "" {
+		switch mode {
+		case "off", "bonds", "index", "tech", "balanced_50_50":
+			s.prefs.AutoInvestMode = mode
+		}
+	}
+	if basis := strings.ToLower(strings.TrimSpace(req.AutoInvestBasis)); basis != "" {
+		if basis == "net_income" || basis == "cash_surplus" {
+			s.prefs.AutoInvestBasis = basis
+		}
+	}
+	if req.AutoInvestPct >= 5 && req.AutoInvestPct <= 75 {
+		s.prefs.AutoInvestPct = req.AutoInvestPct
+	}
+	if req.AutoInvestReserveMonths >= 3 && req.AutoInvestReserveMonths <= 24 {
+		s.prefs.AutoInvestReserveMonths = req.AutoInvestReserveMonths
+	}
 	return s.prefs, nil, nil
 }
 
@@ -1104,6 +1121,14 @@ func (s *Server) handleSimAdvanceLocked(ctx context.Context, params json.RawMess
 	adv, err := s.engine.Advance(ticks)
 	if err != nil {
 		return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+	}
+	if adv.TicksExecuted > 0 && s.prefs.AutoInvestMode != "" && s.prefs.AutoInvestMode != "off" {
+		s.engine.RunMonthlyAutoInvest(s.prefs.Lang, sim.AutoInvestConfig{
+			Mode:          s.prefs.AutoInvestMode,
+			Basis:         s.prefs.AutoInvestBasis,
+			Pct:           s.prefs.AutoInvestPct,
+			ReserveMonths: s.prefs.AutoInvestReserveMonths,
+		})
 	}
 
 	lang := s.prefs.Lang

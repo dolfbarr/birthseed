@@ -113,6 +113,7 @@ func TestV270NextGenQueriesAndAdultShowcase(t *testing.T) {
 		"query.parenting",
 		"query.elder_care",
 		"query.family_plan",
+		"query.social_hub",
 		"query.civil_legal",
 		"query.credentials",
 		"query.subscriptions",

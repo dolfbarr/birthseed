@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "test:unit": "node --test unit/*.test.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:cov": "node ../scripts/check_js_coverage.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",

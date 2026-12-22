@@ -1,89 +1,184 @@
-import { test, expect, _electron as electron } from '@playwright/test';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { test, expect } from '@playwright/test';
+import { join } from 'node:path';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import {
+  desktopDir,
+  launchBirthseedElectron,
+  dismissInterruptIfOpen,
+} from './helpers/electron_harness.mjs';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const desktopDir = join(__dirname, '..');
 const pkg = JSON.parse(readFileSync(join(desktopDir, 'package.json'), 'utf8'));
 
-test('Electron desktop shell launches pure-Go sidecar, enforces single version badge & frameless chrome, supports Save/Play & OS theme sync, and exits cleanly', async () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'birthseed-electron-e2e-'));
-  try {
-    const app = await electron.launch({
-      ...(process.env.BIRTHSEED_ELECTRON_EXECUTABLE_PATH
-        ? { executablePath: process.env.BIRTHSEED_ELECTRON_EXECUTABLE_PATH }
-        : {}),
-      args: [join(desktopDir, 'dist', 'main.js')],
-      env: {
-        ...process.env,
-        BIRTHSEED_DATA_DIR: dataDir,
-      },
-    });
-    const page = await app.firstWindow();
-    await page.waitForSelector('#hud-identity', { timeout: 20_000 });
-    await expect(page.locator('#dossier-name')).not.toHaveText('--', { timeout: 15_000 });
+test.describe('Electron Desktop Shell, Security, IPC & Cold-Restart Persistence', () => {
+  test('1. Frameless chrome, single version badge, OS theme sync, window IPC, outbound network block & bearer auth 401', async () => {
+    const ctx = await launchBirthseedElectron();
+    const { page, app, pageErrors } = ctx;
+    try {
+      // Frameless titlebar & zero legacy clutter
+      await expect(page.locator('#desktop-titlebar')).toBeVisible();
+      await expect(page.locator('#desktop-folder-btn')).toBeVisible();
+      await expect(page.locator('#ws-status')).toHaveCount(0);
+      await expect(page.locator('#btn-hud-hp')).toHaveCount(0);
+      await expect(page.locator('#btn-hud-st')).toHaveCount(0);
+      await expect(page.locator('#btn-hud-bw')).toHaveCount(0);
+      await expect(page.locator('#hud-nw-val')).toHaveCount(0);
 
-    // 1. Frameless desktop chrome tokens & zero legacy clutter
-    await expect(page.locator('#desktop-titlebar')).toBeVisible();
-    await expect(page.locator('#desktop-folder-btn')).toBeVisible();
-    await expect(page.locator('#ws-status')).toHaveCount(0);
-    await expect(page.locator('#btn-hud-hp')).toHaveCount(0);
-    await expect(page.locator('#btn-hud-st')).toHaveCount(0);
-    await expect(page.locator('#btn-hud-bw')).toHaveCount(0);
-    await expect(page.locator('#hud-nw-val')).toHaveCount(0);
+      // Single version indicator strictly in #footer-version
+      await expect(page.locator('#footer-version')).toHaveText(`Birthseed v${pkg.version}`, { timeout: 10_000 });
+      expect((await page.locator('#desktop-titlebar').textContent()) || '').not.toMatch(/v\d+\.\d+\.\d+/);
+      expect((await page.locator('aside.pane-left').textContent()) || '').not.toMatch(/v\d+\.\d+\.\d+/);
 
-    // 2. Single version badge strictly in #footer-version (zero version in Electron titlebar or Left Sidebar)
-    await expect(page.locator('#footer-version')).toHaveText(`Birthseed v${pkg.version}`, { timeout: 10_000 });
-    const titlebarText = (await page.locator('#desktop-titlebar').textContent()) || '';
-    expect(titlebarText).not.toMatch(/v\d+\.\d+\.\d+/);
-    const leftText = (await page.locator('aside.pane-left').textContent()) || '';
-    expect(leftText).not.toMatch(/v\d+\.\d+\.\d+/);
+      // OS nativeTheme sync & desktop bridge contract
+      const bridgeMeta = await page.evaluate(async () => ({
+        platform: window.birthseedDesktop.platform,
+        version: window.birthseedDesktop.version,
+        hasToken: typeof window.birthseedDesktop.authToken === 'string' && window.birthseedDesktop.authToken.length >= 32,
+        nativeTheme: await window.birthseedDesktop.getNativeTheme(),
+      }));
+      expect(bridgeMeta.hasToken).toBe(true);
+      expect(['dark', 'light']).toContain(bridgeMeta.nativeTheme);
+      const expectedTheme = bridgeMeta.nativeTheme === 'light' ? 'light' : 'obsidian';
+      await expect(page.locator('html')).toHaveAttribute('data-theme', expectedTheme);
 
-    // 3. OS nativeTheme sync with WebUI data-theme
-    const nativeMode = await page.evaluate(async () => {
-      return window.birthseedDesktop.getNativeTheme();
-    });
-    expect(['dark', 'light']).toContain(nativeMode);
-    const expectedTheme = nativeMode === 'light' ? 'light' : 'obsidian';
-    await expect(page.locator('html')).toHaveAttribute('data-theme', expectedTheme);
+      // Window toggle maximize IPC works cleanly without crashing
+      await page.evaluate(async () => {
+        await window.birthseedDesktop.windowToggleMaximize();
+        await window.birthseedDesktop.windowToggleMaximize();
+      });
 
-    // 4. Working Save (#btn-save) through authenticated loopback RPC
-    await page.click('#btn-save');
-    await expect(page.locator('#toast-bar .toast-ok').last()).toContainText(/Saved|Сохранено/, { timeout: 10_000 });
+      // Security: loopback-only onBeforeRequest blocks external URLs (zero outbound telemetry)
+      const extBlocked = await page.evaluate(async () => {
+        try {
+          await fetch('https://example.com/');
+          return false;
+        } catch {
+          return true;
+        }
+      });
+      expect(extBlocked, 'External non-loopback fetch must be canceled by Electron session filter').toBe(true);
 
-    // 5. Working Play (#btn-play) advances simulation cleanly and pauses cleanly
-    const seqBefore = (await page.locator('#footer-seq').textContent()) || '';
-    await page.click('#btn-play');
-    await expect(page.locator('#lbl-play')).toHaveText(/Pause|Пауза/, { timeout: 5_000 });
-    await expect(page.locator('#footer-seq')).not.toHaveText(seqBefore, { timeout: 12_000 });
+      // Security: unauthenticated POST /rpc to sidecar MUST return 401
+      const unauthStatus = await page.evaluate(async () => {
+        const res = await fetch('/rpc', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 999, method: 'session.hello' }),
+        });
+        return res.status;
+      });
+      expect(unauthStatus).toBe(401);
 
-    // 6. Global Hotkeys inside Electron BrowserWindow (Space pauses Play, F2 opens Settings & <select> stays open, / opens Actions, F5 opens New Life)
-    await page.keyboard.press('Space');
-    await expect(page.locator('#lbl-play')).toHaveText(/Play|Старт/, { timeout: 5_000 });
+      // Main process window security verification
+      const isVisible = await app.evaluate(({ BrowserWindow }) => {
+        const w = BrowserWindow.getAllWindows()[0];
+        return Boolean(w && !w.isDestroyed());
+      });
+      expect(isVisible).toBe(true);
+      expect(pageErrors).toEqual([]);
+    } finally {
+      await ctx.close('shell_security_ipc');
+    }
+  });
 
-    await page.keyboard.press('F2');
-    await expect(page.locator('#dlg-settings')).toBeVisible({ timeout: 5_000 });
-    await page.locator('#set-lang').click();
-    await page.locator('#set-lang').selectOption('ru');
-    await expect(page.locator('#dlg-settings')).toBeVisible();
-    await page.locator('#btn-save-settings').click();
-    await expect(page.locator('#dlg-settings')).toBeHidden({ timeout: 5_000 });
-    await expect(page.locator('#lbl-focus')).toHaveText('Фокус месяца', { timeout: 10_000 });
+  test('2. Save (timeline.save) & SQLite state survive full Electron cold restart', async () => {
+    const sharedDir = mkdtempSync(join(tmpdir(), 'birthseed-electron-persist-'));
+    try {
+      // Session 1: Advance ticks, record character name & date, click Save, close Electron completely
+      const s1 = await launchBirthseedElectron({ dataDir: sharedDir });
+      let savedName = '';
+      let savedDate = '';
+      try {
+        await dismissInterruptIfOpen(s1.page);
+        await s1.page.locator('#btn-step-3').click();
+        await s1.page.waitForTimeout(350);
+        await dismissInterruptIfOpen(s1.page);
+        await s1.page.locator('#btn-save').click();
+        await expect(s1.page.locator('#toast-bar .toast-ok').last()).toContainText(/Saved|Сохранено/, { timeout: 10_000 });
+        savedName = ((await s1.page.locator('#dossier-name').textContent()) || '').trim();
+        savedDate = ((await s1.page.locator('#hud-date-chip').textContent()) || '').trim();
+        expect(savedName.length).toBeGreaterThan(2);
+        expect(s1.pageErrors).toEqual([]);
+      } finally {
+        await s1.close('persist_session1');
+      }
 
-    await page.keyboard.press('Slash');
-    await expect(page.locator('#dlg-actions')).toBeVisible({ timeout: 5_000 });
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#dlg-actions')).toBeHidden({ timeout: 5_000 });
+      // Session 2: Relaunch Electron against the exact same BIRTHSEED_DATA_DIR and verify saved state loaded
+      const s2 = await launchBirthseedElectron({ dataDir: sharedDir });
+      try {
+        await dismissInterruptIfOpen(s2.page);
+        await expect(s2.page.locator('#dossier-name')).toHaveText(savedName, { timeout: 15_000 });
+        await expect(s2.page.locator('#hud-date-chip')).toHaveText(savedDate, { timeout: 10_000 });
+        expect(s2.pageErrors).toEqual([]);
+      } finally {
+        await s2.close('persist_session2');
+      }
+    } finally {
+      rmSync(sharedDir, { recursive: true, force: true });
+    }
+  });
 
-    await page.keyboard.press('F5');
-    await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 5_000 });
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#dlg-launch')).toBeHidden({ timeout: 5_000 });
+  test('3. Play, Space (post-button-focus & pause), F2 Settings <select> RU/EN switch, /, B, F5, F6 inside Electron', async () => {
+    const ctx = await launchBirthseedElectron();
+    const { page, pageErrors } = ctx;
+    try {
+      await dismissInterruptIfOpen(page);
 
-    await app.close();
-  } finally {
-    rmSync(dataDir, { recursive: true, force: true });
-  }
+      // Focus a sidebar button, press Space -> advances +1m cleanly without triggering focused button!
+      await page.locator('#btn-view-cashflow').focus();
+      const seq0 = (await page.locator('#footer-seq').textContent()) || '';
+      await page.keyboard.press('Space');
+      await expect(page.locator('#footer-seq')).not.toHaveText(seq0, { timeout: 10_000 });
+      await expect(page.locator('#tab-story')).toHaveAttribute('aria-selected', 'true');
+      await dismissInterruptIfOpen(page);
+
+      // Play advances, Space pauses Play
+      const seqBeforePlay = (await page.locator('#footer-seq').textContent()) || '';
+      await page.click('#btn-play');
+      await expect(page.locator('#lbl-play')).toHaveText(/Pause|Пауза/, { timeout: 5_000 });
+      await expect(page.locator('#footer-seq')).not.toHaveText(seqBeforePlay, { timeout: 12_000 });
+      await page.keyboard.press('Space');
+      await expect(page.locator('#lbl-play')).toHaveText(/Play|Старт/, { timeout: 5_000 });
+      await dismissInterruptIfOpen(page);
+
+      // Start Play again -> press F2 -> Settings opens AND Auto-Play pauses immediately; <select> click stays open!
+      await page.click('#btn-play');
+      await expect(page.locator('#lbl-play')).toHaveText(/Pause|Пауза/, { timeout: 5_000 });
+      await page.keyboard.press('F2');
+      await expect(page.locator('#dlg-settings')).toBeVisible({ timeout: 5_000 });
+      await expect(page.locator('#lbl-play')).toHaveText(/Play|Старт/, { timeout: 5_000 });
+
+      await page.locator('#set-lang').click();
+      await page.locator('#set-lang').selectOption('ru');
+      await expect(page.locator('#dlg-settings')).toBeVisible();
+      await page.locator('#btn-save-settings').click();
+      await expect(page.locator('#dlg-settings')).toBeHidden({ timeout: 5_000 });
+      await expect(page.locator('#lbl-focus')).toHaveText('Фокус месяца', { timeout: 10_000 });
+
+      // Global hotkeys in Russian locale: /, B, F5, F6
+      await page.keyboard.press('Slash');
+      await expect(page.locator('#dlg-actions')).toBeVisible({ timeout: 5_000 });
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#dlg-actions')).toBeHidden({ timeout: 5_000 });
+
+      await page.keyboard.press('KeyB');
+      await expect(page.locator('#story-sub-chronicle')).toBeVisible({ timeout: 5_000 });
+      await page.keyboard.press('KeyB');
+      await expect(page.locator('#story-sub-book')).toBeVisible({ timeout: 5_000 });
+
+      await page.keyboard.press('F5');
+      await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 5_000 });
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#dlg-launch')).toBeHidden({ timeout: 5_000 });
+
+      await page.keyboard.press('F6');
+      await expect(page.locator('#dlg-timelines')).toBeVisible({ timeout: 5_000 });
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#dlg-timelines')).toBeHidden({ timeout: 5_000 });
+
+      expect(pageErrors).toEqual([]);
+    } finally {
+      await ctx.close('hotkeys_and_settings');
+    }
+  });
 });
