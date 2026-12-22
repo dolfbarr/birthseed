@@ -260,6 +260,103 @@ func (s *System) syncOrganicSecrets(
 			IllicitAmountUSD: fc.TaintedProceedsUSD,
 		})
 	}
+
+	// h) v2.19.0 V2230 §2.8: Organic NPC/firm secrets synced from real affairs, distressed firm fraud,
+	// syndicate bribes across living entities + 1-hop witness-to-close-contact gossip.
+	for _, eid := range ws.Entities.ByKind(kernel.KindBusiness) {
+		bEnt := ws.Entities.Get(eid)
+		if bEnt == nil || !bEnt.Alive {
+			continue
+		}
+		fc, okF, _ := kernel.BorrowComponent[modern.FirmComponent](bEnt, ctx.Components, modern.CompFirm)
+		if !okF || (fc.DistressStreak < 3 && fc.TaintedProceedsUSD <= 0) {
+			continue
+		}
+		var ownerID kernel.EntityID
+		for _, ownEdge := range ws.Graph.Incoming(eid, kernel.RelOwns) {
+			if ownEdge.From != 0 && ownEdge.From != actorID {
+				ownerID = ownEdge.From
+				break
+			}
+		}
+		if ownerID == 0 {
+			continue
+		}
+		ensureStore()
+		modern.UpsertSecret(sc, modern.SecretRecord{
+			SubjectID:        ownerID,
+			RelatedEntityID:  bEnt.ID,
+			Category:         modern.SecretCatFinancial,
+			Kind:             modern.SecretKindAccountingFraud,
+			Severity:         68,
+			EvidenceStrength: 48,
+			CreatedTick:      now,
+			CountryISO3:      countryISO,
+			IllicitAmountUSD: fc.TaintedProceedsUSD,
+		})
+	}
+	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
+		if pid == actorID {
+			continue
+		}
+		pEnt := ws.Entities.Get(pid)
+		if pEnt == nil || !pEnt.Alive {
+			continue
+		}
+		if affair := modern.FindActiveAffairEdge(ws, pid); affair != nil {
+			ensureStore()
+			modern.UpsertSecret(sc, modern.SecretRecord{
+				SubjectID:        pid,
+				RelatedEntityID:  affair.To,
+				Category:         modern.SecretCatPersonal,
+				Kind:             modern.SecretKindHiddenAffair,
+				Severity:         62,
+				EvidenceStrength: 45,
+				WitnessIDs:       []kernel.EntityID{affair.To},
+				CreatedTick:      now,
+				CountryISO3:      countryISO,
+			})
+		}
+		if syn, okSyn, _ := kernel.BorrowComponent[modern.SyndicateProfileComponent](pEnt, ctx.Components, modern.CompSyndicate); okSyn && len(syn.Bribes) > 0 {
+			ensureStore()
+			modern.UpsertSecret(sc, modern.SecretRecord{
+				SubjectID:        pid,
+				Category:         modern.SecretCatCriminal,
+				Kind:             modern.SecretKindBribery,
+				Severity:         74,
+				EvidenceStrength: 46,
+				CreatedTick:      now,
+				CountryISO3:      countryISO,
+			})
+		}
+	}
+	// 1-hop witness-to-close-contact gossip propagation along ws.Graph.
+	if hasStore != nil && *hasStore && sc != nil {
+		for i := range sc.Secrets {
+			sec := &sc.Secrets[i]
+			if sec.ExposedTick > 0 || len(sec.WitnessIDs) == 0 || len(sec.WitnessIDs) >= 6 {
+				continue
+			}
+			for _, wid := range sec.WitnessIDs {
+				if slices.Contains(sec.SilencedWitnessIDs, wid) {
+					continue
+				}
+				for _, e := range ws.Graph.Outgoing(wid, kernel.RelFriend) {
+					if e.Strength >= 72 && e.To != sec.SubjectID && !slices.Contains(sec.WitnessIDs, e.To) {
+						gRNG := kernel.SplitRNG(ws.Seed, "secrets:gossip_1hop:"+sec.ID, wid, now)
+						if gRNG.Float64() < 0.04 {
+							sec.WitnessIDs = append(sec.WitnessIDs, e.To)
+							sec.SpreadCount++
+						}
+						break
+					}
+				}
+				if len(sec.WitnessIDs) >= 6 {
+					break
+				}
+			}
+		}
+	}
 	_ = hasStore
 }
 
@@ -720,6 +817,20 @@ func (s *System) rollPassiveLeaks(ctx *kernel.TickContext, actor *kernel.Entity,
 
 		pTick := modern.AnnualToTickHazard(kernel.Clamp(pWhistleYr+pPressYr, 0, 0.90), 12)
 		rng := kernel.SplitRNG(ws.Seed, "secrets:leak_roll:"+sec.ID, sec.SubjectID, now)
+		// v2.19.0 I5: Discrete-time SIR rumor/secret diffusion over WitnessIDs & graph edges.
+		if unsilenced > 0 {
+			sirSpread, sirExposed := modern.StepSecretSIR(sec.Severity, unsilenced, 50.0, rng)
+			if sirSpread > 0 {
+				sec.SpreadCount += sirSpread
+				changed = true
+			}
+			if sirExposed && sec.EvidenceStrength >= 60 {
+				if modern.EmitSecretExposure(ctx, sec, modern.ExposureChannelPress, false, 0) {
+					changed = true
+				}
+				continue
+			}
+		}
 		if rng.Float64() >= pTick {
 			continue
 		}

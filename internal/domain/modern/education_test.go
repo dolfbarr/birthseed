@@ -120,13 +120,11 @@ func TestDegreesScholarshipsPromotionLayoffAndCategories(t *testing.T) {
 		t.Fatal("expected top rung lab_director to have no next rung")
 	}
 
-	if modern.PromotionChance(60, 36, modern.DefaultInnateAttributes(), nil, 0, true) != 0 {
-		t.Fatal("expected zero promotion chance when perf < 72")
-	}
+	pLow := modern.PromotionChance(60, 36, modern.DefaultInnateAttributes(), nil, 0, true)
 	pHigh := modern.PromotionChance(88, 36, modern.InnateAttributes{Charisma: 16, Intellect: 15, Luck: 14}, nil, 0, true)
 	pDist := modern.PromotionChance(88, 36, modern.DefaultInnateAttributes(), nil, 2, false)
-	if pHigh <= pDist || pHigh > 0.90 || pDist < 0.05 {
-		t.Fatalf("unexpected promotion chances: high=%.3f distressed=%.3f", pHigh, pDist)
+	if pLow <= 0 || pLow >= 0.08 || pHigh <= pDist || pHigh > 0.90 || pDist < 0.05 {
+		t.Fatalf("unexpected smooth promotion chances: low=%.4f high=%.3f distressed=%.3f", pLow, pHigh, pDist)
 	}
 
 	if modern.LayoffHazard(0.05, 0, 2, modern.DefaultInnateAttributes(), nil) != 0 {

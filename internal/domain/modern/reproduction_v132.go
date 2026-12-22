@@ -94,19 +94,10 @@ func NormalizePrenatalPrepTier(tier string) string {
 	}
 }
 
-// DeliveryComplicationProb returns maternal delivery complication risk calibrated by age, twins, and prenatal care.
+// DeliveryComplicationProb returns smooth age-calibrated maternal delivery complication risk (v2.19.0 I5).
 func DeliveryComplicationProb(ageYears int, twins bool, prepTier string) float64 {
-	var p float64
-	switch {
-	case ageYears < 35:
-		p = 0.04
-	case ageYears <= 39:
-		p = 0.08
-	case ageYears <= 44:
-		p = 0.14
-	default:
-		p = 0.20
-	}
+	// Smooth logistic age curve replacing discrete <35/39/44 step cliffs (~0.04 at 28, ~0.075 at 36, ~0.14 at 42, ~0.21 at 47).
+	p := 0.032 + 0.21/(1.0+math.Exp(-0.24*(float64(ageYears)-40.0)))
 	if twins {
 		p += 0.06
 	}
@@ -146,27 +137,24 @@ func CanCarryIVF(gestPC PersonComponent, gestAlive bool, currentTick kernel.Tick
 	return true, ""
 }
 
-// IVFCycleSuccessProb returns 3-month IVF clinic live-birth initiation probability calibrated to SART/CDC curves.
+// IVFCycleSuccessProb returns smooth SART/ASRM 3-month IVF live-birth probability (v2.19.0 I5).
 func IVFCycleSuccessProb(eggAgeYears int, useDonorEgg bool, health, stress float64) float64 {
 	var p float64
 	if useDonorEgg {
 		p = 0.45
 	} else {
-		switch {
-		case eggAgeYears < 20 || eggAgeYears > 48:
+		if eggAgeYears < 20 || eggAgeYears > 48 {
 			return 0
-		case eggAgeYears < 35:
-			p = 0.48
-		case eggAgeYears <= 39:
-			p = 0.36
-		case eggAgeYears <= 44:
-			p = 0.22
-		default:
-			p = 0.12
 		}
+		// Smooth SART/ASRM logistic decline (~0.48 at 30, ~0.36 at 37, ~0.20 at 42, ~0.09 at 46).
+		p = 0.04 + 0.47/(1.0+math.Exp(0.28*(float64(eggAgeYears)-39.2)))
 	}
-	if health < 50 || stress >= 80 {
-		p *= 0.80
+	// Smooth health & stress dampening rather than hard HP<50/stress>=80 cliffs.
+	if health < 65 {
+		p *= clampApt(1.0-0.008*(65.0-health), 0.70, 1.0)
+	}
+	if stress > 65 {
+		p *= clampApt(1.0-0.008*(stress-65.0), 0.72, 1.0)
 	}
 	return math.Max(0, math.Min(0.75, p))
 }

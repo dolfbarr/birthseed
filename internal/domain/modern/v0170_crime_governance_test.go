@@ -73,9 +73,9 @@ func TestV0170GovernanceAndCrimeFormulas(t *testing.T) {
 		}
 	}
 
-	// 2. Dual-odds bounds across T1, T2, T3, toggle racket & unknown lookup.
-	if len(modern.AllOffenseDefs()) != 10 {
-		t.Fatalf("expected 10 T1-T3 offenses, got %d", len(modern.AllOffenseDefs()))
+	// 2. Dual-odds bounds across T0-T3, toggle racket & unknown lookup (14 offenses incl. 4 v2.19.0 T0 minor infractions).
+	if len(modern.AllOffenseDefs()) != 14 {
+		t.Fatalf("expected 14 T0-T3 offenses, got %d", len(modern.AllOffenseDefs()))
 	}
 	if _, ok := modern.OffenseDefByID("bogus_offense"); ok {
 		t.Fatal("expected bogus offense lookup false")
@@ -226,7 +226,7 @@ func TestV0170GovernanceAndCrimeFormulas(t *testing.T) {
 	if eOdds := modern.ComputeExpungementOdds(modern.ConvictionRecord{Class: modern.OffenseClassFelProperty}, 2, 50, true, true, 2); eOdds.FinalOdds <= 0.60 {
 		t.Fatalf("expected boosted expungement odds with counsel/rep/emp, got %+v", eOdds)
 	}
-	if len(modern.AllPrisonRoutines()) != 4 || modern.NormalizePrisonRoutine("bogus") != modern.PrisonRoutineYardPT {
+	if len(modern.AllPrisonRoutines()) != 6 || modern.NormalizePrisonRoutine("bogus") != modern.PrisonRoutineYardPT {
 		t.Fatal("unexpected prison routine helpers")
 	}
 	for _, tc := range []struct{ iso, reg, want string }{

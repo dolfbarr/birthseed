@@ -444,14 +444,21 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				curEdu := ent.BaseStats["core:stat:education"]
 				lat := modern.EffectiveLatentAptitudes(pc, ws.Seed, ent.ID)
 				facAff := modern.FacultyAptitudeAffinity(lat, deg.MajorID)
+				sleepQ := 72.0
+				if hcEdu, okHCEdu, _ := kernel.BorrowComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth); okHCEdu && hcEdu.RoutineHabits != nil {
+					sleepQ = hcEdu.RoutineHabits.EffectiveSleepQuality()
+				}
+				cogEff := modern.CognitiveLearningEfficiency(ent.BaseStats[statStress], pc.BandwidthUsed, pc.BandwidthCap, sleepQ)
+				ndUps := modern.ComputeNeurodivergenceUpsides(pc.Disability)
+				ndCapBonus := math.Max(ndUps.AnalyticalSystemsBonus, math.Max(ndUps.CreativeAgilityBonus, ndUps.SpatialNarrativeBonus))
 				monthlyGain := spec.MonthlyEduGain * modern.UniTierEduGainMult(deg.InstitutionTier) *
 					(1.0 + agg.StudyRateBonus) * modern.StudyVelocityMultFromAptitude(lat, deg.MajorID) *
-					modern.EnrolledDegreeVelocityDR(degIdx+1)
+					modern.EnrolledDegreeVelocityDR(degIdx+1) * cogEff
 				eduDelta := modern.ApplySoftCapGain(
 					curEdu,
 					monthlyGain,
 					modern.EduRateMult(pc.Innate, pc.CongenitalTraits),
-					modern.SoftCapFor(pc.Innate.Normalized().Intellect)+modern.SoftCapBonusFromAptitude(facAff),
+					modern.SoftCapFor(pc.Innate.Normalized().Intellect)+modern.SoftCapBonusFromAptitude(facAff)+ndCapBonus,
 				)
 				ent.BaseStats["core:stat:education"] = kernel.Clamp(curEdu+eduDelta, 0, 100)
 				deg.MonthsLeft--

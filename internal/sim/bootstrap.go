@@ -73,6 +73,7 @@ type LaunchOptions struct {
 	TraditionalLivelihoodOverride string // optional traditional livelihood override
 	BirthRegisteredOverride       string // "" (auto) | "registered" | "unregistered"
 	BankingTierOverride           string // "" (auto) | "unbanked" | "mobile_money" | "formal_bank" (v2.18.0 H1)
+	DisabilityOverride            string // "" (random) | "none" | "autism" | "adhd" | "dyslexia" | ... (v2.19.0 I2)
 	StudioMode                    string // "" | "custom" (point-buy <= 55) | "sandbox" (free sliders 1..20)
 	InnateIntellect               int    // optional studio attribute override (1..20)
 	InnatePhysique                int    // optional studio attribute override (1..20)
@@ -727,6 +728,7 @@ func (e *Engine) wireModernRuntime(capPoolID kernel.EntityID, sectorIDs []string
 	e.registerV2150Commands()
 	e.registerV2170Commands()
 	e.registerV2180Commands()
+	e.registerV2190Commands()
 	e.registerModernActionProviders()
 	e.reconcileV140OnLoad()
 }
@@ -1120,6 +1122,18 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 			initBankingTier = ovBT
 		}
 	}
+	// v2.19.0 I2 & I5: Consolidated Disability/Neurodivergence birth profile + Vaupel (1979) Gamma Frailty Z_i.
+	disPreset := modern.DisabilityPresetRandom
+	if allowLaunchOverrides(mode) && strings.TrimSpace(opts.DisabilityOverride) != "" {
+		disPreset = modern.NormalizeDisabilityPreset(opts.DisabilityOverride)
+	}
+	initDisability := modern.BuildDisabilityProfileFromPreset(
+		disPreset,
+		28,
+		cc.HealthcareRegime,
+		kernel.SplitRNG(ws.Seed, "disability_v2190", person.ID, ws.Clock.Tick),
+	)
+	initFrailtyZ := modern.SampleGammaFrailty(kernel.SplitRNG(ws.Seed, "frailty_v2190", person.ID, ws.Clock.Tick))
 	if err := kernel.SetComponent(person, e.Components, modern.CompPerson, modern.PersonComponent{
 		FullNameEN:               ident.FullNameEN,
 		FullNameRU:               ident.FullNameRU,
@@ -1146,6 +1160,8 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		TraditionalLivelihoodID:  initLivelihood,
 		BirthUnregistered:        initBirthUnregistered,
 		BankingTier:              initBankingTier,
+		Disability:               initDisability,
+		FrailtyZ:                 initFrailtyZ,
 		StatelessCohortID:        initStatelessCohort,
 		ReligionID:               string(lineage.PlayerRel),
 		UpbringingReligionID:     string(lineage.PlayerRel),

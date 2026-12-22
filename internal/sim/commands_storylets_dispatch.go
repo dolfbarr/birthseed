@@ -98,6 +98,13 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	case "v2180_housing_privatization_ussr_1991", "v2180_housing_privatization_china_1998":
 		e.resolveHistoricalHousingPrivatization(ctx, storyletID, choiceID)
 		return
+	case modern.StoryletClinicalSymptomTriage, modern.StoryletClinicalAcuteMI,
+		modern.StoryletClinicalCancerDiagnosis, modern.StoryletClinicalTransplantOffer,
+		modern.StoryletClinicalDentalEmergency, modern.StoryletHikikomoriOutreach,
+		modern.StoryletWorkplaceHarassment, modern.StoryletWrongfulConvictionAlert,
+		modern.StoryletDeportationOrderNotice, modern.StoryletCivicJuryDuty:
+		e.resolveV2190ProgrammaticInterrupt(ctx, intr, choiceID)
+		return
 	case modern.StoryletHabitCravingSmoking, modern.StoryletHabitCravingAlcohol, modern.StoryletHabitCravingSubstance:
 		e.resolveHabitCraving(ctx, storyletID, choiceID)
 		return

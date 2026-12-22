@@ -97,8 +97,8 @@ func TestV0200CareersTracksPreferredSpecsMedicineSplitAndProHobbies(t *testing.T
 	if got := len(modern.CanonicalCareerTracks()); got != 25 {
 		t.Fatalf("expected 25 canonical career tracks, got %d", got)
 	}
-	if got := len(modern.AllHobbyDisciplines()); got != 19 {
-		t.Fatalf("expected 19 canonical hobby disciplines, got %d", got)
+	if got := len(modern.AllHobbyDisciplines()); got != 23 {
+		t.Fatalf("expected 23 canonical hobby disciplines, got %d", got)
 	}
 
 	// 1. Hospitality faculty (19th) enrollment & real PreferredSpecs specialization matching.
@@ -309,8 +309,8 @@ func TestV0200EsportsAgingCutOSSAndAll79NewRURolesRumorph(t *testing.T) {
 		}
 	}
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
-	pc.AgeYears = 29
-	pc.BirthTick = ws.Clock.Tick - 29*12
+	pc.AgeYears = 36
+	pc.BirthTick = ws.Clock.Tick - 36*12
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompCareer, modern.CareerComponent{
 		EmployerID: consumerFirmID, CareerDefID: "esports_world_finalist", SectorID: "consumer", TrackID: "esports",

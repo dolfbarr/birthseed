@@ -323,6 +323,10 @@ func TestV0112ScholarshipsProAthleteSenescenceCreativeAndChess(t *testing.T) {
 		EmployerID: healthFirmID, CareerDefID: "pro_athlete_starter", SectorID: "healthcare",
 		TrackID: "sports", Rung: 2, MonthlySalary: 800_000, Currency: "usd", Performance: 75,
 	})
+	pcAth, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	pcAth.AgeYears = 44
+	pcAth.BirthTick = ws.Clock.Tick - 44*12
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pcAth)
 	v0112StepTicks(t, eng, 1)
 	carAfter, _, _ := kernel.GetComponent[modern.CareerComponent](actor, eng.Components, modern.CompCareer)
 	if carAfter.EmployerID != 0 {

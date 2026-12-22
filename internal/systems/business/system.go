@@ -392,6 +392,12 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 				fc.Productivity = kernel.Clamp(fc.Productivity-0.01, 0.70, 2.5)
 			}
 		}
+		// v2.19.0 I5: City-level SEIR epidemic consumer demand shock.
+		if cityEnt := ws.Entities.Get(fc.CityID); cityEnt != nil {
+			if ci, okCi, _ := kernel.BorrowComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity); okCi && ci.EpidemicSEIR != nil && ci.EpidemicSEIR.Active {
+				revMult *= modern.SEIRConsumerDemandShock(ci.EpidemicSEIR)
+			}
+		}
 		revBps := int64(math.Round(revMult * 10_000))
 		revPayrollBase := operatingPayroll
 		if fc.Headcount > 50 {

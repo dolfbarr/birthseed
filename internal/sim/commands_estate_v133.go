@@ -466,7 +466,10 @@ func (h *manageTermLifeHandler) Plan(state *kernel.WorldState, payload json.RawM
 		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
 		faceLocal := modern.TermLifeFaceAmount(tier, scaledWage)
 		smoker, chronicUncontrolled := personTermLifeRiskFactors(state, h.eng.Components, actor)
-		monthly := modern.ComputeTermLifeMonthlyPremium(faceLocal, pc.AgeYears, smoker, chronicUncontrolled)
+		// v2.19.0 I5: Live actuarial Term-Life pricing integrating Birthseed's own ComputeMonthlyMortalityHazard.
+		hcActor, _, _ := kernel.GetComponent[modern.HealthComponent](actor, h.eng.Components, modern.CompHealth)
+		qMort := modern.ComputeMonthlyMortalityHazard(cc, actor, pc, &hcActor, 1.0, 12.0)
+		monthly := modern.ComputeActuarialTermLifePremium(faceLocal, qMort, smoker, chronicUncontrolled)
 		if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, monthly) {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:        wire.ActionStatusNeedCash,

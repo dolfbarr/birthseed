@@ -302,6 +302,9 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		if m.LaunchBankingTier != "" {
 			studioTag += " · [^V] " + m.tr("ui.banking_tier."+m.LaunchBankingTier)
 		}
+		if m.LaunchDisability != "" {
+			studioTag += " · [^J] " + m.tr("modern.disability.preset."+m.LaunchDisability)
+		}
 		if m.LaunchFamilyStructure != "" {
 			studioTag += " · [^F] " + m.tr("ui.studio.fam."+m.LaunchFamilyStructure)
 		}

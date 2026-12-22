@@ -99,6 +99,24 @@ func (*System) v130ElderCareStressDelta(
 	if spCount := modern.CountActiveLegalSpouses(ws, pid); spCount > 1 {
 		delta += modern.PolygynyHouseholdStrainDelta(spCount)
 	}
+	// v2.19.0 I2: Disabled child caregiving & "8050" aging-parent / adult Hikikomori household coupling.
+	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelChild) {
+		cEnt := ws.Entities.Get(edge.OtherEnd(pid))
+		if cEnt == nil || !cEnt.Alive {
+			continue
+		}
+		if cpc, okC, _ := kernel.BorrowComponent[modern.PersonComponent](cEnt, comps, modern.CompPerson); okC {
+			if cpc.AgeYears < 18 && cpc.Disability != nil && cpc.Disability.HasAnyCondition() {
+				if cpc.ChildDev == nil || !cpc.ChildDev.RespiteCareActive {
+					delta += 1.2
+				}
+			}
+			// "8050" aging-parent household strain when adult child is in prolonged Hikikomori withdrawal.
+			if cpc.AgeYears >= 18 && cpc.Disability != nil && cpc.Disability.HikikomoriActive && pc.AgeYears >= 55 {
+				delta += 1.6
+			}
+		}
+	}
 	return delta
 }
 
@@ -112,6 +130,29 @@ func (*System) applyV130ElderCareUpkeep(
 ) {
 	ws := ctx.State
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+
+	// 0. v2.19.0 I2: Subsidized special-needs child therapy, IEP advocacy, respite care & guardianship trust upkeep.
+	if cc.Currency != "" && cc.HouseholdPoolID != 0 {
+		oopMult := modern.AssistiveDeviceOOPMultiplier(cc.HealthcareRegime, pc.BankingTier != "unbanked")
+		for _, edge := range ws.Graph.Outgoing(ent.ID, kernel.RelChild) {
+			cEnt := ws.Entities.Get(edge.OtherEnd(ent.ID))
+			if cEnt == nil || !cEnt.Alive {
+				continue
+			}
+			cpc, okC, _ := kernel.GetComponent[modern.PersonComponent](cEnt, ctx.Components, modern.CompPerson)
+			if !okC || cpc.ChildDev == nil || cpc.ChildDev.SpecialNeedsCarePlan == "" {
+				continue
+			}
+			baseUSD := modern.SpecialNeedsCareMonthlyUSD(cpc.ChildDev.SpecialNeedsCarePlan)
+			if baseUSD <= 0 {
+				continue
+			}
+			costLocal := modern.ComputeHealthServiceCostLocal(ws, ctx.Components, &city, &cc, baseUSD, oopMult)
+			if costLocal > 0 && ws.Ledger.Balance(ent.ID, cc.Currency) >= costLocal {
+				_ = ws.Ledger.Transfer(ws.Clock.Tick, ent.ID, cc.HouseholdPoolID, cc.Currency, costLocal, "life:special_needs_care", false)
+			}
+		}
+	}
 
 	// 1. Per-parent care plans (with legacy scalar fallback; skips estranged parents).
 	var livingParents []kernel.EntityID

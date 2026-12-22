@@ -1,0 +1,505 @@
+strings:
+  # v2.19.0 Wave J Command Titles & Subtitles
+  ui.cmd.visit_clinic_workup:
+    text: "Clinic Workup & Preventive Care"
+  ui.cmd.visit_clinic_workup_sub:
+    text: "Diagnose active symptoms, routine dental care, or vision correction"
+  ui.cmd.cancer_screening:
+    text: "Age-/Sex-Gated Cancer Screening"
+  ui.cmd.cancer_screening_sub:
+    text: "Mammography, Pap, colonoscopy, PSA, or LDCT early detection"
+  ui.cmd.set_organ_donor_status:
+    text: "Update Organ Donor Registry"
+  ui.cmd.set_organ_donor_status_sub:
+    text: "Register opt-in, opt-out, or declined organ donor preference"
+  ui.cmd.elect_palliative_care:
+    text: "Hospice / Palliative Care & DNR"
+  ui.cmd.elect_palliative_care_sub:
+    text: "Elect comfort-focused palliative care and advance directive"
+  ui.cmd.update_routine_habits:
+    text: "Adjust Sleep & Nutrition Routine"
+  ui.cmd.update_routine_habits_sub:
+    text: "Improve daily sleep and diet quality to lower NCD risks"
+  ui.cmd.request_accommodation:
+    text: "Request IEP / Workplace Accommodation"
+  ui.cmd.request_accommodation_sub:
+    text: "Formal accessibility support or adult neurodivergence assessment"
+  ui.cmd.manage_special_needs_care:
+    text: "Manage Special-Needs Care / Re-entry"
+  ui.cmd.manage_special_needs_care_sub:
+    text: "Subsidized therapy, IEP advocacy, respite care, or Hikikomori re-entry"
+  ui.cmd.appeal_wrongful_conviction:
+    text: "File Innocence-Project Appeal"
+  ui.cmd.appeal_wrongful_conviction_sub:
+    text: "Challenge wrongful conviction for expungement & statutory compensation"
+  ui.cmd.appeal_deportation:
+    text: "File Deportation Hardship Appeal"
+  ui.cmd.appeal_deportation_sub:
+    text: "Request judicial stay against post-sentence immigration removal"
+  ui.cmd.attempt_irregular_crossing:
+    text: "Attempt Irregular Border Crossing"
+  ui.cmd.attempt_irregular_crossing_sub:
+    text: "High-risk undocumented entry pathway"
+  ui.cmd.apply_regularization:
+    text: "Apply for Status Regularization"
+  ui.cmd.apply_regularization_sub:
+    text: "Long-term residence or family-ties amnesty pathway"
+  ui.cmd.attempt_defection:
+    text: "Attempt PRK Defection Arc"
+  ui.cmd.attempt_defection_sub:
+    text: "Multi-stage exit toward KOR resettlement and Hanawon support"
+  ui.cmd.donate_blood:
+    text: "Donate Blood (Civic Duty)"
+  ui.cmd.donate_blood_sub:
+    text: "Voluntary community blood donation (3-month cooldown)"
+
+  # Assistive Gear Items
+  modern.item.manual_wheelchair:
+    text: "Manual Lightweight Wheelchair"
+  modern.item.power_wheelchair:
+    text: "Motorized Power Wheelchair"
+  modern.item.hearing_aid:
+    text: "Digital Hearing Aid"
+  modern.item.cochlear_implant:
+    text: "Cochlear Implant System"
+  modern.item.screen_reader_braille:
+    text: "Screen Reader & Braille Display"
+  modern.item.aac_communicator:
+    text: "AAC Speech Communicator"
+
+  # Para-Sports Disciplines
+  modern.hobby.discipline.para_athletics:
+    text: "Para-Athletics (Track & Field)"
+  modern.hobby.discipline.wheelchair_basketball:
+    text: "Wheelchair Basketball"
+  modern.hobby.discipline.para_swimming:
+    text: "Para-Swimming"
+  modern.hobby.discipline.goalball:
+    text: "Goalball"
+
+  # Regional Sign Languages
+  modern.lang.asl:
+    text: "American Sign Language (ASL)"
+  modern.lang.bsl:
+    text: "British Sign Language (BSL)"
+  modern.lang.rsl:
+    text: "Russian Sign Language (RSL)"
+  modern.lang.dgs:
+    text: "German Sign Language (DGS)"
+  modern.lang.jsl:
+    text: "Japanese Sign Language (JSL)"
+  modern.lang.ksl:
+    text: "Korean Sign Language (KSL)"
+  modern.lang.lsf:
+    text: "French Sign Language (LSF)"
+  modern.lang.isl:
+    text: "Indian Sign Language (ISL)"
+
+  # Disability & Neurodivergence Studio Presets
+  modern.disability.preset.random:
+    text: "Demographic Natural Roll"
+  modern.disability.preset.none:
+    text: "None"
+  modern.disability.preset.autism:
+    text: "Autism Spectrum (+Systems Focus)"
+  modern.disability.preset.adhd:
+    text: "ADHD (+Creative Agility)"
+  modern.disability.preset.dyslexia:
+    text: "Dyslexia (+Spatial Synthesis)"
+  modern.disability.preset.low_vision:
+    text: "Low Vision"
+  modern.disability.preset.blind:
+    text: "Blind"
+  modern.disability.preset.hard_of_hearing:
+    text: "Hard of Hearing"
+  modern.disability.preset.deaf:
+    text: "Deaf"
+  modern.disability.preset.mobility_gmfcs2:
+    text: "Graded Mobility (GMFCS II)"
+  modern.disability.preset.mobility_cp_spastic:
+    text: "Cerebral Palsy (Spastic GMFCS III)"
+  modern.disability.preset.down_syndrome:
+    text: "Down Syndrome"
+  modern.disability.preset.intellectual_t1:
+    text: "Intellectual Support (Tier 1)"
+
+  # Persistent Local Institutions
+  modern.inst.local_university:
+    text: "Metropolitan University"
+  modern.inst.local_hospital:
+    text: "Regional General Hospital"
+  modern.inst.local_court:
+    text: "Municipal District Court"
+
+  # Clinical Medicine Labels
+  modern.clinical.symptom.fatigue:
+    text: "persistent fatigue"
+  modern.clinical.symptom.chest_tightness:
+    text: "exertional chest tightness"
+  modern.clinical.symptom.pelvic_pain:
+    text: "recurring pelvic pain"
+  modern.clinical.symptom.visual_blur:
+    text: "progressive visual blur"
+  modern.clinical.symptom.unexplained_weight_loss:
+    text: "unexplained weight loss"
+  modern.clinical.mode.symptom_workup:
+    text: "diagnostic workup"
+  modern.clinical.mode.dental_checkup:
+    text: "routine dental checkup"
+  modern.clinical.mode.glasses:
+    text: "prescription eyewear"
+  modern.clinical.mode.lasik:
+    text: "LASIK vision correction"
+  modern.clinical.screen.mammography:
+    text: "Mammography"
+  modern.clinical.screen.cervical_pap:
+    text: "Cervical Pap Smear"
+  modern.clinical.screen.colonoscopy:
+    text: "Colonoscopy"
+  modern.clinical.screen.psa:
+    text: "PSA Screening"
+  modern.clinical.screen.ldct:
+    text: "Low-Dose Chest CT"
+  modern.clinical.donor.opt_in:
+    text: "Registered Opt-In Donor"
+  modern.clinical.donor.opt_out:
+    text: "Presumed-Consent Donor"
+  modern.clinical.donor.declined:
+    text: "Opted Out of Registry"
+  modern.health.chronic.endometriosis:
+    text: "Endometriosis"
+  modern.health.chronic.pcos:
+    text: "PCOS"
+  modern.health.chronic.sickle_cell:
+    text: "Sickle Cell Disease"
+
+  # Minor Offenses, Prison Routines & Harassment Variants
+  modern.crime.offense.dui_reckless_driving:
+    text: "DUI / Reckless Driving"
+  modern.crime.offense.dui_reckless_driving.desc:
+    text: "Traffic misdemeanor carrying fines, license points, or short custody"
+  modern.crime.offense.transit_fare_evasion:
+    text: "Transit Fare Evasion"
+  modern.crime.offense.transit_fare_evasion.desc:
+    text: "Minor public-transit fare infraction with administrative fine"
+  modern.crime.offense.noise_trespass:
+    text: "Noise / Trespass Citation"
+  modern.crime.offense.noise_trespass.desc:
+    text: "Low-level municipal disturbance or trespass citation"
+  modern.crime.offense.modest_tax_underreport:
+    text: "Modest Tax Underreporting"
+  modern.crime.offense.modest_tax_underreport.desc:
+    text: "Minor income omission below high-net-worth felony thresholds"
+  modern.prison.routine.prison_library:
+    text: "Prison Library & Law Study"
+  modern.prison.routine.prison_library.desc:
+    text: "Education +0.35/mo, Good Behavior +1.8/mo, Stress -0.6/mo"
+  modern.prison.routine.prison_vocational:
+    text: "Vocational Trade Certification"
+  modern.prison.routine.prison_vocational.desc:
+    text: "Good Behavior +1.6/mo; earns accredited trade certificate after 10 months"
+
+  # Localized ActionBlockedError Codes (v2.19.0)
+  modern.err.v2190_cancer_age:
+    text: "Not currently in an eligible age or clinical screening window"
+  modern.err.v2190_cancer_prog:
+    text: "Selected screening program does not match your age or clinical profile"
+  modern.err.v2190_cancer_cd:
+    text: "This cancer screening was completed within the past 12 months"
+  modern.err.v2190_age_18:
+    text: "Requires age 18 or older"
+  modern.err.v2190_terminal_req:
+    text: "Hospice care requires a terminal clinical prognosis"
+  modern.err.v2190_no_disability:
+    text: "No disability or neurodivergence profile active for accommodation"
+  modern.err.v2190_no_hikikomori:
+    text: "Not currently in prolonged homebound withdrawal"
+  modern.err.v2190_no_wrongful:
+    text: "No wrongful conviction is active for an innocence appeal"
+  modern.err.v2190_no_deportation:
+    text: "No pending deportation order to appeal"
+  modern.err.v2190_safety_filter:
+    text: "Disabled under Classroom or Leave Out Frightening Scenes safety settings"
+  modern.err.v2190_same_country:
+    text: "Already residing in the target country"
+  modern.err.v2190_no_irregular:
+    text: "No irregular immigration status requiring regularization"
+  modern.err.v2190_reg_ineligible:
+    text: "Does not yet meet statutory stay, family, or clean-record regularization criteria"
+  modern.err.v2190_prk_only:
+    text: "Only available when residing in North Korea or mid-transit"
+  modern.err.v2190_blood_age:
+    text: "Blood donation requires age 18 to 70"
+  modern.err.v2190_blood_cd:
+    text: "Blood donation requires a 3-month recovery interval"
+  modern.err.v2190_blood_health:
+    text: "Health must be at least 55 to donate blood safely"
+  modern.err.v2190_wealth_crime_guard:
+    text: "Ultra-high-net-worth actors cannot execute petty street crimes"
+  modern.visa.guest_worker:
+    text: "Guest-Worker Visa"
+  modern.harassment.variant.corporate:
+    text: "corporate office hierarchy"
+  modern.harassment.variant.clinical:
+    text: "hospital clinical department"
+  modern.harassment.variant.academic:
+    text: "university research laboratory"
+  modern.harassment.variant.hospitality:
+    text: "hospitality floor management"
+  modern.harassment.variant.trades:
+    text: "jobsite crew supervision"
+  modern.harassment.variant.military:
+    text: "military chain of command"
+
+  # Chronicle Entries
+  modern.chron.v2190_clinic_workup:
+    text: "Completed clinical appointment: {{.Mode}}."
+  modern.chron.v2190_cancer_early_detected:
+    text: "Early oncology finding flagged during {{.Program}}; treatment protocol started."
+  modern.chron.v2190_cancer_screen_clear:
+    text: "{{.Program}} screening returned clear results."
+  modern.chron.v2190_organ_donor_updated:
+    text: "Updated national organ donor status: {{.Status}}."
+  modern.chron.v2190_palliative_elected:
+    text: "Formalized hospice / palliative care preferences and advance directive."
+  modern.chron.v2190_accommodation_granted:
+    text: "Formal accessibility and neurodivergence accommodations put in place."
+  modern.chron.v2190_special_needs_plan:
+    text: "Updated child special-needs caregiving and support plan."
+  modern.chron.v2190_hikikomori_onset:
+    text: "Prolonged isolation deepened into homebound social withdrawal."
+  modern.chron.v2190_hikikomori_step:
+    text: "Completed a graded community re-entry step out of social withdrawal."
+  modern.chron.v2190_hikikomori_recovered:
+    text: "Re-entered daily community life after sustained graded outreach."
+  modern.chron.v2190_sickle_cell_crisis:
+    text: "Endured a painful sickle-cell vaso-occlusive episode requiring hydration and rest."
+  modern.chron.v2190_cardiac_rehab_done:
+    text: "Completed 6-month cardiac rehabilitation program."
+  modern.chron.v2190_oncology_remission:
+    text: "Oncology scans confirmed clinical remission; entering 5-year surveillance."
+  modern.chron.v2190_oncology_5yr_survivor:
+    text: "Reached 5-year cancer-free survivorship milestone."
+  modern.chron.v2190_oncology_relapse:
+    text: "Surveillance scan detected oncology relapse; resumed active treatment."
+  modern.chron.v2190_symptom_diagnosed:
+    text: "Clinic workup identified underlying chronic condition and began management."
+  modern.chron.v2190_mi_survived:
+    text: "Survived acute myocardial infarction and entered cardiac rehabilitation."
+  modern.chron.v2190_transplant_complete:
+    text: "Completed organ transplant surgery and began immunosuppression upkeep."
+  modern.chron.v2190_prison_vocational_done:
+    text: "Earned accredited vocational trade certification during custodial routine."
+  modern.chron.v2190_exonerated:
+    text: "Innocence appeal succeeded: wrongful conviction expunged and statutory compensation awarded."
+  modern.chron.v2190_exoneration_denied:
+    text: "Appellate panel denied the wrongful-conviction petition."
+  modern.chron.v2190_deportation_stayed:
+    text: "Immigration court granted a hardship stay halting removal."
+  modern.chron.v2190_deportation_executed:
+    text: "Post-sentence immigration removal executed with a statutory re-entry ban."
+  modern.chron.v2190_irregular_crossing_success:
+    text: "Entered {{.ISO3}} via irregular border crossing without formal authorization."
+  modern.chron.v2190_irregular_crossing_turned_back:
+    text: "Border enforcement intercepted the crossing attempt into {{.ISO3}}."
+  modern.chron.v2190_regularization_granted:
+    text: "Immigration regularization approved in {{.ISO3}}, granting lawful residency."
+  modern.chron.v2190_regularization_denied:
+    text: "Regularization application was declined under current statutory criteria."
+  modern.chron.v2190_prk_defection_stage_ok:
+    text: "Cleared stage {{.Stage}} of the cross-border transit route."
+  modern.chron.v2190_prk_defection_setback:
+    text: "Transit delay forced a halt along the route."
+  modern.chron.v2190_prk_hanawon_resettled:
+    text: "Arrived in South Korea, received constitutional citizenship, and completed Hanawon resettlement support."
+  modern.chron.v2190_guest_worker_visa:
+    text: "Issued sponsor-tied guest-worker visa for {{.ISO3}}."
+  modern.chron.v2190_naturalization_oath:
+    text: "Took the formal Naturalization Oath of Citizenship in {{.ISO3}}."
+  modern.chron.v2190_blood_donated:
+    text: "Completed voluntary blood donation #{{.Count}} at the local blood bank."
+  modern.chron.v2190_harassment_hr:
+    text: "Filed a formal HR and union grievance regarding workplace misconduct."
+  modern.chron.v2190_harassment_claim_filed:
+    text: "Filed a formal regulatory complaint and civil employment claim."
+  modern.chron.v2190_harassment_quiet_exit:
+    text: "Documented the incident and stepped back to protect personal wellbeing."
+  modern.chron.v2190_jury_served:
+    text: "Fulfilled civic jury duty at the municipal district court."
+  modern.chron.v2190_jury_deferred:
+    text: "Received an approved deferral from jury service."
+  modern.chron.v2190_jury_fined:
+    text: "Assessed an administrative fine for failing to appear for jury summons."
+
+  # Death-Screen Palliative / Advance Directive Farewells
+  modern.epilogue.v2190_farewell_hospice:
+    text: "Final months were spent in comfort-focused hospice and palliative care surrounded by dignity."
+  modern.epilogue.v2190_farewell_dnr:
+    text: "Personal advance directive and DNR wishes were honored in full."
+
+  # Programmatic Interrupt Storylets
+  modern.storylet.v2190_clinical_symptom_triage.title:
+    text: "Persistent Clinical Symptoms"
+  modern.storylet.v2190_clinical_symptom_triage.body:
+    text: "You have been experiencing {{.Symptom}} over recent weeks. Early diagnostic triage can catch underlying conditions before complications develop."
+  modern.storylet.v2190_clinical_symptom_triage.c_workup:
+    text: "Visit clinic for diagnostic workup"
+  modern.storylet.v2190_clinical_symptom_triage.c_monitor:
+    text: "Rest and monitor for a month"
+  modern.storylet.v2190_clinical_symptom_triage.c_ignore:
+    text: "Ignore symptoms and push through"
+
+  modern.storylet.v2190_clinical_acute_mi.title:
+    text: "Acute Cardiac Emergency"
+  modern.storylet.v2190_clinical_acute_mi.body:
+    text: "Sudden crushing chest pressure and shortness of breath signal an acute myocardial infarction. Immediate reperfusion drastically improves survival."
+  modern.storylet.v2190_clinical_acute_mi.c_pci:
+    text: "Emergency PCI stent & 6m cardiac rehab"
+  modern.storylet.v2190_clinical_acute_mi.c_public:
+    text: "Public ER thrombolysis & standard meds"
+  modern.storylet.v2190_clinical_acute_mi.c_delay:
+    text: "Delay hospital care"
+
+  modern.storylet.v2190_clinical_transplant_offer.title:
+    text: "Organ Transplant Match Available"
+  modern.storylet.v2190_clinical_transplant_offer.body:
+    text: "The national transplant registry flagged a compatible organ match. Surgery ends dialysis dependence but requires lifelong immunosuppression."
+  modern.storylet.v2190_clinical_transplant_offer.c_accept:
+    text: "Proceed with registry transplant"
+  modern.storylet.v2190_clinical_transplant_offer.c_kin:
+    text: "Coordinate living-kin donor surgery"
+  modern.storylet.v2190_clinical_transplant_offer.c_wait:
+    text: "Remain on dialysis waitlist"
+
+  modern.storylet.v2190_clinical_dental_emergency.title:
+    text: "Acute Dental Emergency"
+  modern.storylet.v2190_clinical_dental_emergency.body:
+    text: "Prolonged gaps between dental checkups escalated into a painful tooth infection requiring urgent care."
+  modern.storylet.v2190_clinical_dental_emergency.c_treat:
+    text: "Emergency restorative dental care"
+  modern.storylet.v2190_clinical_dental_emergency.c_extract:
+    text: "Low-cost public clinic extraction"
+  modern.storylet.v2190_clinical_dental_emergency.c_delay:
+    text: "Take painkillers and postpone"
+
+  modern.storylet.v2190_hikikomori_outreach.title:
+    text: "Community Outreach Knock"
+  modern.storylet.v2190_hikikomori_outreach.body:
+    text: "A municipal counselor and family member invite you to take a small, low-pressure step toward rebuilding a daily routine outside the home."
+  modern.storylet.v2190_hikikomori_outreach.c_outreach:
+    text: "Join graded community outreach session"
+  modern.storylet.v2190_hikikomori_outreach.c_remote:
+    text: "Start a light part-time remote routine"
+  modern.storylet.v2190_hikikomori_outreach.c_remain:
+    text: "Stay home for now"
+
+  modern.storylet.v2190_workplace_harassment.title:
+    text: "Workplace Power-Imbalance Conduct"
+  modern.storylet.v2190_workplace_harassment.body:
+    text: "A senior figure within your {{.Variant}} repeatedly crossed professional boundaries and hinted that raising objections could stall your advancement."
+  modern.storylet.v2190_workplace_harassment.c_hr:
+    text: "Escalate via HR / union grievance"
+  modern.storylet.v2190_workplace_harassment.c_legal:
+    text: "File regulator complaint & civil claim"
+  modern.storylet.v2190_workplace_harassment.c_exit:
+    text: "Document everything & plan quiet exit"
+
+  modern.storylet.v2190_wrongful_conviction_alert.title:
+    text: "Wrongful Conviction Review"
+  modern.storylet.v2190_wrongful_conviction_alert.body:
+    text: "Flawed witness identification and procedural shortcuts led to an unjust guilty verdict. Legal aid attorneys spotted grounds for exoneration."
+  modern.storylet.v2190_wrongful_conviction_alert.c_appeal:
+    text: "File innocence-project appeal"
+  modern.storylet.v2190_wrongful_conviction_alert.c_pd:
+    text: "Request public appellate review"
+  modern.storylet.v2190_wrongful_conviction_alert.c_serve:
+    text: "Accept sentence quietly"
+
+  modern.storylet.v2190_deportation_order_notice.title:
+    text: "Immigration Removal Notice"
+  modern.storylet.v2190_deportation_order_notice.body:
+    text: "Following your criminal conviction, immigration authorities revoked your host status and issued a post-sentence removal order with a re-entry ban."
+  modern.storylet.v2190_deportation_order_notice.c_appeal:
+    text: "File hardship appeal in immigration court"
+  modern.storylet.v2190_deportation_order_notice.c_depart:
+    text: "Elect voluntary departure"
+  modern.storylet.v2190_deportation_order_notice.c_accept:
+    text: "Accept formal removal"
+
+  modern.storylet.v2190_civic_jury_duty.title:
+    text: "Municipal Jury Duty Summons"
+  modern.storylet.v2190_civic_jury_duty.body:
+    text: "The local district court randomly selected you from the citizen voter roll to serve on an upcoming civic jury panel."
+  modern.storylet.v2190_civic_jury_duty.c_serve:
+    text: "Report and serve on the jury"
+  modern.storylet.v2190_civic_jury_duty.c_defer:
+    text: "Request a one-time scheduling deferral"
+  modern.storylet.v2190_civic_jury_duty.c_skip:
+    text: "Ignore the summons"
+
+  # Pack Storylets (storylets_v2190.yaml)
+  modern.story.v2190_scam_consumer_fraud.title:
+    text: "Urgent Account-Verification Scam"
+  modern.story.v2190_scam_consumer_fraud.body:
+    text: "A spoofed bank alert and synthetic voice call demand an immediate transfer to a safe holding vault to stop fraudulent withdrawals."
+  modern.story.v2190_scam_consumer_fraud.c_block:
+    text: "Hang up and verify via official bank number"
+  modern.story.v2190_scam_consumer_fraud.c_report:
+    text: "Report phishing numbers to fraud authorities"
+  modern.story.v2190_scam_consumer_fraud.c_fall:
+    text: "Wire the verification deposit"
+
+  modern.story.v2190_scam_mlm_trap.title:
+    text: "Multi-Level Marketing Pitch"
+  modern.story.v2190_scam_mlm_trap.body:
+    text: "An old acquaintance invites you to an executive wealth seminar requiring an upfront starter inventory kit and recruiting friends into your downline."
+  modern.story.v2190_scam_mlm_trap.c_decline:
+    text: "Decline politely and keep your savings"
+  modern.story.v2190_scam_mlm_trap.c_buy:
+    text: "Buy the starter inventory package"
+  modern.story.v2190_scam_mlm_trap.c_warn:
+    text: "Share income-disclosure facts with friends"
+
+  modern.story.v2190_overseas_labor_trafficking.title:
+    text: "Suspicious Overseas Recruiter Contract"
+  modern.story.v2190_overseas_labor_trafficking.body:
+    text: "An unlicensed overseas broker promises triple local wages if you pay heavy recruitment fees upfront and hand over your passport upon arrival."
+  modern.story.v2190_overseas_labor_trafficking.c_consulate:
+    text: "Alert consular & anti-trafficking NGO hotline"
+  modern.story.v2190_overseas_labor_trafficking.c_verify:
+    text: "Verify employer through official labor ministry"
+  modern.story.v2190_overseas_labor_trafficking.c_broker:
+    text: "Pay the broker fee and sign unverified terms"
+
+  modern.story.v2190_neuro_late_diagnosis.title:
+    text: "Adult Neurodivergence Insight"
+  modern.story.v2190_neuro_late_diagnosis.body:
+    text: "Years of sensory fatigue and deep hyperfocus finally click into place after reading clinical literature on adult autism, ADHD, and dyslexia."
+  modern.story.v2190_neuro_late_diagnosis.c_eval:
+    text: "Schedule formal adult assessment"
+  modern.story.v2190_neuro_late_diagnosis.c_peer:
+    text: "Connect with neurodivergent peer community"
+  modern.story.v2190_neuro_late_diagnosis.c_later:
+    text: "Reflect privately for now"
+
+  modern.story.v2190_disabled_child_guidance.title:
+    text: "Special-Needs School & Therapy Planning"
+  modern.story.v2190_disabled_child_guidance.body:
+    text: "Pediatric specialists and educators outline early intervention, individualized school accommodations, and respite support to help your child thrive."
+  modern.story.v2190_disabled_child_guidance.c_iep:
+    text: "Advocate for formal school IEP support"
+  modern.story.v2190_disabled_child_guidance.c_therapy:
+    text: "Enroll in subsidized early therapy"
+  modern.story.v2190_disabled_child_guidance.c_respite:
+    text: "Build a family respite care network"
+
+  modern.story.v2190_guest_worker_reform.title:
+    text: "Guest-Worker Sponsor Mobility Reform"
+  modern.story.v2190_guest_worker_reform.body:
+    text: "Updated labor rules expand contract portability for sponsored guest workers, offering a safer route out of recruitment-debt pressure."
+  modern.story.v2190_guest_worker_reform.c_transfer:
+    text: "Apply for legal sponsor transfer"
+  modern.story.v2190_guest_worker_reform.c_reneg:
+    text: "Renegotiate housing and wage terms"
+  modern.story.v2190_guest_worker_reform.c_finish:
+    text: "Complete the current contract term"

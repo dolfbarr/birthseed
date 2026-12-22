@@ -25,16 +25,21 @@ func TestV132FertilityDeliveryAndIVFCurves(t *testing.T) {
 
 	raw32 := modern.DeliveryComplicationProb(32, false, modern.PrenatalPrepNone)
 	prep32 := modern.DeliveryComplicationProb(32, false, modern.PrenatalPrepComprehensive)
+	raw42 := modern.DeliveryComplicationProb(42, false, modern.PrenatalPrepNone)
 	twin45 := modern.DeliveryComplicationProb(45, true, modern.PrenatalPrepStandard)
-	if raw32 != 0.04 || prep32 >= raw32 || twin45 <= raw32 {
-		t.Fatalf("unexpected delivery complication curve: raw32=%.3f prep32=%.3f twin45=%.3f", raw32, prep32, twin45)
+	if raw32 < 0.03 || raw32 > 0.08 || prep32 >= raw32 || raw42 <= raw32 || twin45 <= raw42 {
+		t.Fatalf("unexpected smooth delivery complication curve: raw32=%.3f prep32=%.3f raw42=%.3f twin45=%.3f", raw32, prep32, raw42, twin45)
 	}
 
-	if modern.IVFCycleSuccessProb(30, false, 90, 20) != 0.48 || modern.IVFCycleSuccessProb(46, true, 90, 20) != 0.45 {
-		t.Fatal("expected SART/CDC IVF cycle probabilities")
+	ivf30 := modern.IVFCycleSuccessProb(30, false, 90, 20)
+	ivf37 := modern.IVFCycleSuccessProb(37, false, 90, 20)
+	ivf42 := modern.IVFCycleSuccessProb(42, false, 90, 20)
+	ivf46Poor := modern.IVFCycleSuccessProb(46, false, 40, 85)
+	if ivf30 < 0.44 || ivf30 > 0.52 || modern.IVFCycleSuccessProb(46, true, 90, 20) != 0.45 {
+		t.Fatalf("expected smooth SART/ASRM IVF cycle probabilities, got ivf30=%.3f", ivf30)
 	}
-	if modern.IVFCycleSuccessProb(37, false, 90, 20) != 0.36 || modern.IVFCycleSuccessProb(42, false, 90, 20) != 0.22 || modern.IVFCycleSuccessProb(46, false, 40, 85) >= 0.12 {
-		t.Fatal("unexpected IVF age/health decay")
+	if !(ivf30 > ivf37 && ivf37 > ivf42 && ivf42 > ivf46Poor && ivf46Poor < 0.12) {
+		t.Fatalf("unexpected monotonic IVF age/health decay: %.3f > %.3f > %.3f > %.3f", ivf30, ivf37, ivf42, ivf46Poor)
 	}
 	if modern.IVFCycleSuccessProb(19, false, 90, 20) != 0 {
 		t.Fatal("expected underage IVF egg age guard = 0")

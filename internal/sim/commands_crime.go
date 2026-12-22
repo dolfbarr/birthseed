@@ -214,6 +214,13 @@ func (h *commitOffenseHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			Detail:       "crime_blocked_in_custody",
 		}
 	}
+	// v2.19.0 I3: Upper-wealth realism guard prevents billionaires / UHNW actors from casually executing T1 street crimes.
+	if modern.IsBlockedByUpperWealthGuard(def.ID, modern.EstimateNetWorthUSD(state, h.eng.Components, actor.ID)) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   ErrorCode("modern.err.v2190_wealth_crime_guard"),
+			Status: wire.ActionStatusBlocked,
+		}
+	}
 	toggleOff := def.IsToggleRacket && pc.RacketActive
 	if !toggleOff && pc.OffenseCooldowns != nil && state.Clock.Tick < pc.OffenseCooldowns[def.ID] {
 		left := int(pc.OffenseCooldowns[def.ID] - state.Clock.Tick)
@@ -1163,6 +1170,18 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 			months = 0
 		}
 		fineLocal := modern.USDToLocalRounded(fineUSD, fx)
+		// v2.19.0 I3: Nordic/German income-indexed day-fines for eligible jurisdictions.
+		if modern.UsesIncomeIndexedDayFines(cc.ISO3) && fineUSD > 0 {
+			var monthlyNet kernel.Amount
+			if car, okC, _ := kernel.BorrowComponent[modern.CareerComponent](actor, ctx.Components, modern.CompCareer); okC && car.MonthlySalary > 0 {
+				monthlyNet = car.MonthlySalary
+			}
+			fineDays := 30
+			if lc.Class != modern.OffenseClassMisdemeanor {
+				fineDays = 90
+			}
+			fineLocal = modern.ComputeDayFineLocal(cc.ISO3, monthlyNet, fineDays, fineLocal)
+		}
 		bal := ws.Ledger.Balance(actor.ID, cc.Currency)
 		paidLocal := minAmt(bal, fineLocal)
 		if paidLocal > 0 && cc.TreasuryID != 0 {
@@ -1171,6 +1190,21 @@ func (e *Engine) resolveCrimeStoryletChoice(ctx *kernel.TickContext, intr kernel
 		paidUSD := kernel.Amount(math.Round(float64(paidLocal) / fx))
 		if fineUSD > paidUSD {
 			pc.FineOwedUSD += fineUSD - paidUSD
+		}
+
+		// v2.19.0 I3: Non-citizen criminal deportation revokes host visas/PR & queues post-sentence removal.
+		primaryCitISO := ""
+		if pc.CitizenshipCountryID != 0 {
+			if citEnt := ws.Entities.Get(pc.CitizenshipCountryID); citEnt != nil {
+				if citCC, okCit, _ := kernel.BorrowComponent[modern.CountryComponent](citEnt, ctx.Components, modern.CompCountry); okCit {
+					primaryCitISO = citCC.ISO3
+				}
+			}
+		}
+		if deport, banYears := modern.ShouldTriggerCriminalDeportation(pc, primaryCitISO, cc.ISO3, lc.Class, months); deport {
+			modern.RemoveVisaRecord(&pc, cc.ISO3, "")
+			pc.DeportationPendingISO3 = cc.ISO3
+			pc.DeportationBanUntilTick = ws.Clock.Tick + kernel.Tick(months+banYears*12)
 		}
 
 		rec := modern.ConvictionRecord{

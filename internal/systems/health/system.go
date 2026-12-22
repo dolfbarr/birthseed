@@ -48,6 +48,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	if ctx == nil || ctx.State == nil || ctx.State.Entities == nil {
 		return nil
 	}
+	tickCitySEIREpidemics(ctx)
 	ws := ctx.State
 	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
 		ent := ws.Entities.Get(pid)
@@ -303,13 +304,22 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	}
 
 	// 4. Active Acute & Injury progression and efficiency debuffs.
-	if tickActiveConditions(ctx, ent, &hc, isActive) {
+	if tickActiveConditions(ctx, ent, &pc, &hc, isActive) {
 		hcChanged = true
 	}
 
 	// 4b. v2.16.0 Country-calibrated biological milestones (menarche, voice breaking, individualized/surgical menopause & HRT).
 	if s.tickBiologicalMilestonesV2160(ctx, ent, &pc, &hc, cityPtr, ccPtr, oopFrac, hasGeo, isActive) {
 		pcChanged = true
+	}
+
+	// 4c. v2.19.0 Clinical medicine (I1), Disability/Neurodivergence/Hikikomori (I2), and Allostatic Load (I5).
+	pChgV219, hChgV219 := s.tickClinicalAndDisabilityV2190(ctx, ent, &pc, &hc, cityPtr, ccPtr, agg, oopFrac, hasGeo, isActive, employed)
+	if pChgV219 {
+		pcChanged = true
+	}
+	if hChgV219 {
+		hcChanged = true
 	}
 
 	// 5. Chronic maintenance medication transfers & uncontrolled wear.
@@ -355,9 +365,11 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 			}
 		}
 		acuteHazardMult *= modern.WASHWaterborneCMNNMult(*cityPtr, hasFilter, pc.LifestyleTier)
+		acuteHazardMult *= modern.SEIRMorbidityMult(cityPtr.EpidemicSEIR)
 		chronicHazardMult *= modern.RespiratoryNCDRiskMult(*cityPtr, hasFilter, pc.LifestyleTier)
 	}
 	chronicHazardMult *= modern.EarlyMenopauseNCDMultiplier(pc)
+	chronicHazardMult *= modern.SleepDietNCDRiskMult(hc.RoutineHabits)
 	outcome := stepMorbidityAndMortality(morbidityStepInput{
 		Seed:                ws.Seed,
 		Tick:                ws.Clock.Tick,
@@ -925,7 +937,7 @@ func tickPets(
 	return alive
 }
 
-func tickActiveConditions(ctx *kernel.TickContext, ent *kernel.Entity, hc *modern.HealthComponent, isActive bool) bool {
+func tickActiveConditions(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, hc *modern.HealthComponent, isActive bool) bool {
 	ws := ctx.State
 	pid := ent.ID
 	changed := false
@@ -959,7 +971,10 @@ func tickActiveConditions(ctx *kernel.TickContext, ent *kernel.Entity, hc *moder
 			Source: kernel.NewTextRef("modern.cause.acute_illness", nil),
 		})
 		hc.Acute.MonthsLeft--
-		if hc.Acute.MonthsLeft <= 0 {
+		acuteElapsed := int(ws.Clock.Tick - hc.Acute.StartedAtTick)
+		acuteRecRNG := kernel.SplitRNG(ws.Seed, "acute_rec_v2190", pid, ws.Clock.Tick)
+		acuteRecProb := modern.ComputeMonthlyRecoveryHazard(hc.Acute.Severity, hc.Acute.TreatedTier, ent.BaseStats[statHealth], float64(pc.AgeYears), hc.AllostaticLoad, acuteElapsed)
+		if hc.Acute.MonthsLeft <= 0 || (acuteElapsed >= 1 && acuteRecRNG.Float64() < acuteRecProb) {
 			recoveredKind := hc.Acute.Kind
 			hc.Acute = nil
 			ws.Modifiers.RemoveByID(acuteTag)
@@ -981,7 +996,10 @@ func tickActiveConditions(ctx *kernel.TickContext, ent *kernel.Entity, hc *moder
 			Source: kernel.NewTextRef("modern.cause.injury_recovery", nil),
 		})
 		hc.Injury.MonthsLeft--
-		if hc.Injury.MonthsLeft <= 0 {
+		injElapsed := int(ws.Clock.Tick - hc.Injury.StartedAtTick)
+		injRecRNG := kernel.SplitRNG(ws.Seed, "inj_rec_v2190", pid, ws.Clock.Tick)
+		injRecProb := modern.ComputeMonthlyRecoveryHazard(hc.Injury.Severity, "public", ent.BaseStats[statHealth], float64(pc.AgeYears), hc.AllostaticLoad, injElapsed)
+		if hc.Injury.MonthsLeft <= 0 || (injElapsed >= 1 && injRecRNG.Float64() < injRecProb) {
 			healedKind := hc.Injury.Kind
 			hc.Injury = nil
 			ws.Modifiers.RemoveByID(injuryTag)

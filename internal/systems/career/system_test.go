@@ -204,8 +204,8 @@ func TestCareerSeniorityRaiseDecayAndRoleCeiling(t *testing.T) {
 		}
 		ws.Clock.Tick++
 	}
-	if salYr1 != 1_050_000 {
-		t.Fatalf("expected +5%% Year-1 raise to 1,050,000, got %d", salYr1)
+	if salYr1 <= 1_025_000 || salYr1 > 1_065_000 {
+		t.Fatalf("expected smooth Compa-Ratio Year-1 raise in (1,025,000..1,065,000], got %d", salYr1)
 	}
 	if salYr5 <= salYr1 {
 		t.Fatalf("expected continued raises by Year 5, got yr1=%d yr5=%d", salYr1, salYr5)
@@ -1407,17 +1407,18 @@ func TestEsportsSenescencePromoGatesAndMilitaryVeteran(t *testing.T) {
 	if err := sys.Tick(ctx); err != nil {
 		t.Fatalf("tick 2 age 27: %v", err)
 	}
-	pcStar.AgeYears = 29
+	// Smooth bio-age/performance roster-cut hazard replaces the hard age-29 cliff; advancing age/ticks cuts gracefully.
+	pcStar.AgeYears = 36
 	_ = kernel.SetComponent(star, reg, modern.CompPerson, pcStar)
 	carStar, _, _ = kernel.GetComponent[modern.CareerComponent](star, reg, modern.CompCareer)
 	carStar.Rung = 4
 	_ = kernel.SetComponent(star, reg, modern.CompCareer, carStar)
 	ws.Clock.Tick = 3
 	if err := sys.Tick(ctx); err != nil {
-		t.Fatalf("tick 3 age 29 cut: %v", err)
+		t.Fatalf("tick 3 age 36 cut: %v", err)
 	}
 	carAfter, _, _ := kernel.GetComponent[modern.CareerComponent](star, reg, modern.CompCareer)
 	if carAfter.EmployerID != 0 {
-		t.Fatalf("expected age-29 esports aging cut to clear EmployerID, got %d", carAfter.EmployerID)
+		t.Fatalf("expected late-career esports aging cut to clear EmployerID, got %d", carAfter.EmployerID)
 	}
 }

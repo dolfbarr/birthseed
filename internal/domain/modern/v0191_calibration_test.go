@@ -83,8 +83,8 @@ func TestV0191CareerEPLLayoffsAndPromotionRungDecay(t *testing.T) {
 	if !(p1 > p2 && p2 > p3 && p3 > p4 && p4 > 0) {
 		t.Fatalf("expected strict monotonic promotion decay L1>L2>L3>L4: %.4f > %.4f > %.4f > %.4f", p1, p2, p3, p4)
 	}
-	if modern.PromotionChanceForRung(1, 60, 36, inn, nil, 0, true) != 0 {
-		t.Fatal("expected 0 promo chance below perf threshold")
+	if pLow := modern.PromotionChanceForRung(1, 60, 36, inn, nil, 0, true); pLow >= p1 || pLow > 0.08 {
+		t.Fatalf("expected low smooth sigmoid promo chance at perf=60, got %.4f (p1=%.4f)", pLow, p1)
 	}
 
 	// BLS JOLTS US healthy baseline (~8%-16%/yr) & OECD EPL inverse strictness hazard ordering (DEU < JPN < GBR < USA).

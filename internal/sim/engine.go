@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "2.18.0"
+const SimVersion = "2.19.0"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -376,7 +376,7 @@ func (e *Engine) filterFrighteningInterrupts() {
 
 func isFrighteningInterrupt(intr kernel.PendingInterrupt) bool {
 	check := intr.StoryletID + " " + intr.Title.Key + " " + intr.Body.Key
-	for _, tok := range []string{"disaster", "tsunami", "earthquake", "war_", "kinetic_war", "overdose", "trauma", "assault", "retaliation", "violence", "fatal"} {
+	for _, tok := range []string{"disaster", "tsunami", "earthquake", "war_", "kinetic_war", "overdose", "trauma", "assault", "retaliation", "violence", "fatal", "trafficking", "prk_defection", "irregular_crossing"} {
 		if containsFoldASCII(check, tok) {
 			return true
 		}
@@ -495,7 +495,7 @@ func (e *Engine) filterClassroomInterrupts() {
 
 func isClassroomFilteredInterrupt(intr kernel.PendingInterrupt) bool {
 	check := intr.StoryletID + " " + intr.Title.Key + " " + intr.Body.Key
-	for _, tok := range []string{"crime", "syndicate", "cartel", "heist", "drug", "substance", "overdose", "smuggl", "bribe", "blackmail", "gambl", "casino", "street_race"} {
+	for _, tok := range []string{"crime", "syndicate", "cartel", "heist", "drug", "substance", "overdose", "smuggl", "bribe", "blackmail", "gambl", "casino", "street_race", "trafficking", "harassment", "prk_defection", "irregular_crossing"} {
 		if containsFoldASCII(check, tok) {
 			return true
 		}

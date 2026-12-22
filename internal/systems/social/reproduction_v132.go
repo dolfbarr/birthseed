@@ -66,6 +66,9 @@ func (s *System) tickPlannedTTCV132(
 		}
 
 		p := modern.MonthlyTTCConceptionProbForPerson(gestPC, gestEnt.BaseStats["core:stat:health"], gestEnt.BaseStats[statStress])
+		if gestHC, okGHC, _ := kernel.BorrowComponent[modern.HealthComponent](gestEnt, ctx.Components, modern.CompHealth); okGHC {
+			p *= modern.EndoPCOSFertilityMult(gestHC)
+		}
 		if p > 0 && kernel.SplitRNG(ws.Seed, "ttc_conception_v132", partner.ID, ws.Clock.Tick).Float64() < p {
 			iso, reg := "USA", ""
 			if cEnt := ws.Entities.Get(gestPC.ResidenceCountryID); cEnt != nil {

@@ -1,0 +1,505 @@
+strings:
+  # v2.19.0 Wave J Command Titles & Subtitles
+  ui.cmd.visit_clinic_workup:
+    text: "Обследование и профилактика в клинике"
+  ui.cmd.visit_clinic_workup_sub:
+    text: "Диагностика симптомов, стоматолог или коррекция зрения"
+  ui.cmd.cancer_screening:
+    text: "Онкоскрининг по возрасту и полу"
+  ui.cmd.cancer_screening_sub:
+    text: "Маммография, ПАП-тест, колоноскопия, ПСА или НДКТ"
+  ui.cmd.set_organ_donor_status:
+    text: "Реестр донорства органов"
+  ui.cmd.set_organ_donor_status_sub:
+    text: "Оформить согласие, презумпцию или отказ от донорства"
+  ui.cmd.elect_palliative_care:
+    text: "Хоспис, паллиатив и отказ от реанимации"
+  ui.cmd.elect_palliative_care_sub:
+    text: "Выбрать паллиативный уход и распоряжение об отказе от реанимации"
+  ui.cmd.update_routine_habits:
+    text: "Режим сна и питания"
+  ui.cmd.update_routine_habits_sub:
+    text: "Улучшить сон и рацион для снижения риска хронических болезней"
+  ui.cmd.request_accommodation:
+    text: "Запросить адаптацию / ИОП"
+  ui.cmd.request_accommodation_sub:
+    text: "Доступные условия учёбы, работы или взрослая диагностика"
+  ui.cmd.manage_special_needs_care:
+    text: "Поддержка особых потребностей / адаптация"
+  ui.cmd.manage_special_needs_care_sub:
+    text: "Терапия ребёнка, ИОП, передышка опекуна или выход из изоляции"
+  ui.cmd.appeal_wrongful_conviction:
+    text: "Подать апелляцию о невиновности"
+  ui.cmd.appeal_wrongful_conviction_sub:
+    text: "Отмена ошибочного приговора и государственная компенсация"
+  ui.cmd.appeal_deportation:
+    text: "Обжаловать депортацию"
+  ui.cmd.appeal_deportation_sub:
+    text: "Запросить отсрочку выдворения по гуманитарным основаниям"
+  ui.cmd.attempt_irregular_crossing:
+    text: "Нелегальное пересечение границы"
+  ui.cmd.attempt_irregular_crossing_sub:
+    text: "Рискованный въезд без визы и разрешения"
+  ui.cmd.apply_regularization:
+    text: "Подать на легализацию статуса"
+  ui.cmd.apply_regularization_sub:
+    text: "Амнистия по длительному проживанию или семейным связям"
+  ui.cmd.attempt_defection:
+    text: "Попытка бегства из КНДР"
+  ui.cmd.attempt_defection_sub:
+    text: "Многоэтапный маршрут к гражданству РК и центру Ханавон"
+  ui.cmd.donate_blood:
+    text: "Сдать кровь (гражданский долг)"
+  ui.cmd.donate_blood_sub:
+    text: "Добровольное донорство крови (пауза 3 мес.)"
+
+  # Assistive Gear Items
+  modern.item.manual_wheelchair:
+    text: "Облегчённая механическая коляска"
+  modern.item.power_wheelchair:
+    text: "Электроколяска"
+  modern.item.hearing_aid:
+    text: "Цифровой слуховой аппарат"
+  modern.item.cochlear_implant:
+    text: "Кохлеарный имплант"
+  modern.item.screen_reader_braille:
+    text: "Скринридер и дисплей Брайля"
+  modern.item.aac_communicator:
+    text: "Коммуникатор АДК"
+
+  # Para-Sports Disciplines
+  modern.hobby.discipline.para_athletics:
+    text: "Паралёгкая атлетика"
+  modern.hobby.discipline.wheelchair_basketball:
+    text: "Баскетбол на колясках"
+  modern.hobby.discipline.para_swimming:
+    text: "Параплавание"
+  modern.hobby.discipline.goalball:
+    text: "Голбол"
+
+  # Regional Sign Languages
+  modern.lang.asl:
+    text: "Американский жестовый язык"
+  modern.lang.bsl:
+    text: "Британский жестовый язык"
+  modern.lang.rsl:
+    text: "Русский жестовый язык (РЖЯ)"
+  modern.lang.dgs:
+    text: "Немецкий жестовый язык"
+  modern.lang.jsl:
+    text: "Японский жестовый язык"
+  modern.lang.ksl:
+    text: "Корейский жестовый язык"
+  modern.lang.lsf:
+    text: "Французский жестовый язык"
+  modern.lang.isl:
+    text: "Индийский жестовый язык"
+
+  # Disability & Neurodivergence Studio Presets
+  modern.disability.preset.random:
+    text: "Демографический случайный выбор"
+  modern.disability.preset.none:
+    text: "Нет"
+  modern.disability.preset.autism:
+    text: "Спектр аутизма (+системный фокус)"
+  modern.disability.preset.adhd:
+    text: "СДВГ (+творческая гибкость)"
+  modern.disability.preset.dyslexia:
+    text: "Дислексия (+пространственный синтез)"
+  modern.disability.preset.low_vision:
+    text: "Слабовидение"
+  modern.disability.preset.blind:
+    text: "Слепота"
+  modern.disability.preset.hard_of_hearing:
+    text: "Тугоухость"
+  modern.disability.preset.deaf:
+    text: "Глухота"
+  modern.disability.preset.mobility_gmfcs2:
+    text: "Ограничение мобильности (уровень 2)"
+  modern.disability.preset.mobility_cp_spastic:
+    text: "ДЦП (спастическая форма, уровень 3)"
+  modern.disability.preset.down_syndrome:
+    text: "Синдром Дауна"
+  modern.disability.preset.intellectual_t1:
+    text: "Интеллектуальная поддержка (уровень 1)"
+
+  # Persistent Local Institutions
+  modern.inst.local_university:
+    text: "Городской университет"
+  modern.inst.local_hospital:
+    text: "Областная клиническая больница"
+  modern.inst.local_court:
+    text: "Городской районный суд"
+
+  # Clinical Medicine Labels
+  modern.clinical.symptom.fatigue:
+    text: "длительная усталость"
+  modern.clinical.symptom.chest_tightness:
+    text: "стеснение в груди при нагрузке"
+  modern.clinical.symptom.pelvic_pain:
+    text: "повторяющаяся тазовая боль"
+  modern.clinical.symptom.visual_blur:
+    text: "нарастающая нечёткость зрения"
+  modern.clinical.symptom.unexplained_weight_loss:
+    text: "необъяснимая потеря веса"
+  modern.clinical.mode.symptom_workup:
+    text: "диагностическое обследование"
+  modern.clinical.mode.dental_checkup:
+    text: "плановый осмотр у стоматолога"
+  modern.clinical.mode.glasses:
+    text: "подбор очков по рецепту"
+  modern.clinical.mode.lasik:
+    text: "лазерная коррекция зрения"
+  modern.clinical.screen.mammography:
+    text: "Маммография"
+  modern.clinical.screen.cervical_pap:
+    text: "ПАП-тест"
+  modern.clinical.screen.colonoscopy:
+    text: "Колоноскопия"
+  modern.clinical.screen.psa:
+    text: "Анализ ПСА"
+  modern.clinical.screen.ldct:
+    text: "Низкодозная КТ лёгких"
+  modern.clinical.donor.opt_in:
+    text: "Зарегистрированный донор"
+  modern.clinical.donor.opt_out:
+    text: "Донор по презумпции согласия"
+  modern.clinical.donor.declined:
+    text: "Отказ от донорства"
+  modern.health.chronic.endometriosis:
+    text: "Эндометриоз"
+  modern.health.chronic.pcos:
+    text: "СПКЯ"
+  modern.health.chronic.sickle_cell:
+    text: "Серповидноклеточная анемия"
+
+  # Minor Offenses, Prison Routines & Harassment Variants
+  modern.crime.offense.dui_reckless_driving:
+    text: "Неосторожное или нетрезвое вождение"
+  modern.crime.offense.dui_reckless_driving.desc:
+    text: "Нарушение ПДД со штрафом, лишением прав или кратким арестом"
+  modern.crime.offense.transit_fare_evasion:
+    text: "Безбилетный проезд"
+  modern.crime.offense.transit_fare_evasion.desc:
+    text: "Мелкое нарушение оплаты проезда с административным штрафом"
+  modern.crime.offense.noise_trespass:
+    text: "Нарушение тишины / проникновение"
+  modern.crime.offense.noise_trespass.desc:
+    text: "Муниципальное нарушение порядка или незаконное проникновение"
+  modern.crime.offense.modest_tax_underreport:
+    text: "Мелкое занижение налогов"
+  modern.crime.offense.modest_tax_underreport.desc:
+    text: "Небольшое сокрытие дохода ниже порога тяжкого налогового преступления"
+  modern.prison.routine.prison_library:
+    text: "Тюремная библиотека и право"
+  modern.prison.routine.prison_library.desc:
+    text: "Образование +0.35/мес, поведение +1.8/мес, стресс -0.6/мес"
+  modern.prison.routine.prison_vocational:
+    text: "Профессиональный сертификат"
+  modern.prison.routine.prison_vocational.desc:
+    text: "Поведение +1.6/мес; выдача профессионального сертификата через 10 мес."
+
+  # Localized ActionBlockedError Codes (v2.19.0)
+  modern.err.v2190_cancer_age:
+    text: "Возраст или клинический профиль пока не подходит для онкоскрининга"
+  modern.err.v2190_cancer_prog:
+    text: "Выбранная программа скрининга не подходит по возрасту или показаниям"
+  modern.err.v2190_cancer_cd:
+    text: "Этот онкоскрининг уже пройден менее 12 месяцев назад"
+  modern.err.v2190_age_18:
+    text: "Требуется возраст 18 лет или старше"
+  modern.err.v2190_terminal_req:
+    text: "Хосписный уход доступен при терминальном клиническом прогнозе"
+  modern.err.v2190_no_disability:
+    text: "Нет активного профиля инвалидности или нейроразнообразия для адаптации"
+  modern.err.v2190_no_hikikomori:
+    text: "Нет активного состояния длительного затворничества"
+  modern.err.v2190_no_wrongful:
+    text: "Нет ошибочного приговора, подлежащего обжалованию"
+  modern.err.v2190_no_deportation:
+    text: "Нет активного постановления о депортации"
+  modern.err.v2190_safety_filter:
+    text: "Отключено фильтром учебного режима или скрытием тяжёлых сцен"
+  modern.err.v2190_same_country:
+    text: "Вы уже находитесь в выбранной стране"
+  modern.err.v2190_no_irregular:
+    text: "Нет неурегулированного миграционного статуса для легализации"
+  modern.err.v2190_reg_ineligible:
+    text: "Не выполнены требования по сроку проживания, семье или отсутствию судимостей"
+  modern.err.v2190_prk_only:
+    text: "Доступно только при проживании в КНДР или в процессе транзита"
+  modern.err.v2190_blood_age:
+    text: "Донорство крови доступно в возрасте от 18 до 70 лет"
+  modern.err.v2190_blood_cd:
+    text: "Между сдачами крови требуется интервал 3 месяца"
+  modern.err.v2190_blood_health:
+    text: "Для безопасной сдачи крови здоровье должно быть не ниже 55"
+  modern.err.v2190_wealth_crime_guard:
+    text: "Обладатели сверхкрупного капитала не совершают уличных краж"
+  modern.visa.guest_worker:
+    text: "Виза трудового мигранта"
+  modern.harassment.variant.corporate:
+    text: "корпоративной иерархии"
+  modern.harassment.variant.clinical:
+    text: "клиническом отделении больницы"
+  modern.harassment.variant.academic:
+    text: "университетской лаборатории"
+  modern.harassment.variant.hospitality:
+    text: "сфере гостеприимства"
+  modern.harassment.variant.trades:
+    text: "строительной бригаде"
+  modern.harassment.variant.military:
+    text: "армейской субординации"
+
+  # Chronicle Entries
+  modern.chron.v2190_clinic_workup:
+    text: "Завершён визит в клинику: {{.Mode}}."
+  modern.chron.v2190_cancer_early_detected:
+    text: "Во время обследования «{{.Program}}» выявлено раннее образование; начато лечение."
+  modern.chron.v2190_cancer_screen_clear:
+    text: "Скрининг «{{.Program}}» показал чистые результаты."
+  modern.chron.v2190_organ_donor_updated:
+    text: "Обновлён статус в реестре донорства органов: {{.Status}}."
+  modern.chron.v2190_palliative_elected:
+    text: "Оформлены пожелания по паллиативной помощи и медицинскому распоряжению."
+  modern.chron.v2190_accommodation_granted:
+    text: "Утверждены официальные условия доступности и поддержки нейроразнообразия."
+  modern.chron.v2190_special_needs_plan:
+    text: "Обновлён план поддержки и терапии ребёнка с особыми потребностями."
+  modern.chron.v2190_hikikomori_onset:
+    text: "Длительная изоляция переросла в устойчивое затворничество дома."
+  modern.chron.v2190_hikikomori_step:
+    text: "Пройден поэтапный шаг возвращения в общественную жизнь."
+  modern.chron.v2190_hikikomori_recovered:
+    text: "Удалось вернуться к активной повседневной жизни после поэтапной поддержки."
+  modern.chron.v2190_sickle_cell_crisis:
+    text: "Перенесён болезненный вазоокклюзивный криз, потребовавший покоя и гидратации."
+  modern.chron.v2190_cardiac_rehab_done:
+    text: "Завершена 6-месячная программа кардиореабилитации."
+  modern.chron.v2190_oncology_remission:
+    text: "Обследование подтвердило клиническую ремиссию; начато 5-летнее наблюдение."
+  modern.chron.v2190_oncology_5yr_survivor:
+    text: "Достигнут 5-летний рубеж стойкой ремиссии без рецидива."
+  modern.chron.v2190_oncology_relapse:
+    text: "Контрольное обследование выявило рецидив; возобновлена терапия."
+  modern.chron.v2190_symptom_diagnosed:
+    text: "Диагностика в клинике выявила хроническое состояние; назначено ведение."
+  modern.chron.v2190_mi_survived:
+    text: "Перенесён острый инфаркт миокарда; начата кардиореабилитация."
+  modern.chron.v2190_transplant_complete:
+    text: "Проведена пересадка органа; начата пожизненная иммуносупрессивная терапия."
+  modern.chron.v2190_prison_vocational_done:
+    text: "Получен признанный профессиональный сертификат в период отбывания срока."
+  modern.chron.v2190_exonerated:
+    text: "Апелляция удовлетворена: ошибочный приговор снят и назначена компенсация."
+  modern.chron.v2190_exoneration_denied:
+    text: "Апелляционная коллегия отклонила ходатайство о пересмотре приговора."
+  modern.chron.v2190_deportation_stayed:
+    text: "Иммиграционный суд приостановил выдворение по гуманитарным основаниям."
+  modern.chron.v2190_deportation_executed:
+    text: "После отбытия срока исполнено выдворение с запретом на повторный въезд."
+  modern.chron.v2190_irregular_crossing_success:
+    text: "Совершён нелегальный переход границы в {{.ISO3}} без визы."
+  modern.chron.v2190_irregular_crossing_turned_back:
+    text: "Пограничная служба пресекла попытку перехода в {{.ISO3}}."
+  modern.chron.v2190_regularization_granted:
+    text: "Легализация в {{.ISO3}} одобрена, получен законный вид на жительство."
+  modern.chron.v2190_regularization_denied:
+    text: "В заявлении на легализацию отказано по действующим критериям."
+  modern.chron.v2190_prk_defection_stage_ok:
+    text: "Пройден этап {{.Stage}} маршрута пересечения границы."
+  modern.chron.v2190_prk_defection_setback:
+    text: "Задержка в пути вынудила остановить переход."
+  modern.chron.v2190_prk_hanawon_resettled:
+    text: "Прибытие в Республику Корея, получение конституционного гражданства и адаптация в Ханавоне."
+  modern.chron.v2190_guest_worker_visa:
+    text: "Оформлена рабочая виза трудового мигранта в {{.ISO3}}."
+  modern.chron.v2190_naturalization_oath:
+    text: "Принесена торжественная присяга при натурализации в {{.ISO3}}."
+  modern.chron.v2190_blood_donated:
+    text: "Выполнена добровольная сдача крови №{{.Count}} на станции переливания."
+  modern.chron.v2190_harassment_hr:
+    text: "Подана официальная жалоба в HR и профсоюз на нарушение рабочей этики."
+  modern.chron.v2190_harassment_claim_filed:
+    text: "Подана жалоба регулятору и гражданский трудовой иск."
+  modern.chron.v2190_harassment_quiet_exit:
+    text: "Инцидент задокументирован; принято решение спокойно сменить обстановку."
+  modern.chron.v2190_jury_served:
+    text: "Исполнен гражданский долг присяжного заседателя в районном суде."
+  modern.chron.v2190_jury_deferred:
+    text: "Получена официальная отсрочка от участия в коллегии присяжных."
+  modern.chron.v2190_jury_fined:
+    text: "Назначен административный штраф за неявку по повестке присяжного."
+
+  # Death-Screen Palliative / Advance Directive Farewells
+  modern.epilogue.v2190_farewell_hospice:
+    text: "Последние месяцы прошли в спокойном хосписном и паллиативном уходе с сохранением достоинства."
+  modern.epilogue.v2190_farewell_dnr:
+    text: "Личное медицинское распоряжение и отказ от реанимации были полностью соблюдены."
+
+  # Programmatic Interrupt Storylets
+  modern.storylet.v2190_clinical_symptom_triage.title:
+    text: "Стойкие клинические симптомы"
+  modern.storylet.v2190_clinical_symptom_triage.body:
+    text: "В последние недели беспокоит {{.Symptom}}. Ранняя диагностика позволяет выявить причину до развития осложнений."
+  modern.storylet.v2190_clinical_symptom_triage.c_workup:
+    text: "Пройти обследование в клинике"
+  modern.storylet.v2190_clinical_symptom_triage.c_monitor:
+    text: "Отдохнуть и понаблюдать месяц"
+  modern.storylet.v2190_clinical_symptom_triage.c_ignore:
+    text: "Игнорировать и работать дальше"
+
+  modern.storylet.v2190_clinical_acute_mi.title:
+    text: "Острая сердечная неотложка"
+  modern.storylet.v2190_clinical_acute_mi.body:
+    text: "Резкая давящая боль за грудиной и одышка указывают на острый инфаркт миокарда. Срочное стентирование резко повышает выживаемость."
+  modern.storylet.v2190_clinical_acute_mi.c_pci:
+    text: "Экстренное ЧКВ со стентом и 6 мес. реабилитации"
+  modern.storylet.v2190_clinical_acute_mi.c_public:
+    text: "Государственная скорая и тромболизис"
+  modern.storylet.v2190_clinical_acute_mi.c_delay:
+    text: "Отложить обращение в больницу"
+
+  modern.storylet.v2190_clinical_transplant_offer.title:
+    text: "Найден донорский орган"
+  modern.storylet.v2190_clinical_transplant_offer.body:
+    text: "Национальный реестр трансплантации сообщил о совместимом органе. Операция снимет зависимость от диализа, но потребует пожизненной иммуносупрессии."
+  modern.storylet.v2190_clinical_transplant_offer.c_accept:
+    text: "Согласиться на пересадку из реестра"
+  modern.storylet.v2190_clinical_transplant_offer.c_kin:
+    text: "Операция от живого родственного донора"
+  modern.storylet.v2190_clinical_transplant_offer.c_wait:
+    text: "Остаться в листе ожидания на диализе"
+
+  modern.storylet.v2190_clinical_dental_emergency.title:
+    text: "Острая стоматологическая боль"
+  modern.storylet.v2190_clinical_dental_emergency.body:
+    text: "Долгий перерыв без осмотров привёл к воспалению зуба, требующему срочного лечения."
+  modern.storylet.v2190_clinical_dental_emergency.c_treat:
+    text: "Срочное сохраняющее лечение"
+  modern.storylet.v2190_clinical_dental_emergency.c_extract:
+    text: "Бюджетное удаление в поликлинике"
+  modern.storylet.v2190_clinical_dental_emergency.c_delay:
+    text: "Принять обезболивающее и отложить"
+
+  modern.storylet.v2190_hikikomori_outreach.title:
+    text: "Визит службы поддержки"
+  modern.storylet.v2190_hikikomori_outreach.body:
+    text: "Муниципальный консультант и близкие предлагают сделать спокойный, постепенный шаг к возвращению в повседневный ритм."
+  modern.storylet.v2190_hikikomori_outreach.c_outreach:
+    text: "Посетить мягкую встречу поддержки"
+  modern.storylet.v2190_hikikomori_outreach.c_remote:
+    text: "Начать лёгкую удалённую занятость"
+  modern.storylet.v2190_hikikomori_outreach.c_remain:
+    text: "Пока остаться дома"
+
+  modern.storylet.v2190_workplace_harassment.title:
+    text: "Злоупотребление полномочиями на работе"
+  modern.storylet.v2190_workplace_harassment.body:
+    text: "Старший руководитель в вашей {{.Variant}} неоднократно нарушал профессиональные границы, намекая на риски для карьеры в случае жалобы."
+  modern.storylet.v2190_workplace_harassment.c_hr:
+    text: "Подать жалобу через HR или профсоюз"
+  modern.storylet.v2190_workplace_harassment.c_legal:
+    text: "Обратиться к регулятору и подать иск"
+  modern.storylet.v2190_workplace_harassment.c_exit:
+    text: "Зафиксировать факты и спокойно уйти"
+
+  modern.storylet.v2190_wrongful_conviction_alert.title:
+    text: "Пересмотр ошибочного приговора"
+  modern.storylet.v2190_wrongful_conviction_alert.body:
+    text: "Ошибочное опознание и процессуальные нарушения привели к несправедливому приговору. Правозащитники нашли основания для отмены."
+  modern.storylet.v2190_wrongful_conviction_alert.c_appeal:
+    text: "Подать апелляцию о невиновности"
+  modern.storylet.v2190_wrongful_conviction_alert.c_pd:
+    text: "Запросить пересмотр через защитника"
+  modern.storylet.v2190_wrongful_conviction_alert.c_serve:
+    text: "Отбывать срок без обжалования"
+
+  modern.storylet.v2190_deportation_order_notice.title:
+    text: "Постановление о выдворении"
+  modern.storylet.v2190_deportation_order_notice.body:
+    text: "В связи с судимостью миграционные власти аннулировали статус пребывания и вынесли предписание о выдворении с запретом на въезд."
+  modern.storylet.v2190_deportation_order_notice.c_appeal:
+    text: "Подать гуманитарную апелляцию"
+  modern.storylet.v2190_deportation_order_notice.c_depart:
+    text: "Выбрать добровольный выезд"
+  modern.storylet.v2190_deportation_order_notice.c_accept:
+    text: "Принять постановление о выдворении"
+
+  modern.storylet.v2190_civic_jury_duty.title:
+    text: "Повестка присяжного заседателя"
+  modern.storylet.v2190_civic_jury_duty.body:
+    text: "Районный суд случайным образом выбрал вас из списка граждан для участия в предстоящей коллегии присяжных."
+  modern.storylet.v2190_civic_jury_duty.c_serve:
+    text: "Явиться и исполнить долг присяжного"
+  modern.storylet.v2190_civic_jury_duty.c_defer:
+    text: "Запросить однократную отсрочку"
+  modern.storylet.v2190_civic_jury_duty.c_skip:
+    text: "Проигнорировать повестку"
+
+  # Pack Storylets (storylets_v2190.yaml)
+  modern.story.v2190_scam_consumer_fraud.title:
+    text: "Срочный звонок от «службы безопасности»"
+  modern.story.v2190_scam_consumer_fraud.body:
+    text: "Поддельное СМС и звонок требуют срочно перевести средства на «безопасный счёт», чтобы предотвратить списание."
+  modern.story.v2190_scam_consumer_fraud.c_block:
+    text: "Положить трубку и перезвонить в банк"
+  modern.story.v2190_scam_consumer_fraud.c_report:
+    text: "Передать номера в службу антифрода"
+  modern.story.v2190_scam_consumer_fraud.c_fall:
+    text: "Перевести «проверочный» депозит"
+
+  modern.story.v2190_scam_mlm_trap.title:
+    text: "Приглашение в сетевую пирамиду"
+  modern.story.v2190_scam_mlm_trap.body:
+    text: "Старый знакомый зовёт на «семинар финансовой свободы», где нужно купить стартовый набор товара и привлекать друзей."
+  modern.story.v2190_scam_mlm_trap.c_decline:
+    text: "Вежливо отказаться и сохранить сбережения"
+  modern.story.v2190_scam_mlm_trap.c_buy:
+    text: "Купить стартовый пакет товара"
+  modern.story.v2190_scam_mlm_trap.c_warn:
+    text: "Предупредить друзей реальной статистикой"
+
+  modern.story.v2190_overseas_labor_trafficking.title:
+    text: "Сомнительный зарубежный контракт"
+  modern.story.v2190_overseas_labor_trafficking.body:
+    text: "Нелицензированный посредник обещает тройной заработок за границей, но требует крупный сбор авансом и сдачу паспорта по прилёте."
+  modern.story.v2190_overseas_labor_trafficking.c_consulate:
+    text: "Сообщить в консульство и правозащитную НКО"
+  modern.story.v2190_overseas_labor_trafficking.c_verify:
+    text: "Проверить работодателя в реестре Минтруда"
+  modern.story.v2190_overseas_labor_trafficking.c_broker:
+    text: "Оплатить сбор посреднику и подписать контракт"
+
+  modern.story.v2190_neuro_late_diagnosis.title:
+    text: "Осознание взрослого нейроразнообразия"
+  modern.story.v2190_neuro_late_diagnosis.body:
+    text: "Годы сенсорной усталости и глубокой концентрации обретают ясное объяснение после знакомства с материалами об аутизме, СДВГ и дислексии у взрослых."
+  modern.story.v2190_neuro_late_diagnosis.c_eval:
+    text: "Записаться на взрослую диагностику"
+  modern.story.v2190_neuro_late_diagnosis.c_peer:
+    text: "Присоединиться к сообществу поддержки"
+  modern.story.v2190_neuro_late_diagnosis.c_later:
+    text: "Обдумать позже наедине"
+
+  modern.story.v2190_disabled_child_guidance.title:
+    text: "План развития и школьной поддержки ребёнка"
+  modern.story.v2190_disabled_child_guidance.body:
+    text: "Педиатры и педагоги предлагают программу раннего вмешательства, индивидуальный учебный план и поддержку семьи."
+  modern.story.v2190_disabled_child_guidance.c_iep:
+    text: "Оформить школьный ИОП"
+  modern.story.v2190_disabled_child_guidance.c_therapy:
+    text: "Записаться на субсидируемую терапию"
+  modern.story.v2190_disabled_child_guidance.c_respite:
+    text: "Создать сеть семейной передышки"
+
+  modern.story.v2190_guest_worker_reform.title:
+    text: "Реформа мобильности трудовых мигрантов"
+  modern.story.v2190_guest_worker_reform.body:
+    text: "Обновлённые правила расширяют право смены работодателя-спонсора, снижая давление долговых обязательств."
+  modern.story.v2190_guest_worker_reform.c_transfer:
+    text: "Оформить законный переход к другому спонсору"
+  modern.story.v2190_guest_worker_reform.c_reneg:
+    text: "Пересмотреть условия жилья и оплаты"
+  modern.story.v2190_guest_worker_reform.c_finish:
+    text: "Доработать текущий контракт"

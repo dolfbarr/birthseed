@@ -33,7 +33,7 @@ func TestV0170CrimeJusticePrisonParoleExpungementAndCollateral(t *testing.T) {
 
 	// 1. Governance hydration present on bootstrap & SimLOD.
 	cUSA, okC := eng.QueryCrimeLegal("en"), true
-	if !okC || cUSA.CountryISO3 != "USA" || len(cUSA.Offenses) != 10 || len(cUSA.Routines) != 4 {
+	if !okC || cUSA.CountryISO3 != "USA" || len(cUSA.Offenses) != 14 || len(cUSA.Routines) != 6 {
 		t.Fatalf("unexpected QueryCrimeLegal: iso=%q offenses=%d routines=%d", cUSA.CountryISO3, len(cUSA.Offenses), len(cUSA.Routines))
 	}
 

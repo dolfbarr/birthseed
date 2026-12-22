@@ -334,6 +334,18 @@ func tickSyndicateProfile(
 		}
 		for i := range syn.Crew {
 			cm := &syn.Crew[i]
+			// v2.19.0 V2230 §2.9: Synchronize real KindPerson entity status & loyalty when EntityID is linked.
+			if cm.EntityID != 0 {
+				if cEnt := ws.Entities.Get(cm.EntityID); cEnt == nil || !cEnt.Alive {
+					cm.Arrested = true
+					synChanged = true
+					continue
+				} else if cpc, okCP, _ := kernel.BorrowComponent[modern.PersonComponent](cEnt, ctx.Components, modern.CompPerson); okCP && cpc.LegalStatus == modern.LegalStatusIncarcerated {
+					cm.Arrested = true
+					synChanged = true
+					continue
+				}
+			}
 			if cm.Arrested {
 				continue
 			}

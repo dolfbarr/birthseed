@@ -941,6 +941,7 @@ function collectStudioLaunchPayload() {
     launch.traditional_livelihood_override = ($('launch-livelihood') && $('launch-livelihood').value) || '';
     launch.birth_registered_override = ($('launch-birth-reg') && $('launch-birth-reg').value) || '';
     launch.banking_tier_override = ($('launch-banking-tier') && $('launch-banking-tier').value) || '';
+    launch.disability_override = ($('launch-disability') && $('launch-disability').value) || '';
     const bmVal = Number(($('launch-birth-month') && $('launch-birth-month').value) || 0);
     if (bmVal >= 1 && bmVal <= 12) launch.birth_month = bmVal;
     const givenEN = (($('launch-given-en') && $('launch-given-en').value) || '').trim();
@@ -999,6 +1000,7 @@ function applyLaunchDTOToStudioForm(dto) {
   setVal('launch-livelihood', dto.traditional_livelihood_override || '');
   setVal('launch-birth-reg', dto.birth_registered_override || '');
   setVal('launch-banking-tier', dto.banking_tier_override || '');
+  setVal('launch-disability', dto.disability_override || '');
   setVal('launch-given-en', dto.custom_given_en || '');
   setVal('launch-patronym-en', dto.custom_patronymic_en || '');
   setVal('launch-surname1-en', dto.custom_surname1_en || '');

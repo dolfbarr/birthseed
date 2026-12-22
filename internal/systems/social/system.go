@@ -259,7 +259,16 @@ func (*System) tickRelationships(ctx *kernel.TickContext) {
 			}
 			switch kind {
 			case kernel.RelFriend, kernel.RelMentor, kernel.RelColleague, kernel.RelBoss, kernel.RelAcquaintance:
-				dec := friendDecay
+				// v2.19.0 I5: Dunbar silence-duration friendship decay replacing constant 0.25/mo decay.
+				lastActionTick := rel.CreatedAt
+				if rel.Meta != nil && rel.Meta[modern.MetaLastActionTick] > 0 {
+					lastActionTick = kernel.Tick(rel.Meta[modern.MetaLastActionTick])
+				}
+				monthsSilent := int(ws.Clock.Tick - lastActionTick)
+				if monthsSilent < 0 {
+					monthsSilent = 0
+				}
+				dec := modern.DunbarSilenceDecay(monthsSilent, friendDecay)
 				if hasAPC {
 					if opc, okO, _ := kernel.GetComponent[modern.PersonComponent](other, ctx.Components, modern.CompPerson); okO {
 						if opc.ResidenceCountryID != 0 && actorPC.ResidenceCountryID != 0 && opc.ResidenceCountryID != actorPC.ResidenceCountryID {

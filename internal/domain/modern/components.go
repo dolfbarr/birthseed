@@ -378,6 +378,10 @@ type CityComponent struct {
 	HousingVacancyRate   float64             `json:"housing_vacancy_rate,omitempty"`
 	HousingPipelineUnits int64               `json:"housing_pipeline_units,omitempty"`
 	ConstructionQueue    []int64             `json:"construction_queue,omitempty"` // 18-month completion ring
+
+	// v2.19.0 Wave J: City-level SEIR epidemic waves & persistent local institutions (omitempty).
+	EpidemicSEIR *SEIRState         `json:"epidemic_seir,omitempty"`
+	Institutions []LocalInstitution `json:"institutions,omitempty"`
 }
 
 // GentrificationWave tracks a multi-year urban rent/property surge cycle on CityComponent (v2.18.0 H4).
@@ -1191,6 +1195,23 @@ type PersonComponent struct {
 	YTDInflowLocal             kernel.Amount                       `json:"ytd_inflow_local,omitempty"`
 	YTDOutflowLocal            kernel.Amount                       `json:"ytd_outflow_local,omitempty"`
 	YTDResetYear               int                                 `json:"ytd_reset_year,omitempty"`
+
+	// v2.19.0 Wave J: Consolidated disability/neurodivergence, Vaupel frailty, local alumni,
+	// US EB-2/EB-3 priority queue, irregular entry/PRK defection, civic duties, wrongful conviction & deportation (omitempty).
+	Disability              *DisabilityProfile `json:"disability,omitempty"`
+	FrailtyZ                float64            `json:"frailty_z,omitempty"`
+	AlumniInstitutionID     string             `json:"alumni_institution_id,omitempty"`
+	USPriorityDateTick      kernel.Tick        `json:"us_priority_date_tick,omitempty"`
+	USImmigrationCategory   string             `json:"us_immigration_category,omitempty"`
+	IrregularEntryISO3      string             `json:"irregular_entry_iso3,omitempty"`
+	PRKDefectionStage       int                `json:"prk_defection_stage,omitempty"`
+	PRKBrokerDebtUSD        kernel.Amount      `json:"prk_broker_debt_usd,omitempty"`
+	LastBloodDonationTick   kernel.Tick        `json:"last_blood_donation_tick,omitempty"`
+	BloodDonationsCount     int                `json:"blood_donations_count,omitempty"`
+	LastJuryDutyTick        kernel.Tick        `json:"last_jury_duty_tick,omitempty"`
+	WrongfulConvictionID    string             `json:"wrongful_conviction_id,omitempty"`
+	DeportationPendingISO3  string             `json:"deportation_pending_iso3,omitempty"`
+	DeportationBanUntilTick kernel.Tick        `json:"deportation_ban_until_tick,omitempty"`
 }
 
 // SelfBuildProject tracks mortgage-free 4-stage incremental rural/owner home construction (v2.18.0 H4).
@@ -1978,18 +1999,20 @@ type TechWavesComponent struct {
 	GlobalLongevityYears float64          `json:"global_longevity_years,omitempty"`
 }
 
-// CrewMemberRecord stores an O(1) compact underworld crew subordinate inside SyndicateProfileComponent.
+// CrewMemberRecord stores an O(1) compact underworld crew subordinate inside SyndicateProfileComponent,
+// linked to a real KindPerson graph entity via EntityID (v2.19.0 V2230 §2.9).
 type CrewMemberRecord struct {
-	ID           string  `json:"id"`
-	NameEN       string  `json:"name_en"`
-	NameRU       string  `json:"name_ru"`
-	Role         string  `json:"role"`                    // enforcer, smuggler, hacker, accountant
-	Loyalty      float64 `json:"loyalty"`                 // 0..100
-	Competence   float64 `json:"competence"`              // 0.60..1.50
-	HeatExposure float64 `json:"heat_exposure,omitempty"` // 0..100
-	Arrested     bool    `json:"arrested,omitempty"`
-	SuspectedRat bool    `json:"suspected_rat,omitempty"`
-	IsInformant  bool    `json:"is_informant,omitempty"`
+	ID           string          `json:"id"`
+	EntityID     kernel.EntityID `json:"entity_id,omitempty"`
+	NameEN       string          `json:"name_en"`
+	NameRU       string          `json:"name_ru"`
+	Role         string          `json:"role"`                    // enforcer, smuggler, hacker, accountant
+	Loyalty      float64         `json:"loyalty"`                 // 0..100
+	Competence   float64         `json:"competence"`              // 0.60..1.50
+	HeatExposure float64         `json:"heat_exposure,omitempty"` // 0..100
+	Arrested     bool            `json:"arrested,omitempty"`
+	SuspectedRat bool            `json:"suspected_rat,omitempty"`
+	IsInformant  bool            `json:"is_informant,omitempty"`
 }
 
 // ActiveRacket stores a recurring v0.17.1 racket strictly bound to an owned KindBusiness front.

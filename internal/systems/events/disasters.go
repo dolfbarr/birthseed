@@ -210,16 +210,18 @@ func (s *System) tickSchemaV3Disasters(ctx *kernel.TickContext) {
 				if prop.InsuranceLapsed {
 					ownerInsLapsed = true
 				}
-				drop := modern.ComputeDisasterConditionDrop(ch, sev, ci.BuildingCodeResilience)
+				// v2.19.0 I5: Continuous Pareto disaster intensity coupled to PropertyComponent.Condition.
+				if prop.Condition <= 0 {
+					prop.Condition = 100
+				}
+				paretoIntensity := modern.SampleParetoDisasterIntensity(2.4, rng)
+				drop := modern.ParetoDisasterConditionDrop(paretoIntensity, prop.Condition, ci.BuildingCodeResilience)
 				ratio := modern.DisasterRepairCostRatio(ch, sev, ci.BuildingCodeResilience)
 				if tsunami {
 					drop *= 1.35
 					ratio *= 1.35
 				}
 				if drop > 0 {
-					if prop.Condition <= 0 {
-						prop.Condition = 100
-					}
 					prop.Condition = math.Max(20.0, prop.Condition-drop)
 				}
 				if ch == modern.HazardFlood && sev != modern.HazardSeverityModerate && !prop.IsPrimary {

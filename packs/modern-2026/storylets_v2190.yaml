@@ -1,0 +1,155 @@
+# Birthseed v2.19.0 (Wave J): Scams, MLM Traps, Overseas Labor-Trafficking Traps,
+# Late-Diagnosis Neurodivergence, Disabled-Child Guidance & Guest-Worker Reform.
+storylets:
+  - id: "v2190_scam_consumer_fraud"
+    title_key: "modern.story.v2190_scam_consumer_fraud.title"
+    body_key: "modern.story.v2190_scam_consumer_fraud.body"
+    category: "finance"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 18
+    max_age: 90
+    weight: 0.07
+    choices:
+      - id: "verify_and_block"
+        label_key: "modern.story.v2190_scam_consumer_fraud.c_block"
+        cost_usd: 0
+        stress_delta: -1
+        reputation_delta: 1
+      - id: "report_fraud_desk"
+        label_key: "modern.story.v2190_scam_consumer_fraud.c_report"
+        cost_usd: 0
+        stress_delta: 1
+        reputation_delta: 2
+      - id: "wire_urgent_deposit"
+        label_key: "modern.story.v2190_scam_consumer_fraud.c_fall"
+        cost_usd: 150000
+        stress_delta: 8
+
+  - id: "v2190_scam_mlm_trap"
+    title_key: "modern.story.v2190_scam_mlm_trap.title"
+    body_key: "modern.story.v2190_scam_mlm_trap.body"
+    category: "finance"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 18
+    max_age: 65
+    weight: 0.06
+    choices:
+      - id: "decline_politely"
+        label_key: "modern.story.v2190_scam_mlm_trap.c_decline"
+        cost_usd: 0
+        stress_delta: -1
+      - id: "buy_starter_inventory"
+        label_key: "modern.story.v2190_scam_mlm_trap.c_buy"
+        cost_usd: 180000
+        stress_delta: 6
+        rel_strength_delta: -6
+      - id: "warn_social_circle"
+        label_key: "modern.story.v2190_scam_mlm_trap.c_warn"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 2
+
+  - id: "v2190_overseas_labor_trafficking"
+    title_key: "modern.story.v2190_overseas_labor_trafficking.title"
+    body_key: "modern.story.v2190_overseas_labor_trafficking.body"
+    category: "migration"
+    critical: false
+    suppress_in_classroom: true
+    frightening: true
+    cooldown_ticks: 120
+    min_age: 18
+    max_age: 55
+    weight: 0.03
+    choices:
+      - id: "contact_consulate_ngo"
+        label_key: "modern.story.v2190_overseas_labor_trafficking.c_consulate"
+        cost_usd: 0
+        stress_delta: 4
+        reputation_delta: 1
+      - id: "verify_ministry_registry"
+        label_key: "modern.story.v2190_overseas_labor_trafficking.c_verify"
+        cost_usd: 0
+        stress_delta: -2
+      - id: "accept_unverified_broker"
+        label_key: "modern.story.v2190_overseas_labor_trafficking.c_broker"
+        cost_usd: 220000
+        stress_delta: 12
+        health_delta: -4
+
+  - id: "v2190_neuro_late_diagnosis"
+    title_key: "modern.story.v2190_neuro_late_diagnosis.title"
+    body_key: "modern.story.v2190_neuro_late_diagnosis.body"
+    category: "health"
+    one_shot: true
+    critical: false
+    cooldown_ticks: 120
+    min_age: 22
+    max_age: 65
+    weight: 0.04
+    choices:
+      - id: "schedule_specialist_eval"
+        label_key: "modern.story.v2190_neuro_late_diagnosis.c_eval"
+        cost_usd: 0
+        stress_delta: -5
+        education_delta: 1
+      - id: "join_peer_support_group"
+        label_key: "modern.story.v2190_neuro_late_diagnosis.c_peer"
+        cost_usd: 0
+        stress_delta: -4
+        rel_strength_delta: 4
+      - id: "set_aside_for_now"
+        label_key: "modern.story.v2190_neuro_late_diagnosis.c_later"
+        cost_usd: 0
+        stress_delta: 1
+
+  - id: "v2190_disabled_child_guidance"
+    title_key: "modern.story.v2190_disabled_child_guidance.title"
+    body_key: "modern.story.v2190_disabled_child_guidance.body"
+    category: "family"
+    one_shot: true
+    critical: false
+    cooldown_ticks: 120
+    min_age: 20
+    max_age: 60
+    weight: 0.04
+    choices:
+      - id: "advocate_school_iep"
+        label_key: "modern.story.v2190_disabled_child_guidance.c_iep"
+        cost_usd: 0
+        stress_delta: -2
+        reputation_delta: 2
+      - id: "enroll_early_therapy"
+        label_key: "modern.story.v2190_disabled_child_guidance.c_therapy"
+        cost_usd: 0
+        stress_delta: -3
+      - id: "coordinate_respite_network"
+        label_key: "modern.story.v2190_disabled_child_guidance.c_respite"
+        cost_usd: 0
+        stress_delta: -5
+        rel_strength_delta: 3
+
+  - id: "v2190_guest_worker_reform"
+    title_key: "modern.story.v2190_guest_worker_reform.title"
+    body_key: "modern.story.v2190_guest_worker_reform.body"
+    category: "migration"
+    critical: false
+    cooldown_ticks: 72
+    min_age: 18
+    max_age: 60
+    weight: 0.04
+    choices:
+      - id: "request_sponsor_transfer"
+        label_key: "modern.story.v2190_guest_worker_reform.c_transfer"
+        cost_usd: 0
+        stress_delta: -3
+        reputation_delta: 1
+      - id: "renegotiate_contract_terms"
+        label_key: "modern.story.v2190_guest_worker_reform.c_reneg"
+        cost_usd: 0
+        stress_delta: -1
+      - id: "finish_current_term"
+        label_key: "modern.story.v2190_guest_worker_reform.c_finish"
+        cost_usd: 0
+        stress_delta: 2

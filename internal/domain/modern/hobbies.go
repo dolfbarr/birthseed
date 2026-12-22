@@ -40,6 +40,12 @@ const (
 	HobbyVolunteering   = "volunteering"
 	HobbyHikingOutdoors = "hiking_outdoors"
 
+	// v2.19.0 I2: Para-Sports branch disciplines.
+	HobbyParaAthletics        = "para_athletics"
+	HobbyWheelchairBasketball = "wheelchair_basketball"
+	HobbyParaSwimming         = "para_swimming"
+	HobbyGoalball             = "goalball"
+
 	MaxActiveHobbies          = 16
 	HobbyCmdCooldownMonths    = 3
 	PublishWorkCooldownMonths = 6
@@ -59,6 +65,10 @@ var canonicalHobbies = []HobbySpec{
 	{Discipline: HobbyTennis, Domain: HobbyDomainSports},
 	{Discipline: HobbyMartialArts, Domain: HobbyDomainSports},
 	{Discipline: HobbySailing, Domain: HobbyDomainSports},
+	{Discipline: HobbyParaAthletics, Domain: HobbyDomainSports},
+	{Discipline: HobbyWheelchairBasketball, Domain: HobbyDomainSports},
+	{Discipline: HobbyParaSwimming, Domain: HobbyDomainSports},
+	{Discipline: HobbyGoalball, Domain: HobbyDomainSports},
 	{Discipline: HobbyDesign, Domain: HobbyDomainArts},
 	{Discipline: HobbyMusic, Domain: HobbyDomainArts},
 	{Discipline: HobbyWriting, Domain: HobbyDomainArts},
@@ -581,10 +591,14 @@ func MeetsHobbyCareerGate(
 		if ageYears > 26 {
 			return false, "pro athlete rookie window closes at age 26"
 		}
-		if mobilityImpaired {
-			return false, "mobility impairment blocks active pro athlete career"
+		paraSportsSk := math.Max(
+			math.Max(HobbySkill(hc, HobbyParaAthletics), HobbySkill(hc, HobbyWheelchairBasketball)),
+			math.Max(HobbySkill(hc, HobbyParaSwimming), HobbySkill(hc, HobbyGoalball)),
+		)
+		if mobilityImpaired && paraSportsSk < 78 {
+			return false, "requires para-sports skill >= 78 when mobility-impaired"
 		}
-		if sportsSk < 78 {
+		if !mobilityImpaired && sportsSk < 78 {
 			return false, "requires sports hobby skill >= 78"
 		}
 		return true, ""
@@ -599,7 +613,15 @@ func MeetsHobbyCareerGate(
 		case "pro_athlete_legend":
 			wantPeak = 3
 		}
-		if ageYears >= 37 || mobilityImpaired || sportsSk < 78 || peakRung < wantPeak {
+		paraSportsSk := math.Max(
+			math.Max(HobbySkill(hc, HobbyParaAthletics), HobbySkill(hc, HobbyWheelchairBasketball)),
+			math.Max(HobbySkill(hc, HobbyParaSwimming), HobbySkill(hc, HobbyGoalball)),
+		)
+		eligibleSkill := sportsSk >= 78
+		if mobilityImpaired {
+			eligibleSkill = paraSportsSk >= 78
+		}
+		if ageYears >= 44 || !eligibleSkill || peakRung < wantPeak {
 			return false, "requires prior pro athlete standing, sports skill >= 78, and physical eligibility"
 		}
 		return true, ""
