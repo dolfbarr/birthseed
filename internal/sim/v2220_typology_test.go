@@ -23,8 +23,8 @@ func TestV2220TypologyQueriesMyGrainAndLifeAlbum(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewPlayableModernEngine: %v", err)
 	}
-	if sim.SimVersion != "2.22.0" && sim.SimVersion != "2.23.0" && sim.SimVersion != "2.23.1" {
-		t.Fatalf("SimVersion = %q, want 2.22.0 or 2.23.0", sim.SimVersion)
+	if sim.SimVersion != "2.22.0" && sim.SimVersion != "2.23.0" && sim.SimVersion != "2.23.1" && sim.SimVersion != "2.23.2" {
+		t.Fatalf("SimVersion = %q, want 2.22.0..2.23.2", sim.SimVersion)
 	}
 
 	// 1. QueryTypology EN + RU.

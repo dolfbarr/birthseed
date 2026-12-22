@@ -98,10 +98,16 @@ func New(ctx context.Context, cfg Config) (*Server, error) {
 		activeLaunchOpts: launchOpts,
 		headSeq:          0,
 		prefs: wire.SessionPrefsDTO{
-			Lang:            lang,
-			DisplayCurrency: eng.DisplayCurrency(),
-			Units:           eng.MeasurementUnits(),
-			Theme:           "auto",
+			Lang:                   lang,
+			DisplayCurrency:        eng.DisplayCurrency(),
+			Units:                  eng.MeasurementUnits(),
+			Theme:                  "auto",
+			DefaultCadence:         cfg.Cadence.String(),
+			StorytellerPreset:      "balanced",
+			DefaultBirthRegion:     "whole_world",
+			AutopilotPreset:        "personality_driven",
+			AutopilotMilestoneMode: "standard",
+			PronounPolicy:          "current",
 		},
 		subs: make(map[int64]chan wire.RPCNotification),
 	}
@@ -267,6 +273,8 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 	switch method {
 	case "session.hello":
 		return s.handleHelloLocked(), nil, nil
+	case "session.get_prefs":
+		return s.prefs, nil, nil
 	case "session.set_prefs":
 		return s.handleSetPrefsLocked(params)
 	case "locale.catalog":
@@ -327,6 +335,8 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 		return s.handleTimelineListLocked(ctx)
 	case "timeline.create":
 		return s.handleTimelineCreateLocked(ctx, params)
+	case "timeline.evolved_world":
+		return s.handleTimelineEvolvedWorldLocked(ctx, params)
 	case "timeline.load":
 		return s.handleTimelineLoadLocked(ctx, params)
 	case "timeline.fork":
@@ -633,6 +643,52 @@ func (s *Server) handleSetPrefsLocked(params json.RawMessage) (any, *wire.RPCErr
 	if req.AutoInvestReserveMonths >= 3 && req.AutoInvestReserveMonths <= 24 {
 		s.prefs.AutoInvestReserveMonths = req.AutoInvestReserveMonths
 	}
+	if cad := strings.ToLower(strings.TrimSpace(req.DefaultCadence)); cad != "" {
+		if parsed, err := kernel.ParseCadenceForCalendar(cad, s.engine.Bundle.Calendar); err == nil {
+			s.engine.SetCadence(parsed)
+			s.prefs.DefaultCadence = parsed.String()
+		}
+	}
+	if st := strings.ToLower(strings.TrimSpace(req.StorytellerPreset)); st != "" {
+		switch st {
+		case "calm", "balanced", "intense":
+			s.engine.SetStorytellerPreset(st)
+			s.prefs.StorytellerPreset = st
+		}
+	}
+	if region := strings.ToLower(strings.TrimSpace(req.DefaultBirthRegion)); region != "" {
+		switch region {
+		case "whole_world", "europe", "asia", "africa", "americas", "mena", "core_6":
+			s.prefs.DefaultBirthRegion = region
+		}
+	}
+	if req.ProMarketsMode != nil {
+		v := *req.ProMarketsMode
+		s.prefs.ProMarketsMode = &v
+	}
+	if req.AutopilotDefault != nil {
+		v := *req.AutopilotDefault
+		s.prefs.AutopilotDefault = &v
+	}
+	if preset := strings.ToLower(strings.TrimSpace(req.AutopilotPreset)); preset != "" {
+		switch preset {
+		case "personality_driven", "cautious", "ambitious", "balanced", "underworld":
+			s.prefs.AutopilotPreset = preset
+		}
+	}
+	if mm := strings.ToLower(strings.TrimSpace(req.AutopilotMilestoneMode)); mm != "" {
+		switch mm {
+		case "all", "standard", "minimal", "off", "custom":
+			s.prefs.AutopilotMilestoneMode = mm
+		}
+	}
+	if pp := strings.ToLower(strings.TrimSpace(req.PronounPolicy)); pp != "" {
+		switch pp {
+		case "current", "historical":
+			s.engine.SetPronounPolicy(pp)
+			s.prefs.PronounPolicy = pp
+		}
+	}
 	return s.prefs, nil, nil
 }
 
@@ -729,6 +785,85 @@ func (s *Server) handleTimelineCreateLocked(ctx context.Context, params json.Raw
 	}
 
 	s.engine = eng
+	s.activeTimelineID = tlID
+	s.activeLaunchOpts = launchOpts
+	s.headSeq = 0
+	if err := s.persistInitialTimelineLocked(ctx, tlID, tlName, launchOpts); err != nil {
+		return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: err.Error()}, nil
+	}
+	return s.handleSimResyncLocked(ctx, nil)
+}
+
+func (s *Server) handleTimelineEvolvedWorldLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	var req struct {
+		ID           string                 `json:"id,omitempty"`
+		Name         string                 `json:"name,omitempty"`
+		FromTimeline string                 `json:"from_timeline_id,omitempty"`
+		FromTick     *kernel.Tick           `json:"from_tick,omitempty"`
+		Launch       *wire.LaunchOptionsDTO `json:"launch,omitempty"`
+	}
+	if len(params) > 0 {
+		if err := json.Unmarshal(params, &req); err != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+		}
+	}
+	if fromID := strings.TrimSpace(req.FromTimeline); fromID != "" {
+		if s.archive == nil {
+			return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: "timeline archive not configured"}, nil
+		}
+		if req.FromTick != nil {
+			raw, _, _, err := s.archive.LoadNearestKeyframe(ctx, fromID, *req.FromTick)
+			if err != nil {
+				return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+			}
+			if _, err := s.engine.LoadSnapshot(raw); err != nil {
+				return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+			}
+		} else {
+			if err := s.loadTimelineLocked(ctx, fromID); err != nil {
+				return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+			}
+		}
+	}
+
+	launchOpts := sim.DefaultLaunchOptions()
+	launchOpts.Mode = sim.LaunchModeRandomBirth
+	if s.prefs.DefaultBirthRegion != "" {
+		launchOpts.BirthRegion = s.prefs.DefaultBirthRegion
+	}
+	if s.prefs.StorytellerPreset != "" {
+		launchOpts.StorytellerPreset = s.prefs.StorytellerPreset
+	}
+	if req.Launch != nil {
+		parsed, err := sim.ParseLaunchOptionsDTO(*req.Launch)
+		if err != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidInput, Message: err.Error()}, nil
+		}
+		launchOpts = parsed
+	}
+
+	if _, err := s.engine.SpawnNewLifeInEvolvedWorld(launchOpts); err != nil {
+		return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+	}
+	if s.prefs.StorytellerPreset != "" {
+		s.engine.SetStorytellerPreset(s.prefs.StorytellerPreset)
+	}
+	if s.prefs.PronounPolicy != "" {
+		s.engine.SetPronounPolicy(s.prefs.PronounPolicy)
+	}
+	s.engine.SetDisplayCurrency(s.prefs.DisplayCurrency)
+	s.engine.SetMeasurementUnits(s.prefs.Units)
+	s.engine.SetContentFilter(s.prefs.ContentFilter)
+
+	tlID := strings.TrimSpace(req.ID)
+	if tlID == "" {
+		tlID = fmt.Sprintf("ev-%d", time.Now().UTC().UnixNano())
+	}
+	tlName := strings.TrimSpace(req.Name)
+	if tlName == "" {
+		yr := s.engine.State.Clock.Calendar.StartYear + int(s.engine.State.Clock.Tick/12)
+		tlName = fmt.Sprintf("Evolved World %d", yr)
+	}
 	s.activeTimelineID = tlID
 	s.activeLaunchOpts = launchOpts
 	s.headSeq = 0

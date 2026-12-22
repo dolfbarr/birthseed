@@ -99,6 +99,14 @@ type SessionPrefsDTO struct {
 	AutoInvestBasis           string `json:"auto_invest_basis,omitempty"`
 	AutoInvestPct             int    `json:"auto_invest_pct,omitempty"`
 	AutoInvestReserveMonths   int    `json:"auto_invest_reserve_months,omitempty"`
+	DefaultCadence            string `json:"default_cadence,omitempty"`
+	StorytellerPreset         string `json:"storyteller_preset,omitempty"`
+	DefaultBirthRegion        string `json:"default_birth_region,omitempty"`
+	ProMarketsMode            *bool  `json:"pro_markets_mode,omitempty"`
+	AutopilotDefault          *bool  `json:"autopilot_default,omitempty"`
+	AutopilotPreset           string `json:"autopilot_preset,omitempty"`
+	AutopilotMilestoneMode    string `json:"autopilot_milestone_mode,omitempty"`
+	PronounPolicy             string `json:"pronoun_policy,omitempty"`
 }
 
 // CommandEnvelopeDTO carries a transport-safe player mutation request with optimistic locking & idempotency.
