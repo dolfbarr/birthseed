@@ -1,5 +1,5 @@
  BIRTHSEED  2026-04 (Q2) · Age 32 (Adulthood) · New York   [‖ Paused] [1x][2x][4x][8x][16x] [C:3m] [Progress Graph] [EN]
-Health ████ 93 Stress ░░░░ 0 Load 25/100 Education 88 Reputation 12 Cash $11,947 NW $11,947      [Auto:Off]   [Sandbox] 
+Health ████ 90 Stress ░░░░ 4 Load 25/100 Education 88 Reputation 10 Cash $11,951 NW $11,951      [Auto:Off]   [Sandbox] 
 [1] ● Life   [2] ◆ Career & Money   [3] ◎ People & World                                     [/: Actions] [F2: Settings]
  Jobs & Lifestyle    My Businesses    Markets & Bonds    My Stuff & Shop    Cashflow 
 [M: Easy Mode]  [B: Buy 1]  [Z: Size]  [S: Sell (x)]  [A: Auto]  [O: Buy Bond]  [T: 5Y]  [X: Sell Bond (x)]
@@ -7,27 +7,27 @@ Health ████ 93 Stress ░░░░ 0 Load 25/100 Education 88 Reputation
 │ Stock Markets (24-Month Trend)           [H: All Sectors] [Y: Default] │ │ Government Bonds & Active Debt            │
 │ Ticker                               Price Trend            Δ     Qty┃ │ │ Country             Yield 5Y      MtM Val │
 │ ─────────────────────────────────────────────────────────────────────┃ │ │ ───────────────────────────────────────── │
-│ > Global All-World ETF (WRLD)         $131       ▁▁▄█   +5.2%       -┃ │ │   Germany               3.3%           €0 │
-│   US 500 Large-Cap ETF (US500)        $607       ▁▁▄█   +4.5%       -┃ │ │   Japan                 1.8%           ¥0 │
-│   Europe Blue-Chip ETF (EURX)         €101       ▁▁▅█   +3.8%       -┃ │ │   Nigeria              31.7%           ₦0 │
-│   Asia-Pacific Index ETF (APAC)        $87       ▁▁▄█   +4.2%       -┃ │ │   Singapore             3.7%          S$0 │
-│   Emerging Markets ETF (EMKT)          $51       ▁▁▄█   +5.6%       -│ │ │   Turkey               42.5%           ₺0 │
-│   Physical Gold Bullion (XAU)       $2,758       ▂▁█▇   -0.1%       -│ │ │   United States         4.9%           $0 │
-│   Global Commodities Basket (CMD…     $115       ▁▁▆█   +5.4%       -│ │ │                                           │
-│   Major Digital Assets (CRYP)         $585       █▅▁▁   +0.3%       -│ │ │ Fixed-Term Deposits                       │
-│   Balanced 60/40 Index Fund           $104       ▁▁▄█   +2.0%       -│ │ │ [D: Open CD] [K: 12m] [R: Redeem (x)]     │
-│   Target-Date 2050 Glidepath Fund     $118       ▁▁▄█   +3.9%       -│ │ │ 3m 4.1% · 12m 4.7% · 36m 5.3%             │
+│ > Global All-World ETF (WRLD)         $131       ▁▁▄█   +5.2%       -┃ │ │   Germany               3.4%           €0 │
+│   US 500 Large-Cap ETF (US500)        $608       ▁▁▄█   +4.5%       -┃ │ │   Japan                 1.9%           ¥0 │
+│   Europe Blue-Chip ETF (EURX)         €101       ▁▁▅█   +3.8%       -┃ │ │   Nigeria              31.3%           ₦0 │
+│   Asia-Pacific Index ETF (APAC)        $87       ▁▁▄█   +4.2%       -┃ │ │   Singapore             4.1%          S$0 │
+│   Emerging Markets ETF (EMKT)          $51       ▁▁▄█   +5.6%       -│ │ │   Turkey               42.7%           ₺0 │
+│   Physical Gold Bullion (XAU)       $2,758       ▂▁█▇   -0.1%       -│ │ │   United States         4.7%           $0 │
+│   Global Commodities Basket (CMD…     $115       ▁▁▅█   +5.4%       -│ │ │                                           │
+│   Major Digital Assets (CRYP)         $585       █▅▁▁   +0.4%       -│ │ │ Fixed-Term Deposits                       │
+│   Balanced 60/40 Index Fund           $104       ▁▁▄█   +2.1%       -│ │ │ [D: Open CD] [K: 12m] [R: Redeem (x)]     │
+│   Target-Date 2050 Glidepath Fund     $118       ▁▁▄█   +3.9%       -│ │ │ 3m 3.9% · 12m 4.5% · 36m 5.1%             │
 │   Global Real Estate Trust (REIT)      $93       ▁▁▄█   +4.9%       -│ │ │ No active fixed deposits.                 │
 │   Germany Broad Index ETF (DAX)        €97       ▂▁▅█   +2.4%       -│ │ │                                           │
-│   Germany Real Estate Trust (DEU…      €60       █▁▇▇   -0.3%       -│ │ │ Private Markets (Angel & VC)              │
+│   Germany Real Estate Trust (DEU…      €60       █▁▇▆   -0.2%       -│ │ │ Private Markets (Angel & VC)              │
 │   EuroShield Mechatronics             €148       ▁█▆▁   -1.5%       -│ │ │ Angel: Locked (<$250K) · VC/PE LP: Locked │
-│   RheinBau Commercial AG               €86       █▁▃▁   -1.2%       -│ │ │ (<$1M) · Investor Net: 0                  │
-│   SpreeKass Clearing AG               €118       ▄▁▂█   +2.3%       -│ │ │ [N: Next Deal] [U: Angel (x)] [G: VC LP … │
-│   Japan Broad Index ETF (NKY)      ¥16,445       ▁▂▆█   +2.0%       -│ │ │ Angel Deal: HyperLocal ColdChain          │
-│   Japan Real Estate Trust (JPNRE…   ¥9,873       ▃▁█▇   -0.3%       -│ │ │             (Consumer) · Min $25,000 ·    │
-│   Kurogane Mobility Group          ¥13,215       ▅▁▇█   +0.3%       -│ │ │             48m                           │
-│   Taiyo Hydrogen & Grid            ¥17,373       ▁▁▅█   +1.8%       -│ │ │ Fund Offer: Apex Frontier VC Fund ·       │
-│   Sakura Cellular Labs             ¥23,387       ▅▁█▇   -0.1%       -│ │ │             Venture Growth Fund · Min     │
+│   RheinBau Commercial AG               €87       █▁▂▃   +0.1%       -│ │ │ (<$1M) · Investor Net: 0                  │
+│   SpreeKass Clearing AG               €117       ▅▁▂█   +1.7%       -│ │ │ [N: Next Deal] [U: Angel (x)] [G: VC LP … │
+│   Japan Broad Index ETF (NKY)      ¥16,436       ▁▂▆█   +2.1%       -│ │ │ Angel Deal: HyperLocal ColdChain          │
+│   Japan Real Estate Trust (JPNRE…   ¥9,856       ▄▁█▇   -0.2%       -│ │ │             (Consumer) · Min $25,000 ·    │
+│   Kurogane Mobility Group          ¥13,207       ▅▁▇█   +0.4%       -│ │ │             48m                           │
+│   Taiyo Hydrogen & Grid            ¥17,359       ▁▁▅█   +1.8%       -│ │ │ Fund Offer: Apex Frontier VC Fund ·       │
+│   Sakura Cellular Labs             ¥22,983       ▆▁█▁   -1.7%       -│ │ │             Venture Growth Fund · Min     │
 │ ────────────────────────────────────────────────────────────────────── │ │             $250,000 · 6y                 │
 │ Selected: Global All-World ETF (WRLD) · Pos: 0 ($0)                    │ │                                           │
 │ Div Yield: 1.7% · Vol: 3% · Beta: 1.00                                 │ │ Debt                                      │

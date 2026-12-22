@@ -341,6 +341,7 @@ func TestV0204VacationMultifamilyLandFlippingAndStorylets(t *testing.T) {
 		PropertyID: vacPropID, IsPrimary: false, UseMode: modern.PropUseVacation, ManagedByAgency: true,
 	})
 	advanceMonthsResolveInterrupts(t, eng, 2)
+	resolveAllPendingInterrupts(t, eng)
 	for _, chID := range []string{"register_str_license", "convert_long_term", "private_retreat_only"} {
 		ws.PendingInterrupts = append(ws.PendingInterrupts, kernel.PendingInterrupt{
 			ID: "str_" + chID, StoryletID: modern.StoryletREVocationSTRReg, TargetID: vacPropID,

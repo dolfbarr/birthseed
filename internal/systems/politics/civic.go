@@ -74,18 +74,23 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 		if co.Rung > 0 || co.CampaignActive {
 			titleKey := co.TitleKey
 			if titleKey == "" {
-				titleKey = modern.CivicTitleKey(prof.CivicTrack, prof.SemiConstMonarchy, co.Rung)
+				titleKey = modern.CivicTitleKeyForRole(prof.CivicTrack, prof.SemiConstMonarchy, co.Rung, co.OfficeRole, co.CabinetPortfolio)
 			}
 			ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.civic_vacated", map[string]kernel.ParamValue{
 				"Title": kernel.RefParam(kernel.NewTextRef(titleKey, nil)),
 			}), nil)
 			co.Rung = 0
+			co.OfficeRole = ""
+			co.CabinetPortfolio = ""
 			co.TitleKey = ""
 			co.CampaignActive = false
 			co.CampaignTargetRung = 0
+			co.CampaignTargetRole = ""
+			co.CampaignTargetPortfolio = ""
 			co.CampaignResolveTick = 0
 			co.CampaignOpposition = false
 			co.CampaignBoostLogOdds = 0
+			co.CampaignRivalIDs = nil
 			changed = true
 		}
 		if changed {
@@ -115,7 +120,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 
 	// 2. Monthly public office salary (Treasury -> Actor, SFC conserved) & approval drift.
 	if co.Rung >= 1 && cc.TreasuryID != 0 {
-		sal := kernel.Amount(math.Round(float64(wageLocal) * modern.CivicSalaryWageMult(co.Rung)))
+		sal := kernel.Amount(math.Round(float64(wageLocal) * modern.CivicRoleSalaryMult(co.OfficeRole, co.Rung)))
 		if sal > 0 {
 			if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, actor.ID, cc.Currency, sal, "politics:civic_salary", true); err != nil {
 				return err
@@ -130,17 +135,56 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 		changed = true
 	}
 
+	// 2b. v2.20.0 J4: Monthly Post-Presidency statutory pension (Treasury -> Actor) & memoir royalties (Pool -> Actor), SFC conserved.
+	if co.Rung == 0 && co.PostOffice != nil {
+		po := co.PostOffice
+		if po.PensionActive && po.MonthlyPensionLocal > 0 && cc.TreasuryID != 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, actor.ID, cc.Currency, po.MonthlyPensionLocal, "politics:ex_leader_pension", true); err != nil {
+				return err
+			}
+			modern.WithholdIncomeTaxWithReason(ws, ctx.Components, actor.ID, pc, cc.Currency, po.MonthlyPensionLocal, false, pc.ResidenceCountryID, "tax:ex_leader_pension")
+		}
+		if po.MemoirRemainingMonths > 0 && po.MemoirMonthlyRoyalty > 0 && cc.HouseholdPoolID != 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, actor.ID, cc.Currency, po.MemoirMonthlyRoyalty, "politics:memoir_royalty", true); err != nil {
+				return err
+			}
+			modern.WithholdIncomeTaxWithReason(ws, ctx.Components, actor.ID, pc, cc.Currency, po.MemoirMonthlyRoyalty, false, pc.ResidenceCountryID, "tax:memoir_royalty")
+			po.MemoirRemainingMonths--
+			changed = true
+		}
+	}
+
 	// 3. Resolve scheduled election/appointment campaign.
 	if co.CampaignActive && ws.Clock.Tick >= co.CampaignResolveTick {
 		targetRung := co.CampaignTargetRung
-		if targetRung < 1 || targetRung > 4 {
+		if targetRung < 1 || targetRung > 5 {
 			targetRung = 1
 		}
+		targetRole := co.CampaignTargetRole
+		targetPortfolio := co.CampaignTargetPortfolio
 		spentLocal := co.CampaignWarChestLocal
 		if err := refundCampaignWarChestWithReason(ws, cc, co, "politics:campaign_media_spend"); err != nil {
 			return err
 		}
 		hasPolicyOrLaw, hasAnyDeg, clout := civicActorQualifications(ws, ctx.Components, actor, pc)
+
+		nominationBoost := 0.0
+		switch co.NominationPath {
+		case modern.NominationMajor:
+			if co.PrimaryWon {
+				nominationBoost = 0.28
+			} else {
+				nominationBoost = 0.12
+			}
+		case modern.NominationMinor:
+			if prof.CivicTrack == modern.CivicTrackCPARM {
+				nominationBoost = 0.16
+			} else {
+				nominationBoost = 0.06
+			}
+		case modern.NominationIndependent:
+			nominationBoost = 0.10
+		}
 
 		var winProb float64
 		if co.Track == modern.CivicModeBureaucratic || co.Track == modern.CivicModeAppointive {
@@ -155,7 +199,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 				Reputation:           rep,
 				Stability:            stab,
 				GDPGrowth:            gdp,
-				CampaignBoostLogOdds: co.CampaignBoostLogOdds,
+				CampaignBoostLogOdds: co.CampaignBoostLogOdds + nominationBoost,
 				ScandalHeat:          co.ScandalHeat,
 				EndorsementClout:     clout,
 			}).FinalOdds
@@ -166,8 +210,8 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 				Reputation:            rep,
 				WarChestLocal:         spentLocal,
 				MedianWageLocal:       wageLocal,
-				CampaignBoostLogOdds:  co.CampaignBoostLogOdds,
-				IsIncumbent:           co.Rung >= 1 && co.Rung == targetRung,
+				CampaignBoostLogOdds:  co.CampaignBoostLogOdds + nominationBoost,
+				IsIncumbent:           co.Rung >= 1 && co.Rung == targetRung && co.OfficeRole == targetRole,
 				CountryIncumbentBonus: prof.IncumbentBonus,
 				GDPGrowth:             gdp,
 				Inflation:             infl,
@@ -181,10 +225,12 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 			}).FinalOdds
 		}
 
-		titleKey := modern.CivicTitleKey(prof.CivicTrack, prof.SemiConstMonarchy, targetRung)
+		titleKey := modern.CivicTitleKeyForRole(prof.CivicTrack, prof.SemiConstMonarchy, targetRung, targetRole, targetPortfolio)
 		rngWin := kernel.SplitRNG(ws.Seed, "civic_election_resolve", actor.ID, ws.Clock.Tick)
 		if rngWin.Float64() < winProb {
 			co.Rung = targetRung
+			co.OfficeRole = targetRole
+			co.CabinetPortfolio = targetPortfolio
 			co.TitleKey = titleKey
 			co.TermStartTick = ws.Clock.Tick
 			cyc := prof.ElectionCycleTicks
@@ -195,7 +241,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 			if targetRung > co.PeakRung {
 				co.PeakRung = targetRung
 			}
-			if targetRung == 4 {
+			if modern.IsHeadOfGovernment(co, prof.CivicTrack) {
 				co.ExecTermsServed++
 			} else {
 				co.ExecTermsServed = 0
@@ -212,7 +258,10 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 			}), nil)
 		} else {
 			if co.Rung > 0 && ws.Clock.Tick >= co.TermEndTick {
+				unlockPostOfficeIfEligible(co, prof.CivicTrack, wageLocal)
 				co.Rung = 0
+				co.OfficeRole = ""
+				co.CabinetPortfolio = ""
 				co.TitleKey = ""
 				if targetRung < 4 {
 					co.ExecTermsServed = 0
@@ -228,10 +277,14 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 		}
 		co.CampaignActive = false
 		co.CampaignTargetRung = 0
+		co.CampaignTargetRole = ""
+		co.CampaignTargetPortfolio = ""
 		co.CampaignResolveTick = 0
 		co.CampaignOpposition = false
 		co.CampaignActionsUsed = 0
 		co.CampaignBoostLogOdds = 0
+		co.CampaignRivalIDs = nil
+		co.PrimaryWon = false
 		changed = true
 	}
 
@@ -239,11 +292,14 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 	if co.Rung >= 1 && !co.CampaignActive && co.TermEndTick > 0 && ws.Clock.Tick >= co.TermEndTick {
 		titleKey := co.TitleKey
 		if titleKey == "" {
-			titleKey = modern.CivicTitleKey(prof.CivicTrack, prof.SemiConstMonarchy, co.Rung)
+			titleKey = modern.CivicTitleKeyForRole(prof.CivicTrack, prof.SemiConstMonarchy, co.Rung, co.OfficeRole, co.CabinetPortfolio)
 		}
-		if prof.CivicTrack == modern.CivicTrackCPRES && co.Rung == 4 && prof.ExecTermLimit > 0 && co.ExecTermsServed >= prof.ExecTermLimit {
+		if prof.CivicTrack == modern.CivicTrackCPRES && modern.IsHeadOfGovernment(co, prof.CivicTrack) && prof.ExecTermLimit > 0 && co.ExecTermsServed >= prof.ExecTermLimit {
 			actor.BaseStats["core:stat:reputation"] = kernel.Clamp(actor.BaseStats["core:stat:reputation"]+8.0, 0, 100)
+			unlockPostOfficeIfEligible(co, prof.CivicTrack, wageLocal)
 			co.Rung = 0
+			co.OfficeRole = ""
+			co.CabinetPortfolio = ""
 			co.TitleKey = ""
 			co.ExecTermsServed = 0
 			ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.civic_term_limited", map[string]kernel.ParamValue{
@@ -259,7 +315,10 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 				}
 				co.TermEndTick = ws.Clock.Tick + cyc
 			} else {
+				unlockPostOfficeIfEligible(co, prof.CivicTrack, wageLocal)
 				co.Rung = 0
+				co.OfficeRole = ""
+				co.CabinetPortfolio = ""
 				co.TitleKey = ""
 				ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.civic_term_ended", map[string]kernel.ParamValue{
 					"Title":   kernel.RefParam(kernel.NewTextRef(titleKey, nil)),
@@ -268,7 +327,10 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 			}
 			changed = true
 		} else {
+			unlockPostOfficeIfEligible(co, prof.CivicTrack, wageLocal)
 			co.Rung = 0
+			co.OfficeRole = ""
+			co.CabinetPortfolio = ""
 			co.TitleKey = ""
 			ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.civic_term_ended", map[string]kernel.ParamValue{
 				"Title":   kernel.RefParam(kernel.NewTextRef(titleKey, nil)),
@@ -292,7 +354,7 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 		synDirty = true
 	}
 
-	// 7. Interactive Civic Interrupts: debate during campaign, kickback offer, reshuffle, or ethics scandal hearing.
+	// 7. Interactive Civic Interrupts: debate during campaign, kickback offer, reshuffle, constitutional impeachment/recall, or ethics scandal hearing.
 	if co.CampaignActive && (co.Track == modern.CivicModeElectoral || co.Track == modern.CivicModeOpposition) &&
 		ws.Clock.Tick >= ws.StoryletCooldowns[modern.StoryletCivicMediaDebate] &&
 		!modern.HasPendingInterruptStorylet(ws, modern.StoryletCivicMediaDebate) {
@@ -329,6 +391,40 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 			ws.StoryletCooldowns[modern.StoryletCivicCoupReshuffle] = ws.Clock.Tick + 24
 			surv := kernel.Clamp(0.35+(rep-45.0)*0.008+(co.ApprovalRating-45.0)*0.005, 0.15, 0.85)
 			intr := modern.BuildCivicCoupReshuffleInterrupt(ws.Clock.Tick, surv)
+			intr.EventSeq = ws.NextEventSeq()
+			ws.EnqueueInterrupt(intr)
+		}
+	}
+
+	// v2.20.0 J3: Formal Constitutional Impeachment (decoupled from criminal embezzlement).
+	if co.Rung >= 3 && co.IllicitFundsTaken == 0 &&
+		((co.ApprovalRating > 0 && co.ApprovalRating < 28 && co.ScandalHeat >= 45) || co.ConstitutionalOverreach >= 3) &&
+		ws.Clock.Tick >= ws.StoryletCooldowns[modern.StoryletConstitutionalImpeachment] &&
+		!modern.HasPendingInterruptStorylet(ws, modern.StoryletConstitutionalImpeachment) {
+		ws.StoryletCooldowns[modern.StoryletConstitutionalImpeachment] = ws.Clock.Tick + 24
+		titleKey := co.TitleKey
+		if titleKey == "" {
+			titleKey = modern.CivicTitleKeyForRole(prof.CivicTrack, prof.SemiConstMonarchy, co.Rung, co.OfficeRole, co.CabinetPortfolio)
+		}
+		surv := kernel.Clamp(0.58+(co.ApprovalRating-30.0)*0.008+(rep-50.0)*0.005-co.ScandalHeat*0.005, 0.15, 0.88)
+		intr := modern.BuildConstitutionalImpeachmentInterrupt(ws.Clock.Tick, surv, titleKey)
+		intr.EventSeq = ws.NextEventSeq()
+		ws.EnqueueInterrupt(intr)
+	}
+
+	// v2.20.0 J3: Voter Recall Election for low-approval elected officials.
+	if co.Rung >= 1 && co.ApprovalRating > 0 && co.ApprovalRating < 24 &&
+		(prof.CivicTrack == modern.CivicTrackCPRES || prof.CivicTrack == modern.CivicTrackCPARM) &&
+		ws.Clock.Tick >= ws.StoryletCooldowns[modern.StoryletVoterRecall] &&
+		!modern.HasPendingInterruptStorylet(ws, modern.StoryletVoterRecall) {
+		if kernel.SplitRNG(ws.Seed, "civic_recall_roll", actor.ID, ws.Clock.Tick).Float64() < 0.18 {
+			ws.StoryletCooldowns[modern.StoryletVoterRecall] = ws.Clock.Tick + 24
+			titleKey := co.TitleKey
+			if titleKey == "" {
+				titleKey = modern.CivicTitleKeyForRole(prof.CivicTrack, prof.SemiConstMonarchy, co.Rung, co.OfficeRole, co.CabinetPortfolio)
+			}
+			retain := kernel.Clamp(0.32+co.ApprovalRating*0.012+(rep-45.0)*0.005, 0.12, 0.82)
+			intr := modern.BuildVoterRecallInterrupt(ws.Clock.Tick, retain, titleKey)
 			intr.EventSeq = ws.NextEventSeq()
 			ws.EnqueueInterrupt(intr)
 		}
@@ -383,6 +479,39 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 		}
 	}
 	return nil
+}
+
+func unlockPostOfficeIfEligible(co *modern.CivicOfficeState, civicTrack string, wageLocal kernel.Amount) {
+	if co == nil || !modern.IsSeniorStatespersonRole(co.OfficeRole, co.Rung, civicTrack) {
+		return
+	}
+	po := co.PostOffice
+	if po == nil {
+		po = &modern.PostOfficeState{}
+		co.PostOffice = po
+	}
+	po.Eligible = true
+	role := co.OfficeRole
+	if role == "" {
+		role = modern.DefaultRoleForRung(civicTrack, co.Rung)
+	}
+	if po.PeakOfficeRole == "" || modern.RoleToRung(role, co.Rung) >= modern.RoleToRung(po.PeakOfficeRole, 0) {
+		po.PeakOfficeRole = role
+	}
+	po.PensionActive = true
+	salMult := modern.CivicRoleSalaryMult(role, co.Rung)
+	penFrac := 0.25
+	if modern.IsHeadOfGovernment(co, civicTrack) {
+		penFrac = 0.35
+		po.SecurityDetailActive = true
+	} else if role == modern.OfficeRoleVP {
+		penFrac = 0.30
+		po.SecurityDetailActive = true
+	}
+	pen := kernel.Amount(math.Round(float64(wageLocal) * salMult * penFrac))
+	if pen > po.MonthlyPensionLocal {
+		po.MonthlyPensionLocal = pen
+	}
 }
 
 func refundCampaignWarChest(ws *kernel.WorldState, cc modern.CountryComponent, co *modern.CivicOfficeState) error {

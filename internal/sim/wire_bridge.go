@@ -1232,18 +1232,118 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 	case "query.civic":
 		cv := e.QueryCivicOffice(lang)
 		out.Meta["civic_track"] = cv.CivicTrackText
+		out.Meta["civic_track_id"] = cv.CivicTrack
 		out.Meta["is_electoral"] = cv.IsElectoral
 		out.Meta["current_rung"] = cv.Rung
+		out.Meta["office_role"] = cv.OfficeRole
+		out.Meta["cabinet_portfolio"] = cv.CabinetPortfolio
 		out.Meta["title"] = cv.TitleText
 		out.Meta["approval"] = cv.ApprovalRating
 		out.Meta["campaign_active"] = cv.CampaignActive
+		out.Meta["party_id"] = cv.PartyID
+		out.Meta["party_name"] = cv.PartyName
+		out.Meta["nomination_path"] = cv.NominationPath
+		out.Meta["primary_won"] = cv.PrimaryWon
+		out.Meta["is_party_leader"] = cv.IsPartyLeader
+		out.Meta["can_vote"] = cv.CanVote
+		out.Meta["votes_cast"] = cv.VotesCast
+		out.Meta["can_found_party"] = cv.CanFoundParty
+		out.Meta["coalition_diameter"] = cv.CoalitionDiameter
+		out.Meta["rule_of_law"] = cv.RuleOfLaw
+		out.Meta["corruption_index"] = cv.CorruptionIndex
+		out.Meta["debt_to_gdp"] = cv.DebtToGDP
+		out.Meta["sovereign_rating"] = cv.SovereignRating
+		out.Meta["impeached_count"] = cv.ImpeachedCount
+		out.Meta["censured_count"] = cv.CensuredCount
+		partyMaps := make([]map[string]any, 0, len(cv.Parties))
+		for _, pt := range cv.Parties {
+			partyMaps = append(partyMaps, map[string]any{
+				"id":              pt.ID,
+				"name":            pt.Name,
+				"tier":            pt.Tier,
+				"econ_axis":       pt.EconAxis,
+				"inst_axis":       pt.InstAxis,
+				"seat_share_pct":  pt.SeatSharePct,
+				"vote_share_pct":  pt.VoteSharePct,
+				"approval_pct":    pt.ApprovalPct,
+				"leader_name":     pt.LeaderName,
+				"in_coalition":    pt.InCoalition,
+				"is_ruling":       pt.IsRuling,
+				"banned":          pt.Banned,
+				"founded_by_self": pt.FoundedByActor,
+				"candidate_count": pt.CandidateCount,
+			})
+		}
+		out.Meta["parties"] = partyMaps
+		if cv.ActiveBill != nil {
+			out.Meta["active_bill"] = map[string]any{
+				"id":              cv.ActiveBill.ID,
+				"policy_id":       cv.ActiveBill.PolicyID,
+				"policy_label":    cv.ActiveBill.PolicyLabel,
+				"stage":           cv.ActiveBill.Stage,
+				"stage_label":     cv.ActiveBill.StageLabel,
+				"support_pct":     cv.ActiveBill.SupportPct,
+				"amendments_used": cv.ActiveBill.AmendmentsUsed,
+				"vetoed_by_exec":  cv.ActiveBill.VetoedByExec,
+				"can_amend":       cv.ActiveBill.CanAmend,
+				"can_vote_floor":  cv.ActiveBill.CanVoteFloor,
+				"can_sign_veto":   cv.ActiveBill.CanSignVeto,
+				"can_override":    cv.ActiveBill.CanOverride,
+			}
+		}
+		if cv.NationalBudget != nil {
+			out.Meta["national_budget"] = map[string]any{
+				"tax_rate_pct":          cv.NationalBudget.TaxRatePct,
+				"healthcare_share":      cv.NationalBudget.HealthcareShare,
+				"education_share":       cv.NationalBudget.EducationShare,
+				"welfare_share":         cv.NationalBudget.WelfareShare,
+				"defense_share":         cv.NationalBudget.DefenseShare,
+				"infra_share":           cv.NationalBudget.InfraShare,
+				"fiscal_balance_pct":    cv.NationalBudget.FiscalBalancePct,
+				"can_enact":             cv.NationalBudget.CanEnact,
+				"enact_cooldown_months": cv.NationalBudget.EnactCooldownMonths,
+			}
+		}
+		if cv.PostOffice != nil {
+			out.Meta["post_office"] = map[string]any{
+				"eligible":                 cv.PostOffice.Eligible,
+				"peak_office_text":         cv.PostOffice.PeakOfficeText,
+				"pension_active":           cv.PostOffice.PensionActive,
+				"monthly_pension_text":     cv.PostOffice.MonthlyPensionText,
+				"security_detail_active":   cv.PostOffice.SecurityDetailActive,
+				"memoir_published":         cv.PostOffice.MemoirPublished,
+				"memoir_title":             cv.PostOffice.MemoirTitle,
+				"foundation_established":   cv.PostOffice.FoundationEstablished,
+				"foundation_focus":         cv.PostOffice.FoundationFocus,
+				"envoy_missions_completed": cv.PostOffice.EnvoyMissionsCompleted,
+				"can_publish_memoir":       cv.PostOffice.CanPublishMemoir,
+				"can_establish_foundation": cv.PostOffice.CanEstablishFoundation,
+				"can_accept_envoy":         cv.PostOffice.CanAcceptEnvoy,
+			}
+		}
+		if len(cv.Rivals) > 0 {
+			rMaps := make([]map[string]any, 0, len(cv.Rivals))
+			for _, rv := range cv.Rivals {
+				rMaps = append(rMaps, map[string]any{
+					"entity_id":  wire.NewEntityIDStr(rv.EntityID),
+					"name":       rv.Name,
+					"reputation": rv.Reputation,
+				})
+			}
+			out.Meta["rivals"] = rMaps
+		}
 		for _, rung := range cv.Ladder {
 			out.Items = append(out.Items, map[string]any{
 				"rung":        rung.Rung,
+				"role":        rung.Role,
+				"role_badge":  rung.RoleBadge,
+				"portfolio":   rung.Portfolio,
+				"track_mode":  rung.TrackMode,
 				"title":       rung.TitleText,
 				"eligible":    rung.Eligible,
 				"salary_text": rung.SalaryText,
 				"status":      rung.StatusText,
+				"odds_text":   rung.OddsText,
 			})
 		}
 	case "query.retirement":

@@ -374,7 +374,14 @@ func LiveSovereignBondYield(ws *kernel.WorldState, comps *kernel.ComponentRegist
 					sancDrag += edge.Strength * 0.03
 				}
 			}
-			return SovereignBondYieldV140(rate, stab, cpi, tenor, cc.DebtToGDP, cc.ForeignDebtShare, sancDrag, IsReserveCurrencyISO(cc.ISO3), cc.ISO3)
+			y := SovereignBondYieldV140(rate, stab, cpi, tenor, cc.DebtToGDP, cc.ForeignDebtShare, sancDrag, IsReserveCurrencyISO(cc.ISO3), cc.ISO3)
+			if cc.LastGovernanceDriftTick > 0 {
+				y += SovereignGovernanceSpread(cc.RuleOfLaw, cc.CorruptionIndex)
+			}
+			if y > 0.55 {
+				y = 0.55
+			}
+			return y
 		}
 	}
 	return SovereignBondYield(rate, stab, cpi, tenor)

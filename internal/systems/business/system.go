@@ -353,6 +353,8 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		if fc.IntegrationDragUntilTick > ws.Clock.Tick {
 			revMult *= 0.90
 		}
+		// v2.20.0 J3: Endogenous RuleOfLaw & CorruptionIndex permitting/compliance friction multiplier.
+		revMult *= modern.BusinessPermittingFrictionMult(cc.RuleOfLaw, cc.CorruptionIndex)
 		var pactStr, tarStr float64
 		for _, e := range ws.Graph.Incoming(city.CountryID, kernel.RelTradePact) {
 			pactStr += e.Strength

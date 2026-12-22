@@ -1,0 +1,417 @@
+strings:
+  # v2.20.0 Wave K Command Titles & Subtitles
+  ui.cmd.contest_primary:
+    text: "Участвовать в праймериз партии"
+  ui.cmd.contest_primary_sub:
+    text: "Побороться с соперниками за выдвижение от партии"
+  ui.cmd.found_political_party:
+    text: "Основать политическую партию"
+  ui.cmd.found_political_party_sub:
+    text: "Зарегистрировать новую партию, задать программу и набрать кандидатов"
+  ui.cmd.set_party_platform:
+    text: "Обновить программу партии"
+  ui.cmd.set_party_platform_sub:
+    text: "Настроить экономическую и институциональную оси партии [-1, +1]"
+  ui.cmd.recruit_party_candidate:
+    text: "Привлечь кандидата в партию"
+  ui.cmd.recruit_party_candidate_sub:
+    text: "Добавить кандидата-НПС в список партии для борьбы за мандаты"
+  ui.cmd.draft_legislation:
+    text: "Внести законопроект в парламент"
+  ui.cmd.draft_legislation_sub:
+    text: "Этап 1: Подготовка и внесение законопроекта в комитет"
+  ui.cmd.negotiate_amendment:
+    text: "Согласовать поправки / голосование"
+  ui.cmd.negotiate_amendment_sub:
+    text: "Этап 2: Компромиссы, дисциплина фракции и голосование в зале"
+  ui.cmd.veto_legislation:
+    text: "Подписать, ветировать или преодолеть вето"
+  ui.cmd.veto_legislation_sub:
+    text: "Этап 3: Подпись главы, право вето или преодоление 2/3 голосов"
+  ui.cmd.set_national_budget:
+    text: "Утвердить национальный бюджет"
+  ui.cmd.set_national_budget_sub:
+    text: "Распределить налоги, медицину, образование, соцзащиту, оборону и инфраструктуру"
+  ui.cmd.cast_election_vote:
+    text: "Проголосовать на выборах"
+  ui.cmd.cast_election_vote_sub:
+    text: "Отдать гражданский голос за партию на национальных выборах"
+  ui.cmd.publish_political_memoir:
+    text: "Опубликовать политические мемуары"
+  ui.cmd.publish_political_memoir_sub:
+    text: "Крупный издательский аванс и 36 месяцев роялти экс-лидера"
+  ui.cmd.establish_presidential_foundation:
+    text: "Учредить президентский фонд и библиотеку"
+  ui.cmd.establish_presidential_foundation_sub:
+    text: "Эндаумент на стипендии, здравоохранение или дипломатию"
+  ui.cmd.accept_envoy_mission:
+    text: "Принять миссию спецпосланника"
+  ui.cmd.accept_envoy_mission_sub:
+    text: "Медиация двусторонних конфликтов, торговые пакты и саммиты"
+
+  # J1: Political Parties & NPC Labels
+  modern.party.democratic_union:
+    text: "Демократический гражданский союз"
+  modern.party.national_conservative:
+    text: "Национально-консервативная партия"
+  modern.party.peoples_reform:
+    text: "Фронт народных реформ"
+  modern.party.civic_liberty:
+    text: "Партия гражданской свободы"
+  modern.party.united_state_bloc:
+    text: "Единый блок стабильности"
+  modern.party.social_solidarity:
+    text: "Партия социальной солидарности"
+  modern.party.national_sovereignty:
+    text: "Фронт национального суверенитета"
+  modern.party.civic_reform_opp:
+    text: "Гражданская оппозиция"
+  modern.party.state_vanguard:
+    text: "Государственная партия авангарда"
+  modern.party.consultative_alliance:
+    text: "Консультативный технократический фронт"
+  modern.party.underground_reform:
+    text: "Запрещённое движение реформ"
+  modern.party.royal_governing_council:
+    text: "Правящий государственный совет"
+  modern.party.traditional_assembly:
+    text: "Традиционалистское собрание"
+  modern.party.constitutional_reform:
+    text: "Блок конституционных реформ"
+  modern.party.social_democratic:
+    text: "Социал-демократическая партия"
+  modern.party.liberal_reform:
+    text: "Либерально-центристский альянс"
+  modern.party.christian_market:
+    text: "Рыночно-консервативная коалиция"
+  modern.party.green_progressive:
+    text: "Зелёная прогрессивная партия"
+  modern.party.national_populist:
+    text: "Национал-популистская партия"
+  modern.party.player_founded:
+    text: "Движение гражданского обновления"
+  modern.npc.party_leader:
+    text: "Лидер партии ({{.Party}})"
+  modern.npc.civic_rival:
+    text: "Соперник №{{.Num}}"
+  modern.npc.party_candidate:
+    text: "Кандидат партии №{{.Num}}"
+
+  # J2: Expanded 8-Role Office Ladder & 6 Cabinet Portfolios
+  modern.civic.title.governor:
+    text: "Губернатор / Глава региона"
+  modern.civic.title.senator:
+    text: "Сенатор / Член парламента"
+  modern.civic.title.speaker_leader:
+    text: "Спикер парламента / Глава фракции"
+  modern.civic.title.vice_president:
+    text: "Вице-президент"
+  modern.civic.title.deputy_pm:
+    text: "Вице-премьер"
+  modern.civic.title.head_of_government:
+    text: "Глава государства"
+  modern.civic.title.cabinet_finance:
+    text: "Министр финансов"
+  modern.civic.title.cabinet_foreign_affairs:
+    text: "Министр иностранных дел"
+  modern.civic.title.cabinet_health:
+    text: "Министр здравоохранения"
+  modern.civic.title.cabinet_education:
+    text: "Министр образования"
+  modern.civic.title.cabinet_defense:
+    text: "Министр обороны"
+  modern.civic.title.cabinet_justice:
+    text: "Министр юстиции"
+
+  # J2/J3: Expanded Policies, Bill Stages, Odds & Deltas
+  modern.civic.policy.regional_zoning:
+    text: "Региональная реформа зонирования и жилья"
+  modern.civic.policy.regional_infra:
+    text: "Пакет региональной инфраструктуры"
+  modern.civic.policy.disaster_preparedness:
+    text: "Региональная защита от ЧС"
+  modern.civic.policy.judicial_reform:
+    text: "Закон о независимости судов и праве"
+  modern.civic.policy.defense_readiness_act:
+    text: "Акт об оборонной готовности"
+  modern.civic.policy.foreign_trade_accord:
+    text: "Двустороннее торговое соглашение"
+  modern.civic.policy.labor_modernization_act:
+    text: "Закон о модернизации рынка труда"
+  modern.civic.policy.national_infra_bill:
+    text: "Национальный инфраструктурный пакет"
+  modern.civic.bill_stage.committee_draft:
+    text: "Проект в комитете"
+  modern.civic.bill_stage.floor_amendment:
+    text: "Поправки в зале"
+  modern.civic.bill_stage.executive_desk:
+    text: "На подписи у главы"
+  modern.civic.bill_stage.passed:
+    text: "Принят как закон"
+  modern.civic.bill_stage.vetoed:
+    text: "Вето главы государства"
+  modern.civic.bill_stage.overridden:
+    text: "Вето преодолено (2/3)"
+  modern.civic.bill_stage.failed:
+    text: "Отклонён парламентом"
+  modern.civic.foundation.scholarships:
+    text: "Национальные стипендии"
+  modern.civic.foundation.public_health:
+    text: "Инициативы здравоохранения"
+  modern.civic.foundation.diplomacy:
+    text: "Центр международной дипломатии"
+  modern.civic.envoy.scar_mediation:
+    text: "Медиация двустороннего конфликта"
+  modern.civic.envoy.trade_pact:
+    text: "Переговоры по торговому пакту"
+  modern.civic.envoy.global_summit:
+    text: "Советник глобального саммита"
+  modern.odds.civic_rival_field:
+    text: "Высокая конкуренция соперников"
+  modern.delta.party_platform:
+    text: "Платформа партии"
+  modern.delta.civic_bill:
+    text: "Законопроект"
+  modern.delta.national_budget:
+    text: "Госбюджет"
+  modern.macro_shock.currency_crisis:
+    text: "Валютный кризис"
+
+  # TUI Modal Tabs & Labels (v2.20.0)
+  modern.npc.party_exec_fallback:
+    text: "Лидер партии"
+  ui.civic.tab_parties:
+    text: "3:Партии"
+  ui.civic.tab_parliament:
+    text: "4:Парламент"
+  ui.civic.tab_legacy:
+    text: "4:Действия и наследие"
+  ui.civic.v2200_rol:
+    text: "Право"
+  ui.civic.v2200_cpi:
+    text: "Чис"
+  ui.civic.v2200_former_leader:
+    text: "Экс-лидер"
+  ui.civic.v2200_pension:
+    text: "Пенсия"
+  ui.civic.v2200_envoys:
+    text: "Миссии"
+  ui.civic.v2200_rivals:
+    text: "Соперн."
+  ui.civic.v2200_hdr_parties:
+    text: "ПОЛИТИЧЕСКИЕ ПАРТИИ И ПАРЛАМЕНТ"
+  ui.civic.v2200_coal_diam:
+    text: "Диаметр D(C)"
+  ui.civic.v2200_votes_cast:
+    text: "Голосов"
+  ui.civic.v2200_tag_banned:
+    text: "[ЗАПР]"
+  ui.civic.v2200_tag_ruling:
+    text: "[ПРАВ]"
+  ui.civic.v2200_tag_coal:
+    text: "[КОАЛ]"
+  ui.civic.v2200_seats:
+    text: "мест"
+  ui.civic.v2200_parties_hint:
+    text: "Enter: Праймериз · E: Голосовать · F: Партия · R: Кандидат"
+  ui.civic.v2200_hdr_parliament:
+    text: "ЗАКОНЫ, ГОСБЮДЖЕТ И НАСЛЕДИЕ"
+  ui.civic.v2200_debt_gdp:
+    text: "Долг/ВВП"
+  ui.civic.v2200_active_bill:
+    text: "Законопроект"
+  ui.civic.v2200_bud_tax:
+    text: "Налог"
+  ui.civic.v2200_bud_hlth:
+    text: "Мед"
+  ui.civic.v2200_bud_edu:
+    text: "Обр"
+  ui.civic.v2200_bud_welf:
+    text: "Соц"
+  ui.civic.v2200_bud_bal:
+    text: "Бал"
+  ui.civic.v2200_btn_vote:
+    text: "[E: Голос]"
+  ui.civic.v2200_btn_lobby:
+    text: "[Y: Лобби]"
+  ui.civic.v2200_draft_edu:
+    text: "Внести проект: Финансирование образования"
+  ui.civic.v2200_draft_edu_sub:
+    text: "Этап 1: Комитет"
+  ui.civic.v2200_draft_jud:
+    text: "Внести проект: Независимость судов"
+  ui.civic.v2200_draft_jud_sub:
+    text: "Этап 1: Комитет (+Право)"
+  ui.civic.v2200_amend_bip:
+    text: "Согласовать двухпартийную поправку (+8.5%)"
+  ui.civic.v2200_amend_whip:
+    text: "Применить партийную дисциплину (+7.0%)"
+  ui.civic.v2200_floor_vote:
+    text: "Вынести на итоговое голосование"
+  ui.civic.v2200_bill_sign:
+    text: "Подписать закон (глава государства)"
+  ui.civic.v2200_bill_veto:
+    text: "Наложить вето главы государства"
+  ui.civic.v2200_bill_override:
+    text: "Преодолеть вето (2/3 голосов)"
+  ui.civic.v2200_bud_balanced:
+    text: "Утвердить сбалансированный бюджет (24% налог)"
+  ui.civic.v2200_bud_balanced_sub:
+    text: "Мед 23% · Обр 20% · Соц 27%"
+  ui.civic.v2200_bud_growth:
+    text: "Бюджет роста и инфраструктуры (19% налог)"
+  ui.civic.v2200_bud_growth_sub:
+    text: "Инфра 26% · Обр 20% · Обор 16%"
+
+  # J1-J4 Chronicles
+  modern.chron.v2200_coalition_collapsed:
+    text: "Правящая парламентская коалиция в стране {{.Country}} распалась, назначены досрочные выборы."
+  modern.chron.v2200_primary_won:
+    text: "Победа на внутрипартийных праймериз в стране {{.Country}}."
+  modern.chron.v2200_primary_lost:
+    text: "Поражение на партийных праймериз в стране {{.Country}}."
+  modern.chron.v2200_party_founded:
+    text: "Основана новая политическая партия ({{.Party}}) в стране {{.Country}}."
+  modern.chron.v2200_party_platform_updated:
+    text: "Обновлена экономическая и институциональная программа партии."
+  modern.chron.v2200_candidate_recruited:
+    text: "Привлечён новый кандидат в партийный список в стране {{.Country}}."
+  modern.chron.v2200_bill_drafted:
+    text: "Законопроект «{{.Policy}}» внесён в парламентский комитет."
+  modern.chron.v2200_bill_passed_floor:
+    text: "Законопроект «{{.Policy}}» принят парламентом ({{.Vote}}% голосов)."
+  modern.chron.v2200_bill_failed_floor:
+    text: "Законопроект «{{.Policy}}» не набрал большинства голосов."
+  modern.chron.v2200_bill_signed:
+    text: "Подписан национальный закон «{{.Policy}}»."
+  modern.chron.v2200_bill_vetoed:
+    text: "Наложено вето на законопроект «{{.Policy}}»."
+  modern.chron.v2200_veto_overridden:
+    text: "Парламент преодолел вето квалифицированным большинством и принял «{{.Policy}}»."
+  modern.chron.v2200_veto_sustained:
+    text: "Вето главы государства на «{{.Policy}}» устояло."
+  modern.chron.v2200_budget_enacted:
+    text: "Утверждён годовой бюджет страны {{.Country}} (базовый подоходный налог {{.TaxPct}}%)."
+  modern.chron.v2200_citizen_voted:
+    text: "Отдан гражданский голос на национальных выборах в стране {{.Country}}."
+  modern.chron.v2200_memoir_published:
+    text: "Опубликованы политические мемуары «{{.Title}}» с издательским авансом и роялти."
+  modern.chron.v2200_foundation_established:
+    text: "Учреждён президентский фонд и библиотека по направлению: {{.Focus}}."
+  modern.chron.v2200_envoy_completed:
+    text: "Завершена миссия специального дипломатического посланника ({{.Mission}})."
+  modern.chron.v2200_censured:
+    text: "Принято официальное парламентское порицание на посту «{{.Title}}» с сохранением мандата."
+  modern.chron.v2200_impeachment_acquitted:
+    text: "Успешно преодолено голосование по импичменту на посту «{{.Title}}»."
+  modern.chron.v2200_impeachment_removed:
+    text: "Отстранение от должности «{{.Title}}» квалифицированным большинством по импичменту."
+  modern.chron.v2200_recall_survived:
+    text: "Успешно пройден референдум об отзыве на посту «{{.Title}}»."
+  modern.chron.v2200_recall_removed:
+    text: "Отзыв избирателями с поста «{{.Title}}»."
+  modern.chron.v2200_snap_election_called:
+    text: "Парламент распущен, в стране {{.Country}} назначены досрочные выборы."
+  modern.chron.v2200_noconf_survived:
+    text: "Удалось удержать вотум доверия в парламенте."
+  modern.chron.v2200_noconf_lost:
+    text: "Поражение при голосовании о вотуме недоверия и уход в отставку."
+
+  # J3 Programmatic Interrupts (Impeachment, Recall, No Confidence)
+  modern.story.v2200_impeachment.title:
+    text: "Процедура конституционного импичмента"
+  modern.story.v2200_impeachment.body:
+    text: "Парламентарии инициировали процедуру импичмента против вашего срока на посту «{{.Title}}» из-за падения доверия и конституционного кризиса. Для отстранения требуется квалифицированное большинство (шанс сохранения поста: {{.Odds}}%)."
+  modern.story.v2200_impeachment.choice_defend:
+    text: "Защищаться на голосовании (шанс оправдания {{.Odds}}%)"
+  modern.story.v2200_impeachment.choice_censure:
+    text: "Принять официальное порицание и остаться на посту"
+  modern.story.v2200_impeachment.choice_resign:
+    text: "Уйти в отставку мирно ради репутации"
+
+  modern.story.v2200_recall.title:
+    text: "Петиция об отзыве избирателями"
+  modern.story.v2200_recall.body:
+    text: "Избиратели собрали достаточно подписей для голосования об отзыве с поста «{{.Title}}» (шанс удержать мандат: {{.Odds}}%)."
+  modern.story.v2200_recall.choice_retain:
+    text: "Провести кампанию за сохранение поста ({{.Odds}}%)"
+  modern.story.v2200_recall.choice_resign:
+    text: "Сложить полномочия до голосования"
+
+  modern.story.v2200_no_confidence.title:
+    text: "Парламентский вотум недоверия"
+  modern.story.v2200_no_confidence.body:
+    text: "Идеологические разногласия в коалиции (диаметр {{.Diameter}}) привели к вынесению вотума недоверия в парламенте (шанс устоять: {{.Odds}}%)."
+  modern.story.v2200_no_confidence.choice_whip:
+    text: "Сплотить фракции коалиции ({{.Odds}}%)"
+  modern.story.v2200_no_confidence.choice_snap:
+    text: "Назначить досрочные парламентские выборы"
+  modern.story.v2200_no_confidence.choice_resign:
+    text: "Уйти в отставку для переформатирования коалиции"
+
+  # v2.20.0 Storylet Deck
+  modern.story.v2200_party_convention_speech.title:
+    text: "Национальный съезд партии"
+  modern.story.v2200_party_convention_speech.body:
+    text: "Делегаты со всей страны собрались на партийный съезд для обсуждения экономической политики и реформы институтов."
+  modern.story.v2200_party_convention_speech.c_reform:
+    text: "Выступить с докладом об институциональной реформе"
+  modern.story.v2200_party_convention_speech.c_base:
+    text: "Поддержать региональных делегатов"
+  modern.story.v2200_party_convention_speech.c_observe:
+    text: "Спокойно наблюдать за дебатами из зала"
+
+  modern.story.v2200_grassroots_petition_drive.title:
+    text: "Гражданская петиция на референдум"
+  modern.story.v2200_grassroots_petition_drive.body:
+    text: "Местные активисты собирают подписи граждан за вынесение инициативы о прозрачности бюджета на ближайшие выборы."
+  modern.story.v2200_grassroots_petition_drive.c_canvass:
+    text: "Подписать и помочь со сбором подписей"
+  modern.story.v2200_grassroots_petition_drive.c_donate:
+    text: "Поддержать внепартийный гражданский фонд"
+  modern.story.v2200_grassroots_petition_drive.c_decline:
+    text: "Сохранить строгий нейтралитет"
+
+  modern.story.v2200_coalition_budget_deadlock.title:
+    text: "Бюджетный тупик в парламенте"
+  modern.story.v2200_coalition_budget_deadlock.body:
+    text: "Фракции коалиции не могут согласовать расходы на медицину, образование и предельный уровень госдолга перед дедлайном."
+  modern.story.v2200_coalition_budget_deadlock.c_compromise:
+    text: "Поддержать сбалансированный компромисс"
+  modern.story.v2200_coalition_budget_deadlock.c_hearing:
+    text: "Выступить на открытых слушаниях в парламенте"
+  modern.story.v2200_coalition_budget_deadlock.c_wait:
+    text: "Дождаться итогов работы согласительной комиссии"
+
+  modern.story.v2200_constitutional_court_ruling.title:
+    text: "Решение Конституционного суда"
+  modern.story.v2200_constitutional_court_ruling.body:
+    text: "Высший суд страны отменил правительственный указ из-за нарушения принципа разделения властей, вызвав бурные дебаты."
+  modern.story.v2200_constitutional_court_ruling.c_uphold:
+    text: "Публично поддержать независимость судов"
+  modern.story.v2200_constitutional_court_ruling.c_amend:
+    text: "Предложить корректную поправку в закон"
+  modern.story.v2200_constitutional_court_ruling.c_quiet:
+    text: "Воздержаться от комментариев"
+
+  modern.story.v2200_foreign_summit_protocol.title:
+    text: "Международный дипломатический форум"
+  modern.story.v2200_foreign_summit_protocol.body:
+    text: "Иностранные делегации и бывшие политики собрались на многостороннем саммите по торговой стабильности и деэскалации."
+  modern.story.v2200_foreign_summit_protocol.c_mediate:
+    text: "Помочь в неформальных двусторонних переговорах"
+  modern.story.v2200_foreign_summit_protocol.c_trade:
+    text: "Выступить на пленарной сессии по торговле"
+  modern.story.v2200_foreign_summit_protocol.c_dinner:
+    text: "Укрепить контакты на дипломатическом приёме"
+
+  modern.story.v2200_civic_election_observer.title:
+    text: "Набор независимых наблюдателей"
+  modern.story.v2200_civic_election_observer.body:
+    text: "Избирательная комиссия приглашает гражданских наблюдателей для контроля подсчёта голосов на участках."
+  modern.story.v2200_civic_election_observer.c_serve:
+    text: "Выйти наблюдателем на избирательный участок"
+  modern.story.v2200_civic_election_observer.c_audit:
+    text: "Проверить итоговые протоколы комиссий"
+  modern.story.v2200_civic_election_observer.c_decline:
+    text: "Отказаться от назначения в комиссию"

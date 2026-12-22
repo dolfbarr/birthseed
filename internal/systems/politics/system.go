@@ -1,6 +1,8 @@
 package politics
 
 import (
+	"slices"
+
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 )
@@ -10,8 +12,9 @@ const (
 	ElectionCycleTicks kernel.Tick = 48
 )
 
-// System simulates IPU Parline / constitutional national election/congress cycles, personal civic offices,
-// campaign resolutions, dynamic tax regime shifts, emergency capital controls, and lobbying decay.
+// System simulates IPU Parline / constitutional national election/congress cycles with 2D Downs/Enelow-Hinich
+// spatial voting, D'Hondt PR & Cube Law seat allocation, Laver-Sergenti MWCC coalition stability,
+// endogenous quarterly RuleOfLaw/CorruptionIndex dynamics, personal civic offices, and post-presidency loops.
 type System struct{}
 
 // New constructs the stateless politics system.
@@ -20,7 +23,7 @@ func New() *System { return &System{} }
 func (*System) Name() string        { return "modern:politics" }
 func (*System) Phase() kernel.Phase { return kernel.PhaseWorldMacro }
 
-// Subscribe attaches currency redenomination listeners to rescale open campaign war chests.
+// Subscribe attaches currency redenomination and secret exposure listeners.
 func (s *System) Subscribe(bus *kernel.EventBus) {
 	if bus == nil {
 		return
@@ -41,24 +44,56 @@ func (*System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			continue
 		}
 		pc, hasPC, _ := kernel.GetComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson)
-		if !hasPC || pc.CivicOffice == nil || pc.CivicOffice.Currency != p.Currency || pc.CivicOffice.CampaignWarChestLocal <= 0 {
+		if !hasPC || pc.CivicOffice == nil || pc.CivicOffice.Currency != p.Currency {
 			continue
 		}
-		if scaled, err := kernel.MulDiv(pc.CivicOffice.CampaignWarChestLocal, 1, p.Factor); err == nil {
-			if scaled < 100 {
-				scaled = 100
+		changed := false
+		if pc.CivicOffice.CampaignWarChestLocal > 0 {
+			if scaled, err := kernel.MulDiv(pc.CivicOffice.CampaignWarChestLocal, 1, p.Factor); err == nil {
+				if scaled < 100 {
+					scaled = 100
+				}
+				pc.CivicOffice.CampaignWarChestLocal = scaled
+				changed = true
 			}
-			pc.CivicOffice.CampaignWarChestLocal = scaled
+		}
+		if po := pc.CivicOffice.PostOffice; po != nil {
+			if po.MonthlyPensionLocal > 0 {
+				if scaled, err := kernel.MulDiv(po.MonthlyPensionLocal, 1, p.Factor); err == nil {
+					po.MonthlyPensionLocal = max(scaled, 100)
+					changed = true
+				}
+			}
+			if po.MemoirMonthlyRoyalty > 0 {
+				if scaled, err := kernel.MulDiv(po.MemoirMonthlyRoyalty, 1, p.Factor); err == nil {
+					po.MemoirMonthlyRoyalty = max(scaled, 100)
+					changed = true
+				}
+			}
+		}
+		if changed {
 			_ = kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc)
 		}
 	}
 	return nil
 }
 
-// Tick runs national political cycles and active actor civic-office salary, approval, campaign, and scandal loops.
+// Tick runs national political cycles, spatial elections, endogenous governance drift,
+// coalition stability hazards, and active actor civic-office / post-presidency loops.
 func (s *System) Tick(ctx *kernel.TickContext) error {
 	ws := ctx.State
 	countryIDs := ws.Entities.ByKind(kernel.KindCountry)
+
+	var actorResCountryID kernel.EntityID
+	var actorHasCivic bool
+	if ws.ActiveActorID != 0 {
+		if aEnt := ws.Entities.Get(ws.ActiveActorID); aEnt != nil && aEnt.Alive {
+			if apc, okA, _ := kernel.BorrowComponent[modern.PersonComponent](aEnt, ctx.Components, modern.CompPerson); okA {
+				actorResCountryID = apc.ResidenceCountryID
+				actorHasCivic = apc.CivicOffice != nil
+			}
+		}
+	}
 
 	for idx, cid := range countryIDs {
 		ent := ws.Entities.Get(cid)
@@ -80,6 +115,15 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			cyc = ElectionCycleTicks
 		}
 
+		// Hydrate persistent national political parties (v2.20.0 J1).
+		if len(cc.Parties) == 0 {
+			cc.Parties = modern.SeedCountryParties(cc.ISO3, cc.CivicTrack, cc.SemiConstMonarchy, ws.Seed)
+			dirty = true
+		}
+		if cid == actorResCountryID && actorHasCivic && ensurePartyLeaderNPCs(ws, ctx.Components, cid, &cc) {
+			dirty = true
+		}
+
 		// Lazy initialization for legacy snapshots or freshly promoted countries.
 		if cc.RulingCoalition == "" {
 			if cc.CivicTrack == modern.CivicTrackOPB {
@@ -95,13 +139,23 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			dirty = true
 		}
 
-		// Quarterly lobbying influence decay so influence requires active reinvestment.
-		if ws.Clock.Tick > 0 && ws.Clock.Tick%3 == 0 && cc.LobbyInfluence != 0 {
-			cc.LobbyInfluence *= 0.92
-			if cc.LobbyInfluence > -0.005 && cc.LobbyInfluence < 0.005 {
-				cc.LobbyInfluence = 0
+		// Quarterly lobbying influence decay & endogenous RuleOfLaw / CorruptionIndex drift (v2.20.0 J3).
+		if ws.Clock.Tick > 0 && ws.Clock.Tick%3 == 0 {
+			if cc.LobbyInfluence != 0 {
+				cc.LobbyInfluence *= 0.92
+				if cc.LobbyInfluence > -0.005 && cc.LobbyInfluence < 0.005 {
+					cc.LobbyInfluence = 0
+				}
+				dirty = true
 			}
-			dirty = true
+			if cc.LastGovernanceDriftTick < ws.Clock.Tick {
+				stabVal := ent.BaseStats["modern:stat:stability"]
+				rolD, cpiD := modern.UpdateEndogenousGovernance(&cc, stabVal)
+				cc.LastGovernanceDriftTick = ws.Clock.Tick
+				if rolD != 0 || cpiD != 0 {
+					dirty = true
+				}
+			}
 		}
 
 		inflation := ent.BaseStats["modern:stat:inflation"]
@@ -119,6 +173,34 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			dirty = true
 		}
 
+		// Laver-Sergenti monthly no-confidence collapse hazard in CPARM systems scaling with D(C)^2 (v2.20.0 J3).
+		if cc.CivicTrack == modern.CivicTrackCPARM && cc.CoalitionDiameter > 0.05 && ws.Clock.Tick > 0 && ws.Clock.Tick+3 < cc.NextElectionTick {
+			haz := modern.MonthlyNoConfidenceHazard(cc.CoalitionDiameter, stability)
+			if haz > 0 && kernel.SplitRNG(ws.Seed, "politics_noconfidence", cid, ws.Clock.Tick).Float64() < haz {
+				cc.NextElectionTick = ws.Clock.Tick + 3
+				ctx.RecordWorldChronicle("politics", kernel.NewTextRef("modern.chron.v2200_coalition_collapsed", map[string]kernel.ParamValue{
+					"Country": kernel.EntityParam(cid),
+				}), &kernel.TextRef{Key: "modern.cause.election_cycle"})
+				dirty = true
+
+				// Queue parliamentary no-confidence interrupt if active actor is PM/Cabinet in this country.
+				if cid == actorResCountryID && ws.ActiveActorID != 0 &&
+					ws.Clock.Tick >= ws.StoryletCooldowns[modern.StoryletVoteOfNoConfidence] &&
+					!modern.HasPendingInterruptStorylet(ws, modern.StoryletVoteOfNoConfidence) {
+					if aEnt := ws.Entities.Get(ws.ActiveActorID); aEnt != nil && aEnt.Alive {
+						if apc, okA, _ := kernel.BorrowComponent[modern.PersonComponent](aEnt, ctx.Components, modern.CompPerson); okA &&
+							apc.CivicOffice != nil && apc.CivicOffice.CountryID == cid && apc.CivicOffice.Rung >= 4 {
+							ws.StoryletCooldowns[modern.StoryletVoteOfNoConfidence] = ws.Clock.Tick + 24
+							survOdds := kernel.Clamp(0.55+(apc.CivicOffice.ApprovalRating-50.0)*0.008-cc.CoalitionDiameter*0.18, 0.12, 0.85)
+							intr := modern.BuildVoteOfNoConfidenceInterrupt(ws.Clock.Tick, survOdds, cc.CoalitionDiameter)
+							intr.EventSeq = ws.NextEventSeq()
+							ws.EnqueueInterrupt(intr)
+						}
+					}
+				}
+			}
+		}
+
 		// Scheduled national election / congress / royal-reshuffle cycle respecting constitutional CivicTrack.
 		if ws.Clock.Tick >= cc.NextElectionTick {
 			rng := kernel.SplitRNG(ws.Seed, "politics_election", cid, ws.Clock.Tick)
@@ -131,16 +213,20 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				// Managed dominant-party ratification cycle unless severe instability (< 30).
 				nextCoalition = cc.RulingCoalition
 				if stability > 0 && stability < 30 {
-					nextCoalition = resolveElectionCoalition(rng, gdp, inflation, unemp, stability, cc.LobbyInfluence)
+					res := modern.RunSpatialElection(rng, cc, cc.Parties, gdp, inflation, unemp, stability)
+					applySpatialElectionToParties(&cc, res)
+					nextCoalition = res.CanonicalTag
 				}
 			case modern.CivicTrackMJA:
-				// Royal cabinet reshuffle / junta junta alignment without western party elections.
+				// Royal cabinet reshuffle / junta alignment without western party elections.
 				nextCoalition = cc.RulingCoalition
 				if nextCoalition == "" {
 					nextCoalition = modern.CoalitionCentrist
 				}
-			default: // CPARM / CPRES competitive elections
-				nextCoalition = resolveElectionCoalition(rng, gdp, inflation, unemp, stability, cc.LobbyInfluence)
+			default: // CPARM / CPRES competitive 2D spatial voting elections
+				res := modern.RunSpatialElection(rng, cc, cc.Parties, gdp, inflation, unemp, stability)
+				applySpatialElectionToParties(&cc, res)
+				nextCoalition = res.CanonicalTag
 			}
 			cc.RulingCoalition = nextCoalition
 			cc.NextElectionTick = ws.Clock.Tick + cyc
@@ -164,27 +250,90 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	return s.tickActorCivicOffice(ctx)
 }
 
-func resolveElectionCoalition(rng *kernel.RNG, gdp, inflation, unemp, stability, lobby float64) string {
-	// Score 4 political coalitions deterministically from macro voter mood + lobbying + stochastic campaign noise.
-	proMarket := 0.30 + gdp*4.0 + lobby*0.45 - unemp*1.5 + rng.NormFloat64()*0.12
-	centrist := 0.34 + (stability/100.0)*0.25 - inflation*1.2 + rng.NormFloat64()*0.12
-	populist := 0.20 + inflation*2.5 + unemp*2.2 - gdp*3.0 - lobby*0.20 + rng.NormFloat64()*0.12
-	stateCap := 0.16 + inflation*1.4 + (100.0-stability)/180.0 - lobby*0.15 + rng.NormFloat64()*0.12
+func applySpatialElectionToParties(cc *modern.CountryComponent, res modern.SpatialElectionResult) {
+	if cc == nil {
+		return
+	}
+	cc.CoalitionDiameter = res.CoalitionDiameter
+	for i := range cc.Parties {
+		p := &cc.Parties[i]
+		if p.Banned {
+			p.VoteShareBps = 0
+			p.SeatShareBps = 0
+			p.InCoalition = false
+			p.IsRuling = false
+			continue
+		}
+		p.VoteShareBps = res.VoteSharesBps[p.ID]
+		p.SeatShareBps = res.SeatSharesBps[p.ID]
+		p.InCoalition = slices.Contains(res.CoalitionIDs, p.ID)
+		p.IsRuling = p.ID == res.LeadPartyID
+		targetApp := kernel.Clamp(float64(p.VoteShareBps)/100.0+12.0, 10.0, 82.0)
+		p.ApprovalPct = kernel.Clamp(p.ApprovalPct*0.55+targetApp*0.45, 8.0, 85.0)
+	}
+}
 
-	best := modern.CoalitionCentrist
-	bestScore := centrist
-	if proMarket > bestScore {
-		best = modern.CoalitionProMarket
-		bestScore = proMarket
+// ensurePartyLeaderNPCs populates persistent real KindPerson party leader entities for non-banned parties
+// in the player's residence country without creating throwaway string-only stubs (J1/J2).
+func ensurePartyLeaderNPCs(ws *kernel.WorldState, comps *kernel.ComponentRegistry, cid kernel.EntityID, cc *modern.CountryComponent) bool {
+	if ws == nil || comps == nil || cc == nil || len(cc.Parties) == 0 {
+		return false
 	}
-	if populist > bestScore {
-		best = modern.CoalitionPopulist
-		bestScore = populist
+	// Resolve one alive city in this country for NPC placement.
+	var cityID kernel.EntityID
+	for _, cityEntID := range ws.Entities.ByKind(kernel.KindCity) {
+		cityEnt := ws.Entities.Get(cityEntID)
+		if cityEnt == nil || !cityEnt.Alive {
+			continue
+		}
+		if cityC, okCi, _ := kernel.BorrowComponent[modern.CityComponent](cityEnt, comps, modern.CompCity); okCi && cityC.CountryID == cid {
+			cityID = cityEntID
+			break
+		}
 	}
-	if stateCap > bestScore {
-		best = modern.CoalitionStateCap
+
+	changed := false
+	for i := range cc.Parties {
+		p := &cc.Parties[i]
+		if p.FoundedByActor && ws.ActiveActorID != 0 {
+			if p.LeaderID == 0 {
+				p.LeaderID = ws.ActiveActorID
+				changed = true
+			}
+			continue
+		}
+		if p.LeaderID != 0 {
+			if lEnt := ws.Entities.Get(p.LeaderID); lEnt != nil && lEnt.Alive {
+				continue
+			}
+		}
+		rng := kernel.SplitRNG(ws.Seed, "party_leader_npc:"+p.ID, cid, ws.Clock.Tick)
+		age := 42 + rng.IntN(22)
+		npc := ws.Entities.Add(kernel.Entity{
+			Kind:    kernel.KindPerson,
+			DefID:   "modern:person:party_leader:" + p.ID,
+			NameRef: kernel.NewTextRef("modern.npc.party_leader", map[string]kernel.ParamValue{"Party": kernel.RefParam(p.NameRef)}),
+			Alive:   true,
+			BaseStats: map[kernel.StatID]float64{
+				"core:stat:health":     78,
+				"core:stat:stress":     28,
+				"core:stat:education":  82,
+				"core:stat:reputation": 62 + float64(rng.IntN(20)),
+			},
+		})
+		_ = kernel.SetComponent(npc, comps, modern.CompPerson, modern.PersonComponent{
+			AgeYears:             age,
+			CitizenshipCountryID: cid,
+			CitizenshipISO3s:     []string{cc.ISO3},
+			ResidenceCountryID:   cid,
+			ResidenceCityID:      cityID,
+			LegalStatus:          modern.LegalStatusClean,
+			Innate:               modern.InnateAttributes{Charisma: 12 + rng.IntN(5), Intellect: 11 + rng.IntN(5)},
+		})
+		p.LeaderID = npc.ID
+		changed = true
 	}
-	return best
+	return changed
 }
 
 func applyCoalitionPolicy(cc *modern.CountryComponent, inflation float64) {

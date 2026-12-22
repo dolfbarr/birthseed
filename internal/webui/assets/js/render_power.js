@@ -129,25 +129,96 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
       ${gambleHTML}`;
   } else if (sub === 'civic') {
     const approval = Number(m.approval ?? 0);
-    const rows = items.map((r) => `
+    const parties = m.parties || [];
+    const bill = m.active_bill || null;
+    const budget = m.national_budget || null;
+    const postOffice = m.post_office || null;
+    const rivals = m.rivals || [];
+
+    const partyRows = parties.map((p) => `
       <tr>
-        <td class="bold">Rung ${esc(String(r.rung))}</td>
+        <td class="bold">${esc(p.name)}</td>
+        <td class="num">${Number(p.seat_share_pct || 0).toFixed(0)}%</td>
+        <td class="num">${Number(p.approval_pct || 0).toFixed(0)}%</td>
+        <td class="num muted">E:${Number(p.econ_axis || 0).toFixed(2)} I:${Number(p.inst_axis || 0).toFixed(2)}</td>
+        <td>${p.banned ? `<span class="pill pill-crit">${esc(ru ? 'ЗАПР' : 'BANNED')}</span>` : p.is_ruling ? `<span class="pill pos">${esc(ru ? 'ПРАВЯЩАЯ' : 'RULING')}</span>` : p.in_coalition ? `<span class="pill accent">${esc(ru ? 'КОАЛИЦИЯ' : 'COALITION')}</span>` : '<span class="muted">—</span>'}</td>
+        <td>
+          ${!p.banned && m.can_vote ? `<button class="cmd-btn" data-pow-cmd="cast_election_vote" data-pow-pid="${esc(p.id)}" type="button">${esc(ru ? '[Голос]' : '[Vote]')}</button>` : ''}
+          ${!p.banned ? `<button class="cmd-btn" data-pow-cmd="contest_primary" data-pow-pid="${esc(p.id)}" type="button">${esc(ru ? '[Праймериз]' : '[Primary]')}</button>` : ''}
+        </td>
+      </tr>`).join('');
+
+    const rows = items.map((r) => {
+      const cmdName = r.track_mode === 'appointment' ? 'apply_civic_appointment' : 'declare_candidacy';
+      const btnLbl = r.track_mode === 'appointment' ? (ru ? '[Заявка]' : '[Apply]') : (ru ? '[Кампания]' : '[Campaign]');
+      return `
+      <tr>
+        <td class="bold">${esc(r.role_badge || ('R' + String(r.rung)))}</td>
         <td>${esc(r.title)}</td>
         <td class="num">${esc(r.salary_text || '—')}</td>
         <td><span class="pill ${r.eligible ? 'pos' : ''}">${esc(r.status || (r.eligible ? 'ELIGIBLE' : 'LOCKED'))}</span></td>
-        <td>${r.eligible ? `<button class="cmd-btn cmd-primary" data-pow-cmd="declare_candidacy" data-pow-rung="${esc(String(r.rung))}" type="button">[Campaign]</button>` : '—'}</td>
-      </tr>`).join('');
+        <td>${r.eligible ? `<button class="cmd-btn cmd-primary" data-pow-cmd="${esc(cmdName)}" data-pow-rung="${esc(String(r.rung))}" data-pow-role="${esc(r.role || '')}" data-pow-port="${esc(r.portfolio || '')}" type="button">${esc(btnLbl)}</button>` : '—'}</td>
+      </tr>`;
+    }).join('');
+
+    const billHTML = `
+      <div class="card divider-top" id="civic-parliament-panel">
+        <div class="kv-row">
+          <div class="section-title">${esc(ru ? 'ПАРЛАМЕНТ, ЗАКОНОПРОЕКТЫ И ГОСБЮДЖЕТ' : 'PARLIAMENT, LEGISLATION & NATIONAL BUDGET')}</div>
+          <span class="pill">${esc(ru ? `Долг/ВВП ${Math.round(Number(m.debt_to_gdp || 0) * 100)}%` : `Debt/GDP ${Math.round(Number(m.debt_to_gdp || 0) * 100)}%`)}${m.sovereign_rating ? ` · ${esc(m.sovereign_rating)}` : ''}</span>
+        </div>
+        ${bill ? `<div class="muted" style="margin-bottom:6px">${esc(bill.policy_label)} · <b>${esc(bill.stage_label)}</b> · ${Number(bill.support_pct || 0).toFixed(1)}%</div>` : ''}
+        <div class="action-row">
+          ${(!bill || bill.stage === 'passed' || bill.stage === 'overridden' || bill.stage === 'failed') ? `<button class="cmd-btn" data-pow-cmd="draft_legislation" data-pow-pol="education_funding" type="button">${esc(ru ? '[Внести законопроект]' : '[Draft Bill]')}</button>` : ''}
+          ${bill && bill.can_amend ? `<button class="cmd-btn" data-pow-cmd="negotiate_amendment" data-pow-tactic="bipartisan_compromise" type="button">${esc(ru ? '[Поправка +8.5%]' : '[Amend +8.5%]')}</button>` : ''}
+          ${bill && bill.can_vote_floor ? `<button class="cmd-btn cmd-primary" data-pow-cmd="negotiate_amendment" data-pow-tactic="call_floor_vote" type="button">${esc(ru ? '[Голосование]' : '[Floor Vote]')}</button>` : ''}
+          ${bill && bill.can_sign_veto ? `<button class="cmd-btn cmd-primary" data-pow-cmd="veto_legislation" data-pow-act="sign" type="button">${esc(ru ? '[Подписать]' : '[Sign Law]')}</button><button class="cmd-btn" data-pow-cmd="veto_legislation" data-pow-act="veto" type="button">${esc(ru ? '[Вето]' : '[Veto]')}</button>` : ''}
+          ${bill && bill.can_override ? `<button class="cmd-btn cmd-primary" data-pow-cmd="veto_legislation" data-pow-act="override_veto" type="button">${esc(ru ? '[Преодолеть 2/3]' : '[Override 2/3]')}</button>` : ''}
+          ${budget && budget.can_enact ? `<button class="cmd-btn cmd-primary" data-pow-cmd="set_national_budget" type="button">${esc(ru ? '[Утвердить бюджет]' : '[Enact National Budget]')}</button>` : ''}
+        </div>
+      </div>`;
+
+    const postHTML = postOffice && postOffice.eligible ? `
+      <div class="card divider-top" id="civic-post-office-panel">
+        <div class="section-title">${esc(ru ? 'ЭКС-ЛИДЕР И НАСЛЕДИЕ' : 'POST-PRESIDENCY & ELDER STATESPERSON')}</div>
+        <div class="kpi-strip">
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Высший пост' : 'Peak Office')}</div><div class="kpi-val accent">${esc(postOffice.peak_office_text || '—')}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пенсия' : 'Ex-Leader Pension')}</div><div class="kpi-val pos">${esc(postOffice.monthly_pension_text || '—')}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Дипмиссии' : 'Envoy Missions')}</div><div class="kpi-val">${esc(String(postOffice.envoy_missions_completed ?? 0))}</div></div>
+        </div>
+        <div class="action-row">
+          ${postOffice.can_publish_memoir ? `<button class="cmd-btn cmd-primary" data-pow-cmd="publish_political_memoir" type="button">${esc(ru ? '[Опубликовать мемуары]' : '[Publish Memoir]')}</button>` : ''}
+          ${postOffice.can_establish_foundation ? `<button class="cmd-btn" data-pow-cmd="establish_presidential_foundation" type="button">${esc(ru ? '[Президентский фонд]' : '[Presidential Foundation]')}</button>` : ''}
+          ${postOffice.can_accept_envoy ? `<button class="cmd-btn" data-pow-cmd="accept_envoy_mission" type="button">${esc(ru ? '[Миссия спецпосланника]' : '[Envoy Mission]')}</button>` : ''}
+        </div>
+      </div>` : '';
+
     wrap.innerHTML = `
       <div class="kpi-strip">
-        <div class="kpi-box"><div class="kpi-lbl">Track</div><div class="kpi-val">${esc(m.civic_track || '—')}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Office</div><div class="kpi-val accent">${esc(m.title || 'Private Citizen')}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Approval</div><div class="kpi-val ${approval >= 50 ? 'pos' : 'warn'}">${esc(String(approval))}%</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Campaign</div><div class="kpi-val">${m.campaign_active ? 'ACTIVE' : 'IDLE'}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Строй' : 'Track')}</div><div class="kpi-val">${esc(m.civic_track || '—')}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пост' : 'Office')}</div><div class="kpi-val accent">${esc(m.title || (ru ? 'Гражданин' : 'Private Citizen'))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Рейтинг' : 'Approval')}</div><div class="kpi-val ${approval >= 50 ? 'pos' : 'warn'}">${esc(String(Math.round(approval)))}%</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Право / CPI' : 'RoL / CPI')}</div><div class="kpi-val">${Math.round(Number(m.rule_of_law || 0))}/${Math.round(Number(m.corruption_index || 0))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Коалиция D(C)' : 'Coalition D(C)')}</div><div class="kpi-val">${Number(m.coalition_diameter || 0).toFixed(2)}</div></div>
       </div>
-      <table class="data-table">
-        <thead><tr><th>Rung</th><th>Office</th><th class="num">Stipend</th><th>Status</th><th>Action</th></tr></thead>
+      <div class="action-row" style="margin-bottom:8px">
+        ${m.can_vote ? `<button class="cmd-btn cmd-primary" data-pow-cmd="cast_election_vote" data-pow-pid="" type="button">${esc(ru ? '[Проголосовать на выборах]' : '[Cast Citizen Ballot]')}</button>` : ''}
+        ${m.can_found_party ? `<button class="cmd-btn" data-pow-cmd="found_political_party" type="button">${esc(ru ? '[Основать партию]' : '[Found Political Party]')}</button>` : ''}
+        ${m.is_party_leader ? `<button class="cmd-btn" data-pow-cmd="recruit_party_candidate" type="button">${esc(ru ? '[Привлечь кандидата]' : '[Recruit NPC Candidate]')}</button>` : ''}
+        ${rivals.length > 0 ? `<span class="pill warn">${esc(ru ? `Соперники: ${rivals.length}` : `Rivals: ${rivals.length}`)}</span>` : ''}
+      </div>
+      <div class="section-title">${esc(ru ? 'ПОЛИТИЧЕСКИЕ ПАРТИИ И ПАРЛАМЕНТ' : 'POLITICAL PARTIES & PARLIAMENT')}</div>
+      <table class="data-table" id="civic-parties-table">
+        <thead><tr><th>${esc(ru ? 'Партия' : 'Party')}</th><th class="num">${esc(ru ? 'Места' : 'Seats')}</th><th class="num">${esc(ru ? 'Рейтинг' : 'Approval')}</th><th class="num">${esc(ru ? 'Оси' : 'Axes')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
+        <tbody>${partyRows || '<tr><td colspan="6" class="muted">No active parties.</td></tr>'}</tbody>
+      </table>
+      <div class="section-title divider-top">${esc(ru ? 'КОНСТИТУЦИОННАЯ ЛЕСТНИЦА ДОЛЖНОСТЕЙ (R1–R5)' : 'CONSTITUTIONAL OFFICE LADDER (R1–R5)')}</div>
+      <table class="data-table" id="civic-ladder-table">
+        <thead><tr><th>${esc(ru ? 'Ранг' : 'Role')}</th><th>${esc(ru ? 'Должность' : 'Office')}</th><th class="num">${esc(ru ? 'Оклад' : 'Stipend')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
         <tbody>${rows || '<tr><td colspan="5" class="muted">Civic ladder unavailable for current jurisdiction.</td></tr>'}</tbody>
-      </table>`;
+      </table>
+      ${billHTML}
+      ${postHTML}`;
   } else if (sub === 'items') {
     const owned = items.filter((r) => r.group === 'owned');
     const catalog = items.filter((r) => r.group === 'catalog');
@@ -238,7 +309,32 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
       } else if (cmd === 'commit_offense') {
         onApply(cmd, { offense_id: btn.dataset.powId });
       } else if (cmd === 'declare_candidacy') {
-        onApply(cmd, { target_rung: Number(btn.dataset.powRung) });
+        onApply(cmd, { target_rung: Number(btn.dataset.powRung), target_role: btn.dataset.powRole || '', portfolio: btn.dataset.powPort || '' });
+      } else if (cmd === 'apply_civic_appointment') {
+        onApply(cmd, { target_rung: Number(btn.dataset.powRung), target_role: btn.dataset.powRole || '', portfolio: btn.dataset.powPort || '' });
+      } else if (cmd === 'cast_election_vote') {
+        onApply(cmd, { party_id: btn.dataset.powPid || '' });
+      } else if (cmd === 'contest_primary') {
+        onApply(cmd, { party_id: btn.dataset.powPid || '', target_rung: 3 });
+      } else if (cmd === 'found_political_party') {
+        onApply(cmd, { name: 'Civic Renewal Movement', econ_axis: 0.15, inst_axis: 0.65 });
+      } else if (cmd === 'recruit_party_candidate') {
+        onApply(cmd, {});
+      } else if (cmd === 'draft_legislation') {
+        onApply(cmd, { policy_id: btn.dataset.powPol || 'education_funding' });
+      } else if (cmd === 'negotiate_amendment') {
+        const tactic = btn.dataset.powTactic || 'bipartisan_compromise';
+        onApply(cmd, { tactic, finalize_vote: tactic === 'call_floor_vote' });
+      } else if (cmd === 'veto_legislation') {
+        onApply(cmd, { action: btn.dataset.powAct || 'sign' });
+      } else if (cmd === 'set_national_budget') {
+        onApply(cmd, { tax_rate_pct: 0.24, healthcare_share: 0.23, education_share: 0.20, welfare_share: 0.27, defense_share: 0.13, infra_share: 0.17 });
+      } else if (cmd === 'publish_political_memoir') {
+        onApply(cmd, { title: 'Memoirs of Public Service' });
+      } else if (cmd === 'establish_presidential_foundation') {
+        onApply(cmd, { focus: 'scholarships' });
+      } else if (cmd === 'accept_envoy_mission') {
+        onApply(cmd, { mission_kind: 'scar_mediation' });
       } else if (cmd === 'sell_item') {
         onApply(cmd, { item_id: Number(btn.dataset.powEid) });
       } else if (cmd === 'buy_item') {

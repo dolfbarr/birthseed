@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.20.0] - 2026-12-22
+
+### Added
+- **Political Parties, Nominations & Founding a Party (`J1`)**:
+  - Added persistent `PartyState` slices on `CountryComponent` (`omitempty`): 3–6 structured parties per country calibrated across all 5 constitutional regime families (`CPARM`, `CPRES`, `MDP`, `OPB`, `MJA`) with 2D ideological coordinates (`EconAxis`, `InstAxis` in `[-1,+1]`), `SeatShareBps`, `ApprovalPct`, `TreasuryBalance`, real `KindPerson` `LeaderID`, `InCoalition`, `IsRuling`, and `Banned` state.
+  - Added 3 distinct nomination pathways (`major`, `minor`, `independent`) in `declare_candidacy` alongside two-phase internal primary contests (`contest_primary`), party founding (`found_political_party`), platform adjustment (`set_party_platform`), and real `KindPerson` NPC candidate recruitment (`recruit_party_candidate`).
+- **Expanded Constitutional Office Ladder with Real Rival NPCs (`J2`)**:
+  - Split merged political tiers into 8 distinct constitutional roles (`R1` Local Councilor, `R2` Mayor, `R3-Exec` Governor / Regional Premier, `R3-Leg` MP / Senator, `R3-Lead` Parliamentary Speaker / Whip / Party Leader, `R4-Cab` Named Cabinet Minister across 6 portfolios — *Finance*, *Foreign Affairs*, *Health*, *Education*, *Defense*, *Justice* — `R4-VP` Vice President / Deputy PM, and `R5` President / Prime Minister) with `omitempty` snapshot compatibility and persistent `KindPerson` rival candidates.
+- **2D Spatial Voting, Coalitions, 3-Stage Legislation, National Budget, Constitutional Impeachment & Citizen Voting (`J3`)**:
+  - Replaced stochastic coalition argmax with 2D Downs / Enelow–Hinich spatial voting over 7 endogenous socio-economic voter blocs (`Working`, `Middle`, `Affluent`, `Rural`, `Urban`, `Youth`, `Retiree`), exact Jefferson / D'Hondt PR (`CPARM`, 3–5% threshold) vs empirical Cube Law (`v^2.6`, `CPRES`), and Laver–Sergenti Minimal-Winning-Connected Coalitions (`MWCC`) minimizing ideological diameter $D(C)$ with quadratic monthly no-confidence collapse hazard $D(C)^2$.
+  - Promoted `CountryComponent.RuleOfLaw` and `CorruptionIndex` into quarterly endogenous state variables driven by coalition institutional axis, exposed `EventSecretExposed` scandals, prosecution resilience, and `Debt/GDP` stress, feeding into macro tax leakage, sovereign bond spreads, and business permitting friction with zero sibling system imports.
+  - Added 3-stage legislative process (`draft_legislation` -> `negotiate_amendment` -> `veto_legislation` sign/veto/2-3 supermajority override), annual national budget allocation (`set_national_budget` wired into `macro` and `markets`), formal constitutional impeachment/censure, voter recall, and Votes of No Confidence decoupled from criminal embezzlement, plus non-politician adult citizen voting (`cast_election_vote`).
+- **Post-Presidency & Elder Statesperson Loop (`J4`)**:
+  - Added statutory SFC-conserved lifetime ex-leader pensions and optional protective security details upon completing senior office terms, political memoir publishing (`publish_political_memoir` with advance, 36-month royalties, and `CompCreative` catalog integration), Presidential Library & Policy Foundations (`establish_presidential_foundation` with scholarship/public-health/diplomacy endowments and `MemoryAnchors`), and Special Diplomatic Envoy missions (`accept_envoy_mission` mediating `RelHistoricalScar` conflicts, trade pacts, and global summits).
+  - Added sharded bilingual locales (`packs/modern-2026/locale/v2200_{en,ru}.yaml`), storylet deck (`packs/modern-2026/storylets_v2200.yaml`), and full Wire/RPC, 4-tab TUI (`CivicModal`), and WebUI/Electron (`render_power.js`) parity.
+
 ## [2.19.0] - 2026-12-22
 
 ### Added

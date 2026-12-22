@@ -1,0 +1,153 @@
+# Birthseed v2.20.0 (Wave K): Political Parties, Parliamentary Coalitions,
+# Legislative Compromises, Civic Petitions, Constitutional Courts & Post-Presidency Storylets.
+storylets:
+  - id: "v2200_party_convention_speech"
+    title_key: "modern.story.v2200_party_convention_speech.title"
+    body_key: "modern.story.v2200_party_convention_speech.body"
+    category: "politics"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 22
+    max_age: 80
+    weight: 0.06
+    choices:
+      - id: "deliver_reform_keynote"
+        label_key: "modern.story.v2200_party_convention_speech.c_reform"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 3
+      - id: "rally_grassroots_base"
+        label_key: "modern.story.v2200_party_convention_speech.c_base"
+        cost_usd: 0
+        stress_delta: 1
+        reputation_delta: 2
+      - id: "observe_from_floor"
+        label_key: "modern.story.v2200_party_convention_speech.c_observe"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v2200_grassroots_petition_drive"
+    title_key: "modern.story.v2200_grassroots_petition_drive.title"
+    body_key: "modern.story.v2200_grassroots_petition_drive.body"
+    category: "politics"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 18
+    max_age: 85
+    weight: 0.06
+    choices:
+      - id: "sign_and_canvass"
+        label_key: "modern.story.v2200_grassroots_petition_drive.c_canvass"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 2
+      - id: "donate_civic_fund"
+        label_key: "modern.story.v2200_grassroots_petition_drive.c_donate"
+        cost_usd: 25000
+        stress_delta: -1
+        reputation_delta: 2
+      - id: "stay_nonpartisan"
+        label_key: "modern.story.v2200_grassroots_petition_drive.c_decline"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v2200_coalition_budget_deadlock"
+    title_key: "modern.story.v2200_coalition_budget_deadlock.title"
+    body_key: "modern.story.v2200_coalition_budget_deadlock.body"
+    category: "politics"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 24
+    max_age: 85
+    weight: 0.05
+    choices:
+      - id: "back_fiscal_compromise"
+        label_key: "modern.story.v2200_coalition_budget_deadlock.c_compromise"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 2
+      - id: "hold_public_hearing"
+        label_key: "modern.story.v2200_coalition_budget_deadlock.c_hearing"
+        cost_usd: 0
+        stress_delta: 3
+        reputation_delta: 3
+      - id: "wait_out_gridlock"
+        label_key: "modern.story.v2200_coalition_budget_deadlock.c_wait"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v2200_constitutional_court_ruling"
+    title_key: "modern.story.v2200_constitutional_court_ruling.title"
+    body_key: "modern.story.v2200_constitutional_court_ruling.body"
+    category: "politics"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 21
+    max_age: 90
+    weight: 0.05
+    choices:
+      - id: "uphold_judicial_independence"
+        label_key: "modern.story.v2200_constitutional_court_ruling.c_uphold"
+        cost_usd: 0
+        stress_delta: 1
+        reputation_delta: 3
+      - id: "propose_statutory_amendment"
+        label_key: "modern.story.v2200_constitutional_court_ruling.c_amend"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 2
+      - id: "no_comment"
+        label_key: "modern.story.v2200_constitutional_court_ruling.c_quiet"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v2200_foreign_summit_protocol"
+    title_key: "modern.story.v2200_foreign_summit_protocol.title"
+    body_key: "modern.story.v2200_foreign_summit_protocol.body"
+    category: "politics"
+    critical: false
+    cooldown_ticks: 60
+    min_age: 25
+    max_age: 90
+    weight: 0.05
+    choices:
+      - id: "mediate_bilateral_accord"
+        label_key: "modern.story.v2200_foreign_summit_protocol.c_mediate"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 3
+      - id: "deliver_trade_address"
+        label_key: "modern.story.v2200_foreign_summit_protocol.c_trade"
+        cost_usd: 0
+        stress_delta: 1
+        reputation_delta: 2
+      - id: "attend_diplomatic_dinner"
+        label_key: "modern.story.v2200_foreign_summit_protocol.c_dinner"
+        cost_usd: 0
+        stress_delta: -2
+        reputation_delta: 1
+
+  - id: "v2200_civic_election_observer"
+    title_key: "modern.story.v2200_civic_election_observer.title"
+    body_key: "modern.story.v2200_civic_election_observer.body"
+    category: "politics"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 18
+    max_age: 85
+    weight: 0.06
+    choices:
+      - id: "serve_poll_observer"
+        label_key: "modern.story.v2200_civic_election_observer.c_serve"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 3
+      - id: "audit_precinct_tallies"
+        label_key: "modern.story.v2200_civic_election_observer.c_audit"
+        cost_usd: 0
+        stress_delta: 3
+        reputation_delta: 2
+      - id: "decline_commission"
+        label_key: "modern.story.v2200_civic_election_observer.c_decline"
+        cost_usd: 0
+        stress_delta: -1

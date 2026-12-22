@@ -301,8 +301,8 @@ func TestV2190JusticeDeportationWrongfulConvictionMigrationSafetyAndInstitutions
 	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdAppealWrongfulConviction, Payload: rawWC}); err != nil {
 		t.Fatalf("CmdAppealWrongfulConviction: %v", err)
 	}
-	if !slices.Contains([]string{"2.19.0"}, sim.SimVersion) {
-		t.Fatalf("expected SimVersion 2.19.0, got %s", sim.SimVersion)
+	if !slices.Contains([]string{"2.19.0", "2.20.0"}, sim.SimVersion) {
+		t.Fatalf("expected SimVersion >= 2.19.0, got %s", sim.SimVersion)
 	}
 	if err := ws.Ledger.VerifyConservation(); err != nil {
 		t.Fatalf("SFC conservation failed: %v", err)

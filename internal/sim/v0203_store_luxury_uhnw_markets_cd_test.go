@@ -35,6 +35,24 @@ func advanceMonthsResolveInterrupts(t *testing.T, eng *sim.Engine, months int) {
 			t.Fatalf("Advance(%d): %v", i, err)
 		}
 	}
+	for guard := 0; guard < 16 && len(eng.State.PendingInterrupts) > 0; guard++ {
+		intr := eng.State.PendingInterrupts[0]
+		resolved := false
+		for _, ch := range intr.Choices {
+			raw, _ := sim.MarshalPayload(sim.ResolveInterruptPayload{InterruptID: intr.ID, ChoiceID: ch.ID})
+			env := kernel.CommandEnvelope{Type: sim.CmdResolveInterrupt, Payload: raw}
+			if eng.Preview("en", env).Valid {
+				if _, err := eng.Apply(env); err != nil {
+					t.Fatalf("ResolveInterrupt(%s/%s): %v", intr.StoryletID, ch.ID, err)
+				}
+				resolved = true
+				break
+			}
+		}
+		if !resolved {
+			t.Fatalf("no resolvable choice for pending interrupt %s (%s)", intr.ID, intr.StoryletID)
+		}
+	}
 }
 
 func TestV0203CollectiblesAppreciationAndCGTSell(t *testing.T) {
