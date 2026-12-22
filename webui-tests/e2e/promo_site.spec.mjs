@@ -39,10 +39,10 @@ async function assertPromoFluidNoOverlap(page, label) {
   expect(report.cardOverlaps, `${label}: desktop card overlaps`).toEqual([]);
 }
 
-test.describe('Birthseed Promo Site (v2.8.0)', () => {
+test.describe('Birthseed Promo Site (v2.23.1)', () => {
   test.skip(!PROMO_URL, 'BIRTHSEED_PROMO_URL not configured');
 
-  test('auto-syncs OS theme & screenshots, leads with Desktop App CTA, filters CLI table, fluid zero-overlap & axe-core', async ({ browser }) => {
+  test('auto-syncs OS theme & screenshots, leads with Desktop App CTA, switches CLI OS tabs, fluid zero-overlap & axe-core', async ({ browser }) => {
     // 1. OS Dark prefers-color-scheme -> loads Dark screenshots automatically
     const darkCtx = await browser.newContext({ colorScheme: 'dark', viewport: { width: 1440, height: 900 } });
     const page = await darkCtx.newPage();
@@ -62,11 +62,16 @@ test.describe('Birthseed Promo Site (v2.8.0)', () => {
     await page.locator('.tui-tab[data-shot="money"]').click();
     await expect(page.locator('#tui-preview-img')).toHaveAttribute('src', /desktop_money_light\.png$/);
 
-    // Track 2 CLI OS filter actually filters rows!
-    await page.locator('[data-cli-filter="linux"]').click();
+    // Track 2 CLI OS selector tabs switch rows cleanly!
+    await page.locator('[data-cli-os="linux"]').click();
     await expect(page.locator('#release-matrix tr:not(.is-hidden)')).toHaveCount(2);
-    await page.locator('[data-cli-filter="all"]').click();
-    await expect(page.locator('#release-matrix tr:not(.is-hidden)')).toHaveCount(6);
+    await expect(page.locator('#release-matrix tr:not(.is-hidden)').first()).toContainText('linux_amd64');
+    await page.locator('[data-cli-os="darwin"]').click();
+    await expect(page.locator('#release-matrix tr:not(.is-hidden)')).toHaveCount(2);
+    await expect(page.locator('#release-matrix tr:not(.is-hidden)').first()).toContainText('darwin_arm64');
+    await page.locator('[data-cli-os="windows"]').click();
+    await expect(page.locator('#release-matrix tr:not(.is-hidden)')).toHaveCount(2);
+    await expect(page.locator('#release-matrix tr:not(.is-hidden)').first()).toContainText('windows_amd64');
 
     // Fluid zero-overlap across viewports
     for (const [w, h] of [[1440, 900], [1024, 768], [768, 1024], [390, 844]]) {
