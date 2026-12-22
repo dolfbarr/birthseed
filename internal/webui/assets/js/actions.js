@@ -169,7 +169,10 @@ export async function refreshAutopilotStatus() {
     const ap = await rpc('query.autopilot', { lang: state.lang });
     const meta = (ap && ap.meta) || {};
     state.autopilotEnabled = Boolean(meta.enabled);
-    state.autopilotPreset = meta.preset || 'balanced';
+    state.autopilotPreset = meta.preset || state.autopilotPreset || 'balanced';
+    if (meta.milestones && typeof meta.milestones === 'object') {
+      state.autopilotMilestones = { ...state.autopilotMilestones, ...meta.milestones };
+    }
     const btn = $('btn-autopilot');
     const lbl = $('lbl-autopilot');
     if (lbl) lbl.textContent = state.autopilotEnabled ? t('top.auto_on') : t('top.auto_off');
@@ -181,7 +184,11 @@ export async function toggleAutopilot() {
   const nextEnabled = !state.autopilotEnabled;
   state.autopilotPaused = false;
   state.autopilotPausedByInterrupt = false;
-  const ok = await applyCommand('toggle_autopilot', { enabled: nextEnabled, preset: state.autopilotPreset || 'balanced' }, { silentToast: true });
+  const ok = await applyCommand('toggle_autopilot', {
+    enabled: nextEnabled,
+    preset: state.autopilotPreset || 'balanced',
+    milestones: state.autopilotMilestones,
+  }, { silentToast: true });
   if (!ok) return;
   await refreshAutopilotStatus();
   showToast(
@@ -373,10 +380,11 @@ function applyLocalizedChromeLabels() {
 
   // Footer shortcuts & Refresh
   setText('lbl-foot-step', t('foot.step1'));
-  setText('lbl-foot-actions', t('foot.actions'));
+  setText('lbl-foot-help', t('foot.help'));
   setText('lbl-foot-launch', t('foot.new_life'));
   setText('lbl-foot-log', t('foot.book_log'));
   setText('lbl-foot-settings', t('foot.settings'));
+  setText('dlg-shortcuts-title', t('help.title'));
   setText('lbl-refresh', t('top.refresh'));
   setText('footer-seq', ru ? `Месяц ${(state.bundle && state.bundle.overview && state.bundle.overview.tick) || 0}` : `Month ${(state.bundle && state.bundle.overview && state.bundle.overview.tick) || 0}`);
 
@@ -602,6 +610,7 @@ export function renderAll() {
       travel: state.domainViews.travel,
       geo: state.domainViews.geo,
       remit: state.domainViews.remit,
+      onSearchGlobalCities: searchGlobalCities,
     }, applyCommand, async (iso) => {
       state.mapSelectedIso = iso;
       state.worldSub = 'mobility';
@@ -666,6 +675,33 @@ export function renderAll() {
   }
 }
 
+export async function searchGlobalCities(query) {
+  state.globalCityQuery = String(query || '').trim();
+  try {
+    const res = await rpc('query.global_cities', { query: state.globalCityQuery, limit: 20, lang: state.lang });
+    state.globalCityResults = Array.isArray(res) ? res : ((res && (res.cities || res.items)) || []);
+  } catch (e) {
+    state.globalCityResults = [];
+    showToast(formatRPCError(e, state.lang), true);
+  }
+  renderAll();
+}
+
+export async function startEvolvedWorld() {
+  try {
+    const res = await rpc('timeline.evolved_world', {});
+    if (res && res.id) state.timelineId = res.id;
+    state.deathShownTick = -1;
+    state.historyPts = [];
+    state.book = null;
+    const dlg = $('dlg-death');
+    if (dlg && dlg.open) dlg.close();
+    await resync();
+  } catch (e) {
+    showToast(formatRPCError(e, state.lang), true);
+  }
+}
+
 export async function openDeathDialog() {
   try {
     const [summary, reflection] = await Promise.all([
@@ -675,14 +711,17 @@ export async function openDeathDialog() {
     renderDeathModal(
       summary,
       reflection,
-      async (heirId) => {
+      async (heirId, petCustody) => {
         $('dlg-death').close();
-        await applyCommand('pass_to_heir', { heir_id: heirId });
+        const payload = { heir_id: heirId };
+        if (petCustody) payload.pet_custody_override = petCustody;
+        await applyCommand('pass_to_heir', payload);
       },
       () => {
         $('dlg-death').close();
         openLaunchModal();
       },
+      () => startEvolvedWorld(),
     );
     const dlg = $('dlg-death');
     const pdfBtn = $('btn-death-pdf-album');
@@ -1394,6 +1433,13 @@ export async function savePrefs(next) {
     if (prefs.auto_invest_basis) state.autoInvestBasis = prefs.auto_invest_basis;
     if (prefs.auto_invest_pct) state.autoInvestPct = prefs.auto_invest_pct;
     if (prefs.auto_invest_reserve_months) state.autoInvestReserveMonths = prefs.auto_invest_reserve_months;
+    if (prefs.default_cadence) state.defaultCadence = prefs.default_cadence;
+    if (prefs.storyteller_preset) state.storytellerPreset = prefs.storyteller_preset;
+    if (prefs.pronoun_policy) state.pronounPolicy = prefs.pronoun_policy;
+    if (prefs.autopilot_preset) state.autopilotPreset = prefs.autopilot_preset;
+    if (prefs.autopilot_milestones && typeof prefs.autopilot_milestones === 'object') {
+      state.autopilotMilestones = { ...state.autopilotMilestones, ...prefs.autopilot_milestones };
+    }
     if (typeof prefs.hide_decision_cards_auto === 'boolean') state.hideDecisionCardsAuto = prefs.hide_decision_cards_auto;
     if (prefs.default_play_speed) state.playSpeed = prefs.default_play_speed;
     if (prefs.break_reminder_minutes !== undefined) state.breakReminderMinutes = prefs.break_reminder_minutes;

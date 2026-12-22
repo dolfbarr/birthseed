@@ -98,19 +98,24 @@ export function renderHUDAndDossier(ov, pf) {
     }
   }
 
-  // Prominent Monthly Focus Selector (age-adapted labels + 1-line effect caption)
-  const isYouth = age < 18;
+  // Prominent Monthly Focus Selector (3-stage age-adapted labels: 0-5 early childhood, 6-17 youth, 18+ adult)
+  const isEarlyChild = age < 6;
+  const isYouth = age >= 6 && age < 18;
   document.querySelectorAll('.focus-pill').forEach((btn) => {
     const fKey = btn.dataset.focus;
     btn.classList.toggle('active', fKey === ov.focus);
-    const lblKey = isYouth ? `focus.youth.${fKey}` : `focus.${fKey}`;
+    const lblKey = isEarlyChild
+      ? `focus.early.${fKey}`
+      : (isYouth ? `focus.youth.${fKey}` : `focus.${fKey}`);
     const lblEl = btn.querySelector('.focus-lbl');
     if (lblEl) lblEl.textContent = t(lblKey, t(`focus.${fKey}`, fKey));
     else btn.textContent = t(lblKey, t(`focus.${fKey}`, fKey));
   });
   const hintEl = $('focus-effect-hint');
   if (hintEl && ov.focus) {
-    const hintKey = isYouth ? `focus.youth.hint.${ov.focus}` : `focus.hint.${ov.focus}`;
+    const hintKey = isEarlyChild
+      ? `focus.early.hint.${ov.focus}`
+      : (isYouth ? `focus.youth.hint.${ov.focus}` : `focus.hint.${ov.focus}`);
     hintEl.textContent = t(hintKey, t(`focus.hint.${ov.focus}`, ''));
   }
 

@@ -12,20 +12,13 @@ test.describe('Electron Action Command Center, Timelines Fork/Diff, Offline Repl
     try {
       await dismissInterruptIfOpen(page);
 
-      // Action Command Center: search, Show Locked toggle, select command, Check Impact, Execute Action
-      await page.keyboard.press('Slash');
-      await expect(page.locator('#dlg-actions')).toBeVisible({ timeout: 8_000 });
-      await assertCleanDialogScrollbars(page, 'Actions Command Center');
-      await page.locator('#btn-cmd-toggle-locked').click();
-      await page.locator('#btn-cmd-toggle-locked').click();
-      await page.locator('#cmd-search').fill('set_focus');
-      await page.locator('#cmd-list .cmd-item').first().click();
-      await expect(page.locator('#cmd-preview-box .preview-card')).toBeVisible({ timeout: 8_000 });
-      await page.locator('#btn-cmd-preview').click();
-      await page.locator('#btn-cmd-apply').click();
-      await expect(page.locator('#toast-bar .toast-err')).toHaveCount(0);
+      // Keyboard Shortcuts Help Modal (?): #dlg-actions retired from primary UI in v2.23.2
+      await expect(page.locator('#btn-actions')).toHaveCount(0);
+      await page.locator('#foot-btn-help').click();
+      await expect(page.locator('#dlg-shortcuts')).toBeVisible({ timeout: 8_000 });
+      await assertCleanDialogScrollbars(page, 'Keyboard Shortcuts Help');
       await page.keyboard.press('Escape');
-      await expect(page.locator('#dlg-actions')).toBeHidden({ timeout: 5_000 });
+      await expect(page.locator('#dlg-shortcuts')).toBeHidden({ timeout: 5_000 });
 
       // Timelines [F6]: Fork Current Branch, re-open F6, Compare Branches diff table, launch Weekly Challenge
       await page.keyboard.press('F6');

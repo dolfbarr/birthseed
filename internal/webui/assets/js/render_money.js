@@ -158,9 +158,12 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
       <td class="num">${esc(formatMoney(ln.monthly_payment))}</td>
       <td class="num">${esc(formatMonths(ln.remaining_months || 0, state.lang))}</td>
       <td>
-        ${ln.can_refinance
-          ? `<button class="cmd-btn cmd-primary" data-loan-refi="${esc(ln.loan_id)}" type="button">${esc(t('money.refinance'))}</button>`
-          : `<span class="muted small-note">${esc(ln.refi_reason || '—')}</span>`}
+        <div class="action-row">
+          ${ln.can_refinance
+            ? `<button class="cmd-btn cmd-primary" data-loan-refi="${esc(ln.loan_id)}" type="button">${esc(t('money.refinance'))}</button>`
+            : ''}
+          ${isAdult ? `<button class="cmd-btn" data-loan-prepay="${esc(ln.loan_id)}" type="button">${esc(ru ? 'Досрочно $1K' : 'Prepay $1K')}</button>` : ''}
+        </div>
       </td>
     </tr>`).join('');
 
@@ -193,9 +196,13 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
         <strong class="card-title">${esc(t('money.loans_title'))}</strong>
         ${isAdult ? `
           <div class="action-row">
+            <button class="cmd-btn" data-credit-act="draw_credit_line" type="button">${esc(ru ? 'Кредитная линия +$5K' : 'Draw Credit Line $5K')}</button>
+            <button class="cmd-btn" data-credit-act="repay_credit_line" type="button">${esc(ru ? 'Погасить линию $5K' : 'Repay Credit Line $5K')}</button>
             <button class="cmd-btn" data-credit-act="sbloc" type="button">${esc(t('money.draw_sbloc'))}</button>
+            <button class="cmd-btn" data-credit-act="repay_sbloc" type="button">${esc(ru ? 'Погасить SBLOC' : 'Repay SBLOC')}</button>
             <button class="cmd-btn" data-credit-act="heloc" type="button">${esc(t('money.draw_heloc'))}</button>
             ${age >= 65 ? `<button class="cmd-btn" data-credit-act="reverse_mortgage" type="button">${esc(t('money.reverse_mortgage'))}</button>` : ''}
+            <button class="cmd-btn" data-credit-act="file_bankruptcy" type="button">${esc(ru ? 'Банкротство' : 'File Bankruptcy')}</button>
           </div>` : `<span class="pill">${icon('lock', 'ico-xs')} ${esc(ru ? 'Кредитование с 18 лет' : 'Credit unlocks at 18+')}</span>`}
       </div>
       <div class="data-table-wrap">
@@ -217,14 +224,22 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
       if (onApply) onApply('refinance_loan', { loan_id: Number(btn.dataset.loanRefi), rate_type: 'fixed', term_months: 240 });
     });
   });
+  wrap.querySelectorAll('[data-loan-prepay]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (onApply) onApply('prepay_loan', { loan_id: Number(btn.dataset.loanPrepay), amount: 100000 });
+    });
+  });
   wrap.querySelectorAll('[data-credit-act]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!onApply) return;
-      if (btn.dataset.creditAct === 'sbloc') onApply('draw_sbloc', { amount: 5000000 });
-      else if (btn.dataset.creditAct === 'heloc') {
-        if (onOpenActions) onOpenActions('modern:cmd:draw_heloc');
-        else onApply('modern:cmd:draw_heloc', { amount: 5000000 });
-      } else if (btn.dataset.creditAct === 'reverse_mortgage') onApply('open_reverse_mortgage', {});
+      const act = btn.dataset.creditAct;
+      if (act === 'sbloc') onApply('draw_sbloc', { amount: 5000000 });
+      else if (act === 'repay_sbloc') onApply('repay_sbloc', { amount: 5000000 });
+      else if (act === 'draw_credit_line') onApply('draw_credit_line', { amount: 500000 });
+      else if (act === 'repay_credit_line') onApply('repay_credit_line', { amount: 500000 });
+      else if (act === 'heloc') onApply('modern:cmd:draw_heloc', { amount: 5000000 });
+      else if (act === 'reverse_mortgage') onApply('open_reverse_mortgage', {});
+      else if (act === 'file_bankruptcy') onApply('file_bankruptcy', {});
     });
   });
 }
@@ -247,7 +262,15 @@ export function renderExtendedMarketsSection(extData, onApply) {
       <td class="num">${Number(b.yield_5y || 0).toFixed(2)}%</td>
       <td class="num">${Number(b.yield_10y || 0).toFixed(2)}%</td>
       <td class="num">${esc(formatMoney(b.owned_value))}</td>
-      <td>${isAdult ? `<button class="cmd-btn" data-buy-bond="${esc(b.country_id)}" type="button">${esc(ru ? 'Купить 5л' : 'Buy 5Y')}</button>` : `<span class="muted small-note">18+</span>`}</td>
+      <td>${isAdult ? `<div class="action-row">
+        <select class="compact-select" data-bond-tenor-sel="${esc(b.country_id)}" aria-label="${esc(ru ? 'Срок облигации' : 'Bond Tenor')}">
+          <option value="24">2Y</option>
+          <option value="60" selected>5Y</option>
+          <option value="120">10Y</option>
+        </select>
+        <button class="cmd-btn" data-buy-bond="${esc(b.country_id)}" type="button">${esc(ru ? 'Купить' : 'Buy')}</button>
+        ${b.bond_id ? `<button class="cmd-btn" data-sell-bond="${esc(b.bond_id)}" type="button">${esc(ru ? 'Продать' : 'Sell')}</button>` : ''}
+      </div>` : `<span class="muted small-note">18+</span>`}</td>
     </tr>`).join('');
 
   const depRows = deposits.map((d) => `
@@ -256,16 +279,35 @@ export function renderExtendedMarketsSection(extData, onApply) {
       <td class="num">${esc(formatMoney(d.principal))}</td>
       <td class="num pos">${Number(d.annual_rate || 0).toFixed(2)}%</td>
       <td class="num">${esc(formatMonths(d.tenor_months, state.lang))}</td>
+      <td>${isAdult && (d.deposit_id || d.entity_id) ? `<button class="cmd-btn" data-redeem-cd="${esc(d.deposit_id || d.entity_id)}" type="button">${esc(ru ? 'Закрыть' : 'Redeem')}</button>` : '—'}</td>
     </tr>`).join('');
 
   const altCards = [
-    ...angels.map((a) => `<div class="sub-card"><div class="bold">${esc(a.deal_name)}</div><div class="muted small-note">${esc(ru ? 'Ангел' : 'Angel')} · ${esc(a.sector)} · ${esc(ru ? 'Мин.' : 'Min')} ${esc(a.min_ticket)} · ${esc(formatMonths(a.maturity_mo, state.lang))}</div></div>`),
-    ...lps.map((l) => `<div class="sub-card"><div class="bold">${esc(l.fund_name)}</div><div class="muted small-note">LP · ${esc(l.strategy)} · ${esc(l.sector)} · ${esc(ru ? 'Мин.' : 'Min')} ${esc(l.min_commit)} · ${esc(formatMonths(l.lockup_mo, state.lang))}</div></div>`),
+    ...angels.map((a, idx) => `<div class="sub-card">
+      <div class="bold">${esc(a.deal_name)}</div>
+      <div class="muted small-note">${esc(ru ? 'Ангел' : 'Angel')} · ${esc(a.sector)} · ${esc(ru ? 'Мин.' : 'Min')} ${esc(a.min_ticket)} · ${esc(formatMonths(a.maturity_mo, state.lang))}</div>
+      ${isAdult ? `<div class="action-row"><button class="cmd-btn cmd-primary" data-invest-angel="${esc(String(a.offer_slot ?? idx))}" type="button">${esc(ru ? 'Инвестировать' : 'Invest Angel')}</button></div>` : ''}
+    </div>`),
+    ...lps.map((l, idx) => `<div class="sub-card">
+      <div class="bold">${esc(l.fund_name)}</div>
+      <div class="muted small-note">LP · ${esc(l.strategy)} · ${esc(l.sector)} · ${esc(ru ? 'Мин.' : 'Min')} ${esc(l.min_commit)} · ${esc(formatMonths(l.lockup_mo, state.lang))}</div>
+      ${isAdult ? `<div class="action-row"><button class="cmd-btn cmd-primary" data-commit-lp="${esc(String(l.offer_slot ?? idx))}" type="button">${esc(ru ? 'Войти в фонд LP' : 'Commit LP Fund')}</button></div>` : ''}
+    </div>`),
   ].join('');
 
   return `
     <div class="card divider-top">
-      <div class="section-title">${esc(ru ? 'Гособлигации и срочные вклады' : 'Sovereign Bonds & Fixed-Term Deposits')}</div>
+      <div class="section-header-row">
+        <strong class="card-title">${esc(ru ? 'Гособлигации и срочные вклады' : 'Sovereign Bonds & Fixed-Term Deposits')}</strong>
+        ${isAdult ? `<div class="form-row">
+          <select id="cd-tenor-sel" class="compact-select" aria-label="${esc(ru ? 'Срок вклада' : 'CD Tenor')}">
+            <option value="3">3m</option>
+            <option value="12" selected>12m</option>
+            <option value="36">36m</option>
+          </select>
+          <button id="btn-open-cd" class="cmd-btn" type="button">${esc(ru ? 'Открыть вклад $5K' : 'Open CD $5K')}</button>
+        </div>` : ''}
+      </div>
       <div class="data-table-wrap">
         <table class="data-table">
           <thead><tr><th>${esc(ru ? 'Эмитент' : 'Issuer')}</th><th class="num">1Y</th><th class="num">5Y</th><th class="num">10Y</th><th class="num">${esc(ru ? 'В портфеле' : 'Held')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
@@ -276,7 +318,7 @@ export function renderExtendedMarketsSection(extData, onApply) {
         <div class="section-title divider-top">${esc(ru ? 'Активные срочные вклады' : 'Active Fixed-Term CDs')}</div>
         <div class="data-table-wrap">
           <table class="data-table">
-            <thead><tr><th>${esc(ru ? 'Банк / Страна' : 'Bank / Country')}</th><th class="num">${esc(ru ? 'Сумма' : 'Principal')}</th><th class="num">${esc(ru ? 'Ставка' : 'APY')}</th><th class="num">${esc(ru ? 'Срок' : 'Tenor')}</th></tr></thead>
+            <thead><tr><th>${esc(ru ? 'Банк / Страна' : 'Bank / Country')}</th><th class="num">${esc(ru ? 'Сумма' : 'Principal')}</th><th class="num">${esc(ru ? 'Ставка' : 'APY')}</th><th class="num">${esc(ru ? 'Срок' : 'Tenor')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
             <tbody>${depRows}</tbody>
           </table>
         </div>` : ''}
@@ -288,7 +330,37 @@ export function bindExtendedMarketsEvents(root, onApply) {
   if (!root || !onApply) return;
   root.querySelectorAll('[data-buy-bond]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      onApply('buy_bond', { country_id: Number(btn.dataset.buyBond), tenor_months: 60, principal: 500000 });
+      const cid = btn.dataset.buyBond;
+      const sel = root.querySelector(`[data-bond-tenor-sel="${cid}"]`);
+      const tenor_months = Number((sel && sel.value) || 60);
+      onApply('buy_bond', { country_id: Number(cid), tenor_months, principal: 500000 });
+    });
+  });
+  root.querySelectorAll('[data-sell-bond]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      onApply('sell_bond', { bond_id: Number(btn.dataset.sellBond) });
+    });
+  });
+  const openCdBtn = root.querySelector('#btn-open-cd');
+  if (openCdBtn) {
+    openCdBtn.addEventListener('click', () => {
+      const tenor_months = Number((root.querySelector('#cd-tenor-sel') && root.querySelector('#cd-tenor-sel').value) || 12);
+      onApply('open_cd', { principal: 500000, tenor_months });
+    });
+  }
+  root.querySelectorAll('[data-redeem-cd]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      onApply('redeem_cd', { deposit_id: Number(btn.dataset.redeemCd) });
+    });
+  });
+  root.querySelectorAll('[data-invest-angel]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      onApply('invest_angel', { offer_slot: Number(btn.dataset.investAngel) });
+    });
+  });
+  root.querySelectorAll('[data-commit-lp]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      onApply('commit_lp_fund', { offer_slot: Number(btn.dataset.commitLp) });
     });
   });
 }

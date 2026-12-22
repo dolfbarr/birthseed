@@ -232,10 +232,44 @@ export function renderDynamicSettingsOptions() {
   if ($('set-pause-reflect')) $('set-pause-reflect').checked = Boolean(state.pauseAndReflect);
   if ($('set-hide-cards-auto')) $('set-hide-cards-auto').checked = Boolean(state.hideDecisionCardsAuto);
   if ($('set-tutorial-hints')) $('set-tutorial-hints').checked = Boolean(state.tutorialHintsEnabled);
+  if ($('set-default-cadence')) $('set-default-cadence').value = state.defaultCadence || '1m';
+  if ($('set-storyteller-preset')) $('set-storyteller-preset').value = state.storytellerPreset || 'balanced';
+  if ($('set-pronoun-policy')) $('set-pronoun-policy').value = state.pronounPolicy || 'current';
+  if ($('set-autopilot-preset')) $('set-autopilot-preset').value = state.autopilotPreset || 'balanced';
+  const ms = state.autopilotMilestones || {};
+  if ($('set-ap-ms-marriage')) $('set-ap-ms-marriage').checked = ms.marriage_or_proposal !== false;
+  if ($('set-ap-ms-child')) $('set-ap-ms-child').checked = ms.child_birth_or_adoption !== false;
+  if ($('set-ap-ms-grad')) $('set-ap-ms-grad').checked = ms.university_graduation !== false;
+  if ($('set-ap-ms-layoff')) $('set-ap-ms-layoff').checked = ms.layoff_or_termination !== false;
+  if ($('set-ap-ms-arrest')) $('set-ap-ms-arrest').checked = ms.arrest_indictment_audit !== false;
+  if ($('set-ap-ms-reloc')) $('set-ap-ms-reloc').checked = ms.international_relocation !== false;
+  if ($('set-ap-ms-illness')) $('set-ap-ms-illness').checked = ms.chronic_illness_or_crisis !== false;
+  if ($('set-ap-ms-death')) $('set-ap-ms-death').checked = ms.death_or_heir_selection !== false;
   if ($('set-audio-enabled')) $('set-audio-enabled').checked = Boolean(state.audioEnabled);
   if ($('set-audio-master')) $('set-audio-master').value = String(state.masterVolume ?? 80);
   if ($('set-audio-music')) $('set-audio-music').value = String(state.musicVolume ?? 55);
   if ($('set-audio-sfx')) $('set-audio-sfx').value = String(state.sfxVolume ?? 65);
+}
+
+export function renderShortcutsHelpModal() {
+  const body = $('shortcuts-body');
+  if (!body) return;
+  const ru = state.lang === 'ru';
+  const rows = [
+    ['Space', ru ? 'Продвинуть на 1 месяц / Пауза автовоспроизведения' : 'Advance 1 month / Pause auto-play'],
+    ['B', ru ? 'Переключить Книгу жизни и Хронику' : 'Toggle Life Book & Chronicle'],
+    ['F2', ru ? 'Открыть настройки рабочей станции' : 'Open Workstation Settings'],
+    ['F5', ru ? 'Новая жизнь, песочница и моды' : 'New Life, Sandbox & Mod Packs'],
+    ['F6 / T', ru ? 'Ветки времени и еженедельное испытание' : 'Timeline Branches & Weekly Challenge'],
+    ['M', ru ? 'Включить / выключить звук' : 'Toggle Audio Mute'],
+    ['Ctrl+S', ru ? 'Сохранить текущую ветку' : 'Save Current Timeline'],
+    ['1–9', ru ? 'Выбрать вариант в карточке события' : 'Choose option in Decision Interrupt'],
+    ['Esc', ru ? 'Свернуть событие / Закрыть окно' : 'Minimize Interrupt / Close Modal'],
+    ['?', ru ? 'Показать эту справку по клавишам' : 'Show this Keyboard Shortcuts guide'],
+  ];
+  body.innerHTML = rows.map(([k, desc]) =>
+    `<div class="kv-row"><kbd class="keycap">${esc(k)}</kbd><span class="small-note">${esc(desc)}</span></div>`
+  ).join('');
 }
 
 const RAW_DEV_FIELD_RE = /(?:^|_)(?:id|def_id|entity_id|city_id|country_id|market_id|business_id|bond_id|case_id|child_id|loan_id|property_id|target_id|heir_id|minor|minor_units|purchase_price|down_payment|amount_local|budget_usd|commitment_usd|millis|seq|tick)$/i;

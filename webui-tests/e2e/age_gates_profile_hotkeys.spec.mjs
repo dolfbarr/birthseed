@@ -71,43 +71,14 @@ test.describe('Age Gates, Actions Hub Live Refresh, Launch Isolation & 5-Tab Set
     await waitForWorkstationReady(page);
     await dismissInterruptIfOpen(page);
 
-    // 1. Actions Command Center (#dlg-actions): defaults to Available Now, Show Locked toggle works, zero clipped rows, zero raw JSON
-    await page.locator('#btn-actions').click();
-    await expect(page.locator('#dlg-actions')).toBeVisible();
-    await assertNoDoubleScrollbars(page, 'Actions Hub');
-    await expect(page.locator('#cmd-cat-tabs')).toContainText('Available Now', { timeout: 8_000 });
-    const availOnlyCount = await page.locator('#cmd-list .cmd-item').count();
-    expect(availOnlyCount, 'Available Now should show executable items').toBeGreaterThan(0);
-
-    await page.locator('#btn-cmd-toggle-locked').click();
-    await expect(page.locator('#btn-cmd-toggle-locked')).toHaveClass(/cmd-primary/);
-    const withLockedCount = await page.locator('#cmd-list .cmd-item').count();
-    expect(withLockedCount, 'Show Locked toggle should reveal locked actions').toBeGreaterThanOrEqual(availOnlyCount);
-
-    // Verify rows inside #cmd-list are not horizontally clipped or zero-height
-    const rowMetrics = await page.evaluate(() => {
-      const list = document.getElementById('cmd-list');
-      if (!list) return { ok: false, reason: 'missing #cmd-list' };
-      const items = Array.from(list.querySelectorAll('.cmd-item')).slice(0, 8);
-      for (const it of items) {
-        const r = it.getBoundingClientRect();
-        if (r.height < 24 || r.width < 120) {
-          return { ok: false, reason: `clipped row ${r.width}x${r.height}` };
-        }
-      }
-      return { ok: true, overflowX: list.scrollWidth - list.clientWidth };
-    });
-    expect(rowMetrics.ok, rowMetrics.reason || '').toBe(true);
-    expect(rowMetrics.overflowX).toBeLessThanOrEqual(4);
-
-    // Select an available item and verify structured preview card (no raw JSON blob)
-    await page.locator('#btn-cmd-toggle-locked').click();
-    await page.locator('#cmd-list .cmd-item').first().click();
-    await expect(page.locator('#cmd-preview-box .preview-card')).toBeVisible({ timeout: 5_000 });
-    const previewText = (await page.locator('#cmd-preview-box').textContent()) || '';
-    expect(previewText).not.toMatch(/"valid"\s*:/);
-    await page.locator('#dlg-actions [data-close="dlg-actions"]').click();
-    await expect(page.locator('#dlg-actions')).toBeHidden();
+    // 1. Primary chrome retires #btn-actions / #foot-btn-actions; '?' opens Keyboard Shortcuts modal
+    await expect(page.locator('#btn-actions')).toHaveCount(0);
+    await expect(page.locator('#foot-btn-actions')).toHaveCount(0);
+    await page.locator('#foot-btn-help').click();
+    await expect(page.locator('#dlg-shortcuts')).toBeVisible();
+    await assertNoDoubleScrollbars(page, 'Shortcuts Help');
+    await page.locator('#dlg-shortcuts [data-close="dlg-shortcuts"]').click();
+    await expect(page.locator('#dlg-shortcuts')).toBeHidden();
 
     // 2. Random Birth modal (#dlg-launch): zero massive vertical blank void
     await page.locator('#btn-launch').click();

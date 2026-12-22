@@ -23,6 +23,18 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
   if (sub === 'secrets') {
     const own = items.filter((r) => r.group === 'own');
     const lev = items.filter((r) => r.group === 'leverage');
+    const covertBarHTML = age >= 18 ? `
+      <div class="card divider-top" id="covert-ops-panel">
+        <div class="section-header-row">
+          <strong class="card-title">${esc(ru ? 'Контрразведка и скрытые операции' : 'Counter-Intelligence & Covert Operations')}</strong>
+          ${m.counter_intel_months_left ? `<span class="pill pos">${esc(ru ? `Защита ${m.counter_intel_months_left} мес.` : `Protected ${m.counter_intel_months_left}m`)}</span>` : ''}
+        </div>
+        <div class="action-row">
+          <button class="cmd-btn" data-pow-cmd="counter_intel" data-pow-mode="sweep_leaks" type="button">${esc(ru ? 'Зачистить утечки' : 'Sweep Leaks')}</button>
+          <button class="cmd-btn" data-pow-cmd="hire_pi" data-pow-tier="1" type="button">${esc(ru ? 'Нанять детектива' : 'Hire PI')}</button>
+          <button class="cmd-btn" data-pow-cmd="corporate_espionage" data-pow-mode="insider_tip" type="button">${esc(ru ? 'Корп. разведка' : 'Corporate Espionage')}</button>
+        </div>
+      </div>` : '';
     if (!own.length && !lev.length) {
       wrap.innerHTML = `
         <div class="discover-card">
@@ -33,48 +45,53 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
               : 'No compromising personal secrets or leverage dossiers recorded yet. They emerge through high-stakes decisions, career rivalries, and life events.')}</div>
           </div>
           <span class="pill pos">${esc(ru ? 'Чистая репутация' : 'Clean Slate')}</span>
+        </div>${covertBarHTML}`;
+    } else {
+      const ownRows = own.map((r) => `
+        <tr>
+          <td class="bold">${esc(r.kind_label || humanizeEnum(r.kind))}</td>
+          <td class="num"><span class="pill ${Number(r.severity) >= 75 ? 'pill-crit' : 'warn'}">${esc(String(r.severity))}/100 ${esc(r.band || '')}</span></td>
+          <td>${r.exposed ? `<span class="neg bold">${esc(ru ? 'Раскрыто' : 'Exposed')}</span>` : `<span class="muted">${esc(ru ? 'Скрыто' : 'Concealed')}</span>`}</td>
+          <td>${!r.exposed ? `<div class="action-row">
+            <button class="cmd-btn" data-pow-cmd="negotiate_nda" data-pow-id="${esc(r.id)}" type="button">${esc(ru ? 'Подписать NDA' : 'Negotiate NDA')}</button>
+            <button class="cmd-btn" data-pow-cmd="counter_intel" data-pow-mode="shred_evidence" data-pow-id="${esc(r.id)}" type="button">${esc(ru ? 'Уничтожить улики' : 'Shred Evidence')}</button>
+            <button class="cmd-btn" data-pow-cmd="preemptive_confess" data-pow-id="${esc(r.id)}" type="button">${esc(ru ? 'Признаться заранее' : 'Preemptive Confess')}</button>
+          </div>` : '—'}</td>
+        </tr>`).join('');
+      const levRows = lev.map((r) => `
+        <tr>
+          <td class="bold">${esc(r.target_name || r.target_id)}</td>
+          <td>${esc(r.kind_label || humanizeEnum(r.kind))}</td>
+          <td class="num"><span class="pill ${Number(r.severity) >= 75 ? 'pill-crit' : 'warn'}">${esc(String(r.severity))}/100 ${esc(r.band || '')}</span></td>
+          <td>
+            <div class="action-row">
+              <button class="cmd-btn" data-pow-cmd="demand_blackmail" data-pow-id="${esc(r.id)}" type="button">${esc(ru ? 'Шантаж' : 'Blackmail')}</button>
+              <button class="cmd-btn" data-pow-cmd="leak_to_press" data-pow-id="${esc(r.id)}" type="button">${esc(ru ? 'Слив в прессу' : 'Leak')}</button>
+            </div>
+          </td>
+        </tr>`).join('');
+      wrap.innerHTML = `
+        <div class="kpi-strip">
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Личные тайны' : 'Own Vulnerabilities')}</div><div class="kpi-val warn">${esc(String(m.own_count ?? own.length))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Досье на других' : 'Leverage Dossiers')}</div><div class="kpi-val accent">${esc(String(m.leverage_count ?? lev.length))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Активные операции' : 'Active Ops')}</div><div class="kpi-val">${esc(String(m.active_ops_count ?? 0))}</div></div>
+        </div>
+        ${covertBarHTML}
+        <div class="section-title">${esc(ru ? 'Личные уязвимости' : 'Own Vulnerabilities')}</div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>${esc(ru ? 'Тип тайны' : 'Secret Kind')}</th><th class="num">${esc(ru ? 'Тяжесть' : 'Severity')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
+            <tbody>${ownRows || `<tr><td colspan="4" class="muted">${esc(ru ? 'Личных тайн нет.' : 'No personal compromising secrets recorded.')}</td></tr>`}</tbody>
+          </table>
+        </div>
+        <div class="section-title divider-top">${esc(ru ? 'Досье на персонажей' : 'Leverage Dossiers on NPCs')}</div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>${esc(ru ? 'Цель' : 'Target')}</th><th>${esc(ru ? 'Тип' : 'Kind')}</th><th class="num">${esc(ru ? 'Тяжесть' : 'Severity')}</th><th>${esc(ru ? 'Действия' : 'Operations')}</th></tr></thead>
+            <tbody>${levRows || `<tr><td colspan="4" class="muted">${esc(ru ? 'Компромат пока не собран.' : 'No leverage dossiers acquired yet.')}</td></tr>`}</tbody>
+          </table>
         </div>`;
-      return;
     }
-    const ownRows = own.map((r) => `
-      <tr>
-        <td class="bold">${esc(r.kind_label || humanizeEnum(r.kind))}</td>
-        <td class="num"><span class="pill ${Number(r.severity) >= 75 ? 'pill-crit' : 'warn'}">${esc(String(r.severity))}/100 ${esc(r.band || '')}</span></td>
-        <td>${r.exposed ? `<span class="neg bold">${esc(ru ? 'Раскрыто' : 'Exposed')}</span>` : `<span class="muted">${esc(ru ? 'Скрыто' : 'Concealed')}</span>`}</td>
-        <td>${!r.exposed ? `<button class="cmd-btn" data-pow-cmd="negotiate_nda" data-pow-id="${esc(r.id)}" type="button">${esc(ru ? 'Подписать NDA' : 'Negotiate NDA')}</button>` : '—'}</td>
-      </tr>`).join('');
-    const levRows = lev.map((r) => `
-      <tr>
-        <td class="bold">${esc(r.target_name || r.target_id)}</td>
-        <td>${esc(r.kind_label || humanizeEnum(r.kind))}</td>
-        <td class="num"><span class="pill ${Number(r.severity) >= 75 ? 'pill-crit' : 'warn'}">${esc(String(r.severity))}/100 ${esc(r.band || '')}</span></td>
-        <td>
-          <div class="action-row">
-            <button class="cmd-btn" data-pow-cmd="demand_blackmail" data-pow-id="${esc(r.id)}" type="button">${esc(ru ? 'Шантаж' : 'Blackmail')}</button>
-            <button class="cmd-btn" data-pow-cmd="leak_to_press" data-pow-id="${esc(r.id)}" type="button">${esc(ru ? 'Слив в прессу' : 'Leak')}</button>
-          </div>
-        </td>
-      </tr>`).join('');
-    wrap.innerHTML = `
-      <div class="kpi-strip">
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Личные тайны' : 'Own Vulnerabilities')}</div><div class="kpi-val warn">${esc(String(m.own_count ?? own.length))}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Досье на других' : 'Leverage Dossiers')}</div><div class="kpi-val accent">${esc(String(m.leverage_count ?? lev.length))}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Активные операции' : 'Active Ops')}</div><div class="kpi-val">${esc(String(m.active_ops_count ?? 0))}</div></div>
-      </div>
-      <div class="section-title">${esc(ru ? 'Личные уязвимости' : 'Own Vulnerabilities')}</div>
-      <div class="data-table-wrap">
-        <table class="data-table">
-          <thead><tr><th>${esc(ru ? 'Тип тайны' : 'Secret Kind')}</th><th class="num">${esc(ru ? 'Тяжесть' : 'Severity')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
-          <tbody>${ownRows || `<tr><td colspan="4" class="muted">${esc(ru ? 'Личных тайн нет.' : 'No personal compromising secrets recorded.')}</td></tr>`}</tbody>
-        </table>
-      </div>
-      <div class="section-title divider-top">${esc(ru ? 'Досье на персонажей' : 'Leverage Dossiers on NPCs')}</div>
-      <div class="data-table-wrap">
-        <table class="data-table">
-          <thead><tr><th>${esc(ru ? 'Цель' : 'Target')}</th><th>${esc(ru ? 'Тип' : 'Kind')}</th><th class="num">${esc(ru ? 'Тяжесть' : 'Severity')}</th><th>${esc(ru ? 'Действия' : 'Operations')}</th></tr></thead>
-          <tbody>${levRows || `<tr><td colspan="4" class="muted">${esc(ru ? 'Компромат пока не собран.' : 'No leverage dossiers acquired yet.')}</td></tr>`}</tbody>
-        </table>
-      </div>`;
   } else if (sub === 'crime') {
     if (age < 18) {
       wrap.innerHTML = `
@@ -396,6 +413,19 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
       if (!onApply) return;
       if (cmd === 'negotiate_nda') {
         onApply(cmd, { secret_id: btn.dataset.powId, payment_mode: 'lump_sum' });
+      } else if (cmd === 'counter_intel') {
+        const mode = btn.dataset.powMode || 'sweep_leaks';
+        const payload = { mode };
+        if (btn.dataset.powId) payload.secret_id = btn.dataset.powId;
+        onApply(cmd, payload);
+      } else if (cmd === 'preemptive_confess') {
+        onApply(cmd, { secret_id: btn.dataset.powId });
+      } else if (cmd === 'hire_pi') {
+        const contacts = (state.bundle && state.bundle.contacts) || [];
+        const target = contacts.find((c) => c.alive !== false && Number(c.entity_id) > 0);
+        onApply(cmd, { target_id: Number((target && target.entity_id) || 0), tier: Number(btn.dataset.powTier || 1) });
+      } else if (cmd === 'corporate_espionage') {
+        onApply(cmd, { mode: btn.dataset.powMode || 'insider_tip' });
       } else if (cmd === 'leak_to_press') {
         onApply(cmd, { secret_id: btn.dataset.powId, anonymous: true });
       } else if (cmd === 'demand_blackmail') {

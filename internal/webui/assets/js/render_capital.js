@@ -117,6 +117,8 @@ export function renderCapitalPanel(sub, data, onApply) {
           <td>
             ${!r.blocked && age >= 18 ? `<div class="action-row">
               <button class="cmd-btn" data-remit-send="${esc(r.entity_id)}" type="button">${esc(ru ? 'Отправить $500' : 'Wire $500')}</button>
+              <button class="cmd-btn cmd-primary" data-remit-monthly="${esc(r.entity_id)}" type="button">${esc(ru ? 'Ежемесячно $300' : 'Set $300/mo')}</button>
+              <button class="cmd-btn" data-remit-cancel="${esc(r.entity_id)}" type="button">${esc(ru ? 'Стоп перевод' : 'Cancel Monthly')}</button>
               <button class="cmd-btn" data-remit-sponsor="${esc(r.entity_id)}" type="button">${esc(ru ? 'Спонсор визы' : 'Sponsor Visa')}</button>
             </div>` : '—'}
           </td>
@@ -162,6 +164,16 @@ export function renderCapitalPanel(sub, data, onApply) {
   wrap.querySelectorAll('[data-remit-send]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (onApply) onApply('send_remittance_one_off', { recipient_id: Number(btn.dataset.remitSend), amount: 50000 });
+    });
+  });
+  wrap.querySelectorAll('[data-remit-monthly]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (onApply) onApply('set_remittance', { recipient_id: Number(btn.dataset.remitMonthly), monthly_amount: 30000 });
+    });
+  });
+  wrap.querySelectorAll('[data-remit-cancel]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (onApply) onApply('set_remittance', { recipient_id: Number(btn.dataset.remitCancel), monthly_amount: 0, cancel: true });
     });
   });
   wrap.querySelectorAll('[data-remit-sponsor]').forEach((btn) => {

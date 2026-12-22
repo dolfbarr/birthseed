@@ -139,15 +139,15 @@ test.describe('Electron Custom Birth Studio, 5-Tab Settings Matrix & Interrupts/
       await dismissInterruptIfOpen(page);
 
       // Top-Layer Modal Toast Host renders inside dialog[open]
-      await page.keyboard.press('Slash');
-      await expect(page.locator('#dlg-actions')).toBeVisible({ timeout: 5_000 });
+      await page.keyboard.press('F2');
+      await expect(page.locator('#dlg-settings')).toBeVisible({ timeout: 5_000 });
       await page.evaluate(async () => {
         const mod = await import('/js/state.js');
         mod.showToast('Electron Top-Layer toast test', true);
       });
-      await expect(page.locator('#dlg-actions > .modal-toast-host .toast-err')).toBeVisible({ timeout: 5_000 });
+      await expect(page.locator('#dlg-settings > .modal-toast-host .toast-err')).toBeVisible({ timeout: 5_000 });
       await page.keyboard.press('Escape');
-      await expect(page.locator('#dlg-actions')).toBeHidden({ timeout: 5_000 });
+      await expect(page.locator('#dlg-settings')).toBeHidden({ timeout: 5_000 });
 
       // Step until a decision interrupt opens -> verify Minimize -> Inspect Money tab -> Reopen -> Resolve!
       await page.locator('#btn-step-boundary').click();

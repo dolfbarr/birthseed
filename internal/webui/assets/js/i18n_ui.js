@@ -78,9 +78,11 @@ export const UI_DICT = {
     // Footer shortcuts
     'foot.step1': '+1m',
     'foot.actions': 'Actions',
+    'foot.help': 'Shortcuts',
     'foot.new_life': 'New Life',
     'foot.book_log': 'Book / Log',
     'foot.settings': 'Settings',
+    'help.title': 'Keyboard Shortcuts',
 
     // Left & Right Pane Headers
     'pane.dossier': 'Character',
@@ -112,6 +114,11 @@ export const UI_DICT = {
     'focus.youth.network': 'Friends',
     'focus.youth.scout_deals': 'Hobbies',
     'focus.youth.recover': 'Rest',
+    'focus.early.grind_career': 'Play',
+    'focus.early.upskill': 'Curiosity',
+    'focus.early.network': 'Family',
+    'focus.early.scout_deals': 'Explore',
+    'focus.early.recover': 'Nap & Rest',
     'focus.hint.grind_career': 'Boosts job performance and promotions',
     'focus.hint.upskill': 'Accelerates education and skill growth',
     'focus.hint.network': 'Deepens bonds and social opportunities',
@@ -122,6 +129,11 @@ export const UI_DICT = {
     'focus.youth.hint.network': 'Strengthens family and childhood friendships',
     'focus.youth.hint.scout_deals': 'Explores creative interests and talents',
     'focus.youth.hint.recover': 'Protects health and keeps stress low',
+    'focus.early.hint.grind_career': 'Encourages joyful play and motor skills',
+    'focus.early.hint.upskill': 'Sparks early curiosity and speech growth',
+    'focus.early.hint.network': 'Deepens warmth and attachment with family',
+    'focus.early.hint.scout_deals': 'Explores surroundings and early interests',
+    'focus.early.hint.recover': 'Protects early health and restful sleep',
 
     // Dossier labels
     'dossier.gifts': 'Talents',
@@ -408,9 +420,11 @@ export const UI_DICT = {
 
     'foot.step1': '+1 мес.',
     'foot.actions': 'Действия',
+    'foot.help': 'Клавиши',
     'foot.new_life': 'Новая жизнь',
     'foot.book_log': 'Книга / Хроника',
     'foot.settings': 'Настройки',
+    'help.title': 'Горячие клавиши',
 
     'pane.dossier': 'Персонаж',
     'pane.focus': 'Фокус месяца',
@@ -440,6 +454,11 @@ export const UI_DICT = {
     'focus.youth.network': 'Друзья',
     'focus.youth.scout_deals': 'Хобби',
     'focus.youth.recover': 'Отдых',
+    'focus.early.grind_career': 'Игры',
+    'focus.early.upskill': 'Познание',
+    'focus.early.network': 'Семья',
+    'focus.early.scout_deals': 'Окружение',
+    'focus.early.recover': 'Сон и покой',
     'focus.hint.grind_career': 'Ускоряет рост на работе и повышения',
     'focus.hint.upskill': 'Усиливает обучение и развитие навыков',
     'focus.hint.network': 'Укрепляет отношения и полезные знакомства',
@@ -450,6 +469,11 @@ export const UI_DICT = {
     'focus.youth.hint.network': 'Укрепляет семью и детскую дружбу',
     'focus.youth.hint.scout_deals': 'Раскрывает таланты и увлечения',
     'focus.youth.hint.recover': 'Бережёт здоровье и снижает усталость',
+    'focus.early.hint.grind_career': 'Развивает моторику и радость через игру',
+    'focus.early.hint.upskill': 'Пробуждает любознательность и речь',
+    'focus.early.hint.network': 'Укрепляет близость и доверие в семье',
+    'focus.early.hint.scout_deals': 'Помогает изучать мир вокруг себя',
+    'focus.early.hint.recover': 'Бережёт раннее здоровье и крепкий сон',
 
     'dossier.gifts': 'Таланты',
     'dossier.dream': 'Мечта',

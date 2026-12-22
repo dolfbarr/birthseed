@@ -39,20 +39,17 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.23.1)', () => {
     await expect(page.locator('#footer-seq')).not.toHaveText(seqBefore, { timeout: 10_000 });
     const seqAfterStep = await page.locator('#footer-seq').textContent();
 
-    // Actions Command Center: structured preview card (zero raw JSON), Space blocked while open.
-    await page.locator('#btn-actions').click();
-    await expect(page.locator('#dlg-actions')).toBeVisible();
-    await assertNoDoubleScrollbars(page, 'Actions modal');
-    await page.locator('#cmd-search').fill('set_focus');
-    await page.locator('#cmd-list .cmd-item').first().click();
-    await expect(page.locator('#cmd-schema-form [data-sf-name]')).toHaveCount(1, { timeout: 5_000 });
-    await expect(page.locator('#cmd-preview-box .preview-card')).toBeVisible({ timeout: 5_000 });
-    await page.locator('#dlg-actions-title').click();
+    // Keyboard Shortcuts Help Modal (?): clean layout, Space blocked while open; #btn-actions retired.
+    await expect(page.locator('#btn-actions')).toHaveCount(0);
+    await page.locator('#foot-btn-help').click();
+    await expect(page.locator('#dlg-shortcuts')).toBeVisible();
+    await assertNoDoubleScrollbars(page, 'Shortcuts modal');
+    await page.locator('#dlg-shortcuts-title').click();
     await page.keyboard.press('Space');
     await page.waitForTimeout(250);
     await expect(page.locator('#footer-seq')).toHaveText(seqAfterStep);
-    await page.locator('#dlg-actions [data-close="dlg-actions"]').click();
-    await expect(page.locator('#dlg-actions')).toBeHidden();
+    await page.locator('#dlg-shortcuts [data-close="dlg-shortcuts"]').click();
+    await expect(page.locator('#dlg-shortcuts')).toBeHidden();
 
     // Group 2: Life -> Profile & Identity + Typology Reflection + sub-tabs
     await page.locator('#tab-life').click();
