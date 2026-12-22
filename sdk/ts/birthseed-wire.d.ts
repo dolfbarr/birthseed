@@ -591,6 +591,10 @@ export interface SessionPrefsDTO {
   master_volume?: number | null;
   music_volume?: number | null;
   sfx_volume?: number | null;
+  auto_invest_mode?: string;
+  auto_invest_basis?: string;
+  auto_invest_pct?: number;
+  auto_invest_reserve_months?: number;
 }
 
 export interface SocialContactDTO {
