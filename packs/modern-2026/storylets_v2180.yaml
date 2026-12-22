@@ -1,0 +1,140 @@
+# Birthseed v2.18.0 (Wave I): Financial Inclusion, Moneylenders, Gentrification,
+# First Apartment Move-Out Comedy (18-29), Owner Home Emergencies, and Transit Strikes.
+storylets:
+  - id: "v2180_moneylender_debt_trap"
+    title_key: "modern.story.v2180_moneylender_debt_trap.title"
+    body_key: "modern.story.v2180_moneylender_debt_trap.body"
+    category: "finance"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 18
+    max_age: 80
+    min_stress: 55
+    weight: 0.08
+    choices:
+      - id: "negotiate_payment_plan"
+        label_key: "modern.story.v2180_moneylender_debt_trap.c_negotiate"
+        cost_usd: 0
+        stress_delta: -2
+      - id: "community_bailout_circle"
+        label_key: "modern.story.v2180_moneylender_debt_trap.c_bailout"
+        cost_usd: 0
+        stress_delta: -4
+        reputation_delta: -1
+        rel_strength_delta: 3
+      - id: "work_extra_shifts"
+        label_key: "modern.story.v2180_moneylender_debt_trap.c_shifts"
+        cost_usd: 0
+        stress_delta: 4
+        health_delta: -1
+
+  - id: "v2180_urban_gentrification_surge"
+    title_key: "modern.story.v2180_urban_gentrification_surge.title"
+    body_key: "modern.story.v2180_urban_gentrification_surge.body"
+    category: "housing"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 20
+    max_age: 75
+    min_residency_months: 12
+    require_not_owns_primary_home: true
+    require_housing_modes: ["rent", "roommates"]
+    weight: 0.12
+    choices:
+      - id: "organize_tenants"
+        label_key: "modern.story.v2180_urban_gentrification_surge.c_organize"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 2
+      - id: "relocate_outer_ring"
+        label_key: "modern.story.v2180_urban_gentrification_surge.c_suburb"
+        cost_usd: 0
+        stress_delta: -2
+      - id: "absorb_renewal_hike"
+        label_key: "modern.story.v2180_urban_gentrification_surge.c_absorb"
+        cost_usd: 0
+        stress_delta: 3
+
+  - id: "v2180_first_apartment_moveout_comedy"
+    title_key: "modern.story.v2180_moveout_comedy.title"
+    body_key: "modern.story.v2180_moveout_comedy.body"
+    category: "life"
+    one_shot: true
+    critical: false
+    cooldown_ticks: 120
+    min_age: 18
+    max_age: 29
+    require_not_owns_primary_home: true
+    require_housing_modes: ["rent", "roommates"]
+    weight: 0.18
+    choices:
+      - id: "assemble_flatpack_midnight"
+        label_key: "modern.story.v2180_moveout_comedy.c_flatpack"
+        cost_usd: 0
+        stress_delta: -2
+        reputation_delta: 1
+      - id: "split_chore_chart"
+        label_key: "modern.story.v2180_moveout_comedy.c_chores"
+        cost_usd: 0
+        stress_delta: -3
+        rel_strength_delta: 4
+      - id: "host_floor_pizza_night"
+        label_key: "modern.story.v2180_moveout_comedy.c_pizza"
+        cost_usd: 3500
+        stress_delta: -5
+        rel_strength_delta: 5
+
+  - id: "v2180_roommate_split_lease_friction"
+    title_key: "modern.story.v2180_roommate_friction.title"
+    body_key: "modern.story.v2180_roommate_friction.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 18
+    max_age: 35
+    require_not_owns_primary_home: true
+    require_housing_modes: ["roommates"]
+    weight: 0.15
+    choices:
+      - id: "mediate_utility_bill"
+        label_key: "modern.story.v2180_roommate_friction.c_mediate"
+        cost_usd: 0
+        stress_delta: -2
+        rel_strength_delta: 3
+      - id: "enforce_quiet_hours"
+        label_key: "modern.story.v2180_roommate_friction.c_quiet"
+        cost_usd: 0
+        stress_delta: 1
+        rel_strength_delta: -2
+      - id: "cover_shared_groceries"
+        label_key: "modern.story.v2180_roommate_friction.c_cover"
+        cost_usd: 8000
+        stress_delta: -3
+        rel_strength_delta: 4
+
+  - id: "v2180_transit_strike_commute"
+    title_key: "modern.story.v2180_transit_strike.title"
+    body_key: "modern.story.v2180_transit_strike.body"
+    category: "life"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 18
+    max_age: 68
+    min_residency_months: 6
+    require_employed: true
+    weight: 0.09
+    choices:
+      - id: "carpool_with_coworkers"
+        label_key: "modern.story.v2180_transit_strike.c_carpool"
+        cost_usd: 0
+        stress_delta: -1
+        rel_strength_delta: 2
+      - id: "walk_long_route"
+        label_key: "modern.story.v2180_transit_strike.c_walk"
+        cost_usd: 0
+        stress_delta: 2
+        health_delta: 1
+      - id: "pay_surge_rideshare"
+        label_key: "modern.story.v2180_transit_strike.c_rideshare"
+        cost_usd: 12000
+        stress_delta: -2

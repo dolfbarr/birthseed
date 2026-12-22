@@ -448,6 +448,36 @@ func (e *Engine) reconcileWorldDataV3OnLoad(_ string) {
 			cc.AccountOwnershipRate = wd.AccountOwnershipRate
 			dirty = true
 		}
+		if cc.PaymentRailTag == "" {
+			incl := modern.CountryFinancialInclusionProfile(cc.ISO3, cc.Region, cc.AccountOwnershipRate)
+			cc.MobileMoneyRate = incl.MobileMoneyRate
+			cc.PaymentRailTag = incl.PaymentRailTag
+			dirty = true
+		}
+		if cc.PovertyHeadcountRate <= 0 && wd.PovertyHeadcountRate > 0 {
+			cc.PovertyHeadcountRate = wd.PovertyHeadcountRate
+			dirty = true
+		}
+		if cc.StrikeDaysPer1K <= 0 && wd.StrikeDaysPer1K > 0 {
+			cc.StrikeDaysPer1K = wd.StrikeDaysPer1K
+			dirty = true
+		}
+		if cc.HousingOverburdenRate <= 0 && wd.HousingOverburdenRate > 0 {
+			cc.HousingOverburdenRate = wd.HousingOverburdenRate
+			dirty = true
+		}
+		if cc.InsurancePenetration <= 0 && wd.InsurancePenetration > 0 {
+			cc.InsurancePenetration = wd.InsurancePenetration
+			dirty = true
+		}
+		if cc.CrudeMarriageRate <= 0 && wd.CrudeMarriageRate > 0 {
+			cc.CrudeMarriageRate = wd.CrudeMarriageRate
+			dirty = true
+		}
+		if cc.CrudeDivorceRate <= 0 && wd.CrudeDivorceRate > 0 {
+			cc.CrudeDivorceRate = wd.CrudeDivorceRate
+			dirty = true
+		}
 		if cc.HomicideRatePer100K <= 0 && wd.HomicideRatePer100K > 0 {
 			cc.HomicideRatePer100K = wd.HomicideRatePer100K
 			dirty = true
@@ -577,6 +607,36 @@ func (e *Engine) reconcileSimLODWorldDataV3(
 			}
 			if lc.AccountOwnershipRate <= 0 && wd.AccountOwnershipRate > 0 {
 				lc.AccountOwnershipRate = wd.AccountOwnershipRate
+				changed = true
+			}
+			if lc.PaymentRailTag == "" {
+				incl := modern.CountryFinancialInclusionProfile(lc.ISO3, lc.Region, lc.AccountOwnershipRate)
+				lc.MobileMoneyRate = incl.MobileMoneyRate
+				lc.PaymentRailTag = incl.PaymentRailTag
+				changed = true
+			}
+			if lc.PovertyHeadcountRate <= 0 && wd.PovertyHeadcountRate > 0 {
+				lc.PovertyHeadcountRate = wd.PovertyHeadcountRate
+				changed = true
+			}
+			if lc.StrikeDaysPer1K <= 0 && wd.StrikeDaysPer1K > 0 {
+				lc.StrikeDaysPer1K = wd.StrikeDaysPer1K
+				changed = true
+			}
+			if lc.HousingOverburdenRate <= 0 && wd.HousingOverburdenRate > 0 {
+				lc.HousingOverburdenRate = wd.HousingOverburdenRate
+				changed = true
+			}
+			if lc.InsurancePenetration <= 0 && wd.InsurancePenetration > 0 {
+				lc.InsurancePenetration = wd.InsurancePenetration
+				changed = true
+			}
+			if lc.CrudeMarriageRate <= 0 && wd.CrudeMarriageRate > 0 {
+				lc.CrudeMarriageRate = wd.CrudeMarriageRate
+				changed = true
+			}
+			if lc.CrudeDivorceRate <= 0 && wd.CrudeDivorceRate > 0 {
+				lc.CrudeDivorceRate = wd.CrudeDivorceRate
 				changed = true
 			}
 			if lc.ViolentVictimizationRate <= 0 && wd.ViolentVictimizationRate > 0 {

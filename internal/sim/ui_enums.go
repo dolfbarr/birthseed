@@ -163,7 +163,15 @@ const (
 	EduPayLoan              = modern.EduPayLoan
 	SchoolStatusNotEnrolled = modern.SchoolStatusNotEnrolled
 
-	AssetClassIndexETF = modern.AssetClassIndexETF
+	AssetClassIndexETF     = modern.AssetClassIndexETF
+	AssetClassBalancedFund = modern.AssetClassBalancedFund
+	AssetClassTargetDate   = modern.AssetClassTargetDate
+	AssetClassREIT         = modern.AssetClassREIT
+	AssetClassCompanyStock = modern.AssetClassCompanyStock
+
+	BankingTierUnbanked    = modern.BankingTierUnbanked
+	BankingTierMobileMoney = modern.BankingTierMobileMoney
+	BankingTierFormalBank  = modern.BankingTierFormalBank
 
 	LifestyleFrugal      = modern.LifestyleFrugal
 	LifestyleModest      = modern.LifestyleModest

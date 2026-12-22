@@ -119,11 +119,12 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		// Smooth business-cycle wave + mean reversion + real-rate drag + bounded noise.
 		// cc.NeutralRate is the nominal neutral policy rate (r* + TargetInflation), so realNeutral = i* - pi*.
 		// Coefficients keep ZLB steady-state feedback (0.12 * 0.08 / 0.16 = 0.06 < 0.14) strongly mean-reverting.
+		histOv := modern.HistoricalMacroOverlay(ws.Clock.Year(ws.Clock.Tick), ws.Clock.Calendar.StartYear)
 		cycle := 0.008 * math.Sin((float64(ws.Clock.Tick)+float64(cid)*7)/18.0)
 		realRate := rate - cpi
 		realNeutral := cc.NeutralRate - cc.TargetInflation
 		gdpShock := kernel.Clamp(ws.RNG.NormFloat64()*0.003, -0.012, 0.012)
-		nextGDP := gdp + 0.16*(cc.PotentialGDP+cycle-gdp) - 0.08*(realRate-realNeutral) - sanctionDrag - tariffDrag + tradeBoost + shockGDP + gdpShock
+		nextGDP := gdp + 0.16*(cc.PotentialGDP+histOv.GDPAnnualDelta+cycle-gdp) - 0.08*(realRate-realNeutral) - sanctionDrag - tariffDrag + tradeBoost + shockGDP + gdpShock
 		nextGDP = kernel.Clamp(nextGDP, -0.12, 0.15)
 
 		// CPI inflation with demand pressure and ZLB downward rigidity / QE stabilizer.
@@ -134,12 +135,14 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 			// Fiscal/QE ZLB stabilizer engages before lagging rate inertia locks in deflation traps.
 			zlbFloorPush = 0.003 * kernel.Clamp((0.008-cpi)/0.02, 0.25, 1.5)
 		}
-		nextCPI := cpi + 0.14*(cc.TargetInflation-cpi) + 0.12*demandGap + 0.35*sanctionDrag + 0.60*tariffDrag - 0.40*tradeBoost + shockCPI + zlbFloorPush + cpiShock
+		nextCPI := cpi + 0.14*(cc.TargetInflation+histOv.CPIAnnualDelta-cpi) + 0.12*demandGap + 0.35*sanctionDrag + 0.60*tariffDrag - 0.40*tradeBoost + shockCPI + zlbFloorPush + cpiShock
 		nextCPI = kernel.Clamp(nextCPI, -0.04, 0.45)
 
-		// Okun's law unemployment response.
+		// Okun's law unemployment response + Mortensen-Pissarides DMP labor market tightness (v2.18.0 H5).
 		nextUnemp := unemp + 0.10*(cc.NaturalUnemp-unemp) - 0.30*demandGap + shockUnemp + kernel.Clamp(ws.RNG.NormFloat64()*0.001, -0.004, 0.004)
 		nextUnemp = kernel.Clamp(nextUnemp, 0.015, 0.35)
+		dmp := modern.ComputeDMPLaborMetrics(nextUnemp, cc.NaturalUnemp, nextGDP, cc.LaborMarketTightness)
+		cc.LaborMarketTightness = dmp.Tightness
 
 		// v1.4.0 Sovereign Debt/GDP fiscal snowball & rating update.
 		if cc.DebtToGDP <= 0 {

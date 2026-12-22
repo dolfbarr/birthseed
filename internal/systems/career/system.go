@@ -596,7 +596,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			career.ExpatStipendMonthsLeft--
 		}
 
-		// 6. Playable 3-year bankruptcy wage garnishment (20% above 0.55x median formal wage floor).
+		// 6. Country-calibrated wage garnishment during bankruptcy (v2.18.0 H3: US CCPA, DE Pfändungsfreigrenze, JP 25%, RU 50/70%).
 		if netSalary > 0 && ws.Clock.Tick < pc.BankruptUntilTick {
 			if resCountry := ws.Entities.Get(pc.ResidenceCountryID); resCountry != nil {
 				if resCC, ok, _ := kernel.GetComponent[modern.CountryComponent](resCountry, ctx.Components, modern.CompCountry); ok && resCC.HouseholdPoolID != 0 {
@@ -606,10 +606,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 							scaledMedWage = modern.ScaledNominalAmount(cityComp.MedianFormalWage, resCC.CPIIndex, ws.RedenomFactor[resCC.Currency])
 						}
 					}
-					if garnish := modern.ComputeGarnishedBankruptcyAmount(netSalary, scaledMedWage); garnish > 0 {
+					if garnish := modern.ComputeCountryWageGarnishment(resCC.ISO3, modern.GarnishKindBankruptcy, netSalary, scaledMedWage); garnish > 0 {
 						_ = ws.Ledger.Transfer(ws.Clock.Tick, pid, resCC.HouseholdPoolID, career.Currency, garnish, "bankruptcy:garnish", false)
 					}
 				}
+			}
+		}
+		// 6b. v2.18.0 H1: Formal payroll auto-onboards unbanked/mobile_money workers to formal_bank if birth is legally registered!
+		if netSalary > 0 && career.EmployerID != 0 && pc.IsBirthRegistered() && modern.EffectiveBankingTier(pc) != modern.BankingTierFormalBank {
+			pc.BankingTier = modern.BankingTierFormalBank
+			if pid == ws.ActiveActorID {
+				ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.payroll_bank_onboard", nil), nil)
 			}
 		}
 

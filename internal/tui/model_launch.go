@@ -270,6 +270,10 @@ func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case tea.KeyCtrlD:
 		m.cycleLaunchMultipleBirth()
 		return m, nil
+	case tea.KeyCtrlV:
+		order := []string{"", sim.BankingTierFormalBank, sim.BankingTierMobileMoney, sim.BankingTierUnbanked}
+		m.LaunchBankingTier = cycleOptionIndex(order, m.LaunchBankingTier, 1)
+		return m, nil
 	case tea.KeyCtrlA:
 		m.cycleLaunchBirthMonth()
 		return m, nil
@@ -719,6 +723,9 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 		}
 		if m.LaunchMultipleBirthMode != "" {
 			opts.MultipleBirthMode = m.LaunchMultipleBirthMode
+		}
+		if m.LaunchBankingTier != "" {
+			opts.BankingTierOverride = m.LaunchBankingTier
 		}
 		if m.LaunchCustomGivenEN != "" {
 			opts.CustomGivenEN = m.LaunchCustomGivenEN

@@ -829,8 +829,8 @@ func (m *Model) renderEasyMarketsTab(mkts sim.MarketsView, width, bodyHeight int
 			risk: pickLang(ru, "Low risk · Predictable income", "Низкий риск · Стабильный доход"),
 		},
 		{
-			name: pickLang(ru, "2. Balanced Local Index Fund", "2. Сбалансированный индексный фонд"),
-			desc: pickLang(ru, "Invest in your home country's leading stock index (1 share).", "Доля в ведущем фондовом индексе вашей страны (1 акция)."),
+			name: m.tr("ui.markets.balanced_6040_title"),
+			desc: m.tr("ui.markets.balanced_6040_desc"),
 			risk: pickLang(ru, "Medium risk · Dividends + growth", "Средний риск · Дивиденды и рост"),
 		},
 		{
@@ -1145,6 +1145,9 @@ func (m *Model) easyInvestCommandWithBudget(idx int, mkts sim.MarketsView, budge
 			})
 			addIf(func(eq sim.EquityRow) bool { return eq.SectorID == "tech" })
 		} else {
+			addIf(func(eq sim.EquityRow) bool {
+				return eq.AssetClass == sim.AssetClassBalancedFund
+			})
 			addIf(func(eq sim.EquityRow) bool {
 				return eq.AssetClass == sim.AssetClassIndexETF && eq.SectorID == "etf_world"
 			})

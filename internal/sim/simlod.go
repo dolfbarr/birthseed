@@ -181,6 +181,14 @@ func buildSimLODSlices(countries []storage.WorldCountryRecord, cities []storage.
 			InformalEmpRate:           c.InformalEmpRate,
 			LayoffEPLMult:             c.LayoffEPLMult,
 			AccountOwnershipRate:      c.AccountOwnershipRate,
+			MobileMoneyRate:           modern.CountryFinancialInclusionProfile(c.ISO3, c.Region, c.AccountOwnershipRate).MobileMoneyRate,
+			PaymentRailTag:            modern.CountryFinancialInclusionProfile(c.ISO3, c.Region, c.AccountOwnershipRate).PaymentRailTag,
+			PovertyHeadcountRate:      c.PovertyHeadcountRate,
+			StrikeDaysPer1K:           c.StrikeDaysPer1K,
+			HousingOverburdenRate:     c.HousingOverburdenRate,
+			InsurancePenetration:      c.InsurancePenetration,
+			CrudeMarriageRate:         c.CrudeMarriageRate,
+			CrudeDivorceRate:          c.CrudeDivorceRate,
 			HomicideRatePer100K:       c.HomicideRatePer100K,
 			ViolentVictimizationRate:  c.ViolentVictimizationRate,
 			PropertyVictimizationRate: c.PropertyVictimizationRate,
@@ -843,6 +851,15 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 		InformalEmpRate:           lc.InformalEmpRate,
 		LayoffEPLMult:             lc.LayoffEPLMult,
 		AccountOwnershipRate:      lc.AccountOwnershipRate,
+		MobileMoneyRate:           lc.MobileMoneyRate,
+		PaymentRailTag:            lc.PaymentRailTag,
+		PovertyHeadcountRate:      lc.PovertyHeadcountRate,
+		StrikeDaysPer1K:           lc.StrikeDaysPer1K,
+		HousingOverburdenRate:     lc.HousingOverburdenRate,
+		InsurancePenetration:      lc.InsurancePenetration,
+		CrudeMarriageRate:         lc.CrudeMarriageRate,
+		CrudeDivorceRate:          lc.CrudeDivorceRate,
+		LaborMarketTightness:      1.0,
 		HomicideRatePer100K:       lc.HomicideRatePer100K,
 		ViolentVictimizationRate:  lc.ViolentVictimizationRate,
 		PropertyVictimizationRate: lc.PropertyVictimizationRate,
@@ -999,6 +1016,10 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 		}); err != nil {
 			return 0, err
 		}
+	}
+
+	if err := seedCountryExpandedMarkets(ws, e.Components, e.Bundle, cEnt.ID, lc.ISO3, resID, fx); err != nil {
+		return 0, err
 	}
 
 	// Guarantee every promoted city (capital AND non-capital) has hiring firms across all 8 sectors at Tick 0.

@@ -395,9 +395,10 @@ func (s *System) tickAutonomousNPCLife(
 			}
 		}
 	}
+	marriageMult, _ := modern.DeriveMarriageDivorceRateMults(cc.CrudeMarriageRate, cc.CrudeDivorceRate)
 	if !pc.Retired && pc.AgeYears >= 22 && pc.AgeYears <= 52 && !hasExcl && !hasPart &&
 		!npcHasRomanticEdgeWith(ws, ent.ID, ws.ActiveActorID) &&
-		*livingPersons < modern.MaxAutonomousLivingPersons && rng.Float64() < 0.06 {
+		*livingPersons < modern.MaxAutonomousLivingPersons && rng.Float64() < 0.06*marriageMult {
 		canUnion, spSex, spGender, spOrient, unionKind := modern.NPCOrientationMarriageOutcome(pc.RomanticOrientation, pc.BiologicalSex, pc.GenderIdentity, famLaw, rng)
 		if canUnion {
 			spIdent := statsdb.GenerateIdentityForSex(rng, cc.ISO3, spSex)

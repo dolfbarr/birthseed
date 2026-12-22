@@ -19,6 +19,7 @@ const (
 	CompLoan         = "modern:loan"
 	CompBond         = "modern:bond"
 	CompDeposit      = "modern:deposit"
+	CompSavings      = "modern:savings"
 	CompItem         = "modern:item"
 	CompSimLOD       = "modern:simlod"
 	CompTechWaves    = "modern:techwaves"
@@ -324,6 +325,17 @@ type CountryComponent struct {
 	ActiveWarKind           string      `json:"active_war_kind,omitempty"`
 	ActiveWarUntilTick      kernel.Tick `json:"active_war_until_tick,omitempty"`
 	ActiveWarRivalISO3      string      `json:"active_war_rival_iso3,omitempty"`
+
+	// v2.18.0 Financial inclusion rails, 6 Schema v3 empirical columns, and DMP labor tightness (omitempty).
+	MobileMoneyRate       float64 `json:"mobile_money_rate,omitempty"`
+	PaymentRailTag        string  `json:"payment_rail_tag,omitempty"` // mpesa|pix|upi|gcash|wave|alipay_wechat|standard
+	PovertyHeadcountRate  float64 `json:"poverty_headcount_rate,omitempty"`
+	StrikeDaysPer1K       float64 `json:"strike_days_per_1k,omitempty"`
+	HousingOverburdenRate float64 `json:"housing_overburden_rate,omitempty"`
+	InsurancePenetration  float64 `json:"insurance_penetration,omitempty"`
+	CrudeMarriageRate     float64 `json:"crude_marriage_rate,omitempty"`
+	CrudeDivorceRate      float64 `json:"crude_divorce_rate,omitempty"`
+	LaborMarketTightness  float64 `json:"labor_market_tightness,omitempty"` // DMP theta = V/U
 }
 
 // CityComponent stores local urban market parameters for a KindCity entity.
@@ -360,6 +372,22 @@ type CityComponent struct {
 	PowerOutageMonthlyAvg   float64 `json:"power_outage_monthly_avg,omitempty"` // World Bank Enterprise Surveys
 	WASHSafeWaterPct        float64 `json:"wash_safe_water_pct,omitempty"`
 	WASHSanitationPct       float64 `json:"wash_sanitation_pct,omitempty"`
+
+	// v2.18.0 Urban gentrification waves, endogenous housing vacancy & Tobin's-q construction pipeline (omitempty).
+	GentrificationWave   *GentrificationWave `json:"gentrification_wave,omitempty"`
+	HousingVacancyRate   float64             `json:"housing_vacancy_rate,omitempty"`
+	HousingPipelineUnits int64               `json:"housing_pipeline_units,omitempty"`
+	ConstructionQueue    []int64             `json:"construction_queue,omitempty"` // 18-month completion ring
+}
+
+// GentrificationWave tracks a multi-year urban rent/property surge cycle on CityComponent (v2.18.0 H4).
+type GentrificationWave struct {
+	Active          bool        `json:"active"`
+	StartTick       kernel.Tick `json:"start_tick"`
+	EndTick         kernel.Tick `json:"end_tick"`
+	AnnualRentSurge float64     `json:"annual_rent_surge"` // +0.06..+0.12/yr above CPI
+	AnnualPropSurge float64     `json:"annual_prop_surge"` // +0.06..+0.12/yr above CPI
+	DistrictTag     string      `json:"district_tag,omitempty"`
 }
 
 // MarketComponent stores sector equity pricing, flow slippage state, and 24-tick price history.
@@ -1146,6 +1174,35 @@ type PersonComponent struct {
 	MilitaryServiceMonths     int                      `json:"military_service_months,omitempty"`
 	Military                  *MilitaryCareerState     `json:"military,omitempty"`
 	SurvivorStipend           *SurvivorStipendState    `json:"survivor_stipend,omitempty"`
+
+	// v2.18.0 Wave I: Financial inclusion, retail FX, shelter tiers, commute mode, self-build, named benefits & foundation chair (omitempty).
+	BankingTier                string                              `json:"banking_tier,omitempty"` // ""|"formal_bank"|"mobile_money"|"unbanked"
+	RetailFXBalances           map[kernel.ResourceID]kernel.Amount `json:"retail_fx_balances,omitempty"`
+	ShelterStage               string                              `json:"shelter_stage,omitempty"` // ""|"rough_sleeping"|"public_shelter"|"transitional_housing"
+	CommuteMode                string                              `json:"commute_mode,omitempty"`  // ""|"walk"|"transit"|"car"|"remote"
+	CommuteZone                string                              `json:"commute_zone,omitempty"`  // ""|"downtown"|"suburb"
+	SelfBuild                  *SelfBuildProject                   `json:"self_build,omitempty"`
+	PrivatizationOffered       bool                                `json:"privatization_offered,omitempty"`
+	LastPFDPayoutYear          int                                 `json:"last_pfd_payout_year,omitempty"`
+	LastNamedBenefitTick       kernel.Tick                         `json:"last_named_benefit_tick,omitempty"`
+	ActiveChildBenefitKey      string                              `json:"active_child_benefit_key,omitempty"`
+	ActiveDisabilityBenefitKey string                              `json:"active_disability_benefit_key,omitempty"`
+	FoundationChairRole        bool                                `json:"foundation_chair_role,omitempty"`
+	YTDInflowLocal             kernel.Amount                       `json:"ytd_inflow_local,omitempty"`
+	YTDOutflowLocal            kernel.Amount                       `json:"ytd_outflow_local,omitempty"`
+	YTDResetYear               int                                 `json:"ytd_reset_year,omitempty"`
+}
+
+// SelfBuildProject tracks mortgage-free 4-stage incremental rural/owner home construction (v2.18.0 H4).
+type SelfBuildProject struct {
+	CityID        kernel.EntityID   `json:"city_id"`
+	Currency      kernel.ResourceID `json:"currency"`
+	Stage         int               `json:"stage"` // 1: Land/Plot, 2: Structural Shell (livable), 3: Roof & Utilities, 4: Finished Home
+	TotalSpent    kernel.Amount     `json:"total_spent"`
+	TargetValue   kernel.Amount     `json:"target_value"`
+	StartedTick   kernel.Tick       `json:"started_tick"`
+	LastStageTick kernel.Tick       `json:"last_stage_tick"`
+	PropertyID    kernel.EntityID   `json:"property_id,omitempty"`
 }
 
 // IsBirthRegistered reports whether the person's birth is formally registered (defaults to true for pre-v2.15.0 saves).
@@ -1552,12 +1609,13 @@ const (
 	LandGradeCropland   = "land_cropland"
 	LandGradeTimberland = "land_timberland"
 
-	PropUsePrimary        = "primary"
-	PropUseRental         = "rental"
-	PropUseVacation       = "vacation"
-	PropUseCommercialSelf = "commercial_self"
-	PropUseCommercialRent = "commercial_rental"
-	PropUseRenovating     = "renovating"
+	PropUsePrimary         = "primary"
+	PropUseRental          = "rental"
+	PropUseVacation        = "vacation"
+	PropUseShortTermRental = "short_term_rental"
+	PropUseCommercialSelf  = "commercial_self"
+	PropUseCommercialRent  = "commercial_rental"
+	PropUseRenovating      = "renovating"
 
 	StoryletRERenoPermitOverrun = "re_renovation_permit_overrun"
 	StoryletRENonpayingEviction = "re_nonpaying_tenant_eviction"
@@ -1571,6 +1629,7 @@ const (
 	LoanKindHELOC           = "heloc"
 	LoanKindConstruction    = "construction"
 	LoanKindReverseMortgage = "reverse_mortgage"
+	LoanKindMoneylender     = "moneylender"
 
 	RateTypeFixed    = "fixed"
 	RateTypeVariable = "variable"
@@ -1676,6 +1735,22 @@ type BondHoldingComponent struct {
 	MoratoriumUntilTick kernel.Tick       `json:"moratorium_until_tick,omitempty"`
 	HaircutCount        int               `json:"haircut_count,omitempty"`
 	FrozenByCountryID   kernel.EntityID   `json:"frozen_by_country_id,omitempty"`
+	IsInflationLinked   bool              `json:"is_inflation_linked,omitempty"`
+	IndexBaseCPI        float64           `json:"index_base_cpi,omitempty"`
+	OriginalPrincipal   kernel.Amount     `json:"original_principal,omitempty"`
+}
+
+// SavingsAccountComponent tracks a liquid HYSA or mobile-money micro-savings account (v2.18.0 H2).
+type SavingsAccountComponent struct {
+	CountryID         kernel.EntityID   `json:"country_id"`
+	Currency          kernel.ResourceID `json:"currency"`
+	Balance           kernel.Amount     `json:"balance"`
+	AnnualRate        float64           `json:"annual_rate"`
+	Spread            float64           `json:"spread,omitempty"`
+	AccruedInterest   kernel.Amount     `json:"accrued_interest,omitempty"`
+	IsMobileMicro     bool              `json:"is_mobile_micro,omitempty"`
+	OpenedTick        kernel.Tick       `json:"opened_tick,omitempty"`
+	FrozenByCountryID kernel.EntityID   `json:"frozen_by_country_id,omitempty"`
 }
 
 // DepositComponent tracks a fixed-term bank Certificate of Deposit (3m/12m/36m) in v0.20.3.
@@ -1803,6 +1878,14 @@ type SimLODCountry struct {
 	InformalEmpRate           float64         `json:"informal_emp_rate,omitempty"`
 	LayoffEPLMult             float64         `json:"layoff_epl_mult,omitempty"`
 	AccountOwnershipRate      float64         `json:"account_ownership_rate,omitempty"`
+	MobileMoneyRate           float64         `json:"mobile_money_rate,omitempty"`
+	PaymentRailTag            string          `json:"payment_rail_tag,omitempty"`
+	PovertyHeadcountRate      float64         `json:"poverty_headcount_rate,omitempty"`
+	StrikeDaysPer1K           float64         `json:"strike_days_per_1k,omitempty"`
+	HousingOverburdenRate     float64         `json:"housing_overburden_rate,omitempty"`
+	InsurancePenetration      float64         `json:"insurance_penetration,omitempty"`
+	CrudeMarriageRate         float64         `json:"crude_marriage_rate,omitempty"`
+	CrudeDivorceRate          float64         `json:"crude_divorce_rate,omitempty"`
 	HomicideRatePer100K       float64         `json:"homicide_rate_per_100k,omitempty"`
 	ViolentVictimizationRate  float64         `json:"violent_victimization_rate,omitempty"`
 	PropertyVictimizationRate float64         `json:"property_victimization_rate,omitempty"`
@@ -1978,6 +2061,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompLoan, func() error { return kernel.RegisterComponent[LoanComponent](reg, CompLoan, 1, nil) }},
 		{CompBond, func() error { return kernel.RegisterComponent[BondHoldingComponent](reg, CompBond, 1, nil) }},
 		{CompDeposit, func() error { return kernel.RegisterComponent[DepositComponent](reg, CompDeposit, 1, nil) }},
+		{CompSavings, func() error { return kernel.RegisterComponent[SavingsAccountComponent](reg, CompSavings, 1, nil) }},
 		{CompItem, func() error { return kernel.RegisterComponent[ItemComponent](reg, CompItem, 2, upcastItemV1ToV2) }},
 		{CompSimLOD, func() error { return kernel.RegisterComponent[SimLODComponent](reg, CompSimLOD, 2, upcastSimLODV1ToV2) }},
 		{CompTechWaves, func() error { return kernel.RegisterComponent[TechWavesComponent](reg, CompTechWaves, 1, nil) }},

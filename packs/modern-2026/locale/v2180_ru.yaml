@@ -1,0 +1,359 @@
+strings:
+  # === v2.18.0 Commands & UI Titles ===
+  ui.cmd.open_mobile_wallet:
+    text: "Открыть мобильный кошелёк"
+  ui.cmd.open_mobile_wallet.title:
+    text: "Открыть мобильный кошелёк"
+  ui.cmd.open_mobile_wallet.sub:
+    text: "Мобильные переводы, дешёвые денежные переводы и микросбережения"
+  ui.cmd.open_bank_account:
+    text: "Открыть банковский счёт"
+  ui.cmd.open_bank_account.title:
+    text: "Открыть банковский счёт"
+  ui.cmd.open_bank_account.sub:
+    text: "Требуется регистрация рождения и документы · открывает накопительный счёт, биржу и ипотеку"
+  ui.cmd.deposit_savings:
+    text: "Пополнить накопительный счёт"
+  ui.cmd.deposit_savings.title:
+    text: "Пополнить накопительный счёт"
+  ui.cmd.deposit_savings.sub:
+    text: "Ликвидный вклад с ежемесячным процентом от ключевой ставки"
+  ui.cmd.withdraw_savings:
+    text: "Снять с накопительного счёта"
+  ui.cmd.withdraw_savings.title:
+    text: "Снять с накопительного счёта"
+  ui.cmd.withdraw_savings.sub:
+    text: "Мгновенное снятие средств без штрафа на основной счёт"
+  ui.cmd.swap_retail_fx:
+    text: "Обмен розничной валюты (USD/EUR)"
+  ui.cmd.swap_retail_fx.title:
+    text: "Обмен розничной валюты (USD/EUR)"
+  ui.cmd.swap_retail_fx.sub:
+    text: "Защита от инфляции по банковскому спреду (при отсутствии валютного контроля)"
+  ui.cmd.borrow_moneylender:
+    text: "Взять заём у неформального ростовщика"
+  ui.cmd.borrow_moneylender.title:
+    text: "Заём у неформального ростовщика"
+  ui.cmd.borrow_moneylender.sub:
+    text: "Доступно без банка и при низком рейтинге · ставка 24–120% годовых и давление"
+  ui.cmd.direct_foundation_grant:
+    text: "Направить грант частного фонда"
+  ui.cmd.direct_foundation_grant.title:
+    text: "Направить грант частного фонда"
+  ui.cmd.direct_foundation_grant.sub:
+    text: "Стипендия, клиника или городской проект · развивает город и создаёт памятную веху"
+  ui.cmd.start_self_build:
+    text: "Начать самострой дома (Этап 1)"
+  ui.cmd.start_self_build.title:
+    text: "Начать поэтапный самострой дома"
+  ui.cmd.start_self_build.sub:
+    text: "4 этапа строительства за наличные без ипотеки (пригодно для жизни со 2-го этапа)"
+  ui.cmd.advance_self_build_stage:
+    text: "Перейти к следующему этапу самостроя"
+  ui.cmd.advance_self_build_stage.title:
+    text: "Следующий этап самостроя дома"
+  ui.cmd.advance_self_build_stage.sub:
+    text: "Оплатить очередной этап строительства собственного дома"
+  ui.cmd.enter_shelter:
+    text: "Улучшить уровень временного приюта"
+  ui.cmd.enter_shelter.title:
+    text: "Муниципальный приют / переходное жильё"
+  ui.cmd.enter_shelter.sub:
+    text: "Переход от ночлега на улице к приюту и программе переходного жилья"
+  ui.cmd.set_commute_mode:
+    text: "Выбрать способ поездки на работу и район"
+  ui.cmd.set_commute_mode.title:
+    text: "Способ поездок и район (центр/пригород)"
+  ui.cmd.set_commute_mode.sub:
+    text: "Баланс аренды, нагрузки, стресса и риска забастовок (пешком/транспорт/авто/удалёнка)"
+  ui.cmd.co_own_property:
+    text: "Совладение недвижимостью с близким"
+  ui.cmd.co_own_property.title:
+    text: "Совладение жильём с родным или другом"
+  ui.cmd.co_own_property.sub:
+    text: "Разделить долю собственности и доход от аренды с доверенным близким"
+
+  # === v2.18.0 UI Labels & Cashflow ===
+  ui.cashflow.hysa_interest:
+    text: "Проценты по накопительному счёту"
+  ui.cashflow.mode_monthly:
+    text: "Месяц"
+  ui.cashflow.mode_annual:
+    text: "Год (×12)"
+  ui.cashflow.mode_ytd:
+    text: "С нач. года"
+  ui.cashflow.toggle_period:
+    text: "[A: Период]"
+  ui.price_basis.ppp_2026:
+    text: "ППС (2026)"
+  ui.banking_tier.label:
+    text: "Банкинг"
+  ui.banking_tier.unbanked:
+    text: "Без счёта"
+  ui.banking_tier.mobile_money:
+    text: "Моб. кошелёк"
+  ui.banking_tier.formal_bank:
+    text: "Банк"
+  ui.markets.balanced_6040_title:
+    text: "2. Сбалансированный фонд 60/40"
+  ui.markets.balanced_6040_desc:
+    text: "Авторебалансируемый фонд (60% мировые акции, 40% облигации) со сниженной просадкой."
+  ui.studio.banking_tier:
+    text: "Доступ к банку"
+  ui.studio.banking_tier_auto:
+    text: "Авто (по стране)"
+
+  # === v2.18.0 Markets, Bonds, Savings, Properties ===
+  modern.asset_class.balanced_fund:
+    text: "Сбалансированный фонд"
+  modern.asset_class.target_date:
+    text: "Фонд целевой даты"
+  modern.asset_class.reit:
+    text: "Фонд недвижимости"
+  modern.asset_class.company_stock:
+    text: "Акция корпорации"
+  modern.sector.etf_domestic:
+    text: "Национальный индекс"
+  modern.sector.reit_domestic:
+    text: "Национальный фонд недвижимости"
+  modern.sector.etf_balanced_6040:
+    text: "Сбалансированный фонд 60/40"
+  modern.sector.etf_target_date_2050:
+    text: "Фонд целевой даты 2050"
+  modern.sector.reit_global:
+    text: "Глобальный фонд недвижимости (REIT)"
+  modern.market.domestic_etf_name:
+    text: "{{.Country}}: индексный ETF ({{.Ticker}})"
+  modern.market.reit_name:
+    text: "{{.Country}}: фонд недвижимости ({{.Ticker}})"
+  modern.bond.tips_name:
+    text: "{{.Country}}: инфляционная облигация"
+  modern.savings.hysa_name:
+    text: "{{.Country}}: накопительный счёт"
+  modern.savings.mobile_micro_name:
+    text: "{{.Country}}: мобильные микросбережения"
+  modern.loan.moneylender_name:
+    text: "Неформальный заём у ростовщика"
+  modern.property.self_build_name:
+    text: "Собственный дом-самострой ({{.City}})"
+  modern.property.privatized_flat_name:
+    text: "Приватизированная квартира ({{.City}})"
+
+  # === v2.18.0 Self-Build, Shelter & Commute Keys ===
+  modern.self_build.stage_1:
+    text: "Этап 1: Участок"
+  modern.self_build.stage_2:
+    text: "Этап 2: Коробка стен"
+  modern.self_build.stage_3:
+    text: "Этап 3: Крыша и сети"
+  modern.self_build.stage_4:
+    text: "Этап 4: Отделка дома"
+  modern.shelter.rough_sleeping:
+    text: "Ночлег на улице"
+  modern.shelter.public_shelter:
+    text: "Муниципальный приют"
+  modern.shelter.transitional_housing:
+    text: "Переходное жильё"
+  modern.commute.walk:
+    text: "Пешком"
+  modern.commute.transit:
+    text: "Общественный транспорт"
+  modern.commute.car:
+    text: "Личный автомобиль"
+  modern.commute.remote:
+    text: "Удалённая работа"
+
+  # === v2.18.0 Deltas & Errors ===
+  modern.delta.banking_tier:
+    text: "Уровень банкинга"
+  modern.delta.hysa_balance:
+    text: "Накопительный счёт"
+  modern.delta.retail_fx:
+    text: "Розничная валюта"
+  modern.delta.moneylender_loan:
+    text: "Заём ростовщика"
+  modern.delta.foundation_grant:
+    text: "Грант фонда"
+  modern.delta.self_build_stage:
+    text: "Этап самостроя"
+  modern.delta.shelter_stage:
+    text: "Уровень приюта"
+  modern.delta.commute_mode:
+    text: "Способ поездок"
+  modern.delta.property_co_owner:
+    text: "Доля совладельца"
+  modern.err.formal_bank_required:
+    text: "Для брокерского счёта, вкладов, облигаций и кредитных линий нужен банковский счёт."
+  modern.err.unbanked_blocked:
+    text: "Сначала откройте мобильный кошелёк или банковский счёт."
+  modern.err.birth_registration_required_for_bank:
+    text: "Для идентификации в банке требуется официальная регистрация рождения и удостоверение личности."
+  modern.err.mobile_micro_savings_cap:
+    text: "Лимит мобильных микросбережений — эквивалент $2 500; откройте банковский счёт для полного вклада."
+  modern.err.capital_controls_active:
+    text: "Валютный контроль или валютный кризис ограничивают розничную покупку иностранной валюты."
+  modern.err.retail_fx_cap:
+    text: "Лимит розничных валютных сбережений — эквивалент $25 000."
+
+  # === v2.18.0 Named Country Child & Disability Benefits & Sovereign Dividends ===
+  modern.benefit.child.bra_bolsa_familia:
+    text: "Болса Фамилия (Бразилия)"
+  modern.benefit.child.pak_bisp:
+    text: "Семейная программа БИСП (Пакистан)"
+  modern.benefit.child.gbr_child_benefit:
+    text: "Детское пособие Великобритании"
+  modern.benefit.child.jpn_jido_teate:
+    text: "Дзидо Тэатэ (детское пособие)"
+  modern.benefit.child.kor_child_allowance:
+    text: "Детское пособие Южной Кореи"
+  modern.benefit.child.deu_kindergeld:
+    text: "Киндергельд (Германия)"
+  modern.benefit.child.fra_caf:
+    text: "Семейное пособие КАФ (Франция)"
+  modern.benefit.child.rus_edinoe_posobie:
+    text: "Единое пособие на детей"
+  modern.benefit.child.can_ccb:
+    text: "Детское пособие Канады"
+  modern.benefit.child.usa_ctc:
+    text: "Налоговый вычет на детей (США)"
+  modern.benefit.child.ind_pds_pm_kisan:
+    text: "Семейная поддержка Индии"
+  modern.benefit.child.generic:
+    text: "Национальное детское пособие"
+  modern.benefit.disability.bra_bpc_loas:
+    text: "Пособие по инвалидности Бразилии"
+  modern.benefit.disability.pak_pbm_stipend:
+    text: "Выплата Байт-уль-Мал для лиц с инвалидностью"
+  modern.benefit.disability.gbr_pip:
+    text: "Пособие независимости (Великобритания)"
+  modern.benefit.disability.jpn_shogai_nenkin:
+    text: "Сёгай Нэнкин (пенсия по инвалидности)"
+  modern.benefit.disability.kor_disability_pension:
+    text: "Пенсия по инвалидности (Корея)"
+  modern.benefit.disability.usa_ssdi_ssi:
+    text: "Выплата по инвалидности США"
+  modern.benefit.disability.ind_nsap_udid:
+    text: "Пособие по инвалидности Индии"
+  modern.benefit.disability.deu_erwerbsminderungsrente:
+    text: "Пенсия по нетрудоспособности (Германия)"
+  modern.benefit.disability.generic:
+    text: "Национальное пособие по инвалидности"
+  modern.benefit.sovereign.are_citizen_dividend:
+    text: "Суверенный трансфер гражданам ОАЭ"
+  modern.benefit.sovereign.qat_citizen_dividend:
+    text: "Суверенный дивиденд гражданам Катара"
+  modern.benefit.sovereign.nor_sovereign_rebate:
+    text: "Фискальный возврат суверенного фонда Норвегии"
+
+  # === v2.18.0 Chronicle & Memory Anchors ===
+  modern.chron.mobile_wallet_opened:
+    text: "Открыт мобильный кошелёк ({{.Rail}}): доступны быстрые переводы и микросбережения."
+  modern.chron.bank_account_opened:
+    text: "Пройдена идентификация и открыт банковский счёт: доступны накопительный счёт, биржа, вклады и кредиты."
+  modern.chron.payroll_bank_onboard:
+    text: "Официальный работодатель автоматически оформил зарплатный банковский счёт."
+  modern.chron.savings_deposited:
+    text: "Внесено {{.Amount}} на ликвидный накопительный счёт."
+  modern.chron.savings_withdrawn:
+    text: "Снято {{.Amount}} с накопительного счёта."
+  modern.chron.retail_fx_swapped:
+    text: "Обменяно {{.Spent}} на {{.Received}} в розничной валюте."
+  modern.chron.moneylender_borrowed:
+    text: "Оформлен неформальный заём {{.Amount}} у ростовщика под {{.APR}}% годовых."
+  modern.chron.foundation_grant_directed:
+    text: "Направлен грант частного фонда {{.Amount}} на развитие города ({{.City}})."
+  modern.chron.self_build_started:
+    text: "Начат Этап 1 (участок) поэтапного самостроя в {{.City}} ({{.Amount}})."
+  modern.chron.self_build_advanced:
+    text: "Завершён этап самостроя {{.Stage}}/4 ({{.Amount}})."
+  modern.chron.shelter_stage_changed:
+    text: "Переход на уровень размещения: {{.Stage}}."
+  modern.chron.commute_updated:
+    text: "Выбран новый режим ежедневных поездок: {{.Mode}}."
+  modern.chron.property_co_owned:
+    text: "Оформлено совладение жильём с {{.Target}} (доля {{.Share}}%)."
+  modern.chron.roommate_moved_in:
+    text: "Совместная аренда квартиры с соседом: {{.Target}}."
+  modern.chron.housing_privatized:
+    text: "Государственная квартира в {{.City}} приватизирована в частную собственность (оценка {{.Value}})."
+  modern.chron.named_child_benefit:
+    text: "Назначена семейная выплата «{{.Program}}» ({{.Amount}}/мес.)."
+  modern.chron.named_disability_benefit:
+    text: "Назначена выплата по инвалидности «{{.Program}}» ({{.Amount}}/мес.)."
+  modern.chron.alaska_pfd_paid:
+    text: "Получен ежегодный октябрьский дивиденд Постоянного фонда Аляски ({{.Amount}})."
+  modern.chron.sovereign_dividend_paid:
+    text: "Получена ежегодная суверенная выплата «{{.Program}}» ({{.Amount}})."
+  modern.anchor.foundation_grant:
+    text: "Учреждён целевой грант частного фонда"
+  modern.anchor.privatized_flat:
+    text: "Приватизация квартиры в ходе жилищной реформы"
+
+  # === v2.18.0 Storylets & Interrupts ===
+  modern.story.v2180_priv_ussr.title:
+    text: "Жилищная приватизация 1991 года"
+  modern.story.v2180_priv_ussr.body:
+    text: "Жилищная реформа в {{.City}} позволяет взрослым нанимателям оформить муниципальную квартиру в частную собственность за символический сбор."
+  modern.story.v2180_priv_china.title:
+    text: "Выкуп ведомственного жилья данвэй (1998)"
+  modern.story.v2180_priv_china.body:
+    text: "Реформа городского ведомственного жилья в {{.City}} даёт разовое право льготного выкупа служебной квартиры в частную собственность."
+  modern.story.v2180_priv.choice_claim:
+    text: "Оформить квартиру в частную собственность"
+  modern.story.v2180_priv.choice_decline:
+    text: "Отказаться и остаться арендатором"
+
+  modern.story.v2180_moneylender_debt_trap.title:
+    text: "Визит сборщика долгов"
+  modern.story.v2180_moneylender_debt_trap.body:
+    text: "Сложные проценты по неформальному займу давят на бюджет, и местный взыскатель требует немедленной оплаты."
+  modern.story.v2180_moneylender_debt_trap.c_negotiate:
+    text: "Договориться о жёстком графике погашения"
+  modern.story.v2180_moneylender_debt_trap.c_bailout:
+    text: "Обратиться за помощью к семье и соседской кассе взаимопомощи"
+  modern.story.v2180_moneylender_debt_trap.c_shifts:
+    text: "Взять изматывающие дополнительные смены"
+
+  modern.story.v2180_urban_gentrification_surge.title:
+    text: "Джентрификация и скачок аренды"
+  modern.story.v2180_urban_gentrification_surge.body:
+    text: "Новые ИТ-офисы и кофейни преобразили район, и аренда при продлении договора взлетела намного выше инфляции."
+  modern.story.v2180_urban_gentrification_surge.c_organize:
+    text: "Вступить в объединение арендаторов для оспаривания ставки"
+  modern.story.v2180_urban_gentrification_surge.c_suburb:
+    text: "Начать поиск вариантов в более доступном пригороде"
+  modern.story.v2180_urban_gentrification_surge.c_absorb:
+    text: "Урезать прочие расходы, чтобы остаться в районе"
+
+  modern.story.v2180_moveout_comedy.title:
+    text: "Сумбур первого переезда"
+  modern.story.v2180_moveout_comedy.body:
+    text: "В первой съёмной квартире вместо стола — картонные коробки, загадочный выключатель ничего не включает, а шкаф собран наполовину."
+  modern.story.v2180_moveout_comedy.c_flatpack:
+    text: "До полуночи разбираться с инструкцией по сборке мебели"
+  modern.story.v2180_moveout_comedy.c_chores:
+    text: "Составить подробный график дежурств на холодильнике"
+  modern.story.v2180_moveout_comedy.c_pizza:
+    text: "Заказать пиццу на пол и отпраздновать самостоятельность"
+
+  modern.story.v2180_roommate_friction.title:
+    text: "Бытовые споры в общей квартире"
+  modern.story.v2180_roommate_friction.body:
+    text: "Гора посуды, споры о термостате и неожиданный счёт за электричество накалили обстановку в квартире."
+  modern.story.v2180_roommate_friction.c_mediate:
+    text: "Спокойно разобрать счета и договориться о долях"
+  modern.story.v2180_roommate_friction.c_quiet:
+    text: "Ввести строгие правила тишины и порядка на кухне"
+  modern.story.v2180_roommate_friction.c_cover:
+    text: "Купить общие продукты, чтобы разрядить обстановку"
+
+  modern.story.v2180_transit_strike.title:
+    text: "Городская забастовка транспорта"
+  modern.story.v2180_transit_strike.body:
+    text: "Профсоюзы метро и автобусов объявили стачку на рассвете, парализовав магистрали и удвоив время пути на работу."
+  modern.story.v2180_transit_strike.c_carpool:
+    text: "Договориться о совместной поездке с коллегами"
+  modern.story.v2180_transit_strike.c_walk:
+    text: "Надеть кроссовки и пройти длинный маршрут пешком"
+  modern.story.v2180_transit_strike.c_rideshare:
+    text: "Оплатить такси по повышенному тарифу"

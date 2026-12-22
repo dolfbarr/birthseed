@@ -446,8 +446,11 @@ func (m *Model) settingsDisplayValues(cfg config.Config) [settingsRowCount]struc
 	pctVal := fmt.Sprintf("%d%%", cfg.AutoInvestPct)
 	resVal := sim.FormatHumanDuration(cfg.AutoInvestReserveMonths, m.Lang)
 	basisPriceVal := m.tr("ui.settings.price_basis_nominal")
-	if cfg.DisplayPriceBasis == sim.DisplayPriceBasisReal2026 {
+	switch cfg.DisplayPriceBasis {
+	case sim.DisplayPriceBasisReal2026:
 		basisPriceVal = m.tr("ui.settings.price_basis_real2026")
+	case sim.DisplayPriceBasisPPP2026:
+		basisPriceVal = m.tr("ui.price_basis.ppp_2026")
 	}
 	speedVal := fmt.Sprintf("%dx", cfg.DefaultPlaySpeed)
 	filterVal := m.tr("ui.settings.filter_standard")

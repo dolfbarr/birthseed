@@ -106,15 +106,16 @@ type BilateralDef struct {
 
 // SectorDef defines a tradable equity sector from sectors.yaml.
 type SectorDef struct {
-	ID                   string        `yaml:"id" json:"id"`
-	NameKey              string        `yaml:"name_key" json:"name_key"`
-	BasePriceUSD         kernel.Amount `yaml:"base_price_usd" json:"base_price_usd"`
-	DividendYield        float64       `yaml:"dividend_yield" json:"dividend_yield"`
-	RateSensitivity      float64       `yaml:"rate_sensitivity" json:"rate_sensitivity"`
-	InflationPassthrough float64       `yaml:"inflation_passthrough" json:"inflation_passthrough"`
-	Beta                 float64       `yaml:"beta" json:"beta"`
-	Volatility           float64       `yaml:"volatility" json:"volatility"`
-	MarketDepthUSD       kernel.Amount `yaml:"market_depth_usd" json:"market_depth_usd"`
+	ID                   string             `yaml:"id" json:"id"`
+	NameKey              string             `yaml:"name_key" json:"name_key"`
+	BasePriceUSD         kernel.Amount      `yaml:"base_price_usd" json:"base_price_usd"`
+	DividendYield        float64            `yaml:"dividend_yield" json:"dividend_yield"`
+	RateSensitivity      float64            `yaml:"rate_sensitivity" json:"rate_sensitivity"`
+	InflationPassthrough float64            `yaml:"inflation_passthrough" json:"inflation_passthrough"`
+	Beta                 float64            `yaml:"beta" json:"beta"`
+	Volatility           float64            `yaml:"volatility" json:"volatility"`
+	MarketDepthUSD       kernel.Amount      `yaml:"market_depth_usd" json:"market_depth_usd"`
+	IOInputs             map[string]float64 `yaml:"io_inputs,omitempty" json:"io_inputs,omitempty"`
 }
 
 // MNCDef defines one fictional global multinational analogue from mncs.yaml (v0.14.2).

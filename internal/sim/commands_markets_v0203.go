@@ -79,6 +79,13 @@ func (h *openCDHandler) Plan(state *kernel.WorldState, payload json.RawMessage) 
 			Detail: "age 18+ required to open fixed deposit",
 		}
 	}
+	if !modern.CanAccessFormalBanking(pc) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.formal_bank_required",
+			Status: wire.ActionStatusPrereq,
+			Detail: "formal bank account required to open fixed deposit CD",
+		}
+	}
 	countryID := p.CountryID
 	if countryID == 0 {
 		countryID = pc.ResidenceCountryID

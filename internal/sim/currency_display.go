@@ -14,17 +14,20 @@ import (
 // DisplayCurrencyLocal disables display conversion and renders amounts in their native currency.
 const DisplayCurrencyLocal = "local"
 
-// DisplayPriceBasis constants select nominal currency vs 2026 constant purchasing power display (v2.14.0 D4).
+// DisplayPriceBasis constants select nominal currency vs 2026 constant purchasing power vs PPP Int$ display (v2.14.0 D4 / v2.18.0 H2).
 const (
 	DisplayPriceBasisNominal  = "nominal"
 	DisplayPriceBasisReal2026 = "real_2026"
+	DisplayPriceBasisPPP2026  = "ppp_2026"
 )
 
-// NormalizeDisplayPriceBasis canonicalizes a price basis mode to "nominal" or "real_2026".
+// NormalizeDisplayPriceBasis canonicalizes a price basis mode to "nominal", "real_2026", or "ppp_2026".
 func NormalizeDisplayPriceBasis(basis string) string {
 	switch strings.ToLower(strings.TrimSpace(basis)) {
 	case DisplayPriceBasisReal2026, "real2026", "2026":
 		return DisplayPriceBasisReal2026
+	case DisplayPriceBasisPPP2026, "ppp", "int$":
+		return DisplayPriceBasisPPP2026
 	default:
 		return DisplayPriceBasisNominal
 	}
@@ -345,8 +348,11 @@ func (e *Engine) LiveFXRatePerUSD(ccy kernel.ResourceID) (float64, string) {
 }
 
 // ConvertForDisplay converts a monetary amount from sourceCcy into the active DisplayCurrency
-// (and optional 2026 constant purchasing power basis) at mid-market spot FX using exact 128-bit kernel.MulDiv arithmetic.
+// (and optional 2026 constant purchasing power or PPP International-Dollar Int$ basis) using exact 128-bit kernel.MulDiv arithmetic.
 func (e *Engine) ConvertForDisplay(minor kernel.Amount, sourceCcy kernel.ResourceID) (kernel.Amount, string) {
+	if e != nil && e.DisplayPriceBasis() == DisplayPriceBasisPPP2026 {
+		return e.convertToPPPIntDollars(minor, sourceCcy), "Int$"
+	}
 	conv, sym := e.convertNominalForDisplay(minor, sourceCcy)
 	if e != nil && e.DisplayPriceBasis() == DisplayPriceBasisReal2026 {
 		targetCcy := sourceCcy
@@ -356,6 +362,85 @@ func (e *Engine) ConvertForDisplay(minor kernel.Amount, sourceCcy kernel.Resourc
 		conv = e.applyPriceBasisDeflation(conv, targetCcy)
 	}
 	return conv, sym
+}
+
+// convertToPPPIntDollars converts minor in sourceCcy into 2026 PPP International Dollars (Int$)
+// anchored to the country's real local wage/price level vs US baseline ($5,500/mo = 550,000 cents).
+func (e *Engine) convertToPPPIntDollars(minor kernel.Amount, sourceCcy kernel.ResourceID) kernel.Amount {
+	if e == nil || e.State == nil || minor == 0 {
+		return minor
+	}
+	realLocal := e.applyPriceBasisDeflationRaw(minor, sourceCcy)
+	// Find country PPP conversion factor from median wage anchor or spot FX * GDP-per-capita Balassa-Samuelson ratio.
+	src := kernel.ResourceID(strings.ToLower(strings.TrimSpace(string(sourceCcy))))
+	if src == "" {
+		src = e.State.ReserveCurrency()
+	}
+	if src == kernel.ReserveCurrency {
+		return realLocal
+	}
+	fx, _ := e.LiveFXRatePerUSD(src)
+	if fx <= 0 {
+		fx = 1.0
+	}
+	// Balassa-Samuelson price-level ratio: lower-income countries have lower domestic price levels (higher PPP Int$ per spot USD).
+	priceLevelRatio := 1.0
+	for _, cid := range e.State.Entities.ByKind(kernel.KindCountry) {
+		cEnt := e.State.Entities.Get(cid)
+		if cEnt == nil {
+			continue
+		}
+		if cc, ok, _ := kernel.BorrowComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); ok && cc.Currency == src && cc.GDPPerCapitaUSD > 0 {
+			// Empirical ICP Penn World Table PLI approximation: (GDPpc / 75000)^0.38 clamped [0.28, 1.35]
+			priceLevelRatio = clampFloat(math.Pow(cc.GDPPerCapitaUSD/75000.0, 0.38), 0.28, 1.35)
+			break
+		}
+	}
+	pppFX := fx * priceLevelRatio
+	scaledFX := int64(math.Round(pppFX * float64(displayFXScale)))
+	if scaledFX <= 0 {
+		scaledFX = displayFXScale
+	}
+	neg := realLocal < 0
+	absM := realLocal
+	if neg {
+		absM = -realLocal
+	}
+	out, err := kernel.MulDiv(absM, displayFXScale, scaledFX)
+	if err != nil {
+		return realLocal
+	}
+	if neg {
+		return -out
+	}
+	return out
+}
+
+func (e *Engine) applyPriceBasisDeflationRaw(minor kernel.Amount, sourceCcy kernel.ResourceID) kernel.Amount {
+	if e == nil || minor == 0 {
+		return minor
+	}
+	deflator := e.PriceBasisDeflator(sourceCcy)
+	if math.Abs(deflator-1.0) < 1e-6 {
+		return minor
+	}
+	scaledDef := int64(math.Round(deflator * float64(displayFXScale)))
+	if scaledDef <= 0 {
+		return minor
+	}
+	neg := minor < 0
+	absMinor := minor
+	if neg {
+		absMinor = -minor
+	}
+	out, err := kernel.MulDiv(absMinor, displayFXScale, scaledDef)
+	if err != nil {
+		return minor
+	}
+	if neg {
+		return -out
+	}
+	return out
 }
 
 func (e *Engine) convertNominalForDisplay(minor kernel.Amount, sourceCcy kernel.ResourceID) (kernel.Amount, string) {

@@ -151,19 +151,6 @@ func childBandBWAndStress(ageMo int) (float64, float64) {
 	}
 }
 
-func childBandUpkeepFrac(ageMo int) float64 {
-	switch {
-	case ageMo <= 35:
-		return 0.22
-	case ageMo <= 71:
-		return 0.19
-	case ageMo <= 155:
-		return 0.15
-	default:
-		return 0.21
-	}
-}
-
 func childPreschoolSubsidy(iso3 string) float64 {
 	if highSubsidyOECDCountries[iso3] {
 		return 0.65
@@ -228,6 +215,11 @@ func ComputeChildBurden(agesMonths []int, singleParent, grandparentSupport bool,
 
 // ComputeChildUpkeepMonthly calculates age-banded, OECD-subsidized, USDA sibling-discounted monthly child upkeep.
 func ComputeChildUpkeepMonthly(scaledMedianWage kernel.Amount, agesMonths []int, countryISO3, careTier string) kernel.Amount {
+	return ComputeChildUpkeepMonthlyWithLifestyle(scaledMedianWage, agesMonths, countryISO3, careTier, LifestyleModest, 1.0)
+}
+
+// ComputeChildUpkeepMonthlyWithLifestyle computes smooth lifestyle- and CoL-scaled child upkeep (v2.18.0 H5).
+func ComputeChildUpkeepMonthlyWithLifestyle(scaledMedianWage kernel.Amount, agesMonths []int, countryISO3, careTier, lifestyleTier string, colMult float64) kernel.Amount {
 	if scaledMedianWage <= 0 {
 		return 0
 	}
@@ -252,7 +244,7 @@ func ComputeChildUpkeepMonthly(scaledMedianWage kernel.Amount, agesMonths []int,
 		if dIdx > 3 {
 			dIdx = 3
 		}
-		frac := childBandUpkeepFrac(ageMo) * sibDiscounts[dIdx]
+		frac := SmoothChildUpkeepFraction(ageMo, lifestyleTier, colMult) * sibDiscounts[dIdx]
 		if ageMo < 72 {
 			frac *= subsidy
 			if careTier == ChildCareDaycare {
@@ -278,6 +270,10 @@ type OngoingStressInput struct {
 	Retired                    bool
 	SchoolStatus               string
 	EnrolledDegree             string
+	ShelterStage               string
+	CommuteMode                string
+	CommuteZone                string
+	TransitStrikeActive        bool
 	HasMinor                   bool
 	Employed                   bool
 	CareerRung                 int
@@ -454,11 +450,12 @@ func OngoingStressLoadWithBreakdown(in OngoingStressInput) OngoingStressBreakdow
 		}
 	}
 	if in.EmergencyHousing {
-		out.NonSuppressibleFloor += 9.0
+		_, floorDelta, _ := ShelterStageModifiers(in.ShelterStage)
+		out.NonSuppressibleFloor += floorDelta
 		bd.FloorDrivers = append(bd.FloorDrivers, VitalDriver{
 			Key:      "emergency_housing_floor",
 			Label:    kernel.NewTextRef("modern.vital.driver.emergency_housing_floor", nil),
-			Delta:    9.0,
+			Delta:    floorDelta,
 			Category: "stress",
 			Unit:     "stress",
 			Severity: "negative",

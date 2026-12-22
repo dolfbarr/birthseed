@@ -61,16 +61,20 @@ const (
 
 // PrivateFoundationAccount models an irrevocable endowed private charitable foundation steered by the family.
 type PrivateFoundationAccount struct {
-	ID              string            `json:"id"`
-	EscrowEntityID  kernel.EntityID   `json:"escrow_entity_id"`
-	Focus           string            `json:"focus"` // education | health | climate | arts
-	Currency        kernel.ResourceID `json:"currency"`
-	InitialCorpus   kernel.Amount     `json:"initial_corpus"`
-	TotalGrantsPaid kernel.Amount     `json:"total_grants_paid,omitempty"`
-	EstablishedTick kernel.Tick       `json:"established_tick"`
-	LastGrantTick   kernel.Tick       `json:"last_grant_tick,omitempty"`
-	FounderNameEN   string            `json:"founder_name_en,omitempty"`
-	FounderNameRU   string            `json:"founder_name_ru,omitempty"`
+	ID                    string                  `json:"id"`
+	EscrowEntityID        kernel.EntityID         `json:"escrow_entity_id"`
+	Focus                 string                  `json:"focus"` // education | health | climate | arts
+	Currency              kernel.ResourceID       `json:"currency"`
+	InitialCorpus         kernel.Amount           `json:"initial_corpus"`
+	TotalGrantsPaid       kernel.Amount           `json:"total_grants_paid,omitempty"`
+	EstablishedTick       kernel.Tick             `json:"established_tick"`
+	LastGrantTick         kernel.Tick             `json:"last_grant_tick,omitempty"`
+	FounderNameEN         string                  `json:"founder_name_en,omitempty"`
+	FounderNameRU         string                  `json:"founder_name_ru,omitempty"`
+	ChairPersonID         kernel.EntityID         `json:"chair_person_id,omitempty"`
+	GrantsDirectedCount   int                     `json:"grants_directed_count,omitempty"`
+	LastDirectedGrantTick kernel.Tick             `json:"last_directed_grant_tick,omitempty"`
+	GrantHistory          []FoundationGrantRecord `json:"grant_history,omitempty"`
 }
 
 // AngelInvestment tracks one direct illiquid startup investment with 4-7y lockup and power-law payoff.
@@ -616,6 +620,46 @@ func ComputeLPAnnualNAVAndDPI(
 		nextNAVLocal -= interimDistLocal
 	}
 	return nextNAVLocal, interimDistLocal
+}
+
+// RollAngelExitMultipleWithMarket couples Angel exit odds to live sector MarketComponent trailing return
+// and active ShockCreditCrisis regimes (v2.18.0 V2230 §2.4).
+func RollAngelExitMultipleWithMarket(rng *kernel.RNG, techWaveBonus, investorEdge, sectorReturn12m float64, hasCreditCrisis bool) (status string, mult float64) {
+	mktShift := clampApt(sectorReturn12m*0.22, -0.07, 0.07)
+	if hasCreditCrisis {
+		mktShift -= 0.06
+	}
+	status, mult = RollAngelExitMultiple(rng, techWaveBonus+mktShift, investorEdge)
+	if status == PrivateWealthStatusExited && hasCreditCrisis {
+		mult = math.Max(0.65, mult*0.78)
+	}
+	return status, mult
+}
+
+// ComputeLPAnnualNAVAndDPIWithMarket couples VC/PE LP J-curve NAV & DPI distributions to live sector market
+// performance and ShockCreditCrisis regimes (v2.18.0 V2230 §2.4).
+func ComputeLPAnnualNAVAndDPIWithMarket(
+	rng *kernel.RNG,
+	strategy string,
+	techWaveBonus float64,
+	sectorReturn12m float64,
+	hasCreditCrisis bool,
+	elapsedMo, totalMo int,
+	calledLocal kernel.Amount,
+	distributedLocal kernel.Amount,
+	dilutionPenaltyBps int64,
+) (nextNAVLocal, interimDistLocal kernel.Amount) {
+	mktBoost := clampApt(sectorReturn12m*0.40, -0.22, 0.25)
+	if hasCreditCrisis {
+		mktBoost -= 0.16
+	}
+	nav, dpi := ComputeLPAnnualNAVAndDPI(rng, strategy, techWaveBonus+mktBoost, elapsedMo, totalMo, calledLocal, distributedLocal, dilutionPenaltyBps)
+	if hasCreditCrisis && dpi > 0 {
+		// Frozen exit markets halve interim DPI distributions during credit crises.
+		dpi = dpi / 2
+		nav += dpi
+	}
+	return nav, dpi
 }
 
 // SortedActiveAngelAndLPTotals counts active Angel and LP positions and summarizes active local exposure.

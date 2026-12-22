@@ -577,6 +577,8 @@ type Model struct {
 	LaunchBirthMonth            int
 	LaunchFamilyStructure       string
 	LaunchMultipleBirthMode     string
+	LaunchBankingTier           string
+	CashflowPeriodMode          string // ""/"monthly" | "annual" | "ytd"
 	LaunchCustomGivenEN         string
 	LaunchCustomGivenRU         string
 	LaunchCustomSurname1EN      string

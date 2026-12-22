@@ -12,21 +12,24 @@ import (
 // --- 3. BuyBond / SellBond (Sovereign Bonds yielding local policy_rate) ---
 
 type BuyBondPayload struct {
-	CountryID   kernel.EntityID `json:"country_id"`
-	Principal   kernel.Amount   `json:"principal"`
-	TenorMonths int             `json:"tenor_months,omitempty"` // 24, 60 (default), or 120
+	CountryID       kernel.EntityID `json:"country_id"`
+	Principal       kernel.Amount   `json:"principal"`
+	TenorMonths     int             `json:"tenor_months,omitempty"`     // 24, 60 (default), or 120
+	InflationLinked bool            `json:"inflation_linked,omitempty"` // v2.18.0 H2: TIPS / Linker principal CPI indexing
 }
 
 type buyBondPlan struct {
-	ActorID     kernel.EntityID
-	CountryID   kernel.EntityID
-	TreasuryID  kernel.EntityID
-	Currency    kernel.ResourceID
-	ResCcy      kernel.ResourceID
-	Principal   kernel.Amount
-	TenorMonths int
-	YieldRate   float64
-	DepthUSD    kernel.Amount
+	ActorID         kernel.EntityID
+	CountryID       kernel.EntityID
+	TreasuryID      kernel.EntityID
+	Currency        kernel.ResourceID
+	ResCcy          kernel.ResourceID
+	Principal       kernel.Amount
+	TenorMonths     int
+	YieldRate       float64
+	DepthUSD        kernel.Amount
+	InflationLinked bool
+	BaseCPI         float64
 }
 
 type buyBondHandler struct{ eng *Engine }
@@ -39,9 +42,16 @@ func (h *buyBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	if p.Principal <= 0 {
 		return ActionPlan{}, fmt.Errorf("%w: bond principal must be > 0", ErrInvalidCommand)
 	}
-	actor, _, city, resCC, err := h.eng.activeActorContext(state)
+	actor, pc, city, resCC, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if !modern.CanAccessFormalBanking(pc) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.formal_bank_required",
+			Status: wire.ActionStatusPrereq,
+			Detail: "formal bank account required to purchase sovereign bonds",
+		}
 	}
 	cEnt := state.Entities.Get(p.CountryID)
 	if cEnt == nil || cEnt.Kind != kernel.KindCountry {
@@ -61,6 +71,18 @@ func (h *buyBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	}
 	tenor := modern.NormalizeBondTenor(p.TenorMonths)
 	couponRate := modern.LiveSovereignBondYield(state, h.eng.Components, cEnt.ID, tenor)
+	if p.InflationLinked {
+		// TIPS/Linkers trade at real yield (nominal yield minus target/live inflation, floored at 0.5%).
+		infl := cEnt.BaseStats["modern:stat:inflation"]
+		if infl <= 0 {
+			infl = cc.TargetInflation
+		}
+		couponRate = clampFloat(couponRate-infl, 0.005, 0.08)
+	}
+	baseCPI := cc.CPIIndex
+	if baseCPI <= 0 {
+		baseCPI = 1.0
+	}
 	return ActionPlan{
 		CommandType: CmdBuyBond,
 		GuaranteedDeltas: []PlanDelta{{
@@ -71,15 +93,17 @@ func (h *buyBondHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: buyBondPlan{
-			ActorID:     actor.ID,
-			CountryID:   cEnt.ID,
-			TreasuryID:  cc.TreasuryID,
-			Currency:    cc.Currency,
-			ResCcy:      resCC.Currency,
-			Principal:   p.Principal,
-			TenorMonths: tenor,
-			YieldRate:   couponRate,
-			DepthUSD:    city.MonthlyDepthUSD,
+			ActorID:         actor.ID,
+			CountryID:       cEnt.ID,
+			TreasuryID:      cc.TreasuryID,
+			Currency:        cc.Currency,
+			ResCcy:          resCC.Currency,
+			Principal:       p.Principal,
+			TenorMonths:     tenor,
+			YieldRate:       couponRate,
+			DepthUSD:        city.MonthlyDepthUSD,
+			InflationLinked: p.InflationLinked,
+			BaseCPI:         baseCPI,
 		},
 	}, nil
 }
@@ -98,23 +122,32 @@ func (h *buyBondHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 		return err
 	}
 	tenor := modern.NormalizeBondTenor(p.TenorMonths)
+	defID := "modern:bond:sovereign"
+	nameKey := "modern.bond.name"
+	if p.InflationLinked {
+		defID = "modern:bond:tips"
+		nameKey = "modern.bond.tips_name"
+	}
 	bondEnt := ws.Entities.Add(kernel.Entity{
 		Kind:      kernel.KindItem,
-		DefID:     "modern:bond:sovereign",
-		NameRef:   kernel.NewTextRef("modern.bond.name", map[string]kernel.ParamValue{"Country": kernel.EntityParam(p.CountryID)}),
+		DefID:     defID,
+		NameRef:   kernel.NewTextRef(nameKey, map[string]kernel.ParamValue{"Country": kernel.EntityParam(p.CountryID)}),
 		CreatedAt: ws.Clock.Tick,
 		Alive:     true,
 	})
 	if err := kernel.SetComponent(bondEnt, ctx.Components, modern.CompBond, modern.BondHoldingComponent{
-		CountryID:    p.CountryID,
-		Currency:     p.Currency,
-		Principal:    p.Principal,
-		YieldRate:    p.YieldRate,
-		CouponRate:   p.YieldRate,
-		TenorMonths:  tenor,
-		IssuedTick:   ws.Clock.Tick,
-		MaturityTick: ws.Clock.Tick + kernel.Tick(tenor),
-		PurchaseCost: p.Principal,
+		CountryID:         p.CountryID,
+		Currency:          p.Currency,
+		Principal:         p.Principal,
+		YieldRate:         p.YieldRate,
+		CouponRate:        p.YieldRate,
+		TenorMonths:       tenor,
+		IssuedTick:        ws.Clock.Tick,
+		MaturityTick:      ws.Clock.Tick + kernel.Tick(tenor),
+		PurchaseCost:      p.Principal,
+		IsInflationLinked: p.InflationLinked,
+		IndexBaseCPI:      p.BaseCPI,
+		OriginalPrincipal: p.Principal,
 	}); err != nil {
 		return err
 	}

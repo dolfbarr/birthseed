@@ -72,6 +72,7 @@ type LaunchOptions struct {
 	SocialStratumOverride         string // optional contextual social stratum / caste override
 	TraditionalLivelihoodOverride string // optional traditional livelihood override
 	BirthRegisteredOverride       string // "" (auto) | "registered" | "unregistered"
+	BankingTierOverride           string // "" (auto) | "unbanked" | "mobile_money" | "formal_bank" (v2.18.0 H1)
 	StudioMode                    string // "" | "custom" (point-buy <= 55) | "sandbox" (free sliders 1..20)
 	InnateIntellect               int    // optional studio attribute override (1..20)
 	InnatePhysique                int    // optional studio attribute override (1..20)
@@ -303,6 +304,15 @@ func NewEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadence kernel
 			InformalEmpRate:           wdC.InformalEmpRate,
 			LayoffEPLMult:             wdC.LayoffEPLMult,
 			AccountOwnershipRate:      wdC.AccountOwnershipRate,
+			MobileMoneyRate:           modern.CountryFinancialInclusionProfile(cdef.ISO3, region, wdC.AccountOwnershipRate).MobileMoneyRate,
+			PaymentRailTag:            modern.CountryFinancialInclusionProfile(cdef.ISO3, region, wdC.AccountOwnershipRate).PaymentRailTag,
+			PovertyHeadcountRate:      wdC.PovertyHeadcountRate,
+			StrikeDaysPer1K:           wdC.StrikeDaysPer1K,
+			HousingOverburdenRate:     wdC.HousingOverburdenRate,
+			InsurancePenetration:      wdC.InsurancePenetration,
+			CrudeMarriageRate:         wdC.CrudeMarriageRate,
+			CrudeDivorceRate:          wdC.CrudeDivorceRate,
+			LaborMarketTightness:      1.0,
 			HomicideRatePer100K:       wdC.HomicideRatePer100K,
 			ViolentVictimizationRate:  wdC.ViolentVictimizationRate,
 			PropertyVictimizationRate: wdC.PropertyVictimizationRate,
@@ -716,6 +726,7 @@ func (e *Engine) wireModernRuntime(capPoolID kernel.EntityID, sectorIDs []string
 	e.registerV2140Commands()
 	e.registerV2150Commands()
 	e.registerV2170Commands()
+	e.registerV2180Commands()
 	e.registerModernActionProviders()
 	e.reconcileV140OnLoad()
 }
@@ -739,6 +750,9 @@ func NewPlayableEngineFromBundle(bundle *packs.LoadedBundle, seed uint64, cadenc
 		return nil, err
 	}
 	modern.FindOrCreateMacroRegime(eng.State, eng.Components)
+	if err := eng.seedAllExpandedMarkets(); err != nil {
+		return nil, err
+	}
 	return eng, nil
 }
 
@@ -1094,6 +1108,18 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	if allowLaunchOverrides(mode) && strings.TrimSpace(opts.FamilyStructure) != "" {
 		famStructure = modern.NormalizeFamilyStructure(opts.FamilyStructure)
 	}
+	initBankingTier := modern.BankingTierFormalBank
+	if mode == modern.LaunchModeRandomBirth && startAge == 0 {
+		initBankingTier = modern.SeedInitialBankingTier(
+			kernel.SplitRNG(ws.Seed, "banking_tier_v2180", person.ID, ws.Clock.Tick),
+			cc.AccountOwnershipRate, cc.MobileMoneyRate, birthSettlementTier, initStratum, !initBirthUnregistered,
+		)
+	}
+	if allowLaunchOverrides(mode) {
+		if ovBT := modern.NormalizeBankingTier(opts.BankingTierOverride); ovBT != "" {
+			initBankingTier = ovBT
+		}
+	}
 	if err := kernel.SetComponent(person, e.Components, modern.CompPerson, modern.PersonComponent{
 		FullNameEN:               ident.FullNameEN,
 		FullNameRU:               ident.FullNameRU,
@@ -1119,6 +1145,7 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		SocialStratum:            initStratum,
 		TraditionalLivelihoodID:  initLivelihood,
 		BirthUnregistered:        initBirthUnregistered,
+		BankingTier:              initBankingTier,
 		StatelessCohortID:        initStatelessCohort,
 		ReligionID:               string(lineage.PlayerRel),
 		UpbringingReligionID:     string(lineage.PlayerRel),

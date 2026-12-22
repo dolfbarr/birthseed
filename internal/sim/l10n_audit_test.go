@@ -55,6 +55,7 @@ var (
 		"DeathCauseKey": true, "DriverKey": true, "Severity": true, "Unit": true,
 		"LockReason": true, "FocusKey": true, "ConditionKind": true, "PayloadJSON": true,
 		"EthnicityID": true, "NextCareerID": true, "PresetKey": true,
+		"BankingTier": true, "PriceBasis": true, "CommuteMode": true, "ShelterStage": true, "PaymentRail": true,
 	}
 )
 

@@ -404,6 +404,13 @@ func (h *drawCreditLineHandler) Plan(state *kernel.WorldState, payload json.RawM
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot draw credit while incarcerated"}
 	}
+	if !modern.CanAccessFormalBanking(pc) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.formal_bank_required",
+			Status: wire.ActionStatusPrereq,
+			Detail: "formal bank account required for bank credit lines",
+		}
+	}
 	if state.Clock.Tick < pc.BankruptUntilTick {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusBlocked,

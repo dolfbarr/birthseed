@@ -237,6 +237,7 @@ export interface LaunchOptionsDTO {
   social_stratum_override?: string;
   traditional_livelihood_override?: string;
   birth_registered_override?: string;
+  banking_tier_override?: string;
   studio_mode?: string;
   innate_intellect?: number;
   innate_physique?: number;
@@ -457,6 +458,13 @@ export interface OverviewDTO {
   military_service_months?: number;
   military_academy_active?: boolean;
   military_pension_vested?: boolean;
+  banking_tier?: string;
+  payment_rail_tag?: string;
+  shelter_stage?: string;
+  commute_mode?: string;
+  commute_zone?: string;
+  self_build_stage?: number;
+  foundation_chair_role?: boolean;
 }
 
 export interface PortfolioDTO {

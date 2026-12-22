@@ -230,9 +230,9 @@ export function renderAll() {
   audioEngine.updateSimState({ ageYears: ov.age_years, alive: ov.alive, stress: ov.stress, iso3: ov.country_iso3 });
   if ($('btn-speed')) $('btn-speed').textContent = `${state.playSpeed || 1}x`;
   if ($('btn-price-basis')) {
-    const real26 = (ov.display_price_basis || state.displayPriceBasis) === 'real_2026';
-    $('btn-price-basis').textContent = real26 ? '2026' : 'Nom';
-    $('btn-price-basis').classList.toggle('cmd-primary', real26);
+    const basis = ov.display_price_basis || state.displayPriceBasis || 'nominal';
+    $('btn-price-basis').textContent = basis === 'ppp_2026' ? 'Int$' : (basis === 'real_2026' ? '2026' : 'Nom');
+    $('btn-price-basis').classList.toggle('cmd-primary', basis !== 'nominal');
   }
   if ($('btn-audio-mute')) {
     $('btn-audio-mute').classList.toggle('cmd-primary', Boolean(audioEngine.enabled && !audioEngine.muted));
@@ -940,6 +940,7 @@ function collectStudioLaunchPayload() {
     launch.social_stratum_override = ($('launch-social-stratum') && $('launch-social-stratum').value) || '';
     launch.traditional_livelihood_override = ($('launch-livelihood') && $('launch-livelihood').value) || '';
     launch.birth_registered_override = ($('launch-birth-reg') && $('launch-birth-reg').value) || '';
+    launch.banking_tier_override = ($('launch-banking-tier') && $('launch-banking-tier').value) || '';
     const bmVal = Number(($('launch-birth-month') && $('launch-birth-month').value) || 0);
     if (bmVal >= 1 && bmVal <= 12) launch.birth_month = bmVal;
     const givenEN = (($('launch-given-en') && $('launch-given-en').value) || '').trim();
@@ -997,6 +998,7 @@ function applyLaunchDTOToStudioForm(dto) {
   setVal('launch-social-stratum', dto.social_stratum_override || '');
   setVal('launch-livelihood', dto.traditional_livelihood_override || '');
   setVal('launch-birth-reg', dto.birth_registered_override || '');
+  setVal('launch-banking-tier', dto.banking_tier_override || '');
   setVal('launch-given-en', dto.custom_given_en || '');
   setVal('launch-patronym-en', dto.custom_patronymic_en || '');
   setVal('launch-surname1-en', dto.custom_surname1_en || '');

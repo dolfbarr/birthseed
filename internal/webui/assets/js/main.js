@@ -143,7 +143,9 @@ function wireEvents() {
   if ($('btn-step-boundary')) $('btn-step-boundary').addEventListener('click', () => { audioEngine.unlockFromGesture(); stepUntilBoundary(); });
   if ($('btn-price-basis')) {
     $('btn-price-basis').addEventListener('click', () => {
-      const next = state.displayPriceBasis === 'real_2026' ? 'nominal' : 'real_2026';
+      const order = ['nominal', 'real_2026', 'ppp_2026'];
+      const curIdx = order.indexOf(state.displayPriceBasis || 'nominal');
+      const next = order[(curIdx + 1) % order.length];
       state.displayPriceBasis = next;
       if ($('set-price-basis')) $('set-price-basis').value = next;
       savePrefs({ display_price_basis: next });

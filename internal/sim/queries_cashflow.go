@@ -18,22 +18,33 @@ type CashflowLine struct {
 
 // CashflowBreakdownView projects full monthly cashflow & passive financial-independence KPIs (v0.15.0).
 type CashflowBreakdownView struct {
-	Currency           kernel.ResourceID `json:"currency"`
-	Symbol             string            `json:"symbol"`
-	ActiveIncome       []CashflowLine    `json:"active_income"`
-	PassiveIncome      []CashflowLine    `json:"passive_income"`
-	TotalGrossInflow   kernel.Amount     `json:"total_gross_inflow"`
-	TotalPassiveInflow kernel.Amount     `json:"total_passive_inflow"`
-	TaxAndStatutory    []CashflowLine    `json:"tax_and_statutory"`
-	HousingAndLiving   []CashflowLine    `json:"housing_and_living"`
-	DebtService        []CashflowLine    `json:"debt_service"`
-	TotalOutflow       kernel.Amount     `json:"total_outflow"`
-	TotalDebtService   kernel.Amount     `json:"total_debt_service"`
-	NetMonthlySurplus  kernel.Amount     `json:"net_monthly_surplus"`
-	SavingsRatePct     float64           `json:"savings_rate_pct"`
-	PassiveCoveragePct float64           `json:"passive_coverage_pct"`
-	DTIPct             float64           `json:"dti_pct"`
-	CashRunwayMonths   int               `json:"cash_runway_months"`
+	Currency                   kernel.ResourceID `json:"currency"`
+	Symbol                     string            `json:"symbol"`
+	ActiveIncome               []CashflowLine    `json:"active_income"`
+	PassiveIncome              []CashflowLine    `json:"passive_income"`
+	TotalGrossInflow           kernel.Amount     `json:"total_gross_inflow"`
+	TotalPassiveInflow         kernel.Amount     `json:"total_passive_inflow"`
+	TaxAndStatutory            []CashflowLine    `json:"tax_and_statutory"`
+	HousingAndLiving           []CashflowLine    `json:"housing_and_living"`
+	DebtService                []CashflowLine    `json:"debt_service"`
+	TotalOutflow               kernel.Amount     `json:"total_outflow"`
+	TotalDebtService           kernel.Amount     `json:"total_debt_service"`
+	NetMonthlySurplus          kernel.Amount     `json:"net_monthly_surplus"`
+	AnnualGrossInflow          kernel.Amount     `json:"annual_gross_inflow"`
+	AnnualOutflow              kernel.Amount     `json:"annual_outflow"`
+	AnnualNetSurplus           kernel.Amount     `json:"annual_net_surplus"`
+	YTDRealizedInflow          kernel.Amount     `json:"ytd_realized_inflow"`
+	YTDRealizedOutflow         kernel.Amount     `json:"ytd_realized_outflow"`
+	SavingsRatePct             float64           `json:"savings_rate_pct"`
+	PassiveCoveragePct         float64           `json:"passive_coverage_pct"`
+	DTIPct                     float64           `json:"dti_pct"`
+	CashRunwayMonths           int               `json:"cash_runway_months"`
+	BankingTier                string            `json:"banking_tier,omitempty"`
+	PaymentRailTag             string            `json:"payment_rail_tag,omitempty"`
+	PriceBasis                 string            `json:"price_basis,omitempty"`
+	HYSAInterestMonthly        kernel.Amount     `json:"hysa_interest_monthly,omitempty"`
+	ActiveChildBenefitKey      string            `json:"active_child_benefit_key,omitempty"`
+	ActiveDisabilityBenefitKey string            `json:"active_disability_benefit_key,omitempty"`
 }
 
 // QueryCashflow aggregates all active monthly inflows, passive asset/business streams, statutory taxes,
@@ -61,6 +72,11 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 	}
 	v.Currency = cc.Currency
 	v.Symbol = e.currencySymbol(cc.Currency)
+	v.BankingTier = modern.EffectiveBankingTier(pc)
+	v.PaymentRailTag = cc.PaymentRailTag
+	v.PriceBasis = e.DisplayPriceBasis()
+	v.ActiveChildBenefitKey = pc.ActiveChildBenefitKey
+	v.ActiveDisabilityBenefitKey = pc.ActiveDisabilityBenefitKey
 
 	// 1. Active Income & Payroll Tax
 	var grossSalary, incomeTax kernel.Amount
@@ -97,7 +113,7 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 		if ws.Clock.Tick < pc.BankruptUntilTick {
 			netSal := grossSalary - incomeTax
 			scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-			if garnish := modern.ComputeGarnishedBankruptcyAmount(netSal, scaledWage); garnish > 0 {
+			if garnish := modern.ComputeCountryWageGarnishment(cc.ISO3, modern.GarnishKindBankruptcy, netSal, scaledWage); garnish > 0 {
 				v.TaxAndStatutory = append(v.TaxAndStatutory, CashflowLine{
 					Key:         "bankruptcy_garnishment",
 					Label:       pick("Bankruptcy Wage Garnishment", "Удержание по банкротству"),
@@ -274,7 +290,21 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 				}
 			}
 		case kernel.KindItem:
-			if dep, okD, _ := kernel.GetComponent[modern.DepositComponent](ent, e.Components, modern.CompDeposit); okD && dep.Principal > 0 && dep.AnnualRate > 0 {
+			if sav, okS, _ := kernel.GetComponent[modern.SavingsAccountComponent](ent, e.Components, modern.CompSavings); okS && sav.Balance > 0 && sav.AnnualRate > 0 {
+				bps := int64(math.Round((sav.AnnualRate / 12.0) * 100_000.0))
+				if interest, mErr := kernel.MulDiv(sav.Balance, bps, 100_000); mErr == nil && interest > 0 {
+					convInt := modern.ConvertCurrencyFX(ws, interest, sav.Currency, cc.Currency)
+					v.HYSAInterestMonthly += convInt
+					v.PassiveIncome = append(v.PassiveIncome, CashflowLine{
+						Key:         "hysa_interest",
+						Label:       e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.hysa_interest", nil)),
+						AmountLocal: convInt,
+						Category:    "passive_inflow",
+					})
+					v.TotalPassiveInflow += convInt
+					v.TotalGrossInflow += convInt
+				}
+			} else if dep, okD, _ := kernel.GetComponent[modern.DepositComponent](ent, e.Components, modern.CompDeposit); okD && dep.Principal > 0 && dep.AnnualRate > 0 {
 				bps := int64(math.Round((dep.AnnualRate / 12.0) * 100_000.0))
 				if interest, mErr := kernel.MulDiv(dep.Principal, bps, 100_000); mErr == nil && interest > 0 {
 					cdIn += modern.ConvertCurrencyFX(ws, interest, dep.Currency, cc.Currency)
@@ -459,8 +489,22 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 	addDebt("credit_line", "Credit Line Min Payment", "Кредитная линия (мин. платёж)", clAmt)
 	addDebt("other_debt", "Student & Unsecured Debt", "Образовательный и прочие кредиты", otherDebtAmt)
 
-	// 5. KPIs
+	// 5. KPIs & Annual (x12) + YTD realized rollups (v2.18.0 H2)
 	v.NetMonthlySurplus = v.TotalGrossInflow - v.TotalOutflow
+	v.AnnualGrossInflow = v.TotalGrossInflow * 12
+	v.AnnualOutflow = v.TotalOutflow * 12
+	v.AnnualNetSurplus = v.NetMonthlySurplus * 12
+	monthsInYear := int64(ws.Clock.SubUnit(ws.Clock.Tick))
+	if monthsInYear < 1 {
+		monthsInYear = 1
+	}
+	if pc.YTDInflowLocal > 0 || pc.YTDOutflowLocal > 0 {
+		v.YTDRealizedInflow = pc.YTDInflowLocal
+		v.YTDRealizedOutflow = pc.YTDOutflowLocal
+	} else {
+		v.YTDRealizedInflow = v.TotalGrossInflow * kernel.Amount(monthsInYear)
+		v.YTDRealizedOutflow = v.TotalOutflow * kernel.Amount(monthsInYear)
+	}
 	netIncome := v.TotalGrossInflow - incomeTax
 	if netIncome > 0 {
 		v.SavingsRatePct = (float64(v.NetMonthlySurplus) / float64(netIncome)) * 100.0

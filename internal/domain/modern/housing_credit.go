@@ -246,6 +246,10 @@ func NormalizePropertyUseMode(prop PropertyComponent) string {
 		if !IsIncomeOnlyPropertyClass(cls) && prop.OccupiedByBusinessID == 0 {
 			return PropUseVacation
 		}
+	case PropUseShortTermRental:
+		if !IsIncomeOnlyPropertyClass(cls) && prop.OccupiedByBusinessID == 0 {
+			return PropUseShortTermRental
+		}
 	case PropUseCommercialSelf:
 		if IsCommercialPropertyClass(cls) && prop.OccupiedByBusinessID != 0 {
 			return PropUseCommercialSelf
@@ -304,16 +308,9 @@ func ComputeRenovationDurationMonths(fromLevel, targetLevel int, distressed bool
 	return 3
 }
 
-// DistressedDiscountedPrice returns the 75% fixer-upper acquisition price against full market price.
+// DistressedDiscountedPrice returns a condition-derived fixer-upper acquisition price (defaulting to distressed condition 38.0).
 func DistressedDiscountedPrice(marketPrice kernel.Amount) kernel.Amount {
-	if marketPrice <= 0 {
-		return 0
-	}
-	amt, err := kernel.MulDiv(marketPrice, 75, 100)
-	if err != nil || amt < 100 {
-		return max(marketPrice*75/100, 100)
-	}
-	return amt
+	return DistressedDiscountedPriceForCondition(marketPrice, 38.0)
 }
 
 // NormalizeHousingMode returns a valid HousingMode, defaulting unknown strings to rent.
@@ -461,7 +458,7 @@ func CDEarlyPenaltyBps(tenorMonths int) int64 {
 	}
 }
 
-// OffshorePrivateBankYieldRate computes annualized private-banking yield on qualified offshore balances.
+// OffshorePrivateBankYieldRate computes annualized private-banking yield on qualified offshore balances (legacy signature).
 func OffshorePrivateBankYieldRate(jurisdiction string, wealthBonusBps int64) float64 {
 	base := 0.040
 	switch jurisdiction {
@@ -474,6 +471,17 @@ func OffshorePrivateBankYieldRate(jurisdiction string, wealthBonusBps int64) flo
 	}
 	rate := base + float64(wealthBonusBps)/10000.0
 	return clampApt(rate, 0.01, 0.085)
+}
+
+// OffshorePrivateBankYieldRateFromHost anchors offshore private-bank yields to live host sovereign
+// policy and bond yields instead of hardcoded spreads (v2.18.0 V2230 §2.5).
+func OffshorePrivateBankYieldRateFromHost(hostPolicyRate, hostBondYield float64, wealthBonusBps int64) float64 {
+	base := 0.55*hostPolicyRate + 0.45*hostBondYield
+	if base <= 0 {
+		base = 0.032
+	}
+	rate := base + float64(wealthBonusBps)/10000.0
+	return clampApt(rate, 0.005, 0.095)
 }
 
 // ComputeBaseLivingCost computes non-shelter consumption cost (BaseLiving * LifestyleMult).
@@ -807,20 +815,9 @@ func FinancialInclusionCreditAdjustment(accountOwnershipRate float64) (minDownPc
 	return minDownPctAdd, rateSpreadAdd, limitMult
 }
 
-// CreditScoreRateSpread maps credit score 300..850 to borrower risk spread (annual decimal).
+// CreditScoreRateSpread maps credit score 300..850 to a smooth continuous borrower risk spread (v2.18.0 H5).
 func CreditScoreRateSpread(creditScore float64) float64 {
-	switch {
-	case creditScore >= 760:
-		return 0.0000
-	case creditScore >= 700:
-		return 0.0045
-	case creditScore >= 640:
-		return 0.0125
-	case creditScore >= 580:
-		return 0.0260
-	default:
-		return 0.0380
-	}
+	return SmoothCreditScoreRateSpread(creditScore)
 }
 
 // ComputeMortgageAnnualRate calculates initial AnnualRate, BaseSpread above PolicyRate, and PMISpread.

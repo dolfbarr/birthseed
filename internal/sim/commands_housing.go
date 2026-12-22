@@ -491,10 +491,14 @@ func (h *changeHousingHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 	pc.HousingTier = p.Tier
 	if wasEmergency {
 		pc.EmergencyHousingMonths = 0
+		pc.ShelterStage = ""
 		modern.GrantEarnedTrait(&pc, modern.EarnedResilientSurvivor)
 	}
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
+	}
+	if p.Mode == modern.HousingRoommates && p.ActorID == ws.ActiveActorID {
+		ensureNamedRoommateNPC(ctx, ws, actor, pc)
 	}
 	if wasEmergency {
 		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.exited_emergency_housing", nil), nil)

@@ -1044,7 +1044,7 @@ func (h *togglePropertyRentalHandler) Plan(state *kernel.WorldState, payload jso
 		}
 	} else {
 		switch nextMode {
-		case modern.PropUsePrimary, modern.PropUseVacation, modern.PropUseRental:
+		case modern.PropUsePrimary, modern.PropUseVacation, modern.PropUseShortTermRental, modern.PropUseRental:
 		default:
 			nextMode = modern.PropUseRental
 		}

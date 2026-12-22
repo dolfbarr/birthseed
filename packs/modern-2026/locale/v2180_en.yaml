@@ -1,0 +1,359 @@
+strings:
+  # === v2.18.0 Commands & UI Titles ===
+  ui.cmd.open_mobile_wallet:
+    text: "Open Mobile-Money Wallet"
+  ui.cmd.open_mobile_wallet.title:
+    text: "Open Mobile-Money Wallet"
+  ui.cmd.open_mobile_wallet.sub:
+    text: "Low-friction phone rail for transfers, remittances, and micro-savings"
+  ui.cmd.open_bank_account:
+    text: "Open Formal Bank Account"
+  ui.cmd.open_bank_account.title:
+    text: "Open Formal Bank Account"
+  ui.cmd.open_bank_account.sub:
+    text: "Requires registered birth / legal ID · unlocks HYSA, brokerage, CDs & mortgages"
+  ui.cmd.deposit_savings:
+    text: "Deposit into Liquid Savings (HYSA)"
+  ui.cmd.deposit_savings.title:
+    text: "Deposit into Liquid Savings (HYSA)"
+  ui.cmd.deposit_savings.sub:
+    text: "Instant-liquidity interest tracking sovereign policy rate minus spread"
+  ui.cmd.withdraw_savings:
+    text: "Withdraw from Liquid Savings (HYSA)"
+  ui.cmd.withdraw_savings.title:
+    text: "Withdraw from Liquid Savings (HYSA)"
+  ui.cmd.withdraw_savings.sub:
+    text: "Penalty-free instant liquidity withdrawal to cash balance"
+  ui.cmd.swap_retail_fx:
+    text: "Swap Retail Foreign Currency (USD/EUR)"
+  ui.cmd.swap_retail_fx.title:
+    text: "Swap Retail FX Cash (USD/EUR)"
+  ui.cmd.swap_retail_fx.sub:
+    text: "Modest inflation hedge at bank FX spreads (subject to capital controls)"
+  ui.cmd.borrow_moneylender:
+    text: "Borrow from Informal Moneylender"
+  ui.cmd.borrow_moneylender.title:
+    text: "Borrow from Informal Moneylender"
+  ui.cmd.borrow_moneylender.sub:
+    text: "Accessible while unbanked or low credit · high APR (24%-120%) & collector stress"
+  ui.cmd.direct_foundation_grant:
+    text: "Direct Private Foundation Grant"
+  ui.cmd.direct_foundation_grant.title:
+    text: "Direct Private Foundation Grant"
+  ui.cmd.direct_foundation_grant.sub:
+    text: "Endow local scholarship, clinic, or civic grant · lifts city & pins memory anchor"
+  ui.cmd.start_self_build:
+    text: "Start Incremental Self-Build Home (Stage 1)"
+  ui.cmd.start_self_build.title:
+    text: "Start Incremental Self-Build Home"
+  ui.cmd.start_self_build.sub:
+    text: "Mortgage-free 4-stage cash home construction (livable from Stage 2)"
+  ui.cmd.advance_self_build_stage:
+    text: "Advance Self-Build Home Stage"
+  ui.cmd.advance_self_build_stage.title:
+    text: "Advance Self-Build Home Stage"
+  ui.cmd.advance_self_build_stage.sub:
+    text: "Fund next cash construction stage toward finished owner-occupied house"
+  ui.cmd.enter_shelter:
+    text: "Progress Homelessness Shelter Tier"
+  ui.cmd.enter_shelter.title:
+    text: "Enter Public Shelter / Transitional Housing"
+  ui.cmd.enter_shelter.sub:
+    text: "Step from rough sleeping to public shelter and transitional housing"
+  ui.cmd.set_commute_mode:
+    text: "Set Daily Commute Mode & Zone"
+  ui.cmd.set_commute_mode.title:
+    text: "Set Daily Commute Mode & Zone"
+  ui.cmd.set_commute_mode.sub:
+    text: "Balance rent, bandwidth, stress, and transit-strike exposure (walk/transit/car/remote)"
+  ui.cmd.co_own_property:
+    text: "Co-Own Property with Kin or Friend"
+  ui.cmd.co_own_property.title:
+    text: "Co-Own Property with Kin or Friend"
+  ui.cmd.co_own_property.sub:
+    text: "Share property equity & net rental income with a trusted relative, friend, or roommate"
+
+  # === v2.18.0 UI Labels & Cashflow ===
+  ui.cashflow.hysa_interest:
+    text: "Liquid Savings (HYSA) Interest"
+  ui.cashflow.mode_monthly:
+    text: "Monthly"
+  ui.cashflow.mode_annual:
+    text: "Annual (x12)"
+  ui.cashflow.mode_ytd:
+    text: "YTD Realized"
+  ui.cashflow.toggle_period:
+    text: "[A: Period]"
+  ui.price_basis.ppp_2026:
+    text: "PPP Int$ (2026)"
+  ui.banking_tier.label:
+    text: "Banking"
+  ui.banking_tier.unbanked:
+    text: "Unbanked"
+  ui.banking_tier.mobile_money:
+    text: "Mobile Money"
+  ui.banking_tier.formal_bank:
+    text: "Formal Bank"
+  ui.markets.balanced_6040_title:
+    text: "2. Balanced 60/40 Fund (BAL60)"
+  ui.markets.balanced_6040_desc:
+    text: "Auto-rebalancing 60% global equities & 40% sovereign bonds for lower drawdown."
+  ui.studio.banking_tier:
+    text: "Banking Tier"
+  ui.studio.banking_tier_auto:
+    text: "Auto (Findex)"
+
+  # === v2.18.0 Markets, Bonds, Savings, Properties ===
+  modern.asset_class.balanced_fund:
+    text: "Balanced 60/40 Fund"
+  modern.asset_class.target_date:
+    text: "Target-Date Fund"
+  modern.asset_class.reit:
+    text: "REIT"
+  modern.asset_class.company_stock:
+    text: "Blue-Chip Stock"
+  modern.sector.etf_domestic:
+    text: "Broad Domestic Index"
+  modern.sector.reit_domestic:
+    text: "Domestic Real Estate Trust"
+  modern.sector.etf_balanced_6040:
+    text: "Balanced 60/40 Index Fund"
+  modern.sector.etf_target_date_2050:
+    text: "Target-Date 2050 Glidepath Fund"
+  modern.sector.reit_global:
+    text: "Global Real Estate Trust (REIT)"
+  modern.market.domestic_etf_name:
+    text: "{{.Country}} Broad Index ETF ({{.Ticker}})"
+  modern.market.reit_name:
+    text: "{{.Country}} Real Estate Trust ({{.Ticker}})"
+  modern.bond.tips_name:
+    text: "{{.Country}} Inflation-Linked Bond (TIPS)"
+  modern.savings.hysa_name:
+    text: "{{.Country}} High-Yield Savings (HYSA)"
+  modern.savings.mobile_micro_name:
+    text: "{{.Country}} Mobile Micro-Savings"
+  modern.loan.moneylender_name:
+    text: "Informal Moneylender Loan"
+  modern.property.self_build_name:
+    text: "Owner Self-Build Home ({{.City}})"
+  modern.property.privatized_flat_name:
+    text: "Privatized Apartment ({{.City}})"
+
+  # === v2.18.0 Self-Build, Shelter & Commute Keys ===
+  modern.self_build.stage_1:
+    text: "Stage 1: Land & Plot"
+  modern.self_build.stage_2:
+    text: "Stage 2: Structural Shell"
+  modern.self_build.stage_3:
+    text: "Stage 3: Roof & Utilities"
+  modern.self_build.stage_4:
+    text: "Stage 4: Finished Home"
+  modern.shelter.rough_sleeping:
+    text: "Rough Sleeping"
+  modern.shelter.public_shelter:
+    text: "Public Shelter"
+  modern.shelter.transitional_housing:
+    text: "Transitional Housing"
+  modern.commute.walk:
+    text: "Walk"
+  modern.commute.transit:
+    text: "Public Transit"
+  modern.commute.car:
+    text: "Personal Car"
+  modern.commute.remote:
+    text: "Remote / WFH"
+
+  # === v2.18.0 Deltas & Errors ===
+  modern.delta.banking_tier:
+    text: "Banking Access"
+  modern.delta.hysa_balance:
+    text: "Liquid Savings (HYSA)"
+  modern.delta.retail_fx:
+    text: "Retail FX Balance"
+  modern.delta.moneylender_loan:
+    text: "Moneylender Loan"
+  modern.delta.foundation_grant:
+    text: "Foundation Grant"
+  modern.delta.self_build_stage:
+    text: "Self-Build Stage"
+  modern.delta.shelter_stage:
+    text: "Shelter Stage"
+  modern.delta.commute_mode:
+    text: "Commute Mode"
+  modern.delta.property_co_owner:
+    text: "Co-Owner Share"
+  modern.err.formal_bank_required:
+    text: "Formal bank account required for brokerage, CDs, sovereign bonds, and credit lines."
+  modern.err.unbanked_blocked:
+    text: "Unbanked characters must open a mobile wallet or formal bank account first."
+  modern.err.birth_registration_required_for_bank:
+    text: "Formal birth registration and legal ID are required to pass bank KYC."
+  modern.err.mobile_micro_savings_cap:
+    text: "Mobile micro-savings is capped at $2,500 USD equivalent; open a bank account for full HYSA."
+  modern.err.capital_controls_active:
+    text: "Active capital controls or currency crisis restrict retail foreign-currency purchases."
+  modern.err.retail_fx_cap:
+    text: "Retail foreign-currency cash holdings are capped at $25,000 USD equivalent."
+
+  # === v2.18.0 Named Country Child & Disability Benefits & Sovereign Dividends ===
+  modern.benefit.child.bra_bolsa_familia:
+    text: "Bolsa Familia"
+  modern.benefit.child.pak_bisp:
+    text: "BISP Family Stipend"
+  modern.benefit.child.gbr_child_benefit:
+    text: "UK Child Benefit"
+  modern.benefit.child.jpn_jido_teate:
+    text: "Jido Teate (Child Allowance)"
+  modern.benefit.child.kor_child_allowance:
+    text: "Korea Child Allowance"
+  modern.benefit.child.deu_kindergeld:
+    text: "Kindergeld"
+  modern.benefit.child.fra_caf:
+    text: "Allocations Familiales (CAF)"
+  modern.benefit.child.rus_edinoe_posobie:
+    text: "Unified Child Allowance"
+  modern.benefit.child.can_ccb:
+    text: "Canada Child Benefit (CCB)"
+  modern.benefit.child.usa_ctc:
+    text: "Child Tax Credit (CTC)"
+  modern.benefit.child.ind_pds_pm_kisan:
+    text: "PDS / PM-KISAN Family Support"
+  modern.benefit.child.generic:
+    text: "National Child Allowance"
+  modern.benefit.disability.bra_bpc_loas:
+    text: "BPC / LOAS Disability Benefit"
+  modern.benefit.disability.pak_pbm_stipend:
+    text: "PBM Special Persons Stipend"
+  modern.benefit.disability.gbr_pip:
+    text: "Personal Independence Payment (PIP)"
+  modern.benefit.disability.jpn_shogai_nenkin:
+    text: "Shogai Nenkin (Disability Pension)"
+  modern.benefit.disability.kor_disability_pension:
+    text: "Korea Disability Pension"
+  modern.benefit.disability.usa_ssdi_ssi:
+    text: "SSDI / SSI Disability Benefit"
+  modern.benefit.disability.ind_nsap_udid:
+    text: "NSAP / UDID Disability Stipend"
+  modern.benefit.disability.deu_erwerbsminderungsrente:
+    text: "Erwerbsminderungsrente"
+  modern.benefit.disability.generic:
+    text: "National Disability Benefit"
+  modern.benefit.sovereign.are_citizen_dividend:
+    text: "UAE Citizen Housing & Sovereign Transfer"
+  modern.benefit.sovereign.qat_citizen_dividend:
+    text: "Qatar Sovereign Citizen Dividend"
+  modern.benefit.sovereign.nor_sovereign_rebate:
+    text: "Norway Sovereign Fund Fiscal Rebate"
+
+  # === v2.18.0 Chronicle & Memory Anchors ===
+  modern.chron.mobile_wallet_opened:
+    text: "Opened a mobile-money wallet ({{.Rail}} rail) unlocking low-fee transfers and micro-savings."
+  modern.chron.bank_account_opened:
+    text: "Completed KYC and opened a formal bank account, unlocking HYSA, brokerage, CDs, and credit."
+  modern.chron.payroll_bank_onboard:
+    text: "Employer formal payroll automatically onboarded a formal bank account."
+  modern.chron.savings_deposited:
+    text: "Deposited {{.Amount}} into liquid interest-bearing savings."
+  modern.chron.savings_withdrawn:
+    text: "Withdrew {{.Amount}} from liquid savings."
+  modern.chron.retail_fx_swapped:
+    text: "Swapped {{.Spent}} for {{.Received}} in retail foreign-currency cash."
+  modern.chron.moneylender_borrowed:
+    text: "Borrowed {{.Amount}} from an informal moneylender at {{.APR}}% APR."
+  modern.chron.foundation_grant_directed:
+    text: "Directed a {{.Amount}} private foundation grant to strengthen {{.City}}."
+  modern.chron.self_build_started:
+    text: "Started Stage 1 (Land & Plot) of a mortgage-free self-build home in {{.City}} ({{.Amount}})."
+  modern.chron.self_build_advanced:
+    text: "Completed Self-Build Stage {{.Stage}}/4 ({{.Amount}})."
+  modern.chron.shelter_stage_changed:
+    text: "Moved into {{.Stage}} while rebuilding housing stability."
+  modern.chron.commute_updated:
+    text: "Switched daily commute mode to {{.Mode}}."
+  modern.chron.property_co_owned:
+    text: "Entered property co-ownership with {{.Target}} ({{.Share}}% equity share)."
+  modern.chron.roommate_moved_in:
+    text: "Moved into a shared flat with roommate {{.Target}}."
+  modern.chron.housing_privatized:
+    text: "Privatized state apartment in {{.City}} into private residential equity (valued at {{.Value}})."
+  modern.chron.named_child_benefit:
+    text: "Enrolled in {{.Program}} ({{.Amount}}/mo family transfer)."
+  modern.chron.named_disability_benefit:
+    text: "Qualified for {{.Program}} ({{.Amount}}/mo disability support)."
+  modern.chron.alaska_pfd_paid:
+    text: "Received the annual October Alaska Permanent Fund Dividend ({{.Amount}})."
+  modern.chron.sovereign_dividend_paid:
+    text: "Received annual sovereign citizen distribution from {{.Program}} ({{.Amount}})."
+  modern.anchor.foundation_grant:
+    text: "Endowed a community foundation grant"
+  modern.anchor.privatized_flat:
+    text: "Privatized family apartment during national housing reform"
+
+  # === v2.18.0 Storylets & Interrupts ===
+  modern.story.v2180_priv_ussr.title:
+    text: "1991 Housing Voucher Privatization"
+  modern.story.v2180_priv_ussr.body:
+    text: "State housing reforms in {{.City}} allow adult residents to privatize their municipal apartment into private ownership for a nominal registration fee."
+  modern.story.v2180_priv_china.title:
+    text: "1998 Danwei Apartment Buyout"
+  modern.story.v2180_priv_china.body:
+    text: "Urban work-unit (danwei) housing reform in {{.City}} offers a one-time subsidized buyout converting your state flat into private real-estate equity."
+  modern.story.v2180_priv.choice_claim:
+    text: "Claim privatized ownership deed"
+  modern.story.v2180_priv.choice_decline:
+    text: "Decline and keep renting"
+
+  modern.story.v2180_moneylender_debt_trap.title:
+    text: "Moneylender Collector at the Door"
+  modern.story.v2180_moneylender_debt_trap.body:
+    text: "Compounding informal loan interest is squeezing your monthly budget and a neighborhood collector is pressing for immediate repayment."
+  modern.story.v2180_moneylender_debt_trap.c_negotiate:
+    text: "Negotiate a strict repayment schedule"
+  modern.story.v2180_moneylender_debt_trap.c_bailout:
+    text: "Ask family and neighborhood ROSCA circle for a bridge bailout"
+  modern.story.v2180_moneylender_debt_trap.c_shifts:
+    text: "Take grueling overtime shifts to stay ahead of interest"
+
+  modern.story.v2180_urban_gentrification_surge.title:
+    text: "Neighborhood Gentrification Rent Surge"
+  modern.story.v2180_urban_gentrification_surge.body:
+    text: "New tech offices and boutique cafes have transformed your district, pushing renewal rents far above national inflation."
+  modern.story.v2180_urban_gentrification_surge.c_organize:
+    text: "Join the local tenant association to contest the hike"
+  modern.story.v2180_urban_gentrification_surge.c_suburb:
+    text: "Start scouting outer-ring suburban listings"
+  modern.story.v2180_urban_gentrification_surge.c_absorb:
+    text: "Cut discretionary spending to keep your current block"
+
+  modern.story.v2180_moveout_comedy.title:
+    text: "First Apartment Move-Out Chaos"
+  modern.story.v2180_moveout_comedy.body:
+    text: "Your first place has cardboard boxes for tables, a mystery light switch that controls nothing, and half-assembled flatpack shelves."
+  modern.story.v2180_moveout_comedy.c_flatpack:
+    text: "Spend midnight deciphering the flatpack instructions"
+  modern.story.v2180_moveout_comedy.c_chores:
+    text: "Draft an overly detailed fridge chore chart with roommates"
+  modern.story.v2180_moveout_comedy.c_pizza:
+    text: "Order floor pizza and celebrate independence"
+
+  modern.story.v2180_roommate_friction.title:
+    text: "Shared-Flat Split-Lease Friction"
+  modern.story.v2180_roommate_friction.body:
+    text: "Late-night dishes, thermostat wars, and a disputed electricity bill have brought apartment tensions to a boil."
+  modern.story.v2180_roommate_friction.c_mediate:
+    text: "Sit down calmly and audit the utility split together"
+  modern.story.v2180_roommate_friction.c_quiet:
+    text: "Enforce strict quiet hours and kitchen rules"
+  modern.story.v2180_roommate_friction.c_cover:
+    text: "Pick up the shared grocery run to cool tempers"
+
+  modern.story.v2180_transit_strike.title:
+    text: "Citywide Transit Strike"
+  modern.story.v2180_transit_strike.body:
+    text: "Rail and bus unions walked out at dawn, jamming commuter corridors and doubling morning travel times."
+  modern.story.v2180_transit_strike.c_carpool:
+    text: "Organize an emergency carpool with coworkers"
+  modern.story.v2180_transit_strike.c_walk:
+    text: "Lace up sneakers and walk the long cross-town route"
+  modern.story.v2180_transit_strike.c_rideshare:
+    text: "Pay surge fares for a private ride"

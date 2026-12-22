@@ -97,6 +97,13 @@ func (h *takeMortgageHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			Detail: "cannot take mortgage while incarcerated",
 		}
 	}
+	if !p.CashPurchase && !modern.CanAccessFormalBanking(pc) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.formal_bank_required",
+			Status: wire.ActionStatusPrereq,
+			Detail: "formal bank account required for mortgage financing (unbanked characters may buy cash or self-build)",
+		}
+	}
 	propClass := modern.NormalizePropertyClass(p.PropertyClass)
 	isCRE := modern.IsCommercialPropertyClass(propClass)
 	isIncomeOnly := modern.IsIncomeOnlyPropertyClass(propClass)
