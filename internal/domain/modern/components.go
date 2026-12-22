@@ -1230,6 +1230,9 @@ type PersonComponent struct {
 	// v2.20.0 Wave K: Citizen voting history (omitempty).
 	LastElectionVoteTick kernel.Tick `json:"last_election_vote_tick,omitempty"`
 	VotesCastCount       int         `json:"votes_cast_count,omitempty"`
+
+	// v2.22.0 Wave M: 4-Axis Behavioral Typology [Horizon, Venture, Devotion, Purpose] in [-100, +100] (omitzero for golden compat).
+	Typology [4]int8 `json:"typology,omitzero"`
 }
 
 // SelfBuildProject tracks mortgage-free 4-stage incremental rural/owner home construction (v2.18.0 H4).

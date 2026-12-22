@@ -77,6 +77,12 @@ func TestV212MigrationV3ToV4ToV5AndHoFIndexes(t *testing.T) {
 		t.Fatalf("sql.Open: %v", err)
 	}
 	for _, stmt := range []string{
+		`DROP TABLE IF EXISTS player_aspiration_profile;`,
+		`ALTER TABLE hall_of_fame DROP COLUMN axis_horizon;`,
+		`ALTER TABLE hall_of_fame DROP COLUMN axis_venture;`,
+		`ALTER TABLE hall_of_fame DROP COLUMN axis_devotion;`,
+		`ALTER TABLE hall_of_fame DROP COLUMN axis_purpose;`,
+		`ALTER TABLE hall_of_fame DROP COLUMN archetype_id;`,
 		`ALTER TABLE hall_of_fame DROP COLUMN children_count;`,
 		`ALTER TABLE hall_of_fame DROP COLUMN countries_lived;`,
 		`ALTER TABLE hall_of_fame DROP COLUMN businesses_founded;`,

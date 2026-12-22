@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld('birthseedDesktop', {
   openSaveFolder: (): Promise<string> => ipcRenderer.invoke('birthseed:open-save-folder'),
   saveTextFile: (defaultName: string, content: string): Promise<{ saved: boolean; path?: string }> =>
     ipcRenderer.invoke('birthseed:save-text-file', { defaultName, content }),
+  exportPDF: (defaultName: string, html: string): Promise<{ saved: boolean; path?: string }> =>
+    ipcRenderer.invoke('birthseed:export-pdf', { defaultName, html }),
   getNativeTheme: (): Promise<'dark' | 'light'> => ipcRenderer.invoke('birthseed:get-native-theme'),
   onNativeThemeChanged: (callback: (theme: 'dark' | 'light') => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, theme: 'dark' | 'light') => {

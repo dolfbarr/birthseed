@@ -641,6 +641,32 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 			}
 		}
 	}
+	evalTags := make(map[string]bool, len(actor.Tags)+4)
+	for k, v := range actor.Tags {
+		if v {
+			evalTags[k] = true
+		}
+	}
+	// v2.22.0 L4: "Apple & Tree" generational contrast tags at ages 16..28 when |parent.Typology[i] - child.Typology[i]| >= 85.
+	if pc.AgeYears >= 16 && pc.AgeYears <= 28 && hasLivingParents {
+		actorTyp := modern.ComputeLiveTypology(ws, ctx.Components, actor.ID)
+		contrastTagFor := [4]string{
+			"typology_contrast_horizon",
+			"typology_contrast_venture",
+			"typology_contrast_devotion",
+			"typology_contrast_purpose",
+		}
+		for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelParent) {
+			if pEnt := ws.Entities.Get(edge.OtherEnd(actor.ID)); pEnt != nil && pEnt.Alive {
+				if ppc, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson); okP {
+					modern.EnsurePersonTypology(&ppc)
+					if ax := modern.GenerationalContrastAxis(ppc.Typology, actorTyp); ax >= 0 && ax < 4 {
+						evalTags[contrastTagFor[ax]] = true
+					}
+				}
+			}
+		}
+	}
 	return storyletEvalCtx{
 		age:                      pc.AgeYears,
 		stress:                   stress,
@@ -663,7 +689,7 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		married:                  married,
 		firedOneShots:            pc.FiredOneShotStorylets,
 		ownedItems:               ownedItems,
-		actorTags:                actor.Tags,
+		actorTags:                evalTags,
 		activeCredTags:           modern.ActiveCredTags(ws, ctx.Components, ctx.Catalog, actor, iso3),
 		congenital:               pc.CongenitalTraits,
 		badCompanyLevel:          badCo,

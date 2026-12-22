@@ -165,6 +165,8 @@ type SimClient interface {
 	QueryCityComparison(lang string, cityDefIDs []string) CityComparisonView
 	QueryTaxFIRESimulation(lang string, params TaxFIRESimParams) TaxFIRESimView
 	QueryCharacterBenchmarks(lang string) CharacterBenchmarksView
+	QueryTypology(lang string) TypologyView
+	QueryMyGrain(ctx context.Context, archive *TimelineArchive, lang string, offset, limit int) MyGrainView
 }
 
 // InProcessClient wraps a live *Engine to satisfy SimClient in-process while allowing

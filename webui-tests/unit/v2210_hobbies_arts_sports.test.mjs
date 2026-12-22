@@ -35,7 +35,7 @@ test('v2.21.0 WebUI render_center exposes Idol, Symphony, Pro Leagues, Olympics,
   const pkg = JSON.parse(fs.readFileSync(path.resolve('desktop/electron/package.json'), 'utf8'));
   const siteApp = fs.readFileSync(path.resolve('site/app.js'), 'utf8');
   const siteHtml = fs.readFileSync(path.resolve('site/index.html'), 'utf8');
-  assert.equal(pkg.version, '2.21.0', 'desktop/electron/package.json version must be 2.21.0');
-  assert.match(siteApp, /DEFAULT_TAG = 'v2\.21\.0'/, 'site/app.js DEFAULT_TAG must be v2.21.0');
-  assert.match(siteHtml, /"softwareVersion": "2\.21\.0"/, 'site/index.html softwareVersion must be 2.21.0');
+  assert.match(pkg.version, /^2\.(21|22)\.\d+$/, 'desktop/electron/package.json version must be >= 2.21.0');
+  assert.match(siteApp, /DEFAULT_TAG = 'v2\.(21|22)\.\d+'/, 'site/app.js DEFAULT_TAG must be >= v2.21.0');
+  assert.match(siteHtml, /"softwareVersion": "2\.(21|22)\.\d+"/, 'site/index.html softwareVersion must be >= v2.21.0');
 });

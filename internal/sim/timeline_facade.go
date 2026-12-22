@@ -45,6 +45,9 @@ type HallOfFameRecord = storage.HallOfFameRecord
 // HallOfFameFilter mirrors storage.HallOfFameFilter across the sim boundary.
 type HallOfFameFilter = storage.HallOfFameFilter
 
+// AspirationProfileRecord mirrors storage.AspirationProfileRecord across the sim boundary.
+type AspirationProfileRecord = storage.AspirationProfileRecord
+
 // TelemetryPoint records one numeric time-series measurement for branch diffing.
 type TelemetryPoint struct {
 	Tick     kernel.Tick     `json:"tick"`
@@ -364,6 +367,22 @@ func (a *TimelineArchive) GetHallOfFameEntry(ctx context.Context, id string) (Ha
 		return HallOfFameRecord{}, ErrTimelineArchiveNil
 	}
 	return a.store.GetHallOfFameEntry(ctx, id)
+}
+
+// SaveAspirationProfile persists the player's local Bradley-Terry aspiration profile.
+func (a *TimelineArchive) SaveAspirationProfile(ctx context.Context, rec AspirationProfileRecord) error {
+	if a == nil || a.store == nil {
+		return ErrTimelineArchiveNil
+	}
+	return a.store.SaveAspirationProfile(ctx, rec)
+}
+
+// LoadAspirationProfile reads the player's local Bradley-Terry aspiration profile.
+func (a *TimelineArchive) LoadAspirationProfile(ctx context.Context) (AspirationProfileRecord, bool, error) {
+	if a == nil || a.store == nil {
+		return AspirationProfileRecord{}, false, ErrTimelineArchiveNil
+	}
+	return a.store.LoadAspirationProfile(ctx)
 }
 
 func toStorageTimelineMeta(m TimelineMeta) storage.TimelineMeta {

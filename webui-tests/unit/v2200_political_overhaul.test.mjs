@@ -26,7 +26,7 @@ test('v2.20.0 WebUI Civic Panel exposes Parties, 8-Role Ladder, 3-Stage Legislat
   assert.match(renderPower, /establish_presidential_foundation/, 'render_power.js must wire presidential foundation');
   assert.match(renderPower, /accept_envoy_mission/, 'render_power.js must wire diplomatic envoy');
 
-  assert.match(pkg.version, /^2\.(20|21)\.\d+$/, 'desktop/electron/package.json version must be >= 2.20.0');
-  assert.match(siteApp, /DEFAULT_TAG = 'v2\.(20|21)\.\d+'/, 'site/app.js DEFAULT_TAG must be >= v2.20.0');
-  assert.match(siteHtml, /"softwareVersion": "2\.(20|21)\.\d+"/, 'site/index.html softwareVersion must be >= 2.20.0');
+  assert.match(pkg.version, /^2\.(20|21|22)\.\d+$/, 'desktop/electron/package.json version must be >= 2.20.0');
+  assert.match(siteApp, /DEFAULT_TAG = 'v2\.(20|21|22)\.\d+'/, 'site/app.js DEFAULT_TAG must be >= v2.20.0');
+  assert.match(siteHtml, /"softwareVersion": "2\.(20|21|22)\.\d+"/, 'site/index.html softwareVersion must be >= 2.20.0');
 });

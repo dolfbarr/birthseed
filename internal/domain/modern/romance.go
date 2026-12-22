@@ -808,6 +808,19 @@ func ComputeCompatibility(in CompatibilityInput) CompatibilityResult {
 		factors = append(factors, CompatibilityFactor{Key: fKey, Delta: beliefDelta})
 	}
 
+	// 8. Behavioral Typology alignment & Venture complementarity (v2.22.0 L4, bounded [-12, +12]).
+	EnsurePersonTypology(&aPC)
+	EnsurePersonTypology(&bPC)
+	typDelta := TypologyCompatibilityDelta(aPC.Typology, bPC.Typology)
+	if typDelta != 0 {
+		score += typDelta
+		fKey := "typology_alignment"
+		if typDelta < 0 {
+			fKey = "typology_friction"
+		}
+		factors = append(factors, CompatibilityFactor{Key: fKey, Delta: typDelta})
+	}
+
 	score = math.Round(clampApt(score, 0, 100)*10) / 10
 	tier := CompatTierForScore(score)
 

@@ -251,6 +251,17 @@ func (m *Model) RenderFamilyTreeModal(width, height int) string {
 				if n.StageText != "" {
 					tags = append(tags, "["+n.StageText+"]")
 				}
+				if n.TypologyFogTier >= 2 && n.TypologyBadge != "" {
+					bTxt := n.TypologyBadge
+					if m.Theme.ASCII {
+						bTxt = n.TypologyArchetype
+					}
+					if n.TypologyArchetype != "" && !m.Theme.ASCII {
+						tags = append(tags, bTxt+" "+n.TypologyArchetype)
+					} else if bTxt != "" {
+						tags = append(tags, bTxt)
+					}
+				}
 				tagStr := ""
 				if len(tags) > 0 {
 					tagStr = " " + strings.Join(tags, " ")

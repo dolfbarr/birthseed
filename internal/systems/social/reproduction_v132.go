@@ -708,6 +708,15 @@ func (s *System) spawnDeliveredChildren(
 			StatelessCohortID: citOutcome.StatelessCohortID,
 		}
 		childPC.SetBirthRegistered(citOutcome.BirthRegistered)
+		var otherParentPCPtr *modern.PersonComponent
+		if otherDisplayID != 0 && otherDisplayID != actor.ID {
+			if oEnt := ws.Entities.Get(otherDisplayID); oEnt != nil {
+				if opc, okO, _ := kernel.GetComponent[modern.PersonComponent](oEnt, ctx.Components, modern.CompPerson); okO {
+					otherParentPCPtr = &opc
+				}
+			}
+		}
+		childPC.Typology = modern.InheritChildTypology(actorPC, otherParentPCPtr, childPC)
 		_ = kernel.SetComponent(child, ctx.Components, modern.CompPerson, childPC)
 		tags := []string{"origin:" + resolvedOrigin}
 		if jointCustody {

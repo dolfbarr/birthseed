@@ -71,6 +71,46 @@ function registerIPC(): void {
     },
   );
 
+  ipcMain.handle(
+    'birthseed:export-pdf',
+    async (_event, payload: { defaultName?: string; html?: string }): Promise<{ saved: boolean; path?: string }> => {
+      if (!mainWindow) return { saved: false };
+      const safeName = basename(String(payload?.defaultName || 'birthseed_life_album.pdf'));
+      const result = await dialog.showSaveDialog(mainWindow, {
+        title: 'Save Printable PDF Life Album',
+        defaultPath: join(app.getPath('documents'), safeName),
+        filters: [{ name: 'PDF Document', extensions: ['pdf'] }],
+      });
+      if (result.canceled || !result.filePath) {
+        return { saved: false };
+      }
+      const printWin = new BrowserWindow({
+        show: false,
+        width: 900,
+        height: 1200,
+        webPreferences: {
+          contextIsolation: true,
+          sandbox: true,
+          nodeIntegration: false,
+          javascript: false,
+        },
+      });
+      try {
+        const html = String(payload?.html ?? '<!doctype html><html><body></body></html>');
+        await printWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+        const pdfBuf = await printWin.webContents.printToPDF({
+          printBackground: true,
+          pageSize: 'A4',
+          preferCSSPageSize: true,
+        });
+        writeFileSync(result.filePath, pdfBuf, { mode: 0o600 });
+        return { saved: true, path: result.filePath };
+      } finally {
+        printWin.destroy();
+      }
+    },
+  );
+
   ipcMain.handle('birthseed:get-native-theme', (): 'dark' | 'light' =>
     nativeTheme.shouldUseDarkColors ? 'dark' : 'light',
   );

@@ -252,6 +252,9 @@ func (s *System) onRedenominate(ctx *kernel.TickContext, e kernel.Event) error {
 			}
 		}
 		if changed {
+			if ent.ID == ws.ActiveActorID && (ws.Clock.Tick%12 == 0 || pc.Typology == ([4]int8{})) {
+				pc.Typology = modern.ComputeLiveTypology(ws, ctx.Components, ent.ID)
+			}
 			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 				return err
 			}
@@ -815,6 +818,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
+		if ent.ID == ws.ActiveActorID && (ws.Clock.Tick%12 == 0 || pc.Typology == ([4]int8{})) {
+			pc.Typology = modern.ComputeLiveTypology(ws, ctx.Components, ent.ID)
+		}
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
 			return fmt.Errorf("save person component: %w", err)
 		}

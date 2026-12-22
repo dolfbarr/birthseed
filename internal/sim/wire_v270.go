@@ -431,20 +431,26 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["ancestors"] = ancs
 		for _, n := range ft.Nodes {
 			out.Items = append(out.Items, map[string]any{
-				"entity_id":      wire.NewEntityIDStr(n.PersonID),
-				"tier":           n.Tier,
-				"tier_label":     n.TierLabel,
-				"name":           n.Name,
-				"relation":       n.Relation,
-				"relation_text":  n.RelationText,
-				"stage_text":     n.StageText,
-				"age_years":      n.AgeYears,
-				"alive":          n.Alive,
-				"is_active":      n.IsActiveActor,
-				"city":           n.CityName,
-				"occupation":     n.OccupationText,
-				"spouse_name":    n.SpouseName,
-				"children_count": n.ChildrenCount,
+				"entity_id":               wire.NewEntityIDStr(n.PersonID),
+				"tier":                    n.Tier,
+				"tier_label":              n.TierLabel,
+				"name":                    n.Name,
+				"relation":                n.Relation,
+				"relation_text":           n.RelationText,
+				"stage_text":              n.StageText,
+				"age_years":               n.AgeYears,
+				"alive":                   n.Alive,
+				"is_active":               n.IsActiveActor,
+				"city":                    n.CityName,
+				"occupation":              n.OccupationText,
+				"spouse_name":             n.SpouseName,
+				"children_count":          n.ChildrenCount,
+				"typology_fog_tier":       n.TypologyFogTier,
+				"typology_badge":          n.TypologyBadge,
+				"typology_color_hex":      n.TypologyColorHex,
+				"typology_archetype":      n.TypologyArchetype,
+				"typology_archetype_name": n.TypologyArchetypeName,
+				"typology_axes":           n.TypologyAxes,
 			})
 		}
 
@@ -836,6 +842,11 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 				"countries_lived":    r.CountriesLived,
 				"is_ironman":         r.IsIronman,
 				"scenario_medal":     r.ScenarioMedal,
+				"axis_horizon":       r.AxisHorizon,
+				"axis_venture":       r.AxisVenture,
+				"axis_devotion":      r.AxisDevotion,
+				"axis_purpose":       r.AxisPurpose,
+				"archetype_id":       r.ArchetypeID,
 			})
 		}
 
@@ -1183,6 +1194,9 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 				"win_odds":       pr.WinOdds,
 			})
 		}
+
+	case "query.typology":
+		return e.wireTypologyViewToGeneric(lang), nil
 
 	default:
 		return wire.GenericViewDTO{}, fmt.Errorf("%w: %s", ErrUnknownCommand, viewName)

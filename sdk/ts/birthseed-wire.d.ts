@@ -169,6 +169,11 @@ export interface HallOfFameRowDTO {
   peak_education?: number;
   peak_reputation?: number;
   total_work_months?: number;
+  axis_horizon?: number;
+  axis_venture?: number;
+  axis_devotion?: number;
+  axis_purpose?: number;
+  archetype_id?: string;
   highlights?: string[];
 }
 
@@ -574,6 +579,12 @@ export interface SocialContactDTO {
   city_name?: string;
   death_cause?: string;
   is_heir_target?: boolean;
+  typology_fog_tier?: number;
+  typology_badge?: string;
+  typology_color_hex?: string;
+  typology_archetype?: string;
+  typology_archetype_name?: string;
+  typology_axes?: number[];
 }
 
 export interface TelemetryPointDTO {

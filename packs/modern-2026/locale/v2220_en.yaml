@@ -1,0 +1,309 @@
+# Birthseed v2.22.0 (Wave M): 4-Axis Behavioral Typology, 16 Cleanroom Archetypes,
+# "My Grain", Pairwise Reflection, Generational Contrast Storylets, Village Diorama & Life Album (EN)
+strings:
+  # Axis names and poles
+  modern.typology.axis.horizon.name:
+    text: "Horizon"
+  modern.typology.axis.horizon.neg:
+    text: "Rooted"
+  modern.typology.axis.horizon.pos:
+    text: "Global"
+  modern.typology.axis.venture.name:
+    text: "Venture"
+  modern.typology.axis.venture.neg:
+    text: "Steadfast"
+  modern.typology.axis.venture.pos:
+    text: "Bold"
+  modern.typology.axis.devotion.name:
+    text: "Devotion"
+  modern.typology.axis.devotion.neg:
+    text: "Kinship"
+  modern.typology.axis.devotion.pos:
+    text: "Ambition"
+  modern.typology.axis.purpose.name:
+    text: "Purpose"
+  modern.typology.axis.purpose.neg:
+    text: "Material"
+  modern.typology.axis.purpose.pos:
+    text: "Civic-Creative"
+
+  # 16 Original Cleanroom Archetypes (L2)
+  modern.typology.arch.RSKM.name:
+    text: "Hearthkeeper"
+  modern.typology.arch.RSKM.desc:
+    text: "Anchors home equity, household savings, and local multi-generational family security."
+  modern.typology.arch.RSKM.farewell:
+    text: "kept the hearth warm and the doors always open"
+
+  modern.typology.arch.RSKC.name:
+    text: "Parish Steward"
+  modern.typology.arch.RSKC.desc:
+    text: "Sustains kin, elder care, volunteering, and local craft without uprooting."
+  modern.typology.arch.RSKC.farewell:
+    text: "tended every neighbor and quiet duty with gentle hands"
+
+  modern.typology.arch.RSAM.name:
+    text: "Guild Master"
+  modern.typology.arch.RSAM.desc:
+    text: "Climbs domestic career ladders steadily via tenure, credentials, and conservative assets."
+  modern.typology.arch.RSAM.farewell:
+    text: "earned respect brick by brick through craft and discipline"
+
+  modern.typology.arch.RSAC.name:
+    text: "Civic Pillar"
+  modern.typology.arch.RSAC.desc:
+    text: "Rises through hometown governance, academia, or public service to shape local institutions."
+  modern.typology.arch.RSAC.farewell:
+    text: "left the city stronger and fairer than they found it"
+
+  modern.typology.arch.RBKM.name:
+    text: "Local Founder"
+  modern.typology.arch.RBKM.desc:
+    text: "Builds hometown businesses and property portfolios to lift extended family wealth."
+  modern.typology.arch.RBKM.farewell:
+    text: "bet on home soil so the whole family could stand tall"
+
+  modern.typology.arch.RBKC.name:
+    text: "Neighborhood Patron"
+  modern.typology.arch.RBKC.desc:
+    text: "Takes local creative and business bets to fund community arts, trusts, and kin uplift."
+  modern.typology.arch.RBKC.farewell:
+    text: "turned bold local ventures into lasting gifts for those nearby"
+
+  modern.typology.arch.RBAM.name:
+    text: "Homegrown Tycoon"
+  modern.typology.arch.RBAM.desc:
+    text: "Scales domestic firms, acquisitions, and industrial capital within their native market."
+  modern.typology.arch.RBAM.farewell:
+    text: "built an enterprise whose skyline shadow will endure"
+
+  modern.typology.arch.RBAC.name:
+    text: "Reformer"
+  modern.typology.arch.RBAC.desc:
+    text: "Runs insurgent civic campaigns, deep-tech spinouts, or landmark domestic cultural works."
+  modern.typology.arch.RBAC.farewell:
+    text: "refused the easy road and remade what everyone thought fixed"
+
+  modern.typology.arch.GSKM.name:
+    text: "Remittance Builder"
+  modern.typology.arch.GSKM.desc:
+    text: "Migrates methodically for stable wages abroad, funding remittances and family visas."
+  modern.typology.arch.GSKM.farewell:
+    text: "crossed oceans quietly so every parcel home arrived on time"
+
+  modern.typology.arch.GSKC.name:
+    text: "Bridgekeeper"
+  modern.typology.arch.GSKC.desc:
+    text: "Sustains heritage languages, diaspora mutual aid, and cross-border kinship across countries."
+  modern.typology.arch.GSKC.farewell:
+    text: "held two homelands together in one unbroken table"
+
+  modern.typology.arch.GSAM.name:
+    text: "Global Specialist"
+  modern.typology.arch.GSAM.desc:
+    text: "Advances steadily across international firms, graduate degrees, and diversified portfolios."
+  modern.typology.arch.GSAM.farewell:
+    text: "carried quiet mastery across every border and boardroom"
+
+  modern.typology.arch.GSAC.name:
+    text: "Envoy"
+  modern.typology.arch.GSAC.desc:
+    text: "Builds cross-border scholarly, diplomatic, or cultural authority via steady institutional craft."
+  modern.typology.arch.GSAC.farewell:
+    text: "spoke with patience across languages and left bridges standing"
+
+  modern.typology.arch.GBKM.name:
+    text: "Diaspora Merchant"
+  modern.typology.arch.GBKM.desc:
+    text: "Launches cross-border ventures and family offices anchored by kin networks."
+  modern.typology.arch.GBKM.farewell:
+    text: "mapped trade routes across continents without ever forgetting kin"
+
+  modern.typology.arch.GBKC.name:
+    text: "Wayfarer Storyteller"
+  modern.typology.arch.GBKC.desc:
+    text: "Roams widely while chronicling human ties via film, books, music, and solidarity."
+  modern.typology.arch.GBKC.farewell:
+    text: "gathered stories from far roads and brought their warmth back to us"
+
+  modern.typology.arch.GBAM.name:
+    text: "Frontier Magnate"
+  modern.typology.arch.GBAM.desc:
+    text: "Chases high-beta global markets, multi-jurisdiction ventures, and executive power."
+  modern.typology.arch.GBAM.farewell:
+    text: "played on the widest board the century could offer"
+
+  modern.typology.arch.GBAC.name:
+    text: "Horizon Architect"
+  modern.typology.arch.GBAC.desc:
+    text: "Pursues global breakthroughs—patents, foundations, international office, or acclaimed art."
+  modern.typology.arch.GBAC.farewell:
+    text: "sketched blueprints for a wider world and dared to build them"
+
+  # Cross-Life "My Grain" consistency bands & narratives (L5)
+  modern.typology.band.steadfast_grain:
+    text: "Steadfast Grain"
+  modern.typology.band.adaptive:
+    text: "Adaptive Pattern"
+  modern.typology.band.protean_explorer:
+    text: "Protean Explorer"
+  modern.typology.delta.aligned:
+    text: "Your lived trajectory closely echoes the life you wish for across all four compass axes."
+  modern.typology.delta.horizon_more_global:
+    text: "You aspire toward wider horizons and cross-border movement than your current life has ventured."
+  modern.typology.delta.horizon_more_rooted:
+    text: "Your heart pulls toward deeper hometown roots and permanence than your current path."
+  modern.typology.delta.venture_more_bold:
+    text: "You crave bolder entrepreneurial and creative leaps than the steady shelter you currently keep."
+  modern.typology.delta.venture_more_steadfast:
+    text: "You long for steadier ground and quieter resilience than the risks you have been taking."
+  modern.typology.delta.devotion_more_ambition:
+    text: "Your aspiration leans toward higher craft, leadership, and public achievement."
+  modern.typology.delta.devotion_more_kinship:
+    text: "Your aspiration calls you closer to family tables, care, and unhurried kinship."
+  modern.typology.delta.purpose_more_civic:
+    text: "You wish for more civic service, artistry, and enduring generosity than material accumulation."
+  modern.typology.delta.purpose_more_material:
+    text: "You aspire toward stronger financial independence and tangible security."
+
+  # 10 D-Optimal Bradley-Terry Pairwise Trade-offs ("The Life I Wish For", L5)
+  modern.typology.bt.pair_1.prompt:
+    text: "Where should a full life take root?"
+  modern.typology.bt.pair_1.left:
+    text: "Grow old on the same familiar street where neighbors know your voice"
+  modern.typology.bt.pair_1.right:
+    text: "Collect stamps, languages, and homes across three continents"
+
+  modern.typology.bt.pair_2.prompt:
+    text: "How should you meet an uncertain decade?"
+  modern.typology.bt.pair_2.left:
+    text: "Protect steady wages, guaranteed pensions, and storm-proof savings"
+  modern.typology.bt.pair_2.right:
+    text: "Bet your savings on an unproven venture or radical creative leap"
+
+  modern.typology.bt.pair_3.prompt:
+    text: "When hours run short, who receives them?"
+  modern.typology.bt.pair_3.left:
+    text: "Every Sunday dinner, school play, and aging parent's bedside"
+  modern.typology.bt.pair_3.right:
+    text: "Reaching the pinnacle of your profession, office, or discipline"
+
+  modern.typology.bt.pair_4.prompt:
+    text: "What legacy matters most at seventy?"
+  modern.typology.bt.pair_4.left:
+    text: "An abundant estate and unshakeable material comfort for your household"
+  modern.typology.bt.pair_4.right:
+    text: "A public institution, enduring work of art, or charitable endowment"
+
+  modern.typology.bt.pair_5.prompt:
+    text: "Choose your thirty-year chapter:"
+  modern.typology.bt.pair_5.left:
+    text: "A dependable local craft with paid-off home equity"
+  modern.typology.bt.pair_5.right:
+    text: "Launching an international startup in a new metropolis"
+
+  modern.typology.bt.pair_6.prompt:
+    text: "Which risk feels truer to you?"
+  modern.typology.bt.pair_6.left:
+    text: "Founding an ambitious hometown business on home ground"
+  modern.typology.bt.pair_6.right:
+    text: "Taking a secure diplomatic or corporate posting overseas"
+
+  modern.typology.bt.pair_7.prompt:
+    text: "Which evening fills you with quiet pride?"
+  modern.typology.bt.pair_7.left:
+    text: "Hosting extended family in a comfortable home you funded"
+  modern.typology.bt.pair_7.right:
+    text: "Accepting a civic or artistic honor after years of solitary work"
+
+  modern.typology.bt.pair_8.prompt:
+    text: "Which sacrifice would you sooner accept?"
+  modern.typology.bt.pair_8.left:
+    text: "Modest means in exchange for community care and creative freedom"
+  modern.typology.bt.pair_8.right:
+    text: "Long executive hours in exchange for commanding wealth and status"
+
+  modern.typology.bt.pair_9.prompt:
+    text: "Which portrait feels like home?"
+  modern.typology.bt.pair_9.left:
+    text: "Stewarding a prosperous domestic property and family treasury"
+  modern.typology.bt.pair_9.right:
+    text: "Building a cross-border cultural foundation or global research commons"
+
+  modern.typology.bt.pair_10.prompt:
+    text: "If you had to pick one anchor:"
+  modern.typology.bt.pair_10.left:
+    text: "A methodical, high-ranking career with predictable progression"
+  modern.typology.bt.pair_10.right:
+    text: "An unconventional path built around family autonomy and bold bets"
+
+  # Compatibility Factor 8 labels & NPC Purpose chronicles (L4)
+  modern.compat_factor.typology_alignment:
+    text: "Shared life compass"
+  modern.compat_factor.typology_friction:
+    text: "Contrasting life compass"
+  modern.chron.npc_purpose_civic:
+    text: "{{.Contact}} organized a neighborhood civic and mutual-aid initiative."
+  modern.chron.npc_purpose_creative:
+    text: "{{.Contact}} unveiled an independent creative project admired by local circles."
+  modern.epilogue.farewell_typed:
+    text: "{{.Person}} ({{.Relation}}): remembered how you {{.Tone}}"
+
+  # "Apple & Tree" Generational Contrast Storylets (L4, ages 16-28, |parent-child| >= 85)
+  modern.story.v2220_apple_tree_horizon.title:
+    text: "Apple & Tree: Roots and Distant Skies"
+  modern.story.v2220_apple_tree_horizon.body:
+    text: "Across the kitchen table, the distance between generations feels suddenly clear: one of you sees belonging in staying close to home soil, while the other is drawn to distant borders and unfamiliar skies."
+  modern.story.v2220_apple_tree_horizon.c_embrace:
+    text: "Honor both paths and keep an open bridge"
+  modern.story.v2220_apple_tree_horizon.c_debate:
+    text: "Argue passionately for your own compass"
+  modern.story.v2220_apple_tree_horizon.c_listen:
+    text: "Listen quietly and ask about their youth"
+
+  modern.story.v2220_apple_tree_venture.title:
+    text: "Apple & Tree: Shelter and Leap"
+  modern.story.v2220_apple_tree_venture.body:
+    text: "A candid talk about money and risk exposes a generational fault line—steadfast security on one side of the table, audacious leap-taking on the other."
+  modern.story.v2220_apple_tree_venture.c_hedge:
+    text: "Find common ground in a disciplined safety net"
+  modern.story.v2220_apple_tree_venture.c_bold:
+    text: "Stand by the right to take calculated leaps"
+  modern.story.v2220_apple_tree_venture.c_defer:
+    text: "Change the subject to keep family peace"
+
+  modern.story.v2220_apple_tree_devotion.title:
+    text: "Apple & Tree: Table and Ladder"
+  modern.story.v2220_apple_tree_devotion.body:
+    text: "Between family gatherings and relentless professional ambition, two generations realize they measure a well-spent week by completely different clocks."
+  modern.story.v2220_apple_tree_devotion.c_balance:
+    text: "Carve out a standing monthly tradition together"
+  modern.story.v2220_apple_tree_devotion.c_focus:
+    text: "Explain why your current calling demands full focus"
+  modern.story.v2220_apple_tree_devotion.c_warmth:
+    text: "Set aside work for an unhurried afternoon"
+
+  modern.story.v2220_apple_tree_purpose.title:
+    text: "Apple & Tree: Ledger and Calling"
+  modern.story.v2220_apple_tree_purpose.body:
+    text: "What is wealth for—fortifying the household balance sheet, or pouring time into art, service, and public purpose? Across the generation gap, neither side pretends the answer is simple."
+  modern.story.v2220_apple_tree_purpose.c_gift:
+    text: "Co-fund a small community cause together"
+  modern.story.v2220_apple_tree_purpose.c_pragmatic:
+    text: "Defend building durable security first"
+  modern.story.v2220_apple_tree_purpose.c_reflect:
+    text: "Write down both perspectives for later years"
+
+  # TUI & WebUI labels
+  ui.typology.title:
+    text: "Behavioral Typology"
+  ui.typology.my_grain:
+    text: "My Grain"
+  ui.typology.wish_for:
+    text: "The Life I Wish For"
+  ui.typology.village:
+    text: "Village of Past Lives"
+  ui.typology.pdf_album:
+    text: "Printable PDF Life Album"
+  ui.typology.fog_unknown:
+    text: "Uncharted compass"

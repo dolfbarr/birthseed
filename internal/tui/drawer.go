@@ -525,6 +525,22 @@ func (m *Model) buildInspectDrawerLines(innerW, maxLines int) ([]string, int) {
 				if p.BeliefSummary != "" {
 					kv("Belief", "Убеждения", p.BeliefSummary)
 				}
+				if p.TypologyFogTier >= 2 && p.TypologyBadge != "" {
+					bSt := m.Theme.Badge
+					if !m.Theme.ASCII && p.TypologyColorHex != "" {
+						bSt = lipgloss.NewStyle().Foreground(lipgloss.Color(p.TypologyColorHex)).Bold(true)
+					}
+					typVal := p.TypologyBadge
+					if m.Theme.ASCII {
+						typVal = p.TypologyArchetype
+					}
+					if p.TypologyFogTier >= 3 && p.TypologyArchetypeName != "" {
+						typVal = strings.TrimSpace(typVal + " " + p.TypologyArchetype + " · " + p.TypologyArchetypeName)
+					}
+					if typVal != "" {
+						body = append(body, RenderWrappedKV(m.tr("ui.typology.title")+":", typVal, contentW, m.Theme.Label, bSt)...)
+					}
+				}
 				if p.HostLawChip != "" {
 					kv("Host Law", "Закон", p.HostLawChip)
 				}
@@ -1095,6 +1111,22 @@ func (m *Model) renderStatProvenanceLines(innerW int) []string {
 	}
 	if mobOv.ActiveCourseLangName != "" {
 		lines = append(lines, RenderWrappedKV(pickLang(ru, "Course:", "Курс:"), mobOv.ActiveCourseLangName, innerW, m.Theme.Label, m.Theme.Positive)...)
+	}
+	if m.client() != nil {
+		tv := m.client().QueryTypology(m.Lang)
+		if tv.ArchetypeCode != "" {
+			bSt := m.Theme.Badge
+			if !m.Theme.ASCII && tv.Palette.DarkPrimary != "" {
+				bSt = lipgloss.NewStyle().Foreground(lipgloss.Color(tv.Palette.DarkPrimary)).Bold(true)
+			}
+			badge := tv.TUIBadge
+			if m.Theme.ASCII {
+				badge = tv.ArchetypeCode
+			}
+			lines = append(lines, "", m.Theme.SectionHeader.Render(TruncateTail(m.tr("ui.typology.title"), innerW, m.Theme.ASCII)))
+			typLine := fmt.Sprintf("%s %s · %s", badge, tv.ArchetypeCode, tv.ArchetypeName)
+			lines = append(lines, WrapStyledLines(typLine, innerW, bSt)...)
+		}
 	}
 	return lines
 }

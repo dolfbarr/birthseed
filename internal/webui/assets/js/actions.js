@@ -6,6 +6,7 @@ import { audioEngine } from './audio_engine.js';
 import { evaluateCoachingTip } from './tutorial.js';
 import { rpc } from './rpc.js';
 import { t } from './i18n_ui.js';
+import { buildPrintableLifeAlbumHTML } from './render_viz.js';
 import { renderHUDAndDossier, renderTrajectorySVG, renderMiniMarkets, renderVitals } from './render_hud.js';
 import {
   renderInterrupts,
@@ -269,6 +270,8 @@ export function renderAll() {
   } else if (state.activeTab === 'life') {
     renderLifeGroup(state.lifeSub, {
       identity: state.domainViews.identity,
+      typology: state.domainViews.typology,
+      aspiration_pairs: state.domainViews.aspiration_pairs,
       career: state.domainViews.career,
       creative_studio: state.domainViews.creative_studio,
       inventor_lab: state.domainViews.inventor_lab,
@@ -279,7 +282,10 @@ export function renderAll() {
       subscriptions: state.domainViews.subscriptions,
       housing: state.domainViews.housing,
       benchmarks: state.domainViews.benchmarks,
-    }, applyCommand, openActionInHub);
+    }, applyCommand, openActionInHub, {
+      onSaveAspiration: saveAspirationProfile,
+      onExportAlbum: exportPrintableLifeAlbum,
+    });
   } else if (state.activeTab === 'money') {
     renderMoneyGroup(state.moneySub, pf, state.fullMarkets || b.markets || [], {
       cashflow: state.domainViews.cashflow,
@@ -323,11 +329,28 @@ export function renderAll() {
       legacy_hof: state.domainViews.legacy_hof,
       hof_summary: state.domainViews.hof_summary,
       hof_compare: state.domainViews.hof_compare,
+      my_grain: state.domainViews.my_grain,
       trophy_wall: state.domainViews.trophy_wall,
       legacy_bucket: state.domainViews.legacy_bucket,
       legacy_retirement: state.domainViews.legacy_retirement,
       multi_country_pensions: state.domainViews.multi_country_pensions,
     }, applyCommand);
+    const vPrev = $('btn-village-prev');
+    if (vPrev) {
+      vPrev.addEventListener('click', async () => {
+        state.villagePage = Math.max(0, Number(state.villagePage || 0) - 1);
+        await hydratePeopleSub('legacy');
+        renderAll();
+      });
+    }
+    const vNext = $('btn-village-next');
+    if (vNext) {
+      vNext.addEventListener('click', async () => {
+        state.villagePage = Number(state.villagePage || 0) + 1;
+        await hydratePeopleSub('legacy');
+        renderAll();
+      });
+    }
     const cmpBtn = $('btn-hof-compare');
     if (cmpBtn) {
       cmpBtn.addEventListener('click', async () => {
@@ -366,6 +389,8 @@ export async function openDeathDialog() {
       },
     );
     const dlg = $('dlg-death');
+    const pdfBtn = $('btn-death-pdf-album');
+    if (pdfBtn) pdfBtn.addEventListener('click', () => exportPrintableLifeAlbum());
     if (dlg && !dlg.open) dlg.showModal();
   } catch (e) {
     showToast(e.message, true);
@@ -416,11 +441,66 @@ export async function hydrateStorySub(sub = state.storySub) {
   else if (sub === 'news') state.domainViews.world_news = await safeRPC('query.world_news', { lang: state.lang });
 }
 
+export async function saveAspirationProfile(choices) {
+  try {
+    const res = await rpc('sim.save_aspiration_profile', { lang: state.lang, choices });
+    if (state.domainViews.typology) {
+      state.domainViews.typology.aspiration = res;
+    } else {
+      state.domainViews.typology = await safeRPC('query.typology', { lang: state.lang });
+    }
+    showToast(state.lang === 'ru' ? 'Цветок желаний сохранён' : 'Aspired flower saved');
+    renderAll();
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+export async function exportPrintableLifeAlbum() {
+  try {
+    const album = await rpc('query.life_album', { lang: state.lang });
+    const html = buildPrintableLifeAlbumHTML(album, state.lang);
+    const fn = `birthseed_life_album_${state.timelineId || 'life'}.pdf`;
+    if (typeof globalThis.birthseedDesktop !== 'undefined' && typeof globalThis.birthseedDesktop.exportPDF === 'function') {
+      const res = await globalThis.birthseedDesktop.exportPDF(fn, html);
+      if (res && res.saved) showToast(state.lang === 'ru' ? 'PDF-альбом сохранён' : 'PDF Life Album saved');
+      return;
+    }
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow && iframe.contentWindow.document;
+    if (doc) {
+      doc.open();
+      doc.write(html);
+      doc.close();
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    }
+    setTimeout(() => iframe.remove(), 1500);
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
 export async function hydrateLifeSub(sub = state.lifeSub) {
   state.lifeSub = sub;
   const p = { lang: state.lang };
-  if (sub === 'profile') state.domainViews.identity = await safeRPC('query.identity', p);
-  else if (sub === 'career') {
+  if (sub === 'profile') {
+    const [id, typ, pairs] = await Promise.all([
+      safeRPC('query.identity', p),
+      safeRPC('query.typology', p),
+      safeRPC('query.aspiration_pairs', p),
+    ]);
+    state.domainViews.identity = id;
+    state.domainViews.typology = typ;
+    state.domainViews.aspiration_pairs = pairs;
+  } else if (sub === 'career') {
     const [car, cs, inv, sp] = await Promise.all([
       safeRPC('query.character', p),
       safeRPC('query.creative_studio', p),
@@ -550,13 +630,16 @@ export async function hydratePeopleSub(sub = state.peopleSub) {
     const lSub = state.legacySub || 'estate';
     if (lSub === 'estate') state.domainViews.estate = await safeRPC('query.estate', p);
     else if (lSub === 'hof') {
-      const [hof, hofSum, tw] = await Promise.all([
+      const vOff = Number(state.villagePage || 0) * 36;
+      const [hof, hofSum, grain, tw] = await Promise.all([
         safeRPC('query.hall_of_fame', { limit: 30 }),
         safeRPC('query.hall_of_fame_summary', { limit: 50 }),
+        safeRPC('query.my_grain', { lang: state.lang, offset: vOff, limit: 36 }),
         safeRPC('query.trophy_wall', p),
       ]);
       state.domainViews.legacy_hof = hof;
       state.domainViews.hof_summary = hofSum;
+      state.domainViews.my_grain = grain;
       state.domainViews.trophy_wall = tw;
     } else if (lSub === 'bucket') state.domainViews.legacy_bucket = await safeRPC('query.bucket_list', p);
     else {

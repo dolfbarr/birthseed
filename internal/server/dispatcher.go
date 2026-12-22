@@ -388,6 +388,45 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 		return s.handleQueryTelemetryLocked(ctx, params)
 	case "query.hall_of_fame":
 		return s.handleQueryHallOfFameLocked(ctx, params)
+	case "query.typology":
+		return s.engine.QueryTypologyWithArchive(ctx, s.archive, s.langFromParamsLocked(params)), nil, nil
+	case "query.aspiration_pairs":
+		lang := s.langFromParamsLocked(params)
+		tv := s.engine.QueryTypologyWithArchive(ctx, s.archive, lang)
+		return map[string]any{
+			"pairs":      s.engine.QueryAspirationPairs(lang),
+			"aspiration": tv.Aspiration,
+			"lived_axes": tv.Axes,
+		}, nil, nil
+	case "sim.save_aspiration_profile":
+		var req struct {
+			Lang    string `json:"lang"`
+			Choices []int  `json:"choices"`
+		}
+		if len(params) > 0 {
+			if err := json.Unmarshal(params, &req); err != nil {
+				return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+			}
+		}
+		res, err := s.engine.FitAndSaveAspirationProfile(ctx, s.archive, s.effectiveLangLocked(req.Lang), req.Choices)
+		if err != nil {
+			return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+		}
+		return res, nil, nil
+	case "query.my_grain":
+		var req struct {
+			Lang   string `json:"lang"`
+			Offset int    `json:"offset"`
+			Limit  int    `json:"limit"`
+		}
+		if len(params) > 0 {
+			if err := json.Unmarshal(params, &req); err != nil {
+				return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+			}
+		}
+		return s.engine.QueryMyGrain(ctx, s.archive, s.effectiveLangLocked(req.Lang), req.Offset, req.Limit), nil, nil
+	case "query.life_album":
+		return s.engine.QueryLifeAlbumWithArchive(ctx, s.archive, s.langFromParamsLocked(params)), nil, nil
 	case "query.benchmarks":
 		return s.engine.WireCharacterBenchmarks(s.langFromParamsLocked(params)), nil, nil
 	case "query.workstation_bundle":
@@ -1376,6 +1415,11 @@ func (s *Server) handleQueryHallOfFameLocked(ctx context.Context, params json.Ra
 			PeakEducation:     r.PeakEducation,
 			PeakReputation:    r.PeakReputation,
 			TotalWorkMonths:   r.TotalWorkMonths,
+			AxisHorizon:       r.AxisHorizon,
+			AxisVenture:       r.AxisVenture,
+			AxisDevotion:      r.AxisDevotion,
+			AxisPurpose:       r.AxisPurpose,
+			ArchetypeID:       r.ArchetypeID,
 			Highlights:        hl,
 		})
 	}

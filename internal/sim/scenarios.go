@@ -652,6 +652,7 @@ func (e *Engine) BuildHallOfFameRecord(timelineID, outcome string) HallOfFameRec
 	}
 	endYear := ws.Clock.Year(ws.Clock.Tick)
 	birthYear := endYear - pc.AgeYears
+	typ := modern.ComputeLiveTypology(ws, e.Components, actor.ID)
 	return HallOfFameRecord{
 		ID:                      fmt.Sprintf("hof_%s_%d", timelineID, actor.ID),
 		TimelineID:              timelineID,
@@ -688,6 +689,11 @@ func (e *Engine) BuildHallOfFameRecord(timelineID, outcome string) HallOfFameRec
 		PeakReputation:          peakRep,
 		TotalCharityUSD:         pc.TotalCharityDonatedUSD,
 		TotalWorkMonths:         totalWorkMonths,
+		AxisHorizon:             typ[modern.AxisHorizon],
+		AxisVenture:             typ[modern.AxisVenture],
+		AxisDevotion:            typ[modern.AxisDevotion],
+		AxisPurpose:             typ[modern.AxisPurpose],
+		ArchetypeID:             modern.ArchetypeCode(typ),
 		ChronicleHighlightsJSON: highlightsJSON,
 		WorldSnapshotTick:       ws.Clock.Tick,
 	}
