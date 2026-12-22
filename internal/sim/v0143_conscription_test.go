@@ -485,7 +485,11 @@ func TestV0143ConscriptionDefermentCivilianBuyoutAndTier3(t *testing.T) {
 		t.Fatalf("expected weekend SMN not to block night_school, got %+v", prevEduMex)
 	}
 	for _, lang := range []string{"en", "ru"} {
-		if fx := engUSA.FormatInterruptChoiceEffects(lang, modern.StoryletConscriptionCallup, "serve_active"); !strings.Contains(fx, "BW") {
+		wantTok := "Load"
+		if lang == "ru" {
+			wantTok = "нагр."
+		}
+		if fx := engUSA.FormatInterruptChoiceEffects(lang, modern.StoryletConscriptionCallup, "serve_active"); !strings.Contains(fx, wantTok) {
 			t.Fatalf("unexpected MEX weekend effects (%s): %q", lang, fx)
 		}
 	}

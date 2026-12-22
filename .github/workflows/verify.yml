@@ -393,6 +393,31 @@ jobs:
           done
           BIRTHSEED_WEB_URL=http://127.0.0.1:17777 BIRTHSEED_PROMO_URL=http://127.0.0.1:17778 npm --prefix webui-tests run test:e2e
 
+  electron-e2e:
+    name: Electron Desktop Sidecar & Playwright E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    needs: [lint]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build pure-Go sidecar and run sidecar unit & runtime tests
+        run: |
+          mkdir -p desktop/electron/resources/bin
+          CGO_ENABLED=0 go build -trimpath -o desktop/electron/resources/bin/birthseed ./cmd/birthseed
+          BIRTHSEED_SIDECAR_BIN="$PWD/desktop/electron/resources/bin/birthseed" node --test desktop/electron/test/*.test.mjs
+      - name: Build Electron desktop shell and run headless Playwright Electron E2E
+        run: |
+          npm --prefix desktop/electron install --no-audit --no-fund
+          npm --prefix desktop/electron run build
+          npm --prefix desktop/electron run typecheck
+          BIRTHSEED_SIDECAR_BIN="$PWD/desktop/electron/resources/bin/birthseed" xvfb-run -a npm --prefix desktop/electron run test:e2e
+
   tui-visual-shots:
     name: Headless TUI Screenshots
     runs-on: ubuntu-latest

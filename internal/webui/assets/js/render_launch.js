@@ -1,7 +1,8 @@
-/* Launch Screen & Custom Birth Studio (F4, v2.16.0) + Mod Pack Manager Modal */
+/* Launch Screen, Custom Birth Studio & Mod Pack Manager Modal (100% EN/RU, Zero [Bracket] Buttons, Zero Parentheses) */
 
 import { $, state } from './state.js';
-import { esc, formatMoney } from './format.js';
+import { esc, formatMoney, formatMonths, renderSkeleton } from './format.js';
+import { humanizeEnum } from './i18n_ui.js';
 import { buildAgingPortraitSVG } from './render_viz.js';
 
 export function renderStudioPreview(poolInfo) {
@@ -11,14 +12,15 @@ export function renderStudioPreview(poolInfo) {
   const badgeEl = $('studio-pool-badge');
   const dlGiven = $('dl-studio-given');
   const dlSur = $('dl-studio-surname');
+  const ru = state.lang === 'ru';
 
   const fullNameEN = (poolInfo && poolInfo.preview_full_name_en)
     || (($('launch-given-en') && $('launch-given-en').value) || '')
-    || 'Birthseed Citizen';
+    || (ru ? 'Гражданин Birthseed' : 'Birthseed Citizen');
   const fullNameRU = (poolInfo && poolInfo.preview_full_name_ru) || '';
 
-  if (enEl) enEl.textContent = fullNameEN;
-  if (ruEl) ruEl.textContent = fullNameRU ? `RU: ${fullNameRU}` : '';
+  if (enEl) enEl.textContent = ru && fullNameRU ? fullNameRU : fullNameEN;
+  if (ruEl) ruEl.textContent = ru ? (fullNameEN !== fullNameRU ? fullNameEN : '') : (fullNameRU ? `RU · ${fullNameRU}` : '');
   if (badgeEl && poolInfo) {
     const parts = [poolInfo.pool_id || 'anglo', poolInfo.display_order || 'given_first'];
     if (poolInfo.declension_class && poolInfo.declension_class !== 'invariant') parts.push(poolInfo.declension_class);
@@ -35,11 +37,11 @@ export function renderStudioPreview(poolInfo) {
   }
 
   if (poolInfo && Array.isArray(poolInfo.ethnicities) && poolInfo.ethnicities.length) {
-    const opts = [{ id: '', label: state.lang === 'ru' ? 'Случайный' : 'Random' }].concat(
-      poolInfo.ethnicities.map((e) => ({ id: e.id || e.en, label: state.lang === 'ru' && e.ru ? e.ru : e.en })),
+    const opts = [{ id: '', label: ru ? 'Случайный' : 'Random' }].concat(
+      poolInfo.ethnicities.map((e) => ({ id: e.id || e.en, label: ru && e.ru ? e.ru : e.en })),
     );
     fillSelectOptions('launch-ethnicity', opts);
-    fillSelectOptions('launch-secondary-ethnicity', [{ id: '', label: state.lang === 'ru' ? 'Как основной' : 'Same / None' }].concat(opts.slice(1)));
+    fillSelectOptions('launch-secondary-ethnicity', [{ id: '', label: ru ? 'Как основной' : 'Same / None' }].concat(opts.slice(1)));
   }
 
   if (portraitEl) {
@@ -58,6 +60,7 @@ export function renderStudioPreview(poolInfo) {
 }
 
 export function renderStudioAttributeSummary() {
+  const ru = state.lang === 'ru';
   const mode = ($('launch-studio-mode') && $('launch-studio-mode').value) || '';
   const isCustom = mode === 'custom';
   const ids = ['int', 'phy', 'cha', 'wil', 'luk'];
@@ -79,13 +82,13 @@ export function renderStudioAttributeSummary() {
   const pill = $('studio-pointbuy-pill');
   if (pill) {
     if (!mode) {
-      pill.textContent = state.lang === 'ru' ? 'Авто-бросок' : 'Auto Sampled';
+      pill.textContent = ru ? 'Авто-бросок' : 'Auto Sampled';
       pill.className = 'pill';
     } else if (isCustom) {
-      pill.textContent = `${sum} / 55 pts`;
+      pill.textContent = ru ? `${sum} / 55 очков` : `${sum} / 55 pts`;
       pill.className = `pill ${sum <= 55 ? 'pos' : 'neg'}`;
     } else {
-      pill.textContent = `Sandbox (${sum} / 100)`;
+      pill.textContent = ru ? `Песочница · ${sum} / 100` : `Sandbox · ${sum} / 100`;
       pill.className = 'pill pill-accent';
     }
   }
@@ -110,11 +113,15 @@ function fillSelectOptions(id, opts) {
 }
 
 export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handlers) {
+  const ru = state.lang === 'ru';
   const mode = state.launchMode || 'custom_birth';
   document.querySelectorAll('[data-launch-tab]').forEach((b) => {
     const active = b.dataset.launchTab === mode;
     b.classList.toggle('active', active);
     b.setAttribute('aria-selected', active ? 'true' : 'false');
+    if (b.dataset.launchTab === 'random_birth') b.textContent = ru ? 'Случайное рождение' : 'Random Birth';
+    else if (b.dataset.launchTab === 'custom_birth') b.textContent = ru ? 'Конструктор жизни' : 'Custom Sandbox';
+    else if (b.dataset.launchTab === 'scenario') b.textContent = ru ? '10 сценариев' : '10 Scenarios';
   });
 
   ['random_birth', 'custom_birth', 'scenario'].forEach((m) => {
@@ -128,7 +135,7 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
     regWrap.innerHTML = catalog.regions.map((r) => `
       <button type="button" class="launch-region-card ${state.launchRegion === r.key ? 'selected' : ''}" data-region-key="${esc(r.key)}">
         <div class="bold">${esc(r.label)}</div>
-        <div class="muted">${esc(String(r.country_count))} countries · ${esc(String(r.city_count))} cities</div>
+        <div class="muted small-note">${esc(String(r.country_count))} ${esc(ru ? 'стран' : 'countries')} · ${esc(String(r.city_count))} ${esc(ru ? 'городов' : 'cities')}</div>
       </button>`).join('');
     regWrap.querySelectorAll('[data-region-key]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -141,7 +148,9 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
   // 2. Custom Birth Studio 186-Country / 1,116-City Explorer
   const countEl = $('launch-city-count');
   if (countEl && catalog) {
-    countEl.textContent = `${catalog.total_countries || 186} countries · ${catalog.total_cities || 1116} cities`;
+    countEl.textContent = ru
+      ? `${catalog.total_countries || 186} стран · ${catalog.total_cities || 1116} городов`
+      : `${catalog.total_countries || 186} countries · ${catalog.total_cities || 1116} cities`;
   }
   const cityBody = $('launch-cities-body');
   if (cityBody && catalog && Array.isArray(catalog.cities)) {
@@ -149,13 +158,13 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
       const sel = state.launchCityId === c.city_id;
       return `
         <tr class="${sel ? 'selected-row' : ''}">
-          <td class="bold">${esc(c.city_name)} <span class="muted">(${esc(c.country_name)})</span></td>
+          <td><span class="bold">${esc(c.city_name)}</span><span class="meta-inline">${esc(c.country_name)}</span></td>
           <td>${esc(c.country_iso3)}</td>
           <td class="num">${esc(formatMoney(c.median_formal_wage))}</td>
           <td class="num">${Number(c.col_mult || 1).toFixed(2)}x</td>
-          <td><button type="button" class="cmd-btn ${sel ? 'cmd-primary' : ''}" data-pick-city="${esc(c.city_id)}" data-pick-iso="${esc(c.country_iso3)}">${sel ? '[SELECTED]' : '[Select]'}</button></td>
+          <td><button type="button" class="cmd-btn ${sel ? 'cmd-primary' : ''}" data-pick-city="${esc(c.city_id)}" data-pick-iso="${esc(c.country_iso3)}">${esc(sel ? (ru ? 'Выбран' : 'Selected') : (ru ? 'Выбрать' : 'Select'))}</button></td>
         </tr>`;
-    }).join('') || '<tr><td colspan="5" class="muted">No matching cities found.</td></tr>';
+    }).join('') || `<tr><td colspan="5" class="muted">${esc(ru ? 'Подходящие города не найдены.' : 'No matching cities found.')}</td></tr>`;
     cityBody.querySelectorAll('[data-pick-city]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.launchCityId = btn.dataset.pickCity;
@@ -186,7 +195,7 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
     }
     if (catalog.ethnicities && catalog.ethnicities.length && !($('launch-ethnicity') && $('launch-ethnicity').options.length > 1)) {
       fillSelectOptions('launch-ethnicity', catalog.ethnicities);
-      fillSelectOptions('launch-secondary-ethnicity', [{ id: '', label: state.lang === 'ru' ? 'Как основной' : 'Same / None' }].concat(catalog.ethnicities.slice(1)));
+      fillSelectOptions('launch-secondary-ethnicity', [{ id: '', label: ru ? 'Как основной' : 'Same / None' }].concat(catalog.ethnicities.slice(1)));
     }
   }
   renderStudioPreview(state.studioNamePool);
@@ -202,9 +211,9 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
         <button type="button" class="launch-scenario-card ${sel ? 'selected' : ''}" data-pick-scen="${esc(s.id)}">
           <div class="section-header-row">
             <strong>${esc(s.title)}</strong>
-            <span class="pill ${sel ? 'pos' : ''}">${esc(s.difficulty || 'standard')}</span>
+            <span class="pill ${sel ? 'pos' : ''}">${esc(humanizeEnum(s.difficulty || 'standard'))}</span>
           </div>
-          <div class="muted">${esc(s.summary || '')}</div>
+          <div class="muted small-note">${esc(s.summary || '')}</div>
         </button>`;
     }).join('');
     scenWrap.querySelectorAll('[data-pick-scen]').forEach((btn) => {
@@ -218,21 +227,21 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
   // 4. Right Column: Weekly Challenge Card
   const wkSum = $('launch-weekly-summary');
   if (wkSum && weekly) {
-    wkSum.textContent = `${weekly.title || 'Weekly Challenge'} · ${weekly.code || ''} · Seed #${weekly.seed || ''}${weekly.ironman ? ' · IRONMAN' : ''}`;
+    wkSum.textContent = `${weekly.title || (ru ? 'Испытание недели' : 'Weekly Challenge')} · ${weekly.code || ''} · ${ru ? 'Сид' : 'Seed'} #${weekly.seed || ''}${weekly.ironman ? (ru ? ' · Железная воля' : ' · Ironman') : ''}`;
   }
 
-  // 5. Right Column: Continue Saved Life & Recent Branches
+  // 5. Right Column: Continue Saved Life
   const tlWrap = $('launch-saved-list');
   if (tlWrap) {
     const list = Array.isArray(timelines) ? timelines : [];
-    tlWrap.innerHTML = list.slice(0, 6).map((t) => `
+    tlWrap.innerHTML = list.slice(0, 6).map((tl) => `
       <div class="kv-row">
         <div>
-          <div class="bold">${esc(t.name || t.id)}</div>
-          <div class="muted">tick ${esc(String(t.head_tick || 0))} · seed ${esc(String(t.seed || ''))}${t.is_ironman ? ' · IRONMAN' : ''}</div>
+          <div class="bold">${esc(tl.name || tl.id)}</div>
+          <div class="muted small-note">${esc(formatMonths(tl.head_tick || 0, state.lang))} · ${ru ? 'сид' : 'seed'} ${esc(String(tl.seed || ''))}${tl.is_ironman ? (ru ? ' · Железная воля' : ' · Ironman') : ''}</div>
         </div>
-        <button type="button" class="cmd-btn" data-resume-tl="${esc(t.id)}">[Resume]</button>
-      </div>`).join('') || '<p class="muted">No saved timelines yet.</p>';
+        <button type="button" class="cmd-btn" data-resume-tl="${esc(tl.id)}">${esc(ru ? 'Продолжить' : 'Resume')}</button>
+      </div>`).join('') || `<p class="muted small-note">${esc(ru ? 'Сохранённых жизней пока нет.' : 'No saved lives yet.')}</p>`;
     tlWrap.querySelectorAll('[data-resume-tl]').forEach((btn) => {
       btn.addEventListener('click', () => handlers && handlers.onResume && handlers.onResume(btn.dataset.resumeTl));
     });
@@ -246,14 +255,17 @@ export function renderPackManagerCard(packsInfo, handlers) {
   const wrap = $('launch-packs-list');
   const metaEl = $('launch-packs-meta');
   if (!wrap) return;
+  const ru = state.lang === 'ru';
   if (!packsInfo) {
-    wrap.innerHTML = '<p class="muted">Loading packs…</p>';
+    wrap.innerHTML = renderSkeleton('cards');
     return;
   }
   const activeSet = new Set(packsInfo.active_order || []);
   const packs = Array.isArray(packsInfo.packs) ? packsInfo.packs : [];
   if (metaEl) {
-    metaEl.textContent = `${activeSet.size} active · hash ${(packsInfo.sim_pack_hash || '').slice(0, 8)}`;
+    metaEl.textContent = ru
+      ? `${activeSet.size} акт. · ${(packsInfo.sim_pack_hash || '').slice(0, 8)}`
+      : `${activeSet.size} active · ${(packsInfo.sim_pack_hash || '').slice(0, 8)}`;
   }
   wrap.innerHTML = packs.map((p) => {
     const isActive = activeSet.has(p.id);
@@ -262,14 +274,14 @@ export function renderPackManagerCard(packsInfo, handlers) {
       <div class="kv-row pack-row">
         <div>
           <span class="bold">${esc(p.id)}</span>
-          <span class="muted"> (${esc(p.kind || 'pack')} v${esc(p.version || '1.0')})</span>
+          <span class="meta-inline">${esc(p.kind || 'pack')} v${esc(p.version || '1.0')}</span>
         </div>
         <div class="footer-btn-group">
-          <span class="pill ${isActive ? 'pos' : ''}">${isCore ? 'CORE OK' : (isActive ? 'ENABLED' : 'DISABLED')}</span>
-          ${!isCore && !packsInfo.stateless ? `<button type="button" class="cmd-btn" data-toggle-pack="${esc(p.id)}">${isActive ? '[Disable]' : '[Enable]'}</button>` : ''}
+          <span class="pill ${isActive ? 'pos' : ''}">${esc(isCore ? (ru ? 'Базовый' : 'Core') : (isActive ? (ru ? 'Вкл.' : 'Enabled') : (ru ? 'Выкл.' : 'Disabled')))}</span>
+          ${!isCore && !packsInfo.stateless ? `<button type="button" class="cmd-btn" data-toggle-pack="${esc(p.id)}">${esc(isActive ? (ru ? 'Откл.' : 'Disable') : (ru ? 'Вкл.' : 'Enable'))}</button>` : ''}
         </div>
       </div>`;
-  }).join('') || '<p class="muted">Embedded core packs active.</p>';
+  }).join('') || `<p class="muted small-note">${esc(ru ? 'Активны встроенные пакеты.' : 'Embedded core packs active.')}</p>`;
 
   wrap.querySelectorAll('[data-toggle-pack]').forEach((btn) => {
     btn.addEventListener('click', () => handlers && handlers.onTogglePack && handlers.onTogglePack(btn.dataset.togglePack));

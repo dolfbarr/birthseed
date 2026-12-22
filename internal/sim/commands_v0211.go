@@ -162,7 +162,7 @@ func (h *setParentCareHandler) Plan(state *kernel.WorldState, payload json.RawMe
 		BeforeRef: textRefPtr("modern.parent_care."+prevMode, nil),
 		After:     h.eng.RenderTextRef("en", kernel.NewTextRef("modern.parent_care."+mode, nil)),
 		AfterRef:  textRefPtr("modern.parent_care."+mode, nil),
-		Delta:     fmt.Sprintf("%+d BW", bwDelta),
+		Delta:     fmt.Sprintf("%+d Load", bwDelta),
 		DeltaRef:  textRefPtr("modern.preview.bw_signed", map[string]kernel.ParamValue{"BW": kernel.StrParam(fmt.Sprintf("%+d", bwDelta))}),
 	}}
 	if firstCost > 0 {
@@ -687,11 +687,11 @@ func (e *Engine) formatV0211InterruptEffects(lang, storyletID, choiceID string) 
 	case modern.StoryletSandwichCaregiving:
 		switch choiceID {
 		case "family_hands_on":
-			return withCost("8 BW/mo · Stress +1.5/mo · Parent Care", "8 нагр./мес. · Стресс +1.5/мес. · Личный уход")
+			return withCost("8 Load/mo · Stress +1.5/mo · Parent Care", "8 нагр./мес. · Стресс +1.5/мес. · Личный уход")
 		case "assisted_facility":
-			return withCost("2 BW/mo · Stress -1.5/mo · Assisted Care", "2 нагр./мес. · Стресс -1.5/мес. · Пансионат")
+			return withCost("2 Load/mo · Stress -1.5/mo · Assisted Care", "2 нагр./мес. · Стресс -1.5/мес. · Пансионат")
 		case "sibling_split":
-			return withCost("4 BW/mo · Stress -0.5/mo · Shared Care", "4 нагр./мес. · Стресс -0.5/мес. · Совместный уход")
+			return withCost("4 Load/mo · Stress -0.5/mo · Shared Care", "4 нагр./мес. · Стресс -0.5/мес. · Совместный уход")
 		}
 	case modern.StoryletFuneralRites:
 		switch choiceID {

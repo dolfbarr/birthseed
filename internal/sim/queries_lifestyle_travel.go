@@ -112,6 +112,7 @@ type LifestyleOptionRow struct {
 	RepCueText       string
 	Current          bool
 	Unaffordable     bool
+	AgeLocked        bool
 }
 
 // QueryLifestyleOptions projects all 5 canonical lifestyle tiers with real localized upkeep & deltas.
@@ -211,6 +212,7 @@ func (e *Engine) QueryLifestyleOptions(lang string) []LifestyleOptionRow {
 			RepCueText:       spec.repCue,
 			Current:          pc.LifestyleTier == spec.tier || (pc.LifestyleTier == "" && spec.tier == modern.LifestyleModest),
 			Unaffordable:     cashLocal < totEst,
+			AgeLocked:        pc.AgeYears < 18,
 		})
 	}
 	return out

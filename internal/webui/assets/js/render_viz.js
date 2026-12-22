@@ -1,7 +1,18 @@
 /* Offline Fluid SVG Visualizations with Strict Fixed Gutters & Zero Overlaps (v2.7.0) */
 
-import { esc, formatMoney } from './format.js';
+import { esc, formatMoney, formatAge } from './format.js';
 import { t, formatCompactMoney } from './i18n_ui.js';
+import { state, isLightTheme } from './state.js';
+import {
+  WORLD_MAP_WIDTH,
+  WORLD_MAP_HEIGHT,
+  WORLD_GLOBE_OUTLINE,
+  WORLD_GRATICULES,
+  WORLD_COUNTRY_PATHS,
+  WORLD_COUNTRY_CENTROIDS,
+  WORLD_SMALL_ISOS,
+  projectNaturalEarth,
+} from './world_geo_data.js';
 
 const CHART_COLORS = [
   'var(--chart-1)',
@@ -14,11 +25,12 @@ const CHART_COLORS = [
   'var(--accent)',
 ];
 
-// 1. Compact Left-Rail Sparkline (strictly 80px tall, aspect-preserving coordinates, never stretched)
-export function buildCompactSparklineSVG(pts) {
+// 1. Compact Left-Rail Sparkline (strictly 76px tall, aspect-preserving coordinates, never stretched)
+export function buildCompactSparklineSVG(pts, opts = {}) {
   if (!pts || !pts.length) {
     return `<div class="muted small-note">${esc(t('story.no_chapters'))}</div>`;
   }
+  const hideWealth = Boolean(opts.hideWealth);
   const w = 260;
   const h = 76;
   const padX = 8;
@@ -34,9 +46,9 @@ export function buildCompactSparklineSVG(pts) {
   const lastX = xs(pts.length - 1).toFixed(1);
 
   const lines = pts.length === 1
-    ? `<line x1="${padX}" y1="${yNW(last.nw).toFixed(1)}" x2="${w - padX}" y2="${yNW(last.nw).toFixed(1)}" stroke="var(--positive)" stroke-width="2" />
+    ? `${hideWealth ? '' : `<line x1="${padX}" y1="${yNW(last.nw).toFixed(1)}" x2="${w - padX}" y2="${yNW(last.nw).toFixed(1)}" stroke="var(--positive)" stroke-width="2" />`}
        <line x1="${padX}" y1="${yPct(last.hp).toFixed(1)}" x2="${w - padX}" y2="${yPct(last.hp).toFixed(1)}" stroke="var(--accent)" stroke-width="1.5" />`
-    : `<polyline fill="none" stroke="var(--positive)" stroke-width="2" stroke-linejoin="round" points="${poly((p) => yNW(p.nw))}" />
+    : `${hideWealth ? '' : `<polyline fill="none" stroke="var(--positive)" stroke-width="2" stroke-linejoin="round" points="${poly((p) => yNW(p.nw))}" />`}
        <polyline fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round" points="${poly((p) => yPct(p.hp))}" />
        <polyline fill="none" stroke="var(--warning)" stroke-width="1.4" stroke-dasharray="3,2" points="${poly((p) => yPct(p.st))}" />`;
 
@@ -44,11 +56,11 @@ export function buildCompactSparklineSVG(pts) {
     <svg viewBox="0 0 ${w} ${h}" class="spark-svg" role="img" aria-label="${esc(t('pane.trajectory'))}">
       <line x1="${padX}" y1="${(h / 2).toFixed(1)}" x2="${w - padX}" y2="${(h / 2).toFixed(1)}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" />
       ${lines}
-      <circle cx="${lastX}" cy="${yNW(last.nw).toFixed(1)}" r="3" fill="var(--positive)" />
+      ${hideWealth ? '' : `<circle cx="${lastX}" cy="${yNW(last.nw).toFixed(1)}" r="3" fill="var(--positive)" />`}
       <circle cx="${lastX}" cy="${yPct(last.hp).toFixed(1)}" r="2.5" fill="var(--accent)" />
     </svg>
     <div class="svg-legend-row">
-      <span class="leg-item"><i class="leg-dot" style="background:var(--positive)"></i>${esc(t('top.networth'))}</span>
+      ${hideWealth ? '' : `<span class="leg-item"><i class="leg-dot" style="background:var(--positive)"></i>${esc(t('top.networth'))}</span>`}
       <span class="leg-item"><i class="leg-dot" style="background:var(--accent)"></i>${esc(t('top.health'))}</span>
       <span class="leg-item"><i class="leg-dot" style="background:var(--warning)"></i>${esc(t('top.stress'))}</span>
     </div>`;
@@ -123,9 +135,9 @@ export function buildFullTrajectorySVG(pts, rangeMonths = 60) {
       </svg>
       <div class="svg-legend-row">
         <span class="leg-item"><i class="leg-dot" style="background:var(--positive)"></i>${esc(t('top.networth'))}</span>
-        ${hasFlow ? '<span class="leg-item"><i class="leg-dot" style="background:var(--chart-2)"></i>Annual Income</span><span class="leg-item"><i class="leg-dot" style="background:var(--negative)"></i>Annual Expenses</span>' : ''}
-        <span class="leg-item"><i class="leg-dot" style="background:var(--accent)"></i>${esc(t('top.health'))} (0–100)</span>
-        <span class="leg-item"><i class="leg-dot" style="background:var(--warning)"></i>${esc(t('top.stress'))} (0–100)</span>
+        ${hasFlow ? `<span class="leg-item"><i class="leg-dot" style="background:var(--chart-2)"></i>${esc(state.lang === 'ru' ? 'Годовой доход' : 'Annual Income')}</span><span class="leg-item"><i class="leg-dot" style="background:var(--negative)"></i>${esc(state.lang === 'ru' ? 'Годовые расходы' : 'Annual Expenses')}</span>` : ''}
+        <span class="leg-item"><i class="leg-dot" style="background:var(--accent)"></i>${esc(t('top.health'))} · 0–100</span>
+        <span class="leg-item"><i class="leg-dot" style="background:var(--warning)"></i>${esc(t('top.stress'))} · 0–100</span>
       </div>
     </div>`;
 }
@@ -187,7 +199,7 @@ export function buildBalanceSheetDonutSVG(buckets, totalAssetsMoney) {
     return `
       <div class="donut-leg-item">
         <span class="leg-item"><i class="leg-dot" style="background:${col}"></i>${esc(b.label)}</span>
-        <span class="num bold">${esc(formatCompactMoney(b.amount))} <span class="muted">(${Number(b.pct || 0).toFixed(1)}%)</span></span>
+        <span class="num bold">${esc(formatCompactMoney(b.amount))}<span class="meta-inline">${Number(b.pct || 0).toFixed(1)}%</span></span>
       </div>`;
   }).join('');
 
@@ -204,116 +216,350 @@ export function buildBalanceSheetDonutSVG(buckets, totalAssetsMoney) {
     </div>`;
 }
 
-// 5. Offline 186-Country Interactive Vector World Map SVG (Hub clusters + continent silhouettes, zero colliding labels)
-const HUB_COORDS = {
-  USA: [-98, 39], CAN: [-106, 56], MEX: [-102, 23], BRA: [-52, -14], ARG: [-64, -34], COL: [-74, 4], CHL: [-71, -33],
-  GBR: [-2, 54], FRA: [2, 46], DEU: [10, 51], CHE: [8, 47], ESP: [-4, 40], ITA: [12, 42], NLD: [5, 52], SWE: [16, 62],
-  POL: [19, 52], RUS: [62, 59], UKR: [31, 49], TUR: [35, 39], ARE: [54, 24], SAU: [45, 24], ISR: [35, 31], EGY: [30, 26],
-  NGA: [8, 9], ZAF: [25, -29], KEN: [38, 1], MAR: [-7, 32], IND: [79, 21], CHN: [104, 35], JPN: [138, 36], KOR: [128, 36],
-  SGP: [104, 1], IDN: [117, -2], VNM: [106, 16], THA: [101, 15], AUS: [134, -25], NZL: [173, -41],
+// 5. Offline 186-Country Natural Earth 110m Vector Choropleth World Map SVG
+const MAP_REGION_VIEWS = {
+  world: [0, 0, WORLD_MAP_WIDTH, WORLD_MAP_HEIGHT],
+  europe: [425, 48, 220, 145],
+  asia: [565, 58, 360, 250],
+  americas: [60, 42, 345, 420],
+  africa: [410, 165, 250, 245],
+  oceania: [715, 255, 255, 195],
 };
 
+function choroplethColorFor(c, overlay) {
+  if (!c) return 'var(--surface-2)';
+  if (overlay === 'inflation') {
+    const v = Number(c.inflation || 0) * 100;
+    if (v <= 2.2) return '#059669';
+    if (v <= 4.0) return '#10b981';
+    if (v <= 7.5) return '#d97706';
+    if (v <= 14.0) return '#ea580c';
+    return '#dc2626';
+  }
+  if (overlay === 'stability') {
+    const v = Number(c.stability || 50);
+    if (v >= 82) return '#059669';
+    if (v >= 68) return '#10b981';
+    if (v >= 52) return '#0284c7';
+    if (v >= 36) return '#d97706';
+    return '#dc2626';
+  }
+  if (overlay === 'rate') {
+    const v = Number(c.policy_rate || 0) * 100;
+    if (v <= 2.0) return '#0284c7';
+    if (v <= 4.5) return '#059669';
+    if (v <= 8.0) return '#10b981';
+    if (v <= 14.0) return '#d97706';
+    return '#dc2626';
+  }
+  const g = Number(c.gdp_growth || 0) * 100;
+  if (g >= 4.5) return '#059669';
+  if (g >= 2.5) return '#10b981';
+  if (g >= 1.0) return '#0284c7';
+  if (g >= 0.0) return '#d97706';
+  return '#dc2626';
+}
+
+export function formatMapMetricLabel(c, overlay, ru) {
+  if (!c) return '';
+  if (overlay === 'inflation') {
+    return `${ru ? 'Инфляция' : 'Inflation'} ${(Number(c.inflation || 0) * 100).toFixed(1)}%`;
+  }
+  if (overlay === 'stability') {
+    return `${ru ? 'Стабильность' : 'Stability'} ${Math.round(Number(c.stability || 0))}/100`;
+  }
+  if (overlay === 'rate') {
+    return `${ru ? 'Ставка ЦБ' : 'Policy Rate'} ${(Number(c.policy_rate || 0) * 100).toFixed(1)}%`;
+  }
+  const g = Number(c.gdp_growth || 0) * 100;
+  return `${ru ? 'Рост ВВП' : 'GDP Growth'} ${g >= 0 ? '+' : ''}${g.toFixed(1)}%`;
+}
+
+function legendStopsFor(overlay, ru) {
+  if (overlay === 'inflation') {
+    return [
+      ['#059669', '<= 2.2%'],
+      ['#10b981', '2.2–4%'],
+      ['#d97706', '4–7.5%'],
+      ['#ea580c', '7.5–14%'],
+      ['#dc2626', '> 14%'],
+    ];
+  }
+  if (overlay === 'stability') {
+    return [
+      ['#059669', '>= 82'],
+      ['#10b981', '68–81'],
+      ['#0284c7', '52–67'],
+      ['#d97706', '36–51'],
+      ['#dc2626', '< 36'],
+    ];
+  }
+  if (overlay === 'rate') {
+    return [
+      ['#0284c7', '<= 2%'],
+      ['#059669', '2–4.5%'],
+      ['#10b981', '4.5–8%'],
+      ['#d97706', '8–14%'],
+      ['#dc2626', '> 14%'],
+    ];
+  }
+  return [
+    ['#059669', '>= +4.5%'],
+    ['#10b981', '+2.5–4.5%'],
+    ['#0284c7', '+1.0–2.5%'],
+    ['#d97706', '0–1.0%'],
+    ['#dc2626', ru ? 'Спад < 0%' : 'Contraction < 0%'],
+  ];
+}
+
 export function buildWorldMapSVG(countries, overlay = 'gdp', selectedISO3 = '', migrationOverlay = null) {
-  const w = 720;
-  const h = 320;
-  const projX = (lon) => ((lon + 180) / 360) * (w - 24) + 12;
-  const projY = (lat) => ((90 - lat) / 180) * (h - 24) + 12;
+  const ru = state.lang === 'ru';
+  const byISO = new Map();
+  (countries || []).forEach((c) => {
+    if (c && c.iso3) byISO.set(c.iso3, c);
+  });
   const migMeta = (migrationOverlay && migrationOverlay.meta) || {};
   const migArcs = (migrationOverlay && migrationOverlay.items) || [];
   const livedSet = new Set(Array.isArray(migMeta.lived_isos) ? migMeta.lived_isos : []);
   const visitedSet = new Set(Array.isArray(migMeta.visited_isos) ? migMeta.visited_isos : []);
   const birthISO = migMeta.birth_iso3 || '';
+  const currentISO = migMeta.current_iso3 || '';
+  const activeRegion = state.mapRegion || 'world';
+  const vb = MAP_REGION_VIEWS[activeRegion] || MAP_REGION_VIEWS.world;
 
-  const colorFor = (c) => {
-    if (overlay === 'inflation') {
-      const v = Number(c.inflation || 0) * 100;
-      return v <= 3 ? 'var(--positive)' : v <= 8 ? 'var(--warning)' : 'var(--negative)';
-    }
-    if (overlay === 'stability') {
-      const v = Number(c.stability || 50);
-      return v >= 70 ? 'var(--positive)' : v >= 45 ? 'var(--warning)' : 'var(--negative)';
-    }
-    if (overlay === 'rate') {
-      const v = Number(c.policy_rate || 0) * 100;
-      return v <= 3 ? 'var(--accent)' : v <= 7 ? 'var(--positive)' : 'var(--warning)';
-    }
-    const g = Number(c.gdp_growth || 0) * 100;
-    return g >= 2.5 ? 'var(--positive)' : g >= 0.5 ? 'var(--accent)' : g >= 0 ? 'var(--warning)' : 'var(--negative)';
-  };
+  const graticuleSVG = WORLD_GRATICULES.map((d, idx) => (
+    `<path d="${d}" fill="none" stroke="var(--border)" stroke-width="${idx === 1 ? '0.8' : '0.45'}" stroke-dasharray="${idx === 1 ? '4,4' : '2,4'}" opacity="${idx === 1 ? '0.65' : '0.35'}" />`
+  )).join('');
 
-  // Simplified clean offline continent polygons (equirectangular schematic)
-  const continents = `
-    <path d="M40,55 L175,45 L215,90 L185,145 L130,155 L95,120 L55,95 Z" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1"/>
-    <path d="M180,165 L235,175 L258,225 L220,290 L195,285 L175,215 Z" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1"/>
-    <path d="M325,52 L425,45 L435,105 L360,118 L320,98 Z" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1"/>
-    <path d="M330,126 L418,128 L442,185 L402,262 L355,258 L318,175 Z" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1"/>
-    <path d="M430,45 L645,52 L658,145 L585,190 L495,180 L435,130 Z" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1"/>
-    <path d="M578,215 L660,218 L668,268 L588,272 Z" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1"/>`;
+  const countryPolysSVG = Object.entries(WORLD_COUNTRY_PATHS).map(([iso, d]) => {
+    const c = byISO.get(iso);
+    const isSel = iso === selectedISO3;
+    const isLived = livedSet.has(iso) || iso === birthISO || iso === currentISO;
+    const isVisited = visitedSet.has(iso);
+    const fill = choroplethColorFor(c, overlay);
+    const fillOp = !c ? '0.28' : isSel ? '0.96' : c.active ? '0.88' : '0.72';
+    const stroke = isSel ? 'var(--text)' : isLived ? 'var(--accent)' : 'var(--canvas)';
+    const strokeW = isSel ? '1.8' : isLived ? '1.1' : '0.55';
+    const title = c
+      ? `${c.name} · ${c.iso3} · ${formatMapMetricLabel(c, overlay, ru)} · ${ru ? 'Стаб.' : 'Stab.'} ${Math.round(c.stability || 0)}/100`
+      : iso;
+    const interactiveAttrs = c
+      ? `class="map-country${isSel ? ' is-selected' : ''}${isLived ? ' is-lived' : ''}${isVisited ? ' is-visited' : ''}" data-map-iso="${esc(iso)}" role="button" tabindex="0" aria-label="${esc(c.name)} · ${esc(iso)}"`
+      : `class="map-country is-empty"`;
+    return `<path ${interactiveAttrs} d="${d}" fill="${fill}" fill-opacity="${fillOp}" stroke="${stroke}" stroke-width="${strokeW}" vector-effect="non-scaling-stroke"><title>${esc(title)}</title></path>`;
+  }).join('');
 
-  const dots = (countries || []).map((c, idx) => {
-    const coord = HUB_COORDS[c.iso3];
-    // Deterministic fallback spread for extended countries without losing overlap clarity
-    const lon = coord ? coord[0] : (((idx * 47) % 320) - 160);
-    const lat = coord ? coord[1] : ((((idx * 29) % 110) - 45));
-    const cx = projX(lon);
-    const cy = projY(lat);
-    const isSel = c.iso3 === selectedISO3;
-    const isHub = Boolean(coord);
-    const isBirth = c.iso3 === birthISO;
-    const isLived = livedSet.has(c.iso3);
-    const isVisited = visitedSet.has(c.iso3);
-    const r = isSel ? 7 : isBirth ? 6.2 : isLived ? 5.6 : isHub ? 4.8 : 2.6;
-    const col = colorFor(c);
-    const ring = (isLived || isVisited)
-      ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(r + 3).toFixed(1)}" fill="none" stroke="${isBirth ? 'var(--warning)' : 'var(--accent)'}" stroke-width="1.6" stroke-dasharray="${isLived ? 'none' : '2,2'}" />`
-      : '';
-    return `
-      <g class="map-pin" data-map-iso="${esc(c.iso3)}" role="button" tabindex="0" aria-label="${esc(c.name)} (${esc(c.iso3)})">
-        ${ring}
-        <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${col}" stroke="${isSel ? 'var(--text)' : 'var(--canvas)'}" stroke-width="${isSel ? 2 : 1}" opacity="${isHub || isSel || isLived ? '0.95' : '0.55'}">
-          <title>${esc(c.name)} (${esc(c.iso3)}) · GDP ${(Number(c.gdp_growth || 0) * 100).toFixed(1)}% · CPI ${(Number(c.inflation || 0) * 100).toFixed(1)}%</title>
-        </circle>
-      </g>`;
+  const microMarkersSVG = Array.from(WORLD_SMALL_ISOS).map((iso) => {
+    const c = byISO.get(iso);
+    const pt = WORLD_COUNTRY_CENTROIDS[iso];
+    if (!c || !pt) return '';
+    const isSel = iso === selectedISO3;
+    const isLived = livedSet.has(iso) || iso === birthISO || iso === currentISO;
+    const fill = choroplethColorFor(c, overlay);
+    const r = isSel ? 5.2 : isLived ? 4.2 : 3.1;
+    const title = `${c.name} · ${c.iso3} · ${formatMapMetricLabel(c, overlay, ru)}`;
+    return `<circle class="map-micro${isSel ? ' is-selected' : ''}" data-map-iso="${esc(iso)}" role="button" tabindex="0" aria-label="${esc(c.name)} · ${esc(iso)}" cx="${pt[0]}" cy="${pt[1]}" r="${r}" fill="${fill}" stroke="${isSel ? 'var(--text)' : 'var(--canvas)'}" stroke-width="${isSel ? '1.8' : '0.9'}" vector-effect="non-scaling-stroke"><title>${esc(title)}</title></circle>`;
   }).join('');
 
   const arcsSVG = migArcs.map((arc) => {
-    const x1 = projX(Number(arc.from_lon || 0));
-    const y1 = projY(Number(arc.from_lat || 0));
-    const x2 = projX(Number(arc.to_lon || 0));
-    const y2 = projY(Number(arc.to_lat || 0));
+    const [x1, y1] = projectNaturalEarth(Number(arc.from_lon || 0), Number(arc.from_lat || 0));
+    const [x2, y2] = projectNaturalEarth(Number(arc.to_lon || 0), Number(arc.to_lat || 0));
     const mx = (x1 + x2) / 2;
-    const my = Math.min(y1, y2) - Math.min(48, Math.hypot(x2 - x1, y2 - y1) * 0.25);
-    return `<path d="M${x1.toFixed(1)},${y1.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5,3" opacity="0.85"><title>${esc(arc.from_city)} → ${esc(arc.to_city)}</title></path>`;
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const my = Math.min(y1, y2) - Math.min(64, Math.max(12, dist * 0.24));
+    return `<path d="M${x1.toFixed(1)},${y1.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5,3" opacity="0.92" vector-effect="non-scaling-stroke"><title>${esc(arc.from_city)} → ${esc(arc.to_city)}</title></path>`;
   }).join('');
 
+  const pinMarkers = [];
+  if (birthISO && WORLD_COUNTRY_CENTROIDS[birthISO]) {
+    const [bx, by] = WORLD_COUNTRY_CENTROIDS[birthISO];
+    pinMarkers.push(`
+      <g class="map-origin-pin" pointer-events="none">
+        <circle cx="${bx}" cy="${by}" r="7.5" fill="none" stroke="var(--warning)" stroke-width="2" vector-effect="non-scaling-stroke" />
+        <circle cx="${bx}" cy="${by}" r="3.2" fill="var(--warning)" stroke="var(--canvas)" stroke-width="1" vector-effect="non-scaling-stroke" />
+      </g>`);
+  }
+  if (currentISO && currentISO !== birthISO && WORLD_COUNTRY_CENTROIDS[currentISO]) {
+    const [cx, cy] = WORLD_COUNTRY_CENTROIDS[currentISO];
+    pinMarkers.push(`
+      <g class="map-current-pin" pointer-events="none">
+        <circle cx="${cx}" cy="${cy}" r="7" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" />
+        <circle cx="${cx}" cy="${cy}" r="3" fill="var(--accent)" stroke="var(--canvas)" stroke-width="1" vector-effect="non-scaling-stroke" />
+      </g>`);
+  }
+
+  const regions = [
+    ['world', ru ? 'Весь мир' : 'World'],
+    ['europe', ru ? 'Европа' : 'Europe'],
+    ['asia', ru ? 'Азия' : 'Asia'],
+    ['americas', ru ? 'Америка' : 'Americas'],
+    ['africa', ru ? 'Африка' : 'Africa'],
+    ['oceania', ru ? 'Океания' : 'Oceania'],
+  ];
+  const stops = legendStopsFor(overlay, ru);
+  const selObj = byISO.get(selectedISO3);
+  const initialHint = selObj
+    ? `${selObj.name} · ${selObj.iso3} · ${formatMapMetricLabel(selObj, overlay, ru)}`
+    : (ru ? 'Наведите на любую из 186 стран или нажмите для выбора' : 'Hover or click any of 186 countries to inspect');
+
   return `
-    <div class="viz-box">
-      <svg viewBox="0 0 ${w} ${h}" class="viz-svg-map" role="img" aria-label="${esc(t('sub.map'))}">
-        <rect x="0" y="0" width="${w}" height="${h}" fill="var(--canvas)" rx="6" />
-        <line x1="12" y1="${(h / 2).toFixed(1)}" x2="${w - 12}" y2="${(h / 2).toFixed(1)}" stroke="var(--border)" stroke-dasharray="4,4" opacity="0.5" />
-        ${continents}
-        ${arcsSVG}
-        ${dots}
-      </svg>
+    <div class="viz-box map-atlas-box">
+      <div class="map-toolbar">
+        <div class="map-region-pills">
+          ${regions.map(([id, lbl]) => `<button class="cmd-btn map-reg-btn ${activeRegion === id ? 'cmd-primary' : ''}" data-map-region="${id}" type="button">${esc(lbl)}</button>`).join('')}
+        </div>
+        <div class="map-zoom-controls">
+          <button class="cmd-btn map-zoom-btn" data-map-zoom="out" type="button" aria-label="${esc(ru ? 'Отдалить карту' : 'Zoom out')}">−</button>
+          <button class="cmd-btn map-zoom-btn" data-map-zoom="in" type="button" aria-label="${esc(ru ? 'Приблизить карту' : 'Zoom in')}">+</button>
+          <button class="cmd-btn map-zoom-btn" data-map-zoom="reset" type="button">${esc(ru ? 'Сброс' : 'Reset')}</button>
+        </div>
+      </div>
+      <div class="map-stage">
+        <div class="map-hover-pill" id="world-map-hover-pill">${esc(initialHint)}</div>
+        <svg viewBox="${vb.join(' ')}" class="viz-svg-map" id="world-map-svg" role="img" aria-label="${esc(t('sub.map'))}">
+          <path d="${WORLD_GLOBE_OUTLINE}" class="map-ocean" />
+          ${graticuleSVG}
+          <g class="map-countries-layer">${countryPolysSVG}</g>
+          <g class="map-micros-layer">${microMarkersSVG}</g>
+          <g class="map-arcs-layer">${arcsSVG}</g>
+          ${pinMarkers.join('')}
+        </svg>
+      </div>
       <div class="svg-legend-row">
-        <span class="leg-item"><i class="leg-dot" style="background:var(--positive)"></i>Strong / Stable</span>
-        <span class="leg-item"><i class="leg-dot" style="background:var(--accent)"></i>Moderate / Migration Arc</span>
-        <span class="leg-item"><i class="leg-dot" style="background:var(--warning)"></i>Birth Origin / Elevated Risk</span>
-        <span class="leg-item"><i class="leg-dot" style="background:var(--negative)"></i>Stressed</span>
+        ${stops.map(([col, lbl]) => `<span class="leg-item"><i class="leg-dot" style="background:${col}"></i>${esc(lbl)}</span>`).join('')}
+        <span class="leg-item"><i class="leg-dot" style="background:var(--warning)"></i>${esc(ru ? 'Родина' : 'Birth Origin')}</span>
+        <span class="leg-item"><i class="leg-dot" style="background:var(--accent)"></i>${esc(ru ? 'Миграция / Текущая' : 'Migration / Current')}</span>
       </div>
     </div>`;
 }
 
+export function bindWorldMapInteractions(container, countries, overlay, onSelectISO) {
+  if (!container) return;
+  const svg = container.querySelector('#world-map-svg');
+  const pill = container.querySelector('#world-map-hover-pill');
+  if (!svg) return;
+  const ru = state.lang === 'ru';
+  const byISO = new Map();
+  (countries || []).forEach((c) => {
+    if (c && c.iso3) byISO.set(c.iso3, c);
+  });
+
+  let vb = (svg.getAttribute('viewBox') || `0 0 ${WORLD_MAP_WIDTH} ${WORLD_MAP_HEIGHT}`).split(' ').map(Number);
+  const applyVB = () => {
+    vb[2] = Math.max(WORLD_MAP_WIDTH / 6, Math.min(WORLD_MAP_WIDTH, vb[2]));
+    vb[3] = vb[2] * (WORLD_MAP_HEIGHT / WORLD_MAP_WIDTH);
+    vb[0] = Math.max(-40, Math.min(WORLD_MAP_WIDTH - vb[2] + 40, vb[0]));
+    vb[1] = Math.max(-25, Math.min(WORLD_MAP_HEIGHT - vb[3] + 25, vb[1]));
+    svg.setAttribute('viewBox', vb.map((v) => v.toFixed(1)).join(' '));
+  };
+
+  const zoomBy = (factor, anchorX = vb[0] + vb[2] / 2, anchorY = vb[1] + vb[3] / 2) => {
+    const newW = Math.max(WORLD_MAP_WIDTH / 6, Math.min(WORLD_MAP_WIDTH, vb[2] * factor));
+    const ratio = newW / vb[2];
+    const newH = newW * (WORLD_MAP_HEIGHT / WORLD_MAP_WIDTH);
+    vb = [anchorX - (anchorX - vb[0]) * ratio, anchorY - (anchorY - vb[1]) * ratio, newW, newH];
+    applyVB();
+  };
+
+  container.querySelectorAll('[data-map-region]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const reg = btn.dataset.mapRegion || 'world';
+      state.mapRegion = reg;
+      vb = [...(MAP_REGION_VIEWS[reg] || MAP_REGION_VIEWS.world)];
+      applyVB();
+      container.querySelectorAll('[data-map-region]').forEach((b) => {
+        b.classList.toggle('cmd-primary', b.dataset.mapRegion === reg);
+      });
+    });
+  });
+
+  container.querySelectorAll('[data-map-zoom]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.mapZoom;
+      if (act === 'in') zoomBy(0.72);
+      else if (act === 'out') zoomBy(1.38);
+      else {
+        state.mapRegion = 'world';
+        vb = [...MAP_REGION_VIEWS.world];
+        applyVB();
+        container.querySelectorAll('[data-map-region]').forEach((b) => {
+          b.classList.toggle('cmd-primary', b.dataset.mapRegion === 'world');
+        });
+      }
+    });
+  });
+
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const fx = (e.clientX - rect.left) / rect.width;
+    const fy = (e.clientY - rect.top) / rect.height;
+    zoomBy(e.deltaY > 0 ? 1.18 : 0.84, vb[0] + fx * vb[2], vb[1] + fy * vb[3]);
+  }, { passive: false });
+
+  let drag = null;
+  let moved = false;
+  svg.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, vb0: vb[0], vb1: vb[1] };
+    moved = false;
+    svg.classList.add('is-panning');
+  });
+  svg.addEventListener('pointermove', (e) => {
+    const target = e.target && e.target.closest ? e.target.closest('[data-map-iso]') : null;
+    if (pill && target) {
+      const iso = target.dataset.mapIso;
+      const c = byISO.get(iso);
+      if (c) {
+        const badge = c.active ? (ru ? 'Живая симуляция' : 'Live Sim') : (ru ? 'Каталог 186' : 'World Catalog');
+        pill.textContent = `${c.name} · ${c.iso3} · ${formatMapMetricLabel(c, overlay, ru)} · ${badge}`;
+      }
+    }
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (Math.hypot(dx, dy) > 4) moved = true;
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    vb[0] = drag.vb0 - (dx / rect.width) * vb[2];
+    vb[1] = drag.vb1 - (dy / rect.height) * vb[3];
+    applyVB();
+  });
+  const endDrag = () => {
+    drag = null;
+    svg.classList.remove('is-panning');
+  };
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointerleave', endDrag);
+
+  svg.querySelectorAll('[data-map-iso]').forEach((el) => {
+    const pick = () => {
+      if (moved) return;
+      onSelectISO && onSelectISO(el.dataset.mapIso);
+    };
+    el.addEventListener('click', pick);
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onSelectISO && onSelectISO(el.dataset.mapIso);
+      }
+    });
+  });
+}
+
 // 6. 5-Tier Generational Family Tree (Fluid HTML Tier Grid + Connector Lines — zero text overlap!)
 export function buildFamilyTreeHTML(treeData) {
+  const ru = state.lang === 'ru';
+  const darkMode = !isLightTheme(state.theme);
   const nodes = (treeData && treeData.items) || [];
   if (!nodes.length) {
-    return `<p class="muted">No family lineage nodes recorded yet.</p>`;
+    return `<p class="muted small-note">${esc(ru ? 'Узлы семейного древа пока не записаны.' : 'No family lineage nodes recorded yet.')}</p>`;
   }
   const byTier = new Map();
   nodes.forEach((n) => {
     const k = Number(n.tier || 0);
-    if (!byTier.has(k)) byTier.set(k, { label: n.tier_label || `Gen ${k}`, list: [] });
+    if (!byTier.has(k)) byTier.set(k, { label: n.tier_label || (ru ? `Поколение ${k}` : `Gen ${k}`), list: [] });
     byTier.get(k).list.push(n);
   });
   const sortedTiers = Array.from(byTier.keys()).sort((a, b) => a - b);
@@ -327,11 +573,11 @@ export function buildFamilyTreeHTML(treeData) {
             <div class="ftree-nodes">
               ${g.list.map((n) => {
                 const showEmb = Number(n.typology_fog_tier || 0) >= 2 && Array.isArray(n.typology_axes) && n.typology_axes.length === 4;
-                const emb = showEmb ? `<span class="emblem-28" title="${esc(n.typology_archetype_name || n.typology_archetype || '')}">${buildTypologyEmblemSVG(n.typology_axes, null, true)}</span>` : '';
+                const emb = showEmb ? `<span class="emblem-28" title="${esc(n.typology_archetype_name || n.typology_archetype || '')}">${buildTypologyEmblemSVG(n.typology_axes, null, darkMode)}</span>` : '';
                 return `
                 <div class="ftree-node ${n.is_active ? 'active' : ''} ${n.alive ? '' : 'deceased'}">
                   <div class="ftree-node-head">${emb}<div><div class="ftree-name">${esc(n.name)}</div>
-                  <div class="muted small-note">${esc(n.relation_text || n.relation)} · ${n.age_years || 0}y${n.alive ? '' : ' †'}</div></div></div>
+                  <div class="muted small-note">${esc(n.relation_text || n.relation)} · ${esc(formatAge(n.age_years || 0, state.lang))}${n.alive ? '' : (ru ? ' · память' : ' · passed')}</div></div></div>
                   ${n.typology_archetype_name ? `<div class="small-note accent">${esc(n.typology_archetype)} · ${esc(n.typology_archetype_name)}</div>` : ''}
                   ${n.occupation ? `<div class="small-note">${esc(n.occupation)}</div>` : ''}
                 </div>`;
@@ -344,8 +590,9 @@ export function buildFamilyTreeHTML(treeData) {
 
 // 7. Git-Style Timeline Branching DAG SVG + Interactive Cards
 export function buildTimelineDAGHTML(timelines, activeId) {
+  const ru = state.lang === 'ru';
   const list = Array.isArray(timelines) ? timelines : [];
-  if (!list.length) return `<p class="muted">No timeline branches recorded.</p>`;
+  if (!list.length) return `<p class="muted small-note">${esc(ru ? 'Веток времени пока нет.' : 'No timeline branches recorded.')}</p>`;
   const rowH = 42;
   const h = Math.max(64, list.length * rowH + 16);
   const svgNodes = list.map((tl, idx) => {
@@ -358,7 +605,7 @@ export function buildTimelineDAGHTML(timelines, activeId) {
     return `
       ${branchLine}
       <circle cx="${x}" cy="${y}" r="${active ? 7 : 5}" fill="${active ? 'var(--accent)' : 'var(--surface)'}" stroke="${active ? 'var(--text)' : 'var(--accent)'}" stroke-width="2" />
-      <text x="${x + 16}" y="${y + 4}" fill="var(--text)" font-size="12" font-weight="${active ? 700 : 500}">${esc(tl.name || tl.id)} · tick ${tl.head_tick || 0}${tl.is_ironman ? ' · Ironman' : ''}</text>`;
+      <text x="${x + 16}" y="${y + 4}" fill="var(--text)" font-size="12" font-weight="${active ? 700 : 500}">${esc(tl.name || tl.id)} · ${ru ? `мес. ${tl.head_tick || 0}` : `month ${tl.head_tick || 0}`}${tl.is_ironman ? (ru ? ' · Железная воля' : ' · Ironman') : ''}</text>`;
   }).join('');
 
   return `
@@ -551,8 +798,8 @@ export function buildGompertzSurvivalSVG(survivalView, lang = 'en') {
   return `
     <div class="viz-box">
       <div class="kv-row">
-        <strong>${esc(ru ? 'Кривая дожития Гомперца S(возраст)' : 'Gompertz Country Survival Curve S(age)')} · ${esc(meta.country_name || meta.country_iso3 || '')}</strong>
-        <span class="pill pill-accent">LE ${le}y · ${esc(ru ? 'Возраст' : 'Age')} ${curAge} (${(curS * 100).toFixed(1)}% · P${pctBetter})</span>
+        <strong>${esc(ru ? 'Кривая дожития Гомперца' : 'Gompertz Country Survival Curve')} · ${esc(meta.country_name || meta.country_iso3 || '')}</strong>
+        <span class="pill pill-accent">${esc(ru ? `ОПЖ ${le} г.` : `LE ${le}y`)} · ${esc(formatAge(curAge, lang))} · ${(curS * 100).toFixed(1)}% · P${pctBetter}</span>
       </div>
       <svg viewBox="0 0 ${w} ${h}" class="viz-svg-full" role="img" aria-label="Gompertz Country Survival Curve">
         <line x1="${leftG}" y1="${ys(0.5).toFixed(1)}" x2="${w - rightG}" y2="${ys(0.5).toFixed(1)}" stroke="var(--border)" stroke-dasharray="3,3" />
@@ -826,9 +1073,9 @@ export function buildVillageDioramaSVG(plots, opts = {}) {
     }
     flower += `<circle cx="${fCx}" cy="${fCy}" r="3.2" fill="${strokeCol}"/>`;
     const shortName = String(p.full_name || 'Life').slice(0, 16);
-    const label = `${p.archetype_code || archetypeCodeForAxes(axes)} · ${p.birth_country_iso3 || ''} ${p.age_years || 0}y`;
+    const label = `${p.archetype_code || archetypeCodeForAxes(axes)} · ${p.birth_country_iso3 || ''} ${formatAge(p.age_years || 0, opts.lang || 'en')}`;
     return `
-      <g class="village-plot" data-village-id="${esc(p.id)}" role="button" tabindex="0" aria-label="${esc(p.full_name || p.id)} (${esc(label)})">
+      <g class="village-plot" data-village-id="${esc(p.id)}" role="button" tabindex="0" aria-label="${esc(p.full_name || p.id)} · ${esc(label)}">
         <rect x="${x}" y="${y}" width="${cellW - 8}" height="${cellH - 10}" rx="8" fill="${eraSky(p.era_band)}" stroke="${strokeCol}" stroke-opacity="0.45" stroke-width="1.2"/>
         ${dwellingGlyph(p.dwelling_style, x, y, strokeCol)}
         ${flower}
@@ -914,13 +1161,13 @@ export function buildPrintableLifeAlbumHTML(album, lang = 'en') {
     <div class="meta" style="margin-top:18px;">${esc(ru ? 'Капитал' : 'Net Worth')}: <strong>${esc(a.net_worth_text || '—')}</strong> · ${esc(ru ? 'Поколение' : 'Generation')} ${a.dynasty_generation || 1}${a.career_text ? ` · ${esc(a.career_text)}` : ''}</div>
     <table class="axis-table">
       <thead><tr><th>${esc(ru ? 'Ось' : 'Axis')}</th><th>${esc(ru ? 'Полюса' : 'Poles')}</th><th>${esc(ru ? 'Значение' : 'Score')}</th></tr></thead>
-      <tbody>${axisRows.map((r) => `<tr><td><strong>${esc(r.name)}</strong></td><td>${esc(r.neg_label)} ↔ ${esc(r.pos_label)}</td><td>${Number(r.value) >= 0 ? '+' : ''}${r.value} (${esc(r.pole_code)})</td></tr>`).join('')}</tbody>
+      <tbody>${axisRows.map((r) => `<tr><td><strong>${esc(r.name)}</strong></td><td>${esc(r.neg_label)} ↔ ${esc(r.pos_label)}</td><td>${Number(r.value) >= 0 ? '+' : ''}${r.value} · ${esc(r.pole_code)}</td></tr>`).join('')}</tbody>
     </table>
   </section>
 
   <section class="page">
     <h2>${esc(ru ? 'Главы биографии' : 'Memoir Chapters')}</h2>
-    ${chapters.map((ch) => `<div class="chapter"><h3>${esc(ru ? 'Глава' : 'Chapter')} ${ch.number}: ${esc(ch.title)} <span class="meta">(${esc(ch.years)}${ch.city ? ' · ' + esc(ch.city) : ''})</span></h3>${(ch.paragraphs || []).map((p) => `<p>${esc(p)}</p>`).join('')}</div>`).join('') || `<p class="meta">${esc(ru ? 'Хроника ещё только начинается.' : 'The chronicle is just beginning.')}</p>`}
+    ${chapters.map((ch) => `<div class="chapter"><h3>${esc(ru ? 'Глава' : 'Chapter')} ${ch.number}: ${esc(ch.title)} <span class="meta">· ${esc(ch.years)}${ch.city ? ' · ' + esc(ch.city) : ''}</span></h3>${(ch.paragraphs || []).map((p) => `<p>${esc(p)}</p>`).join('')}</div>`).join('') || `<p class="meta">${esc(ru ? 'Хроника ещё только начинается.' : 'The chronicle is just beginning.')}</p>`}
   </section>
 
   <section class="page">

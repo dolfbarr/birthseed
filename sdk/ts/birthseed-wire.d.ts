@@ -16,6 +16,7 @@ export interface ActionPreviewDTO {
   badge_text?: string;
   cost_text?: string;
   required_money?: MoneyDTO | null;
+  min_age?: number;
   duration_months?: number;
   error_text?: string;
   guaranteed_deltas?: DeltaLineDTO[];
@@ -83,6 +84,7 @@ export interface CommandEnvelopeDTO {
 
 export interface CommandFieldSchemaDTO {
   name: string;
+  title?: string;
   type: string;
   required?: boolean;
   enum?: string[];
@@ -113,6 +115,12 @@ export interface CommandSchemaDTO {
   type: string;
   title?: string;
   category: string;
+  category_label?: string;
+  description?: string;
+  available: boolean;
+  status?: string;
+  lock_reason?: string;
+  min_age?: number;
   fields?: CommandFieldSchemaDTO[];
 }
 
@@ -347,6 +355,7 @@ export interface MarketRowDTO {
 export interface MoneyDTO {
   minor_units: string;
   resource: ResourceID;
+  symbol?: string;
   formatted: string;
   display?: MoneyDTO | null;
 }
@@ -437,15 +446,20 @@ export interface OverviewDTO {
   seasonal_temp_c?: number;
   starred_chronicle_seqs?: number[];
   discovered_gifts?: string[];
+  discovered_gift_labels?: string[];
   childhood_dream_track?: string;
+  childhood_dream_label?: string;
   childhood_dream_fulfilled?: boolean;
   temperament_surgency?: number;
   temperament_neg_aff?: number;
   temperament_eff_ctrl?: number;
   birth_registered: boolean;
   stateless_cohort_id?: string;
+  stateless_cohort_label?: string;
   social_stratum?: string;
+  social_stratum_label?: string;
   traditional_livelihood_id?: string;
+  traditional_livelihood_label?: string;
   admin_region?: string;
   settlement_tier?: string;
   pm25_annual_ug_m3?: number;

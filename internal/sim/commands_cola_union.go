@@ -283,7 +283,7 @@ func (h *negotiateCOLARaiseHandler) Plan(state *kernel.WorldState, payload json.
 			Label:    kernel.NewTextRef("modern.delta.bandwidth", nil),
 			Before:   fmt.Sprintf("%d", pc.BandwidthUsed),
 			After:    fmt.Sprintf("%d", pc.BandwidthUsed+10),
-			Delta:    "+10 BW (10)",
+			Delta:    "+10 Load (10)",
 			DeltaRef: textRefPtr("modern.preview.plus_10_bw", nil),
 		}},
 		Odds: &wire.OddsBreakdownDTO{

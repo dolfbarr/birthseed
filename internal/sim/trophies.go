@@ -161,27 +161,53 @@ func (e *Engine) QueryTrophyWall(lang string) TrophyWallView {
 		}
 	}
 
+	dreamProg := e.RenderTextRef(lang, kernel.NewTextRef("modern.trophy.prog_dream_active", nil))
+	if dreamDone {
+		dreamProg = e.RenderTextRef(lang, kernel.NewTextRef("modern.trophy.prog_dream_done", nil))
+	}
+	yearsProg := func(cur, target int) string {
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.trophy.prog_years", map[string]kernel.ParamValue{
+			"Current": kernel.IntParam(int64(cur)),
+			"Target":  kernel.IntParam(int64(target)),
+		}))
+	}
+	genProg := func(cur, target int) string {
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.trophy.prog_gen", map[string]kernel.ParamValue{
+			"Current": kernel.IntParam(int64(cur)),
+			"Target":  kernel.IntParam(int64(target)),
+		}))
+	}
+	rungProg := func(cur, target int) string {
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.trophy.prog_rung", map[string]kernel.ParamValue{
+			"Current": kernel.IntParam(int64(cur)),
+			"Target":  kernel.IntParam(int64(target)),
+		}))
+	}
+	livesProg := e.RenderTextRef(lang, kernel.NewTextRef("modern.trophy.prog_lives", map[string]kernel.ParamValue{
+		"Count": kernel.IntParam(int64(totalLives)),
+	}))
+
 	trophies := []TrophyItem{
-		mk("centenarian", "longevity", maxAge >= 100, fmt.Sprintf("%d/100y", maxAge)),
-		mk("octogenarian", "longevity", maxAge >= 80, fmt.Sprintf("%d/80y", maxAge)),
+		mk("centenarian", "longevity", maxAge >= 100, yearsProg(maxAge, 100)),
+		mk("octogenarian", "longevity", maxAge >= 80, yearsProg(maxAge, 80)),
 		mk("first_million", "wealth", maxNWUSD >= 100_000_000, fmt.Sprintf("$%.0fK/$1M", float64(maxNWUSD)/100_000.0)),
 		mk("decamillionaire", "wealth", maxNWUSD >= 1_000_000_000, fmt.Sprintf("$%.1fM/$10M", float64(maxNWUSD)/100_000_000.0)),
 		mk("billionaire", "wealth", maxNWUSD >= 100_000_000_000, fmt.Sprintf("$%.1fM/$1B", float64(maxNWUSD)/100_000_000.0)),
-		mk("three_gen_dynasty", "dynasty", maxGen >= 3, fmt.Sprintf("Gen %d/3", maxGen)),
-		mk("four_gen_patriarch", "dynasty", hasGreatGrand || maxGen >= 4, fmt.Sprintf("Gen %d/4", maxGen)),
+		mk("three_gen_dynasty", "dynasty", maxGen >= 3, genProg(maxGen, 3)),
+		mk("four_gen_patriarch", "dynasty", hasGreatGrand || maxGen >= 4, genProg(maxGen, 4)),
 		mk("big_family", "dynasty", maxChildren >= 4, fmt.Sprintf("%d/4", maxChildren)),
 		mk("global_nomad", "mobility", maxCountries >= 10, fmt.Sprintf("%d/10", maxCountries)),
 		mk("atlas_explorer", "mobility", len(birthISOs) >= 15, fmt.Sprintf("%d/15", len(birthISOs))),
 		mk("serial_founder", "wealth", maxBusinesses >= 3, fmt.Sprintf("%d/3", maxBusinesses)),
 		mk("philanthropist", "impact", maxCharityUSD >= 10_000_000, fmt.Sprintf("$%.0fK/$100K", float64(maxCharityUSD)/100_000.0)),
-		mk("statesperson", "impact", maxCivicRung >= 3, fmt.Sprintf("Rung %d/3", maxCivicRung)),
+		mk("statesperson", "impact", maxCivicRung >= 3, rungProg(maxCivicRung, 3)),
 		mk("gold_medalist", "mastery", goldMedals >= 1, fmt.Sprintf("%d/1", goldMedals)),
 		mk("ironman_veteran", "mastery", ironmanCount >= 3, fmt.Sprintf("%d/3", ironmanCount)),
 		mk("chronicler", "mastery", starredCount >= 3 || notesCount >= 3, fmt.Sprintf("%d★ / %d✎", starredCount, notesCount)),
-		mk("childhood_dreamer", "mastery", dreamDone, fmt.Sprintf("%v", dreamDone)),
+		mk("childhood_dreamer", "mastery", dreamDone, dreamProg),
 		mk("gifted_spark", "mastery", giftsFound >= 2, fmt.Sprintf("%d/2", giftsFound)),
 		mk("animal_friend", "impact", hasPetsLoved >= 3, fmt.Sprintf("%d/3", hasPetsLoved)),
-		mk("archive_keeper", "mastery", totalLives >= 10 || creativeWorks >= 3 || workYears >= 40, fmt.Sprintf("%d lives", totalLives)),
+		mk("archive_keeper", "mastery", totalLives >= 10 || creativeWorks >= 3 || workYears >= 40, livesProg),
 	}
 
 	unlocked := 0

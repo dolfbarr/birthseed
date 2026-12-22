@@ -97,7 +97,7 @@ func (h *enterExamRetakeYearHandler) Plan(state *kernel.WorldState, payload json
 		GuaranteedDeltas: []PlanDelta{
 			{
 				Label: kernel.NewTextRef("modern.delta.exam_retake", nil),
-				After: fmt.Sprintf("12m (+%d BW)", modern.ExamRetakeBWCost),
+				After: fmt.Sprintf("12m (+%d Load)", modern.ExamRetakeBWCost),
 				Delta: "+12m cram loop",
 			},
 			{

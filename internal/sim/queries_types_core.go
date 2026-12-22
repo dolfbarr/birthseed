@@ -707,6 +707,7 @@ type CatalogItemRow struct {
 	DepreciationPerMonth float64
 	AppreciationPerMonth float64
 	AlreadyOwned         bool
+	MinAge               int
 	EligibilityBlocked   bool
 	EligibilityReason    string
 	ExamOdds             float64

@@ -180,7 +180,7 @@ type TaxFIRESimView struct {
 
 // projectCountryAndCityReadOnly synthesizes stack-allocated CountryComponent and CityComponent from
 // active entities or SimLOD cohorts without mutating WorldState or promoting any entity.
-func (e *Engine) projectCountryAndCityReadOnly(cityDefID string) (modern.CityComponent, modern.CountryComponent, string, string, bool) {
+func (e *Engine) projectCountryAndCityReadOnly(lang, cityDefID string) (modern.CityComponent, modern.CountryComponent, string, string, bool) {
 	if e == nil || e.State == nil {
 		return modern.CityComponent{}, modern.CountryComponent{}, "", "", false
 	}
@@ -203,7 +203,7 @@ func (e *Engine) projectCountryAndCityReadOnly(cityDefID string) (modern.CityCom
 		if !okCC {
 			continue
 		}
-		return ci, cc, e.RenderTextRef("en", cEnt.NameRef), e.RenderTextRef("en", ctryEnt.NameRef), true
+		return ci, cc, e.RenderTextRef(lang, cEnt.NameRef), e.RenderTextRef(lang, ctryEnt.NameRef), true
 	}
 
 	// Fallback: SimLOD read-only projection (zero promotion).
@@ -249,7 +249,17 @@ func (e *Engine) projectCountryAndCityReadOnly(cityDefID string) (modern.CityCom
 		FloodAnnualProb:       matchCity.FloodAnnualProb,
 		DroughtHeatAnnualProb: matchCity.DroughtHeatAnnualProb,
 	}
-	return ci, cc, matchCity.NameEN, matchCountry.NameEN, true
+	cityName := matchCity.NameEN
+	ctryName := matchCountry.NameEN
+	if lang == "ru" {
+		if matchCity.NameRU != "" {
+			cityName = matchCity.NameRU
+		}
+		if matchCountry.NameRU != "" {
+			ctryName = matchCountry.NameRU
+		}
+	}
+	return ci, cc, cityName, ctryName, true
 }
 
 func simLODCountryToComponent(ws *kernel.WorldState, reg *kernel.ComponentRegistry, lc modern.SimLODCountry) modern.CountryComponent {
@@ -679,7 +689,7 @@ func (e *Engine) QueryCityComparison(lang string, cityDefIDs []string) CityCompa
 	}
 
 	for _, cid := range slots {
-		ci, cc, cName, ctryName, ok := e.projectCountryAndCityReadOnly(cid)
+		ci, cc, cName, ctryName, ok := e.projectCountryAndCityReadOnly(lang, cid)
 		if !ok {
 			continue
 		}

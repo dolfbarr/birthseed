@@ -10,6 +10,7 @@ import (
 type MoneyDTO struct {
 	MinorUnits string            `json:"minor_units"`
 	Resource   kernel.ResourceID `json:"resource"`
+	Symbol     string            `json:"symbol,omitempty"`
 	Formatted  string            `json:"formatted"`
 	Display    *MoneyDTO         `json:"display,omitempty"`
 }
@@ -19,6 +20,7 @@ func NewMoneyDTO(a kernel.Amount, r kernel.ResourceID, symbol string) MoneyDTO {
 	return MoneyDTO{
 		MinorUnits: strconv.FormatInt(int64(a), 10),
 		Resource:   r,
+		Symbol:     symbol,
 		Formatted:  kernel.FormatMoney(a, symbol),
 	}
 }
@@ -75,6 +77,7 @@ type ActionPreviewDTO struct {
 	BadgeText        string                   `json:"badge_text,omitempty"`
 	CostText         string                   `json:"cost_text,omitempty"`
 	RequiredMoney    *MoneyDTO                `json:"required_money,omitempty"`
+	MinAge           int                      `json:"min_age,omitempty"`
 	DurationMonths   int                      `json:"duration_months,omitempty"`
 	ErrorText        string                   `json:"error_text,omitempty"`
 	GuaranteedDeltas []DeltaLineDTO           `json:"guaranteed_deltas,omitempty"`

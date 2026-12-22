@@ -1,15 +1,35 @@
-/* Simulation actions, 5-group data hydration, Launch/Packs, Replays & Demo Preset switching (v2.7.0) */
+/* Simulation actions, resilient seq-sync transport, 5-group data hydration, Actions Hub, Launch/Packs & Replays */
 
-import { state, UI_COPY, $, showToast, setTheme, markTabsDirty, recordTrajectoryPoint, applyFontScale } from './state.js';
-import { safeBigInt, uuidKey, mergeChronicleUnique, classifyTickDeltaPush, playSpeedDelayMs } from './format.js';
+import {
+  state,
+  UI_COPY,
+  $,
+  showToast,
+  setTheme,
+  markTabsDirty,
+  recordTrajectoryPoint,
+  applyFontScale,
+  persistLocalBookmarks,
+} from './state.js';
+import {
+  safeBigInt,
+  uuidKey,
+  mergeChronicleUnique,
+  classifyTickDeltaPush,
+  playSpeedDelayMs,
+  formatRPCError,
+  setButtonLoading,
+} from './format.js';
 import { audioEngine } from './audio_engine.js';
 import { evaluateCoachingTip } from './tutorial.js';
+import { updateDesktopChromeLang } from './desktop_chrome.js';
 import { rpc } from './rpc.js';
-import { t } from './i18n_ui.js';
+import { t, humanizeEnum } from './i18n_ui.js';
 import { buildPrintableLifeAlbumHTML } from './render_viz.js';
 import { renderHUDAndDossier, renderTrajectorySVG, renderMiniMarkets, renderVitals } from './render_hud.js';
 import {
   renderInterrupts,
+  renderChronicle,
   renderStoryGroup,
   renderLifeGroup,
   renderMoneyGroup,
@@ -36,38 +56,66 @@ import {
 } from './render_launch.js';
 import { renderReplayVerifyReport, renderLicensesModalText } from './render_tools.js';
 
-export function stopAutoPlay() {
+function isSeqError(err) {
+  return Boolean(err && (err.code === -32002 || err.code === -32004));
+}
+
+function updatePlayButtonUI() {
+  const btn = $('btn-play');
+  const lbl = $('lbl-play');
+  const ico = $('ico-play-use');
+  if (lbl) lbl.textContent = state.playing ? t('top.pause') : t('top.play');
+  if (ico) ico.setAttribute('href', state.playing ? 'icons.svg#i-pause' : 'icons.svg#i-play');
+  if (btn) btn.classList.toggle('cmd-primary', true);
+}
+
+export function stopAutoPlay(preserveResume = false) {
   state.playing = false;
+  if (!preserveResume) {
+    state.resumePlayAfterInterrupt = false;
+  }
   if (state.playTimer) {
     clearTimeout(state.playTimer);
     state.playTimer = null;
   }
-  const btn = $('btn-play');
-  const lbl = $('lbl-play');
-  if (lbl) lbl.textContent = t('top.play');
-  if (btn) btn.classList.remove('cmd-primary');
+  updatePlayButtonUI();
+}
+
+export function startAutoPlay() {
+  if (state.playing) return;
+  if (state.bundle && state.bundle.overview && state.bundle.overview.alive === false) return;
+  state.playing = true;
+  state.resumePlayAfterInterrupt = false;
+  updatePlayButtonUI();
+
+  const stepLoop = async () => {
+    if (!state.playing) return;
+    if (state.bundle && state.bundle.overview && state.bundle.overview.alive === false) {
+      stopAutoPlay();
+      return;
+    }
+    // When Autopilot is ON, do NOT abort on pending interrupts — let the backend autopilot resolver run!
+    if (!state.autopilotEnabled && state.bundle && state.bundle.interrupts && state.bundle.interrupts.length > 0) {
+      state.resumePlayAfterInterrupt = true;
+      stopAutoPlay(true);
+      renderInterrupts(state.bundle.interrupts, resolveInterrupt, (name) => forkActive(name));
+      return;
+    }
+    const ok = await advanceTicks(1);
+    if (!ok) return;
+    if (state.playing) {
+      state.playTimer = setTimeout(stepLoop, playSpeedDelayMs(state.playSpeed));
+    }
+  };
+  state.playTimer = setTimeout(stepLoop, 120);
 }
 
 export function toggleAutoPlay() {
   if (state.playing) {
-    stopAutoPlay();
+    stopAutoPlay(false);
     return;
   }
-  state.playing = true;
-  const btn = $('btn-play');
-  const lbl = $('lbl-play');
-  if (lbl) lbl.textContent = t('top.pause');
-  if (btn) btn.classList.add('cmd-primary');
-  const stepLoop = async () => {
-    if (!state.playing) return;
-    if (state.bundle && ((state.bundle.interrupts && state.bundle.interrupts.length > 0) || (state.bundle.overview && !state.bundle.overview.alive))) {
-      stopAutoPlay();
-      return;
-    }
-    await advanceTicks(1);
-    if (state.playing) state.playTimer = setTimeout(stepLoop, playSpeedDelayMs(state.playSpeed));
-  };
-  state.playTimer = setTimeout(stepLoop, 120);
+  startAutoPlay();
 }
 
 export function cyclePlaySpeed() {
@@ -83,22 +131,35 @@ export function cyclePlaySpeed() {
 export async function stepUntilBoundary() {
   if (state.advanceInFlight) return;
   state.advanceInFlight = true;
+  const btn = $('btn-step-boundary');
+  setButtonLoading(btn, true);
   try {
-    const delta = await rpc('sim.step_until_boundary', { max_ticks: 24 });
-    state.headSeq = delta.to_seq || state.headSeq;
+    let delta;
+    try {
+      delta = await rpc('sim.step_until_boundary', { max_ticks: 24 });
+    } catch (e) {
+      if (isSeqError(e)) {
+        await resync();
+        delta = await rpc('sim.step_until_boundary', { max_ticks: 24 });
+      } else {
+        throw e;
+      }
+    }
+    state.headSeq = delta.to_seq ?? state.headSeq;
     recordTrajectoryPoint(delta.tick, delta.date, safeBigInt(delta.net_worth_usd), delta.health, delta.stress);
     audioEngine.playSFX(delta.paused_by_milestone ? 'milestone' : 'tick', { speed: state.playSpeed });
     markTabsDirty();
     await refreshBundle();
     if (delta.paused_by_milestone && delta.paused_reason) {
-      showToast(`Milestone reached: ${delta.paused_reason}`, false, 'milestone');
+      showToast(`${state.lang === 'ru' ? 'Веха' : 'Milestone'}: ${delta.paused_reason}`, false, 'milestone');
     } else if (delta.paused_by_interrupt) {
       showToast(t('intr.required'));
     }
   } catch (e) {
-    stopAutoPlay();
-    showToast(e.message, true);
+    stopAutoPlay(false);
+    showToast(formatRPCError(e, state.lang), true);
   } finally {
+    setButtonLoading(btn, false);
     state.advanceInFlight = false;
   }
 }
@@ -111,14 +172,39 @@ export async function refreshAutopilotStatus() {
     state.autopilotPreset = meta.preset || 'balanced';
     const btn = $('btn-autopilot');
     const lbl = $('lbl-autopilot');
-    if (lbl) lbl.textContent = state.autopilotEnabled ? `${t('top.auto_on')}: ${state.autopilotPreset}` : t('top.auto_off');
+    if (lbl) lbl.textContent = state.autopilotEnabled ? t('top.auto_on') : t('top.auto_off');
     if (btn) btn.classList.toggle('cmd-primary', state.autopilotEnabled);
   } catch { /* ignore */ }
 }
 
 export async function toggleAutopilot() {
-  await applyCommand('toggle_autopilot', { enabled: !state.autopilotEnabled, preset: state.autopilotPreset || 'balanced' });
+  const nextEnabled = !state.autopilotEnabled;
+  const ok = await applyCommand('toggle_autopilot', { enabled: nextEnabled, preset: state.autopilotPreset || 'balanced' }, { silentToast: true });
+  if (!ok) return;
   await refreshAutopilotStatus();
+  showToast(
+    state.autopilotEnabled
+      ? (state.lang === 'ru' ? 'Автопилот включён' : 'Autopilot enabled')
+      : (state.lang === 'ru' ? 'Автопилот выключен' : 'Autopilot paused'),
+  );
+  // Auto-start Play cleanly when toggling Autopilot ON
+  if (state.autopilotEnabled && !state.playing) {
+    startAutoPlay();
+  }
+}
+
+export async function saveActiveTimeline() {
+  const btn = $('btn-save');
+  setButtonLoading(btn, true);
+  try {
+    const res = await rpc('timeline.save', {});
+    if (res && res.head_seq !== undefined) state.headSeq = res.head_seq;
+    showToast(t('top.saved'));
+  } catch (e) {
+    showToast(formatRPCError(e, state.lang), true);
+  } finally {
+    setButtonLoading(btn, false);
+  }
 }
 
 export async function refreshLocaleCatalog() {
@@ -130,61 +216,254 @@ export async function refreshLocaleCatalog() {
   }
 }
 
-export function openActionInHub(cmdType) {
+export async function refreshActionsHub() {
+  try {
+    const [hub, cat] = await Promise.all([
+      safeRPC('query.actions_hub', { lang: state.lang }),
+      safeRPC('commands.catalog', { lang: state.lang }),
+    ]);
+    if (hub) state.actionsHubData = hub;
+    if (cat && Array.isArray(cat.commands)) state.commands = cat.commands;
+  } catch { /* ignore */ }
+}
+
+export async function openActionInHub(cmdType = '') {
   const dlg = $('dlg-actions');
   if (dlg && !dlg.open) dlg.showModal();
+  await refreshActionsHub();
+  const search = $('cmd-search');
   if (cmdType) {
     state.selectedCmd = cmdType;
-    const search = $('cmd-search');
+    state.actionsHubCategory = 'all';
     if (search) search.value = '';
-    renderCommandCatalog('', previewSelectedCommand);
+    // If target command is locked, show locked so user sees why
+    const hubItem = state.actionsHubData && Array.isArray(state.actionsHubData.items)
+      ? state.actionsHubData.items.find((i) => i.cmd_type === cmdType)
+      : null;
+    if (hubItem && !hubItem.available) state.actionsHubShowLocked = true;
+  }
+  renderCommandCatalog((search && search.value) || '', previewSelectedCommand);
+  if (cmdType) {
     const hit = document.querySelector(`.cmd-item[data-cmd="${cmdType}"]`);
     if (hit) hit.click();
+    else {
+      const cmdObj = (state.commands || []).find((c) => c.type === cmdType);
+      if (cmdObj) {
+        if ($('cmd-selected-title')) $('cmd-selected-title').textContent = cmdObj.title || cmdType;
+        previewSelectedCommand();
+      }
+    }
+  } else if (search) {
+    search.focus();
+  }
+}
+
+export async function toggleChronicleBookmark(seq) {
+  const numSeq = Number(seq || 0);
+  if (!numSeq) return;
+  if (state.bookmarkedSeqs.has(numSeq)) state.bookmarkedSeqs.delete(numSeq);
+  else state.bookmarkedSeqs.add(numSeq);
+  persistLocalBookmarks(state.bookmarkedSeqs);
+  if (state.bundle && state.bundle.overview) {
+    const cur = new Set(Array.isArray(state.bundle.overview.starred_chronicle_seqs) ? state.bundle.overview.starred_chronicle_seqs : []);
+    if (state.bookmarkedSeqs.has(numSeq)) cur.add(numSeq);
+    else cur.delete(numSeq);
+    state.bundle.overview.starred_chronicle_seqs = Array.from(cur);
+  }
+  renderChronicle((state.bundle && state.bundle.chronicle) || []);
+  // Sync with backend silently
+  await applyCommand('toggle_star_chronicle', { seq: numSeq }, { silentToast: true, skipRefresh: true });
+}
+
+export async function loadMoreChronicle() {
+  if (state.chronLoadingMore || state.chronExhausted || !state.bundle) return;
+  if (!state.chronicleBefore || state.chronicleBefore <= 1) {
+    state.chronExhausted = true;
+    renderChronicle(state.bundle.chronicle || []);
+    return;
+  }
+  state.chronLoadingMore = true;
+  renderChronicle(state.bundle.chronicle || []);
+  try {
+    const page = await rpc('query.chronicle', { lang: state.lang, before_seq: state.chronicleBefore, limit: 40 });
+    if (page && Array.isArray(page.entries) && page.entries.length > 0) {
+      const prevLen = (state.bundle.chronicle || []).length;
+      state.bundle.chronicle = mergeChronicleUnique(page.entries, state.bundle.chronicle || []);
+      if (state.bundle.chronicle.length === prevLen) state.chronExhausted = true;
+    } else {
+      state.chronExhausted = true;
+    }
+  } catch {
+    state.chronExhausted = true;
+  } finally {
+    state.chronLoadingMore = false;
+    renderChronicle((state.bundle && state.bundle.chronicle) || []);
   }
 }
 
 function applyLocalizedChromeLabels() {
+  const ru = state.lang === 'ru';
   const copy = UI_COPY[state.lang] || UI_COPY.en;
   const setText = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
-  setText('lbl-top-hp', t('top.health'));
-  setText('lbl-top-st', t('top.stress'));
-  setText('lbl-top-bw', t('top.bandwidth'));
-  setText('lbl-top-nw', t('top.networth'));
-  setText('lbl-play', state.playing ? t('top.pause') : t('top.play'));
+  const setPlaceholder = (id, txt) => { const el = $(id); if (el) el.placeholder = txt; };
+
+  updatePlayButtonUI();
+  setText('lbl-next-event', t('top.next_event'));
+  setText('lbl-autopilot', state.autopilotEnabled ? t('top.auto_on') : t('top.auto_off'));
   setText('lbl-actions', t('top.actions'));
+  setText('lbl-save', t('top.save'));
   setText('lbl-launch', t('top.launch'));
-  setText('lbl-timelines', t('top.timelines'));
-  setText('lbl-tools', t('top.tools'));
+
   setText('lbl-tab-story', t('nav.story'));
   setText('lbl-tab-life', t('nav.life'));
   setText('lbl-tab-money', t('nav.money'));
   setText('lbl-tab-world', t('nav.world'));
   setText('lbl-tab-people', t('nav.people'));
+
   setText('lbl-dossier', copy.dossier);
+  setText('lbl-focus', t('pane.focus'));
   setText('lbl-cashflow', copy.cashflow);
   setText('lbl-trajectory', copy.trajectory);
   setText('lbl-markets', copy.markets);
   setText('lbl-vitals', copy.vitals);
   setText('lbl-kinship', copy.kinship);
-  setText('lbl-branches', copy.branches);
   setText('lbl-opps', copy.opps);
+
+  setText('lbl-cf-nw', t('top.networth'));
   setText('lbl-cf-cash', copy.cfCash);
   setText('lbl-cf-in', copy.cfIn);
   setText('lbl-cf-out', copy.cfOut);
   setText('lbl-cf-net', copy.cfNet);
   setText('lbl-cf-eq', copy.cfEq);
   setText('lbl-cf-debt', copy.cfDebt);
+
+  setText('btn-view-cashflow', t('pane.details'));
+  setText('btn-view-trajectory', t('pane.full_chart'));
+  setText('btn-view-markets', t('pane.all'));
+  setText('btn-view-kinship', t('pane.family_tree'));
+
+  // Story controls
+  setText('lbl-memoir-voice', t('story.voice'));
+  setText('lbl-memoir-scope', t('story.scope'));
+  setText('lbl-export-menu', t('pane.export'));
+  setText('lbl-exp-pdf', t('pane.export_pdf'));
+  setText('lbl-exp-md', t('pane.export_md'));
+  setText('lbl-exp-json', t('pane.export_json'));
+  setText('lbl-chron-milestones', t('story.milestones'));
+  setText('lbl-add-note', t('story.add_note'));
+  setPlaceholder('chron-search', t('story.search'));
+  setText('lbl-prev-chap', t('story.prev'));
+  setText('lbl-next-chap', t('story.next'));
+  setText('btn-toggle-log', t('story.toggle_log'));
+
+  if ($('memoir-voice')) {
+    const opts = $('memoir-voice').options;
+    if (opts[0]) opts[0].text = t('story.voice_auto');
+    if (opts[1]) opts[1].text = t('story.voice_literary');
+    if (opts[2]) opts[2].text = t('story.voice_chronicle');
+  }
+  if ($('memoir-scope')) {
+    const opts = $('memoir-scope').options;
+    if (opts[0]) opts[0].text = t('story.scope_actor');
+    if (opts[1]) opts[1].text = t('story.scope_dynasty');
+  }
+
+  // Footer shortcuts & Refresh
+  setText('lbl-foot-step', t('foot.step1'));
+  setText('lbl-foot-actions', t('foot.actions'));
+  setText('lbl-foot-launch', t('foot.new_life'));
+  setText('lbl-foot-log', t('foot.book_log'));
+  setText('lbl-foot-settings', t('foot.settings'));
+  setText('lbl-refresh', t('top.refresh'));
+  setText('footer-seq', ru ? `Месяц ${(state.bundle && state.bundle.overview && state.bundle.overview.tick) || 0}` : `Month ${(state.bundle && state.bundle.overview && state.bundle.overview.tick) || 0}`);
+
+  // Modals
   setText('lbl-intr-badge', t('intr.required'));
-  setText('footer-hotkeys', copy.hotkeys);
-  setText('btn-lang-lbl', state.lang.toUpperCase());
-  setText('badge-timeline', state.timelineId);
-  setText('footer-seq', state.lang === 'ru' ? `Месяц ${(state.bundle && state.bundle.overview && state.bundle.overview.tick) || 0}` : `Month ${(state.bundle && state.bundle.overview && state.bundle.overview.tick) || 0}`);
+  setText('dlg-note-title', t('story.note_title'));
+  setPlaceholder('note-modal-input', t('story.note_placeholder'));
+  setText('btn-note-modal-save', t('story.note_save'));
+  setText('btn-note-modal-cancel', t('story.note_cancel'));
+  setText('dlg-actions-title', t('act.title'));
+  setPlaceholder('cmd-search', t('act.search'));
+  setText('btn-cmd-preview', t('act.preview'));
+  setText('btn-cmd-apply', t('act.execute'));
+  setText('lbl-adv-payload', t('act.adv_payload'));
+
+  // 5-Tab Settings Modal labels
+  setText('dlg-settings-title', t('set.title'));
+  setText('lbl-set-tab-appearance', t('set.tab.appearance'));
+  setText('lbl-set-tab-money', t('set.tab.money'));
+  setText('lbl-set-tab-gameplay', t('set.tab.gameplay'));
+  setText('lbl-set-tab-audio', t('set.tab.audio'));
+  setText('lbl-set-tab-tools', t('set.tab.tools'));
+  setText('lbl-set-theme', t('set.theme'));
+  setText('lbl-set-lang', t('set.lang'));
+  setText('lbl-set-font-scale', t('set.font_scale'));
+  setText('lbl-set-currency', t('set.currency'));
+  setText('lbl-set-units', t('set.units'));
+  setText('lbl-set-price-basis', t('set.price_basis'));
+  setText('lbl-pb-nominal', t('set.price_nominal'));
+  setText('lbl-pb-nominal-desc', t('set.price_nominal_desc'));
+  setText('lbl-pb-real', t('set.price_real'));
+  setText('lbl-pb-real-desc', t('set.price_real_desc'));
+  setText('lbl-pb-ppp', t('set.price_ppp'));
+  setText('lbl-pb-ppp-desc', t('set.price_ppp_desc'));
+  setText('lbl-set-play-speed', t('set.play_speed'));
+  setText('lbl-set-content-filter', t('set.content_filter'));
+  setText('lbl-set-break', t('set.break_reminder'));
+  setText('lbl-set-frightening', t('set.frightening'));
+  setText('lbl-set-pause-reflect', t('set.pause_reflect'));
+  setText('lbl-set-hide-cards', t('set.hide_cards_auto'));
+  setText('lbl-set-hints', t('set.tutorial_hints'));
+  setText('lbl-set-audio-enabled', t('set.audio_enabled'));
+  setText('lbl-set-audio-master', t('set.audio_master'));
+  setText('lbl-set-audio-music', t('set.audio_music'));
+  setText('lbl-set-audio-sfx', t('set.audio_sfx'));
+  setText('lbl-set-open-timelines', t('set.open_timelines'));
+  setText('lbl-set-open-tools', t('set.open_tools'));
+  setText('lbl-set-open-packs', t('set.open_packs'));
+  setText('lbl-set-replay-tut', t('set.replay_tutorial'));
+  setText('btn-save-settings', t('set.apply'));
+  setText('btn-settings-cancel', t('set.cancel'));
+
+  // Timelines Modal labels
+  setText('dlg-timelines-title', t('tl.title'));
+  setPlaceholder('fork-name-input', t('tl.fork_placeholder'));
+  setText('btn-fork-submit', t('tl.fork_btn'));
+  setPlaceholder('new-name-input', t('tl.new_placeholder'));
+  setText('btn-new-timeline', t('tl.new_btn'));
+  setText('lbl-tl-weekly', t('tl.weekly_title'));
+  setText('btn-start-weekly', t('tl.start_weekly'));
+  setText('btn-start-challenge-code', t('tl.launch_code'));
+  setText('lbl-tl-compare', t('tl.compare_title'));
+  setText('btn-diff-run', t('tl.compare_btn'));
+
+  // Launch & Death modal titles
+  setText('dlg-launch-title', ru ? 'Новая жизнь · Песочница 186 стран и моды' : 'New Life · 186-Country Sandbox & Mod Packs');
+  setText('dlg-tools-title', ru ? 'Повторы, проверка и офлайн-инструменты' : 'Replays, Verification & Offline Tools');
+  setText('dlg-death-title', ru ? 'Завершение главы — Наследование' : 'End of Chapter — Succession');
+  setText('btn-launch-begin', ru ? 'Начать жизнь' : 'Begin Life');
+  setText('btn-launch-reroll', ru ? 'Новый сид' : 'Reroll');
+  setText('lbl-launch-ironman', ru ? 'Режим Ironman' : 'Ironman Lock');
+  setText('lbl-launch-weekly', ru ? 'Еженедельный челлендж' : 'Weekly Shared-Seed Challenge');
+  setText('btn-launch-weekly', ru ? 'Начать челлендж' : 'Launch Weekly');
+  setText('btn-launch-code', ru ? 'Запуск' : 'Launch');
+  setText('lbl-launch-saved', ru ? 'Продолжить сохранённую жизнь' : 'Continue Saved Life');
+  setText('lbl-launch-packs', ru ? 'Моды и языковые пакеты' : 'Mod & Locale Packs');
+  setText('btn-packs-validate', ru ? 'Проверить пакеты' : 'Validate Packs');
+  if ($('launch-seed-input')) $('launch-seed-input').placeholder = ru ? 'Сид · необязательно' : 'Seed · optional';
 
   const subLabels = {
     '[data-story-sub="book"]': 'sub.book',
     '[data-story-sub="chronicle"]': 'sub.chronicle',
     '[data-story-sub="news"]': 'sub.news',
     '[data-story-sub="dag"]': 'sub.dag',
+    '[data-chron-cat="all"]': 'story.filter_all',
+    '[data-chron-cat="career"]': 'story.filter_career',
+    '[data-chron-cat="finance"]': 'story.filter_finance',
+    '[data-chron-cat="social"]': 'story.filter_social',
+    '[data-chron-cat="health"]': 'story.filter_health',
+    '[data-chron-cat="event"]': 'story.filter_event',
     '[data-life-sub="profile"]': 'sub.profile',
     '[data-life-sub="career"]': 'sub.career',
     '[data-life-sub="education"]': 'sub.education',
@@ -198,6 +477,9 @@ function applyLocalizedChromeLabels() {
     '[data-money-sub="fo"]': 'sub.fo',
     '[data-money-sub="planners"]': 'sub.planners',
     '[data-money-sub="ledger"]': 'sub.ledger',
+    '[data-planner-sub="visa"]': 'sub.planner_visa',
+    '[data-planner-sub="city"]': 'sub.planner_city',
+    '[data-planner-sub="fire"]': 'sub.planner_fire',
     '[data-world-sub="map"]': 'sub.map',
     '[data-world-sub="macro"]': 'sub.macro',
     '[data-world-sub="mobility"]': 'sub.mobility',
@@ -209,11 +491,17 @@ function applyLocalizedChromeLabels() {
     '[data-people-sub="civic"]': 'sub.civic',
     '[data-people-sub="items"]': 'sub.items',
     '[data-people-sub="legacy"]': 'sub.legacy',
+    '[data-legacy-sub="estate"]': 'sub.legacy_estate',
+    '[data-legacy-sub="hof"]': 'sub.legacy_hof',
+    '[data-legacy-sub="bucket"]': 'sub.legacy_bucket',
+    '[data-legacy-sub="retirement"]': 'sub.legacy_retirement',
   };
   Object.entries(subLabels).forEach(([sel, key]) => {
     const el = document.querySelector(sel);
     if (el) el.textContent = t(key);
   });
+
+  updateDesktopChromeLang(state.lang);
 }
 
 export function renderAll() {
@@ -223,21 +511,18 @@ export function renderAll() {
   const pf = b.portfolio || {};
   const copy = UI_COPY[state.lang] || UI_COPY.en;
 
+  // Sync backend starred seqs into local Set
+  if (Array.isArray(ov.starred_chronicle_seqs)) {
+    ov.starred_chronicle_seqs.forEach((s) => state.bookmarkedSeqs.add(Number(s)));
+  }
+
   applyLocalizedChromeLabels();
   renderDynamicSettingsOptions();
-  if ($('set-units')) $('set-units').value = state.units;
 
   renderHUDAndDossier(ov, pf);
   audioEngine.updateSimState({ ageYears: ov.age_years, alive: ov.alive, stress: ov.stress, iso3: ov.country_iso3 });
   if ($('btn-speed')) $('btn-speed').textContent = `${state.playSpeed || 1}x`;
-  if ($('btn-price-basis')) {
-    const basis = ov.display_price_basis || state.displayPriceBasis || 'nominal';
-    $('btn-price-basis').textContent = basis === 'ppp_2026' ? 'Int$' : (basis === 'real_2026' ? '2026' : 'Nom');
-    $('btn-price-basis').classList.toggle('cmd-primary', basis !== 'nominal');
-  }
-  if ($('btn-audio-mute')) {
-    $('btn-audio-mute').classList.toggle('cmd-primary', Boolean(audioEngine.enabled && !audioEngine.muted));
-  }
+
   renderTrajectorySVG();
   renderMiniMarkets(b.markets || []);
   renderInterrupts(b.interrupts || [], resolveInterrupt, (name) => forkActive(name));
@@ -264,9 +549,6 @@ export function renderAll() {
 
   if (state.activeTab === 'story') {
     renderStoryGroup(b.timelines || [], state.domainViews.world_news);
-    if (state.storySub === 'chronicle') {
-      renderChronicle((b.chronicle) || [], (seq) => applyCommand('toggle_star_chronicle', { seq }));
-    }
   } else if (state.activeTab === 'life') {
     renderLifeGroup(state.lifeSub, {
       identity: state.domainViews.identity,
@@ -284,6 +566,7 @@ export function renderAll() {
       sanctuary: state.domainViews.sanctuary,
       housing: state.domainViews.housing,
       benchmarks: state.domainViews.benchmarks,
+      survival_curve: state.domainViews.survival_curve,
     }, applyCommand, openActionInHub, {
       onSaveAspiration: saveAspirationProfile,
       onExportAlbum: exportPrintableLifeAlbum,
@@ -314,7 +597,7 @@ export function renderAll() {
       state.worldSub = 'mobility';
       await hydrateWorldSub('mobility', iso);
       renderAll();
-    });
+    }, openActionInHub);
   } else if (state.activeTab === 'people') {
     renderPeopleGroup(state.peopleSub, b.contacts || [], {
       family_tree: state.domainViews.family_tree,
@@ -367,7 +650,7 @@ export function renderAll() {
 
   if (ov.alive === false && state.deathShownTick !== ov.tick) {
     state.deathShownTick = ov.tick;
-    stopAutoPlay();
+    stopAutoPlay(false);
     openDeathDialog();
   }
 }
@@ -395,7 +678,7 @@ export async function openDeathDialog() {
     if (pdfBtn) pdfBtn.addEventListener('click', () => exportPrintableLifeAlbum());
     if (dlg && !dlg.open) dlg.showModal();
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
@@ -439,8 +722,16 @@ export async function refreshBook() {
 export async function hydrateStorySub(sub = state.storySub) {
   state.storySub = sub;
   if (sub === 'book') await refreshBook();
-  else if (sub === 'chronicle') state.domainViews.on_this_day = await safeRPC('query.on_this_day', { lang: state.lang });
-  else if (sub === 'news') state.domainViews.world_news = await safeRPC('query.world_news', { lang: state.lang });
+  else if (sub === 'chronicle') {
+    const [otd, traj] = await Promise.all([
+      safeRPC('query.on_this_day', { lang: state.lang }),
+      safeRPC('query.journal_trajectory', { lang: state.lang }),
+    ]);
+    state.domainViews.on_this_day = otd;
+    state.domainViews.player_notes = (traj && traj.meta && Array.isArray(traj.meta.player_notes))
+      ? traj.meta.player_notes
+      : [];
+  } else if (sub === 'news') state.domainViews.world_news = await safeRPC('query.world_news', { lang: state.lang });
 }
 
 export async function saveAspirationProfile(choices) {
@@ -454,7 +745,7 @@ export async function saveAspirationProfile(choices) {
     showToast(state.lang === 'ru' ? 'Цветок желаний сохранён' : 'Aspired flower saved');
     renderAll();
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
@@ -486,7 +777,7 @@ export async function exportPrintableLifeAlbum() {
     }
     setTimeout(() => iframe.remove(), 1500);
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
@@ -631,7 +922,7 @@ export async function hydratePeopleSub(sub = state.peopleSub) {
     state.domainViews.crime = cr;
     state.domainViews.garage = gar;
     state.domainViews.gambling = gam;
-  } else if (sub === 'civic') state.domainViews.civic = await safeRPC('query.civic_office', p);
+  } else if (sub === 'civic') state.domainViews.civic = await safeRPC('query.civic', p);
   else if (sub === 'items') {
     const [it, gar] = await Promise.all([
       safeRPC('query.items', p),
@@ -682,6 +973,7 @@ export async function refreshBundle() {
       markets_limit: state.activeTab === 'money' && state.moneySub === 'markets' ? 60 : 5,
     });
     state.bundle = b;
+    state.chronExhausted = false;
     if (needCountries && Array.isArray(b.countries)) {
       state.worldCountries = b.countries;
       state.dirty.world = false;
@@ -701,6 +993,7 @@ export async function resync() {
   state.headSeq = res.head_seq || 0;
   state.timelineId = res.timeline_id || state.timelineId;
   state.bundle = res.workstation;
+  state.chronExhausted = false;
   if (res.workstation && Array.isArray(res.workstation.markets)) state.fullMarkets = res.workstation.markets;
   if (res.workstation && Array.isArray(res.workstation.countries)) state.worldCountries = res.workstation.countries;
   markTabsDirty();
@@ -728,59 +1021,107 @@ export async function previewSelectedCommand() {
   try {
     payload = JSON.parse($('cmd-payload').value || '{}');
   } catch (e) {
-    renderStructuredPreview({ valid: false, error: `Invalid JSON: ${e.message}` });
+    renderStructuredPreview({ valid: false, error_text: `${state.lang === 'ru' ? 'Неверный формат параметров' : 'Invalid parameters'}: ${e.message}` });
     return;
   }
   try {
     const prev = await rpc('sim.preview', { lang: state.lang, type: state.selectedCmd, payload });
     renderStructuredPreview(prev);
   } catch (e) {
-    renderStructuredPreview({ valid: false, error: e.message });
+    renderStructuredPreview({ valid: false, error_text: formatRPCError(e, state.lang) });
   }
 }
 
-export async function applyCommand(type, payload) {
+export async function applyCommand(type, payload, opts = {}) {
+  const sendOnce = () => rpc('sim.apply', {
+    timeline_id: state.timelineId,
+    expected_seq: state.headSeq,
+    idempotency_key: uuidKey(),
+    type,
+    payload,
+  });
   try {
-    const res = await rpc('sim.apply', {
-      timeline_id: state.timelineId,
-      expected_seq: state.headSeq,
-      idempotency_key: uuidKey(),
-      type,
-      payload,
-    });
-    state.headSeq = res.head_seq || state.headSeq;
+    let res;
+    try {
+      res = await sendOnce();
+    } catch (e) {
+      if (isSeqError(e)) {
+        await resync();
+        res = await sendOnce();
+      } else {
+        throw e;
+      }
+    }
+    state.headSeq = res.new_seq ?? res.head_seq ?? state.headSeq;
     markTabsDirty();
-    await refreshBundle();
-    showToast(`${state.lang === 'ru' ? 'Выполнено' : 'Applied'}: ${type.replace(/^modern:cmd:/, '').replace(/_/g, ' ')}`);
+    if (!opts.skipRefresh) {
+      await refreshBundle();
+    }
+    if (!opts.silentToast) {
+      const noticeTxt = res && res.notice && res.notice.text;
+      const cmdObj = (state.commands || []).find((c) => c.type === type);
+      const label = (cmdObj && cmdObj.title) || type.replace(/^modern:cmd:/, '').replace(/_/g, ' ');
+      showToast(noticeTxt || `${state.lang === 'ru' ? 'Выполнено' : 'Done'}: ${label}`);
+    }
+    return true;
   } catch (e) {
-    if (e.code === -32004) await resync();
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
+    return false;
   }
 }
 
 export async function resolveInterrupt(intrId, choiceId) {
-  await applyCommand('resolve_interrupt', { interrupt_id: intrId, choice_id: choiceId });
+  const shouldResume = Boolean(state.resumePlayAfterInterrupt);
+  const ok = await applyCommand('resolve_interrupt', { interrupt_id: intrId, choice_id: choiceId }, { silentToast: true });
+  if (!ok) return;
+  const stillPending = state.bundle && state.bundle.interrupts && state.bundle.interrupts.length > 0;
+  const alive = !state.bundle || !state.bundle.overview || state.bundle.overview.alive !== false;
+  if (shouldResume && !stillPending && alive) {
+    state.resumePlayAfterInterrupt = false;
+    startAutoPlay();
+  }
 }
 
 export async function advanceTicks(ticks) {
-  if (state.advanceInFlight) return;
+  if (state.advanceInFlight) return false;
   state.advanceInFlight = true;
+  const sendOnce = () => rpc('sim.advance', {
+    timeline_id: state.timelineId,
+    expected_seq: state.headSeq,
+    idempotency_key: uuidKey(),
+    ticks,
+  });
   try {
-    const delta = await rpc('sim.advance', {
-      timeline_id: state.timelineId,
-      expected_seq: state.headSeq,
-      idempotency_key: uuidKey(),
-      ticks,
-    });
-    state.headSeq = delta.to_seq || state.headSeq;
+    let delta;
+    try {
+      delta = await sendOnce();
+    } catch (e) {
+      if (isSeqError(e)) {
+        await resync();
+        delta = await sendOnce();
+      } else {
+        throw e;
+      }
+    }
+    state.headSeq = delta.to_seq ?? state.headSeq;
     recordTrajectoryPoint(delta.tick, delta.date, safeBigInt(delta.net_worth_usd), delta.health, delta.stress);
     markTabsDirty();
+    const wasPlaying = state.playing;
+    if (delta.paused_by_interrupt && !state.autopilotEnabled) {
+      if (wasPlaying) {
+        state.resumePlayAfterInterrupt = true;
+        stopAutoPlay(true);
+      }
+    }
     await refreshBundle();
-    if (delta.stopped_by_interrupt) showToast(t('intr.required'));
+    if (delta.paused_by_milestone && delta.paused_reason) {
+      showToast(`${state.lang === 'ru' ? 'Веха' : 'Milestone'}: ${delta.paused_reason}`, false, 'milestone');
+    }
+    return true;
   } catch (e) {
-    stopAutoPlay();
-    if (e.code === -32004) await resync();
-    showToast(e.message, true);
+    stopAutoPlay(false);
+    showToast(formatRPCError(e, state.lang), true);
+    return false;
   } finally {
     state.advanceInFlight = false;
   }
@@ -788,7 +1129,7 @@ export async function advanceTicks(ticks) {
 
 export async function loadTimeline(id) {
   try {
-    stopAutoPlay();
+    stopAutoPlay(false);
     state.historyPts = [];
     state.deathShownTick = -1;
     const res = await rpc('timeline.load', { timeline_id: id });
@@ -800,11 +1141,14 @@ export async function loadTimeline(id) {
     markTabsDirty();
     const dlg = $('dlg-timelines');
     if (dlg && dlg.open) dlg.close();
-    showToast(`Switched to branch: ${id}`);
+    const tls = (state.bundle && state.bundle.timelines) || [];
+    const found = tls.find((tl) => tl.id === state.timelineId);
+    const name = (found && found.name) || state.timelineId;
+    showToast(`${state.lang === 'ru' ? 'Переключено на ветку' : 'Switched to branch'}: ${name}`);
     await hydrateActiveTab();
     renderAll();
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
@@ -813,29 +1157,33 @@ export async function runTimelineDiff() {
   const b = $('diff-branch-b') && $('diff-branch-b').value;
   if (!a || !b) return;
   try {
-    const diff = await rpc('timeline.diff', { branch_a: a, branch_b: b, lang: state.lang });
+    const diff = await rpc('timeline.diff', { branch_a_id: a, branch_b_id: b, lang: state.lang });
     renderTimelineDiff(diff);
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
 export async function forkActive(name) {
   try {
     const res = await rpc('timeline.fork', { name: name || '' });
-    showToast(`Forked branch: ${res.name} (${res.id})`);
+    if (res && res.id) {
+      state.timelineId = res.id;
+      if (res.head_seq !== undefined) state.headSeq = res.head_seq;
+    }
+    showToast(`${state.lang === 'ru' ? 'Создана ветка' : 'Forked branch'}: ${(res && res.name) || state.timelineId}`);
     await refreshBundle();
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
 export async function createTimeline() {
-  const name = $('new-name-input').value.trim();
-  const sc = $('new-scenario-select').value;
+  const name = ($('new-name-input') && $('new-name-input').value.trim()) || '';
+  const sc = ($('new-scenario-select') && $('new-scenario-select').value) || '';
   const launch = sc ? { mode: 'scenario', scenario_id: sc } : { mode: 'random_birth' };
   try {
-    stopAutoPlay();
+    stopAutoPlay(false);
     state.historyPts = [];
     state.deathShownTick = -1;
     const res = await rpc('timeline.create', { name, launch });
@@ -843,12 +1191,13 @@ export async function createTimeline() {
     state.timelineId = res.timeline_id;
     state.bundle = res.workstation;
     markTabsDirty();
-    $('dlg-timelines').close();
-    showToast(`Created life: ${res.timeline_id}`);
+    const dlg = $('dlg-timelines');
+    if (dlg && dlg.open) dlg.close();
+    showToast(`${state.lang === 'ru' ? 'Начата новая жизнь' : 'Started new life'}${name ? `: ${name}` : ''}`);
     await hydrateActiveTab();
     renderAll();
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
@@ -861,7 +1210,7 @@ export async function startDemoPreset(presetSlug) {
   };
   const cfg = map[presetSlug] || map.age35;
   try {
-    stopAutoPlay();
+    stopAutoPlay(false);
     state.historyPts = [];
     state.deathShownTick = -1;
     const res = await rpc('timeline.create', {
@@ -872,11 +1221,11 @@ export async function startDemoPreset(presetSlug) {
     state.timelineId = res.timeline_id;
     state.bundle = res.workstation;
     markTabsDirty();
-    showToast(`Started ${cfg.label}`);
+    showToast(`${state.lang === 'ru' ? 'Запущено' : 'Started'}: ${cfg.label}`);
     await hydrateActiveTab();
     renderAll();
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
@@ -884,13 +1233,13 @@ export async function refreshWeeklyChallenge() {
   try {
     const wk = await rpc('challenge.weekly', {});
     const info = $('weekly-challenge-info');
-    if (info && wk) info.textContent = `${wk.week_id} · ${wk.title} · Code: ${wk.code}`;
+    if (info && wk) info.textContent = `${wk.week_id} · ${wk.title} · ${state.lang === 'ru' ? 'Код' : 'Code'}: ${wk.code}`;
   } catch { /* ignore */ }
 }
 
 export async function startChallenge(code = '') {
   try {
-    stopAutoPlay();
+    stopAutoPlay(false);
     state.historyPts = [];
     state.deathShownTick = -1;
     const res = await rpc('challenge.start', code ? { code } : {});
@@ -900,11 +1249,13 @@ export async function startChallenge(code = '') {
     markTabsDirty();
     const dlg = $('dlg-timelines');
     if (dlg && dlg.open) dlg.close();
-    showToast(code ? `Started challenge ${code}` : 'Started weekly challenge');
+    showToast(code
+      ? `${state.lang === 'ru' ? 'Запущено испытание' : 'Started challenge'} ${code}`
+      : (state.lang === 'ru' ? 'Запущено еженедельное испытание' : 'Started weekly challenge'));
     await hydrateActiveTab();
     renderAll();
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
@@ -923,13 +1274,17 @@ export async function savePrefs(next) {
     const prefs = await rpc('session.set_prefs', next);
     state.lang = prefs.lang || state.lang;
     state.displayCurrency = prefs.display_currency || state.displayCurrency;
-    state.displayPriceBasis = prefs.display_price_basis || state.displayPriceBasis || 'nominal';
+    const validBases = ['nominal', 'real_2026', 'ppp_2026'];
+    if (prefs.display_price_basis && validBases.includes(prefs.display_price_basis)) {
+      state.displayPriceBasis = prefs.display_price_basis;
+    }
     state.units = prefs.units || state.units;
     state.contentFilter = prefs.content_filter || state.contentFilter || 'standard';
     if (typeof prefs.leave_out_frightening_scenes === 'boolean') state.leaveOutFrightening = prefs.leave_out_frightening_scenes;
     if (typeof prefs.pause_and_reflect === 'boolean') state.pauseAndReflect = prefs.pause_and_reflect;
     if (typeof prefs.hide_decision_cards_auto === 'boolean') state.hideDecisionCardsAuto = prefs.hide_decision_cards_auto;
     if (prefs.default_play_speed) state.playSpeed = prefs.default_play_speed;
+    if (prefs.break_reminder_minutes !== undefined) state.breakReminderMinutes = prefs.break_reminder_minutes;
     if (prefs.font_scale) applyFontScale(prefs.font_scale);
     if (typeof prefs.tutorial_completed === 'boolean') state.tutorialCompleted = prefs.tutorial_completed;
     if (typeof prefs.tutorial_hints_enabled === 'boolean') state.tutorialHintsEnabled = prefs.tutorial_hints_enabled;
@@ -948,13 +1303,12 @@ export async function savePrefs(next) {
     setTheme(prefs.theme || state.theme);
     if (state.lang !== prevLang) {
       await refreshLocaleCatalog();
-      const cat = await rpc('commands.catalog', { lang: state.lang });
-      state.commands = (cat && cat.commands) || state.commands;
+      await refreshActionsHub();
       renderCommandCatalog(($('cmd-search') && $('cmd-search').value) || '', previewSelectedCommand);
     }
     await resync();
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
@@ -1189,7 +1543,7 @@ export async function triggerWildcardRoll() {
     renderLaunchModal(state.launchCatalog, state.packsInfo, state.weeklySummary, (state.bundle && state.bundle.timelines) || [], launchModalHandlers());
     showToast(state.lang === 'ru' ? `Случайный сюжет: ${res.full_name_ru || res.full_name_en}` : `Wildcard: ${res.full_name_en}`);
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
@@ -1209,7 +1563,7 @@ export async function saveStudioPreset() {
     if (nameInp) nameInp.value = '';
     showToast(state.lang === 'ru' ? `Пресет сохранён: ${name}` : `Saved preset: ${name}`);
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
@@ -1236,7 +1590,7 @@ export async function deleteStudioPreset() {
     renderStudioPresetsSelect(state.studioPresets);
     showToast(state.lang === 'ru' ? 'Пресет удалён.' : 'Preset deleted.');
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
@@ -1265,7 +1619,7 @@ export async function openLaunchModal() {
     renderLaunchModal(cat, packs, wk, (state.bundle && state.bundle.timelines) || [], launchModalHandlers());
     await refreshStudioNamePool();
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
@@ -1275,27 +1629,37 @@ export async function searchLaunchCities(query) {
     state.launchCatalog = cat;
     renderLaunchModal(cat, state.packsInfo, state.weeklySummary, (state.bundle && state.bundle.timelines) || [], launchModalHandlers());
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
 export async function submitLaunchNewWorld() {
+  const btn = $('btn-launch-begin');
+  setButtonLoading(btn, true);
   try {
-    stopAutoPlay();
+    stopAutoPlay(false);
     state.historyPts = [];
     state.deathShownTick = -1;
     const mode = state.launchMode || 'custom_birth';
     const seed = (($('launch-seed-input') && $('launch-seed-input').value) || '').trim();
     const launch = collectStudioLaunchPayload();
-    let name = 'New Life';
+    let name = state.lang === 'ru' ? 'Новая жизнь' : 'New Life';
     if (mode === 'random_birth') {
-      name = `Random (${launch.birth_region})`;
+      const regObj = state.launchCatalog && Array.isArray(state.launchCatalog.regions)
+        ? state.launchCatalog.regions.find((r) => r.key === launch.birth_region)
+        : null;
+      const regLabel = (regObj && regObj.label) || humanizeEnum(launch.birth_region || 'whole_world');
+      name = state.lang === 'ru' ? `Случайное рождение · ${regLabel}` : `Random · ${regLabel}`;
     } else if (mode === 'custom_birth') {
       name = launch.custom_given_en
         ? `${launch.custom_given_en}${launch.custom_surname1_en ? ` ${launch.custom_surname1_en}` : ''}`
-        : (launch.country_iso3 ? `Studio (${launch.country_iso3})` : 'Custom Birth Studio');
+        : (launch.country_iso3 ? `${state.lang === 'ru' ? 'Конструктор' : 'Studio'} · ${launch.country_iso3}` : (state.lang === 'ru' ? 'Конструктор жизни' : 'Custom Birth Studio'));
     } else if (mode === 'scenario') {
-      name = `Scenario: ${launch.scenario_id}`;
+      const scObj = state.launchCatalog && Array.isArray(state.launchCatalog.scenarios)
+        ? state.launchCatalog.scenarios.find((s) => s.id === launch.scenario_id)
+        : null;
+      const scTitle = (scObj && scObj.title) || humanizeEnum(launch.scenario_id || '');
+      name = `${state.lang === 'ru' ? 'Сценарий' : 'Scenario'}: ${scTitle}`;
     }
     const res = await rpc('timeline.create', { name, seed, launch });
     state.headSeq = res.head_seq || 0;
@@ -1304,11 +1668,13 @@ export async function submitLaunchNewWorld() {
     markTabsDirty();
     const dlg = $('dlg-launch');
     if (dlg && dlg.open) dlg.close();
-    showToast(`Started ${name}`);
+    showToast(`${state.lang === 'ru' ? 'Начато' : 'Started'}: ${name}`);
     await hydrateActiveTab();
     renderAll();
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
+  } finally {
+    setButtonLoading(btn, false);
   }
 }
 
@@ -1325,21 +1691,21 @@ export async function togglePackID(packId) {
     state.packsInfo = await rpc('packs.list', {});
     renderPackManagerCard(state.packsInfo, launchModalHandlers());
     markTabsDirty();
-    showToast(`Updated pack configuration (${packId})`);
+    showToast(`${state.lang === 'ru' ? 'Конфигурация пакетов обновлена' : 'Updated pack configuration'} · ${packId}`);
     await hydrateActiveTab();
     renderAll();
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
 export async function validateAllPacks() {
   try {
     const rep = await rpc('packs.validate', {});
-    if (rep.ok) showToast(`Pack validation OK (${(rep.order || []).join(', ')})`);
-    else showToast(`Pack validation found ${(rep.diagnostics || []).length} issue(s)`, true);
+    if (rep.ok) showToast(`${state.lang === 'ru' ? 'Пакеты проверены' : 'Pack validation OK'} · ${(rep.order || []).join(', ')}`);
+    else showToast(`${state.lang === 'ru' ? 'Найдено проблем в пакетах' : 'Pack validation issues'}: ${(rep.diagnostics || []).length}`, true);
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
@@ -1358,9 +1724,9 @@ export async function exportActiveReplay() {
       a.click();
       URL.revokeObjectURL(url);
     }
-    showToast(`Exported deterministic replay (${state.timelineId})`);
+    showToast(`${state.lang === 'ru' ? 'Экспортирован повтор' : 'Exported deterministic replay'} · ${state.timelineId}`);
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }
 
@@ -1369,9 +1735,14 @@ export async function verifyReplayJSON(rawText) {
     const parsed = JSON.parse(rawText);
     const rep = await rpc('replay.verify', { bundle: parsed });
     renderReplayVerifyReport(rep);
-    showToast(rep.verified ? 'Replay verified bit-exact' : `Replay mismatch: ${rep.error || 'failed'}`, !rep.verified);
+    showToast(
+      rep.verified
+        ? (state.lang === 'ru' ? 'Повтор проверен побитово' : 'Replay verified bit-exact')
+        : `${state.lang === 'ru' ? 'Расхождение повтора' : 'Replay mismatch'}: ${rep.error || 'failed'}`,
+      !rep.verified,
+    );
   } catch (e) {
-    showToast(`Invalid replay JSON: ${e.message}`, true);
+    showToast(`${state.lang === 'ru' ? 'Некорректный JSON повтора' : 'Invalid replay JSON'}: ${e.message}`, true);
   }
 }
 
@@ -1380,6 +1751,6 @@ export async function loadBundledLicenses() {
     const res = await rpc('meta.licenses', {});
     renderLicensesModalText(res);
   } catch (e) {
-    showToast(e.message, true);
+    showToast(formatRPCError(e, state.lang), true);
   }
 }

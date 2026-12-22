@@ -519,9 +519,12 @@ func HostLanguageFluency(fluencies map[string]float64, targetISO3 string) (strin
 	return bestID, bestScore
 }
 
-// CEFRBand maps numeric [0..100] fluency onto European CEFR proficiency bands A1..C2.
+// CEFRBand maps numeric [0..100] fluency onto European CEFR proficiency bands A1..C2,
+// returning "" for unlearned (<= 0) languages so UI views can display "—".
 func CEFRBand(score float64) string {
 	switch {
+	case score <= 0:
+		return ""
 	case score >= 95:
 		return "C2"
 	case score >= 80:

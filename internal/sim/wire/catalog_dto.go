@@ -5,6 +5,7 @@ import "birthseed/internal/kernel"
 // CommandFieldSchemaDTO describes one parameter accepted in a command payload.
 type CommandFieldSchemaDTO struct {
 	Name        string   `json:"name"`
+	Title       string   `json:"title,omitempty"`
 	Type        string   `json:"type"` // "string" | "int" | "float" | "bool" | "money_minor" | "entity_id"
 	Required    bool     `json:"required,omitempty"`
 	Enum        []string `json:"enum,omitempty"`
@@ -15,10 +16,16 @@ type CommandFieldSchemaDTO struct {
 
 // CommandSchemaDTO describes one registered two-phase player command for dynamic GUI forms.
 type CommandSchemaDTO struct {
-	Type     string                  `json:"type"`
-	Title    string                  `json:"title,omitempty"`
-	Category string                  `json:"category"`
-	Fields   []CommandFieldSchemaDTO `json:"fields,omitempty"`
+	Type          string                   `json:"type"`
+	Title         string                   `json:"title,omitempty"`
+	Category      string                   `json:"category"`
+	CategoryLabel string                   `json:"category_label,omitempty"`
+	Description   string                   `json:"description,omitempty"`
+	Available     bool                     `json:"available"`
+	Status        ActionAvailabilityStatus `json:"status,omitempty"`
+	LockReason    string                   `json:"lock_reason,omitempty"`
+	MinAge        int                      `json:"min_age,omitempty"`
+	Fields        []CommandFieldSchemaDTO  `json:"fields,omitempty"`
 }
 
 // CommandCatalogDTO lists all registered commands on the active engine.

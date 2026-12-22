@@ -335,6 +335,20 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 			if ru {
 				reason = elig.ReasonRU
 			}
+			minAge := elig.MinAge
+			if minAge == 0 {
+				minAge = def.EffectiveMinAge()
+				if hasCC {
+					switch {
+					case def.ID == "drivers_license":
+						minAge = modern.MinCarLicenseAge(cc.ISO3)
+					case def.ID == "commuter_scooter_moto":
+						minAge = modern.MinMopedLicenseAge(cc.ISO3)
+					case slices.Contains(def.RequiredCredTags, "drivers_license"):
+						minAge = modern.MinCarLicenseAge(cc.ISO3)
+					}
+				}
+			}
 			v.Catalog = append(v.Catalog, CatalogItemRow{
 				DefID:                def.ID,
 				Name:                 e.RenderTextRef(lang, kernel.NewTextRef(def.NameKey, nil)),
@@ -351,6 +365,7 @@ func (e *Engine) QueryItems(lang string) ItemsView {
 				DepreciationPerMonth: def.DepreciationPerMonth,
 				AppreciationPerMonth: def.AppreciationPerMonth,
 				AlreadyOwned:         alreadyOwned,
+				MinAge:               minAge,
 				EligibilityBlocked:   eligibilityBlocked,
 				EligibilityReason:    reason,
 				CooldownMonths:       elig.CooldownMonths,

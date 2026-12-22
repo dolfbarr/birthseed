@@ -1,10 +1,11 @@
-/* Center Workspace Renderers: Story, Life, Money, World, People & Power, Death Succession (v2.7.0) */
+/* Center Workspace Renderers: Focused Interrupt Modal, Story, Life, Money, World, People & Power, Death Succession */
 
-import { state, UI_COPY, $ } from './state.js';
-import { formatMoney, esc } from './format.js';
-import { t, humanizeEnum } from './i18n_ui.js';
+import { state, UI_COPY, $, isLightTheme } from './state.js';
+import { formatMoney, formatAge, formatMonths, esc, renderSkeleton } from './format.js';
+import { t, icon, humanizeEnum, explainTypologyCode } from './i18n_ui.js';
 import {
   buildWorldMapSVG,
+  bindWorldMapInteractions,
   buildTimelineDAGHTML,
   buildShareableLifeCardSVG,
   buildGompertzSurvivalSVG,
@@ -28,38 +29,70 @@ import {
 import { renderCapitalPanel } from './render_capital.js';
 import { renderPowerPanel } from './render_power.js';
 
+// Focused Decision Interrupt Modal (#dlg-interrupt) with 1–9 keyboard shortcuts & auto-resume pill
 export function renderInterrupts(intrs, onResolve, onForkHere) {
-  const banner = $('interrupt-banner');
-  if (!banner) return;
+  const dlg = $('dlg-interrupt');
+  if (!dlg) return;
   const ov = (state.bundle && state.bundle.overview) || {};
+  const ru = state.lang === 'ru';
   if (!intrs || !intrs.length || (state.autopilotEnabled && state.hideDecisionCardsAuto)) {
-    banner.classList.add('hidden');
+    if (dlg.open) dlg.close();
     return;
   }
   const head = intrs[0];
-  banner.classList.remove('hidden');
-  $('intr-title').textContent = (head.title && head.title.text) || humanizeEnum(head.id);
-  $('intr-body').textContent = (head.body && head.body.text) || '';
-  const choices = head.choices && head.choices.length ? head.choices : [{ id: '', label: { text: 'Continue' } }];
-  const forkBtn = !ov.ironman_mode
-    ? `<button id="btn-intr-fork-here" class="cmd-btn" type="button">${esc(state.lang === 'ru' ? 'Что если? Развилка здесь' : 'What If? Fork Here')}</button>`
-    : '';
-  $('intr-choices').innerHTML = choices.map((ch) => {
-    const costStr = ch.cost ? ` (${formatMoney(ch.cost)})` : '';
-    return `<button class="cmd-btn cmd-primary" data-intr="${esc(head.id)}" data-choice="${esc(ch.id)}" type="button">${esc((ch.label && ch.label.text) || humanizeEnum(ch.id) || 'Continue')}${esc(costStr)}</button>`;
-  }).join('') + forkBtn;
-  $('intr-choices').querySelectorAll('button[data-intr]').forEach((btn) => {
-    btn.addEventListener('click', () => onResolve(btn.dataset.intr, btn.dataset.choice));
-  });
-  const fb = $('btn-intr-fork-here');
-  if (fb && onForkHere) {
-    fb.addEventListener('click', () => onForkHere(`What-If: ${(head.title && head.title.text) || head.id}`));
+  if ($('dlg-interrupt-title')) $('dlg-interrupt-title').textContent = (head.title && head.title.text) || humanizeEnum(head.id);
+  if ($('intr-date-badge')) $('intr-date-badge').textContent = ov.date || '';
+  if ($('intr-body')) $('intr-body').textContent = (head.body && head.body.text) || '';
+  if ($('intr-hotkey-hint')) $('intr-hotkey-hint').textContent = t('intr.hotkey_hint');
+
+  const autoPill = $('intr-autoresume-pill');
+  if (autoPill) {
+    if (state.resumePlayAfterInterrupt) {
+      autoPill.classList.remove('hidden');
+      autoPill.innerHTML = `${icon('play', 'ico-xs')} ${esc(t('intr.auto_resume'))}`;
+    } else {
+      autoPill.classList.add('hidden');
+    }
+  }
+
+  const choices = head.choices && head.choices.length
+    ? head.choices
+    : [{ id: '', label: { text: ru ? 'Продолжить' : 'Continue' } }];
+  const choicesEl = $('intr-choices');
+  if (choicesEl) {
+    choicesEl.innerHTML = choices.map((ch, idx) => {
+      const costStr = ch.cost ? `<span class="pill">${esc(formatMoney(ch.cost))}</span>` : '';
+      const keyBadge = idx < 9 ? `<kbd class="keycap">${idx + 1}</kbd>` : '';
+      return `<button class="intr-choice-btn" data-intr="${esc(head.id)}" data-choice="${esc(ch.id)}" data-choice-idx="${idx + 1}" type="button">
+        <span class="intr-choice-left">${keyBadge}<span>${esc((ch.label && ch.label.text) || humanizeEnum(ch.id) || (ru ? 'Продолжить' : 'Continue'))}</span></span>
+        ${costStr}
+      </button>`;
+    }).join('');
+    choicesEl.querySelectorAll('button[data-intr]').forEach((btn) => {
+      btn.addEventListener('click', () => onResolve(btn.dataset.intr, btn.dataset.choice));
+    });
+  }
+
+  const secEl = $('intr-secondary-actions');
+  if (secEl) {
+    secEl.innerHTML = !ov.ironman_mode
+      ? `<button id="btn-intr-fork-here" class="cmd-btn" type="button">${icon('git-branch', 'ico-xs')} ${esc(t('intr.fork_here'))}</button>`
+      : '';
+    const fb = $('btn-intr-fork-here');
+    if (fb && onForkHere) {
+      fb.addEventListener('click', () => onForkHere(`${ru ? 'Развилка' : 'What-If'}: ${(head.title && head.title.text) || head.id}`));
+    }
+  }
+
+  if (!dlg.open) {
+    try { dlg.showModal(); } catch { /* ignore if another modal is transitioning */ }
   }
 }
 
 export function renderBook() {
   const art = $('book-article');
   if (!art) return;
+  const ru = state.lang === 'ru';
   const copy = UI_COPY[state.lang] || UI_COPY.en;
   const book = state.book;
   const ov = (state.bundle && state.bundle.overview) || {};
@@ -75,26 +108,33 @@ export function renderBook() {
     return;
   }
   const ch = book.chapters[state.chapterIdx] || book.chapters[book.chapters.length - 1];
-  if ($('center-badge')) $('center-badge').textContent = `Ch. ${ch.number}`;
-  if ($('book-footer-left')) $('book-footer-left').textContent = `${state.lang === 'ru' ? 'Глава' : 'Chapter'} ${state.chapterIdx + 1} / ${book.chapters.length} · ${book.total_events || 0}`;
+  if ($('center-badge')) $('center-badge').textContent = `${ru ? 'Гл.' : 'Ch.'} ${ch.number}`;
+  if ($('book-footer-left')) $('book-footer-left').textContent = `${ru ? 'Глава' : 'Chapter'} ${state.chapterIdx + 1} / ${book.chapters.length} · ${book.total_events || 0}`;
 
   const paras = (ch.paragraphs || []).map((p) => `<p class="book-prose">${esc(p.text)}</p>`).join('');
   const highs = (ch.highlights || []).map((hl) => `<div class="book-milestone"><strong>${esc(hl.label)}:</strong> ${esc(hl.value)}</div>`).join('');
   art.innerHTML = `
-    <div class="book-meta">${esc(book.title || '')} · ${ch.start_year}–${ch.end_year} · Age ${ch.start_age}–${ch.end_age}${ch.city ? ' · ' + esc(ch.city) : ''}</div>
-    <h1 class="book-headline">${esc(ch.title || 'Chapter')}</h1>
+    <div class="book-meta">${esc(book.title || '')} · ${ch.start_year}–${ch.end_year} · ${esc(ru ? 'Возраст' : 'Age')} ${ch.start_age}–${ch.end_age}${ch.city ? ' · ' + esc(ch.city) : ''}</div>
+    <h1 class="book-headline">${esc(ch.title || (ru ? 'Глава' : 'Chapter'))}</h1>
     ${paras || `<p class="book-prose">${esc(copy.noChapters)}</p>`}
     ${highs}`;
 }
 
-export function renderChronicle(entries, onStarToggle) {
+export function renderChronicle(entries) {
   const el = $('chronicle-list');
   if (!el) return;
+  const ru = state.lang === 'ru';
   const cat = state.chronFilter || 'all';
   const query = String(state.chronSearch || '').trim().toLowerCase();
   const milestonesOnly = Boolean(state.chronMilestonesOnly);
   const ov = (state.bundle && state.bundle.overview) || {};
-  const starredSet = new Set(Array.isArray(ov.starred_chronicle_seqs) ? ov.starred_chronicle_seqs : []);
+
+  // Merge backend starred_chronicle_seqs with client bookmarkedSeqs
+  const starredSet = new Set(state.bookmarkedSeqs || []);
+  if (Array.isArray(ov.starred_chronicle_seqs)) {
+    ov.starred_chronicle_seqs.forEach((s) => starredSet.add(Number(s)));
+  }
+
   document.querySelectorAll('[data-chron-cat]').forEach((b) => {
     b.classList.toggle('cmd-primary', b.dataset.chronCat === cat);
   });
@@ -105,8 +145,8 @@ export function renderChronicle(entries, onStarToggle) {
   if (otdStrip) {
     if (otdItems.length) {
       otdStrip.classList.remove('hidden');
-      otdStrip.innerHTML = `<div class="section-title">${esc(state.lang === 'ru' ? 'В этот день — 10 / 20 / 30 лет назад' : 'On This Day — 10 / 20 / 30 Years Ago')}</div>` +
-        otdItems.map((it) => `<div class="small-note"><strong>${it.years_ago}y (${esc(it.date)}):</strong> ${esc(it.text)}</div>`).join('');
+      otdStrip.innerHTML = `<div class="section-title">${esc(ru ? 'В этот день — 10 / 20 / 30 лет назад' : 'On This Day — 10 / 20 / 30 Years Ago')}</div>` +
+        otdItems.map((it) => `<div class="small-note"><strong>${esc(formatAge(it.years_ago, state.lang))} · ${esc(it.date)}:</strong> ${esc(it.text)}</div>`).join('');
     } else {
       otdStrip.classList.add('hidden');
     }
@@ -114,17 +154,37 @@ export function renderChronicle(entries, onStarToggle) {
 
   const list = (entries || []).filter((c) => {
     if (cat !== 'all' && String(c.category || '').toLowerCase() !== cat) return false;
-    if (milestonesOnly && !starredSet.has(c.seq) && !['life', 'career', 'social'].includes(String(c.category || '').toLowerCase())) return false;
+    if (milestonesOnly && !starredSet.has(Number(c.seq))) return false;
     if (query && !String(c.text || '').toLowerCase().includes(query) && !String(c.date || '').toLowerCase().includes(query)) return false;
     return true;
   });
-  if (!list.length) {
-    el.innerHTML = `<div class="muted small-note">${esc(t('story.no_chapters'))}</div>`;
+
+  const playerNotes = (state.domainViews.player_notes || []).filter((n) => {
+    if (!n || !n.text) return false;
+    if (cat !== 'all' && cat !== 'event') return false;
+    if (milestonesOnly) return false;
+    if (query && !String(n.text).toLowerCase().includes(query)) return false;
+    return true;
+  });
+
+  if (!list.length && !playerNotes.length) {
+    el.innerHTML = `<div class="muted small-note">${esc(milestonesOnly ? (ru ? 'В закладках пока нет записей — нажмите на звёздочку рядом с событием.' : 'No bookmarked entries yet — click the star next to any entry.') : t('story.no_chapters'))}</div>`;
     return;
   }
   if (entries && entries.length) state.chronicleBefore = entries[0].seq || 0;
+
   let lastYear = '';
   const rowsHTML = [];
+  if (playerNotes.length) {
+    playerNotes.slice().reverse().forEach((n) => {
+      rowsHTML.push(`
+        <div class="chron-row chron-row-note">
+          <span class="pill pill-accent">${icon('note', 'ico-xs')} ${esc(ru ? 'Заметка' : 'Note')}</span>
+          <span class="chron-date">${esc(ru ? `Мес. ${n.tick ?? 0}` : `M${n.tick ?? 0}`)}</span>
+          <div><span>${esc(n.text)}</span></div>
+        </div>`);
+    });
+  }
   list.slice().reverse().forEach((c) => {
     const yrMatch = String(c.date || '').match(/\d{4}/);
     const yr = yrMatch ? yrMatch[0] : '';
@@ -132,10 +192,10 @@ export function renderChronicle(entries, onStarToggle) {
       lastYear = yr;
       rowsHTML.push(`<div class="chron-year-divider">${esc(yr)}</div>`);
     }
-    const isStarred = starredSet.has(c.seq);
+    const isStarred = starredSet.has(Number(c.seq));
     rowsHTML.push(`
       <div class="chron-row">
-        <button class="chron-star-btn ${isStarred ? 'starred' : ''}" data-star-seq="${esc(String(c.seq || 0))}" type="button" title="Star / Bookmark">${isStarred ? '★' : '☆'}</button>
+        <button class="chron-star-btn ${isStarred ? 'starred' : ''}" data-star-seq="${esc(String(c.seq || 0))}" type="button" aria-pressed="${isStarred ? 'true' : 'false'}" title="${esc(ru ? 'В закладки' : 'Bookmark entry')}">${icon(isStarred ? 'star-filled' : 'star', 'ico-xs')}</button>
         <span class="chron-date">${esc(c.date)}</span>
         <div>
           <span>${esc(c.text)}</span>
@@ -144,17 +204,17 @@ export function renderChronicle(entries, onStarToggle) {
       </div>`);
   });
   el.innerHTML = rowsHTML.join('');
-  if (onStarToggle) {
-    el.querySelectorAll('[data-star-seq]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const seq = Number(btn.dataset.starSeq || 0);
-        if (seq > 0) onStarToggle(seq);
-      });
-    });
+
+  const sentinel = $('chron-scroll-sentinel');
+  if (sentinel) {
+    if (state.chronLoadingMore) sentinel.innerHTML = renderSkeleton('cards');
+    else if (state.chronExhausted) sentinel.textContent = t('story.end_of_chronicle');
+    else sentinel.textContent = '';
   }
 }
 
 export function renderStoryGroup(timelines, worldNews) {
+  const ru = state.lang === 'ru';
   const sub = state.storySub || 'book';
   document.querySelectorAll('[data-story-sub]').forEach((b) => {
     b.classList.toggle('cmd-primary', b.dataset.storySub === sub);
@@ -170,10 +230,10 @@ export function renderStoryGroup(timelines, worldNews) {
     if (nwEl) {
       const items = (worldNews && worldNews.items) || [];
       nwEl.innerHTML = items.map((n) => `
-        <div class="chron-row">
+        <div class="chron-row chron-row-news">
           <span class="chron-date">${esc(n.date)}</span>
           <div><span class="pill">${esc(humanizeEnum(n.category))}</span> ${esc(n.text)}</div>
-        </div>`).join('') || '<div class="muted small-note">No global headlines recorded yet.</div>';
+        </div>`).join('') || `<div class="muted small-note">${esc(ru ? 'Мировых заголовков пока нет.' : 'No global headlines recorded yet.')}</div>`;
     }
   } else if (sub === 'dag') {
     const dagEl = $('story-dag-wrap');
@@ -184,6 +244,7 @@ export function renderStoryGroup(timelines, worldNews) {
 export function renderTradeTicket(onApply) {
   const box = $('trade-ticket');
   if (!box) return;
+  const ru = state.lang === 'ru';
   const m = state.tradeMarket;
   if (!m) {
     box.classList.add('hidden');
@@ -192,17 +253,17 @@ export function renderTradeTicket(onApply) {
   box.classList.remove('hidden');
   const liq = state.tradeLiq;
   const sellBtns = (liq && liq.items && liq.items.length)
-    ? liq.items.map((p) => `<button class="cmd-btn" data-sell-millis="${esc(String(p.qty_millis))}" type="button">Sell ${esc(p.label)} (${esc(p.gross_text || '')})</button>`).join('')
-    : '<span class="muted small-note">No sellable shares held.</span>';
+    ? liq.items.map((p) => `<button class="cmd-btn" data-sell-millis="${esc(String(p.qty_millis))}" type="button">${esc(ru ? 'Продать' : 'Sell')} ${esc(p.label)} · ${esc(p.gross_text || '')}</button>`).join('')
+    : `<span class="muted small-note">${esc(ru ? 'Нет акций для продажи.' : 'No sellable shares held.')}</span>`;
   box.innerHTML = `
     <div class="kv-row">
-      <strong class="accent">Trade Ticket: ${esc(m.ticker || m.sector_id)} · ${esc(m.name)} (${esc(formatMoney(m.price))})</strong>
-      <button id="btn-close-ticket" class="link-btn" type="button">Close</button>
+      <strong class="accent">${esc(ru ? 'Заявка' : 'Trade Ticket')}: ${esc(m.ticker || m.sector_id)} · ${esc(m.name)} · ${esc(formatMoney(m.price))}</strong>
+      <button id="btn-close-ticket" class="link-btn" type="button">${esc(ru ? 'Закрыть' : 'Close')}</button>
     </div>
     <div class="form-row">
-      <label class="field-label" for="trade-buy-qty">Shares</label>
+      <label class="field-label" for="trade-buy-qty">${esc(ru ? 'Акций' : 'Shares')}</label>
       <input id="trade-buy-qty" class="text-input" style="max-width:110px" type="number" min="1" step="1" value="1">
-      <button id="btn-trade-buy" class="cmd-btn cmd-primary" type="button">Buy Shares</button>
+      <button id="btn-trade-buy" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Купить акции' : 'Buy Shares')}</button>
     </div>
     <div class="form-row">${sellBtns}</div>`;
   const closeBtn = $('btn-close-ticket');
@@ -222,6 +283,7 @@ export function renderTradeTicket(onApply) {
 }
 
 export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) {
+  const ru = state.lang === 'ru';
   const sum = $('portfolio-summary');
   if (sum) {
     sum.innerHTML = `
@@ -232,6 +294,7 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
   }
   renderTradeTicket(onApply);
   const tbl = $('markets-full-table');
+  const age = Number((state.bundle && state.bundle.overview && state.bundle.overview.age_years) || 0);
   if (tbl) {
     const rows = (markets || []).slice(0, 60).map((m, i) => {
       const ch = Number(m.change_1m_pct || 0);
@@ -243,10 +306,10 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
         <td class="num">${esc(formatMoney(m.price))}</td>
         <td class="num ${cls}">${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%</td>
         <td class="num">${m.held_shares || 0}</td>
-        <td><button class="cmd-btn" data-trade-idx="${i}" type="button">Trade</button></td>
+        <td>${age >= 18 ? `<button class="cmd-btn" data-trade-idx="${i}" type="button">${esc(ru ? 'Торговать' : 'Trade')}</button>` : `<span class="muted small-note">18+</span>`}</td>
       </tr>`;
     }).join('');
-    tbl.innerHTML = `<table class="data-table"><thead><tr><th>Ticker</th><th>Instrument</th><th>Country</th><th class="num">Price</th><th class="num">1M %</th><th class="num">Held</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table>`;
+    tbl.innerHTML = `<table class="data-table"><thead><tr><th>${esc(ru ? 'Тикер' : 'Ticker')}</th><th>${esc(ru ? 'Инструмент' : 'Instrument')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Цена' : 'Price')}</th><th class="num">1M %</th><th class="num">${esc(ru ? 'В портфеле' : 'Held')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows}</tbody></table>`;
     if (onSelectTrade) {
       tbl.querySelectorAll('[data-trade-idx]').forEach((btn) => {
         btn.addEventListener('click', () => onSelectTrade(markets[Number(btn.dataset.tradeIdx)]));
@@ -263,16 +326,20 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
 export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandlers = {}) {
   const el = $('life-content');
   if (!el) return;
+  const ru = state.lang === 'ru';
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const age = Number(ov.age_years || 0);
+  const darkMode = !isLightTheme(state.theme);
+
   document.querySelectorAll('[data-life-sub]').forEach((b) => {
     b.classList.toggle('cmd-primary', b.dataset.lifeSub === sub);
   });
   if (sub === 'profile') {
-    const isLight = state.theme === 'parchment' || state.theme === 'nordic';
     renderProfileIdentityView(el, views.identity, onApply, onOpenActions, {
       typology: views.typology,
       aspiration_pairs: views.aspiration_pairs,
       lang: state.lang,
-      darkMode: !isLight,
+      darkMode,
       onSaveAspiration: extraHandlers.onSaveAspiration,
       onExportAlbum: extraHandlers.onExportAlbum,
     });
@@ -288,7 +355,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
   }
   const data = views[sub];
   if (!data) {
-    el.innerHTML = '<div class="muted small-note">Loading…</div>';
+    el.innerHTML = renderSkeleton('kpi-table');
     return;
   }
   if (sub === 'benchmarks') {
@@ -302,12 +369,13 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         <td class="accent">${esc(r.summary_label || '')}</td>
       </tr>`).join('');
     const survSVG = buildGompertzSurvivalSVG(views.survival_curve, state.lang);
-    el.innerHTML = `<div class="muted small-note">Benchmarks · ${esc(data.country_iso3 || '')} · Age ${data.age_years || 0}</div>
-      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Metric</th><th class="num">Value</th><th class="num">Cohort</th><th class="num">Country</th><th class="num">Global</th><th>Standing</th></tr></thead><tbody>${rows}</tbody></table></div>
+    el.innerHTML = `<div class="muted small-note">${esc(ru ? 'Сравнение со сверстниками' : 'Benchmarks')} · ${esc(data.country_iso3 || '')} · ${esc(formatAge(data.age_years || 0, state.lang))}</div>
+      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th class="num">${esc(ru ? 'Значение' : 'Value')}</th><th class="num">${esc(ru ? 'Сверстники' : 'Cohort')}</th><th class="num">${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Мир' : 'Global')}</th><th>${esc(ru ? 'Уровень' : 'Standing')}</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${survSVG}`;
     return;
   }
   const items = data.items || [];
+  const loadWord = ru ? 'Нагрузка' : 'Load';
   if (sub === 'career') {
     const meta = data.meta || {};
     const rows = items.slice(0, 30).map((r) => `
@@ -315,12 +383,11 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         <td class="bold">${esc(r.name)}</td>
         <td>${esc(r.sector)}</td>
         <td class="num">${esc(r.salary_text || '')}</td>
-        <td>${r.eligible ? `<button class="cmd-btn cmd-primary" data-apply-job="${esc(r.def_id)}" type="button">Apply</button>` : `<span class="muted small-note">${esc(r.block_reason || 'Blocked')}</span>`}</td>
+        <td>${r.eligible ? `<button class="cmd-btn cmd-primary" data-apply-job="${esc(r.def_id)}" type="button">${esc(ru ? 'Откликнуться' : 'Apply')}</button>` : `<span class="muted small-note">${esc(r.block_reason || (ru ? 'Недоступно' : 'Locked'))}</span>`}</td>
       </tr>`).join('');
     const cs = views.creative_studio;
     const csMeta = (cs && cs.meta) || {};
     const csCatalog = (cs && cs.items) || [];
-    const ru = state.lang === 'ru';
     let studioHTML = '';
     if (cs && csMeta.unlocked) {
       const ch = csMeta.channel || null;
@@ -331,20 +398,20 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       const nicheSel = niches.map((n) => `<option value="${esc(n.niche)}"${ch && ch.niche === n.niche ? ' selected' : ''}>${esc(n.label)}</option>`).join('');
       const policyBtns = policies.map((pol) => `<button class="cmd-btn${pol.current ? ' cmd-primary' : ''}" data-creator-policy="${esc(pol.policy)}" type="button">${esc(pol.label)}</button>`).join('');
       const projBlock = proj
-        ? `<div class="kv-row"><span>${esc(ru ? 'В производстве' : 'In Production')}: <strong>${esc(proj.medium_label)}</strong></span><span class="num accent">${proj.months_done}/${proj.months_total}m · Q ${Math.round(proj.quality_score || 0)}</span></div>`
-        : `<div class="action-row">${projOpts.map((opt) => `<button class="cmd-btn${opt.can_start ? ' cmd-primary' : ''}" data-start-creative="${esc(opt.medium)}" data-creative-budget="${esc(String(opt.min_budget_usd || 0))}" ${opt.can_start ? '' : 'disabled'} type="button">${esc(opt.label)} (${esc(formatMoney(opt.min_budget))}, ${opt.months}m)</button>`).join('')}</div>`;
+        ? `<div class="kv-row"><span>${esc(ru ? 'В производстве' : 'In Production')}: <strong>${esc(proj.medium_label)}</strong></span><span class="num accent">${proj.months_done}/${proj.months_total} ${esc(ru ? 'мес.' : 'm')} · Q ${Math.round(proj.quality_score || 0)}</span></div>`
+        : `<div class="action-row">${projOpts.map((opt) => `<button class="cmd-btn${opt.can_start ? ' cmd-primary' : ''}" data-start-creative="${esc(opt.medium)}" data-creative-budget="${esc(String(opt.min_budget_usd || 0))}" ${opt.can_start ? '' : 'disabled'} type="button">${esc(opt.label)} · ${esc(formatMoney(opt.min_budget))} · ${esc(formatMonths(opt.months, state.lang))}</button>`).join('')}</div>`;
       const catRows = csCatalog.slice(0, 8).map((w) => `<tr><td class="bold">${esc(w.medium_label)}</td><td>${esc(w.award_label)}</td><td class="num">${Math.round(w.quality_score || 0)}</td><td class="num pos">${w.rights_sold ? esc(ru ? 'Продано' : 'Sold') : esc(formatMoney(w.monthly_royalty))}</td><td class="num">${esc(formatMoney(w.lifetime_revenue))}</td></tr>`).join('');
-      const buyoutAmt = csMeta.buyout_value && Number(csMeta.buyout_value.minor || 0) > 0;
+      const buyoutAmt = csMeta.buyout_value && Number(csMeta.buyout_value.minor_units || csMeta.buyout_value.minor || 0) > 0;
       const idol = csMeta.idol || {};
       const sym = csMeta.symphony || {};
       const idolHTML = `
         <div class="divider-top" id="idol-symphony-panel">
           <div class="kv-row">
             <strong>${esc(ru ? 'Сценическое искусство: Айдол и Симфония' : 'Performing Arts: Idol & Symphony')}</strong>
-            <span class="pill">${idol.active ? `${esc(idol.stage_label || idol.stage)} · ${(idol.fanclub_size || 0).toLocaleString()} ${esc(ru ? 'фан.' : 'fans')}` : sym.active ? `${esc(sym.chair_label || sym.chair_rank)} (${esc(sym.tier_label || '')})` : esc(ru ? 'Доступно к отбору' : 'Auditions Open')}</span>
+            <span class="pill">${idol.active ? `${esc(idol.stage_label || idol.stage)} · ${(idol.fanclub_size || 0).toLocaleString()} ${esc(ru ? 'фан.' : 'fans')}` : sym.active ? `${esc(sym.chair_label || sym.chair_rank)}${sym.tier_label ? ` · ${esc(sym.tier_label)}` : ''}` : esc(ru ? 'Доступно к отбору' : 'Auditions Open')}</span>
           </div>
-          ${idol.active ? `<div class="small-note muted">${esc(ru ? 'Вокал/Танцы' : 'Vocal/Dance')}: ${Math.round(idol.vocal_skill || 0)}/${Math.round(idol.dance_skill || 0)} · ${esc(ru ? 'Контракт' : 'Contract')}: ${idol.contract_months_left || 0}m · ${esc(ru ? 'Долг стажёра' : 'Trainee Debt')}: ${esc(formatMoney(idol.trainee_debt))}</div>` : ''}
-          ${sym.active ? `<div class="small-note muted">${esc(ru ? 'Симфония' : 'Symphony')}: ${esc(sym.chair_label || '')} · ${esc(formatMoney(sym.monthly_stipend))}/m · ${sym.concerts_played || 0} ${esc(ru ? 'конц.' : 'concerts')}</div>` : ''}
+          ${idol.active ? `<div class="small-note muted">${esc(ru ? 'Вокал/Танцы' : 'Vocal/Dance')}: ${Math.round(idol.vocal_skill || 0)}/${Math.round(idol.dance_skill || 0)} · ${esc(ru ? 'Контракт' : 'Contract')}: ${esc(formatMonths(idol.contract_months_left || 0, state.lang))} · ${esc(ru ? 'Долг стажёра' : 'Trainee Debt')}: ${esc(formatMoney(idol.trainee_debt))}</div>` : ''}
+          ${sym.active ? `<div class="small-note muted">${esc(ru ? 'Симфония' : 'Symphony')}: ${esc(sym.chair_label || '')} · ${esc(formatMoney(sym.monthly_stipend))}/${esc(ru ? 'мес.' : 'm')} · ${sym.concerts_played || 0} ${esc(ru ? 'конц.' : 'concerts')}</div>` : ''}
           <div class="action-row">
             ${idol.can_audition ? `<button class="cmd-btn" data-idol-audition="mid_tier" type="button">${esc(ru ? 'Прослушивание айдола' : 'Audition Idol Agency')}</button>` : ''}
             ${idol.can_debut ? `<button class="cmd-btn cmd-primary" data-idol-act="debut_eval" type="button">${esc(ru ? 'Оценка дебюта' : 'Debut Evaluation')}</button>` : ''}
@@ -358,17 +425,17 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       <div class="card divider-top" id="creative-studio-panel">
         <div class="kv-row">
           <div class="section-title">${esc(ru ? 'Творческая и медиа-студия' : 'Creative & Media Studio')}</div>
-          <span class="pill">${csMeta.active_bandwidth || 0} BW · ${esc(formatMoney(csMeta.total_royalties))}</span>
+          <span class="pill">${esc(loadWord)} ${csMeta.active_bandwidth || 0} · ${esc(formatMoney(csMeta.total_royalties))}</span>
         </div>
         <div class="form-row">
           <label class="field-label" for="creator-niche-select">${esc(ru ? 'Ниша канала' : 'Channel Niche')}</label>
           <select id="creator-niche-select" class="select-input">${nicheSel}</select>
-          ${ch ? `<span class="muted small-note">${(ch.subscribers || 0).toLocaleString()} ${esc(ru ? 'подп.' : 'subs')} · ${esc(formatMoney(ch.ad_rev))}/m</span>` : ''}
+          ${ch ? `<span class="muted small-note">${(ch.subscribers || 0).toLocaleString()} ${esc(ru ? 'подп.' : 'subs')} · ${esc(formatMoney(ch.ad_rev))}/${esc(ru ? 'мес.' : 'm')}</span>` : ''}
         </div>
         <div class="action-row">${policyBtns}</div>
         ${projBlock}
         ${catRows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Проект' : 'Work')}</th><th>${esc(ru ? 'Оценка' : 'Reception')}</th><th class="num">Q</th><th class="num">${esc(ru ? 'Роялти/м' : 'Royalty/m')}</th><th class="num">${esc(ru ? 'Всего' : 'Lifetime')}</th></tr></thead><tbody>${catRows}</tbody></table></div>` : ''}
-        ${buyoutAmt ? `<div class="action-row"><button class="cmd-btn" data-sell-catalog="1" type="button">${esc(ru ? 'Продать права на каталог' : 'Sell Catalog IP Rights')} (${esc(formatMoney(csMeta.buyout_value))})</button></div>` : ''}
+        ${buyoutAmt ? `<div class="action-row"><button class="cmd-btn" data-sell-catalog="1" type="button">${esc(ru ? 'Продать права на каталог' : 'Sell Catalog IP Rights')} · ${esc(formatMoney(csMeta.buyout_value))}</button></div>` : ''}
         ${idolHTML}
       </div>`;
     }
@@ -378,13 +445,13 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     let inventorHTML = '';
     if (inv && invMeta.unlocked) {
       const invOpts = invMeta.options || [];
-      const protoBtns = invOpts.map((opt) => `<button class="cmd-btn${opt.can_start ? ' cmd-primary' : ''}" data-start-proto="${esc(opt.domain)}" data-proto-budget="${esc(String(opt.min_budget_usd || 0))}" ${opt.can_start ? '' : 'disabled'} type="button">${esc(opt.label)} (${esc(formatMoney(opt.min_budget))}, ${opt.months}m)</button>`).join('');
-      const protoRows = invItems.slice(0, 8).map((pr) => `<tr><td class="bold">${esc(pr.domain_label)}</td><td>${esc(pr.stage_label)}</td><td class="num">${pr.months_done}/${pr.months_total}m</td><td class="num">${Math.round(pr.quality_score || 0)}</td><td class="num pos">${esc(formatMoney(pr.monthly_royalty))}</td><td>${pr.can_commercialize ? `<button class="cmd-btn cmd-primary" data-comm-proto="${esc(pr.id)}" data-comm-mode="license" type="button">${esc(ru ? 'Лицензия' : 'License')}</button> <button class="cmd-btn" data-comm-proto="${esc(pr.id)}" data-comm-mode="product_launch" type="button">${esc(ru ? 'Запуск' : 'Launch')}</button>` : esc(formatMoney(pr.lifetime_revenue))}</td></tr>`).join('');
+      const protoBtns = invOpts.map((opt) => `<button class="cmd-btn${opt.can_start ? ' cmd-primary' : ''}" data-start-proto="${esc(opt.domain)}" data-proto-budget="${esc(String(opt.min_budget_usd || 0))}" ${opt.can_start ? '' : 'disabled'} type="button">${esc(opt.label)} · ${esc(formatMoney(opt.min_budget))} · ${esc(formatMonths(opt.months, state.lang))}</button>`).join('');
+      const protoRows = invItems.slice(0, 8).map((pr) => `<tr><td class="bold">${esc(pr.domain_label)}</td><td>${esc(pr.stage_label)}</td><td class="num">${pr.months_done}/${pr.months_total} ${esc(ru ? 'мес.' : 'm')}</td><td class="num">${Math.round(pr.quality_score || 0)}</td><td class="num pos">${esc(formatMoney(pr.monthly_royalty))}</td><td>${pr.can_commercialize ? `<button class="cmd-btn cmd-primary" data-comm-proto="${esc(pr.id)}" data-comm-mode="license" type="button">${esc(ru ? 'Лицензия' : 'License')}</button> <button class="cmd-btn" data-comm-proto="${esc(pr.id)}" data-comm-mode="product_launch" type="button">${esc(ru ? 'Запуск' : 'Launch')}</button>` : esc(formatMoney(pr.lifetime_revenue))}</td></tr>`).join('');
       inventorHTML = `
       <div class="card divider-top" id="inventor-lab-panel">
         <div class="kv-row">
           <div class="section-title">${esc(ru ? 'Лаборатория изобретателя' : "Inventor's Lab")}</div>
-          <span class="pill">${invMeta.active_bandwidth || 0} BW · ${invMeta.total_count || 0}/${invMeta.max_prototypes || 16} · ${esc(formatMoney(invMeta.monthly_royalty))}/m</span>
+          <span class="pill">${esc(loadWord)} ${invMeta.active_bandwidth || 0} · ${invMeta.total_count || 0}/${invMeta.max_prototypes || 16} · ${esc(formatMoney(invMeta.monthly_royalty))}/${esc(ru ? 'мес.' : 'm')}</span>
         </div>
         <div class="action-row">${protoBtns}</div>
         ${protoRows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Прототип' : 'Prototype')}</th><th>${esc(ru ? 'Этап' : 'Stage')}</th><th class="num">${esc(ru ? 'Срок' : 'Term')}</th><th class="num">Q</th><th class="num">${esc(ru ? 'Роялти/м' : 'Royalty/m')}</th><th>${esc(ru ? 'Итог / Действие' : 'Action / Total')}</th></tr></thead><tbody>${protoRows}</tbody></table></div>` : ''}
@@ -395,7 +462,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     const spDiscs = (sp && sp.items) || [];
     let sportsHTML = '';
     if (sp && (spMeta.unlocked || spMeta.active || spMeta.retired || spMeta.board_games || spMeta.favorite_club)) {
-      const discSel = spDiscs.map((d) => `<option value="${esc(d.id)}"${spMeta.discipline_id === d.id ? ' selected' : ''}>${esc(d.label)} (${esc(formatMoney(d.camp_fee))})</option>`).join('');
+      const discSel = spDiscs.map((d) => `<option value="${esc(d.id)}"${spMeta.discipline_id === d.id ? ' selected' : ''}>${esc(d.label)} · ${esc(formatMoney(d.camp_fee))}</option>`).join('');
       const proLeagues = spMeta.pro_leagues || [];
       const leagueSel = proLeagues.map((pl) => `<option value="${esc(pl.id)}"${spMeta.pro_team_league_id === pl.id ? ' selected' : ''}>${esc(pl.label)}</option>`).join('');
       const bg = spMeta.board_games || null;
@@ -405,24 +472,24 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       <div class="card divider-top" id="sports-career-panel">
         <div class="kv-row">
           <div class="section-title">${esc(ru ? 'Профессиональный спорт, Олимпиада, Го/Шахматы и клуб' : 'Pro Sports, Olympics, Go/Chess & Fandom')}</div>
-          <span class="pill">${spMeta.active ? `#${spMeta.division_rank || 65} · ${spMeta.wins || 0}-${spMeta.losses || 0} · ${spMeta.championship_titles || 0}★` : spMeta.retired ? esc(spMeta.post_career_role_label || 'Retired') : esc(ru ? 'Готов к дебюту' : 'Circuit Ready')}</span>
+          <span class="pill">${spMeta.active ? `#${spMeta.division_rank || 65} · ${spMeta.wins || 0}-${spMeta.losses || 0} · ${spMeta.championship_titles || 0}` : spMeta.retired ? esc(spMeta.post_career_role_label || (ru ? 'В отставке' : 'Retired')) : esc(ru ? 'Готов к дебюту' : 'Circuit Ready')}</span>
         </div>
         ${spMeta.active || spMeta.retired || medalsTotal > 0 ? `<div class="kpi-strip">
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Лига / Пояс' : 'League / Belt')}</div><div class="kpi-val">${esc(spMeta.pro_team_league_label || spMeta.belt_dan_label || spMeta.league_label || '—')}</div></div>
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пик / Износ' : 'Peak / Wear')}</div><div class="kpi-val">${Math.round((spMeta.athletic_peak_factor || 1) * 100)}% / ${Math.round(spMeta.peak_wear || 0)}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Медали / Пенсия' : 'Olympics / Pension')}</div><div class="kpi-val pos">${spMeta.olympic_gold || 0}G ${spMeta.olympic_silver || 0}S ${spMeta.olympic_bronze || 0}B · ${esc(formatMoney(spMeta.olympic_pension_monthly))}/m</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Медали / Пенсия' : 'Olympics / Pension')}</div><div class="kpi-val pos">${spMeta.olympic_gold || 0}G ${spMeta.olympic_silver || 0}S ${spMeta.olympic_bronze || 0}B · ${esc(formatMoney(spMeta.olympic_pension_monthly))}/${esc(ru ? 'мес.' : 'm')}</div></div>
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Гонорары' : 'Career Purse')}</div><div class="kpi-val pos">${esc(formatMoney(spMeta.lifetime_purse))}</div></div>
         </div>` : ''}
         ${!spMeta.retired ? `<div class="form-row">
           <label class="field-label" for="sports-discipline-select">${esc(ru ? 'Дисциплина' : 'Discipline')}</label>
           <select id="sports-discipline-select" class="select-input">${discSel}</select>
-          ${spMeta.suspended ? `<span class="pill neg">${esc(ru ? 'Отстранён' : 'Suspended')} (${spMeta.suspension_months_left || 0}m)</span>` : spMeta.cooldown_months_left > 0 ? `<span class="muted small-note">${esc(ru ? 'Восстановление' : 'Recovery')}: ${spMeta.cooldown_months_left}m</span>` : ''}
+          ${spMeta.suspended ? `<span class="pill neg">${esc(ru ? 'Отстранён' : 'Suspended')} · ${esc(formatMonths(spMeta.suspension_months_left || 0, state.lang))}</span>` : spMeta.cooldown_months_left > 0 ? `<span class="muted small-note">${esc(ru ? 'Восстановление' : 'Recovery')}: ${esc(formatMonths(spMeta.cooldown_months_left, state.lang))}</span>` : ''}
         </div>
         <div class="action-row">
           <button class="cmd-btn cmd-primary" data-sports-bout="0" ${spMeta.can_compete ? '' : 'disabled'} type="button">${esc(ru ? 'Назначить бой / сезон' : 'Schedule Bout / Season')}</button>
           ${spMeta.can_title_bout ? `<button class="cmd-btn cmd-primary" data-sports-bout="1" type="button">${esc(ru ? 'Титульный бой' : 'Championship Bout')}</button>` : ''}
           ${spMeta.can_compete_olympics ? `<button class="cmd-btn cmd-primary" data-sports-olympics="1" type="button">${esc(ru ? 'Олимпиада / Паралимпиада' : 'Olympic / Paralympic Games')}</button>` : ''}
-          ${spMeta.can_sign_endorsement ? `<button class="cmd-btn" data-sports-endorse="1" type="button">${esc(ru ? 'Подписать спонсорство' : 'Sign Endorsement')} (${esc(formatMoney(spMeta.next_endorsement_monthly))}/m)</button>` : ''}
+          ${spMeta.can_sign_endorsement ? `<button class="cmd-btn" data-sports-endorse="1" type="button">${esc(ru ? 'Подписать спонсорство' : 'Sign Endorsement')} · ${esc(formatMoney(spMeta.next_endorsement_monthly))}/${esc(ru ? 'мес.' : 'm')}</button>` : ''}
           ${spMeta.active ? `<button class="cmd-btn" data-sports-retire="coach" type="button">${esc(ru ? 'Завершить → Тренер' : 'Retire → Coach')}</button>
           <button class="cmd-btn" data-sports-retire="commentator" type="button">${esc(ru ? 'Завершить → Комментатор' : 'Retire → Commentator')}</button>` : ''}
         </div>
@@ -434,12 +501,12 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         </div>` : ''}` : ''}
         <div class="divider-top">
           <div class="kv-row">
-            <span class="small-note muted">${esc(ru ? 'Шахматы Эло / Го (Дан)' : 'Chess Elo / Go (Dan)')}: ${bg ? `Elo ${bg.chess_elo || 0} ${esc(bg.chess_title || '')} · Go ${esc(bg.go_rank || '—')}` : '—'}</span>
-            <span class="small-note muted">${esc(ru ? 'Любимый клуб' : 'Favorite Club')}: ${fc ? `${esc((fc.club_id || '').toUpperCase())} (${fc.matches_attended || 0}m)` : '—'}</span>
+            <span class="small-note muted">${esc(ru ? 'Шахматы Эло / Го' : 'Chess Elo / Go')}: ${bg ? `Elo ${bg.chess_elo || 0} ${esc(bg.chess_title || '')} · Go ${esc(bg.go_rank || '—')}` : '—'}</span>
+            <span class="small-note muted">${esc(ru ? 'Любимый клуб' : 'Favorite Club')}: ${fc ? `${esc((fc.club_id || '').toUpperCase())} · ${fc.matches_attended || 0} ${esc(ru ? 'матчей' : 'matches')}` : '—'}</span>
           </div>
           <div class="action-row">
             <button class="cmd-btn" data-board-tourney="chess" type="button">${esc(ru ? 'Турнир по шахматам' : 'Chess Elo Tournament')}</button>
-            <button class="cmd-btn" data-board-tourney="go_baduk" type="button">${esc(ru ? 'Турнир по го (дан)' : 'Go Dan Tournament')}</button>
+            <button class="cmd-btn" data-board-tourney="go_baduk" type="button">${esc(ru ? 'Турнир по го' : 'Go Dan Tournament')}</button>
             <button class="cmd-btn" data-adopt-club="football" type="button">${esc(ru ? 'Выбрать родной клуб' : 'Adopt Local Club')}</button>
             ${fc ? `<button class="cmd-btn" data-attend-match="derby" type="button">${esc(ru ? 'Пойти на дерби' : 'Attend Derby Match')}</button>` : ''}
           </div>
@@ -448,16 +515,16 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     }
     el.innerHTML = `
       <div class="kpi-strip">
-        <div class="kpi-box"><div class="kpi-lbl">Current Role</div><div class="kpi-val">${esc(meta.career_name || 'None')}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Salary</div><div class="kpi-val pos">${esc(meta.salary_text || '—')}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Education</div><div class="kpi-val">${Math.round(meta.education || 0)}/100</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Credit Score</div><div class="kpi-val accent">${Math.round(meta.credit_score || 0)}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Текущая роль' : 'Current Role')}</div><div class="kpi-val">${esc(meta.career_name || (ru ? 'Нет' : 'None'))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Зарплата' : 'Salary')}</div><div class="kpi-val pos">${esc(meta.salary_text || '—')}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Образование' : 'Education')}</div><div class="kpi-val">${Math.round(meta.education || 0)}/100</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Кредитный рейтинг' : 'Credit Score')}</div><div class="kpi-val accent">${Math.round(meta.credit_score || 0)}</div></div>
       </div>
-      <div class="action-row">
-        <button class="cmd-btn" data-career-act="toggle_job_search" type="button">Toggle Active Job Search</button>
-        ${meta.employed ? '<button class="cmd-btn" data-career-act="negotiate_cola_raise" type="button">Negotiate Raise</button><button class="cmd-btn" data-career-act="resign_job" type="button">Resign</button>' : ''}
-      </div>
-      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Role</th><th>Sector</th><th class="num">Est. Salary</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${age >= 16 ? `<div class="action-row">
+        <button class="cmd-btn" data-career-act="toggle_job_search" type="button">${esc(ru ? 'Поиск работы' : 'Toggle Active Job Search')}</button>
+        ${meta.employed ? `<button class="cmd-btn" data-career-act="negotiate_cola_raise" type="button">${esc(ru ? 'Попросить повышение' : 'Negotiate Raise')}</button><button class="cmd-btn" data-career-act="resign_job" type="button">${esc(ru ? 'Уволиться' : 'Resign')}</button>` : ''}
+      </div>` : `<div class="discover-card"><div class="discover-card-copy"><strong>${icon('briefcase', 'ico')} ${esc(ru ? 'Карьера и рынок труда' : 'Career & Labor Market')}</strong><div class="muted small-note">${esc(ru ? 'Официальное трудоустройство и карьера открываются в старшем подростковом возрасте. Пока сосредоточьтесь на учёбе и развитии талантов.' : 'Formal employment unlocks in late adolescence. Focus on schooling and developing innate talents first.')}</div></div><span class="pill">16+</span></div>`}
+      ${age >= 14 ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Профессия' : 'Role')}</th><th>${esc(ru ? 'Сектор' : 'Sector')}</th><th class="num">${esc(ru ? 'Оценка дохода' : 'Est. Salary')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
       ${studioHTML}
       ${inventorHTML}
       ${sportsHTML}`;
@@ -530,47 +597,47 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       <tr>
         <td class="bold">${esc(l.name)}</td>
         <td class="num">${esc(formatMoney(l.price))}</td>
-        <td>${l.owned ? '<span class="pill pos">Held</span>' : `<button class="cmd-btn" data-buy-cred="${esc(l.def_id)}" ${l.blocked ? 'disabled' : ''} type="button">${l.blocked ? esc(l.reason || 'Locked') : 'Enroll Exam'}</button>`}</td>
+        <td>${l.owned ? `<span class="pill pos">${esc(ru ? 'Есть' : 'Held')}</span>` : `<button class="cmd-btn" data-buy-cred="${esc(l.def_id)}" ${l.blocked ? 'disabled' : ''} type="button">${l.blocked ? esc(l.reason || (ru ? 'Закрыто' : 'Locked')) : esc(ru ? 'Сдать экзамен' : 'Enroll Exam')}</button>`}</td>
       </tr>`).join('');
     const eduBadges = [];
     if (eduMeta.secondary_track_label) eduBadges.push(`<span class="pill">${esc(eduMeta.secondary_track_label)}</span>`);
     if (eduMeta.magnet_school_label) eduBadges.push(`<span class="pill pill-accent">${esc(eduMeta.magnet_school_label)}</span>`);
-    if (eduMeta.national_exam_score > 0) eduBadges.push(`<span class="pill pos">${esc(eduMeta.national_exam_label || 'Exam')}: ${Math.round(eduMeta.national_exam_score)}</span>`);
+    if (eduMeta.national_exam_score > 0) eduBadges.push(`<span class="pill pos">${esc(eduMeta.national_exam_label || (ru ? 'Экзамен' : 'Exam'))}: ${Math.round(eduMeta.national_exam_score)}</span>`);
     if (eduMeta.semester_exchange_label) eduBadges.push(`<span class="pill pill-accent">${esc(eduMeta.semester_exchange_label)}</span>`);
     if (eduMeta.h_index > 0) eduBadges.push(`<span class="pill">h-index: ${eduMeta.h_index}</span>`);
-    if (eduMeta.military_service_months > 0) eduBadges.push(`<span class="pill ${eduMeta.military_pension_vested ? 'pos' : ''}">Military: ${eduMeta.military_service_months}m${eduMeta.military_officer_grade > 0 ? ` · O-${eduMeta.military_officer_grade}` : ''}${eduMeta.military_pension_vested ? ' · 20y DB' : ''}</span>`);
+    if (eduMeta.military_service_months > 0) eduBadges.push(`<span class="pill ${eduMeta.military_pension_vested ? 'pos' : ''}">${esc(ru ? 'Служба' : 'Military')}: ${esc(formatMonths(eduMeta.military_service_months, state.lang))}${eduMeta.military_officer_grade > 0 ? ` · O-${eduMeta.military_officer_grade}` : ''}${eduMeta.military_pension_vested ? ' · 20y DB' : ''}</span>`);
     if (eduMeta.military_academy_label) eduBadges.push(`<span class="pill pill-accent">${esc(eduMeta.military_academy_label)}</span>`);
     el.innerHTML = `
       <div class="card">
         <div class="section-header-row">
-          <strong class="card-title">Degrees &amp; Higher Education</strong>
-          <label class="small-note muted">Study Mode
+          <strong class="card-title">${esc(ru ? 'Дипломы и высшее образование' : 'Degrees & Higher Education')}</strong>
+          <label class="field-label-inline"><span>${esc(ru ? 'Формат' : 'Study Mode')}</span>
             <select id="edu-study-mode-select" class="compact-select">
-              <option value="full_time">Full-Time</option>
-              <option value="part_time_evening">Part-Time / Evening</option>
-              <option value="open_university">Open University</option>
+              <option value="full_time">${esc(ru ? 'Очное' : 'Full-Time')}</option>
+              <option value="part_time_evening">${esc(ru ? 'Вечернее / заочное' : 'Part-Time / Evening')}</option>
+              <option value="open_university">${esc(ru ? 'Открытый университет' : 'Open University')}</option>
             </select>
           </label>
         </div>
         ${eduBadges.length ? `<div class="chip-row">${eduBadges.join('')}</div>` : ''}
-        <div class="action-row">
-          <button class="cmd-btn" data-v217-cmd="enter_exam_retake_year" type="button">Exam Retake Year</button>
-          <button class="cmd-btn" data-v217-cmd="apply_semester_exchange" type="button">Semester Exchange</button>
-          <button class="cmd-btn" data-v217-cmd="start_gap_year" type="button">Gap Year (WHV)</button>
-          <button class="cmd-btn" data-v217-cmd="take_civil_service_exam" type="button">Civil-Service Exam</button>
-          <button class="cmd-btn" data-v217-cmd="apply_military_academy" type="button">Military Academy</button>
-        </div>
-        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Degree</th><th class="num">Duration</th><th class="num">Tuition</th><th>Action</th></tr></thead><tbody>${degrees.map((d) => `
+        ${age >= 16 ? `<div class="action-row">
+          <button class="cmd-btn" data-v217-cmd="enter_exam_retake_year" type="button">${esc(ru ? 'Год пересдачи экзаменов' : 'Exam Retake Year')}</button>
+          <button class="cmd-btn" data-v217-cmd="apply_semester_exchange" type="button">${esc(ru ? 'Семестр по обмену' : 'Semester Exchange')}</button>
+          <button class="cmd-btn" data-v217-cmd="start_gap_year" type="button">${esc(ru ? 'Академический год · WHV' : 'Gap Year · WHV')}</button>
+          <button class="cmd-btn" data-v217-cmd="take_civil_service_exam" type="button">${esc(ru ? 'Экзамен госслужбы' : 'Civil-Service Exam')}</button>
+          <button class="cmd-btn" data-v217-cmd="apply_military_academy" type="button">${esc(ru ? 'Военная академия' : 'Military Academy')}</button>
+        </div>` : ''}
+        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Степень' : 'Degree')}</th><th class="num">${esc(ru ? 'Срок' : 'Duration')}</th><th class="num">${esc(ru ? 'Обучение' : 'Tuition')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${degrees.map((d) => `
           <tr>
             <td class="bold">${esc(d.label)}</td>
-            <td class="num">${d.months || 0}m</td>
+            <td class="num">${esc(formatMonths(d.months || 0, state.lang))}</td>
             <td class="num">${esc(d.tuition_text || formatMoney(d.tuition))}</td>
-            <td>${d.eligible ? `<button class="cmd-btn cmd-primary" data-enroll-deg="${esc(d.tier)}" type="button">Enroll</button>` : `<span class="muted small-note">${d.enrolled ? 'Enrolled' : 'Locked'}</span>`}</td>
+            <td>${d.eligible ? `<button class="cmd-btn cmd-primary" data-enroll-deg="${esc(d.tier)}" type="button">${esc(ru ? 'Поступить' : 'Enroll')}</button>` : `<span class="muted small-note">${d.enrolled ? esc(ru ? 'Обучается' : 'Enrolled') : esc(ru ? 'Закрыто' : 'Locked')}</span>`}</td>
           </tr>`).join('')}</tbody></table></div>
       </div>
       <div class="card">
-        <div class="section-title">Professional Licenses &amp; Certifications</div>
-        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Credential</th><th class="num">Fee</th><th>Action</th></tr></thead><tbody>${licRows || '<tr><td colspan="3" class="muted">No credentials listed.</td></tr>'}</tbody></table></div>
+        <div class="section-title">${esc(ru ? 'Профессиональные лицензии и сертификаты' : 'Professional Licenses & Certifications')}</div>
+        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Лицензия' : 'Credential')}</th><th class="num">${esc(ru ? 'Сбор' : 'Fee')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${licRows || `<tr><td colspan="3" class="muted">${esc(ru ? 'Список лицензий пуст.' : 'No credentials listed.')}</td></tr>`}</tbody></table></div>
       </div>`;
     if (onApply) {
       el.querySelectorAll('[data-enroll-deg]').forEach((btn) => btn.addEventListener('click', () => {
@@ -588,10 +655,9 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
     }
     return;
   }
-  // housing (+ v2.23.0 O3 Sanctuary Home Rooms, DecorStyle, Homesteading & Alternative Dwellings)
+  // housing (+ Sanctuary Home Rooms, DecorStyle, Homesteading & Alternative Dwellings)
   const meta = data.meta || {};
   const sanc = (views.sanctuary && views.sanctuary.meta) || {};
-  const ru = state.lang === 'ru';
   const sancProps = Array.isArray(sanc.properties) ? sanc.properties : [];
   const roomOpts = Array.isArray(sanc.room_options) ? sanc.room_options : [];
   const decorOpts = Array.isArray(sanc.decor_options) ? sanc.decor_options : [];
@@ -614,7 +680,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
           <div class="sub-card ${ad.current ? 'selected-card' : ''}">
             <div class="kv-row"><strong>${esc(ad.label)}</strong><span class="pill">${esc(ad.cost_text)}</span></div>
             <div class="muted small-note">${esc(ad.desc)}</div>
-            <button class="cmd-btn ${ad.current ? 'cmd-primary' : ''}" data-alt-dwelling="${esc(ad.mode)}" ${ad.current ? 'disabled' : ''} type="button">${ad.current ? (ru ? 'Текущее' : 'Current') : (ru ? 'Переехать' : 'Switch')}</button>
+            <button class="cmd-btn ${ad.current ? 'cmd-primary' : ''}" data-alt-dwelling="${esc(ad.mode)}" ${ad.current || age < 18 ? 'disabled' : ''} type="button">${ad.current ? esc(ru ? 'Текущее' : 'Current') : esc(ru ? 'Переехать' : 'Switch')}</button>
           </div>`).join('')}
       </div>
     </div>
@@ -626,7 +692,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
           <div class="kv-row"><strong>${esc(pr.name)}</strong><span class="pill">${(pr.rooms || []).length}/${pr.max_rooms || 1} ${esc(ru ? 'комн.' : 'rooms')} · ${esc(pr.decor_label || '—')}</span></div>
           <div class="chip-row">${(pr.room_labels || []).map((rl) => `<span class="pill pos">${esc(rl)}</span>`).join('') || `<span class="muted small-note">${esc(ru ? 'Комнаты ещё не обустроены' : 'No custom rooms yet')}</span>`}</div>
           <div class="action-row divider-top">
-            ${roomOpts.filter((ro) => !(pr.rooms || []).includes(ro.kind)).slice(0, 4).map((ro) => `<button class="cmd-btn" data-reno-prop="${esc(pr.property_id)}" data-reno-room="${esc(ro.kind)}" type="button">+ ${esc(ro.name)} (${esc(ro.cost_text)})</button>`).join('')}
+            ${roomOpts.filter((ro) => !(pr.rooms || []).includes(ro.kind)).slice(0, 4).map((ro) => `<button class="cmd-btn" data-reno-prop="${esc(pr.property_id)}" data-reno-room="${esc(ro.kind)}" type="button">+ ${esc(ro.name)} · ${esc(ro.cost_text)}</button>`).join('')}
           </div>
           <div class="action-row">
             ${decorOpts.map((dc) => `<button class="cmd-btn ${pr.decor_style === dc.style ? 'cmd-primary' : ''}" data-decor-prop="${esc(pr.property_id)}" data-decor-style="${esc(dc.style)}" type="button">${esc(dc.name)}</button>`).join('')}
@@ -639,22 +705,22 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         ${hs.active ? `<span class="pill pos">${esc(hs.name)} · -${hs.grocery_offset_pct || 0}% ${esc(ru ? 'прод.' : 'groceries')}</span>` : ''}
       </div>
       ${hs.active
-        ? `<div class="kv-row"><span>${esc(ru ? 'Почва' : 'Soil')}: ${Math.round(hs.soil_health || 0)}% · ${esc(ru ? 'Урожаев' : 'Harvests')}: ${hs.total_harvests || 0} · ${esc(hs.lifetime_market_text || '')}</span><button class="cmd-btn cmd-primary" data-tend-homestead="1" type="button">${esc(ru ? 'Ухаживать в сезон' : 'Tend Homestead')}</button></div>`
+        ? `<div class="kv-row"><span>${esc(ru ? 'Почва' : 'Soil')}: ${Math.round(hs.soil_health || 0)}% · ${esc(ru ? 'Урожаев' : 'Harvests')}: ${hs.total_harvests || 0}${hs.lifetime_market_text ? ` · ${esc(hs.lifetime_market_text)}` : ''}</span><button class="cmd-btn cmd-primary" data-tend-homestead="1" type="button">${esc(ru ? 'Ухаживать в сезон' : 'Tend Homestead')}</button></div>`
         : sancProps.length
-          ? `<div class="action-row">${hsOpts.map((ho) => `<button class="cmd-btn" data-est-hs-prop="${esc(sancProps[0].property_id)}" data-est-hs-kind="${esc(ho.kind)}" type="button">${esc(ho.name)} (${esc(ho.cost_text)})</button>`).join('')}</div>`
-          : `<div class="muted small-note">${esc(ru ? 'Требуется собственный дом или участок.' : 'Requires an owned suburban/rural home or plot.')}</div>`}
+          ? `<div class="action-row">${hsOpts.map((ho) => `<button class="cmd-btn" data-est-hs-prop="${esc(sancProps[0].property_id)}" data-est-hs-kind="${esc(ho.kind)}" type="button">${esc(ho.name)} · ${esc(ho.cost_text)}</button>`).join('')}</div>`
+          : `<div class="muted small-note">${esc(ru ? 'Требуется собственный дом или участок.' : 'Requires an owned suburban or rural home or plot.')}</div>`}
     </div>`;
   el.innerHTML = `
     <div class="kpi-strip">
-      <div class="kpi-box"><div class="kpi-lbl">Housing Mode</div><div class="kpi-val">${esc(meta.housing_mode || '—')}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">Residence Tier</div><div class="kpi-val">${esc(meta.tier || '—')}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">Monthly Rent</div><div class="kpi-val warn">${esc(meta.current_rent_text || '—')}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">Owned Properties</div><div class="kpi-val pos">${meta.owned_count || 0}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Тип жилья' : 'Housing Mode')}</div><div class="kpi-val">${esc(meta.housing_mode || '—')}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Уровень' : 'Residence Tier')}</div><div class="kpi-val">${esc(meta.tier || '—')}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Аренда / мес.' : 'Monthly Rent')}</div><div class="kpi-val warn">${esc(meta.current_rent_text || '—')}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Недвижимость' : 'Owned Properties')}</div><div class="kpi-val pos">${meta.owned_count || 0}</div></div>
     </div>
-    <div class="action-row">
-      <button class="cmd-btn cmd-primary" data-housing-open="take_mortgage" type="button">Buy Property / Mortgage</button>
-    </div>
-    <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Kind</th><th>Name</th><th>Detail</th><th class="num">Value / Bal</th><th class="num">Debt / Pmt</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="muted">No owned properties or loans.</td></tr>'}</tbody></table></div>
+    ${age >= 18 ? `<div class="action-row">
+      <button class="cmd-btn cmd-primary" data-housing-open="take_mortgage" type="button">${esc(ru ? 'Купить жильё / Ипотека' : 'Buy Property / Mortgage')}</button>
+    </div>` : ''}
+    <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Тип' : 'Kind')}</th><th>${esc(ru ? 'Название' : 'Name')}</th><th>${esc(ru ? 'Детали' : 'Detail')}</th><th class="num">${esc(ru ? 'Стоимость / Остаток' : 'Value / Bal')}</th><th class="num">${esc(ru ? 'Долг / Платёж' : 'Debt / Pmt')}</th></tr></thead><tbody>${rows || `<tr><td colspan="5" class="muted">${esc(ru ? 'Собственной недвижимости и ипотек пока нет.' : 'No owned properties or loans.')}</td></tr>`}</tbody></table></div>
     ${sanctuaryHTML}`;
   el.querySelectorAll('[data-housing-open]').forEach((btn) => btn.addEventListener('click', () => onOpenActions && onOpenActions(btn.dataset.housingOpen)));
   if (onApply) {
@@ -667,6 +733,8 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
 }
 
 export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply, onOpenActions) {
+  const ru = state.lang === 'ru';
+  const age = Number((state.bundle && state.bundle.overview && state.bundle.overview.age_years) || 0);
   document.querySelectorAll('[data-money-sub]').forEach((b) => {
     b.classList.toggle('cmd-primary', b.dataset.moneySub === sub);
   });
@@ -687,12 +755,27 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
     return;
   }
   if (sub === 'balance') {
-    renderBalanceAndLoansView(el, views.balance, views.loans, onApply);
+    renderBalanceAndLoansView(el, views.balance, views.loans, onApply, onOpenActions);
     return;
   }
   if (sub === 'businesses') {
     const items = (views.businesses && views.businesses.items) || [];
-    const ru = state.lang === 'ru';
+    if (!items.length) {
+      el.innerHTML = `
+        <div class="discover-card">
+          <div class="discover-card-copy">
+            <strong class="card-title">${icon('briefcase', 'ico')} ${esc(ru ? 'Собственный бизнес и заведения' : 'Businesses & Ventures')}</strong>
+            <div class="muted small-note">${esc(ru
+              ? 'Основывайте компании, рестораны, магазины или технологические стартапы, нанимайте сотрудников и расширяйте сеть точек.'
+              : 'Found companies, hospitality venues, retail stores, or tech startups, hire staff, and expand across locations.')}</div>
+          </div>
+          ${age >= 18
+            ? `<button class="cmd-btn cmd-primary" data-biz-open="start_business" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>`
+            : `<span class="pill">${icon('lock', 'ico-xs')} 18+</span>`}
+        </div>`;
+      el.querySelectorAll('[data-biz-open]').forEach((btn) => btn.addEventListener('click', () => onOpenActions && onOpenActions(btn.dataset.bizOpen)));
+      return;
+    }
     const hospCards = items.filter((b) => b.is_hospitality || b.can_expand_venue).map((b) => {
       const originOpts = ['LOCAL', 'USA', 'JPN', 'KOR', 'ITA', 'MEX', 'FRA', 'IND', 'CHN', 'TUR', 'THA', 'GEO', 'DEU', 'BRA']
         .map((iso) => `<option value="${iso}"${(b.origin_cuisine_iso3 || 'LOCAL') === iso ? ' selected' : ''}>${iso}</option>`).join('');
@@ -700,35 +783,35 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
       <div class="card divider-top" id="hospitality-ops-panel">
         <div class="kv-row">
           <div class="section-title">${esc(b.name)} · ${esc(b.archetype_text || humanizeEnum(b.archetype))}</div>
-          <span class="pill">${b.venue_count || 1} ${esc(ru ? 'точ.' : 'venues')}${b.is_hospitality ? ` · ${esc(ru ? 'Гигиена' : 'Hygiene')} ${Math.round(b.hygiene_score || 0)} · ${b.star_rating || 0}★` : ''}</span>
+          <span class="pill">${b.venue_count || 1} ${esc(ru ? 'точ.' : 'venues')}${b.is_hospitality ? ` · ${esc(ru ? 'Гигиена' : 'Hygiene')} ${Math.round(b.hygiene_score || 0)} · ${b.star_rating || 0} ${icon('star-filled', 'ico-xs')}` : ''}</span>
         </div>
         ${b.is_hospitality ? `<div class="form-row">
           <label class="field-label" for="hosp-cuisine-${esc(b.entity_id)}">${esc(ru ? 'Кухня' : 'Origin Cuisine')}</label>
           <select id="hosp-cuisine-${esc(b.entity_id)}" class="select-input">${originOpts}</select>
-          <span class="muted small-note">${esc(b.menu_tier_text || b.menu_tier || '')} · ${esc(ru ? 'Репутация' : 'Rep')} ${Math.round(b.reputation_score || 0)}</span>
+          <span class="muted small-note">${esc(b.menu_tier_text || humanizeEnum(b.menu_tier || ''))} · ${esc(ru ? 'Репутация' : 'Rep')} ${Math.round(b.reputation_score || 0)}</span>
         </div>
         <div class="action-row">
           ${['casual', 'bistro', 'fine_dining'].map((tier) => `<button class="cmd-btn${b.menu_tier === tier ? ' cmd-primary' : ''}" data-hosp-biz="${esc(b.entity_id)}" data-hosp-menu="${tier}" type="button">${esc(humanizeEnum(tier))}</button>`).join('')}
           ${['minimal', 'standard', 'strict'].map((hyg) => `<button class="cmd-btn${b.hygiene_budget_tier === hyg ? ' cmd-primary' : ''}" data-hosp-biz="${esc(b.entity_id)}" data-hosp-hyg="${hyg}" type="button">${esc(ru ? 'Гигиена' : 'Hygiene')}: ${esc(humanizeEnum(hyg))}</button>`).join('')}
         </div>` : ''}
-        ${b.can_expand_venue ? `<div class="action-row"><button class="cmd-btn cmd-primary" data-expand-venue="${esc(b.entity_id)}" type="button">${esc(ru ? 'Открыть новую точку' : 'Expand Venue Location')} (${esc(formatMoney(b.expand_venue_cost))})</button></div>` : ''}
+        ${b.can_expand_venue ? `<div class="action-row"><button class="cmd-btn cmd-primary" data-expand-venue="${esc(b.entity_id)}" type="button">${esc(ru ? 'Открыть новую точку' : 'Expand Venue Location')} · ${esc(formatMoney(b.expand_venue_cost))}</button></div>` : ''}
       </div>`;
     }).join('');
     el.innerHTML = `
       <div class="action-row">
-        <button class="cmd-btn cmd-primary" data-biz-open="start_business" type="button">Found New Business</button>
+        <button class="cmd-btn cmd-primary" data-biz-open="start_business" type="button">${esc(ru ? 'Основать бизнес' : 'Found New Business')}</button>
       </div>
-      ${items.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Business</th><th>Type</th><th class="num">Staff</th><th class="num">Venues</th><th class="num">Rev/mo</th><th class="num">EBITDA</th><th class="num">Equity</th><th class="num">R&amp;D</th></tr></thead><tbody>${items.map((b) => `
+      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Компания' : 'Business')}</th><th>${esc(ru ? 'Тип' : 'Type')}</th><th class="num">${esc(ru ? 'Штат' : 'Staff')}</th><th class="num">${esc(ru ? 'Точки' : 'Venues')}</th><th class="num">${esc(ru ? 'Выручка/м' : 'Rev/mo')}</th><th class="num">EBITDA</th><th class="num">${esc(ru ? 'Доля' : 'Equity')}</th><th class="num">R&amp;D</th></tr></thead><tbody>${items.map((b) => `
         <tr>
           <td class="bold">${esc(b.name)}</td>
           <td>${esc(b.archetype_text || humanizeEnum(b.archetype))}${b.is_casino ? ` <span class="pill ${b.casino_suspended ? 'neg' : ''}">${Math.round(b.casino_compliance || 0)}/100</span>` : ''}</td>
           <td class="num">${b.headcount || 0}</td>
-          <td class="num">${b.venue_count || 1}${b.is_hospitality && b.star_rating ? ` (${b.star_rating}★)` : ''}</td>
+          <td class="num">${b.venue_count || 1}${b.is_hospitality && b.star_rating ? ` · ${b.star_rating} ${icon('star-filled', 'ico-xs')}` : ''}</td>
           <td class="num">${esc(formatMoney(b.revenue))}</td>
           <td class="num">${esc(formatMoney(b.trailing_ebitda))}</td>
           <td class="num pos">${esc(formatMoney(b.owner_equity))}</td>
           <td class="num">${b.rd_alloc_bps ? `${(b.rd_alloc_bps / 100).toFixed(1)}%` : '0%'}</td>
-        </tr>`).join('')}</tbody></table></div>${hospCards}` : '<p class="muted">No active businesses founded yet.</p>'}`;
+        </tr>`).join('')}</tbody></table></div>${hospCards}`;
     el.querySelectorAll('[data-biz-open]').forEach((btn) => btn.addEventListener('click', () => onOpenActions && onOpenActions(btn.dataset.bizOpen)));
     if (onApply) {
       el.querySelectorAll('[data-hosp-biz]').forEach((btn) => btn.addEventListener('click', () => {
@@ -747,7 +830,6 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
     return;
   }
   if (sub === 'fo' || sub === 'ledger') {
-    // Reuse Capital renderer into #money-content
     el.id = 'capital-content';
     renderCapitalPanel(sub, views[sub], onApply);
     el.id = 'money-content';
@@ -757,78 +839,98 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
     const pSub = state.plannerSub || 'visa';
     document.querySelectorAll('[data-planner-sub]').forEach((b) => b.classList.toggle('cmd-primary', b.dataset.plannerSub === pSub));
     const data = views[`planner_${pSub}`];
-    if (!data) { el.innerHTML = '<div class="muted small-note">Loading planner…</div>'; return; }
+    if (!data) { el.innerHTML = renderSkeleton('kpi-table'); return; }
     const items = data.items || [];
     if (pSub === 'visa') {
-      el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>ISO3</th><th>Country</th><th>Status</th><th>Legal Safety</th><th class="num">Work %</th><th class="num">PIT %</th><th class="num">Upfront</th></tr></thead><tbody>${items.slice(0, 40).map((r) => {
-        const safety = [r.same_sex_union_tier, r.gender_lgr_tier].filter(Boolean).join(' · ') || 'Standard';
+      el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>ISO3</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th>${esc(ru ? 'Правовая среда' : 'Legal Safety')}</th><th class="num">${esc(ru ? 'Раб. виза' : 'Work %')}</th><th class="num">${esc(ru ? 'НДФЛ' : 'PIT %')}</th><th class="num">${esc(ru ? 'Сбор' : 'Upfront')}</th></tr></thead><tbody>${items.slice(0, 40).map((r) => {
+        const safety = [r.same_sex_union_label || r.same_sex_union_tier, r.gender_lgr_label || r.gender_lgr_tier].filter(Boolean).join(' · ') || (ru ? 'Стандарт' : 'Standard');
         return `<tr><td class="bold">${esc(r.iso3)}</td><td>${esc(r.country)}</td><td>${esc(r.visa_status)}</td><td><span class="pill">${esc(safety)}</span></td><td class="num">${r.work_odds || 0}%</td><td class="num">${Number(r.income_tax || 0).toFixed(1)}%</td><td class="num">${esc(r.upfront || '—')}</td></tr>`;
       }).join('')}</tbody></table></div>`;
     } else if (pSub === 'city') {
-      el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>City</th><th class="num">Gross/mo</th><th class="num">COL/mo</th><th class="num">Surplus</th><th class="num">Eff. Tax</th><th>Visa</th></tr></thead><tbody>${items.map((c) => `
-        <tr><td class="bold">${esc(c.city_name)} (${esc(c.country_iso3)})</td><td class="num">${esc(formatMoney(c.gross_income))}</td><td class="num">${esc(formatMoney(c.living_cost))}</td><td class="num pos">${esc(formatMoney(c.net_surplus))}</td><td class="num">${Number(c.eff_tax_pct || 0).toFixed(1)}%</td><td>${esc(c.visa_status || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+      el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Город' : 'City')}</th><th class="num">${esc(ru ? 'Доход/мес.' : 'Gross/mo')}</th><th class="num">${esc(ru ? 'Жизнь/мес.' : 'COL/mo')}</th><th class="num">${esc(ru ? 'Остаток' : 'Surplus')}</th><th class="num">${esc(ru ? 'Налог' : 'Eff. Tax')}</th><th>${esc(ru ? 'Виза' : 'Visa')}</th></tr></thead><tbody>${items.map((c) => `
+        <tr><td><span class="bold">${esc(c.city_name)}</span><span class="meta-inline">${esc(c.country_iso3)}</span></td><td class="num">${esc(formatMoney(c.gross_income))}</td><td class="num">${esc(formatMoney(c.living_cost))}</td><td class="num pos">${esc(formatMoney(c.net_surplus))}</td><td class="num">${Number(c.eff_tax_pct || 0).toFixed(1)}%</td><td>${esc(c.visa_status || '—')}</td></tr>`).join('')}</tbody></table></div>`;
     } else {
       const meta = data.meta || {};
       el.innerHTML = `
         <div class="kpi-strip">
-          <div class="kpi-box"><div class="kpi-lbl">FI Progress</div><div class="kpi-val pos">${meta.fi_progress_pct || 0}%</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">FI Target</div><div class="kpi-val accent">${esc(formatMoney(meta.fi_number))}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">Years to FI</div><div class="kpi-val">${meta.years_to_fi ?? '--'}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Прогресс к FI' : 'FI Progress')}</div><div class="kpi-val pos">${meta.fi_progress_pct || 0}%</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Цель FI' : 'FI Target')}</div><div class="kpi-val accent">${esc(formatMoney(meta.fi_number))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Лет до FI' : 'Years to FI')}</div><div class="kpi-val">${meta.years_to_fi ?? '--'}</div></div>
         </div>
         ${renderFIREPlannerEnhanced(meta, items)}`;
     }
   }
 }
 
-export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO) {
+export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO, onOpenActions) {
   const el = $('world-content');
   if (!el) return;
+  const ru = state.lang === 'ru';
   document.querySelectorAll('[data-world-sub]').forEach((b) => {
     b.classList.toggle('cmd-primary', b.dataset.worldSub === sub);
   });
   if (sub === 'map') {
     const ov = state.mapOverlay || 'gdp';
-    const sel = (countries || []).find((c) => c.iso3 === state.mapSelectedIso) || (countries && countries[0]) || null;
+    const list = countries || [];
+    if (!list.length) {
+      el.innerHTML = renderSkeleton('map');
+      return;
+    }
+    const migMeta = (views.migration_arcs && views.migration_arcs.meta) || {};
+    const defaultISO = state.mapSelectedIso || migMeta.current_iso3 || migMeta.birth_iso3 || (list[0] && list[0].iso3) || '';
+    const sel = list.find((c) => c.iso3 === defaultISO) || list[0] || null;
+    const impactTxt = t(`map.impact_${ov}`, '');
     el.innerHTML = `
       <div class="sub-nav-inline">
-        <button class="cmd-btn ${ov === 'gdp' ? 'cmd-primary' : ''}" data-map-ov="gdp" type="button">GDP Growth</button>
-        <button class="cmd-btn ${ov === 'inflation' ? 'cmd-primary' : ''}" data-map-ov="inflation" type="button">Inflation</button>
-        <button class="cmd-btn ${ov === 'stability' ? 'cmd-primary' : ''}" data-map-ov="stability" type="button">Stability</button>
-        <button class="cmd-btn ${ov === 'rate' ? 'cmd-primary' : ''}" data-map-ov="rate" type="button">Policy Rate</button>
+        <button class="cmd-btn ${ov === 'gdp' ? 'cmd-primary' : ''}" data-map-ov="gdp" type="button">${esc(t('map.ov_gdp'))}</button>
+        <button class="cmd-btn ${ov === 'inflation' ? 'cmd-primary' : ''}" data-map-ov="inflation" type="button">${esc(t('map.ov_inflation'))}</button>
+        <button class="cmd-btn ${ov === 'stability' ? 'cmd-primary' : ''}" data-map-ov="stability" type="button">${esc(t('map.ov_stability'))}</button>
+        <button class="cmd-btn ${ov === 'rate' ? 'cmd-primary' : ''}" data-map-ov="rate" type="button">${esc(t('map.ov_rate'))}</button>
       </div>
-      ${buildWorldMapSVG(countries, ov, sel ? sel.iso3 : '', views.migration_arcs)}
+      ${impactTxt ? `<div class="map-impact-banner">${esc(impactTxt)}</div>` : ''}
+      ${buildWorldMapSVG(list, ov, sel ? sel.iso3 : '', views.migration_arcs)}
       ${sel ? `
         <div class="card">
           <div class="section-header-row">
-            <strong class="card-title">${esc(sel.name)} (${esc(sel.iso3)}) · ${esc(String(sel.currency || '').toUpperCase())}</strong>
-            <button class="cmd-btn cmd-primary" data-inspect-mob="${esc(sel.iso3)}" type="button">Check Visas &amp; Relocation</button>
+            <strong class="card-title">${esc(sel.name)}<span class="meta-inline">${esc(sel.iso3)} · ${esc(String(sel.currency || '').toUpperCase())}${sel.cities_count ? ` · ${sel.cities_count} ${esc(ru ? 'гор.' : 'cities')}` : ''}</span> <span class="badge ${sel.active ? 'pos' : ''}">${esc(sel.active ? (ru ? 'Живая симуляция' : 'Live Sim') : (ru ? 'Каталог 186' : 'World Catalog'))}</span></strong>
+            <div class="action-row">
+              <button class="cmd-btn" data-inspect-mob="${esc(sel.iso3)}" type="button">${esc(t('map.check_visa'))}</button>
+              <button class="cmd-btn cmd-primary" data-relocate-iso="${esc(sel.iso3)}" type="button">${esc(t('map.relocate'))}</button>
+            </div>
           </div>
           <div class="kpi-strip">
-            <div class="kpi-box"><div class="kpi-lbl">GDP Growth</div><div class="kpi-val ${sel.gdp_growth >= 0 ? 'pos' : 'neg'}">${(sel.gdp_growth * 100).toFixed(1)}%</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Inflation (CPI)</div><div class="kpi-val">${(sel.inflation * 100).toFixed(1)}%</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Policy Rate</div><div class="kpi-val">${(sel.policy_rate * 100).toFixed(1)}%</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Unemployment</div><div class="kpi-val">${(sel.unemployment * 100).toFixed(1)}%</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Stability</div><div class="kpi-val accent">${Math.round(sel.stability || 0)}/100</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">${esc(t('map.ov_gdp'))}</div><div class="kpi-val ${sel.gdp_growth >= 0 ? 'pos' : 'neg'}">${(sel.gdp_growth * 100).toFixed(1)}%</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">${esc(t('map.ov_inflation'))}</div><div class="kpi-val">${(sel.inflation * 100).toFixed(1)}%</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">${esc(t('map.ov_rate'))}</div><div class="kpi-val">${(sel.policy_rate * 100).toFixed(1)}%</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Безработица' : 'Unemployment')}</div><div class="kpi-val">${(sel.unemployment * 100).toFixed(1)}%</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">${esc(t('map.ov_stability'))}</div><div class="kpi-val accent">${Math.round(sel.stability || 0)}/100</div></div>
           </div>
         </div>` : ''}`;
     el.querySelectorAll('[data-map-ov]').forEach((btn) => {
-      btn.addEventListener('click', () => { state.mapOverlay = btn.dataset.mapOv; renderWorldGroup(sub, countries, views, onApply, onSelectMapISO); });
+      btn.addEventListener('click', () => { state.mapOverlay = btn.dataset.mapOv; renderWorldGroup(sub, countries, views, onApply, onSelectMapISO, onOpenActions); });
     });
-    el.querySelectorAll('[data-map-iso]').forEach((pin) => {
-      const pick = () => { state.mapSelectedIso = pin.dataset.mapIso; renderWorldGroup(sub, countries, views, onApply, onSelectMapISO); };
-      pin.addEventListener('click', pick);
-      pin.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+    bindWorldMapInteractions(el, list, ov, (iso) => {
+      state.mapSelectedIso = iso;
+      renderWorldGroup(sub, countries, views, onApply, onSelectMapISO, onOpenActions);
     });
     el.querySelectorAll('[data-inspect-mob]').forEach((btn) => {
       btn.addEventListener('click', () => onSelectMapISO && onSelectMapISO(btn.dataset.inspectMob));
     });
+    el.querySelectorAll('[data-relocate-iso]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (onOpenActions) onOpenActions('relocate_city');
+        else if (onSelectMapISO) onSelectMapISO(btn.dataset.relocateIso);
+      });
+    });
     return;
   }
   if (sub === 'macro') {
-    const rows = (countries || []).map((c) => `
-      <tr>
+    const q = (state.macroSearch || '').trim().toLowerCase();
+    const list = (countries || []).filter((c) => !q || String(c.name || '').toLowerCase().includes(q) || String(c.iso3 || '').toLowerCase().includes(q) || String(c.region || '').toLowerCase().includes(q));
+    const rows = list.map((c) => `
+      <tr data-pick-country="${esc(c.iso3)}" style="cursor:pointer;">
         <td class="bold">${esc(c.iso3)}</td>
-        <td>${esc(c.name)}</td>
+        <td>${esc(c.name)} ${c.active ? `<span class="badge pos">${esc(ru ? 'Живая' : 'Live')}</span>` : ''}</td>
         <td>${esc(String(c.currency || '').toUpperCase())}</td>
         <td class="num ${c.gdp_growth >= 0 ? 'pos' : 'neg'}">${(c.gdp_growth * 100).toFixed(1)}%</td>
         <td class="num">${(c.inflation * 100).toFixed(1)}%</td>
@@ -836,11 +938,31 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO)
         <td class="num">${(c.unemployment * 100).toFixed(1)}%</td>
         <td class="num">${Math.round(c.stability || 0)}</td>
       </tr>`).join('');
-    el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>ISO3</th><th>Country</th><th>Ccy</th><th class="num">GDP</th><th class="num">CPI</th><th class="num">Rate</th><th class="num">Unemp</th><th class="num">Stability</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    el.innerHTML = `
+      <div class="sub-nav-inline" style="justify-content:space-between;align-items:center;">
+        <input id="macro-country-search" class="text-input" type="search" value="${esc(state.macroSearch || '')}" placeholder="${esc(ru ? 'Поиск среди 186 стран по названию, ISO3 или региону…' : 'Search 186 countries by name, ISO3, or region…')}" style="max-width:340px;" />
+        <span class="muted small-note">${list.length} / ${(countries || []).length} ${esc(ru ? 'стран' : 'countries')}</span>
+      </div>
+      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>ISO3</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Вал.' : 'Ccy')}</th><th class="num">${esc(ru ? 'ВВП' : 'GDP')}</th><th class="num">${esc(ru ? 'ИПЦ' : 'CPI')}</th><th class="num">${esc(ru ? 'Ставка' : 'Rate')}</th><th class="num">${esc(ru ? 'Безраб.' : 'Unemp')}</th><th class="num">${esc(ru ? 'Стаб.' : 'Stability')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    const inp = el.querySelector('#macro-country-search');
+    if (inp) {
+      inp.addEventListener('input', () => {
+        state.macroSearch = inp.value;
+        renderWorldGroup(sub, countries, views, onApply, onSelectMapISO, onOpenActions);
+        const again = el.querySelector('#macro-country-search');
+        if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+      });
+    }
+    el.querySelectorAll('[data-pick-country]').forEach((tr) => {
+      tr.addEventListener('click', () => {
+        state.mapSelectedIso = tr.dataset.pickCountry;
+        renderWorldGroup('map', countries, views, onApply, onSelectMapISO, onOpenActions);
+      });
+    });
     return;
   }
   if (sub === 'mobility') {
-    renderMobilityAndTravelView(el, views.mobility, views.travel, onApply);
+    renderMobilityAndTravelView(el, views.mobility, views.travel, onApply, { lang: state.lang });
     return;
   }
   if (sub === 'geo' || sub === 'remit') {
@@ -854,13 +976,20 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
   const el = $('people-content');
   const legSub = $('people-legacy-sub');
   if (!el) return;
+  const ru = state.lang === 'ru';
+  const age = Number((state.bundle && state.bundle.overview && state.bundle.overview.age_years) || 0);
+  const darkMode = !isLightTheme(state.theme);
+
   document.querySelectorAll('[data-people-sub]').forEach((b) => {
     b.classList.toggle('cmd-primary', b.dataset.peopleSub === sub);
   });
   if (legSub) legSub.classList.toggle('hidden', sub !== 'legacy');
 
   if (sub === 'kinship') {
-    renderKinshipFamilyView(el, views.family_tree, contacts, views.parenting, views.elder_care, views.family_plan, onApply);
+    renderKinshipFamilyView(el, views.family_tree, contacts, views.parenting, views.elder_care, views.family_plan, onApply, {
+      lang: state.lang,
+      ageYears: age,
+    });
     return;
   }
   if (sub === 'secrets' || sub === 'crime' || sub === 'civic' || sub === 'items') {
@@ -874,36 +1003,37 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
     document.querySelectorAll('[data-legacy-sub]').forEach((b) => b.classList.toggle('cmd-primary', b.dataset.legacySub === lSub));
     if (lSub === 'estate') {
       const est = views.estate;
+      if (!est) { el.innerHTML = renderSkeleton('kpi-table'); return; }
       const m = (est && est.meta) || {};
       const heirs = (est && est.items) || [];
       el.innerHTML = `
         <div class="kpi-strip">
-          <div class="kpi-box"><div class="kpi-lbl">Heirship Regime</div><div class="kpi-val">${esc(m.heirship_label || '—')}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">Will Preset</div><div class="kpi-val accent">${esc(m.will_preset_label || humanizeEnum(m.will_preset))}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">Probate Fee</div><div class="kpi-val warn">${m.probate_pct || 0}%</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">Est. Estate Tax</div><div class="kpi-val neg">${esc(formatMoney(m.est_estate_tax))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Режим наследования' : 'Heirship Regime')}</div><div class="kpi-val">${esc(m.heirship_label || '—')}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Завещание' : 'Will Preset')}</div><div class="kpi-val accent">${esc(m.will_preset_label || humanizeEnum(m.will_preset))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пошлина' : 'Probate Fee')}</div><div class="kpi-val warn">${m.probate_pct || 0}%</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Налог на наследство' : 'Est. Estate Tax')}</div><div class="kpi-val neg">${esc(formatMoney(m.est_estate_tax))}</div></div>
         </div>
         <div class="card">
-          <div class="section-title">Primary Heir &amp; Term Life Coverage</div>
-          <div class="kv-row"><span>Primary Heir</span><span class="bold">${esc(m.primary_heir_name || 'Auto / Statutory')}</span></div>
-          <div class="kv-row"><span>Term Life Insurance</span><span class="${m.term_life_active ? 'pos bold' : 'muted'}">${m.term_life_active ? `${esc(formatMoney(m.term_life_face))} (${esc(formatMoney(m.term_life_monthly))}/mo)` : 'Not Active'}</span></div>
-          <div class="action-row divider-top">
-            <button class="cmd-btn" data-est-cmd="set_will" type="button">Formalize Will</button>
-            ${m.can_enroll_term_life ? '<button class="cmd-btn cmd-primary" data-est-cmd="manage_term_life" type="button">Enroll Term Life (5x)</button>' : ''}
-          </div>
-          ${heirs.length ? `<div class="divider-top"><div class="kpi-lbl">Eligible Heirs</div>${heirs.map((h) => `<div class="kv-row"><span>${esc(h.name)} (${esc(h.relation)})</span><span class="muted">${h.age_years}y</span></div>`).join('')}</div>` : ''}
+          <div class="section-title">${esc(ru ? 'Главный наследник и страхование жизни' : 'Primary Heir & Term Life Coverage')}</div>
+          <div class="kv-row"><span>${esc(ru ? 'Главный наследник' : 'Primary Heir')}</span><span class="bold">${esc(m.primary_heir_name || (ru ? 'По закону' : 'Auto / Statutory'))}</span></div>
+          <div class="kv-row"><span>${esc(ru ? 'Срочное страхование жизни' : 'Term Life Insurance')}</span><span class="${m.term_life_active ? 'pos bold' : 'muted'}">${m.term_life_active ? `${esc(formatMoney(m.term_life_face))} · ${esc(formatMoney(m.term_life_monthly))}/${esc(ru ? 'мес.' : 'mo')}` : esc(ru ? 'Не оформлено' : 'Not Active')}</span></div>
+          ${age >= 18 ? `<div class="action-row divider-top">
+            <button class="cmd-btn" data-est-cmd="set_will" type="button">${esc(ru ? 'Оформить завещание' : 'Formalize Will')}</button>
+            ${m.can_enroll_term_life ? `<button class="cmd-btn cmd-primary" data-est-cmd="manage_term_life" type="button">${esc(ru ? 'Страхование жизни · 5x' : 'Enroll Term Life · 5x')}</button>` : ''}
+          </div>` : `<div class="muted small-note divider-top">${esc(ru ? 'Завещание и страхование жизни доступны с 18 лет.' : 'Wills and term life insurance unlock at age 18.')}</div>`}
+          ${heirs.length ? `<div class="divider-top"><div class="kpi-lbl">${esc(ru ? 'Возможные наследники' : 'Eligible Heirs')}</div>${heirs.map((h) => `<div class="kv-row"><span>${esc(h.name)}<span class="meta-inline">${esc(h.relation)}</span></span><span class="muted">${esc(formatAge(h.age_years, state.lang))}</span></div>`).join('')}</div>` : ''}
         </div>`;
       el.querySelectorAll('[data-est-cmd]').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (!onApply) return;
           if (btn.dataset.estCmd === 'set_will') onApply('set_will', { preset: 'equal_split' });
-          else if (btn.dataset.estCmd === 'manage_term_life') onApply('manage_term_life', { tier: '5x' });
+          else if (btn.dataset.estCmd === 'manage_term_life') onApply('manage_term_life', { action: 'enroll', tier: '5x' });
         });
       });
       return;
     }
     const data = views[`legacy_${lSub}`];
-    if (!data) { el.innerHTML = '<div class="muted small-note">Loading…</div>'; return; }
+    if (!data) { el.innerHTML = renderSkeleton('kpi-table'); return; }
     if (lSub === 'hof') {
       const hofSum = views.hof_summary || {};
       const hofMeta = hofSum.meta || {};
@@ -912,27 +1042,25 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
       const twMeta = tw.meta || {};
       const twItems = tw.items || [];
       const rows = hofRows.map((r) => `
-        <tr><td class="bold">${esc(r.full_name || r.full_name_en)}</td><td>${esc(r.birth_country_iso3)}→${esc(r.final_country_iso3)}</td><td class="num">${r.age_years}y</td><td class="num pos">${esc(formatMoney(r.peak_net_worth))}</td><td class="num">${r.children_count || 0}</td><td class="num">${r.countries_lived || 0}</td></tr>`).join('');
+        <tr><td class="bold">${esc(r.full_name || r.full_name_en)}</td><td>${esc(r.birth_country_iso3)}→${esc(r.final_country_iso3)}</td><td class="num">${esc(formatAge(r.age_years, state.lang))}</td><td class="num pos">${esc(formatMoney(r.peak_net_worth))}</td><td class="num">${r.children_count || 0}</td><td class="num">${r.countries_lived || 0}</td></tr>`).join('');
       const trophyHTML = twItems.length ? `
         <div class="card divider-top">
-          <div class="section-header-row"><strong class="card-title">Cross-Life Trophy Wall</strong><span class="pill pill-accent">${twMeta.unlocked_count || 0} / ${twMeta.total_count || twItems.length}</span></div>
-          <div class="trophy-grid">${twItems.map((tr) => `<div class="trophy-card ${tr.unlocked ? 'unlocked' : ''}"><div class="bold">${tr.unlocked ? '★ ' : '☆ '}${esc(tr.title)}</div><div class="muted small-note">${esc(tr.description)}</div><div class="small-note accent">${esc(tr.progress)}</div></div>`).join('')}</div>
+          <div class="section-header-row"><strong class="card-title">${esc(ru ? 'Зал достижений всех жизней' : 'Cross-Life Trophy Wall')}</strong><span class="pill pill-accent">${twMeta.unlocked_count || 0} / ${twMeta.total_count || twItems.length}</span></div>
+          <div class="trophy-grid">${twItems.map((tr) => `<div class="trophy-card ${tr.unlocked ? 'unlocked' : ''}"><div class="bold">${icon(tr.unlocked ? 'star-filled' : 'star', 'ico-xs')} ${esc(tr.title)}</div><div class="muted small-note">${esc(tr.description)}</div><div class="small-note accent">${esc(tr.progress)}</div></div>`).join('')}</div>
         </div>` : '';
-      const opts = hofRows.map((r) => `<option value="${esc(r.id)}">${esc(r.full_name || r.full_name_en)} (${r.age_years}y)</option>`).join('');
+      const opts = hofRows.map((r) => `<option value="${esc(r.id)}">${esc(r.full_name || r.full_name_en)} · ${esc(formatAge(r.age_years, state.lang))}</option>`).join('');
       const cmp = views.hof_compare && views.hof_compare.meta && views.hof_compare.meta.found ? views.hof_compare.meta : null;
       const cmpHTML = hofRows.length >= 2 ? `
         <div class="card divider-top">
-          <div class="section-title">Compare Two Lives</div>
+          <div class="section-title">${esc(ru ? 'Сравнить две жизни' : 'Compare Two Lives')}</div>
           <div class="form-row">
             <select id="hof-cmp-a" class="text-input">${opts}</select>
             <select id="hof-cmp-b" class="text-input">${opts}</select>
-            <button id="btn-hof-compare" class="cmd-btn cmd-primary" type="button">Compare</button>
+            <button id="btn-hof-compare" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сравнить' : 'Compare')}</button>
           </div>
-          ${cmp ? `<div class="kv-row"><span>Age Δ</span><span class="num bold">${cmp.age_delta >= 0 ? '+' : ''}${cmp.age_delta}y</span></div><div class="kv-row"><span>Peak NW Δ</span><span class="num bold">${esc(formatMoney(cmp.peak_nw_delta))}</span></div><div class="kv-row"><span>Children Δ</span><span class="num">${cmp.children_delta >= 0 ? '+' : ''}${cmp.children_delta}</span></div>` : ''}
+          ${cmp ? `<div class="kv-row"><span>${esc(ru ? 'Разница возраста' : 'Age Δ')}</span><span class="num bold">${cmp.age_delta >= 0 ? '+' : ''}${cmp.age_delta}${ru ? ' г.' : 'y'}</span></div><div class="kv-row"><span>${esc(ru ? 'Пик капитала Δ' : 'Peak NW Δ')}</span><span class="num bold">${esc(formatMoney(cmp.peak_nw_delta))}</span></div><div class="kv-row"><span>${esc(ru ? 'Дети Δ' : 'Children Δ')}</span><span class="num">${cmp.children_delta >= 0 ? '+' : ''}${cmp.children_delta}</span></div>` : ''}
         </div>` : '';
       const grain = views.my_grain || null;
-      const ru = state.lang === 'ru';
-      const darkMode = !(state.theme === 'parchment' || state.theme === 'nordic');
       const grainHTML = grain && grain.total_lives > 0 ? `
         <div class="card divider-top" id="my-grain-card">
           <div class="section-header-row">
@@ -942,11 +1070,11 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
           <div class="typology-layout">
             <div class="emblem-box">
               ${buildTypologyEmblemSVG(grain.centroid_axes, null, darkMode)}
-              <div class="small-note bold" style="text-align:center;">${esc(grain.centroid_archetype)} · ${esc(grain.centroid_name)}</div>
+              <div class="small-note bold typo-code-badge" title="${esc(explainTypologyCode(grain.centroid_archetype, state.lang))}" style="text-align:center;">${esc(grain.centroid_archetype)} · ${esc(grain.centroid_name)}</div>
             </div>
             <div class="typology-axes-col">
               <div class="small-note">${esc(grain.centroid_desc || '')}</div>
-              <div class="kv-row"><span>${esc(ru ? 'Доминирующий вектор' : 'Signature Pull')}</span><span class="pill pos">${esc(grain.signature_axis_name || '')}: ${esc(grain.signature_pole_label || '')} (${esc(grain.signature_pole_key || '')})</span></div>
+              <div class="kv-row"><span>${esc(ru ? 'Доминирующий вектор' : 'Signature Pull')}</span><span class="pill pos">${esc(grain.signature_axis_name || '')}: ${esc(grain.signature_pole_label || '')} · ${esc(grain.signature_pole_key || '')}</span></div>
               ${buildMyGrainSparklineSVG(grain.sparkline, state.lang)}
             </div>
           </div>
@@ -958,21 +1086,21 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
         <div class="card divider-top" id="village-diorama-card">
           ${buildVillageDioramaSVG(villagePlots, { page: villagePage, pageSize: 36, totalCount: villageTotal, darkMode, lang: state.lang })}
           <div class="action-row divider-top">
-            <button id="btn-village-prev" class="cmd-btn" type="button" ${villagePage <= 0 ? 'disabled' : ''}>${esc(ru ? '← Пред. квартал' : '← Prev District')}</button>
-            <button id="btn-village-next" class="cmd-btn" type="button" ${(villagePage + 1) * 36 >= villageTotal ? 'disabled' : ''}>${esc(ru ? 'След. квартал →' : 'Next District →')}</button>
+            <button id="btn-village-prev" class="cmd-btn" type="button" ${villagePage <= 0 ? 'disabled' : ''}>${icon('chevron-left', 'ico-xs')} ${esc(ru ? 'Пред. квартал' : 'Prev District')}</button>
+            <button id="btn-village-next" class="cmd-btn" type="button" ${(villagePage + 1) * 36 >= villageTotal ? 'disabled' : ''}>${esc(ru ? 'След. квартал' : 'Next District')} ${icon('chevron-right', 'ico-xs')}</button>
           </div>
           <div id="village-plot-inspector" class="sub-card divider-top hidden"></div>
         </div>`;
       el.innerHTML = `
         <div class="kpi-strip">
-          <div class="kpi-box"><div class="kpi-lbl">Archived Lives</div><div class="kpi-val">${hofMeta.total_lives || hofRows.length}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">Avg Age</div><div class="kpi-val">${hofMeta.average_age || 0}y</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">Max Gen</div><div class="kpi-val accent">${hofMeta.max_dynasty_gen || 1}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">Birth Countries</div><div class="kpi-val">${hofMeta.unique_birth_countries || 0}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Архивных жизней' : 'Archived Lives')}</div><div class="kpi-val">${hofMeta.total_lives || hofRows.length}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Средний возраст' : 'Avg Age')}</div><div class="kpi-val">${esc(formatAge(hofMeta.average_age || 0, state.lang))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Макс. поколение' : 'Max Gen')}</div><div class="kpi-val accent">${hofMeta.max_dynasty_gen || 1}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Стран рождения' : 'Birth Countries')}</div><div class="kpi-val">${hofMeta.unique_birth_countries || 0}</div></div>
         </div>
         ${grainHTML}
         ${villageHTML}
-        <div class="data-table-wrap divider-top"><table class="data-table"><thead><tr><th>Character</th><th>Path</th><th class="num">Age</th><th class="num">Peak NW</th><th class="num">Kids</th><th class="num">Countries</th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No archived lives in Hall of Fame yet.</td></tr>'}</tbody></table></div>
+        <div class="data-table-wrap divider-top"><table class="data-table"><thead><tr><th>${esc(ru ? 'Персонаж' : 'Character')}</th><th>${esc(ru ? 'Путь' : 'Path')}</th><th class="num">${esc(ru ? 'Возраст' : 'Age')}</th><th class="num">${esc(ru ? 'Пик капитала' : 'Peak NW')}</th><th class="num">${esc(ru ? 'Дети' : 'Kids')}</th><th class="num">${esc(ru ? 'Страны' : 'Countries')}</th></tr></thead><tbody>${rows || `<tr><td colspan="6" class="muted">${esc(ru ? 'В Зале славы пока нет завершённых жизней.' : 'No archived lives in Hall of Fame yet.')}</td></tr>`}</tbody></table></div>
         ${cmpHTML}
         ${trophyHTML}`;
       const vInsp = el.querySelector('#village-plot-inspector');
@@ -987,8 +1115,8 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
             <div class="typology-layout">
               <div class="emblem-box" style="max-width:96px;">${buildTypologyEmblemSVG(pAxes, null, darkMode)}</div>
               <div class="typology-axes-col">
-                <div class="kv-row"><strong>${esc(p.full_name || p.full_name_en)}</strong><span class="pill pill-accent">${esc(p.archetype_code || p.archetype_id || '')} ${esc(p.archetype_name || '')}</span></div>
-                <div class="muted small-note">${esc(p.birth_country_iso3)} → ${esc(p.final_country_iso3)} · ${p.birth_year || ''}–${p.end_year || ''} (${p.age_years || 0}y) · ${esc(p.peak_net_worth || formatMoney(p.peak_net_worth))}</div>
+                <div class="kv-row"><strong>${esc(p.full_name || p.full_name_en)}</strong><span class="pill pill-accent typo-code-badge" title="${esc(explainTypologyCode(p.archetype_code || p.archetype_id, state.lang))}">${esc(p.archetype_code || p.archetype_id || '')} ${esc(p.archetype_name || '')}</span></div>
+                <div class="muted small-note">${esc(p.birth_country_iso3)} → ${esc(p.final_country_iso3)} · ${p.birth_year || ''}–${p.end_year || ''} · ${esc(formatAge(p.age_years || 0, state.lang))} · ${esc(typeof p.peak_net_worth === 'string' ? p.peak_net_worth : formatMoney(p.peak_net_worth))}</div>
                 ${hl.length ? `<div class="small-note divider-top">${hl.slice(0, 3).map((s) => `<div>• ${esc(s)}</div>`).join('')}</div>` : ''}
               </div>
             </div>`;
@@ -997,18 +1125,18 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
         node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPlot(); } });
       });
     } else if (lSub === 'bucket') {
-      const rows = (data.items || []).map((g) => `<tr><td class="bold">${esc(g.title)}</td><td>${esc(humanizeEnum(g.category))}</td><td>${g.completed ? '<span class="pill pos">Done</span>' : g.selected ? '<span class="pill pill-accent">Active</span>' : '<span class="muted">—</span>'}</td><td>${esc(g.progress || '')}</td></tr>`).join('');
-      el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Goal</th><th>Category</th><th>Status</th><th>Progress</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      const rows = (data.items || []).map((g) => `<tr><td class="bold">${esc(g.title)}</td><td>${esc(humanizeEnum(g.category))}</td><td>${g.completed ? `<span class="pill pos">${esc(ru ? 'Выполнено' : 'Done')}</span>` : g.selected ? `<span class="pill pill-accent">${esc(ru ? 'В работе' : 'Active')}</span>` : '<span class="muted">—</span>'}</td><td>${esc(g.progress || '')}</td></tr>`).join('');
+      el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Цель' : 'Goal')}</th><th>${esc(ru ? 'Категория' : 'Category')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th>${esc(ru ? 'Прогресс' : 'Progress')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     } else {
       const meta = data.meta || {};
       const rows = (data.items || []).map((a) => `<tr><td class="bold">${esc(a.label)}</td><td>${esc(a.country)}</td><td class="num pos">${esc(formatMoney(a.balance))}</td><td class="num">${esc(a.ytd_text || '')}</td></tr>`).join('');
       const multiP = (views.multi_country_pensions && views.multi_country_pensions.items) || [];
-      const multiRows = multiP.map((mp) => `<tr><td class="bold">${esc(mp.iso3)}</td><td class="num">${mp.months}m / ${mp.vest_months}m</td><td>${mp.totalized ? '<span class="pill pos">Totalized</span>' : '—'}</td><td>${mp.vested ? '<span class="pill pos">Vested</span>' : '<span class="muted">Accruing</span>'}</td><td class="num">${esc(mp.est_monthly_display || '—')}</td></tr>`).join('');
-      el.innerHTML = `<div class="muted small-note">Retire Age: ${meta.stat_retire_age || 65} · Contrib: ${meta.contrib_months || 0}m · Est. State Pension: ${esc(formatMoney(meta.projected_pension))}</div>
-        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Wrapper</th><th>Country</th><th class="num">Balance</th><th class="num">YTD</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No retirement wrappers active.</td></tr>'}</tbody></table></div>
+      const multiRows = multiP.map((mp) => `<tr><td class="bold">${esc(mp.iso3)}</td><td class="num">${mp.months}/${mp.vest_months} ${esc(ru ? 'мес.' : 'm')}</td><td>${mp.totalized ? `<span class="pill pos">${esc(ru ? 'Суммировано' : 'Totalized')}</span>` : '—'}</td><td>${mp.vested ? `<span class="pill pos">${esc(ru ? 'Заслужена' : 'Vested')}</span>` : `<span class="muted">${esc(ru ? 'Накопление' : 'Accruing')}</span>`}</td><td class="num">${esc(mp.est_monthly_display || '—')}</td></tr>`).join('');
+      el.innerHTML = `<div class="muted small-note">${esc(ru ? 'Пенсионный возраст' : 'Retire Age')}: ${meta.stat_retire_age || 65} · ${esc(ru ? 'Стаж' : 'Contrib')}: ${esc(formatMonths(meta.contrib_months || 0, state.lang))} · ${esc(ru ? 'Оценка госпенсии' : 'Est. State Pension')}: ${esc(formatMoney(meta.projected_pension))}</div>
+        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Пенсионный счёт' : 'Wrapper')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Баланс' : 'Balance')}</th><th class="num">YTD</th></tr></thead><tbody>${rows || `<tr><td colspan="4" class="muted">${esc(ru ? 'Пенсионных счетов пока нет.' : 'No retirement wrappers active.')}</td></tr>`}</tbody></table></div>
         <div class="card divider-top">
-          <div class="section-title">Multi-Country Pension Contributions &amp; Bilateral Totalization</div>
-          <div class="data-table-wrap"><table class="data-table"><thead><tr><th>ISO3</th><th class="num">Months</th><th>Treaty</th><th>Status</th><th class="num">Est. / mo</th></tr></thead><tbody>${multiRows || '<tr><td colspan="5" class="muted">No sovereign pension credits accrued yet.</td></tr>'}</tbody></table></div>
+          <div class="section-title">${esc(ru ? 'Международный пенсионный стаж и суммирование' : 'Multi-Country Pension Contributions & Bilateral Totalization')}</div>
+          <div class="data-table-wrap"><table class="data-table"><thead><tr><th>ISO3</th><th class="num">${esc(ru ? 'Месяцы' : 'Months')}</th><th>${esc(ru ? 'Договор' : 'Treaty')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th><th class="num">${esc(ru ? 'Оценка / мес.' : 'Est. / mo')}</th></tr></thead><tbody>${multiRows || `<tr><td colspan="5" class="muted">${esc(ru ? 'Пенсионный стаж ещё не накоплен.' : 'No sovereign pension credits accrued yet.')}</td></tr>`}</tbody></table></div>
         </div>`;
     }
   }
@@ -1022,12 +1150,13 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife) {
   }
   const body = $('death-summary-body');
   if (!body) return;
+  const ru = state.lang === 'ru';
   const meta = (summary && summary.meta) || {};
   const ov = (state.bundle && state.bundle.overview) || {};
   const heirs = (summary && summary.items) || [];
   const cardSVG = buildShareableLifeCardSVG(summary, ov, state.lang);
   const heirBtns = heirs.filter((h) => h.eligible).map((h) =>
-    `<button class="cmd-btn cmd-primary" data-heir-id="${esc(h.entity_id)}" type="button">Continue as ${esc(h.name)} (${esc(h.relation)}, ${h.age_years}y)</button>`
+    `<button class="cmd-btn cmd-primary" data-heir-id="${esc(h.entity_id)}" type="button">${esc(ru ? 'Продолжить за' : 'Continue as')} ${esc(h.name)} · ${esc(h.relation)} · ${esc(formatAge(h.age_years, state.lang))}</button>`
   ).join('');
   const refMeta = (reflection && reflection.meta) || {};
   const refItems = (reflection && reflection.items) || [];
@@ -1039,20 +1168,19 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife) {
   const helplines = Array.isArray(refMeta.crisis_helplines) ? refMeta.crisis_helplines : [];
   const cohortPeers = Array.isArray(refMeta.cohort_peers) ? refMeta.cohort_peers : [];
   const ngos = Array.isArray(refMeta.humanitarian_ngos) ? refMeta.humanitarian_ngos : [];
-  const ru = state.lang === 'ru';
   let reflectionHTML = '';
   if (refItems.length > 0 || farewells.length > 0) {
     const refRows = refItems.map((m) => `<tr><td class="bold">${esc(m.label)}</td><td class="num">${esc(m.actor_value)}</td><td class="num">${esc(m.benchmark_text)}</td><td class="num accent">${esc(m.delta_text)}</td><td class="muted">${esc(m.source_note)}</td></tr>`).join('');
-    const albumChips = refAlbum.slice(0, 8).map((a) => `<span class="pill${a.echoed ? ' pos' : ''}">${esc(a.title)} (${a.age_years}y${a.detail ? ' · ' + esc(a.detail) : ''})</span>`).join(' ');
+    const albumChips = refAlbum.slice(0, 8).map((a) => `<span class="pill${a.echoed ? ' pos' : ''}">${esc(a.title)} · ${esc(formatAge(a.age_years, state.lang))}${a.detail ? ' · ' + esc(a.detail) : ''}</span>`).join(' ');
     const peersHTML = cohortPeers.length
-      ? `<div class="small-note divider-top"><strong>${esc(ru ? 'Сверстники по миру' : 'Global Cohort Peers')}:</strong> ${cohortPeers.map((p) => `${esc(p.name)} (${esc(p.country_iso3)}) — ${esc(p.summary_text || '')}`).join(' · ')}</div>`
+      ? `<div class="small-note divider-top"><strong>${esc(ru ? 'Сверстники по миру' : 'Global Cohort Peers')}:</strong> ${cohortPeers.map((p) => `${esc(p.name)} · ${esc(p.country_iso3)} — ${esc(p.summary_text || '')}`).join(' · ')}</div>`
       : '';
     const ngosHTML = ngos.length
-      ? `<div class="muted small-note divider-top"><strong>${esc(ru ? 'Мир этой жизни (офлайн-справочник)' : 'The World This Life Met (Offline Directory)')}:</strong> ${ngos.map((n) => `${esc(n.name)} (${esc(n.domain_hint)}) — ${esc(n.focus_text || '')}`).join(' · ')}</div>`
+      ? `<div class="muted small-note divider-top"><strong>${esc(ru ? 'Мир этой жизни · офлайн-справочник' : 'The World This Life Met · Offline Directory')}:</strong> ${ngos.map((n) => `${esc(n.name)} · ${esc(n.domain_hint)} — ${esc(n.focus_text || '')}`).join(' · ')}</div>`
       : '';
     const epilogueHTML = `
       <div class="divider-top">
-        ${refMeta.custom_epitaph ? `<div class="small-note"><em>"${esc(refMeta.custom_epitaph)}"</em></div>` : ''}
+        ${refMeta.custom_epitaph ? `<div class="small-note"><em>“${esc(refMeta.custom_epitaph)}”</em></div>` : ''}
         ${farewells.length ? `<div class="small-note"><strong>${esc(ru ? 'Прощальные слова' : 'Farewells')}:</strong> ${farewells.map((f) => esc(f)).join(' · ')}</div>` : ''}
         ${unachieved.length ? `<div class="small-note muted"><strong>${esc(ru ? 'Несбывшиеся мечты' : 'Unachieved Dreams')}:</strong> ${unachieved.map((u) => esc(u)).join(' · ')}</div>` : ''}
         ${estranged.length ? `<div class="small-note warn"><strong>${esc(ru ? 'Отчуждённые близкие' : 'Estranged Kin')}:</strong> ${estranged.map((k) => esc(k)).join(' · ')}</div>` : ''}
@@ -1063,7 +1191,7 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife) {
           <button id="btn-copy-ai-prompt" class="cmd-btn" type="button">${esc(ru ? 'Копировать промпт для внешнего ИИ' : 'Copy Prompt for External AI')}</button>
           <button id="btn-copy-plain-summary" class="cmd-btn" type="button">${esc(ru ? 'Копировать сводку текстом' : 'Copy Plain-Text Life Summary')}</button>
         </div>
-        ${helplines.length ? `<div class="muted small-note divider-top">${esc(ru ? 'Кризисная поддержка (офлайн): ' : 'Crisis Support (Offline): ')}${helplines.map((h) => `${esc(h.name)} (${esc(h.phone)} · ${esc(h.url)})`).join(' · ')}</div>` : ''}
+        ${helplines.length ? `<div class="muted small-note divider-top">${esc(ru ? 'Кризисная поддержка · офлайн: ' : 'Crisis Support · Offline: ')}${helplines.map((h) => `${esc(h.name)} · ${esc(h.phone)} · ${esc(h.url)}`).join(' · ')}</div>` : ''}
       </div>`;
     reflectionHTML = `
       <div class="card divider-top" id="death-reflection-panel">
@@ -1078,18 +1206,18 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife) {
   body.innerHTML = `
     <div class="life-card-preview">${cardSVG}</div>
     <div class="action-row">
-      <button id="btn-lifecard-svg" class="cmd-btn" type="button">${esc(state.lang === 'ru' ? 'Скачать карточку (.svg)' : 'Download Life Card (.svg)')}</button>
-      <button id="btn-lifecard-png" class="cmd-btn" type="button">${esc(state.lang === 'ru' ? 'Скачать карточку (.png)' : 'Download Life Card (.png)')}</button>
-      <button id="btn-death-pdf-album" class="cmd-btn cmd-primary" type="button">${esc(state.lang === 'ru' ? 'Печатный альбом (.pdf)' : 'Printable Life Album (.pdf)')}</button>
+      <button id="btn-lifecard-svg" class="cmd-btn" type="button">${esc(ru ? 'Скачать карточку SVG' : 'Download Life Card SVG')}</button>
+      <button id="btn-lifecard-png" class="cmd-btn" type="button">${esc(ru ? 'Скачать карточку PNG' : 'Download Life Card PNG')}</button>
+      <button id="btn-death-pdf-album" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Печатный альбом PDF' : 'Printable Life Album PDF')}</button>
     </div>
-    <div class="bold">${esc(meta.full_name || 'Character')} · Age ${meta.age_years || 0}</div>
-    <div class="neg">${esc(meta.death_cause || 'Deceased')}</div>
-    <div class="kv-row"><span>Final Net Worth</span><span class="num bold">${esc(formatMoney(meta.final_nw))}</span></div>
-    <div class="kv-row"><span>Peak Net Worth</span><span class="num pos bold">${esc(formatMoney(meta.peak_nw))}</span></div>
+    <div class="bold">${esc(meta.full_name || (ru ? 'Персонаж' : 'Character'))} · ${esc(formatAge(meta.age_years || 0, state.lang))}</div>
+    <div class="neg">${esc(meta.death_cause || (ru ? 'Жизнь завершена' : 'Deceased'))}</div>
+    <div class="kv-row"><span>${esc(ru ? 'Итоговый капитал' : 'Final Net Worth')}</span><span class="num bold">${esc(formatMoney(meta.final_nw))}</span></div>
+    <div class="kv-row"><span>${esc(ru ? 'Пиковый капитал' : 'Peak Net Worth')}</span><span class="num pos bold">${esc(formatMoney(meta.peak_nw))}</span></div>
     ${reflectionHTML}
     <div class="form-stack divider-top">
-      ${heirBtns || '<div class="muted small-note">No eligible heirs for succession.</div>'}
-      <button id="btn-death-newlife" class="cmd-btn" type="button">Start New Life</button>
+      ${heirBtns || `<div class="muted small-note">${esc(ru ? 'Подходящих наследников для продолжения нет.' : 'No eligible heirs for succession.')}</div>`}
+      <button id="btn-death-newlife" class="cmd-btn" type="button">${esc(ru ? 'Начать новую жизнь' : 'Start New Life')}</button>
     </div>`;
   const svgBtn = $('btn-lifecard-svg');
   if (svgBtn) {

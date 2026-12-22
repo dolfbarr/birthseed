@@ -350,7 +350,7 @@ func (h *attendTherapyHandler) Plan(state *kernel.WorldState, _ json.RawMessage)
 	}
 	deltaStr := "Pause"
 	if nextEnable {
-		deltaStr = fmt.Sprintf("+4 BW / -%s/mo", h.eng.FormatDisplayMoney(costLocal, cc.Currency))
+		deltaStr = fmt.Sprintf("+4 Load / -%s/mo", h.eng.FormatDisplayMoney(costLocal, cc.Currency))
 	}
 	return ActionPlan{
 		CommandType: CmdAttendTherapy,

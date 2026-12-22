@@ -9089,17 +9089,17 @@ strings:
   modern.preview.renovate_dur_cost:
     text: "{{.Months}}m ({{.Cost}})"
   modern.preview.bw_mo:
-    text: "{{.BW}} BW/mo"
+    text: "{{.BW}} Load/mo"
   modern.preview.minus_bw_mo:
-    text: "-{{.BW}} BW/mo"
+    text: "-{{.BW}} Load/mo"
   modern.preview.plus_6_bw_mo:
-    text: "+6 BW/mo"
+    text: "+6 Load/mo"
   modern.preview.plus_10_bw:
-    text: "+10 BW"
+    text: "+10 Load"
   modern.preview.bw_val:
-    text: "{{.BW}} BW"
+    text: "{{.BW}} Load"
   modern.preview.bw_signed:
-    text: "{{.BW}} BW"
+    text: "{{.BW}} Load"
   modern.preview.apr_pct:
     text: "{{.Rate}}% APR"
   modern.preview.plus_1_partner:
@@ -9163,7 +9163,7 @@ strings:
   modern.preview.apprentice_after:
     text: "{{.Duration}} ({{.Stipend}}/mo)"
   modern.preview.apprentice_delta:
-    text: "38 BW · paid trade"
+    text: "38 Load · paid trade"
   modern.preview.minus_3_stress:
     text: "-3 stress"
   modern.preview.alimony_dur:

@@ -1,0 +1,976 @@
+strings:
+  # === v2.23.1 Gate & Trophy Progress Labels ===
+  modern.err.age_min_detail:
+    text: "Available from age {{.Min}}."
+  modern.err.age_range_detail:
+    text: "Available ages {{.Min}}–{{.Max}}."
+  modern.err.sandbox_only_detail:
+    text: "Available in Sandbox mode only."
+  modern.err.v2230_ritual_cap:
+    text: "Maximum active rituals reached ({{.Max}})."
+  modern.vital.relief.family_warmth:
+    text: "Family warmth"
+  modern.trophy.prog_years:
+    text: "{{.Current}}/{{.Target}}y"
+  modern.trophy.prog_gen:
+    text: "Gen {{.Current}}/{{.Target}}"
+  modern.trophy.prog_rung:
+    text: "Rung {{.Current}}/{{.Target}}"
+  modern.trophy.prog_dream_done:
+    text: "Fulfilled"
+  modern.trophy.prog_dream_active:
+    text: "In progress"
+  modern.trophy.prog_lives:
+    text: "{{.Count}} lives"
+
+  # === v2.23.1 Childhood Activities & Retirement Pursuits ===
+  modern.child_act.sports:
+    text: "Youth Sports Club"
+  modern.child_act.olympiad:
+    text: "Academic Olympiad Team"
+  modern.child_act.arts:
+    text: "Arts & Music Studio"
+  modern.child_act.coding:
+    text: "Coding & Robotics Club"
+  modern.child_act.volunteer:
+    text: "Youth Volunteering"
+
+  modern.ret_pursuit.board_advisory:
+    text: "Board & Advisory Seats"
+  modern.ret_pursuit.mentoring:
+    text: "Mentoring Next Generation"
+  modern.ret_pursuit.volunteer_civic:
+    text: "Civic Volunteering"
+  modern.ret_pursuit.memoir_craft:
+    text: "Memoir & Quiet Craft"
+  modern.ret_pursuit.active_wellness:
+    text: "Active Longevity & Travel"
+
+  # === v2.23.1 Geopolitics, Family Office & Remittances ===
+  modern.geo.trade_pact:
+    text: "Trade Pact"
+  modern.geo.tariffs:
+    text: "Tariffs"
+  modern.geo.sanctions:
+    text: "Sanctions"
+
+  modern.fo.tier.sfo:
+    text: "Single Family Office (SFO)"
+  modern.fo.tier.mfo:
+    text: "Multi-Family Office (MFO)"
+  modern.fo.strategy.multi_asset:
+    text: "Multi-Asset Endowment"
+  modern.fo.strategy.growth_vc:
+    text: "Growth & Venture"
+  modern.fo.strategy.real_estate_dev:
+    text: "Real Estate Development"
+
+  modern.remit.sponsorship.open:
+    text: "Eligible"
+  modern.remit.sponsorship.queued:
+    text: "Queued"
+  modern.remit.sponsorship.arrived:
+    text: "Arrived"
+  modern.remit.sponsorship.denied:
+    text: "Denied"
+
+  # === v2.23.1 Payment Rails ===
+  ui.payment_rail.standard:
+    text: "Bank Clearing"
+  ui.payment_rail.mpesa:
+    text: "M-Pesa Mobile Rail"
+  ui.payment_rail.pix:
+    text: "PIX Instant Rail"
+  ui.payment_rail.upi:
+    text: "UPI Instant Rail"
+  ui.payment_rail.gcash:
+    text: "GCash Mobile Rail"
+  ui.payment_rail.wave:
+    text: "Wave Mobile Rail"
+  ui.payment_rail.alipay_wechat:
+    text: "Alipay / WeChat Pay"
+
+  # === v2.23.1 Launch Studio Social Strata & Traditional Livelihoods ===
+  modern.stratum.general_forward:
+    text: "General / Forward"
+  modern.stratum.sc_dalit:
+    text: "Scheduled Caste (SC)"
+  modern.stratum.st_adivasi:
+    text: "Scheduled Tribe (ST)"
+  modern.stratum.hukou_urban:
+    text: "Urban Hukou"
+  modern.stratum.hukou_rural:
+    text: "Rural Hukou"
+  modern.stratum.burakumin:
+    text: "Burakumin"
+  modern.stratum.indigenous_protected:
+    text: "Indigenous Community"
+
+  modern.livelihood.smallholder_farmer:
+    text: "Smallholder Farmer"
+  modern.livelihood.pastoralist_herder:
+    text: "Pastoralist / Herder"
+  modern.livelihood.artisanal_fisher:
+    text: "Artisanal Fisher"
+  modern.livelihood.nomadic_steppe:
+    text: "Steppe Nomad"
+  modern.livelihood.arctic_reindeer:
+    text: "Arctic Reindeer Herder"
+
+  # === v2.23.1 Command Catalog Categories ===
+  ui.cmd_cat.core:
+    text: "Core & System"
+  ui.cmd_cat.finance:
+    text: "Finance & Wealth"
+  ui.cmd_cat.career_education:
+    text: "Career & Education"
+  ui.cmd_cat.business:
+    text: "Business & Ventures"
+  ui.cmd_cat.housing_mobility:
+    text: "Housing & Mobility"
+  ui.cmd_cat.health_lifestyle:
+    text: "Health & Lifestyle"
+  ui.cmd_cat.social_family:
+    text: "Social & Family"
+  ui.cmd_cat.civic_crime:
+    text: "Civic & Underworld"
+
+  # === v2.23.1 Common Command Field Labels ===
+  ui.cmd_field.action:
+    text: "Action"
+  ui.cmd_field.action_kind:
+    text: "Action Type"
+  ui.cmd_field.active:
+    text: "Active"
+  ui.cmd_field.accompany_family:
+    text: "Accompany Family"
+  ui.cmd_field.amount:
+    text: "Amount"
+  ui.cmd_field.amount_local:
+    text: "Amount (Local)"
+  ui.cmd_field.archetype:
+    text: "Archetype"
+  ui.cmd_field.blocks:
+    text: "Weekly Rhythm Blocks"
+  ui.cmd_field.bond_id:
+    text: "Bond"
+  ui.cmd_field.branch:
+    text: "Branch"
+  ui.cmd_field.budget_usd:
+    text: "Budget (USD)"
+  ui.cmd_field.business_id:
+    text: "Business"
+  ui.cmd_field.cadence:
+    text: "Turn Cadence"
+  ui.cmd_field.cancel:
+    text: "Cancel"
+  ui.cmd_field.career_def_id:
+    text: "Career Role"
+  ui.cmd_field.case_id:
+    text: "Case"
+  ui.cmd_field.category:
+    text: "Category"
+  ui.cmd_field.cause:
+    text: "Cause"
+  ui.cmd_field.child_id:
+    text: "Child"
+  ui.cmd_field.choice:
+    text: "Choice"
+  ui.cmd_field.choice_id:
+    text: "Choice"
+  ui.cmd_field.circle:
+    text: "Social Circle"
+  ui.cmd_field.city_id:
+    text: "City"
+  ui.cmd_field.collection_id:
+    text: "Collection"
+  ui.cmd_field.commitment_usd:
+    text: "Commitment (USD)"
+  ui.cmd_field.country_id:
+    text: "Country"
+  ui.cmd_field.country_iso3:
+    text: "Country (ISO3)"
+  ui.cmd_field.currency:
+    text: "Currency"
+  ui.cmd_field.custom_epitaph:
+    text: "Epitaph"
+  ui.cmd_field.custom_nickname:
+    text: "Nickname"
+  ui.cmd_field.deadline_months:
+    text: "Deadline (Months)"
+  ui.cmd_field.decor_style:
+    text: "Decor Style"
+  ui.cmd_field.def_id:
+    text: "Definition ID"
+  ui.cmd_field.degree_tier:
+    text: "Degree Level"
+  ui.cmd_field.direction:
+    text: "Direction"
+  ui.cmd_field.discipline:
+    text: "Discipline"
+  ui.cmd_field.discipline_id:
+    text: "Discipline"
+  ui.cmd_field.domain:
+    text: "Domain"
+  ui.cmd_field.down_payment:
+    text: "Down Payment"
+  ui.cmd_field.down_payment_pct:
+    text: "Down Payment (%)"
+  ui.cmd_field.econ_axis:
+    text: "Economic Axis"
+  ui.cmd_field.enable:
+    text: "Enable"
+  ui.cmd_field.enabled:
+    text: "Enabled"
+  ui.cmd_field.focus:
+    text: "Focus"
+  ui.cmd_field.full_name_en:
+    text: "Full Name (EN)"
+  ui.cmd_field.full_name_ru:
+    text: "Full Name (RU)"
+  ui.cmd_field.game:
+    text: "Game"
+  ui.cmd_field.game_profile:
+    text: "Game Profile"
+  ui.cmd_field.goal_id:
+    text: "Goal"
+  ui.cmd_field.has_gm:
+    text: "General Manager"
+  ui.cmd_field.headcount:
+    text: "Headcount"
+  ui.cmd_field.heir_id:
+    text: "Heir"
+  ui.cmd_field.heir_letter:
+    text: "Letter to Heir"
+  ui.cmd_field.hire_manager:
+    text: "Hire Manager"
+  ui.cmd_field.hustle_id:
+    text: "Side Hustle"
+  ui.cmd_field.inscription:
+    text: "Inscription"
+  ui.cmd_field.inst_axis:
+    text: "Institutional Axis"
+  ui.cmd_field.instrument:
+    text: "Instrument"
+  ui.cmd_field.interrupt_id:
+    text: "Interrupt"
+  ui.cmd_field.is_primary:
+    text: "Primary Residence"
+  ui.cmd_field.item_def_id:
+    text: "Item"
+  ui.cmd_field.item_id:
+    text: "Item"
+  ui.cmd_field.kind:
+    text: "Type"
+  ui.cmd_field.language_id:
+    text: "Language"
+  ui.cmd_field.league_id:
+    text: "League"
+  ui.cmd_field.leverage_pct:
+    text: "Leverage (%)"
+  ui.cmd_field.loan_id:
+    text: "Loan"
+  ui.cmd_field.major_id:
+    text: "Major"
+  ui.cmd_field.market_id:
+    text: "Market Security"
+  ui.cmd_field.medium:
+    text: "Medium"
+  ui.cmd_field.metric_kind:
+    text: "Target Metric"
+  ui.cmd_field.millis:
+    text: "Fractional Shares (Millis)"
+  ui.cmd_field.mode:
+    text: "Mode"
+  ui.cmd_field.months:
+    text: "Months"
+  ui.cmd_field.name:
+    text: "Name"
+  ui.cmd_field.niche:
+    text: "Niche"
+  ui.cmd_field.offense_id:
+    text: "Offense"
+  ui.cmd_field.offer_slot:
+    text: "Offer Slot"
+  ui.cmd_field.op_id:
+    text: "Operation"
+  ui.cmd_field.origin:
+    text: "Origin"
+  ui.cmd_field.parent_id:
+    text: "Parent"
+  ui.cmd_field.partner_id:
+    text: "Partner"
+  ui.cmd_field.party_id:
+    text: "Political Party"
+  ui.cmd_field.patent_id:
+    text: "Patent"
+  ui.cmd_field.payment_mode:
+    text: "Payment Mode"
+  ui.cmd_field.pet_id:
+    text: "Pet"
+  ui.cmd_field.piece_id:
+    text: "Collection Piece"
+  ui.cmd_field.pin:
+    text: "Pin Contact"
+  ui.cmd_field.plan:
+    text: "Plan"
+  ui.cmd_field.policy:
+    text: "Policy"
+  ui.cmd_field.policy_id:
+    text: "Policy"
+  ui.cmd_field.portfolio:
+    text: "Portfolio"
+  ui.cmd_field.prenup:
+    text: "Prenuptial Agreement"
+  ui.cmd_field.preset:
+    text: "Preset"
+  ui.cmd_field.principal:
+    text: "Principal"
+  ui.cmd_field.priority:
+    text: "Priority"
+  ui.cmd_field.program:
+    text: "Program"
+  ui.cmd_field.project_id:
+    text: "Project"
+  ui.cmd_field.property_class:
+    text: "Property Class"
+  ui.cmd_field.property_id:
+    text: "Property"
+  ui.cmd_field.property_tier:
+    text: "Property Tier"
+  ui.cmd_field.prototype_id:
+    text: "Prototype"
+  ui.cmd_field.purchase_price:
+    text: "Purchase Price"
+  ui.cmd_field.qty:
+    text: "Quantity"
+  ui.cmd_field.rate_type:
+    text: "Rate Type"
+  ui.cmd_field.reason:
+    text: "Reason"
+  ui.cmd_field.recipient_id:
+    text: "Recipient"
+  ui.cmd_field.remote_tier:
+    text: "Remote Tier"
+  ui.cmd_field.resolution:
+    text: "Resolution"
+  ui.cmd_field.ritual_id:
+    text: "Ritual"
+  ui.cmd_field.role:
+    text: "Role"
+  ui.cmd_field.room_kind:
+    text: "Room Type"
+  ui.cmd_field.routine:
+    text: "Routine"
+  ui.cmd_field.scope:
+    text: "Scope"
+  ui.cmd_field.secret_id:
+    text: "Secret"
+  ui.cmd_field.sector_id:
+    text: "Sector"
+  ui.cmd_field.seed_capital:
+    text: "Seed Capital"
+  ui.cmd_field.seq:
+    text: "Chronicle Entry"
+  ui.cmd_field.species:
+    text: "Species"
+  ui.cmd_field.sport:
+    text: "Sport"
+  ui.cmd_field.spouse_id:
+    text: "Spouse"
+  ui.cmd_field.stake_usd:
+    text: "Stake (USD)"
+  ui.cmd_field.stance:
+    text: "Stance"
+  ui.cmd_field.stat_id:
+    text: "Stat"
+  ui.cmd_field.status:
+    text: "Status"
+  ui.cmd_field.step:
+    text: "Step"
+  ui.cmd_field.storylet_id:
+    text: "Storylet"
+  ui.cmd_field.strategy:
+    text: "Strategy"
+  ui.cmd_field.study_mode:
+    text: "Study Mode"
+  ui.cmd_field.surname_choice:
+    text: "Surname Choice"
+  ui.cmd_field.target_city_id:
+    text: "Target City"
+  ui.cmd_field.target_currency:
+    text: "Target Currency"
+  ui.cmd_field.target_firm_id:
+    text: "Target Firm"
+  ui.cmd_field.target_gender:
+    text: "Target Gender"
+  ui.cmd_field.target_id:
+    text: "Target"
+  ui.cmd_field.target_iso3:
+    text: "Target Country"
+  ui.cmd_field.target_person_id:
+    text: "Target Person"
+  ui.cmd_field.target_religion:
+    text: "Target Religion"
+  ui.cmd_field.target_role:
+    text: "Target Role"
+  ui.cmd_field.target_rung:
+    text: "Target Rank"
+  ui.cmd_field.target_value:
+    text: "Target Value"
+  ui.cmd_field.tenor_months:
+    text: "Tenor (Months)"
+  ui.cmd_field.term_months:
+    text: "Term (Months)"
+  ui.cmd_field.text:
+    text: "Text"
+  ui.cmd_field.tier:
+    text: "Tier"
+  ui.cmd_field.title:
+    text: "Title"
+  ui.cmd_field.track:
+    text: "Track"
+  ui.cmd_field.use_loan:
+    text: "Use Student Loan"
+  ui.cmd_field.use_mode:
+    text: "Use Mode"
+  ui.cmd_field.value:
+    text: "Value"
+  ui.cmd_field.vehicle_id:
+    text: "Vehicle"
+  ui.cmd_field.vow_id:
+    text: "Life Vow"
+  ui.cmd_field.wager_usd:
+    text: "Wager (USD)"
+  ui.cmd_field.whim_id:
+    text: "Whim / Fear"
+  ui.cmd_field.work_id:
+    text: "Creative Work"
+  ui.cmd_field.zone:
+    text: "Commute Zone"
+
+  # === v2.23.1 Complete Localized Command Titles (modern.cmd.*) ===
+  modern.cmd.accept_envoy_mission:
+    text: "Accept Diplomatic Envoy Mission"
+  modern.cmd.accept_illicit_campaign_funds:
+    text: "Accept Illicit Campaign Funds"
+  modern.cmd.accept_kinship_guardianship:
+    text: "Accept Kinship Guardianship"
+  modern.cmd.accept_opportunity:
+    text: "Accept Opportunity"
+  modern.cmd.accept_witness_protection:
+    text: "Accept Witness Protection"
+  modern.cmd.acquire_collection_piece:
+    text: "Acquire Collection Piece"
+  modern.cmd.acquire_firm:
+    text: "Acquire Firm (M&A)"
+  modern.cmd.add_custom_goal:
+    text: "Add Personal Goal"
+  modern.cmd.add_journal_note:
+    text: "Add Journal Note"
+  modern.cmd.adopt_pet:
+    text: "Adopt Pet"
+  modern.cmd.advance_passion_project:
+    text: "Advance Passion Project"
+  modern.cmd.advance_self_build_stage:
+    text: "Advance Self-Build Stage"
+  modern.cmd.appeal_deportation:
+    text: "Appeal Deportation"
+  modern.cmd.appeal_wrongful_conviction:
+    text: "Appeal Wrongful Conviction"
+  modern.cmd.apply_civic_appointment:
+    text: "Apply for Civic Appointment"
+  modern.cmd.apply_job:
+    text: "Apply for Job"
+  modern.cmd.apply_military_academy:
+    text: "Apply to Military Academy"
+  modern.cmd.apply_regularization:
+    text: "Apply for Status Regularization"
+  modern.cmd.apply_sanctions_license:
+    text: "Apply for Sanctions Relief License"
+  modern.cmd.apply_semester_exchange:
+    text: "Apply for Semester Exchange"
+  modern.cmd.apply_visa:
+    text: "Apply for Visa / Permit"
+  modern.cmd.apply_welfare:
+    text: "Apply for Social Welfare"
+  modern.cmd.assign_business_heir:
+    text: "Assign Business Heir"
+  modern.cmd.assign_business_premises:
+    text: "Assign Business Premises"
+  modern.cmd.attempt_defection:
+    text: "Attempt Defection"
+  modern.cmd.attempt_irregular_crossing:
+    text: "Attempt Irregular Crossing"
+  modern.cmd.attend_hobby_club:
+    text: "Attend Hobby Club"
+  modern.cmd.attend_therapy:
+    text: "Toggle Psychotherapy"
+  modern.cmd.become_foster_parent:
+    text: "Become Foster Parent"
+  modern.cmd.biotech_therapy:
+    text: "Biotech Longevity Therapy"
+  modern.cmd.borrow_moneylender:
+    text: "Borrow from Moneylender"
+  modern.cmd.bribe_official:
+    text: "Bribe Official"
+  modern.cmd.buy_asset:
+    text: "Buy Market Security"
+  modern.cmd.buy_bond:
+    text: "Buy Sovereign Bond"
+  modern.cmd.buy_item:
+    text: "Buy Item / Subscription"
+  modern.cmd.campaign_action:
+    text: "Run Campaign Action"
+  modern.cmd.cancel_covert_op:
+    text: "Cancel Covert Operation"
+  modern.cmd.cancel_subscription:
+    text: "Cancel Subscription"
+  modern.cmd.cancer_screening:
+    text: "Cancer Screening"
+  modern.cmd.cast_election_vote:
+    text: "Cast Election Vote"
+  modern.cmd.change_housing:
+    text: "Change Housing"
+  modern.cmd.co_own_property:
+    text: "Co-Own Property"
+  modern.cmd.commercialize_prototype:
+    text: "Commercialize Prototype"
+  modern.cmd.commit_lp_fund:
+    text: "Commit to LP Fund"
+  modern.cmd.commit_offense:
+    text: "Commit Offense"
+  modern.cmd.confront_fear:
+    text: "Confront Fear"
+  modern.cmd.contest_primary:
+    text: "Contest Party Primary"
+  modern.cmd.contribute_retirement:
+    text: "Contribute to Retirement"
+  modern.cmd.corporate_buyback:
+    text: "Execute Share Buyback"
+  modern.cmd.corporate_espionage:
+    text: "Corporate Espionage"
+  modern.cmd.counter_intel:
+    text: "Run Counter-Intelligence"
+  modern.cmd.create_child_trust:
+    text: "Create Child Trust"
+  modern.cmd.create_foundation:
+    text: "Create Philanthropic Foundation"
+  modern.cmd.dating_message:
+    text: "Send Dating Message"
+  modern.cmd.day_labor:
+    text: "Work Day Labor Shift"
+  modern.cmd.declare_candidacy:
+    text: "Declare Electoral Candidacy"
+  modern.cmd.demand_blackmail:
+    text: "Demand Blackmail"
+  modern.cmd.deposit_savings:
+    text: "Deposit to Savings (HYSA)"
+  modern.cmd.designate_heirloom:
+    text: "Designate Family Heirloom"
+  modern.cmd.direct_foundation_grant:
+    text: "Direct Foundation Grant"
+  modern.cmd.dismiss_whim:
+    text: "Dismiss Whim"
+  modern.cmd.distance_peer:
+    text: "Distance Toxic Peer"
+  modern.cmd.divorce:
+    text: "File for Divorce"
+  modern.cmd.donate_blood:
+    text: "Donate Blood"
+  modern.cmd.donate_charity:
+    text: "Donate to Charity"
+  modern.cmd.draft_legislation:
+    text: "Draft Legislation"
+  modern.cmd.draft_prenup:
+    text: "Draft Prenuptial Agreement"
+  modern.cmd.draw_credit_line:
+    text: "Draw Credit Line"
+  modern.cmd.draw_heloc:
+    text: "Draw Home Equity Line (HELOC)"
+  modern.cmd.draw_sbloc:
+    text: "Draw Securities-Backed Line (SBLOC)"
+  modern.cmd.drop_hobby:
+    text: "Drop Hobby"
+  modern.cmd.elect_palliative_care:
+    text: "Elect Palliative Care"
+  modern.cmd.enact_civic_policy:
+    text: "Enact Civic Policy"
+  modern.cmd.end_sabbatical_early:
+    text: "End Sabbatical Early"
+  modern.cmd.enroll_education:
+    text: "Enroll in Education"
+  modern.cmd.enter_circuit_race:
+    text: "Enter Circuit Race"
+  modern.cmd.enter_competition:
+    text: "Enter Hobby Competition"
+  modern.cmd.enter_exam_retake_year:
+    text: "Enter Exam Retake Year"
+  modern.cmd.enter_shelter:
+    text: "Enter Emergency Shelter"
+  modern.cmd.enter_street_race:
+    text: "Enter Street Race"
+  modern.cmd.establish_family_office:
+    text: "Establish Family Office"
+  modern.cmd.establish_homestead:
+    text: "Establish Homestead"
+  modern.cmd.establish_presidential_foundation:
+    text: "Establish Presidential Foundation"
+  modern.cmd.estrange_relative:
+    text: "Estrange Relative"
+  modern.cmd.exit_business:
+    text: "Exit / Sell Business"
+  modern.cmd.expand_venue_location:
+    text: "Expand Venue Location"
+  modern.cmd.expunge_record:
+    text: "Expunge Criminal Record"
+  modern.cmd.family_plan:
+    text: "Family Planning / Fertility"
+  modern.cmd.file_bankruptcy:
+    text: "File for Bankruptcy"
+  modern.cmd.file_civil_lawsuit:
+    text: "File Civil Lawsuit"
+  modern.cmd.file_patent:
+    text: "File Patent"
+  modern.cmd.fo_allocate:
+    text: "Allocate Family Office Capital"
+  modern.cmd.found_political_party:
+    text: "Found Political Party"
+  modern.cmd.found_syndicate_crew:
+    text: "Found Syndicate Crew"
+  modern.cmd.fund_family_office:
+    text: "Fund Family Office"
+  modern.cmd.gamble_session:
+    text: "Gambling Session"
+  modern.cmd.handover_business:
+    text: "Hand Over Business"
+  modern.cmd.harvest_tax_loss:
+    text: "Harvest Tax Losses"
+  modern.cmd.have_child:
+    text: "Try for a Child"
+  modern.cmd.hire_pi:
+    text: "Hire Private Investigator"
+  modern.cmd.incorporate_creator_channel:
+    text: "Incorporate Creator Studio"
+  modern.cmd.incorporate_side_hustle:
+    text: "Incorporate Side Hustle"
+  modern.cmd.invest_angel:
+    text: "Make Angel Investment"
+  modern.cmd.join_syndicate:
+    text: "Join Syndicate"
+  modern.cmd.launch_franchise_network:
+    text: "Launch Franchise Network"
+  modern.cmd.launch_proxy_fight:
+    text: "Launch Proxy Fight"
+  modern.cmd.launch_rd_program:
+    text: "Launch R&D Program"
+  modern.cmd.launder_proceeds:
+    text: "Launder Proceeds"
+  modern.cmd.leak_to_press:
+    text: "Leak to Press"
+  modern.cmd.legal_defense:
+    text: "Retain Legal Defense"
+  modern.cmd.loan_collection_to_museum:
+    text: "Loan Collection to Museum"
+  modern.cmd.lobby_policy:
+    text: "Lobby Policy"
+  modern.cmd.maintain_vehicle:
+    text: "Maintain Vehicle"
+  modern.cmd.manage_dating_profile:
+    text: "Manage Dating Profile"
+  modern.cmd.manage_special_needs_care:
+    text: "Manage Special Needs Care"
+  modern.cmd.manage_syndicate_racket:
+    text: "Manage Syndicate Racket"
+  modern.cmd.manage_term_life:
+    text: "Manage Term Life Policy"
+  modern.cmd.manage_union:
+    text: "Manage Union Membership"
+  modern.cmd.marry:
+    text: "Marry Partner"
+  modern.cmd.negotiate_amendment:
+    text: "Negotiate Legislative Amendment"
+  modern.cmd.negotiate_cola_raise:
+    text: "Negotiate COLA / Raise"
+  modern.cmd.negotiate_nda:
+    text: "Negotiate NDA"
+  modern.cmd.network_give:
+    text: "Offer Networking Favor"
+  modern.cmd.offshore_transfer:
+    text: "Offshore Account Transfer"
+  modern.cmd.open_bank_account:
+    text: "Open Bank Account"
+  modern.cmd.open_cd:
+    text: "Open Term Deposit (CD)"
+  modern.cmd.open_mobile_wallet:
+    text: "Open Mobile Wallet"
+  modern.cmd.open_reverse_mortgage:
+    text: "Open Reverse Mortgage"
+  modern.cmd.pass_to_heir:
+    text: "Pass Legacy to Heir"
+  modern.cmd.pin_memory_anchor:
+    text: "Pin Memory Anchor"
+  modern.cmd.pin_opportunity:
+    text: "Pin Opportunity"
+  modern.cmd.preemptive_confess:
+    text: "Preemptive Confession"
+  modern.cmd.prepay_loan:
+    text: "Prepay Loan"
+  modern.cmd.preventive_screening:
+    text: "Preventive Health Screening"
+  modern.cmd.promote_and_relocate:
+    text: "Relocate to Global City"
+  modern.cmd.promote_syndicate_rank:
+    text: "Seek Syndicate Promotion"
+  modern.cmd.propose_open_relationship:
+    text: "Propose Open Relationship"
+  modern.cmd.publish_paper:
+    text: "Publish Research Paper"
+  modern.cmd.publish_political_memoir:
+    text: "Publish Political Memoir"
+  modern.cmd.publish_work:
+    text: "Publish Creative Work"
+  modern.cmd.quit_habit:
+    text: "Quit Habit"
+  modern.cmd.raise_fo_lp_capital:
+    text: "Raise Family Office LP Capital"
+  modern.cmd.raise_funding_round:
+    text: "Raise Venture Funding Round"
+  modern.cmd.recruit_cofounder:
+    text: "Recruit Co-Founder"
+  modern.cmd.recruit_crew:
+    text: "Recruit Crew Member"
+  modern.cmd.recruit_party_candidate:
+    text: "Recruit Party Candidate"
+  modern.cmd.redeem_cd:
+    text: "Redeem Term Deposit (CD)"
+  modern.cmd.refinance_business_debt:
+    text: "Refinance Business Debt"
+  modern.cmd.refinance_loan:
+    text: "Refinance Loan"
+  modern.cmd.register_birth:
+    text: "Register Birth Certificate"
+  modern.cmd.rehab_program:
+    text: "Enter Rehabilitation Program"
+  modern.cmd.relocate:
+    text: "Relocate to City"
+  modern.cmd.rename_pet:
+    text: "Rename Pet"
+  modern.cmd.renovate_property:
+    text: "Renovate Property"
+  modern.cmd.renovate_property_room:
+    text: "Renovate Sanctuary Room"
+  modern.cmd.repair_property:
+    text: "Repair Property"
+  modern.cmd.repay_business_debt:
+    text: "Repay Business Debt"
+  modern.cmd.repay_credit_line:
+    text: "Repay Credit Line"
+  modern.cmd.repay_heloc:
+    text: "Repay Home Equity Line (HELOC)"
+  modern.cmd.repay_sbloc:
+    text: "Repay SBLOC"
+  modern.cmd.request_accommodation:
+    text: "Request Accessibility Accommodation"
+  modern.cmd.request_family_shelter:
+    text: "Request Family Shelter"
+  modern.cmd.request_ict:
+    text: "Request Intra-Company Transfer"
+  modern.cmd.resign_civic_office:
+    text: "Resign Civic Office"
+  modern.cmd.resolve_dispute:
+    text: "Resolve Household Dispute"
+  modern.cmd.resolve_interrupt:
+    text: "Resolve Decision"
+  modern.cmd.resolve_vow_crossroads:
+    text: "Resolve Life Vow Crossroads"
+  modern.cmd.retire:
+    text: "Retire from Career"
+  modern.cmd.retire_from_sport:
+    text: "Retire from Pro Sport"
+  modern.cmd.romance_action:
+    text: "Romantic Action"
+  modern.cmd.run_campaign:
+    text: "Run Job Hunt Campaign"
+  modern.cmd.sandbox_adjust_stat:
+    text: "Sandbox: Adjust Stat"
+  modern.cmd.sandbox_grant_cash:
+    text: "Sandbox: Grant Cash"
+  modern.cmd.sandbox_teleport_city:
+    text: "Sandbox: Teleport City"
+  modern.cmd.sandbox_trigger_storylet:
+    text: "Sandbox: Trigger Storylet"
+  modern.cmd.schedule_bout_or_season:
+    text: "Schedule Bout / Pro Season"
+  modern.cmd.secondary_offering:
+    text: "Secondary Share Offering"
+  modern.cmd.sell_all_assets:
+    text: "Sell All Holdings"
+  modern.cmd.sell_asset:
+    text: "Sell Market Security"
+  modern.cmd.sell_bond:
+    text: "Sell Sovereign Bond"
+  modern.cmd.sell_catalog_rights:
+    text: "Sell Catalog Rights"
+  modern.cmd.sell_item:
+    text: "Sell Item"
+  modern.cmd.sell_property:
+    text: "Sell Property"
+  modern.cmd.send_remittance_one_off:
+    text: "Send One-Off Remittance"
+  modern.cmd.separate:
+    text: "Separate from Spouse"
+  modern.cmd.set_business_levers:
+    text: "Set Business Levers"
+  modern.cmd.set_cadence:
+    text: "Set Turn Cadence"
+  modern.cmd.set_child_care:
+    text: "Set Childcare Tier"
+  modern.cmd.set_child_heritage_plan:
+    text: "Set Child Heritage Plan"
+  modern.cmd.set_child_school:
+    text: "Set Child School Plan"
+  modern.cmd.set_childhood_activity:
+    text: "Set Childhood Activity"
+  modern.cmd.set_commute_mode:
+    text: "Set Commute Mode"
+  modern.cmd.set_contact_pin:
+    text: "Pin / Unpin Contact"
+  modern.cmd.set_contraception:
+    text: "Set Contraception Stance"
+  modern.cmd.set_corporate_governance:
+    text: "Set Corporate Governance"
+  modern.cmd.set_creator_channel_policy:
+    text: "Set Creator Channel Policy"
+  modern.cmd.set_focus:
+    text: "Set Life Focus"
+  modern.cmd.set_household_finance:
+    text: "Set Household Finance Mode"
+  modern.cmd.set_life_rhythm:
+    text: "Set Weekly Life Rhythm"
+  modern.cmd.set_lifestyle:
+    text: "Set Lifestyle Tier"
+  modern.cmd.set_national_budget:
+    text: "Set National Budget"
+  modern.cmd.set_nickname_epitaph:
+    text: "Set Nickname & Epitaph"
+  modern.cmd.set_organ_donor_status:
+    text: "Set Organ Donor Status"
+  modern.cmd.set_parent_care:
+    text: "Set Parent Care Mode"
+  modern.cmd.set_party_platform:
+    text: "Set Party Platform"
+  modern.cmd.set_prison_routine:
+    text: "Set Prison Routine"
+  modern.cmd.set_property_decor:
+    text: "Set Home Decor Style"
+  modern.cmd.set_property_rent:
+    text: "Set Property Asking Rent"
+  modern.cmd.set_remittance:
+    text: "Set Monthly Remittance"
+  modern.cmd.set_restaurant_ops:
+    text: "Configure Restaurant Operations"
+  modern.cmd.set_retirement_pursuit:
+    text: "Set Retirement Pursuit"
+  modern.cmd.set_school_option:
+    text: "Set School Track"
+  modern.cmd.set_social_priority:
+    text: "Set Social Circle Priority"
+  modern.cmd.set_tax_retainer:
+    text: "Set Tax Retainer"
+  modern.cmd.set_will:
+    text: "Update Last Will & Testament"
+  modern.cmd.settle_civil_lawsuit:
+    text: "Settle Civil Lawsuit"
+  modern.cmd.sign_sports_endorsement:
+    text: "Sign Sports Endorsement"
+  modern.cmd.social_action:
+    text: "Social Interaction"
+  modern.cmd.spinout_deep_tech:
+    text: "Spin Out Deep-Tech Startup"
+  modern.cmd.sponsor_relative_visa:
+    text: "Sponsor Relative Visa"
+  modern.cmd.start_business:
+    text: "Start Business"
+  modern.cmd.start_creative_project:
+    text: "Start Creative Project"
+  modern.cmd.start_gap_year:
+    text: "Start Gap Year"
+  modern.cmd.start_hobby:
+    text: "Start Hobby"
+  modern.cmd.start_land_development:
+    text: "Start Land Development"
+  modern.cmd.start_passion_project:
+    text: "Start Magnum Opus Project"
+  modern.cmd.start_prototype:
+    text: "Start Inventor Prototype"
+  modern.cmd.start_sabbatical:
+    text: "Start Sabbatical"
+  modern.cmd.start_self_build:
+    text: "Start Self-Build Home"
+  modern.cmd.swap_retail_fx:
+    text: "Swap Retail Foreign Currency"
+  modern.cmd.switch_alternative_dwelling:
+    text: "Switch Alternative Dwelling"
+  modern.cmd.syndicate_buyout_clean:
+    text: "Buy Out of Syndicate"
+  modern.cmd.take_business_debt:
+    text: "Take Business Debt"
+  modern.cmd.take_civil_service_exam:
+    text: "Take Civil Service Exam"
+  modern.cmd.take_company_public:
+    text: "Take Company Public (IPO)"
+  modern.cmd.take_language_course:
+    text: "Take Language Course"
+  modern.cmd.take_life_vow:
+    text: "Take Personal Life Vow"
+  modern.cmd.take_medical_leave:
+    text: "Take Medical Leave"
+  modern.cmd.take_mortgage:
+    text: "Take Mortgage / Buy Property"
+  modern.cmd.take_private_lbo:
+    text: "Take Company Private (LBO)"
+  modern.cmd.take_vacation:
+    text: "Take Vacation"
+  modern.cmd.tend_homestead:
+    text: "Tend Homestead"
+  modern.cmd.toggle_autopilot:
+    text: "Toggle Autopilot"
+  modern.cmd.toggle_bucket_goal:
+    text: "Toggle Bucket-List Goal"
+  modern.cmd.toggle_gambling_self_exclusion:
+    text: "Toggle Gambling Self-Exclusion"
+  modern.cmd.toggle_hrt:
+    text: "Toggle Hormone Therapy (HRT)"
+  modern.cmd.toggle_job_search:
+    text: "Toggle Job Search"
+  modern.cmd.toggle_property_rental:
+    text: "Toggle Property Rental Mode"
+  modern.cmd.toggle_psych_med:
+    text: "Toggle Psychiatric Medication"
+  modern.cmd.toggle_ritual:
+    text: "Toggle Personal Ritual"
+  modern.cmd.toggle_side_hustle:
+    text: "Toggle Side Hustle"
+  modern.cmd.toggle_star_chronicle:
+    text: "Star Chronicle Entry"
+  modern.cmd.trade_in_vehicle:
+    text: "Trade In Vehicle"
+  modern.cmd.train_pet:
+    text: "Train Pet"
+  modern.cmd.tune_vehicle:
+    text: "Tune Vehicle"
+  modern.cmd.update_routine_habits:
+    text: "Update Sleep & Diet Habits"
+  modern.cmd.upgrade_hobby_tier:
+    text: "Upgrade Hobby Tier"
+  modern.cmd.veto_legislation:
+    text: "Sign or Veto Legislation"
+  modern.cmd.visit_clinic_workup:
+    text: "Visit Clinic Workup"
+  modern.cmd.withdraw_retirement:
+    text: "Withdraw from Retirement"
+  modern.cmd.withdraw_savings:
+    text: "Withdraw from Savings (HYSA)"
+  modern.cmd.write_heir_letter:
+    text: "Write Letter to Heir"

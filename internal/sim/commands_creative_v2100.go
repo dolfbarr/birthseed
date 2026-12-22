@@ -368,7 +368,7 @@ func (h *setCreatorChannelPolicyHandler) Plan(state *kernel.WorldState, payload 
 			Label:  kernel.NewTextRef("modern.cmd.set_creator_channel_policy", map[string]kernel.ParamValue{"Policy": kernel.RefParam(kernel.NewTextRef("modern.creative.policy."+p.Policy, nil))}),
 			Before: prevPolicy,
 			After:  p.Policy,
-			Delta:  fmt.Sprintf("%+d BW", modern.CreatorPolicyBandwidth(p.Policy)-modern.CreatorPolicyBandwidth(prevPolicy)),
+			Delta:  fmt.Sprintf("%+d Load", modern.CreatorPolicyBandwidth(p.Policy)-modern.CreatorPolicyBandwidth(prevPolicy)),
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: setCreatorChannelPolicyPlan{

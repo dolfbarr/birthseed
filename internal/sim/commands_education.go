@@ -2002,9 +2002,9 @@ func (h *toggleJobSearchHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if !nextActive && p.NotSeekingJob != nil {
 		nextNotSeeking = *p.NotSeekingJob
 	}
-	bwDelta := "+8 BW/mo"
+	bwDelta := "+8 Load/mo"
 	if employed {
-		bwDelta = "+12 BW/mo"
+		bwDelta = "+12 Load/mo"
 	}
 	before := "Off"
 	if pc.JobSearchActive {
@@ -2013,13 +2013,13 @@ func (h *toggleJobSearchHandler) Plan(state *kernel.WorldState, payload json.Raw
 		before = "Not Looking"
 	}
 	after := "Off"
-	delta := "0 BW"
+	delta := "0 Load"
 	if nextActive {
 		after = "Active"
 		delta = bwDelta
 	} else if nextNotSeeking {
 		after = "Not Looking"
-		delta = "0 BW (offers muted)"
+		delta = "0 Load (offers muted)"
 	}
 	return ActionPlan{
 		CommandType: CmdToggleJobSearch,

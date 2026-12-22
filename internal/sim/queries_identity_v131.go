@@ -233,7 +233,7 @@ func (e *Engine) QueryIdentityOverview(lang string) IdentityOverviewDTO {
 		congSum = e.RenderTextRef(lang, kernel.NewTextRef("ui.identity.congregation_load", nil))
 	}
 
-	churchTaxActive := modern.ComputeMonthlyChurchTax(taxISO, cityDefID, modern.ReligionID(pcCopy.ReligionID), pcCopy.ChurchTaxOptOut, 1_000_000, 200_000) > 0
+	churchTaxActive := pcCopy.AgeYears >= 16 && modern.ComputeMonthlyChurchTax(taxISO, cityDefID, modern.ReligionID(pcCopy.ReligionID), pcCopy.ChurchTaxOptOut, 1_000_000, 200_000) > 0
 	churchTaxNotice := ""
 	if prof, okP := modern.CountryReligionProfileFor(taxISO); okP && prof.ChurchTax != nil {
 		if churchTaxActive {
