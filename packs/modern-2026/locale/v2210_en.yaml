@@ -1,0 +1,410 @@
+# Birthseed v2.21.0 (Wave L): Lifelong Hobbies 30+, Performing Arts/Idol/Symphony & Global Sports/Olympics/Go/Chess (EN)
+strings:
+  # K1: 12 New Hobby Disciplines (11 pastimes + Go/Baduk)
+  modern.hobby.discipline.calligraphy:
+    text: "Calligraphy"
+  modern.hobby.discipline.diy_woodworking:
+    text: "DIY Woodworking"
+  modern.hobby.discipline.camping:
+    text: "Camping"
+  modern.hobby.discipline.stargazing:
+    text: "Stargazing"
+  modern.hobby.discipline.birdwatching:
+    text: "Birdwatching"
+  modern.hobby.discipline.sauna:
+    text: "Sauna & Bathhouse"
+  modern.hobby.discipline.bowling:
+    text: "Bowling"
+  modern.hobby.discipline.golf:
+    text: "Golf"
+  modern.hobby.discipline.tea_ceremony:
+    text: "Tea Ceremony"
+  modern.hobby.discipline.manga_comics:
+    text: "Manga & Comics"
+  modern.hobby.discipline.walking:
+    text: "Daily Walking"
+  modern.hobby.discipline.go_baduk:
+    text: "Go (Baduk / Weiqi)"
+
+  # K2: Dedicated Performing & Creative Arts Careers + Idol + Symphony + Pro Go
+  modern.career.musician_session_player:
+    text: "Session Musician"
+  modern.career.musician_touring_artist:
+    text: "Touring Recording Artist"
+  modern.career.musician_recording_headliner:
+    text: "Recording Headliner"
+  modern.career.musician_hof_virtuoso:
+    text: "Hall-of-Fame Virtuoso"
+  modern.career.artist_gallery_exhibitor:
+    text: "Gallery Exhibitor"
+  modern.career.artist_represented_fine:
+    text: "Represented Fine Artist"
+  modern.career.artist_museum_retrospective:
+    text: "Museum Retrospective Artist"
+  modern.career.artist_master_sculptor:
+    text: "Master Painter / Sculptor"
+  modern.career.actor_stage_extra:
+    text: "Stage & Screen Extra"
+  modern.career.actor_supporting_cast:
+    text: "Supporting Cast Actor"
+  modern.career.actor_lead:
+    text: "Lead Stage / Screen Actor"
+  modern.career.actor_screen_icon:
+    text: "Acclaimed Screen & Stage Icon"
+  modern.career.dancer_corps_ballet:
+    text: "Corps de Ballet Dancer"
+  modern.career.dancer_soloist:
+    text: "Company Soloist"
+  modern.career.dancer_principal:
+    text: "Principal Dancer"
+  modern.career.dancer_choreographer_director:
+    text: "Choreographer & Artistic Director"
+  modern.career.writer_freelance_essayist:
+    text: "Freelance Essayist"
+  modern.career.writer_debut_novelist:
+    text: "Debut Novelist"
+  modern.career.writer_bestselling_author:
+    text: "Bestselling Author"
+  modern.career.writer_literary_laureate:
+    text: "Literary Laureate"
+  modern.career.director_indie_short:
+    text: "Indie Short Filmmaker"
+  modern.career.director_feature:
+    text: "Feature Film Director"
+  modern.career.director_festival_auteur:
+    text: "Festival Auteur"
+  modern.career.director_studio_visionary:
+    text: "Studio Visionary Director"
+  modern.career.idol_trainee:
+    text: "Idol Agency Trainee"
+  modern.career.idol_group_member:
+    text: "Debuted Idol Group Member"
+  modern.career.idol_lead_star:
+    text: "Chart-Topping Idol Star"
+  modern.career.idol_solo_producer:
+    text: "Solo Artist & Executive Producer"
+  modern.career.symphony_section_musician:
+    text: "Symphony Section Musician"
+  modern.career.symphony_principal_chair:
+    text: "Orchestra Principal Chair"
+  modern.career.symphony_concertmaster:
+    text: "Concertmaster / Touring Soloist"
+  modern.career.symphony_conductor:
+    text: "Symphony Music Director & Conductor"
+  modern.career.go_insei_pro:
+    text: "Pro Go 1–3 Dan (Insei Graduate)"
+  modern.career.go_high_dan_pro:
+    text: "Pro Go 4–7 Dan Master"
+  modern.career.go_title_holder:
+    text: "Go 9-Dan Title Holder"
+
+  # K2: Idol & Symphony labels
+  modern.idol.stage.trainee:
+    text: "Trainee"
+  modern.idol.stage.group_active:
+    text: "Debuted Group"
+  modern.idol.stage.solo_active:
+    text: "Solo Artist"
+  modern.idol.stage.post_idol:
+    text: "Post-Idol"
+  modern.idol.agency.indie:
+    text: "Indie Label"
+  modern.idol.agency.mid_tier:
+    text: "Mid-Tier Agency"
+  modern.idol.agency.big_agency:
+    text: "Major Entertainment Agency"
+  modern.idol.post.acting:
+    text: "Screen & Stage Acting"
+  modern.idol.post.producing:
+    text: "Music Producing & A&R"
+  modern.idol.post.business:
+    text: "Entertainment Business"
+
+  modern.symphony.chair.section_musician:
+    text: "Section Musician"
+  modern.symphony.chair.principal_chair:
+    text: "Principal Chair"
+  modern.symphony.chair.concertmaster:
+    text: "Concertmaster"
+  modern.symphony.chair.touring_soloist:
+    text: "Touring Soloist"
+  modern.symphony.chair.conductor:
+    text: "Conductor"
+  modern.symphony.tier.regional:
+    text: "Regional Symphony"
+  modern.symphony.tier.national:
+    text: "National Orchestra"
+  modern.symphony.tier.world_philharmonic:
+    text: "World Philharmonic"
+
+  # K3: New Sports Disciplines, 5 Martial Arts, Pro Leagues, Belts & Olympic Medals
+  modern.sports.discipline.swimming:
+    text: "Competitive Swimming"
+  modern.sports.discipline.figure_skating:
+    text: "Figure Skating"
+  modern.sports.discipline.track_and_field:
+    text: "Track & Field"
+  modern.sports.discipline.judo:
+    text: "Judo"
+  modern.sports.discipline.karate:
+    text: "Karate"
+  modern.sports.discipline.taekwondo:
+    text: "Taekwondo"
+  modern.sports.discipline.kendo:
+    text: "Kendo"
+  modern.sports.discipline.sambo:
+    text: "Sambo"
+
+  modern.sports.pro_league.mlb:
+    text: "MLB (Baseball)"
+  modern.sports.pro_league.npb:
+    text: "NPB (Japan Baseball)"
+  modern.sports.pro_league.kbo:
+    text: "KBO (Korea Baseball)"
+  modern.sports.pro_league.nfl:
+    text: "NFL (American Football)"
+  modern.sports.pro_league.nba:
+    text: "NBA (Basketball)"
+  modern.sports.pro_league.euroleague:
+    text: "EuroLeague (Basketball)"
+  modern.sports.pro_league.nhl:
+    text: "NHL (Ice Hockey)"
+  modern.sports.pro_league.khl:
+    text: "KHL (Ice Hockey)"
+  modern.sports.pro_league.soccer_pyramid:
+    text: "Football Pyramid (Promo/Relegation)"
+
+  modern.sports.belt.kyu:
+    text: "Kyu / Color Belt"
+  modern.sports.belt.dan_1:
+    text: "1st Dan Black Belt"
+  modern.sports.belt.dan_2:
+    text: "2nd Dan"
+  modern.sports.belt.dan_3:
+    text: "3rd Dan"
+  modern.sports.belt.dan_4:
+    text: "4th Dan"
+  modern.sports.belt.dan_5:
+    text: "5th Dan"
+  modern.sports.belt.dan_6:
+    text: "6th Dan"
+  modern.sports.belt.dan_7:
+    text: "7th Dan"
+  modern.sports.belt.dan_8:
+    text: "8th Dan"
+  modern.sports.belt.dan_9:
+    text: "9th Dan"
+  modern.sports.belt.dan_10:
+    text: "10th Dan Grandmaster"
+
+  modern.sports.medal.gold:
+    text: "Gold Medal"
+  modern.sports.medal.silver:
+    text: "Silver Medal"
+  modern.sports.medal.bronze:
+    text: "Bronze Medal"
+
+  # Commands, Actions & Vital Drivers
+  ui.cmd.audition_idol:
+    text: "Audition for Idol Agency"
+  ui.cmd.idol_lifecycle_action:
+    text: "Idol Debut / Comeback / Contract"
+  ui.cmd.audition_symphony:
+    text: "Blind Symphony Audition"
+  ui.cmd.enter_pro_draft:
+    text: "Enter Pro Team League Draft"
+  ui.cmd.negotiate_sports_contract:
+    text: "Negotiate Pro League Contract"
+  ui.cmd.compete_olympics:
+    text: "Compete in Olympic / Paralympic Games"
+  ui.cmd.compete_board_tournament:
+    text: "Compete in Chess Elo / Go Dan Tournament"
+  ui.cmd.adopt_favorite_club:
+    text: "Adopt Local Sports Club"
+  ui.cmd.attend_club_match:
+    text: "Attend Club Match / Derby"
+  modern.cmd.audition_idol:
+    text: "Audition for Idol Agency"
+  modern.cmd.idol_lifecycle_action:
+    text: "Idol Debut / Comeback / Contract"
+  modern.cmd.audition_symphony:
+    text: "Blind Symphony Audition"
+  modern.cmd.enter_pro_draft:
+    text: "Enter Pro Team League Draft"
+  modern.cmd.negotiate_sports_contract:
+    text: "Negotiate Pro League Contract"
+  modern.cmd.compete_olympics:
+    text: "Compete in Olympic / Paralympic Games"
+  modern.cmd.compete_board_tournament:
+    text: "Compete in Chess Elo / Go Dan Tournament"
+  modern.cmd.adopt_favorite_club:
+    text: "Adopt Local Sports Club"
+  modern.cmd.attend_club_match:
+    text: "Attend Club Match / Derby"
+
+  modern.action.idol_audition_sub:
+    text: "Ages 13-21 · vocal & dance trainee contract with living stipend"
+  modern.action.idol_lifecycle_sub:
+    text: "Debut evaluation, comebacks, touring split, 7-year renewal or solo pivot"
+  modern.action.symphony_audition_sub:
+    text: "Blind screen audition -> Section -> Principal -> Concertmaster / Conductor"
+  modern.action.pro_draft_sub:
+    text: "MLB/NPB/KBO, NFL, NBA/EuroLeague, NHL/KHL, Soccer Pyramid drafts"
+  modern.action.olympics_sub:
+    text: "Quadrennial 48m Games trials, podium medals & national lifetime pensions"
+  modern.action.board_tournament_sub:
+    text: "Climb Chess FIDE Elo (FM..Super-GM) or Go (Baduk) 1-Dan..9-Dan"
+  modern.action.favorite_club_sub:
+    text: "Pick or inherit a hometown team & optional season ticket"
+  modern.action.attend_match_sub:
+    text: "Attend derbies or finals with friends for shared emotional beats"
+  modern.action.hobby_sub.calligraphy:
+    text: "2 BW/mo · restorative brushwork, mindfulness & creative publications"
+  modern.action.hobby_sub.diy_woodworking:
+    text: "6 BW/mo · woodworking craft & up to -15% home repair maintenance costs"
+  modern.action.hobby_sub.camping:
+    text: "2 BW/mo · outdoor nature recovery, aerobic longevity & family trips"
+  modern.action.hobby_sub.stargazing:
+    text: "2 BW/mo · quiet astronomy curiosity & +4% STEM/science career bonus"
+  modern.action.hobby_sub.birdwatching:
+    text: "2 BW/mo · outdoor nature walks, cardiovascular longevity & calm"
+  modern.action.hobby_sub.sauna:
+    text: "1 BW/mo · restorative Nordic/Russian/Korean cardiovascular recovery"
+  modern.action.hobby_sub.bowling:
+    text: "2 BW/mo · neighborhood social league, friends & low-injury fun"
+  modern.action.hobby_sub.golf:
+    text: "6 BW/mo · executive/client networking (+6% finance/law) & senior play"
+  modern.action.hobby_sub.tea_ceremony:
+    text: "2 BW/mo · cultural refinement, aesthetic skill & deep calm"
+  modern.action.hobby_sub.manga_comics:
+    text: "2 BW/mo · creative inspiration, subculture community & publications"
+  modern.action.hobby_sub.walking:
+    text: "1 BW/mo · zero-cost lifelong aerobic health & low-injury fitness"
+  modern.action.hobby_sub.go_baduk:
+    text: "6 BW/mo · unlocks Pro Go 1-9 Dan title ladder & board tournaments"
+  modern.prereq.music_40:
+    text: "Music 40+"
+  modern.prereq.sports_55:
+    text: "Sports 55+"
+  modern.prereq.sports_60:
+    text: "Sports 60+"
+  modern.prereq.board_skill:
+    text: "Board Skill"
+
+  modern.vital.driver.bw_idol_career:
+    text: "Idol Training & Promotions"
+  modern.vital.driver.bw_symphony:
+    text: "Symphony Orchestra"
+
+  # Chronicles
+  modern.chron.idol_audition_failed:
+    text: "Auditioned for {{.Agency}} but did not make the trainee cut this cycle."
+  modern.chron.idol_trainee_signed:
+    text: "Signed a trainee contract with {{.Agency}}, beginning intensive vocal and dance prep."
+  modern.chron.idol_debut_success:
+    text: "Passed the final showcase and debuted with a 7-year idol group contract!"
+  modern.chron.idol_debut_deferred:
+    text: "Monthly debut evaluation deferred — continued vocal and choreography training."
+  modern.chron.idol_comeback_complete:
+    text: "Completed an idol comeback and tour ({{.Amount}} net artist share · {{.Fans}} fanclub members)."
+  modern.chron.idol_contract_renewal_window:
+    text: "Your 7-year idol contract has reached its renewal crossroads: renew, pivot solo, or transition."
+  modern.chron.idol_contract_renewed:
+    text: "Renewed your idol contract for another 7-year term with improved revenue terms."
+  modern.chron.idol_solo_pivot:
+    text: "Launched an independent solo artist chapter with stronger creative control."
+  modern.chron.idol_post_transition:
+    text: "Graduated from active idol promotions into {{.Track}}."
+  modern.chron.symphony_audition_missed:
+    text: "Played behind the blind audition screen; the orchestral committee kept the chair open."
+  modern.chron.symphony_chair_won:
+    text: "Won the blind orchestral audition for {{.Chair}} with the {{.Tier}}!"
+  modern.chron.pro_draft_undrafted:
+    text: "Went undrafted in the {{.League}} showcase; returned to conditioning and trials."
+  modern.chron.pro_draft_selected:
+    text: "Selected in the {{.League}} rookie draft on a multi-year deal ({{.Amount}}/yr)!"
+  modern.chron.sports_contract_signed:
+    text: "Negotiated a new {{.League}} contract worth {{.Amount}}/yr."
+  modern.chron.sports_contract_expired:
+    text: "Your pro team league contract has expired — free agency and transfer talks are open."
+  modern.chron.olympics_finalist:
+    text: "Represented the nation at the Games in {{.Discipline}} and reached the finals."
+  modern.chron.olympics_medal_won:
+    text: "Won an Olympic {{.Medal}} in {{.Discipline}} ({{.Amount}} national bonus + medallist honours)!"
+  modern.chron.paralympics_medal_won:
+    text: "Won a Paralympic {{.Medal}} in {{.Discipline}} ({{.Amount}} national bonus + medallist honours)!"
+  modern.chron.board_tournament_won:
+    text: "Won a rated {{.Game}} tournament, advancing official ranking and title norms!"
+  modern.chron.board_tournament_played:
+    text: "Completed a rated {{.Game}} tournament against strong opposition."
+  modern.chron.favorite_club_adopted:
+    text: "Adopted {{.Club}} as your lifelong hometown club."
+  modern.chron.club_match_win:
+    text: "Celebrated a thrilling victory for {{.Club}} in packed hometown stands!"
+  modern.chron.club_match_heartbreak:
+    text: "Endured a late-minute heartbreak watching {{.Club}} — shared loyalty deepens with friends."
+
+  # Storylets (v2.21.0)
+  modern.story.v2210_restorative_pastime_circle.title:
+    text: "Weekend Craft & Restorative Gathering"
+  modern.story.v2210_restorative_pastime_circle.body:
+    text: "Neighbors from your local pastime circle invited you to an unhurried weekend session — tea, trails, sauna steam, and quiet craft."
+  modern.story.v2210_restorative_pastime_circle.c_join:
+    text: "Join the weekend gathering"
+  modern.story.v2210_restorative_pastime_circle.c_solo:
+    text: "Unwind quietly at home"
+  modern.story.v2210_restorative_pastime_circle.c_skip:
+    text: "Skip it — too busy this month"
+
+  modern.story.v2210_idol_public_scrutiny.title:
+    text: "Tabloid Spotlight & Fanclub Scrutiny"
+  modern.story.v2210_idol_public_scrutiny.body:
+    text: "Entertainment tabloids circulated candid photos from your rare evening off, stirring intense fanclub debate ahead of promotions."
+  modern.story.v2210_idol_public_scrutiny.c_letter:
+    text: "Publish a calm, sincere note to fans"
+  modern.story.v2210_idol_public_scrutiny.c_stage:
+    text: "Answer on stage with a standout comeback"
+  modern.story.v2210_idol_public_scrutiny.c_break:
+    text: "Step back briefly for mental recovery"
+
+  modern.story.v2210_symphony_blind_audition.title:
+    text: "Behind the Audition Screen"
+  modern.story.v2210_symphony_blind_audition.body:
+    text: "The conservatory hall falls silent behind the velvet screen as the committee calls for your excerpt."
+  modern.story.v2210_symphony_blind_audition.c_cadenza:
+    text: "Take a bold, expressive phrasing risk"
+  modern.story.v2210_symphony_blind_audition.c_precision:
+    text: "Deliver immaculate rhythmic precision"
+  modern.story.v2210_symphony_blind_audition.c_chamber:
+    text: "Warm up with chamber peers instead"
+
+  modern.story.v2210_pro_trade_rumor.title:
+    text: "Transfer Window & Trade Deadline Buzz"
+  modern.story.v2210_pro_trade_rumor.body:
+    text: "Sports reporters link your club to a deadline trade rumor as playoff contenders weigh roster moves."
+  modern.story.v2210_pro_trade_rumor.c_stay:
+    text: "Reaffirm loyalty to your hometown fans"
+  modern.story.v2210_pro_trade_rumor.c_transfer:
+    text: "Explore offers from title contenders"
+  modern.story.v2210_pro_trade_rumor.c_agent:
+    text: "Let your agent handle talks privately"
+
+  modern.story.v2210_olympic_trials_village.title:
+    text: "National Olympic Trials Atmosphere"
+  modern.story.v2210_olympic_trials_village.body:
+    text: "Flags line the national training center as athletes from swimming, track, skating, and martial arts prepare for the quadrennial Games."
+  modern.story.v2210_olympic_trials_village.c_camp:
+    text: "Join an intensive national conditioning camp"
+  modern.story.v2210_olympic_trials_village.c_stands:
+    text: "Watch the trials with friends from the stands"
+
+  modern.story.v2210_hometown_derby_night.title:
+    text: "Hometown Derby Under the Floodlights"
+  modern.story.v2210_hometown_derby_night.body:
+    text: "Scarves and chants fill the avenues before tonight's fiercest local derby."
+  modern.story.v2210_hometown_derby_night.c_march:
+    text: "March to the stadium with supporters"
+  modern.story.v2210_hometown_derby_night.c_family:
+    text: "Watch the derby together with family"
+  modern.story.v2210_hometown_derby_night.c_score:
+    text: "Just check the final score later"

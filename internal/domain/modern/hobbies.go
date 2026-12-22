@@ -46,42 +46,71 @@ const (
 	HobbyParaSwimming         = "para_swimming"
 	HobbyGoalball             = "goalball"
 
+	// v2.21.0 K1: 11 Lifelong Cultural & Everyday Pastimes + Go (Baduk/Weiqi) (19 -> 30+, 35 total).
+	HobbyCalligraphy    = "calligraphy"
+	HobbyDIYWoodworking = "diy_woodworking"
+	HobbyCamping        = "camping"
+	HobbyStargazing     = "stargazing"
+	HobbyBirdwatching   = "birdwatching"
+	HobbySauna          = "sauna"
+	HobbyBowling        = "bowling"
+	HobbyGolf           = "golf"
+	HobbyTeaCeremony    = "tea_ceremony"
+	HobbyMangaComics    = "manga_comics"
+	HobbyWalking        = "walking"
+	HobbyGoBaduk        = "go_baduk"
+
 	MaxActiveHobbies          = 16
 	HobbyCmdCooldownMonths    = 3
 	PublishWorkCooldownMonths = 6
 	CompetitionCooldownMonths = 6
 )
 
-// HobbySpec defines static metadata for one of the 13 canonical childhood-to-adult hobby disciplines.
+// HobbySpec defines static metadata for one of the canonical childhood-to-adult hobby disciplines.
 type HobbySpec struct {
-	Discipline string
-	Domain     string
+	Discipline       string
+	Domain           string
+	BaseCasualBW     int   // 6 for serious pursuits, 1..2 for restorative pastimes
+	Restorative      bool  // lightweight restorative pastime (exempt from convex serious-hobby rank penalty)
+	MonthlyUpkeepBps int64 // monthly gear/club upkeep as bps of scaled median wage (0 = zero-cost)
 }
 
 var canonicalHobbies = []HobbySpec{
-	{Discipline: HobbyBasketball, Domain: HobbyDomainSports},
-	{Discipline: HobbyFootball, Domain: HobbyDomainSports},
-	{Discipline: HobbySwimming, Domain: HobbyDomainSports},
-	{Discipline: HobbyTennis, Domain: HobbyDomainSports},
-	{Discipline: HobbyMartialArts, Domain: HobbyDomainSports},
-	{Discipline: HobbySailing, Domain: HobbyDomainSports},
-	{Discipline: HobbyParaAthletics, Domain: HobbyDomainSports},
-	{Discipline: HobbyWheelchairBasketball, Domain: HobbyDomainSports},
-	{Discipline: HobbyParaSwimming, Domain: HobbyDomainSports},
-	{Discipline: HobbyGoalball, Domain: HobbyDomainSports},
-	{Discipline: HobbyDesign, Domain: HobbyDomainArts},
-	{Discipline: HobbyMusic, Domain: HobbyDomainArts},
-	{Discipline: HobbyWriting, Domain: HobbyDomainArts},
-	{Discipline: HobbyFilmmaking, Domain: HobbyDomainArts},
-	{Discipline: HobbyCulinary, Domain: HobbyDomainArts},
-	{Discipline: HobbyPhotography, Domain: HobbyDomainArts},
-	{Discipline: HobbyChess, Domain: HobbyDomainTech},
-	{Discipline: HobbyCoding, Domain: HobbyDomainTech},
-	{Discipline: HobbyRobotics, Domain: HobbyDomainTech},
-	{Discipline: HobbyEsports, Domain: HobbyDomainTech},
-	{Discipline: HobbyGardening, Domain: HobbyDomainCivicLifestyle},
-	{Discipline: HobbyVolunteering, Domain: HobbyDomainCivicLifestyle},
-	{Discipline: HobbyHikingOutdoors, Domain: HobbyDomainCivicLifestyle},
+	{Discipline: HobbyBasketball, Domain: HobbyDomainSports, BaseCasualBW: 6},
+	{Discipline: HobbyFootball, Domain: HobbyDomainSports, BaseCasualBW: 6},
+	{Discipline: HobbySwimming, Domain: HobbyDomainSports, BaseCasualBW: 6},
+	{Discipline: HobbyTennis, Domain: HobbyDomainSports, BaseCasualBW: 6},
+	{Discipline: HobbyMartialArts, Domain: HobbyDomainSports, BaseCasualBW: 6},
+	{Discipline: HobbySailing, Domain: HobbyDomainSports, BaseCasualBW: 6},
+	{Discipline: HobbyParaAthletics, Domain: HobbyDomainSports, BaseCasualBW: 6},
+	{Discipline: HobbyWheelchairBasketball, Domain: HobbyDomainSports, BaseCasualBW: 6},
+	{Discipline: HobbyParaSwimming, Domain: HobbyDomainSports, BaseCasualBW: 6},
+	{Discipline: HobbyGoalball, Domain: HobbyDomainSports, BaseCasualBW: 6},
+	{Discipline: HobbyBowling, Domain: HobbyDomainSports, BaseCasualBW: 2, Restorative: true, MonthlyUpkeepBps: 80},
+	{Discipline: HobbyGolf, Domain: HobbyDomainSports, BaseCasualBW: 6, MonthlyUpkeepBps: 240},
+	{Discipline: HobbyDesign, Domain: HobbyDomainArts, BaseCasualBW: 6},
+	{Discipline: HobbyMusic, Domain: HobbyDomainArts, BaseCasualBW: 6},
+	{Discipline: HobbyWriting, Domain: HobbyDomainArts, BaseCasualBW: 6},
+	{Discipline: HobbyFilmmaking, Domain: HobbyDomainArts, BaseCasualBW: 6},
+	{Discipline: HobbyCulinary, Domain: HobbyDomainArts, BaseCasualBW: 6},
+	{Discipline: HobbyPhotography, Domain: HobbyDomainArts, BaseCasualBW: 6},
+	{Discipline: HobbyCalligraphy, Domain: HobbyDomainArts, BaseCasualBW: 2, Restorative: true, MonthlyUpkeepBps: 50},
+	{Discipline: HobbyTeaCeremony, Domain: HobbyDomainArts, BaseCasualBW: 2, Restorative: true, MonthlyUpkeepBps: 60},
+	{Discipline: HobbyMangaComics, Domain: HobbyDomainArts, BaseCasualBW: 2, Restorative: true, MonthlyUpkeepBps: 50},
+	{Discipline: HobbyChess, Domain: HobbyDomainTech, BaseCasualBW: 6},
+	{Discipline: HobbyGoBaduk, Domain: HobbyDomainTech, BaseCasualBW: 6},
+	{Discipline: HobbyCoding, Domain: HobbyDomainTech, BaseCasualBW: 6},
+	{Discipline: HobbyRobotics, Domain: HobbyDomainTech, BaseCasualBW: 6, MonthlyUpkeepBps: 300},
+	{Discipline: HobbyEsports, Domain: HobbyDomainTech, BaseCasualBW: 6},
+	{Discipline: HobbyStargazing, Domain: HobbyDomainTech, BaseCasualBW: 2, Restorative: true},
+	{Discipline: HobbyGardening, Domain: HobbyDomainCivicLifestyle, BaseCasualBW: 6},
+	{Discipline: HobbyVolunteering, Domain: HobbyDomainCivicLifestyle, BaseCasualBW: 6},
+	{Discipline: HobbyHikingOutdoors, Domain: HobbyDomainCivicLifestyle, BaseCasualBW: 6},
+	{Discipline: HobbyDIYWoodworking, Domain: HobbyDomainCivicLifestyle, BaseCasualBW: 6, MonthlyUpkeepBps: 110},
+	{Discipline: HobbyCamping, Domain: HobbyDomainCivicLifestyle, BaseCasualBW: 2, Restorative: true, MonthlyUpkeepBps: 60},
+	{Discipline: HobbyBirdwatching, Domain: HobbyDomainCivicLifestyle, BaseCasualBW: 2, Restorative: true},
+	{Discipline: HobbySauna, Domain: HobbyDomainCivicLifestyle, BaseCasualBW: 1, Restorative: true, MonthlyUpkeepBps: 90},
+	{Discipline: HobbyWalking, Domain: HobbyDomainCivicLifestyle, BaseCasualBW: 1, Restorative: true},
 }
 
 // HobbyRecord tracks progression, tier commitments, awards, and injury pauses for a single discipline.
@@ -232,22 +261,81 @@ func HobbyDisciplineRateMult(discipline, domain string, inn InnateAttributes, co
 	return HobbySkillRateMult(domain, inn, cong)
 }
 
+// HobbyBaseBandwidth returns discipline-aware monthly bandwidth (1-2 BW for restorative pastimes at casual tier,
+// 6/12/18 BW for serious pursuits).
+func HobbyBaseBandwidth(discipline, tier string) int {
+	spec, ok := HobbySpecFor(discipline)
+	if ok && spec.Restorative {
+		switch tier {
+		case HobbyTierElite:
+			return 10
+		case HobbyTierCompetitive:
+			return 6
+		default:
+			if spec.BaseCasualBW > 0 {
+				return spec.BaseCasualBW
+			}
+			return 2
+		}
+	}
+	return HobbyTierBandwidth(tier)
+}
+
+// HobbyMonthlyUpkeepBps returns monthly gear/club upkeep in basis points of scaled median wage.
+func HobbyMonthlyUpkeepBps(discipline string) int64 {
+	if spec, ok := HobbySpecFor(discipline); ok {
+		return spec.MonthlyUpkeepBps
+	}
+	return 0
+}
+
 // ActiveHobbiesBandwidth computes total ongoing monthly bandwidth committed to non-paused active hobbies,
-// applying rank-indexed convex scaling baseBW*(1+0.25*(k-1)) across concurrent hobbies (v2.11.0 N1).
+// applying rank-indexed convex scaling baseBW*(1+0.25*(k-1)) across concurrent serious hobbies while keeping
+// restorative pastimes at 1-2 BW (v2.11.0 N1 + v2.21.0 K1).
 func ActiveHobbiesBandwidth(hc *HobbiesComponent) int {
 	if hc == nil {
 		return 0
 	}
 	used := 0
-	rank := 0
+	seriousRank := 0
 	for _, r := range hc.Hobbies {
 		if r.Active && !r.InjuryPaused {
-			rank++
-			base := max(r.BandwidthCost, HobbyTierBandwidth(r.Tier))
-			used += HobbyRankBandwidth(base, rank)
+			spec, ok := HobbySpecFor(r.Discipline)
+			if ok && spec.Restorative && r.Tier == HobbyTierCasual {
+				bw := r.BandwidthCost
+				if bw <= 0 || bw > 4 {
+					bw = HobbyBaseBandwidth(r.Discipline, r.Tier)
+				}
+				used += bw
+				continue
+			}
+			seriousRank++
+			base := max(r.BandwidthCost, HobbyBaseBandwidth(r.Discipline, r.Tier))
+			used += HobbyRankBandwidth(base, seriousRank)
 		}
 	}
 	return used
+}
+
+// HobbyDIYMaintenanceDiscount returns property upkeep discount fraction (0..0.15) for active DIY woodworking.
+func HobbyDIYMaintenanceDiscount(hc *HobbiesComponent) float64 {
+	if hc == nil {
+		return 0
+	}
+	for _, r := range hc.Hobbies {
+		if r.Discipline == HobbyDIYWoodworking && r.Active && !r.InjuryPaused {
+			return clampApt(0.05+r.Skill*0.001, 0.05, 0.15)
+		}
+	}
+	return 0
+}
+
+// HobbyGolfNetworkingBonus returns additive executive/client hiring bonus from active Golf hobby.
+func HobbyGolfNetworkingBonus(hc *HobbiesComponent) float64 {
+	if HobbySkill(hc, HobbyGolf) >= 40 {
+		return 0.06
+	}
+	return 0
 }
 
 // HobbyPassiveStressContribution routes active hobby stress buffering cleanly through PassiveStressBuffer
@@ -276,6 +364,11 @@ func HobbyPassiveStressContribution(hc *HobbiesComponent, stress float64) (atten
 			atten += 0.06
 			mainEffect += 0.30
 		}
+		switch r.Discipline {
+		case HobbySauna, HobbyTeaCeremony, HobbyCalligraphy, HobbyCamping, HobbyStargazing, HobbyWalking:
+			atten += 0.02
+			mainEffect += 0.15
+		}
 		if r.Tier == HobbyTierCompetitive || r.Tier == HobbyTierElite {
 			hasCompPressure = true
 		}
@@ -295,8 +388,16 @@ func HobbySportsHealthModifiers(hc *HobbiesComponent) (injuryLogOddsDelta, chron
 		return 0, 0
 	}
 	maxRank := 0
+	hasLowInjuryCardio := false
 	for _, r := range hc.Hobbies {
-		if !r.Active || r.InjuryPaused || r.Domain != HobbyDomainSports {
+		if !r.Active || r.InjuryPaused {
+			continue
+		}
+		if r.Discipline == HobbyWalking || r.Discipline == HobbySauna || r.Discipline == HobbyBirdwatching {
+			hasLowInjuryCardio = true
+			continue
+		}
+		if r.Domain != HobbyDomainSports || r.Discipline == HobbyBowling {
 			continue
 		}
 		if rk := HobbyTierRank(r.Tier); rk > maxRank {
@@ -305,14 +406,16 @@ func HobbySportsHealthModifiers(hc *HobbiesComponent) (injuryLogOddsDelta, chron
 	}
 	switch maxRank {
 	case 3:
-		return 0.65, -0.65
+		injuryLogOddsDelta, chronicNCDLogOddsDelta = 0.65, -0.65
 	case 2:
-		return 0.35, -0.55
+		injuryLogOddsDelta, chronicNCDLogOddsDelta = 0.35, -0.55
 	case 1:
-		return 0.15, -0.30
-	default:
-		return 0, 0
+		injuryLogOddsDelta, chronicNCDLogOddsDelta = 0.15, -0.30
 	}
+	if hasLowInjuryCardio && chronicNCDLogOddsDelta > -0.22 {
+		chronicNCDLogOddsDelta = -0.22
+	}
+	return injuryLogOddsDelta, chronicNCDLogOddsDelta
 }
 
 // HobbyRecordScholarshipFrac evaluates athletic Bachelor's tuition waiver (0.0, 0.50, or 1.00)
@@ -464,6 +567,15 @@ func HobbyCareerExtraCredBonus(hc *HobbiesComponent, cdef CareerDef) float64 {
 	if HasPhotographyHobbySynergy(hc) && (track == "media" || track == "creative") {
 		bonus += 0.08
 	}
+	if HobbySkill(hc, HobbyGolf) >= 40 && (track == "finance" || track == "law" || track == "real_estate" || track == "consumer") {
+		bonus += 0.06
+	}
+	if HobbySkill(hc, HobbyStargazing) >= 50 && (track == "science" || track == "tech") {
+		bonus += 0.04
+	}
+	if HobbySkill(hc, HobbyGoBaduk) >= 75 && (track == "strategy" || track == "tech" || track == "finance") {
+		bonus += 0.05
+	}
 	return bonus
 }
 
@@ -506,12 +618,54 @@ func IsCoachingCareer(careerDefID string) bool {
 	return careerDefID == "youth_coach" || careerDefID == "club_head_coach" || careerDefID == "national_team_coach"
 }
 
-// IsCreativeProCareer reports whether careerDefID belongs to the arts/writing creative ladder.
+// IsCreativeProCareer reports whether careerDefID belongs to the legacy or dedicated v2.21.0 arts/performing ladders.
 func IsCreativeProCareer(careerDefID string) bool {
-	return careerDefID == "indie_creator" ||
-		careerDefID == "published_author_musician" ||
-		careerDefID == "acclaimed_creative_director" ||
-		careerDefID == "cultural_icon"
+	switch careerDefID {
+	case "indie_creator", "published_author_musician", "acclaimed_creative_director", "cultural_icon",
+		"musician_session_player", "musician_touring_artist", "musician_recording_headliner", "musician_hof_virtuoso",
+		"artist_gallery_exhibitor", "artist_represented_fine", "artist_museum_retrospective", "artist_master_sculptor",
+		"actor_stage_extra", "actor_supporting_cast", "actor_lead", "actor_screen_icon",
+		"dancer_corps_ballet", "dancer_soloist", "dancer_principal", "dancer_choreographer_director",
+		"writer_freelance_essayist", "writer_debut_novelist", "writer_bestselling_author", "writer_literary_laureate",
+		"director_indie_short", "director_feature", "director_festival_auteur", "director_studio_visionary":
+		return true
+	default:
+		return false
+	}
+}
+
+// IsDancerCareer reports whether careerDefID is an active stage-performing dancer role with an athletic peak curve.
+func IsDancerCareer(careerDefID string) bool {
+	return careerDefID == "dancer_corps_ballet" || careerDefID == "dancer_soloist" || careerDefID == "dancer_principal"
+}
+
+// DancerMonthlyPerfDrag returns post-Age-30 physical senescence drag for stage dancers (choreographer/director is exempt).
+func DancerMonthlyPerfDrag(ageYears int) float64 {
+	switch {
+	case ageYears >= 36:
+		return 8.0 / 12.0
+	case ageYears >= 31:
+		return 3.5 / 12.0
+	default:
+		return 0
+	}
+}
+
+// IsIdolCareer reports whether careerDefID belongs to the K-Pop / Pop Idol career track.
+func IsIdolCareer(careerDefID string) bool {
+	return careerDefID == "idol_trainee" || careerDefID == "idol_group_member" ||
+		careerDefID == "idol_lead_star" || careerDefID == "idol_solo_producer"
+}
+
+// IsSymphonyCareer reports whether careerDefID belongs to the Symphony Orchestra career track.
+func IsSymphonyCareer(careerDefID string) bool {
+	return careerDefID == "symphony_section_musician" || careerDefID == "symphony_principal_chair" ||
+		careerDefID == "symphony_concertmaster" || careerDefID == "symphony_conductor"
+}
+
+// IsGoProCareer reports whether careerDefID belongs to the professional Go (Baduk / Weiqi) ladder.
+func IsGoProCareer(careerDefID string) bool {
+	return careerDefID == "go_insei_pro" || careerDefID == "go_high_dan_pro" || careerDefID == "go_title_holder"
 }
 
 // IsChessProCareer reports whether careerDefID belongs to the competitive chess ladder.
@@ -534,7 +688,10 @@ func IsSpecialHobbyCareer(careerDefID string) bool {
 		IsEsportsProCareer(careerDefID) ||
 		IsCoachingCareer(careerDefID) ||
 		IsCreativeProCareer(careerDefID) ||
+		IsIdolCareer(careerDefID) ||
+		IsSymphonyCareer(careerDefID) ||
 		IsChessProCareer(careerDefID) ||
+		IsGoProCareer(careerDefID) ||
 		IsTechProHobbyCareer(careerDefID)
 }
 
@@ -567,7 +724,11 @@ func MeetsHobbyCareerGate(
 	}
 	sportsSk := HobbyMaxSkillInDomain(hc, HobbyDomainSports)
 	artsSk := HobbyMaxSkillInDomain(hc, HobbyDomainArts)
+	musicSk := HobbySkill(hc, HobbyMusic)
+	writingSk := HobbySkill(hc, HobbyWriting)
+	filmSk := HobbySkill(hc, HobbyFilmmaking)
 	chessSk := HobbySkill(hc, HobbyChess)
+	goSk := HobbySkill(hc, HobbyGoBaduk)
 	esportsSk := HobbySkill(hc, HobbyEsports)
 	codingSk := HobbySkill(hc, HobbyCoding)
 	roboticsSk := HobbySkill(hc, HobbyRobotics)
@@ -661,6 +822,86 @@ func MeetsHobbyCareerGate(
 	case "cultural_icon":
 		if ageYears < 18 || artsSk < 72 || works < 4 || rep < 65 {
 			return false, "requires arts skill >= 72, 4+ published works, and Reputation >= 65"
+		}
+		return true, ""
+	case "musician_session_player", "artist_gallery_exhibitor", "actor_stage_extra", "writer_freelance_essayist", "director_indie_short":
+		if ageYears < 18 || math.Max(artsSk, math.Max(musicSk, math.Max(writingSk, filmSk))) < 55 {
+			return false, "requires age 18+ and arts hobby skill >= 55"
+		}
+		return true, ""
+	case "musician_touring_artist", "artist_represented_fine", "actor_supporting_cast", "writer_debut_novelist", "director_feature":
+		if ageYears < 18 || artsSk < 68 || works < 1 {
+			return false, "requires arts skill >= 68 and 1+ published work"
+		}
+		return true, ""
+	case "musician_recording_headliner", "artist_museum_retrospective", "actor_lead", "writer_bestselling_author", "director_festival_auteur":
+		if ageYears < 18 || artsSk < 78 || works < 2 {
+			return false, "requires arts skill >= 78 and 2+ published works"
+		}
+		return true, ""
+	case "musician_hof_virtuoso", "artist_master_sculptor", "actor_screen_icon", "writer_literary_laureate", "director_studio_visionary":
+		if ageYears < 18 || artsSk < 84 || works < 4 || rep < 60 {
+			return false, "requires arts skill >= 84, 4+ published works, and Reputation >= 60"
+		}
+		return true, ""
+	case "dancer_corps_ballet":
+		if ageYears < 16 || ageYears > 32 || math.Max(artsSk, sportsSk) < 55 {
+			return false, "requires age 16-32 and arts/sports skill >= 55"
+		}
+		return true, ""
+	case "dancer_soloist", "dancer_principal":
+		if ageYears < 18 || ageYears > 38 || math.Max(artsSk, sportsSk) < 70 {
+			return false, "requires age 18-38 and arts/sports skill >= 70"
+		}
+		return true, ""
+	case "dancer_choreographer_director":
+		if ageYears < 24 || math.Max(artsSk, sportsSk) < 72 || rep < 40 {
+			return false, "requires age 24+, arts/sports skill >= 72, and Reputation >= 40"
+		}
+		return true, ""
+	case "idol_trainee":
+		if ageYears < 13 || ageYears > 21 || math.Max(musicSk, artsSk) < 30 {
+			return false, "requires age 13-21 and music/arts skill >= 30"
+		}
+		return true, ""
+	case "idol_group_member":
+		if ageYears < 15 || ageYears > 32 || math.Max(musicSk, artsSk) < 55 {
+			return false, "requires age 15-32 and music/arts skill >= 55"
+		}
+		return true, ""
+	case "idol_lead_star", "idol_solo_producer":
+		if ageYears < 18 || math.Max(musicSk, artsSk) < 70 || rep < 45 {
+			return false, "requires music/arts skill >= 70 and Reputation >= 45"
+		}
+		return true, ""
+	case "symphony_section_musician":
+		if ageYears < 18 || musicSk < 60 {
+			return false, "requires age 18+ and music skill >= 60"
+		}
+		return true, ""
+	case "symphony_principal_chair", "symphony_concertmaster":
+		if ageYears < 20 || musicSk < 75 {
+			return false, "requires music skill >= 75"
+		}
+		return true, ""
+	case "symphony_conductor":
+		if ageYears < 24 || musicSk < 82 || rep < 45 {
+			return false, "requires music skill >= 82 and Reputation >= 45"
+		}
+		return true, ""
+	case "go_insei_pro":
+		if ageYears < 16 || goSk < 72 {
+			return false, "requires age 16+ and go_baduk skill >= 72"
+		}
+		return true, ""
+	case "go_high_dan_pro":
+		if ageYears < 18 || goSk < 84 {
+			return false, "requires go_baduk skill >= 84"
+		}
+		return true, ""
+	case "go_title_holder":
+		if ageYears < 18 || goSk < 92 || medals < 1 {
+			return false, "requires go_baduk skill >= 92 and 1+ medal"
 		}
 		return true, ""
 	case "pro_chess_master":

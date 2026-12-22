@@ -320,6 +320,25 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions) {
         : `<div class="action-row">${projOpts.map((opt) => `<button class="cmd-btn${opt.can_start ? ' cmd-primary' : ''}" data-start-creative="${esc(opt.medium)}" data-creative-budget="${esc(String(opt.min_budget_usd || 0))}" ${opt.can_start ? '' : 'disabled'} type="button">${esc(opt.label)} (${esc(formatMoney(opt.min_budget))}, ${opt.months}m)</button>`).join('')}</div>`;
       const catRows = csCatalog.slice(0, 8).map((w) => `<tr><td class="bold">${esc(w.medium_label)}</td><td>${esc(w.award_label)}</td><td class="num">${Math.round(w.quality_score || 0)}</td><td class="num pos">${w.rights_sold ? esc(ru ? 'Продано' : 'Sold') : esc(formatMoney(w.monthly_royalty))}</td><td class="num">${esc(formatMoney(w.lifetime_revenue))}</td></tr>`).join('');
       const buyoutAmt = csMeta.buyout_value && Number(csMeta.buyout_value.minor || 0) > 0;
+      const idol = csMeta.idol || {};
+      const sym = csMeta.symphony || {};
+      const idolHTML = `
+        <div class="divider-top" id="idol-symphony-panel">
+          <div class="kv-row">
+            <strong>${esc(ru ? 'Сценическое искусство: Айдол и Симфония' : 'Performing Arts: Idol & Symphony')}</strong>
+            <span class="pill">${idol.active ? `${esc(idol.stage_label || idol.stage)} · ${(idol.fanclub_size || 0).toLocaleString()} ${esc(ru ? 'фан.' : 'fans')}` : sym.active ? `${esc(sym.chair_label || sym.chair_rank)} (${esc(sym.tier_label || '')})` : esc(ru ? 'Доступно к отбору' : 'Auditions Open')}</span>
+          </div>
+          ${idol.active ? `<div class="small-note muted">${esc(ru ? 'Вокал/Танцы' : 'Vocal/Dance')}: ${Math.round(idol.vocal_skill || 0)}/${Math.round(idol.dance_skill || 0)} · ${esc(ru ? 'Контракт' : 'Contract')}: ${idol.contract_months_left || 0}m · ${esc(ru ? 'Долг стажёра' : 'Trainee Debt')}: ${esc(formatMoney(idol.trainee_debt))}</div>` : ''}
+          ${sym.active ? `<div class="small-note muted">${esc(ru ? 'Симфония' : 'Symphony')}: ${esc(sym.chair_label || '')} · ${esc(formatMoney(sym.monthly_stipend))}/m · ${sym.concerts_played || 0} ${esc(ru ? 'конц.' : 'concerts')}</div>` : ''}
+          <div class="action-row">
+            ${idol.can_audition ? `<button class="cmd-btn" data-idol-audition="mid_tier" type="button">${esc(ru ? 'Прослушивание айдола' : 'Audition Idol Agency')}</button>` : ''}
+            ${idol.can_debut ? `<button class="cmd-btn cmd-primary" data-idol-act="debut_eval" type="button">${esc(ru ? 'Оценка дебюта' : 'Debut Evaluation')}</button>` : ''}
+            ${idol.can_comeback ? `<button class="cmd-btn cmd-primary" data-idol-act="comeback_tour" type="button">${esc(ru ? 'Камбэк и тур' : 'Comeback & Tour')}</button>` : ''}
+            ${idol.active && idol.stage === 'group_active' ? `<button class="cmd-btn" data-idol-act="solo_pivot" type="button">${esc(ru ? 'Соло-дебют' : 'Solo Pivot')}</button>` : ''}
+            ${idol.active ? `<button class="cmd-btn" data-idol-act="disband_transition" type="button">${esc(ru ? 'Пост-айдол переход' : 'Post-Idol Transition')}</button>` : ''}
+            ${sym.can_audition ? `<button class="cmd-btn" data-symphony-audition="violin" type="button">${esc(ru ? 'Слепое прослушивание в оркестр' : 'Blind Symphony Audition')}</button>` : ''}
+          </div>
+        </div>`;
       studioHTML = `
       <div class="card divider-top" id="creative-studio-panel">
         <div class="kv-row">
@@ -335,6 +354,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions) {
         ${projBlock}
         ${catRows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Проект' : 'Work')}</th><th>${esc(ru ? 'Оценка' : 'Reception')}</th><th class="num">Q</th><th class="num">${esc(ru ? 'Роялти/м' : 'Royalty/m')}</th><th class="num">${esc(ru ? 'Всего' : 'Lifetime')}</th></tr></thead><tbody>${catRows}</tbody></table></div>` : ''}
         ${buyoutAmt ? `<div class="action-row"><button class="cmd-btn" data-sell-catalog="1" type="button">${esc(ru ? 'Продать права на каталог' : 'Sell Catalog IP Rights')} (${esc(formatMoney(csMeta.buyout_value))})</button></div>` : ''}
+        ${idolHTML}
       </div>`;
     }
     const inv = views.inventor_lab;
@@ -359,18 +379,23 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions) {
     const spMeta = (sp && sp.meta) || {};
     const spDiscs = (sp && sp.items) || [];
     let sportsHTML = '';
-    if (sp && (spMeta.unlocked || spMeta.active || spMeta.retired)) {
+    if (sp && (spMeta.unlocked || spMeta.active || spMeta.retired || spMeta.board_games || spMeta.favorite_club)) {
       const discSel = spDiscs.map((d) => `<option value="${esc(d.id)}"${spMeta.discipline_id === d.id ? ' selected' : ''}>${esc(d.label)} (${esc(formatMoney(d.camp_fee))})</option>`).join('');
+      const proLeagues = spMeta.pro_leagues || [];
+      const leagueSel = proLeagues.map((pl) => `<option value="${esc(pl.id)}"${spMeta.pro_team_league_id === pl.id ? ' selected' : ''}>${esc(pl.label)}</option>`).join('');
+      const bg = spMeta.board_games || null;
+      const fc = spMeta.favorite_club || null;
+      const medalsTotal = (spMeta.olympic_gold || 0) + (spMeta.olympic_silver || 0) + (spMeta.olympic_bronze || 0);
       sportsHTML = `
       <div class="card divider-top" id="sports-career-panel">
         <div class="kv-row">
-          <div class="section-title">${esc(ru ? 'Профессиональный и боевой спорт' : 'Pro & Combat Sports')}</div>
+          <div class="section-title">${esc(ru ? 'Профессиональный спорт, Олимпиада, Го/Шахматы и клуб' : 'Pro Sports, Olympics, Go/Chess & Fandom')}</div>
           <span class="pill">${spMeta.active ? `#${spMeta.division_rank || 65} · ${spMeta.wins || 0}-${spMeta.losses || 0} · ${spMeta.championship_titles || 0}★` : spMeta.retired ? esc(spMeta.post_career_role_label || 'Retired') : esc(ru ? 'Готов к дебюту' : 'Circuit Ready')}</span>
         </div>
-        ${spMeta.active || spMeta.retired ? `<div class="kpi-strip">
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Лига' : 'League')}</div><div class="kpi-val">${esc(spMeta.league_label || '—')}</div></div>
+        ${spMeta.active || spMeta.retired || medalsTotal > 0 ? `<div class="kpi-strip">
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Лига / Пояс' : 'League / Belt')}</div><div class="kpi-val">${esc(spMeta.pro_team_league_label || spMeta.belt_dan_label || spMeta.league_label || '—')}</div></div>
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пик / Износ' : 'Peak / Wear')}</div><div class="kpi-val">${Math.round((spMeta.athletic_peak_factor || 1) * 100)}% / ${Math.round(spMeta.peak_wear || 0)}</div></div>
-          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Спонсорство' : 'Endorsement')}</div><div class="kpi-val pos">${esc(formatMoney(spMeta.endorsement_monthly))}/m</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Медали / Пенсия' : 'Olympics / Pension')}</div><div class="kpi-val pos">${spMeta.olympic_gold || 0}G ${spMeta.olympic_silver || 0}S ${spMeta.olympic_bronze || 0}B · ${esc(formatMoney(spMeta.olympic_pension_monthly))}/m</div></div>
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Гонорары' : 'Career Purse')}</div><div class="kpi-val pos">${esc(formatMoney(spMeta.lifetime_purse))}</div></div>
         </div>` : ''}
         ${!spMeta.retired ? `<div class="form-row">
@@ -381,10 +406,29 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions) {
         <div class="action-row">
           <button class="cmd-btn cmd-primary" data-sports-bout="0" ${spMeta.can_compete ? '' : 'disabled'} type="button">${esc(ru ? 'Назначить бой / сезон' : 'Schedule Bout / Season')}</button>
           ${spMeta.can_title_bout ? `<button class="cmd-btn cmd-primary" data-sports-bout="1" type="button">${esc(ru ? 'Титульный бой' : 'Championship Bout')}</button>` : ''}
+          ${spMeta.can_compete_olympics ? `<button class="cmd-btn cmd-primary" data-sports-olympics="1" type="button">${esc(ru ? 'Олимпиада / Паралимпиада' : 'Olympic / Paralympic Games')}</button>` : ''}
           ${spMeta.can_sign_endorsement ? `<button class="cmd-btn" data-sports-endorse="1" type="button">${esc(ru ? 'Подписать спонсорство' : 'Sign Endorsement')} (${esc(formatMoney(spMeta.next_endorsement_monthly))}/m)</button>` : ''}
           ${spMeta.active ? `<button class="cmd-btn" data-sports-retire="coach" type="button">${esc(ru ? 'Завершить → Тренер' : 'Retire → Coach')}</button>
           <button class="cmd-btn" data-sports-retire="commentator" type="button">${esc(ru ? 'Завершить → Комментатор' : 'Retire → Commentator')}</button>` : ''}
-        </div>` : ''}
+        </div>
+        ${leagueSel ? `<div class="form-row divider-top">
+          <label class="field-label" for="pro-league-select">${esc(ru ? 'Командная лига' : 'Pro Team League')}</label>
+          <select id="pro-league-select" class="select-input">${leagueSel}</select>
+          <button class="cmd-btn" data-pro-draft="1" type="button">${esc(ru ? 'Драфт лиги' : 'Enter Pro Draft')}</button>
+          ${spMeta.pro_team_league_id ? `<button class="cmd-btn" data-pro-contract="renew" type="button">${esc(ru ? 'Контракт / Трансфер' : 'Negotiate Contract')}</button>` : ''}
+        </div>` : ''}` : ''}
+        <div class="divider-top">
+          <div class="kv-row">
+            <span class="small-note muted">${esc(ru ? 'Шахматы Эло / Го (Дан)' : 'Chess Elo / Go (Dan)')}: ${bg ? `Elo ${bg.chess_elo || 0} ${esc(bg.chess_title || '')} · Go ${esc(bg.go_rank || '—')}` : '—'}</span>
+            <span class="small-note muted">${esc(ru ? 'Любимый клуб' : 'Favorite Club')}: ${fc ? `${esc((fc.club_id || '').toUpperCase())} (${fc.matches_attended || 0}m)` : '—'}</span>
+          </div>
+          <div class="action-row">
+            <button class="cmd-btn" data-board-tourney="chess" type="button">${esc(ru ? 'Турнир по шахматам' : 'Chess Elo Tournament')}</button>
+            <button class="cmd-btn" data-board-tourney="go_baduk" type="button">${esc(ru ? 'Турнир по го (дан)' : 'Go Dan Tournament')}</button>
+            <button class="cmd-btn" data-adopt-club="football" type="button">${esc(ru ? 'Выбрать родной клуб' : 'Adopt Local Club')}</button>
+            ${fc ? `<button class="cmd-btn" data-attend-match="derby" type="button">${esc(ru ? 'Пойти на дерби' : 'Attend Derby Match')}</button>` : ''}
+          </div>
+        </div>
       </div>`;
     }
     el.innerHTML = `
@@ -430,6 +474,35 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions) {
       }));
       el.querySelectorAll('[data-sports-retire]').forEach((btn) => btn.addEventListener('click', () => {
         onApply('retire_from_sport', { transition_role: btn.dataset.sportsRetire || 'coach' });
+      }));
+      el.querySelectorAll('[data-idol-audition]').forEach((btn) => btn.addEventListener('click', () => {
+        onApply('audition_idol', { agency_tier: btn.dataset.idolAudition || 'mid_tier' });
+      }));
+      el.querySelectorAll('[data-idol-act]').forEach((btn) => btn.addEventListener('click', () => {
+        onApply('idol_lifecycle_action', { mode: btn.dataset.idolAct || 'comeback_tour' });
+      }));
+      el.querySelectorAll('[data-symphony-audition]').forEach((btn) => btn.addEventListener('click', () => {
+        onApply('audition_symphony', { instrument: btn.dataset.symphonyAudition || 'violin' });
+      }));
+      el.querySelectorAll('[data-sports-olympics]').forEach((btn) => btn.addEventListener('click', () => {
+        const discEl = $('sports-discipline-select');
+        onApply('compete_olympics', { discipline_id: (discEl && discEl.value) || 'swimming' });
+      }));
+      el.querySelectorAll('[data-pro-draft]').forEach((btn) => btn.addEventListener('click', () => {
+        const lgEl = $('pro-league-select');
+        onApply('enter_pro_draft', { league_id: (lgEl && lgEl.value) || 'soccer_pyramid' });
+      }));
+      el.querySelectorAll('[data-pro-contract]').forEach((btn) => btn.addEventListener('click', () => {
+        onApply('negotiate_sports_contract', { mode: btn.dataset.proContract || 'renew' });
+      }));
+      el.querySelectorAll('[data-board-tourney]').forEach((btn) => btn.addEventListener('click', () => {
+        onApply('compete_board_tournament', { game: btn.dataset.boardTourney || 'chess', tier: 'local' });
+      }));
+      el.querySelectorAll('[data-adopt-club]').forEach((btn) => btn.addEventListener('click', () => {
+        onApply('adopt_favorite_club', { sport: btn.dataset.adoptClub || 'football' });
+      }));
+      el.querySelectorAll('[data-attend-match]').forEach((btn) => btn.addEventListener('click', () => {
+        onApply('attend_club_match', { with_friends: true, match_kind: btn.dataset.attendMatch || 'derby' });
       }));
     }
     return;

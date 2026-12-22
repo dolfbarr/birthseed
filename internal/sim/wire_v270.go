@@ -703,6 +703,40 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["project_options"] = projOpts
 		out.Meta["channel_policies"] = st.ChannelPolicies
 		out.Meta["channel_niches"] = st.ChannelNiches
+		out.Meta["idol"] = map[string]any{
+			"active":               st.Idol.Active,
+			"stage":                st.Idol.Stage,
+			"stage_label":          st.Idol.StageLabel,
+			"agency_tier":          st.Idol.AgencyTier,
+			"agency_label":         st.Idol.AgencyLabel,
+			"vocal_skill":          st.Idol.VocalSkill,
+			"dance_skill":          st.Idol.DanceSkill,
+			"trainee_debt":         e.WireMoney(st.Idol.TraineeDebtUSD, resCcy),
+			"trainee_months":       st.Idol.TraineeMonths,
+			"contract_months_left": st.Idol.ContractMonthsLeft,
+			"fanclub_size":         st.Idol.FanclubSize,
+			"comebacks_count":      st.Idol.ComebacksCount,
+			"touring_revenue":      e.WireMoney(st.Idol.TouringRevenueUSD, resCcy),
+			"scrutiny_heat":        st.Idol.ScrutinyHeat,
+			"post_idol_track":      st.Idol.PostIdolTrack,
+			"can_audition":         st.Idol.CanAudition,
+			"can_debut":            st.Idol.CanDebut,
+			"can_comeback":         st.Idol.CanComeback,
+		}
+		out.Meta["symphony"] = map[string]any{
+			"active":             st.Symphony.Active,
+			"chair_rank":         st.Symphony.ChairRank,
+			"chair_label":        st.Symphony.ChairLabel,
+			"instrument":         st.Symphony.Instrument,
+			"orchestra_tier":     st.Symphony.OrchestraTier,
+			"tier_label":         st.Symphony.TierLabel,
+			"auditions_passed":   st.Symphony.AuditionsPassed,
+			"concerts_played":    st.Symphony.ConcertsPlayed,
+			"conservatory_bonus": st.Symphony.ConservatoryBonus,
+			"monthly_stipend":    e.WireMoney(st.Symphony.MonthlyStipendUSD, resCcy),
+			"lifetime_earnings":  e.WireMoney(st.Symphony.LifetimeEarningsUSD, resCcy),
+			"can_audition":       st.Symphony.CanAudition,
+		}
 		for _, w := range st.Catalog {
 			out.Items = append(out.Items, map[string]any{
 				"id":               w.ID,
@@ -1013,6 +1047,60 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["can_title_bout"] = sp.CanTitleBout
 		out.Meta["can_sign_endorsement"] = sp.CanSignEndorsement
 		out.Meta["next_endorsement_monthly"] = e.WireMoney(sp.NextEndorsementMonthly, resCcy)
+		out.Meta["pro_team_league_id"] = sp.ProTeamLeagueID
+		out.Meta["pro_team_league_label"] = sp.ProTeamLeagueLabel
+		out.Meta["team_club_id"] = sp.TeamClubID
+		out.Meta["contract_years_left"] = sp.ContractYearsLeft
+		out.Meta["contract_annual"] = e.WireMoney(sp.ContractAnnualUSD, resCcy)
+		out.Meta["pyramid_tier"] = sp.PyramidTier
+		out.Meta["playoff_runs"] = sp.PlayoffRuns
+		out.Meta["franchise_legend"] = sp.FranchiseLegend
+		out.Meta["martial_art_discipline"] = sp.MartialArtDiscipline
+		out.Meta["belt_dan_grade"] = sp.BeltDanGrade
+		out.Meta["belt_dan_label"] = sp.BeltDanLabel
+		out.Meta["olympic_gold"] = sp.OlympicGold
+		out.Meta["olympic_silver"] = sp.OlympicSilver
+		out.Meta["olympic_bronze"] = sp.OlympicBronze
+		out.Meta["paralympic_medals"] = sp.ParalympicMedals
+		out.Meta["olympic_pension_points"] = sp.OlympicPensionPoints
+		out.Meta["olympic_pension_monthly"] = e.WireMoney(sp.OlympicPensionMonthlyUSD, resCcy)
+		out.Meta["can_compete_olympics"] = sp.CanCompeteOlympics
+		proLeagues := make([]map[string]any, 0, len(sp.ProLeagues))
+		for _, pl := range sp.ProLeagues {
+			proLeagues = append(proLeagues, map[string]any{
+				"id":                   pl.ID,
+				"label":                pl.Label,
+				"sport":                pl.Sport,
+				"rookie_annual":        e.WireMoney(pl.RookieAnnualUSD, resCcy),
+				"has_promo_relegation": pl.HasPromoRelegation,
+			})
+		}
+		out.Meta["pro_leagues"] = proLeagues
+		if sp.BoardGames != nil {
+			out.Meta["board_games"] = map[string]any{
+				"chess_elo":            sp.BoardGames.ChessElo,
+				"chess_peak_elo":       sp.BoardGames.ChessPeakElo,
+				"chess_title":          sp.BoardGames.ChessTitle,
+				"chess_tournaments":    sp.BoardGames.ChessTournaments,
+				"go_rank":              sp.BoardGames.GoRank,
+				"go_dan":               sp.BoardGames.GoDan,
+				"go_tournaments":       sp.BoardGames.GoTournaments,
+				"go_title_matches_won": sp.BoardGames.GoTitleMatchesWon,
+				"lifetime_prize":       e.WireMoney(sp.BoardGames.LifetimePrizeUSD, resCcy),
+			}
+		}
+		if sp.FavoriteClub != nil {
+			out.Meta["favorite_club"] = map[string]any{
+				"club_id":                 sp.FavoriteClub.ClubID,
+				"sport":                   sp.FavoriteClub.Sport,
+				"inherited_from_family":   sp.FavoriteClub.InheritedFromFamily,
+				"season_ticket_active":    sp.FavoriteClub.SeasonTicketActive,
+				"matches_attended":        sp.FavoriteClub.MatchesAttended,
+				"championships_witnessed": sp.FavoriteClub.ChampionshipsWitnessed,
+				"heartbreaks_witnessed":   sp.FavoriteClub.HeartbreaksWitnessed,
+				"loyalty_years":           sp.FavoriteClub.LoyaltyYears,
+			}
+		}
 		for _, d := range sp.Disciplines {
 			out.Items = append(out.Items, map[string]any{
 				"id":           d.ID,

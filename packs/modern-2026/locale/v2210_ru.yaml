@@ -1,0 +1,410 @@
+# Birthseed v2.21.0 (Wave L): Lifelong Hobbies 30+, Performing Arts/Idol/Symphony & Global Sports/Olympics/Go/Chess (RU)
+strings:
+  # K1: 12 New Hobby Disciplines (11 pastimes + Go/Baduk)
+  modern.hobby.discipline.calligraphy:
+    text: "Каллиграфия"
+  modern.hobby.discipline.diy_woodworking:
+    text: "Столярное дело и ремесло"
+  modern.hobby.discipline.camping:
+    text: "Кемпинг и палатки"
+  modern.hobby.discipline.stargazing:
+    text: "Наблюдение за звёздами"
+  modern.hobby.discipline.birdwatching:
+    text: "Бёрдвотчинг"
+  modern.hobby.discipline.sauna:
+    text: "Баня и сауна"
+  modern.hobby.discipline.bowling:
+    text: "Боулинг"
+  modern.hobby.discipline.golf:
+    text: "Гольф"
+  modern.hobby.discipline.tea_ceremony:
+    text: "Чайная церемония"
+  modern.hobby.discipline.manga_comics:
+    text: "Манга и комиксы"
+  modern.hobby.discipline.walking:
+    text: "Ежедневная ходьба"
+  modern.hobby.discipline.go_baduk:
+    text: "Го (Бадук / Вэйци)"
+
+  # K2: Dedicated Performing & Creative Arts Careers + Idol + Symphony + Pro Go
+  modern.career.musician_session_player:
+    text: "Сессионный музыкант"
+  modern.career.musician_touring_artist:
+    text: "Гастролирующий артист"
+  modern.career.musician_recording_headliner:
+    text: "Хедлайнер звукозаписи"
+  modern.career.musician_hof_virtuoso:
+    text: "Виртуоз Зала славы"
+  modern.career.artist_gallery_exhibitor:
+    text: "Галерейный художник"
+  modern.career.artist_represented_fine:
+    text: "Представленный живописец"
+  modern.career.artist_museum_retrospective:
+    text: "Художник музейных ретроспектив"
+  modern.career.artist_master_sculptor:
+    text: "Мастер живописи и скульптуры"
+  modern.career.actor_stage_extra:
+    text: "Актёр сцены и массовки"
+  modern.career.actor_supporting_cast:
+    text: "Актёр второго плана"
+  modern.career.actor_lead:
+    text: "Ведущий актёр театра и кино"
+  modern.career.actor_screen_icon:
+    text: "Легенда экрана и сцены"
+  modern.career.dancer_corps_ballet:
+    text: "Артист кордебалета"
+  modern.career.dancer_soloist:
+    text: "Солист балетной труппы"
+  modern.career.dancer_principal:
+    text: "Премьер / Прима-балерина"
+  modern.career.dancer_choreographer_director:
+    text: "Хореограф и худрук"
+  modern.career.writer_freelance_essayist:
+    text: "Независимый эссеист"
+  modern.career.writer_debut_novelist:
+    text: "Дебютирующий романист"
+  modern.career.writer_bestselling_author:
+    text: "Автор бестселлеров"
+  modern.career.writer_literary_laureate:
+    text: "Литературный лауреат"
+  modern.career.director_indie_short:
+    text: "Режиссёр инди-короткометражек"
+  modern.career.director_feature:
+    text: "Режиссёр полного метра"
+  modern.career.director_festival_auteur:
+    text: "Фестивальный автор кино"
+  modern.career.director_studio_visionary:
+    text: "Режиссёр-визионер студии"
+  modern.career.idol_trainee:
+    text: "Стажёр айдол-агентства"
+  modern.career.idol_group_member:
+    text: "Участник айдол-группы"
+  modern.career.idol_lead_star:
+    text: "Звезда чартов (айдол)"
+  modern.career.idol_solo_producer:
+    text: "Сольный артист и продюсер"
+  modern.career.symphony_section_musician:
+    text: "Артист симфонического оркестра"
+  modern.career.symphony_principal_chair:
+    text: "Концертмейстер группы"
+  modern.career.symphony_concertmaster:
+    text: "Первая скрипка / Солист"
+  modern.career.symphony_conductor:
+    text: "Дирижёр и худрук оркестра"
+  modern.career.go_insei_pro:
+    text: "Профи го 1–3 дана (инсэй)"
+  modern.career.go_high_dan_pro:
+    text: "Мастер го 4–7 дана"
+  modern.career.go_title_holder:
+    text: "Обладатель титулов го (9-й дан)"
+
+  # K2: Idol & Symphony labels
+  modern.idol.stage.trainee:
+    text: "Стажёр"
+  modern.idol.stage.group_active:
+    text: "В составе группы"
+  modern.idol.stage.solo_active:
+    text: "Сольная карьера"
+  modern.idol.stage.post_idol:
+    text: "Пост-айдол"
+  modern.idol.agency.indie:
+    text: "Инди-лейбл"
+  modern.idol.agency.mid_tier:
+    text: "Среднее агентство"
+  modern.idol.agency.big_agency:
+    text: "Крупное агентство"
+  modern.idol.post.acting:
+    text: "Актёрское мастерство"
+  modern.idol.post.producing:
+    text: "Продюсирование и A&R"
+  modern.idol.post.business:
+    text: "Шоу-бизнес и менеджмент"
+
+  modern.symphony.chair.section_musician:
+    text: "Артист оркестра"
+  modern.symphony.chair.principal_chair:
+    text: "Солист группы"
+  modern.symphony.chair.concertmaster:
+    text: "Концертмейстер"
+  modern.symphony.chair.touring_soloist:
+    text: "Гастрольный солист"
+  modern.symphony.chair.conductor:
+    text: "Дирижёр"
+  modern.symphony.tier.regional:
+    text: "Региональный оркестр"
+  modern.symphony.tier.national:
+    text: "Национальный оркестр"
+  modern.symphony.tier.world_philharmonic:
+    text: "Мировая филармония"
+
+  # K3: New Sports Disciplines, 5 Martial Arts, Pro Leagues, Belts & Olympic Medals
+  modern.sports.discipline.swimming:
+    text: "Спортивное плавание"
+  modern.sports.discipline.figure_skating:
+    text: "Фигурное катание"
+  modern.sports.discipline.track_and_field:
+    text: "Лёгкая атлетика"
+  modern.sports.discipline.judo:
+    text: "Дзюдо"
+  modern.sports.discipline.karate:
+    text: "Каратэ"
+  modern.sports.discipline.taekwondo:
+    text: "Тхэквондо"
+  modern.sports.discipline.kendo:
+    text: "Кэндо"
+  modern.sports.discipline.sambo:
+    text: "Самбо"
+
+  modern.sports.pro_league.mlb:
+    text: "МЛБ (Бейсбол)"
+  modern.sports.pro_league.npb:
+    text: "НПБ (Бейсбол Японии)"
+  modern.sports.pro_league.kbo:
+    text: "КБО (Бейсбол Кореи)"
+  modern.sports.pro_league.nfl:
+    text: "НФЛ (Амер. футбол)"
+  modern.sports.pro_league.nba:
+    text: "НБА (Баскетбол)"
+  modern.sports.pro_league.euroleague:
+    text: "Евролига (Баскетбол)"
+  modern.sports.pro_league.nhl:
+    text: "НХЛ (Хоккей)"
+  modern.sports.pro_league.khl:
+    text: "КХЛ (Хоккей)"
+  modern.sports.pro_league.soccer_pyramid:
+    text: "Футбольная пирамида (лиги)"
+
+  modern.sports.belt.kyu:
+    text: "Кю / Цветной пояс"
+  modern.sports.belt.dan_1:
+    text: "1-й дан (чёрный пояс)"
+  modern.sports.belt.dan_2:
+    text: "2-й дан"
+  modern.sports.belt.dan_3:
+    text: "3-й дан"
+  modern.sports.belt.dan_4:
+    text: "4-й дан"
+  modern.sports.belt.dan_5:
+    text: "5-й дан"
+  modern.sports.belt.dan_6:
+    text: "6-й дан"
+  modern.sports.belt.dan_7:
+    text: "7-й дан"
+  modern.sports.belt.dan_8:
+    text: "8-й дан"
+  modern.sports.belt.dan_9:
+    text: "9-й дан"
+  modern.sports.belt.dan_10:
+    text: "10-й дан (гроссмейстер)"
+
+  modern.sports.medal.gold:
+    text: "Золотая медаль"
+  modern.sports.medal.silver:
+    text: "Серебряная медаль"
+  modern.sports.medal.bronze:
+    text: "Бронзовая медаль"
+
+  # Commands, Actions & Vital Drivers
+  ui.cmd.audition_idol:
+    text: "Прослушивание в айдол-агентство"
+  ui.cmd.idol_lifecycle_action:
+    text: "Айдол: дебют, камбэк или контракт"
+  ui.cmd.audition_symphony:
+    text: "Слепое прослушивание в оркестр"
+  ui.cmd.enter_pro_draft:
+    text: "Выйти на драфт про-лиги"
+  ui.cmd.negotiate_sports_contract:
+    text: "Переговоры по контракту в лиге"
+  ui.cmd.compete_olympics:
+    text: "Выступить на Олимпиаде / Паралимпиаде"
+  ui.cmd.compete_board_tournament:
+    text: "Турнир по шахматам (Эло) или го (дан)"
+  ui.cmd.adopt_favorite_club:
+    text: "Выбрать любимый городской клуб"
+  ui.cmd.attend_club_match:
+    text: "Посетить матч / дерби клуба"
+  modern.cmd.audition_idol:
+    text: "Прослушивание в айдол-агентство"
+  modern.cmd.idol_lifecycle_action:
+    text: "Айдол: дебют, камбэк или контракт"
+  modern.cmd.audition_symphony:
+    text: "Слепое прослушивание в оркестр"
+  modern.cmd.enter_pro_draft:
+    text: "Выйти на драфт про-лиги"
+  modern.cmd.negotiate_sports_contract:
+    text: "Переговоры по контракту в лиге"
+  modern.cmd.compete_olympics:
+    text: "Выступить на Олимпиаде / Паралимпиаде"
+  modern.cmd.compete_board_tournament:
+    text: "Турнир по шахматам (Эло) или го (дан)"
+  modern.cmd.adopt_favorite_club:
+    text: "Выбрать любимый городской клуб"
+  modern.cmd.attend_club_match:
+    text: "Посетить матч / дерби клуба"
+
+  modern.action.idol_audition_sub:
+    text: "Возраст 13–21 · контракт стажёра, вокал/танцы и стипендия"
+  modern.action.idol_lifecycle_sub:
+    text: "Оценка дебюта, камбэки, туры, 7-летний контракт или сольный путь"
+  modern.action.symphony_audition_sub:
+    text: "Прослушивание за ширмой -> оркестр -> солист -> концертмейстер / дирижёр"
+  modern.action.pro_draft_sub:
+    text: "Драфт МЛБ/НПБ/КБО, НФЛ, НБА/Евролига, НХЛ/КХЛ, футбольные дивизионы"
+  modern.action.olympics_sub:
+    text: "Цикл 48 мес. · отбор на Игры, медали и пожизненная пенсия медалиста"
+  modern.action.board_tournament_sub:
+    text: "Рейтинг ФИДЕ Эло (мастер..супергроссмейстер) или ранги го (бадук) 1–9 дан"
+  modern.action.favorite_club_sub:
+    text: "Поддерживать местную команду и оформить сезонный абонемент"
+  modern.action.attend_match_sub:
+    text: "Пойти на дерби или финал с друзьями за общими эмоциями"
+  modern.action.hobby_sub.calligraphy:
+    text: "2 нагр./мес. · каллиграфия, спокойствие и творческие публикации"
+  modern.action.hobby_sub.diy_woodworking:
+    text: "6 нагр./мес. · столярное дело и до -15% к расходам на ремонт дома"
+  modern.action.hobby_sub.camping:
+    text: "2 нагр./мес. · отдых на природе, здоровье и семейные поездки"
+  modern.action.hobby_sub.stargazing:
+    text: "2 нагр./мес. · астрономия, любознательность и +4% к научной карьере"
+  modern.action.hobby_sub.birdwatching:
+    text: "2 нагр./мес. · прогулки на природе, долголетие и восстановление"
+  modern.action.hobby_sub.sauna:
+    text: "1 нагр./мес. · баня и сауна для сердца, сосудов и снятия стресса"
+  modern.action.hobby_sub.bowling:
+    text: "2 нагр./мес. · любительская лига, общение и отдых без риска травм"
+  modern.action.hobby_sub.golf:
+    text: "6 нагр./мес. · деловой нетворкинг (+6% финансы/право) и спорт на годы"
+  modern.action.hobby_sub.tea_ceremony:
+    text: "2 нагр./мес. · эстетика, традиция и глубокое восстановление"
+  modern.action.hobby_sub.manga_comics:
+    text: "2 нагр./мес. · творческое вдохновение, сообщество и публикации"
+  modern.action.hobby_sub.walking:
+    text: "1 нагр./мес. · бесплатная аэробная ходьба и долголетие без травм"
+  modern.action.hobby_sub.go_baduk:
+    text: "6 нагр./мес. · путь профессионала го 1–9 дана и турнирные матчи"
+  modern.prereq.music_40:
+    text: "Музыка 40+"
+  modern.prereq.sports_55:
+    text: "Спорт 55+"
+  modern.prereq.sports_60:
+    text: "Спорт 60+"
+  modern.prereq.board_skill:
+    text: "Навык игры"
+
+  modern.vital.driver.bw_idol_career:
+    text: "Айдол-тренировки и промо"
+  modern.vital.driver.bw_symphony:
+    text: "Симфонический оркестр"
+
+  # Chronicles
+  modern.chron.idol_audition_failed:
+    text: "Прошли прослушивание в {{.Agency}}, но в этот набор стажёров не попали."
+  modern.chron.idol_trainee_signed:
+    text: "Подписали контракт стажёра с {{.Agency}} и начали усиленные тренировки вокала и танцев."
+  modern.chron.idol_debut_success:
+    text: "Успешно прошли дебютный отбор и подписали 7-летний контракт айдол-группы!"
+  modern.chron.idol_debut_deferred:
+    text: "Дебютная аттестация отложена — продолжаете шлифовать вокал и хореографию."
+  modern.chron.idol_comeback_complete:
+    text: "Провели камбэк и тур айдола (доля артиста {{.Amount}} · фан-клуб {{.Fans}})."
+  modern.chron.idol_contract_renewal_window:
+    text: "7-летний айдол-контракт подошёл к развилке: продлить, уйти в соло или сменить профиль."
+  modern.chron.idol_contract_renewed:
+    text: "Продлили айдол-контракт на 7 лет на улучшенных условиях распределения доходов."
+  modern.chron.idol_solo_pivot:
+    text: "Открыли сольную главу карьеры с высокой творческой свободой."
+  modern.chron.idol_post_transition:
+    text: "Завершили этап айдол-промо и перешли в направление «{{.Track}}»."
+  modern.chron.symphony_audition_missed:
+    text: "Выступили на слепом прослушивании за ширмой, но место в оркестре осталось открытым."
+  modern.chron.symphony_chair_won:
+    text: "Выиграли слепое прослушивание на позицию «{{.Chair}}» ({{.Tier}})!"
+  modern.chron.pro_draft_undrafted:
+    text: "Не были выбраны на драфте {{.League}} — возвращаетесь к сборам и тренировкам."
+  modern.chron.pro_draft_selected:
+    text: "Выбраны на драфте {{.League}} с многолетним контрактом ({{.Amount}}/год)!"
+  modern.chron.sports_contract_signed:
+    text: "Подписали новый контракт в {{.League}} на {{.Amount}}/год."
+  modern.chron.sports_contract_expired:
+    text: "Срок контракта в про-лиге истёк — открыты свободное агентство и трансферы."
+  modern.chron.olympics_finalist:
+    text: "Представили страну на Играх в дисциплине «{{.Discipline}}» и вышли в финал."
+  modern.chron.olympics_medal_won:
+    text: "Завоевали олимпийскую награду ({{.Medal}}) в дисциплине «{{.Discipline}}» (премия {{.Amount}})!"
+  modern.chron.paralympics_medal_won:
+    text: "Завоевали паралимпийскую награду ({{.Medal}}) в дисциплине «{{.Discipline}}» (премия {{.Amount}})!"
+  modern.chron.board_tournament_won:
+    text: "Выиграли рейтинговый турнир ({{.Game}}), повысив официальный разряд и норму звания!"
+  modern.chron.board_tournament_played:
+    text: "Завершили рейтинговый турнир ({{.Game}}) против сильных соперников."
+  modern.chron.favorite_club_adopted:
+    text: "Стали преданным болельщиком родного клуба {{.Club}}."
+  modern.chron.club_match_win:
+    text: "Отпраздновали яркую победу клуба {{.Club}} на переполненной трибуне!"
+  modern.chron.club_match_heartbreak:
+    text: "Пережили обидное поражение клуба {{.Club}} на последних минутах — дружба болельщиков лишь крепче."
+
+  # Storylets (v2.21.0)
+  modern.story.v2210_restorative_pastime_circle.title:
+    text: "Выходные в клубе спокойных увлечений"
+  modern.story.v2210_restorative_pastime_circle.body:
+    text: "Соседи по кружку пригласили провести неспешные выходные вместе — чай, прогулка, баня и тихое ремесло."
+  modern.story.v2210_restorative_pastime_circle.c_join:
+    text: "Присоединиться к встрече"
+  modern.story.v2210_restorative_pastime_circle.c_solo:
+    text: "Отдохнуть спокойно дома"
+  modern.story.v2210_restorative_pastime_circle.c_skip:
+    text: "Пропустить — плотный график"
+
+  modern.story.v2210_idol_public_scrutiny.title:
+    text: "Вспышки таблоидов и внимание фан-клуба"
+  modern.story.v2210_idol_public_scrutiny.body:
+    text: "Таблоиды опубликовали случайные снимки с вашего редкого выходного, вызвав бурные споры среди фанатов перед промо."
+  modern.story.v2210_idol_public_scrutiny.c_letter:
+    text: "Написать искреннее письмо поклонникам"
+  modern.story.v2210_idol_public_scrutiny.c_stage:
+    text: "Ответить безупречным выступлением"
+  modern.story.v2210_idol_public_scrutiny.c_break:
+    text: "Взять короткую паузу для отдыха"
+
+  modern.story.v2210_symphony_blind_audition.title:
+    text: "За ширмой оркестрового прослушивания"
+  modern.story.v2210_symphony_blind_audition.body:
+    text: "В зале консерватории повисла тишина за бархатной ширмой: комиссия объявила ваш оркестровый фрагмент."
+  modern.story.v2210_symphony_blind_audition.c_cadenza:
+    text: "Сыграть смело и выразительно"
+  modern.story.v2210_symphony_blind_audition.c_precision:
+    text: "Сделать ставку на идеальную точность"
+  modern.story.v2210_symphony_blind_audition.c_chamber:
+    text: "Размяться на камерной репетиции"
+
+  modern.story.v2210_pro_trade_rumor.title:
+    text: "Слухи трансферного окна"
+  modern.story.v2210_pro_trade_rumor.body:
+    text: "Спортивная пресса активно обсуждает возможный обмен перед плей-офф."
+  modern.story.v2210_pro_trade_rumor.c_stay:
+    text: "Подтвердить верность родному клубу"
+  modern.story.v2210_pro_trade_rumor.c_transfer:
+    text: "Изучить предложения претендентов"
+  modern.story.v2210_pro_trade_rumor.c_agent:
+    text: "Поручить переговоры агенту"
+
+  modern.story.v2210_olympic_trials_village.title:
+    text: "Атмосфера национального олимпийского отбора"
+  modern.story.v2210_olympic_trials_village.body:
+    text: "Над национальной базой развеваются флаги: пловцы, легкоатлеты, фигуристы и единоборцы готовятся к главному старту четырёхлетия."
+  modern.story.v2210_olympic_trials_village.c_camp:
+    text: "Пройти усиленный сбор"
+  modern.story.v2210_olympic_trials_village.c_stands:
+    text: "Поболеть за сборную с трибуны"
+
+  modern.story.v2210_hometown_derby_night.title:
+    text: "Вечер городского дерби под прожекторами"
+  modern.story.v2210_hometown_derby_night.body:
+    text: "Улицы заполнены шарфами и речёвками перед главным дерби сезона."
+  modern.story.v2210_hometown_derby_night.c_march:
+    text: "Пройти к стадиону с болельщиками"
+  modern.story.v2210_hometown_derby_night.c_family:
+    text: "Посмотреть дерби вместе с семьёй"
+  modern.story.v2210_hometown_derby_night.c_score:
+    text: "Узнать итоговый счёт позже"

@@ -389,6 +389,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					}
 				}
 			}
+			if modern.IsDancerCareer(career.CareerDefID) {
+				if drag := modern.DancerMonthlyPerfDrag(pc.AgeYears); drag > 0 {
+					career.Performance = kernel.Clamp(career.Performance-drag, 0, 100)
+				}
+			}
 			if modern.IsProAthleteCareer(career.CareerDefID) {
 				hob, hasHob, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
 				if !hasHob || career.Rung > hob.ProAthletePeakRung {
@@ -973,7 +978,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			return fmt.Errorf("save career component: %w", err)
 		}
 	}
-	return s.tickV2120OperationalVerticals(ctx)
+	if err := s.tickV2120OperationalVerticals(ctx); err != nil {
+		return err
+	}
+	return s.tickV2210ArtsAndSports(ctx)
 }
 
 func (s *System) withholdIncomeTax(ctx *kernel.TickContext, pid kernel.EntityID, pc modern.PersonComponent, ccy kernel.ResourceID, gross kernel.Amount) kernel.Amount {
@@ -1178,6 +1186,11 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 		}
 		if hasCareer && career.EmployerID != 0 {
 			perfAdd := 3.0
+			if modern.IsDancerCareer(career.CareerDefID) {
+				if drag := modern.DancerMonthlyPerfDrag(pc.AgeYears); drag > 0 {
+					career.Performance = kernel.Clamp(career.Performance-drag, 0, 100)
+				}
+			}
 			if modern.IsProAthleteCareer(career.CareerDefID) {
 				switch {
 				case pc.AgeYears >= 34:

@@ -35,6 +35,8 @@ type CreativeStudioView struct {
 	ProjectOptions    []CreativeProjectOptionView  `json:"project_options"`
 	ChannelPolicies   []CreativeChannelPolicyView  `json:"channel_policies"`
 	ChannelNiches     []CreativeChannelNicheOption `json:"channel_niches"`
+	Idol              IdolCareerView               `json:"idol"`
+	Symphony          SymphonyCareerView           `json:"symphony"`
 }
 
 type CreativeWorkDisplayRow struct {
@@ -99,7 +101,9 @@ func (e *Engine) QueryCreativeStudio(lang string) CreativeStudioView {
 	}
 	v.Unlocked = pc.AgeYears >= 16 && pc.LegalStatus != modern.LegalStatusIncarcerated
 	cs, _, _ := kernel.GetComponent[modern.CreativeStudioComponent](actor, e.Components, modern.CompCreative)
-	v.ActiveBandwidth = modern.ActiveCreativeBandwidth(cs)
+	v.ActiveBandwidth = modern.ActiveCreativeBandwidth(cs) + modern.ActiveIdolBandwidth(pc.IdolCareer) + modern.ActiveSymphonyBandwidth(pc.Symphony)
+	v.Idol = e.buildIdolCareerView(lang, pc)
+	v.Symphony = e.buildSymphonyCareerView(lang, actor, pc)
 	v.TotalRoyaltiesUSD = cs.TotalRoyaltiesUSD
 	v.TotalAwards = cs.TotalAwards
 	v.BuyoutValueUSD = modern.ComputeCatalogBuyoutValue(cs.Catalog)

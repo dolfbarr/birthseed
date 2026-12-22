@@ -144,7 +144,21 @@ func (h *startHobbyHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Need Computer", PrereqTextRU: "Нужен компьютер", Detail: "adult coding or esports requires a remote-ready computer"}
 		}
 	}
-	margBW := modern.HobbyRankBandwidth(modern.HobbyTierBandwidth(modern.HobbyTierCasual), activeCnt+1)
+	baseBW := modern.HobbyBaseBandwidth(spec.Discipline, modern.HobbyTierCasual)
+	margBW := baseBW
+	if !spec.Restorative {
+		seriousCnt := 0
+		if hob != nil {
+			for _, r := range hob.Hobbies {
+				if r.Active && !r.InjuryPaused {
+					if spR, okR := modern.HobbySpecFor(r.Discipline); !okR || !spR.Restorative || r.Tier != modern.HobbyTierCasual {
+						seriousCnt++
+					}
+				}
+			}
+		}
+		margBW = modern.HobbyRankBandwidth(baseBW, seriousCnt+1)
+	}
 	if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, margBW) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusBlocked,
@@ -160,7 +174,7 @@ func (h *startHobbyHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 			Before:   fmt.Sprintf("%d/%d", activeCnt, modern.MaxActiveHobbies),
 			After:    h.eng.RenderTextRef("en", kernel.NewTextRef("modern.hobby.discipline."+spec.Discipline, nil)),
 			Delta:    fmt.Sprintf("+%d BW/mo", margBW),
-			DeltaRef: textRefPtr("modern.preview.plus_6_bw_mo", nil),
+			DeltaRef: textRefPtr("modern.preview.bw_mo", map[string]kernel.ParamValue{"BW": kernel.IntParam(int64(margBW))}),
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: startHobbyPlan{ActorID: actor.ID, Discipline: spec.Discipline, Domain: spec.Domain},
@@ -193,7 +207,7 @@ func (h *startHobbyHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 	if rec.PeakTier == "" {
 		rec.PeakTier = rec.Tier
 	}
-	rec.BandwidthCost = modern.HobbyTierBandwidth(modern.HobbyTierCasual)
+	rec.BandwidthCost = modern.HobbyBaseBandwidth(p.Discipline, modern.HobbyTierCasual)
 	hob.Hobbies = modern.UpsertHobby(hob.Hobbies, rec)
 	hob.LastHobbyCmdTick = ws.Clock.Tick
 	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompHobbies, hob); err != nil {
@@ -276,7 +290,7 @@ func (h *upgradeHobbyTierHandler) Plan(state *kernel.WorldState, payload json.Ra
 	default:
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Max Tier", PrereqTextRU: "Макс. уровень", Detail: "already at elite hobby tier"}
 	}
-	nextBW := modern.HobbyTierBandwidth(nextTier)
+	nextBW := modern.HobbyBaseBandwidth(cur.Discipline, nextTier)
 
 	return ActionPlan{
 		CommandType: CmdUpgradeHobbyTier,

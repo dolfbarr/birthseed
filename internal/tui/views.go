@@ -1059,9 +1059,48 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 					invVal := fmt.Sprintf("%d/%d · %s/m", inv.TotalCount, inv.MaxPrototypes, m.formatMoney(inv.MonthlyRoyaltyUSD, kernel.ReserveCurrency))
 					b = append(b, RenderWrappedKV(m.tr("modern.vital.driver.bw_inventor_lab"), invVal, w, m.Theme.Label, m.Theme.Badge)...)
 				}
-				if sp := c.QuerySportsCareer(m.Lang); sp.Active || sp.Retired {
-					spVal := fmt.Sprintf("%s #%d · %d-%d · %d★", sp.DisciplineLabel, sp.DivisionRank, sp.Wins, sp.Losses, sp.ChampionshipTitles)
-					b = append(b, RenderWrappedKV(m.tr("modern.vital.driver.bw_sports_career"), spVal, w, m.Theme.Label, m.Theme.Positive)...)
+				if cs := c.QueryCreativeStudio(m.Lang); cs.Idol.Active || cs.Symphony.Active {
+					if cs.Idol.Active {
+						idVal := fmt.Sprintf("%s · V%.0f/D%.0f · %d", cs.Idol.StageLabel, cs.Idol.VocalSkill, cs.Idol.DanceSkill, cs.Idol.FanclubSize)
+						b = append(b, RenderWrappedKV(m.tr("modern.vital.driver.bw_idol_career"), idVal, w, m.Theme.Label, m.Theme.Badge)...)
+					}
+					if cs.Symphony.Active {
+						symVal := fmt.Sprintf("%s (%s)", cs.Symphony.ChairLabel, cs.Symphony.TierLabel)
+						b = append(b, RenderWrappedKV(m.tr("modern.vital.driver.bw_symphony"), symVal, w, m.Theme.Label, m.Theme.Positive)...)
+					}
+				}
+				if sp := c.QuerySportsCareer(m.Lang); sp.Active || sp.Retired || sp.BoardGames != nil || sp.FavoriteClub != nil || sp.OlympicGold+sp.OlympicSilver+sp.OlympicBronze > 0 {
+					if sp.Active || sp.Retired {
+						spVal := fmt.Sprintf("%s #%d · %d-%d · %d★", sp.DisciplineLabel, sp.DivisionRank, sp.Wins, sp.Losses, sp.ChampionshipTitles)
+						if sp.ProTeamLeagueLabel != "" {
+							spVal += " · " + sp.ProTeamLeagueLabel
+						}
+						if sp.BeltDanLabel != "" {
+							spVal += " · " + sp.BeltDanLabel
+						}
+						b = append(b, RenderWrappedKV(m.tr("modern.vital.driver.bw_sports_career"), spVal, w, m.Theme.Label, m.Theme.Positive)...)
+					}
+					if sp.OlympicGold+sp.OlympicSilver+sp.OlympicBronze > 0 {
+						olVal := fmt.Sprintf("G%d/S%d/B%d", sp.OlympicGold, sp.OlympicSilver, sp.OlympicBronze)
+						if sp.OlympicPensionMonthlyUSD > 0 {
+							olVal += " · " + m.formatMoney(sp.OlympicPensionMonthlyUSD, kernel.ReserveCurrency) + perMo
+						}
+						b = append(b, RenderWrappedKV(m.tr("modern.cmd.compete_olympics"), olVal, w, m.Theme.Label, m.Theme.Positive)...)
+					}
+					if sp.BoardGames != nil && (sp.BoardGames.ChessElo > 0 || sp.BoardGames.GoRank != "") {
+						var bgParts []string
+						if sp.BoardGames.ChessElo > 0 {
+							bgParts = append(bgParts, fmt.Sprintf("Elo %d %s", sp.BoardGames.ChessElo, sp.BoardGames.ChessTitle))
+						}
+						if sp.BoardGames.GoRank != "" {
+							bgParts = append(bgParts, "Go "+sp.BoardGames.GoRank)
+						}
+						b = append(b, RenderWrappedKV(m.tr("modern.cmd.compete_board_tournament"), strings.Join(bgParts, " · "), w, m.Theme.Label, m.Theme.Badge)...)
+					}
+					if sp.FavoriteClub != nil && sp.FavoriteClub.ClubID != "" {
+						fcVal := fmt.Sprintf("%s · %d", strings.ToUpper(sp.FavoriteClub.ClubID), sp.FavoriteClub.MatchesAttended)
+						b = append(b, RenderWrappedKV(m.tr("modern.cmd.adopt_favorite_club"), fcVal, w, m.Theme.Label, m.Theme.Value)...)
+					}
 				}
 			}
 			if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
