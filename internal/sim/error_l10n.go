@@ -24,7 +24,9 @@ func (e *Engine) FormatCommandError(lang string, err error) string {
 
 func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) string {
 	if b.Code != "" {
-		return e.RenderTextRef(lang, kernel.NewTextRef(string(b.Code), b.Params))
+		if rendered := e.RenderTextRef(lang, kernel.NewTextRef(string(b.Code), b.Params)); rendered != "" && !strings.HasPrefix(rendered, "[missing:") {
+			return rendered
+		}
 	}
 	if b.Status == wire.ActionStatusNeedCash && b.RequiredMinor > 0 && b.RequiredCcy != "" {
 		amt := e.FormatDisplayMoney(b.RequiredMinor, b.RequiredCcy)
@@ -34,6 +36,17 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) s
 		if formatted, ok := e.lookupCommandErrorText(lang, b.Detail); ok {
 			return formatted
 		}
+		if b.Status == wire.ActionStatusAgeLocked && b.MinAge > 0 {
+			if b.MaxAge > 0 {
+				return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_range_detail", map[string]kernel.ParamValue{
+					"Min": kernel.IntParam(int64(b.MinAge)),
+					"Max": kernel.IntParam(int64(b.MaxAge)),
+				}))
+			}
+			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_min_detail", map[string]kernel.ParamValue{
+				"Min": kernel.IntParam(int64(b.MinAge)),
+			}))
+		}
 		if lbl := e.resolveBlockedPrereqLabel(lang, b); lbl != "" {
 			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.requires_prereq", map[string]kernel.ParamValue{
 				"Label": kernel.StrParam(lbl),
@@ -41,6 +54,17 @@ func (e *Engine) formatActionBlockedDetail(lang string, b *ActionBlockedError) s
 		}
 		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.unavailable_detail", map[string]kernel.ParamValue{
 			"Detail": kernel.StrParam(stripSimErrorPrefixes(b.Detail)),
+		}))
+	}
+	if b.Status == wire.ActionStatusAgeLocked && b.MinAge > 0 {
+		if b.MaxAge > 0 {
+			return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_range_detail", map[string]kernel.ParamValue{
+				"Min": kernel.IntParam(int64(b.MinAge)),
+				"Max": kernel.IntParam(int64(b.MaxAge)),
+			}))
+		}
+		return e.RenderTextRef(lang, kernel.NewTextRef("modern.err.age_min_detail", map[string]kernel.ParamValue{
+			"Min": kernel.IntParam(int64(b.MinAge)),
 		}))
 	}
 	if lbl := e.resolveBlockedPrereqLabel(lang, b); lbl != "" {

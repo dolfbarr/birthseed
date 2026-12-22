@@ -1019,6 +1019,13 @@ func (h *churchTaxOptOutHandler) Plan(state *kernel.WorldState, _ json.RawMessag
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.AgeYears < 16 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusAgeLocked,
+			MinAge: 16,
+			Detail: "available from age 16",
+		}
+	}
 	taxCC := cc
 	if taxEnt := state.Entities.Get(pc.TaxResidencyCountryID); taxEnt != nil {
 		if tcc, okT, _ := kernel.GetComponent[modern.CountryComponent](taxEnt, h.eng.Components, modern.CompCountry); okT && tcc.ISO3 != "" {

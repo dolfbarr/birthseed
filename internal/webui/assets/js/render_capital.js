@@ -1,53 +1,70 @@
-/* Capital & State Endgame Panel: Family Office 2/20, Geopolitics & Sanctions, Remittances, SFC Ledger (v2.6.0) */
+/* Capital & State Panel: Family Office, Geopolitics & Sanctions, Remittances, SFC Audit Ledger (100% EN/RU + Progressive Disclosure) */
 
 import { $, state } from './state.js';
-import { esc, formatMoney } from './format.js';
+import { esc, formatMoney, renderSkeleton } from './format.js';
+import { icon, humanizeEnum, infoTip } from './i18n_ui.js';
 
 export function renderCapitalPanel(sub, data, onApply) {
   const wrap = $('capital-content');
   if (!wrap) return;
+  const ru = state.lang === 'ru';
   document.querySelectorAll('[data-capital-sub]').forEach((b) => {
     b.classList.toggle('cmd-primary', b.dataset.capitalSub === sub);
   });
   if (!data) {
-    wrap.innerHTML = '<p class="muted">Loading capital telemetry…</p>';
+    wrap.innerHTML = renderSkeleton('kpi-table');
     return;
   }
   const m = data.meta || {};
   const items = data.items || [];
+  const age = Number((state.bundle && state.bundle.overview && state.bundle.overview.age_years) || 0);
 
   if (sub === 'fo') {
     const active = Boolean(m.active);
-    const tierLabel = active ? (m.tier || 'Single Family Office') : 'Not Established';
-    const stratLabel = m.strategy || '—';
+    const tierLabel = m.tier_label || (active ? (m.tier || (ru ? 'Семейный офис' : 'Single Family Office')) : (ru ? 'Не учреждён' : 'Not Established'));
+    const stratLabel = m.strategy_label || m.strategy || '—';
     const canUpgrade = Boolean(m.can_upgrade_mfo);
-    wrap.innerHTML = `
-      <div class="section-header-row">
-        <strong>FAMILY OFFICE (2/20 GP/LP) · ${esc(tierLabel)}</strong>
-        <span class="pill pill-accent">${esc(stratLabel)}</span>
-      </div>
-      <div class="kpi-strip">
-        <div class="kpi-box"><div class="kpi-lbl">Total AUM</div><div class="kpi-val pos">${esc(formatMoney(m.aum))}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">GP Capital</div><div class="kpi-val">${esc(formatMoney(m.gp_capital))}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">External LP</div><div class="kpi-val accent">${esc(formatMoney(m.lp_capital))}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">High Water Mark</div><div class="kpi-val">${esc(formatMoney(m.hwm))}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Accrued 20% Carry</div><div class="kpi-val pos">${esc(formatMoney(m.accrued_carry))}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Monthly OpEx</div><div class="kpi-val neg">${esc(formatMoney(m.monthly_opex))}</div></div>
-      </div>
-      <div class="modal-btn-row">
-        ${!active ? '<button class="cmd-btn cmd-primary" data-cap-act="establish_fo" type="button">[Establish Single Family Office]</button>' : ''}
-        ${active ? '<button class="cmd-btn" data-cap-act="fund_fo" type="button">[Contribute GP Capital (+$1M)]</button>' : ''}
-        ${active && canUpgrade ? '<button class="cmd-btn cmd-primary" data-cap-act="raise_lp" type="button">[Raise External LP Capital (MFO)]</button>' : ''}
-        ${active ? '<button class="cmd-btn" data-cap-act="withdraw_fo" type="button">[Withdraw GP Capital ($500K)]</button>' : ''}
-      </div>
-      <p class="muted">Single Family Offices manage proprietary capital; Multi-Family Offices (MFO) unlock external LP mandates under 2% management / 20% carry over High Water Mark.</p>`;
+
+    if (!active) {
+      wrap.innerHTML = `
+        <div class="discover-card">
+          <div class="discover-card-copy">
+            <strong class="card-title">${icon('landmark', 'ico')} ${esc(ru ? 'Семейный офис · управление частным капиталом' : 'Family Office · Private Wealth Management')}</strong>
+            <div class="muted small-note">${esc(ru
+              ? 'Учреждение семейного офиса открывается совершеннолетним инвесторам с крупным ликвидным капиталом. Мультисемейный офис позволяет привлекать внешний капитал по модели 2/20.'
+              : 'Single Family Offices unlock for adult wealth-builders with major liquid capital. Multi-Family Offices unlock external LP mandates under a 2/20 fee structure.')}</div>
+          </div>
+          ${age >= 18
+            ? `<button class="cmd-btn cmd-primary" data-cap-act="establish_fo" type="button">${esc(ru ? 'Учредить семейный офис' : 'Establish Family Office')}</button>`
+            : `<span class="pill">${icon('lock', 'ico-xs')} ${esc(ru ? 'Доступно с 18 лет' : 'Unlocks at 18+')}</span>`}
+        </div>`;
+    } else {
+      wrap.innerHTML = `
+        <div class="section-header-row">
+          <strong class="card-title">${esc(ru ? 'Семейный офис' : 'Family Office')} · ${esc(tierLabel)}</strong>
+          <span class="pill pill-accent">${esc(stratLabel)}</span>
+        </div>
+        <div class="kpi-strip">
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Активы под управл.' : 'Total AUM')}</div><div class="kpi-val pos">${esc(formatMoney(m.aum))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Собственный капитал' : 'GP Capital')}</div><div class="kpi-val">${esc(formatMoney(m.gp_capital))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Внешний капитал LP' : 'External LP')}</div><div class="kpi-val accent">${esc(formatMoney(m.lp_capital))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Максимум HWM' : 'High Water Mark')}</div><div class="kpi-val">${esc(formatMoney(m.hwm))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Начисленный Carry' : 'Accrued Carry')}</div><div class="kpi-val pos">${esc(formatMoney(m.accrued_carry))}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Расходы / мес.' : 'Monthly OpEx')}</div><div class="kpi-val neg">${esc(formatMoney(m.monthly_opex))}</div></div>
+        </div>
+        <div class="modal-btn-row">
+          <button class="cmd-btn" data-cap-act="fund_fo" type="button">${esc(ru ? 'Пополнить капитал +$1M' : 'Contribute Capital +$1M')}</button>
+          ${canUpgrade ? `<button class="cmd-btn cmd-primary" data-cap-act="raise_lp" type="button">${esc(ru ? 'Привлечь внешний капитал LP' : 'Raise External LP Capital')}</button>` : ''}
+          <button class="cmd-btn" data-cap-act="withdraw_fo" type="button">${esc(ru ? 'Вывести капитал $500K' : 'Withdraw Capital $500K')}</button>
+        </div>`;
+    }
   } else if (sub === 'geo') {
     const edges = items.filter((r) => r.kind !== 'frozen_escrow');
     const escrows = items.filter((r) => r.kind === 'frozen_escrow');
     const edgeRows = edges.map((r) => `
       <tr>
         <td class="bold">${esc(r.from_iso3)} ↔ ${esc(r.to_iso3)}</td>
-        <td>${esc(r.kind)}</td>
+        <td>${esc(r.kind_label || humanizeEnum(r.kind))}</td>
         <td class="num">${esc(String(r.strength ?? 0))}</td>
       </tr>`).join('');
     const escrowRows = escrows.map((r) => `
@@ -57,39 +74,58 @@ export function renderCapitalPanel(sub, data, onApply) {
       </tr>`).join('');
     wrap.innerHTML = `
       <div class="kpi-strip">
-        <div class="kpi-box"><div class="kpi-lbl">Active Corridors</div><div class="kpi-val">${esc(String(m.edges_count ?? 0))}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Frozen Assets</div><div class="kpi-val ${m.has_frozen_assets ? 'neg' : 'pos'}">${m.has_frozen_assets ? 'FROZEN' : 'CLEAR'}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Frozen Offshore</div><div class="kpi-val warn">${esc(formatMoney(m.frozen_offshore))}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Escrow Total</div><div class="kpi-val accent">${esc(formatMoney(m.escrow_total))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Активные коридоры' : 'Active Corridors')}</div><div class="kpi-val">${esc(String(m.edges_count ?? 0))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Замороженные активы' : 'Frozen Assets')}</div><div class="kpi-val ${m.has_frozen_assets ? 'neg' : 'pos'}">${esc(m.has_frozen_assets ? (ru ? 'Заморожены' : 'Frozen') : (ru ? 'Свободны' : 'Clear'))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Офшорный блок' : 'Frozen Offshore')}</div><div class="kpi-val warn">${esc(formatMoney(m.frozen_offshore))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Эскроу всего' : 'Escrow Total')}</div><div class="kpi-val accent">${esc(formatMoney(m.escrow_total))}</div></div>
       </div>
-      <table class="data-table">
-        <thead><tr><th>Corridor</th><th>Regime / Relation</th><th class="num">Strength</th></tr></thead>
-        <tbody>${edgeRows || '<tr><td colspan="3" class="muted">No active bilateral geopolitical alerts affecting your holdings.</td></tr>'}</tbody>
-      </table>
-      ${escrows.length ? `
-        <div class="section-title divider-top">FROZEN ESCROW BY CURRENCY</div>
+      <div class="data-table-wrap">
         <table class="data-table">
-          <thead><tr><th>Currency</th><th class="num">Escrow Balance</th></tr></thead>
-          <tbody>${escrowRows}</tbody>
-        </table>` : ''}`;
-  } else if (sub === 'remit') {
-    const rows = items.map((r) => `
-      <tr>
-        <td class="bold">${esc(r.name)}</td>
-        <td>${esc(r.relation)}</td>
-        <td>${esc(r.country_iso3)}</td>
-        <td class="num">${esc(String(r.fee_bps ?? 0))} bps</td>
-        <td class="num">${esc(formatMoney(r.active_monthly))}</td>
-        <td><span class="pill ${r.blocked ? 'pill-crit' : 'pos'}">${r.blocked ? 'BLOCKED' : esc(r.sponsorship || 'OPEN')}</span></td>
-      </tr>`).join('');
-    wrap.innerHTML = `
-      <div class="kpi-strip">
-        <div class="kpi-box"><div class="kpi-lbl">Kin Abroad</div><div class="kpi-val">${esc(String(m.recipients_count ?? 0))}</div></div>
+          <thead><tr><th>${esc(ru ? 'Коридор' : 'Corridor')}</th><th>${esc(ru ? 'Режим / Отношения' : 'Regime / Relation')}</th><th class="num">${esc(ru ? 'Индекс' : 'Strength')}</th></tr></thead>
+          <tbody>${edgeRows || `<tr><td colspan="3" class="muted">${esc(ru ? 'Нет активных геополитических ограничений, влияющих на ваши активы.' : 'No active bilateral geopolitical alerts affecting your holdings.')}</td></tr>`}</tbody>
+        </table>
       </div>
-      <table class="data-table">
-        <thead><tr><th>Recipient</th><th>Relation</th><th>ISO3</th><th class="num">Fee</th><th class="num">Monthly Wire</th><th>Status / Visa</th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="6" class="muted">No cross-border family remittance corridors active.</td></tr>'}</tbody>
-      </table>`;
+      ${escrows.length ? `
+        <div class="section-title divider-top">${esc(ru ? 'Замороженные счета по валютам' : 'Frozen Escrow by Currency')}</div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>${esc(ru ? 'Валюта' : 'Currency')}</th><th class="num">${esc(ru ? 'Сумма' : 'Escrow Balance')}</th></tr></thead>
+            <tbody>${escrowRows}</tbody>
+          </table>
+        </div>` : ''}`;
+  } else if (sub === 'remit') {
+    if (!items.length) {
+      wrap.innerHTML = `
+        <div class="discover-card">
+          <div class="discover-card-copy">
+            <strong class="card-title">${icon('globe', 'ico')} ${esc(ru ? 'Трансграничные семейные переводы' : 'Cross-Border Family Remittances')}</strong>
+            <div class="muted small-note">${esc(ru
+              ? 'Все ваши близкие сейчас проживают в одной стране с вами. При переезде за границу здесь появятся коридоры переводов и семейного спонсорства.'
+              : 'All close kin currently live in your host country. Once you or a relative relocate abroad, remittance corridors and family sponsorship appear here.')}</div>
+          </div>
+          <span class="pill">${esc(ru ? 'Родственников за рубежом: 0' : 'Kin Abroad: 0')}</span>
+        </div>`;
+    } else {
+      const rows = items.map((r) => `
+        <tr>
+          <td class="bold">${esc(r.name)}</td>
+          <td>${esc(r.relation_label || humanizeEnum(r.relation))}</td>
+          <td>${esc(r.country_iso3)}</td>
+          <td class="num">${esc(String(r.fee_bps ?? 0))} bps</td>
+          <td class="num">${esc(formatMoney(r.active_monthly))}</td>
+          <td><span class="pill ${r.blocked ? 'pill-crit' : 'pos'}">${esc(r.blocked ? (ru ? 'Заблокировано' : 'Blocked') : (r.sponsorship_label || r.sponsorship || (ru ? 'Открыт' : 'Open')))}</span></td>
+        </tr>`).join('');
+      wrap.innerHTML = `
+        <div class="kpi-strip">
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Близкие за рубежом' : 'Kin Abroad')}</div><div class="kpi-val">${esc(String(m.abroad_count ?? m.recipients_count ?? items.length))}</div></div>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>${esc(ru ? 'Получатель' : 'Recipient')}</th><th>${esc(ru ? 'Связь' : 'Relation')}</th><th>ISO3</th><th class="num">${esc(ru ? 'Комиссия' : 'Fee')}</th><th class="num">${esc(ru ? 'В месяц' : 'Monthly Wire')}</th><th>${esc(ru ? 'Статус / Виза' : 'Status / Visa')}</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    }
   } else if (sub === 'ledger') {
     const conserved = Boolean(m.conserved);
     const rows = items.map((r) => `
@@ -100,18 +136,20 @@ export function renderCapitalPanel(sub, data, onApply) {
       </tr>`).join('');
     wrap.innerHTML = `
       <div class="kpi-strip">
-        <div class="kpi-box"><div class="kpi-lbl">Conservation</div><div class="kpi-val ${conserved ? 'pos' : 'neg'}">${conserved ? 'BALANCED ($0.00 drift)' : 'DRIFT ALERT'}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Net Worth</div><div class="kpi-val pos">${esc(formatMoney(m.net_worth_reserve))}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Equity Portfolio</div><div class="kpi-val accent">${esc(formatMoney(m.equity_reserve))}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Total Debt</div><div class="kpi-val warn">${esc(formatMoney(m.total_debt_reserve))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Сходимость баланса' : 'Conservation')} ${infoTip('tip.sfc')}</div><div class="kpi-val ${conserved ? 'pos' : 'neg'}">${esc(conserved ? (ru ? 'Сбалансировано' : 'Balanced · $0.00') : (ru ? 'Расхождение' : 'Drift Alert'))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Чистый капитал' : 'Net Worth')}</div><div class="kpi-val pos">${esc(formatMoney(m.net_worth_reserve))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Портфель акций' : 'Equity Portfolio')}</div><div class="kpi-val accent">${esc(formatMoney(m.equity_reserve))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Общий долг' : 'Total Debt')}</div><div class="kpi-val warn">${esc(formatMoney(m.total_debt_reserve))}</div></div>
       </div>
-      <table class="data-table">
-        <thead><tr><th>Resource / Currency</th><th class="num">Actor Balance</th><th class="num">FX per Reserve</th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="3" class="muted">No active ledger balances.</td></tr>'}</tbody>
-      </table>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>${esc(ru ? 'Валюта / Актив' : 'Resource / Currency')}</th><th class="num">${esc(ru ? 'Баланс персонажа' : 'Actor Balance')}</th><th class="num">${esc(ru ? 'Курс к резервной' : 'FX per Reserve')}</th></tr></thead>
+          <tbody>${rows || `<tr><td colspan="3" class="muted">${esc(ru ? 'Активных валютных счетов пока нет.' : 'No active ledger balances.')}</td></tr>`}</tbody>
+        </table>
+      </div>
       <div class="sfc-audit-bar">
-        <span>SFC Double-Entry Invariant · <code>Ledger.VerifyConservation()</code> · ${esc(String(m.resource_count ?? 0))} active currencies</span>
-        <span class="pill ${conserved ? 'pos' : 'pill-crit'}">${conserved ? 'VERIFIED OK' : esc(m.conservation_error || 'ERROR')}</span>
+        <span>${esc(ru ? 'Инвариант двойной записи SFC' : 'SFC Double-Entry Invariant')} · ${esc(String(m.resource_count ?? 0))} ${esc(ru ? 'валют' : 'active currencies')}</span>
+        <span class="pill ${conserved ? 'pos' : 'pill-crit'}">${esc(conserved ? (ru ? 'Проверено' : 'Verified OK') : (m.conservation_error || (ru ? 'Ошибка' : 'Error')))}</span>
       </div>`;
   }
 

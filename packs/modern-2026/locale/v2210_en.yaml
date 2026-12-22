@@ -259,29 +259,29 @@ strings:
   modern.action.attend_match_sub:
     text: "Attend derbies or finals with friends for shared emotional beats"
   modern.action.hobby_sub.calligraphy:
-    text: "2 BW/mo · restorative brushwork, mindfulness & creative publications"
+    text: "2 Load/mo · restorative brushwork, mindfulness & creative publications"
   modern.action.hobby_sub.diy_woodworking:
-    text: "6 BW/mo · woodworking craft & up to -15% home repair maintenance costs"
+    text: "6 Load/mo · woodworking craft & up to -15% home repair maintenance costs"
   modern.action.hobby_sub.camping:
-    text: "2 BW/mo · outdoor nature recovery, aerobic longevity & family trips"
+    text: "2 Load/mo · outdoor nature recovery, aerobic longevity & family trips"
   modern.action.hobby_sub.stargazing:
-    text: "2 BW/mo · quiet astronomy curiosity & +4% STEM/science career bonus"
+    text: "2 Load/mo · quiet astronomy curiosity & +4% STEM/science career bonus"
   modern.action.hobby_sub.birdwatching:
-    text: "2 BW/mo · outdoor nature walks, cardiovascular longevity & calm"
+    text: "2 Load/mo · outdoor nature walks, cardiovascular longevity & calm"
   modern.action.hobby_sub.sauna:
-    text: "1 BW/mo · restorative Nordic/Russian/Korean cardiovascular recovery"
+    text: "1 Load/mo · restorative Nordic/Russian/Korean cardiovascular recovery"
   modern.action.hobby_sub.bowling:
-    text: "2 BW/mo · neighborhood social league, friends & low-injury fun"
+    text: "2 Load/mo · neighborhood social league, friends & low-injury fun"
   modern.action.hobby_sub.golf:
-    text: "6 BW/mo · executive/client networking (+6% finance/law) & senior play"
+    text: "6 Load/mo · executive/client networking (+6% finance/law) & senior play"
   modern.action.hobby_sub.tea_ceremony:
-    text: "2 BW/mo · cultural refinement, aesthetic skill & deep calm"
+    text: "2 Load/mo · cultural refinement, aesthetic skill & deep calm"
   modern.action.hobby_sub.manga_comics:
-    text: "2 BW/mo · creative inspiration, subculture community & publications"
+    text: "2 Load/mo · creative inspiration, subculture community & publications"
   modern.action.hobby_sub.walking:
-    text: "1 BW/mo · zero-cost lifelong aerobic health & low-injury fitness"
+    text: "1 Load/mo · zero-cost lifelong aerobic health & low-injury fitness"
   modern.action.hobby_sub.go_baduk:
-    text: "6 BW/mo · unlocks Pro Go 1-9 Dan title ladder & board tournaments"
+    text: "6 Load/mo · unlocks Pro Go 1-9 Dan title ladder & board tournaments"
   modern.prereq.music_40:
     text: "Music 40+"
   modern.prereq.sports_55:

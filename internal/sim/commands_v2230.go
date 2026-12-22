@@ -552,8 +552,8 @@ func (h *setLifeRhythmHandler) Plan(state *kernel.WorldState, raw json.RawMessag
 		GuaranteedDeltas: []PlanDelta{
 			{
 				Label:  kernel.NewTextRef("modern.delta.v2230_rhythm", nil),
-				Before: fmt.Sprintf("%d BW", prevBW),
-				After:  fmt.Sprintf("%d BW", nextBW),
+				Before: fmt.Sprintf("%d Load", prevBW),
+				After:  fmt.Sprintf("%d Load", nextBW),
 				Delta:  fmt.Sprintf("%d/%d/%d/%d/%d/%d", blocks[0], blocks[1], blocks[2], blocks[3], blocks[4], blocks[5]),
 			},
 		},
@@ -612,22 +612,34 @@ func (h *toggleRitualHandler) Plan(state *kernel.WorldState, raw json.RawMessage
 	if !ok {
 		return ActionPlan{}, fmt.Errorf("%w: unknown ritual %q", ErrInvalidCommand, p.RitualID)
 	}
-	actor, pc, _, _, err := h.eng.activeActorContext(state)
+	actor, pc, _, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
 	active := slices.Contains(pc.Rituals, p.RitualID)
 	if !active {
 		if def.MinAge > 0 && pc.AgeYears < def.MinAge {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: def.MinAge, Detail: "too young for ritual"}
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: def.MinAge, Detail: fmt.Sprintf("available from age %d", def.MinAge)}
 		}
 		if len(pc.Rituals) >= modern.MaxActiveRituals {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "maximum active rituals reached (4)"}
 		}
+		if def.MonthlyCostUSD > 0 {
+			costLoc := h.eng.ScaleUSD2026ToLocal(def.MonthlyCostUSD, cc.Currency)
+			liquid := state.Ledger.Balance(actor.ID, cc.Currency)
+			if costLoc > 0 && liquid < costLoc {
+				return ActionPlan{}, &ActionBlockedError{
+					Status:        wire.ActionStatusNeedCash,
+					RequiredMinor: costLoc,
+					RequiredCcy:   cc.Currency,
+					Detail:        "insufficient funds for ritual",
+				}
+			}
+		}
 	}
-	deltaTxt := fmt.Sprintf("+%d BW", def.BandwidthCost)
+	deltaTxt := fmt.Sprintf("+%d Load", def.BandwidthCost)
 	if active {
-		deltaTxt = fmt.Sprintf("-%d BW", def.BandwidthCost)
+		deltaTxt = fmt.Sprintf("-%d Load", def.BandwidthCost)
 	}
 	return ActionPlan{
 		CommandType: CmdToggleRitual,
@@ -766,8 +778,8 @@ func (h *startPassionProjectHandler) Plan(state *kernel.WorldState, raw json.Raw
 			{
 				Label:  kernel.NewTextRef("modern.delta.v2230_passion", nil),
 				Before: fmt.Sprintf("0/%dm", spec.TargetMonths),
-				After:  fmt.Sprintf("%d BW", spec.BandwidthCost),
-				Delta:  fmt.Sprintf("+%d BW", spec.BandwidthCost),
+				After:  fmt.Sprintf("%d Load", spec.BandwidthCost),
+				Delta:  fmt.Sprintf("+%d Load", spec.BandwidthCost),
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
@@ -1466,7 +1478,7 @@ func (h *establishHomesteadHandler) Plan(state *kernel.WorldState, raw json.RawM
 				Label:  kernel.NewTextRef("modern.delta.v2230_homestead", nil),
 				Before: "None",
 				After:  p.Kind,
-				Delta:  fmt.Sprintf("+%d BW", spec.BandwidthCost),
+				Delta:  fmt.Sprintf("+%d Load", spec.BandwidthCost),
 			},
 		},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},

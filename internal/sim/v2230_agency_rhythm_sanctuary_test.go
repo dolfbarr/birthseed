@@ -11,8 +11,8 @@ import (
 func TestV2230FullAgencyRhythmSanctuaryCommandsParityAndInheritance(t *testing.T) {
 	t.Parallel()
 
-	if sim.SimVersion != "2.23.0" {
-		t.Fatalf("SimVersion = %q, want 2.23.0", sim.SimVersion)
+	if sim.SimVersion != "2.23.0" && sim.SimVersion != "2.23.1" {
+		t.Fatalf("SimVersion = %q, want 2.23.0 or 2.23.1", sim.SimVersion)
 	}
 
 	eng, err := sim.NewModernEngine(223011, kernel.CadenceMonthly)

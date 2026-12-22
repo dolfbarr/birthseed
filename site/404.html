@@ -26,12 +26,25 @@
   <header class="chrome-bar">
     <div class="container chrome-inner">
       <div class="brand-group">
-        <a class="brand-badge mono-kpi" href="./">BIRTHSEED</a>
-        <a class="ctrl-btn" href="./" data-i18n="nav.back">Back to Portal</a>
+        <a class="brand-link" href="./">
+          <span class="brand-mark" aria-hidden="true">B</span>
+          <span class="brand-wordmark">BIRTHSEED</span>
+        </a>
+        <span class="version-pill mono tabular" id="nav-version-pill">v2.23.1</span>
+        <a class="ctrl-btn" href="./">
+          <svg class="ico-sm" aria-hidden="true"><use href="./assets/icons.svg#i-arrow-left"></use></svg>
+          <span data-i18n="nav.back">Back to Portal</span>
+        </a>
       </div>
       <div class="chrome-controls">
-        <button class="ctrl-btn" id="lang-toggle" type="button" title="Switch language"><span id="lang-toggle-lbl">EN</span></button>
-        <button class="ctrl-btn is-accent" id="theme-toggle" type="button" title="Toggle color theme"><span id="theme-toggle-lbl">Theme: Auto</span></button>
+        <button class="ctrl-btn is-accent" id="theme-toggle" type="button" title="Toggle Light or Dark theme">
+          <svg class="ico-sm" aria-hidden="true"><use id="theme-ico-use" href="./assets/icons.svg#i-sun"></use></svg>
+          <span id="theme-toggle-lbl">Light</span>
+        </button>
+        <button class="ctrl-btn" id="lang-toggle" type="button" title="Switch language">
+          <svg class="ico-sm" aria-hidden="true"><use href="./assets/icons.svg#i-globe"></use></svg>
+          <span id="lang-toggle-lbl">EN</span>
+        </button>
       </div>
     </div>
   </header>
@@ -39,13 +52,16 @@
   <main class="doc-shell container">
     <section class="doc-card">
       <div class="doc-section">
-        <span class="doc-badge mono" data-i18n="notfound.badge">EXIT CODE 404 · UNKNOWN ROUTE</span>
+        <span class="doc-badge is-warn mono" data-i18n="notfound.badge">EXIT CODE 404 &middot; UNKNOWN ROUTE</span>
         <h1 class="doc-h1" data-i18n="notfound.title">Route not found on this portal</h1>
         <p class="hero-lead" style="margin-top: 12px;" data-i18n="notfound.body">
           The requested path does not exist in this static Birthseed release portal. Return to the main download portal or open the offline Privacy Policy.
         </p>
         <div class="cta-row" style="margin-top: 20px;">
-          <a class="btn-primary" href="./" data-i18n="notfound.portal">Return to Portal</a>
+          <a class="btn-primary" href="./">
+            <svg class="ico-sm" aria-hidden="true"><use href="./assets/icons.svg#i-arrow-left"></use></svg>
+            <span data-i18n="notfound.portal">Return to Portal</span>
+          </a>
           <a class="btn-secondary" href="./privacy.html" data-i18n="notfound.privacy">Privacy Policy</a>
         </div>
       </div>
@@ -53,12 +69,14 @@
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-inner mono">
+    <div class="container footer-inner">
       <div class="footer-meta">
-        <span class="footer-copy" data-i18n="footer.copy">&copy; 2026 Birthseed &middot; Dolf Barr. Deterministic Pure-Go Simulation Engine.</span>
+        <span data-i18n="footer.copy">&copy; 2026 Birthseed &middot; Dolf Barr &middot; MIT License &middot; Open data from Natural Earth, World Bank &amp; UN WPP</span>
+        <span class="version-pill mono tabular" id="footer-version-pill">v2.23.1</span>
       </div>
       <div class="footer-links">
-        <a href="./privacy.html" data-i18n="footer.privacy">Privacy Policy</a>
+        <a href="./demo/" data-i18n="footer.demo">Live Demo</a>
+        <a href="./privacy.html" data-i18n="footer.privacy">Privacy</a>
         <a href="https://github.com/dolfbarr/birthseed" rel="noopener noreferrer" target="_blank">GitHub</a>
       </div>
     </div>

@@ -75,17 +75,159 @@ func (e *Engine) WireCommandCatalog() wire.CommandCatalogDTO {
 	return e.WireCommandCatalogLocalized("en")
 }
 
-// WireCommandCatalogLocalized returns the sorted command registry metadata with titles & field schemas (v2.3.0 F2).
+// lookupLocaleFirst returns the first present localized text for the given keys, or "" if none exist.
+func (e *Engine) lookupLocaleFirst(lang string, keys ...string) string {
+	if e == nil || e.Bundle == nil || e.Bundle.Catalog == nil {
+		return ""
+	}
+	for _, k := range keys {
+		if k == "" {
+			continue
+		}
+		if e.Bundle.Catalog.HasKey(lang, k) || e.Bundle.Catalog.HasKey("en", k) {
+			txt := e.RenderTextRef(lang, kernel.NewTextRef(k, nil))
+			if txt != "" && !strings.HasPrefix(txt, "[missing:") {
+				return txt
+			}
+		}
+	}
+	return ""
+}
+
+// WireCommandCatalogLocalized returns the sorted command registry metadata with localized titles,
+// category/field labels, descriptions, and live actor availability (v2.3.0 F2 / v2.23.1).
 func (e *Engine) WireCommandCatalogLocalized(lang string) wire.CommandCatalogDTO {
+	if lang != "ru" {
+		lang = "en"
+	}
 	cmds := e.RegisteredCommands()
+
+	isSandbox := false
+	if e != nil && e.State != nil {
+		if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+			if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+				isSandbox = pc.Mode == modern.LaunchModeCustomBirth && !e.IsIronman()
+			}
+		}
+	}
+
+	hubByCmd := make(map[string]ActionRowView, 64)
+	hubByIntent := make(map[string]ActionRowView, 16)
+	if e != nil && e.State != nil {
+		hub := e.QueryActionsHub(lang, ActionHubContext{})
+		for _, cat := range hub.Categories {
+			for _, act := range cat.Actions {
+				if act.IntentID != "" {
+					hubByIntent[act.IntentID] = act
+				}
+				if act.Command == nil || act.Command.Type == "" {
+					continue
+				}
+				prev, exists := hubByCmd[act.Command.Type]
+				if !exists || (prev.Status != wire.ActionStatusReady && act.Status == wire.ActionStatusReady) {
+					hubByCmd[act.Command.Type] = act
+				}
+			}
+		}
+	}
+	// Map intent-driven Actions Hub rows to their underlying command types so commands.catalog shares live gating.
+	intentToCmd := map[string]string{
+		"open_lifestyle_modal": CmdSetLifestyle,
+		"open_job_search":      CmdApplyJob,
+	}
+	for intentID, mappedCmd := range intentToCmd {
+		if _, hasCmd := hubByCmd[mappedCmd]; !hasCmd {
+			if act, hasInt := hubByIntent[intentID]; hasInt {
+				hubByCmd[mappedCmd] = act
+			}
+		}
+	}
+
 	out := make([]wire.CommandSchemaDTO, 0, len(cmds))
 	for _, cmdType := range cmds {
-		fields := generatedCommandFieldSchemas[cmdType]
+		cat := categorizeWireCommand(cmdType)
+		catLabel := e.lookupLocaleFirst(lang, "ui.cmd_cat."+cat)
+		if catLabel == "" {
+			catLabel = humanizeCommandTitle(cat)
+		}
+
+		hr, inHub := hubByCmd[cmdType]
+		cmdKey := strings.TrimPrefix(cmdType, "modern:cmd:")
+		cmdKey = strings.TrimPrefix(cmdKey, "core:cmd:")
+		cmdKey = strings.TrimPrefix(cmdKey, "modern:")
+		cmdKey = strings.TrimPrefix(cmdKey, "core:")
+		title := e.lookupLocaleFirst(lang, "modern.cmd."+cmdKey, "ui.cmd."+cmdKey, "ui.cmd."+cmdKey+".title")
+		if title == "" && inHub && hr.Title != "" {
+			title = hr.Title
+		}
+		if title == "" {
+			title = humanizeCommandTitle(cmdKey)
+		}
+
+		desc := e.lookupLocaleFirst(lang, "ui.cmd."+cmdKey+"_sub", "ui.cmd."+cmdKey+".sub")
+		if desc == "" && inHub {
+			desc = hr.Subtitle
+		}
+
+		rawFields := generatedCommandFieldSchemas[cmdType]
+		var fields []wire.CommandFieldSchemaDTO
+		hasRequired := false
+		if len(rawFields) > 0 {
+			fields = make([]wire.CommandFieldSchemaDTO, len(rawFields))
+			for i, rf := range rawFields {
+				f := rf
+				f.Title = e.lookupLocaleFirst(lang, "ui.cmd_field."+f.Name)
+				if f.Title == "" {
+					f.Title = humanizeCommandTitle(f.Name)
+				}
+				if f.Required {
+					hasRequired = true
+				}
+				fields[i] = f
+			}
+		}
+
+		status := wire.ActionStatusReady
+		avail := true
+		lockReason := ""
+		minAge := 0
+		switch {
+		case inHub:
+			status = hr.Status
+			avail = hr.Status == wire.ActionStatusReady
+			lockReason = hr.BlockReason
+			minAge = hr.MinAge
+		case strings.HasPrefix(cmdType, "sandbox_") && !isSandbox:
+			status = wire.ActionStatusSandboxOnly
+			avail = false
+			lockReason = e.RenderTextRef(lang, kernel.NewTextRef("modern.err.sandbox_only_detail", nil))
+		case !hasRequired && e != nil && e.State != nil:
+			prev := e.Preview(lang, kernel.CommandEnvelope{Type: cmdType})
+			status = prev.Status
+			avail = prev.Valid
+			lockReason = prev.ErrorText
+			minAge = prev.MinAge
+		case hasRequired && e != nil && e.State != nil:
+			prev := e.Preview(lang, kernel.CommandEnvelope{Type: cmdType, Payload: []byte("{}")})
+			if prev.Status == wire.ActionStatusAgeLocked || prev.Status == wire.ActionStatusSandboxOnly {
+				status = prev.Status
+				avail = false
+				lockReason = prev.ErrorText
+				minAge = prev.MinAge
+			}
+		}
+
 		out = append(out, wire.CommandSchemaDTO{
-			Type:     cmdType,
-			Title:    humanizeCommandTitle(cmdType),
-			Category: categorizeWireCommand(cmdType),
-			Fields:   fields,
+			Type:          cmdType,
+			Title:         title,
+			Category:      cat,
+			CategoryLabel: catLabel,
+			Description:   desc,
+			Available:     avail,
+			Status:        status,
+			LockReason:    lockReason,
+			MinAge:        minAge,
+			Fields:        fields,
 		})
 	}
 	return wire.CommandCatalogDTO{
@@ -198,7 +340,21 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 			out.CustomEpitaph = pc.CustomEpitaph
 			out.StarredChronicleSeqs = slices.Clone(pc.StarredChronicleSeqs)
 			out.DiscoveredGifts = slices.Clone(pc.DiscoveredGifts)
+			if len(pc.DiscoveredGifts) > 0 {
+				giftLabels := make([]string, 0, len(pc.DiscoveredGifts))
+				for _, g := range pc.DiscoveredGifts {
+					lbl := e.lookupLocaleFirst(lang, "modern.gift."+g)
+					if lbl == "" {
+						lbl = humanizeCommandTitle(g)
+					}
+					giftLabels = append(giftLabels, lbl)
+				}
+				out.DiscoveredGiftLabels = giftLabels
+			}
 			out.ChildhoodDreamTrack = pc.ChildhoodDreamTrack
+			if pc.ChildhoodDreamTrack != "" {
+				out.ChildhoodDreamLabel = e.lookupLocaleFirst(lang, "modern.track."+pc.ChildhoodDreamTrack)
+			}
 			out.ChildhoodDreamFulfilled = pc.ChildhoodDreamFulfilled
 			if pc.Temperament != nil {
 				out.TemperamentSurgency = pc.Temperament.Surgency
@@ -207,8 +363,17 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 			}
 			out.BirthRegistered = pc.IsBirthRegistered()
 			out.StatelessCohortID = pc.StatelessCohortID
+			if pc.StatelessCohortID != "" {
+				out.StatelessCohortLabel = e.lookupLocaleFirst(lang, "modern.stateless."+pc.StatelessCohortID)
+			}
 			out.SocialStratum = pc.SocialStratum
+			if pc.SocialStratum != "" {
+				out.SocialStratumLabel = e.lookupLocaleFirst(lang, "modern.stratum."+pc.SocialStratum)
+			}
 			out.TraditionalLivelihoodID = pc.TraditionalLivelihoodID
+			if pc.TraditionalLivelihoodID != "" {
+				out.TraditionalLivelihoodLabel = e.lookupLocaleFirst(lang, "modern.livelihood."+pc.TraditionalLivelihoodID)
+			}
 			out.BirthMonth = pc.BirthMonth
 			out.Zygosity = pc.Zygosity
 			out.MultipleBirthGroupID = pc.MultipleBirthGroupID
@@ -521,17 +686,34 @@ func (e *Engine) WirePortfolio(lang string) wire.PortfolioDTO {
 	return e.wirePortfolioFromEquities(lang, e.queryMarketEquities(lang, 0, 0))
 }
 
-// WireWorldCountries maps active world countries into wire.WorldCountryRowDTO slices.
+// WireWorldCountries maps all 186 world countries (active SimLOD countries first, then catalog countries) into wire.WorldCountryRowDTO slices.
 func (e *Engine) WireWorldCountries(lang string) []wire.WorldCountryRowDTO {
 	if e == nil || e.State == nil {
 		return nil
 	}
 	wv := e.QueryWorld(lang)
-	citiesPerCountry := make(map[string]int)
-	for _, ci := range wv.Cities {
-		citiesPerCountry[ci.CountryISO3]++
+	citiesPerCountry := make(map[string]int, 190)
+	if e.Bundle != nil && e.Bundle.WorldEarth != nil {
+		for _, ci := range e.Bundle.WorldEarth.Cities {
+			citiesPerCountry[ci.CountryISO3]++
+		}
 	}
-	out := make([]wire.WorldCountryRowDTO, 0, len(wv.Countries))
+	activeCities := make(map[string]int, len(wv.Countries))
+	for _, ci := range wv.Cities {
+		activeCities[ci.CountryISO3]++
+	}
+	for iso, n := range activeCities {
+		if n > citiesPerCountry[iso] {
+			citiesPerCountry[iso] = n
+		}
+	}
+
+	capHint := len(wv.Countries)
+	if e.Bundle != nil && e.Bundle.WorldEarth != nil && len(e.Bundle.WorldEarth.Countries) > capHint {
+		capHint = len(e.Bundle.WorldEarth.Countries)
+	}
+	out := make([]wire.WorldCountryRowDTO, 0, capHint)
+	seen := make(map[string]bool, capHint)
 	for _, c := range wv.Countries {
 		region := ""
 		stability := 0.0
@@ -541,6 +723,7 @@ func (e *Engine) WireWorldCountries(lang string) []wire.WorldCountryRowDTO {
 				region = cc.Region
 			}
 		}
+		seen[c.ISO3] = true
 		out = append(out, wire.WorldCountryRowDTO{
 			EntityID:     wire.NewEntityIDStr(c.CountryID),
 			ISO3:         c.ISO3,
@@ -556,6 +739,39 @@ func (e *Engine) WireWorldCountries(lang string) []wire.WorldCountryRowDTO {
 			IncomeTax:    c.IncomeTaxRate,
 			CitiesCount:  citiesPerCountry[c.ISO3],
 		})
+	}
+	if e.Bundle != nil && e.Bundle.WorldEarth != nil {
+		catalogRows := make([]wire.WorldCountryRowDTO, 0, len(e.Bundle.WorldEarth.Countries))
+		for _, wc := range e.Bundle.WorldEarth.Countries {
+			if seen[wc.ISO3] {
+				continue
+			}
+			name := wc.NameEN
+			if strings.EqualFold(lang, "ru") && wc.NameRU != "" {
+				name = wc.NameRU
+			}
+			if name == "" {
+				name = wc.ISO3
+			}
+			catalogRows = append(catalogRows, wire.WorldCountryRowDTO{
+				ISO3:         wc.ISO3,
+				Name:         name,
+				Region:       wc.Region,
+				Currency:     kernel.ResourceID(strings.ToLower(wc.CurrencyCode)),
+				Active:       false,
+				GDPGrowth:    wc.InitGDPGrowth,
+				Inflation:    wc.InitInflation,
+				PolicyRate:   wc.InitPolicyRate,
+				Unemployment: wc.InitUnemployment,
+				Stability:    wc.InitStability,
+				IncomeTax:    wc.IncomeTaxRate,
+				CitiesCount:  citiesPerCountry[wc.ISO3],
+			})
+		}
+		slices.SortFunc(catalogRows, func(a, b wire.WorldCountryRowDTO) int {
+			return strings.Compare(a.ISO3, b.ISO3)
+		})
+		out = append(out, catalogRows...)
 	}
 	return out
 }
@@ -964,7 +1180,13 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["ytd_inflow"] = e.WireMoney(cf.YTDRealizedInflow, cf.Currency)
 		out.Meta["ytd_outflow"] = e.WireMoney(cf.YTDRealizedOutflow, cf.Currency)
 		out.Meta["banking_tier"] = cf.BankingTier
+		if cf.BankingTier != "" {
+			out.Meta["banking_tier_label"] = e.lookupLocaleFirst(lang, "ui.banking_tier."+cf.BankingTier)
+		}
 		out.Meta["payment_rail_tag"] = cf.PaymentRailTag
+		if cf.PaymentRailTag != "" && cf.PaymentRailTag != "standard" {
+			out.Meta["payment_rail_label"] = e.lookupLocaleFirst(lang, "ui.payment_rail."+cf.PaymentRailTag)
+		}
 		out.Meta["price_basis"] = cf.PriceBasis
 		out.Meta["hysa_interest_monthly"] = e.WireMoney(cf.HYSAInterestMonthly, cf.Currency)
 		out.Meta["active_child_benefit_key"] = cf.ActiveChildBenefitKey
@@ -1145,7 +1367,13 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		fo := e.QueryFamilyOffice(lang)
 		out.Meta["active"] = fo.Established
 		out.Meta["tier"] = fo.Tier
+		if fo.Tier != "" {
+			out.Meta["tier_label"] = e.lookupLocaleFirst(lang, "modern.fo.tier."+fo.Tier)
+		}
 		out.Meta["strategy"] = fo.Strategy
+		if fo.Strategy != "" {
+			out.Meta["strategy_label"] = e.lookupLocaleFirst(lang, "modern.fo.strategy."+fo.Strategy)
+		}
 		out.Meta["aum"] = e.WireMoney(fo.TotalNAV, fo.Currency)
 		out.Meta["gp_capital"] = e.WireMoney(fo.GPCapital, fo.Currency)
 		out.Meta["lp_capital"] = e.WireMoney(fo.ExternalLPCapital, fo.Currency)
@@ -1161,11 +1389,16 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["frozen_offshore"] = e.WireMoney(gp.FrozenOffshore, resCcy)
 		out.Meta["escrow_total"] = e.WireMoney(gp.EscrowTotalUSD, resCcy)
 		for _, edge := range gp.Edges {
+			kindLbl := e.lookupLocaleFirst(lang, "modern.geo."+edge.Kind)
+			if kindLbl == "" {
+				kindLbl = humanizeCommandTitle(edge.Kind)
+			}
 			out.Items = append(out.Items, map[string]any{
-				"kind":      edge.Kind,
-				"from_iso3": edge.FromISO3,
-				"to_iso3":   edge.ToISO3,
-				"strength":  edge.Strength,
+				"kind":       edge.Kind,
+				"kind_label": kindLbl,
+				"from_iso3":  edge.FromISO3,
+				"to_iso3":    edge.ToISO3,
+				"strength":   edge.Strength,
 			})
 		}
 		if len(gp.FrozenEscrowByCcy) > 0 {
@@ -1184,19 +1417,41 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		}
 	case "query.remittances":
 		rm := e.QueryRemittances(lang)
-		out.Meta["recipients_count"] = len(rm.Recipients)
+		abroadCount := 0
 		for _, r := range rm.Recipients {
+			if !r.Abroad {
+				continue
+			}
+			abroadCount++
+			relLbl := e.lookupLocaleFirst(lang, "modern.rel."+r.RelationKind)
+			if relLbl == "" {
+				relLbl = humanizeCommandTitle(r.RelationKind)
+			}
+			spState := r.SponsorshipState
+			spKey := spState
+			if spKey == "" {
+				spKey = "open"
+			}
+			spLbl := e.lookupLocaleFirst(lang, "modern.remit.sponsorship."+spKey)
+			if spLbl == "" {
+				spLbl = humanizeCommandTitle(spKey)
+			}
 			out.Items = append(out.Items, map[string]any{
-				"entity_id":      wire.NewEntityIDStr(r.PersonID),
-				"name":           r.Name,
-				"relation":       r.RelationKind,
-				"country_iso3":   r.CountryISO3,
-				"fee_bps":        r.CorridorFeeBps,
-				"blocked":        r.CorridorBlocked,
-				"active_monthly": e.WireMoney(r.ActiveMonthly, r.Currency),
-				"sponsorship":    r.SponsorshipState,
+				"entity_id":         wire.NewEntityIDStr(r.PersonID),
+				"name":              r.Name,
+				"relation":          r.RelationKind,
+				"relation_label":    relLbl,
+				"country_iso3":      r.CountryISO3,
+				"abroad":            r.Abroad,
+				"fee_bps":           r.CorridorFeeBps,
+				"blocked":           r.CorridorBlocked,
+				"active_monthly":    e.WireMoney(r.ActiveMonthly, r.Currency),
+				"sponsorship":       spState,
+				"sponsorship_label": spLbl,
 			})
 		}
+		out.Meta["abroad_count"] = abroadCount
+		out.Meta["recipients_count"] = abroadCount
 	case "query.secrets":
 		sc := e.QuerySecrets(lang)
 		out.Meta["own_count"] = len(sc.OwnSecrets)
@@ -1225,7 +1480,8 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		}
 	case "query.crime_legal":
 		cl := e.QueryCrimeLegal(lang)
-		out.Meta["legal_status"] = cl.LegalStatus
+		out.Meta["legal_status"] = cl.LegalStatusText
+		out.Meta["legal_status_id"] = cl.LegalStatus
 		out.Meta["heat"] = cl.IllicitHeat
 		out.Meta["convictions"] = len(cl.Convictions)
 		out.Meta["prison_months_left"] = cl.RemainingMonths
@@ -1240,7 +1496,7 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 				"available":    op.Available,
 			})
 		}
-	case "query.civic":
+	case "query.civic", "query.civic_office":
 		cv := e.QueryCivicOffice(lang)
 		out.Meta["civic_track"] = cv.CivicTrackText
 		out.Meta["civic_track_id"] = cv.CivicTrack
@@ -1388,14 +1644,26 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 			})
 		}
 		for _, cat := range it.Catalog {
+			avail := !cat.AlreadyOwned && !cat.EligibilityBlocked && cat.PriceLocal <= it.CashLocal
+			lockReason := cat.EligibilityReason
+			if !cat.AlreadyOwned && !cat.EligibilityBlocked && cat.PriceLocal > it.CashLocal {
+				lockReason = e.FormatCommandError(lang, &ActionBlockedError{
+					Status:        wire.ActionStatusNeedCash,
+					RequiredMinor: cat.PriceLocal,
+					RequiredCcy:   it.CashCurrency,
+				})
+			}
 			out.Items = append(out.Items, map[string]any{
-				"group":    "catalog",
-				"def_id":   cat.DefID,
-				"name":     cat.Name,
-				"category": cat.CategoryText,
-				"price":    e.WireMoney(cat.PriceLocal, it.CashCurrency),
-				"upkeep":   e.WireMoney(cat.UpkeepLocal, it.CashCurrency),
-				"owned":    cat.AlreadyOwned,
+				"group":       "catalog",
+				"def_id":      cat.DefID,
+				"name":        cat.Name,
+				"category":    cat.CategoryText,
+				"price":       e.WireMoney(cat.PriceLocal, it.CashCurrency),
+				"upkeep":      e.WireMoney(cat.UpkeepLocal, it.CashCurrency),
+				"owned":       cat.AlreadyOwned,
+				"min_age":     cat.MinAge,
+				"available":   avail,
+				"lock_reason": lockReason,
 			})
 		}
 	case "query.bucket_list":
@@ -1422,17 +1690,21 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["matched_countries"] = vm.MatchedCountries
 		out.Meta["passports"] = vm.PassportISO3s
 		for _, r := range vm.Rows {
+			unionLbl := e.lookupLocaleFirst(lang, "modern.law.union."+r.SameSexUnionTier)
+			lgrLbl := e.lookupLocaleFirst(lang, "modern.law.lgr."+r.GenderLGRTier)
 			out.Items = append(out.Items, map[string]any{
-				"iso3":                r.ISO3,
-				"country":             r.CountryName,
-				"region":              r.Region,
-				"visa_status":         r.VisaStatusText,
-				"work_odds":           r.SkilledOddsPct,
-				"best_pathway":        r.BestVisaKind,
-				"income_tax":          r.IncomeTaxPct,
-				"upfront":             r.UpfrontCostText,
-				"same_sex_union_tier": r.SameSexUnionTier,
-				"gender_lgr_tier":     r.GenderLGRTier,
+				"iso3":                 r.ISO3,
+				"country":              r.CountryName,
+				"region":               r.Region,
+				"visa_status":          r.VisaStatusText,
+				"work_odds":            r.SkilledOddsPct,
+				"best_pathway":         r.BestVisaKind,
+				"income_tax":           r.IncomeTaxPct,
+				"upfront":              r.UpfrontCostText,
+				"same_sex_union_tier":  r.SameSexUnionTier,
+				"same_sex_union_label": unionLbl,
+				"gender_lgr_tier":      r.GenderLGRTier,
+				"gender_lgr_label":     lgrLbl,
 			})
 		}
 	case "query.planner_city_compare":
@@ -1501,28 +1773,77 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 			})
 		}
 	case "query.actions_hub":
+		var actorAge int
+		var isSandbox bool
+		if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+			if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
+				actorAge = pc.AgeYears
+				isSandbox = pc.Mode == modern.LaunchModeCustomBirth && !e.IsIronman()
+			}
+		}
 		hub := e.QueryActionsHub(lang, ActionHubContext{})
 		total := 0
+		catSummaries := make([]map[string]any, 0, len(hub.Categories))
 		for _, cat := range hub.Categories {
+			readyCnt := 0
+			lockedCnt := 0
 			for _, act := range cat.Actions {
 				total++
 				cmdType := ""
+				var payloadRaw json.RawMessage
 				if act.Command != nil {
 					cmdType = act.Command.Type
+					if len(act.Command.Payload) > 0 {
+						payloadRaw = act.Command.Payload
+					}
 				}
-				out.Items = append(out.Items, map[string]any{
+				avail := act.Status == wire.ActionStatusReady
+				var visibility string
+				switch {
+				case act.Status == wire.ActionStatusSandboxOnly && !isSandbox:
+					visibility = "hidden"
+				case act.Status == wire.ActionStatusAgeLocked && act.MinAge > 0 && actorAge < act.MinAge-2:
+					visibility = "hidden"
+				case avail:
+					visibility = "show"
+					readyCnt++
+				default:
+					visibility = "locked"
+					lockedCnt++
+				}
+				row := map[string]any{
 					"id":          act.ID,
 					"category":    string(act.Category),
 					"cat_title":   cat.Title,
 					"title":       act.Title,
 					"subtitle":    act.Subtitle,
+					"description": act.Subtitle,
 					"cmd_type":    cmdType,
+					"intent_id":   act.IntentID,
 					"status":      string(act.Status),
+					"available":   avail,
+					"visibility":  visibility,
 					"status_note": act.BlockReason,
-				})
+					"lock_reason": act.BlockReason,
+					"min_age":     act.MinAge,
+					"cost_text":   act.CostText,
+					"load_cost":   0,
+				}
+				if len(payloadRaw) > 0 {
+					row["payload"] = payloadRaw
+				}
+				out.Items = append(out.Items, row)
 			}
+			catSummaries = append(catSummaries, map[string]any{
+				"id":           string(cat.ID),
+				"title":        cat.Title,
+				"ready_count":  readyCnt,
+				"locked_count": lockedCnt,
+			})
 		}
 		out.Meta["total"] = total
+		out.Meta["actor_age"] = actorAge
+		out.Meta["categories"] = catSummaries
 	case "query.life_summary":
 		ls := e.QueryLifeSummary(lang)
 		resCcy := e.State.ReserveCurrency()

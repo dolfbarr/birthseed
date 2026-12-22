@@ -92,6 +92,10 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["tax_regime_text"] = mob.TaxRegimeText
 		if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
 			if pc, okPC, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); okPC {
+				out.Meta["birth_registered"] = pc.IsBirthRegistered()
+				out.Meta["age_years"] = pc.AgeYears
+				out.Meta["can_edit_identity"] = pc.AgeYears >= 16
+				out.Meta["show_adult_identity"] = pc.AgeYears >= 13
 				out.Meta["lifestyle_tier"] = pc.LifestyleTier
 				out.Meta["lifestyle_label"] = e.RenderTextRef(lang, kernel.NewTextRef("modern.lifestyle."+pc.LifestyleTier, nil))
 				out.Meta["childhood_activity_id"] = pc.ChildhoodActivity
@@ -129,6 +133,9 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 			}
 		}
 		for _, lg := range mob.Languages {
+			if lg.Fluency <= 0 && !lg.IsNative && !lg.IsActiveCourse {
+				continue
+			}
 			out.Items = append(out.Items, map[string]any{
 				"kind":         "language",
 				"lang_id":      lg.LangID,
@@ -622,6 +629,7 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 				"rep_cue":      o.RepCueText,
 				"current":      o.Current,
 				"unaffordable": o.Unaffordable,
+				"age_locked":   o.AgeLocked,
 			})
 		}
 

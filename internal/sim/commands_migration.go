@@ -1292,7 +1292,7 @@ func (h *takeLanguageCourseHandler) Plan(state *kernel.WorldState, payload json.
 				Label:  kernel.NewTextRef("modern.delta.language", nil),
 				Before: h.eng.RenderTextRef("en", lRef),
 				After:  "-",
-				Delta:  fmt.Sprintf("-%d BW", curBW),
+				Delta:  fmt.Sprintf("-%d Load", curBW),
 			}},
 			Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 			InternalData: takeLangCoursePlan{ActorID: actor.ID, LangID: ""},
@@ -1322,7 +1322,7 @@ func (h *takeLanguageCourseHandler) Plan(state *kernel.WorldState, payload json.
 				Label:  kernel.NewTextRef("modern.delta.language", nil),
 				Before: h.eng.RenderTextRef("en", lRef),
 				After:  "-",
-				Delta:  fmt.Sprintf("-%d BW", bwDrop),
+				Delta:  fmt.Sprintf("-%d Load", bwDrop),
 			}},
 			Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 			InternalData: takeLangCoursePlan{ActorID: actor.ID, LangID: langID},
@@ -1368,13 +1368,17 @@ func (h *takeLanguageCourseHandler) Plan(state *kernel.WorldState, payload json.
 	gain := modern.LanguageCourseMonthlyGain(langID, pc.LanguageFluencies, pc.Innate.Normalized().Intellect) *
 		modern.LanguageCourseInterferenceDR(len(activeCourses)+1)
 	lRef := kernel.NewTextRef("modern.lang."+modern.BaseMacroLanguageID(langID), nil)
+	beforeBand := modern.CEFRBand(pc.LanguageFluencies[langID])
+	if beforeBand == "" {
+		beforeBand = "—"
+	}
 	return ActionPlan{
 		CommandType: CmdTakeLanguageCourse,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:  kernel.NewTextRef("modern.delta.language", nil),
-			Before: fmt.Sprintf("%.0f%% (%s)", pc.LanguageFluencies[langID], modern.CEFRBand(pc.LanguageFluencies[langID])),
+			Before: fmt.Sprintf("%.0f%% (%s)", pc.LanguageFluencies[langID], beforeBand),
 			After:  fmt.Sprintf("%s (+%.1f/mo, -%s/mo)", h.eng.RenderTextRef("en", lRef), gain, h.eng.FormatDisplayMoney(tuition, resCC.Currency)),
-			Delta:  fmt.Sprintf("+%d BW", bwDelta),
+			Delta:  fmt.Sprintf("+%d Load", bwDelta),
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: takeLangCoursePlan{ActorID: actor.ID, LangID: langID, Tuition: tuition, Ccy: resCC.Currency},

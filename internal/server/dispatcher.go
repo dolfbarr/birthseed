@@ -333,6 +333,8 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 		return s.handleTimelineForkLocked(ctx, params)
 	case "timeline.diff":
 		return s.handleTimelineDiffLocked(ctx, params)
+	case "timeline.save":
+		return s.handleTimelineSaveLocked(ctx)
 	case "timeline.export_snapshot":
 		raw, err := s.engine.EncodeSnapshot()
 		if err != nil {
@@ -871,6 +873,30 @@ func (s *Server) handleTimelineDiffLocked(ctx context.Context, params json.RawMe
 	return out, nil, nil
 }
 
+func (s *Server) handleTimelineSaveLocked(ctx context.Context) (any, *wire.RPCError, *wire.RPCNotification) {
+	if s.engine == nil || s.engine.State == nil {
+		return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: "simulation engine not initialized"}, nil
+	}
+	snap, err := s.engine.EncodeSnapshot()
+	if err != nil {
+		return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: err.Error()}, nil
+	}
+	persisted := false
+	if s.archive != nil {
+		if err := s.archive.SaveKeyframeSync(ctx, s.activeTimelineID, s.engine.State.Clock.Tick, s.headSeq, snap); err != nil {
+			return nil, &wire.RPCError{Code: wire.CodePersistenceFailed, Message: err.Error()}, nil
+		}
+		persisted = true
+	}
+	return map[string]any{
+		"saved":       true,
+		"persisted":   persisted,
+		"timeline_id": s.activeTimelineID,
+		"head_seq":    s.headSeq,
+		"tick":        s.engine.State.Clock.Tick,
+	}, nil, nil
+}
+
 func (s *Server) handleSimPreviewLocked(params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
 	var req struct {
 		Lang    string          `json:"lang"`
@@ -934,9 +960,27 @@ func (s *Server) handleSimApplyLocked(ctx context.Context, params json.RawMessag
 	if err != nil {
 		var blk *sim.ActionBlockedError
 		if errors.As(err, &blk) {
+			msg := ""
+			if blk.Code != "" {
+				msg = s.engine.RenderTextRef(lang, kernel.NewTextRef(string(blk.Code), blk.Params))
+			}
+			if msg == "" || strings.HasPrefix(msg, "[missing:") {
+				msg = s.engine.FormatCommandError(lang, err)
+			}
+			if msg == "" || strings.HasPrefix(msg, "[missing:") {
+				if prev := s.engine.Preview(lang, env); prev.ErrorText != "" && !strings.HasPrefix(prev.ErrorText, "[missing:") {
+					msg = prev.ErrorText
+				}
+			}
+			if msg == "" || strings.HasPrefix(msg, "[missing:") {
+				msg = blk.Detail
+			}
+			if msg == "" {
+				msg = blk.Error()
+			}
 			return nil, &wire.RPCError{
 				Code:    wire.CodeSimBlocked,
-				Message: s.engine.RenderTextRef(lang, kernel.NewTextRef(string(blk.Code), nil)),
+				Message: msg,
 			}, nil
 		}
 		return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
@@ -1150,7 +1194,10 @@ func (s *Server) handleSimStepUntilBoundaryLocked(ctx context.Context, params js
 		return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
 	}
 	lang := s.prefs.Lang
-	nextSeq := s.headSeq + 1
+	nextSeq := s.headSeq
+	if adv.TicksExecuted > 0 {
+		nextSeq = s.headSeq + 1
+	}
 	hud := s.engine.QueryHUD(lang, tlID)
 	chronTexts := make([]wire.LocalizedText, 0, len(adv.NewChronicle))
 	for _, c := range adv.NewChronicle {
@@ -1207,7 +1254,9 @@ func (s *Server) handleSimStepUntilBoundaryLocked(ctx context.Context, params js
 		}
 		_ = s.archive.RecordTurn(ctx, tlID, batch)
 	}
-	s.headSeq = nextSeq
+	if adv.TicksExecuted > 0 {
+		s.headSeq = nextSeq
+	}
 	notif := &wire.RPCNotification{
 		JSONRPC: "2.0",
 		Method:  "sim.tick_delta",

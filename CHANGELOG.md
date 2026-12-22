@@ -6,6 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.23.1] - 2026-12-22
+
+### Added
+- **Desktop `Save` Action (`timeline.save`) & Personal Note Modal (`#dlg-note`)**: Added synchronous SQLite keyframe persistence via `timeline.save` backed by a prominent Topbar `Save` button, and moved personal chronicle notes to a dedicated `+ Note` button + modal.
+- **Full TUI-to-Desktop & Electron Test Parity**: Added executing WebUI JS unit tests (`rpc_seq_autoplay`, `i18n_parity_and_tokens`, `desktop_chrome_and_layout_guards`, `v2231_world_map`), real Go sidecar runtime tests (`desktop/electron/test/sidecar_runtime.test.mjs`), full EN/RU Playwright Chromium E2E matrix (`gameplay_autoplay_chronicle`, `age_gates_profile_hotkeys`, `full_matrix_l10n_and_modals`), expanded Electron E2E coverage, and CI `electron-e2e` job in `.github/workflows/verify.yml`.
+
+### Changed
+- **Real Offline Natural Earth 110m 186-Country Vector Choropleth World Map (WebUI & Electron Desktop)**:
+  - Replaced the placeholder 6-polygon schematic map in `World -> World Map` with an authentic offline **Natural Earth 110m Admin-0 Countries (`Public Domain / CC0`)** vector choropleth atlas projected via the **Natural Earth projection (Šavrič et al., 2011)** (`174` country polygons + `31` clickable microstate/island markers covering all `186` Birthseed countries, curved globe ocean silhouette, graticules, and `114.9 KiB` embedded footprint).
+  - Fixed `query.world_map` (`WireWorldCountries`) to return all **186 countries** (live SimLOD-active countries + all remaining `WorldEarth` catalog countries with localized EN/RU names and empirical macro baselines) rather than only active core hubs.
+  - Added full-width responsive atlas framing, 5-tier choropleth palettes across `GDP Growth` / `Inflation` / `Stability` / `Policy Rate`, localized gameplay-impact explainer banners, live hover metric HUD pill, mouse-wheel zoom (`1x–6x`), drag-to-pan, regional quick-jump buttons (`World`, `Europe`, `Asia`, `Americas`, `Africa`, `Oceania`), exact Natural Earth migration arcs, and searchable `186 Countries` table with one-click map jump.
+- **Birthseed Editorial-Analytics Desktop UX Overhaul (WebUI & Electron)**:
+  - Unified all screens under the `Birthseed Editorial-Analytics` design system (Light Editorial `#FAF9F6`/`#FFFFFF`/`#0369A1`/`#15803D` and Obsidian Dark `#090E1A`/`#0F172A`/`#38BDF8`/`#34D399`), upgraded `icons.svg` to uniform `1.5px` geometric SVGs (+31 icons, zero Unicode dingbats or `[Bracket]` labels), removed redundant `(...)` parentheses around secondary metadata, and enforced single-line compact card-header buttons.
+  - Decluttered the Topbar (removed duplicate vital/net-worth stat pills, `WS: LIVE`, `Int$`, and inline Theme/Lang/Audio toggles; promoted `Save`, demoted `New Life` to ghost, labeled `Next Event`), consolidated all preferences and Timelines/Branches into a zero-double-scrollbar 5-tab `760px` Settings modal, surfaced **Monthly Focus (`set_focus`)** above the fold in the Left Sidebar, removed the Right Sidebar Timelines card, kept a single `#footer-version` badge, and converted footer hints into clickable `<kbd>` shortcut pills.
+  - Moved decision interrupts into a focused `#dlg-interrupt` modal (`1–9` keys, auto-resume indicator, `What If? Fork Here`), upgraded Actions Command Center (`#dlg-actions`) to live `query.actions_hub` (`Available Now` + `Show Locked`), elevated Living Standard & Weekly Life Rhythm (`Load` replacing `BW`), added a dynamic 10-metric Custom Goal Builder, relocated PDF Life Album export to `Story -> Life Book` (+ `880px` Death Modal), enforced 3-tier Progressive Disclosure across all 5 tabs, and replaced raw `"Loading..."` strings with content-shaped Skeleton Loaders & Inline Button Spinners.
+- **Promo Site (`site/`) Editorial-Analytics Redesign**: Aligned `site/index.html`, `site/styles.css`, `site/app.js`, `site/privacy.html`, `site/404.html`, and `site/demo/` with `Birthseed Editorial-Analytics`, primary Electron Desktop CTA, clean 3-OS Desktop cards vs separate CLI/Mod SDK section, and 10 fresh paired Light/Dark `v2.23.1` Chromium screenshots auto-swapping with OS/selected theme.
+
+### Fixed
+- Fixed `Start` / Auto-Play `-32002` `expected_seq` drift (`res.new_seq`, WS `makeRPCError`, single auto-resync retry), `[missing:] (-32001)` error localization, Auto-Play auto-resume after resolving decision interrupts (`paused_by_interrupt`), and Autopilot auto-start & interrupt pass-through.
+- Fixed Chronicle `☆` star bookmarking + infinite scroll (removing `Load Older Entries`), Politics `query.civic` routing, 2-year-old 27-language `CEFRBand(0)` bug, minor `<13`/`<16`/`<18` identity & eligibility gates, abroad-only Remittances filter, Current Life Branches vs Other Saved Lives separation, backdrop-click modal dismissal, Random Birth vertical void, `1024×768` layout, `rem` UI font scaling, 5 Linux zero-coverage currency glyphs (`AFN`/`BDT`/`IRR`/`KHR`/`AMD`), 17 mismatched action payloads, and EN/RU localization gaps across all modals and tabs.
+
 ## [2.23.0] - 2026-12-22
 
 ### Added

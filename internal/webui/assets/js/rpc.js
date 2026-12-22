@@ -1,4 +1,4 @@
-/* WebSocket / HTTP / in-browser js/wasm JSON-RPC 2.0 transport with backoff reconnect and pending-promise cleanup */
+/* WebSocket / HTTP / in-browser js/wasm JSON-RPC 2.0 transport with structured error codes & backoff reconnect */
 
 import { state, $ } from './state.js';
 import { nextReconnectDelay } from './format.js';
@@ -13,10 +13,12 @@ export function isWasmMode() {
   return typeof globalThis !== 'undefined' && typeof globalThis.birthseedWasmRPC === 'function';
 }
 
-function makeRPCError(errObj) {
-  const err = new Error(`${errObj.message} (${errObj.code})`);
-  err.code = errObj.code;
-  err.data = errObj.data;
+export function makeRPCError(errObj) {
+  const rawMsg = (errObj && errObj.message) || 'RPC error';
+  const err = new Error(rawMsg);
+  err.rawMessage = rawMsg;
+  err.code = errObj ? errObj.code : 0;
+  err.data = errObj ? errObj.data : undefined;
   return err;
 }
 
@@ -77,7 +79,7 @@ export function connectWS() {
     state.wsReady = false;
     const el = $('ws-status');
     if (el) {
-      el.textContent = 'WASM: DEMO (10Y)';
+      el.textContent = 'WASM · 10Y';
       el.className = 'pill pos';
     }
     return;
@@ -91,20 +93,10 @@ export function connectWS() {
   ws.addEventListener('open', () => {
     state.wsReady = true;
     state.wsReconnectDelay = 1000;
-    const el = $('ws-status');
-    if (el) {
-      el.textContent = 'WS: LIVE';
-      el.className = 'pill pos';
-    }
   });
   ws.addEventListener('close', () => {
     state.wsReady = false;
     rejectPendingRPCs('WebSocket disconnected');
-    const el = $('ws-status');
-    if (el) {
-      el.textContent = 'HTTP FALLBACK';
-      el.className = 'pill warn';
-    }
     const delay = state.wsReconnectDelay;
     state.wsReconnectDelay = nextReconnectDelay(state.wsReconnectDelay, 30000);
     state.wsReconnectTimer = setTimeout(() => connectWS(), delay);
@@ -124,7 +116,7 @@ export function connectWS() {
       clearTimeout(timer);
       state.pending.delete(frame.id);
       if (frame.error) {
-        reject(new Error(`${frame.error.message} (${frame.error.code})`));
+        reject(makeRPCError(frame.error));
       } else {
         resolve(frame.result);
       }

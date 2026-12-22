@@ -226,8 +226,10 @@ func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPre
 		var blocked *ActionBlockedError
 		var status wire.ActionAvailabilityStatus
 		var badge, costTxt string
+		var minAge int
 		if errors.As(err, &blocked) {
 			status, badge, costTxt = e.formatActionBlockedMeta(lang, blocked)
+			minAge = blocked.MinAge
 		} else {
 			status, badge, costTxt = e.classifyCommandError(lang, err)
 		}
@@ -237,6 +239,7 @@ func (e *Engine) Preview(lang string, env kernel.CommandEnvelope) wire.ActionPre
 			Status:         status,
 			BadgeText:      badge,
 			CostText:       costTxt,
+			MinAge:         minAge,
 			DurationMonths: e.CommandDurationMonths(env),
 			ErrorText:      e.FormatCommandError(lang, err),
 		}

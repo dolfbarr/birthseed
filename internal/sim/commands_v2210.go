@@ -110,7 +110,7 @@ func (h *auditionIdolHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			Label:  kernel.NewTextRef("modern.cmd.audition_idol", nil),
 			Before: "-",
 			After:  tier,
-			Delta:  fmt.Sprintf("+%d BW/mo", modern.IdolTraineeBWCost),
+			Delta:  fmt.Sprintf("+%d Load/mo", modern.IdolTraineeBWCost),
 		}},
 		InternalData: auditionIdolPlan{
 			ActorID:    actor.ID,

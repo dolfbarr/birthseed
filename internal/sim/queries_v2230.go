@@ -45,13 +45,16 @@ type LifeVowRowView struct {
 
 // RitualRowView is a localized DTO for one signature personal ritual (v2.23.0 O2).
 type RitualRowView struct {
-	ID        string        `json:"id"`
-	Name      string        `json:"name"`
-	Desc      string        `json:"desc"`
-	Bandwidth int           `json:"bandwidth"`
-	CostText  string        `json:"cost_text"`
-	CostMoney wire.MoneyDTO `json:"cost_money"`
-	Active    bool          `json:"active"`
+	ID         string        `json:"id"`
+	Name       string        `json:"name"`
+	Desc       string        `json:"desc"`
+	Bandwidth  int           `json:"bandwidth"`
+	CostText   string        `json:"cost_text"`
+	CostMoney  wire.MoneyDTO `json:"cost_money"`
+	Active     bool          `json:"active"`
+	MinAge     int           `json:"min_age,omitempty"`
+	Available  bool          `json:"available"`
+	LockReason string        `json:"lock_reason,omitempty"`
 }
 
 // AgencyRhythmView aggregates O1 (Whims/Fears/Custom Goals/Life Vows) & O2 (40-Block Life Rhythm, Moodlets, Rituals).
@@ -170,7 +173,7 @@ func (e *Engine) QueryAgencyRhythm(lang string) AgencyRhythmView {
 		return out
 	}
 	ws := e.State
-	_, pc, city, cc, err := e.activeActorContext(ws)
+	actor, pc, city, cc, err := e.activeActorContext(ws)
 	if err != nil {
 		return out
 	}
@@ -233,16 +236,47 @@ func (e *Engine) QueryAgencyRhythm(lang string) AgencyRhythmView {
 	}
 	out.Moodlets = e.queryMoodletChips(lang, pc, tick)
 	if e.Bundle != nil {
+		liquid := ws.Ledger.Balance(actor.ID, cc.Currency)
 		for _, r := range e.Bundle.RitualList() {
 			costLoc := e.ScaleUSD2026ToLocal(r.MonthlyCostUSD, cc.Currency)
+			isActive := slices.Contains(pc.Rituals, r.ID)
+			avail := true
+			lockReason := ""
+			if !isActive {
+				switch {
+				case r.MinAge > 0 && pc.AgeYears < r.MinAge:
+					avail = false
+					lockReason = e.FormatCommandError(lang, &ActionBlockedError{
+						Status: wire.ActionStatusAgeLocked,
+						MinAge: r.MinAge,
+						Detail: fmt.Sprintf("available from age %d", r.MinAge),
+					})
+				case len(pc.Rituals) >= modern.MaxActiveRituals:
+					avail = false
+					lockReason = e.RenderTextRef(lang, kernel.NewTextRef("modern.err.v2230_ritual_cap", map[string]kernel.ParamValue{
+						"Max": kernel.IntParam(int64(modern.MaxActiveRituals)),
+					}))
+				case costLoc > 0 && liquid < costLoc:
+					avail = false
+					lockReason = e.FormatCommandError(lang, &ActionBlockedError{
+						Status:        wire.ActionStatusNeedCash,
+						RequiredMinor: costLoc,
+						RequiredCcy:   cc.Currency,
+						Detail:        "insufficient funds for ritual",
+					})
+				}
+			}
 			out.Rituals = append(out.Rituals, RitualRowView{
-				ID:        r.ID,
-				Name:      e.RenderTextRef(lang, kernel.NewTextRef(r.NameKey, nil)),
-				Desc:      e.RenderTextRef(lang, kernel.NewTextRef(r.DescKey, nil)),
-				Bandwidth: r.BandwidthCost,
-				CostText:  e.FormatDisplayMoney(costLoc, cc.Currency),
-				CostMoney: e.WireMoney(costLoc, cc.Currency),
-				Active:    slices.Contains(pc.Rituals, r.ID),
+				ID:         r.ID,
+				Name:       e.RenderTextRef(lang, kernel.NewTextRef(r.NameKey, nil)),
+				Desc:       e.RenderTextRef(lang, kernel.NewTextRef(r.DescKey, nil)),
+				Bandwidth:  r.BandwidthCost,
+				CostText:   e.FormatDisplayMoney(costLoc, cc.Currency),
+				CostMoney:  e.WireMoney(costLoc, cc.Currency),
+				Active:     isActive,
+				MinAge:     r.MinAge,
+				Available:  avail,
+				LockReason: lockReason,
 			})
 		}
 	}

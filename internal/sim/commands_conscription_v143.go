@@ -391,14 +391,14 @@ func (e *Engine) formatConscriptionInterruptEffects(lang, storyletID, choiceID s
 		case "serve_active":
 			if pol.WeekendOnly {
 				if ru {
-					return fmt.Sprintf("Срок %d мес. (выходные) · +8 BW · Работа и учёба не прерываются", months)
+					return fmt.Sprintf("Срок %d мес. (выходные) · +8 нагр. · Работа и учёба не прерываются", months)
 				}
-				return fmt.Sprintf("%dm weekend SMN · +8 BW · Job & university keep running", months)
+				return fmt.Sprintf("%dm weekend SMN · +8 Load · Job & university keep running", months)
 			}
 			if ru {
-				return fmt.Sprintf("Срок %d мес. · +85 BW · Пауза работы/вуза · Пособие + +0.5 Здоровье/мес · +4 Реп.", months)
+				return fmt.Sprintf("Срок %d мес. · +85 нагр. · Пауза работы/вуза · Пособие + +0.5 Здоровье/мес · +4 Реп.", months)
 			}
-			return fmt.Sprintf("%dm service · +85 BW · Pauses job/uni · Stipend + +0.5 Health/mo · +4 Rep", months)
+			return fmt.Sprintf("%dm service · +85 Load · Pauses job/uni · Stipend + +0.5 Health/mo · +4 Rep", months)
 		case "defer_university":
 			maxDef := effectiveMaxDeferAge(pol)
 			if !pol.AllowsUniDeferment || pc.EnrolledDegree == "" || pc.DegreeMonthsLeft <= 0 || pc.AgeYears >= maxDef {
@@ -417,9 +417,9 @@ func (e *Engine) formatConscriptionInterruptEffects(lang, storyletID, choiceID s
 				alt = months
 			}
 			if ru {
-				return fmt.Sprintf("Альтернативная служба %d мес. · +85 BW · Пауза работы/вуза · Низкий стресс", alt)
+				return fmt.Sprintf("Альтернативная служба %d мес. · +85 нагр. · Пауза работы/вуза · Низкий стресс", alt)
 			}
-			return fmt.Sprintf("%dm civilian alt · +85 BW · Pauses job/uni · Low stress", alt)
+			return fmt.Sprintf("%dm civilian alt · +85 Load · Pauses job/uni · Low stress", alt)
 		case "pay_buyout":
 			costLocal, ccy, _ := e.conscriptionBuyoutCost(ws, pc, pol, cc)
 			costTxt := e.FormatDisplayMoney(costLocal, ccy)

@@ -45,8 +45,18 @@ func run(args []string, out io.Writer) int {
 	strictSync := fs.Bool("strict-sync", true, "enforce packs.CheckWithWorldData zero-drift guard when no overrides supplied")
 	verify := fs.Bool("verify", true, "re-open generated worlddata.sqlite in immutable mode and assert v3 invariants")
 	allowNonCommercial := fs.Bool("non-commercial-research", false, "opt-in gate required when using legacy non-commercial research override flags")
+	worldMapGeoJSON := fs.String("world-map-geojson", "", "optional Natural Earth 110m Admin-0 GeoJSON path to regenerate offline WebUI world_geo_data.js")
+	worldMapOut := fs.String("world-map-out", "internal/webui/assets/js/world_geo_data.js", "output JS path for -world-map-geojson")
 	if err := fs.Parse(args); err != nil {
 		return 2
+	}
+
+	if *worldMapGeoJSON != "" {
+		if err := generateWorldMapGeoJS(*worldMapGeoJSON, *worldMapOut, out); err != nil {
+			_, _ = fmt.Fprintf(out, "world map geo generation error: %v\n", err)
+			return 1
+		}
+		return 0
 	}
 
 	if !*allowNonCommercial && (*bisRatesPath != "" || *unescoPriPath != "" || *unescoSecPath != "" ||

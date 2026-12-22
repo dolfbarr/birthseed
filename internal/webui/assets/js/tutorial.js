@@ -1,44 +1,44 @@
-/* Interactive Desktop App 8-Step Spotlight UI & Gameplay Tutorial + Just-in-Time Coaching Tips (v2.14.0 D4) */
+/* Interactive Desktop App 8-Step Spotlight UI & Gameplay Tutorial + Just-in-Time Coaching Tips */
 
 export const TUTORIAL_STEPS = [
   {
     id: 'topbar_time',
     selector: 'header.topbar',
-    title_en: 'Time, Speeds (1x–16x) & 2026 Prices',
-    title_ru: 'Время, скорость (1x–16x) и цены 2026 года',
-    body_en: 'Advance 1m/3m/12m, jump to the Next Decision (»), adjust 1x–16x Play speeds, mute procedural audio [M], or toggle Real 2026 Purchasing Power.',
-    body_ru: 'Продвигайте время (+1м/+3м/+12м), переходите к следующему решению (»), выбирайте скорость 1x–16x, звук [M] и цены 2026 года.',
+    title_en: 'Time, Speeds & Next Event',
+    title_ru: 'Время, скорость и переход к событию',
+    body_en: 'Advance 1m, 3m, or 12m, jump straight to Next Event, adjust 1x–16x Play speeds, or save your progress anytime from the top bar.',
+    body_ru: 'Продвигайте время на +1м, +3м или +12м, переходите к следующему событию, меняйте скорость 1x–16x и сохраняйте прогресс с верхней панели.',
   },
   {
     id: 'vitals_bw',
-    selector: '.topbar-vitals',
-    title_en: 'Health, Stress & Bandwidth [W]',
-    title_ru: 'Здоровье, стресс и запас сил [W]',
-    body_en: 'Every commitment consumes monthly Bandwidth (100 base). Exceeding Bandwidth raises Strain and Stress—click any vital chip to inspect exact causes.',
-    body_ru: 'Каждое занятие тратит месячный запас сил (базово 100). Перегрузка усиливает стресс — нажмите на индикатор, чтобы увидеть точные причины.',
+    selector: '#vitals-inspector',
+    title_en: 'Health, Stress & Monthly Load',
+    title_ru: 'Здоровье, стресс и месячная нагрузка',
+    body_en: 'Every commitment consumes monthly Load out of 100 base capacity. Exceeding capacity raises Strain and Stress—click any vital chip to inspect exact causes.',
+    body_ru: 'Каждое занятие тратит месячную нагрузку из 100 базовых единиц. Перегрузка усиливает стресс — нажмите на индикатор, чтобы увидеть точные причины.',
   },
   {
     id: 'five_tabs',
     selector: '#primary-tablist',
     title_en: '5-Tab Life Workstation',
     title_ru: '5 разделов рабочей станции',
-    body_en: 'Navigate across Story (Life Book & Chronicle), Life (Career, Education, Health), Money (Cashflow & Markets), World (186 Countries), and People & Power.',
-    body_ru: 'Переключайтесь между разделами: История, Жизнь (карьера, учёба, здоровье), Деньги (бюджет и рынки), Мир (186 стран) и Люди и власть.',
+    body_en: 'Navigate across Story, Life, Money, World, and People & Power to guide every dimension of your character’s life.',
+    body_ru: 'Переключайтесь между разделами История, Жизнь, Деньги, Мир и Люди и власть, чтобы управлять всеми сторонами жизни.',
   },
   {
     id: 'story_chronicle',
     selector: '#panel-story',
-    title_en: 'Chronicle Bookmarks (★), Notes (✎) & Fork Here',
-    title_ru: 'Закладки хроники (★), заметки (✎) и развилка',
-    body_en: 'Star unforgettable chronicle beats, write 1-line memoir notes woven into your exported Life Book, and click "What If? Fork Here" on any major decision.',
-    body_ru: 'Отмечайте ключевые моменты звёздочкой, добавляйте заметки в Книгу жизни и создавайте ветку «Что если?» прямо в окне выбора.',
+    title_en: 'Chronicle Bookmarks, Notes & Forking',
+    title_ru: 'Закладки хроники, заметки и развилки',
+    body_en: 'Bookmark unforgettable chronicle beats, add personal memoir notes woven into your exported Life Book, and fork timelines from any major decision.',
+    body_ru: 'Отмечайте ключевые события закладками, добавляйте заметки в Книгу жизни и создавайте развилки прямо из окна решений.',
   },
   {
     id: 'actions_hub',
     selector: '#btn-actions',
-    title_en: 'Actions Command Center [/]',
-    title_ru: 'Центр действий [/]',
-    body_en: 'Every major life choice shows transparent deterministic Preview() deltas and calibrated odds before you commit—zero blind clicks.',
+    title_en: 'Action Command Center',
+    title_ru: 'Центр действий',
+    body_en: 'Every major life choice shows transparent deterministic preview deltas and calibrated odds before you commit—zero blind clicks.',
     body_ru: 'Каждое важное решение показывает прозрачный предпросмотр последствий и шансов до подтверждения — никаких слепых кликов.',
   },
   {
@@ -54,16 +54,16 @@ export const TUTORIAL_STEPS = [
     selector: '#tab-people',
     title_en: 'Family Tree, Visas & Legacy',
     title_ru: 'Семейное древо, визы и наследие',
-    body_en: 'Track up to 4 living generations, write a Farewell Letter to your heir, compare lives in the Hall of Fame, and check legal-safety badges in 186 countries.',
-    body_ru: 'Отслеживайте до 4 поколений, оставьте письмо наследнику, сравнивайте жизни в Зале славы и проверяйте правовые бейджи 186 стран.',
+    body_en: 'Track up to 4 living generations, write a Farewell Letter to your heir, compare lives in the Hall of Fame, and inspect legal safety across 186 countries.',
+    body_ru: 'Отслеживайте до 4 поколений, оставьте письмо наследнику, сравнивайте жизни в Зале славы и проверяйте правовые условия в 186 странах.',
   },
   {
     id: 'timelines_dynasty',
-    selector: '#btn-timelines',
-    title_en: 'Timelines, Replays & Settings [F2]',
-    title_ru: 'Ветки времени, повторы и настройки [F2]',
-    body_en: 'Fork parallel timelines anytime outside Ironman, replay this tour anytime from Settings or Tools, and enjoy 100% offline deterministic simulation.',
-    body_ru: 'Создавайте параллельные ветки в любой момент (вне Железной воли), перезапускайте тур в Настройках и играйте полностью офлайн.',
+    selector: '#btn-settings',
+    title_en: 'Settings, Branches & Offline Replays',
+    title_ru: 'Настройки, ветки времени и повторы',
+    body_en: 'Customize themes, currency basis, audio, timeline branches, mod packs, and cryptographic replays anytime in Settings.',
+    body_ru: 'Управляйте темами, ценовым базисом, звуком, ветками времени, модами и проверкой повторов в окне Настроек.',
   },
 ];
 
@@ -76,26 +76,26 @@ export function evaluateCoachingTip(bundle, dismissedIds = new Set(), lang = 'en
     {
       id: 'tip_bw_overload',
       when: () => Number(ov.bandwidth_used || 0) > Number(ov.bandwidth_total || 100),
-      en: 'Tip: Monthly Bandwidth is overloaded. Lower commitments or pick Recover focus to prevent Strain burnout.',
-      ru: 'Совет: запас сил перегружен. Снизьте нагрузку или выберите фокус «Восстановление», чтобы избежать выгорания.',
+      en: 'Tip: Monthly Load is overloaded. Lower commitments or pick Rest focus to prevent burnout.',
+      ru: 'Совет: месячная нагрузка превышена. Снизьте обязательства или выберите фокус «Отдых», чтобы избежать выгорания.',
     },
     {
       id: 'tip_debt_warn',
       when: () => Number((pf.total_debt_reserve && pf.total_debt_reserve.minor_units) || 0) > 5000000,
-      en: 'Tip: High debt detected. Inspect Debt Service and refinancing options under Money -> Balance.',
-      ru: 'Совет: высокий уровень долга. Проверьте обслуживание и рефинансирование в разделе Деньги -> Баланс.',
+      en: 'Tip: High debt detected. Inspect Debt Service and refinancing options under Money → Balance Sheet.',
+      ru: 'Совет: высокий уровень долга. Проверьте обслуживание и рефинансирование в разделе Деньги → Баланс.',
     },
     {
       id: 'tip_job_search',
       when: () => Number(ov.age_years || 0) >= 18 && !ov.career_title,
-      en: 'Tip: Ready for work or study? Open Actions [/] to launch a job search or apply for university.',
-      ru: 'Совет: готовы к работе или учёбе? Откройте Центр действий [/] для поиска вакансий или поступления в вуз.',
+      en: 'Tip: Ready for work or study? Open Actions to launch a job search or apply for university.',
+      ru: 'Совет: готовы к работе или учёбе? Откройте Центр действий для поиска вакансий или поступления в вуз.',
     },
     {
       id: 'tip_investing',
       when: () => Number(ov.age_years || 0) >= 18 && Number((ov.cash_local && ov.cash_local.minor_units) || 0) > 500000,
-      en: 'Tip: Surplus cash loses purchasing power to inflation—open Money -> Markets to invest or set Auto-Invest.',
-      ru: 'Совет: свободные наличные обесцениваются инфляцией — откройте Деньги -> Рынки для инвестиций.',
+      en: 'Tip: Surplus cash loses purchasing power to inflation—open Money → Markets to invest.',
+      ru: 'Совет: свободные наличные обесцениваются инфляцией — откройте Деньги → Рынки для инвестиций.',
     },
   ];
   for (const r of rules) {
@@ -196,7 +196,7 @@ export function renderTutorialOverlay(ctrl, lang = 'en') {
       <div class="tutorial-card-head">
         <span class="pill pill-accent">${ctrl.stepIdx + 1} / ${ctrl.steps.length}</span>
         <strong id="tutorial-step-title">${escapeHTML(title)}</strong>
-        <button id="btn-tut-skip" class="cmd-btn" type="button">${ru ? 'Пропустить [Esc]' : 'Skip [Esc]'}</button>
+        <button id="btn-tut-skip" class="cmd-btn" type="button">${ru ? 'Пропустить' : 'Skip'}</button>
       </div>
       <p class="tutorial-card-body">${escapeHTML(body)}</p>
       <div class="tutorial-card-actions">

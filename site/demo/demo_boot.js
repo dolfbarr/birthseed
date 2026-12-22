@@ -1,4 +1,4 @@
-/* BIRTHSEED js/wasm Browser Demo Bootstrapper (10-year stateless adult showcase) */
+/* Birthseed v2.23.1 js/wasm Browser Demo Bootstrapper (10-year stateless adult showcase) */
 
 const statusEl = document.getElementById('wasm-status-text');
 const overlayEl = document.getElementById('wasm-loading');
@@ -9,24 +9,44 @@ function setStatus(msg, isError = false) {
   statusEl.classList.toggle('wasm-error', isError);
 }
 
+function wirePresetSelect(currentLang) {
+  const presetSel = document.getElementById('demo-preset-select');
+  if (!presetSel) return;
+  presetSel.addEventListener('change', () => {
+    const next = new URL(location.href);
+    next.searchParams.set('preset', presetSel.value);
+    if (currentLang === 'ru') next.searchParams.set('lang', 'ru');
+    location.href = next.toString();
+  });
+}
+
 async function bootWasmDemo() {
-  if (typeof Go !== 'function') {
-    setStatus('Missing wasm_exec.js runtime. Build the WASM demo via GitHub Pages or packaging/itch/build_itch_html5.sh.', true);
-    return;
-  }
   const qp = new URLSearchParams(location.search);
   const reqPreset = (qp.get('preset') || 'age35').trim().toLowerCase();
-  const reqLang = (qp.get('lang') || 'en').trim().toLowerCase();
+  let savedLang = 'en';
+  try {
+    const stored = localStorage.getItem('birthseed_lang');
+    if (stored === 'en' || stored === 'ru') savedLang = stored;
+  } catch { /* ignore storage errors */ }
+  const reqLang = (qp.get('lang') || savedLang || 'en').trim().toLowerCase();
+  const normLang = reqLang === 'ru' ? 'ru' : 'en';
+
   globalThis.birthseedWasmPreset = reqPreset;
-  globalThis.birthseedWasmLang = reqLang === 'ru' ? 'ru' : 'en';
+  globalThis.birthseedWasmLang = normLang;
 
   const presetSel = document.getElementById('demo-preset-select');
   if (presetSel && ['age35', 'age25', 'age18', 'birth'].includes(reqPreset)) {
     presetSel.value = reqPreset;
   }
+  wirePresetSelect(normLang);
+
+  if (typeof Go !== 'function') {
+    setStatus('Missing wasm_exec.js runtime. Build the WASM demo via GitHub Pages or packaging/itch/build_itch_html5.sh.', true);
+    return;
+  }
 
   const go = new Go();
-  setStatus('Fetching & compiling birthseed.wasm (pure-Go simulation engine)…');
+  setStatus('Fetching and compiling birthseed.wasm v2.23.1…');
   try {
     let inst;
     if (typeof WebAssembly.instantiateStreaming === 'function') {
@@ -50,7 +70,7 @@ async function bootWasmDemo() {
       inst = obj.instance;
     }
 
-    setStatus('Initializing 186-country simulation kernel (Adult Showcase)…');
+    setStatus('Initializing 186-country simulation kernel · Adult Showcase…');
     go.run(inst);
 
     const deadline = Date.now() + 15000;
@@ -64,7 +84,7 @@ async function bootWasmDemo() {
       throw new Error('WASM runtime timed out before exposing birthseedWasmRPC');
     }
 
-    setStatus('Launching Workstation UI…');
+    setStatus('Launching Birthseed v2.23.1 Workstation…');
     await import('./js/main.js');
     if (overlayEl) overlayEl.classList.add('hidden');
   } catch (err) {

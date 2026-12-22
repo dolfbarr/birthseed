@@ -399,6 +399,13 @@ func (h *setLifestyleHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	if err != nil {
 		return ActionPlan{}, err
 	}
+	if pc.AgeYears < 18 {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusAgeLocked,
+			MinAge: 18,
+			Detail: "available from age 18",
+		}
+	}
 	beforeRef := kernel.NewTextRef("modern.lifestyle."+pc.LifestyleTier, nil)
 	afterRef := kernel.NewTextRef("modern.lifestyle."+p.Tier, nil)
 	return ActionPlan{

@@ -1113,7 +1113,7 @@ func (v *VitalStatusBreakdownView) buildVitalRemediations(
 				addRem(
 					"medical_leave",
 					pick("Take Protected Medical Leave (2m)", "Взять оплачиваемый больничный (2 мес.)"),
-					pick("Pauses work stress & BW while receiving paid sick pay", "Снимает рабочую нагрузку с сохранением пособия"),
+					pick("Pauses work stress & load while receiving paid sick pay", "Снимает рабочую нагрузку с сохранением пособия"),
 					CmdTakeMedicalLeave,
 					MedicalLeavePayload{Months: 2},
 				)
@@ -1121,7 +1121,7 @@ func (v *VitalStatusBreakdownView) buildVitalRemediations(
 			addRem(
 				"sabbatical_3m",
 				pick("Take 3-Month Career Sabbatical", "Взять саббатикал (3 мес.)"),
-				pick("Zero work BW/stress & shields career ladder role", "Обнуляет рабочую нагрузку и сохраняет должность"),
+				pick("Zero work load/stress & shields career ladder role", "Обнуляет рабочую нагрузку и сохраняет должность"),
 				CmdStartSabbatical,
 				SabbaticalPayload{Months: 3},
 			)
@@ -1143,7 +1143,7 @@ func (v *VitalStatusBreakdownView) buildVitalRemediations(
 				addRem(
 					"pause_hobby_"+hr.Discipline,
 					pick("Pause Active Hobby: "+discName, "Поставить хобби на паузу: "+discName),
-					pick("Frees hobby BW slots while preserving skill", "Освобождает нагрузку с сохранением навыка"),
+					pick("Frees hobby load slots while preserving skill", "Освобождает нагрузку с сохранением навыка"),
 					CmdDropHobby,
 					DropHobbyPayload{Discipline: hr.Discipline},
 				)

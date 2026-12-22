@@ -1,0 +1,976 @@
+strings:
+  # === v2.23.1 Gate & Trophy Progress Labels ===
+  modern.err.age_min_detail:
+    text: "Доступно с {{.Min}} лет."
+  modern.err.age_range_detail:
+    text: "Доступно в возрасте {{.Min}}–{{.Max}} лет."
+  modern.err.sandbox_only_detail:
+    text: "Доступно только в режиме Песочницы."
+  modern.err.v2230_ritual_cap:
+    text: "Достигнут лимит активных ритуалов ({{.Max}})."
+  modern.vital.relief.family_warmth:
+    text: "Семейное тепло"
+  modern.trophy.prog_years:
+    text: "{{.Current}}/{{.Target}} лет"
+  modern.trophy.prog_gen:
+    text: "Пок. {{.Current}}/{{.Target}}"
+  modern.trophy.prog_rung:
+    text: "Ранг {{.Current}}/{{.Target}}"
+  modern.trophy.prog_dream_done:
+    text: "Исполнена"
+  modern.trophy.prog_dream_active:
+    text: "В процессе"
+  modern.trophy.prog_lives:
+    text: "{{.Count}} жизн."
+
+  # === v2.23.1 Childhood Activities & Retirement Pursuits ===
+  modern.child_act.sports:
+    text: "Спортивная секция"
+  modern.child_act.olympiad:
+    text: "Олимпиадная сборная"
+  modern.child_act.arts:
+    text: "Творческая студия"
+  modern.child_act.coding:
+    text: "Клуб программирования и робототехники"
+  modern.child_act.volunteer:
+    text: "Молодёжное волонтёрство"
+
+  modern.ret_pursuit.board_advisory:
+    text: "Советы директоров и консалтинг"
+  modern.ret_pursuit.mentoring:
+    text: "Наставничество"
+  modern.ret_pursuit.volunteer_civic:
+    text: "Общественное волонтёрство"
+  modern.ret_pursuit.memoir_craft:
+    text: "Мемуары и ремесло"
+  modern.ret_pursuit.active_wellness:
+    text: "Активное долголетие и поездки"
+
+  # === v2.23.1 Geopolitics, Family Office & Remittances ===
+  modern.geo.trade_pact:
+    text: "Торговый пакт"
+  modern.geo.tariffs:
+    text: "Пошлины"
+  modern.geo.sanctions:
+    text: "Санкции"
+
+  modern.fo.tier.sfo:
+    text: "Семейный офис"
+  modern.fo.tier.mfo:
+    text: "Мультисемейный офис"
+  modern.fo.strategy.multi_asset:
+    text: "Мультиактивный эндаумент"
+  modern.fo.strategy.growth_vc:
+    text: "Рост и венчур"
+  modern.fo.strategy.real_estate_dev:
+    text: "Девелопмент недвижимости"
+
+  modern.remit.sponsorship.open:
+    text: "Доступно"
+  modern.remit.sponsorship.queued:
+    text: "В очереди"
+  modern.remit.sponsorship.arrived:
+    text: "Переехал"
+  modern.remit.sponsorship.denied:
+    text: "Отказ"
+
+  # === v2.23.1 Payment Rails ===
+  ui.payment_rail.standard:
+    text: "Банковский клиринг"
+  ui.payment_rail.mpesa:
+    text: "Мобильная сеть М-Песа"
+  ui.payment_rail.pix:
+    text: "Мгновенные платежи Пикс"
+  ui.payment_rail.upi:
+    text: "Мгновенные платежи Ю-Пи-Ай"
+  ui.payment_rail.gcash:
+    text: "Кошелёк Джи-Кэш"
+  ui.payment_rail.wave:
+    text: "Мобильная сеть Вейв"
+  ui.payment_rail.alipay_wechat:
+    text: "Алипэй / ВиЧат Пэй"
+
+  # === v2.23.1 Launch Studio Social Strata & Traditional Livelihoods ===
+  modern.stratum.general_forward:
+    text: "Общая категория"
+  modern.stratum.sc_dalit:
+    text: "Зарегистрированные касты"
+  modern.stratum.st_adivasi:
+    text: "Зарегистрированные племена"
+  modern.stratum.hukou_urban:
+    text: "Городской хукоу"
+  modern.stratum.hukou_rural:
+    text: "Сельский хукоу"
+  modern.stratum.burakumin:
+    text: "Буракумин"
+  modern.stratum.indigenous_protected:
+    text: "Коренная община"
+
+  modern.livelihood.smallholder_farmer:
+    text: "Мелкий фермер"
+  modern.livelihood.pastoralist_herder:
+    text: "Скотовод-пастух"
+  modern.livelihood.artisanal_fisher:
+    text: "Кустарный рыбак"
+  modern.livelihood.nomadic_steppe:
+    text: "Степной кочевник"
+  modern.livelihood.arctic_reindeer:
+    text: "Арктический оленевод"
+
+  # === v2.23.1 Command Catalog Categories ===
+  ui.cmd_cat.core:
+    text: "Система и ядро"
+  ui.cmd_cat.finance:
+    text: "Финансы и капитал"
+  ui.cmd_cat.career_education:
+    text: "Карьера и учёба"
+  ui.cmd_cat.business:
+    text: "Бизнес и сделки"
+  ui.cmd_cat.housing_mobility:
+    text: "Жильё и переезд"
+  ui.cmd_cat.health_lifestyle:
+    text: "Здоровье и быт"
+  ui.cmd_cat.social_family:
+    text: "Люди и семья"
+  ui.cmd_cat.civic_crime:
+    text: "Политика и право"
+
+  # === v2.23.1 Common Command Field Labels ===
+  ui.cmd_field.action:
+    text: "Действие"
+  ui.cmd_field.action_kind:
+    text: "Тип действия"
+  ui.cmd_field.active:
+    text: "Активно"
+  ui.cmd_field.accompany_family:
+    text: "Вместе с семьёй"
+  ui.cmd_field.amount:
+    text: "Сумма"
+  ui.cmd_field.amount_local:
+    text: "Сумма (местн.)"
+  ui.cmd_field.archetype:
+    text: "Архетип"
+  ui.cmd_field.blocks:
+    text: "Блоки недельного ритма"
+  ui.cmd_field.bond_id:
+    text: "Облигация"
+  ui.cmd_field.branch:
+    text: "Род войск / ветка"
+  ui.cmd_field.budget_usd:
+    text: "Бюджет (USD)"
+  ui.cmd_field.business_id:
+    text: "Бизнес"
+  ui.cmd_field.cadence:
+    text: "Шаг времени"
+  ui.cmd_field.cancel:
+    text: "Отменить"
+  ui.cmd_field.career_def_id:
+    text: "Вакансия"
+  ui.cmd_field.case_id:
+    text: "Дело"
+  ui.cmd_field.category:
+    text: "Категория"
+  ui.cmd_field.cause:
+    text: "Направление"
+  ui.cmd_field.child_id:
+    text: "Ребёнок"
+  ui.cmd_field.choice:
+    text: "Выбор"
+  ui.cmd_field.choice_id:
+    text: "Вариант"
+  ui.cmd_field.circle:
+    text: "Круг общения"
+  ui.cmd_field.city_id:
+    text: "Город"
+  ui.cmd_field.collection_id:
+    text: "Коллекция"
+  ui.cmd_field.commitment_usd:
+    text: "Взнос (USD)"
+  ui.cmd_field.country_id:
+    text: "Страна"
+  ui.cmd_field.country_iso3:
+    text: "Страна (ISO3)"
+  ui.cmd_field.currency:
+    text: "Валюта"
+  ui.cmd_field.custom_epitaph:
+    text: "Эпитафия"
+  ui.cmd_field.custom_nickname:
+    text: "Прозвище"
+  ui.cmd_field.deadline_months:
+    text: "Срок (мес.)"
+  ui.cmd_field.decor_style:
+    text: "Стиль интерьера"
+  ui.cmd_field.def_id:
+    text: "Идентификатор"
+  ui.cmd_field.degree_tier:
+    text: "Уровень степени"
+  ui.cmd_field.direction:
+    text: "Направление"
+  ui.cmd_field.discipline:
+    text: "Дисциплина"
+  ui.cmd_field.discipline_id:
+    text: "Дисциплина"
+  ui.cmd_field.domain:
+    text: "Область"
+  ui.cmd_field.down_payment:
+    text: "Первый взнос"
+  ui.cmd_field.down_payment_pct:
+    text: "Первый взнос (%)"
+  ui.cmd_field.econ_axis:
+    text: "Экономическая ось"
+  ui.cmd_field.enable:
+    text: "Включить"
+  ui.cmd_field.enabled:
+    text: "Включено"
+  ui.cmd_field.focus:
+    text: "Фокус"
+  ui.cmd_field.full_name_en:
+    text: "Полное имя (EN)"
+  ui.cmd_field.full_name_ru:
+    text: "Полное имя (RU)"
+  ui.cmd_field.game:
+    text: "Игра"
+  ui.cmd_field.game_profile:
+    text: "Профиль игры"
+  ui.cmd_field.goal_id:
+    text: "Цель"
+  ui.cmd_field.has_gm:
+    text: "Управляющий"
+  ui.cmd_field.headcount:
+    text: "Штат"
+  ui.cmd_field.heir_id:
+    text: "Наследник"
+  ui.cmd_field.heir_letter:
+    text: "Письмо наследнику"
+  ui.cmd_field.hire_manager:
+    text: "Нанять управляющего"
+  ui.cmd_field.hustle_id:
+    text: "Подработка"
+  ui.cmd_field.inscription:
+    text: "Посвящение"
+  ui.cmd_field.inst_axis:
+    text: "Институциональная ось"
+  ui.cmd_field.instrument:
+    text: "Инструмент"
+  ui.cmd_field.interrupt_id:
+    text: "Событие"
+  ui.cmd_field.is_primary:
+    text: "Основное жильё"
+  ui.cmd_field.item_def_id:
+    text: "Предмет"
+  ui.cmd_field.item_id:
+    text: "Предмет"
+  ui.cmd_field.kind:
+    text: "Тип"
+  ui.cmd_field.language_id:
+    text: "Язык"
+  ui.cmd_field.league_id:
+    text: "Лига"
+  ui.cmd_field.leverage_pct:
+    text: "Кредитное плечо (%)"
+  ui.cmd_field.loan_id:
+    text: "Кредит"
+  ui.cmd_field.major_id:
+    text: "Специальность"
+  ui.cmd_field.market_id:
+    text: "Биржевая бумага"
+  ui.cmd_field.medium:
+    text: "Формат"
+  ui.cmd_field.metric_kind:
+    text: "Целевой показатель"
+  ui.cmd_field.millis:
+    text: "Доли акций (миллидоли)"
+  ui.cmd_field.mode:
+    text: "Режим"
+  ui.cmd_field.months:
+    text: "Месяцев"
+  ui.cmd_field.name:
+    text: "Название"
+  ui.cmd_field.niche:
+    text: "Ниша"
+  ui.cmd_field.offense_id:
+    text: "Правонарушение"
+  ui.cmd_field.offer_slot:
+    text: "Предложение"
+  ui.cmd_field.op_id:
+    text: "Операция"
+  ui.cmd_field.origin:
+    text: "Происхождение"
+  ui.cmd_field.parent_id:
+    text: "Родитель"
+  ui.cmd_field.partner_id:
+    text: "Партнёр"
+  ui.cmd_field.party_id:
+    text: "Партия"
+  ui.cmd_field.patent_id:
+    text: "Патент"
+  ui.cmd_field.payment_mode:
+    text: "Способ оплаты"
+  ui.cmd_field.pet_id:
+    text: "Питомец"
+  ui.cmd_field.piece_id:
+    text: "Экспонат"
+  ui.cmd_field.pin:
+    text: "Закрепить контакт"
+  ui.cmd_field.plan:
+    text: "План"
+  ui.cmd_field.policy:
+    text: "Политика"
+  ui.cmd_field.policy_id:
+    text: "Законопроект"
+  ui.cmd_field.portfolio:
+    text: "Портфель"
+  ui.cmd_field.prenup:
+    text: "Брачный договор"
+  ui.cmd_field.preset:
+    text: "Пресет"
+  ui.cmd_field.principal:
+    text: "Номинал"
+  ui.cmd_field.priority:
+    text: "Приоритет"
+  ui.cmd_field.program:
+    text: "Программа"
+  ui.cmd_field.project_id:
+    text: "Проект"
+  ui.cmd_field.property_class:
+    text: "Класс объекта"
+  ui.cmd_field.property_id:
+    text: "Недвижимость"
+  ui.cmd_field.property_tier:
+    text: "Уровень жилья"
+  ui.cmd_field.prototype_id:
+    text: "Прототип"
+  ui.cmd_field.purchase_price:
+    text: "Цена покупки"
+  ui.cmd_field.qty:
+    text: "Количество"
+  ui.cmd_field.rate_type:
+    text: "Тип ставки"
+  ui.cmd_field.reason:
+    text: "Причина"
+  ui.cmd_field.recipient_id:
+    text: "Получатель"
+  ui.cmd_field.remote_tier:
+    text: "Удалёнка"
+  ui.cmd_field.resolution:
+    text: "Решение"
+  ui.cmd_field.ritual_id:
+    text: "Ритуал"
+  ui.cmd_field.role:
+    text: "Роль"
+  ui.cmd_field.room_kind:
+    text: "Комната"
+  ui.cmd_field.routine:
+    text: "Распорядок"
+  ui.cmd_field.scope:
+    text: "Охват"
+  ui.cmd_field.secret_id:
+    text: "Тайна"
+  ui.cmd_field.sector_id:
+    text: "Отрасль"
+  ui.cmd_field.seed_capital:
+    text: "Стартовый капитал"
+  ui.cmd_field.seq:
+    text: "Запись хроники"
+  ui.cmd_field.species:
+    text: "Вид"
+  ui.cmd_field.sport:
+    text: "Вид спорта"
+  ui.cmd_field.spouse_id:
+    text: "Партнёр в браке"
+  ui.cmd_field.stake_usd:
+    text: "Ставка (USD)"
+  ui.cmd_field.stance:
+    text: "Позиция"
+  ui.cmd_field.stat_id:
+    text: "Показатель"
+  ui.cmd_field.status:
+    text: "Статус"
+  ui.cmd_field.step:
+    text: "Этап"
+  ui.cmd_field.storylet_id:
+    text: "Событие"
+  ui.cmd_field.strategy:
+    text: "Стратегия"
+  ui.cmd_field.study_mode:
+    text: "Формат учёбы"
+  ui.cmd_field.surname_choice:
+    text: "Выбор фамилии"
+  ui.cmd_field.target_city_id:
+    text: "Целевой город"
+  ui.cmd_field.target_currency:
+    text: "Целевая валюта"
+  ui.cmd_field.target_firm_id:
+    text: "Целевая компания"
+  ui.cmd_field.target_gender:
+    text: "Гендер"
+  ui.cmd_field.target_id:
+    text: "Цель"
+  ui.cmd_field.target_iso3:
+    text: "Целевая страна"
+  ui.cmd_field.target_person_id:
+    text: "Персонаж"
+  ui.cmd_field.target_religion:
+    text: "Религия"
+  ui.cmd_field.target_role:
+    text: "Должность"
+  ui.cmd_field.target_rung:
+    text: "Ранг"
+  ui.cmd_field.target_value:
+    text: "Целевое значение"
+  ui.cmd_field.tenor_months:
+    text: "Срок (мес.)"
+  ui.cmd_field.term_months:
+    text: "Срок (мес.)"
+  ui.cmd_field.text:
+    text: "Текст"
+  ui.cmd_field.tier:
+    text: "Уровень"
+  ui.cmd_field.title:
+    text: "Название"
+  ui.cmd_field.track:
+    text: "Направление"
+  ui.cmd_field.use_loan:
+    text: "Образовательный кредит"
+  ui.cmd_field.use_mode:
+    text: "Режим использования"
+  ui.cmd_field.value:
+    text: "Значение"
+  ui.cmd_field.vehicle_id:
+    text: "Транспорт"
+  ui.cmd_field.vow_id:
+    text: "Жизненный обет"
+  ui.cmd_field.wager_usd:
+    text: "Ставка (USD)"
+  ui.cmd_field.whim_id:
+    text: "Желание / страх"
+  ui.cmd_field.work_id:
+    text: "Произведение"
+  ui.cmd_field.zone:
+    text: "Зона дороги"
+
+  # === v2.23.1 Complete Localized Command Titles (modern.cmd.*) ===
+  modern.cmd.accept_envoy_mission:
+    text: "Принять дипломатическую миссию"
+  modern.cmd.accept_illicit_campaign_funds:
+    text: "Принять теневое финансирование кампании"
+  modern.cmd.accept_kinship_guardianship:
+    text: "Взять родственную опеку"
+  modern.cmd.accept_opportunity:
+    text: "Принять возможность"
+  modern.cmd.accept_witness_protection:
+    text: "Войти в программу защиты свидетелей"
+  modern.cmd.acquire_collection_piece:
+    text: "Приобрести экспонат коллекции"
+  modern.cmd.acquire_firm:
+    text: "Поглотить компанию (M&A)"
+  modern.cmd.add_custom_goal:
+    text: "Добавить личную цель"
+  modern.cmd.add_journal_note:
+    text: "Добавить заметку в дневник"
+  modern.cmd.adopt_pet:
+    text: "Завести питомца"
+  modern.cmd.advance_passion_project:
+    text: "Продвинуть дело жизни"
+  modern.cmd.advance_self_build_stage:
+    text: "Продвинуть этап самостроя"
+  modern.cmd.appeal_deportation:
+    text: "Обжаловать депортацию"
+  modern.cmd.appeal_wrongful_conviction:
+    text: "Обжаловать приговор"
+  modern.cmd.apply_civic_appointment:
+    text: "Податься на госдолжность"
+  modern.cmd.apply_job:
+    text: "Податься на вакансию"
+  modern.cmd.apply_military_academy:
+    text: "Поступить в военную академию"
+  modern.cmd.apply_regularization:
+    text: "Подать на легализацию статуса"
+  modern.cmd.apply_sanctions_license:
+    text: "Запросить санкционную лицензию"
+  modern.cmd.apply_semester_exchange:
+    text: "Податься на семестровый обмен"
+  modern.cmd.apply_visa:
+    text: "Подать на визу / ВНЖ"
+  modern.cmd.apply_welfare:
+    text: "Оформить социальное пособие"
+  modern.cmd.assign_business_heir:
+    text: "Назначить преемника бизнеса"
+  modern.cmd.assign_business_premises:
+    text: "Назначить помещение для бизнеса"
+  modern.cmd.attempt_defection:
+    text: "Попытаться бежать из страны"
+  modern.cmd.attempt_irregular_crossing:
+    text: "Нелегальное пересечение границы"
+  modern.cmd.attend_hobby_club:
+    text: "Посетить клуб по интересам"
+  modern.cmd.attend_therapy:
+    text: "Психотерапия (вкл/выкл)"
+  modern.cmd.become_foster_parent:
+    text: "Стать приёмным родителем"
+  modern.cmd.biotech_therapy:
+    text: "Биотех-терапия долголетия"
+  modern.cmd.borrow_moneylender:
+    text: "Занять у ростовщика"
+  modern.cmd.bribe_official:
+    text: "Дать взятку чиновнику"
+  modern.cmd.buy_asset:
+    text: "Купить биржевой актив"
+  modern.cmd.buy_bond:
+    text: "Купить гособлигацию"
+  modern.cmd.buy_item:
+    text: "Купить предмет / подписку"
+  modern.cmd.campaign_action:
+    text: "Действие избирательной кампании"
+  modern.cmd.cancel_covert_op:
+    text: "Отменить скрытую операцию"
+  modern.cmd.cancel_subscription:
+    text: "Отменить подписку"
+  modern.cmd.cancer_screening:
+    text: "Онкоскрининг"
+  modern.cmd.cast_election_vote:
+    text: "Проголосовать на выборах"
+  modern.cmd.change_housing:
+    text: "Сменить жильё"
+  modern.cmd.co_own_property:
+    text: "Совместная покупка недвижимости"
+  modern.cmd.commercialize_prototype:
+    text: "Коммерциализировать прототип"
+  modern.cmd.commit_lp_fund:
+    text: "Войти в фонд как инвестор"
+  modern.cmd.commit_offense:
+    text: "Совершить правонарушение"
+  modern.cmd.confront_fear:
+    text: "Преодолеть страх"
+  modern.cmd.contest_primary:
+    text: "Участвовать в праймериз"
+  modern.cmd.contribute_retirement:
+    text: "Пополнить пенсионный счёт"
+  modern.cmd.corporate_buyback:
+    text: "Обратный выкуп акций"
+  modern.cmd.corporate_espionage:
+    text: "Промышленный шпионаж"
+  modern.cmd.counter_intel:
+    text: "Контрразведка"
+  modern.cmd.create_child_trust:
+    text: "Создать траст для ребёнка"
+  modern.cmd.create_foundation:
+    text: "Создать благотворительный фонд"
+  modern.cmd.dating_message:
+    text: "Написать в дейтинге"
+  modern.cmd.day_labor:
+    text: "Подённая подработка"
+  modern.cmd.declare_candidacy:
+    text: "Выдвинуть кандидатуру"
+  modern.cmd.demand_blackmail:
+    text: "Шантажировать компроматом"
+  modern.cmd.deposit_savings:
+    text: "Пополнить накопительный счёт"
+  modern.cmd.designate_heirloom:
+    text: "Назначить семейную реликвию"
+  modern.cmd.direct_foundation_grant:
+    text: "Выдать грант фонда"
+  modern.cmd.dismiss_whim:
+    text: "Отклонить желание"
+  modern.cmd.distance_peer:
+    text: "Дистанцироваться от контакта"
+  modern.cmd.divorce:
+    text: "Подать на развод"
+  modern.cmd.donate_blood:
+    text: "Сдать кровь"
+  modern.cmd.donate_charity:
+    text: "Пожертвовать на благотворительность"
+  modern.cmd.draft_legislation:
+    text: "Внести законопроект"
+  modern.cmd.draft_prenup:
+    text: "Составить брачный договор"
+  modern.cmd.draw_credit_line:
+    text: "Снять с кредитной линии"
+  modern.cmd.draw_heloc:
+    text: "Открыть кредит под залог жилья"
+  modern.cmd.draw_sbloc:
+    text: "Взять кредит под залог портфеля"
+  modern.cmd.drop_hobby:
+    text: "Оставить хобби"
+  modern.cmd.elect_palliative_care:
+    text: "Выбрать паллиативный уход"
+  modern.cmd.enact_civic_policy:
+    text: "Принять государственную меру"
+  modern.cmd.end_sabbatical_early:
+    text: "Досрочно завершить саббатикал"
+  modern.cmd.enroll_education:
+    text: "Поступить на обучение"
+  modern.cmd.enter_circuit_race:
+    text: "Выйти на кольцевую гонку"
+  modern.cmd.enter_competition:
+    text: "Участвовать в соревновании"
+  modern.cmd.enter_exam_retake_year:
+    text: "Взять год на пересдачу экзаменов"
+  modern.cmd.enter_shelter:
+    text: "Обратиться в приют"
+  modern.cmd.enter_street_race:
+    text: "Участвовать в уличной гонке"
+  modern.cmd.establish_family_office:
+    text: "Учредить семейный офис"
+  modern.cmd.establish_homestead:
+    text: "Основать хозяйство"
+  modern.cmd.establish_presidential_foundation:
+    text: "Создать президентский фонд"
+  modern.cmd.estrange_relative:
+    text: "Разорвать связь с родственником"
+  modern.cmd.exit_business:
+    text: "Продать бизнес"
+  modern.cmd.expand_venue_location:
+    text: "Открыть новую точку"
+  modern.cmd.expunge_record:
+    text: "Погасить судимость"
+  modern.cmd.family_plan:
+    text: "Планирование семьи и ЭКО"
+  modern.cmd.file_bankruptcy:
+    text: "Подать на банкротство"
+  modern.cmd.file_civil_lawsuit:
+    text: "Подать гражданский иск"
+  modern.cmd.file_patent:
+    text: "Зарегистрировать патент"
+  modern.cmd.fo_allocate:
+    text: "Распределить капитал офиса"
+  modern.cmd.found_political_party:
+    text: "Основать политическую партию"
+  modern.cmd.found_syndicate_crew:
+    text: "Создать группировку"
+  modern.cmd.fund_family_office:
+    text: "Пополнить семейный офис"
+  modern.cmd.gamble_session:
+    text: "Игровая сессия"
+  modern.cmd.handover_business:
+    text: "Передать управление бизнесом"
+  modern.cmd.harvest_tax_loss:
+    text: "Зафиксировать налоговый убыток"
+  modern.cmd.have_child:
+    text: "Завести ребёнка"
+  modern.cmd.hire_pi:
+    text: "Нанять частного детектива"
+  modern.cmd.incorporate_creator_channel:
+    text: "Зарегистрировать медиа-студию"
+  modern.cmd.incorporate_side_hustle:
+    text: "Оформить подработку в бизнес"
+  modern.cmd.invest_angel:
+    text: "Ангельская инвестиция"
+  modern.cmd.join_syndicate:
+    text: "Вступить в синдикат"
+  modern.cmd.launch_franchise_network:
+    text: "Запустить франшизу"
+  modern.cmd.launch_proxy_fight:
+    text: "Начать борьбу доверенностей"
+  modern.cmd.launch_rd_program:
+    text: "Запустить НИОКР"
+  modern.cmd.launder_proceeds:
+    text: "Отмыть доходы"
+  modern.cmd.leak_to_press:
+    text: "Слить компромат в прессу"
+  modern.cmd.legal_defense:
+    text: "Нанять юридическую защиту"
+  modern.cmd.loan_collection_to_museum:
+    text: "Передать коллекцию в музей"
+  modern.cmd.lobby_policy:
+    text: "Лоббировать закон"
+  modern.cmd.maintain_vehicle:
+    text: "Обслужить транспорт"
+  modern.cmd.manage_dating_profile:
+    text: "Настроить анкету знакомств"
+  modern.cmd.manage_special_needs_care:
+    text: "Настроить особый уход"
+  modern.cmd.manage_syndicate_racket:
+    text: "Управлять рэкетом синдиката"
+  modern.cmd.manage_term_life:
+    text: "Управлять страхованием жизни"
+  modern.cmd.manage_union:
+    text: "Участие в профсоюзе"
+  modern.cmd.marry:
+    text: "Заключить брак"
+  modern.cmd.negotiate_amendment:
+    text: "Согласовать поправку"
+  modern.cmd.negotiate_cola_raise:
+    text: "Договориться о повышении зарплаты"
+  modern.cmd.negotiate_nda:
+    text: "Заключить соглашение о неразглашении"
+  modern.cmd.network_give:
+    text: "Оказать деловую услугу"
+  modern.cmd.offshore_transfer:
+    text: "Перевод на офшорный счёт"
+  modern.cmd.open_bank_account:
+    text: "Открыть банковский счёт"
+  modern.cmd.open_cd:
+    text: "Открыть срочный вклад"
+  modern.cmd.open_mobile_wallet:
+    text: "Открыть мобильный кошелёк"
+  modern.cmd.open_reverse_mortgage:
+    text: "Оформить обратную ипотеку"
+  modern.cmd.pass_to_heir:
+    text: "Передать династию наследнику"
+  modern.cmd.pin_memory_anchor:
+    text: "Закрепить памятное событие"
+  modern.cmd.pin_opportunity:
+    text: "Закрепить возможность"
+  modern.cmd.preemptive_confess:
+    text: "Явка с повинной"
+  modern.cmd.prepay_loan:
+    text: "Досрочно погасить кредит"
+  modern.cmd.preventive_screening:
+    text: "Профилактический медосмотр"
+  modern.cmd.promote_and_relocate:
+    text: "Переехать в мировой город"
+  modern.cmd.promote_syndicate_rank:
+    text: "Повысить ранг в синдикате"
+  modern.cmd.propose_open_relationship:
+    text: "Предложить открытые отношения"
+  modern.cmd.publish_paper:
+    text: "Опубликовать научную статью"
+  modern.cmd.publish_political_memoir:
+    text: "Издать политические мемуары"
+  modern.cmd.publish_work:
+    text: "Опубликовать произведение"
+  modern.cmd.quit_habit:
+    text: "Бросить привычку"
+  modern.cmd.raise_fo_lp_capital:
+    text: "Привлечь капитал в семейный офис"
+  modern.cmd.raise_funding_round:
+    text: "Привлечь венчурный раунд"
+  modern.cmd.recruit_cofounder:
+    text: "Найти сооснователя"
+  modern.cmd.recruit_crew:
+    text: "Нанять бойца в команду"
+  modern.cmd.recruit_party_candidate:
+    text: "Выдвинуть кандидата от партии"
+  modern.cmd.redeem_cd:
+    text: "Закрыть срочный вклад"
+  modern.cmd.refinance_business_debt:
+    text: "Рефинансировать долг бизнеса"
+  modern.cmd.refinance_loan:
+    text: "Рефинансировать кредит"
+  modern.cmd.register_birth:
+    text: "Оформить свидетельство о рождении"
+  modern.cmd.rehab_program:
+    text: "Пройти реабилитацию"
+  modern.cmd.relocate:
+    text: "Переехать в город"
+  modern.cmd.rename_pet:
+    text: "Переименовать питомца"
+  modern.cmd.renovate_property:
+    text: "Отремонтировать недвижимость"
+  modern.cmd.renovate_property_room:
+    text: "Обустроить комнату дома"
+  modern.cmd.repair_property:
+    text: "Починить недвижимость"
+  modern.cmd.repay_business_debt:
+    text: "Погасить долг бизнеса"
+  modern.cmd.repay_credit_line:
+    text: "Погасить кредитную линию"
+  modern.cmd.repay_heloc:
+    text: "Погасить кредит под залог жилья"
+  modern.cmd.repay_sbloc:
+    text: "Погасить кредит под залог портфеля"
+  modern.cmd.request_accommodation:
+    text: "Запросить адаптацию условий"
+  modern.cmd.request_family_shelter:
+    text: "Попросить приют у семьи"
+  modern.cmd.request_ict:
+    text: "Запросить перевод внутри компании"
+  modern.cmd.resign_civic_office:
+    text: "Уйти в отставку"
+  modern.cmd.resolve_dispute:
+    text: "Урегулировать семейный спор"
+  modern.cmd.resolve_interrupt:
+    text: "Принять решение"
+  modern.cmd.resolve_vow_crossroads:
+    text: "Разрешить кризис обета"
+  modern.cmd.retire:
+    text: "Выйти на пенсию"
+  modern.cmd.retire_from_sport:
+    text: "Завершить спортивную карьеру"
+  modern.cmd.romance_action:
+    text: "Романтическое действие"
+  modern.cmd.run_campaign:
+    text: "Запустить поиск вакансий"
+  modern.cmd.sandbox_adjust_stat:
+    text: "Песочница: изменить показатель"
+  modern.cmd.sandbox_grant_cash:
+    text: "Песочница: выдать деньги"
+  modern.cmd.sandbox_teleport_city:
+    text: "Песочница: телепорт в город"
+  modern.cmd.sandbox_trigger_storylet:
+    text: "Песочница: вызвать событие"
+  modern.cmd.schedule_bout_or_season:
+    text: "Назначить бой / сезон"
+  modern.cmd.secondary_offering:
+    text: "Вторичное размещение акций"
+  modern.cmd.sell_all_assets:
+    text: "Продать все активы"
+  modern.cmd.sell_asset:
+    text: "Продать биржевой актив"
+  modern.cmd.sell_bond:
+    text: "Продать гособлигацию"
+  modern.cmd.sell_catalog_rights:
+    text: "Продать права на каталог"
+  modern.cmd.sell_item:
+    text: "Продать предмет"
+  modern.cmd.sell_property:
+    text: "Продать недвижимость"
+  modern.cmd.send_remittance_one_off:
+    text: "Отправить разовый перевод"
+  modern.cmd.separate:
+    text: "Разъехаться с супругом"
+  modern.cmd.set_business_levers:
+    text: "Настроить рычаги бизнеса"
+  modern.cmd.set_cadence:
+    text: "Задать шаг времени"
+  modern.cmd.set_child_care:
+    text: "Выбрать уход за детьми"
+  modern.cmd.set_child_heritage_plan:
+    text: "Выбрать культурный план ребёнка"
+  modern.cmd.set_child_school:
+    text: "Выбрать школу для ребёнка"
+  modern.cmd.set_childhood_activity:
+    text: "Выбрать кружок детства"
+  modern.cmd.set_commute_mode:
+    text: "Выбрать способ дороги"
+  modern.cmd.set_contact_pin:
+    text: "Закрепить / открепить контакт"
+  modern.cmd.set_contraception:
+    text: "Настроить контрацепцию"
+  modern.cmd.set_corporate_governance:
+    text: "Настроить корпоративное управление"
+  modern.cmd.set_creator_channel_policy:
+    text: "Настроить стратегию канала"
+  modern.cmd.set_focus:
+    text: "Сменить жизненный фокус"
+  modern.cmd.set_household_finance:
+    text: "Настроить семейный бюджет"
+  modern.cmd.set_life_rhythm:
+    text: "Настроить ритм недели"
+  modern.cmd.set_lifestyle:
+    text: "Выбрать уровень жизни"
+  modern.cmd.set_national_budget:
+    text: "Принять национальный бюджет"
+  modern.cmd.set_nickname_epitaph:
+    text: "Задать прозвище и эпитафию"
+  modern.cmd.set_organ_donor_status:
+    text: "Указать статус донора органов"
+  modern.cmd.set_parent_care:
+    text: "Выбрать уход за родителями"
+  modern.cmd.set_party_platform:
+    text: "Обновить платформу партии"
+  modern.cmd.set_prison_routine:
+    text: "Выбрать тюремный распорядок"
+  modern.cmd.set_property_decor:
+    text: "Выбрать стиль интерьера"
+  modern.cmd.set_property_rent:
+    text: "Установить арендную ставку"
+  modern.cmd.set_remittance:
+    text: "Настроить ежемесячный перевод"
+  modern.cmd.set_restaurant_ops:
+    text: "Настроить работу ресторана"
+  modern.cmd.set_retirement_pursuit:
+    text: "Выбрать занятие на пенсии"
+  modern.cmd.set_school_option:
+    text: "Выбрать школьный профиль"
+  modern.cmd.set_social_priority:
+    text: "Настроить приоритет круга"
+  modern.cmd.set_tax_retainer:
+    text: "Подключить налогового советника"
+  modern.cmd.set_will:
+    text: "Обновить завещание"
+  modern.cmd.settle_civil_lawsuit:
+    text: "Урегулировать гражданский иск"
+  modern.cmd.sign_sports_endorsement:
+    text: "Подписать рекламный контракт"
+  modern.cmd.social_action:
+    text: "Пообщаться с контактом"
+  modern.cmd.spinout_deep_tech:
+    text: "Выделить диптех-стартап"
+  modern.cmd.sponsor_relative_visa:
+    text: "Оформить визу воссоединения"
+  modern.cmd.start_business:
+    text: "Основать бизнес"
+  modern.cmd.start_creative_project:
+    text: "Начать творческий проект"
+  modern.cmd.start_gap_year:
+    text: "Взять академический год"
+  modern.cmd.start_hobby:
+    text: "Начать хобби"
+  modern.cmd.start_land_development:
+    text: "Начать застройку участка"
+  modern.cmd.start_passion_project:
+    text: "Начать дело жизни"
+  modern.cmd.start_prototype:
+    text: "Начать разработку прототипа"
+  modern.cmd.start_sabbatical:
+    text: "Уйти в саббатикал"
+  modern.cmd.start_self_build:
+    text: "Начать самострой дома"
+  modern.cmd.swap_retail_fx:
+    text: "Обменять наличную валюту"
+  modern.cmd.switch_alternative_dwelling:
+    text: "Перейти на альтернативное жильё"
+  modern.cmd.syndicate_buyout_clean:
+    text: "Откупиться от синдиката"
+  modern.cmd.take_business_debt:
+    text: "Привлечь корпоративный долг"
+  modern.cmd.take_civil_service_exam:
+    text: "Сдать экзамен на госслужбу"
+  modern.cmd.take_company_public:
+    text: "Вывести компанию на IPO"
+  modern.cmd.take_language_course:
+    text: "Записаться на языковой курс"
+  modern.cmd.take_life_vow:
+    text: "Дать жизненный обет"
+  modern.cmd.take_medical_leave:
+    text: "Взять больничный отпуск"
+  modern.cmd.take_mortgage:
+    text: "Купить недвижимость / ипотеку"
+  modern.cmd.take_private_lbo:
+    text: "Выкупить компанию с биржи"
+  modern.cmd.take_vacation:
+    text: "Уйти в отпуск"
+  modern.cmd.tend_homestead:
+    text: "Ухаживать за хозяйством"
+  modern.cmd.toggle_autopilot:
+    text: "Включить / выключить автопилот"
+  modern.cmd.toggle_bucket_goal:
+    text: "Переключить цель списка желаний"
+  modern.cmd.toggle_gambling_self_exclusion:
+    text: "Самоисключение из азартных игр"
+  modern.cmd.toggle_hrt:
+    text: "Гормональная терапия (ЗГТ)"
+  modern.cmd.toggle_job_search:
+    text: "Переключить поиск работы"
+  modern.cmd.toggle_property_rental:
+    text: "Настроить аренду недвижимости"
+  modern.cmd.toggle_psych_med:
+    text: "Медикаментозная терапия"
+  modern.cmd.toggle_ritual:
+    text: "Переключить личный ритуал"
+  modern.cmd.toggle_side_hustle:
+    text: "Переключить подработку"
+  modern.cmd.toggle_star_chronicle:
+    text: "Отметить запись хроники"
+  modern.cmd.trade_in_vehicle:
+    text: "Обменять автомобиль по трейд-ин"
+  modern.cmd.train_pet:
+    text: "Дрессировать питомца"
+  modern.cmd.tune_vehicle:
+    text: "Тюнинг автомобиля"
+  modern.cmd.update_routine_habits:
+    text: "Настроить сон и питание"
+  modern.cmd.upgrade_hobby_tier:
+    text: "Повысить уровень хобби"
+  modern.cmd.veto_legislation:
+    text: "Подписать или ветировать закон"
+  modern.cmd.visit_clinic_workup:
+    text: "Пройти обследование в клинике"
+  modern.cmd.withdraw_retirement:
+    text: "Снять с пенсионного счёта"
+  modern.cmd.withdraw_savings:
+    text: "Снять с накопительного счёта"
+  modern.cmd.write_heir_letter:
+    text: "Написать письмо наследнику"

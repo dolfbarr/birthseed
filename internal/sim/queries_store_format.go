@@ -85,14 +85,14 @@ func formatItemBonusesText(def kernel.ItemDef, ru bool) string {
 		if ru {
 			parts = append(parts, fmt.Sprintf("-%d нагр. путь", ef.CommuteBWSave))
 		} else {
-			parts = append(parts, fmt.Sprintf("-%d BW Commute", ef.CommuteBWSave))
+			parts = append(parts, fmt.Sprintf("-%d Load Commute", ef.CommuteBWSave))
 		}
 	}
 	if ef.RemoteBWSave > 0 {
 		if ru {
 			parts = append(parts, fmt.Sprintf("-%d нагр. дом", ef.RemoteBWSave))
 		} else {
-			parts = append(parts, fmt.Sprintf("-%d BW Work/Study", ef.RemoteBWSave))
+			parts = append(parts, fmt.Sprintf("-%d Load Work/Study", ef.RemoteBWSave))
 		}
 	}
 	if ef.AmbientStressOffset < 0 {
@@ -147,7 +147,7 @@ func formatItemBonusesText(def kernel.ItemDef, ru bool) string {
 		if ru {
 			parts = append(parts, fmt.Sprintf("-%d нагр. быт", ef.DomesticBWSave))
 		} else {
-			parts = append(parts, fmt.Sprintf("-%d BW Home", ef.DomesticBWSave))
+			parts = append(parts, fmt.Sprintf("-%d Load Home", ef.DomesticBWSave))
 		}
 	}
 	if ef.CrimeHazardDiscount > 0 {
