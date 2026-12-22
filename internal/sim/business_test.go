@@ -51,7 +51,7 @@ func TestOwnedBusinessLifecycleCovenantsExitAndRentalOccupancyLock(t *testing.T)
 	}
 	bizID := bizIDs[0]
 
-	// 1b. Self-managed cap: owning delegated businesses (HireManager=true) is unlimited, but >2 self-managed is blocked!
+	// 1b. v2.11.0 N1: 3rd un-delegated self-managed business is allowed (governed organically by convex SelfManagedBusinessBW).
 	for attempt := 0; attempt < 12 && len(ws.Entities.ByKind(kernel.KindBusiness)) < 2; attempt++ {
 		mustApply(t, eng, sim.CmdStartBusiness, sim.StartBusinessPayload{
 			CityID: austinID, SectorID: "energy", SeedCapital: 5_000_000,
@@ -60,8 +60,8 @@ func TestOwnedBusinessLifecycleCovenantsExitAndRentalOccupancyLock(t *testing.T)
 	rawThirdSelf, _ := sim.MarshalPayload(sim.StartBusinessPayload{
 		CityID: austinID, SectorID: "finance", SeedCapital: 5_000_000,
 	})
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawThirdSelf}); err == nil {
-		t.Fatal("expected 3rd un-delegated self-managed business to be rejected")
+	if prev3 := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdStartBusiness, Payload: rawThirdSelf}); !prev3.Valid {
+		t.Fatalf("expected 3rd self-managed business preview valid under v2.11.0 soft-caps, got %+v", prev3)
 	}
 	// Delegated launch (HireManager=true) is allowed and does NOT cause instant death!
 	for attempt := 0; attempt < 12 && len(ws.Entities.ByKind(kernel.KindBusiness)) < 3; attempt++ {
@@ -215,10 +215,11 @@ func TestSetBusinessLeversEnforcesSelfManagedCap(t *testing.T) {
 		Headcount:  4,
 		HasGM:      false,
 	})
-	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdSetBusinessLevers, Payload: rawFlip}); prev.Valid {
-		t.Fatal("expected set_business_levers Plan to reject removing GM when already self-managing 2 firms")
+	// v2.11.0 N1: removing GM is permitted (governed by convex SelfManagedBusinessBW + BandwidthOverloadStress).
+	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdSetBusinessLevers, Payload: rawFlip}); !prev.Valid {
+		t.Fatalf("expected set_business_levers Plan to allow removing GM under v2.11.0 soft-caps, got %+v", prev)
 	}
-	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdSetBusinessLevers, Payload: rawFlip}); err == nil {
-		t.Fatal("expected Apply to reject 3rd self-managed firm via HasGM toggle")
+	if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdSetBusinessLevers, Payload: rawFlip}); err != nil {
+		t.Fatalf("expected Apply to allow 3rd self-managed firm under v2.11.0 soft-caps: %v", err)
 	}
 }

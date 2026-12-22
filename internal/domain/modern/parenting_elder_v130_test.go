@@ -93,11 +93,8 @@ func TestV130ParentingDomainHelpers(t *testing.T) {
 	if dev.Focus != modern.ChildFocusBalanced || dev.ParentInvolvement != 55 {
 		t.Fatalf("unexpected default ChildDev: %+v", dev)
 	}
-	if !modern.AddChildExtra(dev, modern.ExtraYouthSports) || !modern.AddChildExtra(dev, modern.ExtraMusicArts) {
-		t.Fatal("expected adding 2 extras to succeed")
-	}
-	if modern.AddChildExtra(dev, modern.ExtraDebateModelUN) {
-		t.Fatal("expected 3rd extra blocked by MaxChildExtracurriculars")
+	if !modern.AddChildExtra(dev, modern.ExtraYouthSports) || !modern.AddChildExtra(dev, modern.ExtraMusicArts) || !modern.AddChildExtra(dev, modern.ExtraDebateModelUN) {
+		t.Fatal("expected adding 3 extras to succeed under soft-capped MaxChildExtracurriculars=6")
 	}
 	if !slices.IsSorted(dev.Extracurriculars) || !modern.HasChildExtra(dev, modern.ExtraMusicArts) {
 		t.Fatalf("expected sorted extras containing music_arts, got %v", dev.Extracurriculars)

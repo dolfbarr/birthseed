@@ -79,6 +79,16 @@ func (*System) v130ElderCareStressDelta(
 			}
 		}
 	}
+	// v2.11.0 N1: heavy extracurricular schedules (>2 per child) add coordination stress for the parent.
+	for _, edge := range ws.Graph.Outgoing(pid, kernel.RelChild) {
+		cEnt := ws.Entities.Get(edge.OtherEnd(pid))
+		if cEnt == nil || !cEnt.Alive {
+			continue
+		}
+		if cpc, okC, _ := kernel.BorrowComponent[modern.PersonComponent](cEnt, comps, modern.CompPerson); okC && cpc.AgeYears < 18 && cpc.ChildDev != nil && len(cpc.ChildDev.Extracurriculars) > 2 {
+			delta += 1.5 * float64(len(cpc.ChildDev.Extracurriculars)-2)
+		}
+	}
 	return delta
 }
 

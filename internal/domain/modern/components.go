@@ -472,6 +472,10 @@ type FirmComponent struct {
 	ProxyFightCooldownUntil  kernel.Tick       `json:"proxy_fight_cooldown_until,omitempty"`
 	LastDebtRefiTick         kernel.Tick       `json:"last_debt_refi_tick,omitempty"`
 	FrozenByCountryID        kernel.EntityID   `json:"frozen_by_country_id,omitempty"`
+
+	// v2.11.0 Real-Sim Payroll Integrity: employer payroll arrears & streak when firm cash is exhausted (omitempty).
+	PayrollArrears       kernel.Amount `json:"payroll_arrears,omitempty"`
+	PayrollArrearsStreak int           `json:"payroll_arrears_streak,omitempty"`
 }
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
@@ -1023,6 +1027,11 @@ type PersonComponent struct {
 
 	// v2.10.0 Stateful Long-Arc Memory Anchors (capped <= 24, omitempty for golden snapshot compat).
 	MemoryAnchors []MemoryAnchor `json:"memory_anchors,omitempty"`
+
+	// v2.11.0 Organic Soft-Caps backward-compatible scalar->slice upgrades (omitempty for golden snapshot compat).
+	ActiveSideHustles     []ActiveSideHustleRecord `json:"active_side_hustles,omitempty"`
+	EnrolledDegrees       []EnrolledDegree         `json:"enrolled_degrees,omitempty"`
+	ActiveLanguageCourses []string                 `json:"active_language_courses,omitempty"`
 }
 
 // CapitalTaxLedger tracks annual realized capital gains/losses, loss carryforward, and wash-sale windows (v1.4.0).

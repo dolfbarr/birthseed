@@ -270,6 +270,7 @@ func (s *System) resolveMaturedOps(ctx *kernel.TickContext, sc *modern.SecretsSt
 		return false
 	}
 	changed := false
+	totalActiveOps := len(sc.ActiveOps)
 	remaining := sc.ActiveOps[:0]
 	for i := range sc.ActiveOps {
 		op := sc.ActiveOps[i]
@@ -278,6 +279,9 @@ func (s *System) resolveMaturedOps(ctx *kernel.TickContext, sc *modern.SecretsSt
 			continue
 		}
 		changed = true
+		if totalActiveOps > 1 {
+			op.DetectionRisk = kernel.Clamp(op.DetectionRisk*modern.CovertOpsExposureHeatMult(totalActiveOps), 0, 0.95)
+		}
 		switch op.OpKind {
 		case modern.CovertOpPIBasic, modern.CovertOpPICorporate:
 			s.resolvePIOp(ctx, sc, op)

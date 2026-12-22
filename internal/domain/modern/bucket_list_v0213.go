@@ -15,7 +15,7 @@ const (
 	BucketCatCareerCivic  = "career_civic"
 
 	BucketListMinSelection = 3
-	BucketListMaxSelection = 5
+	BucketListMaxSelection = 16
 )
 
 // BucketGoalDef defines a canonical milestone target evaluable against live character state.
@@ -142,7 +142,7 @@ func BucketFulfillmentRating(completed, total int) string {
 		return "unfulfilled"
 	}
 	if completed >= total {
-		if completed >= BucketListMaxSelection {
+		if completed >= BucketListFocusCount {
 			return "legendary"
 		}
 		return "fulfilled"

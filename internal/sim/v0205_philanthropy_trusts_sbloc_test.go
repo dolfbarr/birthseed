@@ -489,10 +489,11 @@ func TestV0205AngelLPMarketsAndSBLOCMarginCallLifecycle(t *testing.T) {
 			t.Fatalf("Advance safe harbor yr2: %v", err)
 		}
 	}
+	// v2.11.0 N1: 3rd Child Trust is allowed (safety ceiling ChildTrustMaxPerChild=8).
 	if prev := previewV0205(t, engSafe, "en", sim.CmdCreateChildTrust, sim.CreateChildTrustPayload{
 		ChildID: cSafe.ID, Amount: 10_000_000, UnlockAge: 18, Stipulation: modern.TrustStipNone,
-	}); prev.Valid {
-		t.Fatal("expected rejection above 2 active Child Trusts per child")
+	}); !prev.Valid {
+		t.Fatalf("expected 3rd Child Trust allowed under v2.11.0 soft-caps, got %+v", prev)
 	}
 	for range 12 {
 		engSafe.State.PendingInterrupts = nil

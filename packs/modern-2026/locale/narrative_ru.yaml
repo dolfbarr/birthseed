@@ -882,5 +882,29 @@ strings:
     text: "Испытание"
   modern.anchor.kind.civic:
     text: "Гражданская служба"
+  modern.anchor.kind.pinned:
+    text: "Закреплённое воспоминание"
   modern.anchor.kind.default:
     text: "Веха"
+
+  # v2.11.0 Wave B Foundation strings (payroll arrears, sandbox god-mode, pinned anchors, creator studio incorporation)
+  modern.chron.payroll_arrears:
+    text: "У компании {{.Firm}} не хватило средств на полную зарплату (задолженность {{.Amount}})."
+  modern.chron.sandbox_adjusted:
+    text: "Применена настройка песочницы: {{.Detail}}."
+  modern.chron.creator_channel_incorporated:
+    text: "Медиаканал преобразован в студию {{.Business}}."
+  modern.creative.studio_business_name:
+    text: "Медиастудия «{{.Niche}}»"
+  ui.cmd.sandbox_adjust_stat:
+    text: "Песочница: изменить показатель"
+  ui.cmd.sandbox_grant_cash:
+    text: "Песочница: изменить баланс"
+  ui.cmd.sandbox_teleport_city:
+    text: "Песочница: перенестись в город"
+  ui.cmd.sandbox_trigger_storylet:
+    text: "Песочница: запустить событие"
+  ui.cmd.pin_memory_anchor:
+    text: "Закрепить веху из хроники"
+  ui.cmd.incorporate_creator_channel:
+    text: "Открыть медиастудию канала"

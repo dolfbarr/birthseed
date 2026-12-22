@@ -18,9 +18,23 @@ export interface SidecarOptions {
   binaryPath: string;
   dataDir: string;
   lang?: string;
+  workshopDirs?: string[];
   extraArgs?: string[];
   startupTimeoutMs?: number;
   shutdownTimeoutMs?: number;
+}
+
+export function parseWorkshopDirsEnv(raw?: string): string[] {
+  if (!raw) return [];
+  const sep = process.platform === 'win32' ? /[;,]/ : /[:,]/;
+  const out: string[] = [];
+  for (const part of raw.split(sep)) {
+    const trimmed = part.trim();
+    if (trimmed && !out.includes(trimmed)) {
+      out.push(trimmed);
+    }
+  }
+  return out;
 }
 
 export function resolveSidecarBinaryPath(resourcesPath: string, devRepoRoot?: string): string {
@@ -104,6 +118,16 @@ export class SidecarSupervisor {
     ];
     if (this.opts.lang) {
       args.push('--lang', this.opts.lang);
+    }
+    const orderedPackDirs: string[] = [];
+    for (const d of [...(this.opts.workshopDirs ?? []), ...parseWorkshopDirsEnv(process.env.BIRTHSEED_WORKSHOP_DIRS)]) {
+      const trimmed = d.trim();
+      if (trimmed && !orderedPackDirs.includes(trimmed)) {
+        orderedPackDirs.push(trimmed);
+      }
+    }
+    for (const dir of orderedPackDirs) {
+      args.push('--pack-dir', dir);
     }
     if (this.opts.extraArgs && this.opts.extraArgs.length > 0) {
       args.push(...this.opts.extraArgs);

@@ -100,14 +100,14 @@ func ApplyBirthEra(ws *kernel.WorldState, reg *kernel.ComponentRegistry, era str
 		cc.NeutralRate = clampEraFloat(cc.NeutralRate+rateDelta, 0.005, 0.22)
 		cc.PrevPolicyRate = clampEraFloat(cc.PrevPolicyRate+rateDelta, 0.0025, 0.25)
 		if ent.BaseStats != nil {
-			if v, ok := ent.BaseStats["core:stat:gdp_growth"]; ok {
-				ent.BaseStats["core:stat:gdp_growth"] = clampEraFloat(v+growthDelta, -0.04, 0.12)
+			if v, ok := ent.BaseStats["modern:stat:gdp_growth"]; ok {
+				ent.BaseStats["modern:stat:gdp_growth"] = clampEraFloat(v+growthDelta, -0.04, 0.12)
 			}
-			if v, ok := ent.BaseStats["core:stat:inflation"]; ok {
-				ent.BaseStats["core:stat:inflation"] = clampEraFloat(v+inflDelta, 0.005, 0.35)
+			if v, ok := ent.BaseStats["modern:stat:inflation"]; ok {
+				ent.BaseStats["modern:stat:inflation"] = clampEraFloat(v+inflDelta, 0.005, 0.35)
 			}
-			if v, ok := ent.BaseStats["core:stat:policy_rate"]; ok {
-				ent.BaseStats["core:stat:policy_rate"] = clampEraFloat(v+rateDelta, 0.0025, 0.25)
+			if v, ok := ent.BaseStats["modern:stat:policy_rate"]; ok {
+				ent.BaseStats["modern:stat:policy_rate"] = clampEraFloat(v+rateDelta, 0.0025, 0.25)
 			}
 		}
 		_ = kernel.SetComponent(ent, reg, modern.CompCountry, cc)

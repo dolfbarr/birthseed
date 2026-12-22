@@ -129,8 +129,14 @@ func (h *startHobbyHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 	if existing, exists := findHobbyRecord(hob, spec.Discipline); exists && existing.Active {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Active", PrereqTextRU: "Активно", Detail: "hobby already active"}
 	}
-	if countActiveHobbies(hob) >= modern.MaxActiveHobbies {
-		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, PrereqTextEN: "Max 2 Active", PrereqTextRU: "Макс. 2 хобби", Detail: "maximum 2 active hobbies reached"}
+	activeCnt := countActiveHobbies(hob)
+	if activeCnt >= modern.MaxActiveHobbies {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: fmt.Sprintf("Max %d Active", modern.MaxActiveHobbies),
+			PrereqTextRU: fmt.Sprintf("Макс. %d хобби", modern.MaxActiveHobbies),
+			Detail:       fmt.Sprintf("maximum %d active hobbies reached", modern.MaxActiveHobbies),
+		}
 	}
 	if (spec.Discipline == modern.HobbyCoding || spec.Discipline == modern.HobbyEsports) && pc.AgeYears >= 18 {
 		agg := h.eng.itemAggregateEffects(state, actor.ID)
@@ -138,14 +144,22 @@ func (h *startHobbyHandler) Plan(state *kernel.WorldState, payload json.RawMessa
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Need Computer", PrereqTextRU: "Нужен компьютер", Detail: "adult coding or esports requires a remote-ready computer"}
 		}
 	}
+	margBW := modern.HobbyRankBandwidth(modern.HobbyTierBandwidth(modern.HobbyTierCasual), activeCnt+1)
+	if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, margBW) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Mental Bandwidth Ceiling",
+			Detail:       "exceeds physical bandwidth ceiling (cap + 75)",
+		}
+	}
 
 	return ActionPlan{
 		CommandType: CmdStartHobby,
 		GuaranteedDeltas: []PlanDelta{{
 			Label:    kernel.NewTextRef("modern.delta.hobby", nil),
-			Before:   fmt.Sprintf("%d/%d", countActiveHobbies(hob), modern.MaxActiveHobbies),
+			Before:   fmt.Sprintf("%d/%d", activeCnt, modern.MaxActiveHobbies),
 			After:    h.eng.RenderTextRef("en", kernel.NewTextRef("modern.hobby.discipline."+spec.Discipline, nil)),
-			Delta:    "+6 BW/mo",
+			Delta:    fmt.Sprintf("+%d BW/mo", margBW),
 			DeltaRef: textRefPtr("modern.preview.plus_6_bw_mo", nil),
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},

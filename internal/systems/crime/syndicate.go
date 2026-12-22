@@ -405,11 +405,16 @@ func tickSyndicateProfile(
 		pcChanged = true
 	}
 
-	// Wiretap heat escalation vs paused decay & CaseStage sync.
+	// Wiretap heat escalation vs paused decay & CaseStage sync (v2.11.0 N1: quadratic wiretap risk for crew > 12 / bribes > 2).
+	quadRisk := modern.SyndicateQuadraticWiretapRisk(len(syn.Crew), len(syn.Bribes))
+	if quadRisk > 0 && !inCustody && !syn.InWitnessProtection {
+		syn.Investigation.WiretapEvidence = kernel.Clamp(syn.Investigation.WiretapEvidence+quadRisk*modern.WiretapGrowthMult(effRoLNow), 0, 100)
+		synChanged = true
+	}
 	if activeSettled > 0 && pc.IllicitHeat >= 65 {
 		syn.Investigation.WiretapEvidence = kernel.Clamp(syn.Investigation.WiretapEvidence+2.0*modern.WiretapGrowthMult(effRoLNow), 0, 100)
 		synChanged = true
-	} else if activeSettled == 0 && syn.Investigation.WiretapEvidence > 0 {
+	} else if activeSettled == 0 && quadRisk == 0 && syn.Investigation.WiretapEvidence > 0 {
 		syn.Investigation.WiretapEvidence = kernel.Clamp(syn.Investigation.WiretapEvidence-2.0, 0, 100)
 		synChanged = true
 	}

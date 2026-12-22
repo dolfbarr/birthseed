@@ -1174,18 +1174,20 @@ func (h *takeLanguageCourseHandler) Plan(state *kernel.WorldState, payload json.
 		return ActionPlan{}, err
 	}
 	langID := strings.TrimSpace(p.LanguageID)
+	activeCourses := pc.EffectiveLanguageCourses()
 	if langID == "" {
-		if pc.ActiveLanguageCourse == "" {
+		if len(activeCourses) == 0 {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "no active language course to stop"}
 		}
-		lRef := kernel.NewTextRef("modern.lang."+modern.BaseMacroLanguageID(pc.ActiveLanguageCourse), nil)
+		lRef := kernel.NewTextRef("modern.lang."+modern.BaseMacroLanguageID(activeCourses[0]), nil)
+		curBW := modern.LanguageCoursesBandwidth(len(activeCourses))
 		return ActionPlan{
 			CommandType: CmdTakeLanguageCourse,
 			GuaranteedDeltas: []PlanDelta{{
 				Label:  kernel.NewTextRef("modern.delta.language", nil),
 				Before: h.eng.RenderTextRef("en", lRef),
 				After:  "-",
-				Delta:  "-6 BW",
+				Delta:  fmt.Sprintf("-%d BW", curBW),
 			}},
 			Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 			InternalData: takeLangCoursePlan{ActorID: actor.ID, LangID: ""},
@@ -1205,12 +1207,43 @@ func (h *takeLanguageCourseHandler) Plan(state *kernel.WorldState, payload json.
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot enroll in language course while incarcerated"}
 	}
+	alreadyTaking := slices.Contains(activeCourses, langID)
+	if alreadyTaking {
+		lRef := kernel.NewTextRef("modern.lang."+modern.BaseMacroLanguageID(langID), nil)
+		bwDrop := modern.LanguageCoursesBandwidth(len(activeCourses)) - modern.LanguageCoursesBandwidth(len(activeCourses)-1)
+		return ActionPlan{
+			CommandType: CmdTakeLanguageCourse,
+			GuaranteedDeltas: []PlanDelta{{
+				Label:  kernel.NewTextRef("modern.delta.language", nil),
+				Before: h.eng.RenderTextRef("en", lRef),
+				After:  "-",
+				Delta:  fmt.Sprintf("-%d BW", bwDrop),
+			}},
+			Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
+			InternalData: takeLangCoursePlan{ActorID: actor.ID, LangID: langID},
+		}, nil
+	}
+	if len(activeCourses) >= modern.MaxActiveLanguageCourses {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: fmt.Sprintf("Max %d courses", modern.MaxActiveLanguageCourses),
+			Detail:       fmt.Sprintf("maximum %d concurrent language courses reached", modern.MaxActiveLanguageCourses),
+		}
+	}
 	if pc.LanguageFluencies[langID] >= 85.0 {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusCompleted,
 			PrereqTextEN: "C1+ (85%)",
 			PrereqTextRU: "C1+ (85%)",
 			Detail:       "classroom language cap C1 (85%) reached; live abroad for C2 immersion",
+		}
+	}
+	bwDelta := modern.LanguageCoursesBandwidth(len(activeCourses)+1) - modern.LanguageCoursesBandwidth(len(activeCourses))
+	if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, bwDelta) {
+		return ActionPlan{}, &ActionBlockedError{
+			Status:       wire.ActionStatusBlocked,
+			PrereqTextEN: "Mental Bandwidth Ceiling",
+			Detail:       "exceeds physical bandwidth ceiling (cap + 75)",
 		}
 	}
 	scale := resCC.CPIIndex / max(state.RedenomFactor[resCC.Currency], 1.0)
@@ -1227,7 +1260,8 @@ func (h *takeLanguageCourseHandler) Plan(state *kernel.WorldState, payload json.
 			Detail:        "insufficient funds for monthly language course tuition",
 		}
 	}
-	gain := modern.LanguageCourseMonthlyGain(langID, pc.LanguageFluencies, pc.Innate.Normalized().Intellect)
+	gain := modern.LanguageCourseMonthlyGain(langID, pc.LanguageFluencies, pc.Innate.Normalized().Intellect) *
+		modern.LanguageCourseInterferenceDR(len(activeCourses)+1)
 	lRef := kernel.NewTextRef("modern.lang."+modern.BaseMacroLanguageID(langID), nil)
 	return ActionPlan{
 		CommandType: CmdTakeLanguageCourse,
@@ -1235,7 +1269,7 @@ func (h *takeLanguageCourseHandler) Plan(state *kernel.WorldState, payload json.
 			Label:  kernel.NewTextRef("modern.delta.language", nil),
 			Before: fmt.Sprintf("%.0f%% (%s)", pc.LanguageFluencies[langID], modern.CEFRBand(pc.LanguageFluencies[langID])),
 			After:  fmt.Sprintf("%s (+%.1f/mo, -%s/mo)", h.eng.RenderTextRef("en", lRef), gain, h.eng.FormatDisplayMoney(tuition, resCC.Currency)),
-			Delta:  "+6 BW",
+			Delta:  fmt.Sprintf("+%d BW", bwDelta),
 		}},
 		Odds:         &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: takeLangCoursePlan{ActorID: actor.ID, LangID: langID, Tuition: tuition, Ccy: resCC.Currency},
@@ -1253,20 +1287,37 @@ func (h *takeLanguageCourseHandler) Execute(ctx *kernel.TickContext, plan Action
 		return fmt.Errorf("%w: active character not alive", ErrInvalidCommand)
 	}
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	curCourses := pc.EffectiveLanguageCourses()
 	if p.LangID == "" {
-		prev := pc.ActiveLanguageCourse
-		pc.ActiveLanguageCourse = ""
+		pc.SyncLanguageCourses(nil)
 		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 			return err
 		}
-		if prev != "" {
+		if len(curCourses) > 0 {
 			ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.lang_course_stopped", map[string]kernel.ParamValue{
-				"Language": kernel.RefParam(kernel.NewTextRef("modern.lang."+modern.BaseMacroLanguageID(prev), nil)),
+				"Language": kernel.RefParam(kernel.NewTextRef("modern.lang."+modern.BaseMacroLanguageID(curCourses[0]), nil)),
 			}), nil)
 		}
 		return nil
 	}
-	pc.ActiveLanguageCourse = p.LangID
+	if slices.Contains(curCourses, p.LangID) {
+		kept := make([]string, 0, len(curCourses))
+		for _, c := range curCourses {
+			if c != p.LangID {
+				kept = append(kept, c)
+			}
+		}
+		pc.SyncLanguageCourses(kept)
+		if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
+			return err
+		}
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.lang_course_stopped", map[string]kernel.ParamValue{
+			"Language": kernel.RefParam(kernel.NewTextRef("modern.lang."+modern.BaseMacroLanguageID(p.LangID), nil)),
+		}), nil)
+		return nil
+	}
+	curCourses = append(curCourses, p.LangID)
+	pc.SyncLanguageCourses(curCourses)
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
 	}
@@ -1288,6 +1339,7 @@ type naturalizationPlan struct {
 	PriorCitCountryID  kernel.EntityID
 	PriorCitCurrency   kernel.ResourceID
 	PriorCitTreasuryID kernel.EntityID
+	RenouncedISOs      []string
 	FeeLocal           kernel.Amount
 	ExitTaxLocal       kernel.Amount
 	RenouncePrior      bool
@@ -1371,10 +1423,22 @@ func (h *applyNaturalizationHandler) Plan(state *kernel.WorldState, payload json
 
 	feeLocal := modern.ScaleUSDReal2026ToLocal(mobProf.NaturalizationFeeUSD, modern.USCPIIndex(state, h.eng.Components), tgt.FXRate)
 
-	renouncePrior := !mobProf.DualCitizenshipAllowed && citISO != ""
+	existingCits := modern.EffectiveCitizenships(pc, citISO)
+	var renouncedISOs []string
+	for _, origISO := range existingCits {
+		if origISO == "" || origISO == iso {
+			continue
+		}
+		origAllowsDual := modern.CountryMobilityProfileForISO(origISO, 0).DualCitizenshipAllowed
+		if !mobProf.DualCitizenshipAllowed || !origAllowsDual {
+			renouncedISOs = append(renouncedISOs, origISO)
+		}
+	}
+	renouncePrior := len(renouncedISOs) > 0
+	primaryRenounced := citISO != "" && slices.Contains(renouncedISOs, citISO)
 	var exitTaxLocal kernel.Amount
 	var priorCC modern.CountryComponent
-	if renouncePrior && pc.CitizenshipCountryID != 0 {
+	if primaryRenounced && pc.CitizenshipCountryID != 0 {
 		if pEnt := state.Entities.Get(pc.CitizenshipCountryID); pEnt != nil {
 			priorCC, _, _ = kernel.GetComponent[modern.CountryComponent](pEnt, h.eng.Components, modern.CompCountry)
 			if priorCC.ExitTaxThreshold > 0 {
@@ -1405,17 +1469,30 @@ func (h *applyNaturalizationHandler) Plan(state *kernel.WorldState, payload json
 	deltas := []PlanDelta{
 		{
 			Label:  kernel.NewTextRef("modern.delta.citizenship", nil),
-			Before: strings.Join(modern.EffectiveCitizenships(pc, citISO), ", "),
+			Before: strings.Join(existingCits, ", "),
 			After:  iso,
 			Delta:  "+" + iso + " (-" + h.eng.FormatDisplayMoney(feeLocal, tgt.Currency) + ")",
 		},
 	}
 	if renouncePrior {
+		remList := make([]string, 0, len(existingCits)+1)
+		for _, c := range existingCits {
+			if !slices.Contains(renouncedISOs, c) {
+				remList = append(remList, c)
+			}
+		}
+		if !slices.Contains(remList, iso) {
+			remList = append(remList, iso)
+		}
+		afterStr := strings.Join(remList, ", ")
+		if len(remList) == 1 {
+			afterStr = iso + " only"
+		}
 		deltas = append(deltas, PlanDelta{
 			Label:  kernel.NewTextRef("modern.delta.renounce_citizenship", nil),
-			Before: citISO,
-			After:  iso + " only",
-			Delta:  "-" + citISO,
+			Before: strings.Join(renouncedISOs, ", "),
+			After:  afterStr,
+			Delta:  "-" + strings.Join(renouncedISOs, ", -"),
 		})
 	}
 	if exitTaxLocal > 0 {
@@ -1441,6 +1518,7 @@ func (h *applyNaturalizationHandler) Plan(state *kernel.WorldState, payload json
 			PriorCitCountryID:  pc.CitizenshipCountryID,
 			PriorCitCurrency:   priorCC.Currency,
 			PriorCitTreasuryID: priorCC.TreasuryID,
+			RenouncedISOs:      renouncedISOs,
 			FeeLocal:           feeLocal,
 			ExitTaxLocal:       exitTaxLocal,
 			RenouncePrior:      renouncePrior,
@@ -1481,17 +1559,44 @@ func (h *applyNaturalizationHandler) Execute(ctx *kernel.TickContext, plan Actio
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
 	cits := modern.EffectiveCitizenships(pc, p.PriorCitISO3)
 	if p.RenouncePrior {
-		cits = nil
-		modern.RemoveDraftEvaderISO3(&pc.Conscription, p.PriorCitISO3)
-		if pc.Conscription.Status == modern.ConscriptionStatusEvaded && strings.EqualFold(pc.Conscription.CountryISO3, p.PriorCitISO3) {
-			pc.Conscription.Status = modern.ConscriptionStatusCompleted
+		renounced := p.RenouncedISOs
+		if len(renounced) == 0 && p.PriorCitISO3 != "" {
+			renounced = []string{p.PriorCitISO3}
 		}
-		if p.PriorCitCountryID != 0 {
-			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.citizenship_renounced", map[string]kernel.ParamValue{
-				"Country": kernel.EntityParam(p.PriorCitCountryID),
-			}), nil)
+		kept := make([]string, 0, len(cits))
+		for _, c := range cits {
+			if !slices.Contains(renounced, c) {
+				kept = append(kept, c)
+			}
 		}
-		pc.CitizenshipCountryID = p.TargetCountryID
+		cits = kept
+		for _, rISO := range renounced {
+			modern.RemoveDraftEvaderISO3(&pc.Conscription, rISO)
+			if pc.Conscription.Status == modern.ConscriptionStatusEvaded && strings.EqualFold(pc.Conscription.CountryISO3, rISO) {
+				pc.Conscription.Status = modern.ConscriptionStatusCompleted
+			}
+			var rCountryID kernel.EntityID
+			if strings.EqualFold(rISO, p.PriorCitISO3) {
+				rCountryID = p.PriorCitCountryID
+			} else {
+				for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+					if cEnt := ws.Entities.Get(cid); cEnt != nil {
+						if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okCC && strings.EqualFold(cc.ISO3, rISO) {
+							rCountryID = cid
+							break
+						}
+					}
+				}
+			}
+			if rCountryID != 0 {
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.citizenship_renounced", map[string]kernel.ParamValue{
+					"Country": kernel.EntityParam(rCountryID),
+				}), nil)
+			}
+		}
+		if p.PriorCitISO3 == "" || slices.Contains(renounced, p.PriorCitISO3) || pc.CitizenshipCountryID == 0 {
+			pc.CitizenshipCountryID = p.TargetCountryID
+		}
 	} else if pc.CitizenshipCountryID == 0 {
 		pc.CitizenshipCountryID = p.TargetCountryID
 	}

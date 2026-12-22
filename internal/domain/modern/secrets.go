@@ -12,7 +12,7 @@ import (
 const (
 	MaxActiveSecrets   = 64
 	MaxArchivedSecrets = 32
-	MaxActiveCovertOps = 4
+	MaxActiveCovertOps = 16
 	MaxInsiderTips     = 6
 
 	IntelUnknown   uint8 = 0

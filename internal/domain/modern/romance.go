@@ -45,7 +45,7 @@ const (
 	DatingBioExaggerated = "exaggerated"
 
 	DatingProfileBWCost = 4
-	MaxDatingQueue      = 3
+	MaxDatingQueue      = 16
 )
 
 // Structured courtship and relationship stage tags (v0.12.0).

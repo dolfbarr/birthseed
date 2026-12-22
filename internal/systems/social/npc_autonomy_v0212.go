@@ -617,5 +617,109 @@ func (s *System) tickAutonomousNPCLife(
 		}
 	}
 
+	// F. Lightweight NPC-to-NPC Mini-Graph Edges (v2.11.0 N2): close living contacts in the player's circle
+	// occasionally form real bilateral friendships, dating, business partnerships, or rivalries deterministically.
+	if pc.AgeYears >= 16 && ws.ActiveActorID != 0 && ent.ID != ws.ActiveActorID {
+		s.maybeFormNPCMiniGraphEdge(ctx, ws, ent, pc, car, hasCar)
+	}
+
 	return nil
+}
+
+func (*System) maybeFormNPCMiniGraphEdge(
+	ctx *kernel.TickContext,
+	ws *kernel.WorldState,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	car modern.CareerComponent,
+	hasCar bool,
+) {
+	// Only run for direct living contacts of the active actor to keep graph sparse and O(circle).
+	if len(ws.Graph.FindBetween(ws.ActiveActorID, ent.ID, "")) == 0 {
+		return
+	}
+	// Cap NPC-to-NPC non-family edges per contact at 3 to guarantee zero graph explosion.
+	existingPeerEdges := 0
+	for _, k := range []string{kernel.RelFriend, kernel.RelColleague, kernel.RelPartner, kernel.RelRival} {
+		for _, e := range ws.Graph.Outgoing(ent.ID, k) {
+			otherID := e.OtherEnd(ent.ID)
+			if otherID != ws.ActiveActorID {
+				existingPeerEdges++
+			}
+		}
+	}
+	if existingPeerEdges >= 3 {
+		return
+	}
+	rng := kernel.SplitRNG(ws.Seed, "npc_minigraph", ent.ID, ws.Clock.Tick)
+	if rng.Float64() >= 0.08 {
+		return
+	}
+	// Collect deterministic ID-sorted candidates from active actor's living circle in the same city.
+	seen := make(map[kernel.EntityID]bool, 16)
+	var candidates []kernel.EntityID
+	for _, e := range ws.Graph.Outgoing(ws.ActiveActorID, "") {
+		cid := e.OtherEnd(ws.ActiveActorID)
+		if cid == 0 || cid == ent.ID || cid == ws.ActiveActorID || seen[cid] {
+			continue
+		}
+		seen[cid] = true
+		cEnt := ws.Entities.Get(cid)
+		if cEnt == nil || !cEnt.Alive || cEnt.Kind != kernel.KindPerson {
+			continue
+		}
+		if len(ws.Graph.FindBetween(ent.ID, cid, "")) > 0 {
+			continue
+		}
+		cpc, okC, _ := kernel.GetComponent[modern.PersonComponent](cEnt, ctx.Components, modern.CompPerson)
+		if !okC || cpc.AgeYears < 16 || cpc.ResidenceCityID != pc.ResidenceCityID {
+			continue
+		}
+		candidates = append(candidates, cid)
+	}
+	if len(candidates) == 0 {
+		return
+	}
+	slices.Sort(candidates)
+	targetID := candidates[rng.IntN(len(candidates))]
+	tEnt := ws.Entities.Get(targetID)
+	tPC, okT, _ := kernel.GetComponent[modern.PersonComponent](tEnt, ctx.Components, modern.CompPerson)
+	if !okT {
+		return
+	}
+	tCar, hasTCar, _ := kernel.GetComponent[modern.CareerComponent](tEnt, ctx.Components, modern.CompCareer)
+
+	relKind := kernel.RelFriend
+	tags := []string{"origin:npc_circle"}
+	initStrength := 48.0 + float64(rng.IntN(20))
+	ageGap := pc.AgeYears - tPC.AgeYears
+	if ageGap < 0 {
+		ageGap = -ageGap
+	}
+	_, entHasSpouse := npcLivingSpouseID(ws, ent.ID)
+	_, tgtHasSpouse := npcLivingSpouseID(ws, targetID)
+	roll := rng.Float64()
+	switch {
+	case hasCar && hasTCar && car.EmployerID != 0 && car.EmployerID == tCar.EmployerID && roll < 0.45:
+		relKind = kernel.RelColleague
+		tags = []string{"origin:npc_business_partner"}
+	case pc.AgeYears >= 18 && tPC.AgeYears >= 18 && ageGap <= 10 && !entHasSpouse && !tgtHasSpouse &&
+		pc.RomanticOrientation != modern.OrientAro && tPC.RomanticOrientation != modern.OrientAro && roll < 0.25:
+		relKind = kernel.RelPartner
+		tags = []string{modern.StageDating, "origin:npc_circle"}
+		initStrength = 58.0 + float64(rng.IntN(18))
+	case roll >= 0.85:
+		relKind = kernel.RelRival
+		tags = []string{"origin:npc_rivalry"}
+		initStrength = 25.0 + float64(rng.IntN(15))
+	}
+	ws.Graph.Add(kernel.Relation{
+		From:      ent.ID,
+		To:        targetID,
+		Kind:      relKind,
+		Symmetric: true,
+		Strength:  initStrength,
+		Tags:      tags,
+		CreatedAt: ws.Clock.Tick,
+	})
 }

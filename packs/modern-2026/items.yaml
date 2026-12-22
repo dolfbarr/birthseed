@@ -276,7 +276,8 @@ items:
     depreciation_per_month: 0.011
     liquidity: 0.68
     required_min_age: 16
-    required_cred_tags: ["drivers_license"]
+    # AM-class light commuter scooter/moped: usable from age 16 without age-18 full car drivers_license.
+    required_cred_tags: []
     granted_tags: ["vehicle"]
     granted_modifiers: []
     effects:

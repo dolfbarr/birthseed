@@ -460,10 +460,10 @@ func TestV140SimCommandsBranchCoverage(t *testing.T) {
 	mustApply(t, eng, sim.CmdLaunchRDProgram, sim.LaunchRDProgramPayload{BusinessID: legBiz.ID, Kind: modern.RDKindEfficiency})
 	mustApply(t, eng, sim.CmdLaunchRDProgram, sim.LaunchRDProgramPayload{BusinessID: legBiz.ID, Kind: modern.RDKindAdjacentSKU})
 	mustApply(t, eng, sim.CmdLaunchRDProgram, sim.LaunchRDProgramPayload{BusinessID: legBiz.ID, Kind: modern.RDKindBreakthrough})
-	// 4th R&D must be blocked (cap 3).
+	// v2.11.0 N1: 4th concurrent R&D track is permitted (soft-capped by burn+DR); anti-OOM ceiling blocks beyond MaxActiveRDPrograms (12).
 	rawRD4, _ := sim.MarshalPayload(sim.LaunchRDProgramPayload{BusinessID: legBiz.ID, Kind: modern.RDKindEfficiency})
-	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdLaunchRDProgram, Payload: rawRD4}); prev.Valid {
-		t.Fatal("expected 4th concurrent R&D blocked")
+	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdLaunchRDProgram, Payload: rawRD4}); !prev.Valid {
+		t.Fatalf("expected 4th concurrent R&D allowed under v2.11.0 soft-caps, got %+v", prev)
 	}
 	// Private firm buyback & secondary must be blocked.
 	rawBB, _ := sim.MarshalPayload(sim.CorporateBuybackPayload{BusinessID: legBiz.ID, Amount: 1_000_000})

@@ -77,18 +77,11 @@ func TestV0213BucketListCommandsProgressionAndDynastySnapshot(t *testing.T) {
 		t.Fatalf("expected %d selected goals after additions, got %d", modern.BucketListMaxSelection, blFull.SelectedCount)
 	}
 
-	// Adding a 6th goal must be rejected cleanly with localized RU/EN preview error.
-	extraGoal := ""
-	for _, g := range blFull.Goals {
-		if !g.Selected {
-			extraGoal = g.GoalID
-			break
-		}
-	}
-	rawExtra, _ := sim.MarshalPayload(sim.ToggleBucketGoalPayload{GoalID: extraGoal})
-	prevFull := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdToggleBucketGoal, Payload: rawExtra})
-	if prevFull.Valid || !strings.Contains(prevFull.ErrorText, "5") {
-		t.Fatalf("expected blocked preview at max 5 goals in RU, got %+v", prevFull)
+	// All 16 canonical goals are selectable under v2.11.0 soft-cap ceiling (MaxSelection=16); unknown goal IDs remain rejected.
+	rawBadGoal, _ := sim.MarshalPayload(sim.ToggleBucketGoalPayload{GoalID: "nonexistent_goal"})
+	prevBad := eng.Preview("ru", kernel.CommandEnvelope{Type: sim.CmdToggleBucketGoal, Payload: rawBadGoal})
+	if prevBad.Valid {
+		t.Fatalf("expected unknown bucket goal rejected, got %+v", prevBad)
 	}
 
 	// Ensure visit_5_countries is among the active selected goals without toggling it off if already default.

@@ -377,7 +377,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			if parentHasFaculty(ws, ctx.Components, ent.ID, "education_pedagogy") {
 				baseEdu *= 1.10
 			}
-			if pc.ActiveSideHustle == modern.SideHustleTeenPartTime {
+			if pc.HasActiveSideHustle(modern.SideHustleTeenPartTime) {
 				baseEdu *= 0.65
 			}
 			if hcTmp, hasHCTmp, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth); hasHCTmp && hcTmp.YouthConduct.TruancyScore >= 35 {
@@ -414,9 +414,17 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				pc.SchoolStatus = modern.SchoolStatusCompleted
 			}
 		}
-		if pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0 && pc.LegalStatus != modern.LegalStatusIncarcerated && !modern.IsInFullTimeConscription(pc.Conscription) {
-			if spec, okSpec := modern.DegreeSpecFor(pc.EnrolledDegree); okSpec {
-				if hasGeo && pc.EnrolledStipendMonthly > 0 && country.Currency != "" &&
+		activeDegrees := pc.EffectiveEnrolledDegrees()
+		if len(activeDegrees) > 0 && pc.LegalStatus != modern.LegalStatusIncarcerated && !modern.IsInFullTimeConscription(pc.Conscription) {
+			keptDegrees := make([]modern.EnrolledDegree, 0, len(activeDegrees))
+			graduatedAny := false
+			gradAwardISO := ""
+			for degIdx, deg := range activeDegrees {
+				spec, okSpec := modern.DegreeSpecFor(deg.Tier)
+				if !okSpec {
+					continue
+				}
+				if hasGeo && deg.StipendMonthly > 0 && country.Currency != "" &&
 					pc.LifetimeStipendMonthsUsed < 72 &&
 					(spec.Tier == modern.DegreePhD || pc.AgeYears <= 30) {
 					scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, country.CPIIndex, ws.RedenomFactor[country.Currency])
@@ -427,7 +435,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						if payerID == 0 {
 							payerID = country.HouseholdPoolID
 						}
-						if payerID != 0 && ws.Ledger.Transfer(ws.Clock.Tick, payerID, ent.ID, country.Currency, pc.EnrolledStipendMonthly, "edu:stipend", true) == nil {
+						if payerID != 0 && ws.Ledger.Transfer(ws.Clock.Tick, payerID, ent.ID, country.Currency, deg.StipendMonthly, "edu:stipend", true) == nil {
 							pc.LifetimeStipendMonthsUsed++
 						}
 					}
@@ -435,8 +443,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 
 				curEdu := ent.BaseStats["core:stat:education"]
 				lat := modern.EffectiveLatentAptitudes(pc, ws.Seed, ent.ID)
-				facAff := modern.FacultyAptitudeAffinity(lat, pc.EnrolledMajor)
-				monthlyGain := spec.MonthlyEduGain * modern.UniTierEduGainMult(pc.EnrolledUniTier) * (1.0 + agg.StudyRateBonus) * modern.StudyVelocityMultFromAptitude(lat, pc.EnrolledMajor)
+				facAff := modern.FacultyAptitudeAffinity(lat, deg.MajorID)
+				monthlyGain := spec.MonthlyEduGain * modern.UniTierEduGainMult(deg.InstitutionTier) *
+					(1.0 + agg.StudyRateBonus) * modern.StudyVelocityMultFromAptitude(lat, deg.MajorID) *
+					modern.EnrolledDegreeVelocityDR(degIdx+1)
 				eduDelta := modern.ApplySoftCapGain(
 					curEdu,
 					monthlyGain,
@@ -444,28 +454,34 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					modern.SoftCapFor(pc.Innate.Normalized().Intellect)+modern.SoftCapBonusFromAptitude(facAff),
 				)
 				ent.BaseStats["core:stat:education"] = kernel.Clamp(curEdu+eduDelta, 0, 100)
-				pc.DegreeMonthsLeft--
-				if ent.ID == ws.ActiveActorID && pc.EnrolledMajor != "" && pc.DegreeMonthsLeft > 0 && pc.DegreeMonthsLeft%12 == 0 {
-					ax := modern.PrimaryAxisForFaculty(pc.EnrolledMajor)
+				deg.MonthsLeft--
+				if ent.ID == ws.ActiveActorID && deg.MajorID != "" && deg.MonthsLeft > 0 && deg.MonthsLeft%12 == 0 {
+					ax := modern.PrimaryAxisForFaculty(deg.MajorID)
 					pc.AptitudeDiscovery, _, _ = modern.AdvanceAptitudeDiscovery(pc.AptitudeDiscovery, ax)
 				}
 				// Annual university final exams and NCES/CGS-calibrated academic standing review.
 				droppedOut := false
-				if pc.DegreeMonthsLeft > 0 && pc.DegreeMonthsLeft%12 == 0 {
+				if deg.MonthsLeft > 0 && deg.MonthsLeft%12 == 0 {
 					scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, country.CPIIndex, ws.RedenomFactor[country.Currency])
 					car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
 					fullTimeEmployed := hasGeo && hasCar && car.EmployerID != 0 && scaledWage > 0 && car.MonthlySalary >= (scaledWage*55)/100
 					studyFocused := ent.ID == ws.ActiveActorID && ws.Focus == kernel.FocusUpskill
-					annHaz := modern.AnnualDegreeDropoutHazard(spec.Tier, ent.BaseStats["core:stat:education"], ent.BaseStats[statStress], pc.Innate, pc.CongenitalTraits, fullTimeEmployed, pc.EnrolledUniTier, studyFocused)
+					annHaz := modern.AnnualDegreeDropoutHazard(spec.Tier, ent.BaseStats["core:stat:education"], ent.BaseStats[statStress], pc.Innate, pc.CongenitalTraits, fullTimeEmployed, deg.InstitutionTier, studyFocused)
+					if degIdx > 0 {
+						annHaz = kernel.Clamp(annHaz+0.04*float64(degIdx), 0.01, 0.70)
+					}
 					totalYears := spec.DurationMonths / 12
 					pCheck := annHaz
 					if totalYears >= 2 {
-						pCheck = kernel.Clamp(1.0-math.Pow(1.0-annHaz, float64(totalYears)/float64(totalYears-1)), 0.01, 0.65)
+						pCheck = kernel.Clamp(1.0-math.Pow(1.0-annHaz, float64(totalYears)/float64(totalYears-1)), 0.01, 0.70)
 					}
-					if kernel.SplitRNG(ws.Seed, "uni_academic_review", ent.ID, ws.Clock.Tick).Float64() < pCheck {
+					reviewTag := "uni_academic_review"
+					if degIdx > 0 {
+						reviewTag = fmt.Sprintf("uni_academic_review_%d", degIdx)
+					}
+					if kernel.SplitRNG(ws.Seed, reviewTag, ent.ID, ws.Clock.Tick).Float64() < pCheck {
 						droppedOut = true
 						activatePendingStudentLoans(ctx, ent, &pc, spec.Tier)
-						clearEnrolledDegree(&pc)
 						dropStress := 8.0 * modern.StressGainMult(pc.Innate, pc.CongenitalTraits)
 						ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+dropStress, 0, 100)
 						if ent.ID == ws.ActiveActorID {
@@ -488,15 +504,18 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						}
 					}
 				}
-				if !droppedOut && pc.DegreeMonthsLeft <= 0 {
+				if droppedOut {
+					continue
+				}
+				if deg.MonthsLeft <= 0 {
 					if !modern.HasDegree(pc.Degrees, spec.Tier) {
 						pc.Degrees = append(pc.Degrees, spec.Tier)
 					}
-					awardISO := pc.EnrolledCountryISO3
+					awardISO := deg.CountryISO3
 					if awardISO == "" && hasGeo {
 						awardISO = country.ISO3
 					}
-					majorID := pc.EnrolledMajor
+					majorID := deg.MajorID
 					if majorID == "" {
 						majorID = "general"
 					}
@@ -516,26 +535,22 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					pc.EarnedDegrees = append(pc.EarnedDegrees, modern.EarnedDegree{
 						Tier:               spec.Tier,
 						MajorID:            majorID,
-						SpecializationID:   pc.EnrolledSpecialization,
-						MinorMajorID:       pc.EnrolledMinorMajor,
+						SpecializationID:   deg.SpecializationID,
+						MinorMajorID:       deg.MinorMajorID,
 						CountryISO3:        awardISO,
 						GradTick:           ws.Clock.Tick,
-						InstitutionTier:    pc.EnrolledUniTier,
-						InstitutionQuality: modern.InstitutionQualityFor(pc.EnrolledUniTier, modern.CountryTuitionProfileFor(awardISO)),
-						SeatTrack:          pc.EnrolledSeatTrack,
+						InstitutionTier:    deg.InstitutionTier,
+						InstitutionQuality: modern.InstitutionQualityFor(deg.InstitutionTier, modern.CountryTuitionProfileFor(awardISO)),
+						SeatTrack:          deg.SeatTrack,
 						StudyAbroad:        studyAbroad,
 					})
 					softCap := modern.SoftCapFor(pc.Innate.Normalized().Intellect)
 					gradMult := math.Max(modern.SoftCapGainMultiplier(ent.BaseStats["core:stat:education"], softCap), 0.35)
-					tierEduMult, tierRepDelta := modern.UniTierGradBonuses(pc.EnrolledUniTier)
+					tierEduMult, tierRepDelta := modern.UniTierGradBonuses(deg.InstitutionTier)
 					ent.BaseStats["core:stat:education"] = kernel.Clamp(ent.BaseStats["core:stat:education"]+spec.GradEduBonus*tierEduMult*gradMult, 0, 100)
 					ent.BaseStats["core:stat:reputation"] = kernel.Clamp(ent.BaseStats["core:stat:reputation"]+spec.GradRepBonus+tierRepDelta, -100, 100)
 					ApplyReliefShock(ctx, ent, &pc, modern.ReliefShockDegreeGraduated(spec.Tier))
-
-					// Activate any deferred student loan contracts tied to this graduation (120-month repayment).
 					activatePendingStudentLoans(ctx, ent, &pc, spec.Tier)
-
-					// v0.14.1: Study Abroad graduation -> automatic Post-Study Work permit + language & reputation boost.
 					if awardISO != "" {
 						if av := modern.FindActiveVisa(pc.ActiveVisas, awardISO, ws.Clock.Tick); av != nil && av.Kind == modern.VisaStudent {
 							pswMonths := modern.PostStudyWorkMonthsFor(awardISO, spec.Tier, majorID)
@@ -567,64 +582,65 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 							}
 						}
 					}
-
-					clearEnrolledDegree(&pc)
+					graduatedAny = true
+					gradAwardISO = awardISO
 					if ent.ID == ws.ActiveActorID {
 						degFullKey, _ := modern.DegreeLocaleKeys(awardISO, spec.Tier, majorID)
 						ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.degree_graduated", map[string]kernel.ParamValue{
 							"Degree": kernel.RefParam(kernel.NewTextRef(degFullKey, nil)),
 						}), nil)
-						// Immediately refresh Job Search Board upon graduation if active or already populated
-						// (Age-18 coming-of-age starts empty and stays untouched until searched).
-						if pc.JobSearchActive || len(pc.JobBoardDefIDs) > 0 {
-							workISO3 := awardISO
-							if hasGeo && country.ISO3 != "" {
-								workISO3 = country.ISO3
-							}
-							activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
-							activeTags := modern.ActiveCredTags(ws, ctx.Components, ctx.Catalog, ent, workISO3)
-							hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
-							gradEdu := ws.Modifiers.EvalValue([]kernel.EntityID{ent.ID}, "core:stat:education", ent.BaseStats["core:stat:education"], 0, 100, true)
-							gradRep := ws.Modifiers.EvalValue([]kernel.EntityID{ent.ID}, "core:stat:reputation", ent.BaseStats["core:stat:reputation"], -100, 100, true)
-							hobGrad, hasHobGrad, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
-							var hobGradPtr *modern.HobbiesComponent
-							if hasHobGrad {
-								hobGradPtr = &hobGrad
-							}
-							hcGrad, hasHCGrad, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth)
-							var hcGradPtr *modern.HealthComponent
-							if hasHCGrad {
-								hcGradPtr = &hcGrad
-							}
-							effGradHist := modern.EffectiveCareerHistory(pc.CareerHistory, activeCar, ws.Clock.Tick)
-							gradRNG := kernel.SplitRNG(ws.Seed, "job_search_grad", ent.ID, ws.Clock.Tick)
-							pc.JobBoardDefIDs = modern.BuildJobSearchBoardCatalog(modern.JobSearchBoardInput{
-								Careers:           s.careers,
-								Faculties:         s.faculties,
-								Edu:               gradEdu,
-								Earned:            pc.EarnedDegrees,
-								Legacy:            pc.Degrees,
-								ActiveCredTags:    activeTags,
-								Congenital:        pc.CongenitalTraits,
-								WorkISO3:          workISO3,
-								HasMeister:        hasMeister,
-								History:           pc.CareerHistory,
-								ActiveCareer:      activeCar,
-								CurrentTick:       ws.Clock.Tick,
-								TargetTrack:       pc.JobSearchTargetTrack,
-								TargetBranch:      pc.JobSearchTargetBranch,
-								PublicationsCount: pc.PublicationsCount,
-								Hobbies:           hobGradPtr,
-								AgeYears:          pc.AgeYears,
-								Reputation:        gradRep,
-								Charisma:          pc.Innate.Normalized().Charisma,
-								MobilityImpaired:  modern.HasMobilityLimitation(pc.CongenitalTraits, hcGradPtr),
-								CoachMonths:       modern.CoachingMonthsFromHistory(effGradHist),
-								RNG:               gradRNG,
-							})
-						}
 					}
+					continue
 				}
+				keptDegrees = append(keptDegrees, deg)
+			}
+			pc.SyncEnrolledDegrees(keptDegrees)
+			if graduatedAny && ent.ID == ws.ActiveActorID && (pc.JobSearchActive || len(pc.JobBoardDefIDs) > 0) {
+				workISO3 := gradAwardISO
+				if hasGeo && country.ISO3 != "" {
+					workISO3 = country.ISO3
+				}
+				activeCar, _, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
+				activeTags := modern.ActiveCredTags(ws, ctx.Components, ctx.Catalog, ent, workISO3)
+				hasMeister := modern.HasMeisterParity(pc.EarnedDegrees, activeTags, workISO3)
+				gradEdu := ws.Modifiers.EvalValue([]kernel.EntityID{ent.ID}, "core:stat:education", ent.BaseStats["core:stat:education"], 0, 100, true)
+				gradRep := ws.Modifiers.EvalValue([]kernel.EntityID{ent.ID}, "core:stat:reputation", ent.BaseStats["core:stat:reputation"], -100, 100, true)
+				hobGrad, hasHobGrad, _ := kernel.GetComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
+				var hobGradPtr *modern.HobbiesComponent
+				if hasHobGrad {
+					hobGradPtr = &hobGrad
+				}
+				hcGrad, hasHCGrad, _ := kernel.GetComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth)
+				var hcGradPtr *modern.HealthComponent
+				if hasHCGrad {
+					hcGradPtr = &hcGrad
+				}
+				effGradHist := modern.EffectiveCareerHistory(pc.CareerHistory, activeCar, ws.Clock.Tick)
+				gradRNG := kernel.SplitRNG(ws.Seed, "job_search_grad", ent.ID, ws.Clock.Tick)
+				pc.JobBoardDefIDs = modern.BuildJobSearchBoardCatalog(modern.JobSearchBoardInput{
+					Careers:           s.careers,
+					Faculties:         s.faculties,
+					Edu:               gradEdu,
+					Earned:            pc.EarnedDegrees,
+					Legacy:            pc.Degrees,
+					ActiveCredTags:    activeTags,
+					Congenital:        pc.CongenitalTraits,
+					WorkISO3:          workISO3,
+					HasMeister:        hasMeister,
+					History:           pc.CareerHistory,
+					ActiveCareer:      activeCar,
+					CurrentTick:       ws.Clock.Tick,
+					TargetTrack:       pc.JobSearchTargetTrack,
+					TargetBranch:      pc.JobSearchTargetBranch,
+					PublicationsCount: pc.PublicationsCount,
+					Hobbies:           hobGradPtr,
+					AgeYears:          pc.AgeYears,
+					Reputation:        gradRep,
+					Charisma:          pc.Innate.Normalized().Charisma,
+					MobilityImpaired:  modern.HasMobilityLimitation(pc.CongenitalTraits, hcGradPtr),
+					CoachMonths:       modern.CoachingMonthsFromHistory(effGradHist),
+					RNG:               gradRNG,
+				})
 			}
 		}
 		if hasGeo {
@@ -1002,7 +1018,8 @@ func (s *System) computeStressContext(
 	agg = modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, pid, cityPtr, ccPtr, pc, carPtr)
 	hobAct, hasHobAct, _ := kernel.BorrowComponent[modern.HobbiesComponent](ent, ctx.Components, modern.CompHobbies)
 
-	isStudent := pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0
+	activeDegreesBW := pc.EffectiveEnrolledDegrees()
+	isStudent := len(activeDegreesBW) > 0
 	if pc.AgeYears >= 18 && !pc.Retired && !isStudent && !employed && len(selfHeadcounts) == 0 && gmManagedCount == 0 && !onServicePause {
 		pc.UnemployedMonths++
 	} else {
@@ -1011,12 +1028,13 @@ func (s *System) computeStressContext(
 
 	var sideHustleBW int
 	var sideHustleAmbientStress float64
-	if pc.ActiveSideHustle != "" {
-		if sh, ok := modern.LookupSideHustle(pc.ActiveSideHustle); ok {
-			sideHustleBW = sh.BWCost
-			sideHustleAmbientStress = sh.AmbientStress
+	for _, shRec := range pc.EffectiveSideHustles() {
+		if sh, ok := modern.LookupSideHustle(shRec.HustleID); ok {
+			sideHustleBW += sh.BWCost
+			sideHustleAmbientStress += sh.AmbientStress
 		}
 	}
+	langBW := modern.LanguageCoursesBandwidth(len(pc.EffectiveLanguageCourses()))
 
 	if pc.AgeYears < 18 {
 		used = 10
@@ -1024,9 +1042,7 @@ func (s *System) computeStressContext(
 			used = 25
 		}
 		used += sideHustleBW
-		if pc.ActiveLanguageCourse != "" {
-			used += 6
-		}
+		used += langBW
 		if pc.NomadBurnoutActive {
 			used += 6
 		}
@@ -1050,17 +1066,19 @@ func (s *System) computeStressContext(
 			bwBrk.AdminBW += 9
 		}
 		if isStudent && !onServicePause {
-			if spec, ok := modern.DegreeSpecFor(pc.EnrolledDegree); ok {
-				used += spec.BandwidthCost
-			}
-			if pc.EnrolledMinorMajor != "" {
-				used += 4
+			for _, deg := range activeDegreesBW {
+				if spec, ok := modern.DegreeSpecFor(deg.Tier); ok {
+					used += spec.BandwidthCost
+				}
+				if deg.MinorMajorID != "" {
+					used += 4
+				}
 			}
 		}
 		used += sideHustleBW
-		if pc.ActiveLanguageCourse != "" {
-			used += 6
-			bwBrk.CivicOpsBW += 6
+		if langBW > 0 {
+			used += langBW
+			bwBrk.CivicOpsBW += langBW
 		}
 		if pc.NomadBurnoutActive {
 			used += 6
@@ -1188,6 +1206,33 @@ func (s *System) computeStressContext(
 		secBW := modern.SecretsBandwidthCost(ws, ctx.Components, pid, pc.LegalStatus)
 		used += secBW
 		bwBrk.CivicOpsBW += secBW
+		// v2.11.0 N1 organic soft-cap bandwidth drivers (dating queue >3, pinned opps >2, Angel/LP >4, civil cases >2).
+		if appMatches := len(ws.Graph.Outgoing(pid, kernel.RelAppMatch)); appMatches > 3 {
+			dqBW := modern.DatingQueueExcessBW(appMatches)
+			used += dqBW
+			bwBrk.RelationshipsBW += dqBW
+		}
+		if pid == ws.ActiveActorID && len(ws.Opportunities) > 2 {
+			pinnedOpps := 0
+			for _, o := range ws.Opportunities {
+				if o.Pinned {
+					pinnedOpps++
+				}
+			}
+			if poBW := modern.PinnedOpportunitiesExcessBW(pinnedOpps); poBW > 0 {
+				used += poBW
+				bwBrk.CivicOpsBW += poBW
+			}
+		}
+		activeAngel, activeLP := modern.SortedActiveAngelAndLPCounts(*pc)
+		if ovBW := modern.AngelLPOversightBW(activeAngel, activeLP); ovBW > 0 {
+			used += ovBW
+			bwBrk.AdminBW += ovBW
+		}
+		if civBW := modern.CivilCasesExcessBW(len(pc.ActiveCivilCases)); civBW > 0 {
+			used += civBW
+			bwBrk.CivicOpsBW += civBW
+		}
 		if used < 0 {
 			used = 0
 		}
@@ -2891,23 +2936,6 @@ func expireTermLifeIfAgedOut(ctx *kernel.TickContext, ent *kernel.Entity, pc *mo
 func isChildOfActiveActor(ws *kernel.WorldState, entID kernel.EntityID) bool {
 	return ws != nil && ws.ActiveActorID != 0 && entID != ws.ActiveActorID &&
 		len(ws.Graph.FindBetween(ws.ActiveActorID, entID, kernel.RelChild)) > 0
-}
-
-func clearEnrolledDegree(pc *modern.PersonComponent) {
-	if pc == nil {
-		return
-	}
-	pc.EnrolledDegree = ""
-	pc.EnrolledMajor = ""
-	pc.EnrolledSpecialization = ""
-	pc.EnrolledMinorMajor = ""
-	pc.EnrolledCountryISO3 = ""
-	pc.EnrolledUniTier = ""
-	pc.EnrolledSeatTrack = ""
-	pc.EnrolledLanguageTrack = ""
-	pc.EnrolledFellowshipID = ""
-	pc.EnrolledStipendMonthly = 0
-	pc.DegreeMonthsLeft = 0
 }
 
 func activatePendingStudentLoans(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, tier string) {

@@ -741,9 +741,9 @@ func (s *System) tickLanguages(
 		}
 	}
 
-	// Active language course tuition & progress (6 BW accounted in household.System).
-	if pc.ActiveLanguageCourse != "" && pc.AgeYears >= 12 && pc.LegalStatus != modern.LegalStatusIncarcerated {
-		langID := pc.ActiveLanguageCourse
+	// Active language courses tuition & progress (v2.11.0 N1: multi-course additive tuition + interference DR 0.80^(k-1)).
+	activeCourses := pc.EffectiveLanguageCourses()
+	if len(activeCourses) > 0 && pc.AgeYears >= 12 && pc.LegalStatus != modern.LegalStatusIncarcerated {
 		tuition := kernel.Amount(2500)
 		if hasResCity {
 			scaledWage := modern.ScaledNominalAmount(resCity.MedianFormalWage, resCC.CPIIndex, ws.RedenomFactor[resCC.Currency])
@@ -755,37 +755,41 @@ func (s *System) tickLanguages(
 		if !hasResCity || depth <= 0 {
 			depth = 1_000_000_000
 		}
-		paid := true
-		if resCC.HouseholdPoolID != 0 {
-			if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, resCC.HouseholdPoolID, resCC.Currency, resCC.Currency, tuition, depth, "migration:lang_course"); err != nil {
-				paid = false
+		keptCourses := make([]string, 0, len(activeCourses))
+		for idx, langID := range activeCourses {
+			paid := true
+			if resCC.HouseholdPoolID != 0 {
+				if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ent.ID, resCC.HouseholdPoolID, resCC.Currency, resCC.Currency, tuition, depth, "migration:lang_course"); err != nil {
+					paid = false
+				}
 			}
-		}
-		if !paid {
-			if ent.ID == ws.ActiveActorID {
-				ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.lang_course_stopped", map[string]kernel.ParamValue{
-					"Language": langParam(langID),
-				}), nil)
+			if !paid {
+				if ent.ID == ws.ActiveActorID {
+					ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.lang_course_stopped", map[string]kernel.ParamValue{
+						"Language": langParam(langID),
+					}), nil)
+				}
+				continue
 			}
-			pc.ActiveLanguageCourse = ""
-		} else {
 			prev := pc.LanguageFluencies[langID]
-			gain := modern.LanguageCourseMonthlyGain(langID, pc.LanguageFluencies, pc.Innate.Normalized().Intellect)
+			gain := modern.LanguageCourseMonthlyGain(langID, pc.LanguageFluencies, pc.Innate.Normalized().Intellect) *
+				modern.LanguageCourseInterferenceDR(idx+1)
 			next := math.Min(85.0, prev+gain)
 			pc.LanguageFluencies[langID] = next
 			modern.RecordB2Achieved(pc, langID, next)
 			s.emitLangMilestone(ctx, ent.ID, langID, prev, next)
-			if next >= 85.0 {
-				pc.ActiveLanguageCourse = ""
+			if next < 85.0 {
+				keptCourses = append(keptCourses, langID)
 			}
 		}
+		pc.SyncLanguageCourses(keptCourses)
 	}
 
 	// In-country residency / workplace / study / WHV immersion.
 	car, hasCar, _ := kernel.BorrowComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
 	avRes := modern.FindActiveVisa(pc.ActiveVisas, resCC.ISO3, ws.Clock.Tick)
 	workingOrStudying := (hasCar && car.EmployerID != 0 && car.EmployerCountryID == pc.ResidenceCountryID) ||
-		(pc.EnrolledDegree != "" && pc.DegreeMonthsLeft > 0) ||
+		pc.HasAnyEnrolledDegree() ||
 		(avRes != nil && avRes.Kind == modern.VisaWorkingHoliday)
 	resLangs := modern.CountryLanguageProfileForISO(resCC.ISO3).PrimaryLangs
 	for _, l := range resLangs {
@@ -862,7 +866,7 @@ func (s *System) tickLanguages(
 		if score <= 0 || score >= 85.0 {
 			continue
 		}
-		if k == pc.ActiveLanguageCourse || matchesAnyLang(k, resLangs) || matchesAnyLang(k, empLangs) || (pc.AgeYears < 18 && slices.Contains(pc.HeritageLangIDs, k)) {
+		if pc.HasActiveLanguageCourse(k) || matchesAnyLang(k, resLangs) || matchesAnyLang(k, empLangs) || (pc.AgeYears < 18 && slices.Contains(pc.HeritageLangIDs, k)) {
 			continue
 		}
 		keys = append(keys, k)

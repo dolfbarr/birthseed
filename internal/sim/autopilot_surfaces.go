@@ -1650,27 +1650,31 @@ func (e *Engine) executeAutopilotProactive(maxCmds int, chronCount *int) (bool, 
 		return false
 	}
 
-	// --- Slot A: Career & Business ---
-	if e.runProactiveCareerBusiness(prof, &pc, &executed, maxCmds, chronCount, tryExec) {
-		return true, "modern.autopilot.pause.relocation"
-	}
-	if executed >= maxCmds || len(ws.PendingInterrupts) > 0 {
-		return false, ""
+	// --- Slot A: Career & Business (gated by DomainCareer, boosted by BucketList goals) ---
+	if pc.Autopilot.IsDomainCareerEnabled() {
+		if e.runProactiveCareerBusiness(prof, &pc, &executed, maxCmds, chronCount, tryExec) {
+			return true, "modern.autopilot.pause.relocation"
+		}
+		if executed >= maxCmds || len(ws.PendingInterrupts) > 0 {
+			return false, ""
+		}
+
+		// --- Slot B: Education, Credentials, Gear & Child School ---
+		e.runProactiveEducationAndGear(prof, &pc, cc, &executed, maxCmds, chronCount, tryExec)
+		if executed >= maxCmds || len(ws.PendingInterrupts) > 0 {
+			return false, ""
+		}
 	}
 
-	// --- Slot B: Education, Credentials, Gear & Child School ---
-	e.runProactiveEducationAndGear(prof, &pc, cc, &executed, maxCmds, chronCount, tryExec)
-	if executed >= maxCmds || len(ws.PendingInterrupts) > 0 {
-		return false, ""
+	// --- Slot C: Legal Defense, Liquidity Rescue, Mortgage & Surplus Investing (gated by DomainFinance) ---
+	if pc.Autopilot.IsDomainFinanceEnabled() {
+		e.runProactiveFinanceAndLegal(prof, &pc, cc, &executed, maxCmds, chronCount, tryExec)
+		if executed >= maxCmds || len(ws.PendingInterrupts) > 0 {
+			return false, ""
+		}
 	}
 
-	// --- Slot C: Legal Defense, Liquidity Rescue, Mortgage & Surplus Investing ---
-	e.runProactiveFinanceAndLegal(prof, &pc, cc, &executed, maxCmds, chronCount, tryExec)
-	if executed >= maxCmds || len(ws.PendingInterrupts) > 0 {
-		return false, ""
-	}
-
-	// --- Slot D: Social, Family, Campaign & Biotech ---
+	// --- Slot D: Romance, Social, Family, Campaign & Health (each sub-domain independently gated) ---
 	if paused, rKey := e.runProactiveSocialAndFamily(prof, &pc, &executed, maxCmds, chronCount, tryExec); paused {
 		return true, rKey
 	}
@@ -1888,7 +1892,7 @@ func (e *Engine) runProactiveCareerBusiness(
 			})
 			jobPayloads[candID] = env
 			jobRefs[candID] = actRef
-			lift := 1.6 + float64(role.Rung)*0.35
+			lift := 1.6 + float64(role.Rung)*0.35 + BucketListUtilityBoost(*pc, "career")
 			if !prof.Employed {
 				lift += 1.5
 			}
@@ -2232,12 +2236,13 @@ func (e *Engine) runProactiveEducationAndGear(
 				eduEnvs[cid] = env
 				eduRefs[cid] = ref
 				eduGain := 16.0 + float64(degreeTierRank(deg.Tier))*3.5
+				eduGoalBoost := BucketListUtilityBoost(*pc, "education")
 				eduOpts = append(eduOpts, modern.ScoreCandidate(eduProf, modern.DecisionCandidate{
 					ID:    cid,
 					Label: ref,
 					Outcome: modern.OutcomeVector{
 						EducationDelta:     eduGain,
-						CareerLiftScore:    1.4 + float64(degreeTierRank(deg.Tier))*0.25,
+						CareerLiftScore:    1.4 + float64(degreeTierRank(deg.Tier))*0.25 + eduGoalBoost,
 						MonthlyIncomeDelta: float64(prof.MedianWageUSD) * 0.28,
 						CashCostUSD:        costUSD,
 						BandwidthDelta:     degBW,
@@ -3082,8 +3087,8 @@ func (e *Engine) runProactiveSocialAndFamily(
 	}
 	soc := e.QuerySocial("en")
 
-	// 0. Proactive conflict resolution & couples counseling before stress spirals.
-	if len(soc.ActiveDisputes) > 0 && *executed < maxCmds {
+	// 0. Proactive conflict resolution & couples counseling before stress spirals (DomainRomance).
+	if pc.Autopilot.IsDomainRomanceEnabled() && len(soc.ActiveDisputes) > 0 && *executed < maxCmds {
 		disp := soc.ActiveDisputes[0]
 		for _, act := range []string{modern.DisputeActCompromise, modern.DisputeActTalkItOut, modern.DisputeActApologize, modern.DisputeActCounseling} {
 			rawD, _ := MarshalPayload(ResolveDisputePayload{PartnerID: disp.PartnerID, ActionKind: act})
@@ -3096,7 +3101,7 @@ func (e *Engine) runProactiveSocialAndFamily(
 			}
 		}
 	}
-	if prof.AgeYears >= 18 && *executed < maxCmds && ws.Clock.Tick%2 == 0 {
+	if pc.Autopilot.IsDomainRomanceEnabled() && prof.AgeYears >= 18 && *executed < maxCmds && ws.Clock.Tick%2 == 0 {
 		for _, c := range soc.Contacts {
 			if !c.Alive || (c.Relation != kernel.RelSpouse && c.Relation != kernel.RelPartner) || c.InCounseling {
 				continue
@@ -3114,8 +3119,8 @@ func (e *Engine) runProactiveSocialAndFamily(
 		}
 	}
 
-	// 0b. Proactive family planning / contraception for unmarried career/cautious/balanced adults.
-	if prof.AgeYears >= 18 && !prof.HasSpouse && pc.ContraceptionStance == "" && *executed < maxCmds &&
+	// 0b. Proactive family planning / contraception for unmarried career/cautious/balanced adults (DomainRomance).
+	if pc.Autopilot.IsDomainRomanceEnabled() && prof.AgeYears >= 18 && !prof.HasSpouse && pc.ContraceptionStance == "" && *executed < maxCmds &&
 		(prof.Preset == modern.AutopilotPresetAmbitious || prof.Preset == modern.AutopilotPresetCautious || prof.Preset == modern.AutopilotPresetBalanced) {
 		tryStances := []string{}
 		if prof.RunwayMonths >= 3.0 {
@@ -3136,15 +3141,15 @@ func (e *Engine) runProactiveSocialAndFamily(
 		}
 	}
 
-	// 1. Online Dating, Structured Courtship, Marriage & Childbirth consideration (respecting milestone guardrails!).
-	if prof.AgeYears >= 20 && !prof.HasSpouse && soc.DatingProfile.Active && (pc.BandwidthUsed > pc.BandwidthCap-2 || prof.Stress >= 78) && *executed < maxCmds {
+	// 1. Online Dating, Structured Courtship, Marriage & Childbirth consideration (DomainRomance).
+	if pc.Autopilot.IsDomainRomanceEnabled() && prof.AgeYears >= 20 && !prof.HasSpouse && soc.DatingProfile.Active && (pc.BandwidthUsed > pc.BandwidthCap-2 || prof.Stress >= 78) && *executed < maxCmds {
 		rawOff, _ := MarshalPayload(ManageDatingProfilePayload{Action: "toggle"})
 		if _, err := e.Apply(kernel.CommandEnvelope{Type: CmdManageDatingProfile, Payload: rawOff}); err == nil {
 			*executed++
 			return false, ""
 		}
 	}
-	if prof.AgeYears >= 20 && !prof.HasSpouse && *executed < maxCmds && ws.Clock.Tick%3 == 0 {
+	if pc.Autopilot.IsDomainRomanceEnabled() && prof.AgeYears >= 20 && !prof.HasSpouse && *executed < maxCmds && ws.Clock.Tick%3 == 0 {
 		progressed := false
 		// 1a. Advance an existing RelPartner through marriage / propose / cohabit / become_exclusive / date_night.
 		for _, c := range soc.Contacts {
@@ -3282,8 +3287,8 @@ func (e *Engine) runProactiveSocialAndFamily(
 		}
 	}
 
-	// 2. Social bond maintenance (`deepen_bond` on lowest-strength living contact, 3-tick per-target cooldown).
-	if *executed < maxCmds && (prof.Stress >= 45 || prof.AvgStrength < 60 || prof.AxSoc > 0) {
+	// 2. Social bond maintenance (`deepen_bond` on lowest-strength living contact, 3-tick per-target cooldown, DomainSocial).
+	if pc.Autopilot.IsDomainSocialEnabled() && *executed < maxCmds && (prof.Stress >= 45 || prof.AvgStrength < 60 || prof.AxSoc > 0) {
 		var bestTarget *SocialContactRow
 		for i := range soc.Contacts {
 			c := &soc.Contacts[i]
@@ -3307,7 +3312,7 @@ func (e *Engine) runProactiveSocialAndFamily(
 					modern.ScoreCandidate(prof, modern.DecisionCandidate{
 						ID:      "social",
 						Label:   ref,
-						Outcome: modern.OutcomeVector{SocialDelta: 8, StressDelta: -4},
+						Outcome: modern.OutcomeVector{SocialDelta: 8 + BucketListUtilityBoost(*pc, "social")*4, StressDelta: -4},
 					}),
 				}
 				if tryExec("autopilot:pro:social", cands, func(id string) (kernel.CommandEnvelope, kernel.TextRef, bool) {
@@ -3330,8 +3335,8 @@ func (e *Engine) runProactiveSocialAndFamily(
 		}
 	}
 
-	// 3. Networking Outreach Campaign ONLY when unemployed >= 2m & no pending opps & excess liquidity covers 2x.
-	if *executed < maxCmds && prof.UnemployedMonths >= 2 && len(ws.Opportunities) == 0 && ws.Clock.Tick >= pc.CampaignCooldownUntil && prof.ExcessLiquidityUSD >= 200_000 {
+	// 3. Networking Outreach Campaign ONLY when unemployed >= 2m & no pending opps & excess liquidity covers 2x (DomainSocial).
+	if pc.Autopilot.IsDomainSocialEnabled() && *executed < maxCmds && prof.UnemployedMonths >= 2 && len(ws.Opportunities) == 0 && ws.Clock.Tick >= pc.CampaignCooldownUntil && prof.ExcessLiquidityUSD >= 200_000 {
 		raw, _ := MarshalPayload(RunCampaignPayload{Kind: "job_hunt"})
 		env := kernel.CommandEnvelope{Type: CmdRunCampaign, Payload: raw}
 		if e.Preview("en", env).Valid {
@@ -3348,7 +3353,10 @@ func (e *Engine) runProactiveSocialAndFamily(
 		}
 	}
 
-	// 4. Proactive Health Screening & Protected Medical Leave under Autopilot.
+	// 4. Proactive Health Screening & Protected Medical Leave under Autopilot (DomainHealth).
+	if !pc.Autopilot.IsDomainHealthEnabled() {
+		return false, ""
+	}
 	if *executed < maxCmds && prof.AgeYears >= 25 && (prof.Health < 68 || prof.AgeYears >= 45) && prof.ExcessLiquidityUSD >= 50_000 {
 		env := kernel.CommandEnvelope{Type: CmdPreventiveScreening}
 		if e.Preview("en", env).Valid {

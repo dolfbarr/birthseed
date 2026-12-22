@@ -66,7 +66,7 @@ const (
 	StoryletChildSecondaryTrack = "child_secondary_track"
 	StoryletChildTeenCrossroads = "child_teen_crossroads"
 	StoryletElderReciprocalCare = "elder_reciprocal_care_offer"
-	MaxChildExtracurriculars    = 2
+	MaxChildExtracurriculars    = 6
 	ChildMentorCooldownTicks    = 3
 	MaxInheritedPets            = 4
 )

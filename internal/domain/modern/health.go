@@ -268,14 +268,20 @@ func HasTherapyPet(hc *HealthComponent) bool {
 	return false
 }
 
-// TotalPetsBandwidth returns total monthly bandwidth consumed by all pets in the household.
+// TotalPetsBandwidth returns total monthly bandwidth consumed by all pets in the household,
+// applying convex care bandwidth beyond 2 companion pets (v2.11.0 N1).
 func TotalPetsBandwidth(hc *HealthComponent) int {
 	if hc == nil {
 		return 0
 	}
 	total := 0
-	for _, p := range hc.Pets {
-		total += PetSpeciesSpec(p.Species).BandwidthCost
+	for i, p := range hc.Pets {
+		base := PetSpeciesSpec(p.Species).BandwidthCost
+		if i >= 2 {
+			extra := i - 1
+			base = int(math.Round(float64(base)*(1.0+0.25*float64(extra)))) + extra
+		}
+		total += base
 	}
 	return total
 }

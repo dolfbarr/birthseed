@@ -570,11 +570,10 @@ func (h *recruitCrewHandler) Plan(state *kernel.WorldState, payload json.RawMess
 	if syn.Rank < modern.SyndRankCapo {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "syndicate_crew_requires_capo"}
 	}
-	spec := modern.GetSyndicateRankSpec(syn.Rank)
 	var bonusLocal kernel.Amount
 	switch act {
 	case CrewActionRecruit:
-		if len(syn.Crew) >= spec.CrewCap {
+		if len(syn.Crew) >= modern.MaxSyndicateCrew {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "syndicate_crew_at_cap"}
 		}
 		role := p.Role

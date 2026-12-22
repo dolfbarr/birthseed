@@ -125,67 +125,109 @@ func (s *System) tickCreativeStudios(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 2. Active Film / Music Album / Book production tick
-		if cs.ActiveProject != nil {
-			proj := cs.ActiveProject
-			proj.MonthsDone++
-			stepQuality := (creativeSkill*0.5 + float64(lat.Aesthetic)*2.2 + 25.0) / float64(max(1, proj.MonthsTotal))
-			if st, ok := ent.BaseStats["core:stat:stress"]; ok && st > 75 {
-				stepQuality *= 0.72
-			}
-			proj.QualityScore = kernel.Clamp(proj.QualityScore+stepQuality, 0, 100)
-			changed = true
+		// 2. Concurrent Film / Music Album / Book production tick (v2.11.0 N1/N3: multi-project DR + collaborator split)
+		activeProjs := cs.EffectiveActiveProjects()
+		if len(activeProjs) > 0 {
+			qualDR := modern.CreativeProjectQualityDR(len(activeProjs))
+			remaining := make([]modern.CreativeProject, 0, len(activeProjs))
+			for i := range activeProjs {
+				proj := activeProjs[i]
+				proj.MonthsDone++
+				collabBoost := 0.0
+				var collabAlive bool
+				if proj.CollaboratorID != 0 {
+					if cEnt := ws.Entities.Get(proj.CollaboratorID); cEnt != nil && cEnt.Alive {
+						collabAlive = true
+						cEdu := cEnt.BaseStats["core:stat:education"]
+						if cEdu > 40 {
+							collabBoost = kernel.Clamp((cEdu-40.0)*0.18, 0, 10.0)
+						}
+					}
+				}
+				stepQuality := ((creativeSkill*0.5 + float64(lat.Aesthetic)*2.2 + 25.0 + collabBoost) / float64(max(1, proj.MonthsTotal))) * qualDR
+				if st, ok := ent.BaseStats["core:stat:stress"]; ok && st > 75 {
+					stepQuality *= 0.72
+				}
+				proj.QualityScore = kernel.Clamp(proj.QualityScore+stepQuality, 0, 100)
+				changed = true
 
-			if proj.MonthsDone >= proj.MonthsTotal {
-				launchUSD, monthlyRoy, award, repDelta := modern.EvaluateCreativeRelease(rng, *proj, creativeSkill, ent.BaseStats[statReputation], float64(lat.Aesthetic))
-				_, _ = transferUSDRevenueToActor(ws, pid, cc, launchUSD, "creative:project_release")
-				cs.TotalRoyaltiesUSD += launchUSD
-				if award == modern.AwardTierWinner || award == modern.AwardTierNominee {
-					cs.TotalAwards++
-				}
-				if curRep, ok := ent.BaseStats[statReputation]; ok {
-					ent.BaseStats[statReputation] = kernel.Clamp(curRep+repDelta, -100, 100)
-				}
-				rec := modern.CreativeWorkRecord{
-					ID:                 proj.ID,
-					Medium:             proj.Medium,
-					ReleasedTick:       ws.Clock.Tick,
-					ReleaseAge:         pc.AgeYears,
-					QualityScore:       math.Round(proj.QualityScore*10) / 10,
-					AwardTier:          award,
-					MonthlyRoyaltyUSD:  monthlyRoy,
-					LifetimeRevenueUSD: launchUSD,
-				}
-				cs.Catalog = modern.SortCreativeCatalog(append(cs.Catalog, rec))
-				cs.ActiveProject = nil
-				modern.RecordMemoryAnchor(&pc, modern.MemoryAnchor{
-					ID:       "anchor:creative:" + rec.ID,
-					Kind:     modern.AnchorKindCreative,
-					Tick:     ws.Clock.Tick,
-					AgeYears: pc.AgeYears,
-					CityID:   pc.ResidenceCityID,
-					Tag:      rec.Medium,
-					Weight:   8,
-				})
-				pcChanged = true
-				if isActive {
-					ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.creative_work_released", map[string]kernel.ParamValue{
-						"Medium": kernel.RefParam(kernel.NewTextRef("modern.creative.medium."+rec.Medium, nil)),
-						"Award":  kernel.RefParam(kernel.NewTextRef("modern.creative.award."+rec.AwardTier, nil)),
-						"Amount": kernel.MoneyValParam(launchUSD, kernel.ReserveCurrency),
-					}), nil)
+				if proj.MonthsDone >= proj.MonthsTotal {
+					launchUSD, monthlyRoy, award, repDelta := modern.EvaluateCreativeRelease(rng, proj, creativeSkill, ent.BaseStats[statReputation], float64(lat.Aesthetic))
+					actorLaunch := launchUSD
+					shareBps := proj.CollaboratorShareBps
+					if proj.CollaboratorID != 0 && shareBps <= 0 {
+						shareBps = 3500
+					}
+					if collabAlive && proj.CollaboratorID != 0 && shareBps > 0 && launchUSD > 0 {
+						if cShare, cErr := kernel.MulDiv(launchUSD, shareBps, 10_000); cErr == nil && cShare > 0 && cShare < launchUSD {
+							if _, okC := transferUSDRevenueToActor(ws, proj.CollaboratorID, cc, cShare, "creative:collab_release_share"); okC {
+								actorLaunch = launchUSD - cShare
+							}
+						}
+					}
+					_, _ = transferUSDRevenueToActor(ws, pid, cc, actorLaunch, "creative:project_release")
+					cs.TotalRoyaltiesUSD += actorLaunch
+					if award == modern.AwardTierWinner || award == modern.AwardTierNominee {
+						cs.TotalAwards++
+					}
+					if curRep, ok := ent.BaseStats[statReputation]; ok {
+						ent.BaseStats[statReputation] = kernel.Clamp(curRep+repDelta, -100, 100)
+					}
+					rec := modern.CreativeWorkRecord{
+						ID:                   proj.ID,
+						Medium:               proj.Medium,
+						ReleasedTick:         ws.Clock.Tick,
+						ReleaseAge:           pc.AgeYears,
+						QualityScore:         math.Round(proj.QualityScore*10) / 10,
+						AwardTier:            award,
+						MonthlyRoyaltyUSD:    monthlyRoy,
+						LifetimeRevenueUSD:   launchUSD,
+						CollaboratorID:       proj.CollaboratorID,
+						CollaboratorShareBps: shareBps,
+					}
+					cs.Catalog = modern.SortCreativeCatalog(append(cs.Catalog, rec))
+					modern.RecordMemoryAnchor(&pc, modern.MemoryAnchor{
+						ID:       "anchor:creative:" + rec.ID,
+						Kind:     modern.AnchorKindCreative,
+						Tick:     ws.Clock.Tick,
+						AgeYears: pc.AgeYears,
+						CityID:   pc.ResidenceCityID,
+						Tag:      rec.Medium,
+						Weight:   8,
+					})
+					pcChanged = true
+					if isActive {
+						ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.creative_work_released", map[string]kernel.ParamValue{
+							"Medium": kernel.RefParam(kernel.NewTextRef("modern.creative.medium."+rec.Medium, nil)),
+							"Award":  kernel.RefParam(kernel.NewTextRef("modern.creative.award."+rec.AwardTier, nil)),
+							"Amount": kernel.MoneyValParam(actorLaunch, kernel.ReserveCurrency),
+						}), nil)
+					}
+				} else {
+					remaining = append(remaining, proj)
 				}
 			}
+			cs.SyncActiveProjects(remaining)
 		}
 
-		// 3. Back-catalog royalty stream with 4% monthly long-tail decay (100% SFC cleared)
+		// 3. Back-catalog royalty stream with 4% monthly long-tail decay (100% SFC cleared, collaborator royalty split)
 		var catUSD kernel.Amount
 		for i := range cs.Catalog {
 			w := &cs.Catalog[i]
 			if w.RightsSold || w.MonthlyRoyaltyUSD <= 0 {
 				continue
 			}
-			catUSD += w.MonthlyRoyaltyUSD
+			actorRoy := w.MonthlyRoyaltyUSD
+			if w.CollaboratorID != 0 && w.CollaboratorShareBps > 0 {
+				if cEnt := ws.Entities.Get(w.CollaboratorID); cEnt != nil && cEnt.Alive {
+					if cShare, cErr := kernel.MulDiv(w.MonthlyRoyaltyUSD, w.CollaboratorShareBps, 10_000); cErr == nil && cShare > 0 && cShare < w.MonthlyRoyaltyUSD {
+						if _, okC := transferUSDRevenueToActor(ws, w.CollaboratorID, cc, cShare, "creative:collab_royalty_share"); okC {
+							actorRoy = w.MonthlyRoyaltyUSD - cShare
+						}
+					}
+				}
+			}
+			catUSD += actorRoy
 			w.LifetimeRevenueUSD += w.MonthlyRoyaltyUSD
 			nextRoy, rErr := kernel.MulDiv(w.MonthlyRoyaltyUSD, 96, 100)
 			if rErr != nil || nextRoy < 500 {

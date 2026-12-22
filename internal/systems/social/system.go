@@ -88,6 +88,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				continue
 			}
 			if !pcPtr.IsPeer && !familyOfActive[pid] {
+				if ws.ActiveActorID != 0 && len(ws.Graph.FindBetween(ws.ActiveActorID, pid, "")) > 0 {
+					carC, hasCarC, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
+					pcCopy := *pcPtr
+					s.maybeFormNPCMiniGraphEdge(ctx, ws, ent, &pcCopy, carC, hasCarC)
+				}
 				continue
 			}
 			if firstFirmByCity == nil {

@@ -162,7 +162,7 @@ func (e *Engine) evaluateItemEligibility(
 			}
 			return res
 		}
-	} else if def.Slot != "" && (surface == kernel.SurfaceStore || surface == kernel.SurfaceSubscription) {
+	} else if def.Slot != "" && surface == kernel.SurfaceSubscription {
 		for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
 			otherEnt := state.Entities.Get(edge.To)
 			if otherEnt == nil || !otherEnt.Alive || otherEnt.Kind != kernel.KindItem {
@@ -181,16 +181,29 @@ func (e *Engine) evaluateItemEligibility(
 			if otherSlot == def.Slot {
 				res.Eligible = false
 				res.AlreadyOwned = true
-				if surface == kernel.SurfaceSubscription {
-					res.ReasonEN = "Cancel active plan first"
-					res.ReasonRU = "Сначала отмените текущий план"
-				} else {
-					res.ReasonEN = "Slot occupied (sell current first)"
-					res.ReasonRU = "Слот занят (сначала продайте)"
-				}
+				res.ReasonEN = "Cancel active plan first"
+				res.ReasonRU = "Сначала отмените текущий план"
 				res.RawErr = fmt.Sprintf("slot %q already occupied by %q", def.Slot, otherIC.DefID)
 				return res
 			}
+		}
+	} else if surface == kernel.SurfaceStore {
+		ownedDurables := 0
+		for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			otherEnt := state.Entities.Get(edge.To)
+			if otherEnt == nil || !otherEnt.Alive || otherEnt.Kind != kernel.KindItem {
+				continue
+			}
+			otherIC, okO, _ := kernel.GetComponent[modern.ItemComponent](otherEnt, e.Components, modern.CompItem)
+			if okO && otherIC.Surface == string(kernel.SurfaceStore) {
+				ownedDurables++
+			}
+		}
+		if ownedDurables >= modern.MaxOwnedStoreDurables {
+			res.Eligible = false
+			res.ReasonEN = fmt.Sprintf("Max %d items owned", modern.MaxOwnedStoreDurables)
+			res.RawErr = fmt.Sprintf("owned store durables cap reached (%d/%d)", ownedDurables, modern.MaxOwnedStoreDurables)
+			return res
 		}
 	}
 
@@ -623,6 +636,12 @@ func (e *Engine) hireActorIntoCareer(
 	if hasOld && oldCar.EmployerID != 0 {
 		pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, oldCar, ws.Clock.Tick, 0)
 		if oldCar.EmployerID != firmID {
+			if prevEnt := ws.Entities.Get(oldCar.EmployerID); prevEnt != nil && prevEnt.Alive {
+				if prevFC, hasPrev, _ := kernel.GetComponent[modern.FirmComponent](prevEnt, e.Components, modern.CompFirm); hasPrev && prevFC.Headcount > 1 {
+					prevFC.Headcount--
+					_ = kernel.SetComponent(prevEnt, e.Components, modern.CompFirm, prevFC)
+				}
+			}
 			forfeitActiveRSUs(ws, actor.ID, oldCar.EmployerID)
 			for _, be := range ws.Graph.Outgoing(actor.ID, kernel.RelBoss) {
 				if be.Meta != nil && kernel.EntityID(be.Meta[modern.MetaEmployerID]) == oldCar.EmployerID {
@@ -638,6 +657,14 @@ func (e *Engine) hireActorIntoCareer(
 	}
 	if firmID != 0 {
 		ws.Graph.Add(kernel.Relation{From: actor.ID, To: firmID, Kind: kernel.RelEmployedBy, CreatedAt: ws.Clock.Tick})
+		if !hasOld || oldCar.EmployerID != firmID {
+			if newEmpEnt := ws.Entities.Get(firmID); newEmpEnt != nil && newEmpEnt.Alive {
+				if newFC, hasNew, _ := kernel.GetComponent[modern.FirmComponent](newEmpEnt, e.Components, modern.CompFirm); hasNew {
+					newFC.Headcount++
+					_ = kernel.SetComponent(newEmpEnt, e.Components, modern.CompFirm, newFC)
+				}
+			}
+		}
 	}
 	bwCost := cdef.BandwidthCost
 	if (remoteTier == modern.RemoteOnsite || remoteTier == modern.RemoteDomestic) && targetCountryID != 0 {
@@ -1559,13 +1586,15 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 			Detail: "cannot start a side hustle while retired",
 		}
 	}
-	if pc.ActiveSideHustle == p.HustleID {
+	activeHustles := pc.EffectiveSideHustles()
+	if p.HustleID == "" && len(activeHustles) == 0 {
 		return ActionPlan{}, fmt.Errorf("%w: side hustle %q is already in that state", ErrInvalidCommand, p.HustleID)
 	}
+	alreadyActive := p.HustleID != "" && pc.HasActiveSideHustle(p.HustleID)
 
 	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
 	employed := hasCar && car.EmployerID != 0
-	if p.HustleID != "" && employed && modern.IsJudicialRole(car.CareerDefID) {
+	if p.HustleID != "" && !alreadyActive && employed && modern.IsJudicialRole(car.CareerDefID) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:       wire.ActionStatusBlocked,
 			PrereqTextEN: "Judicial Separation of Powers",
@@ -1588,7 +1617,14 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 		return bw
 	}
 
-	if p.HustleID != "" {
+	if p.HustleID != "" && !alreadyActive {
+		if len(activeHustles) >= modern.MaxActiveSideHustles {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqTextEN: fmt.Sprintf("Max %d hustles", modern.MaxActiveSideHustles),
+				Detail:       fmt.Sprintf("maximum %d active side hustles reached", modern.MaxActiveSideHustles),
+			}
+		}
 		spec, ok := modern.LookupSideHustle(p.HustleID)
 		if !ok {
 			return ActionPlan{}, fmt.Errorf("%w: unknown side hustle %q", ErrInvalidCommand, p.HustleID)
@@ -1667,11 +1703,27 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 		}
 	}
 
-	bwDelta := hustleBW(p.HustleID) - hustleBW(pc.ActiveSideHustle)
+	var bwDelta int
+	if p.HustleID == "" {
+		for _, r := range activeHustles {
+			bwDelta -= hustleBW(r.HustleID)
+		}
+	} else if alreadyActive {
+		bwDelta = -hustleBW(p.HustleID)
+	} else {
+		bwDelta = hustleBW(p.HustleID)
+		if modern.ExceedsPhysicalBWCeiling(pc.BandwidthUsed, pc.BandwidthCap, bwDelta) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:       wire.ActionStatusBlocked,
+				PrereqTextEN: "Mental Bandwidth Ceiling",
+				Detail:       "exceeds physical bandwidth ceiling (cap + 75)",
+			}
+		}
+	}
 	beforeText := "None"
 	var beforeRef *kernel.TextRef
-	if pc.ActiveSideHustle != "" {
-		ref := kernel.NewTextRef("modern.hustle."+pc.ActiveSideHustle, nil)
+	if len(activeHustles) > 0 {
+		ref := kernel.NewTextRef("modern.hustle."+activeHustles[0].HustleID, nil)
 		beforeRef = &ref
 		beforeText = h.eng.RenderTextRef("en", ref)
 	}
@@ -1679,16 +1731,12 @@ func (h *toggleSideHustleHandler) Plan(state *kernel.WorldState, payload json.Ra
 	afterRef := textRefPtr("modern.preview.none", nil)
 	deltaText := "Stop"
 	deltaRef := textRefPtr("modern.preview.stop", nil)
-	if p.HustleID != "" {
+	if p.HustleID != "" && !alreadyActive {
 		ref := kernel.NewTextRef("modern.hustle."+p.HustleID, nil)
 		afterRef = &ref
 		afterText = h.eng.RenderTextRef("en", ref)
 		deltaText = "Start"
 		deltaRef = textRefPtr("modern.preview.start", nil)
-		if pc.ActiveSideHustle != "" {
-			deltaText = "Switch"
-			deltaRef = textRefPtr("modern.preview.switch", nil)
-		}
 	}
 	bwDeltaStr := "0"
 	if bwDelta != 0 {
@@ -1737,18 +1785,37 @@ func (h *toggleSideHustleHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 	if err != nil || !okPC {
 		return fmt.Errorf("%w: missing person component", ErrInvalidCommand)
 	}
-	pc.ActiveSideHustle = p.HustleID
-	pc.SideHustleMonths = 0
-	if p.HustleID == modern.SideHustleTeenPartTime && pc.FamilyWealthClass == modern.FamilyClassExtremePoverty {
-		pc.TeenWorkRemitShare = 0.50
+	cur := pc.EffectiveSideHustles()
+	stopped := false
+	if p.HustleID == "" {
+		pc.SyncSideHustles(nil)
+		stopped = true
+	} else if pc.HasActiveSideHustle(p.HustleID) {
+		kept := make([]modern.ActiveSideHustleRecord, 0, len(cur))
+		for _, r := range cur {
+			if r.HustleID != p.HustleID {
+				kept = append(kept, r)
+			}
+		}
+		pc.SyncSideHustles(kept)
+		stopped = true
 	} else {
-		pc.TeenWorkRemitShare = 0
+		remit := 0.0
+		if p.HustleID == modern.SideHustleTeenPartTime && pc.FamilyWealthClass == modern.FamilyClassExtremePoverty {
+			remit = 0.50
+		}
+		cur = append(cur, modern.ActiveSideHustleRecord{
+			HustleID:           p.HustleID,
+			MonthsActive:       0,
+			TeenWorkRemitShare: remit,
+		})
+		pc.SyncSideHustles(cur)
 	}
 	pc.BandwidthUsed = maxIntSim(pc.BandwidthUsed+p.BWDelta, 0)
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
 	}
-	if p.HustleID == "" {
+	if stopped {
 		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.side_hustle_stopped", nil), nil)
 	} else {
 		ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.side_hustle_changed", map[string]kernel.ParamValue{

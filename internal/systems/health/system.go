@@ -766,12 +766,16 @@ func tickPets(
 	ws := ctx.State
 	pid := ent.ID
 	alive := make([]modern.PetRecord, 0, len(pets))
-	for _, pet := range pets {
+	for i, pet := range pets {
 		pet.AgeMonths++
 		baseUSD := modern.PetSpeciesSpec(pet.Species).UpkeepUSD
 		costLocal := kernel.Amount(0)
 		if hasGeo && cc.Currency != "" && cc.HouseholdPoolID != 0 {
-			costLocal = modern.ComputeHealthServiceCostLocal(ws, ctx.Components, city, cc, baseUSD, 1.0)
+			surchargeMult := 1.0
+			if i >= 2 {
+				surchargeMult = 1.0 + 0.25*float64(i-1)
+			}
+			costLocal = modern.ComputeHealthServiceCostLocal(ws, ctx.Components, city, cc, baseUSD, surchargeMult)
 		}
 		paid := true
 		if costLocal > 0 {

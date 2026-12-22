@@ -355,7 +355,6 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		if tarStr > 0 && (fc.SectorID == "industrial" || fc.SectorID == "tech" || fc.SectorID == "consumer") {
 			revMult *= 1.0 - math.Min(0.14, tarStr*0.08)
 		}
-		_ = rdShareAdd
 		if ownerEnt != nil && gdp < 0.01 {
 			for _, ce := range ws.Graph.Outgoing(ownerEnt.ID, kernel.RelClient) {
 				if ce.Strength >= 60 && modern.HasRelationTag(ce, "role:key_client") {
@@ -465,18 +464,40 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			fc.TrailingEBITDA = fc.TrailingEBITDA[:24]
 		}
 
-		// Update market share (grows with marketing & competitive pricing, decays under rival pressure).
-		shareDelta := fc.MarketingLever*0.08 - fc.PricingLever*0.04 + 0.002*float64(fc.Headcount)/10.0 - 0.004
+		// Update market share (grows with marketing, competitive pricing, and completed R&D adjacent SKUs; decays under rival pressure).
+		shareDelta := fc.MarketingLever*0.08 - fc.PricingLever*0.04 + 0.002*float64(fc.Headcount)/10.0 + rdShareAdd*0.05 - 0.004
 		if fc.RivalReaction != "" {
 			shareDelta -= 0.008
 		}
-		fc.MarketShare = kernel.Clamp(fc.MarketShare+shareDelta, 0.01, 0.85)
+		shareMax := math.Min(0.95, 0.85+rdShareAdd*0.33)
+		fc.MarketShare = kernel.Clamp(fc.MarketShare+shareDelta, 0.01, shareMax)
 
 		ageMonths := int(ws.Clock.Tick - ent.CreatedAt)
 		if ageMonths < 0 {
 			ageMonths = 0
 		}
 		cofounderIDs := modern.ActiveCofounderIDs(ws, fc)
+		// v2.11.0 N1: organic governance drag for large cofounder groups (>2) or sprawling portfolios (>5 firms without FO).
+		if len(cofounderIDs) > 2 {
+			fc.BoardPressure = kernel.Clamp(fc.BoardPressure+0.5*float64(len(cofounderIDs)-2), 0, 100)
+		}
+		if ownerID != 0 && hasOwnerPC {
+			ownedActiveBiz := 0
+			for _, oe := range ws.Graph.Outgoing(ownerID, kernel.RelOwns) {
+				if oEnt := ws.Entities.Get(oe.To); oEnt != nil && oEnt.Alive && oEnt.Kind == kernel.KindBusiness {
+					ownedActiveBiz++
+				}
+			}
+			softPortThreshold := 5
+			if ownerPC.FamilyOfficeID != 0 {
+				if foEnt := ws.Entities.Get(ownerPC.FamilyOfficeID); foEnt != nil && foEnt.Alive {
+					softPortThreshold = 10
+				}
+			}
+			if ownedActiveBiz > softPortThreshold {
+				fc.BoardPressure = kernel.Clamp(fc.BoardPressure+0.4*float64(ownedActiveBiz-softPortThreshold), 0, 100)
+			}
+		}
 		if ageMonths >= 3 {
 			ownerInnate := modern.DefaultInnateAttributes()
 			var ownerCong []string
@@ -508,8 +529,14 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			maybeTriggerPracticeMalpractice(ctx, ws, bid, &fc, cc, scaledWage, revenue, ownerID, ownerEnt, &ownerPC, hasOwnerPC)
 		}
 
-		// v1.4.0 Advance active R&D programs (monthly budget & completion roll).
+		// v1.4.0 / v2.11.0 Advance active R&D programs (monthly budget, concurrent DR >3 tracks, & completion roll).
 		if len(fc.RDPrograms) > 0 && cc.HouseholdPoolID != 0 {
+			activeRDCount := 0
+			for _, rdp := range fc.RDPrograms {
+				if !rdp.Completed {
+					activeRDCount++
+				}
+			}
 			for i := range fc.RDPrograms {
 				prog := &fc.RDPrograms[i]
 				if prog.Completed {
@@ -523,7 +550,10 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 				}
 				if spend > 0 && ws.Ledger.Balance(bid, fc.Currency) >= spend {
 					if tErr := ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, spend, "business:rd_spend", false); tErr == nil {
-						prog.ProgressTicks++
+						// Concurrent R&D diminishing returns beyond 3 active tracks (diluted engineering focus).
+						if activeRDCount <= 3 || kernel.SplitRNG(ws.Seed, "biz_rd_dr", bid, ws.Clock.Tick+kernel.Tick(i)).Float64() < 3.0/float64(activeRDCount) {
+							prog.ProgressTicks++
+						}
 					}
 				}
 				if prog.ProgressTicks >= prog.TargetTicks {

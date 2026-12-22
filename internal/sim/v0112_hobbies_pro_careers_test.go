@@ -130,11 +130,11 @@ func TestV0112HobbyCommandsPlanParityCooldownsAndGates(t *testing.T) {
 	}
 	v0112CheckPreviewParityAndApply(t, eng, sim.CmdStartHobby, sim.StartHobbyPayload{Discipline: modern.HobbyCoding})
 
-	// Step 3 months, then max-2 cap blocks starting Writing while 2 hobbies are active.
+	// Step 3 months: v2.11.0 N1 soft-cap allows starting 3rd hobby (Writing) with rank-indexed BW + skill DR.
 	v0112StepTicks(t, eng, 3)
 	rawWrite, _ := sim.MarshalPayload(sim.StartHobbyPayload{Discipline: modern.HobbyWriting})
-	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdStartHobby, Payload: rawWrite}); prev.Valid {
-		t.Fatal("expected max 2 active hobbies to block starting Writing")
+	if prev := eng.Preview("en", kernel.CommandEnvelope{Type: sim.CmdStartHobby, Payload: rawWrite}); !prev.Valid {
+		t.Fatalf("expected 3rd active hobby allowed under v2.11.0 soft-caps, got %+v", prev)
 	}
 
 	// 3. CmdDropHobby (0m cooldown) with explicit and empty discipline; preserve archived skill/peak.

@@ -304,8 +304,74 @@ func (s *System) tickLifeStageSpawningAndAlumni(
 			modern.MetaNpcRung:        float64(npcRung),
 			modern.MetaLastActionTick: float64(ws.Clock.Tick),
 		}
+		// v2.11.0 N2 Real-Sim Plumbing: assign real KindFirm employer, CareerComponent, and seeded ledger balance
+		// to spawned working-age social contacts instead of hollow zero-cash MetaNpcRung shells.
+		empFirmID := kernel.EntityID(0)
+		empSector := "tech"
 		if car.EmployerID != 0 && (kind == kernel.RelBoss || kind == kernel.RelColleague || kind == kernel.RelRival || kind == kernel.RelProtege) {
-			meta[modern.MetaEmployerID] = float64(car.EmployerID)
+			empFirmID = car.EmployerID
+			if fEnt := ws.Entities.Get(empFirmID); fEnt != nil && fEnt.Alive {
+				if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); okF && fc.SectorID != "" {
+					empSector = fc.SectorID
+				}
+			}
+		} else if npcAge >= 20 {
+			for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+				fEnt := ws.Entities.Get(fid)
+				if fEnt == nil || !fEnt.Alive {
+					continue
+				}
+				if fc, okF, _ := kernel.GetComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); okF && fc.CityID == pc.ResidenceCityID {
+					empFirmID = fid
+					if fc.SectorID != "" {
+						empSector = fc.SectorID
+					}
+					break
+				}
+			}
+		}
+		if empFirmID != 0 {
+			meta[modern.MetaEmployerID] = float64(empFirmID)
+			scaledMed := modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+			if scaledMed < 10_000 {
+				scaledMed = 100_000
+			}
+			rungMultBps := int64(8_000 + kernel.ClampInt(npcRung, 0, 5)*3_500)
+			if kind == kernel.RelInvestor {
+				rungMultBps = 28_000
+			}
+			npcSalary, _ := kernel.MulDiv(scaledMed, rungMultBps, 10_000)
+			if npcSalary < 10_000 {
+				npcSalary = scaledMed
+			}
+			_ = kernel.SetComponent(npcEnt, ctx.Components, modern.CompCareer, modern.CareerComponent{
+				EmployerID:        empFirmID,
+				EmployerCityID:    pc.ResidenceCityID,
+				EmployerCountryID: pc.ResidenceCountryID,
+				SectorID:          empSector,
+				TrackID:           empSector,
+				Rung:              kernel.ClampInt(npcRung, 0, 5),
+				Currency:          cc.Currency,
+				MonthlySalary:     npcSalary,
+				BaseMonthlySalary: npcSalary,
+				BandwidthCost:     40,
+				Performance:       65,
+			})
+			ws.Graph.Add(kernel.Relation{
+				From:      npcEnt.ID,
+				To:        empFirmID,
+				Kind:      kernel.RelEmployedBy,
+				CreatedAt: ws.Clock.Tick,
+			})
+			if cc.HouseholdPoolID != 0 && cc.Currency != "" {
+				monthsReserve := int64(2 + kernel.ClampInt(npcRung, 0, 5))
+				if kind == kernel.RelInvestor {
+					monthsReserve = 18
+				}
+				if seedBal, sErr := kernel.MulDiv(npcSalary, monthsReserve, 1); sErr == nil && seedBal > 0 {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, npcEnt.ID, cc.Currency, seedBal, "social:npc_contact_seed", true)
+				}
+			}
 		}
 		ws.Graph.Add(kernel.Relation{
 			From: actor.ID, To: npcEnt.ID, Kind: kind, Symmetric: kind == kernel.RelColleague || kind == kernel.RelFriend || kind == kernel.RelRival,

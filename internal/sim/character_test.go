@@ -324,7 +324,7 @@ func TestModernCommandsValidationRejectionExitTaxCapGainsAndAllOpportunities(t *
 	}
 	mustApply(t, eng, sim.CmdPinOpportunity, sim.OpportunityPayload{OpportunityID: "o1"})
 	mustApply(t, eng, sim.CmdPinOpportunity, sim.OpportunityPayload{OpportunityID: "o2"})
-	expectInvalid(sim.CmdPinOpportunity, sim.OpportunityPayload{OpportunityID: "o3"}) // max 2 pinned
+	mustApply(t, eng, sim.CmdPinOpportunity, sim.OpportunityPayload{OpportunityID: "o3"}) // v2.11.0 N1: >2 pins allowed with +2 BW/pin (ceiling 12)
 
 	// Interrupt locks AcceptOpportunity cleanly.
 	ws.EnqueueInterrupt(kernel.PendingInterrupt{

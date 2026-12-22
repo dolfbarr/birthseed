@@ -61,7 +61,28 @@ type AutopilotState struct {
 	LastItemSellTicks       map[string]kernel.Tick `json:"last_item_sell_ticks,omitempty"`
 	EvaluatedOppTicks       map[string]kernel.Tick `json:"evaluated_opp_ticks,omitempty"`
 	LastMilestoneTicks      map[string]kernel.Tick `json:"last_milestone_ticks,omitempty"`
+
+	// v2.11.0 Per-Domain Autopilot toggles (omitempty; nil defaults to enabled).
+	DomainCareer  *bool `json:"domain_career,omitempty"`
+	DomainFinance *bool `json:"domain_finance,omitempty"`
+	DomainRomance *bool `json:"domain_romance,omitempty"`
+	DomainSocial  *bool `json:"domain_social,omitempty"`
+	DomainHealth  *bool `json:"domain_health,omitempty"`
 }
+
+func (a AutopilotState) IsDomainCareerEnabled() bool { return a.DomainCareer == nil || *a.DomainCareer }
+
+func (a AutopilotState) IsDomainFinanceEnabled() bool {
+	return a.DomainFinance == nil || *a.DomainFinance
+}
+
+func (a AutopilotState) IsDomainRomanceEnabled() bool {
+	return a.DomainRomance == nil || *a.DomainRomance
+}
+
+func (a AutopilotState) IsDomainSocialEnabled() bool { return a.DomainSocial == nil || *a.DomainSocial }
+
+func (a AutopilotState) IsDomainHealthEnabled() bool { return a.DomainHealth == nil || *a.DomainHealth }
 
 // AllAutopilotPresets returns canonical temperament presets in UI cycle order.
 func AllAutopilotPresets() []AutopilotPreset {

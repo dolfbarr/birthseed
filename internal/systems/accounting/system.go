@@ -406,11 +406,8 @@ func (*System) settleSovereignBonds(ctx *kernel.TickContext) error {
 		if err != nil || !hasCC || cc.TreasuryID == 0 {
 			continue
 		}
-		rate := countryEnt.BaseStats[statPolicyRate]
-		stab := countryEnt.BaseStats["modern:stat:stability"]
-		cpi := countryEnt.BaseStats[statInflation]
 		tenor := modern.NormalizeBondTenor(bond.TenorMonths)
-		liveYield := modern.SovereignBondYield(rate, stab, cpi, tenor)
+		liveYield := modern.LiveSovereignBondYield(ws, ctx.Components, bond.CountryID, tenor)
 		bond.YieldRate = liveYield
 		couponRate := bond.CouponRate
 		if couponRate <= 0 {

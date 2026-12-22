@@ -230,8 +230,6 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 			continue
 		}
 		pRate := cEnt.BaseStats["modern:stat:policy_rate"]
-		stab := cEnt.BaseStats["modern:stat:stability"]
-		inf := cEnt.BaseStats["modern:stat:inflation"]
 		held := bondByCountry[cid]
 		bonds = append(bonds, BondRow{
 			CountryID:           cid,
@@ -240,9 +238,9 @@ func (e *Engine) QueryMarkets(lang string, offset, limit int) MarketsView {
 			Currency:            cc.Currency,
 			Symbol:              e.currencySymbol(cc.Currency),
 			PolicyRate:          pRate,
-			LiveYield1Y:         modern.SovereignBondYield(pRate, stab, inf, 12),
-			LiveYield5Y:         modern.SovereignBondYield(pRate, stab, inf, 60),
-			LiveYield10Y:        modern.SovereignBondYield(pRate, stab, inf, 120),
+			LiveYield1Y:         modern.LiveSovereignBondYield(ws, e.Components, cid, 12),
+			LiveYield5Y:         modern.LiveSovereignBondYield(ws, e.Components, cid, 60),
+			LiveYield10Y:        modern.LiveSovereignBondYield(ws, e.Components, cid, 120),
 			OwnedPrincipal:      held.principal,
 			OwnedMarketValue:    held.mv,
 			CouponRate:          held.couponRate,

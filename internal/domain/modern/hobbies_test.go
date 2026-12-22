@@ -89,9 +89,9 @@ func TestV0112HobbiesDomainFormulasCapsAndSerialization(t *testing.T) {
 		t.Fatal("unexpected hobby skill rate multipliers")
 	}
 
-	// 3. Active bandwidth & stress buffer caps (Audit H4: strictly bounded inside PassiveStressBuffer).
-	if bw := modern.ActiveHobbiesBandwidth(&orig); bw != 30 {
-		t.Fatalf("expected active hobbies bandwidth 18+12=30, got %d", bw)
+	// 3. Active bandwidth (v2.11.0 rank-indexed: 18 + round(12*1.25)=15 -> 33) & stress buffer caps.
+	if bw := modern.ActiveHobbiesBandwidth(&orig); bw != 33 {
+		t.Fatalf("expected active hobbies bandwidth 18+15=33, got %d", bw)
 	}
 	if modern.ActiveHobbiesBandwidth(nil) != 0 {
 		t.Fatal("expected nil ActiveHobbiesBandwidth == 0")
