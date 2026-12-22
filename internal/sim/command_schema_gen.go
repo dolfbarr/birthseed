@@ -78,6 +78,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "finance_auto_loan", Type: "bool"},
 		{Name: "down_payment_pct", Type: "float"},
 		{Name: "term_months", Type: "int"},
+		{Name: "trade_in_vehicle_id", Type: "string"},
 	},
 	"campaign_action": {
 		{Name: "kind", Type: "string", Required: true},
@@ -198,12 +199,20 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "target_country_iso3", Type: "string"},
 		{Name: "accompany_family", Type: "bool"},
 	},
+	"enter_circuit_race": {
+		{Name: "vehicle_id", Type: "string", Required: true},
+		{Name: "tier", Type: "string", Required: true},
+	},
 	"enter_civil_union": {
 		{Name: "target_id", Type: "entity_id", Required: true},
 		{Name: "prenup", Type: "bool"},
 	},
 	"enter_competition": {
 		{Name: "discipline", Type: "string"},
+	},
+	"enter_street_race": {
+		{Name: "vehicle_id", Type: "string", Required: true},
+		{Name: "wager_usd", Type: "money_minor", Required: true},
 	},
 	"exit_business": {
 		{Name: "business_id", Type: "entity_id", Required: true},
@@ -227,6 +236,11 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"found_syndicate_crew": {
 		{Name: "archetype", Type: "string"},
+	},
+	"gamble_session": {
+		{Name: "stake_usd", Type: "money_minor", Required: true},
+		{Name: "game_profile", Type: "string", Required: true},
+		{Name: "business_id", Type: "entity_id"},
 	},
 	"handover_business": {
 		{Name: "business_id", Type: "entity_id", Required: true},
@@ -268,6 +282,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"lobby_policy": {
 		{Name: "target", Type: "string", Required: true},
 		{Name: "budget_local", Type: "money_minor", Required: true},
+	},
+	"maintain_vehicle": {
+		{Name: "vehicle_id", Type: "string", Required: true},
 	},
 	"manage_dating_profile": {
 		{Name: "action", Type: "string", Required: true},
@@ -767,6 +784,11 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"toggle_discreet_mode": {
 		{Name: "target_id", Type: "entity_id", Required: true},
 	},
+	"toggle_gambling_self_exclusion": {
+		{Name: "months", Type: "int"},
+		{Name: "start_therapy", Type: "bool"},
+		{Name: "monthly_loss_limit_usd", Type: "money_minor"},
+	},
 	"toggle_job_search": {
 		{Name: "active", Type: "bool", Required: true},
 		{Name: "not_seeking_job", Type: "bool"},
@@ -786,6 +808,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"toggle_side_hustle": {
 		{Name: "hustle_id", Type: "string", Required: true},
 	},
+	"trade_in_vehicle": {
+		{Name: "trade_in_vehicle_id", Type: "string", Required: true},
+		{Name: "target_item_def_id", Type: "string", Required: true},
+	},
 	"train_pet": {
 		{Name: "pet_id", Type: "string"},
 		{Name: "mode", Type: "string"},
@@ -793,6 +819,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"transition_step": {
 		{Name: "step", Type: "string", Required: true},
 		{Name: "target_gender", Type: "string"},
+	},
+	"tune_vehicle": {
+		{Name: "vehicle_id", Type: "string", Required: true},
 	},
 	"upgrade_hobby_tier": {
 		{Name: "discipline", Type: "string"},

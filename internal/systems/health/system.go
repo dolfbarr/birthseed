@@ -219,6 +219,9 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 	if hChgHab {
 		hcChanged = true
 	}
+	if tickGamblingMonthly(ctx, ent, &hc, cityPtr, ccPtr, hasGeo, isActive) {
+		hcChanged = true
+	}
 	if odDied {
 		ent.Alive = false
 		pc.DeathTick = ws.Clock.Tick

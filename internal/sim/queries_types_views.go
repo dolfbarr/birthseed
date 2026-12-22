@@ -585,6 +585,9 @@ type BusinessRow struct {
 	StarRating        int
 	ReputationScore   float64
 	ReviewTrend       float64
+	IsCasino          bool
+	CasinoCompliance  float64
+	CasinoSuspended   bool
 }
 
 // SuccessionHeirRow projects a potential heir or successor for the End-of-Life & Succession screen.

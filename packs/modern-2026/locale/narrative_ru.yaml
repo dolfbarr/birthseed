@@ -1116,3 +1116,151 @@ strings:
     text: "Пройти технический тренировочный сбор ($1,500)"
   modern.story.v212_sports_sparring_offer.c2:
     text: "Остаться на местном плане восстановления и мобильности (бесплатно)"
+
+  # v2.13.0 Wave D: Гараж, автоспорт, возраст вождения и регулируемые азартные игры / казино
+  modern.business.archetype.casino_venue:
+    text: "Лицензированное казино"
+  modern.garage.kind.car:
+    text: "Легковой автомобиль"
+  modern.garage.kind.motorbike:
+    text: "Мотоцикл / скутер"
+  modern.garage.kind.collector:
+    text: "Коллекционное авто"
+  modern.gambling.profile.table_low_edge:
+    text: "Настольные игры (-2% к банку)"
+  modern.gambling.profile.slots_standard:
+    text: "Слоты (-5% к банку)"
+  modern.gambling.profile.high_roller:
+    text: "VIP-зал (-8% к банку)"
+  ui.cmd.trade_in_vehicle:
+    text: "Трейд-ин транспорта (65%)"
+  ui.cmd.tune_vehicle:
+    text: "Тюнинг транспорта"
+  ui.cmd.maintain_vehicle:
+    text: "Техобслуживание транспорта"
+  ui.cmd.enter_circuit_race:
+    text: "Кольцевая гонка"
+  ui.cmd.enter_street_race:
+    text: "Уличная гонка"
+  ui.cmd.gamble_session:
+    text: "Игровая сессия (казино)"
+  ui.cmd.toggle_gambling_self_exclusion:
+    text: "Самоисключение из игр"
+  modern.delta.garage_trade_in:
+    text: "Трейд-ин транспорта"
+  modern.delta.garage_tuning:
+    text: "Уровень тюнинга"
+  modern.delta.garage_condition:
+    text: "Состояние техники"
+  modern.delta.race_purse:
+    text: "Призовые гонки"
+  modern.delta.heat:
+    text: "Внимание полиции"
+  modern.delta.street_race_risk:
+    text: "Риск уличной гонки"
+  modern.delta.gambling_stake:
+    text: "Ставка"
+  modern.delta.gambling_ev:
+    text: "Матожидание"
+  modern.delta.gambling_risk:
+    text: "Риск лудомании"
+  modern.delta.gambling_self_exclusion:
+    text: "Блокировка самоисключения"
+  modern.chron.garage_trade_in:
+    text: "Сдан в трейд-ин {{.Old}} на {{.New}} с зачётом {{.Credit}} (65%)."
+  modern.chron.garage_tuned:
+    text: "Выполнен тюнинг {{.Vehicle}} до уровня {{.Tier}}."
+  modern.chron.garage_maintained:
+    text: "Проведено полное ТО для {{.Vehicle}} (состояние 100%)."
+  modern.chron.circuit_race_win:
+    text: "Победа в легальной кольцевой гонке на {{.Vehicle}}; призовые: {{.Purse}}."
+  modern.chron.circuit_race_podium:
+    text: "Подиум в кольцевой гонке на {{.Vehicle}}; призовые: {{.Purse}}."
+  modern.chron.circuit_race_finish:
+    text: "Завершена официальная кольцевая гонка на {{.Vehicle}} вне подиума."
+  modern.chron.street_race_win:
+    text: "Победа в нелегальной уличной гонке на {{.Vehicle}}: {{.Purse}}."
+  modern.chron.street_race_loss:
+    text: "Проигрыш ставки в уличной гонке на {{.Vehicle}}."
+  modern.chron.street_race_busted:
+    text: "Полицейская облава на уличной гонке ({{.Vehicle}}): лишение прав на {{.Months}} мес."
+  modern.chron.street_race_crash:
+    text: "Авария и травма во время нелегальной уличной гонки на {{.Vehicle}}."
+  modern.chron.gambling_win:
+    text: "Сессия «{{.Profile}}» завершена с выигрышем {{.Net}}."
+  modern.chron.gambling_loss:
+    text: "Проигрыш {{.Stake}} в сессии «{{.Profile}}»."
+  modern.chron.gambling_compulsion_onset:
+    text: "Частые ставки переросли в поведенческую игровую зависимость."
+  modern.chron.gambling_compulsion_recovered:
+    text: "Игровая зависимость преодолена благодаря самоограничению и поддержке."
+  modern.chron.gambling_self_excluded:
+    text: "Активировано добровольное самоисключение из азартных игр на {{.Months}} мес."
+  modern.chron.casino_audit_passed:
+    text: "Проверка игорной комиссии в {{.Business}} пройдена без санкций."
+  modern.chron.casino_audit_upgraded:
+    text: "Усилены системы комплаенса в {{.Business}} по итогам проверки регулятора."
+  modern.chron.casino_audit_suspended:
+    text: "Регулятор приостановил работу {{.Business}} на 2 мес. за нарушения комплаенса."
+  modern.story.casino_audit.title:
+    text: "Проверка игорной комиссии"
+  modern.story.casino_audit.body:
+    text: "Регулятор проверяет отчётность AML, выплаты и меры ответственной игры в {{.Business}} (комплаенс: {{.Score}}/100)."
+  modern.story.casino_audit.choice_cooperate:
+    text: "Пройти стандартную проверку (бесплатно; риск приостановки при оценке < 55)"
+  modern.story.casino_audit.choice_upgrade:
+    text: "Оплатить срочную модернизацию систем комплаенса ({{.Amount}})"
+  modern.story.gambling_compulsion.title:
+    text: "Нарастающая игровая зависимость"
+  modern.story.gambling_compulsion.body:
+    text: "Попытки отыграться истощают сбережения и усиливают стресс. Официальная пауза защитит бюджет и здоровье."
+  modern.story.gambling_compulsion.choice_exclude:
+    text: "Внести себя в реестр самоисключения на 12 мес. (бесплатно)"
+  modern.story.gambling_compulsion.choice_therapy:
+    text: "Начать поведенческую терапию + самоисключение на 6 мес."
+  modern.story.gambling_compulsion.choice_ignore:
+    text: "Проигнорировать предупреждение (+стресс, +риск зависимости)"
+  modern.action.garage_maintain_sub:
+    text: "Восстановить {{.Vehicle}} до 100% технического состояния"
+  modern.action.garage_tune_sub:
+    text: "Повысить уровень тюнинга {{.Vehicle}} для трассы"
+  modern.action.garage_circuit_sub:
+    text: "Официальный заезд на {{.Vehicle}} (взнос, износ, призовые)"
+  modern.action.garage_street_sub:
+    text: "Нелегальный заезд на {{.Vehicle}} (риск облавы, лишения прав и ДТП)"
+  modern.action.gamble_session_sub:
+    text: "Регулируемые ставки с отрицательным матожиданием (-2%..-8%, без снятия стресса)"
+  modern.action.gamble_exclude_sub:
+    text: "Заблокировать доступ к играм на 12 мес. и начать терапию"
+  modern.story.v213_track_day_charity.title:
+    text: "Клубный трек-день на автодроме"
+  modern.story.v213_track_day_charity.body:
+    text: "Местный автоклуб проводит легальную тренировку с инструкторами по телеметрии и маршалами безопасности."
+  modern.story.v213_track_day_charity.c1:
+    text: "Записаться на сессию с инструктором ($450)"
+  modern.story.v213_track_day_charity.c2:
+    text: "Посетить брифинг в паддоке как зритель (бесплатно)"
+  modern.story.v213_collector_concours.title:
+    text: "Выставка классических автомобилей"
+  modern.story.v213_collector_concours.body:
+    text: "Коллекционеры и реставраторы собрались в центре города для оценки редких автомобилей и мотоциклов."
+  modern.story.v213_collector_concours.c1:
+    text: "Заказать экспертную оценку провенанса ($700)"
+  modern.story.v213_collector_concours.c2:
+    text: "Пообщаться с мастерами реставрации в паддоке (бесплатно)"
+  ui.garage.summary_label:
+    text: "Гараж"
+  ui.garage.driving_ages:
+    text: "Авто {{.CarAge}}+ / Мопед {{.MopedAge}}+"
+  ui.garage.btn_tune:
+    text: "[T:Тюн.]"
+  ui.garage.btn_maint:
+    text: "[G:ТО]"
+  ui.garage.btn_circuit:
+    text: "[E:Трек]"
+  ui.garage.btn_tradein:
+    text: "[W:Обм.]"
+  ui.casino.compliance_short:
+    text: "Комплаенс {{.Score}}/100"
+  ui.casino.suspended_badge:
+    text: "ПРИОСТАНОВЛЕНО"

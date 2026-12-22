@@ -20,6 +20,7 @@ const (
 	BizArchetypeSmallRetailShop     = "small_retail_shop"
 	BizArchetypeConvenienceMiniMart = "convenience_mini_mart"
 	BizArchetypeSpecialtyCafeChain  = "specialty_cafe_chain"
+	BizArchetypeCasino              = "casino_venue"
 
 	// FranchiseRoyaltyDefaultBps defines the canonical 7.00% gross revenue royalty paid by franchisees.
 	FranchiseRoyaltyDefaultBps int64 = 700
@@ -210,6 +211,22 @@ var canonicalBusinessArchetypes = []BusinessArchetypeSpec{
 		AutoDNV:            false,
 		Franchisable:       false,
 	},
+	{
+		ID:                 BizArchetypeCasino,
+		AllowedSectors:     []string{"consumer", "real_estate"},
+		MinSeedMult:        6.0,
+		InitHeadcount:      14,
+		MaxHeadcount:       250,
+		FailureHazardMult:  1.05,
+		PricingLocked:      false,
+		RoyaltyBps:         0,
+		PremisesMarketMult: 1.60,
+		OwnedCRECarryPct:   35,
+		ExitMultipleMin:    3.5,
+		ExitMultipleMax:    4.5,
+		AutoDNV:            false,
+		Franchisable:       false,
+	},
 }
 
 // IsFranchiseArchetype reports whether archID operates under a franchisor royalty & pricing lock.
@@ -230,6 +247,11 @@ func IsHospitalityArchetype(archID string) bool {
 	default:
 		return false
 	}
+}
+
+// IsCasinoArchetype reports whether archID is a regulated casino gaming venue.
+func IsCasinoArchetype(archID string) bool {
+	return NormalizeBusinessArchetype(archID) == BizArchetypeCasino
 }
 
 // IsVenueExpandableArchetype reports whether a small/mid-size (<30 staff) business can open additional venues.

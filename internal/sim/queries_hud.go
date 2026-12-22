@@ -318,6 +318,13 @@ func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
 		}
 
 		isHosp := modern.IsHospitalityArchetype(archID)
+		isCasino := modern.IsCasinoArchetype(archID)
+		casinoScore := 0.0
+		casinoSusp := false
+		if isCasino && fc.CasinoCompliance != nil {
+			casinoScore = fc.CasinoCompliance.ComplianceScore
+			casinoSusp = fc.CasinoCompliance.SuspendedUntilTick > ws.Clock.Tick
+		}
 		opsNorm := modern.NormalizeHospitalityOps(fc.HospitalityOps)
 		venueCount := opsNorm.VenueCount
 		if !isHosp && fc.HospitalityOps == nil {
@@ -413,6 +420,9 @@ func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
 			StarRating:        opsNorm.StarRating,
 			ReputationScore:   opsNorm.ReputationScore,
 			ReviewTrend:       opsNorm.ReviewTrend,
+			IsCasino:          isCasino,
+			CasinoCompliance:  casinoScore,
+			CasinoSuspended:   casinoSusp,
 		})
 	}
 	return out

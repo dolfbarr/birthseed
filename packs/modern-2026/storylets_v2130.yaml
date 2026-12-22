@@ -1,0 +1,44 @@
+# v2.13.0 Wave D: Garage & Motorsport storylets (classroom-safe; street-race & gambling interrupts are programmatic & classroom-filtered)
+storylets:
+  - id: "v213_track_day_charity"
+    title_key: "modern.story.v213_track_day_charity.title"
+    body_key: "modern.story.v213_track_day_charity.body"
+    category: "hobby"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 18
+    max_age: 75
+    required_tags: ["vehicle"]
+    weight: 0.08
+    choices:
+      - id: "book_clinic"
+        label_key: "modern.story.v213_track_day_charity.c1"
+        cost_usd: 450
+        cash_delta_usd: -450
+        reputation_delta: 2
+        stress_delta: -2
+      - id: "watch_briefing"
+        label_key: "modern.story.v213_track_day_charity.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v213_collector_concours"
+    title_key: "modern.story.v213_collector_concours.title"
+    body_key: "modern.story.v213_collector_concours.body"
+    category: "hobby"
+    critical: false
+    cooldown_ticks: 48
+    min_age: 22
+    max_age: 85
+    required_tags: ["vehicle"]
+    weight: 0.06
+    choices:
+      - id: "commission_appraisal"
+        label_key: "modern.story.v213_collector_concours.c1"
+        cost_usd: 700
+        cash_delta_usd: -700
+        reputation_delta: 3
+      - id: "paddock_network"
+        label_key: "modern.story.v213_collector_concours.c2"
+        cost_usd: 0
+        stress_delta: -1

@@ -121,10 +121,15 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.7.0)', () => {
     await expect(page.locator('#people-content')).toContainText('OWN VULNERABILITIES', { timeout: 10_000 });
     await page.locator('[data-people-sub="crime"]').click();
     await expect(page.locator('#people-content')).toContainText('Illicit Heat', { timeout: 10_000 });
+    await expect(page.locator('#regulated-gambling-panel')).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-people-sub="civic"]').click();
     await expect(page.locator('#people-content table')).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-people-sub="items"]').click();
     await expect(page.locator('#people-content')).toContainText('ACQUISITION CATALOG', { timeout: 10_000 });
+    await expect(page.locator('#garage-motorsport-panel')).toBeVisible({ timeout: 10_000 });
+    if (process.env.CAPTURE_V2130_SHOT) {
+      await page.screenshot({ path: process.env.CAPTURE_V2130_SHOT, fullPage: false });
+    }
     await page.locator('[data-people-sub="legacy"]').click();
     await expect(page.locator('#people-content')).toContainText('Heirship Regime', { timeout: 10_000 });
 

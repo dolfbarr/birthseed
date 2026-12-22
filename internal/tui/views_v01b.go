@@ -201,6 +201,14 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 				if bz.IsHospitality {
 					cardBody = append(cardBody, fmt.Sprintf("%s · %s · %d/100 · %d★ · x%d",
 						bz.MenuTierText, bz.OriginCuisineISO3, int(bz.HygieneScore), bz.StarRating, maxInt(bz.VenueCount, 1)))
+				} else if bz.IsCasino {
+					line := m.trParams("ui.casino.compliance_short", map[string]kernel.ParamValue{
+						"Score": kernel.IntParam(int64(bz.CasinoCompliance)),
+					})
+					if bz.CasinoSuspended {
+						line += " · " + m.tr("ui.casino.suspended_badge")
+					}
+					cardBody = append(cardBody, line)
 				} else if bz.VenueCount > 1 {
 					cardBody = append(cardBody, fmt.Sprintf("x%d %s", bz.VenueCount, m.tr("ui.cmd.expand_venue_location")))
 				}

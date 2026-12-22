@@ -325,6 +325,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		revMult, maxRevClamp = applyV2120HospitalityAndFranchiseRevMod(
 			ws, ctx.Components, &fc, arch, cc.ISO3, ownerPC, hasOwnerPC, revMult, maxRevClamp,
 		)
+		revMult = applyV2130CasinoRevMod(ws, &fc, arch, revMult)
 		if premisesRenovBonus {
 			revMult = kernel.Clamp(revMult*1.05, 0.40, maxRevClamp)
 		}
@@ -459,11 +460,13 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 
 		// v2.12.0 Hospitality hygiene upkeep, score/reputation drift, and inspection/critic interrupts.
 		hygieneSpent := tickHospitalityOpsMonthly(ctx, ws, bid, &fc, arch, cc, scaledWage, ownerID)
+		// v2.13.0 Casino gaming regulatory tax & compliance audits.
+		casinoTaxSpent := tickCasinoComplianceMonthly(ctx, ws, bid, &fc, arch, cc, revenue, scaledWage, ownerID)
 
 		fc.MonthlyRevenue = totalRevenue
 		fc.MonthlyPayroll = totalPayroll
 		fc.MonthlyPremisesCost = premisesCost
-		ebitda := totalRevenue - royaltyPaid - totalPayroll - mktCost - lobbyFee - premisesCost - hygieneSpent
+		ebitda := totalRevenue - royaltyPaid - totalPayroll - mktCost - lobbyFee - premisesCost - hygieneSpent - casinoTaxSpent
 		if len(fc.TrailingEBITDA) < 24 {
 			fc.TrailingEBITDA = append(fc.TrailingEBITDA, ebitda)
 		} else {

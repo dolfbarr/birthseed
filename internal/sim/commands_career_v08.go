@@ -207,8 +207,16 @@ func (e *Engine) evaluateItemEligibility(
 		}
 	}
 
-	// 2b. Minimum and maximum age gates.
+	// 2b. Minimum and maximum age gates (with v2.13.0 country-varied driving & moped minimum ages).
 	minAge := def.EffectiveMinAge()
+	switch {
+	case def.ID == "drivers_license":
+		minAge = modern.MinCarLicenseAge(cc.ISO3)
+	case def.ID == "commuter_scooter_moto":
+		minAge = modern.MinMopedLicenseAge(cc.ISO3)
+	case slices.Contains(def.RequiredCredTags, "drivers_license"):
+		minAge = modern.MinCarLicenseAge(cc.ISO3)
+	}
 	if pc.AgeYears < minAge {
 		res.Eligible = false
 		res.MinAge = minAge

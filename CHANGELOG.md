@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-22
+
+### Added
+- **Garage, Collector Vehicles, Car/Motorbike Trade-In, Country Driving Ages & Motorsport (`C1`)**:
+  - Added `modern.CompGarage` (`GarageComponent`, `omitempty`, anti-OOM ceiling `24` vehicles, soft-capped multi-vehicle storage/insurance upkeep) automatically synchronized with vehicle `SurfaceStore` purchases and legacy inventory items (`car`, `motorbike`, `collector` with appreciation, condition `0..100`, aftermarket tuning tiers `0..3`, race entries & wins).
+  - Added **Car & Motorbike Trade-In** via optional `TradeInVehicleID` on `buy_item` and dedicated two-phase `trade_in_vehicle`, crediting `65%` condition-adjusted depreciated value toward a replacement car or motorcycle via 100% Stock-Flow Consistent `HouseholdPoolID` transfers while cleanly retiring traded vehicles and auto loans.
+  - Added deterministic **Country-Varied Driving & Moped Minimum Ages (`16–18` car, `15–16` moped)** (`MinCarLicenseAge`, `MinMopedLicenseAge`) across `drivers_license` and vehicle eligibility (`USA`/`CAN`/`NZL` car `16`, `AUS` `17`, `DEU`/`GBR`/`JPN`/`KOR`/`RUS`/`FRA` `18`).
+  - Added two-phase motorsport & garage commands (`tune_vehicle`, `maintain_vehicle`, `enter_circuit_race` with bounded `CapPoolID` purses, `enter_street_race` with `HouseholdPoolID` wagers, heat, license suspension, crash injury risk, and full `classroom` suppression) plus `query.garage` RPC and contextual TUI/WebUI panels inside `People -> Inventory` and `People -> Crime`.
+- **Regulated Gambling & Casino Loop (`C2`)**:
+  - Added `Gambling *GamblingState` (`omitempty`) on `modern.HealthComponent` tracking total wagered/won, monthly session cap (`6/mo`), hard monthly loss limits, behavioral compulsion risk (`0..100`), voluntary self-exclusion locks, and therapy recovery.
+  - Added regulated `casino_venue` business archetype (`BizArchetypeCasino`) with high upfront gaming license fee (`25%`, min `$50,000` -> `TreasuryID`), jurisdiction legality & clean-record gates, `5%` monthly gaming regulatory tax, and periodic compliance audit interrupts (`v213_casino_compliance_audit`).
+  - Added abstract two-phase commands `gamble_session` (`table_low_edge` `-2% EV`, `slots_standard` `-5% EV`, `high_roller` `-8% EV` with exact negative-EV preview, strictly zero positive stress buffs, 100% SFC pool clearing) and `toggle_gambling_self_exclusion`, plus `query.gambling` RPC and contextual WebUI/TUI surfacing.
+  - Enforced **100% `classroom` Mode Suppression**: `gamble_session`, `casino_venue` creation, gambling-compulsion & casino-audit interrupts, and `enter_street_race` are strictly rejected in simulation (`Plan()` + `StepOneTick`) and hidden in UI whenever `contentFilter == "classroom"`.
+
 ## [2.12.0] - 2026-12-22
 
 ### Added

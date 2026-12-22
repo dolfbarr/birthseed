@@ -15,7 +15,7 @@ import (
 	"birthseed/packs"
 )
 
-const SimVersion = "2.12.0"
+const SimVersion = "2.13.0"
 
 var (
 	ErrPendingInterrupt = errors.New("sim: cannot advance while pending interrupts remain unresolved")
@@ -297,7 +297,7 @@ func (e *Engine) filterClassroomInterrupts() {
 
 func isClassroomFilteredInterrupt(intr kernel.PendingInterrupt) bool {
 	check := intr.StoryletID + " " + intr.Title.Key + " " + intr.Body.Key
-	for _, tok := range []string{"crime", "syndicate", "cartel", "heist", "drug", "substance", "overdose", "smuggl", "bribe", "blackmail"} {
+	for _, tok := range []string{"crime", "syndicate", "cartel", "heist", "drug", "substance", "overdose", "smuggl", "bribe", "blackmail", "gambl", "casino", "street_race"} {
 		if containsFoldASCII(check, tok) {
 			return true
 		}

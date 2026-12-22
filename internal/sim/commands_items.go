@@ -14,32 +14,37 @@ import (
 // --- 4. BuyItem / SellItem ---
 
 type BuyItemPayload struct {
-	ItemDefID       string  `json:"item_def_id"`
-	FinanceAutoLoan bool    `json:"finance_auto_loan,omitempty"`
-	DownPaymentPct  float64 `json:"down_payment_pct,omitempty"`
-	TermMonths      int     `json:"term_months,omitempty"` // 36, 48, 60
+	ItemDefID        string  `json:"item_def_id"`
+	FinanceAutoLoan  bool    `json:"finance_auto_loan,omitempty"`
+	DownPaymentPct   float64 `json:"down_payment_pct,omitempty"`
+	TermMonths       int     `json:"term_months,omitempty"` // 36, 48, 60
+	TradeInVehicleID string  `json:"trade_in_vehicle_id,omitempty"`
 }
 
 type buyItemPlan struct {
-	ActorID         kernel.EntityID
-	CountryID       kernel.EntityID
-	ItemDef         kernel.ItemDef
-	PriceLocal      kernel.Amount
-	UpkeepLocal     kernel.Amount
-	Currency        kernel.ResourceID
-	CountryISO3     string
-	HouseholdPool   kernel.EntityID
-	DepthUSD        kernel.Amount
-	IsExam          bool
-	NeedsRecert     bool
-	FinalOdds       float64
-	FinanceAutoLoan bool
-	DownPayment     kernel.Amount
-	LoanPrincipal   kernel.Amount
-	LoanRate        float64
-	LoanSpread      float64
-	LoanTermMonths  int
-	LoanMonthlyPmt  kernel.Amount
+	ActorID            kernel.EntityID
+	CountryID          kernel.EntityID
+	ItemDef            kernel.ItemDef
+	PriceLocal         kernel.Amount
+	UpkeepLocal        kernel.Amount
+	Currency           kernel.ResourceID
+	CountryISO3        string
+	HouseholdPool      kernel.EntityID
+	DepthUSD           kernel.Amount
+	IsExam             bool
+	NeedsRecert        bool
+	FinalOdds          float64
+	FinanceAutoLoan    bool
+	DownPayment        kernel.Amount
+	LoanPrincipal      kernel.Amount
+	LoanRate           float64
+	LoanSpread         float64
+	LoanTermMonths     int
+	LoanMonthlyPmt     kernel.Amount
+	TradeInVehicleID   string
+	TradeInItemEntID   kernel.EntityID
+	TradeInRelID       kernel.RelationID
+	TradeInCreditLocal kernel.Amount
 }
 
 type buyItemHandler struct{ eng *Engine }
@@ -107,6 +112,46 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		}
 	}
 	isExam := def.EffectiveSurface() == kernel.SurfaceCredential && def.ExamBaseOdds > 0 && def.ExamBaseOdds < 1.0
+	_, isVehiclePurchase := modern.VehicleKindForItemDef(def)
+	var tradeInEntID kernel.EntityID
+	var tradeInRelID kernel.RelationID
+	var tradeInCreditLocal kernel.Amount
+	if p.TradeInVehicleID != "" {
+		if !isVehiclePurchase {
+			return ActionPlan{}, fmt.Errorf("%w: trade_in_vehicle_id only applies when buying a vehicle", ErrInvalidCommand)
+		}
+		gc := h.eng.readGarageReadOnly(state, actor)
+		_, veh, okV := modern.FindGarageVehicle(gc, p.TradeInVehicleID)
+		if !okV {
+			return ActionPlan{}, fmt.Errorf("%w: vehicle %q not found in garage", ErrInvalidCommand, p.TradeInVehicleID)
+		}
+		if veh.ItemID == def.ID {
+			return ActionPlan{}, fmt.Errorf("%w: trade-in vehicle must differ from purchased vehicle", ErrInvalidCommand)
+		}
+		if veh.ItemEntityID != 0 {
+			rels := state.Graph.FindBetween(actor.ID, veh.ItemEntityID, kernel.RelOwns)
+			if len(rels) == 0 {
+				return ActionPlan{}, fmt.Errorf("%w: trade-in vehicle item not owned", ErrInvalidCommand)
+			}
+			tradeInEntID = veh.ItemEntityID
+			tradeInRelID = rels[0]
+			if itEnt := state.Entities.Get(veh.ItemEntityID); itEnt != nil && itEnt.Alive {
+				if ic, okIC, _ := kernel.GetComponent[modern.ItemComponent](itEnt, h.eng.Components, modern.CompItem); okIC && ic.IsHeirloom {
+					return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "item_is_protected_heirloom"}
+				}
+			}
+		}
+		creditUSD := modern.EstimateVehicleTradeInValueUSD(veh, state.Clock.Tick)
+		tradeInCreditLocal = modern.ConvertCurrencyFX(state, creditUSD, state.ReserveCurrency(), cc.Currency)
+	} else if isVehiclePurchase {
+		gc := h.eng.readGarageReadOnly(state, actor)
+		if len(gc.Vehicles) >= modern.MaxGarageVehicles {
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusBlocked,
+				Detail: fmt.Sprintf("garage capacity reached (%d/%d vehicles)", len(gc.Vehicles), modern.MaxGarageVehicles),
+			}
+		}
+	}
 	if p.FinanceAutoLoan {
 		if !slices.Contains(def.GrantedTags, "vehicle") || def.EffectiveSurface() != kernel.SurfaceStore || isExam || elig.NeedsRecert {
 			return ActionPlan{}, fmt.Errorf("%w: auto loan financing only available on qualifying vehicles", ErrInvalidCommand)
@@ -206,10 +251,11 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		}, nil
 	}
 
-	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, priceLocal) {
+	netPriceLocal := priceLocal - tradeInCreditLocal
+	if netPriceLocal > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, netPriceLocal) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
-			RequiredMinor: priceLocal,
+			RequiredMinor: netPriceLocal,
 			RequiredCcy:   cc.Currency,
 			Detail:        fmt.Sprintf("insufficient funds for item %q", def.ID),
 		}
@@ -293,17 +339,21 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 		}},
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: buyItemPlan{
-			ActorID:       actor.ID,
-			ItemDef:       def,
-			PriceLocal:    priceLocal,
-			UpkeepLocal:   upkeepLocal,
-			Currency:      cc.Currency,
-			CountryISO3:   cc.ISO3,
-			HouseholdPool: cc.HouseholdPoolID,
-			DepthUSD:      city.MonthlyDepthUSD,
-			IsExam:        false,
-			NeedsRecert:   elig.NeedsRecert,
-			FinalOdds:     1.0,
+			ActorID:            actor.ID,
+			ItemDef:            def,
+			PriceLocal:         priceLocal,
+			UpkeepLocal:        upkeepLocal,
+			Currency:           cc.Currency,
+			CountryISO3:        cc.ISO3,
+			HouseholdPool:      cc.HouseholdPoolID,
+			DepthUSD:           city.MonthlyDepthUSD,
+			IsExam:             false,
+			NeedsRecert:        elig.NeedsRecert,
+			FinalOdds:          1.0,
+			TradeInVehicleID:   p.TradeInVehicleID,
+			TradeInItemEntID:   tradeInEntID,
+			TradeInRelID:       tradeInRelID,
+			TradeInCreditLocal: tradeInCreditLocal,
 		},
 	}, nil
 }
@@ -329,8 +379,22 @@ func (h *buyItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 	if p.FinanceAutoLoan {
 		upfront = p.DownPayment
 	}
+	if p.TradeInCreditLocal > 0 && p.HouseholdPool != 0 {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, p.HouseholdPool, p.ActorID, p.Currency, p.TradeInCreditLocal, "garage:trade_in_credit", true); err != nil {
+			return err
+		}
+	}
 	if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HouseholdPool, p.Currency, p.Currency, upfront, depth, catTag); err != nil {
 		return err
+	}
+	if p.TradeInItemEntID != 0 {
+		ws.Modifiers.RemoveBySourceTag(fmt.Sprintf("item:%d", p.TradeInItemEntID))
+		if p.TradeInRelID != 0 {
+			ws.Graph.Remove(p.TradeInRelID)
+		}
+		if oldEnt := ws.Entities.Get(p.TradeInItemEntID); oldEnt != nil {
+			oldEnt.Alive = false
+		}
 	}
 	if p.IsExam && ws.RNG.Float64() >= p.FinalOdds {
 		// Failed licensing exam: fee retained, +6 Stress, +2 Education, 3-month retake cooldown.
@@ -443,6 +507,9 @@ func (h *buyItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 		}
 	}
 	modern.RebuildActorItemTags(ws, ctx.Components, h.eng.Bundle, actor)
+	if _, isVeh := modern.VehicleKindForItemDef(p.ItemDef); isVeh {
+		modern.SyncGarageFromItems(ws, ctx.Components, h.eng.Bundle, actor)
+	}
 
 	if p.FinanceAutoLoan && p.LoanPrincipal > 0 && itemEnt != nil {
 		loanEnt := ws.Entities.Add(kernel.Entity{
@@ -736,6 +803,7 @@ func (h *sellItemHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) erro
 	}
 	if actor != nil {
 		modern.RebuildActorItemTags(ws, ctx.Components, h.eng.Bundle, actor)
+		modern.SyncGarageFromItems(ws, ctx.Components, h.eng.Bundle, actor)
 	}
 	ctx.RecordChronicle("item", kernel.NewTextRef("modern.chron.item_trade", map[string]kernel.ParamValue{
 		"Item": kernel.RefParam(p.NameRef),

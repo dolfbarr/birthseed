@@ -980,6 +980,9 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 				"star_rating":         row.StarRating,
 				"reputation_score":    math.Round(row.ReputationScore*10) / 10,
 				"review_trend":        math.Round(row.ReviewTrend*10) / 10,
+				"is_casino":           row.IsCasino,
+				"casino_compliance":   math.Round(row.CasinoCompliance*10) / 10,
+				"casino_suspended":    row.CasinoSuspended,
 			})
 		}
 	case "query.education":

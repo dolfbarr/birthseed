@@ -1116,3 +1116,151 @@ strings:
     text: "Attend the technical conditioning clinic ($1,500)"
   modern.story.v212_sports_sparring_offer.c2:
     text: "Stick to your local recovery and mobility plan (Free)"
+
+  # v2.13.0 Wave D: Garage, Motorsport, Country Driving Ages & Regulated Gambling / Casino
+  modern.business.archetype.casino_venue:
+    text: "Regulated Casino Venue"
+  modern.garage.kind.car:
+    text: "Passenger Car"
+  modern.garage.kind.motorbike:
+    text: "Motorbike / Scooter"
+  modern.garage.kind.collector:
+    text: "Collector Vehicle"
+  modern.gambling.profile.table_low_edge:
+    text: "Table Games (-2% EV)"
+  modern.gambling.profile.slots_standard:
+    text: "Standard Slots (-5% EV)"
+  modern.gambling.profile.high_roller:
+    text: "High-Roller Room (-8% EV)"
+  ui.cmd.trade_in_vehicle:
+    text: "Trade In Vehicle (65%)"
+  ui.cmd.tune_vehicle:
+    text: "Tune Vehicle"
+  ui.cmd.maintain_vehicle:
+    text: "Maintain Vehicle"
+  ui.cmd.enter_circuit_race:
+    text: "Enter Circuit Race"
+  ui.cmd.enter_street_race:
+    text: "Enter Street Race"
+  ui.cmd.gamble_session:
+    text: "Gambling Session"
+  ui.cmd.toggle_gambling_self_exclusion:
+    text: "Gambling Self-Exclusion"
+  modern.delta.garage_trade_in:
+    text: "Vehicle Trade-In"
+  modern.delta.garage_tuning:
+    text: "Tuning Tier"
+  modern.delta.garage_condition:
+    text: "Vehicle Condition"
+  modern.delta.race_purse:
+    text: "Race Purse"
+  modern.delta.heat:
+    text: "Illicit Heat"
+  modern.delta.street_race_risk:
+    text: "Street Race Risk"
+  modern.delta.gambling_stake:
+    text: "Gambling Stake"
+  modern.delta.gambling_ev:
+    text: "Expected Value"
+  modern.delta.gambling_risk:
+    text: "Compulsion Risk"
+  modern.delta.gambling_self_exclusion:
+    text: "Self-Exclusion Lock"
+  modern.chron.garage_trade_in:
+    text: "Traded in {{.Old}} for {{.New}} with {{.Credit}} (65%) trade-in credit."
+  modern.chron.garage_tuned:
+    text: "Upgraded {{.Vehicle}} to aftermarket tuning Tier {{.Tier}}."
+  modern.chron.garage_maintained:
+    text: "Completed full workshop restoration on {{.Vehicle}} (Condition 100%)."
+  modern.chron.circuit_race_win:
+    text: "Won a legal circuit race in {{.Vehicle}}, collecting {{.Purse}} in prize money."
+  modern.chron.circuit_race_podium:
+    text: "Finished on the circuit podium in {{.Vehicle}}, earning {{.Purse}}."
+  modern.chron.circuit_race_finish:
+    text: "Completed a sanctioned circuit race in {{.Vehicle}} outside the podium places."
+  modern.chron.street_race_win:
+    text: "Won an underground street race in {{.Vehicle}} for {{.Purse}}."
+  modern.chron.street_race_loss:
+    text: "Lost an underground street race wager in {{.Vehicle}}."
+  modern.chron.street_race_busted:
+    text: "Caught in a police street-racing sting in {{.Vehicle}}; license suspended for {{.Months}} months."
+  modern.chron.street_race_crash:
+    text: "Suffered a serious crash and injury during an underground street race in {{.Vehicle}}."
+  modern.chron.gambling_win:
+    text: "Closed a {{.Profile}} session ahead by {{.Net}}."
+  modern.chron.gambling_loss:
+    text: "Lost {{.Stake}} during a {{.Profile}} session."
+  modern.chron.gambling_compulsion_onset:
+    text: "Frequent wagering escalated into a behavioral gambling compulsion."
+  modern.chron.gambling_compulsion_recovered:
+    text: "Recovered from behavioral gambling compulsion through sustained abstinence and support."
+  modern.chron.gambling_self_excluded:
+    text: "Activated voluntary gambling self-exclusion lock for {{.Months}} months."
+  modern.chron.casino_audit_passed:
+    text: "Gaming commission audit of {{.Business}} passed with no sanctions."
+  modern.chron.casino_audit_upgraded:
+    text: "Upgraded compliance controls at {{.Business}} following a gaming commission review."
+  modern.chron.casino_audit_suspended:
+    text: "Gaming regulators imposed a 2-month operating suspension on {{.Business}} for compliance shortfalls."
+  modern.story.casino_audit.title:
+    text: "Gaming Commission Compliance Audit"
+  modern.story.casino_audit.body:
+    text: "Regulators are auditing AML logs, payout ratios, and responsible-gaming records at {{.Business}} (Compliance: {{.Score}}/100)."
+  modern.story.casino_audit.choice_cooperate:
+    text: "Cooperate with standard regulatory inspection (Free; suspension risk if score < 55)"
+  modern.story.casino_audit.choice_upgrade:
+    text: "Fund immediate compliance & audit systems upgrade ({{.Amount}})"
+  modern.story.gambling_compulsion.title:
+    text: "Escalating Gambling Compulsion"
+  modern.story.gambling_compulsion.body:
+    text: "Chasing losses is draining cash reserves and raising daily stress. Taking a formal break protects your finances and health."
+  modern.story.gambling_compulsion.choice_exclude:
+    text: "Activate 12-month voluntary self-exclusion registry (Free)"
+  modern.story.gambling_compulsion.choice_therapy:
+    text: "Enroll in behavioral gambling therapy + 6-month self-exclusion"
+  modern.story.gambling_compulsion.choice_ignore:
+    text: "Brush off the warning (+Stress, +Compulsion Risk)"
+  modern.action.garage_maintain_sub:
+    text: "Restore {{.Vehicle}} back to 100% mechanical condition"
+  modern.action.garage_tune_sub:
+    text: "Upgrade {{.Vehicle}} tuning tier for circuit & motorsport pace"
+  modern.action.garage_circuit_sub:
+    text: "Sanctioned track event in {{.Vehicle}} (entry fee, wear, bounded purse)"
+  modern.action.garage_street_sub:
+    text: "Underground wager in {{.Vehicle}} (heat, suspension & crash risk)"
+  modern.action.gamble_session_sub:
+    text: "Regulated negative-EV wagering (-2%..-8% EV, zero stress relief)"
+  modern.action.gamble_exclude_sub:
+    text: "Lock gambling access for 12m and begin behavioral therapy"
+  modern.story.v213_track_day_charity.title:
+    text: "Regional Motorsport Club Track Day"
+  modern.story.v213_track_day_charity.body:
+    text: "Local enthusiasts are hosting a sanctioned open-track clinic with telemetry instructors and safety marshals."
+  modern.story.v213_track_day_charity.c1:
+    text: "Book an instructor-led track clinic ($450)"
+  modern.story.v213_track_day_charity.c2:
+    text: "Attend the paddock briefing as a spectator (Free)"
+  modern.story.v213_collector_concours.title:
+    text: "Classic Motor Concours Exhibition"
+  modern.story.v213_collector_concours.body:
+    text: "Collectors and restoration specialists gathered downtown to appraise heritage automobiles and rare motorcycles."
+  modern.story.v213_collector_concours.c1:
+    text: "Commission a provenance appraisal report ($700)"
+  modern.story.v213_collector_concours.c2:
+    text: "Network with restoration mechanics at the paddock (Free)"
+  ui.garage.summary_label:
+    text: "Garage"
+  ui.garage.driving_ages:
+    text: "Car {{.CarAge}}+ / Moped {{.MopedAge}}+"
+  ui.garage.btn_tune:
+    text: "[T:Tune]"
+  ui.garage.btn_maint:
+    text: "[G:Maint]"
+  ui.garage.btn_circuit:
+    text: "[E:Race]"
+  ui.garage.btn_tradein:
+    text: "[W:Trade]"
+  ui.casino.compliance_short:
+    text: "Compliance {{.Score}}/100"
+  ui.casino.suspended_badge:
+    text: "SUSPENDED"

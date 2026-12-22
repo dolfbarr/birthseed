@@ -50,6 +50,7 @@ type startBusinessPlan struct {
 	ActorID           kernel.EntityID
 	CityID            kernel.EntityID
 	HHPoolID          kernel.EntityID
+	TreasuryID        kernel.EntityID
 	SectorID          string
 	SectorKey         string
 	Archetype         string
@@ -59,6 +60,8 @@ type startBusinessPlan struct {
 	Currency          kernel.ResourceID
 	ResCcy            kernel.ResourceID
 	SeedCapital       kernel.Amount
+	CasinoLicenseFee  kernel.Amount
+	CasinoLicenseUSD  kernel.Amount
 	InvestorID        kernel.EntityID
 	InvestorEquityBps int64
 	InvestorCheck     kernel.Amount
@@ -114,6 +117,12 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	archSpec, okArch := modern.LookupBusinessArchetype(arch)
 	if !okArch {
 		return ActionPlan{}, fmt.Errorf("%w: unknown business archetype %q", ErrInvalidCommand, p.Archetype)
+	}
+	if modern.IsCasinoArchetype(arch) && h.eng.ContentFilter() == "classroom" {
+		return ActionPlan{}, &ActionBlockedError{
+			Status: wire.ActionStatusBlocked,
+			Detail: "casino_venue creation is disabled in classroom mode",
+		}
 	}
 	cityID := p.CityID
 	if cityID == 0 {
@@ -186,12 +195,35 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 	if p.SeedCapital < minSeed {
 		return ActionPlan{}, fmt.Errorf("%w: seed capital must be at least %s", ErrInvalidCommand, h.eng.FormatDisplayMoney(minSeed, cc.Currency))
 	}
-	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, resCC.Currency, p.SeedCapital) {
+	var casinoLicenseFee, casinoLicenseUSD kernel.Amount
+	if modern.IsCasinoArchetype(arch) {
+		if !modern.IsCasinoJurisdictionLegal(cc.ISO3) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusBlocked,
+				Detail: fmt.Sprintf("regulated casino licensing is prohibited in %s", cc.ISO3),
+			}
+		}
+		if len(pc.CriminalRecord) > 0 {
+			return ActionPlan{}, &ActionBlockedError{
+				Status: wire.ActionStatusPrereq,
+				Detail: "gaming commission requires a clean criminal record for casino licensing",
+			}
+		}
+		feeLocal, _ := kernel.MulDiv(p.SeedCapital, modern.CasinoLicenseFeeBps, 10_000)
+		minFeeLocal := modern.ConvertCurrencyFX(state, modern.CasinoMinLicenseUSD, state.ReserveCurrency(), cc.Currency)
+		if feeLocal < minFeeLocal {
+			feeLocal = minFeeLocal
+		}
+		casinoLicenseFee = feeLocal
+		casinoLicenseUSD = modern.ConvertCurrencyFX(state, feeLocal, cc.Currency, state.ReserveCurrency())
+	}
+	totalLaunchCash := p.SeedCapital + casinoLicenseFee
+	if !canAffordWithAutoFX(state, actor.ID, cc.Currency, resCC.Currency, totalLaunchCash) {
 		return ActionPlan{}, &ActionBlockedError{
 			Status:        wire.ActionStatusNeedCash,
-			RequiredMinor: p.SeedCapital,
+			RequiredMinor: totalLaunchCash,
 			RequiredCcy:   cc.Currency,
-			Detail:        fmt.Sprintf("insufficient funds for business seed capital (%s required)", h.eng.FormatDisplayMoney(p.SeedCapital, cc.Currency)),
+			Detail:        fmt.Sprintf("insufficient funds for business seed capital (%s required)", h.eng.FormatDisplayMoney(totalLaunchCash, cc.Currency)),
 		}
 	}
 	sunkLoss, _ := kernel.MulDiv(p.SeedCapital, 35, 100)
@@ -302,6 +334,7 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			ActorID:           actor.ID,
 			CityID:            cityID,
 			HHPoolID:          cc.HouseholdPoolID,
+			TreasuryID:        cc.TreasuryID,
 			SectorID:          sectorID,
 			SectorKey:         sec.NameKey,
 			Archetype:         arch,
@@ -311,6 +344,8 @@ func (h *startBusinessHandler) Plan(state *kernel.WorldState, payload json.RawMe
 			Currency:          cc.Currency,
 			ResCcy:            resCC.Currency,
 			SeedCapital:       p.SeedCapital,
+			CasinoLicenseFee:  casinoLicenseFee,
+			CasinoLicenseUSD:  casinoLicenseUSD,
 			InvestorID:        invID,
 			InvestorEquityBps: invEqBps,
 			InvestorCheck:     invCheck,
@@ -378,6 +413,13 @@ func (h *startBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		bizEnt.Alive = false
 		return err
 	}
+	if p.CasinoLicenseFee > 0 && p.TreasuryID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.TreasuryID, p.Currency, p.ResCcy, p.CasinoLicenseFee, depth, "business:casino_license_fee"); err != nil {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, bizEnt.ID, p.ActorID, p.Currency, p.SeedCapital, "business:seed_refund", false)
+			bizEnt.Alive = false
+			return err
+		}
+	}
 	prod := p.Productivity
 	if prod <= 0 {
 		prod = 1.0
@@ -414,6 +456,13 @@ func (h *startBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		Archetype:           archStore,
 		LicenseTag:          p.LicenseTag,
 		FranchiseRoyaltyBps: p.RoyaltyBps,
+	}
+	if modern.IsCasinoArchetype(p.Archetype) {
+		fcStart.CasinoCompliance = &modern.CasinoComplianceState{
+			LicenseActive:     true,
+			LicenseFeePaidUSD: p.CasinoLicenseUSD,
+			ComplianceScore:   85.0,
+		}
 	}
 	if modern.IsHospitalityArchetype(p.Archetype) || modern.IsVenueExpandableArchetype(p.Archetype) {
 		origISO := "LOCAL"

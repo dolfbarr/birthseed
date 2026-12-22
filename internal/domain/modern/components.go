@@ -31,6 +31,7 @@ const (
 	CompSecrets      = "modern:secrets"
 	CompScenario     = "modern:scenario"
 	CompCreative     = "modern:creative"
+	CompGarage       = "modern:garage"
 
 	MacroRegimePoolDefID = "modern:pool:macro_regime"
 	SecretsPoolDefID     = "modern:pool:secrets" //nolint:gosec // canonical entity DefID, not a credential
@@ -479,6 +480,9 @@ type FirmComponent struct {
 
 	// v2.12.0 Hands-On Hospitality, Ethnic Cuisine & Multi-Venue SMB Operations (omitempty for golden snapshot compat).
 	HospitalityOps *HospitalityOpsState `json:"hospitality_ops,omitempty"`
+
+	// v2.13.0 Regulated Casino Licensing & Compliance State (omitempty for golden snapshot compat).
+	CasinoCompliance *CasinoComplianceState `json:"casino_compliance,omitempty"`
 }
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
@@ -1829,6 +1833,7 @@ func RegisterAll(reg *kernel.ComponentRegistry) error {
 		{CompSecrets, func() error { return kernel.RegisterComponent[SecretsStoreComponent](reg, CompSecrets, 1, nil) }},
 		{CompScenario, func() error { return kernel.RegisterComponent[ScenarioRuntimeComponent](reg, CompScenario, 1, nil) }},
 		{CompCreative, func() error { return kernel.RegisterComponent[CreativeStudioComponent](reg, CompCreative, 1, nil) }},
+		{CompGarage, func() error { return kernel.RegisterComponent[GarageComponent](reg, CompGarage, 1, nil) }},
 	}
 	for _, r := range registrations {
 		if err := r.fn(); err != nil {
