@@ -13,22 +13,28 @@ import (
 
 // FamilyTreeNode projects one living or deceased relative across the multi-generation Family Tree.
 type FamilyTreeNode struct {
-	PersonID       kernel.EntityID
-	Tier           int // -2 Grandparents, -1 Parents/Aunts-Uncles, 0 Actor/Spouse/Siblings/Cousins/InLaws, +1 Children/Nieces-Nephews, +2 Grandchildren
-	TierLabel      string
-	Name           string
-	Relation       string
-	RelationText   string
-	Stage          string
-	StageText      string
-	AgeYears       int
-	Alive          bool
-	StatusText     string
-	IsActiveActor  bool
-	CityName       string
-	OccupationText string
-	SpouseName     string
-	ChildrenCount  int
+	PersonID              kernel.EntityID
+	Tier                  int // -2 Grandparents, -1 Parents/Aunts-Uncles, 0 Actor/Spouse/Siblings/Cousins/InLaws, +1 Children/Nieces-Nephews, +2 Grandchildren
+	TierLabel             string
+	Name                  string
+	Relation              string
+	RelationText          string
+	Stage                 string
+	StageText             string
+	AgeYears              int
+	Alive                 bool
+	StatusText            string
+	IsActiveActor         bool
+	CityName              string
+	OccupationText        string
+	SpouseName            string
+	ChildrenCount         int
+	TypologyFogTier       int
+	TypologyBadge         string
+	TypologyColorHex      string
+	TypologyArchetype     string
+	TypologyArchetypeName string
+	TypologyAxes          []int8
 }
 
 // AncestorView projects one predecessor ruler recorded along DynastyLineage.
@@ -206,21 +212,30 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 	if ru {
 		selfRelText = "Персонаж"
 	}
+	selfTyp := modern.ComputeLiveTypology(ws, e.Components, actor.ID)
+	selfDef := modern.ArchetypeFor(selfTyp)
+	selfPal := modern.ComputeTypologyPalette(selfTyp)
 	nodes := []FamilyTreeNode{{
-		PersonID:       actor.ID,
-		Tier:           0,
-		TierLabel:      tLbl0,
-		Name:           e.RenderTextRef(lang, actor.NameRef),
-		Relation:       "self",
-		RelationText:   selfRelText,
-		AgeYears:       apc.AgeYears,
-		Alive:          actor.Alive,
-		StatusText:     e.ResolveLivingStatus(lang, actor.Alive, actor.ID),
-		IsActiveActor:  true,
-		CityName:       city0,
-		OccupationText: occ0,
-		SpouseName:     sp0,
-		ChildrenCount:  ch0,
+		PersonID:              actor.ID,
+		Tier:                  0,
+		TierLabel:             tLbl0,
+		Name:                  e.RenderTextRef(lang, actor.NameRef),
+		Relation:              "self",
+		RelationText:          selfRelText,
+		AgeYears:              apc.AgeYears,
+		Alive:                 actor.Alive,
+		StatusText:            e.ResolveLivingStatus(lang, actor.Alive, actor.ID),
+		IsActiveActor:         true,
+		CityName:              city0,
+		OccupationText:        occ0,
+		SpouseName:            sp0,
+		ChildrenCount:         ch0,
+		TypologyFogTier:       3,
+		TypologyBadge:         modern.TypologyTUIBadge(selfTyp),
+		TypologyColorHex:      selfPal.DarkPrimary,
+		TypologyArchetype:     selfDef.Code,
+		TypologyArchetypeName: e.RenderTextRef(lang, kernel.NewTextRef(selfDef.NameKey, nil)),
+		TypologyAxes:          []int8{selfTyp[0], selfTyp[1], selfTyp[2], selfTyp[3]},
 	}}
 	if actor.Alive {
 		v.LivingCount++
@@ -275,22 +290,29 @@ func (e *Engine) QueryFamilyTree(lang string) FamilyTreeView {
 			}
 			tier, tierLbl := familyTreeTierInfo(tierForRelationKind(rk), ru)
 			cName, oText, sName, cCount := resolvePersonOcc(ent, pc)
+			nTyp := e.ProjectNPCTypology(lang, pc, rel.Strength, false, true)
 			nodes = append(nodes, FamilyTreeNode{
-				PersonID:       otherID,
-				Tier:           tier,
-				TierLabel:      tierLbl,
-				Name:           e.RenderTextRef(lang, ent.NameRef),
-				Relation:       rk,
-				RelationText:   e.ResolveRelationLabel(lang, relKey, ws.ActiveActorID, otherID),
-				Stage:          stage,
-				StageText:      stageText,
-				AgeYears:       pc.AgeYears,
-				Alive:          ent.Alive,
-				StatusText:     e.ResolveLivingStatus(lang, ent.Alive, otherID),
-				CityName:       cName,
-				OccupationText: oText,
-				SpouseName:     sName,
-				ChildrenCount:  cCount,
+				PersonID:              otherID,
+				Tier:                  tier,
+				TierLabel:             tierLbl,
+				Name:                  e.RenderTextRef(lang, ent.NameRef),
+				Relation:              rk,
+				RelationText:          e.ResolveRelationLabel(lang, relKey, ws.ActiveActorID, otherID),
+				Stage:                 stage,
+				StageText:             stageText,
+				AgeYears:              pc.AgeYears,
+				Alive:                 ent.Alive,
+				StatusText:            e.ResolveLivingStatus(lang, ent.Alive, otherID),
+				CityName:              cName,
+				OccupationText:        oText,
+				SpouseName:            sName,
+				ChildrenCount:         cCount,
+				TypologyFogTier:       nTyp.FogTier,
+				TypologyBadge:         nTyp.Badge,
+				TypologyColorHex:      nTyp.ColorHex,
+				TypologyArchetype:     nTyp.ArchetypeCode,
+				TypologyArchetypeName: nTyp.ArchetypeName,
+				TypologyAxes:          nTyp.Axes,
 			})
 		}
 	}

@@ -2,15 +2,19 @@
 
 import { esc, formatMoney } from './format.js';
 import { t, humanizeEnum } from './i18n_ui.js';
-import { buildFamilyTreeHTML } from './render_viz.js';
+import { buildFamilyTreeHTML, buildTypologyEmblemSVG } from './render_viz.js';
 
-export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions) {
+export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, extra = {}) {
   if (!wrap) return;
   if (!idData || !idData.meta) {
     wrap.innerHTML = `<p class="muted">Loading profile…</p>`;
     return;
   }
   const m = idData.meta || {};
+  const typ = extra.typology || null;
+  const aspPairs = (extra.aspiration_pairs && extra.aspiration_pairs.pairs) || [];
+  const ru = extra.lang === 'ru';
+  const darkMode = extra.darkMode !== false;
   const law = m.host_law || {};
   const innate = m.innate || {};
   const langs = (idData.items || []).filter((i) => i.kind === 'language');
@@ -93,6 +97,62 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions) 
       </div>
     </div>
 
+    ${typ ? `
+      <div class="card" id="typology-compass-card">
+        <div class="section-header-row">
+          <strong class="card-title">${esc(ru ? 'Поведенческая типология и эмблема' : 'Behavioral Typology & Botanical Emblem')}</strong>
+          <div class="action-row">
+            <span class="pill pill-accent">${esc(typ.archetype_code || '')} · ${esc(typ.archetype_name || '')}</span>
+            <button id="btn-export-life-album" class="cmd-btn" type="button">${esc(ru ? 'Печатный PDF-альбом' : 'Printable PDF Life Album')}</button>
+          </div>
+        </div>
+        <div class="typology-layout">
+          <div class="emblem-box">
+            ${buildTypologyEmblemSVG(typ.axes, typ.aspiration ? typ.aspiration.axes : null, darkMode)}
+            <div class="muted small-note" style="text-align:center;">${esc(typ.aspiration ? (ru ? 'Сплошной: прожитое · Пунктир: желаемое' : 'Solid: Lived · Dashed: Aspired') : (typ.archetype_code || ''))}</div>
+          </div>
+          <div class="typology-axes-col">
+            <div class="small-note">${esc(typ.archetype_desc || '')}</div>
+            ${(typ.axis_rows || []).map((ax) => {
+              const v = Number(ax.value || 0);
+              const pct = Math.max(0, Math.min(100, Math.round((v + 100) / 2)));
+              return `
+                <div class="axis-bar-block">
+                  <div class="kv-row">
+                    <span><strong>${esc(ax.name)}</strong> <span class="muted small-note">(${esc(ax.neg_label)} ↔ ${esc(ax.pos_label)})</span></span>
+                    <span class="num bold">${v >= 0 ? '+' : ''}${v} <span class="pill">${esc(ax.pole_code)}</span></span>
+                  </div>
+                  <div class="axis-track"><div class="axis-center"></div><div class="axis-dot" style="left:${pct}%"></div></div>
+                </div>`;
+            }).join('')}
+            ${typ.aspiration ? `<div class="sub-card divider-top">
+              <div class="kv-row"><strong>${esc(ru ? 'Жизнь, которой я хочу' : 'The Life I Wish For')}</strong><span class="pill pos">${esc(typ.aspiration.archetype_code)} · ${esc(typ.aspiration.archetype_name)}</span></div>
+              <div class="small-note">${esc(typ.aspiration.delta_narrative || '')}</div>
+            </div>` : ''}
+          </div>
+        </div>
+        ${aspPairs.length ? `
+          <details class="divider-top" id="bt-reflection-details">
+            <summary class="bold" style="cursor:pointer;">${esc(ru ? 'Пройти парную рефлексию «Жизнь, которой я хочу» (10 пар · Брэдли — Терри)' : 'Take "The Life I Wish For" Pairwise Reflection (10 Pairs · Bradley–Terry)')}</summary>
+            <div class="bt-pairs-list" id="bt-pairs-form">
+              ${aspPairs.map((p, idx) => {
+                const prev = (typ.aspiration && Array.isArray(typ.aspiration.choices) && typ.aspiration.choices[idx]) || 0;
+                return `
+                  <div class="bt-pair-row">
+                    <div class="small-note bold">${idx + 1}. ${esc(p.prompt)}</div>
+                    <div class="bt-pair-btns">
+                      <label class="bt-opt"><input type="radio" name="bt_pair_${idx}" value="-1" ${prev === -1 ? 'checked' : ''}><span>${esc(p.left_label)}</span></label>
+                      <label class="bt-opt"><input type="radio" name="bt_pair_${idx}" value="1" ${prev === 1 ? 'checked' : ''}><span>${esc(p.right_label)}</span></label>
+                    </div>
+                  </div>`;
+              }).join('')}
+              <div class="action-row divider-top">
+                <button id="btn-bt-submit" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить и наложить цветок желаний' : 'Fit & Overlay Aspired Flower')}</button>
+              </div>
+            </div>
+          </details>` : ''}
+      </div>` : ''}
+
     ${age >= 6 && age < 18 ? `
       <div class="card">
         <div class="section-header-row">
@@ -131,6 +191,21 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions) 
   wrap.querySelectorAll('[data-ret-pursuit]').forEach((btn) => {
     btn.addEventListener('click', () => onApply && onApply('modern:cmd:set_retirement_pursuit', { pursuit: btn.dataset.retPursuit }));
   });
+  const albBtn = wrap.querySelector('#btn-export-life-album');
+  if (albBtn && extra.onExportAlbum) {
+    albBtn.addEventListener('click', () => extra.onExportAlbum());
+  }
+  const btBtn = wrap.querySelector('#btn-bt-submit');
+  if (btBtn && extra.onSaveAspiration) {
+    btBtn.addEventListener('click', () => {
+      const choices = [];
+      for (let i = 0; i < 10; i++) {
+        const sel = wrap.querySelector(`input[name="bt_pair_${i}"]:checked`);
+        choices.push(sel ? Number(sel.value) : 0);
+      }
+      extra.onSaveAspiration(choices);
+    });
+  }
 }
 
 export function renderHealthLifestyleView(wrap, idData, lifeOpts, subsData, onApply) {

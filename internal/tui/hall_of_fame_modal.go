@@ -145,6 +145,23 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 			m.tr(fKey), m.tr(sKey), len(m.HOFEntries)),
 		innerW,
 	)))
+	if len(m.HOFEntries) > 0 && m.TimelineStore != nil && m.client() != nil {
+		grain := m.client().QueryMyGrain(context.Background(), m.TimelineStore, m.Lang, 0, 20)
+		if grain.TotalLives > 0 {
+			bSt := m.Theme.Badge
+			if !m.Theme.ASCII && grain.CentroidPalette.DarkPrimary != "" {
+				bSt = lipgloss.NewStyle().Foreground(lipgloss.Color(grain.CentroidPalette.DarkPrimary)).Bold(true)
+			}
+			badge := grain.CentroidBadge
+			if m.Theme.ASCII {
+				badge = grain.CentroidArchetype
+			}
+			gLine := fmt.Sprintf("%s: %s %s · %s (%s · %s)",
+				m.tr("ui.typology.my_grain"), badge, grain.CentroidArchetype, grain.CentroidName,
+				grain.ConsistencyBand, grain.SignaturePoleLabel)
+			lines = append(lines, bSt.Render(ClampLine(gLine, innerW)))
+		}
+	}
 	lines = append(lines, m.Theme.RuleLine(innerW))
 
 	listStartLine := -1

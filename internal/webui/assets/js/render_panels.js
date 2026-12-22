@@ -3,6 +3,7 @@
 import { state, $, THEMES, THEME_LABELS } from './state.js';
 import { esc } from './format.js';
 import { t, humanizeEnum } from './i18n_ui.js';
+import { buildTypologyEmblemSVG } from './render_viz.js';
 
 export function renderKinship(contacts, copy) {
   const el = $('kinship-list');
@@ -15,9 +16,11 @@ export function renderKinship(contacts, copy) {
     const nm = c.full_name || c.name || '—';
     const rel = c.relation_label || humanizeEnum(c.relation);
     const aff = Math.round(c.affinity ?? c.strength ?? 0);
+    const showEmb = Number(c.typology_fog_tier || 0) >= 2 && Array.isArray(c.typology_axes) && c.typology_axes.length === 4;
+    const emb = showEmb ? `<span class="emblem-24" title="${esc(c.typology_archetype_name || c.typology_archetype || '')}">${buildTypologyEmblemSVG(c.typology_axes, null, true)}</span>` : '';
     return `
     <div class="kv-row">
-      <span>${esc(nm)} <span class="muted small-note">(${esc(rel)})</span></span>
+      <span class="kin-row-name">${emb}<span>${esc(nm)} <span class="muted small-note">(${esc(rel)})</span></span></span>
       <span class="num ${c.alive ? 'pos' : 'muted'}">${c.alive ? `${aff}%` : '†'}</span>
     </div>`;
   }).join('');

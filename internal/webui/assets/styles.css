@@ -1014,3 +1014,34 @@ dialog.modal-dialog::backdrop { background: rgba(11, 17, 32, 0.78); }
     animation: none !important;
   }
 }
+
+/* v2.22.0 Wave M: Behavioral Typology Emblem, Compass, Bradley-Terry Reflection & Village Diorama */
+.typology-layout { display: grid; grid-template-columns: 140px 1fr; gap: 14px; align-items: start; margin-top: 8px; }
+.emblem-box { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.emblem-box svg { width: 120px; height: 120px; display: block; }
+.emblem-28 { width: 28px; height: 28px; display: inline-flex; flex-shrink: 0; }
+.emblem-28 svg { width: 28px; height: 28px; }
+.emblem-24 { width: 22px; height: 22px; display: inline-flex; flex-shrink: 0; vertical-align: middle; margin-right: 4px; }
+.emblem-24 svg { width: 22px; height: 22px; }
+.kin-row-name { display: inline-flex; align-items: center; min-width: 0; }
+.ftree-node-head { display: flex; align-items: center; gap: 6px; }
+.typology-axes-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.axis-bar-block { display: flex; flex-direction: column; gap: 3px; }
+.axis-track { position: relative; height: 8px; border-radius: 999px; background: var(--surface-2, var(--border)); overflow: visible; }
+.axis-center { position: absolute; left: 50%; top: -1px; bottom: -1px; width: 1.5px; background: var(--muted); opacity: 0.6; }
+.axis-dot { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); transform: translate(-50%, -50%); border: 1.5px solid var(--canvas); }
+.bt-pairs-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.bt-pair-row { padding: 8px; border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; gap: 6px; }
+.bt-pair-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bt-opt { display: flex; align-items: flex-start; gap: 6px; font-size: 0.85rem; cursor: pointer; }
+.village-diorama-wrap { display: flex; flex-direction: column; gap: 8px; }
+.village-svg { width: 100%; height: auto; display: block; border-radius: 10px; }
+.village-plot { cursor: pointer; }
+.village-plot:hover rect, .village-plot:focus rect { stroke-opacity: 1; stroke-width: 2; }
+@media (max-width: 720px) {
+  .typology-layout, .bt-pair-btns { grid-template-columns: 1fr; }
+}
+@media print {
+  .topbar, .pane-left, .pane-right, .sub-nav, .pane-footer, .toast-stack, .coaching-tip { display: none !important; }
+  .workstation, .pane-center { display: block !important; width: 100% !important; max-width: none !important; overflow: visible !important; }
+}

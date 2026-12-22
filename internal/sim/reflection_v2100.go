@@ -393,11 +393,22 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 		}
 		return 1
 	})
+	actorArch := modern.ArchetypeFor(modern.ComputeLiveTypology(ws, e.Components, actor.ID))
 	for i := 0; i < len(farewells) && i < 4; i++ {
 		fc := farewells[i]
-		v.Farewells = append(v.Farewells, e.RenderTextRef(lang, kernel.NewTextRef("modern.epilogue.farewell_entry", map[string]kernel.ParamValue{
-			"Name":     kernel.EntityParam(fc.id),
+		toneKey := actorArch.FarewellKey
+		if i > 0 {
+			if spEnt := ws.Entities.Get(fc.id); spEnt != nil {
+				if spPC, okSP, _ := kernel.GetComponent[modern.PersonComponent](spEnt, e.Components, modern.CompPerson); okSP {
+					modern.EnsurePersonTypology(&spPC)
+					toneKey = modern.ArchetypeFor(spPC.Typology).FarewellKey
+				}
+			}
+		}
+		v.Farewells = append(v.Farewells, e.RenderTextRef(lang, kernel.NewTextRef("modern.epilogue.farewell_typed", map[string]kernel.ParamValue{
+			"Person":   kernel.EntityParam(fc.id),
 			"Relation": kernel.RefParam(kernel.NewTextRef("modern.rel."+fc.kind, nil)),
+			"Tone":     kernel.RefParam(kernel.NewTextRef(toneKey, nil)),
 		})))
 	}
 	if len(v.Farewells) == 0 {

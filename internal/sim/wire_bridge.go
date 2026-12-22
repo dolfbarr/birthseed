@@ -564,17 +564,23 @@ func (e *Engine) WireSocialContacts(lang string) []wire.SocialContactDTO {
 	appendRows := func(dst []wire.SocialContactDTO, rows []SocialContactRow, alive bool) []wire.SocialContactDTO {
 		for _, r := range rows {
 			dst = append(dst, wire.SocialContactDTO{
-				EntityID:      wire.NewEntityIDStr(r.PersonID),
-				FullName:      r.Name,
-				Relation:      r.Relation,
-				RelationLabel: r.RelationText,
-				AgeYears:      r.AgeYears,
-				Alive:         alive,
-				Affinity:      r.Strength,
-				Trust:         r.Strength,
-				CityName:      r.CityName,
-				DeathCause:    r.DeathCauseText,
-				IsHeirTarget:  r.Relation == "child" && alive,
+				EntityID:              wire.NewEntityIDStr(r.PersonID),
+				FullName:              r.Name,
+				Relation:              r.Relation,
+				RelationLabel:         r.RelationText,
+				AgeYears:              r.AgeYears,
+				Alive:                 alive,
+				Affinity:              r.Strength,
+				Trust:                 r.Strength,
+				CityName:              r.CityName,
+				DeathCause:            r.DeathCauseText,
+				IsHeirTarget:          r.Relation == "child" && alive,
+				TypologyFogTier:       r.TypologyFogTier,
+				TypologyBadge:         r.TypologyBadge,
+				TypologyColorHex:      r.TypologyColorHex,
+				TypologyArchetype:     r.TypologyArchetype,
+				TypologyArchetypeName: r.TypologyArchetypeName,
+				TypologyAxes:          r.TypologyAxes,
 			})
 		}
 		return dst

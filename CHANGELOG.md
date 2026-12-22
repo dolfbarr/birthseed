@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.22.0] - 2026-12-22
+
+### Added
+- **4-Axis Behavioral Typology (`L1`) & 16 Cleanroom Archetypes (`L2`)**:
+  - Added compact `Typology [4]int8` (`json:"typology,omitzero"`, `[-100, +100]`) on `PersonComponent` across **Horizon** (`R` Rooted <-> `G` Global), **Venture** (`S` Steadfast <-> `B` Bold), **Devotion** (`K` Kinship <-> `A` Ambition), and **Purpose** (`M` Material <-> `C` Civic-Creative), preserving `v1.0.0`/`v2.0.0` golden snapshot compatibility.
+  - Implemented 100% deterministic, zero-RNG live scoring blending temperament priors (`[-35, +35]`) with lived telemetry via age ramp `alpha(age) = clamp((age-12)/30, 0, 0.85)` and `tanh` monotonic saturation, mapping into 16 cleanroom bilingual EN/RU archetypes (`RSKM` Hearthkeeper / Хранитель очага through `GBAC` Horizon Architect / Зодчий горизонтов).
+- **Deterministic Generative Botanical/Compass Emblem & WCAG-Safe OKLCH Palette (`L3`)**:
+  - Shared exact Ottosson OKLCH -> sRGB hex conversion with 14-step gamut clamping across Go (`internal/domain/modern/typology_emblem.go`) and JS (`internal/webui/assets/js/render_viz.js`), verified by cross-language parity tests and WCAG contrast floors (`>= 7.5:1` dark / `>= 6.0:1` light).
+  - Generated compact `< 1.4 KB` inline SVG flowers (`viewBox="0 0 120 120"`, `<defs>/<use>` instancing) encoding Devotion petals (`4..10`), Venture Bézier blade sharpness, Horizon solid/dashed meridian rings, and Purpose diamond/seed-rosette cores, plus a width-1 3-char TUI badge `[▣|◎][●|❀|◆|✿][◈|▲]`.
+- **Full NPC Behavioral Typology Integration (`L4`)**:
+  - Added parental inheritance (`0.45 * parental_midpoint + 0.55 * prior`), zero-RNG lazy backfill (`EnsurePersonTypology`), annual `±1..3` NPC drift, `ComputeCompatibility` Factor 8 (`[-12, +12]` alignment + Venture complementarity), Horizon/Venture/Devotion/Purpose autonomous NPC decision modulation, "Apple & Tree" generational contrast storylets (`packs/modern-2026/storylets_v2220.yaml`, ages `16–28`, `|Δ| >= 85`), progressive Fog-of-Discovery (`Strength >= 25/50/70`) in People, Inspector Drawer, and Family Tree, and typology-shaped Death Farewells.
+- **Cross-Life "My Grain", Bradley–Terry Pairwise Reflection, Village Diorama & Printable PDF Life Album (`L5`)**:
+  - Added SQLite Migration v7 (`hall_of_fame` 4-axis + `archetype_id` columns and `player_aspiration_profile` table) with automatic v6 -> v7 upgrade support.
+  - Added cross-life **"My Grain" (`Мой почерк`)** centroid emblem, consistency bands (*Steadfast Grain* / *Adaptive Pattern* / *Protean Explorer*), dominant Signature Pull, and 20-life evolution sparkline.
+  - Added offline 10-pair D-optimal **Bradley–Terry (1952)** *"The Life I Wish For"* pairwise reflection (`L2` `lambda=0.35`, 15 Newton–Raphson steps) overlaying a dashed Aspired ghost flower onto the solid Lived emblem with localized delta narratives.
+  - Added offline interactive **"Village of Past Lives"** SVG diorama with district pagination smoothly handling 3,000+ archived lives and clickable life-card/memoir inspection.
+  - Added zero-dependency multi-page **Printable PDF Life Album** (`@media print` HTML/SVG layout + Electron `webContents.printToPDF()` IPC bridge) assembling Cover Portrait & Typology Flower, Life Compass, Memoir Chapters, World Migration trail, Wealth & Survival Curves, and Family Tree.
+
 ## [2.21.0] - 2026-12-22
 
 ### Added

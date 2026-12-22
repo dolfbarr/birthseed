@@ -121,8 +121,12 @@ func pickAutonomousRelocCity(
 	ws *kernel.WorldState,
 	comps *kernel.ComponentRegistry,
 	curCityID, curCountryID kernel.EntityID,
+	domesticSplit float64,
 	rng *kernel.RNG,
 ) (kernel.EntityID, kernel.EntityID) {
+	if domesticSplit <= 0 {
+		domesticSplit = 0.72
+	}
 	var domestic, abroad [][2]kernel.EntityID
 	for _, cid := range ws.Entities.ByKind(kernel.KindCity) {
 		if cid == curCityID {
@@ -150,7 +154,7 @@ func pickAutonomousRelocCity(
 			abroad = append(abroad, pair)
 		}
 	}
-	if len(domestic) > 0 && (len(abroad) == 0 || rng.Float64() < 0.72) {
+	if len(domestic) > 0 && (len(abroad) == 0 || rng.Float64() < domesticSplit) {
 		pick := domestic[rng.IntN(len(domestic))]
 		return pick[0], pick[1]
 	}
@@ -177,6 +181,8 @@ func (s *System) tickAutonomousNPCLife(
 		return nil
 	}
 	rng := kernel.SplitRNG(ws.Seed, "npc_autonomy", ent.ID, ws.Clock.Tick)
+	modern.EnsurePersonTypology(pc)
+	typMod := modern.ComputeNPCDecisionModulators(pc.Typology)
 
 	// A. Sync widowhood on NPC spouse/civil-partner edges when a partner has passed away.
 	for _, rk := range []string{kernel.RelSpouse, kernel.RelCivilPartner} {
@@ -197,6 +203,10 @@ func (s *System) tickAutonomousNPCLife(
 
 	// B. Autonomous career progression (rungs 0..5) and Age 65+ retirement.
 	car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer)
+	if ws.Clock.Tick%12 == 0 {
+		modern.ApplyAnnualNPCTypologyDrift(ws, ent, pc, car, hasCar)
+		typMod = modern.ComputeNPCDecisionModulators(pc.Typology)
+	}
 	scaledMedWage := modern.ScaleLocalReal2026(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 	if pc.AgeYears >= 65 && !pc.Retired && !isParentOfActiveActor(ws, ent.ID) {
 		pc.Retired = true
@@ -243,7 +253,8 @@ func (s *System) tickAutonomousNPCLife(
 						len(ws.PendingInterrupts) == 0 && ws.StoryletCooldowns[modern.StoryletElderReciprocalCare] <= ws.Clock.Tick {
 						offerMode := ""
 						sharePct := 0
-						if childRel.Strength >= 75 && pc.ResidenceCityID == actPC.ResidenceCityID {
+						coResThreshold := 75.0 - typMod.CoResidenceBias*35.0
+						if childRel.Strength >= coResThreshold && pc.ResidenceCityID == actPC.ResidenceCityID && typMod.CoResidenceBias > -0.15 {
 							offerMode = modern.ReciprocalModeCoResidence
 						} else {
 							aideCost := modern.SelfElderCareMonthlyCostLocal(modern.SelfElderCareInHomeAide, actHC.ElderAutonomy, scaledMedWage)
@@ -336,7 +347,7 @@ func (s *System) tickAutonomousNPCLife(
 							},
 						})
 					case pc.AgeYears >= 24 && pc.AgeYears <= 55 && bestStrength >= 55 && actCash >= scaledMedWage*5 &&
-						ws.StoryletCooldowns[modern.StoryletNPCVentureInvite] <= ws.Clock.Tick && biRNG.Float64() < 0.05:
+						ws.StoryletCooldowns[modern.StoryletNPCVentureInvite] <= ws.Clock.Tick && biRNG.Float64() < 0.05*typMod.VentureInviteMult:
 						stakeAmt := scaledMedWage * 2
 						ws.StoryletCooldowns[modern.StoryletNPCVentureInvite] = ws.Clock.Tick + 60
 						ws.EnqueueInterrupt(kernel.PendingInterrupt{
@@ -521,7 +532,7 @@ func (s *System) tickAutonomousNPCLife(
 								statEducation:      8,
 							},
 						})
-						_ = kernel.SetComponent(babyEnt, ctx.Components, modern.CompPerson, modern.PersonComponent{
+						babyPC := modern.PersonComponent{
 							FullNameEN:            chIdent.FullNameEN,
 							FullNameRU:            chIdent.FullNameRU,
 							NationalityEN:         chIdent.NationalityEN,
@@ -543,7 +554,9 @@ func (s *System) tickAutonomousNPCLife(
 							CongenitalTraits:      chApt.CongenitalTraits,
 							RevealedCongenital:    chApt.RevealedCongenital,
 							ChildhoodGifts:        modern.SampleChildhoodGifts(modern.LatentAptitudes{}, kernel.SplitRNG(ws.Seed, "npc_child_gifts", babyEnt.ID, ws.Clock.Tick)),
-						})
+						}
+						babyPC.Typology = modern.InheritChildTypology(pc, &spPC, babyPC)
+						_ = kernel.SetComponent(babyEnt, ctx.Components, modern.CompPerson, babyPC)
 						setEntityLocatedCity(ws, babyEnt.ID, pc.ResidenceCityID)
 						modern.WireExtendedKinEdges(ws, ent.ID, spID, babyEnt.ID)
 						*livingPersons++
@@ -570,8 +583,8 @@ func (s *System) tickAutonomousNPCLife(
 	spouseIsActiveParent := hasRelocSp && isParentOfActiveActor(ws, relocSpID)
 	if !pc.Retired && pc.AgeYears >= 24 && pc.AgeYears <= 50 && !isActiveChildMinor &&
 		!isActiveParent && !spouseIsActiveParent &&
-		!npcHasRomanticEdgeWith(ws, ent.ID, ws.ActiveActorID) && rng.Float64() < 0.015 {
-		destCityID, destCountryID := pickAutonomousRelocCity(ws, ctx.Components, pc.ResidenceCityID, pc.ResidenceCountryID, rng)
+		!npcHasRomanticEdgeWith(ws, ent.ID, ws.ActiveActorID) && rng.Float64() < 0.015*typMod.RelocHazardMult {
+		destCityID, destCountryID := pickAutonomousRelocCity(ws, ctx.Components, pc.ResidenceCityID, pc.ResidenceCountryID, typMod.DomesticRelocSplit, rng)
 		if destCityID != 0 && destCountryID != 0 {
 			moveOne := func(targetID kernel.EntityID, tPC *modern.PersonComponent) {
 				tPC.ResidenceCityID = destCityID
@@ -623,6 +636,21 @@ func (s *System) tickAutonomousNPCLife(
 	// occasionally form real bilateral friendships, dating, business partnerships, or rivalries deterministically.
 	if pc.AgeYears >= 16 && ws.ActiveActorID != 0 && ent.ID != ws.ActiveActorID {
 		s.maybeFormNPCMiniGraphEdge(ctx, ws, ent, pc, car, hasCar)
+	}
+
+	// G. Purpose-shaped civic/creative NPC chronicles (v2.22.0 L4): close contacts with strong Civic-Creative
+	// purpose occasionally surface civic mutual-aid or independent creative milestones.
+	if pc.AgeYears >= 20 && ws.Clock.Tick%12 == 6 && pc.Typology[modern.AxisPurpose] >= 45 && isKinOfActiveActor(ws, ent.ID) != "" {
+		purpRNG := kernel.SplitRNG(ws.Seed, "npc_purpose_chron", ent.ID, ws.Clock.Tick)
+		if purpRNG.Float64() < 0.035*typMod.PurposeCivicBias {
+			key := "modern.chron.npc_purpose_civic"
+			if pc.Typology[modern.AxisVenture] >= 0 {
+				key = "modern.chron.npc_purpose_creative"
+			}
+			ctx.RecordChronicle("social", kernel.NewTextRef(key, map[string]kernel.ParamValue{
+				"Contact": kernel.EntityParam(ent.ID),
+			}), nil)
+		}
 	}
 
 	return nil

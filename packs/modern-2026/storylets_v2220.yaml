@@ -1,0 +1,110 @@
+# Birthseed v2.22.0 (Wave M): "Apple & Tree" Generational Contrast Storylets
+# Triggered at ages 16-28 when |parent.Typology[i] - child.Typology[i]| >= 85 via actor tags.
+storylets:
+  - id: "v2220_apple_tree_horizon"
+    title_key: "modern.story.v2220_apple_tree_horizon.title"
+    body_key: "modern.story.v2220_apple_tree_horizon.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 96
+    min_age: 16
+    max_age: 28
+    weight: 0.22
+    required_tags: ["typology_contrast_horizon"]
+    require_living_parents: true
+    choices:
+      - id: "embrace_bridge"
+        label_key: "modern.story.v2220_apple_tree_horizon.c_embrace"
+        cost_usd: 0
+        stress_delta: -3
+        reputation_delta: 2
+      - id: "debate_compass"
+        label_key: "modern.story.v2220_apple_tree_horizon.c_debate"
+        cost_usd: 0
+        stress_delta: 3
+        reputation_delta: 1
+      - id: "listen_quietly"
+        label_key: "modern.story.v2220_apple_tree_horizon.c_listen"
+        cost_usd: 0
+        stress_delta: -2
+
+  - id: "v2220_apple_tree_venture"
+    title_key: "modern.story.v2220_apple_tree_venture.title"
+    body_key: "modern.story.v2220_apple_tree_venture.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 96
+    min_age: 16
+    max_age: 28
+    weight: 0.22
+    required_tags: ["typology_contrast_venture"]
+    require_living_parents: true
+    choices:
+      - id: "disciplined_net"
+        label_key: "modern.story.v2220_apple_tree_venture.c_hedge"
+        cost_usd: 0
+        stress_delta: -2
+        reputation_delta: 2
+      - id: "stand_by_leap"
+        label_key: "modern.story.v2220_apple_tree_venture.c_bold"
+        cost_usd: 0
+        stress_delta: 3
+        reputation_delta: 2
+      - id: "keep_peace"
+        label_key: "modern.story.v2220_apple_tree_venture.c_defer"
+        cost_usd: 0
+        stress_delta: -1
+
+  - id: "v2220_apple_tree_devotion"
+    title_key: "modern.story.v2220_apple_tree_devotion.title"
+    body_key: "modern.story.v2220_apple_tree_devotion.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 96
+    min_age: 16
+    max_age: 28
+    weight: 0.22
+    required_tags: ["typology_contrast_devotion"]
+    require_living_parents: true
+    choices:
+      - id: "monthly_tradition"
+        label_key: "modern.story.v2220_apple_tree_devotion.c_balance"
+        cost_usd: 0
+        stress_delta: -3
+        reputation_delta: 2
+      - id: "explain_calling"
+        label_key: "modern.story.v2220_apple_tree_devotion.c_focus"
+        cost_usd: 0
+        stress_delta: 2
+        reputation_delta: 2
+      - id: "unhurried_afternoon"
+        label_key: "modern.story.v2220_apple_tree_devotion.c_warmth"
+        cost_usd: 0
+        stress_delta: -4
+
+  - id: "v2220_apple_tree_purpose"
+    title_key: "modern.story.v2220_apple_tree_purpose.title"
+    body_key: "modern.story.v2220_apple_tree_purpose.body"
+    category: "social"
+    critical: false
+    cooldown_ticks: 96
+    min_age: 16
+    max_age: 28
+    weight: 0.22
+    required_tags: ["typology_contrast_purpose"]
+    require_living_parents: true
+    choices:
+      - id: "cofund_cause"
+        label_key: "modern.story.v2220_apple_tree_purpose.c_gift"
+        cost_usd: 15000
+        stress_delta: -3
+        reputation_delta: 3
+      - id: "defend_security"
+        label_key: "modern.story.v2220_apple_tree_purpose.c_pragmatic"
+        cost_usd: 0
+        stress_delta: 1
+      - id: "record_both"
+        label_key: "modern.story.v2220_apple_tree_purpose.c_reflect"
+        cost_usd: 0
+        stress_delta: -2
+        reputation_delta: 1

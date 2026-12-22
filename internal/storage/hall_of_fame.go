@@ -51,15 +51,32 @@ type HallOfFameRecord struct {
 	PeakReputation          float64         `json:"peak_reputation,omitempty"`
 	TotalCharityUSD         kernel.Amount   `json:"total_charity_usd,omitempty"`
 	TotalWorkMonths         int             `json:"total_work_months,omitempty"`
+	AxisHorizon             int8            `json:"axis_horizon,omitempty"`
+	AxisVenture             int8            `json:"axis_venture,omitempty"`
+	AxisDevotion            int8            `json:"axis_devotion,omitempty"`
+	AxisPurpose             int8            `json:"axis_purpose,omitempty"`
+	ArchetypeID             string          `json:"archetype_id,omitempty"`
 	ChronicleHighlightsJSON string          `json:"chronicle_highlights_json,omitempty"`
 	WorldSnapshotTick       kernel.Tick     `json:"world_snapshot_tick"`
 	ArchivedAt              int64           `json:"archived_at"`
+}
+
+// AspirationProfileRecord stores the player's local Bradley-Terry "The Life I Wish For" profile (v2.22.0).
+type AspirationProfileRecord struct {
+	AxisHorizon  int8   `json:"axis_horizon"`
+	AxisVenture  int8   `json:"axis_venture"`
+	AxisDevotion int8   `json:"axis_devotion"`
+	AxisPurpose  int8   `json:"axis_purpose"`
+	ArchetypeID  string `json:"archetype_id"`
+	ChoicesJSON  string `json:"choices_json"`
+	UpdatedAt    int64  `json:"updated_at"`
 }
 
 // HallOfFameFilter controls filtering and sorting of Hall of Fame queries.
 type HallOfFameFilter struct {
 	FilterMode string // all | ironman | scenarios | dynasties
 	SortBy     string // net_worth | age | generation | recent | medal
+	Offset     int
 	Limit      int
 }
 
@@ -115,8 +132,9 @@ INSERT INTO hall_of_fame (
 	final_net_worth_usd, peak_net_worth_usd, peak_career_def_id, peak_civic_rung,
 	bucket_completed, bucket_total, children_count, countries_lived, businesses_founded,
 	peak_education, peak_reputation, total_charity_usd, total_work_months,
+	axis_horizon, axis_venture, axis_devotion, axis_purpose, archetype_id,
 	chronicle_highlights_json, world_snapshot_tick, archived_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(timeline_id, actor_entity_id) DO UPDATE SET
 	full_name_en = excluded.full_name_en,
 	full_name_ru = excluded.full_name_ru,
@@ -149,6 +167,11 @@ ON CONFLICT(timeline_id, actor_entity_id) DO UPDATE SET
 	peak_reputation = MAX(hall_of_fame.peak_reputation, excluded.peak_reputation),
 	total_charity_usd = MAX(hall_of_fame.total_charity_usd, excluded.total_charity_usd),
 	total_work_months = MAX(hall_of_fame.total_work_months, excluded.total_work_months),
+	axis_horizon = excluded.axis_horizon,
+	axis_venture = excluded.axis_venture,
+	axis_devotion = excluded.axis_devotion,
+	axis_purpose = excluded.axis_purpose,
+	archetype_id = CASE WHEN excluded.archetype_id != '' THEN excluded.archetype_id ELSE hall_of_fame.archetype_id END,
 	chronicle_highlights_json = excluded.chronicle_highlights_json,
 	world_snapshot_tick = MAX(hall_of_fame.world_snapshot_tick, excluded.world_snapshot_tick),
 	archived_at = excluded.archived_at;`,
@@ -160,6 +183,7 @@ ON CONFLICT(timeline_id, actor_entity_id) DO UPDATE SET
 		int64(rec.FinalNetWorthUSD), int64(rec.PeakNetWorthUSD), rec.PeakCareerDefID, rec.PeakCivicRung,
 		rec.BucketCompleted, rec.BucketTotal, rec.ChildrenCount, max(rec.CountriesLived, 1), rec.BusinessesFounded,
 		rec.PeakEducation, rec.PeakReputation, int64(rec.TotalCharityUSD), rec.TotalWorkMonths,
+		int(rec.AxisHorizon), int(rec.AxisVenture), int(rec.AxisDevotion), int(rec.AxisPurpose), rec.ArchetypeID,
 		rec.ChronicleHighlightsJSON, int64(rec.WorldSnapshotTick), rec.ArchivedAt,
 	)
 	if err != nil {
@@ -169,12 +193,23 @@ ON CONFLICT(timeline_id, actor_entity_id) DO UPDATE SET
 	return tx.Commit()
 }
 
+func clampInt8Range(v int) int8 {
+	if v < -100 {
+		return -100
+	}
+	if v > 100 {
+		return 100
+	}
+	return int8(v)
+}
+
 func scanHallOfFameRecord(scan func(dest ...any) error) (HallOfFameRecord, error) {
 	var (
 		r                            HallOfFameRecord
 		actorID, seed, finalNW, pkNW int64
 		charityUSD, snapTick         int64
 		isIron, verIron              int
+		axH, axV, axD, axP           int
 	)
 	if err := scan(
 		&r.ID, &r.TimelineID, &actorID, &r.FullNameEN, &r.FullNameRU,
@@ -185,6 +220,7 @@ func scanHallOfFameRecord(scan func(dest ...any) error) (HallOfFameRecord, error
 		&finalNW, &pkNW, &r.PeakCareerDefID, &r.PeakCivicRung,
 		&r.BucketCompleted, &r.BucketTotal, &r.ChildrenCount, &r.CountriesLived, &r.BusinessesFounded,
 		&r.PeakEducation, &r.PeakReputation, &charityUSD, &r.TotalWorkMonths,
+		&axH, &axV, &axD, &axP, &r.ArchetypeID,
 		&r.ChronicleHighlightsJSON, &snapTick, &r.ArchivedAt,
 	); err != nil {
 		return HallOfFameRecord{}, err
@@ -197,6 +233,10 @@ func scanHallOfFameRecord(scan func(dest ...any) error) (HallOfFameRecord, error
 	r.WorldSnapshotTick = kernel.Tick(snapTick)
 	r.IsIronman = isIron != 0
 	r.VerifiedIronman = verIron != 0
+	r.AxisHorizon = clampInt8Range(axH)
+	r.AxisVenture = clampInt8Range(axV)
+	r.AxisDevotion = clampInt8Range(axD)
+	r.AxisPurpose = clampInt8Range(axP)
 	return r, nil
 }
 
@@ -209,6 +249,7 @@ SELECT id, timeline_id, actor_entity_id, full_name_en, full_name_ru,
 	final_net_worth_usd, peak_net_worth_usd, peak_career_def_id, peak_civic_rung,
 	bucket_completed, bucket_total, children_count, countries_lived, businesses_founded,
 	peak_education, peak_reputation, total_charity_usd, total_work_months,
+	axis_horizon, axis_venture, axis_devotion, axis_purpose, archetype_id,
 	chronicle_highlights_json, world_snapshot_tick, archived_at
 FROM hall_of_fame`
 
@@ -239,12 +280,19 @@ func (s *TimelineStore) QueryHallOfFame(ctx context.Context, filter HallOfFameFi
 	}
 
 	limit := filter.Limit
-	if limit <= 0 || limit > 500 {
+	if limit <= 0 {
 		limit = 200
 	}
+	if limit > 5000 {
+		limit = 5000
+	}
+	offset := filter.Offset
+	if offset < 0 {
+		offset = 0
+	}
 
-	q := hallOfFameSelectCols + whereClause + orderClause + " LIMIT ?;"
-	rows, err := s.reader.QueryContext(ctx, q, limit)
+	q := hallOfFameSelectCols + whereClause + orderClause + " LIMIT ? OFFSET ?;"
+	rows, err := s.reader.QueryContext(ctx, q, limit, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -275,4 +323,62 @@ func (s *TimelineStore) GetHallOfFameEntry(ctx context.Context, id string) (Hall
 		return HallOfFameRecord{}, err
 	}
 	return rec, nil
+}
+
+// SaveAspirationProfile persists the player's local Bradley-Terry "The Life I Wish For" profile (singleton id=1).
+func (s *TimelineStore) SaveAspirationProfile(ctx context.Context, rec AspirationProfileRecord) error {
+	if rec.UpdatedAt == 0 {
+		rec.UpdatedAt = time.Now().UTC().Unix()
+	}
+	if strings.TrimSpace(rec.ChoicesJSON) == "" {
+		rec.ChoicesJSON = "[]"
+	}
+	tx, err := s.beginImmediate(ctx)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `
+INSERT INTO player_aspiration_profile (
+	id, axis_horizon, axis_venture, axis_devotion, axis_purpose, archetype_id, choices_json, updated_at
+) VALUES (1, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET
+	axis_horizon = excluded.axis_horizon,
+	axis_venture = excluded.axis_venture,
+	axis_devotion = excluded.axis_devotion,
+	axis_purpose = excluded.axis_purpose,
+	archetype_id = excluded.archetype_id,
+	choices_json = excluded.choices_json,
+	updated_at = excluded.updated_at;`,
+		int(rec.AxisHorizon), int(rec.AxisVenture), int(rec.AxisDevotion), int(rec.AxisPurpose),
+		rec.ArchetypeID, rec.ChoicesJSON, rec.UpdatedAt,
+	)
+	if err != nil {
+		_ = tx.Rollback()
+		return fmt.Errorf("save player_aspiration_profile: %w", err)
+	}
+	return tx.Commit()
+}
+
+// LoadAspirationProfile loads the player's local aspiration profile. Returns (rec, false, nil) if unset.
+func (s *TimelineStore) LoadAspirationProfile(ctx context.Context) (AspirationProfileRecord, bool, error) {
+	var (
+		rec                AspirationProfileRecord
+		axH, axV, axD, axP int
+	)
+	err := s.reader.QueryRowContext(ctx, `
+SELECT axis_horizon, axis_venture, axis_devotion, axis_purpose, archetype_id, choices_json, updated_at
+FROM player_aspiration_profile WHERE id = 1;`).Scan(
+		&axH, &axV, &axD, &axP, &rec.ArchetypeID, &rec.ChoicesJSON, &rec.UpdatedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return AspirationProfileRecord{}, false, nil
+	}
+	if err != nil {
+		return AspirationProfileRecord{}, false, err
+	}
+	rec.AxisHorizon = clampInt8Range(axH)
+	rec.AxisVenture = clampInt8Range(axV)
+	rec.AxisDevotion = clampInt8Range(axD)
+	rec.AxisPurpose = clampInt8Range(axP)
+	return rec, true, nil
 }

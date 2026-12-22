@@ -940,6 +940,17 @@ func (m *Model) RenderSocialTab(soc sim.SocialView, width, bodyHeight int, compa
 				if c.OccupationText != "" {
 					subParts = append(subParts, fmt.Sprintf("%s: %s", pickLang(ru, "Job", "Работа"), c.OccupationText))
 				}
+				if c.TypologyFogTier >= 2 && c.TypologyBadge != "" {
+					bTxt := c.TypologyBadge
+					if m.Theme.ASCII {
+						bTxt = c.TypologyArchetype
+					}
+					if c.TypologyFogTier >= 3 && c.TypologyArchetypeName != "" {
+						subParts = append(subParts, strings.TrimSpace(bTxt+" "+c.TypologyArchetypeName))
+					} else if bTxt != "" {
+						subParts = append(subParts, bTxt)
+					}
+				}
 				if c.Compatibility > 0 && (c.IsRomanticEligible || c.Category == sim.ContactCatPartnerDating) {
 					if c.CompatUncertainty > 0.5 {
 						pmSym := "±"

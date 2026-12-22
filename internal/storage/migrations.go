@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const CurrentSchemaVersion = 6
+const CurrentSchemaVersion = 7
 
 type migration struct {
 	version int
@@ -155,6 +155,26 @@ var migrations = []migration{
 			`ALTER TABLE hall_of_fame ADD COLUMN peak_reputation REAL NOT NULL DEFAULT 0;`,
 			`ALTER TABLE hall_of_fame ADD COLUMN total_charity_usd INTEGER NOT NULL DEFAULT 0;`,
 			`ALTER TABLE hall_of_fame ADD COLUMN total_work_months INTEGER NOT NULL DEFAULT 0;`,
+		},
+	},
+	{
+		version: 7,
+		stmts: []string{
+			`ALTER TABLE hall_of_fame ADD COLUMN axis_horizon INTEGER NOT NULL DEFAULT 0;`,
+			`ALTER TABLE hall_of_fame ADD COLUMN axis_venture INTEGER NOT NULL DEFAULT 0;`,
+			`ALTER TABLE hall_of_fame ADD COLUMN axis_devotion INTEGER NOT NULL DEFAULT 0;`,
+			`ALTER TABLE hall_of_fame ADD COLUMN axis_purpose INTEGER NOT NULL DEFAULT 0;`,
+			`ALTER TABLE hall_of_fame ADD COLUMN archetype_id TEXT NOT NULL DEFAULT '';`,
+			`CREATE TABLE IF NOT EXISTS player_aspiration_profile (
+				id INTEGER PRIMARY KEY CHECK (id = 1),
+				axis_horizon INTEGER NOT NULL DEFAULT 0,
+				axis_venture INTEGER NOT NULL DEFAULT 0,
+				axis_devotion INTEGER NOT NULL DEFAULT 0,
+				axis_purpose INTEGER NOT NULL DEFAULT 0,
+				archetype_id TEXT NOT NULL DEFAULT '',
+				choices_json TEXT NOT NULL DEFAULT '[]',
+				updated_at INTEGER NOT NULL DEFAULT 0
+			);`,
 		},
 	},
 }

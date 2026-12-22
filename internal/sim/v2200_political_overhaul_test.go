@@ -31,8 +31,8 @@ func TestV2200GrandPoliticalOverhaulEndToEndJ1ToJ4(t *testing.T) {
 	_ = kernel.SetComponent(actor, eng.Components, modern.CompPerson, pc)
 
 	// 0. Verify CommandDurationMonths == 0 for all 12 new v2.20.0 commands and SimVersion >= "2.20.0".
-	if sim.SimVersion != "2.20.0" && sim.SimVersion != "2.21.0" {
-		t.Fatalf("SimVersion = %q, want 2.20.0 or 2.21.0", sim.SimVersion)
+	if sim.SimVersion != "2.20.0" && sim.SimVersion != "2.21.0" && sim.SimVersion != "2.22.0" {
+		t.Fatalf("SimVersion = %q, want 2.20.0, 2.21.0, or 2.22.0", sim.SimVersion)
 	}
 	for _, cmd := range []string{
 		sim.CmdContestPrimary, sim.CmdFoundPoliticalParty, sim.CmdSetPartyPlatform, sim.CmdRecruitPartyCandidate,

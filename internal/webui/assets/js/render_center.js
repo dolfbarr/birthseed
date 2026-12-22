@@ -8,6 +8,9 @@ import {
   buildTimelineDAGHTML,
   buildShareableLifeCardSVG,
   buildGompertzSurvivalSVG,
+  buildTypologyEmblemSVG,
+  buildMyGrainSparklineSVG,
+  buildVillageDioramaSVG,
 } from './render_viz.js';
 import {
   renderCashflowAndTaxView,
@@ -257,14 +260,22 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
   }
 }
 
-export function renderLifeGroup(sub, views, onApply, onOpenActions) {
+export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandlers = {}) {
   const el = $('life-content');
   if (!el) return;
   document.querySelectorAll('[data-life-sub]').forEach((b) => {
     b.classList.toggle('cmd-primary', b.dataset.lifeSub === sub);
   });
   if (sub === 'profile') {
-    renderProfileIdentityView(el, views.identity, onApply, onOpenActions);
+    const isLight = state.theme === 'parchment' || state.theme === 'nordic';
+    renderProfileIdentityView(el, views.identity, onApply, onOpenActions, {
+      typology: views.typology,
+      aspiration_pairs: views.aspiration_pairs,
+      lang: state.lang,
+      darkMode: !isLight,
+      onSaveAspiration: extraHandlers.onSaveAspiration,
+      onExportAlbum: extraHandlers.onExportAlbum,
+    });
     return;
   }
   if (sub === 'health') {
@@ -861,6 +872,39 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
           </div>
           ${cmp ? `<div class="kv-row"><span>Age Δ</span><span class="num bold">${cmp.age_delta >= 0 ? '+' : ''}${cmp.age_delta}y</span></div><div class="kv-row"><span>Peak NW Δ</span><span class="num bold">${esc(formatMoney(cmp.peak_nw_delta))}</span></div><div class="kv-row"><span>Children Δ</span><span class="num">${cmp.children_delta >= 0 ? '+' : ''}${cmp.children_delta}</span></div>` : ''}
         </div>` : '';
+      const grain = views.my_grain || null;
+      const ru = state.lang === 'ru';
+      const darkMode = !(state.theme === 'parchment' || state.theme === 'nordic');
+      const grainHTML = grain && grain.total_lives > 0 ? `
+        <div class="card divider-top" id="my-grain-card">
+          <div class="section-header-row">
+            <strong class="card-title">${esc(ru ? 'Мой почерк — кросс-жизненный профиль' : 'My Grain — Cross-Life Behavioral Signature')}</strong>
+            <span class="pill pill-accent">${esc(grain.consistency_band || '')} · RMS ${Number(grain.dispersion_rms || 0).toFixed(1)}</span>
+          </div>
+          <div class="typology-layout">
+            <div class="emblem-box">
+              ${buildTypologyEmblemSVG(grain.centroid_axes, null, darkMode)}
+              <div class="small-note bold" style="text-align:center;">${esc(grain.centroid_archetype)} · ${esc(grain.centroid_name)}</div>
+            </div>
+            <div class="typology-axes-col">
+              <div class="small-note">${esc(grain.centroid_desc || '')}</div>
+              <div class="kv-row"><span>${esc(ru ? 'Доминирующий вектор' : 'Signature Pull')}</span><span class="pill pos">${esc(grain.signature_axis_name || '')}: ${esc(grain.signature_pole_label || '')} (${esc(grain.signature_pole_key || '')})</span></div>
+              ${buildMyGrainSparklineSVG(grain.sparkline, state.lang)}
+            </div>
+          </div>
+        </div>` : '';
+      const villagePlots = (grain && Array.isArray(grain.village_plots) && grain.village_plots.length) ? grain.village_plots : hofRows;
+      const villagePage = Number(state.villagePage || 0);
+      const villageTotal = Number((grain && grain.total_lives) || villagePlots.length);
+      const villageHTML = `
+        <div class="card divider-top" id="village-diorama-card">
+          ${buildVillageDioramaSVG(villagePlots, { page: villagePage, pageSize: 36, totalCount: villageTotal, darkMode, lang: state.lang })}
+          <div class="action-row divider-top">
+            <button id="btn-village-prev" class="cmd-btn" type="button" ${villagePage <= 0 ? 'disabled' : ''}>${esc(ru ? '← Пред. квартал' : '← Prev District')}</button>
+            <button id="btn-village-next" class="cmd-btn" type="button" ${(villagePage + 1) * 36 >= villageTotal ? 'disabled' : ''}>${esc(ru ? 'След. квартал →' : 'Next District →')}</button>
+          </div>
+          <div id="village-plot-inspector" class="sub-card divider-top hidden"></div>
+        </div>`;
       el.innerHTML = `
         <div class="kpi-strip">
           <div class="kpi-box"><div class="kpi-lbl">Archived Lives</div><div class="kpi-val">${hofMeta.total_lives || hofRows.length}</div></div>
@@ -868,9 +912,32 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
           <div class="kpi-box"><div class="kpi-lbl">Max Gen</div><div class="kpi-val accent">${hofMeta.max_dynasty_gen || 1}</div></div>
           <div class="kpi-box"><div class="kpi-lbl">Birth Countries</div><div class="kpi-val">${hofMeta.unique_birth_countries || 0}</div></div>
         </div>
-        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Character</th><th>Path</th><th class="num">Age</th><th class="num">Peak NW</th><th class="num">Kids</th><th class="num">Countries</th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No archived lives in Hall of Fame yet.</td></tr>'}</tbody></table></div>
+        ${grainHTML}
+        ${villageHTML}
+        <div class="data-table-wrap divider-top"><table class="data-table"><thead><tr><th>Character</th><th>Path</th><th class="num">Age</th><th class="num">Peak NW</th><th class="num">Kids</th><th class="num">Countries</th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No archived lives in Hall of Fame yet.</td></tr>'}</tbody></table></div>
         ${cmpHTML}
         ${trophyHTML}`;
+      const vInsp = el.querySelector('#village-plot-inspector');
+      el.querySelectorAll('[data-village-id]').forEach((node) => {
+        const showPlot = () => {
+          const p = villagePlots.find((x) => x.id === node.dataset.villageId);
+          if (!p || !vInsp) return;
+          vInsp.classList.remove('hidden');
+          const pAxes = Array.isArray(p.axes) ? p.axes : [p.axis_horizon || 0, p.axis_venture || 0, p.axis_devotion || 0, p.axis_purpose || 0];
+          const hl = Array.isArray(p.highlights) ? p.highlights : [];
+          vInsp.innerHTML = `
+            <div class="typology-layout">
+              <div class="emblem-box" style="max-width:96px;">${buildTypologyEmblemSVG(pAxes, null, darkMode)}</div>
+              <div class="typology-axes-col">
+                <div class="kv-row"><strong>${esc(p.full_name || p.full_name_en)}</strong><span class="pill pill-accent">${esc(p.archetype_code || p.archetype_id || '')} ${esc(p.archetype_name || '')}</span></div>
+                <div class="muted small-note">${esc(p.birth_country_iso3)} → ${esc(p.final_country_iso3)} · ${p.birth_year || ''}–${p.end_year || ''} (${p.age_years || 0}y) · ${esc(p.peak_net_worth || formatMoney(p.peak_net_worth))}</div>
+                ${hl.length ? `<div class="small-note divider-top">${hl.slice(0, 3).map((s) => `<div>• ${esc(s)}</div>`).join('')}</div>` : ''}
+              </div>
+            </div>`;
+        };
+        node.addEventListener('click', showPlot);
+        node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPlot(); } });
+      });
     } else if (lSub === 'bucket') {
       const rows = (data.items || []).map((g) => `<tr><td class="bold">${esc(g.title)}</td><td>${esc(humanizeEnum(g.category))}</td><td>${g.completed ? '<span class="pill pos">Done</span>' : g.selected ? '<span class="pill pill-accent">Active</span>' : '<span class="muted">—</span>'}</td><td>${esc(g.progress || '')}</td></tr>`).join('');
       el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Goal</th><th>Category</th><th>Status</th><th>Progress</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -955,6 +1022,7 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife) {
     <div class="action-row">
       <button id="btn-lifecard-svg" class="cmd-btn" type="button">${esc(state.lang === 'ru' ? 'Скачать карточку (.svg)' : 'Download Life Card (.svg)')}</button>
       <button id="btn-lifecard-png" class="cmd-btn" type="button">${esc(state.lang === 'ru' ? 'Скачать карточку (.png)' : 'Download Life Card (.png)')}</button>
+      <button id="btn-death-pdf-album" class="cmd-btn cmd-primary" type="button">${esc(state.lang === 'ru' ? 'Печатный альбом (.pdf)' : 'Printable Life Album (.pdf)')}</button>
     </div>
     <div class="bold">${esc(meta.full_name || 'Character')} · Age ${meta.age_years || 0}</div>
     <div class="neg">${esc(meta.death_cause || 'Deceased')}</div>

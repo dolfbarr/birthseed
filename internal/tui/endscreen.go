@@ -325,7 +325,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			}
 			if !compact && height >= 30 {
 				if len(rf.Farewells) > 0 {
-					lines = append(lines, WrapStyledLines(m.tr("ui.end.farewells_label")+": "+rf.Farewells[0], colW, m.Theme.Value)...)
+					lines = append(lines, m.Theme.Value.Render(TruncateTail(m.tr("ui.end.farewells_label")+": "+rf.Farewells[0], colW, m.Theme.ASCII)))
 				}
 				if len(rf.UnachievedDreams) > 0 {
 					lines = append(lines, WrapStyledLines(m.tr("ui.end.dreams_label")+": "+rf.UnachievedDreams[0], colW, m.Theme.Muted)...)

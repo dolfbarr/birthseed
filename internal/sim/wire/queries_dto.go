@@ -311,6 +311,11 @@ type HallOfFameRowDTO struct {
 	PeakEducation     float64  `json:"peak_education,omitempty"`
 	PeakReputation    float64  `json:"peak_reputation,omitempty"`
 	TotalWorkMonths   int      `json:"total_work_months,omitempty"`
+	AxisHorizon       int8     `json:"axis_horizon,omitempty"`
+	AxisVenture       int8     `json:"axis_venture,omitempty"`
+	AxisDevotion      int8     `json:"axis_devotion,omitempty"`
+	AxisPurpose       int8     `json:"axis_purpose,omitempty"`
+	ArchetypeID       string   `json:"archetype_id,omitempty"`
 	Highlights        []string `json:"highlights,omitempty"`
 }
 
@@ -333,17 +338,23 @@ type WorldCountryRowDTO struct {
 
 // SocialContactDTO summarizes one family/social contact for query.social.
 type SocialContactDTO struct {
-	EntityID      EntityIDStr `json:"entity_id"`
-	FullName      string      `json:"full_name"`
-	Relation      string      `json:"relation"`
-	RelationLabel string      `json:"relation_label,omitempty"`
-	AgeYears      int         `json:"age_years"`
-	Alive         bool        `json:"alive"`
-	Affinity      float64     `json:"affinity"`
-	Trust         float64     `json:"trust"`
-	CityName      string      `json:"city_name,omitempty"`
-	DeathCause    string      `json:"death_cause,omitempty"`
-	IsHeirTarget  bool        `json:"is_heir_target,omitempty"`
+	EntityID              EntityIDStr `json:"entity_id"`
+	FullName              string      `json:"full_name"`
+	Relation              string      `json:"relation"`
+	RelationLabel         string      `json:"relation_label,omitempty"`
+	AgeYears              int         `json:"age_years"`
+	Alive                 bool        `json:"alive"`
+	Affinity              float64     `json:"affinity"`
+	Trust                 float64     `json:"trust"`
+	CityName              string      `json:"city_name,omitempty"`
+	DeathCause            string      `json:"death_cause,omitempty"`
+	IsHeirTarget          bool        `json:"is_heir_target,omitempty"`
+	TypologyFogTier       int         `json:"typology_fog_tier,omitempty"`
+	TypologyBadge         string      `json:"typology_badge,omitempty"`
+	TypologyColorHex      string      `json:"typology_color_hex,omitempty"`
+	TypologyArchetype     string      `json:"typology_archetype,omitempty"`
+	TypologyArchetypeName string      `json:"typology_archetype_name,omitempty"`
+	TypologyAxes          []int8      `json:"typology_axes,omitempty"`
 }
 
 // LedgerRowDTO summarizes one currency balance for query.ledger.

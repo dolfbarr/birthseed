@@ -74,6 +74,14 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.7.0)', () => {
     // Group 2: Life -> Profile & Identity (Orientation + Biological Sex + Gender) & sub-tabs
     await page.locator('#tab-life').click();
     await expect(page.locator('#life-content')).toContainText('Romantic & Sexual Orientation', { timeout: 10_000 });
+    await expect(page.locator('#typology-compass-card')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#typology-compass-card svg[viewBox="0 0 120 120"]')).toBeVisible({ timeout: 5_000 });
+    await expect(page.locator('#btn-export-life-album')).toBeVisible({ timeout: 5_000 });
+    await page.locator('#bt-reflection-details summary').click();
+    await page.locator('input[name="bt_pair_0"][value="1"]').check();
+    await page.locator('input[name="bt_pair_3"][value="1"]').check();
+    await page.locator('#btn-bt-submit').click();
+    await expect(page.locator('#typology-compass-card')).toContainText('The Life I Wish For', { timeout: 10_000 });
     await page.locator('[data-life-sub="career"]').click();
     await expect(page.locator('#life-content table').first()).toBeVisible({ timeout: 10_000 });
     // Progressive disclosure: Creative & Media Studio unlocks at age 16+.
@@ -132,6 +140,8 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.7.0)', () => {
     }
     await page.locator('[data-people-sub="legacy"]').click();
     await expect(page.locator('#people-content')).toContainText('Heirship Regime', { timeout: 10_000 });
+    await page.locator('[data-legacy-sub="hof"]').click();
+    await expect(page.locator('#village-diorama-card')).toBeVisible({ timeout: 10_000 });
 
     // Group 1: Story -> Chronicle, World News, Timeline DAG, Life Book
     await page.locator('#tab-story').click();

@@ -1,0 +1,309 @@
+# Birthseed v2.22.0 (Wave M): 4-осевая поведенческая типология, 16 архетипов,
+# «Мой почерк», парная рефлексия, сюжеты поколений, диорама деревни и PDF-альбом жизни (RU)
+strings:
+  # Названия осей и полюсов
+  modern.typology.axis.horizon.name:
+    text: "Горизонт"
+  modern.typology.axis.horizon.neg:
+    text: "Корни"
+  modern.typology.axis.horizon.pos:
+    text: "Мир"
+  modern.typology.axis.venture.name:
+    text: "Риск"
+  modern.typology.axis.venture.neg:
+    text: "Опора"
+  modern.typology.axis.venture.pos:
+    text: "Дерзание"
+  modern.typology.axis.devotion.name:
+    text: "Преданность"
+  modern.typology.axis.devotion.neg:
+    text: "Род"
+  modern.typology.axis.devotion.pos:
+    text: "Амбиция"
+  modern.typology.axis.purpose.name:
+    text: "Смысл"
+  modern.typology.axis.purpose.neg:
+    text: "Достаток"
+  modern.typology.axis.purpose.pos:
+    text: "Призвание"
+
+  # 16 оригинальных архетипов (L2)
+  modern.typology.arch.RSKM.name:
+    text: "Хранитель очага"
+  modern.typology.arch.RSKM.desc:
+    text: "Укрепляет родной дом, семейные сбережения и спокойную опору для поколений."
+  modern.typology.arch.RSKM.farewell:
+    text: "берегли тепло домашнего очага и всегда держали дверь открытой"
+
+  modern.typology.arch.RSKC.name:
+    text: "Хранитель общины"
+  modern.typology.arch.RSKC.desc:
+    text: "Поддерживает близких, заботу о старших, волонтёрство и местные традиции без переездов."
+  modern.typology.arch.RSKC.farewell:
+    text: "с тихой заботой поддерживали близких и соседей"
+
+  modern.typology.arch.RSAM.name:
+    text: "Мастер цеха"
+  modern.typology.arch.RSAM.desc:
+    text: "Последовательно растёт по карьерной лестнице дома за счёт мастерства, стажа и надёжных активов."
+  modern.typology.arch.RSAM.farewell:
+    text: "заслужили уважение упорным трудом и верностью ремеслу"
+
+  modern.typology.arch.RSAC.name:
+    text: "Опора города"
+  modern.typology.arch.RSAC.desc:
+    text: "Поднимается через городское управление, науку или общественную службу, укрепляя местные институты."
+  modern.typology.arch.RSAC.farewell:
+    text: "оставили родной город крепче и справедливее, чем приняли его"
+
+  modern.typology.arch.RBKM.name:
+    text: "Основатель династии"
+  modern.typology.arch.RBKM.desc:
+    text: "Строит локальный бизнес и портфель недвижимости ради благосостояния большой семьи."
+  modern.typology.arch.RBKM.farewell:
+    text: "смело строили дело на родной земле ради будущего семьи"
+
+  modern.typology.arch.RBKC.name:
+    text: "Меценат земли"
+  modern.typology.arch.RBKC.desc:
+    text: "Рискует в местных творческих и деловых проектах, направляя доходы в фонды, искусство и поддержку родных."
+  modern.typology.arch.RBKC.farewell:
+    text: "превращали смелые замыслы в живую поддержку для окружающих"
+
+  modern.typology.arch.RBAM.name:
+    text: "Доморощенный магнат"
+  modern.typology.arch.RBAM.desc:
+    text: "Масштабирует национальные компании, сделки поглощения и промышленный капитал на домашнем рынке."
+  modern.typology.arch.RBAM.farewell:
+    text: "выстроили дело такого размаха, что о нём будут помнить десятилетиями"
+
+  modern.typology.arch.RBAC.name:
+    text: "Преобразователь"
+  modern.typology.arch.RBAC.desc:
+    text: "Ведёт общественные реформы, наукоёмкие спинауты или знаковые отечественные культурные проекты."
+  modern.typology.arch.RBAC.farewell:
+    text: "не искали лёгких путей и меняли то, что казалось незыблемым"
+
+  modern.typology.arch.GSKM.name:
+    text: "Опора на чужбине"
+  modern.typology.arch.GSKM.desc:
+    text: "Методично переезжает ради стабильного дохода за рубежом, отправляя переводы и помогая семье с визами."
+  modern.typology.arch.GSKM.farewell:
+    text: "пересекли границы без жалоб, чтобы каждая посылка домой приходила вовремя"
+
+  modern.typology.arch.GSKC.name:
+    text: "Хранитель мостов"
+  modern.typology.arch.GSKC.desc:
+    text: "Сберегает родные языки, взаимопомощь диаспоры и тёплые родственные связи между странами."
+  modern.typology.arch.GSKC.farewell:
+    text: "соединяли два дома за одним общим столом"
+
+  modern.typology.arch.GSAM.name:
+    text: "Мировой эксперт"
+  modern.typology.arch.GSAM.desc:
+    text: "Уверенно продвигается в международных компаниях, учёных степенях и диверсифицированных портфелях."
+  modern.typology.arch.GSAM.farewell:
+    text: "несли спокойное мастерство через границы и континенты"
+
+  modern.typology.arch.GSAC.name:
+    text: "Посланник"
+  modern.typology.arch.GSAC.desc:
+    text: "Выстраивает международный научный, дипломатический или культурный авторитет вдумчивым трудом."
+  modern.typology.arch.GSAC.farewell:
+    text: "умели договариваться на разных языках и оставили после себя мосты"
+
+  modern.typology.arch.GBKM.name:
+    text: "Купец диаспоры"
+  modern.typology.arch.GBKM.desc:
+    text: "Запускает трансграничные предприятия и семейные офисы с опорой на родственную сеть."
+  modern.typology.arch.GBKM.farewell:
+    text: "прокладывали торговые пути через мир, никогда не забывая родных"
+
+  modern.typology.arch.GBKC.name:
+    text: "Странствующий летописец"
+  modern.typology.arch.GBKC.desc:
+    text: "Путешествует по миру, запечатлевая человеческие судьбы в книгах, кино, музыке и солидарности."
+  modern.typology.arch.GBKC.farewell:
+    text: "собирали истории дальних дорог и возвращали их тепло людям"
+
+  modern.typology.arch.GBAM.name:
+    text: "Магнат рубежей"
+  modern.typology.arch.GBAM.desc:
+    text: "Осваивает волатильные глобальные рынки, международные стартапы и высшие рычаги влияния."
+  modern.typology.arch.GBAM.farewell:
+    text: "играли на самой широкой доске, какую мог предложить век"
+
+  modern.typology.arch.GBAC.name:
+    text: "Зодчий горизонтов"
+  modern.typology.arch.GBAC.desc:
+    text: "Стремится к глобальным прорывам — патентам, фондам, международным постам и признанному искусству."
+  modern.typology.arch.GBAC.farewell:
+    text: "чертили замыслы для широкого мира и решались воплощать их"
+
+  # Кросс-жизненный «Мой почерк» и дельта-нарративы (L5)
+  modern.typology.band.steadfast_grain:
+    text: "Устойчивый почерк"
+  modern.typology.band.adaptive:
+    text: "Гибкий узор"
+  modern.typology.band.protean_explorer:
+    text: "Изменчивый искатель"
+  modern.typology.delta.aligned:
+    text: "Ваш прожитый путь удивительно созвучен жизни, к которой вы стремитесь, по всем четырём осям."
+  modern.typology.delta.horizon_more_global:
+    text: "В мечтах вас тянет к более широким горизонтам и переездам, чем в текущей судьбе."
+  modern.typology.delta.horizon_more_rooted:
+    text: "Сердце тяготеет к более глубоким корням и родному дому, чем складывается сейчас."
+  modern.typology.delta.venture_more_bold:
+    text: "Вам хочется более смелых деловых и творческих шагов, чем привычная осторожность."
+  modern.typology.delta.venture_more_steadfast:
+    text: "Внутри есть запрос на более твёрдую почву и спокойную устойчивость."
+  modern.typology.delta.devotion_more_ambition:
+    text: "Ваши устремления зовут к большему мастерству, лидерству и общественному признанию."
+  modern.typology.delta.devotion_more_kinship:
+    text: "Душа просит больше неспешного времени с семьёй, заботы и тёплого родства."
+  modern.typology.delta.purpose_more_civic:
+    text: "Вам ближе служение обществу, творчество и щедрость, чем чистое накопление."
+  modern.typology.delta.purpose_more_material:
+    text: "Ваши стремления направлены к более прочной финансовой независимости и достатку."
+
+  # 10 D-оптимальных парных выборов Брэдли — Терри («Жизнь, которой я хочу», L5)
+  modern.typology.bt.pair_1.prompt:
+    text: "Где должна пустить корни полная жизнь?"
+  modern.typology.bt.pair_1.left:
+    text: "Состариться на знакомой улице, где соседи узнают по голосу"
+  modern.typology.bt.pair_1.right:
+    text: "Собрать визы, языки и дома на трёх континентах"
+
+  modern.typology.bt.pair_2.prompt:
+    text: "Как встретить непредсказуемое десятилетие?"
+  modern.typology.bt.pair_2.left:
+    text: "Беречь стабильный доход, пенсионные права и надёжный резерв"
+  modern.typology.bt.pair_2.right:
+    text: "Поставить сбережения на смелый стартап или творческий прорыв"
+
+  modern.typology.bt.pair_3.prompt:
+    text: "Когда времени в обрез, кому оно принадлежит?"
+  modern.typology.bt.pair_3.left:
+    text: "Воскресным ужинам, школьным праздникам и заботе о старших"
+  modern.typology.bt.pair_3.right:
+    text: "Вершине профессии, общественного поста или призвания"
+
+  modern.typology.bt.pair_4.prompt:
+    text: "Какое наследие важнее всего к семидесяти годам?"
+  modern.typology.bt.pair_4.left:
+    text: "Прочный капитал и непоколебимый материальный достаток семьи"
+  modern.typology.bt.pair_4.right:
+    text: "Общественный институт, выдающееся произведение или благотворительный фонд"
+
+  modern.typology.bt.pair_5.prompt:
+    text: "Выберите тридцатилетнюю главу:"
+  modern.typology.bt.pair_5.left:
+    text: "Надёжное ремесло дома и полностью выплаченное жильё"
+  modern.typology.bt.pair_5.right:
+    text: "Запуск международного проекта в новом мегаполисе"
+
+  modern.typology.bt.pair_6.prompt:
+    text: "Какой выбор вам ближе?"
+  modern.typology.bt.pair_6.left:
+    text: "Основать амбициозное дело на родной земле"
+  modern.typology.bt.pair_6.right:
+    text: "Принять стабильную международную или дипломатическую службу за рубежом"
+
+  modern.typology.bt.pair_7.prompt:
+    text: "Какой вечер наполняет тихой гордостью?"
+  modern.typology.bt.pair_7.left:
+    text: "Собрать большую семью в уютном доме, который вы обеспечили"
+  modern.typology.bt.pair_7.right:
+    text: "Получить общественную или творческую награду за годы упорного труда"
+
+  modern.typology.bt.pair_8.prompt:
+    text: "На какую жертву вы согласились бы легче?"
+  modern.typology.bt.pair_8.left:
+    text: "Скромный быт ради заботы о сообществе и свободы творчества"
+  modern.typology.bt.pair_8.right:
+    text: "Напряжённые руководящие будни ради большого капитала и влияния"
+
+  modern.typology.bt.pair_9.prompt:
+    text: "Какой образ кажется своим?"
+  modern.typology.bt.pair_9.left:
+    text: "Управление процветающей местной собственностью и семейным капиталом"
+  modern.typology.bt.pair_9.right:
+    text: "Создание трансграничного культурного фонда или открытого научного центра"
+
+  modern.typology.bt.pair_10.prompt:
+    text: "Если выбрать один главный ориентир:"
+  modern.typology.bt.pair_10.left:
+    text: "Последовательная высокая карьера с предсказуемым ростом"
+  modern.typology.bt.pair_10.right:
+    text: "Нестандартный путь ради семейной автономии и смелых ставок"
+
+  # Фактор совместимости 8 и хроники НПС (L4)
+  modern.compat_factor.typology_alignment:
+    text: "Созвучие жизненных ориентиров"
+  modern.compat_factor.typology_friction:
+    text: "Разные жизненные ориентиры"
+  modern.chron.npc_purpose_civic:
+    text: "По инициативе {{.Contact}} в районе запущен проект гражданской взаимопомощи."
+  modern.chron.npc_purpose_creative:
+    text: "Самостоятельный творческий проект {{.Contact}} получил тёплый отклик в городе."
+  modern.epilogue.farewell_typed:
+    text: "{{.Person}} ({{.Relation}}): вспоминает, как вы {{.Tone}}"
+
+  # Сюжеты контраста поколений «Яблоко от яблони» (L4, 16-28 лет, |родитель-ребёнок| >= 85)
+  modern.story.v2220_apple_tree_horizon.title:
+    text: "Яблоко от яблони: корни и дальние дороги"
+  modern.story.v2220_apple_tree_horizon.body:
+    text: "За кухонным столом внезапно проступает разрыв поколений: один видит опору в родной земле, а другого неодолимо манят чужие границы и дальние горизонты."
+  modern.story.v2220_apple_tree_horizon.c_embrace:
+    text: "Уважать оба пути и сохранить тёплый мост"
+  modern.story.v2220_apple_tree_horizon.c_debate:
+    text: "Горячо отстаивать собственный компас"
+  modern.story.v2220_apple_tree_horizon.c_listen:
+    text: "Спокойно выслушать и расспросить об их молодости"
+
+  modern.story.v2220_apple_tree_venture.title:
+    text: "Яблоко от яблони: тихая гавань и прыжок"
+  modern.story.v2220_apple_tree_venture.body:
+    text: "Откровенный разговор о деньгах и риске обнажает линию разлома: бережная надёжность по одну сторону стола и дерзкие ставки по другую."
+  modern.story.v2220_apple_tree_venture.c_hedge:
+    text: "Найти согласие в разумной подушке безопасности"
+  modern.story.v2220_apple_tree_venture.c_bold:
+    text: "Отстоять право на обдуманный риск"
+  modern.story.v2220_apple_tree_venture.c_defer:
+    text: "Перевести разговор, чтобы сохранить мир в доме"
+
+  modern.story.v2220_apple_tree_devotion.title:
+    text: "Яблоко от яблони: семейный стол и карьерная лестница"
+  modern.story.v2220_apple_tree_devotion.body:
+    text: "Между семейными встречами и неутомимым карьерным рывком два поколения понимают, что измеряют удачную неделю совершенно разными часами."
+  modern.story.v2220_apple_tree_devotion.c_balance:
+    text: "Завести твёрдую ежемесячную семейную традицию"
+  modern.story.v2220_apple_tree_devotion.c_focus:
+    text: "Объяснить, почему нынешнее дело требует полной отдачи"
+  modern.story.v2220_apple_tree_devotion.c_warmth:
+    text: "Отложить дела ради неспешного общего вечера"
+
+  modern.story.v2220_apple_tree_purpose.title:
+    text: "Яблоко от яблони: баланс и призвание"
+  modern.story.v2220_apple_tree_purpose.body:
+    text: "Для чего нужен достаток — ради крепости семейного капитала или ради искусства, служения и общего блага? Поколения спорят без готового ответа."
+  modern.story.v2220_apple_tree_purpose.c_gift:
+    text: "Вместе поддержать небольшое местное доброе дело"
+  modern.story.v2220_apple_tree_purpose.c_pragmatic:
+    text: "Отстоять приоритет прочной финансовой опоры"
+  modern.story.v2220_apple_tree_purpose.c_reflect:
+    text: "Записать обе точки зрения на память"
+
+  # Подписи TUI и WebUI
+  ui.typology.title:
+    text: "Поведенческая типология"
+  ui.typology.my_grain:
+    text: "Мой почерк"
+  ui.typology.wish_for:
+    text: "Жизнь, которой я хочу"
+  ui.typology.village:
+    text: "Деревня прошлых жизней"
+  ui.typology.pdf_album:
+    text: "Печатный альбом жизни"
+  ui.typology.fog_unknown:
+    text: "Компас ещё скрыт"
