@@ -285,24 +285,35 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 		noise := 1.0 + kernel.Clamp(ws.RNG.NormFloat64()*noiseScale, -noiseClamp, noiseClamp)
 		_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
+		_, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, city.CountryID)
+		_, hasC := modern.HasActiveShock(mr, modern.ShockCreditCrisis, city.CountryID)
+		_, hasTW := modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID)
+		_, hasHBoom := modern.HasActiveShock(mr, modern.ShockHousingBoom, city.CountryID)
+		_, hasHBust := modern.HasActiveShock(mr, modern.ShockHousingBust, city.CountryID)
 		shockRevMult := 1.0
-		if _, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, city.CountryID); hasE {
+		if hasE {
 			if fc.SectorID == "energy" && modern.ActiveRuleset(ctx.Catalog).IsEnergyExporter(cc.ISO3) {
 				shockRevMult *= 1.15
 			} else if arch == modern.BizArchetypeHospitalityVenue {
 				shockRevMult *= 0.88
 			}
 		}
-		if _, hasC := modern.HasActiveShock(mr, modern.ShockCreditCrisis, city.CountryID); hasC && arch != modern.BizArchetypeTradesContractor {
+		if hasC && arch != modern.BizArchetypeTradesContractor {
 			shockRevMult *= 0.88
 		}
-		if _, hasTW := modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID); hasTW {
+		if hasTW {
 			switch fc.SectorID {
 			case "consumer":
 				shockRevMult *= 0.95
 			case "defense":
 				shockRevMult *= 1.08
 			}
+		}
+		// v2.18.0 H5: 8x8 Leontief I-O sector shock spillover into firm revenue/EBITDA margins.
+		if secIdx := modern.SectorIndex(fc.SectorID); secIdx >= 0 {
+			var zeroTW [8]float64
+			ioOut := modern.PropagateLeontiefSectorShocks(hasE, modern.ActiveRuleset(ctx.Catalog).IsEnergyExporter(cc.ISO3), hasTW, hasC, hasHBoom, hasHBust, 0.0, zeroTW)
+			shockRevMult *= (1.0 + ioOut[secIdx]*0.55)
 		}
 		ownerEdu := 50.0
 		ownerRep := 0.0

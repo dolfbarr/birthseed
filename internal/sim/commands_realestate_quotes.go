@@ -631,6 +631,7 @@ func (e *Engine) resolveRealEstateStoryletChoice(ctx *kernel.TickContext, intr k
 
 	switch intr.StoryletID {
 	case modern.StoryletRERenoPermitOverrun:
+		prop.RenovationOverrunFired = true
 		switch choiceID {
 		case "pay_expedite":
 			prop.RenovationCostBasis += cost

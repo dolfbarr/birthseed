@@ -346,7 +346,7 @@ func TestConfigHardeningAndLegacyFallback(t *testing.T) {
 func TestV2140ConfigOptionHelpersAndNormalization(t *testing.T) {
 	t.Parallel()
 
-	if len(config.PlaySpeedOptions()) != 5 || len(config.DisplayPriceBasisOptions()) != 2 ||
+	if len(config.PlaySpeedOptions()) != 5 || len(config.DisplayPriceBasisOptions()) != 3 ||
 		len(config.FontScaleOptions()) != 4 || len(config.BreakReminderOptions()) != 5 ||
 		len(config.QuickStartOptions()) != 5 || len(config.ContentFilterOptions()) != 2 ||
 		len(config.MemoirVoiceOptions()) < 2 {

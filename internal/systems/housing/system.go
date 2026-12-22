@@ -93,11 +93,52 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if err != nil || !hasPC {
 			continue
 		}
-		if (pcPtr.AgeYears < 18 || pcPtr.HousingMode != modern.HousingParents) && pcPtr.PrimaryLeaseContractID == 0 {
+		needPrivCheck := pid == ws.ActiveActorID && pcPtr.AgeYears >= 18 && !pcPtr.PrivatizationOffered &&
+			pcPtr.HousingMode != modern.HousingOwnedPrimary && ws.Clock.Calendar.StartYear < 2000 && len(ws.PendingInterrupts) == 0
+		if (pcPtr.AgeYears < 18 || pcPtr.HousingMode != modern.HousingParents) && pcPtr.PrimaryLeaseContractID == 0 && !needPrivCheck {
 			continue
 		}
 		pc := *pcPtr
 		changed := false
+
+		// v2.18.0 H4: One-shot 1991-1996 ex-USSR voucher / 1998-2002 China danwei housing privatization interrupt.
+		if needPrivCheck {
+			if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
+				if rCC, okRC, _ := kernel.BorrowComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okRC {
+					var settTier string
+					if ciEnt := ws.Entities.Get(pc.ResidenceCityID); ciEnt != nil {
+						if rCi, okCi, _ := kernel.BorrowComponent[modern.CityComponent](ciEnt, ctx.Components, modern.CompCity); okCi {
+							settTier = rCi.SettlementTier
+						}
+					}
+					if privKind := modern.HistoricalPrivatizationKind(rCC.ISO3, ws.Clock.Year(ws.Clock.Tick), ws.Clock.Calendar.StartYear, settTier); privKind != "" {
+						pc.PrivatizationOffered = true
+						changed = true
+						stID := "v2180_housing_privatization_ussr_1991"
+						titleKey := "modern.story.v2180_priv_ussr.title"
+						bodyKey := "modern.story.v2180_priv_ussr.body"
+						if privKind == "china_1998" {
+							stID = "v2180_housing_privatization_china_1998"
+							titleKey = "modern.story.v2180_priv_china.title"
+							bodyKey = "modern.story.v2180_priv_china.body"
+						}
+						ws.EnqueueInterrupt(kernel.PendingInterrupt{
+							ID:         fmt.Sprintf("intr_%s_%d", stID, ws.Clock.Tick),
+							StoryletID: stID,
+							Tick:       ws.Clock.Tick,
+							PhaseOrder: 44,
+							EventSeq:   ws.NextEventSeq(),
+							Title:      kernel.NewTextRef(titleKey, nil),
+							Body:       kernel.NewTextRef(bodyKey, map[string]kernel.ParamValue{"City": kernel.EntityParam(pc.ResidenceCityID)}),
+							Choices: []kernel.InterruptChoice{
+								{ID: "claim_privatized_flat", Label: kernel.NewTextRef("modern.story.v2180_priv.choice_claim", nil)},
+								{ID: "decline_privatization", Label: kernel.NewTextRef("modern.story.v2180_priv.choice_decline", nil)},
+							},
+						})
+					}
+				}
+			}
+		}
 
 		// Auto-exit HousingParents if no living local parent remains for an adult.
 		if pc.AgeYears >= 18 && pc.HousingMode == modern.HousingParents && !hasLivingLocalParent(ws, ctx.Components, pid, pc.ResidenceCityID) {
@@ -465,24 +506,51 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 				}
 			}
 
-			// 4. Rare emergency repair shock when Condition < 50; renter_home_insurance covers 80% unless insurance lapsed.
-			if prop.Condition < 50.0 && !modern.IsLandAgriPropertyClass(prop.PropertyClass) && prop.UseMode != modern.PropUseRenovating {
-				prob := 0.25 / 12.0
+			// 4. v2.18.0 H5/H4: Smooth Weibull property wear-out hazard (replacing Condition < 50 cliff)
+			// plus everyday owner-occupied home emergencies (boiler/roof/mold/break-in/HOA).
+			if !modern.IsLandAgriPropertyClass(prop.PropertyClass) && prop.UseMode != modern.PropUseRenovating {
+				crisisMult := 1.0
 				if ownerEnt != nil {
 					if opc, hasOPC, _ := kernel.GetComponent[modern.PersonComponent](ownerEnt, ctx.Components, modern.CompPerson); hasOPC {
-						prob *= modern.CrisisHazardMultiplier(opc.CrisisAdaptation)
+						crisisMult = modern.CrisisHazardMultiplier(opc.CrisisAdaptation)
 					}
 				}
+				ageMo := int(ws.Clock.Tick - prop.AcquiredTick)
+				if ageMo < 0 {
+					ageMo = 0
+				}
+				prob := modern.WeibullPropertyFailureProb(prop.Condition, ageMo, crisisMult)
 				if kernel.SplitRNG(ws.Seed, "prop_repair", propID, ws.Clock.Tick).Float64() < prob {
-					rawCost := modern.ComputePropertyRepairCost(prop.CurrentValue, prop.Condition)
-					ownerPays := rawCost
-					if ownerEnt.Tags["property_insured"] && !prop.InsuranceLapsed {
-						covered, _ := kernel.MulDiv(rawCost, 80, 100)
-						ownerPays = rawCost - covered
+					var rawCost kernel.Amount
+					var condRecovery float64
+					var stressAdd float64
+					isOwnerHome := prop.UseMode == modern.PropUsePrimary && prop.Condition >= 55.0
+					if isOwnerHome {
+						emSpec := modern.PickOwnerHomeEmergency(kernel.SplitRNG(ws.Seed, "owner_home_em", propID, ws.Clock.Tick))
+						rawCost = kernel.Amount(math.Round(float64(prop.CurrentValue) * emSpec.CostFracVal))
+						if rawCost < 15_000 {
+							rawCost = 15_000
+						}
+						prop.Condition = kernel.Clamp(prop.Condition-emSpec.ConditionHit, 20.0, 100.0)
+						condRecovery = emSpec.ConditionHit
+						stressAdd = emSpec.StressHit
+						if ownerEnt.Tags["property_insured"] && !prop.InsuranceLapsed && emSpec.Insurable {
+							covered, _ := kernel.MulDiv(rawCost, 80, 100)
+							rawCost -= covered
+						}
+					} else {
+						rawCost = modern.ComputePropertyRepairCost(prop.CurrentValue, prop.Condition)
+						condRecovery = 30.0
+						stressAdd = 4.0
+						if ownerEnt.Tags["property_insured"] && !prop.InsuranceLapsed {
+							covered, _ := kernel.MulDiv(rawCost, 80, 100)
+							rawCost -= covered
+						}
 					}
+					ownerPays := rawCost
 					if ownerPays > 0 {
 						if pErr := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, ownerID, cc.HouseholdPoolID, prop.Currency, resCcy, ownerPays, depthUSD, "property:emergency_repair"); pErr == nil {
-							prop.Condition = kernel.Clamp(prop.Condition+30.0, 20.0, 100.0)
+							prop.Condition = kernel.Clamp(prop.Condition+condRecovery, 20.0, 100.0)
 						}
 					}
 					if ownerID == ws.ActiveActorID {
@@ -490,7 +558,7 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 							"Property": kernel.EntityParam(propID),
 							"Amount":   kernel.MoneyValParam(ownerPays, prop.Currency),
 						}), nil)
-						ownerEnt.BaseStats[statStress] = kernel.Clamp(ownerEnt.BaseStats[statStress]+4.0, 0, 100)
+						ownerEnt.BaseStats[statStress] = kernel.Clamp(ownerEnt.BaseStats[statStress]+stressAdd, 0, 100)
 					}
 				}
 			}
@@ -602,15 +670,31 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			return eff
 		}
 
-		// 4c. Vacation Home Mode (Private sanctuary vs seasonal Short-Term Rental).
-		if prop.UseMode == modern.PropUseVacation {
-			if prop.ManagedByAgency {
+		// 4c. Vacation Home & Explicit Short-Term Rental (PropUseShortTermRental) Mode (v2.18.0 H4 / V2230 §3).
+		if prop.UseMode == modern.PropUseVacation || prop.UseMode == modern.PropUseShortTermRental {
+			if prop.UseMode == modern.PropUseShortTermRental || prop.ManagedByAgency {
 				effRent := computeBaseRent()
-				// Seasonal 45% avg STR yield after 15% STR platform fee.
-				strNet, _ := kernel.MulDiv(effRent, 45*85, 10_000)
+				// Seasonal STR yield: explicit STR earns higher occupancy (58% gross * 85% after platform fee); vacation agency earns 45%*85%.
+				// Modulate slightly by city seasonal peak (summer/holiday months).
+				calMo := ws.Clock.SubUnit(ws.Clock.Tick)
+				seasonMult := int64(100)
+				switch calMo {
+				case 6, 7, 8, 12:
+					seasonMult = 120
+				case 1, 2, 11:
+					seasonMult = 82
+				}
+				occPct := int64(45)
+				if prop.UseMode == modern.PropUseShortTermRental {
+					occPct = 58
+				}
+				strNet, _ := kernel.MulDiv(effRent, occPct*85*seasonMult, 1_000_000)
 				transferRentSplit(strNet)
 				if ownerID == ws.ActiveActorID && ws.Clock.Tick >= prop.EventCooldownUntil && len(ws.PendingInterrupts) == 0 {
 					strProb := modern.AnnualToTickHazard(0.04, 12)
+					if prop.UseMode == modern.PropUseShortTermRental {
+						strProb = modern.AnnualToTickHazard(0.06, 12)
+					}
 					if kernel.SplitRNG(ws.Seed, "prop_str_reg", propID, ws.Clock.Tick).Float64() < strProb {
 						prop.EventCooldownUntil = ws.Clock.Tick + 36
 						ws.EnqueueInterrupt(kernel.PendingInterrupt{
@@ -677,8 +761,13 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			_, hasTW = modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID)
 		}
 
+		// v2.18.0 V2230 §2.6: Couple landlord fill rates & multifamily occupancy to endogenous city.HousingVacancyRate.
+		cityVac := city.HousingVacancyRate
+		if cityVac <= 0 {
+			cityVac = 0.06
+		}
 		if modern.IsMultifamilyPropertyClass(prop.PropertyClass) && prop.TotalUnits > 0 {
-			vacRate := 0.065 + kernel.Clamp(unemp, 0, 0.35)*0.35 + math.Max(prop.RentAskMult-1.0, 0)*0.25
+			vacRate := cityVac + kernel.Clamp(unemp, 0, 0.35)*0.25 + math.Max(prop.RentAskMult-1.0, 0)*0.25
 			if hasBust {
 				vacRate += 0.05
 			}
@@ -699,7 +788,7 @@ func (s *System) tickProperties(ctx *kernel.TickContext) error {
 			if prop.VacantMonths > 0 {
 				prop.VacantMonths--
 				if prop.VacantMonths == 0 {
-					fillHazard := kernel.Clamp(0.85-(prop.RentAskMult-1.0)*1.2-unemp*0.8, 0.20, 0.96)
+					fillHazard := kernel.Clamp(0.88-(prop.RentAskMult-1.0)*1.2-unemp*0.6-(cityVac-0.06)*2.2, 0.20, 0.96)
 					if rng.Float64() < fillHazard {
 						if modern.IsCommercialPropertyClass(prop.PropertyClass) {
 							prop.LeaseMonthsLeft = modern.LookupCommercialSpec(prop.PropertyClass, prop.PropertyTier).LeaseMonths

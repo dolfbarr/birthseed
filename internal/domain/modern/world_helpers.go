@@ -72,8 +72,14 @@ func StorytellerConfigFor(preset string) StorytellerConfig {
 }
 
 // ComputeFirmEquityValue values a firm/business deterministically at 4x outlier-winsorized TTM EBITDA
+// ComputeFirmEquityValue computes enterprise value using live macro WACC DCF (baseline macro fallback)
 // plus cash minus debt principal, matching simulation valuation across systems and queries.
 func ComputeFirmEquityValue(fc FirmComponent, cashBalance kernel.Amount) kernel.Amount {
+	return ComputeFirmEquityValueWithMacro(fc, cashBalance, 0.04, 0.025, 0.02, 0.01)
+}
+
+// ComputeFirmEquityValueWithMacro computes private firm equity value using live WACC DCF multiple (v2.18.0 H5).
+func ComputeFirmEquityValueWithMacro(fc FirmComponent, cashBalance kernel.Amount, policyRate, cpi, gdpGrowth, creditSpread float64) kernel.Amount {
 	var ttmEBITDA kernel.Amount
 	n := len(fc.TrailingEBITDA)
 	if n > 0 {
@@ -104,7 +110,7 @@ func ComputeFirmEquityValue(fc FirmComponent, cashBalance kernel.Amount) kernel.
 	}
 	var ev kernel.Amount
 	if ttmEBITDA > 0 {
-		multBps := ArchetypeExitMultipleBps(fc)
+		multBps := ComputeWACCDCFMultipleBps(fc, policyRate, cpi, gdpGrowth, creditSpread)
 		if v, err := kernel.MulDiv(ttmEBITDA, multBps, 10_000); err == nil {
 			ev = v
 		}
@@ -251,7 +257,11 @@ func EstimateNetWorthUSD(ws *kernel.WorldState, reg *kernel.ComponentRegistry, a
 					}
 				}
 			case kernel.KindItem:
-				if dep, okD, _ := kernel.BorrowComponent[DepositComponent](target, reg, CompDeposit); okD && dep.Principal > 0 {
+				if sav, okS, _ := kernel.BorrowComponent[SavingsAccountComponent](target, reg, CompSavings); okS && sav.Balance > 0 {
+					if s, err := kernel.SafeAdd(total, toUSD(sav.Balance, sav.Currency)); err == nil {
+						total = s
+					}
+				} else if dep, okD, _ := kernel.BorrowComponent[DepositComponent](target, reg, CompDeposit); okD && dep.Principal > 0 {
 					if s, err := kernel.SafeAdd(total, toUSD(dep.Principal, dep.Currency)); err == nil {
 						total = s
 					}

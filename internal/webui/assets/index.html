@@ -506,6 +506,12 @@
               <label class="field-label">Social Stratum <select id="launch-social-stratum" class="text-input"></select></label>
               <label class="field-label">Traditional Livelihood <select id="launch-livelihood" class="text-input"></select></label>
               <label class="field-label">Birth Registration <select id="launch-birth-reg" class="text-input"></select></label>
+              <label class="field-label">Banking Tier <select id="launch-banking-tier" class="text-input">
+                <option value="">Auto (Global Findex)</option>
+                <option value="formal_bank">Formal Bank</option>
+                <option value="mobile_money">Mobile Money Wallet</option>
+                <option value="unbanked">Unbanked</option>
+              </select></label>
               <label class="field-label">Start Age <input id="launch-age-input" class="text-input" type="number" min="0" max="80" value="0"></label>
               <label class="field-label">Start Cash (USD) <input id="launch-cash-input" class="text-input" type="number" min="0" step="1000" placeholder="Default"></label>
             </div>
@@ -632,6 +638,7 @@
         <select id="set-price-basis" class="text-input">
           <option value="nominal">Nominal (Current Era)</option>
           <option value="real_2026">Real 2026 Purchasing Power</option>
+          <option value="ppp_2026">PPP International Dollars (Int$ 2026)</option>
         </select>
 
         <label class="field-label" for="set-play-speed">Default Play Speed</label>

@@ -76,6 +76,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"attend_hobby_club": {
 		{Name: "discipline", Type: "string"},
 	},
+	"borrow_moneylender": {
+		{Name: "amount_local", Type: "money_minor", Required: true},
+		{Name: "term_months", Type: "int"},
+	},
 	"bribe_official": {
 		{Name: "role", Type: "string", Required: true},
 		{Name: "cancel", Type: "bool"},
@@ -89,6 +93,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "country_id", Type: "entity_id", Required: true},
 		{Name: "principal", Type: "money_minor", Required: true},
 		{Name: "tenor_months", Type: "int"},
+		{Name: "inflation_linked", Type: "bool"},
 	},
 	"buy_item": {
 		{Name: "item_def_id", Type: "string", Required: true},
@@ -121,6 +126,11 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"close_relationship": {
 		{Name: "target_id", Type: "entity_id", Required: true},
+	},
+	"co_own_property": {
+		{Name: "property_id", Type: "entity_id", Required: true},
+		{Name: "co_owner_id", Type: "entity_id", Required: true},
+		{Name: "share_bps", Type: "int", Required: true},
 	},
 	"commercialize_prototype": {
 		{Name: "prototype_id", Type: "string", Required: true},
@@ -171,9 +181,16 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "demand_kind", Type: "string"},
 		{Name: "demand_amount_local", Type: "money_minor"},
 	},
+	"deposit_savings": {
+		{Name: "amount_local", Type: "money_minor", Required: true},
+	},
 	"designate_heirloom": {
 		{Name: "item_entity_id", Type: "entity_id", Required: true},
 		{Name: "designate", Type: "bool"},
+	},
+	"direct_foundation_grant": {
+		{Name: "kind", Type: "string", Required: true},
+		{Name: "amount_local", Type: "money_minor", Required: true},
 	},
 	"divorce": {
 		{Name: "spouse_id", Type: "entity_id", Required: true},
@@ -230,6 +247,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"enter_competition": {
 		{Name: "discipline", Type: "string"},
+	},
+	"enter_shelter": {
+		{Name: "target_stage", Type: "string", Required: true},
 	},
 	"enter_street_race": {
 		{Name: "vehicle_id", Type: "string", Required: true},
@@ -675,6 +695,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "child_id", Type: "entity_id", Required: true},
 		{Name: "plan", Type: "string", Required: true},
 	},
+	"set_commute_mode": {
+		{Name: "mode", Type: "string", Required: true},
+		{Name: "zone", Type: "string"},
+	},
 	"set_contact_pin": {
 		{Name: "target_id", Type: "entity_id", Required: true},
 		{Name: "pin", Type: "string", Required: true},
@@ -785,6 +809,11 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "domain", Type: "string", Required: true},
 		{Name: "budget_usd", Type: "money_minor"},
 	},
+	"swap_retail_fx": {
+		{Name: "target_currency", Type: "string", Required: true},
+		{Name: "direction", Type: "string", Required: true},
+		{Name: "amount_local", Type: "money_minor", Required: true},
+	},
 	"switch_actor": {
 		{Name: "target_person_id", Type: "entity_id", Required: true},
 	},
@@ -885,6 +914,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "country_iso3", Type: "string"},
 		{Name: "amount", Type: "money_minor", Required: true},
 		{Name: "reason", Type: "string"},
+	},
+	"withdraw_savings": {
+		{Name: "savings_entity_id", Type: "entity_id"},
+		{Name: "amount_local", Type: "money_minor", Required: true},
 	},
 	"write_heir_letter": {
 		{Name: "heir_letter", Type: "string", Required: true},

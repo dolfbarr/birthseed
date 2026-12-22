@@ -136,9 +136,15 @@ func (s *System) tickRelationshipConflicts(ctx *kernel.TickContext) error {
 			rel.Strength = kernel.Clamp(rel.Strength+1.5, 0, 100)
 		}
 
-		// 2. Workaholism & neglect driver.
+		// 2. Workaholism & neglect driver (scaled by country CrudeDivorceRate, v2.18.0 H5).
+		divMult := 1.0
+		if resCty := ws.Entities.Get(actorPC.ResidenceCountryID); resCty != nil {
+			if rCC, okCC, _ := kernel.BorrowComponent[modern.CountryComponent](resCty, ctx.Components, modern.CompCountry); okCC {
+				_, divMult = modern.DeriveMarriageDivorceRateMults(rCC.CrudeMarriageRate, rCC.CrudeDivorceRate)
+			}
+		}
 		if committed && soc.NeglectStreakMonths >= 4 && !counseling {
-			rel.Meta[modern.MetaStrain] = kernel.Clamp(rel.Meta[modern.MetaStrain]+4.5, 0, 100)
+			rel.Meta[modern.MetaStrain] = kernel.Clamp(rel.Meta[modern.MetaStrain]+4.5*divMult, 0, 100)
 			rel.Meta[modern.MetaRomance] = kernel.Clamp(rel.Meta[modern.MetaRomance]-1.8, 0, 100)
 			if rel.Meta[modern.MetaStrain] >= 50 &&
 				len(ws.PendingInterrupts) == 0 &&

@@ -533,6 +533,7 @@ func TestV104_V10XDeadHooksPayloadsPickersFiltersCustomBirthUI(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
 	// 3. People [Z]/[S] filter & sort + [M] -> WeddingModal.
+	m.ClearModals()
 	m.ActiveTab = TabSocial
 	soc := m.Engine.QuerySocial(m.Lang)
 	foundEngaged := false

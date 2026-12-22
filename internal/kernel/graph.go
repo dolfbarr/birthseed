@@ -31,6 +31,7 @@ const (
 	RelCivilPartner     = "civil_partner"
 	RelChild            = "child"
 	RelFriend           = "friend"
+	RelRoommate         = "roommate"
 	RelRival            = "rival"
 	RelMentor           = "mentor"
 	RelPeer             = "parallel_peer"

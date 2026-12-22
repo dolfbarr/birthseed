@@ -98,6 +98,40 @@ func (s *System) settleAngelAndLPFunds(ctx *kernel.TickContext) error {
 	if capPoolID == 0 {
 		return nil
 	}
+	_, mr, _ := modern.FindMacroRegime(ws, ctx.Components)
+	_, globalCreditCrisis := modern.HasActiveShock(mr, modern.ShockCreditCrisis, 0)
+	// Precompute trailing 12m sector market returns for Angel & VC/PE LP coupling (v2.18.0 V2230 §2.4).
+	sectorRetSum := make(map[string]float64)
+	sectorRetCnt := make(map[string]int)
+	for _, mid := range ws.Entities.ByKind(kernel.KindMarket) {
+		mEnt := ws.Entities.Get(mid)
+		if mEnt == nil || !mEnt.Alive {
+			continue
+		}
+		mc, okM, _ := kernel.BorrowComponent[modern.MarketComponent](mEnt, ctx.Components, modern.CompMarket)
+		if !okM || len(mc.History) < 2 || mc.Price <= 0 {
+			continue
+		}
+		lookback := len(mc.History) - 12
+		if lookback < 0 {
+			lookback = 0
+		}
+		basePx := mc.History[lookback]
+		if basePx > 0 {
+			r12 := float64(mc.Price-basePx) / float64(basePx)
+			sectorRetSum[mc.SectorID] += r12
+			sectorRetCnt[mc.SectorID]++
+		}
+	}
+	sectorTrailingReturn := func(sectorID string) float64 {
+		if cnt := sectorRetCnt[sectorID]; cnt > 0 {
+			return sectorRetSum[sectorID] / float64(cnt)
+		}
+		if cnt := sectorRetCnt["etf_world"]; cnt > 0 {
+			return sectorRetSum["etf_world"] / float64(cnt)
+		}
+		return 0.0
+	}
 	for _, pid := range ws.Entities.ByKind(kernel.KindPerson) {
 		ent := ws.Entities.Get(pid)
 		if ent == nil || !ent.Alive {
@@ -116,7 +150,7 @@ func (s *System) settleAngelAndLPFunds(ctx *kernel.TickContext) error {
 				continue
 			}
 			rng := kernel.SplitRNG(ws.Seed, "angel_exit", pid, kernel.Tick(i)+inv.EntryTick)
-			status, mult := modern.RollAngelExitMultiple(rng, inv.TechWaveBonus, inv.InvestorEdge)
+			status, mult := modern.RollAngelExitMultipleWithMarket(rng, inv.TechWaveBonus, inv.InvestorEdge, sectorTrailingReturn(inv.SectorID), globalCreditCrisis)
 			inv.Status = status
 			inv.ExitMultiple = mult
 			inv.SettledTick = ws.Clock.Tick
@@ -206,7 +240,11 @@ func (s *System) settleAngelAndLPFunds(ctx *kernel.TickContext) error {
 			}
 			if ws.Clock.Tick >= lp.MaturityTick || (elapsedMo > 0 && elapsedMo%12 == 0) {
 				rng := kernel.SplitRNG(ws.Seed, "lp_nav", pid, kernel.Tick(i)+ws.Clock.Tick)
-				nextNAV, interimDist := modern.ComputeLPAnnualNAVAndDPI(rng, lp.Strategy, lp.TechWaveBonus, elapsedMo, totalMo, lp.CalledLocal, lp.DistributedLocal, lp.DilutionPenaltyBps)
+				secKey := "tech"
+				if lp.Strategy != modern.LPStrategyVCGrowth {
+					secKey = "finance"
+				}
+				nextNAV, interimDist := modern.ComputeLPAnnualNAVAndDPIWithMarket(rng, lp.Strategy, lp.TechWaveBonus, sectorTrailingReturn(secKey), globalCreditCrisis, elapsedMo, totalMo, lp.CalledLocal, lp.DistributedLocal, lp.DilutionPenaltyBps)
 				dirty = true
 				if ws.Clock.Tick >= lp.MaturityTick {
 					finalPayout := nextNAV + interimDist

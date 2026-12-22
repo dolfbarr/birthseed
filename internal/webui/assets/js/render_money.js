@@ -67,11 +67,27 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply) {
       </div>`;
   }
 
+  const periodMode = state.cashflowPeriodMode || 'monthly';
+  const dispIncome = periodMode === 'annual' ? (m.annual_income || m.total_income) : (periodMode === 'ytd' ? (m.ytd_inflow || m.total_income) : m.total_income);
+  const dispOutflow = periodMode === 'annual' ? (m.annual_expenses || m.total_expenses) : (periodMode === 'ytd' ? (m.ytd_outflow || m.total_expenses) : m.total_expenses);
+  const dispNet = periodMode === 'annual' ? (m.annual_net || m.net_monthly) : m.net_monthly;
+  const bankingTier = m.banking_tier || 'formal_bank';
+  const railTag = m.payment_rail_tag ? ` · ${String(m.payment_rail_tag).toUpperCase()}` : '';
+  const tierLabel = bankingTier === 'unbanked' ? 'Unbanked' : (bankingTier === 'mobile_money' ? 'Mobile Money' : 'Formal Bank');
+
   wrap.innerHTML = `
+    <div class="section-header-row">
+      <div class="footer-btn-group">
+        <button class="cmd-btn ${periodMode === 'monthly' ? 'cmd-primary' : ''}" data-cf-period="monthly" type="button">Monthly</button>
+        <button class="cmd-btn ${periodMode === 'annual' ? 'cmd-primary' : ''}" data-cf-period="annual" type="button">Annual (x12)</button>
+        <button class="cmd-btn ${periodMode === 'ytd' ? 'cmd-primary' : ''}" data-cf-period="ytd" type="button">YTD</button>
+      </div>
+      <span class="pill pill-accent" data-testid="banking-tier-badge">${esc(tierLabel + railTag)}</span>
+    </div>
     <div class="kpi-strip">
-      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.inflow'))}</div><div class="kpi-val pos">${esc(formatMoney(m.total_income))}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.outflow'))}</div><div class="kpi-val neg">${esc(formatMoney(m.total_expenses))}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.net'))}</div><div class="kpi-val accent">${esc(formatMoney(m.net_monthly))}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.inflow'))}</div><div class="kpi-val pos">${esc(formatMoney(dispIncome))}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.outflow'))}</div><div class="kpi-val neg">${esc(formatMoney(dispOutflow))}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.net'))}</div><div class="kpi-val accent">${esc(formatMoney(dispNet))}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.savings_rate'))}</div><div class="kpi-val">${Number(m.savings_rate_pct || 0).toFixed(1)}%</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.fi_cov'))} ${infoTip('tip.fi')}</div><div class="kpi-val pos">${Number(m.passive_coverage_pct || 0).toFixed(1)}%</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.dti'))} ${infoTip('tip.dti')}</div><div class="kpi-val warn">${Number(m.dti_pct || 0).toFixed(1)}%</div></div>
@@ -90,6 +106,12 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply) {
     </div>
     ${taxHTML}`;
 
+  wrap.querySelectorAll('[data-cf-period]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.cashflowPeriodMode = btn.dataset.cfPeriod || 'monthly';
+      renderCashflowAndTaxView(wrap, cfData, taxData, onApply);
+    });
+  });
   wrap.querySelectorAll('[data-money-act]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (btn.dataset.moneyAct === 'harvest_tax_loss' && onApply) {

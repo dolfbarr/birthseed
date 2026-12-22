@@ -162,6 +162,79 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		euDeltaRate = euDeltaRateSum / euMacroWeight
 	}
 
+	// Pre-aggregate per-(CountryID, SectorID) live AI firm fundamentals for sector equity coupling (v2.18.0 V2230 §2.3).
+	type sectorFundAgg struct {
+		firmCount     int
+		distressCount int
+		ebitdaSum     float64
+		prevEBITDASum float64
+	}
+	type sectorKey struct {
+		countryID kernel.EntityID
+		sectorID  string
+	}
+	firmAgg := make(map[sectorKey]*sectorFundAgg)
+	for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+		fEnt := ws.Entities.Get(fid)
+		if fEnt == nil || !fEnt.Alive {
+			continue
+		}
+		fc, okF, _ := kernel.BorrowComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm)
+		if !okF || fc.SectorID == "" || fc.CityID == 0 {
+			continue
+		}
+		var fCountryID kernel.EntityID
+		if cEnt := ws.Entities.Get(fc.CityID); cEnt != nil {
+			if ci, okCi, _ := kernel.BorrowComponent[modern.CityComponent](cEnt, ctx.Components, modern.CompCity); okCi {
+				fCountryID = ci.CountryID
+			}
+		}
+		if fCountryID == 0 {
+			continue
+		}
+		k := sectorKey{countryID: fCountryID, sectorID: fc.SectorID}
+		agg := firmAgg[k]
+		if agg == nil {
+			agg = &sectorFundAgg{}
+			firmAgg[k] = agg
+		}
+		agg.firmCount++
+		if fc.DistressStreak > 0 {
+			agg.distressCount++
+		}
+		if n := len(fc.TrailingEBITDA); n >= 1 {
+			agg.ebitdaSum += float64(fc.TrailingEBITDA[n-1])
+			if n >= 2 {
+				agg.prevEBITDASum += float64(fc.TrailingEBITDA[n-2])
+			} else {
+				agg.prevEBITDASum += float64(fc.TrailingEBITDA[n-1])
+			}
+		}
+	}
+	var twBoosts [8]float64
+	if twIDs := ws.Entities.ByDef("modern:pool:techwaves"); len(twIDs) > 0 {
+		if twEnt := ws.Entities.Get(twIDs[0]); twEnt != nil && twEnt.Alive {
+			if tw, okTW, _ := kernel.BorrowComponent[modern.TechWavesComponent](twEnt, ctx.Components, modern.CompTechWaves); okTW {
+				for _, w := range tw.Waves {
+					if w.Phase != modern.WavePhaseBoom && w.Phase != modern.WavePhaseEmerging {
+						continue
+					}
+					mag := 0.012
+					if w.Phase == modern.WavePhaseBoom {
+						mag = 0.025
+					}
+					if idx := modern.SectorIndex(w.BoostSectorID); idx >= 0 {
+						twBoosts[idx] += mag
+					}
+					if idx := modern.SectorIndex(w.DisruptSectorID); idx >= 0 {
+						twBoosts[idx] -= mag * 0.50
+					}
+				}
+			}
+		}
+	}
+	histOv := modern.HistoricalMacroOverlay(ws.Clock.Year(ws.Clock.Tick), ws.Clock.Calendar.StartYear)
+
 	// 1. Reprice sector equities & handle quarterly ex-dividend drop.
 	for _, mid := range ws.Entities.ByKind(kernel.KindMarket) {
 		ent := ws.Entities.Get(mid)
@@ -219,7 +292,10 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		_, hasCredit := modern.HasActiveShock(mr, modern.ShockCreditCrisis, mc.CountryID)
 		_, hasTradeWar := modern.HasActiveShock(mr, modern.ShockTradeWar, mc.CountryID)
 
-		volMult := 1.0
+		volMult := histOv.VolatilityMult
+		if volMult <= 0 {
+			volMult = 1.0
+		}
 		if hasCredit {
 			volMult += 0.75
 		}
@@ -237,6 +313,18 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		case modern.AssetClassIndexETF:
 			noiseFactor = 0.65*zGlobal + 0.30*countryZVal + 0.25*zIdio
 			noiseCap = 0.16
+		case modern.AssetClassBalancedFund:
+			noiseFactor = 0.50*zGlobal + 0.25*countryZVal + 0.18*zIdio
+			noiseCap = 0.10
+		case modern.AssetClassTargetDate:
+			noiseFactor = 0.55*zGlobal + 0.25*countryZVal + 0.20*zIdio
+			noiseCap = 0.12
+		case modern.AssetClassREIT:
+			noiseFactor = 0.35*zGlobal + 0.50*countryZVal + 0.40*zIdio
+			noiseCap = 0.16
+		case modern.AssetClassCompanyStock:
+			noiseFactor = 0.35*zGlobal + 0.35*countryZVal + 0.95*zIdio
+			noiseCap = 0.26
 		case modern.AssetClassGold:
 			noiseFactor = 0.40*zGlobal + 0.65*zIdio
 			noiseCap = 0.18
@@ -285,9 +373,56 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// Two-factor macro return + asset-class ERP + sector/asset-class shock drift + idiosyncratic vol.
+		// v2.18.0 H5: 8x8 Leontief I-O sector output shock propagation + AI firm fundamentals + Order-Flow price impact.
+		var leontiefDrift, firmFundDrift, flowImpact, eraDrift float64
+		if ac != modern.AssetClassGold && ac != modern.AssetClassCommodity && ac != modern.AssetClassCrypto {
+			eraDrift = histOv.EquityAnnualDelta / 12.0
+			switch ac {
+			case modern.AssetClassBalancedFund:
+				eraDrift *= 0.60
+			case modern.AssetClassTargetDate:
+				yrsElapsed := float64(ws.Clock.Tick) / 12.0
+				eqWeight := kernel.Clamp(0.85-yrsElapsed*0.015, 0.40, 0.85)
+				eraDrift *= eqWeight
+			}
+		}
+		if secIdx := modern.SectorIndex(mc.SectorID); secIdx >= 0 {
+			_, hasHBoom := modern.HasActiveShock(mr, modern.ShockHousingBoom, mc.CountryID)
+			_, hasHBust := modern.HasActiveShock(mr, modern.ShockHousingBust, mc.CountryID)
+			ioOut := modern.PropagateLeontiefSectorShocks(
+				hasEnergy, modern.ActiveRuleset(ctx.Catalog).IsEnergyExporter(iso3),
+				hasTradeWar, hasCredit, hasHBoom, hasHBust, 0.0, twBoosts,
+			)
+			leontiefDrift = kernel.Clamp(ioOut[secIdx]/12.0, -0.012, 0.012)
+		}
+		if mc.CountryID != 0 && (ac == modern.AssetClassSectorEquity || ac == modern.AssetClassCompanyStock) {
+			if agg := firmAgg[sectorKey{countryID: mc.CountryID, sectorID: mc.SectorID}]; agg != nil && agg.firmCount > 0 {
+				distressFrac := float64(agg.distressCount) / float64(agg.firmCount)
+				ebitdaGrowth := 0.0
+				if math.Abs(agg.prevEBITDASum) > 1000 {
+					ebitdaGrowth = kernel.Clamp((agg.ebitdaSum-agg.prevEBITDASum)/math.Abs(agg.prevEBITDASum), -0.30, 0.30)
+				}
+				firmFundDrift = kernel.Clamp(ebitdaGrowth*0.035-distressFrac*0.012, -0.015, 0.015)
+			}
+		}
+		if ac == modern.AssetClassREIT {
+			_, hasHBoom := modern.HasActiveShock(mr, modern.ShockHousingBoom, mc.CountryID)
+			_, hasHBust := modern.HasActiveShock(mr, modern.ShockHousingBust, mc.CountryID)
+			if hasHBoom {
+				shockDrift += 0.008
+			}
+			if hasHBust {
+				shockDrift -= 0.014
+			}
+		}
+		if mc.TickSignedFlowUSD != 0 && mc.MarketDepthUSD > 0 {
+			flowRatio := float64(mc.TickSignedFlowUSD) / float64(mc.MarketDepthUSD)
+			flowImpact = kernel.Clamp(flowRatio*0.18, -0.06, 0.06)
+		}
+
+		// Two-factor macro return + asset-class ERP + Leontief/firm/flow/era couplings + idiosyncratic vol.
 		erpMonthly := modern.AssetClassAnnualERP(ac) / 12.0
-		ret := erpMonthly + (gdp*mc.Beta)/12.0 - mc.RateSensitivity*deltaRate + (mc.InflationPassthrough*cpi)/12.0 + shockDrift + noise
+		ret := erpMonthly + (gdp*mc.Beta)/12.0 - mc.RateSensitivity*deltaRate + (mc.InflationPassthrough*cpi)/12.0 + shockDrift + leontiefDrift + firmFundDrift + flowImpact + eraDrift + noise
 		ret = kernel.Clamp(ret, retMin, retMax)
 
 		mc.PrevPrice = mc.Price
@@ -478,7 +613,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 	}
 
-	// 2. Update city real estate & rent indices reacting to CPI, policy rate gap, and Housing Boom/Bust regimes.
+	// 2. Update city real estate & rent indices via Poterba (1984) user cost, 18m Tobin's-q construction pipeline,
+	// endogenous HousingVacancyRate (V2230 §2.6), and GentrificationWave cycles (H4 & H5).
 	for _, cityID := range ws.Entities.ByKind(kernel.KindCity) {
 		cityEnt := ws.Entities.Get(cityID)
 		if cityEnt == nil || !cityEnt.Alive {
@@ -499,8 +635,34 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		gdp := countryEnt.BaseStats[statGDPGrowth]
 		cpi := countryEnt.BaseStats[statInflation]
 		rate := countryEnt.BaseStats[statPolicyRate]
+		unemp := countryEnt.BaseStats["modern:stat:unemployment"]
 
-		propAnnual := gdp - 2.5*((rate-cpi)-(cc.NeutralRate-cc.TargetInflation))
+		// 18-month Tobin's-q construction pipeline & endogenous HousingVacancyRate update.
+		newStarts := modern.ComputeTobinsQNewStarts(city.PropertyIndex, cc.CPIIndex, city.HousingVacancyRate, city.Population)
+		city.ConstructionQueue = append(city.ConstructionQueue, newStarts)
+		var completed int64
+		if len(city.ConstructionQueue) > 18 {
+			completed = city.ConstructionQueue[0]
+			city.ConstructionQueue = city.ConstructionQueue[1:]
+		} else {
+			completed = newStarts
+		}
+		var pipeSum int64
+		for _, q := range city.ConstructionQueue {
+			pipeSum += q
+		}
+		city.HousingPipelineUnits = pipeSum
+		city.HousingVacancyRate = modern.UpdateCityHousingVacancy(city.HousingVacancyRate, unemp, cc.NaturalUnemp, gdp, completed, city.Population)
+
+		// Poterba (1984) user-cost housing valuation u_t >= 0.025 coupled with vacancy slack.
+		// Anchor expected real appreciation primarily to structural PotentialGDP (avoiding pro-cyclical GDP double-counting).
+		realRate := rate - cpi
+		expApprec := kernel.Clamp(0.50*cc.PotentialGDP+0.15*gdp, -0.015, 0.030)
+		expApprecNeutral := kernel.Clamp(0.65*cc.PotentialGDP, -0.015, 0.030)
+		uCost := modern.ComputePoterbaUserCost(realRate, 0.012, 0.015, 0.020, expApprec)
+		uNeutral := modern.ComputePoterbaUserCost(cc.NeutralRate-cc.TargetInflation, 0.012, 0.015, 0.020, expApprecNeutral)
+		vacPressure := (0.06 - city.HousingVacancyRate) * 0.35
+		propAnnual := 0.50*gdp - 2.2*(uCost-uNeutral) + vacPressure*0.40
 		var housingRegimeDrift float64
 		if _, hasBoom := modern.HasActiveShock(mr, modern.ShockHousingBoom, city.CountryID); hasBoom {
 			housingRegimeDrift = 0.008
@@ -508,10 +670,37 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if _, hasBust := modern.HasActiveShock(mr, modern.ShockHousingBust, city.CountryID); hasBust {
 			housingRegimeDrift = -0.016
 		}
-		propMonthly := kernel.Clamp(propAnnual/12.0+housingRegimeDrift, -0.035, 0.040)
+		// Urban GentrificationWave cycle (+6%..+12%/yr above CPI while active; expires cleanly at EndTick).
+		var gentPropMo, gentRentMo float64
+		if city.GentrificationWave != nil && city.GentrificationWave.Active {
+			if ws.Clock.Tick >= city.GentrificationWave.EndTick {
+				city.GentrificationWave.Active = false
+			} else {
+				gentPropMo = city.GentrificationWave.AnnualPropSurge / 12.0
+				gentRentMo = city.GentrificationWave.AnnualRentSurge / 12.0
+			}
+		} else if ws.Clock.Tick > 0 && ws.Clock.Tick%12 == 0 && (city.SettlementTier == "" || city.SettlementTier == "metro" || city.SettlementTier == "urban") {
+			if gdp > cc.PotentialGDP+0.004 && city.HousingVacancyRate < 0.055 {
+				gRNG := kernel.SplitRNG(ws.Seed, "gentrification_v2180", cityID, ws.Clock.Tick)
+				if gRNG.Float64() < 0.035 {
+					surge := 0.06 + gRNG.Float64()*0.06
+					city.GentrificationWave = &modern.GentrificationWave{
+						Active:          true,
+						StartTick:       ws.Clock.Tick,
+						EndTick:         ws.Clock.Tick + kernel.Tick(36+gRNG.IntN(25)),
+						AnnualRentSurge: surge,
+						AnnualPropSurge: surge * 0.95,
+						DistrictTag:     "creative_tech_corridor",
+					}
+				}
+			}
+		}
+		propMonthly := kernel.Clamp(propAnnual/12.0+housingRegimeDrift+gentPropMo, -0.035, 0.045)
 		city.PropertyIndex = kernel.Clamp(city.PropertyIndex*(1.0+propMonthly), 0.25, 100.0)
 
-		rentMonthly := kernel.Clamp((0.5*gdp)/12.0, -0.015, 0.035)
+		// Error-correcting RentIndex toward Poterba user-cost shift + vacancy slack + gentrification (zero CPI double-count).
+		ecTerm := kernel.Clamp((uCost-uNeutral)*0.12, -0.002, 0.002)
+		rentMonthly := kernel.Clamp((0.5*gdp)/12.0+ecTerm+vacPressure/24.0+gentRentMo, -0.015, 0.035)
 		city.RentIndex = kernel.Clamp(city.RentIndex*(1.0+rentMonthly), 0.25, 100.0)
 
 		if err := kernel.SetComponent(cityEnt, ctx.Components, modern.CompCity, city); err != nil {

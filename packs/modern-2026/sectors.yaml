@@ -8,6 +8,15 @@ sectors:
     beta: 1.35
     volatility: 0.045
     market_depth_usd: 5000000000
+    io_inputs:
+      tech: 0.14
+      energy: 0.05
+      finance: 0.06
+      real_estate: 0.04
+      consumer: 0.03
+      defense: 0.02
+      healthcare: 0.01
+      legal: 0.04
   - id: energy
     name_key: "modern.sector.energy"
     base_price_usd: 9500
@@ -17,6 +26,15 @@ sectors:
     beta: 0.90
     volatility: 0.040
     market_depth_usd: 4000000000
+    io_inputs:
+      tech: 0.04
+      energy: 0.16
+      finance: 0.06
+      real_estate: 0.02
+      consumer: 0.02
+      defense: 0.01
+      healthcare: 0.01
+      legal: 0.03
   - id: finance
     name_key: "modern.sector.finance"
     base_price_usd: 11000
@@ -26,6 +44,15 @@ sectors:
     beta: 1.15
     volatility: 0.032
     market_depth_usd: 4500000000
+    io_inputs:
+      tech: 0.12
+      energy: 0.02
+      finance: 0.14
+      real_estate: 0.05
+      consumer: 0.02
+      defense: 0.00
+      healthcare: 0.01
+      legal: 0.06
   - id: real_estate
     name_key: "modern.sector.real_estate"
     base_price_usd: 8500
@@ -35,6 +62,15 @@ sectors:
     beta: 0.85
     volatility: 0.026
     market_depth_usd: 3000000000
+    io_inputs:
+      tech: 0.04
+      energy: 0.06
+      finance: 0.14
+      real_estate: 0.08
+      consumer: 0.03
+      defense: 0.00
+      healthcare: 0.01
+      legal: 0.05
   - id: consumer
     name_key: "modern.sector.consumer"
     base_price_usd: 7500
@@ -44,6 +80,15 @@ sectors:
     beta: 0.75
     volatility: 0.022
     market_depth_usd: 3500000000
+    io_inputs:
+      tech: 0.06
+      energy: 0.09
+      finance: 0.06
+      real_estate: 0.08
+      consumer: 0.10
+      defense: 0.00
+      healthcare: 0.02
+      legal: 0.03
   - id: defense
     name_key: "modern.sector.defense"
     base_price_usd: 14000
@@ -53,6 +98,15 @@ sectors:
     beta: 0.60
     volatility: 0.025
     market_depth_usd: 2500000000
+    io_inputs:
+      tech: 0.15
+      energy: 0.08
+      finance: 0.05
+      real_estate: 0.02
+      consumer: 0.03
+      defense: 0.10
+      healthcare: 0.01
+      legal: 0.04
   - id: healthcare
     name_key: "modern.sector.healthcare"
     base_price_usd: 13500
@@ -62,6 +116,15 @@ sectors:
     beta: 0.65
     volatility: 0.024
     market_depth_usd: 4200000000
+    io_inputs:
+      tech: 0.08
+      energy: 0.04
+      finance: 0.05
+      real_estate: 0.05
+      consumer: 0.05
+      defense: 0.01
+      healthcare: 0.08
+      legal: 0.04
   - id: legal
     name_key: "modern.sector.legal"
     base_price_usd: 12000
@@ -71,3 +134,12 @@ sectors:
     beta: 0.80
     volatility: 0.022
     market_depth_usd: 2800000000
+    io_inputs:
+      tech: 0.10
+      energy: 0.02
+      finance: 0.08
+      real_estate: 0.06
+      consumer: 0.02
+      defense: 0.01
+      healthcare: 0.01
+      legal: 0.08

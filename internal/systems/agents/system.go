@@ -117,20 +117,30 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			payroll = scaledWage
 		}
 		// Convex administrative overhead grows mildly with headcount; healthy sectors retain steady margin.
+		_, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, city.CountryID)
+		_, hasC := modern.HasActiveShock(mr, modern.ShockCreditCrisis, city.CountryID)
+		_, hasTW := modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID)
+		_, hasHBoom := modern.HasActiveShock(mr, modern.ShockHousingBoom, city.CountryID)
+		_, hasHBust := modern.HasActiveShock(mr, modern.ShockHousingBust, city.CountryID)
 		revMult := (1.12 + gdp*2.2 + bonus - float64(fc.Headcount)*0.0004) * noise
-		if _, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, city.CountryID); hasE && fc.SectorID == "energy" && modern.ActiveRuleset(ctx.Catalog).IsEnergyExporter(cc.ISO3) {
+		if hasE && fc.SectorID == "energy" && modern.ActiveRuleset(ctx.Catalog).IsEnergyExporter(cc.ISO3) {
 			revMult *= 1.15
 		}
-		if _, hasC := modern.HasActiveShock(mr, modern.ShockCreditCrisis, city.CountryID); hasC {
+		if hasC {
 			revMult *= 0.88
 		}
-		if _, hasTW := modern.HasActiveShock(mr, modern.ShockTradeWar, city.CountryID); hasTW {
+		if hasTW {
 			switch fc.SectorID {
 			case "consumer":
 				revMult *= 0.95
 			case "defense":
 				revMult *= 1.08
 			}
+		}
+		if secIdx := modern.SectorIndex(fc.SectorID); secIdx >= 0 {
+			var zeroTW [8]float64
+			ioOut := modern.PropagateLeontiefSectorShocks(hasE, modern.ActiveRuleset(ctx.Catalog).IsEnergyExporter(cc.ISO3), hasTW, hasC, hasHBoom, hasHBust, 0.0, zeroTW)
+			revMult *= (1.0 + ioOut[secIdx]*0.50)
 		}
 		revBps := int64(math.Round(kernel.Clamp(revMult, 0.55, 1.85) * 10_000))
 		revenue, err := kernel.MulDiv(payroll, revBps, 10_000)

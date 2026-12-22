@@ -175,6 +175,13 @@ type OverviewDTO struct {
 	MilitaryServiceMonths   int               `json:"military_service_months,omitempty"`
 	MilitaryAcademyActive   bool              `json:"military_academy_active,omitempty"`
 	MilitaryPensionVested   bool              `json:"military_pension_vested,omitempty"`
+	BankingTier             string            `json:"banking_tier,omitempty"`
+	PaymentRailTag          string            `json:"payment_rail_tag,omitempty"`
+	ShelterStage            string            `json:"shelter_stage,omitempty"`
+	CommuteMode             string            `json:"commute_mode,omitempty"`
+	CommuteZone             string            `json:"commute_zone,omitempty"`
+	SelfBuildStage          int               `json:"self_build_stage,omitempty"`
+	FoundationChairRole     bool              `json:"foundation_chair_role,omitempty"`
 }
 
 // ChronicleEntryWireDTO is a single localized chronicle entry for cursor-paginated feeds.

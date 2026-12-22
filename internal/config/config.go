@@ -156,9 +156,9 @@ func PlaySpeedOptions() []int {
 	return []int{1, 2, 4, 8, 16}
 }
 
-// DisplayPriceBasisOptions returns canonical price basis modes ("nominal" | "real_2026").
+// DisplayPriceBasisOptions returns canonical price basis modes ("nominal" | "real_2026" | "ppp_2026").
 func DisplayPriceBasisOptions() []string {
-	return []string{"nominal", "real_2026"}
+	return []string{"nominal", "real_2026", "ppp_2026"}
 }
 
 // FontScaleOptions returns canonical WebUI/Electron font scale percentages.
@@ -522,6 +522,8 @@ func (c Config) Normalized() Config {
 	switch strings.ToLower(strings.TrimSpace(out.DisplayPriceBasis)) {
 	case "real_2026", "real2026", "2026":
 		out.DisplayPriceBasis = "real_2026"
+	case "ppp_2026", "ppp", "int$":
+		out.DisplayPriceBasis = "ppp_2026"
 	default:
 		out.DisplayPriceBasis = "nominal"
 	}

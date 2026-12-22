@@ -6,7 +6,7 @@ import (
 	"birthseed/internal/kernel"
 )
 
-// Canonical macro shock regime kinds (v0.16.0).
+// Canonical macro shock regime kinds (v0.16.0 / v2.18.0).
 const (
 	ShockEnergy           = "energy_shock"
 	ShockCreditCrisis     = "credit_crisis"
@@ -14,6 +14,7 @@ const (
 	ShockSovereignHaircut = "sovereign_haircut"
 	ShockHousingBoom      = "housing_boom"
 	ShockHousingBust      = "housing_bust"
+	ShockCurrencyCrisis   = "currency_crisis"
 )
 
 // FindMacroRegime retrieves the canonical MacroRegime pool entity and component if present.

@@ -31,6 +31,16 @@ func (m *Model) handleCashflowKey(key string) (tea.Model, tea.Cmd) {
 	case "f":
 		m.OpenTaxFIRESimModal()
 		return m, nil
+	case "a":
+		switch m.CashflowPeriodMode {
+		case "annual":
+			m.CashflowPeriodMode = "ytd"
+		case "ytd":
+			m.CashflowPeriodMode = "monthly"
+		default:
+			m.CashflowPeriodMode = "annual"
+		}
+		return m, nil
 	case "up":
 		m.setPaneOffset("cashflow_in", maxInt(m.paneOffset("cashflow_in")-1, 0))
 		m.setPaneOffset("cashflow_out", maxInt(m.paneOffset("cashflow_out")-1, 0))
@@ -90,6 +100,13 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	addBar(pBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { mod.OpenPlansModal(); return nil })
 	addBar(rBtn, m.Theme.Badge, func(mod *Model) tea.Cmd { mod.OpenRetirementModal(); return nil })
 	addBar(fBtn, m.Theme.Positive, func(mod *Model) tea.Cmd { mod.OpenTaxFIRESimModal(); return nil })
+	periodBtn := m.tr("ui.cashflow.toggle_period")
+	if !compact && ax+ansi.StringWidth(periodBtn) <= width {
+		addBar(periodBtn, m.Theme.Badge, func(mod *Model) tea.Cmd {
+			_, _ = mod.handleCashflowKey("a")
+			return nil
+		})
+	}
 	hint := ClampLine(strings.Join(barParts, sep), width)
 
 	// KPI strip line.
@@ -146,18 +163,37 @@ func (m *Model) RenderCashflowTab(cf sim.CashflowBreakdownView, width, bodyHeigh
 	}
 	sepDot := m.Theme.Muted.Render(" · ")
 	var netSeg, savSeg, passSeg, dtiSeg, runSeg string
+	// Period scaling for Monthly / Annual (x12) / YTD toggle (v2.18.0 H2).
+	displayNet := cf.NetMonthlySurplus
+	displayIn := cf.TotalGrossInflow
+	periodLbl := m.tr("ui.cashflow.mode_monthly")
+	switch m.CashflowPeriodMode {
+	case "annual":
+		displayNet = cf.AnnualNetSurplus
+		displayIn = cf.AnnualGrossInflow
+		periodLbl = m.tr("ui.cashflow.mode_annual")
+	case "ytd":
+		displayNet = cf.YTDRealizedInflow - cf.YTDRealizedOutflow
+		displayIn = cf.YTDRealizedInflow
+		periodLbl = m.tr("ui.cashflow.mode_ytd")
+	}
+	_ = displayIn
 	if compact {
-		netSeg = m.Theme.Label.Render(pickLang(ru, "Net:", "Итог:")) + surplusStyle.Render(fmt.Sprintf("%s%s%s", surplusSign, m.formatMoney(cf.NetMonthlySurplus, cf.Currency), surplusCue))
+		netSeg = m.Theme.Label.Render(pickLang(ru, "Net:", "Итог:")) + surplusStyle.Render(fmt.Sprintf("%s%s%s", surplusSign, m.formatMoney(displayNet, cf.Currency), surplusCue))
 		savSeg = m.Theme.Label.Render(pickLang(ru, "Sav:", "Сбер.:")) + savStyle.Render(fmt.Sprintf("%.0f%%%s", cf.SavingsRatePct, savCue))
 		passSeg = m.Theme.Label.Render(pickLang(ru, "Pass:", "Пасс.:")) + passStyle.Render(fmt.Sprintf("%.0f%%%s", cf.PassiveCoveragePct, passCue))
 		dtiSeg = m.Theme.Label.Render("DTI:") + dtiStyle.Render(fmt.Sprintf("%.0f%%%s", cf.DTIPct, dtiCue))
 		runSeg = m.Theme.Label.Render(pickLang(ru, "Run:", "Запас:")) + runStyle.Render(fmt.Sprintf("%s%s", runwayTxt, runCue))
 	} else {
-		netSeg = m.Theme.Label.Render(pickLang(ru, "Net/mo: ", "Баланс/мес: ")) + surplusStyle.Render(fmt.Sprintf("%s%s%s", surplusSign, m.formatMoney(cf.NetMonthlySurplus, cf.Currency), surplusCue))
+		netSeg = m.Theme.Label.Render(periodLbl+": ") + surplusStyle.Render(fmt.Sprintf("%s%s%s", surplusSign, m.formatMoney(displayNet, cf.Currency), surplusCue))
 		savSeg = m.Theme.Label.Render(pickLang(ru, "Savings: ", "Сбережения: ")) + savStyle.Render(fmt.Sprintf("%.0f%%%s", cf.SavingsRatePct, savCue))
 		passSeg = m.Theme.Label.Render(pickLang(ru, "Passive Cov.: ", "Пассив.: ")) + passStyle.Render(fmt.Sprintf("%.0f%%%s", cf.PassiveCoveragePct, passCue))
 		dtiSeg = m.Theme.Label.Render("DTI: ") + dtiStyle.Render(fmt.Sprintf("%.0f%%%s", cf.DTIPct, dtiCue))
 		runSeg = m.Theme.Label.Render(pickLang(ru, "Runway: ", "Запас: ")) + runStyle.Render(fmt.Sprintf("%s%s", runwayTxt, runCue))
+		if cf.BankingTier != "" {
+			tierKey := "ui.banking_tier." + cf.BankingTier
+			runSeg += sepDot + m.Theme.Badge.Render(m.tr("ui.banking_tier.label")+": "+m.tr(tierKey))
+		}
 	}
 	kpiLine := m.Theme.PaintChromeLine(ClampLine(netSeg+sepDot+savSeg+sepDot+passSeg+sepDot+dtiSeg+sepDot+runSeg, width), width)
 

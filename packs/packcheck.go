@@ -350,6 +350,21 @@ func checkGeographyAndSectors(b *LoadedBundle, reqLangs []string) []string {
 		if sec.BasePriceUSD <= 0 || sec.MarketDepthUSD <= 0 {
 			errs = append(errs, fmt.Sprintf("sector %q price/depth must be > 0", sec.ID))
 		}
+		if len(sec.IOInputs) > 0 {
+			colSum := 0.0
+			for inSec, w := range sec.IOInputs {
+				if _, ok := b.Sectors[inSec]; !ok {
+					errs = append(errs, fmt.Sprintf("sector %q io_inputs references unknown sector %q", sec.ID, inSec))
+				}
+				if w < 0 || w >= 0.65 {
+					errs = append(errs, fmt.Sprintf("sector %q io_inputs[%q]=%.3f out of [0, 0.65)", sec.ID, inSec, w))
+				}
+				colSum += w
+			}
+			if colSum > 0.65 {
+				errs = append(errs, fmt.Sprintf("sector %q Leontief IO column sum %.3f exceeds spectral radius ceiling 0.65", sec.ID, colSum))
+			}
+		}
 		errs = append(errs, checkLocaleKeyExistsLangs(b.Catalog, reqLangs, "sector", sec.ID, sec.NameKey)...)
 	}
 	return errs

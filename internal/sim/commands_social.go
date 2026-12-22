@@ -2446,6 +2446,7 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 			if fromPC.Foundation != nil {
 				if heirPC.Foundation == nil {
 					cp := *fromPC.Foundation
+					cp.ChairPersonID = p.HeirID
 					heirPC.Foundation = &cp
 				} else if fromPC.Foundation.EscrowEntityID != 0 && heirPC.Foundation.EscrowEntityID != 0 {
 					balF := ws.Ledger.Balance(fromPC.Foundation.EscrowEntityID, fromPC.Foundation.Currency)
@@ -2459,7 +2460,10 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 						heirPC.Foundation.InitialCorpus += conv
 					}
 					heirPC.Foundation.TotalGrantsPaid += fromPC.Foundation.TotalGrantsPaid
+					heirPC.Foundation.ChairPersonID = p.HeirID
 				}
+				heirPC.FoundationChairRole = true
+				fromPC.FoundationChairRole = false
 				fromPC.Foundation = nil
 				heirPCDirty = true
 				fromDirty = true

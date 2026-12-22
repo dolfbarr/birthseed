@@ -179,6 +179,21 @@ func stepMacroRegime(ctx *kernel.TickContext) error {
 				}
 				mr.ActiveShocks = append(mr.ActiveShocks, sh)
 			}
+			// v2.18.0 H2: Endogenous ShockCurrencyCrisis for high-inflation non-reserve economies (triggers retail FX capital controls).
+			_, hasCurrCrisis := modern.HasActiveShock(mr, modern.ShockCurrencyCrisis, cid)
+			if !isRes && !hasCurrCrisis && cpi > 0.22 && (sancDrag > 0.01 || stab < 55.0) {
+				if rngCty.Float64() < 0.06 {
+					mr.ActiveShocks = append(mr.ActiveShocks, modern.ActiveMacroShock{
+						ID:                fmt.Sprintf("currency_crisis_%d_%d", cid, ws.Clock.Tick),
+						Kind:              modern.ShockCurrencyCrisis,
+						Severity:          kernel.Clamp(cpi/0.25, 0.8, 2.0),
+						StartTick:         ws.Clock.Tick,
+						EndTick:           ws.Clock.Tick + 18,
+						OriginCountryID:   cid,
+						AffectedCountries: []kernel.EntityID{cid},
+					})
+				}
+			}
 		}
 	}
 

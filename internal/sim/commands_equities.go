@@ -37,9 +37,16 @@ func (h *buyAssetHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return ActionPlan{}, fmt.Errorf("%w: %w", ErrInvalidCommand, err)
 	}
-	actor, _, city, cc, err := h.eng.activeActorContext(state)
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
+	}
+	if !modern.CanAccessFormalBanking(pc) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.formal_bank_required",
+			Status: wire.ActionStatusPrereq,
+			Detail: "formal bank account required for brokerage equity purchases",
+		}
 	}
 	millis := p.Millis
 	if millis <= 0 {

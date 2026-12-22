@@ -82,6 +82,7 @@ type LaunchOptionsDTO struct {
 	SocialStratumOverride         string  `json:"social_stratum_override,omitempty"`
 	TraditionalLivelihoodOverride string  `json:"traditional_livelihood_override,omitempty"`
 	BirthRegisteredOverride       string  `json:"birth_registered_override,omitempty"`
+	BankingTierOverride           string  `json:"banking_tier_override,omitempty"`
 	StudioMode                    string  `json:"studio_mode,omitempty"`
 	InnateIntellect               int     `json:"innate_intellect,omitempty"`
 	InnatePhysique                int     `json:"innate_physique,omitempty"`

@@ -19,10 +19,14 @@ const (
 	LifestyleUltra       = "ultra"
 )
 
-// Canonical KindMarket asset classes (v0.20.3).
+// Canonical KindMarket asset classes (v0.20.3 / v2.18.0).
 const (
 	AssetClassSectorEquity = "sector_equity"
 	AssetClassIndexETF     = "index_etf"
+	AssetClassBalancedFund = "balanced_fund"
+	AssetClassTargetDate   = "target_date"
+	AssetClassREIT         = "reit"
+	AssetClassCompanyStock = "company_stock"
 	AssetClassGold         = "gold"
 	AssetClassCommodity    = "commodity"
 	AssetClassCrypto       = "crypto"
@@ -51,11 +55,19 @@ func IsNonDividendAssetClass(assetClass string) bool {
 }
 
 // AssetClassAnnualERP returns the empirical annual arithmetic equity/asset risk premium (above cash/CPI)
-// for each tradable KindMarket asset class (DMS Global Investment Returns / Shiller / WGC calibration, v2.2.0).
+// for each tradable KindMarket asset class (DMS Global Investment Returns / Shiller / WGC calibration, v2.2.0 / v2.18.0).
 func AssetClassAnnualERP(assetClass string) float64 {
 	switch assetClass {
 	case AssetClassIndexETF:
 		return 0.050
+	case AssetClassBalancedFund:
+		return 0.036
+	case AssetClassTargetDate:
+		return 0.042
+	case AssetClassREIT:
+		return 0.046
+	case AssetClassCompanyStock:
+		return 0.052
 	case AssetClassSectorEquity, AssetClassCompanyIPO:
 		return 0.048
 	case AssetClassGold:

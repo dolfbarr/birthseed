@@ -225,6 +225,14 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 				out.MilitaryAcademyActive = pc.Military.AcademyActive
 				out.MilitaryPensionVested = pc.Military.PensionVested
 			}
+			out.BankingTier = modern.EffectiveBankingTier(pc)
+			out.ShelterStage = pc.ShelterStage
+			out.CommuteMode = pc.CommuteMode
+			out.CommuteZone = pc.CommuteZone
+			if pc.SelfBuild != nil {
+				out.SelfBuildStage = pc.SelfBuild.Stage
+			}
+			out.FoundationChairRole = pc.FoundationChairRole
 			if pc.ResidenceCountryID != 0 {
 				if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 					out.CountryName = e.RenderTextRef(lang, cEnt.NameRef)
@@ -232,6 +240,7 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 						out.CountryISO3 = cc.ISO3
 						out.Currency = cc.Currency
 						out.ActiveWarKind = cc.ActiveWarKind
+						out.PaymentRailTag = cc.PaymentRailTag
 					}
 				}
 			}
@@ -880,6 +889,7 @@ func ParseLaunchOptionsDTO(dto wire.LaunchOptionsDTO) (LaunchOptions, error) {
 	opts.SocialStratumOverride = strings.TrimSpace(dto.SocialStratumOverride)
 	opts.TraditionalLivelihoodOverride = strings.TrimSpace(dto.TraditionalLivelihoodOverride)
 	opts.BirthRegisteredOverride = strings.TrimSpace(dto.BirthRegisteredOverride)
+	opts.BankingTierOverride = strings.TrimSpace(dto.BankingTierOverride)
 	opts.StudioMode = strings.TrimSpace(dto.StudioMode)
 	opts.InnateIntellect = dto.InnateIntellect
 	opts.InnatePhysique = dto.InnatePhysique
@@ -936,6 +946,17 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["total_expenses"] = e.WireMoney(cf.TotalOutflow, cf.Currency)
 		out.Meta["total_debt_service"] = e.WireMoney(cf.TotalDebtService, cf.Currency)
 		out.Meta["net_monthly"] = e.WireMoney(cf.NetMonthlySurplus, cf.Currency)
+		out.Meta["annual_income"] = e.WireMoney(cf.AnnualGrossInflow, cf.Currency)
+		out.Meta["annual_expenses"] = e.WireMoney(cf.AnnualOutflow, cf.Currency)
+		out.Meta["annual_net"] = e.WireMoney(cf.AnnualNetSurplus, cf.Currency)
+		out.Meta["ytd_inflow"] = e.WireMoney(cf.YTDRealizedInflow, cf.Currency)
+		out.Meta["ytd_outflow"] = e.WireMoney(cf.YTDRealizedOutflow, cf.Currency)
+		out.Meta["banking_tier"] = cf.BankingTier
+		out.Meta["payment_rail_tag"] = cf.PaymentRailTag
+		out.Meta["price_basis"] = cf.PriceBasis
+		out.Meta["hysa_interest_monthly"] = e.WireMoney(cf.HYSAInterestMonthly, cf.Currency)
+		out.Meta["active_child_benefit_key"] = cf.ActiveChildBenefitKey
+		out.Meta["active_disability_benefit_key"] = cf.ActiveDisabilityBenefitKey
 		out.Meta["savings_rate_pct"] = cf.SavingsRatePct
 		out.Meta["passive_coverage_pct"] = cf.PassiveCoveragePct
 		out.Meta["dti_pct"] = cf.DTIPct

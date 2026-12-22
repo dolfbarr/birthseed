@@ -504,9 +504,14 @@ func (s *System) tickJobSearchAndInterviews(
 
 	tCtryEnt := ws.Entities.Get(targetCountryID)
 	unemp := 0.05
+	gdp := 0.02
 	if tCtryEnt != nil {
 		unemp = tCtryEnt.BaseStats["modern:stat:unemployment"]
+		gdp = tCtryEnt.BaseStats["modern:stat:gdp_growth"]
 	}
+	// v2.18.0 H5: Mortensen-Pissarides (1994) DMP Labor Matching (theta = V/U -> f(theta) invite boost).
+	dmp := modern.ComputeDMPLaborMetrics(unemp, tCC.NaturalUnemp, gdp, tCC.LaborMarketTightness)
+	dmpDelta := kernel.Clamp((dmp.JobFindingRate-0.22)*0.40, -0.08, 0.12)
 	mm := modern.EvaluateCareerMajorMatchWithFaculties(cand, pc.EarnedDegrees, pc.Degrees, tCC.ISO3, hasMeister, s.facultyList)
 	expMatch := modern.EvaluateCareerExperienceMatch(cand, pc.CareerHistory, career, pc.EarnedDegrees, pc.Degrees, activeTags, tCC.ISO3, hasMeister, ws.Clock.Tick)
 	netScore := modern.ComputeDomainNetworkScore(ws, ent.ID, "career", cand.SectorID, targetCityID)
@@ -529,12 +534,13 @@ func (s *System) tickJobSearchAndInterviews(
 	unionDelta := modern.UnionInterviewBonus(pc.UnionActive, pc.UnionSectorID, cand.SectorID)
 	housingDelta := 0.0
 	if pc.HousingMode == modern.HousingEmergency {
-		housingDelta = -0.12 + math.Min(0.08, (modern.CrisisRecoveryMultiplier(pc.CrisisAdaptation)-1.0)*0.06)
+		_, _, shelterPen := modern.ShelterStageModifiers(pc.ShelterStage)
+		housingDelta = -shelterPen + math.Min(0.08, (modern.CrisisRecoveryMultiplier(pc.CrisisAdaptation)-1.0)*0.06)
 	}
 	_, crimLogDelta := modern.EvaluateCriminalCareerImpactForTrack(pc.CriminalRecord, cand.SectorID, cand.TrackID, cand.Rung, prisonEdu)
 	crimInviteDelta := crimLogDelta * 0.25
-	if uniDelta := modern.UniTierHiringDeltaForWorkISO(pc.EarnedDegrees, cand.Rung, tCC.ISO3); uniDelta != 0 || itemInviteDelta != 0 || netInviteDelta > 0 || unionDelta > 0 || housingDelta != 0 || crimInviteDelta != 0 {
-		pInvite = math.Max(0.08, math.Min(0.85, pInvite+uniDelta+itemInviteDelta+netInviteDelta+unionDelta+housingDelta+crimInviteDelta))
+	if uniDelta := modern.UniTierHiringDeltaForWorkISO(pc.EarnedDegrees, cand.Rung, tCC.ISO3); uniDelta != 0 || itemInviteDelta != 0 || netInviteDelta > 0 || unionDelta > 0 || housingDelta != 0 || crimInviteDelta != 0 || dmpDelta != 0 {
+		pInvite = math.Max(0.08, math.Min(0.85, pInvite+uniDelta+itemInviteDelta+netInviteDelta+unionDelta+housingDelta+crimInviteDelta+dmpDelta))
 	}
 
 	if kernel.SplitRNG(ws.Seed, "job_search_invite", ent.ID, ws.Clock.Tick).Float64() >= pInvite {
@@ -821,7 +827,11 @@ func (s *System) estimateOfferSalary(
 		colaMult = modern.RemoteGeoLocalizationMult(remTier, resWageUSD, empWageUSD)
 	}
 	tierMult := modern.UniTierStartingSalaryMult(pc.EarnedDegrees, rung, trackMonths)
-	sal := kernel.Amount(math.Round(float64(tCity.MedianFormalWage) * wageMult * colaMult * scale * tierMult))
+	nashMult := 1.0
+	if tCC.LaborMarketTightness > 0 {
+		nashMult = modern.ComputeDMPLaborMetrics(tCC.NaturalUnemp, tCC.NaturalUnemp, 0.02, tCC.LaborMarketTightness).NashWageMult
+	}
+	sal := kernel.Amount(math.Round(float64(tCity.MedianFormalWage) * wageMult * colaMult * scale * tierMult * nashMult))
 	if sal < 100 {
 		sal = 100
 	}

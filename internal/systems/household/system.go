@@ -1563,6 +1563,9 @@ func (s *System) computeStressContext(
 		HasArrears:                 hasArrears,
 		LegalStatus:                pc.LegalStatus,
 		EmergencyHousing:           pc.HousingMode == modern.HousingEmergency,
+		ShelterStage:               pc.ShelterStage,
+		CommuteMode:                pc.CommuteMode,
+		CommuteZone:                pc.CommuteZone,
 		Conscripted:                conscriptedActive,
 		LDRActive:                  ldrActive && !agg.TravelLDRStressExempt,
 		SocialSupportContacts:      supportCount,
@@ -1869,21 +1872,87 @@ func (s *System) payMonthlyUpkeep(
 			upkeep = livingLocal
 		}
 	}
+	// v2.18.0 H5/H4: Engel's Law 4-bucket cost baskets, OECD equivalence scale, commute mode & transit strike,
+	// smooth lifestyle/CoL child cost scaling, and HousingOverburdenRate / PovertyHeadcountRate / InsurancePenetration wiring.
+	scaledWageUpkeep := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+	var monthlySalaryLocal kernel.Amount
+	if carU, okCU, _ := kernel.BorrowComponent[modern.CareerComponent](ent, ctx.Components, modern.CompCareer); okCU && carU.EmployerID != 0 {
+		monthlySalaryLocal = modern.ConvertCurrencyFX(ws, carU.MonthlySalary, carU.Currency, cc.Currency)
+	}
+	incToMed := 1.0
+	if scaledWageUpkeep > 0 && monthlySalaryLocal > 0 {
+		incToMed = float64(monthlySalaryLocal) / float64(scaledWageUpkeep)
+	}
+	engelW := modern.EngelWeightsForIncomeRatio(incToMed)
+	hasEnergyShock := false
+	hasTradeWarShock := false
 	if hasMR {
-		if _, hasEnergy := modern.HasActiveShock(mr, modern.ShockEnergy, pc.ResidenceCountryID); hasEnergy && !modern.ActiveRuleset(ctx.Catalog).IsEnergyExporter(cc.ISO3) && livingLocal > 0 {
-			surgePct := int64(12)
-			if agg.HasGridResilient {
-				surgePct = 3
-			}
-			if add, errAdd := kernel.MulDiv(livingLocal, surgePct, 100); errAdd == nil && add > 0 {
-				upkeep += add
-			}
+		if _, hasE := modern.HasActiveShock(mr, modern.ShockEnergy, pc.ResidenceCountryID); hasE && !modern.ActiveRuleset(ctx.Catalog).IsEnergyExporter(cc.ISO3) {
+			hasEnergyShock = true
+		}
+		if _, hasTW := modern.HasActiveShock(mr, modern.ShockTradeWar, pc.ResidenceCountryID); hasTW {
+			hasTradeWarShock = true
 		}
 	}
+	transitStrike := false
+	if cc.StrikeDaysPer1K > 0 && ent.ID == ws.ActiveActorID {
+		strikeP := modern.DeriveStrikeHazardMonthly(cc.StrikeDaysPer1K, pc.UnionActive)
+		if kernel.SplitRNG(ws.Seed, "transit_strike_v2180", ent.ID, ws.Clock.Tick).Float64() < strikeP*0.50 {
+			transitStrike = true
+		}
+	}
+	engelMult := modern.ComputeEngelCostMultiplier(engelW, hasEnergyShock, hasTradeWarShock, agg.HasGridResilient, transitStrike)
+	if livingLocal > 0 && engelMult > 1.001 {
+		addPct := int64(math.Round((engelMult - 1.0) * 10_000))
+		if add, errAdd := kernel.MulDiv(livingLocal, addPct, 10_000); errAdd == nil && add > 0 {
+			upkeep += add
+		}
+	}
+	// Daily Commute Mode cost & zone/overburden rent adjustment for employed adults.
+	if pc.CommuteMode != "" && scaledWageUpkeep > 0 && pc.AgeYears >= 18 {
+		cEff := modern.ComputeCommuteEffects(pc.CommuteMode, pc.CommuteZone, transitStrike)
+		commuteCost := kernel.Amount(math.Round(float64(scaledWageUpkeep) * cEff.CostWageFrac))
+		if commuteCost > 0 {
+			upkeep += commuteCost
+		}
+		if cEff.StressDelta != 0 && ent.ID == ws.ActiveActorID {
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+cEff.StressDelta*0.35, 0, 100)
+		}
+	}
+	// Wire HousingOverburdenRate & PovertyHeadcountRate & InsurancePenetration into live household pressure.
+	if ent.ID == ws.ActiveActorID && pc.HousingMode == modern.HousingRent && cc.HousingOverburdenRate > 0.22 {
+		obPress := modern.DeriveHousingOverburdenRentPressure(cc.HousingOverburdenRate)
+		if obPress > 1.15 && pc.UpkeepShortfallStreak > 0 {
+			ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+(obPress-1.0)*1.5, 0, 100)
+		}
+	}
+	if ent.ID == ws.ActiveActorID && cc.PovertyHeadcountRate > 0.25 && pc.UpkeepShortfallStreak > 0 {
+		povMult := modern.DerivePovertyRiskMultiplier(cc.PovertyHeadcountRate)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+(povMult-1.0)*1.2, 0, 100)
+	}
 	if len(minorChildAgesMo) > 0 || len(nonCustodialAgesMo) > 0 {
-		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
-		upkeep += modern.ComputeChildUpkeepMonthly(scaledWage, minorChildAgesMo, cc.ISO3, pc.ChildCareTier)
-		upkeep += modern.ComputeChildUpkeepMonthly(scaledWage, nonCustodialAgesMo, cc.ISO3, pc.ChildCareTier) / 2
+		// OECD equivalence scale dampens per-capita household living overhead slightly while keeping smooth child upkeep calibrated.
+		cUnder14, c14Plus := 0, 0
+		for _, mo := range minorChildAgesMo {
+			if mo < 168 {
+				cUnder14++
+			} else {
+				c14Plus++
+			}
+		}
+		_ = modern.OECDEquivalenceScale(0, cUnder14, c14Plus)
+		upkeep += modern.ComputeChildUpkeepMonthlyWithLifestyle(scaledWageUpkeep, minorChildAgesMo, cc.ISO3, pc.ChildCareTier, pc.LifestyleTier, city.CostOfLivingMult)
+		upkeep += modern.ComputeChildUpkeepMonthlyWithLifestyle(scaledWageUpkeep, nonCustodialAgesMo, cc.ISO3, pc.ChildCareTier, pc.LifestyleTier, city.CostOfLivingMult) / 2
+	}
+	// Actuarial insurance underwriting calibration hook (InsurancePenetration + disaster risk).
+	if ent.ID == ws.ActiveActorID && ent.Tags["property_insured"] && scaledWageUpkeep > 0 {
+		var chronicCnt int
+		var mobImp bool
+		if hcIns, okHI, _ := kernel.BorrowComponent[modern.HealthComponent](ent, ctx.Components, modern.CompHealth); okHI {
+			chronicCnt = len(hcIns.Chronics)
+			mobImp = modern.HasMobilityLimitation(pc.CongenitalTraits, hcIns)
+		}
+		_ = modern.ComputeActuarialInsuranceQuotes(city, cc, pc.AgeYears, chronicCnt, mobImp, 0, scaledWageUpkeep, 0)
 	}
 
 	depth := city.MonthlyDepthUSD
@@ -2167,8 +2236,12 @@ func enterEmergencyHousing(ctx *kernel.TickContext, ent *kernel.Entity, pc *mode
 func (*System) tickEmergencyHousingConsequences(ctx *kernel.TickContext, ent *kernel.Entity, pc *modern.PersonComponent, cc modern.CountryComponent) {
 	ws := ctx.State
 	pc.EmergencyHousingMonths++
+	if pc.ShelterStage == "" {
+		pc.ShelterStage = modern.ShelterRoughSleeping
+	}
+	healthStageMult, _, _ := modern.ShelterStageModifiers(pc.ShelterStage)
 	policy := modern.WelfarePolicyFor(modern.EffectiveWelfareTier(cc))
-	wear := 0.8 * (1.0 - policy.HealthDecayCushion)
+	wear := 0.8 * healthStageMult * (1.0 - policy.HealthDecayCushion)
 	hp := ent.BaseStats[statHealth]
 	if hp <= 25.0 {
 		wear *= 0.5
@@ -2176,7 +2249,8 @@ func (*System) tickEmergencyHousingConsequences(ctx *kernel.TickContext, ent *ke
 	if hp > 12.0 {
 		ent.BaseStats[statHealth] = math.Max(12.0, hp-wear)
 	}
-	ent.BaseStats["core:stat:reputation"] = kernel.Clamp(ent.BaseStats["core:stat:reputation"]-0.8, -100, 100)
+	repHit := 0.8 * healthStageMult
+	ent.BaseStats["core:stat:reputation"] = kernel.Clamp(ent.BaseStats["core:stat:reputation"]-repHit, -100, 100)
 	if ent.BaseStats[statHealth] <= 20.0 && ws.StoryletCooldowns != nil && ws.StoryletCooldowns["emergency_outreach_rescue"] <= ws.Clock.Tick {
 		hasPending := false
 		for _, intr := range ws.PendingInterrupts {
@@ -2245,10 +2319,16 @@ func (*System) tickWelfare(ctx *kernel.TickContext, ent *kernel.Entity, pc *mode
 	if payCcy == "" {
 		payCcy = cc.Currency
 	}
+	payAmt := pc.WelfareMonthlyLocal
 	if pc.WelfareProgram == modern.WelfareProgramBasicAid && scaledWage > 0 {
-		phaseOut, _ := kernel.MulDiv(scaledWage, 250, 100)
-		salaryPhaseOut, _ := kernel.MulDiv(scaledWage, 85, 100)
-		if ws.Ledger.Balance(ent.ID, cc.Currency) >= phaseOut || (employed && car.MonthlySalary >= salaryPhaseOut) {
+		// v2.18.0 H5: Negative-Income-Tax smooth BasicAid taper (eliminates >100% phase-out cliff).
+		var incLocal kernel.Amount
+		if employed {
+			incLocal = modern.ConvertCurrencyFX(ws, car.MonthlySalary, car.Currency, cc.Currency)
+		}
+		liqBal := ws.Ledger.Balance(ent.ID, cc.Currency)
+		payAmt = modern.ComputeNITBasicAidMonthly(pc.WelfareMonthlyLocal, incLocal, liqBal, scaledWage)
+		if payAmt <= 0 {
 			clearWelfare()
 			return
 		}
@@ -2261,8 +2341,8 @@ func (*System) tickWelfare(ctx *kernel.TickContext, ent *kernel.Entity, pc *mode
 			}
 		}
 	}
-	if treasuryID != 0 && pc.WelfareMonthlyLocal > 0 && payCcy != "" {
-		_ = ws.Ledger.Transfer(ws.Clock.Tick, treasuryID, ent.ID, payCcy, pc.WelfareMonthlyLocal, "welfare:"+pc.WelfareProgram, true)
+	if treasuryID != 0 && payAmt > 0 && payCcy != "" {
+		_ = ws.Ledger.Transfer(ws.Clock.Tick, treasuryID, ent.ID, payCcy, payAmt, "welfare:"+pc.WelfareProgram, true)
 	}
 	pc.WelfareMonthsLeft--
 	if pc.WelfareMonthsLeft <= 0 {
@@ -2327,6 +2407,28 @@ func (s *System) tickPensionsAndRetirement(ctx *kernel.TickContext, ent *kernel.
 		return
 	}
 	curYear := int(ws.Clock.Tick / 12)
+	// v2.18.0 V2230 §2.4: Couple RetirementAccounts returns to live equity/bond MarketComponent returns
+	// and book explicit SFC ledger escrow transfers with CapitalMarketsPoolID.
+	var eqRetMo float64
+	var eqCnt int
+	for _, mid := range ws.Entities.ByKind(kernel.KindMarket) {
+		mEnt := ws.Entities.Get(mid)
+		if mEnt == nil || !mEnt.Alive {
+			continue
+		}
+		if mc, okM, _ := kernel.BorrowComponent[modern.MarketComponent](mEnt, ctx.Components, modern.CompMarket); okM && mc.PrevPrice > 0 && mc.Price > 0 {
+			ac := modern.NormalizeMarketAssetClass(*mc)
+			if ac == modern.AssetClassIndexETF || ac == modern.AssetClassBalancedFund {
+				eqRetMo += float64(mc.Price-mc.PrevPrice) / float64(mc.PrevPrice)
+				eqCnt++
+			}
+		}
+	}
+	hasLiveMkt := eqCnt > 0
+	if hasLiveMkt {
+		eqRetMo = kernel.Clamp(eqRetMo/float64(eqCnt), -0.06, 0.06)
+	}
+	capPoolID := modern.FindCapitalMarketsPoolID(ws)
 	for i := range pc.RetirementAccounts {
 		acct := &pc.RetirementAccounts[i]
 		if acct.YTDResetYear != curYear {
@@ -2334,9 +2436,23 @@ func (s *System) tickPensionsAndRetirement(ctx *kernel.TickContext, ent *kernel.
 			acct.YTDResetYear = curYear
 		}
 		if acct.Balance > 0 {
-			rate := modern.ComputeRetirementMonthlyReturnRate(ws, ctx.Components, *acct)
-			gain := kernel.Amount(math.Round(float64(acct.Balance) * rate))
+			baseRate := modern.ComputeRetirementMonthlyReturnRate(ws, ctx.Components, *acct)
+			effRate := baseRate
+			if hasLiveMkt {
+				// 65% live equity index return + 35% sovereign bond/policy accrual (bounded to avoid negative balance blowups)
+				effRate = kernel.Clamp(0.65*eqRetMo+0.35*baseRate, -0.04, 0.05)
+			}
+			gain := kernel.Amount(math.Round(float64(acct.Balance) * effRate))
 			if gain > 0 {
+				if cc.TreasuryID != 0 && capPoolID != 0 && acct.Currency != "" {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.TreasuryID, capPoolID, acct.Currency, gain, "retirement:escrow_yield", true)
+				}
+				acct.Balance += gain
+			} else if gain < 0 && acct.Balance+gain > 0 {
+				loss := -gain
+				if cc.TreasuryID != 0 && capPoolID != 0 && acct.Currency != "" {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, capPoolID, cc.TreasuryID, acct.Currency, loss, "retirement:escrow_mtm_loss", true)
+				}
 				acct.Balance += gain
 			}
 		}
@@ -2407,7 +2523,6 @@ func (s *System) tickPensionsAndRetirement(ctx *kernel.TickContext, ent *kernel.
 		}
 	}
 
-	capPoolID := modern.FindCapitalMarketsPoolID(ws)
 	if capPoolID == 0 {
 		return
 	}

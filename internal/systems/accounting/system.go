@@ -125,6 +125,18 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	if err := s.settleFixedDeposits(ctx); err != nil {
 		return err
 	}
+	// 1a2. v2.18.0 Liquid HYSA / Mobile Micro-Savings monthly interest accrual (blocked while unbanked).
+	if err := s.settleSavingsAccounts(ctx); err != nil {
+		return err
+	}
+	// 1a3. v2.18.0 Named Country Child & Disability Benefits + Alaska PFD / Sovereign Dividends (100% SFC).
+	if err := s.settleNamedBenefitsAndDividends(ctx); err != nil {
+		return err
+	}
+	// 1a4. v2.18.0 Informal Moneylender collector pressure & stress.
+	if err := s.processMoneylenderStress(ctx); err != nil {
+		return err
+	}
 	// 1b. Conservative TrustFundAccount escrow yields (Capped 1.5%-5.5% real-anchored yield).
 	if err := s.settleTrustFundYield(ctx); err != nil {
 		return err
@@ -463,6 +475,22 @@ func (*System) settleSovereignBonds(ctx *kernel.TickContext) error {
 		tenor := modern.NormalizeBondTenor(bond.TenorMonths)
 		liveYield := modern.LiveSovereignBondYield(ws, ctx.Components, bond.CountryID, tenor)
 		bond.YieldRate = liveYield
+		// v2.18.0 H2: Inflation-Linked Sovereign Bonds (TIPS / Linkers) index Principal to live CPI (floor OriginalPrincipal).
+		if bond.IsInflationLinked && bond.IndexBaseCPI > 0 && cc.CPIIndex > 0 {
+			orig := bond.OriginalPrincipal
+			if orig <= 0 {
+				orig = bond.Principal
+				bond.OriginalPrincipal = orig
+			}
+			ratio := cc.CPIIndex / bond.IndexBaseCPI
+			if ratio < 1.0 {
+				ratio = 1.0
+			}
+			indexed := kernel.Amount(math.Round(float64(orig) * ratio))
+			if indexed > 0 {
+				bond.Principal = indexed
+			}
+		}
 		couponRate := bond.CouponRate
 		if couponRate <= 0 {
 			couponRate = liveYield
@@ -670,7 +698,7 @@ func (*System) settleFixedDeposits(ctx *kernel.TickContext) error {
 	return nil
 }
 
-func (*System) settleOffshorePrivateBankYield(ctx *kernel.TickContext) error {
+func (s *System) settleOffshorePrivateBankYield(ctx *kernel.TickContext) error {
 	ws := ctx.State
 	capPoolID := modern.FindCapitalMarketsPoolID(ws)
 	if capPoolID == 0 {
@@ -709,13 +737,15 @@ func (*System) settleOffshorePrivateBankYield(ctx *kernel.TickContext) error {
 		}
 		pc := *pcPtr
 		agg := modern.AggregateActorItemEffects(ws, ctx.Components, ctx.Catalog, pid, nil, nil, &pc, nil)
-		annualRate := modern.OffshorePrivateBankYieldRate(pc.OffshoreJurisdiction, agg.WealthYieldBonusBps)
+		// v2.18.0 V2230 §2.5: Anchor offshore yields to host jurisdiction's live sovereign policy/bond yields
+		// and draw yield from host sovereign treasury (falling back to non-US pool/treasury if unpromoted).
+		annualRate, hostTreasuryID := s.resolveHostOffshoreYieldAndPayer(ctx, pc.OffshoreJurisdiction, agg.WealthYieldBonusBps, usdTreasuryID)
 		monthlyBps := int64(math.Round((annualRate / tpyF) * 100_000.0))
 		yieldUSD, mErr := kernel.MulDiv(pc.OffshoreBalanceUSD, monthlyBps, 100_000)
 		if mErr != nil || yieldUSD <= 0 {
 			continue
 		}
-		if err := ws.Ledger.Transfer(ws.Clock.Tick, usdTreasuryID, capPoolID, resCcy, yieldUSD, "offshore:private_bank_yield", true); err != nil {
+		if err := ws.Ledger.Transfer(ws.Clock.Tick, hostTreasuryID, capPoolID, resCcy, yieldUSD, "offshore:private_bank_yield", true); err != nil {
 			return err
 		}
 		netYieldUSD := yieldUSD
@@ -1055,23 +1085,17 @@ func (*System) processQuarterlyCreditScore(ctx *kernel.TickContext, onTimeByPaye
 			continue
 		}
 		onTime := onTimeByPayer[pid]
-		if onTime > 0 {
-			capScore := 760.0
-			if oldestAgeByPayer[pid] >= 24 {
-				capScore = 850.0
-			}
-			if cs < capScore {
-				gain := math.Min(6.0, float64(onTime)*2.0)
-				cs = math.Min(capScore, cs+gain)
-			}
-		}
+		var util float64
 		if lim := clLimByPayer[pid]; lim > 0 {
-			util := float64(clBalByPayer[pid]) / float64(lim)
-			if util > 0.80 {
-				cs -= 5.0
-			} else if util > 0.50 {
-				cs -= 2.0
-			}
+			util = float64(clBalByPayer[pid]) / float64(lim)
+		}
+		hasDelinq := false
+		if pc, okP, _ := kernel.BorrowComponent[modern.PersonComponent](ent, ctx.Components, modern.CompPerson); okP {
+			hasDelinq = pc.DebtDistressStreak > 0 || ws.Clock.Tick < pc.BankruptUntilTick
+		}
+		// v2.18.0 H5: Continuous FICO target-score reversion when active credit/delinquency exists.
+		if onTime > 0 || clLimByPayer[pid] > 0 || hasDelinq {
+			cs = modern.ContinuousFICOScoreStep(cs, util, onTime, oldestAgeByPayer[pid], hasDelinq)
 		}
 		ent.BaseStats[statCreditScore] = kernel.Clamp(cs, 300, 850)
 	}

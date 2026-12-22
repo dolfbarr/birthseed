@@ -299,6 +299,9 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		if m.LaunchMultipleBirthMode != "" {
 			studioTag += " · [^D] " + m.tr("ui.studio.mult."+m.LaunchMultipleBirthMode)
 		}
+		if m.LaunchBankingTier != "" {
+			studioTag += " · [^V] " + m.tr("ui.banking_tier."+m.LaunchBankingTier)
+		}
 		if m.LaunchFamilyStructure != "" {
 			studioTag += " · [^F] " + m.tr("ui.studio.fam."+m.LaunchFamilyStructure)
 		}

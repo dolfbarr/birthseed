@@ -101,7 +101,9 @@ func ComputeUnifiedEstateValuationUSD(ws *kernel.WorldState, comps *kernel.Compo
 				}
 			}
 		case kernel.KindItem:
-			if dc, ok, _ := kernel.GetComponent[DepositComponent](target, comps, CompDeposit); ok && dc.Principal > 0 {
+			if sav, okS, _ := kernel.GetComponent[SavingsAccountComponent](target, comps, CompSavings); okS && sav.Balance > 0 {
+				out.BondsAndCDsUSD += ConvertCurrencyFX(ws, sav.Balance, sav.Currency, kernel.ReserveCurrency)
+			} else if dc, ok, _ := kernel.GetComponent[DepositComponent](target, comps, CompDeposit); ok && dc.Principal > 0 {
 				out.BondsAndCDsUSD += ConvertCurrencyFX(ws, dc.Principal+dc.AccruedInterest, dc.Currency, kernel.ReserveCurrency)
 			} else if bc, ok, _ := kernel.GetComponent[BondHoldingComponent](target, comps, CompBond); ok && bc.Principal > 0 {
 				val := EstimateBondMarketValue(ws, comps, bc)
@@ -282,6 +284,15 @@ func RaiseEstateLiquidityUSD(
 		}
 		t := ws.Entities.Get(edge.To)
 		if t == nil || !t.Alive || t.Kind != kernel.KindItem {
+			continue
+		}
+		if sav, okS, _ := kernel.GetComponent[SavingsAccountComponent](t, comps, CompSavings); okS && sav.Balance > 0 && sav.FrozenByCountryID == 0 && capPoolID != 0 {
+			if err := ws.Ledger.Transfer(ws.Clock.Tick, capPoolID, ownerID, sav.Currency, sav.Balance, "estate:savings_liquidation", true); err == nil {
+				raisedUSD += ConvertCurrencyFX(ws, sav.Balance, sav.Currency, kernel.ReserveCurrency)
+				ws.Graph.Remove(edge.ID)
+				t.Alive = false
+				count++
+			}
 			continue
 		}
 		if dc, ok, _ := kernel.GetComponent[DepositComponent](t, comps, CompDeposit); ok && dc.Principal > 0 && dc.FrozenByCountryID == 0 && capPoolID != 0 {
