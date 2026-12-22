@@ -105,9 +105,9 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.23.1)', () => {
     await page.locator('[data-world-sub="mobility"]').click();
     await expect(page.locator('#world-content')).toContainText('Passports', { timeout: 10_000 });
     await page.locator('[data-world-sub="geo"]').click();
-    await expect(page.locator('#world-content table')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#world-content table').first()).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-world-sub="remit"]').click();
-    await expect(page.locator('#world-content table')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#world-content table').first()).toBeVisible({ timeout: 10_000 });
 
     // Group 5: People & Power -> Family Tree, Secrets, Underground, Civic, Inventory, Legacy & Estate
     await page.locator('#tab-people').click();
@@ -128,8 +128,10 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.23.1)', () => {
     await page.locator('#tab-story').click();
     await page.locator('[data-story-sub="chronicle"]').click();
     await expect(page.locator('#chronicle-list')).toBeVisible();
-    await page.locator('[data-story-sub="dag"]').click();
-    await expect(page.locator('#story-dag-wrap .viz-svg-dag')).toBeVisible({ timeout: 10_000 });
+    await page.keyboard.press('F6');
+    await expect(page.locator('#dlg-timelines')).toBeVisible({ timeout: 5_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dlg-timelines')).toBeHidden({ timeout: 5_000 });
     await page.locator('[data-story-sub="book"]').click();
     await page.locator('#btn-export-menu').click();
     await expect(page.locator('#export-dropdown-menu')).toBeVisible();

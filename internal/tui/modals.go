@@ -1225,7 +1225,7 @@ func (m *Model) RenderInterruptModal(intr kernel.PendingInterrupt, width, height
 			lockTag = pickLang(ru, " [Need cash]", " [Нет средств]")
 		}
 		y1 := len(lines)
-		row := FitWidth(fmt.Sprintf("%s[%d] %s%s", prefix, i+1, m.client().RenderTextRef(m.Lang, ch.Label), lockTag), innerW)
+		row := FitWidth(fmt.Sprintf("%s[%d] %s%s", prefix, i+1, sim.StripEventChoiceStatSpoilers(m.client().RenderTextRef(m.Lang, ch.Label)), lockTag), innerW)
 		if i == m.InterruptCursor {
 			lines = append(lines, m.Theme.Selected.Render(row))
 		} else if !selectable {

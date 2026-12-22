@@ -114,6 +114,12 @@ export function renderCapitalPanel(sub, data, onApply) {
           <td class="num">${esc(String(r.fee_bps ?? 0))} bps</td>
           <td class="num">${esc(formatMoney(r.active_monthly))}</td>
           <td><span class="pill ${r.blocked ? 'pill-crit' : 'pos'}">${esc(r.blocked ? (ru ? 'Заблокировано' : 'Blocked') : (r.sponsorship_label || r.sponsorship || (ru ? 'Открыт' : 'Open')))}</span></td>
+          <td>
+            ${!r.blocked && age >= 18 ? `<div class="action-row">
+              <button class="cmd-btn" data-remit-send="${esc(r.entity_id)}" type="button">${esc(ru ? 'Отправить $500' : 'Wire $500')}</button>
+              <button class="cmd-btn" data-remit-sponsor="${esc(r.entity_id)}" type="button">${esc(ru ? 'Спонсор визы' : 'Sponsor Visa')}</button>
+            </div>` : '—'}
+          </td>
         </tr>`).join('');
       wrap.innerHTML = `
         <div class="kpi-strip">
@@ -121,7 +127,7 @@ export function renderCapitalPanel(sub, data, onApply) {
         </div>
         <div class="data-table-wrap">
           <table class="data-table">
-            <thead><tr><th>${esc(ru ? 'Получатель' : 'Recipient')}</th><th>${esc(ru ? 'Связь' : 'Relation')}</th><th>ISO3</th><th class="num">${esc(ru ? 'Комиссия' : 'Fee')}</th><th class="num">${esc(ru ? 'В месяц' : 'Monthly Wire')}</th><th>${esc(ru ? 'Статус / Виза' : 'Status / Visa')}</th></tr></thead>
+            <thead><tr><th>${esc(ru ? 'Получатель' : 'Recipient')}</th><th>${esc(ru ? 'Связь' : 'Relation')}</th><th>ISO3</th><th class="num">${esc(ru ? 'Комиссия' : 'Fee')}</th><th class="num">${esc(ru ? 'В месяц' : 'Monthly Wire')}</th><th>${esc(ru ? 'Статус / Виза' : 'Status / Visa')}</th><th>${esc(ru ? 'Действия' : 'Actions')}</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>`;
@@ -153,6 +159,16 @@ export function renderCapitalPanel(sub, data, onApply) {
       </div>`;
   }
 
+  wrap.querySelectorAll('[data-remit-send]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (onApply) onApply('send_remittance_one_off', { recipient_id: Number(btn.dataset.remitSend), amount: 50000 });
+    });
+  });
+  wrap.querySelectorAll('[data-remit-sponsor]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (onApply) onApply('sponsor_relative_visa', { relative_id: Number(btn.dataset.remitSponsor) });
+    });
+  });
   wrap.querySelectorAll('[data-cap-act]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!state.bundle || !state.bundle.overview || !onApply) return;

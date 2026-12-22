@@ -150,7 +150,24 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
     }
 
     const legalClean = String(m.legal_status || '').toLowerCase() === 'clean' || String(m.legal_status || '').toLowerCase() === 'чист';
+    const prisonRoutines = Array.isArray(m.routines) ? m.routines : [];
+    const prisonHTML = m.incarcerated && prisonRoutines.length ? `
+      <div class="card" id="prison-routine-panel">
+        <div class="section-header-row">
+          <strong class="card-title">${esc(ru ? 'Тюремный режим и УДО' : 'Custodial Prison Routine & Parole')}</strong>
+          <span class="pill warn">${esc(formatMonths(m.prison_months_left || 0, state.lang))} · ${esc(ru ? 'Поведение' : 'Behavior')} ${Math.round(m.good_behavior || 0)}%</span>
+        </div>
+        <div class="card-grid-2">
+          ${prisonRoutines.map((rt) => `
+            <div class="sub-card ${rt.active ? 'selected-card' : ''}">
+              <div class="kv-row"><strong>${esc(rt.title)}</strong>${rt.active ? `<span class="pill pos">${esc(ru ? 'Активен' : 'Active')}</span>` : ''}</div>
+              <div class="muted small-note">${esc(rt.desc)}</div>
+              <button class="cmd-btn ${rt.active ? 'cmd-primary' : ''}" data-pow-cmd="set_prison_routine" data-pow-id="${esc(rt.id)}" ${rt.active ? 'disabled' : ''} type="button">${esc(rt.active ? (ru ? 'Текущий' : 'Current') : (ru ? 'Выбрать' : 'Select'))}</button>
+            </div>`).join('')}
+        </div>
+      </div>` : '';
     wrap.innerHTML = `
+      ${prisonHTML}
       <div class="kpi-strip">
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Правовой статус' : 'Legal Status')}</div><div class="kpi-val ${legalClean ? 'pos' : 'warn'}">${esc(m.legal_status || (ru ? 'Чист' : 'Clean'))}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Розыск' : 'Illicit Heat')}</div><div class="kpi-val ${heat >= 50 ? 'neg' : 'warn'}">${esc(String(heat))}/100</div></div>
@@ -385,6 +402,8 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
         onApply(cmd, { secret_id: btn.dataset.powId, demand_kind: 'cash' });
       } else if (cmd === 'commit_offense') {
         onApply(cmd, { offense_id: btn.dataset.powId });
+      } else if (cmd === 'set_prison_routine') {
+        onApply(cmd, { routine: btn.dataset.powId });
       } else if (cmd === 'declare_candidacy') {
         onApply(cmd, { target_rung: Number(btn.dataset.powRung), target_role: btn.dataset.powRole || '', portfolio: btn.dataset.powPort || '' });
       } else if (cmd === 'apply_civic_appointment') {

@@ -323,7 +323,7 @@ strings:
   modern.story.v2200_impeachment.body:
     text: "Legislators have filed formal articles of impeachment against your tenure as {{.Title}} over low public confidence and constitutional friction. Removal requires a supermajority floor vote (survival odds: {{.Odds}}%)."
   modern.story.v2200_impeachment.choice_defend:
-    text: "Contest the floor impeachment vote ({{.Odds}}% acquittal)"
+    text: "Contest the floor impeachment vote"
   modern.story.v2200_impeachment.choice_censure:
     text: "Accept formal legislative censure and keep office"
   modern.story.v2200_impeachment.choice_resign:
@@ -334,7 +334,7 @@ strings:
   modern.story.v2200_recall.body:
     text: "Voters have gathered sufficient signatures to trigger a recall ballot against your term as {{.Title}} (retention odds: {{.Odds}}%)."
   modern.story.v2200_recall.choice_retain:
-    text: "Campaign to retain office ({{.Odds}}% odds)"
+    text: "Campaign to retain office"
   modern.story.v2200_recall.choice_resign:
     text: "Step down before the recall ballot"
 
@@ -343,7 +343,7 @@ strings:
   modern.story.v2200_no_confidence.body:
     text: "Ideological strain across your coalition (diameter {{.Diameter}}) has triggered a formal Vote of No Confidence in parliament (survival odds: {{.Odds}}%)."
   modern.story.v2200_no_confidence.choice_whip:
-    text: "Whip coalition partners for confidence ({{.Odds}}%)"
+    text: "Whip coalition partners for confidence"
   modern.story.v2200_no_confidence.choice_snap:
     text: "Call a snap parliamentary election"
   modern.story.v2200_no_confidence.choice_resign:

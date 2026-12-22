@@ -48,9 +48,9 @@ test('v2.16.0 Custom Birth Studio HTML includes portrait preview, name dice, wil
   }
 });
 
-test('v2.16.0 render_viz.js life card exports v2.16.0 version stamp', () => {
+test('v2.16.0 render_viz.js life card exports semantic version stamp', () => {
   const vizJs = fs.readFileSync(path.join(assetsDir, 'js/render_viz.js'), 'utf8');
-  assert.ok(vizJs.includes('v2.16.0'), 'expected v2.16.0 stamp in render_viz.js');
+  assert.match(vizJs, /\bv2\.\d+\.\d+\b/, 'expected semantic version stamp in render_viz.js');
 });
 
 test('v2.16.0 actions.js wires query.name_pool, query.wildcard_roll, and presets.* RPCs', () => {

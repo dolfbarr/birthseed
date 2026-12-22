@@ -51,10 +51,6 @@ async function sweepAllTabs(page, lang, vpLabel) {
   await expect(page.locator('#world-news-list')).toBeVisible({ timeout: 10_000 });
   await check('Story/News');
 
-  await page.locator('[data-story-sub="dag"]').click();
-  await expect(page.locator('#story-dag-wrap .viz-svg-dag')).toBeVisible({ timeout: 10_000 });
-  await check('Story/DAG');
-
   // 2. Life: Profile, Career, Education, Health & Lifestyle (Load + Dynamic Goal Builder), Housing, Benchmarks
   await page.locator('#tab-life').click();
   await page.locator('[data-life-sub="profile"]').click();

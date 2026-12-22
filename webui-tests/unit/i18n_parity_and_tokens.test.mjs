@@ -26,7 +26,7 @@ test('100% EN/RU dictionary key parity across UI_DICT, UI_COPY, and THEME_LABELS
 
 test('zero English prose leaks in RU dictionary values and zero raw snake_case tokens in EN/RU UI strings', () => {
   // Known proper nouns / acronyms legitimately shared in Russian technical UI.
-  const allowedLatinInRU = /\b(PDF|JSON|Markdown|Okabe-Ito|FIRE|WebAudio|RU|EN|USD|EUR|PPP|GDP|CPI|KPI|NDA|R1|R5)\b/g;
+  const allowedLatinInRU = /\b(PDF|JSON|Markdown|Okabe-Ito|FIRE|WebAudio|RU|EN|USD|EUR|PPP|GDP|CPI|KPI|NDA|R1|R5|Esc)\b/g;
   const ruLeaks = [];
   const snakeCaseLeaks = [];
 

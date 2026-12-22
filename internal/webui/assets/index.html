@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="obsidian">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,42 +9,44 @@
 <body>
   <header class="topbar" role="banner">
     <div class="topbar-group topbar-brand">
-      <span class="brand-badge">BIRTHSEED</span>
       <span id="hud-identity" class="hud-identity">Loading…</span>
+      <span class="topbar-vdiv" aria-hidden="true"></span>
+      <span id="hud-date-chip" class="hud-date-chip">--</span>
     </div>
 
     <div class="topbar-group topbar-transport" role="group" aria-label="Simulation Time Controls">
+      <button id="btn-play" class="cmd-btn cmd-primary" type="button" title="Play / Pause">
+        <svg class="ico" aria-hidden="true"><use id="ico-play-use" href="icons.svg#i-play"></use></svg>
+        <span id="lbl-play">Play</span>
+      </button>
       <div class="btn-seg">
-        <button id="btn-play" class="cmd-btn cmd-primary" type="button" title="Play / Pause">
-          <svg class="ico" aria-hidden="true"><use id="ico-play-use" href="icons.svg#i-play"></use></svg>
-          <span id="lbl-play">Play</span>
-        </button>
-        <button id="btn-speed" class="cmd-btn" type="button" title="Cycle Playback Speed">1x</button>
-        <button id="btn-step-1" class="cmd-btn" type="button" title="Advance 1 month">+1m</button>
-        <button id="btn-step-3" class="cmd-btn" type="button" title="Advance 3 months">+3m</button>
-        <button id="btn-step-12" class="cmd-btn" type="button" title="Advance 12 months">+12m</button>
-        <button id="btn-step-boundary" class="cmd-btn" type="button" title="Advance to Next Event or Milestone">
+        <button id="btn-speed" class="seg-btn seg-active" type="button" title="Cycle Playback Speed">1x</button>
+        <span class="seg-div" aria-hidden="true"></span>
+        <button id="btn-step-1" class="seg-btn" type="button" title="Advance 1 month">+1m</button>
+        <button id="btn-step-3" class="seg-btn" type="button" title="Advance 3 months">+3m</button>
+        <button id="btn-step-12" class="seg-btn" type="button" title="Advance 12 months">+12m</button>
+        <span class="seg-div" aria-hidden="true"></span>
+        <button id="btn-step-boundary" class="seg-btn" type="button" title="Advance to Next Event or Milestone">
           <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-skip-forward"></use></svg>
           <span id="lbl-next-event">Next Event</span>
         </button>
       </div>
-      <button id="btn-autopilot" class="cmd-btn" type="button" title="Toggle Autopilot">
-        <svg class="ico" aria-hidden="true"><use href="icons.svg#i-bot"></use></svg>
+      <button id="btn-autopilot" class="cmd-btn autopilot-chip" type="button" title="Toggle Autopilot">
+        <span id="autopilot-dot" class="status-dot" aria-hidden="true"></span>
         <span id="lbl-autopilot">Autopilot</span>
       </button>
     </div>
 
     <div class="topbar-group topbar-controls">
       <button id="btn-actions" class="cmd-btn" type="button" title="Action Command Center">
-        <svg class="ico" aria-hidden="true"><use href="icons.svg#i-search"></use></svg>
+        <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-search"></use></svg>
         <span id="lbl-actions">Actions</span>
       </button>
       <button id="btn-save" class="cmd-btn cmd-save-cta" type="button" title="Save Current Timeline Snapshot">
-        <svg class="ico" aria-hidden="true"><use href="icons.svg#i-save"></use></svg>
+        <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-save"></use></svg>
         <span id="lbl-save">Save</span>
       </button>
       <button id="btn-launch" class="cmd-btn cmd-ghost" type="button" title="New Life, Sandbox &amp; Mod Packs">
-        <svg class="ico" aria-hidden="true"><use href="icons.svg#i-rocket"></use></svg>
         <span id="lbl-launch">New Life</span>
       </button>
       <button id="btn-settings" class="cmd-btn icon-only" type="button" title="Settings" aria-label="Settings">
@@ -62,19 +64,18 @@
   </div>
 
   <main class="workstation" role="main">
-    <!-- LEFT PANE: Character Dossier, Money Snapshot, 24m Trend, Prominent Monthly Focus, Mini Markets -->
+    <!-- LEFT PANE: 3 Floating Editorial Cards (Character Dossier, Finances & 24m Delta, Monthly Focus) -->
     <aside class="pane pane-left" aria-label="Character Summary">
       <div class="pane-scroll">
-        <div class="pane-header">
-          <h2 id="lbl-dossier" class="pane-title">Character</h2>
-          <span id="badge-timeline" class="pill">Main</span>
-        </div>
-
-        <section class="block">
+        <!-- Card 1: Character Dossier -->
+        <section class="side-card" id="dossier-card">
           <div class="dossier-head-row">
             <div id="dossier-portrait" class="dossier-portrait" aria-hidden="false"></div>
             <div class="dossier-head-text">
-              <div id="dossier-name" class="entity-name">--</div>
+              <div class="dossier-name-row">
+                <div id="dossier-name" class="entity-name">--</div>
+                <span id="badge-timeline" class="pill pill-subtle">Main</span>
+              </div>
               <div id="dossier-sub" class="muted small-note">--</div>
               <div id="dossier-meta" class="meta-line">--</div>
             </div>
@@ -83,9 +84,41 @@
           <div id="dossier-moodlets" class="moodlet-strip hidden"></div>
         </section>
 
-        <section class="block divider-top" id="focus-card">
+        <!-- Card 2: Compact Finances & 24m Delta (2-Tile Cash/Net Worth + 40px Emerald Sparkline) -->
+        <section class="side-card" id="sidebar-finance-block">
           <div class="section-header-row">
-            <span id="lbl-focus" class="section-title">Monthly Focus</span>
+            <span id="lbl-cashflow" class="side-card-title">Finances &amp; 24m</span>
+            <span id="cf-delta-badge" class="pill pos hidden">--</span>
+            <button id="btn-view-cashflow" class="link-btn" type="button">Details</button>
+          </div>
+          <div class="finance-tiles-2">
+            <div class="kpi-well">
+              <span id="lbl-cf-cash" class="kpi-well-lbl">Cash</span>
+              <span id="cf-cash" class="num bold kpi-well-val">--</span>
+            </div>
+            <div class="kpi-well">
+              <span id="lbl-cf-nw" class="kpi-well-lbl">Net Worth</span>
+              <span id="cf-nw" class="num pos bold kpi-well-val">--</span>
+            </div>
+          </div>
+          <div class="finance-mini-row">
+            <span class="muted small-note"><span id="lbl-cf-net">Net / mo</span> <strong id="cf-net" class="num">--</strong></span>
+            <button id="btn-view-trajectory" class="link-btn" type="button">Chart</button>
+          </div>
+          <div id="svg-chart-wrap" class="svg-chart-wrap"></div>
+          <div class="hidden" aria-hidden="true">
+            <span id="lbl-cf-in"></span><span id="cf-in"></span>
+            <span id="lbl-cf-out"></span><span id="cf-out"></span>
+            <span id="lbl-cf-eq"></span><span id="cf-equity"></span>
+            <span id="lbl-cf-debt"></span><span id="cf-debt"></span>
+            <span id="lbl-markets"></span><div id="markets-mini"></div><button id="btn-view-markets" type="button"></button>
+          </div>
+        </section>
+
+        <!-- Card 3: Monthly Focus (Balanced 2x3 Compact Grid — Visible Above the Fold at 1280x800) -->
+        <section class="side-card" id="focus-card">
+          <div class="section-header-row">
+            <span id="lbl-focus" class="side-card-title">Monthly Focus</span>
           </div>
           <div class="focus-grid" role="group" aria-label="Monthly Focus">
             <button class="focus-pill focus-card-btn" data-focus="grind_career" type="button">
@@ -102,69 +135,47 @@
             </button>
             <button class="focus-pill focus-card-btn" data-focus="scout_deals" type="button">
               <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-compass"></use></svg>
-              <span class="focus-lbl">Side Hustle</span>
+              <span class="focus-lbl">Ventures</span>
             </button>
             <button class="focus-pill focus-card-btn focus-card-wide" data-focus="recover" type="button">
               <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-heart"></use></svg>
               <span class="focus-lbl">Rest</span>
             </button>
           </div>
-          <div id="focus-effect-hint" class="muted small-note"></div>
-        </section>
-
-        <section class="block divider-top" id="sidebar-finance-block">
-          <div class="section-header-row">
-            <span id="lbl-cashflow" class="section-title">Money Snapshot</span>
-            <button id="btn-view-cashflow" class="link-btn" type="button">Details</button>
-          </div>
-          <div class="kv-row"><span id="lbl-cf-nw">Net Worth</span><span id="cf-nw" class="num pos bold">--</span></div>
-          <div class="kv-row"><span id="lbl-cf-cash">Liquid Cash</span><span id="cf-cash" class="num bold">--</span></div>
-          <div class="kv-row"><span id="lbl-cf-in">Income / mo</span><span id="cf-in" class="num pos">--</span></div>
-          <div class="kv-row"><span id="lbl-cf-out">Expenses / mo</span><span id="cf-out" class="num neg">--</span></div>
-          <div class="kv-row"><span id="lbl-cf-net">Net / mo</span><span id="cf-net" class="num bold">--</span></div>
-          <div class="kv-row"><span id="lbl-cf-eq">Portfolio</span><span id="cf-equity" class="num accent">--</span></div>
-          <div class="kv-row"><span id="lbl-cf-debt">Total Debt</span><span id="cf-debt" class="num warn">--</span></div>
-        </section>
-
-        <section class="block divider-top spark-block">
-          <div class="section-header-row">
-            <span id="lbl-trajectory" class="section-title">24-Month Trend</span>
-            <button id="btn-view-trajectory" class="link-btn" type="button">Full Chart</button>
-          </div>
-          <div id="svg-chart-wrap" class="svg-chart-wrap"></div>
-        </section>
-
-        <section class="block divider-top">
-          <div class="section-header-row">
-            <span id="lbl-markets" class="section-title">Markets Snapshot</span>
-            <button id="btn-view-markets" class="link-btn" type="button">Open All</button>
-          </div>
-          <div id="markets-mini" class="mini-table"></div>
+          <div id="focus-effect-hint" class="focus-hint-caption"></div>
         </section>
       </div>
     </aside>
 
-    <!-- CENTER PANE: 5-Group Next-Gen Workspace (Story | Life | Money | World | People & Power) -->
+    <!-- CENTER PANE: Flush White Underline Tabs + Docked Pill Subtabs (Zero Permanent Pane Footer) -->
     <section class="pane pane-center" aria-label="Primary Workspace">
-      <div class="pane-header center-header">
+      <div class="center-header">
         <div id="primary-tablist" class="center-tabs" role="tablist" aria-label="Workspace Sections">
-          <button id="tab-story" class="center-tab active" data-tab="story" role="tab" aria-selected="true" aria-controls="panel-story" tabindex="0" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-book"></use></svg><span id="lbl-tab-story">Story</span></button>
-          <button id="tab-life" class="center-tab" data-tab="life" role="tab" aria-selected="false" aria-controls="panel-life" tabindex="-1" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-user"></use></svg><span id="lbl-tab-life">Life</span></button>
-          <button id="tab-money" class="center-tab" data-tab="money" role="tab" aria-selected="false" aria-controls="panel-money" tabindex="-1" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-coins"></use></svg><span id="lbl-tab-money">Money</span></button>
-          <button id="tab-world" class="center-tab" data-tab="world" role="tab" aria-selected="false" aria-controls="panel-world" tabindex="-1" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-map"></use></svg><span id="lbl-tab-world">World</span></button>
-          <button id="tab-people" class="center-tab" data-tab="people" role="tab" aria-selected="false" aria-controls="panel-people" tabindex="-1" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-users"></use></svg><span id="lbl-tab-people">People &amp; Power</span></button>
+          <button id="tab-story" class="center-tab active" data-tab="story" role="tab" aria-selected="true" aria-controls="panel-story" tabindex="0" type="button"><span id="lbl-tab-story">Story</span></button>
+          <button id="tab-life" class="center-tab" data-tab="life" role="tab" aria-selected="false" aria-controls="panel-life" tabindex="-1" type="button"><span id="lbl-tab-life">Life</span></button>
+          <button id="tab-money" class="center-tab" data-tab="money" role="tab" aria-selected="false" aria-controls="panel-money" tabindex="-1" type="button"><span id="lbl-tab-money">Money</span></button>
+          <button id="tab-world" class="center-tab" data-tab="world" role="tab" aria-selected="false" aria-controls="panel-world" tabindex="-1" type="button"><span id="lbl-tab-world">World</span></button>
+          <button id="tab-people" class="center-tab" data-tab="people" role="tab" aria-selected="false" aria-controls="panel-people" tabindex="-1" type="button"><span id="lbl-tab-people">People &amp; Power</span></button>
         </div>
-        <span id="center-badge" class="pill pill-accent">Prologue</span>
+        <span id="center-badge" class="hidden" aria-hidden="true"></span>
+      </div>
+
+      <!-- Parked Minimized Decision Banner (shown when user minimizes #dlg-interrupt to inspect tabs!) -->
+      <div id="minimized-decision-banner" class="minimized-decision-banner hidden" role="region" aria-label="Pending Decision">
+        <div class="min-dec-left">
+          <span class="pill pill-accent" id="min-dec-badge">Pending Decision</span>
+          <strong id="min-dec-title"></strong>
+        </div>
+        <button id="btn-reopen-interrupt" class="cmd-btn cmd-primary" type="button">Reopen Decision</button>
       </div>
 
       <div class="pane-scroll center-scroll">
-        <!-- Group 1: Story (Life Book, Chronicle, World News, Timelines DAG) -->
+        <!-- Group 1: Story (Life Book, Chronicle, World News — Timelines moved to Settings / F6) -->
         <div id="panel-story" class="center-panel" role="tabpanel" aria-labelledby="tab-story">
           <div class="sub-nav" role="group" aria-label="Story Views">
-            <button class="cmd-btn cmd-primary" data-story-sub="book" type="button">Life Book</button>
-            <button class="cmd-btn" data-story-sub="chronicle" type="button">Chronicle</button>
-            <button class="cmd-btn" data-story-sub="news" type="button">World News</button>
-            <button class="cmd-btn" data-story-sub="dag" type="button">Timelines</button>
+            <button class="sub-pill active" data-story-sub="book" type="button">Life Book</button>
+            <button class="sub-pill" data-story-sub="chronicle" type="button">Chronicle</button>
+            <button class="sub-pill" data-story-sub="news" type="button">World News</button>
           </div>
           <div id="story-sub-book">
             <div class="memoir-controls">
@@ -183,71 +194,77 @@
                   </select>
                 </label>
               </div>
-              <div class="dropdown-wrap">
-                <button id="btn-export-menu" class="cmd-btn" type="button" aria-haspopup="menu" aria-expanded="false">
-                  <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-download"></use></svg>
-                  <span id="lbl-export-menu">Export</span>
-                  <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-down"></use></svg>
-                </button>
-                <div id="export-dropdown-menu" class="dropdown-menu hidden" role="menu">
-                  <button id="btn-export-pdf" class="dropdown-item" type="button" role="menuitem">
-                    <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-file-text"></use></svg>
-                    <span id="lbl-exp-pdf">Life Album PDF</span>
-                  </button>
-                  <button id="btn-export-md" class="dropdown-item" type="button" role="menuitem">
+              <div class="footer-btn-group">
+                <span id="book-footer-left" class="muted small-note">Prologue</span>
+                <button id="btn-prev-chap" class="cmd-btn" type="button"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-left"></use></svg> <span id="lbl-prev-chap">Prev</span></button>
+                <button id="btn-next-chap" class="cmd-btn" type="button"><span id="lbl-next-chap">Next</span> <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-right"></use></svg></button>
+                <button id="btn-toggle-log" class="hidden" type="button">Book / Log</button>
+                <div class="dropdown-wrap">
+                  <button id="btn-export-menu" class="cmd-btn" type="button" aria-haspopup="menu" aria-expanded="false">
                     <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-download"></use></svg>
-                    <span id="lbl-exp-md">Memoir Markdown</span>
+                    <span id="lbl-export-menu">Export</span>
+                    <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-down"></use></svg>
                   </button>
-                  <button id="btn-export-json" class="dropdown-item" type="button" role="menuitem">
-                    <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-download"></use></svg>
-                    <span id="lbl-exp-json">Memoir JSON</span>
-                  </button>
+                  <div id="export-dropdown-menu" class="dropdown-menu hidden" role="menu">
+                    <button id="btn-export-pdf" class="dropdown-item" type="button" role="menuitem">
+                      <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-file-text"></use></svg>
+                      <span id="lbl-exp-pdf">Life Album PDF</span>
+                    </button>
+                    <button id="btn-export-md" class="dropdown-item" type="button" role="menuitem">
+                      <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-download"></use></svg>
+                      <span id="lbl-exp-md">Memoir Markdown</span>
+                    </button>
+                    <button id="btn-export-json" class="dropdown-item" type="button" role="menuitem">
+                      <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-download"></use></svg>
+                      <span id="lbl-exp-json">Memoir JSON</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
             <article id="book-article" class="book-article"></article>
           </div>
           <div id="story-sub-chronicle" class="hidden">
-            <div id="on-this-day-strip" class="card hidden"></div>
             <div class="chron-toolbar">
-              <input id="chron-search" class="text-input chron-search-input" type="search" placeholder="Search chronicle…">
+              <div class="search-field-wrap">
+                <svg class="ico-xs search-field-ico" aria-hidden="true"><use href="icons.svg#i-search"></use></svg>
+                <input id="chron-search" class="text-input chron-search-input" type="search" placeholder="Search chronicle…">
+              </div>
               <button id="btn-chron-milestones" class="cmd-btn" type="button">
                 <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-star"></use></svg>
                 <span id="lbl-chron-milestones">Bookmarked</span>
               </button>
               <button id="btn-add-note" class="cmd-btn" type="button">
-                <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-note"></use></svg>
+                <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-plus"></use></svg>
                 <span id="lbl-add-note">Note</span>
               </button>
             </div>
-            <div class="sub-nav-inline" id="chron-filters">
-              <button class="cmd-btn cmd-primary" data-chron-cat="all" type="button">All</button>
-              <button class="cmd-btn" data-chron-cat="career" type="button">Career</button>
-              <button class="cmd-btn" data-chron-cat="finance" type="button">Finance</button>
-              <button class="cmd-btn" data-chron-cat="social" type="button">Family</button>
-              <button class="cmd-btn" data-chron-cat="health" type="button">Health</button>
-              <button class="cmd-btn" data-chron-cat="event" type="button">Choices</button>
+            <div class="sub-nav-inline chron-cat-pills" id="chron-filters">
+              <button class="filter-pill active" data-chron-cat="all" type="button">All</button>
+              <button class="filter-pill" data-chron-cat="career" type="button">Career</button>
+              <button class="filter-pill" data-chron-cat="finance" type="button">Finance</button>
+              <button class="filter-pill" data-chron-cat="social" type="button">Family</button>
+              <button class="filter-pill" data-chron-cat="health" type="button">Health</button>
+              <button class="filter-pill" data-chron-cat="event" type="button">Choices</button>
             </div>
+            <div id="on-this-day-strip" class="card otd-card hidden"></div>
             <div id="chronicle-list" class="chronicle-list"></div>
             <div id="chron-scroll-sentinel" class="chron-scroll-sentinel" aria-live="polite"></div>
           </div>
           <div id="story-sub-news" class="hidden">
             <div id="world-news-list" class="chronicle-list"></div>
           </div>
-          <div id="story-sub-dag" class="hidden">
-            <div id="story-dag-wrap"></div>
-          </div>
         </div>
 
         <!-- Group 2: Life -->
         <div id="panel-life" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-life">
           <div class="sub-nav" role="group" aria-label="Life Views">
-            <button class="cmd-btn cmd-primary" data-life-sub="profile" type="button">Profile &amp; Identity</button>
-            <button class="cmd-btn" data-life-sub="career" type="button">Career</button>
-            <button class="cmd-btn" data-life-sub="education" type="button">Education &amp; Credentials</button>
-            <button class="cmd-btn" data-life-sub="health" type="button">Health &amp; Lifestyle</button>
-            <button class="cmd-btn" data-life-sub="housing" type="button">Housing</button>
-            <button class="cmd-btn" data-life-sub="benchmarks" type="button">Benchmarks</button>
+            <button class="sub-pill active" data-life-sub="profile" type="button">Profile &amp; Identity</button>
+            <button class="sub-pill" data-life-sub="career" type="button">Career</button>
+            <button class="sub-pill" data-life-sub="education" type="button">Education &amp; Credentials</button>
+            <button class="sub-pill" data-life-sub="health" type="button">Health &amp; Lifestyle</button>
+            <button class="sub-pill" data-life-sub="housing" type="button">Housing</button>
+            <button class="sub-pill" data-life-sub="benchmarks" type="button">Benchmarks</button>
           </div>
           <div id="life-content" class="panel-body-stack"></div>
         </div>
@@ -255,18 +272,18 @@
         <!-- Group 3: Money -->
         <div id="panel-money" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-money">
           <div class="sub-nav" role="group" aria-label="Money Views">
-            <button class="cmd-btn cmd-primary" data-money-sub="cashflow" type="button">Cashflow &amp; Taxes</button>
-            <button class="cmd-btn" data-money-sub="balance" type="button">Balance Sheet &amp; Loans</button>
-            <button class="cmd-btn" data-money-sub="markets" type="button">Markets</button>
-            <button class="cmd-btn" data-money-sub="businesses" type="button">Businesses</button>
-            <button class="cmd-btn" data-money-sub="fo" type="button">Family Office</button>
-            <button class="cmd-btn" data-money-sub="planners" type="button">Planners</button>
-            <button class="cmd-btn" data-money-sub="ledger" type="button">Audit Ledger</button>
+            <button class="sub-pill active" data-money-sub="cashflow" type="button">Cashflow &amp; Taxes</button>
+            <button class="sub-pill" data-money-sub="balance" type="button">Balance Sheet &amp; Loans</button>
+            <button class="sub-pill" data-money-sub="markets" type="button">Markets</button>
+            <button class="sub-pill" data-money-sub="businesses" type="button">Businesses</button>
+            <button class="sub-pill" data-money-sub="fo" type="button">Family Office</button>
+            <button class="sub-pill" data-money-sub="planners" type="button">Planners</button>
+            <button class="sub-pill" data-money-sub="ledger" type="button">Audit Ledger</button>
           </div>
           <div id="money-planners-sub" class="sub-nav-inline hidden">
-            <button class="cmd-btn cmd-primary" data-planner-sub="visa" type="button">Visa Matrix</button>
-            <button class="cmd-btn" data-planner-sub="city" type="button">City Compare</button>
-            <button class="cmd-btn" data-planner-sub="fire" type="button">Tax &amp; FIRE</button>
+            <button class="filter-pill active" data-planner-sub="visa" type="button">Visa Matrix</button>
+            <button class="filter-pill" data-planner-sub="city" type="button">City Compare</button>
+            <button class="filter-pill" data-planner-sub="fire" type="button">Tax &amp; FIRE</button>
           </div>
           <div id="money-markets-wrap" class="hidden">
             <div id="portfolio-summary" class="kpi-strip"></div>
@@ -280,11 +297,11 @@
         <!-- Group 4: World -->
         <div id="panel-world" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-world">
           <div class="sub-nav" role="group" aria-label="World Views">
-            <button class="cmd-btn cmd-primary" data-world-sub="map" type="button">World Map</button>
-            <button class="cmd-btn" data-world-sub="macro" type="button">186 Countries</button>
-            <button class="cmd-btn" data-world-sub="mobility" type="button">Visas &amp; Travel</button>
-            <button class="cmd-btn" data-world-sub="geo" type="button">Geopolitics</button>
-            <button class="cmd-btn" data-world-sub="remit" type="button">Remittances</button>
+            <button class="sub-pill active" data-world-sub="map" type="button">World Map</button>
+            <button class="sub-pill" data-world-sub="macro" type="button">186 Countries</button>
+            <button class="sub-pill" data-world-sub="mobility" type="button">Visas &amp; Travel</button>
+            <button class="sub-pill" data-world-sub="geo" type="button">Geopolitics</button>
+            <button class="sub-pill" data-world-sub="remit" type="button">Remittances</button>
           </div>
           <div id="world-content" class="panel-body-stack"></div>
         </div>
@@ -292,59 +309,48 @@
         <!-- Group 5: People & Power -->
         <div id="panel-people" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-people">
           <div class="sub-nav" role="group" aria-label="People and Power Views">
-            <button class="cmd-btn cmd-primary" data-people-sub="kinship" type="button">Family Tree &amp; Kin</button>
-            <button class="cmd-btn" data-people-sub="secrets" type="button">Secrets</button>
-            <button class="cmd-btn" data-people-sub="crime" type="button">Underground</button>
-            <button class="cmd-btn" data-people-sub="civic" type="button">Civic &amp; Politics</button>
-            <button class="cmd-btn" data-people-sub="items" type="button">Inventory</button>
-            <button class="cmd-btn" data-people-sub="legacy" type="button">Legacy &amp; Estate</button>
+            <button class="sub-pill active" data-people-sub="kinship" type="button">Family Tree &amp; Kin</button>
+            <button class="sub-pill" data-people-sub="secrets" type="button">Secrets</button>
+            <button class="sub-pill" data-people-sub="crime" type="button">Underground</button>
+            <button class="sub-pill" data-people-sub="civic" type="button">Civic &amp; Politics</button>
+            <button class="sub-pill" data-people-sub="items" type="button">Inventory</button>
+            <button class="sub-pill" data-people-sub="legacy" type="button">Legacy &amp; Estate</button>
           </div>
           <div id="people-legacy-sub" class="sub-nav-inline hidden">
-            <button class="cmd-btn cmd-primary" data-legacy-sub="estate" type="button">Wills &amp; Estate</button>
-            <button class="cmd-btn" data-legacy-sub="hof" type="button">Hall of Fame</button>
-            <button class="cmd-btn" data-legacy-sub="bucket" type="button">Bucket List</button>
-            <button class="cmd-btn" data-legacy-sub="retirement" type="button">Retirement</button>
+            <button class="filter-pill active" data-legacy-sub="estate" type="button">Wills &amp; Estate</button>
+            <button class="filter-pill" data-legacy-sub="hof" type="button">Hall of Fame</button>
+            <button class="filter-pill" data-legacy-sub="bucket" type="button">Bucket List</button>
+            <button class="filter-pill" data-legacy-sub="retirement" type="button">Retirement</button>
           </div>
           <div id="people-content" class="panel-body-stack"></div>
         </div>
       </div>
-
-      <div class="pane-footer">
-        <span id="book-footer-left" class="muted small-note">Prologue</span>
-        <div class="footer-btn-group">
-          <button id="btn-prev-chap" class="link-btn" type="button"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-left"></use></svg> <span id="lbl-prev-chap">Prev</span></button>
-          <button id="btn-next-chap" class="link-btn" type="button"><span id="lbl-next-chap">Next</span> <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-chevron-right"></use></svg></button>
-          <button id="btn-toggle-log" class="link-btn" type="button">Book / Log</button>
-        </div>
-      </div>
     </section>
 
-    <!-- RIGHT PANE: Vital Causality (Health, Stress, Load, Resilience), Close Relationships & Active Opportunities -->
+    <!-- RIGHT PANE: Floating Vital Causes + Close Bonds (+ Active Opportunities only when non-empty) -->
     <aside class="pane pane-right" aria-label="Diagnostics and Opportunities">
       <div class="pane-scroll">
-        <div class="pane-header">
-          <h2 id="lbl-vitals" class="pane-title">Health &amp; Stress Causes</h2>
-        </div>
-
-        <section id="vitals-inspector" class="block"></section>
-
-        <section class="block divider-top">
+        <section class="side-card" id="vitals-card">
           <div class="section-header-row">
-            <span id="lbl-kinship" class="section-title">Close Relationships</span>
-            <button id="btn-view-kinship" class="link-btn" type="button">Family Tree</button>
+            <h2 id="lbl-vitals" class="side-card-title">Vital Causes</h2>
           </div>
-          <div id="kinship-list" class="compact-list"></div>
+          <div id="vitals-inspector" class="vitals-stack"></div>
         </section>
 
-        <section class="block divider-top">
-          <div id="lbl-opps" class="section-title">Active Opportunities</div>
+        <section class="side-card" id="kinship-card">
+          <div class="section-header-row">
+            <span id="lbl-kinship" class="side-card-title">Close Bonds</span>
+            <button id="btn-view-kinship" class="link-btn" type="button">Family Tree</button>
+          </div>
+          <div id="kinship-list" class="bonds-list"></div>
+        </section>
+
+        <section class="side-card hidden" id="opps-card">
+          <div id="lbl-opps" class="side-card-title">Active Opportunities</div>
           <div id="opps-list" class="compact-list"></div>
         </section>
       </div>
-
-      <div class="pane-footer">
-        <span id="footer-seq" class="muted small-note">Ready</span>
-      </div>
+      <span id="footer-seq" class="hidden" aria-hidden="true"></span>
     </aside>
   </main>
 
@@ -357,32 +363,37 @@
       <button id="foot-btn-settings" class="footer-shortcut-btn" type="button"><kbd class="keycap">F2</kbd> <span id="lbl-foot-settings">Settings</span></button>
     </div>
     <div class="bottombar-right">
-      <span id="footer-version">Birthseed</span>
       <button id="btn-resync" class="link-btn" type="button">
         <svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-refresh"></use></svg>
         <span id="lbl-refresh">Refresh</span>
       </button>
+      <span id="footer-version" class="footer-ver">Birthseed</span>
     </div>
   </footer>
 
-  <!-- Focused Decision Interrupt Modal (Mandatory) -->
+  <!-- Focused Decision Interrupt Modal (Minimizable via Button or Esc so Player Can Inspect Tabs!) -->
   <dialog id="dlg-interrupt" class="modal-dialog interrupt-dialog" aria-labelledby="dlg-interrupt-title">
     <div class="modal-frame">
       <div class="modal-head">
         <div class="interrupt-modal-title-group">
-          <span id="lbl-intr-badge" class="pill pill-crit">Decision Required</span>
-          <strong id="dlg-interrupt-title" class="accent"></strong>
+          <span id="lbl-intr-badge" class="pill pill-accent">Decision Required</span>
+          <strong id="dlg-interrupt-title" class="modal-title-text"></strong>
         </div>
-        <span id="intr-date-badge" class="pill"></span>
+        <div class="footer-btn-group">
+          <span id="intr-date-badge" class="pill pill-subtle"></span>
+          <button id="btn-intr-minimize" class="cmd-btn cmd-ghost" type="button" title="Minimize to inspect tabs">
+            <span id="lbl-intr-minimize">Minimize</span>
+          </button>
+        </div>
       </div>
       <div class="modal-body">
         <div id="intr-autoresume-pill" class="pill pill-accent hidden"></div>
         <p id="intr-body" class="interrupt-body"></p>
         <div id="intr-choices" class="interrupt-choices-col"></div>
-        <div class="modal-footer-inline divider-top">
-          <span id="intr-hotkey-hint" class="muted small-note">Press 1–9 to choose</span>
-          <div id="intr-secondary-actions" class="footer-btn-group"></div>
-        </div>
+      </div>
+      <div class="modal-foot modal-footer-inline">
+        <div id="intr-secondary-actions" class="footer-btn-group"></div>
+        <span id="intr-hotkey-hint" class="muted small-note">Press 1–9 to choose · Esc to minimize</span>
       </div>
     </div>
   </dialog>
@@ -804,7 +815,7 @@
             <label class="schema-field-inline"><input id="set-frightening" type="checkbox"> <span id="lbl-set-frightening">Leave out frightening scenes</span></label>
             <label class="schema-field-inline"><input id="set-pause-reflect" type="checkbox"> <span id="lbl-set-pause-reflect">Milestone reflection prompts · Ages 5, 15, 30, 50, 70</span></label>
             <label class="schema-field-inline"><input id="set-hide-cards-auto" type="checkbox"> <span id="lbl-set-hide-cards">Hide decision cards while Autopilot is active</span></label>
-            <label class="schema-field-inline"><input id="set-tutorial-hints" type="checkbox" checked> <span id="lbl-set-hints">Just-in-time coaching tips</span></label>
+            <label class="schema-field-inline"><input id="set-tutorial-hints" type="checkbox"> <span id="lbl-set-hints">Just-in-time coaching tips</span></label>
           </div>
         </div>
 

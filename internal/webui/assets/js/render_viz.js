@@ -25,45 +25,42 @@ const CHART_COLORS = [
   'var(--accent)',
 ];
 
-// 1. Compact Left-Rail Sparkline (strictly 76px tall, aspect-preserving coordinates, never stretched)
+// 1. Compact Left-Rail Sparkline (40px single-series emerald area curve matching Stitch 1:1)
 export function buildCompactSparklineSVG(pts, opts = {}) {
   if (!pts || !pts.length) {
     return `<div class="muted small-note">${esc(t('story.no_chapters'))}</div>`;
   }
   const hideWealth = Boolean(opts.hideWealth);
-  const w = 260;
-  const h = 76;
-  const padX = 8;
-  const padY = 8;
+  const w = 236;
+  const h = 42;
+  const padX = 4;
+  const padY = 5;
   const xs = (i) => (pts.length === 1 ? w / 2 : padX + (i / (pts.length - 1)) * (w - padX * 2));
-  const nwVals = pts.map((p) => Number(p.nw || 0));
-  const minNW = Math.min(...nwVals);
-  const maxNW = Math.max(...nwVals, minNW + 1);
-  const yNW = (v) => h - padY - ((v - minNW) / (maxNW - minNW)) * (h - padY * 2);
-  const yPct = (v) => h - padY - (Math.max(0, Math.min(100, Number(v || 0))) / 100) * (h - padY * 2);
-  const poly = (fn) => pts.map((p, i) => `${xs(i).toFixed(1)},${fn(p).toFixed(1)}`).join(' ');
-  const last = pts[pts.length - 1];
-  const lastX = xs(pts.length - 1).toFixed(1);
-
-  const lines = pts.length === 1
-    ? `${hideWealth ? '' : `<line x1="${padX}" y1="${yNW(last.nw).toFixed(1)}" x2="${w - padX}" y2="${yNW(last.nw).toFixed(1)}" stroke="var(--positive)" stroke-width="2" />`}
-       <line x1="${padX}" y1="${yPct(last.hp).toFixed(1)}" x2="${w - padX}" y2="${yPct(last.hp).toFixed(1)}" stroke="var(--accent)" stroke-width="1.5" />`
-    : `${hideWealth ? '' : `<polyline fill="none" stroke="var(--positive)" stroke-width="2" stroke-linejoin="round" points="${poly((p) => yNW(p.nw))}" />`}
-       <polyline fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round" points="${poly((p) => yPct(p.hp))}" />
-       <polyline fill="none" stroke="var(--warning)" stroke-width="1.4" stroke-dasharray="3,2" points="${poly((p) => yPct(p.st))}" />`;
+  const series = hideWealth ? pts.map((p) => Number(p.hp || 0)) : pts.map((p) => Number(p.nw || 0));
+  const minV = Math.min(...series);
+  const maxV = Math.max(...series, minV + 1);
+  const ys = (v) => h - padY - ((v - minV) / (maxV - minV)) * (h - padY * 2);
+  const linePts = series.map((v, i) => `${xs(i).toFixed(1)},${ys(v).toFixed(1)}`).join(' ');
+  const areaPts = `${xs(0).toFixed(1)},${h} ${linePts} ${xs(series.length - 1).toFixed(1)},${h}`;
+  const lastX = xs(series.length - 1).toFixed(1);
+  const lastY = ys(series[series.length - 1]).toFixed(1);
+  const strokeCol = hideWealth ? 'var(--accent)' : 'var(--positive)';
+  const startLbl = opts.startDate || (pts[0] && pts[0].date) || '';
+  const endLbl = opts.endDate || (pts[pts.length - 1] && pts[pts.length - 1].date) || '';
 
   return `
     <svg viewBox="0 0 ${w} ${h}" class="spark-svg" role="img" aria-label="${esc(t('pane.trajectory'))}">
-      <line x1="${padX}" y1="${(h / 2).toFixed(1)}" x2="${w - padX}" y2="${(h / 2).toFixed(1)}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" />
-      ${lines}
-      ${hideWealth ? '' : `<circle cx="${lastX}" cy="${yNW(last.nw).toFixed(1)}" r="3" fill="var(--positive)" />`}
-      <circle cx="${lastX}" cy="${yPct(last.hp).toFixed(1)}" r="2.5" fill="var(--accent)" />
+      <defs>
+        <linearGradient id="bs-spark-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${strokeCol}" stop-opacity="0.24" />
+          <stop offset="100%" stop-color="${strokeCol}" stop-opacity="0.01" />
+        </linearGradient>
+      </defs>
+      <polygon points="${areaPts}" fill="url(#bs-spark-grad)" />
+      <polyline fill="none" stroke="${strokeCol}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" points="${linePts}" />
+      <circle cx="${lastX}" cy="${lastY}" r="2.6" fill="${strokeCol}" />
     </svg>
-    <div class="svg-legend-row">
-      ${hideWealth ? '' : `<span class="leg-item"><i class="leg-dot" style="background:var(--positive)"></i>${esc(t('top.networth'))}</span>`}
-      <span class="leg-item"><i class="leg-dot" style="background:var(--accent)"></i>${esc(t('top.health'))}</span>
-      <span class="leg-item"><i class="leg-dot" style="background:var(--warning)"></i>${esc(t('top.stress'))}</span>
-    </div>`;
+    ${(startLbl || endLbl) ? `<div class="spark-axis-row"><span class="num">${esc(startLbl)}</span><span class="num">${esc(endLbl)}</span></div>` : ''}`;
 }
 
 // 2. Full Interactive Multi-Series Trajectory Chart (for Money -> Balance Sheet & History)
@@ -142,7 +139,7 @@ export function buildFullTrajectorySVG(pts, rangeMonths = 60) {
     </div>`;
 }
 
-// 3. Cashflow Waterfall SVG (horizontal stacked bars with clean fixed label gutter — zero text collision)
+// 3. Cashflow Waterfall SVG (20px stepped horizontal bars with clean fixed label gutter — Stitch 1:1)
 export function buildCashflowWaterfallSVG(cfMeta, cfItems) {
   const sumGroup = (g) => (cfItems || []).filter((i) => i.group === g).reduce((acc, i) => acc + Math.max(0, Number(i.amount && i.amount.minor_units || 0)), 0);
   const activeIn = sumGroup('active_income');
@@ -150,29 +147,33 @@ export function buildCashflowWaterfallSVG(cfMeta, cfItems) {
   const taxOut = sumGroup('tax_and_statutory');
   const livOut = sumGroup('housing_and_living');
   const debtOut = sumGroup('debt_service');
-  const gross = Math.max(1, activeIn + passiveIn);
-  const net = (activeIn + passiveIn) - (taxOut + livOut + debtOut);
+  const gross = activeIn + passiveIn;
+  const net = gross - (taxOut + livOut + debtOut);
+  const sym = (cfMeta.total_income && ((cfMeta.total_income.display && cfMeta.total_income.display.symbol) || cfMeta.total_income.symbol)) || '$';
+  const fmtOut = (minor) => (minor > 0 ? `-${formatCompactMoney({ minor_units: String(minor), symbol: sym })}` : `${sym}0`);
+
+  const maxV = Math.max(gross, taxOut + livOut + debtOut, Math.abs(net), 1);
+  const pctOf = (v) => Math.max(v > 0 ? 2 : 0, Math.min(100, (v / maxV) * 100));
+  const taxOff = gross > 0 ? Math.max(0, ((gross - taxOut) / maxV) * 100) : 0;
+  const livOff = gross > 0 ? Math.max(0, ((gross - taxOut - livOut) / maxV) * 100) : 0;
+  const debtOff = gross > 0 ? Math.max(0, ((gross - taxOut - livOut - debtOut) / maxV) * 100) : 0;
 
   const rows = [
-    { label: t('money.inflow'), val: activeIn + passiveIn, color: 'var(--positive)', disp: formatMoney(cfMeta.total_income) },
-    { label: t('money.tax_due'), val: taxOut, color: 'var(--warning)', disp: `-${formatCompactMoney({ minor_units: String(taxOut), symbol: (cfMeta.total_income && cfMeta.total_income.symbol) || '$' })}` },
-    { label: t('sub.housing'), val: livOut, color: 'var(--chart-4)', disp: `-${formatCompactMoney({ minor_units: String(livOut), symbol: (cfMeta.total_income && cfMeta.total_income.symbol) || '$' })}` },
-    { label: t('money.debt'), val: debtOut, color: 'var(--negative)', disp: `-${formatCompactMoney({ minor_units: String(debtOut), symbol: (cfMeta.total_income && cfMeta.total_income.symbol) || '$' })}` },
-    { label: t('money.net'), val: Math.abs(net), color: net >= 0 ? 'var(--accent)' : 'var(--negative)', disp: formatMoney(cfMeta.net_monthly) },
+    { label: t('money.inflow'), w: pctOf(gross), off: 0, color: 'var(--accent)', disp: formatMoney(cfMeta.total_income) },
+    { label: t('money.tax_due'), w: pctOf(taxOut), off: taxOff, color: 'var(--negative)', disp: fmtOut(taxOut) },
+    { label: t('sub.housing'), w: pctOf(livOut), off: livOff, color: 'var(--secondary, #486178)', disp: fmtOut(livOut) },
+    { label: t('money.debt'), w: pctOf(debtOut), off: debtOff, color: 'var(--warning)', disp: fmtOut(debtOut) },
+    { label: t('money.net'), w: pctOf(Math.abs(net)), off: 0, color: net >= 0 ? 'var(--positive)' : 'var(--negative)', disp: formatMoney(cfMeta.net_monthly) },
   ];
 
-  const maxV = Math.max(gross, ...rows.map((r) => r.val), 1);
   return `
     <div class="waterfall-list" role="img" aria-label="${esc(t('money.waterfall'))}">
-      ${rows.map((r) => {
-        const pct = Math.max(2, Math.min(100, (r.val / maxV) * 100));
-        return `
+      ${rows.map((r) => `
           <div class="wf-row">
             <span class="wf-lbl">${esc(r.label)}</span>
-            <div class="wf-track"><div class="wf-bar" style="width:${pct.toFixed(1)}%;background:${r.color}"></div></div>
+            <div class="wf-track"><div class="wf-bar" style="width:${r.w.toFixed(1)}%;margin-left:${r.off.toFixed(1)}%;background:${r.color}"></div></div>
             <span class="wf-val">${esc(r.disp)}</span>
-          </div>`;
-      }).join('')}
+          </div>`).join('')}
     </div>`;
 }
 
@@ -228,36 +229,37 @@ const MAP_REGION_VIEWS = {
 
 function choroplethColorFor(c, overlay) {
   if (!c) return 'var(--surface-2)';
+  // Stitch Editorial Emerald-to-Cerulean choropleth ramp (harmonized with alabaster & obsidian canvases)
   if (overlay === 'inflation') {
     const v = Number(c.inflation || 0) * 100;
-    if (v <= 2.2) return '#059669';
-    if (v <= 4.0) return '#10b981';
-    if (v <= 7.5) return '#d97706';
-    if (v <= 14.0) return '#ea580c';
+    if (v <= 2.2) return '#0369a1';
+    if (v <= 4.0) return '#0ea5e9';
+    if (v <= 7.5) return '#34d399';
+    if (v <= 14.0) return '#f59e0b';
     return '#dc2626';
   }
   if (overlay === 'stability') {
     const v = Number(c.stability || 50);
-    if (v >= 82) return '#059669';
-    if (v >= 68) return '#10b981';
-    if (v >= 52) return '#0284c7';
-    if (v >= 36) return '#d97706';
-    return '#dc2626';
+    if (v >= 82) return '#0369a1';
+    if (v >= 68) return '#0284c7';
+    if (v >= 52) return '#34d399';
+    if (v >= 36) return '#a7f3d0';
+    return '#cbd5e1';
   }
   if (overlay === 'rate') {
     const v = Number(c.policy_rate || 0) * 100;
-    if (v <= 2.0) return '#0284c7';
-    if (v <= 4.5) return '#059669';
-    if (v <= 8.0) return '#10b981';
-    if (v <= 14.0) return '#d97706';
-    return '#dc2626';
+    if (v <= 2.0) return '#bae6fd';
+    if (v <= 4.5) return '#38bdf8';
+    if (v <= 8.0) return '#0284c7';
+    if (v <= 14.0) return '#0369a1';
+    return '#0f172a';
   }
   const g = Number(c.gdp_growth || 0) * 100;
-  if (g >= 4.5) return '#059669';
-  if (g >= 2.5) return '#10b981';
-  if (g >= 1.0) return '#0284c7';
-  if (g >= 0.0) return '#d97706';
-  return '#dc2626';
+  if (g >= 4.5) return '#0369a1';
+  if (g >= 2.5) return '#0284c7';
+  if (g >= 1.0) return '#34d399';
+  if (g >= 0.0) return '#a7f3d0';
+  return '#cbd5e1';
 }
 
 export function formatMapMetricLabel(c, overlay, ru) {
@@ -278,37 +280,37 @@ export function formatMapMetricLabel(c, overlay, ru) {
 function legendStopsFor(overlay, ru) {
   if (overlay === 'inflation') {
     return [
-      ['#059669', '<= 2.2%'],
-      ['#10b981', '2.2–4%'],
-      ['#d97706', '4–7.5%'],
-      ['#ea580c', '7.5–14%'],
+      ['#0369a1', '<= 2.2%'],
+      ['#0ea5e9', '2.2–4%'],
+      ['#34d399', '4–7.5%'],
+      ['#f59e0b', '7.5–14%'],
       ['#dc2626', '> 14%'],
     ];
   }
   if (overlay === 'stability') {
     return [
-      ['#059669', '>= 82'],
-      ['#10b981', '68–81'],
-      ['#0284c7', '52–67'],
-      ['#d97706', '36–51'],
-      ['#dc2626', '< 36'],
+      ['#0369a1', '>= 82'],
+      ['#0284c7', '68–81'],
+      ['#34d399', '52–67'],
+      ['#a7f3d0', '36–51'],
+      ['#cbd5e1', '< 36'],
     ];
   }
   if (overlay === 'rate') {
     return [
-      ['#0284c7', '<= 2%'],
-      ['#059669', '2–4.5%'],
-      ['#10b981', '4.5–8%'],
-      ['#d97706', '8–14%'],
-      ['#dc2626', '> 14%'],
+      ['#bae6fd', '<= 2%'],
+      ['#38bdf8', '2–4.5%'],
+      ['#0284c7', '4.5–8%'],
+      ['#0369a1', '8–14%'],
+      ['#0f172a', '> 14%'],
     ];
   }
   return [
-    ['#059669', '>= +4.5%'],
-    ['#10b981', '+2.5–4.5%'],
-    ['#0284c7', '+1.0–2.5%'],
-    ['#d97706', '0–1.0%'],
-    ['#dc2626', ru ? 'Спад < 0%' : 'Contraction < 0%'],
+    ['#0369a1', '>= +4.5%'],
+    ['#0284c7', '+2.5–4.5%'],
+    ['#34d399', '+1.0–2.5%'],
+    ['#a7f3d0', '0–1.0%'],
+    ['#cbd5e1', ru ? 'Спад < 0%' : 'Contraction < 0%'],
   ];
 }
 
@@ -424,11 +426,9 @@ export function buildWorldMapSVG(countries, overlay = 'gdp', selectedISO3 = '', 
           <g class="map-arcs-layer">${arcsSVG}</g>
           ${pinMarkers.join('')}
         </svg>
-      </div>
-      <div class="svg-legend-row">
-        ${stops.map(([col, lbl]) => `<span class="leg-item"><i class="leg-dot" style="background:${col}"></i>${esc(lbl)}</span>`).join('')}
-        <span class="leg-item"><i class="leg-dot" style="background:var(--warning)"></i>${esc(ru ? 'Родина' : 'Birth Origin')}</span>
-        <span class="leg-item"><i class="leg-dot" style="background:var(--accent)"></i>${esc(ru ? 'Миграция / Текущая' : 'Migration / Current')}</span>
+        <div class="map-docked-legend">
+          ${stops.map(([col, lbl]) => `<span class="leg-item"><i class="leg-dot" style="background:${col}"></i>${esc(lbl)}</span>`).join('')}
+        </div>
       </div>
     </div>`;
 }
@@ -588,19 +588,35 @@ export function buildFamilyTreeHTML(treeData) {
     </div>`;
 }
 
-// 7. Git-Style Timeline Branching DAG SVG + Interactive Cards
+// 7. Git-Style Timeline Branching DAG SVG (strictly connects ONLY real parent_id forks — NEVER unrelated lives!)
 export function buildTimelineDAGHTML(timelines, activeId) {
   const ru = state.lang === 'ru';
   const list = Array.isArray(timelines) ? timelines : [];
   if (!list.length) return `<p class="muted small-note">${esc(ru ? 'Веток времени пока нет.' : 'No timeline branches recorded.')}</p>`;
+  const byId = new Map(list.map((tl) => [tl.id, tl]));
+  const rootOf = (tl) => {
+    let cur = tl;
+    const seen = new Set();
+    while (cur && cur.parent_id && byId.has(cur.parent_id) && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      cur = byId.get(cur.parent_id);
+    }
+    return (cur && cur.id) || (tl && tl.id) || '';
+  };
+  const activeTl = byId.get(activeId) || list[0];
+  const activeRoot = rootOf(activeTl);
+  const treeList = list.filter((tl) => rootOf(tl) === activeRoot);
+  const yById = new Map();
   const rowH = 42;
-  const h = Math.max(64, list.length * rowH + 16);
-  const svgNodes = list.map((tl, idx) => {
-    const y = 24 + idx * rowH;
-    const x = tl.parent_id ? 54 : 24;
+  treeList.forEach((tl, idx) => yById.set(tl.id, 24 + idx * rowH));
+  const h = Math.max(64, treeList.length * rowH + 16);
+  const svgNodes = treeList.map((tl) => {
+    const y = yById.get(tl.id);
+    const parentY = tl.parent_id && yById.has(tl.parent_id) ? yById.get(tl.parent_id) : null;
+    const x = parentY !== null ? 54 : 24;
     const active = tl.id === activeId;
-    const branchLine = tl.parent_id
-      ? `<path d="M24,24 C24,${y} 38,${y} ${x},${y}" fill="none" stroke="${active ? 'var(--accent)' : 'var(--border-control)'}" stroke-width="2" />`
+    const branchLine = parentY !== null
+      ? `<path d="M24,${parentY} C24,${y} 38,${y} ${x},${y}" fill="none" stroke="${active ? 'var(--accent)' : 'var(--border-control)'}" stroke-width="2" />`
       : '';
     return `
       ${branchLine}
@@ -611,7 +627,6 @@ export function buildTimelineDAGHTML(timelines, activeId) {
   return `
     <div class="viz-box">
       <svg viewBox="0 0 560 ${h}" class="viz-svg-dag" role="img" aria-label="${esc(t('pane.branches'))}">
-        <line x1="24" y1="24" x2="24" y2="${Math.max(24, 24 + (list.length - 1) * rowH)}" stroke="var(--border-control)" stroke-width="2" />
         ${svgNodes}
       </svg>
     </div>`;
@@ -731,10 +746,11 @@ export function buildAgingPortraitSVG(ov, lang = 'en') {
     </svg>`;
 }
 
-// 10. Shareable End-of-Life Visual Life Card SVG (v2.9.0, self-contained exportable SVG/PNG)
+// 10. Shareable End-of-Life Visual Life Card SVG (theme-aware Light Editorial & Obsidian Dark)
 export function buildShareableLifeCardSVG(summary, ov, lang = 'en') {
   const meta = (summary && summary.meta) || {};
   const ru = lang === 'ru';
+  const light = isLightTheme(state.theme);
   const name = meta.full_name || (ov && ov.full_name) || 'Birthseed';
   const age = meta.age_years ?? (ov && ov.age_years) ?? 0;
   const cause = meta.death_cause || (ru ? 'Жизнь завершена' : 'Life Concluded');
@@ -748,27 +764,31 @@ export function buildShareableLifeCardSVG(summary, ov, lang = 'en') {
     ? `Поколение ${gen} · Возраст ${age} · ${loc}`
     : `Generation ${gen} · Age ${age} · ${loc}`;
 
+  const pal = light
+    ? { bg1: '#faf9f6', bg2: '#ffffff', stroke: '#c0c7d1', accent: '#0369a1', muted: '#707881', line: '#e3e2e0', title: '#1a1c1a', sub: '#40474f', err: '#ba1a1a', box: '#f4f3f1', boxStroke: '#d6dce3', pos: '#15803d' }
+    : { bg1: '#0b1120', bg2: '#0f172a', stroke: '#334155', accent: '#38bdf8', muted: '#94a3b8', line: '#1e293b', title: '#f8fafc', sub: '#cbd5e1', err: '#f87171', box: '#162033', boxStroke: '#334155', pos: '#34d399' };
+
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420" role="img" aria-label="${esc(name)} Life Card">
   <defs>
     <linearGradient id="bs-card-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0b1120"/>
-      <stop offset="100%" stop-color="#172554"/>
+      <stop offset="0%" stop-color="${pal.bg1}"/>
+      <stop offset="100%" stop-color="${pal.bg2}"/>
     </linearGradient>
   </defs>
-  <rect width="800" height="420" rx="18" fill="url(#bs-card-bg)" stroke="#38bdf8" stroke-width="2"/>
-  <text x="44" y="54" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700" letter-spacing="2">BIRTHSEED · LIFE RECORD</text>
-  <text x="756" y="54" text-anchor="end" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v2.16.0</text>
-  <line x1="44" y1="74" x2="756" y2="74" stroke="#1e293b" stroke-width="1.5"/>
-  <text x="44" y="132" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="36" font-weight="700">${esc(name)}</text>
-  <text x="44" y="166" fill="#cbd5e1" font-family="system-ui, -apple-system, sans-serif" font-size="17">${esc(subtitle)}</text>
-  <text x="44" y="202" fill="#f87171" font-family="system-ui, -apple-system, sans-serif" font-size="16">${esc(cause)}</text>
-  <rect x="44" y="236" width="336" height="110" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
-  <text x="68" y="272" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="14">${esc(ru ? 'Итоговый капитал' : 'FINAL NET WORTH')}</text>
-  <text x="68" y="318" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, monospace" font-size="28" font-weight="700">${esc(finalNW)}</text>
-  <rect x="420" y="236" width="336" height="110" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
-  <text x="444" y="272" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="14">${esc(ru ? 'Пиковый капитал' : 'PEAK NET WORTH')}</text>
-  <text x="444" y="318" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="28" font-weight="700">${esc(peakNW)}</text>
-  <text x="44" y="388" fill="#64748b" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">dolfbarr.github.io/birthseed · 100% Deterministic 186-Country Life &amp; Macro Simulation</text>
+  <rect width="800" height="420" rx="16" fill="url(#bs-card-bg)" stroke="${pal.stroke}" stroke-width="1.5"/>
+  <text x="44" y="54" fill="${pal.accent}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700" letter-spacing="2">BIRTHSEED · IN MEMORIAM</text>
+  <text x="756" y="54" text-anchor="end" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v2.23.1</text>
+  <line x1="44" y1="74" x2="756" y2="74" stroke="${pal.line}" stroke-width="1.2"/>
+  <text x="44" y="132" fill="${pal.title}" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="700">${esc(name)}</text>
+  <text x="44" y="166" fill="${pal.sub}" font-family="system-ui, -apple-system, sans-serif" font-size="17">${esc(subtitle)}</text>
+  <text x="44" y="202" fill="${pal.err}" font-family="system-ui, -apple-system, sans-serif" font-size="16">${esc(cause)}</text>
+  <rect x="44" y="236" width="336" height="110" rx="12" fill="${pal.box}" stroke="${pal.boxStroke}" stroke-width="1"/>
+  <text x="68" y="272" fill="${pal.muted}" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600">${esc(ru ? 'ИТОГОВЫЙ КАПИТАЛ' : 'FINAL NET WORTH')}</text>
+  <text x="68" y="318" fill="${pal.pos}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="28" font-weight="700">${esc(finalNW)}</text>
+  <rect x="420" y="236" width="336" height="110" rx="12" fill="${pal.box}" stroke="${pal.boxStroke}" stroke-width="1"/>
+  <text x="444" y="272" fill="${pal.muted}" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600">${esc(ru ? 'ПИКОВЫЙ КАПИТАЛ' : 'PEAK NET WORTH')}</text>
+  <text x="444" y="318" fill="${pal.accent}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="28" font-weight="700">${esc(peakNW)}</text>
+  <text x="44" y="388" fill="${pal.muted}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12">dolfbarr.github.io/birthseed · 100% Deterministic 186-Country Life &amp; Macro Simulation</text>
 </svg>`;
 }
 

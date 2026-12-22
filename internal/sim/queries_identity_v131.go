@@ -274,13 +274,23 @@ func (e *Engine) QueryIdentityOverview(lang string) IdentityOverviewDTO {
 		}
 	}
 
+	genderKey := "ui.gender." + pcCopy.GenderIdentity
+	if pcCopy.AgeYears < 18 {
+		switch pcCopy.GenderIdentity {
+		case "man":
+			genderKey = "ui.gender.boy"
+		case "woman":
+			genderKey = "ui.gender.girl"
+		}
+	}
+
 	return IdentityOverviewDTO{
 		FullNameEN:              pcCopy.FullNameEN,
 		FullNameRU:              pcCopy.FullNameRU,
 		BioSexID:                pcCopy.BiologicalSex,
 		BioSexLabel:             e.RenderTextRef(lang, kernel.NewTextRef("ui.bio_sex."+pcCopy.BiologicalSex, nil)),
 		GenderID:                pcCopy.GenderIdentity,
-		GenderLabel:             e.RenderTextRef(lang, kernel.NewTextRef("ui.gender."+pcCopy.GenderIdentity, nil)),
+		GenderLabel:             e.RenderTextRef(lang, kernel.NewTextRef(genderKey, nil)),
 		OrientationID:           pcCopy.RomanticOrientation,
 		OrientationLabel:        e.RenderTextRef(lang, kernel.NewTextRef("ui.orient."+pcCopy.RomanticOrientation, nil)),
 		TransitionID:            trState,

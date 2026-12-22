@@ -251,7 +251,7 @@ func Default() Config {
 		DefaultPlaySpeed:        1,
 		DisplayPriceBasis:       "nominal",
 		FontScale:               100,
-		TutorialHintsEnabled:    true,
+		TutorialHintsEnabled:    false,
 		AudioEnabled:            false,
 		MasterVolume:            80,
 		MusicVolume:             55,

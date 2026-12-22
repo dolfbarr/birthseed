@@ -25,7 +25,10 @@ import {
   applyContentFilterUI,
   switchCenterTab,
   toggleAutoPlay,
+  stopAutoPlay,
   toggleAutopilot,
+  minimizeInterrupt,
+  reopenInterrupt,
   refreshLocaleCatalog,
   refreshActionsHub,
   openActionInHub,
@@ -83,6 +86,11 @@ async function bootstrap() {
   state.playSpeed = (hello.prefs && hello.prefs.default_play_speed) || 1;
   state.units = (hello.prefs && hello.prefs.units) || 'metric';
   state.contentFilter = (hello.prefs && hello.prefs.content_filter) || 'standard';
+  if (hello.prefs && typeof hello.prefs.tutorial_hints_enabled === 'boolean') {
+    state.tutorialHintsEnabled = hello.prefs.tutorial_hints_enabled;
+  } else {
+    state.tutorialHintsEnabled = false;
+  }
   if (hello.prefs && hello.prefs.font_scale) applyFontScale(hello.prefs.font_scale);
   if (hello.prefs && typeof hello.prefs.audio_enabled === 'boolean') {
     state.audioEnabled = hello.prefs.audio_enabled;
@@ -158,21 +166,42 @@ function switchSettingsTab(tabKey) {
 }
 
 function wireBackdropClose() {
-  // All non-mandatory dialogs close cleanly on backdrop click
+  // CRITICAL: Use mousedown + strict bounding-rect check instead of click === dlg!
+  // In Chromium/Electron, clicking an <option> inside a native <select> inside a <dialog>
+  // fires a synthetic click event with e.target === dlg, which previously slammed Settings shut!
   ['dlg-actions', 'dlg-timelines', 'dlg-launch', 'dlg-tools', 'dlg-settings', 'dlg-note'].forEach((id) => {
     const dlg = $(id);
     if (!dlg) return;
-    dlg.addEventListener('click', (e) => {
-      if (e.target === dlg) dlg.close();
+    dlg.addEventListener('mousedown', (e) => {
+      if (e.target !== dlg) return;
+      const r = dlg.getBoundingClientRect();
+      const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      if (outside) dlg.close();
     });
   });
-  // Mandatory Decision Interrupt modal prevents accidental Escape dismissal
+  // Pressing Escape on Decision Interrupt modal minimizes it cleanly so player can inspect tabs!
   const intrDlg = $('dlg-interrupt');
   if (intrDlg) {
     intrDlg.addEventListener('cancel', (e) => {
       e.preventDefault();
+      minimizeInterrupt();
     });
   }
+}
+
+function openSettingsModal() {
+  stopAutoPlay(false);
+  renderDynamicSettingsOptions();
+  switchSettingsTab(state.settingsTab || 'appearance');
+  const dlg = $('dlg-settings');
+  if (dlg && !dlg.open) dlg.showModal();
+}
+
+function openTimelinesModal() {
+  stopAutoPlay(false);
+  const dlg = $('dlg-timelines');
+  if (dlg && !dlg.open) dlg.showModal();
+  refreshWeeklyChallenge();
 }
 
 function wireChronicleInfiniteScroll() {
@@ -200,24 +229,20 @@ function wireEvents() {
   if ($('btn-step-12')) $('btn-step-12').addEventListener('click', () => advanceTicks(12));
   if ($('btn-step-boundary')) $('btn-step-boundary').addEventListener('click', () => { audioEngine.unlockFromGesture(); stepUntilBoundary(); });
   if ($('btn-autopilot')) $('btn-autopilot').addEventListener('click', () => toggleAutopilot());
-  if ($('btn-actions')) $('btn-actions').addEventListener('click', () => openActionInHub(''));
+  if ($('btn-actions')) $('btn-actions').addEventListener('click', () => { stopAutoPlay(false); openActionInHub(''); });
   if ($('btn-save')) $('btn-save').addEventListener('click', () => saveActiveTimeline());
-  if ($('btn-launch')) $('btn-launch').addEventListener('click', () => openLaunchModal());
-  if ($('btn-settings')) {
-    $('btn-settings').addEventListener('click', () => {
-      renderDynamicSettingsOptions();
-      switchSettingsTab(state.settingsTab || 'appearance');
-      $('dlg-settings').showModal();
-    });
-  }
+  if ($('btn-launch')) $('btn-launch').addEventListener('click', () => { stopAutoPlay(false); openLaunchModal(); });
+  if ($('btn-settings')) $('btn-settings').addEventListener('click', () => openSettingsModal());
   if ($('btn-resync')) $('btn-resync').addEventListener('click', () => resync());
+  if ($('btn-intr-minimize')) $('btn-intr-minimize').addEventListener('click', () => minimizeInterrupt());
+  if ($('btn-reopen-interrupt')) $('btn-reopen-interrupt').addEventListener('click', () => reopenInterrupt());
 
   // Clickable <kbd> Footer Shortcut Pills
   if ($('foot-btn-step')) $('foot-btn-step').addEventListener('click', () => { audioEngine.unlockFromGesture(); advanceTicks(1); });
-  if ($('foot-btn-actions')) $('foot-btn-actions').addEventListener('click', () => openActionInHub(''));
-  if ($('foot-btn-launch')) $('foot-btn-launch').addEventListener('click', () => openLaunchModal());
+  if ($('foot-btn-actions')) $('foot-btn-actions').addEventListener('click', () => { stopAutoPlay(false); openActionInHub(''); });
+  if ($('foot-btn-launch')) $('foot-btn-launch').addEventListener('click', () => { stopAutoPlay(false); openLaunchModal(); });
   if ($('foot-btn-log')) $('foot-btn-log').addEventListener('click', () => switchCenterTab('story', state.activeTab === 'story' && state.storySub === 'book' ? 'chronicle' : 'book'));
-  if ($('foot-btn-settings')) $('foot-btn-settings').addEventListener('click', () => { renderDynamicSettingsOptions(); switchSettingsTab(state.settingsTab || 'appearance'); $('dlg-settings').showModal(); });
+  if ($('foot-btn-settings')) $('foot-btn-settings').addEventListener('click', () => openSettingsModal());
 
   // Coaching tip dismiss
   if ($('btn-coaching-dismiss')) {
@@ -310,9 +335,10 @@ function wireEvents() {
   }
   if ($('btn-add-note')) {
     $('btn-add-note').addEventListener('click', () => {
+      stopAutoPlay(false);
       const dlg = $('dlg-note');
       const ov = (state.bundle && state.bundle.overview) || {};
-      if ($('note-modal-date')) $('note-modal-date').textContent = ov.date || '';
+      if ($('note-modal-date')) $('note-modal-date').textContent = String(ov.date || '').replace(/\s*\([^)]*\)/g, '').trim();
       if ($('note-modal-input')) $('note-modal-input').value = '';
       if (dlg && !dlg.open) dlg.showModal();
       if ($('note-modal-input')) $('note-modal-input').focus();
@@ -632,32 +658,68 @@ function wireEvents() {
     });
   }
 
-  // Global keyboard shortcuts + 1–9 shortcuts inside Focused Decision Interrupt Modal
+  // Global keyboard shortcuts (100% layout-independent via e.code for EN QWERTY + RU ЙЦУКЕН!)
   document.addEventListener('keydown', (e) => {
     const intrDlg = $('dlg-interrupt');
-    if (intrDlg && intrDlg.open && e.key >= '1' && e.key <= '9') {
-      const btn = intrDlg.querySelector(`[data-choice-idx="${e.key}"]`);
-      if (btn) {
-        e.preventDefault();
-        btn.click();
-        return;
+    if (intrDlg && intrDlg.open) {
+      let digit = '';
+      if (e.key >= '1' && e.key <= '9') digit = e.key;
+      else if (e.code && e.code.startsWith('Digit') && e.code.length === 6) digit = e.code[5];
+      if (digit >= '1' && digit <= '9') {
+        const btn = intrDlg.querySelector(`[data-choice-idx="${digit}"]`);
+        if (btn && !btn.disabled) {
+          e.preventDefault();
+          btn.click();
+          return;
+        }
       }
+      return;
     }
     if (tutorialCtrl.active) {
       if (e.key === 'Escape') { e.preventDefault(); tutorialCtrl.skip(); renderTutorialOverlay(tutorialCtrl, state.lang); return; }
       if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); tutorialCtrl.next(); return; }
       if (e.key === 'ArrowLeft') { e.preventDefault(); tutorialCtrl.prev(); return; }
     }
-    if (shouldIgnoreGlobalShortcut(e.target && e.target.tagName, Boolean(document.querySelector('dialog[open]')))) return;
-    if (e.code === 'Space') { e.preventDefault(); advanceTicks(1); }
-    else if (e.code === 'KeyM') { audioEngine.toggleMute(); renderAll(); }
-    else if (e.code === 'Slash' || e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); openActionInHub(''); }
-    else if (e.code === 'KeyB') { switchCenterTab('story', state.activeTab === 'story' && state.storySub === 'book' ? 'chronicle' : 'book'); }
-    else if (e.code === 'F6' || e.key === 'F6' || e.code === 'KeyT') { e.preventDefault(); $('dlg-timelines').showModal(); refreshWeeklyChallenge(); }
-    else if (e.code === 'KeyS' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveActiveTimeline(); }
-    else if (e.code === 'KeyW') { const card = $('lbl-vitals'); if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-    else if (e.code === 'F5' || e.key === 'F5') { e.preventDefault(); openLaunchModal(); }
-    else if (e.code === 'F2' || e.key === 'F2') { e.preventDefault(); renderDynamicSettingsOptions(); switchSettingsTab(state.settingsTab || 'appearance'); $('dlg-settings').showModal(); }
+    const openDlg = document.querySelector('dialog[open]');
+    if (shouldIgnoreGlobalShortcut(e.target && e.target.tagName, Boolean(openDlg))) return;
+
+    const isSpace = e.code === 'Space' || e.key === ' ';
+    if (isSpace) {
+      e.preventDefault();
+      // Prevent Space from re-activating a previously clicked <button>
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+        document.activeElement.blur();
+      }
+      if (state.playing) {
+        stopAutoPlay(false);
+      } else {
+        audioEngine.unlockFromGesture();
+        advanceTicks(1);
+      }
+    } else if (e.code === 'KeyM' && !e.ctrlKey && !e.metaKey) {
+      audioEngine.toggleMute();
+      renderAll();
+    } else if (e.code === 'Slash' || e.key === '/' || ((e.metaKey || e.ctrlKey) && (e.code === 'KeyK' || e.key.toLowerCase() === 'k'))) {
+      e.preventDefault();
+      stopAutoPlay(false);
+      openActionInHub('');
+    } else if (e.code === 'KeyB' && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      switchCenterTab('story', state.activeTab === 'story' && state.storySub === 'book' ? 'chronicle' : 'book');
+    } else if (e.code === 'F6' || e.key === 'F6' || (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey)) {
+      e.preventDefault();
+      openTimelinesModal();
+    } else if ((e.code === 'KeyS' || e.key.toLowerCase() === 's') && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      saveActiveTimeline();
+    } else if (e.code === 'F5' || e.key === 'F5') {
+      e.preventDefault();
+      stopAutoPlay(false);
+      openLaunchModal();
+    } else if (e.code === 'F2' || e.key === 'F2') {
+      e.preventDefault();
+      openSettingsModal();
+    }
   });
 }
 

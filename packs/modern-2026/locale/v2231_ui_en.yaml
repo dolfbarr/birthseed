@@ -1,4 +1,20 @@
 strings:
+  # === v2.23.1 Minor Gender Labels ===
+  ui.gender.boy:
+    text: "Boy"
+  ui.gender.girl:
+    text: "Girl"
+  ui.intr.disabled.unavailable:
+    text: "Unavailable"
+  ui.intr.disabled.no_cash:
+    text: "Not enough cash"
+  ui.err.invalid_choice_cash:
+    text: "Not enough cash for this choice."
+  ui.err.invalid_choice_blocked:
+    text: "This option is currently unavailable."
+  ui.err.action_unavailable:
+    text: "Action could not be completed."
+
   # === v2.23.1 Gate & Trophy Progress Labels ===
   modern.err.age_min_detail:
     text: "Available from age {{.Min}}."

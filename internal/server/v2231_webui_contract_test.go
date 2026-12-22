@@ -538,3 +538,220 @@ func TestV2231WebUIAllJSQueryRPCsSupportedByServer(t *testing.T) {
 		}
 	}
 }
+
+func TestV2231PlaytestFixesCurrencyMinorGenderSpoilersAndEduLoan(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	// 1. Italian child age 11: consistent EUR (€) on NetWorthReserve.Display, CashLocal, Portfolio fields + Boy/Мальчик.
+	boySrv, err := server.New(ctx, server.Config{
+		Seed:        223155,
+		Cadence:     kernel.CadenceMonthly,
+		DefaultLang: "en",
+		LaunchOptions: &sim.LaunchOptions{
+			Mode:           "custom_birth",
+			CountryISO3:    "ITA",
+			StartingAge:    11,
+			BiologicalSex:  "male",
+			GenderIdentity: "man",
+		},
+	})
+	if err != nil {
+		t.Fatalf("server.New(boy ITA): %v", err)
+	}
+	defer func() { _ = boySrv.Close() }()
+
+	// Verify EN overview & portfolio all present EUR (€) in Display with DisplayCurrency="local".
+	wbResp := rpcCall(t, boySrv, "query.workstation_bundle", map[string]any{"lang": "en"})
+	if wbResp.Error != nil {
+		t.Fatalf("query.workstation_bundle error: %+v", wbResp.Error)
+	}
+	wb := wbResp.Result.(wire.WorkstationBundle)
+	if wb.Overview.CashLocal.Resource != "eur" || wb.Overview.CashLocal.Symbol != "€" {
+		t.Fatalf("expected EUR CashLocal for ITA, got %+v", wb.Overview.CashLocal)
+	}
+	for label, m := range map[string]wire.MoneyDTO{
+		"Overview.NetWorthReserve":  wb.Overview.NetWorthReserve,
+		"Portfolio.NetWorthReserve": wb.Portfolio.NetWorthReserve,
+		"Portfolio.TotalEquity":     wb.Portfolio.TotalEquityValue,
+		"Portfolio.TotalDebt":       wb.Portfolio.TotalDebtReserve,
+	} {
+		if m.Display == nil || m.Display.Resource != "eur" || m.Display.Symbol != "€" || !strings.Contains(m.Display.Formatted, "€") {
+			t.Fatalf("%s expected EUR (€) Display for ITA local currency, got %+v", label, m)
+		}
+		if strings.Contains(m.Display.Formatted, "$") {
+			t.Fatalf("%s leaked $ in Display for ITA local currency: %+v", label, m.Display)
+		}
+	}
+	if wb.Overview.GenderIdentity != "Boy" {
+		t.Fatalf("expected 11yo male GenderIdentity='Boy', got %q", wb.Overview.GenderIdentity)
+	}
+	wbRU := rpcCall(t, boySrv, "query.workstation_bundle", map[string]any{"lang": "ru"}).Result.(wire.WorkstationBundle)
+	if wbRU.Overview.GenderIdentity != "Мальчик" {
+		t.Fatalf("expected 11yo male RU GenderIdentity='Мальчик', got %q", wbRU.Overview.GenderIdentity)
+	}
+
+	// Age 18 male renders "Man" / "Мужчина".
+	adultSrv, err := server.New(ctx, server.Config{
+		Seed:        223156,
+		Cadence:     kernel.CadenceMonthly,
+		DefaultLang: "en",
+		LaunchOptions: &sim.LaunchOptions{
+			Mode:           "custom_birth",
+			CountryISO3:    "CHE",
+			StartingAge:    18,
+			BiologicalSex:  "male",
+			GenderIdentity: "man",
+		},
+	})
+	if err != nil {
+		t.Fatalf("server.New(adult CHE): %v", err)
+	}
+	defer func() { _ = adultSrv.Close() }()
+
+	ov18EN := rpcCall(t, adultSrv, "query.overview", map[string]any{"lang": "en"}).Result.(wire.OverviewDTO)
+	if ov18EN.GenderIdentity != "Man" {
+		t.Fatalf("expected 18yo male GenderIdentity='Man', got %q", ov18EN.GenderIdentity)
+	}
+	ov18RU := rpcCall(t, adultSrv, "query.overview", map[string]any{"lang": "ru"}).Result.(wire.OverviewDTO)
+	if ov18RU.GenderIdentity != "Мужчина" {
+		t.Fatalf("expected 18yo male RU GenderIdentity='Мужчина', got %q", ov18RU.GenderIdentity)
+	}
+
+	// 2. StripEventChoiceStatSpoilers + WireInterrupts: zero StressHint, zero stat spoilers, unaffordable choice disabled.
+	spoilerCases := [][2]string{
+		{"Prepare thoroughly (+12% panel odds, +6 stress)", "Prepare thoroughly"},
+		{"Technical / specialist deep-dive (+8% IC/high-INT, +5 stress)", "Technical / specialist deep-dive"},
+		{"Decline offer (+1 Reputation, keep searching)", "Decline offer"},
+		{"Host a retrospective dinner ($1,500)", "Host a retrospective dinner ($1,500)"},
+		{"Усиленно подготовиться (+12% шанс на интервью, +6 стресс)", "Усиленно подготовиться"},
+		{"Устроить тёплый ужин для примирения (+20 связь, -6 стресс)", "Устроить тёплый ужин для примирения"},
+	}
+	for _, tc := range spoilerCases {
+		got := sim.StripEventChoiceStatSpoilers(tc[0])
+		if got != tc[1] {
+			t.Fatalf("StripEventChoiceStatSpoilers(%q) = %q, want %q", tc[0], got, tc[1])
+		}
+	}
+
+	eng := adultSrv.Engine()
+	ws := eng.State
+	// Drain all cash so paid storylet choice is unaffordable AND tuition requires student loan.
+	for _, r := range eng.Bundle.ResourceList() {
+		bal := ws.Ledger.Balance(ws.ActiveActorID, r.ID)
+		if bal > 0 {
+			for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+				if cEnt := ws.Entities.Get(cid); cEnt != nil && cEnt.DefID != "" {
+					_ = ws.Ledger.Transfer(ws.Clock.Tick, ws.ActiveActorID, cid, r.ID, bal, "test:drain_cash", false)
+					break
+				}
+			}
+		}
+	}
+	ws.PendingInterrupts = []kernel.PendingInterrupt{{
+		ID:         "test-intr-burnout",
+		StoryletID: "burnout_warning",
+		Tick:       ws.Clock.Tick,
+		Title:      kernel.NewTextRef("modern.story.burnout.title", nil),
+		Body:       kernel.NewTextRef("modern.story.burnout.body", nil),
+	}}
+	intrs := eng.WireInterrupts("en")
+	if len(intrs) != 1 || len(intrs[0].Choices) < 2 {
+		t.Fatalf("expected burnout_warning choices, got %+v", intrs)
+	}
+	sawDisabled := false
+	for _, ch := range intrs[0].Choices {
+		if ch.StressHint != 0 {
+			t.Fatalf("expected StressHint=0 on choice %q, got %v", ch.ID, ch.StressHint)
+		}
+		if strings.Contains(strings.ToLower(ch.Label.Text), "stress") || strings.Contains(ch.Label.Text, "+") {
+			t.Fatalf("spoiler leaked in choice label %q", ch.Label.Text)
+		}
+		if ch.ID == "clinic_retreat" {
+			if !ch.Disabled || ch.DisabledReason == "" {
+				t.Fatalf("expected unaffordable clinic_retreat choice Disabled=true with reason, got %+v", ch)
+			}
+			sawDisabled = true
+		}
+	}
+	if !sawDisabled {
+		t.Fatalf("expected clinic_retreat choice in burnout_warning interrupt")
+	}
+
+	// Applying unaffordable storylet choice returns localized message (NEVER raw "sim: invalid command payload").
+	badIntrResp := rpcCall(t, adultSrv, "sim.apply", map[string]any{
+		"type":    "resolve_interrupt",
+		"payload": map[string]any{"interrupt_id": "test-intr-burnout", "choice_id": "clinic_retreat"},
+	})
+	if badIntrResp.Error == nil {
+		t.Fatalf("expected error resolving unaffordable storylet choice")
+	}
+	if strings.Contains(badIntrResp.Error.Message, "sim: invalid command") {
+		t.Fatalf("raw sim: invalid command leaked to RPC error: %q", badIntrResp.Error.Message)
+	}
+	ws.PendingInterrupts = nil
+
+	// 3. Full TUI-parity query.education + Student Loan enrollment with 0 cash!
+	eduResp := rpcCall(t, adultSrv, "query.education", map[string]any{"lang": "en"})
+	if eduResp.Error != nil {
+		t.Fatalf("query.education error: %+v", eduResp.Error)
+	}
+	eduView := eduResp.Result.(wire.GenericViewDTO)
+	if canLoan, _ := eduView.Meta["can_student_loan"].(bool); !canLoan {
+		t.Fatalf("expected can_student_loan=true for 18yo, got meta=%+v", eduView.Meta)
+	}
+	uniOpts, _ := eduView.Meta["uni_options"].([]map[string]any)
+	if len(uniOpts) == 0 {
+		t.Fatalf("expected uni_options populated in query.education meta")
+	}
+	enrollResp := rpcCall(t, adultSrv, "sim.apply", map[string]any{
+		"type": "enroll_education",
+		"payload": map[string]any{
+			"kind":         "degree",
+			"degree_tier":  "bachelors",
+			"payment_mode": "loan",
+			"use_loan":     true,
+			"study_mode":   "full_time",
+		},
+	})
+	if enrollResp.Error != nil {
+		t.Fatalf("expected enroll_education with payment_mode=loan & use_loan=true to succeed with 0 cash, got %+v", enrollResp.Error)
+	}
+
+	// 4. Verify TUI-parity query views expose rental_options, property_quote, relocate_cities, job_search_active, ytd_net, and routines.
+	if r := rpcCall(t, adultSrv, "query.housing", map[string]any{"lang": "en"}); r.Error != nil {
+		t.Fatalf("query.housing: %+v", r.Error)
+	} else {
+		v := r.Result.(wire.GenericViewDTO)
+		if opts, _ := v.Meta["rental_options"].([]map[string]any); len(opts) == 0 {
+			t.Fatalf("expected rental_options in query.housing")
+		}
+		if cities, _ := v.Meta["re_cities"].([]map[string]any); len(cities) == 0 {
+			t.Fatalf("expected re_cities in query.housing")
+		}
+	}
+	if r := rpcCall(t, adultSrv, "query.property_quote", map[string]any{"lang": "en", "property_tier": "apartment_1br", "rate_type": "fixed", "term_months": 360}); r.Error != nil {
+		t.Fatalf("query.property_quote: %+v", r.Error)
+	} else {
+		v := r.Result.(wire.GenericViewDTO)
+		if len(v.Items) == 0 {
+			t.Fatalf("expected mortgage presets in query.property_quote")
+		}
+	}
+	if r := rpcCall(t, adultSrv, "query.mobility", map[string]any{"lang": "en"}); r.Error != nil {
+		t.Fatalf("query.mobility: %+v", r.Error)
+	} else {
+		v := r.Result.(wire.GenericViewDTO)
+		if rc, _ := v.Meta["relocate_cities"].([]map[string]any); len(rc) == 0 {
+			t.Fatalf("expected relocate_cities in query.mobility")
+		}
+	}
+	if r := rpcCall(t, adultSrv, "query.cashflow", map[string]any{"lang": "en"}); r.Error != nil {
+		t.Fatalf("query.cashflow: %+v", r.Error)
+	} else {
+		v := r.Result.(wire.GenericViewDTO)
+		if _, ok := v.Meta["ytd_net"]; !ok {
+			t.Fatalf("expected ytd_net in query.cashflow")
+		}
+	}
+}

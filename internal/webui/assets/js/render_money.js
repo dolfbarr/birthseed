@@ -71,36 +71,41 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply) {
   const periodMode = state.cashflowPeriodMode || 'monthly';
   const dispIncome = periodMode === 'annual' ? (m.annual_income || m.total_income) : (periodMode === 'ytd' ? (m.ytd_inflow || m.total_income) : m.total_income);
   const dispOutflow = periodMode === 'annual' ? (m.annual_expenses || m.total_expenses) : (periodMode === 'ytd' ? (m.ytd_outflow || m.total_expenses) : m.total_expenses);
-  const dispNet = periodMode === 'annual' ? (m.annual_net || m.net_monthly) : m.net_monthly;
+  const dispNet = periodMode === 'annual'
+    ? (m.annual_net || m.net_monthly)
+    : (periodMode === 'ytd'
+      ? (m.ytd_net || m.net_monthly)
+      : m.net_monthly);
+  const lblInflow = periodMode === 'annual' ? (ru ? 'Доход за год' : 'Annual Income') : (periodMode === 'ytd' ? (ru ? 'Доход с нач. года' : 'YTD Income') : t('money.inflow'));
+  const lblOutflow = periodMode === 'annual' ? (ru ? 'Расход за год' : 'Annual Outflow') : (periodMode === 'ytd' ? (ru ? 'Расход с нач. года' : 'YTD Outflow') : t('money.outflow'));
+  const lblNet = periodMode === 'annual' ? (ru ? 'Итог за год' : 'Annual Net') : (periodMode === 'ytd' ? (ru ? 'Итог с нач. года' : 'YTD Net') : t('money.net'));
   const bankingTier = m.banking_tier || 'formal_bank';
   const tierLabel = m.banking_tier_label
     || (bankingTier === 'unbanked'
       ? (ru ? 'Без банка' : 'Unbanked')
       : (bankingTier === 'mobile_money' ? (ru ? 'Мобильный кошелёк' : 'Mobile Money') : (ru ? 'Банковский счёт' : 'Formal Bank')));
-  const railLbl = m.payment_rail_label || (m.payment_rail_tag ? String(m.payment_rail_tag).toUpperCase() : '');
+  const rawRail = String(m.payment_rail_label || m.payment_rail_tag || '').trim();
+  const railLbl = rawRail && rawRail.toLowerCase() !== 'standard' ? rawRail.toUpperCase() : '';
   const railTag = railLbl ? ` · ${railLbl}` : '';
 
-  const netMinorNum = Number((dispNet && dispNet.minor_units) || 0);
+  const netMinorNum = Number((dispNet && ((dispNet.display && dispNet.display.minor_units) || dispNet.minor_units)) || 0);
   const netCls = netMinorNum >= 0 ? 'pos' : 'neg';
   const bankBadgeCls = bankingTier === 'unbanked' ? 'warn' : 'pos';
 
   wrap.innerHTML = `
     <div class="section-header-row">
       <div class="footer-btn-group">
-        <button class="cmd-btn ${periodMode === 'monthly' ? 'cmd-primary' : ''}" data-cf-period="monthly" type="button">${esc(t('money.period_monthly'))}</button>
-        <button class="cmd-btn ${periodMode === 'annual' ? 'cmd-primary' : ''}" data-cf-period="annual" type="button">${esc(t('money.period_annual'))}</button>
-        <button class="cmd-btn ${periodMode === 'ytd' ? 'cmd-primary' : ''}" data-cf-period="ytd" type="button">${esc(t('money.period_ytd'))}</button>
+        <button class="filter-pill ${periodMode === 'monthly' ? 'active' : ''}" data-cf-period="monthly" type="button">${esc(t('money.period_monthly'))}</button>
+        <button class="filter-pill ${periodMode === 'annual' ? 'active' : ''}" data-cf-period="annual" type="button">${esc(t('money.period_annual'))}</button>
+        <button class="filter-pill ${periodMode === 'ytd' ? 'active' : ''}" data-cf-period="ytd" type="button">${esc(t('money.period_ytd'))}</button>
       </div>
-      <span class="pill ${bankBadgeCls}" data-testid="banking-tier-badge">${esc(tierLabel + railTag)}</span>
+      <span class="pill ${bankBadgeCls}" data-testid="banking-tier-badge"><span class="status-dot ${bankBadgeCls}"></span>${esc(tierLabel + railTag)}</span>
     </div>
-    <div class="kpi-strip">
-      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.inflow'))}</div><div class="kpi-val pos">${esc(formatMoney(dispIncome))}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.outflow'))}</div><div class="kpi-val neg">${esc(formatMoney(dispOutflow))}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.net'))}</div><div class="kpi-val ${netCls}">${esc(formatMoney(dispNet))}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.savings_rate'))}</div><div class="kpi-val">${Number(m.savings_rate_pct || 0).toFixed(1)}%</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.fi_cov'))} ${infoTip('tip.fi')}</div><div class="kpi-val pos">${Number(m.passive_coverage_pct || 0).toFixed(1)}%</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.dti'))} ${infoTip('tip.dti')}</div><div class="kpi-val warn">${Number(m.dti_pct || 0).toFixed(1)}%</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.runway'))}</div><div class="kpi-val">${esc(runwayTxt)}</div></div>
+    <div class="kpi-strip kpi-strip-4">
+      <div class="kpi-box"><div class="kpi-lbl">${esc(lblInflow)}</div><div class="kpi-val pos">${esc(formatMoney(dispIncome))}</div><div class="kpi-sub">${esc(t('money.fi_cov'))} ${Number(m.passive_coverage_pct || 0).toFixed(1)}% ${infoTip('tip.fi')}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(lblOutflow)}</div><div class="kpi-val neg">${esc(formatMoney(dispOutflow))}</div><div class="kpi-sub">${esc(t('money.dti'))} ${Number(m.dti_pct || 0).toFixed(1)}% ${infoTip('tip.dti')}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(lblNet)}</div><div class="kpi-val ${netCls}">${esc(formatMoney(dispNet))}</div><div class="kpi-sub">${esc(t('money.savings_rate'))} ${Number(m.savings_rate_pct || 0).toFixed(1)}%</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.runway'))}</div><div class="kpi-val">${esc(runwayTxt)}</div><div class="kpi-sub">${esc(tierLabel)}</div></div>
     </div>
     <div class="card">
       <div class="section-title">${esc(t('money.waterfall'))}</div>

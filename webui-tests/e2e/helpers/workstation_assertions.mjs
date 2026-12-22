@@ -44,11 +44,16 @@ export async function waitForWorkstationReady(page) {
 }
 
 export async function dismissInterruptIfOpen(page) {
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
     const dlg = page.locator('#dlg-interrupt');
     if (await dlg.isVisible()) {
-      await page.keyboard.press('1');
-      await page.waitForTimeout(250);
+      const enabledBtn = dlg.locator('.intr-choice-btn:not([disabled])').first();
+      if (await enabledBtn.count()) {
+        await enabledBtn.click();
+      } else {
+        await page.keyboard.press('1');
+      }
+      await page.waitForTimeout(300);
     } else {
       break;
     }
@@ -63,9 +68,9 @@ export async function setLanguageViaSettings(page, lang) {
   await page.locator('#btn-save-settings').click();
   await expect(page.locator('#dlg-settings')).toBeHidden({ timeout: 5_000 });
   if (lang === 'ru') {
-    await expect(page.locator('#lbl-dossier')).toHaveText('Персонаж', { timeout: 10_000 });
+    await expect(page.locator('#lbl-focus')).toHaveText('Фокус месяца', { timeout: 10_000 });
   } else {
-    await expect(page.locator('#lbl-dossier')).toHaveText('Character', { timeout: 10_000 });
+    await expect(page.locator('#lbl-focus')).toHaveText('Monthly Focus', { timeout: 10_000 });
   }
 }
 

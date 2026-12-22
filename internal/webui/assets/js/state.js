@@ -117,7 +117,7 @@ export const state = {
   breakReminderMinutes: 0,
   fontScale: 100,
   tutorialCompleted: false,
-  tutorialHintsEnabled: true,
+  tutorialHintsEnabled: false,
   audioEnabled: false,
   masterVolume: 80,
   musicVolume: 55,
@@ -165,7 +165,11 @@ export const state = {
   tradeLiq: null,
   playing: false,
   resumePlayAfterInterrupt: false,
+  minimizedInterruptId: '',
   playTimer: null,
+  eduDraft: { degreeTier: '', majorId: '', specId: '', uniTier: '', seatTrack: '', paymentMode: 'cash', studyMode: 'full_time', targetISO3: '' },
+  propQuoteDraft: { cityId: '', cityDefId: '', propClass: 'residential', propTier: 'apartment_1br', rateType: 'fixed', termMonths: 360, useMode: 'primary', jointSpouse: false, distressed: false },
+  propQuoteData: null,
   autopilotEnabled: false,
   autopilotPreset: 'balanced',
   deathShownTick: -1,
@@ -192,7 +196,21 @@ export const state = {
 export const $ = (id) => document.getElementById(id);
 
 export function showToast(msg, isError = false, kind = '') {
-  const stack = $('toast-bar');
+  // Top-Layer Modal Toast Host: when any native <dialog> is open, mount the toast INSIDE the open dialog
+  // so it renders strictly ABOVE the blurred modal backdrop instead of trapped behind it!
+  const openDialogs = typeof document !== 'undefined' ? Array.from(document.querySelectorAll('dialog[open]')) : [];
+  const topDialog = openDialogs.length ? openDialogs[openDialogs.length - 1] : null;
+  let stack = $('toast-bar');
+  if (topDialog) {
+    let host = topDialog.querySelector('.modal-toast-host');
+    if (!host) {
+      host = document.createElement('div');
+      host.className = 'modal-toast-host toast-stack';
+      host.setAttribute('aria-live', 'polite');
+      topDialog.appendChild(host);
+    }
+    stack = host;
+  }
   if (!stack) return;
   const chip = document.createElement('div');
   chip.className = `toast-chip ${isError ? 'toast-err' : kind === 'milestone' ? 'toast-milestone' : 'toast-ok'}`;

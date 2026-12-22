@@ -228,6 +228,7 @@ export async function refreshActionsHub() {
 }
 
 export async function openActionInHub(cmdType = '') {
+  stopAutoPlay(false);
   const dlg = $('dlg-actions');
   if (dlg && !dlg.open) dlg.showModal();
   await refreshActionsHub();
@@ -379,6 +380,9 @@ function applyLocalizedChromeLabels() {
 
   // Modals
   setText('lbl-intr-badge', t('intr.required'));
+  setText('lbl-intr-minimize', t('intr.minimize'));
+  setText('min-dec-badge', t('intr.required'));
+  setText('btn-reopen-interrupt', t('intr.reopen'));
   setText('dlg-note-title', t('story.note_title'));
   setPlaceholder('note-modal-input', t('story.note_placeholder'));
   setText('btn-note-modal-save', t('story.note_save'));
@@ -565,11 +569,14 @@ export function renderAll() {
       agency_rhythm: state.domainViews.agency_rhythm,
       sanctuary: state.domainViews.sanctuary,
       housing: state.domainViews.housing,
+      property_quote: state.propQuoteData,
       benchmarks: state.domainViews.benchmarks,
       survival_curve: state.domainViews.survival_curve,
     }, applyCommand, openActionInHub, {
       onSaveAspiration: saveAspirationProfile,
       onExportAlbum: exportPrintableLifeAlbum,
+      onRefreshEducation: refreshEducationOptions,
+      onRefreshPropertyQuote: refreshPropertyQuote,
     });
   } else if (state.activeTab === 'money') {
     renderMoneyGroup(state.moneySub, pf, state.fullMarkets || b.markets || [], {
@@ -805,7 +812,13 @@ export async function hydrateLifeSub(sub = state.lifeSub) {
     state.domainViews.inventor_lab = inv;
     state.domainViews.sports_career = sp;
   } else if (sub === 'education') {
-    const [edu, cred] = await Promise.all([safeRPC('query.education', p), safeRPC('query.credentials', p)]);
+    const eduParams = {
+      lang: state.lang,
+      target_country_iso3: (state.eduDraft && state.eduDraft.targetISO3) || '',
+      degree_tier: (state.eduDraft && state.eduDraft.degreeTier) || '',
+      major_id: (state.eduDraft && state.eduDraft.majorId) || '',
+    };
+    const [edu, cred] = await Promise.all([safeRPC('query.education', eduParams), safeRPC('query.credentials', p)]);
     state.domainViews.education = edu;
     state.domainViews.credentials = cred;
   } else if (sub === 'health') {
@@ -822,9 +835,26 @@ export async function hydrateLifeSub(sub = state.lifeSub) {
     state.domainViews.agency_rhythm = ar;
     state.domainViews.sanctuary = sanc;
   } else if (sub === 'housing') {
-    const [hs, sanc] = await Promise.all([safeRPC('query.housing', p), safeRPC('query.sanctuary', p)]);
+    const pq = state.propQuoteDraft || {};
+    const [hs, sanc, quote] = await Promise.all([
+      safeRPC('query.housing', p),
+      safeRPC('query.sanctuary', p),
+      safeRPC('query.property_quote', {
+        lang: state.lang,
+        city_id: pq.cityId || '',
+        city_def_id: pq.cityDefId || '',
+        property_class: pq.propClass || 'residential',
+        property_tier: pq.propTier || 'apartment_1br',
+        rate_type: pq.rateType || 'fixed',
+        term_months: Number(pq.termMonths || 360),
+        use_mode: pq.useMode || 'primary',
+        joint_with_spouse: Boolean(pq.jointSpouse),
+        distressed: Boolean(pq.distressed),
+      }),
+    ]);
     state.domainViews.housing = hs;
     state.domainViews.sanctuary = sanc;
+    state.propQuoteData = quote;
   } else if (sub === 'benchmarks') {
     const [bm, sc] = await Promise.all([safeRPC('query.benchmarks', p), safeRPC('query.survival_curve', p)]);
     state.domainViews.benchmarks = bm;
@@ -1070,10 +1100,58 @@ export async function applyCommand(type, payload, opts = {}) {
   }
 }
 
+export async function refreshEducationOptions(nextDraft = {}) {
+  state.eduDraft = { ...(state.eduDraft || {}), ...nextDraft };
+  const eduParams = {
+    lang: state.lang,
+    target_country_iso3: state.eduDraft.targetISO3 || '',
+    degree_tier: state.eduDraft.degreeTier || '',
+    major_id: state.eduDraft.majorId || '',
+  };
+  const edu = await safeRPC('query.education', eduParams);
+  if (edu) state.domainViews.education = edu;
+  renderAll();
+}
+
+export async function refreshPropertyQuote(nextDraft = {}) {
+  state.propQuoteDraft = { ...(state.propQuoteDraft || {}), ...nextDraft };
+  const pq = state.propQuoteDraft;
+  const quote = await safeRPC('query.property_quote', {
+    lang: state.lang,
+    city_id: pq.cityId || '',
+    city_def_id: pq.cityDefId || '',
+    property_class: pq.propClass || 'residential',
+    property_tier: pq.propTier || 'apartment_1br',
+    rate_type: pq.rateType || 'fixed',
+    term_months: Number(pq.termMonths || 360),
+    use_mode: pq.useMode || 'primary',
+    joint_with_spouse: Boolean(pq.jointSpouse),
+    distressed: Boolean(pq.distressed),
+  });
+  state.propQuoteData = quote;
+  renderAll();
+}
+
+export function minimizeInterrupt() {
+  const intrs = (state.bundle && state.bundle.interrupts) || [];
+  if (!intrs.length) return;
+  state.minimizedInterruptId = intrs[0].id || '__active__';
+  const dlg = $('dlg-interrupt');
+  if (dlg && dlg.open) dlg.close();
+  renderInterrupts(intrs, resolveInterrupt, (name) => forkActive(name));
+}
+
+export function reopenInterrupt() {
+  state.minimizedInterruptId = '';
+  const intrs = (state.bundle && state.bundle.interrupts) || [];
+  renderInterrupts(intrs, resolveInterrupt, (name) => forkActive(name));
+}
+
 export async function resolveInterrupt(intrId, choiceId) {
   const shouldResume = Boolean(state.resumePlayAfterInterrupt);
   const ok = await applyCommand('resolve_interrupt', { interrupt_id: intrId, choice_id: choiceId }, { silentToast: true });
   if (!ok) return;
+  state.minimizedInterruptId = '';
   const stillPending = state.bundle && state.bundle.interrupts && state.bundle.interrupts.length > 0;
   const alive = !state.bundle || !state.bundle.overview || state.bundle.overview.alive !== false;
   if (shouldResume && !stillPending && alive) {
@@ -1595,6 +1673,7 @@ export async function deleteStudioPreset() {
 }
 
 export async function openLaunchModal() {
+  stopAutoPlay(false);
   const dlg = $('dlg-launch');
   if (dlg && !dlg.open) dlg.showModal();
   const q = ($('launch-city-search') && $('launch-city-search').value) || '';

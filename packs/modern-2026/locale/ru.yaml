@@ -520,7 +520,7 @@ strings:
   modern.story.tax_enforcement.choice_settle:
     text: "Уплатить штраф и закрыть дело"
   modern.story.tax_enforcement.choice_contest:
-    text: "Оспорить в суде (риск срока 12 мес.)"
+    text: "Оспорить в суде"
   modern.story.tax_enforcement.choice_deferred:
     text: "Затянуть блокировку активов и оспорить график"
   modern.chron.offshore_deposit:
@@ -824,7 +824,7 @@ strings:
   modern.story.overwork.choice_retreat:
     text: "Пройти курс в клинике восстановления после стресса"
   modern.story.overwork.choice_push:
-    text: "Не сбавлять темп и терпеть перегрузку (риск выгорания)"
+    text: "Не сбавлять темп и терпеть перегрузку"
   modern.chron.business_failed:
     text: "Попытка запустить бизнес в сфере «{{.Sector}}» ({{.City}}) не удалась — возвращено 65% капитала и получен опыт."
   modern.chron.job_rejected:
@@ -1758,21 +1758,21 @@ strings:
   modern.story.interview_screen.body:
     text: "Рекрутер приглашает на позицию «{{.Badge}} {{.Role}}» {{prep:в:.City:pre}} ({{.Remote}}), ориентир {{.Salary}}/мес. Как подготовиться к основному интервью?"
   modern.story.interview_screen.choice_prepare:
-    text: "Усиленно подготовиться (+12% шанс на интервью, +6 стресс)"
+    text: "Усиленно подготовиться"
   modern.story.interview_screen.choice_wing:
-    text: "Пройти на текущем опыте (+2 стресс)"
+    text: "Пройти на текущем опыте"
   modern.story.interview_screen.choice_decline:
-    text: "Отказаться (продолжить поиск, пауза 2 мес.)"
+    text: "Отказаться и продолжить поиск"
   modern.story.interview_panel.title:
     text: "Основное интервью: {{.Role}}"
   modern.story.interview_panel.body:
     text: "Вы на собеседовании на позицию «{{.Badge}} {{.Role}}» {{prep:в:.City:pre}} ({{.Salary}}/мес.). Выберите стратегию:"
   modern.story.interview_panel.choice_deep_dive:
-    text: "Глубокий технический разбор (+8% Спец./ИНТ, +5 стресс)"
+    text: "Глубокий технический разбор"
   modern.story.interview_panel.choice_leadership:
-    text: "Акцент на лидерстве и стратегии (+8% Упр./ХАР, +4 стресс)"
+    text: "Акцент на лидерстве и стратегии"
   modern.story.interview_panel.choice_steady:
-    text: "Спокойный классический разбор (низкая нагрузка, +2 стресс)"
+    text: "Спокойный классический разбор"
   modern.story.interview_offer.title:
     text: "Оффер: {{.Role}}"
   modern.story.interview_offer.body:
@@ -1780,9 +1780,9 @@ strings:
   modern.story.interview_offer.choice_accept:
     text: "Принять оффер ({{.Salary}}/мес.)"
   modern.story.interview_offer.choice_negotiate:
-    text: "Торговаться за +12% к окладу (риск отказа или отзыва)"
+    text: "Торговаться за +12% к окладу"
   modern.story.interview_offer.choice_decline:
-    text: "Отклонить оффер (+1 Репутация, продолжить поиск)"
+    text: "Отклонить оффер и продолжить поиск"
   modern.story.promo_fork.title:
     text: "Карьерная развилка: повышение"
   modern.story.promo_fork.body:
@@ -1792,7 +1792,7 @@ strings:
   modern.story.promo_fork.choice_mgmt:
     text: "Управленческая ветка (Упр.): {{.MgmtRole}} ({{.MgmtSalary}}/мес.)"
   modern.story.promo_fork.choice_stay:
-    text: "Остаться на позиции с прибавкой +7% (-3 стресс)"
+    text: "Остаться на позиции с прибавкой +7%"
   modern.story.layoff_notice.title:
     text: "Уведомление о сокращении"
   modern.story.layoff_notice.body:
@@ -1800,13 +1800,13 @@ strings:
   modern.story.layoff_notice.body_bankrupt:
     text: "Работодатель обанкротился, ваша должность {{.Role:gen}} закрыта. Пособие: {{.Months}} {{pl:Months:месяц|месяца|месяцев}} по {{.Monthly}}/мес. ({{.Pct}}% от оклада {{.Salary}}/мес.)."
   modern.story.layoff_notice.choice_severance:
-    text: "Принять выходной пакет и включить поиск работы (+8 стресс)"
+    text: "Принять выходной пакет и включить поиск работы"
   modern.story.layoff_notice.choice_lump_sum:
-    text: "Забрать 85% единовременно и искать работу (+9 стресс)"
+    text: "Забрать 85% единовременно и искать работу"
   modern.story.layoff_notice.choice_transfer:
     text: "Договориться о внутреннем переводе или доп. выплате"
   modern.story.layoff_notice.choice_recovery:
-    text: "Взять оплачиваемый отдых на пособии (Фокус: Отдых, +3 стресс)"
+    text: "Взять оплачиваемый отдых на пособии"
   # Хроника, факторы шансов и дельты v0.8.0
   modern.chron.job_search_on:
     text: "Включён активный поиск работы (рекрутеры будут присылать приглашения)."
@@ -2764,7 +2764,7 @@ strings:
   modern.story.health_injury_severe.choice_specialist:
     text: "Частная хирургия и физиотерапия"
   modern.story.health_injury_severe.choice_push:
-    text: "Отказаться (риск стойкого ограничения)"
+    text: "Отказаться от реабилитации"
   modern.story.pet_vet_emergency.title:
     text: "Срочный визит к ветеринару: {{.Name}}"
   modern.story.pet_vet_emergency.body:
@@ -2950,7 +2950,7 @@ strings:
   modern.story.habit_overdose_crisis.choice_detox:
     text: "Частный детокс и срочная стабилизация"
   modern.story.habit_overdose_crisis.choice_refuse:
-    text: "Отказаться от помощи (высокий риск смерти)"
+    text: "Отказаться от помощи"
   modern.story.youth_school_expulsion.title:
     text: "Педсовет об отчислении"
   modern.story.youth_school_expulsion.body:
@@ -3486,9 +3486,9 @@ strings:
   modern.story.romance_first_spark.choice_ask_date:
     text: "Пригласить на настоящее свидание"
   modern.story.romance_first_spark.choice_platonic:
-    text: "Остаться близкими друзьями (+Доверие)"
+    text: "Остаться близкими друзьями"
   modern.story.romance_first_spark.choice_focused:
-    text: "Сосредоточиться на своих целях (+Обр.)"
+    text: "Сосредоточиться на своих целях"
   modern.story.romance_dating_catfish.title:
     text: "Нестыковки в анкете"
   modern.story.romance_dating_catfish.body:
@@ -3498,23 +3498,23 @@ strings:
   modern.story.romance_dating_catfish.scam_body:
     text: "{{.Target}} избегает видеозвонка и внезапно просит срочно перевести {{.Amount}} на билет для встречи."
   modern.story.romance_dating_catfish.choice_report_block:
-    text: "Пожаловаться и заблокировать (без потерь)"
+    text: "Пожаловаться и заблокировать"
   modern.story.romance_dating_catfish.choice_confront:
     text: "Высказать всё и прекратить общение"
   modern.story.romance_dating_catfish.choice_give_chance:
     text: "Честно обсудить и дать шанс реальному человеку"
   modern.story.romance_dating_catfish.choice_wire_funds:
-    text: "Отправить запрошенные {{.Amount}} (высокий риск)"
+    text: "Отправить запрошенные {{.Amount}}"
   modern.story.romance_cohabit_habits.title:
     text: "Притирка в совместном быту"
   modern.story.romance_cohabit_habits.body:
     text: "Жизнь под одной крышей с {{.Target}} вскрывает разницу в режиме дня, уборке и привычках."
   modern.story.romance_cohabit_habits.choice_compromise:
-    text: "Договориться об общих правилах (+Доверие, -Стресс)"
+    text: "Договориться об общих правилах"
   modern.story.romance_cohabit_habits.choice_hire_cleaner:
     text: "Нанять клининг раз в неделю (платно)"
   modern.story.romance_cohabit_habits.choice_defend:
-    text: "Отстаивать свой уклад (+Напряжение)"
+    text: "Отстаивать свой уклад"
   ui.social.cat.family:
     text: "Семья"
   ui.social.cat.partner_dating:
@@ -3662,21 +3662,21 @@ strings:
   modern.story.romance_active_dispute.body:
     text: "Напряжение в отношениях {{prep:с:.Target:ins}} переросло в открытый конфликт. Как вы поступите?"
   modern.story.romance_active_dispute.choice_compromise:
-    text: "Пойти на взаимный компромисс (-Напряжение, +Доверие)"
+    text: "Пойти на взаимный компромисс"
   modern.story.romance_active_dispute.choice_talk:
-    text: "Открыто поговорить и извиниться (-Напряжение)"
+    text: "Открыто поговорить и извиниться"
   modern.story.romance_active_dispute.choice_separate:
-    text: "Взять паузу и разъехаться (+Стресс)"
+    text: "Взять паузу и разъехаться"
   modern.story.romance_workaholic_neglect.title:
     text: "Трудоголизм и нехватка внимания"
   modern.story.romance_workaholic_neglect.body:
     text: "Месяцы переработок и дефицита внимания заставили {{.Target:acc}} чувствовать себя в стороне."
   modern.story.romance_workaholic_neglect.choice_rebalance:
-    text: "Пересмотреть приоритеты и сбавить темп (-Напряжение)"
+    text: "Пересмотреть приоритеты и сбавить темп"
   modern.story.romance_workaholic_neglect.choice_getaway:
     text: "Устроить совместную поездку (платно)"
   modern.story.romance_workaholic_neglect.choice_career:
-    text: "Настоять на приоритете карьеры (+Напряжение)"
+    text: "Настоять на приоритете карьеры"
   modern.story.romance_ldr_crossroads.title:
     text: "Развилка отношений на расстоянии"
   modern.story.romance_ldr_crossroads.body:
@@ -3684,7 +3684,7 @@ strings:
   modern.story.romance_ldr_crossroads.choice_relocate:
     text: "Решить вопрос о скором воссоединении в одном городе"
   modern.story.romance_ldr_crossroads.choice_travel:
-    text: "Оплатить регулярные поездки друг к другу (-Напряжение)"
+    text: "Оплатить регулярные поездки друг к другу"
   modern.story.romance_ldr_crossroads.choice_end:
     text: "Спокойно расстаться по взаимному согласию"
   modern.story.romance_financial_strain.title:
@@ -3692,21 +3692,21 @@ strings:
   modern.story.romance_financial_strain.body:
     text: "Нехватка денег и долги резко усилили напряжение в паре {{prep:с:.Target:ins}}."
   modern.story.romance_financial_strain.choice_frugal:
-    text: "Согласовать строгий общий бюджет (-Напряжение)"
+    text: "Согласовать строгий общий бюджет"
   modern.story.romance_financial_strain.choice_cushion:
     text: "Успокоить партнёра планом восстановления резервов"
   modern.story.romance_financial_strain.choice_argue:
-    text: "Обвинять друг друга в тратах (+Напряжение)"
+    text: "Обвинять друг друга в тратах"
   modern.story.romance_temptation.title:
     text: "Искушение на фоне кризиса"
   modern.story.romance_temptation.body:
     text: "Длительная дистанция и ссоры {{prep:с:.Target:ins}} создают риск серьёзного искушения на стороне."
   modern.story.romance_temptation.choice_faithful:
-    text: "Сохранить верность и отступить (+Доверие, -Напряжение)"
+    text: "Сохранить верность и отступить"
   modern.story.romance_temptation.choice_counseling:
     text: "Признаться в усталости и обратиться к терапии"
   modern.story.romance_temptation.choice_betray:
-    text: "Переступить черту (тяжёлый риск для доверия)"
+    text: "Переступить черту"
   modern.story.romance_betrayal_discovered.title:
     text: "Предательство раскрыто"
   modern.story.romance_betrayal_discovered.body:
@@ -3822,9 +3822,9 @@ strings:
   modern.story.affair_discovery.body:
     text: "Случайные улики вокруг {{.Lover:gen}} привели к тяжёлому разговору {{prep:с:.Target:ins}}."
   modern.story.affair_discovery.choice_confess:
-    text: "Признаться и просить шанса (удар по доверию)"
+    text: "Признаться и просить шанса"
   modern.story.affair_discovery.choice_deny:
-    text: "Отрицать и скрывать (рискованный бросок харизмы)"
+    text: "Отрицать и скрывать"
   modern.story.affair_discovery.choice_leave:
     text: "Разорвать союз ради нового романа"
   modern.story.civic_scandal.title:
@@ -3832,11 +3832,11 @@ strings:
   modern.story.civic_scandal.body:
     text: "Слухи о вашей тайной связи попали в прессу и ударили по репутации."
   modern.story.civic_scandal.choice_apology:
-    text: "Принести публичные извинения прессе (-12 Репутации)"
+    text: "Принести публичные извинения прессе"
   modern.story.civic_scandal.choice_resign:
-    text: "Тихо отойти от публичных ролей (-8 Репутации)"
+    text: "Тихо отойти от публичных ролей"
   modern.story.civic_scandal.choice_deny:
-    text: "Жёстко отвергнуть обвинения (-18 Репутации)"
+    text: "Жёстко отвергнуть обвинения"
   modern.story.casual_pregnancy.title:
     text: "Незапланированная беременность"
   modern.story.casual_pregnancy.body:
@@ -3852,7 +3852,7 @@ strings:
   modern.story.poly_jealousy.body:
     text: "{{.Target}} чувствует нехватку вашего внимания на фоне других отношений."
   modern.story.poly_jealousy.choice_time:
-    text: "Выделить особое время наедине (-Напряжение)"
+    text: "Выделить особое время наедине"
   modern.story.poly_jealousy.choice_checkin:
     text: "Провести честный разговор и поддержать"
   modern.story.poly_jealousy.choice_deescalate:
@@ -3862,17 +3862,17 @@ strings:
   modern.story.early_marriage_friction.body:
     text: "Быстрый брак {{prep:с:.Target:ins}} на фоне беременности вызвал первые бытовые конфликты."
   modern.story.early_marriage_friction.choice_counsel:
-    text: "Записаться на семейную терапию (-Напряжение)"
+    text: "Записаться на семейную терапию"
   modern.story.early_marriage_friction.choice_boundaries:
-    text: "Договориться о ролях и проявить терпение (+Доверие)"
+    text: "Договориться о ролях и проявить терпение"
   modern.story.early_marriage_friction.choice_withdraw:
-    text: "Замкнуться в себе (+Напряжение, риск ссоры)"
+    text: "Замкнуться в себе"
   modern.story.common_law_note.title:
     text: "Признанный гражданский брак"
   modern.story.common_law_note.body:
     text: "Совместная жизнь {{prep:с:.Target:ins}} дольше двух лет даёт фактический статус партнёрства."
   modern.story.common_law_note.choice_affirm:
-    text: "Подтвердить общий союз (+Доверие, -Стресс)"
+    text: "Подтвердить общий союз"
   modern.story.common_law_note.choice_agreement:
     text: "Зафиксировать раздельные границы активов"
   ui.contraception.title:
@@ -5832,7 +5832,7 @@ strings:
   modern.story.rico_indictment.body:
     text: "Прокуратура предъявила обвинение по совокупности эпизодов. Залог: {{.Bail}} · Шанс оправдания: {{.Odds}}% ({{.TrialMonths}} {{pl:TrialMonths:месяц|месяца|месяцев}}) · Сделка: {{.PleaMonths}} {{pl:PleaMonths:месяц|месяца|месяцев}}."
   modern.story.rico_indictment.choice_trial:
-    text: "Внести залог ({{.Bail}}) и пойти на суд ({{.Odds}}% оправдания)"
+    text: "Внести залог ({{.Bail}}) и пойти на суд"
   modern.story.rico_indictment.choice_plea:
     text: "Принять сделку со следствием ({{.PleaMonths}} {{pl:PleaMonths:месяц|месяца|месяцев}}, -40% срока)"
   modern.story.rico_indictment.choice_coop:
@@ -6032,7 +6032,7 @@ strings:
   modern.story.political_scandal.choice_resign:
     text: "Подать в отставку немедленно без суда (реп. -35)"
   modern.story.political_scandal.choice_fight:
-    text: "Защищаться перед комиссией (шанс {{.Odds}}%)"
+    text: "Защищаться перед комиссией"
   modern.story.political_scandal.choice_settle:
     text: "Внести штраф и закрыть спор ({{.Fee}}, пост сохранён)"
   modern.story.civic_kickback.title:
@@ -6050,7 +6050,7 @@ strings:
   modern.story.civic_debate.body:
     text: "Оппоненты атакуют ваши экономические показатели в прямом эфире. Сильная аргументация даст {{.Odds}}% шанса переломить гонку."
   modern.story.civic_debate.choice_policy:
-    text: "Опереться на цифры и бюджетные факты (шанс {{.Odds}}%)"
+    text: "Опереться на цифры и бюджетные факты"
   modern.story.civic_debate.choice_populist:
     text: "Сыграть на громких популистских обещаниях (+рейтинг, -3 реп.)"
   modern.story.civic_debate.choice_safe:
@@ -6062,7 +6062,7 @@ strings:
   modern.story.civic_reshuffle.choice_retire:
     text: "Уйти в частный сектор по собственному желанию (безопасно)"
   modern.story.civic_reshuffle.choice_loyal:
-    text: "Подтвердить лояльность и удержать пост (шанс {{.Odds}}%)"
+    text: "Подтвердить лояльность и удержать пост"
   modern.story.civic_reshuffle.choice_hedge:
     text: "Предложить технократический компромисс"
   ui.hud.cadence_1m:
@@ -6330,7 +6330,7 @@ strings:
   modern.story.re_vacation_str_regulation.choice_license:
     text: "Оплатить туристическую лицензию и сохранить доход"
   modern.story.re_vacation_str_regulation.choice_private:
-    text: "Оставить только для личного отдыха (-3 стресса)"
+    text: "Оставить только для личного отдыха"
   modern.story.re_nonpaying_tenant_eviction.title:
     text: "Неплатежи арендатора"
   modern.story.re_nonpaying_tenant_eviction.body:
@@ -6350,7 +6350,7 @@ strings:
   modern.story.re_municipal_rezoning_vote.choice_counsel:
     text: "Нанять юриста по землепользованию (70% на рост +25%)"
   modern.story.re_municipal_rezoning_vote.choice_decline:
-    text: "Отказаться от перевода и не тратить силы (-2 стресса)"
+    text: "Отказаться от перевода и не тратить силы"
   modern.earned.philanthropist:
     text: "Филантроп"
   modern.loan_kind.sbloc:
@@ -8561,11 +8561,11 @@ strings:
   modern.secret.intr.blackmail.c1:
     text: "Заплатить за молчание ({{.Amount}})"
   modern.secret.intr.blackmail.c2:
-    text: "Ответить встречным компроматом (бесплатно)"
+    text: "Ответить встречным компроматом"
   modern.secret.intr.blackmail.c3:
-    text: "Признаться заранее (-45% последствий, бесплатно)"
+    text: "Признаться заранее"
   modern.secret.intr.blackmail.c4:
-    text: "Отказаться и не поддаваться угрозе (бесплатно)"
+    text: "Отказаться и не поддаваться угрозе"
   modern.secret.intr.whistleblower.title:
     text: "Угроза разоблачения"
   modern.secret.intr.whistleblower.body:
@@ -8575,9 +8575,9 @@ strings:
   modern.secret.intr.whistleblower.c2:
     text: "Провести контркампанию по дискредитации"
   modern.secret.intr.whistleblower.c3:
-    text: "Раскрыть данные добровольно (-45% последствий, бесплатно)"
+    text: "Раскрыть данные добровольно"
   modern.secret.intr.whistleblower.c4:
-    text: "Проигнорировать предупреждение (бесплатно)"
+    text: "Проигнорировать предупреждение"
   modern.secret.intr.press.title:
     text: "Запрос журналистов-расследователей"
   modern.secret.intr.press.body:
@@ -8585,9 +8585,9 @@ strings:
   modern.secret.intr.press.c1:
     text: "Подать судебный запрет ({{.Amount}})"
   modern.secret.intr.press.c2:
-    text: "Дать упреждающее интервью (-45% последствий, бесплатно)"
+    text: "Дать упреждающее интервью"
   modern.secret.intr.press.c3:
-    text: "Без комментариев, готовиться к публикации (бесплатно)"
+    text: "Без комментариев, готовиться к публикации"
   modern.secret.intr.nda_breach.title:
     text: "Просрочка платежа за молчание"
   modern.secret.intr.nda_breach.body:
@@ -8595,9 +8595,9 @@ strings:
   modern.secret.intr.nda_breach.c1:
     text: "Срочно перевести просроченную сумму ({{.Amount}})"
   modern.secret.intr.nda_breach.c2:
-    text: "Подать иск о нарушении неразглашения (бесплатно)"
+    text: "Подать иск о нарушении неразглашения"
   modern.secret.intr.nda_breach.c3:
-    text: "Позволить соглашению расторгнуться (бесплатно)"
+    text: "Позволить соглашению расторгнуться"
   modern.secret.intr.insider.title:
     text: "Негласное предложение инсайдера"
   modern.secret.intr.insider.body:
@@ -8605,9 +8605,9 @@ strings:
   modern.secret.intr.insider.c1:
     text: "Купить инсайдерскую сводку ({{.Amount}})"
   modern.secret.intr.insider.c2:
-    text: "Сообщить регулятору (+4 к репутации, бесплатно)"
+    text: "Сообщить регулятору"
   modern.secret.intr.insider.c3:
-    text: "Вежливо отказаться (бесплатно)"
+    text: "Вежливо отказаться"
   modern.secret.intr.deadman.title:
     text: "Запечатанный архив покойного"
   modern.secret.intr.deadman.body:
@@ -8615,7 +8615,7 @@ strings:
   modern.secret.intr.deadman.c1:
     text: "Выкупить права на архив ({{.Amount}})"
   modern.secret.intr.deadman.c2:
-    text: "Оставить архив без вмешательства (бесплатно)"
+    text: "Оставить архив без вмешательства"
   modern.chron.secret_pi_hired:
     text: "Нанят частный детектив для проверки объекта {{.Target}}."
   modern.chron.secret_pi_success:
@@ -8667,7 +8667,7 @@ strings:
   modern.story.secret_double_life_slip.c1:
     text: "Тихо почистить журналы и усилить осторожность"
   modern.story.secret_double_life_slip.c2:
-    text: "Свести к шутке и надеяться, что не заметили (бесплатно)"
+    text: "Свести к шутке и надеяться, что не заметили"
   modern.story.secret_double_life_slip.c3:
     text: "Нанять специалиста по цифровой зачистке"
   modern.story.secret_offshore_papers_rumor.title:
@@ -8677,7 +8677,7 @@ strings:
   modern.story.secret_offshore_papers_rumor.c1:
     text: "Привлечь налогового юриста для проверки бумаг"
   modern.story.secret_offshore_papers_rumor.c2:
-    text: "Не привлекать внимания и следить за новостями (бесплатно)"
+    text: "Не привлекать внимания и следить за новостями"
   modern.story.secret_offshore_papers_rumor.c3:
     text: "Тихо перестроить корпоративную схему"
   modern.story.secret_rival_kompromat_offer.title:
@@ -8687,17 +8687,17 @@ strings:
   modern.story.secret_rival_kompromat_offer.c1:
     text: "Приобрести пакет наводок посредника"
   modern.story.secret_rival_kompromat_offer.c2:
-    text: "Отказаться и сохранить чистую репутацию (бесплатно)"
+    text: "Отказаться и сохранить чистую репутацию"
   modern.story.secret_rival_kompromat_offer.c3:
-    text: "Расспросить детали без оплаты (бесплатно)"
+    text: "Расспросить детали без оплаты"
   modern.story.secret_journalist_source_protection.title:
     text: "Встреча с обозревателем не под запись"
   modern.story.secret_journalist_source_protection.body:
     text: "Опытный расследователь приглашает обсудить отраслевые слухи конфиденциально."
   modern.story.secret_journalist_source_protection.c1:
-    text: "Поделиться взвешенным комментарием (бесплатно)"
+    text: "Поделиться взвешенным комментарием"
   modern.story.secret_journalist_source_protection.c2:
-    text: "Вежливо отказаться от встречи (бесплатно)"
+    text: "Вежливо отказаться от встречи"
   modern.story.secret_journalist_source_protection.c3:
     text: "Аккуратно запустить встречную версию"
 
@@ -10319,31 +10319,31 @@ strings:
   modern.story.npc_kin_bailout.body:
     text: "{{.Relative}} столкнулись с кассовым разрывом и просят помочь суммой {{.Amount}}."
   modern.story.npc_kin_bailout.choice_full:
-    text: "Перевести полную сумму (+14 связь, +3 репутация)"
+    text: "Перевести полную сумму"
   modern.story.npc_kin_bailout.choice_partial:
-    text: "Помочь половиной суммы (+7 связь)"
+    text: "Помочь половиной суммы"
   modern.story.npc_kin_bailout.choice_decline:
-    text: "Вежливо отказать и поддержать советом (бесплатно)"
+    text: "Вежливо отказать и поддержать советом"
   modern.story.npc_venture_invite.title:
     text: "Деловое предложение от {{.Contact:gen}}"
   modern.story.npc_venture_invite.body:
     text: "{{.Contact}} запускают проект и предлагают войти на раннем этапе с чеком {{.Amount}}."
   modern.story.npc_venture_invite.choice_invest:
-    text: "Вложиться в проект (высокий потенциал и риск)"
+    text: "Вложиться в проект"
   modern.story.npc_venture_invite.choice_advise:
-    text: "Помочь советом без вложений (бесплатно, +6 связь)"
+    text: "Помочь советом без вложений"
   modern.story.npc_venture_invite.choice_pass:
-    text: "Вежливо отказаться от участия (бесплатно)"
+    text: "Вежливо отказаться от участия"
   modern.story.npc_reconciliation.title:
     text: "Шаг к примирению от {{.Contact:gen}}"
   modern.story.npc_reconciliation.body:
     text: "После долгого молчания {{.Contact}} выходят на связь, чтобы поговорить и наладить отношения."
   modern.story.npc_reconciliation.choice_coffee:
-    text: "Встретиться за кофе и поговорить (бесплатно, +12 связь)"
+    text: "Встретиться за кофе и поговорить"
   modern.story.npc_reconciliation.choice_dinner:
-    text: "Устроить тёплый ужин для примирения (+20 связь, -6 стресс)"
+    text: "Устроить тёплый ужин для примирения"
   modern.story.npc_reconciliation.choice_distance:
-    text: "Пока сохранить дистанцию (бесплатно)"
+    text: "Пока сохранить дистанцию"
   modern.chron.npc_kin_bailout_sent:
     text: "Переведена помощь {{.Amount}} для поддержки {{.Relative:gen}} в трудный месяц."
   modern.chron.npc_kin_bailout_declined:
@@ -10560,3 +10560,9 @@ strings:
     text: "Принять аванс лейбла с разделением роялти (+$22 000)"
   modern.story.v29_music_album_royalty_deal.c3:
     text: "Организовать региональный акустический тур (+$7 500)"
+  ui.cashflow.child_benefit:
+    text: "Пособие на детей"
+  ui.cashflow.disability_benefit:
+    text: "Пособие по инвалидности"
+  ui.cashflow.edu_stipend:
+    text: "Академическая стипендия"

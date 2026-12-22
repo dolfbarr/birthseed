@@ -4,10 +4,12 @@ import "birthseed/internal/kernel"
 
 // InterruptChoiceDTO describes one interactive decision option on a blocking modal interrupt.
 type InterruptChoiceDTO struct {
-	ID         string        `json:"id"`
-	Label      LocalizedText `json:"label"`
-	Cost       *MoneyDTO     `json:"cost,omitempty"`
-	StressHint float64       `json:"stress_hint,omitempty"`
+	ID             string        `json:"id"`
+	Label          LocalizedText `json:"label"`
+	Cost           *MoneyDTO     `json:"cost,omitempty"`
+	StressHint     float64       `json:"stress_hint,omitempty"`
+	Disabled       bool          `json:"disabled,omitempty"`
+	DisabledReason string        `json:"disabled_reason,omitempty"`
 }
 
 // InterruptDTO is a transport-safe pending interrupt payload.
