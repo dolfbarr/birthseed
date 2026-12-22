@@ -1,8 +1,8 @@
-# Birthseed `v2.22.0` Specification: Zero-Download Procedural WebAudio Soundscape & Global Localization Expansion
+# Birthseed `v2.14.0` & `v2.27.0` Specification: Zero-Download Procedural WebAudio Soundscape & Global Localization Expansion
 
-**Status:** Approved Roadmap Specification (`2026-12-22`; decoupled: **§1 Procedural WebAudio ships early in `v2.14.0` Wave E**, while **§2 Global Localization Wave runs LAST in `v2.26.0` Wave Q** once all EN/RU content & data waves are frozen)  
-**Target Releases:** `v2.14.0` (Wave E — Audio) & `v2.26.0` (Wave Q — `11–15` Global Locales)  
-**Predecessor:** [`V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md`](./V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md)  
+**Status:** Approved Roadmap Specification (`2026-12-22`; decoupled: **§1 Procedural WebAudio ships early in `v2.14.0` Wave E**, while **§2 Global Localization Wave runs LAST in `v2.27.0` Wave R** once all EN/RU content, data & Almanac waves are frozen)  
+**Target Releases:** `v2.14.0` (Wave E — Audio) & `v2.27.0` (Wave R — `11–15` Global Locales)  
+**Predecessor:** [`V2270_ALMANAC_OPEN_DATA_ENCYCLOPEDIA_SPEC.md`](./V2270_ALMANAC_OPEN_DATA_ENCYCLOPEDIA_SPEC.md) (for Wave R) / [`V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md`](./V2130_V2140_MEMORY_UX_HERITAGE_SPEC.md) (for Wave E Audio)  
 **Architectural Constraints:** Zero external audio assets (`0` MP3/OGG downloads, `0` third-party licensing risk), 100% offline WebAudio synthesis in WebUI/Electron/WASM, zero TUI audio breakage, `<= 512 KiB` per tracked locale file, and automated 5-gate CI localization verification across all shipped languages.
 
 ---
@@ -36,7 +36,7 @@ Extends Birthseed's officially verified `en` + `ru` baseline via a tiered, CI-ga
 - **Tier 2 — CJK & Nominative-Safe Slavic (`Community/Beta`, high Steam ROI)**:
   - `zh-CN` (Simplified Chinese), `zh-TW` (Traditional Chinese), `ja` (Japanese), `ko` (Korean — accompanied by a deterministic ~15-LOC Hangul final-consonant *batchim* particle helper in `internal/i18n/` for `은/는`, `이/가`, `을/를`, `과/와`).
   - Optional Slavic nominative-safe packs: `uk` (Ukrainian), `pl` (Polish), `cs` (Czech) reusing CLDR 3-form Slavic pluralization and nominative-safe phrasing (`PT-011` discipline) without requiring bespoke per-language `rumorph` engines.
-- **Explicitly Deferred to Post-`v2.22.0` WebUI-Only Pass**: `ar` (Arabic), `fa` (Persian) — require full WebUI `dir="rtl"` mirroring and break monospace TUI BiDi rendering; `th` (Thai) — requires ICU word-boundary segmentation; `hi` (Hindi) — Devanagari combining marks break monospace terminal cell widths.
+- **Explicitly Deferred to Post-`v2.27.0` WebUI-Only Pass**: `ar` (Arabic), `fa` (Persian) — require full WebUI `dir="rtl"` mirroring and break monospace TUI BiDi rendering; `th` (Thai) — requires ICU word-boundary segmentation; `hi` (Hindi) — Devanagari combining marks break monospace terminal cell widths.
 
 ### 2.2 Automated 5-Gate Localization CI Contract
 Every shipped locale pack MUST pass all 5 automated checks in `make check` / `verify.yml`:
@@ -48,7 +48,7 @@ Every shipped locale pack MUST pass all 5 automated checks in `make check` / `ve
 
 ---
 
-## 3. Verification & Acceptance Gate (`v2.22.0`)
+## 3. Verification & Acceptance Gate (`v2.14.0` Audio / `v2.27.0` Locales)
 1. `node --test` unit tests for `audio_engine.js` (autoplay state machine, `4x–16x` SFX rate throttling, visibility ducking, zero uncaught errors when `AudioContext` is absent) + `config.yaml` audio preference round-trip tests.
 2. Full 5-gate CI localization suite passing across all shipped languages + `internal/i18n` Hangul *batchim* unit tests.
 3. `make check`, `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0` golden compat, Playwright Chromium E2E + `axe-core` + visual inspection of representative Tier-1 (`de`/`es`) and Tier-2 (`ja`/`ko`/`zh-CN`) screenshots.

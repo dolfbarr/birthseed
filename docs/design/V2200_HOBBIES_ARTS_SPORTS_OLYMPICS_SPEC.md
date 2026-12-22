@@ -1,4 +1,4 @@
-# Birthseed `v2.20.0` Specification: Soft-Capped Lifelong Hobbies (`30+` Pastimes), Performing Arts/Idol/Symphony & Global Sports/Olympics/Go
+# Birthseed `v2.21.0` Specification: Soft-Capped Lifelong Hobbies (`30+` Pastimes), Performing Arts/Idol/Symphony & Global Sports/Olympics/Go/Chess
 
 **Status:** Approved Roadmap Specification (`2026-12-21`; Wave L = `v2.21.0`, running natively on `v2.11.0` organic soft-caps)  
 **Target Release:** `v2.21.0` (Wave L)  
@@ -9,9 +9,9 @@
 
 ## 1. Lifelong Hobbies & Pastimes Expansion (`K1`)
 
-Upgrades `internal/domain/modern/hobbies.go` (currently hard-capped at `MaxActiveHobbies = 2`, `19` hobbies):
-- **Replace Artificial Hard Cap with Organic Soft Cap (`BW` + Upkeep + Diminishing Returns)**:
-  - Lift `MaxActiveHobbies = 2` completely (retaining only an anti-OOM safety ceiling of `16`): each active hobby consumes rank-indexed bandwidth (`6 * (1 + 0.25*(k-1))` for serious pursuits, `1–2 BW` for restorative pastimes), monthly gear/club upkeep, and skill-gain diminishing returns (`1 / (1 + 0.35*(k-1))`) so characters can pursue as many pastimes as their time, money, and stress allow.
+Upgrades `internal/domain/modern/hobbies.go` (running natively atop the `v2.11.0` organic soft-cap overhaul that already lifted `MaxActiveHobbies = 2`):
+- **Organic Soft-Cap Tuning (`BW` + Upkeep + Diminishing Returns)**:
+  - Ensure all 11 newly added pastimes plug cleanly into `v2.11.0`'s rank-indexed bandwidth (`6 * (1 + 0.25*(k-1))` for serious pursuits, `1–2 BW` for restorative pastimes), monthly gear/club upkeep, and skill-gain diminishing returns (`1 / (1 + 0.35*(k-1))`).
 - **Expand Catalog from `19 -> 30+` Pastimes**:
   - Add all 11 requested cultural & everyday pastimes with authentic skill/restoration/social hooks and bilingual EN/RU locales:
     - `calligraphy` (mindfulness/aesthetic/East Asian & Arabic arts), `diy_woodworking` (home maintenance savings & craft), `camping` (nature stress relief & family trips), `stargazing` (curiosity/STEM & quiet joy), `birdwatching` (outdoor health & longevity), `sauna` (Nordic/Russian/Korean cardiovascular/stress recovery), `bowling` (social league & neighborhood friends), `golf` (networking with executives/clients + senior activity), `tea_ceremony` (cultural refinement & calm), `manga_comics` (creative inspiration & subculture community), `walking` (zero-cost lifelong aerobic health & low-injury senior fitness).
@@ -35,16 +35,16 @@ Splits the generic 4-rung `creative` ladder (`careers.yaml:1979-2029`) into dist
 
 ---
 
-## 3. Global Pro Sports Leagues, Martial Arts, Olympics/Paralympics, Go & Fandom (`K3`)
+## 3. Global Pro Sports Leagues, Martial Arts, Olympics/Paralympics, Go/Chess & Fandom (`K3`)
 
-Extends `v2.11.0` Wave B3 `SportsCareerState` with full discipline authenticity:
+Extends `v2.12.0` Wave C `SportsCareerState` with full discipline authenticity:
 - **Major Regional Pro Team Leagues & Drafts/Transfers**:
   - Authentic league archetypes (baseball, American football, basketball, ice hockey, global football/soccer promotion-relegation pyramids): rookie drafts, multi-year free-agency/transfer contracts, trade rumors, playoff runs, and franchise legend status.
 - **New Sports & Distinct Martial Arts Disciplines**:
-  - Add **Figure Skating** (early technical peak `16–24`, artistry vs jump wear) and **Track & Field** (sprints, distance, field events).
+  - Add **Competitive Swimming** (`swimming` `DisciplineID`: freestyle/stroke/distance meets, national records, Olympic trials/medals), **Figure Skating** (early technical peak `16–24`, artistry vs jump wear), and **Track & Field** (sprints, distance, field events).
   - Split umbrella `martial_arts` into **5 distinct disciplines with authentic belt/dan grading**: **Judo**, **Karate**, **Taekwondo**, **Kendo**, and **Sambo** (each with regional prestige multipliers, national championships, and dojo coaching transition).
 - **Quadrennial Olympic & Paralympic Games + Medallist Pensions**:
-  - 48-month Olympic & Paralympic cycle (integrating `v2.18.0` Para-sports classifications): national trials, Games selection, Gold/Silver/Bronze medal storylets & `MemoryAnchors`, and **country-authentic national Olympic/Paralympic medallist lifetime pensions & bonuses** (e.g., `KOR` pension points, `USA` USOPC bonuses, `RUS`/`CHN`/`EU` state stipends, 100% SFC via `TreasuryID`).
+  - 48-month Olympic & Paralympic cycle (integrating `v2.19.0` Para-sports classifications): national trials, Games selection, Gold/Silver/Bronze medal storylets & `MemoryAnchors`, and **country-authentic national Olympic/Paralympic medallist lifetime pensions & bonuses** (e.g., `KOR` pension points, `USA` USOPC bonuses, `RUS`/`CHN`/`EU` state stipends, 100% SFC via `TreasuryID`).
 - **Go (Baduk / Weiqi) & `1-Dan..9-Dan` / Elo Ranking System**:
   - Add `go_baduk` hobby + pro Go career ladder (`insei` -> `1-dan` .. `9-dan` title matches) AND upgrade `chess` with explicit Elo rating + `FM` / `IM` / `GM` / `Super-GM` title progression.
 - **Local Sports Team Fandom (`FavoriteClub` on `PersonComponent`, `omitempty`)**:
@@ -52,7 +52,7 @@ Extends `v2.11.0` Wave B3 `SportsCareerState` with full discipline authenticity:
 
 ---
 
-## 4. Verification & Acceptance Gate (`v2.20.0`)
+## 4. Verification & Acceptance Gate (`v2.21.0`)
 1. `make check`, `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0` golden save compat (`MaxActiveHobbies` increase is strictly backward-compatible), `packcheck` EN/RU parity.
 2. `tools/balance -mc -seeds 200 -strict` (`ArchOptimizerBot`) verifying Pareto earnings across idols, directors, pro leagues, and Olympic medallist pensions (`Ledger.VerifyConservation() == 0`).
 3. Playwright Chromium E2E + `axe-core` + visual TUI/WebUI PNG inspection.

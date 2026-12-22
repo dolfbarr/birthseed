@@ -1,7 +1,7 @@
-# Technical Specification & ADR: `v2.10.0`–`v2.12.0` Deep Vertical Loops, Stateful Narrative Echoes & Offline SDG Reflection
+# Technical Specification & ADR: `v2.10.0` (Shipped) & `v2.12.0`–`v2.13.0` Deep Vertical Loops, Stateful Narrative Echoes & Offline SDG Reflection
 
-- **Status**: Proposed (All 6 architectural decision branches locked via `/grill-me` on `2026-12-21`)
-- **Target Releases**: `v2.10.0`, `v2.11.0`, `v2.12.0` (strictly forward-only atomic releases)
+- **Status**: Approved (`v2.10.0` Shipped; Waves C–D shifted cleanly to `v2.12.0`–`v2.13.0` after `v2.11.0` Foundation promotion)
+- **Target Releases**: `v2.10.0` (Shipped), `v2.12.0` (Wave C), `v2.13.0` (Wave D) (strictly forward-only atomic releases)
 - **Scope Origin**: Cleanroom vertical-depth expansion — 100% original simulation architecture, prose, formulas, and empirical calibration.
 - **Explicit Exclusions**: Further expansion of historical birth eras beyond `v2.9.0` (`1960`/`1980`/`2000`/`2026`); interactive card/roulette gambling minigames; outbound telemetry / server-hosted memorial walls; supernatural/magic/cult mechanics (left strictly to external Mod SDK packs).
 
@@ -16,7 +16,7 @@
 | 3 | **UX Disclosure & Turn Pacing** | **Progressive Disclosure** with zero new top-level tabs: each loop surfaces contextually where relevant (`Creative/Sports/Inventor` in `Life -> Career/Hobbies`, `Restaurant/Casino` in `Money -> Businesses`, `Garage/Racing` in `People -> Inventory/Crime`) and runs monthly via standing policies with rare high-leverage decisions (release, bout, race, inspection, audit). | Prevents top-bar bloat and preserves crisp monthly tick pacing for players not engaging in a given vertical. |
 | 4 | **Economic Variance & Anti-Exploit Balance** | **Realistic Pareto (winner-take-most)** distribution: median creator/athlete earns modest/side-hustle income; top 1–3% reach millions via royalties/contracts/purses; real risks include audience/algorithm decay, burnout, athletic peak decline (`30–35`) & career-ending injuries, vehicle depreciation/maintenance & street-racing crash/arrest liability — strictly enforced by `ArchOptimizerBot` & `tools/balance -mc -strict`. | Prevents arcade-style guaranteed age-25 multimillionaire inflation while rewarding mastery and lucky breakouts. |
 | 5 | **Stateful Echoes & Offline Privacy** | 100% offline, zero-telemetry architecture: bounded `MemoryAnchor` list (`<= 24` entries, `omitempty`) on `PersonComponent` tracking pivotal early decisions with live/deceased `TargetID` guards for 15–35y callbacks + Chronicle integration; local End-of-Life Milestone Album & SDG/Cohort Reflection powered strictly by embedded 186-country UN WPP / World Bank / OECD baselines + local SQLite Hall of Fame. | Strictly honors `PRIVACY.md` zero-telemetry contract and guarantees `v1.0.0`/`v2.0.0` golden save backward compatibility (`< 2 KiB` serialized overhead). |
-| 6 | **Release Sequencing & Client Parity** | 3 atomic releases (`v2.10.0` -> `v2.11.0` -> `v2.12.0`) with **100% TUI + WebUI/Electron parity** (`wire` DTOs + `query.*` RPCs + TUI views/modals + WebUI contextual panels) and full balance/coverage gates on every release. | Eliminates giant risky diffs and preserves permanent CLI/TUI/WebUI/Desktop parity. |
+| 6 | **Release Sequencing & Client Parity** | 3 atomic releases (`v2.10.0` -> `v2.12.0` -> `v2.13.0`) with **100% TUI + WebUI/Electron parity** (`wire` DTOs + `query.*` RPCs + TUI views/modals + WebUI contextual panels) and full balance/coverage gates on every release. | Eliminates giant risky diffs and preserves permanent CLI/TUI/WebUI/Desktop parity. |
 
 ---
 
@@ -67,7 +67,7 @@ All changes strictly obey `AGENTS.md` `depguard` boundaries:
 ### Wave C — `v2.12.0`: Operational Verticals — Restaurant/Retail Ops, Inventor's Lab & Pro/Combat Sports
 - [ ] **B1. Hands-On Hospitality, Ethnic Restaurants, Small Retail & Franchise Operations**:
   - Extend `modern.FirmComponent` with `HospitalityOps *HospitalityOpsState` (`omitempty`: menu tier, **origin/ethnic cuisine tag** linking player heritage/birth/lived countries to local & diaspora demand, kitchen/FOH staffing ratio, hygiene/inspection score, star rating `0..3`, reputation/review trend) for `hospitality` businesses.
-  - Add dedicated `small_retail_shop` (corner shop / neighborhood market) archetype and regional convenience/cafe franchise formats (`convenience_mini_mart`, `specialty_cafe_chain`) alongside existing `franchise_unit` (strictly distinct archetype IDs from `v2.24.0` `BizArchetypePassionVenture`).
+  - Add dedicated `small_retail_shop` (corner shop / neighborhood market) archetype and regional convenience/cafe franchise formats (`convenience_mini_mart`, `specialty_cafe_chain`, including East Asian / Korean high-saturation convenience & cafe franchise royalty/competition curves) alongside existing `franchise_unit` (strictly distinct archetype IDs from `v2.24.0` `BizArchetypePassionVenture`).
   - Add two-phase commands (`set_restaurant_ops`, `expand_venue_location` supporting multi-unit expansion gambles for `<30`-staff small/mid-size firms), monthly inspection/critic storylets, structured **Retirement Business Disposition Prompt** on `CmdRetire` (Sell / Hand over to `HeirGMID` / Keep passive GM), and TUI & WebUI contextual controls inside `Money -> Businesses`. *(macOS CI `timeout-minutes: 35` moved upfront to `v2.11.0` Foundation.)*
 - [ ] **B2. Inventor's Lab (Prototypes -> Products)**:
   - Extend `PersonComponent` with `Prototypes []PrototypeProject` (`omitempty`) linking R&D work, `TechWaves` phase, `Patents`, hardware/software prototyping costs, regulatory testing, and commercial product launch/licensing royalties.
@@ -79,21 +79,21 @@ All changes strictly obey `AGENTS.md` `depguard` boundaries:
   - Full `make check`, `ArchOptimizerBot` balance envelope gate, `TestDeterminism -count=5`, golden save compat, Playwright E2E + `axe-core`, and visual inspection.
 
 ### Wave D — `v2.13.0`: Garage, Motorsport & Regulated Gambling / Casino
-- [ ] **C1. Garage, Collector Vehicles, Country Driving Ages & Motorsport**:
-  - Add `modern.CompGarage` (`GarageComponent`, `omitempty`, max 24 vehicles) tracking owned cars/motorcycles, condition/maintenance, tuning tier, appreciation/depreciation, legal amateur/pro circuit racing, and underground street racing (linked to `crime`, heat, license suspension, crash injury, and `classroom` suppression).
-  - Fix verified age-gating bug (`packs/modern-2026/items.yaml:278,930` where age-16 scooter requires age-18 `drivers_license`) by introducing country-varied minimum driving & motorcycle/moped licensing ages (`16–18`).
+- [ ] **C1. Garage, Collector Vehicles, Country Driving Ages, Trade-In & Motorsport**:
+  - Add `modern.CompGarage` (`GarageComponent`, `omitempty`, max 24 vehicles) tracking owned cars/motorcycles, condition/maintenance, tuning tier, appreciation/depreciation, **car & motorbike trade-in** (`TradeInVehicleID` crediting `65%` condition-adjusted depreciated value toward a replacement car/motorcycle via SFC), legal amateur/pro circuit racing, and underground street racing (linked to `crime`, heat, license suspension, crash injury, and `classroom` suppression).
+  - Introduce country-varied minimum driving & motorcycle/moped licensing ages (`16–18`). *(Verified age-16 scooter bugfix in `packs/modern-2026/items.yaml:278,930` already promoted upfront to `v2.11.0` Foundation.)*
   - Add two-phase commands (`tune_vehicle`, `enter_circuit_race`, `enter_street_race`), `query.garage` RPC, and contextual panels in `People -> Inventory` & `People -> Crime`.
 - [ ] **C2. Regulated Gambling & Casino Loop**:
   - Add `GamblingState` (`omitempty`) on `HealthComponent` / `PersonComponent` (behavioral compulsion risk, self-exclusion lock, therapy recovery) + casino business archetype (`casino_venue` with licensing fee, regulatory audits, compliance risk, SFC pool clearing).
   - Add abstract two-phase commands (`gamble_session` with `-2%..-8%` EV Preview & hard loss-limit / self-exclusion support, `toggle_gambling_self_exclusion`) with zero positive stress buffs and full `classroom` suppression in both engine & UI.
-- [ ] **C3. Verification Gate (`v2.12.0`)**:
+- [ ] **C3. Verification Gate (`v2.13.0`)**:
   - SFC zero-leak tests for all gambling/racing/casino cashflows, negative-EV Monte Carlo verification (`mean ROI < 0` across 10,000 sessions), `classroom` suppression tests, `make check`, `ArchOptimizerBot` strict gate, Playwright E2E + `axe-core`, and visual inspection.
 
 ---
 
 ## 5. Verification & Acceptance Contract (Per Release)
 
-Every release (`v2.10.0`, `v2.11.0`, `v2.12.0`) must pass before tagging:
+Every release (`v2.10.0`, `v2.12.0`, `v2.13.0`) must pass before tagging:
 1. `make check` — `fmt`, `vet`, `golangci-lint` (`depguard` 0 issues), `-race` tests across all Go packages, per-package statement coverage thresholds (`kernel >= 90%`, `sim/systems/server/webui/packs >= 85%`, `tui >= 75%`, `cmd >= 70%`), `TestDeterminism -count=5`.
 2. `go test ./internal/sim -run TestGolden` — 100% compatibility with frozen `v1.0.0` and `v2.0.0` golden saves.
 3. `go run ./tools/balance -mc -seeds 200 -strict` — `ArchOptimizerBot` confirms zero infinite-money exploits across Creative, Restaurant, Inventor, Sports, Motorsport, and Gambling loops.

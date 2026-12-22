@@ -1,4 +1,4 @@
-# Birthseed `v2.13.0` – `v2.14.0` Specification: Personal Memory UX, Death-Screen Epilogue, Bilateral Historical Memory, 57-Country Cultural/Caste Depth & Family Law
+# Birthseed `v2.14.0` – `v2.15.0` Specification: Personal Memory UX, Death-Screen Epilogue, Bilateral Historical Memory, 57-Country Cultural/Caste Depth & Family Law
 
 **Status:** Approved Roadmap Specification (`2026-12-21`; shifted cleanly to `v2.14.0` Wave E & `v2.15.0` Wave F after `v2.11.0` Foundation promotion)  
 **Target Releases:** `v2.14.0` (Wave E), `v2.15.0` (Wave F)  
@@ -12,9 +12,9 @@
 
 1. **100% Offline & Privacy-First**: All bookmarks, journal notes, Hall of Fame dashboards, Life Compass emblems, blocked-name filters, and external-AI clipboard prompt exports stay strictly local. Zero outbound HTTP calls, zero third-party API keys, zero analytics.
 2. **Institutional, Symmetric Historical & Structural Modeling (Zero Stereotyping)**:
-   - Bilateral historical ties and tensions (`v2.14.0`) model verifiable institutional, diplomatic, linguistic, and legal-ancestry structures (visa barriers, diplomatic recognition, trade blocs, *jus sanguinis* repatriation, shared lingua franca, multi-decade sanction scars, generational family reconciliation). Every tension is dynamic, symmetric across 186 countries, and capable of decaying across peaceful decades or escalating after simulation wars/sanctions.
+   - Bilateral historical ties and tensions (`v2.15.0`) model verifiable institutional, diplomatic, linguistic, and legal-ancestry structures (visa barriers, diplomatic recognition, trade blocs, *jus sanguinis* repatriation, shared lingua franca, multi-decade sanction scars, generational family reconciliation). Every tension is dynamic, symmetric across 186 countries, and capable of decaying across peaceful decades or escalating after simulation wars/sanctions.
    - Ethnic, minority, caste, Indigenous, and subnational disparities model **strictly structural/socioeconomic environments** (access to schooling, formal credit, registration, regional life expectancy, and traditional livelihoods) with **zero innate attribute bias**.
-3. **Positive-Capability Neurodivergence**: Neurodivergent profiles (`v2.14.0`) never act as flat statistical debuffs; every profile pairs realistic country-dependent diagnosis/accommodation friction with distinct aptitude upsides.
+3. **Positive-Capability Neurodivergence**: Neurodivergent profiles (consolidated in `v2.19.0` [`V2180`](./V2180_CLINICAL_DISABILITY_JUSTICE_MIGRATION_SPEC.md)) never act as flat statistical debuffs; every profile pairs realistic country-dependent diagnosis/accommodation friction with distinct aptitude upsides.
 4. **Content Safety, Rating Compliance & Classroom Mode**:
    - Excludes graphic wartime atrocities, player-selectable self-harm, and any depiction or framing of sexual violence to protect multi-region age ratings (`ACB`/`USK`/`PEGI`/`ESRB`/Steam) and classroom usability.
    - Severe untreated mental-health crisis mortality (non-interactive statistical tail after repeated treatment/support off-ramps, phrased neutrally as sudden/undetermined passing) and non-graphic severe personal trauma (`ptsd_grief` with zero sexual or graphic-violence wording) are **completely disabled** when `ContentFilter == "classroom"`, as are acute ethno-political household-friction storylets.
@@ -22,7 +22,7 @@
 
 ---
 
-## 2. `v2.13.0` (Wave D) — Personal Memory UX, Death-Screen Epilogue, Age-5 Temperament & Romance Polish
+## 2. `v2.14.0` (Wave E) — Personal Memory UX, Death-Screen Epilogue, Age-5 Temperament, Tutorial, `2026` Prices & Romance Polish
 
 ### D1. Chronicle Bookmarks (`★`), 1-Line Player Notes (`✎`) & Death-Screen Epilogue
 - **State (`internal/domain/modern/components.go`)**:
@@ -30,6 +30,8 @@
 - **Commands (`internal/sim/`)**:
   - `toggle_star_chronicle` (`{seq}`): toggles bookmark on any personal chronicle entry (deterministic, zero RNG).
   - `add_journal_note` (`{text, seq}`): appends a UTF-8 rune-capped (`<= 160` runes) personal note at current tick.
+  - **In-Life `"Pause & Reflect"` Prompts (Ages `5` / `15` / `30` / `50` / `70`)**: Optional, toggleable low-friction reflective milestone cards summarizing the era just lived (with 1-click bookmark/note hook).
+  - **Per-Device Cross-Life Storylet Deduplication (`seen_storylets` in `config.yaml` / SQLite)**: Softly down-weights recently seen non-essential ambient storylets across consecutive runs on the same machine while preserving deterministic seed replay when `Ironman`/Challenge mode is active.
 - **Explicit Death-Screen Summary (`internal/sim/reflection_v2100.go`, `internal/tui/endscreen.go`, `internal/webui/assets/js/render_center.js`)**:
   - Extend `LifeReflectionView` (`query.life_reflection`) with three dedicated epilogue sections rendered **directly on the Death Screen** (both TUI `EndScreen` and WebUI/Electron `renderDeathModal`):
     1. **`UnachievedDreams []string`**: Uncompleted Bucket List goals, unfulfilled `ChildhoodDreamTrack`, and un-echoed high-weight `MemoryAnchors`.
@@ -64,7 +66,7 @@
 ### D4. Playback Speeds (`1x–16x`), Accessibility, Safety Controls, Finance & Romance Polish
 - **Unified `1x / 2x / 4x / 8x / 16x` Playback Speeds & `Next Decision / Milestone »`**:
   - Expand TUI (`internal/tui/model.go`) from `1x/2x/4x` to `1x/2x/4x/8x/16x` and add a full **`1x / 2x / 4x / 8x / 16x` Speed Selector + hotkeys** in WebUI/Electron (replacing hardcoded `650ms` `setTimeout` in `actions.js:56`), persisted via `DefaultPlaySpeed` in `config.yaml`.
-  - Add deterministic `StepUntilBoundary(maxTicks=24)` (`Next Decision / Milestone »`) advancing `StepOneTick` until a `PendingInterrupt`, milestone birthday, major life shock, death, or guardrail fires.
+  - Add deterministic `StepUntilBoundary(maxTicks=24)` (`Next Decision / Milestone »`) advancing `StepOneTick` until a `PendingInterrupt`, milestone birthday, major life shock, death, or guardrail fires, plus optional **`"Hide decision cards"` in Auto mode** and a gentle **long-session break reminder** toggle in Settings (`config.yaml`).
 - **Desktop App Interactive UI & Gameplay Tutorial (`internal/webui/assets/js/tutorial.js`, `internal/config/config.go`)**:
   - **Guided Spotlight UI Tour (WebUI & Electron, EN/RU)**: 8-step interactive, skippable (`Esc`), replayable (`Help -> Replay Tutorial`) spotlight tour covering Topbar/Time/Speeds (`1x–16x`, `Next »`, `Nominal` vs `2026` Prices), Character Vitals/Bandwidth (`[W]`), 5-Tab Workspace (`Story`/`Life`/`Money`/`World`/`People & Power`), Chronicle & Interrupts (`Preview()` odds + `"What If? Fork Here"`), `⌘K` Command Palette & Actions Hub, Money/Cashflow/Markets, People/Visas, and Timeline Forking/Dynasties (full keyboard focus, zero overlap, all 6 WCAG themes, Playwright E2E verified; compact quick-start card parity in TUI `Help`).
   - **Just-in-Time Contextual Coaching Tips**: Non-intrusive, dismissible, first-encounter 1-line tips (first BW overload, job search, university, investing, visa/relocation, debt warning) persisted via `TutorialCompleted` & `TutorialHintsEnabled` in `config.yaml`.
@@ -76,7 +78,7 @@
 - **Reverse Mortgage (`65+` Homeowners)**: Two-phase `open_reverse_mortgage` for `AgeYears >= 65` with low-LTV primary residence drawing SFC-conserved tax-free monthly equity up to `60%` LTV, settled cleanly on sale or estate liquidation.
 - **Multi-Country Pension Breakdown UI**: Surface existing `v0.16.2` `PensionContribMonthsByISO`, bilateral totalization (`IsPensionTotalizationISO`), and per-country FX pension entitlements cleanly in Money / Retirement Planner (zero duplicate engine rewrite).
 - **Custom Pet Naming, Breeds/Coat Colors, Shelter Ages, Litters & `RequireHasPets` Quirks**: Add `rename_pet` (`<= 32` runes), `Breed` & `CoatColor` on `PetRecord`, adoptable puppy/adult/senior shelter ages (replacing hardcoded `AgeMonths: 12` at `commands_health.go:971`), optional litters & lost-pet search storylet, plus `RequireHasPets` QBN predicate + 4 joyful pet quirk/trick/mischief vignettes (pet count runs on `v2.11.0` organic soft-cap).
-- **Vehicle Trade-In (`65%` depreciated value on `CompGarage`)** and **Destination Legal-Safety Badges** (`IdentityFamilyLaw`) in the 186-country Visa Matrix.
+- **Vehicle Trade-In (`CompGarage` car/motorbike trade-in UI surfaced cleanly from `v2.13.0`)** and **Destination Legal-Safety Badges** (`IdentityFamilyLaw`) in the 186-country Visa Matrix.
 - **Romance & Pre-Wedding Enhancements**:
   - **Pre-Wedding Financial Disclosure Card** inside `CmdMarry` preview & `OpenWeddingModal` (partner savings, debt/liabilities carried into marriage, credit score, joint-pool/prenup projection).
   - **Post-Affair Open Relationship Option**: Add 4th direct choice (`negotiate_open_relationship`, governed by `ComputeOpenPolyConsentOdds`) inside `affair_discovery_confrontation` (`expanded_v122.go:165-167`).
@@ -84,7 +86,7 @@
 
 ---
 
-## 3. `v2.14.0` (Wave E) — Bilateral Historical Memory, 57-Country Structural/Caste Depth, Statelessness, Cultural Family Law & Seasonal Festivals
+## 3. `v2.15.0` (Wave F) — Bilateral Historical Memory, 57-Country Structural/Caste Depth, Statelessness, Cultural Family Law & Seasonal Festivals
 
 ### E1. Bilateral Historical Memory & Evolving Geopolitical Scars (`BilateralHistory`)
 - **Static Seed Table (`packs/modern-2026/world_earth.yaml` / `internal/domain/modern/bilateral_history_v2140.go`)**:
@@ -93,22 +95,22 @@
     - **Documented Diplomatic / Border Frictions**: verifiable passport/visa bans, non-recognition, or elevated sanction risk (`ISR` <-> non-recognizing MENA states, `IND` <-> `PAK`, `ARM` <-> `AZE`, `PRK` <-> `KOR`/`USA`/`JPN`, `RUS` <-> sanctioned EU/Baltic corridors, `GRC`/`CYP` <-> `TUR`, `SRB` <-> `XKX`/`HRV`/`BIH`).
 - **Dynamic Runtime Graph Memory (`internal/kernel/graph.go`, `internal/systems/macro/geopolitics.go`)**:
   - Add `RelHistoricalScar` (`Strength` in `[-1.0, +1.0]`) seeded from `BilateralHistory` and scaled by `BirthEra` (`1960`/`1980`/`2000`/`2026`). Active `RelSanctions`/crises deposit `30–50`y decaying scars into Gen 2+ and `Evolved World 2070+`; sustained `RelTradePact`/peace heals scars (`+0.02/yr`).
-- **Gameplay Consumers**: Visa/border corridors, *Jus Sanguinis* Ancestry Repatriation (`>= 25%` `HeritageShare` unlocking `VisaAncestryRepatriation` in `ISR`/`DEU`/`POL`/`HUN`/`ITA`/`IRL`/`ESP`/`PRT`/`ARM`/`GRC`), defense/diplomatic security clearances, and 12 cross-border family reconciliation storylets (suppressed in `classroom`).
+- **Gameplay Consumers**: Visa/border corridors, *Jus Sanguinis* Ancestry Repatriation (`>= 25%` `HeritageShare` unlocking `VisaAncestryRepatriation` in `ISR`/`DEU`/`POL`/`HUN`/`ITA`/`IRL`/`ESP`/`PRT`/`ARM`/`GRC`), defense/diplomatic security clearances, replacing the 8 hardcoded Western sanction initiator ISOs (`macro/geopolitics.go:12-15`) with data-driven `BilateralHistory` alliance/sanction blocs, and 12 cross-border family reconciliation storylets (suppressed in `classroom`).
 
 ### E2. 57-Country Ethnicities, Minorities, Caste, Subnational Disparities & Traditional Livelihoods
 - **Empirical Grounding (Zero NC/SA Databases)**: Grounded in primary national censuses and surveys (India NFHS-5 2019–21 & SRS; Nepal NSO 2021; Pakistan PBS 2023; Bangladesh BBS 2022; Sri Lanka DCS 2012; China NBS 2020; Stats SA 2022; KNBS 2019; GSS 2021; CSA Ethiopia; NPC Nigeria; US Census 2020; StatCan 2021; IBGE Censo 2022; INEGI 2020; INE Guatemala 2018; DANE/INEC/INEI/INE Bolivia 2024/INE Chile/INDEC 2022; ABS 2021; Stats NZ 2023; ONS 2021; Destatis; INSEE; INE Spain; GUS Poland; INS Romania; NSI Bulgaria; KSH Hungary; Rosstat 2021; Israel CBS; HCP Morocco 2024; UNESCO ICH; Council of Europe / EU FRA; DellaPergola AJYB).
 - **Schema & Structural Mechanics (`packs/modern-2026/heritage.yaml`, `world_earth.yaml`, `internal/domain/modern/subnational_v2140.go`)**:
-  - Extend `CityComponent` / `world_earth.yaml` with `AdminRegion`, `SettlementTier` (`metro` | `urban` | `peri_urban` | `rural`), and subnational structural scalars (`SubnationalLEDeltaYears`, `SubnationalLiteracyMult`, `SubnationalInformalMult`) — e.g., India Kerala (LE `>75y`, literacy `96–99%`) vs UP/Bihar (LE `64–66y`), China Shanghai (`84y`) vs Tibet/Qinghai (`70–73y`), Australia Indigenous LE gap (`-8.1..-8.8y`).
+  - Extend `CityComponent` / `world_earth.yaml` with `AdminRegion`, `SettlementTier` (`metro` | `urban` | `peri_urban` | `rural`), and subnational structural scalars (`SubnationalLEDeltaYears`, `SubnationalLiteracyMult`, `SubnationalInformalMult`) — e.g., India Kerala (LE `>75y`, literacy `96–99%`) vs UP/Bihar (LE `64–66y`), China Shanghai (`84y`) vs Tibet/Qinghai & Xinjiang/Uyghur (`70–75y`), Japan Hokkaido Ainu & Taiwan Indigenous (`2.7%`) regional heritage cohorts, and Australia Indigenous LE gap (`-8.1..-8.8y`).
   - Add optional `SocialStratum` (`omitempty`: India `general`/`obc`/`sc`/`st` with NFHS-5 state weights + affirmative-action *Reservation* university/civil-service quotas; Nepal `khas_arya`/`janajati`/`madhesi`/`dalit`; South Africa `black_african`/`coloured`/`white`/`indian_asian` + BEE/linguistic profiles; Brazil `parda`/`branca`/`preta`/`indigena`/`quilombola` + public-uni quotas).
   - Add **Traditional Livelihoods** (`TraditionalLivelihoodID`, `omitempty` on `PersonComponent` / rural-heritage cohorts): *Jeju haenyeo* (Korea, UNESCO ICH), Sámi reindeer herding (`NOR`/`SWE`/`FIN`), Maasai pastoralism (`KEN`/`TZA`), Inuit Arctic subsistence (`CAN`/`GRL`/`USA`), Mongolian *malchin* herding (`MNG`, *dzud* climate risk), Quechua/Aymara Andean agro-pastoralism (`PER`/`BOL`), Maya (`GTM`/`MEX`), Māori (`NZL`), First Nations/Métis (`CAN`), Adivasi/ST (`IND`), plus transnational **Roma**, **Jewish**, **Armenian**, **Kurdish**, and **Amazigh** diaspora networks (wiring previously unused `HeritageOverlap` into diaspora mutual-aid, language preservation, and community storylets — strictly zero innate stat bias).
 
 ### E3. Unregistered Births & Statelessness (UNICEF 2024 & UNHCR 2024–2025)
 - **Empirical Parameters (`packs/modern-2026/world_earth.yaml`)**:
   - Add `BirthRegistrationRate` per country + `30%` urban-rural ratio (`UNICEF 2024`: global `77%`, SSA `51%` [Eastern/Middle `41%`, Southern `88%`], Central/Southern Asia `78%`, E/SE Asia `94%`, LatAm `95%`, HIC `99%+`).
-  - Replace hardcoded universal *jus soli* in `bootstrap.go:944-945` and `reproduction_v132.go:485` with country citizenship acquisition rules (*jus soli* vs *jus sanguinis* vs GCC citizen-only rules) + `BirthRegistered bool` and `StatelessCohortID string` (`omitempty` on `PersonComponent`, default `true` for pre-`v2.14.0` saves).
+  - Replace hardcoded universal *jus soli* in `bootstrap.go:944-945` and `reproduction_v132.go:485` with country citizenship acquisition rules (*jus soli* vs *jus sanguinis* vs GCC citizen-only rules) + `BirthRegistered bool` and `StatelessCohortID string` (`omitempty` on `PersonComponent`, default `true` for pre-`v2.15.0` saves).
 - **Documented Stateless Cohorts & Legal Remedies**:
   - Model verifiable UNHCR 2024–2025 stateless populations: **Rohingya** (`BGD` / `MMR` / `MYS`), **Côte d'Ivoire** non-displaced, **Thailand** hill-tribe & unregistered minorities (incl. 2024 Cabinet naturalization pathway), **Latvia** (*nepilsoņi*) & **Estonia** ("grey passport") non-citizens, **Kuwait** Bidoon, and **Dominican Republic** undocumented cohorts.
-  - **Concrete Gameplay Friction & Remedies**: Unregistered births block issuing a passport, Study Abroad, formal university exams in strict states, and formal bank KYC (`v2.17.0`) until resolved via **`CmdRegisterBirth`** (late civil registration with document fee/wait + local legal aid), administrative naturalization amnesties, or UNHCR asylum/resettlement pathways.
+  - **Concrete Gameplay Friction & Remedies**: Unregistered births block issuing a passport, Study Abroad, formal university exams in strict states, and formal bank KYC (`v2.18.0`) until resolved via **`CmdRegisterBirth`** (late civil registration with document fee/wait + local legal aid), administrative naturalization amnesties, or UNHCR asylum/resettlement pathways.
 
 ### E4. Cultural Marriage Law, Polygyny (Where Legal), *Mahr*/*Khula*, *Kafala* & Surname Choice
 - **Bride Price / Dowry**: Optional culturally gated SFC transfer in `CmdMarry` (*lobola*, *mahari*, *caili*, regional dowry) with family-opinion impact and negotiation choice.
@@ -118,8 +120,10 @@
 - **Kinship Guardianship, Non-Kin Foster Care & Symmetric Marital/Divorce Surnames**:
   - Add `accept_kinship_guardianship` for orphaned minor nieces/nephews/grandchildren, route orphaned minor protagonists to living adult kin (grandparents -> aunts/uncles -> adult siblings) before institutional foster care, add **`CmdBecomeFosterParent`** (fostering non-kin children on `RelGuardian` with state foster stipend + optional adoption), and add an **Age-18 Foster Aging-Out Crossroads** (transition stipend vs housing crunch / adult adoption).
   - Extend wedding (`MarryPayload`, `EnterCivilUnionPayload`), divorce, and childbirth with explicit **gender-symmetric `SurnameChoice`** (`keep`, `take_partner`, `partner_takes_actor`, `both_hyphenate`, `revert_birth`, `matrilineal`) lifting the female-only `BioSexFemale` check (`commands_social.go:625`), supporting same-sex shared/hyphenated surnames, fixing the dead `"matrilineal"` branch (`reproduction_v132.go:369`) for matrilineal communities (Minangkabau, Khasi, Akan), and recording every change in `IdentityHistory`.
+- **Explicit Parental Estrangement & In-Law Elder Care**:
+  - Add two-phase **`CmdEstrangeRelative`** (allowing explicit adult estrangement/reconciliation with abusive/estranged parents or kin, pausing obligations and surfacing cleanly on Death-Screen `EstrangedKin`) and **In-Law Elder Care** dilemmas/support choices when a spouse's aging parent needs care (`parenting_elder_v130.go`).
 
-### E5. Seasonal Festivals (`30+`), Returning-Day Micro-Choices, Neurodivergence & Wellbeing Guardrails
+### E5. Seasonal Festivals (`30+`), Returning-Day Micro-Choices, Wellbeing Guardrails & Environmental Hazards
 - **Seasonal Festivals (`30+`), Returning-Day Micro-Choices, Homeland Pilgrimage, DNA Secrets & Diaspora Care Packages**: `30+` bilingual, month/faith/region-gated cultural festivals + `40` Top-20 everyday cultural vignettes + Returning-Day Micro-Choices (suppressed during crisis/war/illness/incarceration) + **Ancestral Homeland Pilgrimage & 20–40y First-Love/Childhood-Friend Reunion** + **Uncovered Generational Family Secrets & Consumer DNA Tests** + **`RequireExpat` Diaspora Care Package & Holiday Call Home** vignettes. *(Positive-Capability Neurodivergence & Para-Sports are consolidated cleanly into `v2.19.0` [`V2180_CLINICAL_DISABILITY_JUSTICE_MIGRATION_SPEC.md`](./V2180_CLINICAL_DISABILITY_JUSTICE_MIGRATION_SPEC.md).)*
 - **Safe Mental-Health Crisis Tail & Non-Graphic Trauma (`ptsd_grief`)**:
   - Involuntary statistical mortality tail ONLY under prolonged severe untreated `depression` + extreme `stress >= 90` + isolation AFTER multiple therapy/medication/intervention warnings, rendered neutrally (`Unexpected passing during a severe personal crisis`) — zero player action, zero self-harm prose, **100% disabled in `classroom`** (replaced by medical-leave hospitalization).
@@ -129,7 +133,7 @@
   - Static offline directory of verified international humanitarian/SDG organizations (e.g., UNHCR, UNICEF, MSF, WaterAid, IRC, GiveDirectly) contextually matched to challenges experienced during the run (statelessness, disasters, WASH/poverty, health) on the End-of-Life Reflection card with zero outbound tracking.
 - **Environmental Hazards, Historical/Regional Wars (`1960–2026`), Air Quality, Grid Outages & WASH Infrastructure**:
   - **Dedicated Wildfire Channel & NOAA Seismic Intensity Tiers**: Split `wildfire` out from `drought_heat` (`queries_planners.go:839`) with wildfire smoke/evacuation events and tiered seismic severity.
-  - **WHO Fine-Dust Haze (`PM2.5`) & Indoor Solid-Fuel Cooking Smoke**: Country/city seasonal haze episodes + rural solid-fuel indoor smoke exposure coupled to respiratory NCD risk and mitigated by `water_air_filtration` / clean-cookstove upgrade.
+  - **World Bank WDI Fine-Dust Haze (`PM2.5`, `EN.ATM.PM25.MC.M3`, CC BY 4.0) & Clean-Cooking Smoke (`EG.CFT.ACCS.ZS`, CC BY 4.0)**: Country/city seasonal haze episodes + rural solid-fuel indoor smoke exposure coupled to respiratory NCD risk and mitigated by `water_air_filtration` / clean-cookstove upgrade *(strictly commercial-safe World Bank WDI — zero WHO GHO NC/SA data)*.
   - **World Bank Power Outages / Load-Shedding & WASH Infrastructure**: Empirical country/city outage frequency (rolling blackouts impacting remote work & SMEs, mitigated by `solar_backup`) + clean piped water & sanitation/toilet access tiers (`WASH` rural/urban split affecting waterborne CMNN risk & household plumbing upgrades).
   - **Regional & Historical Kinetic Wars (`1960–2026`)**: Non-graphic macro/geopolitical war shocks across supported birth eras (`1960`–`2026`) modeling mobilization/draft surges, rationing, infrastructure damage, currency shocks, and refugee/asylum waves (respecting `LeaveOutFrighteningScenes` & `classroom` guardrails).
 
@@ -137,7 +141,7 @@
 
 ## 4. Verification & Release Contract (Per Wave)
 
-Every wave (`v2.13.0`, `v2.14.0`) MUST pass before merging to `main`:
+Every wave (`v2.14.0`, `v2.15.0`) MUST pass before merging to `main`:
 1. `make check` (`0` `golangci-lint` issues incl. `depguard`, `TestDeterminism -count=5`, all per-package coverage gates).
 2. `go test -race ./internal/sim -run TestGolden` verifying 100% backward compatibility with frozen `v1.0.0` & `v2.0.0` snapshots.
 3. `go run ./tools/balance -mc -seeds 200 -strict` & `ArchOptimizerBot` wealth/burnout envelopes + `Ledger.VerifyConservation()` = `0` leaks.

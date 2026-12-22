@@ -1,4 +1,4 @@
-# Birthseed `v2.19.0` Specification: Grand Political & Statecraft Overhaul
+# Birthseed `v2.20.0` Specification: Grand Political & Statecraft Overhaul
 
 **Status:** Approved Roadmap Specification (`2026-12-21`; Wave K = `v2.20.0`)  
 **Target Release:** `v2.20.0` (Wave K)  
@@ -65,11 +65,11 @@ Unlocks automatically upon completing a term as Head of State/Government (Presid
 - **Ex-Leader Pension & Protective Detail**: Statutory SFC-conserved lifetime former-leader pension and optional protective security.
 - **Political Memoir Advance (`CmdPublishPoliticalMemoir`)**: High-advance publishing deal integrated with `internal/chronicle` & `CompCreative` (royalties + legacy reputation boost).
 - **Presidential Library & Policy Foundation (`CmdEstablishPresidentialFoundation`)**: Dedicated prestige & endowment loop funding scholarships, public-health initiatives, or diplomatic summits (`MemoryAnchors` + legacy score).
-- **Special Diplomatic Envoy & International Mediation (`CmdAcceptEnvoyMission`)**: Post-office missions mediating bilateral `RelHistoricalScar` conflicts (`v2.14.0`), negotiating trade pacts, or advising international summits.
+- **Special Diplomatic Envoy & International Mediation (`CmdAcceptEnvoyMission`)**: Post-office missions mediating bilateral `RelHistoricalScar` conflicts (`v2.15.0`), negotiating trade pacts, or advising international summits.
 
 ---
 
-## 6. Verification & Acceptance Gate (`v2.19.0`)
+## 6. Verification & Acceptance Gate (`v2.20.0`)
 1. `make check` (`depguard` strictly enforcing zero sibling imports in `internal/systems/politics`), `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0` golden save compatibility.
 2. Dedicated tests covering all 5 regime families (`CPARM`/`CPRES`/`MDP`/`OPB`/`MJA`), coalition seat math, veto/override, no-confidence, constitutional impeachment vs criminal indictment, and SFC conservation across campaign escrow, budgets, and post-presidency pensions.
 3. `tools/balance -mc -seeds 200 -strict` (`ArchOptimizerBot`) + Playwright Chromium E2E + `axe-core` + visual TUI/WebUI PNG inspection.

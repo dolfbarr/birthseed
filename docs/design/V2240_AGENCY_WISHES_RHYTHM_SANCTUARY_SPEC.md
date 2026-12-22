@@ -1,8 +1,8 @@
-# Birthseed `v2.24.0` Specification: Daily Agency, Wishes, Life Rhythm & Sanctuary Living
+# Birthseed `v2.23.0` Specification: Daily Agency, Wishes, Life Rhythm & Sanctuary Living
 
-**Status:** Approved Roadmap Specification (`2026-12-21`; Wave N = `v2.23.0`)  
+**Status:** Approved Roadmap Specification (`2026-12-22`; Wave N = `v2.23.0`)  
 **Target Release:** `v2.23.0` (Wave N)  
-**Predecessor:** [`V2230_REAL_SIM_INTEGRITY_AND_SOFT_CAPS_SPEC.md`](./V2230_REAL_SIM_INTEGRITY_AND_SOFT_CAPS_SPEC.md)  
+**Predecessor:** [`V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md`](./V2210_BEHAVIORAL_TYPOLOGY_NPC_DIORAMA_SPEC.md) (`v2.22.0` Wave M)  
 **Architectural Constraints:** Strict acyclic package DAG (`golangci-lint` `depguard`), 128-bit SFC ledger conservation (`VerifyConservation`), two-phase `Plan == Execute` commands, `omitempty` backward snapshot compatibility with `v1.0.0`/`v2.0.0`, YAML-driven content via `packs.Loader` + `SimPackHash`, and full TUI + WebUI/Electron parity with zero new top-level tabs.
 
 ---
@@ -11,7 +11,7 @@
 
 Gives players constant, self-authored short- and medium-term expression between major life milestones:
 - **Dynamic Whims, Fears & Self-Authored Custom Goals**:
-  - Add `Whims []ActiveWhim` (`omitempty`, cap `4`) on `PersonComponent`: 2–3 rolling 3–12m character-voiced wishes derived deterministically via `kernel.SplitRNG` from traits, `v2.21` typology, active contacts, and recent beats (e.g., *cook for an aging parent*, *learn a song*, *apologize to a rival*), plus 1 active **Fear** (*stagnant career*, *outliving friends*) that can be actively confronted.
+  - Add `Whims []ActiveWhim` (`omitempty`, cap `4`) on `PersonComponent`: 2–3 rolling 3–12m character-voiced wishes derived deterministically via `kernel.SplitRNG` from traits, `v2.22` typology, active contacts, and recent beats (e.g., *cook for an aging parent*, *learn a song*, *apologize to a rival*), plus 1 active **Fear** (*stagnant career*, *outliving friends*) that can be actively confronted.
   - Add a **Custom Goal Builder (`CmdAddCustomGoal`)**: players pick a target metric/milestone + optional deadline to track their own self-authored life aims. Fulfilling Whims/Goals awards bounded Micro-Moodlets and `MemoryAnchors` (strictly zero cash minting).
 - **Personal Life Vows & Codes of Living (`LifeVows []ActiveVow`, cap `3`, `omitempty`)**:
   - Opt-in self-imposed adult commitments (*Zero-Debt Vow*, *Minimalist `<= 4` Items*, *Zero-Flight Climate Pledge*, *10% Radical Generosity*, *Lifelong Learner*) checked deterministically each tick; sustaining a vow builds resilience & unique Memoir titles, while breaking it triggers a crisp moral crossroads (*Renounce* vs *Make Amends*).
@@ -44,7 +44,7 @@ Gives players constant, self-authored short- and medium-term expression between 
 
 ---
 
-## 4. Verification & Acceptance Gate (`v2.24.0`)
+## 4. Verification & Acceptance Gate (`v2.23.0`)
 1. `make check`, `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0` golden save compat (`RoutineAlloc == nil` legacy `FocusMode` parity), `packcheck` EN/RU parity for `rituals.yaml` & `collections.yaml`.
 2. `tools/balance -mc -seeds 200 -strict` (`ArchOptimizerBot`) confirming zero stress-buffer bypass or collection/homestead arbitrage (`Ledger.VerifyConservation() == 0`).
 3. Playwright Chromium E2E + `axe-core` + visual TUI/WebUI PNG inspection across `Life` Desk & `Money -> Housing`.

@@ -1,4 +1,4 @@
-# Birthseed `v2.21.0` Specification: 4-Axis Behavioral Typology (Player & NPCs), Generative Botanical Emblem, "My Grain", Pairwise Reflection, Village Diorama & PDF Life Album
+# Birthseed `v2.22.0` Specification: 4-Axis Behavioral Typology (Player & NPCs), Generative Botanical Emblem, "My Grain", Pairwise Reflection, Village Diorama & PDF Life Album
 
 **Status:** Approved Roadmap Specification (`2026-12-21`; Wave M = `v2.22.0`, running natively atop `v2.11.0` live NPC careers & NPC-NPC graph)  
 **Target Release:** `v2.22.0` (Wave M)  
@@ -79,7 +79,7 @@ Applies to every significant NPC (parents, partners, siblings, children, mentors
 
 ---
 
-## 6. Verification & Acceptance Gate (`v2.21.0`)
+## 6. Verification & Acceptance Gate (`v2.22.0`)
 1. `make check`, `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0` golden save compat (`[4]int8` `omitzero` + SQLite v6->v7 migration tests), `packcheck` EN/RU parity for all 16 archetypes & 10 pairwise trade-offs.
 2. Unit tests verifying Go/JS OKLCH hex parity, `< 1.4 KB` SVG size, Bradley–Terry bounded MLE convergence on unanimous/mixed picks, NPC compatibility/autonomy bounds, and 3,000-life Village Diorama virtualized render speed.
 3. Playwright Chromium E2E + `axe-core` WCAG AA/AAA across all 6 themes + visual TUI/WebUI PNG inspection.

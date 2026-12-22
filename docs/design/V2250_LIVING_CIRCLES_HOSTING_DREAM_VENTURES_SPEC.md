@@ -1,4 +1,4 @@
-# Birthseed `v2.25.0` Specification: Living Circles, Intentional Hosting, Passion Ventures & Eccentric Moonshots
+# Birthseed `v2.24.0` Specification: Living Circles, Intentional Hosting, Passion Ventures & Eccentric Moonshots
 
 **Status:** Approved Roadmap Specification (`2026-12-21`; Wave O = `v2.24.0`)  
 **Target Release:** `v2.24.0` (Wave O)  
@@ -13,7 +13,7 @@
   - Add `SocialClubs []CustomClub` (`omitempty`, soft-capped via `2–4 BW` + venue dues to `HouseholdPoolID`): found, name, and run a recurring local circle (*Book Club*, *Tabletop RPG Campaign*, *Garage Band*, *Running Crew*, *Supper Club*, *Mutual-Aid Chapter*, *Film Society*, or persistent *Hobby Club* officer tier) inviting up to 8 real `KindPerson` contacts.
   - Tracks **Cohesion** and **Tradition**, spawns organic hobby/club peers (`OriginHobby`), and triggers emergent member cross-drama (members dating, creative splits, local exhibitions/tournaments, charity drives).
 - **Intentional Hosting & Guest Chemistry Matrix (`CmdHostGathering`)**:
-  - Two-phase proactive hosting command (*Dinner Party*, *Housewarming*, *Holiday Reunion*, *Listening Salon*, *Circle Salon*, *Farewell Toast*) letting players invite 2–8 guests across circles, pick budget & home-cooked vs catered (`Chef's Kitchen` / `Guest Suite` bonuses from `v2.24.0`), and resolve a deterministic **Guest Chemistry Matrix** using `ComputeCompatibility` + `v2.21` NPC Typology — forging real **NPC-to-NPC graph edges** and warm introductions (`OriginMutual`).
+  - Two-phase proactive hosting command (*Dinner Party*, *Housewarming*, *Holiday Reunion*, *Listening Salon*, *Circle Salon*, *Farewell Toast*) letting players invite 2–8 guests across circles, pick budget & home-cooked vs catered (`Chef's Kitchen` / `Guest Suite` bonuses from `v2.23.0`), and resolve a deterministic **Guest Chemistry Matrix** using `ComputeCompatibility` + `v2.22` NPC Typology — forging real **NPC-to-NPC graph edges** and warm introductions (`OriginMutual`).
 - **Named Neighbors (`RelNeighbor`), Local Barista/Neighbor Chain, Roommate House Rules & Found-Family Households**:
   - Add persistent named neighbor links (`RelNeighbor` in `kernel/graph.go`, 1–2 local neighbors: spare key, noise dispute, borrowing tools, local block warmth) + a recurring **Local Barista / Corner-Shop Owner & Neighbor** 3-beat chain (`min_residency_months: 12`, gentle stress relief during tough periods).
   - Extend `v2.18` named roommates with compatibility/tidiness screening, **House Rules** (*Quiet*, *Communal Meals*, *Loose*), and chore/lease storylets.
@@ -26,9 +26,9 @@
 ## 2. Boutique Passion Ventures, Modern Medici Patronage, Pilgrimages & Moonshots (`P2`)
 
 - **Boutique Passion-Venture Micro-Shops (`BizArchetypePassionVenture`, `packs/modern-2026/passion_ventures.yaml`)**:
-  - Distinct low-headcount (`1–8` staff), high-fulfillment dream shops with neighborhood regulars and realistic profit ceilings (zero `ArchOptimizerBot` infinite scaling): **Indie Bookstore**, **Indie Game Studio**, **Craft Microbrewery / Coffee Roaster**, **Boutique B&B / Mountain Lodge**, **Private Dojo / Dance Studio** (linking `v2.20`), **Indie Record Label**, and **Vinyl/Curio Shop**. Reuses 100% of existing SFC `FirmComponent` accounting & `Money -> Businesses`.
+  - Distinct low-headcount (`1–8` staff), high-fulfillment dream shops with neighborhood regulars and realistic profit ceilings (zero `ArchOptimizerBot` infinite scaling): **Indie Bookstore**, **Indie Game Studio**, **Craft Microbrewery / Coffee Roaster**, **Boutique B&B / Mountain Lodge**, **Private Dojo / Dance Studio** (linking `v2.21`), **Indie Record Label**, and **Vinyl/Curio Shop**. Reuses 100% of existing SFC `FirmComponent` accounting & `Money -> Businesses`.
 - **Midlife Reinvention, Sabbatical Pilgrimages & Great Expeditions (`ActiveExpedition`, `CmdLaunchExpedition`)**:
-  - Deliberate 3–12m identity resets (continental thru-hike, overland rail/bike crossing, silent monastery retreat, solo ocean circumnavigation, citizen-science polar trek) pausing active employment via sabbatical hooks, running 3–5 trail dilemmas, awarding an earned-trait swap + permanent `v2.21` Typology shift, and unlocking a **"Second Act" Career-Pivot Bridge** reducing mid-career lateral entry friction on one chosen track.
+  - Deliberate 3–12m identity resets (continental thru-hike, overland rail/bike crossing, silent monastery retreat, solo ocean circumnavigation, citizen-science polar trek) pausing active employment via sabbatical hooks, running 3–5 trail dilemmas, awarding an earned-trait swap + permanent `v2.22` Typology shift, and unlocking a **"Second Act" Career-Pivot Bridge** reducing mid-career lateral entry friction on one chosen track.
 - **Private Arts, Science & Civic Patronage ("Modern Medici")**:
   - Add `PatronWorks []PatronageRecord` (`omitempty`) + two-phase `commission_patronage`: commission an NPC artist/composer/architect for a public work, sponsor an open-source/field-research grant, endow a neighborhood library or memorial park bench named after a late relative, or host an annual **Local Arts Prize** (pure expressive wealth sink via SFC logged to Memoir & `LifeReflection`).
 - **Eccentric Moonshot Dreams (`packs/modern-2026/moonshots.yaml`)**:
@@ -36,7 +36,7 @@
 
 ---
 
-## 3. Verification & Acceptance Gate (`v2.25.0`)
+## 3. Verification & Acceptance Gate (`v2.24.0`)
 1. `make check`, `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0` golden save compat, `packcheck` EN/RU parity for `passion_ventures.yaml` & `moonshots.yaml`.
 2. `tools/balance -mc -seeds 200 -strict` (`ArchOptimizerBot`) verifying zero positive-EV exploits across boutique ventures, patronage, hosting relief bounds, and moonshots (`Ledger.VerifyConservation() == 0`).
 3. Playwright Chromium E2E + `axe-core` + visual TUI/WebUI PNG inspection across `People`, `Money -> Businesses`, and `World -> Travel`.

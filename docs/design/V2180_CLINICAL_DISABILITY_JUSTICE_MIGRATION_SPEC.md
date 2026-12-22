@@ -1,4 +1,4 @@
-# Birthseed `v2.18.0` Specification: Clinical Medicine, Comprehensive Disability & Assistive Tech, Justice/Safety & Irregular Migration
+# Birthseed `v2.19.0` Specification: Clinical Medicine, Comprehensive Disability & Assistive Tech, Justice/Safety & Irregular Migration
 
 **Status:** Approved Roadmap Specification (`2026-12-21`; Wave J = `v2.19.0`, consolidating all Neurodivergence, Disability, Para-Sports & Justice/Secrets Integrity)  
 **Target Release:** `v2.19.0` (Wave J)  
@@ -29,7 +29,7 @@ Upgrades `internal/systems/health/` beyond the 4 silent-until-screened NCDs (`hy
 
 ## 2. Comprehensive Disability, Neurodivergence, Assistive Gear & Adult *Hikikomori* (`I2`)
 
-Expands existing binary mobility (`CongLame` / `AcquiredMobilityImpaired`) and `v2.14.0` baseline neurodivergence into a respectful, capability-aware system with zero stereotyping:
+Expands existing binary mobility (`CongLame` / `AcquiredMobilityImpaired`) and consolidates all positive-capability neurodivergence, disability, and para-sports mechanics into a respectful, capability-aware system with zero stereotyping:
 - **Sensory, Graded Mobility & Developmental Conditions (`omitempty` on `PersonComponent`/`HealthComponent`)**:
   - **Vision**: congenital or acquired low-vision / blindness.
   - **Hearing**: congenital or acquired hard-of-hearing / deaf.
@@ -51,7 +51,8 @@ Expands existing binary mobility (`CongLame` / `AcquiredMobilityImpaired`) and `
 - **Everyday Minor Offenses, Upper-Wealth Guards & Income-Scaled Day-Fines**:
   - Add realistic minor infractions (DUI/reckless driving, transit fare evasion, noise/trespass, modest tax underreporting below `$100K` NW) and Nordic/German **income-indexed day-fines**.
   - Add upper-wealth realism guard preventing billionaires from casually executing T1 street robbery/petty theft (substituting white-collar/regulatory pathways instead).
-  - Upgrade prison library & vocational trade certification from a one-off event into a standing custodial routine alongside GED/Workshop.
+  - Upgrade prison library & vocational trade certification from a one-off event into a standing custodial routine alongside GED/Workshop, and hydrate spawned prison contacts (`legal/system.go:519-559`) with real careers/balances rather than hollow stubs.
+- **Organic Secrets, Real Syndicate Crew & Persistent Local Institutions *(cross-ref [`V2230` §2.8–2.10](./V2230_REAL_SIM_INTEGRITY_AND_SOFT_CAPS_SPEC.md))***: Sync real NPC affairs, distressed firm accounting fraud, and syndicate bribes into `SecretsStoreComponent`; upgrade `[]CrewMemberRecord` to real `KindPerson` graph entities; track lightweight named local universities, hospitals, and courts on `CityComponent`.
 - **Wrongful Convictions & Exoneration**:
   - Low-probability false-arrest / wrongful criminal conviction hazard scaled by low `RuleOfLaw` / high corruption; innocence-project appeal path overturning conviction, expunging `CriminalRecord`, and paying statutory wrongful-imprisonment compensation via `TreasuryID`.
 - **Non-Citizen Criminal Deportation**:
@@ -63,10 +64,9 @@ Expands existing binary mobility (`CongLame` / `AcquiredMobilityImpaired`) and `
 
 ---
 
-## 4. Deep Migration Edge Cases & Dual-Citizenship Origin-Loss Bugfix (`I4`)
+## 4. Deep Migration Edge Cases & Irregular Mobility (`I4`)
 
-- **Fix Verified Origin-Country Dual-Citizenship Auto-Loss Bug (`commands_migration.go:1374`)**:
-  - Check **both** target country AND every existing `citISO` against `dualCitizenshipDisallowed` (`CHN`/`IND`/`JPN`/`AUT`/`NLD`/`SGP`/`IDN`/`MYS`/`GCC`/etc.) upon naturalization abroad so naturalizing in a dual-allowing host (`USA`) properly triggers statutory loss/renunciation of restricted origin citizenships (with grace/retention permit where statutory, e.g., `AUT`/`NLD` exceptions).
+*(Verified origin-country dual-citizenship auto-loss bugfix at `commands_migration.go:1374` already promoted upfront to `v2.11.0` Foundation.)*
 - **US Green-Card India / China EB-2 / EB-3 Per-Country Backlog**:
   - Replace flat `prYears: 5` in `mobility_top60_v240.go:18` for `USA` employment-based PR with birth-country priority-date backlog queues (`IND`/`CHN` multi-year wait vs ROW, bypassable via `EB-1` extraordinary ability / PhD+citations / MNC executive `L-1A` or spousal sponsorship).
 - **Low-Skill / Seasonal Guest-Worker Visas & Irregular Entry / Regularization**:
@@ -74,20 +74,20 @@ Expands existing binary mobility (`CongLame` / `AcquiredMobilityImpaired`) and `
   - Add **Undocumented Border Crossing** entry option alongside visa overstay, plus country-specific **Regularization / Amnesty** pathways (long-term residence, family ties, or statutory amnesty clearing `IrregularOverstayISO3`).
 - **North Korea (`PRK`) Defection, Naturalization Oath & Everyday Civic Duties**:
   - Dedicated multi-stage `PRK` exit arc (`CmdAttemptDefection`): border crossing risk -> third-country transit & broker debt -> arrival in `KOR` granting automatic constitutional citizenship + Hanawon resettlement stipend/training and adaptation storylets (respecting `LeaveOutFrighteningScenes` & `classroom`).
-  - Add a **Naturalization Oath Ceremony** milestone beat (`MemoryAnchor` + pride/belonging) and everyday civic duties (**Jury Duty**, **Blood Donation**). *(Origin dual-citizenship auto-loss bugfix promoted upfront to `v2.11.0` Foundation.)*
+  - Add a **Naturalization Oath Ceremony** milestone beat (`MemoryAnchor` + pride/belonging) and everyday civic duties (**Jury Duty**, **Blood Donation**).
 
 ---
 
 ## 5. First-Principles Physiology, SEIR Epidemics, Mincer Human Capital & Social/Secret Graph Dynamics (`I5`)
 
 Replaces remaining flat probability cliffs & integer countdowns across `health`, `career`, `social`, `secrets`, and `events` (`~0.20 ms/tick` added):
-- **Health, Aging & Epidemics**: **Vaupel (1979) Gamma Frailty** ($Z_i$) + **McEwen (1998) Allostatic Load** on Gompertz–Makeham mortality; **City-Level SEIR Epidemic Waves** (`SEIRState{S,E,I,R}`, 4 weekly RK2 substeps feeding morbidity, consumer demand & remote-work shocks); physiological illness/injury recovery hazard (replacing flat `MonthsLeft`); smooth Strehler–Mildvan HP/senescence curves (replacing Age-45/HP-50 cliffs); live actuarial Term-Life pricing integrating Birthseed's own `ComputeMonthlyMortalityHazard`; Weibull/logistic MH & smooth SART/ASRM fertility/IVF sigmoids; continuous Pareto disaster intensity coupled to `PropertyComponent.Condition`.
-- **Human Capital & Learning**: **Mincer (1974) Concave Earnings + `TechWave` Skill Obsolescence**, smooth Compa-Ratio merit raises & Phillips-curve COLA (wiring `UnionActive`), bio-age/performance athlete & esports roster-cut hazard (replacing hard age `37`/`29` cliffs), and cognitive learning efficiency multiplier on study/hobby XP (closing the `95` stress / `140%` BW grind exploit).
-- **Social Networks & Secret Diffusion**: **Jackson–Rogers (2007) Triadic Closure** (`45%` 2-hop spawns), **Granovetter (1973) Strength of Weak Ties** (`2.2x` cross-firm job referral lift vs strong-tie mutual aid), **Discrete-Time SIR Rumor/Secret Diffusion** over `WitnessIDs` & graph edges (replacing flat passive leak rolls), and Dunbar silence-duration friendship decay + smooth infidelity log-odds.
+- **Health, Aging & Epidemics**: **Vaupel (1979) Gamma Frailty** ($Z_i$) + **McEwen (1998) Allostatic Load** on Gompertz–Makeham mortality; **City-Level SEIR Epidemic Waves** (`SEIRState{S,E,I,R}`, 4 weekly RK2 substeps feeding morbidity, consumer demand & remote-work shocks); physiological illness/injury recovery hazard (replacing flat `MonthsLeft`); smooth Strehler–Mildvan HP/senescence curves (replacing Age-45/HP-50 cliffs); live actuarial Term-Life pricing integrating Birthseed's own `ComputeMonthlyMortalityHazard`; Weibull/logistic MH & smooth SART/ASRM fertility/IVF + **smooth delivery-complications age curve** (`reproduction_v132.go:75-165`); continuous Pareto disaster intensity coupled to `PropertyComponent.Condition`.
+- **Human Capital & Learning**: **Mincer (1974) Concave Earnings + `TechWave` Skill Obsolescence**, smooth Compa-Ratio merit raises + **sigmoid promotion curves** (`education.go:478-503`, replacing promotion zero-cliffs) + Phillips-curve COLA (wiring `UnionActive`), bio-age/performance athlete & esports roster-cut hazard (replacing hard age `37`/`29` cliffs), and cognitive learning efficiency multiplier on study/hobby XP (closing the `95` stress / `140%` BW grind exploit).
+- **Social Networks, Autonomy & Secret Diffusion**: **Jackson–Rogers (2007) Triadic Closure** (`45%` 2-hop spawns), **Granovetter (1973) Strength of Weak Ties** (`2.2x` cross-firm job referral lift vs strong-tie mutual aid), **Discrete-Time SIR Rumor/Secret Diffusion** over `WitnessIDs` & graph edges (replacing flat passive leak rolls), Dunbar silence-duration friendship decay + smooth infidelity log-odds, and **demographic NPC autonomy probability curves** (`npc_autonomy_v0212.go:205-577`, replacing flat `6%` marriage, `5.5%` birth, and `12%` promotion rolls with age/fertility/skill-derived hazards).
 
 ---
 
 ## 6. Verification & Acceptance Gate (`v2.19.0`)
 1. `make check`, `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0` golden compat, `packcheck` EN/RU parity (zero hardcoded Cyrillic Go literals).
-2. Regression tests for `commands_migration.go:1374` origin-country dual-citizenship auto-loss, US EB-2/EB-3 backlog, non-citizen criminal deportation, wrongful conviction exoneration, assistive-gear offsets, and `classroom` / `LeaveOutFrighteningScenes` suppression.
+2. Regression tests for US EB-2/EB-3 backlog, non-citizen criminal deportation, wrongful conviction exoneration, assistive-gear offsets, Vaupel/SEIR/Mincer/SIR/Granovetter/organic secrets, and `classroom` / `LeaveOutFrighteningScenes` suppression.
 3. `tools/balance -mc -seeds 200 -strict` (`ArchOptimizerBot`) + Playwright Chromium E2E + `axe-core` + visual TUI/WebUI PNG inspection.

@@ -1,4 +1,4 @@
-# Birthseed `v2.16.0` Specification: School Tracking, Lifelong Higher-Ed, National Exams, Commodity Careers & Military Academies
+# Birthseed `v2.17.0` Specification: School Tracking, Lifelong Higher-Ed, National Exams, Commodity Careers & Military Academies
 
 **Status:** Approved Roadmap Specification (`2026-12-21`; Wave H = `v2.17.0`)  
 **Target Release:** `v2.17.0` (Wave H)  
@@ -41,8 +41,10 @@ Closes verified gaps in `internal/domain/modern/education.go` and `internal/syst
     - Lower bandwidth (`8–12 BW` vs `14–22 BW`), `1.5x` duration, halved working-student dropout penalty (eliminating the full-time work+study trap), and optional `65+` senior-auditor tuition waiver where statutory.
 - **Partial Credit Carryover Ledger**:
   - Add `CompletedCreditsByFaculty map[string]int` (`omitempty`) on `PersonComponent` so dropping out mid-degree or switching majors preserves up to `50%–75%` of completed months when re-enrolling in the same or adjacent faculty (eliminating total progress wipe on `clearEnrolledDegree`).
-- **Structured Semester Exchange (`Erasmus` / Bilateral `6m`–`12m`)**:
+- **Structured Semester Exchange (`Erasmus` / Bilateral `6m`–`12m`), Player-Directed Gap Year (`CmdStartGapYear`) & Target-ISO3 Sabbaticals**:
   - Player-initiated `CmdApplySemesterExchange` for enrolled university students (`6m` or `12m` host term in EU/partner country, modest grant/stipend, host language + international networking boost, automatic return to home university with zero degree reset).
+  - **Player-Directed Gap Year (`CmdStartGapYear`, ages `17–25`)**: Choose any destination from `QueryTravelCatalog` under `VisaWorkingHoliday` instead of a single seed-hashed storylet *(cross-ref [`V2230` §3](./V2230_REAL_SIM_INTEGRITY_AND_SOFT_CAPS_SPEC.md))*.
+  - **Target-ISO3 Sabbaticals & Vacation-Home Synergy**: Add `TargetISO3` to `SabbaticalPayload` (updating `VisitedISO3s` + host language + `MemoryAnchor`), apply `VacationPayload.Companions` to real relation edges, and match `PropUseVacation` cost discounts strictly to owned properties in `TargetISO3` *(cross-ref [`V2230` §3](./V2230_REAL_SIM_INTEGRITY_AND_SOFT_CAPS_SPEC.md))*.
 - **Named Research Fields, Thesis Topics, Papers & Citations**:
   - Wire currently unused `PublishPaperPayload.Topic` (`commands_research.go:123`) into `ResearchRecord` (`Title/Field`, `JournalTier` 1–3, `Citations`, `HIndex`) + Master's/PhD thesis topic selection & dissertation defense milestone influencing academic/R&D hiring and grant odds.
 
@@ -54,7 +56,7 @@ Closes verified gaps in `internal/domain/modern/education.go` and `internal/syst
 - **Add Missing Careers (`packs/modern-2026/careers.yaml`)**:
   - `train_driver` (R2, rail/transit ladder bridging `rail_operations_dispatcher` -> `train_driver` -> `rail_operations_manager`).
   - `librarian` (R2–R3, `education`/civic humanities ladder: `library_assistant` -> `librarian` -> `chief_archivist`).
-  - `bartender` (R1–R2, `hospitality` ladder: `bartender_mixologist` -> `head_sommelier_bar_mgr`, linking to `v2.11.0` `HospitalityOps`).
+  - `bartender` (R1–R2, `hospitality` ladder: `bartender_mixologist` -> `head_sommelier_bar_mgr`, linking to `v2.12.0` `HospitalityOps`).
   - Dedicated **Mining Career Track** (`mining`: `mine_technician` R1 -> `mining_engineer` R2 -> `site_superintendent` R3 -> `mining_operations_director` R4).
 - **Country-Named Competitive Professional & Civil-Service Exams**:
   - Localize existing license exams by jurisdiction (`USMLE`/`MCCQE`/`PLAB` medicine, `1./2. Staatsexamen`/`SQE`/`Shihō Shiken`/`UBE` law, national teacher certification tracks).
@@ -82,7 +84,7 @@ Builds cleanly on the existing 4-rung `military` career track (`careers.yaml:299
 
 ---
 
-## 5. Verification & Acceptance Gate (`v2.16.0`)
+## 5. Verification & Acceptance Gate (`v2.17.0`)
 1. `make check`, `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0` golden save compatibility, `packcheck` EN/RU parity (zero hardcoded Cyrillic Go literals).
 2. `ArchOptimizerBot` strict Monte Carlo verification confirming zero infinite-money exploits across military pensions, commodity pay cycles, or civil-service fast-tracks, and `Ledger.VerifyConservation() == 0`.
 3. Playwright Chromium E2E + `axe-core` + visual TUI/WebUI PNG inspection.

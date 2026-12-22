@@ -1,4 +1,4 @@
-# Birthseed `v2.15.0` Specification: Next-Gen Global Onomastics Engine, Country-Calibrated Biological Milestones & Playable Multiples
+# Birthseed `v2.16.0` Specification: Next-Gen Global Onomastics Engine, Country-Calibrated Biological Milestones & Playable Multiples
 
 **Status:** Approved Roadmap Specification (`2026-12-21`; Wave G = `v2.16.0`)  
 **Target Release:** `v2.16.0` (Wave G)  
@@ -16,7 +16,7 @@ Split `packs/modern-2026/names.yaml` into **7 regional shards** merged determini
 - `names_meta.yaml` (~95 KiB): 186-country `iso_culture_map`, EN/RU `nationalities`, `fem_russian_demonym_overrides`, `neutral_origin_ru`, composite `subcommunity_routes` (`iso3 × heritage × religion × city -> pool + morph + order`), `morphology_rules`, `irregular_patronymics`, `sinosphere_taboos`.
 - `names_anglo_west_eu.yaml` (~240 KiB): US/UK/CA/AU/IE, African American, French, German, Dutch/Afrikaner, Italian, Nordic (SE/NO/DK/FI/IS), Greek, Celtic.
 - `names_slavic_baltic.yaml` (~255 KiB): Russian, Ukrainian, Belarusian, Polish, Czech, Slovak, Bulgarian, Macedonian, Serbian, Croatian, Bosniak, Slovenian, Lithuanian, Latvian, Estonian, Albanian, Romanian, Hungarian.
-- `names_east_asia.yaml` (~220 KiB): Han Chinese (`py` + `hz`), Taiwanese/HK, Japanese, Korean (`syl`), Vietnamese, Mongolian, Tibetan.
+- `names_east_asia.yaml` (~235 KiB): Han Chinese (`py` + `hz`), Taiwanese/HK (incl. Taiwan Indigenous routing), Japanese (incl. Ainu heritage routing), Korean (`syl`), Vietnamese, Mongolian, Tibetan, Uyghur.
 - `names_south_se_asia.yaml` (~275 KiB): India (North/West/East/South Hindu, Muslim, Sikh `Singh`/`Kaur`, Christian, SC/ST neutral), Pakistani, Bangladeshi, Nepali, Sri Lankan, Burmese (Bamar/Muslim/Karen/Shan), Thai, Indonesian (Javanese/Sundanese/Balinese/Chinese-ID/Batak), Malaysian (Malay/Chinese/Indian), Filipino.
 - `names_mena_central_asia.yaml` (~260 KiB): Arab (Gulf, Levantine Muslim/Christian/Druze, Egyptian Muslim/Coptic, Maghreb/Amazigh), Persian, Turkish, Kurdish, Israeli/Hebrew, Armenian, Georgian, Azerbaijani, Kazakh, Kyrgyz, Uzbek, Tajik, Turkmen.
 - `names_latam_africa.yaml` (~270 KiB): Spanish (ES/LatAm), Portuguese (PT/BR), Andean/Mesoamerican Indigenous, Caribbean, Yoruba, Igbo, Hausa-Fulani, Akan/West African, Swahili/East African, Horn of Africa, South African (Zulu/Xhosa/Sotho), Malagasy, Pacific/Polynesian.
@@ -93,7 +93,7 @@ Expands `LaunchOptions` (`internal/sim/bootstrap.go:39-60`, already supporting 1
 
 ---
 
-## 5. Verification & Acceptance Gate (`v2.15.0`)
+## 5. Verification & Acceptance Gate (`v2.16.0`)
 1. `packs/packcheck_world_tables.go`: every names shard `<= 300 KiB`, 186/186 ISO3 routing, zero missing EN/RU pairs, zero zero-weight alias pools, zero `math.Pow` in `internal/statsdb`.
 2. Automated onomastics property tests across `10,000` generated families covering all 11 feminine-inflection systems, Spanish/Portuguese dual-surname inheritance, Sinosphere *bìhuì*/homophone & Korean surname-syllable collision rate = `0.0%`, full-graph `NameGuard` collision rate = `0.0%`, and birth-era cohort distribution checks (`1960` vs `2026`).
 3. Empirical moment tests for menarche/menopause/MZ-DZ twinning rates (`Monden 2021` SSA vs East Asia spread) + `make check`, `TestDeterminism -count=5`, `v1.0.0`/`v2.0.0` golden compat, Playwright E2E + `axe-core`, and visual screenshot inspection.
