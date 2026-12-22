@@ -1370,7 +1370,7 @@ func (e *Engine) optimizeFocusAndLifestyle(chronCount *int) {
 				}
 			default: // Ambitious, Underworld
 				if nextBW > prof.BandwidthCap+4 || ((pc.StrainLevel >= 2 || prof.ChronicBurnout) && nextBW > prof.BandwidthCap) ||
-					(prof.Preset == modern.AutopilotPresetAmbitious && ((prof.Health < 52 && prof.AgeYears < 70) || (prof.ChronicBurnout && prof.Stress >= 72))) {
+					(prof.Preset == modern.AutopilotPresetAmbitious && ((prof.Health < 62 && prof.AgeYears < 70) || (prof.ChronicBurnout && prof.Stress >= 66) || prof.Stress >= 74)) {
 					continue
 				}
 			}
@@ -1402,6 +1402,10 @@ func (e *Engine) optimizeFocusAndLifestyle(chronCount *int) {
 			c.Outcome = modern.OutcomeVector{StressDelta: -relief, HealthDelta: hp, CareerLiftScore: careerCost}
 		case kernel.FocusGrindCareer:
 			if prof.ChronicBurnout && prof.Health < 42 {
+				continue
+			}
+			// Cautious characters already performing safely at mid-career (Rung >= 3) protect work-life balance instead of grinding for C-suite.
+			if prof.Preset == modern.AutopilotPresetCautious && prof.Employed && prof.CurrentRung >= 3 && prof.Performance >= 65 {
 				continue
 			}
 			if prof.Employed && !prof.Retired {
@@ -1889,6 +1893,10 @@ func (e *Engine) runProactiveCareerBusiness(
 					continue
 				}
 			}
+			// Cautious preset values job security & work-life balance over chasing executive R5+ roles once secure.
+			if prof.Preset == modern.AutopilotPresetCautious && prof.Employed && prof.CurrentRung >= 3 && role.Rung >= 5 && prof.RunwayMonths >= 6.0 {
+				continue
+			}
 			// Estimate salary lift cleanly from WageMult vs current rung if employed.
 			salGainMult := role.WageMult
 			if prof.Employed && role.Rung <= prof.CurrentRung && role.Rung > 0 {
@@ -1898,7 +1906,11 @@ func (e *Engine) runProactiveCareerBusiness(
 			if prof.Employed && prof.TenureMonths < 6 && prof.EmployerDistress < 2 {
 				continue
 			}
-			if prof.Employed && estNewUSD < curSalUSD*1.18 {
+			minRaiseMult := 1.18
+			if prof.Preset == modern.AutopilotPresetAmbitious && role.Rung > prof.CurrentRung {
+				minRaiseMult = 1.08
+			}
+			if prof.Employed && estNewUSD < curSalUSD*minRaiseMult {
 				continue
 			}
 
