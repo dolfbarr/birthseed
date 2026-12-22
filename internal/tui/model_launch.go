@@ -3,11 +3,14 @@ package tui
 import (
 	"crypto/rand"
 	"encoding/binary"
+	"fmt"
+	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
+	"birthseed/internal/config"
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
 	"birthseed/internal/sim/wire"
@@ -100,6 +103,8 @@ func (m *Model) handleLaunchForkKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "i":
 		m.LaunchIronman = !m.LaunchIronman
+	case "e":
+		m.cycleLaunchBirthEra()
 	case "k":
 		m.cycleLaunchQuickStart()
 	case "w":
@@ -180,12 +185,54 @@ func (m *Model) launchWeeklyChallenge() tea.Cmd {
 // handleLaunchSandboxKey traps raw Unicode/Cyrillic runes on the Launch Screen when Sandbox Mode
 // is selected so typing immediately filters all 186 countries / 1,116 cities in EN or RU.
 func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if m.LaunchChallengeInputActive {
+		return m.handleLaunchChallengeInputKey(msg)
+	}
 	switch msg.Type {
 	case tea.KeyCtrlC:
 		m.Quitting = true
 		return m, tea.Quit
 	case tea.KeyF2:
 		m.OpenSettingsModal()
+		return m, nil
+	case tea.KeyF3:
+		m.cycleLaunchBirthEra()
+		return m, nil
+	case tea.KeyF4:
+		m.cycleLaunchStudioMode()
+		return m, nil
+	case tea.KeyF5:
+		m.LaunchChallengeInputActive = true
+		m.ClearToast()
+		return m, nil
+	case tea.KeyF6:
+		m.CycleLaunchCharacterPreset()
+		return m, nil
+	case tea.KeyF7:
+		m.SaveLaunchCharacterPreset()
+		return m, nil
+	case tea.KeyF8:
+		m.DeleteLaunchCharacterPreset()
+		return m, nil
+	case tea.KeyLeft:
+		if m.LaunchStudioMode != "" {
+			m.LaunchInnateAttrCursor = (m.LaunchInnateAttrCursor + 4) % 5
+		}
+		return m, nil
+	case tea.KeyRight:
+		if m.LaunchStudioMode != "" {
+			m.LaunchInnateAttrCursor = (m.LaunchInnateAttrCursor + 1) % 5
+		}
+		return m, nil
+	case tea.KeyPgUp, tea.KeyShiftUp:
+		if m.LaunchStudioMode != "" {
+			m.adjustLaunchInnateAttr(1)
+		}
+		return m, nil
+	case tea.KeyPgDown, tea.KeyShiftDown:
+		if m.LaunchStudioMode != "" {
+			m.adjustLaunchInnateAttr(-1)
+		}
 		return m, nil
 	case tea.KeyCtrlT:
 		m.CycleColorPolarity()
@@ -490,6 +537,339 @@ func (m *Model) cycleLaunchBirthMonth() {
 	m.LaunchBirthMonth = (m.LaunchBirthMonth + 1) % 13
 }
 
+func (m *Model) cycleLaunchBirthEra() {
+	eras := sim.BirthEraOptions()
+	cur := sim.NormalizeBirthEra(m.LaunchBirthEra)
+	// Cycle 2026 -> 2000 -> 1980 -> 1960 -> 2026 for intuitive recency-first browsing.
+	m.LaunchBirthEra = cycleOptionIndex(eras, cur, -1)
+}
+
+func (m *Model) launchInnateAttrValues() [5]int {
+	return [5]int{
+		m.LaunchInnateIntellect,
+		m.LaunchInnatePhysique,
+		m.LaunchInnateCharisma,
+		m.LaunchInnateWillpower,
+		m.LaunchInnateLuck,
+	}
+}
+
+func (m *Model) launchInnateAttrSum() int {
+	vals := m.launchInnateAttrValues()
+	return vals[0] + vals[1] + vals[2] + vals[3] + vals[4]
+}
+
+func (m *Model) setLaunchInnateAttrValues(vals [5]int) {
+	m.LaunchInnateIntellect = vals[0]
+	m.LaunchInnatePhysique = vals[1]
+	m.LaunchInnateCharisma = vals[2]
+	m.LaunchInnateWillpower = vals[3]
+	m.LaunchInnateLuck = vals[4]
+}
+
+func (m *Model) ensureLaunchInnateDefaults() {
+	vals := m.launchInnateAttrValues()
+	changed := false
+	for i := range vals {
+		if vals[i] < 1 || vals[i] > 20 {
+			vals[i] = 10
+			changed = true
+		}
+	}
+	if changed {
+		m.setLaunchInnateAttrValues(vals)
+	}
+}
+
+func (m *Model) cycleLaunchStudioMode() {
+	order := []string{"", "custom", "sandbox"}
+	m.LaunchStudioMode = cycleOptionIndex(order, m.LaunchStudioMode, 1)
+	if m.LaunchStudioMode != "" {
+		m.ensureLaunchInnateDefaults()
+		if m.LaunchStudioMode == "custom" {
+			vals := m.launchInnateAttrValues()
+			sum := vals[0] + vals[1] + vals[2] + vals[3] + vals[4]
+			for i := 4; sum > 55 && i >= 0; i-- {
+				for sum > 55 && vals[i] > 1 {
+					vals[i]--
+					sum--
+				}
+			}
+			m.setLaunchInnateAttrValues(vals)
+		}
+	}
+}
+
+func (m *Model) adjustLaunchInnateAttr(delta int) {
+	if m.LaunchStudioMode == "" {
+		return
+	}
+	m.ensureLaunchInnateDefaults()
+	vals := m.launchInnateAttrValues()
+	idx := clampInt(m.LaunchInnateAttrCursor, 0, 4)
+	next := clampInt(vals[idx]+delta, 1, 20)
+	if m.LaunchStudioMode == "custom" && next > vals[idx] {
+		curSum := vals[0] + vals[1] + vals[2] + vals[3] + vals[4]
+		if curSum+(next-vals[idx]) > 55 {
+			return
+		}
+	}
+	vals[idx] = next
+	m.setLaunchInnateAttrValues(vals)
+}
+
+// ApplyLaunchChallengeCode validates and applies a manual BS25-... challenge seed code.
+func (m *Model) ApplyLaunchChallengeCode(code string) error {
+	ru := m.Lang == "ru"
+	spec, err := sim.DecodeChallengeCode(strings.TrimSpace(code))
+	if err != nil {
+		m.SetToast(pickLang(ru, "Invalid BS25 challenge code", "Неверный код испытания BS25"), ToastWarning)
+		return err
+	}
+	opts := sim.LaunchOptionsForChallenge(spec)
+	m.Seed = spec.Seed
+	m.LaunchChallengeCode = sim.EncodeChallengeCode(spec)
+	m.LaunchChallengeInputActive = false
+	m.LaunchMode = opts.Mode
+	m.LaunchBirthRegion = opts.BirthRegion
+	m.LaunchIronman = opts.Ironman
+	if c := m.client(); c != nil {
+		cadence := m.stateSummary().Cadence
+		if cadence == 0 {
+			cadence = kernel.CadenceMonthly
+		}
+		if rErr := c.ResetWorld(m.Seed, cadence); rErr == nil {
+			c.SetDisplayCurrency(m.DisplayCurrency)
+			c.SetMeasurementUnits(m.MeasurementUnits)
+			m.worldGen++
+			m.syncUnderlyingEngine()
+			m.initRootTimelineBranch()
+		}
+		if opts.ScenarioID != "" {
+			for idx, sc := range c.QueryScenarios(m.Lang) {
+				if sc.ID == opts.ScenarioID {
+					m.LaunchScenarioCursor = idx
+					break
+				}
+			}
+		}
+	}
+	m.SetToast(pickLang(ru,
+		fmt.Sprintf("Challenge code applied: %s (Seed #%d)", m.LaunchChallengeCode, m.Seed),
+		fmt.Sprintf("Код испытания применён: %s (Сид #%d)", m.LaunchChallengeCode, m.Seed)), ToastSuccess)
+	return nil
+}
+
+func (m *Model) handleLaunchChallengeInputKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.Type {
+	case tea.KeyCtrlC:
+		m.Quitting = true
+		return m, tea.Quit
+	case tea.KeyEsc:
+		m.LaunchChallengeInputActive = false
+		return m, nil
+	case tea.KeyEnter:
+		if strings.TrimSpace(m.LaunchChallengeCode) == "" {
+			m.LaunchChallengeInputActive = false
+			return m, nil
+		}
+		_ = m.ApplyLaunchChallengeCode(m.LaunchChallengeCode)
+		return m, nil
+	case tea.KeyBackspace, tea.KeyCtrlH:
+		runes := []rune(m.LaunchChallengeCode)
+		if len(runes) > 0 {
+			m.LaunchChallengeCode = string(runes[:len(runes)-1])
+		}
+		return m, nil
+	case tea.KeyRunes:
+		if msg.Alt || isMouseEscapeFragment(msg.Runes, msg.Paste) {
+			return m, nil
+		}
+		for _, r := range msg.Runes {
+			if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' {
+				if len([]rune(m.LaunchChallengeCode)) < 256 {
+					m.LaunchChallengeCode += strings.ToUpper(string(r))
+				}
+			}
+		}
+		return m, nil
+	default:
+		return m, nil
+	}
+}
+
+// SaveLaunchCharacterPreset saves the active Launch Studio build to config.Config.CharacterPresets.
+func (m *Model) SaveLaunchCharacterPreset() config.CharacterBuildPreset {
+	ru := m.Lang == "ru"
+	var iso3, cityID, cityName string
+	if c := m.client(); c != nil {
+		matches := c.QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
+		if len(matches) > 0 {
+			ci := matches[clampInt(m.LaunchCityCursor, 0, len(matches)-1)]
+			iso3 = ci.CountryISO3
+			cityID = ci.CityID
+			cityName = ci.CityName
+		}
+	}
+	era := sim.NormalizeBirthEra(m.LaunchBirthEra)
+	name := m.LaunchCustomGivenEN
+	if ru && m.LaunchCustomGivenRU != "" {
+		name = m.LaunchCustomGivenRU
+	}
+	if name == "" {
+		if cityName != "" {
+			name = fmt.Sprintf("%s (%s)", cityName, era)
+		} else {
+			name = fmt.Sprintf("Preset %s #%d", era, len(m.LaunchPresets)+1)
+		}
+	}
+	id := fmt.Sprintf("tui-%d", time.Now().UTC().UnixNano())
+	if m.LaunchPresetIdx >= 0 && m.LaunchPresetIdx < len(m.LaunchPresets) {
+		// Create a distinct ID so saving multiple builds does not silently overwrite an unrelated preset.
+		id = fmt.Sprintf("tui-%s-%d", strings.ToLower(iso3), len(m.LaunchPresets)+1)
+	}
+	preset := config.CharacterBuildPreset{
+		ID:                  id,
+		Name:                name,
+		UpdatedAt:           time.Now().UTC().Unix(),
+		Mode:                m.LaunchMode,
+		CountryISO3:         iso3,
+		CityDefID:           cityID,
+		BirthEra:            era,
+		BirthMonth:          m.LaunchBirthMonth,
+		QuickStartPreset:    m.LaunchQuickStart,
+		FamilyWealthClass:   m.LaunchFamilyClass,
+		GenderIdentity:      m.LaunchGender,
+		RomanticOrientation: m.LaunchRomantic,
+		EthnicityOverride:   m.LaunchEthnicity,
+		ReligionOverride:    m.LaunchReligion,
+		ReligiosityOverride: m.launchReligiosityValue(),
+		FamilyStructure:     m.LaunchFamilyStructure,
+		MultipleBirthMode:   m.LaunchMultipleBirthMode,
+		StudioMode:          m.LaunchStudioMode,
+		CustomGivenEN:       m.LaunchCustomGivenEN,
+		CustomGivenRU:       m.LaunchCustomGivenRU,
+		CustomSurname1EN:    m.LaunchCustomSurname1EN,
+		CustomSurname1RU:    m.LaunchCustomSurname1RU,
+		InnateIntellect:     m.LaunchInnateIntellect,
+		InnatePhysique:      m.LaunchInnatePhysique,
+		InnateCharisma:      m.LaunchInnateCharisma,
+		InnateWillpower:     m.LaunchInnateWillpower,
+		InnateLuck:          m.LaunchInnateLuck,
+		Ironman:             m.LaunchIronman,
+	}
+	cfg := m.buildConfigSnapshot()
+	cfg.UpsertCharacterPreset(preset)
+	m.LaunchPresets = cfg.CharacterPresets
+	m.LaunchPresetIdx = 0
+	if strings.TrimSpace(m.ConfigPath) != "" {
+		_ = config.Save(m.ConfigPath, cfg)
+	}
+	m.SetToast(pickLang(ru,
+		fmt.Sprintf("Saved character preset: %s", preset.Name),
+		fmt.Sprintf("Сохранён пресет персонажа: %s", preset.Name)), ToastSuccess)
+	return preset
+}
+
+// CycleLaunchCharacterPreset cycles through saved CharacterBuildPresets and applies the selected preset.
+func (m *Model) CycleLaunchCharacterPreset() {
+	ru := m.Lang == "ru"
+	if len(m.LaunchPresets) == 0 {
+		m.SetToast(pickLang(ru, "No saved presets yet — press [F7] to save", "Нет сохранённых пресетов — нажмите [F7]"), ToastInfo)
+		return
+	}
+	m.LaunchPresetIdx = (m.LaunchPresetIdx + 1) % len(m.LaunchPresets)
+	p := m.LaunchPresets[m.LaunchPresetIdx]
+	m.applyLaunchCharacterPreset(p)
+	m.SetToast(pickLang(ru,
+		fmt.Sprintf("Loaded preset: %s (%d/%d)", p.Name, m.LaunchPresetIdx+1, len(m.LaunchPresets)),
+		fmt.Sprintf("Загружен пресет: %s (%d/%d)", p.Name, m.LaunchPresetIdx+1, len(m.LaunchPresets))), ToastInfo)
+}
+
+func (m *Model) applyLaunchCharacterPreset(p config.CharacterBuildPreset) {
+	if p.Mode != "" {
+		m.LaunchMode = p.Mode
+	}
+	m.LaunchBirthEra = sim.NormalizeBirthEra(p.BirthEra)
+	m.LaunchBirthMonth = p.BirthMonth
+	m.LaunchQuickStart = p.QuickStartPreset
+	m.LaunchFamilyClass = p.FamilyWealthClass
+	m.LaunchGender = p.GenderIdentity
+	m.LaunchRomantic = p.RomanticOrientation
+	m.LaunchEthnicity = p.EthnicityOverride
+	m.LaunchReligion = p.ReligionOverride
+	relOrder := []string{"", string(sim.ReligiositySecular), string(sim.ReligiosityCultural), string(sim.ReligiosityObservant), string(sim.ReligiosityDevout)}
+	m.LaunchReligiosityIdx = 0
+	for i, rv := range relOrder {
+		if rv == p.ReligiosityOverride {
+			m.LaunchReligiosityIdx = i
+			break
+		}
+	}
+	m.LaunchFamilyStructure = p.FamilyStructure
+	m.LaunchMultipleBirthMode = p.MultipleBirthMode
+	m.LaunchStudioMode = p.StudioMode
+	m.LaunchCustomGivenEN = p.CustomGivenEN
+	m.LaunchCustomGivenRU = p.CustomGivenRU
+	m.LaunchCustomSurname1EN = p.CustomSurname1EN
+	m.LaunchCustomSurname1RU = p.CustomSurname1RU
+	m.LaunchInnateIntellect = p.InnateIntellect
+	m.LaunchInnatePhysique = p.InnatePhysique
+	m.LaunchInnateCharisma = p.InnateCharisma
+	m.LaunchInnateWillpower = p.InnateWillpower
+	m.LaunchInnateLuck = p.InnateLuck
+	m.LaunchIronman = p.Ironman
+	if p.CityDefID != "" && m.client() != nil {
+		m.LaunchSearchQuery = ""
+		matches := m.client().QueryLaunchSandboxCities(m.Lang, "", 40)
+		found := false
+		for i, ci := range matches {
+			if ci.CityID == p.CityDefID {
+				m.LaunchCityCursor = i
+				found = true
+				break
+			}
+		}
+		if !found && p.CountryISO3 != "" {
+			m.LaunchSearchQuery = p.CountryISO3
+			matches = m.client().QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
+			for i, ci := range matches {
+				if ci.CityID == p.CityDefID {
+					m.LaunchCityCursor = i
+					break
+				}
+			}
+		}
+	}
+}
+
+// DeleteLaunchCharacterPreset deletes the currently selected CharacterBuildPreset and persists config.yaml.
+func (m *Model) DeleteLaunchCharacterPreset() bool {
+	ru := m.Lang == "ru"
+	if len(m.LaunchPresets) == 0 || m.LaunchPresetIdx < 0 || m.LaunchPresetIdx >= len(m.LaunchPresets) {
+		m.SetToast(pickLang(ru, "Select a preset [F6] before deleting", "Выберите пресет [F6] перед удалением"), ToastWarning)
+		return false
+	}
+	target := m.LaunchPresets[m.LaunchPresetIdx]
+	cfg := m.buildConfigSnapshot()
+	if !cfg.DeleteCharacterPreset(target.ID) {
+		return false
+	}
+	m.LaunchPresets = cfg.CharacterPresets
+	if len(m.LaunchPresets) == 0 {
+		m.LaunchPresetIdx = -1
+	} else if m.LaunchPresetIdx >= len(m.LaunchPresets) {
+		m.LaunchPresetIdx = len(m.LaunchPresets) - 1
+	}
+	if strings.TrimSpace(m.ConfigPath) != "" {
+		_ = config.Save(m.ConfigPath, cfg)
+	}
+	m.SetToast(pickLang(ru,
+		fmt.Sprintf("Deleted preset: %s", target.Name),
+		fmt.Sprintf("Удалён пресет: %s", target.Name)), ToastInfo)
+	return true
+}
+
 func (m *Model) rollLaunchCustomName(matches []sim.GlobalCityRow) {
 	if m.client() == nil {
 		return
@@ -663,6 +1043,7 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 	opts.BirthRegion = sim.NormalizeBirthRegion(m.LaunchBirthRegion)
 	opts.StorytellerPreset = m.StorytellerPreset
 	opts.QuickStartPreset = m.LaunchQuickStart
+	opts.BirthEra = sim.NormalizeBirthEra(m.LaunchBirthEra)
 	opts.Ironman = m.LaunchIronman
 	if m.LaunchMode == sim.LaunchModeScenario && m.client() != nil {
 		scs := m.client().QueryScenarios(m.Lang)
@@ -741,6 +1122,15 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 		if m.LaunchCustomSurname1EN != "" {
 			opts.CustomSurname1EN = m.LaunchCustomSurname1EN
 			opts.CustomSurname1RU = m.LaunchCustomSurname1RU
+		}
+		if m.LaunchStudioMode != "" {
+			m.ensureLaunchInnateDefaults()
+			opts.StudioMode = m.LaunchStudioMode
+			opts.InnateIntellect = m.LaunchInnateIntellect
+			opts.InnatePhysique = m.LaunchInnatePhysique
+			opts.InnateCharisma = m.LaunchInnateCharisma
+			opts.InnateWillpower = m.LaunchInnateWillpower
+			opts.InnateLuck = m.LaunchInnateLuck
 		}
 	}
 	if _, err := m.client().SpawnCharacter(opts); err != nil {

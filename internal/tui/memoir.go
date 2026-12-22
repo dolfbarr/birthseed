@@ -4,12 +4,15 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"birthseed/internal/kernel"
+	"birthseed/internal/sim"
 	"birthseed/internal/sim/wire"
 )
 
@@ -137,6 +140,170 @@ func (m *Model) renderCatalogStr(key string, params map[string]string) string {
 	return key
 }
 
+func matchesDeskChronicleCategory(entry kernel.ChronicleEntry, cat string) bool {
+	switch cat {
+	case "", "all":
+		return !kernel.IsWorldNewsEntry(entry)
+	case "everything":
+		return true
+	case "career":
+		return entry.Category == "career" || entry.Category == "education" || entry.Category == "study" || entry.Category == "tech"
+	case "finance":
+		return entry.Category == "finance" || entry.Category == "market" || entry.Category == "economy" || entry.Category == "business" || entry.Category == "item" || entry.Category == "autopilot"
+	case "family":
+		return entry.Category == "family" || entry.Category == "social" || entry.Category == "life" || entry.Category == "hobby"
+	case "health":
+		return entry.Category == "health"
+	case "world":
+		return kernel.IsWorldNewsEntry(entry)
+	default:
+		return entry.Category == cat
+	}
+}
+
+func (m *Model) chroniclePageSeqs(category string, offset, limit int) []uint64 {
+	if m.client() == nil {
+		return nil
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	if limit <= 0 {
+		limit = 25
+	}
+	all := m.client().StateChronicleSince(0)
+	var matched []uint64
+	for i := len(all) - 1; i >= 0; i-- {
+		if matchesDeskChronicleCategory(all[i], category) {
+			matched = append(matched, all[i].Seq)
+		}
+	}
+	if offset >= len(matched) {
+		return nil
+	}
+	end := minInt(offset+limit, len(matched))
+	return matched[offset:end]
+}
+
+func (m *Model) selectedChronicleSeq() uint64 {
+	seqs := m.chroniclePageSeqs(m.ChronicleCategory, m.ChroniclePageOffset, 25)
+	if len(seqs) == 0 {
+		return 0
+	}
+	idx := clampInt(m.ChronicleCursor, 0, len(seqs)-1)
+	return seqs[idx]
+}
+
+type wireOverviewQuerier interface {
+	WireOverview(lang, timelineID string) wire.OverviewDTO
+}
+
+func (m *Model) starredChronicleSeqs() []uint64 {
+	if q, ok := m.client().(wireOverviewQuerier); ok {
+		return q.WireOverview(m.Lang, m.ActiveTimelineID).StarredChronicleSeqs
+	}
+	if m.Engine != nil {
+		return m.Engine.WireOverview(m.Lang, m.ActiveTimelineID).StarredChronicleSeqs
+	}
+	return nil
+}
+
+// ToggleStarSelectedChronicle stars or unstars the currently selected Chronicle entry via sim.CmdToggleStarChronicle.
+func (m *Model) ToggleStarSelectedChronicle() bool {
+	if m.client() == nil {
+		return false
+	}
+	ru := m.Lang == "ru"
+	seq := m.selectedChronicleSeq()
+	if seq == 0 {
+		m.SetToast(pickLang(ru, "No chronicle entry selected to star", "Нет выбранной записи хроники"), ToastWarning)
+		return false
+	}
+	wasStarred := slices.Contains(m.starredChronicleSeqs(), seq)
+	raw, err := sim.MarshalPayload(sim.ToggleStarChroniclePayload{Seq: seq})
+	if err != nil {
+		return false
+	}
+	if _, err := m.client().Apply(kernel.CommandEnvelope{Type: sim.CmdToggleStarChronicle, Payload: raw}); err != nil {
+		m.SetToast(m.client().FormatCommandError(m.Lang, err), ToastWarning)
+		return false
+	}
+	if wasStarred {
+		m.SetToast(pickLang(ru, "Removed chronicle bookmark", "Закладка снята"), ToastInfo)
+	} else {
+		m.SetToast(pickLang(ru, "Starred chronicle entry", "Запись добавлена в избранное"), ToastSuccess)
+	}
+	return true
+}
+
+// OpenNotePrompt opens the inline Personal Memoir Note input bar.
+func (m *Model) OpenNotePrompt() {
+	m.pauseForModal()
+	m.NotePromptActive = true
+	m.NotePromptInput = ""
+	m.NotePromptTargetSeq = m.selectedChronicleSeq()
+}
+
+// SubmitNotePrompt submits the inline Personal Memoir Note via sim.CmdAddJournalNote.
+func (m *Model) SubmitNotePrompt() error {
+	ru := m.Lang == "ru"
+	text := strings.TrimSpace(m.NotePromptInput)
+	m.NotePromptActive = false
+	m.NotePromptInput = ""
+	if text == "" || m.client() == nil {
+		return nil
+	}
+	raw, err := sim.MarshalPayload(sim.AddJournalNotePayload{
+		Text: text,
+		Seq:  m.NotePromptTargetSeq,
+	})
+	if err != nil {
+		return err
+	}
+	if _, err := m.client().Apply(kernel.CommandEnvelope{Type: sim.CmdAddJournalNote, Payload: raw}); err != nil {
+		m.SetToast(m.client().FormatCommandError(m.Lang, err), ToastWarning)
+		return err
+	}
+	m.SetToast(pickLang(ru, "Personal memoir note saved", "Личная заметка сохранена"), ToastSuccess)
+	return nil
+}
+
+func (m *Model) handleNotePromptKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.Type {
+	case tea.KeyCtrlC:
+		m.Quitting = true
+		return m, tea.Quit
+	case tea.KeyEsc:
+		m.NotePromptActive = false
+		m.NotePromptInput = ""
+		return m, m.maybeResumeAutoPlay()
+	case tea.KeyEnter:
+		_ = m.SubmitNotePrompt()
+		return m, m.maybeResumeAutoPlay()
+	case tea.KeyBackspace, tea.KeyCtrlH:
+		runes := []rune(m.NotePromptInput)
+		if len(runes) > 0 {
+			m.NotePromptInput = string(runes[:len(runes)-1])
+		}
+		return m, nil
+	case tea.KeySpace:
+		if len([]rune(m.NotePromptInput)) < 240 {
+			m.NotePromptInput += " "
+		}
+		return m, nil
+	case tea.KeyRunes:
+		if msg.Alt || isMouseEscapeFragment(msg.Runes, msg.Paste) {
+			return m, nil
+		}
+		if len(msg.Runes) > 0 && len([]rune(m.NotePromptInput))+len(msg.Runes) <= 240 {
+			m.NotePromptInput += string(msg.Runes)
+		}
+		return m, nil
+	default:
+		return m, nil
+	}
+}
+
 func (m *Model) handleMemoirReaderKey(key string) (tea.Model, tea.Cmd) {
 	book := m.cachedLifeBook()
 	totalChapters := len(book.Chapters)
@@ -177,6 +344,9 @@ func (m *Model) handleMemoirReaderKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "s", "e":
 		_, _ = m.SaveBiographyToDisk()
+	case "m":
+		m.OpenNotePrompt()
+		return m, nil
 	case "up":
 		m.scrollPane("memoir_body", -1, m.maxOffsetForPane("memoir_body"))
 		m.MemoirScroll = m.PaneScroll["memoir_body"]
@@ -418,7 +588,15 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 		}
 	}
 
-	footerLine := m.Theme.Footer.Render(TruncateTail(m.tr("ui.book.footer"), innerW, m.Theme.ASCII))
+	footerText := m.tr("ui.book.footer") + pickLang(ru, " · [M] Note", " · [M] Заметка")
+	footerLine := m.Theme.Footer.Render(TruncateTail(footerText, innerW, m.Theme.ASCII))
+	if m.NotePromptActive {
+		noteBar := fmt.Sprintf("%s %s_ %s",
+			pickLang(ru, "Memoir Note:", "Заметка:"),
+			m.NotePromptInput,
+			pickLang(ru, "[Enter: Save · Esc: Cancel]", "[Enter: Сохр. · Esc: Отмена]"))
+		footerLine = m.Theme.Selected.Render(FitWidth(TruncateTail(noteBar, innerW, m.Theme.ASCII), innerW))
+	}
 	allLines := []string{
 		ClampLine(hdrLine, innerW),
 		subLine,

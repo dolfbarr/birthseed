@@ -752,6 +752,9 @@ func init() {
 			blockingClock: true,
 			title:         func(_ *Model, ru bool) string { return pickLang(ru, "Memoir Reader", "Мемуары") },
 			handleKey: func(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+				if m.NotePromptActive {
+					return m.handleNotePromptKeyMsg(msg)
+				}
 				return m.handleMemoirReaderKey(NormalizeKey(msg))
 			},
 			handleWheel: func(m *Model, delta int) bool {

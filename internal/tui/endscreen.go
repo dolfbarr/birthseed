@@ -311,7 +311,8 @@ func (m *Model) RenderEndScreen(width, height int) string {
 				sum.BucketCompleted, sum.BucketTotal, sum.BucketRatingText)
 			lines = append(lines, WrapStyledLines(blLine, colW, m.Theme.Positive)...)
 		}
-		if rf := m.client().QueryLifeReflection(m.Lang); rf.MemoryAnchorsTotal > 0 || rf.CreativeWorksCount > 0 || rf.LocalHallRunsCount > 0 || len(rf.Farewells) > 0 {
+		maxBioLines := maxInt(height-10, 14)
+		if rf := m.client().QueryLifeReflection(m.Lang); rf.BirthCountryISO3 != "" || len(rf.Metrics) > 0 || rf.MemoryAnchorsTotal > 0 || rf.CreativeWorksCount > 0 || rf.LocalHallRunsCount > 0 || len(rf.Farewells) > 0 || len(rf.UnachievedDreams) > 0 || len(rf.EstrangedKin) > 0 {
 			refLine := fmt.Sprintf("%s: %s (LE %.0fy, Gini %.2f) · %s %d/%d",
 				m.tr("ui.end.cohort_label"),
 				rf.BirthCountryISO3, rf.BirthLifeExpectancy, rf.BirthIncomeGini,
@@ -319,21 +320,41 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			if rf.LocalHallRunsCount > 0 {
 				refLine += fmt.Sprintf(" · HoF P%.0f", rf.LocalHallWealthPct)
 			}
-			lines = append(lines, WrapStyledLines(refLine, colW, m.Theme.Muted)...)
-			if rf.CustomEpitaph != "" {
-				lines = append(lines, WrapStyledLines(fmt.Sprintf("%q", rf.CustomEpitaph), colW, m.Theme.Muted)...)
+			lines = append(lines, m.Theme.Badge.Render(TruncateTail(refLine, colW, m.Theme.ASCII)))
+			if len(rf.Metrics) > 0 && len(lines) < maxBioLines-2 {
+				var metricParts []string
+				maxMetrics := 3
+				if compact || height < 30 {
+					maxMetrics = 2
+				}
+				for _, mt := range rf.Metrics {
+					if len(metricParts) >= maxMetrics {
+						break
+					}
+					seg := fmt.Sprintf("%s %s", mt.Label, mt.ActorValue)
+					if mt.DeltaText != "" {
+						seg += fmt.Sprintf(" (%s)", mt.DeltaText)
+					}
+					metricParts = append(metricParts, seg)
+				}
+				if len(metricParts) > 0 {
+					lines = append(lines, m.Theme.Muted.Render(TruncateTail(strings.Join(metricParts, " · "), colW, m.Theme.ASCII)))
+				}
+			}
+			if rf.CustomEpitaph != "" && len(lines) < maxBioLines-1 {
+				lines = append(lines, m.Theme.Muted.Render(TruncateTail(fmt.Sprintf("%q", rf.CustomEpitaph), colW, m.Theme.ASCII)))
+			}
+			if len(rf.Farewells) > 0 && len(lines) < maxBioLines-1 {
+				lines = append(lines, m.Theme.Value.Render(TruncateTail(m.tr("ui.end.farewells_label")+": "+rf.Farewells[0], colW, m.Theme.ASCII)))
+			}
+			if len(rf.UnachievedDreams) > 0 && len(lines) < maxBioLines-1 {
+				lines = append(lines, m.Theme.Muted.Render(TruncateTail(m.tr("ui.end.dreams_label")+": "+rf.UnachievedDreams[0], colW, m.Theme.ASCII)))
+			}
+			if len(rf.EstrangedKin) > 0 && len(lines) < maxBioLines-1 {
+				lines = append(lines, m.Theme.Warning.Render(TruncateTail(m.tr("ui.end.estranged_label")+": "+rf.EstrangedKin[0], colW, m.Theme.ASCII)))
 			}
 			if !compact && height >= 30 {
-				if len(rf.Farewells) > 0 {
-					lines = append(lines, m.Theme.Value.Render(TruncateTail(m.tr("ui.end.farewells_label")+": "+rf.Farewells[0], colW, m.Theme.ASCII)))
-				}
-				if len(rf.UnachievedDreams) > 0 {
-					lines = append(lines, WrapStyledLines(m.tr("ui.end.dreams_label")+": "+rf.UnachievedDreams[0], colW, m.Theme.Muted)...)
-				}
-				if len(rf.EstrangedKin) > 0 {
-					lines = append(lines, WrapStyledLines(m.tr("ui.end.estranged_label")+": "+rf.EstrangedKin[0], colW, m.Theme.Warning)...)
-				}
-				if len(rf.QuirkyTrivia) > 0 {
+				if len(rf.QuirkyTrivia) > 0 && len(lines) < maxBioLines-1 {
 					var parts []string
 					for _, qt := range rf.QuirkyTrivia {
 						if len(parts) < 3 {
@@ -341,21 +362,21 @@ func (m *Model) RenderEndScreen(width, height int) string {
 						}
 					}
 					if len(parts) > 0 {
-						lines = append(lines, WrapStyledLines(strings.Join(parts, " · "), colW, m.Theme.Muted)...)
+						lines = append(lines, m.Theme.Muted.Render(TruncateTail(strings.Join(parts, " · "), colW, m.Theme.ASCII)))
 					}
 				}
-				if len(rf.CrisisHelplines) > 0 {
+				if len(rf.CrisisHelplines) > 0 && len(lines) < maxBioLines-1 {
 					hl := rf.CrisisHelplines[0]
-					lines = append(lines, WrapStyledLines(fmt.Sprintf("%s: %s (%s · %s)", m.tr("ui.end.helpline_label"), hl.Name, hl.Phone, hl.URL), colW, m.Theme.Muted)...)
+					lines = append(lines, m.Theme.Muted.Render(TruncateTail(fmt.Sprintf("%s: %s (%s · %s)", m.tr("ui.end.helpline_label"), hl.Name, hl.Phone, hl.URL), colW, m.Theme.ASCII)))
 				}
-				if height >= 36 && len(rf.CohortPeers) > 0 {
+				if height >= 36 && len(rf.CohortPeers) > 0 && len(lines) < maxBioLines-1 {
 					var pNames []string
 					for _, cp := range rf.CohortPeers {
 						pNames = append(pNames, fmt.Sprintf("%s (%s)", cp.Name, cp.CountryISO3))
 					}
 					lines = append(lines, m.Theme.Muted.Render(TruncateTail(m.tr("ui.epilogue.cohort_peers")+": "+strings.Join(pNames, ", "), colW, m.Theme.ASCII)))
 				}
-				if height >= 36 && len(rf.HumanitarianNGOs) > 0 {
+				if height >= 36 && len(rf.HumanitarianNGOs) > 0 && len(lines) < maxBioLines-1 {
 					var nNames []string
 					for _, ng := range rf.HumanitarianNGOs {
 						nNames = append(nNames, ng.Name)
@@ -379,7 +400,6 @@ func (m *Model) RenderEndScreen(width, height int) string {
 		if compact || height <= 28 {
 			maxM = 2
 		}
-		maxBioLines := maxInt(height-10, 14)
 		if len(sum.Milestones) > 0 && len(lines)+3 <= maxBioLines {
 			lines = append(lines, m.Theme.RuleLine(colW), m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Key Moments", "Ключевые события"), colW, m.Theme.ASCII)))
 			rail := "┃ "

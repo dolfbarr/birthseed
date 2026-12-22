@@ -588,6 +588,18 @@ type Model struct {
 	LaunchScenarioCursor        int
 	LaunchIronman               bool
 	LaunchEvolved2070           bool
+	LaunchBirthEra              string
+	LaunchStudioMode            string
+	LaunchInnateIntellect       int
+	LaunchInnatePhysique        int
+	LaunchInnateCharisma        int
+	LaunchInnateWillpower       int
+	LaunchInnateLuck            int
+	LaunchInnateAttrCursor      int
+	LaunchChallengeCode         string
+	LaunchChallengeInputActive  bool
+	LaunchPresets               []config.CharacterBuildPreset
+	LaunchPresetIdx             int
 	VisaMatrixModeIdx           int
 	VisaMatrixSortIdx           int
 	VisaMatrixCursor            int
@@ -614,6 +626,14 @@ type Model struct {
 	HOFSortIdx                  int
 	HOFCursor                   int
 	HOFEntries                  []sim.HallOfFameRecord
+	HOFTab                      int
+	HOFTrophyScroll             int
+	HOFCompareIdxA              int
+	HOFCompareIdxB              int
+	ChronicleCursor             int
+	NotePromptActive            bool
+	NotePromptInput             string
+	NotePromptTargetSeq         uint64
 	SocialShowPeers             bool
 	GlobalSearchQuery           string
 	GlobalSearchCursor          int
@@ -808,6 +828,8 @@ func NewModelWithClient(c sim.SimClient, opts Options) *Model {
 		TravelStyleIdx:          1,
 		LaunchMode:              sim.LaunchModeRandomBirth,
 		LaunchBirthRegion:       birthReg,
+		LaunchBirthEra:          sim.BirthEra2026,
+		LaunchPresetIdx:         -1,
 		LaunchIronman:           opts.DefaultIronman,
 		LaunchQuickStart:        opts.DefaultQuickStart,
 		LaunchScenarioID:        opts.InitialScenarioID,
@@ -825,6 +847,11 @@ func NewModelWithClient(c sim.SimClient, opts Options) *Model {
 	}
 	m.syncUnderlyingEngine()
 	m.initUIKit()
+	if opts.ConfigPath != "" {
+		if loadedCfg, _, err := config.Load(opts.ConfigPath); err == nil && len(loadedCfg.CharacterPresets) > 0 {
+			m.LaunchPresets = loadedCfg.CharacterPresets
+		}
+	}
 	if opts.StartOnFork || (c != nil && initState.ActiveActorID == 0) {
 		m.openModal("launch_fork")
 	}

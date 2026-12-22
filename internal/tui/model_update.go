@@ -83,6 +83,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, act.Cmd
 			}
 		}
+		if m.NotePromptActive {
+			return m.handleNotePromptKeyMsg(msg)
+		}
 		return m.handleKey(NormalizeKey(msg))
 	}
 	return m, nil
