@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, session, shell } from 'electron';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { ReadyEnvelope, resolveSidecarBinaryPath, SidecarSupervisor } from './sidecar';
@@ -195,6 +195,10 @@ async function boot(): Promise<void> {
   });
 
   await app.whenReady();
+  // Remove default Electron menu on Linux/Windows so F5, Ctrl+R, Space, and / reach the app's global hotkeys cleanly.
+  if (process.platform !== 'darwin') {
+    Menu.setApplicationMenu(null);
+  }
   steamBridge = initOptionalSteamBridge(process.argv);
 
   saveDir = process.env.BIRTHSEED_DATA_DIR || join(app.getPath('userData'), 'saves');

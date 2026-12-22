@@ -18,6 +18,7 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/?theme=light&lang=en');
     await waitForWorkstationReady(page);
+    await dismissInterruptIfOpen(page);
 
     // Start a fresh adult life at age 22 so decision interrupts fire frequently and cleanly.
     await page.locator('#btn-launch').click();
@@ -27,9 +28,11 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
     await page.locator('#btn-launch-begin').click();
     await expect(page.locator('#dlg-launch')).toBeHidden({ timeout: 10_000 });
     await waitForWorkstationReady(page);
+    await dismissInterruptIfOpen(page);
 
-    // Cycle speed up to 16x for snappy automated E2E playback.
-    for (let i = 0; i < 4; i++) {
+    // Cycle speed up to 16x for snappy automated E2E playback (order-independent).
+    for (let i = 0; i < 6; i++) {
+      if ((await page.locator('#btn-speed').textContent())?.trim() === '16x') break;
       await page.locator('#btn-speed').click();
     }
     await expect(page.locator('#btn-speed')).toHaveText('16x');
@@ -98,6 +101,7 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/?theme=light&lang=en');
     await waitForWorkstationReady(page);
+    await dismissInterruptIfOpen(page);
 
     // 1. Clicking Save (#btn-save) succeeds via timeline.save and shows clean confirmation toast.
     await page.locator('#btn-save').click();

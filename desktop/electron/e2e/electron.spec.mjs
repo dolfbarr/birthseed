@@ -58,8 +58,29 @@ test('Electron desktop shell launches pure-Go sidecar, enforces single version b
     await page.click('#btn-play');
     await expect(page.locator('#lbl-play')).toHaveText(/Pause|Пауза/, { timeout: 5_000 });
     await expect(page.locator('#footer-seq')).not.toHaveText(seqBefore, { timeout: 12_000 });
-    await page.click('#btn-play');
+
+    // 6. Global Hotkeys inside Electron BrowserWindow (Space pauses Play, F2 opens Settings & <select> stays open, / opens Actions, F5 opens New Life)
+    await page.keyboard.press('Space');
     await expect(page.locator('#lbl-play')).toHaveText(/Play|Старт/, { timeout: 5_000 });
+
+    await page.keyboard.press('F2');
+    await expect(page.locator('#dlg-settings')).toBeVisible({ timeout: 5_000 });
+    await page.locator('#set-lang').click();
+    await page.locator('#set-lang').selectOption('ru');
+    await expect(page.locator('#dlg-settings')).toBeVisible();
+    await page.locator('#btn-save-settings').click();
+    await expect(page.locator('#dlg-settings')).toBeHidden({ timeout: 5_000 });
+    await expect(page.locator('#lbl-focus')).toHaveText('Фокус месяца', { timeout: 10_000 });
+
+    await page.keyboard.press('Slash');
+    await expect(page.locator('#dlg-actions')).toBeVisible({ timeout: 5_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dlg-actions')).toBeHidden({ timeout: 5_000 });
+
+    await page.keyboard.press('F5');
+    await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 5_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dlg-launch')).toBeHidden({ timeout: 5_000 });
 
     await app.close();
   } finally {

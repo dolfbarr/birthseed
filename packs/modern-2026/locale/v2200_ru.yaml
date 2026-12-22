@@ -323,7 +323,7 @@ strings:
   modern.story.v2200_impeachment.body:
     text: "Парламентарии инициировали процедуру импичмента против вашего срока на посту «{{.Title}}» из-за падения доверия и конституционного кризиса. Для отстранения требуется квалифицированное большинство (шанс сохранения поста: {{.Odds}}%)."
   modern.story.v2200_impeachment.choice_defend:
-    text: "Защищаться на голосовании (шанс оправдания {{.Odds}}%)"
+    text: "Защищаться на голосовании"
   modern.story.v2200_impeachment.choice_censure:
     text: "Принять официальное порицание и остаться на посту"
   modern.story.v2200_impeachment.choice_resign:
@@ -334,7 +334,7 @@ strings:
   modern.story.v2200_recall.body:
     text: "Избиратели собрали достаточно подписей для голосования об отзыве с поста «{{.Title}}» (шанс удержать мандат: {{.Odds}}%)."
   modern.story.v2200_recall.choice_retain:
-    text: "Провести кампанию за сохранение поста ({{.Odds}}%)"
+    text: "Провести кампанию за сохранение поста"
   modern.story.v2200_recall.choice_resign:
     text: "Сложить полномочия до голосования"
 
@@ -343,7 +343,7 @@ strings:
   modern.story.v2200_no_confidence.body:
     text: "Идеологические разногласия в коалиции (диаметр {{.Diameter}}) привели к вынесению вотума недоверия в парламенте (шанс устоять: {{.Odds}}%)."
   modern.story.v2200_no_confidence.choice_whip:
-    text: "Сплотить фракции коалиции ({{.Odds}}%)"
+    text: "Сплотить фракции коалиции"
   modern.story.v2200_no_confidence.choice_snap:
     text: "Назначить досрочные парламентские выборы"
   modern.story.v2200_no_confidence.choice_resign:

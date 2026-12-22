@@ -12,13 +12,15 @@ export function renderHUDAndDossier(ov, pf) {
   const loc = [ov.city_name, ov.country_name || ov.country_iso3].filter(Boolean).join(', ');
   const nameStr = ov.custom_nickname ? `${ov.full_name || '--'} “${ov.custom_nickname}”` : (ov.full_name || '--');
 
-  // Topbar Left ONLY: Character Name, Age, City/Country, Current Date (zero duplicate stat pills, zero parentheses!)
+  // Topbar Left: Structured Name · Age · City, Country | [YYYY-MM] Date Chip (1:1 Stitch Editorial)
   const cleanDate = String(ov.date || '--').replace(/\s*\([^)]*\)/g, '').trim();
   const hudId = $('hud-identity');
   if (hudId) {
-    hudId.textContent = `${nameStr} · ${ageStr} · ${loc || '--'} · ${cleanDate}`;
+    hudId.innerHTML = `<strong class="hud-name">${esc(nameStr)}</strong><span class="hud-sep">·</span><span class="hud-sub num">${esc(ageStr)}</span><span class="hud-sep">·</span><span class="hud-sub">${esc(loc || '--')}</span>`;
     hudId.title = `${nameStr} · ${ageStr} · ${loc} · ${cleanDate}${ov.seasonal_weather_label ? ' · ' + ov.seasonal_weather_label : ''}`;
   }
+  const dateChip = $('hud-date-chip');
+  if (dateChip) dateChip.textContent = cleanDate;
 
   // Left Sidebar Character Dossier
   const portEl = $('dossier-portrait');
@@ -141,10 +143,11 @@ export function renderHUDAndDossier(ov, pf) {
   }
 
   if (Array.isArray(pf.wealth_trajectory) && pf.wealth_trajectory.length > state.historyPts.length) {
+    // Store all nw points in consistent minor units (cents = value * 100) so deltas match recordTrajectoryPoint!
     state.historyPts = pf.wealth_trajectory.slice(-240).map((pt) => ({
       tick: pt.tick,
-      date: pt.label || '',
-      nw: Number(pt.value || 0),
+      date: String(pt.label || '').replace(/\s*\([^)]*\)/g, '').trim(),
+      nw: Math.round(Number(pt.value || 0) * 100),
       hp: pt.health !== undefined && pt.health !== null ? Number(pt.health) : Number(ov.health || 0),
       st: pt.stress !== undefined && pt.stress !== null ? Number(pt.stress) : Number(ov.stress || 0),
     }));
@@ -158,40 +161,34 @@ export function renderTrajectorySVG() {
   const ov = (state.bundle && state.bundle.overview) || {};
   const age = Number(ov.age_years || 0);
   const pts = state.historyPts.slice(-24);
-  const isChildFlatWealth = age < 14 && pts.every((p) => Math.abs(Number(p.nw || 0)) < 100);
+  const isChildFlatWealth = age < 14 && pts.every((p) => Math.abs(Number(p.nw || 0)) < 10000);
+  const deltaBadge = $('cf-delta-badge');
 
   if (pts.length < 2) {
-    const hp = Math.round(Number(ov.health || 0));
-    const st = Math.round(Number(ov.stress || 0));
-    const edu = Math.round(Number(ov.education || 0));
-    wrap.innerHTML = `
-      <div class="trend-delta-row"><span class="muted">${esc(t('top.health'))}</span><span class="num pos bold">${hp}/100</span></div>
-      <div class="trend-delta-row"><span class="muted">${esc(t('top.stress'))}</span><span class="num ${st >= 55 ? 'warn' : ''} bold">${st}/100</span></div>
-      <div class="trend-delta-row"><span class="muted">${esc(ru ? 'Образование' : 'Education')}</span><span class="num accent bold">${edu}/100</span></div>
-      <div class="muted small-note">${esc(ru ? 'Динамика появится после нескольких месяцев.' : 'Trend chart appears after advancing time.')}</div>`;
+    if (deltaBadge) deltaBadge.classList.add('hidden');
+    wrap.innerHTML = `<div class="muted small-note">${esc(ru ? 'График появится после 2 мес.' : 'Trend appears after 2m.')}</div>`;
     return;
   }
 
   const first = pts[0];
   const last = pts[pts.length - 1];
-  const dHp = Math.round(Number(last.hp || 0) - Number(first.hp || 0));
-  const dSt = Math.round(Number(last.st || 0) - Number(first.st || 0));
   const dNw = Math.round(Number(last.nw || 0) - Number(first.nw || 0));
   const nwDeltaTxt = formatBigIntMinor(BigInt(dNw), ov.net_worth_reserve || ov.cash_local);
+  if (deltaBadge) {
+    if (!isChildFlatWealth) {
+      deltaBadge.classList.remove('hidden');
+      deltaBadge.className = `pill ${dNw >= 0 ? 'pos' : 'neg'}`;
+      deltaBadge.textContent = nwDeltaTxt;
+    } else {
+      deltaBadge.classList.add('hidden');
+    }
+  }
 
-  const deltaHeader = `
-    <div class="trend-delta-row">
-      ${!isChildFlatWealth
-        ? `<span><span class="muted">${esc(t('top.networth'))}</span> <strong class="num ${dNw >= 0 ? 'pos' : 'neg'}">${esc(nwDeltaTxt)}</strong></span>`
-        : `<span><span class="muted">${esc(ru ? 'Учёба' : 'Study')}</span> <strong class="num accent">${Math.round(ov.education || 0)}/100</strong></span>`}
-      <span class="num small-note">
-        <span class="${dHp >= 0 ? 'pos' : 'neg'}">${esc(ru ? 'Зд' : 'HP')} ${dHp >= 0 ? '+' : ''}${dHp}</span>
-        ·
-        <span class="${dSt <= 0 ? 'pos' : 'warn'}">${esc(ru ? 'Стр' : 'St')} ${dSt >= 0 ? '+' : ''}${dSt}</span>
-      </span>
-    </div>`;
-
-  wrap.innerHTML = deltaHeader + buildCompactSparklineSVG(pts, { hideWealth: isChildFlatWealth });
+  wrap.innerHTML = buildCompactSparklineSVG(pts, {
+    hideWealth: isChildFlatWealth,
+    startDate: String(first.date || '').replace(/\s*\([^)]*\)/g, '').trim(),
+    endDate: String(last.date || '').replace(/\s*\([^)]*\)/g, '').trim(),
+  });
 }
 
 export function renderMiniMarkets(markets) {
@@ -249,7 +246,9 @@ export function renderVitals(vs, onApply) {
   html += bars.map((bar) => {
     const pct = bar.max > 0 ? Math.max(0, Math.min(100, (bar.value / bar.max) * 100)) : 0;
     const isBw = bar.id === 'bandwidth' || bar.id === 'load';
-    const drivers = (bar.contributors || []).slice(0, 3).map((d) => {
+    const isStress = bar.id === 'stress';
+    const fillKind = bar.status === 'critical' ? 'critical' : bar.status === 'caution' ? 'caution' : isBw ? 'accent' : isStress ? 'secondary' : 'healthy';
+    const drivers = (bar.contributors || []).slice(0, 2).map((d) => {
       const sign = d.delta > 0 ? '+' : '';
       const cls = d.direction === 'positive' ? 'pos' : d.direction === 'negative' ? 'neg' : 'muted';
       const lbl = cleanLabel(d.label && d.label.text, (d.label && d.label.key) || d.category);
@@ -257,35 +256,29 @@ export function renderVitals(vs, onApply) {
     }).join('');
     const barLbl = cleanLabel(bar.label && bar.label.text, (bar.label && bar.label.key) || bar.id);
     return `
-      <div class="vital-card ${esc(bar.status || 'healthy')}">
-        <div class="kv-row"><span class="bold">${esc(barLbl)}${isBw ? ` ${infoTip('tip.bw')}` : ''}</span><span class="num">${Math.round(bar.value || 0)}/${Math.round(bar.max || 100)}</span></div>
-        <div class="bar-track"><div class="bar-fill ${esc(bar.status || 'healthy')}" style="width:${pct.toFixed(1)}%"></div></div>
+      <div class="vital-row">
+        <div class="kv-row"><span class="vital-lbl">${esc(barLbl)}${isBw ? ` ${infoTip('tip.bw')}` : ''}</span><span class="num vital-val">${Math.round(bar.value || 0)}/${Math.round(bar.max || 100)}</span></div>
+        <div class="bar-track"><div class="bar-fill ${fillKind}" style="width:${pct.toFixed(1)}%"></div></div>
         ${drivers}
       </div>`;
   }).join('');
 
   if (!hasBandwidthBar) {
+    const bwFill = bwStatus === 'critical' ? 'critical' : bwStatus === 'caution' ? 'caution' : 'accent';
     html += `
-      <div class="vital-card ${bwStatus}">
-        <div class="kv-row"><span class="bold">${esc(t('top.bandwidth'))} ${infoTip('tip.bw')}</span><span class="num">${bwUsed}/${bwTotal}</span></div>
-        <div class="bar-track"><div class="bar-fill ${bwStatus}" style="width:${bwPct.toFixed(1)}%"></div></div>
+      <div class="vital-row">
+        <div class="kv-row"><span class="vital-lbl">${esc(t('top.bandwidth'))} ${infoTip('tip.bw')}</span><span class="num vital-val">${bwUsed}/${bwTotal}</span></div>
+        <div class="bar-track"><div class="bar-fill ${bwFill}" style="width:${bwPct.toFixed(1)}%"></div></div>
       </div>`;
   }
 
   if (vs && (vs.resilience_score || (vs.relief_habituation && vs.relief_habituation.length))) {
-    const resScoreStr = `${Math.round(vs.resilience_score || 0)}/100`;
-    const copingTxt = vs.coping_summary && vs.coping_summary.text ? String(vs.coping_summary.text).trim() : '';
-    const showCoping = copingTxt && copingTxt !== resScoreStr && !copingTxt.includes('[missing:');
-    const habs = (vs.relief_habituation || []).slice(0, 4).map((h) => {
-      const pct = h.delta !== undefined && h.delta !== null ? Math.round(Number(h.delta)) : 100;
-      const lbl = cleanLabel(h.label && h.label.text, (h.label && h.label.key) || h.category);
-      return `<div class="driver-line"><span>${esc(lbl)}</span><span class="num muted">${pct}%</span></div>`;
-    }).join('');
+    const resNum = Math.round(vs.resilience_score || 0);
+    const resScoreStr = `${resNum}/100`;
     html += `
-      <div class="vital-pillar">
-        <div class="kv-row"><span class="bold">${esc(ru ? 'Устойчивость' : 'Resilience')}</span><span class="num accent">${resScoreStr}</span></div>
-        ${showCoping ? `<div class="muted small-note">${esc(copingTxt)}</div>` : ''}
-        ${habs}
+      <div class="vital-row">
+        <div class="kv-row"><span class="vital-lbl">${esc(ru ? 'Устойчивость' : 'Resilience')}</span><span class="num vital-val accent">${resScoreStr}</span></div>
+        <div class="bar-track"><div class="bar-fill accent" style="width:${Math.max(0, Math.min(100, resNum))}%"></div></div>
       </div>`;
   }
 

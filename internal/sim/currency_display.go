@@ -443,13 +443,13 @@ func (e *Engine) applyPriceBasisDeflationRaw(minor kernel.Amount, sourceCcy kern
 	return out
 }
 
-func (e *Engine) convertNominalForDisplay(minor kernel.Amount, sourceCcy kernel.ResourceID) (kernel.Amount, string) {
+func (e *Engine) convertNominalToCurrency(minor kernel.Amount, sourceCcy, targetCcy kernel.ResourceID) (kernel.Amount, string) {
 	src := kernel.ResourceID(strings.ToLower(strings.TrimSpace(string(sourceCcy))))
 	if src == "" {
 		src = kernel.ReserveCurrency
 	}
-	dstCode := e.DisplayCurrency()
-	if dstCode == DisplayCurrencyLocal || kernel.ResourceID(dstCode) == src {
+	dst := kernel.ResourceID(strings.ToLower(strings.TrimSpace(string(targetCcy))))
+	if dst == "" || dst == DisplayCurrencyLocal || dst == src {
 		if meta, ok := displayCurrencyMeta(string(src)); ok && meta.Symbol != "" {
 			return minor, meta.Symbol
 		}
@@ -460,7 +460,7 @@ func (e *Engine) convertNominalForDisplay(minor kernel.Amount, sourceCcy kernel.
 	}
 
 	srcFX, _ := e.LiveFXRatePerUSD(src)
-	dstFX, dstSym := e.LiveFXRatePerUSD(kernel.ResourceID(dstCode))
+	dstFX, dstSym := e.LiveFXRatePerUSD(dst)
 	if srcFX <= 0 || dstFX <= 0 || math.IsNaN(srcFX) || math.IsNaN(dstFX) {
 		return minor, dstSym
 	}
@@ -495,6 +495,10 @@ func (e *Engine) convertNominalForDisplay(minor kernel.Amount, sourceCcy kernel.
 		dstMinor = -dstMinor
 	}
 	return dstMinor, dstSym
+}
+
+func (e *Engine) convertNominalForDisplay(minor kernel.Amount, sourceCcy kernel.ResourceID) (kernel.Amount, string) {
+	return e.convertNominalToCurrency(minor, sourceCcy, kernel.ResourceID(e.DisplayCurrency()))
 }
 
 // FormatDisplayMoney converts minor from sourceCcy into the active DisplayCurrency (and active PriceBasis) and renders human-readable money.

@@ -201,6 +201,8 @@ export interface InterruptChoiceDTO {
   label: LocalizedText;
   cost?: MoneyDTO | null;
   stress_hint?: number;
+  disabled?: boolean;
+  disabled_reason?: string;
 }
 
 export interface InterruptDTO {

@@ -17,14 +17,22 @@ export function renderKinship(contacts, copy) {
   el.innerHTML = contacts.slice(0, 6).map((c) => {
     const nm = c.full_name || c.name || '—';
     const rel = c.relation_label || humanizeEnum(c.relation);
+    const agePart = c.age_years !== undefined && c.age_years !== null ? ` · ${c.age_years}` : '';
     const aff = Math.round(c.affinity ?? c.strength ?? 0);
     const showEmb = Number(c.typology_fog_tier || 0) >= 2 && Array.isArray(c.typology_axes) && c.typology_axes.length === 4;
     const emb = showEmb ? `<span class="emblem-24" title="${esc(c.typology_archetype_name || c.typology_archetype || '')}">${buildTypologyEmblemSVG(c.typology_axes, null, darkMode)}</span>` : '';
     const statusTxt = c.alive ? `${aff}%` : (ru ? 'Память' : 'Passed');
+    const scoreCls = !c.alive ? 'muted small-note' : aff >= 75 ? 'pos bold' : 'muted bold';
     return `
-    <div class="kv-row">
-      <span class="kin-row-name">${emb}<span>${esc(nm)}<span class="meta-inline">${esc(rel)}</span></span></span>
-      <span class="num ${c.alive ? 'pos' : 'muted small-note'}">${esc(statusTxt)}</span>
+    <div class="bond-row">
+      <div class="bond-left">
+        ${emb}
+        <div class="bond-copy">
+          <div class="bond-name">${esc(nm)}</div>
+          <div class="bond-sub">${esc(rel)}${esc(agePart)}</div>
+        </div>
+      </div>
+      <span class="num bond-score ${scoreCls}">${esc(statusTxt)}</span>
     </div>`;
   }).join('');
 }
@@ -127,11 +135,14 @@ export function renderTimelineDiff(diff) {
 
 export function renderOpportunities(opps, copy, onOppAction) {
   const el = $('opps-list');
+  const card = $('opps-card');
   if (!el) return;
   if (!opps || !opps.length) {
-    el.innerHTML = `<div class="muted small-note">${esc(copy.noOpps)}</div>`;
+    if (card) card.classList.add('hidden');
+    el.innerHTML = '';
     return;
   }
+  if (card) card.classList.remove('hidden');
   const curTick = (state.bundle && state.bundle.overview && state.bundle.overview.tick) || 0;
   el.innerHTML = opps.slice(0, 5).map((o) => {
     const rem = Math.max(0, Number(o.expires_tick || 0) - curTick);
@@ -227,26 +238,46 @@ export function renderDynamicSettingsOptions() {
   if ($('set-audio-sfx')) $('set-audio-sfx').value = String(state.sfxVolume ?? 65);
 }
 
-export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload = null) {
+const RAW_DEV_FIELD_RE = /(?:^|_)(?:id|def_id|entity_id|city_id|country_id|market_id|business_id|bond_id|case_id|child_id|loan_id|property_id|target_id|heir_id|minor|minor_units|purchase_price|down_payment|amount_local|budget_usd|commitment_usd|millis|seq|tick)$/i;
+
+export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload = null, hubItem = null) {
   const wrap = $('cmd-schema-form');
   const payloadBox = $('cmd-payload');
   if (!wrap) return;
-  const fields = (cmdObj && cmdObj.fields) || [];
-  if (!fields.length) {
-    wrap.innerHTML = `<div class="muted small-note">${esc(t('act.no_params'))}</div>`;
-    if (payloadBox) payloadBox.value = presetPayload ? JSON.stringify(presetPayload, null, 2) : '{}';
+  const ru = state.lang === 'ru';
+  const hasPreset = Boolean(presetPayload && typeof presetPayload === 'object' && Object.keys(presetPayload).length > 0);
+  if (payloadBox) payloadBox.value = hasPreset ? JSON.stringify(presetPayload, null, 2) : '{}';
+
+  // Pre-configured actions from query.actions_hub already carry a complete payload —
+  // NEVER dump raw entity IDs or minor-unit integers into player-facing text inputs!
+  if (hasPreset) {
+    const costBit = hubItem && hubItem.costText ? ` · ${esc(hubItem.costText)}` : '';
+    wrap.innerHTML = `<div class="muted small-note">${esc(ru ? 'Параметры уже настроены для персонажа.' : 'Parameters are pre-configured for your character.')}${costBit}</div>`;
     return;
   }
-  const initPayload = presetPayload && typeof presetPayload === 'object' ? { ...presetPayload } : {};
+
+  const allFields = (cmdObj && cmdObj.fields) || [];
+  // Only expose clean human-friendly controls (enums, booleans, short text like nickname/note) —
+  // keep raw entity IDs and raw minor-unit integers strictly inside collapsed Advanced Parameters.
+  const fields = allFields.filter((f) => {
+    if (Array.isArray(f.enum) && f.enum.length) return true;
+    if (f.type === 'bool' || f.type === 'boolean') return true;
+    if (RAW_DEV_FIELD_RE.test(String(f.name || ''))) return false;
+    return f.type === 'string' || f.type === 'text';
+  });
+
+  if (!fields.length) {
+    wrap.innerHTML = `<div class="muted small-note">${esc(t('act.no_params'))}</div>`;
+    return;
+  }
+  const initPayload = {};
   wrap.innerHTML = fields.map((f, idx) => {
     const fid = `schema-f-${idx}`;
     const label = f.title || humanizeEnum(f.name);
     const req = f.required ? ' *' : '';
     const isBool = f.type === 'bool' || f.type === 'boolean';
-    const isInt = f.type === 'int' || f.type === 'integer';
-    const isNum = isInt || f.type === 'float' || f.type === 'number';
     if (isBool) {
-      const defBool = initPayload[f.name] !== undefined ? Boolean(initPayload[f.name]) : f.default === 'true';
+      const defBool = f.default === 'true';
       if (defBool) initPayload[f.name] = true;
       return `<label class="schema-field-inline" for="${fid}">
         <input id="${fid}" type="checkbox" data-sf-name="${esc(f.name)}" data-sf-type="boolean" ${defBool ? 'checked' : ''}>
@@ -254,7 +285,7 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
       </label>`;
     }
     if (Array.isArray(f.enum) && f.enum.length) {
-      const defVal = initPayload[f.name] !== undefined ? String(initPayload[f.name]) : (f.default || f.enum[0]);
+      const defVal = f.default || f.enum[0];
       initPayload[f.name] = defVal;
       const opts = f.enum.map((v) => `<option value="${esc(v)}" ${v === defVal ? 'selected' : ''}>${esc(humanizeEnum(v))}</option>`).join('');
       return `<div class="schema-field">
@@ -262,25 +293,21 @@ export function renderCommandSchemaForm(cmdObj, onPayloadChange, presetPayload =
         <select id="${fid}" class="text-input" data-sf-name="${esc(f.name)}" data-sf-type="string">${opts}</select>
       </div>`;
     }
-    const inputType = isNum ? 'number' : 'text';
-    const normType = isInt ? 'integer' : isNum ? 'number' : 'string';
-    const defVal = initPayload[f.name] !== undefined ? String(initPayload[f.name]) : (f.default || '');
-    if (defVal !== '') initPayload[f.name] = isNum ? Number(defVal) : defVal;
+    const defVal = f.default || '';
+    if (defVal !== '') initPayload[f.name] = defVal;
     return `<div class="schema-field">
       <label class="field-label" for="${fid}">${esc(label)}${req}</label>
-      <input id="${fid}" class="text-input" type="${inputType}" data-sf-name="${esc(f.name)}" data-sf-type="${normType}" value="${esc(defVal)}" placeholder="${esc(f.placeholder || f.description || '')}">
+      <input id="${fid}" class="text-input" type="text" data-sf-name="${esc(f.name)}" data-sf-type="string" value="${esc(defVal)}" placeholder="${esc(f.placeholder || f.description || '')}">
     </div>`;
   }).join('');
 
   if (payloadBox) payloadBox.value = JSON.stringify(initPayload, null, 2);
   const syncFromForm = () => {
-    const obj = presetPayload && typeof presetPayload === 'object' ? { ...presetPayload } : {};
+    const obj = {};
     wrap.querySelectorAll('[data-sf-name]').forEach((inp) => {
       const name = inp.dataset.sfName;
       const typ = inp.dataset.sfType;
       if (typ === 'boolean') obj[name] = Boolean(inp.checked);
-      else if (typ === 'integer') { if (inp.value !== '') obj[name] = parseInt(inp.value, 10); }
-      else if (typ === 'number') { if (inp.value !== '') obj[name] = parseFloat(inp.value); }
       else if (inp.value !== '') obj[name] = inp.value;
     });
     if (payloadBox) payloadBox.value = JSON.stringify(obj, null, 2);
@@ -439,11 +466,13 @@ export function renderCommandCatalog(filter, onSelect) {
   }
 
   el.innerHTML = filtered.map((c) => {
-    const selected = c.cmdType === state.selectedCmd && (!state.selectedHubItem || state.selectedHubItem.key === c.key);
+    const selected = state.selectedHubItem
+      ? state.selectedHubItem.key === c.key
+      : (c.cmdType && c.cmdType === state.selectedCmd);
     return `
       <div class="cmd-item ${selected ? 'selected' : ''} ${c.available ? '' : 'is-locked'}" data-cmd-key="${esc(c.key)}" data-cmd="${esc(c.cmdType)}" role="button" tabindex="0">
         <div class="kv-row">
-          <span class="bold">${esc(c.title)}</span>
+          <span class="cmd-item-title bold">${esc(c.title)}</span>
           ${c.available
             ? (c.costText ? `<span class="pill">${esc(c.costText)}</span>` : '')
             : `<span class="pill">${icon('lock', 'ico-xs')}</span>`}
@@ -451,6 +480,20 @@ export function renderCommandCatalog(filter, onSelect) {
         <div class="muted small-note">${esc(c.catTitle)}${c.lockReason && !c.available ? ` · ${esc(c.lockReason)}` : ''}</div>
       </div>`;
   }).join('') || `<div class="muted small-note">${esc(t('act.no_matches'))}</div>`;
+
+  // Sync right-pane detail cleanly when the previously selected item is no longer in the visible list.
+  if (state.selectedHubItem && !filtered.some((x) => x.key === state.selectedHubItem.key)) {
+    state.selectedHubItem = null;
+    state.selectedCmd = '';
+    if ($('cmd-selected-title')) $('cmd-selected-title').textContent = t('act.select_prompt');
+    if ($('cmd-selected-desc')) $('cmd-selected-desc').textContent = '';
+    if ($('cmd-selected-badge')) $('cmd-selected-badge').classList.add('hidden');
+    if ($('cmd-schema-form')) $('cmd-schema-form').innerHTML = '';
+    if ($('cmd-payload')) $('cmd-payload').value = '{}';
+    if ($('btn-cmd-apply')) $('btn-cmd-apply').disabled = true;
+    if ($('btn-cmd-preview')) $('btn-cmd-preview').disabled = true;
+    renderStructuredPreview(null);
+  }
 
   el.querySelectorAll('.cmd-item').forEach((item) => {
     const pick = () => {
@@ -467,18 +510,31 @@ export function renderCommandCatalog(filter, onSelect) {
         badge.className = `pill ${picked.available ? 'pos' : 'pill-crit'}`;
         badge.textContent = picked.available ? t('act.ready') : (picked.lockReason || t('act.blocked'));
       }
-      renderCommandSchemaForm(cmdObj, null, picked.payload);
+      if ($('btn-cmd-apply')) $('btn-cmd-apply').disabled = !picked.available || !picked.cmdType;
+      if ($('btn-cmd-preview')) $('btn-cmd-preview').disabled = !picked.cmdType;
+      renderCommandSchemaForm(cmdObj, null, picked.payload, picked);
       renderCommandCatalog(filter, onSelect);
-      if (picked.cmdType && onSelect) {
+      if (picked.cmdType && picked.available && onSelect) {
         onSelect();
+      } else if (!picked.cmdType && picked.available) {
+        renderStructuredPreview({
+          valid: true,
+          summary: picked.subtitle || (state.lang === 'ru' ? 'Используйте соответствующую вкладку рабочего пространства.' : 'Inspect and manage this category from the workspace tabs.'),
+        });
       } else {
         renderStructuredPreview({
-          valid: picked.available,
-          error_text: picked.available ? '' : (picked.lockReason || ''),
+          valid: picked.available && Boolean(picked.cmdType),
+          error_text: picked.available ? '' : (picked.lockReason || t('act.blocked')),
         });
       }
     };
     item.addEventListener('click', pick);
     item.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
   });
+
+  // Auto-select the first visible executable action when opening the Action Command Center so the right panel is never blank.
+  if (!state.selectedHubItem && !state.selectedCmd && filtered.length > 0) {
+    const firstEl = el.querySelector('.cmd-item:not(.is-locked)[data-cmd]:not([data-cmd=""])') || el.querySelector('.cmd-item');
+    if (firstEl) firstEl.click();
+  }
 }

@@ -161,6 +161,81 @@ func (e *Engine) QueryCashflow(lang string) CashflowBreakdownView {
 			v.TotalGrossInflow += welLocal
 		}
 	}
+	// Named national Child & Disability benefits (must match accounting/v2180_savings_benefits.go 1:1 so zero ghost income exists!)
+	if pc.AgeYears >= 18 && pc.PrisonState == nil && pc.IsBirthRegistered() {
+		redenom := float64(ws.RedenomFactor[cc.Currency])
+		if redenom <= 0 {
+			redenom = 1.0
+		}
+		scaledWageBen := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, redenom)
+		if scaledWageBen > 0 {
+			welfareTier := modern.EffectiveWelfareTier(cc)
+			pol := modern.WelfarePolicyFor(welfareTier)
+			minorChildren := 0
+			ws.Graph.ForEachOutgoing(actor.ID, kernel.RelChild, func(edge *kernel.Relation) bool {
+				chEnt := ws.Entities.Get(edge.To)
+				if chEnt == nil || !chEnt.Alive {
+					return true
+				}
+				if chPC, okCh, _ := kernel.BorrowComponent[modern.PersonComponent](chEnt, e.Components, modern.CompPerson); okCh && chPC.AgeYears < 18 {
+					minorChildren++
+				}
+				return true
+			})
+			if minorChildren > 0 {
+				cSpec := modern.LookupNamedChildBenefit(cc.ISO3, welfareTier)
+				if childAmt := modern.ComputeNamedChildBenefitMonthly(cSpec, minorChildren, grossSalary, scaledWageBen, pol.FamilyPovertyShield); childAmt > 0 {
+					lbl := e.RenderTextRef(lang, kernel.NewTextRef(cSpec.NameKey, nil))
+					if lbl == "" || lbl[0] == '[' {
+						lbl = e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.child_benefit", nil))
+					}
+					v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
+						Key:         "named_child_benefit",
+						Label:       lbl,
+						AmountLocal: childAmt,
+						Category:    "active_inflow",
+					})
+					v.TotalGrossInflow += childAmt
+				}
+			}
+			var hcPtr *modern.HealthComponent
+			if hc, okH, _ := kernel.BorrowComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth); okH {
+				hcPtr = hc
+			}
+			if modern.IsEligibleForDisabilityBenefit(pc.CongenitalTraits, hcPtr) {
+				dSpec := modern.LookupNamedDisabilityBenefit(cc.ISO3, welfareTier)
+				if disAmt := modern.ComputeNamedDisabilityBenefitMonthly(dSpec, grossSalary, scaledWageBen); disAmt > 0 {
+					lbl := e.RenderTextRef(lang, kernel.NewTextRef(dSpec.NameKey, nil))
+					if lbl == "" || lbl[0] == '[' {
+						lbl = e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.disability_benefit", nil))
+					}
+					v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
+						Key:         "named_disability_benefit",
+						Label:       lbl,
+						AmountLocal: disAmt,
+						Category:    "active_inflow",
+					})
+					v.TotalGrossInflow += disAmt
+				}
+			}
+		}
+	}
+	// Active university/PhD stipend (must match household/system.go edu:stipend)
+	for _, deg := range pc.EffectiveEnrolledDegrees() {
+		if deg.StipendMonthly > 0 && pc.LifetimeStipendMonthsUsed < 72 && (deg.Tier == modern.DegreePhD || pc.AgeYears <= 30) {
+			scaledWageSt := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
+			fullTimeEmp := scaledWageSt > 0 && grossSalary >= (scaledWageSt*55)/100
+			if !fullTimeEmp {
+				v.ActiveIncome = append(v.ActiveIncome, CashflowLine{
+					Key:         "edu_stipend",
+					Label:       e.RenderTextRef(lang, kernel.NewTextRef("ui.cashflow.edu_stipend", nil)),
+					AmountLocal: deg.StipendMonthly,
+					Category:    "active_inflow",
+				})
+				v.TotalGrossInflow += deg.StipendMonthly
+			}
+		}
+	}
 	if pc.ActiveSideHustle != "" && !pc.Retired {
 		if shSpec, okSH := modern.LookupSideHustle(pc.ActiveSideHustle); okSH {
 			scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])

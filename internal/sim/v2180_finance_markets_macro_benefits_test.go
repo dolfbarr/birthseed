@@ -522,3 +522,59 @@ func TestV2180HistoricalPrivatizationAndCashflowPPP(t *testing.T) {
 		t.Fatalf("VerifyConservation CHN: %v", err)
 	}
 }
+
+func TestV2231UnemployedCashStrictDecreaseAndNamedBenefitCashflowVisibility(t *testing.T) {
+	eng, err := sim.NewPlayableModernEngine(20260711, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:            modern.LaunchModeCustomBirth,
+		CountryISO3:     "CHE",
+		StartingAge:     30,
+		StartingCashUSD: 2_500_000, // $25,000
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine(CHE 30yo): %v", err)
+	}
+	ws := eng.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, eng.Components, modern.CompPerson)
+	cEnt := ws.Entities.Get(pc.ResidenceCountryID)
+	cc, _, _ := kernel.BorrowComponent[modern.CountryComponent](cEnt, eng.Components, modern.CompCountry)
+
+	// Mild uncontrolled chronic condition (Severity 0.25 < 0.55) must NOT trigger ghost disability income,
+	// and unemployed actor's cash MUST strictly decrease when expenses > 0!
+	hc, _, _ := kernel.GetComponent[modern.HealthComponent](actor, eng.Components, modern.CompHealth)
+	hc.Chronics = []modern.ChronicCondition{{Kind: "asthma", Stage: "uncontrolled", Severity: 0.25}}
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompHealth, hc)
+
+	cfZero := eng.QueryCashflow("en")
+	if cfZero.TotalGrossInflow != 0 {
+		t.Fatalf("expected 0 gross inflow for unemployed 30yo with mild chronic, got %d (%+v)", cfZero.TotalGrossInflow, cfZero.ActiveIncome)
+	}
+	if cfZero.TotalOutflow <= 0 {
+		t.Fatalf("expected positive living expenses for 30yo, got %d", cfZero.TotalOutflow)
+	}
+	balBefore := ws.Ledger.Balance(actor.ID, cc.Currency)
+	if _, err := eng.Advance(1); err != nil {
+		t.Fatalf("Advance(1): %v", err)
+	}
+	balAfter := ws.Ledger.Balance(actor.ID, cc.Currency)
+	if balAfter >= balBefore {
+		t.Fatalf("unemployed actor with 0 shown income and %d outflow gained/kept cash: before=%d after=%d",
+			cfZero.TotalOutflow, balBefore, balAfter)
+	}
+
+	// Severe disabling chronic condition (Severity 0.75 >= 0.55) DOES qualify for disability benefit,
+	// AND QueryCashflow MUST explicitly itemize named_disability_benefit in ActiveIncome & TotalGrossInflow!
+	hc.Chronics = []modern.ChronicCondition{{Kind: "copd", Stage: "uncontrolled", Severity: 0.75}}
+	_ = kernel.SetComponent(actor, eng.Components, modern.CompHealth, hc)
+	cfDis := eng.QueryCashflow("en")
+	foundDis := false
+	for _, ln := range cfDis.ActiveIncome {
+		if ln.Key == "named_disability_benefit" && ln.AmountLocal > 0 {
+			foundDis = true
+			break
+		}
+	}
+	if !foundDis || cfDis.TotalGrossInflow <= 0 {
+		t.Fatalf("expected named_disability_benefit itemized in QueryCashflow.ActiveIncome, got %+v", cfDis.ActiveIncome)
+	}
+}

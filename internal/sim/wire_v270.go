@@ -200,11 +200,12 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 			retRes += modern.ConvertCurrencyFX(ws, acc.Balance, acc.Currency, resCcy)
 		}
 
+		localCcy := e.actorLocalCurrency()
 		cashRes, _ := parseMoneyMinor(pf.TotalCashReserve.MinorUnits)
 		eqRes, _ := parseMoneyMinor(pf.TotalEquityValue.MinorUnits)
 		totalAssets := cashRes + eqRes + bondRes + cdRes + reRes + bizRes + altRes + itemRes + retRes
 		out.Meta["net_worth"] = pf.NetWorthReserve
-		out.Meta["total_assets"] = e.WireMoney(totalAssets, resCcy)
+		out.Meta["total_assets"] = e.wireMoneyPreferLocal(totalAssets, resCcy, localCcy)
 		out.Meta["total_debt"] = pf.TotalDebtReserve
 		out.Meta["loans_count"] = len(loans)
 		buckets := []struct {
@@ -230,7 +231,7 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 			out.Items = append(out.Items, map[string]any{
 				"id":     b.id,
 				"label":  lbl,
-				"amount": e.WireMoney(b.amt, resCcy),
+				"amount": e.wireMoneyPreferLocal(b.amt, resCcy, localCcy),
 				"pct":    math.Round(pct*10) / 10,
 			})
 		}
@@ -370,6 +371,23 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["active_course_lang"] = mob.ActiveCourseLangName
 		out.Meta["visas"] = mob.ActiveVisas
 		out.Meta["languages"] = mob.Languages
+		wv := e.QueryWorld(lang)
+		relCities := make([]map[string]any, 0, len(wv.Cities))
+		for _, cr := range wv.Cities {
+			relCities = append(relCities, map[string]any{
+				"city_id":          wire.NewEntityIDStr(cr.CityID),
+				"def_id":           cr.DefID,
+				"name":             cr.Name,
+				"country_iso3":     cr.CountryISO3,
+				"is_current":       cr.IsCurrent,
+				"move_cost_text":   cr.MoveCostText,
+				"visa_status_text": cr.VisaStatusText,
+				"eligible_now":     cr.EligibleNow,
+				"block_reason":     cr.BlockReason,
+				"can_request_ict":  cr.CanRequestICT,
+			})
+		}
+		out.Meta["relocate_cities"] = relCities
 		for _, p := range mob.Pathways {
 			out.Items = append(out.Items, map[string]any{
 				"command_type": p.CommandType,

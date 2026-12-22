@@ -236,7 +236,7 @@ func IsEligibleForDisabilityBenefit(congenital []string, hc *HealthComponent) bo
 	}
 	severeChronic := 0
 	for _, ch := range hc.Chronics {
-		if ch.Severity >= 0.55 || ch.Stage == "uncontrolled" {
+		if ch.Severity >= 0.55 {
 			severeChronic++
 		}
 	}

@@ -107,31 +107,31 @@ strings:
   modern.story.foster_aging_out.body:
     text: "В восемнадцать лет государственная фостер-опека завершается. Нужно выбрать первый шаг во взрослую жизнь."
   modern.story.foster_aging_out.choice_stipend:
-    text: "Оформить молодёжное пособие перехода и общежитие (+средства, спокойный старт)"
+    text: "Оформить молодёжное пособие перехода и общежитие"
   modern.story.foster_aging_out.choice_independent:
-    text: "Сразу начать самостоятельную жизнь (+2 реп., +4 стресс)"
+    text: "Сразу начать самостоятельную жизнь"
   modern.story.foster_aging_out.choice_adult_adoption:
-    text: "Закрепить взрослую семейную связь с бывшими опекунами (-5 стресс)"
+    text: "Закрепить взрослую семейную связь с бывшими опекунами"
 
   modern.story.inlaw_elder_care.title:
     text: "Пожилому свойственнику требуется уход ({{.InLaw}})"
   modern.story.inlaw_elder_care.body:
     text: "Пожилому родителю вашего супруга/супруги ({{.InLaw}}) требуется всё больше повседневной помощи."
   modern.story.inlaw_elder_care.choice_cost:
-    text: "Совместно оплатить уход на дому (+5 к отношениям)"
+    text: "Совместно оплатить уход на дому"
   modern.story.inlaw_elder_care.choice_hands_on:
-    text: "Разделить личный уход (+6 к отношениям, +5 стресс)"
+    text: "Разделить личный уход"
   modern.story.inlaw_elder_care.choice_decline:
-    text: "Обозначить границы и отказаться от доп. нагрузки (-4 к отношениям)"
+    text: "Обозначить границы и отказаться от доп. нагрузки"
 
   modern.story.mh_crisis_intervention.title:
     text: "Срочная забота о здоровье и восстановлении"
   modern.story.mh_crisis_intervention.body:
     text: "Месяцы тяжёлого нелеченого истощения, изоляции и предельного стресса подвели вас к опасному порогу. Медицинский отпуск, терапия и линии поддержки открыты."
   modern.story.mh_crisis_intervention.choice_leave:
-    text: "Взять защитный медицинский отпуск и начать лечение (-25 стресс, +8 здор.)"
+    text: "Взять защитный медицинский отпуск и начать лечение"
   modern.story.mh_crisis_intervention.choice_reach_out:
-    text: "Позвонить на линию поддержки и связаться с близкими (-15 стресс)"
+    text: "Позвонить на линию поддержки и связаться с близкими"
   modern.story.mh_crisis_intervention.choice_defer:
     text: "Отложить помощь на потом"
 
@@ -274,97 +274,97 @@ strings:
   modern.story.v215_recon_border_letters.body:
     text: "В старом архиве нашлись письма родственников по ту сторону напряжённой границы — шанс восстановить тихий контакт."
   modern.story.v215_recon_border_letters.c1:
-    text: "Поддержать диалог (+2 реп., -2 стресс)"
+    text: "Поддержать диалог"
   modern.story.v215_recon_border_letters.c2:
-    text: "Уважительно выслушать со стороны (бесплатно)"
+    text: "Уважительно выслушать со стороны"
   modern.story.v215_recon_shared_kitchen.title:
     text: "Общий стол вопреки политике"
   modern.story.v215_recon_shared_kitchen.body:
     text: "Соседи из стран с непростой историей встретились на общинном ужине за рубежом и обменялись семейными рецептами."
   modern.story.v215_recon_shared_kitchen.c1:
-    text: "Поддержать диалог (+2 реп., -2 стресс)"
+    text: "Поддержать диалог"
   modern.story.v215_recon_shared_kitchen.c2:
-    text: "Уважительно выслушать со стороны (бесплатно)"
+    text: "Уважительно выслушать со стороны"
   modern.story.v215_recon_academic_bridge.title:
     text: "Трансграничный научный коллоквиум"
   modern.story.v215_recon_academic_bridge.body:
     text: "Исследователи из двух стран с напряжёнными отношениями собрали нейтральный симпозиум об общей истории и водных ресурсах."
   modern.story.v215_recon_academic_bridge.c1:
-    text: "Поддержать диалог (+2 реп., -2 стресс)"
+    text: "Поддержать диалог"
   modern.story.v215_recon_academic_bridge.c2:
-    text: "Уважительно выслушать со стороны (бесплатно)"
+    text: "Уважительно выслушать со стороны"
   modern.story.v215_recon_music_ensemble.title:
     text: "Камерный ансамбль двух берегов"
   modern.story.v215_recon_music_ensemble.body:
     text: "Музыканты по обе стороны исторического разлома приглашают вас на благотворительный концерт примирения."
   modern.story.v215_recon_music_ensemble.c1:
-    text: "Поддержать диалог (+2 реп., -2 стресс)"
+    text: "Поддержать диалог"
   modern.story.v215_recon_music_ensemble.c2:
-    text: "Уважительно выслушать со стороны (бесплатно)"
+    text: "Уважительно выслушать со стороны"
   modern.story.v215_recon_grandparent_archive.title:
     text: "Архив дедушки с приграничья"
   modern.story.v215_recon_grandparent_archive.body:
     text: "Коробка старых фотографий показала, насколько тесно жили соседние города до появления дипломатических барьеров."
   modern.story.v215_recon_grandparent_archive.c1:
-    text: "Поддержать диалог (+2 реп., -2 стресс)"
+    text: "Поддержать диалог"
   modern.story.v215_recon_grandparent_archive.c2:
-    text: "Уважительно выслушать со стороны (бесплатно)"
+    text: "Уважительно выслушать со стороны"
   modern.story.v215_recon_trade_guild.title:
     text: "Тихий диалог торговых палат"
   modern.story.v215_recon_trade_guild.body:
     text: "Предприниматели региона обсуждают нейтральный торговый коридор для восстановления мирного обмена через границу."
   modern.story.v215_recon_trade_guild.c1:
-    text: "Поддержать диалог (+2 реп., -2 стресс)"
+    text: "Поддержать диалог"
   modern.story.v215_recon_trade_guild.c2:
-    text: "Уважительно выслушать со стороны (бесплатно)"
+    text: "Уважительно выслушать со стороны"
   modern.story.v215_recon_youth_camp.title:
     text: "Молодёжный обмен на нейтральной площадке"
   modern.story.v215_recon_youth_camp.body:
     text: "Семьи из стран со сложной историей направили студентов в летний научный лагерь в нейтральной стране."
   modern.story.v215_recon_youth_camp.c1:
-    text: "Поддержать диалог (+2 реп., -2 стресс)"
+    text: "Поддержать диалог"
   modern.story.v215_recon_youth_camp.c2:
-    text: "Уважительно выслушать со стороны (бесплатно)"
+    text: "Уважительно выслушать со стороны"
   modern.story.v215_recon_memorial_garden.title:
     text: "Общий сад памяти"
   modern.story.v215_recon_memorial_garden.body:
     text: "Волонтёры высадили общий сад в память о мирных жителях по обе стороны давнего конфликта."
   modern.story.v215_recon_memorial_garden.c1:
-    text: "Поддержать диалог (+2 реп., -2 стресс)"
+    text: "Поддержать диалог"
   modern.story.v215_recon_memorial_garden.c2:
-    text: "Уважительно выслушать со стороны (бесплатно)"
+    text: "Уважительно выслушать со стороны"
   modern.story.v215_recon_translation_circle.title:
     text: "Переводческий кружок приграничья"
   modern.story.v215_recon_translation_circle.body:
     text: "Небольшое издательство перевело поэзию между языками соседних стран, вызвав вдумчивый общественный отклик."
   modern.story.v215_recon_translation_circle.c1:
-    text: "Поддержать диалог (+2 реп., -2 стресс)"
+    text: "Поддержать диалог"
   modern.story.v215_recon_translation_circle.c2:
-    text: "Уважительно выслушать со стороны (бесплатно)"
+    text: "Уважительно выслушать со стороны"
   modern.story.v215_recon_medical_corridor.title:
     text: "Гуманитарный медицинский обмен"
   modern.story.v215_recon_medical_corridor.body:
     text: "Врачи наладили нейтральный педиатрический канал помощи, несмотря на замороженные дипломатические отношения."
   modern.story.v215_recon_medical_corridor.c1:
-    text: "Поддержать диалог (+2 реп., -2 стресс)"
+    text: "Поддержать диалог"
   modern.story.v215_recon_medical_corridor.c2:
-    text: "Уважительно выслушать со стороны (бесплатно)"
+    text: "Уважительно выслушать со стороны"
   modern.story.v215_recon_heritage_restoration.title:
     text: "Совместная реставрация наследия"
   modern.story.v215_recon_heritage_restoration.body:
     text: "Архитекторы соседних стран тихо объединились для реставрации старинного каменного моста."
   modern.story.v215_recon_heritage_restoration.c1:
-    text: "Поддержать диалог (+2 реп., -2 стресс)"
+    text: "Поддержать диалог"
   modern.story.v215_recon_heritage_restoration.c2:
-    text: "Уважительно выслушать со стороны (бесплатно)"
+    text: "Уважительно выслушать со стороны"
   modern.story.v215_recon_mixed_wedding_toast.title:
     text: "Тост на межкультурной свадьбе"
   modern.story.v215_recon_mixed_wedding_toast.body:
     text: "Две семьи, разделённые десятилетиями напряжённости, подняли сдержанный, но искренний тост за общим столом."
   modern.story.v215_recon_mixed_wedding_toast.c1:
-    text: "Поддержать диалог (+2 реп., -2 стресс)"
+    text: "Поддержать диалог"
   modern.story.v215_recon_mixed_wedding_toast.c2:
-    text: "Уважительно выслушать со стороны (бесплатно)"
+    text: "Уважительно выслушать со стороны"
 
   # === Storylets: E5 32 Seasonal Festivals ===
   modern.story.v215_fest_lunar_new_year.title:
@@ -372,257 +372,257 @@ strings:
   modern.story.v215_fest_lunar_new_year.body:
     text: "На улицах зажглись фонари: семьи собираются на ужин, дарят красные конверты и желают благополучия."
   modern.story.v215_fest_lunar_new_year.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_lunar_new_year.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_diwali.title:
     text: "Дивали — праздник огней"
   modern.story.v215_fest_diwali.body:
     text: "Глиняные лампы украсили балконы и дворы; соседи обмениваются сладостями и пожеланиями света."
   modern.story.v215_fest_diwali.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_diwali.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_eid_fitr.title:
     text: "Ураза-байрам — праздник разговения"
   modern.story.v215_fest_eid_fitr.body:
     text: "Праздничная молитва, милостыня и столы со сладостями наполнили квартал после месяца поста."
   modern.story.v215_fest_eid_fitr.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_eid_fitr.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_eid_adha.title:
     text: "Курбан-байрам — праздник жертвоприношения"
   modern.story.v215_fest_eid_adha.body:
     text: "Семьи готовят щедрое угощение, делясь им с родными, друзьями и нуждающимися соседями."
   modern.story.v215_fest_eid_adha.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_eid_adha.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_nowruz.title:
     text: "Навруз — праздник весеннего равноденствия"
   modern.story.v215_fest_nowruz.body:
     text: "Пророщенная пшеница, свежая зелень и праздничный стол знаменуют приход весны и обновление года."
   modern.story.v215_fest_nowruz.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_nowruz.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_songkran.title:
     text: "Сонгкран — тайский Новый год"
   modern.story.v215_fest_songkran.body:
     text: "Благословения прохладной водой с жасмином и весёлые обливания встречают Новый год в жаркий сезон."
   modern.story.v215_fest_songkran.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_songkran.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_maslenitsa.title:
     text: "Масленица — проводы зимы"
   modern.story.v215_fest_maslenitsa.body:
     text: "Тёплые блины с мёдом и сметаной собрали друзей и близких проводить зимние холода."
   modern.story.v215_fest_maslenitsa.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_maslenitsa.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_midsommar.title:
     text: "Праздник летнего солнцестояния"
   modern.story.v215_fest_midsommar.body:
     text: "Венки из полевых цветов, берёзовые ветви и песни в белую ночь празднуют пик северного лета."
   modern.story.v215_fest_midsommar.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_midsommar.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_carnival.title:
     text: "Карнавальные шествия"
   modern.story.v215_fest_carnival.body:
     text: "Барабаны, духовые оркестры и районные танцевальные школы превратили улицы в яркий праздник."
   modern.story.v215_fest_carnival.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_carnival.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_dia_muertos.title:
     text: "День мёртвых и алтари с бархатцами"
   modern.story.v215_fest_dia_muertos.body:
     text: "Лепестки бархатцев, свечи и семейные портреты наполняют дом тёплыми воспоминаниями о предках."
   modern.story.v215_fest_dia_muertos.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_dia_muertos.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_chuseok.title:
     text: "Чхусок — праздник осеннего урожая"
   modern.story.v215_fest_chuseok.body:
     text: "Семьи готовят рисовые лепёшки сонпхён и едут к старшим родственникам под осенней полной луной."
   modern.story.v215_fest_chuseok.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_chuseok.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_hanami.title:
     text: "Ханами — любование цветением сакуры"
   modern.story.v215_fest_hanami.body:
     text: "Пледы расстелены под цветущей сакурой: коллеги и семьи делают паузу, чтобы встретить весну."
   modern.story.v215_fest_hanami.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_hanami.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_obon.title:
     text: "Обон — вечер фонарей памяти"
   modern.story.v215_fest_obon.body:
     text: "Бумажные фонари плывут по реке, а районный танец Бон-одори чтит память ушедших близких."
   modern.story.v215_fest_obon.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_obon.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_rosh_hashanah.title:
     text: "Рош ха-Шана — сладкий Новый год"
   modern.story.v215_fest_rosh_hashanah.body:
     text: "Яблоки с мёдом, круглая хала и торжественные напевы встречают обновление года."
   modern.story.v215_fest_rosh_hashanah.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_rosh_hashanah.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_hanukkah.title:
     text: "Ханука — огни зимнего вечера"
   modern.story.v215_fest_hanukkah.body:
     text: "Восемь вечеров свечей, горячих угощений и семейных встреч согревают середину зимы."
   modern.story.v215_fest_hanukkah.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_hanukkah.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_christmas.title:
     text: "Рождественский семейный вечер"
   modern.story.v215_fest_christmas.body:
     text: "Еловые ветви, пряный напиток и тёплые подарки собирают близких за общим зимним столом."
   modern.story.v215_fest_christmas.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_christmas.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_orthodox_easter.title:
     text: "Пасхальное весеннее утро"
   modern.story.v215_fest_orthodox_easter.body:
     text: "Крашеные яйца, ароматный кулич и перезвон колоколов встречают светлое весеннее утро."
   modern.story.v215_fest_orthodox_easter.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_orthodox_easter.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_holi.title:
     text: "Холи — праздник весны и красок"
   modern.story.v215_fest_holi.body:
     text: "Облака ярких красок, музыка и смех празднуют приход весны и примирение старых друзей."
   modern.story.v215_fest_holi.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_holi.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_pongal.title:
     text: "Понгал и Макар Санкранти — праздник урожая"
   modern.story.v215_fest_pongal.body:
     text: "Свежий рис нового урожая кипит в глиняных горшках, а январское небо усеяно воздушными змеями."
   modern.story.v215_fest_pongal.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_pongal.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_vesak.title:
     text: "Весак — день фонарей и сострадания"
   modern.story.v215_fest_vesak.body:
     text: "Храмовые дворы сияют фонарями в форме лотоса, а волонтёры угощают прохожих тёплой едой."
   modern.story.v215_fest_vesak.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_vesak.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_mid_autumn.title:
     text: "Праздник середины осени"
   modern.story.v215_fest_mid_autumn.body:
     text: "Друзья делят лунные пряники под ясной полной луной и прогуливаются с бумажными фонариками по парку."
   modern.story.v215_fest_mid_autumn.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_mid_autumn.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_qingming.title:
     text: "Цинмин — день ясного света и памяти"
   modern.story.v215_fest_qingming.body:
     text: "Семьи поднимаются на весенние холмы навестить могилы предков и запускают в небо воздушных змеев."
   modern.story.v215_fest_qingming.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_qingming.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_thanksgiving.title:
     text: "Осенний стол благодарности"
   modern.story.v215_fest_thanksgiving.body:
     text: "Родственники съезжаются со всех концов страны за большой осенний стол, чтобы разделить благодарность."
   modern.story.v215_fest_thanksgiving.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_thanksgiving.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_bastille.title:
     text: "Летний городской праздник и фейерверк"
   modern.story.v215_fest_bastille.body:
     text: "Уличные танцы и фейерверк над набережной собрали горожан в тёплую июльскую ночь."
   modern.story.v215_fest_bastille.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_bastille.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_autumn_folk.title:
     text: "Осенняя народная ярмарка урожая"
   modern.story.v215_fest_autumn_folk.body:
     text: "Духовые оркестры, жареные каштаны и длинные деревянные столы отмечают завершение осеннего урожая."
   modern.story.v215_fest_autumn_folk.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_autumn_folk.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_inti_raymi.title:
     text: "Инти Райми — праздник солнца в Андах"
   modern.story.v215_fest_inti_raymi.body:
     text: "Звуки андских флейт, яркие тканые накидки и горные танцы приветствуют поворот зимнего солнца."
   modern.story.v215_fest_inti_raymi.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_inti_raymi.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_timkat.title:
     text: "Тимкат — торжественное шествие и песнопения"
   modern.story.v215_fest_timkat.body:
     text: "Расшитые зонты, праздничные барабаны и радостные шествия собирают горожан на рассвете."
   modern.story.v215_fest_timkat.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_timkat.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_meskel.title:
     text: "Мескель — праздник жёлтых цветов и костра"
   modern.story.v215_fest_meskel.body:
     text: "Золотые цветы и праздничный вечерний костёр объединили соседей в песнях после сезона дождей."
   modern.story.v215_fest_meskel.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_meskel.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_matariki.title:
     text: "Матарики — Новый год по созвездию Плеяд"
   modern.story.v215_fest_matariki.body:
     text: "Соседи выходят на рассвете встретить восход звёзд Матарики, подвести итоги года и разделить трапезу."
   modern.story.v215_fest_matariki.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_matariki.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_loy_krathong.title:
     text: "Лой Кратонг — огни на воде"
   modern.story.v215_fest_loy_krathong.body:
     text: "Лодочки из банановых листьев со свечами и благовониями уплывают по ночной реке."
   modern.story.v215_fest_loy_krathong.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_loy_krathong.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_navaratri.title:
     text: "Наваратри — девять ночей музыки и танца"
   modern.story.v215_fest_navaratri.body:
     text: "Ритмичные хороводы, яркие наряды и концерты наполняют девять ясных осенних вечеров."
   modern.story.v215_fest_navaratri.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_navaratri.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
   modern.story.v215_fest_heritage_harvest.title:
     text: "Неделя общинного наследия и урожая"
   modern.story.v215_fest_heritage_harvest.body:
     text: "Соседи устроили вечера историй, музыки и общий стол в честь общинного наследия и мастерства."
   modern.story.v215_fest_heritage_harvest.c1:
-    text: "Отпраздновать с семьёй и соседями (-4 стресс, +2 реп.)"
+    text: "Отпраздновать с семьёй и соседями"
   modern.story.v215_fest_heritage_harvest.c2:
-    text: "Тихо отметить дома (бесплатно, -2 стресс)"
+    text: "Тихо отметить дома"
 
   # === Storylets: Returning-Day Micro-Choices (8) ===
   modern.story.v215_ret_bakery_aroma.title:
@@ -630,65 +630,65 @@ strings:
   modern.story.v215_ret_bakery_aroma.body:
     text: "Проходя мимо районной пекарни обычным утром, вы чувствуете аромат свежего хлеба и специй."
   modern.story.v215_ret_bakery_aroma.c1:
-    text: "Остановиться и насладиться моментом (-3 стресс)"
+    text: "Остановиться и насладиться моментом"
   modern.story.v215_ret_bakery_aroma.c2:
-    text: "Улыбнуться и продолжить день по плану (+1 образ.)"
+    text: "Улыбнуться и продолжить день по плану"
   modern.story.v215_ret_library_corner.title:
     text: "Тихий час в районной библиотеке"
   modern.story.v215_ret_library_corner.body:
     text: "Дождь мягко стучит по окнам читального зала — редкий неторопливый час с книгами и архивами."
   modern.story.v215_ret_library_corner.c1:
-    text: "Остановиться и насладиться моментом (-3 стресс)"
+    text: "Остановиться и насладиться моментом"
   modern.story.v215_ret_library_corner.c2:
-    text: "Улыбнуться и продолжить день по плану (+1 образ.)"
+    text: "Улыбнуться и продолжить день по плану"
   modern.story.v215_ret_street_chess.title:
     text: "Партия в шахматы на скамейке в парке"
   modern.story.v215_ret_street_chess.body:
     text: "Двое завсегдатаев парка приглашают вас за деревянный шахматный стол в тени деревьев."
   modern.story.v215_ret_street_chess.c1:
-    text: "Остановиться и насладиться моментом (-3 стресс)"
+    text: "Остановиться и насладиться моментом"
   modern.story.v215_ret_street_chess.c2:
-    text: "Улыбнуться и продолжить день по плану (+1 образ.)"
+    text: "Улыбнуться и продолжить день по плану"
   modern.story.v215_ret_market_haggle.title:
     text: "Прогулка по воскресному фермерскому рынку"
   modern.story.v215_ret_market_haggle.body:
     text: "Свежая зелень, сезонные фрукты и приветливые разговоры с фермерами превращают покупки в удовольствие."
   modern.story.v215_ret_market_haggle.c1:
-    text: "Остановиться и насладиться моментом (-3 стресс)"
+    text: "Остановиться и насладиться моментом"
   modern.story.v215_ret_market_haggle.c2:
-    text: "Улыбнуться и продолжить день по плану (+1 образ.)"
+    text: "Улыбнуться и продолжить день по плану"
   modern.story.v215_ret_transit_stranger.title:
     text: "Доброта в вечерней дороге домой"
   modern.story.v215_ret_transit_stranger.body:
     text: "Короткий добрый разговор в вечернем транспорте неожиданно снимает усталость после рабочей недели."
   modern.story.v215_ret_transit_stranger.c1:
-    text: "Остановиться и насладиться моментом (-3 стресс)"
+    text: "Остановиться и насладиться моментом"
   modern.story.v215_ret_transit_stranger.c2:
-    text: "Улыбнуться и продолжить день по плану (+1 образ.)"
+    text: "Улыбнуться и продолжить день по плану"
   modern.story.v215_ret_rooftop_sunset.title:
     text: "Ясное вечернее небо"
   modern.story.v215_ret_rooftop_sunset.body:
     text: "Городской горизонт окрасился в янтарный свет на закате — десять тихих минут без суеты и экранов."
   modern.story.v215_ret_rooftop_sunset.c1:
-    text: "Остановиться и насладиться моментом (-3 стресс)"
+    text: "Остановиться и насладиться моментом"
   modern.story.v215_ret_rooftop_sunset.c2:
-    text: "Улыбнуться и продолжить день по плану (+1 образ.)"
+    text: "Улыбнуться и продолжить день по плану"
   modern.story.v215_ret_old_vinyl.title:
     text: "Районная лавка пластинок и книг"
   modern.story.v215_ret_old_vinyl.body:
     text: "На уличном прилавке нашлись старые пластинки и любимые книги прошлых десятилетий."
   modern.story.v215_ret_old_vinyl.c1:
-    text: "Остановиться и насладиться моментом (-3 стресс)"
+    text: "Остановиться и насладиться моментом"
   modern.story.v215_ret_old_vinyl.c2:
-    text: "Улыбнуться и продолжить день по плану (+1 образ.)"
+    text: "Улыбнуться и продолжить день по плану"
   modern.story.v215_ret_neighbor_garden.title:
     text: "Общий дворовый сад"
   modern.story.v215_ret_neighbor_garden.body:
     text: "Соседи ухаживают за травами и цветами во дворе и протягивают вам запасные перчатки."
   modern.story.v215_ret_neighbor_garden.c1:
-    text: "Остановиться и насладиться моментом (-3 стресс)"
+    text: "Остановиться и насладиться моментом"
   modern.story.v215_ret_neighbor_garden.c2:
-    text: "Улыбнуться и продолжить день по плану (+1 образ.)"
+    text: "Улыбнуться и продолжить день по плану"
 
   # === Storylets: Cultural, Diaspora, Livelihoods (14) ===
   modern.story.v215_cult_tea_ceremony.title:
@@ -696,113 +696,113 @@ strings:
   modern.story.v215_cult_tea_ceremony.body:
     text: "Неспешное чаепитие со старшими и ремесленниками превращает день в урок терпения и внимания."
   modern.story.v215_cult_tea_ceremony.c1:
-    text: "Присоединиться и поддержать (+2 реп., -2 стресс)"
+    text: "Присоединиться и поддержать"
   modern.story.v215_cult_tea_ceremony.c2:
-    text: "Сохранить тёплое впечатление (бесплатно)"
+    text: "Сохранить тёплое впечатление"
   modern.story.v215_cult_sauna_evening.title:
     text: "Вечерняя баня и прохладная купель"
   modern.story.v215_cult_sauna_evening.body:
     text: "Пар, берёзовый веник и душевный разговор снимают накопившееся за зиму напряжение."
   modern.story.v215_cult_sauna_evening.c1:
-    text: "Присоединиться и поддержать (+2 реп., -2 стресс)"
+    text: "Присоединиться и поддержать"
   modern.story.v215_cult_sauna_evening.c2:
-    text: "Сохранить тёплое впечатление (бесплатно)"
+    text: "Сохранить тёплое впечатление"
   modern.story.v215_cult_asado_sunday.title:
     text: "Воскресное дворовое асадо"
   modern.story.v215_cult_asado_sunday.body:
     text: "Друзья собираются вокруг медленных углей на долгий вечер бесед, гитары и общего ужина."
   modern.story.v215_cult_asado_sunday.c1:
-    text: "Присоединиться и поддержать (+2 реп., -2 стресс)"
+    text: "Присоединиться и поддержать"
   modern.story.v215_cult_asado_sunday.c2:
-    text: "Сохранить тёплое впечатление (бесплатно)"
+    text: "Сохранить тёплое впечатление"
   modern.story.v215_cult_hawker_supper.title:
     text: "Поздний ужин на уличном фудкорте"
   modern.story.v215_cult_hawker_supper.body:
     text: "Шипящие воки, холодный чай с лаймом и полные столы объединяют все поколения города."
   modern.story.v215_cult_hawker_supper.c1:
-    text: "Присоединиться и поддержать (+2 реп., -2 стресс)"
+    text: "Присоединиться и поддержать"
   modern.story.v215_cult_hawker_supper.c2:
-    text: "Сохранить тёплое впечатление (бесплатно)"
+    text: "Сохранить тёплое впечатление"
   modern.story.v215_cult_fika_break.title:
     text: "Дневная пауза на кофе и выпечку"
   modern.story.v215_cult_fika_break.body:
     text: "Коллеги откладывают дела на двадцать спокойных минут ради свежего кофе, выпечки и живого общения."
   modern.story.v215_cult_fika_break.c1:
-    text: "Присоединиться и поддержать (+2 реп., -2 стресс)"
+    text: "Присоединиться и поддержать"
   modern.story.v215_cult_fika_break.c2:
-    text: "Сохранить тёплое впечатление (бесплатно)"
+    text: "Сохранить тёплое впечатление"
   modern.story.v215_cult_jollof_debate.title:
     text: "Общинный праздник и кулинарный спор"
   modern.story.v215_cult_jollof_debate.body:
     text: "Соседи с азартом сравнивают семейные рецепты специй, пока во дворе звучит музыка."
   modern.story.v215_cult_jollof_debate.c1:
-    text: "Присоединиться и поддержать (+2 реп., -2 стресс)"
+    text: "Присоединиться и поддержать"
   modern.story.v215_cult_jollof_debate.c2:
-    text: "Сохранить тёплое впечатление (бесплатно)"
+    text: "Сохранить тёплое впечатление"
   modern.story.v215_cult_dzud_winter.title:
     text: "Степной дзуд — испытание суровой зимой"
   modern.story.v215_cult_dzud_winter.body:
     text: "Глубокий ледяной наст сковал зимние пастбища: семьи скотоводов объединяют запасы сена и помогают друг другу."
   modern.story.v215_cult_dzud_winter.c1:
-    text: "Присоединиться и поддержать (+2 реп., -2 стресс)"
+    text: "Присоединиться и поддержать"
   modern.story.v215_cult_dzud_winter.c2:
-    text: "Сохранить тёплое впечатление (бесплатно)"
+    text: "Сохранить тёплое впечатление"
   modern.story.v215_cult_haenyeo_tide.title:
     text: "Прибрежный кооператив ныряльщиц"
   modern.story.v215_cult_haenyeo_tide.body:
     text: "Опытные ныряльщицы передают знания о приливах, задержке дыхания и бережном отношении к морю."
   modern.story.v215_cult_haenyeo_tide.c1:
-    text: "Присоединиться и поддержать (+2 реп., -2 стресс)"
+    text: "Присоединиться и поддержать"
   modern.story.v215_cult_haenyeo_tide.c2:
-    text: "Сохранить тёплое впечатление (бесплатно)"
+    text: "Сохранить тёплое впечатление"
   modern.story.v215_cult_traditional_craft.title:
     text: "Сохранение традиционного промысла"
   modern.story.v215_cult_traditional_craft.body:
     text: "Старейшины общины передают молодым сезонные маршруты, знания о природе и опыт кооперативного хозяйства."
   modern.story.v215_cult_traditional_craft.c1:
-    text: "Присоединиться и поддержать (+2 реп., -2 стресс)"
+    text: "Присоединиться и поддержать"
   modern.story.v215_cult_traditional_craft.c2:
-    text: "Сохранить тёплое впечатление (бесплатно)"
+    text: "Сохранить тёплое впечатление"
   modern.story.v215_cult_diaspora_roma.title:
     text: "Круг взаимопомощи и музыки ромской общины"
   modern.story.v215_cult_diaspora_roma.body:
     text: "Дальние родственники из разных стран объединяются для взаимопомощи, ярмарок ремёсел и поддержки учёбы молодёжи."
   modern.story.v215_cult_diaspora_roma.c1:
-    text: "Присоединиться и поддержать (+2 реп., -2 стресс)"
+    text: "Присоединиться и поддержать"
   modern.story.v215_cult_diaspora_roma.c2:
-    text: "Сохранить тёплое впечатление (бесплатно)"
+    text: "Сохранить тёплое впечатление"
   modern.story.v215_cult_diaspora_jewish.title:
     text: "Сеть взаимопомощи еврейской диаспоры"
   modern.story.v215_cult_diaspora_jewish.body:
     text: "Общинный центр помогает новичкам с языковыми курсами, праздничными ужинами и профессиональными наставниками."
   modern.story.v215_cult_diaspora_jewish.c1:
-    text: "Присоединиться и поддержать (+2 реп., -2 стресс)"
+    text: "Присоединиться и поддержать"
   modern.story.v215_cult_diaspora_jewish.c2:
-    text: "Сохранить тёплое впечатление (бесплатно)"
+    text: "Сохранить тёплое впечатление"
   modern.story.v215_cult_diaspora_armenian.title:
     text: "Общинное объединение армянской диаспоры"
   modern.story.v215_cult_diaspora_armenian.body:
     text: "Школы наследия, музыкальные кружки и наставники диаспоры принимают вас в трансконтинентальную сеть поддержки."
   modern.story.v215_cult_diaspora_armenian.c1:
-    text: "Присоединиться и поддержать (+2 реп., -2 стресс)"
+    text: "Присоединиться и поддержать"
   modern.story.v215_cult_diaspora_armenian.c2:
-    text: "Сохранить тёплое впечатление (бесплатно)"
+    text: "Сохранить тёплое впечатление"
   modern.story.v215_cult_diaspora_kurdish.title:
     text: "Кружок языка и взаимопомощи курдской диаспоры"
   modern.story.v215_cult_diaspora_kurdish.body:
     text: "Волонтёры общины сохраняют поэзию, проводят уроки родного языка и поддерживают фонд взаимопомощи."
   modern.story.v215_cult_diaspora_kurdish.c1:
-    text: "Присоединиться и поддержать (+2 реп., -2 стресс)"
+    text: "Присоединиться и поддержать"
   modern.story.v215_cult_diaspora_kurdish.c2:
-    text: "Сохранить тёплое впечатление (бесплатно)"
+    text: "Сохранить тёплое впечатление"
   modern.story.v215_cult_diaspora_amazigh.title:
     text: "Культурное объединение амазигов"
   modern.story.v215_cult_diaspora_amazigh.body:
     text: "Мастера и педагоги развивают традиционное ткачество, каллиграфию тифинаг и сельские кооперативы."
   modern.story.v215_cult_diaspora_amazigh.c1:
-    text: "Присоединиться и поддержать (+2 реп., -2 стресс)"
+    text: "Присоединиться и поддержать"
   modern.story.v215_cult_diaspora_amazigh.c2:
-    text: "Сохранить тёплое впечатление (бесплатно)"
+    text: "Сохранить тёплое впечатление"
 
   # === Storylets: Homeland, Reunion, DNA, Expat, Safe Trauma ===
   modern.story.v215_homeland_pilgrimage.title:
@@ -810,46 +810,46 @@ strings:
   modern.story.v215_homeland_pilgrimage.body:
     text: "Прогулка по городу, о котором рассказывали бабушка и дедушка, связывает воедино десятилетия миграции и семейной памяти."
   modern.story.v215_homeland_pilgrimage.c1:
-    text: "Совершить поездку и записать семейные истории ($600, -6 стресс, +3 реп.)"
+    text: "Совершить поездку и записать семейные истории ($600)"
   modern.story.v215_homeland_pilgrimage.c2:
-    text: "Изучить архивы и карты из дома (бесплатно, +2 образ.)"
+    text: "Изучить архивы и карты из дома"
   modern.story.v215_homeland_pilgrimage.c3:
-    text: "Отложить поездку на другой сезон (бесплатно)"
+    text: "Отложить поездку на другой сезон"
   modern.story.v215_first_love_reunion.title:
     text: "Встреча спустя десятилетия"
   modern.story.v215_first_love_reunion.body:
     text: "Неожиданное письмо приходит от друга детства или первой любви, с кем вы не виделись двадцать-сорок лет."
   modern.story.v215_first_love_reunion.c1:
-    text: "Встретиться за неспешной чашкой кофе (-5 стресс, +3 отнош.)"
+    text: "Встретиться за неспешной чашкой кофе"
   modern.story.v215_first_love_reunion.c2:
-    text: "Ответить тёплым письмом с добрыми пожеланиями (бесплатно, -2 стресс)"
+    text: "Ответить тёплым письмом с добрыми пожеланиями"
   modern.story.v215_first_love_reunion.c3:
-    text: "Сохранить светлую память без встречи (бесплатно)"
+    text: "Сохранить светлую память без встречи"
   modern.story.v215_consumer_dna_secret.title:
     text: "ДНК-тест и неожиданные страницы семейной истории"
   modern.story.v215_consumer_dna_secret.body:
     text: "Генеалогический тест открыл неизвестную ветвь дальних родственников и давно хранившуюся семейную тайну."
   modern.story.v215_consumer_dna_secret.c1:
-    text: "Осторожно связаться с найденной ветвью семьи (+2 реп., +1 образ.)"
+    text: "Осторожно связаться с найденной ветвью семьи"
   modern.story.v215_consumer_dna_secret.c2:
-    text: "Открыто обсудить находку с близкими (+2 отнош.)"
+    text: "Открыто обсудить находку с близкими"
   modern.story.v215_consumer_dna_secret.c3:
-    text: "Осмыслить в тишине и не ворошить прошлое (бесплатно)"
+    text: "Осмыслить в тишине и не ворошить прошлое"
   modern.story.v215_expat_care_package.title:
     text: "Посылка с родины и праздничный звонок домой"
   modern.story.v215_expat_care_package.body:
     text: "Из дома пришла посылка со знакомыми специями, сладостями и открытками, а вечером состоялся долгий звонок через часовые пояса."
   modern.story.v215_expat_care_package.c1:
-    text: "Устроить ужин и отправить ответную посылку ($120, -5 стресс)"
+    text: "Устроить ужин и отправить ответную посылку ($120)"
   modern.story.v215_expat_care_package.c2:
-    text: "Провести вечер в долгом разговоре с родными (бесплатно, -3 стресс)"
+    text: "Провести вечер в долгом разговоре с родными"
   modern.story.personal_trauma_crisis.title:
     text: "Тяжёлое личное потрясение"
   modern.story.personal_trauma_crisis.body:
     text: "Внезапное тяжёлое личное потрясение выбивает почву из-под ног и оставляет глубокий эмоциональный след."
   modern.story.personal_trauma_crisis.c1:
-    text: "Обратиться к психотерапевту и за правовой поддержкой ($180, путь к восстановлению)"
+    text: "Обратиться к психотерапевту и за правовой поддержкой ($180)"
   modern.story.personal_trauma_crisis.c2:
-    text: "Опереться на поддержку близких и покой (бесплатно)"
+    text: "Опереться на поддержку близких и покой"
   modern.story.personal_trauma_crisis.c3:
-    text: "Сделать паузу и сосредоточиться на восстановлении (бесплатно)"
+    text: "Сделать паузу и сосредоточиться на восстановлении"

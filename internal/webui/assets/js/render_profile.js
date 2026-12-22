@@ -46,10 +46,11 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
   const statBar = (lbl, val, cap) => {
     const v = Math.round(Number(val || 0));
     const pct = Math.max(0, Math.min(100, v));
+    const capPct = cap ? Math.max(0, Math.min(100, Math.round(Number(cap)))) : 0;
     return `
       <div class="stat-bar-row">
-        <div class="kv-row"><span>${esc(lbl)}</span><span class="num bold">${v}/100${cap ? `<span class="meta-inline">${esc(t('prof.cap'))} ${Math.round(cap)}</span>` : ''}</span></div>
-        <div class="bar-track"><div class="bar-fill healthy" style="width:${pct}%"></div></div>
+        <div class="kv-row"><span>${esc(lbl)}</span><span class="num bold">${v}/100${cap ? `<span class="meta-inline">${esc(t('prof.cap'))} ${capPct}</span>` : ''}</span></div>
+        <div class="bar-track bar-track-cap"><div class="bar-fill accent" style="width:${pct}%"></div>${capPct ? `<span class="cap-tick" style="left:${capPct}%" title="${esc(t('prof.cap'))} ${capPct}"></span>` : ''}</div>
       </div>`;
   };
 
@@ -281,13 +282,23 @@ export function renderHealthLifestyleView(wrap, idData, lifeOpts, subsData, onAp
       </div>
     </div>`;
 
-  // 2. Elevated Weekly Life Rhythm (40 Blocks) — ZERO BW, uses Load / Нагрузка + (i)
+  // 2. Elevated Weekly Life Rhythm (40 Blocks) — Stitch 40-Block Visual Grid + Sliders
+  const slotCols = ['var(--accent)', 'var(--secondary, #486178)', 'var(--warning)', 'var(--positive)', 'var(--chart-4, #6d28d9)', 'var(--chart-6, #0f766e)'];
+  const visualBlocks = [];
+  blocks.forEach((cnt, idx) => {
+    for (let k = 0; k < Math.max(0, Math.min(40, cnt)); k++) {
+      if (visualBlocks.length < 40) visualBlocks.push(`<div class="rhythm-cell" style="background:${slotCols[idx % slotCols.length]}" title="${esc(slotLabels[idx])}"></div>`);
+    }
+  });
+  while (visualBlocks.length < 40) visualBlocks.push('<div class="rhythm-cell rhythm-cell-empty"></div>');
+
   const rhythmCardHTML = `
     <div class="card" id="life-rhythm-card">
       <div class="section-header-row">
         <strong class="card-title">${esc(ru ? 'Недельный ритм жизни · 40 блоков' : 'Weekly Life Rhythm · 40 Blocks')}</strong>
         <span class="pill pill-accent" id="rhythm-total-pill">${blocks.reduce((a, b) => a + b, 0)}/40 · ${esc(loadWord)} ${ar.rhythm_bw || 14} ${infoTip('tip.bw')}</span>
       </div>
+      <div class="rhythm-40-strip" aria-hidden="true">${visualBlocks.join('')}</div>
       <div class="action-row">
         ${['grind_career', 'upskill', 'network', 'scout_deals', 'recover'].map((pf) => `<button class="cmd-btn" data-rhythm-preset="${pf}" type="button">${esc(t('focus.' + pf, humanizeEnum(pf)))}</button>`).join('')}
         ${ar.custom_rhythm_active ? `<button class="cmd-btn" data-rhythm-reset="1" type="button">${esc(ru ? 'Сброс к фокусу' : 'Default Focus')}</button>` : ''}
@@ -295,7 +306,7 @@ export function renderHealthLifestyleView(wrap, idData, lifeOpts, subsData, onAp
       <div class="rhythm-grid">
         ${blocks.map((val, idx) => `
           <label class="rhythm-row">
-            <span class="small-note">${esc(slotLabels[idx])}</span>
+            <span class="small-note"><i class="leg-dot" style="background:${slotCols[idx % slotCols.length]};margin-right:5px;"></i>${esc(slotLabels[idx])}</span>
             <input type="range" min="0" max="28" value="${val}" data-rhythm-slot="${idx}">
             <span class="num bold" data-rhythm-val="${idx}">${val}</span>
           </label>`).join('')}
@@ -604,12 +615,15 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
       </div>
       <div class="card">
         <div class="section-title">${esc(ru ? 'Уход за пожилыми родителями' : 'Elder Care & Aging Parents')}</div>
-        ${parents.map((p) => `
+        ${parents.map((p) => {
+          const pid = p.parent_id || p.person_id || '';
+          return `
           <div class="sub-card">
             <div class="kv-row"><span><span class="bold">${esc(p.name)}</span><span class="meta-inline">${esc(formatAge(p.age_years, extra.lang))}</span></span><span class="pill">${esc(p.care_mode_tx || humanizeEnum(p.care_mode))}</span></div>
             <div class="muted small-note">${esc(p.care_need || '')} · ${esc(ru ? 'Качество' : 'Quality')} ${p.care_quality}%${p.monthly_cost ? ` · ${esc(p.monthly_cost)}` : ''}</div>
-            ${p.person_id && isAdult ? `<div class="action-row"><button class="cmd-btn" data-estrange-id="${esc(String(p.person_id))}" type="button">${esc(ru ? 'Прекратить общение' : 'Estrange / Cut Ties')}</button></div>` : ''}
-          </div>`).join('') || `<p class="muted small-note">${esc(ru ? 'Пожилых родителей, нуждающихся в уходе, сейчас нет.' : 'No parents currently requiring elder care.')}</p>`}
+            ${pid && isAdult ? `<div class="action-row"><button class="cmd-btn" data-estrange-id="${esc(String(pid))}" type="button">${esc(ru ? 'Прекратить общение' : 'Estrange / Cut Ties')}</button></div>` : ''}
+          </div>`;
+        }).join('') || `<p class="muted small-note">${esc(ru ? 'Пожилых родителей, нуждающихся в уходе, сейчас нет.' : 'No parents currently requiring elder care.')}</p>`}
       </div>
     </div>`;
 
@@ -641,11 +655,17 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
   const mm = (mobData && mobData.meta) || {};
   const pathways = (mobData && mobData.items) || [];
   const visas = Array.isArray(mm.visas) ? mm.visas : [];
+  const langs = Array.isArray(mm.languages) ? mm.languages : [];
+  const relCities = Array.isArray(mm.relocate_cities) ? mm.relocate_cities : [];
   const dests = (travelData && travelData.items) || [];
-  const targetLbl = mm.target_name || mm.target_iso3 || '';
+  const targetISO = mm.target_iso3 || '';
+  const targetLbl = mm.target_name || targetISO || '';
+  const filteredCities = targetISO
+    ? relCities.filter((c) => c.country_iso3 === targetISO || !c.is_current).slice(0, 14)
+    : relCities.filter((c) => !c.is_current).slice(0, 14);
 
   wrap.innerHTML = `
-    <div class="kpi-strip">
+    <div class="kpi-strip kpi-strip-4">
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Паспорта' : 'Passports')}</div><div class="kpi-val accent">${esc((mm.passports || []).join(', ') || '—')}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Налоговое резид.' : 'Tax Residency')}</div><div class="kpi-val">${esc(mm.tax_residency_iso3 || '—')}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Путь к ПМЖ' : 'PR Progress')}</div><div class="kpi-val">${mm.stay_months || 0}/${mm.pr_req_months || 60} ${esc(ru ? 'мес.' : 'm')}</div></div>
@@ -655,18 +675,55 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
       <div class="section-title">${esc(ru ? 'Визы и пути переезда' : 'Visa & Residency Pathways')}${targetLbl ? ` · ${esc(targetLbl)}` : ''}</div>
       <div class="data-table-wrap">
         <table class="data-table">
-          <thead><tr><th>${esc(ru ? 'Программа' : 'Pathway')}</th><th>${esc(ru ? 'Сбор' : 'Fee')}</th><th>${esc(ru ? 'Капитал' : 'Capital Req.')}</th><th class="num">${esc(ru ? 'Шанс' : 'Odds')}</th><th>${esc(ru ? 'Статус' : 'Status')}</th></tr></thead>
+          <thead><tr><th>${esc(ru ? 'Программа' : 'Pathway')}</th><th>${esc(ru ? 'Сбор' : 'Fee')}</th><th>${esc(ru ? 'Капитал' : 'Capital Req.')}</th><th class="num">${esc(ru ? 'Шанс' : 'Odds')}</th><th>${esc(ru ? 'Действие / Статус' : 'Action / Status')}</th></tr></thead>
           <tbody>${pathways.map((p) => `
             <tr>
               <td class="bold">${esc(p.name)}</td>
               <td>${esc(p.fee_text || '—')}</td>
               <td>${esc(p.min_capital || '—')}</td>
               <td class="num">${esc(p.odds_text || '—')}</td>
-              <td><span class="pill ${p.eligible ? 'pos' : ''}">${p.already_held ? esc(ru ? 'Оформлена' : 'Held') : p.eligible ? esc(ru ? 'Доступна' : 'Eligible') : esc(p.blocked || (ru ? 'Недоступна' : 'Locked'))}</span></td>
+              <td>${p.already_held
+                ? `<span class="pill pos">${esc(ru ? 'Оформлена' : 'Held')}</span>`
+                : p.eligible && p.command_type
+                  ? `<button class="cmd-btn cmd-primary" data-mob-cmd="${esc(p.command_type)}" data-mob-kind="${esc(p.kind || '')}" data-mob-iso="${esc(targetISO)}" type="button">${esc(p.command_type === 'apply_naturalization' ? (ru ? 'Подать на гражданство' : 'Naturalize') : (ru ? 'Подать на визу' : 'Apply Visa'))}</button>`
+                  : `<span class="pill">${esc(p.blocked || (ru ? 'Недоступна' : 'Locked'))}</span>`}</td>
             </tr>`).join('') || `<tr><td colspan="5" class="muted">${esc(ru ? 'Выберите страну на карте мира, чтобы изучить визовые программы.' : 'Select a country on the World Map to inspect visa pathways.')}</td></tr>`}</tbody>
         </table>
       </div>
     </div>
+    ${filteredCities.length ? `
+    <div class="card" id="relocate-cities-card">
+      <div class="section-title">${esc(ru ? 'Переезд в другой город' : 'Relocate to Another City')}</div>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>${esc(ru ? 'Город' : 'City')}</th><th>ISO3</th><th>${esc(ru ? 'Переезд' : 'Move Cost')}</th><th>${esc(ru ? 'Виза' : 'Visa Status')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead>
+          <tbody>${filteredCities.map((c) => `
+            <tr>
+              <td class="bold">${esc(c.name)}</td>
+              <td>${esc(c.country_iso3)}</td>
+              <td class="num">${esc(c.move_cost_text || '—')}</td>
+              <td><span class="pill ${c.eligible_now ? 'pos' : ''}">${esc(c.visa_status_text || '—')}</span></td>
+              <td>${c.is_current
+                ? `<span class="pill">${esc(ru ? 'Текущий' : 'Current')}</span>`
+                : c.eligible_now
+                  ? `<button class="cmd-btn cmd-primary" data-relocate-city-id="${esc(c.city_id)}" type="button">${esc(ru ? 'Переехать' : 'Relocate')}</button>`
+                  : `<span class="muted small-note">${esc(c.block_reason || (ru ? 'Нужна виза' : 'Visa Required'))}</span>`}</td>
+            </tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </div>` : ''}
+    ${langs.length ? `
+    <div class="card" id="language-courses-card">
+      <div class="section-title">${esc(ru ? 'Языковые курсы и уровень CEFR' : 'Language Courses & CEFR Proficiency')}</div>
+      <div class="card-grid-3">
+        ${langs.slice(0, 9).map((lg) => `
+          <div class="sub-card ${lg.IsActiveCourse || lg.is_active_course ? 'selected-card' : ''}">
+            <div class="kv-row"><strong>${esc(lg.Name || lg.name || lg.LangID || lg.lang_id)}</strong><span class="pill ${(lg.IsActiveCourse || lg.is_active_course) ? 'pos' : ''}">${esc(lg.CEFR || lg.cefr || 'A0')}</span></div>
+            <div class="muted small-note">${esc(lg.TuitionText || lg.tuition_text || '')}</div>
+            <button class="cmd-btn ${(lg.IsActiveCourse || lg.is_active_course) ? '' : 'cmd-primary'}" data-lang-course="${esc(lg.LangID || lg.lang_id)}" data-lang-stop="${(lg.IsActiveCourse || lg.is_active_course) ? '1' : '0'}" type="button">${(lg.IsActiveCourse || lg.is_active_course) ? esc(ru ? 'Остановить курс' : 'Stop Course') : esc(ru ? 'Учить язык' : 'Enroll Course')}</button>
+          </div>`).join('')}
+      </div>
+    </div>` : ''}
     <div class="card">
       <div class="section-title">${esc(ru ? 'Путешествия и штампы в паспорте' : 'Destination Travel & Passport Stamps')}</div>
       <div class="card-grid-3">
@@ -678,6 +735,26 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
       </div>
     </div>`;
 
+  wrap.querySelectorAll('[data-mob-cmd]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!onApply) return;
+      const cmd = btn.dataset.mobCmd;
+      if (cmd === 'apply_naturalization') onApply('apply_naturalization', { target_iso3: btn.dataset.mobIso });
+      else onApply('apply_visa', { target_iso3: btn.dataset.mobIso, kind: btn.dataset.mobKind || 'work_skilled' });
+    });
+  });
+  wrap.querySelectorAll('[data-relocate-city-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (onApply) onApply('relocate', { target_city_id: Number(btn.dataset.relocateCityId) });
+    });
+  });
+  wrap.querySelectorAll('[data-lang-course]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!onApply) return;
+      if (btn.dataset.langStop === '1') onApply('take_language_course', { language_id: '', stop: true });
+      else onApply('take_language_course', { language_id: btn.dataset.langCourse });
+    });
+  });
   wrap.querySelectorAll('[data-travel-iso]').forEach((btn) => {
     btn.addEventListener('click', () => onApply && onApply('take_vacation', { mode: 'abroad', target_iso3: btn.dataset.travelIso }));
   });

@@ -31,12 +31,14 @@ func (m *Model) RenderCareerMoneyView(hud sim.HUDView, width, bodyHeight int, co
 		lines := []string{
 			m.Theme.PanelTitle.Render(FitWidth(m.tr("ui.nav.career_money"), innerW)),
 			"",
-			m.Theme.Value.Render(FitWidth(m.tr("ui.minor_lock"), innerW)),
+		}
+		lines = append(lines, WrapStyledLines(m.tr("ui.minor_lock"), innerW, m.Theme.Value)...)
+		lines = append(lines,
 			"",
 			m.Theme.Muted.Render(FitWidth(fmt.Sprintf("%s: %d / 18   ·   %s: %.0f",
 				pickLang(ru, "Current Age", "Текущий возраст"), hud.AgeYears,
 				pickLang(ru, "Education", "Образование"), hud.Education), innerW)),
-		}
+		)
 		box := m.Theme.RenderPanel(boxW, 0, strings.Join(lines, "\n"))
 		return lipgloss.Place(width, bodyHeight, lipgloss.Center, lipgloss.Center, box)
 	}

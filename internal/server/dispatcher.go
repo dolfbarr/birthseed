@@ -983,6 +983,24 @@ func (s *Server) handleSimApplyLocked(ctx context.Context, params json.RawMessag
 				Message: msg,
 			}, nil
 		}
+		if errors.Is(err, sim.ErrInvalidCommand) {
+			msg := s.engine.FormatCommandError(lang, err)
+			if msg == "" || strings.HasPrefix(msg, "[missing:") || strings.Contains(msg, "sim: invalid command") {
+				raw := strings.ToLower(err.Error())
+				key := "ui.err.action_unavailable"
+				switch {
+				case strings.Contains(raw, "insufficient funds"):
+					key = "ui.err.invalid_choice_cash"
+				case strings.Contains(raw, "blocked") || strings.Contains(raw, "condition"):
+					key = "ui.err.invalid_choice_blocked"
+				}
+				msg = s.engine.RenderTextRef(lang, kernel.NewTextRef(key, nil))
+				if msg == "" || strings.HasPrefix(msg, "[missing:") {
+					msg = "Action could not be completed."
+				}
+			}
+			return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: msg}, nil
+		}
 		return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
 	}
 

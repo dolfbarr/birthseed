@@ -106,11 +106,11 @@ export const UI_DICT = {
     'focus.network': 'Social',
     'focus.scout_deals': 'Side Hustle',
     'focus.recover': 'Rest',
-    'focus.youth.grind_career': 'Schoolwork',
-    'focus.youth.upskill': 'Study & Curiosity',
-    'focus.youth.network': 'Friends & Family',
+    'focus.youth.grind_career': 'School',
+    'focus.youth.upskill': 'Study',
+    'focus.youth.network': 'Friends',
     'focus.youth.scout_deals': 'Hobbies',
-    'focus.youth.recover': 'Rest & Play',
+    'focus.youth.recover': 'Rest',
     'focus.hint.grind_career': 'Boosts job performance and promotions',
     'focus.hint.upskill': 'Accelerates education and skill growth',
     'focus.hint.network': 'Deepens bonds and social opportunities',
@@ -238,7 +238,9 @@ export const UI_DICT = {
     'intr.required': 'Decision Required',
     'intr.auto_resume': 'Auto-Play will resume after your choice',
     'intr.fork_here': 'What If? Fork Here',
-    'intr.hotkey_hint': 'Press 1–9 to choose',
+    'intr.minimize': 'Minimize',
+    'intr.reopen': 'Reopen Decision',
+    'intr.hotkey_hint': 'Press 1–9 to choose · Esc to minimize',
 
     // Actions Command Center
     'act.title': 'Action Command Center',
@@ -433,7 +435,7 @@ export const UI_DICT = {
     'focus.recover': 'Отдых',
     'focus.youth.grind_career': 'Школа',
     'focus.youth.upskill': 'Учёба',
-    'focus.youth.network': 'Семья и друзья',
+    'focus.youth.network': 'Друзья',
     'focus.youth.scout_deals': 'Хобби',
     'focus.youth.recover': 'Отдых',
     'focus.hint.grind_career': 'Ускоряет рост на работе и повышения',
@@ -558,7 +560,9 @@ export const UI_DICT = {
     'intr.required': 'Требуется решение',
     'intr.auto_resume': 'Автопрокрутка продолжится после выбора',
     'intr.fork_here': 'Что если? Развилка здесь',
-    'intr.hotkey_hint': 'Клавиши 1–9 для выбора',
+    'intr.minimize': 'Свернуть',
+    'intr.reopen': 'Вернуться к решению',
+    'intr.hotkey_hint': 'Клавиши 1–9 для выбора · Esc — свернуть',
 
     'act.title': 'Центр действий',
     'act.search': 'Поиск действий по названию, категории или эффекту…',
@@ -752,6 +756,16 @@ const ENUM_FALLBACKS = {
     social: 'Общение и поддержка',
     therapy: 'Психотерапия',
     substance: 'Снятие стресса (риск)',
+    life: 'Жизнь',
+    politics: 'Политика',
+    world: 'Мир',
+    event: 'Событие',
+    career: 'Карьера',
+    finance: 'Финансы',
+    health: 'Здоровье',
+    education: 'Образование',
+    crime: 'Право',
+    migration: 'Миграция',
   },
 };
 
@@ -792,18 +806,21 @@ export function humanizeEnum(raw) {
 
 export function formatCompactMoney(m) {
   if (!m) return '--';
-  const full = sanitizeCurrencyDisplay((m.display && m.display.formatted) || m.formatted || '--');
-  const minorStr = (m.display && m.display.minor_units) || m.minor_units;
+  const rawFull = (m.display && m.display.formatted) || m.formatted || '';
+  const full = rawFull ? sanitizeCurrencyDisplay(rawFull) : '';
+  const minorStr = (m.display && m.display.minor_units !== undefined ? m.display.minor_units : m.minor_units);
   const sym = sanitizeCurrencyDisplay((m.display && m.display.symbol) || m.symbol || '$');
-  if (!minorStr) return full;
+  if (minorStr === undefined || minorStr === null || minorStr === '') return full || '--';
   const n = Number(minorStr) / 100;
-  if (!Number.isFinite(n)) return full;
+  if (!Number.isFinite(n)) return full || '--';
   const sign = n < 0 ? '-' : '';
   const abs = Math.abs(n);
   if (abs >= 1e9) return `${sign}${sym}${(abs / 1e9).toFixed(2)}B`;
   if (abs >= 1e6) return `${sign}${sym}${(abs / 1e6).toFixed(2)}M`;
   if (abs >= 1e4) return `${sign}${sym}${(abs / 1e3).toFixed(1)}k`;
-  return full;
+  if (full) return full;
+  const fixed = abs >= 100 ? Math.round(abs).toLocaleString('en-US') : abs.toFixed(2);
+  return `${sign}${sym}${fixed}`;
 }
 
 export function infoTip(tipKey) {
