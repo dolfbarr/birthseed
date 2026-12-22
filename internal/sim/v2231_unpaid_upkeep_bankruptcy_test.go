@@ -192,4 +192,43 @@ func TestV2231YouthAllowanceCashflowAndAutoInvestParity(t *testing.T) {
 	if err := engAdult.State.Ledger.VerifyConservation(); err != nil {
 		t.Fatalf("ledger conservation after auto-invest: %v", err)
 	}
+
+	// Cover remaining AutoInvest modes/bases/guards cleanly.
+	if n := engAdult.RunMonthlyAutoInvest("en", sim.AutoInvestConfig{Mode: "off"}); n != 0 {
+		t.Fatalf("expected 0 orders when mode=off, got %d", n)
+	}
+	_ = engAdult.RunMonthlyAutoInvest("en", sim.AutoInvestConfig{Mode: "bonds", Basis: "cash_surplus", Pct: 10, ReserveMonths: 3})
+	_ = engAdult.RunMonthlyAutoInvest("en", sim.AutoInvestConfig{Mode: "index", Basis: "cash_surplus", Pct: 10, ReserveMonths: 3})
+	_ = engAdult.RunMonthlyAutoInvest("en", sim.AutoInvestConfig{Mode: "tech", Basis: "cash_surplus", Pct: 10, ReserveMonths: 3})
+	_ = engAdult.RunMonthlyAutoInvest("en", sim.AutoInvestConfig{Mode: "index", Basis: "net_income", Pct: 15, ReserveMonths: 6})
+	if n := engYouth.RunMonthlyAutoInvest("en", sim.AutoInvestConfig{Mode: "index", Basis: "cash_surplus", Pct: 25}); n != 0 {
+		t.Fatalf("expected minor blocked from auto-invest, got %d", n)
+	}
+
+	// 3. Cover query.social_hub and query.education (enrolled + earned degrees) + student_allowance cashflow.
+	if socView, errS := engAdult.WireQueryGenericView("en", "query.social_hub", nil); errS != nil || socView.View != "query.social_hub" {
+		t.Fatalf("query.social_hub failed: %v", errS)
+	}
+	engStu, err := sim.NewPlayableModernEngine(223120, kernel.CadenceMonthly, sim.LaunchOptions{
+		Mode:              modern.LaunchModeCustomBirth,
+		CountryISO3:       "GBR",
+		StartingAge:       20,
+		FamilyWealthClass: modern.FamilyClassAffluent,
+	})
+	if err != nil {
+		t.Fatalf("NewPlayableModernEngine student: %v", err)
+	}
+	stuEnt := engStu.State.Entities.Get(engStu.State.ActiveActorID)
+	stuPC, _, _ := kernel.GetComponent[modern.PersonComponent](stuEnt, engStu.Components, modern.CompPerson)
+	stuPC.SyncEnrolledDegrees([]modern.EnrolledDegree{{
+		Tier: modern.DegreeBachelors, MajorID: "cs_ict", CountryISO3: "GBR", MonthsLeft: 24, TotalMonths: 36,
+	}})
+	stuPC.EarnedDegrees = append(stuPC.EarnedDegrees, modern.EarnedDegree{
+		Tier: modern.DegreeVocational, MajorID: "applied_trades", CountryISO3: "GBR",
+	})
+	_ = kernel.SetComponent(stuEnt, engStu.Components, modern.CompPerson, stuPC)
+	_ = engStu.QueryCashflow("en")
+	if eduView, errE := engStu.WireQueryGenericView("en", "query.education", nil); errE != nil || eduView.Meta["enrolled_degrees"] == nil || eduView.Meta["earned_degrees"] == nil {
+		t.Fatalf("query.education missing enrolled/earned degrees: err=%v meta=%+v", errE, eduView.Meta)
+	}
 }
