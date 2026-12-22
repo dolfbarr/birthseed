@@ -88,6 +88,41 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 			if pc.SecondaryTrack != "" {
 				v.SecondaryTrackText = e.RenderTextRef(lang, kernel.NewTextRef("modern.track."+pc.SecondaryTrack, nil))
 			}
+			if pc.SecondaryTrackID != "" {
+				v.SecondaryTrackIDText = e.RenderTextRef(lang, kernel.NewTextRef("modern.sec_track."+pc.SecondaryTrackID, nil))
+			}
+			if pc.MagnetSchool != "" {
+				v.MagnetSchoolText = e.RenderTextRef(lang, kernel.NewTextRef("modern.magnet."+pc.MagnetSchool, nil))
+			}
+			if pc.NationalExamID != "" {
+				ex := modern.NationalExamForISO(e.countryISO3For(ws, pc.ResidenceCountryID, pc.CitizenshipCountryID))
+				v.NationalExamText = e.RenderTextRef(lang, kernel.NewTextRef(ex.LocaleKey, nil))
+				v.NationalExamScore = pc.NationalExamScore
+			}
+			v.ExamRetakeMonthsLeft = pc.ExamRetakeMonthsLeft
+			if pc.EnrolledStudyMode != "" && pc.EnrolledStudyMode != modern.StudyModeFullTime {
+				v.EnrolledStudyModeText = e.RenderTextRef(lang, kernel.NewTextRef("modern.study_mode."+pc.EnrolledStudyMode, nil))
+			}
+			if pc.SemesterExchange != nil && pc.SemesterExchange.MonthsLeft > 0 {
+				prog := e.RenderTextRef(lang, kernel.NewTextRef("modern.exchange."+pc.SemesterExchange.ProgramKey, nil))
+				v.SemesterExchangeText = fmt.Sprintf("%s (%s, %dm)", prog, pc.SemesterExchange.HostISO3, pc.SemesterExchange.MonthsLeft)
+			}
+			v.HIndex = pc.HIndex
+			for _, q := range pc.PersonalQuirks {
+				shortQ := strings.TrimPrefix(q, "quirk:")
+				v.PersonalQuirksText = append(v.PersonalQuirksText, e.RenderTextRef(lang, kernel.NewTextRef("modern.quirk."+shortQ, nil)))
+			}
+			v.MilitaryServiceMonths = pc.MilitaryServiceMonths
+			if pc.Military != nil {
+				v.MilitaryOfficerGrade = pc.Military.OfficerGrade
+				v.MilitaryPensionVested = pc.Military.PensionVested
+				v.MilitaryGIBillEligible = pc.Military.GIBillEligible
+				if pc.Military.AcademyActive {
+					if acad, okA := modern.MilitaryAcademyForISO(pc.Military.AcademyCountryISO3); okA {
+						v.MilitaryAcademyText = fmt.Sprintf("%s (%dm)", e.RenderTextRef(lang, kernel.NewTextRef(acad.LocaleKey, nil)), pc.Military.AcademyMonthsLeft)
+					}
+				}
+			}
 			v.EnrolledDegree = pc.EnrolledDegree
 			v.DegreeMonthsLeft = pc.DegreeMonthsLeft
 			resISO := e.countryISO3For(ws, pc.ResidenceCountryID, pc.CitizenshipCountryID)
@@ -898,7 +933,7 @@ func (e *Engine) QueryCharacter(lang string) CharacterView {
 				matchCount++
 			}
 		}
-		if matchCount < 6 {
+		if matchCount < 6 || e.trackHasUnrecertifiedLicense(actor, v.JobSearchTargetTrack, activeTags, workISO3) {
 			v.JobSearchFilterHint = e.buildJobSearchFilterHint(lang, actor, v.JobSearchTargetTrack, v.JobSearchTargetTrackText, earnedDegrees, actorDegrees, activeTags, workISO3, hasMeister)
 		}
 	}

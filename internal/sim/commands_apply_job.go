@@ -119,7 +119,13 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 		return ActionPlan{}, fmt.Errorf("%w: requires regulated faculty %q", ErrInvalidCommand, reqMaj)
 	}
 	if cdef.RequiredCredTag != "" && !slices.Contains(activeTags, cdef.RequiredCredTag) {
-		return ActionPlan{}, fmt.Errorf("%w: requires license %q in %s", ErrInvalidCommand, cdef.RequiredCredTag, tCC.ISO3)
+		// v2.17.0 G4: >= 60m Military Aviator flight duty grants direct ATPL eligibility for commercial airline roles.
+		aviatorATPLBypass := cdef.RequiredCredTag == "atpl_pilot" &&
+			(cdef.ID == "commercial_first_officer" || cdef.ID == "airline_captain") &&
+			modern.HasMilitaryAviatorATPLCredit(pc.Military)
+		if !aviatorATPLBypass {
+			return ActionPlan{}, fmt.Errorf("%w: requires license %q in %s", ErrInvalidCommand, cdef.RequiredCredTag, tCC.ISO3)
+		}
 	}
 	if cdef.RequireCleanRecord && len(pc.CriminalRecord) > 0 {
 		return ActionPlan{}, &ActionBlockedError{
@@ -293,6 +299,13 @@ func (h *applyJobHandler) Plan(state *kernel.WorldState, payload json.RawMessage
 	extraCred += modern.HobbyCareerExtraCredBonus(hobAct, cdef)
 	if cdef.ID == "commissioned_officer" && actor.Tags[modern.TagVeteranService] && expMatch.ExperienceOnlyDelta < 0.04 {
 		extraCred += 0.04
+	}
+	// v2.17.0 G2 & G3: Named research h-index boost on science/education and Civil-Service Exam fast-track on policy roles.
+	if cdef.TrackID == "science" || cdef.TrackID == "education" {
+		extraCred += modern.ResearchAcademicHiringBonus(pc.ResearchRecords, pc.HIndex)
+	}
+	if cdef.TrackID == "policy" && (actor.Tags[modern.TagCivilServiceCertified] || actor.Tags[modern.CivilServiceTagForISO(tCC.ISO3)]) {
+		extraCred += 0.18
 	}
 	jobTrack := cdef.TrackID
 	if jobTrack == "" {

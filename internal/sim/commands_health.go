@@ -48,8 +48,9 @@ type VacationPayload struct {
 }
 
 type SabbaticalPayload struct {
-	Months int  `json:"months,omitempty"` // 3, 6, or 12
-	Abroad bool `json:"abroad,omitempty"`
+	Months     int    `json:"months,omitempty"` // 3, 6, or 12
+	Abroad     bool   `json:"abroad,omitempty"`
+	TargetISO3 string `json:"target_iso3,omitempty"` // v2.17.0 G2: target destination ISO3 for sabbatical immersion & vacation-home synergy
 }
 
 type MedicalLeavePayload struct {
@@ -479,8 +480,19 @@ func (h *takeVacationHandler) Plan(state *kernel.WorldState, payload json.RawMes
 	for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
 		if pEnt := state.Entities.Get(edge.To); pEnt != nil && pEnt.Alive && pEnt.Kind == kernel.KindProperty {
 			if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, h.eng.Components, modern.CompProperty); okP && modern.NormalizePropertyUseMode(prop) == modern.PropUseVacation {
-				hasVacHome = true
-				break
+				if targetISO3 == "" {
+					hasVacHome = true
+					break
+				}
+				// v2.17.0 G2: Match PropUseVacation cost discounts strictly to owned vacation properties in TargetISO3.
+				if pCityEnt := state.Entities.Get(prop.CityID); pCityEnt != nil {
+					if pCity, okPC, _ := kernel.GetComponent[modern.CityComponent](pCityEnt, h.eng.Components, modern.CompCity); okPC {
+						if strings.EqualFold(resolveCountryISO3(state, h.eng.Components, pCity.CountryID), targetISO3) {
+							hasVacHome = true
+							break
+						}
+					}
+				}
 			}
 		}
 	}
@@ -572,9 +584,11 @@ func (h *takeVacationHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 			adjustRelKindStrength(ws, actor.ID, rk, 4)
 		}
 	case modern.TripCompFamily:
-		for _, rk := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelChild} {
+		for _, rk := range []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelChild, kernel.RelParent} {
 			adjustRelKindStrength(ws, actor.ID, rk, 3)
 		}
+	case "friends":
+		adjustRelKindStrength(ws, actor.ID, kernel.RelFriend, 3)
 	}
 
 	shock := modern.TripReliefShock(p.TripStyle, p.HasVacationHome)
@@ -610,12 +624,14 @@ func (h *takeVacationHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 // --- 4. Start Sabbatical ---
 
 type sabbaticalPlan struct {
-	ActorID   kernel.EntityID
-	HHPoolID  kernel.EntityID
-	Currency  kernel.ResourceID
-	Months    int
-	Abroad    bool
-	CostLocal kernel.Amount
+	ActorID         kernel.EntityID
+	HHPoolID        kernel.EntityID
+	Currency        kernel.ResourceID
+	Months          int
+	Abroad          bool
+	TargetISO3      string
+	HasVacationHome bool
+	CostLocal       kernel.Amount
 }
 
 type startSabbaticalHandler struct{ eng *Engine }
@@ -653,9 +669,42 @@ func (h *startSabbaticalHandler) Plan(state *kernel.WorldState, payload json.Raw
 	if remSab > 0 {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: int(remSab), Detail: "sabbatical cooldown active"}
 	}
+	targetISO := strings.ToUpper(strings.TrimSpace(p.TargetISO3))
+	abroad := p.Abroad
+	hasVacHome := false
+	if targetISO != "" {
+		tgt, okTgt := h.eng.resolveTargetCountrySnapshot(state, targetISO)
+		if !okTgt {
+			return ActionPlan{}, fmt.Errorf("%w: unknown sabbatical destination %q", ErrInvalidCommand, p.TargetISO3)
+		}
+		if !strings.EqualFold(targetISO, cc.ISO3) {
+			abroad = true
+			if modern.ActiveRuleset(h.eng.Bundle).IsSanctionedHardBan(targetISO) || tgt.SanctionRisk >= 0.85 {
+				return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "sabbatical destination restricted"}
+			}
+		}
+		for _, edge := range state.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+			if pEnt := state.Entities.Get(edge.To); pEnt != nil && pEnt.Alive && pEnt.Kind == kernel.KindProperty {
+				if prop, okP, _ := kernel.GetComponent[modern.PropertyComponent](pEnt, h.eng.Components, modern.CompProperty); okP && modern.NormalizePropertyUseMode(prop) == modern.PropUseVacation {
+					if pCityEnt := state.Entities.Get(prop.CityID); pCityEnt != nil {
+						if pCity, okPC, _ := kernel.GetComponent[modern.CityComponent](pCityEnt, h.eng.Components, modern.CompCity); okPC {
+							if strings.EqualFold(resolveCountryISO3(state, h.eng.Components, pCity.CountryID), targetISO) {
+								hasVacHome = true
+								break
+							}
+						}
+					}
+				}
+			}
+		}
+	}
 	var costLocal kernel.Amount
-	if p.Abroad {
-		costLocal, _ = h.eng.actorHealthServiceCost(state, actor, &city, &cc, sabbaticalAbrUSD, false)
+	if abroad {
+		baseUSD := sabbaticalAbrUSD
+		if hasVacHome {
+			baseUSD = (baseUSD * 55) / 100
+		}
+		costLocal, _ = h.eng.actorHealthServiceCost(state, actor, &city, &cc, baseUSD, false)
 		if !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, costLocal) {
 			return ActionPlan{}, &ActionBlockedError{
 				Status: wire.ActionStatusNeedCash, RequiredMinor: costLocal, RequiredCcy: cc.Currency,
@@ -674,7 +723,7 @@ func (h *startSabbaticalHandler) Plan(state *kernel.WorldState, payload json.Raw
 		Odds: &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: sabbaticalPlan{
 			ActorID: actor.ID, HHPoolID: cc.HouseholdPoolID, Currency: cc.Currency,
-			Months: months, Abroad: p.Abroad, CostLocal: costLocal,
+			Months: months, Abroad: abroad, TargetISO3: targetISO, HasVacationHome: hasVacHome, CostLocal: costLocal,
 		},
 	}, nil
 }
@@ -700,6 +749,34 @@ func (h *startSabbaticalHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	hc.SabbaticalAbroad = p.Abroad
 	if err := kernel.SetComponent(actor, h.eng.Components, modern.CompHealth, hc); err != nil {
 		return err
+	}
+	if p.TargetISO3 != "" {
+		if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, h.eng.Components, modern.CompPerson); okP {
+			if !slices.Contains(pc.VisitedISO3s, p.TargetISO3) {
+				pc.VisitedISO3s = append(pc.VisitedISO3s, p.TargetISO3)
+			}
+			profLang := modern.CountryLanguageProfileForISO(p.TargetISO3)
+			if len(profLang.PrimaryLangs) > 0 {
+				hl := profLang.PrimaryLangs[0]
+				if pc.LanguageFluencies == nil {
+					pc.LanguageFluencies = make(map[string]float64)
+				}
+				nextF := clampFloat(pc.LanguageFluencies[hl]+float64(p.Months)*1.5, 0, 100)
+				pc.LanguageFluencies[hl] = nextF
+				modern.RecordB2Achieved(&pc, hl, nextF)
+			}
+			modern.RecordMemoryAnchor(&pc, modern.MemoryAnchor{
+				ID: fmt.Sprintf("sabbatical_%s_%d", p.TargetISO3, ws.Clock.Tick), Kind: modern.AnchorKindMigration,
+				Tick: ws.Clock.Tick, AgeYears: pc.AgeYears, CityID: pc.ResidenceCityID,
+				Tag: "sabbatical:" + p.TargetISO3, Weight: 2,
+			})
+			_ = kernel.SetComponent(actor, h.eng.Components, modern.CompPerson, pc)
+		}
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.sabbatical_dest_started", map[string]kernel.ParamValue{
+			"Months":  kernel.IntParam(int64(p.Months)),
+			"Country": kernel.StrParam(p.TargetISO3),
+		}), nil)
+		return nil
 	}
 	ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.sabbatical_started", map[string]kernel.ParamValue{
 		"Months": kernel.IntParam(int64(p.Months)),

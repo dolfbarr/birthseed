@@ -139,6 +139,8 @@ type publishPaperPlan struct {
 	FeeLocal     kernel.Amount
 	DepthUSD     kernel.Amount
 	FinalOdds    float64
+	Topic        string
+	Field        string
 }
 
 type publishPaperHandler struct{ eng *Engine }
@@ -311,6 +313,16 @@ func (h *publishPaperHandler) Plan(state *kernel.WorldState, payload json.RawMes
 			FeeLocal:     feeLocal,
 			DepthUSD:     city.MonthlyDepthUSD,
 			FinalOdds:    odds.FinalOdds,
+			Topic:        p.Topic,
+			Field: func() string {
+				if pc.EnrolledMajor != "" {
+					return pc.EnrolledMajor
+				}
+				if len(pc.EarnedDegrees) > 0 {
+					return pc.EarnedDegrees[len(pc.EarnedDegrees)-1].MajorID
+				}
+				return "natural_sciences"
+			}(),
 		},
 	}, nil
 }
@@ -341,6 +353,26 @@ func (h *publishPaperHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 
 	if ws.RNG.Float64() < p.FinalOdds {
 		pc.PublicationsCount++
+		// v2.17.0 G2: Persist named ResearchRecord with JournalTier (1-3), Citations & HIndex.
+		topic := p.Topic
+		if topic == "" {
+			topic = modern.DefaultResearchTopicForFaculty(p.Field)
+		}
+		jTier := modern.JournalTierForRoll(
+			actor.BaseStats["core:stat:education"],
+			pc.Innate.Normalized().Intellect,
+			p.AdvisorRelID != 0,
+			ws.RNG.Float64(),
+		)
+		pc.ResearchRecords = append(pc.ResearchRecords, modern.ResearchRecord{
+			ID:            fmt.Sprintf("paper_%d_%d", ws.Clock.Tick, pc.PublicationsCount),
+			Title:         topic,
+			Field:         p.Field,
+			JournalTier:   jTier,
+			PublishedTick: ws.Clock.Tick,
+			Citations:     1,
+		})
+		pc.HIndex = modern.ComputeHIndex(pc.ResearchRecords)
 		if p.AdvisorRelID != 0 {
 			if aRel := ws.Graph.Get(p.AdvisorRelID); aRel != nil {
 				if aRel.Meta == nil {

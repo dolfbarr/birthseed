@@ -499,6 +499,11 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if err != nil || grossSalary <= 0 {
 			grossSalary = career.MonthlySalary
 		}
+		// v2.17.0 G3: Commodity-indexed pay (±15-25%) for agritech, mining, and energy tracks.
+		if !onSabbatical && !onMedicalLeave && !onParentalLeave && modern.IsCommodityIndexedTrack(career.TrackID, career.SectorID) {
+			cmdMult := modern.CommodityCycleMultiplier(ws, ctx.Components, career.EmployerCountryID)
+			grossSalary = modern.ApplyCommodityCycleToAmount(grossSalary, cmdMult)
+		}
 		if onMedicalLeave {
 			payRatio := kernel.Clamp(hc.MedicalLeavePayRatio, 0, 1)
 			payBps := int64(math.Round(payRatio * 10_000))
@@ -746,6 +751,18 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
+		// v2.17.0 G4: Military service months, aviator flight hours, GI-Bill, 20-year pension vesting,
+		// and Officer Promotion Boards with Up-or-Out separation.
+		if s.applyV2170MilitaryCareerTick(ctx, ent, pid, &pc, &career, empCC, hasEmpCC) {
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
+				return fmt.Errorf("save person component: %w", err)
+			}
+			if err := kernel.SetComponent(ent, ctx.Components, modern.CompCareer, career); err != nil {
+				return fmt.Errorf("save career component: %w", err)
+			}
+			continue
+		}
+
 		// 7a. Monthly restructuring layoff hazard (respects 12m healthy grace for all hires, 6m distressed active grace & 12m post-layoff cooldown unless firm nears bankruptcy).
 		cooldownOK := pid != ws.ActiveActorID || pc.LastLayoffTick == 0 || ws.Clock.Tick-pc.LastLayoffTick >= 12
 		healthyBaseline := firmDistress < 2 && empUnemp < 0.12
@@ -755,7 +772,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		}
 		tenureGraceOK := (!healthyBaseline && pid != ws.ActiveActorID) || career.TenureMonths >= minGrace
 		cDefLayoff, hasDefLayoff := s.careers[career.CareerDefID]
-		isLayoffImmune := modern.IsJudicialRole(career.CareerDefID) || (hasDefLayoff && cDefLayoff.LayoffImmune)
+		isLayoffImmune := modern.IsJudicialRole(career.CareerDefID) || modern.IsCommissionedOfficerRole(career.CareerDefID) || (hasDefLayoff && cDefLayoff.LayoffImmune)
 		if !isLayoffImmune && pc.PendingLayoff == nil && (firmDistress >= 5 || (tenureGraceOK && cooldownOK)) {
 			roleRisk := 0.03
 			if hasDefLayoff && cDefLayoff.LayoffRisk > 0 {

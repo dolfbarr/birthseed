@@ -214,6 +214,36 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	actor.BaseStats["core:stat:credit_score"] = clampFloat(actor.BaseStats["core:stat:credit_score"]+chosen.CreditDelta, 300, 850)
 
 	pcDirty := false
+	// v2.17.0 G1: Record MemoryAnchor for Teen First Crush/Dating, scale Bullying reporting by governance/school tier, and handle futoko resolution.
+	if hasPC {
+		switch st.ID {
+		case "v217_teen_first_crush", "v217_adolescent_dating":
+			if choiceID != "keep_it_secret" {
+				modern.RecordMemoryAnchor(&pc, modern.MemoryAnchor{
+					ID: fmt.Sprintf("teen_crush_%d", ws.Clock.Tick), Kind: modern.AnchorKindChildhood,
+					Tick: ws.Clock.Tick, AgeYears: pc.AgeYears, CityID: pc.ResidenceCityID,
+					Tag: "teen_first_crush", Weight: 2,
+				})
+				pcDirty = true
+			}
+		case "v217_schoolyard_bullying", "v217_cyberbullying_groupchat":
+			rol := 0.65
+			if ctyEnt := ws.Entities.Get(pc.ResidenceCountryID); ctyEnt != nil {
+				if cc, okC, _ := kernel.GetComponent[modern.CountryComponent](ctyEnt, e.Components, modern.CompCountry); okC && cc.RuleOfLaw > 0 {
+					rol = cc.RuleOfLaw
+				}
+			}
+			odds := modern.BullyingResolutionOdds(choiceID, rol, pc.ChildSchoolPlan, pc.Innate.Normalized().Charisma)
+			if ws.RNG.Float64() < odds {
+				actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]-4, 0, 100)
+			} else {
+				actor.BaseStats["core:stat:stress"] = clampFloat(actor.BaseStats["core:stat:stress"]+5, 0, 100)
+			}
+		case "v217_futoko_school_refusal":
+			pc.FutokoActive = false
+			pcDirty = true
+		}
+	}
 	if hasPC && st.OneShot && !slices.Contains(pc.FiredOneShotStorylets, st.ID) {
 		pc.FiredOneShotStorylets = append(pc.FiredOneShotStorylets, st.ID)
 		pcDirty = true

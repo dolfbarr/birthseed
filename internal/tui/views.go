@@ -1065,9 +1065,16 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 				}
 			}
 			if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
+				studyLine := fmt.Sprintf("%s (%s)", enrolledStudyLabel(ch), sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang))
+				if ch.EnrolledStudyModeText != "" {
+					studyLine += " · " + ch.EnrolledStudyModeText
+				}
+				if ch.SemesterExchangeText != "" {
+					studyLine += " · " + ch.SemesterExchangeText
+				}
 				b = append(b, RenderWrappedKV(
 					pickLang(ru, "Studying", "Учёба"),
-					fmt.Sprintf("%s (%s)", enrolledStudyLabel(ch), sim.FormatHumanDuration(ch.DegreeMonthsLeft, m.Lang)),
+					studyLine,
 					w, m.Theme.Label, m.Theme.Badge)...)
 			} else {
 				degText := pickLang(ru, "None", "нет")
@@ -1078,8 +1085,22 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 				if ch.HasScholarshipVoucher {
 					grantNote = pickLang(ru, " [Grant -100% -> U]", " [Грант -100% -> U]")
 				}
-				b = append(b, RenderWrappedKV(pickLang(ru, "School", "Школа"), ch.SchoolStatusText, w, m.Theme.Label, m.Theme.Value)...)
+				schoolVal := ch.SchoolStatusText
+				if ch.SecondaryTrackIDText != "" {
+					schoolVal += " · " + ch.SecondaryTrackIDText
+				}
+				if ch.MagnetSchoolText != "" {
+					schoolVal += " (" + ch.MagnetSchoolText + ")"
+				}
+				b = append(b, RenderWrappedKV(pickLang(ru, "School", "Школа"), schoolVal, w, m.Theme.Label, m.Theme.Value)...)
 				b = append(b, RenderWrappedKV(pickLang(ru, "Degrees", "Дипломы"), degText+grantNote, w, m.Theme.Label, m.Theme.Badge)...)
+			}
+			if ch.NationalExamScore > 0 || ch.ExamRetakeMonthsLeft > 0 {
+				exVal := fmt.Sprintf("%s: %.0f", ch.NationalExamText, ch.NationalExamScore)
+				if ch.ExamRetakeMonthsLeft > 0 {
+					exVal += fmt.Sprintf(" · %s (%dm)", m.tr("modern.delta.exam_retake"), ch.ExamRetakeMonthsLeft)
+				}
+				b = append(b, RenderWrappedKV(m.tr("modern.delta.school_option"), exVal, w, m.Theme.Label, m.Theme.Badge)...)
 			}
 
 			b = append(b, "")
@@ -1127,10 +1148,29 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 
 			if ch.PublicationsCount > 0 || ch.PatentsCount > 0 {
 				ipVal := fmt.Sprintf(pickLang(ru, "%d papers · %d patents", "%d публ. · %d пат."), ch.PublicationsCount, ch.PatentsCount)
+				if ch.HIndex > 0 {
+					ipVal += fmt.Sprintf(" · h=%d", ch.HIndex)
+				}
 				if ch.MonthlyRoyaltyText != "" {
 					ipVal += fmt.Sprintf(" · %s%s %s", ch.MonthlyRoyaltyText, perMo, pickLang(ru, "IP", "роялти"))
 				}
 				b = append(b, RenderWrappedKV(pickLang(ru, "Research", "Наука"), ipVal, w, m.Theme.Label, m.Theme.Badge)...)
+			}
+			if ch.MilitaryServiceMonths > 0 || ch.MilitaryAcademyText != "" {
+				var milParts []string
+				if ch.MilitaryAcademyText != "" {
+					milParts = append(milParts, ch.MilitaryAcademyText)
+				}
+				if ch.MilitaryServiceMonths > 0 {
+					milParts = append(milParts, fmt.Sprintf("%dm", ch.MilitaryServiceMonths))
+				}
+				if ch.MilitaryOfficerGrade > 0 {
+					milParts = append(milParts, fmt.Sprintf("O-%d", ch.MilitaryOfficerGrade))
+				}
+				if ch.MilitaryPensionVested {
+					milParts = append(milParts, "20y DB")
+				}
+				b = append(b, RenderWrappedKV(m.tr("modern.delta.military_academy"), strings.Join(milParts, " · "), w, m.Theme.Label, m.Theme.Positive)...)
 			}
 			if ch.SeveranceMonthsLeft > 0 {
 				b = append(b, RenderWrappedKV(

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
@@ -146,6 +147,23 @@ func (e *Engine) evaluateItemEligibility(
 					res.RecertFeeMult = rec.FeeMult
 					res.RecertOddsDelta = rec.OddsDelta
 					res.RecertLabelKey = rec.LabelKey
+					// v2.17.0 G3: Cross-system medical/legal relicensing requires host-language >= B2
+					// and prevents duplicate applications while an adaptation bridge is in progress.
+					for _, ad := range pc.LicenseAdaptations {
+						if ad.ItemDefID == def.ID && strings.EqualFold(ad.TargetISO3, cc.ISO3) && ad.MonthsLeft > 0 {
+							res.Eligible = false
+							res.CooldownMonths = ad.MonthsLeft
+							res.ReasonEN = fmt.Sprintf("Adaptation (%dm left)", ad.MonthsLeft)
+							res.RawErr = "foreign_relicensing_adaptation_in_progress"
+							return res
+						}
+					}
+					reqB2, _ := modern.ForeignRelicensingAdaptationPolicy(ownedIC.JurisdictionISO3, cc.ISO3, def.ID)
+					if reqB2 && !modern.HasHostLanguageB2(pc.LanguageFluencies, cc.ISO3) {
+						res.Eligible = false
+						res.ReasonEN = "Host Language B2+"
+						res.RawErr = "modern.err.foreign_relicensing_b2"
+					}
 					return res
 				}
 			}
@@ -567,6 +585,9 @@ func (e *Engine) computeCredentialExamOddsWithRecert(state *kernel.WorldState, a
 	}
 	if elig.NeedsRecert && elig.RecertOddsDelta != 0 && elig.RecertLabelKey != "" {
 		factors = append(factors, statsdb.OddsFactor{LabelKey: elig.RecertLabelKey, Delta: elig.RecertOddsDelta})
+	}
+	if def.ID == "atpl_pilot_license" && modern.HasMilitaryAviatorATPLCredit(pc.Military) {
+		factors = append(factors, statsdb.OddsFactor{LabelKey: "modern.odds.experience", Delta: 0.30})
 	}
 	return statsdb.ComputeOdds(def.ExamBaseOdds, factors)
 }
@@ -1372,11 +1393,14 @@ func (e *Engine) resolveCareerLayoffNotice(ctx *kernel.TickContext, choiceID str
 // --- Voluntary Resignation Command (v0.8.2 Locked Option B) ---
 
 type resignJobPlan struct {
-	ActorID      kernel.EntityID
-	EmployerID   kernel.EntityID
-	RoleKey      string
-	BWCost       int
-	StressRelief float64
+	ActorID       kernel.EntityID
+	EmployerID    kernel.EntityID
+	RoleKey       string
+	BWCost        int
+	StressRelief  float64
+	BuyoutLocal   kernel.Amount
+	BuyoutCcy     kernel.ResourceID
+	BuyoutTreasID kernel.EntityID
 }
 
 type resignJobHandler struct{ eng *Engine }
@@ -1385,7 +1409,7 @@ func (h *resignJobHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Ac
 	if len(state.PendingInterrupts) > 0 {
 		return ActionPlan{}, ErrPendingInterrupt
 	}
-	actor, pc, _, _, err := h.eng.activeActorContext(state)
+	actor, pc, city, cc, err := h.eng.activeActorContext(state)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -1446,16 +1470,32 @@ func (h *resignJobHandler) Plan(state *kernel.WorldState, _ json.RawMessage) (Ac
 			Delta:  fmt.Sprintf("-%d", car.BandwidthCost),
 		})
 	}
+	var buyoutLocal kernel.Amount
+	if car.TrackID == "military" && pc.Military != nil && pc.Military.ObligationMonthsLeft > 0 {
+		scaledW := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+		buyoutLocal = modern.MilitaryAcademyBuyoutLocal(pc.Military.ObligationMonthsLeft, scaledW)
+		if buyoutLocal > 0 {
+			deltas = append(deltas, PlanDelta{
+				Label:    kernel.NewTextRef("modern.delta.military_buyout", nil),
+				After:    h.eng.FormatDisplayMoney(buyoutLocal, cc.Currency),
+				Delta:    "-" + h.eng.FormatDisplayMoney(buyoutLocal, cc.Currency),
+				DeltaRef: signedMoneyBilingualRef(h.eng, -buyoutLocal, cc.Currency),
+			})
+		}
+	}
 	return ActionPlan{
 		CommandType:      CmdResignJob,
 		GuaranteedDeltas: deltas,
 		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: resignJobPlan{
-			ActorID:      actor.ID,
-			EmployerID:   car.EmployerID,
-			RoleKey:      roleKey,
-			BWCost:       car.BandwidthCost,
-			StressRelief: stressRelief,
+			ActorID:       actor.ID,
+			EmployerID:    car.EmployerID,
+			RoleKey:       roleKey,
+			BWCost:        car.BandwidthCost,
+			StressRelief:  stressRelief,
+			BuyoutLocal:   buyoutLocal,
+			BuyoutCcy:     cc.Currency,
+			BuyoutTreasID: cc.TreasuryID,
 		},
 	}, nil
 }
@@ -1487,6 +1527,23 @@ func (h *resignJobHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 
 	// 1. Preserve full track tenure & peak rung on CareerHistory BEFORE zeroing active employment.
 	pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, car, ws.Clock.Tick, 0)
+	// v2.17.0 G4: Settle early-resignation buyout penalty if breaking an active military academy obligation.
+	if p.BuyoutLocal > 0 && p.BuyoutTreasID != 0 && p.BuyoutCcy != "" {
+		bal := ws.Ledger.Balance(actor.ID, p.BuyoutCcy)
+		pay := p.BuyoutLocal
+		if pay > bal {
+			pay = bal
+		}
+		if pay > 0 {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, actor.ID, p.BuyoutTreasID, p.BuyoutCcy, pay, "military:academy_buyout", false)
+		}
+		if pc.Military != nil {
+			pc.Military.ObligationMonthsLeft = 0
+		}
+		ctx.RecordChronicle("finance", kernel.NewTextRef("modern.chron.military_buyout_paid", map[string]kernel.ParamValue{
+			"Amount": kernel.MoneyValParam(pay, p.BuyoutCcy),
+		}), nil)
+	}
 
 	// 2. Decrement employer firm headcount cleanly (floor 1).
 	if empEnt := ws.Entities.Get(car.EmployerID); empEnt != nil && empEnt.Alive {

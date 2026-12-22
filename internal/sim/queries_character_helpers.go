@@ -66,6 +66,33 @@ func (e *Engine) monthlyPayrollPensionLocal(
 	return modern.ConvertCurrencyFX(ws, amtTaxCcy, taxCC.Currency, residenceCC.Currency)
 }
 
+func (e *Engine) trackHasUnrecertifiedLicense(actor *kernel.Entity, trackID string, activeTags []string, workISO3 string) bool {
+	if e == nil || e.Bundle == nil || e.State == nil || actor == nil || trackID == "" {
+		return false
+	}
+	itemIDs := make([]string, 0, len(e.Bundle.Items))
+	for id := range e.Bundle.Items {
+		itemIDs = append(itemIDs, id)
+	}
+	slices.Sort(itemIDs)
+	for _, c := range e.Bundle.CareerList() {
+		if c.TrackID != trackID || c.RequiredCredTag == "" || slices.Contains(activeTags, c.RequiredCredTag) {
+			continue
+		}
+		for _, id := range itemIDs {
+			it := e.Bundle.Items[id]
+			if !it.JurisdictionScoped || !slices.Contains(it.GrantedTags, c.RequiredCredTag) {
+				continue
+			}
+			if _, ic, has := e.findOwnedItemByDef(e.State, actor.ID, it.ID); has && ic.JurisdictionISO3 != "" &&
+				!modern.EvaluateLicenseReciprocity(ic.JurisdictionISO3, workISO3, it.ID).AutomaticRecognition {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (e *Engine) buildJobSearchFilterHint(
 	lang string,
 	actor *kernel.Entity,

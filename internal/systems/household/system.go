@@ -467,6 +467,15 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					fullTimeEmployed := hasGeo && hasCar && car.EmployerID != 0 && scaledWage > 0 && car.MonthlySalary >= (scaledWage*55)/100
 					studyFocused := ent.ID == ws.ActiveActorID && ws.Focus == kernel.FocusUpskill
 					annHaz := modern.AnnualDegreeDropoutHazard(spec.Tier, ent.BaseStats["core:stat:education"], ent.BaseStats[statStress], pc.Innate, pc.CongenitalTraits, fullTimeEmployed, deg.InstitutionTier, studyFocused)
+					if fullTimeEmployed {
+						// v2.17.0 G2: Part-time evening & open university halve the working-student dropout penalty.
+						if dropMult := modern.StudyModeWorkingDropoutMult(deg.StudyMode); dropMult < 1.0 {
+							noWorkHaz := modern.AnnualDegreeDropoutHazard(spec.Tier, ent.BaseStats["core:stat:education"], ent.BaseStats[statStress], pc.Innate, pc.CongenitalTraits, false, deg.InstitutionTier, studyFocused)
+							if annHaz > noWorkHaz {
+								annHaz = noWorkHaz + (annHaz-noWorkHaz)*dropMult
+							}
+						}
+					}
 					if degIdx > 0 {
 						annHaz = kernel.Clamp(annHaz+0.04*float64(degIdx), 0.01, 0.70)
 					}
@@ -481,6 +490,14 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					}
 					if kernel.SplitRNG(ws.Seed, reviewTag, ent.ID, ws.Clock.Tick).Float64() < pCheck {
 						droppedOut = true
+						// v2.17.0 G2: Preserve completed months in CompletedCreditsByFaculty so dropouts keep 50-75% carryover.
+						totalMo := deg.TotalMonths
+						if totalMo <= 0 {
+							totalMo = spec.DurationMonths
+						}
+						if compMo := totalMo - deg.MonthsLeft; compMo > 0 && deg.MajorID != "" {
+							pc.CompletedCreditsByFaculty = modern.RecordDroppedDegreeCredits(pc.CompletedCreditsByFaculty, deg.MajorID, compMo)
+						}
 						activatePendingStudentLoans(ctx, ent, &pc, spec.Tier)
 						dropStress := 8.0 * modern.StressGainMult(pc.Innate, pc.CongenitalTraits)
 						ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+dropStress, 0, 100)
@@ -584,6 +601,29 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					}
 					graduatedAny = true
 					gradAwardISO = awardISO
+					// v2.17.0 G2: Master's / PhD thesis defense milestone into ResearchRecords.
+					if spec.Tier == modern.DegreeMasters || spec.Tier == modern.DegreePhD {
+						topic := deg.ThesisTopic
+						if topic == "" {
+							topic = modern.DefaultResearchTopicForFaculty(majorID)
+						}
+						pc.ResearchRecords = append(pc.ResearchRecords, modern.ResearchRecord{
+							ID:            fmt.Sprintf("thesis_%d_%d", ws.Clock.Tick, len(pc.ResearchRecords)+1),
+							Title:         topic,
+							Field:         majorID,
+							JournalTier:   2,
+							PublishedTick: ws.Clock.Tick,
+							Citations:     1,
+							IsThesis:      true,
+							DegreeTier:    spec.Tier,
+						})
+						pc.HIndex = modern.ComputeHIndex(pc.ResearchRecords)
+						if ent.ID == ws.ActiveActorID {
+							ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.thesis_defended", map[string]kernel.ParamValue{
+								"Topic": kernel.StrParam(topic),
+							}), nil)
+						}
+					}
 					if ent.ID == ws.ActiveActorID {
 						degFullKey, _ := modern.DegreeLocaleKeys(awardISO, spec.Tier, majorID)
 						ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.degree_graduated", map[string]kernel.ParamValue{
@@ -670,7 +710,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			}
 		}
 
-		// 3. Monthly conscription progression, natural aging, childhood milestones, bucket list, periodic life journal & mortality curve.
+		// 3. v2.17.0 monthly lifecycle hooks, conscription progression, natural aging, childhood milestones, bucket list, periodic life journal & mortality curve.
+		s.tickV2170Monthly(ctx, ent, &pc, city, country, hasGeo)
 		ProcessConscriptionTick(ctx, ent, &pc, city, country, hasGeo)
 		s.applyAgingAndMortality(ctx, ent, &pc, city, country, hasGeo)
 		expireTermLifeIfAgedOut(ctx, ent, &pc)
@@ -1091,12 +1132,20 @@ func (s *System) computeStressContext(
 		if isStudent && !onServicePause {
 			for _, deg := range activeDegreesBW {
 				if spec, ok := modern.DegreeSpecFor(deg.Tier); ok {
-					used += spec.BandwidthCost
+					used += modern.StudyModeBandwidthCost(spec.BandwidthCost, deg.StudyMode)
 				}
 				if deg.MinorMajorID != "" {
 					used += 4
 				}
 			}
+		}
+		if pc.ExamRetakeMonthsLeft > 0 {
+			used += modern.ExamRetakeBWCost
+			bwBrk.CivicOpsBW += modern.ExamRetakeBWCost
+		}
+		if pc.Military != nil && pc.Military.AcademyActive {
+			used += modern.MilitaryAcademyBWCost
+			bwBrk.CivicOpsBW += modern.MilitaryAcademyBWCost
 		}
 		used += sideHustleBW
 		if langBW > 0 {
@@ -2622,7 +2671,8 @@ func (s *System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Ent
 	isActiveChild := func() bool {
 		return ws.ActiveActorID != 0 && ent.ID != ws.ActiveActorID && len(ws.Graph.FindBetween(ws.ActiveActorID, ent.ID, kernel.RelChild)) > 0
 	}
-	if prevAge < 6 && age >= 6 {
+	currentMonth := int(ws.Clock.Tick%12) + 1
+	if modern.ShouldEnterPrimarySchoolAtTick(*pc, prevAge, age, cc.ISO3, currentMonth) {
 		enrolled := true
 		if hasGeo && cc.PrimaryEnrollRate > 0 {
 			rng := kernel.SplitRNG(ws.Seed, "school_primary", ent.ID, ws.Clock.Tick)
@@ -2675,6 +2725,14 @@ func (s *System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Ent
 		if enrolled {
 			pc.SecondaryEnrolled = true
 			pc.SchoolStatus = modern.SchoolStatusEnrolled
+			if pc.SecondaryTrackID == "" {
+				pc.SecondaryTrackID = modern.AssignCountrySecondaryTrack(cc.ISO3, ent.BaseStats["core:stat:education"], pc.Innate, pc.StartingWealthTier, pc.ChildSchoolPlan)
+				if ent.ID == ws.ActiveActorID && pc.SecondaryTrackID != "" {
+					ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.secondary_track_assigned", map[string]kernel.ParamValue{
+						"Track": kernel.RefParam(kernel.NewTextRef("modern.sec_track."+pc.SecondaryTrackID, nil)),
+					}), nil)
+				}
+			}
 			if pc.SecondaryTrack == "" {
 				if isActiveChild() {
 					pc.SecondaryTrack = modern.PickChildSecondaryTrack(*pc, ws.Seed, ent.ID, ws.Clock.Tick)
@@ -2739,6 +2797,28 @@ func (s *System) applyAgingAndMortality(ctx *kernel.TickContext, ent *kernel.Ent
 				ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+12.0*modern.StressGainMult(pc.Innate, pc.CongenitalTraits), 0, 100)
 				if ent.ID == ws.ActiveActorID {
 					recordSchoolExam(ctx, ent, pc, "graduation", 36.0)
+					// v2.17.0 G1: Named high-stakes national entrance exam determining domestic uni tier eligibility.
+					exam := modern.NationalExamForISO(cc.ISO3)
+					pc.NationalExamID = exam.ID
+					relAdv := modern.RelativeAgeAdvantage(cc.ISO3, pc.BirthMonth, pc.SchoolEntryChoice)
+					noise := kernel.SplitRNG(ws.Seed, "nat_exam_grad", ent.ID, ws.Clock.Tick).Float64()*2.0 - 1.0
+					pc.NationalExamScore = modern.ComputeNationalExamScore(
+						ent.BaseStats["core:stat:education"],
+						ent.BaseStats[statStress],
+						pc.Innate,
+						pc.CongenitalTraits,
+						pc.MagnetSchool,
+						pc.SecondaryTrackID,
+						pc.ExamRetakeCount,
+						relAdv,
+						noise,
+					)
+					maxTier := modern.MaxUniTierForExamScore(exam, pc.NationalExamScore)
+					ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.nat_exam_completed", map[string]kernel.ParamValue{
+						"Exam":  kernel.RefParam(kernel.NewTextRef(exam.LocaleKey, nil)),
+						"Score": kernel.StrParam(fmt.Sprintf("%.0f", pc.NationalExamScore)),
+						"Tier":  kernel.RefParam(kernel.NewTextRef("modern.uni_tier."+string(maxTier), nil)),
+					}), nil)
 					ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.graduated_secondary", map[string]kernel.ParamValue{
 						"City": kernel.EntityParam(pc.ResidenceCityID),
 					}), nil)

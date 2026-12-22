@@ -2124,7 +2124,7 @@ careers:
     branch: "core"
     grade_key: "entry"
     rung: 1
-    next_career_id: "air_traffic_controller"
+    next_career_id: "train_driver"
     required_degree: "vocational"
     required_majors: ["aviation_maritime", "applied_trades"]
     preferred_specs: ["atc_rail_ops"]
@@ -2135,6 +2135,40 @@ careers:
     bandwidth_cost: 46
     remote_tier: "onsite"
     layoff_risk: 0.02
+  - id: "train_driver"
+    sector_id: "energy"
+    track_id: "transport"
+    branch: "ic"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "rail_operations_manager"
+    required_degree: "vocational"
+    required_majors: ["applied_trades", "aviation_maritime"]
+    preferred_specs: ["atc_rail_ops"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.train_driver"
+    min_education: 36
+    wage_mult: 1.32
+    bandwidth_cost: 46
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "rail_operations_manager"
+    sector_id: "energy"
+    track_id: "transport"
+    branch: "management"
+    grade_key: "manager"
+    rung: 3
+    next_career_id: "national_transit_director"
+    required_degree: "bachelors"
+    required_majors: ["business_management", "aviation_maritime", "civil_mech_eng"]
+    preferred_specs: ["atc_rail_ops", "supply_chain"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.rail_operations_manager"
+    min_education: 52
+    wage_mult: 1.78
+    bandwidth_cost: 50
+    remote_tier: "onsite"
+    layoff_risk: 0.01
   - id: "air_traffic_controller"
     sector_id: "energy"
     track_id: "transport"
@@ -3238,3 +3272,171 @@ careers:
     bandwidth_cost: 46
     remote_tier: "global"
     layoff_risk: 0.05
+
+  # --- Y. v2.17.0 Library & Archival Ladder (education track, 3 roles) ---
+  - id: "library_assistant"
+    sector_id: "consumer"
+    track_id: "education"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "librarian"
+    required_majors: ["humanities_languages"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.library_assistant"
+    min_education: 30
+    wage_mult: 0.82
+    bandwidth_cost: 40
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "librarian"
+    sector_id: "consumer"
+    track_id: "education"
+    branch: "ic"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "chief_archivist"
+    required_degree: "bachelors"
+    required_majors: ["humanities_languages"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.librarian"
+    min_education: 48
+    wage_mult: 1.12
+    bandwidth_cost: 42
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+  - id: "chief_archivist"
+    sector_id: "consumer"
+    track_id: "education"
+    branch: "management"
+    grade_key: "senior"
+    rung: 3
+    next_career_id: "university_dean"
+    required_degree: "masters"
+    required_majors: ["humanities_languages", "public_policy_diplomacy"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.chief_archivist"
+    min_education: 62
+    wage_mult: 1.52
+    bandwidth_cost: 44
+    remote_tier: "onsite"
+    layoff_risk: 0.01
+
+  # --- Z. v2.17.0 Bar & Beverage Ladder (hospitality track, 2 roles) ---
+  - id: "bartender_mixologist"
+    sector_id: "consumer"
+    track_id: "hospitality"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "head_sommelier_bar_mgr"
+    required_majors: ["hospitality_culinary"]
+    preferred_specs: ["culinary_arts"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.bartender_mixologist"
+    min_education: 18
+    wage_mult: 0.82
+    bandwidth_cost: 44
+    remote_tier: "onsite"
+    layoff_risk: 0.05
+  - id: "head_sommelier_bar_mgr"
+    sector_id: "consumer"
+    track_id: "hospitality"
+    branch: "management"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "hotel_general_manager"
+    required_degree: "vocational"
+    required_majors: ["hospitality_culinary", "business_management"]
+    preferred_specs: ["culinary_arts", "hotel_tourism"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.head_sommelier_bar_mgr"
+    min_education: 34
+    wage_mult: 1.24
+    bandwidth_cost: 48
+    remote_tier: "onsite"
+    layoff_risk: 0.03
+
+  # --- AA. v2.17.0 Dedicated Mining & Extraction Track (4 roles) ---
+  - id: "mine_technician"
+    sector_id: "energy"
+    track_id: "mining"
+    branch: "core"
+    grade_key: "entry"
+    rung: 1
+    next_career_id: "mining_engineer"
+    required_degree: "vocational"
+    required_majors: ["applied_trades", "civil_mech_eng", "elec_energy_eng"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.mine_technician"
+    min_education: 24
+    wage_mult: 1.06
+    bandwidth_cost: 48
+    remote_tier: "onsite"
+    layoff_risk: 0.03
+  - id: "mining_engineer"
+    sector_id: "energy"
+    track_id: "mining"
+    branch: "ic"
+    grade_key: "middle"
+    rung: 2
+    next_career_id: "site_superintendent"
+    required_degree: "bachelors"
+    required_majors: ["civil_mech_eng", "elec_energy_eng", "natural_sciences"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.mining_engineer"
+    min_education: 48
+    wage_mult: 1.56
+    bandwidth_cost: 50
+    remote_tier: "onsite"
+    layoff_risk: 0.02
+  - id: "site_superintendent"
+    sector_id: "energy"
+    track_id: "mining"
+    branch: "management"
+    grade_key: "manager"
+    rung: 3
+    next_career_id: "mining_operations_director"
+    required_degree: "bachelors"
+    required_majors: ["civil_mech_eng", "business_management", "elec_energy_eng"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.site_superintendent"
+    min_education: 56
+    wage_mult: 2.02
+    bandwidth_cost: 52
+    remote_tier: "onsite"
+    layoff_risk: 0.02
+  - id: "mining_operations_director"
+    sector_id: "energy"
+    track_id: "mining"
+    branch: "management"
+    grade_key: "director"
+    rung: 4
+    required_degree: "masters"
+    required_majors: ["civil_mech_eng", "business_management", "economics_finance"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.mining_operations_director"
+    min_education: 66
+    wage_mult: 2.58
+    bandwidth_cost: 54
+    remote_tier: "regional"
+    layoff_risk: 0.02
+
+  # --- AB. v2.17.0 Military Aviator Specialization (military track, 1 role -> ATPL transition) ---
+  - id: "military_aviator"
+    sector_id: "defense"
+    track_id: "military"
+    branch: "ic"
+    grade_key: "senior"
+    rung: 3
+    next_career_id: "senior_command_officer"
+    required_degree: "bachelors"
+    required_majors: ["aviation_maritime", "elec_energy_eng", "public_policy_diplomacy"]
+    preferred_specs: ["aerospace_defense"]
+    major_gate_mode: "soft"
+    name_key: "modern.career.military_aviator"
+    min_education: 52
+    wage_mult: 1.84
+    bandwidth_cost: 52
+    remote_tier: "onsite"
+    layoff_risk: 0.01

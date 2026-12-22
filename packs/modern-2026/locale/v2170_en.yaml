@@ -1,0 +1,432 @@
+strings:
+  # === v2.17.0 Commands & UI Titles ===
+  ui.cmd.enter_exam_retake_year:
+    text: "Enter Cram-School Exam Retake Year"
+  ui.cmd.set_school_option:
+    text: "Configure School Pathway / Activity"
+  ui.cmd.apply_semester_exchange:
+    text: "Apply for Semester Exchange (Erasmus / Bilateral)"
+  ui.cmd.start_gap_year:
+    text: "Start Gap Year Abroad (Working Holiday)"
+  ui.cmd.take_civil_service_exam:
+    text: "Sit National Civil-Service Exam"
+  ui.cmd.apply_military_academy:
+    text: "Apply to National Military Academy"
+
+  # === v2.17.0 Deltas & Errors ===
+  modern.delta.exam_retake:
+    text: "Entrance Exam Retake Year"
+  modern.delta.school_option:
+    text: "School Pathway"
+  modern.delta.semester_exchange:
+    text: "Semester Exchange"
+  modern.delta.gap_year:
+    text: "Gap Year"
+  modern.delta.civil_service_exam:
+    text: "Civil-Service Exam"
+  modern.delta.military_academy:
+    text: "Military Academy"
+  modern.delta.military_buyout:
+    text: "Service Obligation Buyout"
+  modern.err.homeschool_restricted:
+    text: "Homeschooling is restricted in this country without a documented medical exemption."
+  modern.err.no_standing_army:
+    text: "This country maintains no standing military academy."
+  modern.err.foreign_relicensing_b2:
+    text: "Cross-system medical or legal relicensing requires host-language fluency of at least B2."
+  modern.err.exam_retake_ineligible:
+    text: "Exam retake years are available for ages 17-24 after completing secondary school."
+  modern.err.exchange_ineligible:
+    text: "Semester exchange requires active university enrollment with at least 6 months remaining."
+  modern.err.gap_year_ineligible:
+    text: "Gap year working-holiday programs are available for ages 17-25."
+  modern.err.civil_exam_ineligible:
+    text: "National civil-service examinations require age 20-50 and a bachelor's degree or 50+ Education."
+  modern.err.academy_ineligible:
+    text: "Military academies require age 17-22, a clean criminal record, and meeting academic/physical floors."
+
+  # === G1: Country Secondary Tracks, Magnet Schools, National Exams, Retake Loops, Tournaments & Quirks ===
+  modern.sec_track.dach_gymnasium:
+    text: "Gymnasium (Abitur)"
+  modern.sec_track.dach_realschule:
+    text: "Realschule (Mittlere Reife)"
+  modern.sec_track.dach_hauptschule:
+    text: "Hauptschule (Vocational)"
+  modern.sec_track.dach_abendgymnasium:
+    text: "Abendgymnasium / Fachabitur"
+  modern.sec_track.uk_grammar_alevels:
+    text: "Grammar School (A-Levels)"
+  modern.sec_track.uk_comprehensive_alevels:
+    text: "Comprehensive (A-Levels)"
+  modern.sec_track.uk_btec_apprenticeship:
+    text: "BTEC / Apprenticeship"
+  modern.sec_track.fra_lycee_general:
+    text: "Lycee General (Bac)"
+  modern.sec_track.fra_lycee_technologique:
+    text: "Lycee Technologique"
+  modern.sec_track.fra_lycee_professionnel:
+    text: "Lycee Professionnel"
+  modern.sec_track.ea_academic_prep:
+    text: "Academic Prep High School"
+  modern.sec_track.ea_vocational_hs:
+    text: "Vocational High School"
+  modern.sec_track.standard_academic:
+    text: "Academic High School"
+  modern.sec_track.standard_vocational:
+    text: "Vocational Secondary"
+
+  modern.magnet.gifted_science:
+    text: "Gifted Science Magnet"
+  modern.magnet.arts_magnet:
+    text: "Specialized Arts High School"
+  modern.magnet.sports_magnet:
+    text: "Elite Sports High School"
+
+  modern.nat_exam.gaokao:
+    text: "Gaokao"
+  modern.nat_exam.suneung:
+    text: "Suneung (CSAT)"
+  modern.nat_exam.kyotsu:
+    text: "Kyotsu Test"
+  modern.nat_exam.ege:
+    text: "Unified State Exam (EGE)"
+  modern.nat_exam.bac:
+    text: "Baccalaureat"
+  modern.nat_exam.alevels:
+    text: "A-Levels"
+  modern.nat_exam.sat_act:
+    text: "SAT / ACT"
+  modern.nat_exam.generic:
+    text: "National Entrance Exam"
+
+  modern.retake.ronin:
+    text: "Ronin Cram Year"
+  modern.retake.jaesu:
+    text: "Jaesu Cram Year"
+  modern.retake.fudu:
+    text: "Fudu Cram Year"
+  modern.retake.cram_retake:
+    text: "Exam Retake Year"
+
+  modern.tournament.koshien_interhigh:
+    text: "Koshien / Inter-High"
+  modern.tournament.varsity_nationals:
+    text: "Varsity Nationals"
+  modern.tournament.academic_olympiad:
+    text: "Academic Olympiad Finals"
+  modern.tournament.arts_showcase:
+    text: "National Arts Showcase"
+
+  modern.quirk.coffee:
+    text: "Coffee Ritualist"
+  modern.quirk.tea:
+    text: "Tea Connoisseur"
+  modern.quirk.night_owl:
+    text: "Night Owl"
+  modern.quirk.early_bird:
+    text: "Early Bird"
+  modern.quirk.bookworm:
+    text: "Bookworm"
+  modern.quirk.thrift_hunter:
+    text: "Thrift Hunter"
+
+  # === G2: Study Modes & Exchange Programs ===
+  modern.study_mode.full_time:
+    text: "Full-Time"
+  modern.study_mode.part_time_evening:
+    text: "Part-Time / Evening"
+  modern.study_mode.open_university:
+    text: "Open University"
+  modern.exchange.erasmus:
+    text: "Erasmus+ Exchange"
+  modern.exchange.bilateral:
+    text: "Bilateral Exchange"
+
+  # === G3: New Careers, Track, Localized License Exams & Civil-Service Exams ===
+  modern.career_track.mining:
+    text: "Mining & Extraction"
+  modern.career.train_driver:
+    text: "Train Driver"
+  modern.career.rail_operations_manager:
+    text: "Rail Operations Manager"
+  modern.career.library_assistant:
+    text: "Library Assistant"
+  modern.career.librarian:
+    text: "Librarian"
+  modern.career.chief_archivist:
+    text: "Chief Archivist"
+  modern.career.bartender_mixologist:
+    text: "Bartender & Mixologist"
+  modern.career.head_sommelier_bar_mgr:
+    text: "Head Sommelier & Bar Manager"
+  modern.career.mine_technician:
+    text: "Mine Technician"
+  modern.career.mining_engineer:
+    text: "Mining Engineer"
+  modern.career.site_superintendent:
+    text: "Mine Site Superintendent"
+  modern.career.mining_operations_director:
+    text: "Mining Operations Director"
+  modern.career.military_aviator:
+    text: "Military Aviator"
+
+  modern.license_exam.usmle:
+    text: "USMLE Medical Board"
+  modern.license_exam.mccqe:
+    text: "MCCQE Medical Council"
+  modern.license_exam.plab:
+    text: "PLAB Medical Board"
+  modern.license_exam.approbation:
+    text: "Approbation Medical Exam"
+  modern.license_exam.ishi_kokka:
+    text: "National Medical License (Ishi Kokka)"
+  modern.license_exam.rus_med_accred:
+    text: "Medical Accreditation Exam"
+  modern.license_exam.ube:
+    text: "Uniform Bar Exam (UBE)"
+  modern.license_exam.staatsexamen:
+    text: "Staatsexamen (Law)"
+  modern.license_exam.sqe:
+    text: "Solicitors Qualifying Exam (SQE)"
+  modern.license_exam.shiho_shiken:
+    text: "Shiho Shiken (Bar Exam)"
+  modern.license_exam.crfpa:
+    text: "CRFPA Bar Exam"
+  modern.license_exam.rus_advokat:
+    text: "Advocate Qualification Exam"
+  modern.license_exam.praxis:
+    text: "Praxis Teacher Certification"
+  modern.license_exam.qts:
+    text: "Qualified Teacher Status (QTS)"
+  modern.license_exam.lehramt:
+    text: "Lehramt Teacher Certification"
+  modern.license_exam.capes:
+    text: "CAPES Teacher Exam"
+  modern.license_exam.kyoin_menkyo:
+    text: "Kyoin Menkyo Teaching License"
+
+  modern.civil_exam.guokao:
+    text: "Guokao (National Civil Service)"
+  modern.civil_exam.upsc:
+    text: "UPSC Civil Services Exam"
+  modern.civil_exam.kr_grade5:
+    text: "Korean Civil Service Exam (Grade 5/9)"
+  modern.civil_exam.insp:
+    text: "INSP Senior Civil Service Exam"
+  modern.civil_exam.us_fso:
+    text: "Foreign Service Officer Test (FSO)"
+  modern.civil_exam.kokka_komuin:
+    text: "Kokka Komuin National Exam"
+  modern.civil_exam.generic:
+    text: "National Civil-Service Exam"
+
+  # === G4: Military Academies ===
+  modern.academy.usa:
+    text: "U.S. Service Academy (USMA/USNA/USAFA)"
+  modern.academy.kor:
+    text: "Korea Military Academy (KMA)"
+  modern.academy.jpn:
+    text: "National Defense Academy (NDA)"
+  modern.academy.chn:
+    text: "National University of Defense Technology (NUDT)"
+  modern.academy.rus:
+    text: "Higher Military Command Institute"
+  modern.academy.gbr:
+    text: "Royal Military Academy Sandhurst"
+  modern.academy.fra:
+    text: "Ecole Speciale Militaire de Saint-Cyr"
+  modern.academy.generic:
+    text: "National Military Academy"
+
+  # === v2.17.0 Chronicles ===
+  modern.chron.secondary_track_assigned:
+    text: "Placed into the {{.Track}} secondary pathway."
+  modern.chron.school_entry_choice:
+    text: "Configured primary school entry timing ({{.Choice}}) around the national academic cutoff."
+  modern.chron.magnet_admitted:
+    text: "Admitted to a competitive {{.Magnet}} specialized high school."
+  modern.chron.magnet_rejected:
+    text: "Not selected for {{.Magnet}}; continued on your standard secondary track."
+  modern.chron.abendgymnasium_enrolled:
+    text: "Enrolled in an evening academic bridge ({{.Track}}) to qualify for direct university entry."
+  modern.chron.homeschool_toggled:
+    text: "Updated schooling mode to {{.Mode}}."
+  modern.chron.futoko_onset:
+    text: "Overwhelming school stress triggered clinical school refusal (futoko); supportive recovery paths are open."
+  modern.chron.futoko_recovered:
+    text: "Recovered from school refusal through {{.Path}} and resumed steady academic progress."
+  modern.chron.nat_exam_completed:
+    text: "Completed {{.Exam}} with a {{.Score}} percentile score (unlocking up to {{.Tier}})."
+  modern.chron.exam_retake_started:
+    text: "Entered a 12-month {{.Retake}} intensive cram-school loop for a second shot at top universities."
+  modern.chron.exam_retake_completed:
+    text: "Completed the retake year on {{.Exam}}, raising your score to {{.Score}}."
+  modern.chron.club_tournament_won:
+    text: "Advanced in {{.Tournament}} (Stage {{.Stage}}/3), earning recognition and scholarship momentum."
+  modern.chron.club_tournament_eliminated:
+    text: "Competed fiercely in {{.Tournament}} before exiting in Stage {{.Stage}}/3."
+  modern.chron.semester_exchange_started:
+    text: "Departed for a {{.Months}}-month {{.Program}} semester exchange in {{.Country}}."
+  modern.chron.semester_exchange_completed:
+    text: "Completed your semester exchange in {{.Country}} with stronger host-language fluency and global contacts."
+  modern.chron.gap_year_dest_started:
+    text: "Launched a 12-month Working Holiday gap year in {{.Country}}."
+  modern.chron.sabbatical_dest_started:
+    text: "Started a {{.Months}}-month sabbatical in {{.Country}}, immersing in local language and culture."
+  modern.chron.thesis_defended:
+    text: "Successfully defended your thesis on {{.Topic}}, earning peer recognition and academic credit."
+  modern.chron.civil_exam_passed:
+    text: "Passed the competitive {{.Exam}}, unlocking fast-track senior public-sector and diplomatic postings."
+  modern.chron.civil_exam_failed:
+    text: "Did not place above the cutoff on {{.Exam}}; eligible to sit again after a 12-month cycle."
+  modern.chron.license_adaptation_started:
+    text: "Began a {{.Months}}-month supervised foreign adaptation bridge for {{.License}} in {{.Country}}."
+  modern.chron.license_adaptation_completed:
+    text: "Completed your supervised adaptation period; {{.License}} is now fully restored in {{.Country}}."
+  modern.chron.academy_admitted:
+    text: "Admitted to {{.Academy}} with full tuition coverage, cadet stipend, and an active-duty officer service obligation."
+  modern.chron.academy_rejected:
+    text: "Not admitted to {{.Academy}} this cycle."
+  modern.chron.academy_graduated:
+    text: "Graduated from {{.Academy}} and commissioned directly as a {{.Role}}."
+  modern.chron.officer_board_promoted:
+    text: "Selected by the Officer Promotion Board to grade O-{{.Grade}}."
+  modern.chron.officer_board_passed_over:
+    text: "Passed over by the Officer Promotion Board (non-selection {{.Count}}/2)."
+  modern.chron.officer_up_or_out:
+    text: "Separated honorably under Up-or-Out policy after two promotion board non-selections, with veteran severance."
+  modern.chron.military_pension_vested:
+    text: "Completed 20 years of military service, vesting an immediate CPI-indexed defined-benefit military pension ({{.Pct}}%)."
+  modern.chron.military_pension_started:
+    text: "Began receiving your defined-benefit military retirement pension ({{.Monthly}}/mo)."
+  modern.chron.military_gi_bill_unlocked:
+    text: "Unlocked Veteran Education Stipend (GI-Bill equivalent) after 36 months of honorable service."
+  modern.chron.military_buyout_paid:
+    text: "Paid {{.Amount}} to settle your remaining military academy service obligation upon early resignation."
+  modern.chron.survivor_gratuity_paid:
+    text: "Line-of-duty survivor gratuity ({{.Amount}}) and monthly family stipend were disbursed by the Treasury."
+
+  # === v2.17.0 Storylets (G1 & G2) ===
+  modern.story.v217_schoolyard_bullying.title:
+    text: "Schoolyard Bullying"
+  modern.story.v217_schoolyard_bullying.body:
+    text: "A group of older classmates has been singling you out between periods, turning the hallway into a gauntlet. How do you respond?"
+  modern.story.v217_schoolyard_bullying.c_report:
+    text: "Report the incidents to your teacher and principal"
+  modern.story.v217_schoolyard_bullying.c_parents:
+    text: "Tell your parents everything after school"
+  modern.story.v217_schoolyard_bullying.c_counselor:
+    text: "Meet with the school counselor for a safety plan"
+  modern.story.v217_schoolyard_bullying.c_bystander:
+    text: "Rally supportive classmates and walk together"
+  modern.story.v217_schoolyard_bullying.c_transfer:
+    text: "Ask your family to request a school transfer"
+
+  modern.story.v217_cyberbullying_groupchat.title:
+    text: "Hostile Class Group Chat"
+  modern.story.v217_cyberbullying_groupchat.body:
+    text: "Mocking edits and rumors about you start circulating in the grade's messaging group late at night."
+  modern.story.v217_cyberbullying_groupchat.c_report:
+    text: "Save screenshots and report to school administrators"
+  modern.story.v217_cyberbullying_groupchat.c_parents:
+    text: "Show the messages to your parents for intervention"
+  modern.story.v217_cyberbullying_groupchat.c_counselor:
+    text: "Speak with the school counselor and mute the chat"
+  modern.story.v217_cyberbullying_groupchat.c_bystander:
+    text: "Lean on close friends who push back in the thread"
+  modern.story.v217_cyberbullying_groupchat.c_transfer:
+    text: "Start a formal transfer request to a calmer school"
+
+  modern.story.v217_futoko_school_refusal.title:
+    text: "Unable to Cross the School Gate"
+  modern.story.v217_futoko_school_refusal.body:
+    text: "Persistent stress and social exhaustion make walking into the classroom feel impossible each morning. Together with your family, you weigh a gentle path forward."
+  modern.story.v217_futoko_school_refusal.c_correspondence:
+    text: "Switch temporarily to accredited correspondence study"
+  modern.story.v217_futoko_school_refusal.c_therapy:
+    text: "Begin youth counseling and a gradual half-day return"
+  modern.story.v217_futoko_school_refusal.c_return:
+    text: "Lean on parental support to re-enter class step by step"
+
+  modern.story.v217_teen_first_crush.title:
+    text: "First Teenage Crush"
+  modern.story.v217_teen_first_crush.body:
+    text: "You keep catching the eye of a classmate across the homeroom and finding excuses to linger after club practice."
+  modern.story.v217_teen_first_crush.c_note:
+    text: "Leave a friendly note and walk home together"
+  modern.story.v217_teen_first_crush.c_study:
+    text: "Invite them to study at the local library"
+  modern.story.v217_teen_first_crush.c_secret:
+    text: "Keep the crush quietly to yourself"
+
+  modern.story.v217_adolescent_dating.title:
+    text: "High-School Sweetheart"
+  modern.story.v217_adolescent_dating.body:
+    text: "Your teenage romance brings bright afternoons between classes, even as entrance exam season creeps closer."
+  modern.story.v217_adolescent_dating.c_festival:
+    text: "Spend the school festival afternoon walking together"
+  modern.story.v217_adolescent_dating.c_balance:
+    text: "Set study dates so neither of your grades slip"
+
+  modern.story.v217_sibling_rivalry_alliance.title:
+    text: "Sibling Rivalry or Alliance"
+  modern.story.v217_sibling_rivalry_alliance.body:
+    text: "At home, comparisons over grades and chores flare up between you and your sibling."
+  modern.story.v217_sibling_rivalry_alliance.c_alliance:
+    text: "Call a truce and team up on chores and homework"
+  modern.story.v217_sibling_rivalry_alliance.c_rivalry:
+    text: "Turn it into a fierce rivalry for top report-card marks"
+
+  modern.story.v217_childhood_learn_bike_swim.title:
+    text: "Two Wheels and Deep Water"
+  modern.story.v217_childhood_learn_bike_swim.body:
+    text: "This season brings two classic childhood milestones: balancing without training wheels and swimming your first full length of the pool."
+  modern.story.v217_childhood_learn_bike_swim.c_persist:
+    text: "Brush off scraped knees and keep practicing solo"
+  modern.story.v217_childhood_learn_bike_swim.c_parent:
+    text: "Practice patiently alongside a parent"
+
+  modern.story.v217_childhood_glasses_braces.title:
+    text: "Glasses and Braces"
+  modern.story.v217_childhood_glasses_braces.body:
+    text: "A routine checkup brings your first pair of prescription glasses and orthodontic braces—an awkward rite of passage in middle school."
+  modern.story.v217_childhood_glasses_braces.c_embrace:
+    text: "Pick bold frames and wear them with confidence"
+  modern.story.v217_childhood_glasses_braces.c_books:
+    text: "Enjoy reading crystal-clear print in the library"
+
+  modern.story.v217_childhood_summer_camp.title:
+    text: "Summer Camp Week"
+  modern.story.v217_childhood_summer_camp.body:
+    text: "Bags packed, you board the bus for a week of summer camp away from home."
+  modern.story.v217_childhood_summer_camp.c_friends:
+    text: "Join campfire songs and outdoor cabin games"
+  modern.story.v217_childhood_summer_camp.c_stem:
+    text: "Sign up for the science and robotics workshop"
+
+  modern.story.v217_teen_learners_permit.title:
+    text: "Learner's Permit & Driving Practice"
+  modern.story.v217_teen_learners_permit.body:
+    text: "You are finally old enough for a learner's permit, and Sunday mornings mean practicing three-point turns in an empty parking lot."
+  modern.story.v217_teen_learners_permit.c_lessons:
+    text: "Practice patiently with a parent in the passenger seat"
+  modern.story.v217_teen_learners_permit.c_rules:
+    text: "Ace the written road-rules handbook first"
+
+  modern.story.v217_club_tournament_spotlight.title:
+    text: "Regional Club Tournament"
+  modern.story.v217_club_tournament_spotlight.body:
+    text: "Your school club qualified for the regional bracket, with university scouts watching from the stands."
+  modern.story.v217_club_tournament_spotlight.c_train:
+    text: "Stay late for intensive drills and mock rounds"
+  modern.story.v217_club_tournament_spotlight.c_team:
+    text: "Keep nerves steady and celebrate the team journey"
+
+  modern.story.v217_thesis_defense_milestone.title:
+    text: "Graduate Thesis Defense"
+  modern.story.v217_thesis_defense_milestone.body:
+    text: "Your faculty committee gathers to question your methodology, data, and original thesis contribution."
+  modern.story.v217_thesis_defense_milestone.c_defend:
+    text: "Stand firm on empirical rigor during committee Q&A"
+  modern.story.v217_thesis_defense_milestone.c_preprint:
+    text: "Release an open preprint to spark early citations"

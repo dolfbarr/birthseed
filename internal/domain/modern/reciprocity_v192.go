@@ -89,7 +89,8 @@ func ReciprocityBlocsMaskForISO(iso3 string) uint64 {
 	return mask
 }
 
-// LicenseReciprocityResult models cross-border recognition, fee multiplier, and exam odds delta.
+// LicenseReciprocityResult models cross-border recognition, fee multiplier, exam odds delta,
+// and v2.17.0 G3 host-language B2 + supervised adaptation bridging policy.
 type LicenseReciprocityResult struct {
 	SameCountry          bool
 	AutomaticRecognition bool
@@ -97,6 +98,8 @@ type LicenseReciprocityResult struct {
 	OddsDelta            float64
 	BlocKey              string
 	LabelKey             string
+	RequiresHostB2       bool
+	AdaptationMonths     int
 }
 
 func licenseClassForReciprocity(itemIDOrTag string) string {
@@ -250,12 +253,23 @@ func EvaluateLicenseReciprocity(originISO, workISO, itemIDOrTag string) LicenseR
 
 	origFam := CountryEducationRegion(orig)
 	workFam := CountryEducationRegion(work)
+	isMedBoard := strings.EqualFold(strings.TrimSpace(itemIDOrTag), "medical_board_license")
 	if (origFam != EduRegionGlobal && origFam == workFam) || (shared&ReciprocityBlocEHEALisbon != 0) {
 		switch cls {
-		case "eu_annex_v", "engineering", "teaching_psych":
+		case "eu_annex_v":
+			r := resReciprocity(false, 0.25, 0.05, "same_family")
+			if isMedBoard {
+				r.RequiresHostB2 = true
+				r.AdaptationMonths = 6
+			}
+			return r
+		case "engineering", "teaching_psych":
 			return resReciprocity(false, 0.25, 0.05, "same_family")
 		case "law_bar":
-			return resReciprocity(false, 0.35, 0.0, "same_family")
+			r := resReciprocity(false, 0.35, 0.0, "same_family")
+			r.RequiresHostB2 = true
+			r.AdaptationMonths = 3
+			return r
 		case "pilot":
 			return resReciprocity(false, 0.15, 0.15, "same_family")
 		default: // drivers
@@ -265,11 +279,19 @@ func EvaluateLicenseReciprocity(originISO, workISO, itemIDOrTag string) LicenseR
 
 	switch cls {
 	case "eu_annex_v":
-		return resReciprocity(false, 0.50, -0.10, "cross_system")
+		r := resReciprocity(false, 0.50, -0.10, "cross_system")
+		if isMedBoard {
+			r.RequiresHostB2 = true
+			r.AdaptationMonths = 12
+		}
+		return r
 	case "engineering":
 		return resReciprocity(false, 0.40, -0.05, "cross_system")
 	case "law_bar":
-		return resReciprocity(false, 0.50, -0.12, "cross_system")
+		r := resReciprocity(false, 0.50, -0.12, "cross_system")
+		r.RequiresHostB2 = true
+		r.AdaptationMonths = 6
+		return r
 	case "teaching_psych":
 		return resReciprocity(false, 0.45, -0.08, "cross_system")
 	case "pilot":

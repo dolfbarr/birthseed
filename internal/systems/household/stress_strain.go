@@ -308,6 +308,23 @@ func HandlePersonDied(ctx *kernel.TickContext, e kernel.Event) error {
 		return nil
 	}
 	ws := ctx.State
+	if p.PersonID != 0 {
+		if decEnt := ws.Entities.Get(p.PersonID); decEnt != nil {
+			if dpc, okD, _ := kernel.GetComponent[modern.PersonComponent](decEnt, ctx.Components, modern.CompPerson); okD {
+				var dCity modern.CityComponent
+				var dCC modern.CountryComponent
+				if cEnt := ws.Entities.Get(dpc.ResidenceCityID); cEnt != nil {
+					dCity, _, _ = kernel.GetComponent[modern.CityComponent](cEnt, ctx.Components, modern.CompCity)
+				}
+				if ctyEnt := ws.Entities.Get(dpc.ResidenceCountryID); ctyEnt != nil {
+					if cc, okC, _ := kernel.GetComponent[modern.CountryComponent](ctyEnt, ctx.Components, modern.CompCountry); okC {
+						dCC = cc
+						PayLineOfDutySurvivorGratuity(ctx, decEnt, dpc, dCity, dCC)
+					}
+				}
+			}
+		}
+	}
 	if ws.ActiveActorID == 0 || p.PersonID == 0 || p.PersonID == ws.ActiveActorID {
 		return nil
 	}

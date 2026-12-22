@@ -1,0 +1,432 @@
+strings:
+  # === v2.17.0 Commands & UI Titles ===
+  ui.cmd.enter_exam_retake_year:
+    text: "Год подготовки к пересдаче экзамена"
+  ui.cmd.set_school_option:
+    text: "Настроить школьную траекторию"
+  ui.cmd.apply_semester_exchange:
+    text: "Подать заявку на семестровый обмен (Эразмус / партнёры)"
+  ui.cmd.start_gap_year:
+    text: "Начать академический год за рубежом"
+  ui.cmd.take_civil_service_exam:
+    text: "Сдать экзамен на госслужбу"
+  ui.cmd.apply_military_academy:
+    text: "Поступить в военную академию"
+
+  # === v2.17.0 Deltas & Errors ===
+  modern.delta.exam_retake:
+    text: "Год пересдачи экзамена"
+  modern.delta.school_option:
+    text: "Школьная траектория"
+  modern.delta.semester_exchange:
+    text: "Семестровый обмен"
+  modern.delta.gap_year:
+    text: "Академический год"
+  modern.delta.civil_service_exam:
+    text: "Экзамен на госслужбу"
+  modern.delta.military_academy:
+    text: "Военная академия"
+  modern.delta.military_buyout:
+    text: "Выкуп контракта академии"
+  modern.err.homeschool_restricted:
+    text: "Домашнее обучение ограничено в этой стране без медицинского показания."
+  modern.err.no_standing_army:
+    text: "В этой стране нет действующей военной академии."
+  modern.err.foreign_relicensing_b2:
+    text: "Межсистемное подтверждение медицинской или юридической лицензии требует языка страны не ниже B2."
+  modern.err.exam_retake_ineligible:
+    text: "Год подготовки к пересдаче доступен в возрасте 17–24 лет после окончания школы."
+  modern.err.exchange_ineligible:
+    text: "Семестровый обмен доступен студентам вузов с остатком обучения не менее 6 месяцев."
+  modern.err.gap_year_ineligible:
+    text: "Программы академического года за рубежом доступны в возрасте 17–25 лет."
+  modern.err.civil_exam_ineligible:
+    text: "Экзамен на госслужбу требует возраста 20–50 лет и степени бакалавра либо образования 50+."
+  modern.err.academy_ineligible:
+    text: "Поступление в военную академию требует возраста 17–22 лет, чистой биографии и проходных баллов."
+
+  # === G1: Country Secondary Tracks, Magnet Schools, National Exams, Retake Loops, Tournaments & Quirks ===
+  modern.sec_track.dach_gymnasium:
+    text: "Гимназия (Абитур)"
+  modern.sec_track.dach_realschule:
+    text: "Реальная школа (средний аттестат)"
+  modern.sec_track.dach_hauptschule:
+    text: "Основная школа (профессиональный профиль)"
+  modern.sec_track.dach_abendgymnasium:
+    text: "Вечерняя гимназия (профильный абитур)"
+  modern.sec_track.uk_grammar_alevels:
+    text: "Грамматическая школа (старший аттестат)"
+  modern.sec_track.uk_comprehensive_alevels:
+    text: "Общеобразовательная школа (старший аттестат)"
+  modern.sec_track.uk_btec_apprenticeship:
+    text: "Прикладной диплом и ученичество"
+  modern.sec_track.fra_lycee_general:
+    text: "Общий лицей (бакалавриат)"
+  modern.sec_track.fra_lycee_technologique:
+    text: "Технологический лицей"
+  modern.sec_track.fra_lycee_professionnel:
+    text: "Профессиональный лицей"
+  modern.sec_track.ea_academic_prep:
+    text: "Академическая старшая школа"
+  modern.sec_track.ea_vocational_hs:
+    text: "Профессиональная старшая школа"
+  modern.sec_track.standard_academic:
+    text: "Академическая старшая школа"
+  modern.sec_track.standard_vocational:
+    text: "Профессиональный профиль"
+
+  modern.magnet.gifted_science:
+    text: "Физмат-лицей для одарённых"
+  modern.magnet.arts_magnet:
+    text: "Специализированная школа искусств"
+  modern.magnet.sports_magnet:
+    text: "Спортивный интернат"
+
+  modern.nat_exam.gaokao:
+    text: "Гаокао"
+  modern.nat_exam.suneung:
+    text: "Сунын"
+  modern.nat_exam.kyotsu:
+    text: "Единый тест Кёцу"
+  modern.nat_exam.ege:
+    text: "ЕГЭ"
+  modern.nat_exam.bac:
+    text: "Французский бакалавриат"
+  modern.nat_exam.alevels:
+    text: "Британский экзамен старшей школы"
+  modern.nat_exam.sat_act:
+    text: "Вступительный тест колледжей США"
+  modern.nat_exam.generic:
+    text: "Национальный вступительный экзамен"
+
+  modern.retake.ronin:
+    text: "Год ронин-подготовки"
+  modern.retake.jaesu:
+    text: "Год чэсу-подготовки"
+  modern.retake.fudu:
+    text: "Год фуду-подготовки"
+  modern.retake.cram_retake:
+    text: "Год подготовки к пересдаче"
+
+  modern.tournament.koshien_interhigh:
+    text: "Косиэн / Интер-Хай"
+  modern.tournament.varsity_nationals:
+    text: "Национальный школьный турнир"
+  modern.tournament.academic_olympiad:
+    text: "Финал академической олимпиады"
+  modern.tournament.arts_showcase:
+    text: "Национальный конкурс искусств"
+
+  modern.quirk.coffee:
+    text: "Кофеман"
+  modern.quirk.tea:
+    text: "Ценитель чая"
+  modern.quirk.night_owl:
+    text: "Сова"
+  modern.quirk.early_bird:
+    text: "Жаворонок"
+  modern.quirk.bookworm:
+    text: "Книголюб"
+  modern.quirk.thrift_hunter:
+    text: "Охотник за скидками"
+
+  # === G2: Study Modes & Exchange Programs ===
+  modern.study_mode.full_time:
+    text: "Очная форма"
+  modern.study_mode.part_time_evening:
+    text: "Вечерняя / очно-заочная"
+  modern.study_mode.open_university:
+    text: "Открытый университет"
+  modern.exchange.erasmus:
+    text: "Обмен Эразмус+"
+  modern.exchange.bilateral:
+    text: "Двусторонний обмен"
+
+  # === G3: New Careers, Track, Localized License Exams & Civil-Service Exams ===
+  modern.career_track.mining:
+    text: "Горное дело и добыча"
+  modern.career.train_driver:
+    text: "Машинист поезда"
+  modern.career.rail_operations_manager:
+    text: "Менеджер ж/д перевозок"
+  modern.career.library_assistant:
+    text: "Помощник библиотекаря"
+  modern.career.librarian:
+    text: "Библиотекарь"
+  modern.career.chief_archivist:
+    text: "Главный архивариус"
+  modern.career.bartender_mixologist:
+    text: "Бармен-миксолог"
+  modern.career.head_sommelier_bar_mgr:
+    text: "Шеф-сомелье и бар-менеджер"
+  modern.career.mine_technician:
+    text: "Горный техник"
+  modern.career.mining_engineer:
+    text: "Горный инженер"
+  modern.career.site_superintendent:
+    text: "Начальник рудника"
+  modern.career.mining_operations_director:
+    text: "Директор горнодобычи"
+  modern.career.military_aviator:
+    text: "Военный лётчик"
+
+  modern.license_exam.usmle:
+    text: "Врачебный экзамен США"
+  modern.license_exam.mccqe:
+    text: "Врачебный экзамен Канады"
+  modern.license_exam.plab:
+    text: "Врачебный экзамен Великобритании"
+  modern.license_exam.approbation:
+    text: "Врачебный допуск Германии"
+  modern.license_exam.ishi_kokka:
+    text: "Нац. мед. экзамен Иси Кокка"
+  modern.license_exam.rus_med_accred:
+    text: "Аккредитация врача"
+  modern.license_exam.ube:
+    text: "Единый экзамен адвокатуры США"
+  modern.license_exam.staatsexamen:
+    text: "Госэкзамен юриста Германии"
+  modern.license_exam.sqe:
+    text: "Квалификационный экзамен юриста Британии"
+  modern.license_exam.shiho_shiken:
+    text: "Юр. экзамен Сихо Сикэн"
+  modern.license_exam.crfpa:
+    text: "Адвокатский экзамен Франции"
+  modern.license_exam.rus_advokat:
+    text: "Квалификационный экзамен адвоката"
+  modern.license_exam.praxis:
+    text: "Сертификация учителя США"
+  modern.license_exam.qts:
+    text: "Статус квалифицированного учителя"
+  modern.license_exam.lehramt:
+    text: "Педагогический экзамен Германии"
+  modern.license_exam.capes:
+    text: "Экзамен преподавателя Франции"
+  modern.license_exam.kyoin_menkyo:
+    text: "Лицензия учителя Кёин Мэнкё"
+
+  modern.civil_exam.guokao:
+    text: "Гокао (экзамен на госслужбу)"
+  modern.civil_exam.upsc:
+    text: "Индийский экзамен на госслужбу"
+  modern.civil_exam.kr_grade5:
+    text: "Экзамен на госслужбу Кореи (5/9 класс)"
+  modern.civil_exam.insp:
+    text: "Экзамен высшей госслужбы Франции"
+  modern.civil_exam.us_fso:
+    text: "Экзамен дипломатической службы США"
+  modern.civil_exam.kokka_komuin:
+    text: "Нац. экзамен Кокка Комуин"
+  modern.civil_exam.generic:
+    text: "Национальный экзамен на госслужбу"
+
+  # === G4: Military Academies ===
+  modern.academy.usa:
+    text: "Военная академия США (Вест-Пойнт)"
+  modern.academy.kor:
+    text: "Корейская военная академия"
+  modern.academy.jpn:
+    text: "Национальная академия обороны Японии"
+  modern.academy.chn:
+    text: "Нац. университет оборонных технологий"
+  modern.academy.rus:
+    text: "Высшее военное командное училище"
+  modern.academy.gbr:
+    text: "Королевская военная академия Сандхёрст"
+  modern.academy.fra:
+    text: "Военная школа Сен-Сир"
+  modern.academy.generic:
+    text: "Национальная военная академия"
+
+  # === v2.17.0 Chronicles ===
+  modern.chron.secondary_track_assigned:
+    text: "Определена школьная траектория: {{.Track}}."
+  modern.chron.school_entry_choice:
+    text: "Выбран срок поступления в начальную школу ({{.Choice}}) с учётом учебного порога."
+  modern.chron.magnet_admitted:
+    text: "Поступление в профильную школу: {{.Magnet}}."
+  modern.chron.magnet_rejected:
+    text: "Не удалось пройти отбор в {{.Magnet}}; обучение продолжается по стандартной программе."
+  modern.chron.abendgymnasium_enrolled:
+    text: "Начато обучение на вечерней академической программе ({{.Track}}) для доступа в вузы."
+  modern.chron.homeschool_toggled:
+    text: "Форма школьного обучения изменена: {{.Mode}}."
+  modern.chron.futoko_onset:
+    text: "Сильный школьный стресс вызвал отказ от посещения школы (футоко); доступны мягкие пути восстановления."
+  modern.chron.futoko_recovered:
+    text: "Удалось преодолеть школьный отказ через {{.Path}} и вернуться к стабильной учёбе."
+  modern.chron.nat_exam_completed:
+    text: "Сдан экзамен {{.Exam}} с результатом {{.Score}} процентиль (доступ до {{.Tier}})."
+  modern.chron.exam_retake_started:
+    text: "Начат 12-месячный цикл подготовки ({{.Retake}}) ради второго шанса в ведущие вузы."
+  modern.chron.exam_retake_completed:
+    text: "Завершён год подготовки к {{.Exam}}; обновлённый балл — {{.Score}}."
+  modern.chron.club_tournament_won:
+    text: "Успех на турнире «{{.Tournament}}» (этап {{.Stage}}/3), принесший признание и шансы на стипендию."
+  modern.chron.club_tournament_eliminated:
+    text: "Выступление на турнире «{{.Tournament}}» завершилось на этапе {{.Stage}}/3."
+  modern.chron.semester_exchange_started:
+    text: "Начат {{.Months}}-месячный семестр по программе {{.Program}} в стране {{.Country}}."
+  modern.chron.semester_exchange_completed:
+    text: "Завершён семестровый обмен в {{.Country}} с ростом владения языком и международных связей."
+  modern.chron.gap_year_dest_started:
+    text: "Начат 12-месячный академический год (рабочие каникулы) в стране {{.Country}}."
+  modern.chron.sabbatical_dest_started:
+    text: "Начат {{.Months}}-месячный саббатикал в {{.Country}} с погружением в местный язык и культуру."
+  modern.chron.thesis_defended:
+    text: "Успешно защищена диссертация по теме «{{.Topic}}», укрепившая академическую репутацию."
+  modern.chron.civil_exam_passed:
+    text: "Успешно сдан конкурсный экзамен {{.Exam}}, открывающий ускоренный путь к старшим госдолжностям и дипломатии."
+  modern.chron.civil_exam_failed:
+    text: "Балла на {{.Exam}} не хватило для прохода; повторная попытка через 12 месяцев."
+  modern.chron.license_adaptation_started:
+    text: "Начата {{.Months}}-месячная адаптационная стажировка для лицензии {{.License}} в {{.Country}}."
+  modern.chron.license_adaptation_completed:
+    text: "Адаптационная стажировка завершена; лицензия {{.License}} полностью восстановлена в {{.Country}}."
+  modern.chron.academy_admitted:
+    text: "Зачисление в {{.Academy}}: бесплатное обучение, стипендия курсанта и контракт офицерской службы."
+  modern.chron.academy_rejected:
+    text: "Не удалось пройти отбор в {{.Academy}} в этом наборе."
+  modern.chron.academy_graduated:
+    text: "Выпуск из {{.Academy}} с присвоением офицерского звания и назначением на должность {{.Role}}."
+  modern.chron.officer_board_promoted:
+    text: "Аттестационная комиссия повысила офицерское звание до О-{{.Grade}}."
+  modern.chron.officer_board_passed_over:
+    text: "Аттестационная комиссия отложила повышение (непрохождение {{.Count}}/2)."
+  modern.chron.officer_up_or_out:
+    text: "Почётное увольнение в запас после двух непрохождений аттестационной комиссии, с ветеранским пособием."
+  modern.chron.military_pension_vested:
+    text: "Достигнута 20-летняя выслуга лет: оформлена немедленная индексируемая военная пенсия ({{.Pct}}%)."
+  modern.chron.military_pension_started:
+    text: "Начаты выплаты военной пенсии за выслугу лет ({{.Monthly}}/мес.)."
+  modern.chron.military_gi_bill_unlocked:
+    text: "После 36 месяцев безупречной службы открыта ветеранская стипендия на обучение."
+  modern.chron.military_buyout_paid:
+    text: "Выплачено {{.Amount}} за досрочное расторжение обязательного контракта выпускника академии."
+  modern.chron.survivor_gratuity_paid:
+    text: "Казначейство выплатило единовременную компенсацию семье ({{.Amount}}) и назначило ежемесячное пособие."
+
+  # === v2.17.0 Storylets (G1 & G2) ===
+  modern.story.v217_schoolyard_bullying.title:
+    text: "Школьная травля"
+  modern.story.v217_schoolyard_bullying.body:
+    text: "Группа старшеклассников раз за разом задирает вас на переменах, превращая школьный коридор в испытание. Как вы поступите?"
+  modern.story.v217_schoolyard_bullying.c_report:
+    text: "Сообщить классному руководителю и директору"
+  modern.story.v217_schoolyard_bullying.c_parents:
+    text: "Рассказать всё родителям после уроков"
+  modern.story.v217_schoolyard_bullying.c_counselor:
+    text: "Обратиться к школьному психологу за планом защиты"
+  modern.story.v217_schoolyard_bullying.c_bystander:
+    text: "Объединиться с одноклассниками и держаться вместе"
+  modern.story.v217_schoolyard_bullying.c_transfer:
+    text: "Попросить семью о переводе в другую школу"
+
+  modern.story.v217_cyberbullying_groupchat.title:
+    text: "Травля в школьном чате"
+  modern.story.v217_cyberbullying_groupchat.body:
+    text: "Поздно вечером в общем чате параллели начинают распространяться насмешливые коллажи и слухи о вас."
+  modern.story.v217_cyberbullying_groupchat.c_report:
+    text: "Сохранить скриншоты и передать администрации школы"
+  modern.story.v217_cyberbullying_groupchat.c_parents:
+    text: "Показать переписку родителям для вмешательства"
+  modern.story.v217_cyberbullying_groupchat.c_counselor:
+    text: "Поговорить со школьным психологом и отключить чат"
+  modern.story.v217_cyberbullying_groupchat.c_bystander:
+    text: "Опереться на друзей, которые осадили обидчиков"
+  modern.story.v217_cyberbullying_groupchat.c_transfer:
+    text: "Подать заявление на перевод в более спокойную школу"
+
+  modern.story.v217_futoko_school_refusal.title:
+    text: "Невозможно переступить порог школы"
+  modern.story.v217_futoko_school_refusal.body:
+    text: "Накопленный стресс и эмоциональное истощение делают утренний поход в класс непосильным. Вместе с семьёй вы ищете бережный выход."
+  modern.story.v217_futoko_school_refusal.c_correspondence:
+    text: "Временно перейти на аккредитованное заочное обучение"
+  modern.story.v217_futoko_school_refusal.c_therapy:
+    text: "Начать работу с психологом и мягкое возвращение на полдня"
+  modern.story.v217_futoko_school_refusal.c_return:
+    text: "Постепенно вернуться в класс при поддержке родителей"
+
+  modern.story.v217_teen_first_crush.title:
+    text: "Первая подростковая влюблённость"
+  modern.story.v217_teen_first_crush.body:
+    text: "Вы всё чаще ловите взгляд одноклассника на уроках и находите повод задержаться после кружка."
+  modern.story.v217_teen_first_crush.c_note:
+    text: "Передать тёплую записку и пойти домой вместе"
+  modern.story.v217_teen_first_crush.c_study:
+    text: "Позвать готовиться к контрольной в библиотеке"
+  modern.story.v217_teen_first_crush.c_secret:
+    text: "Сохранить симпатию в тайне"
+
+  modern.story.v217_adolescent_dating.title:
+    text: "Школьный роман"
+  modern.story.v217_adolescent_dating.body:
+    text: "Подростковая романтика наполняет дни яркими прогулками после уроков, хотя сезон экзаменов всё ближе."
+  modern.story.v217_adolescent_dating.c_festival:
+    text: "Провести школьный фестиваль вдвоём"
+  modern.story.v217_adolescent_dating.c_balance:
+    text: "Устраивать совместные учебные вечера ради оценок"
+
+  modern.story.v217_sibling_rivalry_alliance.title:
+    text: "Соперничество или союз с братом/сестрой"
+  modern.story.v217_sibling_rivalry_alliance.body:
+    text: "Дома вспыхивают споры из-за домашних дел и постоянных сравнений школьных оценок."
+  modern.story.v217_sibling_rivalry_alliance.c_alliance:
+    text: "Заключить перемирие и помогать друг другу"
+  modern.story.v217_sibling_rivalry_alliance.c_rivalry:
+    text: "Превратить это в азартное соревнование за лучшие оценки"
+
+  modern.story.v217_childhood_learn_bike_swim.title:
+    text: "Два колеса и глубокая вода"
+  modern.story.v217_childhood_learn_bike_swim.body:
+    text: "Этим летом приходят два главных детских рубежа: удержать равновесие на велосипеде и переплыть бассейн целиком."
+  modern.story.v217_childhood_learn_bike_swim.c_persist:
+    text: "Не обращать внимания на ссадины и тренироваться самому"
+  modern.story.v217_childhood_learn_bike_swim.c_parent:
+    text: "Осваивать навыки спокойно вместе с родителем"
+
+  modern.story.v217_childhood_glasses_braces.title:
+    text: "Очки и брекеты"
+  modern.story.v217_childhood_glasses_braces.body:
+    text: "Плановый осмотр приносит первые очки и ортодонтические брекеты — неловкий, но важный этап взросления."
+  modern.story.v217_childhood_glasses_braces.c_embrace:
+    text: "Выбрать смелую оправу и носить с уверенностью"
+  modern.story.v217_childhood_glasses_braces.c_books:
+    text: "Наслаждаться кристально чётким текстом в библиотеке"
+
+  modern.story.v217_childhood_summer_camp.title:
+    text: "Неделя в летнем лагере"
+  modern.story.v217_childhood_summer_camp.body:
+    text: "Рюкзак собран — вы садитесь в автобус и уезжаете на неделю в летний лагерь."
+  modern.story.v217_childhood_summer_camp.c_friends:
+    text: "Песни у костра и командные игры отряда"
+  modern.story.v217_childhood_summer_camp.c_stem:
+    text: "Записаться в смену науки и робототехники"
+
+  modern.story.v217_teen_learners_permit.title:
+    text: "Учебные права и уроки вождения"
+  modern.story.v217_teen_learners_permit.body:
+    text: "Возраст уже позволяет получить учебное разрешение, и воскресные утра проходят в тренировках разворота на пустой парковке."
+  modern.story.v217_teen_learners_permit.c_lessons:
+    text: "Терпеливо отрабатывать манёвры с родителем рядом"
+  modern.story.v217_teen_learners_permit.c_rules:
+    text: "Сначала на отлично выучить правила дорожного движения"
+
+  modern.story.v217_club_tournament_spotlight.title:
+    text: "Региональный школьный турнир"
+  modern.story.v217_club_tournament_spotlight.body:
+    text: "Ваш школьный клуб пробился в региональную сетку, а с трибун за выступлением наблюдают скауты университетов."
+  modern.story.v217_club_tournament_spotlight.c_train:
+    text: "Оставаться допоздна на дополнительные тренировки"
+  modern.story.v217_club_tournament_spotlight.c_team:
+    text: "Сохранить спокойствие и разделить момент с командой"
+
+  modern.story.v217_thesis_defense_milestone.title:
+    text: "Защита диссертации"
+  modern.story.v217_thesis_defense_milestone.body:
+    text: "Учёный совет собрался, чтобы задать вопросы по методологии, данным и научному вкладу вашей работы."
+  modern.story.v217_thesis_defense_milestone.c_defend:
+    text: "Уверенно отстоять эмпирическую строгость на вопросах комиссии"
+  modern.story.v217_thesis_defense_milestone.c_preprint:
+    text: "Опубликовать препринт заранее для первых цитирований"

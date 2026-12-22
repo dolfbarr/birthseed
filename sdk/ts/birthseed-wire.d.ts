@@ -448,6 +448,15 @@ export interface OverviewDTO {
   surgical_menopause?: boolean;
   hrt_active?: boolean;
   family_structure?: string;
+  secondary_track_id?: string;
+  magnet_school?: string;
+  national_exam_score?: number;
+  exam_retake_months_left?: number;
+  enrolled_study_mode?: string;
+  h_index?: number;
+  military_service_months?: number;
+  military_academy_active?: boolean;
+  military_pension_vested?: boolean;
 }
 
 export interface PortfolioDTO {

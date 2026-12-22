@@ -268,7 +268,7 @@ func TrackAptitudeAffinity(lat LatentAptitudes, trackID string) float64 {
 		return weightedAffinity(lat, []aptWeight{{AptAxisVerbal, 0.50}, {AptAxisAnalytical, 0.25}, {AptAxisStrategic, 0.25}})
 	case "policy":
 		return weightedAffinity(lat, []aptWeight{{AptAxisStrategic, 0.50}, {AptAxisVerbal, 0.35}, {AptAxisEmpathic, 0.15}})
-	case "energy", "defense", "agritech":
+	case "energy", "defense", "agritech", "mining":
 		return weightedAffinity(lat, []aptWeight{{AptAxisAnalytical, 0.45}, {AptAxisPractical, 0.40}, {AptAxisStrategic, 0.15}})
 	case "trades", "transport":
 		return weightedAffinity(lat, []aptWeight{{AptAxisPractical, 0.60}, {AptAxisKinesthetic, 0.40}})
@@ -362,7 +362,7 @@ func PrimaryAxisForTrack(trackID string) string {
 		return AptAxisEmpathic
 	case "policy", "strategy", "esports", "real_estate":
 		return AptAxisStrategic
-	case "trades", "transport":
+	case "trades", "transport", "mining":
 		return AptAxisPractical
 	default:
 		return AptAxisAnalytical
