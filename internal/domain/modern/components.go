@@ -336,6 +336,14 @@ type CountryComponent struct {
 	CrudeMarriageRate     float64 `json:"crude_marriage_rate,omitempty"`
 	CrudeDivorceRate      float64 `json:"crude_divorce_rate,omitempty"`
 	LaborMarketTightness  float64 `json:"labor_market_tightness,omitempty"` // DMP theta = V/U
+
+	// v2.20.0 Wave K: Political parties, spatial voting coalition stability, 3-stage legislation, national budget & endogenous governance (omitempty).
+	Parties                 []PartyState          `json:"parties,omitempty"`
+	CoalitionDiameter       float64               `json:"coalition_diameter,omitempty"`
+	RecentScandalCount      int                   `json:"recent_scandal_count,omitempty"`
+	ActiveBill              *LegislativeBillState `json:"active_bill,omitempty"`
+	NationalBudget          *NationalBudgetState  `json:"national_budget,omitempty"`
+	LastGovernanceDriftTick kernel.Tick           `json:"last_governance_drift_tick,omitempty"`
 }
 
 // CityComponent stores local urban market parameters for a KindCity entity.
@@ -1212,6 +1220,10 @@ type PersonComponent struct {
 	WrongfulConvictionID    string             `json:"wrongful_conviction_id,omitempty"`
 	DeportationPendingISO3  string             `json:"deportation_pending_iso3,omitempty"`
 	DeportationBanUntilTick kernel.Tick        `json:"deportation_ban_until_tick,omitempty"`
+
+	// v2.20.0 Wave K: Citizen voting history (omitempty).
+	LastElectionVoteTick kernel.Tick `json:"last_election_vote_tick,omitempty"`
+	VotesCastCount       int         `json:"votes_cast_count,omitempty"`
 }
 
 // SelfBuildProject tracks mortgage-free 4-stage incremental rural/owner home construction (v2.18.0 H4).
@@ -1424,6 +1436,22 @@ type CivicOfficeState struct {
 	IllicitFundsTaken     int               `json:"illicit_funds_taken,omitempty"`
 	IllicitFundsUSD       kernel.Amount     `json:"illicit_funds_usd,omitempty"`
 	ScandalHeat           float64           `json:"scandal_heat,omitempty"`
+
+	// v2.20.0 Wave K: Expanded constitutional office ladder, party/nomination state, rivals, impeachment & post-presidency (omitempty).
+	OfficeRole              string            `json:"office_role,omitempty"`
+	CabinetPortfolio        string            `json:"cabinet_portfolio,omitempty"`
+	PartyID                 string            `json:"party_id,omitempty"`
+	NominationPath          string            `json:"nomination_path,omitempty"` // ""|"major"|"minor"|"independent"
+	PrimaryWon              bool              `json:"primary_won,omitempty"`
+	PrimaryPartyID          string            `json:"primary_party_id,omitempty"`
+	PrimaryTargetRole       string            `json:"primary_target_role,omitempty"`
+	CampaignTargetRole      string            `json:"campaign_target_role,omitempty"`
+	CampaignTargetPortfolio string            `json:"campaign_target_portfolio,omitempty"`
+	CampaignRivalIDs        []kernel.EntityID `json:"campaign_rival_ids,omitempty"`
+	ConstitutionalOverreach int               `json:"constitutional_overreach,omitempty"`
+	ImpeachedCount          int               `json:"impeached_count,omitempty"`
+	CensuredCount           int               `json:"censured_count,omitempty"`
+	PostOffice              *PostOfficeState  `json:"post_office,omitempty"`
 }
 
 // RetirementAccount stores a country-scoped tax-advantaged retirement wrapper balance (EET or TEE).

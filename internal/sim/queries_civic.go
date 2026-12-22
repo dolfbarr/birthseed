@@ -8,9 +8,12 @@ import (
 	"birthseed/internal/kernel"
 )
 
-// CivicLadderRow projects one Rung 1..4 public office tier with live Plan() eligibility and odds.
+// CivicLadderRow projects one constitutional office tier with live Plan() eligibility and odds.
 type CivicLadderRow struct {
 	Rung        int
+	Role        string
+	Portfolio   string
+	RoleBadge   string
 	TitleText   string
 	MinAge      int
 	SalaryText  string
@@ -23,6 +26,81 @@ type CivicLadderRow struct {
 	OddsText    string
 	BlockReason string
 	Command     kernel.CommandEnvelope
+}
+
+// CivicPartyView projects one persistent national political party on the parliament / election screen (v2.20.0 J1).
+type CivicPartyView struct {
+	ID             string
+	Name           string
+	Tier           string
+	EconAxis       float64
+	InstAxis       float64
+	SeatSharePct   float64
+	VoteSharePct   float64
+	ApprovalPct    float64
+	LeaderName     string
+	InCoalition    bool
+	IsRuling       bool
+	Banned         bool
+	FoundedByActor bool
+	CandidateCount int
+	VoteCommand    kernel.CommandEnvelope
+	PrimaryCommand kernel.CommandEnvelope
+}
+
+// CivicBillView projects an active 3-stage parliamentary bill (v2.20.0 J3).
+type CivicBillView struct {
+	ID             string
+	PolicyID       string
+	PolicyLabel    string
+	Stage          string
+	StageLabel     string
+	SupportPct     float64
+	AmendmentsUsed int
+	VetoedByExec   bool
+	CanAmend       bool
+	CanVoteFloor   bool
+	CanSignVeto    bool
+	CanOverride    bool
+}
+
+// CivicBudgetView projects annual national budget allocations & fiscal balance (v2.20.0 J3).
+type CivicBudgetView struct {
+	TaxRatePct          float64
+	HealthcareShare     float64
+	EducationShare      float64
+	WelfareShare        float64
+	DefenseShare        float64
+	InfraShare          float64
+	FiscalBalancePct    float64
+	CanEnact            bool
+	EnactCooldownMonths int
+}
+
+// CivicPostOfficeView projects the J4 Post-Presidency & Elder Statesperson loop.
+type CivicPostOfficeView struct {
+	Eligible               bool
+	PeakOfficeText         string
+	PensionActive          bool
+	MonthlyPensionLocal    kernel.Amount
+	MonthlyPensionText     string
+	SecurityDetailActive   bool
+	MemoirPublished        bool
+	MemoirTitle            string
+	MemoirRemainingMonths  int
+	FoundationEstablished  bool
+	FoundationFocus        string
+	EnvoyMissionsCompleted int
+	CanPublishMemoir       bool
+	CanEstablishFoundation bool
+	CanAcceptEnvoy         bool
+}
+
+// CivicRivalView projects one real KindPerson rival candidate in an active campaign/primary (v2.20.0 J2).
+type CivicRivalView struct {
+	EntityID   kernel.EntityID
+	Name       string
+	Reputation float64
 }
 
 // CivicOperationRow projects one active campaign or cadre advancement operation.
@@ -47,7 +125,7 @@ type CivicPolicyRow struct {
 	Command     kernel.CommandEnvelope
 }
 
-// CivicOfficeView projects the full Civic Office & Electoral Politics panel for HUD, Desk, EndScreen & Modal.
+// CivicOfficeView projects the full Civic Office, Parliament, Budget & Post-Presidency panel for HUD, Desk, EndScreen & Modal.
 type CivicOfficeView struct {
 	CountryISO3          string
 	CountryName          string
@@ -66,6 +144,8 @@ type CivicOfficeView struct {
 	TermLimitText        string
 	InOffice             bool
 	Rung                 int
+	OfficeRole           string
+	CabinetPortfolio     string
 	PeakRung             int
 	TitleKey             string
 	TitleText            string
@@ -76,6 +156,7 @@ type CivicOfficeView struct {
 	TermsRemainingMonths int
 	CampaignActive       bool
 	CampaignTargetRung   int
+	CampaignTargetRole   string
 	CampaignTargetText   string
 	CampaignMonthsLeft   int
 	CampaignWarChest     kernel.Amount
@@ -84,12 +165,32 @@ type CivicOfficeView struct {
 	CanAcceptIllicit     bool
 	TaskforceActive      bool
 	TaskforceMonthsLeft  int
+	PartyID              string
+	PartyName            string
+	NominationPath       string
+	PrimaryWon           bool
+	IsPartyLeader        bool
+	CanVote              bool
+	VotesCast            int
+	CanFoundParty        bool
+	ImpeachedCount       int
+	CensuredCount        int
+	CoalitionDiameter    float64
+	RuleOfLaw            float64
+	CorruptionIndex      float64
+	DebtToGDP            float64
+	SovereignRating      string
 	Ladder               []CivicLadderRow
+	Parties              []CivicPartyView
+	Rivals               []CivicRivalView
+	ActiveBill           *CivicBillView
+	NationalBudget       *CivicBudgetView
+	PostOffice           *CivicPostOfficeView
 	CampaignActions      []CivicOperationRow
 	Policies             []CivicPolicyRow
 }
 
-// QueryCivicOffice projects current civic officeholding, active campaign, constitutional track, and policy levers.
+// QueryCivicOffice projects current civic officeholding, national parliament, spatial coalitions, legislation, budget, and post-presidency state.
 func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 	ru := lang == "ru"
 	pick := func(en, r string) string {
@@ -108,6 +209,7 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 		return v
 	}
 	prof := modern.EffectiveCountryCivic(cc)
+	gov := modern.EffectiveCountryGovernance(cc)
 	cEnt := ws.Entities.Get(pc.ResidenceCountryID)
 	v.CountryISO3 = cc.ISO3
 	if cEnt != nil {
@@ -122,6 +224,12 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 	v.SupportsOpposition = prof.CivicTrack == modern.CivicTrackMDP
 	v.SupportsAppointment = modern.CivicSupportsAppointment(prof.CivicTrack, 2)
 	v.ExecTermLimit = prof.ExecTermLimit
+	v.CoalitionDiameter = cc.CoalitionDiameter
+	v.RuleOfLaw = gov.RuleOfLaw
+	v.CorruptionIndex = gov.CorruptionIndex
+	v.DebtToGDP = cc.DebtToGDP
+	v.SovereignRating = cc.SovereignRating
+	v.VotesCast = pc.VotesCastCount
 
 	if cc.NextElectionTick > ws.Clock.Tick {
 		v.NextCycleMonths = int(cc.NextElectionTick - ws.Clock.Tick)
@@ -146,6 +254,53 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 		v.TaskforceMonthsLeft = int(cc.AntiCorruptionUntilTick - ws.Clock.Tick)
 	}
 
+	// Parties projection (zero-value safe for legacy unticked saves).
+	parties := cc.Parties
+	if len(parties) == 0 {
+		parties = modern.SeedCountryParties(cc.ISO3, prof.CivicTrack, prof.SemiConstMonarchy, ws.Seed)
+	}
+	for _, pt := range parties {
+		pName := pt.CustomName
+		if pName == "" {
+			pName = e.RenderTextRef(lang, pt.NameRef)
+		}
+		leaderName := e.RenderTextRef(lang, kernel.NewTextRef("modern.npc.party_exec_fallback", nil))
+		if pt.LeaderID != 0 {
+			if lEnt := ws.Entities.Get(pt.LeaderID); lEnt != nil {
+				leaderName = e.RenderTextRef(lang, lEnt.NameRef)
+			}
+		}
+		if pt.LeaderID == actor.ID || pt.FoundedByActor {
+			v.IsPartyLeader = true
+		}
+		rawVote, _ := MarshalPayload(CastElectionVotePayload{PartyID: pt.ID})
+		rawPrim, _ := MarshalPayload(ContestPrimaryPayload{PartyID: pt.ID, TargetRung: 3})
+		v.Parties = append(v.Parties, CivicPartyView{
+			ID:             pt.ID,
+			Name:           pName,
+			Tier:           pt.Tier,
+			EconAxis:       pt.EconAxis,
+			InstAxis:       pt.InstAxis,
+			SeatSharePct:   float64(pt.SeatShareBps) / 100.0,
+			VoteSharePct:   float64(pt.VoteShareBps) / 100.0,
+			ApprovalPct:    pt.ApprovalPct,
+			LeaderName:     leaderName,
+			InCoalition:    pt.InCoalition,
+			IsRuling:       pt.IsRuling,
+			Banned:         pt.Banned,
+			FoundedByActor: pt.FoundedByActor,
+			CandidateCount: len(pt.CandidateIDs),
+			VoteCommand:    kernel.CommandEnvelope{Type: CmdCastElectionVote, Payload: rawVote},
+			PrimaryCommand: kernel.CommandEnvelope{Type: CmdContestPrimary, Payload: rawPrim},
+		})
+	}
+
+	// Vote & Found Party eligibility checks via read-only Preview.
+	rawVoteDef, _ := MarshalPayload(CastElectionVotePayload{})
+	v.CanVote = e.Preview(lang, kernel.CommandEnvelope{Type: CmdCastElectionVote, Payload: rawVoteDef}).Valid
+	rawFoundDef, _ := MarshalPayload(FoundPoliticalPartyPayload{Name: "Civic Renewal"})
+	v.CanFoundParty = e.Preview(lang, kernel.CommandEnvelope{Type: CmdFoundPoliticalParty, Payload: rawFoundDef}).Valid
+
 	wage := scaledCivicWage(ws, city, cc)
 	co := pc.CivicOffice
 	syn := loadSyndicate(actor, e.Components)
@@ -156,15 +311,28 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 		v.ScandalHeat = co.ScandalHeat
 		v.CampaignWarChest = co.CampaignWarChestLocal
 		v.CampaignWarChestText = e.FormatDisplayMoney(co.CampaignWarChestLocal, cc.Currency)
+		v.PartyID = co.PartyID
+		v.NominationPath = co.NominationPath
+		v.PrimaryWon = co.PrimaryWon
+		v.ImpeachedCount = co.ImpeachedCount
+		v.CensuredCount = co.CensuredCount
+		for _, pv := range v.Parties {
+			if pv.ID == co.PartyID {
+				v.PartyName = pv.Name
+				break
+			}
+		}
 		if co.Rung >= 1 && co.CountryID == pc.ResidenceCountryID {
 			v.InOffice = true
 			v.Rung = co.Rung
+			v.OfficeRole = co.OfficeRole
+			v.CabinetPortfolio = co.CabinetPortfolio
 			v.TitleKey = co.TitleKey
 			if v.TitleKey == "" {
-				v.TitleKey = modern.CivicTitleKey(prof.CivicTrack, prof.SemiConstMonarchy, co.Rung)
+				v.TitleKey = modern.CivicTitleKeyForRole(prof.CivicTrack, prof.SemiConstMonarchy, co.Rung, co.OfficeRole, co.CabinetPortfolio)
 			}
 			v.TitleText = e.RenderTextRef(lang, kernel.NewTextRef(v.TitleKey, nil))
-			v.OfficeSalaryLocal = kernel.Amount(math.Round(float64(wage) * modern.CivicSalaryWageMult(co.Rung)))
+			v.OfficeSalaryLocal = kernel.Amount(math.Round(float64(wage) * modern.CivicRoleSalaryMult(co.OfficeRole, co.Rung)))
 			v.OfficeSalaryText = e.FormatDisplayMoney(v.OfficeSalaryLocal, cc.Currency)
 			if co.TermEndTick > ws.Clock.Tick {
 				v.TermsRemainingMonths = int(co.TermEndTick - ws.Clock.Tick)
@@ -173,49 +341,141 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 		if co.CampaignActive {
 			v.CampaignActive = true
 			v.CampaignTargetRung = co.CampaignTargetRung
-			tKey := modern.CivicTitleKey(prof.CivicTrack, prof.SemiConstMonarchy, co.CampaignTargetRung)
+			v.CampaignTargetRole = co.CampaignTargetRole
+			tKey := modern.CivicTitleKeyForRole(prof.CivicTrack, prof.SemiConstMonarchy, co.CampaignTargetRung, co.CampaignTargetRole, co.CampaignTargetPortfolio)
 			v.CampaignTargetText = e.RenderTextRef(lang, kernel.NewTextRef(tKey, nil))
 			if co.CampaignResolveTick > ws.Clock.Tick {
 				v.CampaignMonthsLeft = int(co.CampaignResolveTick - ws.Clock.Tick)
 			}
 			v.CampaignBoostPct = int(math.Round(co.CampaignBoostLogOdds * 100))
+			for _, rid := range co.CampaignRivalIDs {
+				if rEnt := ws.Entities.Get(rid); rEnt != nil && rEnt.Alive {
+					v.Rivals = append(v.Rivals, CivicRivalView{
+						EntityID:   rid,
+						Name:       e.RenderTextRef(lang, rEnt.NameRef),
+						Reputation: rEnt.BaseStats["core:stat:reputation"],
+					})
+				}
+			}
 		}
 		if (co.Rung >= 1 || co.CampaignActive) && (syn.Rank > 0 || len(syn.Bribes) > 0 || pc.UnderworldRep >= 35) {
 			v.CanAcceptIllicit = true
 		}
+		if po := co.PostOffice; po != nil && po.Eligible {
+			peakKey := modern.CivicTitleKeyForRole(prof.CivicTrack, prof.SemiConstMonarchy, max(co.PeakRung, 4), po.PeakOfficeRole, "")
+			rawMem, _ := MarshalPayload(PublishPoliticalMemoirPayload{Title: "Memoirs of State"})
+			rawFnd, _ := MarshalPayload(EstablishPresidentialFoundationPayload{Focus: modern.FoundationFocusScholarships})
+			rawEnv, _ := MarshalPayload(AcceptEnvoyMissionPayload{MissionKind: modern.EnvoyMissionScarMediation})
+			v.PostOffice = &CivicPostOfficeView{
+				Eligible:               true,
+				PeakOfficeText:         e.RenderTextRef(lang, kernel.NewTextRef(peakKey, nil)),
+				PensionActive:          po.PensionActive,
+				MonthlyPensionLocal:    po.MonthlyPensionLocal,
+				MonthlyPensionText:     e.FormatDisplayMoney(po.MonthlyPensionLocal, cc.Currency),
+				SecurityDetailActive:   po.SecurityDetailActive,
+				MemoirPublished:        po.MemoirPublished,
+				MemoirTitle:            po.MemoirTitle,
+				MemoirRemainingMonths:  po.MemoirRemainingMonths,
+				FoundationEstablished:  po.FoundationEstablished,
+				FoundationFocus:        po.FoundationFocus,
+				EnvoyMissionsCompleted: po.EnvoyMissionsCompleted,
+				CanPublishMemoir:       e.Preview(lang, kernel.CommandEnvelope{Type: CmdPublishPoliticalMemoir, Payload: rawMem}).Valid,
+				CanEstablishFoundation: e.Preview(lang, kernel.CommandEnvelope{Type: CmdEstablishPresidentialFoundation, Payload: rawFnd}).Valid,
+				CanAcceptEnvoy:         e.Preview(lang, kernel.CommandEnvelope{Type: CmdAcceptEnvoyMission, Payload: rawEnv}).Valid,
+			}
+		}
 	}
 
-	// Build Rung 1..4 Ladder options.
-	for rung := 1; rung <= 4; rung++ {
-		tKey := modern.CivicTitleKey(prof.CivicTrack, prof.SemiConstMonarchy, rung)
-		salLocal := kernel.Amount(math.Round(float64(wage) * modern.CivicSalaryWageMult(rung)))
-		bw := modern.CivicOfficeBandwidthCost(&modern.CivicOfficeState{Rung: rung}, prof.CivicTrack, modern.LegalStatusClean)
+	// Active 3-stage Legislative Bill projection (v2.20.0 J3).
+	if bill := cc.ActiveBill; bill != nil {
+		stageLbl := e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.bill_stage."+bill.Stage, nil))
+		isHead := modern.IsHeadOfGovernment(co, prof.CivicTrack)
+		v.ActiveBill = &CivicBillView{
+			ID:             bill.ID,
+			PolicyID:       bill.PolicyID,
+			PolicyLabel:    e.RenderTextRef(lang, kernel.NewTextRef("modern.civic.policy."+bill.PolicyID, nil)),
+			Stage:          bill.Stage,
+			StageLabel:     stageLbl,
+			SupportPct:     float64(bill.SupportBps) / 100.0,
+			AmendmentsUsed: bill.AmendmentsUsed,
+			VetoedByExec:   bill.VetoedByExec,
+			CanAmend:       co != nil && co.Rung >= 3 && (bill.Stage == modern.BillStageCommitteeDraft || bill.Stage == modern.BillStageFloorAmendment) && bill.AmendmentsUsed < 3,
+			CanVoteFloor:   co != nil && co.Rung >= 3 && (bill.Stage == modern.BillStageCommitteeDraft || bill.Stage == modern.BillStageFloorAmendment),
+			CanSignVeto:    isHead && bill.Stage == modern.BillStageExecutiveDesk,
+			CanOverride:    co != nil && co.Rung >= 3 && bill.Stage == modern.BillStageVetoed && !bill.OverrideAttempted,
+		}
+	}
+
+	// National Budget projection (v2.20.0 J3).
+	nb := modern.DefaultNationalBudget(cc)
+	if cc.NationalBudget != nil {
+		nb = *cc.NationalBudget
+	}
+	rawBud, _ := MarshalPayload(SetNationalBudgetPayload{
+		TaxRatePct: nb.TaxRatePct, HealthcareShare: nb.HealthcareShare, EducationShare: nb.EducationShare,
+		WelfareShare: nb.WelfareShare, DefenseShare: nb.DefenseShare, InfraShare: nb.InfraShare,
+	})
+	budPrev := e.Preview(lang, kernel.CommandEnvelope{Type: CmdSetNationalBudget, Payload: rawBud})
+	cdBud := 0
+	if cc.NationalBudget != nil && cc.NationalBudget.LastEnactedTick > 0 && ws.Clock.Tick < cc.NationalBudget.LastEnactedTick+12 {
+		cdBud = int((cc.NationalBudget.LastEnactedTick + 12) - ws.Clock.Tick)
+	}
+	v.NationalBudget = &CivicBudgetView{
+		TaxRatePct:          nb.TaxRatePct,
+		HealthcareShare:     nb.HealthcareShare,
+		EducationShare:      nb.EducationShare,
+		WelfareShare:        nb.WelfareShare,
+		DefenseShare:        nb.DefenseShare,
+		InfraShare:          nb.InfraShare,
+		FiscalBalancePct:    nb.FiscalBalancePct,
+		CanEnact:            budPrev.Valid,
+		EnactCooldownMonths: cdBud,
+	}
+
+	// Build expanded 8-role Constitutional Office Ladder (J2).
+	type ladderSpec struct {
+		rung      int
+		role      string
+		portfolio string
+		badge     string
+	}
+	specs := []ladderSpec{
+		{1, modern.OfficeRoleCouncilor, "", "R1"},
+		{2, modern.OfficeRoleMayor, "", "R2"},
+		{3, modern.OfficeRoleGovernor, "", "R3-E"},
+		{3, modern.OfficeRoleLegislator, "", "R3-L"},
+		{3, modern.OfficeRoleSpeakerLead, "", "R3-S"},
+		{4, modern.OfficeRoleCabinet, modern.CabinetFinance, "R4-C"},
+		{4, modern.OfficeRoleVP, "", "R4-V"},
+		{5, modern.OfficeRoleHeadOfGov, "", "R5"},
+	}
+	for _, sp := range specs {
+		tKey := modern.CivicTitleKeyForRole(prof.CivicTrack, prof.SemiConstMonarchy, sp.rung, sp.role, sp.portfolio)
+		salLocal := kernel.Amount(math.Round(float64(wage) * modern.CivicRoleSalaryMult(sp.role, sp.rung)))
+		bw := modern.CivicOfficeBandwidthCost(&modern.CivicOfficeState{Rung: sp.rung, OfficeRole: sp.role}, prof.CivicTrack, modern.LegalStatusClean)
 
 		var cmd kernel.CommandEnvelope
 		var mode string
 		switch {
-		case modern.CivicIsElectoralCountry(prof.CivicTrack, prof.SemiConstMonarchy, rung):
-			raw, _ := MarshalPayload(DeclareCandidacyPayload{TargetRung: rung})
+		case modern.CivicRoleIsElectoral(prof.CivicTrack, prof.SemiConstMonarchy, sp.role, sp.rung):
+			raw, _ := MarshalPayload(DeclareCandidacyPayload{TargetRung: sp.rung, TargetRole: sp.role, Portfolio: sp.portfolio})
 			cmd = kernel.CommandEnvelope{Type: CmdDeclareCandidacy, Payload: raw}
 			mode = "electoral"
-		case prof.CivicTrack == modern.CivicTrackMDP && rung >= 3:
-			// Show Appointive Ruling-Bloc path on default row; opposition available when not high-rung.
-			raw, _ := MarshalPayload(ApplyCivicAppointmentPayload{TargetRung: rung})
-			cmd = kernel.CommandEnvelope{Type: CmdApplyCivicAppointment, Payload: raw}
-			mode = "appointment"
-		case modern.CivicSupportsAppointment(prof.CivicTrack, rung):
-			raw, _ := MarshalPayload(ApplyCivicAppointmentPayload{TargetRung: rung})
+		case modern.CivicRoleSupportsAppointment(prof.CivicTrack, sp.role, sp.rung):
+			raw, _ := MarshalPayload(ApplyCivicAppointmentPayload{TargetRung: sp.rung, TargetRole: sp.role, Portfolio: sp.portfolio})
 			cmd = kernel.CommandEnvelope{Type: CmdApplyCivicAppointment, Payload: raw}
 			mode = "appointment"
 		default:
-			raw, _ := MarshalPayload(DeclareCandidacyPayload{TargetRung: rung, Opposition: true})
+			raw, _ := MarshalPayload(DeclareCandidacyPayload{TargetRung: sp.rung, TargetRole: sp.role, Opposition: true})
 			cmd = kernel.CommandEnvelope{Type: CmdDeclareCandidacy, Payload: raw}
 			mode = "opposition"
 		}
 
 		prev := e.Preview(lang, cmd)
-		isCur := co != nil && co.Rung == rung && co.CountryID == pc.ResidenceCountryID
-		isTgt := co != nil && co.CampaignActive && co.CampaignTargetRung == rung
+		isCur := co != nil && co.CountryID == pc.ResidenceCountryID &&
+			((co.OfficeRole != "" && co.OfficeRole == sp.role) || (co.OfficeRole == "" && co.Rung == sp.rung && (sp.role == modern.DefaultRoleForRung(prof.CivicTrack, sp.rung))))
+		isTgt := co != nil && co.CampaignActive &&
+			((co.CampaignTargetRole != "" && co.CampaignTargetRole == sp.role) || (co.CampaignTargetRole == "" && co.CampaignTargetRung == sp.rung && sp.role == modern.DefaultRoleForRung(prof.CivicTrack, sp.rung)))
 		status := prev.BadgeText
 		oddsTxt := "-"
 		if prev.Odds != nil {
@@ -227,9 +487,12 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 			status = pick("[Running]", "[Выдвинут]")
 		}
 		v.Ladder = append(v.Ladder, CivicLadderRow{
-			Rung:        rung,
+			Rung:        sp.rung,
+			Role:        sp.role,
+			Portfolio:   sp.portfolio,
+			RoleBadge:   sp.badge,
 			TitleText:   e.RenderTextRef(lang, kernel.NewTextRef(tKey, nil)),
-			MinAge:      modern.CivicRungMinAge(rung),
+			MinAge:      modern.CivicRoleMinAge(sp.role, sp.rung),
 			SalaryText:  e.FormatDisplayMoney(salLocal, cc.Currency),
 			BWCost:      bw,
 			TrackMode:   mode,
@@ -243,10 +506,9 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 		})
 	}
 	if prof.CivicTrack == modern.CivicTrackMDP {
-		// Also offer explicit Opposition Challenger ballot race for MDP regimes.
-		tKey := modern.CivicTitleKey(prof.CivicTrack, prof.SemiConstMonarchy, 3)
-		salLocal := kernel.Amount(math.Round(float64(wage) * modern.CivicSalaryWageMult(3)))
-		rawOpp, _ := MarshalPayload(DeclareCandidacyPayload{TargetRung: 3, Opposition: true})
+		tKey := modern.CivicTitleKeyForRole(prof.CivicTrack, prof.SemiConstMonarchy, 3, modern.OfficeRoleLegislator, "")
+		salLocal := kernel.Amount(math.Round(float64(wage) * modern.CivicRoleSalaryMult(modern.OfficeRoleLegislator, 3)))
+		rawOpp, _ := MarshalPayload(DeclareCandidacyPayload{TargetRung: 3, TargetRole: modern.OfficeRoleLegislator, Opposition: true})
 		cmdOpp := kernel.CommandEnvelope{Type: CmdDeclareCandidacy, Payload: rawOpp}
 		prevOpp := e.Preview(lang, cmdOpp)
 		oddsTxt := "-"
@@ -255,8 +517,10 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 		}
 		v.Ladder = append(v.Ladder, CivicLadderRow{
 			Rung:        3,
+			Role:        modern.OfficeRoleLegislator,
+			RoleBadge:   "OPP",
 			TitleText:   e.RenderTextRef(lang, kernel.NewTextRef(tKey, nil)) + pick(" (Opposition)", " (Оппозиция)"),
-			MinAge:      modern.CivicRungMinAge(3),
+			MinAge:      modern.CivicRoleMinAge(modern.OfficeRoleLegislator, 3),
 			SalaryText:  e.FormatDisplayMoney(salLocal, cc.Currency),
 			BWCost:      55,
 			TrackMode:   "opposition",
@@ -293,7 +557,7 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 		})
 	}
 
-	// Build Official Policy Levers.
+	// Build Official Policy Levers (including J2 Governor & Cabinet portfolio levers).
 	polDefs := []struct {
 		id      string
 		minRung int
@@ -301,11 +565,17 @@ func (e *Engine) QueryCivicOffice(lang string) CivicOfficeView {
 		{modern.CivicPolicyAntiCorruption, 2},
 		{modern.CivicPolicyLocalPolicing, 2},
 		{modern.CivicPolicyLocalCostRelief, 2},
+		{modern.CivicPolicyRegionalZoning, 3},
+		{modern.CivicPolicyRegionalInfra, 3},
+		{modern.CivicPolicyDisasterPrep, 3},
 		{modern.CivicPolicyTaxCut, 3},
 		{modern.CivicPolicyTaxHike, 3},
 		{modern.CivicPolicyEaseControls, 3},
 		{modern.CivicPolicyEduFunding, 3},
 		{modern.CivicPolicyHealthSubsidy, 4},
+		{modern.CivicPolicyJudicialReform, 4},
+		{modern.CivicPolicyDefenseAct, 4},
+		{modern.CivicPolicyForeignTradeAct, 4},
 	}
 	for _, pd := range polDefs {
 		raw, _ := MarshalPayload(EnactCivicPolicyPayload{PolicyID: pd.id})
@@ -342,13 +612,13 @@ func (e *Engine) actorCivicSalaryLocal(ws *kernel.WorldState, actor *kernel.Enti
 	prof := modern.EffectiveCountryCivic(cc)
 	titleKey = co.TitleKey
 	if titleKey == "" {
-		titleKey = modern.CivicTitleKey(prof.CivicTrack, prof.SemiConstMonarchy, co.Rung)
+		titleKey = modern.CivicTitleKeyForRole(prof.CivicTrack, prof.SemiConstMonarchy, co.Rung, co.OfficeRole, co.CabinetPortfolio)
 	}
 	var city modern.CityComponent
 	if ciEnt := ws.Entities.Get(pc.ResidenceCityID); ciEnt != nil {
 		city, _, _ = kernel.GetComponent[modern.CityComponent](ciEnt, e.Components, modern.CompCity)
 	}
 	wage := scaledCivicWage(ws, city, cc)
-	salaryLocal = kernel.Amount(math.Round(float64(wage) * modern.CivicSalaryWageMult(co.Rung)))
+	salaryLocal = kernel.Amount(math.Round(float64(wage) * modern.CivicRoleSalaryMult(co.OfficeRole, co.Rung)))
 	return co.Rung, titleKey, salaryLocal, campaignActive, approval
 }

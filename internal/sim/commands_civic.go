@@ -22,16 +22,22 @@ const (
 	CmdResignCivicOffice          = "resign_civic_office"
 )
 
-// DeclareCandidacyPayload launches an electoral campaign for R1..R4 or an MDP opposition run.
+// DeclareCandidacyPayload launches an electoral campaign for R1..R5, expanded J2 roles, or an MDP opposition run.
 type DeclareCandidacyPayload struct {
-	TargetRung    int           `json:"target_rung"`
-	SelfFundLocal kernel.Amount `json:"self_fund_local,omitempty"`
-	Opposition    bool          `json:"opposition,omitempty"`
+	TargetRung     int           `json:"target_rung"`
+	TargetRole     string        `json:"target_role,omitempty"`
+	Portfolio      string        `json:"portfolio,omitempty"`
+	NominationPath string        `json:"nomination_path,omitempty"` // ""|"major"|"minor"|"independent"
+	PartyID        string        `json:"party_id,omitempty"`
+	SelfFundLocal  kernel.Amount `json:"self_fund_local,omitempty"`
+	Opposition     bool          `json:"opposition,omitempty"`
 }
 
-// ApplyCivicAppointmentPayload applies for an appointive/bureaucratic office in OPB, MDP, or MJA countries.
+// ApplyCivicAppointmentPayload applies for an appointive/bureaucratic office or named Cabinet Minister post.
 type ApplyCivicAppointmentPayload struct {
-	TargetRung int `json:"target_rung"`
+	TargetRung int    `json:"target_rung"`
+	TargetRole string `json:"target_role,omitempty"`
+	Portfolio  string `json:"portfolio,omitempty"`
 }
 
 // CampaignActionPayload executes an active campaign or cadre advancement operation.
@@ -59,6 +65,7 @@ func (e *Engine) registerCivicCommands() {
 	e.RegisterCommand(CmdEnactCivicPolicy, &enactCivicPolicyHandler{eng: e})
 	e.RegisterCommand(CmdAcceptIllicitCampaignFunds, &acceptIllicitCampaignFundsHandler{eng: e})
 	e.RegisterCommand(CmdResignCivicOffice, &resignCivicOfficeHandler{eng: e})
+	e.registerPoliticsV2200Commands()
 }
 
 func actorHasCitizenshipIn(pc modern.PersonComponent, countryID kernel.EntityID, iso3 string) bool {
@@ -121,51 +128,31 @@ func scaledCivicWage(ws *kernel.WorldState, city modern.CityComponent, cc modern
 	return w
 }
 
-func checkCivicBaselineEligibility(pc modern.PersonComponent, syn modern.SyndicateProfileComponent, countryID kernel.EntityID, cc modern.CountryComponent, rung int) error {
-	if rung < 1 || rung > 4 {
-		return fmt.Errorf("%w: target civic rung must be 1..4", ErrInvalidCommand)
-	}
-	if pc.LegalStatus == modern.LegalStatusIncarcerated || pc.LegalStatus == modern.LegalStatusArrested {
-		return &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "crime_blocked_in_custody"}
-	}
-	if syn.InWitnessProtection {
-		return &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "civic_witsec_barred"}
-	}
-	if !actorHasCitizenshipIn(pc, countryID, cc.ISO3) {
-		return &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Citizenship", PrereqTextRU: "Гражданство", Detail: "civic_requires_citizenship"}
-	}
-	minAge := modern.CivicRungMinAge(rung)
-	if pc.AgeYears < minAge {
-		return &ActionBlockedError{Status: wire.ActionStatusAgeLocked, MinAge: minAge, Detail: fmt.Sprintf("civic_requires_min_age_%d", minAge)}
-	}
-	_, fel := modern.CountActiveConvictions(pc.CriminalRecord)
-	if fel > 0 {
-		return &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Clean Record", PrereqTextRU: "Без судимости", Detail: "civic_felony_barred"}
-	}
-	return nil
-}
-
 // -----------------------------------------------------------------------------
 // 1. CmdDeclareCandidacy
 // -----------------------------------------------------------------------------
 
 type declareCandidacyPlan struct {
-	ActorID       kernel.EntityID
-	CountryID     kernel.EntityID
-	CityID        kernel.EntityID
-	CountryISO3   string
-	TreasuryID    kernel.EntityID
-	HouseholdID   kernel.EntityID
-	Currency      kernel.ResourceID
-	DepthUSD      kernel.Amount
-	TrackMode     string
-	CivicTrack    string
-	SemiConst     bool
-	TargetRung    int
-	FilingFee     kernel.Amount
-	SelfFundLocal kernel.Amount
-	ResolveTick   kernel.Tick
-	Opposition    bool
+	ActorID        kernel.EntityID
+	CountryID      kernel.EntityID
+	CityID         kernel.EntityID
+	CountryISO3    string
+	TreasuryID     kernel.EntityID
+	HouseholdID    kernel.EntityID
+	Currency       kernel.ResourceID
+	DepthUSD       kernel.Amount
+	TrackMode      string
+	CivicTrack     string
+	SemiConst      bool
+	TargetRung     int
+	TargetRole     string
+	Portfolio      string
+	NominationPath string
+	PartyID        string
+	FilingFee      kernel.Amount
+	SelfFundLocal  kernel.Amount
+	ResolveTick    kernel.Tick
+	Opposition     bool
 }
 
 type declareCandidacyHandler struct{ eng *Engine }
@@ -183,23 +170,44 @@ func (h *declareCandidacyHandler) Plan(state *kernel.WorldState, payload json.Ra
 	}
 	prof := modern.EffectiveCountryCivic(cc)
 	syn := loadSyndicate(actor, h.eng.Components)
-	if err := checkCivicBaselineEligibility(pc, syn, pc.ResidenceCountryID, cc, p.TargetRung); err != nil {
+	targetRole := strings.ToLower(strings.TrimSpace(p.TargetRole))
+	targetRung := p.TargetRung
+	if targetRole != "" {
+		targetRung = modern.RoleToRung(targetRole, targetRung)
+	}
+	if err := checkCivicRoleEligibility(pc, syn, pc.ResidenceCountryID, cc, targetRole, targetRung); err != nil {
 		return ActionPlan{}, err
 	}
 	if pc.CivicOffice != nil && pc.CivicOffice.CampaignActive {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusInProgress, Detail: "civic_campaign_already_active"}
 	}
-	if !modern.CivicIsElectoralCountry(prof.CivicTrack, prof.SemiConstMonarchy, p.TargetRung) && (prof.CivicTrack != modern.CivicTrackMDP || !p.Opposition) {
+	if !modern.CivicRoleIsElectoral(prof.CivicTrack, prof.SemiConstMonarchy, targetRole, targetRung) && (prof.CivicTrack != modern.CivicTrackMDP || !p.Opposition) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "civic_country_not_electoral"}
 	}
-	if prof.CivicTrack == modern.CivicTrackCPRES && p.TargetRung == 4 && prof.ExecTermLimit > 0 && pc.CivicOffice != nil && pc.CivicOffice.ExecTermsServed >= prof.ExecTermLimit {
+	if prof.CivicTrack == modern.CivicTrackCPRES && (targetRung >= 4 && (targetRole == "" || targetRole == modern.OfficeRoleHeadOfGov)) && prof.ExecTermLimit > 0 && pc.CivicOffice != nil && pc.CivicOffice.ExecTermsServed >= prof.ExecTermLimit {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "civic_term_limit_reached"}
+	}
+
+	nomPath := strings.ToLower(strings.TrimSpace(p.NominationPath))
+	partyID := strings.TrimSpace(p.PartyID)
+	switch nomPath {
+	case "", modern.NominationMajor, modern.NominationMinor, modern.NominationIndependent:
+	default:
+		return ActionPlan{}, fmt.Errorf("%w: invalid nomination_path %q", ErrInvalidCommand, p.NominationPath)
+	}
+	if nomPath == modern.NominationMajor && partyID != "" {
+		if pc.CivicOffice == nil || !pc.CivicOffice.PrimaryWon || (pc.CivicOffice.PrimaryPartyID != "" && pc.CivicOffice.PrimaryPartyID != partyID) {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Win Primary", PrereqTextRU: "Победа на праймериз", Detail: "civic_primary_required"}
+		}
 	}
 
 	wage := scaledCivicWage(state, city, cc)
 	feeMult := 0.45
-	if p.TargetRung >= 3 {
+	if targetRung >= 3 {
 		feeMult = 1.00
+	}
+	if nomPath == modern.NominationIndependent {
+		feeMult *= 1.25 // signature petition & ballot-access escrow
 	}
 	filingFee := kernel.Amount(math.Round(float64(wage) * feeMult))
 	if filingFee < 25_000 {
@@ -231,17 +239,26 @@ func (h *declareCandidacyHandler) Plan(state *kernel.WorldState, payload json.Ra
 	infl := state.Entities.Get(pc.ResidenceCountryID).BaseStats["modern:stat:inflation"]
 	unemp := state.Entities.Get(pc.ResidenceCountryID).BaseStats["modern:stat:unemployment"]
 	hasPolicyOrLaw, _, clout := actorCivicQualifications(state, h.eng.Components, actor.ID, pc)
-	isInc := pc.CivicOffice != nil && pc.CivicOffice.Rung == p.TargetRung
+	isInc := pc.CivicOffice != nil && pc.CivicOffice.Rung == targetRung && pc.CivicOffice.OfficeRole == targetRole
 	existingApproval := 50.0
 	if pc.CivicOffice != nil && pc.CivicOffice.ApprovalRating > 0 {
 		existingApproval = pc.CivicOffice.ApprovalRating
 	}
+	nomBoost := 0.0
+	if nomPath == modern.NominationMajor && pc.CivicOffice != nil && pc.CivicOffice.PrimaryWon {
+		nomBoost = 0.28
+	} else if nomPath == modern.NominationMinor && prof.CivicTrack == modern.CivicTrackCPARM {
+		nomBoost = 0.16
+	} else if nomPath == modern.NominationIndependent {
+		nomBoost = 0.10
+	}
 	oddsRes := modern.ComputeCivicElectionOdds(modern.CivicElectionInput{
-		TargetRung:            p.TargetRung,
+		TargetRung:            targetRung,
 		Charisma:              float64(pc.Innate.Charisma),
 		Reputation:            actor.BaseStats["core:stat:reputation"],
 		WarChestLocal:         selfFund,
 		MedianWageLocal:       wage,
+		CampaignBoostLogOdds:  nomBoost,
 		IsIncumbent:           isInc,
 		CountryIncumbentBonus: prof.IncumbentBonus,
 		GDPGrowth:             gdp,
@@ -252,7 +269,7 @@ func (h *declareCandidacyHandler) Plan(state *kernel.WorldState, payload json.Ra
 		OppositionChallenger:  oppMode,
 		ApprovalRating:        existingApproval,
 	})
-	titleKey := modern.CivicTitleKey(prof.CivicTrack, prof.SemiConstMonarchy, p.TargetRung)
+	titleKey := modern.CivicTitleKeyForRole(prof.CivicTrack, prof.SemiConstMonarchy, targetRung, targetRole, p.Portfolio)
 	balBefore := state.Ledger.Balance(actor.ID, cc.Currency)
 
 	return ActionPlan{
@@ -295,7 +312,8 @@ func (h *declareCandidacyHandler) Plan(state *kernel.WorldState, payload json.Ra
 			CountryISO3: cc.ISO3, TreasuryID: cc.TreasuryID, HouseholdID: cc.HouseholdPoolID,
 			Currency: cc.Currency, DepthUSD: city.MonthlyDepthUSD, TrackMode: trackMode,
 			CivicTrack: prof.CivicTrack, SemiConst: prof.SemiConstMonarchy,
-			TargetRung: p.TargetRung, FilingFee: filingFee, SelfFundLocal: selfFund,
+			TargetRung: targetRung, TargetRole: targetRole, Portfolio: strings.ToLower(strings.TrimSpace(p.Portfolio)),
+			NominationPath: nomPath, PartyID: partyID, FilingFee: filingFee, SelfFundLocal: selfFund,
 			ResolveTick: resolveTick, Opposition: oppMode,
 		},
 	}, nil
@@ -321,6 +339,15 @@ func (h *declareCandidacyHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 	}
 	actor := ws.Entities.Get(p.ActorID)
 	pc, _, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+	cEnt := ws.Entities.Get(p.CountryID)
+	var rivals []kernel.EntityID
+	if cEnt != nil {
+		if cc, okC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okC {
+			ensureCountryPartiesHydrated(ws, &cc)
+			rivals = spawnPoliticalRivalNPCs(ws, ctx.Components, p.CountryID, p.CityID, &cc, fmt.Sprintf("elec_r%d", p.TargetRung), 2)
+			_ = kernel.SetComponent(cEnt, ctx.Components, modern.CompCountry, cc)
+		}
+	}
 	co := pc.CivicOffice
 	if co == nil {
 		co = &modern.CivicOfficeState{}
@@ -332,11 +359,20 @@ func (h *declareCandidacyHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 	co.Track = p.TrackMode
 	co.CampaignActive = true
 	co.CampaignTargetRung = p.TargetRung
+	co.CampaignTargetRole = p.TargetRole
+	co.CampaignTargetPortfolio = p.Portfolio
+	if p.NominationPath != "" {
+		co.NominationPath = p.NominationPath
+	}
+	if p.PartyID != "" {
+		co.PartyID = p.PartyID
+	}
 	co.CampaignResolveTick = p.ResolveTick
 	co.CampaignOpposition = p.Opposition
 	co.CampaignWarChestLocal += p.SelfFundLocal
 	co.CampaignActionsUsed = 0
 	co.CampaignBoostLogOdds = 0
+	co.CampaignRivalIDs = rivals
 	if p.Opposition {
 		pc.ComplianceRisk = clampFloat(pc.ComplianceRisk+6.0, 0, 100)
 	}
@@ -344,7 +380,7 @@ func (h *declareCandidacyHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
 	}
-	titleKey := modern.CivicTitleKey(p.CivicTrack, p.SemiConst, p.TargetRung)
+	titleKey := modern.CivicTitleKeyForRole(p.CivicTrack, p.SemiConst, p.TargetRung, p.TargetRole, p.Portfolio)
 	ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.civic_campaign_declared", map[string]kernel.ParamValue{
 		"Title":   kernel.RefParam(kernel.NewTextRef(titleKey, nil)),
 		"Country": kernel.EntityParam(p.CountryID),
@@ -369,6 +405,8 @@ type applyCivicAppointmentPlan struct {
 	SemiConst   bool
 	TrackMode   string
 	TargetRung  int
+	TargetRole  string
+	Portfolio   string
 	FeeLocal    kernel.Amount
 	ResolveTick kernel.Tick
 }
@@ -388,13 +426,25 @@ func (h *applyCivicAppointmentHandler) Plan(state *kernel.WorldState, payload js
 	}
 	prof := modern.EffectiveCountryCivic(cc)
 	syn := loadSyndicate(actor, h.eng.Components)
-	if err := checkCivicBaselineEligibility(pc, syn, pc.ResidenceCountryID, cc, p.TargetRung); err != nil {
+	targetRole := strings.ToLower(strings.TrimSpace(p.TargetRole))
+	portfolio := strings.ToLower(strings.TrimSpace(p.Portfolio))
+	targetRung := p.TargetRung
+	if targetRole != "" {
+		targetRung = modern.RoleToRung(targetRole, targetRung)
+	}
+	if targetRole == modern.OfficeRoleCabinet && portfolio != "" && !modern.IsValidCabinetPortfolio(portfolio) {
+		return ActionPlan{}, fmt.Errorf("%w: invalid cabinet portfolio %q", ErrInvalidCommand, p.Portfolio)
+	}
+	if targetRole == modern.OfficeRoleCabinet && portfolio == "" {
+		portfolio = modern.CabinetFinance
+	}
+	if err := checkCivicRoleEligibility(pc, syn, pc.ResidenceCountryID, cc, targetRole, targetRung); err != nil {
 		return ActionPlan{}, err
 	}
 	if pc.CivicOffice != nil && pc.CivicOffice.CampaignActive {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusInProgress, Detail: "civic_campaign_already_active"}
 	}
-	if !modern.CivicSupportsAppointment(prof.CivicTrack, p.TargetRung) {
+	if !modern.CivicRoleSupportsAppointment(prof.CivicTrack, targetRole, targetRung) {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "civic_appointment_unsupported"}
 	}
 	hasPolicyOrLaw, hasAnyDeg, clout := actorCivicQualifications(state, h.eng.Components, actor.ID, pc)
@@ -402,11 +452,11 @@ func (h *applyCivicAppointmentHandler) Plan(state *kernel.WorldState, payload js
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "civic_cadre_requires_degree"}
 	}
 	rep := actor.BaseStats["core:stat:reputation"]
-	if prof.CivicTrack == modern.CivicTrackMJA && p.TargetRung >= 3 {
+	if prof.CivicTrack == modern.CivicTrackMJA && targetRung >= 3 {
 		if !hasAnyDeg {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "civic_cadre_requires_degree"}
 		}
-		if p.TargetRung == 4 && rep < 55 {
+		if targetRung >= 4 && rep < 55 {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, Detail: "civic_cabinet_requires_rep_55"}
 		}
 	}
@@ -429,7 +479,7 @@ func (h *applyCivicAppointmentHandler) Plan(state *kernel.WorldState, payload js
 	gdp := state.Entities.Get(pc.ResidenceCountryID).BaseStats["modern:stat:gdp_growth"]
 	stab := state.Entities.Get(pc.ResidenceCountryID).BaseStats["modern:stat:stability"]
 	oddsRes := modern.ComputeCivicAppointmentOdds(modern.CivicAppointmentInput{
-		TargetRung: p.TargetRung, CurrentRung: curRung,
+		TargetRung: targetRung, CurrentRung: curRung,
 		Education: actor.BaseStats["core:stat:education"], HasPolicyOrLawDegree: hasPolicyOrLaw,
 		HasAnyDegree: hasAnyDeg, Intellect: float64(pc.Innate.Intellect), Charisma: float64(pc.Innate.Charisma),
 		Reputation: rep, Stability: stab, GDPGrowth: gdp, EndorsementClout: clout,
@@ -438,7 +488,7 @@ func (h *applyCivicAppointmentHandler) Plan(state *kernel.WorldState, payload js
 	if prof.CivicTrack == modern.CivicTrackOPB {
 		trackMode = modern.CivicModeBureaucratic
 	}
-	titleKey := modern.CivicTitleKey(prof.CivicTrack, prof.SemiConstMonarchy, p.TargetRung)
+	titleKey := modern.CivicTitleKeyForRole(prof.CivicTrack, prof.SemiConstMonarchy, targetRung, targetRole, portfolio)
 	balBefore := state.Ledger.Balance(actor.ID, cc.Currency)
 
 	return ActionPlan{
@@ -469,7 +519,8 @@ func (h *applyCivicAppointmentHandler) Plan(state *kernel.WorldState, payload js
 			ActorID: actor.ID, CountryID: pc.ResidenceCountryID, CityID: pc.ResidenceCityID,
 			CountryISO3: cc.ISO3, TreasuryID: cc.TreasuryID, Currency: cc.Currency,
 			DepthUSD: city.MonthlyDepthUSD, CivicTrack: prof.CivicTrack, SemiConst: prof.SemiConstMonarchy,
-			TrackMode: trackMode, TargetRung: p.TargetRung, FeeLocal: fee, ResolveTick: state.Clock.Tick + 4,
+			TrackMode: trackMode, TargetRung: targetRung, TargetRole: targetRole, Portfolio: portfolio,
+			FeeLocal: fee, ResolveTick: state.Clock.Tick + 4,
 		},
 	}, nil
 }
@@ -496,6 +547,8 @@ func (h *applyCivicAppointmentHandler) Execute(ctx *kernel.TickContext, plan Act
 	co.Track = p.TrackMode
 	co.CampaignActive = true
 	co.CampaignTargetRung = p.TargetRung
+	co.CampaignTargetRole = p.TargetRole
+	co.CampaignTargetPortfolio = p.Portfolio
 	co.CampaignResolveTick = p.ResolveTick
 	co.CampaignOpposition = false
 	co.CampaignActionsUsed = 0
@@ -504,7 +557,7 @@ func (h *applyCivicAppointmentHandler) Execute(ctx *kernel.TickContext, plan Act
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
 	}
-	titleKey := modern.CivicTitleKey(p.CivicTrack, p.SemiConst, p.TargetRung)
+	titleKey := modern.CivicTitleKeyForRole(p.CivicTrack, p.SemiConst, p.TargetRung, p.TargetRole, p.Portfolio)
 	ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.civic_appointed_applied", map[string]kernel.ParamValue{
 		"Title":   kernel.RefParam(kernel.NewTextRef(titleKey, nil)),
 		"Country": kernel.EntityParam(p.CountryID),
@@ -716,7 +769,7 @@ func (h *enactCivicPolicyHandler) Plan(state *kernel.WorldState, payload json.Ra
 
 	switch p.PolicyID {
 	case modern.CivicPolicyAntiCorruption:
-		if co.Rung != 2 && co.Rung != 4 {
+		if co.Rung != 2 && co.Rung < 4 {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Mayor / Exec", PrereqTextRU: "Мэр / Глава", Detail: "civic_taskforce_requires_mayor_or_exec"}
 		}
 		if syn.Rank > modern.SyndRankNone || len(syn.Bribes) > 0 || co.IllicitFundsTaken > 0 {
@@ -734,7 +787,16 @@ func (h *enactCivicPolicyHandler) Plan(state *kernel.WorldState, payload json.Ra
 			rem := int((co.LastPolicyTick + 12) - state.Clock.Tick)
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "civic_policy_cooldown"}
 		}
-	case modern.CivicPolicyTaxCut, modern.CivicPolicyTaxHike, modern.CivicPolicyEaseControls, modern.CivicPolicyEduFunding:
+	case modern.CivicPolicyRegionalZoning, modern.CivicPolicyRegionalInfra, modern.CivicPolicyDisasterPrep:
+		if co.Rung < 3 {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Governor / R3+", PrereqTextRU: "Губернатор / R3+", Detail: "civic_policy_requires_rung_3"}
+		}
+		if co.LastPolicyTick > 0 && state.Clock.Tick < co.LastPolicyTick+12 {
+			rem := int((co.LastPolicyTick + 12) - state.Clock.Tick)
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "civic_policy_cooldown"}
+		}
+	case modern.CivicPolicyTaxCut, modern.CivicPolicyTaxHike, modern.CivicPolicyEaseControls, modern.CivicPolicyEduFunding,
+		modern.CivicPolicyLaborReform, modern.CivicPolicyCivicInfraBill:
 		if co.Rung < 3 {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Rung 3+", PrereqTextRU: "Пост 3+", Detail: "civic_policy_requires_rung_3"}
 		}
@@ -742,9 +804,9 @@ func (h *enactCivicPolicyHandler) Plan(state *kernel.WorldState, payload json.Ra
 			rem := int((co.LastPolicyTick + 12) - state.Clock.Tick)
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusCooldown, CooldownMonths: rem, Detail: "civic_policy_cooldown"}
 		}
-	case modern.CivicPolicyHealthSubsidy:
+	case modern.CivicPolicyHealthSubsidy, modern.CivicPolicyJudicialReform, modern.CivicPolicyDefenseAct, modern.CivicPolicyForeignTradeAct:
 		if co.Rung < 4 {
-			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Rung 4", PrereqTextRU: "Пост 4", Detail: "civic_policy_requires_rung_4"}
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusPrereq, PrereqTextEN: "Cabinet / Exec", PrereqTextRU: "Кабмин / Глава", Detail: "civic_policy_requires_rung_4"}
 		}
 		if co.LastPolicyTick > 0 && state.Clock.Tick < co.LastPolicyTick+12 {
 			rem := int((co.LastPolicyTick + 12) - state.Clock.Tick)
@@ -831,36 +893,7 @@ func (h *enactCivicPolicyHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 		}
 	}
 
-	taxStep := 0.01
-	ctrlStep := 0.02
-	eduStep := 0.05
-	if p.Rung >= 4 {
-		taxStep = 0.02
-		ctrlStep = 0.04
-		eduStep = 0.08
-	}
-	switch p.PolicyID {
-	case modern.CivicPolicyLocalPolicing:
-		city.LocalPolicingBonusUntil = ws.Clock.Tick + 12
-	case modern.CivicPolicyLocalCostRelief:
-		city.CostOfLivingMult = clampFloat(city.CostOfLivingMult-0.03, 0.25, 2.00)
-	case modern.CivicPolicyTaxCut:
-		cc.IncomeTaxRate = clampFloat(cc.IncomeTaxRate-taxStep, 0.00, 0.50)
-	case modern.CivicPolicyTaxHike:
-		cc.IncomeTaxRate = clampFloat(cc.IncomeTaxRate+taxStep, 0.00, 0.50)
-	case modern.CivicPolicyEaseControls:
-		cc.CapitalControlRate = clampFloat(cc.CapitalControlRate-ctrlStep, 0.00, 0.25)
-	case modern.CivicPolicyEduFunding:
-		if cc.EducationFundingMult <= 0 {
-			cc.EducationFundingMult = 1.0
-		}
-		cc.EducationFundingMult = clampFloat(cc.EducationFundingMult+eduStep, 0.75, 1.30)
-	case modern.CivicPolicyHealthSubsidy:
-		if cc.HealthcareOOPShare <= 0 {
-			cc.HealthcareOOPShare = modern.HealthProfileForISO(cc.ISO3, cc.Region, cc.GDPPerCapitaUSD, cc.LifeExpectancy).OOPShare
-		}
-		cc.HealthcareOOPShare = clampFloat(cc.HealthcareOOPShare-0.03, 0.05, 0.75)
-	case modern.CivicPolicyAntiCorruption:
+	if p.PolicyID == modern.CivicPolicyAntiCorruption {
 		cc.AntiCorruptionUntilTick = ws.Clock.Tick + 12
 		actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]+4.0, 0, 100)
 		co.ApprovalRating = clampFloat(co.ApprovalRating+4.0, 5, 95)
@@ -870,8 +903,7 @@ func (h *enactCivicPolicyHandler) Execute(ctx *kernel.TickContext, plan ActionPl
 		ctx.RecordChronicle("politics", kernel.NewTextRef("modern.chron.civic_taskforce_launched", nil), nil)
 		return nil
 	}
-
-	co.ApprovalRating = clampFloat(co.ApprovalRating+2.5, 5, 95)
+	applyCivicPolicyEffects(ws, actor, &pc, &cc, &city, p.PolicyID, p.Rung)
 	pc.CivicOffice = co
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err
@@ -1076,14 +1108,56 @@ func (h *resignCivicOfficeHandler) Execute(ctx *kernel.TickContext, plan ActionP
 		titleKey = "modern.civic.title.candidate"
 	}
 	countryID := co.CountryID
+	// v2.20.0 J4: Unlock Post-Presidency & Elder Statesperson loop on clean step-down from senior office.
+	if co.Rung >= 3 && co.ScandalHeat < 55 && co.ImpeachedCount == 0 {
+		var ccRes modern.CountryComponent
+		var cityRes modern.CityComponent
+		if cEnt := ws.Entities.Get(co.CountryID); cEnt != nil {
+			ccRes, _, _ = kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry)
+		}
+		if ciEnt := ws.Entities.Get(pc.ResidenceCityID); ciEnt != nil {
+			cityRes, _, _ = kernel.GetComponent[modern.CityComponent](ciEnt, ctx.Components, modern.CompCity)
+		}
+		prof := modern.EffectiveCountryCivic(ccRes)
+		if modern.IsSeniorStatespersonRole(co.OfficeRole, co.Rung, prof.CivicTrack) {
+			wage := scaledCivicWage(ws, cityRes, ccRes)
+			if co.PostOffice == nil {
+				co.PostOffice = &modern.PostOfficeState{}
+			}
+			co.PostOffice.Eligible = true
+			role := co.OfficeRole
+			if role == "" {
+				role = modern.DefaultRoleForRung(prof.CivicTrack, co.Rung)
+			}
+			co.PostOffice.PeakOfficeRole = role
+			co.PostOffice.PensionActive = true
+			penFrac := 0.25
+			if modern.IsHeadOfGovernment(co, prof.CivicTrack) {
+				penFrac = 0.35
+				co.PostOffice.SecurityDetailActive = true
+			} else if role == modern.OfficeRoleVP {
+				penFrac = 0.30
+				co.PostOffice.SecurityDetailActive = true
+			}
+			pen := kernel.Amount(math.Round(float64(wage) * modern.CivicRoleSalaryMult(role, co.Rung) * penFrac))
+			if pen > co.PostOffice.MonthlyPensionLocal {
+				co.PostOffice.MonthlyPensionLocal = pen
+			}
+		}
+	}
 	co.Rung = 0
+	co.OfficeRole = ""
+	co.CabinetPortfolio = ""
 	co.TitleKey = ""
 	co.CampaignActive = false
 	co.CampaignTargetRung = 0
+	co.CampaignTargetRole = ""
+	co.CampaignTargetPortfolio = ""
 	co.CampaignResolveTick = 0
 	co.CampaignOpposition = false
 	co.CampaignActionsUsed = 0
 	co.CampaignBoostLogOdds = 0
+	co.CampaignRivalIDs = nil
 	pc.CivicOffice = co
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc); err != nil {
 		return err

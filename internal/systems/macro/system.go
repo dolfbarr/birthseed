@@ -167,8 +167,17 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 		if _, hasC := modern.HasActiveShock(mr, modern.ShockCreditCrisis, cid); hasC {
 			primaryDef += 0.035
 		}
+		// v2.20.0 J3: Wire endogenous governance tax leakage & enacted annual NationalBudget fiscal stance.
+		primaryDef += modern.GovernanceTaxLeakageDrag(cc.CorruptionIndex, cc.RuleOfLaw)
+		if cc.NationalBudget != nil && cc.NationalBudget.LastEnactedTick > 0 {
+			primaryDef = -cc.NationalBudget.FiscalBalancePct + modern.GovernanceTaxLeakageDrag(cc.CorruptionIndex, cc.RuleOfLaw)
+			if nextUnemp > 0.05 {
+				primaryDef += 0.35 * (nextUnemp - 0.05)
+			}
+		}
 		isRes := modern.IsReserveCurrencyISO(cc.ISO3)
 		effYield := modern.SovereignBondYieldV140(rate, stab, nextCPI, 60, cc.DebtToGDP, cc.ForeignDebtShare, sanctionDrag, isRes, cc.ISO3)
+		effYield = kernel.Clamp(effYield+modern.SovereignGovernanceSpread(cc.RuleOfLaw, cc.CorruptionIndex), 0.0025, 0.55)
 		cc.FiscalDeficitPct = primaryDef + effYield*cc.DebtToGDP
 		dDebt := (primaryDef + (effYield-(nextGDP+nextCPI))*cc.DebtToGDP) / tpy
 		cc.DebtToGDP = kernel.Clamp(cc.DebtToGDP+dDebt, 0.05, 3.20)

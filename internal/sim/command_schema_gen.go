@@ -4,6 +4,10 @@ package sim
 import "birthseed/internal/sim/wire"
 
 var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
+	"accept_envoy_mission": {
+		{Name: "mission_kind", Type: "string", Required: true},
+		{Name: "target_iso3", Type: "string"},
+	},
 	"accept_illicit_campaign_funds": {
 		{Name: "direct_kickback", Type: "bool"},
 	},
@@ -37,6 +41,8 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"apply_civic_appointment": {
 		{Name: "target_rung", Type: "int", Required: true},
+		{Name: "target_role", Type: "string"},
+		{Name: "portfolio", Type: "string"},
 	},
 	"apply_job": {
 		{Name: "career_def_id", Type: "string", Required: true},
@@ -124,6 +130,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"cancer_screening": {
 		{Name: "program", Type: "string"},
 	},
+	"cast_election_vote": {
+		{Name: "party_id", Type: "string"},
+	},
 	"change_belief": {
 		{Name: "mode", Type: "string", Required: true},
 		{Name: "target_religion", Type: "string"},
@@ -156,6 +165,11 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "offense_id", Type: "string", Required: true},
 		{Name: "stake_usd", Type: "money_minor"},
 	},
+	"contest_primary": {
+		{Name: "party_id", Type: "string", Required: true},
+		{Name: "target_role", Type: "string"},
+		{Name: "target_rung", Type: "int"},
+	},
 	"contribute_retirement": {
 		{Name: "amount", Type: "money_minor", Required: true},
 	},
@@ -185,6 +199,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"declare_candidacy": {
 		{Name: "target_rung", Type: "int", Required: true},
+		{Name: "target_role", Type: "string"},
+		{Name: "portfolio", Type: "string"},
+		{Name: "nomination_path", Type: "string"},
+		{Name: "party_id", Type: "string"},
 		{Name: "self_fund_local", Type: "money_minor"},
 		{Name: "opposition", Type: "bool"},
 	},
@@ -213,6 +231,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"donate_charity": {
 		{Name: "amount", Type: "money_minor", Required: true},
 		{Name: "cause", Type: "string"},
+	},
+	"draft_legislation": {
+		{Name: "policy_id", Type: "string", Required: true},
 	},
 	"draft_prenup": {
 		{Name: "target_id", Type: "entity_id"},
@@ -271,6 +292,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "vehicle_id", Type: "string", Required: true},
 		{Name: "wager_usd", Type: "money_minor", Required: true},
 	},
+	"establish_presidential_foundation": {
+		{Name: "focus", Type: "string", Required: true},
+		{Name: "endowment_local", Type: "money_minor"},
+	},
 	"estrange_relative": {
 		{Name: "target_id", Type: "entity_id", Required: true},
 		{Name: "reconcile", Type: "bool"},
@@ -294,6 +319,12 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"fling_encounter": {
 		{Name: "target_id", Type: "entity_id", Required: true},
 		{Name: "unprotected", Type: "bool", Required: true},
+	},
+	"found_political_party": {
+		{Name: "name", Type: "string", Required: true},
+		{Name: "econ_axis", Type: "float", Required: true},
+		{Name: "inst_axis", Type: "float", Required: true},
+		{Name: "seed_treasury_local", Type: "money_minor"},
 	},
 	"found_syndicate_crew": {
 		{Name: "archetype", Type: "string"},
@@ -501,6 +532,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"modern:sell_all_assets": {
 		{Name: "sector_id", Type: "string"},
 	},
+	"negotiate_amendment": {
+		{Name: "tactic", Type: "string", Required: true},
+		{Name: "finalize_vote", Type: "bool"},
+	},
 	"negotiate_nda": {
 		{Name: "secret_id", Type: "string", Required: true},
 		{Name: "counterparty_id", Type: "entity_id"},
@@ -558,6 +593,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "topic", Type: "string"},
 		{Name: "advisor_id", Type: "entity_id"},
 	},
+	"publish_political_memoir": {
+		{Name: "title", Type: "string"},
+	},
 	"publish_work": {
 		{Name: "discipline", Type: "string"},
 	},
@@ -578,6 +616,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "action", Type: "string"},
 		{Name: "role", Type: "string"},
 		{Name: "member_id", Type: "string"},
+	},
+	"recruit_party_candidate": {
+		{Name: "party_id", Type: "string"},
 	},
 	"redeem_cd": {
 		{Name: "deposit_id", Type: "entity_id", Required: true},
@@ -745,6 +786,14 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"set_lifestyle": {
 		{Name: "tier", Type: "string", Required: true},
 	},
+	"set_national_budget": {
+		{Name: "tax_rate_pct", Type: "float", Required: true},
+		{Name: "healthcare_share", Type: "float", Required: true},
+		{Name: "education_share", Type: "float", Required: true},
+		{Name: "welfare_share", Type: "float", Required: true},
+		{Name: "defense_share", Type: "float", Required: true},
+		{Name: "infra_share", Type: "float", Required: true},
+	},
 	"set_nickname_epitaph": {
 		{Name: "custom_nickname", Type: "string"},
 		{Name: "custom_epitaph", Type: "string"},
@@ -755,6 +804,11 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"set_parent_care": {
 		{Name: "mode", Type: "string", Required: true},
 		{Name: "parent_id", Type: "entity_id"},
+	},
+	"set_party_platform": {
+		{Name: "party_id", Type: "string"},
+		{Name: "econ_axis", Type: "float", Required: true},
+		{Name: "inst_axis", Type: "float", Required: true},
 	},
 	"set_prison_routine": {
 		{Name: "routine", Type: "string", Required: true},
@@ -940,6 +994,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"upgrade_hobby_tier": {
 		{Name: "discipline", Type: "string"},
+	},
+	"veto_legislation": {
+		{Name: "action", Type: "string", Required: true},
 	},
 	"visit_clinic_workup": {
 		{Name: "mode", Type: "string"},

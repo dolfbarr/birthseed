@@ -3832,6 +3832,56 @@ func provideWorldCivicActions(e *Engine, lang string, ctx ActionHubContext) []Ac
 		IntentID: "open_civic_modal",
 	})
 
+	// 9b. v2.20.0 J3/J1/J4 Quick Civic Actions (Citizen Vote, Found Party, Post-Presidency Memoir/Envoy).
+	specs = append(specs, ActionSpec{
+		ID:       "world:cast_election_vote",
+		Category: ActionCatWorldCivic,
+		Order:    78,
+		Kind:     ActionKindCommand,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.cast_election_vote", nil)),
+		Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.cast_election_vote_sub", nil)),
+		Keywords: "vote ballot election citizen democracy party",
+		Command:  hubCmd(CmdCastElectionVote, CastElectionVotePayload{}),
+		MinAge:   18,
+	})
+	specs = append(specs, ActionSpec{
+		ID:       "world:found_political_party",
+		Category: ActionCatWorldCivic,
+		Order:    78,
+		Kind:     ActionKindCommand,
+		Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.found_political_party", nil)),
+		Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.found_political_party_sub", nil)),
+		Keywords: "party politics found leader manifesto parliament",
+		Command:  hubCmd(CmdFoundPoliticalParty, FoundPoliticalPartyPayload{Name: "Civic Renewal Movement", EconAxis: 0.15, InstAxis: 0.65}),
+		MinAge:   21,
+	})
+	if cv := e.QueryCivicOffice(lang); cv.PostOffice != nil && cv.PostOffice.Eligible {
+		if cv.PostOffice.CanPublishMemoir {
+			specs = append(specs, ActionSpec{
+				ID:       "world:publish_political_memoir",
+				Category: ActionCatWorldCivic,
+				Order:    78,
+				Kind:     ActionKindCommand,
+				Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.publish_political_memoir", nil)),
+				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.publish_political_memoir_sub", nil)),
+				Keywords: "memoir book post presidency leader royalty",
+				Command:  hubCmd(CmdPublishPoliticalMemoir, PublishPoliticalMemoirPayload{Title: "Memoirs of Public Service"}),
+			})
+		}
+		if cv.PostOffice.CanAcceptEnvoy {
+			specs = append(specs, ActionSpec{
+				ID:       "world:accept_envoy_mission",
+				Category: ActionCatWorldCivic,
+				Order:    78,
+				Kind:     ActionKindCommand,
+				Title:    e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.accept_envoy_mission", nil)),
+				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("ui.cmd.accept_envoy_mission_sub", nil)),
+				Keywords: "diplomat envoy mediation summit post presidency",
+				Command:  hubCmd(CmdAcceptEnvoyMission, AcceptEnvoyMissionPayload{MissionKind: modern.EnvoyMissionScarMediation}),
+			})
+		}
+	}
+
 	// 10. Secrets, Fog-of-War & Espionage Hub (v1.5.0)
 	specs = append(specs, ActionSpec{
 		ID:       "world:open_secrets_modal",

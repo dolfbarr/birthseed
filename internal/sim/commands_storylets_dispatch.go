@@ -33,6 +33,10 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 		modern.StoryletCivicMediaDebate, modern.StoryletCivicCoupReshuffle:
 		e.resolveCivicStoryletChoice(ctx, intr, choiceID)
 		return
+	case modern.StoryletConstitutionalImpeachment, modern.StoryletVoterRecall,
+		modern.StoryletVoteOfNoConfidence:
+		e.resolveV2200CivicInterrupt(ctx, intr, choiceID)
+		return
 	case modern.StoryletBlackmailDemand, modern.StoryletWhistleblowerWarning,
 		modern.StoryletPressInquiry, modern.StoryletNDABreachNotice,
 		modern.StoryletCorporateInsiderApproach, modern.StoryletDeadMansSwitch:

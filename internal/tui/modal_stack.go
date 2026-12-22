@@ -412,10 +412,7 @@ func init() {
 			handleWheel: func(m *Model, delta int) bool {
 				if m.client() != nil {
 					cv := m.client().QueryCivicOffice(m.Lang)
-					limit := len(cv.Ladder) - 1
-					if m.CivicTab == 1 {
-						limit = len(cv.CampaignActions) + len(cv.Policies) - 1
-					}
+					limit := m.civicTabRowCount(cv) - 1
 					m.CivicCursor = clampInt(m.CivicCursor+delta, 0, maxInt(limit, 0))
 				}
 				return true

@@ -1,0 +1,417 @@
+strings:
+  # v2.20.0 Wave K Command Titles & Subtitles
+  ui.cmd.contest_primary:
+    text: "Contest Party Primary / Endorsement"
+  ui.cmd.contest_primary_sub:
+    text: "Compete against rival candidates for party nomination"
+  ui.cmd.found_political_party:
+    text: "Found a Political Party"
+  ui.cmd.found_political_party_sub:
+    text: "Register a new national party, set platform, and recruit candidates"
+  ui.cmd.set_party_platform:
+    text: "Update Party Ideology Platform"
+  ui.cmd.set_party_platform_sub:
+    text: "Adjust your party's economic and institutional axes in [-1, +1]"
+  ui.cmd.recruit_party_candidate:
+    text: "Recruit Party NPC Candidate"
+  ui.cmd.recruit_party_candidate_sub:
+    text: "Bring an NPC candidate onto your party ticket to contest seats"
+  ui.cmd.draft_legislation:
+    text: "Draft Parliamentary Legislation"
+  ui.cmd.draft_legislation_sub:
+    text: "Stage 1: Introduce a national bill into committee"
+  ui.cmd.negotiate_amendment:
+    text: "Negotiate Floor Amendment / Call Vote"
+  ui.cmd.negotiate_amendment_sub:
+    text: "Stage 2: Trade concessions or whip votes to advance the bill"
+  ui.cmd.veto_legislation:
+    text: "Sign, Veto, or Override Legislation"
+  ui.cmd.veto_legislation_sub:
+    text: "Stage 3: Executive assent, veto, or 2/3 supermajority override"
+  ui.cmd.set_national_budget:
+    text: "Enact Annual National Budget"
+  ui.cmd.set_national_budget_sub:
+    text: "Balance taxes, health, education, welfare, defense, and infrastructure"
+  ui.cmd.cast_election_vote:
+    text: "Cast Citizen Election Ballot"
+  ui.cmd.cast_election_vote_sub:
+    text: "Vote for a political party in national elections"
+  ui.cmd.publish_political_memoir:
+    text: "Publish Political Memoir"
+  ui.cmd.publish_political_memoir_sub:
+    text: "Sign a post-office memoir advance and 36-month royalties deal"
+  ui.cmd.establish_presidential_foundation:
+    text: "Establish Presidential Library & Foundation"
+  ui.cmd.establish_presidential_foundation_sub:
+    text: "Endow scholarships, public health, or international diplomacy"
+  ui.cmd.accept_envoy_mission:
+    text: "Accept Special Diplomatic Envoy Mission"
+  ui.cmd.accept_envoy_mission_sub:
+    text: "Mediate bilateral historical scars, trade pacts, or global summits"
+
+  # J1: Political Parties & NPC Labels
+  modern.party.democratic_union:
+    text: "Democratic Civic Union"
+  modern.party.national_conservative:
+    text: "National Conservative Party"
+  modern.party.peoples_reform:
+    text: "People's Reform Front"
+  modern.party.civic_liberty:
+    text: "Civic Liberty Party"
+  modern.party.united_state_bloc:
+    text: "United State Stability Bloc"
+  modern.party.social_solidarity:
+    text: "Social Solidarity Party"
+  modern.party.national_sovereignty:
+    text: "National Sovereignty Front"
+  modern.party.civic_reform_opp:
+    text: "Civic Reform Opposition"
+  modern.party.state_vanguard:
+    text: "State Vanguard Party"
+  modern.party.consultative_alliance:
+    text: "Consultative Technocratic Front"
+  modern.party.underground_reform:
+    text: "Banned Civic Reform Movement"
+  modern.party.royal_governing_council:
+    text: "Governing State Council"
+  modern.party.traditional_assembly:
+    text: "Traditionalist Assembly Bloc"
+  modern.party.constitutional_reform:
+    text: "Constitutional Reform Bloc"
+  modern.party.social_democratic:
+    text: "Social Democratic Party"
+  modern.party.liberal_reform:
+    text: "Liberal Center Alliance"
+  modern.party.christian_market:
+    text: "Market Conservative Coalition"
+  modern.party.green_progressive:
+    text: "Green Progressive Party"
+  modern.party.national_populist:
+    text: "National Populist Party"
+  modern.party.player_founded:
+    text: "Civic Renewal Movement"
+  modern.npc.party_leader:
+    text: "Party Leader ({{.Party}})"
+  modern.npc.civic_rival:
+    text: "Rival Candidate #{{.Num}}"
+  modern.npc.party_candidate:
+    text: "Party Nominee #{{.Num}}"
+
+  # J2: Expanded 8-Role Office Ladder & 6 Cabinet Portfolios
+  modern.civic.title.governor:
+    text: "Governor / Regional Premier"
+  modern.civic.title.senator:
+    text: "Senator / National Legislator"
+  modern.civic.title.speaker_leader:
+    text: "Parliamentary Speaker / Whip"
+  modern.civic.title.vice_president:
+    text: "Vice President"
+  modern.civic.title.deputy_pm:
+    text: "Deputy Prime Minister"
+  modern.civic.title.head_of_government:
+    text: "Head of Government"
+  modern.civic.title.cabinet_finance:
+    text: "Minister of Finance"
+  modern.civic.title.cabinet_foreign_affairs:
+    text: "Minister of Foreign Affairs"
+  modern.civic.title.cabinet_health:
+    text: "Minister of Health"
+  modern.civic.title.cabinet_education:
+    text: "Minister of Education"
+  modern.civic.title.cabinet_defense:
+    text: "Minister of Defense"
+  modern.civic.title.cabinet_justice:
+    text: "Minister of Justice"
+
+  # J2/J3: Expanded Policies, Bill Stages, Odds & Deltas
+  modern.civic.policy.regional_zoning:
+    text: "Regional Housing & Zoning Reform"
+  modern.civic.policy.regional_infra:
+    text: "Regional Infrastructure Package"
+  modern.civic.policy.disaster_preparedness:
+    text: "Regional Disaster Preparedness"
+  modern.civic.policy.judicial_reform:
+    text: "Judicial Independence & Rule-of-Law Act"
+  modern.civic.policy.defense_readiness_act:
+    text: "National Defense Readiness Act"
+  modern.civic.policy.foreign_trade_accord:
+    text: "Bilateral Foreign Trade Accord"
+  modern.civic.policy.labor_modernization_act:
+    text: "Labor Market Modernization Act"
+  modern.civic.policy.national_infra_bill:
+    text: "National Infrastructure Investment Bill"
+  modern.civic.bill_stage.committee_draft:
+    text: "Committee Draft"
+  modern.civic.bill_stage.floor_amendment:
+    text: "Floor Amendment"
+  modern.civic.bill_stage.executive_desk:
+    text: "Awaiting Executive Signature"
+  modern.civic.bill_stage.passed:
+    text: "Enacted into Law"
+  modern.civic.bill_stage.vetoed:
+    text: "Executive Veto"
+  modern.civic.bill_stage.overridden:
+    text: "Veto Overridden (2/3)"
+  modern.civic.bill_stage.failed:
+    text: "Defeated on Floor"
+  modern.civic.foundation.scholarships:
+    text: "National Scholarships"
+  modern.civic.foundation.public_health:
+    text: "Public Health Initiative"
+  modern.civic.foundation.diplomacy:
+    text: "International Diplomacy Center"
+  modern.civic.envoy.scar_mediation:
+    text: "Bilateral Conflict Mediation"
+  modern.civic.envoy.trade_pact:
+    text: "Trade Pact Negotiation"
+  modern.civic.envoy.global_summit:
+    text: "Global Summit Advisory"
+  modern.odds.civic_rival_field:
+    text: "Crowded Rival Field"
+  modern.delta.party_platform:
+    text: "Party Platform"
+  modern.delta.civic_bill:
+    text: "Parliamentary Bill"
+  modern.delta.national_budget:
+    text: "Annual National Budget"
+  modern.macro_shock.currency_crisis:
+    text: "Currency Crisis"
+
+  # TUI Modal Tabs & Labels (v2.20.0)
+  modern.npc.party_exec_fallback:
+    text: "Party Executive"
+  ui.civic.tab_parties:
+    text: "3:Parties"
+  ui.civic.tab_parliament:
+    text: "4:Parliament"
+  ui.civic.tab_legacy:
+    text: "4:Ops & Legacy"
+  ui.civic.v2200_rol:
+    text: "RoL"
+  ui.civic.v2200_cpi:
+    text: "CPI"
+  ui.civic.v2200_former_leader:
+    text: "Former Leader"
+  ui.civic.v2200_pension:
+    text: "Pension"
+  ui.civic.v2200_envoys:
+    text: "Envoys"
+  ui.civic.v2200_rivals:
+    text: "Rivals"
+  ui.civic.v2200_hdr_parties:
+    text: "POLITICAL PARTIES & SPATIAL PARLIAMENT"
+  ui.civic.v2200_coal_diam:
+    text: "Coalition D(C)"
+  ui.civic.v2200_votes_cast:
+    text: "Votes"
+  ui.civic.v2200_tag_banned:
+    text: "[BANNED]"
+  ui.civic.v2200_tag_ruling:
+    text: "[RULING]"
+  ui.civic.v2200_tag_coal:
+    text: "[COAL]"
+  ui.civic.v2200_seats:
+    text: "seats"
+  ui.civic.v2200_parties_hint:
+    text: "Enter: Primary · E: Cast Ballot · F: Found Party · R: Recruit NPC"
+  ui.civic.v2200_hdr_parliament:
+    text: "LEGISLATION, NATIONAL BUDGET & POST-PRESIDENCY"
+  ui.civic.v2200_debt_gdp:
+    text: "Debt/GDP"
+  ui.civic.v2200_active_bill:
+    text: "Active Bill"
+  ui.civic.v2200_bud_tax:
+    text: "Tax"
+  ui.civic.v2200_bud_hlth:
+    text: "Hlth"
+  ui.civic.v2200_bud_edu:
+    text: "Edu"
+  ui.civic.v2200_bud_welf:
+    text: "Welf"
+  ui.civic.v2200_bud_bal:
+    text: "Bal"
+  ui.civic.v2200_btn_vote:
+    text: "[E: Vote]"
+  ui.civic.v2200_btn_lobby:
+    text: "[Y: Lobby]"
+  ui.civic.v2200_draft_edu:
+    text: "Draft Bill: Education & Research Funding"
+  ui.civic.v2200_draft_edu_sub:
+    text: "Stage 1 Committee Draft"
+  ui.civic.v2200_draft_jud:
+    text: "Draft Bill: Judicial Independence Act"
+  ui.civic.v2200_draft_jud_sub:
+    text: "Stage 1 Committee Draft (+RoL)"
+  ui.civic.v2200_amend_bip:
+    text: "Negotiate Bipartisan Amendment (+8.5%)"
+  ui.civic.v2200_amend_whip:
+    text: "Enforce Party Whip Discipline (+7.0%)"
+  ui.civic.v2200_floor_vote:
+    text: "Call Final Floor Passage Vote"
+  ui.civic.v2200_bill_sign:
+    text: "Executive Sign Bill into Law"
+  ui.civic.v2200_bill_veto:
+    text: "Issue Executive Veto"
+  ui.civic.v2200_bill_override:
+    text: "Attempt 2/3 Supermajority Veto Override"
+  ui.civic.v2200_bud_balanced:
+    text: "Enact Balanced National Budget (24% Tax)"
+  ui.civic.v2200_bud_balanced_sub:
+    text: "Health 23% · Edu 20% · Welfare 27%"
+  ui.civic.v2200_bud_growth:
+    text: "Enact Pro-Growth Infrastructure Budget (19% Tax)"
+  ui.civic.v2200_bud_growth_sub:
+    text: "Infra 26% · Edu 20% · Defense 16%"
+
+  # J1-J4 Chronicles
+  modern.chron.v2200_coalition_collapsed:
+    text: "Ruling parliamentary coalition collapsed in {{.Country}}, triggering a snap election."
+  modern.chron.v2200_primary_won:
+    text: "Won the internal party primary endorsement in {{.Country}} against rival candidates."
+  modern.chron.v2200_primary_lost:
+    text: "Lost the party primary endorsement contest in {{.Country}}."
+  modern.chron.v2200_party_founded:
+    text: "Founded a new national political party ({{.Party}}) in {{.Country}}."
+  modern.chron.v2200_party_platform_updated:
+    text: "Updated the political party's economic and institutional ideology platform."
+  modern.chron.v2200_candidate_recruited:
+    text: "Recruited a new party candidate to contest parliamentary seats in {{.Country}}."
+  modern.chron.v2200_bill_drafted:
+    text: "Introduced {{.Policy}} into legislative committee."
+  modern.chron.v2200_bill_passed_floor:
+    text: "{{.Policy}} passed the parliamentary floor vote with {{.Vote}}% support."
+  modern.chron.v2200_bill_failed_floor:
+    text: "{{.Policy}} failed to secure a legislative majority on the floor."
+  modern.chron.v2200_bill_signed:
+    text: "Signed {{.Policy}} into national law."
+  modern.chron.v2200_bill_vetoed:
+    text: "Issued an executive veto against {{.Policy}}."
+  modern.chron.v2200_veto_overridden:
+    text: "Parliament overrode the executive veto by supermajority and enacted {{.Policy}}."
+  modern.chron.v2200_veto_sustained:
+    text: "The executive veto of {{.Policy}} was sustained."
+  modern.chron.v2200_budget_enacted:
+    text: "Enacted the annual national budget for {{.Country}} ({{.TaxPct}}% headline income tax)."
+  modern.chron.v2200_citizen_voted:
+    text: "Cast a citizen ballot in {{.Country}}'s national election."
+  modern.chron.v2200_memoir_published:
+    text: "Published political memoir '{{.Title}}' with a major publisher advance and royalties."
+  modern.chron.v2200_foundation_established:
+    text: "Established a Presidential Library & Policy Foundation dedicated to {{.Focus}}."
+  modern.chron.v2200_envoy_completed:
+    text: "Completed a post-office Special Diplomatic Envoy mission ({{.Mission}})."
+  modern.chron.v2200_censured:
+    text: "Accepted formal parliamentary censure as {{.Title}}, retaining office with diminished approval."
+  modern.chron.v2200_impeachment_acquitted:
+    text: "Survived the constitutional impeachment vote as {{.Title}}."
+  modern.chron.v2200_impeachment_removed:
+    text: "Removed from office as {{.Title}} by constitutional supermajority impeachment."
+  modern.chron.v2200_recall_survived:
+    text: "Defeated a voter recall election and retained office as {{.Title}}."
+  modern.chron.v2200_recall_removed:
+    text: "Voted out of office as {{.Title}} in a public recall election."
+  modern.chron.v2200_snap_election_called:
+    text: "Dissolved parliament and called a snap election in {{.Country}}."
+  modern.chron.v2200_noconf_survived:
+    text: "Secured parliamentary confidence after whipping coalition partners."
+  modern.chron.v2200_noconf_lost:
+    text: "Lost a parliamentary Vote of No Confidence and stepped down."
+
+  # J3 Programmatic Interrupts (Impeachment, Recall, No Confidence)
+  modern.story.v2200_impeachment.title:
+    text: "Constitutional Impeachment Proceeding"
+  modern.story.v2200_impeachment.body:
+    text: "Legislators have filed formal articles of impeachment against your tenure as {{.Title}} over low public confidence and constitutional friction. Removal requires a supermajority floor vote (survival odds: {{.Odds}}%)."
+  modern.story.v2200_impeachment.choice_defend:
+    text: "Contest the floor impeachment vote ({{.Odds}}% acquittal)"
+  modern.story.v2200_impeachment.choice_censure:
+    text: "Accept formal legislative censure and keep office"
+  modern.story.v2200_impeachment.choice_resign:
+    text: "Resign office peacefully to protect legacy"
+
+  modern.story.v2200_recall.title:
+    text: "Voter Recall Petition Qualified"
+  modern.story.v2200_recall.body:
+    text: "Voters have gathered sufficient signatures to trigger a recall ballot against your term as {{.Title}} (retention odds: {{.Odds}}%)."
+  modern.story.v2200_recall.choice_retain:
+    text: "Campaign to retain office ({{.Odds}}% odds)"
+  modern.story.v2200_recall.choice_resign:
+    text: "Step down before the recall ballot"
+
+  modern.story.v2200_no_confidence.title:
+    text: "Parliamentary Vote of No Confidence"
+  modern.story.v2200_no_confidence.body:
+    text: "Ideological strain across your coalition (diameter {{.Diameter}}) has triggered a formal Vote of No Confidence in parliament (survival odds: {{.Odds}}%)."
+  modern.story.v2200_no_confidence.choice_whip:
+    text: "Whip coalition partners for confidence ({{.Odds}}%)"
+  modern.story.v2200_no_confidence.choice_snap:
+    text: "Call a snap parliamentary election"
+  modern.story.v2200_no_confidence.choice_resign:
+    text: "Resign to allow coalition reformation"
+
+  # v2.20.0 Storylet Deck
+  modern.story.v2200_party_convention_speech.title:
+    text: "National Party Convention Floor"
+  modern.story.v2200_party_convention_speech.body:
+    text: "Delegates from across the country have gathered for the biennial party convention, debating economic policy and institutional reform."
+  modern.story.v2200_party_convention_speech.c_reform:
+    text: "Deliver a keynote on institutional reform"
+  modern.story.v2200_party_convention_speech.c_base:
+    text: "Rally grassroots precinct delegates"
+  modern.story.v2200_party_convention_speech.c_observe:
+    text: "Observe debates quietly from the floor"
+
+  modern.story.v2200_grassroots_petition_drive.title:
+    text: "Civic Ballot Initiative Petition"
+  modern.story.v2200_grassroots_petition_drive.body:
+    text: "Local civic organizers are collecting verified citizen signatures to place an independent transparency measure on the upcoming ballot."
+  modern.story.v2200_grassroots_petition_drive.c_canvass:
+    text: "Sign and canvass neighborhood precincts"
+  modern.story.v2200_grassroots_petition_drive.c_donate:
+    text: "Contribute to the nonpartisan civic fund"
+  modern.story.v2200_grassroots_petition_drive.c_decline:
+    text: "Stay strictly nonpartisan"
+
+  modern.story.v2200_coalition_budget_deadlock.title:
+    text: "Parliamentary Budget Standoff"
+  modern.story.v2200_coalition_budget_deadlock.body:
+    text: "Rival coalition factions are deadlocked over healthcare, education, and sovereign debt targets ahead of the fiscal deadline."
+  modern.story.v2200_coalition_budget_deadlock.c_compromise:
+    text: "Endorse a balanced bipartisan compromise"
+  modern.story.v2200_coalition_budget_deadlock.c_hearing:
+    text: "Testify at an open parliamentary hearing"
+  modern.story.v2200_coalition_budget_deadlock.c_wait:
+    text: "Wait out the committee negotiations"
+
+  modern.story.v2200_constitutional_court_ruling.title:
+    text: "Constitutional Court Review"
+  modern.story.v2200_constitutional_court_ruling.body:
+    text: "The nation's highest court has struck down an executive decree on separation-of-powers grounds, sparking fierce national debate."
+  modern.story.v2200_constitutional_court_ruling.c_uphold:
+    text: "Publicly defend judicial independence"
+  modern.story.v2200_constitutional_court_ruling.c_amend:
+    text: "Advocate a clean statutory amendment"
+  modern.story.v2200_constitutional_court_ruling.c_quiet:
+    text: "Decline public comment"
+
+  modern.story.v2200_foreign_summit_protocol.title:
+    text: "International Diplomatic Forum"
+  modern.story.v2200_foreign_summit_protocol.body:
+    text: "Foreign delegations and former statesmen have convened for a multilateral summit on trade stability and conflict de-escalation."
+  modern.story.v2200_foreign_summit_protocol.c_mediate:
+    text: "Facilitate back-channel bilateral talks"
+  modern.story.v2200_foreign_summit_protocol.c_trade:
+    text: "Address the trade and investment plenary"
+  modern.story.v2200_foreign_summit_protocol.c_dinner:
+    text: "Network at the diplomatic state dinner"
+
+  modern.story.v2200_civic_election_observer.title:
+    text: "Independent Election Commission Call"
+  modern.story.v2200_civic_election_observer.body:
+    text: "The electoral board is recruiting citizen observers to verify ballot boxes and precinct tally sheets during national voting."
+  modern.story.v2200_civic_election_observer.c_serve:
+    text: "Serve as a certified polling observer"
+  modern.story.v2200_civic_election_observer.c_audit:
+    text: "Audit precinct tally certifications"
+  modern.story.v2200_civic_election_observer.c_decline:
+    text: "Decline the commission appointment"

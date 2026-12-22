@@ -1093,6 +1093,38 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		default: // pledge_loyalist
 			cand.Outcome = modern.OutcomeVector{StressDelta: 6, RiskExposure: 2.5}
 		}
+	case modern.StoryletConstitutionalImpeachment:
+		switch ch.ID {
+		case "accept_censure":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4, SocialDelta: -8}
+		case "resign_gracefully":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: -4, SocialDelta: -10}
+		default: // defend_floor_vote
+			cand.Outcome = modern.OutcomeVector{StressDelta: 8, RiskExposure: 2.5}
+		}
+	case modern.StoryletVoterRecall:
+		switch ch.ID {
+		case "resign_office":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: -3}
+		default: // campaign_retain
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 5, RiskExposure: 1.5}
+		}
+	case modern.StoryletVoteOfNoConfidence:
+		switch ch.ID {
+		case "step_down":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: -4}
+		case "call_snap_election":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 4, RiskExposure: 1.5}
+		default: // whip_coalition
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: 6, RiskExposure: 2.0}
+		}
 	}
 	_ = pc
 	_ = cc

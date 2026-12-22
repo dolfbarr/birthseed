@@ -27,6 +27,7 @@ func (*System) onSecretExposed(ctx *kernel.TickContext, ev kernel.Event) error {
 			if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 				if cc, okC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okC {
 					cc.LobbyInfluence *= 0.5
+					cc.RecentScandalCount++
 					_ = kernel.SetComponent(cEnt, ctx.Components, modern.CompCountry, cc)
 				}
 			}

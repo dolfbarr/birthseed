@@ -537,6 +537,8 @@ func CivicOfficeBandwidthCost(co *CivicOfficeState, civicTrack, legalStatus stri
 		}
 	case 4:
 		bw = 65
+	case 5:
+		bw = 70
 	}
 	if co.CampaignActive {
 		if co.Rung == 0 {
@@ -579,6 +581,8 @@ func ComputeCivicElectionOdds(in CivicElectionInput) LogOddsResult {
 		baseRate = 0.22
 	case 4:
 		baseRate = 0.15
+	case 5:
+		baseRate = 0.13
 	}
 	var factors []LogOddsFactor
 	if d := 0.08 * (in.Charisma - 10.0); math.Abs(d) >= 0.02 {
@@ -655,6 +659,8 @@ func ComputeCivicAppointmentOdds(in CivicAppointmentInput) LogOddsResult {
 		baseRate = 0.24
 	case 4:
 		baseRate = 0.16
+	case 5:
+		baseRate = 0.14
 	}
 	var factors []LogOddsFactor
 	if in.HasPolicyOrLawDegree {

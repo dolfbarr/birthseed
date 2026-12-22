@@ -473,6 +473,22 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						}
 						continue
 					}
+					// Guard against multi-century compounding int64 overflow on CapitalMarketsPoolID/owner balances while preserving strict SFC conservation.
+					const maxSafeAbs = kernel.Amount(math.MaxInt64 / 4)
+					poolBal := ws.Ledger.Balance(s.CapitalMarketsPoolID, mc.Currency)
+					ownerBal := ws.Ledger.Balance(edge.From, mc.Currency)
+					if poolBal <= -maxSafeAbs || ownerBal >= maxSafeAbs {
+						continue
+					}
+					if maxDebit := poolBal + maxSafeAbs; payout > maxDebit {
+						payout = maxDebit
+					}
+					if maxCredit := maxSafeAbs - ownerBal; payout > maxCredit {
+						payout = maxCredit
+					}
+					if payout <= 0 {
+						continue
+					}
 					if tErr := ws.Ledger.Transfer(ws.Clock.Tick, s.CapitalMarketsPoolID, edge.From, mc.Currency, payout, "market:dividend", true); tErr != nil {
 						return tErr
 					}
