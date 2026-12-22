@@ -667,6 +667,22 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 			}
 		}
 	}
+	// v2.23.0 Wave N: Sanctuary, Homestead, Passion Project & Alternative Dwelling storylet tags.
+	if pc.HousingMode == modern.HousingIntentionalCohousing {
+		evalTags["housing_cohousing"] = true
+	}
+	if pc.HousingMode == modern.HousingLiveaboardSailboat {
+		evalTags["housing_liveaboard"] = true
+	}
+	if pc.Homestead != nil {
+		evalTags["has_homestead"] = true
+	}
+	for _, pp := range pc.PassionProjects {
+		if !pp.Completed {
+			evalTags["has_passion_project"] = true
+			break
+		}
+	}
 	return storyletEvalCtx{
 		age:                      pc.AgeYears,
 		stress:                   stress,

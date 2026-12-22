@@ -1,0 +1,191 @@
+# Birthseed v2.23.0 (Wave N): Themed 5-Piece Collections & Personal Gallery
+# Sub-inflation resale cap prevents arbitrage; completing a set unlocks Home Gallery / Museum Loan & heirloom inheritance.
+collections:
+  - id: "first_edition_books"
+    name_key: "modern.v2230.col.first_edition_books.name"
+    desc_key: "modern.v2230.col.first_edition_books.desc"
+    tier: "mid"
+    pieces:
+      - id: "book_pocket_atlas"
+        name_key: "modern.v2230.col.first_edition_books.p1"
+        source: "flea_market"
+        base_price_usd: 25000
+      - id: "book_harbor_poems"
+        name_key: "modern.v2230.col.first_edition_books.p2"
+        source: "flea_market"
+        base_price_usd: 45000
+      - id: "book_alpine_chronicle"
+        name_key: "modern.v2230.col.first_edition_books.p3"
+        source: "travel"
+        region_hint: "EUR"
+        base_price_usd: 85000
+      - id: "book_signed_novella"
+        name_key: "modern.v2230.col.first_edition_books.p4"
+        source: "npc_gift"
+        base_price_usd: 60000
+      - id: "book_folio_masterwork"
+        name_key: "modern.v2230.col.first_edition_books.p5"
+        source: "auction"
+        base_price_usd: 220000
+
+  - id: "vinyl_records"
+    name_key: "modern.v2230.col.vinyl_records.name"
+    desc_key: "modern.v2230.col.vinyl_records.desc"
+    tier: "affordable"
+    pieces:
+      - id: "vinyl_midnight_jazz"
+        name_key: "modern.v2230.col.vinyl_records.p1"
+        source: "flea_market"
+        base_price_usd: 8000
+      - id: "vinyl_city_pop_press"
+        name_key: "modern.v2230.col.vinyl_records.p2"
+        source: "travel"
+        region_hint: "ASIA"
+        base_price_usd: 18000
+      - id: "vinyl_cello_suites"
+        name_key: "modern.v2230.col.vinyl_records.p3"
+        source: "flea_market"
+        base_price_usd: 12000
+      - id: "vinyl_indie_test_press"
+        name_key: "modern.v2230.col.vinyl_records.p4"
+        source: "npc_gift"
+        base_price_usd: 15000
+      - id: "vinyl_mono_first_press"
+        name_key: "modern.v2230.col.vinyl_records.p5"
+        source: "auction"
+        base_price_usd: 65000
+
+  - id: "fossils_minerals"
+    name_key: "modern.v2230.col.fossils_minerals.name"
+    desc_key: "modern.v2230.col.fossils_minerals.desc"
+    tier: "affordable"
+    pieces:
+      - id: "fossil_ammonite"
+        name_key: "modern.v2230.col.fossils_minerals.p1"
+        source: "flea_market"
+        base_price_usd: 9500
+      - id: "fossil_trilobite"
+        name_key: "modern.v2230.col.fossils_minerals.p2"
+        source: "travel"
+        region_hint: "ANY"
+        base_price_usd: 22000
+      - id: "mineral_amethyst_geode"
+        name_key: "modern.v2230.col.fossils_minerals.p3"
+        source: "flea_market"
+        base_price_usd: 16000
+      - id: "mineral_amber_insect"
+        name_key: "modern.v2230.col.fossils_minerals.p4"
+        source: "npc_gift"
+        base_price_usd: 32000
+      - id: "mineral_iron_meteorite"
+        name_key: "modern.v2230.col.fossils_minerals.p5"
+        source: "auction"
+        base_price_usd: 95000
+
+  - id: "mechanical_watches"
+    name_key: "modern.v2230.col.mechanical_watches.name"
+    desc_key: "modern.v2230.col.mechanical_watches.desc"
+    tier: "luxury"
+    pieces:
+      - id: "watch_field_handwind"
+        name_key: "modern.v2230.col.mechanical_watches.p1"
+        source: "flea_market"
+        base_price_usd: 85000
+      - id: "watch_dive_bezel"
+        name_key: "modern.v2230.col.mechanical_watches.p2"
+        source: "flea_market"
+        base_price_usd: 240000
+      - id: "watch_gmt_traveler"
+        name_key: "modern.v2230.col.mechanical_watches.p3"
+        source: "travel"
+        region_hint: "EUR"
+        base_price_usd: 420000
+      - id: "watch_dress_chronograph"
+        name_key: "modern.v2230.col.mechanical_watches.p4"
+        source: "auction"
+        base_price_usd: 780000
+      - id: "watch_perpetual_caliber"
+        name_key: "modern.v2230.col.mechanical_watches.p5"
+        source: "auction"
+        base_price_usd: 1600000
+
+  - id: "postage_stamps"
+    name_key: "modern.v2230.col.postage_stamps.name"
+    desc_key: "modern.v2230.col.postage_stamps.desc"
+    tier: "affordable"
+    pieces:
+      - id: "stamp_airmail_sheet"
+        name_key: "modern.v2230.col.postage_stamps.p1"
+        source: "flea_market"
+        base_price_usd: 4500
+      - id: "stamp_polar_expedition"
+        name_key: "modern.v2230.col.postage_stamps.p2"
+        source: "travel"
+        region_hint: "ANY"
+        base_price_usd: 12000
+      - id: "stamp_botanical_series"
+        name_key: "modern.v2230.col.postage_stamps.p3"
+        source: "flea_market"
+        base_price_usd: 7500
+      - id: "stamp_maritime_post"
+        name_key: "modern.v2230.col.postage_stamps.p4"
+        source: "npc_gift"
+        base_price_usd: 14000
+      - id: "stamp_inverted_biplane"
+        name_key: "modern.v2230.col.postage_stamps.p5"
+        source: "auction"
+        base_price_usd: 110000
+
+  - id: "botanical_specimens"
+    name_key: "modern.v2230.col.botanical_specimens.name"
+    desc_key: "modern.v2230.col.botanical_specimens.desc"
+    tier: "affordable"
+    pieces:
+      - id: "bot_fern_herbarium"
+        name_key: "modern.v2230.col.botanical_specimens.p1"
+        source: "flea_market"
+        base_price_usd: 5000
+      - id: "bot_alpine_edelweiss"
+        name_key: "modern.v2230.col.botanical_specimens.p2"
+        source: "travel"
+        region_hint: "ANY"
+        base_price_usd: 14000
+      - id: "bot_pressed_camellia"
+        name_key: "modern.v2230.col.botanical_specimens.p3"
+        source: "npc_gift"
+        base_price_usd: 9000
+      - id: "bot_coastal_kelp_plate"
+        name_key: "modern.v2230.col.botanical_specimens.p4"
+        source: "flea_market"
+        base_price_usd: 11000
+      - id: "bot_gilded_orchid_folio"
+        name_key: "modern.v2230.col.botanical_specimens.p5"
+        source: "auction"
+        base_price_usd: 48000
+
+  - id: "vintage_cameras"
+    name_key: "modern.v2230.col.vintage_cameras.name"
+    desc_key: "modern.v2230.col.vintage_cameras.desc"
+    tier: "mid"
+    pieces:
+      - id: "cam_twin_lens_reflex"
+        name_key: "modern.v2230.col.vintage_cameras.p1"
+        source: "flea_market"
+        base_price_usd: 35000
+      - id: "cam_compact_rangefinder"
+        name_key: "modern.v2230.col.vintage_cameras.p2"
+        source: "flea_market"
+        base_price_usd: 55000
+      - id: "cam_kyoto_slr"
+        name_key: "modern.v2230.col.vintage_cameras.p3"
+        source: "travel"
+        region_hint: "ASIA"
+        base_price_usd: 90000
+      - id: "cam_brass_folding"
+        name_key: "modern.v2230.col.vintage_cameras.p4"
+        source: "npc_gift"
+        base_price_usd: 75000
+      - id: "cam_medium_format_pro"
+        name_key: "modern.v2230.col.vintage_cameras.p5"
+        source: "auction"
+        base_price_usd: 260000

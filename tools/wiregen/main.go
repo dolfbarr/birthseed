@@ -93,6 +93,7 @@ func generateTS() string {
 		wire.VitalContributorDTO{},
 		wire.VitalBarDTO{},
 		wire.VitalStatusDTO{},
+		wire.MoodletChipDTO{},
 		wire.OverviewDTO{},
 		wire.ChronicleEntryWireDTO{},
 		wire.ChroniclePageDTO{},

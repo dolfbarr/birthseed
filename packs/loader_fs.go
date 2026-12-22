@@ -37,8 +37,8 @@ var namesYAMLShards = []string{
 var gameplayYAMLFiles = []string{
 	"stats.yaml", "resources.yaml", "items.yaml", "geography.yaml",
 	"sectors.yaml", "faculties.yaml", "careers.yaml", "storylets.yaml",
-	"storylets_v2160.yaml", "storylets_v2170.yaml", "storylets_v2180.yaml", "storylets_v2190.yaml", "storylets_v2200.yaml", "storylets_v2210.yaml", "storylets_v2220.yaml",
-	"mncs.yaml", "scenarios.yaml", "ruleset.yaml",
+	"storylets_v2160.yaml", "storylets_v2170.yaml", "storylets_v2180.yaml", "storylets_v2190.yaml", "storylets_v2200.yaml", "storylets_v2210.yaml", "storylets_v2220.yaml", "storylets_v2230.yaml",
+	"mncs.yaml", "scenarios.yaml", "rituals.yaml", "collections.yaml", "ruleset.yaml",
 	"world_earth.yaml", "religions.yaml", "tuition_tiers.yaml",
 	"heritage.yaml", "names.yaml",
 	"names_meta.yaml", "names_anglo_west_eu.yaml", "names_slavic_baltic.yaml",
@@ -263,21 +263,23 @@ func loadFromSources(sources map[string]PackSource, engineVersion string, limits
 	}
 
 	bundle := &LoadedBundle{
-		Order:     order,
-		Manifests: manifests,
-		Calendar:  kernel.DefaultMonthlyCalendar(),
-		Stats:     make(map[kernel.StatID]kernel.StatDef),
-		Resources: make(map[kernel.ResourceID]kernel.ResourceDef),
-		Items:     make(map[string]kernel.ItemDef),
-		Countries: make(map[string]CountryDef),
-		Cities:    make(map[string]CityDef),
-		Sectors:   make(map[string]SectorDef),
-		Faculties: make(map[string]modern.FacultyDef),
-		Careers:   make(map[string]modern.CareerDef),
-		Storylets: make(map[string]modern.StoryletDef),
-		MNCs:      make(map[string]MNCDef),
-		Scenarios: make(map[string]modern.ScenarioDef),
-		Catalog:   func() *i18n.Catalog { c := i18n.NewCatalog(); c.Morph = rumorph.New(); return c }(),
+		Order:       order,
+		Manifests:   manifests,
+		Calendar:    kernel.DefaultMonthlyCalendar(),
+		Stats:       make(map[kernel.StatID]kernel.StatDef),
+		Resources:   make(map[kernel.ResourceID]kernel.ResourceDef),
+		Items:       make(map[string]kernel.ItemDef),
+		Countries:   make(map[string]CountryDef),
+		Cities:      make(map[string]CityDef),
+		Sectors:     make(map[string]SectorDef),
+		Faculties:   make(map[string]modern.FacultyDef),
+		Careers:     make(map[string]modern.CareerDef),
+		Storylets:   make(map[string]modern.StoryletDef),
+		MNCs:        make(map[string]MNCDef),
+		Scenarios:   make(map[string]modern.ScenarioDef),
+		Rituals:     make(map[string]modern.RitualDef),
+		Collections: make(map[string]modern.CollectionDef),
+		Catalog:     func() *i18n.Catalog { c := i18n.NewCatalog(); c.Morph = rumorph.New(); return c }(),
 	}
 
 	var totalBytes int64
@@ -583,7 +585,7 @@ func mergePackGameplayYAMLs(
 	}); err != nil {
 		return fmt.Errorf("pack %s careers: %w", id, err)
 	}
-	for _, stFile := range []string{"storylets.yaml", "storylets_v240.yaml", "storylets_v290.yaml", "storylets_v2100.yaml", "storylets_v2120.yaml", "storylets_v2130.yaml", "storylets_v2150.yaml", "storylets_v2160.yaml", "storylets_v2170.yaml", "storylets_v2180.yaml", "storylets_v2190.yaml", "storylets_v2200.yaml", "storylets_v2210.yaml", "storylets_v2220.yaml"} {
+	for _, stFile := range []string{"storylets.yaml", "storylets_v240.yaml", "storylets_v290.yaml", "storylets_v2100.yaml", "storylets_v2120.yaml", "storylets_v2130.yaml", "storylets_v2150.yaml", "storylets_v2160.yaml", "storylets_v2170.yaml", "storylets_v2180.yaml", "storylets_v2190.yaml", "storylets_v2200.yaml", "storylets_v2210.yaml", "storylets_v2220.yaml", "storylets_v2230.yaml"} {
 		if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, stFile), limits.MaxSingleFileBytes, totalBytes, func(stf *storyletsFile) error {
 			seen := make(map[string]bool, len(stf.Storylets))
 			for _, st := range stf.Storylets {
@@ -632,6 +634,38 @@ func mergePackGameplayYAMLs(
 		return checkCollectionCap("scenarios", len(bundle.Scenarios), limits.MaxEntriesPerCollection)
 	}); err != nil {
 		return fmt.Errorf("pack %s scenarios: %w", id, err)
+	}
+	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "rituals.yaml"), limits.MaxSingleFileBytes, totalBytes, func(rf *ritualsFile) error {
+		seen := make(map[string]bool, len(rf.Rituals))
+		for _, r := range rf.Rituals {
+			if seen[r.ID] {
+				return fmt.Errorf("duplicate ritual id %q", r.ID)
+			}
+			seen[r.ID] = true
+			if _, exists := bundle.Rituals[r.ID]; exists && !m.AllowsOverride("rituals") {
+				return fmt.Errorf("override of ritual %q not permitted by merge_policy", r.ID)
+			}
+			bundle.Rituals[r.ID] = r
+		}
+		return checkCollectionCap("rituals", len(bundle.Rituals), limits.MaxEntriesPerCollection)
+	}); err != nil {
+		return fmt.Errorf("pack %s rituals: %w", id, err)
+	}
+	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "collections.yaml"), limits.MaxSingleFileBytes, totalBytes, func(cf *collectionsFile) error {
+		seen := make(map[string]bool, len(cf.Collections))
+		for _, c := range cf.Collections {
+			if seen[c.ID] {
+				return fmt.Errorf("duplicate collection id %q", c.ID)
+			}
+			seen[c.ID] = true
+			if _, exists := bundle.Collections[c.ID]; exists && !m.AllowsOverride("collections") {
+				return fmt.Errorf("override of collection %q not permitted by merge_policy", c.ID)
+			}
+			bundle.Collections[c.ID] = c
+		}
+		return checkCollectionCap("collections", len(bundle.Collections), limits.MaxEntriesPerCollection)
+	}); err != nil {
+		return fmt.Errorf("pack %s collections: %w", id, err)
 	}
 	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "world_earth.yaml"), limits.MaxSingleFileBytes, totalBytes, func(we *WorldEarthPackData) error {
 		mergeWorldEarthPackData(&bundle.WorldEarth, we)
@@ -701,6 +735,7 @@ func mergePackLocales(
 			base = strings.TrimPrefix(base, "v2200_")
 			base = strings.TrimPrefix(base, "v2210_")
 			base = strings.TrimPrefix(base, "v2220_")
+			base = strings.TrimPrefix(base, "v2230_")
 			base = strings.ToLower(base)
 			if bcp47Pattern.MatchString(base) {
 				langSet[base] = true
@@ -714,7 +749,7 @@ func mergePackLocales(
 	slices.Sort(langs)
 
 	for _, lang := range langs {
-		for _, fname := range []string{lang + ".yaml", "chronicle_" + lang + ".yaml", "narrative_" + lang + ".yaml", "v2150_" + lang + ".yaml", "v2160_" + lang + ".yaml", "v2170_" + lang + ".yaml", "v2180_" + lang + ".yaml", "v2190_" + lang + ".yaml", "v2200_" + lang + ".yaml", "v2210_" + lang + ".yaml", "v2220_" + lang + ".yaml"} {
+		for _, fname := range []string{lang + ".yaml", "chronicle_" + lang + ".yaml", "narrative_" + lang + ".yaml", "v2150_" + lang + ".yaml", "v2160_" + lang + ".yaml", "v2170_" + lang + ".yaml", "v2180_" + lang + ".yaml", "v2190_" + lang + ".yaml", "v2200_" + lang + ".yaml", "v2210_" + lang + ".yaml", "v2220_" + lang + ".yaml", "v2230_" + lang + ".yaml"} {
 			if err := mergeOptionalYAMLLimited(fsys, joinPackPath(locDir, fname), limits.MaxSingleFileBytes, totalBytes, func(lf *localeFile) error {
 				entries := make(map[string]i18n.Entry, len(lf.Strings))
 				for k, v := range lf.Strings {

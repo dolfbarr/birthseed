@@ -208,15 +208,161 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
   }
 }
 
-export function renderHealthLifestyleView(wrap, idData, lifeOpts, subsData, onApply) {
+export function renderHealthLifestyleView(wrap, idData, lifeOpts, subsData, onApply, extra = {}) {
   if (!wrap) return;
   const habits = (idData && idData.meta && idData.meta.habits) || [];
   const opts = (lifeOpts && lifeOpts.items) || [];
   const subs = (subsData && subsData.items) || [];
   const activePlans = subs.filter((s) => s.group === 'active');
   const catPlans = subs.filter((s) => s.group === 'catalog');
+  const ar = (extra.agency_rhythm && extra.agency_rhythm.meta) || {};
+  const sanc = (extra.sanctuary && extra.sanctuary.meta) || {};
+  const ru = extra.lang === 'ru';
+  const blocks = Array.isArray(ar.routine_blocks) && ar.routine_blocks.length === 6 ? ar.routine_blocks.map(Number) : [10, 10, 6, 5, 5, 4];
+  const slotLabels = Array.isArray(ar.rhythm_slot_labels) && ar.rhythm_slot_labels.length === 6
+    ? ar.rhythm_slot_labels
+    : (ru
+      ? ['Работа / Учёба', 'Отдых / Сон', 'Семья / Общение', 'Хобби / Ремесло', 'Спорт / Природа', 'Проекты']
+      : ['Work / Study', 'Rest / Sleep', 'Family / Social', 'Hobbies / Craft', 'Fitness / Outdoors', 'Side Ventures']);
+  const whims = Array.isArray(ar.whims) ? ar.whims : [];
+  const goals = Array.isArray(ar.custom_goals) ? ar.custom_goals : [];
+  const vows = Array.isArray(ar.life_vows) ? ar.life_vows : [];
+  const moodlets = Array.isArray(ar.moodlets) ? ar.moodlets : [];
+  const rituals = Array.isArray(ar.rituals) ? ar.rituals : [];
+  const passions = Array.isArray(sanc.passion_projects) ? sanc.passion_projects : [];
+  const passionOpts = Array.isArray(sanc.passion_options) ? sanc.passion_options : [];
+  const collections = Array.isArray(sanc.collections) ? sanc.collections : [];
+
+  const rhythmCardHTML = `
+    <div class="card" id="life-rhythm-card">
+      <div class="section-header-row">
+        <strong class="card-title">${esc(ru ? 'Недельный ритм жизни (40 блоков)' : 'Weekly Life Rhythm (40 Blocks)')}</strong>
+        <span class="pill pill-accent" id="rhythm-total-pill">${blocks.reduce((a, b) => a + b, 0)}/40 · ${ar.rhythm_bw || 14} BW</span>
+      </div>
+      <div class="action-row">
+        ${['grind_career', 'upskill', 'network', 'scout_deals', 'recover'].map((pf) => `<button class="cmd-btn" data-rhythm-preset="${pf}" type="button">${esc(t('focus.' + pf, humanizeEnum(pf)))}</button>`).join('')}
+        ${ar.custom_rhythm_active ? `<button class="cmd-btn" data-rhythm-reset="1" type="button">${esc(ru ? 'Сброс к фокусу' : 'Legacy Focus')}</button>` : ''}
+      </div>
+      <div class="rhythm-grid">
+        ${blocks.map((val, idx) => `
+          <label class="rhythm-row">
+            <span class="small-note">${esc(slotLabels[idx])}</span>
+            <input type="range" min="0" max="28" value="${val}" data-rhythm-slot="${idx}">
+            <span class="num bold" data-rhythm-val="${idx}">${val}</span>
+          </label>`).join('')}
+      </div>
+      <div class="action-row divider-top">
+        <button id="btn-apply-rhythm" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Применить ритм (40)' : 'Apply Weekly Rhythm (40)')}</button>
+        ${moodlets.length ? `<div class="moodlet-strip">${moodlets.map((m) => `<span class="pill ${Number(m.valence || 0) >= 0 ? 'pos' : 'warn'}">${esc(m.label)} (${m.months_left}m)</span>`).join('')}</div>` : ''}
+      </div>
+    </div>`;
+
+  const agencyCardHTML = `
+    <div class="card-grid-2" id="agency-wishes-vows-card">
+      <div class="card">
+        <div class="section-header-row">
+          <strong class="card-title">${esc(ru ? 'Желания, страхи и личные цели' : 'Wishes, Fears & Custom Goals')}</strong>
+          <span class="pill">${ar.total_whims_done || 0} ★</span>
+        </div>
+        ${whims.length ? whims.map((w) => `
+          <div class="kv-row">
+            <span><span class="pill ${w.kind === 'fear' ? 'warn' : 'pill-accent'}">${esc(w.kind === 'fear' ? (ru ? 'Страх' : 'Fear') : (ru ? 'Желание' : 'Wish'))}</span> ${esc(w.label)} <span class="muted small-note">(${w.months_left}m)</span></span>
+            <span>
+              ${w.kind === 'fear' && !w.confronted ? `<button class="cmd-btn cmd-primary" data-confront-fear="${esc(w.id)}" type="button">${esc(ru ? 'Преодолеть' : 'Confront')}</button>` : ''}
+              <button class="cmd-btn" data-dismiss-whim="${esc(w.id)}" type="button">×</button>
+            </span>
+          </div>`).join('') : `<p class="muted small-note">${esc(ru ? 'Новые желания появятся в следующем месяце.' : 'Rolling wishes appear as life unfolds.')}</p>`}
+        <div class="divider-top">
+          <div class="kpi-lbl">${esc(ru ? 'Личные цели' : 'Custom Goals')}</div>
+          ${goals.map((g) => `<div class="kv-row"><span>${esc(g.title)} <span class="muted small-note">(${esc(g.metric_label)} ≥ ${g.target_value})</span></span><span class="pill ${g.completed ? 'pos' : ''}">${g.completed ? '★' : (g.deadline_left ? `${g.deadline_left}m` : 'Active')}</span></div>`).join('') || ''}
+          <div class="form-row divider-top">
+            <input id="custom-goal-title" class="text-input" type="text" maxlength="80" placeholder="${esc(ru ? 'Название цели…' : 'Goal title…')}">
+            <select id="custom-goal-metric" class="compact-select">
+              <option value="savings_usd">${esc(ru ? 'Сбережения ($)' : 'Savings ($)')}</option>
+              <option value="education">${esc(ru ? 'Образование' : 'Education')}</option>
+              <option value="health">${esc(ru ? 'Здоровье' : 'Health')}</option>
+              <option value="countries_visited">${esc(ru ? 'Страны' : 'Countries')}</option>
+            </select>
+            <input id="custom-goal-target" class="text-input" style="max-width:88px" type="number" min="1" value="5000">
+            <button id="btn-add-custom-goal" class="cmd-btn cmd-primary" type="button">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">${esc(ru ? 'Личные жизненные обеты' : 'Personal Life Vows')}</div>
+        ${vows.map((v) => `
+          <div class="kv-row">
+            <div>
+              <div class="bold">${esc(v.name)} ${v.active ? `<span class="pill pos">${v.sustained_months}m</span>` : ''}</div>
+              <div class="muted small-note">${esc(v.desc)}</div>
+            </div>
+            <div>
+              ${!v.active
+                ? `<button class="cmd-btn" data-take-vow="${esc(v.id)}" type="button">${esc(ru ? 'Принять' : 'Adopt')}</button>`
+                : v.pending_crossroads
+                  ? `<button class="cmd-btn cmd-primary" data-resolve-vow="${esc(v.id)}" data-vow-res="make_amends" type="button">${esc(ru ? 'Искупить' : 'Amends')}</button> <button class="cmd-btn" data-resolve-vow="${esc(v.id)}" data-vow-res="renounce" type="button">${esc(ru ? 'Сложить' : 'Renounce')}</button>`
+                  : `<button class="cmd-btn" data-resolve-vow="${esc(v.id)}" data-vow-res="renounce" type="button">${esc(ru ? 'Сложить' : 'Renounce')}</button>`}
+            </div>
+          </div>`).join('') || `<p class="muted small-note">—</p>`}
+      </div>
+    </div>`;
+
+  const ritualsCardHTML = `
+    <div class="card" id="personal-rituals-card">
+      <div class="section-header-row">
+        <strong class="card-title">${esc(ru ? 'Личные ритуалы (1–2 BW)' : 'Signature Personal Rituals (1–2 BW)')}</strong>
+        <span class="muted small-note">${esc(ru ? 'Формируют главу «Как они жили»' : 'Shapes "How They Lived" Memoir')}</span>
+      </div>
+      <div class="card-grid-2">
+        ${rituals.map((r) => `
+          <div class="sub-card ${r.active ? 'selected-card' : ''}">
+            <div class="kv-row"><strong class="${r.active ? 'accent' : ''}">${esc(r.name)}</strong><span class="pill">${r.bandwidth} BW · ${esc(r.cost_text)}</span></div>
+            <div class="muted small-note">${esc(r.desc)}</div>
+            <button class="cmd-btn ${r.active ? 'cmd-primary' : ''}" data-toggle-ritual="${esc(r.id)}" type="button">${r.active ? (ru ? 'Активен' : 'Active') : (ru ? 'Начать' : 'Start')}</button>
+          </div>`).join('') || ''}
+      </div>
+    </div>`;
+
+  const passionColHTML = `
+    <div class="card-grid-2" id="passion-collections-card">
+      <div class="card">
+        <div class="section-title">${esc(ru ? 'Проекты дела жизни (Magnum Opus)' : 'Magnum Opus Passion Projects')}</div>
+        ${passions.map((p) => `
+          <div class="sub-card">
+            <div class="kv-row"><strong>${esc(p.title || p.name)}</strong><span class="pill ${p.completed ? 'pos' : 'pill-accent'}">${p.completed ? (ru ? 'Реликвия' : 'Heirloom') : `${p.progress_months}/${p.target_months}m`}</span></div>
+            ${p.inscription ? `<div class="muted small-note">“${esc(p.inscription)}”</div>` : ''}
+            ${!p.completed ? `<button class="cmd-btn cmd-primary" data-advance-passion="${esc(p.id)}" type="button">${esc(ru ? 'Продвинуть проект' : 'Workshop Sprint')}</button>` : ''}
+          </div>`).join('')}
+        <div class="action-row divider-top">
+          ${passionOpts.slice(0, 5).map((opt) => `<button class="cmd-btn" data-start-passion="${esc(opt.kind)}" type="button">${esc(opt.name)} (${esc(opt.cost_text)})</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">${esc(ru ? 'Коллекции и личная галерея (5/5)' : 'Themed Collections & Gallery (5/5)')}</div>
+        ${collections.slice(0, 7).map((col) => {
+          const nextPiece = (col.pieces || []).find((pc) => !pc.owned);
+          return `
+            <div class="kv-row">
+              <div>
+                <div class="bold">${esc(col.name)} <span class="pill ${col.completed ? 'pos' : ''}">${col.owned_count}/${col.total_count}</span></div>
+                <div class="muted small-note">${nextPiece ? `${esc(nextPiece.name)} (${esc(nextPiece.price_text)})` : (col.museum_loan ? (ru ? 'В музейной галерее' : 'On Museum Loan') : (ru ? 'Коллекция собрана!' : 'Set Complete!'))}</div>
+              </div>
+              <div>
+                ${nextPiece ? `<button class="cmd-btn" data-acq-col="${esc(col.id)}" data-acq-piece="${esc(nextPiece.piece_id)}" type="button">${esc(ru ? 'Купить' : 'Acquire')}</button>` : ''}
+                ${col.completed && !col.museum_loan ? `<button class="cmd-btn cmd-primary" data-loan-col="${esc(col.id)}" type="button">${esc(ru ? 'В музей' : 'Museum Loan')}</button>` : ''}
+              </div>
+            </div>`;
+        }).join('') || ''}
+      </div>
+    </div>`;
 
   wrap.innerHTML = `
+    ${rhythmCardHTML}
+    ${agencyCardHTML}
+    ${ritualsCardHTML}
+    ${passionColHTML}
     <div class="card">
       <div class="section-title">Lifestyle Tier &amp; Monthly Living Standard</div>
       <div class="card-grid-3">
@@ -272,6 +418,74 @@ export function renderHealthLifestyleView(wrap, idData, lifeOpts, subsData, onAp
   });
   wrap.querySelectorAll('[data-buy-sub]').forEach((btn) => {
     btn.addEventListener('click', () => onApply && onApply('buy_item', { item_def_id: btn.dataset.buySub }));
+  });
+  // v2.23.0 Life Rhythm, Wishes, Goals, Vows, Rituals, Passion Projects & Collections bindings
+  const syncRhythmSum = () => {
+    const vals = [];
+    let sum = 0;
+    for (let i = 0; i < 6; i++) {
+      const inp = wrap.querySelector(`[data-rhythm-slot="${i}"]`);
+      const v = inp ? Number(inp.value || 0) : 0;
+      vals.push(v);
+      sum += v;
+      const lbl = wrap.querySelector(`[data-rhythm-val="${i}"]`);
+      if (lbl) lbl.textContent = String(v);
+    }
+    const pill = wrap.querySelector('#rhythm-total-pill');
+    if (pill) pill.textContent = `${sum}/40`;
+    const btn = wrap.querySelector('#btn-apply-rhythm');
+    if (btn) btn.disabled = sum !== 40;
+    return vals;
+  };
+  wrap.querySelectorAll('[data-rhythm-slot]').forEach((inp) => inp.addEventListener('input', syncRhythmSum));
+  const applyRhythmBtn = wrap.querySelector('#btn-apply-rhythm');
+  if (applyRhythmBtn) {
+    applyRhythmBtn.addEventListener('click', () => {
+      const vals = syncRhythmSum();
+      if (vals.reduce((a, b) => a + b, 0) === 40 && onApply) onApply('set_life_rhythm', { blocks: vals });
+    });
+  }
+  wrap.querySelectorAll('[data-rhythm-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('set_life_rhythm', { preset_focus: btn.dataset.rhythmPreset }));
+  });
+  wrap.querySelectorAll('[data-rhythm-reset]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('set_life_rhythm', { reset_legacy: true }));
+  });
+  wrap.querySelectorAll('[data-dismiss-whim]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('dismiss_whim', { whim_id: btn.dataset.dismissWhim }));
+  });
+  wrap.querySelectorAll('[data-confront-fear]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('confront_fear', { whim_id: btn.dataset.confrontFear }));
+  });
+  const addGoalBtn = wrap.querySelector('#btn-add-custom-goal');
+  if (addGoalBtn) {
+    addGoalBtn.addEventListener('click', () => {
+      const title = (wrap.querySelector('#custom-goal-title') || {}).value || '';
+      const metric = (wrap.querySelector('#custom-goal-metric') || {}).value || 'savings_usd';
+      const target = Number((wrap.querySelector('#custom-goal-target') || {}).value || 1000);
+      if (onApply) onApply('add_custom_goal', { title, metric_kind: metric, target_value: Math.max(1, target) });
+    });
+  }
+  wrap.querySelectorAll('[data-take-vow]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('take_life_vow', { vow_id: btn.dataset.takeVow }));
+  });
+  wrap.querySelectorAll('[data-resolve-vow]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('resolve_vow_crossroads', { vow_id: btn.dataset.resolveVow, resolution: btn.dataset.vowRes }));
+  });
+  wrap.querySelectorAll('[data-toggle-ritual]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('toggle_ritual', { ritual_id: btn.dataset.toggleRitual }));
+  });
+  wrap.querySelectorAll('[data-start-passion]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('start_passion_project', { kind: btn.dataset.startPassion }));
+  });
+  wrap.querySelectorAll('[data-advance-passion]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('advance_passion_project', { project_id: btn.dataset.advancePassion }));
+  });
+  wrap.querySelectorAll('[data-acq-col]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('acquire_collection_piece', { collection_id: btn.dataset.acqCol, piece_id: btn.dataset.acqPiece }));
+  });
+  wrap.querySelectorAll('[data-loan-col]').forEach((btn) => {
+    btn.addEventListener('click', () => onApply && onApply('loan_collection_to_museum', { collection_id: btn.dataset.loanCol }));
   });
 }
 

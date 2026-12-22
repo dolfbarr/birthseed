@@ -83,7 +83,11 @@ func ApplyV0102StressTick(
 		if pc.StrainLevel > 0 {
 			pc.StrainLevel--
 		}
-		if ent.ID == ws.ActiveActorID && ws.Focus == kernel.FocusRecover {
+		isRecovery := ws.Focus == kernel.FocusRecover
+		if pc.RoutineAlloc != nil && modern.ValidateRoutineAlloc(*pc.RoutineAlloc) {
+			isRecovery = modern.RoutineAllocIsRecoveryMode(pc.RoutineAlloc)
+		}
+		if ent.ID == ws.ActiveActorID && isRecovery {
 			recoverFloor := math.Min(28.0, math.Max(out.WorkLifeAmbient*0.60, 4.0)) + out.NonSuppressibleFloor
 			if stress > recoverFloor {
 				dec := math.Min(4.5, (1.8+0.025*(stress-recoverFloor))*recMult)

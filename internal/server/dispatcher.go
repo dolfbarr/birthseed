@@ -390,6 +390,18 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 		return s.handleQueryHallOfFameLocked(ctx, params)
 	case "query.typology":
 		return s.engine.QueryTypologyWithArchive(ctx, s.archive, s.langFromParamsLocked(params)), nil, nil
+	case "query.agency_rhythm":
+		v, err := s.engine.WireQueryGenericView(s.langFromParamsLocked(params), "query.agency_rhythm", params)
+		if err != nil {
+			return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+		}
+		return v, nil, nil
+	case "query.sanctuary":
+		v, err := s.engine.WireQueryGenericView(s.langFromParamsLocked(params), "query.sanctuary", params)
+		if err != nil {
+			return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+		}
+		return v, nil, nil
 	case "query.aspiration_pairs":
 		lang := s.langFromParamsLocked(params)
 		tv := s.engine.QueryTypologyWithArchive(ctx, s.archive, lang)

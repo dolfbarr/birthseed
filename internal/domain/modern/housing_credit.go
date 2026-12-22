@@ -316,7 +316,8 @@ func DistressedDiscountedPrice(marketPrice kernel.Amount) kernel.Amount {
 // NormalizeHousingMode returns a valid HousingMode, defaulting unknown strings to rent.
 func NormalizeHousingMode(mode string) string {
 	switch mode {
-	case HousingParents, HousingRoommates, HousingRent, HousingOwnedPrimary, HousingEmergency:
+	case HousingParents, HousingRoommates, HousingRent, HousingOwnedPrimary, HousingEmergency,
+		HousingCamperVan, HousingLiveaboardSailboat, HousingOffGridCabin, HousingIntentionalCohousing:
 		return mode
 	default:
 		return HousingRent
@@ -530,6 +531,11 @@ func ComputeHousingMonthlyRent(scaledMedianWage kernel.Amount, rentIndex float64
 		}
 		r, _ := kernel.MulDiv(base1BR, multBps, 100)
 		return r
+	case HousingCamperVan, HousingLiveaboardSailboat, HousingOffGridCabin, HousingIntentionalCohousing:
+		if spec, ok := LookupAlternativeDwellingSpec(mode); ok {
+			return kernel.Amount(math.Round(float64(base1BR) * spec.RentFactorOf1BR))
+		}
+		return base1BR
 	default: // HousingRent
 		spec := LookupResidentialTier(tier)
 		return kernel.Amount(math.Round(float64(base1BR) * spec.RentMult))
@@ -543,8 +549,12 @@ func ComputeOvercrowdedSlots(mode, tier string, minorChildCount int) int {
 	}
 	var childCap int
 	switch mode {
-	case HousingParents, HousingRoommates, HousingEmergency:
+	case HousingParents, HousingRoommates, HousingEmergency, HousingCamperVan, HousingLiveaboardSailboat:
 		childCap = 0
+	case HousingOffGridCabin:
+		childCap = 1
+	case HousingIntentionalCohousing:
+		childCap = 2
 	default:
 		childCap = LookupResidentialTier(tier).ChildCap
 	}
@@ -681,8 +691,9 @@ func ComputePropertyCurrentValueWithCPI(prop PropertyComponent, cityPropIndex, c
 	}
 	rezoneMult := 1.0 + clampApt(float64(prop.RezonedBonusBps)/10_000.0, 0.0, 0.60)
 	bioMult := 1.0 + clampApt(float64(prop.BiologicalGrowthBps)/10_000.0, 0.0, 1.20)
+	roomLiftMult := 1.0 + PropertyRoomsAppraisalLift(prop.Rooms)
 
-	val := kernel.Amount(math.Round(float64(baseVal) * ratio * cpiRatio * condMult * (1.0 + renoBonus) * distressMult * rezoneMult * bioMult))
+	val := kernel.Amount(math.Round(float64(baseVal) * ratio * cpiRatio * condMult * (1.0 + renoBonus) * distressMult * rezoneMult * bioMult * roomLiftMult))
 	if val < 100 {
 		val = 100
 	}

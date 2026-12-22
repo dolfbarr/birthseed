@@ -167,6 +167,13 @@ func (e *Engine) BuildLifeBook(lang string, voice chronicle.VoiceMode) (chronicl
 			book.Epilogue = strings.TrimSpace(book.Epilogue) + " " + echoLine
 		}
 	}
+	if howLived := e.buildHowTheyLivedMemoirParagraph(lang, pc); howLived != "" {
+		if strings.TrimSpace(book.Epilogue) == "" {
+			book.Epilogue = howLived
+		} else {
+			book.Epilogue = strings.TrimSpace(book.Epilogue) + " " + howLived
+		}
+	}
 	return book, nil
 }
 

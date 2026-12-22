@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var DEFAULT_TAG = 'v2.22.0';
+  var DEFAULT_TAG = 'v2.23.0';
   var REPO_API = 'https://api.github.com/repos/dolfbarr/birthseed/releases/latest';
   var RELEASES_PAGE = 'https://github.com/dolfbarr/birthseed/releases';
 

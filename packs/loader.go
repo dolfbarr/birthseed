@@ -171,6 +171,14 @@ type scenariosFile struct {
 	Scenarios []modern.ScenarioDef `yaml:"scenarios"`
 }
 
+type ritualsFile struct {
+	Rituals []modern.RitualDef `yaml:"rituals"`
+}
+
+type collectionsFile struct {
+	Collections []modern.CollectionDef `yaml:"collections"`
+}
+
 type localeEntryYAML struct {
 	Text   string            `yaml:"text"`
 	Forms  map[string]string `yaml:"forms"`
@@ -207,6 +215,8 @@ type LoadedBundle struct {
 	Storylets             map[string]modern.StoryletDef
 	MNCs                  map[string]MNCDef
 	Scenarios             map[string]modern.ScenarioDef
+	Rituals               map[string]modern.RitualDef
+	Collections           map[string]modern.CollectionDef
 	WorldEarth            *WorldEarthPackData
 	Religions             *modern.ReligionTableData
 	TuitionTiers          *modern.TuitionTableData
@@ -225,6 +235,8 @@ type LoadedBundle struct {
 	cachedStorylets   []modern.StoryletDef
 	cachedMNCs        []MNCDef
 	cachedScenarios   []modern.ScenarioDef
+	cachedRituals     []modern.RitualDef
+	cachedCollections []modern.CollectionDef
 	legacyMNCAliases  map[string]string
 	legacyMNCNameKeys map[string]string
 }
@@ -344,6 +356,8 @@ func (b *LoadedBundle) populateListCaches() {
 	b.cachedStorylets = sortedMapValues(b.Storylets)
 	b.cachedMNCs = sortedMapValues(b.MNCs)
 	b.cachedScenarios = sortedMapValues(b.Scenarios)
+	b.cachedRituals = sortedMapValues(b.Rituals)
+	b.cachedCollections = sortedMapValues(b.Collections)
 	b.legacyMNCAliases = make(map[string]string)
 	b.legacyMNCNameKeys = make(map[string]string)
 	for _, m := range b.cachedMNCs {
@@ -434,6 +448,16 @@ func (b *LoadedBundle) MNCList() []MNCDef {
 // ScenarioList returns all curated playable scenarios sorted canonically by ID.
 func (b *LoadedBundle) ScenarioList() []modern.ScenarioDef {
 	return cachedOrSortedMapValues(b.Scenarios, b.cachedScenarios)
+}
+
+// RitualList returns all signature personal rituals sorted canonically by ID (v2.23.0).
+func (b *LoadedBundle) RitualList() []modern.RitualDef {
+	return cachedOrSortedMapValues(b.Rituals, b.cachedRituals)
+}
+
+// CollectionList returns all themed collections sorted canonically by ID (v2.23.0).
+func (b *LoadedBundle) CollectionList() []modern.CollectionDef {
+	return cachedOrSortedMapValues(b.Collections, b.cachedCollections)
 }
 
 // MNCsForISO3 returns all MNCs operating within the given sovereign ISO3 code.
@@ -541,6 +565,8 @@ func (b *LoadedBundle) Clone() *LoadedBundle {
 		Storylets:             maps.Clone(b.Storylets),
 		MNCs:                  maps.Clone(b.MNCs),
 		Scenarios:             maps.Clone(b.Scenarios),
+		Rituals:               maps.Clone(b.Rituals),
+		Collections:           maps.Clone(b.Collections),
 		WorldEarth:            b.WorldEarth.Clone(),
 		Religions:             cloneReligionTableData(b.Religions),
 		TuitionTiers:          cloneTuitionTableData(b.TuitionTiers),
@@ -558,6 +584,8 @@ func (b *LoadedBundle) Clone() *LoadedBundle {
 		cachedStorylets:       slices.Clone(b.cachedStorylets),
 		cachedMNCs:            slices.Clone(b.cachedMNCs),
 		cachedScenarios:       slices.Clone(b.cachedScenarios),
+		cachedRituals:         slices.Clone(b.cachedRituals),
+		cachedCollections:     slices.Clone(b.cachedCollections),
 		legacyMNCAliases:      maps.Clone(b.legacyMNCAliases),
 		legacyMNCNameKeys:     maps.Clone(b.legacyMNCNameKeys),
 	}
@@ -592,6 +620,8 @@ func (b *LoadedBundle) ShallowClone() *LoadedBundle {
 		Storylets:             maps.Clone(b.Storylets),
 		MNCs:                  maps.Clone(b.MNCs),
 		Scenarios:             maps.Clone(b.Scenarios),
+		Rituals:               maps.Clone(b.Rituals),
+		Collections:           maps.Clone(b.Collections),
 		WorldEarth:            b.WorldEarth,
 		Religions:             b.Religions,
 		TuitionTiers:          b.TuitionTiers,
@@ -609,6 +639,8 @@ func (b *LoadedBundle) ShallowClone() *LoadedBundle {
 		cachedStorylets:       b.cachedStorylets,
 		cachedMNCs:            b.cachedMNCs,
 		cachedScenarios:       b.cachedScenarios,
+		cachedRituals:         b.cachedRituals,
+		cachedCollections:     b.cachedCollections,
 		legacyMNCAliases:      b.legacyMNCAliases,
 		legacyMNCNameKeys:     b.legacyMNCNameKeys,
 	}
@@ -759,6 +791,8 @@ func computeSimPackHash(b *LoadedBundle) (string, error) {
 		Storylets             []modern.StoryletDef    `json:"storylets"`
 		MNCs                  []MNCDef                `json:"mncs"`
 		Scenarios             []modern.ScenarioDef    `json:"scenarios,omitempty"`
+		Rituals               []modern.RitualDef      `json:"rituals,omitempty"`
+		Collections           []modern.CollectionDef  `json:"collections,omitempty"`
 		WorldTables           *worldTablesHashPayload `json:"world_tables,omitempty"`
 	}{
 		Order:                 simOrder,
@@ -780,6 +814,8 @@ func computeSimPackHash(b *LoadedBundle) (string, error) {
 		Storylets:             b.StoryletList(),
 		MNCs:                  b.MNCList(),
 		Scenarios:             b.ScenarioList(),
+		Rituals:               b.RitualList(),
+		Collections:           b.CollectionList(),
 		WorldTables:           buildWorldTablesHashPayload(b),
 	}
 	raw, err := json.Marshal(payload)

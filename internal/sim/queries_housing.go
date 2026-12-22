@@ -225,6 +225,11 @@ func housingModeLabel(lang, mode string) string {
 		return pickLangLocal(lang, "Owned Home", "Своё жильё")
 	case modern.HousingEmergency:
 		return pickLangLocal(lang, "Emergency Housing", "Экстренное жильё")
+	case modern.HousingCamperVan, modern.HousingLiveaboardSailboat, modern.HousingOffGridCabin, modern.HousingIntentionalCohousing:
+		if lbl := LookupPackLocaleText(lang, "modern.housing_mode."+mode); lbl != "" {
+			return lbl
+		}
+		return mode
 	default:
 		return pickLangLocal(lang, "Standard", "Стандарт")
 	}

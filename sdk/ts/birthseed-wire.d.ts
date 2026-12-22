@@ -351,6 +351,14 @@ export interface MoneyDTO {
   display?: MoneyDTO | null;
 }
 
+export interface MoodletChipDTO {
+  id: string;
+  kind: string;
+  label: string;
+  valence: number;
+  months_left: number;
+}
+
 export interface OddsBreakdownDTO {
   base_rate: number;
   final_odds: number;
@@ -471,6 +479,8 @@ export interface OverviewDTO {
   commute_zone?: string;
   self_build_stage?: number;
   foundation_chair_role?: boolean;
+  moodlets?: MoodletChipDTO[];
+  routine_alloc?: string | null;
 }
 
 export interface PortfolioDTO {

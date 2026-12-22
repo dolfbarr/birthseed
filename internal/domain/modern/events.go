@@ -22,6 +22,7 @@ const (
 	EventSecretExposed           = "modern:secret_exposed"
 	EventSecretBlackmailDemanded = "modern:secret_blackmail_demanded"
 	EventTradeSecretStolen       = "modern:trade_secret_stolen"
+	EventMoodletTriggered        = "modern:moodlet_triggered"
 )
 
 type MacroShockStartedPayload struct {
@@ -114,6 +115,16 @@ type ContractPaidOffPayload struct {
 	PayeeID    kernel.EntityID   `json:"payee_id,omitempty"`
 	Kind       string            `json:"kind"`
 	Resource   kernel.ResourceID `json:"resource"`
+}
+
+// MoodletTriggeredPayload transmits cross-system situational micro-moodlets without direct sibling imports (v2.23.0 O2).
+type MoodletTriggeredPayload struct {
+	PersonID       kernel.EntityID `json:"person_id"`
+	Kind           string          `json:"kind"`
+	Valence        int8            `json:"valence"`
+	StressNudge    float64         `json:"stress_nudge"`
+	HealthNudge    float64         `json:"health_nudge,omitempty"`
+	DurationMonths int             `json:"duration_months"`
 }
 
 // ReliefShockPayload transmits cross-system stress-relief events without direct package imports.

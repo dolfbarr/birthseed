@@ -194,3 +194,14 @@ func LookupCommandTitle(lang, cmdType string) string {
 	}
 	return cmdTitleBundle.Catalog.Render(lang, key, nil, nil)
 }
+
+// LookupPackLocaleText resolves a static localized string from the embedded modern pack catalog.
+func LookupPackLocaleText(lang, key string) string {
+	cmdTitleBundleOnce.Do(func() {
+		cmdTitleBundle, _ = packs.LoadEmbeddedModern()
+	})
+	if cmdTitleBundle == nil || cmdTitleBundle.Catalog == nil || !cmdTitleBundle.Catalog.HasKey(lang, key) {
+		return ""
+	}
+	return cmdTitleBundle.Catalog.Render(lang, key, nil, nil)
+}

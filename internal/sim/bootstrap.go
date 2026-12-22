@@ -660,7 +660,7 @@ func (e *Engine) wireModernRuntime(capPoolID kernel.EntityID, sectorIDs []string
 	socialSys.Subscribe(e.Bus)
 	secretsSys := secrets.New(capPoolID)
 	secretsSys.Subscribe(e.Bus)
-	householdSys := household.New().WithCatalog(bundle.CareerList(), bundle.FacultyList())
+	householdSys := household.New().WithCatalog(bundle.CareerList(), bundle.FacultyList()).WithRituals(bundle.RitualList())
 	householdSys.Subscribe(e.Bus)
 	healthSys := health.New()
 	oppSys := opportunities.New().WithCatalog(bundle.CareerList(), bundle.FacultyList())
@@ -730,6 +730,7 @@ func (e *Engine) wireModernRuntime(capPoolID kernel.EntityID, sectorIDs []string
 	e.registerV2180Commands()
 	e.registerV2190Commands()
 	e.registerV2210Commands()
+	e.registerV2230Commands()
 	e.registerModernActionProviders()
 	e.reconcileV140OnLoad()
 }

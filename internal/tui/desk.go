@@ -537,6 +537,44 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				})
 				b = append(b, style.Render(FitWidth(mark+lbl, w)))
 			}
+			// v2.23.0 Wave N: Compact 40-Block Life Rhythm, Moodlets, Wishes/Fear, Vows & Rituals summary (only when active).
+			ar := m.client().QueryAgencyRhythm(m.Lang)
+			if ar.CustomRhythmActive {
+				rb := ar.RoutineBlocks
+				rhyVal := fmt.Sprintf("%d/%d/%d/%d/%d/%d (%d BW)", rb[0], rb[1], rb[2], rb[3], rb[4], rb[5], ar.RhythmBW)
+				b = append(b, RenderWrappedKV(m.tr("ui.v2230.desk.rhythm"), rhyVal, w, m.Theme.Label, m.Theme.Badge)...)
+			}
+			if len(ar.Moodlets) > 0 {
+				var mChips []string
+				for _, mc := range ar.Moodlets {
+					if len(mChips) >= 3 {
+						break
+					}
+					mChips = append(mChips, fmt.Sprintf("%s(%dm)", mc.Label, mc.MonthsLeft))
+				}
+				b = append(b, RenderWrappedKV(m.tr("ui.v2230.desk.mood"), strings.Join(mChips, " · "), w, m.Theme.Label, m.Theme.Positive)...)
+			}
+			if len(ar.Whims) > 0 {
+				b = append(b, RenderWrappedKV(m.tr("ui.v2230.desk.wishes"), ar.Whims[0].Label, w, m.Theme.Label, m.Theme.Value)...)
+			}
+			var activeRituals []string
+			for _, r := range ar.Rituals {
+				if r.Active {
+					activeRituals = append(activeRituals, r.Name)
+				}
+			}
+			if len(activeRituals) > 0 {
+				b = append(b, RenderWrappedKV(m.tr("ui.v2230.desk.rituals"), strings.Join(activeRituals, ", "), w, m.Theme.Label, m.Theme.Badge)...)
+			}
+			var activeVows []string
+			for _, v := range ar.LifeVows {
+				if v.Active {
+					activeVows = append(activeVows, fmt.Sprintf("%s (%dm)", v.Name, v.SustainedMonths))
+				}
+			}
+			if len(activeVows) > 0 {
+				b = append(b, RenderWrappedKV(m.tr("ui.v2230.desk.vows"), strings.Join(activeVows, ", "), w, m.Theme.Label, m.Theme.Positive)...)
+			}
 			if ch.AgeYears >= 18 {
 				b = append(b, "")
 				legIdx := len(b)

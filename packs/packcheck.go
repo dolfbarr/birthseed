@@ -100,6 +100,7 @@ func CheckDiagnostics(b *LoadedBundle, opts CheckOptions) []CheckDiagnostic {
 	errs = append(errs, checkGeographyAndSectors(b, reqLangs)...)
 	errs = append(errs, checkMNCs(b, reqLangs)...)
 	errs = append(errs, checkScenariosWithLangs(b, reqLangs)...)
+	errs = append(errs, checkRitualsAndCollections(b, reqLangs)...)
 	if strictModern || b.WorldEarth != nil || b.Religions != nil || b.TuitionTiers != nil || b.Names != nil || b.Heritage != nil {
 		errs = append(errs, checkWorldTables(b)...)
 	}

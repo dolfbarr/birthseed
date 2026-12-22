@@ -68,6 +68,30 @@ export function renderHUDAndDossier(ov, pf) {
     ? idBits.join(' · ')
     : `${humanizeEnum(ov.lifestyle_tier)} · ${humanizeEnum(ov.housing_mode)}`;
 
+  // v2.23.0 O2: Situational Micro-Moodlets emotional weather chips in Life HUD dossier.
+  const metaEl = $('dossier-meta');
+  if (metaEl && metaEl.parentElement) {
+    let moodRow = $('dossier-moodlets');
+    if (!moodRow) {
+      moodRow = document.createElement('div');
+      moodRow.id = 'dossier-moodlets';
+      moodRow.className = 'moodlet-strip';
+      metaEl.insertAdjacentElement('afterend', moodRow);
+    }
+    const chips = Array.isArray(ov.moodlets) ? ov.moodlets.slice(0, 4) : [];
+    if (chips.length) {
+      moodRow.classList.remove('hidden');
+      moodRow.innerHTML = chips.map((c) => {
+        const cls = Number(c.valence || 0) >= 0 ? 'pos' : 'warn';
+        const dur = c.months_left > 0 ? ` · ${c.months_left}m` : '';
+        return `<span class="pill ${cls}">${esc(c.label || humanizeEnum(c.kind))}${esc(dur)}</span>`;
+      }).join('');
+    } else {
+      moodRow.classList.add('hidden');
+      moodRow.innerHTML = '';
+    }
+  }
+
   document.querySelectorAll('.focus-pill').forEach((btn) => {
     const fKey = btn.dataset.focus;
     btn.classList.toggle('active', fKey === ov.focus);

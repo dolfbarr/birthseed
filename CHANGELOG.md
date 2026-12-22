@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.23.0] - 2026-12-22
+
+### Added
+- **Wishes, Fears, Self-Authored Custom Goals & Personal Life Vows (`O1`)**:
+  - Added rolling character-voiced `Whims []ActiveWhim` (`omitempty`, cap `4`) on `PersonComponent` derived deterministically via `kernel.SplitRNG` from traits, `v2.22.0` typology, active contacts, and age, plus 1 active confrontable **Fear** (`dismiss_whim`, `confront_fear`).
+  - Added **Custom Goal Builder (`add_custom_goal`)** allowing players to set self-authored life metrics & optional deadlines; fulfilling Whims or Goals awards bounded Micro-Moodlets and `MemoryAnchors` with strictly zero cash minting.
+  - Added opt-in **Personal Life Vows (`LifeVows []ActiveVow`, cap `3`, `omitempty`)** (*Zero-Debt Vow*, *Minimalist `<= 4` Items*, *Zero-Flight Climate Pledge*, *10% Radical Generosity*, *Lifelong Learner*) via `take_life_vow` / `resolve_vow_crossroads`; sustaining builds resilience (`EarnedResilient`) & unique Memoir titles, while breaching triggers a crisp moral crossroads (*Make Amends* vs *Renounce*).
+- **Customizable 40-Block Weekly Life Rhythm, Micro-Moodlets, Seasonal Weather & Signature Rituals (`O2`)**:
+  - Added optional **40-Block Weekly Life-Rhythm Sliders (`RoutineAlloc *[6]uint8`, `omitempty`)** across *Work/Study*, *Rest/Sleep*, *Family/Social*, *Hobbies/Craft*, *Fitness/Outdoors*, and *Side Ventures* via two-phase `set_life_rhythm` with 1-click `FocusMode` templates (`nil` preserves 100% legacy `FocusMode` golden-save parity).
+  - Added **Situational Micro-Moodlets (`Moodlets []Moodlet`, cap `8`, `omitempty`)** triggered via `EventBus` (`modern:moodlet_triggered`) plus **hemisphere/latitude seasonal weather atmosphere** (winter heating spikes, summer heatwave AC costs, first snow, monsoon gloom, spring allergy), strictly clamped inside `MaxStackedAfterglow` / `PassiveStressBuffer` bounds and surfaced as Life HUD chips.
+  - Added YAML-driven **Signature Personal Rituals (`packs/modern-2026/rituals.yaml`)** (*Dawn 5K Run*, *Evening Journaling*, *Sunday Family Dinner*, *Coffee-Shop Regular*, *Weekly Farmers' Market*, *Vinyl Listening Hour*, *Letter-Writing to Distant Kin*, *Digital Sabbath*) via `toggle_ritual` with soft-capped `1–2 BW` + modest SFC upkeep (`HouseholdPoolID`) feeding `"How They Lived"` Memoir passages.
+- **Sanctuary Homes, Magnum Opus Projects, Themed Collections, Homesteading & Alternative Dwellings (`O3`)**:
+  - Added **Magnum Opus Passion Projects (`PassionProjects []PassionProject`, `omitempty`)** (*Wooden Sailboat*, *Family Cookbook*, *Hand-Built Violin*, *Stone Cottage*, *Backyard Observatory*) via `start_passion_project` / `advance_passion_project` with optional living co-builders, yielding named inheritable **Crafted Artifacts** with custom inscriptions.
+  - Extended `PropertyComponent` with area-scaled **Sanctuary Rooms (`Rooms []RoomUpgrade`)** and **`DecorStyle`** (`renovate_property_room`, `set_property_decor`), granting targeted perks and modest sub-cost appraisal lift while clamping stress relief strictly within `PassiveStressBuffer`.
+  - Added YAML-driven **Themed 5-Piece Collections (`packs/modern-2026/collections.yaml`)** via `acquire_collection_piece` / `loan_collection_to_museum` with unified heirloom dynasty inheritance (`pass_to_heir`) and a strict sub-inflation resale cap preventing arbitrage.
+  - Added **Homesteading & Smallholding (`Homestead *HomesteadState`, `omitempty`)** via `establish_homestead` / `tend_homestead` with hemisphere seasonal cycles, household grocery offset (`<= 28%`), and capped farmers'-market micro-sales (`<= 12%` median wage via `HouseholdPoolID`).
+  - Extended `HousingMode` + `DwellingMeta` (`switch_alternative_dwelling`) with **Camper-Van / RV**, **Liveaboard Sailboat**, **Off-Grid Cabin**, and **Intentional Co-Housing**, with sharded `storylets_v2230.yaml`, 100% EN/RU `locale/v2230_{en,ru}.yaml` `packcheck` parity, and full TUI + WebUI/Electron parity with zero new top-level tabs.
+
 ## [2.22.0] - 2026-12-22
 
 ### Added

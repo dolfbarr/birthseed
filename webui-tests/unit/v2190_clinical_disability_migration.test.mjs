@@ -17,6 +17,6 @@ test('v2.19.0 WebUI Studio exposes progressive Disability/Neurodivergence picker
   assert.match(html, /id="launch-disability"/, 'index.html must include launch-disability selector');
   assert.match(renderLaunch, /launch-disability/, 'render_launch.js must populate launch-disability options');
   assert.match(actions, /disability_override/, 'actions.js must wire disability_override in studio launch DTO');
-  assert.match(pkg.version, /^2\.(19|20|21|22)\.\d+$/, 'desktop/electron/package.json version must be >= 2.19.0');
-  assert.match(siteApp, /DEFAULT_TAG = 'v2\.(19|20|21|22)\.\d+'/, 'site/app.js DEFAULT_TAG must be >= v2.19.0');
+  assert.match(pkg.version, /^2\.(19|20|21|22|23)\.\d+$/, 'desktop/electron/package.json version must be >= 2.19.0');
+  assert.match(siteApp, /DEFAULT_TAG = 'v2\.(19|20|21|22|23)\.\d+'/, 'site/app.js DEFAULT_TAG must be >= v2.19.0');
 });

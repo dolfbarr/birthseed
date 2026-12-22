@@ -280,6 +280,8 @@ export function renderAll() {
       credentials: state.domainViews.credentials,
       lifestyle: state.domainViews.lifestyle,
       subscriptions: state.domainViews.subscriptions,
+      agency_rhythm: state.domainViews.agency_rhythm,
+      sanctuary: state.domainViews.sanctuary,
       housing: state.domainViews.housing,
       benchmarks: state.domainViews.benchmarks,
     }, applyCommand, openActionInHub, {
@@ -516,12 +518,23 @@ export async function hydrateLifeSub(sub = state.lifeSub) {
     state.domainViews.education = edu;
     state.domainViews.credentials = cred;
   } else if (sub === 'health') {
-    const [id, life, subs] = await Promise.all([safeRPC('query.identity', p), safeRPC('query.lifestyle', p), safeRPC('query.subscriptions', p)]);
+    const [id, life, subs, ar, sanc] = await Promise.all([
+      safeRPC('query.identity', p),
+      safeRPC('query.lifestyle', p),
+      safeRPC('query.subscriptions', p),
+      safeRPC('query.agency_rhythm', p),
+      safeRPC('query.sanctuary', p),
+    ]);
     state.domainViews.identity = id;
     state.domainViews.lifestyle = life;
     state.domainViews.subscriptions = subs;
-  } else if (sub === 'housing') state.domainViews.housing = await safeRPC('query.housing', p);
-  else if (sub === 'benchmarks') {
+    state.domainViews.agency_rhythm = ar;
+    state.domainViews.sanctuary = sanc;
+  } else if (sub === 'housing') {
+    const [hs, sanc] = await Promise.all([safeRPC('query.housing', p), safeRPC('query.sanctuary', p)]);
+    state.domainViews.housing = hs;
+    state.domainViews.sanctuary = sanc;
+  } else if (sub === 'benchmarks') {
     const [bm, sc] = await Promise.all([safeRPC('query.benchmarks', p), safeRPC('query.survival_curve', p)]);
     state.domainViews.benchmarks = bm;
     state.domainViews.survival_curve = sc;

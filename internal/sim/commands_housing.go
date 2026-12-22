@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"reflect"
 	"slices"
 
 	"birthseed/internal/domain/modern"
@@ -53,7 +54,7 @@ func (e *Engine) reconcileHousingAndLoansOnLoad(simVersion string) {
 		}
 		orig := prop
 		modern.NormalizePropertyDefaults(&prop, cityPropIdx)
-		if prop != orig {
+		if !reflect.DeepEqual(prop, orig) {
 			_ = kernel.SetComponent(ent, e.Components, modern.CompProperty, prop)
 		}
 	}
@@ -203,7 +204,7 @@ func (e *Engine) reconcileV0204RealEstateOnLoad() {
 		}
 		orig := prop
 		modern.NormalizePropertyDefaults(&prop, cityPropIdx)
-		if prop != orig {
+		if !reflect.DeepEqual(prop, orig) {
 			_ = kernel.SetComponent(ent, e.Components, modern.CompProperty, prop)
 		}
 	}

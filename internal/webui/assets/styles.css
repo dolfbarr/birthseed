@@ -1045,3 +1045,12 @@ dialog.modal-dialog::backdrop { background: rgba(11, 17, 32, 0.78); }
   .topbar, .pane-left, .pane-right, .sub-nav, .pane-footer, .toast-stack, .coaching-tip { display: none !important; }
   .workstation, .pane-center { display: block !important; width: 100% !important; max-width: none !important; overflow: visible !important; }
 }
+
+/* v2.23.0 Wave N: Moodlet Chips, 40-Block Life Rhythm Sliders & Sanctuary Controls */
+.moodlet-strip { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.rhythm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin-top: 8px; }
+.rhythm-row { display: grid; grid-template-columns: 112px 1fr 28px; align-items: center; gap: 8px; }
+.rhythm-row input[type="range"] { width: 100%; accent-color: var(--accent); }
+@media (max-width: 720px) {
+  .rhythm-grid { grid-template-columns: 1fr; }
+}

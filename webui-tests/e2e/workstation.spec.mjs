@@ -90,8 +90,14 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.7.0)', () => {
     await expect(page.locator('#life-content table').first()).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-life-sub="health"]').click();
     await expect(page.locator('#life-content')).toContainText('Lifestyle Tier', { timeout: 10_000 });
+    await expect(page.locator('#life-rhythm-card')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#agency-wishes-vows-card')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#personal-rituals-card')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#passion-collections-card')).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-life-sub="housing"]').click();
     await expect(page.locator('#life-content table')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#sanctuary-housing-card')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#sanctuary-homestead-card')).toBeVisible({ timeout: 10_000 });
     await page.locator('[data-life-sub="benchmarks"]').click();
     await expect(page.locator('#life-content table')).toBeVisible({ timeout: 10_000 });
 
