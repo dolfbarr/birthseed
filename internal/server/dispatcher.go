@@ -332,6 +332,8 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 		return s.handleSimApplyLocked(ctx, params)
 	case "sim.advance":
 		return s.handleSimAdvanceLocked(ctx, params)
+	case "sim.step_until_boundary":
+		return s.handleSimStepUntilBoundaryLocked(ctx, params)
 	case "sim.resync":
 		return s.handleSimResyncLocked(ctx, params)
 	case "query.overview":
@@ -486,6 +488,10 @@ func (s *Server) handleSetPrefsLocked(params json.RawMessage) (any, *wire.RPCErr
 		s.engine.SetDisplayCurrency(req.DisplayCurrency)
 		s.prefs.DisplayCurrency = s.engine.DisplayCurrency()
 	}
+	if strings.TrimSpace(req.DisplayPriceBasis) != "" {
+		s.engine.SetDisplayPriceBasis(req.DisplayPriceBasis)
+		s.prefs.DisplayPriceBasis = s.engine.DisplayPriceBasis()
+	}
 	if strings.TrimSpace(req.Units) != "" {
 		s.engine.SetMeasurementUnits(req.Units)
 		s.prefs.Units = s.engine.MeasurementUnits()
@@ -496,6 +502,53 @@ func (s *Server) handleSetPrefsLocked(params json.RawMessage) (any, *wire.RPCErr
 	if cf := strings.ToLower(strings.TrimSpace(req.ContentFilter)); cf != "" {
 		s.engine.SetContentFilter(cf)
 		s.prefs.ContentFilter = s.engine.ContentFilter()
+	}
+	if req.LeaveOutFrighteningScenes != nil {
+		v := *req.LeaveOutFrighteningScenes
+		s.engine.SetLeaveOutFrightening(v)
+		s.prefs.LeaveOutFrighteningScenes = &v
+	}
+	if req.PauseAndReflect != nil {
+		v := *req.PauseAndReflect
+		s.engine.SetPauseAndReflect(v)
+		s.prefs.PauseAndReflect = &v
+	}
+	if req.HideDecisionCardsAuto != nil {
+		v := *req.HideDecisionCardsAuto
+		s.prefs.HideDecisionCardsAuto = &v
+	}
+	if req.DefaultPlaySpeed > 0 {
+		s.prefs.DefaultPlaySpeed = req.DefaultPlaySpeed
+	}
+	if req.BreakReminderMinutes >= 0 && (req.BreakReminderMinutes == 0 || req.BreakReminderMinutes >= 15) {
+		s.prefs.BreakReminderMinutes = req.BreakReminderMinutes
+	}
+	if req.FontScale >= 90 && req.FontScale <= 130 {
+		s.prefs.FontScale = req.FontScale
+	}
+	if req.TutorialCompleted != nil {
+		v := *req.TutorialCompleted
+		s.prefs.TutorialCompleted = &v
+	}
+	if req.TutorialHintsEnabled != nil {
+		v := *req.TutorialHintsEnabled
+		s.prefs.TutorialHintsEnabled = &v
+	}
+	if req.AudioEnabled != nil {
+		v := *req.AudioEnabled
+		s.prefs.AudioEnabled = &v
+	}
+	if req.MasterVolume != nil {
+		v := *req.MasterVolume
+		s.prefs.MasterVolume = &v
+	}
+	if req.MusicVolume != nil {
+		v := *req.MusicVolume
+		s.prefs.MusicVolume = &v
+	}
+	if req.SFXVolume != nil {
+		v := *req.SFXVolume
+		s.prefs.SFXVolume = &v
 	}
 	return s.prefs, nil, nil
 }
@@ -1004,6 +1057,91 @@ func (s *Server) handleSimAdvanceLocked(ctx context.Context, params json.RawMess
 				s.archive.SaveKeyframeAsync(tlID, s.engine.State.Clock.Tick, nextSeq, snap)
 			}
 		}
+	}
+	s.headSeq = nextSeq
+	notif := &wire.RPCNotification{
+		JSONRPC: "2.0",
+		Method:  "sim.tick_delta",
+		Params:  delta,
+	}
+	return delta, nil, notif
+}
+
+func (s *Server) handleSimStepUntilBoundaryLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {
+	var req struct {
+		MaxTicks int64 `json:"max_ticks"`
+	}
+	if len(params) > 0 {
+		if err := json.Unmarshal(params, &req); err != nil {
+			return nil, &wire.RPCError{Code: wire.CodeInvalidParams, Message: err.Error()}, nil
+		}
+	}
+	if req.MaxTicks <= 0 {
+		req.MaxTicks = 24
+	}
+	tlID := s.activeTimelineID
+	fromSeq := s.headSeq
+	adv, err := s.engine.StepUntilBoundary(req.MaxTicks)
+	if err != nil {
+		return nil, &wire.RPCError{Code: sim.MapErrorToWireCode(err), Message: err.Error()}, nil
+	}
+	lang := s.prefs.Lang
+	nextSeq := s.headSeq + 1
+	hud := s.engine.QueryHUD(lang, tlID)
+	chronTexts := make([]wire.LocalizedText, 0, len(adv.NewChronicle))
+	for _, c := range adv.NewChronicle {
+		chronTexts = append(chronTexts, wire.LocalizedText{
+			Key:  c.Text.Key,
+			Text: s.engine.RenderTextRef(lang, c.Text),
+		})
+	}
+	cashLocal := s.engine.WireMoney(hud.CashLocal, hud.CashCurrency)
+	delta := wire.TickDeltaDTO{
+		WireVersion:        wire.WireVersion,
+		TimelineID:         tlID,
+		ActiveActorID:      wire.NewEntityIDStr(s.engine.State.ActiveActorID),
+		FromSeq:            fromSeq,
+		ToSeq:              nextSeq,
+		Tick:               s.engine.State.Clock.Tick,
+		Date:               s.engine.State.Clock.FormatLang(s.engine.State.Clock.Tick, lang),
+		TicksExecuted:      adv.TicksExecuted,
+		PausedByInterrupt:  adv.PausedByInterrupt,
+		PausedByMilestone:  adv.PausedByMilestone,
+		PausedReason:       adv.PausedReason,
+		PendingInterrupts:  len(s.engine.State.PendingInterrupts),
+		OpportunitiesCount: len(s.engine.State.Opportunities),
+		NewChronicle:       chronTexts,
+		NetWorthUSD:        s.engine.WireMoney(hud.NetWorthUSD, s.engine.State.ReserveCurrency()),
+		CashLocal:          &cashLocal,
+		AgeYears:           hud.AgeYears,
+		Alive:              hud.Alive,
+		Health:             hud.Health,
+		Stress:             hud.Stress,
+	}
+	if intrs := s.engine.WireInterrupts(lang); len(intrs) > 0 {
+		head := intrs[0]
+		delta.HeadInterrupt = &head
+	}
+	if s.archive != nil && adv.TicksExecuted > 0 {
+		deltaRaw, _ := json.Marshal(delta)
+		advPayload, _ := json.Marshal(map[string]any{"ticks": adv.TicksExecuted})
+		env := kernel.CommandEnvelope{
+			TimelineID: tlID,
+			SeqNo:      nextSeq,
+			Tick:       s.engine.State.Clock.Tick,
+			Type:       "advance",
+			Payload:    advPayload,
+		}
+		batch := sim.TurnBatch{
+			HeadTick:     s.engine.State.Clock.Tick,
+			HeadSeq:      nextSeq,
+			HeadChronSeq: s.engine.State.ChronSeqCounter,
+			Commands:     []kernel.CommandEnvelope{env},
+			CommandMeta:  map[uint64]sim.CommandLogMeta{nextSeq: {ResultJSON: deltaRaw}},
+			NewChronicle: adv.NewChronicle,
+			Telemetry:    s.engine.CollectMonthlyTelemetry(),
+		}
+		_ = s.archive.RecordTurn(ctx, tlID, batch)
 	}
 	s.headSeq = nextSeq
 	notif := &wire.RPCNotification{

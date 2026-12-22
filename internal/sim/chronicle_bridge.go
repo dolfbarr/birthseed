@@ -62,12 +62,18 @@ func (e *Engine) BuildLifeBook(lang string, voice chronicle.VoiceMode) (chronicl
 	}
 	journal := buildChronicleJournal(pc.JournalHistory)
 	narrCtx := e.buildNarrativeContextFn(actor, pc, journal)
+	var chronNotes []chronicle.JournalNote
+	for _, n := range pc.PlayerNotes {
+		chronNotes = append(chronNotes, chronicle.JournalNote{Tick: n.Tick, Seq: n.Seq, Text: n.Text})
+	}
 
 	book := chronicle.Build(chronicle.BuildInput{
-		Seed:  ws.Seed,
-		Lang:  lang,
-		Voice: voice,
-		Clock: ws.Clock,
+		Seed:        ws.Seed,
+		Lang:        lang,
+		Voice:       voice,
+		Clock:       ws.Clock,
+		StarredSeqs: pc.StarredChronicleSeqs,
+		PlayerNotes: chronNotes,
 		Actor: chronicle.ActorProfile{
 			ID:             actor.ID,
 			FullName:       fullName,

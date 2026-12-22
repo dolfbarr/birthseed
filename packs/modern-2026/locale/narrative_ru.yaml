@@ -1264,3 +1264,345 @@ strings:
     text: "Комплаенс {{.Score}}/100"
   ui.casino.suspended_badge:
     text: "ПРИОСТАНОВЛЕНО"
+  modern.rel.great_grandparent:
+    text: "Прабабушка/прадедушка"
+  modern.rel.great_grandchild:
+    text: "Правнук/правнучка"
+  modern.loan_kind.reverse_mortgage:
+    text: "Обратная ипотека"
+  modern.dating.platform.matchmaking_agency:
+    text: "Брачное агентство"
+  modern.track.tech:
+    text: "Технологии"
+  modern.track.medicine:
+    text: "Медицина"
+  modern.track.engineering:
+    text: "Инженерия"
+  modern.track.creative:
+    text: "Творчество"
+  modern.track.science:
+    text: "Наука"
+  modern.track.law:
+    text: "Право"
+  modern.track.finance:
+    text: "Финансы"
+  modern.track.education:
+    text: "Образование"
+  modern.track.sports:
+    text: "Спорт"
+  modern.gift.musical_ear:
+    text: "Музыкальный слух"
+  modern.gift.spatial_eye:
+    text: "Пространственное видение"
+  modern.gift.number_sense:
+    text: "Чувство чисел"
+  modern.gift.storyteller:
+    text: "Дар рассказчика"
+  modern.gift.kinesthetic_grace:
+    text: "Пластика и координация"
+  modern.gift.social_magnet:
+    text: "Социальное обаяние"
+  modern.season.spring:
+    text: "Весна"
+  modern.season.summer:
+    text: "Лето"
+  modern.season.autumn:
+    text: "Осень"
+  modern.season.winter:
+    text: "Зима"
+  modern.helpline.global:
+    text: "Международный справочник кризисной помощи"
+  modern.helpline.us_ca:
+    text: "Линия кризисной помощи 988"
+  modern.helpline.uk_ie:
+    text: "Служба поддержки Самаритяне"
+  modern.helpline.dach:
+    text: "Телефон доверия"
+  modern.helpline.fr_be:
+    text: "3114 Линия поддержки"
+  modern.helpline.rus:
+    text: "Экстренная психологическая помощь МЧС"
+  modern.helpline.jpn:
+    text: "Горячая линия поддержки в Японии"
+  modern.helpline.kor:
+    text: "Корейская кризисная линия 109"
+  modern.helpline.au_nz:
+    text: "Национальная линия жизни"
+  modern.helpline.eu:
+    text: "Европейская линия эмоциональной поддержки"
+  modern.delta.bookmarks:
+    text: "Закладки хроники"
+  modern.delta.journal_notes:
+    text: "Личные заметки"
+  modern.delta.heir_letter:
+    text: "Письмо наследнику и завещание"
+  modern.delta.nickname:
+    text: "Прозвище"
+  modern.delta.epitaph:
+    text: "Эпитафия"
+  modern.delta.reverse_mortgage:
+    text: "Выплата обратной ипотеки"
+  modern.delta.matchmaking_agency:
+    text: "Взнос брачного агентства"
+  modern.delta.prewedding_disclosure:
+    text: "Предбрачное финансовое раскрытие"
+  modern.chron.temperament_emerged:
+    text: "К пяти годам начинает отчётливо проявляться детский темперамент."
+  modern.chron.gift_discovered:
+    text: "Проявился ранний природный дар: {{.Gift}}."
+  modern.chron.childhood_dream_formed:
+    text: "Зародилась детская мечта: будущее в сфере «{{.Track}}»."
+  modern.chron.childhood_dream_fulfilled:
+    text: "Детская мечта сбылась — достигнут высокий уровень в сфере «{{.Track}}»."
+  modern.chron.heir_letter_written:
+    text: "Запечатано личное прощальное письмо и напутствие следующему поколению."
+  modern.chron.heir_letter_received:
+    text: "Открыто прощальное письмо от {{.From}}: «{{.Letter}}»"
+  modern.chron.funeral_wishes_noted:
+    text: "Исполнены памятные пожелания, оставленные {{.From}}: «{{.Wishes}}»"
+  modern.chron.reverse_mortgage_opened:
+    text: "Оформлена обратная ипотека с ежемесячной необлагаемой выплатой {{.Draw}}."
+  modern.chron.matchmaking_agency_joined:
+    text: "Заключён договор с проверенным брачным агентством (взнос {{.Fee}})."
+  modern.chron.affair_negotiated_open:
+    text: "После откровенного разговора {{.Primary}} соглашается перевести отношения в открытый формат."
+  modern.chron.affair_open_rejected:
+    text: "{{.Primary}} отвергает предложение об открытых отношениях и решает разойтись."
+  modern.chron.pet_litter_kept:
+    text: "В доме остался малыш из нового помёта: {{.Name}}."
+  modern.chron.pet_litter_rehomed:
+    text: "Все малыши из помёта обрели заботливые семьи по соседству."
+  modern.chron.pet_found_safe:
+    text: "Огромное облегчение: {{.Name}} возвращается домой в целости и сохранности."
+  modern.chron.pet_lost_gone:
+    text: "Несмотря на долгие поиски, найти {{.Name}} так и не удалось."
+  modern.story.affair_discovery.choice_open:
+    text: "Предложить перейти к открытым отношениям"
+  modern.story.pause_reflect.title:
+    text: "Пауза и осмысление — {{.Age}} лет"
+  modern.story.pause_reflect.body:
+    text: "В возрасте {{.Age}} лет стоит сделать тихую паузу и оглянуться на прожитый этап перед новым десятилетием."
+  modern.story.pause_reflect.choice_star:
+    text: "Отметить этот момент звёздочкой в хронике"
+  modern.story.pause_reflect.choice_continue:
+    text: "Перевернуть страницу и идти дальше"
+  modern.story.pet_litter.title:
+    text: "Неожиданное пополнение — {{.Name}}"
+  modern.story.pet_litter.body:
+    text: "У питомца {{.Name}} родилось здоровое потомство! Оставите одного малыша себе или передадите добрым соседям?"
+  modern.story.pet_litter.choice_keep:
+    text: "Оставить одного малыша в семье"
+  modern.story.pet_litter.choice_rehome:
+    text: "Пристроить малышей в заботливые семьи"
+  modern.story.pet_lost.title:
+    text: "Пропал питомец — {{.Name}}"
+  modern.story.pet_lost.body:
+    text: "{{.Name}} ускользнул через приоткрытую дверь и не вернулся к сумеркам."
+  modern.story.pet_lost.choice_search:
+    text: "Обойти район пешком и расклеить объявления (бесплатно)"
+  modern.story.pet_lost.choice_reward:
+    text: "Назначить вознаграждение и оповестить ветклиники ($250)"
+  modern.story.v214_pet_quirk_zoomies.title:
+    text: "Вечерний забег"
+  modern.story.v214_pet_quirk_zoomies.body:
+    text: "Ваш питомец внезапно устраивает стремительный забег по комнате, скользя по коврам с заразительной радостью."
+  modern.story.v214_pet_quirk_zoomies.c1:
+    text: "Рассмеяться и бросить любимую игрушку"
+  modern.story.v214_pet_quirk_clever_trick.title:
+    text: "Неожиданный трюк"
+  modern.story.v214_pet_quirk_clever_trick.body:
+    text: "Ваш питомец сообразил, как приносить ключи прямо перед вашим выходом из дома."
+  modern.story.v214_pet_quirk_clever_trick.c1:
+    text: "Похвалить и угостить заслуженным лакомством"
+  modern.story.v214_pet_quirk_mischief.title:
+    text: "Домашняя шалость"
+  modern.story.v214_pet_quirk_mischief.body:
+    text: "Дома вас встречает дорожка из клочков бумаги и пара безошибочно виноватых глаз."
+  modern.story.v214_pet_quirk_mischief.c1:
+    text: "Улыбнуться, вздохнуть и спокойно убрать (бесплатно)"
+  modern.story.v214_pet_quirk_mischief.c2:
+    text: "Купить развивающую игрушку-головоломку ($45)"
+  modern.story.v214_pet_quirk_mischief.c3:
+    text: "Потратить час на спокойную отработку команд послушания (бесплатно)"
+  modern.story.v214_pet_quirk_park_friend.title:
+    text: "Знакомство в парке"
+  modern.story.v214_pet_quirk_park_friend.body:
+    text: "На прогулке питомец уверенно подбегает к другому любителю животных на аллее."
+  modern.story.v214_pet_quirk_park_friend.c1:
+    text: "Завести тёплый разговор и обменяться контактами (бесплатно)"
+  modern.story.v214_pet_quirk_park_friend.c2:
+    text: "Вежливо кивнуть и продолжить прогулку (бесплатно)"
+  modern.story.v214_pet_quirk_park_friend.c3:
+    text: "Угостить питомцев лакомством и договориться о встрече в выходные ($15)"
+  modern.story.v214_senior_romance_bookshop.title:
+    text: "Тёплая встреча в книжной лавке"
+  modern.story.v214_senior_romance_bookshop.body:
+    text: "Потянувшись за одним и тем же томом по истории в тихом книжном, вы завязываете удивительно лёгкий и остроумный разговор."
+  modern.story.v214_senior_romance_bookshop.c1:
+    text: "Пригласить на чашку чая через дорогу (бесплатно)"
+  modern.story.v214_senior_romance_bookshop.c2:
+    text: "Улыбнуться и провести тихий вечер с книгой (бесплатно)"
+  modern.story.v214_senior_romance_bookshop.c3:
+    text: "Купить второй том и предложить обменяться впечатлениями на следующей неделе ($35)"
+  modern.story.v214_senior_romance_dance_club.title:
+    text: "Вечерние танцы в павильоне"
+  modern.story.v214_senior_romance_dance_club.body:
+    text: "В городском павильоне играет живой струнный ансамбль, и обаятельный собеседник приглашает вас на танец."
+  modern.story.v214_senior_romance_dance_club.c1:
+    text: "Выйти на паркет и станцевать вальс (бесплатно)"
+  modern.story.v214_senior_romance_dance_club.c2:
+    text: "Послушать оркестр за тихим столиком (бесплатно)"
+  modern.story.v214_senior_romance_dance_club.c3:
+    text: "Записаться вместе на месячный курс бальных танцев ($80)"
+  modern.story.v214_senior_romance_travel_group.title:
+    text: "Экскурсия клуба «Серебряный горизонт»"
+  modern.story.v214_senior_romance_travel_group.body:
+    text: "Местный клуб путешественников старшего возраста организует поездку к побережью и приглашает вас за дружеский столик."
+  modern.story.v214_senior_romance_travel_group.c1:
+    text: "Записаться на прибрежную экскурсию ($150)"
+  modern.story.v214_senior_romance_travel_group.c2:
+    text: "Присоединиться к бесплатной прогулке в ботаническом саду (бесплатно)"
+  modern.story.v214_senior_romance_travel_group.c3:
+    text: "Обменяться любимыми маршрутами и договориться переписываться (бесплатно)"
+  modern.epilogue.unfulfilled_dream:
+    text: "Несбывшаяся детская мечта: {{.Track}}"
+  modern.epilogue.estranged_entry:
+    text: "{{.Name}} ({{.Relation}}) — связь оборвалась и перешла в отчуждение"
+  modern.epilogue.farewell_entry:
+    text: "{{.Name}} ({{.Relation}}) — тёплые прощальные слова в память о вас."
+  modern.epilogue.farewell_solitude:
+    text: "Уход прошёл тихо и в уединении, оставив память на страницах архива."
+  modern.trivia.coffees:
+    text: "Чашек кофе / чая"
+  modern.trivia.books:
+    text: "Прочитанных книг"
+  modern.trivia.flights:
+    text: "Перелётов и поездок"
+  modern.trivia.pets:
+    text: "Любимых питомцев"
+  modern.trivia.years_worked:
+    text: "Лет трудового стажа"
+  modern.export.ai_prompt_header:
+    text: "Напиши тёплый литературный биографический очерк по этому локальному архиву жизни Birthseed:"
+  modern.trophy.centenarian.title:
+    text: "Долгожитель"
+  modern.trophy.centenarian.desc:
+    text: "Дожить до 100 лет в любой архивной или текущей жизни."
+  modern.trophy.octogenarian.title:
+    text: "Восемь десятилетий"
+  modern.trophy.octogenarian.desc:
+    text: "Дожить до 80 лет в любой жизни."
+  modern.trophy.first_million.title:
+    text: "Первый миллион"
+  modern.trophy.first_million.desc:
+    text: "Достичь пикового состояния $1 000 000."
+  modern.trophy.decamillionaire.title:
+    text: "Декамиллионер"
+  modern.trophy.decamillionaire.desc:
+    text: "Достичь пикового состояния $10 000 000."
+  modern.trophy.billionaire.title:
+    text: "Миллиардер"
+  modern.trophy.billionaire.desc:
+    text: "Достичь пикового состояния $1 000 000 000."
+  modern.trophy.three_gen_dynasty.title:
+    text: "Династия трёх поколений"
+  modern.trophy.three_gen_dynasty.desc:
+    text: "Продолжить род до 3-го поколения."
+  modern.trophy.four_gen_patriarch.title:
+    text: "Четыре поколения"
+  modern.trophy.four_gen_patriarch.desc:
+    text: "Достичь 4-го поколения или встретить правнука."
+  modern.trophy.big_family.title:
+    text: "Большой стол"
+  modern.trophy.big_family.desc:
+    text: "Воспитать 4 и более детей за одну жизнь."
+  modern.trophy.global_nomad.title:
+    text: "Гражданин мира"
+  modern.trophy.global_nomad.desc:
+    text: "Пожить или побывать в 10 разных странах."
+  modern.trophy.atlas_explorer.title:
+    text: "Атлас мира"
+  modern.trophy.atlas_explorer.desc:
+    text: "Начать жизни в 15 разных странах рождения."
+  modern.trophy.serial_founder.title:
+    text: "Серийный основатель"
+  modern.trophy.serial_founder.desc:
+    text: "Основать 3 и более компаний за одну жизнь."
+  modern.trophy.philanthropist.title:
+    text: "Меценат"
+  modern.trophy.philanthropist.desc:
+    text: "Пожертвовать $100 000+ на благотворительность."
+  modern.trophy.statesperson.title:
+    text: "Государственный деятель"
+  modern.trophy.statesperson.desc:
+    text: "Достичь 3-го уровня государственной службы или выше."
+  modern.trophy.gold_medalist.title:
+    text: "Золотой медалист"
+  modern.trophy.gold_medalist.desc:
+    text: "Получить золотую медаль в любом сценарии."
+  modern.trophy.ironman_veteran.title:
+    text: "Ветеран Железной воли"
+  modern.trophy.ironman_veteran.desc:
+    text: "Завершить 3 жизни в режиме «Железная воля» без откатов."
+  modern.trophy.chronicler.title:
+    text: "Хранитель хроники"
+  modern.trophy.chronicler.desc:
+    text: "Отметить 3 события звёздочкой или оставить 3 заметки."
+  modern.trophy.childhood_dreamer.title:
+    text: "Сбывшаяся мечта"
+  modern.trophy.childhood_dreamer.desc:
+    text: "Исполнить детскую карьерную мечту."
+  modern.trophy.gifted_spark.title:
+    text: "Двойная искра"
+  modern.trophy.gifted_spark.desc:
+    text: "Открыть 2 скрытых детских дара."
+  modern.trophy.animal_friend.title:
+    text: "Верные друзья"
+  modern.trophy.animal_friend.desc:
+    text: "Позаботиться о 3 и более питомцах."
+  modern.trophy.archive_keeper.title:
+    text: "Хранитель архива"
+  modern.trophy.archive_keeper.desc:
+    text: "Сохранить 10 жизней, выпустить 3 творческих работы или отработать 40 лет."
+  ui.cmd.toggle_star_chronicle:
+    text: "Отметить событие звёздочкой"
+  ui.cmd.add_journal_note:
+    text: "Добавить заметку в хронику"
+  ui.cmd.write_heir_letter:
+    text: "Написать письмо наследнику и пожелания"
+  ui.cmd.set_nickname_epitaph:
+    text: "Задать прозвище и эпитафию"
+  ui.cmd.rename_pet:
+    text: "Переименовать питомца"
+  ui.cmd.open_reverse_mortgage:
+    text: "Оформить обратную ипотеку (65+)"
+  ui.settings.price_basis:
+    text: "База отображения цен"
+  ui.settings.price_basis_nominal:
+    text: "Номинальные (текущий год)"
+  ui.settings.price_basis_real2026:
+    text: "В ценах 2026 года"
+  ui.settings.play_speed:
+    text: "Скорость воспроизведения"
+  ui.settings.content_filter:
+    text: "Фильтр контента"
+  ui.settings.filter_standard:
+    text: "Стандартный"
+  ui.settings.filter_classroom:
+    text: "Учебный (безопасный)"
+  ui.settings.leave_out_frightening:
+    text: "Исключить пугающие сцены"
+  ui.settings.pause_and_reflect:
+    text: "Карточки «Пауза и осмысление»"
+  ui.end.farewells_label:
+    text: "Прощания"
+  ui.end.dreams_label:
+    text: "Несбывшееся"
+  ui.end.estranged_label:
+    text: "Отчуждение"
+  ui.end.helpline_label:
+    text: "Поддержка"
+  ui.help.quickstart:
+    text: "Быстрый старт: [Space] — время, [/] — Центр действий, [W] — Состояние, [F2] — цены 2026 года и скорость."
+  ui.help.helpline_footer:
+    text: "Кризисная помощь (офлайн): +7 (495) 989-50-50 (МЧС) · 116 123 (ЕС) · 988 (США)"

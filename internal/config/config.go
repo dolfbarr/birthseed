@@ -57,35 +57,70 @@ type AutopilotMilestones struct {
 // Config stores persistent user presentation and UX defaults across interactive sessions.
 // Simulation packages never read Config directly, preserving 100% deterministic headless execution.
 type Config struct {
-	SchemaVersion           int                 `yaml:"schema_version"`
-	Language                string              `yaml:"language"`                             // "en" | "ru"
-	DisplayCurrency         string              `yaml:"display_currency"`                     // "local" | "usd" | "eur" | "gbp" | "rub" | "jpy" | "chf" | "cny"
-	MeasurementUnits        string              `yaml:"measurement_units"`                    // "metric" | "imperial"
-	ASCIIMode               bool                `yaml:"ascii_mode"`                           // true forces 7-bit ASCII borders/icons
-	NerdFonts               bool                `yaml:"nerd_fonts"`                           // true enables patched Nerd Font glyphs (unless ascii_mode=true)
-	DefaultCadence          string              `yaml:"default_cadence"`                      // "1m" | "3m" | "12m"
-	StorytellerPreset       string              `yaml:"storyteller_preset"`                   // "calm" | "balanced" | "intense"
-	DefaultBirthRegion      string              `yaml:"default_birth_region"`                 // "whole_world" | "europe" | "asia" | "africa" | "americas" | "mena" | "core_6"
-	ProMarketsMode          bool                `yaml:"pro_markets_mode"`                     // false = Easy Investing, true = Pro Manual 36-index
-	AutoInvestMode          string              `yaml:"auto_invest_mode"`                     // "off" | "bonds" | "index" | "tech" | "balanced_50_50"
-	AutoInvestBasis         string              `yaml:"auto_invest_basis,omitempty"`          // "net_income" | "cash_surplus"
-	AutoInvestPct           int                 `yaml:"auto_invest_pct,omitempty"`            // 5 | 10 | 15 | 25 | 50 | 75
-	AutoInvestReserveMonths int                 `yaml:"auto_invest_reserve_months,omitempty"` // 3 | 6 | 12 | 24
-	LogFileMode             string              `yaml:"log_file_mode"`                        // "default" | "off" (or explicit custom path)
-	AutopilotDefault        bool                `yaml:"autopilot_default"`                    // arm whole-character Autopilot on new life start
-	AutopilotPreset         string              `yaml:"autopilot_preset"`                     // "personality_driven" | "cautious" | "ambitious" | "balanced" | "underworld"
-	AutopilotMilestoneMode  string              `yaml:"autopilot_milestone_mode"`             // "all" | "standard" | "minimal" | "off" | "custom"
-	AutopilotMilestones     AutopilotMilestones `yaml:"autopilot_milestones"`
-	PronounPolicy           string              `yaml:"pronoun_policy,omitempty"` // "current" | "historical"
-	MemoirVoice             string              `yaml:"memoir_voice,omitempty"`   // "third_person" | "first_person" | "second_person"
-	ColorMode               string              `yaml:"color_mode,omitempty"`     // "default" | "colorblind_okabe_ito" | "high_contrast"
-	ColorPolarity           string              `yaml:"color_polarity,omitempty"` // "auto" | "dark" | "light"
-	MouseEnabled            bool                `yaml:"mouse_enabled"`            // true enables terminal mouse capture
-	DefaultIronman          bool                `yaml:"default_ironman,omitempty"`
-	DefaultQuickStart       string              `yaml:"default_quick_start,omitempty"` // "" | "age18_uni_trade" | "age25_early_career" | "age35_mid_family" | "age50_late_pivot"
-	ContentFilter           string              `yaml:"content_filter,omitempty"`      // "standard" | "classroom"
-	PackDirs                []string            `yaml:"pack_dirs,omitempty"`
-	EnabledPackIDs          []string            `yaml:"enabled_pack_ids,omitempty"`
+	SchemaVersion             int                 `yaml:"schema_version"`
+	Language                  string              `yaml:"language"`                             // "en" | "ru"
+	DisplayCurrency           string              `yaml:"display_currency"`                     // "local" | "usd" | "eur" | "gbp" | "rub" | "jpy" | "chf" | "cny"
+	MeasurementUnits          string              `yaml:"measurement_units"`                    // "metric" | "imperial"
+	ASCIIMode                 bool                `yaml:"ascii_mode"`                           // true forces 7-bit ASCII borders/icons
+	NerdFonts                 bool                `yaml:"nerd_fonts"`                           // true enables patched Nerd Font glyphs (unless ascii_mode=true)
+	DefaultCadence            string              `yaml:"default_cadence"`                      // "1m" | "3m" | "12m"
+	StorytellerPreset         string              `yaml:"storyteller_preset"`                   // "calm" | "balanced" | "intense"
+	DefaultBirthRegion        string              `yaml:"default_birth_region"`                 // "whole_world" | "europe" | "asia" | "africa" | "americas" | "mena" | "core_6"
+	ProMarketsMode            bool                `yaml:"pro_markets_mode"`                     // false = Easy Investing, true = Pro Manual 36-index
+	AutoInvestMode            string              `yaml:"auto_invest_mode"`                     // "off" | "bonds" | "index" | "tech" | "balanced_50_50"
+	AutoInvestBasis           string              `yaml:"auto_invest_basis,omitempty"`          // "net_income" | "cash_surplus"
+	AutoInvestPct             int                 `yaml:"auto_invest_pct,omitempty"`            // 5 | 10 | 15 | 25 | 50 | 75
+	AutoInvestReserveMonths   int                 `yaml:"auto_invest_reserve_months,omitempty"` // 3 | 6 | 12 | 24
+	LogFileMode               string              `yaml:"log_file_mode"`                        // "default" | "off" (or explicit custom path)
+	AutopilotDefault          bool                `yaml:"autopilot_default"`                    // arm whole-character Autopilot on new life start
+	AutopilotPreset           string              `yaml:"autopilot_preset"`                     // "personality_driven" | "cautious" | "ambitious" | "balanced" | "underworld"
+	AutopilotMilestoneMode    string              `yaml:"autopilot_milestone_mode"`             // "all" | "standard" | "minimal" | "off" | "custom"
+	AutopilotMilestones       AutopilotMilestones `yaml:"autopilot_milestones"`
+	PronounPolicy             string              `yaml:"pronoun_policy,omitempty"` // "current" | "historical"
+	MemoirVoice               string              `yaml:"memoir_voice,omitempty"`   // "third_person" | "first_person" | "second_person"
+	ColorMode                 string              `yaml:"color_mode,omitempty"`     // "default" | "colorblind_okabe_ito" | "high_contrast"
+	ColorPolarity             string              `yaml:"color_polarity,omitempty"` // "auto" | "dark" | "light"
+	MouseEnabled              bool                `yaml:"mouse_enabled"`            // true enables terminal mouse capture
+	DefaultIronman            bool                `yaml:"default_ironman,omitempty"`
+	DefaultQuickStart         string              `yaml:"default_quick_start,omitempty"` // "" | "age18_uni_trade" | "age25_early_career" | "age35_mid_family" | "age50_late_pivot"
+	ContentFilter             string              `yaml:"content_filter,omitempty"`      // "standard" | "classroom"
+	PackDirs                  []string            `yaml:"pack_dirs,omitempty"`
+	EnabledPackIDs            []string            `yaml:"enabled_pack_ids,omitempty"`
+	DefaultPlaySpeed          int                 `yaml:"default_play_speed,omitempty"`           // 1 | 2 | 4 | 8 | 16
+	DisplayPriceBasis         string              `yaml:"display_price_basis,omitempty"`          // "nominal" | "real_2026"
+	LeaveOutFrighteningScenes bool                `yaml:"leave_out_frightening_scenes,omitempty"` // independent of classroom filter
+	PauseAndReflect           bool                `yaml:"pause_and_reflect,omitempty"`            // ages 5/15/30/50/70 reflection cards
+	HideDecisionCardsAuto     bool                `yaml:"hide_decision_cards_auto,omitempty"`     // suppress card popup in Autopilot mode
+	BreakReminderMinutes      int                 `yaml:"break_reminder_minutes,omitempty"`       // 0 (off) | 45 | 60 | 90 | 120
+	FontScale                 int                 `yaml:"font_scale,omitempty"`                   // 90 | 100 | 115 | 130
+	BlockedNames              []string            `yaml:"blocked_names,omitempty"`                // cap 64 local name blocklist
+	SeenStorylets             []string            `yaml:"seen_storylets,omitempty"`               // cap 128 cross-life storylet dedupe
+	TutorialCompleted         bool                `yaml:"tutorial_completed,omitempty"`
+	TutorialHintsEnabled      bool                `yaml:"tutorial_hints_enabled"`
+	AudioEnabled              bool                `yaml:"audio_enabled,omitempty"`
+	MasterVolume              int                 `yaml:"master_volume"` // 0..100
+	MusicVolume               int                 `yaml:"music_volume"`  // 0..100
+	SFXVolume                 int                 `yaml:"sfx_volume"`    // 0..100
+}
+
+// PlaySpeedOptions returns canonical playback speed multipliers in UI cycle order.
+func PlaySpeedOptions() []int {
+	return []int{1, 2, 4, 8, 16}
+}
+
+// DisplayPriceBasisOptions returns canonical price basis modes ("nominal" | "real_2026").
+func DisplayPriceBasisOptions() []string {
+	return []string{"nominal", "real_2026"}
+}
+
+// FontScaleOptions returns canonical WebUI/Electron font scale percentages.
+func FontScaleOptions() []int {
+	return []int{90, 100, 115, 130}
+}
+
+// BreakReminderOptions returns canonical long-session break reminder intervals in minutes (0 = off).
+func BreakReminderOptions() []int {
+	return []int{0, 45, 60, 90, 120}
 }
 
 // QuickStartOptions returns canonical Adult Quick-Start preset IDs ("" = classic birth age 0).
@@ -165,6 +200,14 @@ func Default() Config {
 		ColorMode:               "default",
 		ColorPolarity:           "auto",
 		MouseEnabled:            true,
+		DefaultPlaySpeed:        1,
+		DisplayPriceBasis:       "nominal",
+		FontScale:               100,
+		TutorialHintsEnabled:    true,
+		AudioEnabled:            false,
+		MasterVolume:            80,
+		MusicVolume:             55,
+		SFXVolume:               65,
 	}
 }
 
@@ -427,6 +470,62 @@ func (c Config) Normalized() Config {
 		out.ContentFilter = "standard"
 	}
 
+	out.DefaultPlaySpeed = snapPresetInt(out.DefaultPlaySpeed, PlaySpeedOptions(), 1)
+	switch strings.ToLower(strings.TrimSpace(out.DisplayPriceBasis)) {
+	case "real_2026", "real2026", "2026":
+		out.DisplayPriceBasis = "real_2026"
+	default:
+		out.DisplayPriceBasis = "nominal"
+	}
+	if out.BreakReminderMinutes <= 0 {
+		out.BreakReminderMinutes = 0
+	} else {
+		out.BreakReminderMinutes = snapPresetInt(out.BreakReminderMinutes, []int{45, 60, 90, 120}, 60)
+	}
+	out.FontScale = snapPresetInt(out.FontScale, FontScaleOptions(), 100)
+	out.MasterVolume = clampConfigPct(out.MasterVolume, 80)
+	out.MusicVolume = clampConfigPct(out.MusicVolume, 55)
+	out.SFXVolume = clampConfigPct(out.SFXVolume, 65)
+	out.BlockedNames = normalizeStringCap(out.BlockedNames, 64)
+	out.SeenStorylets = normalizeStringCap(out.SeenStorylets, 128)
+
+	return out
+}
+
+func clampConfigPct(v, fallback int) int {
+	if v < 0 {
+		return fallback
+	}
+	if v > 100 {
+		return 100
+	}
+	return v
+}
+
+func normalizeStringCap(in []string, maxLen int) []string {
+	if len(in) == 0 {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(in))
+	out := make([]string, 0, min(len(in), maxLen))
+	for _, raw := range in {
+		s := strings.TrimSpace(raw)
+		if s == "" {
+			continue
+		}
+		key := strings.ToLower(s)
+		if _, dup := seen[key]; dup {
+			continue
+		}
+		seen[key] = struct{}{}
+		out = append(out, s)
+		if len(out) >= maxLen {
+			break
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
 	return out
 }
 

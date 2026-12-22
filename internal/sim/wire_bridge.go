@@ -56,9 +56,12 @@ func (e *Engine) WireMoney(a kernel.Amount, ccy kernel.ResourceID) wire.MoneyDTO
 		sym = e.currencySymbol(ccy)
 	}
 	dto := wire.NewMoneyDTO(a, ccy, sym)
-	if e != nil && e.DisplayCurrency() != DisplayCurrencyLocal {
-		dispCcy := kernel.ResourceID(e.DisplayCurrency())
-		if dispCcy != ccy {
+	if e != nil && (e.DisplayCurrency() != DisplayCurrencyLocal || e.DisplayPriceBasis() == DisplayPriceBasisReal2026) {
+		dispCcy := ccy
+		if dc := e.DisplayCurrency(); dc != DisplayCurrencyLocal {
+			dispCcy = kernel.ResourceID(dc)
+		}
+		if dispCcy != ccy || e.DisplayPriceBasis() == DisplayPriceBasisReal2026 {
 			conv, dispSym := e.ConvertForDisplay(a, ccy)
 			disp := wire.NewMoneyDTO(conv, dispCcy, dispSym)
 			dto.Display = &disp
@@ -137,31 +140,37 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 	hud := e.QueryHUD(lang, timelineID)
 	resCur := ws.ReserveCurrency()
 	out := wire.OverviewDTO{
-		TimelineID:        timelineID,
-		ActorID:           wire.NewEntityIDStr(ws.ActiveActorID),
-		FullName:          hud.FullName,
-		AgeYears:          hud.AgeYears,
-		Alive:             hud.Alive,
-		Tick:              ws.Clock.Tick,
-		Date:              ws.Clock.FormatLang(ws.Clock.Tick, lang),
-		Cadence:           ws.Clock.Cadence.String(),
-		Focus:             string(ws.Focus),
-		Currency:          hud.CashCurrency,
-		ReserveCurrency:   resCur,
-		CashLocal:         e.WireMoney(hud.CashLocal, hud.CashCurrency),
-		NetWorthReserve:   e.WireMoney(hud.NetWorthUSD, resCur),
-		MonthlyIncome:     e.WireMoney(0, hud.CashCurrency),
-		MonthlyExpenses:   e.WireMoney(0, hud.CashCurrency),
-		Health:            hud.Health,
-		Stress:            hud.Stress,
-		Education:         hud.Education,
-		Reputation:        hud.Reputation,
-		BandwidthUsed:     hud.BandwidthUsed,
-		BandwidthTotal:    hud.BandwidthCap,
-		IronmanMode:       ws.IronmanMode,
-		PendingInterrupts: len(ws.PendingInterrupts),
-		Opportunities:     len(ws.Opportunities),
+		TimelineID:         timelineID,
+		ActorID:            wire.NewEntityIDStr(ws.ActiveActorID),
+		FullName:           hud.FullName,
+		AgeYears:           hud.AgeYears,
+		Alive:              hud.Alive,
+		Tick:               ws.Clock.Tick,
+		Date:               ws.Clock.FormatLang(ws.Clock.Tick, lang),
+		Cadence:            ws.Clock.Cadence.String(),
+		Focus:              string(ws.Focus),
+		Currency:           hud.CashCurrency,
+		ReserveCurrency:    resCur,
+		CashLocal:          e.WireMoney(hud.CashLocal, hud.CashCurrency),
+		NetWorthReserve:    e.WireMoney(hud.NetWorthUSD, resCur),
+		MonthlyIncome:      e.WireMoney(0, hud.CashCurrency),
+		MonthlyExpenses:    e.WireMoney(0, hud.CashCurrency),
+		Health:             hud.Health,
+		Stress:             hud.Stress,
+		Education:          hud.Education,
+		Reputation:         hud.Reputation,
+		BandwidthUsed:      hud.BandwidthUsed,
+		BandwidthTotal:     hud.BandwidthCap,
+		IronmanMode:        ws.IronmanMode,
+		PendingInterrupts:  len(ws.PendingInterrupts),
+		Opportunities:      len(ws.Opportunities),
+		DisplayPriceBasis:  e.DisplayPriceBasis(),
+		PriceBasisDeflator: e.PriceBasisDeflator(hud.CashCurrency),
 	}
+	weather := e.QuerySeasonalWeather(lang)
+	out.SeasonalWeatherLabel = weather.Label
+	out.SeasonalWeatherKey = weather.SeasonKey
+	out.SeasonalTempC = weather.TempC
 	if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil {
 		out.Happiness = math.Max(0, math.Min(100, 100.0-hud.Stress*0.65+hud.Health*0.15))
 		out.SocialCapital = actor.BaseStats["modern:stat:social_capital"]
@@ -180,6 +189,17 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 			}
 			out.LifestyleTier = pc.LifestyleTier
 			out.HousingMode = pc.HousingMode
+			out.CustomNickname = pc.CustomNickname
+			out.CustomEpitaph = pc.CustomEpitaph
+			out.StarredChronicleSeqs = slices.Clone(pc.StarredChronicleSeqs)
+			out.DiscoveredGifts = slices.Clone(pc.DiscoveredGifts)
+			out.ChildhoodDreamTrack = pc.ChildhoodDreamTrack
+			out.ChildhoodDreamFulfilled = pc.ChildhoodDreamFulfilled
+			if pc.Temperament != nil {
+				out.TemperamentSurgency = pc.Temperament.Surgency
+				out.TemperamentNegAff = pc.Temperament.NegativeAffectivity
+				out.TemperamentEffCtrl = pc.Temperament.EffortfulControl
+			}
 			if pc.ResidenceCountryID != 0 {
 				if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 					out.CountryName = e.RenderTextRef(lang, cEnt.NameRef)
@@ -1195,14 +1215,16 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["passports"] = vm.PassportISO3s
 		for _, r := range vm.Rows {
 			out.Items = append(out.Items, map[string]any{
-				"iso3":         r.ISO3,
-				"country":      r.CountryName,
-				"region":       r.Region,
-				"visa_status":  r.VisaStatusText,
-				"work_odds":    r.SkilledOddsPct,
-				"best_pathway": r.BestVisaKind,
-				"income_tax":   r.IncomeTaxPct,
-				"upfront":      r.UpfrontCostText,
+				"iso3":                r.ISO3,
+				"country":             r.CountryName,
+				"region":              r.Region,
+				"visa_status":         r.VisaStatusText,
+				"work_odds":           r.SkilledOddsPct,
+				"best_pathway":        r.BestVisaKind,
+				"income_tax":          r.IncomeTaxPct,
+				"upfront":             r.UpfrontCostText,
+				"same_sex_union_tier": r.SameSexUnionTier,
+				"gender_lgr_tier":     r.GenderLGRTier,
 			})
 		}
 	case "query.planner_city_compare":

@@ -83,6 +83,15 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	case modern.StoryletPetCareWarning:
 		e.resolvePetCareWarning(ctx, intr, choiceID)
 		return
+	case modern.StoryletPetLitter:
+		e.resolvePetLitter(ctx, intr, choiceID)
+		return
+	case modern.StoryletPetLostSearch:
+		e.resolvePetLostSearch(ctx, intr, choiceID)
+		return
+	case modern.StoryletPauseReflect:
+		e.resolvePauseAndReflect(ctx, choiceID)
+		return
 	case modern.StoryletHabitCravingSmoking, modern.StoryletHabitCravingAlcohol, modern.StoryletHabitCravingSubstance:
 		e.resolveHabitCraving(ctx, storyletID, choiceID)
 		return

@@ -1,14 +1,15 @@
 /* HUD, Character Dossier, Compact Sparkline, Mini Markets, and 5-Pillar Vital Diagnostics (v2.7.0) */
 
 import { state, $ } from './state.js';
-import { safeBigInt, formatBigIntMinor, formatMoney, esc } from './format.js';
+import { safeBigInt, formatBigIntMinor, formatMoney, formatNominalMoney, esc } from './format.js';
 import { t, humanizeEnum, formatCompactMoney } from './i18n_ui.js';
 import { buildCompactSparklineSVG, buildAgingPortraitSVG } from './render_viz.js';
 
 export function renderHUDAndDossier(ov, pf) {
   const ageUnit = state.lang === 'ru' ? ' лет' : 'y';
-  $('hud-identity').textContent = `${ov.date || '--'} · ${ov.age_years ?? 0}${ageUnit} · ${ov.city_name || '--'}`;
-  $('hud-identity').title = `${ov.full_name || ''} · ${ov.city_name || ''}, ${ov.country_name || ov.country_iso3 || ''}`;
+  const weatherBit = ov.seasonal_weather_label ? ` · ${ov.seasonal_weather_label}` : '';
+  $('hud-identity').textContent = `${ov.date || '--'} · ${ov.age_years ?? 0}${ageUnit} · ${ov.city_name || '--'}${weatherBit}`;
+  $('hud-identity').title = `${ov.full_name || ''} · ${ov.city_name || ''}, ${ov.country_name || ov.country_iso3 || ''}${weatherBit}`;
 
   const hp = Math.round(ov.health || 0);
   const st = Math.round(ov.stress || 0);
@@ -27,18 +28,27 @@ export function renderHUDAndDossier(ov, pf) {
   $('hud-st-val').textContent = String(st);
 
   $('hud-bw-val').textContent = `${ov.bandwidth_used ?? 0}/${ov.bandwidth_total ?? 100}`;
-  const nwFull = formatMoney(ov.net_worth_reserve);
-  $('hud-nw-val').textContent = formatCompactMoney(ov.net_worth_reserve);
+  const isReal2026 = (ov.display_price_basis || state.displayPriceBasis) === 'real_2026';
+  const nwFull = isReal2026
+    ? `${formatMoney(ov.net_worth_reserve)} (2026 real · Nominal: ${formatNominalMoney(ov.net_worth_reserve)})`
+    : formatMoney(ov.net_worth_reserve);
+  $('hud-nw-val').textContent = formatCompactMoney(ov.net_worth_reserve) + (isReal2026 ? ' [2026]' : '');
   $('hud-nw-val').title = nwFull;
 
   const portEl = $('dossier-portrait');
   if (portEl) portEl.innerHTML = buildAgingPortraitSVG(ov, state.lang);
-  $('dossier-name').textContent = ov.full_name || '--';
+  $('dossier-name').textContent = ov.custom_nickname ? `${ov.full_name || '--'} "${ov.custom_nickname}"` : (ov.full_name || '--');
   const stageLbl = ov.life_stage ? humanizeEnum(ov.life_stage) : '';
   const roleLbl = ov.career_title || (state.lang === 'ru' ? 'Без работы / учёба' : 'Student / Independent');
-  $('dossier-sub').textContent = `${roleLbl} · ${ov.city_name || '--'}`;
+  $('dossier-sub').textContent = `${roleLbl} · ${ov.city_name || '--'}${weatherBit}`;
 
   const idBits = [ov.gender_identity, ov.romantic_orientation, stageLbl].filter(Boolean);
+  if (Array.isArray(ov.discovered_gifts) && ov.discovered_gifts.length) {
+    idBits.push(`✦ ${ov.discovered_gifts.map(humanizeEnum).join(', ')}`);
+  }
+  if (ov.childhood_dream_track) {
+    idBits.push(`${ov.childhood_dream_fulfilled ? '★' : '◇'} ${humanizeEnum(ov.childhood_dream_track)}`);
+  }
   $('dossier-meta').textContent = idBits.length
     ? idBits.join(' · ')
     : `${humanizeEnum(ov.lifestyle_tier)} · ${humanizeEnum(ov.housing_mode)}`;

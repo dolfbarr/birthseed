@@ -16,6 +16,7 @@ import (
 type SimClient interface {
 	// Simulation lifecycle & mutations
 	Advance(requestedTicks int64) (AdvanceResult, error)
+	StepUntilBoundary(maxTicks int64) (AdvanceResult, error)
 	Apply(env kernel.CommandEnvelope) (ActionPlan, error)
 	Preview(lang string, env kernel.CommandEnvelope) wire.ActionPreviewDTO
 	SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error)
@@ -35,8 +36,16 @@ type SimClient interface {
 	AvailableDisplayCurrencies() []DisplayCurrencyInfo
 	SetDisplayCurrency(code string)
 	DisplayCurrency() string
+	SetDisplayPriceBasis(basis string)
+	DisplayPriceBasis() string
 	SetMeasurementUnits(units string)
 	MeasurementUnits() string
+	SetContentFilter(mode string)
+	ContentFilter() string
+	SetLeaveOutFrightening(v bool)
+	LeaveOutFrightening() bool
+	SetPauseAndReflect(v bool)
+	PauseAndReflect() bool
 	SetRunLogger(l *RunLogger)
 	AttachTimelineArchive(archive *TimelineArchive, timelineID string)
 	CollectMonthlyTelemetry() []TelemetryPoint
@@ -198,9 +207,14 @@ func (c *InProcessClient) ResetWorld(seed uint64, cadence kernel.TurnCadence) er
 		if prev.DisplayCurrency() != "" {
 			nextEng.SetDisplayCurrency(prev.DisplayCurrency())
 		}
+		nextEng.SetDisplayPriceBasis(prev.DisplayPriceBasis())
 		if prev.MeasurementUnits() != "" {
 			nextEng.SetMeasurementUnits(prev.MeasurementUnits())
 		}
+		nextEng.SetContentFilter(prev.ContentFilter())
+		nextEng.SetLeaveOutFrightening(prev.LeaveOutFrightening())
+		nextEng.SetPauseAndReflect(prev.PauseAndReflect())
+		nextEng.SetBlockedNames(prev.BlockedNames())
 		if prev.runLog != nil {
 			nextEng.SetRunLogger(prev.runLog)
 		}
@@ -230,7 +244,12 @@ func (c *InProcessClient) ReloadWorldWithPacks(cfg PackLoadConfig, seed uint64, 
 	}
 	if prev := c.Engine; prev != nil {
 		nextEng.SetDisplayCurrency(prev.DisplayCurrency())
+		nextEng.SetDisplayPriceBasis(prev.DisplayPriceBasis())
 		nextEng.SetMeasurementUnits(prev.MeasurementUnits())
+		nextEng.SetContentFilter(prev.ContentFilter())
+		nextEng.SetLeaveOutFrightening(prev.LeaveOutFrightening())
+		nextEng.SetPauseAndReflect(prev.PauseAndReflect())
+		nextEng.SetBlockedNames(prev.BlockedNames())
 		if prev.runLog != nil {
 			nextEng.SetRunLogger(prev.runLog)
 		}

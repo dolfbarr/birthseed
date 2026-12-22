@@ -342,3 +342,48 @@ func TestConfigHardeningAndLegacyFallback(t *testing.T) {
 		t.Fatalf("primary config should win over legacy: cfg=%+v st=%v used=%v err=%v", gotPrim, primSt, usedPrim, primErr)
 	}
 }
+
+func TestV2140ConfigOptionHelpersAndNormalization(t *testing.T) {
+	t.Parallel()
+
+	if len(config.PlaySpeedOptions()) != 5 || len(config.DisplayPriceBasisOptions()) != 2 ||
+		len(config.FontScaleOptions()) != 4 || len(config.BreakReminderOptions()) != 5 ||
+		len(config.QuickStartOptions()) != 5 || len(config.ContentFilterOptions()) != 2 ||
+		len(config.MemoirVoiceOptions()) < 2 {
+		t.Fatalf("unexpected v2.14.0 option helper lengths")
+	}
+
+	raw := config.Config{
+		DefaultPlaySpeed:          16,
+		DisplayPriceBasis:         "REAL_2026",
+		FontScale:                 130,
+		BreakReminderMinutes:      90,
+		LeaveOutFrighteningScenes: true,
+		PauseAndReflect:           true,
+		HideDecisionCardsAuto:     true,
+		TutorialCompleted:         true,
+		TutorialHintsEnabled:      false,
+		AudioEnabled:              true,
+		MasterVolume:              150,
+		MusicVolume:               -5,
+		SFXVolume:                 65,
+		BlockedNames:              []string{"  Alice ", "", "alice", "Bob"},
+		SeenStorylets:             []string{"st_1", "st_1", " st_2 "},
+	}
+	norm := raw.Normalized()
+	if norm.DefaultPlaySpeed != 16 || norm.DisplayPriceBasis != "real_2026" || norm.FontScale != 130 {
+		t.Fatalf("unexpected normalized v2.14.0 fields: %+v", norm)
+	}
+	if norm.MasterVolume != 100 || norm.MusicVolume != 55 || norm.SFXVolume != 65 {
+		t.Fatalf("expected clamped audio volumes 100/55/65, got %d/%d/%d", norm.MasterVolume, norm.MusicVolume, norm.SFXVolume)
+	}
+	if len(norm.BlockedNames) != 2 || len(norm.SeenStorylets) != 2 {
+		t.Fatalf("expected deduplicated BlockedNames/SeenStorylets, got %v / %v", norm.BlockedNames, norm.SeenStorylets)
+	}
+
+	bad := config.Config{DefaultPlaySpeed: 99, DisplayPriceBasis: "bogus", FontScale: 999, BreakReminderMinutes: -10}
+	badNorm := bad.Normalized()
+	if badNorm.DefaultPlaySpeed != 16 || badNorm.DisplayPriceBasis != "nominal" || badNorm.FontScale != 130 || badNorm.BreakReminderMinutes != 0 {
+		t.Fatalf("expected clamped/fallback defaults for invalid values, got %+v", badNorm)
+	}
+}

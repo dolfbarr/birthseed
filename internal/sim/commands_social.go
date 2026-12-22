@@ -470,6 +470,32 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 		Delta:     "+Spouse",
 		DeltaRef:  textRefPtr("modern.rel.spouse", nil),
 	}}
+	// v2.14.0 D4: Pre-Wedding Financial Disclosure Card inside CmdMarry preview.
+	if partnerEnt := state.Entities.Get(p.TargetID); partnerEnt != nil {
+		partnerCash := state.Ledger.Balance(partnerEnt.ID, cc.Currency)
+		var partnerDebt kernel.Amount
+		for _, lid := range modern.SortedLoanIDsForActor(state, partnerEnt.ID) {
+			if lEnt := state.Entities.Get(lid); lEnt != nil && lEnt.Alive {
+				if lc, okL, _ := kernel.GetComponent[modern.LoanComponent](lEnt, h.eng.Components, modern.CompLoan); okL && lc.RemainingPrincipal > 0 {
+					partnerDebt += modern.ConvertCurrencyFX(state, lc.RemainingPrincipal, lc.Currency, cc.Currency)
+				}
+			}
+		}
+		partnerCredit := partnerEnt.BaseStats["core:stat:credit_score"]
+		if partnerCredit <= 0 {
+			partnerCredit = 650
+		}
+		prenupLabel := "Joint marital pool"
+		if p.Prenup || modern.HasRelationTag(rel, "prenup") {
+			prenupLabel = "Prenup protected"
+		}
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.prewedding_disclosure", nil),
+			Before: fmt.Sprintf("Cash %s · Debt %s", h.eng.FormatDisplayMoney(partnerCash, cc.Currency), h.eng.FormatDisplayMoney(partnerDebt, cc.Currency)),
+			After:  fmt.Sprintf("Credit %.0f · %s", partnerCredit, prenupLabel),
+			Delta:  prenupLabel,
+		})
+	}
 	if totalCashOut > 0 {
 		balB := state.Ledger.Balance(actor.ID, cc.Currency)
 		deltas = append(deltas, PlanDelta{
@@ -2819,6 +2845,18 @@ func (h *passToHeirHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) er
 		"Heir":       kernel.EntityParam(p.HeirID),
 		"Heirlooms":  kernel.IntParam(int64(heirloomCount)),
 	}), nil)
+	if fromPCSnap.HeirLetter != "" {
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.heir_letter_received", map[string]kernel.ParamValue{
+			"From":   kernel.EntityParam(p.FromID),
+			"Letter": kernel.StrParam(fromPCSnap.HeirLetter),
+		}), nil)
+	}
+	if fromPCSnap.FuneralWishes != "" {
+		ctx.RecordChronicle("life", kernel.NewTextRef("modern.chron.funeral_wishes_noted", map[string]kernel.ParamValue{
+			"From":   kernel.EntityParam(p.FromID),
+			"Wishes": kernel.StrParam(fromPCSnap.FuneralWishes),
+		}), nil)
+	}
 	return nil
 }
 

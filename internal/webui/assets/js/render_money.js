@@ -151,6 +151,7 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply) {
         <div class="action-row">
           <button class="cmd-btn" data-credit-act="sbloc" type="button">${esc(t('money.draw_sbloc'))}</button>
           <button class="cmd-btn" data-credit-act="heloc" type="button">${esc(t('money.draw_heloc'))}</button>
+          <button class="cmd-btn" data-credit-act="reverse_mortgage" type="button">Reverse Mortgage (65+)</button>
         </div>
       </div>
       <div class="data-table-wrap">
@@ -177,6 +178,7 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply) {
       if (!onApply) return;
       if (btn.dataset.creditAct === 'sbloc') onApply('draw_sbloc', { amount_local: 5000000 });
       else if (btn.dataset.creditAct === 'heloc') onApply('modern:cmd:draw_heloc', { amount_local: 5000000 });
+      else if (btn.dataset.creditAct === 'reverse_mortgage') onApply('open_reverse_mortgage', {});
     });
   });
 }

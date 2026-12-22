@@ -169,6 +169,45 @@ func Build(input BuildInput) LifeBook {
 			}
 		}
 		highlights := buildChapterHighlights(input, lang, startTick, endTick, startAge, endAge, chapterCity, len(paras), milestoneCount)
+		// v2.14.0 D1: Weave starred beats into chapter highlights and player notes into chapter paragraphs.
+		if len(input.StarredSeqs) > 0 {
+			starSet := make(map[uint64]bool, len(input.StarredSeqs))
+			for _, sq := range input.StarredSeqs {
+				starSet[sq] = true
+			}
+			for _, entry := range input.Entries {
+				if starSet[entry.Seq] && entry.Tick >= startTick && entry.Tick <= endTick {
+					txt := ""
+					if input.RenderFallback != nil {
+						txt = strings.TrimSpace(input.RenderFallback(entry.Text, entry.Tick))
+					}
+					if txt != "" {
+						highlights = append(highlights, StatDelta{
+							Label: "★ " + input.Clock.FormatLang(entry.Tick, lang),
+							Value: txt,
+						})
+					}
+				}
+			}
+		}
+		for _, note := range input.PlayerNotes {
+			if strings.TrimSpace(note.Text) == "" {
+				continue
+			}
+			inRange := note.Tick >= startTick && note.Tick <= endTick
+			if idx == len(chaptersRaw)-1 && note.Tick >= startTick {
+				inRange = true
+			}
+			if inRange {
+				paras = append(paras, Paragraph{
+					Tick:     note.Tick,
+					Date:     input.Clock.FormatLang(note.Tick, lang),
+					AgeYears: ageAtTick(input, note.Tick),
+					Text:     "✎ " + strings.TrimSpace(note.Text),
+					Tone:     "note",
+				})
+			}
+		}
 		chapters = append(chapters, Chapter{
 			Number:     idx + 1,
 			Title:      title,

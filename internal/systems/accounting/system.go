@@ -382,8 +382,62 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 	if err := s.rolloverCapitalTaxLedgers(ctx); err != nil {
 		return err
 	}
+	// 7. v2.14.0 Reverse Mortgage (65+) monthly tax-free equity draw up to 60% LTV cap (SFC-conserved).
+	if err := s.tickReverseMortgages(ctx); err != nil {
+		return err
+	}
 
 	// Engine.StepOneTick verifies conservation unconditionally after draining all systems.
+	return nil
+}
+
+func (s *System) tickReverseMortgages(ctx *kernel.TickContext) error {
+	ws := ctx.State
+	for _, loanID := range ws.Entities.ByKind(kernel.KindLoan) {
+		ent := ws.Entities.Get(loanID)
+		if ent == nil || !ent.Alive {
+			continue
+		}
+		lc, has, err := kernel.GetComponent[modern.LoanComponent](ent, ctx.Components, modern.CompLoan)
+		if err != nil || !has || (!lc.IsReverseMortgage && lc.LoanKind != modern.LoanKindReverseMortgage) {
+			continue
+		}
+		borrowerID := loanBorrowerID(ws, loanID)
+		if borrowerID == 0 {
+			continue
+		}
+		bEnt := ws.Entities.Get(borrowerID)
+		if bEnt == nil || !bEnt.Alive {
+			continue
+		}
+		// Verify primary residence collateral is still alive and owned by borrower.
+		if lc.CollateralEntityID != 0 {
+			pEnt := ws.Entities.Get(lc.CollateralEntityID)
+			if pEnt == nil || !pEnt.Alive || len(ws.Graph.FindBetween(borrowerID, lc.CollateralEntityID, kernel.RelOwns)) == 0 {
+				continue
+			}
+		}
+		interest := modern.MonthlyLoanInterest(lc.RemainingPrincipal, lc.AnnualRate)
+		lc.RemainingPrincipal += interest
+		maxPrincipal := lc.ReverseMaxPrincipal
+		if maxPrincipal <= 0 {
+			maxPrincipal = lc.CreditLimit
+		}
+		if lc.ReverseMonthlyDraw > 0 && lc.LenderID != 0 && (maxPrincipal <= 0 || lc.RemainingPrincipal < maxPrincipal) {
+			draw := lc.ReverseMonthlyDraw
+			if maxPrincipal > 0 && lc.RemainingPrincipal+draw > maxPrincipal {
+				draw = maxPrincipal - lc.RemainingPrincipal
+			}
+			if draw > 0 {
+				if err := ws.Ledger.Transfer(ws.Clock.Tick, lc.LenderID, borrowerID, lc.Currency, draw, "reverse_mortgage:monthly_draw", true); err == nil {
+					lc.RemainingPrincipal += draw
+				}
+			}
+		}
+		if err := kernel.SetComponent(ent, ctx.Components, modern.CompLoan, lc); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

@@ -520,6 +520,12 @@ func mcResolveInterrupts(eng *sim.Engine, arch ArchetypeID) error {
 		choiceID := ""
 		if len(intr.Choices) > 0 {
 			choiceID = intr.Choices[0].ID
+			for _, c := range intr.Choices {
+				if !eng.IsInterruptChoiceBlocked(intr.StoryletID, c.ID) && eng.CanAffordInterruptChoice(intr.StoryletID, c.ID) {
+					choiceID = c.ID
+					break
+				}
+			}
 		}
 		switch intr.StoryletID {
 		case modern.StoryletFamilyPovertyWorkPressure:

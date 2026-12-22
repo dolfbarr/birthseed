@@ -639,6 +639,7 @@ func (e *Engine) wireModernRuntime(capPoolID kernel.EntityID, sectorIDs []string
 	e.registerV2110Commands()
 	e.registerV2120Commands()
 	e.registerV2130Commands()
+	e.registerV2140Commands()
 	e.registerModernActionProviders()
 	e.reconcileV140OnLoad()
 }
@@ -855,16 +856,45 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 	if ident.LastNameRU != "" {
 		lineage.FamilySurRU = statsdb.InflectSurnameRU(ident.LastNameRU, lineage.ChildDecl, false)
 	}
+	// Respect local BlockedNames filter (up to 8 deterministic redraw attempts).
+	if len(e.blockedNames) > 0 {
+		isBlocked := func(enName, ruName string) bool {
+			for _, b := range e.blockedNames {
+				nb := strings.ToLower(strings.TrimSpace(b))
+				if nb == "" {
+					continue
+				}
+				if strings.Contains(strings.ToLower(enName), nb) || strings.Contains(strings.ToLower(ruName), nb) {
+					return true
+				}
+			}
+			return false
+		}
+		for attempt := 0; attempt < 8 && isBlocked(ident.FullNameEN, ident.FullNameRU); attempt++ {
+			altRNG := kernel.SplitRNG(ws.Seed, fmt.Sprintf("birth_name_unblock_%d", attempt), cityID, ws.Clock.Tick)
+			if lineage.FamilyPool != "" && lineage.FamilySurEN != "" {
+				ident = statsdb.GenerateRelativeIdentityForPool(altRNG, cc.ISO3, lineage.ChildPool, lineage.FamilySurEN, lineage.FamilySurRU, lineage.ChildDecl, &isFemPlayer)
+			} else if lineage.ChildPool != "" {
+				ident = statsdb.GenerateIdentityForPool(altRNG, cc.ISO3, lineage.ChildPool, bioSex, lineage.ChildDecl)
+			} else {
+				ident = statsdb.GenerateIdentityForSex(altRNG, cc.ISO3, bioSex)
+			}
+		}
+	}
 	apt := statsdb.SampleBirthAptitude(kernel.SplitRNG(ws.Seed, "birth_aptitude", 0, ws.Clock.Tick))
 	revealedCong := apt.RevealedCongenital
 	if startAge >= 14 {
 		revealedCong = slices.Clone(apt.CongenitalTraits)
 	}
-	playerTraits := [][]string{
-		{"curious", "empathetic"},
-		{"ambitious", "diligent"},
-		{"gregarious", "cautious"},
-	}[birthRNG.IntN(3)]
+	// v2.14.0 D3: Blank-slate infancy (0..4) -> Emergent Age-5 Rothbart CBQ temperament & 6 childhood gifts.
+	var playerTraits []string
+	var playerTemperament *modern.ChildhoodTemperament
+	if startAge >= 5 {
+		tempRNG := kernel.SplitRNG(ws.Seed, "birth_temperament", cityID, ws.Clock.Tick)
+		temp, emerged := modern.EmergeAge5Temperament(nil, nil, 0.55, tempRNG)
+		playerTemperament = &temp
+		playerTraits = emerged
+	}
 
 	person := ws.Entities.Add(kernel.Entity{
 		Kind:  kernel.KindPerson,
@@ -926,6 +956,12 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		initStayMonths = map[string]int{cc.ISO3: startAge * 12}
 	}
 	initLangs := modern.SeedInitialLanguages(cc.ISO3, startAge, apt.Innate.Normalized().Intellect, modern.ChildSchoolPublic)
+	initLatent := modern.SampleLatentAptitudes(kernel.SplitRNG(ws.Seed, "latent_aptitude", person.ID, ws.Clock.Tick))
+	initGifts := modern.SampleChildhoodGifts(initLatent, kernel.SplitRNG(ws.Seed, "child_gifts", person.ID, ws.Clock.Tick))
+	var initDiscoveredGifts []string
+	if startAge >= 14 {
+		initDiscoveredGifts = slices.Clone(initGifts)
+	}
 	if err := kernel.SetComponent(person, e.Components, modern.CompPerson, modern.PersonComponent{
 		FullNameEN:               ident.FullNameEN,
 		FullNameRU:               ident.FullNameRU,
@@ -956,7 +992,10 @@ func (e *Engine) SpawnCharacter(opts LaunchOptions) (kernel.EntityID, error) {
 		LifestyleTier:            modern.LifestyleModest,
 		BandwidthCap:             modern.PersonalBandwidthCap(apt.Innate, apt.CongenitalTraits),
 		Innate:                   apt.Innate,
-		LatentAptitudes:          modern.SampleLatentAptitudes(kernel.SplitRNG(ws.Seed, "latent_aptitude", person.ID, ws.Clock.Tick)),
+		LatentAptitudes:          initLatent,
+		Temperament:              playerTemperament,
+		ChildhoodGifts:           initGifts,
+		DiscoveredGifts:          initDiscoveredGifts,
 		CongenitalTraits:         apt.CongenitalTraits,
 		RevealedCongenital:       revealedCong,
 		Mode:                     mode,

@@ -5,11 +5,19 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
 	"birthseed/internal/storage"
 )
+
+// QuirkyTriviaItem stores one fun lifetime counter rendered on the Death Screen ("Life in Quirky Numbers").
+type QuirkyTriviaItem struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
 
 // LifeReflectionMetric compares one actor outcome against an embedded offline UN WPP/World Bank/OECD benchmark.
 type LifeReflectionMetric struct {
@@ -35,24 +43,35 @@ type MilestoneAlbumEntry struct {
 
 // LifeReflectionView is the 100% offline End-of-Life Milestone Album & SDG / Birth-Cohort Reflection view (v2.10.0).
 type LifeReflectionView struct {
-	BirthCountryISO3       string                 `json:"birth_country_iso3"`
-	BirthCountryName       string                 `json:"birth_country_name"`
-	AgeYears               int                    `json:"age_years"`
-	BirthLifeExpectancy    float64                `json:"birth_life_expectancy"`
-	BirthUpperSecRate      float64                `json:"birth_upper_sec_rate"`
-	BirthIncomeGini        float64                `json:"birth_income_gini"`
-	CountriesVisited       int                    `json:"countries_visited"`
-	MemoryAnchorsTotal     int                    `json:"memory_anchors_total"`
-	MemoryAnchorsEchoed    int                    `json:"memory_anchors_echoed"`
-	CreativeWorksCount     int                    `json:"creative_works_count"`
-	CreativeAwardsCount    int                    `json:"creative_awards_count"`
-	LocalHallRunsCount     int                    `json:"local_hall_runs_count"`
-	LocalHallWealthPct     float64                `json:"local_hall_wealth_pct"`
-	LocalHallLongevityPct  float64                `json:"local_hall_longevity_pct"`
-	Metrics                []LifeReflectionMetric `json:"metrics"`
-	Album                  []MilestoneAlbumEntry  `json:"album"`
-	SummaryNote            string                 `json:"summary_note"`
-	OfflinePrivacyFootnote string                 `json:"offline_privacy_footnote"`
+	BirthCountryISO3       string                  `json:"birth_country_iso3"`
+	BirthCountryName       string                  `json:"birth_country_name"`
+	AgeYears               int                     `json:"age_years"`
+	BirthLifeExpectancy    float64                 `json:"birth_life_expectancy"`
+	BirthUpperSecRate      float64                 `json:"birth_upper_sec_rate"`
+	BirthIncomeGini        float64                 `json:"birth_income_gini"`
+	CountriesVisited       int                     `json:"countries_visited"`
+	MemoryAnchorsTotal     int                     `json:"memory_anchors_total"`
+	MemoryAnchorsEchoed    int                     `json:"memory_anchors_echoed"`
+	CreativeWorksCount     int                     `json:"creative_works_count"`
+	CreativeAwardsCount    int                     `json:"creative_awards_count"`
+	LocalHallRunsCount     int                     `json:"local_hall_runs_count"`
+	LocalHallWealthPct     float64                 `json:"local_hall_wealth_pct"`
+	LocalHallLongevityPct  float64                 `json:"local_hall_longevity_pct"`
+	Metrics                []LifeReflectionMetric  `json:"metrics"`
+	Album                  []MilestoneAlbumEntry   `json:"album"`
+	UnachievedDreams       []string                `json:"unachieved_dreams,omitempty"`
+	EstrangedKin           []string                `json:"estranged_kin,omitempty"`
+	Farewells              []string                `json:"farewells,omitempty"`
+	QuirkyTrivia           []QuirkyTriviaItem      `json:"quirky_trivia,omitempty"`
+	CustomNickname         string                  `json:"custom_nickname,omitempty"`
+	CustomEpitaph          string                  `json:"custom_epitaph,omitempty"`
+	HeirLetter             string                  `json:"heir_letter,omitempty"`
+	FuneralWishes          string                  `json:"funeral_wishes,omitempty"`
+	CrisisHelplines        []modern.CrisisHelpline `json:"crisis_helplines,omitempty"`
+	BiographyPrompt        string                  `json:"biography_prompt,omitempty"`
+	PlainTextSummary       string                  `json:"plain_text_summary,omitempty"`
+	SummaryNote            string                  `json:"summary_note"`
+	OfflinePrivacyFootnote string                  `json:"offline_privacy_footnote"`
 }
 
 // QueryLifeReflection computes an entirely offline birth-cohort & SDG reflection alongside
@@ -294,7 +313,215 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 		"Echoed":  kernel.IntParam(int64(v.MemoryAnchorsEchoed)),
 	}))
 	v.OfflinePrivacyFootnote = e.RenderTextRef(lang, kernel.NewTextRef("modern.reflection.offline_footnote", nil))
+
+	// v2.14.0 D1: Explicit Death-Screen Epilogue (UnachievedDreams, EstrangedKin, Farewells, QuirkyTrivia, Helplines, Offline Exports).
+	v.CustomNickname = pc.CustomNickname
+	v.CustomEpitaph = pc.CustomEpitaph
+	v.HeirLetter = pc.HeirLetter
+	v.FuneralWishes = pc.FuneralWishes
+
+	// 1. UnachievedDreams: uncompleted BucketList goals, unfulfilled ChildhoodDreamTrack, and un-echoed high-weight MemoryAnchors.
+	if pc.ChildhoodDreamTrack != "" && !pc.ChildhoodDreamFulfilled {
+		v.UnachievedDreams = append(v.UnachievedDreams, e.RenderTextRef(lang, kernel.NewTextRef("modern.epilogue.unfulfilled_dream", map[string]kernel.ParamValue{
+			"Track": kernel.RefParam(kernel.NewTextRef("modern.track."+pc.ChildhoodDreamTrack, nil)),
+		})))
+	}
+	for _, bg := range pc.BucketList {
+		if !bg.Completed {
+			v.UnachievedDreams = append(v.UnachievedDreams, e.RenderTextRef(lang, kernel.NewTextRef("modern.bucket.goal."+bg.GoalID, nil)))
+		}
+	}
+	for _, a := range anchors {
+		if !a.Echoed && a.Weight >= 2 && len(v.UnachievedDreams) < 6 {
+			v.UnachievedDreams = append(v.UnachievedDreams, e.anchorKindLabel(lang, a.Kind))
+		}
+	}
+
+	// 2. EstrangedKin (Strength < 25) & 3. Farewells (closest living spouse/partner/children/confidants Strength >= 65).
+	estrangedKinds := []string{kernel.RelParent, kernel.RelChild, kernel.RelSibling, kernel.RelExSpouse}
+	farewellKinds := []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelChild, kernel.RelParent, kernel.RelSibling, kernel.RelFriend}
+	seenEstranged := make(map[kernel.EntityID]bool)
+	seenFarewell := make(map[kernel.EntityID]bool)
+	type farewellCand struct {
+		id       kernel.EntityID
+		strength float64
+		kind     string
+	}
+	var farewells []farewellCand
+	for _, k := range estrangedKinds {
+		for _, edge := range ws.Graph.Outgoing(actor.ID, k) {
+			otherID := edge.OtherEnd(actor.ID)
+			if seenEstranged[otherID] || edge.Strength >= 25 {
+				continue
+			}
+			other := ws.Entities.Get(otherID)
+			if other == nil {
+				continue
+			}
+			seenEstranged[otherID] = true
+			v.EstrangedKin = append(v.EstrangedKin, e.RenderTextRef(lang, kernel.NewTextRef("modern.epilogue.estranged_entry", map[string]kernel.ParamValue{
+				"Name":     kernel.EntityParam(otherID),
+				"Relation": kernel.RefParam(kernel.NewTextRef("modern.rel."+k, nil)),
+			})))
+		}
+	}
+	for _, k := range farewellKinds {
+		for _, edge := range ws.Graph.Outgoing(actor.ID, k) {
+			otherID := edge.OtherEnd(actor.ID)
+			if seenFarewell[otherID] || edge.Strength < 65 {
+				continue
+			}
+			other := ws.Entities.Get(otherID)
+			if other == nil || !other.Alive {
+				continue
+			}
+			seenFarewell[otherID] = true
+			farewells = append(farewells, farewellCand{id: otherID, strength: edge.Strength, kind: k})
+		}
+	}
+	slices.SortFunc(farewells, func(a, b farewellCand) int {
+		if a.strength > b.strength {
+			return -1
+		}
+		if a.strength < b.strength {
+			return 1
+		}
+		if a.id < b.id {
+			return -1
+		}
+		return 1
+	})
+	for i := 0; i < len(farewells) && i < 4; i++ {
+		fc := farewells[i]
+		v.Farewells = append(v.Farewells, e.RenderTextRef(lang, kernel.NewTextRef("modern.epilogue.farewell_entry", map[string]kernel.ParamValue{
+			"Name":     kernel.EntityParam(fc.id),
+			"Relation": kernel.RefParam(kernel.NewTextRef("modern.rel."+fc.kind, nil)),
+		})))
+	}
+	if len(v.Farewells) == 0 {
+		v.Farewells = append(v.Farewells, e.RenderTextRef(lang, kernel.NewTextRef("modern.epilogue.farewell_solitude", nil)))
+	}
+
+	// 4. QuirkyTrivia ("Life in Quirky Numbers").
+	lm := modern.LifetimeMetrics{}
+	if pc.LifetimeMetrics != nil {
+		lm = *pc.LifetimeMetrics
+	}
+	if lm.FlightsTaken < pc.TripsTaken {
+		lm.FlightsTaken = pc.TripsTaken
+	}
+	v.QuirkyTrivia = []QuirkyTriviaItem{
+		{ID: "coffees", Label: e.RenderTextRef(lang, kernel.NewTextRef("modern.trivia.coffees", nil)), Value: fmt.Sprintf("%d", lm.CoffeesOrTeas)},
+		{ID: "books", Label: e.RenderTextRef(lang, kernel.NewTextRef("modern.trivia.books", nil)), Value: fmt.Sprintf("%d", lm.BooksRead)},
+		{ID: "flights", Label: e.RenderTextRef(lang, kernel.NewTextRef("modern.trivia.flights", nil)), Value: fmt.Sprintf("%d", lm.FlightsTaken)},
+		{ID: "pets", Label: e.RenderTextRef(lang, kernel.NewTextRef("modern.trivia.pets", nil)), Value: fmt.Sprintf("%d", lm.PetsLoved)},
+		{ID: "years_worked", Label: e.RenderTextRef(lang, kernel.NewTextRef("modern.trivia.years_worked", nil)), Value: fmt.Sprintf("%d", lm.YearsWorked)},
+	}
+
+	// 5. Offline localized Crisis Helplines.
+	resISO := v.BirthCountryISO3
+	if ctEnt := ws.Entities.Get(pc.ResidenceCountryID); ctEnt != nil {
+		if rcc, okR, _ := kernel.GetComponent[modern.CountryComponent](ctEnt, e.Components, modern.CompCountry); okR && rcc.ISO3 != "" {
+			resISO = rcc.ISO3
+		}
+	}
+	helplines := modern.LookupCrisisHelplines(resISO)
+	for i := range helplines {
+		if helplines[i].NameKey != "" {
+			if rendered := e.RenderTextRef(lang, kernel.NewTextRef(helplines[i].NameKey, nil)); rendered != "" && rendered != helplines[i].NameKey {
+				helplines[i].Name = rendered
+			}
+		}
+	}
+	v.CrisisHelplines = helplines
+	v.BiographyPrompt = e.BuildBiographyPrompt(lang)
+	v.PlainTextSummary = e.BuildPlainTextLifeSummary(lang)
 	return v
+}
+
+// BuildBiographyPrompt returns a compact, 100% offline structured summary + literary prompt
+// that users can copy locally to any external AI ("Copy Prompt for External AI").
+func (e *Engine) BuildBiographyPrompt(lang string) string {
+	if e == nil || e.State == nil || e.State.ActiveActorID == 0 {
+		return ""
+	}
+	ws := e.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return ""
+	}
+	pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	if !ok {
+		return ""
+	}
+	name := pc.FullNameEN
+	if lang == "ru" && pc.FullNameRU != "" {
+		name = pc.FullNameRU
+	}
+	if pc.CustomNickname != "" {
+		name = fmt.Sprintf("%s (%q)", name, pc.CustomNickname)
+	}
+	nwStr := e.FormatDisplayMoney(e.NetWorthUSD(actor.ID), kernel.ReserveCurrency)
+	var b strings.Builder
+	b.WriteString(e.RenderTextRef(lang, kernel.NewTextRef("modern.export.ai_prompt_header", nil)))
+	b.WriteString("\n\n")
+	fmt.Fprintf(&b, "- Subject: %s | Age: %d | Net Worth: %s | Countries Visited: %d\n", name, pc.AgeYears, nwStr, max(1, len(pc.VisitedISO3s)))
+	if len(pc.Traits) > 0 {
+		fmt.Fprintf(&b, "- Traits: %s\n", strings.Join(pc.Traits, ", "))
+	}
+	if pc.CustomEpitaph != "" {
+		fmt.Fprintf(&b, "- Epitaph: %s\n", pc.CustomEpitaph)
+	}
+	if len(pc.StarredChronicleSeqs) > 0 {
+		b.WriteString("\nStarred Moments:\n")
+		starSet := make(map[uint64]bool, len(pc.StarredChronicleSeqs))
+		for _, seq := range pc.StarredChronicleSeqs {
+			starSet[seq] = true
+		}
+		for _, entry := range ws.Chronicle {
+			if starSet[entry.Seq] {
+				fmt.Fprintf(&b, "* [%s] %s\n", e.FormatTickDate(entry.Tick, lang), e.RenderTextRef(lang, entry.Text))
+			}
+		}
+	}
+	if len(pc.PlayerNotes) > 0 {
+		b.WriteString("\nPersonal Notes:\n")
+		for _, note := range pc.PlayerNotes {
+			fmt.Fprintf(&b, "* [%s] %s\n", e.FormatTickDate(note.Tick, lang), note.Text)
+		}
+	}
+	return b.String()
+}
+
+// BuildPlainTextLifeSummary returns a clean 1-click forum/Discord plain-text summary of the current life.
+func (e *Engine) BuildPlainTextLifeSummary(lang string) string {
+	if e == nil || e.State == nil || e.State.ActiveActorID == 0 {
+		return ""
+	}
+	ws := e.State
+	actor := ws.Entities.Get(ws.ActiveActorID)
+	if actor == nil {
+		return ""
+	}
+	pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson)
+	if !ok {
+		return ""
+	}
+	name := pc.FullNameEN
+	if lang == "ru" && pc.FullNameRU != "" {
+		name = pc.FullNameRU
+	}
+	nwStr := e.FormatDisplayMoney(e.NetWorthUSD(actor.ID), kernel.ReserveCurrency)
+	var b strings.Builder
+	fmt.Fprintf(&b, "BIRTHSEED LIFE SUMMARY — %s (Age %d)\n", name, pc.AgeYears)
+	fmt.Fprintf(&b, "Seed: %d | Net Worth: %s | Countries: %d | Gen: %d\n", ws.Seed, nwStr, max(1, len(pc.VisitedISO3s)), modern.EffectiveDynastyGeneration(pc))
+	if pc.CustomEpitaph != "" {
+		fmt.Fprintf(&b, "Epitaph: %q\n", pc.CustomEpitaph)
+	}
+	if len(pc.StarredChronicleSeqs) > 0 {
+		fmt.Fprintf(&b, "Starred Highlights: %d | Journal Notes: %d\n", len(pc.StarredChronicleSeqs), len(pc.PlayerNotes))
+	}
+	return b.String()
 }
 
 func (e *Engine) anchorKindLabel(lang, kind string) string {

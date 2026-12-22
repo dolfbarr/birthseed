@@ -18,6 +18,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "funding_mix", Type: "string"},
 		{Name: "stock_consideration_bps", Type: "int"},
 	},
+	"add_journal_note": {
+		{Name: "text", Type: "string", Required: true},
+		{Name: "seq", Type: "int"},
+	},
 	"add_poly_partner": {
 		{Name: "target_id", Type: "entity_id", Required: true},
 	},
@@ -456,6 +460,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "target_iso3", Type: "string"},
 		{Name: "target_city_id", Type: "entity_id"},
 	},
+	"open_reverse_mortgage": {
+		{Name: "property_id", Type: "entity_id"},
+		{Name: "monthly_draw_local", Type: "money_minor"},
+	},
 	"pass_to_heir": {
 		{Name: "heir_id", Type: "entity_id", Required: true},
 		{Name: "pet_custody_override", Type: "string"},
@@ -521,6 +529,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "target_city_id", Type: "entity_id", Required: true},
 		{Name: "partner_plan", Type: "string"},
 		{Name: "accompany_family", Type: "bool"},
+	},
+	"rename_pet": {
+		{Name: "pet_id", Type: "string", Required: true},
+		{Name: "custom_name", Type: "string", Required: true},
 	},
 	"renovate_property": {
 		{Name: "property_id", Type: "entity_id", Required: true},
@@ -656,6 +668,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"set_lifestyle": {
 		{Name: "tier", Type: "string", Required: true},
+	},
+	"set_nickname_epitaph": {
+		{Name: "custom_nickname", Type: "string"},
+		{Name: "custom_epitaph", Type: "string"},
 	},
 	"set_parent_care": {
 		{Name: "mode", Type: "string", Required: true},
@@ -808,6 +824,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"toggle_side_hustle": {
 		{Name: "hustle_id", Type: "string", Required: true},
 	},
+	"toggle_star_chronicle": {
+		{Name: "seq", Type: "int", Required: true},
+	},
 	"trade_in_vehicle": {
 		{Name: "trade_in_vehicle_id", Type: "string", Required: true},
 		{Name: "target_item_def_id", Type: "string", Required: true},
@@ -830,5 +849,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "country_iso3", Type: "string"},
 		{Name: "amount", Type: "money_minor", Required: true},
 		{Name: "reason", Type: "string"},
+	},
+	"write_heir_letter": {
+		{Name: "heir_letter", Type: "string", Required: true},
+		{Name: "funeral_wishes", Type: "string"},
 	},
 }

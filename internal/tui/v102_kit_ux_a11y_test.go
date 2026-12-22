@@ -395,10 +395,10 @@ func TestV102MarketsStoreCashflowHelpToastAndSettingsA11y(t *testing.T) {
 		t.Fatal("expected items_catalog paneRect registered")
 	}
 
-	// Settings rows 14..19 cover ColorMode, ColorPolarity, MouseEnabled, and Auto-Invest controls.
+	// Settings rows 14..24 cover ColorMode, ColorPolarity, MouseEnabled, Auto-Invest, and v2.14.0 controls.
 	m.OpenSettingsModal()
-	if settingsRowCount != 20 {
-		t.Fatalf("expected settingsRowCount == 20, got %d", settingsRowCount)
+	if settingsRowCount != 25 {
+		t.Fatalf("expected settingsRowCount == 25, got %d", settingsRowCount)
 	}
 	m.SettingsCursor = 14
 	_ = m.cycleSettingRow(14, 1)

@@ -1,16 +1,20 @@
 /* Birthseed Next-Gen Workstation Entry Point (v2.7.0) */
 
-import { state, THEMES, $, showToast, setTheme } from './state.js';
+import { state, THEMES, $, showToast, setTheme, applyFontScale } from './state.js';
 import { mergeChronicleUnique, shouldIgnoreGlobalShortcut } from './format.js';
 import { rpc, connectWS, setPushHandler } from './rpc.js';
 import { renderBook, renderChronicle } from './render_center.js';
 import { renderCommandCatalog, renderDynamicSettingsOptions } from './render_panels.js';
+import { audioEngine } from './audio_engine.js';
+import { TutorialController, renderTutorialOverlay } from './tutorial.js';
 import {
   resync,
   handleTickDeltaPush,
   previewSelectedCommand,
   applyCommand,
   advanceTicks,
+  stepUntilBoundary,
+  cyclePlaySpeed,
   forkActive,
   createTimeline,
   startDemoPreset,
@@ -41,6 +45,15 @@ import {
 import { renderLaunchModal } from './render_launch.js';
 import { renderReplayVerifyReport } from './render_tools.js';
 
+const tutorialCtrl = new TutorialController({
+  onComplete: () => {
+    state.tutorialCompleted = true;
+    try { localStorage.setItem('birthseed_tutorial_completed', '1'); } catch { /* ignore */ }
+    savePrefs({ tutorial_completed: true });
+  },
+  onStepChange: () => renderTutorialOverlay(tutorialCtrl, state.lang),
+});
+
 async function bootstrap() {
   setPushHandler(handleTickDeltaPush);
   const hello = await rpc('session.hello');
@@ -52,8 +65,15 @@ async function bootstrap() {
     : ['local', 'usd', 'eur', 'gbp', 'rub', 'jpy', 'chf', 'cny'];
   state.lang = (hello.prefs && hello.prefs.lang) || state.languages[0] || 'en';
   state.displayCurrency = (hello.prefs && hello.prefs.display_currency) || 'local';
+  state.displayPriceBasis = (hello.prefs && hello.prefs.display_price_basis) || 'nominal';
+  state.playSpeed = (hello.prefs && hello.prefs.default_play_speed) || 1;
   state.units = (hello.prefs && hello.prefs.units) || 'metric';
   state.contentFilter = (hello.prefs && hello.prefs.content_filter) || 'standard';
+  if (hello.prefs && hello.prefs.font_scale) applyFontScale(hello.prefs.font_scale);
+  if (hello.prefs && typeof hello.prefs.audio_enabled === 'boolean') {
+    state.audioEnabled = hello.prefs.audio_enabled;
+    audioEngine.setConfig({ enabled: state.audioEnabled, playSpeed: state.playSpeed });
+  }
   applyContentFilterUI();
   renderDynamicSettingsOptions();
 
@@ -64,6 +84,7 @@ async function bootstrap() {
   const reqLang = qp.get('lang');
   const reqTab = qp.get('tab');
   const reqSub = qp.get('sub') || '';
+  const reqTutorial = qp.get('tutorial') === '1';
   setTheme(reqTheme || savedTheme || (hello.prefs && hello.prefs.theme) || 'auto');
   if (typeof window !== 'undefined' && window.matchMedia) {
     const mq = window.matchMedia('(prefers-color-scheme: light)');
@@ -86,6 +107,9 @@ async function bootstrap() {
   renderCommandCatalog('', previewSelectedCommand);
   connectWS();
   refreshLocaleCatalog().then(() => renderAll()).catch(() => {});
+  if (reqTutorial) {
+    tutorialCtrl.start(0);
+  }
 }
 
 function wireRovingTablist(containerId, onSelect) {
@@ -108,9 +132,79 @@ function wireRovingTablist(containerId, onSelect) {
 }
 
 function wireEvents() {
-  $('btn-play').addEventListener('click', () => toggleAutoPlay());
+  $('btn-play').addEventListener('click', () => { audioEngine.unlockFromGesture(); toggleAutoPlay(); });
+  if ($('btn-speed')) $('btn-speed').addEventListener('click', () => { audioEngine.unlockFromGesture(); cyclePlaySpeed(); });
+  if ($('btn-step-boundary')) $('btn-step-boundary').addEventListener('click', () => { audioEngine.unlockFromGesture(); stepUntilBoundary(); });
+  if ($('btn-price-basis')) {
+    $('btn-price-basis').addEventListener('click', () => {
+      const next = state.displayPriceBasis === 'real_2026' ? 'nominal' : 'real_2026';
+      state.displayPriceBasis = next;
+      if ($('set-price-basis')) $('set-price-basis').value = next;
+      savePrefs({ display_price_basis: next });
+    });
+  }
+  if ($('btn-audio-mute')) {
+    $('btn-audio-mute').addEventListener('click', () => {
+      if (!audioEngine.enabled) {
+        audioEngine.setConfig({ enabled: true, muted: false });
+        audioEngine.unlockFromGesture();
+        state.audioEnabled = true;
+      } else {
+        audioEngine.toggleMute();
+      }
+      renderAll();
+    });
+  }
+  if ($('btn-coaching-dismiss')) {
+    $('btn-coaching-dismiss').addEventListener('click', () => {
+      const bar = $('coaching-tip-bar');
+      if (bar) {
+        const id = bar.dataset.tipId;
+        if (id) (window.__birthseedDismissedTips || (window.__birthseedDismissedTips = new Set())).add(id);
+        bar.classList.add('hidden');
+      }
+    });
+  }
+  if ($('btn-tools-tutorial')) {
+    $('btn-tools-tutorial').addEventListener('click', () => {
+      $('dlg-tools').close();
+      tutorialCtrl.start(0);
+    });
+  }
+  if ($('btn-settings-tutorial')) {
+    $('btn-settings-tutorial').addEventListener('click', () => {
+      $('dlg-settings').close();
+      tutorialCtrl.start(0);
+    });
+  }
+  if ($('chron-search')) {
+    $('chron-search').addEventListener('input', (e) => {
+      state.chronSearch = e.target.value;
+      renderChronicle((state.bundle && state.bundle.chronicle) || [], (seq) => applyCommand('toggle_star_chronicle', { seq }));
+    });
+  }
+  if ($('btn-chron-milestones')) {
+    $('btn-chron-milestones').addEventListener('click', () => {
+      state.chronMilestonesOnly = !state.chronMilestonesOnly;
+      renderChronicle((state.bundle && state.bundle.chronicle) || [], (seq) => applyCommand('toggle_star_chronicle', { seq }));
+    });
+  }
+  if ($('btn-chron-note-add')) {
+    $('btn-chron-note-add').addEventListener('click', async () => {
+      const inp = $('chron-note-input');
+      const txt = ((inp && inp.value) || '').trim();
+      if (!txt) return;
+      await applyCommand('add_journal_note', { text: txt });
+      if (inp) inp.value = '';
+    });
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      audioEngine.setVisibilityHidden(document.visibilityState === 'hidden');
+    });
+  }
   $('btn-autopilot').addEventListener('click', () => toggleAutopilot());
-  $('btn-step-1').addEventListener('click', () => advanceTicks(1));
+  $('btn-step-1').addEventListener('click', () => { audioEngine.unlockFromGesture(); audioEngine.playSFX('tick'); advanceTicks(1); });
   $('btn-step-3').addEventListener('click', () => advanceTicks(3));
   $('btn-step-12').addEventListener('click', () => advanceTicks(12));
   $('btn-resync').addEventListener('click', () => resync());
@@ -165,8 +259,20 @@ function wireEvents() {
       theme: $('set-theme').value,
       lang: $('set-lang').value,
       display_currency: $('set-currency').value,
+      display_price_basis: ($('set-price-basis') && $('set-price-basis').value) || 'nominal',
+      default_play_speed: Number(($('set-play-speed') && $('set-play-speed').value) || 1),
+      font_scale: Number(($('set-font-scale') && $('set-font-scale').value) || 100),
       units: $('set-units').value,
       content_filter: ($('set-content-filter') && $('set-content-filter').value) || 'standard',
+      leave_out_frightening_scenes: Boolean($('set-frightening') && $('set-frightening').checked),
+      pause_and_reflect: Boolean($('set-pause-reflect') && $('set-pause-reflect').checked),
+      hide_decision_cards_auto: Boolean($('set-hide-cards-auto') && $('set-hide-cards-auto').checked),
+      tutorial_hints_enabled: Boolean(!$('set-tutorial-hints') || $('set-tutorial-hints').checked),
+      break_reminder_minutes: Number(($('set-break-reminder') && $('set-break-reminder').value) || 0),
+      audio_enabled: Boolean($('set-audio-enabled') && $('set-audio-enabled').checked),
+      master_volume: Number(($('set-audio-master') && $('set-audio-master').value) || 80),
+      music_volume: Number(($('set-audio-music') && $('set-audio-music').value) || 55),
+      sfx_volume: Number(($('set-audio-sfx') && $('set-audio-sfx').value) || 65),
     });
     $('dlg-settings').close();
   });
@@ -359,8 +465,14 @@ function wireEvents() {
   });
 
   document.addEventListener('keydown', (e) => {
+    if (tutorialCtrl.active) {
+      if (e.key === 'Escape') { e.preventDefault(); tutorialCtrl.skip(); renderTutorialOverlay(tutorialCtrl, state.lang); return; }
+      if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); tutorialCtrl.next(); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); tutorialCtrl.prev(); return; }
+    }
     if (shouldIgnoreGlobalShortcut(e.target && e.target.tagName, Boolean(document.querySelector('dialog[open]')))) return;
     if (e.code === 'Space') { e.preventDefault(); advanceTicks(1); }
+    else if (e.code === 'KeyM') { audioEngine.toggleMute(); renderAll(); }
     else if (e.code === 'Slash' || e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); openActionsDialog(); }
     else if (e.code === 'KeyB') { switchCenterTab('story', state.activeTab === 'story' && state.storySub === 'book' ? 'chronicle' : 'book'); }
     else if (e.code === 'KeyT') { $('dlg-timelines').showModal(); refreshWeeklyChallenge(); }

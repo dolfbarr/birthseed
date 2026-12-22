@@ -111,22 +111,76 @@ func PetSpeciesSpec(species string) PetSpec {
 	}
 }
 
+// MaxPetNameRunes bounds custom user-assigned pet names (v2.14.0).
+const MaxPetNameRunes = 32
+
 // PetRecord stores a companion animal lifecycle state (stored under CompHealth to keep EntityStore lean).
 type PetRecord struct {
 	ID               string      `json:"id"`      // deterministic pet_<tick>_<seq>
 	Species          string      `json:"species"` // dog | cat | bird | small_pet | horse
 	NameKey          string      `json:"name_key"`
+	CustomName       string      `json:"custom_name,omitempty"`
+	Breed            string      `json:"breed,omitempty"`
+	CoatColor        string      `json:"coat_color,omitempty"`
 	AgeMonths        int         `json:"age_months"`
 	LifespanMonths   int         `json:"lifespan_months"` // dog: 120..168, cat: 144..192, bird: 120..240, small_pet: 36..72, horse: 240..360
 	Health           float64     `json:"health"`
 	AdoptedAtTick    kernel.Tick `json:"adopted_at_tick"`
 	LastVetEventTick kernel.Tick `json:"last_vet_event_tick,omitempty"`
 	ShortfallMonths  int         `json:"shortfall_months,omitempty"`
-	Origin           string      `json:"origin,omitempty"` // shelter | breeder
+	Origin           string      `json:"origin,omitempty"` // shelter | breeder | litter
 	TrainingSkill    float64     `json:"training_skill,omitempty"`
 	TherapyCertified bool        `json:"therapy_certified,omitempty"`
 	ShowAwards       int         `json:"show_awards,omitempty"`
 	LastTrainTick    kernel.Tick `json:"last_train_tick,omitempty"`
+	IsLost           bool        `json:"is_lost,omitempty"`
+	LitterBorn       bool        `json:"litter_born,omitempty"`
+}
+
+// SamplePetAppearance deterministically picks a species-appropriate breed, coat color, and starting age in months.
+func SamplePetAppearance(species, origin string, rng *kernel.RNG) (breed, coat string, ageMonths int) {
+	breeds := map[string][]string{
+		PetSpeciesDog:      {"mixed_shepherd", "labrador", "shiba", "terrier", "poodle", "beagle"},
+		PetSpeciesCat:      {"domestic_shorthair", "tabby", "siamese", "maine_coon", "british_shorthair", "calico"},
+		PetSpeciesBird:     {"budgie", "cockatiel", "canary", "lovebird"},
+		PetSpeciesSmallPet: {"dwarf_rabbit", "guinea_pig", "hamster", "ferret"},
+		PetSpeciesHorse:    {"warmblood", "quarter_horse", "arabian", "fjord"},
+	}
+	coats := []string{"amber", "slate", "snow", "chestnut", "brindle", "silver", "sable"}
+	bList := breeds[species]
+	if len(bList) == 0 {
+		bList = breeds[PetSpeciesDog]
+	}
+	if rng == nil {
+		return bList[0], coats[0], 12
+	}
+	breed = bList[rng.IntN(len(bList))]
+	coat = coats[rng.IntN(len(coats))]
+	switch origin {
+	case "breeder":
+		ageMonths = 3 + rng.IntN(4) // 3..6 months puppy/kitten/juvenile
+	case "litter":
+		ageMonths = 2
+	default: // shelter: varied puppy/young, adult, or senior rescue ages
+		roll := rng.IntN(100)
+		switch {
+		case roll < 30: // puppy / young (4..12m)
+			ageMonths = 4 + rng.IntN(9)
+		case roll < 75: // adult (14..60m, clamped for small_pet)
+			maxAdult := 60
+			if species == PetSpeciesSmallPet {
+				maxAdult = 24
+			}
+			ageMonths = 14 + rng.IntN(max(1, maxAdult-13))
+		default: // senior rescue (66..108m, clamped for small_pet)
+			if species == PetSpeciesSmallPet {
+				ageMonths = 24 + rng.IntN(12)
+			} else {
+				ageMonths = 66 + rng.IntN(42)
+			}
+		}
+	}
+	return breed, coat, ageMonths
 }
 
 // HealthComponent tracks morbidity channels, biological aging, wellness, sabbaticals, and pets.

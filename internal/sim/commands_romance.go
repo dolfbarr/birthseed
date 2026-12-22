@@ -129,16 +129,17 @@ type ManageDatingProfilePayload struct {
 }
 
 type manageDatingProfilePlan struct {
-	ActorID      kernel.EntityID
-	Action       string
-	NextConfig   modern.DatingProfileConfig
-	HHPoolID     kernel.EntityID
-	Currency     kernel.ResourceID
-	BoostFee     kernel.Amount
-	TurnOnProf   bool
-	TurnOffProf  bool
-	TurnOnBoost  bool
-	TurnOffBoost bool
+	ActorID       kernel.EntityID
+	Action        string
+	NextConfig    modern.DatingProfileConfig
+	HHPoolID      kernel.EntityID
+	Currency      kernel.ResourceID
+	BoostFee      kernel.Amount
+	MatchmakerFee kernel.Amount
+	TurnOnProf    bool
+	TurnOffProf   bool
+	TurnOnBoost   bool
+	TurnOffBoost  bool
 }
 
 type manageDatingProfileHandler struct{ eng *Engine }
@@ -175,6 +176,8 @@ func (h *manageDatingProfileHandler) Plan(state *kernel.WorldState, payload json
 
 	var turnOnProf, turnOffProf, turnOnBoost, turnOffBoost bool
 	fee := datingBoostMonthlyFee(state, city, cc)
+	var matchmakerFee kernel.Amount
+	wasMatchmaker := soc.DatingProfile.PlatformStyle == modern.DatingPlatformMatchmaker && soc.DatingProfile.Active
 
 	switch act {
 	case "toggle":
@@ -225,6 +228,17 @@ func (h *manageDatingProfileHandler) Plan(state *kernel.WorldState, payload json
 			nextCfg.FilterFamilyPlans = *p.FilterFamilyPlans
 		}
 		modern.NormalizeDatingProfile(&nextCfg, pc.AgeYears)
+		if nextCfg.PlatformStyle == modern.DatingPlatformMatchmaker && !wasMatchmaker {
+			matchmakerFee, _ = h.eng.actorHealthServiceCost(state, actor, &city, &cc, modern.MatchmakingAgencyFeeUSD, false)
+			if matchmakerFee > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, matchmakerFee) {
+				return ActionPlan{}, &ActionBlockedError{
+					Status:        wire.ActionStatusNeedCash,
+					RequiredMinor: matchmakerFee,
+					RequiredCcy:   cc.Currency,
+					Detail:        fmt.Sprintf("insufficient funds for matchmaking agency retainer (%s required)", h.eng.FormatDisplayMoney(matchmakerFee, cc.Currency)),
+				}
+			}
+		}
 		if !nextCfg.Active {
 			nextCfg.Active = true
 			nextCfg.PausedForExclusive = false
@@ -300,21 +314,31 @@ func (h *manageDatingProfileHandler) Plan(state *kernel.WorldState, payload json
 		})
 	}
 
+	if matchmakerFee > 0 {
+		balB := state.Ledger.Balance(actor.ID, cc.Currency)
+		deltas = append(deltas, PlanDelta{
+			Label:  kernel.NewTextRef("modern.delta.matchmaking_agency", nil),
+			Before: h.eng.FormatDisplayMoney(balB, cc.Currency),
+			After:  h.eng.FormatDisplayMoney(balB-matchmakerFee, cc.Currency),
+			Delta:  "-" + h.eng.FormatDisplayMoney(matchmakerFee, cc.Currency),
+		})
+	}
 	return ActionPlan{
 		CommandType:      CmdManageDatingProfile,
 		GuaranteedDeltas: deltas,
 		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: manageDatingProfilePlan{
-			ActorID:      actor.ID,
-			Action:       act,
-			NextConfig:   nextCfg,
-			HHPoolID:     cc.HouseholdPoolID,
-			Currency:     cc.Currency,
-			BoostFee:     fee,
-			TurnOnProf:   turnOnProf,
-			TurnOffProf:  turnOffProf,
-			TurnOnBoost:  turnOnBoost,
-			TurnOffBoost: turnOffBoost,
+			ActorID:       actor.ID,
+			Action:        act,
+			NextConfig:    nextCfg,
+			HHPoolID:      cc.HouseholdPoolID,
+			Currency:      cc.Currency,
+			BoostFee:      fee,
+			MatchmakerFee: matchmakerFee,
+			TurnOnProf:    turnOnProf,
+			TurnOffProf:   turnOffProf,
+			TurnOnBoost:   turnOnBoost,
+			TurnOffBoost:  turnOffBoost,
 		},
 	}, nil
 }
@@ -333,6 +357,14 @@ func (h *manageDatingProfileHandler) Execute(ctx *kernel.TickContext, plan Actio
 	soc.DatingProfile = p.NextConfig
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompSocial, soc); err != nil {
 		return err
+	}
+	if p.MatchmakerFee > 0 && p.HHPoolID != 0 {
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, actor.ID, p.HHPoolID, p.Currency, p.Currency, p.MatchmakerFee, 1_000_000_000, "social:matchmaking_agency"); err != nil {
+			return fmt.Errorf("%w: %w", ErrInvalidCommand, err)
+		}
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.matchmaking_agency_joined", map[string]kernel.ParamValue{
+			"Fee": kernel.MoneyValParam(p.MatchmakerFee, p.Currency),
+		}), nil)
 	}
 
 	if p.TurnOnBoost && p.HHPoolID != 0 {

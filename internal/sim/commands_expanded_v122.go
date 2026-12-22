@@ -858,6 +858,50 @@ func (e *Engine) resolveV0122RomanceStoryletChoice(ctx *kernel.TickContext, acto
 					}), nil)
 				}
 			}
+		case "negotiate_open_relationship":
+			if rel != nil {
+				var primOrient string
+				if pEnt := ws.Entities.Get(targetID); pEnt != nil {
+					if ppc, ok, _ := kernel.GetComponent[modern.PersonComponent](pEnt, ctx.Components, modern.CompPerson); ok {
+						primOrient = ppc.RomanticOrientation
+					}
+				}
+				yearsTogether := 1
+				if rel.CreatedAt < ws.Clock.Tick {
+					yearsTogether = max(1, int((ws.Clock.Tick-rel.CreatedAt)/12))
+				}
+				consent := modern.ComputeOpenPolyConsentOdds(
+					modern.RelModeOpen,
+					rel.Strength,
+					rel.Meta[modern.MetaStrain],
+					0,
+					primTraits,
+					primOrient,
+					yearsTogether,
+					rel.Kind == kernel.RelSpouse,
+				)
+				if kernel.SplitRNG(ws.Seed, "affair_open_negotiate", targetID, ws.Clock.Tick).Float64() < consent.FinalOdds {
+					modern.SetRelationMode(rel, modern.RelModeOpen)
+					rel.Meta[modern.MetaStrain] = clampFloat(rel.Meta[modern.MetaStrain]+10, 0, 100)
+					if affRel != nil {
+						modern.RemoveRelationTag(affRel, "affair")
+						modern.SetRelationMode(affRel, modern.RelModeOpen)
+					}
+					ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.affair_negotiated_open", map[string]kernel.ParamValue{
+						"Primary": kernel.EntityParam(targetID),
+					}), nil)
+				} else {
+					if rel.Kind == kernel.RelSpouse {
+						modern.SetRelationStage(rel, modern.StageSeparated, ws.Clock.Tick)
+					} else {
+						modern.SetRelationStage(rel, modern.StageBrokenUp, ws.Clock.Tick)
+					}
+					rel.Meta[modern.MetaStrain] = clampFloat(rel.Meta[modern.MetaStrain]+28, 0, 100)
+					ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.affair_open_rejected", map[string]kernel.ParamValue{
+						"Primary": kernel.EntityParam(targetID),
+					}), nil)
+				}
+			}
 		case "deny_cover_up":
 			if sameWorkplace {
 				actor.BaseStats["core:stat:reputation"] = clampFloat(actor.BaseStats["core:stat:reputation"]-12, -100, 100)

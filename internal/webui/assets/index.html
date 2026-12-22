@@ -42,10 +42,14 @@
       <span id="ws-status" class="pill pill-accent">Live</span>
       <div class="btn-seg" role="group" aria-label="Simulation Time Controls">
         <button id="btn-play" class="cmd-btn" type="button" title="Play / Pause"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-play"></use></svg><span id="lbl-play">Play</span></button>
+        <button id="btn-speed" class="cmd-btn" type="button" title="Cycle Playback Speed (1x–16x)">1x</button>
         <button id="btn-step-1" class="cmd-btn cmd-primary" type="button" title="Advance 1 month [Space]">+1m</button>
         <button id="btn-step-3" class="cmd-btn" type="button" title="Advance 3 months">+3m</button>
         <button id="btn-step-12" class="cmd-btn" type="button" title="Advance 12 months">+12m</button>
+        <button id="btn-step-boundary" class="cmd-btn" type="button" title="Next Decision / Milestone">»</button>
       </div>
+      <button id="btn-price-basis" class="cmd-btn" type="button" title="Toggle Nominal vs Real 2026 Purchasing Power">Nom</button>
+      <button id="btn-audio-mute" class="cmd-btn" type="button" title="Toggle Procedural Soundscape [M]" aria-label="Toggle Audio">♪</button>
       <button id="btn-autopilot" class="cmd-btn" type="button" title="Toggle Autopilot"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-bot"></use></svg><span id="lbl-autopilot">Autopilot: Off</span></button>
       <button id="btn-actions" class="cmd-btn accent" type="button" title="Action Command Center [/]"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-search"></use></svg><span id="lbl-actions">Actions</span></button>
       <button id="btn-launch" class="cmd-btn" type="button" title="New Life, Sandbox &amp; Mod Packs [F5]"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-rocket"></use></svg><span id="lbl-launch">New / Packs</span></button>
@@ -58,6 +62,10 @@
   </header>
 
   <div id="toast-bar" class="toast-stack" aria-live="polite"></div>
+  <div id="coaching-tip-bar" class="coaching-tip hidden" role="status">
+    <span id="coaching-tip-text"></span>
+    <button id="btn-coaching-dismiss" class="cmd-btn" type="button">×</button>
+  </div>
 
   <main class="workstation" role="main">
     <!-- LEFT PANE: Character Dossier, Focus, Cashflow Snapshot, Compact Sparkline & Mini Markets -->
@@ -172,6 +180,15 @@
             <article id="book-article" class="book-article"></article>
           </div>
           <div id="story-sub-chronicle" class="hidden">
+            <div id="on-this-day-strip" class="card hidden"></div>
+            <div class="chron-toolbar">
+              <input id="chron-search" class="text-input" type="search" placeholder="Search chronicle…">
+              <button id="btn-chron-milestones" class="cmd-btn" type="button">★ Milestones</button>
+            </div>
+            <div class="chron-toolbar">
+              <input id="chron-note-input" class="text-input" type="text" maxlength="160" placeholder="Add 1-line personal memoir note (✎)…">
+              <button id="btn-chron-note-add" class="cmd-btn cmd-primary" type="button">✎ Save Note</button>
+            </div>
             <div class="sub-nav-inline" id="chron-filters">
               <button class="cmd-btn cmd-primary" data-chron-cat="all" type="button">All</button>
               <button class="cmd-btn" data-chron-cat="career" type="button">Career</button>
@@ -494,7 +511,9 @@
           <button id="btn-tools-export-md" class="cmd-btn" type="button">Export Memoir (.md)</button>
           <button id="btn-tools-export-json" class="cmd-btn" type="button">Export Memoir (.json)</button>
           <button id="btn-tools-licenses" class="cmd-btn" type="button">Open-Data Licenses</button>
+          <button id="btn-tools-tutorial" class="cmd-btn" type="button">Replay Tutorial Tour</button>
         </div>
+        <div class="muted small-note divider-top" id="tools-helpline-footer">Offline Crisis Support: 988 (US/CA) · 116 123 (UK/EU) · +7 (495) 989-50-50 (RU) · findahelpline.com</div>
         <div class="divider-top">
           <div class="section-title">Verify Deterministic Replay Bundle</div>
           <div class="form-row">
@@ -529,6 +548,29 @@
         <label class="field-label" for="set-currency">Display Currency</label>
         <select id="set-currency" class="text-input"></select>
 
+        <label class="field-label" for="set-price-basis">Price Basis (Inflation Deflator)</label>
+        <select id="set-price-basis" class="text-input">
+          <option value="nominal">Nominal (Current Era)</option>
+          <option value="real_2026">Real 2026 Purchasing Power</option>
+        </select>
+
+        <label class="field-label" for="set-play-speed">Default Play Speed</label>
+        <select id="set-play-speed" class="text-input">
+          <option value="1">1x</option>
+          <option value="2">2x</option>
+          <option value="4">4x</option>
+          <option value="8">8x</option>
+          <option value="16">16x</option>
+        </select>
+
+        <label class="field-label" for="set-font-scale">UI Font Scale</label>
+        <select id="set-font-scale" class="text-input">
+          <option value="90">90%</option>
+          <option value="100" selected>100% (Default)</option>
+          <option value="115">115%</option>
+          <option value="130">130%</option>
+        </select>
+
         <label class="field-label" for="set-units">Measurement Units</label>
         <select id="set-units" class="text-input">
           <option value="metric">Metric (m², km)</option>
@@ -541,7 +583,32 @@
           <option value="classroom">Classroom / Safe Mode</option>
         </select>
 
+        <label class="schema-field-inline"><input id="set-frightening" type="checkbox"> Leave out frightening scenes</label>
+        <label class="schema-field-inline"><input id="set-pause-reflect" type="checkbox"> In-life "Pause &amp; Reflect" prompts (5/15/30/50/70)</label>
+        <label class="schema-field-inline"><input id="set-hide-cards-auto" type="checkbox"> Hide decision cards in Auto mode</label>
+        <label class="schema-field-inline"><input id="set-tutorial-hints" type="checkbox" checked> Just-in-time coaching tips</label>
+
+        <label class="field-label" for="set-break-reminder">Long-Session Break Reminder</label>
+        <select id="set-break-reminder" class="text-input">
+          <option value="0">Off</option>
+          <option value="45">Every 45 min</option>
+          <option value="60">Every 60 min</option>
+          <option value="90">Every 90 min</option>
+          <option value="120">Every 120 min</option>
+        </select>
+
+        <div class="divider-top">
+          <label class="schema-field-inline"><input id="set-audio-enabled" type="checkbox"> Procedural WebAudio Soundscape (Offline)</label>
+          <label class="field-label" for="set-audio-master">Master Volume</label>
+          <input id="set-audio-master" type="range" min="0" max="100" value="80">
+          <label class="field-label" for="set-audio-music">Ambient Music Volume</label>
+          <input id="set-audio-music" type="range" min="0" max="100" value="55">
+          <label class="field-label" for="set-audio-sfx">UI SFX Volume</label>
+          <input id="set-audio-sfx" type="range" min="0" max="100" value="65">
+        </div>
+
         <div class="modal-btn-row">
+          <button id="btn-settings-tutorial" class="cmd-btn" type="button">Replay Tutorial</button>
           <button id="btn-save-settings" class="cmd-btn cmd-primary" type="button">Apply &amp; Save</button>
         </div>
       </div>

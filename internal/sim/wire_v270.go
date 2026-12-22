@@ -737,6 +737,17 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["summary_note"] = rf.SummaryNote
 		out.Meta["offline_privacy_footnote"] = rf.OfflinePrivacyFootnote
 		out.Meta["album"] = rf.Album
+		out.Meta["unachieved_dreams"] = rf.UnachievedDreams
+		out.Meta["estranged_kin"] = rf.EstrangedKin
+		out.Meta["farewells"] = rf.Farewells
+		out.Meta["quirky_trivia"] = rf.QuirkyTrivia
+		out.Meta["custom_nickname"] = rf.CustomNickname
+		out.Meta["custom_epitaph"] = rf.CustomEpitaph
+		out.Meta["heir_letter"] = rf.HeirLetter
+		out.Meta["funeral_wishes"] = rf.FuneralWishes
+		out.Meta["crisis_helplines"] = rf.CrisisHelplines
+		out.Meta["biography_prompt"] = rf.BiographyPrompt
+		out.Meta["plain_text_summary"] = rf.PlainTextSummary
 		for _, m := range rf.Metrics {
 			out.Items = append(out.Items, map[string]any{
 				"id":             m.ID,
@@ -747,6 +758,183 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 				"source_note":    m.SourceNote,
 				"score_pct":      m.ScorePct,
 			})
+		}
+
+	case "query.hall_of_fame_summary":
+		var req struct {
+			Filter string `json:"filter"`
+			Sort   string `json:"sort"`
+			Search string `json:"search"`
+			Offset int    `json:"offset"`
+			Limit  int    `json:"limit"`
+		}
+		if len(params) > 0 {
+			_ = json.Unmarshal(params, &req)
+		}
+		sum := e.QueryHallOfFameSummary(req.Filter, req.Sort, req.Search, req.Offset, req.Limit)
+		out.Meta["total_lives"] = sum.TotalLives
+		out.Meta["filtered_lives"] = sum.FilteredLives
+		out.Meta["offset"] = sum.Offset
+		out.Meta["limit"] = sum.Limit
+		out.Meta["average_age"] = sum.AverageAge
+		out.Meta["max_age"] = sum.MaxAge
+		out.Meta["highest_net_worth"] = e.WireMoney(sum.HighestNetWorthUSD, resCcy)
+		out.Meta["total_charity"] = e.WireMoney(sum.TotalCharityUSD, resCcy)
+		out.Meta["max_dynasty_gen"] = sum.MaxDynastyGen
+		out.Meta["unique_birth_countries"] = sum.UniqueBirthCountries
+		out.Meta["ironman_runs"] = sum.IronmanRuns
+		out.Meta["gold_medals"] = sum.GoldMedals
+		for _, r := range sum.Entries {
+			out.Items = append(out.Items, map[string]any{
+				"id":                 r.ID,
+				"full_name_en":       r.FullNameEN,
+				"full_name_ru":       r.FullNameRU,
+				"birth_country_iso3": r.BirthCountryISO3,
+				"final_country_iso3": r.FinalCountryISO3,
+				"age_years":          r.AgeYears,
+				"outcome":            r.Outcome,
+				"dynasty_generation": r.DynastyGeneration,
+				"peak_net_worth":     e.WireMoney(r.PeakNetWorthUSD, resCcy),
+				"peak_net_worth_usd": int64(r.PeakNetWorthUSD),
+				"children_count":     r.ChildrenCount,
+				"countries_lived":    r.CountriesLived,
+				"is_ironman":         r.IsIronman,
+				"scenario_medal":     r.ScenarioMedal,
+			})
+		}
+
+	case "query.compare_lives":
+		var req struct {
+			IDA string `json:"id_a"`
+			IDB string `json:"id_b"`
+		}
+		if len(params) > 0 {
+			_ = json.Unmarshal(params, &req)
+		}
+		diff, ok := e.CompareTwoLives(req.IDA, req.IDB)
+		out.Meta["found"] = ok
+		if ok {
+			out.Meta["life_a"] = diff.LifeA
+			out.Meta["life_b"] = diff.LifeB
+			out.Meta["age_delta"] = diff.AgeDelta
+			out.Meta["peak_nw_delta"] = e.WireMoney(diff.PeakNWDeltaUSD, resCcy)
+			out.Meta["children_delta"] = diff.ChildrenDelta
+			out.Meta["countries_delta"] = diff.CountriesDelta
+			out.Meta["charity_delta"] = e.WireMoney(diff.CharityDelta, resCcy)
+			out.Meta["same_country"] = diff.SameCountry
+		}
+
+	case "query.trophy_wall":
+		tw := e.QueryTrophyWall(lang)
+		out.Meta["unlocked_count"] = tw.UnlockedCount
+		out.Meta["total_count"] = tw.TotalCount
+		for _, tr := range tw.Trophies {
+			out.Items = append(out.Items, map[string]any{
+				"id":          tr.ID,
+				"title":       tr.Title,
+				"description": tr.Description,
+				"category":    tr.Category,
+				"unlocked":    tr.Unlocked,
+				"progress":    tr.Progress,
+			})
+		}
+
+	case "query.survival_curve":
+		sc := e.QueryGompertzSurvivalCurve(lang)
+		out.Meta["country_iso3"] = sc.CountryISO3
+		out.Meta["country_name"] = sc.CountryName
+		out.Meta["life_expectancy"] = sc.LifeExpectancy
+		out.Meta["current_age"] = sc.CurrentAge
+		out.Meta["survival_at_age"] = sc.SurvivalAtAge
+		out.Meta["longevity_pct_better"] = sc.LongevityPctBetter
+		for _, pt := range sc.Points {
+			out.Items = append(out.Items, map[string]any{
+				"age":      pt.Age,
+				"survival": pt.Survival,
+			})
+		}
+
+	case "query.migration_arcs":
+		ma := e.QueryMigrationArcs(lang)
+		out.Meta["birth_iso3"] = ma.BirthISO3
+		out.Meta["birth_city"] = ma.BirthCity
+		out.Meta["birth_lat"] = ma.BirthLat
+		out.Meta["birth_lon"] = ma.BirthLon
+		out.Meta["current_iso3"] = ma.CurrentISO3
+		out.Meta["lived_isos"] = ma.LivedISOs
+		out.Meta["visited_isos"] = ma.VisitedISOs
+		for _, arc := range ma.Arcs {
+			out.Items = append(out.Items, map[string]any{
+				"from_iso3": arc.FromISO3,
+				"to_iso3":   arc.ToISO3,
+				"from_lat":  arc.FromLat,
+				"from_lon":  arc.FromLon,
+				"to_lat":    arc.ToLat,
+				"to_lon":    arc.ToLon,
+				"from_city": arc.FromCity,
+				"to_city":   arc.ToCity,
+			})
+		}
+
+	case "query.on_this_day":
+		otd := e.QueryOnThisDay(lang)
+		out.Meta["count"] = len(otd)
+		for _, item := range otd {
+			out.Items = append(out.Items, map[string]any{
+				"years_ago": item.YearsAgo,
+				"tick":      item.Tick,
+				"date":      item.Date,
+				"category":  item.Category,
+				"text":      item.Text,
+			})
+		}
+
+	case "query.seasonal_weather":
+		sw := e.QuerySeasonalWeather(lang)
+		out.Meta["season_key"] = sw.SeasonKey
+		out.Meta["label"] = sw.Label
+		out.Meta["temp_c"] = sw.TempC
+		out.Meta["climate_tag"] = sw.ClimateTag
+		out.Meta["hemisphere"] = sw.Hemisphere
+		out.Meta["latitude"] = sw.Latitude
+
+	case "query.multi_country_pensions":
+		rows := e.QueryMultiCountryPensions()
+		out.Meta["count"] = len(rows)
+		for _, r := range rows {
+			out.Items = append(out.Items, map[string]any{
+				"iso3":                r.ISO3,
+				"months":              r.Months,
+				"vest_months":         r.VestMonths,
+				"totalized":           r.Totalized,
+				"vested":              r.Vested,
+				"est_monthly_display": r.EstMonthlyDisplay,
+			})
+		}
+
+	case "query.journal_trajectory":
+		if e.State != nil && e.State.ActiveActorID != 0 {
+			if actor := e.State.Entities.Get(e.State.ActiveActorID); actor != nil {
+				if pc, ok, _ := kernel.GetComponent[modern.PersonComponent](actor, e.Components, modern.CompPerson); ok {
+					out.Meta["count"] = len(pc.JournalHistory)
+					out.Meta["player_notes"] = pc.PlayerNotes
+					out.Meta["starred_chronicle_seqs"] = pc.StarredChronicleSeqs
+					for _, jp := range pc.JournalHistory {
+						out.Items = append(out.Items, map[string]any{
+							"tick":               jp.Tick,
+							"date":               e.FormatTickDate(jp.Tick, lang),
+							"age_years":          jp.AgeYears,
+							"health":             jp.Health,
+							"stress":             jp.Stress,
+							"net_worth_usd":      int64(jp.EffectiveNetWorthUSD()),
+							"income_usd":         int64(jp.IncomeUSD),
+							"expenses_usd":       int64(jp.ExpensesUSD),
+							"passive_income_usd": int64(jp.PassiveIncomeUSD),
+							"debt_usd":           int64(jp.DebtUSD),
+						})
+					}
+				}
+			}
 		}
 
 	case "query.inventor_lab":

@@ -78,8 +78,25 @@ export const state = {
   localeCatalog: {},
   theme: 'auto',
   displayCurrency: 'local',
+  displayPriceBasis: 'nominal',
   units: 'metric',
   contentFilter: 'standard',
+  leaveOutFrightening: false,
+  pauseAndReflect: false,
+  hideDecisionCardsAuto: false,
+  playSpeed: 1,
+  breakReminderMinutes: 0,
+  fontScale: 100,
+  tutorialCompleted: false,
+  tutorialHintsEnabled: true,
+  audioEnabled: false,
+  masterVolume: 80,
+  musicVolume: 55,
+  sfxVolume: 65,
+  chronSearch: '',
+  chronMilestonesOnly: false,
+  hofCompareA: '',
+  hofCompareB: '',
   bundle: null,
   fullMarkets: null,
   worldCountries: null,
@@ -135,11 +152,11 @@ export const state = {
 
 export const $ = (id) => document.getElementById(id);
 
-export function showToast(msg, isError = false) {
+export function showToast(msg, isError = false, kind = '') {
   const stack = $('toast-bar');
   if (!stack) return;
   const chip = document.createElement('div');
-  chip.className = `toast-chip ${isError ? 'toast-err' : 'toast-ok'}`;
+  chip.className = `toast-chip ${isError ? 'toast-err' : kind === 'milestone' ? 'toast-milestone' : 'toast-ok'}`;
   chip.setAttribute('role', isError ? 'alert' : 'status');
   const txt = document.createElement('span');
   txt.textContent = String(msg || '');
@@ -156,7 +173,15 @@ export function showToast(msg, isError = false) {
     stack.firstElementChild.remove();
   }
   if (!isError) {
-    setTimeout(() => { if (chip.isConnected) chip.remove(); }, 4200);
+    setTimeout(() => { if (chip.isConnected) chip.remove(); }, kind === 'milestone' ? 5400 : 4200);
+  }
+}
+
+export function applyFontScale(pct) {
+  const valid = [90, 100, 115, 130].includes(Number(pct)) ? Number(pct) : 100;
+  state.fontScale = valid;
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.style.fontSize = valid === 100 ? '' : `${valid}%`;
   }
 }
 
@@ -191,10 +216,21 @@ export function markTabsDirty() {
   state.dirty.people = true;
 }
 
-export function recordTrajectoryPoint(tick, date, nwMinorBigInt, health, stress) {
+export function recordTrajectoryPoint(tick, date, nwMinorBigInt, health, stress, extra = {}) {
   const nwNum = Number(nwMinorBigInt);
   const existing = state.historyPts.findIndex((p) => p.tick === tick);
-  const pt = { tick, date, nw: Number.isFinite(nwNum) ? nwNum : 0, hp: Number(health || 0), st: Number(stress || 0) };
+  const prev = existing >= 0 ? state.historyPts[existing] : {};
+  const pt = {
+    tick,
+    date,
+    nw: Number.isFinite(nwNum) ? nwNum : 0,
+    hp: Number(health || 0),
+    st: Number(stress || 0),
+    income: extra.income !== undefined ? Number(extra.income) : (prev.income || 0),
+    expenses: extra.expenses !== undefined ? Number(extra.expenses) : (prev.expenses || 0),
+    passive: extra.passive !== undefined ? Number(extra.passive) : (prev.passive || 0),
+    debt: extra.debt !== undefined ? Number(extra.debt) : (prev.debt || 0),
+  };
   if (existing >= 0) state.historyPts[existing] = pt;
   else state.historyPts.push(pt);
   if (state.historyPts.length > 240) state.historyPts = state.historyPts.slice(-240);

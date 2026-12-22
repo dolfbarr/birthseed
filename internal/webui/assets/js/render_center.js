@@ -7,6 +7,7 @@ import {
   buildWorldMapSVG,
   buildTimelineDAGHTML,
   buildShareableLifeCardSVG,
+  buildGompertzSurvivalSVG,
 } from './render_viz.js';
 import {
   renderCashflowAndTaxView,
@@ -24,10 +25,11 @@ import {
 import { renderCapitalPanel } from './render_capital.js';
 import { renderPowerPanel } from './render_power.js';
 
-export function renderInterrupts(intrs, onResolve) {
+export function renderInterrupts(intrs, onResolve, onForkHere) {
   const banner = $('interrupt-banner');
   if (!banner) return;
-  if (!intrs || !intrs.length) {
+  const ov = (state.bundle && state.bundle.overview) || {};
+  if (!intrs || !intrs.length || (state.autopilotEnabled && state.hideDecisionCardsAuto)) {
     banner.classList.add('hidden');
     return;
   }
@@ -36,13 +38,20 @@ export function renderInterrupts(intrs, onResolve) {
   $('intr-title').textContent = (head.title && head.title.text) || humanizeEnum(head.id);
   $('intr-body').textContent = (head.body && head.body.text) || '';
   const choices = head.choices && head.choices.length ? head.choices : [{ id: '', label: { text: 'Continue' } }];
+  const forkBtn = !ov.ironman_mode
+    ? `<button id="btn-intr-fork-here" class="cmd-btn" type="button">${esc(state.lang === 'ru' ? 'Что если? Развилка здесь' : 'What If? Fork Here')}</button>`
+    : '';
   $('intr-choices').innerHTML = choices.map((ch) => {
     const costStr = ch.cost ? ` (${formatMoney(ch.cost)})` : '';
     return `<button class="cmd-btn cmd-primary" data-intr="${esc(head.id)}" data-choice="${esc(ch.id)}" type="button">${esc((ch.label && ch.label.text) || humanizeEnum(ch.id) || 'Continue')}${esc(costStr)}</button>`;
-  }).join('');
-  $('intr-choices').querySelectorAll('button').forEach((btn) => {
+  }).join('') + forkBtn;
+  $('intr-choices').querySelectorAll('button[data-intr]').forEach((btn) => {
     btn.addEventListener('click', () => onResolve(btn.dataset.intr, btn.dataset.choice));
   });
+  const fb = $('btn-intr-fork-here');
+  if (fb && onForkHere) {
+    fb.addEventListener('click', () => onForkHere(`What-If: ${(head.title && head.title.text) || head.id}`));
+  }
 }
 
 export function renderBook() {
@@ -75,27 +84,71 @@ export function renderBook() {
     ${highs}`;
 }
 
-export function renderChronicle(entries) {
+export function renderChronicle(entries, onStarToggle) {
   const el = $('chronicle-list');
   if (!el) return;
   const cat = state.chronFilter || 'all';
+  const query = String(state.chronSearch || '').trim().toLowerCase();
+  const milestonesOnly = Boolean(state.chronMilestonesOnly);
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const starredSet = new Set(Array.isArray(ov.starred_chronicle_seqs) ? ov.starred_chronicle_seqs : []);
   document.querySelectorAll('[data-chron-cat]').forEach((b) => {
     b.classList.toggle('cmd-primary', b.dataset.chronCat === cat);
   });
-  const list = (entries || []).filter((c) => cat === 'all' || String(c.category || '').toLowerCase() === cat);
+  if ($('btn-chron-milestones')) $('btn-chron-milestones').classList.toggle('cmd-primary', milestonesOnly);
+
+  const otdStrip = $('on-this-day-strip');
+  const otdItems = (state.domainViews.on_this_day && state.domainViews.on_this_day.items) || [];
+  if (otdStrip) {
+    if (otdItems.length) {
+      otdStrip.classList.remove('hidden');
+      otdStrip.innerHTML = `<div class="section-title">${esc(state.lang === 'ru' ? 'В этот день — 10 / 20 / 30 лет назад' : 'On This Day — 10 / 20 / 30 Years Ago')}</div>` +
+        otdItems.map((it) => `<div class="small-note"><strong>${it.years_ago}y (${esc(it.date)}):</strong> ${esc(it.text)}</div>`).join('');
+    } else {
+      otdStrip.classList.add('hidden');
+    }
+  }
+
+  const list = (entries || []).filter((c) => {
+    if (cat !== 'all' && String(c.category || '').toLowerCase() !== cat) return false;
+    if (milestonesOnly && !starredSet.has(c.seq) && !['life', 'career', 'social'].includes(String(c.category || '').toLowerCase())) return false;
+    if (query && !String(c.text || '').toLowerCase().includes(query) && !String(c.date || '').toLowerCase().includes(query)) return false;
+    return true;
+  });
   if (!list.length) {
     el.innerHTML = `<div class="muted small-note">${esc(t('story.no_chapters'))}</div>`;
     return;
   }
   if (entries && entries.length) state.chronicleBefore = entries[0].seq || 0;
-  el.innerHTML = list.slice().reverse().map((c) => `
-    <div class="chron-row">
-      <span class="chron-date">${esc(c.date)}</span>
-      <div>
-        <span>${esc(c.text)}</span>
-        ${c.cause ? `<span class="chron-cause">${esc(c.cause)}</span>` : ''}
-      </div>
-    </div>`).join('');
+  let lastYear = '';
+  const rowsHTML = [];
+  list.slice().reverse().forEach((c) => {
+    const yrMatch = String(c.date || '').match(/\d{4}/);
+    const yr = yrMatch ? yrMatch[0] : '';
+    if (yr && yr !== lastYear) {
+      lastYear = yr;
+      rowsHTML.push(`<div class="chron-year-divider">${esc(yr)}</div>`);
+    }
+    const isStarred = starredSet.has(c.seq);
+    rowsHTML.push(`
+      <div class="chron-row">
+        <button class="chron-star-btn ${isStarred ? 'starred' : ''}" data-star-seq="${esc(String(c.seq || 0))}" type="button" title="Star / Bookmark">${isStarred ? '★' : '☆'}</button>
+        <span class="chron-date">${esc(c.date)}</span>
+        <div>
+          <span>${esc(c.text)}</span>
+          ${c.cause ? `<span class="chron-cause">${esc(c.cause)}</span>` : ''}
+        </div>
+      </div>`);
+  });
+  el.innerHTML = rowsHTML.join('');
+  if (onStarToggle) {
+    el.querySelectorAll('[data-star-seq]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const seq = Number(btn.dataset.starSeq || 0);
+        if (seq > 0) onStarToggle(seq);
+      });
+    });
+  }
 }
 
 export function renderStoryGroup(timelines, worldNews) {
@@ -233,8 +286,10 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions) {
         <td class="num">P${Math.round(r.global_pct || 0)}</td>
         <td class="accent">${esc(r.summary_label || '')}</td>
       </tr>`).join('');
+    const survSVG = buildGompertzSurvivalSVG(views.survival_curve, state.lang);
     el.innerHTML = `<div class="muted small-note">Benchmarks · ${esc(data.country_iso3 || '')} · Age ${data.age_years || 0}</div>
-      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Metric</th><th class="num">Value</th><th class="num">Cohort</th><th class="num">Country</th><th class="num">Global</th><th>Standing</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Metric</th><th class="num">Value</th><th class="num">Cohort</th><th class="num">Country</th><th class="num">Global</th><th>Standing</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${survSVG}`;
     return;
   }
   const items = data.items || [];
@@ -527,8 +582,10 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
     if (!data) { el.innerHTML = '<div class="muted small-note">Loading planner…</div>'; return; }
     const items = data.items || [];
     if (pSub === 'visa') {
-      el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>ISO3</th><th>Country</th><th>Status</th><th class="num">Work %</th><th class="num">PIT %</th><th class="num">Upfront</th></tr></thead><tbody>${items.slice(0, 40).map((r) => `
-        <tr><td class="bold">${esc(r.iso3)}</td><td>${esc(r.country)}</td><td>${esc(r.visa_status)}</td><td class="num">${r.work_odds || 0}%</td><td class="num">${Number(r.income_tax || 0).toFixed(1)}%</td><td class="num">${esc(r.upfront || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+      el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>ISO3</th><th>Country</th><th>Status</th><th>Legal Safety</th><th class="num">Work %</th><th class="num">PIT %</th><th class="num">Upfront</th></tr></thead><tbody>${items.slice(0, 40).map((r) => {
+        const safety = [r.same_sex_union_tier, r.gender_lgr_tier].filter(Boolean).join(' · ') || 'Standard';
+        return `<tr><td class="bold">${esc(r.iso3)}</td><td>${esc(r.country)}</td><td>${esc(r.visa_status)}</td><td><span class="pill">${esc(safety)}</span></td><td class="num">${r.work_odds || 0}%</td><td class="num">${Number(r.income_tax || 0).toFixed(1)}%</td><td class="num">${esc(r.upfront || '—')}</td></tr>`;
+      }).join('')}</tbody></table></div>`;
     } else if (pSub === 'city') {
       el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>City</th><th class="num">Gross/mo</th><th class="num">COL/mo</th><th class="num">Surplus</th><th class="num">Eff. Tax</th><th>Visa</th></tr></thead><tbody>${items.map((c) => `
         <tr><td class="bold">${esc(c.city_name)} (${esc(c.country_iso3)})</td><td class="num">${esc(formatMoney(c.gross_income))}</td><td class="num">${esc(formatMoney(c.living_cost))}</td><td class="num pos">${esc(formatMoney(c.net_surplus))}</td><td class="num">${Number(c.eff_tax_pct || 0).toFixed(1)}%</td><td>${esc(c.visa_status || '—')}</td></tr>`).join('')}</tbody></table></div>`;
@@ -561,7 +618,7 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO)
         <button class="cmd-btn ${ov === 'stability' ? 'cmd-primary' : ''}" data-map-ov="stability" type="button">Stability</button>
         <button class="cmd-btn ${ov === 'rate' ? 'cmd-primary' : ''}" data-map-ov="rate" type="button">Policy Rate</button>
       </div>
-      ${buildWorldMapSVG(countries, ov, sel ? sel.iso3 : '')}
+      ${buildWorldMapSVG(countries, ov, sel ? sel.iso3 : '', views.migration_arcs)}
       ${sel ? `
         <div class="card">
           <div class="section-header-row">
@@ -670,17 +727,55 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
     const data = views[`legacy_${lSub}`];
     if (!data) { el.innerHTML = '<div class="muted small-note">Loading…</div>'; return; }
     if (lSub === 'hof') {
-      const rows = (Array.isArray(data) ? data : []).map((r) => `
-        <tr><td class="bold">${esc(r.full_name)}</td><td>${esc(r.birth_country_iso3)}→${esc(r.final_country_iso3)}</td><td class="num">${r.age_years}y</td><td class="num pos">${esc(formatMoney(r.peak_net_worth))}</td><td class="num">${r.children_count || 0}</td><td class="num">${r.countries_lived || 0}</td></tr>`).join('');
-      el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Character</th><th>Path</th><th class="num">Age</th><th class="num">Peak NW</th><th class="num">Kids</th><th class="num">Countries</th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No archived lives in Hall of Fame yet.</td></tr>'}</tbody></table></div>`;
+      const hofSum = views.hof_summary || {};
+      const hofMeta = hofSum.meta || {};
+      const hofRows = Array.isArray(hofSum.items) && hofSum.items.length ? hofSum.items : (Array.isArray(data) ? data : []);
+      const tw = views.trophy_wall || {};
+      const twMeta = tw.meta || {};
+      const twItems = tw.items || [];
+      const rows = hofRows.map((r) => `
+        <tr><td class="bold">${esc(r.full_name || r.full_name_en)}</td><td>${esc(r.birth_country_iso3)}→${esc(r.final_country_iso3)}</td><td class="num">${r.age_years}y</td><td class="num pos">${esc(formatMoney(r.peak_net_worth))}</td><td class="num">${r.children_count || 0}</td><td class="num">${r.countries_lived || 0}</td></tr>`).join('');
+      const trophyHTML = twItems.length ? `
+        <div class="card divider-top">
+          <div class="section-header-row"><strong class="card-title">Cross-Life Trophy Wall</strong><span class="pill pill-accent">${twMeta.unlocked_count || 0} / ${twMeta.total_count || twItems.length}</span></div>
+          <div class="trophy-grid">${twItems.map((tr) => `<div class="trophy-card ${tr.unlocked ? 'unlocked' : ''}"><div class="bold">${tr.unlocked ? '★ ' : '☆ '}${esc(tr.title)}</div><div class="muted small-note">${esc(tr.description)}</div><div class="small-note accent">${esc(tr.progress)}</div></div>`).join('')}</div>
+        </div>` : '';
+      const opts = hofRows.map((r) => `<option value="${esc(r.id)}">${esc(r.full_name || r.full_name_en)} (${r.age_years}y)</option>`).join('');
+      const cmp = views.hof_compare && views.hof_compare.meta && views.hof_compare.meta.found ? views.hof_compare.meta : null;
+      const cmpHTML = hofRows.length >= 2 ? `
+        <div class="card divider-top">
+          <div class="section-title">Compare Two Lives</div>
+          <div class="form-row">
+            <select id="hof-cmp-a" class="text-input">${opts}</select>
+            <select id="hof-cmp-b" class="text-input">${opts}</select>
+            <button id="btn-hof-compare" class="cmd-btn cmd-primary" type="button">Compare</button>
+          </div>
+          ${cmp ? `<div class="kv-row"><span>Age Δ</span><span class="num bold">${cmp.age_delta >= 0 ? '+' : ''}${cmp.age_delta}y</span></div><div class="kv-row"><span>Peak NW Δ</span><span class="num bold">${esc(formatMoney(cmp.peak_nw_delta))}</span></div><div class="kv-row"><span>Children Δ</span><span class="num">${cmp.children_delta >= 0 ? '+' : ''}${cmp.children_delta}</span></div>` : ''}
+        </div>` : '';
+      el.innerHTML = `
+        <div class="kpi-strip">
+          <div class="kpi-box"><div class="kpi-lbl">Archived Lives</div><div class="kpi-val">${hofMeta.total_lives || hofRows.length}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">Avg Age</div><div class="kpi-val">${hofMeta.average_age || 0}y</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">Max Gen</div><div class="kpi-val accent">${hofMeta.max_dynasty_gen || 1}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">Birth Countries</div><div class="kpi-val">${hofMeta.unique_birth_countries || 0}</div></div>
+        </div>
+        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Character</th><th>Path</th><th class="num">Age</th><th class="num">Peak NW</th><th class="num">Kids</th><th class="num">Countries</th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No archived lives in Hall of Fame yet.</td></tr>'}</tbody></table></div>
+        ${cmpHTML}
+        ${trophyHTML}`;
     } else if (lSub === 'bucket') {
       const rows = (data.items || []).map((g) => `<tr><td class="bold">${esc(g.title)}</td><td>${esc(humanizeEnum(g.category))}</td><td>${g.completed ? '<span class="pill pos">Done</span>' : g.selected ? '<span class="pill pill-accent">Active</span>' : '<span class="muted">—</span>'}</td><td>${esc(g.progress || '')}</td></tr>`).join('');
       el.innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Goal</th><th>Category</th><th>Status</th><th>Progress</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     } else {
       const meta = data.meta || {};
       const rows = (data.items || []).map((a) => `<tr><td class="bold">${esc(a.label)}</td><td>${esc(a.country)}</td><td class="num pos">${esc(formatMoney(a.balance))}</td><td class="num">${esc(a.ytd_text || '')}</td></tr>`).join('');
+      const multiP = (views.multi_country_pensions && views.multi_country_pensions.items) || [];
+      const multiRows = multiP.map((mp) => `<tr><td class="bold">${esc(mp.iso3)}</td><td class="num">${mp.months}m / ${mp.vest_months}m</td><td>${mp.totalized ? '<span class="pill pos">Totalized</span>' : '—'}</td><td>${mp.vested ? '<span class="pill pos">Vested</span>' : '<span class="muted">Accruing</span>'}</td><td class="num">${esc(mp.est_monthly_display || '—')}</td></tr>`).join('');
       el.innerHTML = `<div class="muted small-note">Retire Age: ${meta.stat_retire_age || 65} · Contrib: ${meta.contrib_months || 0}m · Est. State Pension: ${esc(formatMoney(meta.projected_pension))}</div>
-        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Wrapper</th><th>Country</th><th class="num">Balance</th><th class="num">YTD</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No retirement wrappers active.</td></tr>'}</tbody></table></div>`;
+        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Wrapper</th><th>Country</th><th class="num">Balance</th><th class="num">YTD</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No retirement wrappers active.</td></tr>'}</tbody></table></div>
+        <div class="card divider-top">
+          <div class="section-title">Multi-Country Pension Contributions &amp; Bilateral Totalization</div>
+          <div class="data-table-wrap"><table class="data-table"><thead><tr><th>ISO3</th><th class="num">Months</th><th>Treaty</th><th>Status</th><th class="num">Est. / mo</th></tr></thead><tbody>${multiRows || '<tr><td colspan="5" class="muted">No sovereign pension credits accrued yet.</td></tr>'}</tbody></table></div>
+        </div>`;
     }
   }
 }
@@ -703,17 +798,36 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife) {
   const refMeta = (reflection && reflection.meta) || {};
   const refItems = (reflection && reflection.items) || [];
   const refAlbum = Array.isArray(refMeta.album) ? refMeta.album : [];
+  const unachieved = Array.isArray(refMeta.unachieved_dreams) ? refMeta.unachieved_dreams : [];
+  const estranged = Array.isArray(refMeta.estranged_kin) ? refMeta.estranged_kin : [];
+  const farewells = Array.isArray(refMeta.farewells) ? refMeta.farewells : [];
+  const trivia = Array.isArray(refMeta.quirky_trivia) ? refMeta.quirky_trivia : [];
+  const helplines = Array.isArray(refMeta.crisis_helplines) ? refMeta.crisis_helplines : [];
+  const ru = state.lang === 'ru';
   let reflectionHTML = '';
-  if (refItems.length > 0) {
-    const ru = state.lang === 'ru';
+  if (refItems.length > 0 || farewells.length > 0) {
     const refRows = refItems.map((m) => `<tr><td class="bold">${esc(m.label)}</td><td class="num">${esc(m.actor_value)}</td><td class="num">${esc(m.benchmark_text)}</td><td class="num accent">${esc(m.delta_text)}</td><td class="muted">${esc(m.source_note)}</td></tr>`).join('');
     const albumChips = refAlbum.slice(0, 8).map((a) => `<span class="pill${a.echoed ? ' pos' : ''}">${esc(a.title)} (${a.age_years}y${a.detail ? ' · ' + esc(a.detail) : ''})</span>`).join(' ');
+    const epilogueHTML = `
+      <div class="divider-top">
+        ${refMeta.custom_epitaph ? `<div class="small-note"><em>"${esc(refMeta.custom_epitaph)}"</em></div>` : ''}
+        ${farewells.length ? `<div class="small-note"><strong>${esc(ru ? 'Прощальные слова' : 'Farewells')}:</strong> ${farewells.map((f) => esc(f)).join(' · ')}</div>` : ''}
+        ${unachieved.length ? `<div class="small-note muted"><strong>${esc(ru ? 'Несбывшиеся мечты' : 'Unachieved Dreams')}:</strong> ${unachieved.map((u) => esc(u)).join(' · ')}</div>` : ''}
+        ${estranged.length ? `<div class="small-note warn"><strong>${esc(ru ? 'Отчуждённые близкие' : 'Estranged Kin')}:</strong> ${estranged.map((k) => esc(k)).join(' · ')}</div>` : ''}
+        ${trivia.length ? `<div class="kpi-strip divider-top">${trivia.map((q) => `<div class="kpi-box"><div class="kpi-lbl">${esc(q.label)}</div><div class="kpi-val">${esc(q.value)}</div></div>`).join('')}</div>` : ''}
+        <div class="action-row divider-top">
+          <button id="btn-copy-ai-prompt" class="cmd-btn" type="button">${esc(ru ? 'Копировать промпт для внешнего ИИ' : 'Copy Prompt for External AI')}</button>
+          <button id="btn-copy-plain-summary" class="cmd-btn" type="button">${esc(ru ? 'Копировать сводку текстом' : 'Copy Plain-Text Life Summary')}</button>
+        </div>
+        ${helplines.length ? `<div class="muted small-note divider-top">${esc(ru ? 'Кризисная поддержка (офлайн): ' : 'Crisis Support (Offline): ')}${helplines.map((h) => `${esc(h.name)} (${esc(h.phone)} · ${esc(h.url)})`).join(' · ')}</div>` : ''}
+      </div>`;
     reflectionHTML = `
       <div class="card divider-top" id="death-reflection-panel">
-        <div class="section-title">${esc(ru ? 'Офлайн-рефлексия и контекст когорты' : 'Offline Birth-Cohort Reflection & Milestone Album')}</div>
+        <div class="section-title">${esc(ru ? 'Офлайн-рефлексия и эпилог' : 'Offline Birth-Cohort Reflection & Death Epilogue')}</div>
         <div class="muted small-note">${esc(refMeta.summary_note || '')}</div>
-        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th class="num">${esc(ru ? 'Итог' : 'Life')}</th><th class="num">${esc(ru ? 'Ориентир' : 'Cohort')}</th><th class="num">Δ</th><th>${esc(ru ? 'Источник' : 'Source')}</th></tr></thead><tbody>${refRows}</tbody></table></div>
+        ${refRows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Показатель' : 'Metric')}</th><th class="num">${esc(ru ? 'Итог' : 'Life')}</th><th class="num">${esc(ru ? 'Ориентир' : 'Cohort')}</th><th class="num">Δ</th><th>${esc(ru ? 'Источник' : 'Source')}</th></tr></thead><tbody>${refRows}</tbody></table></div>` : ''}
         ${albumChips ? `<div class="action-row">${albumChips}</div>` : ''}
+        ${epilogueHTML}
         <div class="muted small-note">${esc(refMeta.offline_privacy_footnote || '')}</div>
       </div>`;
   }
@@ -775,4 +889,16 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife) {
   });
   const newBtn = $('btn-death-newlife');
   if (newBtn && onNewLife) newBtn.addEventListener('click', onNewLife);
+  const aiBtn = $('btn-copy-ai-prompt');
+  if (aiBtn) {
+    aiBtn.addEventListener('click', () => {
+      if (navigator.clipboard && refMeta.biography_prompt) navigator.clipboard.writeText(refMeta.biography_prompt).catch(() => {});
+    });
+  }
+  const plainBtn = $('btn-copy-plain-summary');
+  if (plainBtn) {
+    plainBtn.addEventListener('click', () => {
+      if (navigator.clipboard && refMeta.plain_text_summary) navigator.clipboard.writeText(refMeta.plain_text_summary).catch(() => {});
+    });
+  }
 }

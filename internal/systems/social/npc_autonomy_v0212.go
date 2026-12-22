@@ -540,7 +540,7 @@ func (s *System) tickAutonomousNPCLife(
 							Innate:                chApt.Innate,
 							CongenitalTraits:      chApt.CongenitalTraits,
 							RevealedCongenital:    chApt.RevealedCongenital,
-							Traits:                []string{"curious"},
+							ChildhoodGifts:        modern.SampleChildhoodGifts(modern.LatentAptitudes{}, kernel.SplitRNG(ws.Seed, "npc_child_gifts", babyEnt.ID, ws.Clock.Tick)),
 						})
 						setEntityLocatedCity(ws, babyEnt.ID, pc.ResidenceCityID)
 						modern.WireExtendedKinEdges(ws, ent.ID, spID, babyEnt.ID)

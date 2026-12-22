@@ -27,8 +27,37 @@ const (
 // It evaluates pack storylets exclusively for ActiveActorID, emitting at most one blocking
 // critical PendingInterrupt per tick (always with >= 1 free unblocked choice) or ambient chronicle notes.
 type System struct {
-	storylets []modern.StoryletDef
-	byID      map[string]modern.StoryletDef
+	storylets           []modern.StoryletDef
+	byID                map[string]modern.StoryletDef
+	leaveOutFrightening bool
+	seenStorylets       map[string]bool
+	ironmanStrictReplay bool
+}
+
+// SetLeaveOutFrightening configures non-serialized suppression of distressing storylets independently of classroom mode.
+func (s *System) SetLeaveOutFrightening(v bool) {
+	if s != nil {
+		s.leaveOutFrightening = v
+	}
+}
+
+// SetSeenStorylets supplies per-device cross-life storylet IDs softly down-weighted outside Ironman/Challenge runs.
+func (s *System) SetSeenStorylets(ids []string, ironmanStrict bool) {
+	if s == nil {
+		return
+	}
+	s.ironmanStrictReplay = ironmanStrict
+	if len(ids) == 0 {
+		s.seenStorylets = nil
+		return
+	}
+	m := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		if id != "" {
+			m[id] = true
+		}
+	}
+	s.seenStorylets = m
 }
 
 func New(storylets []modern.StoryletDef) *System {
@@ -231,6 +260,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		if st.ManualTrigger {
 			continue
 		}
+		if s.leaveOutFrightening && st.Frightening {
+			continue
+		}
 		if st.ID == "tax_audit_notice" && (pc.TaxRetainerActive || actor.Tags["retained_counsel"]) {
 			continue
 		}
@@ -245,6 +277,9 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			weight = 0.25
 		}
 		weight *= sc.StoryletWeightMult
+		if !s.ironmanStrictReplay && !st.Critical && len(s.seenStorylets) > 0 && s.seenStorylets[st.ID] {
+			weight *= 0.35
+		}
 		if st.ID == "youth_peer_smoke_drink" && evalCtx.badCompanyLevel >= 1 {
 			weight *= 2.5
 		}
@@ -944,6 +979,9 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 		return false
 	}
 	if st.RequireNoPets && c.petCount > 0 {
+		return false
+	}
+	if st.RequireHasPets && c.petCount == 0 {
 		return false
 	}
 	if st.RequireNoHobbies && c.activeHobbyCount > 0 {

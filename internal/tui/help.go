@@ -36,7 +36,7 @@ func (m *Model) RenderHelpOverlay(width, height int) string {
 		}
 	} else {
 		bodySrc = []string{
-			"  [Space]      Play / Pause time · [.] Step · [+ / -] Speed (1x/2x/4x) · [C] Cadence",
+			"  [Space]      Play / Pause time · [.] Step · [+ / -] Speed (1x..16x) · [C] Cadence",
 			"  [Mouse]      Click buttons, tabs & rows · Wheel scrolls feeds and modals",
 			"  [1]..[3]     Views · [4] Business · [5] Social · [6] World · [Tab] Sub-views",
 			"  [[ / ]]      Cycle focused pane (PgUp/PgDn) · [X / Backspace] Cancel Queue item",
@@ -51,7 +51,9 @@ func (m *Model) RenderHelpOverlay(width, height int) string {
 		}
 	}
 	disclaimer := "  " + m.tr("ui.help.disclaimer")
-	bodySrc = append(bodySrc, "", disclaimer)
+	quickStart := "  " + m.tr("ui.help.quickstart")
+	helpline := "  " + m.tr("ui.help.helpline_footer")
+	bodySrc = append(bodySrc, "", quickStart, helpline, "", disclaimer)
 	if m.LogPath != "" {
 		logPrefix := pickLang(ru, "  Log: ", "  Лог: ")
 		bodySrc = append(bodySrc, "", logPrefix+m.LogPath)

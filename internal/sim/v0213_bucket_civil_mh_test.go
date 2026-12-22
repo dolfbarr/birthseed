@@ -57,11 +57,13 @@ func TestV0213BucketListCommandsProgressionAndDynastySnapshot(t *testing.T) {
 		t.Fatalf("expected dropping below %d bucket goals to be blocked", modern.BucketListMinSelection)
 	}
 
-	// Add unselected goals up to MaxSelection (5).
+	// Add unselected goals up to MaxSelection (16), recording a non-visit_5_countries goal first.
 	addedGoal := ""
 	for _, g := range bl0.Goals {
-		if !g.Selected && g.GoalID != "visit_5_countries" {
-			addedGoal = g.GoalID
+		if !g.Selected {
+			if g.GoalID != "visit_5_countries" {
+				addedGoal = g.GoalID
+			}
 			rawAdd, _ := sim.MarshalPayload(sim.ToggleBucketGoalPayload{GoalID: g.GoalID})
 			if _, err := eng.Apply(kernel.CommandEnvelope{Type: sim.CmdToggleBucketGoal, Payload: rawAdd}); err != nil {
 				t.Fatalf("CmdToggleBucketGoal add %s: %v", g.GoalID, err)
