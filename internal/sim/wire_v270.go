@@ -749,6 +749,90 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 			})
 		}
 
+	case "query.inventor_lab":
+		il := e.QueryInventorLab(lang)
+		out.Meta["unlocked"] = il.Unlocked
+		out.Meta["active_bandwidth"] = il.ActiveBandwidth
+		out.Meta["active_count"] = il.ActiveCount
+		out.Meta["total_count"] = il.TotalCount
+		out.Meta["max_prototypes"] = il.MaxPrototypes
+		out.Meta["patents_count"] = il.PatentsCount
+		out.Meta["monthly_royalty"] = e.WireMoney(il.MonthlyRoyaltyUSD, resCcy)
+		out.Meta["total_revenue"] = e.WireMoney(il.TotalRevenueUSD, resCcy)
+		opts := make([]map[string]any, 0, len(il.Options))
+		for _, opt := range il.Options {
+			opts = append(opts, map[string]any{
+				"domain":         opt.Domain,
+				"label":          opt.Label,
+				"sector_id":      opt.SectorID,
+				"min_budget":     e.WireMoney(opt.MinBudgetUSD, resCcy),
+				"min_budget_usd": int64(opt.MinBudgetUSD),
+				"months":         opt.Months,
+				"min_education":  opt.MinEducation,
+				"bandwidth_cost": opt.BandwidthCost,
+				"can_start":      opt.CanStart,
+			})
+		}
+		out.Meta["options"] = opts
+		for _, pr := range il.Prototypes {
+			out.Items = append(out.Items, map[string]any{
+				"id":                pr.ID,
+				"domain":            pr.Domain,
+				"domain_label":      pr.DomainLabel,
+				"sector_id":         pr.SectorID,
+				"tech_wave_id":      pr.TechWaveID,
+				"stage":             pr.Stage,
+				"stage_label":       pr.StageLabel,
+				"months_done":       pr.MonthsDone,
+				"months_total":      pr.MonthsTotal,
+				"quality_score":     math.Round(pr.QualityScore*10) / 10,
+				"patent_linked":     pr.PatentLinked,
+				"commercial_mode":   pr.CommercialMode,
+				"monthly_royalty":   e.WireMoney(pr.MonthlyRoyaltyUSD, resCcy),
+				"lifetime_revenue":  e.WireMoney(pr.LifetimeRevenueUSD, resCcy),
+				"can_commercialize": pr.CanCommercialize,
+			})
+		}
+
+	case "query.sports_career":
+		sp := e.QuerySportsCareer(lang)
+		out.Meta["unlocked"] = sp.Unlocked
+		out.Meta["active"] = sp.Active
+		out.Meta["retired"] = sp.Retired
+		out.Meta["league_id"] = sp.LeagueID
+		out.Meta["league_label"] = sp.LeagueLabel
+		out.Meta["discipline_id"] = sp.DisciplineID
+		out.Meta["discipline_label"] = sp.DisciplineLabel
+		out.Meta["division_rank"] = sp.DivisionRank
+		out.Meta["wins"] = sp.Wins
+		out.Meta["losses"] = sp.Losses
+		out.Meta["championship_titles"] = sp.ChampionshipTitles
+		out.Meta["peak_wear"] = math.Round(sp.PeakWear*10) / 10
+		out.Meta["athletic_peak_factor"] = math.Round(sp.AthleticPeakFactor*100) / 100
+		out.Meta["suspended"] = sp.Suspended
+		out.Meta["suspension_reason"] = sp.SuspensionReason
+		out.Meta["suspension_months_left"] = sp.SuspensionMonthsLeft
+		out.Meta["cooldown_months_left"] = sp.CooldownMonthsLeft
+		out.Meta["endorsement_tier"] = sp.EndorsementTier
+		out.Meta["endorsement_label"] = sp.EndorsementLabel
+		out.Meta["endorsement_monthly"] = e.WireMoney(sp.EndorsementMonthlyUSD, resCcy)
+		out.Meta["lifetime_purse"] = e.WireMoney(sp.LifetimePurseUSD, resCcy)
+		out.Meta["post_career_role"] = sp.PostCareerRole
+		out.Meta["post_career_role_label"] = sp.PostCareerRoleLabel
+		out.Meta["can_compete"] = sp.CanCompete
+		out.Meta["can_title_bout"] = sp.CanTitleBout
+		out.Meta["can_sign_endorsement"] = sp.CanSignEndorsement
+		out.Meta["next_endorsement_monthly"] = e.WireMoney(sp.NextEndorsementMonthly, resCcy)
+		for _, d := range sp.Disciplines {
+			out.Items = append(out.Items, map[string]any{
+				"id":           d.ID,
+				"label":        d.Label,
+				"camp_fee":     e.WireMoney(d.CampFeeUSD, resCcy),
+				"camp_fee_usd": int64(d.CampFeeUSD),
+				"is_combat":    d.IsCombat,
+			})
+		}
+
 	default:
 		return wire.GenericViewDTO{}, fmt.Errorf("%w: %s", ErrUnknownCommand, viewName)
 	}

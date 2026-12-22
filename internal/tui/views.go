@@ -1054,6 +1054,16 @@ func (m *Model) RenderCareerTab(ch sim.CharacterView, width, bodyHeight int, com
 					pickLang(ru, "Offshore", "Офшор"), m.formatMoney(ch.OffshoreBalanceUSD, kernel.ReserveCurrency))
 				b = append(b, RenderWrappedKV(pickLang(ru, "Legal", "Право"), legalVal, w, m.Theme.Label, m.Theme.Warning)...)
 			}
+			if c := m.client(); c != nil {
+				if inv := c.QueryInventorLab(m.Lang); inv.TotalCount > 0 {
+					invVal := fmt.Sprintf("%d/%d · %s/m", inv.TotalCount, inv.MaxPrototypes, m.formatMoney(inv.MonthlyRoyaltyUSD, kernel.ReserveCurrency))
+					b = append(b, RenderWrappedKV(m.tr("modern.vital.driver.bw_inventor_lab"), invVal, w, m.Theme.Label, m.Theme.Badge)...)
+				}
+				if sp := c.QuerySportsCareer(m.Lang); sp.Active || sp.Retired {
+					spVal := fmt.Sprintf("%s #%d · %d-%d · %d★", sp.DisciplineLabel, sp.DivisionRank, sp.Wins, sp.Losses, sp.ChampionshipTitles)
+					b = append(b, RenderWrappedKV(m.tr("modern.vital.driver.bw_sports_career"), spVal, w, m.Theme.Label, m.Theme.Positive)...)
+				}
+			}
 			if ch.EnrolledDegreeText != "" && ch.DegreeMonthsLeft > 0 {
 				b = append(b, RenderWrappedKV(
 					pickLang(ru, "Studying", "Учёба"),

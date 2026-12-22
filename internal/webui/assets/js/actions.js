@@ -202,6 +202,8 @@ export function renderAll() {
       identity: state.domainViews.identity,
       career: state.domainViews.career,
       creative_studio: state.domainViews.creative_studio,
+      inventor_lab: state.domainViews.inventor_lab,
+      sports_career: state.domainViews.sports_career,
       education: state.domainViews.education,
       credentials: state.domainViews.credentials,
       lifestyle: state.domainViews.lifestyle,
@@ -332,9 +334,16 @@ export async function hydrateLifeSub(sub = state.lifeSub) {
   const p = { lang: state.lang };
   if (sub === 'profile') state.domainViews.identity = await safeRPC('query.identity', p);
   else if (sub === 'career') {
-    const [car, cs] = await Promise.all([safeRPC('query.character', p), safeRPC('query.creative_studio', p)]);
+    const [car, cs, inv, sp] = await Promise.all([
+      safeRPC('query.character', p),
+      safeRPC('query.creative_studio', p),
+      safeRPC('query.inventor_lab', p),
+      safeRPC('query.sports_career', p),
+    ]);
     state.domainViews.career = car;
     state.domainViews.creative_studio = cs;
+    state.domainViews.inventor_lab = inv;
+    state.domainViews.sports_career = sp;
   } else if (sub === 'education') {
     const [edu, cred] = await Promise.all([safeRPC('query.education', p), safeRPC('query.credentials', p)]);
     state.domainViews.education = edu;

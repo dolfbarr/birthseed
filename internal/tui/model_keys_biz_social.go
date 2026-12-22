@@ -220,6 +220,29 @@ func (m *Model) handleBusinessKey(key string) (tea.Model, tea.Cmd) {
 			raw, _ := sim.MarshalPayload(sim.ExitBusinessPayload{BusinessID: bz.BusinessID})
 			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdExitBusiness, Payload: raw})
 		}
+	case "h":
+		if m.BizCursor < len(bizList) {
+			bz := bizList[m.BizCursor]
+			nextTier := sim.MenuTierBistro
+			switch bz.MenuTier {
+			case sim.MenuTierBistro:
+				nextTier = sim.MenuTierFineDining
+			case sim.MenuTierFineDining:
+				nextTier = sim.MenuTierCasual
+			}
+			raw, _ := sim.MarshalPayload(sim.SetRestaurantOpsPayload{
+				BusinessID:        bz.BusinessID,
+				MenuTier:          nextTier,
+				HygieneBudgetTier: sim.HygieneBudgetStrict,
+			})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdSetRestaurantOps, Payload: raw})
+		}
+	case "v":
+		if m.BizCursor < len(bizList) {
+			bz := bizList[m.BizCursor]
+			raw, _ := sim.MarshalPayload(sim.ExpandVenueLocationPayload{BusinessID: bz.BusinessID})
+			return m, m.queuePreview(kernel.CommandEnvelope{Type: sim.CmdExpandVenueLocation, Payload: raw})
+		}
 	}
 	return m, nil
 }

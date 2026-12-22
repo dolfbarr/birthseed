@@ -198,6 +198,12 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 						pickLang(ru, "Premises", "Помещение"), pickLang(ru, "Market Lease", "Рыночная аренда"),
 						m.formatMoney(bz.MonthlyPremisesCost, bz.Currency), perMo))
 				}
+				if bz.IsHospitality {
+					cardBody = append(cardBody, fmt.Sprintf("%s · %s · %d/100 · %d★ · x%d",
+						bz.MenuTierText, bz.OriginCuisineISO3, int(bz.HygieneScore), bz.StarRating, maxInt(bz.VenueCount, 1)))
+				} else if bz.VenueCount > 1 {
+					cardBody = append(cardBody, fmt.Sprintf("x%d %s", bz.VenueCount, m.tr("ui.cmd.expand_venue_location")))
+				}
 				if bz.RivalReaction != "" {
 					cardBody = append(cardBody, fmt.Sprintf("! %s: %s", pickLang(ru, "Competitor", "Конкурент"), bz.RivalReactionText))
 				}
@@ -232,6 +238,12 @@ func (m *Model) RenderBusinessTab(bizList []sim.BusinessRow, width, bodyHeight i
 					{label: pickLang(ru, "[B:Acquire]", "[B:Выкуп]"), key: "b", active: bz.CanAcquireRival},
 					{label: pickLang(ru, "[O:IPO]", "[O:IPO]"), key: "o", active: bz.CanIPO},
 					{label: pickLang(ru, "[Y:Sub]", "[Y:Фил.]"), key: "y", active: true},
+				}
+				if bz.IsHospitality {
+					btns = append(btns, bizActBtn{label: "[H:Ops]", key: "h", active: true})
+				}
+				if bz.CanExpandVenue {
+					btns = append(btns, bizActBtn{label: "[V:+Loc]", key: "v", active: true})
 				}
 				actY := len(b)
 				var actStyled []string

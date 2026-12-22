@@ -915,7 +915,7 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			return fmt.Errorf("save career component: %w", err)
 		}
 	}
-	return nil
+	return s.tickV2120OperationalVerticals(ctx)
 }
 
 func (s *System) withholdIncomeTax(ctx *kernel.TickContext, pid kernel.EntityID, pc modern.PersonComponent, ccy kernel.ResourceID, gross kernel.Amount) kernel.Amount {

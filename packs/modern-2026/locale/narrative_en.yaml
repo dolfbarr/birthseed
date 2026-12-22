@@ -908,3 +908,211 @@ strings:
     text: "Pin Chronicle Memory"
   ui.cmd.incorporate_creator_channel:
     text: "Incorporate Creator Studio"
+
+  # v2.12.0 Wave C Operational Verticals (Hospitality/Retail/Franchises, Inventor's Lab, Pro/Combat Sports)
+  modern.business.archetype.small_retail_shop:
+    text: "Small Retail Shop"
+  modern.business.archetype.convenience_mini_mart:
+    text: "Convenience Mini-Mart Franchise"
+  modern.business.archetype.specialty_cafe_chain:
+    text: "Specialty Cafe Franchise"
+  modern.hosp.menu.casual:
+    text: "Casual Dining"
+  modern.hosp.menu.bistro:
+    text: "Neighborhood Bistro"
+  modern.hosp.menu.fine_dining:
+    text: "Fine Dining"
+  modern.hosp.hygiene.minimal:
+    text: "Minimal Hygiene"
+  modern.hosp.hygiene.standard:
+    text: "Standard Hygiene"
+  modern.hosp.hygiene.strict:
+    text: "Strict Food-Safety Audit"
+  modern.vital.driver.bw_inventor_lab:
+    text: "Inventor's Lab prototyping"
+  modern.vital.driver.bw_sports_career:
+    text: "Pro & combat sports camp"
+  modern.inventor.domain.software_tool:
+    text: "Software Tool & Developer Utility"
+  modern.inventor.domain.hardware_device:
+    text: "Consumer Hardware Device"
+  modern.inventor.domain.clean_energy:
+    text: "Clean Energy Storage Module"
+  modern.inventor.domain.biotech_kit:
+    text: "Biotech Diagnostic Kit"
+  modern.inventor.stage.prototyping:
+    text: "Prototyping"
+  modern.inventor.stage.regulatory_testing:
+    text: "Regulatory Testing"
+  modern.inventor.stage.ready:
+    text: "Ready to Commercialize"
+  modern.inventor.stage.commercialized:
+    text: "Commercialized"
+  modern.inventor.stage.failed:
+    text: "Failed Review"
+  modern.sports.discipline.pro_combat_mma:
+    text: "Mixed Martial Arts (MMA)"
+  modern.sports.discipline.pro_boxing:
+    text: "Professional Boxing"
+  modern.sports.discipline.pro_team_circuit:
+    text: "Pro Team Athletics Circuit"
+  modern.sports.discipline.pro_track_athletics:
+    text: "Track & Field Grand Prix"
+  modern.sports.league.regional_circuit:
+    text: "Regional Circuit"
+  modern.sports.league.national_premier:
+    text: "National Premier League"
+  modern.sports.league.world_championship:
+    text: "World Championship Division"
+  modern.sports.endorse.none:
+    text: "None"
+  modern.sports.endorse.regional:
+    text: "Regional Sponsor"
+  modern.sports.endorse.national:
+    text: "National Brand Partner"
+  modern.sports.endorse.global:
+    text: "Global Flagship Endorsement"
+  modern.sports.post_role.coach:
+    text: "Head Coach & Trainer"
+  modern.sports.post_role.commentator:
+    text: "Sports Broadcast Commentator"
+  modern.sports.purse_label:
+    text: "Event Purse & Ranking"
+  modern.cmd.set_restaurant_ops:
+    text: "Configure Restaurant Operations"
+  modern.cmd.expand_venue_location:
+    text: "Open Additional Venue Location"
+  modern.cmd.start_prototype:
+    text: "Start Prototype: {{.Domain}}"
+  modern.cmd.commercialize_prototype:
+    text: "Commercialize Prototype: {{.Domain}}"
+  modern.cmd.schedule_bout_or_season:
+    text: "Compete in {{.Discipline}}"
+  modern.cmd.sign_sports_endorsement:
+    text: "Sign Sports Endorsement Contract"
+  modern.cmd.retire_from_sport:
+    text: "Retire from Pro Competition"
+  ui.cmd.set_restaurant_ops:
+    text: "Configure Hospitality Ops"
+  ui.cmd.expand_venue_location:
+    text: "Expand Venue Location"
+  ui.cmd.start_prototype:
+    text: "Start Lab Prototype"
+  ui.cmd.commercialize_prototype:
+    text: "Commercialize Prototype"
+  ui.cmd.schedule_bout_or_season:
+    text: "Schedule Bout / Season"
+  ui.cmd.sign_sports_endorsement:
+    text: "Sign Sports Endorsement"
+  ui.cmd.retire_from_sport:
+    text: "Retire from Sport"
+  modern.chron.restaurant_ops_updated:
+    text: "Updated hospitality operations for {{.Firm}} ({{.Tier}})."
+  modern.chron.venue_expanded:
+    text: "Expanded {{.Firm}} to {{.Venues}} active local venues."
+  modern.chron.venue_expansion_failed:
+    text: "Expansion buildout for {{.Firm}} fell through after lease and permitting setbacks."
+  modern.chron.hosp_inspection_done:
+    text: "Completed municipal health inspection at {{.Firm}} (Hygiene {{.Hygiene}}/100)."
+  modern.chron.hosp_critic_done:
+    text: "Food critic review published for {{.Firm}} (Rating: {{.Stars}} stars)."
+  modern.chron.retire_biz_sold:
+    text: "Sold {{.Firm}} upon retirement for {{.Amount}} in owner equity."
+  modern.chron.retire_biz_handover:
+    text: "Handed operational leadership of {{.Firm}} to family succession upon retirement."
+  modern.chron.retire_biz_passive_gm:
+    text: "Kept {{.Firm}} operating under a salaried general manager during retirement."
+  modern.chron.prototype_started:
+    text: "Opened an Inventor's Lab bench prototype in {{.Domain}}."
+  modern.chron.prototype_ready:
+    text: "Prototype in {{.Domain}} passed testing and is ready to commercialize."
+  modern.chron.prototype_failed:
+    text: "Prototype in {{.Domain}} failed regulatory and safety compliance review."
+  modern.chron.prototype_commercialized:
+    text: "Commercialized {{.Domain}} prototype, receiving {{.Amount}} upfront plus ongoing royalties."
+  modern.chron.sports_bout_win:
+    text: "Won {{.Discipline}} event, earning {{.Amount}} purse and moving to rank #{{.Rank}}."
+  modern.chron.sports_bout_loss:
+    text: "Fell short in {{.Discipline}} event, collecting {{.Amount}} purse (rank #{{.Rank}})."
+  modern.chron.sports_endorsement_signed:
+    text: "Signed {{.Tier}} sports endorsement worth {{.Amount}}/mo."
+  modern.chron.sports_retired:
+    text: "Retired from active competition and transitioned into {{.Role}}."
+  modern.story.v212_hosp_inspection.title:
+    text: "Municipal Health Inspection: {{.Firm}}"
+  modern.story.v212_hosp_inspection.body:
+    text: "Inspectors arrived unannounced at {{.Firm}} to audit kitchen sanitation, cold-chain logs, and floor compliance (Current Hygiene: {{.Hygiene}}/100)."
+  modern.story.v212_hosp_inspection.choice.standard:
+    text: "Undergo standard audit on current procedures (Free; fine if Hygiene < 75)"
+  modern.story.v212_hosp_inspection.choice.deep_sanitize:
+    text: "Order immediate deep sanitization & audit remediation ({{.Amount}})"
+  modern.story.v212_hosp_critic.title:
+    text: "Food Critic Visit: {{.Firm}}"
+  modern.story.v212_hosp_critic.body:
+    text: "A respected dining columnist reserved a table at {{.Firm}} (Current Rating: {{.Stars}}/3 stars). A strong showing can lift reviews and earn a star."
+  modern.story.v212_hosp_critic.choice.house_menu:
+    text: "Serve the regular house menu with disciplined execution (Free)"
+  modern.story.v212_hosp_critic.choice.chef_tasting:
+    text: "Source peak seasonal ingredients for a signature tasting flight ({{.Amount}})"
+  modern.story.v212_retire_biz.title:
+    text: "Retirement Business Disposition: {{.Firm}}"
+  modern.story.v212_retire_biz.body:
+    text: "As you step into retirement, decide the long-term stewardship of {{.Firm}} (Estimated Owner Equity: {{.Amount}})."
+  modern.story.v212_retire_biz.choice.keep_gm:
+    text: "Keep firm under a passive General Manager (Free)"
+  modern.story.v212_retire_biz.choice.sell:
+    text: "Sell firm outright for owner equity ({{.Amount}})"
+  modern.story.v212_retire_biz.choice.handover:
+    text: "Hand over operational stewardship to designated heir / family successor"
+  modern.action.inventor_proto_title:
+    text: "Inventor's Lab: {{.Domain}}"
+  modern.action.inventor_proto_sub:
+    text: "{{.Months}}m R&D · Min {{.Budget}} (TechWaves & patent synergy)"
+  modern.action.inventor_comm_title:
+    text: "Commercialize Prototype: {{.Domain}}"
+  modern.action.inventor_comm_sub:
+    text: "License IP or launch product for upfront payout & decaying royalties"
+  modern.action.sports_bout_title:
+    text: "Pro Sports Event: {{.Discipline}}"
+  modern.action.sports_bout_sub:
+    text: "Scheduled bout or season fixture (purse, division rank, wear risk)"
+  modern.action.sports_endorse_title:
+    text: "Sign Sports Endorsement Contract"
+  modern.action.sports_endorse_sub:
+    text: "Monthly sponsorship income tied to ranking, titles & clean record"
+  modern.action.sports_retire_title:
+    text: "Retire from Active Sport"
+  modern.action.sports_retire_sub:
+    text: "Transition cleanly into coaching or broadcast commentary"
+  modern.action.restaurant_ops_title:
+    text: "Adjust Hospitality Ops: {{.Firm}}"
+  modern.action.restaurant_ops_sub:
+    text: "Tune menu tier, origin cuisine, kitchen ratio & hygiene budget"
+  modern.action.expand_venue_title:
+    text: "Expand Venue Location: {{.Firm}}"
+  modern.action.expand_venue_sub:
+    text: "Open another SMB location ({{.Cost}}; higher cap vs inspection risk)"
+  modern.story.v212_neighborhood_food_festival.title:
+    text: "Neighborhood Culinary Street Fair"
+  modern.story.v212_neighborhood_food_festival.body:
+    text: "Local merchants are hosting an open-air food and neighborhood market weekend with heavy foot traffic."
+  modern.story.v212_neighborhood_food_festival.c1:
+    text: "Host a tasting stall showcasing heritage recipes ($600)"
+  modern.story.v212_neighborhood_food_festival.c2:
+    text: "Walk the market and study local pricing trends (Free)"
+  modern.story.v212_lab_component_shortage.title:
+    text: "Supply-Chain Component Bottleneck"
+  modern.story.v212_lab_component_shortage.body:
+    text: "Specialized sensors and precision parts for independent workshops have spiked in lead time across regional suppliers."
+  modern.story.v212_lab_component_shortage.c1:
+    text: "Redesign around off-the-shelf components (Free)"
+  modern.story.v212_lab_component_shortage.c2:
+    text: "Pay expedited air-freight for precision batches ($1,200)"
+  modern.story.v212_sports_sparring_offer.title:
+    text: "High-Altitude Training Camp Invitation"
+  modern.story.v212_sports_sparring_offer.body:
+    text: "A veteran conditioning coach offers a short technical camp focused on injury prevention and pacing."
+  modern.story.v212_sports_sparring_offer.c1:
+    text: "Attend the technical conditioning clinic ($1,500)"
+  modern.story.v212_sports_sparring_offer.c2:
+    text: "Stick to your local recovery and mobility plan (Free)"

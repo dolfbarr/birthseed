@@ -165,6 +165,44 @@ func (h *retireHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error 
 	ctx.RecordChronicle("career", kernel.NewTextRef("modern.chron.retired", map[string]kernel.ParamValue{
 		"Age": kernel.IntParam(int64(pc.AgeYears)),
 	}), nil)
+	// v2.12.0 B1: Structured Retirement Business Disposition Prompt when retiring with >=1 active owned firm.
+	for _, edge := range ws.Graph.Outgoing(actor.ID, kernel.RelOwns) {
+		bizEnt := ws.Entities.Get(edge.To)
+		if bizEnt == nil || !bizEnt.Alive || bizEnt.Kind != kernel.KindBusiness {
+			continue
+		}
+		fc, okF, _ := kernel.GetComponent[modern.FirmComponent](bizEnt, ctx.Components, modern.CompFirm)
+		if !okF {
+			continue
+		}
+		bizCash := ws.Ledger.Balance(bizEnt.ID, fc.Currency)
+		estEq := modern.ComputeOwnerFirmEquityValue(fc, bizCash, actor.ID, ws.Clock.Tick)
+		ws.EnqueueInterrupt(kernel.PendingInterrupt{
+			ID:         fmt.Sprintf("v212_retire_biz:%d:%d", bizEnt.ID, ws.Clock.Tick),
+			StoryletID: modern.StoryletRetireBizDisposition,
+			Tick:       ws.Clock.Tick,
+			PhaseOrder: 45,
+			EventSeq:   ws.NextEventSeq(),
+			TargetID:   bizEnt.ID,
+			Resource:   fc.Currency,
+			Amount:     estEq,
+			Title: kernel.NewTextRef("modern.story.v212_retire_biz.title", map[string]kernel.ParamValue{
+				"Firm": kernel.EntityParam(bizEnt.ID),
+			}),
+			Body: kernel.NewTextRef("modern.story.v212_retire_biz.body", map[string]kernel.ParamValue{
+				"Firm":   kernel.EntityParam(bizEnt.ID),
+				"Amount": kernel.MoneyValParam(estEq, fc.Currency),
+			}),
+			Choices: []kernel.InterruptChoice{
+				{ID: "keep_passive_gm", Label: kernel.NewTextRef("modern.story.v212_retire_biz.choice.keep_gm", nil)},
+				{ID: "sell_equity", Label: kernel.NewTextRef("modern.story.v212_retire_biz.choice.sell", map[string]kernel.ParamValue{
+					"Amount": kernel.MoneyValParam(estEq, fc.Currency),
+				})},
+				{ID: "handover_heir", Label: kernel.NewTextRef("modern.story.v212_retire_biz.choice.handover", nil)},
+			},
+		})
+		break
+	}
 	return nil
 }
 

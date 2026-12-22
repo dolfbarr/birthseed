@@ -111,6 +111,8 @@ type SimClient interface {
 	QueryLifeSummary(lang string) LifeSummaryView
 	QueryLifeReflection(lang string) LifeReflectionView
 	QueryCreativeStudio(lang string) CreativeStudioView
+	QueryInventorLab(lang string) InventorLabView
+	QuerySportsCareer(lang string) SportsCareerView
 	QueryBirthRegions() []BirthRegionInfo
 	QueryLaunchSandboxCities(lang, query string, limit int) []GlobalCityRow
 	SearchGlobalCities(lang, query string, limit int) []GlobalCityRow

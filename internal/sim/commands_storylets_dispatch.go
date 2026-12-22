@@ -134,6 +134,9 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	case "biz_board_pressure", "biz_cofounder_dispute", "biz_strategic_buyout_offer":
 		e.resolveBusinessStoryletChoice(ctx, intr, choiceID)
 		return
+	case modern.StoryletHospitalityInspection, modern.StoryletHospitalityFoodCritic, modern.StoryletRetireBizDisposition:
+		e.resolveV2120BusinessInterrupt(ctx, intr, choiceID)
+		return
 	case modern.StoryletRERenoPermitOverrun, modern.StoryletRENonpayingEviction,
 		modern.StoryletREMunicipalRezoning, modern.StoryletREVocationSTRReg:
 		e.resolveRealEstateStoryletChoice(ctx, intr, choiceID)

@@ -415,6 +415,22 @@ func (h *startBusinessHandler) Execute(ctx *kernel.TickContext, plan ActionPlan)
 		LicenseTag:          p.LicenseTag,
 		FranchiseRoyaltyBps: p.RoyaltyBps,
 	}
+	if modern.IsHospitalityArchetype(p.Archetype) || modern.IsVenueExpandableArchetype(p.Archetype) {
+		origISO := "LOCAL"
+		if pcOrig, hasPCO, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); hasPCO && pcOrig.BirthCityID != 0 {
+			if bCiEnt := ws.Entities.Get(pcOrig.BirthCityID); bCiEnt != nil {
+				if bCi, okBCi, _ := kernel.GetComponent[modern.CityComponent](bCiEnt, ctx.Components, modern.CompCity); okBCi {
+					if bCoEnt := ws.Entities.Get(bCi.CountryID); bCoEnt != nil {
+						if bCo, okBCo, _ := kernel.GetComponent[modern.CountryComponent](bCoEnt, ctx.Components, modern.CompCountry); okBCo && bCo.ISO3 != "" {
+							origISO = bCo.ISO3
+						}
+					}
+				}
+			}
+		}
+		initOps := modern.DefaultHospitalityOps(origISO)
+		fcStart.HospitalityOps = &initOps
+	}
 	modern.NormalizeCapTable(&fcStart, p.ActorID)
 	if p.InvestorID != 0 {
 		fcStart.FundingStage = modern.FundingStageSeed

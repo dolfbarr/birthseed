@@ -1200,6 +1200,93 @@ func provideWellnessActions(e *Engine, lang string, _ ActionHubContext) []Action
 			})
 		}
 	}
+	inv := e.QueryInventorLab(lang)
+	if inv.Unlocked {
+		for i, opt := range inv.Options {
+			budgetTxt := e.FormatDisplayMoney(opt.MinBudgetUSD, kernel.ReserveCurrency)
+			specs = append(specs, ActionSpec{
+				ID:       "wellness:inventor_proto_" + opt.Domain,
+				Category: ActionCatWellness,
+				Order:    230 + i,
+				Kind:     ActionKindCommand,
+				Title: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.inventor_proto_title", map[string]kernel.ParamValue{
+					"Domain": kernel.StrParam(opt.Label),
+				})),
+				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.inventor_proto_sub", map[string]kernel.ParamValue{
+					"Months": kernel.IntParam(int64(opt.Months)),
+					"Budget": kernel.StrParam(budgetTxt),
+				})),
+				Keywords: "inventor lab prototype rd patent product " + opt.Domain + " " + opt.Label,
+				Command:  hubCmd(CmdStartPrototype, StartPrototypePayload{Domain: opt.Domain, BudgetUSD: opt.MinBudgetUSD}),
+				MinAge:   18,
+			})
+		}
+		for _, pr := range inv.Prototypes {
+			if pr.CanCommercialize {
+				specs = append(specs, ActionSpec{
+					ID:       "wellness:inventor_comm_" + pr.ID,
+					Category: ActionCatWellness,
+					Order:    238,
+					Kind:     ActionKindCommand,
+					Title: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.inventor_comm_title", map[string]kernel.ParamValue{
+						"Domain": kernel.StrParam(pr.DomainLabel),
+					})),
+					Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.inventor_comm_sub", nil)),
+					Keywords: "commercialize prototype license product royalties " + pr.Domain,
+					Command:  hubCmd(CmdCommercializePrototype, CommercializePrototypePayload{PrototypeID: pr.ID, Mode: modern.ProtoCommercialLicense}),
+					MinAge:   18,
+				})
+				break
+			}
+		}
+	}
+	sp := e.QuerySportsCareer(lang)
+	if sp.Unlocked && !sp.Retired {
+		disc := sp.DisciplineID
+		if disc == "" {
+			disc = modern.SportDisciplineCombatMMA
+		}
+		discLbl := e.RenderTextRef(lang, kernel.NewTextRef("modern.sports.discipline."+disc, nil))
+		specs = append(specs, ActionSpec{
+			ID:       "wellness:sports_schedule_bout",
+			Category: ActionCatWellness,
+			Order:    242,
+			Kind:     ActionKindCommand,
+			Title: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.sports_bout_title", map[string]kernel.ParamValue{
+				"Discipline": kernel.StrParam(discLbl),
+			})),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.sports_bout_sub", nil)),
+			Keywords: "pro sports combat mma boxing bout season purse ranking " + disc,
+			Command:  hubCmd(CmdScheduleBoutOrSeason, ScheduleBoutOrSeasonPayload{DisciplineID: disc, TitleBout: sp.CanTitleBout}),
+			MinAge:   18,
+		})
+		if sp.CanSignEndorsement {
+			specs = append(specs, ActionSpec{
+				ID:       "wellness:sports_endorsement",
+				Category: ActionCatWellness,
+				Order:    245,
+				Kind:     ActionKindCommand,
+				Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.sports_endorse_title", nil)),
+				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.sports_endorse_sub", nil)),
+				Keywords: "sports endorsement sponsor contract athlete",
+				Command:  hubCmd(CmdSignSportsEndorsement, SignSportsEndorsementPayload{}),
+				MinAge:   18,
+			})
+		}
+		if sp.Active {
+			specs = append(specs, ActionSpec{
+				ID:       "wellness:sports_retire",
+				Category: ActionCatWellness,
+				Order:    248,
+				Kind:     ActionKindCommand,
+				Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.sports_retire_title", nil)),
+				Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.sports_retire_sub", nil)),
+				Keywords: "retire sport coach commentator athlete transition",
+				Command:  hubCmd(CmdRetireFromSport, RetireFromSportPayload{TransitionRole: modern.SportPostRoleCoach}),
+				MinAge:   18,
+			})
+		}
+	}
 	return specs
 }
 
@@ -2356,6 +2443,37 @@ func provideBusinessMoneyActions(e *Engine, lang string, ctx ActionHubContext) [
 		Keywords: "spinout deep tech patent startup venture спин-аут патент стартап",
 		Command:  hubCmd(CmdSpinoutDeepTech, SpinoutDeepTechPayload{}),
 	})
+	if selBiz != nil && selBiz.IsHospitality {
+		nextTier := modern.MenuTierBistro
+		switch selBiz.MenuTier {
+		case modern.MenuTierBistro:
+			nextTier = modern.MenuTierFineDining
+		case modern.MenuTierFineDining:
+			nextTier = modern.MenuTierCasual
+		}
+		specs = append(specs, ActionSpec{
+			ID:       "biz:set_restaurant_ops",
+			Category: ActionCatBusinessMoney,
+			Order:    32,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.restaurant_ops_title", map[string]kernel.ParamValue{"Firm": kernel.StrParam(selBiz.Name)})),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.restaurant_ops_sub", nil)),
+			Keywords: "restaurant hospitality menu cuisine hygiene kitchen",
+			Command:  hubCmd(CmdSetRestaurantOps, SetRestaurantOpsPayload{BusinessID: selBiz.BusinessID, MenuTier: nextTier, HygieneBudgetTier: modern.HygieneBudgetStrict}),
+		})
+	}
+	if selBiz != nil && selBiz.CanExpandVenue {
+		specs = append(specs, ActionSpec{
+			ID:       "biz:expand_venue_location",
+			Category: ActionCatBusinessMoney,
+			Order:    34,
+			Kind:     ActionKindCommand,
+			Title:    e.RenderTextRef(lang, kernel.NewTextRef("modern.action.expand_venue_title", map[string]kernel.ParamValue{"Firm": kernel.StrParam(selBiz.Name)})),
+			Subtitle: e.RenderTextRef(lang, kernel.NewTextRef("modern.action.expand_venue_sub", map[string]kernel.ParamValue{"Cost": kernel.StrParam(e.FormatDisplayMoney(selBiz.ExpandVenueCost, selBiz.Currency))})),
+			Keywords: "expand venue location multi-unit retail cafe restaurant franchise",
+			Command:  hubCmd(CmdExpandVenueLocation, ExpandVenueLocationPayload{BusinessID: selBiz.BusinessID}),
+		})
+	}
 
 	// 3b. Pitch Angel / VC Investor (v0.13.0)
 	var invID kernel.EntityID

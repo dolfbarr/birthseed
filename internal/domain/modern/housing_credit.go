@@ -400,7 +400,7 @@ func IsBusinessCompatibleWithCRE(sectorID, archetype, propClass string) bool {
 	switch NormalizeBusinessArchetype(archetype) {
 	case BizArchetypePrivatePractice:
 		return propClass == PropClassOffice || propClass == PropClassRetail
-	case BizArchetypeHospitalityVenue:
+	case BizArchetypeHospitalityVenue, BizArchetypeSmallRetailShop, BizArchetypeConvenienceMiniMart, BizArchetypeSpecialtyCafeChain:
 		return propClass == PropClassRetail
 	case BizArchetypeTradesContractor:
 		return propClass == PropClassWarehouse || propClass == PropClassRetail
