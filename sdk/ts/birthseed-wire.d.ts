@@ -403,6 +403,17 @@ export interface OverviewDTO {
   temperament_surgency?: number;
   temperament_neg_aff?: number;
   temperament_eff_ctrl?: number;
+  birth_registered: boolean;
+  stateless_cohort_id?: string;
+  social_stratum?: string;
+  traditional_livelihood_id?: string;
+  admin_region?: string;
+  settlement_tier?: string;
+  pm25_annual_ug_m3?: number;
+  power_outage_monthly_avg?: number;
+  wash_safe_water_pct?: number;
+  wildfire_hazard_pct?: number;
+  active_war_kind?: string;
 }
 
 export interface PortfolioDTO {

@@ -387,6 +387,15 @@ func (m *Model) RenderHUD(hud sim.HUDView, width int) string {
 		})
 		addPill(tp, m.Theme.PillOK, m.Theme.Positive, 1, fmt.Sprintf(pickLang(ru, "TPS%d", "ВЗ%d"), hud.ClimateTPSMonthsLeft), true, func(mod *Model) tea.Cmd { mod.OpenMobilityModal(""); return nil })
 	}
+	if !hud.BirthRegistered {
+		addPill(m.tr("ui.badge.unregistered_birth"), m.Theme.PillWarn, m.Theme.Warning, 1, "DOC", true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(1); return nil })
+	}
+	if hud.StatelessCohortID != "" {
+		addPill(m.tr("ui.badge.stateless"), m.Theme.PillCrit, m.Theme.Critical, 1, "STL", true, func(mod *Model) tea.Cmd { mod.OpenMobilityModal(""); return nil })
+	}
+	if hud.ActiveWarKind != "" {
+		addPill(m.tr("ui.badge.active_war"), m.Theme.PillCrit, m.Theme.Critical, 2, "WAR", true, func(mod *Model) tea.Cmd { mod.OpenStatusModal(1); return nil })
+	}
 	renderRightPills := func() (string, int) {
 		pillRendered := make([]string, len(pills))
 		for i, p := range pills {

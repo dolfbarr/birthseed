@@ -348,6 +348,20 @@ func (m *Model) RenderEndScreen(width, height int) string {
 					hl := rf.CrisisHelplines[0]
 					lines = append(lines, WrapStyledLines(fmt.Sprintf("%s: %s (%s · %s)", m.tr("ui.end.helpline_label"), hl.Name, hl.Phone, hl.URL), colW, m.Theme.Muted)...)
 				}
+				if height >= 36 && len(rf.CohortPeers) > 0 {
+					var pNames []string
+					for _, cp := range rf.CohortPeers {
+						pNames = append(pNames, fmt.Sprintf("%s (%s)", cp.Name, cp.CountryISO3))
+					}
+					lines = append(lines, m.Theme.Muted.Render(TruncateTail(m.tr("ui.epilogue.cohort_peers")+": "+strings.Join(pNames, ", "), colW, m.Theme.ASCII)))
+				}
+				if height >= 36 && len(rf.HumanitarianNGOs) > 0 {
+					var nNames []string
+					for _, ng := range rf.HumanitarianNGOs {
+						nNames = append(nNames, ng.Name)
+					}
+					lines = append(lines, m.Theme.Muted.Render(TruncateTail(m.tr("ui.epilogue.ngo_directory")+": "+strings.Join(nNames, ", "), colW, m.Theme.ASCII)))
+				}
 			}
 		}
 		if len(sum.JournalHistory) > 1 {
@@ -358,14 +372,15 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			spark := strings.TrimSpace(renderFixedRangeSpark(cashHist, minInt(maxInt(colW-18, 12), 28), m.Theme.ASCII, false))
 			lines = append(lines, ClampLine(m.Theme.Label.Render(pickLang(ru, "Wealth Curve: ", "Кривая капитала: "))+m.Theme.Badge.Render(spark), colW))
 		}
-		maxM := 4
-		if height >= 34 {
-			maxM = 5
+		maxM := 3
+		if height >= 38 {
+			maxM = 4
 		}
-		if compact || height <= 25 {
+		if compact || height <= 28 {
 			maxM = 2
 		}
-		if len(sum.Milestones) > 0 {
+		maxBioLines := maxInt(height-10, 14)
+		if len(sum.Milestones) > 0 && len(lines)+3 <= maxBioLines {
 			lines = append(lines, m.Theme.RuleLine(colW), m.Theme.SectionHeader.Render(TruncateTail(pickLang(ru, "Key Moments", "Ключевые события"), colW, m.Theme.ASCII)))
 			rail := "┃ "
 			if m.Theme.ASCII {
@@ -373,7 +388,7 @@ func (m *Model) RenderEndScreen(width, height int) string {
 			}
 			innerMsW := maxInt(colW-2, 12)
 			for i, ms := range sum.Milestones {
-				if i >= maxM {
+				if i >= maxM || len(lines)+2 > maxBioLines {
 					break
 				}
 				railSt := m.Theme.RailAccent

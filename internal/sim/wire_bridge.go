@@ -200,12 +200,17 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 				out.TemperamentNegAff = pc.Temperament.NegativeAffectivity
 				out.TemperamentEffCtrl = pc.Temperament.EffortfulControl
 			}
+			out.BirthRegistered = pc.IsBirthRegistered()
+			out.StatelessCohortID = pc.StatelessCohortID
+			out.SocialStratum = pc.SocialStratum
+			out.TraditionalLivelihoodID = pc.TraditionalLivelihoodID
 			if pc.ResidenceCountryID != 0 {
 				if cEnt := ws.Entities.Get(pc.ResidenceCountryID); cEnt != nil {
 					out.CountryName = e.RenderTextRef(lang, cEnt.NameRef)
 					if cc, okC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, e.Components, modern.CompCountry); okC {
 						out.CountryISO3 = cc.ISO3
 						out.Currency = cc.Currency
+						out.ActiveWarKind = cc.ActiveWarKind
 					}
 				}
 			}
@@ -213,6 +218,14 @@ func (e *Engine) WireOverview(lang, timelineID string) wire.OverviewDTO {
 				if ciEnt := ws.Entities.Get(pc.ResidenceCityID); ciEnt != nil {
 					out.CityDefID = ciEnt.DefID
 					out.CityName = e.RenderTextRef(lang, ciEnt.NameRef)
+					if ci, okCi, _ := kernel.GetComponent[modern.CityComponent](ciEnt, e.Components, modern.CompCity); okCi {
+						out.AdminRegion = ci.AdminRegion
+						out.SettlementTier = ci.SettlementTier
+						out.PM25AnnualUgM3 = ci.PM25AnnualUgM3
+						out.PowerOutageMonthlyAvg = ci.PowerOutageMonthlyAvg
+						out.WASHSafeWaterPct = ci.WASHSafeWaterPct
+						out.WildfireHazardPct = int(math.Round(ci.WildfireAnnualProb * 100))
+					}
 				}
 			}
 		}

@@ -361,7 +361,7 @@ func FindActiveVisa(visas []VisaRecord, targetISO3 string, curTick kernel.Tick) 
 		switch kind {
 		case VisaCitizen:
 			return 100
-		case VisaPermanentRes:
+		case VisaPermanentRes, VisaAncestryRepatriation:
 			return 90
 		case VisaSpouseFamily:
 			return 80
@@ -426,8 +426,8 @@ func EvaluateEntryAuthorization(
 		return VisaStatusSanctioned, nil, ""
 	}
 	av := FindActiveVisa(pc.ActiveVisas, target, curTick)
-	if av != nil && av.Kind == VisaPermanentRes {
-		return VisaStatusFreeMove, av, VisaPermanentRes
+	if av != nil && (av.Kind == VisaPermanentRes || av.Kind == VisaAncestryRepatriation) {
+		return VisaStatusFreeMove, av, av.Kind
 	}
 	cits := EffectiveCitizenships(pc, primaryCitISO3)
 	if okBloc, bName := SharesMobilityBloc(cits, target); okBloc {

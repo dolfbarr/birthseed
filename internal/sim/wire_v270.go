@@ -746,6 +746,8 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["heir_letter"] = rf.HeirLetter
 		out.Meta["funeral_wishes"] = rf.FuneralWishes
 		out.Meta["crisis_helplines"] = rf.CrisisHelplines
+		out.Meta["cohort_peers"] = rf.CohortPeers
+		out.Meta["humanitarian_ngos"] = rf.HumanitarianNGOs
 		out.Meta["biography_prompt"] = rf.BiographyPrompt
 		out.Meta["plain_text_summary"] = rf.PlainTextSummary
 		for _, m := range rf.Metrics {

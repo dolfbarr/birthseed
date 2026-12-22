@@ -35,23 +35,25 @@ func registerV0131IdentityCommands(e *Engine) {
 // --- 1. CmdEnterCivilUnion ---
 
 type EnterCivilUnionPayload struct {
-	TargetID kernel.EntityID `json:"target_id"`
-	Prenup   bool            `json:"prenup,omitempty"`
+	TargetID      kernel.EntityID `json:"target_id"`
+	Prenup        bool            `json:"prenup,omitempty"`
+	SurnameChoice string          `json:"surname_choice,omitempty"` // keep | take_partner | partner_takes_actor | both_hyphenate
 }
 
 type enterCivilUnionPlan struct {
-	ActorID     kernel.EntityID
-	TargetID    kernel.EntityID
-	PartnerRel  kernel.RelationID
-	CityID      kernel.EntityID
-	CtryID      kernel.EntityID
-	Currency    kernel.ResourceID
-	TreasuryID  kernel.EntityID
-	HHPoolID    kernel.EntityID
-	DepthUSD    kernel.Amount
-	Fee         kernel.Amount
-	PrenupFee   kernel.Amount
-	ApplyPrenup bool
+	ActorID       kernel.EntityID
+	TargetID      kernel.EntityID
+	PartnerRel    kernel.RelationID
+	CityID        kernel.EntityID
+	CtryID        kernel.EntityID
+	Currency      kernel.ResourceID
+	TreasuryID    kernel.EntityID
+	HHPoolID      kernel.EntityID
+	DepthUSD      kernel.Amount
+	Fee           kernel.Amount
+	PrenupFee     kernel.Amount
+	ApplyPrenup   bool
+	SurnameChoice string
 }
 
 type enterCivilUnionHandler struct{ eng *Engine }
@@ -193,18 +195,19 @@ func (h *enterCivilUnionHandler) Plan(state *kernel.WorldState, payload json.Raw
 		GuaranteedDeltas: deltas,
 		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: enterCivilUnionPlan{
-			ActorID:     actor.ID,
-			TargetID:    target.ID,
-			PartnerRel:  rel.ID,
-			CityID:      pc.ResidenceCityID,
-			CtryID:      pc.ResidenceCountryID,
-			Currency:    cc.Currency,
-			TreasuryID:  cc.TreasuryID,
-			HHPoolID:    cc.HouseholdPoolID,
-			DepthUSD:    city.MonthlyDepthUSD,
-			Fee:         fee,
-			PrenupFee:   prenupFee,
-			ApplyPrenup: applyPrenup,
+			ActorID:       actor.ID,
+			TargetID:      target.ID,
+			PartnerRel:    rel.ID,
+			CityID:        pc.ResidenceCityID,
+			CtryID:        pc.ResidenceCountryID,
+			Currency:      cc.Currency,
+			TreasuryID:    cc.TreasuryID,
+			HHPoolID:      cc.HouseholdPoolID,
+			DepthUSD:      city.MonthlyDepthUSD,
+			Fee:           fee,
+			PrenupFee:     prenupFee,
+			ApplyPrenup:   applyPrenup,
+			SurnameChoice: modern.NormalizeSurnameChoice(p.SurnameChoice),
 		},
 	}, nil
 }
@@ -279,6 +282,15 @@ func (h *enterCivilUnionHandler) Execute(ctx *kernel.TickContext, plan ActionPla
 	if actor := ws.Entities.Get(p.ActorID); actor != nil {
 		if syncAutoPausedDatingProfile(ws, ctx.Components, actor) {
 			ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.dating_profile_paused", nil), nil)
+		}
+		if p.SurnameChoice != "" {
+			if spEnt := ws.Entities.Get(p.TargetID); spEnt != nil {
+				apc, hasA, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+				spc, hasS, _ := kernel.GetComponent[modern.PersonComponent](spEnt, ctx.Components, modern.CompPerson)
+				if hasA && hasS && applyMaritalSurnameChoice(ws, ctx.Components, actor, &apc, spEnt, &spc, "", p.SurnameChoice) {
+					ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.surname_changed", nil), nil)
+				}
+			}
 		}
 	}
 	ctx.Bus.Emit(kernel.Event{

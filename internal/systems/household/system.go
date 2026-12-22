@@ -665,6 +665,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				s.checkBankruptcy(ctx, ent, &pc, city, country)
 				CheckCapitalVisibilityV0102(ctx, ent, &pc, country)
 				s.tickPeakNetWorthCrashShock(ctx, ent, &pc)
+			} else if ent.ID == ws.ActiveActorID {
+				s.routeOrphanMinorGuardian(ctx, ent, &pc)
 			}
 		}
 

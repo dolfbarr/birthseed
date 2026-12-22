@@ -92,6 +92,9 @@ func (e *Engine) applyStoryletChoiceWithInterrupt(ctx *kernel.TickContext, intr 
 	case modern.StoryletPauseReflect:
 		e.resolvePauseAndReflect(ctx, choiceID)
 		return
+	case modern.StoryletFosterAgingOut, modern.StoryletInLawElderCare, modern.StoryletMHCrisisIntervention:
+		e.resolveV2150ProgrammaticInterrupt(ctx, intr, choiceID)
+		return
 	case modern.StoryletHabitCravingSmoking, modern.StoryletHabitCravingAlcohol, modern.StoryletHabitCravingSubstance:
 		e.resolveHabitCraving(ctx, storyletID, choiceID)
 		return

@@ -803,11 +803,19 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife) {
   const farewells = Array.isArray(refMeta.farewells) ? refMeta.farewells : [];
   const trivia = Array.isArray(refMeta.quirky_trivia) ? refMeta.quirky_trivia : [];
   const helplines = Array.isArray(refMeta.crisis_helplines) ? refMeta.crisis_helplines : [];
+  const cohortPeers = Array.isArray(refMeta.cohort_peers) ? refMeta.cohort_peers : [];
+  const ngos = Array.isArray(refMeta.humanitarian_ngos) ? refMeta.humanitarian_ngos : [];
   const ru = state.lang === 'ru';
   let reflectionHTML = '';
   if (refItems.length > 0 || farewells.length > 0) {
     const refRows = refItems.map((m) => `<tr><td class="bold">${esc(m.label)}</td><td class="num">${esc(m.actor_value)}</td><td class="num">${esc(m.benchmark_text)}</td><td class="num accent">${esc(m.delta_text)}</td><td class="muted">${esc(m.source_note)}</td></tr>`).join('');
     const albumChips = refAlbum.slice(0, 8).map((a) => `<span class="pill${a.echoed ? ' pos' : ''}">${esc(a.title)} (${a.age_years}y${a.detail ? ' · ' + esc(a.detail) : ''})</span>`).join(' ');
+    const peersHTML = cohortPeers.length
+      ? `<div class="small-note divider-top"><strong>${esc(ru ? 'Сверстники по миру' : 'Global Cohort Peers')}:</strong> ${cohortPeers.map((p) => `${esc(p.name)} (${esc(p.country_iso3)}) — ${esc(p.summary_text || '')}`).join(' · ')}</div>`
+      : '';
+    const ngosHTML = ngos.length
+      ? `<div class="muted small-note divider-top"><strong>${esc(ru ? 'Мир этой жизни (офлайн-справочник)' : 'The World This Life Met (Offline Directory)')}:</strong> ${ngos.map((n) => `${esc(n.name)} (${esc(n.domain_hint)}) — ${esc(n.focus_text || '')}`).join(' · ')}</div>`
+      : '';
     const epilogueHTML = `
       <div class="divider-top">
         ${refMeta.custom_epitaph ? `<div class="small-note"><em>"${esc(refMeta.custom_epitaph)}"</em></div>` : ''}
@@ -815,6 +823,8 @@ export function renderDeathModal(summary, reflection, onHeir, onNewLife) {
         ${unachieved.length ? `<div class="small-note muted"><strong>${esc(ru ? 'Несбывшиеся мечты' : 'Unachieved Dreams')}:</strong> ${unachieved.map((u) => esc(u)).join(' · ')}</div>` : ''}
         ${estranged.length ? `<div class="small-note warn"><strong>${esc(ru ? 'Отчуждённые близкие' : 'Estranged Kin')}:</strong> ${estranged.map((k) => esc(k)).join(' · ')}</div>` : ''}
         ${trivia.length ? `<div class="kpi-strip divider-top">${trivia.map((q) => `<div class="kpi-box"><div class="kpi-lbl">${esc(q.label)}</div><div class="kpi-val">${esc(q.value)}</div></div>`).join('')}</div>` : ''}
+        ${peersHTML}
+        ${ngosHTML}
         <div class="action-row divider-top">
           <button id="btn-copy-ai-prompt" class="cmd-btn" type="button">${esc(ru ? 'Копировать промпт для внешнего ИИ' : 'Copy Prompt for External AI')}</button>
           <button id="btn-copy-plain-summary" class="cmd-btn" type="button">${esc(ru ? 'Копировать сводку текстом' : 'Copy Plain-Text Life Summary')}</button>

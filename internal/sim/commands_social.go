@@ -284,29 +284,38 @@ func (h *socialActionHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) 
 // --- 2. Marry ---
 
 type MarryPayload struct {
-	TargetID    kernel.EntityID `json:"target_id"`
-	Prenup      bool            `json:"prenup,omitempty"`
-	WeddingTier string          `json:"wedding_tier,omitempty"` // courthouse | modest | lavish
-	Honeymoon   bool            `json:"honeymoon,omitempty"`
+	TargetID            kernel.EntityID `json:"target_id"`
+	Prenup              bool            `json:"prenup,omitempty"`
+	WeddingTier         string          `json:"wedding_tier,omitempty"` // courthouse | modest | lavish
+	Honeymoon           bool            `json:"honeymoon,omitempty"`
+	SurnameChoice       string          `json:"surname_choice,omitempty"`        // keep | take_partner | partner_takes_actor | both_hyphenate | matrilineal
+	PayCulturalTransfer bool            `json:"pay_cultural_transfer,omitempty"` // optional bride price / dowry / prompt mahr
+	MahrDeferredLocal   kernel.Amount   `json:"mahr_deferred_local,omitempty"`   // optional Islamic deferred mahr obligation
+	FirstWifeConsent    bool            `json:"first_wife_consent,omitempty"`    // required where statutory polygyny notice applies
 }
 
 type marryPlan struct {
-	ActorID      kernel.EntityID
-	TargetID     kernel.EntityID
-	PartnerRel   kernel.RelationID
-	CityID       kernel.EntityID
-	CtryID       kernel.EntityID
-	Currency     kernel.ResourceID
-	TreasuryID   kernel.EntityID
-	HHPoolID     kernel.EntityID
-	DepthUSD     kernel.Amount
-	PrenupFee    kernel.Amount
-	RegFee       kernel.Amount
-	WeddingTier  string
-	Honeymoon    bool
-	CeremonyFee  kernel.Amount
-	HoneymoonFee kernel.Amount
-	ApplyPrenup  bool
+	ActorID           kernel.EntityID
+	TargetID          kernel.EntityID
+	PartnerRel        kernel.RelationID
+	CityID            kernel.EntityID
+	CtryID            kernel.EntityID
+	Currency          kernel.ResourceID
+	TreasuryID        kernel.EntityID
+	HHPoolID          kernel.EntityID
+	DepthUSD          kernel.Amount
+	PrenupFee         kernel.Amount
+	RegFee            kernel.Amount
+	WeddingTier       string
+	Honeymoon         bool
+	CeremonyFee       kernel.Amount
+	HoneymoonFee      kernel.Amount
+	ApplyPrenup       bool
+	SurnameChoice     string
+	CulturalCustomKey string
+	CulturalFee       kernel.Amount
+	MahrDeferredLocal kernel.Amount
+	IsPolygyny        bool
 }
 
 type marryHandler struct{ eng *Engine }
@@ -333,10 +342,43 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 			Detail: fmt.Sprintf("marriage requires age 18+ (current age %d)", pc.AgeYears),
 		}
 	}
-	if hasMar, _ := modern.HasActiveLegalMarriage(state, actor.ID); hasMar {
+	activeSpouses := modern.CountActiveLegalSpouses(state, actor.ID)
+	legalLimit := modern.LegalMarriageLimitFor(cc.ISO3, pc)
+	isPolygyny := false
+	if activeSpouses >= legalLimit {
+		detail := "already_married"
+		if legalLimit > 1 {
+			detail = "modern.err.polygyny_limit_reached"
+		}
 		return ActionPlan{}, &ActionBlockedError{
 			Status: wire.ActionStatusCompleted,
-			Detail: "already_married",
+			Detail: detail,
+		}
+	}
+	if activeSpouses > 0 {
+		isPolygyny = true
+		if modern.RequiresFirstWifeNotice(cc.ISO3) && !p.FirstWifeConsent {
+			return ActionPlan{}, &ActionBlockedError{
+				Code:   "modern.err.polygyny_notice_required",
+				Status: wire.ActionStatusPrereq,
+				Detail: "modern.err.polygyny_notice_required",
+			}
+		}
+		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+		minMaint := modern.PolygynyMaintenanceMinMonthly(scaledWage, activeSpouses)
+		car, hasCar, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+		actorIncome := kernel.Amount(0)
+		if hasCar && car.EmployerID != 0 {
+			actorIncome = modern.ConvertCurrencyFX(state, car.MonthlySalary, car.Currency, cc.Currency)
+		}
+		if actorIncome < minMaint && state.Ledger.Balance(actor.ID, cc.Currency) < minMaint*12 {
+			return ActionPlan{}, &ActionBlockedError{
+				Code:          "modern.err.polygyny_maintenance_shortfall",
+				Status:        wire.ActionStatusNeedCash,
+				RequiredMinor: minMaint,
+				RequiredCcy:   cc.Currency,
+				Detail:        "modern.err.polygyny_maintenance_shortfall",
+			}
 		}
 	}
 	if p.TargetID == 0 {
@@ -445,7 +487,22 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 	if p.Honeymoon {
 		honeymoonFee, _ = h.eng.actorHealthServiceCost(state, actor, &city, &cc, modern.HoneymoonBaseUSD, false)
 	}
-	totalCashOut := prenupFee + regFee + ceremonyFee + honeymoonFee
+	var culturalCustomKey string
+	var culturalFee, mahrDeferred kernel.Amount
+	if spec, hasCust := modern.LookupCulturalMarriageTransfer(cc.ISO3, pc.ReligionID); hasCust {
+		scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, state.RedenomFactor[cc.Currency])
+		if p.PayCulturalTransfer {
+			culturalCustomKey = spec.CustomKey
+			culturalFee, _ = kernel.MulDiv(scaledWage, int64(math.Round(spec.DefaultWageMult*100)), 100)
+			if culturalFee < 100 {
+				culturalFee = 100
+			}
+		}
+		if spec.HasDeferredMahr && p.MahrDeferredLocal > 0 {
+			mahrDeferred = p.MahrDeferredLocal
+		}
+	}
+	totalCashOut := prenupFee + regFee + ceremonyFee + honeymoonFee + culturalFee
 	if totalCashOut > 0 && !canAffordWithAutoFX(state, actor.ID, cc.Currency, cc.Currency, totalCashOut) {
 		detail := "insufficient funds for prenuptial drafting"
 		if regFee > 0 && prenupFee == 0 && ceremonyFee == 0 && honeymoonFee == 0 {
@@ -511,22 +568,27 @@ func (h *marryHandler) Plan(state *kernel.WorldState, payload json.RawMessage) (
 		GuaranteedDeltas: deltas,
 		Odds:             &wire.OddsBreakdownDTO{BaseRate: 1.0, FinalOdds: 1.0, Deterministic: true},
 		InternalData: marryPlan{
-			ActorID:      actor.ID,
-			TargetID:     p.TargetID,
-			PartnerRel:   rel.ID,
-			CityID:       pc.ResidenceCityID,
-			CtryID:       pc.ResidenceCountryID,
-			Currency:     cc.Currency,
-			TreasuryID:   cc.TreasuryID,
-			HHPoolID:     cc.HouseholdPoolID,
-			DepthUSD:     city.MonthlyDepthUSD,
-			PrenupFee:    prenupFee,
-			RegFee:       regFee,
-			WeddingTier:  weddingTier,
-			Honeymoon:    p.Honeymoon,
-			CeremonyFee:  ceremonyFee,
-			HoneymoonFee: honeymoonFee,
-			ApplyPrenup:  applyPrenup,
+			ActorID:           actor.ID,
+			TargetID:          p.TargetID,
+			PartnerRel:        rel.ID,
+			CityID:            pc.ResidenceCityID,
+			CtryID:            pc.ResidenceCountryID,
+			Currency:          cc.Currency,
+			TreasuryID:        cc.TreasuryID,
+			HHPoolID:          cc.HouseholdPoolID,
+			DepthUSD:          city.MonthlyDepthUSD,
+			PrenupFee:         prenupFee,
+			RegFee:            regFee,
+			WeddingTier:       weddingTier,
+			Honeymoon:         p.Honeymoon,
+			CeremonyFee:       ceremonyFee,
+			HoneymoonFee:      honeymoonFee,
+			ApplyPrenup:       applyPrenup,
+			SurnameChoice:     modern.NormalizeSurnameChoice(p.SurnameChoice),
+			CulturalCustomKey: culturalCustomKey,
+			CulturalFee:       culturalFee,
+			MahrDeferredLocal: mahrDeferred,
+			IsPolygyny:        isPolygyny,
 		},
 	}, nil
 }
@@ -574,6 +636,19 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 			return err
 		}
 	}
+	if p.CulturalFee > 0 && p.HHPoolID != 0 {
+		depth := p.DepthUSD
+		if depth <= 0 {
+			depth = 1_000_000_000
+		}
+		if err := ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.HHPoolID, p.Currency, p.Currency, p.CulturalFee, depth, "life:cultural_marriage_transfer"); err != nil {
+			return err
+		}
+		ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.cultural_marriage_transfer", map[string]kernel.ParamValue{
+			"Custom": kernel.RefParam(kernel.NewTextRef("modern.marriage_custom."+p.CulturalCustomKey, nil)),
+			"Target": kernel.EntityParam(spouseID),
+		}), nil)
+	}
 	oldStrength := 80.0
 	oldRom := 75.0
 	oldCompat := 0.0
@@ -612,6 +687,9 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 		oldStrength = clampFloat(oldStrength-6, 0, 100)
 	}
 	preservedTags = appendUniqueTag(preservedTags, modern.StageMarried)
+	if p.IsPolygyny {
+		preservedTags = appendUniqueTag(preservedTags, modern.TagPolygynyWife)
+	}
 
 	startNW := modern.EstimateNetWorthUSD(ws, ctx.Components, p.ActorID) + modern.EstimateNetWorthUSD(ws, ctx.Components, spouseID)
 	meta := map[string]float64{
@@ -648,12 +726,19 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 					iso = cc.ISO3
 				}
 			}
-			if hasA && hasS && iso != "" && modern.CountrySurnameNorm(iso) == "shared_family" && apc.BiologicalSex != spc.BiologicalSex {
-				femEnt, femPC, malePC := actor, &apc, spc
-				if apc.BiologicalSex == modern.BioSexMale {
-					femEnt, femPC, malePC = spEnt, &spc, apc
+			if hasA && hasS {
+				if applyMaritalSurnameChoice(ws, ctx.Components, actor, &apc, spEnt, &spc, iso, p.SurnameChoice) && p.SurnameChoice != "" {
+					ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.surname_changed", nil), nil)
 				}
-				alignMarriedSurname(femEnt, femPC, malePC, ctx.Components)
+				if p.MahrDeferredLocal > 0 {
+					apc.MahrDeferredAmount += p.MahrDeferredLocal
+					apc.MahrCurrency = p.Currency
+					apc.MahrCreditorID = spouseID
+					_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, apc)
+					ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.mahr_contracted", map[string]kernel.ParamValue{
+						"Target": kernel.EntityParam(spouseID),
+					}), nil)
+				}
 			}
 			if hasA && hasS && apc.ReligionID != "" && spc.ReligionID != "" && apc.ReligionID != spc.ReligionID {
 				prof, _ := modern.CountryReligionProfileFor(iso)
@@ -715,9 +800,10 @@ func (h *marryHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error {
 // --- 3. Divorce Overhaul (v0.12.1 Marital Property Law, Prenups, Alimony & Ex-Spouse Preservation) ---
 
 type DivorcePayload struct {
-	SpouseID    kernel.EntityID `json:"spouse_id"`
-	Mode        string          `json:"mode,omitempty"`         // "" | "amicable" | "contested" | "annulment"
-	CustodyPref string          `json:"custody_pref,omitempty"` // "" | "shared" | "primary_actor" | "primary_other"
+	SpouseID      kernel.EntityID `json:"spouse_id"`
+	Mode          string          `json:"mode,omitempty"`           // "" | "amicable" | "contested" | "annulment" | "khula"
+	CustodyPref   string          `json:"custody_pref,omitempty"`   // "" | "shared" | "primary_actor" | "primary_other"
+	SurnameChoice string          `json:"surname_choice,omitempty"` // "" | "keep" | "revert_birth"
 }
 
 type divorcePropertySettlement struct {
@@ -763,6 +849,9 @@ type divorcePlan struct {
 	ChildSupportPayer   kernel.EntityID
 	ChildSupportPayee   kernel.EntityID
 	PropertySettlements []divorcePropertySettlement
+	SurnameChoice       string
+	MahrSettlementLocal kernel.Amount
+	MahrCurrency        kernel.ResourceID
 }
 
 type divorceHandler struct{ eng *Engine }
@@ -810,8 +899,15 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 	foreignSpouse := spc.CitizenshipCountryID != 0 && pc.CitizenshipCountryID != 0 && spc.CitizenshipCountryID != pc.CitizenshipCountryID
 
 	mode := p.Mode
-	if mode != "" && mode != "amicable" && mode != "contested" && mode != "annulment" {
+	if mode != "" && mode != "amicable" && mode != "contested" && mode != "annulment" && mode != modern.DivorceModeKhula {
 		return ActionPlan{}, fmt.Errorf("%w: unknown divorce mode %q", ErrInvalidCommand, p.Mode)
+	}
+	if mode == modern.DivorceModeKhula && !modern.SupportsKhulaDivorce(cc.ISO3, pc.ReligionID, pc.BiologicalSex) {
+		return ActionPlan{}, &ActionBlockedError{
+			Code:   "modern.err.khula_not_applicable",
+			Status: wire.ActionStatusBlocked,
+			Detail: "modern.err.khula_not_applicable",
+		}
 	}
 	if law.DivorceAccess == modern.DivorceCivilBanned && !foreignSpouse && !modern.HasPersonalStatusDivorceException(cc.ISO3, modern.ReligionID(pc.ReligionID)) {
 		if mode == "" {
@@ -1127,6 +1223,14 @@ func (h *divorceHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			ChildSupportPayer:   csPayer,
 			ChildSupportPayee:   csPayee,
 			PropertySettlements: propSettlements,
+			SurnameChoice:       modern.NormalizeSurnameChoice(p.SurnameChoice),
+			MahrSettlementLocal: func() kernel.Amount {
+				if mode != modern.DivorceModeKhula && pc.MahrDeferredAmount > 0 && (pc.MahrCreditorID == 0 || pc.MahrCreditorID == spouseID) {
+					return pc.MahrDeferredAmount
+				}
+				return 0
+			}(),
+			MahrCurrency: pc.MahrCurrency,
 		},
 	}, nil
 }
@@ -1307,6 +1411,35 @@ func (h *divorceHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) error
 	actor := ws.Entities.Get(p.ActorID)
 	if actor == nil {
 		return fmt.Errorf("%w: missing actor entity", ErrInvalidCommand)
+	}
+	// v2.15.0 E4: Islamic Khula release vs deferred Mahr settlement & optional revert_birth SurnameChoice.
+	if apc, okA, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okA {
+		if p.Mode == modern.DivorceModeKhula {
+			if apc.MahrDeferredAmount > 0 && (apc.MahrCreditorID == 0 || apc.MahrCreditorID == p.SpouseID) {
+				apc.MahrDeferredAmount = 0
+				apc.MahrCreditorID = 0
+				_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, apc)
+			}
+			ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.khula_divorce", map[string]kernel.ParamValue{
+				"Target": kernel.EntityParam(p.SpouseID),
+			}), nil)
+		} else if p.MahrSettlementLocal > 0 {
+			mCcy := p.MahrCurrency
+			if mCcy == "" {
+				mCcy = p.Currency
+			}
+			if canAffordWithAutoFX(ws, p.ActorID, mCcy, p.Currency, p.MahrSettlementLocal) {
+				_ = ws.Ledger.PayWithAutoFX(ws.Clock.Tick, p.ActorID, p.SpouseID, mCcy, p.Currency, p.MahrSettlementLocal, depth, "divorce:mahr_settlement")
+			}
+			apc.MahrDeferredAmount = 0
+			apc.MahrCreditorID = 0
+			_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, apc)
+		}
+		if p.SurnameChoice == modern.SurnameRevertBirth {
+			if applyMaritalSurnameChoice(ws, ctx.Components, actor, &apc, nil, &modern.PersonComponent{}, "", modern.SurnameRevertBirth) {
+				ctx.RecordChronicle("social", kernel.NewTextRef("modern.chron.surname_changed", nil), nil)
+			}
+		}
 	}
 	deactivateSocialContractKind(ws, actor.ID, "couples_counseling")
 	deactivateSocialContractKind(ws, actor.ID, "ldr_travel")
@@ -2906,54 +3039,4 @@ func resolveMinorGuardianForHeir(ws *kernel.WorldState, comps *kernel.ComponentR
 		}
 	}
 	return 0
-}
-
-func alignMarriedSurname(femEnt *kernel.Entity, femPC *modern.PersonComponent, malePC modern.PersonComponent, comps *kernel.ComponentRegistry) {
-	if femEnt == nil || femPC == nil {
-		return
-	}
-	maleSurEN := statsdb.ExtractSurname(malePC.FullNameEN)
-	maleSurRU := statsdb.ExtractSurname(malePC.FullNameRU)
-	if maleSurEN == "" && maleSurRU == "" {
-		return
-	}
-	decl := ""
-	if domEth := modern.PrimaryEthnicity(malePC.Heritage); domEth != "" {
-		if spec, ok := statsdb.LookupEthnicity(domEth); ok {
-			decl = spec.DeclensionClass
-		}
-	}
-	replaceSur := func(full, targetSur string, inflect func(string, string, bool) string) (string, bool) {
-		if full == "" || targetSur == "" {
-			return full, false
-		}
-		curSur := statsdb.ExtractSurname(full)
-		nextSur := inflect(targetSur, decl, true)
-		if nextSur == "" || strings.EqualFold(curSur, nextSur) {
-			return full, false
-		}
-		if curSur != "" && strings.HasSuffix(full, curSur) {
-			prefix := strings.TrimSpace(strings.TrimSuffix(full, curSur))
-			if prefix != "" {
-				return prefix + " " + nextSur, true
-			}
-		}
-		fields := strings.Fields(full)
-		if len(fields) >= 2 {
-			return strings.Join(fields[:len(fields)-1], " ") + " " + nextSur, true
-		}
-		return full, false
-	}
-	nextEN, chgEN := replaceSur(femPC.FullNameEN, maleSurEN, statsdb.InflectSurnameEN)
-	nextRU, chgRU := replaceSur(femPC.FullNameRU, maleSurRU, statsdb.InflectSurnameRU)
-	if !chgEN && !chgRU {
-		return
-	}
-	femPC.FullNameEN = nextEN
-	femPC.FullNameRU = nextRU
-	femEnt.NameRef = kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
-		"en": kernel.StrParam(nextEN),
-		"ru": kernel.StrParam(nextRU),
-	})
-	_ = kernel.SetComponent(femEnt, comps, modern.CompPerson, *femPC)
 }

@@ -221,3 +221,93 @@ func (s *System) tickGranularMentalHealthRemissionAndOnset(
 	}
 	return changed
 }
+
+// tickSafeMHCrisisGuardrail evaluates prolonged severe untreated depression + extreme stress + isolation (v2.15.0 E5).
+// Always emits >= 2 supportive intervention warnings first. In classroom mode, mortality is 100% disabled
+// and replaced by protective medical-leave hospitalization. Returns (pcChanged, hcChanged, crisisFatal).
+func (s *System) tickSafeMHCrisisGuardrail(
+	ctx *kernel.TickContext,
+	ent *kernel.Entity,
+	pc *modern.PersonComponent,
+	hc *modern.HealthComponent,
+	isActive bool,
+) (pcChanged, hcChanged, crisisFatal bool) {
+	ws := ctx.State
+	if !isActive || pc.AgeYears < 18 {
+		return false, false, false
+	}
+	stress := ent.BaseStats[statStress]
+	dep, hasDep := modern.HasChronic(hc, modern.MHKindDepression)
+	severeUntreated := hasDep && dep.Stage != "managed" && !hc.TherapyActive && !hc.PsychMedActive && stress >= 90.0 && hc.SocialIsolationMonths >= 6
+	if !severeUntreated {
+		if pc.UntreatedSevereMHMonths > 0 {
+			pc.UntreatedSevereMHMonths = 0
+			return true, false, false
+		}
+		return false, false, false
+	}
+
+	pc.UntreatedSevereMHMonths++
+	pcChanged = true
+
+	// Emit up to 2 supportive intervention warnings with therapy / helpline / medical-leave off-ramps before any tail risk.
+	if pc.UntreatedSevereMHMonths == 2 || pc.UntreatedSevereMHMonths == 4 {
+		pc.MHCrisisWarnings++
+		ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.mh_crisis_support_warning", nil), nil)
+		if len(ws.PendingInterrupts) == 0 && !hasPendingInterrupt(ws, modern.StoryletMHCrisisIntervention) {
+			ws.EnqueueInterrupt(kernel.PendingInterrupt{
+				ID:         "intr_" + modern.StoryletMHCrisisIntervention + "_" + formatTickStr(ws.Clock.Tick),
+				StoryletID: modern.StoryletMHCrisisIntervention,
+				Tick:       ws.Clock.Tick,
+				PhaseOrder: int(kernel.PhasePlayer),
+				EventSeq:   ws.NextEventSeq(),
+				Title:      kernel.NewTextRef("modern.story.mh_crisis_intervention.title", nil),
+				Body:       kernel.NewTextRef("modern.story.mh_crisis_intervention.body", nil),
+				Choices: []kernel.InterruptChoice{
+					{ID: "medical_leave", Label: kernel.NewTextRef("modern.story.mh_crisis_intervention.choice_leave", nil)},
+					{ID: "reach_out", Label: kernel.NewTextRef("modern.story.mh_crisis_intervention.choice_reach_out", nil)},
+					{ID: "defer", Label: kernel.NewTextRef("modern.story.mh_crisis_intervention.choice_defer", nil)},
+				},
+			})
+		}
+		return pcChanged, hcChanged, false
+	}
+
+	// After >= 2 warnings and >= 6 months severe untreated crisis:
+	// - Classroom mode: 100% disabled for mortality -> protective medical-leave hospitalization.
+	// - Standard mode: low involuntary statistical mortality tail phrased neutrally.
+	if pc.MHCrisisWarnings >= 2 && pc.UntreatedSevereMHMonths >= 6 {
+		if s.contentFilter == "classroom" {
+			hc.MedicalLeaveUntilTick = ws.Clock.Tick + 3
+			ent.BaseStats[statStress] = kernel.Clamp(stress-30.0, 0, 100)
+			ent.BaseStats[statHealth] = kernel.Clamp(ent.BaseStats[statHealth]+10.0, 0, 100)
+			pc.UntreatedSevereMHMonths = 0
+			hcChanged = true
+			ctx.RecordChronicle("health", kernel.NewTextRef("modern.chron.mh_classroom_medical_leave", nil), nil)
+			return pcChanged, hcChanged, false
+		}
+		if modern.SafeMHCrisisMortalityEligible(s.contentFilter, pc.AgeYears, stress, *hc, *pc) {
+			rng := kernel.SplitRNG(ws.Seed, "mh_crisis_tail", ent.ID, ws.Clock.Tick)
+			if rng.Float64() < 0.03 {
+				pc.DeathCauseKey = modern.DeathCauseSeverePersonalCrisis
+				return true, hcChanged, true
+			}
+		}
+	}
+	return pcChanged, hcChanged, false
+}
+
+func formatTickStr(t kernel.Tick) string {
+	if t <= 0 {
+		return "0"
+	}
+	var buf [20]byte
+	i := len(buf)
+	v := t
+	for v > 0 {
+		i--
+		buf[i] = byte('0' + v%10)
+		v /= 10
+	}
+	return string(buf[i:])
+}

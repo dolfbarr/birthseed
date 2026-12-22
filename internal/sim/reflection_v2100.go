@@ -43,35 +43,37 @@ type MilestoneAlbumEntry struct {
 
 // LifeReflectionView is the 100% offline End-of-Life Milestone Album & SDG / Birth-Cohort Reflection view (v2.10.0).
 type LifeReflectionView struct {
-	BirthCountryISO3       string                  `json:"birth_country_iso3"`
-	BirthCountryName       string                  `json:"birth_country_name"`
-	AgeYears               int                     `json:"age_years"`
-	BirthLifeExpectancy    float64                 `json:"birth_life_expectancy"`
-	BirthUpperSecRate      float64                 `json:"birth_upper_sec_rate"`
-	BirthIncomeGini        float64                 `json:"birth_income_gini"`
-	CountriesVisited       int                     `json:"countries_visited"`
-	MemoryAnchorsTotal     int                     `json:"memory_anchors_total"`
-	MemoryAnchorsEchoed    int                     `json:"memory_anchors_echoed"`
-	CreativeWorksCount     int                     `json:"creative_works_count"`
-	CreativeAwardsCount    int                     `json:"creative_awards_count"`
-	LocalHallRunsCount     int                     `json:"local_hall_runs_count"`
-	LocalHallWealthPct     float64                 `json:"local_hall_wealth_pct"`
-	LocalHallLongevityPct  float64                 `json:"local_hall_longevity_pct"`
-	Metrics                []LifeReflectionMetric  `json:"metrics"`
-	Album                  []MilestoneAlbumEntry   `json:"album"`
-	UnachievedDreams       []string                `json:"unachieved_dreams,omitempty"`
-	EstrangedKin           []string                `json:"estranged_kin,omitempty"`
-	Farewells              []string                `json:"farewells,omitempty"`
-	QuirkyTrivia           []QuirkyTriviaItem      `json:"quirky_trivia,omitempty"`
-	CustomNickname         string                  `json:"custom_nickname,omitempty"`
-	CustomEpitaph          string                  `json:"custom_epitaph,omitempty"`
-	HeirLetter             string                  `json:"heir_letter,omitempty"`
-	FuneralWishes          string                  `json:"funeral_wishes,omitempty"`
-	CrisisHelplines        []modern.CrisisHelpline `json:"crisis_helplines,omitempty"`
-	BiographyPrompt        string                  `json:"biography_prompt,omitempty"`
-	PlainTextSummary       string                  `json:"plain_text_summary,omitempty"`
-	SummaryNote            string                  `json:"summary_note"`
-	OfflinePrivacyFootnote string                  `json:"offline_privacy_footnote"`
+	BirthCountryISO3       string                     `json:"birth_country_iso3"`
+	BirthCountryName       string                     `json:"birth_country_name"`
+	AgeYears               int                        `json:"age_years"`
+	BirthLifeExpectancy    float64                    `json:"birth_life_expectancy"`
+	BirthUpperSecRate      float64                    `json:"birth_upper_sec_rate"`
+	BirthIncomeGini        float64                    `json:"birth_income_gini"`
+	CountriesVisited       int                        `json:"countries_visited"`
+	MemoryAnchorsTotal     int                        `json:"memory_anchors_total"`
+	MemoryAnchorsEchoed    int                        `json:"memory_anchors_echoed"`
+	CreativeWorksCount     int                        `json:"creative_works_count"`
+	CreativeAwardsCount    int                        `json:"creative_awards_count"`
+	LocalHallRunsCount     int                        `json:"local_hall_runs_count"`
+	LocalHallWealthPct     float64                    `json:"local_hall_wealth_pct"`
+	LocalHallLongevityPct  float64                    `json:"local_hall_longevity_pct"`
+	Metrics                []LifeReflectionMetric     `json:"metrics"`
+	Album                  []MilestoneAlbumEntry      `json:"album"`
+	UnachievedDreams       []string                   `json:"unachieved_dreams,omitempty"`
+	EstrangedKin           []string                   `json:"estranged_kin,omitempty"`
+	Farewells              []string                   `json:"farewells,omitempty"`
+	QuirkyTrivia           []QuirkyTriviaItem         `json:"quirky_trivia,omitempty"`
+	CustomNickname         string                     `json:"custom_nickname,omitempty"`
+	CustomEpitaph          string                     `json:"custom_epitaph,omitempty"`
+	HeirLetter             string                     `json:"heir_letter,omitempty"`
+	FuneralWishes          string                     `json:"funeral_wishes,omitempty"`
+	CrisisHelplines        []modern.CrisisHelpline    `json:"crisis_helplines,omitempty"`
+	CohortPeers            []modern.CohortPeerSummary `json:"cohort_peers,omitempty"`
+	HumanitarianNGOs       []modern.HumanitarianNGO   `json:"humanitarian_ngos,omitempty"`
+	BiographyPrompt        string                     `json:"biography_prompt,omitempty"`
+	PlainTextSummary       string                     `json:"plain_text_summary,omitempty"`
+	SummaryNote            string                     `json:"summary_note"`
+	OfflinePrivacyFootnote string                     `json:"offline_privacy_footnote"`
 }
 
 // QueryLifeReflection computes an entirely offline birth-cohort & SDG reflection alongside
@@ -338,7 +340,7 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 	}
 
 	// 2. EstrangedKin (Strength < 25) & 3. Farewells (closest living spouse/partner/children/confidants Strength >= 65).
-	estrangedKinds := []string{kernel.RelParent, kernel.RelChild, kernel.RelSibling, kernel.RelExSpouse}
+	estrangedKinds := []string{kernel.RelParent, kernel.RelChild, kernel.RelSibling, kernel.RelInLaw, kernel.RelExSpouse}
 	farewellKinds := []string{kernel.RelSpouse, kernel.RelCivilPartner, kernel.RelPartner, kernel.RelChild, kernel.RelParent, kernel.RelSibling, kernel.RelFriend}
 	seenEstranged := make(map[kernel.EntityID]bool)
 	seenFarewell := make(map[kernel.EntityID]bool)
@@ -351,7 +353,7 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 	for _, k := range estrangedKinds {
 		for _, edge := range ws.Graph.Outgoing(actor.ID, k) {
 			otherID := edge.OtherEnd(actor.ID)
-			if seenEstranged[otherID] || edge.Strength >= 25 {
+			if seenEstranged[otherID] || (edge.Strength >= 25 && !modern.IsEstrangedEdge(edge)) {
 				continue
 			}
 			other := ws.Entities.Get(otherID)
@@ -434,6 +436,29 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 		}
 	}
 	v.CrisisHelplines = helplines
+
+	// 6. v2.15.0 E5: 3 Deterministic Offline Cohort Peers & Offline Humanitarian NGO Directory ("The World This Life Met").
+	peers := modern.GenerateCohortPeers(ws.Seed, actor.ID, pc.AgeYears, lang)
+	for i := range peers {
+		peers[i].SummaryText = e.RenderTextRef(lang, kernel.NewTextRef(peers[i].MilestoneKey, nil))
+	}
+	v.CohortPeers = peers
+
+	ngoCtx := modern.NGOMatchContext{
+		HadStatelessness:     pc.StatelessCohortID != "",
+		HadUnregisteredBirth: !pc.IsBirthRegistered(),
+		HadWASHOrPoverty:     pc.FamilyWealthClass == modern.FamilyClassExtremePoverty || pc.StartingWealthTier == modern.FamilyClassExtremePoverty,
+		HadWarOrDisaster:     pc.ClimateTPSUntilTick > 0,
+	}
+	if hc, okH, _ := kernel.BorrowComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth); okH && len(hc.Chronics) > 0 {
+		ngoCtx.HadSevereHealth = true
+	}
+	ngos := modern.MatchHumanitarianNGOs(ngoCtx)
+	for i := range ngos {
+		ngos[i].FocusText = e.RenderTextRef(lang, kernel.NewTextRef(ngos[i].FocusKey, nil))
+	}
+	v.HumanitarianNGOs = ngos
+
 	v.BiographyPrompt = e.BuildBiographyPrompt(lang)
 	v.PlainTextSummary = e.BuildPlainTextLifeSummary(lang)
 	return v

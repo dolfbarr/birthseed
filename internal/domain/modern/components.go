@@ -316,6 +316,14 @@ type CountryComponent struct {
 	FiscalDeficitPct float64 `json:"fiscal_deficit_pct,omitempty"`
 	ForeignDebtShare float64 `json:"foreign_debt_share,omitempty"`
 	SovereignRating  string  `json:"sovereign_rating,omitempty"`
+
+	// v2.15.0 Birth registration (UNICEF 2024), citizenship rules & regional/historical war state (omitempty).
+	BirthRegistrationRate   float64     `json:"birth_registration_rate,omitempty"`
+	BirthRegUrbanRuralRatio float64     `json:"birth_reg_urban_rural_ratio,omitempty"`
+	CitizenshipRule         string      `json:"citizenship_rule,omitempty"`
+	ActiveWarKind           string      `json:"active_war_kind,omitempty"`
+	ActiveWarUntilTick      kernel.Tick `json:"active_war_until_tick,omitempty"`
+	ActiveWarRivalISO3      string      `json:"active_war_rival_iso3,omitempty"`
 }
 
 // CityComponent stores local urban market parameters for a KindCity entity.
@@ -339,6 +347,19 @@ type CityComponent struct {
 	ActiveDisasterUntilTick kernel.Tick        `json:"active_disaster_until_tick,omitempty"`
 	LocalPolicingBonusUntil kernel.Tick        `json:"local_policing_bonus_until,omitempty"`
 	LocalEduBonus           float64            `json:"local_edu_bonus,omitempty"`
+
+	// v2.15.0 Subnational structural scalars, wildfire channel & WDI environmental/WASH/grid indicators (omitempty).
+	AdminRegion             string  `json:"admin_region,omitempty"`
+	SettlementTier          string  `json:"settlement_tier,omitempty"` // metro | urban | peri_urban | rural
+	SubnationalLEDeltaYears float64 `json:"subnational_le_delta_years,omitempty"`
+	SubnationalLiteracyMult float64 `json:"subnational_literacy_mult,omitempty"`
+	SubnationalInformalMult float64 `json:"subnational_informal_mult,omitempty"`
+	WildfireAnnualProb      float64 `json:"wildfire_annual_prob,omitempty"`
+	PM25AnnualUgM3          float64 `json:"pm25_annual_ug_m3,omitempty"`        // World Bank WDI EN.ATM.PM25.MC.M3
+	CleanCookingAccessPct   float64 `json:"clean_cooking_access_pct,omitempty"` // World Bank WDI EG.CFT.ACCS.ZS
+	PowerOutageMonthlyAvg   float64 `json:"power_outage_monthly_avg,omitempty"` // World Bank Enterprise Surveys
+	WASHSafeWaterPct        float64 `json:"wash_safe_water_pct,omitempty"`
+	WASHSanitationPct       float64 `json:"wash_sanitation_pct,omitempty"`
 }
 
 // MarketComponent stores sector equity pricing, flow slippage state, and 24-tick price history.
@@ -525,6 +546,7 @@ const (
 	DeathCauseLiverFailure         = "liver_failure"
 	DeathCauseSyndicateRetaliation = "syndicate_retaliation"
 	DeathCauseNaturalDisaster      = "natural_disaster"
+	DeathCauseSeverePersonalCrisis = "severe_personal_crisis"
 	DeathCauseUnknown              = "unknown"
 )
 
@@ -1058,6 +1080,33 @@ type PersonComponent struct {
 	ChildhoodDreamTrack     string                `json:"childhood_dream_track,omitempty"`
 	ChildhoodDreamFulfilled bool                  `json:"childhood_dream_fulfilled,omitempty"`
 	PauseReflectAgesSeen    []int                 `json:"pause_reflect_ages_seen,omitempty"`
+
+	// v2.15.0 Subnational caste/stratum, traditional livelihoods, statelessness, mahr/kafala/foster & crisis/cohort state (omitempty).
+	SocialStratum             string            `json:"social_stratum,omitempty"`
+	TraditionalLivelihoodID   string            `json:"traditional_livelihood_id,omitempty"`
+	BirthUnregistered         bool              `json:"birth_unregistered,omitempty"`
+	StatelessCohortID         string            `json:"stateless_cohort_id,omitempty"`
+	MahrDeferredAmount        kernel.Amount     `json:"mahr_deferred_amount,omitempty"`
+	MahrCurrency              kernel.ResourceID `json:"mahr_currency,omitempty"`
+	MahrCreditorID            kernel.EntityID   `json:"mahr_creditor_id,omitempty"`
+	IsKafalaWard              bool              `json:"is_kafala_ward,omitempty"`
+	IsFosterChild             bool              `json:"is_foster_child,omitempty"`
+	FosterAgingOutPrompted    bool              `json:"foster_aging_out_prompted,omitempty"`
+	MHCrisisWarnings          int               `json:"mh_crisis_warnings,omitempty"`
+	UntreatedSevereMHMonths   int               `json:"untreated_severe_mh_months,omitempty"`
+	CohortPeerCheckinAgesSeen []int             `json:"cohort_peer_checkin_ages_seen,omitempty"`
+}
+
+// IsBirthRegistered reports whether the person's birth is formally registered (defaults to true for pre-v2.15.0 saves).
+func (pc PersonComponent) IsBirthRegistered() bool {
+	return !pc.BirthUnregistered
+}
+
+// SetBirthRegistered updates the birth registration status while keeping zero-value true for backward compatibility.
+func (pc *PersonComponent) SetBirthRegistered(registered bool) {
+	if pc != nil {
+		pc.BirthUnregistered = !registered
+	}
 }
 
 // PlayerJournalNote stores one player-authored 1-line memoir annotation (<= 160 runes, cap 64 per life).
@@ -1327,19 +1376,20 @@ type DelayedInvestigation struct {
 
 // Visa / immigration authorization categories, work rights, tax regimes, entry statuses, and storylets (v0.14.0).
 const (
-	VisaCitizen        = "citizen"
-	VisaFreeMovement   = "free_movement"
-	VisaPermanentRes   = "permanent_res"
-	VisaSkilledWork    = "skilled_work"
-	VisaICT            = "ict"
-	VisaStudent        = "student"
-	VisaPostStudyWork  = "post_study_work"
-	VisaSpouseFamily   = "spouse_family"
-	VisaInvestor       = "investor"
-	VisaAsylum         = "asylum"
-	VisaWorkingHoliday = "working_holiday"
-	VisaDigitalNomad   = "digital_nomad"
-	VisaShortStay      = "short_stay"
+	VisaCitizen              = "citizen"
+	VisaFreeMovement         = "free_movement"
+	VisaPermanentRes         = "permanent_res"
+	VisaSkilledWork          = "skilled_work"
+	VisaICT                  = "ict"
+	VisaStudent              = "student"
+	VisaPostStudyWork        = "post_study_work"
+	VisaSpouseFamily         = "spouse_family"
+	VisaInvestor             = "investor"
+	VisaAsylum               = "asylum"
+	VisaAncestryRepatriation = "ancestry_repatriation"
+	VisaWorkingHoliday       = "working_holiday"
+	VisaDigitalNomad         = "digital_nomad"
+	VisaShortStay            = "short_stay"
 
 	WorkRightFull          = "full"
 	WorkRightEmployerBound = "employer_bound"

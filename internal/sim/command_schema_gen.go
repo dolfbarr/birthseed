@@ -7,6 +7,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"accept_illicit_campaign_funds": {
 		{Name: "direct_kickback", Type: "bool"},
 	},
+	"accept_kinship_guardianship": {
+		{Name: "target_child_id", Type: "entity_id"},
+	},
 	"accept_witness_protection": {
 		{Name: "include_family", Type: "bool"},
 		{Name: "safe_city_id", Type: "entity_id"},
@@ -166,6 +169,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "spouse_id", Type: "entity_id", Required: true},
 		{Name: "mode", Type: "string"},
 		{Name: "custody_pref", Type: "string"},
+		{Name: "surname_choice", Type: "string"},
 	},
 	"donate_charity": {
 		{Name: "amount", Type: "money_minor", Required: true},
@@ -210,6 +214,7 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"enter_civil_union": {
 		{Name: "target_id", Type: "entity_id", Required: true},
 		{Name: "prenup", Type: "bool"},
+		{Name: "surname_choice", Type: "string"},
 	},
 	"enter_competition": {
 		{Name: "discipline", Type: "string"},
@@ -217,6 +222,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"enter_street_race": {
 		{Name: "vehicle_id", Type: "string", Required: true},
 		{Name: "wager_usd", Type: "money_minor", Required: true},
+	},
+	"estrange_relative": {
+		{Name: "target_id", Type: "entity_id", Required: true},
+		{Name: "reconcile", Type: "bool"},
 	},
 	"exit_business": {
 		{Name: "business_id", Type: "entity_id", Required: true},
@@ -320,6 +329,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "prenup", Type: "bool"},
 		{Name: "wedding_tier", Type: "string"},
 		{Name: "honeymoon", Type: "bool"},
+		{Name: "surname_choice", Type: "string"},
+		{Name: "pay_cultural_transfer", Type: "bool"},
+		{Name: "mahr_deferred_local", Type: "money_minor"},
+		{Name: "first_wife_consent", Type: "bool"},
 	},
 	"mentor_child": {
 		{Name: "child_id", Type: "entity_id", Required: true},
@@ -520,6 +533,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "loan_id", Type: "entity_id", Required: true},
 		{Name: "rate_type", Type: "string", Required: true},
 		{Name: "term_months", Type: "int", Required: true},
+	},
+	"register_birth": {
+		{Name: "use_legal_aid", Type: "bool"},
 	},
 	"rehab_program": {
 		{Name: "kind", Type: "string", Required: true},

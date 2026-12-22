@@ -13,6 +13,7 @@ const (
 	HazardCyclone     = "cyclone"
 	HazardFlood       = "flood"
 	HazardDroughtHeat = "drought_heat"
+	HazardWildfire    = "wildfire"
 
 	HazardSeverityModerate     = "moderate"
 	HazardSeverityMajor        = "major"
@@ -40,6 +41,11 @@ var (
 		0.3, 0.3, 0.5, 0.7, 1.1, 1.7,
 		2.2, 2.2, 1.6, 0.8, 0.3, 0.3,
 	}
+	// NH wildfire season peaks Jul–Oct (sums strictly to 12.0).
+	wildfireMonthlyWeightsNH = [12]float64{
+		0.2, 0.2, 0.4, 0.6, 0.9, 1.5,
+		2.2, 2.4, 2.0, 1.0, 0.4, 0.2,
+	}
 )
 
 // HazardCooldownTicks returns per-city per-channel cooldown ticks before another disaster
@@ -48,7 +54,7 @@ func HazardCooldownTicks(channel string) kernel.Tick {
 	switch channel {
 	case HazardSeismic, HazardDroughtHeat:
 		return 24
-	case HazardCyclone, HazardFlood:
+	case HazardCyclone, HazardFlood, HazardWildfire:
 		return 12
 	default:
 		return 12
@@ -88,6 +94,8 @@ func SeasonalDisasterMultiplier(channel string, month int, lat float64) float64 
 		return floodMonthlyWeightsNH[idx]
 	case HazardDroughtHeat:
 		return droughtHeatMonthlyWeightsNH[idx]
+	case HazardWildfire:
+		return wildfireMonthlyWeightsNH[idx]
 	default:
 		return 1.0
 	}
@@ -176,6 +184,8 @@ func ComputeDisasterHealthLoss(
 		baseTable = [3]float64{2.0, 6.0, 12.0}
 	case HazardDroughtHeat:
 		baseTable = [3]float64{2.5, 7.5, 14.0}
+	case HazardWildfire:
+		baseTable = [3]float64{3.0, 8.5, 16.0}
 	default:
 		baseTable = [3]float64{2.0, 6.0, 12.0}
 	}
@@ -233,6 +243,8 @@ func ComputeDisasterConditionDrop(channel, sev string, resilience float64) float
 		baseTable = [3]float64{3.0, 10.0, 20.0}
 	case HazardDroughtHeat:
 		baseTable = [3]float64{0.0, 3.0, 6.0}
+	case HazardWildfire:
+		baseTable = [3]float64{5.0, 14.0, 28.0}
 	default:
 		baseTable = [3]float64{3.0, 9.0, 18.0}
 	}

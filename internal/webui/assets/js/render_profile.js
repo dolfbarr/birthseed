@@ -68,7 +68,10 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions) 
       <div class="card">
         <div class="section-header-row">
           <strong class="card-title">${esc(t('prof.passports'))}</strong>
-          <button class="cmd-btn" data-prof-open="take_language_course" type="button">${esc(t('prof.study_lang'))}</button>
+          <div class="action-row">
+            <button class="cmd-btn" data-prof-open="register_birth" type="button">Register Birth</button>
+            <button class="cmd-btn" data-prof-open="take_language_course" type="button">${esc(t('prof.study_lang'))}</button>
+          </div>
         </div>
         <div class="kv-row"><span class="muted">Passports</span><span class="bold">${esc(passports.join(', ') || m.nationality || '—')}</span></div>
         <div class="kv-row"><span class="muted">Tax Residency</span><span>${esc(m.tax_residency_iso3 || '—')} · ${esc(m.tax_regime_text || '')}</span></div>
@@ -226,7 +229,9 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
         <div class="action-row divider-top">
           <button class="cmd-btn" data-fam-act="try_conceive" type="button">Try to Conceive</button>
           ${fpm.can_start_ivf ? `<button class="cmd-btn" data-fam-act="start_ivf" type="button">IVF (${esc(fpm.ivf_cost)})</button>` : ''}
-          <button class="cmd-btn" data-fam-act="start_adoption" type="button">Adopt Child</button>
+          <button class="cmd-btn" data-fam-act="start_adoption" type="button">Adopt / Kafala</button>
+          <button class="cmd-btn" data-fam-act="become_foster_parent" type="button">Become Foster Parent</button>
+          <button class="cmd-btn" data-fam-act="accept_kinship_guardianship" type="button">Kinship Guardianship</button>
         </div>
       </div>
       <div class="card">
@@ -235,6 +240,7 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
           <div class="sub-card">
             <div class="kv-row"><span class="bold">${esc(p.name)} (${p.age_years}y)</span><span class="pill">${esc(p.care_mode_tx || humanizeEnum(p.care_mode))}</span></div>
             <div class="muted small-note">${esc(p.care_need || '')} · Quality ${p.care_quality}% · ${esc(p.monthly_cost || '')}</div>
+            ${p.person_id ? `<div class="action-row"><button class="cmd-btn" data-estrange-id="${esc(String(p.person_id))}" type="button">Estrange / Cut Ties</button></div>` : ''}
           </div>`).join('') || '<p class="muted">No parents currently requiring elder care.</p>'}
       </div>
     </div>`;
@@ -246,6 +252,13 @@ export function renderKinshipFamilyView(wrap, treeData, contacts, parentingData,
       if (a === 'try_conceive') onApply('family_plan', { mode: 'try_conceive' });
       else if (a === 'start_ivf') onApply('family_plan', { mode: 'start_ivf' });
       else if (a === 'start_adoption') onApply('family_plan', { mode: 'start_adoption' });
+      else if (a === 'become_foster_parent') onApply('become_foster_parent', {});
+      else if (a === 'accept_kinship_guardianship') onApply('accept_kinship_guardianship', {});
+    });
+  });
+  wrap.querySelectorAll('[data-estrange-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (onApply) onApply('estrange_relative', { target_id: Number(btn.dataset.estrangeId) });
     });
   });
 }

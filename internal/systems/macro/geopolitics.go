@@ -9,13 +9,9 @@ import (
 	"birthseed/internal/kernel"
 )
 
-var westernSanctionerISOs = map[string]bool{
-	"USA": true, "DEU": true, "GBR": true, "JPN": true,
-	"SGP": true, "FRA": true, "CAN": true, "AUS": true,
-}
-
-// tickGeopolitics runs quarterly deterministic diplomacy: bilateral sanctions imposition/escalation/lifting,
-// cross-border asset freezes and SFC escrow release, and coalition-driven trade pact / tariff shifts (v1.4.0).
+// tickGeopolitics runs quarterly deterministic diplomacy: data-driven bilateral sanctions imposition/escalation/lifting,
+// cross-border asset freezes and SFC escrow release, evolving RelHistoricalScar memory, coalition-driven trade pacts,
+// and non-graphic historical/regional kinetic wars (v1.4.0 + v2.15.0 E1/E5).
 func tickGeopolitics(ctx *kernel.TickContext) error {
 	ws := ctx.State
 	if ws.Clock.Tick <= 0 || !ws.Clock.IsQuarterBoundary(ws.Clock.Tick) {
@@ -42,14 +38,14 @@ func tickGeopolitics(ctx *kernel.TickContext) error {
 		}
 	}
 
-	// 1. Bilateral sanctions imposition, escalation, and de-escalation.
+	// 1. Data-driven bilateral sanctions imposition, escalation, and de-escalation (v2.15.0 E1).
 	for _, fromID := range countryIDs {
 		fromCC, okF := countries[fromID]
-		if !okF || !westernSanctionerISOs[fromCC.ISO3] {
+		if !okF || !modern.IsSanctionBlocInitiator(fromCC.ISO3) {
 			continue
 		}
 		fromEnt := ws.Entities.Get(fromID)
-		if fromEnt == nil || fromCC.RulingCoalition == modern.CoalitionStateCap || fromEnt.BaseStats[StatStability] < 55.0 {
+		if fromEnt == nil || fromEnt.BaseStats[StatStability] < 55.0 {
 			continue
 		}
 		for _, toID := range countryIDs {
@@ -58,6 +54,9 @@ func tickGeopolitics(ctx *kernel.TickContext) error {
 			}
 			toCC, okT := countries[toID]
 			if !okT {
+				continue
+			}
+			if !modern.CanInitiateSanctionsAgainst(fromCC.ISO3, toCC.ISO3, fromCC.RulingCoalition, fromEnt.BaseStats[StatStability]) {
 				continue
 			}
 			toEnt := ws.Entities.Get(toID)
@@ -148,6 +147,7 @@ func tickGeopolitics(ctx *kernel.TickContext) error {
 					if newStr >= 0.50 {
 						freezeCrossBorderAssetsForPair(ctx, fromID, toID, countries)
 					}
+					adjustHistoricalScar(ws, fromID, toID, -0.08)
 					ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.sanctions_imposed", map[string]kernel.ParamValue{
 						"From": kernel.EntityParam(fromID),
 						"To":   kernel.EntityParam(toID),
@@ -239,7 +239,104 @@ func tickGeopolitics(ctx *kernel.TickContext) error {
 		}
 	}
 
+	// 4. v2.15.0 E1: Evolving RelHistoricalScar decay during peace/trade (+0.02/yr = +0.005/qtr) & E5 Historical/Regional Wars (1960-2026).
+	tickHistoricalScarsAndWars(ctx, countryIDs, countries)
+
 	return nil
+}
+
+func adjustHistoricalScar(ws *kernel.WorldState, a, b kernel.EntityID, delta float64) {
+	if ws == nil || ws.Graph == nil || a == 0 || b == 0 || a == b || delta == 0 {
+		return
+	}
+	for _, rid := range ws.Graph.FindBetween(a, b, kernel.RelHistoricalScar) {
+		if e := ws.Graph.Get(rid); e != nil {
+			e.Strength = kernel.Clamp(e.Strength+delta, -1.0, 1.0)
+			return
+		}
+	}
+	ws.Graph.Add(kernel.Relation{
+		From:      a,
+		To:        b,
+		Kind:      kernel.RelHistoricalScar,
+		Symmetric: true,
+		Strength:  kernel.Clamp(delta, -1.0, 1.0),
+		CreatedAt: ws.Clock.Tick,
+	})
+}
+
+func tickHistoricalScarsAndWars(ctx *kernel.TickContext, countryIDs []kernel.EntityID, countries map[kernel.EntityID]modern.CountryComponent) {
+	ws := ctx.State
+	// A. Decay negative scars slowly with peace/trade (+0.02/yr -> +0.005 per quarter).
+	for _, e := range ws.Graph.ByKind(kernel.RelHistoricalScar) {
+		if e == nil || e.Strength >= 0 {
+			continue
+		}
+		hasSanc := len(ws.Graph.FindBetween(e.From, e.To, kernel.RelSanctions)) > 0
+		if hasSanc {
+			e.Strength = kernel.Clamp(e.Strength-0.005, -1.0, 1.0)
+			continue
+		}
+		heal := 0.005
+		if len(ws.Graph.FindBetween(e.From, e.To, kernel.RelTradePact)) > 0 {
+			heal = 0.0075
+		}
+		e.Strength = math.Min(0, e.Strength+heal)
+	}
+
+	// B. Non-graphic Historical & Regional Kinetic Wars (1960-2026).
+	tpy := int(ws.Clock.Calendar.TicksPerYear)
+	if tpy <= 0 {
+		tpy = 12
+	}
+	calYear := ws.Clock.Calendar.StartYear + int(ws.Clock.Tick)/tpy
+	for _, cid := range countryIDs {
+		cc, ok := countries[cid]
+		if !ok {
+			continue
+		}
+		cEnt := ws.Entities.Get(cid)
+		if cEnt == nil || !cEnt.Alive {
+			continue
+		}
+		war, active := modern.ActiveHistoricalWarFor(cc.ISO3, calYear)
+		changed := false
+		if active {
+			if cc.ActiveWarKind != war.ID {
+				cc.ActiveWarKind = war.ID
+				cc.ActiveWarUntilTick = ws.Clock.Tick + 12
+				cc.ActiveWarRivalISO3 = war.RivalISO3
+				changed = true
+				if ws.ActiveActorID != 0 {
+					if actor := ws.Entities.Get(ws.ActiveActorID); actor != nil && actor.Alive {
+						if pc, okP, _ := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson); okP && pc.ResidenceCountryID == cid {
+							if war.TriggersAsylum && pc.ClimateTPSUntilTick < ws.Clock.Tick+12 {
+								pc.ClimateTPSUntilTick = ws.Clock.Tick + 12
+								pc.ClimateTPSOriginISO3 = cc.ISO3
+								_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+							}
+							ctx.RecordChronicle("world", kernel.NewTextRef("modern.chron.regional_war_shock", map[string]kernel.ParamValue{
+								"Country": kernel.EntityParam(cid),
+							}), nil)
+						}
+					}
+				}
+			} else if cc.ActiveWarUntilTick <= ws.Clock.Tick+3 {
+				cc.ActiveWarUntilTick = ws.Clock.Tick + 12
+				changed = true
+			}
+			// Non-graphic economic rationing/inflation pressure during active kinetic conflict.
+			cEnt.BaseStats["modern:stat:inflation"] = kernel.Clamp(cEnt.BaseStats["modern:stat:inflation"]+war.InflationBump*0.12, -0.05, 0.45)
+		} else if cc.ActiveWarKind != "" && ws.Clock.Tick >= cc.ActiveWarUntilTick {
+			cc.ActiveWarKind = ""
+			cc.ActiveWarUntilTick = 0
+			cc.ActiveWarRivalISO3 = ""
+			changed = true
+		}
+		if changed {
+			_ = kernel.SetComponent(cEnt, ctx.Components, modern.CompCountry, cc)
+		}
+	}
 }
 
 // ApplySanctionsAssetFreezeAudit freezes cross-border assets for active Tier-2+ sanctions
@@ -312,7 +409,7 @@ func freezeCrossBorderAssetsForPair(ctx *kernel.TickContext, sanctionerID, targe
 		}
 
 		changedPC := false
-		if targetNexus && westernSanctionerISOs[sancCC.ISO3] && pc.OffshoreBalanceUSD > pc.FrozenOffshoreUSD {
+		if targetNexus && modern.IsSanctionBlocInitiator(sancCC.ISO3) && pc.OffshoreBalanceUSD > pc.FrozenOffshoreUSD {
 			pc.FrozenOffshoreUSD = pc.OffshoreBalanceUSD
 			changedPC = true
 		}

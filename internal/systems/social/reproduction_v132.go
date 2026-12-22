@@ -366,8 +366,14 @@ func (s *System) spawnDeliveredChildren(
 		}
 	}
 	surnameParent := parentAPC
-	if hasOtherP && modern.CountrySurnameNorm(childISO) != "matrilineal" {
-		if parentAPC.BiologicalSex != modern.BioSexMale && parentBPC.BiologicalSex == modern.BioSexMale {
+	isMatrilineal := modern.IsMatrilinealCommunity(chHeritage, childISO)
+	if hasOtherP {
+		if isMatrilineal {
+			// Matrilineal community (Minangkabau, Khasi, Akan): inherit mother's family surname.
+			if parentAPC.BiologicalSex != modern.BioSexFemale && parentBPC.BiologicalSex == modern.BioSexFemale {
+				surnameParent = &parentBPC
+			}
+		} else if parentAPC.BiologicalSex != modern.BioSexMale && parentBPC.BiologicalSex == modern.BioSexMale {
 			surnameParent = &parentBPC
 		}
 	}
@@ -475,15 +481,59 @@ func (s *System) spawnDeliveredChildren(
 		if len(heritageLangs) > 0 {
 			heritagePlan = modern.HeritagePlanHomeOnly
 		}
-		_ = kernel.SetComponent(child, ctx.Components, modern.CompPerson, modern.PersonComponent{
+		// v2.15.0 E3: Country citizenship acquisition rules (jus soli vs jus sanguinis vs GCC citizen-only) & UNICEF 2024 birth registration.
+		var birthRegion string
+		var birthGDP float64
+		var birthTier string
+		if birthCtryEnt := ws.Entities.Get(actorPC.ResidenceCountryID); birthCtryEnt != nil {
+			if bcc, okBC, _ := kernel.GetComponent[modern.CountryComponent](birthCtryEnt, ctx.Components, modern.CompCountry); okBC {
+				birthRegion = bcc.Region
+				birthGDP = bcc.GDPPerCapitaUSD
+			}
+		}
+		if birthCityEnt := ws.Entities.Get(actorPC.ResidenceCityID); birthCityEnt != nil {
+			if bci, okCi, _ := kernel.GetComponent[modern.CityComponent](birthCityEnt, ctx.Components, modern.CompCity); okCi {
+				birthTier = bci.SettlementTier
+			}
+		}
+		var parentACits, parentBCits []string
+		if pACtry := ws.Entities.Get(parentAPC.CitizenshipCountryID); pACtry != nil {
+			if pcc, okPC, _ := kernel.GetComponent[modern.CountryComponent](pACtry, ctx.Components, modern.CompCountry); okPC {
+				parentACits = modern.EffectiveCitizenships(*parentAPC, pcc.ISO3)
+			}
+		}
+		if hasOtherP {
+			if pBCtry := ws.Entities.Get(parentBPC.CitizenshipCountryID); pBCtry != nil {
+				if pcc, okPC, _ := kernel.GetComponent[modern.CountryComponent](pBCtry, ctx.Components, modern.CompCountry); okPC {
+					parentBCits = modern.EffectiveCitizenships(parentBPC, pcc.ISO3)
+				}
+			}
+		}
+		citOutcome := modern.ResolveNewbornCitizenship(
+			childISO, birthRegion, birthGDP, birthTier, parentACits, parentBCits,
+			kernel.SplitRNG(ws.Seed, "child_cit_v2150", child.ID, ws.Clock.Tick),
+		)
+		childCitCountryID := actorPC.ResidenceCountryID
+		if len(citOutcome.CitizenshipISO3s) > 0 && !strings.EqualFold(citOutcome.CitizenshipISO3s[0], childISO) {
+			for _, cid := range ws.Entities.ByKind(kernel.KindCountry) {
+				if cEnt := ws.Entities.Get(cid); cEnt != nil {
+					if cc, okCC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okCC && strings.EqualFold(cc.ISO3, citOutcome.CitizenshipISO3s[0]) {
+						childCitCountryID = cid
+						break
+					}
+				}
+			}
+		}
+		childPC := modern.PersonComponent{
 			FullNameEN: chIdent.FullNameEN, FullNameRU: chIdent.FullNameRU, PatronymicRU: patronymicRU,
 			NationalityEN: chIdent.NationalityEN, NationalityRU: chIdent.NationalityRU,
 			BiologicalSex: chSex, GenderIdentity: chGender, RomanticOrientation: chOrient, TransitionState: modern.TransitionNone,
 			Heritage: chHeritage, CulturePoolID: chPool,
 			ReligionID: string(chRel), UpbringingReligionID: string(chRel), Religiosity: string(chObs),
 			BirthCityID: actorPC.ResidenceCityID, BirthTick: ws.Clock.Tick, AgeYears: 0,
-			CitizenshipCountryID: actorPC.ResidenceCountryID, ResidenceCountryID: actorPC.ResidenceCountryID,
-			ResidenceCityID: actorPC.ResidenceCityID, TaxResidencyCountryID: actorPC.ResidenceCountryID,
+			CitizenshipCountryID: childCitCountryID, CitizenshipISO3s: citOutcome.CitizenshipISO3s,
+			ResidenceCountryID: actorPC.ResidenceCountryID,
+			ResidenceCityID:    actorPC.ResidenceCityID, TaxResidencyCountryID: actorPC.ResidenceCountryID,
 			LifestyleTier:    modern.LifestyleModest,
 			BandwidthCap:     modern.PersonalBandwidthCap(chApt.Innate, chApt.CongenitalTraits),
 			Innate:           chApt.Innate,
@@ -493,7 +543,10 @@ func (s *System) spawnDeliveredChildren(
 			HeritageLangIDs:   heritageLangs,
 			HeritageLangPlan:  heritagePlan,
 			ChildhoodGifts:    modern.SampleChildhoodGifts(childLat, kernel.SplitRNG(ws.Seed, "child_gifts", child.ID, ws.Clock.Tick)),
-		})
+			StatelessCohortID: citOutcome.StatelessCohortID,
+		}
+		childPC.SetBirthRegistered(citOutcome.BirthRegistered)
+		_ = kernel.SetComponent(child, ctx.Components, modern.CompPerson, childPC)
 		tags := []string{"origin:" + resolvedOrigin}
 		if jointCustody {
 			tags = append(tags, "custody:joint")

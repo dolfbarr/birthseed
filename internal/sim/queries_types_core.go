@@ -83,6 +83,14 @@ type HUDView struct {
 	AutopilotEnabled           bool
 	AutopilotPreset            string
 	AutopilotMilestones        modern.MilestoneGuardrails
+	BirthRegistered            bool
+	StatelessCohortID          string
+	SocialStratum              string
+	TraditionalLivelihoodID    string
+	ActiveWarKind              string
+	PM25AnnualUgM3             float64
+	PowerOutageMonthlyAvg      float64
+	WASHSafeWaterPct           float64
 	AutopilotPausedReasonKey   string
 	AutopilotPausedNote        string
 	ActiveDisasterKind         string

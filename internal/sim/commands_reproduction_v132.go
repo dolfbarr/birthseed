@@ -981,8 +981,12 @@ func (e *Engine) resolveV0132ReproductionStoryletChoice(ctx *kernel.TickContext,
 					chDecl = spec.DeclensionClass
 				}
 			}
+			isKafala := modern.UsesKafalaInsteadOfAdoption(childISO, pc.ReligionID)
 			var chIdent statsdb.GeneratedIdentity
-			if chPool != "" && surnameEN != "" {
+			if isKafala {
+				// Kafala guardianship preserves the child's birth lineage and surname.
+				chIdent = statsdb.GenerateIdentityForSex(chRNG, childISO, chSex)
+			} else if chPool != "" && surnameEN != "" {
 				chIdent = statsdb.GenerateRelativeIdentityForPool(chRNG, childISO, chPool, surnameEN, surnameRU, chDecl, &femaleChild)
 			} else if surnameEN != "" {
 				chIdent = statsdb.GenerateRelativeIdentity(chRNG, childISO, surnameEN, surnameRU, &femaleChild)
@@ -1033,8 +1037,12 @@ func (e *Engine) resolveV0132ReproductionStoryletChoice(ctx *kernel.TickContext,
 				CongenitalTraits:      chApt.CongenitalTraits,
 				RevealedCongenital:    chApt.RevealedCongenital,
 				Traits:                []string{"curious"},
+				IsKafalaWard:          isKafala,
 			})
 			adoptTags := []string{"origin:adopted"}
+			if isKafala {
+				adoptTags = append(adoptTags, modern.TagKafalaWard)
+			}
 			var actorMeta map[string]float64
 			var otherMeta map[string]float64
 			if ad.PartnerID != 0 {
