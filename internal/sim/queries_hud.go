@@ -317,6 +317,21 @@ func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
 			})
 		}
 
+		isHosp := modern.IsHospitalityArchetype(archID)
+		opsNorm := modern.NormalizeHospitalityOps(fc.HospitalityOps)
+		venueCount := opsNorm.VenueCount
+		if !isHosp && fc.HospitalityOps == nil {
+			venueCount = 1
+		}
+		canExpandVenue := modern.IsVenueExpandableArchetype(archID) &&
+			fc.Headcount < modern.VenueExpansionMaxStaffCap &&
+			venueCount < modern.MaxSMBVenueCount
+		expandCost := modern.ComputeVenueExpansionCost(scaledWage, venueCount, archID)
+		menuTierText := ""
+		if isHosp {
+			menuTierText = e.RenderTextRef(lang, kernel.NewTextRef("modern.hosp.menu."+opsNorm.MenuTier, nil))
+		}
+
 		out = append(out, BusinessRow{
 			BusinessID:             ent.ID,
 			Name:                   e.RenderTextRef(lang, ent.NameRef),
@@ -385,6 +400,19 @@ func (e *Engine) QueryBusinesses(lang string) []BusinessRow {
 			FrozenByCountryID: fc.FrozenByCountryID,
 			Ticker:            fc.Ticker,
 			CapTable:          capRows,
+			IsHospitality:     isHosp,
+			VenueCount:        venueCount,
+			CanExpandVenue:    canExpandVenue,
+			ExpandVenueCost:   expandCost,
+			MenuTier:          opsNorm.MenuTier,
+			MenuTierText:      menuTierText,
+			OriginCuisineISO3: opsNorm.OriginCuisineISO3,
+			KitchenFOHRatio:   opsNorm.KitchenFOHRatio,
+			HygieneBudgetTier: opsNorm.HygieneBudgetTier,
+			HygieneScore:      opsNorm.HygieneScore,
+			StarRating:        opsNorm.StarRating,
+			ReputationScore:   opsNorm.ReputationScore,
+			ReviewTrend:       opsNorm.ReviewTrend,
 		})
 	}
 	return out

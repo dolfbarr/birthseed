@@ -1174,6 +1174,12 @@ func (s *System) computeStressContext(
 		if csAct, hasCS, _ := kernel.BorrowComponent[modern.CreativeStudioComponent](ent, ctx.Components, modern.CompCreative); hasCS && csAct != nil {
 			used += modern.ActiveCreativeBandwidth(*csAct)
 		}
+		if invBW := modern.ActiveInventorBandwidth(pc.Prototypes); invBW > 0 {
+			used += invBW
+		}
+		if spBW := modern.ActiveSportsBandwidth(pc.SportsProfile); spBW > 0 {
+			used += spBW
+		}
 		socAct, hasSocAct, _ := kernel.BorrowComponent[modern.SocialProfileComponent](ent, ctx.Components, modern.CompSocial)
 		if hasSocAct && socAct.DatingProfile.Active {
 			used += modern.DatingProfileBWCost

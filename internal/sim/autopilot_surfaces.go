@@ -703,6 +703,32 @@ func buildInterruptCandidate(prof modern.CharacterProfile, pc modern.PersonCompo
 		case "accept":
 			cand.Outcome = modern.OutcomeVector{NetWorthDeltaUSD: float64(head.Amount) * 0.15, StressDelta: -6}
 		}
+	case modern.StoryletHospitalityInspection:
+		switch ch.ID {
+		case "standard_audit":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{RiskExposure: 0.2}
+		default:
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: head.Amount, StressDelta: -1}
+		}
+	case modern.StoryletHospitalityFoodCritic:
+		switch ch.ID {
+		case "serve_house_menu":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 2}
+		default:
+			cand.Outcome = modern.OutcomeVector{CashCostUSD: head.Amount, SocialDelta: 5}
+		}
+	case modern.StoryletRetireBizDisposition:
+		switch ch.ID {
+		case "keep_passive_gm":
+			cand.IsEssential = true
+			cand.Outcome = modern.OutcomeVector{StressDelta: -2}
+		case "sell_equity":
+			cand.Outcome = modern.OutcomeVector{NetWorthDeltaUSD: float64(head.Amount) * 0.10, StressDelta: -4}
+		default:
+			cand.Outcome = modern.OutcomeVector{SocialDelta: 4, StressDelta: -3}
+		}
 	case modern.StoryletBeliefWorldviewCrossroads:
 		switch ch.ID {
 		case "affirm_upbringing":

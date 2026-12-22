@@ -279,7 +279,7 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		}
 		noiseScale := 0.05
 		noiseClamp := 0.15
-		if arch == modern.BizArchetypeFranchiseUnit {
+		if modern.IsFranchiseArchetype(arch) {
 			noiseScale = 0.02
 			noiseClamp = 0.06
 		}
@@ -321,6 +321,9 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		revMult, maxRevClamp := computeArchetypeRevMult(
 			ctx, ws, fc, arch, gdp, secBonus, priceMult, mktBoost, warPenalty, noise, shockRevMult,
 			usingOwnPremises, ownerID, ownerEdu, ownerRep, ownerTags,
+		)
+		revMult, maxRevClamp = applyV2120HospitalityAndFranchiseRevMod(
+			ws, ctx.Components, &fc, arch, cc.ISO3, ownerPC, hasOwnerPC, revMult, maxRevClamp,
 		)
 		if premisesRenovBonus {
 			revMult = kernel.Clamp(revMult*1.05, 0.40, maxRevClamp)
@@ -398,13 +401,15 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 		franchisorInflow := applyFranchisorRoyaltyTick(ws, bid, &fc, cc.HouseholdPoolID, scaledWage)
 		totalRevenue := revenue + franchisorInflow
 		var royaltyPaid kernel.Amount
-		if arch == modern.BizArchetypeFranchiseUnit && cc.HouseholdPoolID != 0 && revenue > 0 {
+		if modern.IsFranchiseArchetype(arch) && cc.HouseholdPoolID != 0 && revenue > 0 {
 			rBps := fc.FranchiseRoyaltyBps
 			if rBps <= 0 {
 				rBps = archSpec.RoyaltyBps
 				fc.FranchiseRoyaltyBps = rBps
 			}
-			royaltyAmt, _ := kernel.MulDiv(revenue, rBps, 10_000)
+			_, extraBps := modern.RegionalFranchiseSaturationFactor(cc.ISO3, arch)
+			effRoyaltyBps := rBps + extraBps
+			royaltyAmt, _ := kernel.MulDiv(revenue, effRoyaltyBps, 10_000)
 			if royaltyAmt > 0 {
 				royaltyPaid = minAmount(royaltyAmt, ws.Ledger.Balance(bid, fc.Currency))
 				if royaltyPaid > 0 {
@@ -452,10 +457,13 @@ func (s *System) tickBusinesses(ctx *kernel.TickContext) error {
 			_ = ws.Ledger.Transfer(ws.Clock.Tick, bid, cc.HouseholdPoolID, fc.Currency, premisesCost, premisesReason, false)
 		}
 
+		// v2.12.0 Hospitality hygiene upkeep, score/reputation drift, and inspection/critic interrupts.
+		hygieneSpent := tickHospitalityOpsMonthly(ctx, ws, bid, &fc, arch, cc, scaledWage, ownerID)
+
 		fc.MonthlyRevenue = totalRevenue
 		fc.MonthlyPayroll = totalPayroll
 		fc.MonthlyPremisesCost = premisesCost
-		ebitda := totalRevenue - royaltyPaid - totalPayroll - mktCost - lobbyFee - premisesCost
+		ebitda := totalRevenue - royaltyPaid - totalPayroll - mktCost - lobbyFee - premisesCost - hygieneSpent
 		if len(fc.TrailingEBITDA) < 24 {
 			fc.TrailingEBITDA = append(fc.TrailingEBITDA, ebitda)
 		} else {
@@ -876,6 +884,20 @@ func computeArchetypeRevMult(
 	case modern.BizArchetypeFranchiseUnit:
 		maxClamp = 3.10
 		extraMult *= 1.12
+	case modern.BizArchetypeSmallRetailShop:
+		maxClamp = 3.00
+		macroSlope = gdp * 2.2
+		if usingOwnPremises {
+			extraAdd += 0.14
+		}
+	case modern.BizArchetypeConvenienceMiniMart:
+		maxClamp = 3.05
+		macroSlope = gdp * 1.6
+		extraMult *= 1.08
+	case modern.BizArchetypeSpecialtyCafeChain:
+		maxClamp = 3.25
+		macroSlope = gdp * 2.6
+		extraMult *= 1.10
 	}
 
 	base := (1.15 + macroSlope + secBonus + extraAdd) * effProd * priceMult * mktBoost * warPenalty * noise * shockRevMult * extraMult

@@ -571,6 +571,20 @@ type BusinessRow struct {
 	FrozenByCountryID      kernel.EntityID
 	Ticker                 string
 	CapTable               []CapTableRowDTO
+	// v2.12.0 B1 Hospitality & Multi-Venue SMB Operations
+	IsHospitality     bool
+	VenueCount        int
+	CanExpandVenue    bool
+	ExpandVenueCost   kernel.Amount
+	MenuTier          string
+	MenuTierText      string
+	OriginCuisineISO3 string
+	KitchenFOHRatio   float64
+	HygieneBudgetTier string
+	HygieneScore      float64
+	StarRating        int
+	ReputationScore   float64
+	ReviewTrend       float64
 }
 
 // SuccessionHeirRow projects a potential heir or successor for the End-of-Life & Succession screen.

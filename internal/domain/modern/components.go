@@ -476,6 +476,9 @@ type FirmComponent struct {
 	// v2.11.0 Real-Sim Payroll Integrity: employer payroll arrears & streak when firm cash is exhausted (omitempty).
 	PayrollArrears       kernel.Amount `json:"payroll_arrears,omitempty"`
 	PayrollArrearsStreak int           `json:"payroll_arrears_streak,omitempty"`
+
+	// v2.12.0 Hands-On Hospitality, Ethnic Cuisine & Multi-Venue SMB Operations (omitempty for golden snapshot compat).
+	HospitalityOps *HospitalityOpsState `json:"hospitality_ops,omitempty"`
 }
 
 // JournalPoint captures one periodic snapshot of the character's life trajectory for the Life Journal Graph.
@@ -1032,6 +1035,10 @@ type PersonComponent struct {
 	ActiveSideHustles     []ActiveSideHustleRecord `json:"active_side_hustles,omitempty"`
 	EnrolledDegrees       []EnrolledDegree         `json:"enrolled_degrees,omitempty"`
 	ActiveLanguageCourses []string                 `json:"active_language_courses,omitempty"`
+
+	// v2.12.0 Inventor's Lab prototypes (capped <= 16) and Pro/Combat Sports career profile (omitempty for golden snapshot compat).
+	Prototypes    []PrototypeProject `json:"prototypes,omitempty"`
+	SportsProfile *SportsCareerState `json:"sports_profile,omitempty"`
 }
 
 // CapitalTaxLedger tracks annual realized capital gains/losses, loss carryforward, and wash-sale windows (v1.4.0).

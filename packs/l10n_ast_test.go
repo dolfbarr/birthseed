@@ -179,6 +179,7 @@ func TestL10nASTAllCodeKeysExistAndMatchParams(t *testing.T) {
 		"modern.business.archetype.": {
 			"standard", "private_practice", "saas_digital", "agency_consultancy",
 			"hospitality_venue", "trades_contractor", "franchise_unit",
+			"small_retail_shop", "convenience_mini_mart", "specialty_cafe_chain",
 		},
 		"modern.property.class.": {
 			"residential", "residential_multifamily", "land_agri_timber",

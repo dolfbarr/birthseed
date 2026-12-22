@@ -10,13 +10,16 @@ import (
 // Canonical business operating archetypes (v0.20.1).
 // Empty Archetype ("") normalizes to BizArchetypeStandard to preserve legacy/CI behavior.
 const (
-	BizArchetypeStandard          = "standard"
-	BizArchetypePrivatePractice   = "private_practice"
-	BizArchetypeSaaSDigital       = "saas_digital"
-	BizArchetypeAgencyConsultancy = "agency_consultancy"
-	BizArchetypeHospitalityVenue  = "hospitality_venue"
-	BizArchetypeTradesContractor  = "trades_contractor"
-	BizArchetypeFranchiseUnit     = "franchise_unit"
+	BizArchetypeStandard            = "standard"
+	BizArchetypePrivatePractice     = "private_practice"
+	BizArchetypeSaaSDigital         = "saas_digital"
+	BizArchetypeAgencyConsultancy   = "agency_consultancy"
+	BizArchetypeHospitalityVenue    = "hospitality_venue"
+	BizArchetypeTradesContractor    = "trades_contractor"
+	BizArchetypeFranchiseUnit       = "franchise_unit"
+	BizArchetypeSmallRetailShop     = "small_retail_shop"
+	BizArchetypeConvenienceMiniMart = "convenience_mini_mart"
+	BizArchetypeSpecialtyCafeChain  = "specialty_cafe_chain"
 
 	// FranchiseRoyaltyDefaultBps defines the canonical 7.00% gross revenue royalty paid by franchisees.
 	FranchiseRoyaltyDefaultBps int64 = 700
@@ -159,6 +162,108 @@ var canonicalBusinessArchetypes = []BusinessArchetypeSpec{
 		AutoDNV:            false,
 		Franchisable:       false,
 	},
+	{
+		ID:                 BizArchetypeSmallRetailShop,
+		AllowedSectors:     []string{"consumer", "real_estate"},
+		MinSeedMult:        1.4,
+		InitHeadcount:      3,
+		MaxHeadcount:       28,
+		FailureHazardMult:  0.92,
+		PricingLocked:      false,
+		RoyaltyBps:         0,
+		PremisesMarketMult: 0.95,
+		OwnedCRECarryPct:   30,
+		ExitMultipleMin:    3.0,
+		ExitMultipleMax:    3.8,
+		AutoDNV:            false,
+		Franchisable:       false,
+	},
+	{
+		ID:                 BizArchetypeConvenienceMiniMart,
+		AllowedSectors:     []string{"consumer", "real_estate"},
+		MinSeedMult:        1.8,
+		InitHeadcount:      5,
+		MaxHeadcount:       28,
+		FailureHazardMult:  0.68,
+		PricingLocked:      true,
+		RoyaltyBps:         850, // 8.5% gross revenue franchise royalty
+		PremisesMarketMult: 1.15,
+		OwnedCRECarryPct:   35,
+		ExitMultipleMin:    3.4,
+		ExitMultipleMax:    4.1,
+		AutoDNV:            false,
+		Franchisable:       false,
+	},
+	{
+		ID:                 BizArchetypeSpecialtyCafeChain,
+		AllowedSectors:     []string{"consumer", "real_estate"},
+		MinSeedMult:        2.0,
+		InitHeadcount:      5,
+		MaxHeadcount:       28,
+		FailureHazardMult:  0.76,
+		PricingLocked:      true,
+		RoyaltyBps:         750, // 7.5% gross revenue franchise royalty
+		PremisesMarketMult: 1.25,
+		OwnedCRECarryPct:   35,
+		ExitMultipleMin:    3.5,
+		ExitMultipleMax:    4.3,
+		AutoDNV:            false,
+		Franchisable:       false,
+	},
+}
+
+// IsFranchiseArchetype reports whether archID operates under a franchisor royalty & pricing lock.
+func IsFranchiseArchetype(archID string) bool {
+	switch NormalizeBusinessArchetype(archID) {
+	case BizArchetypeFranchiseUnit, BizArchetypeConvenienceMiniMart, BizArchetypeSpecialtyCafeChain:
+		return true
+	default:
+		return false
+	}
+}
+
+// IsHospitalityArchetype reports whether archID supports hands-on hospitality & menu/hygiene ops.
+func IsHospitalityArchetype(archID string) bool {
+	switch NormalizeBusinessArchetype(archID) {
+	case BizArchetypeHospitalityVenue, BizArchetypeSpecialtyCafeChain:
+		return true
+	default:
+		return false
+	}
+}
+
+// IsVenueExpandableArchetype reports whether a small/mid-size (<30 staff) business can open additional venues.
+func IsVenueExpandableArchetype(archID string) bool {
+	switch NormalizeBusinessArchetype(archID) {
+	case BizArchetypeHospitalityVenue, BizArchetypeSmallRetailShop, BizArchetypeFranchiseUnit,
+		BizArchetypeConvenienceMiniMart, BizArchetypeSpecialtyCafeChain:
+		return true
+	default:
+		return false
+	}
+}
+
+// RegionalFranchiseSaturationFactor models empirical high-saturation convenience & specialty-cafe
+// competition and franchisor royalty squeeze in East Asian dense urban markets (e.g., KOR/JPN/TWN/HKG/SGP).
+func RegionalFranchiseSaturationFactor(iso3, archID string) (marginMult float64, extraRoyaltyBps int64) {
+	norm := NormalizeBusinessArchetype(archID)
+	if norm != BizArchetypeConvenienceMiniMart && norm != BizArchetypeSpecialtyCafeChain {
+		return 1.0, 0
+	}
+	switch iso3 {
+	case "KOR":
+		if norm == BizArchetypeConvenienceMiniMart {
+			return 0.88, 250 // intense convenience store density & elevated brand royalty share
+		}
+		return 0.86, 200 // extreme specialty cafe saturation
+	case "JPN", "TWN", "HKG", "SGP":
+		if norm == BizArchetypeConvenienceMiniMart {
+			return 0.91, 150
+		}
+		return 0.92, 120
+	default:
+		return 1.0, 0
+	}
 }
 
 // CanonicalBusinessArchetypes returns a defensive copy of all supported archetypes in display order.

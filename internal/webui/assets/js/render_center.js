@@ -282,6 +282,56 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions) {
         ${buyoutAmt ? `<div class="action-row"><button class="cmd-btn" data-sell-catalog="1" type="button">${esc(ru ? 'Продать права на каталог' : 'Sell Catalog IP Rights')} (${esc(formatMoney(csMeta.buyout_value))})</button></div>` : ''}
       </div>`;
     }
+    const inv = views.inventor_lab;
+    const invMeta = (inv && inv.meta) || {};
+    const invItems = (inv && inv.items) || [];
+    let inventorHTML = '';
+    if (inv && invMeta.unlocked) {
+      const invOpts = invMeta.options || [];
+      const protoBtns = invOpts.map((opt) => `<button class="cmd-btn${opt.can_start ? ' cmd-primary' : ''}" data-start-proto="${esc(opt.domain)}" data-proto-budget="${esc(String(opt.min_budget_usd || 0))}" ${opt.can_start ? '' : 'disabled'} type="button">${esc(opt.label)} (${esc(formatMoney(opt.min_budget))}, ${opt.months}m)</button>`).join('');
+      const protoRows = invItems.slice(0, 8).map((pr) => `<tr><td class="bold">${esc(pr.domain_label)}</td><td>${esc(pr.stage_label)}</td><td class="num">${pr.months_done}/${pr.months_total}m</td><td class="num">${Math.round(pr.quality_score || 0)}</td><td class="num pos">${esc(formatMoney(pr.monthly_royalty))}</td><td>${pr.can_commercialize ? `<button class="cmd-btn cmd-primary" data-comm-proto="${esc(pr.id)}" data-comm-mode="license" type="button">${esc(ru ? 'Лицензия' : 'License')}</button> <button class="cmd-btn" data-comm-proto="${esc(pr.id)}" data-comm-mode="product_launch" type="button">${esc(ru ? 'Запуск' : 'Launch')}</button>` : esc(formatMoney(pr.lifetime_revenue))}</td></tr>`).join('');
+      inventorHTML = `
+      <div class="card divider-top" id="inventor-lab-panel">
+        <div class="kv-row">
+          <div class="section-title">${esc(ru ? 'Лаборатория изобретателя' : "Inventor's Lab")}</div>
+          <span class="pill">${invMeta.active_bandwidth || 0} BW · ${invMeta.total_count || 0}/${invMeta.max_prototypes || 16} · ${esc(formatMoney(invMeta.monthly_royalty))}/m</span>
+        </div>
+        <div class="action-row">${protoBtns}</div>
+        ${protoRows ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>${esc(ru ? 'Прототип' : 'Prototype')}</th><th>${esc(ru ? 'Этап' : 'Stage')}</th><th class="num">${esc(ru ? 'Срок' : 'Term')}</th><th class="num">Q</th><th class="num">${esc(ru ? 'Роялти/м' : 'Royalty/m')}</th><th>${esc(ru ? 'Итог / Действие' : 'Action / Total')}</th></tr></thead><tbody>${protoRows}</tbody></table></div>` : ''}
+      </div>`;
+    }
+    const sp = views.sports_career;
+    const spMeta = (sp && sp.meta) || {};
+    const spDiscs = (sp && sp.items) || [];
+    let sportsHTML = '';
+    if (sp && (spMeta.unlocked || spMeta.active || spMeta.retired)) {
+      const discSel = spDiscs.map((d) => `<option value="${esc(d.id)}"${spMeta.discipline_id === d.id ? ' selected' : ''}>${esc(d.label)} (${esc(formatMoney(d.camp_fee))})</option>`).join('');
+      sportsHTML = `
+      <div class="card divider-top" id="sports-career-panel">
+        <div class="kv-row">
+          <div class="section-title">${esc(ru ? 'Профессиональный и боевой спорт' : 'Pro & Combat Sports')}</div>
+          <span class="pill">${spMeta.active ? `#${spMeta.division_rank || 65} · ${spMeta.wins || 0}-${spMeta.losses || 0} · ${spMeta.championship_titles || 0}★` : spMeta.retired ? esc(spMeta.post_career_role_label || 'Retired') : esc(ru ? 'Готов к дебюту' : 'Circuit Ready')}</span>
+        </div>
+        ${spMeta.active || spMeta.retired ? `<div class="kpi-strip">
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Лига' : 'League')}</div><div class="kpi-val">${esc(spMeta.league_label || '—')}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пик / Износ' : 'Peak / Wear')}</div><div class="kpi-val">${Math.round((spMeta.athletic_peak_factor || 1) * 100)}% / ${Math.round(spMeta.peak_wear || 0)}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Спонсорство' : 'Endorsement')}</div><div class="kpi-val pos">${esc(formatMoney(spMeta.endorsement_monthly))}/m</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Гонорары' : 'Career Purse')}</div><div class="kpi-val pos">${esc(formatMoney(spMeta.lifetime_purse))}</div></div>
+        </div>` : ''}
+        ${!spMeta.retired ? `<div class="form-row">
+          <label class="field-label" for="sports-discipline-select">${esc(ru ? 'Дисциплина' : 'Discipline')}</label>
+          <select id="sports-discipline-select" class="select-input">${discSel}</select>
+          ${spMeta.suspended ? `<span class="pill neg">${esc(ru ? 'Отстранён' : 'Suspended')} (${spMeta.suspension_months_left || 0}m)</span>` : spMeta.cooldown_months_left > 0 ? `<span class="muted small-note">${esc(ru ? 'Восстановление' : 'Recovery')}: ${spMeta.cooldown_months_left}m</span>` : ''}
+        </div>
+        <div class="action-row">
+          <button class="cmd-btn cmd-primary" data-sports-bout="0" ${spMeta.can_compete ? '' : 'disabled'} type="button">${esc(ru ? 'Назначить бой / сезон' : 'Schedule Bout / Season')}</button>
+          ${spMeta.can_title_bout ? `<button class="cmd-btn cmd-primary" data-sports-bout="1" type="button">${esc(ru ? 'Титульный бой' : 'Championship Bout')}</button>` : ''}
+          ${spMeta.can_sign_endorsement ? `<button class="cmd-btn" data-sports-endorse="1" type="button">${esc(ru ? 'Подписать спонсорство' : 'Sign Endorsement')} (${esc(formatMoney(spMeta.next_endorsement_monthly))}/m)</button>` : ''}
+          ${spMeta.active ? `<button class="cmd-btn" data-sports-retire="coach" type="button">${esc(ru ? 'Завершить → Тренер' : 'Retire → Coach')}</button>
+          <button class="cmd-btn" data-sports-retire="commentator" type="button">${esc(ru ? 'Завершить → Комментатор' : 'Retire → Commentator')}</button>` : ''}
+        </div>` : ''}
+      </div>`;
+    }
     el.innerHTML = `
       <div class="kpi-strip">
         <div class="kpi-box"><div class="kpi-lbl">Current Role</div><div class="kpi-val">${esc(meta.career_name || 'None')}</div></div>
@@ -294,7 +344,9 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions) {
         ${meta.employed ? '<button class="cmd-btn" data-career-act="negotiate_cola_raise" type="button">Negotiate Raise</button><button class="cmd-btn" data-career-act="resign_job" type="button">Resign</button>' : ''}
       </div>
       <div class="data-table-wrap"><table class="data-table"><thead><tr><th>Role</th><th>Sector</th><th class="num">Est. Salary</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
-      ${studioHTML}`;
+      ${studioHTML}
+      ${inventorHTML}
+      ${sportsHTML}`;
     if (onApply) {
       el.querySelectorAll('[data-apply-job]').forEach((btn) => btn.addEventListener('click', () => onApply('apply_job', { career_def_id: btn.dataset.applyJob })));
       el.querySelectorAll('[data-career-act]').forEach((btn) => btn.addEventListener('click', () => onApply(btn.dataset.careerAct, {})));
@@ -307,6 +359,22 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions) {
       }));
       el.querySelectorAll('[data-sell-catalog]').forEach((btn) => btn.addEventListener('click', () => {
         onApply('sell_catalog_rights', {});
+      }));
+      el.querySelectorAll('[data-start-proto]').forEach((btn) => btn.addEventListener('click', () => {
+        onApply('start_prototype', { domain: btn.dataset.startProto, budget_usd: Number(btn.dataset.protoBudget || 0) });
+      }));
+      el.querySelectorAll('[data-comm-proto]').forEach((btn) => btn.addEventListener('click', () => {
+        onApply('commercialize_prototype', { prototype_id: btn.dataset.commProto, mode: btn.dataset.commMode || 'license' });
+      }));
+      el.querySelectorAll('[data-sports-bout]').forEach((btn) => btn.addEventListener('click', () => {
+        const discEl = $('sports-discipline-select');
+        onApply('schedule_bout_or_season', { discipline_id: (discEl && discEl.value) || 'pro_combat_mma', title_bout: btn.dataset.sportsBout === '1' });
+      }));
+      el.querySelectorAll('[data-sports-endorse]').forEach((btn) => btn.addEventListener('click', () => {
+        onApply('sign_sports_endorsement', {});
+      }));
+      el.querySelectorAll('[data-sports-retire]').forEach((btn) => btn.addEventListener('click', () => {
+        onApply('retire_from_sport', { transition_role: btn.dataset.sportsRetire || 'coach' });
       }));
     }
     return;
@@ -391,21 +459,58 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
   }
   if (sub === 'businesses') {
     const items = (views.businesses && views.businesses.items) || [];
+    const ru = state.lang === 'ru';
+    const hospCards = items.filter((b) => b.is_hospitality || b.can_expand_venue).map((b) => {
+      const originOpts = ['LOCAL', 'USA', 'JPN', 'KOR', 'ITA', 'MEX', 'FRA', 'IND', 'CHN', 'TUR', 'THA', 'GEO', 'DEU', 'BRA']
+        .map((iso) => `<option value="${iso}"${(b.origin_cuisine_iso3 || 'LOCAL') === iso ? ' selected' : ''}>${iso}</option>`).join('');
+      return `
+      <div class="card divider-top" id="hospitality-ops-panel">
+        <div class="kv-row">
+          <div class="section-title">${esc(b.name)} · ${esc(b.archetype_text || humanizeEnum(b.archetype))}</div>
+          <span class="pill">${b.venue_count || 1} ${esc(ru ? 'точ.' : 'venues')}${b.is_hospitality ? ` · ${esc(ru ? 'Гигиена' : 'Hygiene')} ${Math.round(b.hygiene_score || 0)} · ${b.star_rating || 0}★` : ''}</span>
+        </div>
+        ${b.is_hospitality ? `<div class="form-row">
+          <label class="field-label" for="hosp-cuisine-${esc(b.entity_id)}">${esc(ru ? 'Кухня' : 'Origin Cuisine')}</label>
+          <select id="hosp-cuisine-${esc(b.entity_id)}" class="select-input">${originOpts}</select>
+          <span class="muted small-note">${esc(b.menu_tier_text || b.menu_tier || '')} · ${esc(ru ? 'Репутация' : 'Rep')} ${Math.round(b.reputation_score || 0)}</span>
+        </div>
+        <div class="action-row">
+          ${['casual', 'bistro', 'fine_dining'].map((tier) => `<button class="cmd-btn${b.menu_tier === tier ? ' cmd-primary' : ''}" data-hosp-biz="${esc(b.entity_id)}" data-hosp-menu="${tier}" type="button">${esc(humanizeEnum(tier))}</button>`).join('')}
+          ${['minimal', 'standard', 'strict'].map((hyg) => `<button class="cmd-btn${b.hygiene_budget_tier === hyg ? ' cmd-primary' : ''}" data-hosp-biz="${esc(b.entity_id)}" data-hosp-hyg="${hyg}" type="button">${esc(ru ? 'Гигиена' : 'Hygiene')}: ${esc(humanizeEnum(hyg))}</button>`).join('')}
+        </div>` : ''}
+        ${b.can_expand_venue ? `<div class="action-row"><button class="cmd-btn cmd-primary" data-expand-venue="${esc(b.entity_id)}" type="button">${esc(ru ? 'Открыть новую точку' : 'Expand Venue Location')} (${esc(formatMoney(b.expand_venue_cost))})</button></div>` : ''}
+      </div>`;
+    }).join('');
     el.innerHTML = `
       <div class="action-row">
         <button class="cmd-btn cmd-primary" data-biz-open="start_business" type="button">Found New Business</button>
       </div>
-      ${items.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Business</th><th>Type</th><th class="num">Staff</th><th class="num">Rev/mo</th><th class="num">EBITDA</th><th class="num">Equity</th><th class="num">R&amp;D</th></tr></thead><tbody>${items.map((b) => `
+      ${items.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Business</th><th>Type</th><th class="num">Staff</th><th class="num">Venues</th><th class="num">Rev/mo</th><th class="num">EBITDA</th><th class="num">Equity</th><th class="num">R&amp;D</th></tr></thead><tbody>${items.map((b) => `
         <tr>
           <td class="bold">${esc(b.name)}</td>
           <td>${esc(b.archetype_text || humanizeEnum(b.archetype))}</td>
           <td class="num">${b.headcount || 0}</td>
+          <td class="num">${b.venue_count || 1}${b.is_hospitality && b.star_rating ? ` (${b.star_rating}★)` : ''}</td>
           <td class="num">${esc(formatMoney(b.revenue))}</td>
           <td class="num">${esc(formatMoney(b.trailing_ebitda))}</td>
           <td class="num pos">${esc(formatMoney(b.owner_equity))}</td>
           <td class="num">${b.rd_alloc_bps ? `${(b.rd_alloc_bps / 100).toFixed(1)}%` : '0%'}</td>
-        </tr>`).join('')}</tbody></table></div>` : '<p class="muted">No active businesses founded yet.</p>'}`;
+        </tr>`).join('')}</tbody></table></div>${hospCards}` : '<p class="muted">No active businesses founded yet.</p>'}`;
     el.querySelectorAll('[data-biz-open]').forEach((btn) => btn.addEventListener('click', () => onOpenActions && onOpenActions(btn.dataset.bizOpen)));
+    if (onApply) {
+      el.querySelectorAll('[data-hosp-biz]').forEach((btn) => btn.addEventListener('click', () => {
+        const bid = btn.dataset.hospBiz;
+        const cuiEl = document.getElementById(`hosp-cuisine-${bid}`);
+        const payload = { business_id: Number(bid) };
+        if (btn.dataset.hospMenu) payload.menu_tier = btn.dataset.hospMenu;
+        if (btn.dataset.hospHyg) payload.hygiene_budget_tier = btn.dataset.hospHyg;
+        if (cuiEl && cuiEl.value) payload.origin_cuisine_iso3 = cuiEl.value;
+        onApply('set_restaurant_ops', payload);
+      }));
+      el.querySelectorAll('[data-expand-venue]').forEach((btn) => btn.addEventListener('click', () => {
+        onApply('expand_venue_location', { business_id: Number(btn.dataset.expandVenue) });
+      }));
+    }
     return;
   }
   if (sub === 'fo' || sub === 'ledger') {

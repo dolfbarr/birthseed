@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-22
+
+### Added
+- **Hands-On Hospitality, Ethnic Cuisine, Small Retail, Regional Franchises & Retirement Business Disposition (`B1`)**:
+  - Extended `modern.FirmComponent` with `HospitalityOps *HospitalityOpsState` (`omitempty`: menu tier `casual`/`bistro`/`fine_dining`, origin/ethnic cuisine ISO3 linking player birth/lived countries and heritage to local & diaspora demand, kitchen/FOH staffing ratio, hygiene budget & score `0..100`, star rating `0..3`, reputation/review trend, and multi-unit venue count).
+  - Added `small_retail_shop` (neighborhood market / corner shop) plus regional franchise archetypes `convenience_mini_mart` and `specialty_cafe_chain` (including East Asian / Korean high-saturation margin & royalty competition curves).
+  - Added two-phase commands `set_restaurant_ops` and `expand_venue_location` (multi-unit SMB expansion for `<30`-staff hospitality, retail, and franchise firms with SFC capital outlays and inspection/cannibalization risk), monthly health-inspection and food-critic interrupts (`v212_hospitality_inspection`, `v212_hospitality_food_critic`), and a structured **Retirement Business Disposition Prompt** (`v212_retire_biz_disposition`) on `CmdRetire` when owning active firms (Keep Passive GM / Sell for Owner Equity / Hand Over to Heir).
+  - Surfaced hospitality & venue fields in `query.businesses` and progressive-disclosure controls inside `Money -> Businesses` across TUI and WebUI/Electron.
+- **Inventor's Lab: Prototypes to Commercialized Products (`B2`)**:
+  - Extended `modern.PersonComponent` with `Prototypes []PrototypeProject` (`omitempty`, soft-capped ceiling `16`) linking STEM education, `TechWaves` phase, `Patents`, SFC prototyping budgets (`software_tool`, `hardware_device`, `clean_energy`, `biotech_kit`), regulatory testing, and bounded Pareto licensing/product-launch royalties (`6%` quarterly decay).
+  - Added two-phase commands `start_prototype` and `commercialize_prototype`, `query.inventor_lab` RPC, bandwidth tracking (`bw_inventor_lab`), and progressive-disclosure panels under `Life -> Career` in TUI and WebUI/Electron.
+- **Pro & Combat Sports Career Loop (`B3`)**:
+  - Added `SportsProfile *SportsCareerState` (`omitempty`, with upfront `LeagueID` and `DisciplineID` extensibility slots) supporting MMA, Boxing, Pro Team Circuit, and Track & Field: division ranking (`1..100`), championship titles, SFC camp fees & bounded purses, endorsement contracts, age-30–35 physical peak/attrition curve, concussion/medical and anti-doping suspension gates, and retirement transition to Coach or Commentator.
+  - Added two-phase commands `schedule_bout_or_season`, `sign_sports_endorsement`, and `retire_from_sport`, `query.sports_career` RPC, bandwidth tracking (`bw_sports_career`), and progressive-disclosure panels under `Life -> Career` in TUI and WebUI/Electron.
+
+### Fixed
+- **macOS CI Build & Smoke Timeout Hardening (`.github/workflows/verify.yml`)**: Raised `build-and-smoke` (`macos-latest`) `timeout-minutes` from `20` to `35`.
+
 ## [2.11.0] - 2026-12-21
 
 ### Fixed

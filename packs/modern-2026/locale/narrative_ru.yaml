@@ -908,3 +908,211 @@ strings:
     text: "Закрепить веху из хроники"
   ui.cmd.incorporate_creator_channel:
     text: "Открыть медиастудию канала"
+
+  # v2.12.0 Wave C Operational Verticals (Гостеприимство/Розница/Франшизы, Лаборатория изобретателя, Про-спорт)
+  modern.business.archetype.small_retail_shop:
+    text: "Магазин у дома"
+  modern.business.archetype.convenience_mini_mart:
+    text: "Франшиза мини-маркета"
+  modern.business.archetype.specialty_cafe_chain:
+    text: "Франшиза спешелти-кофейни"
+  modern.hosp.menu.casual:
+    text: "Демократичное кафе"
+  modern.hosp.menu.bistro:
+    text: "Районное бистро"
+  modern.hosp.menu.fine_dining:
+    text: "Высокая кухня"
+  modern.hosp.hygiene.minimal:
+    text: "Минимальная санитария"
+  modern.hosp.hygiene.standard:
+    text: "Стандартная санитария"
+  modern.hosp.hygiene.strict:
+    text: "Строгий санитарный аудит"
+  modern.vital.driver.bw_inventor_lab:
+    text: "Лаборатория изобретателя"
+  modern.vital.driver.bw_sports_career:
+    text: "Сборы про-спорта и единоборств"
+  modern.inventor.domain.software_tool:
+    text: "Программный инструмент и утилита"
+  modern.inventor.domain.hardware_device:
+    text: "Потребительское аппаратное устройство"
+  modern.inventor.domain.clean_energy:
+    text: "Модуль чистой энергетики"
+  modern.inventor.domain.biotech_kit:
+    text: "Биотехнологический диагностический набор"
+  modern.inventor.stage.prototyping:
+    text: "Прототипирование"
+  modern.inventor.stage.regulatory_testing:
+    text: "Сертификация и тесты"
+  modern.inventor.stage.ready:
+    text: "Готов к запуску"
+  modern.inventor.stage.commercialized:
+    text: "Коммерциализирован"
+  modern.inventor.stage.failed:
+    text: "Не прошёл проверку"
+  modern.sports.discipline.pro_combat_mma:
+    text: "Смешанные единоборства (ММА)"
+  modern.sports.discipline.pro_boxing:
+    text: "Профессиональный бокс"
+  modern.sports.discipline.pro_team_circuit:
+    text: "Профессиональная командная лига"
+  modern.sports.discipline.pro_track_athletics:
+    text: "Лёгкая атлетика (Гран-при)"
+  modern.sports.league.regional_circuit:
+    text: "Региональный дивизион"
+  modern.sports.league.national_premier:
+    text: "Национальная премьер-лига"
+  modern.sports.league.world_championship:
+    text: "Мировой чемпионский дивизион"
+  modern.sports.endorse.none:
+    text: "Нет"
+  modern.sports.endorse.regional:
+    text: "Региональный спонсор"
+  modern.sports.endorse.national:
+    text: "Национальный бренд-партнёр"
+  modern.sports.endorse.global:
+    text: "Глобальный флагманский контракт"
+  modern.sports.post_role.coach:
+    text: "Главный тренер"
+  modern.sports.post_role.commentator:
+    text: "Спортивный комментатор"
+  modern.sports.purse_label:
+    text: "Гонорар и рейтинг"
+  modern.cmd.set_restaurant_ops:
+    text: "Настройка ресторана"
+  modern.cmd.expand_venue_location:
+    text: "Открытие новой точки"
+  modern.cmd.start_prototype:
+    text: "Запуск прототипа: {{.Domain}}"
+  modern.cmd.commercialize_prototype:
+    text: "Коммерциализация прототипа: {{.Domain}}"
+  modern.cmd.schedule_bout_or_season:
+    text: "Выступление: {{.Discipline}}"
+  modern.cmd.sign_sports_endorsement:
+    text: "Подписание спонсорского контракта"
+  modern.cmd.retire_from_sport:
+    text: "Завершение спортивной карьеры"
+  ui.cmd.set_restaurant_ops:
+    text: "Настроить работу заведения"
+  ui.cmd.expand_venue_location:
+    text: "Открыть дополнительную точку"
+  ui.cmd.start_prototype:
+    text: "Начать прототип в лаборатории"
+  ui.cmd.commercialize_prototype:
+    text: "Коммерциализировать прототип"
+  ui.cmd.schedule_bout_or_season:
+    text: "Назначить бой / сезон"
+  ui.cmd.sign_sports_endorsement:
+    text: "Подписать спонсорство"
+  ui.cmd.retire_from_sport:
+    text: "Завершить карьеру в спорте"
+  modern.chron.restaurant_ops_updated:
+    text: "Обновлены параметры заведения {{.Firm}} ({{.Tier}})."
+  modern.chron.venue_expanded:
+    text: "Сеть {{.Firm}} расширена до {{.Venues}} действующих точек."
+  modern.chron.venue_expansion_failed:
+    text: "Открытие новой точки {{.Firm}} сорвалось из-за аренды и согласований."
+  modern.chron.hosp_inspection_done:
+    text: "Завершена санитарная проверка в {{.Firm}} (гигиена {{.Hygiene}}/100)."
+  modern.chron.hosp_critic_done:
+    text: "Вышел обзор ресторанного критика о {{.Firm}} (рейтинг: {{.Stars}} зв.)."
+  modern.chron.retire_biz_sold:
+    text: "При выходе на пенсию продана компания {{.Firm}} за {{.Amount}}."
+  modern.chron.retire_biz_handover:
+    text: "При выходе на пенсию управление {{.Firm}} передано преемнику семьи."
+  modern.chron.retire_biz_passive_gm:
+    text: "Компания {{.Firm}} оставлена под управлением наёмного директора на пенсии."
+  modern.chron.prototype_started:
+    text: "В лаборатории начата разработка прототипа: {{.Domain}}."
+  modern.chron.prototype_ready:
+    text: "Прототип ({{.Domain}}) прошёл испытания и готов к коммерциализации."
+  modern.chron.prototype_failed:
+    text: "Прототип ({{.Domain}}) не прошёл регуляторную и техническую проверку."
+  modern.chron.prototype_commercialized:
+    text: "Прототип ({{.Domain}}) коммерциализирован: аванс {{.Amount}} и роялти."
+  modern.chron.sports_bout_win:
+    text: "Победа в дисциплине {{.Discipline}}: гонорар {{.Amount}}, рейтинг #{{.Rank}}."
+  modern.chron.sports_bout_loss:
+    text: "Поражение в дисциплине {{.Discipline}}: гонорар {{.Amount}}, рейтинг #{{.Rank}}."
+  modern.chron.sports_endorsement_signed:
+    text: "Подписан спонсорский контракт ({{.Tier}}) на {{.Amount}}/мес."
+  modern.chron.sports_retired:
+    text: "Завершена активная карьера в спорте; переход в роль: {{.Role}}."
+  modern.story.v212_hosp_inspection.title:
+    text: "Санитарная проверка: {{.Firm}}"
+  modern.story.v212_hosp_inspection.body:
+    text: "Внеплановая инспекция проверяет кухню, температурные журналы и санитарное состояние {{.Firm}} (текущая гигиена: {{.Hygiene}}/100)."
+  modern.story.v212_hosp_inspection.choice.standard:
+    text: "Пройти стандартную проверку (бесплатно; штраф при гигиене < 75)"
+  modern.story.v212_hosp_inspection.choice.deep_sanitize:
+    text: "Провести срочную генеральную санобработку ({{.Amount}})"
+  modern.story.v212_hosp_critic.title:
+    text: "Визит ресторанного критика: {{.Firm}}"
+  modern.story.v212_hosp_critic.body:
+    text: "Влиятельный гастрономический обозреватель забронировал столик в {{.Firm}} (текущий рейтинг: {{.Stars}}/3 зв.). Удачный вечер способен принести звезду."
+  modern.story.v212_hosp_critic.choice.house_menu:
+    text: "Подать основное меню с безупречной дисциплиной (бесплатно)"
+  modern.story.v212_hosp_critic.choice.chef_tasting:
+    text: "Закупить отборные сезонные продукты для авторского сета ({{.Amount}})"
+  modern.story.v212_retire_biz.title:
+    text: "Судьба бизнеса при выходе на пенсию: {{.Firm}}"
+  modern.story.v212_retire_biz.body:
+    text: "Выходя на пенсию, выберите долгосрочную модель управления компанией {{.Firm}} (оценка вашей доли: {{.Amount}})."
+  modern.story.v212_retire_biz.choice.keep_gm:
+    text: "Оставить бизнес под управлением пассивного директора (бесплатно)"
+  modern.story.v212_retire_biz.choice.sell:
+    text: "Продать бизнес и получить оценку доли ({{.Amount}})"
+  modern.story.v212_retire_biz.choice.handover:
+    text: "Передать операционное управление наследнику / преемнику"
+  modern.action.inventor_proto_title:
+    text: "Лаборатория: {{.Domain}}"
+  modern.action.inventor_proto_sub:
+    text: "{{.Months}} мес. НИОКР · от {{.Budget}} (синергия с техволнами и патентами)"
+  modern.action.inventor_comm_title:
+    text: "Коммерциализировать прототип: {{.Domain}}"
+  modern.action.inventor_comm_sub:
+    text: "Лицензирование или запуск продукта за аванс и роялти"
+  modern.action.sports_bout_title:
+    text: "Турнир / бой: {{.Discipline}}"
+  modern.action.sports_bout_sub:
+    text: "Запланированный бой или сезон (гонорар, рейтинг, риск травм)"
+  modern.action.sports_endorse_title:
+    text: "Подписать спортивное спонсорство"
+  modern.action.sports_endorse_sub:
+    text: "Ежемесячные выплаты по рейтингу, титулам и чистой репутации"
+  modern.action.sports_retire_title:
+    text: "Завершить активную спортивную карьеру"
+  modern.action.sports_retire_sub:
+    text: "Перейти в тренерскую работу или спортивное комментирование"
+  modern.action.restaurant_ops_title:
+    text: "Настроить заведение: {{.Firm}}"
+  modern.action.restaurant_ops_sub:
+    text: "Уровень меню, кухня происхождения, штат и бюджет гигиены"
+  modern.action.expand_venue_title:
+    text: "Открыть новую точку: {{.Firm}}"
+  modern.action.expand_venue_sub:
+    text: "Расширение малого бизнеса ({{.Cost}}; выше выручка и риск проверок)"
+  modern.story.v212_neighborhood_food_festival.title:
+    text: "Районный гастрономический фестиваль"
+  modern.story.v212_neighborhood_food_festival.body:
+    text: "Местные предприниматели проводят открытый уик-энд уличной еды и ремесленных лавок с высоким потоком гостей."
+  modern.story.v212_neighborhood_food_festival.c1:
+    text: "Открыть дегустационный стенд с блюдами национального наследия ($600)"
+  modern.story.v212_neighborhood_food_festival.c2:
+    text: "Пройтись по ярмарке и изучить цены конкурентов (бесплатно)"
+  modern.story.v212_lab_component_shortage.title:
+    text: "Перебои с поставкой компонентов"
+  modern.story.v212_lab_component_shortage.body:
+    text: "Сроки поставки точных датчиков и комплектующих для независимых мастерских заметно выросли у региональных поставщиков."
+  modern.story.v212_lab_component_shortage.c1:
+    text: "Переработать схему под доступные серийные детали (бесплатно)"
+  modern.story.v212_lab_component_shortage.c2:
+    text: "Оплатить ускоренную авиадоставку точных комплектующих ($1,200)"
+  modern.story.v212_sports_sparring_offer.title:
+    text: "Приглашение на высокогорные сборы"
+  modern.story.v212_sports_sparring_offer.body:
+    text: "Опытный тренер по физподготовке приглашает на короткий сбор по профилактике травм и распределению темпа."
+  modern.story.v212_sports_sparring_offer.c1:
+    text: "Пройти технический тренировочный сбор ($1,500)"
+  modern.story.v212_sports_sparring_offer.c2:
+    text: "Остаться на местном плане восстановления и мобильности (бесплатно)"

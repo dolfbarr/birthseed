@@ -1,0 +1,70 @@
+# v2.12.0 Wave C Operational Verticals: Hospitality/Retail, Inventor's Lab & Pro/Combat Sports storylets
+storylets:
+  - id: "v212_neighborhood_food_festival"
+    title_key: "modern.story.v212_neighborhood_food_festival.title"
+    body_key: "modern.story.v212_neighborhood_food_festival.body"
+    category: "business"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 20
+    max_age: 75
+    require_business_owner: true
+    weight: 0.08
+    choices:
+      - id: "host_stall"
+        label_key: "modern.story.v212_neighborhood_food_festival.c1"
+        cost_usd: 600
+        cash_delta_usd: -600
+        reputation_delta: 4
+        stress_delta: -2
+      - id: "study_market"
+        label_key: "modern.story.v212_neighborhood_food_festival.c2"
+        cost_usd: 0
+        education_delta: 1
+
+  - id: "v212_lab_component_shortage"
+    title_key: "modern.story.v212_lab_component_shortage.title"
+    body_key: "modern.story.v212_lab_component_shortage.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 20
+    max_age: 70
+    min_education: 60
+    require_employed: true
+    require_sector_ids: ["tech", "energy", "healthcare"]
+    weight: 0.07
+    choices:
+      - id: "redesign_cots"
+        label_key: "modern.story.v212_lab_component_shortage.c1"
+        cost_usd: 0
+        education_delta: 2
+        stress_delta: 2
+      - id: "air_freight"
+        label_key: "modern.story.v212_lab_component_shortage.c2"
+        cost_usd: 1200
+        cash_delta_usd: -1200
+        stress_delta: -2
+
+  - id: "v212_sports_sparring_offer"
+    title_key: "modern.story.v212_sports_sparring_offer.title"
+    body_key: "modern.story.v212_sports_sparring_offer.body"
+    category: "career"
+    critical: false
+    cooldown_ticks: 36
+    min_age: 18
+    max_age: 40
+    require_track_ids: ["sports", "coaching"]
+    weight: 0.07
+    choices:
+      - id: "attend_clinic"
+        label_key: "modern.story.v212_sports_sparring_offer.c1"
+        cost_usd: 1500
+        cash_delta_usd: -1500
+        health_delta: 4
+        reputation_delta: 2
+      - id: "local_recovery"
+        label_key: "modern.story.v212_sports_sparring_offer.c2"
+        cost_usd: 0
+        health_delta: 1
+        stress_delta: -2

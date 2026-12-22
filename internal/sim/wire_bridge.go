@@ -967,6 +967,19 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 				"can_raise_round":     row.CanRaiseRound,
 				"ticker":              row.Ticker,
 				"frozen":              row.FrozenByCountryID != 0,
+				"is_hospitality":      row.IsHospitality,
+				"venue_count":         row.VenueCount,
+				"can_expand_venue":    row.CanExpandVenue,
+				"expand_venue_cost":   e.WireMoney(row.ExpandVenueCost, row.Currency),
+				"menu_tier":           row.MenuTier,
+				"menu_tier_text":      row.MenuTierText,
+				"origin_cuisine_iso3": row.OriginCuisineISO3,
+				"kitchen_foh_ratio":   row.KitchenFOHRatio,
+				"hygiene_budget_tier": row.HygieneBudgetTier,
+				"hygiene_score":       math.Round(row.HygieneScore*10) / 10,
+				"star_rating":         row.StarRating,
+				"reputation_score":    math.Round(row.ReputationScore*10) / 10,
+				"review_trend":        math.Round(row.ReviewTrend*10) / 10,
 			})
 		}
 	case "query.education":

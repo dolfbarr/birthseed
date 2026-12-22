@@ -104,6 +104,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"close_relationship": {
 		{Name: "target_id", Type: "entity_id", Required: true},
 	},
+	"commercialize_prototype": {
+		{Name: "prototype_id", Type: "string", Required: true},
+		{Name: "mode", Type: "string"},
+	},
 	"commit_lp_fund": {
 		{Name: "offer_slot", Type: "int", Required: true},
 		{Name: "commitment_usd", Type: "money_minor"},
@@ -202,6 +206,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "discipline", Type: "string"},
 	},
 	"exit_business": {
+		{Name: "business_id", Type: "entity_id", Required: true},
+	},
+	"expand_venue_location": {
 		{Name: "business_id", Type: "entity_id", Required: true},
 	},
 	"expunge_record": {
@@ -540,6 +547,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "child_id", Type: "entity_id", Required: true},
 		{Name: "accept", Type: "bool", Required: true},
 	},
+	"retire_from_sport": {
+		{Name: "transition_role", Type: "string"},
+	},
 	"romance_action": {
 		{Name: "target_id", Type: "entity_id", Required: true},
 		{Name: "kind", Type: "string", Required: true},
@@ -560,6 +570,11 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"sandbox_trigger_storylet": {
 		{Name: "storylet_id", Type: "string", Required: true},
+	},
+	"schedule_bout_or_season": {
+		{Name: "discipline_id", Type: "string"},
+		{Name: "league_id", Type: "string"},
+		{Name: "title_bout", Type: "bool"},
 	},
 	"sell_asset": {
 		{Name: "market_id", Type: "entity_id", Required: true},
@@ -639,6 +654,13 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "property_id", Type: "entity_id", Required: true},
 		{Name: "rent_ask_mult", Type: "float", Required: true},
 	},
+	"set_restaurant_ops": {
+		{Name: "business_id", Type: "entity_id", Required: true},
+		{Name: "menu_tier", Type: "string"},
+		{Name: "origin_cuisine_iso3", Type: "string"},
+		{Name: "kitchen_foh_ratio", Type: "float"},
+		{Name: "hygiene_budget_tier", Type: "string"},
+	},
 	"set_self_elder_care": {
 		{Name: "mode", Type: "string"},
 		{Name: "toggle_physio", Type: "bool"},
@@ -689,6 +711,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"start_hobby": {
 		{Name: "discipline", Type: "string", Required: true},
+	},
+	"start_prototype": {
+		{Name: "domain", Type: "string", Required: true},
+		{Name: "budget_usd", Type: "money_minor"},
 	},
 	"switch_actor": {
 		{Name: "target_person_id", Type: "entity_id", Required: true},

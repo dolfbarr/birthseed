@@ -147,14 +147,20 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.7.0)', () => {
     await page.locator('#btn-launch-begin').click();
     await expect(page.locator('#dlg-launch')).toBeHidden({ timeout: 10_000 });
 
-    // Adult Progressive Disclosure: Creative & Media Studio unlocks inside Life -> Career
+    // Adult Progressive Disclosure: Creative Studio, Inventor's Lab & Pro/Combat Sports unlock inside Life -> Career
     await page.locator('#tab-life').click();
     await page.locator('[data-life-sub="career"]').click();
     await expect(page.locator('#creative-studio-panel')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#inventor-lab-panel')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#sports-career-panel')).toBeVisible({ timeout: 10_000 });
     await page.locator('#creative-studio-panel [data-creator-policy="casual"]').click();
     await expect(page.locator('#creative-studio-panel [data-creator-policy="casual"]')).toHaveClass(/cmd-primary/, { timeout: 10_000 });
     if (process.env.CAPTURE_V2100_SHOT) {
       await page.screenshot({ path: process.env.CAPTURE_V2100_SHOT, fullPage: false });
+    }
+    if (process.env.CAPTURE_V2120_SHOT) {
+      await page.locator('#inventor-lab-panel').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: process.env.CAPTURE_V2120_SHOT, fullPage: false });
     }
 
     // Settings Modal: Content Safety Classroom Filter hides Crime sub-tab

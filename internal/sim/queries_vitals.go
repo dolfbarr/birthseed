@@ -511,6 +511,12 @@ func (e *Engine) appendRemainingBWDrivers(
 				appendBW("bw_creative_studio", "modern.vital.driver.bw_creative_studio", cbw, "neutral")
 			}
 		}
+		if invBW := modern.ActiveInventorBandwidth(pc.Prototypes); invBW > 0 {
+			appendBW("bw_inventor_lab", "modern.vital.driver.bw_inventor_lab", invBW, "neutral")
+		}
+		if spBW := modern.ActiveSportsBandwidth(pc.SportsProfile); spBW > 0 {
+			appendBW("bw_sports_career", "modern.vital.driver.bw_sports_career", spBW, "neutral")
+		}
 		if hcPtr != nil {
 			if hcPtr.Injury != nil && hcPtr.Injury.BandwidthPen > 0 {
 				appendBW("bw_injuries", "modern.vital.driver.bw_injuries", hcPtr.Injury.BandwidthPen, "negative")
