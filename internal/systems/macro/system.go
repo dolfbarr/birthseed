@@ -285,5 +285,35 @@ func (*System) Tick(ctx *kernel.TickContext) error {
 			})
 		}
 	}
+	// v2.19.0 V2230 §2.10: Drift persistent local city institutions (universities, hospitals, courts)
+	// with live national EducationFundingMult, HealthcareOOPShare & RuleOfLaw.
+	for _, cityID := range ws.Entities.ByKind(kernel.KindCity) {
+		cityEnt := ws.Entities.Get(cityID)
+		if cityEnt == nil || !cityEnt.Alive {
+			continue
+		}
+		city, okCity, _ := kernel.GetComponent[modern.CityComponent](cityEnt, ctx.Components, modern.CompCity)
+		if !okCity || city.CountryID == 0 {
+			continue
+		}
+		cEnt := ws.Entities.Get(city.CountryID)
+		if cEnt == nil {
+			continue
+		}
+		cc, okCC, _ := kernel.BorrowComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry)
+		if !okCC {
+			continue
+		}
+		eduMult := cc.EducationFundingMult
+		if eduMult <= 0 {
+			eduMult = 1.0
+		}
+		if len(city.Institutions) == 0 {
+			city.Institutions = modern.SeedCityInstitutions(cityEnt.DefID, cc.ISO3, eduMult, cc.HealthcareOOPShare, cc.RuleOfLaw)
+		} else {
+			city.Institutions = modern.TickCityInstitutions(city.Institutions, eduMult, cc.HealthcareOOPShare, cc.RuleOfLaw)
+		}
+		_ = kernel.SetComponent(cityEnt, ctx.Components, modern.CompCity, city)
+	}
 	return nil
 }

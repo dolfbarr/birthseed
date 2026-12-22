@@ -403,6 +403,15 @@ func (e *Engine) QueryLifeReflection(lang string) LifeReflectionView {
 	if len(v.Farewells) == 0 {
 		v.Farewells = append(v.Farewells, e.RenderTextRef(lang, kernel.NewTextRef("modern.epilogue.farewell_solitude", nil)))
 	}
+	// v2.19.0 I1: Terminal Hospice / Palliative Care & Advance Directive/DNR reflection inside Death-Screen Farewells.
+	if hc, okHC, _ := kernel.GetComponent[modern.HealthComponent](actor, e.Components, modern.CompHealth); okHC && hc.Palliative != nil {
+		if hc.Palliative.ElectedHospice {
+			v.Farewells = append(v.Farewells, e.RenderTextRef(lang, kernel.NewTextRef("modern.epilogue.v2190_farewell_hospice", nil)))
+		}
+		if hc.Palliative.AdvanceDirectiveDNR {
+			v.Farewells = append(v.Farewells, e.RenderTextRef(lang, kernel.NewTextRef("modern.epilogue.v2190_farewell_dnr", nil)))
+		}
+	}
 
 	// 4. QuirkyTrivia ("Life in Quirky Numbers").
 	lm := modern.LifetimeMetrics{}

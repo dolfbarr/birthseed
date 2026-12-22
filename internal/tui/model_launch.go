@@ -274,6 +274,10 @@ func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		order := []string{"", sim.BankingTierFormalBank, sim.BankingTierMobileMoney, sim.BankingTierUnbanked}
 		m.LaunchBankingTier = cycleOptionIndex(order, m.LaunchBankingTier, 1)
 		return m, nil
+	case tea.KeyCtrlJ:
+		order := []string{"", "none", "autism", "adhd", "dyslexia", "low_vision", "blind", "hard_of_hearing", "deaf", "mobility_gmfcs2", "mobility_cp_spastic", "down_syndrome", "intellectual_t1"}
+		m.LaunchDisability = cycleOptionIndex(order, m.LaunchDisability, 1)
+		return m, nil
 	case tea.KeyCtrlA:
 		m.cycleLaunchBirthMonth()
 		return m, nil
@@ -726,6 +730,9 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 		}
 		if m.LaunchBankingTier != "" {
 			opts.BankingTierOverride = m.LaunchBankingTier
+		}
+		if m.LaunchDisability != "" {
+			opts.DisabilityOverride = m.LaunchDisability
 		}
 		if m.LaunchCustomGivenEN != "" {
 			opts.CustomGivenEN = m.LaunchCustomGivenEN

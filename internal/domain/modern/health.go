@@ -185,35 +185,44 @@ func SamplePetAppearance(species, origin string, rng *kernel.RNG) (breed, coat s
 
 // HealthComponent tracks morbidity channels, biological aging, wellness, sabbaticals, and pets.
 type HealthComponent struct {
-	Acute                    *AcuteEpisode       `json:"acute,omitempty"`
-	Injury                   *InjuryCondition    `json:"injury,omitempty"`
-	Chronics                 []ChronicCondition  `json:"chronics,omitempty"`
-	Habits                   []HabitTrackState   `json:"habits,omitempty"`
-	YouthConduct             YouthConductState   `json:"youth_conduct,omitempty"`
-	Pets                     []PetRecord         `json:"pets,omitempty"`
-	RehabUntilTick           kernel.Tick         `json:"rehab_until_tick,omitempty"`
-	RehabInpatient           bool                `json:"rehab_inpatient,omitempty"`
-	AcquiredMobilityImpaired bool                `json:"acquired_mobility_impaired,omitempty"`
-	HabitBioAgeYears         float64             `json:"habit_bio_age_years,omitempty"`
-	ChronicBioAgeYears       float64             `json:"chronic_bio_age_years,omitempty"`
-	TherapyActive            bool                `json:"therapy_active,omitempty"`
-	TherapyStreakMonths      int                 `json:"therapy_streak_months,omitempty"`
-	MedicalLeaveUntilTick    kernel.Tick         `json:"medical_leave_until_tick,omitempty"`
-	MedicalLeaveStartedTick  kernel.Tick         `json:"medical_leave_started_tick,omitempty"`
-	MedicalLeavePayRatio     float64             `json:"medical_leave_pay_ratio,omitempty"`
-	SabbaticalUntilTick      kernel.Tick         `json:"sabbatical_until_tick,omitempty"`
-	SabbaticalStartedTick    kernel.Tick         `json:"sabbatical_started_tick,omitempty"`
-	SabbaticalAbroad         bool                `json:"sabbatical_abroad,omitempty"`
-	LastSabbaticalEndTick    kernel.Tick         `json:"last_sabbatical_end_tick,omitempty"`
-	LastScreeningTick        kernel.Tick         `json:"last_screening_tick,omitempty"`
-	LastVacationTick         kernel.Tick         `json:"last_vacation_tick,omitempty"`
-	MorbidityDamperUntilTick kernel.Tick         `json:"morbidity_damper_until_tick,omitempty"`
-	PetSeq                   int                 `json:"pet_seq,omitempty"`
-	PsychMedActive           bool                `json:"psych_med_active,omitempty"`
-	PsychMedStreakMonths     int                 `json:"psych_med_streak_months,omitempty"`
-	SocialIsolationMonths    int                 `json:"social_isolation_months,omitempty"`
-	ElderAutonomy            *ElderAutonomyState `json:"elder_autonomy,omitempty"`
-	Gambling                 *GamblingState      `json:"gambling,omitempty"`
+	Acute                    *AcuteEpisode          `json:"acute,omitempty"`
+	Injury                   *InjuryCondition       `json:"injury,omitempty"`
+	Chronics                 []ChronicCondition     `json:"chronics,omitempty"`
+	Habits                   []HabitTrackState      `json:"habits,omitempty"`
+	YouthConduct             YouthConductState      `json:"youth_conduct,omitempty"`
+	Pets                     []PetRecord            `json:"pets,omitempty"`
+	RehabUntilTick           kernel.Tick            `json:"rehab_until_tick,omitempty"`
+	RehabInpatient           bool                   `json:"rehab_inpatient,omitempty"`
+	AcquiredMobilityImpaired bool                   `json:"acquired_mobility_impaired,omitempty"`
+	HabitBioAgeYears         float64                `json:"habit_bio_age_years,omitempty"`
+	ChronicBioAgeYears       float64                `json:"chronic_bio_age_years,omitempty"`
+	TherapyActive            bool                   `json:"therapy_active,omitempty"`
+	TherapyStreakMonths      int                    `json:"therapy_streak_months,omitempty"`
+	MedicalLeaveUntilTick    kernel.Tick            `json:"medical_leave_until_tick,omitempty"`
+	MedicalLeaveStartedTick  kernel.Tick            `json:"medical_leave_started_tick,omitempty"`
+	MedicalLeavePayRatio     float64                `json:"medical_leave_pay_ratio,omitempty"`
+	SabbaticalUntilTick      kernel.Tick            `json:"sabbatical_until_tick,omitempty"`
+	SabbaticalStartedTick    kernel.Tick            `json:"sabbatical_started_tick,omitempty"`
+	SabbaticalAbroad         bool                   `json:"sabbatical_abroad,omitempty"`
+	LastSabbaticalEndTick    kernel.Tick            `json:"last_sabbatical_end_tick,omitempty"`
+	LastScreeningTick        kernel.Tick            `json:"last_screening_tick,omitempty"`
+	LastVacationTick         kernel.Tick            `json:"last_vacation_tick,omitempty"`
+	MorbidityDamperUntilTick kernel.Tick            `json:"morbidity_damper_until_tick,omitempty"`
+	PetSeq                   int                    `json:"pet_seq,omitempty"`
+	PsychMedActive           bool                   `json:"psych_med_active,omitempty"`
+	PsychMedStreakMonths     int                    `json:"psych_med_streak_months,omitempty"`
+	SocialIsolationMonths    int                    `json:"social_isolation_months,omitempty"`
+	ElderAutonomy            *ElderAutonomyState    `json:"elder_autonomy,omitempty"`
+	Gambling                 *GamblingState         `json:"gambling,omitempty"`
+	ActiveSymptoms           []SymptomCue           `json:"active_symptoms,omitempty"`
+	CardiacRehab             *CardiacRehabState     `json:"cardiac_rehab,omitempty"`
+	Oncology                 *OncologyState         `json:"oncology,omitempty"`
+	OrganDonorStatus         string                 `json:"organ_donor_status,omitempty"`
+	OrganFailure             *OrganFailureState     `json:"organ_failure,omitempty"`
+	Palliative               *PalliativeCareState   `json:"palliative,omitempty"`
+	RoutineHabits            *RoutineHealthHabits   `json:"routine_habits,omitempty"`
+	AllostaticLoad           float64                `json:"allostatic_load,omitempty"`
+	LastCancerScreenTick     map[string]kernel.Tick `json:"last_cancer_screen_tick,omitempty"`
 }
 
 // HasMobilityLimitation returns true if the actor has either congenital, trauma-acquired, or homebound geriatric mobility impairment.
@@ -225,6 +234,14 @@ func HasMobilityLimitation(congenital []string, hc *HealthComponent) bool {
 		return false
 	}
 	return hc.AcquiredMobilityImpaired || (hc.ElderAutonomy != nil && hc.ElderAutonomy.MobilityTier >= MobilityHomebound)
+}
+
+// HasMobilityLimitationForPerson checks both legacy congenital/acquired flags and v2.19.0 graded GMFCS mobility.
+func HasMobilityLimitationForPerson(pc PersonComponent, hc *HealthComponent) bool {
+	if pc.Disability != nil && pc.Disability.MobilityGMFCS >= 2 {
+		return true
+	}
+	return HasMobilityLimitation(pc.CongenitalTraits, hc)
 }
 
 // EffectiveBioAge computes chronological age shifted by biotech offset, habits, and chronic disease burden.
@@ -446,21 +463,16 @@ func ComputeMonthlyMortalityHazardPrecomputed(
 	}
 	xEff := EffectiveBioAge(pc.AgeYears, pc, hc)
 
-	mHealth := 1.0
-	switch {
-	case hp >= 80:
-		mHealth = 0.85
-	case hp < 50:
-		d := (50.0 - clampApt(hp, 0, 50)) / 50.0
-		mHealth = 1.0 + 2.50*d*d
-	}
+	mHealth := SmoothHealthMortalityMult(hp)
 
 	mChronic := 1.0
 	mAcute := 1.0
+	mAllostatic := 1.0
+	mOncology := 1.0
 	if hc != nil {
 		for _, c := range hc.Chronics {
 			switch c.Kind {
-			case "cardiovascular", "copd", "diabetes_t2":
+			case "cardiovascular", "copd", "diabetes_t2", ChronicSickleCell:
 				if c.Stage == "managed" {
 					mChronic += 0.18
 				} else {
@@ -473,6 +485,8 @@ func ComputeMonthlyMortalityHazardPrecomputed(
 			(hc.Injury != nil && hc.Injury.Severity == "severe") {
 			mAcute = 2.20
 		}
+		mAllostatic = AllostaticMortalityMult(hc.AllostaticLoad)
+		mOncology = OncologyMonthlyMortalityMult(hc.Oncology)
 	}
 
 	if extRiskMult <= 0 {
@@ -482,20 +496,15 @@ func ComputeMonthlyMortalityHazardPrecomputed(
 		extRiskMult *= 0.85
 	}
 
-	mu := lambda*extRiskMult + alpha*math.Exp(gompertzBeta*xEff)*mHealth*mChronic*mAcute
+	frailty := EffectiveFrailtyZ(pc)
+	mu := lambda*extRiskMult + alpha*math.Exp(gompertzBeta*xEff)*mHealth*mChronic*mAcute*mAllostatic*mOncology*frailty
 	q := 1.0 - math.Exp(-mu/ticksPerYear)
 	return clampApt(q, 0, 1.0)
 }
 
-// MonthlyAgingHealthWear returns gradual post-45 physiological health wear scaled by genetic robustness.
+// MonthlyAgingHealthWear returns smooth Strehler-Mildvan physiological health wear scaled by genetic robustness.
 func MonthlyAgingHealthWear(effBioAge float64, innate InnateAttributes, cong []string) float64 {
-	if effBioAge < 45 {
-		return 0
-	}
-	over45 := effBioAge - 45.0
-	over60 := math.Max(0, effBioAge-60.0)
-	wear := 0.015 + 0.004*over45 + 0.00015*over60*over60
-	return wear * HealthWearMult(innate, cong)
+	return SmoothStrehlerMildvanWear(effBioAge, innate, cong)
 }
 
 // PickDeathCauseKey resolves the most clinically specific canonical DeathCause* key for a mortality event.

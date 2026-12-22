@@ -18,8 +18,36 @@ func (s *System) tickActorCivicOffice(ctx *kernel.TickContext) error {
 		return nil
 	}
 	pc, hasPC, err := kernel.GetComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
-	if err != nil || !hasPC || pc.CivicOffice == nil {
+	if err != nil || !hasPC {
 		return err
+	}
+	// v2.19.0 I4: Everyday Jury Duty civic summons for adult citizens (36m cooldown).
+	if actor.Alive && pc.AgeYears >= 18 && pc.AgeYears <= 72 && pc.LegalStatus == modern.LegalStatusClean &&
+		len(ws.PendingInterrupts) == 0 && (pc.LastJuryDutyTick == 0 || ws.Clock.Tick-pc.LastJuryDutyTick >= 36) &&
+		pc.ResidenceCountryID != 0 && pc.ResidenceCountryID == pc.CitizenshipCountryID {
+		if rEnt := ws.Entities.Get(pc.ResidenceCountryID); rEnt != nil {
+			if rcc, okRC, _ := kernel.BorrowComponent[modern.CountryComponent](rEnt, ctx.Components, modern.CompCountry); okRC && rcc.RuleOfLaw >= 45 {
+				jRNG := kernel.SplitRNG(ws.Seed, "civic_jury_v2190", actor.ID, ws.Clock.Tick)
+				if jRNG.Float64() < 0.004 {
+					pc.LastJuryDutyTick = ws.Clock.Tick
+					_ = kernel.SetComponent(actor, ctx.Components, modern.CompPerson, pc)
+					ws.PendingInterrupts = append(ws.PendingInterrupts, kernel.PendingInterrupt{
+						ID:         "v2190_jury_" + rcc.ISO3,
+						StoryletID: modern.StoryletCivicJuryDuty,
+						Title:      kernel.NewTextRef("modern.storylet.v2190_civic_jury_duty.title", nil),
+						Body:       kernel.NewTextRef("modern.storylet.v2190_civic_jury_duty.body", nil),
+						Choices: []kernel.InterruptChoice{
+							{ID: "serve_jury", Label: kernel.NewTextRef("modern.storylet.v2190_civic_jury_duty.c_serve", nil)},
+							{ID: "request_deferral", Label: kernel.NewTextRef("modern.storylet.v2190_civic_jury_duty.c_defer", nil)},
+							{ID: "skip_summons", Label: kernel.NewTextRef("modern.storylet.v2190_civic_jury_duty.c_skip", nil)},
+						},
+					})
+				}
+			}
+		}
+	}
+	if pc.CivicOffice == nil {
+		return nil
 	}
 	co := pc.CivicOffice
 	cEnt := ws.Entities.Get(co.CountryID)

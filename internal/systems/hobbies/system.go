@@ -134,12 +134,27 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			activeRank++
 			r.MonthsActive++
 			baseGain := modern.HobbyTierMonthlySkillGain(r.Tier) * modern.HobbyRankSkillDR(activeRank)
+			sleepQ := 72.0
+			if hasHC && hc.RoutineHabits != nil {
+				sleepQ = hc.RoutineHabits.EffectiveSleepQuality()
+			}
+			cogEff := modern.CognitiveLearningEfficiency(ent.BaseStats["core:stat:stress"], pc.BandwidthUsed, pc.BandwidthCap, sleepQ)
 			rateMult := modern.HobbyDisciplineRateMult(r.Discipline, r.Domain, pc.Innate, pc.CongenitalTraits) *
 				agg.HobbySpeedMultiplier(r.Domain, r.Discipline) *
 				modern.HobbyVelocityMultFromAptitude(lat, r.Discipline) *
-				(1.0 + modern.GiftHobbyVelocityBonus(pc.DiscoveredGifts, r.Discipline))
+				(1.0 + modern.GiftHobbyVelocityBonus(pc.DiscoveredGifts, r.Discipline)) *
+				cogEff
+			ndUps := modern.ComputeNeurodivergenceUpsides(pc.Disability)
+			ndSoftCapAdd := 0.0
+			switch r.Domain {
+			case modern.HobbyDomainTech:
+				ndSoftCapAdd = ndUps.AnalyticalSystemsBonus
+			case modern.HobbyDomainArts:
+				ndSoftCapAdd = math.Max(ndUps.CreativeAgilityBonus, ndUps.SpatialNarrativeBonus)
+			}
 			softCap := modern.HobbyDisciplineSoftCap(r.Discipline, r.Domain, pc.Innate, pc.CongenitalTraits) +
-				modern.SoftCapBonusFromAptitude(modern.HobbyAptitudeAffinity(lat, r.Discipline))
+				modern.SoftCapBonusFromAptitude(modern.HobbyAptitudeAffinity(lat, r.Discipline)) +
+				ndSoftCapAdd
 			delta := modern.ApplySoftCapGain(r.Skill, baseGain, rateMult, softCap)
 			r.Skill = kernel.Clamp(r.Skill+delta, 0, 100)
 			if isActive && (r.MonthsActive == 6 || r.MonthsActive == 18) {

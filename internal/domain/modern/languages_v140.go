@@ -42,6 +42,16 @@ const (
 	LangThai            = "thai"
 	LangNordic          = "nordic"
 	LangLocalNational   = "local_national"
+
+	// v2.19.0 I2: Regional sign languages learnable by deaf/HoH characters, families, and interpreters.
+	LangASL = "asl"
+	LangBSL = "bsl"
+	LangRSL = "rsl"
+	LangDGS = "dgs"
+	LangJSL = "jsl"
+	LangKSL = "ksl"
+	LangLSF = "lsf"
+	LangISL = "isl"
 )
 
 // MacroLanguageMeta defines learning difficulty and cognate family for one macro-language group.
@@ -74,6 +84,46 @@ var macroLanguageRegistry = []MacroLanguageMeta{
 	{ID: LangThai, FSIDifficulty: 1.5, FamilyCluster: "kra_dai"},
 	{ID: LangNordic, FSIDifficulty: 1.0, FamilyCluster: "germanic"},
 	{ID: LangLocalNational, FSIDifficulty: 1.5, FamilyCluster: "national"},
+	{ID: LangASL, FSIDifficulty: 1.25, FamilyCluster: "sign"},
+	{ID: LangBSL, FSIDifficulty: 1.25, FamilyCluster: "sign"},
+	{ID: LangRSL, FSIDifficulty: 1.25, FamilyCluster: "sign"},
+	{ID: LangDGS, FSIDifficulty: 1.25, FamilyCluster: "sign"},
+	{ID: LangJSL, FSIDifficulty: 1.25, FamilyCluster: "sign"},
+	{ID: LangKSL, FSIDifficulty: 1.25, FamilyCluster: "sign"},
+	{ID: LangLSF, FSIDifficulty: 1.25, FamilyCluster: "sign"},
+	{ID: LangISL, FSIDifficulty: 1.25, FamilyCluster: "sign"},
+}
+
+// IsSignLanguage returns true when langID is one of the regional sign languages (ASL/BSL/RSL/DGS/JSL/KSL/LSF/ISL).
+func IsSignLanguage(langID string) bool {
+	switch BaseMacroLanguageID(langID) {
+	case LangASL, LangBSL, LangRSL, LangDGS, LangJSL, LangKSL, LangLSF, LangISL:
+		return true
+	default:
+		return false
+	}
+}
+
+// PreferredSignLanguageForISO maps a country ISO3 to its primary regional sign language.
+func PreferredSignLanguageForISO(iso3 string) string {
+	switch strings.ToUpper(strings.TrimSpace(iso3)) {
+	case "GBR", "AUS", "NZL":
+		return LangBSL
+	case "RUS", "BLR", "KAZ", "UKR":
+		return LangRSL
+	case "DEU", "AUT", "CHE":
+		return LangDGS
+	case "JPN":
+		return LangJSL
+	case "KOR":
+		return LangKSL
+	case "FRA", "BEL":
+		return LangLSF
+	case "IND", "PAK", "BGD":
+		return LangISL
+	default:
+		return LangASL
+	}
 }
 
 // MacroLanguageMetaFor returns FSI difficulty and family cluster metadata for any macro-language or local_national:<ISO3>.

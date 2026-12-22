@@ -61,6 +61,7 @@ type LaunchCatalogDTO struct {
 	SocialStrata           []LaunchEnumOptionDTO   `json:"social_strata,omitempty"`
 	TraditionalLivelihoods []LaunchEnumOptionDTO   `json:"traditional_livelihoods,omitempty"`
 	Ethnicities            []LaunchEnumOptionDTO   `json:"ethnicities,omitempty"`
+	Disabilities           []LaunchEnumOptionDTO   `json:"disabilities,omitempty"`
 	Scenarios              []wire.ScenarioRowDTO   `json:"scenarios"`
 }
 
@@ -250,6 +251,14 @@ func (e *Engine) WireLaunchCatalog(lang, query string, limit int) LaunchCatalogD
 		ethnicities = append(ethnicities, LaunchEnumOptionDTO{ID: spec.ID, Label: lbl})
 	}
 
+	disabilities := make([]LaunchEnumOptionDTO, 0, len(modern.AllDisabilityStudioPresets()))
+	for _, preset := range modern.AllDisabilityStudioPresets() {
+		disabilities = append(disabilities, LaunchEnumOptionDTO{
+			ID:    preset,
+			Label: e.launchOptionLabel(lang, "modern.disability.preset."+preset, preset),
+		})
+	}
+
 	return LaunchCatalogDTO{
 		TotalCountries:         totalCountries,
 		TotalCities:            totalCities,
@@ -270,6 +279,7 @@ func (e *Engine) WireLaunchCatalog(lang, query string, limit int) LaunchCatalogD
 		SocialStrata:           socialStrata,
 		TraditionalLivelihoods: tradLivelihoods,
 		Ethnicities:            ethnicities,
+		Disabilities:           disabilities,
 		Scenarios:              e.WireScenarios(lang),
 	}
 }

@@ -141,6 +141,28 @@ var offenseCatalog = []OffenseDef{
 		BaseSuccessOdds: 0.85, BaseArrestOdds: 0.05, DelayedHazardYr: 0.28, LookbackMonths: 24,
 		ComplianceDelta: 22,
 	},
+	// v2.19.0 I3: Everyday minor infractions (T0).
+	{
+		ID: OffenseDUIReckless, Tier: 0, Class: OffenseClassMisdemeanor, MinAge: 18,
+		CooldownMonths: 3, BandwidthCost: 4, MinWageMult: 0.00, MaxWageMult: 0.00,
+		BaseSuccessOdds: 0.72, BaseArrestOdds: 0.28, HeatDelta: 5, RepDelta: -3,
+	},
+	{
+		ID: OffenseTransitFareEvasion, Tier: 0, Class: OffenseClassMisdemeanor, MinAge: 16,
+		CooldownMonths: 1, BandwidthCost: 2, MinWageMult: 0.01, MaxWageMult: 0.03,
+		BaseSuccessOdds: 0.86, BaseArrestOdds: 0.14, HeatDelta: 2, RepDelta: -1,
+	},
+	{
+		ID: OffenseNoiseTrespass, Tier: 0, Class: OffenseClassMisdemeanor, MinAge: 16,
+		CooldownMonths: 2, BandwidthCost: 3, MinWageMult: 0.00, MaxWageMult: 0.00,
+		BaseSuccessOdds: 0.80, BaseArrestOdds: 0.20, HeatDelta: 3, RepDelta: -2,
+	},
+	{
+		ID: OffenseModestTaxUnderreprt, Tier: 0, Class: OffenseClassMisdemeanor, MinAge: 18,
+		CooldownMonths: 12, BandwidthCost: 4, MinWageMult: 0.08, MaxWageMult: 0.22,
+		BaseSuccessOdds: 0.88, BaseArrestOdds: 0.05, DelayedHazardYr: 0.14, LookbackMonths: 18,
+		ComplianceDelta: 9,
+	},
 }
 
 // AllOffenseDefs returns a copy of all canonical T1–T3 criminal operations.
@@ -160,15 +182,19 @@ func OffenseDefByID(id string) (OffenseDef, bool) {
 	return OffenseDef{}, false
 }
 
-// AllPrisonRoutines returns all 4 standing prison routine identifiers.
+// AllPrisonRoutines returns all 6 standing prison routine identifiers (v2.19.0 adds library & vocational trade cert).
 func AllPrisonRoutines() []string {
-	return []string{PrisonRoutineGEDStudy, PrisonRoutineWorkshop, PrisonRoutineYardPT, PrisonRoutineHustle}
+	return []string{
+		PrisonRoutineGEDStudy, PrisonRoutineWorkshop, PrisonRoutineYardPT,
+		PrisonRoutineHustle, PrisonRoutineLibrary, PrisonRoutineVocational,
+	}
 }
 
 // NormalizePrisonRoutine guarantees a valid standing routine fallback.
 func NormalizePrisonRoutine(r string) string {
 	switch r {
-	case PrisonRoutineGEDStudy, PrisonRoutineWorkshop, PrisonRoutineYardPT, PrisonRoutineHustle:
+	case PrisonRoutineGEDStudy, PrisonRoutineWorkshop, PrisonRoutineYardPT,
+		PrisonRoutineHustle, PrisonRoutineLibrary, PrisonRoutineVocational:
 		return r
 	default:
 		return PrisonRoutineYardPT

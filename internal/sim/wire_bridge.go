@@ -890,6 +890,7 @@ func ParseLaunchOptionsDTO(dto wire.LaunchOptionsDTO) (LaunchOptions, error) {
 	opts.TraditionalLivelihoodOverride = strings.TrimSpace(dto.TraditionalLivelihoodOverride)
 	opts.BirthRegisteredOverride = strings.TrimSpace(dto.BirthRegisteredOverride)
 	opts.BankingTierOverride = strings.TrimSpace(dto.BankingTierOverride)
+	opts.DisabilityOverride = strings.TrimSpace(dto.DisabilityOverride)
 	opts.StudioMode = strings.TrimSpace(dto.StudioMode)
 	opts.InnateIntellect = dto.InnateIntellect
 	opts.InnatePhysique = dto.InnatePhysique

@@ -505,6 +505,116 @@ items:
     effects:
       health_regen_monthly: 0.18
 
+  # --- v2.19.0 I2: Assistive Tech & Accessibility Devices (health-system subsidized) ---
+  - id: "manual_wheelchair"
+    name_key: "modern.item.manual_wheelchair"
+    category: "health"
+    surface: "store"
+    store_aisle: "home_appliances"
+    slot: "assistive_mobility_manual"
+    pricing_model: "global_hardware"
+    base_price: 120000
+    upkeep_per_month: 1500
+    depreciation_per_month: 0.006
+    liquidity: 0.35
+    required_min_age: 6
+    granted_tags: ["assistive_mobility", "health_wellness"]
+    granted_modifiers: []
+    effects:
+      commute_bw_save: 2
+      ambient_stress_offset: -0.5
+
+  - id: "power_wheelchair"
+    name_key: "modern.item.power_wheelchair"
+    category: "health"
+    surface: "store"
+    store_aisle: "home_appliances"
+    slot: "assistive_mobility_power"
+    pricing_model: "global_hardware"
+    base_price: 680000
+    upkeep_per_month: 5500
+    depreciation_per_month: 0.009
+    liquidity: 0.40
+    required_min_age: 12
+    granted_tags: ["assistive_mobility", "health_wellness"]
+    granted_modifiers: []
+    effects:
+      commute_bw_save: 4
+      domestic_bw_save: 2
+      ambient_stress_offset: -0.8
+
+  - id: "hearing_aid"
+    name_key: "modern.item.hearing_aid"
+    category: "health"
+    surface: "store"
+    store_aisle: "home_appliances"
+    slot: "assistive_hearing_aid"
+    pricing_model: "global_hardware"
+    base_price: 240000
+    upkeep_per_month: 2500
+    depreciation_per_month: 0.012
+    liquidity: 0.25
+    required_min_age: 6
+    granted_tags: ["assistive_hearing", "health_wellness"]
+    granted_modifiers: []
+    effects:
+      networking_bonus: 0.04
+      ambient_stress_offset: -0.5
+
+  - id: "cochlear_implant"
+    name_key: "modern.item.cochlear_implant"
+    category: "health"
+    surface: "store"
+    store_aisle: "home_appliances"
+    slot: "assistive_cochlear"
+    pricing_model: "global_hardware"
+    base_price: 1800000
+    upkeep_per_month: 4500
+    depreciation_per_month: 0.005
+    liquidity: 0.10
+    required_min_age: 6
+    granted_tags: ["assistive_hearing", "health_wellness"]
+    granted_modifiers: []
+    effects:
+      networking_bonus: 0.06
+      ambient_stress_offset: -0.7
+
+  - id: "screen_reader_braille"
+    name_key: "modern.item.screen_reader_braille"
+    category: "health"
+    surface: "store"
+    store_aisle: "home_appliances"
+    slot: "assistive_vision_braille"
+    pricing_model: "global_hardware"
+    base_price: 340000
+    upkeep_per_month: 2000
+    depreciation_per_month: 0.010
+    liquidity: 0.35
+    required_min_age: 6
+    granted_tags: ["assistive_vision", "health_wellness"]
+    granted_modifiers: []
+    effects:
+      study_rate_bonus: 0.08
+      work_perf_monthly: 0.25
+
+  - id: "aac_communicator"
+    name_key: "modern.item.aac_communicator"
+    category: "health"
+    surface: "store"
+    store_aisle: "home_appliances"
+    slot: "assistive_aac"
+    pricing_model: "global_hardware"
+    base_price: 290000
+    upkeep_per_month: 2000
+    depreciation_per_month: 0.010
+    liquidity: 0.30
+    required_min_age: 6
+    granted_tags: ["assistive_aac", "health_wellness"]
+    granted_modifiers: []
+    effects:
+      networking_bonus: 0.05
+      ambient_stress_offset: -0.6
+
   - id: "ev_home_charger_battery"
     name_key: "modern.item.ev_home_charger_battery"
     category: "utility"

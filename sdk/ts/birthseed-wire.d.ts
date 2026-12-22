@@ -238,6 +238,7 @@ export interface LaunchOptionsDTO {
   traditional_livelihood_override?: string;
   birth_registered_override?: string;
   banking_tier_override?: string;
+  disability_override?: string;
   studio_mode?: string;
   innate_intellect?: number;
   innate_physique?: number;

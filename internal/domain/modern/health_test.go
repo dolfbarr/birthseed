@@ -185,11 +185,13 @@ func TestGompertzParamsMortalityParityWearAndDeathCause(t *testing.T) {
 		}
 	}
 
-	if w := modern.MonthlyAgingHealthWear(44, modern.InnateAttributes{}, nil); w != 0 {
-		t.Fatalf("expected zero wear below age 45, got %v", w)
+	if wYoung := modern.MonthlyAgingHealthWear(20, modern.InnateAttributes{}, nil); wYoung != 0 {
+		t.Fatalf("expected zero wear below age 25, got %v", wYoung)
 	}
-	if w := modern.MonthlyAgingHealthWear(70, modern.InnateAttributes{Physique: 15}, nil); w <= 0 {
-		t.Fatalf("expected positive wear at age 70, got %v", w)
+	w44 := modern.MonthlyAgingHealthWear(44, modern.InnateAttributes{}, nil)
+	w70 := modern.MonthlyAgingHealthWear(70, modern.InnateAttributes{Physique: 15}, nil)
+	if w44 <= 0 || w70 <= w44 {
+		t.Fatalf("expected smooth positive Strehler-Mildvan wear rising 44->70, got w44=%v w70=%v", w44, w70)
 	}
 
 	if c := modern.PickDeathCauseKey(40, 80, 30, false, &modern.HealthComponent{Injury: &modern.InjuryCondition{Severity: "severe"}}); c != modern.DeathCauseInjuryTrauma {

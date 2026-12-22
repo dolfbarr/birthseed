@@ -94,6 +94,11 @@ type SecretRecord struct {
 	DemanderID            kernel.EntityID   `json:"demander_id,omitempty"`
 	DemandAmountLocal     kernel.Amount     `json:"demand_amount_local,omitempty"`
 	DemandCurrency        kernel.ResourceID `json:"demand_currency,omitempty"`
+
+	// v2.19.0 I5: Discrete-time SIR rumor/secret diffusion state over WitnessIDs (omitempty).
+	InfectedWitnessIDs  []kernel.EntityID `json:"infected_witness_ids,omitempty"`
+	RecoveredWitnessIDs []kernel.EntityID `json:"recovered_witness_ids,omitempty"`
+	SpreadCount         int               `json:"spread_count,omitempty"`
 }
 
 // IntelKnowledgeRecord tracks Fog-of-War discovery state per (ViewerID, SecretID).

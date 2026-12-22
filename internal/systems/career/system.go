@@ -412,7 +412,12 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 				if hasHC {
 					hcPtr = hc
 				}
-				if pc.AgeYears >= 37 || (pc.AgeYears >= 30 && career.Performance < 25) || modern.HasMobilityLimitation(pc.CongenitalTraits, hcPtr) {
+				// v2.19.0 I5: Smooth bio-age & performance roster-cut hazard (replacing hard age-37 cliff)
+				// and preserving Para-Sports athletes with mobility impairments!
+				effBio := modern.EffectiveBioAge(pc.AgeYears, pc, hcPtr)
+				cutHazard := modern.AthleticRosterCutHazard(false, effBio, career.Performance, 0)
+				cutRNG := kernel.SplitRNG(ws.Seed, "athlete_cut_v2190", pid, ws.Clock.Tick)
+				if pc.AgeYears >= 44 || (pc.AgeYears >= 28 && cutRNG.Float64() < cutHazard) {
 					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
 					oldFirmID := career.EmployerID
 					decrementEmployerHeadcount(ws, ctx.Components, oldFirmID)
@@ -459,7 +464,15 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 					delta := modern.ApplySoftCapGain(curRep, repGain, modern.SocialRateMult(pc.Innate, pc.CongenitalTraits), socCap)
 					ent.BaseStats[statReputation] = kernel.Clamp(curRep+delta, -100, 100)
 				}
-				if pc.AgeYears >= 29 || (pc.AgeYears >= 25 && career.Performance < 25) {
+				// v2.19.0 I5: Smooth bio-age & performance esports roster-cut hazard (replacing hard age-29 cliff).
+				var hcPtrE *modern.HealthComponent
+				if hasHC {
+					hcPtrE = hc
+				}
+				effBioE := modern.EffectiveBioAge(pc.AgeYears, pc, hcPtrE)
+				cutHazardE := modern.AthleticRosterCutHazard(true, effBioE, career.Performance, 0)
+				cutRNGE := kernel.SplitRNG(ws.Seed, "esports_cut_v2190", pid, ws.Clock.Tick)
+				if pc.AgeYears >= 36 || (pc.AgeYears >= 23 && cutRNGE.Float64() < cutHazardE) {
 					pc.CareerHistory = modern.RecordCareerHistoryTick(pc.CareerHistory, career, ws.Clock.Tick, 0)
 					oldFirmID := career.EmployerID
 					decrementEmployerHeadcount(ws, ctx.Components, oldFirmID)
@@ -862,7 +875,8 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		// 7a2. Annual partial employer inflation COLA (55%–80% healthy pass-through when lagging CPI >= 2%).
 		if career.TenureMonths > 0 && career.TenureMonths%12 == 0 && hasEmpCC && empCC.CPIIndex > 0 && career.LastCOLACPIIndex > 0 {
 			if infRatio := modern.ComputeCOLAGap(empCC.CPIIndex, career.LastCOLACPIIndex); infRatio >= 0.02 {
-				pt := modern.ComputeAnnualCOLAPassThrough(empUnemp, empCC.NaturalUnemp, career.Performance, firmDistress)
+				// v2.19.0 I5: Phillips-curve COLA pass-through explicitly wiring UnionActive.
+				pt := modern.PhillipsCurveCOLAPassThrough(empUnemp, empCC.NaturalUnemp, career.Performance, pc.UnionActive, firmDistress > 0)
 				adj := kernel.Clamp(infRatio*pt, 0, 0.35)
 				scaleBps := int64(math.Round((1.0 + adj) * 10_000.0))
 				if s1, e1 := kernel.MulDiv(career.MonthlySalary, scaleBps, 10_000); e1 == nil && s1 > career.MonthlySalary {
@@ -884,21 +898,21 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 		// 7b. Annual performance review: dual IC/Management promotion fork or direct rung promotion.
 		promotedRung := s.tryAnnualPromotion(ctx, ent, pid, &pc, &career, firmDistress)
 
-		// 7c. Same-rung empirically tapered annual merit raise (+5%/+3%/+2%, capped at 1.65x base).
-		if !promotedRung && career.TenureMonths%12 == 0 && career.Performance >= 70 {
-			raisePct := int64(5)
-			switch {
-			case career.TenureMonths > 84:
-				raisePct = 2
-			case career.TenureMonths > 36:
-				raisePct = 3
+		// 7c. v2.19.0 I5: Smooth Compa-Ratio annual merit raise (replacing discrete 5%/3%/2% step tiers), capped at 1.65x base.
+		if !promotedRung && career.TenureMonths%12 == 0 && career.Performance >= 58 {
+			compaRatio := 1.0
+			if career.BaseMonthlySalary > 0 {
+				compaRatio = float64(career.MonthlySalary) / float64(career.BaseMonthlySalary)
 			}
+			raiseFrac := modern.SmoothCompaRatioMeritRaise(career.Performance, compaRatio)
+			raiseBps := int64(math.Round(raiseFrac * 10_000.0))
+			raisePct := int64(math.Round(raiseFrac * 100.0))
 			ceiling, cErr := kernel.MulDiv(career.BaseMonthlySalary, 165, 100)
 			if cErr != nil || ceiling < career.BaseMonthlySalary {
 				ceiling = career.BaseMonthlySalary
 			}
-			if career.MonthlySalary < ceiling {
-				if raised, rErr := kernel.MulDiv(career.MonthlySalary, 10_000+raisePct*100, 10_000); rErr == nil {
+			if raiseBps > 0 && career.MonthlySalary < ceiling {
+				if raised, rErr := kernel.MulDiv(career.MonthlySalary, 10_000+raiseBps, 10_000); rErr == nil {
 					if raised > ceiling {
 						raised = ceiling
 					}
@@ -930,6 +944,26 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 						}
 					}
 				}
+			}
+		}
+		// v2.19.0 I3: Role-tailored Workplace Harassment interrupt (classroom-safe non-graphic framing).
+		if pid == ws.ActiveActorID && pc.AgeYears >= 18 && len(ws.PendingInterrupts) == 0 && career.TenureMonths >= 3 {
+			harRNG := kernel.SplitRNG(ws.Seed, "work_harass_v2190", pid, ws.Clock.Tick)
+			if harRNG.Float64() < 0.0025 {
+				variant := modern.WorkplaceHarassmentVariantForSector(career.SectorID, career.TrackID)
+				ws.PendingInterrupts = append(ws.PendingInterrupts, kernel.PendingInterrupt{
+					ID:         fmt.Sprintf("v2190_harass_%d_%d", pid, ws.Clock.Tick),
+					StoryletID: modern.StoryletWorkplaceHarassment,
+					Title:      kernel.NewTextRef("modern.storylet.v2190_workplace_harassment.title", nil),
+					Body: kernel.NewTextRef("modern.storylet.v2190_workplace_harassment.body", map[string]kernel.ParamValue{
+						"Variant": kernel.RefParam(kernel.NewTextRef("modern.harassment.variant."+variant, nil)),
+					}),
+					Choices: []kernel.InterruptChoice{
+						{ID: "report_hr_union", Label: kernel.NewTextRef("modern.storylet.v2190_workplace_harassment.c_hr", nil)},
+						{ID: "regulator_civil_claim", Label: kernel.NewTextRef("modern.storylet.v2190_workplace_harassment.c_legal", nil)},
+						{ID: "quiet_exit", Label: kernel.NewTextRef("modern.storylet.v2190_workplace_harassment.c_exit", nil)},
+					},
+				})
 			}
 		}
 		if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, pc); err != nil {
@@ -1172,8 +1206,10 @@ func (*System) applyFocus(focus kernel.FocusMode, ent *kernel.Entity, career *mo
 			baseGain = 0.16
 			stressGain = 0.85
 		}
+		// v2.19.0 I5: Cognitive learning efficiency closes the 95-stress / 140%-BW grind exploit.
+		cogEff := modern.CognitiveLearningEfficiency(ent.BaseStats[statStress], pc.BandwidthUsed, pc.BandwidthCap, 72.0)
 		curEdu := ent.BaseStats[statEducation]
-		gain := modern.ApplySoftCapGain(curEdu, baseGain*(1.0+agg.StudyRateBonus), eduMult, eduCap)
+		gain := modern.ApplySoftCapGain(curEdu, baseGain*(1.0+agg.StudyRateBonus)*cogEff, eduMult, eduCap)
 		ent.BaseStats[statEducation] = kernel.Clamp(curEdu+gain, 0, 100)
 		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+stressGain, 0, 100)
 	case kernel.FocusNetwork:

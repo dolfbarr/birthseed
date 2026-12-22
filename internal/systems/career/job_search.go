@@ -831,7 +831,24 @@ func (s *System) estimateOfferSalary(
 	if tCC.LaborMarketTightness > 0 {
 		nashMult = modern.ComputeDMPLaborMetrics(tCC.NaturalUnemp, tCC.NaturalUnemp, 0.02, tCC.LaborMarketTightness).NashWageMult
 	}
-	sal := kernel.Amount(math.Round(float64(tCity.MedianFormalWage) * wageMult * colaMult * scale * tierMult * nashMult))
+	// v2.19.0 I5: Mincer (1974) concave experience-earnings + TechWave skill obsolescence.
+	techObs := 0.0
+	for _, poolID := range ws.Entities.ByKind(kernel.KindPool) {
+		twEnt := ws.Entities.Get(poolID)
+		if twEnt == nil || twEnt.DefID != "modern:pool:techwaves" {
+			continue
+		}
+		if twc, okTW, _ := kernel.BorrowComponent[modern.TechWavesComponent](twEnt, comps, modern.CompTechWaves); okTW {
+			for _, w := range twc.Waves {
+				if w.Phase == "mature" || w.Phase == "disruption" {
+					techObs += 0.02
+				}
+			}
+		}
+		break
+	}
+	mincerMult := modern.MincerEarningsMultiplier(float64(trackMonths)/12.0, techObs)
+	sal := kernel.Amount(math.Round(float64(tCity.MedianFormalWage) * wageMult * colaMult * scale * tierMult * nashMult * mincerMult))
 	if sal < 100 {
 		sal = 100
 	}
@@ -957,7 +974,37 @@ func promoNetworkAdjustment(ws *kernel.WorldState, pid kernel.EntityID) float64 
 			drag = -0.06
 		}
 	}
-	return lift + drag
+	// v2.19.0 I5: Granovetter (1973) Strength of Weak Ties — cross-firm weak ties add 2.2x referral lift.
+	var myFirmID kernel.EntityID
+	if myEmp := ws.Graph.Outgoing(pid, kernel.RelEmployedBy); len(myEmp) > 0 {
+		myFirmID = myEmp[0].To
+	}
+	weakTieBonus := 0.0
+	for _, kind := range []string{kernel.RelColleague, kernel.RelFriend, kernel.RelAcquaintance} {
+		for _, e := range ws.Graph.Outgoing(pid, kind) {
+			other := ws.Entities.Get(e.OtherEnd(pid))
+			if other == nil || !other.Alive {
+				continue
+			}
+			sameFirm := false
+			if myFirmID != 0 {
+				if oEmp := ws.Graph.Outgoing(other.ID, kernel.RelEmployedBy); len(oEmp) > 0 && oEmp[0].To == myFirmID {
+					sameFirm = true
+				}
+			}
+			if modern.GranovetterJobReferralLift(e.Strength, sameFirm) >= modern.GranovetterWeakTieReferralLift {
+				weakTieBonus += 0.015
+				if weakTieBonus >= 0.045 {
+					weakTieBonus = 0.045
+					break
+				}
+			}
+		}
+		if weakTieBonus >= 0.045 {
+			break
+		}
+	}
+	return lift + weakTieBonus + drag
 }
 
 func (*System) countryISO3(ctx *kernel.TickContext, primary, fallback kernel.EntityID) string {

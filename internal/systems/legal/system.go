@@ -139,6 +139,47 @@ func (s *System) Tick(ctx *kernel.TickContext) error {
 			continue
 		}
 
+		// v2.19.0 I3: Low-probability wrongful conviction hazard scaled by weak RuleOfLaw / corruption.
+		if pc.AgeYears >= 18 && pc.WrongfulConvictionID == "" && len(ws.PendingInterrupts) == 0 {
+			if cc, hasCC := actorCountry(ws, ctx.Components, pc.ResidenceCountryID); hasCC && cc.RuleOfLaw < 68 {
+				lowInc := modern.EstimateNetWorthUSD(ws, ctx.Components, ent.ID) < 2_500_000
+				wcHaz := modern.WrongfulConvictionMonthlyHazard(cc.RuleOfLaw, len(pc.CriminalRecord) > 0, lowInc)
+				wcRNG := kernel.SplitRNG(ws.Seed, "wrongful_conv_v2190", ent.ID, ws.Clock.Tick)
+				if wcRNG.Float64() < wcHaz {
+					recID := fmt.Sprintf("wc_%d_%d", ent.ID, ws.Clock.Tick)
+					pc.WrongfulConvictionID = recID
+					pc.CriminalRecord = append(pc.CriminalRecord, modern.ConvictionRecord{
+						ID:             recID,
+						OffenseID:      modern.OffenseBurglary,
+						Class:          modern.OffenseClassFelProperty,
+						CountryISO3:    cc.ISO3,
+						ConvictedTick:  ws.Clock.Tick,
+						SentenceMonths: 12,
+					})
+					pc.LegalStatus = modern.LegalStatusIncarcerated
+					pc.IncarceratedUntilTick = ws.Clock.Tick + 12
+					pc.PrisonState = &modern.PrisonState{
+						Routine:            modern.PrisonRoutineLibrary,
+						StartTick:          ws.Clock.Tick,
+						OrigSentenceMonths: 12,
+						GoodBehavior:       75,
+					}
+					changed = true
+					ws.PendingInterrupts = append(ws.PendingInterrupts, kernel.PendingInterrupt{
+						ID:         "v2190_wc_" + recID,
+						StoryletID: modern.StoryletWrongfulConvictionAlert,
+						Title:      kernel.NewTextRef("modern.storylet.v2190_wrongful_conviction_alert.title", nil),
+						Body:       kernel.NewTextRef("modern.storylet.v2190_wrongful_conviction_alert.body", nil),
+						Choices: []kernel.InterruptChoice{
+							{ID: "innocence_appeal", Label: kernel.NewTextRef("modern.storylet.v2190_wrongful_conviction_alert.c_appeal", nil)},
+							{ID: "public_defender", Label: kernel.NewTextRef("modern.storylet.v2190_wrongful_conviction_alert.c_pd", nil)},
+							{ID: "serve_quietly", Label: kernel.NewTextRef("modern.storylet.v2190_wrongful_conviction_alert.c_serve", nil)},
+						},
+					})
+				}
+			}
+		}
+
 		if tickTaxCompliance(ctx, ent, &pc, status) {
 			changed = true
 		}
@@ -213,6 +254,20 @@ func tickActivePrisonLoop(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 		}, ws.Clock.Tick)
 		if ent.ID == ws.ActiveActorID {
 			ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.released_prison", nil), nil)
+			// v2.19.0 I3: Post-sentence non-citizen criminal deportation order notice & optional hardship appeal.
+			if pc.DeportationPendingISO3 != "" && len(ws.PendingInterrupts) == 0 {
+				ws.PendingInterrupts = append(ws.PendingInterrupts, kernel.PendingInterrupt{
+					ID:         fmt.Sprintf("v2190_deport_%d_%d", ent.ID, ws.Clock.Tick),
+					StoryletID: modern.StoryletDeportationOrderNotice,
+					Title:      kernel.NewTextRef("modern.storylet.v2190_deportation_order_notice.title", nil),
+					Body:       kernel.NewTextRef("modern.storylet.v2190_deportation_order_notice.body", nil),
+					Choices: []kernel.InterruptChoice{
+						{ID: "appeal_hardship", Label: kernel.NewTextRef("modern.storylet.v2190_deportation_order_notice.c_appeal", nil)},
+						{ID: "voluntary_departure", Label: kernel.NewTextRef("modern.storylet.v2190_deportation_order_notice.c_depart", nil)},
+						{ID: "accept_removal", Label: kernel.NewTextRef("modern.storylet.v2190_deportation_order_notice.c_accept", nil)},
+					},
+				})
+			}
 		}
 		return nil
 	}
@@ -257,6 +312,25 @@ func tickActivePrisonLoop(ctx *kernel.TickContext, ent *kernel.Entity, pc *moder
 				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.prison_study_done", map[string]kernel.ParamValue{
 					"Cert": kernel.RefParam(kernel.NewTextRef("modern.prison.cert.equivalency", nil)),
 				}), nil)
+			}
+		}
+	case modern.PrisonRoutineLibrary:
+		curEdu := ent.BaseStats[statEducation]
+		softCap := modern.SoftCapFor(pc.Innate.Normalized().Intellect)
+		ent.BaseStats[statEducation] = kernel.Clamp(curEdu+modern.ApplySoftCapGain(curEdu, 0.35, 1.0, softCap), 0, 100)
+		ps.StudyMonths++
+		ps.GoodBehavior = kernel.Clamp(ps.GoodBehavior+1.8, 0, 100)
+		ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]-0.6, 0, 100)
+	case modern.PrisonRoutineVocational:
+		ps.StudyMonths++
+		ps.GoodBehavior = kernel.Clamp(ps.GoodBehavior+1.6, 0, 100)
+		if ps.StudyMonths >= 10 && (ent.Tags == nil || !ent.Tags["prison_vocational_cert"]) {
+			if ent.Tags == nil {
+				ent.Tags = make(map[string]bool)
+			}
+			ent.Tags["prison_vocational_cert"] = true
+			if ent.ID == ws.ActiveActorID {
+				ctx.RecordChronicle("legal", kernel.NewTextRef("modern.chron.v2190_prison_vocational_done", nil), nil)
 			}
 		}
 	case modern.PrisonRoutineWorkshop:
@@ -570,6 +644,42 @@ func spawnPrisonContactNPC(ctx *kernel.TickContext, pc *modern.PersonComponent, 
 		ResidenceCountryID: pc.ResidenceCountryID,
 		ResidenceCityID:    pc.ResidenceCityID,
 	})
+	// v2.19.0 I3: Hydrate spawned prison contacts with real CareerComponent & seeded ledger balances (not hollow stubs).
+	if cc, hasCC := actorCountry(ws, ctx.Components, pc.ResidenceCountryID); hasCC && cc.Currency != "" {
+		var firmID kernel.EntityID
+		for _, fid := range ws.Entities.ByKind(kernel.KindFirm) {
+			fEnt := ws.Entities.Get(fid)
+			if fEnt != nil && fEnt.Alive {
+				if fc, okF, _ := kernel.BorrowComponent[modern.FirmComponent](fEnt, ctx.Components, modern.CompFirm); okF && fc.CityID == pc.ResidenceCityID {
+					firmID = fid
+					break
+				}
+			}
+		}
+		rung := 1 + rng.IntN(3)
+		sal := kernel.Amount(240_000 + rng.IntN(320_000))
+		_ = kernel.SetComponent(npc, ctx.Components, modern.CompCareer, modern.CareerComponent{
+			EmployerID:        firmID,
+			EmployerCityID:    pc.ResidenceCityID,
+			EmployerCountryID: pc.ResidenceCountryID,
+			SectorID:          "services",
+			TrackID:           "public_safety",
+			Rung:              rung,
+			Currency:          cc.Currency,
+			MonthlySalary:     sal,
+			BaseMonthlySalary: sal,
+			Performance:       65,
+		})
+		if firmID != 0 {
+			ws.Graph.Add(kernel.Relation{
+				From: npc.ID, To: firmID, Kind: kernel.RelEmployedBy, Strength: 60, CreatedAt: ws.Clock.Tick,
+			})
+		}
+		seedCash := sal * 3
+		if cc.HouseholdPoolID != 0 && ws.Ledger != nil {
+			_ = ws.Ledger.Transfer(ws.Clock.Tick, cc.HouseholdPoolID, npc.ID, cc.Currency, seedCash, "legal:contact_seed", true)
+		}
+	}
 	return npc
 }
 

@@ -469,7 +469,7 @@ func ComputePartnerRelocateOdds(stage string, trust, wageRatio float64, partnerR
 	return ComputeLogOdds(base, factors, 0.10, 0.94)
 }
 
-// ComputeMonthlyInfidelityHazard returns per-tick hazard; guaranteed 0 when relationship is healthy.
+// ComputeMonthlyInfidelityHazard returns smooth log-odds per-tick hazard; guaranteed 0 when relationship is healthy (v2.19.0 I5).
 func ComputeMonthlyInfidelityHazard(strain, romance, trust float64, ldrMonths int, traits []string, ticksPerYear int) float64 {
 	if strain < 45 && romance > 45 && trust > 60 {
 		return 0
@@ -478,21 +478,17 @@ func ComputeMonthlyInfidelityHazard(strain, romance, trust float64, ldrMonths in
 		ticksPerYear = 12
 	}
 	var factors []LogOddsFactor
-	if strain >= 55 {
-		d := 0.80
-		if strain >= 75 {
-			d = 1.40
-		}
-		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.strain", LogOddsDelta: d})
+	if strain > 40 {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.strain", LogOddsDelta: clampApt(0.038*(strain-40.0), 0, 1.60)})
 	}
-	if romance <= 35 {
-		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.romance", LogOddsDelta: 0.70})
+	if romance < 50 {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.romance", LogOddsDelta: clampApt(0.024*(50.0-romance), 0, 0.95)})
 	}
-	if trust < 40 {
-		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.trust", LogOddsDelta: 0.50})
+	if trust < 55 {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.trust", LogOddsDelta: clampApt(0.018*(55.0-trust), 0, 0.75)})
 	}
-	if ldrMonths >= 9 {
-		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.strain", LogOddsDelta: 0.65})
+	if ldrMonths > 3 {
+		factors = append(factors, LogOddsFactor{LabelKey: "modern.odds.strain", LogOddsDelta: clampApt(0.065*float64(ldrMonths-3), 0, 0.85)})
 	}
 	if HasTrait(traits, TraitRiskTaker) || HasTrait(traits, TraitCalculating) {
 		factors = append(factors, LogOddsFactor{LabelKey: "modern.trait.risk_taker", LogOddsDelta: 0.55})

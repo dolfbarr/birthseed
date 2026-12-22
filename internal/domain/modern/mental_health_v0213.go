@@ -1,6 +1,7 @@
 package modern
 
 import (
+	"math"
 	"slices"
 
 	"birthseed/internal/kernel"
@@ -179,11 +180,9 @@ func MentalHealthMonthlyRemissionOdds(
 	if onRecoveryFocus {
 		odds += 0.04
 	}
-	if stress >= 78 {
-		odds -= 0.06
-	}
-	if isolationMonths >= 6 {
-		odds -= 0.04
-	}
-	return clampApt(odds, 0.01, 0.32)
+	// v2.19.0 I5: Smooth Weibull/logistic stress & isolation damping instead of hard stress>=78 / isolation>=6 steps.
+	stressPenalty := 0.08 / (1.0 + math.Exp(-0.14*(stress-72.0)))
+	isoPenalty := 0.055 / (1.0 + math.Exp(-0.45*(float64(isolationMonths)-5.0)))
+	odds -= stressPenalty + isoPenalty
+	return clampApt(odds, 0.01, 0.34)
 }

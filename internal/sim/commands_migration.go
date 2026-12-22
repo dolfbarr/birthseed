@@ -553,6 +553,14 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 		feeLocal = modern.ScaleUSDReal2026ToLocal(90_000, usCPI, tgt.FXRate)
 		oddsRes = modern.ComputeSpouseVisaOdds(partnerRel.Strength, relMonths, marriedMonths, isEngaged, pc.LegalStatus, pc.ComplianceRisk, resCC.SanctionRisk)
 
+	case modern.VisaGuestWorker:
+		gwProf := modern.GuestWorkerProfileForISO(iso)
+		if !gwProf.Eligible {
+			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("guest_worker_visa_unavailable %s", iso)}
+		}
+		feeLocal = modern.ScaleUSDReal2026ToLocal(gwProf.FeeUSD, usCPI, tgt.FXRate)
+		oddsRes = modern.ComputeLogOdds(0.76, nil, 0.35, 0.92)
+
 	case modern.VisaInvestor:
 		if mobProf.GoldenVisaMinUSD <= 0 {
 			return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: fmt.Sprintf("golden_visa_unavailable %s", iso)}
@@ -582,6 +590,35 @@ func (h *applyVisaHandler) Plan(state *kernel.WorldState, payload json.RawMessag
 			stay = pc.CountryStayMonths[iso]
 		}
 		reqMo := mobProf.PRYears * 12
+		// v2.19.0 I4: US Green-Card India/China EB-2/EB-3 per-country backlog (bypassable via EB-1 / PhD+citations / MNC exec / US spouse).
+		if iso == "USA" {
+			birthISO := citISO
+			if pc.BirthCityID != 0 {
+				if bcEnt := state.Entities.Get(pc.BirthCityID); bcEnt != nil {
+					if bCity, okBC, _ := kernel.BorrowComponent[modern.CityComponent](bcEnt, h.eng.Components, modern.CompCity); okBC {
+						if bCtyEnt := state.Entities.Get(bCity.CountryID); bCtyEnt != nil {
+							if bCC, okBCC, _ := kernel.BorrowComponent[modern.CountryComponent](bCtyEnt, h.eng.Components, modern.CompCountry); okBCC && bCC.ISO3 != "" {
+								birthISO = bCC.ISO3
+							}
+						}
+					}
+				}
+			}
+			hasPhDCit := slices.ContainsFunc(pc.EarnedDegrees, func(d modern.EarnedDegree) bool { return d.Tier == modern.DegreePhD }) && pc.HIndex >= 5
+			carCheck, hasCarC, _ := kernel.GetComponent[modern.CareerComponent](actor, h.eng.Components, modern.CompCareer)
+			isMNCExec := hasCarC && carCheck.Rung >= 4 && carCheck.CumulativeMNCMonths >= 12
+			hasUSSpouse := false
+			for _, spEdge := range state.Graph.Outgoing(actor.ID, kernel.RelSpouse) {
+				if spEnt := state.Entities.Get(spEdge.OtherEnd(actor.ID)); spEnt != nil && spEnt.Alive {
+					if spPC, okSP, _ := kernel.BorrowComponent[modern.PersonComponent](spEnt, h.eng.Components, modern.CompPerson); okSP && modern.HasCitizenship(*spPC, "", "USA") {
+						hasUSSpouse = true
+						break
+					}
+				}
+			}
+			waitYrs := modern.USEmploymentPRWaitYears(birthISO, pc.USImmigrationCategory, hasPhDCit, isMNCExec, hasUSSpouse)
+			reqMo = waitYrs * 12
+		}
 		if stay < reqMo {
 			return ActionPlan{}, &ActionBlockedError{
 				Status:       wire.ActionStatusPrereq,
@@ -1098,6 +1135,24 @@ func (h *applyVisaHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) err
 			ExpiresAtTick: 0, // permanent ancestry repatriation right
 			WorkRight:     modern.WorkRightFull,
 		})
+
+	case modern.VisaGuestWorker:
+		gwProf := modern.GuestWorkerProfileForISO(p.TargetISO3)
+		dur := gwProf.DurationMonths
+		if dur <= 0 {
+			dur = 12
+		}
+		modern.UpsertVisaRecord(&pc, modern.VisaRecord{
+			CountryISO3:   p.TargetISO3,
+			CountryID:     tgt.CountryID,
+			Kind:          modern.VisaGuestWorker,
+			GrantedAtTick: ws.Clock.Tick,
+			ExpiresAtTick: ws.Clock.Tick + kernel.Tick(dur),
+			WorkRight:     modern.WorkRightEmployerBound,
+		})
+		ctx.RecordChronicle("migration", kernel.NewTextRef("modern.chron.v2190_guest_worker_visa", map[string]kernel.ParamValue{
+			"ISO3": kernel.StrParam(p.TargetISO3),
+		}), nil)
 
 	case modern.VisaInvestor:
 		if p.QualifyingPropertyID != 0 {
@@ -1688,6 +1743,20 @@ func (h *applyNaturalizationHandler) Execute(ctx *kernel.TickContext, plan Actio
 	}
 	pc.CitizenshipISO3s = cits
 	modern.RemoveVisaRecord(&pc, p.TargetISO3, "")
+	// v2.19.0 I4: Naturalization Oath Ceremony milestone beat (MemoryAnchor + belonging relief).
+	modern.RecordMemoryAnchor(&pc, modern.MemoryAnchor{
+		ID:       fmt.Sprintf("nat_oath_%s_%d", p.TargetISO3, ws.Clock.Tick),
+		Kind:     "naturalization_oath",
+		Tick:     ws.Clock.Tick,
+		AgeYears: pc.AgeYears,
+		CityID:   pc.ResidenceCityID,
+		Tag:      p.TargetISO3,
+		Weight:   9,
+	})
+	ctx.RecordChronicle("civic", kernel.NewTextRef("modern.chron.v2190_naturalization_oath", map[string]kernel.ParamValue{
+		"ISO3": kernel.StrParam(p.TargetISO3),
+	}), nil)
+	actor.BaseStats["core:stat:stress"] = kernel.Clamp(actor.BaseStats["core:stat:stress"]-6.0, 0, 100)
 
 	// v2.16.0 F1: Optional birth-era-matched naturalization adopted local given name recorded in IdentityHistory.
 	adoptedLocal := false

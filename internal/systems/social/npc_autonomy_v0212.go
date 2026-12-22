@@ -209,9 +209,10 @@ func (s *System) tickAutonomousNPCLife(
 			_ = kernel.SetComponent(ent, ctx.Components, modern.CompCareer, car)
 		}
 	} else if hasCar && car.EmployerID != 0 && pc.AgeYears < 65 && car.Rung < 5 {
-		promoProb := 0.12
+		// v2.19.0 I5: Demographic & skill-derived NPC promotion curve replacing flat 12%/18% rolls.
+		promoProb := modern.NPCPromotionHazard(pc.AgeYears, car.Rung, float64(pc.Innate.Normalized().Intellect))
 		if slices.Contains(pc.Traits, "ambitious") || ent.BaseStats[statEducation] >= 70 {
-			promoProb = 0.18
+			promoProb *= 1.25
 		}
 		if rng.Float64() < promoProb {
 			car.Rung++
@@ -396,9 +397,11 @@ func (s *System) tickAutonomousNPCLife(
 		}
 	}
 	marriageMult, _ := modern.DeriveMarriageDivorceRateMults(cc.CrudeMarriageRate, cc.CrudeDivorceRate)
+	// v2.19.0 I5: Demographic NPC marriage curve replacing flat 6% roll.
+	marProb := modern.NPCMarriageHazard(pc.AgeYears, 65.0) * marriageMult
 	if !pc.Retired && pc.AgeYears >= 22 && pc.AgeYears <= 52 && !hasExcl && !hasPart &&
 		!npcHasRomanticEdgeWith(ws, ent.ID, ws.ActiveActorID) &&
-		*livingPersons < modern.MaxAutonomousLivingPersons && rng.Float64() < 0.06*marriageMult {
+		*livingPersons < modern.MaxAutonomousLivingPersons && rng.Float64() < marProb {
 		canUnion, spSex, spGender, spOrient, unionKind := modern.NPCOrientationMarriageOutcome(pc.RomanticOrientation, pc.BiologicalSex, pc.GenderIdentity, famLaw, rng)
 		if canUnion {
 			spIdent := statsdb.GenerateIdentityForSex(rng, cc.ISO3, spSex)
@@ -488,10 +491,8 @@ func (s *System) tickAutonomousNPCLife(
 				canRepro, viaAdopt := modern.NPCCanReproduce(pc.BiologicalSex, spPC.BiologicalSex, famLaw)
 				existingKids := npcCountLivingChildren(ws, ent.ID)
 				if canRepro && existingKids < modern.MaxAutonomousNPCChildren {
-					birthProb := 0.055
-					if existingKids > 0 {
-						birthProb = 0.035
-					}
+					// v2.19.0 I5: Demographic age-fecundability & parity NPC birth curve replacing flat 5.5%/3.5% rolls.
+					birthProb := modern.NPCBirthHazard(pc.AgeYears, existingKids, true)
 					if viaAdopt {
 						birthProb *= 0.45
 					}
@@ -682,7 +683,30 @@ func (*System) maybeFormNPCMiniGraphEdge(
 		return
 	}
 	slices.Sort(candidates)
+	// v2.19.0 I5: Jackson-Rogers (2007) Triadic Closure (45% 2-hop friend-of-friend / shared-alumni preference).
+	var triadicCands []kernel.EntityID
+	for _, cid := range candidates {
+		cEnt := ws.Entities.Get(cid)
+		if cEnt == nil {
+			continue
+		}
+		cpc, okC, _ := kernel.BorrowComponent[modern.PersonComponent](cEnt, ctx.Components, modern.CompPerson)
+		sharedAlumni := okC && pc.AlumniInstitutionID != "" && cpc.AlumniInstitutionID == pc.AlumniInstitutionID
+		twoHop := false
+		for _, pe := range ws.Graph.Outgoing(ent.ID, kernel.RelFriend) {
+			if len(ws.Graph.FindBetween(pe.OtherEnd(ent.ID), cid, kernel.RelFriend)) > 0 {
+				twoHop = true
+				break
+			}
+		}
+		if sharedAlumni || twoHop {
+			triadicCands = append(triadicCands, cid)
+		}
+	}
 	targetID := candidates[rng.IntN(len(candidates))]
+	if len(triadicCands) > 0 && rng.Float64() < modern.JacksonRogersTriadicClosureProb {
+		targetID = triadicCands[rng.IntN(len(triadicCands))]
+	}
 	tEnt := ws.Entities.Get(targetID)
 	tPC, okT, _ := kernel.GetComponent[modern.PersonComponent](tEnt, ctx.Components, modern.CompPerson)
 	if !okT {

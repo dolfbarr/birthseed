@@ -423,10 +423,45 @@ func (h *foundSyndicateCrewHandler) Execute(ctx *kernel.TickContext, plan Action
 	syn.MonthsInRank = 0
 	syn.BossTrust = 100
 	syn.CrewLoyalty = 70
+	spawnCrewEntity := func(nameEN, nameRU, role string) kernel.EntityID {
+		pcAct, _, _ := kernel.BorrowComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+		var resCtyID, resCityID kernel.EntityID
+		if pcAct != nil {
+			resCtyID = pcAct.ResidenceCountryID
+			resCityID = pcAct.ResidenceCityID
+		}
+		cEnt := ws.Entities.Add(kernel.Entity{
+			Kind: kernel.KindPerson,
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam(nameEN),
+				"ru": kernel.StrParam(nameRU),
+			}),
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 84, "core:stat:stress": 28},
+			Tags:      map[string]bool{"syndicate_crew": true, "role:" + role: true},
+			CreatedAt: ws.Clock.Tick,
+			Alive:     true,
+		})
+		_ = kernel.SetComponent(cEnt, ctx.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN:         nameEN,
+			FullNameRU:         nameRU,
+			AgeYears:           28,
+			BirthTick:          ws.Clock.Tick - 28*12,
+			ResidenceCountryID: resCtyID,
+			ResidenceCityID:    resCityID,
+		})
+		ws.Graph.Add(kernel.Relation{
+			From: actor.ID, To: cEnt.ID, Kind: kernel.RelColleague, Symmetric: true, Strength: 70,
+			Tags: []string{"origin:syndicate_crew"}, CreatedAt: ws.Clock.Tick,
+		})
+		return cEnt.ID
+	}
 	syn.Crew = []modern.CrewMemberRecord{
 		{ID: fmt.Sprintf("cm_%d_1", ws.Clock.Tick), NameEN: "Marco V.", NameRU: "Марко В.", Role: modern.CrewRoleEnforcer, Loyalty: 72, Competence: 1.05},
 		{ID: fmt.Sprintf("cm_%d_2", ws.Clock.Tick), NameEN: "Daria S.", NameRU: "Дарья С.", Role: modern.CrewRoleAccountant, Loyalty: 70, Competence: 1.10},
 		{ID: fmt.Sprintf("cm_%d_3", ws.Clock.Tick), NameEN: "Tarek R.", NameRU: "Тарек Р.", Role: modern.CrewRoleSmuggler, Loyalty: 68, Competence: 1.00},
+	}
+	for i := range syn.Crew {
+		syn.Crew[i].EntityID = spawnCrewEntity(syn.Crew[i].NameEN, syn.Crew[i].NameRU, syn.Crew[i].Role)
 	}
 	if err := kernel.SetComponent(actor, ctx.Components, modern.CompSyndicate, syn); err != nil {
 		return err
@@ -664,8 +699,38 @@ func (h *recruitCrewHandler) Execute(ctx *kernel.TickContext, plan ActionPlan) e
 		enNames := []string{"Victor K.", "Elena M.", "Carlos G.", "Kenji T.", "Roman B.", "Sonia L."}
 		ruNames := []string{"Виктор К.", "Елена М.", "Карлос Г.", "Кенджи Т.", "Роман Б.", "Соня Л."}
 		pick := (int(ws.Clock.Tick) + idx + rng.IntN(len(enNames))) % len(enNames)
+		pcAct, _, _ := kernel.BorrowComponent[modern.PersonComponent](actor, ctx.Components, modern.CompPerson)
+		var resCtyID, resCityID kernel.EntityID
+		if pcAct != nil {
+			resCtyID = pcAct.ResidenceCountryID
+			resCityID = pcAct.ResidenceCityID
+		}
+		crewEnt := ws.Entities.Add(kernel.Entity{
+			Kind: kernel.KindPerson,
+			NameRef: kernel.NewTextRef("core.bilingual", map[string]kernel.ParamValue{
+				"en": kernel.StrParam(enNames[pick]),
+				"ru": kernel.StrParam(ruNames[pick]),
+			}),
+			BaseStats: map[kernel.StatID]float64{"core:stat:health": 84, "core:stat:stress": 26},
+			Tags:      map[string]bool{"syndicate_crew": true, "role:" + p.Role: true},
+			CreatedAt: ws.Clock.Tick,
+			Alive:     true,
+		})
+		_ = kernel.SetComponent(crewEnt, ctx.Components, modern.CompPerson, modern.PersonComponent{
+			FullNameEN:         enNames[pick],
+			FullNameRU:         ruNames[pick],
+			AgeYears:           26 + rng.IntN(14),
+			BirthTick:          ws.Clock.Tick - kernel.Tick((26+rng.IntN(14))*12),
+			ResidenceCountryID: resCtyID,
+			ResidenceCityID:    resCityID,
+		})
+		ws.Graph.Add(kernel.Relation{
+			From: actor.ID, To: crewEnt.ID, Kind: kernel.RelColleague, Symmetric: true, Strength: 65,
+			Tags: []string{"origin:syndicate_crew"}, CreatedAt: ws.Clock.Tick,
+		})
 		syn.Crew = append(syn.Crew, modern.CrewMemberRecord{
 			ID:         fmt.Sprintf("cm_%d_%d", ws.Clock.Tick, idx),
+			EntityID:   crewEnt.ID,
 			NameEN:     enNames[pick],
 			NameRU:     ruNames[pick],
 			Role:       p.Role,

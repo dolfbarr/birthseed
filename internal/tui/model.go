@@ -578,6 +578,7 @@ type Model struct {
 	LaunchFamilyStructure       string
 	LaunchMultipleBirthMode     string
 	LaunchBankingTier           string
+	LaunchDisability            string
 	CashflowPeriodMode          string // ""/"monthly" | "annual" | "ytd"
 	LaunchCustomGivenEN         string
 	LaunchCustomGivenRU         string

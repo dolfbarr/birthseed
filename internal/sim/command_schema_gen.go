@@ -32,6 +32,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "species", Type: "string"},
 		{Name: "origin", Type: "string"},
 	},
+	"appeal_wrongful_conviction": {
+		{Name: "conviction_id", Type: "string"},
+	},
 	"apply_civic_appointment": {
 		{Name: "target_rung", Type: "int", Required: true},
 	},
@@ -73,6 +76,12 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "business_id", Type: "entity_id", Required: true},
 		{Name: "property_id", Type: "entity_id", Required: true},
 	},
+	"attempt_defection": {
+		{Name: "use_broker", Type: "bool"},
+	},
+	"attempt_irregular_crossing": {
+		{Name: "target_iso3", Type: "string", Required: true},
+	},
 	"attend_hobby_club": {
 		{Name: "discipline", Type: "string"},
 	},
@@ -111,6 +120,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"cancel_subscription": {
 		{Name: "item_id", Type: "entity_id"},
 		{Name: "def_id", Type: "string"},
+	},
+	"cancer_screening": {
+		{Name: "program", Type: "string"},
 	},
 	"change_belief": {
 		{Name: "mode", Type: "string", Required: true},
@@ -213,6 +225,10 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	},
 	"drop_hobby": {
 		{Name: "discipline", Type: "string"},
+	},
+	"elect_palliative_care": {
+		{Name: "elect_hospice", Type: "bool", Required: true},
+		{Name: "advance_directive_dnr", Type: "bool", Required: true},
 	},
 	"enact_civic_policy": {
 		{Name: "policy_id", Type: "string", Required: true},
@@ -342,6 +358,11 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "filter_shared_hobby", Type: "bool"},
 		{Name: "filter_education", Type: "bool"},
 		{Name: "filter_family_plans", Type: "bool"},
+	},
+	"manage_special_needs_care": {
+		{Name: "child_id", Type: "int"},
+		{Name: "plan", Type: "string"},
+		{Name: "hikikomori_reentry", Type: "bool"},
 	},
 	"manage_syndicate_racket": {
 		{Name: "racket_id", Type: "string", Required: true},
@@ -597,6 +618,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 		{Name: "loan_id", Type: "entity_id"},
 		{Name: "amount", Type: "money_minor", Required: true},
 	},
+	"request_accommodation": {
+		{Name: "mode", Type: "string"},
+	},
 	"request_ict": {
 		{Name: "target_city_id", Type: "entity_id"},
 		{Name: "global_city_id", Type: "string"},
@@ -724,6 +748,9 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"set_nickname_epitaph": {
 		{Name: "custom_nickname", Type: "string"},
 		{Name: "custom_epitaph", Type: "string"},
+	},
+	"set_organ_donor_status": {
+		{Name: "status", Type: "string", Required: true},
 	},
 	"set_parent_care": {
 		{Name: "mode", Type: "string", Required: true},
@@ -907,8 +934,15 @@ var generatedCommandFieldSchemas = map[string][]wire.CommandFieldSchemaDTO{
 	"tune_vehicle": {
 		{Name: "vehicle_id", Type: "string", Required: true},
 	},
+	"update_routine_habits": {
+		{Name: "sleep_quality", Type: "float", Required: true},
+		{Name: "diet_quality", Type: "float", Required: true},
+	},
 	"upgrade_hobby_tier": {
 		{Name: "discipline", Type: "string"},
+	},
+	"visit_clinic_workup": {
+		{Name: "mode", Type: "string"},
 	},
 	"withdraw_retirement": {
 		{Name: "country_iso3", Type: "string"},

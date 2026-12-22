@@ -2,6 +2,7 @@ package modern
 
 import (
 	"cmp"
+	"math"
 	"slices"
 
 	"birthseed/internal/kernel"
@@ -474,26 +475,30 @@ func PromotionChance(perf float64, tenureMonths int, inn InnateAttributes, cong 
 	return PromotionChanceForRung(1, perf, tenureMonths, inn, cong, firmDistress, degreeMatch)
 }
 
-// PromotionChanceForRung computes annual promotion odds in log-odds space with monotonic rung decay (L1 -> L5).
+// PromotionChanceForRung computes smooth sigmoid annual promotion odds with monotonic rung decay (L1 -> L5, v2.19.0 I5).
 func PromotionChanceForRung(currentRung int, perf float64, tenureMonths int, inn InnateAttributes, cong []string, firmDistress int, degreeMatch bool) float64 {
-	if perf < 72 || tenureMonths < 24 {
+	if perf <= 0 || tenureMonths < 6 {
 		return 0
 	}
+	// Smooth performance & tenure sigmoid readiness factor replacing hard perf>=72 / tenure>=24 zero-cliffs.
+	perfSig := 1.0 / (1.0 + math.Exp(-0.18*(perf-70.0)))
+	tenureSig := 1.0 / (1.0 + math.Exp(-0.22*(float64(tenureMonths)-18.0)))
+	readiness := perfSig * tenureSig
 	var base float64
 	switch {
 	case currentRung <= 1:
-		base = 0.24
+		base = 0.26
 	case currentRung == 2:
-		base = 0.16
+		base = 0.17
 	case currentRung == 3:
-		base = 0.10
+		base = 0.105
 	default:
-		base = 0.045
+		base = 0.048
 	}
 	n := inn.Normalized()
 	factors := []LogOddsFactor{
-		{LabelKey: "perf", LogOddsDelta: 0.055 * clampApt(perf-72, 0, 28)},
-		{LabelKey: "tenure", LogOddsDelta: 0.015 * clampApt(float64(tenureMonths-24), 0, 60)},
+		{LabelKey: "perf", LogOddsDelta: 0.055 * clampApt(perf-72, -20, 28)},
+		{LabelKey: "tenure", LogOddsDelta: 0.015 * clampApt(float64(tenureMonths-24), -12, 60)},
 		{LabelKey: "aptitude", LogOddsDelta: 0.05*float64(n.Charisma-10) + 0.04*float64(n.Intellect-10)},
 		{LabelKey: "luck", LogOddsDelta: LuckOddsBias(inn, cong) * 2.5},
 	}
@@ -503,7 +508,8 @@ func PromotionChanceForRung(currentRung int, perf float64, tenureMonths int, inn
 	if firmDistress > 0 {
 		factors = append(factors, LogOddsFactor{LabelKey: "distress", LogOddsDelta: -0.55 * float64(firmDistress)})
 	}
-	return ComputeLogOddsProb(base, factors, 0.02, 0.90)
+	raw := ComputeLogOddsProb(base, factors, 0.005, 0.90)
+	return clampApt(raw*readiness, 0.001, 0.90)
 }
 
 // LayoffHazard computes the monthly restructuring/layoff probability when an employer is distressed

@@ -181,6 +181,9 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
     fillSelectOptions('launch-religiosity', catalog.religiosities);
     fillSelectOptions('launch-social-stratum', catalog.social_strata);
     fillSelectOptions('launch-livelihood', catalog.traditional_livelihoods);
+    if (catalog.disabilities && catalog.disabilities.length) {
+      fillSelectOptions('launch-disability', catalog.disabilities);
+    }
     if (catalog.ethnicities && catalog.ethnicities.length && !($('launch-ethnicity') && $('launch-ethnicity').options.length > 1)) {
       fillSelectOptions('launch-ethnicity', catalog.ethnicities);
       fillSelectOptions('launch-secondary-ethnicity', [{ id: '', label: state.lang === 'ru' ? 'Как основной' : 'Same / None' }].concat(catalog.ethnicities.slice(1)));

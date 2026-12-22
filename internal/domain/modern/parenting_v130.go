@@ -84,6 +84,13 @@ type ChildDevState struct {
 	CrossroadsPrompted   bool          `json:"crossroads_prompted,omitempty"`
 	CoFundUniMode        string        `json:"cofund_uni_mode,omitempty"`
 	CoFundCapLocal       kernel.Amount `json:"cofund_cap_local,omitempty"`
+
+	// v2.19.0 I2: Disabled child caregiving & special-needs planning (omitempty).
+	SpecialNeedsCarePlan   string `json:"special_needs_care_plan,omitempty"`
+	TherapySubsidized      bool   `json:"therapy_subsidized,omitempty"`
+	IEPAdvocacyActive      bool   `json:"iep_advocacy_active,omitempty"`
+	RespiteCareActive      bool   `json:"respite_care_active,omitempty"`
+	GuardianshipTrustSetup bool   `json:"guardianship_trust_setup,omitempty"`
 }
 
 // AllChildFocuses returns all 7 canonical developmental focus tracks in deterministic order.

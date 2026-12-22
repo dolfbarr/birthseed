@@ -117,6 +117,14 @@ func (h *buyItemHandler) Plan(state *kernel.WorldState, payload json.RawMessage)
 			priceLocal = disc
 		}
 	}
+	// v2.19.0 I2: Health-system subsidy on assistive devices (wheelchairs, hearing aids, cochlear, Braille, AAC).
+	if modern.IsAssistiveItemDef(def) && priceLocal > 100 {
+		oopMult := modern.AssistiveDeviceOOPMultiplier(cc.HealthcareRegime, carPtr != nil)
+		oopBps := int64(math.Round(oopMult * 10_000))
+		if disc, errD := kernel.MulDiv(priceLocal, oopBps, 10_000); errD == nil && disc >= 100 {
+			priceLocal = disc
+		}
+	}
 	isExam := def.EffectiveSurface() == kernel.SurfaceCredential && def.ExamBaseOdds > 0 && def.ExamBaseOdds < 1.0
 	_, isVehiclePurchase := modern.VehicleKindForItemDef(def)
 	var tradeInEntID kernel.EntityID
