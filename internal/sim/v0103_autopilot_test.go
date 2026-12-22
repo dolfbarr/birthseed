@@ -204,6 +204,8 @@ func TestAutopilotInterruptSafeChoiceInvariant(t *testing.T) {
 	}
 	slices.Sort(sids)
 	for _, sid := range sids {
+		// Keep actor healthy across the ~400-month $0-cash storylet sweep so homelessness decay does not kill mid-loop.
+		actor.BaseStats["core:stat:health"] = 90
 		st := eng.Bundle.Storylets[sid]
 		choices := make([]kernel.InterruptChoice, len(st.Choices))
 		for i, ch := range st.Choices {

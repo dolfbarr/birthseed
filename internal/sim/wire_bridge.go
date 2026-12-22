@@ -1579,6 +1579,43 @@ func (e *Engine) WireQueryGenericView(lang, viewName string, params json.RawMess
 		out.Meta["country_iso3"] = edu.CountryISO3
 		out.Meta["enrolled_degree"] = edu.EnrolledDegree
 		out.Meta["has_bachelors"] = edu.HasBachelors
+		if _, pcEdu, _, _, errPC := e.activeActorContext(e.State); errPC == nil {
+			activeDegs := pcEdu.EffectiveEnrolledDegrees()
+			enrList := make([]map[string]any, 0, len(activeDegs))
+			for _, d := range activeDegs {
+				majLbl := ""
+				if d.MajorID != "" {
+					majLbl = e.RenderTextRef(lang, kernel.NewTextRef("modern.faculty."+d.MajorID, nil))
+				}
+				enrList = append(enrList, map[string]any{
+					"tier":         d.Tier,
+					"tier_label":   e.RenderTextRef(lang, kernel.NewTextRef("modern.degree."+d.Tier, nil)),
+					"major_id":     d.MajorID,
+					"major_label":  majLbl,
+					"country_iso3": d.CountryISO3,
+					"months_left":  d.MonthsLeft,
+					"total_months": d.TotalMonths,
+					"study_mode":   d.StudyMode,
+				})
+			}
+			out.Meta["enrolled_degrees"] = enrList
+
+			earnedList := make([]map[string]any, 0, len(pcEdu.EarnedDegrees))
+			for _, d := range pcEdu.EarnedDegrees {
+				majLbl := ""
+				if d.MajorID != "" {
+					majLbl = e.RenderTextRef(lang, kernel.NewTextRef("modern.faculty."+d.MajorID, nil))
+				}
+				earnedList = append(earnedList, map[string]any{
+					"tier":         d.Tier,
+					"tier_label":   e.RenderTextRef(lang, kernel.NewTextRef("modern.degree."+d.Tier, nil)),
+					"major_id":     d.MajorID,
+					"major_label":  majLbl,
+					"country_iso3": d.CountryISO3,
+				})
+			}
+			out.Meta["earned_degrees"] = earnedList
+		}
 		out.Meta["tuition_regime"] = string(edu.TuitionRegime)
 		out.Meta["degrees_count"] = len(edu.Degrees)
 		out.Meta["faculties_count"] = len(edu.Faculties)

@@ -759,3 +759,206 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
     btn.addEventListener('click', () => onApply && onApply('take_vacation', { mode: 'abroad', target_iso3: btn.dataset.travelIso }));
   });
 }
+
+export function renderRelationshipsDatingView(wrap, socialData, contacts, onApply, extra = {}) {
+  if (!wrap) return;
+  const ru = extra.lang === 'ru';
+  if (!socialData && (!Array.isArray(contacts) || contacts.length === 0)) {
+    wrap.innerHTML = renderSkeleton('kpi-table');
+    return;
+  }
+  const m = (socialData && socialData.meta) || {};
+  const dp = m.dating_profile || {};
+  const age = Number(extra.ageYears || 0);
+  const isAdult = age >= 18;
+  const rawItems = (socialData && Array.isArray(socialData.items) && socialData.items.length)
+    ? socialData.items
+    : (Array.isArray(contacts) ? contacts.map((c) => ({
+        group: c.alive === false ? 'memorial' : 'contact',
+        person_id: Number(c.entity_id || 0),
+        name: c.full_name || '—',
+        relation: c.relation || '',
+        relation_text: c.relation_label || humanizeEnum(c.relation),
+        age_years: c.age_years || 0,
+        city: c.city_name || '',
+        strength: Math.round(Number(c.trust ?? c.affinity ?? 0)),
+        alive: c.alive !== false,
+        typology_badge: c.typology_badge || '',
+        typology_archetype_name: c.typology_archetype_name || '',
+        available_actions: [],
+      })) : []);
+
+  const romanceRels = new Set(['spouse', 'civil_partner', 'partner', 'dating', 'fling', 'app_match', 'ex_spouse', 'ex_partner']);
+  const familyRels = new Set(['parent', 'mother', 'father', 'sibling', 'child', 'grandparent', 'grandchild', 'aunt_uncle', 'cousin']);
+  const living = rawItems.filter((r) => r.group !== 'memorial' && r.alive !== false);
+  const romanceList = living.filter((r) => romanceRels.has(r.relation) || r.is_secret_affair);
+  const familyList = living.filter((r) => familyRels.has(r.relation));
+  const socialList = living.filter((r) => !romanceRels.has(r.relation) && !familyRels.has(r.relation));
+  const memorialList = rawItems.filter((r) => r.group === 'memorial' || r.alive === false);
+
+  const curFilter = (typeof extra.filter === 'string' ? extra.filter : null) || 'all';
+  const filtered = curFilter === 'romance'
+    ? romanceList
+    : curFilter === 'family'
+      ? familyList
+      : curFilter === 'social'
+        ? socialList
+        : curFilter === 'memorial'
+          ? memorialList
+          : living;
+
+  const partnerStatus = Number(m.committed_partner_count || 0) > 0
+    ? (ru ? `В отношениях (${m.committed_partner_count})` : `Partnered (${m.committed_partner_count})`)
+    : (ru ? 'Свободен / Свободна' : 'Single');
+  const datingStatus = dp.active
+    ? `${dp.platform_text || humanizeEnum(dp.platform)} · ${dp.active_matches || 0}/${dp.match_cap || 16}`
+    : (dp.paused_for_exclusive ? (ru ? 'На паузе (в отношениях)' : 'Paused (Exclusive)') : (ru ? 'Неактивна' : 'Inactive'));
+
+  const curPlatform = dp.platform || 'serious_site';
+  const curIntent = dp.intent || 'long_term';
+  const curFinMode = m.household_finance_mode || 'separate';
+
+  const renderContactCard = (c) => {
+    const acts = Array.isArray(c.available_actions) ? c.available_actions : [];
+    const seenCmds = new Set(acts.map((a) => `${a.command_type}:${a.kind}`));
+    const btnHTML = [];
+    if (c.alive !== false && c.person_id > 0) {
+      if (!seenCmds.has('social_action:deepen_bond')) {
+        btnHTML.push(`<button class="cmd-btn" data-soc-cmd="social_action" data-soc-payload="${esc(JSON.stringify({ target_id: c.person_id, kind: 'deepen_bond' }))}" type="button">${esc(ru ? 'Провести время' : 'Hang Out')}</button>`);
+      }
+      if (isAdult && !seenCmds.has('social_action:gift_support')) {
+        btnHTML.push(`<button class="cmd-btn" data-soc-cmd="social_action" data-soc-payload="${esc(JSON.stringify({ target_id: c.person_id, kind: 'gift_support' }))}" type="button">${esc(ru ? 'Подарок' : 'Gift')}${m.gift_cost_text ? ` · ${esc(m.gift_cost_text)}` : ''}</button>`);
+      }
+      acts.slice(0, 8).forEach((a) => {
+        btnHTML.push(`<button class="cmd-btn ${a.kind === 'marry' || a.kind === 'propose' || a.kind === 'ask_out' || a.kind === 'date_night' ? 'cmd-primary' : ''}" data-soc-cmd="${esc(a.command_type)}" data-soc-payload="${esc(JSON.stringify(a.payload || {}))}" ${a.enabled === false ? 'disabled' : ''} type="button">${esc(a.title || humanizeEnum(a.kind))}</button>`);
+      });
+    }
+    const trustPct = Math.max(0, Math.min(100, Math.round(Number(c.strength || 0))));
+    return `
+      <div class="sub-card" data-contact-id="${esc(String(c.person_id || 0))}">
+        <div class="kv-row">
+          <span><strong class="bold">${esc(c.name)}</strong><span class="meta-inline">${esc(formatAge(c.age_years || 0, extra.lang))}${c.city ? ` · ${esc(c.city)}` : ''}</span></span>
+          <span class="footer-btn-group">
+            ${c.typology_badge ? `<span class="pill pill-subtle" title="${esc(c.typology_archetype_name || '')}">${esc(c.typology_badge)}</span>` : ''}
+            <span class="pill ${romanceRels.has(c.relation) ? 'pill-accent' : ''}">${esc(c.relation_text || humanizeEnum(c.relation))}${c.stage_text ? ` · ${esc(c.stage_text)}` : ''}</span>
+          </span>
+        </div>
+        ${c.alive !== false ? `
+          <div class="kv-row small-note muted">
+            <span>${esc(ru ? 'Доверие' : 'Trust')} ${trustPct}%${c.romance ? ` · ${esc(ru ? 'Романтика' : 'Romance')} ${Math.round(c.romance)}%` : ''}${c.compat_tier_text ? ` · ${esc(c.compat_tier_text)}` : ''}${c.occupation ? ` · ${esc(c.occupation)}` : ''}</span>
+            ${c.finances_text ? `<span>${esc(c.finances_text)}</span>` : ''}
+          </div>
+          <div class="bar-track"><div class="bar-fill accent" style="width:${trustPct}%"></div></div>
+          ${btnHTML.length ? `<div class="action-row">${btnHTML.join('')}</div>` : ''}
+        ` : `<div class="muted small-note">${esc(c.death_cause || (ru ? 'Ушёл из жизни' : 'Deceased'))}${c.death_year ? ` · ${c.death_year}` : ''}</div>`}
+      </div>`;
+  };
+
+  wrap.innerHTML = `
+    <div class="kpi-strip kpi-strip-4" id="social-hub-panel">
+      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Личная жизнь' : 'Relationship Status')}</div><div class="kpi-val accent">${esc(partnerStatus)}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Живые контакты' : 'Living Contacts')}</div><div class="kpi-val pos">${living.length}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Онлайн-знакомства' : 'Online Dating')}</div><div class="kpi-val">${esc(datingStatus)}</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Бюджет пары' : 'Household Finance')}</div><div class="kpi-val">${esc(m.household_finance_mode_text || humanizeEnum(curFinMode))}</div></div>
+    </div>
+
+    ${isAdult ? `
+      <div class="card-grid-2">
+        <div class="card" id="dating-profile-studio">
+          <div class="section-header-row">
+            <strong class="card-title">${esc(ru ? 'Знакомства, анкета и свахи' : 'Online Dating & Matchmaking')}</strong>
+            <span class="pill ${dp.active ? 'pos' : ''}">${esc(dp.active ? (ru ? 'Активна' : 'Active') : (ru ? 'Выключена' : 'Off'))}</span>
+          </div>
+          <div class="form-row">
+            <select id="dating-platform-sel" class="select-input" aria-label="${esc(ru ? 'Платформа знакомств' : 'Dating Platform')}">
+              <option value="casual_app" ${curPlatform === 'casual_app' ? 'selected' : ''}>${esc(ru ? 'Приложение для свиданий' : 'Casual Dating App')}</option>
+              <option value="serious_site" ${curPlatform === 'serious_site' ? 'selected' : ''}>${esc(ru ? 'Серьёзный сайт знакомств' : 'Serious Relationship Site')}</option>
+              <option value="matchmaking_agency" ${curPlatform === 'matchmaking_agency' ? 'selected' : ''}>${esc(ru ? 'Брачное агентство' : 'Matchmaking Agency')}</option>
+            </select>
+            <select id="dating-intent-sel" class="select-input" aria-label="${esc(ru ? 'Цель знакомств' : 'Dating Intent')}">
+              <option value="casual" ${curIntent === 'casual' ? 'selected' : ''}>${esc(ru ? 'Лёгкие встречи' : 'Casual')}</option>
+              <option value="long_term" ${curIntent === 'long_term' ? 'selected' : ''}>${esc(ru ? 'Серьёзные отношения' : 'Long-Term')}</option>
+              <option value="marriage_minded" ${curIntent === 'marriage_minded' ? 'selected' : ''}>${esc(ru ? 'Создание семьи' : 'Marriage-Minded')}</option>
+            </select>
+          </div>
+          <div class="action-row">
+            <button id="btn-dating-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить анкету' : 'Save Profile')}</button>
+            <button id="btn-dating-toggle" class="cmd-btn" type="button">${esc(dp.active ? (ru ? 'Поставить на паузу' : 'Pause Profile') : (ru ? 'Включить анкету' : 'Activate Profile'))}</button>
+            ${dp.active ? `<button id="btn-dating-boost" class="cmd-btn" type="button">${esc(dp.boost_active ? (ru ? 'Отключить буст' : 'Stop Boost') : (ru ? 'Буст анкеты' : 'Boost Profile'))}${dp.boost_fee_text ? ` · ${esc(dp.boost_fee_text)}` : ''}</button>` : ''}
+          </div>
+        </div>
+
+        <div class="card" id="partner-finances-card">
+          <div class="section-header-row">
+            <strong class="card-title">${esc(ru ? 'Совместный бюджет и социальные круги' : 'Household Finances & Social Life')}</strong>
+            ${m.city_hub_text ? `<span class="pill">${esc(m.city_hub_text)}</span>` : ''}
+          </div>
+          ${Number(m.committed_partner_count || 0) > 0 ? `
+            <div class="form-row">
+              <select id="hh-finance-mode-sel" class="select-input" aria-label="${esc(ru ? 'Модель бюджета пары' : 'Household Finance Mode')}">
+                <option value="separate" ${curFinMode === 'separate' ? 'selected' : ''}>${esc(ru ? 'Раздельный бюджет' : 'Separate Finances')}</option>
+                <option value="proportional_split" ${curFinMode === 'proportional_split' ? 'selected' : ''}>${esc(ru ? 'Пропорционально доходу' : 'Proportional Split')}</option>
+                <option value="joint_pool" ${curFinMode === 'joint_pool' ? 'selected' : ''}>${esc(ru ? 'Общий семейный котёл' : 'Joint Pool')}</option>
+                <option value="partner_supported" ${curFinMode === 'partner_supported' ? 'selected' : ''}>${esc(ru ? 'Поддержка партнёра' : 'Partner Supported')}</option>
+              </select>
+              <button id="btn-hh-finance-save" class="cmd-btn" type="button">${esc(ru ? 'Применить' : 'Apply')}</button>
+            </div>
+          ` : `<div class="muted small-note">${esc(ru ? 'Настройки совместного бюджета откроются после начала серьёзных отношений или брака.' : 'Shared household finance modes unlock once you have a committed partner or spouse.')}</div>`}
+          ${m.marital_prop_text ? `<div class="muted small-note divider-top">${esc(m.marital_prop_text)}${m.divorce_access_text ? ` · ${esc(m.divorce_access_text)}` : ''}</div>` : ''}
+        </div>
+      </div>
+    ` : `<div class="card"><div class="muted small-note">${esc(ru ? 'Онлайн-знакомства, брачные агентства и взрослые романтические отношения открываются с 18 лет.' : 'Online dating, matchmaking agencies, and adult romance unlock at age 18.')}</div></div>`}
+
+    <div class="card">
+      <div class="section-header-row">
+        <strong class="card-title">${esc(ru ? 'Отношения, партнёры и контакты' : 'Relationships, Partners & Contacts')}</strong>
+        <div class="sub-nav-inline">
+          <button class="filter-pill ${curFilter === 'all' ? 'active' : ''}" data-soc-filter="all" type="button">${esc(ru ? 'Все' : 'All')} · ${living.length}</button>
+          <button class="filter-pill ${curFilter === 'romance' ? 'active' : ''}" data-soc-filter="romance" type="button">${esc(ru ? 'Романтика' : 'Romance')} · ${romanceList.length}</button>
+          <button class="filter-pill ${curFilter === 'family' ? 'active' : ''}" data-soc-filter="family" type="button">${esc(ru ? 'Семья' : 'Family')} · ${familyList.length}</button>
+          <button class="filter-pill ${curFilter === 'social' ? 'active' : ''}" data-soc-filter="social" type="button">${esc(ru ? 'Друзья и коллеги' : 'Friends & Peers')} · ${socialList.length}</button>
+          ${memorialList.length ? `<button class="filter-pill ${curFilter === 'memorial' ? 'active' : ''}" data-soc-filter="memorial" type="button">${esc(ru ? 'Память' : 'Memorial')} · ${memorialList.length}</button>` : ''}
+        </div>
+      </div>
+      <div class="card-grid-2">
+        ${filtered.map(renderContactCard).join('') || `<p class="muted small-note">${esc(ru ? 'В этой категории пока нет контактов.' : 'No contacts in this category yet.')}</p>`}
+      </div>
+    </div>`;
+
+  wrap.querySelectorAll('[data-soc-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      renderRelationshipsDatingView(wrap, socialData, contacts, onApply, { ...extra, filter: btn.dataset.socFilter });
+    });
+  });
+  wrap.querySelectorAll('[data-soc-cmd]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!onApply) return;
+      let payload = {};
+      try { payload = JSON.parse(btn.dataset.socPayload || '{}'); } catch { payload = {}; }
+      onApply(btn.dataset.socCmd, payload);
+    });
+  });
+  const saveDating = wrap.querySelector('#btn-dating-save');
+  if (saveDating && onApply) {
+    saveDating.addEventListener('click', () => {
+      const platform_style = (wrap.querySelector('#dating-platform-sel') && wrap.querySelector('#dating-platform-sel').value) || 'serious_site';
+      const intent = (wrap.querySelector('#dating-intent-sel') && wrap.querySelector('#dating-intent-sel').value) || 'long_term';
+      onApply('manage_dating_profile', { action: 'configure', platform_style, intent });
+    });
+  }
+  const toggleDating = wrap.querySelector('#btn-dating-toggle');
+  if (toggleDating && onApply) {
+    toggleDating.addEventListener('click', () => onApply('manage_dating_profile', { action: 'toggle' }));
+  }
+  const boostDating = wrap.querySelector('#btn-dating-boost');
+  if (boostDating && onApply) {
+    boostDating.addEventListener('click', () => onApply('manage_dating_profile', { action: 'toggle_boost' }));
+  }
+  const saveFin = wrap.querySelector('#btn-hh-finance-save');
+  if (saveFin && onApply) {
+    saveFin.addEventListener('click', () => {
+      const mode = (wrap.querySelector('#hh-finance-mode-sel') && wrap.querySelector('#hh-finance-mode-sel').value) || 'separate';
+      onApply('set_household_finance', { mode });
+    });
+  }
+}

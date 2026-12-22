@@ -65,6 +65,8 @@ strings:
     text: "Operating losses for 4+ months"
   modern.chron.contract_default:
     text: "Missed payment ({{.Kind}}) — {{.Streak}} months overdue"
+  modern.chron.household_arrears:
+    text: "Could not cover living costs — {{.Unpaid}} went unpaid; household arrears now total {{.Total}}"
   modern.cause.insufficient_funds:
     text: "Not enough available cash"
   modern.item.used_laptop:
@@ -10564,3 +10566,7 @@ strings:
     text: "Disability Benefit"
   ui.cashflow.edu_stipend:
     text: "Academic Stipend"
+  ui.cashflow.youth_allowance:
+    text: "Pocket Money (Parents)"
+  ui.cashflow.student_allowance:
+    text: "Student Living Allowance (Parents)"

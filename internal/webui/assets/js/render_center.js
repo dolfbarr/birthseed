@@ -23,6 +23,7 @@ import {
 import {
   renderProfileIdentityView,
   renderHealthLifestyleView,
+  renderRelationshipsDatingView,
   renderKinshipFamilyView,
   renderMobilityAndTravelView,
 } from './render_profile.js';
@@ -36,7 +37,7 @@ export function renderInterrupts(intrs, onResolve, onForkHere) {
   if (!dlg) return;
   const ov = (state.bundle && state.bundle.overview) || {};
   const ru = state.lang === 'ru';
-  if (!intrs || !intrs.length || (state.autopilotEnabled && state.hideDecisionCardsAuto)) {
+  if (!intrs || !intrs.length || (state.autopilotEnabled && state.hideDecisionCardsAuto && !state.autopilotPausedByInterrupt)) {
     state.minimizedInterruptId = '';
     if (banner) banner.classList.add('hidden');
     if (dlg.open) dlg.close();
@@ -351,8 +352,58 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
   }
   const extWrap = $('markets-extended-wrap');
   if (extWrap) {
-    extWrap.innerHTML = renderExtendedMarketsSection(extData, onApply);
+    const aiMode = state.autoInvestMode || 'off';
+    const aiBasis = state.autoInvestBasis || 'net_income';
+    const aiPct = Number(state.autoInvestPct || 15);
+    const aiRes = Number(state.autoInvestReserveMonths || 6);
+    const autoInvestHTML = age >= 18 ? `
+      <div class="card" id="auto-invest-card">
+        <div class="section-header-row">
+          <strong class="card-title">${esc(ru ? 'Автоинвестирование (DCA)' : 'Monthly Auto-Invest (DCA)')}</strong>
+          <span class="pill ${aiMode !== 'off' ? 'pos' : ''}">${esc(aiMode !== 'off' ? (ru ? `Активно · ${aiPct}%` : `Active · ${aiPct}%`) : (ru ? 'Выкл.' : 'Off'))}</span>
+        </div>
+        <div class="form-row">
+          <select id="ai-mode-sel" class="select-input" aria-label="${esc(ru ? 'Стратегия автоинвеста' : 'Auto-Invest Strategy')}">
+            <option value="off" ${aiMode === 'off' ? 'selected' : ''}>${esc(ru ? 'Выключено' : 'Off')}</option>
+            <option value="bonds" ${aiMode === 'bonds' ? 'selected' : ''}>${esc(ru ? 'Надёжные облигации' : 'Safe Sovereign Bonds')}</option>
+            <option value="index" ${aiMode === 'index' ? 'selected' : ''}>${esc(ru ? 'Индексный фонд' : 'Broad Index Fund')}</option>
+            <option value="tech" ${aiMode === 'tech' ? 'selected' : ''}>${esc(ru ? 'Технологии и рост' : 'Tech / Growth')}</option>
+            <option value="balanced_50_50" ${aiMode === 'balanced_50_50' ? 'selected' : ''}>${esc(ru ? 'Сбалансированный 50/50' : 'Balanced 50/50')}</option>
+          </select>
+          <select id="ai-basis-sel" class="select-input" aria-label="${esc(ru ? 'База расчёта' : 'Calculation Basis')}">
+            <option value="net_income" ${aiBasis === 'net_income' ? 'selected' : ''}>${esc(ru ? '% от чистого дохода' : '% of Net Income')}</option>
+            <option value="cash_surplus" ${aiBasis === 'cash_surplus' ? 'selected' : ''}>${esc(ru ? '% от свободного кэша' : '% of Cash Above Reserve')}</option>
+          </select>
+          <select id="ai-pct-sel" class="select-input" aria-label="${esc(ru ? 'Доля' : 'Allocation %')}">
+            ${[5, 10, 15, 25, 50, 75].map((p) => `<option value="${p}" ${aiPct === p ? 'selected' : ''}>${p}%</option>`).join('')}
+          </select>
+          <select id="ai-res-sel" class="select-input" aria-label="${esc(ru ? 'Подушка безопасности' : 'Emergency Reserve')}">
+            ${[3, 6, 12, 24].map((r) => `<option value="${r}" ${aiRes === r ? 'selected' : ''}>${esc(ru ? `Подушка ${r} мес.` : `${r}m Reserve`)}</option>`).join('')}
+          </select>
+          <button id="btn-ai-save" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Сохранить автоинвест' : 'Save Auto-Invest')}</button>
+        </div>
+      </div>` : '';
+    extWrap.innerHTML = autoInvestHTML + renderExtendedMarketsSection(extData, onApply);
     bindExtendedMarketsEvents(extWrap, onApply);
+    const saveAIBtn = extWrap.querySelector('#btn-ai-save');
+    if (saveAIBtn && onApply) {
+      saveAIBtn.addEventListener('click', () => {
+        const mode = (extWrap.querySelector('#ai-mode-sel') && extWrap.querySelector('#ai-mode-sel').value) || 'off';
+        const basis = (extWrap.querySelector('#ai-basis-sel') && extWrap.querySelector('#ai-basis-sel').value) || 'net_income';
+        const pct = Number((extWrap.querySelector('#ai-pct-sel') && extWrap.querySelector('#ai-pct-sel').value) || 15);
+        const reserve = Number((extWrap.querySelector('#ai-res-sel') && extWrap.querySelector('#ai-res-sel').value) || 6);
+        state.autoInvestMode = mode;
+        state.autoInvestBasis = basis;
+        state.autoInvestPct = pct;
+        state.autoInvestReserveMonths = reserve;
+        onApply('__save_prefs__', {
+          auto_invest_mode: mode,
+          auto_invest_basis: basis,
+          auto_invest_pct: pct,
+          auto_invest_reserve_months: reserve,
+        });
+      });
+    }
   }
 }
 
@@ -501,12 +552,13 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       const bg = spMeta.board_games || null;
       const fc = spMeta.favorite_club || null;
       const medalsTotal = (spMeta.olympic_gold || 0) + (spMeta.olympic_silver || 0) + (spMeta.olympic_bronze || 0);
+      const sportsEngaged = Boolean(spMeta.active || spMeta.retired || medalsTotal > 0 || fc);
       sportsHTML = `
-      <div class="card divider-top" id="sports-career-panel">
-        <div class="kv-row">
+      <details class="card divider-top" id="sports-career-panel" ${sportsEngaged ? 'open' : ''}>
+        <summary class="kv-row" style="cursor:pointer;">
           <div class="section-title">${esc(ru ? 'Профессиональный спорт, Олимпиада, Го/Шахматы и клуб' : 'Pro Sports, Olympics, Go/Chess & Fandom')}</div>
-          <span class="pill">${spMeta.active ? `#${spMeta.division_rank || 65} · ${spMeta.wins || 0}-${spMeta.losses || 0} · ${spMeta.championship_titles || 0}` : spMeta.retired ? esc(spMeta.post_career_role_label || (ru ? 'В отставке' : 'Retired')) : esc(ru ? 'Готов к дебюту' : 'Circuit Ready')}</span>
-        </div>
+          <span class="pill">${spMeta.active ? `#${spMeta.division_rank || 65} · ${spMeta.wins || 0}-${spMeta.losses || 0} · ${spMeta.championship_titles || 0}` : spMeta.retired ? esc(spMeta.post_career_role_label || (ru ? 'В отставке' : 'Retired')) : esc(ru ? 'Открыть спортивную карьеру' : 'Explore Athletics & Clubs')}</span>
+        </summary>
         ${spMeta.active || spMeta.retired || medalsTotal > 0 ? `<div class="kpi-strip">
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Лига / Пояс' : 'League / Belt')}</div><div class="kpi-val">${esc(spMeta.pro_team_league_label || spMeta.belt_dan_label || spMeta.league_label || '—')}</div></div>
           <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Пик / Износ' : 'Peak / Wear')}</div><div class="kpi-val">${Math.round((spMeta.athletic_peak_factor || 1) * 100)}% / ${Math.round(spMeta.peak_wear || 0)}</div></div>
@@ -544,7 +596,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
             ${fc ? `<button class="cmd-btn" data-attend-match="derby" type="button">${esc(ru ? 'Пойти на дерби' : 'Attend Derby Match')}</button>` : ''}
           </div>
         </div>
-      </div>`;
+      </details>`;
     }
     const jsActive = Boolean(meta.job_search_active);
     el.innerHTML = `
@@ -682,7 +734,27 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       { id: 'parents_copay', label: ru ? 'Софинансирование с родителями' : 'Parents Co-Pay Tuition', ok: canParentsCopay, sub: parentSup.status_line || parentSup.reason_text || '' },
     ];
 
+    const enrolledDegs = Array.isArray(eduMeta.enrolled_degrees) ? eduMeta.enrolled_degrees : [];
+    const earnedDegs = Array.isArray(eduMeta.earned_degrees) ? eduMeta.earned_degrees : [];
+    const academicStatusHTML = `
+      <div class="card" id="education-academic-status">
+        <div class="section-header-row">
+          <strong class="card-title">${esc(ru ? 'Статус обучения и полученные дипломы' : 'Academic Status & Earned Degrees')}</strong>
+          <span class="pill ${enrolledDegs.length ? 'pill-accent' : ''}">${esc(enrolledDegs.length ? (ru ? `Обучается (${enrolledDegs.length})` : `Enrolled (${enrolledDegs.length})`) : (ru ? 'Сейчас не учится' : 'Not Enrolled'))}</span>
+        </div>
+        ${enrolledDegs.length ? `<div class="form-stack">${enrolledDegs.map((d) => `
+          <div class="kv-row">
+            <span><strong>${esc(d.tier_label || humanizeEnum(d.tier))}</strong>${d.major_label ? ` · ${esc(d.major_label)}` : ''}${d.country_iso3 ? ` <span class="meta-inline">${esc(d.country_iso3)}</span>` : ''}</span>
+            <span class="pill pill-accent">${esc(ru ? 'Осталось' : 'Remaining')}: ${esc(formatMonths(d.months_left || 0, state.lang))}</span>
+          </div>`).join('')}</div>` : `<div class="muted small-note">${esc(ru ? 'В данный момент персонаж не обучается в вузе.' : 'Not currently enrolled in any degree program.')}</div>`}
+        <div class="divider-top">
+          <div class="kpi-lbl">${esc(ru ? 'Полученные дипломы' : 'Earned Degrees')}</div>
+          ${earnedDegs.length ? `<div class="chip-row">${earnedDegs.map((d) => `<span class="pill pos">${esc(d.tier_label || humanizeEnum(d.tier))}${d.major_label ? ` · ${esc(d.major_label)}` : ''}${d.country_iso3 ? ` (${esc(d.country_iso3)})` : ''}</span>`).join('')}</div>` : `<div class="muted small-note">${esc(ru ? 'Полученных дипломов пока нет.' : 'No degrees earned yet.')}</div>`}
+        </div>
+      </div>`;
+
     el.innerHTML = `
+      ${academicStatusHTML}
       <div class="card" id="education-enrollment-studio">
         <div class="section-header-row">
           <strong class="card-title">${esc(ru ? 'Поступление в вуз · Финансирование и факультеты' : 'University Enrollment Studio · Financing & Faculties')}</strong>
@@ -1311,6 +1383,13 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
   });
   if (legSub) legSub.classList.toggle('hidden', sub !== 'legacy');
 
+  if (sub === 'social') {
+    renderRelationshipsDatingView(el, views.social_hub, contacts, onApply, {
+      lang: state.lang,
+      ageYears: age,
+    });
+    return;
+  }
   if (sub === 'kinship') {
     renderKinshipFamilyView(el, views.family_tree, contacts, views.parenting, views.elder_care, views.family_plan, onApply, {
       lang: state.lang,

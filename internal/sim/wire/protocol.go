@@ -95,6 +95,10 @@ type SessionPrefsDTO struct {
 	MasterVolume              *int   `json:"master_volume,omitempty"`
 	MusicVolume               *int   `json:"music_volume,omitempty"`
 	SFXVolume                 *int   `json:"sfx_volume,omitempty"`
+	AutoInvestMode            string `json:"auto_invest_mode,omitempty"`
+	AutoInvestBasis           string `json:"auto_invest_basis,omitempty"`
+	AutoInvestPct             int    `json:"auto_invest_pct,omitempty"`
+	AutoInvestReserveMonths   int    `json:"auto_invest_reserve_months,omitempty"`
 }
 
 // CommandEnvelopeDTO carries a transport-safe player mutation request with optimistic locking & idempotency.

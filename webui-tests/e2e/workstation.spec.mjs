@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/coverage_fixture.mjs';
 import AxeBuilder from '@axe-core/playwright';
 import {
   waitForWorkstationReady,

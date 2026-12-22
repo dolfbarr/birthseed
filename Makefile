@@ -1,4 +1,4 @@
-.PHONY: all build build-all build-wasm run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
+.PHONY: all build build-all build-wasm run playtest fmt fmt-check vet lint vulncheck test test-fast test-pkg determinism cover check-js-cov soak bench playthrough shots balance calibrate-ci balance-strict ingest check clean
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
@@ -70,6 +70,16 @@ determinism:
 
 cover:
 	./scripts/check_coverage.sh $(COVERAGE_FILE)
+
+# Enforce >= 80% V8 JS/TS line coverage. Populate the dirs first:
+#   NODE_V8_COVERAGE=/tmp/js-cov-unit node --test webui-tests/unit/*.test.mjs
+#   JS_COVERAGE_DIR=/tmp/js-cov-e2e npm --prefix webui-tests run test:e2e
+#   NODE_V8_COVERAGE=/tmp/elec-cov-unit node --test desktop/electron/test/*.test.mjs
+#   JS_COVERAGE_DIR=/tmp/elec-cov-e2e ELECTRON_MAIN_COV_DIR=/tmp/elec-cov-main npm --prefix desktop/electron run test:e2e
+JS_COV_MIN ?= 80
+check-js-cov:
+	node scripts/check_js_coverage.mjs --dir=/tmp/js-cov-unit --dir=/tmp/js-cov-e2e --min=$(JS_COV_MIN)
+	node scripts/check_js_coverage.mjs --dir=/tmp/js-cov-unit --dir=/tmp/elec-cov-unit --dir=/tmp/elec-cov-e2e --dir=/tmp/elec-cov-main --include-electron --min=$(JS_COV_MIN)
 
 soak:
 	$(GO) test -race -timeout=20m -v ./internal/sim -run TestSoak

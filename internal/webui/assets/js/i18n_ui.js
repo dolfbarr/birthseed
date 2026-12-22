@@ -36,6 +36,7 @@ export const UI_DICT = {
     'sub.geo': 'Geopolitics',
     'sub.remit': 'Remittances',
     'sub.travel': 'Travel',
+    'sub.social': 'Relationships & Dating',
     'sub.kinship': 'Family Tree & Kin',
     'sub.parenting': 'Parenting & Care',
     'sub.secrets': 'Secrets',
@@ -129,7 +130,7 @@ export const UI_DICT = {
     'dossier.stateless': 'Stateless',
     'dossier.conflict': 'Regional Conflict',
     'dossier.student': 'Childhood / Learning',
-    'dossier.independent': 'Student / Independent',
+    'dossier.independent': 'Independent / Between Jobs',
 
     // Cashflow & Money
     'money.cash': 'Liquid Cash',
@@ -367,6 +368,7 @@ export const UI_DICT = {
     'sub.geo': 'Геополитика',
     'sub.remit': 'Переводы',
     'sub.travel': 'Путешествия',
+    'sub.social': 'Отношения и знакомства',
     'sub.kinship': 'Древо семьи и близкие',
     'sub.parenting': 'Дети и уход',
     'sub.secrets': 'Тайны',
@@ -455,7 +457,7 @@ export const UI_DICT = {
     'dossier.stateless': 'Без гражданства',
     'dossier.conflict': 'Региональный конфликт',
     'dossier.student': 'Детство и развитие',
-    'dossier.independent': 'Учёба / свободный график',
+    'dossier.independent': 'Без работы / свободный график',
 
     'money.cash': 'Наличные',
     'money.inflow': 'Доход / мес.',

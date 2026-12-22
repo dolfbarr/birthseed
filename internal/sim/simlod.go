@@ -900,6 +900,15 @@ func (e *Engine) PromoteCountryToActive(iso3 string) (kernel.EntityID, error) {
 	modern.HydrateCountryPension(&promCC)
 	modern.HydrateCountryGovernance(&promCC)
 	modern.HydrateCountryCivic(&promCC)
+	if promCC.DebtToGDP <= 0 {
+		d, fxS, _ := modern.DefaultSovereignFiscalForISO(promCC.ISO3)
+		promCC.DebtToGDP = d
+		promCC.ForeignDebtShare = fxS
+	}
+	if promCC.SovereignRating == "" {
+		y := modern.SovereignBondYieldV140(lc.PolicyRate, lc.Stability, lc.Inflation, 60, promCC.DebtToGDP, promCC.ForeignDebtShare, 0, modern.IsReserveCurrencyISO(promCC.ISO3), promCC.ISO3)
+		promCC.SovereignRating = modern.SovereignRatingFromSpread(y-lc.PolicyRate, false)
+	}
 	if err := kernel.SetComponent(cEnt, e.Components, modern.CompCountry, promCC); err != nil {
 		return 0, err
 	}

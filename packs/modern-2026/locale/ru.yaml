@@ -65,6 +65,8 @@ strings:
     text: "Убытки более 4 месяцев подряд"
   modern.chron.contract_default:
     text: "Просрочка платежа ({{.Kind}}): {{.Streak}} {{pl:Streak:месяц|месяца|месяцев}}"
+  modern.chron.household_arrears:
+    text: "Не хватило денег на жизнь — {{.Unpaid}} не оплачено; долг по бытовым расходам теперь {{.Total}}"
   modern.cause.insufficient_funds:
     text: "Недостаточно свободных средств"
   modern.item.used_laptop:
@@ -10566,3 +10568,7 @@ strings:
     text: "Пособие по инвалидности"
   ui.cashflow.edu_stipend:
     text: "Академическая стипендия"
+  ui.cashflow.youth_allowance:
+    text: "Карманные деньги от родителей"
+  ui.cashflow.student_allowance:
+    text: "Поддержка родителей на учёбу"

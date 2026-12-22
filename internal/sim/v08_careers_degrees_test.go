@@ -153,6 +153,8 @@ func TestV08NationalDegreesStudentLoanMinorAndConversionMasters(t *testing.T) {
 	}
 
 	// Conversion Master's: CS Bachelor holder can switch to Law (non-medical) via 24m Masters, NOT Medicine!
+	// Restore credit score after 49 months of $500-cash student upkeep arrears so we test the degree conversion rule.
+	actorUS.BaseStats["core:stat:credit_score"] = 700
 	rawConvLaw, _ := sim.MarshalPayload(sim.EnrollEducationPayload{
 		Kind: "degree", DegreeTier: modern.DegreeMasters, MajorID: "law_jurisprudence", UseLoan: true,
 	})
