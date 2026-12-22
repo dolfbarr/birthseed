@@ -213,10 +213,9 @@ func (m *Model) ToggleStarSelectedChronicle() bool {
 	if m.client() == nil {
 		return false
 	}
-	ru := m.Lang == "ru"
 	seq := m.selectedChronicleSeq()
 	if seq == 0 {
-		m.SetToast(pickLang(ru, "No chronicle entry selected to star", "Нет выбранной записи хроники"), ToastWarning)
+		m.SetToast(m.tr("ui.v2232.chron_no_selection"), ToastWarning)
 		return false
 	}
 	wasStarred := slices.Contains(m.starredChronicleSeqs(), seq)
@@ -229,9 +228,9 @@ func (m *Model) ToggleStarSelectedChronicle() bool {
 		return false
 	}
 	if wasStarred {
-		m.SetToast(pickLang(ru, "Removed chronicle bookmark", "Закладка снята"), ToastInfo)
+		m.SetToast(m.tr("ui.v2232.chron_unstarred"), ToastInfo)
 	} else {
-		m.SetToast(pickLang(ru, "Starred chronicle entry", "Запись добавлена в избранное"), ToastSuccess)
+		m.SetToast(m.tr("ui.v2232.chron_starred"), ToastSuccess)
 	}
 	return true
 }
@@ -246,7 +245,6 @@ func (m *Model) OpenNotePrompt() {
 
 // SubmitNotePrompt submits the inline Personal Memoir Note via sim.CmdAddJournalNote.
 func (m *Model) SubmitNotePrompt() error {
-	ru := m.Lang == "ru"
 	text := strings.TrimSpace(m.NotePromptInput)
 	m.NotePromptActive = false
 	m.NotePromptInput = ""
@@ -264,7 +262,7 @@ func (m *Model) SubmitNotePrompt() error {
 		m.SetToast(m.client().FormatCommandError(m.Lang, err), ToastWarning)
 		return err
 	}
-	m.SetToast(pickLang(ru, "Personal memoir note saved", "Личная заметка сохранена"), ToastSuccess)
+	m.SetToast(m.tr("ui.v2232.memoir_note_saved"), ToastSuccess)
 	return nil
 }
 
@@ -588,13 +586,13 @@ func (m *Model) RenderMemoirReaderModal(width, height int) string {
 		}
 	}
 
-	footerText := m.tr("ui.book.footer") + pickLang(ru, " · [M] Note", " · [M] Заметка")
+	footerText := m.tr("ui.book.footer") + m.tr("ui.v2232.memoir_footer_note")
 	footerLine := m.Theme.Footer.Render(TruncateTail(footerText, innerW, m.Theme.ASCII))
 	if m.NotePromptActive {
 		noteBar := fmt.Sprintf("%s %s_ %s",
-			pickLang(ru, "Memoir Note:", "Заметка:"),
+			m.tr("ui.v2232.memoir_note_prefix"),
 			m.NotePromptInput,
-			pickLang(ru, "[Enter: Save · Esc: Cancel]", "[Enter: Сохр. · Esc: Отмена]"))
+			m.tr("ui.v2232.memoir_note_hint"))
 		footerLine = m.Theme.Selected.Render(FitWidth(TruncateTail(noteBar, innerW, m.Theme.ASCII), innerW))
 	}
 	allLines := []string{

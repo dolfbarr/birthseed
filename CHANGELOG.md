@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.23.2] - 2026-12-22
+
+### Added
+- **Unified `SessionPrefsDTO` & Backend Parity RPCs (`internal/sim`, `internal/server`)**: Added `DefaultCadence`, `StorytellerPreset`, `DefaultBirthRegion`, `ProMarketsMode`, `AutopilotDefault`, `AutopilotPreset`, `AutopilotMilestoneMode`, and `PronounPolicy` to `wire.SessionPrefsDTO` (`session.get_prefs`/`session.set_prefs`) plus `timeline.evolved_world` and `query.global_cities` (1,116-city SimLOD catalog search) and regenerated `sdk/ts/birthseed-wire.d.ts`.
+- **Automated Dual-Client CI Parity Contract (`internal/server/parity_contract_test.go`, `internal/sim/v2232_backend_parity_test.go`)**: Enforced `TestSettingsPrefsParity`, `TestGenericQueryViewCoverage`, and `TestEvolvedWorldAndPrefsRPCs` alongside `AGENTS.md` Section 6 to prevent future TUI ↔ Desktop feature drift.
+- **Full Desktop/WebUI Interactive Domain Parity (`internal/webui`)**: Added direct, localized, form-driven controls across Parenting (`set_child_school`/`focus`/`extra`/`mentor`), Elder Care & Age-65 Self-Care (`set_parent_care`/`set_self_elder_care`), Family Planning (surrogacy, fertility, parental leave, contraception), Social Circles (`set_social_priority`), Dating Profile fine filters, Markets (sector filter/sort, liquidate-all, Bond tenor & sell, CD open/redeem, Angel/VC LP investments), Balance/Loans (loan prepay, credit line draw/repay, SBLOC repay, bankruptcy), Business lifecycle (launch, levers, debt, funding, IPO, exit), Estate (child trust, charity, foundation), Secrets covert ops, recurring Remittances, property renovation, 1,116-city global search & relocate, Death Modal `PetCustodyOverride` & Evolved World continuation, Autopilot Presets & 8 Milestone Guardrails, and `?` Keyboard Shortcuts modal (`#dlg-shortcuts`).
+- **TUI Parity Catch-Up (`internal/tui`)**: Added Launch Studio Birth Era (`e`/`F3`), Saved Character Presets (`F6`/`F7`/`F8`), Innate Attribute Point-Buy (55) / Sandbox (`F4`), and manual `BS25-…` Challenge Code (`F5`); upgraded Hall of Fame to a 3-tab modal (Ledger, Cross-Life Trophy Wall, Side-by-Side Compare Lives); added Chronicle `*` Star/Bookmark and `m` Personal Memoir Note; added Death Screen Birth-Cohort Reflection & Farewells / Unachieved Dreams / Estranged Kin.
+
+### Changed
+- **Retired `#dlg-actions` (`Actions` Command Center) from Primary Desktop Chrome**: Removed `#btn-actions` / `#foot-btn-actions` and the redundant `"Check Impact"` / raw `{}` JSON panel in favor of direct in-tab domain controls and a `?` Shortcuts modal (`#foot-btn-help`).
+- **Age-Gated Monthly Focus & Aspiration Reflection**: Switched Monthly Focus in the Left Sidebar to age-appropriate early childhood (`0–5`), youth (`6–17`), and adult (`18+`) actions and locked the 10-pair Aspiration Reflection quiz until age `13+`.
+
 ## [2.23.1] - 2026-12-22
 
 ### Added

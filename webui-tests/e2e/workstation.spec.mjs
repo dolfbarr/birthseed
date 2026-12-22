@@ -55,11 +55,8 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.23.1)', () => {
     await page.locator('#tab-life').click();
     await expect(page.locator('#typology-compass-card')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#typology-compass-card svg[viewBox="0 0 120 120"]')).toBeVisible({ timeout: 5_000 });
-    await page.locator('#bt-reflection-details summary').click();
-    await page.locator('input[name="bt_pair_0"][value="1"]').check();
-    await page.locator('input[name="bt_pair_3"][value="1"]').check();
-    await page.locator('#btn-bt-submit').click();
-    await expect(page.locator('#typology-compass-card')).toContainText('The Life I Wish For', { timeout: 10_000 });
+    // Progressive disclosure (v2.23.2): Aspiration Reflection quiz unlocks at age 13+.
+    await expect(page.locator('#bt-reflection-details')).toHaveCount(0);
     await page.locator('[data-life-sub="career"]').click();
     await expect(page.locator('#life-content')).not.toBeEmpty({ timeout: 10_000 });
     // Progressive disclosure: Creative & Media Studio unlocks at age 16+.
@@ -151,10 +148,15 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.23.1)', () => {
     await page.locator('#btn-launch-begin').click();
     await expect(page.locator('#dlg-launch')).toBeHidden({ timeout: 10_000 });
 
-    // Adult Progressive Disclosure: Orientation visible + Creative Studio, Inventor's Lab & Pro Sports unlock
+    // Adult Progressive Disclosure: Orientation + Aspiration Reflection quiz + Creative Studio, Inventor's Lab & Pro Sports unlock
     await page.locator('#tab-life').click();
     await page.locator('[data-life-sub="profile"]').click();
     await expect(page.locator('#life-content')).toContainText('Romantic & Sexual Orientation', { timeout: 10_000 });
+    await page.locator('#bt-reflection-details summary').click();
+    await page.locator('input[name="bt_pair_0"][value="1"]').check();
+    await page.locator('input[name="bt_pair_3"][value="1"]').check();
+    await page.locator('#btn-bt-submit').click();
+    await expect(page.locator('#typology-compass-card')).toContainText('The Life I Wish For', { timeout: 10_000 });
     await page.locator('[data-life-sub="career"]').click();
     await expect(page.locator('#creative-studio-panel')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#inventor-lab-panel')).toBeVisible({ timeout: 10_000 });

@@ -620,10 +620,9 @@ func (m *Model) adjustLaunchInnateAttr(delta int) {
 
 // ApplyLaunchChallengeCode validates and applies a manual BS25-... challenge seed code.
 func (m *Model) ApplyLaunchChallengeCode(code string) error {
-	ru := m.Lang == "ru"
 	spec, err := sim.DecodeChallengeCode(strings.TrimSpace(code))
 	if err != nil {
-		m.SetToast(pickLang(ru, "Invalid BS25 challenge code", "Неверный код испытания BS25"), ToastWarning)
+		m.SetToast(m.tr("ui.v2232.bs25_invalid"), ToastWarning)
 		return err
 	}
 	opts := sim.LaunchOptionsForChallenge(spec)
@@ -654,9 +653,7 @@ func (m *Model) ApplyLaunchChallengeCode(code string) error {
 			}
 		}
 	}
-	m.SetToast(pickLang(ru,
-		fmt.Sprintf("Challenge code applied: %s (Seed #%d)", m.LaunchChallengeCode, m.Seed),
-		fmt.Sprintf("Код испытания применён: %s (Сид #%d)", m.LaunchChallengeCode, m.Seed)), ToastSuccess)
+	m.SetToast(fmt.Sprintf(m.tr("ui.v2232.bs25_applied"), m.LaunchChallengeCode, m.Seed), ToastSuccess)
 	return nil
 }
 
@@ -765,25 +762,20 @@ func (m *Model) SaveLaunchCharacterPreset() config.CharacterBuildPreset {
 	if strings.TrimSpace(m.ConfigPath) != "" {
 		_ = config.Save(m.ConfigPath, cfg)
 	}
-	m.SetToast(pickLang(ru,
-		fmt.Sprintf("Saved character preset: %s", preset.Name),
-		fmt.Sprintf("Сохранён пресет персонажа: %s", preset.Name)), ToastSuccess)
+	m.SetToast(fmt.Sprintf(m.tr("ui.v2232.preset_saved"), preset.Name), ToastSuccess)
 	return preset
 }
 
 // CycleLaunchCharacterPreset cycles through saved CharacterBuildPresets and applies the selected preset.
 func (m *Model) CycleLaunchCharacterPreset() {
-	ru := m.Lang == "ru"
 	if len(m.LaunchPresets) == 0 {
-		m.SetToast(pickLang(ru, "No saved presets yet — press [F7] to save", "Нет сохранённых пресетов — нажмите [F7]"), ToastInfo)
+		m.SetToast(m.tr("ui.v2232.preset_none"), ToastInfo)
 		return
 	}
 	m.LaunchPresetIdx = (m.LaunchPresetIdx + 1) % len(m.LaunchPresets)
 	p := m.LaunchPresets[m.LaunchPresetIdx]
 	m.applyLaunchCharacterPreset(p)
-	m.SetToast(pickLang(ru,
-		fmt.Sprintf("Loaded preset: %s (%d/%d)", p.Name, m.LaunchPresetIdx+1, len(m.LaunchPresets)),
-		fmt.Sprintf("Загружен пресет: %s (%d/%d)", p.Name, m.LaunchPresetIdx+1, len(m.LaunchPresets))), ToastInfo)
+	m.SetToast(fmt.Sprintf(m.tr("ui.v2232.preset_loaded"), p.Name, m.LaunchPresetIdx+1, len(m.LaunchPresets)), ToastInfo)
 }
 
 func (m *Model) applyLaunchCharacterPreset(p config.CharacterBuildPreset) {
@@ -845,9 +837,8 @@ func (m *Model) applyLaunchCharacterPreset(p config.CharacterBuildPreset) {
 
 // DeleteLaunchCharacterPreset deletes the currently selected CharacterBuildPreset and persists config.yaml.
 func (m *Model) DeleteLaunchCharacterPreset() bool {
-	ru := m.Lang == "ru"
 	if len(m.LaunchPresets) == 0 || m.LaunchPresetIdx < 0 || m.LaunchPresetIdx >= len(m.LaunchPresets) {
-		m.SetToast(pickLang(ru, "Select a preset [F6] before deleting", "Выберите пресет [F6] перед удалением"), ToastWarning)
+		m.SetToast(m.tr("ui.v2232.preset_select_del"), ToastWarning)
 		return false
 	}
 	target := m.LaunchPresets[m.LaunchPresetIdx]
@@ -864,9 +855,7 @@ func (m *Model) DeleteLaunchCharacterPreset() bool {
 	if strings.TrimSpace(m.ConfigPath) != "" {
 		_ = config.Save(m.ConfigPath, cfg)
 	}
-	m.SetToast(pickLang(ru,
-		fmt.Sprintf("Deleted preset: %s", target.Name),
-		fmt.Sprintf("Удалён пресет: %s", target.Name)), ToastInfo)
+	m.SetToast(fmt.Sprintf(m.tr("ui.v2232.preset_deleted"), target.Name), ToastInfo)
 	return true
 }
 

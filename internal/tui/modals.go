@@ -317,23 +317,23 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		}
 		chipsLine2 := fmt.Sprintf("[^O] %s · [^K] %s%s", oriLbl, cashLbl, studioTag)
 		eraTxt := sim.NormalizeBirthEra(m.LaunchBirthEra)
-		modeLbl := pickLang(ru, "Auto", "Авто")
+		modeLbl := m.tr("ui.v2232.launch_auto")
 		switch m.LaunchStudioMode {
 		case "custom":
-			modeLbl = fmt.Sprintf(pickLang(ru, "PtBuy %d/55", "Очки %d/55"), m.launchInnateAttrSum())
+			modeLbl = fmt.Sprintf(m.tr("ui.v2232.launch_ptbuy"), m.launchInnateAttrSum())
 		case "sandbox":
-			modeLbl = pickLang(ru, "Sandbox 1-20", "Песоч. 1-20")
+			modeLbl = m.tr("ui.v2232.launch_sandbox_attrs")
 		}
-		presetLbl := fmt.Sprintf(pickLang(ru, "Presets:%d", "Пресеты:%d"), len(m.LaunchPresets))
+		presetLbl := fmt.Sprintf(m.tr("ui.v2232.launch_presets_count"), len(m.LaunchPresets))
 		if m.LaunchPresetIdx >= 0 && m.LaunchPresetIdx < len(m.LaunchPresets) {
 			presetLbl = TruncateTail(m.LaunchPresets[m.LaunchPresetIdx].Name, 14, m.Theme.ASCII)
 		}
-		codeLbl := pickLang(ru, "Code", "Код")
+		codeLbl := m.tr("ui.v2232.launch_code")
 		if m.LaunchChallengeCode != "" {
 			codeLbl = TruncateTail(m.LaunchChallengeCode, 12, m.Theme.ASCII)
 		}
 		studioLine := fmt.Sprintf("[F3] %s:%s · [F4] %s · [F5] %s · [F6/7/8] %s",
-			pickLang(ru, "Era", "Эра"), eraTxt, modeLbl, codeLbl, presetLbl)
+			m.tr("ui.v2232.launch_era"), eraTxt, modeLbl, codeLbl, presetLbl)
 		chipBaseRel := len(out)
 		out = append(out,
 			m.Theme.Muted.Render(FitWidth(TruncateTail(chipsLine1, colW, m.Theme.ASCII), colW)),
@@ -342,14 +342,17 @@ func (m *Model) RenderLaunchFork(width, height int) string {
 		)
 		if m.LaunchChallengeInputActive {
 			codePrompt := fmt.Sprintf("%s %s_ [Enter/Esc]",
-				pickLang(ru, "BS25 Code:", "Код BS25:"), m.LaunchChallengeCode)
+				m.tr("ui.v2232.launch_bs25_prompt"), m.LaunchChallengeCode)
 			out = append(out, m.Theme.Selected.Render(FitWidth(TruncateTail(codePrompt, colW, m.Theme.ASCII), colW)))
 		} else if m.LaunchStudioMode != "" {
 			m.ensureLaunchInnateDefaults()
 			vals := m.launchInnateAttrValues()
-			names := [5]string{"INT", "PHY", "CHA", "WIL", "LCK"}
-			if ru {
-				names = [5]string{"ИНТ", "ФИЗ", "ХАР", "ВОЛ", "УДЧ"}
+			names := [5]string{
+				m.tr("ui.v2232.attr_int"),
+				m.tr("ui.v2232.attr_phy"),
+				m.tr("ui.v2232.attr_cha"),
+				m.tr("ui.v2232.attr_wil"),
+				m.tr("ui.v2232.attr_lck"),
 			}
 			var parts []string
 			for i := 0; i < 5; i++ {

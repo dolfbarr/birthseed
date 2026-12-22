@@ -885,8 +885,8 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 				barParts = append(barParts, st.Render(lbl))
 				cx += cw
 			}
-			starChip := pickLang(ru, "[*:Star]", "[*:Звезда]")
-			noteChip := pickLang(ru, "[M:Note]", "[M:Зам.]")
+			starChip := m.tr("ui.v2232.star_chip")
+			noteChip := m.tr("ui.v2232.note_chip")
 			if cx+1+ansi.StringWidth(starChip) <= innerW {
 				barParts = append(barParts, m.Theme.Muted.Render(" "))
 				cx++
@@ -920,10 +920,9 @@ func (m *Model) RenderLifeView(hud sim.HUDView, width, bodyHeight int, compact b
 			}
 			lines = append(lines, ClampLine(strings.Join(barParts, ""), innerW))
 			if m.NotePromptActive {
-				noteBar := fmt.Sprintf("%s %s_ %s",
-					pickLang(ru, "Note:", "Заметка:"),
-					m.NotePromptInput,
-					pickLang(ru, "[Enter/Esc]", "[Enter/Esc]"))
+				noteBar := fmt.Sprintf("%s %s_ [Enter/Esc]",
+					m.tr("ui.v2232.note_prefix"),
+					m.NotePromptInput)
 				lines = append(lines, m.Theme.Selected.Render(FitWidth(TruncateTail(noteBar, innerW, m.Theme.ASCII), innerW)))
 			}
 

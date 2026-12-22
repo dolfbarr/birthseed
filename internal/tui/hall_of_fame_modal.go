@@ -274,9 +274,9 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 	lines = append(lines, m.Theme.PanelTitle.Render(ClampLine(m.tr("ui.hof.title"), innerW)))
 
 	tabLabels := [3]string{
-		pickLang(ru, "[1] Ledger", "[1] Летопись"),
-		pickLang(ru, "[2] Trophy Wall", "[2] Стена трофеев"),
-		pickLang(ru, "[3] Compare Lives", "[3] Сравнение жизней"),
+		m.tr("ui.v2232.hof_tab_ledger"),
+		m.tr("ui.v2232.hof_tab_trophies"),
+		m.tr("ui.v2232.hof_tab_compare"),
 	}
 	tabLineIdx := len(lines)
 	var tabParts []string
@@ -297,14 +297,14 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 	case 1: // Cross-Life Trophy Wall
 		tw := m.queryTrophyWall()
 		lines = append(lines, m.Theme.Badge.Render(ClampLine(
-			fmt.Sprintf(pickLang(ru, "Cross-Life Trophy Wall · Unlocked: %d / %d", "Стена трофеев · Открыто: %d / %d"),
+			fmt.Sprintf(m.tr("ui.v2232.hof_trophies_hdr"),
 				tw.UnlockedCount, tw.TotalCount),
 			innerW,
 		)))
 		lines = append(lines, m.Theme.RuleLine(innerW))
 		listH := maxInt(innerH-6, 5)
 		if len(tw.Trophies) == 0 {
-			lines = append(lines, m.Theme.Muted.Render(ClampLine(pickLang(ru, "No trophies tracked yet.", "Трофеи пока не доступны."), innerW)))
+			lines = append(lines, m.Theme.Muted.Render(ClampLine(m.tr("ui.v2232.hof_trophies_empty"), innerW)))
 		} else {
 			start := clampInt(m.HOFTrophyScroll, 0, maxInt(len(tw.Trophies)-listH, 0))
 			m.HOFTrophyScroll = start
@@ -324,13 +324,13 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 				lines = append(lines, st.Render(ClampLine(TruncateTail(row, innerW, m.Theme.ASCII), innerW)))
 			}
 		}
-		footerText = pickLang(ru, "[Tab/1-3] Views · [Up/Down] Scroll · [Esc] Close", "[Tab/1-3] Вкладки · [Вверх/Вниз] Прокрутка · [Esc] Закрыть")
+		footerText = m.tr("ui.v2232.hof_trophies_footer")
 
 	case 2: // Side-by-Side Life Comparison
 		lines = append(lines, m.Theme.RuleLine(innerW))
 		if len(m.HOFEntries) < 2 {
 			lines = append(lines, m.Theme.Muted.Render(ClampLine(
-				pickLang(ru, "Archive at least 2 lives in the Hall of Fame to compare them side-by-side.", "Сохраните минимум 2 жизни в Зале славы для сравнения."),
+				m.tr("ui.v2232.hof_compare_need2"),
 				innerW,
 			)))
 		} else {
@@ -361,10 +361,10 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 				}
 				colLblW := 18
 				colValW := maxInt((innerW-colLblW-16)/2, 12)
-				hdrRow := padRightCols(pickLang(ru, "Metric", "Показатель"), colLblW) +
+				hdrRow := padRightCols(m.tr("ui.v2232.hof_compare_metric"), colLblW) +
 					padRightCols(TruncateTail("[A] "+nameA, colValW-1, m.Theme.ASCII), colValW) +
 					padRightCols(TruncateTail("[B] "+nameB, colValW-1, m.Theme.ASCII), colValW) +
-					pickLang(ru, "Delta (A-B)", "Разница")
+					m.tr("ui.v2232.hof_compare_delta")
 				lines = append(lines, m.Theme.Badge.Render(ClampLine(hdrRow, innerW)))
 				addRow := func(lbl, valA, valB, delta string) {
 					r := padRightCols(lbl, colLblW) +
@@ -373,27 +373,27 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 						delta
 					lines = append(lines, m.Theme.Value.Render(ClampLine(r, innerW)))
 				}
-				sameTxt := pickLang(ru, "Different", "Разные")
+				sameTxt := m.tr("ui.v2232.hof_compare_diff")
 				if diff.SameCountry {
-					sameTxt = pickLang(ru, "Same", "Одна")
+					sameTxt = m.tr("ui.v2232.hof_compare_same")
 				}
-				addRow(pickLang(ru, "Birth Country", "Страна рожд."), diff.LifeA.BirthCountryISO3, diff.LifeB.BirthCountryISO3, sameTxt)
-				addRow(pickLang(ru, "Lifespan", "Возраст"), fmt.Sprintf("%d", diff.LifeA.AgeYears), fmt.Sprintf("%d", diff.LifeB.AgeYears), fmt.Sprintf("%+d", diff.AgeDelta))
-				addRow(pickLang(ru, "Peak Net Worth", "Пик капитала"), fmtNW(diff.LifeA.PeakNetWorthUSD), fmtNW(diff.LifeB.PeakNetWorthUSD), fmtNW(diff.PeakNWDeltaUSD))
-				addRow(pickLang(ru, "Children", "Дети"), fmt.Sprintf("%d", diff.LifeA.ChildrenCount), fmt.Sprintf("%d", diff.LifeB.ChildrenCount), fmt.Sprintf("%+d", diff.ChildrenDelta))
-				addRow(pickLang(ru, "Countries", "Страны"), fmt.Sprintf("%d", diff.LifeA.CountriesLived), fmt.Sprintf("%d", diff.LifeB.CountriesLived), fmt.Sprintf("%+d", diff.CountriesDelta))
-				addRow(pickLang(ru, "Charity", "Благотвор."), fmtNW(diff.LifeA.TotalCharityUSD), fmtNW(diff.LifeB.TotalCharityUSD), fmtNW(diff.CharityDelta))
-				addRow(pickLang(ru, "Dynasty Gen", "Поколение"), fmt.Sprintf("G%d", diff.LifeA.DynastyGeneration), fmt.Sprintf("G%d", diff.LifeB.DynastyGeneration), fmt.Sprintf("%+d", diff.LifeA.DynastyGeneration-diff.LifeB.DynastyGeneration))
-				addRow(pickLang(ru, "Businesses", "Бизнесы"), fmt.Sprintf("%d", diff.LifeA.BusinessesFounded), fmt.Sprintf("%d", diff.LifeB.BusinessesFounded), fmt.Sprintf("%+d", diff.LifeA.BusinessesFounded-diff.LifeB.BusinessesFounded))
+				addRow(m.tr("ui.v2232.hof_compare_birth_country"), diff.LifeA.BirthCountryISO3, diff.LifeB.BirthCountryISO3, sameTxt)
+				addRow(m.tr("ui.v2232.hof_compare_lifespan"), fmt.Sprintf("%d", diff.LifeA.AgeYears), fmt.Sprintf("%d", diff.LifeB.AgeYears), fmt.Sprintf("%+d", diff.AgeDelta))
+				addRow(m.tr("ui.v2232.hof_compare_peak_nw"), fmtNW(diff.LifeA.PeakNetWorthUSD), fmtNW(diff.LifeB.PeakNetWorthUSD), fmtNW(diff.PeakNWDeltaUSD))
+				addRow(m.tr("ui.v2232.hof_compare_children"), fmt.Sprintf("%d", diff.LifeA.ChildrenCount), fmt.Sprintf("%d", diff.LifeB.ChildrenCount), fmt.Sprintf("%+d", diff.ChildrenDelta))
+				addRow(m.tr("ui.v2232.hof_compare_countries"), fmt.Sprintf("%d", diff.LifeA.CountriesLived), fmt.Sprintf("%d", diff.LifeB.CountriesLived), fmt.Sprintf("%+d", diff.CountriesDelta))
+				addRow(m.tr("ui.v2232.hof_compare_charity"), fmtNW(diff.LifeA.TotalCharityUSD), fmtNW(diff.LifeB.TotalCharityUSD), fmtNW(diff.CharityDelta))
+				addRow(m.tr("ui.v2232.hof_compare_dynasty_gen"), fmt.Sprintf("G%d", diff.LifeA.DynastyGeneration), fmt.Sprintf("G%d", diff.LifeB.DynastyGeneration), fmt.Sprintf("%+d", diff.LifeA.DynastyGeneration-diff.LifeB.DynastyGeneration))
+				addRow(m.tr("ui.v2232.hof_compare_businesses"), fmt.Sprintf("%d", diff.LifeA.BusinessesFounded), fmt.Sprintf("%d", diff.LifeB.BusinessesFounded), fmt.Sprintf("%+d", diff.LifeA.BusinessesFounded-diff.LifeB.BusinessesFounded))
 			}
 		}
-		footerText = pickLang(ru, "[Tab/1-3] Views · [A] Cycle Life A · [B/Up/Down] Cycle Life B · [Esc] Close", "[Tab/1-3] Вкладки · [A] Жизнь A · [B/Вверх/Вниз] Жизнь B · [Esc] Закрыть")
+		footerText = m.tr("ui.v2232.hof_compare_footer")
 
 	default: // Tab 0: Hall of Fame Ledger
 		fKey := "ui.hof.filter_" + hofFilterModes[clampInt(m.HOFFilterIdx, 0, len(hofFilterModes)-1)]
 		sKey := "ui.hof.sort_" + hofSortModes[clampInt(m.HOFSortIdx, 0, len(hofSortModes)-1)]
 		lines = append(lines, m.Theme.Muted.Render(ClampLine(
-			fmt.Sprintf(pickLang(ru, "Filter [F]: %s | Sort [S]: %s | Entries: %d", "Фильтр [F]: %s | Сорт. [S]: %s | Записей: %d"),
+			fmt.Sprintf(m.tr("ui.v2232.hof_filter_bar"),
 				m.tr(fKey), m.tr(sKey), len(m.HOFEntries)),
 			innerW,
 		)))
@@ -476,15 +476,13 @@ func (m *Model) RenderHallOfFameModal(width, height int) string {
 		if len(m.HOFEntries) > 0 && m.HOFCursor >= 0 && m.HOFCursor < len(m.HOFEntries) {
 			sel := m.HOFEntries[m.HOFCursor]
 			detail := fmt.Sprintf(
-				pickLang(ru,
-					"Details: Children %d · Countries %d · Businesses %d · Peak Edu %.0f · Peak Rep %.0f · Work %dm",
-					"Детали: Дети %d · Страны %d · Бизнесы %d · Макс. обр. %.0f · Макс. реп. %.0f · Стаж %dм"),
+				m.tr("ui.v2232.hof_details"),
 				sel.ChildrenCount, sel.CountriesLived, sel.BusinessesFounded,
 				sel.PeakEducation, sel.PeakReputation, sel.TotalWorkMonths,
 			)
 			lines = append(lines, m.Theme.Label.Render(ClampLine(detail, innerW)))
 		}
-		footerText = footerText + pickLang(ru, " · [Tab] Trophies/Compare", " · [Tab] Трофеи/Сравнение")
+		footerText = footerText + m.tr("ui.v2232.hof_footer_tabs")
 	}
 
 	lines = append(lines, m.Theme.RuleLine(innerW))
