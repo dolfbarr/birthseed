@@ -371,18 +371,22 @@ func (s *System) tickMonthlyUnplannedConception(ctx *kernel.TickContext, actor *
 		if actorPC.ContraceptionStance == "" && partnerPC.ContraceptionStance == "" {
 			stance = modern.ContraceptionBarrierPill
 		}
-		pCon := modern.MonthlyUnplannedConceptionProb(gestPC.AgeYears, stance, gestEnt.BaseStats["core:stat:health"], gestEnt.BaseStats[statStress])
+		pCon := modern.MonthlyUnplannedConceptionProbForPerson(gestPC, stance, gestEnt.BaseStats["core:stat:health"], gestEnt.BaseStats[statStress])
 		if pCon <= 0 {
 			continue
 		}
 		if kernel.SplitRNG(ws.Seed, "monthly_conception", partner.ID, ws.Clock.Tick).Float64() < pCon {
-			twins := 1
-			if kernel.SplitRNG(ws.Seed, "twin_roll", gestEnt.ID, ws.Clock.Tick).Float64() < modern.SpontaneousTwinProb(gestPC.AgeYears) {
-				twins = 2
+			iso, reg := "USA", ""
+			if cEnt := ws.Entities.Get(gestPC.ResidenceCountryID); cEnt != nil {
+				if gcc, okC, _ := kernel.GetComponent[modern.CountryComponent](cEnt, ctx.Components, modern.CompCountry); okC {
+					iso, reg = gcc.ISO3, gcc.Region
+				}
 			}
+			fetusCount, zyg := modern.SampleMultipleDelivery(iso, reg, gestPC.AgeYears, false, kernel.SplitRNG(ws.Seed, "twin_roll", gestEnt.ID, ws.Clock.Tick))
 			gestPC.PregnancyMonthsLeft = 9
 			gestPC.PregnancyPartnerID = otherEnt.ID
-			gestPC.PregnancyFetusCount = twins
+			gestPC.PregnancyFetusCount = fetusCount
+			gestPC.PregnancyZygosity = zyg
 			gestPC.PregnancyConfirmed = false
 			gestPC.PregnancyOrigin = modern.PregnancyOriginCasual
 			if gestEnt.ID == actor.ID {
@@ -552,6 +556,7 @@ func (s *System) deliverNewbornV122(
 	gPC.PregnancyMonthsLeft = 0
 	gPC.PregnancyPartnerID = 0
 	gPC.PregnancyFetusCount = 0
+	gPC.PregnancyZygosity = ""
 	gPC.PregnancyConfirmed = false
 	gPC.PregnancyOrigin = ""
 	gPC.PrenatalScreened = false

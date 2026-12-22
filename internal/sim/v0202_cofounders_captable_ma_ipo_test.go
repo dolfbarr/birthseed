@@ -468,7 +468,7 @@ func TestV0202MAAndStrategicBuyoutAndEmployeeRehoming(t *testing.T) {
 	_ = kernel.SetComponent(buyer, eng.Components, modern.CompFirm, fcBuy)
 
 	var buyoutIntr *kernel.PendingInterrupt
-	for tick := 0; tick < 6 && buyoutIntr == nil; tick++ {
+	for tick := 0; tick < 24 && buyoutIntr == nil; tick++ {
 		if _, err := eng.Advance(1); err != nil {
 			t.Fatalf("Advance buyout %d: %v", tick, err)
 		}

@@ -1,7 +1,113 @@
-/* Launch Screen (3-Tab Random/Sandbox 186 Explorer/10 Scenarios) & Mod Pack Manager Modal (v2.6.0) */
+/* Launch Screen & Custom Birth Studio (F4, v2.16.0) + Mod Pack Manager Modal */
 
 import { $, state } from './state.js';
 import { esc, formatMoney } from './format.js';
+import { buildAgingPortraitSVG } from './render_viz.js';
+
+export function renderStudioPreview(poolInfo) {
+  const portraitEl = $('studio-portrait-preview');
+  const enEl = $('studio-name-preview-en');
+  const ruEl = $('studio-name-preview-ru');
+  const badgeEl = $('studio-pool-badge');
+  const dlGiven = $('dl-studio-given');
+  const dlSur = $('dl-studio-surname');
+
+  const fullNameEN = (poolInfo && poolInfo.preview_full_name_en)
+    || (($('launch-given-en') && $('launch-given-en').value) || '')
+    || 'Birthseed Citizen';
+  const fullNameRU = (poolInfo && poolInfo.preview_full_name_ru) || '';
+
+  if (enEl) enEl.textContent = fullNameEN;
+  if (ruEl) ruEl.textContent = fullNameRU ? `RU: ${fullNameRU}` : '';
+  if (badgeEl && poolInfo) {
+    const parts = [poolInfo.pool_id || 'anglo', poolInfo.display_order || 'given_first'];
+    if (poolInfo.declension_class && poolInfo.declension_class !== 'invariant') parts.push(poolInfo.declension_class);
+    if (poolInfo.dual_surname) parts.push(`dual:${poolInfo.dual_surname}`);
+    if (poolInfo.wife_retains) parts.push('retain_own');
+    badgeEl.textContent = parts.join(' · ');
+  }
+
+  if (dlGiven && poolInfo && Array.isArray(poolInfo.given_names)) {
+    dlGiven.innerHTML = poolInfo.given_names.map((g) => `<option value="${esc(g.en)}">${esc(g.ru ? `${g.en} / ${g.ru}` : g.en)}</option>`).join('');
+  }
+  if (dlSur && poolInfo && Array.isArray(poolInfo.surnames)) {
+    dlSur.innerHTML = poolInfo.surnames.map((s) => `<option value="${esc(s.en)}">${esc(s.ru ? `${s.en} / ${s.ru}` : s.en)}</option>`).join('');
+  }
+
+  if (poolInfo && Array.isArray(poolInfo.ethnicities) && poolInfo.ethnicities.length) {
+    const opts = [{ id: '', label: state.lang === 'ru' ? 'Случайный' : 'Random' }].concat(
+      poolInfo.ethnicities.map((e) => ({ id: e.id || e.en, label: state.lang === 'ru' && e.ru ? e.ru : e.en })),
+    );
+    fillSelectOptions('launch-ethnicity', opts);
+    fillSelectOptions('launch-secondary-ethnicity', [{ id: '', label: state.lang === 'ru' ? 'Как основной' : 'Same / None' }].concat(opts.slice(1)));
+  }
+
+  if (portraitEl) {
+    const ageVal = Number(($('launch-age-input') && $('launch-age-input').value) || 0);
+    const genderVal = ($('launch-gender') && $('launch-gender').value)
+      || (($('launch-bio-sex') && $('launch-bio-sex').value) === 'female' ? 'woman' : 'man');
+    portraitEl.innerHTML = buildAgingPortraitSVG({
+      full_name: fullNameEN,
+      age_years: ageVal,
+      health: 95,
+      stress: 10,
+      alive: true,
+      gender_identity: genderVal,
+    }, state.lang);
+  }
+}
+
+export function renderStudioAttributeSummary() {
+  const mode = ($('launch-studio-mode') && $('launch-studio-mode').value) || '';
+  const isCustom = mode === 'custom';
+  const ids = ['int', 'phy', 'cha', 'wil', 'luk'];
+  let sum = 0;
+  ids.forEach((k) => {
+    const inp = $(`launch-attr-${k}`);
+    const out = $(`val-attr-${k}`);
+    if (!inp) return;
+    inp.min = isCustom ? '5' : '1';
+    inp.max = isCustom ? '16' : '20';
+    let v = Number(inp.value || 10);
+    if (isCustom) {
+      v = Math.max(5, Math.min(16, v));
+      inp.value = String(v);
+    }
+    sum += v;
+    if (out) out.textContent = String(v);
+  });
+  const pill = $('studio-pointbuy-pill');
+  if (pill) {
+    if (!mode) {
+      pill.textContent = state.lang === 'ru' ? 'Авто-бросок' : 'Auto Sampled';
+      pill.className = 'pill';
+    } else if (isCustom) {
+      pill.textContent = `${sum} / 55 pts`;
+      pill.className = `pill ${sum <= 55 ? 'pos' : 'neg'}`;
+    } else {
+      pill.textContent = `Sandbox (${sum} / 100)`;
+      pill.className = 'pill pill-accent';
+    }
+  }
+}
+
+export function renderStudioPresetsSelect(presets) {
+  const sel = $('studio-preset-select');
+  if (!sel) return;
+  const prev = sel.value;
+  const list = Array.isArray(presets) ? presets : [];
+  sel.innerHTML = `<option value="">${esc(state.lang === 'ru' ? 'Пресеты персонажа…' : 'Saved Presets…')}</option>`
+    + list.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  if (list.some((p) => p.id === prev)) sel.value = prev;
+}
+
+function fillSelectOptions(id, opts) {
+  const sel = $(id);
+  if (!sel || !Array.isArray(opts) || opts.length === 0) return;
+  const prev = sel.value;
+  sel.innerHTML = opts.map((o) => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('');
+  if (opts.some((o) => o.id === prev)) sel.value = prev;
+}
 
 export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handlers) {
   const mode = state.launchMode || 'custom_birth';
@@ -32,7 +138,7 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
     });
   }
 
-  // 2. Custom Sandbox 186-Country / 1,116-City Explorer
+  // 2. Custom Birth Studio 186-Country / 1,116-City Explorer
   const countEl = $('launch-city-count');
   if (countEl && catalog) {
     countEl.textContent = `${catalog.total_countries || 186} countries · ${catalog.total_cities || 1116} cities`;
@@ -55,26 +161,34 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
         state.launchCityId = btn.dataset.pickCity;
         state.launchCountryIso3 = btn.dataset.pickIso;
         renderLaunchModal(catalog, packsInfo, weekly, timelines, handlers);
+        if (handlers && handlers.onStudioContextChange) handlers.onStudioContextChange();
       });
     });
   }
 
-  // Populate Sandbox Selects (once or when empty)
-  const fillSelect = (id, opts) => {
-    const sel = $(id);
-    if (!sel || !Array.isArray(opts) || opts.length === 0) return;
-    const prev = sel.value;
-    sel.innerHTML = opts.map((o) => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('');
-    if (opts.some((o) => o.id === prev)) sel.value = prev;
-  };
   if (catalog) {
-    fillSelect('launch-family-class', catalog.family_classes);
-    fillSelect('launch-bio-sex', catalog.biological_sexes);
-    fillSelect('launch-gender', catalog.genders);
-    fillSelect('launch-orientation', catalog.romantic_orientations);
-    fillSelect('launch-quick-start', catalog.quick_starts);
-    fillSelect('launch-birth-era', catalog.birth_eras);
+    fillSelectOptions('launch-family-class', catalog.family_classes);
+    fillSelectOptions('launch-bio-sex', catalog.biological_sexes);
+    fillSelectOptions('launch-gender', catalog.genders);
+    fillSelectOptions('launch-orientation', catalog.romantic_orientations);
+    fillSelectOptions('launch-quick-start', catalog.quick_starts);
+    fillSelectOptions('launch-birth-era', catalog.birth_eras);
+    fillSelectOptions('launch-birth-month', catalog.birth_months);
+    fillSelectOptions('launch-family-structure', catalog.family_structures);
+    fillSelectOptions('launch-multiple-birth', catalog.multiple_birth_modes);
+    fillSelectOptions('launch-birth-reg', catalog.birth_registration_modes);
+    fillSelectOptions('launch-religion', catalog.religions);
+    fillSelectOptions('launch-religiosity', catalog.religiosities);
+    fillSelectOptions('launch-social-stratum', catalog.social_strata);
+    fillSelectOptions('launch-livelihood', catalog.traditional_livelihoods);
+    if (catalog.ethnicities && catalog.ethnicities.length && !($('launch-ethnicity') && $('launch-ethnicity').options.length > 1)) {
+      fillSelectOptions('launch-ethnicity', catalog.ethnicities);
+      fillSelectOptions('launch-secondary-ethnicity', [{ id: '', label: state.lang === 'ru' ? 'Как основной' : 'Same / None' }].concat(catalog.ethnicities.slice(1)));
+    }
   }
+  renderStudioPreview(state.studioNamePool);
+  renderStudioAttributeSummary();
+  renderStudioPresetsSelect(state.studioPresets);
 
   // 3. Curated Scenarios (10 Scenarios)
   const scenWrap = $('launch-scenarios-list');

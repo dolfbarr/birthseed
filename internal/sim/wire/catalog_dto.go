@@ -48,22 +48,135 @@ type TimelineMetaDTO struct {
 
 // LaunchOptionsDTO configures timeline.create over JSON-RPC without raw kernel.Amount.
 type LaunchOptionsDTO struct {
-	Mode                string  `json:"mode,omitempty"`
-	BirthRegion         string  `json:"birth_region,omitempty"`
-	StartingAge         int     `json:"starting_age,omitempty"`
-	CountryISO3         string  `json:"country_iso3,omitempty"`
-	CityDefID           string  `json:"city_def_id,omitempty"`
-	StartingCashMinor   string  `json:"starting_cash_minor,omitempty"`
-	StartingEducation   float64 `json:"starting_education,omitempty"`
-	FamilyWealthClass   string  `json:"family_wealth_class,omitempty"`
-	BiologicalSex       string  `json:"biological_sex,omitempty"`
-	GenderIdentity      string  `json:"gender_identity,omitempty"`
-	RomanticOrientation string  `json:"romantic_orientation,omitempty"`
-	StorytellerPreset   string  `json:"storyteller_preset,omitempty"`
-	QuickStartPreset    string  `json:"quick_start_preset,omitempty"`
-	BirthEra            string  `json:"birth_era,omitempty"`
-	ScenarioID          string  `json:"scenario_id,omitempty"`
-	Ironman             bool    `json:"ironman,omitempty"`
+	Mode                          string  `json:"mode,omitempty"`
+	BirthRegion                   string  `json:"birth_region,omitempty"`
+	StartingAge                   int     `json:"starting_age,omitempty"`
+	CountryISO3                   string  `json:"country_iso3,omitempty"`
+	CityDefID                     string  `json:"city_def_id,omitempty"`
+	StartingCashMinor             string  `json:"starting_cash_minor,omitempty"`
+	StartingEducation             float64 `json:"starting_education,omitempty"`
+	FamilyWealthClass             string  `json:"family_wealth_class,omitempty"`
+	BiologicalSex                 string  `json:"biological_sex,omitempty"`
+	GenderIdentity                string  `json:"gender_identity,omitempty"`
+	RomanticOrientation           string  `json:"romantic_orientation,omitempty"`
+	EthnicityOverride             string  `json:"ethnicity_override,omitempty"`
+	SecondaryEthnicityOverride    string  `json:"secondary_ethnicity_override,omitempty"`
+	ReligionOverride              string  `json:"religion_override,omitempty"`
+	ReligiosityOverride           string  `json:"religiosity_override,omitempty"`
+	StorytellerPreset             string  `json:"storyteller_preset,omitempty"`
+	QuickStartPreset              string  `json:"quick_start_preset,omitempty"`
+	BirthEra                      string  `json:"birth_era,omitempty"`
+	ScenarioID                    string  `json:"scenario_id,omitempty"`
+	Ironman                       bool    `json:"ironman,omitempty"`
+	CustomGivenEN                 string  `json:"custom_given_en,omitempty"`
+	CustomGivenRU                 string  `json:"custom_given_ru,omitempty"`
+	CustomPatronymicEN            string  `json:"custom_patronymic_en,omitempty"`
+	CustomPatronymicRU            string  `json:"custom_patronymic_ru,omitempty"`
+	CustomSurname1EN              string  `json:"custom_surname1_en,omitempty"`
+	CustomSurname1RU              string  `json:"custom_surname1_ru,omitempty"`
+	CustomSurname2EN              string  `json:"custom_surname2_en,omitempty"`
+	CustomSurname2RU              string  `json:"custom_surname2_ru,omitempty"`
+	BirthMonth                    int     `json:"birth_month,omitempty"`
+	FamilyStructure               string  `json:"family_structure,omitempty"`
+	MultipleBirthMode             string  `json:"multiple_birth_mode,omitempty"`
+	SocialStratumOverride         string  `json:"social_stratum_override,omitempty"`
+	TraditionalLivelihoodOverride string  `json:"traditional_livelihood_override,omitempty"`
+	BirthRegisteredOverride       string  `json:"birth_registered_override,omitempty"`
+	StudioMode                    string  `json:"studio_mode,omitempty"`
+	InnateIntellect               int     `json:"innate_intellect,omitempty"`
+	InnatePhysique                int     `json:"innate_physique,omitempty"`
+	InnateCharisma                int     `json:"innate_charisma,omitempty"`
+	InnateWillpower               int     `json:"innate_willpower,omitempty"`
+	InnateLuck                    int     `json:"innate_luck,omitempty"`
+}
+
+// NamePoolRequestDTO queries culturally authentic given names, surnames, and live EN/RU inflected preview (v2.16.0).
+type NamePoolRequestDTO struct {
+	Lang              string `json:"lang,omitempty"`
+	ISO3              string `json:"iso3"`
+	CityDefID         string `json:"city_def_id,omitempty"`
+	EthnicityID       string `json:"ethnicity_id,omitempty"`
+	ReligionID        string `json:"religion_id,omitempty"`
+	BiologicalSex     string `json:"biological_sex,omitempty"`
+	BirthEra          string `json:"birth_era,omitempty"`
+	Query             string `json:"query,omitempty"`
+	Limit             int    `json:"limit,omitempty"`
+	Seed              uint64 `json:"seed,omitempty"`
+	PreviewGivenEN    string `json:"preview_given_en,omitempty"`
+	PreviewGivenRU    string `json:"preview_given_ru,omitempty"`
+	PreviewPatronymEN string `json:"preview_patronym_en,omitempty"`
+	PreviewPatronymRU string `json:"preview_patronym_ru,omitempty"`
+	PreviewSurname1EN string `json:"preview_surname1_en,omitempty"`
+	PreviewSurname1RU string `json:"preview_surname1_ru,omitempty"`
+	PreviewSurname2EN string `json:"preview_surname2_en,omitempty"`
+	PreviewSurname2RU string `json:"preview_surname2_ru,omitempty"`
+	PreviewFatherEN   string `json:"preview_father_en,omitempty"`
+	PreviewFatherRU   string `json:"preview_father_ru,omitempty"`
+	Married           bool   `json:"married,omitempty"`
+}
+
+// NamePoolEntryDTO is one localized name candidate returned by query.name_pool.
+type NamePoolEntryDTO struct {
+	ID     string `json:"id,omitempty"`
+	EN     string `json:"en"`
+	RU     string `json:"ru"`
+	Weight uint32 `json:"weight,omitempty"`
+}
+
+// NamePoolResponseDTO returns resolved naming pool metadata, era-weighted candidates, and live inflected preview.
+type NamePoolResponseDTO struct {
+	PoolID            string             `json:"pool_id"`
+	DeclensionClass   string             `json:"declension_class"`
+	DisplayOrder      string             `json:"display_order"`
+	DualSurname       string             `json:"dual_surname,omitempty"`
+	PatronymicStyle   string             `json:"patronymic_style,omitempty"`
+	WifeRetains       bool               `json:"wife_retains,omitempty"`
+	GivenNames        []NamePoolEntryDTO `json:"given_names"`
+	Surnames          []NamePoolEntryDTO `json:"surnames"`
+	Ethnicities       []NamePoolEntryDTO `json:"ethnicities,omitempty"`
+	PreviewFullNameEN string             `json:"preview_full_name_en,omitempty"`
+	PreviewFullNameRU string             `json:"preview_full_name_ru,omitempty"`
+	PreviewSurname1EN string             `json:"preview_surname1_en,omitempty"`
+	PreviewSurname1RU string             `json:"preview_surname1_ru,omitempty"`
+	PreviewPatronymEN string             `json:"preview_patronym_en,omitempty"`
+	PreviewPatronymRU string             `json:"preview_patronym_ru,omitempty"`
+	RolledGivenEN     string             `json:"rolled_given_en,omitempty"`
+	RolledGivenRU     string             `json:"rolled_given_ru,omitempty"`
+	RolledSurname1EN  string             `json:"rolled_surname1_en,omitempty"`
+	RolledSurname1RU  string             `json:"rolled_surname1_ru,omitempty"`
+	RolledSurname2EN  string             `json:"rolled_surname2_en,omitempty"`
+	RolledSurname2RU  string             `json:"rolled_surname2_ru,omitempty"`
+	RolledPatronymEN  string             `json:"rolled_patronym_en,omitempty"`
+	RolledPatronymRU  string             `json:"rolled_patronym_ru,omitempty"`
+}
+
+// WildcardRollRequestDTO asks for a 1-click fun premise custom character configuration (v2.16.0).
+type WildcardRollRequestDTO struct {
+	Lang string `json:"lang,omitempty"`
+	Seed uint64 `json:"seed,omitempty"`
+}
+
+// WildcardRollResponseDTO returns a complete fun custom birth premise ready to populate Custom Birth Studio.
+type WildcardRollResponseDTO struct {
+	Seed       uint64           `json:"seed"`
+	PremiseEN  string           `json:"premise_en"`
+	PremiseRU  string           `json:"premise_ru"`
+	FullNameEN string           `json:"full_name_en"`
+	FullNameRU string           `json:"full_name_ru"`
+	Launch     LaunchOptionsDTO `json:"launch"`
+}
+
+// CharacterPresetDTO stores one named local Custom Birth Studio character build preset in config.yaml.
+type CharacterPresetDTO struct {
+	ID        string           `json:"id"`
+	Name      string           `json:"name"`
+	UpdatedAt int64            `json:"updated_at,omitempty"`
+	Launch    LaunchOptionsDTO `json:"launch"`
+}
+
+// PresetsListDTO is returned by presets.list / presets.save / presets.delete.
+type PresetsListDTO struct {
+	Presets []CharacterPresetDTO `json:"presets"`
 }
 
 // TimelineCreateRequestDTO creates and activates a new timeline branch.

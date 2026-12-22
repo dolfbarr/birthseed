@@ -505,7 +505,7 @@ export function buildShareableLifeCardSVG(summary, ov, lang = 'en') {
   </defs>
   <rect width="800" height="420" rx="18" fill="url(#bs-card-bg)" stroke="#38bdf8" stroke-width="2"/>
   <text x="44" y="54" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700" letter-spacing="2">BIRTHSEED · LIFE RECORD</text>
-  <text x="756" y="54" text-anchor="end" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v2.14.0</text>
+  <text x="756" y="54" text-anchor="end" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">v2.16.0</text>
   <line x1="44" y1="74" x2="756" y2="74" stroke="#1e293b" stroke-width="1.5"/>
   <text x="44" y="132" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="36" font-weight="700">${esc(name)}</text>
   <text x="44" y="166" fill="#cbd5e1" font-family="system-ui, -apple-system, sans-serif" font-size="17">${esc(subtitle)}</text>

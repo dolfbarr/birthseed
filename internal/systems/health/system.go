@@ -307,6 +307,11 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 		hcChanged = true
 	}
 
+	// 4b. v2.16.0 Country-calibrated biological milestones (menarche, voice breaking, individualized/surgical menopause & HRT).
+	if s.tickBiologicalMilestonesV2160(ctx, ent, &pc, &hc, cityPtr, ccPtr, oopFrac, hasGeo, isActive) {
+		pcChanged = true
+	}
+
 	// 5. Chronic maintenance medication transfers & uncontrolled wear.
 	if tickChronicMaintenance(ctx, ent, &hc, cityPtr, ccPtr, oopFrac, hasGeo, isActive) {
 		hcChanged = true
@@ -352,6 +357,7 @@ func (s *System) tickPerson(ctx *kernel.TickContext, ent *kernel.Entity) error {
 		acuteHazardMult *= modern.WASHWaterborneCMNNMult(*cityPtr, hasFilter, pc.LifestyleTier)
 		chronicHazardMult *= modern.RespiratoryNCDRiskMult(*cityPtr, hasFilter, pc.LifestyleTier)
 	}
+	chronicHazardMult *= modern.EarlyMenopauseNCDMultiplier(pc)
 	outcome := stepMorbidityAndMortality(morbidityStepInput{
 		Seed:                ws.Seed,
 		Tick:                ws.Clock.Tick,

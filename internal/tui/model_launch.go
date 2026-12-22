@@ -10,6 +10,7 @@ import (
 
 	"birthseed/internal/kernel"
 	"birthseed/internal/sim"
+	"birthseed/internal/sim/wire"
 )
 
 func (m *Model) selectLaunchBirthRegion(idx int) {
@@ -263,6 +264,22 @@ func (m *Model) handleLaunchSandboxKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case tea.KeyCtrlK:
 		m.cycleLaunchStartingCash()
 		return m, nil
+	case tea.KeyCtrlF:
+		m.cycleLaunchFamilyStructure()
+		return m, nil
+	case tea.KeyCtrlD:
+		m.cycleLaunchMultipleBirth()
+		return m, nil
+	case tea.KeyCtrlA:
+		m.cycleLaunchBirthMonth()
+		return m, nil
+	case tea.KeyCtrlW:
+		m.applyLaunchWildcardRoll()
+		return m, nil
+	case tea.KeyCtrlX:
+		matches := m.client().QueryLaunchSandboxCities(m.Lang, m.LaunchSearchQuery, 40)
+		m.rollLaunchCustomName(matches)
+		return m, nil
 	case tea.KeyEnter:
 		return m, m.launchCharacterFromFork()
 	case tea.KeyRunes:
@@ -451,6 +468,74 @@ func (m *Model) cycleLaunchStartingCash() {
 	m.LaunchStartingCashIdx = (m.LaunchStartingCashIdx + 1) % len(customBirthCashTiersUSD)
 }
 
+func (m *Model) cycleLaunchFamilyStructure() {
+	order := []string{"", "two_parents", "single_parent", "orphan_kin", "orphan_foster"}
+	m.LaunchFamilyStructure = cycleOptionIndex(order, m.LaunchFamilyStructure, 1)
+}
+
+func (m *Model) cycleLaunchMultipleBirth() {
+	order := []string{"", "single", "mz_twin", "dz_twin", "triplet"}
+	m.LaunchMultipleBirthMode = cycleOptionIndex(order, m.LaunchMultipleBirthMode, 1)
+}
+
+func (m *Model) cycleLaunchBirthMonth() {
+	m.LaunchBirthMonth = (m.LaunchBirthMonth + 1) % 13
+}
+
+func (m *Model) rollLaunchCustomName(matches []sim.GlobalCityRow) {
+	if m.client() == nil {
+		return
+	}
+	iso3, cityDefID := m.customBirthSelectedCity(matches)
+	sex := sim.BioSexFemale
+	if m.LaunchGender == sim.GenderMan {
+		sex = sim.BioSexMale
+	}
+	m.LaunchStudioRollSeq++
+	res := m.client().WireNamePool(wire.NamePoolRequestDTO{
+		Lang:          m.Lang,
+		ISO3:          iso3,
+		CityDefID:     cityDefID,
+		EthnicityID:   m.LaunchEthnicity,
+		ReligionID:    m.LaunchReligion,
+		BiologicalSex: sex,
+		Seed:          m.Seed + m.LaunchStudioRollSeq*97 + 1,
+	})
+	m.LaunchCustomGivenEN = res.RolledGivenEN
+	m.LaunchCustomGivenRU = res.RolledGivenRU
+	m.LaunchCustomSurname1EN = res.RolledSurname1EN
+	m.LaunchCustomSurname1RU = res.RolledSurname1RU
+}
+
+func (m *Model) applyLaunchWildcardRoll() {
+	if m.client() == nil {
+		return
+	}
+	m.LaunchStudioRollSeq++
+	res := m.client().WireWildcardRoll(wire.WildcardRollRequestDTO{
+		Lang: m.Lang,
+		Seed: m.Seed + m.LaunchStudioRollSeq*131 + 7,
+	})
+	m.LaunchMode = sim.LaunchModeCustomBirth
+	m.LaunchFamilyClass = res.Launch.FamilyWealthClass
+	m.LaunchGender = res.Launch.GenderIdentity
+	m.LaunchEthnicity = res.Launch.EthnicityOverride
+	m.LaunchReligion = res.Launch.ReligionOverride
+	m.LaunchRomantic = res.Launch.RomanticOrientation
+	m.LaunchFamilyStructure = res.Launch.FamilyStructure
+	m.LaunchMultipleBirthMode = res.Launch.MultipleBirthMode
+	m.LaunchBirthMonth = res.Launch.BirthMonth
+	m.LaunchCustomGivenEN = res.Launch.CustomGivenEN
+	m.LaunchCustomGivenRU = res.Launch.CustomGivenRU
+	m.LaunchCustomSurname1EN = res.Launch.CustomSurname1EN
+	m.LaunchCustomSurname1RU = res.Launch.CustomSurname1RU
+	if m.Lang == "ru" && res.PremiseRU != "" {
+		m.StatusMsg = res.PremiseRU
+	} else {
+		m.StatusMsg = res.PremiseEN
+	}
+}
+
 func (m *Model) customBirthOverrideLabels(matches []sim.GlobalCityRow, ru bool) (ethLbl, relLbl, obsLbl, oriLbl, cashLbl string) {
 	autoTxt := pickLang(ru, "Auto", "Авто")
 	ethLbl = pickLang(ru, "Origin: ", "Происх.: ") + autoTxt
@@ -625,6 +710,23 @@ func (m *Model) launchCharacterFromFork() tea.Cmd {
 		}
 		if cashIdx := clampInt(m.LaunchStartingCashIdx, 0, len(customBirthCashTiersUSD)-1); cashIdx > 0 {
 			opts.StartingCashUSD = customBirthCashTiersUSD[cashIdx]
+		}
+		if m.LaunchBirthMonth >= 1 && m.LaunchBirthMonth <= 12 {
+			opts.BirthMonth = m.LaunchBirthMonth
+		}
+		if m.LaunchFamilyStructure != "" {
+			opts.FamilyStructure = m.LaunchFamilyStructure
+		}
+		if m.LaunchMultipleBirthMode != "" {
+			opts.MultipleBirthMode = m.LaunchMultipleBirthMode
+		}
+		if m.LaunchCustomGivenEN != "" {
+			opts.CustomGivenEN = m.LaunchCustomGivenEN
+			opts.CustomGivenRU = m.LaunchCustomGivenRU
+		}
+		if m.LaunchCustomSurname1EN != "" {
+			opts.CustomSurname1EN = m.LaunchCustomSurname1EN
+			opts.CustomSurname1RU = m.LaunchCustomSurname1RU
 		}
 	}
 	if _, err := m.client().SpawnCharacter(opts); err != nil {

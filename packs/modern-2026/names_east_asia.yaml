@@ -1,0 +1,1823 @@
+# Onomastics shard 4/7: Han Chinese (py+hz), Taiwanese/HK/Indigenous, Japanese/Ainu, Korean (syl), Vietnamese, Mongolian, Tibetan & Uyghur.
+culture_pools:
+  ainu:
+    first:
+      - {en: Kanto, ru: Канто, w: [780, 760, 740, 760]}
+      - {en: Mina, ru: Мина, w: [680, 760, 820, 840]}
+      - {en: Pirika, ru: Пирика, w: [720, 740, 780, 820]}
+      - {en: Hure, ru: Хурэ, w: [720, 740, 720, 700]}
+      - {en: Sita, ru: Сита, w: [760, 740, 720, 700]}
+      - {en: Rera, ru: Рэра, w: [700, 740, 800, 860]}
+      - {en: Aterui, ru: Атэруй, w: [740, 760, 780, 800]}
+      - {en: Nona, ru: Нона, w: [740, 760, 780, 800]}
+      - {en: Rera, ru: Рэра, w: [680, 720, 780, 840]}
+      - {en: Sike, ru: Сикэ, w: [720, 700, 680, 660]}
+      - {en: Nupuri, ru: Нупури, w: [720, 740, 760, 780]}
+      - {en: Hana, ru: Хана, w: [640, 680, 820, 880]}
+      - {en: Kotan, ru: Котан, w: [760, 740, 720, 740]}
+      - {en: Yuki, ru: Юки, w: [620, 780, 840, 760]}
+      - {en: Shiro, ru: Сиро, w: [820, 760, 640, 520]}
+      - {en: Kana, ru: Кана, w: [540, 760, 820, 720]}
+      - {en: Taro, ru: Таро, w: [840, 720, 580, 460]}
+      - {en: Sakura, ru: Сакура, w: [240, 420, 860, 780]}
+      - {en: Kenji, ru: Кэндзи, w: [860, 740, 420, 240]}
+      - {en: Aoi, ru: Аой, w: [80, 220, 780, 880]}
+      - {en: Haruto, ru: Харуто, w: [60, 180, 780, 920]}
+      - {en: Mei, ru: Мэй, w: [60, 180, 740, 890]}
+      - {en: Sora, ru: Сора, w: [40, 160, 760, 880]}
+      - {en: Yui, ru: Юи, w: [80, 240, 820, 840]}
+      - {en: Ren, ru: Рэн, w: [40, 140, 740, 900]}
+      - {en: Poro, ru: Поро, w: [700, 680, 660, 640]}
+      - {en: Ape, ru: Апэ, w: [640, 680, 720, 760]}
+      - {en: Sari, ru: Сари, w: [680, 720, 760, 780]}
+      - {en: Kamuy, ru: Камуй, w: [660, 700, 740, 780]}
+      - {en: Toma, ru: Тома, w: [660, 680, 700, 720]}
+      - {en: Tusu, ru: Тусу, w: [620, 660, 700, 720]}
+      - {en: Ure, ru: Урэ, w: [640, 660, 680, 700]}
+    last:
+      - {en: Kaizawa, ru: Кайзава, wt: 10000}
+      - {en: Kayano, ru: Кайано, wt: 6242}
+      - {en: Chiri, ru: Тири, wt: 4738}
+      - {en: Ukaji, ru: Укадзи, wt: 3896}
+      - {en: Kannari, ru: Каннари, wt: 3347}
+      - {en: Monbetsu, ru: Монбецу, wt: 2957}
+      - {en: Nibutani, ru: Нибутани, wt: 2663}
+      - {en: Shiraoi, ru: Сираой, wt: 2432}
+      - {en: Akan, ru: Акан, wt: 2244}
+      - {en: Biratori, ru: Биратори, wt: 2089}
+      - {en: Saru, ru: Сару, wt: 1958}
+      - {en: Hidaka, ru: Хидака, wt: 1846}
+      - {en: Tokachi, ru: Токати, wt: 1748}
+      - {en: Kushiro, ru: Кусиро, wt: 1662}
+      - {en: Abashiri, ru: Абасири, wt: 1586}
+      - {en: Asahikawa, ru: Асахикава, wt: 1518}
+      - {en: Sato, ru: Сато, wt: 1456}
+      - {en: Takahashi, ru: Такахаси, wt: 1401}
+      - {en: Suzuki, ru: Сузуки, wt: 1350}
+      - {en: Tanaka, ru: Танака, wt: 1304}
+      - {en: Watanabe, ru: Ватанабе, wt: 1262}
+      - {en: Ito, ru: Ито, wt: 1222}
+      - {en: Sasaki, ru: Сасаки, wt: 1186}
+      - {en: Kato, ru: Като, wt: 1152}
+      - {en: Yoshida, ru: Ёсида, wt: 1120}
+      - {en: Yamamoto, ru: Ямамото, wt: 1091}
+      - {en: Nakamura, ru: Накамура, wt: 1063}
+      - {en: Kobayashi, ru: Кобайаси, wt: 1037}
+      - {en: Yamada, ru: Ямада, wt: 1013}
+      - {en: Kimura, ru: Кимура, wt: 990}
+      - {en: Hayashi, ru: Хайаси, wt: 968}
+      - {en: Abe, ru: Абе, wt: 947}
+      - {en: Mori, ru: Мори, wt: 928}
+      - {en: Ikeda, ru: Икеда, wt: 909}
+      - {en: Hashimoto, ru: Хасимото, wt: 891}
+      - {en: Ishikawa, ru: Исикава, wt: 874}
+      - {en: Maeda, ru: Маеда, wt: 858}
+      - {en: Ogawa, ru: Огава, wt: 843}
+      - {en: Goto, ru: Гото, wt: 828}
+      - {en: Hasegawa, ru: Хасегава, wt: 814}
+      - {en: Murakami, ru: Мураками, wt: 800}
+      - {en: Kondo, ru: Кондо, wt: 787}
+      - {en: Saito, ru: Сайто, wt: 775}
+      - {en: Endo, ru: Ендо, wt: 763}
+      - {en: Aoki, ru: Аоки, wt: 751}
+      - {en: Ota, ru: Ота, wt: 740}
+      - {en: Miura, ru: Миура, wt: 729}
+      - {en: Matsuda, ru: Мацуда, wt: 719}
+      - {en: Nakano, ru: Накано, wt: 709}
+      - {en: Ono, ru: Оно, wt: 699}
+      - {en: Tamura, ru: Тамура, wt: 690}
+      - {en: Takeuchi, ru: Такеути, wt: 681}
+      - {en: Wada, ru: Вада, wt: 672}
+      - {en: Ishida, ru: Исида, wt: 664}
+      - {en: Ueda, ru: Уеда, wt: 655}
+      - {en: Hara, ru: Хара, wt: 647}
+      - {en: Shibata, ru: Сибата, wt: 640}
+      - {en: Kudo, ru: Кудо, wt: 632}
+      - {en: Chiba, ru: Тиба, wt: 625}
+      - {en: Kikuchi, ru: Кикути, wt: 618}
+      - {en: Sugawara, ru: Сугавара, wt: 611}
+      - {en: Nomura, ru: Номура, wt: 604}
+      - {en: Nagai, ru: Нагай, wt: 598}
+      - {en: Honda, ru: Хонда, wt: 591}
+      - {en: Takeda, ru: Такеда, wt: 585}
+      - {en: Ueno, ru: Уено, wt: 579}
+      - {en: Sugiyama, ru: Сугияма, wt: 573}
+      - {en: Hirano, ru: Хирано, wt: 567}
+      - {en: Kojima, ru: Кодзима, wt: 562}
+      - {en: Sakurai, ru: Сакурай, wt: 556}
+      - {en: Matsui, ru: Мацуи, wt: 551}
+      - {en: Noguchi, ru: Ногути, wt: 546}
+      - {en: Kubo, ru: Кубо, wt: 541}
+      - {en: Sano, ru: Сано, wt: 536}
+      - {en: Arai, ru: Арай, wt: 531}
+      - {en: Shimada, ru: Симада, wt: 526}
+      - {en: Kawai, ru: Кавай, wt: 521}
+      - {en: Oshima, ru: Осима, wt: 517}
+      - {en: Noda, ru: Нода, wt: 512}
+      - {en: Komatsu, ru: Комацу, wt: 508}
+  chinese:
+    order: surname_first
+    wife_retains: true
+    first:
+      - {en: Jianguo, ru: Цзяньго, w: [980, 520, 40, 15], py: [jian, guo], hz: 建国}
+      - {en: Xiuying, ru: Сюин, w: [980, 420, 30, 10], py: [xiu, ying], hz: 秀英}
+      - {en: Wei, ru: Вэй, w: [880, 960, 460, 140], py: [wei], hz: 伟}
+      - {en: Guilan, ru: Гуйлань, w: [940, 340, 20, 10], py: [gui, lan], hz: 桂兰}
+      - {en: Qiang, ru: Цян, w: [840, 920, 380, 90], py: [qiang], hz: 强}
+      - {en: Fang, ru: Фан, w: [860, 920, 240, 60], py: [fang], hz: 芳}
+      - {en: Lei, ru: Лэй, w: [620, 940, 520, 160], py: [lei], hz: 磊}
+      - {en: Na, ru: На, w: [420, 960, 380, 80], py: [na], hz: 娜}
+      - {en: Jun, ru: Цзюнь, w: [740, 880, 480, 180], py: [jun], hz: 军}
+      - {en: Min, ru: Минь, w: [740, 940, 340, 90], py: [min], hz: 敏}
+      - {en: Tao, ru: Тао, w: [420, 890, 580, 190], py: [tao], hz: 涛}
+      - {en: Jing, ru: Цзин, w: [520, 920, 480, 140], py: [jing], hz: 静}
+      - {en: Ming, ru: Мин, w: [780, 760, 460, 220], py: [ming], hz: 明}
+      - {en: Tingting, ru: Тинтин, w: [180, 880, 640, 160], py: [ting, ting], hz: 婷婷}
+      - {en: Hao, ru: Хао, w: [180, 540, 940, 680], py: [hao], hz: 浩}
+      - {en: Xinyi, ru: Синьи, w: [60, 240, 960, 780], py: [xin, yi], hz: 欣怡}
+      - {en: Haoran, ru: Хаожань, w: [40, 180, 960, 820], py: [hao, ran], hz: 浩然}
+      - {en: Zihan, ru: Цзыхань, w: [30, 120, 980, 740], py: [zi, han], hz: 梓涵}
+      - {en: Zixuan, ru: Цзысюань, w: [20, 90, 920, 780], py: [zi, xuan], hz: 子轩}
+      - {en: Yuhan, ru: Юйхань, w: [30, 110, 920, 760], py: [yu, han], hz: 雨涵}
+      - {en: Yuxuan, ru: Юйсюань, w: [20, 80, 880, 840], py: [yu, xuan], hz: 宇轩}
+      - {en: Ruoxi, ru: Жоси, w: [20, 80, 620, 990], py: [ruo, xi], hz: 若汐}
+      - {en: Muchen, ru: Мучэнь, w: [10, 40, 460, 990], py: [mu, chen], hz: 沐宸}
+      - {en: Yinuo, ru: Ино, w: [10, 60, 580, 980], py: [yi, nuo], hz: 一诺}
+      - {en: Haoyu, ru: Хаоюй, w: [20, 110, 860, 960], py: [hao, yu], hz: 浩宇}
+      - {en: Yitong, ru: Итун, w: [20, 90, 640, 960], py: [yi, tong], hz: 艺桐}
+      - {en: Yichen, ru: Ичэнь, w: [20, 90, 620, 980], py: [yi, chen], hz: 奕辰}
+      - {en: Shihan, ru: Шихань, w: [40, 180, 860, 840], py: [shi, han], hz: 诗涵}
+      - {en: Zimo, ru: Цзымо, w: [10, 50, 580, 920], py: [zi, mo], hz: 子墨}
+      - {en: Muyan, ru: Муянь, w: [10, 50, 480, 920], py: [mu, yan], hz: 沐妍}
+      - {en: Bowen, ru: Бовэнь, w: [160, 340, 760, 840], py: [bo, wen], hz: 博文}
+      - {en: Jiayi, ru: Цзяи, w: [120, 380, 840, 820], py: [jia, yi], hz: 佳怡}
+      - {en: Jiarui, ru: Цзяжуй, w: [40, 160, 740, 860], py: [jia, rui], hz: 嘉瑞}
+      - {en: Meiling, ru: Мэйлин, w: [640, 680, 360, 180], py: [mei, ling], hz: 美玲}
+      - {en: Zhiyuan, ru: Чжиюань, w: [240, 420, 680, 780], py: [zhi, yuan], hz: 志远}
+      - {en: Qingya, ru: Цинъя, w: [140, 320, 680, 860], py: [qing, ya], hz: 清雅}
+      - {en: Chenghao, ru: Чэнхао, w: [80, 220, 720, 820], py: [cheng, hao], hz: 程浩}
+      - {en: Zhiyu, ru: Чжиюй, w: [40, 140, 660, 880], py: [zhi, yu], hz: 知予}
+      - {en: Ruize, ru: Жуйцзэ, w: [20, 80, 540, 890], py: [rui, ze], hz: 睿泽}
+      - {en: Anqi, ru: Аньци, w: [80, 280, 780, 760], py: [an, qi], hz: 安琪}
+      - {en: Bo, ru: Бо, w: [120, 150, 180, 160]}
+      - {en: Ting, ru: Тин, w: [120, 150, 180, 160]}
+      - {en: Yu, ru: Юй, w: [120, 150, 180, 160]}
+      - {en: Xin, ru: Синь, w: [120, 150, 180, 160]}
+      - {en: Chen, ru: Чэнь, w: [120, 150, 180, 160]}
+      - {en: Yan, ru: Янь, w: [120, 150, 180, 160]}
+    last:
+      - {en: Wang, ru: Ван, wt: 10000, py: [wang], hz: 王}
+      - {en: Li, ru: Ли, wt: 4506, py: [li], hz: 李}
+      - {en: Zhang, ru: Чжан, wt: 2827, py: [zhang], hz: 张}
+      - {en: Liu, ru: Лю, wt: 2031, py: [liu], hz: 刘}
+      - {en: Chen, ru: Чэнь, wt: 1571, py: [chen], hz: 陈}
+      - {en: Yang, ru: Ян, wt: 1274, py: [yang], hz: 杨}
+      - {en: Huang, ru: Хуан, wt: 1067, py: [huang], hz: 黄}
+      - {en: Zhao, ru: Чжао, wt: 915, py: [zhao], hz: 赵}
+      - {en: Wu, ru: У, wt: 799, py: [wu], hz: 吴}
+      - {en: Zhou, ru: Чжоу, wt: 708, py: [zhou], hz: 周}
+      - {en: Xu, ru: Сюй, wt: 634, py: [xu], hz: 徐}
+      - {en: Sun, ru: Сунь, wt: 574, py: [sun], hz: 孙}
+      - {en: Ma, ru: Ма, wt: 524, py: [ma], hz: 马}
+      - {en: Zhu, ru: Чжу, wt: 481, py: [zhu], hz: 朱}
+      - {en: Hu, ru: Ху, wt: 444, py: [hu], hz: 胡}
+      - {en: Guo, ru: Го, wt: 412, py: [guo], hz: 郭}
+      - {en: He, ru: Хэ, wt: 385, py: [he], hz: 何}
+      - {en: Lin, ru: Линь, wt: 360, py: [lin], hz: 林}
+      - {en: Gao, ru: Гао, wt: 338, py: [gao], hz: 高}
+      - {en: Luo, ru: Ло, wt: 319, py: [luo], hz: 罗}
+      - {en: Zheng, ru: Чжэн, wt: 302, py: [zheng], hz: 郑}
+      - {en: Liang, ru: Лян, wt: 286, py: [liang], hz: 梁}
+      - {en: Xie, ru: Се, wt: 272, py: [xie], hz: 谢}
+      - {en: Song, ru: Сун, wt: 259, py: [song], hz: 宋}
+      - {en: Tang, ru: Тан, wt: 247, py: [tang], hz: 唐}
+      - {en: Han, ru: Хань, wt: 236, py: [han], hz: 韩}
+      - {en: Feng, ru: Фэн, wt: 226, py: [feng], hz: 冯}
+      - {en: Yu, ru: Юй, wt: 217, py: [yu], hz: 于}
+      - {en: Dong, ru: Дун, wt: 208, py: [dong], hz: 董}
+      - {en: Xiao, ru: Сяо, wt: 200, py: [xiao], hz: 萧}
+      - {en: Cheng, ru: Чэн, wt: 193, py: [cheng], hz: 程}
+      - {en: Cao, ru: Цао, wt: 186, py: [cao], hz: 曹}
+      - {en: Yuan, ru: Юань, wt: 179, py: [yuan], hz: 袁}
+      - {en: Deng, ru: Дэн, wt: 173, py: [deng], hz: 邓}
+      - {en: Fu, ru: Фу, wt: 168, py: [fu], hz: 傅}
+      - {en: Shen, ru: Шэнь, wt: 162, py: [shen], hz: 沈}
+      - {en: Zeng, ru: Цзэн, wt: 157, py: [zeng], hz: 曾}
+      - {en: Peng, ru: Пэн, wt: 152, py: [peng], hz: 彭}
+      - {en: Lu, ru: Лу, wt: 148, py: [lu], hz: 吕}
+      - {en: Su, ru: Су, wt: 144, py: [su], hz: 苏}
+      - {en: Jiang, ru: Цзян, wt: 140, py: [jiang], hz: 蒋}
+      - {en: Cai, ru: Цай, wt: 136, py: [cai], hz: 蔡}
+      - {en: Jia, ru: Цзя, wt: 132, py: [jia], hz: 贾}
+      - {en: Ding, ru: Дин, wt: 129, py: [ding], hz: 丁}
+      - {en: Wei, ru: Вэй, wt: 126, py: [wei], hz: 魏}
+      - {en: Xue, ru: Сюэ, wt: 122, py: [xue], hz: 薛}
+      - {en: Ye, ru: Е, wt: 119, py: [ye], hz: 叶}
+      - {en: Yan, ru: Янь, wt: 117, py: [yan], hz: 阎}
+      - {en: Pan, ru: Пань, wt: 114, py: [pan], hz: 潘}
+      - {en: Du, ru: Ду, wt: 111, py: [du], hz: 杜}
+      - {en: Dai, ru: Дай, wt: 109, py: [dai], hz: 戴}
+      - {en: Xia, ru: Ся, wt: 106, py: [xia], hz: 夏}
+      - {en: Zhong, ru: Чжун, wt: 104, py: [zhong], hz: 钟}
+      - {en: Tian, ru: Тянь, wt: 102, py: [tian], hz: 田}
+      - {en: Ren, ru: Жэнь, wt: 100, py: [ren], hz: 任}
+      - {en: Fang, ru: Фан, wt: 98, py: [fang], hz: 方}
+      - {en: Shi, ru: Ши, wt: 96, py: [shi], hz: 石}
+      - {en: Yao, ru: Яо, wt: 94, py: [yao], hz: 姚}
+      - {en: Tan, ru: Тань, wt: 92, py: [tan], hz: 谭}
+      - {en: Sheng, ru: Шэн, wt: 90, py: [sheng], hz: 盛}
+      - {en: Zou, ru: Цзоу, wt: 88, py: [zou], hz: 邹}
+      - {en: Xiong, ru: Сюн, wt: 87, py: [xiong], hz: 熊}
+      - {en: Jin, ru: Цзинь, wt: 85, py: [jin], hz: 金}
+      - {en: Hao, ru: Хао, wt: 84, py: [hao], hz: 郝}
+      - {en: Kong, ru: Кун, wt: 82, py: [kong], hz: 孔}
+      - {en: Bai, ru: Бай, wt: 81, py: [bai], hz: 白}
+      - {en: Cui, ru: Цуй, wt: 79, py: [cui], hz: 崔}
+      - {en: Kang, ru: Кан, wt: 78, py: [kang], hz: 康}
+      - {en: Mao, ru: Мао, wt: 77, py: [mao], hz: 毛}
+      - {en: Qiu, ru: Цю, wt: 76, py: [qiu], hz: 邱}
+      - {en: Qin, ru: Цинь, wt: 74, py: [qin], hz: 秦}
+      - {en: Gu, ru: Гу, wt: 73, py: [gu], hz: 顾}
+      - {en: Hou, ru: Хоу, wt: 72, py: [hou], hz: 侯}
+      - {en: Shao, ru: Шао, wt: 71, py: [shao], hz: 邵}
+      - {en: Meng, ru: Мэн, wt: 70, py: [meng], hz: 孟}
+      - {en: Long, ru: Лун, wt: 69, py: [long], hz: 龙}
+      - {en: Wan, ru: Вань, wt: 68, py: [wan], hz: 万}
+      - {en: Duan, ru: Дуань, wt: 67, py: [duan], hz: 段}
+      - {en: Lei, ru: Лэй, wt: 66, py: [lei], hz: 雷}
+      - {en: Qian, ru: Цянь, wt: 65, py: [qian], hz: 钱}
+      - {en: Yin, ru: Инь, wt: 64, py: [yin], hz: 尹}
+      - {en: Yi, ru: И, wt: 63, py: [yi], hz: 易}
+      - {en: Chang, ru: Чан, wt: 62, py: [chang], hz: 常}
+      - {en: Qiao, ru: Цяо, wt: 61, py: [qiao], hz: 乔}
+      - {en: Lai, ru: Лай, wt: 60, py: [lai], hz: 赖}
+      - {en: Gong, ru: Гун, wt: 60, py: [gong], hz: 龚}
+      - {en: Wen, ru: Вэнь, wt: 59, py: [wen], hz: 文}
+      - {en: Pang, ru: Пан, wt: 58, py: [pang], hz: 庞}
+      - {en: Fan, ru: Фань, wt: 57, py: [fan], hz: 樊}
+      - {en: Lan, ru: Лань, wt: 57, py: [lan], hz: 兰}
+      - {en: Zhuang, ru: Чжуан, wt: 56, py: [zhuang], hz: 庄}
+      - {en: Nie, ru: Не, wt: 55, py: [nie], hz: 聂}
+      - {en: Tao, ru: Тао, wt: 54, py: [tao], hz: 陶}
+      - {en: Zhai, ru: Чжай, wt: 54, py: [zhai], hz: 翟}
+      - {en: An, ru: Ань, wt: 53, py: [an], hz: 安}
+      - {en: Ni, ru: Ни, wt: 53, py: [ni], hz: 倪}
+      - {en: Niu, ru: Ню, wt: 52, py: [niu], hz: 牛}
+      - {en: Hong, ru: Хун, wt: 51, py: [hong], hz: 洪}
+      - {en: Mo, ru: Мо, wt: 51, py: [mo], hz: 莫}
+      - {en: Qi, ru: Ци, wt: 50, py: [qi], hz: 齐}
+      - {en: Rao, ru: Жао, wt: 50, py: [rao], hz: 饶}
+      - {en: Mu, ru: Му, wt: 49, py: [mu], hz: 穆}
+      - {en: Zhan, ru: Чжань, wt: 48, py: [zhan], hz: 詹}
+      - {en: Qu, ru: Цюй, wt: 48, py: [qu], hz: 屈}
+      - {en: Xiang, ru: Сян, wt: 47, py: [xiang], hz: 向}
+      - {en: Geng, ru: Гэн, wt: 47, py: [geng], hz: 耿}
+      - {en: Mei, ru: Мэй, wt: 46, py: [mei], hz: 梅}
+      - {en: Miao, ru: Мяо, wt: 46, py: [miao], hz: 苗}
+      - {en: Tong, ru: Тун, wt: 45, py: [tong], hz: 童}
+      - {en: Rong, ru: Жун, wt: 45, py: [rong], hz: 荣}
+      - {en: Weng, ru: Вэн, wt: 44, py: [weng], hz: 翁}
+      - {en: Xun, ru: Сюнь, wt: 44, py: [xun], hz: 荀}
+      - {en: Zuo, ru: Цзо, wt: 44, py: [zuo], hz: 左}
+      - {en: You, ru: Ю, wt: 43, py: [you], hz: 游}
+      - {en: Pu, ru: Пу, wt: 43, py: [pu], hz: 蒲}
+      - {en: Shang, ru: Шан, wt: 42, py: [shang], hz: 尚}
+      - {en: Nong, ru: Нун, wt: 42, py: [nong], hz: 农}
+      - {en: Bian, ru: Бянь, wt: 41, py: [bian], hz: 边}
+      - {en: Bao, ru: Бао, wt: 41, py: [bao], hz: 包}
+      - {en: Bi, ru: Би, wt: 41, py: [bi], hz: 毕}
+      - {en: Bu, ru: Бу, wt: 40, py: [bu], hz: 卜}
+      - {en: Chai, ru: Чай, wt: 40, py: [chai], hz: 柴}
+      - {en: Che, ru: Чэ, wt: 40, py: [che], hz: 车}
+      - {en: Chi, ru: Чи, wt: 39, py: [chi], hz: 池}
+      - {en: Chu, ru: Чу, wt: 39, py: [chu], hz: 褚}
+      - {en: Cong, ru: Цун, wt: 38, py: [cong], hz: 丛}
+      - {en: Dou, ru: Доу, wt: 38, py: [dou], hz: 窦}
+      - {en: Fei, ru: Фэй, wt: 38, py: [fei], hz: 费}
+      - {en: Gan, ru: Гань, wt: 37, py: [gan], hz: 甘}
+      - {en: Ge, ru: Гэ, wt: 37, py: [ge], hz: 葛}
+      - {en: Gou, ru: Гоу, wt: 37, py: [gou], hz: 苟}
+      - {en: Guan, ru: Гуань, wt: 36, py: [guan], hz: 关}
+      - {en: Gui, ru: Гуй, wt: 36, py: [gui], hz: 桂}
+      - {en: Hua, ru: Хуа, wt: 36, py: [hua], hz: 华}
+      - {en: Huo, ru: Хо, wt: 35, py: [huo], hz: 霍}
+      - {en: Ji, ru: Цзи, wt: 35, py: [ji], hz: 纪}
+      - {en: Jian, ru: Цзянь, wt: 35, py: [jian], hz: 简}
+      - {en: Jiao, ru: Цзяо, wt: 35, py: [jiao], hz: 焦}
+      - {en: Jing, ru: Цзин, wt: 34, py: [jing], hz: 景}
+      - {en: Ju, ru: Цзюй, wt: 34, py: [ju], hz: 鞠}
+      - {en: Ke, ru: Кэ, wt: 34, py: [ke], hz: 柯}
+      - {en: Kou, ru: Коу, wt: 33, py: [kou], hz: 寇}
+      - {en: Kuang, ru: Куан, wt: 33, py: [kuang], hz: 邝}
+      - {en: Lang, ru: Лан, wt: 33, py: [lang], hz: 郎}
+      - {en: Lao, ru: Лао, wt: 33, py: [lao], hz: 劳}
+      - {en: Lian, ru: Лянь, wt: 32, py: [lian], hz: 连}
+      - {en: Liao, ru: Ляо, wt: 32, py: [liao], hz: 廖}
+      - {en: Ling, ru: Лин, wt: 32, py: [ling], hz: 凌}
+      - {en: Lou, ru: Лоу, wt: 32, py: [lou], hz: 楼}
+      - {en: Luan, ru: Луань, wt: 31, py: [luan], hz: 栾}
+      - {en: Mai, ru: Май, wt: 31, py: [mai], hz: 麦}
+      - {en: Man, ru: Мань, wt: 31, py: [man], hz: 满}
+      - {en: Min, ru: Минь, wt: 31, py: [min], hz: 闵}
+      - {en: Ming, ru: Мин, wt: 31, py: [ming], hz: 明}
+      - {en: Nan, ru: Нань, wt: 30, py: [nan], hz: 南}
+      - {en: Ning, ru: Нин, wt: 30, py: [ning], hz: 宁}
+      - {en: Ou, ru: Оу, wt: 30, py: [ou], hz: 欧}
+      - {en: Pei, ru: Пэй, wt: 30, py: [pei], hz: 裴}
+      - {en: Pi, ru: Пи, wt: 29, py: [pi], hz: 皮}
+      - {en: Ping, ru: Пин, wt: 29, py: [ping], hz: 平}
+      - {en: Quan, ru: Цюань, wt: 29, py: [quan], hz: 全}
+      - {en: Ran, ru: Жань, wt: 29, py: [ran], hz: 冉}
+      - {en: Ruan, ru: Жуань, wt: 29, py: [ruan], hz: 阮}
+      - {en: Rui, ru: Жуй, wt: 28, py: [rui], hz: 芮}
+      - {en: Sang, ru: Сан, wt: 28, py: [sang], hz: 桑}
+      - {en: Sha, ru: Ша, wt: 28, py: [sha], hz: 沙}
+      - {en: Shan, ru: Шань, wt: 28, py: [shan], hz: 单}
+      - {en: She, ru: Шэ, wt: 28, py: [she], hz: 佘}
+      - {en: Shu, ru: Шу, wt: 27, py: [shu], hz: 舒}
+      - {en: Shui, ru: Шуй, wt: 27, py: [shui], hz: 水}
+      - {en: Si, ru: Сы, wt: 27, py: [si], hz: 司}
+      - {en: Sima, ru: Сыма, wt: 27, py: [si], hz: 司马}
+      - {en: Sui, ru: Суй, wt: 27, py: [sui], hz: 隋}
+      - {en: Tai, ru: Тай, wt: 27, py: [tai], hz: 邰}
+      - {en: Teng, ru: Тэн, wt: 26, py: [teng], hz: 滕}
+      - {en: Tu, ru: Ту, wt: 26, py: [tu], hz: 涂}
+      - {en: Xi, ru: Си, wt: 26, py: [xi], hz: 席}
+      - {en: Xian, ru: Сянь, wt: 26, py: [xian], hz: 冼}
+      - {en: Xin, ru: Синь, wt: 26, py: [xin], hz: 辛}
+      - {en: Xing, ru: Син, wt: 25, py: [xing], hz: 邢}
+      - {en: Xuan, ru: Сюань, wt: 25, py: [xuan], hz: 宣}
+      - {en: Yue, ru: Юэ, wt: 25, py: [yue], hz: 岳}
+      - {en: Zang, ru: Цзан, wt: 25, py: [zang], hz: 臧}
+      - {en: Zha, ru: Чжа, wt: 25, py: [zha], hz: 查}
+      - {en: Zhen, ru: Чжэнь, wt: 25, py: [zhen], hz: 甄}
+      - {en: Zhi, ru: Чжи, wt: 25, py: [zhi], hz: 支}
+      - {en: Zong, ru: Цзун, wt: 24, py: [zong], hz: 宗}
+      - {en: Zu, ru: Цзу, wt: 24, py: [zu], hz: 祖}
+      - {en: Ouyang, ru: Оуян, wt: 24, py: [ou], hz: 欧阳}
+      - {en: Shangguan, ru: Шангуань, wt: 24, py: [shang], hz: 上官}
+      - {en: Zhuge, ru: Чжугэ, wt: 24, py: [zhu], hz: 诸葛}
+      - {en: Dongfang, ru: Дунфан, wt: 24, py: [dong], hz: 东方}
+      - {en: Huangfu, ru: Хуанфу, wt: 24, py: [huang], hz: 皇甫}
+      - {en: Duanmu, ru: Дуаньму, wt: 23, py: [duan], hz: 端木}
+      - {en: Murong, ru: Мужун, wt: 23, py: [mu], hz: 慕容}
+      - {en: Nangong, ru: Наньгун, wt: 23, py: [nan], hz: 南宫}
+      - {en: Ximen, ru: Симэнь, wt: 23, py: [xi], hz: 西门}
+      - {en: Gongsun, ru: Гунсунь, wt: 23, py: [gong], hz: 公孙}
+      - {en: Ba, ru: Ба, wt: 23, py: [ba], hz: 巴}
+      - {en: Ban, ru: Бань, wt: 23, py: [ban], hz: 班}
+  east_asian:
+    order: surname_first
+    wife_retains: true
+    first:
+      - {en: Jianguo, ru: Цзяньго, w: [980, 520, 40, 15], py: [jian, guo], hz: 建国}
+      - {en: Xiuying, ru: Сюин, w: [980, 420, 30, 10], py: [xiu, ying], hz: 秀英}
+      - {en: Wei, ru: Вэй, w: [880, 960, 460, 140], py: [wei], hz: 伟}
+      - {en: Guilan, ru: Гуйлань, w: [940, 340, 20, 10], py: [gui, lan], hz: 桂兰}
+      - {en: Qiang, ru: Цян, w: [840, 920, 380, 90], py: [qiang], hz: 强}
+      - {en: Fang, ru: Фан, w: [860, 920, 240, 60], py: [fang], hz: 芳}
+      - {en: Lei, ru: Лэй, w: [620, 940, 520, 160], py: [lei], hz: 磊}
+      - {en: Na, ru: На, w: [420, 960, 380, 80], py: [na], hz: 娜}
+      - {en: Jun, ru: Цзюнь, w: [740, 880, 480, 180], py: [jun], hz: 军}
+      - {en: Min, ru: Минь, w: [740, 940, 340, 90], py: [min], hz: 敏}
+      - {en: Tao, ru: Тао, w: [420, 890, 580, 190], py: [tao], hz: 涛}
+      - {en: Jing, ru: Цзин, w: [520, 920, 480, 140], py: [jing], hz: 静}
+      - {en: Ming, ru: Мин, w: [780, 760, 460, 220], py: [ming], hz: 明}
+      - {en: Tingting, ru: Тинтин, w: [180, 880, 640, 160], py: [ting, ting], hz: 婷婷}
+      - {en: Hao, ru: Хао, w: [180, 540, 940, 680], py: [hao], hz: 浩}
+      - {en: Xinyi, ru: Синьи, w: [60, 240, 960, 780], py: [xin, yi], hz: 欣怡}
+      - {en: Haoran, ru: Хаожань, w: [40, 180, 960, 820], py: [hao, ran], hz: 浩然}
+      - {en: Zihan, ru: Цзыхань, w: [30, 120, 980, 740], py: [zi, han], hz: 梓涵}
+      - {en: Zixuan, ru: Цзысюань, w: [20, 90, 920, 780], py: [zi, xuan], hz: 子轩}
+      - {en: Yuhan, ru: Юйхань, w: [30, 110, 920, 760], py: [yu, han], hz: 雨涵}
+      - {en: Yuxuan, ru: Юйсюань, w: [20, 80, 880, 840], py: [yu, xuan], hz: 宇轩}
+      - {en: Ruoxi, ru: Жоси, w: [20, 80, 620, 990], py: [ruo, xi], hz: 若汐}
+      - {en: Muchen, ru: Мучэнь, w: [10, 40, 460, 990], py: [mu, chen], hz: 沐宸}
+      - {en: Yinuo, ru: Ино, w: [10, 60, 580, 980], py: [yi, nuo], hz: 一诺}
+      - {en: Haoyu, ru: Хаоюй, w: [20, 110, 860, 960], py: [hao, yu], hz: 浩宇}
+      - {en: Yitong, ru: Итун, w: [20, 90, 640, 960], py: [yi, tong], hz: 艺桐}
+      - {en: Yichen, ru: Ичэнь, w: [20, 90, 620, 980], py: [yi, chen], hz: 奕辰}
+      - {en: Shihan, ru: Шихань, w: [40, 180, 860, 840], py: [shi, han], hz: 诗涵}
+      - {en: Zimo, ru: Цзымо, w: [10, 50, 580, 920], py: [zi, mo], hz: 子墨}
+      - {en: Muyan, ru: Муянь, w: [10, 50, 480, 920], py: [mu, yan], hz: 沐妍}
+      - {en: Bowen, ru: Бовэнь, w: [160, 340, 760, 840], py: [bo, wen], hz: 博文}
+      - {en: Jiayi, ru: Цзяи, w: [120, 380, 840, 820], py: [jia, yi], hz: 佳怡}
+      - {en: Jiarui, ru: Цзяжуй, w: [40, 160, 740, 860], py: [jia, rui], hz: 嘉瑞}
+      - {en: Meiling, ru: Мэйлин, w: [640, 680, 360, 180], py: [mei, ling], hz: 美玲}
+      - {en: Zhiyuan, ru: Чжиюань, w: [240, 420, 680, 780], py: [zhi, yuan], hz: 志远}
+      - {en: Qingya, ru: Цинъя, w: [140, 320, 680, 860], py: [qing, ya], hz: 清雅}
+      - {en: Jihoon, ru: Джихун, w: [120, 150, 180, 160]}
+      - {en: Seoyeon, ru: Соён, w: [120, 150, 180, 160]}
+      - {en: Minjun, ru: Минджун, w: [120, 150, 180, 160]}
+      - {en: Yuxin, ru: Юйсинь, w: [120, 150, 180, 160]}
+      - {en: Junho, ru: Джунхо, w: [120, 150, 180, 160]}
+      - {en: Jieun, ru: Чжиын, w: [120, 150, 180, 160]}
+      - {en: Zihan, ru: Цзыхань, w: [120, 150, 180, 160]}
+      - {en: Lin, ru: Линь, w: [120, 150, 180, 160]}
+      - {en: Batu, ru: Бату, w: [120, 150, 180, 160]}
+      - {en: Minji, ru: Минджи, w: [120, 150, 180, 160]}
+      - {en: Chen, ru: Чэнь, w: [120, 150, 180, 160]}
+      - {en: Yuna, ru: Юна, w: [120, 150, 180, 160]}
+    last:
+      - {en: Wang, ru: Ван, wt: 10000, py: [wang], hz: 王}
+      - {en: Li, ru: Ли, wt: 4830, py: [li], hz: 李}
+      - {en: Zhang, ru: Чжан, wt: 3155, py: [zhang], hz: 张}
+      - {en: Liu, ru: Лю, wt: 2333, py: [liu], hz: 刘}
+      - {en: Chen, ru: Чэнь, wt: 1845, py: [chen], hz: 陈}
+      - {en: Yang, ru: Ян, wt: 1524, py: [yang], hz: 杨}
+      - {en: Huang, ru: Хуан, wt: 1296, py: [huang], hz: 黄}
+      - {en: Zhao, ru: Чжао, wt: 1127, py: [zhao], hz: 赵}
+      - {en: Wu, ru: У, wt: 996, py: [wu], hz: 吴}
+      - {en: Zhou, ru: Чжоу, wt: 891, py: [zhou], hz: 周}
+      - {en: Xu, ru: Сюй, wt: 806, py: [xu], hz: 徐}
+      - {en: Sun, ru: Сунь, wt: 736, py: [sun], hz: 孙}
+      - {en: Ma, ru: Ма, wt: 677, py: [ma], hz: 马}
+      - {en: Zhu, ru: Чжу, wt: 626, py: [zhu], hz: 朱}
+      - {en: Hu, ru: Ху, wt: 582, py: [hu], hz: 胡}
+      - {en: Guo, ru: Го, wt: 544, py: [guo], hz: 郭}
+      - {en: He, ru: Хэ, wt: 511, py: [he], hz: 何}
+      - {en: Lin, ru: Линь, wt: 481, py: [lin], hz: 林}
+      - {en: Gao, ru: Гао, wt: 454, py: [gao], hz: 高}
+      - {en: Luo, ru: Ло, wt: 430, py: [luo], hz: 罗}
+      - {en: Zheng, ru: Чжэн, wt: 409, py: [zheng], hz: 郑}
+      - {en: Liang, ru: Лян, wt: 389, py: [liang], hz: 梁}
+      - {en: Xie, ru: Се, wt: 372, py: [xie], hz: 谢}
+      - {en: Song, ru: Сун, wt: 355, py: [song], hz: 宋}
+      - {en: Tang, ru: Тан, wt: 341, py: [tang], hz: 唐}
+      - {en: Han, ru: Хань, wt: 327, py: [han], hz: 韩}
+      - {en: Feng, ru: Фэн, wt: 314, py: [feng], hz: 冯}
+      - {en: Yu, ru: Юй, wt: 302, py: [yu], hz: 于}
+      - {en: Dong, ru: Дун, wt: 291, py: [dong], hz: 董}
+      - {en: Xiao, ru: Сяо, wt: 281, py: [xiao], hz: 萧}
+      - {en: Cheng, ru: Чэн, wt: 272, py: [cheng], hz: 程}
+      - {en: Cao, ru: Цао, wt: 263, py: [cao], hz: 曹}
+      - {en: Yuan, ru: Юань, wt: 254, py: [yuan], hz: 袁}
+      - {en: Deng, ru: Дэн, wt: 247, py: [deng], hz: 邓}
+      - {en: Fu, ru: Фу, wt: 239, py: [fu], hz: 傅}
+      - {en: Shen, ru: Шэнь, wt: 232, py: [shen], hz: 沈}
+      - {en: Zeng, ru: Цзэн, wt: 226, py: [zeng], hz: 曾}
+      - {en: Peng, ru: Пэн, wt: 219, py: [peng], hz: 彭}
+      - {en: Lu, ru: Лу, wt: 213, py: [lu], hz: 吕}
+      - {en: Su, ru: Су, wt: 208, py: [su], hz: 苏}
+      - {en: Jiang, ru: Цзян, wt: 203, py: [jiang], hz: 蒋}
+      - {en: Cai, ru: Цай, wt: 198, py: [cai], hz: 蔡}
+      - {en: Jia, ru: Цзя, wt: 193, py: [jia], hz: 贾}
+      - {en: Ding, ru: Дин, wt: 188, py: [ding], hz: 丁}
+      - {en: Wei, ru: Вэй, wt: 184, py: [wei], hz: 魏}
+      - {en: Xue, ru: Сюэ, wt: 180, py: [xue], hz: 薛}
+      - {en: Ye, ru: Е, wt: 176, py: [ye], hz: 叶}
+      - {en: Yan, ru: Янь, wt: 172, py: [yan], hz: 阎}
+      - {en: Pan, ru: Пань, wt: 168, py: [pan], hz: 潘}
+      - {en: Du, ru: Ду, wt: 164, py: [du], hz: 杜}
+      - {en: Dai, ru: Дай, wt: 161, py: [dai], hz: 戴}
+      - {en: Xia, ru: Ся, wt: 158, py: [xia], hz: 夏}
+      - {en: Zhong, ru: Чжун, wt: 155, py: [zhong], hz: 钟}
+      - {en: Tian, ru: Тянь, wt: 152, py: [tian], hz: 田}
+      - {en: Ren, ru: Жэнь, wt: 149, py: [ren], hz: 任}
+      - {en: Fang, ru: Фан, wt: 146, py: [fang], hz: 方}
+      - {en: Shi, ru: Ши, wt: 143, py: [shi], hz: 石}
+      - {en: Yao, ru: Яо, wt: 141, py: [yao], hz: 姚}
+      - {en: Tan, ru: Тань, wt: 138, py: [tan], hz: 谭}
+      - {en: Sheng, ru: Шэн, wt: 136, py: [sheng], hz: 盛}
+      - {en: Zou, ru: Цзоу, wt: 133, py: [zou], hz: 邹}
+      - {en: Xiong, ru: Сюн, wt: 131, py: [xiong], hz: 熊}
+      - {en: Jin, ru: Цзинь, wt: 129, py: [jin], hz: 金}
+      - {en: Hao, ru: Хао, wt: 127, py: [hao], hz: 郝}
+      - {en: Kong, ru: Кун, wt: 125, py: [kong], hz: 孔}
+      - {en: Bai, ru: Бай, wt: 123, py: [bai], hz: 白}
+      - {en: Cui, ru: Цуй, wt: 121, py: [cui], hz: 崔}
+      - {en: Kang, ru: Кан, wt: 119, py: [kang], hz: 康}
+      - {en: Mao, ru: Мао, wt: 117, py: [mao], hz: 毛}
+      - {en: Qiu, ru: Цю, wt: 116, py: [qiu], hz: 邱}
+      - {en: Qin, ru: Цинь, wt: 114, py: [qin], hz: 秦}
+      - {en: Gu, ru: Гу, wt: 112, py: [gu], hz: 顾}
+      - {en: Hou, ru: Хоу, wt: 111, py: [hou], hz: 侯}
+      - {en: Shao, ru: Шао, wt: 109, py: [shao], hz: 邵}
+      - {en: Meng, ru: Мэн, wt: 107, py: [meng], hz: 孟}
+      - {en: Long, ru: Лун, wt: 106, py: [long], hz: 龙}
+      - {en: Wan, ru: Вань, wt: 105, py: [wan], hz: 万}
+      - {en: Duan, ru: Дуань, wt: 103, py: [duan], hz: 段}
+      - {en: Lei, ru: Лэй, wt: 102, py: [lei], hz: 雷}
+      - {en: Qian, ru: Цянь, wt: 100, py: [qian], hz: 钱}
+      - {en: Yin, ru: Инь, wt: 99, py: [yin], hz: 尹}
+      - {en: Yi, ru: И, wt: 98, py: [yi], hz: 易}
+      - {en: Chang, ru: Чан, wt: 97, py: [chang], hz: 常}
+      - {en: Qiao, ru: Цяо, wt: 95, py: [qiao], hz: 乔}
+      - {en: Lai, ru: Лай, wt: 94, py: [lai], hz: 赖}
+      - {en: Gong, ru: Гун, wt: 93, py: [gong], hz: 龚}
+      - {en: Wen, ru: Вэнь, wt: 92, py: [wen], hz: 文}
+      - {en: Pang, ru: Пан, wt: 91, py: [pang], hz: 庞}
+      - {en: Fan, ru: Фань, wt: 90, py: [fan], hz: 樊}
+      - {en: Lan, ru: Лань, wt: 89, py: [lan], hz: 兰}
+      - {en: Zhuang, ru: Чжуан, wt: 88, py: [zhuang], hz: 庄}
+      - {en: Nie, ru: Не, wt: 87, py: [nie], hz: 聂}
+      - {en: Tao, ru: Тао, wt: 86, py: [tao], hz: 陶}
+      - {en: Zhai, ru: Чжай, wt: 85, py: [zhai], hz: 翟}
+      - {en: An, ru: Ань, wt: 84, py: [an], hz: 安}
+      - {en: Ni, ru: Ни, wt: 83, py: [ni], hz: 倪}
+      - {en: Niu, ru: Ню, wt: 82, py: [niu], hz: 牛}
+      - {en: Hong, ru: Хун, wt: 81, py: [hong], hz: 洪}
+      - {en: Mo, ru: Мо, wt: 80, py: [mo], hz: 莫}
+      - {en: Park, ru: Пак, wt: 79}
+      - {en: Kim, ru: Ким, wt: 79}
+      - {en: Choi, ru: Чхве, wt: 78}
+      - {en: Jung, ru: Чон, wt: 77}
+  japanese:
+    order: surname_first
+    first:
+      - {en: Hiroshi, ru: Хироси, w: [960, 480, 80, 30]}
+      - {en: Keiko, ru: Кэйко, w: [980, 280, 20, 10]}
+      - {en: Takashi, ru: Такаси, w: [940, 520, 90, 30]}
+      - {en: Yoko, ru: Ёко, w: [960, 320, 30, 10]}
+      - {en: Kenji, ru: Кэндзи, w: [920, 560, 120, 50]}
+      - {en: Mayumi, ru: Маюми, w: [920, 460, 40, 15]}
+      - {en: Daisuke, ru: Дайсукэ, w: [280, 980, 360, 70]}
+      - {en: Yuka, ru: Юка, w: [220, 940, 480, 110]}
+      - {en: Takuya, ru: Такуя, w: [140, 940, 420, 80]}
+      - {en: Ai, ru: Ай, w: [180, 960, 520, 120]}
+      - {en: Kenta, ru: Кэнта, w: [120, 880, 740, 220]}
+      - {en: Mai, ru: Май, w: [140, 920, 580, 140]}
+      - {en: Shota, ru: Сёта, w: [60, 620, 940, 360]}
+      - {en: Misaki, ru: Мисаки, w: [60, 680, 940, 260]}
+      - {en: Ren, ru: Рэн, w: [20, 140, 860, 990]}
+      - {en: Sakura, ru: Сакура, w: [80, 240, 960, 680]}
+      - {en: Haruto, ru: Харуто, w: [10, 90, 920, 980]}
+      - {en: Hina, ru: Хина, w: [20, 110, 980, 640]}
+      - {en: Yuto, ru: Юто, w: [20, 120, 960, 840]}
+      - {en: Yui, ru: Юи, w: [40, 280, 940, 780]}
+      - {en: Sota, ru: Сота, w: [20, 110, 880, 940]}
+      - {en: Himari, ru: Химари, w: [10, 40, 480, 990]}
+      - {en: Minato, ru: Минато, w: [10, 60, 520, 960]}
+      - {en: Tsumugi, ru: Цумуги, w: [10, 30, 380, 980]}
+      - {en: Aoi, ru: Аой, w: [20, 90, 680, 920]}
+      - {en: Ema, ru: Эма, w: [20, 80, 540, 960]}
+      - {en: Itsuki, ru: Ицуки, w: [20, 110, 720, 890]}
+      - {en: Mei, ru: Мэй, w: [30, 140, 720, 940]}
+      - {en: Riku, ru: Рику, w: [10, 120, 860, 840]}
+      - {en: Hana, ru: Хана, w: [90, 220, 820, 920]}
+      - {en: Kaito, ru: Кайто, w: [10, 140, 880, 780]}
+      - {en: Akari, ru: Акари, w: [40, 180, 780, 890]}
+      - {en: Daiki, ru: Дайки, w: [40, 540, 840, 380]}
+      - {en: Rio, ru: Рио, w: [20, 120, 760, 860]}
+      - {en: Kazuki, ru: Кадзуки, w: [120, 680, 780, 320]}
+      - {en: Koharu, ru: Кохару, w: [20, 90, 640, 880]}
+      - {en: Sora, ru: Сора, w: [10, 80, 660, 860]}
+      - {en: Aoi, ru: Аой, w: [20, 110, 820, 900]}
+      - {en: Asahi, ru: Асахи, w: [20, 90, 580, 880]}
+      - {en: Haruka, ru: Харука, w: [60, 480, 880, 520]}
+      - {en: Haruki, ru: Харуки, w: [120, 150, 180, 160]}
+      - {en: Rina, ru: Рина, w: [120, 150, 180, 160]}
+      - {en: Takumi, ru: Такуми, w: [120, 150, 180, 160]}
+      - {en: Yuna, ru: Юна, w: [120, 150, 180, 160]}
+    last:
+      - {en: Sato, ru: Сато, wt: 10000}
+      - {en: Suzuki, ru: Сузуки, wt: 6373}
+      - {en: Takahashi, ru: Такахаси, wt: 4896}
+      - {en: Tanaka, ru: Танака, wt: 4061}
+      - {en: Ito, ru: Ито, wt: 3513}
+      - {en: Watanabe, ru: Ватанабе, wt: 3120}
+      - {en: Yamamoto, ru: Ямамото, wt: 2823}
+      - {en: Nakamura, ru: Накамура, wt: 2588}
+      - {en: Kobayashi, ru: Кобайаси, wt: 2397}
+      - {en: Kato, ru: Като, wt: 2239}
+      - {en: Yoshida, ru: Ёсида, wt: 2104}
+      - {en: Yamada, ru: Ямада, wt: 1989}
+      - {en: Sasaki, ru: Сасаки, wt: 1888}
+      - {en: Yamaguchi, ru: Ямагути, wt: 1799}
+      - {en: Matsumoto, ru: Мацумото, wt: 1720}
+      - {en: Inoue, ru: Инуе, wt: 1649}
+      - {en: Kimura, ru: Кимура, wt: 1586}
+      - {en: Hayashi, ru: Хайаси, wt: 1528}
+      - {en: Shimizu, ru: Симизу, wt: 1475}
+      - {en: Yamazaki, ru: Ямазаки, wt: 1427}
+      - {en: Mori, ru: Мори, wt: 1382}
+      - {en: Abe, ru: Абе, wt: 1341}
+      - {en: Ikeda, ru: Икеда, wt: 1303}
+      - {en: Hashimoto, ru: Хасимото, wt: 1267}
+      - {en: Yamashita, ru: Ямасита, wt: 1234}
+      - {en: Ishikawa, ru: Исикава, wt: 1203}
+      - {en: Nakajima, ru: Накадзима, wt: 1174}
+      - {en: Maeda, ru: Маеда, wt: 1146}
+      - {en: Fujita, ru: Фудзита, wt: 1121}
+      - {en: Ogawa, ru: Огава, wt: 1096}
+      - {en: Goto, ru: Гото, wt: 1073}
+      - {en: Okada, ru: Окада, wt: 1051}
+      - {en: Hasegawa, ru: Хасегава, wt: 1030}
+      - {en: Murakami, ru: Мураками, wt: 1011}
+      - {en: Kondo, ru: Кондо, wt: 992}
+      - {en: Ishii, ru: Исии, wt: 974}
+      - {en: Saito, ru: Сайто, wt: 956}
+      - {en: Sakamoto, ru: Сакамото, wt: 940}
+      - {en: Endo, ru: Ендо, wt: 924}
+      - {en: Aoki, ru: Аоки, wt: 909}
+      - {en: Fujii, ru: Фудзии, wt: 895}
+      - {en: Nishimura, ru: Нисимура, wt: 881}
+      - {en: Fukuda, ru: Фукуда, wt: 867}
+      - {en: Ota, ru: Ота, wt: 855}
+      - {en: Miura, ru: Миура, wt: 842}
+      - {en: Fujiwara, ru: Фудзивара, wt: 830}
+      - {en: Okamoto, ru: Окамото, wt: 819}
+      - {en: Matsuda, ru: Мацуда, wt: 808}
+      - {en: Nakagawa, ru: Накагава, wt: 797}
+      - {en: Nakano, ru: Накано, wt: 786}
+      - {en: Harada, ru: Харада, wt: 776}
+      - {en: Ono, ru: Оно, wt: 767}
+      - {en: Tamura, ru: Тамура, wt: 757}
+      - {en: Takeuchi, ru: Такеути, wt: 748}
+      - {en: Kaneko, ru: Канеко, wt: 739}
+      - {en: Wada, ru: Вада, wt: 731}
+      - {en: Nakayama, ru: Накайама, wt: 722}
+      - {en: Ishida, ru: Исида, wt: 714}
+      - {en: Ueda, ru: Уеда, wt: 706}
+      - {en: Morita, ru: Морита, wt: 699}
+      - {en: Hara, ru: Хара, wt: 691}
+      - {en: Shibata, ru: Сибата, wt: 684}
+      - {en: Sakai, ru: Сакай, wt: 677}
+      - {en: Kudo, ru: Кудо, wt: 670}
+      - {en: Yokoyama, ru: Ёкойама, wt: 663}
+      - {en: Miyazaki, ru: Миязаки, wt: 657}
+      - {en: Miyamoto, ru: Миямото, wt: 650}
+      - {en: Uchida, ru: Утида, wt: 644}
+      - {en: Takagi, ru: Такаги, wt: 638}
+      - {en: Ando, ru: Андо, wt: 632}
+      - {en: Taniguchi, ru: Танигути, wt: 626}
+      - {en: Ohno, ru: Охно, wt: 620}
+      - {en: Maruyama, ru: Маруяма, wt: 615}
+      - {en: Imai, ru: Имай, wt: 610}
+      - {en: Takada, ru: Такада, wt: 604}
+      - {en: Fujimoto, ru: Фудзимото, wt: 599}
+      - {en: Takeda, ru: Такеда, wt: 594}
+      - {en: Murata, ru: Мурата, wt: 589}
+      - {en: Ueno, ru: Уено, wt: 584}
+      - {en: Sugiyama, ru: Сугияма, wt: 579}
+      - {en: Masuda, ru: Масуда, wt: 575}
+      - {en: Sugawara, ru: Сугавара, wt: 570}
+      - {en: Hirano, ru: Хирано, wt: 566}
+      - {en: Kojima, ru: Кодзима, wt: 561}
+      - {en: Otsuka, ru: Оцука, wt: 557}
+      - {en: Chiba, ru: Тиба, wt: 553}
+      - {en: Kubo, ru: Кубо, wt: 549}
+      - {en: Matsui, ru: Мацуи, wt: 545}
+      - {en: Iwasaki, ru: Ивасаки, wt: 541}
+      - {en: Sakurai, ru: Сакурай, wt: 537}
+      - {en: Kinoshita, ru: Киносита, wt: 533}
+      - {en: Noguchi, ru: Ногути, wt: 529}
+      - {en: Matsuo, ru: Мацуо, wt: 525}
+      - {en: Nomura, ru: Номура, wt: 522}
+      - {en: Kikuchi, ru: Кикути, wt: 518}
+      - {en: Sano, ru: Сано, wt: 515}
+      - {en: Onishi, ru: Ониси, wt: 511}
+      - {en: Sugimoto, ru: Сугимото, wt: 508}
+      - {en: Arai, ru: Арай, wt: 504}
+      - {en: Nagai, ru: Нагай, wt: 501}
+      - {en: Mizuno, ru: Мизуно, wt: 498}
+      - {en: Kuroda, ru: Курода, wt: 495}
+      - {en: Hori, ru: Хори, wt: 492}
+      - {en: Shimada, ru: Симада, wt: 489}
+      - {en: Kawaguchi, ru: Кавагути, wt: 486}
+      - {en: Kawai, ru: Кавай, wt: 483}
+      - {en: Kawamura, ru: Кавамура, wt: 480}
+      - {en: Honda, ru: Хонда, wt: 477}
+      - {en: Oshima, ru: Осима, wt: 474}
+      - {en: Oshiro, ru: Осиро, wt: 471}
+      - {en: Tsuji, ru: Цудзи, wt: 468}
+      - {en: Yoshikawa, ru: Ёсикава, wt: 466}
+      - {en: Hirata, ru: Хирата, wt: 463}
+      - {en: Noda, ru: Нода, wt: 460}
+      - {en: Matsuoka, ru: Мацуока, wt: 458}
+      - {en: Nishida, ru: Нисида, wt: 455}
+      - {en: Nakanishi, ru: Наканиси, wt: 453}
+      - {en: Nishi, ru: Ниси, wt: 450}
+      - {en: Koyama, ru: Койама, wt: 448}
+      - {en: Uemura, ru: Уемура, wt: 445}
+      - {en: Koga, ru: Кога, wt: 443}
+      - {en: Komatsu, ru: Комацу, wt: 440}
+      - {en: Kurosawa, ru: Куросава, wt: 438}
+      - {en: Matsuura, ru: Мацуура, wt: 436}
+      - {en: Mochizuki, ru: Мотизуки, wt: 434}
+      - {en: Nagata, ru: Нагата, wt: 431}
+      - {en: Nakahara, ru: Накахара, wt: 429}
+      - {en: Narita, ru: Нарита, wt: 427}
+      - {en: Oba, ru: Оба, wt: 425}
+      - {en: Obara, ru: Обара, wt: 423}
+      - {en: Oda, ru: Ода, wt: 421}
+      - {en: Ogata, ru: Огата, wt: 418}
+      - {en: Ogino, ru: Огино, wt: 416}
+      - {en: Ogura, ru: Огура, wt: 414}
+      - {en: Ohashi, ru: Охаси, wt: 412}
+      - {en: Oishi, ru: Ойси, wt: 410}
+      - {en: Oka, ru: Ока, wt: 408}
+      - {en: Okabe, ru: Окабе, wt: 407}
+      - {en: Okazaki, ru: Оказаки, wt: 405}
+      - {en: Okuda, ru: Окуда, wt: 403}
+      - {en: Okumura, ru: Окумура, wt: 401}
+      - {en: Omori, ru: Омори, wt: 399}
+      - {en: Onoda, ru: Онода, wt: 397}
+      - {en: Osada, ru: Осада, wt: 395}
+      - {en: Osawa, ru: Осава, wt: 394}
+      - {en: Otake, ru: Отаке, wt: 392}
+      - {en: Otani, ru: Отани, wt: 390}
+      - {en: Otsuki, ru: Оцуки, wt: 388}
+      - {en: Ouchi, ru: Ути, wt: 387}
+      - {en: Ozaki, ru: Озаки, wt: 385}
+      - {en: Ozawa, ru: Озава, wt: 383}
+      - {en: Sagawa, ru: Сагава, wt: 382}
+      - {en: Saiki, ru: Сайки, wt: 380}
+      - {en: Sakata, ru: Саката, wt: 379}
+      - {en: Sawada, ru: Савада, wt: 377}
+      - {en: Seki, ru: Секи, wt: 375}
+      - {en: Sekiguchi, ru: Секигути, wt: 374}
+      - {en: Seno, ru: Сено, wt: 372}
+      - {en: Shigematsu, ru: Сигемацу, wt: 371}
+      - {en: Shimazaki, ru: Симазаки, wt: 369}
+      - {en: Shimomura, ru: Симомура, wt: 368}
+      - {en: Shinohara, ru: Синохара, wt: 366}
+      - {en: Shintani, ru: Синтани, wt: 365}
+      - {en: Shiozawa, ru: Сиозава, wt: 363}
+      - {en: Shirai, ru: Сирай, wt: 362}
+      - {en: Shiraishi, ru: Сирайси, wt: 361}
+      - {en: Shirakawa, ru: Сиракава, wt: 359}
+      - {en: Shoji, ru: Содзи, wt: 358}
+      - {en: Sonoda, ru: Сонода, wt: 356}
+      - {en: Suda, ru: Суда, wt: 355}
+      - {en: Sudo, ru: Судо, wt: 354}
+      - {en: Sugai, ru: Сугай, wt: 352}
+      - {en: Sugano, ru: Сугано, wt: 351}
+      - {en: Sugihara, ru: Сугихара, wt: 350}
+      - {en: Sugita, ru: Сугита, wt: 348}
+      - {en: Sugiura, ru: Сугиура, wt: 347}
+      - {en: Sumida, ru: Сумида, wt: 346}
+      - {en: Sunaga, ru: Сунага, wt: 345}
+      - {en: Tachibana, ru: Татибана, wt: 343}
+      - {en: Taguchi, ru: Тагути, wt: 342}
+      - {en: Tahara, ru: Тахара, wt: 341}
+      - {en: Tajima, ru: Тадзима, wt: 340}
+      - {en: Takahara, ru: Такахара, wt: 338}
+      - {en: Takahata, ru: Такахата, wt: 337}
+      - {en: Takai, ru: Такай, wt: 336}
+      - {en: Takamatsu, ru: Такамацу, wt: 335}
+      - {en: Takamura, ru: Такамура, wt: 334}
+      - {en: Takano, ru: Такано, wt: 333}
+      - {en: Takao, ru: Такао, wt: 331}
+      - {en: Takashima, ru: Такасима, wt: 330}
+      - {en: Takayama, ru: Такайама, wt: 329}
+      - {en: Takei, ru: Такей, wt: 328}
+      - {en: Takemura, ru: Такемура, wt: 327}
+      - {en: Takenaka, ru: Такенака, wt: 326}
+      - {en: Takeshita, ru: Такесита, wt: 325}
+      - {en: Taketani, ru: Такетани, wt: 324}
+      - {en: Tamaki, ru: Тамаки, wt: 323}
+      - {en: Tamiya, ru: Тамия, wt: 321}
+      - {en: Tanabe, ru: Танабе, wt: 320}
+      - {en: Tani, ru: Тани, wt: 319}
+      - {en: Tanimoto, ru: Танимото, wt: 318}
+      - {en: Taniuchi, ru: Таниути, wt: 317}
+      - {en: Tashiro, ru: Тасиро, wt: 316}
+      - {en: Tatsumi, ru: Тацуми, wt: 315}
+      - {en: Terada, ru: Терада, wt: 314}
+  korean:
+    order: surname_first
+    wife_retains: true
+    first:
+      - {en: Young-ho, ru: Ёнхо, w: [980, 520, 60, 20], syl: [young, ho]}
+      - {en: Young-sook, ru: Ёнсук, w: [980, 320, 20, 10], syl: [young, sook]}
+      - {en: Jung-hoon, ru: Чонхун, w: [840, 920, 240, 60], syl: [jung, hoon]}
+      - {en: Mi-kyung, ru: Мигён, w: [920, 580, 40, 15], syl: [mi, kyung]}
+      - {en: Sung-ho, ru: Сонхо, w: [920, 760, 140, 40], syl: [sung, ho]}
+      - {en: Eun-jung, ru: Ынджон, w: [480, 960, 220, 50], syl: [eun, jung]}
+      - {en: Ji-hoon, ru: Чихун, w: [180, 960, 780, 240], syl: [ji, hoon]}
+      - {en: Ji-hye, ru: Чихё, w: [240, 980, 580, 140], syl: [ji, hye]}
+      - {en: Hyun-woo, ru: Хёну, w: [140, 920, 840, 320], syl: [hyun, woo]}
+      - {en: Soo-jin, ru: Суджин, w: [220, 940, 640, 180], syl: [soo, jin]}
+      - {en: Min-jun, ru: Минджун, w: [40, 240, 980, 860], syl: [min, jun]}
+      - {en: Seo-yeon, ru: Соён, w: [40, 260, 980, 760], syl: [seo, yeon]}
+      - {en: Seo-jun, ru: Соджун, w: [20, 120, 880, 960], syl: [seo, jun]}
+      - {en: Min-seo, ru: Минсо, w: [30, 220, 960, 720], syl: [min, seo]}
+      - {en: Do-yun, ru: Тоюн, w: [20, 90, 740, 980], syl: [do, yun]}
+      - {en: Ji-min, ru: Чимин, w: [60, 340, 940, 680], syl: [ji, min]}
+      - {en: Ha-jun, ru: Хаджун, w: [10, 60, 680, 990], syl: [ha, jun]}
+      - {en: Seo-ah, ru: Соа, w: [10, 60, 580, 990], syl: [seo, ah]}
+      - {en: Si-woo, ru: Сиу, w: [10, 80, 760, 940], syl: [si, woo]}
+      - {en: Ha-yoon, ru: Хаюн, w: [10, 70, 640, 980], syl: [ha, yoon]}
+      - {en: Ji-ho, ru: Чихо, w: [40, 220, 860, 920], syl: [ji, ho]}
+      - {en: I-seo, ru: Исо, w: [10, 50, 520, 960], syl: [lee, seo]}
+      - {en: Eun-woo, ru: Ыну, w: [20, 90, 640, 960], syl: [eun, woo]}
+      - {en: Ji-an, ru: Чиан, w: [20, 90, 680, 940], syl: [ji, an]}
+      - {en: Ju-won, ru: Чувон, w: [30, 160, 820, 880], syl: [ju, won]}
+      - {en: Ha-rin, ru: Харин, w: [10, 60, 620, 920], syl: [ha, rin]}
+      - {en: Ye-jun, ru: Еджун, w: [20, 110, 840, 920], syl: [ye, jun]}
+      - {en: Chae-won, ru: Чхэвон, w: [30, 180, 880, 840], syl: [chae, won]}
+      - {en: Jun-seo, ru: Чунсо, w: [20, 140, 920, 740], syl: [jun, seo]}
+      - {en: Da-eun, ru: Таын, w: [40, 280, 860, 760], syl: [da, eun]}
+      - {en: Tae-hyun, ru: Тхэхён, w: [180, 640, 780, 560], syl: [tae, hyun]}
+      - {en: Yu-na, ru: Юна, w: [60, 320, 840, 820], syl: [yu, na]}
+      - {en: Dong-hyun, ru: Тонхён, w: [260, 780, 740, 380], syl: [dong, hyun]}
+      - {en: Soo-bin, ru: Субин, w: [30, 260, 920, 640], syl: [soo, bin]}
+      - {en: Seung-min, ru: Сынмин, w: [120, 620, 820, 540], syl: [seung, min]}
+      - {en: Hye-jin, ru: Хеджин, w: [260, 880, 540, 160], syl: [hye, jin]}
+      - {en: Do-hyun, ru: Дохён, w: [120, 150, 180, 160]}
+      - {en: Ji-woo, ru: Джиу, w: [120, 150, 180, 160]}
+      - {en: Seung-ho, ru: Сынхо, w: [120, 150, 180, 160]}
+      - {en: Ha-eun, ru: Хаын, w: [120, 150, 180, 160]}
+      - {en: Dong-hyuk, ru: Донхёк, w: [120, 150, 180, 160]}
+      - {en: Yuna, ru: Юна, w: [120, 150, 180, 160]}
+    last:
+      - {en: Kim, ru: Ким, wt: 10000, syl: [kim]}
+      - {en: Lee, ru: Ли, wt: 3660, syl: [lee]}
+      - {en: Park, ru: Пак, wt: 2033, syl: [park]}
+      - {en: Choi, ru: Чхве, wt: 1340, syl: [choi]}
+      - {en: Jung, ru: Чон, wt: 969, syl: [jung]}
+      - {en: Kang, ru: Кан, wt: 744, syl: [kang]}
+      - {en: Cho, ru: Чо, wt: 595, syl: [cho]}
+      - {en: Yoon, ru: Юн, wt: 490, syl: [yoon]}
+      - {en: Jang, ru: Чан, wt: 413, syl: [jang]}
+      - {en: Lim, ru: Им, wt: 355, syl: [lim]}
+      - {en: Han, ru: Хан, wt: 309, syl: [han]}
+      - {en: Oh, ru: О, wt: 272, syl: [oh]}
+      - {en: Seo, ru: Со, wt: 243, syl: [seo]}
+      - {en: Shin, ru: Син, wt: 218, syl: [shin]}
+      - {en: Kwon, ru: Квон, wt: 197, syl: [kwon]}
+      - {en: Hwang, ru: Хван, wt: 179, syl: [hwang]}
+      - {en: Ahn, ru: Ан, wt: 164, syl: [ahn]}
+      - {en: Song, ru: Сон, wt: 151, syl: [song]}
+      - {en: Jeon, ru: Чон, wt: 140, syl: [jeon]}
+      - {en: Hong, ru: Хон, wt: 130, syl: [hong]}
+      - {en: Yoo, ru: Ю, wt: 121, syl: [yoo]}
+      - {en: Ko, ru: Ко, wt: 113, syl: [ko]}
+      - {en: Moon, ru: Мун, wt: 106, syl: [moon]}
+      - {en: Yang, ru: Ян, wt: 100, syl: [yang]}
+      - {en: Son, ru: Сон, wt: 94, syl: [son]}
+      - {en: Bae, ru: Пэ, wt: 89, syl: [bae]}
+      - {en: Baek, ru: Пэк, wt: 84, syl: [baek]}
+      - {en: Heo, ru: Хо, wt: 80, syl: [heo]}
+      - {en: Nam, ru: Нам, wt: 76, syl: [nam]}
+      - {en: Shim, ru: Сим, wt: 72, syl: [shim]}
+      - {en: Noh, ru: Но, wt: 69, syl: [noh]}
+      - {en: Ha, ru: Ха, wt: 66, syl: [ha]}
+      - {en: Kwak, ru: Квак, wt: 63, syl: [kwak]}
+      - {en: Sung, ru: Сон, wt: 60, syl: [sung]}
+      - {en: Cha, ru: Чха, wt: 58, syl: [cha]}
+      - {en: Joo, ru: Чу, wt: 55, syl: [joo]}
+      - {en: Woo, ru: У, wt: 53, syl: [woo]}
+      - {en: Koo, ru: Ку, wt: 51, syl: [koo]}
+      - {en: Min, ru: Мин, wt: 49, syl: [min]}
+      - {en: Jin, ru: Чин, wt: 48, syl: [jin]}
+      - {en: Ji, ru: Чи, wt: 46, syl: [ji]}
+      - {en: Um, ru: Ом, wt: 44, syl: [um]}
+      - {en: Chae, ru: Чхэ, wt: 43, syl: [chae]}
+      - {en: Won, ru: Вон, wt: 41, syl: [won]}
+      - {en: Chun, ru: Чхон, wt: 40, syl: [chun]}
+      - {en: Bang, ru: Пан, wt: 39, syl: [bang]}
+      - {en: Gong, ru: Кон, wt: 38, syl: [gong]}
+      - {en: Hyun, ru: Хён, wt: 36, syl: [hyun]}
+      - {en: Ham, ru: Хам, wt: 35, syl: [ham]}
+      - {en: Byun, ru: Пён, wt: 34, syl: [byun]}
+      - {en: Yeom, ru: Ём, wt: 33, syl: [yeom]}
+      - {en: Yeo, ru: Ё, wt: 32, syl: [yeo]}
+      - {en: Chu, ru: Чху, wt: 32, syl: [chu]}
+      - {en: Do, ru: То, wt: 31, syl: [do]}
+      - {en: So, ru: Со, wt: 30, syl: [so]}
+      - {en: Seok, ru: Сок, wt: 29, syl: [seok]}
+      - {en: Seon, ru: Сон, wt: 28, syl: [seon]}
+      - {en: Seol, ru: Соль, wt: 28, syl: [seol]}
+      - {en: Ma, ru: Ма, wt: 27, syl: [ma]}
+      - {en: Gil, ru: Киль, wt: 26, syl: [gil]}
+      - {en: Yeon, ru: Ён, wt: 26, syl: [yeon]}
+      - {en: Wi, ru: Ви, wt: 25, syl: [wi]}
+      - {en: Pyo, ru: Пхё, wt: 25, syl: [pyo]}
+      - {en: Myung, ru: Мён, wt: 24, syl: [myung]}
+      - {en: Ki, ru: Ки, wt: 24, syl: [ki]}
+      - {en: Ban, ru: Пан, wt: 23, syl: [ban]}
+      - {en: Ra, ru: Ра, wt: 23, syl: [ra]}
+      - {en: Wang, ru: Ван, wt: 22, syl: [wang]}
+      - {en: Geum, ru: Кым, wt: 22, syl: [geum]}
+      - {en: Ok, ru: Ок, wt: 21, syl: [ok]}
+      - {en: Yook, ru: Юк, wt: 21, syl: [yook]}
+      - {en: In, ru: Ин, wt: 20, syl: [in]}
+      - {en: Maeng, ru: Мэн, wt: 20, syl: [maeng]}
+      - {en: Je, ru: Че, wt: 19, syl: [je]}
+      - {en: Mo, ru: Мо, wt: 19, syl: [mo]}
+      - {en: Tak, ru: Тхак, wt: 19, syl: [tak]}
+      - {en: Kook, ru: Кук, wt: 18, syl: [kook]}
+      - {en: Eo, ru: О, wt: 18, syl: [eo]}
+      - {en: Eun, ru: Ын, wt: 18, syl: [eun]}
+      - {en: Pyeon, ru: Пхён, wt: 17, syl: [pyeon]}
+      - {en: Goo, ru: Ку, wt: 17, syl: [goo]}
+      - {en: Yong, ru: Ён, wt: 17, syl: [yong]}
+      - {en: Ye, ru: Е, wt: 16, syl: [ye]}
+      - {en: Kyung, ru: Кён, wt: 16, syl: [kyung]}
+      - {en: Bong, ru: Пон, wt: 16, syl: [bong]}
+      - {en: Sa, ru: Са, wt: 16, syl: [sa]}
+      - {en: Boo, ru: Пу, wt: 15, syl: [boo]}
+      - {en: Hwangbo, ru: Хванбо, wt: 15, syl: [hwang]}
+      - {en: Seonu, ru: Сону, wt: 15, syl: [seon]}
+      - {en: Namgung, ru: Намгун, wt: 15, syl: [nam]}
+      - {en: Jegal, ru: Чегаль, wt: 14, syl: [je]}
+      - {en: Sajong, ru: Саджон, wt: 14, syl: [sa]}
+      - {en: Dokgo, ru: Токко, wt: 14, syl: [dok]}
+      - {en: Pi, ru: Пхи, wt: 14, syl: [pi]}
+      - {en: Gye, ru: Ке, wt: 14, syl: [gye]}
+      - {en: Gam, ru: Кам, wt: 13, syl: [gam]}
+      - {en: Choo, ru: Чху, wt: 13, syl: [choo]}
+      - {en: Baeck, ru: Пэк, wt: 13, syl: [baeck]}
+      - {en: Dan, ru: Тан, wt: 13, syl: [dan]}
+      - {en: Dam, ru: Там, wt: 13, syl: [dam]}
+      - {en: Gwon, ru: Квон, wt: 12, syl: [gwon]}
+      - {en: Hyeon, ru: Хён, wt: 12, syl: [hyeon]}
+      - {en: Im, ru: Им, wt: 12, syl: [im]}
+      - {en: Jeong, ru: Чон, wt: 12, syl: [jeong]}
+      - {en: Jo, ru: Чо, wt: 12, syl: [jo]}
+      - {en: Ju, ru: Чу, wt: 12, syl: [ju]}
+      - {en: Jun, ru: Чун, wt: 11, syl: [jun]}
+      - {en: Khang, ru: Кан, wt: 11, syl: [khang]}
+      - {en: Na, ru: На, wt: 11, syl: [na]}
+      - {en: "No", ru: Но, wt: 11, syl: ["no"]}
+      - {en: Paik, ru: Пэк, wt: 11, syl: [paik]}
+      - {en: Rhee, ru: Ли, wt: 11, syl: [rhee]}
+      - {en: Ro, ru: Ро, wt: 11, syl: [ro]}
+      - {en: Ryu, ru: Рю, wt: 10, syl: [ryu]}
+      - {en: Sim, ru: Сим, wt: 10, syl: [sim]}
+      - {en: Sin, ru: Син, wt: 10, syl: [sin]}
+      - {en: Suh, ru: Со, wt: 10, syl: [suh]}
+      - {en: Sun, ru: Сон, wt: 10, syl: [sun]}
+      - {en: Tae, ru: Тхэ, wt: 10, syl: [tae]}
+      - {en: Uhm, ru: Ом, wt: 10, syl: [uhm]}
+      - {en: Whang, ru: Хван, wt: 10, syl: [whang]}
+      - {en: Yim, ru: Им, wt: 9, syl: [yim]}
+      - {en: Yu, ru: Ю, wt: 9, syl: [yu]}
+      - {en: Yun, ru: Юн, wt: 9, syl: [yun]}
+      - {en: Choe, ru: Чхве, wt: 9, syl: [choe]}
+      - {en: Hahn, ru: Хан, wt: 9, syl: [hahn]}
+      - {en: Huh, ru: Хо, wt: 9, syl: [huh]}
+      - {en: Pak, ru: Пак, wt: 9, syl: [pak]}
+      - {en: Seong, ru: Сон, wt: 9, syl: [seong]}
+      - {en: Sohn, ru: Сон, wt: 9, syl: [sohn]}
+      - {en: Sook, ru: Сук, wt: 9, syl: [sook]}
+      - {en: U, ru: У, wt: 8, syl: [u]}
+      - {en: Yi, ru: Ли, wt: 8, syl: [yi]}
+  mongolian:
+    first:
+      - {en: Bat, ru: Бат, w: [940, 880, 740, 620]}
+      - {en: Altantsetseg, ru: Алтанцэцэг, w: [960, 840, 440, 220]}
+      - {en: Bold, ru: Болд, w: [920, 860, 720, 580]}
+      - {en: Narantsetseg, ru: Наранцэцэг, w: [940, 820, 420, 200]}
+      - {en: Ganzorig, ru: Ганзориг, w: [780, 920, 760, 560]}
+      - {en: Bolormaa, ru: Болормаа, w: [880, 920, 580, 280]}
+      - {en: Enkhbat, ru: Энхбат, w: [840, 880, 740, 580]}
+      - {en: Enkhjargal, ru: Энхжаргал, w: [820, 880, 640, 360]}
+      - {en: Batzorig, ru: Батзориг, w: [720, 860, 780, 620]}
+      - {en: Ariunaa, ru: Ариунаа, w: [680, 860, 720, 460]}
+      - {en: Temuulen, ru: Тэмуулэн, w: [180, 440, 940, 960]}
+      - {en: Sarangerel, ru: Сарангэрэл, w: [840, 820, 580, 340]}
+      - {en: Anand, ru: Ананд, w: [140, 380, 880, 980]}
+      - {en: Aminaa, ru: Аминаа, w: [140, 360, 880, 960]}
+      - {en: Bilguun, ru: Билгуун, w: [220, 540, 920, 880]}
+      - {en: Misheel, ru: Мишээл, w: [80, 260, 940, 980]}
+      - {en: Tuguldur, ru: Туголдор, w: [240, 560, 880, 840]}
+      - {en: Nomin, ru: Номин, w: [180, 520, 960, 920]}
+      - {en: Chingun, ru: Чингун, w: [180, 420, 820, 920]}
+      - {en: Khulan, ru: Хулан, w: [260, 580, 920, 880]}
+      - {en: Naranbaatar, ru: Наранбаатар, w: [820, 840, 680, 520]}
+      - {en: Maral, ru: Марал, w: [220, 540, 880, 900]}
+      - {en: Bayar, ru: Баяр, w: [880, 820, 660, 540]}
+      - {en: Solongo, ru: Солонго, w: [540, 820, 780, 640]}
+      - {en: Sukhbaatar, ru: Сухбаатар, w: [860, 740, 480, 340]}
+      - {en: Tuya, ru: Туяа, w: [860, 780, 520, 320]}
+      - {en: Munkh-Erdene, ru: Мунх-Эрдэнэ, w: [440, 760, 860, 780]}
+      - {en: Zaya, ru: Заяа, w: [520, 760, 820, 740]}
+      - {en: Altansukh, ru: Алтансух, w: [760, 780, 640, 480]}
+      - {en: Anu, ru: Ану, w: [160, 440, 860, 920]}
+      - {en: Khangai, ru: Хангай, w: [320, 520, 760, 840]}
+      - {en: Ujin, ru: Ужин, w: [140, 380, 820, 880]}
+      - {en: Batbayar, ru: Батбаяр, w: [120, 150, 180, 160]}
+      - {en: Oyungerel, ru: Оюунгэрэл, w: [120, 150, 180, 160]}
+      - {en: Tuvshin, ru: Тувшин, w: [120, 150, 180, 160]}
+      - {en: Saruul, ru: Саруул, w: [120, 150, 180, 160]}
+      - {en: Erdenebat, ru: Эрдэнэбат, w: [120, 150, 180, 160]}
+      - {en: Anujin, ru: Анужин, w: [120, 150, 180, 160]}
+      - {en: Chinguun, ru: Чингуун, w: [120, 150, 180, 160]}
+      - {en: Narantuya, ru: Нарантуяа, w: [120, 150, 180, 160]}
+    last:
+      - {en: Borjigin, ru: Борджигин, wt: 10000}
+      - {en: Bataar, ru: Батаар, wt: 6071}
+      - {en: Dorj, ru: Дордж, wt: 4534}
+      - {en: Ganbaatar, ru: Ганбаатар, wt: 3686}
+      - {en: Munkh, ru: Мунх, wt: 3139}
+      - {en: Erdene, ru: Ердене, wt: 2753}
+      - {en: Sukh, ru: Сух, wt: 2463}
+      - {en: Altangerel, ru: Алтангерел, wt: 2238}
+      - {en: Naran, ru: Наран, wt: 2056}
+      - {en: Bayarsaikhan, ru: Байарсайхан, wt: 1905}
+      - {en: Enkh, ru: Енх, wt: 1779}
+      - {en: Tseren, ru: Церен, wt: 1671}
+      - {en: Lkhagva, ru: Лхагва, wt: 1577}
+      - {en: Gantulga, ru: Гантулга, wt: 1496}
+      - {en: Ochir, ru: Очир, wt: 1423}
+      - {en: Purev, ru: Пурев, wt: 1358}
+      - {en: Jargal, ru: Яргал, wt: 1300}
+      - {en: Batsaikhan, ru: Бацайхан, wt: 1248}
+      - {en: Chuluun, ru: Чулуун, wt: 1200}
+      - {en: Davaa, ru: Даваа, wt: 1157}
+      - {en: Gombo, ru: Гомбо, wt: 1117}
+      - {en: Khurel, ru: Хурел, wt: 1080}
+      - {en: Luvsan, ru: Лувсан, wt: 1046}
+      - {en: Myagmar, ru: Мягмар, wt: 1014}
+      - {en: Nyamaa, ru: Нямаа, wt: 985}
+      - {en: Otgon, ru: Отгон, wt: 958}
+      - {en: Ragchaa, ru: Рагчаа, wt: 932}
+      - {en: Sambu, ru: Самбу, wt: 908}
+      - {en: Shagdarsuren, ru: Шагдарсурен, wt: 885}
+      - {en: Tumen, ru: Тумен, wt: 864}
+      - {en: Ulzii, ru: Улзии, wt: 844}
+      - {en: Yondon, ru: Ёндон, wt: 825}
+      - {en: Amgalan, ru: Амгалан, wt: 807}
+      - {en: Ariunbold, ru: Ариунболд, wt: 789}
+      - {en: Badam, ru: Бадам, wt: 773}
+      - {en: Baigal, ru: Байгал, wt: 758}
+      - {en: Baljinnyam, ru: Балджинням, wt: 743}
+      - {en: Banzragch, ru: Банзрагч, wt: 729}
+      - {en: Batzaya, ru: Бацайа, wt: 715}
+      - {en: Bayarbaatar, ru: Байарбаатар, wt: 702}
+      - {en: Byamba, ru: Бямба, wt: 690}
+      - {en: Chimed, ru: Чимед, wt: 678}
+      - {en: Dagva, ru: Дагва, wt: 667}
+      - {en: Damdin, ru: Дамдин, wt: 656}
+      - {en: Dash, ru: Даш, wt: 645}
+      - {en: Delger, ru: Делгер, wt: 635}
+      - {en: Dulmaa, ru: Дулмаа, wt: 625}
+      - {en: Galsan, ru: Галсан, wt: 616}
+      - {en: Gankhuyag, ru: Ганхуяг, wt: 607}
+      - {en: Gansukh, ru: Гансух, wt: 598}
+      - {en: Gantumur, ru: Гантумур, wt: 590}
+      - {en: Gonchig, ru: Гончиг, wt: 581}
+      - {en: Jambal, ru: Ямбал, wt: 573}
+      - {en: Jamsran, ru: Ямсран, wt: 566}
+      - {en: Khash, ru: Хаш, wt: 558}
+      - {en: Khishig, ru: Хишиг, wt: 551}
+      - {en: Khuder, ru: Худер, wt: 544}
+      - {en: Lkhagvasuren, ru: Лхагвасурен, wt: 537}
+      - {en: Mandakh, ru: Мандах, wt: 531}
+      - {en: Mend, ru: Менд, wt: 524}
+      - {en: Munkhbat, ru: Мунхбат, wt: 518}
+      - {en: Munkhzul, ru: Мунхзул, wt: 512}
+      - {en: Namsrai, ru: Намсрай, wt: 506}
+      - {en: Nergui, ru: Нергуи, wt: 501}
+      - {en: Norov, ru: Норов, wt: 495}
+      - {en: Odkhuu, ru: Одхуу, wt: 490}
+      - {en: Oyun, ru: Ойун, wt: 484}
+      - {en: Puntsag, ru: Пунцаг, wt: 479}
+      - {en: Ravdan, ru: Равдан, wt: 474}
+      - {en: Sain, ru: Сайн, wt: 469}
+      - {en: Sandag, ru: Сандаг, wt: 465}
+      - {en: Sanjaa, ru: Саняа, wt: 460}
+      - {en: Sodnom, ru: Содном, wt: 455}
+      - {en: Sosor, ru: Сосор, wt: 451}
+      - {en: Tovuudorj, ru: Товуудордж, wt: 447}
+      - {en: Tsedev, ru: Цедев, wt: 442}
+      - {en: Tsend, ru: Ценд, wt: 438}
+      - {en: Tseveen, ru: Цевин, wt: 434}
+      - {en: Tuvshin, ru: Тувшин, wt: 430}
+      - {en: Zorigt, ru: Зоригт, wt: 426}
+      - {en: Baatar, ru: Баатар, wt: 423}
+      - {en: Batzorig, ru: Батзориг, wt: 419}
+      - {en: Sukhbaatar, ru: Сухбаатар, wt: 415}
+  singaporean_chinese:
+    order: surname_first
+    wife_retains: true
+    first:
+      - {en: Jianguo, ru: Цзяньго, w: [980, 520, 40, 15], py: [jian, guo], hz: 建国}
+      - {en: Xiuying, ru: Сюин, w: [980, 420, 30, 10], py: [xiu, ying], hz: 秀英}
+      - {en: Wei, ru: Вэй, w: [880, 960, 460, 140], py: [wei], hz: 伟}
+      - {en: Guilan, ru: Гуйлань, w: [940, 340, 20, 10], py: [gui, lan], hz: 桂兰}
+      - {en: Qiang, ru: Цян, w: [840, 920, 380, 90], py: [qiang], hz: 强}
+      - {en: Fang, ru: Фан, w: [860, 920, 240, 60], py: [fang], hz: 芳}
+      - {en: Lei, ru: Лэй, w: [620, 940, 520, 160], py: [lei], hz: 磊}
+      - {en: Na, ru: На, w: [420, 960, 380, 80], py: [na], hz: 娜}
+      - {en: Jun, ru: Цзюнь, w: [740, 880, 480, 180], py: [jun], hz: 军}
+      - {en: Min, ru: Минь, w: [740, 940, 340, 90], py: [min], hz: 敏}
+      - {en: Tao, ru: Тао, w: [420, 890, 580, 190], py: [tao], hz: 涛}
+      - {en: Jing, ru: Цзин, w: [520, 920, 480, 140], py: [jing], hz: 静}
+      - {en: Ming, ru: Мин, w: [780, 760, 460, 220], py: [ming], hz: 明}
+      - {en: Tingting, ru: Тинтин, w: [180, 880, 640, 160], py: [ting, ting], hz: 婷婷}
+      - {en: Hao, ru: Хао, w: [180, 540, 940, 680], py: [hao], hz: 浩}
+      - {en: Xinyi, ru: Синьи, w: [60, 240, 960, 780], py: [xin, yi], hz: 欣怡}
+      - {en: Haoran, ru: Хаожань, w: [40, 180, 960, 820], py: [hao, ran], hz: 浩然}
+      - {en: Zihan, ru: Цзыхань, w: [30, 120, 980, 740], py: [zi, han], hz: 梓涵}
+      - {en: Zixuan, ru: Цзысюань, w: [20, 90, 920, 780], py: [zi, xuan], hz: 子轩}
+      - {en: Yuhan, ru: Юйхань, w: [30, 110, 920, 760], py: [yu, han], hz: 雨涵}
+      - {en: Yuxuan, ru: Юйсюань, w: [20, 80, 880, 840], py: [yu, xuan], hz: 宇轩}
+      - {en: Ruoxi, ru: Жоси, w: [20, 80, 620, 990], py: [ruo, xi], hz: 若汐}
+      - {en: Muchen, ru: Мучэнь, w: [10, 40, 460, 990], py: [mu, chen], hz: 沐宸}
+      - {en: Yinuo, ru: Ино, w: [10, 60, 580, 980], py: [yi, nuo], hz: 一诺}
+      - {en: Haoyu, ru: Хаоюй, w: [20, 110, 860, 960], py: [hao, yu], hz: 浩宇}
+      - {en: Yitong, ru: Итун, w: [20, 90, 640, 960], py: [yi, tong], hz: 艺桐}
+      - {en: Yichen, ru: Ичэнь, w: [20, 90, 620, 980], py: [yi, chen], hz: 奕辰}
+      - {en: Shihan, ru: Шихань, w: [40, 180, 860, 840], py: [shi, han], hz: 诗涵}
+      - {en: Zimo, ru: Цзымо, w: [10, 50, 580, 920], py: [zi, mo], hz: 子墨}
+      - {en: Muyan, ru: Муянь, w: [10, 50, 480, 920], py: [mu, yan], hz: 沐妍}
+      - {en: Bowen, ru: Бовэнь, w: [160, 340, 760, 840], py: [bo, wen], hz: 博文}
+      - {en: Jiayi, ru: Цзяи, w: [120, 380, 840, 820], py: [jia, yi], hz: 佳怡}
+      - {en: Jiarui, ru: Цзяжуй, w: [40, 160, 740, 860], py: [jia, rui], hz: 嘉瑞}
+      - {en: Meiling, ru: Мэйлин, w: [640, 680, 360, 180], py: [mei, ling], hz: 美玲}
+      - {en: Zhiyuan, ru: Чжиюань, w: [240, 420, 680, 780], py: [zhi, yuan], hz: 志远}
+      - {en: Qingya, ru: Цинъя, w: [140, 320, 680, 860], py: [qing, ya], hz: 清雅}
+      - {en: Wei Ming, ru: Вэй Мин, w: [120, 150, 180, 160]}
+      - {en: Jia Hui, ru: Цзя Хуэй, w: [120, 150, 180, 160]}
+      - {en: Jun Hao, ru: Цзюнь Хао, w: [120, 150, 180, 160]}
+      - {en: Xin Yi, ru: Синь И, w: [120, 150, 180, 160]}
+      - {en: Zhi Wei, ru: Чжи Вэй, w: [120, 150, 180, 160]}
+      - {en: Rachel, ru: Рэйчел, w: [120, 150, 180, 160]}
+      - {en: Bryan, ru: Брайан, w: [120, 150, 180, 160]}
+      - {en: Cheryl, ru: Шерил, w: [120, 150, 180, 160]}
+      - {en: Marcus, ru: Маркус, w: [120, 150, 180, 160]}
+      - {en: Shu Ting, ru: Шу Тин, w: [120, 150, 180, 160]}
+      - {en: Ethan, ru: Итан, w: [120, 150, 180, 160]}
+      - {en: Yi Xuan, ru: И Сюань, w: [120, 150, 180, 160]}
+      - {en: Darren, ru: Даррен, w: [120, 150, 180, 160]}
+      - {en: Michelle, ru: Мишель, w: [120, 150, 180, 160]}
+      - {en: Caleb, ru: Калеб, w: [120, 150, 180, 160]}
+      - {en: Wen Qi, ru: Вэнь Ци, w: [120, 150, 180, 160]}
+    last:
+      - {en: Tan, ru: Тань, wt: 10000, py: [chen], hz: 陈}
+      - {en: Lim, ru: Линь, wt: 4665, py: [lin], hz: 林}
+      - {en: Lee, ru: Ли, wt: 2987, py: [li], hz: 李}
+      - {en: Ng, ru: Ын, wt: 2176, py: [wu], hz: 吴}
+      - {en: Ong, ru: Он, wt: 1703, py: [wang], hz: 王}
+      - {en: Wong, ru: Вонг, wt: 1393, py: [huang], hz: 黄}
+      - {en: Goh, ru: Го, wt: 1176, py: [wu], hz: 吴}
+      - {en: Chua, ru: Чуа, wt: 1015, py: [cai], hz: 蔡}
+      - {en: Chan, ru: Чань, wt: 892, py: [chen], hz: 陈}
+      - {en: Koh, ru: Ко, wt: 794, py: [xu], hz: 许}
+      - {en: Teo, ru: Тео, wt: 715, py: [zhang], hz: 张}
+      - {en: Ang, ru: Анг, wt: 650, py: [hong], hz: 洪}
+      - {en: Yeo, ru: Йо, wt: 595, py: [yang], hz: 杨}
+      - {en: Tay, ru: Тэй, wt: 549, py: [zheng], hz: 郑}
+      - {en: Ho, ru: Хо, wt: 509, py: [he], hz: 何}
+      - {en: Low, ru: Лоу, wt: 474, py: [liu], hz: 刘}
+      - {en: Sim, ru: Сим, wt: 443, py: [shen], hz: 沈}
+      - {en: Chong, ru: Чонг, wt: 416, py: [zhang], hz: 张}
+      - {en: Chia, ru: Чиа, wt: 392, py: [xie], hz: 谢}
+      - {en: Chew, ru: Чу, wt: 371, py: [zhou], hz: 周}
+      - {en: Lau, ru: Лау, wt: 351, py: [liu], hz: 刘}
+      - {en: Leong, ru: Леонг, wt: 334, py: [liang], hz: 梁}
+      - {en: Cheung, ru: Чунг, wt: 318, py: [zhang], hz: 张}
+      - {en: Lam, ru: Лам, wt: 303, py: [lin], hz: 林}
+      - {en: Kwok, ru: Квок, wt: 290, py: [guo], hz: 郭}
+      - {en: Chow, ru: Чоу, wt: 278, py: [zhou], hz: 周}
+      - {en: Yeung, ru: Янг, wt: 266, py: [yang], hz: 杨}
+      - {en: Tang, ru: Тан, wt: 256, py: [deng], hz: 邓}
+      - {en: Fong, ru: Фонг, wt: 246, py: [fang], hz: 方}
+      - {en: Poon, ru: Пун, wt: 237, py: [pan], hz: 潘}
+      - {en: Wang, ru: Ван, wt: 229, py: [wang], hz: 王}
+      - {en: Li, ru: Ли, wt: 221, py: [li], hz: 李}
+      - {en: Zhang, ru: Чжан, wt: 214, py: [zhang], hz: 张}
+      - {en: Liu, ru: Лю, wt: 207, py: [liu], hz: 刘}
+      - {en: Chen, ru: Чэнь, wt: 200, py: [chen], hz: 陈}
+      - {en: Yang, ru: Ян, wt: 194, py: [yang], hz: 杨}
+      - {en: Huang, ru: Хуан, wt: 188, py: [huang], hz: 黄}
+      - {en: Zhao, ru: Чжао, wt: 183, py: [zhao], hz: 赵}
+      - {en: Wu, ru: У, wt: 178, py: [wu], hz: 吴}
+      - {en: Zhou, ru: Чжоу, wt: 173, py: [zhou], hz: 周}
+      - {en: Xu, ru: Сюй, wt: 168, py: [xu], hz: 徐}
+      - {en: Sun, ru: Сунь, wt: 164, py: [sun], hz: 孙}
+      - {en: Ma, ru: Ма, wt: 160, py: [ma], hz: 马}
+      - {en: Zhu, ru: Чжу, wt: 156, py: [zhu], hz: 朱}
+      - {en: Hu, ru: Ху, wt: 152, py: [hu], hz: 胡}
+      - {en: Guo, ru: Го, wt: 148, py: [guo], hz: 郭}
+      - {en: He, ru: Хэ, wt: 145, py: [he], hz: 何}
+      - {en: Lin, ru: Линь, wt: 141, py: [lin], hz: 林}
+      - {en: Gao, ru: Гао, wt: 138, py: [gao], hz: 高}
+      - {en: Luo, ru: Ло, wt: 135, py: [luo], hz: 罗}
+      - {en: Zheng, ru: Чжэн, wt: 132, py: [zheng], hz: 郑}
+      - {en: Liang, ru: Лян, wt: 130, py: [liang], hz: 梁}
+      - {en: Xie, ru: Се, wt: 127, py: [xie], hz: 谢}
+      - {en: Song, ru: Сун, wt: 124, py: [song], hz: 宋}
+      - {en: Han, ru: Хань, wt: 122, py: [han], hz: 韩}
+      - {en: Feng, ru: Фэн, wt: 119, py: [feng], hz: 冯}
+      - {en: Yu, ru: Юй, wt: 117, py: [yu], hz: 于}
+      - {en: Dong, ru: Дун, wt: 115, py: [dong], hz: 董}
+      - {en: Xiao, ru: Сяо, wt: 113, py: [xiao], hz: 萧}
+      - {en: Cheng, ru: Чэн, wt: 111, py: [cheng], hz: 程}
+      - {en: Cao, ru: Цао, wt: 109, py: [cao], hz: 曹}
+      - {en: Yuan, ru: Юань, wt: 107, py: [yuan], hz: 袁}
+      - {en: Deng, ru: Дэн, wt: 105, py: [deng], hz: 邓}
+      - {en: Fu, ru: Фу, wt: 103, py: [fu], hz: 傅}
+      - {en: Shen, ru: Шэнь, wt: 101, py: [shen], hz: 沈}
+      - {en: Zeng, ru: Цзэн, wt: 100, py: [zeng], hz: 曾}
+      - {en: Peng, ru: Пэн, wt: 98, py: [peng], hz: 彭}
+      - {en: Lu, ru: Лу, wt: 96, py: [lu], hz: 吕}
+      - {en: Su, ru: Су, wt: 95, py: [su], hz: 苏}
+      - {en: Jiang, ru: Цзян, wt: 93, py: [jiang], hz: 蒋}
+      - {en: Cai, ru: Цай, wt: 92, py: [cai], hz: 蔡}
+      - {en: Jia, ru: Цзя, wt: 91, py: [jia], hz: 贾}
+      - {en: Ding, ru: Дин, wt: 89, py: [ding], hz: 丁}
+      - {en: Wei, ru: Вэй, wt: 88, py: [wei], hz: 魏}
+      - {en: Xue, ru: Сюэ, wt: 87, py: [xue], hz: 薛}
+      - {en: Ye, ru: Е, wt: 85, py: [ye], hz: 叶}
+      - {en: Yan, ru: Янь, wt: 84, py: [yan], hz: 阎}
+      - {en: Pan, ru: Пань, wt: 83, py: [pan], hz: 潘}
+      - {en: Du, ru: Ду, wt: 82, py: [du], hz: 杜}
+      - {en: Dai, ru: Дай, wt: 81, py: [dai], hz: 戴}
+      - {en: Xia, ru: Ся, wt: 80, py: [xia], hz: 夏}
+      - {en: Zhong, ru: Чжун, wt: 78, py: [zhong], hz: 钟}
+      - {en: Tian, ru: Тянь, wt: 77, py: [tian], hz: 田}
+      - {en: Ren, ru: Жэнь, wt: 76, py: [ren], hz: 任}
+      - {en: Fang, ru: Фан, wt: 75, py: [fang], hz: 方}
+      - {en: Shi, ru: Ши, wt: 74, py: [shi], hz: 石}
+      - {en: Yao, ru: Яо, wt: 74, py: [yao], hz: 姚}
+      - {en: Sheng, ru: Шэн, wt: 73, py: [sheng], hz: 盛}
+      - {en: Zou, ru: Цзоу, wt: 72, py: [zou], hz: 邹}
+      - {en: Xiong, ru: Сюн, wt: 71, py: [xiong], hz: 熊}
+      - {en: Jin, ru: Цзинь, wt: 70, py: [jin], hz: 金}
+      - {en: Hao, ru: Хао, wt: 69, py: [hao], hz: 郝}
+      - {en: Kong, ru: Кун, wt: 68, py: [kong], hz: 孔}
+      - {en: Bai, ru: Бай, wt: 68, py: [bai], hz: 白}
+      - {en: Cui, ru: Цуй, wt: 67, py: [cui], hz: 崔}
+      - {en: Kang, ru: Кан, wt: 66, py: [kang], hz: 康}
+      - {en: Mao, ru: Мао, wt: 65, py: [mao], hz: 毛}
+      - {en: Qiu, ru: Цю, wt: 65, py: [qiu], hz: 邱}
+  taiwan_indigenous:
+    first:
+      - {en: Mayaw, ru: Маяу, w: [860, 820, 780, 760]}
+      - {en: Abas, ru: Абас, w: [820, 780, 740, 720]}
+      - {en: Panay, ru: Панай, w: [720, 760, 780, 740]}
+      - {en: Ciwas, ru: Цивас, w: [840, 800, 760, 740]}
+      - {en: Walis, ru: Валис, w: [840, 800, 760, 720]}
+      - {en: Ipay, ru: Ипай, w: [780, 760, 740, 720]}
+      - {en: Yukan, ru: Юкань, w: [780, 760, 740, 720]}
+      - {en: Kumu, ru: Куму, w: [760, 740, 720, 700]}
+      - {en: Sra, ru: Сра, w: [760, 740, 720, 680]}
+      - {en: Laway, ru: Лавай, w: [740, 760, 780, 760]}
+      - {en: Kacaw, ru: Кацау, w: [820, 800, 760, 740]}
+      - {en: Muni, ru: Муни, w: [720, 760, 800, 820]}
+      - {en: Batu, ru: Бату, w: [740, 760, 780, 760]}
+      - {en: Naru, ru: Нару, w: [680, 720, 760, 800]}
+      - {en: Pawan, ru: Павань, w: [760, 740, 720, 700]}
+      - {en: Pali, ru: Пали, w: [720, 740, 720, 700]}
+      - {en: Mona, ru: Мона, w: [720, 740, 760, 780]}
+      - {en: Rimuy, ru: Жимуй, w: [760, 780, 760, 740]}
+      - {en: Nokan, ru: Нокань, w: [680, 720, 760, 740]}
+      - {en: Saway, ru: Савай, w: [740, 720, 740, 760]}
+      - {en: Awi, ru: Ави, w: [740, 720, 700, 680]}
+      - {en: Tiyam, ru: Тиям, w: [700, 720, 740, 720]}
+      - {en: Tali, ru: Тали, w: [700, 720, 740, 720]}
+      - {en: Umah, ru: Ума, w: [680, 720, 780, 820]}
+      - {en: Umin, ru: Уминь, w: [680, 740, 820, 860]}
+      - {en: Yaway, ru: Явай, w: [780, 800, 780, 760]}
+      - {en: Laha, ru: Лаха, w: [640, 700, 760, 780]}
+      - {en: Ado, ru: Адо, w: [740, 760, 800, 840]}
+      - {en: Suyan, ru: Суянь, w: [620, 680, 740, 780]}
+      - {en: Dawa, ru: Дава, w: [700, 740, 760, 780]}
+      - {en: Iban, ru: Ибань, w: [660, 700, 740, 760]}
+      - {en: Kulas, ru: Кулас, w: [680, 720, 740, 720]}
+    last:
+      - {en: Lin, ru: Лин, wt: 10000}
+      - {en: Chen, ru: Чен, wt: 6071}
+      - {en: Chang, ru: Чанг, wt: 4534}
+      - {en: Huang, ru: Хуанг, wt: 3686}
+      - {en: Wu, ru: Ву, wt: 3139}
+      - {en: Wang, ru: Ванг, wt: 2753}
+      - {en: Liu, ru: Лиу, wt: 2463}
+      - {en: Tsai, ru: Цай, wt: 2238}
+      - {en: Yang, ru: Янг, wt: 2056}
+      - {en: Hsu, ru: Хсу, wt: 1905}
+      - {en: Cheng, ru: Ченг, wt: 1779}
+      - {en: Hsieh, ru: Хсиех, wt: 1671}
+      - {en: Kuo, ru: Куо, wt: 1577}
+      - {en: Hung, ru: Хунг, wt: 1496}
+      - {en: Chiu, ru: Чиу, wt: 1423}
+      - {en: Tseng, ru: Ценг, wt: 1358}
+      - {en: Liao, ru: Лиао, wt: 1300}
+      - {en: Lai, ru: Лай, wt: 1248}
+      - {en: Chou, ru: Чу, wt: 1200}
+      - {en: Yeh, ru: Ех, wt: 1157}
+      - {en: Su, ru: Су, wt: 1117}
+      - {en: Chuang, ru: Чуанг, wt: 1080}
+      - {en: Lu, ru: Лу, wt: 1046}
+      - {en: Chiang, ru: Чианг, wt: 1014}
+      - {en: Ho, ru: Хо, wt: 985}
+      - {en: Lo, ru: Ло, wt: 958}
+      - {en: Kao, ru: Као, wt: 932}
+      - {en: Hsiao, ru: Хсиао, wt: 908}
+      - {en: Pan, ru: Пан, wt: 885}
+      - {en: Chu, ru: Чу, wt: 864}
+      - {en: Chien, ru: Чиен, wt: 844}
+      - {en: Chung, ru: Чунг, wt: 825}
+      - {en: Peng, ru: Пенг, wt: 807}
+      - {en: Yu, ru: Ю, wt: 789}
+      - {en: Tu, ru: Ту, wt: 773}
+      - {en: Yao, ru: Яо, wt: 758}
+      - {en: Shih, ru: Ших, wt: 743}
+      - {en: Fang, ru: Фанг, wt: 729}
+      - {en: Fan, ru: Фан, wt: 715}
+      - {en: Sung, ru: Сунг, wt: 702}
+      - {en: Teng, ru: Тенг, wt: 690}
+      - {en: Fu, ru: Фу, wt: 678}
+      - {en: Shen, ru: Шен, wt: 667}
+      - {en: Tsao, ru: Цао, wt: 656}
+      - {en: Yuan, ru: Юан, wt: 645}
+      - {en: Wei, ru: Вей, wt: 635}
+      - {en: Hsueh, ru: Хсуех, wt: 625}
+      - {en: Yen, ru: Ен, wt: 616}
+      - {en: Tai, ru: Тай, wt: 607}
+      - {en: Hsia, ru: Хсиа, wt: 598}
+      - {en: Tien, ru: Тиен, wt: 590}
+      - {en: Jen, ru: Джен, wt: 581}
+      - {en: Tan, ru: Тан, wt: 573}
+      - {en: Ma, ru: Ма, wt: 566}
+      - {en: Hu, ru: Ху, wt: 558}
+      - {en: Sun, ru: Сун, wt: 551}
+      - {en: Feng, ru: Фенг, wt: 544}
+      - {en: Tang, ru: Танг, wt: 537}
+      - {en: Han, ru: Хан, wt: 531}
+      - {en: Tung, ru: Тунг, wt: 524}
+      - {en: Kuan, ru: Куан, wt: 518}
+      - {en: Liang, ru: Лианг, wt: 512}
+      - {en: Pai, ru: Пай, wt: 506}
+      - {en: Tsui, ru: Цуи, wt: 501}
+      - {en: Kang, ru: Канг, wt: 495}
+      - {en: Mao, ru: Мао, wt: 490}
+      - {en: Chin, ru: Чин, wt: 484}
+      - {en: Ku, ru: Ку, wt: 479}
+      - {en: Hou, ru: Ху, wt: 474}
+      - {en: Shao, ru: Шао, wt: 469}
+      - {en: Meng, ru: Менг, wt: 465}
+      - {en: Lung, ru: Лунг, wt: 460}
+      - {en: Wan, ru: Ван, wt: 455}
+      - {en: Tuan, ru: Туан, wt: 451}
+      - {en: Lei, ru: Лей, wt: 447}
+      - {en: Yin, ru: Йин, wt: 442}
+      - {en: Li, ru: Ли, wt: 438}
+  tibetan:
+    first:
+      - {en: Tenzin, ru: Тензин, w: [940, 960, 980, 960]}
+      - {en: Dolma, ru: Долма, w: [960, 940, 920, 900]}
+      - {en: Dorje, ru: Дордже, w: [920, 880, 840, 800]}
+      - {en: Lhamo, ru: Лхамо, w: [920, 900, 880, 860]}
+      - {en: Tashi, ru: Таши, w: [900, 880, 860, 840]}
+      - {en: Yangchen, ru: Янгчен, w: [860, 880, 900, 920]}
+      - {en: Lobsang, ru: Лобсанг, w: [880, 840, 780, 740]}
+      - {en: Dechen, ru: Дечен, w: [840, 860, 880, 880]}
+      - {en: Karma, ru: Карма, w: [860, 840, 820, 800]}
+      - {en: Pema, ru: Пема, w: [860, 840, 860, 880]}
+      - {en: Sonam, ru: Сонам, w: [840, 820, 800, 780]}
+      - {en: Tsering, ru: Церинг, w: [900, 860, 820, 780]}
+      - {en: Pema, ru: Пема, w: [820, 800, 780, 760]}
+      - {en: Metok, ru: Меток, w: [740, 780, 840, 880]}
+      - {en: Norbu, ru: Норбу, w: [800, 780, 760, 740]}
+      - {en: Drolkar, ru: Дролкар, w: [820, 800, 760, 740]}
+      - {en: Jigme, ru: Джигме, w: [760, 780, 800, 820]}
+      - {en: Choden, ru: Чоден, w: [780, 800, 820, 840]}
+      - {en: Phuntsok, ru: Пхунцок, w: [780, 760, 740, 720]}
+      - {en: Khandro, ru: Кхандро, w: [760, 780, 800, 820]}
+      - {en: Kelsang, ru: Келсанг, w: [760, 760, 780, 760]}
+      - {en: Pasang, ru: Пасанг, w: [800, 780, 760, 740]}
+      - {en: Ngawang, ru: Нгаванг, w: [740, 720, 700, 680]}
+      - {en: Seldon, ru: Селдон, w: [720, 760, 800, 840]}
+      - {en: Nyima, ru: Ньима, w: [720, 740, 760, 780]}
+      - {en: Dekyi, ru: Декьи, w: [760, 780, 820, 860]}
+      - {en: Dawa, ru: Дава, w: [740, 720, 740, 760]}
+      - {en: Lhakpa, ru: Лхакпа, w: [780, 760, 740, 720]}
+      - {en: Rinchen, ru: Ринчен, w: [700, 720, 740, 760]}
+      - {en: Yeshi, ru: Йеши, w: [740, 760, 780, 800]}
+      - {en: Wangchuk, ru: Вангчук, w: [720, 740, 720, 700]}
+      - {en: Namgyal, ru: Намгьял, w: [720, 740, 760, 780]}
+    last:
+      - {en: Tsering, ru: Церинг, wt: 10000}
+      - {en: Dorje, ru: Дордже, wt: 6156}
+      - {en: Wangdu, ru: Вангду, wt: 4635}
+      - {en: Gyatso, ru: Гяцо, wt: 3789}
+      - {en: Norbu, ru: Норбу, wt: 3241}
+      - {en: Phuntsok, ru: Фунцок, wt: 2853}
+      - {en: Namgyal, ru: Намгял, wt: 2561}
+      - {en: Rinchen, ru: Ринчен, wt: 2333}
+      - {en: Gyaltsen, ru: Гялцен, wt: 2148}
+      - {en: Lobsang, ru: Лобсанг, wt: 1995}
+      - {en: Thondup, ru: Тондуп, wt: 1866}
+      - {en: Chodak, ru: Чодак, wt: 1756}
+      - {en: Kelsang, ru: Келсанг, wt: 1661}
+      - {en: Nyima, ru: Нйима, wt: 1577}
+      - {en: Dawa, ru: Дава, wt: 1502}
+      - {en: Sonam, ru: Сонам, wt: 1436}
+      - {en: Tashi, ru: Таши, wt: 1376}
+      - {en: Pema, ru: Пема, wt: 1322}
+      - {en: Karma, ru: Карма, wt: 1273}
+      - {en: Jigme, ru: Джигме, wt: 1228}
+      - {en: Wangchuk, ru: Вангчук, wt: 1187}
+      - {en: Thinley, ru: Тинлей, wt: 1149}
+      - {en: Sangpo, ru: Сангпо, wt: 1114}
+      - {en: Palden, ru: Палден, wt: 1081}
+      - {en: Chogyal, ru: Чогял, wt: 1051}
+      - {en: Dhondup, ru: Дхондуп, wt: 1022}
+      - {en: Gyalpo, ru: Гялпо, wt: 996}
+      - {en: Jamyang, ru: Ямянг, wt: 970}
+      - {en: Kunga, ru: Кунга, wt: 947}
+      - {en: Lhakpa, ru: Лхакпа, wt: 925}
+      - {en: Migmar, ru: Мигмар, wt: 904}
+      - {en: Ngodup, ru: Нгодуп, wt: 884}
+      - {en: Norgay, ru: Норгай, wt: 865}
+      - {en: Oser, ru: Осер, wt: 847}
+      - {en: Pasang, ru: Пасанг, wt: 830}
+      - {en: Pemba, ru: Пемба, wt: 814}
+      - {en: Phurba, ru: Фурба, wt: 798}
+      - {en: Rabten, ru: Рабтен, wt: 784}
+      - {en: Rigzin, ru: Ригзин, wt: 770}
+      - {en: Samdup, ru: Самдуп, wt: 756}
+      - {en: Sangay, ru: Сангай, wt: 743}
+      - {en: Senge, ru: Сенге, wt: 731}
+      - {en: Sherab, ru: Шераб, wt: 719}
+      - {en: Sither, ru: Ситер, wt: 707}
+      - {en: Targye, ru: Тарге, wt: 696}
+      - {en: Tendzin, ru: Тендзин, wt: 686}
+      - {en: Thubten, ru: Тубтен, wt: 675}
+      - {en: Tobgyal, ru: Тобгял, wt: 665}
+      - {en: Topden, ru: Топден, wt: 656}
+      - {en: Tsultrim, ru: Цултрим, wt: 647}
+      - {en: Tundup, ru: Тундуп, wt: 638}
+      - {en: Ugyen, ru: Уген, wt: 629}
+      - {en: Wangyal, ru: Вангял, wt: 621}
+      - {en: Yarphel, ru: Ярфел, wt: 613}
+      - {en: Yeshe, ru: Еше, wt: 605}
+      - {en: Yonten, ru: Ёнтен, wt: 597}
+      - {en: Zangpo, ru: Зангпо, wt: 590}
+      - {en: Bum, ru: Бум, wt: 583}
+      - {en: Chime, ru: Чиме, wt: 576}
+      - {en: Choe, ru: Чое, wt: 569}
+      - {en: Dakpa, ru: Дакпа, wt: 563}
+      - {en: Damcho, ru: Дамчо, wt: 556}
+      - {en: Dargye, ru: Дарге, wt: 550}
+      - {en: Dechen, ru: Дечен, wt: 544}
+      - {en: Dema, ru: Дема, wt: 538}
+      - {en: Diki, ru: Дики, wt: 532}
+      - {en: Dondrub, ru: Дондруб, wt: 527}
+      - {en: Drakpa, ru: Дракпа, wt: 521}
+      - {en: Drolma, ru: Дролма, wt: 516}
+      - {en: Gawa, ru: Гава, wt: 511}
+      - {en: Gelek, ru: Гелек, wt: 506}
+      - {en: Gendun, ru: Гендун, wt: 501}
+      - {en: Gompo, ru: Гомпо, wt: 496}
+      - {en: Gonpo, ru: Гонпо, wt: 492}
+      - {en: Gyurmey, ru: Гюрмей, wt: 487}
+      - {en: Jampa, ru: Ямпа, wt: 482}
+      - {en: Jangchub, ru: Янгчуб, wt: 478}
+      - {en: Jinpa, ru: Джинпа, wt: 474}
+      - {en: Kalsang, ru: Калсанг, wt: 470}
+      - {en: Konchok, ru: Кончок, wt: 465}
+  uyghur:
+    first:
+      - {en: Memet, ru: Мемет, w: [960, 880, 720, 580]}
+      - {en: Patigul, ru: Патигуль, w: [940, 840, 580, 380]}
+      - {en: Abduweli, ru: Абдувели, w: [880, 840, 760, 680]}
+      - {en: Guzelnur, ru: Гузельнур, w: [780, 880, 760, 620]}
+      - {en: Tursun, ru: Турсун, w: [920, 840, 680, 540]}
+      - {en: Gulbahar, ru: Гульбахар, w: [880, 840, 680, 520]}
+      - {en: Ablimit, ru: Аблимит, w: [860, 820, 700, 580]}
+      - {en: Dilber, ru: Дильбер, w: [820, 860, 760, 660]}
+      - {en: Alim, ru: Алим, w: [780, 860, 840, 780]}
+      - {en: Aygül, ru: Айгуль, w: [760, 880, 820, 740]}
+      - {en: Erkin, ru: Эркин, w: [740, 860, 860, 820]}
+      - {en: Mahire, ru: Махире, w: [720, 840, 800, 720]}
+      - {en: Ilham, ru: Ильхам, w: [640, 840, 880, 840]}
+      - {en: Rukiye, ru: Рукие, w: [780, 800, 780, 760]}
+      - {en: Dilshat, ru: Дильшат, w: [680, 860, 820, 740]}
+      - {en: Zulpiye, ru: Зульпие, w: [740, 820, 760, 680]}
+      - {en: Farhat, ru: Фархат, w: [620, 820, 840, 780]}
+      - {en: Amina, ru: Амина, w: [580, 740, 880, 960]}
+      - {en: Murat, ru: Мурат, w: [720, 840, 820, 760]}
+      - {en: Medine, ru: Медине, w: [460, 680, 860, 940]}
+      - {en: Arman, ru: Арман, w: [280, 580, 880, 940]}
+      - {en: Sabina, ru: Сабина, w: [320, 640, 860, 900]}
+      - {en: Kaisar, ru: Кайсар, w: [240, 520, 840, 920]}
+      - {en: Malika, ru: Малика, w: [420, 680, 840, 920]}
+      - {en: Batur, ru: Батур, w: [540, 680, 780, 840]}
+      - {en: Nargiza, ru: Наргиза, w: [480, 760, 820, 760]}
+      - {en: Omer, ru: Омер, w: [720, 760, 820, 860]}
+      - {en: Shirin, ru: Ширин, w: [640, 740, 780, 820]}
+      - {en: Rishat, ru: Ришат, w: [560, 780, 800, 740]}
+      - {en: Zuleykha, ru: Зулейха, w: [720, 760, 740, 720]}
+      - {en: Yusuf, ru: Юсуф, w: [680, 740, 820, 880]}
+      - {en: Dilara, ru: Дилара, w: [380, 660, 840, 880]}
+    last:
+      - {en: Tohti, ru: Тохти, wt: 10000}
+      - {en: Memet, ru: Мемет, wt: 6071}
+      - {en: Tursun, ru: Турсун, wt: 4534}
+      - {en: Abdukerim, ru: Абдукерим, wt: 3686}
+      - {en: Abliz, ru: Аблиз, wt: 3139}
+      - {en: Ablet, ru: Аблет, wt: 2753}
+      - {en: Ehmet, ru: Ехмет, wt: 2463}
+      - {en: Gheni, ru: Гени, wt: 2238}
+      - {en: Hoshur, ru: Хошур, wt: 2056}
+      - {en: Imin, ru: Имин, wt: 1905}
+      - {en: Jappar, ru: Яппар, wt: 1779}
+      - {en: Kadir, ru: Кадир, wt: 1671}
+      - {en: Kasim, ru: Касим, wt: 1577}
+      - {en: Kerim, ru: Керим, wt: 1496}
+      - {en: Mahmut, ru: Махмут, wt: 1423}
+      - {en: Mijit, ru: Миджит, wt: 1358}
+      - {en: Niyaz, ru: Нияз, wt: 1300}
+      - {en: Omer, ru: Омер, wt: 1248}
+      - {en: Osman, ru: Осман, wt: 1200}
+      - {en: Polat, ru: Полат, wt: 1157}
+      - {en: Qasim, ru: Касим, wt: 1117}
+      - {en: Rahim, ru: Рахим, wt: 1080}
+      - {en: Rozi, ru: Рози, wt: 1046}
+      - {en: Sadiq, ru: Садик, wt: 1014}
+      - {en: Sattar, ru: Саттар, wt: 985}
+      - {en: Sawut, ru: Савут, wt: 958}
+      - {en: Sherip, ru: Шерип, wt: 932}
+      - {en: Sidiq, ru: Сидик, wt: 908}
+      - {en: Sulayman, ru: Сулайман, wt: 885}
+      - {en: Tahir, ru: Тахир, wt: 864}
+      - {en: Talip, ru: Талип, wt: 844}
+      - {en: Tash, ru: Таш, wt: 825}
+      - {en: Ubul, ru: Убул, wt: 807}
+      - {en: Usman, ru: Усман, wt: 789}
+      - {en: Weli, ru: Вели, wt: 773}
+      - {en: Yasin, ru: Ясин, wt: 758}
+      - {en: Yolwas, ru: Ёлвас, wt: 743}
+      - {en: Yusuf, ru: Юсуф, wt: 729}
+      - {en: Zahir, ru: Захир, wt: 715}
+      - {en: Zakir, ru: Закир, wt: 702}
+      - {en: Abdulla, ru: Абдулла, wt: 690}
+      - {en: Abdurahman, ru: Абдурахман, wt: 678}
+      - {en: Abdureshit, ru: Абдурешит, wt: 667}
+      - {en: Abdusalam, ru: Абдусалам, wt: 656}
+      - {en: Adil, ru: Адил, wt: 645}
+      - {en: Akbar, ru: Акбар, wt: 635}
+      - {en: Alim, ru: Алим, wt: 625}
+      - {en: Anwar, ru: Анвар, wt: 616}
+      - {en: Arslan, ru: Арслан, wt: 607}
+      - {en: Askar, ru: Аскар, wt: 598}
+      - {en: Aziz, ru: Азиз, wt: 590}
+      - {en: Baki, ru: Баки, wt: 581}
+      - {en: Batur, ru: Батур, wt: 573}
+      - {en: Bayram, ru: Байрам, wt: 566}
+      - {en: Bekri, ru: Бекри, wt: 558}
+      - {en: Dawut, ru: Давут, wt: 551}
+      - {en: Dolqun, ru: Долквн, wt: 544}
+      - {en: Eysa, ru: Ейса, wt: 537}
+      - {en: Ghoja, ru: Гоя, wt: 531}
+      - {en: Hamut, ru: Хамут, wt: 524}
+      - {en: Hasan, ru: Хасан, wt: 518}
+      - {en: Hayit, ru: Хайит, wt: 512}
+      - {en: Heyt, ru: Хейт, wt: 506}
+      - {en: Ibrahim, ru: Ибрахим, wt: 501}
+      - {en: Idris, ru: Идрис, wt: 495}
+      - {en: Ilham, ru: Илхам, wt: 490}
+      - {en: Isa, ru: Иса, wt: 484}
+      - {en: Iskender, ru: Искендер, wt: 479}
+      - {en: Ismail, ru: Исмайл, wt: 474}
+      - {en: Jalal, ru: Ялал, wt: 469}
+      - {en: Kamil, ru: Камил, wt: 465}
+      - {en: Kurban, ru: Курбан, wt: 460}
+      - {en: Latip, ru: Латип, wt: 455}
+      - {en: Mansur, ru: Мансур, wt: 451}
+      - {en: Mirza, ru: Мирза, wt: 447}
+      - {en: Musa, ru: Муса, wt: 442}
+      - {en: Nadir, ru: Надир, wt: 438}
+      - {en: Nazar, ru: Назар, wt: 434}
+      - {en: Nur, ru: Нур, wt: 430}
+      - {en: Rashid, ru: Рашид, wt: 426}
+  vietnamese:
+    order: surname_first
+    wife_retains: true
+    first:
+      - {en: Minh, ru: Минь, w: [860, 920, 960, 940]}
+      - {en: Lan, ru: Лан, w: [960, 820, 440, 240]}
+      - {en: Hung, ru: Хунг, w: [940, 880, 620, 380]}
+      - {en: Huong, ru: Хыонг, w: [940, 880, 520, 260]}
+      - {en: Dung, ru: Зунг, w: [920, 860, 580, 320]}
+      - {en: Mai, ru: Май, w: [920, 860, 680, 540]}
+      - {en: Tuan, ru: Туан, w: [840, 940, 720, 440]}
+      - {en: Trang, ru: Чанг, w: [640, 940, 880, 620]}
+      - {en: Quang, ru: Куанг, w: [820, 860, 760, 640]}
+      - {en: Linh, ru: Линь, w: [480, 880, 980, 860]}
+      - {en: Duc, ru: Дык, w: [780, 840, 820, 740]}
+      - {en: Thao, ru: Тхао, w: [540, 920, 940, 740]}
+      - {en: Hoang, ru: Хоанг, w: [680, 820, 880, 860]}
+      - {en: Ngoc, ru: Нгок, w: [680, 860, 920, 880]}
+      - {en: Nam, ru: Нам, w: [760, 840, 840, 780]}
+      - {en: Phuong, ru: Фыонг, w: [760, 900, 840, 640]}
+      - {en: Khang, ru: Кханг, w: [240, 460, 840, 960]}
+      - {en: Anh, ru: Ань, w: [420, 740, 960, 990]}
+      - {en: Bao, ru: Бао, w: [280, 520, 880, 980]}
+      - {en: Bao Ngoc, ru: Бао Нгок, w: [140, 320, 860, 980]}
+      - {en: Gia Huy, ru: Зя Хюи, w: [120, 340, 860, 960]}
+      - {en: Khanh Vy, ru: Кхань Ви, w: [80, 240, 820, 960]}
+      - {en: Anh Kiet, ru: Ань Киет, w: [140, 360, 840, 920]}
+      - {en: Minh Thu, ru: Минь Тху, w: [120, 360, 840, 940]}
+      - {en: Huy, ru: Хюи, w: [460, 780, 920, 840]}
+      - {en: Gia Han, ru: Зя Хан, w: [60, 180, 780, 960]}
+      - {en: Long, ru: Лонг, w: [640, 820, 860, 760]}
+      - {en: Quynh, ru: Куинь, w: [440, 780, 880, 760]}
+      - {en: Phuc, ru: Фук, w: [520, 680, 840, 880]}
+      - {en: Vy, ru: Ви, w: [180, 560, 920, 900]}
+      - {en: Trung, ru: Чунг, w: [780, 840, 720, 540]}
+      - {en: Ha, ru: Ха, w: [740, 840, 780, 680]}
+      - {en: Khanh, ru: Кхань, w: [620, 780, 820, 780]}
+      - {en: Nga, ru: Нга, w: [880, 780, 460, 220]}
+      - {en: An, ru: Ан, w: [540, 660, 840, 920]}
+      - {en: Yen, ru: Йен, w: [720, 800, 740, 640]}
+      - {en: Anh, ru: Ань, w: [120, 150, 180, 160]}
+      - {en: Chi, ru: Ти, w: [120, 150, 180, 160]}
+    last:
+      - {en: Nguyen, ru: Нгуен, wt: 10000}
+      - {en: Tran, ru: Тран, wt: 3923}
+      - {en: Le, ru: Ле, wt: 2269}
+      - {en: Pham, ru: Фам, wt: 1539}
+      - {en: Hoang, ru: Хоанг, wt: 1139}
+      - {en: Huynh, ru: Хуйнх, wt: 890}
+      - {en: Phan, ru: Фан, wt: 723}
+      - {en: Vu, ru: Ву, wt: 604}
+      - {en: Vo, ru: Во, wt: 515}
+      - {en: Dang, ru: Данг, wt: 447}
+      - {en: Bui, ru: Буи, wt: 393}
+      - {en: Do, ru: До, wt: 349}
+      - {en: Ho, ru: Хо, wt: 313}
+      - {en: Ngo, ru: Нго, wt: 284}
+      - {en: Duong, ru: Дуонг, wt: 258}
+      - {en: Ly, ru: Лй, wt: 237}
+      - {en: Dao, ru: Дао, wt: 218}
+      - {en: Doan, ru: Доан, wt: 202}
+      - {en: Vuong, ru: Вуонг, wt: 188}
+      - {en: Trinh, ru: Тринх, wt: 175}
+      - {en: Truong, ru: Труонг, wt: 164}
+      - {en: Dinh, ru: Динх, wt: 154}
+      - {en: Phung, ru: Фунг, wt: 145}
+      - {en: Mai, ru: Май, wt: 137}
+      - {en: To, ru: То, wt: 130}
+      - {en: Ha, ru: Ха, wt: 123}
+      - {en: Ta, ru: Та, wt: 117}
+      - {en: Chau, ru: Чау, wt: 111}
+      - {en: Luong, ru: Луонг, wt: 106}
+      - {en: Luu, ru: Луу, wt: 101}
+      - {en: Thai, ru: Тай, wt: 97}
+      - {en: Cao, ru: Као, wt: 93}
+      - {en: Kieu, ru: Киеу, wt: 89}
+      - {en: Ton, ru: Тон, wt: 86}
+      - {en: Tang, ru: Танг, wt: 82}
+      - {en: Diep, ru: Диеп, wt: 79}
+      - {en: Hua, ru: Хуа, wt: 76}
+      - {en: La, ru: Ла, wt: 74}
+      - {en: Quach, ru: Квач, wt: 71}
+      - {en: Lam, ru: Лам, wt: 69}
+      - {en: Quang, ru: Кванг, wt: 66}
+      - {en: Mac, ru: Мак, wt: 64}
+      - {en: Nghi, ru: Нгхи, wt: 62}
+      - {en: Nghiem, ru: Нгхием, wt: 60}
+      - {en: Chu, ru: Чу, wt: 59}
+      - {en: Khong, ru: Хонг, wt: 57}
+      - {en: Khuc, ru: Хук, wt: 55}
+      - {en: Khuat, ru: Хуат, wt: 54}
+      - {en: Kim, ru: Ким, wt: 52}
+      - {en: Lai, ru: Лай, wt: 51}
+      - {en: Lien, ru: Лиен, wt: 50}
+      - {en: Lieu, ru: Лиеу, wt: 48}
+      - {en: Lo, ru: Ло, wt: 47}
+      - {en: Luc, ru: Лук, wt: 46}
+      - {en: Ma, ru: Ма, wt: 45}
+      - {en: Mach, ru: Мач, wt: 44}
+      - {en: Man, ru: Ман, wt: 43}
+      - {en: Ninh, ru: Нинх, wt: 42}
+      - {en: Nong, ru: Нонг, wt: 41}
+      - {en: Ong, ru: Онг, wt: 40}
+      - {en: Phi, ru: Фи, wt: 39}
+      - {en: Pho, ru: Фо, wt: 38}
+      - {en: Phu, ru: Фу, wt: 37}
+      - {en: Phuong, ru: Фуонг, wt: 36}
+      - {en: Quan, ru: Кван, wt: 36}
+      - {en: Quyen, ru: Квен, wt: 35}
+      - {en: Sam, ru: Сам, wt: 34}
+      - {en: Sieu, ru: Сиеу, wt: 34}
+      - {en: Son, ru: Сон, wt: 33}
+      - {en: Su, ru: Су, wt: 32}
+      - {en: Thach, ru: Тач, wt: 32}
+      - {en: Thang, ru: Танг, wt: 31}
+      - {en: Thanh, ru: Танх, wt: 31}
+      - {en: Thieu, ru: Тиеу, wt: 30}
+      - {en: Thinh, ru: Тинх, wt: 29}
+      - {en: Thoi, ru: Той, wt: 29}
+      - {en: Thu, ru: Ту, wt: 28}
+      - {en: Thuy, ru: Туй, wt: 28}
+      - {en: Tieu, ru: Тиеу, wt: 27}
+      - {en: Tinh, ru: Тинх, wt: 27}
+      - {en: Tong, ru: Тонг, wt: 27}
+      - {en: Tra, ru: Тра, wt: 26}
+      - {en: Trang, ru: Транг, wt: 26}
+      - {en: Trieu, ru: Триеу, wt: 25}
+      - {en: Tu, ru: Ту, wt: 25}
+      - {en: Tuong, ru: Туонг, wt: 24}
+      - {en: Uong, ru: Уонг, wt: 24}
+      - {en: Van, ru: Ван, wt: 24}
+      - {en: Vi, ru: Ви, wt: 23}
+      - {en: Vinh, ru: Винх, wt: 23}
+      - {en: Xa, ru: Кса, wt: 23}
+      - {en: Xuan, ru: Ксуан, wt: 22}
+      - {en: Yen, ru: Ен, wt: 22}
+      - {en: Au, ru: Ау, wt: 22}
+      - {en: Bach, ru: Бач, wt: 21}
+      - {en: Ban, ru: Бан, wt: 21}
+      - {en: Bang, ru: Банг, wt: 21}
+      - {en: Bao, ru: Бао, wt: 21}
+      - {en: Bien, ru: Биен, wt: 20}
+      - {en: Binh, ru: Бинх, wt: 20}
+      - {en: Bo, ru: Бо, wt: 20}
+      - {en: Ca, ru: Ка, wt: 19}
+      - {en: Cam, ru: Кам, wt: 19}
+      - {en: Can, ru: Кан, wt: 19}
+      - {en: Canh, ru: Канх, wt: 19}
+      - {en: Cat, ru: Кат, wt: 18}
+      - {en: Che, ru: Че, wt: 18}
+      - {en: Chi, ru: Чи, wt: 18}
+      - {en: Chiem, ru: Чием, wt: 18}
+      - {en: Chinh, ru: Чинх, wt: 18}
+      - {en: Co, ru: Ко, wt: 17}
+      - {en: Cong, ru: Конг, wt: 17}
+      - {en: Cu, ru: Ку, wt: 17}
+      - {en: Cuong, ru: Куонг, wt: 17}
+      - {en: Dam, ru: Дам, wt: 17}
+      - {en: Dan, ru: Дан, wt: 16}
+      - {en: Danh, ru: Данх, wt: 16}
+      - {en: Dau, ru: Дау, wt: 16}
+      - {en: De, ru: Де, wt: 16}
+      - {en: Diem, ru: Дием, wt: 16}
+      - {en: Dien, ru: Диен, wt: 15}
+      - {en: Dieu, ru: Диеу, wt: 15}
+      - {en: Doanh, ru: Доанх, wt: 15}
+      - {en: Dong, ru: Донг, wt: 15}
+      - {en: Du, ru: Ду, wt: 15}
+      - {en: Duc, ru: Дук, wt: 15}
+      - {en: Dung, ru: Дунг, wt: 14}
+      - {en: Duy, ru: Дуй, wt: 14}
+      - {en: Giang, ru: Гианг, wt: 14}
+      - {en: Giao, ru: Гиао, wt: 14}
+      - {en: Giap, ru: Гиап, wt: 14}
+      - {en: Han, ru: Хан, wt: 14}
+      - {en: Hao, ru: Хао, wt: 14}
+      - {en: Hau, ru: Хау, wt: 13}
+      - {en: Hien, ru: Хиен, wt: 13}
+      - {en: Hiep, ru: Хиеп, wt: 13}
+      - {en: Hieu, ru: Хиеу, wt: 13}
+      - {en: Hoa, ru: Хоа, wt: 13}
+      - {en: Hoai, ru: Хоай, wt: 13}
+      - {en: Hoan, ru: Хоан, wt: 13}
+      - {en: Hong, ru: Хонг, wt: 13}
+      - {en: Hop, ru: Хоп, wt: 12}
+      - {en: Hung, ru: Хунг, wt: 12}
+      - {en: Huong, ru: Хуонг, wt: 12}
+      - {en: Huu, ru: Хуу, wt: 12}
+      - {en: Huy, ru: Хуй, wt: 12}
+      - {en: Huyen, ru: Хуен, wt: 12}
+      - {en: Kha, ru: Ха, wt: 12}
+      - {en: Khai, ru: Хай, wt: 12}
+      - {en: Kham, ru: Хам, wt: 12}
+      - {en: Khang, ru: Ханг, wt: 11}
+      - {en: Khanh, ru: Ханх, wt: 11}
+      - {en: Khiem, ru: Хием, wt: 11}
+      - {en: Khoa, ru: Хоа, wt: 11}
+      - {en: Khoi, ru: Хой, wt: 11}
+      - {en: Khue, ru: Хуе, wt: 11}
+      - {en: Kien, ru: Киен, wt: 11}
+      - {en: Kiet, ru: Киет, wt: 11}
+      - {en: Kinh, ru: Кинх, wt: 11}
+      - {en: Ky, ru: Кй, wt: 11}
+      - {en: Lac, ru: Лак, wt: 10}
+      - {en: Lang, ru: Ланг, wt: 10}
+      - {en: Lanh, ru: Ланх, wt: 10}
+      - {en: Lao, ru: Лао, wt: 10}
+      - {en: Lap, ru: Лап, wt: 10}
+      - {en: Liem, ru: Лием, wt: 10}
+      - {en: Linh, ru: Линх, wt: 10}
+      - {en: Loan, ru: Лоан, wt: 10}
+      - {en: Loc, ru: Лок, wt: 10}
+      - {en: Loi, ru: Лой, wt: 10}
+      - {en: Long, ru: Лонг, wt: 10}
+      - {en: Luan, ru: Луан, wt: 10}
+      - {en: Luat, ru: Луат, wt: 10}
+      - {en: Luyen, ru: Луен, wt: 9}
+      - {en: Manh, ru: Манх, wt: 9}
+      - {en: Mao, ru: Мао, wt: 9}
+      - {en: Mau, ru: Мау, wt: 9}
+      - {en: Minh, ru: Минх, wt: 9}
+      - {en: Moc, ru: Мок, wt: 9}
+      - {en: Mong, ru: Монг, wt: 9}
+      - {en: My, ru: Мй, wt: 9}
+      - {en: Nam, ru: Нам, wt: 9}
+      - {en: Ngan, ru: Нган, wt: 9}
+      - {en: Nghia, ru: Нгхиа, wt: 9}
+      - {en: Ngoc, ru: Нгок, wt: 9}
+      - {en: Ngu, ru: Нгу, wt: 9}
+      - {en: Nhan, ru: Нхан, wt: 9}
+      - {en: Nhat, ru: Нхат, wt: 9}
+      - {en: Nhi, ru: Нхи, wt: 8}
+      - {en: Nhu, ru: Нху, wt: 8}
+      - {en: Nhung, ru: Нхунг, wt: 8}
+      - {en: Oanh, ru: Оанх, wt: 8}
+      - {en: Phap, ru: Фап, wt: 8}
+      - {en: Phat, ru: Фат, wt: 8}
+      - {en: Phien, ru: Фиен, wt: 8}
+      - {en: Phong, ru: Фонг, wt: 8}
+      - {en: Phuoc, ru: Фуок, wt: 8}
+      - {en: Phut, ru: Фут, wt: 8}
+      - {en: Quoc, ru: Квок, wt: 8}
+      - {en: Quy, ru: Квй, wt: 8}

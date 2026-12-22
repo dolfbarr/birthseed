@@ -1,0 +1,1774 @@
+# Onomastics shard 2/7: Anglo, African American, Western/Northern/Southern Europe, Greek & Celtic.
+culture_pools:
+  african_american:
+    first:
+      - {en: Jerome, ru: Джером, w: [780, 420, 140, 70]}
+      - {en: Denise, ru: Дениз, w: [860, 480, 110, 40]}
+      - {en: Tyrone, ru: Тайрон, w: [760, 520, 160, 60]}
+      - {en: Brenda, ru: Бренда, w: [840, 360, 70, 30]}
+      - {en: Derrick, ru: Деррик, w: [580, 820, 310, 120]}
+      - {en: Latoya, ru: Латойя, w: [140, 860, 210, 40]}
+      - {en: Terrence, ru: Терренс, w: [520, 760, 320, 140]}
+      - {en: Monique, ru: Моник, w: [360, 840, 340, 120]}
+      - {en: Marcus, ru: Маркус, w: [440, 860, 720, 480]}
+      - {en: Keisha, ru: Киша, w: [210, 820, 290, 70]}
+      - {en: Andre, ru: Андре, w: [560, 840, 460, 260]}
+      - {en: Aaliyah, ru: Алия, w: [20, 180, 940, 790]}
+      - {en: Darius, ru: Дариус, w: [180, 720, 780, 410]}
+      - {en: Brianna, ru: Брианна, w: [30, 460, 920, 460]}
+      - {en: Jamal, ru: Джамал, w: [260, 790, 540, 240]}
+      - {en: Imani, ru: Имани, w: [40, 320, 780, 680]}
+      - {en: Malik, ru: Малик, w: [80, 440, 860, 620]}
+      - {en: Nia, ru: Ниа, w: [60, 360, 760, 720]}
+      - {en: Isaiah, ru: Исайя, w: [120, 340, 880, 760]}
+      - {en: Simone, ru: Симона, w: [260, 580, 640, 540]}
+      - {en: Xavier, ru: Ксавьер, w: [110, 380, 780, 680]}
+      - {en: Gabrielle, ru: Габриэль, w: [140, 480, 760, 580]}
+      - {en: Jalen, ru: Джейлен, w: [10, 90, 890, 720]}
+      - {en: Maya, ru: Майя, w: [80, 320, 740, 820]}
+      - {en: Jayden, ru: Джейден, w: [10, 40, 860, 840]}
+      - {en: Zoe, ru: Зои, w: [40, 180, 660, 860]}
+      - {en: Elijah, ru: Элайджа, w: [90, 220, 790, 940]}
+      - {en: Amara, ru: Амара, w: [10, 80, 420, 880]}
+      - {en: Josiah, ru: Джосайя, w: [30, 90, 560, 820]}
+      - {en: Zuri, ru: Зури, w: [10, 40, 340, 920]}
+      - {en: Amir, ru: Амир, w: [20, 110, 480, 860]}
+      - {en: Naomi, ru: Наоми, w: [180, 310, 640, 840]}
+      - {en: Devin, ru: Девин, w: [60, 520, 740, 440]}
+      - {en: Destiny, ru: Дестини, w: [20, 280, 840, 480]}
+      - {en: Kobe, ru: Коби, w: [10, 20, 620, 580]}
+      - {en: Taylor, ru: Тейлор, w: [40, 420, 780, 520]}
+    last:
+      - {en: Washington, ru: Вашингтон, wt: 10000}
+      - {en: Jefferson, ru: Джефферсон, wt: 6373}
+      - {en: Williams, ru: Уильямс, wt: 4896}
+      - {en: Jackson, ru: Джексон, wt: 4061}
+      - {en: Brown, ru: Браун, wt: 3513}
+      - {en: Jones, ru: Джонс, wt: 3120}
+      - {en: Davis, ru: Дэвис, wt: 2823}
+      - {en: Johnson, ru: Джонсон, wt: 2588}
+      - {en: Robinson, ru: Робинсон, wt: 2397}
+      - {en: Harris, ru: Харрис, wt: 2239}
+      - {en: Thomas, ru: Томас, wt: 2104}
+      - {en: Lewis, ru: Льюис, wt: 1989}
+      - {en: Walker, ru: Уокер, wt: 1888}
+      - {en: Green, ru: Грин, wt: 1799}
+      - {en: Taylor, ru: Тейлор, wt: 1720}
+      - {en: Moore, ru: Мур, wt: 1649}
+      - {en: Wilson, ru: Уилсон, wt: 1586}
+      - {en: Anderson, ru: Андерсон, wt: 1528}
+      - {en: Wright, ru: Райт, wt: 1475}
+      - {en: White, ru: Уайт, wt: 1427}
+      - {en: King, ru: Кинг, wt: 1382}
+      - {en: Scott, ru: Скотт, wt: 1341}
+      - {en: Carter, ru: Картер, wt: 1303}
+      - {en: Mitchell, ru: Митчелл, wt: 1267}
+      - {en: Hill, ru: Хилл, wt: 1234}
+      - {en: Clark, ru: Кларк, wt: 1203}
+      - {en: Adams, ru: Адамс, wt: 1174}
+      - {en: Hall, ru: Холл, wt: 1146}
+      - {en: Young, ru: Янг, wt: 1121}
+      - {en: Allen, ru: Аллен, wt: 1096}
+      - {en: Freeman, ru: Фримен, wt: 1073}
+      - {en: Brooks, ru: Брукс, wt: 1051}
+      - {en: Coleman, ru: Коулман, wt: 1030}
+      - {en: Jenkins, ru: Дженкинс, wt: 1011}
+      - {en: Banks, ru: Бэнкс, wt: 992}
+      - {en: Booker, ru: Букер, wt: 974}
+      - {en: Simmons, ru: Симмонс, wt: 956}
+      - {en: Bryant, ru: Брайант, wt: 940}
+      - {en: Bell, ru: Белл, wt: 924}
+      - {en: Howard, ru: Ховард, wt: 909}
+      - {en: Turner, ru: Тёрнер, wt: 895}
+      - {en: Parker, ru: Паркер, wt: 881}
+      - {en: Collins, ru: Коллинз, wt: 867}
+      - {en: Edwards, ru: Эдвардс, wt: 855}
+      - {en: Morris, ru: Моррис, wt: 842}
+      - {en: Rogers, ru: Роджерс, wt: 830}
+      - {en: Morgan, ru: Морган, wt: 819}
+      - {en: Cooper, ru: Купер, wt: 808}
+      - {en: Reed, ru: Рид, wt: 797}
+      - {en: Bailey, ru: Бейли, wt: 786}
+      - {en: Ward, ru: Уорд, wt: 776}
+      - {en: Richardson, ru: Ричардсон, wt: 767}
+      - {en: Wood, ru: Вуд, wt: 757}
+      - {en: Watson, ru: Уотсон, wt: 748}
+      - {en: Bennett, ru: Беннетт, wt: 739}
+      - {en: Gray, ru: Грей, wt: 731}
+      - {en: James, ru: Джеймс, wt: 722}
+      - {en: Hughes, ru: Хьюз, wt: 714}
+      - {en: Price, ru: Прайс, wt: 706}
+      - {en: Long, ru: Лонг, wt: 699}
+      - {en: Foster, ru: Фостер, wt: 691}
+      - {en: Sanders, ru: Сандерс, wt: 684}
+      - {en: Ross, ru: Росс, wt: 677}
+      - {en: Powell, ru: Пауэлл, wt: 670}
+      - {en: Russell, ru: Расселл, wt: 663}
+      - {en: Perry, ru: Перри, wt: 657}
+      - {en: Butler, ru: Батлер, wt: 650}
+      - {en: Barnes, ru: Барнс, wt: 644}
+      - {en: Henderson, ru: Хендерсон, wt: 638}
+      - {en: Patterson, ru: Паттерсон, wt: 632}
+      - {en: Jordan, ru: Джордан, wt: 626}
+      - {en: Reynolds, ru: Рейнольдс, wt: 620}
+      - {en: Hamilton, ru: Гамильтон, wt: 615}
+      - {en: Graham, ru: Грэм, wt: 610}
+      - {en: Wallace, ru: Уоллес, wt: 604}
+      - {en: Woods, ru: Вудс, wt: 599}
+      - {en: Cole, ru: Коул, wt: 594}
+      - {en: West, ru: Уэст, wt: 589}
+      - {en: Hayes, ru: Хейз, wt: 584}
+      - {en: Alexander, ru: Александр, wt: 579}
+      - {en: Griffin, ru: Гриффин, wt: 575}
+      - {en: Ford, ru: Форд, wt: 570}
+      - {en: Gibson, ru: Гибсон, wt: 566}
+      - {en: Ellis, ru: Эллис, wt: 561}
+      - {en: Marshall, ru: Маршалл, wt: 557}
+      - {en: Owens, ru: Оуэнс, wt: 553}
+      - {en: Harrison, ru: Харрисон, wt: 549}
+      - {en: Wells, ru: Уэллс, wt: 545}
+      - {en: Webb, ru: Уэбб, wt: 541}
+      - {en: Simpson, ru: Симпсон, wt: 537}
+  anglo:
+    first:
+      - {en: James, ru: Джеймс, w: [980, 820, 620, 660]}
+      - {en: Mary, ru: Мэри, w: [960, 480, 180, 140]}
+      - {en: Robert, ru: Роберт, w: [950, 740, 290, 180]}
+      - {en: Lisa, ru: Лиза, w: [940, 740, 120, 40]}
+      - {en: John, ru: Джон, w: [960, 760, 420, 320]}
+      - {en: Susan, ru: Сьюзан, w: [880, 360, 70, 30]}
+      - {en: Michael, ru: Майкл, w: [990, 990, 690, 410]}
+      - {en: Karen, ru: Карен, w: [860, 440, 110, 30]}
+      - {en: David, ru: Дэвид, w: [940, 860, 560, 380]}
+      - {en: Patricia, ru: Патрисия, w: [840, 320, 80, 40]}
+      - {en: William, ru: Уильям, w: [840, 650, 680, 760]}
+      - {en: Jennifer, ru: Дженнифер, w: [420, 990, 420, 110]}
+      - {en: Richard, ru: Ричард, w: [820, 520, 170, 90]}
+      - {en: Jessica, ru: Джессика, w: [120, 980, 680, 140]}
+      - {en: Thomas, ru: Томас, w: [760, 620, 480, 440]}
+      - {en: Ashley, ru: Эшли, w: [40, 940, 720, 130]}
+      - {en: Christopher, ru: Кристофер, w: [640, 980, 640, 260]}
+      - {en: Amanda, ru: Аманда, w: [140, 920, 460, 90]}
+      - {en: Matthew, ru: Мэттью, w: [380, 940, 740, 360]}
+      - {en: Sarah, ru: Сара, w: [380, 880, 720, 420]}
+      - {en: Joshua, ru: Джошуа, w: [110, 860, 840, 310]}
+      - {en: Emily, ru: Эмили, w: [140, 580, 980, 640]}
+      - {en: Andrew, ru: Эндрю, w: [360, 820, 660, 320]}
+      - {en: Hannah, ru: Ханна, w: [90, 380, 880, 540]}
+      - {en: Daniel, ru: Дэниел, w: [560, 840, 740, 540]}
+      - {en: Madison, ru: Мэдисон, w: [10, 140, 920, 420]}
+      - {en: Ryan, ru: Райан, w: [140, 790, 690, 340]}
+      - {en: Abigail, ru: Эбигейл, w: [60, 240, 790, 610]}
+      - {en: Ethan, ru: Итан, w: [40, 180, 890, 680]}
+      - {en: Olivia, ru: Оливия, w: [50, 180, 760, 990]}
+      - {en: Noah, ru: Ноа, w: [30, 120, 760, 980]}
+      - {en: Emma, ru: Эмма, w: [90, 190, 840, 960]}
+      - {en: Liam, ru: Лиам, w: [20, 80, 580, 990]}
+      - {en: Charlotte, ru: Шарлотта, w: [140, 160, 410, 940]}
+      - {en: Oliver, ru: Оливер, w: [60, 110, 420, 920]}
+      - {en: Amelia, ru: Амелия, w: [60, 110, 380, 920]}
+      - {en: Lucas, ru: Лукас, w: [40, 130, 540, 860]}
+      - {en: Sophia, ru: София, w: [50, 120, 680, 890]}
+      - {en: Henry, ru: Генри, w: [280, 190, 340, 840]}
+      - {en: Claire, ru: Клэр, w: [180, 290, 520, 660]}
+      - {en: Owen, ru: Оуэн, w: [60, 110, 490, 720]}
+      - {en: Grace, ru: Грейс, w: [190, 210, 620, 710]}
+      - {en: Caleb, ru: Калеб, w: [40, 220, 640, 580]}
+      - {en: Chloe, ru: Хлоя, w: [30, 140, 720, 680]}
+      - {en: Samuel, ru: Сэмюэл, w: [310, 460, 620, 610]}
+      - {en: Maya, ru: Майя, w: [20, 120, 560, 740]}
+      - {en: Theodore, ru: Теодор, w: [110, 70, 160, 820]}
+      - {en: Evelyn, ru: Эвелин, w: [210, 110, 290, 860]}
+    last:
+      - {en: Smith, ru: Смит, wt: 10000}
+      - {en: Johnson, ru: Джонсон, wt: 6643}
+      - {en: Williams, ru: Уильямс, wt: 5230}
+      - {en: Brown, ru: Браун, wt: 4414}
+      - {en: Jones, ru: Джонс, wt: 3869}
+      - {en: Miller, ru: Миллер, wt: 3474}
+      - {en: Davis, ru: Дэвис, wt: 3172}
+      - {en: Wilson, ru: Уилсон, wt: 2932}
+      - {en: Anderson, ru: Андерсон, wt: 2735}
+      - {en: Thomas, ru: Томас, wt: 2570}
+      - {en: Taylor, ru: Тейлор, wt: 2430}
+      - {en: Moore, ru: Мур, wt: 2308}
+      - {en: Jackson, ru: Джексон, wt: 2202}
+      - {en: Martin, ru: Мартин, wt: 2108}
+      - {en: Thompson, ru: Томпсон, wt: 2024}
+      - {en: White, ru: Уайт, wt: 1948}
+      - {en: Harris, ru: Харрис, wt: 1879}
+      - {en: Clark, ru: Кларк, wt: 1817}
+      - {en: Lewis, ru: Льюис, wt: 1760}
+      - {en: Robinson, ru: Робинсон, wt: 1708}
+      - {en: Walker, ru: Уокер, wt: 1659}
+      - {en: Young, ru: Янг, wt: 1614}
+      - {en: Allen, ru: Аллен, wt: 1572}
+      - {en: King, ru: Кинг, wt: 1533}
+      - {en: Wright, ru: Райт, wt: 1497}
+      - {en: Scott, ru: Скотт, wt: 1463}
+      - {en: Hill, ru: Хилл, wt: 1431}
+      - {en: Green, ru: Грин, wt: 1400}
+      - {en: Adams, ru: Адамс, wt: 1371}
+      - {en: Nelson, ru: Нельсон, wt: 1344}
+      - {en: Baker, ru: Бейкер, wt: 1319}
+      - {en: Hall, ru: Холл, wt: 1294}
+      - {en: Campbell, ru: Кэмпбелл, wt: 1271}
+      - {en: Mitchell, ru: Митчелл, wt: 1249}
+      - {en: Carter, ru: Картер, wt: 1227}
+      - {en: Roberts, ru: Робертс, wt: 1207}
+      - {en: Turner, ru: Тёрнер, wt: 1188}
+      - {en: Phillips, ru: Филлипс, wt: 1169}
+      - {en: Parker, ru: Паркер, wt: 1152}
+      - {en: Evans, ru: Эванс, wt: 1134}
+      - {en: Edwards, ru: Эдвардс, wt: 1118}
+      - {en: Collins, ru: Коллинз, wt: 1102}
+      - {en: Stewart, ru: Стюарт, wt: 1087}
+      - {en: Morris, ru: Моррис, wt: 1072}
+      - {en: Murphy, ru: Мерфи, wt: 1058}
+      - {en: Cook, ru: Кук, wt: 1045}
+      - {en: Rogers, ru: Роджерс, wt: 1031}
+      - {en: Morgan, ru: Морган, wt: 1019}
+      - {en: Peterson, ru: Питерсон, wt: 1006}
+      - {en: Cooper, ru: Купер, wt: 995}
+      - {en: Reed, ru: Рид, wt: 983}
+      - {en: Bailey, ru: Бейли, wt: 972}
+      - {en: Bell, ru: Белл, wt: 961}
+      - {en: Kelly, ru: Келли, wt: 950}
+      - {en: Howard, ru: Ховард, wt: 940}
+      - {en: Ward, ru: Уорд, wt: 930}
+      - {en: Cox, ru: Кокс, wt: 921}
+      - {en: Richardson, ru: Ричардсон, wt: 911}
+      - {en: Wood, ru: Вуд, wt: 902}
+      - {en: Watson, ru: Уотсон, wt: 893}
+      - {en: Brooks, ru: Брукс, wt: 884}
+      - {en: Bennett, ru: Беннетт, wt: 876}
+      - {en: Gray, ru: Грей, wt: 868}
+      - {en: James, ru: Джеймс, wt: 860}
+      - {en: Hughes, ru: Хьюз, wt: 852}
+      - {en: Price, ru: Прайс, wt: 844}
+      - {en: Myers, ru: Майерс, wt: 837}
+      - {en: Long, ru: Лонг, wt: 830}
+      - {en: Foster, ru: Фостер, wt: 822}
+      - {en: Sanders, ru: Сандерс, wt: 815}
+      - {en: Ross, ru: Росс, wt: 809}
+      - {en: Powell, ru: Пауэлл, wt: 802}
+      - {en: Sullivan, ru: Салливан, wt: 795}
+      - {en: Russell, ru: Расселл, wt: 789}
+      - {en: Jenkins, ru: Дженкинс, wt: 783}
+      - {en: Perry, ru: Перри, wt: 777}
+      - {en: Butler, ru: Батлер, wt: 771}
+      - {en: Barnes, ru: Барнс, wt: 765}
+      - {en: Fisher, ru: Фишер, wt: 759}
+      - {en: Henderson, ru: Хендерсон, wt: 754}
+      - {en: Coleman, ru: Коулман, wt: 748}
+      - {en: Simmons, ru: Симмонс, wt: 743}
+      - {en: Patterson, ru: Паттерсон, wt: 737}
+      - {en: Jordan, ru: Джордан, wt: 732}
+      - {en: Reynolds, ru: Рейнольдс, wt: 727}
+      - {en: Hamilton, ru: Гамильтон, wt: 722}
+      - {en: Graham, ru: Грэм, wt: 717}
+      - {en: Wallace, ru: Уоллес, wt: 712}
+      - {en: Woods, ru: Вудс, wt: 708}
+      - {en: Cole, ru: Коул, wt: 703}
+      - {en: West, ru: Уэст, wt: 698}
+      - {en: Hayes, ru: Хейз, wt: 694}
+      - {en: Bryant, ru: Брайант, wt: 690}
+      - {en: Alexander, ru: Александр, wt: 685}
+      - {en: Griffin, ru: Гриффин, wt: 681}
+      - {en: Ford, ru: Форд, wt: 677}
+      - {en: Gibson, ru: Гибсон, wt: 673}
+      - {en: Ellis, ru: Эллис, wt: 669}
+      - {en: Stevens, ru: Стивенс, wt: 665}
+      - {en: Murray, ru: Мюррей, wt: 661}
+      - {en: Marshall, ru: Маршалл, wt: 657}
+      - {en: Owens, ru: Оуэнс, wt: 653}
+      - {en: Harrison, ru: Харрисон, wt: 649}
+      - {en: Freeman, ru: Фримен, wt: 646}
+      - {en: Wells, ru: Уэллс, wt: 642}
+      - {en: Webb, ru: Уэбб, wt: 638}
+      - {en: Simpson, ru: Симпсон, wt: 635}
+      - {en: Tucker, ru: Такер, wt: 631}
+      - {en: Porter, ru: Портер, wt: 628}
+      - {en: Hunter, ru: Хантер, wt: 625}
+      - {en: Hicks, ru: Хикс, wt: 621}
+      - {en: Crawford, ru: Кроуфорд, wt: 618}
+      - {en: Henry, ru: Генри, wt: 615}
+      - {en: Boyd, ru: Бойд, wt: 612}
+      - {en: Mason, ru: Мейсон, wt: 608}
+      - {en: Kennedy, ru: Кеннеди, wt: 605}
+      - {en: Warren, ru: Уоррен, wt: 602}
+      - {en: Dixon, ru: Диксон, wt: 599}
+      - {en: Burns, ru: Бёрнс, wt: 596}
+      - {en: Gordon, ru: Гордон, wt: 593}
+      - {en: Shaw, ru: Шоу, wt: 590}
+      - {en: Holmes, ru: Холмс, wt: 588}
+      - {en: Rice, ru: Райс, wt: 585}
+      - {en: Robertson, ru: Робертсон, wt: 582}
+      - {en: Hunt, ru: Хант, wt: 579}
+      - {en: Black, ru: Блэк, wt: 576}
+      - {en: Daniels, ru: Дэниелс, wt: 574}
+      - {en: Palmer, ru: Палмер, wt: 571}
+      - {en: Mills, ru: Миллс, wt: 569}
+      - {en: Nichols, ru: Николс, wt: 566}
+      - {en: Grant, ru: Грант, wt: 563}
+      - {en: Knight, ru: Найт, wt: 561}
+      - {en: Ferguson, ru: Фергюсон, wt: 558}
+      - {en: Rose, ru: Роуз, wt: 556}
+      - {en: Stone, ru: Стоун, wt: 553}
+      - {en: Hawkins, ru: Хокинс, wt: 551}
+      - {en: Dunn, ru: Данн, wt: 549}
+      - {en: Perkins, ru: Перкинс, wt: 546}
+      - {en: Hudson, ru: Хадсон, wt: 544}
+      - {en: Spencer, ru: Спенсер, wt: 542}
+      - {en: Gardner, ru: Гарднер, wt: 539}
+      - {en: Stephens, ru: Стивенс, wt: 537}
+      - {en: Payne, ru: Пейн, wt: 535}
+      - {en: Pierce, ru: Пирс, wt: 533}
+      - {en: Berry, ru: Берри, wt: 531}
+      - {en: Matthews, ru: Мэтьюз, wt: 528}
+      - {en: Arnold, ru: Арнольд, wt: 526}
+      - {en: Willis, ru: Уиллис, wt: 524}
+      - {en: Ray, ru: Рэй, wt: 522}
+      - {en: Watkins, ru: Уоткинс, wt: 520}
+      - {en: Olson, ru: Олсон, wt: 518}
+      - {en: Carroll, ru: Кэрролл, wt: 516}
+      - {en: Duncan, ru: Дункан, wt: 514}
+      - {en: Snyder, ru: Снайдер, wt: 512}
+      - {en: Hart, ru: Харт, wt: 510}
+      - {en: Cunningham, ru: Каннингем, wt: 508}
+      - {en: Bradley, ru: Брэдли, wt: 506}
+      - {en: Lane, ru: Лейн, wt: 504}
+      - {en: Andrews, ru: Эндрюс, wt: 503}
+      - {en: Harper, ru: Харпер, wt: 501}
+      - {en: Fox, ru: Фокс, wt: 499}
+      - {en: Riley, ru: Райли, wt: 497}
+      - {en: Armstrong, ru: Армстронг, wt: 495}
+      - {en: Carpenter, ru: Карпентер, wt: 493}
+      - {en: Weaver, ru: Уивер, wt: 492}
+      - {en: Greene, ru: Грин, wt: 490}
+      - {en: Lawrence, ru: Лоуренс, wt: 488}
+      - {en: Elliott, ru: Эллиотт, wt: 486}
+      - {en: Sims, ru: Симс, wt: 485}
+      - {en: Austin, ru: Остин, wt: 483}
+      - {en: Peters, ru: Питерс, wt: 481}
+      - {en: Kelley, ru: Келли, wt: 480}
+      - {en: Franklin, ru: Франклин, wt: 478}
+      - {en: Lawson, ru: Лоусон, wt: 477}
+      - {en: Fields, ru: Филдс, wt: 475}
+      - {en: Ryan, ru: Райан, wt: 473}
+      - {en: Carr, ru: Карр, wt: 472}
+      - {en: Wheeler, ru: Уилер, wt: 470}
+      - {en: Chapman, ru: Чепмен, wt: 469}
+      - {en: Oliver, ru: Оливер, wt: 467}
+      - {en: Montgomery, ru: Монтгомери, wt: 466}
+      - {en: Richards, ru: Ричардс, wt: 464}
+      - {en: Williamson, ru: Уильямсон, wt: 463}
+      - {en: Johnston, ru: Джонстон, wt: 461}
+      - {en: Banks, ru: Бэнкс, wt: 460}
+      - {en: Bishop, ru: Бишоп, wt: 458}
+      - {en: McCoy, ru: Маккой, wt: 457}
+      - {en: Howell, ru: Хауэлл, wt: 455}
+      - {en: Morrison, ru: Моррисон, wt: 454}
+      - {en: Harvey, ru: Харви, wt: 452}
+      - {en: Little, ru: Литтл, wt: 451}
+      - {en: Burton, ru: Бёртон, wt: 450}
+      - {en: Stanley, ru: Стэнли, wt: 448}
+      - {en: George, ru: Джордж, wt: 447}
+      - {en: Jacobs, ru: Джейкобс, wt: 446}
+      - {en: Reid, ru: Рид, wt: 444}
+      - {en: Fuller, ru: Фуллер, wt: 443}
+      - {en: Lynch, ru: Линч, wt: 442}
+      - {en: Dean, ru: Дин, wt: 440}
+      - {en: Gilbert, ru: Гилберт, wt: 439}
+      - {en: Garrett, ru: Гарретт, wt: 438}
+      - {en: Welch, ru: Уэлч, wt: 436}
+      - {en: Larson, ru: Ларсон, wt: 435}
+      - {en: Frazier, ru: Фрейзер, wt: 434}
+      - {en: Burke, ru: Бёрк, wt: 433}
+      - {en: Hanson, ru: Хансон, wt: 431}
+      - {en: Day, ru: Дэй, wt: 430}
+      - {en: Bowman, ru: Боуман, wt: 429}
+      - {en: Fowler, ru: Фаулер, wt: 428}
+      - {en: Brewer, ru: Брюэр, wt: 426}
+      - {en: Carlson, ru: Карлсон, wt: 425}
+      - {en: Pearson, ru: Пирсон, wt: 424}
+      - {en: Holland, ru: Холланд, wt: 423}
+      - {en: Douglas, ru: Дуглас, wt: 422}
+      - {en: Fleming, ru: Флеминг, wt: 421}
+      - {en: Byrd, ru: Бёрд, wt: 419}
+      - {en: Davidson, ru: Дэвидсон, wt: 418}
+      - {en: Hopkins, ru: Хопкинс, wt: 417}
+      - {en: May, ru: Мэй, wt: 416}
+      - {en: Terry, ru: Терри, wt: 415}
+  dutch_flemish:
+    first:
+      - {en: Johannes, ru: Йоханнес, w: [920, 620, 280, 140]}
+      - {en: Johanna, ru: Йоханна, w: [920, 480, 160, 80]}
+      - {en: Hendrik, ru: Хендрик, w: [880, 520, 210, 120]}
+      - {en: Maria, ru: Мария, w: [940, 520, 210, 120]}
+      - {en: Pieter, ru: Питер, w: [840, 680, 320, 160]}
+      - {en: Ingrid, ru: Ингрид, w: [860, 440, 110, 40]}
+      - {en: Jeroen, ru: Йерун, w: [320, 920, 420, 110]}
+      - {en: Esther, ru: Эстер, w: [480, 890, 420, 160]}
+      - {en: Dennis, ru: Деннис, w: [140, 890, 520, 140]}
+      - {en: Sanne, ru: Санне, w: [120, 880, 920, 420]}
+      - {en: Bram, ru: Брам, w: [180, 540, 840, 720]}
+      - {en: Anouk, ru: Анук, w: [80, 760, 860, 460]}
+      - {en: Daan, ru: Дан, w: [60, 280, 960, 820]}
+      - {en: Lotte, ru: Лотте, w: [60, 380, 940, 760]}
+      - {en: Sem, ru: Сем, w: [20, 110, 920, 860]}
+      - {en: Sophie, ru: Софи, w: [120, 360, 960, 920]}
+      - {en: Lucas, ru: Лукас, w: [40, 180, 840, 940]}
+      - {en: Emma, ru: Эмма, w: [90, 240, 920, 980]}
+      - {en: Noah, ru: Ноа, w: [20, 80, 640, 980]}
+      - {en: Julia, ru: Юлия, w: [140, 320, 880, 960]}
+      - {en: Liam, ru: Лиам, w: [10, 60, 480, 920]}
+      - {en: Mila, ru: Мила, w: [20, 90, 560, 940]}
+      - {en: Milan, ru: Милан, w: [20, 120, 790, 880]}
+      - {en: Tess, ru: Тесс, w: [20, 110, 640, 890]}
+      - {en: Thijs, ru: Тейс, w: [90, 420, 880, 640]}
+      - {en: Eva, ru: Ева, w: [220, 480, 820, 780]}
+      - {en: Willem, ru: Виллем, w: [680, 480, 360, 280]}
+      - {en: Fleur, ru: Флёр, w: [60, 340, 790, 660]}
+      - {en: Jan, ru: Ян, w: [940, 620, 310, 190]}
+      - {en: Noor, ru: Нор, w: [40, 160, 580, 840]}
+      - {en: Koen, ru: Кун, w: [160, 580, 760, 520]}
+      - {en: Yara, ru: Яра, w: [10, 80, 460, 860]}
+    last:
+      - {en: De Jong, ru: Де Йонг, wt: 10000}
+      - {en: Jansen, ru: Йансен, wt: 6242}
+      - {en: De Vries, ru: Де Фрис, wt: 4738}
+      - {en: Van den Berg, ru: Фан ден Берг, wt: 3896}
+      - {en: Van Dijk, ru: Фан Дийк, wt: 3347}
+      - {en: Bakker, ru: Баккер, wt: 2957}
+      - {en: Janssen, ru: Йанссен, wt: 2663}
+      - {en: Visser, ru: Фиссер, wt: 2432}
+      - {en: Smit, ru: Смит, wt: 2244}
+      - {en: Meijer, ru: Маййер, wt: 2089}
+      - {en: De Boer, ru: Де Боер, wt: 1958}
+      - {en: Mulder, ru: Мулдер, wt: 1846}
+      - {en: De Groot, ru: Де Грут, wt: 1748}
+      - {en: Bos, ru: Бос, wt: 1662}
+      - {en: Vos, ru: Фос, wt: 1586}
+      - {en: Peters, ru: Питерс, wt: 1518}
+      - {en: Hendriks, ru: Хендрикс, wt: 1456}
+      - {en: Van Leeuwen, ru: Фан Леойвен, wt: 1401}
+      - {en: Dekker, ru: Деккер, wt: 1350}
+      - {en: Brouwer, ru: Брувер, wt: 1304}
+      - {en: De Wit, ru: Де Вит, wt: 1262}
+      - {en: Dijkstra, ru: Дийкстра, wt: 1222}
+      - {en: Smits, ru: Смиц, wt: 1186}
+      - {en: De Graaf, ru: Де Грааф, wt: 1152}
+      - {en: Van der Meer, ru: Фан дер Мир, wt: 1120}
+      - {en: Van der Linden, ru: Фан дер Линден, wt: 1091}
+      - {en: Kok, ru: Кок, wt: 1063}
+      - {en: Jacobs, ru: Джейкобс, wt: 1037}
+      - {en: De Haan, ru: Де Хаан, wt: 1013}
+      - {en: Vermeulen, ru: Фермойлен, wt: 990}
+      - {en: Van den Heuvel, ru: Фан ден Хойфел, wt: 968}
+      - {en: Van der Veen, ru: Фан дер Фин, wt: 947}
+      - {en: Van den Broek, ru: Фан ден Броек, wt: 928}
+      - {en: De Bruijn, ru: Де Бруийн, wt: 909}
+      - {en: De Bruin, ru: Де Бруин, wt: 891}
+      - {en: Van der Heijden, ru: Фан дер Хаййден, wt: 874}
+      - {en: Schouten, ru: Шутен, wt: 858}
+      - {en: Van Beek, ru: Фан Бик, wt: 843}
+      - {en: Willems, ru: Виллемс, wt: 828}
+      - {en: Van Vliet, ru: Фан Флит, wt: 814}
+      - {en: Van de Ven, ru: Фан де Фен, wt: 800}
+      - {en: Hoekstra, ru: Хоекстра, wt: 787}
+      - {en: Maas, ru: Маас, wt: 775}
+      - {en: Verhoeven, ru: Ферхоефен, wt: 763}
+      - {en: Koster, ru: Костер, wt: 751}
+      - {en: Van Dam, ru: Фан Дам, wt: 740}
+      - {en: Van der Wal, ru: Фан дер Вал, wt: 729}
+      - {en: Prins, ru: Принс, wt: 719}
+      - {en: Blom, ru: Блом, wt: 709}
+      - {en: Huisman, ru: Хуисман, wt: 699}
+      - {en: Peeters, ru: Питерс, wt: 690}
+      - {en: De Jonge, ru: Де Йонге, wt: 681}
+      - {en: Kuipers, ru: Куиперс, wt: 672}
+      - {en: Van Veen, ru: Фан Фин, wt: 664}
+      - {en: Post, ru: Пост, wt: 655}
+      - {en: Kuiper, ru: Куипер, wt: 647}
+      - {en: Veenstra, ru: Финстра, wt: 640}
+      - {en: Kramer, ru: Крамер, wt: 632}
+      - {en: Van den Brink, ru: Фан ден Бринк, wt: 625}
+      - {en: Scholten, ru: Шолтен, wt: 618}
+      - {en: Van Wijk, ru: Фан Вийк, wt: 611}
+      - {en: Postma, ru: Постма, wt: 604}
+      - {en: Martens, ru: Мартенс, wt: 598}
+      - {en: Vink, ru: Финк, wt: 591}
+      - {en: De Ruiter, ru: Де Руитер, wt: 585}
+      - {en: Timmermans, ru: Тиммерманс, wt: 579}
+      - {en: Groen, ru: Гроен, wt: 573}
+      - {en: Gerritsen, ru: Геррицен, wt: 567}
+      - {en: Jonker, ru: Йонкер, wt: 562}
+      - {en: Van Loon, ru: Фан Лун, wt: 556}
+      - {en: Boer, ru: Боер, wt: 551}
+      - {en: Van der Velde, ru: Фан дер Фелде, wt: 546}
+      - {en: Willemsen, ru: Виллемсен, wt: 541}
+      - {en: Smeets, ru: Смиц, wt: 536}
+      - {en: De Lange, ru: Де Ланге, wt: 531}
+      - {en: De Vos, ru: Де Фос, wt: 526}
+      - {en: Bosch, ru: Бош, wt: 521}
+      - {en: Van Dongen, ru: Фан Донген, wt: 517}
+      - {en: Schipper, ru: Шиппер, wt: 512}
+      - {en: De Koning, ru: Де Конинг, wt: 508}
+      - {en: Van der Laan, ru: Фан дер Лаан, wt: 504}
+      - {en: Koning, ru: Конинг, wt: 500}
+      - {en: Driessen, ru: Дриссен, wt: 495}
+      - {en: Van Doorn, ru: Фан Дурн, wt: 491}
+      - {en: Hermans, ru: Херманс, wt: 488}
+      - {en: Evers, ru: Еферс, wt: 484}
+      - {en: Van den Bosch, ru: Фан ден Бош, wt: 480}
+      - {en: Van der Meulen, ru: Фан дер Мойлен, wt: 476}
+      - {en: Hofman, ru: Хофман, wt: 473}
+      - {en: Bosman, ru: Босман, wt: 469}
+      - {en: Van der Berg, ru: Ван дер Берг, wt: 465}
+  french:
+    first:
+      - {en: Jean, ru: Жан, w: [960, 420, 180, 150]}
+      - {en: Nathalie, ru: Натали, w: [960, 520, 90, 30]}
+      - {en: Michel, ru: Мишель, w: [920, 310, 70, 40]}
+      - {en: Sylvie, ru: Сильви, w: [940, 280, 50, 20]}
+      - {en: Philippe, ru: Филипп, w: [940, 520, 110, 50]}
+      - {en: Isabelle, ru: Изабель, w: [920, 540, 110, 40]}
+      - {en: Alain, ru: Ален, w: [880, 260, 60, 30]}
+      - {en: Catherine, ru: Катрин, w: [880, 340, 80, 30]}
+      - {en: Patrick, ru: Патрик, w: [860, 380, 80, 30]}
+      - {en: Valerie, ru: Валери, w: [860, 460, 70, 20]}
+      - {en: Nicolas, ru: Николя, w: [280, 960, 740, 260]}
+      - {en: Celine, ru: Селин, w: [240, 960, 280, 70]}
+      - {en: Julien, ru: Жюльен, w: [160, 940, 620, 220]}
+      - {en: Aurelie, ru: Орели, w: [90, 940, 320, 60]}
+      - {en: Sebastien, ru: Себастьян, w: [220, 920, 360, 110]}
+      - {en: Emilie, ru: Эмили, w: [140, 920, 480, 120]}
+      - {en: Thomas, ru: Тома, w: [180, 780, 940, 440]}
+      - {en: Julie, ru: Жюли, w: [160, 880, 680, 220]}
+      - {en: Alexandre, ru: Александр, w: [190, 820, 860, 380]}
+      - {en: Camille, ru: Камиль, w: [110, 540, 960, 620]}
+      - {en: Lucas, ru: Люка, w: [40, 180, 980, 780]}
+      - {en: Lea, ru: Леа, w: [40, 220, 980, 640]}
+      - {en: Hugo, ru: Юго, w: [60, 220, 940, 720]}
+      - {en: Manon, ru: Манон, w: [30, 190, 940, 540]}
+      - {en: Theo, ru: Тео, w: [20, 110, 890, 680]}
+      - {en: Chloe, ru: Хлоя, w: [20, 180, 920, 660]}
+      - {en: Nathan, ru: Натан, w: [20, 90, 860, 740]}
+      - {en: Ines, ru: Инес, w: [40, 160, 860, 780]}
+      - {en: Gabriel, ru: Габриэль, w: [110, 180, 640, 990]}
+      - {en: Jade, ru: Жад, w: [10, 80, 620, 990]}
+      - {en: Leo, ru: Лео, w: [90, 140, 580, 960]}
+      - {en: Louise, ru: Луиза, w: [180, 140, 560, 960]}
+      - {en: Raphael, ru: Рафаэль, w: [90, 220, 620, 940]}
+      - {en: Emma, ru: Эмма, w: [60, 150, 880, 940]}
+      - {en: Louis, ru: Луи, w: [240, 180, 560, 920]}
+      - {en: Ambre, ru: Амбр, w: [10, 60, 420, 920]}
+      - {en: Arthur, ru: Артюр, w: [80, 160, 580, 890]}
+      - {en: Alice, ru: Алиса, w: [190, 220, 580, 890]}
+      - {en: Jules, ru: Жюль, w: [120, 130, 540, 880]}
+      - {en: Rose, ru: Роза, w: [160, 110, 360, 860]}
+      - {en: Antoine, ru: Антуан, w: [120, 150, 180, 160]}
+      - {en: Claire, ru: Клэр, w: [120, 150, 180, 160]}
+    last:
+      - {en: Martin, ru: Мартин, wt: 10000}
+      - {en: Bernard, ru: Бернар, wt: 6242}
+      - {en: Thomas, ru: Томас, wt: 4738}
+      - {en: Petit, ru: Петит, wt: 3896}
+      - {en: Robert, ru: Роберт, wt: 3347}
+      - {en: Richard, ru: Ришард, wt: 2957}
+      - {en: Durand, ru: Дуранд, wt: 2663}
+      - {en: Dubois, ru: Дюбуа, wt: 2432}
+      - {en: Moreau, ru: Моро, wt: 2244}
+      - {en: Laurent, ru: Лоран, wt: 2089}
+      - {en: Simon, ru: Симон, wt: 1958}
+      - {en: Michel, ru: Мишель, wt: 1846}
+      - {en: Lefebvre, ru: Лефевр, wt: 1748}
+      - {en: Leroy, ru: Леруа, wt: 1662}
+      - {en: Roux, ru: Ру, wt: 1586}
+      - {en: David, ru: Давид, wt: 1518}
+      - {en: Bertrand, ru: Бертран, wt: 1456}
+      - {en: Morel, ru: Морель, wt: 1401}
+      - {en: Fournier, ru: Фурнье, wt: 1350}
+      - {en: Girard, ru: Жирар, wt: 1304}
+      - {en: Bonnet, ru: Бонне, wt: 1262}
+      - {en: Dupont, ru: Дюпон, wt: 1222}
+      - {en: Lambert, ru: Ламберт, wt: 1186}
+      - {en: Fontaine, ru: Фонтен, wt: 1152}
+      - {en: Rousseau, ru: Руссо, wt: 1120}
+      - {en: Vincent, ru: Венсан, wt: 1091}
+      - {en: Muller, ru: Муллер, wt: 1063}
+      - {en: Lefevre, ru: Лефевр, wt: 1037}
+      - {en: Faure, ru: Фауре, wt: 1013}
+      - {en: Andre, ru: Андре, wt: 990}
+      - {en: Mercier, ru: Мерсье, wt: 968}
+      - {en: Blanc, ru: Блан, wt: 947}
+      - {en: Guerin, ru: Герен, wt: 928}
+      - {en: Boyer, ru: Буайе, wt: 909}
+      - {en: Garnier, ru: Гарнье, wt: 891}
+      - {en: Chevalier, ru: Шевалье, wt: 874}
+      - {en: Francois, ru: Франсуа, wt: 858}
+      - {en: Legrand, ru: Легранд, wt: 843}
+      - {en: Gauthier, ru: Гаутиер, wt: 828}
+      - {en: Garcia, ru: Гарсия, wt: 814}
+      - {en: Perrin, ru: Перрин, wt: 800}
+      - {en: Robin, ru: Робин, wt: 787}
+      - {en: Clement, ru: Клемент, wt: 775}
+      - {en: Morin, ru: Морин, wt: 763}
+      - {en: Nicolas, ru: Николас, wt: 751}
+      - {en: Henry, ru: Генри, wt: 740}
+      - {en: Roussel, ru: Руссел, wt: 729}
+      - {en: Mathieu, ru: Матиеу, wt: 719}
+      - {en: Gautier, ru: Гаутиер, wt: 709}
+      - {en: Masson, ru: Массон, wt: 699}
+      - {en: Marchand, ru: Маршанд, wt: 690}
+      - {en: Duval, ru: Дувал, wt: 681}
+      - {en: Denis, ru: Денис, wt: 672}
+      - {en: Dumont, ru: Думонт, wt: 664}
+      - {en: Marie, ru: Марие, wt: 655}
+      - {en: Lemaire, ru: Лемайре, wt: 647}
+      - {en: Noel, ru: Ноел, wt: 640}
+      - {en: Meyer, ru: Майер, wt: 632}
+      - {en: Dufour, ru: Дуфур, wt: 625}
+      - {en: Meunier, ru: Меуниер, wt: 618}
+      - {en: Brun, ru: Брун, wt: 611}
+      - {en: Blanchard, ru: Бланшард, wt: 604}
+      - {en: Giraud, ru: Гирауд, wt: 598}
+      - {en: Joly, ru: Жолй, wt: 591}
+      - {en: Riviere, ru: Ривиере, wt: 585}
+      - {en: Lucas, ru: Лукас, wt: 579}
+      - {en: Brunet, ru: Брунет, wt: 573}
+      - {en: Gaillard, ru: Гайллард, wt: 567}
+      - {en: Barbier, ru: Барбиер, wt: 562}
+      - {en: Arnaud, ru: Арнауд, wt: 556}
+      - {en: Martinez, ru: Мартинес, wt: 551}
+      - {en: Gerard, ru: Герард, wt: 546}
+      - {en: Roche, ru: Роше, wt: 541}
+      - {en: Renard, ru: Ренард, wt: 536}
+      - {en: Schmitt, ru: Шмитт, wt: 531}
+      - {en: Roy, ru: Рой, wt: 526}
+      - {en: Leroux, ru: Лерукс, wt: 521}
+      - {en: Colin, ru: Колин, wt: 517}
+      - {en: Vidal, ru: Видал, wt: 512}
+      - {en: Caron, ru: Карон, wt: 508}
+      - {en: Picard, ru: Пикард, wt: 504}
+      - {en: Roger, ru: Рогер, wt: 500}
+      - {en: Fabre, ru: Фабре, wt: 495}
+      - {en: Aubert, ru: Ауберт, wt: 491}
+      - {en: Lemoine, ru: Лемуане, wt: 488}
+      - {en: Renaud, ru: Ренауд, wt: 484}
+      - {en: Dumas, ru: Думас, wt: 480}
+      - {en: Lacroix, ru: Лакруакс, wt: 476}
+      - {en: Olivier, ru: Оливиер, wt: 473}
+      - {en: Philippe, ru: Филиппе, wt: 469}
+      - {en: Bourgeois, ru: Бургеуас, wt: 465}
+      - {en: Pierre, ru: Пиерре, wt: 462}
+      - {en: Benoit, ru: Бенуат, wt: 459}
+      - {en: Rey, ru: Рей, wt: 455}
+      - {en: Leclerc, ru: Леклерк, wt: 452}
+      - {en: Payet, ru: Пайет, wt: 449}
+      - {en: Rolland, ru: Ролланд, wt: 446}
+      - {en: Leclercq, ru: Леклеркк, wt: 443}
+      - {en: Guillaume, ru: Гуиллауме, wt: 440}
+      - {en: Lecomte, ru: Лекомте, wt: 437}
+      - {en: Lopez, ru: Лопес, wt: 434}
+      - {en: Jean, ru: Жеан, wt: 431}
+      - {en: Dupuy, ru: Дупуй, wt: 428}
+      - {en: Guillot, ru: Гуиллот, wt: 425}
+      - {en: Hubert, ru: Хуберт, wt: 422}
+      - {en: Berger, ru: Бергер, wt: 420}
+      - {en: Carpentier, ru: Карпентиер, wt: 417}
+      - {en: Sanchez, ru: Санчес, wt: 414}
+      - {en: Dupuis, ru: Дупуис, wt: 412}
+      - {en: Moulin, ru: Мулин, wt: 409}
+      - {en: Louis, ru: Луис, wt: 407}
+      - {en: Deschamps, ru: Десшампс, wt: 404}
+      - {en: Huet, ru: Хует, wt: 402}
+      - {en: Vasseur, ru: Вассеур, wt: 399}
+      - {en: Perez, ru: Перес, wt: 397}
+      - {en: Boucher, ru: Бушер, wt: 395}
+      - {en: Fleury, ru: Флеурй, wt: 392}
+      - {en: Royer, ru: Ройер, wt: 390}
+      - {en: Klein, ru: Кляйн, wt: 388}
+      - {en: Jacquet, ru: Жаккет, wt: 386}
+      - {en: Adam, ru: Адам, wt: 383}
+      - {en: Paris, ru: Парис, wt: 381}
+      - {en: Poirier, ru: Пуариер, wt: 379}
+      - {en: Marty, ru: Мартй, wt: 377}
+      - {en: Aubry, ru: Аубрй, wt: 375}
+      - {en: Guyot, ru: Гуёт, wt: 373}
+      - {en: Carre, ru: Карре, wt: 371}
+      - {en: Charles, ru: Шарлес, wt: 369}
+      - {en: Renault, ru: Ренаулт, wt: 367}
+      - {en: Charpentier, ru: Шарпентиер, wt: 365}
+      - {en: Menard, ru: Менард, wt: 363}
+      - {en: Maillard, ru: Майллард, wt: 361}
+      - {en: Baron, ru: Барон, wt: 360}
+      - {en: Bertin, ru: Бертин, wt: 358}
+      - {en: Bailly, ru: Байллй, wt: 356}
+      - {en: Herve, ru: Херве, wt: 354}
+      - {en: Schneider, ru: Шнайдер, wt: 352}
+      - {en: Fernandez, ru: Фернандез, wt: 351}
+      - {en: Le Gall, ru: Ле Галл, wt: 349}
+      - {en: Collet, ru: Коллет, wt: 347}
+      - {en: Leger, ru: Легер, wt: 346}
+      - {en: Bouvier, ru: Бувиер, wt: 344}
+      - {en: Julien, ru: Жулиен, wt: 342}
+      - {en: Prevost, ru: Превост, wt: 341}
+      - {en: Millet, ru: Миллет, wt: 339}
+      - {en: Perrot, ru: Перрот, wt: 337}
+      - {en: Daniel, ru: Даниел, wt: 336}
+      - {en: Le Roux, ru: Ле Ру, wt: 334}
+      - {en: Cousin, ru: Кусин, wt: 333}
+      - {en: Germain, ru: Гермайн, wt: 331}
+      - {en: Breton, ru: Бретон, wt: 330}
+      - {en: Besson, ru: Бессон, wt: 328}
+      - {en: Langlois, ru: Ланглуас, wt: 327}
+      - {en: Remy, ru: Ремй, wt: 325}
+      - {en: Le Goff, ru: Ле Гофф, wt: 324}
+      - {en: Pelletier, ru: Пеллетиер, wt: 323}
+      - {en: Leveque, ru: Левеке, wt: 321}
+      - {en: Perrier, ru: Перриер, wt: 320}
+      - {en: Leblanc, ru: Лебланк, wt: 318}
+      - {en: Barre, ru: Барре, wt: 317}
+      - {en: Lebrun, ru: Лебрун, wt: 316}
+      - {en: Marchal, ru: Маршал, wt: 314}
+      - {en: Weber, ru: Вебер, wt: 313}
+      - {en: Mallet, ru: Маллет, wt: 312}
+      - {en: Hamon, ru: Хамон, wt: 311}
+      - {en: Boulanger, ru: Булангер, wt: 309}
+      - {en: Jacob, ru: Жакоб, wt: 308}
+      - {en: Monnier, ru: Монниер, wt: 307}
+      - {en: Michaud, ru: Мишауд, wt: 306}
+      - {en: Rodriguez, ru: Родригес, wt: 304}
+      - {en: Guichard, ru: Гуишард, wt: 303}
+      - {en: Gillet, ru: Гиллет, wt: 302}
+      - {en: Etienne, ru: Етиенне, wt: 301}
+      - {en: Grondin, ru: Грондин, wt: 300}
+      - {en: Poulain, ru: Пулайн, wt: 298}
+      - {en: Tessier, ru: Тессиер, wt: 297}
+      - {en: Chevallier, ru: Шеваллиер, wt: 296}
+      - {en: Collin, ru: Коллин, wt: 295}
+      - {en: Chauvin, ru: Шаувин, wt: 294}
+      - {en: Da Silva, ru: Да Силва, wt: 293}
+      - {en: Bouchet, ru: Бушет, wt: 292}
+      - {en: Gay, ru: Гай, wt: 291}
+      - {en: Lemaitre, ru: Лемайтре, wt: 289}
+      - {en: Benard, ru: Бенард, wt: 288}
+      - {en: Marechal, ru: Марешал, wt: 287}
+      - {en: Humbert, ru: Хумберт, wt: 286}
+      - {en: Reynaud, ru: Рейнауд, wt: 285}
+      - {en: Antoine, ru: Антуане, wt: 284}
+      - {en: Hoarau, ru: Хоарау, wt: 283}
+      - {en: Perret, ru: Перрет, wt: 282}
+      - {en: Barthelemy, ru: Бартелемй, wt: 281}
+      - {en: Cordier, ru: Кордиер, wt: 280}
+      - {en: Pichon, ru: Пишон, wt: 279}
+      - {en: Lejeune, ru: Лежеуне, wt: 278}
+      - {en: Gilbert, ru: Гилберт, wt: 277}
+      - {en: Lamy, ru: Ламй, wt: 276}
+      - {en: Delaunay, ru: Делаунай, wt: 275}
+      - {en: Pasquier, ru: Паскиер, wt: 274}
+      - {en: Carlier, ru: Карлиер, wt: 273}
+      - {en: Laporte, ru: Лапорте, wt: 272}
+  germanic:
+    first:
+      - {en: Thomas, ru: Томас, w: [980, 680, 280, 120]}
+      - {en: Sabine, ru: Сабина, w: [980, 460, 60, 20]}
+      - {en: Michael, ru: Михаэль, w: [960, 820, 290, 110]}
+      - {en: Susanne, ru: Сюзанна, w: [940, 420, 70, 20]}
+      - {en: Andreas, ru: Андреас, w: [920, 740, 220, 80]}
+      - {en: Petra, ru: Петра, w: [920, 340, 50, 20]}
+      - {en: Stefan, ru: Штефан, w: [860, 880, 240, 90]}
+      - {en: Claudia, ru: Клаудия, w: [880, 620, 90, 30]}
+      - {en: Christian, ru: Кристиан, w: [640, 960, 420, 140]}
+      - {en: Stefanie, ru: Штефани, w: [420, 960, 280, 50]}
+      - {en: Sebastian, ru: Себастьян, w: [220, 940, 560, 180]}
+      - {en: Julia, ru: Юлия, w: [220, 940, 790, 360]}
+      - {en: Markus, ru: Маркус, w: [580, 920, 290, 90]}
+      - {en: Katharina, ru: Катарина, w: [360, 890, 640, 240]}
+      - {en: Daniel, ru: Даниэль, w: [340, 910, 620, 260]}
+      - {en: Sarah, ru: Сара, w: [140, 860, 840, 380]}
+      - {en: Alexander, ru: Александр, w: [380, 860, 780, 420]}
+      - {en: Laura, ru: Лаура, w: [90, 640, 960, 520]}
+      - {en: Lukas, ru: Лукас, w: [80, 320, 980, 760]}
+      - {en: Anna, ru: Анна, w: [440, 760, 940, 680]}
+      - {en: Maximilian, ru: Максимилиан, w: [90, 280, 940, 720]}
+      - {en: Lea, ru: Леа, w: [40, 220, 980, 740]}
+      - {en: Leon, ru: Леон, w: [30, 140, 960, 840]}
+      - {en: Hannah, ru: Ханна, w: [140, 320, 960, 890]}
+      - {en: Jonas, ru: Йонас, w: [40, 240, 920, 790]}
+      - {en: Lena, ru: Лена, w: [80, 420, 920, 640]}
+      - {en: Felix, ru: Феликс, w: [90, 320, 880, 760]}
+      - {en: Marie, ru: Мари, w: [240, 360, 890, 780]}
+      - {en: Noah, ru: Ноа, w: [20, 70, 540, 990]}
+      - {en: Emilia, ru: Эмилия, w: [40, 90, 520, 990]}
+      - {en: Matteo, ru: Маттео, w: [10, 40, 380, 960]}
+      - {en: Mia, ru: Миа, w: [20, 80, 680, 960]}
+      - {en: Elias, ru: Элиас, w: [30, 90, 620, 940]}
+      - {en: Sophia, ru: София, w: [80, 160, 720, 940]}
+      - {en: Finn, ru: Финн, w: [10, 60, 680, 920]}
+      - {en: Emma, ru: Эмма, w: [180, 120, 640, 920]}
+      - {en: Paul, ru: Пауль, w: [340, 220, 760, 890]}
+      - {en: Lina, ru: Лина, w: [90, 140, 580, 880]}
+      - {en: Emil, ru: Эмиль, w: [240, 120, 460, 860]}
+      - {en: Clara, ru: Клара, w: [210, 180, 560, 840]}
+      - {en: Moritz, ru: Мориц, w: [120, 150, 180, 160]}
+      - {en: Sofia, ru: София, w: [120, 150, 180, 160]}
+    last:
+      - {en: Müller, ru: Мюллер, wt: 10000}
+      - {en: Schmidt, ru: Шмидт, wt: 6242}
+      - {en: Schneider, ru: Шнайдер, wt: 4738}
+      - {en: Fischer, ru: Фишер, wt: 3896}
+      - {en: Weber, ru: Вебер, wt: 3347}
+      - {en: Meyer, ru: Майер, wt: 2957}
+      - {en: Wagner, ru: Вагнер, wt: 2663}
+      - {en: Becker, ru: Беккер, wt: 2432}
+      - {en: Schulz, ru: Шульц, wt: 2244}
+      - {en: Hoffmann, ru: Хоффманн, wt: 2089}
+      - {en: Schäfer, ru: Шефер, wt: 1958}
+      - {en: Koch, ru: Кох, wt: 1846}
+      - {en: Bauer, ru: Бауэр, wt: 1748}
+      - {en: Richter, ru: Рихтер, wt: 1662}
+      - {en: Klein, ru: Кляйн, wt: 1586}
+      - {en: Wolf, ru: Вольф, wt: 1518}
+      - {en: Schröder, ru: Шрёдер, wt: 1456}
+      - {en: Neumann, ru: Нойманн, wt: 1401}
+      - {en: Schwarz, ru: Шварц, wt: 1350}
+      - {en: Zimmermann, ru: Циммерманн, wt: 1304}
+      - {en: Braun, ru: Браун, wt: 1262}
+      - {en: Krüger, ru: Крюгер, wt: 1222}
+      - {en: Hofmann, ru: Хофманн, wt: 1186}
+      - {en: Hartmann, ru: Хартманн, wt: 1152}
+      - {en: Lange, ru: Ланге, wt: 1120}
+      - {en: Schmitt, ru: Шмитт, wt: 1091}
+      - {en: Werner, ru: Вернер, wt: 1063}
+      - {en: Schmitz, ru: Шмитц, wt: 1037}
+      - {en: Krause, ru: Краузе, wt: 1013}
+      - {en: Meier, ru: Майер, wt: 990}
+      - {en: Lehmann, ru: Леманн, wt: 968}
+      - {en: Schmid, ru: Шмид, wt: 947}
+      - {en: Schulze, ru: Шулце, wt: 928}
+      - {en: Maier, ru: Маир, wt: 909}
+      - {en: Köhler, ru: Кохлер, wt: 891}
+      - {en: Herrmann, ru: Херрманн, wt: 874}
+      - {en: König, ru: Кониг, wt: 858}
+      - {en: Walter, ru: Валтер, wt: 843}
+      - {en: Mayer, ru: Майер, wt: 828}
+      - {en: Huber, ru: Хубер, wt: 814}
+      - {en: Kaiser, ru: Кайсер, wt: 800}
+      - {en: Fuchs, ru: Фухс, wt: 787}
+      - {en: Peters, ru: Питерс, wt: 775}
+      - {en: Lang, ru: Ланг, wt: 763}
+      - {en: Scholz, ru: Шолц, wt: 751}
+      - {en: Möller, ru: Моллер, wt: 740}
+      - {en: Weiß, ru: Вайсс, wt: 729}
+      - {en: Jung, ru: Йунг, wt: 719}
+      - {en: Hahn, ru: Хахн, wt: 709}
+      - {en: Schubert, ru: Шуберт, wt: 699}
+      - {en: Vogel, ru: Фогел, wt: 690}
+      - {en: Friedrich, ru: Фридрих, wt: 681}
+      - {en: Keller, ru: Келлер, wt: 672}
+      - {en: Günther, ru: Гунтер, wt: 664}
+      - {en: Frank, ru: Франк, wt: 655}
+      - {en: Berger, ru: Бергер, wt: 647}
+      - {en: Winkler, ru: Винклер, wt: 640}
+      - {en: Roth, ru: Рот, wt: 632}
+      - {en: Beck, ru: Бек, wt: 625}
+      - {en: Lorenz, ru: Лоренц, wt: 618}
+      - {en: Baumann, ru: Бауманн, wt: 611}
+      - {en: Franke, ru: Франке, wt: 604}
+      - {en: Albrecht, ru: Албрехт, wt: 598}
+      - {en: Schuster, ru: Шустер, wt: 591}
+      - {en: Simon, ru: Симон, wt: 585}
+      - {en: Ludwig, ru: Лудвиг, wt: 579}
+      - {en: Böhm, ru: Бохм, wt: 573}
+      - {en: Winter, ru: Винтер, wt: 567}
+      - {en: Kraus, ru: Краус, wt: 562}
+      - {en: Martin, ru: Мартин, wt: 556}
+      - {en: Schumacher, ru: Шумахер, wt: 551}
+      - {en: Krämer, ru: Крамер, wt: 546}
+      - {en: Vogt, ru: Фогт, wt: 541}
+      - {en: Stein, ru: Стайн, wt: 536}
+      - {en: Jäger, ru: Йагер, wt: 531}
+      - {en: Otto, ru: Отто, wt: 526}
+      - {en: Sommer, ru: Соммер, wt: 521}
+      - {en: Groß, ru: Гросс, wt: 517}
+      - {en: Seidel, ru: Сайдел, wt: 512}
+      - {en: Heinrich, ru: Хайнрих, wt: 508}
+      - {en: Brandt, ru: Брандт, wt: 504}
+      - {en: Haas, ru: Хаас, wt: 500}
+      - {en: Schreiber, ru: Шрайбер, wt: 495}
+      - {en: Graf, ru: Граф, wt: 491}
+      - {en: Schulte, ru: Шулте, wt: 488}
+      - {en: Dietrich, ru: Дитрих, wt: 484}
+      - {en: Ziegler, ru: Циглер, wt: 480}
+      - {en: Kuhn, ru: Кухн, wt: 476}
+      - {en: Kühn, ru: Кухн, wt: 473}
+      - {en: Pohl, ru: Похл, wt: 469}
+      - {en: Engel, ru: Енгел, wt: 465}
+      - {en: Horn, ru: Хорн, wt: 462}
+      - {en: Busch, ru: Буш, wt: 459}
+      - {en: Bergmann, ru: Бергманн, wt: 455}
+      - {en: Thomas, ru: Томас, wt: 452}
+      - {en: Voigt, ru: Фойгт, wt: 449}
+      - {en: Sauer, ru: Сауер, wt: 446}
+      - {en: Arnold, ru: Арнольд, wt: 443}
+      - {en: Wolff, ru: Волфф, wt: 440}
+      - {en: Pfeiffer, ru: Пфайффер, wt: 437}
+      - {en: Beyer, ru: Бейер, wt: 434}
+      - {en: Seifert, ru: Сайферт, wt: 431}
+      - {en: Ernst, ru: Ернст, wt: 428}
+      - {en: Lindner, ru: Линднер, wt: 425}
+      - {en: Hübner, ru: Хубнер, wt: 422}
+      - {en: Kramer, ru: Крамер, wt: 420}
+      - {en: Jansen, ru: Йансен, wt: 417}
+      - {en: Franz, ru: Франц, wt: 414}
+      - {en: Peter, ru: Петер, wt: 412}
+      - {en: Hansen, ru: Хансен, wt: 409}
+      - {en: Wenzel, ru: Венцел, wt: 407}
+      - {en: Götz, ru: Готц, wt: 404}
+      - {en: Paul, ru: Паул, wt: 402}
+      - {en: Riedel, ru: Ридел, wt: 399}
+      - {en: Barth, ru: Барт, wt: 397}
+      - {en: Kern, ru: Керн, wt: 395}
+      - {en: Hermann, ru: Херманн, wt: 392}
+      - {en: Nagel, ru: Нагел, wt: 390}
+      - {en: Wilhelm, ru: Вилхелм, wt: 388}
+      - {en: Ott, ru: Отт, wt: 386}
+      - {en: Bock, ru: Бок, wt: 383}
+      - {en: Langer, ru: Лангер, wt: 381}
+      - {en: Grimm, ru: Гримм, wt: 379}
+      - {en: Ritter, ru: Риттер, wt: 377}
+      - {en: Haase, ru: Хаасе, wt: 375}
+      - {en: Lenz, ru: Ленц, wt: 373}
+      - {en: Förster, ru: Форстер, wt: 371}
+      - {en: Mohr, ru: Мохр, wt: 369}
+      - {en: Kruse, ru: Крусе, wt: 367}
+      - {en: Schumann, ru: Шуманн, wt: 365}
+      - {en: Jahn, ru: Йахн, wt: 363}
+      - {en: Thiel, ru: Тил, wt: 361}
+      - {en: Kaufmann, ru: Кауфманн, wt: 360}
+      - {en: Zimmer, ru: Циммер, wt: 358}
+      - {en: Hoppe, ru: Хоппе, wt: 356}
+      - {en: Petersen, ru: Петерсен, wt: 354}
+      - {en: Fiedler, ru: Фидлер, wt: 352}
+      - {en: Berg, ru: Берг, wt: 351}
+      - {en: Arndt, ru: Арндт, wt: 349}
+      - {en: Marx, ru: Маркс, wt: 347}
+      - {en: Lutz, ru: Лутц, wt: 346}
+      - {en: Fritz, ru: Фритц, wt: 344}
+      - {en: Kraft, ru: Крафт, wt: 342}
+      - {en: Michel, ru: Мишель, wt: 341}
+      - {en: Walther, ru: Валтер, wt: 339}
+      - {en: Böttcher, ru: Боттхер, wt: 337}
+      - {en: Schütz, ru: Шутц, wt: 336}
+      - {en: Eckert, ru: Екерт, wt: 334}
+      - {en: Sander, ru: Сандер, wt: 333}
+      - {en: Thiele, ru: Тиле, wt: 331}
+      - {en: Reuter, ru: Ройтер, wt: 330}
+      - {en: Reinhardt, ru: Райнхардт, wt: 328}
+      - {en: Schindler, ru: Шиндлер, wt: 327}
+      - {en: Ebert, ru: Еберт, wt: 325}
+      - {en: Kunz, ru: Кунц, wt: 324}
+      - {en: Schilling, ru: Шиллинг, wt: 323}
+      - {en: Schramm, ru: Шрамм, wt: 321}
+      - {en: Voß, ru: Фосс, wt: 320}
+      - {en: Nowak, ru: Новак, wt: 318}
+      - {en: Hein, ru: Хайн, wt: 317}
+      - {en: Hesse, ru: Хессе, wt: 316}
+      - {en: Frey, ru: Фрей, wt: 314}
+      - {en: Rudolph, ru: Рудолф, wt: 313}
+      - {en: Fröhlich, ru: Фрохлих, wt: 312}
+      - {en: Beckmann, ru: Бекманн, wt: 311}
+      - {en: Kunze, ru: Кунце, wt: 309}
+      - {en: Herzog, ru: Херцог, wt: 308}
+      - {en: Bayer, ru: Байер, wt: 307}
+      - {en: Behrens, ru: Бехренс, wt: 306}
+      - {en: Stephan, ru: Стефан, wt: 304}
+      - {en: Büttner, ru: Буттнер, wt: 303}
+      - {en: Gruber, ru: Грубер, wt: 302}
+      - {en: Adam, ru: Адам, wt: 301}
+      - {en: Gärtner, ru: Гартнер, wt: 300}
+      - {en: Witt, ru: Витт, wt: 298}
+      - {en: Maurer, ru: Маурер, wt: 297}
+      - {en: Bender, ru: Бендер, wt: 296}
+      - {en: Bachmann, ru: Бахманн, wt: 295}
+      - {en: Schultz, ru: Шултц, wt: 294}
+      - {en: Seitz, ru: Сайтц, wt: 293}
+      - {en: Geiger, ru: Гайгер, wt: 292}
+      - {en: Stahl, ru: Стахл, wt: 291}
+      - {en: Steiner, ru: Стайнер, wt: 289}
+      - {en: Scherer, ru: Шерер, wt: 288}
+      - {en: Kirchner, ru: Кирхнер, wt: 287}
+      - {en: Dietz, ru: Дитц, wt: 286}
+      - {en: Ullrich, ru: Уллрих, wt: 285}
+      - {en: Kurz, ru: Курц, wt: 284}
+      - {en: Breuer, ru: Бройер, wt: 283}
+      - {en: Gerlach, ru: Герлах, wt: 282}
+      - {en: Ulrich, ru: Улрих, wt: 281}
+      - {en: Brinkmann, ru: Бринкманн, wt: 280}
+      - {en: Fink, ru: Финк, wt: 279}
+      - {en: Heinz, ru: Хайнц, wt: 278}
+      - {en: Löffler, ru: Лоффлер, wt: 277}
+      - {en: Reichert, ru: Райхерт, wt: 276}
+      - {en: Naumann, ru: Науманн, wt: 275}
+      - {en: Böhme, ru: Бохме, wt: 274}
+      - {en: Schröter, ru: Шротер, wt: 273}
+      - {en: Blum, ru: Блум, wt: 272}
+  greek:
+    morph: greek
+    wife_retains: true
+    first:
+      - {en: Georgios, ru: Георгиос, w: [960, 920, 880, 860]}
+      - {en: Maria, ru: Мария, w: [980, 940, 920, 900]}
+      - {en: Ioannis, ru: Иоаннис, w: [940, 880, 840, 820]}
+      - {en: Eleni, ru: Элени, w: [940, 880, 840, 820]}
+      - {en: Konstantinos, ru: Константинос, w: [920, 900, 860, 840]}
+      - {en: Aikaterini, ru: Экатерини, w: [900, 840, 780, 740]}
+      - {en: Dimitrios, ru: Димитриос, w: [900, 860, 820, 800]}
+      - {en: Vasiliki, ru: Василики, w: [860, 780, 720, 660]}
+      - {en: Nikolaos, ru: Николаос, w: [880, 840, 800, 780]}
+      - {en: Sofia, ru: София, w: [820, 780, 820, 860]}
+      - {en: Panagiotis, ru: Панайотис, w: [840, 780, 720, 660]}
+      - {en: Angeliki, ru: Ангелики, w: [780, 720, 680, 640]}
+      - {en: Vasileios, ru: Василиос, w: [820, 760, 680, 620]}
+      - {en: Georgia, ru: Георгия, w: [760, 720, 680, 640]}
+      - {en: Christos, ru: Христос, w: [800, 740, 680, 620]}
+      - {en: Dimitra, ru: Димитра, w: [740, 720, 700, 680]}
+      - {en: Athanasios, ru: Атанасиос, w: [760, 680, 580, 520]}
+      - {en: Konstantina, ru: Константина, w: [680, 740, 780, 740]}
+      - {en: Michail, ru: Михаил, w: [640, 680, 740, 760]}
+      - {en: Ioanna, ru: Иоанна, w: [660, 720, 760, 740]}
+      - {en: Alexandros, ru: Александрос, w: [420, 680, 860, 880]}
+      - {en: Anastasia, ru: Анастасия, w: [620, 680, 760, 780]}
+      - {en: Stefanos, ru: Стефанос, w: [480, 620, 720, 740]}
+      - {en: Evangelia, ru: Эвангелия, w: [720, 640, 580, 520]}
+      - {en: Andreas, ru: Андреас, w: [620, 660, 680, 660]}
+      - {en: Christina, ru: Христина, w: [540, 680, 740, 680]}
+      - {en: Petros, ru: Петрос, w: [560, 580, 620, 600]}
+      - {en: Despoina, ru: Деспина, w: [640, 620, 580, 540]}
+      - {en: Filippos, ru: Филиппос, w: [280, 440, 680, 780]}
+      - {en: Ariadni, ru: Ариадна, w: [120, 240, 540, 780]}
+      - {en: Orestis, ru: Орестис, w: [120, 260, 580, 740]}
+      - {en: Nefeli, ru: Нефели, w: [60, 180, 620, 820]}
+      - {en: Nikos, ru: Никос, w: [120, 150, 180, 160]}
+      - {en: Elena, ru: Елена, w: [120, 150, 180, 160]}
+      - {en: Kostas, ru: Костас, w: [120, 150, 180, 160]}
+      - {en: Katerina, ru: Катерина, w: [120, 150, 180, 160]}
+      - {en: Dimitris, ru: Димитрис, w: [120, 150, 180, 160]}
+      - {en: Despina, ru: Деспина, w: [120, 150, 180, 160]}
+      - {en: Yiannis, ru: Яннис, w: [120, 150, 180, 160]}
+      - {en: Niki, ru: Ники, w: [120, 150, 180, 160]}
+    last:
+      - {en: Papadopoulos, ru: Пападопулос, wt: 10000}
+      - {en: Vlahos, ru: Влахос, wt: 6071}
+      - {en: Papadakis, ru: Пападакис, wt: 4534}
+      - {en: Nikolaidis, ru: Николаидис, wt: 3686}
+      - {en: Georgiadis, ru: Георгиадис, wt: 3139}
+      - {en: Dimitriou, ru: Димитриу, wt: 2753}
+      - {en: Pappas, ru: Паппас, wt: 2463}
+      - {en: Economou, ru: Эконому, wt: 2238}
+      - {en: Katsaros, ru: Кацарос, wt: 2056}
+      - {en: Karamanlis, ru: Караманлис, wt: 1905}
+      - {en: Hatzidakis, ru: Хадзидакис, wt: 1779}
+      - {en: Petridis, ru: Петридис, wt: 1671}
+      - {en: Kazantzoglou, ru: Казандзоглу, wt: 1577}
+      - {en: Sarioglou, ru: Сариоглу, wt: 1496}
+      - {en: Papazoglou, ru: Папазоглу, wt: 1423}
+      - {en: Alexiou, ru: Алексиу, wt: 1358}
+      - {en: Anagnostopoulos, ru: Анагностопулос, wt: 1300}
+      - {en: Antoniou, ru: Антониу, wt: 1248}
+      - {en: Apostolou, ru: Апостолу, wt: 1200}
+      - {en: Athanasiou, ru: Атанасиу, wt: 1157}
+      - {en: Christodoulou, ru: Чристодулу, wt: 1117}
+      - {en: Daskalakis, ru: Даскалакис, wt: 1080}
+      - {en: Diamantis, ru: Диамантис, wt: 1046}
+      - {en: Efstathiou, ru: Ефстатиу, wt: 1014}
+      - {en: Eleftheriou, ru: Елефтериу, wt: 985}
+      - {en: Fotiadis, ru: Фотиадис, wt: 958}
+      - {en: Galani, ru: Галани, wt: 932}
+      - {en: Gavalas, ru: Гавалас, wt: 908}
+      - {en: Giannakopoulos, ru: Гианнакопулос, wt: 885}
+      - {en: Giannoulis, ru: Гианнулис, wt: 864}
+      - {en: Grigoriadis, ru: Григориадис, wt: 844}
+      - {en: Hatzis, ru: Хацис, wt: 825}
+      - {en: Iliopoulos, ru: Илиопулос, wt: 807}
+      - {en: Ioannidis, ru: Иоаннидис, wt: 789}
+      - {en: Kallergis, ru: Каллергис, wt: 773}
+      - {en: Kalogeropoulos, ru: Калогеропулос, wt: 758}
+      - {en: Kanellopoulos, ru: Канеллопулос, wt: 743}
+      - {en: Kapetanakis, ru: Капетанакис, wt: 729}
+      - {en: Karagiannis, ru: Карагианнис, wt: 715}
+      - {en: Karas, ru: Карас, wt: 702}
+      - {en: Katsikis, ru: Кацикис, wt: 690}
+      - {en: Kavadias, ru: Кавадиас, wt: 678}
+      - {en: Kefalas, ru: Кефалас, wt: 667}
+      - {en: Kolokotronis, ru: Колокотронис, wt: 656}
+      - {en: Komninos, ru: Комнинос, wt: 645}
+      - {en: Kontos, ru: Контос, wt: 635}
+      - {en: Kotsopoulos, ru: Коцопулос, wt: 625}
+      - {en: Kouros, ru: Курос, wt: 616}
+      - {en: Kyriakidis, ru: Кйриакидис, wt: 607}
+      - {en: Laskaris, ru: Ласкарис, wt: 598}
+      - {en: Lazaridis, ru: Лазаридис, wt: 590}
+      - {en: Liapis, ru: Лиапис, wt: 581}
+      - {en: Makris, ru: Макрис, wt: 573}
+      - {en: Manolakos, ru: Манолакос, wt: 566}
+      - {en: Margaritis, ru: Маргаритис, wt: 558}
+      - {en: Markopoulos, ru: Маркопулос, wt: 551}
+      - {en: Mavridis, ru: Мавридис, wt: 544}
+      - {en: Mavromatis, ru: Мавроматис, wt: 537}
+      - {en: Michailidis, ru: Мичайлидис, wt: 531}
+      - {en: Mitsotakis, ru: Мицотакис, wt: 524}
+      - {en: Moraitis, ru: Морайтис, wt: 518}
+      - {en: Nikitakis, ru: Никитакис, wt: 512}
+      - {en: Oikonomidis, ru: Ойкономидис, wt: 506}
+      - {en: Panagiotopoulos, ru: Панагиотопулос, wt: 501}
+      - {en: Pantazis, ru: Пантазис, wt: 495}
+      - {en: Papageorgiou, ru: Папагеоргиу, wt: 490}
+      - {en: Papaioannou, ru: Папайоанну, wt: 484}
+      - {en: Papamichael, ru: Папамичаел, wt: 479}
+      - {en: Papanikolaou, ru: Папаниколау, wt: 474}
+      - {en: Papastathopoulos, ru: Папастатопулос, wt: 469}
+      - {en: Paraskevopoulos, ru: Параскевопулос, wt: 465}
+      - {en: Pavlidis, ru: Павлидис, wt: 460}
+      - {en: Petrakis, ru: Петракис, wt: 455}
+      - {en: Politis, ru: Политис, wt: 451}
+      - {en: Raptis, ru: Раптис, wt: 447}
+      - {en: Rizos, ru: Ризос, wt: 442}
+      - {en: Samaras, ru: Самарас, wt: 438}
+      - {en: Savvidis, ru: Саввидис, wt: 434}
+      - {en: Sideris, ru: Сидерис, wt: 430}
+      - {en: Sotiropoulos, ru: Сотиропулос, wt: 426}
+      - {en: Spanos, ru: Спанос, wt: 423}
+      - {en: Stamatopoulos, ru: Стаматопулос, wt: 419}
+      - {en: Stavridis, ru: Ставридис, wt: 415}
+      - {en: Stefanidis, ru: Стефанидис, wt: 412}
+      - {en: Stergiou, ru: Стергиу, wt: 408}
+      - {en: Tassopoulos, ru: Тассопулос, wt: 405}
+      - {en: Theodoridis, ru: Теодоридис, wt: 401}
+      - {en: Triantafyllou, ru: Триантафйллу, wt: 398}
+      - {en: Tsakiris, ru: Цакирис, wt: 395}
+      - {en: Tsiolis, ru: Циолис, wt: 392}
+      - {en: Vasilakis, ru: Василакис, wt: 389}
+      - {en: Vasiliadis, ru: Василиадис, wt: 386}
+      - {en: Venizelos, ru: Венизелос, wt: 383}
+      - {en: Vlachopoulos, ru: Влачопулос, wt: 380}
+      - {en: Xanthopoulos, ru: Ксантопулос, wt: 377}
+      - {en: Zafeiriou, ru: Зафейриу, wt: 374}
+      - {en: Georgiou, ru: Георгиу, wt: 371}
+      - {en: Ioannou, ru: Иоанну, wt: 368}
+  icelandic:
+    morph: icelandic
+    patronymic: icelandic
+    wife_retains: true
+    first:
+      - {en: Jón, ru: Йоун, w: [960, 820, 680, 620]}
+      - {en: Guðrún, ru: Гвюдрун, w: [960, 780, 540, 440]}
+      - {en: Sigurður, ru: Сигюрдюр, w: [920, 760, 520, 440]}
+      - {en: Anna, ru: Анна, w: [920, 820, 720, 640]}
+      - {en: Guðmundur, ru: Гвюдмюндюр, w: [880, 680, 440, 360]}
+      - {en: Kristín, ru: Кристин, w: [880, 740, 520, 420]}
+      - {en: Gunnar, ru: Гюннар, w: [780, 680, 480, 390]}
+      - {en: Sigríður, ru: Сигридюр, w: [860, 640, 380, 280]}
+      - {en: Ólafur, ru: Оулафюр, w: [840, 640, 460, 380]}
+      - {en: Margrét, ru: Маргрет, w: [820, 680, 540, 480]}
+      - {en: Einar, ru: Эйнар, w: [760, 620, 440, 380]}
+      - {en: Helga, ru: Хельга, w: [780, 620, 440, 360]}
+      - {en: Kristján, ru: Кристьяун, w: [720, 680, 520, 420]}
+      - {en: Sigrún, ru: Сигрун, w: [760, 580, 360, 260]}
+      - {en: Björn, ru: Бьёрн, w: [640, 540, 460, 440]}
+      - {en: Ingibjörg, ru: Ингибьёрг, w: [720, 540, 340, 240]}
+      - {en: Aron, ru: Арон, w: [40, 280, 920, 940]}
+      - {en: Emilía, ru: Эмилия, w: [60, 180, 780, 960]}
+      - {en: Alexander, ru: Александр, w: [60, 320, 880, 920]}
+      - {en: Sara, ru: Сара, w: [80, 320, 860, 890]}
+      - {en: Viktor, ru: Виктор, w: [60, 290, 860, 890]}
+      - {en: Katrín, ru: Катрин, w: [380, 580, 760, 740]}
+      - {en: Emil, ru: Эмиль, w: [80, 220, 740, 920]}
+      - {en: Hekla, ru: Хекла, w: [40, 180, 640, 880]}
+      - {en: Jökull, ru: Йёкюдль, w: [40, 160, 620, 840]}
+      - {en: Freyja, ru: Фрейя, w: [60, 220, 680, 920]}
+      - {en: Birkir, ru: Биркир, w: [80, 340, 720, 780]}
+      - {en: Embla, ru: Эмбла, w: [20, 120, 580, 860]}
+      - {en: Daníel, ru: Даниэль, w: [140, 480, 760, 720]}
+      - {en: Íris, ru: Ирис, w: [80, 380, 720, 680]}
+      - {en: Dagur, ru: Дагюр, w: [60, 240, 680, 820]}
+      - {en: Dagmar, ru: Дагмар, w: [240, 320, 460, 540]}
+    last:
+      - {en: Jónsson, ru: Йонссон, wt: 10000}
+      - {en: Sigurðsson, ru: Сигурдссон, wt: 6373}
+      - {en: Guðmundsson, ru: Гудмундссон, wt: 4896}
+      - {en: Gunnarsson, ru: Гуннарссон, wt: 4061}
+      - {en: Ólafsson, ru: Олафссон, wt: 3513}
+      - {en: Einarsson, ru: Айнарссон, wt: 3120}
+      - {en: Kristjánsson, ru: Кристйанссон, wt: 2823}
+      - {en: Björnsson, ru: Бйорнссон, wt: 2588}
+      - {en: Magnússon, ru: Магнуссон, wt: 2397}
+      - {en: Stefánsson, ru: Стефанссон, wt: 2239}
+      - {en: Jóhannsson, ru: Йоханнссон, wt: 2104}
+      - {en: Þórsson, ru: Торссон, wt: 1989}
+      - {en: Árnason, ru: Арнасон, wt: 1888}
+      - {en: Pálsson, ru: Палссон, wt: 1799}
+      - {en: Bjarnason, ru: Бйарнасон, wt: 1720}
+      - {en: Halldórsson, ru: Халлдорссон, wt: 1649}
+      - {en: Gíslason, ru: Гисласон, wt: 1586}
+      - {en: Guðjónsson, ru: Гудйонссон, wt: 1528}
+      - {en: Helgason, ru: Хелгасон, wt: 1475}
+      - {en: Ragnarsson, ru: Рагнарссон, wt: 1427}
+      - {en: Sveinsson, ru: Сфайнссон, wt: 1382}
+      - {en: Þorsteinsson, ru: Торстайнссон, wt: 1341}
+      - {en: Kristinsson, ru: Кристинссон, wt: 1303}
+      - {en: Hauksson, ru: Хаукссон, wt: 1267}
+      - {en: Valdimarsson, ru: Фалдимарссон, wt: 1234}
+      - {en: Haraldsson, ru: Харалдссон, wt: 1203}
+      - {en: Karlsson, ru: Карлссон, wt: 1174}
+      - {en: Brynjarsson, ru: Брйнйарссон, wt: 1146}
+      - {en: Þórðarson, ru: Тордарсон, wt: 1121}
+      - {en: Friðriksson, ru: Фридрикссон, wt: 1096}
+      - {en: Ingólfsson, ru: Инголфссон, wt: 1073}
+      - {en: Baldvinsson, ru: Балдфинссон, wt: 1051}
+      - {en: Ásgeirsson, ru: Асгайрссон, wt: 1030}
+      - {en: Sverrisson, ru: Сферриссон, wt: 1011}
+      - {en: Rúnarsson, ru: Рунарссон, wt: 992}
+      - {en: Snorrason, ru: Сноррасон, wt: 974}
+      - {en: Hjálmarsson, ru: Хйалмарссон, wt: 956}
+      - {en: Hermannsson, ru: Херманнссон, wt: 940}
+      - {en: Vilhjálmsson, ru: Филхйалмссон, wt: 924}
+      - {en: Kjartansson, ru: Кйартанссон, wt: 909}
+      - {en: Ingvarsson, ru: Ингфарссон, wt: 895}
+      - {en: Skúlason, ru: Скуласон, wt: 881}
+      - {en: Davíðsson, ru: Дафидссон, wt: 867}
+      - {en: Óskarsson, ru: Оскарссон, wt: 855}
+      - {en: Birgisson, ru: Биргиссон, wt: 842}
+      - {en: Baldursson, ru: Балдурссон, wt: 830}
+      - {en: Hafsteinsson, ru: Хафстайнссон, wt: 819}
+      - {en: Aðalsteinsson, ru: Адалстайнссон, wt: 808}
+      - {en: Gylfason, ru: Гйлфасон, wt: 797}
+      - {en: Jóhannesson, ru: Йоханнессон, wt: 786}
+      - {en: Pétursson, ru: Петурссон, wt: 776}
+      - {en: Tómasson, ru: Томассон, wt: 767}
+      - {en: Björgvinsson, ru: Бйоргфинссон, wt: 757}
+      - {en: Sigfússon, ru: Сигфуссон, wt: 748}
+      - {en: Eyjólfsson, ru: Еййолфссон, wt: 739}
+      - {en: Þorvaldsson, ru: Торфалдссон, wt: 731}
+      - {en: Ágústsson, ru: Агусцсон, wt: 722}
+      - {en: Þorgrímsson, ru: Торгримссон, wt: 714}
+      - {en: Sigurgeirsson, ru: Сигургайрссон, wt: 706}
+      - {en: Guðbrandsson, ru: Гудбрандссон, wt: 699}
+      - {en: Hallgrímsson, ru: Халлгримссон, wt: 691}
+      - {en: Grímsson, ru: Гримссон, wt: 684}
+      - {en: Þorbergsson, ru: Торбергссон, wt: 677}
+      - {en: Víglundsson, ru: Фиглундссон, wt: 670}
+      - {en: Oddsson, ru: Оддссон, wt: 663}
+      - {en: Ívarsson, ru: Ифарссон, wt: 657}
+      - {en: Sæmundsson, ru: Сæмундссон, wt: 650}
+      - {en: Sigtryggsson, ru: Сигтрйггссон, wt: 644}
+      - {en: Finnbogason, ru: Финнбогасон, wt: 638}
+      - {en: Hörðarson, ru: Хордарсон, wt: 632}
+      - {en: Steingrímsson, ru: Стайнгримссон, wt: 626}
+      - {en: Ármannsson, ru: Арманнссон, wt: 620}
+      - {en: Böðvarsson, ru: Бодфарссон, wt: 615}
+      - {en: Kárason, ru: Карасон, wt: 610}
+      - {en: Njálsson, ru: Нйалссон, wt: 604}
+      - {en: Leifsson, ru: Лайфссон, wt: 599}
+      - {en: Hrafnsson, ru: Храфнссон, wt: 594}
+      - {en: Þorleifsson, ru: Торлайфссон, wt: 589}
+      - {en: Garðarsson, ru: Гардарссон, wt: 584}
+      - {en: Atlasson, ru: Атлассон, wt: 579}
+  irish_celtic:
+    first:
+      - {en: Patrick, ru: Патрик, w: [940, 740, 480, 420]}
+      - {en: Mary, ru: Мэри, w: [980, 560, 180, 120]}
+      - {en: John, ru: Джон, w: [960, 760, 440, 340]}
+      - {en: Margaret, ru: Маргарет, w: [920, 440, 120, 80]}
+      - {en: Sean, ru: Шон, w: [580, 880, 920, 680]}
+      - {en: Siobhan, ru: Шивон, w: [580, 880, 420, 180]}
+      - {en: Liam, ru: Лиам, w: [460, 620, 820, 920]}
+      - {en: Sinead, ru: Шинейд, w: [420, 920, 460, 160]}
+      - {en: Conor, ru: Конор, w: [240, 760, 960, 740]}
+      - {en: Niamh, ru: Нив, w: [240, 840, 920, 640]}
+      - {en: Cian, ru: Киан, w: [80, 380, 880, 760]}
+      - {en: Aoife, ru: Ифа, w: [120, 680, 960, 780]}
+      - {en: Oisin, ru: Ойсин, w: [60, 260, 780, 860]}
+      - {en: Ciara, ru: Киара, w: [140, 780, 940, 620]}
+      - {en: Fionn, ru: Финн, w: [40, 140, 620, 940]}
+      - {en: Saoirse, ru: Сирша, w: [40, 220, 780, 940]}
+      - {en: Tadhg, ru: Тайг, w: [60, 180, 640, 920]}
+      - {en: Fiadh, ru: Фиа, w: [10, 40, 380, 990]}
+      - {en: Ronan, ru: Ронан, w: [240, 560, 680, 620]}
+      - {en: Grace, ru: Грейс, w: [180, 260, 740, 960]}
+      - {en: Cormac, ru: Кормак, w: [180, 420, 620, 580]}
+      - {en: Emily, ru: Эмили, w: [140, 420, 890, 920]}
+      - {en: Callum, ru: Каллум, w: [120, 440, 840, 760]}
+      - {en: Roisin, ru: Рошин, w: [320, 620, 720, 660]}
+      - {en: Jack, ru: Джек, w: [340, 420, 980, 960]}
+      - {en: Orla, ru: Орла, w: [360, 760, 640, 420]}
+      - {en: Noah, ru: Ноа, w: [20, 80, 560, 940]}
+      - {en: Aisling, ru: Эшлинг, w: [280, 780, 680, 380]}
+      - {en: Eoin, ru: Оуэн, w: [320, 680, 780, 580]}
+      - {en: Caoimhe, ru: Кива, w: [40, 320, 840, 760]}
+      - {en: Darragh, ru: Дарра, w: [80, 440, 820, 720]}
+      - {en: Eabha, ru: Эва, w: [20, 90, 560, 880]}
+    last:
+      - {en: Murphy, ru: Мерфи, wt: 10000}
+      - {en: Kelly, ru: Келли, wt: 6156}
+      - {en: "O'Sullivan", ru: "О'Салливан", wt: 4635}
+      - {en: Walsh, ru: Валш, wt: 3789}
+      - {en: Smith, ru: Смит, wt: 3241}
+      - {en: "O'Brien", ru: "О'Брайен", wt: 2853}
+      - {en: Byrne, ru: Бйрне, wt: 2561}
+      - {en: Ryan, ru: Райан, wt: 2333}
+      - {en: "O'Connor", ru: "О'Коннор", wt: 2148}
+      - {en: "O'Neill", ru: "О'Нейлл", wt: 1995}
+      - {en: "O'Reilly", ru: "О'Рейллй", wt: 1866}
+      - {en: Doyle, ru: Дойле, wt: 1756}
+      - {en: McCarthy, ru: Мккартй, wt: 1661}
+      - {en: Gallagher, ru: Галлагер, wt: 1577}
+      - {en: "O'Doherty", ru: "О'Дохертй", wt: 1502}
+      - {en: Kennedy, ru: Кеннеди, wt: 1436}
+      - {en: Lynch, ru: Линч, wt: 1376}
+      - {en: Murray, ru: Мюррей, wt: 1322}
+      - {en: Quinn, ru: Квинн, wt: 1273}
+      - {en: Moore, ru: Мур, wt: 1228}
+      - {en: McLaughlin, ru: Мклауглин, wt: 1187}
+      - {en: "O'Carroll", ru: "О'Кэрролл", wt: 1149}
+      - {en: Connolly, ru: Конноллй, wt: 1114}
+      - {en: Daly, ru: Далй, wt: 1081}
+      - {en: "O'Connell", ru: "О'Коннелл", wt: 1051}
+      - {en: Wilson, ru: Уилсон, wt: 1022}
+      - {en: Dunne, ru: Дунне, wt: 996}
+      - {en: Brennan, ru: Бреннан, wt: 970}
+      - {en: Burke, ru: Бёрк, wt: 947}
+      - {en: Collins, ru: Коллинз, wt: 925}
+      - {en: Campbell, ru: Кэмпбелл, wt: 904}
+      - {en: Clarke, ru: Кларке, wt: 884}
+      - {en: Johnston, ru: Джонстон, wt: 865}
+      - {en: Hughes, ru: Хьюз, wt: 847}
+      - {en: "O'Farrell", ru: "О'Фаррелл", wt: 830}
+      - {en: Fitzgerald, ru: Фицгералд, wt: 814}
+      - {en: Brown, ru: Браун, wt: 798}
+      - {en: Martin, ru: Мартин, wt: 784}
+      - {en: Maguire, ru: Магуире, wt: 770}
+      - {en: Nolan, ru: Нолан, wt: 756}
+      - {en: Flynn, ru: Флйнн, wt: 743}
+      - {en: Thompson, ru: Томпсон, wt: 731}
+      - {en: "O'Callaghan", ru: "О'Каллаган", wt: 719}
+      - {en: "O'Donnell", ru: "О'Доннелл", wt: 707}
+      - {en: Duffy, ru: Дуффй, wt: 696}
+      - {en: "O'Mahony", ru: "О'Махонй", wt: 686}
+      - {en: Boyle, ru: Бойле, wt: 675}
+      - {en: Healy, ru: Хеалй, wt: 665}
+      - {en: "O'Shea", ru: "О'Шеа", wt: 656}
+      - {en: White, ru: Уайт, wt: 647}
+      - {en: Sweeney, ru: Свиней, wt: 638}
+      - {en: Hayes, ru: Хейз, wt: 629}
+      - {en: Kavanagh, ru: Каванаг, wt: 621}
+      - {en: Power, ru: Повер, wt: 613}
+      - {en: McGrath, ru: Мкграт, wt: 605}
+      - {en: Moran, ru: Моран, wt: 597}
+      - {en: Brady, ru: Брадй, wt: 590}
+      - {en: Stewart, ru: Стюарт, wt: 583}
+      - {en: Casey, ru: Касей, wt: 576}
+      - {en: Foley, ru: Фолей, wt: 569}
+      - {en: Fitzpatrick, ru: Фицпатрик, wt: 563}
+      - {en: "O'Leary", ru: "О'Леарй", wt: 556}
+      - {en: McDonnell, ru: Мкдоннелл, wt: 550}
+      - {en: MacMahon, ru: Макмахон, wt: 544}
+      - {en: Donnelly, ru: Доннеллй, wt: 538}
+      - {en: Regan, ru: Реган, wt: 532}
+      - {en: Donovan, ru: Донован, wt: 527}
+      - {en: Burns, ru: Бёрнс, wt: 521}
+      - {en: Flanagan, ru: Фланаган, wt: 516}
+      - {en: Mullan, ru: Муллан, wt: 511}
+      - {en: Barry, ru: Баррй, wt: 506}
+      - {en: Kane, ru: Кане, wt: 501}
+      - {en: Robinson, ru: Робинсон, wt: 496}
+      - {en: Cunningham, ru: Каннингем, wt: 492}
+      - {en: Griffin, ru: Гриффин, wt: 487}
+      - {en: Kenny, ru: Кеннй, wt: 482}
+      - {en: Sheehan, ru: Шихан, wt: 478}
+      - {en: Ward, ru: Уорд, wt: 474}
+      - {en: Whelan, ru: Вхелан, wt: 470}
+      - {en: Lyons, ru: Лёнс, wt: 465}
+      - {en: Reid, ru: Рид, wt: 461}
+      - {en: Graham, ru: Грэм, wt: 457}
+      - {en: Higgins, ru: Хиггинс, wt: 454}
+      - {en: Cullen, ru: Куллен, wt: 450}
+      - {en: Keane, ru: Кеане, wt: 446}
+      - {en: King, ru: Кинг, wt: 442}
+      - {en: Maher, ru: Махер, wt: 439}
+      - {en: MacKenna, ru: Макенна, wt: 435}
+      - {en: Bell, ru: Белл, wt: 432}
+      - {en: Scott, ru: Скотт, wt: 429}
+  italian:
+    first:
+      - {en: Giuseppe, ru: Джузеппе, w: [960, 620, 340, 220]}
+      - {en: Maria, ru: Мария, w: [960, 540, 260, 190]}
+      - {en: Antonio, ru: Антонио, w: [940, 680, 380, 260]}
+      - {en: Anna, ru: Анна, w: [920, 640, 520, 480]}
+      - {en: Marco, ru: Марко, w: [640, 960, 720, 380]}
+      - {en: Paola, ru: Паола, w: [880, 520, 140, 60]}
+      - {en: Andrea, ru: Андреа, w: [360, 940, 860, 620]}
+      - {en: Laura, ru: Лаура, w: [760, 820, 380, 180]}
+      - {en: Francesco, ru: Франческо, w: [780, 840, 940, 880]}
+      - {en: Francesca, ru: Франческа, w: [420, 960, 840, 480]}
+      - {en: Alessandro, ru: Алессандро, w: [420, 890, 960, 840]}
+      - {en: Chiara, ru: Кьяра, w: [180, 880, 940, 660]}
+      - {en: Matteo, ru: Маттео, w: [180, 680, 980, 820]}
+      - {en: Sara, ru: Сара, w: [140, 780, 960, 680]}
+      - {en: Lorenzo, ru: Лоренцо, w: [190, 560, 940, 920]}
+      - {en: Giulia, ru: Джулия, w: [190, 740, 980, 890]}
+      - {en: Leonardo, ru: Леонардо, w: [140, 220, 680, 990]}
+      - {en: Martina, ru: Мартина, w: [80, 540, 960, 640]}
+      - {en: Edoardo, ru: Эдоардо, w: [110, 190, 540, 940]}
+      - {en: Alessia, ru: Алессия, w: [60, 480, 920, 540]}
+      - {en: Tommaso, ru: Томмазо, w: [120, 210, 620, 920]}
+      - {en: Sofia, ru: София, w: [90, 220, 860, 990]}
+      - {en: Riccardo, ru: Риккардо, w: [160, 440, 780, 860]}
+      - {en: Aurora, ru: Аурора, w: [60, 160, 720, 960]}
+      - {en: Gabriele, ru: Габриэле, w: [140, 380, 760, 840]}
+      - {en: Ginevra, ru: Джиневра, w: [20, 70, 360, 940]}
+      - {en: Luca, ru: Лука, w: [420, 920, 840, 540]}
+      - {en: Vittoria, ru: Виттория, w: [140, 180, 460, 920]}
+      - {en: Davide, ru: Давиде, w: [220, 760, 820, 560]}
+      - {en: Beatrice, ru: Беатриче, w: [120, 260, 680, 880]}
+      - {en: Simone, ru: Симоне, w: [180, 720, 780, 460]}
+      - {en: Alice, ru: Аличе, w: [90, 280, 760, 860]}
+      - {en: Federico, ru: Федерико, w: [190, 640, 820, 620]}
+      - {en: Giorgia, ru: Джорджа, w: [80, 380, 820, 780]}
+      - {en: Mattia, ru: Маттиа, w: [40, 260, 840, 760]}
+      - {en: Elena, ru: Елена, w: [420, 680, 740, 620]}
+      - {en: Giovanni, ru: Джованни, w: [880, 580, 420, 360]}
+      - {en: Greta, ru: Грета, w: [30, 140, 580, 840]}
+      - {en: Roberto, ru: Роберто, w: [860, 620, 240, 120]}
+      - {en: Matilde, ru: Матильда, w: [60, 120, 540, 820]}
+    last:
+      - {en: Rossi, ru: Росси, wt: 10000}
+      - {en: Russo, ru: Руссо, wt: 6373}
+      - {en: Ferrari, ru: Феррари, wt: 4896}
+      - {en: Esposito, ru: Эспозито, wt: 4061}
+      - {en: Bianchi, ru: Бьянки, wt: 3513}
+      - {en: Romano, ru: Романо, wt: 3120}
+      - {en: Colombo, ru: Коломбо, wt: 2823}
+      - {en: Ricci, ru: Риччи, wt: 2588}
+      - {en: Marino, ru: Марино, wt: 2397}
+      - {en: Greco, ru: Греко, wt: 2239}
+      - {en: Bruno, ru: Бруно, wt: 2104}
+      - {en: Gallo, ru: Галло, wt: 1989}
+      - {en: Conti, ru: Конти, wt: 1888}
+      - {en: De Luca, ru: Де Лука, wt: 1799}
+      - {en: Mancini, ru: Манчини, wt: 1720}
+      - {en: Costa, ru: Коста, wt: 1649}
+      - {en: Giordano, ru: Джордано, wt: 1586}
+      - {en: Rizzo, ru: Риццо, wt: 1528}
+      - {en: Lombardi, ru: Ломбарди, wt: 1475}
+      - {en: Moretti, ru: Моретти, wt: 1427}
+      - {en: Barbieri, ru: Барбиери, wt: 1382}
+      - {en: Fontana, ru: Фонтана, wt: 1341}
+      - {en: Santoro, ru: Санторо, wt: 1303}
+      - {en: Mariani, ru: Мариани, wt: 1267}
+      - {en: Rinaldi, ru: Риналди, wt: 1234}
+      - {en: Caruso, ru: Карусо, wt: 1203}
+      - {en: Ferrara, ru: Феррара, wt: 1174}
+      - {en: Galli, ru: Галли, wt: 1146}
+      - {en: Martini, ru: Мартини, wt: 1121}
+      - {en: Leone, ru: Леоне, wt: 1096}
+      - {en: Longo, ru: Лонго, wt: 1073}
+      - {en: Gentile, ru: Джентиле, wt: 1051}
+      - {en: Martinelli, ru: Мартинелли, wt: 1030}
+      - {en: Vitale, ru: Витале, wt: 1011}
+      - {en: Lombardo, ru: Ломбардо, wt: 992}
+      - {en: Serra, ru: Серра, wt: 974}
+      - {en: Coppola, ru: Коппола, wt: 956}
+      - {en: De Santis, ru: Де Сантис, wt: 940}
+      - {en: "D'Angelo", ru: "Д'Анджело", wt: 924}
+      - {en: Marchetti, ru: Маркетти, wt: 909}
+      - {en: Parisi, ru: Париси, wt: 895}
+      - {en: Villa, ru: Вилла, wt: 881}
+      - {en: Conte, ru: Конте, wt: 867}
+      - {en: Ferraro, ru: Ферраро, wt: 855}
+      - {en: Ferri, ru: Ферри, wt: 842}
+      - {en: Fabbri, ru: Фаббри, wt: 830}
+      - {en: Bianco, ru: Бианко, wt: 819}
+      - {en: Marini, ru: Марини, wt: 808}
+      - {en: Grasso, ru: Грассо, wt: 797}
+      - {en: Valentini, ru: Валентини, wt: 786}
+      - {en: Messina, ru: Мессина, wt: 776}
+      - {en: Sala, ru: Сала, wt: 767}
+      - {en: De Angelis, ru: Де Анджелис, wt: 757}
+      - {en: Gatti, ru: Гатти, wt: 748}
+      - {en: Pellegrini, ru: Пеллегрини, wt: 739}
+      - {en: Palumbo, ru: Палумбо, wt: 731}
+      - {en: Sanna, ru: Санна, wt: 722}
+      - {en: Farina, ru: Фарина, wt: 714}
+      - {en: Rizzi, ru: Риззи, wt: 706}
+      - {en: Monti, ru: Монти, wt: 699}
+      - {en: Cattaneo, ru: Каттанео, wt: 691}
+      - {en: Morelli, ru: Морелли, wt: 684}
+      - {en: Amato, ru: Амато, wt: 677}
+      - {en: Silvestri, ru: Силвестри, wt: 670}
+      - {en: Mazza, ru: Мазза, wt: 663}
+      - {en: Testa, ru: Теста, wt: 657}
+      - {en: Grassi, ru: Грасси, wt: 650}
+      - {en: Pellegrino, ru: Пеллегрино, wt: 644}
+      - {en: Carbone, ru: Карбоне, wt: 638}
+      - {en: Giuliani, ru: Джиулиани, wt: 632}
+      - {en: Benedetti, ru: Бенедетти, wt: 626}
+      - {en: Barone, ru: Бароне, wt: 620}
+      - {en: Rossetti, ru: Россетти, wt: 615}
+      - {en: Caputo, ru: Капуто, wt: 610}
+      - {en: Montanari, ru: Монтанари, wt: 604}
+      - {en: Guerra, ru: Гуерра, wt: 599}
+      - {en: Palmieri, ru: Палмиери, wt: 594}
+      - {en: Bernardi, ru: Бернарди, wt: 589}
+      - {en: Martino, ru: Мартино, wt: 584}
+      - {en: Fiore, ru: Фиоре, wt: 579}
+      - {en: De Rosa, ru: Де Роса, wt: 575}
+      - {en: Ferretti, ru: Ферретти, wt: 570}
+      - {en: Bellini, ru: Беллини, wt: 566}
+      - {en: Basile, ru: Басиле, wt: 561}
+      - {en: Riva, ru: Рива, wt: 557}
+      - {en: Donati, ru: Донати, wt: 553}
+      - {en: Piras, ru: Пирас, wt: 549}
+      - {en: Vitali, ru: Витали, wt: 545}
+      - {en: Battaglia, ru: Баттальиа, wt: 541}
+      - {en: Sartori, ru: Сартори, wt: 537}
+      - {en: Neri, ru: Нери, wt: 533}
+      - {en: Costantini, ru: Костантини, wt: 529}
+      - {en: Milani, ru: Милани, wt: 525}
+      - {en: Pagano, ru: Пагано, wt: 522}
+      - {en: Ruggiero, ru: Ругджиеро, wt: 518}
+      - {en: Sorrentino, ru: Соррентино, wt: 515}
+      - {en: "D'Amico", ru: "Д'Амико", wt: 511}
+      - {en: Orlando, ru: Орландо, wt: 508}
+      - {en: Damico, ru: Дамико, wt: 504}
+      - {en: Negri, ru: Негри, wt: 501}
+      - {en: Moro, ru: Моро, wt: 498}
+      - {en: Di Stefano, ru: Ди Стефано, wt: 495}
+      - {en: Basso, ru: Бассо, wt: 492}
+      - {en: Piazza, ru: Пиазза, wt: 489}
+      - {en: De Simone, ru: Де Симоне, wt: 486}
+      - {en: Puglisi, ru: Пульиси, wt: 483}
+      - {en: Ventura, ru: Вентура, wt: 480}
+      - {en: Poli, ru: Поли, wt: 477}
+      - {en: Cattani, ru: Каттани, wt: 474}
+      - {en: Cappelletti, ru: Каппеллетти, wt: 471}
+      - {en: Castelli, ru: Кастелли, wt: 468}
+      - {en: Cavalli, ru: Кавалли, wt: 466}
+      - {en: Pinto, ru: Пинто, wt: 463}
+      - {en: Ferrante, ru: Ферранте, wt: 460}
+      - {en: Cipriani, ru: Чиприани, wt: 458}
+      - {en: Lotti, ru: Лотти, wt: 455}
+      - {en: Guidi, ru: Гуиди, wt: 453}
+      - {en: Toscano, ru: Тоскано, wt: 450}
+      - {en: Berti, ru: Берти, wt: 448}
+      - {en: Marchi, ru: Марки, wt: 445}
+      - {en: Giannini, ru: Джианнини, wt: 443}
+      - {en: Valenti, ru: Валенти, wt: 440}
+      - {en: Romeo, ru: Ромео, wt: 438}
+      - {en: Rusconi, ru: Рускони, wt: 436}
+      - {en: Serrano, ru: Серрано, wt: 434}
+      - {en: Pace, ru: Паче, wt: 431}
+      - {en: Molinari, ru: Молинари, wt: 429}
+      - {en: Cavalieri, ru: Кавалиери, wt: 427}
+      - {en: Rossini, ru: Россини, wt: 425}
+      - {en: Bassi, ru: Басси, wt: 423}
+      - {en: Fiorini, ru: Фиорини, wt: 421}
+      - {en: Zanetti, ru: Занетти, wt: 418}
+      - {en: Bellucci, ru: Беллукчи, wt: 416}
+      - {en: Napolitano, ru: Наполитано, wt: 414}
+      - {en: Di Matteo, ru: Ди Маттео, wt: 412}
+      - {en: Catalano, ru: Каталано, wt: 410}
+      - {en: Grimaldi, ru: Грималди, wt: 408}
+      - {en: Marinelli, ru: Маринелли, wt: 407}
+      - {en: Salvatore, ru: Салваторе, wt: 405}
+      - {en: Di Marco, ru: Ди Марко, wt: 403}
+      - {en: Di Pietro, ru: Ди Пиетро, wt: 401}
+      - {en: Venturi, ru: Вентури, wt: 399}
+      - {en: Pavan, ru: Паван, wt: 397}
+      - {en: Lucchesi, ru: Луккеси, wt: 395}
+      - {en: Cappelli, ru: Каппелли, wt: 394}
+      - {en: Tedesco, ru: Тедеско, wt: 392}
+      - {en: Sposito, ru: Спосито, wt: 390}
+      - {en: Bevilacqua, ru: Бевилакква, wt: 388}
+      - {en: Giorgi, ru: Джиорджи, wt: 387}
+      - {en: Mauri, ru: Маури, wt: 385}
+      - {en: Boni, ru: Бони, wt: 383}
+      - {en: Luciani, ru: Лучиани, wt: 382}
+      - {en: Sartor, ru: Сартор, wt: 380}
+      - {en: Trevisan, ru: Тревисан, wt: 379}
+      - {en: Dalla Costa, ru: Далла Коста, wt: 377}
+      - {en: Lazzari, ru: Лаззари, wt: 375}
+      - {en: Bettini, ru: Беттини, wt: 374}
+      - {en: Brambilla, ru: Брамбилла, wt: 372}
+      - {en: Fumagalli, ru: Фумагалли, wt: 371}
+      - {en: Rovelli, ru: Ровелли, wt: 369}
+      - {en: Rota, ru: Рота, wt: 368}
+      - {en: Pozzi, ru: Поззи, wt: 366}
+      - {en: Giannotti, ru: Джианнотти, wt: 365}
+      - {en: Scotti, ru: Скотти, wt: 363}
+      - {en: Sacco, ru: Сакко, wt: 362}
+      - {en: Ferraris, ru: Феррарис, wt: 361}
+      - {en: Poggi, ru: Погджи, wt: 359}
+      - {en: Bolognesi, ru: Болоньеси, wt: 358}
+      - {en: Baroni, ru: Барони, wt: 356}
+      - {en: Corsi, ru: Корси, wt: 355}
+      - {en: Ferro, ru: Ферро, wt: 354}
+      - {en: Mancuso, ru: Манкусо, wt: 352}
+      - {en: Raimondi, ru: Раймонди, wt: 351}
+      - {en: Pani, ru: Пани, wt: 350}
+      - {en: Sulis, ru: Сулис, wt: 348}
+      - {en: Mura, ru: Мура, wt: 347}
+      - {en: Carta, ru: Карта, wt: 346}
+      - {en: Melis, ru: Мелис, wt: 345}
+      - {en: Lai, ru: Лай, wt: 343}
+      - {en: Cossu, ru: Коссу, wt: 342}
+      - {en: Pinna, ru: Пинна, wt: 341}
+      - {en: Floris, ru: Флорис, wt: 340}
+      - {en: Marras, ru: Маррас, wt: 338}
+      - {en: Usai, ru: Усай, wt: 337}
+      - {en: Cocco, ru: Кокко, wt: 336}
+      - {en: Atzeni, ru: Ацени, wt: 335}
+      - {en: Cabras, ru: Кабрас, wt: 334}
+      - {en: Loi, ru: Лой, wt: 333}
+      - {en: Fadda, ru: Фадда, wt: 331}
+  nordic:
+    first:
+      - {en: Lars, ru: Ларс, w: [940, 620, 210, 120]}
+      - {en: Karin, ru: Карин, w: [940, 480, 140, 70]}
+      - {en: Anders, ru: Андерс, w: [920, 740, 240, 110]}
+      - {en: Eva, ru: Ева, w: [920, 520, 190, 110]}
+      - {en: Mikael, ru: Микаэль, w: [860, 880, 280, 110]}
+      - {en: Anna, ru: Анна, w: [860, 940, 720, 460]}
+      - {en: Johan, ru: Йохан, w: [680, 920, 480, 220]}
+      - {en: Maria, ru: Мария, w: [880, 860, 480, 260]}
+      - {en: Erik, ru: Эрик, w: [720, 840, 680, 440]}
+      - {en: Emma, ru: Эмма, w: [180, 680, 980, 860]}
+      - {en: Henrik, ru: Хенрик, w: [580, 860, 460, 220]}
+      - {en: Sara, ru: Сара, w: [240, 880, 760, 380]}
+      - {en: Fredrik, ru: Фредрик, w: [480, 940, 520, 190]}
+      - {en: Johanna, ru: Йоханна, w: [360, 920, 580, 220]}
+      - {en: Mikko, ru: Микко, w: [640, 880, 420, 160]}
+      - {en: Sofia, ru: София, w: [260, 740, 880, 780]}
+      - {en: Oscar, ru: Оскар, w: [160, 480, 940, 860]}
+      - {en: Maja, ru: Майя, w: [120, 280, 940, 920]}
+      - {en: Lucas, ru: Лукас, w: [40, 220, 960, 920]}
+      - {en: Alice, ru: Алиса, w: [180, 220, 860, 980]}
+      - {en: William, ru: Уильям, w: [80, 240, 940, 940]}
+      - {en: Astrid, ru: Астрид, w: [320, 180, 480, 940]}
+      - {en: Liam, ru: Лиам, w: [10, 80, 740, 960]}
+      - {en: Freja, ru: Фрейя, w: [40, 140, 620, 960]}
+      - {en: Noah, ru: Ноа, w: [20, 90, 680, 980]}
+      - {en: Ella, ru: Элла, w: [140, 190, 840, 920]}
+      - {en: Oliver, ru: Оливер, w: [60, 180, 820, 920]}
+      - {en: Alma, ru: Альма, w: [160, 110, 540, 940]}
+      - {en: Hugo, ru: Хуго, w: [120, 180, 760, 880]}
+      - {en: Olivia, ru: Оливия, w: [60, 180, 780, 920]}
+      - {en: Elias, ru: Элиас, w: [60, 160, 780, 890]}
+      - {en: Aino, ru: Айно, w: [280, 240, 660, 840]}
+      - {en: Soren, ru: Сёрен, w: [740, 580, 290, 180]}
+      - {en: Ingrid, ru: Ингрид, w: [520, 340, 580, 760]}
+      - {en: Aksel, ru: Аксель, w: [210, 180, 560, 840]}
+      - {en: Nora, ru: Нора, w: [180, 260, 740, 890]}
+      - {en: Oskar, ru: Оскар, w: [120, 150, 180, 160]}
+      - {en: Linnea, ru: Линнея, w: [120, 150, 180, 160]}
+      - {en: Mikkel, ru: Миккель, w: [120, 150, 180, 160]}
+      - {en: Signe, ru: Сигне, w: [120, 150, 180, 160]}
+      - {en: Kasper, ru: Каспер, w: [120, 150, 180, 160]}
+      - {en: Ida, ru: Ида, w: [120, 150, 180, 160]}
+    last:
+      - {en: Andersson, ru: Андерссон, wt: 10000}
+      - {en: Johansson, ru: Йоханссон, wt: 6071}
+      - {en: Karlsson, ru: Карлссон, wt: 4534}
+      - {en: Nilsson, ru: Нилссон, wt: 3686}
+      - {en: Eriksson, ru: Ерикссон, wt: 3139}
+      - {en: Larsson, ru: Ларссон, wt: 2753}
+      - {en: Olsson, ru: Олссон, wt: 2463}
+      - {en: Persson, ru: Перссон, wt: 2238}
+      - {en: Svensson, ru: Сфенссон, wt: 2056}
+      - {en: Gustafsson, ru: Густафссон, wt: 1905}
+      - {en: Pettersson, ru: Петтерссон, wt: 1779}
+      - {en: Jonsson, ru: Йонссон, wt: 1671}
+      - {en: Jansson, ru: Йанссон, wt: 1577}
+      - {en: Hansson, ru: Ханссон, wt: 1496}
+      - {en: Bengtsson, ru: Бенгцсон, wt: 1423}
+      - {en: Jönsson, ru: Йонссон, wt: 1358}
+      - {en: Lindberg, ru: Линдберг, wt: 1300}
+      - {en: Jakobsson, ru: Йакобссон, wt: 1248}
+      - {en: Magnusson, ru: Магнуссон, wt: 1200}
+      - {en: Olofsson, ru: Олофссон, wt: 1157}
+      - {en: Lindström, ru: Линдстром, wt: 1117}
+      - {en: Lindqvist, ru: Линдкфист, wt: 1080}
+      - {en: Lindgren, ru: Линдгрен, wt: 1046}
+      - {en: Berg, ru: Берг, wt: 1014}
+      - {en: Axelsson, ru: Акселссон, wt: 985}
+      - {en: Bergström, ru: Бергстром, wt: 958}
+      - {en: Lundberg, ru: Лундберг, wt: 932}
+      - {en: Lind, ru: Линд, wt: 908}
+      - {en: Lundgren, ru: Лундгрен, wt: 885}
+      - {en: Lundqvist, ru: Лундкфист, wt: 864}
+      - {en: Mattsson, ru: Матцсон, wt: 844}
+      - {en: Berglund, ru: Берглунд, wt: 825}
+      - {en: Fredriksson, ru: Фредрикссон, wt: 807}
+      - {en: Sandberg, ru: Сандберг, wt: 789}
+      - {en: Henriksson, ru: Хенрикссон, wt: 773}
+      - {en: Forsberg, ru: Форсберг, wt: 758}
+      - {en: Sjöberg, ru: Сйоберг, wt: 743}
+      - {en: Wallin, ru: Валлин, wt: 729}
+      - {en: Engström, ru: Енгстром, wt: 715}
+      - {en: Eklund, ru: Еклунд, wt: 702}
+      - {en: Danielsson, ru: Данилссон, wt: 690}
+      - {en: Lundin, ru: Лундин, wt: 678}
+      - {en: Håkansson, ru: Хаканссон, wt: 667}
+      - {en: Björk, ru: Бйорк, wt: 656}
+      - {en: Bergman, ru: Бергман, wt: 645}
+      - {en: Gunnarsson, ru: Гуннарссон, wt: 635}
+      - {en: Holm, ru: Холм, wt: 625}
+      - {en: Wikström, ru: Викстром, wt: 616}
+      - {en: Samuelsson, ru: Самуелссон, wt: 607}
+      - {en: Isaksson, ru: Исакссон, wt: 598}
+      - {en: Hansen, ru: Хансен, wt: 590}
+      - {en: Jensen, ru: Йенсен, wt: 581}
+      - {en: Nielsen, ru: Нилсен, wt: 573}
+      - {en: Pedersen, ru: Педерсен, wt: 566}
+      - {en: Andersen, ru: Андерсен, wt: 558}
+      - {en: Christensen, ru: Христенсен, wt: 551}
+      - {en: Larsen, ru: Ларсен, wt: 544}
+      - {en: Sørensen, ru: Соренсен, wt: 537}
+      - {en: Rasmussen, ru: Расмуссен, wt: 531}
+      - {en: Jørgensen, ru: Йоргенсен, wt: 524}
+      - {en: Petersen, ru: Петерсен, wt: 518}
+      - {en: Madsen, ru: Мадсен, wt: 512}
+      - {en: Kristensen, ru: Кристенсен, wt: 506}
+      - {en: Olsen, ru: Олсен, wt: 501}
+      - {en: Thomsen, ru: Томсен, wt: 495}
+      - {en: Christiansen, ru: Христиансен, wt: 490}
+      - {en: Poulsen, ru: Пулсен, wt: 484}
+      - {en: Johansen, ru: Йохансен, wt: 479}
+      - {en: Møller, ru: Моллер, wt: 474}
+      - {en: Mortensen, ru: Мортенсен, wt: 469}
+      - {en: Korhonen, ru: Корхонен, wt: 465}
+      - {en: Virtanen, ru: Фиртанен, wt: 460}
+      - {en: Mäkinen, ru: Макинен, wt: 455}
+      - {en: Nieminen, ru: Ниминен, wt: 451}
+      - {en: Mäkelä, ru: Макела, wt: 447}
+      - {en: Hämäläinen, ru: Хамалайнен, wt: 442}
+      - {en: Laine, ru: Лайне, wt: 438}
+      - {en: Heikkinen, ru: Хайккинен, wt: 434}
+      - {en: Koskinen, ru: Коскинен, wt: 430}
+      - {en: Järvinen, ru: Йарфинен, wt: 426}
+      - {en: Lehtonen, ru: Лехтонен, wt: 423}
+      - {en: Lehtinen, ru: Лехтинен, wt: 419}
+      - {en: Saarinen, ru: Сааринен, wt: 415}
+      - {en: Salminen, ru: Салминен, wt: 412}
+      - {en: Heinonen, ru: Хайнонен, wt: 408}
+      - {en: Niemi, ru: Ними, wt: 405}
+      - {en: Heikkilä, ru: Хайккила, wt: 401}
+      - {en: Kinnunen, ru: Киннунен, wt: 398}
+      - {en: Salonen, ru: Салонен, wt: 395}
+      - {en: Turunen, ru: Турунен, wt: 392}
+      - {en: Bergstrom, ru: Бергстрём, wt: 389}
+      - {en: Nyman, ru: Нюман, wt: 386}
+      - {en: Solberg, ru: Сольберг, wt: 383}

@@ -35,6 +35,12 @@ import {
   openLaunchModal,
   searchLaunchCities,
   submitLaunchNewWorld,
+  refreshStudioNamePool,
+  rollStudioName,
+  triggerWildcardRoll,
+  saveStudioPreset,
+  selectStudioPreset,
+  deleteStudioPreset,
   validateAllPacks,
   exportActiveReplay,
   verifyReplayJSON,
@@ -42,7 +48,7 @@ import {
   runTimelineDiff,
   renderAll,
 } from './actions.js';
-import { renderLaunchModal } from './render_launch.js';
+import { renderLaunchModal, renderStudioAttributeSummary } from './render_launch.js';
 import { renderReplayVerifyReport } from './render_tools.js';
 
 const tutorialCtrl = new TutorialController({
@@ -392,13 +398,14 @@ function wireEvents() {
     btn.addEventListener('click', async () => { state.legacySub = btn.dataset.legacySub; await hydratePeopleSub('legacy'); renderAll(); });
   });
 
-  // Launch & Packs modal wiring
+  // Launch & Custom Birth Studio modal wiring
   document.querySelectorAll('[data-launch-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.launchMode = btn.dataset.launchTab;
       renderLaunchModal(state.launchCatalog, state.packsInfo, state.weeklySummary, (state.bundle && state.bundle.timelines) || [], {
         onResume: async (id) => { $('dlg-launch').close(); await import('./actions.js').then((m) => m.loadTimeline(id)); },
         onTogglePack: async (pid) => { await import('./actions.js').then((m) => m.togglePackID(pid)); },
+        onStudioContextChange: async () => refreshStudioNamePool(),
       });
     });
   });
@@ -407,6 +414,45 @@ function wireEvents() {
     $('launch-city-search').addEventListener('input', (e) => {
       clearTimeout(citySearchTimer);
       citySearchTimer = setTimeout(() => searchLaunchCities(e.target.value), 180);
+    });
+  }
+  let previewTimer = null;
+  const schedulePreviewRefresh = () => {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(() => refreshStudioNamePool(), 140);
+  };
+  ['launch-bio-sex', 'launch-gender', 'launch-birth-era', 'launch-ethnicity', 'launch-religion', 'launch-age-input'].forEach((id) => {
+    if ($(id)) $(id).addEventListener('change', schedulePreviewRefresh);
+  });
+  ['launch-given-en', 'launch-patronym-en', 'launch-surname1-en', 'launch-surname2-en'].forEach((id) => {
+    if ($(id)) $(id).addEventListener('input', schedulePreviewRefresh);
+  });
+  if ($('btn-roll-given')) $('btn-roll-given').addEventListener('click', () => rollStudioName('given'));
+  if ($('btn-roll-surname')) $('btn-roll-surname').addEventListener('click', () => rollStudioName('surname'));
+  if ($('btn-roll-fullname')) $('btn-roll-fullname').addEventListener('click', () => rollStudioName('full'));
+  if ($('btn-studio-wildcard')) $('btn-studio-wildcard').addEventListener('click', () => triggerWildcardRoll());
+  if ($('btn-studio-preset-save')) $('btn-studio-preset-save').addEventListener('click', () => saveStudioPreset());
+  if ($('btn-studio-preset-delete')) $('btn-studio-preset-delete').addEventListener('click', () => deleteStudioPreset());
+  if ($('studio-preset-select')) {
+    $('studio-preset-select').addEventListener('change', (e) => selectStudioPreset(e.target.value));
+  }
+  if ($('launch-studio-mode')) {
+    $('launch-studio-mode').addEventListener('change', () => renderStudioAttributeSummary());
+  }
+  ['int', 'phy', 'cha', 'wil', 'luk'].forEach((k) => {
+    if ($(`launch-attr-${k}`)) {
+      $(`launch-attr-${k}`).addEventListener('input', () => {
+        if ($('launch-studio-mode') && !$('launch-studio-mode').value) {
+          $('launch-studio-mode').value = 'custom';
+        }
+        renderStudioAttributeSummary();
+      });
+    }
+  });
+  if ($('btn-studio-attrs-reset')) {
+    $('btn-studio-attrs-reset').addEventListener('click', () => {
+      ['int', 'phy', 'cha', 'wil', 'luk'].forEach((k) => { if ($(`launch-attr-${k}`)) $(`launch-attr-${k}`).value = '10'; });
+      renderStudioAttributeSummary();
     });
   }
   if ($('btn-launch-reroll')) {

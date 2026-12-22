@@ -1,0 +1,2626 @@
+# Onomastics shard 6/7: MENA (Arab Gulf/Levantine/Egyptian/Coptic/Druze/Maghreb), Persian, Turkish, Kurdish, Hebrew, Caucasus & Central Asia.
+culture_pools:
+  armenian:
+    first:
+      - {en: Armen, ru: Армен, w: [940, 920, 740, 560]}
+      - {en: Anahit, ru: Анаит, w: [940, 860, 620, 440]}
+      - {en: Artur, ru: Артур, w: [820, 940, 780, 540]}
+      - {en: Gayane, ru: Гаяне, w: [920, 840, 520, 320]}
+      - {en: Karen, ru: Карен, w: [860, 920, 680, 440]}
+      - {en: Marine, ru: Марине, w: [880, 860, 540, 300]}
+      - {en: Gevorg, ru: Геворг, w: [840, 860, 780, 640]}
+      - {en: Lilit, ru: Лилит, w: [540, 880, 840, 620]}
+      - {en: Hayk, ru: Айк, w: [540, 780, 920, 880]}
+      - {en: Ani, ru: Ани, w: [460, 860, 940, 760]}
+      - {en: Tigran, ru: Тигран, w: [620, 840, 940, 920]}
+      - {en: Nare, ru: Наре, w: [180, 520, 960, 990]}
+      - {en: Davit, ru: Давит, w: [460, 740, 980, 990]}
+      - {en: Maria, ru: Мария, w: [320, 640, 940, 980]}
+      - {en: Narek, ru: Нарек, w: [280, 680, 960, 960]}
+      - {en: Arpi, ru: Арпи, w: [240, 560, 880, 940]}
+      - {en: Monte, ru: Монте, w: [120, 320, 780, 940]}
+      - {en: Mane, ru: Мане, w: [160, 480, 920, 960]}
+      - {en: Mark, ru: Марк, w: [80, 240, 720, 920]}
+      - {en: Eva, ru: Ева, w: [120, 340, 840, 940]}
+      - {en: Gor, ru: Гор, w: [360, 680, 880, 840]}
+      - {en: Mariam, ru: Мариам, w: [640, 820, 920, 900]}
+      - {en: Aram, ru: Арам, w: [780, 820, 840, 820]}
+      - {en: Milena, ru: Милена, w: [140, 440, 880, 860]}
+      - {en: Vahan, ru: Ваан, w: [760, 780, 760, 740]}
+      - {en: Sona, ru: Сона, w: [680, 780, 820, 780]}
+      - {en: Ashot, ru: Ашот, w: [880, 800, 580, 420]}
+      - {en: Tatev, ru: Татев, w: [480, 760, 840, 760]}
+      - {en: Levon, ru: Левон, w: [820, 780, 740, 780]}
+      - {en: Hasmik, ru: Асмик, w: [860, 780, 540, 340]}
+      - {en: Sargis, ru: Саргис, w: [840, 820, 720, 600]}
+      - {en: Lusine, ru: Лусине, w: [740, 840, 720, 520]}
+    last:
+      - {en: Grigoryan, ru: Григорян, wt: 10000}
+      - {en: Harutyunyan, ru: Харутюнян, wt: 6071}
+      - {en: Sargsyan, ru: Саргсян, wt: 4534}
+      - {en: Hovhannisyan, ru: Ховханнисян, wt: 3686}
+      - {en: Khachatryan, ru: Хачатрян, wt: 3139}
+      - {en: Hakobyan, ru: Хакобян, wt: 2753}
+      - {en: Petrosyan, ru: Петросян, wt: 2463}
+      - {en: Vardanyan, ru: Варданян, wt: 2238}
+      - {en: Gevorgyan, ru: Геворгян, wt: 2056}
+      - {en: Karapetyan, ru: Карапетян, wt: 1905}
+      - {en: Mkrtchyan, ru: Мкртчян, wt: 1779}
+      - {en: Ghazaryan, ru: Газарян, wt: 1671}
+      - {en: Manukyan, ru: Манукян, wt: 1577}
+      - {en: Avetisyan, ru: Аветисян, wt: 1496}
+      - {en: Poghosyan, ru: Погосян, wt: 1423}
+      - {en: Martirosyan, ru: Мартиросян, wt: 1358}
+      - {en: Sahakyan, ru: Сахакян, wt: 1300}
+      - {en: Arakelyan, ru: Аракелян, wt: 1248}
+      - {en: Margaryan, ru: Маргарян, wt: 1200}
+      - {en: Davtyan, ru: Давтян, wt: 1157}
+      - {en: Abrahamyan, ru: Абрахамян, wt: 1117}
+      - {en: Muradyan, ru: Мурадян, wt: 1080}
+      - {en: Stepanyan, ru: Степанян, wt: 1046}
+      - {en: Gasparyan, ru: Гаспарян, wt: 1014}
+      - {en: Galstyan, ru: Галстян, wt: 985}
+      - {en: Babayan, ru: Бабайан, wt: 958}
+      - {en: Tovmasyan, ru: Товмасян, wt: 932}
+      - {en: Asatryan, ru: Асатрян, wt: 908}
+      - {en: Simonyan, ru: Симонян, wt: 885}
+      - {en: Baghdasaryan, ru: Багдасарян, wt: 864}
+      - {en: Hayrapetyan, ru: Хайрапетян, wt: 844}
+      - {en: Melkonyan, ru: Мелконян, wt: 825}
+      - {en: Minasyan, ru: Минасян, wt: 807}
+      - {en: Hambardzumyan, ru: Хамбардзумян, wt: 789}
+      - {en: Nersisyan, ru: Нерсисян, wt: 773}
+      - {en: Danielyan, ru: Даниелян, wt: 758}
+      - {en: Mkhitaryan, ru: Мхитарян, wt: 743}
+      - {en: Kirakosyan, ru: Киракосян, wt: 729}
+      - {en: Movsisyan, ru: Мовсисян, wt: 715}
+      - {en: Chilingaryan, ru: Чилингарян, wt: 702}
+      - {en: Azizyan, ru: Азизян, wt: 690}
+      - {en: Barseghyan, ru: Барсегян, wt: 678}
+      - {en: Balyan, ru: Балян, wt: 667}
+      - {en: Darbinyan, ru: Дарбинян, wt: 656}
+      - {en: Eghiazaryan, ru: Егиазарян, wt: 645}
+      - {en: Gabrielyan, ru: Габриелян, wt: 635}
+      - {en: Gharibyan, ru: Гарибян, wt: 625}
+      - {en: Hovakimyan, ru: Ховакимян, wt: 616}
+      - {en: Isahakyan, ru: Исахакян, wt: 607}
+      - {en: Kagramanyan, ru: Каграманян, wt: 598}
+      - {en: Kasparyan, ru: Каспарян, wt: 590}
+      - {en: Keshishyan, ru: Кешишян, wt: 581}
+      - {en: Khachikyan, ru: Хачикян, wt: 573}
+      - {en: Kostanyan, ru: Костанян, wt: 566}
+      - {en: Malkhasyan, ru: Малхасян, wt: 558}
+      - {en: Matevosyan, ru: Матевосян, wt: 551}
+      - {en: Melikyan, ru: Меликян, wt: 544}
+      - {en: Mirzoyan, ru: Мирзойан, wt: 537}
+      - {en: Mkrtumyan, ru: Мкртумян, wt: 531}
+      - {en: Nazaryan, ru: Назарян, wt: 524}
+      - {en: Ohanyan, ru: Оханян, wt: 518}
+      - {en: Oskanyan, ru: Осканян, wt: 512}
+      - {en: Papoyan, ru: Папойан, wt: 506}
+      - {en: Paronyan, ru: Паронян, wt: 501}
+      - {en: Pashinyan, ru: Пашинян, wt: 495}
+      - {en: Safaryan, ru: Сафарян, wt: 490}
+      - {en: Saroyan, ru: Саройан, wt: 484}
+      - {en: Sevoyan, ru: Севойан, wt: 479}
+      - {en: Shahinyan, ru: Шахинян, wt: 474}
+      - {en: Shahnazaryan, ru: Шахназарян, wt: 469}
+      - {en: Soghomonyan, ru: Согомонян, wt: 465}
+      - {en: Sukiasyan, ru: Сукиасян, wt: 460}
+      - {en: Tadevosyan, ru: Тадевосян, wt: 455}
+      - {en: Ter-Petrosyan, ru: Тер-Петросян, wt: 451}
+      - {en: Torosyan, ru: Торосян, wt: 447}
+      - {en: Tumanyan, ru: Туманян, wt: 442}
+      - {en: Voskanyan, ru: Восканян, wt: 438}
+      - {en: Yeghiazaryan, ru: Егиазарян, wt: 434}
+      - {en: Zakaryan, ru: Закарян, wt: 430}
+      - {en: Zargaryan, ru: Заргарян, wt: 426}
+  azerbaijani:
+    morph: azerbaijani_tajik
+    first:
+      - {en: Elchin, ru: Эльчин, w: [880, 920, 720, 480]}
+      - {en: Sevinj, ru: Севиндж, w: [920, 860, 540, 280]}
+      - {en: Rovshan, ru: Ровшан, w: [860, 880, 640, 420]}
+      - {en: Lala, ru: Лала, w: [880, 860, 620, 380]}
+      - {en: Ilham, ru: Ильхам, w: [840, 860, 720, 560]}
+      - {en: Leyla, ru: Лейла, w: [820, 880, 880, 860]}
+      - {en: Anar, ru: Анар, w: [680, 920, 780, 540]}
+      - {en: Nigar, ru: Нигяр, w: [640, 900, 840, 680]}
+      - {en: Tural, ru: Турал, w: [380, 880, 900, 680]}
+      - {en: Aysel, ru: Айсель, w: [320, 880, 920, 760]}
+      - {en: Kamran, ru: Камран, w: [520, 860, 880, 760]}
+      - {en: Gunay, ru: Гюнай, w: [440, 880, 820, 580]}
+      - {en: Murad, ru: Мурад, w: [480, 780, 940, 960]}
+      - {en: Zahra, ru: Захра, w: [420, 680, 960, 990]}
+      - {en: Yusif, ru: Юсиф, w: [440, 680, 960, 990]}
+      - {en: Aylin, ru: Айлин, w: [120, 380, 880, 980]}
+      - {en: Ali, ru: Али, w: [640, 760, 940, 980]}
+      - {en: Maryam, ru: Марьям, w: [380, 640, 920, 960]}
+      - {en: Umid, ru: Умид, w: [220, 520, 860, 940]}
+      - {en: Zeynab, ru: Зейнаб, w: [480, 720, 940, 960]}
+      - {en: Huseyn, ru: Гусейн, w: [580, 720, 920, 960]}
+      - {en: Fatima, ru: Фатима, w: [520, 740, 920, 940]}
+      - {en: Omar, ru: Омар, w: [240, 480, 840, 940]}
+      - {en: Nilay, ru: Нилай, w: [80, 240, 780, 920]}
+      - {en: Rashad, ru: Рашад, w: [540, 860, 820, 640]}
+      - {en: Narmin, ru: Нармин, w: [360, 820, 880, 740]}
+      - {en: Farid, ru: Фарид, w: [460, 840, 860, 720]}
+      - {en: Fidan, ru: Фидан, w: [280, 680, 880, 840]}
+      - {en: Emin, ru: Эмин, w: [480, 860, 840, 740]}
+      - {en: Aydan, ru: Айдан, w: [240, 640, 860, 820]}
+      - {en: Orkhan, ru: Орхан, w: [360, 840, 880, 720]}
+      - {en: Sabina, ru: Сабина, w: [420, 800, 840, 720]}
+    last:
+      - {en: Aliyev, ru: Алиев, wt: 10000}
+      - {en: Mammadov, ru: Маммадов, wt: 6071}
+      - {en: Huseynov, ru: Хусейнов, wt: 4534}
+      - {en: Hasanov, ru: Хасанов, wt: 3686}
+      - {en: Quliyev, ru: Квлиев, wt: 3139}
+      - {en: Ismayilov, ru: Исмайилов, wt: 2753}
+      - {en: Ahmadov, ru: Ахмадов, wt: 2463}
+      - {en: Haciyev, ru: Хакиев, wt: 2238}
+      - {en: Babayev, ru: Бабайев, wt: 2056}
+      - {en: Jafarov, ru: Яфаров, wt: 1905}
+      - {en: Karimov, ru: Каримов, wt: 1779}
+      - {en: Mustafayev, ru: Мустафайев, wt: 1671}
+      - {en: Novruzov, ru: Новрузов, wt: 1577}
+      - {en: Rahimov, ru: Рахимов, wt: 1496}
+      - {en: Suleymanov, ru: Сулейманов, wt: 1423}
+      - {en: Valiyev, ru: Валиев, wt: 1358}
+      - {en: Zeynalov, ru: Зейналов, wt: 1300}
+      - {en: Baghirov, ru: Багиров, wt: 1248}
+      - {en: Gurbanov, ru: Гурбанов, wt: 1200}
+      - {en: Ibrahimov, ru: Ибрахимов, wt: 1157}
+      - {en: Kazimov, ru: Казимов, wt: 1117}
+      - {en: Mahmudov, ru: Махмудов, wt: 1080}
+      - {en: Mirzayev, ru: Мирзайев, wt: 1046}
+      - {en: Nazarov, ru: Назаров, wt: 1014}
+      - {en: Rzayev, ru: Рзайев, wt: 985}
+      - {en: Sadigov, ru: Садигов, wt: 958}
+      - {en: Taghiyev, ru: Тагиев, wt: 932}
+      - {en: Yusifov, ru: Юсифов, wt: 908}
+      - {en: Alizade, ru: Ализаде, wt: 885}
+      - {en: Mammadli, ru: Маммадли, wt: 864}
+      - {en: Huseynli, ru: Хусейнли, wt: 844}
+      - {en: Hasanli, ru: Хасанли, wt: 825}
+      - {en: Quluzade, ru: Квлузаде, wt: 807}
+      - {en: Ismayilli, ru: Исмайилли, wt: 789}
+      - {en: Ahmadli, ru: Ахмадли, wt: 773}
+      - {en: Hacizade, ru: Хакизаде, wt: 758}
+      - {en: Babazade, ru: Бабазаде, wt: 743}
+      - {en: Jafarli, ru: Яфарли, wt: 729}
+      - {en: Karimli, ru: Каримли, wt: 715}
+      - {en: Mustafazade, ru: Мустафазаде, wt: 702}
+      - {en: Novruzlu, ru: Новрузлу, wt: 690}
+      - {en: Rahimli, ru: Рахимли, wt: 678}
+      - {en: Suleymanli, ru: Сулейманли, wt: 667}
+      - {en: Valizade, ru: Вализаде, wt: 656}
+      - {en: Zeynalli, ru: Зейналли, wt: 645}
+      - {en: Baghirli, ru: Багирли, wt: 635}
+      - {en: Gurbanli, ru: Гурбанли, wt: 625}
+      - {en: Ibrahimli, ru: Ибрахимли, wt: 616}
+      - {en: Kazimli, ru: Казимли, wt: 607}
+      - {en: Mahmudlu, ru: Махмудлу, wt: 598}
+      - {en: Mirzazade, ru: Мирзазаде, wt: 590}
+      - {en: Nazarli, ru: Назарли, wt: 581}
+      - {en: Rzazade, ru: Рзазаде, wt: 573}
+      - {en: Sadigli, ru: Садигли, wt: 566}
+      - {en: Taghizade, ru: Тагизаде, wt: 558}
+      - {en: Yusifli, ru: Юсифли, wt: 551}
+      - {en: Abbasov, ru: Аббасов, wt: 544}
+      - {en: Abdullayev, ru: Абдуллайев, wt: 537}
+      - {en: Agayev, ru: Агайев, wt: 531}
+      - {en: Asadov, ru: Асадов, wt: 524}
+      - {en: Asgarov, ru: Асгаров, wt: 518}
+      - {en: Azizov, ru: Азизов, wt: 512}
+      - {en: Bayramov, ru: Байрамов, wt: 506}
+      - {en: Farajov, ru: Фарайов, wt: 501}
+      - {en: Garayev, ru: Гарайев, wt: 495}
+      - {en: Guliyev, ru: Гулиев, wt: 490}
+      - {en: Heydarov, ru: Хейдаров, wt: 484}
+      - {en: Jabbarov, ru: Яббаров, wt: 479}
+      - {en: Khalilov, ru: Халилов, wt: 474}
+      - {en: Mamedov, ru: Мамедов, wt: 469}
+      - {en: Mansurov, ru: Мансуров, wt: 465}
+      - {en: Mikayilov, ru: Микайилов, wt: 460}
+      - {en: Naghiyev, ru: Нагиев, wt: 455}
+      - {en: Nasibov, ru: Насибов, wt: 451}
+      - {en: Orujov, ru: Оруйов, wt: 447}
+      - {en: Pashayev, ru: Пашайев, wt: 442}
+      - {en: Rasulov, ru: Расулов, wt: 438}
+      - {en: Rustamov, ru: Рустамов, wt: 434}
+      - {en: Salimov, ru: Салимов, wt: 430}
+      - {en: Shirinov, ru: Ширинов, wt: 426}
+  caucasus:
+    first:
+      - {en: Armen, ru: Армен, w: [880, 860, 740, 620]}
+      - {en: Nino, ru: Нино, w: [940, 920, 880, 840]}
+      - {en: Giorgi, ru: Гиорги, w: [920, 940, 940, 920]}
+      - {en: Anahit, ru: Анаит, w: [900, 840, 640, 480]}
+      - {en: Elchin, ru: Эльчин, w: [860, 880, 740, 580]}
+      - {en: Leyla, ru: Лейла, w: [840, 880, 860, 840]}
+      - {en: Davit, ru: Давит, w: [840, 860, 900, 920]}
+      - {en: Mariam, ru: Мариам, w: [680, 840, 940, 920]}
+      - {en: Tural, ru: Турал, w: [440, 840, 880, 760]}
+      - {en: Nigar, ru: Нигяр, w: [640, 860, 840, 760]}
+      - {en: Levan, ru: Леван, w: [860, 880, 760, 620]}
+      - {en: Tamar, ru: Тамар, w: [880, 860, 820, 780]}
+      - {en: Hayk, ru: Айк, w: [560, 760, 880, 860]}
+      - {en: Ani, ru: Ани, w: [480, 820, 900, 780]}
+      - {en: Luka, ru: Лука, w: [220, 540, 920, 940]}
+      - {en: Aysel, ru: Айсель, w: [340, 820, 900, 820]}
+      - {en: Narek, ru: Нарек, w: [280, 640, 920, 900]}
+      - {en: Nare, ru: Наре, w: [180, 480, 920, 940]}
+      - {en: Kamran, ru: Камран, w: [520, 820, 880, 840]}
+      - {en: Elene, ru: Элене, w: [420, 700, 880, 920]}
+      - {en: Tigran, ru: Тигран, w: [620, 800, 880, 860]}
+      - {en: Gunay, ru: Гюнай, w: [420, 840, 820, 680]}
+      - {en: Irakli, ru: Иракли, w: [740, 880, 820, 680]}
+      - {en: Lilit, ru: Лилит, w: [540, 840, 820, 640]}
+      - {en: Rashad, ru: Рашад, w: [560, 840, 820, 680]}
+      - {en: Salome, ru: Саломе, w: [460, 780, 840, 760]}
+      - {en: Murad, ru: Мурад, w: [640, 820, 880, 900]}
+      - {en: Narmin, ru: Нармин, w: [380, 780, 860, 780]}
+      - {en: Nikoloz, ru: Николоз, w: [440, 700, 880, 920]}
+      - {en: Sevinj, ru: Севиндж, w: [820, 840, 680, 520]}
+      - {en: Anar, ru: Анар, w: [680, 860, 780, 640]}
+      - {en: Ana, ru: Ана, w: [540, 800, 880, 860]}
+      - {en: Aram, ru: Арам, w: [120, 150, 180, 160]}
+      - {en: Ketevan, ru: Кетеван, w: [120, 150, 180, 160]}
+      - {en: Tornike, ru: Торнике, w: [120, 150, 180, 160]}
+      - {en: Nana, ru: Нана, w: [120, 150, 180, 160]}
+    last:
+      - {en: Beridze, ru: Беридзе, wt: 10000}
+      - {en: Grigoryan, ru: Григорян, wt: 6071}
+      - {en: Aliyev, ru: Алиев, wt: 4534}
+      - {en: Mammadov, ru: Маммадов, wt: 3686}
+      - {en: Kapanadze, ru: Капанадзе, wt: 3139}
+      - {en: Harutyunyan, ru: Харутюнян, wt: 2753}
+      - {en: Huseynov, ru: Хусейнов, wt: 2463}
+      - {en: Gelashvili, ru: Гелашвили, wt: 2238}
+      - {en: Sargsyan, ru: Саргсян, wt: 2056}
+      - {en: Hasanov, ru: Хасанов, wt: 1905}
+      - {en: Maisuradze, ru: Майсурадзе, wt: 1779}
+      - {en: Hovhannisyan, ru: Ховханнисян, wt: 1671}
+      - {en: Gasanov, ru: Гасанов, wt: 1577}
+      - {en: Giorgadze, ru: Гиоргадзе, wt: 1496}
+      - {en: Khachatryan, ru: Хачатрян, wt: 1423}
+      - {en: Quliyev, ru: Квлиев, wt: 1358}
+      - {en: Lomidze, ru: Ломидзе, wt: 1300}
+      - {en: Hakobyan, ru: Хакобян, wt: 1248}
+      - {en: Ismayilov, ru: Исмайилов, wt: 1200}
+      - {en: Tsiklauri, ru: Циклаури, wt: 1157}
+      - {en: Petrosyan, ru: Петросян, wt: 1117}
+      - {en: Ahmadov, ru: Ахмадов, wt: 1080}
+      - {en: Bolkvadze, ru: Болквадзе, wt: 1046}
+      - {en: Vardanyan, ru: Варданян, wt: 1014}
+      - {en: Haciyev, ru: Хакиев, wt: 985}
+      - {en: Kvaratskhelia, ru: Кварацхелиа, wt: 958}
+      - {en: Gevorgyan, ru: Геворгян, wt: 932}
+      - {en: Babayev, ru: Бабайев, wt: 908}
+      - {en: Nozadze, ru: Нозадзе, wt: 885}
+      - {en: Karapetyan, ru: Карапетян, wt: 864}
+      - {en: Jafarov, ru: Яфаров, wt: 844}
+      - {en: Khutsishvili, ru: Хуцишвили, wt: 825}
+      - {en: Mkrtchyan, ru: Мкртчян, wt: 807}
+      - {en: Karimov, ru: Каримов, wt: 789}
+      - {en: Shengelia, ru: Шенгелиа, wt: 773}
+      - {en: Ghazaryan, ru: Газарян, wt: 758}
+      - {en: Mustafayev, ru: Мустафайев, wt: 743}
+      - {en: Abashidze, ru: Абашидзе, wt: 729}
+      - {en: Manukyan, ru: Манукян, wt: 715}
+      - {en: Novruzov, ru: Новрузов, wt: 702}
+      - {en: Mchedlidze, ru: Мчедлидзе, wt: 690}
+      - {en: Avetisyan, ru: Аветисян, wt: 678}
+      - {en: Rahimov, ru: Рахимов, wt: 667}
+      - {en: Gogoladze, ru: Гоголадзе, wt: 656}
+      - {en: Poghosyan, ru: Погосян, wt: 645}
+      - {en: Suleymanov, ru: Сулейманов, wt: 635}
+      - {en: Tabatadze, ru: Табатадзе, wt: 625}
+      - {en: Martirosyan, ru: Мартиросян, wt: 616}
+      - {en: Valiyev, ru: Валиев, wt: 607}
+      - {en: Chikovani, ru: Чиковани, wt: 598}
+      - {en: Sahakyan, ru: Сахакян, wt: 590}
+      - {en: Zeynalov, ru: Зейналов, wt: 581}
+      - {en: Dadiani, ru: Дадиани, wt: 573}
+      - {en: Arakelyan, ru: Аракелян, wt: 566}
+      - {en: Baghirov, ru: Багиров, wt: 558}
+      - {en: Tsereteli, ru: Церетели, wt: 551}
+      - {en: Margaryan, ru: Маргарян, wt: 544}
+      - {en: Gurbanov, ru: Гурбанов, wt: 537}
+      - {en: Javakhishvili, ru: Явахишвили, wt: 531}
+      - {en: Davtyan, ru: Давтян, wt: 524}
+      - {en: Ibrahimov, ru: Ибрахимов, wt: 518}
+      - {en: Kalandadze, ru: Каландадзе, wt: 512}
+      - {en: Abrahamyan, ru: Абрахамян, wt: 506}
+      - {en: Kazimov, ru: Казимов, wt: 501}
+      - {en: Kaladze, ru: Каладзе, wt: 495}
+      - {en: Muradyan, ru: Мурадян, wt: 490}
+      - {en: Mahmudov, ru: Махмудов, wt: 484}
+      - {en: Kipiani, ru: Кипиани, wt: 479}
+      - {en: Stepanyan, ru: Степанян, wt: 474}
+      - {en: Mirzayev, ru: Мирзайев, wt: 469}
+      - {en: Meladze, ru: Меладзе, wt: 465}
+      - {en: Gasparyan, ru: Гаспарян, wt: 460}
+      - {en: Nazarov, ru: Назаров, wt: 455}
+      - {en: Meskhi, ru: Месхи, wt: 451}
+      - {en: Galstyan, ru: Галстян, wt: 447}
+      - {en: Rzayev, ru: Рзайев, wt: 442}
+      - {en: Saakashvili, ru: Саакашвили, wt: 438}
+      - {en: Babayan, ru: Бабайан, wt: 434}
+      - {en: Sadigov, ru: Садигов, wt: 430}
+      - {en: Shevardnadze, ru: Шеварднадзе, wt: 426}
+  central_asian_turkic:
+    morph: russian_belarusian
+    first:
+      - {en: Nurlan, ru: Нурлан, w: [920, 900, 640, 380]}
+      - {en: Aigul, ru: Айгуль, w: [880, 920, 560, 280]}
+      - {en: Rustam, ru: Рустам, w: [900, 880, 720, 560]}
+      - {en: Gulnara, ru: Гульнара, w: [940, 840, 400, 160]}
+      - {en: Timur, ru: Тимур, w: [620, 860, 880, 820]}
+      - {en: Dinara, ru: Динара, w: [580, 920, 760, 440]}
+      - {en: Alisher, ru: Алишер, w: [840, 880, 760, 600]}
+      - {en: Madina, ru: Мадина, w: [480, 840, 940, 900]}
+      - {en: Arman, ru: Арман, w: [520, 880, 860, 740]}
+      - {en: Aigerim, ru: Айгерим, w: [440, 900, 880, 580]}
+      - {en: Azamat, ru: Азамат, w: [720, 900, 820, 660]}
+      - {en: Dilnoza, ru: Дильноза, w: [680, 920, 740, 440]}
+      - {en: Alikhan, ru: Алихан, w: [180, 460, 920, 980]}
+      - {en: Amina, ru: Амина, w: [300, 560, 880, 960]}
+      - {en: Umar, ru: Умар, w: [340, 580, 880, 960]}
+      - {en: Aisha, ru: Аиша, w: [260, 520, 880, 960]}
+      - {en: Amir, ru: Амир, w: [220, 480, 860, 960]}
+      - {en: Rayana, ru: Раяна, w: [60, 180, 780, 980]}
+      - {en: Sardor, ru: Сардор, w: [540, 840, 860, 740]}
+      - {en: Ailina, ru: Айлин, w: [40, 160, 760, 960]}
+      - {en: Daniyar, ru: Данияр, w: [540, 840, 820, 680]}
+      - {en: Malika, ru: Малика, w: [540, 820, 880, 840]}
+      - {en: Murat, ru: Мурат, w: [860, 840, 740, 620]}
+      - {en: Zarina, ru: Зарина, w: [580, 840, 840, 740]}
+      - {en: Serdar, ru: Сердар, w: [720, 860, 840, 760]}
+      - {en: Aruzhan, ru: Аружан, w: [140, 460, 940, 840]}
+      - {en: Sanjar, ru: Санжар, w: [340, 660, 880, 840]}
+      - {en: Gozel, ru: Гозель, w: [840, 860, 760, 620]}
+      - {en: Damir, ru: Дамир, w: [340, 640, 860, 860]}
+      - {en: Alina, ru: Алина, w: [440, 820, 880, 760]}
+      - {en: Farrukh, ru: Фаррух, w: [700, 880, 780, 600]}
+      - {en: Tomiris, ru: Томирис, w: [180, 440, 840, 900]}
+      - {en: Baurzhan, ru: Бауыржан, w: [120, 150, 180, 160]}
+      - {en: Gulsara, ru: Гульсара, w: [120, 150, 180, 160]}
+      - {en: Erbol, ru: Ербол, w: [120, 150, 180, 160]}
+      - {en: Kamola, ru: Камола, w: [120, 150, 180, 160]}
+    last:
+      - {en: Karimov, ru: Каримов, wt: 10000}
+      - {en: Akhmetov, ru: Ахметов, wt: 6071}
+      - {en: Abdullaev, ru: Абдуллаев, wt: 4534}
+      - {en: Omarov, ru: Омаров, wt: 3686}
+      - {en: Aliev, ru: Алиев, wt: 3139}
+      - {en: Rakhimov, ru: Рахимов, wt: 2753}
+      - {en: Usmanov, ru: Усманов, wt: 2463}
+      - {en: Yusupov, ru: Юсупов, wt: 2238}
+      - {en: Suleimenov, ru: Сулейменов, wt: 2056}
+      - {en: Ismailov, ru: Исмаилов, wt: 1905}
+      - {en: Nazarov, ru: Назаров, wt: 1779}
+      - {en: Sadykov, ru: Садыков, wt: 1671}
+      - {en: Tursunov, ru: Турсунов, wt: 1577}
+      - {en: Kurbanov, ru: Курбанов, wt: 1496}
+      - {en: Sharipov, ru: Шарипов, wt: 1423}
+      - {en: Ibragimov, ru: Ибрагимов, wt: 1358}
+      - {en: Asanov, ru: Асанов, wt: 1300}
+      - {en: Osmonov, ru: Осмонов, wt: 1248}
+      - {en: Ospanov, ru: Оспанов, wt: 1200}
+      - {en: Atayev, ru: Атаев, wt: 1157}
+      - {en: Orazov, ru: Оразов, wt: 1117}
+      - {en: Babayev, ru: Бабаев, wt: 1080}
+      - {en: Khasanov, ru: Хасанов, wt: 1046}
+      - {en: Mirzaev, ru: Мирзаев, wt: 1014}
+      - {en: Kadyrov, ru: Кадыров, wt: 985}
+      - {en: Kaliev, ru: Калиев, wt: 958}
+      - {en: Kasymov, ru: Касымов, wt: 932}
+      - {en: Muratov, ru: Муратов, wt: 908}
+      - {en: Musaev, ru: Мусаев, wt: 885}
+      - {en: Niyazov, ru: Ниязов, wt: 864}
+      - {en: Saparov, ru: Сапаров, wt: 844}
+      - {en: Umarov, ru: Умаров, wt: 825}
+      - {en: Abdrakhmanov, ru: Абдрахманов, wt: 807}
+      - {en: Aitmatov, ru: Айтматов, wt: 789}
+      - {en: Akmatov, ru: Акматов, wt: 773}
+      - {en: Alimov, ru: Алимов, wt: 758}
+      - {en: Amanov, ru: Аманов, wt: 743}
+      - {en: Askarov, ru: Аскаров, wt: 729}
+      - {en: Azimov, ru: Азимов, wt: 715}
+      - {en: Bazarbaev, ru: Базарбаев, wt: 702}
+      - {en: Bekturov, ru: Бектуров, wt: 690}
+      - {en: Berdiyev, ru: Бердиев, wt: 678}
+      - {en: Charyev, ru: Чарыев, wt: 667}
+      - {en: Dauletov, ru: Даулетов, wt: 656}
+      - {en: Durdyev, ru: Дурдыев, wt: 645}
+      - {en: Ergashev, ru: Эргашев, wt: 635}
+      - {en: Fayziev, ru: Файзиев, wt: 625}
+      - {en: Gafurov, ru: Гафуров, wt: 616}
+      - {en: Ganiev, ru: Ганиев, wt: 607}
+      - {en: Gurbanov, ru: Гурбанов, wt: 598}
+      - {en: Hakimov, ru: Хакимов, wt: 590}
+      - {en: Idrisov, ru: Идрисов, wt: 581}
+      - {en: Ikramov, ru: Икрамов, wt: 573}
+      - {en: Isakov, ru: Исаков, wt: 566}
+      - {en: Iskakov, ru: Искаков, wt: 558}
+      - {en: Jalolov, ru: Джалолов, wt: 551}
+      - {en: Jumabaev, ru: Жумабаев, wt: 544}
+      - {en: Juraev, ru: Джураев, wt: 537}
+      - {en: Kamolov, ru: Камолов, wt: 531}
+      - {en: Kasenov, ru: Касенов, wt: 524}
+      - {en: Kenzhebaev, ru: Кенжебаев, wt: 518}
+      - {en: Khalilov, ru: Халилов, wt: 512}
+      - {en: Khamidov, ru: Хамидов, wt: 506}
+      - {en: Khodjaev, ru: Ходжаев, wt: 501}
+      - {en: Latipov, ru: Латипов, wt: 495}
+      - {en: Makhmudov, ru: Махмудов, wt: 490}
+      - {en: Mamatov, ru: Маматов, wt: 484}
+      - {en: Mambetov, ru: Мамбетов, wt: 479}
+      - {en: Mansurov, ru: Мансуров, wt: 474}
+      - {en: Meredov, ru: Мередов, wt: 469}
+      - {en: Mukhamedov, ru: Мухамедов, wt: 465}
+      - {en: Mustafin, ru: Мустафин, wt: 460}
+      - {en: Nabiev, ru: Набиев, wt: 455}
+      - {en: Nasyrov, ru: Насыров, wt: 451}
+      - {en: Nurmatov, ru: Нурматов, wt: 447}
+      - {en: Nurpeisov, ru: Нурпеисов, wt: 442}
+      - {en: Pulatov, ru: Пулатов, wt: 438}
+      - {en: Rasulov, ru: Расулов, wt: 434}
+      - {en: Rustamov, ru: Рустамов, wt: 430}
+      - {en: Sabirov, ru: Сабиров, wt: 426}
+      - {en: Nazarbayev, ru: Назарбаев, wt: 423}
+      - {en: Suleymenov, ru: Сулейменов, wt: 419}
+      - {en: Bekmuratov, ru: Бекмуратов, wt: 415}
+  egyptian_coptic:
+    wife_retains: true
+    first:
+      - {en: Boutros, ru: Бутрос, w: [940, 840, 680, 560]}
+      - {en: Mariam, ru: Марьям, w: [920, 940, 960, 980]}
+      - {en: Mina, ru: Мина, w: [860, 960, 940, 900]}
+      - {en: Marina, ru: Марина, w: [480, 880, 960, 880]}
+      - {en: Girgis, ru: Гиргис, w: [920, 860, 740, 640]}
+      - {en: Verena, ru: Верена, w: [360, 760, 920, 940]}
+      - {en: Shenouda, ru: Шенуда, w: [880, 880, 760, 640]}
+      - {en: Demiana, ru: Демиана, w: [860, 840, 780, 720]}
+      - {en: Bishoy, ru: Бишой, w: [720, 920, 880, 780]}
+      - {en: Irene, ru: Ирене, w: [740, 880, 860, 820]}
+      - {en: Kyrillos, ru: Кириллос, w: [680, 840, 920, 960]}
+      - {en: Christine, ru: Кристин, w: [320, 860, 900, 740]}
+      - {en: Mark, ru: Марк, w: [280, 680, 940, 980]}
+      - {en: Nancy, ru: Нэнси, w: [280, 880, 820, 540]}
+      - {en: Peter, ru: Питер, w: [340, 760, 920, 900]}
+      - {en: Nermine, ru: Нермин, w: [440, 860, 760, 520]}
+      - {en: Michael, ru: Михаэль, w: [420, 820, 900, 860]}
+      - {en: Mirna, ru: Мирна, w: [220, 720, 920, 860]}
+      - {en: Fady, ru: Фади, w: [360, 860, 880, 760]}
+      - {en: Clara, ru: Клара, w: [240, 560, 840, 920]}
+      - {en: Ramy, ru: Рами, w: [440, 880, 840, 680]}
+      - {en: Heba, ru: Хеба, w: [640, 820, 680, 480]}
+      - {en: Hany, ru: Хани, w: [760, 880, 680, 480]}
+      - {en: Samia, ru: Самия, w: [920, 740, 420, 220]}
+      - {en: Magdy, ru: Магди, w: [860, 840, 580, 360]}
+      - {en: Nadia, ru: Надия, w: [900, 780, 480, 280]}
+      - {en: Nabil, ru: Набиль, w: [880, 800, 540, 340]}
+      - {en: Monica, ru: Моника, w: [240, 680, 880, 860]}
+      - {en: Abanoub, ru: Абануб, w: [480, 780, 880, 840]}
+      - {en: Sandra, ru: Сандра, w: [260, 740, 860, 780]}
+      - {en: George, ru: Джордж, w: [780, 860, 840, 820]}
+      - {en: Maria, ru: Мария, w: [680, 780, 880, 940]}
+    last:
+      - {en: Boutros, ru: Бутрос, wt: 10000}
+      - {en: Mikhail, ru: Михайл, wt: 6071}
+      - {en: Girgis, ru: Гиргис, wt: 4534}
+      - {en: Hanna, ru: Ханна, wt: 3686}
+      - {en: Bishara, ru: Бишара, wt: 3139}
+      - {en: Guirguis, ru: Гуиргуис, wt: 2753}
+      - {en: Sawiris, ru: Савирис, wt: 2463}
+      - {en: Shenouda, ru: Шенуда, wt: 2238}
+      - {en: Ghabbour, ru: Габбур, wt: 2056}
+      - {en: Eskander, ru: Ескандер, wt: 1905}
+      - {en: Iskander, ru: Искандер, wt: 1779}
+      - {en: Tadros, ru: Тадрос, wt: 1671}
+      - {en: Yassa, ru: Ясса, wt: 1577}
+      - {en: Boulos, ru: Булос, wt: 1496}
+      - {en: Gerges, ru: Гергес, wt: 1423}
+      - {en: Habib, ru: Хабиб, wt: 1358}
+      - {en: Halim, ru: Халим, wt: 1300}
+      - {en: Labib, ru: Лабиб, wt: 1248}
+      - {en: Luka, ru: Лука, wt: 1200}
+      - {en: Makram, ru: Макрам, wt: 1157}
+      - {en: Mansour, ru: Мансур, wt: 1117}
+      - {en: Matta, ru: Матта, wt: 1080}
+      - {en: Morcos, ru: Моркос, wt: 1046}
+      - {en: Naguib, ru: Нагуиб, wt: 1014}
+      - {en: Nakhla, ru: Нахла, wt: 985}
+      - {en: Ragheb, ru: Рагеб, wt: 958}
+      - {en: Rizk, ru: Ризк, wt: 932}
+      - {en: Salib, ru: Салиб, wt: 908}
+      - {en: Samaan, ru: Самаан, wt: 885}
+      - {en: Sidhom, ru: Сидхом, wt: 864}
+      - {en: Sorial, ru: Сориал, wt: 844}
+      - {en: Wassef, ru: Вассеф, wt: 825}
+      - {en: Yacoub, ru: Якуб, wt: 807}
+      - {en: Zaki, ru: Заки, wt: 789}
+      - {en: Abadir, ru: Абадир, wt: 773}
+      - {en: Akladious, ru: Акладиус, wt: 758}
+      - {en: Andrawes, ru: Андравес, wt: 743}
+      - {en: Armanious, ru: Арманиус, wt: 729}
+      - {en: Athanasius, ru: Атанасиус, wt: 715}
+      - {en: Awadalla, ru: Авадалла, wt: 702}
+      - {en: Aziz, ru: Азиз, wt: 690}
+      - {en: Bakhit, ru: Бахит, wt: 678}
+      - {en: Barsoum, ru: Барсум, wt: 667}
+      - {en: Basilios, ru: Басилиос, wt: 656}
+      - {en: Basta, ru: Баста, wt: 645}
+      - {en: Bishoy, ru: Бишой, wt: 635}
+      - {en: Boktor, ru: Боктор, wt: 625}
+      - {en: Botros, ru: Ботрос, wt: 616}
+      - {en: Costandi, ru: Костанди, wt: 607}
+      - {en: Dimitri, ru: Димитри, wt: 598}
+      - {en: Ebeid, ru: Ебейд, wt: 590}
+      - {en: Fakhry, ru: Фахрй, wt: 581}
+      - {en: Fam, ru: Фам, wt: 573}
+      - {en: Fanous, ru: Фанус, wt: 566}
+      - {en: Farag, ru: Фараг, wt: 558}
+      - {en: Gadalla, ru: Гадалла, wt: 551}
+      - {en: Gayed, ru: Гайед, wt: 544}
+      - {en: Ghali, ru: Гали, wt: 537}
+      - {en: Ghattas, ru: Гаттас, wt: 531}
+      - {en: Guindi, ru: Гуинди, wt: 524}
+      - {en: Hakim, ru: Хаким, wt: 518}
+      - {en: Henin, ru: Хенин, wt: 512}
+      - {en: Ibrahim, ru: Ибрахим, wt: 506}
+      - {en: Ishak, ru: Ишак, wt: 501}
+      - {en: Kamel, ru: Камел, wt: 495}
+      - {en: Karas, ru: Карас, wt: 490}
+      - {en: Khalil, ru: Халил, wt: 484}
+      - {en: Kyrillos, ru: Кйриллос, wt: 479}
+      - {en: Lamei, ru: Ламей, wt: 474}
+      - {en: Magdy, ru: Магдй, wt: 469}
+      - {en: Malak, ru: Малак, wt: 465}
+      - {en: Mankarious, ru: Манкариус, wt: 460}
+      - {en: Melek, ru: Мелек, wt: 455}
+      - {en: Mina, ru: Мина, wt: 451}
+      - {en: Morkos, ru: Моркос, wt: 447}
+      - {en: Moussa, ru: Мусса, wt: 442}
+      - {en: Nabil, ru: Набил, wt: 438}
+      - {en: Nashed, ru: Нашед, wt: 434}
+      - {en: Noshy, ru: Ношй, wt: 430}
+      - {en: Rezk, ru: Резк, wt: 426}
+  georgian:
+    first:
+      - {en: Giorgi, ru: Гиорги, w: [960, 980, 990, 960]}
+      - {en: Nino, ru: Нино, w: [980, 960, 940, 900]}
+      - {en: Davit, ru: Давит, w: [940, 940, 920, 880]}
+      - {en: Tamar, ru: Тамар, w: [940, 920, 880, 840]}
+      - {en: Levan, ru: Леван, w: [900, 920, 780, 640]}
+      - {en: Maia, ru: Майя, w: [920, 860, 580, 360]}
+      - {en: Zurab, ru: Зураб, w: [920, 820, 560, 380]}
+      - {en: Nana, ru: Нана, w: [900, 820, 520, 320]}
+      - {en: Irakli, ru: Иракли, w: [760, 920, 840, 680]}
+      - {en: Mariam, ru: Мариам, w: [680, 880, 980, 960]}
+      - {en: Luka, ru: Лука, w: [220, 560, 960, 940]}
+      - {en: Ana, ru: Ана, w: [540, 840, 940, 920]}
+      - {en: Nikoloz, ru: Николоз, w: [440, 720, 940, 960]}
+      - {en: Elene, ru: Элене, w: [420, 720, 920, 960]}
+      - {en: Aleksandre, ru: Александре, w: [480, 740, 920, 980]}
+      - {en: Barbare, ru: Барбаре, w: [180, 440, 880, 980]}
+      - {en: Gabriel, ru: Габриэль, w: [180, 420, 840, 990]}
+      - {en: Nia, ru: Ниа, w: [80, 280, 820, 960]}
+      - {en: Sandro, ru: Сандро, w: [360, 680, 880, 920]}
+      - {en: Lile, ru: Лиле, w: [60, 220, 780, 940]}
+      - {en: Tornike, ru: Торнике, w: [340, 780, 880, 760]}
+      - {en: Salome, ru: Саломе, w: [440, 820, 880, 780]}
+      - {en: Nika, ru: Ника, w: [280, 740, 900, 820]}
+      - {en: Ketevan, ru: Кетеван, w: [860, 840, 720, 580]}
+      - {en: Beka, ru: Бека, w: [420, 820, 840, 680]}
+      - {en: Natia, ru: Натия, w: [580, 880, 780, 540]}
+      - {en: Demetre, ru: Деметре, w: [160, 380, 820, 940]}
+      - {en: Sopio, ru: Сопио, w: [620, 840, 760, 580]}
+      - {en: Mikheil, ru: Михеил, w: [780, 800, 760, 720]}
+      - {en: Marta, ru: Марта, w: [240, 480, 820, 900]}
+      - {en: Mate, ru: Мате, w: [140, 340, 760, 900]}
+      - {en: Nitsa, ru: Ница, w: [120, 340, 780, 880]}
+    last:
+      - {en: Beridze, ru: Беридзе, wt: 10000}
+      - {en: Kapanadze, ru: Капанадзе, wt: 6071}
+      - {en: Gelashvili, ru: Гелашвили, wt: 4534}
+      - {en: Maisuradze, ru: Майсурадзе, wt: 3686}
+      - {en: Giorgadze, ru: Гиоргадзе, wt: 3139}
+      - {en: Lomidze, ru: Ломидзе, wt: 2753}
+      - {en: Tsiklauri, ru: Циклаури, wt: 2463}
+      - {en: Bolkvadze, ru: Болквадзе, wt: 2238}
+      - {en: Kvaratskhelia, ru: Кварацхелиа, wt: 2056}
+      - {en: Nozadze, ru: Нозадзе, wt: 1905}
+      - {en: Khutsishvili, ru: Хуцишвили, wt: 1779}
+      - {en: Shengelia, ru: Шенгелиа, wt: 1671}
+      - {en: Abashidze, ru: Абашидзе, wt: 1577}
+      - {en: Mchedlidze, ru: Мчедлидзе, wt: 1496}
+      - {en: Gogoladze, ru: Гоголадзе, wt: 1423}
+      - {en: Tabatadze, ru: Табатадзе, wt: 1358}
+      - {en: Gogiberidze, ru: Гогиберидзе, wt: 1300}
+      - {en: Chikovani, ru: Чиковани, wt: 1248}
+      - {en: Dadiani, ru: Дадиани, wt: 1200}
+      - {en: Bagrationi, ru: Багратиони, wt: 1157}
+      - {en: Chavchavadze, ru: Чавчавадзе, wt: 1117}
+      - {en: Orbeliani, ru: Орбелиани, wt: 1080}
+      - {en: Tsereteli, ru: Церетели, wt: 1046}
+      - {en: Amilakhvari, ru: Амилахвари, wt: 1014}
+      - {en: Avalishvili, ru: Авалишвили, wt: 985}
+      - {en: Beriashvili, ru: Бериашвили, wt: 958}
+      - {en: Chikhladze, ru: Чихладзе, wt: 932}
+      - {en: Chkhaidze, ru: Чхайдзе, wt: 908}
+      - {en: Davitashvili, ru: Давиташвили, wt: 885}
+      - {en: Dolidze, ru: Долидзе, wt: 864}
+      - {en: Dumbadze, ru: Думбадзе, wt: 844}
+      - {en: Gachechiladze, ru: Гачечиладзе, wt: 825}
+      - {en: Gamsakhurdia, ru: Гамсахурдиа, wt: 807}
+      - {en: Gogichaishvili, ru: Гогичайшвили, wt: 789}
+      - {en: Gordeladze, ru: Горделадзе, wt: 773}
+      - {en: Gvasalia, ru: Гвасалиа, wt: 758}
+      - {en: Iashvili, ru: Иашвили, wt: 743}
+      - {en: Ivanishvili, ru: Иванишвили, wt: 729}
+      - {en: Janelidze, ru: Янелидзе, wt: 715}
+      - {en: Javakhishvili, ru: Явахишвили, wt: 702}
+      - {en: Jibladze, ru: Джибладзе, wt: 690}
+      - {en: Jorjadze, ru: Йорядзе, wt: 678}
+      - {en: Kakabadze, ru: Какабадзе, wt: 667}
+      - {en: Kalandadze, ru: Каландадзе, wt: 656}
+      - {en: Kaladze, ru: Каладзе, wt: 645}
+      - {en: Kandelaki, ru: Канделаки, wt: 635}
+      - {en: Kartvelishvili, ru: Картвелишвили, wt: 625}
+      - {en: Kavtaradze, ru: Кавтарадзе, wt: 616}
+      - {en: Kekelidze, ru: Кекелидзе, wt: 607}
+      - {en: Kereselidze, ru: Кереселидзе, wt: 598}
+      - {en: Khabazi, ru: Хабази, wt: 590}
+      - {en: Khachidze, ru: Хачидзе, wt: 581}
+      - {en: Kharadze, ru: Харадзе, wt: 573}
+      - {en: Khetaguri, ru: Хетагури, wt: 566}
+      - {en: Khidasheli, ru: Хидашели, wt: 558}
+      - {en: Kiknadze, ru: Кикнадзе, wt: 551}
+      - {en: Kiladze, ru: Киладзе, wt: 544}
+      - {en: Kipiani, ru: Кипиани, wt: 537}
+      - {en: Kobakhidze, ru: Кобахидзе, wt: 531}
+      - {en: Koberidze, ru: Коберидзе, wt: 524}
+      - {en: Kuchukhidze, ru: Кучухидзе, wt: 518}
+      - {en: Kurashvili, ru: Курашвили, wt: 512}
+      - {en: Latsabidze, ru: Лацабидзе, wt: 506}
+      - {en: Lortkipanidze, ru: Лорткипанидзе, wt: 501}
+      - {en: Machavariani, ru: Мачавариани, wt: 495}
+      - {en: Makharadze, ru: Махарадзе, wt: 490}
+      - {en: Mamaladze, ru: Мамаладзе, wt: 484}
+      - {en: Mdivani, ru: Мдивани, wt: 479}
+      - {en: Meladze, ru: Меладзе, wt: 474}
+      - {en: Melikishvili, ru: Меликишвили, wt: 469}
+      - {en: Meskhi, ru: Месхи, wt: 465}
+      - {en: Mgeladze, ru: Мгеладзе, wt: 460}
+      - {en: Mikadze, ru: Микадзе, wt: 455}
+      - {en: Nadiradze, ru: Надирадзе, wt: 451}
+      - {en: Nakashidze, ru: Накашидзе, wt: 447}
+      - {en: Nikolaishvili, ru: Николайшвили, wt: 442}
+      - {en: Pachulia, ru: Пачулиа, wt: 438}
+      - {en: Papashvili, ru: Папашвили, wt: 434}
+      - {en: Saakashvili, ru: Саакашвили, wt: 430}
+      - {en: Shevardnadze, ru: Шеварднадзе, wt: 426}
+  hebrew_israeli:
+    first:
+      - {en: Moshe, ru: Моше, w: [940, 720, 440, 360]}
+      - {en: Rachel, ru: Рахель, w: [940, 720, 480, 420]}
+      - {en: Yosef, ru: Йосеф, w: [920, 760, 640, 680]}
+      - {en: Sarah, ru: Сара, w: [920, 760, 640, 680]}
+      - {en: David, ru: Давид, w: [900, 860, 880, 960]}
+      - {en: Miriam, ru: Мирьям, w: [900, 720, 580, 560]}
+      - {en: Avraham, ru: Авраам, w: [880, 680, 480, 440]}
+      - {en: Michal, ru: Михаль, w: [680, 920, 740, 420]}
+      - {en: Avi, ru: Ави, w: [840, 860, 380, 180]}
+      - {en: Yael, ru: Яэль, w: [560, 880, 860, 680]}
+      - {en: Omer, ru: Омер, w: [240, 820, 940, 780]}
+      - {en: Noa, ru: Ноа, w: [240, 780, 990, 880]}
+      - {en: Daniel, ru: Даниэль, w: [380, 840, 960, 880]}
+      - {en: Shira, ru: Шира, w: [220, 720, 960, 840]}
+      - {en: Noam, ru: Ноам, w: [160, 560, 960, 920]}
+      - {en: Maya, ru: Майя, w: [140, 540, 960, 940]}
+      - {en: Ariel, ru: Ариэль, w: [180, 480, 920, 980]}
+      - {en: Tamar, ru: Тамар, w: [420, 640, 920, 980]}
+      - {en: Lavi, ru: Лави, w: [40, 160, 680, 990]}
+      - {en: Avigail, ru: Авигайль, w: [180, 420, 860, 990]}
+      - {en: Ori, ru: Ори, w: [220, 520, 880, 960]}
+      - {en: Adele, ru: Адель, w: [40, 140, 720, 960]}
+      - {en: Itai, ru: Итай, w: [180, 640, 940, 840]}
+      - {en: Libby, ru: Либби, w: [20, 120, 640, 940]}
+      - {en: Eitan, ru: Эйтан, w: [440, 620, 860, 940]}
+      - {en: Roni, ru: Рони, w: [240, 640, 880, 860]}
+      - {en: Yonatan, ru: Йонатан, w: [340, 720, 900, 880]}
+      - {en: Alma, ru: Альма, w: [80, 220, 760, 920]}
+      - {en: Ido, ru: Идо, w: [180, 620, 920, 820]}
+      - {en: Yali, ru: Яли, w: [40, 160, 740, 900]}
+      - {en: Yair, ru: Яир, w: [480, 680, 840, 860]}
+      - {en: Gaya, ru: Гая, w: [40, 180, 780, 880]}
+      - {en: Lior, ru: Лиор, w: [120, 150, 180, 160]}
+      - {en: Adi, ru: Ади, w: [120, 150, 180, 160]}
+    last:
+      - {en: Cohen, ru: Кохен, wt: 10000}
+      - {en: Levi, ru: Леви, wt: 6071}
+      - {en: Mizrahi, ru: Мизрахи, wt: 4534}
+      - {en: Peretz, ru: Перец, wt: 3686}
+      - {en: Biton, ru: Битон, wt: 3139}
+      - {en: Dahan, ru: Дахан, wt: 2753}
+      - {en: Avraham, ru: Аврахам, wt: 2463}
+      - {en: Friedman, ru: Фриедман, wt: 2238}
+      - {en: Malka, ru: Малка, wt: 2056}
+      - {en: Azoulay, ru: Азулай, wt: 1905}
+      - {en: Katz, ru: Кац, wt: 1779}
+      - {en: Yosef, ru: Ёсеф, wt: 1671}
+      - {en: David, ru: Давид, wt: 1577}
+      - {en: Amar, ru: Амар, wt: 1496}
+      - {en: Ohayon, ru: Охайон, wt: 1423}
+      - {en: Hadad, ru: Хадад, wt: 1358}
+      - {en: Gabai, ru: Габай, wt: 1300}
+      - {en: Ben-David, ru: Бен-Давид, wt: 1248}
+      - {en: Adler, ru: Адлер, wt: 1200}
+      - {en: Shapiro, ru: Шапиро, wt: 1157}
+      - {en: Goldstein, ru: Голдстейн, wt: 1117}
+      - {en: Rosenberg, ru: Росенберг, wt: 1080}
+      - {en: Weiss, ru: Вейсс, wt: 1046}
+      - {en: Schwartz, ru: Шварц, wt: 1014}
+      - {en: Klein, ru: Кляйн, wt: 985}
+      - {en: Stern, ru: Стерн, wt: 958}
+      - {en: Greenberg, ru: Гринберг, wt: 932}
+      - {en: Rubin, ru: Рубин, wt: 908}
+      - {en: Segal, ru: Сегал, wt: 885}
+      - {en: Kaplan, ru: Каплан, wt: 864}
+      - {en: Golan, ru: Голан, wt: 844}
+      - {en: Sharon, ru: Шарон, wt: 825}
+      - {en: Barak, ru: Барак, wt: 807}
+      - {en: Dayan, ru: Дайан, wt: 789}
+      - {en: Rabin, ru: Рабин, wt: 773}
+      - {en: Begin, ru: Бегин, wt: 758}
+      - {en: Shamir, ru: Шамир, wt: 743}
+      - {en: Netanyahu, ru: Нетаняху, wt: 729}
+      - {en: Lapid, ru: Лапид, wt: 715}
+      - {en: Gantz, ru: Ганц, wt: 702}
+      - {en: Herzog, ru: Херзог, wt: 690}
+      - {en: Ben-Gurion, ru: Бен-Гурион, wt: 678}
+      - {en: Weizmann, ru: Вейзманн, wt: 667}
+      - {en: Meir, ru: Мейр, wt: 656}
+      - {en: Eshkol, ru: Ешкол, wt: 645}
+      - {en: Allon, ru: Аллон, wt: 635}
+      - {en: Gal, ru: Гал, wt: 625}
+      - {en: Tal, ru: Тал, wt: 616}
+      - {en: Mor, ru: Мор, wt: 607}
+      - {en: Bar, ru: Бар, wt: 598}
+      - {en: Shaked, ru: Шакед, wt: 590}
+      - {en: Alon, ru: Алон, wt: 581}
+      - {en: Erez, ru: Ерез, wt: 573}
+      - {en: Oren, ru: Орен, wt: 566}
+      - {en: Paz, ru: Паз, wt: 558}
+      - {en: Raz, ru: Раз, wt: 551}
+      - {en: Chen, ru: Чен, wt: 544}
+      - {en: Lev, ru: Лев, wt: 537}
+      - {en: Dor, ru: Дор, wt: 531}
+      - {en: Ran, ru: Ран, wt: 524}
+      - {en: Sasson, ru: Сассон, wt: 518}
+      - {en: Shalom, ru: Шалом, wt: 512}
+      - {en: Ovadia, ru: Овадиа, wt: 506}
+      - {en: Suissa, ru: Суисса, wt: 501}
+      - {en: Abutbul, ru: Абутбул, wt: 495}
+      - {en: Edri, ru: Едри, wt: 490}
+      - {en: Vaknin, ru: Вакнин, wt: 484}
+      - {en: Elbaz, ru: Елбаз, wt: 479}
+      - {en: Ohana, ru: Охана, wt: 474}
+      - {en: Kahlon, ru: Кахлон, wt: 469}
+      - {en: Sabag, ru: Сабаг, wt: 465}
+      - {en: Marciano, ru: Маркиано, wt: 460}
+      - {en: Ben-Haim, ru: Бен-Хайм, wt: 455}
+      - {en: Ben-Ami, ru: Бен-Ами, wt: 451}
+      - {en: Ben-Ari, ru: Бен-Ари, wt: 447}
+      - {en: Ashkenazi, ru: Ашкенази, wt: 442}
+      - {en: Sefardi, ru: Сефарди, wt: 438}
+      - {en: Yitzhaki, ru: Йицхаки, wt: 434}
+      - {en: Regev, ru: Регев, wt: 430}
+      - {en: Sagi, ru: Саги, wt: 426}
+      - {en: Azulay, ru: Азулай, wt: 423}
+  kazakh:
+    morph: russian_belarusian
+    patronymic: kazakh
+    first:
+      - {en: Nurlan, ru: Нурлан, w: [940, 920, 620, 360]}
+      - {en: Gulnara, ru: Гульнара, w: [960, 840, 380, 140]}
+      - {en: Serik, ru: Серик, w: [960, 880, 480, 220]}
+      - {en: Saule, ru: Сауле, w: [940, 820, 360, 140]}
+      - {en: Bauyrzhan, ru: Бауыржан, w: [860, 880, 640, 420]}
+      - {en: Aigul, ru: Айгуль, w: [880, 920, 540, 240]}
+      - {en: Yerlan, ru: Ерлан, w: [840, 900, 620, 360]}
+      - {en: Dinara, ru: Динара, w: [580, 940, 760, 420]}
+      - {en: Arman, ru: Арман, w: [560, 920, 860, 680]}
+      - {en: Aigerim, ru: Айгерим, w: [440, 920, 880, 560]}
+      - {en: Timur, ru: Тимур, w: [620, 860, 840, 720]}
+      - {en: Aruzhan, ru: Аружан, w: [140, 460, 980, 840]}
+      - {en: Alikhan, ru: Алихан, w: [180, 480, 940, 990]}
+      - {en: Madina, ru: Мадина, w: [460, 820, 940, 920]}
+      - {en: Aisultan, ru: Айсултан, w: [80, 260, 820, 980]}
+      - {en: Ailina, ru: Айлин, w: [40, 160, 780, 990]}
+      - {en: Nurislam, ru: Нурислам, w: [60, 220, 840, 960]}
+      - {en: Medina, ru: Медина, w: [80, 240, 840, 980]}
+      - {en: Aldiyar, ru: Алдияр, w: [120, 340, 860, 940]}
+      - {en: Asyl, ru: Асыл, w: [420, 640, 820, 860]}
+      - {en: Amir, ru: Амир, w: [220, 480, 880, 960]}
+      - {en: Aisha, ru: Аиша, w: [260, 520, 880, 960]}
+      - {en: Sanzhar, ru: Санжар, w: [240, 580, 920, 880]}
+      - {en: Rayana, ru: Раяна, w: [40, 140, 740, 960]}
+      - {en: Dias, ru: Диас, w: [140, 520, 900, 780]}
+      - {en: Amina, ru: Амина, w: [320, 580, 880, 940]}
+      - {en: Damir, ru: Дамир, w: [340, 640, 880, 860]}
+      - {en: Tomiris, ru: Томирис, w: [180, 440, 860, 920]}
+      - {en: Daniyar, ru: Данияр, w: [540, 840, 820, 680]}
+      - {en: Inkar, ru: Инкар, w: [220, 560, 860, 820]}
+      - {en: Madi, ru: Мади, w: [360, 680, 840, 780]}
+      - {en: Zhanel, ru: Жанель, w: [160, 480, 880, 840]}
+    last:
+      - {en: Akhmetov, ru: Ахметов, wt: 10000}
+      - {en: Omarov, ru: Омаров, wt: 6071}
+      - {en: Kim, ru: Ким, wt: 4534}
+      - {en: Ospanov, ru: Оспанов, wt: 3686}
+      - {en: Aliev, ru: Алиев, wt: 3139}
+      - {en: Suleimenov, ru: Сулейменов, wt: 2753}
+      - {en: Iskakov, ru: Искаков, wt: 2463}
+      - {en: Abdrakhmanov, ru: Абдрахманов, wt: 2238}
+      - {en: Ibragimov, ru: Ибрагимов, wt: 2056}
+      - {en: Kaliev, ru: Калиев, wt: 1905}
+      - {en: Sadykov, ru: Садыков, wt: 1779}
+      - {en: Nurpeisov, ru: Нурпеисов, wt: 1671}
+      - {en: Bekturov, ru: Бектуров, wt: 1577}
+      - {en: Zhumabaev, ru: Жумабаев, wt: 1496}
+      - {en: Kasenov, ru: Касенов, wt: 1423}
+      - {en: Amangeldy, ru: Амангельды, wt: 1358}
+      - {en: Nazarbaev, ru: Назарбаев, wt: 1300}
+      - {en: Tokaev, ru: Токаев, wt: 1248}
+      - {en: Abayev, ru: Абаев, wt: 1200}
+      - {en: Aitbayev, ru: Айтбаев, wt: 1157}
+      - {en: Akbayev, ru: Акбаев, wt: 1117}
+      - {en: Alimov, ru: Алимов, wt: 1080}
+      - {en: Amanov, ru: Аманов, wt: 1046}
+      - {en: Askarov, ru: Аскаров, wt: 1014}
+      - {en: Aubakirov, ru: Аубакиров, wt: 985}
+      - {en: Baimukhanov, ru: Баймуханов, wt: 958}
+      - {en: Bazarbayev, ru: Базарбаев, wt: 932}
+      - {en: Beketov, ru: Бекетов, wt: 908}
+      - {en: Berdimuratov, ru: Бердимуратов, wt: 885}
+      - {en: Bissenov, ru: Бисенов, wt: 864}
+      - {en: Bolatov, ru: Болатов, wt: 844}
+      - {en: Dauletov, ru: Даулетов, wt: 825}
+      - {en: Dosanov, ru: Досанов, wt: 807}
+      - {en: Duisenov, ru: Дуйсенов, wt: 789}
+      - {en: Esimov, ru: Есимов, wt: 773}
+      - {en: Gabdullin, ru: Габдуллин, wt: 758}
+      - {en: Gali, ru: Гали, wt: 743}
+      - {en: Idrisov, ru: Идрисов, wt: 729}
+      - {en: Imangaliyev, ru: Имангалиев, wt: 715}
+      - {en: Isayev, ru: Исаев, wt: 702}
+      - {en: Ismailov, ru: Исмаилов, wt: 690}
+      - {en: Kadyrov, ru: Кадыров, wt: 678}
+      - {en: Kairat, ru: Кайрат, wt: 667}
+      - {en: Kamilov, ru: Камилов, wt: 656}
+      - {en: Karabayev, ru: Карабаев, wt: 645}
+      - {en: Karimov, ru: Каримов, wt: 635}
+      - {en: Kassymov, ru: Касымов, wt: 625}
+      - {en: Kenes, ru: Кенес, wt: 616}
+      - {en: Kenzhebayev, ru: Кенжебаев, wt: 607}
+      - {en: Khasenov, ru: Хасенов, wt: 598}
+      - {en: Kozhakhmetov, ru: Кожахметов, wt: 590}
+      - {en: Kudaibergenov, ru: Кудайбергенов, wt: 581}
+      - {en: Kurbanov, ru: Курбанов, wt: 573}
+      - {en: Madiyarov, ru: Мадияров, wt: 566}
+      - {en: Makhmudov, ru: Махмудов, wt: 558}
+      - {en: Mambetov, ru: Мамбетов, wt: 551}
+      - {en: Mansurov, ru: Мансуров, wt: 544}
+      - {en: Marat, ru: Марат, wt: 537}
+      - {en: Mukhametov, ru: Мухаметов, wt: 531}
+      - {en: Mukanov, ru: Муканов, wt: 524}
+      - {en: Muratov, ru: Муратов, wt: 518}
+      - {en: Musayev, ru: Мусаев, wt: 512}
+      - {en: Mustafin, ru: Мустафин, wt: 506}
+      - {en: Nurbayev, ru: Нурбаев, wt: 501}
+      - {en: Nurgaliev, ru: Нургалиев, wt: 495}
+      - {en: Nurmagambetov, ru: Нурмагамбетов, wt: 490}
+      - {en: Nurtazin, ru: Нуртазин, wt: 484}
+      - {en: Rakhimov, ru: Рахимов, wt: 479}
+      - {en: Ramazanov, ru: Рамазанов, wt: 474}
+      - {en: Ryskulov, ru: Рыскулов, wt: 469}
+      - {en: Sabitov, ru: Сабитов, wt: 465}
+      - {en: Saparbayev, ru: Сапарбаев, wt: 460}
+      - {en: Sarsenbayev, ru: Сарсенбаев, wt: 455}
+      - {en: Satbayev, ru: Сатбаев, wt: 451}
+      - {en: Serikbayev, ru: Серикбаев, wt: 447}
+      - {en: Sharipov, ru: Шарипов, wt: 442}
+      - {en: Smagulov, ru: Смагулов, wt: 438}
+      - {en: Sultanov, ru: Султанов, wt: 434}
+      - {en: Tazhin, ru: Тажин, wt: 430}
+      - {en: Umarov, ru: Умаров, wt: 426}
+  kurdish:
+    first:
+      - {en: Barzan, ru: Барзан, w: [840, 860, 840, 820]}
+      - {en: Rojin, ru: Рожин, w: [480, 780, 920, 940]}
+      - {en: Diyar, ru: Дияр, w: [540, 820, 920, 900]}
+      - {en: Berfin, ru: Берфин, w: [420, 760, 940, 920]}
+      - {en: Azad, ru: Азад, w: [860, 880, 840, 800]}
+      - {en: Zilan, ru: Зилан, w: [520, 800, 900, 880]}
+      - {en: Rojhat, ru: Рожхат, w: [520, 780, 880, 860]}
+      - {en: Avin, ru: Авин, w: [440, 740, 880, 920]}
+      - {en: Serhat, ru: Серхат, w: [680, 880, 840, 740]}
+      - {en: Dilan, ru: Дилан, w: [560, 860, 880, 820]}
+      - {en: Kawa, ru: Кава, w: [820, 840, 800, 780]}
+      - {en: Helin, ru: Хелин, w: [380, 740, 920, 940]}
+      - {en: Sherko, ru: Шерко, w: [840, 800, 740, 680]}
+      - {en: Shirin, ru: Ширин, w: [840, 820, 760, 700]}
+      - {en: Zana, ru: Зана, w: [560, 780, 880, 900]}
+      - {en: Narin, ru: Нарин, w: [620, 800, 860, 880]}
+      - {en: Aram, ru: Арам, w: [620, 780, 860, 920]}
+      - {en: Lavin, ru: Лавин, w: [280, 580, 860, 940]}
+      - {en: Soran, ru: Соран, w: [740, 820, 840, 800]}
+      - {en: Roza, ru: Роза, w: [520, 780, 860, 880]}
+      - {en: Rebin, ru: Ребин, w: [480, 740, 860, 880]}
+      - {en: Sarya, ru: Сарья, w: [420, 680, 840, 900]}
+      - {en: Heval, ru: Хеваль, w: [640, 800, 820, 780]}
+      - {en: Bane, ru: Бане, w: [640, 760, 800, 780]}
+      - {en: Brusk, ru: Бруск, w: [580, 760, 820, 840]}
+      - {en: Jinda, ru: Джинда, w: [460, 720, 840, 860]}
+      - {en: Renas, ru: Ренас, w: [440, 720, 860, 880]}
+      - {en: Viyan, ru: Виян, w: [380, 680, 860, 900]}
+      - {en: Jiyan, ru: Джиян, w: [460, 740, 840, 860]}
+      - {en: Gulan, ru: Гулан, w: [780, 800, 740, 680]}
+      - {en: Karwan, ru: Карван, w: [680, 800, 780, 740]}
+      - {en: Nishtiman, ru: Ништиман, w: [740, 760, 720, 680]}
+      - {en: Baran, ru: Баран, w: [120, 150, 180, 160]}
+      - {en: Zozan, ru: Зозан, w: [120, 150, 180, 160]}
+      - {en: Serdar, ru: Сердар, w: [120, 150, 180, 160]}
+      - {en: Arjin, ru: Аржин, w: [120, 150, 180, 160]}
+      - {en: Hakan, ru: Хакан, w: [120, 150, 180, 160]}
+      - {en: Jiyan, ru: Джиян, w: [120, 150, 180, 160]}
+    last:
+      - {en: Barzani, ru: Барзани, wt: 10000}
+      - {en: Talabani, ru: Талабани, wt: 6071}
+      - {en: Badrkhan, ru: Бадрхан, wt: 4534}
+      - {en: Cegerxwin, ru: Кегерксвин, wt: 3686}
+      - {en: Amed, ru: Амед, wt: 3139}
+      - {en: Botani, ru: Ботани, wt: 2753}
+      - {en: Hawrami, ru: Хаврами, wt: 2463}
+      - {en: Sorani, ru: Сорани, wt: 2238}
+      - {en: Kurdi, ru: Курди, wt: 2056}
+      - {en: Zaza, ru: Заза, wt: 1905}
+      - {en: Demirtas, ru: Демиртас, wt: 1779}
+      - {en: Ocalan, ru: Окалан, wt: 1671}
+      - {en: Bayik, ru: Байик, wt: 1577}
+      - {en: Karayilan, ru: Карайилан, wt: 1496}
+      - {en: Suleymani, ru: Сулеймани, wt: 1423}
+      - {en: Erbili, ru: Ербили, wt: 1358}
+      - {en: Dohuki, ru: Дохуки, wt: 1300}
+      - {en: Kerkuki, ru: Керкуки, wt: 1248}
+      - {en: Mahabadi, ru: Махабади, wt: 1200}
+      - {en: Sanandaji, ru: Санандаджи, wt: 1157}
+      - {en: Kermanshahi, ru: Керманшахи, wt: 1117}
+      - {en: Qamishli, ru: Камишли, wt: 1080}
+      - {en: Kobani, ru: Кобани, wt: 1046}
+      - {en: Afrini, ru: Африни, wt: 1014}
+      - {en: Zebari, ru: Зебари, wt: 985}
+      - {en: Jaff, ru: Яфф, wt: 958}
+      - {en: Dizayee, ru: Дизайи, wt: 932}
+      - {en: Peshdary, ru: Пешдарй, wt: 908}
+      - {en: Gardi, ru: Гарди, wt: 885}
+      - {en: Herki, ru: Херки, wt: 864}
+      - {en: Barwari, ru: Барвари, wt: 844}
+      - {en: Doski, ru: Доски, wt: 825}
+      - {en: Sindi, ru: Синди, wt: 807}
+      - {en: Gulli, ru: Гулли, wt: 789}
+      - {en: Mizuri, ru: Мизури, wt: 773}
+      - {en: Surchi, ru: Сурчи, wt: 758}
+      - {en: Khoshnaw, ru: Хошнав, wt: 743}
+      - {en: Piran, ru: Пиран, wt: 729}
+      - {en: Bilbas, ru: Билбас, wt: 715}
+      - {en: Mangur, ru: Мангур, wt: 702}
+      - {en: Mukri, ru: Мукри, wt: 690}
+      - {en: Shikak, ru: Шикак, wt: 678}
+      - {en: Kalhor, ru: Калхор, wt: 667}
+      - {en: Goran, ru: Горан, wt: 656}
+      - {en: Laki, ru: Лаки, wt: 645}
+      - {en: Feyli, ru: Фейли, wt: 635}
+      - {en: Baban, ru: Бабан, wt: 625}
+      - {en: Ardalan, ru: Ардалан, wt: 616}
+      - {en: Hakkari, ru: Хаккари, wt: 607}
+      - {en: Ciziri, ru: Кизири, wt: 598}
+      - {en: Jaziri, ru: Язири, wt: 590}
+      - {en: Mardini, ru: Мардини, wt: 581}
+      - {en: Dersimi, ru: Дерсими, wt: 573}
+      - {en: Serhedi, ru: Серхеди, wt: 566}
+      - {en: Agri, ru: Агри, wt: 558}
+      - {en: Vani, ru: Вани, wt: 551}
+      - {en: Bitlisi, ru: Битлиси, wt: 544}
+      - {en: Siirti, ru: Сиирти, wt: 537}
+      - {en: Sirnaki, ru: Сирнаки, wt: 531}
+      - {en: Batman, ru: Батман, wt: 524}
+      - {en: Diyarbakir, ru: Диярбакир, wt: 518}
+      - {en: Urfa, ru: Урфа, wt: 512}
+      - {en: Mersin, ru: Мерсин, wt: 506}
+      - {en: Adana, ru: Адана, wt: 501}
+      - {en: Aslan, ru: Аслан, wt: 495}
+      - {en: Demir, ru: Демир, wt: 490}
+      - {en: Kaya, ru: Кайа, wt: 484}
+      - {en: Yilmaz, ru: Йилмаз, wt: 479}
+      - {en: Celik, ru: Келик, wt: 474}
+      - {en: Sahin, ru: Сахин, wt: 469}
+      - {en: Yildiz, ru: Йилдиз, wt: 465}
+      - {en: Aydin, ru: Айдин, wt: 460}
+      - {en: Arslan, ru: Арслан, wt: 455}
+      - {en: Dogan, ru: Доган, wt: 451}
+      - {en: Kilic, ru: Килик, wt: 447}
+      - {en: Kara, ru: Кара, wt: 442}
+      - {en: Kurt, ru: Курт, wt: 438}
+      - {en: Polat, ru: Полат, wt: 434}
+      - {en: Acar, ru: Акар, wt: 430}
+      - {en: Bulut, ru: Булут, wt: 426}
+      - {en: Karahan, ru: Карахан, wt: 423}
+  kyrgyz:
+    morph: russian_belarusian
+    patronymic: kyrgyz
+    first:
+      - {en: Azamat, ru: Азамат, w: [760, 920, 840, 680]}
+      - {en: Ainura, ru: Айнура, w: [920, 940, 560, 260]}
+      - {en: Nurlan, ru: Нурлан, w: [880, 900, 680, 440]}
+      - {en: Gulmira, ru: Гульмира, w: [940, 860, 420, 180]}
+      - {en: Bakyt, ru: Бакыт, w: [920, 860, 580, 360]}
+      - {en: Cholpon, ru: Чолпон, w: [880, 860, 580, 340]}
+      - {en: Almaz, ru: Алмаз, w: [840, 880, 660, 440]}
+      - {en: Meerim, ru: Мээрим, w: [520, 880, 860, 620]}
+      - {en: Ulan, ru: Улан, w: [780, 880, 740, 520]}
+      - {en: Aiperi, ru: Айпери, w: [340, 840, 920, 680]}
+      - {en: Ruslan, ru: Руслан, w: [760, 860, 780, 600]}
+      - {en: Saliha, ru: Салиха, w: [180, 380, 860, 990]}
+      - {en: Umar, ru: Умар, w: [280, 520, 880, 980]}
+      - {en: Rayana, ru: Раяна, w: [60, 220, 820, 980]}
+      - {en: Muhammad, ru: Мухаммад, w: [320, 540, 860, 990]}
+      - {en: Amina, ru: Амина, w: [280, 540, 880, 960]}
+      - {en: Ali, ru: Али, w: [360, 580, 880, 960]}
+      - {en: Fatima, ru: Фатима, w: [380, 620, 880, 940]}
+      - {en: Bilal, ru: Билал, w: [180, 420, 840, 940]}
+      - {en: Aisha, ru: Аиша, w: [260, 520, 860, 940]}
+      - {en: Nurislam, ru: Нурислам, w: [140, 380, 860, 940]}
+      - {en: Alina, ru: Алина, w: [440, 840, 880, 740]}
+      - {en: Emir, ru: Эмир, w: [220, 520, 880, 920]}
+      - {en: Bermet, ru: Бермет, w: [580, 820, 780, 640]}
+      - {en: Eldar, ru: Эльдар, w: [420, 780, 840, 740]}
+      - {en: Aizada, ru: Айзада, w: [640, 860, 720, 480]}
+      - {en: Nursultan, ru: Нурсултан, w: [340, 740, 880, 760]}
+      - {en: Zhyldyz, ru: Жылдыз, w: [840, 820, 560, 340]}
+      - {en: Chyngyz, ru: Чынгыз, w: [680, 820, 780, 680]}
+      - {en: Sezim, ru: Сезим, w: [260, 680, 880, 800]}
+      - {en: Tilek, ru: Тилек, w: [640, 800, 740, 620]}
+      - {en: Aruuke, ru: Арууке, w: [120, 360, 840, 920]}
+    last:
+      - {en: Asanov, ru: Асанов, wt: 10000}
+      - {en: Aliev, ru: Алиев, wt: 6071}
+      - {en: Osmonov, ru: Осмонов, wt: 4534}
+      - {en: Isakov, ru: Исаков, wt: 3686}
+      - {en: Usenov, ru: Усенов, wt: 3139}
+      - {en: Mamatov, ru: Маматов, wt: 2753}
+      - {en: Karimov, ru: Каримов, wt: 2463}
+      - {en: Sadykov, ru: Садыков, wt: 2238}
+      - {en: Abdyldaev, ru: Абдылдаев, wt: 2056}
+      - {en: Aitmatov, ru: Айтматов, wt: 1905}
+      - {en: Akmatov, ru: Акматов, wt: 1779}
+      - {en: Amanov, ru: Аманов, wt: 1671}
+      - {en: Atambaev, ru: Атамбаев, wt: 1577}
+      - {en: Bakiev, ru: Бакиев, wt: 1496}
+      - {en: Bazarbaev, ru: Базарбаев, wt: 1423}
+      - {en: Bekbolotov, ru: Бекболотов, wt: 1358}
+      - {en: Bekturov, ru: Бектуров, wt: 1300}
+      - {en: Dzhaparov, ru: Джапаров, wt: 1248}
+      - {en: Dzhumanazarov, ru: Джуманазаров, wt: 1200}
+      - {en: Ergeshov, ru: Эргешов, wt: 1157}
+      - {en: Ibraimov, ru: Ибраимов, wt: 1117}
+      - {en: Imanaliev, ru: Иманалиев, wt: 1080}
+      - {en: Ismailov, ru: Исмаилов, wt: 1046}
+      - {en: Jeenbekov, ru: Жээнбеков, wt: 1014}
+      - {en: Jumabaev, ru: Жумабаев, wt: 985}
+      - {en: Kadyrov, ru: Кадыров, wt: 958}
+      - {en: Kaliev, ru: Калиев, wt: 932}
+      - {en: Kaparov, ru: Капаров, wt: 908}
+      - {en: Kasymov, ru: Касымов, wt: 885}
+      - {en: Kenzhebaev, ru: Кенжебаев, wt: 864}
+      - {en: Kojomkulov, ru: Кожомкулов, wt: 844}
+      - {en: Kudaybergenov, ru: Кудайбергенов, wt: 825}
+      - {en: Kurbanov, ru: Курбанов, wt: 807}
+      - {en: Mambetov, ru: Мамбетов, wt: 789}
+      - {en: Moldobaev, ru: Молдобаев, wt: 773}
+      - {en: Muratov, ru: Муратов, wt: 758}
+      - {en: Musaev, ru: Мусаев, wt: 743}
+      - {en: Nazarov, ru: Назаров, wt: 729}
+      - {en: Niyazov, ru: Ниязов, wt: 715}
+      - {en: Nurmatov, ru: Нурматов, wt: 702}
+      - {en: Omuraliev, ru: Омуралиев, wt: 690}
+      - {en: Omurbekov, ru: Омурбеков, wt: 678}
+      - {en: Orozbaev, ru: Орозбаев, wt: 667}
+      - {en: Otunbaev, ru: Отунбаев, wt: 656}
+      - {en: Rakhimov, ru: Рахимов, wt: 645}
+      - {en: Ryskulov, ru: Рыскулов, wt: 635}
+      - {en: Saparov, ru: Сапаров, wt: 625}
+      - {en: Satybaldiev, ru: Сатыбалдиев, wt: 616}
+      - {en: Sharipov, ru: Шарипов, wt: 607}
+      - {en: Sydykov, ru: Сыдыков, wt: 598}
+      - {en: Tashiev, ru: Ташиев, wt: 590}
+      - {en: Temirov, ru: Темиров, wt: 581}
+      - {en: Toktogulov, ru: Токтогулов, wt: 573}
+      - {en: Toktomushev, ru: Токтомушев, wt: 566}
+      - {en: Tursunov, ru: Турсунов, wt: 558}
+      - {en: Umarov, ru: Умаров, wt: 551}
+      - {en: Umetaliev, ru: Уметалиев, wt: 544}
+      - {en: Usupov, ru: Усупов, wt: 537}
+      - {en: Zhakypov, ru: Жакыпов, wt: 531}
+      - {en: Zheenbekov, ru: Жээнбеков, wt: 524}
+      - {en: Abdrakhmanov, ru: Абдрахманов, wt: 518}
+      - {en: Abdykadyrov, ru: Абдыкадыров, wt: 512}
+      - {en: Abdyrahmanov, ru: Абдырахманов, wt: 506}
+      - {en: Adylov, ru: Адылов, wt: 501}
+      - {en: Akimov, ru: Акимов, wt: 495}
+      - {en: Alimbaev, ru: Алимбаев, wt: 490}
+      - {en: Askarov, ru: Аскаров, wt: 484}
+      - {en: Baetov, ru: Баетов, wt: 479}
+      - {en: Baimatov, ru: Байматов, wt: 474}
+      - {en: Bekov, ru: Беков, wt: 469}
+      - {en: Bolotov, ru: Болотов, wt: 465}
+      - {en: Choroev, ru: Чороев, wt: 460}
+      - {en: Doolotov, ru: Доолотов, wt: 455}
+      - {en: Duisheev, ru: Дуйшеев, wt: 451}
+      - {en: Esenbaev, ru: Эсенбаев, wt: 447}
+      - {en: Esengulov, ru: Эсенгулов, wt: 442}
+      - {en: Ganiev, ru: Ганиев, wt: 438}
+      - {en: Kalmamatov, ru: Калмаматов, wt: 434}
+      - {en: Kamchybekov, ru: Камчыбеков, wt: 430}
+      - {en: Karypov, ru: Карыпов, wt: 426}
+  levantine_christian:
+    wife_retains: true
+    first:
+      - {en: Charbel, ru: Шарбель, w: [860, 920, 960, 980]}
+      - {en: Marie, ru: Мари, w: [940, 820, 680, 620]}
+      - {en: Elias, ru: Элиас, w: [940, 900, 880, 860]}
+      - {en: Rita, ru: Рита, w: [880, 920, 740, 520]}
+      - {en: George, ru: Джордж, w: [920, 880, 840, 820]}
+      - {en: Nadine, ru: Надин, w: [540, 920, 780, 560]}
+      - {en: Antoine, ru: Антуан, w: [900, 840, 740, 680]}
+      - {en: Maya, ru: Майя, w: [280, 760, 940, 900]}
+      - {en: Joseph, ru: Джозеф, w: [880, 860, 800, 760]}
+      - {en: Celine, ru: Селин, w: [140, 480, 920, 980]}
+      - {en: Fadi, ru: Фади, w: [640, 920, 780, 560]}
+      - {en: Chloe, ru: Хлоя, w: [60, 260, 840, 960]}
+      - {en: Maroun, ru: Марун, w: [860, 820, 760, 720]}
+      - {en: Lea, ru: Леа, w: [80, 320, 880, 940]}
+      - {en: Tony, ru: Тони, w: [780, 880, 720, 540]}
+      - {en: Rima, ru: Рима, w: [780, 860, 680, 480]}
+      - {en: Jad, ru: Джад, w: [220, 640, 940, 960]}
+      - {en: Zeina, ru: Зейна, w: [640, 860, 820, 720]}
+      - {en: Karim, ru: Карим, w: [480, 780, 900, 920]}
+      - {en: Joelle, ru: Жоэль, w: [340, 840, 860, 720]}
+      - {en: Rami, ru: Рами, w: [460, 860, 840, 680]}
+      - {en: Jessica, ru: Джессика, w: [220, 780, 880, 680]}
+      - {en: Anthony, ru: Энтони, w: [180, 580, 920, 940]}
+      - {en: Christelle, ru: Кристель, w: [180, 680, 880, 820]}
+      - {en: Michel, ru: Мишель, w: [860, 800, 720, 660]}
+      - {en: Mireille, ru: Мирей, w: [820, 780, 540, 340]}
+      - {en: Nabil, ru: Набиль, w: [840, 780, 640, 480]}
+      - {en: Nayla, ru: Найла, w: [760, 740, 680, 640]}
+      - {en: Samir, ru: Самир, w: [880, 800, 620, 460]}
+      - {en: Tia, ru: Тиа, w: [40, 180, 760, 920]}
+      - {en: Roy, ru: Рой, w: [280, 720, 860, 780]}
+      - {en: Mia, ru: Миа, w: [40, 160, 740, 940]}
+    last:
+      - {en: Khoury, ru: Хурй, wt: 10000}
+      - {en: Haddad, ru: Хаддад, wt: 6071}
+      - {en: Gemayel, ru: Гемайел, wt: 4534}
+      - {en: Chamoun, ru: Чамун, wt: 3686}
+      - {en: Geagea, ru: Геагеа, wt: 3139}
+      - {en: Aoun, ru: Аун, wt: 2753}
+      - {en: Frangieh, ru: Франгиех, wt: 2463}
+      - {en: Maalouf, ru: Маалуф, wt: 2238}
+      - {en: Gibran, ru: Гибран, wt: 2056}
+      - {en: Abi-Rached, ru: Аби-Рачед, wt: 1905}
+      - {en: Abou-Jaoude, ru: Абу-Яуде, wt: 1779}
+      - {en: Asmar, ru: Асмар, wt: 1671}
+      - {en: Azzam, ru: Аззам, wt: 1577}
+      - {en: Boulos, ru: Булос, wt: 1496}
+      - {en: Boustany, ru: Бустанй, wt: 1423}
+      - {en: Chahine, ru: Чахине, wt: 1358}
+      - {en: Chedid, ru: Чедид, wt: 1300}
+      - {en: Dagher, ru: Дагер, wt: 1248}
+      - {en: Daher, ru: Дахер, wt: 1200}
+      - {en: Douaihy, ru: Дуайхй, wt: 1157}
+      - {en: Eid, ru: Ейд, wt: 1117}
+      - {en: Fares, ru: Фарес, wt: 1080}
+      - {en: Ghanem, ru: Ганем, wt: 1046}
+      - {en: Habib, ru: Хабиб, wt: 1014}
+      - {en: Hage, ru: Хаге, wt: 985}
+      - {en: Hobeika, ru: Хобейка, wt: 958}
+      - {en: Issa, ru: Исса, wt: 932}
+      - {en: Karam, ru: Карам, wt: 908}
+      - {en: Kassis, ru: Кассис, wt: 885}
+      - {en: Lahoud, ru: Лахуд, wt: 864}
+      - {en: Makhoul, ru: Махул, wt: 844}
+      - {en: Matar, ru: Матар, wt: 825}
+      - {en: Mourad, ru: Мурад, wt: 807}
+      - {en: Nader, ru: Надер, wt: 789}
+      - {en: Naim, ru: Найм, wt: 773}
+      - {en: Najjar, ru: Наджяр, wt: 758}
+      - {en: Nassar, ru: Нассар, wt: 743}
+      - {en: Nasr, ru: Наср, wt: 729}
+      - {en: Raad, ru: Раад, wt: 715}
+      - {en: Rahme, ru: Рахме, wt: 702}
+      - {en: Rizk, ru: Ризк, wt: 690}
+      - {en: Saad, ru: Саад, wt: 678}
+      - {en: Saba, ru: Саба, wt: 667}
+      - {en: Sfeir, ru: Сфейр, wt: 656}
+      - {en: Sleiman, ru: Слейман, wt: 645}
+      - {en: Tabet, ru: Табет, wt: 635}
+      - {en: Tannous, ru: Таннус, wt: 625}
+      - {en: Wakim, ru: Ваким, wt: 616}
+      - {en: Yazbeck, ru: Язбек, wt: 607}
+      - {en: Younes, ru: Ёунес, wt: 598}
+      - {en: Zoghbi, ru: Зогби, wt: 590}
+      - {en: Abboud, ru: Аббуд, wt: 581}
+      - {en: Abdel-Nour, ru: Абдел-Нур, wt: 573}
+      - {en: Abi-Nader, ru: Аби-Надер, wt: 566}
+      - {en: Abou-Nader, ru: Абу-Надер, wt: 558}
+      - {en: Akl, ru: Акл, wt: 551}
+      - {en: Andraos, ru: Андраос, wt: 544}
+      - {en: Arida, ru: Арида, wt: 537}
+      - {en: Assaf, ru: Ассаф, wt: 531}
+      - {en: Atallah, ru: Аталлах, wt: 524}
+      - {en: Ayoub, ru: Айуб, wt: 518}
+      - {en: Azar, ru: Азар, wt: 512}
+      - {en: Badawi, ru: Бадави, wt: 506}
+      - {en: Barakat, ru: Баракат, wt: 501}
+      - {en: Beshara, ru: Бешара, wt: 495}
+      - {en: Bishara, ru: Бишара, wt: 490}
+      - {en: Bitar, ru: Битар, wt: 484}
+      - {en: Chamas, ru: Чамас, wt: 479}
+      - {en: Chammas, ru: Чаммас, wt: 474}
+      - {en: Choueiri, ru: Чуейри, wt: 469}
+      - {en: Daccache, ru: Даккаче, wt: 465}
+      - {en: Dib, ru: Диб, wt: 460}
+      - {en: Edde, ru: Едде, wt: 455}
+      - {en: El-Hage, ru: Ел-Хаге, wt: 451}
+      - {en: El-Khoury, ru: Ел-Хурй, wt: 447}
+      - {en: Fakhry, ru: Фахрй, wt: 442}
+      - {en: Farah, ru: Фарах, wt: 438}
+      - {en: Fayad, ru: Файад, wt: 434}
+      - {en: Ghantous, ru: Гантус, wt: 430}
+      - {en: Hobeiche, ru: Хобейче, wt: 426}
+  levantine_druze:
+    wife_retains: true
+    first:
+      - {en: Kamal, ru: Камаль, w: [920, 860, 760, 680]}
+      - {en: Amal, ru: Амаль, w: [920, 860, 720, 580]}
+      - {en: Walid, ru: Валид, w: [880, 880, 780, 700]}
+      - {en: Mona, ru: Мона, w: [900, 820, 640, 480]}
+      - {en: Sami, ru: Сами, w: [860, 840, 760, 680]}
+      - {en: Rima, ru: Рима, w: [780, 880, 760, 620]}
+      - {en: Salman, ru: Салман, w: [900, 840, 760, 720]}
+      - {en: Zeina, ru: Зейна, w: [640, 860, 860, 780]}
+      - {en: Farid, ru: Фарид, w: [880, 800, 680, 580]}
+      - {en: Lama, ru: Лама, w: [520, 840, 880, 800]}
+      - {en: Marwan, ru: Марван, w: [760, 880, 820, 740]}
+      - {en: Maya, ru: Майя, w: [280, 720, 920, 940]}
+      - {en: Rami, ru: Рами, w: [480, 860, 880, 780]}
+      - {en: Nour, ru: Нур, w: [240, 640, 940, 960]}
+      - {en: Tarek, ru: Тарек, w: [640, 860, 840, 760]}
+      - {en: Lina, ru: Лина, w: [320, 720, 900, 920]}
+      - {en: Jad, ru: Джад, w: [220, 580, 920, 960]}
+      - {en: Dalia, ru: Далия, w: [480, 820, 860, 820]}
+      - {en: Karim, ru: Карим, w: [460, 760, 900, 940]}
+      - {en: Rana, ru: Рана, w: [640, 880, 780, 620]}
+      - {en: Nizar, ru: Низар, w: [780, 820, 760, 680]}
+      - {en: Nadine, ru: Надин, w: [460, 840, 820, 700]}
+      - {en: Firas, ru: Фирас, w: [520, 840, 860, 780]}
+      - {en: Salma, ru: Сальма, w: [680, 760, 840, 880]}
+      - {en: Ziad, ru: Зиад, w: [680, 860, 820, 720]}
+      - {en: Yara, ru: Яра, w: [180, 540, 880, 940]}
+      - {en: Ayman, ru: Айман, w: [620, 840, 800, 700]}
+      - {en: Tala, ru: Тала, w: [140, 440, 860, 920]}
+      - {en: Nadim, ru: Надим, w: [740, 800, 780, 740]}
+      - {en: Hala, ru: Хала, w: [740, 800, 740, 640]}
+      - {en: Taymour, ru: Таймур, w: [440, 640, 820, 880]}
+      - {en: Reem, ru: Рим, w: [480, 800, 840, 760]}
+    last:
+      - {en: Jumblatt, ru: Юмблатт, wt: 10000}
+      - {en: Arslan, ru: Арслан, wt: 6071}
+      - {en: Al-Atrash, ru: Ал-Атраш, wt: 4534}
+      - {en: Halabi, ru: Халаби, wt: 3686}
+      - {en: Tarif, ru: Тариф, wt: 3139}
+      - {en: Abou-Chakra, ru: Абу-Чакра, wt: 2753}
+      - {en: Abou-Hamze, ru: Абу-Хамзе, wt: 2463}
+      - {en: Abou-Fakhr, ru: Абу-Фахр, wt: 2238}
+      - {en: Abou-Diab, ru: Абу-Диаб, wt: 2056}
+      - {en: Al-Khatib, ru: Ал-Хатиб, wt: 1905}
+      - {en: Amer, ru: Амер, wt: 1779}
+      - {en: Azzam, ru: Аззам, wt: 1671}
+      - {en: Bader, ru: Бадер, wt: 1577}
+      - {en: Barakat, ru: Баракат, wt: 1496}
+      - {en: Basha, ru: Баша, wt: 1423}
+      - {en: Bou-Karam, ru: Бу-Карам, wt: 1358}
+      - {en: Dagher, ru: Дагер, wt: 1300}
+      - {en: Dandan, ru: Дандан, wt: 1248}
+      - {en: El-Masri, ru: Ел-Масри, wt: 1200}
+      - {en: Fakhr, ru: Фахр, wt: 1157}
+      - {en: Fares, ru: Фарес, wt: 1117}
+      - {en: Farhat, ru: Фархат, wt: 1080}
+      - {en: Ghanem, ru: Ганем, wt: 1046}
+      - {en: Gharib, ru: Гариб, wt: 1014}
+      - {en: Haddad, ru: Хаддад, wt: 985}
+      - {en: Hamdan, ru: Хамдан, wt: 958}
+      - {en: Hamzeh, ru: Хамзех, wt: 932}
+      - {en: Harb, ru: Харб, wt: 908}
+      - {en: Hassoun, ru: Хассун, wt: 885}
+      - {en: Helou, ru: Хелу, wt: 864}
+      - {en: Jaber, ru: Ябер, wt: 844}
+      - {en: Kanaan, ru: Канаан, wt: 825}
+      - {en: Karam, ru: Карам, wt: 807}
+      - {en: Khaled, ru: Халед, wt: 789}
+      - {en: Khoury, ru: Хурй, wt: 773}
+      - {en: Kiwan, ru: Киван, wt: 758}
+      - {en: Makarem, ru: Макарем, wt: 743}
+      - {en: Mansour, ru: Мансур, wt: 729}
+      - {en: Mekdad, ru: Мекдад, wt: 715}
+      - {en: Merhi, ru: Мерхи, wt: 702}
+      - {en: Mneimneh, ru: Мнеймнех, wt: 690}
+      - {en: Moussa, ru: Мусса, wt: 678}
+      - {en: Nader, ru: Надер, wt: 667}
+      - {en: Naim, ru: Найм, wt: 656}
+      - {en: Najjar, ru: Наджяр, wt: 645}
+      - {en: Nassar, ru: Нассар, wt: 635}
+      - {en: Nasr, ru: Наср, wt: 625}
+      - {en: Nasrallah, ru: Насраллах, wt: 616}
+      - {en: Obeid, ru: Обейд, wt: 607}
+      - {en: Qadi, ru: Кади, wt: 598}
+      - {en: Raad, ru: Раад, wt: 590}
+      - {en: Radwan, ru: Радван, wt: 581}
+      - {en: Rizk, ru: Ризк, wt: 573}
+      - {en: Saab, ru: Сааб, wt: 566}
+      - {en: Saad, ru: Саад, wt: 558}
+      - {en: Sadek, ru: Садек, wt: 551}
+      - {en: Saeed, ru: Саид, wt: 544}
+      - {en: Safadi, ru: Сафади, wt: 537}
+      - {en: Saleh, ru: Салех, wt: 531}
+      - {en: Salman, ru: Салман, wt: 524}
+      - {en: Sayegh, ru: Сайег, wt: 518}
+      - {en: Shaar, ru: Шаар, wt: 512}
+      - {en: Shahin, ru: Шахин, wt: 506}
+      - {en: Shammas, ru: Шаммас, wt: 501}
+      - {en: Sharaf, ru: Шараф, wt: 495}
+      - {en: Shehab, ru: Шехаб, wt: 490}
+      - {en: Sleiman, ru: Слейман, wt: 484}
+      - {en: Suleiman, ru: Сулейман, wt: 479}
+      - {en: Tahtah, ru: Тахтах, wt: 474}
+      - {en: Taki, ru: Таки, wt: 469}
+      - {en: Talhouk, ru: Талхук, wt: 465}
+      - {en: Wahab, ru: Вахаб, wt: 460}
+      - {en: Wehbe, ru: Вехбе, wt: 455}
+      - {en: Yaghi, ru: Яги, wt: 451}
+      - {en: Yehia, ru: Ехиа, wt: 447}
+      - {en: Younes, ru: Ёунес, wt: 442}
+      - {en: Zahr, ru: Захр, wt: 438}
+      - {en: Zahreddine, ru: Захреддине, wt: 434}
+      - {en: Zein, ru: Зейн, wt: 430}
+      - {en: Zouhairi, ru: Зухайри, wt: 426}
+  maghreb_amazigh:
+    wife_retains: true
+    first:
+      - {en: Idir, ru: Идир, w: [840, 880, 860, 840]}
+      - {en: Tiziri, ru: Тизири, w: [760, 840, 880, 920]}
+      - {en: Yuba, ru: Юба, w: [640, 780, 880, 940]}
+      - {en: Kahina, ru: Кахина, w: [840, 860, 820, 780]}
+      - {en: Massinissa, ru: Массинисса, w: [720, 820, 860, 840]}
+      - {en: Numidia, ru: Нумидия, w: [680, 780, 860, 900]}
+      - {en: Aksil, ru: Аксиль, w: [680, 780, 840, 880]}
+      - {en: Tilelli, ru: Тилелли, w: [740, 820, 860, 880]}
+      - {en: Amazigh, ru: Амазиг, w: [620, 760, 860, 900]}
+      - {en: Tanina, ru: Танина, w: [720, 800, 840, 860]}
+      - {en: Jugurtha, ru: Югурта, w: [740, 800, 820, 780]}
+      - {en: Dihya, ru: Дихья, w: [760, 820, 840, 860]}
+      - {en: Yanis, ru: Янис, w: [180, 560, 920, 980]}
+      - {en: Ines, ru: Инес, w: [180, 540, 920, 980]}
+      - {en: Rayan, ru: Райан, w: [120, 420, 880, 960]}
+      - {en: Lina, ru: Лина, w: [160, 520, 940, 960]}
+      - {en: Sami, ru: Сами, w: [560, 820, 860, 800]}
+      - {en: Yasmine, ru: Ясмин, w: [360, 760, 920, 880]}
+      - {en: Mehdi, ru: Мехди, w: [540, 840, 880, 820]}
+      - {en: Amel, ru: Амель, w: [740, 860, 780, 640]}
+      - {en: Karim, ru: Карим, w: [680, 880, 840, 760]}
+      - {en: Nadia, ru: Надия, w: [860, 820, 560, 340]}
+      - {en: Nabil, ru: Набиль, w: [720, 860, 780, 680]}
+      - {en: Samira, ru: Самира, w: [840, 800, 540, 320]}
+      - {en: Tarek, ru: Тарек, w: [740, 840, 760, 660]}
+      - {en: Kenza, ru: Кенза, w: [480, 760, 880, 900]}
+      - {en: Adam, ru: Адам, w: [260, 540, 860, 960]}
+      - {en: Silya, ru: Силья, w: [240, 580, 860, 940]}
+      - {en: Anir, ru: Анир, w: [480, 680, 840, 920]}
+      - {en: Nora, ru: Нора, w: [640, 780, 820, 800]}
+      - {en: Izem, ru: Изем, w: [520, 680, 800, 860]}
+      - {en: Sonia, ru: Соня, w: [580, 820, 780, 640]}
+    last:
+      - {en: Ait-Ahmed, ru: Айт-Ахмед, wt: 10000}
+      - {en: Ait-Ali, ru: Айт-Али, wt: 6071}
+      - {en: Ait-Brahim, ru: Айт-Брахим, wt: 4534}
+      - {en: Ait-Idir, ru: Айт-Идир, wt: 3686}
+      - {en: Ait-Kaci, ru: Айт-Каки, wt: 3139}
+      - {en: Ait-Moussa, ru: Айт-Мусса, wt: 2753}
+      - {en: Ait-Ouali, ru: Айт-Уали, wt: 2463}
+      - {en: Ait-Said, ru: Айт-Сайд, wt: 2238}
+      - {en: Amrouche, ru: Амруче, wt: 2056}
+      - {en: Belkacem, ru: Белкакем, wt: 1905}
+      - {en: Benali, ru: Бенали, wt: 1779}
+      - {en: Bennani, ru: Беннани, wt: 1671}
+      - {en: Berrada, ru: Беррада, wt: 1577}
+      - {en: Boudiaf, ru: Будиаф, wt: 1496}
+      - {en: Boumedienne, ru: Бумедиенне, wt: 1423}
+      - {en: Brahimi, ru: Брахими, wt: 1358}
+      - {en: Chaker, ru: Чакер, wt: 1300}
+      - {en: Cherif, ru: Чериф, wt: 1248}
+      - {en: Djaout, ru: Джаут, wt: 1200}
+      - {en: Feraoun, ru: Фераун, wt: 1157}
+      - {en: Haddad, ru: Хаддад, wt: 1117}
+      - {en: Hamadi, ru: Хамади, wt: 1080}
+      - {en: Idir, ru: Идир, wt: 1046}
+      - {en: Khelifi, ru: Хелифи, wt: 1014}
+      - {en: Mammeri, ru: Маммери, wt: 985}
+      - {en: Mansouri, ru: Мансури, wt: 958}
+      - {en: Matoub, ru: Матуб, wt: 932}
+      - {en: Meziane, ru: Мезиане, wt: 908}
+      - {en: Ouali, ru: Уали, wt: 885}
+      - {en: Ouyahia, ru: Уяхиа, wt: 864}
+      - {en: Rahmani, ru: Рахмани, wt: 844}
+      - {en: Saadi, ru: Саади, wt: 825}
+      - {en: Saidi, ru: Сайди, wt: 807}
+      - {en: Slimani, ru: Слимани, wt: 789}
+      - {en: Taleb, ru: Талеб, wt: 773}
+      - {en: Touati, ru: Туати, wt: 758}
+      - {en: Yacine, ru: Якине, wt: 743}
+      - {en: Ziani, ru: Зиани, wt: 729}
+      - {en: Zidane, ru: Зидане, wt: 715}
+      - {en: Zitouni, ru: Зитуни, wt: 702}
+      - {en: Abdelkader, ru: Абделкадер, wt: 690}
+      - {en: Achaari, ru: Ачаари, wt: 678}
+      - {en: Agouzzal, ru: Агуззал, wt: 667}
+      - {en: Ahardane, ru: Ахардане, wt: 656}
+      - {en: Akhennouch, ru: Ахеннуч, wt: 645}
+      - {en: Alaoui, ru: Алауи, wt: 635}
+      - {en: Alami, ru: Алами, wt: 625}
+      - {en: Amrani, ru: Амрани, wt: 616}
+      - {en: Azoulay, ru: Азулай, wt: 607}
+      - {en: Baddou, ru: Бадду, wt: 598}
+      - {en: Bahija, ru: Бахия, wt: 590}
+      - {en: Bakkali, ru: Баккали, wt: 581}
+      - {en: Belhaj, ru: Белхадж, wt: 573}
+      - {en: Benjelloun, ru: Бенджеллун, wt: 566}
+      - {en: Bensalah, ru: Бенсалах, wt: 558}
+      - {en: Benslimane, ru: Бенслимане, wt: 551}
+      - {en: Bouabid, ru: Буабид, wt: 544}
+      - {en: Bouchaib, ru: Бучайб, wt: 537}
+      - {en: Boukhris, ru: Бухрис, wt: 531}
+      - {en: Chaabi, ru: Чааби, wt: 524}
+      - {en: Chafik, ru: Чафик, wt: 518}
+      - {en: Chraibi, ru: Чрайби, wt: 512}
+      - {en: Drissi, ru: Дрисси, wt: 506}
+      - {en: El-Fassi, ru: Ел-Фасси, wt: 501}
+      - {en: El-Idrissi, ru: Ел-Идрисси, wt: 495}
+      - {en: El-Khattabi, ru: Ел-Хаттаби, wt: 490}
+      - {en: El-Mansouri, ru: Ел-Мансури, wt: 484}
+      - {en: El-Moussaoui, ru: Ел-Муссауи, wt: 479}
+      - {en: El-Ouali, ru: Ел-Уали, wt: 474}
+      - {en: Fassi, ru: Фасси, wt: 469}
+      - {en: Filali, ru: Филали, wt: 465}
+      - {en: Guerrouj, ru: Гуеррудж, wt: 460}
+      - {en: Hachimi, ru: Хачими, wt: 455}
+      - {en: Hassani, ru: Хассани, wt: 451}
+      - {en: Idrissi, ru: Идрисси, wt: 447}
+      - {en: Jettou, ru: Джетту, wt: 442}
+      - {en: Kabbaj, ru: Каббадж, wt: 438}
+      - {en: Kettani, ru: Кеттани, wt: 434}
+      - {en: Tazi, ru: Тази, wt: 430}
+  mena:
+    wife_retains: true
+    first:
+      - {en: Mohammed, ru: Мохаммед, w: [980, 960, 960, 990]}
+      - {en: Fatima, ru: Фатима, w: [960, 920, 880, 860]}
+      - {en: Ahmed, ru: Ахмед, w: [940, 940, 920, 900]}
+      - {en: Amina, ru: Амина, w: [920, 860, 820, 800]}
+      - {en: Mahmoud, ru: Махмуд, w: [920, 860, 740, 620]}
+      - {en: Hoda, ru: Хода, w: [940, 760, 440, 240]}
+      - {en: Khaled, ru: Халед, w: [840, 920, 820, 720]}
+      - {en: Mona, ru: Мона, w: [920, 820, 480, 260]}
+      - {en: Tarek, ru: Тарек, w: [820, 880, 760, 640]}
+      - {en: Nadia, ru: Надия, w: [880, 840, 560, 340]}
+      - {en: Omar, ru: Омар, w: [680, 840, 960, 980]}
+      - {en: Rania, ru: Рания, w: [540, 920, 720, 420]}
+      - {en: Youssef, ru: Юссеф, w: [620, 780, 940, 960]}
+      - {en: Salma, ru: Сальма, w: [460, 760, 940, 920]}
+      - {en: Ali, ru: Али, w: [860, 880, 880, 860]}
+      - {en: Nour, ru: Нур, w: [240, 640, 960, 980]}
+      - {en: Adam, ru: Адам, w: [240, 460, 840, 980]}
+      - {en: Lina, ru: Лина, w: [280, 680, 920, 960]}
+      - {en: Karim, ru: Карим, w: [520, 820, 880, 840]}
+      - {en: Mariam, ru: Марьям, w: [620, 780, 940, 980]}
+      - {en: Zaid, ru: Зайд, w: [360, 640, 880, 940]}
+      - {en: Laila, ru: Лейла, w: [780, 820, 860, 920]}
+      - {en: Hamza, ru: Хамза, w: [380, 680, 900, 920]}
+      - {en: Jana, ru: Джана, w: [80, 280, 880, 960]}
+      - {en: Rayan, ru: Райан, w: [120, 380, 840, 960]}
+      - {en: Maya, ru: Майя, w: [140, 480, 860, 920]}
+      - {en: Faisal, ru: Файсал, w: [740, 820, 840, 820]}
+      - {en: Yasmine, ru: Ясмин, w: [360, 780, 900, 840]}
+      - {en: Sami, ru: Сами, w: [780, 840, 760, 680]}
+      - {en: Hana, ru: Хана, w: [420, 680, 860, 900]}
+      - {en: Hassan, ru: Хассан, w: [880, 840, 800, 760]}
+      - {en: Sara, ru: Сара, w: [480, 820, 920, 860]}
+      - {en: Ibrahim, ru: Ибрагим, w: [860, 820, 800, 780]}
+      - {en: Malak, ru: Малак, w: [160, 460, 900, 920]}
+      - {en: Mustafa, ru: Мустафа, w: [880, 840, 780, 720]}
+      - {en: Zainab, ru: Зайнаб, w: [860, 840, 820, 800]}
+      - {en: Nasser, ru: Нассер, w: [860, 800, 720, 660]}
+      - {en: Aisha, ru: Аиша, w: [820, 840, 860, 880]}
+      - {en: Abdullah, ru: Абдулла, w: [900, 880, 860, 840]}
+      - {en: Reem, ru: Рим, w: [440, 800, 860, 780]}
+      - {en: Tariq, ru: Тарик, w: [120, 150, 180, 160]}
+      - {en: Layla, ru: Лейла, w: [120, 150, 180, 160]}
+    last:
+      - {en: Al-Mansour, ru: Ал-Мансур, wt: 10000}
+      - {en: Al-Harbi, ru: Ал-Харби, wt: 5946}
+      - {en: Al-Ghamdi, ru: Ал-Гамди, wt: 4387}
+      - {en: Al-Zahrani, ru: Ал-Захрани, wt: 3536}
+      - {en: Al-Qahtani, ru: Ал-Кахтани, wt: 2991}
+      - {en: Al-Otaibi, ru: Ал-Отайби, wt: 2608}
+      - {en: Al-Dosari, ru: Ал-Досари, wt: 2324}
+      - {en: Al-Shammari, ru: Ал-Шаммари, wt: 2102}
+      - {en: Al-Mutairi, ru: Ал-Мутайри, wt: 1925}
+      - {en: Al-Anazi, ru: Ал-Анази, wt: 1778}
+      - {en: Al-Subaie, ru: Ал-Субайе, wt: 1656}
+      - {en: Al-Shehri, ru: Ал-Шехри, wt: 1551}
+      - {en: Al-Juhani, ru: Ал-Юхани, wt: 1461}
+      - {en: Al-Sulaiman, ru: Ал-Сулайман, wt: 1382}
+      - {en: Al-Rashid, ru: Ал-Рашид, wt: 1312}
+      - {en: Al-Farsi, ru: Ал-Фарси, wt: 1250}
+      - {en: El-Sayed, ru: Ел-Сайед, wt: 1194}
+      - {en: Mohamed, ru: Мохамед, wt: 1144}
+      - {en: Ahmed, ru: Ахмед, wt: 1099}
+      - {en: Hassan, ru: Хассан, wt: 1057}
+      - {en: Ibrahim, ru: Ибрахим, wt: 1019}
+      - {en: Mahmoud, ru: Махмуд, wt: 984}
+      - {en: Abdelrahman, ru: Абделрахман, wt: 952}
+      - {en: Mostafa, ru: Мостафа, wt: 922}
+      - {en: Ali, ru: Али, wt: 894}
+      - {en: Hussein, ru: Хуссейн, wt: 869}
+      - {en: Taha, ru: Таха, wt: 844}
+      - {en: Mansour, ru: Мансур, wt: 822}
+      - {en: Farouk, ru: Фарук, wt: 800}
+      - {en: Nasser, ru: Нассер, wt: 780}
+      - {en: Saleh, ru: Салех, wt: 761}
+      - {en: Khalil, ru: Халил, wt: 743}
+      - {en: Haddad, ru: Хаддад, wt: 726}
+      - {en: Khoury, ru: Хурй, wt: 710}
+      - {en: Nassar, ru: Нассар, wt: 695}
+      - {en: Darwish, ru: Дарвиш, wt: 680}
+      - {en: Barakat, ru: Баракат, wt: 667}
+      - {en: Hamdan, ru: Хамдан, wt: 653}
+      - {en: Awad, ru: Авад, wt: 641}
+      - {en: Khatib, ru: Хатиб, wt: 629}
+      - {en: Masri, ru: Масри, wt: 617}
+      - {en: Shami, ru: Шами, wt: 606}
+      - {en: Halabi, ru: Халаби, wt: 596}
+      - {en: Hijazi, ru: Хиязи, wt: 585}
+      - {en: Kurdi, ru: Курди, wt: 576}
+      - {en: Jaber, ru: Ябер, wt: 566}
+      - {en: Suleiman, ru: Сулейман, wt: 557}
+      - {en: Youssef, ru: Ёуссеф, wt: 548}
+      - {en: Benali, ru: Бенали, wt: 540}
+      - {en: Bennani, ru: Беннани, wt: 532}
+      - {en: Berrada, ru: Беррада, wt: 524}
+      - {en: El-Idrissi, ru: Ел-Идрисси, wt: 516}
+      - {en: Alaoui, ru: Алауи, wt: 509}
+      - {en: Tazi, ru: Тази, wt: 502}
+      - {en: Fassi, ru: Фасси, wt: 495}
+      - {en: Chraibi, ru: Чрайби, wt: 488}
+      - {en: Belkacem, ru: Белкакем, wt: 482}
+      - {en: Brahimi, ru: Брахими, wt: 476}
+      - {en: Khelifi, ru: Хелифи, wt: 470}
+      - {en: Mansouri, ru: Мансури, wt: 464}
+      - {en: Bouzid, ru: Бузид, wt: 458}
+      - {en: Cherif, ru: Чериф, wt: 453}
+      - {en: Hadj, ru: Хадж, wt: 447}
+      - {en: Saidi, ru: Сайди, wt: 442}
+      - {en: Trabelsi, ru: Трабелси, wt: 437}
+      - {en: Gharbi, ru: Гарби, wt: 432}
+      - {en: Jaziri, ru: Язири, wt: 427}
+      - {en: Mejri, ru: Меджри, wt: 422}
+      - {en: Sassi, ru: Сасси, wt: 418}
+      - {en: Ayari, ru: Айари, wt: 413}
+      - {en: Khelil, ru: Хелил, wt: 409}
+      - {en: Hamdi, ru: Хамди, wt: 405}
+      - {en: Al-Maktoum, ru: Ал-Мактум, wt: 400}
+      - {en: Al-Nahyan, ru: Ал-Нахян, wt: 396}
+      - {en: Al-Qasimi, ru: Ал-Касими, wt: 392}
+      - {en: Al-Suwaidi, ru: Ал-Сувайди, wt: 388}
+      - {en: Al-Mazrouei, ru: Ал-Мазруей, wt: 385}
+      - {en: Al-Dhaheri, ru: Ал-Дхахери, wt: 381}
+      - {en: Al-Ketbi, ru: Ал-Кетби, wt: 377}
+      - {en: Al-Nuaimi, ru: Ал-Нуайми, wt: 374}
+      - {en: Al-Thani, ru: Ал-Тани, wt: 370}
+      - {en: Al-Attiyah, ru: Ал-Аттиях, wt: 367}
+      - {en: Al-Kuwari, ru: Ал-Кувари, wt: 364}
+      - {en: Al-Marri, ru: Ал-Марри, wt: 360}
+      - {en: Al-Hajri, ru: Ал-Хаджри, wt: 357}
+      - {en: Al-Kaabi, ru: Ал-Кааби, wt: 354}
+      - {en: Al-Naimi, ru: Ал-Найми, wt: 351}
+      - {en: Al-Khatib, ru: Ал-Хатиб, wt: 348}
+      - {en: Al-Sabah, ru: Ал-Сабах, wt: 345}
+      - {en: Al-Ghanim, ru: Ал-Ганим, wt: 342}
+      - {en: Al-Kharafi, ru: Ал-Харафи, wt: 339}
+      - {en: Al-Bader, ru: Ал-Бадер, wt: 337}
+      - {en: Al-Mutawa, ru: Ал-Мутава, wt: 334}
+      - {en: Al-Rifai, ru: Ал-Рифай, wt: 331}
+      - {en: Al-Saleh, ru: Ал-Салех, wt: 329}
+      - {en: Al-Sayer, ru: Ал-Сайер, wt: 326}
+      - {en: Al-Khalifa, ru: Ал-Халифа, wt: 324}
+      - {en: Al-Zayani, ru: Ал-Зайани, wt: 321}
+      - {en: Al-Moayyed, ru: Ал-Моайед, wt: 319}
+      - {en: Kanoo, ru: Кану, wt: 316}
+      - {en: Fakhro, ru: Фахро, wt: 314}
+      - {en: Al-Mahmood, ru: Ал-Махмуд, wt: 312}
+      - {en: Al-Sada, ru: Ал-Сада, wt: 309}
+      - {en: Al-Binali, ru: Ал-Бинали, wt: 307}
+      - {en: Al-Busaidi, ru: Ал-Бусайди, wt: 305}
+      - {en: Al-Harthy, ru: Ал-Хартй, wt: 303}
+      - {en: Al-Hinai, ru: Ал-Хинай, wt: 301}
+      - {en: Al-Lawati, ru: Ал-Лавати, wt: 298}
+      - {en: Al-Maamari, ru: Ал-Маамари, wt: 296}
+      - {en: Al-Riyami, ru: Ал-Риями, wt: 294}
+      - {en: Al-Siyabi, ru: Ал-Сияби, wt: 292}
+      - {en: Al-Zadjali, ru: Ал-Заджали, wt: 290}
+      - {en: Al-Saud, ru: Ал-Сауд, wt: 289}
+      - {en: Al-Sudairi, ru: Ал-Судайри, wt: 287}
+      - {en: Al-Rajhi, ru: Ал-Раджхи, wt: 285}
+      - {en: Al-Jasser, ru: Ал-Яссер, wt: 283}
+      - {en: Al-Tuwaijri, ru: Ал-Тувайджри, wt: 281}
+      - {en: Al-Zamil, ru: Ал-Замил, wt: 279}
+      - {en: Al-Olayan, ru: Ал-Олайан, wt: 278}
+      - {en: Al-Dabbagh, ru: Ал-Даббаг, wt: 276}
+      - {en: Abbas, ru: Аббас, wt: 274}
+      - {en: Abdel, ru: Абдел, wt: 272}
+      - {en: Abdullah, ru: Абдуллах, wt: 271}
+      - {en: Abou, ru: Абу, wt: 269}
+      - {en: Adel, ru: Адел, wt: 267}
+      - {en: Afifi, ru: Афифи, wt: 266}
+      - {en: Alami, ru: Алами, wt: 264}
+      - {en: Alwan, ru: Алван, wt: 263}
+      - {en: Amer, ru: Амер, wt: 261}
+      - {en: Amin, ru: Амин, wt: 260}
+      - {en: Ammar, ru: Аммар, wt: 258}
+      - {en: Antar, ru: Антар, wt: 257}
+      - {en: Arafat, ru: Арафат, wt: 255}
+      - {en: Asaad, ru: Асаад, wt: 254}
+      - {en: Ashour, ru: Ашур, wt: 252}
+      - {en: Assaf, ru: Ассаф, wt: 251}
+      - {en: Atallah, ru: Аталлах, wt: 250}
+      - {en: Atiya, ru: Атия, wt: 248}
+      - {en: Attia, ru: Аттиа, wt: 247}
+      - {en: Ayoub, ru: Айуб, wt: 246}
+      - {en: Aziz, ru: Азиз, wt: 244}
+      - {en: Badawi, ru: Бадави, wt: 243}
+      - {en: Badr, ru: Бадр, wt: 242}
+      - {en: Bakr, ru: Бакр, wt: 241}
+      - {en: Basha, ru: Баша, wt: 239}
+      - {en: Bishara, ru: Бишара, wt: 238}
+      - {en: Boutros, ru: Бутрос, wt: 237}
+      - {en: Dagher, ru: Дагер, wt: 236}
+      - {en: Daher, ru: Дахер, wt: 234}
+      - {en: Daoud, ru: Дауд, wt: 233}
+      - {en: Diab, ru: Диаб, wt: 232}
+      - {en: Eissa, ru: Ейсса, wt: 231}
+      - {en: El-Masry, ru: Ел-Масрй, wt: 230}
+      - {en: El-Shenawy, ru: Ел-Шенавй, wt: 229}
+      - {en: Fahmy, ru: Фахмй, wt: 228}
+      - {en: Farah, ru: Фарах, wt: 227}
+      - {en: Fares, ru: Фарес, wt: 225}
+      - {en: Fathi, ru: Фати, wt: 224}
+      - {en: Fawzy, ru: Фавзй, wt: 223}
+      - {en: Gaber, ru: Габер, wt: 222}
+      - {en: Gad, ru: Гад, wt: 221}
+      - {en: Gamal, ru: Гамал, wt: 220}
+      - {en: Ghanem, ru: Ганем, wt: 219}
+      - {en: Ghazi, ru: Гази, wt: 218}
+      - {en: Habib, ru: Хабиб, wt: 217}
+      - {en: Hafez, ru: Хафез, wt: 216}
+      - {en: Haider, ru: Хайдер, wt: 215}
+      - {en: Hakim, ru: Хаким, wt: 214}
+      - {en: Hamad, ru: Хамад, wt: 213}
+      - {en: Hamed, ru: Хамед, wt: 212}
+      - {en: Hanna, ru: Ханна, wt: 211}
+      - {en: Harb, ru: Харб, wt: 211}
+      - {en: Hashem, ru: Хашем, wt: 210}
+      - {en: Hatem, ru: Хатем, wt: 209}
+      - {en: Helmy, ru: Хелмй, wt: 208}
+      - {en: Hossam, ru: Хоссам, wt: 207}
+      - {en: Ismail, ru: Исмайл, wt: 206}
+      - {en: Issa, ru: Исса, wt: 205}
+      - {en: Jamil, ru: Ямил, wt: 204}
+      - {en: Kamel, ru: Камел, wt: 203}
+      - {en: Karam, ru: Карам, wt: 203}
+      - {en: Karim, ru: Карим, wt: 202}
+      - {en: Kassem, ru: Кассем, wt: 201}
+      - {en: Koury, ru: Курй, wt: 200}
+      - {en: Latif, ru: Латиф, wt: 199}
+      - {en: Lutfi, ru: Лутфи, wt: 199}
+      - {en: Maalouf, ru: Маалуф, wt: 198}
+      - {en: Madi, ru: Мади, wt: 197}
+      - {en: Magdy, ru: Магдй, wt: 196}
+      - {en: Makhlouf, ru: Махлуф, wt: 195}
+      - {en: Malik, ru: Малик, wt: 195}
+      - {en: Matar, ru: Матар, wt: 194}
+      - {en: Mikhail, ru: Михайл, wt: 193}
+      - {en: Moussa, ru: Мусса, wt: 192}
+      - {en: Mubarak, ru: Мубарак, wt: 192}
+      - {en: Murad, ru: Мурад, wt: 191}
+      - {en: Nabil, ru: Набил, wt: 190}
+      - {en: Nader, ru: Надер, wt: 189}
+      - {en: Naguib, ru: Нагуиб, wt: 189}
+      - {en: Najjar, ru: Наджяр, wt: 188}
+      - {en: Zayed, ru: Зайед, wt: 187}
+  persian:
+    wife_retains: true
+    first:
+      - {en: Mohammad, ru: Мохаммад, w: [960, 940, 920, 900]}
+      - {en: Fatemeh, ru: Фатима, w: [960, 940, 920, 880]}
+      - {en: Ali, ru: Али, w: [940, 960, 920, 880]}
+      - {en: Zahra, ru: Захра, w: [940, 920, 880, 820]}
+      - {en: Hossein, ru: Хоссейн, w: [920, 900, 840, 780]}
+      - {en: Maryam, ru: Марьям, w: [860, 940, 840, 720]}
+      - {en: Reza, ru: Реза, w: [900, 920, 820, 680]}
+      - {en: Parisa, ru: Париса, w: [680, 900, 760, 520]}
+      - {en: Mehdi, ru: Мехди, w: [860, 920, 840, 720]}
+      - {en: Narges, ru: Наргес, w: [760, 860, 780, 620]}
+      - {en: Saeed, ru: Саид, w: [840, 880, 680, 440]}
+      - {en: Sara, ru: Сара, w: [460, 880, 920, 780]}
+      - {en: Amir, ru: Амир, w: [540, 860, 960, 940]}
+      - {en: Nazanin, ru: Назанин, w: [360, 840, 940, 820]}
+      - {en: Kian, ru: Киан, w: [180, 460, 880, 980]}
+      - {en: Niloofar, ru: Нилуфар, w: [420, 860, 880, 720]}
+      - {en: Arsham, ru: Аршам, w: [140, 380, 820, 960]}
+      - {en: Baran, ru: Баран, w: [120, 340, 860, 980]}
+      - {en: Radin, ru: Радин, w: [80, 260, 780, 960]}
+      - {en: Delsa, ru: Дельса, w: [40, 160, 740, 960]}
+      - {en: Parsa, ru: Парса, w: [180, 520, 920, 880]}
+      - {en: Helma, ru: Хельма, w: [40, 140, 720, 960]}
+      - {en: Darius, ru: Дариуш, w: [680, 720, 780, 820]}
+      - {en: Nafas, ru: Нафас, w: [60, 220, 820, 940]}
+      - {en: Cyrus, ru: Курош, w: [620, 680, 760, 840]}
+      - {en: Setareh, ru: Сетаре, w: [520, 820, 840, 740]}
+      - {en: Nima, ru: Нима, w: [420, 820, 840, 720]}
+      - {en: Shirin, ru: Ширин, w: [820, 800, 720, 660]}
+      - {en: Sina, ru: Сина, w: [360, 780, 880, 780]}
+      - {en: Yasmin, ru: Ясмин, w: [480, 780, 860, 840]}
+      - {en: Navid, ru: Навид, w: [460, 820, 800, 640]}
+      - {en: Anahita, ru: Анахита, w: [560, 740, 800, 840]}
+      - {en: Farhad, ru: Фархад, w: [780, 820, 680, 540]}
+      - {en: Tara, ru: Тара, w: [320, 680, 860, 860]}
+      - {en: Babak, ru: Бабак, w: [680, 780, 720, 620]}
+      - {en: Mina, ru: Мина, w: [780, 840, 720, 560]}
+      - {en: Arash, ru: Араш, w: [560, 820, 800, 680]}
+      - {en: Mitra, ru: Митра, w: [820, 780, 620, 460]}
+      - {en: Rostam, ru: Ростам, w: [720, 660, 580, 540]}
+      - {en: Azadeh, ru: Азаде, w: [740, 840, 680, 520]}
+      - {en: Kaveh, ru: Каве, w: [120, 150, 180, 160]}
+      - {en: Soraya, ru: Сорайя, w: [120, 150, 180, 160]}
+      - {en: Arman, ru: Арман, w: [120, 150, 180, 160]}
+      - {en: Niloufar, ru: Нилуфар, w: [120, 150, 180, 160]}
+      - {en: Sohrab, ru: Сохраб, w: [120, 150, 180, 160]}
+      - {en: Mahsa, ru: Махса, w: [120, 150, 180, 160]}
+    last:
+      - {en: Mohammadi, ru: Мохаммади, wt: 10000}
+      - {en: Hosseini, ru: Хоссейни, wt: 5987}
+      - {en: Ahmadi, ru: Ахмади, wt: 4435}
+      - {en: Rezaei, ru: Резаей, wt: 3585}
+      - {en: Moradi, ru: Моради, wt: 3039}
+      - {en: Karimi, ru: Карими, wt: 2656}
+      - {en: Mousavi, ru: Мусави, wt: 2369}
+      - {en: Jafari, ru: Яфари, wt: 2146}
+      - {en: Sadeghi, ru: Садеги, wt: 1967}
+      - {en: Heydari, ru: Хейдари, wt: 1820}
+      - {en: Rahimi, ru: Рахими, wt: 1696}
+      - {en: Salehi, ru: Салехи, wt: 1590}
+      - {en: Ghasemi, ru: Гасеми, wt: 1499}
+      - {en: Kazemi, ru: Каземи, wt: 1419}
+      - {en: Hashemi, ru: Хашеми, wt: 1348}
+      - {en: Alizadeh, ru: Ализадех, wt: 1285}
+      - {en: Ebrahimi, ru: Ебрахими, wt: 1229}
+      - {en: Mahmoudi, ru: Махмуди, wt: 1178}
+      - {en: Sharifi, ru: Шарифи, wt: 1132}
+      - {en: Akbari, ru: Акбари, wt: 1090}
+      - {en: Amiri, ru: Амири, wt: 1051}
+      - {en: Abbasi, ru: Аббаси, wt: 1015}
+      - {en: Bagheri, ru: Багери, wt: 982}
+      - {en: Taheri, ru: Тахери, wt: 952}
+      - {en: Rostami, ru: Ростами, wt: 924}
+      - {en: Ranjbar, ru: Ранджбар, wt: 897}
+      - {en: Nazari, ru: Назари, wt: 873}
+      - {en: Nouri, ru: Нури, wt: 849}
+      - {en: Fathi, ru: Фати, wt: 828}
+      - {en: Farhadi, ru: Фархади, wt: 807}
+      - {en: Ghorbani, ru: Горбани, wt: 788}
+      - {en: Gholami, ru: Голами, wt: 769}
+      - {en: Haddadi, ru: Хаддади, wt: 752}
+      - {en: Hajizadeh, ru: Хаджизадех, wt: 736}
+      - {en: Hamidi, ru: Хамиди, wt: 720}
+      - {en: Hassani, ru: Хассани, wt: 705}
+      - {en: Imani, ru: Имани, wt: 691}
+      - {en: Jalali, ru: Ялали, wt: 678}
+      - {en: Jamshidi, ru: Ямшиди, wt: 665}
+      - {en: Kiani, ru: Киани, wt: 652}
+      - {en: Larijani, ru: Ларияни, wt: 641}
+      - {en: Lotfi, ru: Лотфи, wt: 629}
+      - {en: Maleki, ru: Малеки, wt: 618}
+      - {en: Mansouri, ru: Мансури, wt: 608}
+      - {en: Mirzaei, ru: Мирзаей, wt: 598}
+      - {en: Mohebbi, ru: Мохебби, wt: 588}
+      - {en: Mokhtari, ru: Мохтари, wt: 579}
+      - {en: Momeni, ru: Момени, wt: 570}
+      - {en: Naderi, ru: Надери, wt: 561}
+      - {en: Najafi, ru: Наяфи, wt: 553}
+      - {en: Nasiri, ru: Насири, wt: 545}
+      - {en: Nemati, ru: Немати, wt: 537}
+      - {en: Niknam, ru: Никнам, wt: 530}
+      - {en: Nourbakhsh, ru: Нурбахш, wt: 522}
+      - {en: Omidi, ru: Омиди, wt: 515}
+      - {en: Pahlavi, ru: Пахлави, wt: 509}
+      - {en: Parsa, ru: Парса, wt: 502}
+      - {en: Pour, ru: Пур, wt: 496}
+      - {en: Qasemi, ru: Касеми, wt: 489}
+      - {en: Rad, ru: Рад, wt: 483}
+      - {en: Rafiei, ru: Рафией, wt: 477}
+      - {en: Rahmani, ru: Рахмани, wt: 472}
+      - {en: Ramezani, ru: Рамезани, wt: 466}
+      - {en: Rashidi, ru: Рашиди, wt: 461}
+      - {en: Razi, ru: Рази, wt: 455}
+      - {en: Saeedi, ru: Саиди, wt: 450}
+      - {en: Safari, ru: Сафари, wt: 445}
+      - {en: Salari, ru: Салари, wt: 440}
+      - {en: Salimi, ru: Салими, wt: 436}
+      - {en: Samadi, ru: Самади, wt: 431}
+      - {en: Sanei, ru: Саней, wt: 427}
+      - {en: Sarraf, ru: Сарраф, wt: 422}
+      - {en: Shabani, ru: Шабани, wt: 418}
+      - {en: Shafiei, ru: Шафией, wt: 414}
+      - {en: Shahbazi, ru: Шахбази, wt: 410}
+      - {en: Shakeri, ru: Шакери, wt: 406}
+      - {en: Shams, ru: Шамс, wt: 402}
+      - {en: Shirazi, ru: Ширази, wt: 398}
+      - {en: Shojaei, ru: Шояей, wt: 394}
+      - {en: Soleimani, ru: Солеймани, wt: 391}
+      - {en: Soltani, ru: Солтани, wt: 387}
+      - {en: Tabatabaei, ru: Табатабаей, wt: 384}
+      - {en: Taghavi, ru: Тагави, wt: 380}
+      - {en: Tavakoli, ru: Таваколи, wt: 377}
+      - {en: Tehrani, ru: Техрани, wt: 373}
+      - {en: Vahidi, ru: Вахиди, wt: 370}
+      - {en: Valizadeh, ru: Вализадех, wt: 367}
+      - {en: Yazdani, ru: Яздани, wt: 364}
+      - {en: Yousefi, ru: Ёусефи, wt: 361}
+      - {en: Zahedi, ru: Захеди, wt: 358}
+      - {en: Zamani, ru: Замани, wt: 355}
+      - {en: Zandi, ru: Занди, wt: 352}
+      - {en: Zare, ru: Заре, wt: 349}
+      - {en: Zarei, ru: Зарей, wt: 347}
+      - {en: Abdi, ru: Абди, wt: 344}
+      - {en: Abedi, ru: Абеди, wt: 341}
+      - {en: Afshar, ru: Афшар, wt: 339}
+      - {en: Aghaei, ru: Агаей, wt: 336}
+      - {en: Alavi, ru: Алави, wt: 334}
+      - {en: Amini, ru: Амини, wt: 331}
+      - {en: Ansari, ru: Ансари, wt: 329}
+      - {en: Arab, ru: Араб, wt: 326}
+      - {en: Asadi, ru: Асади, wt: 324}
+      - {en: Asgari, ru: Асгари, wt: 322}
+      - {en: Ashrafi, ru: Ашрафи, wt: 319}
+      - {en: Askari, ru: Аскари, wt: 317}
+      - {en: Azizi, ru: Азизи, wt: 315}
+      - {en: Babaei, ru: Бабаей, wt: 313}
+      - {en: Bahrami, ru: Бахрами, wt: 311}
+      - {en: Bakhtiari, ru: Бахтиари, wt: 309}
+      - {en: Bayat, ru: Байат, wt: 307}
+      - {en: Behbahani, ru: Бехбахани, wt: 304}
+      - {en: Behzadi, ru: Бехзади, wt: 302}
+      - {en: Bozorgi, ru: Бозорги, wt: 301}
+      - {en: Chavoshi, ru: Чавоши, wt: 299}
+      - {en: Dabiri, ru: Дабири, wt: 297}
+      - {en: Danesh, ru: Данеш, wt: 295}
+      - {en: Darabi, ru: Дараби, wt: 293}
+      - {en: Davoudi, ru: Давуди, wt: 291}
+      - {en: Dehghan, ru: Дехган, wt: 289}
+      - {en: Delavari, ru: Делавари, wt: 288}
+      - {en: Derakhshan, ru: Дерахшан, wt: 286}
+      - {en: Ebadi, ru: Ебади, wt: 284}
+      - {en: Eftekhari, ru: Ефтехари, wt: 282}
+      - {en: Ehsani, ru: Ехсани, wt: 281}
+      - {en: Elahi, ru: Елахи, wt: 279}
+      - {en: Emami, ru: Емами, wt: 277}
+      - {en: Entezari, ru: Ентезари, wt: 276}
+      - {en: Esfandiari, ru: Есфандиари, wt: 274}
+      - {en: Esmaeili, ru: Есмаейли, wt: 273}
+      - {en: Etemadi, ru: Етемади, wt: 271}
+      - {en: Fallah, ru: Фаллах, wt: 270}
+      - {en: Farahani, ru: Фарахани, wt: 268}
+      - {en: Faraji, ru: Фараджи, wt: 267}
+      - {en: Fard, ru: Фард, wt: 265}
+      - {en: Farrokh, ru: Фаррох, wt: 264}
+      - {en: Fayazi, ru: Файази, wt: 262}
+      - {en: Fazeli, ru: Фазели, wt: 261}
+      - {en: Firoozi, ru: Фирузи, wt: 260}
+      - {en: Foroughi, ru: Форуги, wt: 258}
+      - {en: Ganjali, ru: Ганяли, wt: 257}
+      - {en: Ghanbari, ru: Ганбари, wt: 255}
+      - {en: Ghazizadeh, ru: Газизадех, wt: 254}
+      - {en: Goodarzi, ru: Гударзи, wt: 253}
+      - {en: Habibi, ru: Хабиби, wt: 252}
+      - {en: Hadavi, ru: Хадави, wt: 250}
+      - {en: Haghighi, ru: Хагиги, wt: 249}
+      - {en: Hakimi, ru: Хакими, wt: 248}
+      - {en: Hamedi, ru: Хамеди, wt: 247}
+      - {en: Hanifi, ru: Ханифи, wt: 245}
+      - {en: Hariri, ru: Харири, wt: 244}
+      - {en: Hatami, ru: Хатами, wt: 243}
+      - {en: Hedayati, ru: Хедайати, wt: 242}
+      - {en: Hekmat, ru: Хекмат, wt: 241}
+      - {en: Hemmati, ru: Хеммати, wt: 239}
+      - {en: Honarmand, ru: Хонарманд, wt: 238}
+      - {en: Houshmand, ru: Хушманд, wt: 237}
+      - {en: Iravani, ru: Иравани, wt: 236}
+      - {en: Izadi, ru: Изади, wt: 235}
+      - {en: Jahangiri, ru: Яхангири, wt: 234}
+      - {en: Jalili, ru: Ялили, wt: 233}
+      - {en: Javadi, ru: Явади, wt: 232}
+      - {en: Javid, ru: Явид, wt: 231}
+      - {en: Jazayeri, ru: Язайери, wt: 230}
+      - {en: Kabiri, ru: Кабири, wt: 229}
+      - {en: Kadkhoda, ru: Кадхода, wt: 228}
+      - {en: Kalantari, ru: Калантари, wt: 227}
+      - {en: Kamali, ru: Камали, wt: 226}
+      - {en: Kargar, ru: Каргар, wt: 225}
+      - {en: Kashani, ru: Кашани, wt: 224}
+      - {en: Kaveh, ru: Кавех, wt: 223}
+      - {en: Kaviani, ru: Кавиани, wt: 222}
+      - {en: Keshavarz, ru: Кешаварз, wt: 221}
+      - {en: Khadem, ru: Хадем, wt: 220}
+      - {en: Khaleghi, ru: Халеги, wt: 219}
+      - {en: Khalili, ru: Халили, wt: 218}
+      - {en: Khani, ru: Хани, wt: 217}
+      - {en: Khatami, ru: Хатами, wt: 216}
+      - {en: Khoshbakht, ru: Хошбахт, wt: 215}
+      - {en: Khosravi, ru: Хосрави, wt: 214}
+      - {en: Khorasani, ru: Хорасани, wt: 213}
+      - {en: Kord, ru: Корд, wt: 213}
+      - {en: Lajevardi, ru: Ладжеварди, wt: 212}
+      - {en: Laleh, ru: Лалех, wt: 211}
+      - {en: Lashkari, ru: Лашкари, wt: 210}
+      - {en: Madani, ru: Мадани, wt: 209}
+      - {en: Mahdavi, ru: Махдави, wt: 208}
+      - {en: Majidi, ru: Маджиди, wt: 208}
+      - {en: Makki, ru: Макки, wt: 207}
+      - {en: Malakouti, ru: Малакути, wt: 206}
+      - {en: Manouchehri, ru: Манучехри, wt: 205}
+      - {en: Marashi, ru: Мараши, wt: 204}
+      - {en: Mashhadi, ru: Машхади, wt: 204}
+      - {en: Masoumi, ru: Масуми, wt: 203}
+      - {en: Mazaheri, ru: Мазахери, wt: 202}
+      - {en: Mehdi, ru: Мехди, wt: 201}
+      - {en: Mehrabi, ru: Мехраби, wt: 200}
+      - {en: Meshkini, ru: Мешкини, wt: 200}
+      - {en: Minaei, ru: Минаей, wt: 199}
+      - {en: Mir, ru: Мир, wt: 198}
+  tajik:
+    morph: azerbaijani_tajik
+    first:
+      - {en: Rustam, ru: Рустам, w: [920, 880, 740, 620]}
+      - {en: Gulnora, ru: Гульнора, w: [940, 840, 460, 220]}
+      - {en: Farhod, ru: Фарход, w: [880, 900, 720, 560]}
+      - {en: Tahmina, ru: Тахмина, w: [820, 900, 820, 680]}
+      - {en: Jamshed, ru: Джамшед, w: [860, 880, 760, 620]}
+      - {en: Farzona, ru: Фарзона, w: [560, 880, 860, 720]}
+      - {en: Firdavs, ru: Фирдавс, w: [680, 860, 880, 780]}
+      - {en: Madina, ru: Мадина, w: [480, 840, 920, 880]}
+      - {en: Parviz, ru: Парвиз, w: [740, 880, 820, 680]}
+      - {en: Sumaya, ru: Сумая, w: [180, 420, 880, 990]}
+      - {en: Suhrob, ru: Сухроб, w: [780, 860, 800, 660]}
+      - {en: Oisha, ru: Оиша, w: [340, 580, 900, 980]}
+      - {en: Muhammad, ru: Мухаммад, w: [540, 720, 920, 990]}
+      - {en: Fotima, ru: Фотима, w: [520, 720, 920, 960]}
+      - {en: Yusuf, ru: Юсуф, w: [460, 680, 900, 980]}
+      - {en: Zuhro, ru: Зухро, w: [540, 740, 880, 920]}
+      - {en: Abubakr, ru: Абубакр, w: [340, 560, 860, 960]}
+      - {en: Malika, ru: Малика, w: [560, 820, 880, 860]}
+      - {en: Umar, ru: Умар, w: [420, 640, 880, 940]}
+      - {en: Nigina, ru: Нигина, w: [620, 880, 840, 700]}
+      - {en: Somoni, ru: Сомони, w: [220, 480, 860, 920]}
+      - {en: Parvina, ru: Парвина, w: [680, 860, 780, 600]}
+      - {en: Ismoil, ru: Исмоил, w: [640, 740, 840, 880]}
+      - {en: Shahnoza, ru: Шахноза, w: [640, 860, 800, 640]}
+      - {en: Behruz, ru: Бехруз, w: [440, 780, 880, 820]}
+      - {en: Munira, ru: Мунира, w: [760, 840, 740, 580]}
+      - {en: Dilshod, ru: Дильшод, w: [720, 860, 760, 580]}
+      - {en: Zarina, ru: Зарина, w: [620, 840, 820, 720]}
+      - {en: Khurshed, ru: Хуршед, w: [760, 840, 740, 600]}
+      - {en: Anahita, ru: Анахита, w: [320, 580, 820, 880]}
+      - {en: Alisher, ru: Алишер, w: [780, 860, 780, 640]}
+      - {en: Maryam, ru: Марьям, w: [460, 680, 880, 940]}
+    last:
+      - {en: Rahmon, ru: Рахмон, wt: 10000}
+      - {en: Rahmonov, ru: Рахмонов, wt: 6071}
+      - {en: Sharipov, ru: Шарипов, wt: 4534}
+      - {en: Sharifzoda, ru: Шарифзода, wt: 3686}
+      - {en: Karimov, ru: Каримов, wt: 3139}
+      - {en: Karimzoda, ru: Каримзода, wt: 2753}
+      - {en: Rakhimov, ru: Рахимов, wt: 2463}
+      - {en: Rahimzoda, ru: Рахимзода, wt: 2238}
+      - {en: Mirzoev, ru: Мирзоев, wt: 2056}
+      - {en: Mirzozoda, ru: Мирзозода, wt: 1905}
+      - {en: Nazarov, ru: Назаров, wt: 1779}
+      - {en: Nazarzoda, ru: Назарзода, wt: 1671}
+      - {en: Saidov, ru: Сайдов, wt: 1577}
+      - {en: Saidzoda, ru: Сайдзода, wt: 1496}
+      - {en: Yusupov, ru: Юсупов, wt: 1423}
+      - {en: Yusufzoda, ru: Юсуфзода, wt: 1358}
+      - {en: Ismailov, ru: Исмайлов, wt: 1300}
+      - {en: Ismoilzoda, ru: Исмойлзода, wt: 1248}
+      - {en: Abdullaev, ru: Абдуллаев, wt: 1200}
+      - {en: Abdullozoda, ru: Абдуллозода, wt: 1157}
+      - {en: Khasanov, ru: Хасанов, wt: 1117}
+      - {en: Hasanzoda, ru: Хасанзода, wt: 1080}
+      - {en: Huseynov, ru: Хусейнов, wt: 1046}
+      - {en: Huseynzoda, ru: Хусейнзода, wt: 1014}
+      - {en: Salimov, ru: Салимов, wt: 985}
+      - {en: Salimzoda, ru: Салимзода, wt: 958}
+      - {en: Safarov, ru: Сафаров, wt: 932}
+      - {en: Safarzoda, ru: Сафарзода, wt: 908}
+      - {en: Kurbanov, ru: Курбанов, wt: 885}
+      - {en: Qurbonzoda, ru: Кврбонзода, wt: 864}
+      - {en: Boboev, ru: Бобоев, wt: 844}
+      - {en: Bobozoda, ru: Бобозода, wt: 825}
+      - {en: Gafurov, ru: Гафуров, wt: 807}
+      - {en: Ghafurzoda, ru: Гафурзода, wt: 789}
+      - {en: Davlatov, ru: Давлатов, wt: 773}
+      - {en: Davlatzoda, ru: Давлацода, wt: 758}
+      - {en: Zokirov, ru: Зокиров, wt: 743}
+      - {en: Zokirzoda, ru: Зокирзода, wt: 729}
+      - {en: Odinayev, ru: Одинайев, wt: 715}
+      - {en: Odinazoda, ru: Одиназода, wt: 702}
+      - {en: Aliev, ru: Алиев, wt: 690}
+      - {en: Alizoda, ru: Ализода, wt: 678}
+      - {en: Azizov, ru: Азизов, wt: 667}
+      - {en: Azizzoda, ru: Азиззода, wt: 656}
+      - {en: Ashurov, ru: Ашуров, wt: 645}
+      - {en: Ashurzoda, ru: Ашурзода, wt: 635}
+      - {en: Bozorov, ru: Бозоров, wt: 625}
+      - {en: Bozorzoda, ru: Бозорзода, wt: 616}
+      - {en: Vohidov, ru: Вохидов, wt: 607}
+      - {en: Vohidzoda, ru: Вохидзода, wt: 598}
+      - {en: Ganiev, ru: Ганиев, wt: 590}
+      - {en: Ghanizoda, ru: Ганизода, wt: 581}
+      - {en: Dzhuraev, ru: Дзхураев, wt: 573}
+      - {en: Jurazoda, ru: Юразода, wt: 566}
+      - {en: Ibragimov, ru: Ибрагимов, wt: 558}
+      - {en: Ibrohimzoda, ru: Иброхимзода, wt: 551}
+      - {en: Ikromov, ru: Икромов, wt: 544}
+      - {en: Ikromzoda, ru: Икромзода, wt: 537}
+      - {en: Kadyrov, ru: Кадйров, wt: 531}
+      - {en: Qodirzoda, ru: Кодирзода, wt: 524}
+      - {en: Kamolov, ru: Камолов, wt: 518}
+      - {en: Kamolzoda, ru: Камолзода, wt: 512}
+      - {en: Kholov, ru: Холов, wt: 506}
+      - {en: Kholzoda, ru: Холзода, wt: 501}
+      - {en: Latipov, ru: Латипов, wt: 495}
+      - {en: Latifzoda, ru: Латифзода, wt: 490}
+      - {en: Mahmudov, ru: Махмудов, wt: 484}
+      - {en: Mahmudzoda, ru: Махмудзода, wt: 479}
+      - {en: Mamadov, ru: Мамадов, wt: 474}
+      - {en: Mamadzo, ru: Мамадзо, wt: 469}
+      - {en: Mansurov, ru: Мансуров, wt: 465}
+      - {en: Mansurzoda, ru: Мансурзода, wt: 460}
+      - {en: Murodov, ru: Муродов, wt: 455}
+      - {en: Murodzoda, ru: Муродзода, wt: 451}
+      - {en: Nabiev, ru: Набиев, wt: 447}
+      - {en: Nabizoda, ru: Набизода, wt: 442}
+      - {en: Nematov, ru: Нематов, wt: 438}
+      - {en: Nematzoda, ru: Немацода, wt: 434}
+      - {en: Nurov, ru: Нуров, wt: 430}
+      - {en: Nurzoda, ru: Нурзода, wt: 426}
+  turkish:
+    first:
+      - {en: Mehmet, ru: Мехмет, w: [980, 940, 860, 740]}
+      - {en: Fatma, ru: Фатма, w: [980, 900, 640, 380]}
+      - {en: Mustafa, ru: Мустафа, w: [960, 920, 840, 720]}
+      - {en: Ayşe, ru: Айше, w: [960, 880, 660, 420]}
+      - {en: Ahmet, ru: Ахмет, w: [940, 900, 820, 700]}
+      - {en: Emine, ru: Эмине, w: [940, 840, 560, 320]}
+      - {en: Ali, ru: Али, w: [920, 880, 800, 720]}
+      - {en: Hatice, ru: Хатидже, w: [920, 820, 540, 300]}
+      - {en: Hüseyin, ru: Хюсейин, w: [900, 820, 620, 420]}
+      - {en: Zeynep, ru: Зейнеп, w: [560, 780, 980, 990]}
+      - {en: Hasan, ru: Хасан, w: [880, 800, 600, 400]}
+      - {en: Elif, ru: Элиф, w: [420, 860, 960, 940]}
+      - {en: Murat, ru: Мурат, w: [680, 960, 780, 440]}
+      - {en: Merve, ru: Мерве, w: [220, 940, 880, 480]}
+      - {en: Emre, ru: Эмре, w: [240, 920, 960, 640]}
+      - {en: Büşra, ru: Бюшра, w: [180, 880, 920, 520]}
+      - {en: Burak, ru: Бурак, w: [180, 880, 940, 620]}
+      - {en: Asel, ru: Асель, w: [20, 90, 580, 980]}
+      - {en: Yusuf, ru: Юсуф, w: [460, 680, 980, 960]}
+      - {en: Defne, ru: Дефне, w: [60, 240, 840, 960]}
+      - {en: Alparslan, ru: Алпарслан, w: [180, 280, 640, 990]}
+      - {en: Asya, ru: Асья, w: [80, 260, 780, 940]}
+      - {en: Miraç, ru: Мирач, w: [60, 180, 720, 960]}
+      - {en: Azra, ru: Азра, w: [40, 180, 860, 900]}
+      - {en: Göktuğ, ru: Гёктуг, w: [40, 140, 620, 940]}
+      - {en: Nehir, ru: Нехир, w: [40, 160, 840, 880]}
+      - {en: Ömer Asaf, ru: Омер Асаф, w: [60, 180, 680, 960]}
+      - {en: Ecrin, ru: Эджрин, w: [20, 120, 820, 860]}
+      - {en: Eymen, ru: Эймен, w: [40, 160, 760, 940]}
+      - {en: Eylül, ru: Эйлюль, w: [80, 320, 880, 900]}
+      - {en: Kerem, ru: Керем, w: [220, 560, 880, 900]}
+      - {en: Yağmur, ru: Ягмур, w: [140, 580, 900, 780]}
+      - {en: Aras, ru: Арас, w: [80, 240, 740, 920]}
+      - {en: Melis, ru: Мелис, w: [180, 720, 860, 740]}
+      - {en: Deniz, ru: Дениз, w: [320, 760, 860, 780]}
+      - {en: Selin, ru: Селин, w: [240, 780, 840, 700]}
+      - {en: Can, ru: Джан, w: [380, 840, 880, 720]}
+      - {en: İrem, ru: Ирем, w: [160, 680, 900, 760]}
+      - {en: Kaan, ru: Каан, w: [180, 640, 920, 820]}
+      - {en: Gökçe, ru: Гёкче, w: [220, 540, 780, 840]}
+      - {en: Mert, ru: Мерт, w: [120, 150, 180, 160]}
+      - {en: Ece, ru: Эдже, w: [120, 150, 180, 160]}
+      - {en: Arda, ru: Арда, w: [120, 150, 180, 160]}
+      - {en: Derya, ru: Дерья, w: [120, 150, 180, 160]}
+      - {en: Onur, ru: Онур, w: [120, 150, 180, 160]}
+      - {en: Asli, ru: Аслы, w: [120, 150, 180, 160]}
+    last:
+      - {en: Yılmaz, ru: Йилмаз, wt: 10000}
+      - {en: Kaya, ru: Кайа, wt: 5987}
+      - {en: Demir, ru: Демир, wt: 4435}
+      - {en: Çelik, ru: Джелик, wt: 3585}
+      - {en: Şahin, ru: Шахин, wt: 3039}
+      - {en: Yıldız, ru: Йилдиз, wt: 2656}
+      - {en: Yıldırım, ru: Йилдирим, wt: 2369}
+      - {en: Öztürk, ru: Озтурк, wt: 2146}
+      - {en: Aydın, ru: Айдин, wt: 1967}
+      - {en: Özdemir, ru: Оздемир, wt: 1820}
+      - {en: Arslan, ru: Арслан, wt: 1696}
+      - {en: Doğan, ru: Доган, wt: 1590}
+      - {en: Kılıç, ru: Килидж, wt: 1499}
+      - {en: Aslan, ru: Аслан, wt: 1419}
+      - {en: Çetin, ru: Джетин, wt: 1348}
+      - {en: Kara, ru: Кара, wt: 1285}
+      - {en: Koç, ru: Кодж, wt: 1229}
+      - {en: Kurt, ru: Курт, wt: 1178}
+      - {en: Özkan, ru: Озкан, wt: 1132}
+      - {en: Şimşek, ru: Шимшек, wt: 1090}
+      - {en: Polat, ru: Полат, wt: 1051}
+      - {en: Özcan, ru: Озджан, wt: 1015}
+      - {en: Korkmaz, ru: Коркмаз, wt: 982}
+      - {en: Çakır, ru: Джакир, wt: 952}
+      - {en: Erdoğan, ru: Ердоган, wt: 924}
+      - {en: Yavuz, ru: Йавуз, wt: 897}
+      - {en: Can, ru: Джан, wt: 873}
+      - {en: Acar, ru: Аджар, wt: 849}
+      - {en: Şen, ru: Шен, wt: 828}
+      - {en: Aktaş, ru: Акташ, wt: 807}
+      - {en: Güler, ru: Гулер, wt: 788}
+      - {en: Yalçın, ru: Йалджин, wt: 769}
+      - {en: Güneş, ru: Гунеш, wt: 752}
+      - {en: Bozkurt, ru: Бозкурт, wt: 736}
+      - {en: Bulut, ru: Булут, wt: 720}
+      - {en: Keskin, ru: Кескин, wt: 705}
+      - {en: Ünal, ru: Унал, wt: 691}
+      - {en: Turan, ru: Туран, wt: 678}
+      - {en: Gül, ru: Гул, wt: 665}
+      - {en: Özer, ru: Озер, wt: 652}
+      - {en: Işık, ru: Ишик, wt: 641}
+      - {en: Kaplan, ru: Каплан, wt: 629}
+      - {en: Avcı, ru: Авджи, wt: 618}
+      - {en: Sarı, ru: Сари, wt: 608}
+      - {en: Tekin, ru: Текин, wt: 598}
+      - {en: Taş, ru: Таш, wt: 588}
+      - {en: Köse, ru: Косе, wt: 579}
+      - {en: Yüksel, ru: Йуксел, wt: 570}
+      - {en: Ateş, ru: Атеш, wt: 561}
+      - {en: Aksoy, ru: Аксой, wt: 553}
+      - {en: Çalışkan, ru: Джалишкан, wt: 545}
+      - {en: Türk, ru: Турк, wt: 537}
+      - {en: Uçar, ru: Уджар, wt: 530}
+      - {en: Karaca, ru: Караджа, wt: 522}
+      - {en: Karahan, ru: Карахан, wt: 515}
+      - {en: Karataş, ru: Караташ, wt: 509}
+      - {en: Kocaman, ru: Коджаман, wt: 502}
+      - {en: Koyuncu, ru: Койунджу, wt: 496}
+      - {en: Mutlu, ru: Мутлу, wt: 489}
+      - {en: Oral, ru: Орал, wt: 483}
+      - {en: Orhan, ru: Орхан, wt: 477}
+      - {en: Önal, ru: Онал, wt: 472}
+      - {en: Önder, ru: Ондер, wt: 466}
+      - {en: Öz, ru: Оз, wt: 461}
+      - {en: Özbek, ru: Озбек, wt: 455}
+      - {en: Özçelik, ru: Озджелик, wt: 450}
+      - {en: Özen, ru: Озен, wt: 445}
+      - {en: Özgür, ru: Озгур, wt: 440}
+      - {en: Özmen, ru: Озмен, wt: 436}
+      - {en: Parlak, ru: Парлак, wt: 431}
+      - {en: Peker, ru: Пекер, wt: 427}
+      - {en: Sağlam, ru: Саглам, wt: 422}
+      - {en: Savaş, ru: Саваш, wt: 418}
+      - {en: Sezer, ru: Сезер, wt: 414}
+      - {en: Sezgin, ru: Сезгин, wt: 410}
+      - {en: Sönmez, ru: Сонмез, wt: 406}
+      - {en: Soylu, ru: Сойлу, wt: 402}
+      - {en: Sözuer, ru: Созуер, wt: 398}
+      - {en: Sürmeli, ru: Сурмели, wt: 394}
+      - {en: Şanlı, ru: Шанли, wt: 391}
+      - {en: Şeker, ru: Шекер, wt: 387}
+      - {en: Şener, ru: Шенер, wt: 384}
+      - {en: Şenol, ru: Шенол, wt: 380}
+      - {en: Tan, ru: Тан, wt: 377}
+      - {en: Tanır, ru: Танир, wt: 373}
+      - {en: Taşçı, ru: Ташджи, wt: 370}
+      - {en: Taşdemir, ru: Ташдемир, wt: 367}
+      - {en: Taşkın, ru: Ташкин, wt: 364}
+      - {en: Tatar, ru: Татар, wt: 361}
+      - {en: Tatlı, ru: Татли, wt: 358}
+      - {en: Temel, ru: Темел, wt: 355}
+      - {en: Temiz, ru: Темиз, wt: 352}
+      - {en: Tepe, ru: Тепе, wt: 349}
+      - {en: Terzi, ru: Терзи, wt: 347}
+      - {en: Tezcan, ru: Тезджан, wt: 344}
+      - {en: Tilki, ru: Тилки, wt: 341}
+      - {en: Tok, ru: Ток, wt: 339}
+      - {en: Tokat, ru: Токат, wt: 336}
+      - {en: Toker, ru: Токер, wt: 334}
+      - {en: Topal, ru: Топал, wt: 331}
+      - {en: Topçu, ru: Топджу, wt: 329}
+      - {en: Toprak, ru: Топрак, wt: 326}
+      - {en: Topuz, ru: Топуз, wt: 324}
+      - {en: Torun, ru: Торун, wt: 322}
+      - {en: Tosun, ru: Тосун, wt: 319}
+      - {en: Tuğrul, ru: Тугрул, wt: 317}
+      - {en: Tuna, ru: Туна, wt: 315}
+      - {en: Tunç, ru: Тундж, wt: 313}
+      - {en: Tuncer, ru: Тунджер, wt: 311}
+      - {en: Turgut, ru: Тургут, wt: 309}
+      - {en: Türkmen, ru: Туркмен, wt: 307}
+      - {en: Türkoğlu, ru: Туркоглу, wt: 304}
+      - {en: Uğur, ru: Угур, wt: 302}
+      - {en: Uğurlu, ru: Угурлу, wt: 301}
+      - {en: Ulu, ru: Улу, wt: 299}
+      - {en: Uludağ, ru: Улудаг, wt: 297}
+      - {en: Ulusoy, ru: Улусой, wt: 295}
+      - {en: Uslu, ru: Услу, wt: 293}
+      - {en: Usta, ru: Уста, wt: 291}
+      - {en: Uygur, ru: Уйгур, wt: 289}
+      - {en: Uysal, ru: Уйсал, wt: 288}
+      - {en: Uzun, ru: Узун, wt: 286}
+      - {en: Ünlü, ru: Унлу, wt: 284}
+      - {en: Ünsal, ru: Унсал, wt: 282}
+      - {en: Üstün, ru: Устун, wt: 281}
+      - {en: Varol, ru: Варол, wt: 279}
+      - {en: Vural, ru: Вурал, wt: 277}
+      - {en: Yağcı, ru: Йагджи, wt: 276}
+      - {en: Yakut, ru: Йакут, wt: 274}
+      - {en: Yaman, ru: Йаман, wt: 273}
+      - {en: Yanık, ru: Йаник, wt: 271}
+      - {en: Yapar, ru: Йапар, wt: 270}
+      - {en: Yardımcı, ru: Йардимджи, wt: 268}
+      - {en: Yaşar, ru: Йашар, wt: 267}
+      - {en: Yavaş, ru: Йаваш, wt: 265}
+      - {en: Yayla, ru: Йайла, wt: 264}
+      - {en: Yazıcı, ru: Йазиджи, wt: 262}
+      - {en: Yeşil, ru: Йешил, wt: 261}
+      - {en: Yetkin, ru: Йеткин, wt: 260}
+      - {en: Yıkılmaz, ru: Йикилмаз, wt: 258}
+      - {en: Yiğit, ru: Йигит, wt: 257}
+      - {en: Yolcu, ru: Йолджу, wt: 255}
+      - {en: Yörük, ru: Йорук, wt: 254}
+      - {en: Yumuşak, ru: Йумушак, wt: 253}
+      - {en: Yurdakul, ru: Йурдакул, wt: 252}
+      - {en: Yurt, ru: Йурт, wt: 250}
+      - {en: Yurtsever, ru: Йурцевер, wt: 249}
+      - {en: Yüce, ru: Йудже, wt: 248}
+      - {en: Yücel, ru: Йуджел, wt: 247}
+      - {en: Zengin, ru: Зенгин, wt: 245}
+      - {en: Zorlu, ru: Зорлу, wt: 244}
+      - {en: Ağca, ru: Агджа, wt: 243}
+      - {en: Ak, ru: Ак, wt: 242}
+      - {en: Akbaba, ru: Акбаба, wt: 241}
+      - {en: Akbaş, ru: Акбаш, wt: 239}
+      - {en: Akbulut, ru: Акбулут, wt: 238}
+      - {en: Akça, ru: Акджа, wt: 237}
+      - {en: Akçay, ru: Акджай, wt: 236}
+      - {en: Akdağ, ru: Акдаг, wt: 235}
+      - {en: Akdeniz, ru: Акдениз, wt: 234}
+      - {en: Akdoğan, ru: Акдоган, wt: 233}
+      - {en: Akgül, ru: Акгул, wt: 232}
+      - {en: Akgün, ru: Акгун, wt: 231}
+      - {en: Akın, ru: Акин, wt: 230}
+      - {en: Akıncı, ru: Акинджи, wt: 229}
+      - {en: Akman, ru: Акман, wt: 228}
+      - {en: Akpınar, ru: Акпинар, wt: 227}
+      - {en: Aksakal, ru: Аксакал, wt: 226}
+      - {en: Aksu, ru: Аксу, wt: 225}
+      - {en: Akyol, ru: Акйол, wt: 224}
+      - {en: Akyüz, ru: Акйуз, wt: 223}
+      - {en: Alkan, ru: Алкан, wt: 222}
+      - {en: Albayrak, ru: Албайрак, wt: 221}
+      - {en: Alıcı, ru: Алиджи, wt: 220}
+      - {en: Alparslan, ru: Алпарслан, wt: 219}
+      - {en: Altay, ru: Алтай, wt: 218}
+      - {en: Altın, ru: Алтин, wt: 217}
+      - {en: Altıntaş, ru: Алтинташ, wt: 216}
+      - {en: Altun, ru: Алтун, wt: 215}
+      - {en: Altuntaş, ru: Алтунташ, wt: 214}
+      - {en: Arı, ru: Ари, wt: 213}
+      - {en: Arıkan, ru: Арикан, wt: 213}
+      - {en: Arık, ru: Арик, wt: 212}
+      - {en: Atalay, ru: Аталай, wt: 211}
+      - {en: Ataman, ru: Атаман, wt: 210}
+      - {en: Atay, ru: Атай, wt: 209}
+      - {en: Atıcı, ru: Атиджи, wt: 208}
+      - {en: Ay, ru: Ай, wt: 208}
+      - {en: Ayaz, ru: Айаз, wt: 207}
+      - {en: Aydemir, ru: Айдемир, wt: 206}
+      - {en: Aydoğan, ru: Айдоган, wt: 205}
+      - {en: Aydoğdu, ru: Айдогду, wt: 204}
+      - {en: Ayhan, ru: Айхан, wt: 204}
+      - {en: Aykut, ru: Айкут, wt: 203}
+      - {en: Aygün, ru: Айгун, wt: 202}
+      - {en: Aytekin, ru: Айтекин, wt: 201}
+      - {en: Babacan, ru: Бабаджан, wt: 200}
+      - {en: Yilmaz, ru: Йылмаз, wt: 200}
+      - {en: Celik, ru: Челик, wt: 199}
+      - {en: Sahin, ru: Шахин, wt: 198}
+      - {en: Yildiz, ru: Йылдыз, wt: 198}
+      - {en: Aydin, ru: Айдын, wt: 197}
+      - {en: Ozturk, ru: Озтюрк, wt: 196}
+      - {en: Dogan, ru: Доган, wt: 195}
+      - {en: Koc, ru: Коч, wt: 195}
+  turkmen:
+    morph: russian_belarusian
+    first:
+      - {en: Murat, ru: Мурат, w: [940, 900, 780, 640]}
+      - {en: Gozel, ru: Гозель, w: [940, 900, 780, 640]}
+      - {en: Dovlet, ru: Довлет, w: [880, 900, 820, 720]}
+      - {en: Maral, ru: Марал, w: [920, 880, 760, 620]}
+      - {en: Serdar, ru: Сердар, w: [780, 920, 880, 820]}
+      - {en: Aynur, ru: Айнур, w: [760, 880, 880, 820]}
+      - {en: Berdi, ru: Берди, w: [920, 840, 720, 600]}
+      - {en: Jeren, ru: Джерен, w: [860, 880, 820, 720]}
+      - {en: Myrat, ru: Мырат, w: [860, 880, 820, 740]}
+      - {en: Oguljan, ru: Огульджан, w: [920, 820, 640, 480]}
+      - {en: Merdan, ru: Мердан, w: [680, 880, 860, 780]}
+      - {en: Selbi, ru: Сельби, w: [740, 860, 840, 760]}
+      - {en: Batyr, ru: Батыр, w: [840, 860, 800, 740]}
+      - {en: Leyli, ru: Лейли, w: [820, 860, 840, 820]}
+      - {en: Atajan, ru: Атаджан, w: [820, 800, 740, 680]}
+      - {en: Ayna, ru: Айна, w: [680, 820, 880, 880]}
+      - {en: Resul, ru: Ресул, w: [460, 740, 880, 920]}
+      - {en: Mahri, ru: Махри, w: [720, 840, 840, 780]}
+      - {en: Suleyman, ru: Сулейман, w: [580, 740, 860, 900]}
+      - {en: Gulshat, ru: Гульшат, w: [840, 860, 740, 580]}
+      - {en: Guwanch, ru: Гуванч, w: [640, 840, 860, 780]}
+      - {en: Aylar, ru: Айлар, w: [540, 780, 880, 900]}
+      - {en: Dovran, ru: Довран, w: [580, 840, 840, 760]}
+      - {en: Aygul, ru: Айгуль, w: [820, 860, 780, 680]}
+      - {en: Azat, ru: Азат, w: [740, 860, 820, 740]}
+      - {en: Maya, ru: Майя, w: [760, 840, 820, 780]}
+      - {en: Kemal, ru: Кемал, w: [520, 740, 840, 860]}
+      - {en: Bahar, ru: Бахар, w: [780, 820, 780, 720]}
+      - {en: Gurbanguly, ru: Гурбангулы, w: [820, 760, 640, 520]}
+      - {en: Shirine, ru: Ширин, w: [740, 800, 820, 840]}
+      - {en: Shohrat, ru: Шохрат, w: [660, 820, 780, 680]}
+      - {en: Jemal, ru: Джемал, w: [800, 820, 740, 640]}
+    last:
+      - {en: Berdimuhamedov, ru: Бердымухамедов, wt: 10000}
+      - {en: Niyazov, ru: Ниязов, wt: 6071}
+      - {en: Atayev, ru: Атаев, wt: 4534}
+      - {en: Orazov, ru: Оразов, wt: 3686}
+      - {en: Annamuradov, ru: Аннамурадов, wt: 3139}
+      - {en: Babayev, ru: Бабаев, wt: 2753}
+      - {en: Charyev, ru: Чарыев, wt: 2463}
+      - {en: Durdyev, ru: Дурдыев, wt: 2238}
+      - {en: Gurbanov, ru: Гурбанов, wt: 2056}
+      - {en: Jumayev, ru: Джумаев, wt: 1905}
+      - {en: Meredov, ru: Мередов, wt: 1779}
+      - {en: Muhammedov, ru: Мухаммедов, wt: 1671}
+      - {en: Myradov, ru: Мырадов, wt: 1577}
+      - {en: Nazarov, ru: Назаров, wt: 1496}
+      - {en: Nurmyradov, ru: Нурмырадов, wt: 1423}
+      - {en: Ovezov, ru: Овезов, wt: 1358}
+      - {en: Rejepov, ru: Реджепов, wt: 1300}
+      - {en: Saparmuradov, ru: Сапармурадов, wt: 1248}
+      - {en: Saparov, ru: Сапаров, wt: 1200}
+      - {en: Taganov, ru: Таганов, wt: 1157}
+      - {en: Akmuradov, ru: Акмурадов, wt: 1117}
+      - {en: Allaberdiyev, ru: Аллабердиев, wt: 1080}
+      - {en: Amanov, ru: Аманов, wt: 1046}
+      - {en: Annaberdiyev, ru: Аннабердиев, wt: 1014}
+      - {en: Annagulyev, ru: Аннагулыев, wt: 985}
+      - {en: Annanurov, ru: Аннануров, wt: 958}
+      - {en: Ashyrov, ru: Аширов, wt: 932}
+      - {en: Atajanov, ru: Атаджанов, wt: 908}
+      - {en: Atamyradov, ru: Атамырадов, wt: 885}
+      - {en: Bairamov, ru: Байрамов, wt: 864}
+      - {en: Batyrov, ru: Батыров, wt: 844}
+      - {en: Begenchev, ru: Бегенчев, wt: 825}
+      - {en: Bekmuradov, ru: Бекмурадов, wt: 807}
+      - {en: Berdiyev, ru: Бердиев, wt: 789}
+      - {en: Bozaganov, ru: Бозаганов, wt: 773}
+      - {en: Charygulyev, ru: Чарыгулыев, wt: 758}
+      - {en: Dovletov, ru: Довлетов, wt: 743}
+      - {en: Esenov, ru: Эсенов, wt: 729}
+      - {en: Garayev, ru: Гараев, wt: 715}
+      - {en: Garryev, ru: Гаррыев, wt: 702}
+      - {en: Geldiyev, ru: Гельдиев, wt: 690}
+      - {en: Gochmyradov, ru: Гочмырадов, wt: 678}
+      - {en: Goshayev, ru: Гошаев, wt: 667}
+      - {en: Gullyev, ru: Гуллыев, wt: 656}
+      - {en: Gurbanmyradov, ru: Гурбанмырадов, wt: 645}
+      - {en: Gurbannazarov, ru: Гурбанназаров, wt: 635}
+      - {en: Hallyev, ru: Халлыев, wt: 625}
+      - {en: Hanov, ru: Ханов, wt: 616}
+      - {en: Hojamyradov, ru: Ходжамырадов, wt: 607}
+      - {en: Hojayev, ru: Ходжаев, wt: 598}
+      - {en: Hudayberdiyev, ru: Худабердиев, wt: 590}
+      - {en: Hudaygulyev, ru: Худагулыев, wt: 581}
+      - {en: Ilmyradov, ru: Илмырадов, wt: 573}
+      - {en: Ishangulyev, ru: Ишангулыев, wt: 566}
+      - {en: Jorayev, ru: Джораев, wt: 558}
+      - {en: Kakabayev, ru: Какабаев, wt: 551}
+      - {en: Kakajanov, ru: Какаджанов, wt: 544}
+      - {en: Karayev, ru: Караев, wt: 537}
+      - {en: Kerimov, ru: Керимов, wt: 531}
+      - {en: Kulyev, ru: Кулыев, wt: 524}
+      - {en: Mammedov, ru: Маммедов, wt: 518}
+      - {en: Matiyev, ru: Матиев, wt: 512}
+      - {en: Mekedov, ru: Мекедов, wt: 506}
+      - {en: Mollaev, ru: Моллаев, wt: 501}
+      - {en: Mukhamedov, ru: Мухамедов, wt: 495}
+      - {en: Muradov, ru: Мурадов, wt: 490}
+      - {en: Nuryev, ru: Нурыев, wt: 484}
+      - {en: Orazmyradov, ru: Оразмырадов, wt: 479}
+      - {en: Oraznazarov, ru: Оразназаров, wt: 474}
+      - {en: Pirmuhammedov, ru: Пирмухаммедов, wt: 469}
+      - {en: Rahimov, ru: Рахимов, wt: 465}
+      - {en: Rahmanov, ru: Рахманов, wt: 460}
+      - {en: Redjepov, ru: Реджепов, wt: 455}
+      - {en: Rozyev, ru: Розыев, wt: 451}
+      - {en: Saryev, ru: Сарыев, wt: 447}
+      - {en: Seyidov, ru: Сейидов, wt: 442}
+      - {en: Shamyradov, ru: Шамырадов, wt: 438}
+      - {en: Soyunov, ru: Союнов, wt: 434}
+      - {en: Tachmyradov, ru: Тачмырадов, wt: 430}
+      - {en: Yazmyradov, ru: Язмырадов, wt: 426}
+  uzbek:
+    morph: russian_belarusian
+    first:
+      - {en: Rustam, ru: Рустам, w: [940, 880, 680, 480]}
+      - {en: Gulnora, ru: Гульнора, w: [960, 840, 440, 180]}
+      - {en: Alisher, ru: Алишер, w: [920, 900, 740, 560]}
+      - {en: Dilnoza, ru: Дильноза, w: [720, 940, 740, 420]}
+      - {en: Farrukh, ru: Фаррух, w: [760, 920, 800, 620]}
+      - {en: Nigora, ru: Нигора, w: [840, 900, 640, 340]}
+      - {en: Sherzod, ru: Шерзод, w: [680, 920, 780, 560]}
+      - {en: Madina, ru: Мадина, w: [480, 860, 940, 860]}
+      - {en: Aziz, ru: Азиз, w: [640, 880, 880, 760]}
+      - {en: Sevara, ru: Севара, w: [540, 880, 820, 560]}
+      - {en: Jasur, ru: Джасур, w: [580, 880, 840, 680]}
+      - {en: Soliha, ru: Солиха, w: [220, 440, 860, 990]}
+      - {en: Muhammadali, ru: Мухаммадали, w: [220, 460, 880, 990]}
+      - {en: Yasmina, ru: Ясмина, w: [80, 260, 840, 980]}
+      - {en: Mustafo, ru: Мустафо, w: [240, 480, 860, 980]}
+      - {en: Muslima, ru: Муслима, w: [180, 420, 880, 960]}
+      - {en: Abdulloh, ru: Абдуллох, w: [320, 540, 880, 960]}
+      - {en: Hadicha, ru: Хадича, w: [260, 480, 860, 960]}
+      - {en: Imronbek, ru: Имронбек, w: [120, 320, 820, 960]}
+      - {en: Imona, ru: Имона, w: [80, 220, 820, 940]}
+      - {en: Umar, ru: Умар, w: [360, 580, 860, 940]}
+      - {en: Malika, ru: Малика, w: [560, 840, 880, 820]}
+      - {en: Bilol, ru: Билол, w: [220, 460, 840, 920]}
+      - {en: Zarina, ru: Зарина, w: [580, 860, 840, 720]}
+      - {en: Sardor, ru: Сардор, w: [560, 860, 880, 740]}
+      - {en: Shahzoda, ru: Шахзода, w: [480, 820, 860, 740]}
+      - {en: Bekzod, ru: Бекзод, w: [480, 840, 860, 720]}
+      - {en: Kamola, ru: Камола, w: [640, 860, 780, 580]}
+      - {en: Timur, ru: Тимур, w: [660, 840, 840, 760]}
+      - {en: Dildora, ru: Дильдора, w: [780, 840, 620, 380]}
+      - {en: Bobur, ru: Бобур, w: [720, 860, 820, 740]}
+      - {en: Mubina, ru: Мубина, w: [140, 360, 820, 920]}
+    last:
+      - {en: Karimov, ru: Каримов, wt: 10000}
+      - {en: Abdullaev, ru: Абдуллаев, wt: 6071}
+      - {en: Rakhimov, ru: Рахимов, wt: 4534}
+      - {en: Usmanov, ru: Усманов, wt: 3686}
+      - {en: Yusupov, ru: Юсупов, wt: 3139}
+      - {en: Alimov, ru: Алимов, wt: 2753}
+      - {en: Ismailov, ru: Исмаилов, wt: 2463}
+      - {en: Nazarov, ru: Назаров, wt: 2238}
+      - {en: Tursunov, ru: Турсунов, wt: 2056}
+      - {en: Khamidov, ru: Хамидов, wt: 1905}
+      - {en: Khasanov, ru: Хасанов, wt: 1779}
+      - {en: Azimov, ru: Азимов, wt: 1671}
+      - {en: Mirzaev, ru: Мирзаев, wt: 1577}
+      - {en: Mirziyoyev, ru: Мирзиёев, wt: 1496}
+      - {en: Sadykov, ru: Садыков, wt: 1423}
+      - {en: Sharipov, ru: Шарипов, wt: 1358}
+      - {en: Akhmedov, ru: Ахмедов, wt: 1300}
+      - {en: Akramov, ru: Акрамов, wt: 1248}
+      - {en: Aliev, ru: Алиев, wt: 1200}
+      - {en: Aminov, ru: Аминов, wt: 1157}
+      - {en: Askarov, ru: Аскаров, wt: 1117}
+      - {en: Babadjanov, ru: Бабаджанов, wt: 1080}
+      - {en: Bakhtiyarov, ru: Бахтияров, wt: 1046}
+      - {en: Djalilov, ru: Джалилов, wt: 1014}
+      - {en: Ergashev, ru: Эргашев, wt: 985}
+      - {en: Fayziev, ru: Файзиев, wt: 958}
+      - {en: Gafurov, ru: Гафуров, wt: 932}
+      - {en: Ganiev, ru: Ганиев, wt: 908}
+      - {en: Gulamov, ru: Гулямов, wt: 885}
+      - {en: Hakimov, ru: Хакимов, wt: 864}
+      - {en: Ibragimov, ru: Ибрагимов, wt: 844}
+      - {en: Ikramov, ru: Икрамов, wt: 825}
+      - {en: Ilyasov, ru: Ильясов, wt: 807}
+      - {en: Inoyatov, ru: Иноятов, wt: 789}
+      - {en: Isaev, ru: Исаев, wt: 773}
+      - {en: Iskandarov, ru: Искандаров, wt: 758}
+      - {en: Jalolov, ru: Джалолов, wt: 743}
+      - {en: Juraev, ru: Джураев, wt: 729}
+      - {en: Kadyrov, ru: Кадыров, wt: 715}
+      - {en: Kamolov, ru: Камолов, wt: 702}
+      - {en: Kasymov, ru: Касымов, wt: 690}
+      - {en: Khalilov, ru: Халилов, wt: 678}
+      - {en: Khodjaev, ru: Ходжаев, wt: 667}
+      - {en: Kholmurodov, ru: Холмуродов, wt: 656}
+      - {en: Khudoyberdiev, ru: Худойбердиев, wt: 645}
+      - {en: Kurbanov, ru: Курбанов, wt: 635}
+      - {en: Latipov, ru: Латипов, wt: 625}
+      - {en: Madaminov, ru: Мадаминов, wt: 616}
+      - {en: Makhmudov, ru: Махмудов, wt: 607}
+      - {en: Malikov, ru: Маликов, wt: 598}
+      - {en: Mamatov, ru: Маматов, wt: 590}
+      - {en: Mansurov, ru: Мансуров, wt: 581}
+      - {en: Matyakubov, ru: Матякубов, wt: 573}
+      - {en: Mavlonov, ru: Мавлонов, wt: 566}
+      - {en: Mukhamedov, ru: Мухамедов, wt: 558}
+      - {en: Mukhtarov, ru: Мухтаров, wt: 551}
+      - {en: Muminov, ru: Муминов, wt: 544}
+      - {en: Muradov, ru: Мурадов, wt: 537}
+      - {en: Musaev, ru: Мусаев, wt: 531}
+      - {en: Mustafaev, ru: Мустафаев, wt: 524}
+      - {en: Nabiev, ru: Набиев, wt: 518}
+      - {en: Nasyrov, ru: Насыров, wt: 512}
+      - {en: Niyazov, ru: Ниязов, wt: 506}
+      - {en: Normatov, ru: Норматов, wt: 501}
+      - {en: Nurmatov, ru: Нурматов, wt: 495}
+      - {en: Olimov, ru: Олимов, wt: 490}
+      - {en: Oripov, ru: Орипов, wt: 484}
+      - {en: Pulatov, ru: Пулатов, wt: 479}
+      - {en: Qodirov, ru: Кодиров, wt: 474}
+      - {en: Qosimov, ru: Косимов, wt: 469}
+      - {en: Rakhmanov, ru: Рахманов, wt: 465}
+      - {en: Rakhmatov, ru: Рахматов, wt: 460}
+      - {en: Rasulov, ru: Расулов, wt: 455}
+      - {en: Rustamov, ru: Рустамов, wt: 451}
+      - {en: Sabirov, ru: Сабиров, wt: 447}
+      - {en: Saidov, ru: Саидов, wt: 442}
+      - {en: Salimov, ru: Салимов, wt: 438}
+      - {en: Samadov, ru: Самадов, wt: 434}
+      - {en: Sattorov, ru: Сатторов, wt: 430}
+      - {en: Shermatov, ru: Шерматов, wt: 426}

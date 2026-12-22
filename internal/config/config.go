@@ -54,53 +54,101 @@ type AutopilotMilestones struct {
 	DeathOrHeirSelection    bool `yaml:"death_or_heir_selection"`
 }
 
+// CharacterBuildPreset stores a named Custom Birth Studio character build saved locally in config.yaml (v2.16.0).
+type CharacterBuildPreset struct {
+	ID                            string  `yaml:"id" json:"id"`
+	Name                          string  `yaml:"name" json:"name"`
+	UpdatedAt                     int64   `yaml:"updated_at,omitempty" json:"updated_at,omitempty"`
+	Mode                          string  `yaml:"mode,omitempty" json:"mode,omitempty"`
+	CountryISO3                   string  `yaml:"country_iso3,omitempty" json:"country_iso3,omitempty"`
+	CityDefID                     string  `yaml:"city_def_id,omitempty" json:"city_def_id,omitempty"`
+	BirthEra                      string  `yaml:"birth_era,omitempty" json:"birth_era,omitempty"`
+	BirthMonth                    int     `yaml:"birth_month,omitempty" json:"birth_month,omitempty"`
+	StartingAge                   int     `yaml:"starting_age,omitempty" json:"starting_age,omitempty"`
+	QuickStartPreset              string  `yaml:"quick_start_preset,omitempty" json:"quick_start_preset,omitempty"`
+	FamilyWealthClass             string  `yaml:"family_wealth_class,omitempty" json:"family_wealth_class,omitempty"`
+	BiologicalSex                 string  `yaml:"biological_sex,omitempty" json:"biological_sex,omitempty"`
+	GenderIdentity                string  `yaml:"gender_identity,omitempty" json:"gender_identity,omitempty"`
+	RomanticOrientation           string  `yaml:"romantic_orientation,omitempty" json:"romantic_orientation,omitempty"`
+	EthnicityOverride             string  `yaml:"ethnicity_override,omitempty" json:"ethnicity_override,omitempty"`
+	SecondaryEthnicityOverride    string  `yaml:"secondary_ethnicity_override,omitempty" json:"secondary_ethnicity_override,omitempty"`
+	ReligionOverride              string  `yaml:"religion_override,omitempty" json:"religion_override,omitempty"`
+	ReligiosityOverride           string  `yaml:"religiosity_override,omitempty" json:"religiosity_override,omitempty"`
+	FamilyStructure               string  `yaml:"family_structure,omitempty" json:"family_structure,omitempty"`
+	MultipleBirthMode             string  `yaml:"multiple_birth_mode,omitempty" json:"multiple_birth_mode,omitempty"`
+	SocialStratumOverride         string  `yaml:"social_stratum_override,omitempty" json:"social_stratum_override,omitempty"`
+	TraditionalLivelihoodOverride string  `yaml:"traditional_livelihood_override,omitempty" json:"traditional_livelihood_override,omitempty"`
+	BirthRegisteredOverride       string  `yaml:"birth_registered_override,omitempty" json:"birth_registered_override,omitempty"`
+	StudioMode                    string  `yaml:"studio_mode,omitempty" json:"studio_mode,omitempty"`
+	CustomGivenEN                 string  `yaml:"custom_given_en,omitempty" json:"custom_given_en,omitempty"`
+	CustomGivenRU                 string  `yaml:"custom_given_ru,omitempty" json:"custom_given_ru,omitempty"`
+	CustomPatronymicEN            string  `yaml:"custom_patronymic_en,omitempty" json:"custom_patronymic_en,omitempty"`
+	CustomPatronymicRU            string  `yaml:"custom_patronymic_ru,omitempty" json:"custom_patronymic_ru,omitempty"`
+	CustomSurname1EN              string  `yaml:"custom_surname1_en,omitempty" json:"custom_surname1_en,omitempty"`
+	CustomSurname1RU              string  `yaml:"custom_surname1_ru,omitempty" json:"custom_surname1_ru,omitempty"`
+	CustomSurname2EN              string  `yaml:"custom_surname2_en,omitempty" json:"custom_surname2_en,omitempty"`
+	CustomSurname2RU              string  `yaml:"custom_surname2_ru,omitempty" json:"custom_surname2_ru,omitempty"`
+	InnateIntellect               int     `yaml:"innate_intellect,omitempty" json:"innate_intellect,omitempty"`
+	InnatePhysique                int     `yaml:"innate_physique,omitempty" json:"innate_physique,omitempty"`
+	InnateCharisma                int     `yaml:"innate_charisma,omitempty" json:"innate_charisma,omitempty"`
+	InnateWillpower               int     `yaml:"innate_willpower,omitempty" json:"innate_willpower,omitempty"`
+	InnateLuck                    int     `yaml:"innate_luck,omitempty" json:"innate_luck,omitempty"`
+	StartingCashMinor             string  `yaml:"starting_cash_minor,omitempty" json:"starting_cash_minor,omitempty"`
+	StartingEducation             float64 `yaml:"starting_education,omitempty" json:"starting_education,omitempty"`
+	Ironman                       bool    `yaml:"ironman,omitempty" json:"ironman,omitempty"`
+}
+
+// MaxCharacterPresets bounds local Custom Birth Studio presets persisted in config.yaml.
+const MaxCharacterPresets = 24
+
 // Config stores persistent user presentation and UX defaults across interactive sessions.
 // Simulation packages never read Config directly, preserving 100% deterministic headless execution.
 type Config struct {
-	SchemaVersion             int                 `yaml:"schema_version"`
-	Language                  string              `yaml:"language"`                             // "en" | "ru"
-	DisplayCurrency           string              `yaml:"display_currency"`                     // "local" | "usd" | "eur" | "gbp" | "rub" | "jpy" | "chf" | "cny"
-	MeasurementUnits          string              `yaml:"measurement_units"`                    // "metric" | "imperial"
-	ASCIIMode                 bool                `yaml:"ascii_mode"`                           // true forces 7-bit ASCII borders/icons
-	NerdFonts                 bool                `yaml:"nerd_fonts"`                           // true enables patched Nerd Font glyphs (unless ascii_mode=true)
-	DefaultCadence            string              `yaml:"default_cadence"`                      // "1m" | "3m" | "12m"
-	StorytellerPreset         string              `yaml:"storyteller_preset"`                   // "calm" | "balanced" | "intense"
-	DefaultBirthRegion        string              `yaml:"default_birth_region"`                 // "whole_world" | "europe" | "asia" | "africa" | "americas" | "mena" | "core_6"
-	ProMarketsMode            bool                `yaml:"pro_markets_mode"`                     // false = Easy Investing, true = Pro Manual 36-index
-	AutoInvestMode            string              `yaml:"auto_invest_mode"`                     // "off" | "bonds" | "index" | "tech" | "balanced_50_50"
-	AutoInvestBasis           string              `yaml:"auto_invest_basis,omitempty"`          // "net_income" | "cash_surplus"
-	AutoInvestPct             int                 `yaml:"auto_invest_pct,omitempty"`            // 5 | 10 | 15 | 25 | 50 | 75
-	AutoInvestReserveMonths   int                 `yaml:"auto_invest_reserve_months,omitempty"` // 3 | 6 | 12 | 24
-	LogFileMode               string              `yaml:"log_file_mode"`                        // "default" | "off" (or explicit custom path)
-	AutopilotDefault          bool                `yaml:"autopilot_default"`                    // arm whole-character Autopilot on new life start
-	AutopilotPreset           string              `yaml:"autopilot_preset"`                     // "personality_driven" | "cautious" | "ambitious" | "balanced" | "underworld"
-	AutopilotMilestoneMode    string              `yaml:"autopilot_milestone_mode"`             // "all" | "standard" | "minimal" | "off" | "custom"
-	AutopilotMilestones       AutopilotMilestones `yaml:"autopilot_milestones"`
-	PronounPolicy             string              `yaml:"pronoun_policy,omitempty"` // "current" | "historical"
-	MemoirVoice               string              `yaml:"memoir_voice,omitempty"`   // "third_person" | "first_person" | "second_person"
-	ColorMode                 string              `yaml:"color_mode,omitempty"`     // "default" | "colorblind_okabe_ito" | "high_contrast"
-	ColorPolarity             string              `yaml:"color_polarity,omitempty"` // "auto" | "dark" | "light"
-	MouseEnabled              bool                `yaml:"mouse_enabled"`            // true enables terminal mouse capture
-	DefaultIronman            bool                `yaml:"default_ironman,omitempty"`
-	DefaultQuickStart         string              `yaml:"default_quick_start,omitempty"` // "" | "age18_uni_trade" | "age25_early_career" | "age35_mid_family" | "age50_late_pivot"
-	ContentFilter             string              `yaml:"content_filter,omitempty"`      // "standard" | "classroom"
-	PackDirs                  []string            `yaml:"pack_dirs,omitempty"`
-	EnabledPackIDs            []string            `yaml:"enabled_pack_ids,omitempty"`
-	DefaultPlaySpeed          int                 `yaml:"default_play_speed,omitempty"`           // 1 | 2 | 4 | 8 | 16
-	DisplayPriceBasis         string              `yaml:"display_price_basis,omitempty"`          // "nominal" | "real_2026"
-	LeaveOutFrighteningScenes bool                `yaml:"leave_out_frightening_scenes,omitempty"` // independent of classroom filter
-	PauseAndReflect           bool                `yaml:"pause_and_reflect,omitempty"`            // ages 5/15/30/50/70 reflection cards
-	HideDecisionCardsAuto     bool                `yaml:"hide_decision_cards_auto,omitempty"`     // suppress card popup in Autopilot mode
-	BreakReminderMinutes      int                 `yaml:"break_reminder_minutes,omitempty"`       // 0 (off) | 45 | 60 | 90 | 120
-	FontScale                 int                 `yaml:"font_scale,omitempty"`                   // 90 | 100 | 115 | 130
-	BlockedNames              []string            `yaml:"blocked_names,omitempty"`                // cap 64 local name blocklist
-	SeenStorylets             []string            `yaml:"seen_storylets,omitempty"`               // cap 128 cross-life storylet dedupe
-	TutorialCompleted         bool                `yaml:"tutorial_completed,omitempty"`
-	TutorialHintsEnabled      bool                `yaml:"tutorial_hints_enabled"`
-	AudioEnabled              bool                `yaml:"audio_enabled,omitempty"`
-	MasterVolume              int                 `yaml:"master_volume"` // 0..100
-	MusicVolume               int                 `yaml:"music_volume"`  // 0..100
-	SFXVolume                 int                 `yaml:"sfx_volume"`    // 0..100
+	SchemaVersion             int                    `yaml:"schema_version"`
+	Language                  string                 `yaml:"language"`                             // "en" | "ru"
+	DisplayCurrency           string                 `yaml:"display_currency"`                     // "local" | "usd" | "eur" | "gbp" | "rub" | "jpy" | "chf" | "cny"
+	MeasurementUnits          string                 `yaml:"measurement_units"`                    // "metric" | "imperial"
+	ASCIIMode                 bool                   `yaml:"ascii_mode"`                           // true forces 7-bit ASCII borders/icons
+	NerdFonts                 bool                   `yaml:"nerd_fonts"`                           // true enables patched Nerd Font glyphs (unless ascii_mode=true)
+	DefaultCadence            string                 `yaml:"default_cadence"`                      // "1m" | "3m" | "12m"
+	StorytellerPreset         string                 `yaml:"storyteller_preset"`                   // "calm" | "balanced" | "intense"
+	DefaultBirthRegion        string                 `yaml:"default_birth_region"`                 // "whole_world" | "europe" | "asia" | "africa" | "americas" | "mena" | "core_6"
+	ProMarketsMode            bool                   `yaml:"pro_markets_mode"`                     // false = Easy Investing, true = Pro Manual 36-index
+	AutoInvestMode            string                 `yaml:"auto_invest_mode"`                     // "off" | "bonds" | "index" | "tech" | "balanced_50_50"
+	AutoInvestBasis           string                 `yaml:"auto_invest_basis,omitempty"`          // "net_income" | "cash_surplus"
+	AutoInvestPct             int                    `yaml:"auto_invest_pct,omitempty"`            // 5 | 10 | 15 | 25 | 50 | 75
+	AutoInvestReserveMonths   int                    `yaml:"auto_invest_reserve_months,omitempty"` // 3 | 6 | 12 | 24
+	LogFileMode               string                 `yaml:"log_file_mode"`                        // "default" | "off" (or explicit custom path)
+	AutopilotDefault          bool                   `yaml:"autopilot_default"`                    // arm whole-character Autopilot on new life start
+	AutopilotPreset           string                 `yaml:"autopilot_preset"`                     // "personality_driven" | "cautious" | "ambitious" | "balanced" | "underworld"
+	AutopilotMilestoneMode    string                 `yaml:"autopilot_milestone_mode"`             // "all" | "standard" | "minimal" | "off" | "custom"
+	AutopilotMilestones       AutopilotMilestones    `yaml:"autopilot_milestones"`
+	PronounPolicy             string                 `yaml:"pronoun_policy,omitempty"` // "current" | "historical"
+	MemoirVoice               string                 `yaml:"memoir_voice,omitempty"`   // "third_person" | "first_person" | "second_person"
+	ColorMode                 string                 `yaml:"color_mode,omitempty"`     // "default" | "colorblind_okabe_ito" | "high_contrast"
+	ColorPolarity             string                 `yaml:"color_polarity,omitempty"` // "auto" | "dark" | "light"
+	MouseEnabled              bool                   `yaml:"mouse_enabled"`            // true enables terminal mouse capture
+	DefaultIronman            bool                   `yaml:"default_ironman,omitempty"`
+	DefaultQuickStart         string                 `yaml:"default_quick_start,omitempty"` // "" | "age18_uni_trade" | "age25_early_career" | "age35_mid_family" | "age50_late_pivot"
+	ContentFilter             string                 `yaml:"content_filter,omitempty"`      // "standard" | "classroom"
+	PackDirs                  []string               `yaml:"pack_dirs,omitempty"`
+	EnabledPackIDs            []string               `yaml:"enabled_pack_ids,omitempty"`
+	DefaultPlaySpeed          int                    `yaml:"default_play_speed,omitempty"`           // 1 | 2 | 4 | 8 | 16
+	DisplayPriceBasis         string                 `yaml:"display_price_basis,omitempty"`          // "nominal" | "real_2026"
+	LeaveOutFrighteningScenes bool                   `yaml:"leave_out_frightening_scenes,omitempty"` // independent of classroom filter
+	PauseAndReflect           bool                   `yaml:"pause_and_reflect,omitempty"`            // ages 5/15/30/50/70 reflection cards
+	HideDecisionCardsAuto     bool                   `yaml:"hide_decision_cards_auto,omitempty"`     // suppress card popup in Autopilot mode
+	BreakReminderMinutes      int                    `yaml:"break_reminder_minutes,omitempty"`       // 0 (off) | 45 | 60 | 90 | 120
+	FontScale                 int                    `yaml:"font_scale,omitempty"`                   // 90 | 100 | 115 | 130
+	BlockedNames              []string               `yaml:"blocked_names,omitempty"`                // cap 64 local name blocklist
+	SeenStorylets             []string               `yaml:"seen_storylets,omitempty"`               // cap 128 cross-life storylet dedupe
+	CharacterPresets          []CharacterBuildPreset `yaml:"character_presets,omitempty"`            // cap 24 Custom Birth Studio presets (v2.16.0)
+	TutorialCompleted         bool                   `yaml:"tutorial_completed,omitempty"`
+	TutorialHintsEnabled      bool                   `yaml:"tutorial_hints_enabled"`
+	AudioEnabled              bool                   `yaml:"audio_enabled,omitempty"`
+	MasterVolume              int                    `yaml:"master_volume"` // 0..100
+	MusicVolume               int                    `yaml:"music_volume"`  // 0..100
+	SFXVolume                 int                    `yaml:"sfx_volume"`    // 0..100
 }
 
 // PlaySpeedOptions returns canonical playback speed multipliers in UI cycle order.
@@ -488,8 +536,103 @@ func (c Config) Normalized() Config {
 	out.SFXVolume = clampConfigPct(out.SFXVolume, 65)
 	out.BlockedNames = normalizeStringCap(out.BlockedNames, 64)
 	out.SeenStorylets = normalizeStringCap(out.SeenStorylets, 128)
+	out.CharacterPresets = normalizeCharacterPresets(out.CharacterPresets)
 
 	return out
+}
+
+func normalizeCharacterPresets(in []CharacterBuildPreset) []CharacterBuildPreset {
+	if len(in) == 0 {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(in))
+	out := make([]CharacterBuildPreset, 0, min(len(in), MaxCharacterPresets))
+	for _, p := range in {
+		id := strings.TrimSpace(p.ID)
+		name := strings.TrimSpace(p.Name)
+		if id == "" {
+			id = strings.ToLower(strings.ReplaceAll(name, " ", "_"))
+		}
+		if id == "" {
+			continue
+		}
+		if name == "" {
+			name = id
+		}
+		if rs := []rune(name); len(rs) > 48 {
+			name = string(rs[:48])
+		}
+		if _, dup := seen[strings.ToLower(id)]; dup {
+			continue
+		}
+		seen[strings.ToLower(id)] = struct{}{}
+		p.ID = id
+		p.Name = name
+		if p.BirthMonth < 0 || p.BirthMonth > 12 {
+			p.BirthMonth = 0
+		}
+		out = append(out, p)
+		if len(out) >= MaxCharacterPresets {
+			break
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+// UpsertCharacterPreset inserts or replaces a named character build preset and enforces MaxCharacterPresets.
+func (c *Config) UpsertCharacterPreset(p CharacterBuildPreset) {
+	if c == nil {
+		return
+	}
+	id := strings.TrimSpace(p.ID)
+	name := strings.TrimSpace(p.Name)
+	if id == "" {
+		id = strings.ToLower(strings.ReplaceAll(name, " ", "_"))
+	}
+	if id == "" {
+		return
+	}
+	p.ID = id
+	if name == "" {
+		p.Name = id
+	}
+	replaced := false
+	for i := range c.CharacterPresets {
+		if strings.EqualFold(c.CharacterPresets[i].ID, id) {
+			c.CharacterPresets[i] = p
+			replaced = true
+			break
+		}
+	}
+	if !replaced {
+		c.CharacterPresets = append([]CharacterBuildPreset{p}, c.CharacterPresets...)
+	}
+	c.CharacterPresets = normalizeCharacterPresets(c.CharacterPresets)
+}
+
+// DeleteCharacterPreset removes a saved character build preset by ID.
+func (c *Config) DeleteCharacterPreset(id string) bool {
+	if c == nil {
+		return false
+	}
+	needle := strings.TrimSpace(id)
+	if needle == "" {
+		return false
+	}
+	out := make([]CharacterBuildPreset, 0, len(c.CharacterPresets))
+	removed := false
+	for _, p := range c.CharacterPresets {
+		if strings.EqualFold(p.ID, needle) {
+			removed = true
+			continue
+		}
+		out = append(out, p)
+	}
+	c.CharacterPresets = normalizeCharacterPresets(out)
+	return removed
 }
 
 func clampConfigPct(v, fallback int) int {

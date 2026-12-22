@@ -1,0 +1,2576 @@
+# Onomastics shard 7/7: Hispanic, Lusophone, Andean/Mesoamerican Indigenous, Caribbean, Sub-Saharan Africa, Horn, Malagasy & Pacific.
+culture_pools:
+  akan:
+    first:
+      - {en: Kwame, ru: Кваме, w: [960, 920, 880, 840]}
+      - {en: Ama, ru: Ама, w: [960, 920, 880, 840]}
+      - {en: Kofi, ru: Кофи, w: [940, 900, 860, 820]}
+      - {en: Akosua, ru: Акосуа, w: [940, 900, 840, 800]}
+      - {en: Kwesi, ru: Квеси, w: [920, 880, 840, 800]}
+      - {en: Abena, ru: Абена, w: [920, 880, 820, 780]}
+      - {en: Yaw, ru: Яу, w: [900, 860, 820, 780]}
+      - {en: Adwoa, ru: Адвоа, w: [900, 860, 800, 760]}
+      - {en: Kojo, ru: Коджо, w: [900, 860, 800, 760]}
+      - {en: Afia, ru: Афия, w: [900, 860, 820, 780]}
+      - {en: Kwabena, ru: Квабена, w: [880, 840, 800, 760]}
+      - {en: Yaa, ru: Яа, w: [880, 840, 800, 760]}
+      - {en: Kwaku, ru: Кваку, w: [880, 840, 780, 740]}
+      - {en: Akua, ru: Акуа, w: [880, 840, 780, 740]}
+      - {en: Nana, ru: Нана, w: [780, 860, 920, 940]}
+      - {en: Esi, ru: Эси, w: [860, 840, 820, 800]}
+      - {en: Osei, ru: Осей, w: [860, 840, 820, 800]}
+      - {en: Efua, ru: Эфуа, w: [840, 820, 780, 760]}
+      - {en: Kwadwo, ru: Квадво, w: [840, 820, 780, 760]}
+      - {en: Nana Ama, ru: Нана Ама, w: [720, 840, 920, 940]}
+      - {en: Ebo, ru: Эбо, w: [780, 800, 780, 740]}
+      - {en: Maame, ru: Мааме, w: [680, 820, 880, 900]}
+      - {en: Fiifi, ru: Фифи, w: [720, 820, 840, 800]}
+      - {en: Aba, ru: Аба, w: [820, 800, 760, 740]}
+      - {en: Papa, ru: Папа, w: [640, 780, 860, 880]}
+      - {en: Serwaa, ru: Серваа, w: [780, 820, 840, 860]}
+      - {en: Akwasi, ru: Акваси, w: [820, 800, 760, 720]}
+      - {en: Gifty, ru: Гифти, w: [580, 860, 820, 680]}
+      - {en: Nii, ru: Нии, w: [760, 800, 840, 860]}
+      - {en: Abigail, ru: Эбигейл, w: [340, 680, 880, 900]}
+      - {en: Caleb, ru: Калеб, w: [320, 620, 860, 920]}
+      - {en: Naa, ru: Наа, w: [760, 800, 840, 860]}
+    last:
+      - {en: Mensah, ru: Менсах, wt: 10000}
+      - {en: Osei, ru: Осей, wt: 6071}
+      - {en: Boateng, ru: Боатенг, wt: 4534}
+      - {en: Owusu, ru: Овусу, wt: 3686}
+      - {en: Appiah, ru: Аппиах, wt: 3139}
+      - {en: Asante, ru: Асанте, wt: 2753}
+      - {en: Amoah, ru: Амоах, wt: 2463}
+      - {en: Acheampong, ru: Ачеампонг, wt: 2238}
+      - {en: Agyemang, ru: Агеманг, wt: 2056}
+      - {en: Agyei, ru: Агеи, wt: 1905}
+      - {en: Adjei, ru: Аджей, wt: 1779}
+      - {en: Adomako, ru: Адомако, wt: 1671}
+      - {en: Adu, ru: Аду, wt: 1577}
+      - {en: Afful, ru: Аффул, wt: 1496}
+      - {en: Afreh, ru: Афрех, wt: 1423}
+      - {en: Agyapong, ru: Агяпонг, wt: 1358}
+      - {en: Agyeman, ru: Агеман, wt: 1300}
+      - {en: Akoto, ru: Акото, wt: 1248}
+      - {en: Akufo-Addo, ru: Акуфо-Аддо, wt: 1200}
+      - {en: Amankwah, ru: Аманквах, wt: 1157}
+      - {en: Amissah, ru: Амиссах, wt: 1117}
+      - {en: Amoako, ru: Амоако, wt: 1080}
+      - {en: Ampofo, ru: Ампофо, wt: 1046}
+      - {en: Anane, ru: Анане, wt: 1014}
+      - {en: Ankomah, ru: Анкомах, wt: 985}
+      - {en: Annan, ru: Аннан, wt: 958}
+      - {en: Ansah, ru: Ансах, wt: 932}
+      - {en: Antwi, ru: Антви, wt: 908}
+      - {en: Apraku, ru: Апраку, wt: 885}
+      - {en: Arthur, ru: Артур, wt: 864}
+      - {en: Asamoah, ru: Асамоах, wt: 844}
+      - {en: Asare, ru: Асаре, wt: 825}
+      - {en: Asiedu, ru: Асиеду, wt: 807}
+      - {en: Asmah, ru: Асмах, wt: 789}
+      - {en: Atta, ru: Атта, wt: 773}
+      - {en: Awuah, ru: Авуах, wt: 758}
+      - {en: Ayew, ru: Айев, wt: 743}
+      - {en: Baah, ru: Баах, wt: 729}
+      - {en: Baffour, ru: Баффур, wt: 715}
+      - {en: Baiden, ru: Байден, wt: 702}
+      - {en: Baidoo, ru: Байду, wt: 690}
+      - {en: Baning, ru: Банинг, wt: 678}
+      - {en: Bansah, ru: Бансах, wt: 667}
+      - {en: Bediako, ru: Бедиако, wt: 656}
+      - {en: Bempong, ru: Бемпонг, wt: 645}
+      - {en: Bissue, ru: Биссуе, wt: 635}
+      - {en: Blay, ru: Блай, wt: 625}
+      - {en: Boakye, ru: Боаке, wt: 616}
+      - {en: Boamah, ru: Боамах, wt: 607}
+      - {en: Bonsu, ru: Бонсу, wt: 598}
+      - {en: Boadi, ru: Боади, wt: 590}
+      - {en: Boadu, ru: Боаду, wt: 581}
+      - {en: Brefo, ru: Брефо, wt: 573}
+      - {en: Brew, ru: Брев, wt: 566}
+      - {en: Buabeng, ru: Буабенг, wt: 558}
+      - {en: Busia, ru: Бусиа, wt: 551}
+      - {en: Cudjoe, ru: Куджое, wt: 544}
+      - {en: Dadzie, ru: Дадзие, wt: 537}
+      - {en: Danquah, ru: Данквах, wt: 531}
+      - {en: Darko, ru: Дарко, wt: 524}
+      - {en: Donkor, ru: Донкор, wt: 518}
+      - {en: Duah, ru: Дуах, wt: 512}
+      - {en: Dwomoh, ru: Двомох, wt: 506}
+      - {en: Essien, ru: Ессиен, wt: 501}
+      - {en: Fosu, ru: Фосу, wt: 495}
+      - {en: Frimpong, ru: Фримпонг, wt: 490}
+      - {en: Gyamfi, ru: Гямфи, wt: 484}
+      - {en: Gyan, ru: Гян, wt: 479}
+      - {en: Gyasi, ru: Гяси, wt: 474}
+      - {en: Gyimah, ru: Гйимах, wt: 469}
+      - {en: Inkoom, ru: Инкум, wt: 465}
+      - {en: Kufuor, ru: Куфуор, wt: 460}
+      - {en: Kumi, ru: Куми, wt: 455}
+      - {en: Kwakye, ru: Кваке, wt: 451}
+      - {en: Kwarteng, ru: Квартенг, wt: 447}
+      - {en: Kyei, ru: Кеи, wt: 442}
+      - {en: Kyere, ru: Кере, wt: 438}
+      - {en: Lartey, ru: Лартей, wt: 434}
+      - {en: Mahama, ru: Махама, wt: 430}
+      - {en: Nkrumah, ru: Нкрумах, wt: 426}
+  andean_indigenous:
+    dual_surname: spanish
+    wife_retains: true
+    first:
+      - {en: Inti, ru: Инти, w: [740, 820, 880, 920]}
+      - {en: Nayra, ru: Найра, w: [720, 820, 900, 940]}
+      - {en: Amaru, ru: Амару, w: [680, 780, 860, 900]}
+      - {en: Killa, ru: Килья, w: [680, 780, 860, 920]}
+      - {en: Tupac, ru: Тупак, w: [780, 800, 820, 800]}
+      - {en: Sisa, ru: Сиса, w: [760, 800, 840, 860]}
+      - {en: Rumi, ru: Руми, w: [660, 740, 820, 860]}
+      - {en: Sumac, ru: Сумак, w: [780, 780, 760, 740]}
+      - {en: Wayra, ru: Вайра, w: [640, 720, 800, 860]}
+      - {en: Kantuta, ru: Кантута, w: [760, 780, 800, 780]}
+      - {en: Mallku, ru: Мальку, w: [720, 760, 780, 760]}
+      - {en: Urpi, ru: Урпи, w: [720, 760, 800, 820]}
+      - {en: Yuri, ru: Юри, w: [620, 780, 840, 780]}
+      - {en: Chaska, ru: Часка, w: [680, 740, 820, 860]}
+      - {en: Illari, ru: Ильяри, w: [580, 680, 780, 840]}
+      - {en: Nina, ru: Нина, w: [640, 740, 840, 880]}
+      - {en: Mateo, ru: Матео, w: [240, 480, 860, 960]}
+      - {en: Camila, ru: Камила, w: [180, 520, 920, 940]}
+      - {en: Santiago, ru: Сантьяго, w: [280, 520, 880, 940]}
+      - {en: Valentina, ru: Валентина, w: [160, 440, 900, 960]}
+      - {en: Luis, ru: Луис, w: [900, 820, 620, 420]}
+      - {en: Maria, ru: Мария, w: [940, 840, 680, 520]}
+      - {en: Juan, ru: Хуан, w: [920, 800, 580, 380]}
+      - {en: Rosa, ru: Роса, w: [920, 780, 540, 340]}
+      - {en: Atahualpa, ru: Атауальпа, w: [760, 720, 660, 600]}
+      - {en: Qori, ru: Кори, w: [660, 720, 780, 820]}
+      - {en: Sayri, ru: Сайри, w: [620, 700, 780, 820]}
+      - {en: Wayta, ru: Вайта, w: [640, 700, 760, 800]}
+      - {en: Kuntur, ru: Кунтур, w: [640, 700, 760, 800]}
+      - {en: Tamya, ru: Тамья, w: [620, 680, 740, 780]}
+      - {en: Chaski, ru: Часки, w: [600, 680, 740, 780]}
+      - {en: Yana, ru: Яна, w: [600, 680, 760, 820]}
+    last:
+      - {en: Quispe, ru: Киспе, wt: 10000}
+      - {en: Mamani, ru: Мамани, wt: 6071}
+      - {en: Condori, ru: Кондори, wt: 4534}
+      - {en: Huaman, ru: Хуаман, wt: 3686}
+      - {en: Choque, ru: Чоке, wt: 3139}
+      - {en: Apaza, ru: Апаса, wt: 2753}
+      - {en: Cahuana, ru: Кахуана, wt: 2463}
+      - {en: Ticona, ru: Тикона, wt: 2238}
+      - {en: Nina, ru: Нина, wt: 2056}
+      - {en: Puma, ru: Пума, wt: 1905}
+      - {en: Ccahuana, ru: Ккахуана, wt: 1779}
+      - {en: Vilca, ru: Вилка, wt: 1671}
+      - {en: Yucra, ru: Юкра, wt: 1577}
+      - {en: Chipana, ru: Чипана, wt: 1496}
+      - {en: Pari, ru: Пари, wt: 1423}
+      - {en: Calla, ru: Кальа, wt: 1358}
+      - {en: Llanos, ru: Льанос, wt: 1300}
+      - {en: Ccopa, ru: Ккопа, wt: 1248}
+      - {en: Huaranca, ru: Хуаранка, wt: 1200}
+      - {en: Huanca, ru: Хуанка, wt: 1157}
+      - {en: Chambi, ru: Чамби, wt: 1117}
+      - {en: Quisocala, ru: Кисокала, wt: 1080}
+      - {en: Ramos, ru: Рамос, wt: 1046}
+      - {en: Flores, ru: Флорес, wt: 1014}
+      - {en: Cruz, ru: Крус, wt: 985}
+      - {en: Mendoza, ru: Мендоса, wt: 958}
+      - {en: Vargas, ru: Варгас, wt: 932}
+      - {en: Rojas, ru: Рохас, wt: 908}
+      - {en: Chavez, ru: Чавес, wt: 885}
+      - {en: Castro, ru: Кастро, wt: 864}
+      - {en: Salazar, ru: Саласар, wt: 844}
+      - {en: Paredes, ru: Паредес, wt: 825}
+      - {en: Alarcon, ru: Аларкон, wt: 807}
+      - {en: Alvarez, ru: Алварес, wt: 789}
+      - {en: Arias, ru: Ариас, wt: 773}
+      - {en: Auccapuma, ru: Ауккапума, wt: 758}
+      - {en: Ayala, ru: Айала, wt: 743}
+      - {en: Bautista, ru: Баутиста, wt: 729}
+      - {en: Becerra, ru: Бесерра, wt: 715}
+      - {en: Calderon, ru: Калдерон, wt: 702}
+      - {en: Camacho, ru: Камачо, wt: 690}
+      - {en: Campos, ru: Кампос, wt: 678}
+      - {en: Cardenas, ru: Карденас, wt: 667}
+      - {en: Carrillo, ru: Каррильо, wt: 656}
+      - {en: Castañeda, ru: Кастанеда, wt: 645}
+      - {en: Cayo, ru: Кайо, wt: 635}
+      - {en: Ccama, ru: Ккама, wt: 625}
+      - {en: Ccapa, ru: Ккапа, wt: 616}
+      - {en: Chura, ru: Чура, wt: 607}
+      - {en: Coaquira, ru: Коакира, wt: 598}
+      - {en: Colque, ru: Колке, wt: 590}
+      - {en: Copa, ru: Копа, wt: 581}
+      - {en: Cori, ru: Кори, wt: 573}
+      - {en: Cornejo, ru: Корнехо, wt: 566}
+      - {en: Cuellar, ru: Куельар, wt: 558}
+      - {en: Cutipa, ru: Кутипа, wt: 551}
+      - {en: Delgado, ru: Делгадо, wt: 544}
+      - {en: Diaz, ru: Диас, wt: 537}
+      - {en: Escobar, ru: Ескобар, wt: 531}
+      - {en: Espinoza, ru: Еспиноса, wt: 524}
+      - {en: Fernandez, ru: Фернандес, wt: 518}
+      - {en: Fuentes, ru: Фуентес, wt: 512}
+      - {en: Gallegos, ru: Гальегос, wt: 506}
+      - {en: Garcia, ru: Гарсия, wt: 501}
+      - {en: Gomez, ru: Гомес, wt: 495}
+      - {en: Gonzales, ru: Гонсалес, wt: 490}
+      - {en: Guerrero, ru: Гуерреро, wt: 484}
+      - {en: Gutierrez, ru: Гутиеррес, wt: 479}
+      - {en: Guzman, ru: Гусман, wt: 474}
+      - {en: Herrera, ru: Херрера, wt: 469}
+      - {en: Huallpa, ru: Хуальпа, wt: 465}
+      - {en: Huayna, ru: Хуайна, wt: 460}
+      - {en: Huayta, ru: Хуайта, wt: 455}
+      - {en: Inca, ru: Инка, wt: 451}
+      - {en: Jara, ru: Хара, wt: 447}
+      - {en: Jimenez, ru: Хименес, wt: 442}
+      - {en: Juarez, ru: Хуарес, wt: 438}
+      - {en: Laura, ru: Лаура, wt: 434}
+      - {en: Limachi, ru: Лимачи, wt: 430}
+      - {en: Lipa, ru: Липа, wt: 426}
+  caribbean:
+    first:
+      - {en: Devon, ru: Девон, w: [760, 880, 680, 420]}
+      - {en: Marcia, ru: Марсия, w: [920, 740, 260, 90]}
+      - {en: Andre, ru: Андре, w: [620, 880, 780, 540]}
+      - {en: Beverley, ru: Беверли, w: [900, 680, 220, 80]}
+      - {en: Kemar, ru: Кемар, w: [280, 780, 920, 680]}
+      - {en: Simone, ru: Симона, w: [540, 860, 740, 560]}
+      - {en: Oshane, ru: Ошейн, w: [140, 560, 940, 780]}
+      - {en: Shanice, ru: Шанис, w: [140, 740, 920, 620]}
+      - {en: Jevon, ru: Джевон, w: [220, 680, 880, 720]}
+      - {en: Kadian, ru: Кадиан, w: [220, 760, 880, 640]}
+      - {en: Dwayne, ru: Дуэйн, w: [480, 880, 660, 340]}
+      - {en: Tashana, ru: Ташана, w: [160, 680, 900, 680]}
+      - {en: Kevon, ru: Кевон, w: [240, 740, 860, 640]}
+      - {en: Brianna, ru: Брианна, w: [60, 380, 940, 820]}
+      - {en: Jean-Baptiste, ru: Жан-Батист, w: [860, 820, 720, 580]}
+      - {en: Ariana, ru: Ариана, w: [40, 240, 880, 960]}
+      - {en: Widler, ru: Видлер, w: [420, 760, 840, 720]}
+      - {en: Zoe, ru: Зои, w: [60, 220, 780, 940]}
+      - {en: Jayden, ru: Джейден, w: [40, 180, 880, 980]}
+      - {en: Amara, ru: Амара, w: [40, 160, 680, 940]}
+      - {en: Liam, ru: Лиам, w: [40, 160, 740, 960]}
+      - {en: Nadine, ru: Надин, w: [640, 840, 620, 380]}
+      - {en: Noah, ru: Ноа, w: [60, 180, 760, 940]}
+      - {en: Fabienne, ru: Фабьен, w: [620, 820, 740, 580]}
+      - {en: Malik, ru: Малик, w: [140, 520, 880, 820]}
+      - {en: Wideline, ru: Виделин, w: [340, 740, 840, 720]}
+      - {en: Ricardo, ru: Рикардо, w: [620, 820, 740, 560]}
+      - {en: Lovelie, ru: Лавли, w: [420, 780, 820, 680]}
+      - {en: Winston, ru: Уинстон, w: [920, 680, 320, 160]}
+      - {en: Chantal, ru: Шанталь, w: [480, 820, 760, 540]}
+      - {en: Desmond, ru: Десмонд, w: [880, 640, 280, 140]}
+      - {en: Maya, ru: Майя, w: [120, 380, 840, 900]}
+      - {en: Jean, ru: Жан, w: [120, 150, 180, 160]}
+      - {en: Keisha, ru: Кейша, w: [120, 150, 180, 160]}
+      - {en: Marlon, ru: Марлон, w: [120, 150, 180, 160]}
+      - {en: Tasha, ru: Таша, w: [120, 150, 180, 160]}
+      - {en: Darnell, ru: Дарнелл, w: [120, 150, 180, 160]}
+      - {en: Chantel, ru: Шантель, w: [120, 150, 180, 160]}
+      - {en: Kieran, ru: Киран, w: [120, 150, 180, 160]}
+      - {en: Monique, ru: Моник, w: [120, 150, 180, 160]}
+    last:
+      - {en: Brown, ru: Браун, wt: 10000}
+      - {en: Campbell, ru: Кэмпбелл, wt: 6156}
+      - {en: Williams, ru: Уильямс, wt: 4635}
+      - {en: Smith, ru: Смит, wt: 3789}
+      - {en: Clarke, ru: Кларке, wt: 3241}
+      - {en: Reid, ru: Рид, wt: 2853}
+      - {en: Grant, ru: Грант, wt: 2561}
+      - {en: Gordon, ru: Гордон, wt: 2333}
+      - {en: Thomas, ru: Томас, wt: 2148}
+      - {en: Henry, ru: Генри, wt: 1995}
+      - {en: Edwards, ru: Эдвардс, wt: 1866}
+      - {en: Thompson, ru: Томпсон, wt: 1756}
+      - {en: Johnson, ru: Джонсон, wt: 1661}
+      - {en: Robinson, ru: Робинсон, wt: 1577}
+      - {en: Walker, ru: Уокер, wt: 1502}
+      - {en: Wright, ru: Райт, wt: 1436}
+      - {en: Richards, ru: Ричардс, wt: 1376}
+      - {en: Miller, ru: Миллер, wt: 1322}
+      - {en: Taylor, ru: Тейлор, wt: 1273}
+      - {en: Anderson, ru: Андерсон, wt: 1228}
+      - {en: Lewis, ru: Льюис, wt: 1187}
+      - {en: Davis, ru: Дэвис, wt: 1149}
+      - {en: Wilson, ru: Уилсон, wt: 1114}
+      - {en: White, ru: Уайт, wt: 1081}
+      - {en: Harris, ru: Харрис, wt: 1051}
+      - {en: Martin, ru: Мартин, wt: 1022}
+      - {en: Jackson, ru: Джексон, wt: 996}
+      - {en: James, ru: Джеймс, wt: 970}
+      - {en: Morgan, ru: Морган, wt: 947}
+      - {en: Morris, ru: Моррис, wt: 925}
+      - {en: Jean, ru: Джеан, wt: 904}
+      - {en: Pierre, ru: Пиерре, wt: 884}
+      - {en: Joseph, ru: Йосеф, wt: 865}
+      - {en: Charles, ru: Чарлес, wt: 847}
+      - {en: Louis, ru: Луис, wt: 830}
+      - {en: Baptiste, ru: Баптисте, wt: 814}
+      - {en: Paul, ru: Паул, wt: 798}
+      - {en: Francois, ru: Франсуа, wt: 784}
+      - {en: Michel, ru: Мишель, wt: 770}
+      - {en: Desir, ru: Десир, wt: 756}
+      - {en: Augustin, ru: Аугустин, wt: 743}
+      - {en: Etienne, ru: Етиенне, wt: 731}
+      - {en: Noel, ru: Ноел, wt: 719}
+      - {en: Toussaint, ru: Туссайнт, wt: 707}
+      - {en: Saint-Fleur, ru: Сайнт-Флеур, wt: 696}
+      - {en: Laurent, ru: Лоран, wt: 686}
+      - {en: Exilus, ru: Ексилус, wt: 675}
+      - {en: Cesar, ru: Кесар, wt: 665}
+      - {en: Civil, ru: Кивил, wt: 656}
+      - {en: Dorsainvil, ru: Дорсайнвил, wt: 647}
+      - {en: Persaud, ru: Персауд, wt: 638}
+      - {en: Singh, ru: Сингх, wt: 629}
+      - {en: Mohammed, ru: Мохаммед, wt: 621}
+      - {en: Ramirez, ru: Рамирес, wt: 613}
+      - {en: Ramdass, ru: Рамдасс, wt: 605}
+      - {en: Maharaj, ru: Махарадж, wt: 597}
+      - {en: Khan, ru: Хан, wt: 590}
+      - {en: Ali, ru: Али, wt: 583}
+      - {en: Boodram, ru: Будрам, wt: 576}
+      - {en: Gopie, ru: Гопие, wt: 569}
+      - {en: Francis, ru: Франкис, wt: 563}
+      - {en: George, ru: Джордж, wt: 556}
+      - {en: Alexander, ru: Александр, wt: 550}
+      - {en: Samuel, ru: Самуел, wt: 544}
+      - {en: Phillip, ru: Филлип, wt: 538}
+      - {en: Peters, ru: Питерс, wt: 532}
+      - {en: John, ru: Йохн, wt: 527}
+      - {en: Simon, ru: Симон, wt: 521}
+      - {en: Daniel, ru: Даниел, wt: 516}
+      - {en: Stewart, ru: Стюарт, wt: 511}
+      - {en: Scott, ru: Скотт, wt: 506}
+      - {en: Hamilton, ru: Гамильтон, wt: 501}
+      - {en: McKenzie, ru: Мкензие, wt: 496}
+      - {en: McLean, ru: Мклеан, wt: 492}
+      - {en: McIntosh, ru: Мкинтош, wt: 487}
+      - {en: Palmer, ru: Палмер, wt: 482}
+      - {en: Powell, ru: Пауэлл, wt: 478}
+      - {en: Douglas, ru: Дуглас, wt: 474}
+  central_african:
+    first:
+      - {en: Jean, ru: Жан, w: [960, 880, 720, 580]}
+      - {en: Marie, ru: Мари, w: [960, 880, 740, 620]}
+      - {en: Joseph, ru: Джозеф, w: [940, 860, 740, 640]}
+      - {en: Jeanne, ru: Жанна, w: [940, 820, 580, 400]}
+      - {en: Patrick, ru: Патрик, w: [780, 920, 780, 580]}
+      - {en: Chantal, ru: Шанталь, w: [840, 900, 680, 440]}
+      - {en: Christian, ru: Кристиан, w: [680, 880, 860, 720]}
+      - {en: Nadine, ru: Надин, w: [640, 880, 780, 560]}
+      - {en: Emmanuel, ru: Эммануэль, w: [760, 860, 900, 880]}
+      - {en: Grace, ru: Грейс, w: [420, 760, 940, 960]}
+      - {en: Samuel, ru: Сэмюэл, w: [740, 840, 880, 900]}
+      - {en: Esther, ru: Эстер, w: [580, 780, 900, 920]}
+      - {en: Junior, ru: Жюниор, w: [260, 720, 940, 860]}
+      - {en: Miracle, ru: Миракл, w: [180, 520, 880, 920]}
+      - {en: Jonathan, ru: Джонатан, w: [240, 640, 920, 900]}
+      - {en: Divine, ru: Дивин, w: [160, 480, 900, 940]}
+      - {en: Dieudonne, ru: Дьёдонне, w: [880, 840, 720, 580]}
+      - {en: Blessing, ru: Блессинг, w: [220, 560, 900, 920]}
+      - {en: Fabrice, ru: Фабрис, w: [540, 880, 820, 620]}
+      - {en: Sarah, ru: Сара, w: [380, 720, 920, 940]}
+      - {en: Rodrigue, ru: Родриг, w: [520, 840, 800, 620]}
+      - {en: Naomi, ru: Наоми, w: [320, 640, 880, 920]}
+      - {en: Cedric, ru: Седрик, w: [380, 820, 880, 740]}
+      - {en: Clarisse, ru: Кларисса, w: [720, 860, 740, 540]}
+      - {en: Prince, ru: Принс, w: [280, 620, 880, 920]}
+      - {en: Mireille, ru: Мирей, w: [780, 840, 660, 460]}
+      - {en: Nathan, ru: Натан, w: [140, 380, 840, 960]}
+      - {en: Sylvie, ru: Сильви, w: [820, 840, 620, 420]}
+      - {en: Gael, ru: Гаэль, w: [240, 580, 860, 880]}
+      - {en: Deborah, ru: Дебора, w: [280, 680, 900, 860]}
+      - {en: Paul, ru: Поль, w: [900, 820, 680, 560]}
+      - {en: Rachel, ru: Рашель, w: [420, 740, 860, 840]}
+      - {en: Didier, ru: Дидье, w: [120, 150, 180, 160]}
+      - {en: Aline, ru: Алин, w: [120, 150, 180, 160]}
+      - {en: Yves, ru: Ив, w: [120, 150, 180, 160]}
+      - {en: Sandrine, ru: Сандрин, w: [120, 150, 180, 160]}
+      - {en: Clement, ru: Клеман, w: [120, 150, 180, 160]}
+      - {en: Solange, ru: Соланж, w: [120, 150, 180, 160]}
+      - {en: Jean-Luc, ru: Жан-Люк, w: [120, 150, 180, 160]}
+      - {en: Estelle, ru: Эстель, w: [120, 150, 180, 160]}
+      - {en: Blaise, ru: Блез, w: [120, 150, 180, 160]}
+      - {en: Beatrice, ru: Беатрис, w: [120, 150, 180, 160]}
+    last:
+      - {en: Ilunga, ru: Илунга, wt: 10000}
+      - {en: Mukendi, ru: Мукенди, wt: 6071}
+      - {en: Kabongo, ru: Кабонго, wt: 4534}
+      - {en: Kasongo, ru: Касонго, wt: 3686}
+      - {en: Kalala, ru: Калала, wt: 3139}
+      - {en: Tshisekedi, ru: Цхисекеди, wt: 2753}
+      - {en: Mobutu, ru: Мобуту, wt: 2463}
+      - {en: Kabila, ru: Кабила, wt: 2238}
+      - {en: Lumumba, ru: Лумумба, wt: 2056}
+      - {en: Mutombo, ru: Мутомбо, wt: 1905}
+      - {en: Mbemba, ru: Мбемба, wt: 1779}
+      - {en: Mulumba, ru: Мулумба, wt: 1671}
+      - {en: Ngoy, ru: Нгой, wt: 1577}
+      - {en: Banza, ru: Банза, wt: 1496}
+      - {en: Kanku, ru: Канку, wt: 1423}
+      - {en: Kazadi, ru: Казади, wt: 1358}
+      - {en: Lukaku, ru: Лукаку, wt: 1300}
+      - {en: Mbuyi, ru: Мбуйи, wt: 1248}
+      - {en: Mpiana, ru: Мпиана, wt: 1200}
+      - {en: Ndombele, ru: Ндомбеле, wt: 1157}
+      - {en: Biya, ru: Бия, wt: 1117}
+      - {en: "Eto'o", ru: "Ето'о", wt: 1080}
+      - {en: Song, ru: Сонг, wt: 1046}
+      - {en: Milla, ru: Милла, wt: 1014}
+      - {en: Nkou, ru: Нку, wt: 985}
+      - {en: Ndongo, ru: Ндонго, wt: 958}
+      - {en: Mbarga, ru: Мбарга, wt: 932}
+      - {en: Atangana, ru: Атангана, wt: 908}
+      - {en: Essomba, ru: Ессомба, wt: 885}
+      - {en: Mvondo, ru: Мвондо, wt: 864}
+      - {en: Ndi, ru: Нди, wt: 844}
+      - {en: Fru, ru: Фру, wt: 825}
+      - {en: Tchatchoua, ru: Тчатчуа, wt: 807}
+      - {en: Kameni, ru: Камени, wt: 789}
+      - {en: Mbia, ru: Мбиа, wt: 773}
+      - {en: "N'Koulou", ru: "Н'Кулу", wt: 758}
+      - {en: Choupo, ru: Чупо, wt: 743}
+      - {en: Aboubakar, ru: Абубакар, wt: 729}
+      - {en: Bongo, ru: Бонго, wt: 715}
+      - {en: Ondimba, ru: Ондимба, wt: 702}
+      - {en: Sassou, ru: Сассу, wt: 690}
+      - {en: Nguesso, ru: Нгуессо, wt: 678}
+      - {en: Lissouba, ru: Лиссуба, wt: 667}
+      - {en: Kolingba, ru: Колингба, wt: 656}
+      - {en: Patasse, ru: Патассе, wt: 645}
+      - {en: Bozize, ru: Бозизе, wt: 635}
+      - {en: Touadera, ru: Туадера, wt: 625}
+      - {en: Deby, ru: Дебй, wt: 616}
+      - {en: Habre, ru: Хабре, wt: 607}
+      - {en: Oueddei, ru: Уеддей, wt: 598}
+      - {en: Obiang, ru: Обианг, wt: 590}
+      - {en: Nguema, ru: Нгуема, wt: 581}
+      - {en: Kagame, ru: Кагаме, wt: 573}
+      - {en: Bizimana, ru: Бизимана, wt: 566}
+      - {en: Habimana, ru: Хабимана, wt: 558}
+      - {en: Ndayisaba, ru: Ндайисаба, wt: 551}
+      - {en: Nkurunziza, ru: Нкурунзиза, wt: 544}
+      - {en: Ndayishimiye, ru: Ндайишимие, wt: 537}
+      - {en: Uwimana, ru: Увимана, wt: 531}
+      - {en: Mukamana, ru: Мукамана, wt: 524}
+      - {en: Niyonzima, ru: Ниёнзима, wt: 518}
+      - {en: Hakizimana, ru: Хакизимана, wt: 512}
+      - {en: Mugisha, ru: Мугиша, wt: 506}
+      - {en: Nshimiyimana, ru: Ншимийимана, wt: 501}
+      - {en: Nsengimana, ru: Нсенгимана, wt: 495}
+      - {en: Byiringiro, ru: Бйирингиро, wt: 490}
+      - {en: Twagiramungu, ru: Твагирамунгу, wt: 484}
+      - {en: Rwigema, ru: Рвигема, wt: 479}
+      - {en: Kayibanda, ru: Кайибанда, wt: 474}
+      - {en: Habyarimana, ru: Хабяримана, wt: 469}
+      - {en: Bikoumou, ru: Бикуму, wt: 465}
+      - {en: Bokassa, ru: Бокасса, wt: 460}
+      - {en: Bongonda, ru: Бонгонда, wt: 455}
+      - {en: Botaka, ru: Ботака, wt: 451}
+      - {en: Bukasa, ru: Букаса, wt: 447}
+      - {en: Cibangu, ru: Кибангу, wt: 442}
+      - {en: Dikembe, ru: Дикембе, wt: 438}
+      - {en: Disasi, ru: Дисаси, wt: 434}
+      - {en: Kabasele, ru: Кабаселе, wt: 430}
+      - {en: Kabeya, ru: Кабейа, wt: 426}
+      - {en: Nzuzi, ru: Нзузи, wt: 423}
+      - {en: Mbala, ru: Мбала, wt: 419}
+      - {en: Mulamba, ru: Муламба, wt: 415}
+  east_south_african:
+    first:
+      - {en: Joseph, ru: Джозеф, w: [920, 880, 820, 760]}
+      - {en: Grace, ru: Грейс, w: [860, 880, 860, 840]}
+      - {en: John, ru: Джон, w: [940, 880, 780, 700]}
+      - {en: Mary, ru: Мэри, w: [940, 860, 740, 620]}
+      - {en: David, ru: Дэвид, w: [880, 880, 860, 840]}
+      - {en: Faith, ru: Фейт, w: [540, 840, 940, 920]}
+      - {en: Samuel, ru: Сэмюэл, w: [860, 880, 860, 840]}
+      - {en: Mercy, ru: Мерси, w: [680, 860, 900, 840]}
+      - {en: Brian, ru: Брайан, w: [320, 780, 940, 860]}
+      - {en: Rudo, ru: Рудо, w: [840, 860, 780, 680]}
+      - {en: Kevin, ru: Кевин, w: [260, 740, 920, 860]}
+      - {en: Tendai, ru: Тендай, w: [780, 880, 840, 740]}
+      - {en: Tinashe, ru: Тинаше, w: [420, 840, 920, 860]}
+      - {en: Chipo, ru: Чипо, w: [860, 860, 760, 640]}
+      - {en: Tatenda, ru: Татенда, w: [480, 860, 900, 820]}
+      - {en: Tadiwa, ru: Тадива, w: [360, 740, 920, 900]}
+      - {en: Chisomo, ru: Чисомо, w: [520, 820, 880, 860]}
+      - {en: Neema, ru: Неема, w: [760, 860, 900, 880]}
+      - {en: Banda, ru: Банда, w: [840, 820, 760, 680]}
+      - {en: Amina, ru: Амина, w: [900, 880, 860, 860]}
+      - {en: Baraka, ru: Барака, w: [740, 840, 880, 900]}
+      - {en: Esther, ru: Эстер, w: [840, 860, 840, 820]}
+      - {en: Amani, ru: Амани, w: [620, 780, 900, 940]}
+      - {en: Sarah, ru: Сара, w: [800, 840, 860, 840]}
+      - {en: Emmanuel, ru: Эммануэль, w: [820, 860, 900, 880]}
+      - {en: Joy, ru: Джой, w: [480, 760, 900, 920]}
+      - {en: Isaac, ru: Исаак, w: [800, 840, 860, 840]}
+      - {en: Hope, ru: Хоуп, w: [420, 740, 880, 900]}
+      - {en: Moses, ru: Мозес, w: [880, 860, 820, 760]}
+      - {en: Ruth, ru: Рут, w: [880, 840, 760, 680]}
+      - {en: Blessing, ru: Блессинг, w: [440, 780, 880, 860]}
+      - {en: Brenda, ru: Бренда, w: [640, 860, 820, 680]}
+      - {en: Jabari, ru: Джабари, w: [120, 150, 180, 160]}
+      - {en: Zuri, ru: Зури, w: [120, 150, 180, 160]}
+      - {en: Kamau, ru: Камау, w: [120, 150, 180, 160]}
+      - {en: Thandi, ru: Танди, w: [120, 150, 180, 160]}
+      - {en: Dawit, ru: Давит, w: [120, 150, 180, 160]}
+      - {en: Amani, ru: Амани, w: [120, 150, 180, 160]}
+      - {en: Sipho, ru: Сифо, w: [120, 150, 180, 160]}
+      - {en: Wanjiku, ru: Ванджику, w: [120, 150, 180, 160]}
+      - {en: Tendai, ru: Тендай, w: [120, 150, 180, 160]}
+      - {en: Asha, ru: Аша, w: [120, 150, 180, 160]}
+      - {en: Juma, ru: Джума, w: [120, 150, 180, 160]}
+      - {en: Mekdes, ru: Мекдес, w: [120, 150, 180, 160]}
+      - {en: Yonas, ru: Йонас, w: [120, 150, 180, 160]}
+      - {en: Nomsa, ru: Номса, w: [120, 150, 180, 160]}
+    last:
+      - {en: Banda, ru: Банда, wt: 10000}
+      - {en: Phiri, ru: Фири, wt: 6071}
+      - {en: Moyo, ru: Мойо, wt: 4534}
+      - {en: Ncube, ru: Нкубе, wt: 3686}
+      - {en: Sibanda, ru: Сибанда, wt: 3139}
+      - {en: Ndlovu, ru: Ндлову, wt: 2753}
+      - {en: Dube, ru: Дубе, wt: 2463}
+      - {en: Mpofu, ru: Мпофу, wt: 2238}
+      - {en: Nyoni, ru: Нёни, wt: 2056}
+      - {en: Nkomo, ru: Нкомо, wt: 1905}
+      - {en: Mwangi, ru: Мванги, wt: 1779}
+      - {en: Kamau, ru: Камау, wt: 1671}
+      - {en: Ochieng, ru: Очиенг, wt: 1577}
+      - {en: Otieno, ru: Отиено, wt: 1496}
+      - {en: Juma, ru: Юма, wt: 1423}
+      - {en: Hassan, ru: Хассан, wt: 1358}
+      - {en: Museveni, ru: Мусевени, wt: 1300}
+      - {en: Okello, ru: Окелло, wt: 1248}
+      - {en: Kato, ru: Като, wt: 1200}
+      - {en: Wasswa, ru: Вассва, wt: 1157}
+      - {en: Ssemogerere, ru: Ссемогерере, wt: 1117}
+      - {en: Mukasa, ru: Мукаса, wt: 1080}
+      - {en: Ssewanyana, ru: Ссеваняна, wt: 1046}
+      - {en: Kaggwa, ru: Каггва, wt: 1014}
+      - {en: Lubega, ru: Лубега, wt: 985}
+      - {en: Kibuuka, ru: Кибуука, wt: 958}
+      - {en: Mulenga, ru: Муленга, wt: 932}
+      - {en: Tembo, ru: Тембо, wt: 908}
+      - {en: Zulu, ru: Зулу, wt: 885}
+      - {en: Lungu, ru: Лунгу, wt: 864}
+      - {en: Kaunda, ru: Каунда, wt: 844}
+      - {en: Chiluba, ru: Чилуба, wt: 825}
+      - {en: Mwanawasa, ru: Мванаваса, wt: 807}
+      - {en: Sata, ru: Сата, wt: 789}
+      - {en: Hichilema, ru: Хичилема, wt: 773}
+      - {en: Mutharika, ru: Мутарика, wt: 758}
+      - {en: Chakwera, ru: Чаквера, wt: 743}
+      - {en: Kamuzu, ru: Камузу, wt: 729}
+      - {en: Guebuza, ru: Гуебуза, wt: 715}
+      - {en: Chissano, ru: Чиссано, wt: 702}
+      - {en: Machel, ru: Мачел, wt: 690}
+      - {en: Mondlane, ru: Мондлане, wt: 678}
+      - {en: Nyambe, ru: Нямбе, wt: 667}
+      - {en: Shikongo, ru: Шиконго, wt: 656}
+      - {en: Nujoma, ru: Нуйома, wt: 645}
+      - {en: Geingob, ru: Гейнгоб, wt: 635}
+      - {en: Pohamba, ru: Похамба, wt: 625}
+      - {en: Khama, ru: Хама, wt: 616}
+      - {en: Masire, ru: Масире, wt: 607}
+      - {en: Mogae, ru: Могае, wt: 598}
+      - {en: Masisi, ru: Масиси, wt: 590}
+      - {en: Mugabe, ru: Мугабе, wt: 581}
+      - {en: Mnangagwa, ru: Мнангагва, wt: 573}
+      - {en: Tsvangirai, ru: Цвангирай, wt: 566}
+      - {en: Mutasa, ru: Мутаса, wt: 558}
+      - {en: Mashingaidze, ru: Машингайдзе, wt: 551}
+      - {en: Mapfumo, ru: Мапфумо, wt: 544}
+      - {en: Chidzambwa, ru: Чидзамбва, wt: 537}
+      - {en: Gumbo, ru: Гумбо, wt: 531}
+      - {en: Marufu, ru: Маруфу, wt: 524}
+      - {en: Mhlanga, ru: Мхланга, wt: 518}
+      - {en: Mlalazi, ru: Млалази, wt: 512}
+      - {en: Mlambo, ru: Мламбо, wt: 506}
+      - {en: Mlotshwa, ru: Млоцхва, wt: 501}
+      - {en: Mnguni, ru: Мнгуни, wt: 495}
+      - {en: Mswati, ru: Мсвати, wt: 490}
+      - {en: Dlamini, ru: Дламини, wt: 484}
+      - {en: Nkambule, ru: Нкамбуле, wt: 479}
+      - {en: Simelane, ru: Симелане, wt: 474}
+      - {en: Zwane, ru: Зване, wt: 469}
+      - {en: Vilakati, ru: Вилакати, wt: 465}
+      - {en: Shongwe, ru: Шонгве, wt: 460}
+      - {en: Maseko, ru: Масеко, wt: 455}
+      - {en: Mamba, ru: Мамба, wt: 451}
+      - {en: Hlophe, ru: Хлофе, wt: 447}
+      - {en: Mabuza, ru: Мабуза, wt: 442}
+      - {en: Gamedze, ru: Гамедзе, wt: 438}
+      - {en: Sukati, ru: Сукати, wt: 434}
+      - {en: Lukhele, ru: Лухеле, wt: 430}
+      - {en: Kenyatta, ru: Кеньятта, wt: 426}
+      - {en: Bekele, ru: Бекеле, wt: 423}
+      - {en: Mokoena, ru: Мокоена, wt: 419}
+      - {en: Tadesse, ru: Тадессе, wt: 415}
+  hispanic:
+    dual_surname: spanish
+    wife_retains: true
+    first:
+      - {en: Jose, ru: Хосе, w: [980, 820, 520, 320]}
+      - {en: Maria, ru: Мария, w: [980, 880, 740, 580]}
+      - {en: Antonio, ru: Антонио, w: [960, 760, 440, 260]}
+      - {en: Carmen, ru: Кармен, w: [960, 640, 280, 180]}
+      - {en: Juan, ru: Хуан, w: [940, 780, 540, 380]}
+      - {en: Ana, ru: Ана, w: [880, 860, 640, 420]}
+      - {en: Carlos, ru: Карлос, w: [880, 920, 680, 420]}
+      - {en: Laura, ru: Лаура, w: [460, 960, 780, 380]}
+      - {en: Luis, ru: Луис, w: [900, 860, 620, 380]}
+      - {en: Patricia, ru: Патрисия, w: [640, 920, 520, 180]}
+      - {en: Javier, ru: Хавьер, w: [640, 940, 740, 440]}
+      - {en: Andrea, ru: Андреа, w: [240, 840, 940, 580]}
+      - {en: Alejandro, ru: Алехандро, w: [380, 920, 960, 740]}
+      - {en: Paula, ru: Паула, w: [180, 680, 960, 740]}
+      - {en: Daniel, ru: Даниэль, w: [340, 880, 940, 780]}
+      - {en: Lucia, ru: Лусия, w: [260, 540, 980, 960]}
+      - {en: Diego, ru: Диего, w: [260, 720, 960, 840]}
+      - {en: Sofia, ru: София, w: [140, 380, 960, 990]}
+      - {en: Santiago, ru: Сантьяго, w: [220, 480, 940, 990]}
+      - {en: Valentina, ru: Валентина, w: [120, 360, 940, 980]}
+      - {en: Mateo, ru: Матео, w: [120, 280, 840, 980]}
+      - {en: Isabella, ru: Изабелла, w: [80, 240, 860, 960]}
+      - {en: Sebastian, ru: Себастьян, w: [180, 560, 920, 940]}
+      - {en: Camila, ru: Камила, w: [140, 480, 960, 920]}
+      - {en: Matias, ru: Матиас, w: [140, 440, 880, 960]}
+      - {en: Valeria, ru: Валерия, w: [120, 420, 920, 940]}
+      - {en: Lucas, ru: Лукас, w: [80, 260, 780, 940]}
+      - {en: Martina, ru: Мартина, w: [110, 260, 820, 940]}
+      - {en: Nicolas, ru: Николас, w: [280, 620, 880, 860]}
+      - {en: Emma, ru: Эмма, w: [90, 180, 680, 920]}
+      - {en: Martin, ru: Мартин, w: [320, 580, 840, 920]}
+      - {en: Mariana, ru: Мариана, w: [380, 760, 880, 740]}
+      - {en: Hugo, ru: Уго, w: [220, 460, 860, 900]}
+      - {en: Daniela, ru: Даниэла, w: [220, 740, 920, 780]}
+      - {en: Pablo, ru: Пабло, w: [540, 820, 860, 740]}
+      - {en: Victoria, ru: Виктория, w: [440, 580, 820, 880]}
+      - {en: Miguel, ru: Мигель, w: [820, 840, 720, 580]}
+      - {en: Elena, ru: Елена, w: [680, 760, 740, 680]}
+      - {en: Gabriel, ru: Габриэль, w: [440, 680, 840, 820]}
+      - {en: Natalia, ru: Наталия, w: [360, 820, 860, 640]}
+      - {en: Andres, ru: Андрес, w: [120, 150, 180, 160]}
+      - {en: Isabela, ru: Исабела, w: [120, 150, 180, 160]}
+    last:
+      - {en: Garcia, ru: Гарсия, wt: 10000}
+      - {en: Rodriguez, ru: Родригес, wt: 6071}
+      - {en: Gonzalez, ru: Гонсалес, wt: 4534}
+      - {en: Fernandez, ru: Фернандес, wt: 3686}
+      - {en: Lopez, ru: Лопес, wt: 3139}
+      - {en: Martinez, ru: Мартинес, wt: 2753}
+      - {en: Sanchez, ru: Санчес, wt: 2463}
+      - {en: Perez, ru: Перес, wt: 2238}
+      - {en: Gomez, ru: Гомес, wt: 2056}
+      - {en: Martin, ru: Мартин, wt: 1905}
+      - {en: Jimenez, ru: Хименес, wt: 1779}
+      - {en: Ruiz, ru: Руис, wt: 1671}
+      - {en: Hernandez, ru: Эрнандес, wt: 1577}
+      - {en: Diaz, ru: Диас, wt: 1496}
+      - {en: Moreno, ru: Морено, wt: 1423}
+      - {en: Muñoz, ru: Мунёс, wt: 1358}
+      - {en: Alvarez, ru: Алварес, wt: 1300}
+      - {en: Romero, ru: Ромеро, wt: 1248}
+      - {en: Alonso, ru: Алонсо, wt: 1200}
+      - {en: Gutierrez, ru: Гутиеррес, wt: 1157}
+      - {en: Navarro, ru: Наварро, wt: 1117}
+      - {en: Torres, ru: Торрес, wt: 1080}
+      - {en: Dominguez, ru: Домингуес, wt: 1046}
+      - {en: Vazquez, ru: Васкес, wt: 1014}
+      - {en: Ramos, ru: Рамос, wt: 985}
+      - {en: Gil, ru: Гил, wt: 958}
+      - {en: Ramirez, ru: Рамирес, wt: 932}
+      - {en: Serrano, ru: Серрано, wt: 908}
+      - {en: Blanco, ru: Бланко, wt: 885}
+      - {en: Molina, ru: Молина, wt: 864}
+      - {en: Morales, ru: Моралес, wt: 844}
+      - {en: Suarez, ru: Суарес, wt: 825}
+      - {en: Ortega, ru: Ортега, wt: 807}
+      - {en: Delgado, ru: Делгадо, wt: 789}
+      - {en: Castro, ru: Кастро, wt: 773}
+      - {en: Ortiz, ru: Ортис, wt: 758}
+      - {en: Rubio, ru: Рубио, wt: 743}
+      - {en: Marin, ru: Марин, wt: 729}
+      - {en: Sanz, ru: Санс, wt: 715}
+      - {en: Nuñez, ru: Нунес, wt: 702}
+      - {en: Iglesias, ru: Иглесиас, wt: 690}
+      - {en: Medina, ru: Медина, wt: 678}
+      - {en: Garrido, ru: Гарридо, wt: 667}
+      - {en: Cortes, ru: Кортес, wt: 656}
+      - {en: Castillo, ru: Кастильо, wt: 645}
+      - {en: Santos, ru: Сантос, wt: 635}
+      - {en: Lozano, ru: Лосано, wt: 625}
+      - {en: Guerrero, ru: Гуерреро, wt: 616}
+      - {en: Cano, ru: Кано, wt: 607}
+      - {en: Prieto, ru: Прието, wt: 598}
+      - {en: Mendez, ru: Мендес, wt: 590}
+      - {en: Cruz, ru: Крус, wt: 581}
+      - {en: Calvo, ru: Калво, wt: 573}
+      - {en: Gallego, ru: Гальего, wt: 566}
+      - {en: Vidal, ru: Видал, wt: 558}
+      - {en: Leon, ru: Леон, wt: 551}
+      - {en: Herrera, ru: Херрера, wt: 544}
+      - {en: Marquez, ru: Маркес, wt: 537}
+      - {en: Peña, ru: Пеня, wt: 531}
+      - {en: Flores, ru: Флорес, wt: 524}
+      - {en: Cabrera, ru: Кабрера, wt: 518}
+      - {en: Campos, ru: Кампос, wt: 512}
+      - {en: Vega, ru: Вега, wt: 506}
+      - {en: Fuentes, ru: Фуентес, wt: 501}
+      - {en: Carrasco, ru: Карраско, wt: 495}
+      - {en: Diez, ru: Диес, wt: 490}
+      - {en: Reyes, ru: Рейес, wt: 484}
+      - {en: Caballero, ru: Кабальеро, wt: 479}
+      - {en: Nieto, ru: Нието, wt: 474}
+      - {en: Aguilar, ru: Агуилар, wt: 469}
+      - {en: Pascual, ru: Паскуал, wt: 465}
+      - {en: Santana, ru: Сантана, wt: 460}
+      - {en: Herrero, ru: Херреро, wt: 455}
+      - {en: Montero, ru: Монтеро, wt: 451}
+      - {en: Hidalgo, ru: Хидалго, wt: 447}
+      - {en: Lorenzo, ru: Лоренсо, wt: 442}
+      - {en: Gimenez, ru: Гименес, wt: 438}
+      - {en: Ibañez, ru: Ибанес, wt: 434}
+      - {en: Ferrer, ru: Феррер, wt: 430}
+      - {en: Duran, ru: Дуран, wt: 426}
+      - {en: Santiago, ru: Сантиаго, wt: 423}
+      - {en: Benitez, ru: Бенитес, wt: 419}
+      - {en: Vargas, ru: Варгас, wt: 415}
+      - {en: Mora, ru: Мора, wt: 412}
+      - {en: Vicente, ru: Висенте, wt: 408}
+      - {en: Arias, ru: Ариас, wt: 405}
+      - {en: Carmona, ru: Кармона, wt: 401}
+      - {en: Crespo, ru: Креспо, wt: 398}
+      - {en: Roman, ru: Роман, wt: 395}
+      - {en: Pastor, ru: Пастор, wt: 392}
+      - {en: Soto, ru: Сото, wt: 389}
+      - {en: Saez, ru: Саес, wt: 386}
+      - {en: Velasco, ru: Веласко, wt: 383}
+      - {en: Moya, ru: Мойа, wt: 380}
+      - {en: Soler, ru: Солер, wt: 377}
+      - {en: Parra, ru: Парра, wt: 374}
+      - {en: Esteban, ru: Естебан, wt: 371}
+      - {en: Bravo, ru: Браво, wt: 368}
+      - {en: Gallardo, ru: Гальардо, wt: 366}
+      - {en: Rojas, ru: Рохас, wt: 363}
+      - {en: Pardo, ru: Пардо, wt: 360}
+      - {en: Merino, ru: Мерино, wt: 358}
+      - {en: Franco, ru: Франко, wt: 355}
+      - {en: Espinosa, ru: Еспиноса, wt: 353}
+      - {en: Lara, ru: Лара, wt: 351}
+      - {en: Rivas, ru: Ривас, wt: 348}
+      - {en: Silva, ru: Силва, wt: 346}
+      - {en: Rivera, ru: Ривера, wt: 344}
+      - {en: Casado, ru: Касадо, wt: 341}
+      - {en: Arroyo, ru: Арройо, wt: 339}
+      - {en: Izquierdo, ru: Искиердо, wt: 337}
+      - {en: Camacho, ru: Камачо, wt: 335}
+      - {en: Rios, ru: Риос, wt: 332}
+      - {en: Sierra, ru: Сиерра, wt: 330}
+      - {en: Vera, ru: Вера, wt: 328}
+      - {en: Otero, ru: Отеро, wt: 326}
+      - {en: Montes, ru: Монтес, wt: 324}
+      - {en: Segura, ru: Сегура, wt: 322}
+      - {en: Carrillo, ru: Каррильо, wt: 320}
+      - {en: Mendoza, ru: Мендоса, wt: 318}
+      - {en: Salazar, ru: Саласар, wt: 317}
+      - {en: Guzman, ru: Гусман, wt: 315}
+      - {en: Chavez, ru: Чавес, wt: 313}
+      - {en: Contreras, ru: Контрерас, wt: 311}
+      - {en: Estrada, ru: Естрада, wt: 309}
+      - {en: Sandoval, ru: Сандовал, wt: 307}
+      - {en: Mejia, ru: Мехиа, wt: 306}
+      - {en: Maldonado, ru: Малдонадо, wt: 304}
+      - {en: Paredes, ru: Паредес, wt: 302}
+      - {en: Cardenas, ru: Карденас, wt: 301}
+      - {en: Ibarra, ru: Ибарра, wt: 299}
+      - {en: Espinoza, ru: Еспиноса, wt: 297}
+      - {en: Acosta, ru: Акоста, wt: 296}
+      - {en: Aguirre, ru: Агуирре, wt: 294}
+      - {en: Avila, ru: Авила, wt: 293}
+      - {en: Ayala, ru: Айала, wt: 291}
+      - {en: Bautista, ru: Баутиста, wt: 289}
+      - {en: Becerra, ru: Бесерра, wt: 288}
+      - {en: Beltran, ru: Белтран, wt: 286}
+      - {en: Bermudez, ru: Бермудес, wt: 285}
+      - {en: Bustamante, ru: Бустаманте, wt: 284}
+      - {en: Calderon, ru: Калдерон, wt: 282}
+      - {en: Castañeda, ru: Кастанеда, wt: 281}
+      - {en: Castellanos, ru: Кастельанос, wt: 279}
+      - {en: Ceballos, ru: Себальос, wt: 278}
+      - {en: Cervantes, ru: Сервантес, wt: 276}
+      - {en: Chavarria, ru: Чаварриа, wt: 275}
+      - {en: Cisneros, ru: Сиснерос, wt: 274}
+      - {en: Colmenares, ru: Колменарес, wt: 272}
+      - {en: Cordova, ru: Кордова, wt: 271}
+      - {en: Cornejo, ru: Корнехо, wt: 270}
+      - {en: Coronado, ru: Коронадо, wt: 269}
+      - {en: Correa, ru: Корреа, wt: 267}
+      - {en: Cuevas, ru: Куевас, wt: 266}
+      - {en: De la Cruz, ru: Де ла Крус, wt: 265}
+      - {en: De la Rosa, ru: Де ла Роса, wt: 264}
+      - {en: De la Torre, ru: Де ла Торре, wt: 262}
+      - {en: De Leon, ru: Де Леон, wt: 261}
+      - {en: Del Valle, ru: Дел Валье, wt: 260}
+      - {en: Duarte, ru: Дуарте, wt: 259}
+      - {en: Escobar, ru: Ескобар, wt: 258}
+      - {en: Esquivel, ru: Ескивел, wt: 257}
+      - {en: Fajardo, ru: Фахардо, wt: 255}
+      - {en: Figueroa, ru: Фигуероа, wt: 254}
+      - {en: Fonseca, ru: Фонсека, wt: 253}
+      - {en: Gaitan, ru: Гайтан, wt: 252}
+      - {en: Galindo, ru: Галиндо, wt: 251}
+      - {en: Gallegos, ru: Гальегос, wt: 250}
+      - {en: Galvan, ru: Галван, wt: 249}
+      - {en: Gamboa, ru: Гамбоа, wt: 248}
+      - {en: Garza, ru: Гарса, wt: 247}
+      - {en: Giron, ru: Гирон, wt: 246}
+      - {en: Godoy, ru: Годой, wt: 245}
+      - {en: Gracia, ru: Грасиа, wt: 244}
+      - {en: Grajales, ru: Грахалес, wt: 243}
+      - {en: Granados, ru: Гранадос, wt: 242}
+      - {en: Guevara, ru: Гуевара, wt: 241}
+      - {en: Guillén, ru: Гуильен, wt: 240}
+      - {en: Henao, ru: Хенао, wt: 239}
+      - {en: Hinojosa, ru: Хинохоса, wt: 238}
+      - {en: Hurtado, ru: Хуртадо, wt: 237}
+      - {en: Jaramillo, ru: Харамильо, wt: 236}
+      - {en: Juarez, ru: Хуарес, wt: 235}
+      - {en: Lagos, ru: Лагос, wt: 234}
+      - {en: Leal, ru: Леал, wt: 233}
+      - {en: Ledesma, ru: Ледесма, wt: 232}
+      - {en: Leiva, ru: Лейва, wt: 231}
+      - {en: Linares, ru: Линарес, wt: 230}
+      - {en: Lira, ru: Лира, wt: 230}
+      - {en: Londoño, ru: Лондонё, wt: 229}
+      - {en: Lugo, ru: Луго, wt: 228}
+      - {en: Luna, ru: Луна, wt: 227}
+      - {en: Macias, ru: Масиас, wt: 226}
+      - {en: Madrigal, ru: Мадригал, wt: 225}
+      - {en: Manrique, ru: Манрике, wt: 224}
+      - {en: Manzano, ru: Мансано, wt: 224}
+      - {en: Marroquin, ru: Маррокин, wt: 223}
+      - {en: Mata, ru: Мата, wt: 222}
+  horn_of_africa:
+    first:
+      - {en: Abebe, ru: Абебе, w: [960, 840, 620, 440]}
+      - {en: Tigist, ru: Тигист, w: [880, 920, 780, 580]}
+      - {en: Tadesse, ru: Тадессе, w: [940, 820, 580, 400]}
+      - {en: Selamawit, ru: Селамавит, w: [840, 900, 820, 660]}
+      - {en: Dawit, ru: Давит, w: [780, 920, 940, 900]}
+      - {en: Bethlehem, ru: Бетлехем, w: [580, 860, 920, 860]}
+      - {en: Yohannes, ru: Йоханнес, w: [860, 880, 860, 820]}
+      - {en: Meron, ru: Мерон, w: [520, 880, 900, 780]}
+      - {en: Bereket, ru: Берекет, w: [560, 860, 920, 880]}
+      - {en: Hanna, ru: Ханна, w: [680, 860, 920, 900]}
+      - {en: Nahom, ru: Нахом, w: [340, 740, 940, 960]}
+      - {en: Rahel, ru: Рахель, w: [780, 880, 860, 780]}
+      - {en: Samuel, ru: Самуэль, w: [680, 860, 920, 900]}
+      - {en: Mahlet, ru: Махлет, w: [460, 820, 920, 880]}
+      - {en: Abdi, ru: Абди, w: [940, 920, 880, 840]}
+      - {en: Halima, ru: Халима, w: [940, 900, 840, 780]}
+      - {en: Mohamed, ru: Мохамед, w: [960, 940, 940, 960]}
+      - {en: Fadumo, ru: Фадумо, w: [940, 880, 820, 760]}
+      - {en: Ahmed, ru: Ахмед, w: [920, 920, 900, 880]}
+      - {en: Amina, ru: Амина, w: [920, 900, 880, 880]}
+      - {en: Hassan, ru: Хассан, w: [900, 880, 860, 840]}
+      - {en: Hodan, ru: Ходан, w: [780, 880, 860, 820]}
+      - {en: Liban, ru: Либан, w: [740, 860, 880, 860]}
+      - {en: Nasteexo, ru: Настихо, w: [680, 820, 840, 800]}
+      - {en: Eyob, ru: Эйоб, w: [520, 820, 880, 860]}
+      - {en: Eden, ru: Эден, w: [440, 780, 920, 940]}
+      - {en: Biniam, ru: Биниам, w: [440, 780, 900, 920]}
+      - {en: Ruth, ru: Рут, w: [560, 820, 900, 920]}
+      - {en: Natnael, ru: Натнаэль, w: [280, 680, 920, 940]}
+      - {en: Liya, ru: Лия, w: [360, 720, 900, 960]}
+      - {en: Yonas, ru: Йонас, w: [620, 860, 880, 840]}
+      - {en: Saba, ru: Саба, w: [760, 840, 860, 840]}
+      - {en: Bekele, ru: Бекеле, w: [120, 150, 180, 160]}
+      - {en: Selam, ru: Селам, w: [120, 150, 180, 160]}
+      - {en: Farah, ru: Фарах, w: [120, 150, 180, 160]}
+      - {en: Mekdes, ru: Мекдес, w: [120, 150, 180, 160]}
+      - {en: Birhanu, ru: Бирхану, w: [120, 150, 180, 160]}
+      - {en: Ayan, ru: Аян, w: [120, 150, 180, 160]}
+    last:
+      - {en: Tesfaye, ru: Тесфайе, wt: 10000}
+      - {en: Bekele, ru: Бекеле, wt: 6071}
+      - {en: Tadesse, ru: Тадессе, wt: 4534}
+      - {en: Kebede, ru: Кебеде, wt: 3686}
+      - {en: Alemu, ru: Алему, wt: 3139}
+      - {en: Girma, ru: Гирма, wt: 2753}
+      - {en: Haile, ru: Хайле, wt: 2463}
+      - {en: Mekonnen, ru: Меконнен, wt: 2238}
+      - {en: Tsegaye, ru: Цегайе, wt: 2056}
+      - {en: Desta, ru: Деста, wt: 1905}
+      - {en: Gebre, ru: Гебре, wt: 1779}
+      - {en: Assefa, ru: Ассефа, wt: 1671}
+      - {en: Worku, ru: Ворку, wt: 1577}
+      - {en: Negash, ru: Негаш, wt: 1496}
+      - {en: Mulugeta, ru: Мулугета, wt: 1423}
+      - {en: Abebe, ru: Абебе, wt: 1358}
+      - {en: Kassa, ru: Касса, wt: 1300}
+      - {en: Getachew, ru: Гетачев, wt: 1248}
+      - {en: Fikru, ru: Фикру, wt: 1200}
+      - {en: Yilma, ru: Йилма, wt: 1157}
+      - {en: Mohamed, ru: Мохамед, wt: 1117}
+      - {en: Ali, ru: Али, wt: 1080}
+      - {en: Hassan, ru: Хассан, wt: 1046}
+      - {en: Ahmed, ru: Ахмед, wt: 1014}
+      - {en: Farah, ru: Фарах, wt: 985}
+      - {en: Abdi, ru: Абди, wt: 958}
+      - {en: Warsame, ru: Варсаме, wt: 932}
+      - {en: Omar, ru: Омар, wt: 908}
+      - {en: Hussein, ru: Хуссейн, wt: 885}
+      - {en: Ibrahim, ru: Ибрахим, wt: 864}
+      - {en: Osman, ru: Осман, wt: 844}
+      - {en: Yusuf, ru: Юсуф, wt: 825}
+      - {en: Ismail, ru: Исмайл, wt: 807}
+      - {en: Jama, ru: Яма, wt: 789}
+      - {en: Gedi, ru: Геди, wt: 773}
+      - {en: Dualeh, ru: Дуалех, wt: 758}
+      - {en: Hersi, ru: Херси, wt: 743}
+      - {en: Guled, ru: Гулед, wt: 729}
+      - {en: Barre, ru: Барре, wt: 715}
+      - {en: Siad, ru: Сиад, wt: 702}
+      - {en: Afwerki, ru: Афверки, wt: 690}
+      - {en: Berhane, ru: Берхане, wt: 678}
+      - {en: Ghebremichael, ru: Гебремичаел, wt: 667}
+      - {en: Kidane, ru: Кидане, wt: 656}
+      - {en: Tekle, ru: Текле, wt: 645}
+      - {en: Woldu, ru: Волду, wt: 635}
+      - {en: Yohannes, ru: Ёханнес, wt: 625}
+      - {en: Zerom, ru: Зером, wt: 616}
+      - {en: Araya, ru: Арайа, wt: 607}
+      - {en: Bairu, ru: Байру, wt: 598}
+      - {en: Dibaba, ru: Дибаба, wt: 590}
+      - {en: Gebrselassie, ru: Гебрселассие, wt: 581}
+      - {en: Kipchoge, ru: Кипчоге, wt: 573}
+      - {en: Tola, ru: Тола, wt: 566}
+      - {en: Ayana, ru: Айана, wt: 558}
+      - {en: Desisa, ru: Десиса, wt: 551}
+      - {en: Lelisa, ru: Лелиса, wt: 544}
+      - {en: Feyisa, ru: Фейиса, wt: 537}
+      - {en: Gidey, ru: Гидей, wt: 531}
+      - {en: Tsegay, ru: Цегай, wt: 524}
+      - {en: Adane, ru: Адане, wt: 518}
+      - {en: Alemayehu, ru: Алемайеху, wt: 512}
+      - {en: Amare, ru: Амаре, wt: 506}
+      - {en: Arega, ru: Арега, wt: 501}
+      - {en: Ayele, ru: Айеле, wt: 495}
+      - {en: Bacha, ru: Бача, wt: 490}
+      - {en: Benti, ru: Бенти, wt: 484}
+      - {en: Berhanu, ru: Берхану, wt: 479}
+      - {en: Beyene, ru: Бейене, wt: 474}
+      - {en: Birhanu, ru: Бирхану, wt: 469}
+      - {en: Chala, ru: Чала, wt: 465}
+      - {en: Daba, ru: Даба, wt: 460}
+      - {en: Demissie, ru: Демиссие, wt: 455}
+      - {en: Deressa, ru: Дересса, wt: 451}
+      - {en: Fanta, ru: Фанта, wt: 447}
+      - {en: Feyera, ru: Фейера, wt: 442}
+      - {en: Gadisa, ru: Гадиса, wt: 438}
+      - {en: Gemechu, ru: Гемечу, wt: 434}
+      - {en: Guta, ru: Гута, wt: 430}
+      - {en: Hailu, ru: Хайлу, wt: 426}
+  lusophone:
+    dual_surname: portuguese
+    first:
+      - {en: Jose, ru: Жозе, w: [980, 820, 480, 260]}
+      - {en: Maria, ru: Мария, w: [980, 880, 840, 920]}
+      - {en: Antonio, ru: Антониу, w: [960, 740, 420, 240]}
+      - {en: Ana, ru: Ана, w: [940, 920, 860, 820]}
+      - {en: Joao, ru: Жуан, w: [940, 840, 920, 880]}
+      - {en: Marcia, ru: Марсия, w: [920, 740, 240, 80]}
+      - {en: Paulo, ru: Паулу, w: [900, 860, 520, 280]}
+      - {en: Adriana, ru: Адриана, w: [740, 940, 360, 110]}
+      - {en: Carlos, ru: Карлуш, w: [880, 840, 480, 240]}
+      - {en: Juliana, ru: Жулиана, w: [380, 960, 780, 340]}
+      - {en: Rodrigo, ru: Родригу, w: [360, 940, 820, 560]}
+      - {en: Camila, ru: Камила, w: [220, 920, 880, 440]}
+      - {en: Rafael, ru: Рафаэл, w: [280, 920, 880, 640]}
+      - {en: Amanda, ru: Аманда, w: [160, 880, 920, 480]}
+      - {en: Bruno, ru: Бруну, w: [240, 940, 760, 380]}
+      - {en: Beatriz, ru: Беатриз, w: [240, 640, 960, 820]}
+      - {en: Lucas, ru: Лукас, w: [120, 480, 980, 860]}
+      - {en: Helena, ru: Элена, w: [320, 240, 680, 990]}
+      - {en: Gabriel, ru: Габриэл, w: [160, 540, 960, 880]}
+      - {en: Alice, ru: Алисе, w: [260, 280, 760, 980]}
+      - {en: Miguel, ru: Мигел, w: [220, 340, 840, 990]}
+      - {en: Laura, ru: Лаура, w: [180, 420, 880, 960]}
+      - {en: Arthur, ru: Артур, w: [180, 280, 780, 980]}
+      - {en: Sophia, ru: София, w: [120, 280, 920, 940]}
+      - {en: Gael, ru: Гаэл, w: [20, 80, 520, 960]}
+      - {en: Maitê, ru: Майте, w: [40, 120, 580, 940]}
+      - {en: Theo, ru: Тео, w: [20, 90, 580, 960]}
+      - {en: Cecilia, ru: Сесилия, w: [280, 240, 620, 920]}
+      - {en: Heitor, ru: Эйтор, w: [140, 220, 680, 940]}
+      - {en: Isabella, ru: Изабелла, w: [120, 380, 900, 880]}
+      - {en: Davi, ru: Дави, w: [180, 360, 880, 920]}
+      - {en: Manuela, ru: Мануэла, w: [180, 360, 840, 900]}
+      - {en: Bernardo, ru: Бернарду, w: [160, 340, 780, 900]}
+      - {en: Julia, ru: Жулия, w: [240, 540, 960, 840]}
+      - {en: Pedro, ru: Педру, w: [560, 780, 940, 860]}
+      - {en: Leticia, ru: Летисия, w: [220, 780, 920, 620]}
+      - {en: Matheus, ru: Матеус, w: [140, 620, 960, 760]}
+      - {en: Larissa, ru: Ларисса, w: [140, 740, 940, 540]}
+      - {en: Felipe, ru: Фелипе, w: [260, 840, 880, 620]}
+      - {en: Mariana, ru: Мариана, w: [340, 820, 880, 720]}
+      - {en: Tiago, ru: Тьягу, w: [120, 150, 180, 160]}
+      - {en: Ines, ru: Инеш, w: [120, 150, 180, 160]}
+      - {en: Diogo, ru: Диогу, w: [120, 150, 180, 160]}
+      - {en: Sofia, ru: София, w: [120, 150, 180, 160]}
+    last:
+      - {en: Silva, ru: Силва, wt: 10000}
+      - {en: Santos, ru: Сантос, wt: 5743}
+      - {en: Oliveira, ru: Оливейра, wt: 4152}
+      - {en: Souza, ru: Суза, wt: 3299}
+      - {en: Rodrigues, ru: Родригуес, wt: 2759}
+      - {en: Ferreira, ru: Феррейра, wt: 2385}
+      - {en: Alves, ru: Алвес, wt: 2108}
+      - {en: Pereira, ru: Перейра, wt: 1895}
+      - {en: Lima, ru: Лима, wt: 1724}
+      - {en: Gomes, ru: Гомес, wt: 1585}
+      - {en: Costa, ru: Коста, wt: 1469}
+      - {en: Ribeiro, ru: Рибейро, wt: 1370}
+      - {en: Martins, ru: Мартинс, wt: 1285}
+      - {en: Carvalho, ru: Карвальо, wt: 1211}
+      - {en: Almeida, ru: Алмейда, wt: 1146}
+      - {en: Lopes, ru: Лопес, wt: 1088}
+      - {en: Soares, ru: Соарес, wt: 1037}
+      - {en: Fernandes, ru: Фернандес, wt: 990}
+      - {en: Vieira, ru: Виейра, wt: 948}
+      - {en: Barbosa, ru: Барбоса, wt: 910}
+      - {en: Rocha, ru: Роша, wt: 875}
+      - {en: Dias, ru: Диас, wt: 843}
+      - {en: Nascimento, ru: Наскименто, wt: 814}
+      - {en: Andrade, ru: Андраде, wt: 787}
+      - {en: Moreira, ru: Морейра, wt: 761}
+      - {en: Nunes, ru: Нунес, wt: 738}
+      - {en: Marques, ru: Маркес, wt: 716}
+      - {en: Machado, ru: Машадо, wt: 695}
+      - {en: Mendes, ru: Мендес, wt: 676}
+      - {en: Freitas, ru: Фрейтас, wt: 658}
+      - {en: Cardoso, ru: Кардосо, wt: 641}
+      - {en: Ramos, ru: Рамос, wt: 625}
+      - {en: Gonçalves, ru: Гонкалвес, wt: 610}
+      - {en: Santana, ru: Сантана, wt: 595}
+      - {en: Teixeira, ru: Тейксейра, wt: 582}
+      - {en: Araujo, ru: Араужо, wt: 569}
+      - {en: Pinto, ru: Пинто, wt: 556}
+      - {en: Correia, ru: Коррейа, wt: 545}
+      - {en: Monteiro, ru: Монтейро, wt: 534}
+      - {en: Moura, ru: Мура, wt: 523}
+      - {en: Cavalcanti, ru: Кавалканти, wt: 513}
+      - {en: Campos, ru: Кампос, wt: 503}
+      - {en: Azevedo, ru: Азеведо, wt: 493}
+      - {en: Batista, ru: Батиста, wt: 484}
+      - {en: Borges, ru: Боргес, wt: 476}
+      - {en: Castro, ru: Кастро, wt: 468}
+      - {en: Coelho, ru: Коельо, wt: 460}
+      - {en: Cruz, ru: Круз, wt: 452}
+      - {en: Cunha, ru: Куньа, wt: 444}
+      - {en: Duarte, ru: Дуарте, wt: 437}
+      - {en: Farias, ru: Фариас, wt: 430}
+      - {en: Figueiredo, ru: Фигуейредо, wt: 424}
+      - {en: Fonseca, ru: Фонсека, wt: 417}
+      - {en: Franco, ru: Франко, wt: 411}
+      - {en: Garcia, ru: Гарсия, wt: 405}
+      - {en: Guimaraes, ru: Гуимараес, wt: 399}
+      - {en: Jesus, ru: Жесус, wt: 394}
+      - {en: Leite, ru: Лейте, wt: 388}
+      - {en: Macedo, ru: Македо, wt: 383}
+      - {en: Magalhaes, ru: Магальаес, wt: 378}
+      - {en: Maia, ru: Майа, wt: 373}
+      - {en: Matos, ru: Матос, wt: 368}
+      - {en: Medeiros, ru: Медейрос, wt: 364}
+      - {en: Melo, ru: Мело, wt: 359}
+      - {en: Miranda, ru: Миранда, wt: 355}
+      - {en: Moraes, ru: Мораес, wt: 350}
+      - {en: Morais, ru: Морайс, wt: 346}
+      - {en: Nogueira, ru: Ногуейра, wt: 342}
+      - {en: Neves, ru: Невес, wt: 338}
+      - {en: Pacheco, ru: Пашеко, wt: 334}
+      - {en: Paiva, ru: Пайва, wt: 330}
+      - {en: Peixoto, ru: Пейксото, wt: 327}
+      - {en: Pinheiro, ru: Пиньейро, wt: 323}
+      - {en: Pires, ru: Пирес, wt: 320}
+      - {en: Queiroz, ru: Кейроз, wt: 316}
+      - {en: Reis, ru: Рейс, wt: 313}
+      - {en: Rezende, ru: Резенде, wt: 310}
+      - {en: Sales, ru: Салес, wt: 306}
+      - {en: Sampaio, ru: Сампайо, wt: 303}
+      - {en: Siqueira, ru: Сикейра, wt: 300}
+      - {en: Tavares, ru: Таварес, wt: 297}
+      - {en: Torres, ru: Торрес, wt: 294}
+      - {en: Vargas, ru: Варгас, wt: 292}
+      - {en: Vasconcelos, ru: Васконкелос, wt: 289}
+      - {en: Vaz, ru: Ваз, wt: 286}
+      - {en: Viana, ru: Виана, wt: 283}
+      - {en: Xavier, ru: Ксавиер, wt: 281}
+      - {en: Aguiar, ru: Агуиар, wt: 278}
+      - {en: Alencar, ru: Аленкар, wt: 276}
+      - {en: Albuquerque, ru: Албукерке, wt: 273}
+      - {en: Amaral, ru: Амарал, wt: 271}
+      - {en: Amorim, ru: Аморим, wt: 269}
+      - {en: Antunes, ru: Антунес, wt: 266}
+      - {en: Assis, ru: Ассис, wt: 264}
+      - {en: Barros, ru: Баррос, wt: 262}
+      - {en: Bastos, ru: Бастос, wt: 260}
+      - {en: Bezerra, ru: Безерра, wt: 257}
+      - {en: Brandao, ru: Брандао, wt: 255}
+      - {en: Brito, ru: Брито, wt: 253}
+      - {en: Bueno, ru: Буено, wt: 251}
+      - {en: Cabral, ru: Кабрал, wt: 249}
+      - {en: Caetano, ru: Каетано, wt: 247}
+      - {en: Camargo, ru: Камарго, wt: 245}
+      - {en: Camilo, ru: Камило, wt: 243}
+      - {en: Camoes, ru: Камоес, wt: 242}
+      - {en: Canedo, ru: Канедо, wt: 240}
+      - {en: Cantuaria, ru: Кантуариа, wt: 238}
+      - {en: Capistrano, ru: Капистрано, wt: 236}
+      - {en: Carneiro, ru: Карнейро, wt: 234}
+      - {en: Carrilho, ru: Каррильо, wt: 233}
+      - {en: Cavalcante, ru: Кавалканте, wt: 231}
+      - {en: Cerqueira, ru: Керкейра, wt: 229}
+      - {en: Chagas, ru: Шагас, wt: 228}
+      - {en: Chaves, ru: Шавес, wt: 226}
+      - {en: Cintra, ru: Кинтра, wt: 225}
+      - {en: Clemente, ru: Клементе, wt: 223}
+      - {en: Conceicao, ru: Конкейкао, wt: 222}
+      - {en: Cordeiro, ru: Кордейро, wt: 220}
+      - {en: Coutinho, ru: Кутиньо, wt: 219}
+      - {en: Couto, ru: Куто, wt: 217}
+      - {en: Dantas, ru: Дантас, wt: 216}
+      - {en: Diniz, ru: Диниз, wt: 214}
+      - {en: Dutra, ru: Дутра, wt: 213}
+      - {en: Esteves, ru: Естевес, wt: 211}
+      - {en: Evangelista, ru: Евангелиста, wt: 210}
+      - {en: Fagundes, ru: Фагундес, wt: 209}
+      - {en: Falcao, ru: Фалкао, wt: 207}
+      - {en: Faria, ru: Фариа, wt: 206}
+      - {en: Feitosa, ru: Фейтоса, wt: 205}
+      - {en: Félix, ru: Феликс, wt: 204}
+      - {en: Ferraz, ru: Ферраз, wt: 202}
+      - {en: Fialho, ru: Фиальо, wt: 201}
+      - {en: Filho, ru: Фильо, wt: 200}
+      - {en: Flores, ru: Флорес, wt: 199}
+      - {en: Fontes, ru: Фонтес, wt: 198}
+      - {en: Franca, ru: Франка, wt: 196}
+      - {en: Freire, ru: Фрейре, wt: 195}
+      - {en: Furtado, ru: Фуртадо, wt: 194}
+      - {en: Galvao, ru: Галвао, wt: 193}
+      - {en: Gama, ru: Гама, wt: 192}
+      - {en: Garrido, ru: Гарридо, wt: 191}
+      - {en: Gaspar, ru: Гаспар, wt: 190}
+      - {en: Gava, ru: Гава, wt: 189}
+      - {en: Guedes, ru: Гуедес, wt: 188}
+      - {en: Guerra, ru: Гуерра, wt: 187}
+      - {en: Henriques, ru: Хенрикес, wt: 186}
+      - {en: Holanda, ru: Холанда, wt: 185}
+      - {en: Horta, ru: Хорта, wt: 184}
+      - {en: Jardim, ru: Жардим, wt: 183}
+      - {en: Junqueira, ru: Жункейра, wt: 182}
+      - {en: Lacerda, ru: Лакерда, wt: 181}
+      - {en: Lago, ru: Лаго, wt: 180}
+      - {en: Leal, ru: Леал, wt: 179}
+      - {en: Lemos, ru: Лемос, wt: 178}
+      - {en: Lins, ru: Линс, wt: 177}
+      - {en: Lira, ru: Лира, wt: 176}
+      - {en: Lourenco, ru: Луренко, wt: 175}
+      - {en: Lustosa, ru: Лустоса, wt: 174}
+      - {en: Luz, ru: Луз, wt: 173}
+      - {en: Maciel, ru: Макиел, wt: 172}
+      - {en: Madureira, ru: Мадурейра, wt: 172}
+      - {en: Maltes, ru: Малтес, wt: 171}
+      - {en: Marinho, ru: Мариньо, wt: 170}
+      - {en: Mascarenhas, ru: Маскареньас, wt: 169}
+      - {en: Mattos, ru: Маттос, wt: 168}
+      - {en: Meireles, ru: Мейрелес, wt: 167}
+      - {en: Mello, ru: Мелло, wt: 167}
+      - {en: Menezes, ru: Менезес, wt: 166}
+      - {en: Mesquita, ru: Мескита, wt: 165}
+      - {en: Meira, ru: Мейра, wt: 164}
+      - {en: Milhomem, ru: Мильомем, wt: 164}
+      - {en: Modesto, ru: Модесто, wt: 163}
+      - {en: Montenegro, ru: Монтенегро, wt: 162}
+      - {en: Mota, ru: Мота, wt: 161}
+      - {en: Motta, ru: Мотта, wt: 161}
+      - {en: Muniz, ru: Муниз, wt: 160}
+      - {en: Negrão, ru: Неграо, wt: 159}
+      - {en: Neto, ru: Нето, wt: 158}
+      - {en: Nobrega, ru: Нобрега, wt: 158}
+      - {en: Noronha, ru: Нороньа, wt: 157}
+      - {en: Novaes, ru: Новаес, wt: 156}
+      - {en: Otero, ru: Отеро, wt: 156}
+      - {en: Padilha, ru: Падильа, wt: 155}
+      - {en: Pais, ru: Пайс, wt: 154}
+      - {en: Palhares, ru: Пальарес, wt: 154}
+      - {en: Paranhos, ru: Параньос, wt: 153}
+      - {en: Paredes, ru: Паредес, wt: 152}
+      - {en: Passos, ru: Пассос, wt: 152}
+      - {en: Paula, ru: Паула, wt: 151}
+      - {en: Pedrosa, ru: Педроса, wt: 150}
+      - {en: Pena, ru: Пенья, wt: 150}
+      - {en: Penha, ru: Пеньа, wt: 149}
+      - {en: Penteado, ru: Пентеадо, wt: 148}
+      - {en: Pimenta, ru: Пимента, wt: 148}
+      - {en: Pinho, ru: Пиньо, wt: 147}
+      - {en: Portela, ru: Портела, wt: 147}
+      - {en: Porto, ru: Порто, wt: 146}
+      - {en: Prado, ru: Прадо, wt: 145}
+      - {en: Proenca, ru: Проенка, wt: 145}
+  malagasy:
+    first:
+      - {en: Hery, ru: Эри, w: [920, 900, 820, 720]}
+      - {en: Voahangy, ru: Воаханги, w: [940, 860, 680, 520]}
+      - {en: Tahina, ru: Тахина, w: [780, 900, 880, 820]}
+      - {en: Lalaina, ru: Лалаина, w: [860, 900, 840, 740]}
+      - {en: Mamy, ru: Мами, w: [900, 880, 780, 660]}
+      - {en: Fanja, ru: Фанджа, w: [900, 880, 740, 580]}
+      - {en: Nantenaina, ru: Нантенайина, w: [680, 880, 900, 840]}
+      - {en: Hanitra, ru: Ханитра, w: [880, 860, 760, 620]}
+      - {en: Feno, ru: Фену, w: [760, 840, 860, 820]}
+      - {en: Miora, ru: Миора, w: [640, 840, 920, 900]}
+      - {en: Tojo, ru: Тоджо, w: [640, 860, 880, 800]}
+      - {en: Aina, ru: Айна, w: [680, 860, 920, 940]}
+      - {en: Rivo, ru: Риву, w: [860, 860, 760, 640]}
+      - {en: Tiana, ru: Тиана, w: [780, 880, 880, 860]}
+      - {en: Andry, ru: Андри, w: [780, 880, 860, 800]}
+      - {en: Nomena, ru: Номена, w: [560, 820, 900, 920]}
+      - {en: Lova, ru: Лова, w: [740, 860, 860, 820]}
+      - {en: Kanto, ru: Канту, w: [540, 800, 920, 940]}
+      - {en: Tiana, ru: Тиана, w: [760, 880, 880, 840]}
+      - {en: Soa, ru: Соа, w: [840, 840, 820, 800]}
+      - {en: Hasina, ru: Хасина, w: [720, 860, 880, 840]}
+      - {en: Volatiana, ru: Волатиана, w: [860, 860, 760, 620]}
+      - {en: Miora, ru: Миора, w: [640, 820, 880, 880]}
+      - {en: Nirina, ru: Нирина, w: [840, 880, 820, 720]}
+      - {en: Sitraka, ru: Ситрака, w: [620, 820, 860, 840]}
+      - {en: Onja, ru: Онджа, w: [660, 840, 880, 840]}
+      - {en: Fanja, ru: Фанджа, w: [820, 820, 740, 640]}
+      - {en: Rindra, ru: Риндра, w: [680, 840, 860, 820]}
+      - {en: Aina, ru: Айна, w: [680, 840, 900, 920]}
+      - {en: Mirana, ru: Мирана, w: [620, 820, 880, 860]}
+      - {en: Tsiry, ru: Цири, w: [660, 820, 860, 840]}
+      - {en: Sarobidy, ru: Саробиди, w: [580, 780, 880, 900]}
+    last:
+      - {en: Rakoto, ru: Ракото, wt: 10000}
+      - {en: Rakotomalala, ru: Ракотомалала, wt: 6071}
+      - {en: Randrianarisoa, ru: Рандрианарисоа, wt: 4534}
+      - {en: Rasoa, ru: Расоа, wt: 3686}
+      - {en: Rabe, ru: Рабе, wt: 3139}
+      - {en: Rajaonarivelo, ru: Раяонаривело, wt: 2753}
+      - {en: Ravelo, ru: Равело, wt: 2463}
+      - {en: Razafindrakoto, ru: Разафиндракото, wt: 2238}
+      - {en: Andrianarivo, ru: Андрианариво, wt: 2056}
+      - {en: Rajoelina, ru: Райоелина, wt: 1905}
+      - {en: Ravalomanana, ru: Раваломанана, wt: 1779}
+      - {en: Ratsiraka, ru: Рацирака, wt: 1671}
+      - {en: Rakotonirina, ru: Ракотонирина, wt: 1577}
+      - {en: Randriamanana, ru: Рандриаманана, wt: 1496}
+      - {en: Rasoanaivo, ru: Расоанайво, wt: 1423}
+      - {en: Razafindrabe, ru: Разафиндрабе, wt: 1358}
+      - {en: Andriamanjato, ru: Андриаманято, wt: 1300}
+      - {en: Andrianaivo, ru: Андрианайво, wt: 1248}
+      - {en: Andrianasolo, ru: Андрианасоло, wt: 1200}
+      - {en: Andrianjafy, ru: Андрианяфй, wt: 1157}
+      - {en: Andriantsoa, ru: Андрианцоа, wt: 1117}
+      - {en: Rabemananjara, ru: Рабемананяра, wt: 1080}
+      - {en: Rabearivelo, ru: Рабеаривело, wt: 1046}
+      - {en: Rabenja, ru: Рабеня, wt: 1014}
+      - {en: Rabetafika, ru: Рабетафика, wt: 985}
+      - {en: Rafiringa, ru: Рафиринга, wt: 958}
+      - {en: Raharison, ru: Рахарисон, wt: 932}
+      - {en: Raharivelo, ru: Рахаривело, wt: 908}
+      - {en: Raherinirina, ru: Рахеринирина, wt: 885}
+      - {en: Rajaona, ru: Раяона, wt: 864}
+      - {en: Rajaonarison, ru: Раяонарисон, wt: 844}
+      - {en: Rajaofera, ru: Раяофера, wt: 825}
+      - {en: Rakotoarisoa, ru: Ракотоарисоа, wt: 807}
+      - {en: Rakotoarivelo, ru: Ракотоаривело, wt: 789}
+      - {en: Rakotobe, ru: Ракотобе, wt: 773}
+      - {en: Rakotondrabe, ru: Ракотондрабе, wt: 758}
+      - {en: Rakotondrainibe, ru: Ракотондрайнибе, wt: 743}
+      - {en: Rakotondrasoa, ru: Ракотондрасоа, wt: 729}
+      - {en: Rakotondrazaka, ru: Ракотондразака, wt: 715}
+      - {en: Rakotonindrina, ru: Ракотониндрина, wt: 702}
+      - {en: Rakotoson, ru: Ракотосон, wt: 690}
+      - {en: Rakotovoavy, ru: Ракотовоавй, wt: 678}
+      - {en: Ralaimongo, ru: Ралаймонго, wt: 667}
+      - {en: Ralaivao, ru: Ралайвао, wt: 656}
+      - {en: Ramahatra, ru: Рамахатра, wt: 645}
+      - {en: Ramamonjisoa, ru: Рамамонджисоа, wt: 635}
+      - {en: Ramanantsoa, ru: Рамананцоа, wt: 625}
+      - {en: Ramaroson, ru: Рамаросон, wt: 616}
+      - {en: Rambelo, ru: Рамбело, wt: 607}
+      - {en: Ramiandrisoa, ru: Рамиандрисоа, wt: 598}
+      - {en: Ranaivo, ru: Ранайво, wt: 590}
+      - {en: Ranaivoson, ru: Ранайвосон, wt: 581}
+      - {en: Randria, ru: Рандриа, wt: 573}
+      - {en: Randriamampionona, ru: Рандриамампионона, wt: 566}
+      - {en: Randrianasolo, ru: Рандрианасоло, wt: 558}
+      - {en: Randrianjafy, ru: Рандрианяфй, wt: 551}
+      - {en: Randrianomanana, ru: Рандрианоманана, wt: 544}
+      - {en: Randriantsoa, ru: Рандрианцоа, wt: 537}
+      - {en: Ranjeva, ru: Ранджева, wt: 531}
+      - {en: Ranjivason, ru: Рандживасон, wt: 524}
+      - {en: Rasoamanarivo, ru: Расоаманариво, wt: 518}
+      - {en: Rasoanirina, ru: Расоанирина, wt: 512}
+      - {en: Rasoarivelo, ru: Расоаривело, wt: 506}
+      - {en: Rasoazanany, ru: Расоазананй, wt: 501}
+      - {en: Ratsimandrava, ru: Рацимандрава, wt: 495}
+      - {en: Ratsimbazafy, ru: Рацимбазафй, wt: 490}
+      - {en: Ravelomanana, ru: Равеломанана, wt: 484}
+      - {en: Raveloson, ru: Равелосон, wt: 479}
+      - {en: Razafimahatratra, ru: Разафимахатратра, wt: 474}
+      - {en: Razafimanantsoa, ru: Разафимананцоа, wt: 469}
+      - {en: Razafindralambo, ru: Разафиндраламбо, wt: 465}
+      - {en: Razafindramboa, ru: Разафиндрамбоа, wt: 460}
+      - {en: Razafindranaly, ru: Разафиндраналй, wt: 455}
+      - {en: Razafindrasoa, ru: Разафиндрасоа, wt: 451}
+      - {en: Razafindratsima, ru: Разафиндрацима, wt: 447}
+      - {en: Razafindrazaka, ru: Разафиндразака, wt: 442}
+      - {en: Razafintsalama, ru: Разафинцалама, wt: 438}
+      - {en: Razakamanana, ru: Разакаманана, wt: 434}
+      - {en: Razakanirina, ru: Разаканирина, wt: 430}
+      - {en: Razanadrakoto, ru: Разанадракото, wt: 426}
+  mesoamerican_indigenous:
+    dual_surname: spanish
+    wife_retains: true
+    first:
+      - {en: Cuauhtemoc, ru: Куаутемок, w: [820, 800, 740, 680]}
+      - {en: Xochitl, ru: Шочитль, w: [860, 880, 820, 760]}
+      - {en: Tenoch, ru: Теноч, w: [680, 760, 840, 880]}
+      - {en: Citlali, ru: Ситлали, w: [640, 840, 920, 880]}
+      - {en: Tlaloc, ru: Тлалок, w: [640, 720, 780, 820]}
+      - {en: Nayeli, ru: Найели, w: [580, 880, 900, 780]}
+      - {en: Tonatiuh, ru: Тонатиу, w: [720, 780, 820, 840]}
+      - {en: Itzel, ru: Итсель, w: [520, 840, 940, 880]}
+      - {en: Balam, ru: Балам, w: [680, 740, 800, 860]}
+      - {en: Yaretzi, ru: Яретси, w: [120, 380, 900, 960]}
+      - {en: Itzel, ru: Итсель, w: [560, 740, 860, 880]}
+      - {en: Ximena, ru: Химена, w: [180, 520, 940, 980]}
+      - {en: Iker, ru: Икер, w: [60, 220, 820, 960]}
+      - {en: Metztli, ru: Мецтли, w: [620, 720, 800, 840]}
+      - {en: Mateo, ru: Матео, w: [160, 380, 860, 980]}
+      - {en: Quetzalli, ru: Кетсалли, w: [580, 680, 780, 860]}
+      - {en: Santiago, ru: Сантьяго, w: [220, 480, 900, 960]}
+      - {en: Sofia, ru: София, w: [160, 420, 920, 980]}
+      - {en: Jose, ru: Хосе, w: [960, 820, 560, 360]}
+      - {en: Valentina, ru: Валентина, w: [140, 380, 900, 960]}
+      - {en: Juan, ru: Хуан, w: [940, 800, 540, 340]}
+      - {en: Guadalupe, ru: Гуадалупе, w: [960, 860, 640, 440]}
+      - {en: Emiliano, ru: Эмилиано, w: [340, 580, 880, 940]}
+      - {en: Maria, ru: Мария, w: [960, 840, 680, 520]}
+      - {en: Yahir, ru: Яир, w: [180, 540, 860, 820]}
+      - {en: Aranza, ru: Аранса, w: [140, 440, 860, 900]}
+      - {en: Ehecatl, ru: Ээкатль, w: [620, 680, 740, 780]}
+      - {en: Ixchel, ru: Ишчель, w: [640, 740, 840, 900]}
+      - {en: Nahui, ru: Науи, w: [600, 660, 740, 800]}
+      - {en: Nicté, ru: Никте, w: [600, 700, 780, 820]}
+      - {en: Acatl, ru: Акатль, w: [580, 640, 700, 740]}
+      - {en: Zazil, ru: Сасиль, w: [580, 680, 760, 800]}
+      - {en: Cuauhtli, ru: Куаутли, w: [120, 150, 180, 160]}
+      - {en: Nayat, ru: Наят, w: [120, 150, 180, 160]}
+      - {en: Yaotl, ru: Яотль, w: [120, 150, 180, 160]}
+      - {en: Yatzil, ru: Ятсиль, w: [120, 150, 180, 160]}
+      - {en: Ikal, ru: Икаль, w: [120, 150, 180, 160]}
+      - {en: Eréndira, ru: Эрендира, w: [120, 150, 180, 160]}
+    last:
+      - {en: Pech, ru: Печ, wt: 10000}
+      - {en: Canul, ru: Канул, wt: 6071}
+      - {en: Chan, ru: Чан, wt: 4534}
+      - {en: May, ru: Мэй, wt: 3686}
+      - {en: Poot, ru: Пут, wt: 3139}
+      - {en: Uc, ru: Ук, wt: 2753}
+      - {en: Balam, ru: Балам, wt: 2463}
+      - {en: Canché, ru: Канче, wt: 2238}
+      - {en: Chi, ru: Чи, wt: 2056}
+      - {en: Chuc, ru: Чук, wt: 1905}
+      - {en: Cocom, ru: Коком, wt: 1779}
+      - {en: Dzib, ru: Дсиб, wt: 1671}
+      - {en: Dzul, ru: Дсул, wt: 1577}
+      - {en: Ek, ru: Ек, wt: 1496}
+      - {en: Hau, ru: Хау, wt: 1423}
+      - {en: Kú, ru: Ку, wt: 1358}
+      - {en: Moo, ru: Му, wt: 1300}
+      - {en: Nah, ru: Нах, wt: 1248}
+      - {en: Noh, ru: Нох, wt: 1200}
+      - {en: Pat, ru: Пат, wt: 1157}
+      - {en: Puc, ru: Пук, wt: 1117}
+      - {en: Sulub, ru: Сулуб, wt: 1080}
+      - {en: Tuz, ru: Тус, wt: 1046}
+      - {en: Tzab, ru: Тсаб, wt: 1014}
+      - {en: Uicab, ru: Уикаб, wt: 985}
+      - {en: Xool, ru: Ксул, wt: 958}
+      - {en: Yam, ru: Ям, wt: 932}
+      - {en: Yama, ru: Яма, wt: 908}
+      - {en: Hernandez, ru: Эрнандес, wt: 885}
+      - {en: Garcia, ru: Гарсия, wt: 864}
+      - {en: Martinez, ru: Мартинес, wt: 844}
+      - {en: Lopez, ru: Лопес, wt: 825}
+      - {en: Gonzalez, ru: Гонсалес, wt: 807}
+      - {en: Perez, ru: Перес, wt: 789}
+      - {en: Rodriguez, ru: Родригес, wt: 773}
+      - {en: Sanchez, ru: Санчес, wt: 758}
+      - {en: Ramirez, ru: Рамирес, wt: 743}
+      - {en: Cruz, ru: Крус, wt: 729}
+      - {en: Flores, ru: Флорес, wt: 715}
+      - {en: Gomez, ru: Гомес, wt: 702}
+      - {en: Morales, ru: Моралес, wt: 690}
+      - {en: Vazquez, ru: Васкес, wt: 678}
+      - {en: Jimenez, ru: Хименес, wt: 667}
+      - {en: Reyes, ru: Рейес, wt: 656}
+      - {en: Diaz, ru: Диас, wt: 645}
+      - {en: Torres, ru: Торрес, wt: 635}
+      - {en: Gutierrez, ru: Гутиеррес, wt: 625}
+      - {en: Ruiz, ru: Руис, wt: 616}
+      - {en: Mendoza, ru: Мендоса, wt: 607}
+      - {en: Aguilar, ru: Агуилар, wt: 598}
+      - {en: Ortiz, ru: Ортис, wt: 590}
+      - {en: Moreno, ru: Морено, wt: 581}
+      - {en: Castillo, ru: Кастильо, wt: 573}
+      - {en: Romero, ru: Ромеро, wt: 566}
+      - {en: Alvarez, ru: Алварес, wt: 558}
+      - {en: Mendez, ru: Мендес, wt: 551}
+      - {en: Chavez, ru: Чавес, wt: 544}
+      - {en: Rivera, ru: Ривера, wt: 537}
+      - {en: Juarez, ru: Хуарес, wt: 531}
+      - {en: Ramos, ru: Рамос, wt: 524}
+      - {en: Dominguez, ru: Домингуес, wt: 518}
+      - {en: Herrera, ru: Херрера, wt: 512}
+      - {en: Medina, ru: Медина, wt: 506}
+      - {en: Castro, ru: Кастро, wt: 501}
+      - {en: Vargas, ru: Варгас, wt: 495}
+      - {en: Guzman, ru: Гусман, wt: 490}
+      - {en: Velazquez, ru: Веласкес, wt: 484}
+      - {en: Muñoz, ru: Мунёс, wt: 479}
+      - {en: Rojas, ru: Рохас, wt: 474}
+      - {en: De la Cruz, ru: Де ла Крус, wt: 469}
+      - {en: Contreras, ru: Контрерас, wt: 465}
+      - {en: Salazar, ru: Саласар, wt: 460}
+      - {en: Luna, ru: Луна, wt: 455}
+      - {en: Ortega, ru: Ортега, wt: 451}
+      - {en: Santiago, ru: Сантиаго, wt: 447}
+      - {en: Guerrero, ru: Гуерреро, wt: 442}
+      - {en: Estrada, ru: Естрада, wt: 438}
+      - {en: Bautista, ru: Баутиста, wt: 434}
+      - {en: Cortes, ru: Кортес, wt: 430}
+      - {en: Soto, ru: Сото, wt: 426}
+      - {en: Tzunun, ru: Цунун, wt: 423}
+      - {en: Batz, ru: Бац, wt: 419}
+      - {en: Xol, ru: Шоль, wt: 415}
+  nigerian_hausa:
+    patronymic: arabic
+    first:
+      - {en: Ibrahim, ru: Ибрагим, w: [960, 940, 920, 900]}
+      - {en: Amina, ru: Амина, w: [960, 940, 920, 920]}
+      - {en: Musa, ru: Муса, w: [940, 920, 900, 880]}
+      - {en: Fatima, ru: Фатима, w: [960, 940, 940, 960]}
+      - {en: Abubakar, ru: Абубакар, w: [920, 900, 900, 920]}
+      - {en: Zainab, ru: Зайнаб, w: [940, 920, 920, 940]}
+      - {en: Muhammad, ru: Мухаммад, w: [940, 940, 960, 990]}
+      - {en: Aisha, ru: Аиша, w: [920, 920, 940, 980]}
+      - {en: Usman, ru: Усман, w: [920, 900, 880, 860]}
+      - {en: Hauwa, ru: Хаува, w: [940, 880, 800, 720]}
+      - {en: Sani, ru: Сани, w: [900, 880, 820, 740]}
+      - {en: Hadiza, ru: Хадиза, w: [920, 880, 820, 740]}
+      - {en: Yusuf, ru: Юсуф, w: [880, 880, 900, 920]}
+      - {en: Maryam, ru: Марьям, w: [860, 880, 920, 960]}
+      - {en: Abdullahi, ru: Абдуллахи, w: [920, 900, 880, 860]}
+      - {en: Halima, ru: Халима, w: [900, 860, 800, 740]}
+      - {en: Umar, ru: Умар, w: [860, 880, 900, 940]}
+      - {en: Bilkisu, ru: Билкису, w: [880, 860, 780, 680]}
+      - {en: Aliyu, ru: Алию, w: [880, 880, 860, 840]}
+      - {en: Khadija, ru: Хадиджа, w: [880, 880, 900, 940]}
+      - {en: Sadiq, ru: Садик, w: [640, 820, 900, 920]}
+      - {en: Safiya, ru: Сафия, w: [780, 820, 880, 920]}
+      - {en: Aminu, ru: Амину, w: [860, 880, 840, 780]}
+      - {en: Rukayya, ru: Рукайя, w: [820, 840, 860, 880]}
+      - {en: Bello, ru: Белло, w: [880, 860, 800, 740]}
+      - {en: "Asma'u", ru: Асмау, w: [840, 840, 860, 880]}
+      - {en: Kabiru, ru: Кабиру, w: [840, 860, 780, 680]}
+      - {en: Nafisa, ru: Нафиса, w: [720, 840, 860, 820]}
+      - {en: Farouk, ru: Фарук, w: [580, 780, 880, 920]}
+      - {en: Rahma, ru: Рахма, w: [640, 780, 880, 920]}
+      - {en: Khalifa, ru: Халифа, w: [420, 680, 860, 940]}
+      - {en: Sumayya, ru: Сумайя, w: [520, 720, 880, 940]}
+      - {en: Kabir, ru: Кабир, w: [120, 150, 180, 160]}
+      - {en: Hafsat, ru: Хафсат, w: [120, 150, 180, 160]}
+      - {en: Bashir, ru: Башир, w: [120, 150, 180, 160]}
+      - {en: Mariam, ru: Марьям, w: [120, 150, 180, 160]}
+    last:
+      - {en: Bello, ru: Белло, wt: 10000}
+      - {en: Abubakar, ru: Абубакар, wt: 6071}
+      - {en: Ibrahim, ru: Ибрахим, wt: 4534}
+      - {en: Musa, ru: Муса, wt: 3686}
+      - {en: Usman, ru: Усман, wt: 3139}
+      - {en: Mohammed, ru: Мохаммед, wt: 2753}
+      - {en: Abdullahi, ru: Абдуллахи, wt: 2463}
+      - {en: Sani, ru: Сани, wt: 2238}
+      - {en: Yusuf, ru: Юсуф, wt: 2056}
+      - {en: Aliyu, ru: Алию, wt: 1905}
+      - {en: Danladi, ru: Данлади, wt: 1779}
+      - {en: Dangote, ru: Данготе, wt: 1671}
+      - {en: Buhari, ru: Бухари, wt: 1577}
+      - {en: Atiku, ru: Атику, wt: 1496}
+      - {en: Sanusi, ru: Сануси, wt: 1423}
+      - {en: El-Rufai, ru: Ел-Руфай, wt: 1358}
+      - {en: Babangida, ru: Бабангида, wt: 1300}
+      - {en: Shagari, ru: Шагари, wt: 1248}
+      - {en: "Yar'Adua", ru: "Яр'Адуа", wt: 1200}
+      - {en: Tafawa-Balewa, ru: Тафава-Балева, wt: 1157}
+      - {en: Adamu, ru: Адаму, wt: 1117}
+      - {en: Ahmadu, ru: Ахмаду, wt: 1080}
+      - {en: Alhassan, ru: Алхассан, wt: 1046}
+      - {en: Aminu, ru: Амину, wt: 1014}
+      - {en: Auwal, ru: Аувал, wt: 985}
+      - {en: Bala, ru: Бала, wt: 958}
+      - {en: Balarabe, ru: Баларабе, wt: 932}
+      - {en: Bature, ru: Батуре, wt: 908}
+      - {en: Bayero, ru: Байеро, wt: 885}
+      - {en: Buba, ru: Буба, wt: 864}
+      - {en: Bukar, ru: Букар, wt: 844}
+      - {en: Danjuma, ru: Данюма, wt: 825}
+      - {en: Dantata, ru: Дантата, wt: 807}
+      - {en: Dauda, ru: Дауда, wt: 789}
+      - {en: Fagge, ru: Фагге, wt: 773}
+      - {en: Galadima, ru: Галадима, wt: 758}
+      - {en: Garba, ru: Гарба, wt: 743}
+      - {en: Gombe, ru: Гомбе, wt: 729}
+      - {en: Gumi, ru: Гуми, wt: 715}
+      - {en: Gwarzo, ru: Гварзо, wt: 702}
+      - {en: Habibu, ru: Хабибу, wt: 690}
+      - {en: Haliru, ru: Халиру, wt: 678}
+      - {en: Hamza, ru: Хамза, wt: 667}
+      - {en: Haruna, ru: Харуна, wt: 656}
+      - {en: Hassan, ru: Хассан, wt: 645}
+      - {en: Hussaini, ru: Хуссайни, wt: 635}
+      - {en: Idris, ru: Идрис, wt: 625}
+      - {en: Iliyasu, ru: Илиясу, wt: 616}
+      - {en: Inuwa, ru: Инува, wt: 607}
+      - {en: Isa, ru: Иса, wt: 598}
+      - {en: Isah, ru: Исах, wt: 590}
+      - {en: Ismail, ru: Исмайл, wt: 581}
+      - {en: Jibril, ru: Джибрил, wt: 573}
+      - {en: Jibrin, ru: Джибрин, wt: 566}
+      - {en: Kabiru, ru: Кабиру, wt: 558}
+      - {en: Kano, ru: Кано, wt: 551}
+      - {en: Katsina, ru: Кацина, wt: 544}
+      - {en: Lawan, ru: Лаван, wt: 537}
+      - {en: Lawal, ru: Лавал, wt: 531}
+      - {en: Maiduguri, ru: Майдугури, wt: 524}
+      - {en: Maikano, ru: Майкано, wt: 518}
+      - {en: Maina, ru: Майна, wt: 512}
+      - {en: Malam, ru: Малам, wt: 506}
+      - {en: Mamman, ru: Мамман, wt: 501}
+      - {en: Mansur, ru: Мансур, wt: 495}
+      - {en: Modibbo, ru: Модиббо, wt: 490}
+      - {en: Murtala, ru: Муртала, wt: 484}
+      - {en: Mustapha, ru: Мустафа, wt: 479}
+      - {en: Nuhu, ru: Нуху, wt: 474}
+      - {en: Rabiu, ru: Рабиу, wt: 469}
+      - {en: "Rufa'i", ru: "Руфа'и", wt: 465}
+      - {en: Sadiq, ru: Садик, wt: 460}
+      - {en: Saidu, ru: Сайду, wt: 455}
+      - {en: Salihu, ru: Салиху, wt: 451}
+      - {en: Salisu, ru: Салису, wt: 447}
+      - {en: Sambo, ru: Самбо, wt: 442}
+      - {en: Sarkin, ru: Саркин, wt: 438}
+      - {en: Shehu, ru: Шеху, wt: 434}
+      - {en: Shuaibu, ru: Шуайбу, wt: 430}
+      - {en: Suleiman, ru: Сулейман, wt: 426}
+  nigerian_igbo:
+    first:
+      - {en: Chukwuemeka, ru: Чуквуэмека, w: [880, 920, 860, 740]}
+      - {en: Ngozi, ru: Нгози, w: [960, 880, 640, 420]}
+      - {en: Chinedu, ru: Чинеду, w: [860, 940, 820, 640]}
+      - {en: Chidinma, ru: Чидинма, w: [680, 920, 880, 740]}
+      - {en: Nnamdi, ru: Ннамди, w: [900, 880, 760, 620]}
+      - {en: Amaka, ru: Амака, w: [840, 920, 760, 540]}
+      - {en: Ikenna, ru: Икенна, w: [780, 880, 840, 720]}
+      - {en: Adaeze, ru: Адаэзе, w: [780, 880, 860, 780]}
+      - {en: Chukwudi, ru: Чуквуди, w: [860, 900, 780, 620]}
+      - {en: Ifeoma, ru: Ифеома, w: [860, 900, 740, 520]}
+      - {en: Obinna, ru: Обинна, w: [740, 920, 860, 700]}
+      - {en: Chinyere, ru: Чиньере, w: [900, 880, 680, 460]}
+      - {en: Chidubem, ru: Чидубем, w: [340, 720, 920, 960]}
+      - {en: Chiamaka, ru: Чиамака, w: [540, 880, 940, 840]}
+      - {en: Chukwubuikem, ru: Чуквубуикем, w: [280, 640, 880, 940]}
+      - {en: Chisom, ru: Чисом, w: [320, 740, 960, 900]}
+      - {en: Somtochukwu, ru: Сомточукву, w: [180, 520, 920, 980]}
+      - {en: Chimamanda, ru: Чимаманда, w: [180, 480, 880, 960]}
+      - {en: Kamsiyochukwu, ru: Камсийочукву, w: [120, 380, 880, 960]}
+      - {en: Kosisochukwu, ru: Косисочукву, w: [120, 380, 860, 980]}
+      - {en: Chibuzo, ru: Чибузо, w: [760, 860, 800, 680]}
+      - {en: Munachimso, ru: Муначимсо, w: [100, 340, 840, 960]}
+      - {en: Uchenna, ru: Ученна, w: [800, 880, 820, 700]}
+      - {en: Amarachi, ru: Амарачи, w: [420, 820, 920, 860]}
+      - {en: Kelechi, ru: Келечи, w: [680, 860, 880, 820]}
+      - {en: Chizoba, ru: Чизоба, w: [740, 860, 800, 660]}
+      - {en: Emeka, ru: Эмека, w: [880, 920, 820, 680]}
+      - {en: Ugochi, ru: Угочи, w: [780, 840, 780, 660]}
+      - {en: Tochukwu, ru: Точукву, w: [620, 860, 860, 760]}
+      - {en: Nneka, ru: Ннека, w: [880, 860, 720, 560]}
+      - {en: Chijioke, ru: Чиджиоке, w: [780, 860, 780, 640]}
+      - {en: Ogechi, ru: Огечи, w: [720, 860, 820, 680]}
+      - {en: Ikechukwu, ru: Икечукву, w: [120, 150, 180, 160]}
+      - {en: Uchenna, ru: Ученна, w: [120, 150, 180, 160]}
+      - {en: Chidi, ru: Чиди, w: [120, 150, 180, 160]}
+      - {en: Amara, ru: Амара, w: [120, 150, 180, 160]}
+    last:
+      - {en: Okafor, ru: Окафор, wt: 10000}
+      - {en: Okonkwo, ru: Оконкво, wt: 6071}
+      - {en: Eze, ru: Езе, wt: 4534}
+      - {en: Nwosu, ru: Нвосу, wt: 3686}
+      - {en: Okeke, ru: Океке, wt: 3139}
+      - {en: Chukwu, ru: Чукву, wt: 2753}
+      - {en: Nwachukwu, ru: Нвачукву, wt: 2463}
+      - {en: Obi, ru: Оби, wt: 2238}
+      - {en: Onyeka, ru: Онека, wt: 2056}
+      - {en: Ibe, ru: Ибе, wt: 1905}
+      - {en: Achebe, ru: Ачебе, wt: 1779}
+      - {en: Adichie, ru: Адичие, wt: 1671}
+      - {en: Azikiwe, ru: Азикиве, wt: 1577}
+      - {en: Okoye, ru: Окойе, wt: 1496}
+      - {en: Okoli, ru: Околи, wt: 1423}
+      - {en: Umeh, ru: Умех, wt: 1358}
+      - {en: Uche, ru: Уче, wt: 1300}
+      - {en: Nnamdi, ru: Ннамди, wt: 1248}
+      - {en: Igwe, ru: Игве, wt: 1200}
+      - {en: Nwafor, ru: Нвафор, wt: 1157}
+      - {en: Agwu, ru: Агву, wt: 1117}
+      - {en: Ajaero, ru: Аяеро, wt: 1080}
+      - {en: Akunyili, ru: Акунйили, wt: 1046}
+      - {en: Amadi, ru: Амади, wt: 1014}
+      - {en: Anadu, ru: Анаду, wt: 985}
+      - {en: Anagbogu, ru: Анагбогу, wt: 958}
+      - {en: Anyanwu, ru: Анянву, wt: 932}
+      - {en: Asika, ru: Асика, wt: 908}
+      - {en: Azu, ru: Азу, wt: 885}
+      - {en: Chidi, ru: Чиди, wt: 864}
+      - {en: Chikwendu, ru: Чиквенду, wt: 844}
+      - {en: Chime, ru: Чиме, wt: 825}
+      - {en: Chukwuma, ru: Чуквума, wt: 807}
+      - {en: Dike, ru: Дике, wt: 789}
+      - {en: Ebele, ru: Ебеле, wt: 773}
+      - {en: Eboh, ru: Ебох, wt: 758}
+      - {en: Echefu, ru: Ечефу, wt: 743}
+      - {en: Egbuna, ru: Егбуна, wt: 729}
+      - {en: Ejiofor, ru: Еджиофор, wt: 715}
+      - {en: Eke, ru: Еке, wt: 702}
+      - {en: Ekwueme, ru: Еквуеме, wt: 690}
+      - {en: Elumelu, ru: Елумелу, wt: 678}
+      - {en: Emenike, ru: Еменике, wt: 667}
+      - {en: Ene, ru: Ене, wt: 656}
+      - {en: Enwerem, ru: Енверем, wt: 645}
+      - {en: Ezeani, ru: Езеани, wt: 635}
+      - {en: Ezekwesili, ru: Езеквесили, wt: 625}
+      - {en: Ezeh, ru: Езех, wt: 616}
+      - {en: Ibekwe, ru: Ибекве, wt: 607}
+      - {en: Ifeanyi, ru: Ифеанйи, wt: 598}
+      - {en: Igbokwe, ru: Игбокве, wt: 590}
+      - {en: Iheanacho, ru: Ихеаначо, wt: 581}
+      - {en: Ihejirika, ru: Ихеджирика, wt: 573}
+      - {en: Ikedife, ru: Икедифе, wt: 566}
+      - {en: Ikpeazu, ru: Икпеазу, wt: 558}
+      - {en: Iloh, ru: Илох, wt: 551}
+      - {en: Iwobi, ru: Ивоби, wt: 544}
+      - {en: Iwu, ru: Иву, wt: 537}
+      - {en: Kalu, ru: Калу, wt: 531}
+      - {en: Kanu, ru: Кану, wt: 524}
+      - {en: Madu, ru: Маду, wt: 518}
+      - {en: Mba, ru: Мба, wt: 512}
+      - {en: Mbakwe, ru: Мбакве, wt: 506}
+      - {en: Mbanefo, ru: Мбанефо, wt: 501}
+      - {en: Ndiokwere, ru: Ндиоквере, wt: 495}
+      - {en: Nduka, ru: Ндука, wt: 490}
+      - {en: Njoku, ru: Нйоку, wt: 484}
+      - {en: Nkem, ru: Нкем, wt: 479}
+      - {en: Nnadi, ru: Ннади, wt: 474}
+      - {en: Nnaji, ru: Ннаджи, wt: 469}
+      - {en: Nnamani, ru: Ннамани, wt: 465}
+      - {en: Nwankwo, ru: Нванкво, wt: 460}
+      - {en: Nwanze, ru: Нванзе, wt: 455}
+      - {en: Nweke, ru: Нвеке, wt: 451}
+      - {en: Nwigwe, ru: Нвигве, wt: 447}
+      - {en: Nwodo, ru: Нводо, wt: 442}
+      - {en: Nwogu, ru: Нвогу, wt: 438}
+      - {en: Nwokolo, ru: Нвоколо, wt: 434}
+      - {en: Obiano, ru: Обиано, wt: 430}
+      - {en: Udeh, ru: Уде, wt: 426}
+  nigerian_yoruba:
+    honorific: yoruba_twin
+    first:
+      - {en: Babatunde, ru: Бабатунде, w: [960, 880, 720, 560]}
+      - {en: Folake, ru: Фолаке, w: [940, 840, 580, 360]}
+      - {en: Olusegun, ru: Олусегун, w: [940, 840, 640, 460]}
+      - {en: Funke, ru: Функе, w: [920, 860, 620, 380]}
+      - {en: Adebayo, ru: Адебайо, w: [920, 860, 760, 640]}
+      - {en: Yewande, ru: Йеванде, w: [880, 860, 720, 560]}
+      - {en: Oluwaseun, ru: Олувасеун, w: [580, 920, 880, 720]}
+      - {en: Yetunde, ru: Йетунде, w: [920, 840, 640, 440]}
+      - {en: Tunde, ru: Тунде, w: [880, 860, 740, 600]}
+      - {en: Adebisi, ru: Адебиси, w: [860, 820, 660, 480]}
+      - {en: Adekunle, ru: Адекунле, w: [860, 880, 780, 660]}
+      - {en: Bukola, ru: Букола, w: [740, 900, 780, 560]}
+      - {en: Ayodeji, ru: Айодеджи, w: [540, 860, 900, 820]}
+      - {en: Temitope, ru: Темитопе, w: [580, 880, 880, 760]}
+      - {en: Oluwafemi, ru: Олувафеми, w: [620, 880, 860, 760]}
+      - {en: Oluwatosin, ru: Олуватосин, w: [480, 880, 920, 800]}
+      - {en: Oluwatobi, ru: Олуватоби, w: [340, 780, 940, 880]}
+      - {en: Toluwanimi, ru: Толуваними, w: [180, 560, 920, 960]}
+      - {en: Olamide, ru: Оламиде, w: [280, 740, 960, 940]}
+      - {en: Tiwatope, ru: Тиватопе, w: [220, 620, 900, 940]}
+      - {en: Ayomide, ru: Айомиде, w: [240, 680, 940, 960]}
+      - {en: Ifeoluwa, ru: Ифеолува, w: [240, 640, 940, 980]}
+      - {en: Iremide, ru: Иремиде, w: [140, 420, 860, 980]}
+      - {en: Anjolaoluwa, ru: Анджолаолува, w: [120, 380, 860, 960]}
+      - {en: Inioluwa, ru: Иниолува, w: [120, 380, 840, 960]}
+      - {en: Simisola, ru: Симисола, w: [280, 640, 900, 920]}
+      - {en: Damilola, ru: Дамилола, w: [360, 820, 900, 780]}
+      - {en: Oluwabukola, ru: Олувабукола, w: [620, 860, 820, 680]}
+      - {en: Oluwadamilare, ru: Олувадамиларе, w: [260, 680, 880, 860]}
+      - {en: Morenike, ru: Моренике, w: [820, 800, 720, 640]}
+      - {en: Femi, ru: Феми, w: [780, 860, 820, 720]}
+      - {en: Abisola, ru: Абисола, w: [680, 840, 840, 760]}
+      - {en: Segun, ru: Сегун, w: [860, 840, 720, 560]}
+      - {en: Eniola, ru: Эниола, w: [360, 720, 920, 940]}
+      - {en: Wale, ru: Вале, w: [820, 860, 760, 640]}
+      - {en: Oluwadarasimi, ru: Олувадарасими, w: [140, 420, 840, 960]}
+      - {en: Folorunsho, ru: Фолоруншо, w: [840, 780, 640, 520]}
+      - {en: Omolara, ru: Омолара, w: [800, 820, 720, 580]}
+      - {en: Oluwatobiloba, ru: Олуватобилоба, w: [240, 620, 880, 920]}
+      - {en: Titilayo, ru: Титилайо, w: [860, 840, 680, 520]}
+      - {en: Kayode, ru: Кайоде, w: [120, 150, 180, 160]}
+      - {en: Bolanle, ru: Боланле, w: [120, 150, 180, 160]}
+      - {en: Ayodele, ru: Айоделе, w: [120, 150, 180, 160]}
+      - {en: Kemi, ru: Кеми, w: [120, 150, 180, 160]}
+    last:
+      - {en: Adeyemi, ru: Адейеми, wt: 10000}
+      - {en: Ogunleye, ru: Огунлейе, wt: 5987}
+      - {en: Adebayo, ru: Адебайо, wt: 4435}
+      - {en: Balogun, ru: Балогун, wt: 3585}
+      - {en: Oladipo, ru: Оладипо, wt: 3039}
+      - {en: Akinola, ru: Акинола, wt: 2656}
+      - {en: Oluwole, ru: Олуволе, wt: 2369}
+      - {en: Bamidele, ru: Бамиделе, wt: 2146}
+      - {en: Fashola, ru: Фашола, wt: 1967}
+      - {en: Tinubu, ru: Тинубу, wt: 1820}
+      - {en: Obasanjo, ru: Обасанйо, wt: 1696}
+      - {en: Soyinka, ru: Сойинка, wt: 1590}
+      - {en: Adeniyi, ru: Аденийи, wt: 1499}
+      - {en: Adegoke, ru: Адегоке, wt: 1419}
+      - {en: Adelaja, ru: Аделая, wt: 1348}
+      - {en: Ademola, ru: Адемола, wt: 1285}
+      - {en: Adeola, ru: Адеола, wt: 1229}
+      - {en: Adesina, ru: Адесина, wt: 1178}
+      - {en: Adewale, ru: Адевале, wt: 1132}
+      - {en: Adewumi, ru: Адевуми, wt: 1090}
+      - {en: Agbaje, ru: Агбадже, wt: 1051}
+      - {en: Ajayi, ru: Аяйи, wt: 1015}
+      - {en: Akande, ru: Аканде, wt: 982}
+      - {en: Akinbiyi, ru: Акинбийи, wt: 952}
+      - {en: Akindipe, ru: Акиндипе, wt: 924}
+      - {en: Akinfenwa, ru: Акинфенва, wt: 897}
+      - {en: Akinloye, ru: Акинлойе, wt: 873}
+      - {en: Akinrinade, ru: Акинринаде, wt: 849}
+      - {en: Akinsanya, ru: Акинсаня, wt: 828}
+      - {en: Akintola, ru: Акинтола, wt: 807}
+      - {en: Akinwande, ru: Акинванде, wt: 788}
+      - {en: Alabi, ru: Алаби, wt: 769}
+      - {en: Alade, ru: Аладе, wt: 752}
+      - {en: Aluko, ru: Алуко, wt: 736}
+      - {en: Amusan, ru: Амусан, wt: 720}
+      - {en: Animashaun, ru: Анимашаун, wt: 705}
+      - {en: Aofolaju, ru: Аофолаю, wt: 691}
+      - {en: Aremu, ru: Арему, wt: 678}
+      - {en: Arogundade, ru: Арогундаде, wt: 665}
+      - {en: Arowolo, ru: Ароволо, wt: 652}
+      - {en: Asiyanbi, ru: Асиянби, wt: 641}
+      - {en: Awolowo, ru: Аволово, wt: 629}
+      - {en: Ayinde, ru: Айинде, wt: 618}
+      - {en: Ayodele, ru: Айоделе, wt: 608}
+      - {en: Babalola, ru: Бабалола, wt: 598}
+      - {en: Babatunde, ru: Бабатунде, wt: 588}
+      - {en: Badmus, ru: Бадмус, wt: 579}
+      - {en: Bakare, ru: Бакаре, wt: 570}
+      - {en: Bamgbose, ru: Бамгбосе, wt: 561}
+      - {en: Banjo, ru: Банйо, wt: 553}
+      - {en: Bello, ru: Белло, wt: 545}
+      - {en: Coker, ru: Кокер, wt: 537}
+      - {en: Dada, ru: Дада, wt: 530}
+      - {en: Dairo, ru: Дайро, wt: 522}
+      - {en: Dawodu, ru: Даводу, wt: 515}
+      - {en: Elegbede, ru: Елегбеде, wt: 509}
+      - {en: Esho, ru: Ешо, wt: 502}
+      - {en: Fadahunsi, ru: Фадахунси, wt: 496}
+      - {en: Fagbemi, ru: Фагбеми, wt: 489}
+      - {en: Fajuyi, ru: Фаюйи, wt: 483}
+      - {en: Falana, ru: Фалана, wt: 477}
+      - {en: Falola, ru: Фалола, wt: 472}
+      - {en: Fani-Kayode, ru: Фани-Кайоде, wt: 466}
+      - {en: Fasanya, ru: Фасаня, wt: 461}
+      - {en: Fatoki, ru: Фатоки, wt: 455}
+      - {en: Fayemi, ru: Файеми, wt: 450}
+      - {en: Folorunsho, ru: Фолоруншо, wt: 445}
+      - {en: Gbadamosi, ru: Гбадамоси, wt: 440}
+      - {en: Gbolahan, ru: Гболахан, wt: 436}
+      - {en: George, ru: Джордж, wt: 431}
+      - {en: Ibrahim, ru: Ибрахим, wt: 427}
+      - {en: Idowu, ru: Идову, wt: 422}
+      - {en: Ige, ru: Иге, wt: 418}
+      - {en: Jayeola, ru: Яеола, wt: 414}
+      - {en: Jegede, ru: Джегеде, wt: 410}
+      - {en: Johnson, ru: Джонсон, wt: 406}
+      - {en: Kalejaiye, ru: Калеяие, wt: 402}
+      - {en: Kasali, ru: Касали, wt: 398}
+      - {en: Kayode, ru: Кайоде, wt: 394}
+      - {en: Kolawole, ru: Колаволе, wt: 391}
+      - {en: Kuti, ru: Кути, wt: 387}
+      - {en: Ladele, ru: Ладеле, wt: 384}
+      - {en: Ladipo, ru: Ладипо, wt: 380}
+      - {en: Lawal, ru: Лавал, wt: 377}
+      - {en: Macaulay, ru: Макаулай, wt: 373}
+      - {en: Makanjuola, ru: Маканюола, wt: 370}
+      - {en: Martins, ru: Мартинс, wt: 367}
+      - {en: Odubela, ru: Одубела, wt: 364}
+      - {en: Odunsi, ru: Одунси, wt: 361}
+      - {en: Oduwole, ru: Одуволе, wt: 358}
+      - {en: Ogunbanjo, ru: Огунбанйо, wt: 355}
+      - {en: Ogunbiyi, ru: Огунбийи, wt: 352}
+      - {en: Ogundele, ru: Огунделе, wt: 349}
+      - {en: Ogundipe, ru: Огундипе, wt: 347}
+      - {en: Ogunjobi, ru: Огунйоби, wt: 344}
+      - {en: Ogunkoya, ru: Огункойа, wt: 341}
+      - {en: Ogunlana, ru: Огунлана, wt: 339}
+      - {en: Ogunmokun, ru: Огунмокун, wt: 336}
+      - {en: Ogunniyi, ru: Огуннийи, wt: 334}
+      - {en: Ogunrinde, ru: Огунринде, wt: 331}
+      - {en: Ogunsanya, ru: Огунсаня, wt: 329}
+      - {en: Ogunsola, ru: Огунсола, wt: 326}
+      - {en: Oguntade, ru: Огунтаде, wt: 324}
+      - {en: Oguntona, ru: Огунтона, wt: 322}
+      - {en: Ogunyemi, ru: Огунеми, wt: 319}
+      - {en: Ojo, ru: Ойо, wt: 317}
+      - {en: Oke, ru: Оке, wt: 315}
+      - {en: Okeowo, ru: Океово, wt: 313}
+      - {en: Olabisi, ru: Олабиси, wt: 311}
+      - {en: Oladapo, ru: Оладапо, wt: 309}
+      - {en: Oladele, ru: Оладеле, wt: 307}
+      - {en: Oladimeji, ru: Оладимеджи, wt: 304}
+      - {en: Olafimihan, ru: Олафимихан, wt: 302}
+      - {en: Olajide, ru: Оладжиде, wt: 301}
+      - {en: Olaleye, ru: Олалейе, wt: 299}
+      - {en: Olanrewaju, ru: Оланреваю, wt: 297}
+      - {en: Olaoluwa, ru: Олаолува, wt: 295}
+      - {en: Olapade, ru: Олападе, wt: 293}
+      - {en: Olarinoye, ru: Оларинойе, wt: 291}
+      - {en: Olatunbosun, ru: Олатунбосун, wt: 289}
+      - {en: Olatunde, ru: Олатунде, wt: 288}
+      - {en: Olatunji, ru: Олатунджи, wt: 286}
+      - {en: Olawale, ru: Олавале, wt: 284}
+      - {en: Olayemi, ru: Олайеми, wt: 282}
+      - {en: Olayinka, ru: Олайинка, wt: 281}
+      - {en: Olokun, ru: Олокун, wt: 279}
+      - {en: Olomola, ru: Оломола, wt: 277}
+      - {en: Olorunfemi, ru: Олорунфеми, wt: 276}
+      - {en: Olowokere, ru: Оловокере, wt: 274}
+      - {en: Oloyede, ru: Олойеде, wt: 273}
+      - {en: Olubunmi, ru: Олубунми, wt: 271}
+      - {en: Olufemi, ru: Олуфеми, wt: 270}
+      - {en: Olugbenga, ru: Олугбенга, wt: 268}
+      - {en: Olukoya, ru: Олукойа, wt: 267}
+      - {en: Olumide, ru: Олумиде, wt: 265}
+      - {en: Olunloyo, ru: Олунлойо, wt: 264}
+      - {en: Olusanya, ru: Олусаня, wt: 262}
+      - {en: Olusegun, ru: Олусегун, wt: 261}
+      - {en: Olusola, ru: Олусола, wt: 260}
+      - {en: Olutoye, ru: Олутойе, wt: 258}
+      - {en: Oluwaseun, ru: Олувасеун, wt: 257}
+      - {en: Oluwatobi, ru: Олуватоби, wt: 255}
+      - {en: Omidiran, ru: Омидиран, wt: 254}
+      - {en: Omisore, ru: Омисоре, wt: 253}
+      - {en: Omobolanle, ru: Омоболанле, wt: 252}
+      - {en: Omolade, ru: Омоладе, wt: 250}
+      - {en: Omololu, ru: Омололу, wt: 249}
+      - {en: Omotayo, ru: Омотайо, wt: 248}
+      - {en: Omotola, ru: Омотола, wt: 247}
+      - {en: Omotosho, ru: Омотошо, wt: 245}
+      - {en: Onabolu, ru: Онаболу, wt: 244}
+      - {en: Onabanjo, ru: Онабанйо, wt: 243}
+      - {en: Oni, ru: Они, wt: 242}
+      - {en: Onifade, ru: Онифаде, wt: 241}
+      - {en: Onoja, ru: Оноя, wt: 239}
+      - {en: Opadokun, ru: Опадокун, wt: 238}
+      - {en: Opebiyi, ru: Опебийи, wt: 237}
+      - {en: Orimoloye, ru: Оримолойе, wt: 236}
+      - {en: Oshin, ru: Ошин, wt: 235}
+      - {en: Oshinowo, ru: Ошиново, wt: 234}
+      - {en: Osibajo, ru: Осибайо, wt: 233}
+      - {en: Osinbajo, ru: Осинбайо, wt: 232}
+      - {en: Osofisan, ru: Ософисан, wt: 231}
+      - {en: Osundare, ru: Осундаре, wt: 230}
+      - {en: Otedola, ru: Отедола, wt: 229}
+      - {en: Owolabi, ru: Оволаби, wt: 228}
+      - {en: Owoyemi, ru: Овойеми, wt: 227}
+      - {en: Oyebanji, ru: Ойебанджи, wt: 226}
+      - {en: Oyedeji, ru: Ойедеджи, wt: 225}
+      - {en: Oyedele, ru: Ойеделе, wt: 224}
+      - {en: Oyedepo, ru: Ойедепо, wt: 223}
+      - {en: Oyekan, ru: Ойекан, wt: 222}
+      - {en: Oyekanmi, ru: Ойеканми, wt: 221}
+      - {en: Oyelade, ru: Ойеладе, wt: 220}
+      - {en: Oyeleke, ru: Ойелеке, wt: 219}
+      - {en: Oyelowo, ru: Ойелово, wt: 218}
+      - {en: Oyeniyi, ru: Ойенийи, wt: 217}
+      - {en: Oyenuga, ru: Ойенуга, wt: 216}
+      - {en: Oyerinde, ru: Ойеринде, wt: 215}
+      - {en: Oyesanya, ru: Ойесаня, wt: 214}
+      - {en: Oyetola, ru: Ойетола, wt: 213}
+      - {en: Oyewole, ru: Ойеволе, wt: 213}
+      - {en: Phillips, ru: Филлипс, wt: 212}
+      - {en: Ransome-Kuti, ru: Рансоме-Кути, wt: 211}
+      - {en: Salami, ru: Салами, wt: 210}
+      - {en: Sanusi, ru: Сануси, wt: 209}
+      - {en: Shitta-Bey, ru: Шитта-Бей, wt: 208}
+      - {en: Shodeinde, ru: Шодейнде, wt: 208}
+      - {en: Shonekan, ru: Шонекан, wt: 207}
+      - {en: Sodipo, ru: Содипо, wt: 206}
+      - {en: Sogunle, ru: Согунле, wt: 205}
+      - {en: Solanke, ru: Соланке, wt: 204}
+      - {en: Sule, ru: Суле, wt: 204}
+      - {en: Taiwo, ru: Тайво, wt: 203}
+      - {en: Kehinde, ru: Кехинде, wt: 202}
+      - {en: Tella, ru: Телла, wt: 201}
+      - {en: Thomas, ru: Томас, wt: 200}
+      - {en: Williams, ru: Уильямс, wt: 200}
+      - {en: Yusuf, ru: Юсуф, wt: 199}
+      - {en: Zacchaeus, ru: Закчаеус, wt: 198}
+      - {en: Adebisi, ru: Адебиси, wt: 198}
+  pacific:
+    first:
+      - {en: Sione, ru: Сионе, w: [940, 900, 840, 780]}
+      - {en: Moana, ru: Моана, w: [820, 860, 900, 940]}
+      - {en: Tevita, ru: Тевита, w: [920, 880, 820, 760]}
+      - {en: Aroha, ru: Ароха, w: [880, 880, 860, 840]}
+      - {en: Tama, ru: Тама, w: [860, 840, 820, 800]}
+      - {en: Maia, ru: Майя, w: [420, 680, 940, 980]}
+      - {en: Manaia, ru: Манайя, w: [520, 740, 900, 940]}
+      - {en: Tia, ru: Тиа, w: [540, 780, 880, 860]}
+      - {en: Nikau, ru: Никау, w: [440, 680, 880, 960]}
+      - {en: Mele, ru: Меле, w: [940, 900, 840, 780]}
+      - {en: Ariki, ru: Арики, w: [560, 740, 880, 920]}
+      - {en: Sina, ru: Сина, w: [920, 880, 820, 760]}
+      - {en: Tane, ru: Тане, w: [680, 780, 860, 880]}
+      - {en: Leilani, ru: Лейлани, w: [680, 820, 900, 940]}
+      - {en: Iosefo, ru: Иосефо, w: [880, 840, 780, 720]}
+      - {en: Malia, ru: Малия, w: [780, 840, 880, 900]}
+      - {en: Pita, ru: Пита, w: [900, 840, 740, 660]}
+      - {en: Kora, ru: Кора, w: [380, 640, 840, 920]}
+      - {en: Viliami, ru: Вилиами, w: [880, 840, 780, 740]}
+      - {en: Anahera, ru: Анахера, w: [560, 740, 880, 920]}
+      - {en: Malakai, ru: Малакай, w: [640, 780, 880, 920]}
+      - {en: Kaia, ru: Кайя, w: [260, 540, 860, 960]}
+      - {en: Koa, ru: Коа, w: [240, 480, 840, 960]}
+      - {en: Lani, ru: Лани, w: [720, 820, 860, 880]}
+      - {en: Kai, ru: Кай, w: [220, 460, 860, 980]}
+      - {en: Mere, ru: Мере, w: [920, 860, 760, 680]}
+      - {en: Mikaere, ru: Микаэре, w: [620, 760, 840, 860]}
+      - {en: Ana, ru: Ана, w: [900, 880, 840, 820]}
+      - {en: Jone, ru: Джоне, w: [900, 860, 780, 720]}
+      - {en: Talia, ru: Талия, w: [480, 740, 880, 900]}
+      - {en: Semi, ru: Семи, w: [860, 840, 780, 740]}
+      - {en: Marama, ru: Марама, w: [780, 800, 820, 840]}
+      - {en: Manu, ru: Ману, w: [120, 150, 180, 160]}
+      - {en: Langi, ru: Ланги, w: [120, 150, 180, 160]}
+      - {en: Kava, ru: Кава, w: [120, 150, 180, 160]}
+      - {en: Fetu, ru: Фету, w: [120, 150, 180, 160]}
+    last:
+      - {en: Tuilagi, ru: Туилаги, wt: 10000}
+      - {en: Lomu, ru: Лому, wt: 6071}
+      - {en: Umaga, ru: Умага, wt: 4534}
+      - {en: Savea, ru: Савеа, wt: 3686}
+      - {en: Kaino, ru: Кайно, wt: 3139}
+      - {en: Mealamu, ru: Меаламу, wt: 2753}
+      - {en: Nonu, ru: Нону, wt: 2463}
+      - {en: Fifita, ru: Фифита, wt: 2238}
+      - {en: Taumalolo, ru: Таумалоло, wt: 2056}
+      - {en: Vunipola, ru: Вунипола, wt: 1905}
+      - {en: Faletau, ru: Фалетау, wt: 1779}
+      - {en: Folau, ru: Фолау, wt: 1671}
+      - {en: Kerevi, ru: Кереви, wt: 1577}
+      - {en: Kuridrani, ru: Куридрани, wt: 1496}
+      - {en: Nadolo, ru: Надоло, wt: 1423}
+      - {en: Radradra, ru: Радрадра, wt: 1358}
+      - {en: Tuisova, ru: Туисова, wt: 1300}
+      - {en: Waqa, ru: Вака, wt: 1248}
+      - {en: Bainimarama, ru: Байнимарама, wt: 1200}
+      - {en: Rabuka, ru: Рабука, wt: 1157}
+      - {en: Mara, ru: Мара, wt: 1117}
+      - {en: Ganilau, ru: Ганилау, wt: 1080}
+      - {en: Cakobau, ru: Какобау, wt: 1046}
+      - {en: Naiqama, ru: Найкама, wt: 1014}
+      - {en: Koroibete, ru: Коройбете, wt: 985}
+      - {en: Serevi, ru: Сереви, wt: 958}
+      - {en: Mata, ru: Мата, wt: 932}
+      - {en: Nakarawa, ru: Накарава, wt: 908}
+      - {en: Yato, ru: Ято, wt: 885}
+      - {en: Botia, ru: Ботиа, wt: 864}
+      - {en: Tui, ru: Туи, wt: 844}
+      - {en: Vaka, ru: Вака, wt: 825}
+      - {en: Fale, ru: Фале, wt: 807}
+      - {en: Latu, ru: Лату, wt: 789}
+      - {en: Moala, ru: Моала, wt: 773}
+      - {en: Taufua, ru: Тауфуа, wt: 758}
+      - {en: Havili, ru: Хавили, wt: 743}
+      - {en: Pulu, ru: Пулу, wt: 729}
+      - {en: Piutau, ru: Пиутау, wt: 715}
+      - {en: Veainu, ru: Веайну, wt: 702}
+      - {en: Tonga, ru: Тонга, wt: 690}
+      - {en: Fonua, ru: Фонуа, wt: 678}
+      - {en: Koloamatangi, ru: Колоаматанги, wt: 667}
+      - {en: "Ma'afu", ru: "Ма'афу", wt: 656}
+      - {en: Mafi, ru: Мафи, wt: 645}
+      - {en: Manu, ru: Ману, wt: 635}
+      - {en: Naufahu, ru: Науфаху, wt: 625}
+      - {en: Ofa, ru: Офа, wt: 616}
+      - {en: Paongo, ru: Паонго, wt: 607}
+      - {en: Pelesikoti, ru: Пелесикоти, wt: 598}
+      - {en: Polota-Nau, ru: Полота-Нау, wt: 590}
+      - {en: Sika, ru: Сика, wt: 581}
+      - {en: Tameifuna, ru: Тамейфуна, wt: 573}
+      - {en: Taumoepeau, ru: Таумоепеау, wt: 566}
+      - {en: Tuitavake, ru: Туитаваке, wt: 558}
+      - {en: Vainikolo, ru: Вайниколо, wt: 551}
+      - {en: Fatialofa, ru: Фатиалофа, wt: 544}
+      - {en: Filipo, ru: Филипо, wt: 537}
+      - {en: Fotu, ru: Фоту, wt: 531}
+      - {en: Fuimaono, ru: Фуимаоно, wt: 524}
+      - {en: Ieremia, ru: Иеремиа, wt: 518}
+      - {en: Ioane, ru: Иоане, wt: 512}
+      - {en: Lam, ru: Лам, wt: 506}
+      - {en: Leota, ru: Леота, wt: 501}
+      - {en: Leuluai, ru: Леулуай, wt: 495}
+      - {en: Lima, ru: Лима, wt: 490}
+      - {en: Luatua, ru: Луатуа, wt: 484}
+      - {en: Mapusua, ru: Мапусуа, wt: 479}
+      - {en: Misa, ru: Миса, wt: 474}
+      - {en: Nanai, ru: Нанай, wt: 469}
+      - {en: Pisi, ru: Писи, wt: 465}
+      - {en: Poluleuligaga, ru: Полулеулигага, wt: 460}
+      - {en: Schwalger, ru: Швалгер, wt: 455}
+      - {en: "So'oialo", ru: "Со'ойало", wt: 451}
+      - {en: Tagicakibau, ru: Тагикакибау, wt: 447}
+      - {en: Taulafo, ru: Таулафо, wt: 442}
+      - {en: Tekori, ru: Текори, wt: 438}
+      - {en: "Ti'i", ru: "Ти'и", wt: 434}
+      - {en: Toleafoa, ru: Толеафоа, wt: 430}
+      - {en: Tuigamala, ru: Туигамала, wt: 426}
+      - {en: Tavita, ru: Тавита, wt: 423}
+      - {en: Malo, ru: Мало, wt: 419}
+      - {en: Ratu, ru: Рату, wt: 415}
+      - {en: Matai, ru: Матаи, wt: 412}
+      - {en: Koro, ru: Коро, wt: 408}
+  southern_african:
+    first:
+      - {en: Sipho, ru: Сипхо, w: [940, 880, 680, 480]}
+      - {en: Nomsa, ru: Номса, w: [960, 840, 520, 280]}
+      - {en: Thabo, ru: Тхабо, w: [920, 900, 780, 620]}
+      - {en: Thandiwe, ru: Тхандиве, w: [920, 860, 620, 380]}
+      - {en: Bongani, ru: Бонгани, w: [880, 900, 740, 540]}
+      - {en: Zanele, ru: Занеле, w: [860, 920, 680, 420]}
+      - {en: Mandla, ru: Мандла, w: [900, 860, 660, 460]}
+      - {en: Lerato, ru: Лерато, w: [780, 920, 840, 640]}
+      - {en: Siyabonga, ru: Сиябонга, w: [640, 920, 880, 720]}
+      - {en: Palesa, ru: Палеса, w: [640, 880, 860, 720]}
+      - {en: Kagiso, ru: Кагисо, w: [580, 880, 860, 740]}
+      - {en: Naledi, ru: Наледи, w: [480, 820, 920, 880]}
+      - {en: Lethabo, ru: Летхабо, w: [180, 520, 940, 990]}
+      - {en: Amahle, ru: Амахле, w: [140, 440, 920, 990]}
+      - {en: Junior, ru: Джуниор, w: [240, 640, 920, 960]}
+      - {en: Melokuhle, ru: Мелокухле, w: [120, 380, 880, 980]}
+      - {en: Lubanzi, ru: Лубанзи, w: [80, 260, 780, 980]}
+      - {en: Lethabo, ru: Летхабо, w: [160, 480, 920, 960]}
+      - {en: Melokuhle, ru: Мелокухле, w: [120, 380, 880, 960]}
+      - {en: Rethabile, ru: Ретхабиле, w: [180, 520, 880, 940]}
+      - {en: Bandile, ru: Бандиле, w: [220, 560, 880, 920]}
+      - {en: Omphile, ru: Омпхиле, w: [140, 440, 860, 940]}
+      - {en: Sibusiso, ru: Сибусисо, w: [680, 880, 840, 680]}
+      - {en: Minenhle, ru: Миненхле, w: [180, 520, 900, 920]}
+      - {en: Tshepo, ru: Тшепо, w: [720, 900, 820, 640]}
+      - {en: Ayanda, ru: Аянда, w: [340, 780, 920, 840]}
+      - {en: Karabo, ru: Карабо, w: [440, 820, 920, 860]}
+      - {en: Buhle, ru: Бухле, w: [420, 780, 880, 860]}
+      - {en: Lwazi, ru: Лвази, w: [360, 740, 880, 840]}
+      - {en: Nomvula, ru: Номвула, w: [880, 800, 560, 340]}
+      - {en: Anele, ru: Анеле, w: [320, 720, 880, 860]}
+      - {en: Kgomotso, ru: Кгомотсо, w: [680, 860, 800, 640]}
+      - {en: Tendai, ru: Тендаи, w: [120, 150, 180, 160]}
+      - {en: Lindiwe, ru: Линдиве, w: [120, 150, 180, 160]}
+      - {en: Kudzanai, ru: Кудзанаи, w: [120, 150, 180, 160]}
+      - {en: Rudo, ru: Рудо, w: [120, 150, 180, 160]}
+    last:
+      - {en: Dlamini, ru: Дламини, wt: 10000}
+      - {en: Nkosi, ru: Нкоси, wt: 6071}
+      - {en: Ndlovu, ru: Ндлову, wt: 4534}
+      - {en: Khumalo, ru: Хумало, wt: 3686}
+      - {en: Sithole, ru: Ситоле, wt: 3139}
+      - {en: Mokoena, ru: Мокоена, wt: 2753}
+      - {en: Mthembu, ru: Мтембу, wt: 2463}
+      - {en: Ngcobo, ru: Нгкобо, wt: 2238}
+      - {en: Zulu, ru: Зулу, wt: 2056}
+      - {en: Mkhize, ru: Мхизе, wt: 1905}
+      - {en: Mahlangu, ru: Махлангу, wt: 1779}
+      - {en: Mabaso, ru: Мабасо, wt: 1671}
+      - {en: Maseko, ru: Масеко, wt: 1577}
+      - {en: Mabuza, ru: Мабуза, wt: 1496}
+      - {en: Motaung, ru: Мотаунг, wt: 1423}
+      - {en: Molefe, ru: Молефе, wt: 1358}
+      - {en: Modise, ru: Модисе, wt: 1300}
+      - {en: Mofokeng, ru: Мофокенг, wt: 1248}
+      - {en: Tshabalala, ru: Цхабалала, wt: 1200}
+      - {en: Zuma, ru: Зума, wt: 1157}
+      - {en: Mandela, ru: Мандела, wt: 1117}
+      - {en: Ramaphosa, ru: Рамафоса, wt: 1080}
+      - {en: Mbeki, ru: Мбеки, wt: 1046}
+      - {en: Tutu, ru: Туту, wt: 1014}
+      - {en: Biko, ru: Бико, wt: 985}
+      - {en: Sisulu, ru: Сисулу, wt: 958}
+      - {en: Tambo, ru: Тамбо, wt: 932}
+      - {en: Hani, ru: Хани, wt: 908}
+      - {en: Motsepe, ru: Моцепе, wt: 885}
+      - {en: Masekela, ru: Масекела, wt: 864}
+      - {en: Gumede, ru: Гумеде, wt: 844}
+      - {en: Cele, ru: Келе, wt: 825}
+      - {en: Buthelezi, ru: Бутелези, wt: 807}
+      - {en: Zungu, ru: Зунгу, wt: 789}
+      - {en: Zwane, ru: Зване, wt: 773}
+      - {en: Radebe, ru: Радебе, wt: 758}
+      - {en: Shabalala, ru: Шабалала, wt: 743}
+      - {en: Sibeko, ru: Сибеко, wt: 729}
+      - {en: Sibiya, ru: Сибия, wt: 715}
+      - {en: Simelane, ru: Симелане, wt: 702}
+      - {en: Vilakazi, ru: Вилакази, wt: 690}
+      - {en: Xaba, ru: Ксаба, wt: 678}
+      - {en: Xulu, ru: Ксулу, wt: 667}
+      - {en: Ntuli, ru: Нтули, wt: 656}
+      - {en: Ngubane, ru: Нгубане, wt: 645}
+      - {en: Ngwenya, ru: Нгвеня, wt: 635}
+      - {en: Mhlongo, ru: Мхлонго, wt: 625}
+      - {en: Mchunu, ru: Мчуну, wt: 616}
+      - {en: Mdletshe, ru: Мдлецхе, wt: 607}
+      - {en: Mbatha, ru: Мбата, wt: 598}
+      - {en: Mbonambi, ru: Мбонамби, wt: 590}
+      - {en: Mngomezulu, ru: Мнгомезулу, wt: 581}
+      - {en: Mnguni, ru: Мнгуни, wt: 573}
+      - {en: Mntambo, ru: Мнтамбо, wt: 566}
+      - {en: Mnyandu, ru: Мнянду, wt: 558}
+      - {en: Mpungose, ru: Мпунгосе, wt: 551}
+      - {en: Msibi, ru: Мсиби, wt: 544}
+      - {en: Msomi, ru: Мсоми, wt: 537}
+      - {en: Mthethwa, ru: Мтетва, wt: 531}
+      - {en: Mtshali, ru: Мцхали, wt: 524}
+      - {en: Myeni, ru: Мени, wt: 518}
+      - {en: Naidoo, ru: Найду, wt: 512}
+      - {en: Pillay, ru: Пиллай, wt: 506}
+      - {en: Govender, ru: Говендер, wt: 501}
+      - {en: Botha, ru: Бота, wt: 495}
+      - {en: Van der Merwe, ru: Ван дер Мерве, wt: 490}
+      - {en: Pretorius, ru: Преториус, wt: 484}
+      - {en: Venter, ru: Вентер, wt: 479}
+      - {en: Coetzee, ru: Коеци, wt: 474}
+      - {en: Fourie, ru: Фурие, wt: 469}
+      - {en: Du Plessis, ru: Ду Плессис, wt: 465}
+      - {en: Nel, ru: Нел, wt: 460}
+      - {en: Meyer, ru: Майер, wt: 455}
+      - {en: Kruger, ru: Кругер, wt: 451}
+      - {en: Steyn, ru: Стейн, wt: 447}
+      - {en: Van Wyk, ru: Ван Вйк, wt: 442}
+      - {en: Marais, ru: Марайс, wt: 438}
+      - {en: Jacobs, ru: Джейкобс, wt: 434}
+      - {en: Jansen, ru: Янсен, wt: 430}
+      - {en: De Villiers, ru: Де Виллиерс, wt: 426}
+      - {en: Moyo, ru: Мойо, wt: 423}
+      - {en: Banda, ru: Банда, wt: 419}
+  swahili:
+    first:
+      - {en: Juma, ru: Джума, w: [940, 900, 820, 740]}
+      - {en: Amina, ru: Амина, w: [940, 920, 880, 860]}
+      - {en: Hassan, ru: Хассан, w: [920, 900, 860, 840]}
+      - {en: Fatuma, ru: Фатума, w: [960, 900, 820, 740]}
+      - {en: Baraka, ru: Барака, w: [780, 860, 900, 920]}
+      - {en: Zainabu, ru: Зайнабу, w: [920, 880, 800, 720]}
+      - {en: Amani, ru: Амани, w: [640, 780, 920, 960]}
+      - {en: Neema, ru: Неема, w: [780, 880, 920, 900]}
+      - {en: Joseph, ru: Джозеф, w: [920, 880, 820, 760]}
+      - {en: Rehema, ru: Рехема, w: [840, 880, 860, 820]}
+      - {en: John, ru: Джон, w: [940, 880, 800, 720]}
+      - {en: Mary, ru: Мэри, w: [940, 860, 740, 620]}
+      - {en: David, ru: Дэвид, w: [860, 880, 860, 840]}
+      - {en: Grace, ru: Грейс, w: [840, 880, 860, 840]}
+      - {en: Brian, ru: Брайан, w: [260, 780, 960, 860]}
+      - {en: Faith, ru: Фейт, w: [540, 840, 940, 920]}
+      - {en: Kevin, ru: Кевин, w: [220, 740, 940, 880]}
+      - {en: Mercy, ru: Мерси, w: [680, 880, 920, 860]}
+      - {en: Ian, ru: Иан, w: [180, 620, 920, 940]}
+      - {en: Joy, ru: Джой, w: [480, 780, 920, 940]}
+      - {en: Ethan, ru: Итан, w: [60, 220, 800, 960]}
+      - {en: Imani, ru: Имани, w: [460, 720, 880, 960]}
+      - {en: Liam, ru: Лиам, w: [40, 180, 740, 940]}
+      - {en: Zuri, ru: Зури, w: [240, 520, 840, 960]}
+      - {en: Samuel, ru: Сэмюэл, w: [840, 860, 840, 820]}
+      - {en: Zawadi, ru: Завади, w: [720, 820, 860, 880]}
+      - {en: Daniel, ru: Даниэль, w: [820, 860, 880, 860]}
+      - {en: Wanjiku, ru: Ванджику, w: [880, 840, 760, 680]}
+      - {en: Rashid, ru: Рашид, w: [840, 840, 820, 800]}
+      - {en: Halima, ru: Халима, w: [900, 860, 800, 760]}
+      - {en: Omari, ru: Омари, w: [880, 860, 820, 780]}
+      - {en: Asha, ru: Аша, w: [880, 860, 820, 780]}
+    last:
+      - {en: Mwangi, ru: Мванги, wt: 10000}
+      - {en: Kamau, ru: Камау, wt: 6071}
+      - {en: Njoroge, ru: Нйороге, wt: 4534}
+      - {en: Ochieng, ru: Очиенг, wt: 3686}
+      - {en: Otieno, ru: Отиено, wt: 3139}
+      - {en: Odhiambo, ru: Одхиамбо, wt: 2753}
+      - {en: Wanjiru, ru: Ванджиру, wt: 2463}
+      - {en: Kariuki, ru: Кариуки, wt: 2238}
+      - {en: Kimani, ru: Кимани, wt: 2056}
+      - {en: Kipchoge, ru: Кипчоге, wt: 1905}
+      - {en: Juma, ru: Юма, wt: 1779}
+      - {en: Hassan, ru: Хассан, wt: 1671}
+      - {en: Mohamed, ru: Мохамед, wt: 1577}
+      - {en: Ali, ru: Али, wt: 1496}
+      - {en: Bakari, ru: Бакари, wt: 1423}
+      - {en: Hamisi, ru: Хамиси, wt: 1358}
+      - {en: Said, ru: Сайд, wt: 1300}
+      - {en: Salum, ru: Салум, wt: 1248}
+      - {en: Ramadhani, ru: Рамадхани, wt: 1200}
+      - {en: Omari, ru: Омари, wt: 1157}
+      - {en: Mushi, ru: Муши, wt: 1117}
+      - {en: Massawe, ru: Массаве, wt: 1080}
+      - {en: Lyimo, ru: Лйимо, wt: 1046}
+      - {en: Shirima, ru: Ширима, wt: 1014}
+      - {en: Swai, ru: Свай, wt: 985}
+      - {en: Tarimo, ru: Таримо, wt: 958}
+      - {en: Urassa, ru: Урасса, wt: 932}
+      - {en: Mbowe, ru: Мбове, wt: 908}
+      - {en: Nyerere, ru: Нерере, wt: 885}
+      - {en: Kikwete, ru: Киквете, wt: 864}
+      - {en: Magufuli, ru: Магуфули, wt: 844}
+      - {en: Suluhu, ru: Сулуху, wt: 825}
+      - {en: Kenyatta, ru: Кенятта, wt: 807}
+      - {en: Odinga, ru: Одинга, wt: 789}
+      - {en: Ruto, ru: Руто, wt: 773}
+      - {en: Moi, ru: Мой, wt: 758}
+      - {en: Kibaki, ru: Кибаки, wt: 743}
+      - {en: Mboya, ru: Мбойа, wt: 729}
+      - {en: Kimathi, ru: Кимати, wt: 715}
+      - {en: Ngugi, ru: Нгуги, wt: 702}
+      - {en: Mutua, ru: Мутуа, wt: 690}
+      - {en: Musyoka, ru: Мусёка, wt: 678}
+      - {en: Muthomi, ru: Мутоми, wt: 667}
+      - {en: Mutiso, ru: Мутисо, wt: 656}
+      - {en: Kiplagat, ru: Киплагат, wt: 645}
+      - {en: Kiprop, ru: Кипроп, wt: 635}
+      - {en: Kiprono, ru: Кипроно, wt: 625}
+      - {en: Kibet, ru: Кибет, wt: 616}
+      - {en: Korir, ru: Корир, wt: 607}
+      - {en: Rotich, ru: Ротич, wt: 598}
+      - {en: Koech, ru: Коеч, wt: 590}
+      - {en: Bett, ru: Бетт, wt: 581}
+      - {en: Chepkoech, ru: Чепкоеч, wt: 573}
+      - {en: Jepchirchir, ru: Джепчирчир, wt: 566}
+      - {en: Kipyegon, ru: Кипегон, wt: 558}
+      - {en: Wanyama, ru: Ваняма, wt: 551}
+      - {en: Wafula, ru: Вафула, wt: 544}
+      - {en: Barasa, ru: Бараса, wt: 537}
+      - {en: Simiyu, ru: Симию, wt: 531}
+      - {en: Wekesa, ru: Векеса, wt: 524}
+      - {en: Onyango, ru: Онянго, wt: 518}
+      - {en: Okello, ru: Окелло, wt: 512}
+      - {en: Okoth, ru: Окот, wt: 506}
+      - {en: Omondi, ru: Омонди, wt: 501}
+      - {en: Owino, ru: Овино, wt: 495}
+      - {en: Mwendwa, ru: Мвендва, wt: 490}
+      - {en: Mugo, ru: Муго, wt: 484}
+      - {en: Maina, ru: Майна, wt: 479}
+      - {en: Gathoni, ru: Гатони, wt: 474}
+      - {en: Githinji, ru: Гитинджи, wt: 469}
+      - {en: Gitau, ru: Гитау, wt: 465}
+      - {en: Macharia, ru: Мачариа, wt: 460}
+      - {en: Nganga, ru: Нганга, wt: 455}
+      - {en: Njenga, ru: Ндженга, wt: 451}
+      - {en: Njuguna, ru: Нюгуна, wt: 447}
+      - {en: Wambui, ru: Вамбуи, wt: 442}
+      - {en: Wangui, ru: Вангуи, wt: 438}
+      - {en: Wairimu, ru: Вайриму, wt: 434}
+      - {en: Karanja, ru: Караня, wt: 430}
+      - {en: Chege, ru: Чеге, wt: 426}
+  west_african:
+    first:
+      - {en: Kwame, ru: Кваме, w: [940, 900, 840, 800]}
+      - {en: Aminata, ru: Амината, w: [940, 900, 860, 840]}
+      - {en: Kofi, ru: Кофи, w: [920, 880, 820, 780]}
+      - {en: Fatoumata, ru: Фатумата, w: [960, 920, 880, 860]}
+      - {en: Samuel, ru: Сэмюэл, w: [860, 880, 860, 840]}
+      - {en: Mariam, ru: Марьям, w: [900, 880, 880, 900]}
+      - {en: Emmanuel, ru: Эммануэль, w: [840, 880, 900, 880]}
+      - {en: Awa, ru: Ава, w: [920, 880, 820, 760]}
+      - {en: Ibrahim, ru: Ибрагим, w: [900, 880, 860, 860]}
+      - {en: Ama, ru: Ама, w: [920, 880, 840, 800]}
+      - {en: Mohamed, ru: Мохамед, w: [920, 900, 900, 920]}
+      - {en: Abena, ru: Абена, w: [900, 860, 800, 760]}
+      - {en: Sekou, ru: Секу, w: [880, 840, 780, 720]}
+      - {en: Grace, ru: Грейс, w: [780, 840, 880, 900]}
+      - {en: Mamadou, ru: Мамаду, w: [940, 900, 860, 840]}
+      - {en: Blessing, ru: Блессинг, w: [540, 820, 920, 880]}
+      - {en: Amadou, ru: Амаду, w: [920, 880, 840, 800]}
+      - {en: Kadiatou, ru: Кадиату, w: [880, 860, 820, 780]}
+      - {en: Ousmane, ru: Усман, w: [880, 860, 840, 820]}
+      - {en: Binta, ru: Бинта, w: [860, 840, 800, 760]}
+      - {en: Daniel, ru: Даниэль, w: [760, 840, 880, 900]}
+      - {en: Esther, ru: Эстер, w: [800, 840, 860, 840]}
+      - {en: David, ru: Дэвид, w: [780, 840, 880, 880]}
+      - {en: Mercy, ru: Мерси, w: [760, 820, 860, 840]}
+      - {en: Koffi, ru: Коффи, w: [900, 860, 820, 780]}
+      - {en: Akosua, ru: Акосуа, w: [880, 840, 800, 760]}
+      - {en: Yao, ru: Яо, w: [880, 840, 780, 740]}
+      - {en: Nadia, ru: Надия, w: [680, 820, 860, 820]}
+      - {en: Fode, ru: Фоде, w: [820, 800, 760, 720]}
+      - {en: Fanta, ru: Фанта, w: [880, 840, 780, 740]}
+      - {en: Lamine, ru: Ламин, w: [840, 860, 840, 820]}
+      - {en: Aissatou, ru: Аиссату, w: [900, 880, 860, 840]}
+      - {en: Chinedu, ru: Чинеду, w: [120, 150, 180, 160]}
+      - {en: Amara, ru: Амара, w: [120, 150, 180, 160]}
+      - {en: Tunde, ru: Тунде, w: [120, 150, 180, 160]}
+      - {en: Zainab, ru: Зайнаб, w: [120, 150, 180, 160]}
+      - {en: Emeka, ru: Эмека, w: [120, 150, 180, 160]}
+      - {en: Ngozi, ru: Нгози, w: [120, 150, 180, 160]}
+      - {en: Segun, ru: Сегун, w: [120, 150, 180, 160]}
+      - {en: Amina, ru: Амина, w: [120, 150, 180, 160]}
+      - {en: Babatunde, ru: Бабатунде, w: [120, 150, 180, 160]}
+      - {en: Adaeze, ru: Адаэзе, w: [120, 150, 180, 160]}
+      - {en: Obinna, ru: Обинна, w: [120, 150, 180, 160]}
+      - {en: Chiamaka, ru: Чиамака, w: [120, 150, 180, 160]}
+      - {en: Damilola, ru: Дамилола, w: [120, 150, 180, 160]}
+      - {en: Ifeoma, ru: Ифеома, w: [120, 150, 180, 160]}
+    last:
+      - {en: Mensah, ru: Менсах, wt: 10000}
+      - {en: Diallo, ru: Диалло, wt: 6071}
+      - {en: Traore, ru: Траоре, wt: 4534}
+      - {en: Camara, ru: Камара, wt: 3686}
+      - {en: Keita, ru: Кейта, wt: 3139}
+      - {en: Kone, ru: Коне, wt: 2753}
+      - {en: Coulibaly, ru: Кулибалй, wt: 2463}
+      - {en: Diop, ru: Диоп, wt: 2238}
+      - {en: Ndiaye, ru: Ндиайе, wt: 2056}
+      - {en: Sylla, ru: Сйлла, wt: 1905}
+      - {en: Barry, ru: Баррй, wt: 1779}
+      - {en: Bah, ru: Бах, wt: 1671}
+      - {en: Sow, ru: Сов, wt: 1577}
+      - {en: Cisse, ru: Киссе, wt: 1496}
+      - {en: Toure, ru: Туре, wt: 1423}
+      - {en: Diakite, ru: Диаките, wt: 1358}
+      - {en: Sidibe, ru: Сидибе, wt: 1300}
+      - {en: Sangare, ru: Сангаре, wt: 1248}
+      - {en: Diarra, ru: Диарра, wt: 1200}
+      - {en: Fofana, ru: Фофана, wt: 1157}
+      - {en: Osei, ru: Осей, wt: 1117}
+      - {en: Boateng, ru: Боатенг, wt: 1080}
+      - {en: Owusu, ru: Овусу, wt: 1046}
+      - {en: Appiah, ru: Аппиах, wt: 1014}
+      - {en: Asante, ru: Асанте, wt: 985}
+      - {en: Conteh, ru: Контех, wt: 958}
+      - {en: Sesay, ru: Сесай, wt: 932}
+      - {en: Kamara, ru: Камара, wt: 908}
+      - {en: Koroma, ru: Корома, wt: 885}
+      - {en: Bangura, ru: Бангура, wt: 864}
+      - {en: Mansaray, ru: Мансарай, wt: 844}
+      - {en: Turay, ru: Турай, wt: 825}
+      - {en: Kargbo, ru: Каргбо, wt: 807}
+      - {en: Jalloh, ru: Яллох, wt: 789}
+      - {en: Fofanah, ru: Фофанах, wt: 773}
+      - {en: Sankoh, ru: Санкох, wt: 758}
+      - {en: Kallon, ru: Каллон, wt: 743}
+      - {en: Gibril, ru: Гибрил, wt: 729}
+      - {en: Cole, ru: Коул, wt: 715}
+      - {en: Johnson, ru: Джонсон, wt: 702}
+      - {en: Williams, ru: Уильямс, wt: 690}
+      - {en: Brown, ru: Браун, wt: 678}
+      - {en: Davies, ru: Давиес, wt: 667}
+      - {en: Thomas, ru: Томас, wt: 656}
+      - {en: Jones, ru: Джонс, wt: 645}
+      - {en: Taylor, ru: Тейлор, wt: 635}
+      - {en: Wilson, ru: Уилсон, wt: 625}
+      - {en: Smith, ru: Смит, wt: 616}
+      - {en: Freeman, ru: Фримен, wt: 607}
+      - {en: Weah, ru: Веах, wt: 598}
+      - {en: Sirleaf, ru: Сирлеаф, wt: 590}
+      - {en: Tolbert, ru: Толберт, wt: 581}
+      - {en: Tubman, ru: Тубман, wt: 573}
+      - {en: Doe, ru: Дое, wt: 566}
+      - {en: Boakai, ru: Боакай, wt: 558}
+      - {en: Koffi, ru: Коффи, wt: 551}
+      - {en: Kouassi, ru: Куасси, wt: 544}
+      - {en: Kouame, ru: Куаме, wt: 537}
+      - {en: "N'Guessan", ru: "Н'Гуессан", wt: 531}
+      - {en: Yao, ru: Яо, wt: 524}
+      - {en: Kouakou, ru: Куаку, wt: 518}
+      - {en: Bamba, ru: Бамба, wt: 512}
+      - {en: Ouattara, ru: Уаттара, wt: 506}
+      - {en: Drogba, ru: Дрогба, wt: 501}
+      - {en: Yaya, ru: Яя, wt: 495}
+      - {en: Boni, ru: Бони, wt: 490}
+      - {en: Soglo, ru: Согло, wt: 484}
+      - {en: Talon, ru: Талон, wt: 479}
+      - {en: Gnassingbe, ru: Гнассингбе, wt: 474}
+      - {en: Olympio, ru: Олймпио, wt: 469}
+      - {en: Kerekou, ru: Кереку, wt: 465}
+      - {en: Zinsou, ru: Зинсу, wt: 460}
+      - {en: Agossa, ru: Агосса, wt: 455}
+      - {en: Hounsou, ru: Хунсу, wt: 451}
+      - {en: Sossou, ru: Соссу, wt: 447}
+      - {en: Gbeho, ru: Гбехо, wt: 442}
+      - {en: Adjei, ru: Аджей, wt: 438}
+      - {en: Tetteh, ru: Теттех, wt: 434}
+      - {en: Quaye, ru: Квайе, wt: 430}
+      - {en: Laryea, ru: Лареа, wt: 426}
+      - {en: Okafor, ru: Окафор, wt: 423}
+      - {en: Adeyemi, ru: Адейеми, wt: 419}
+      - {en: Balogun, ru: Балогун, wt: 415}
+      - {en: Eze, ru: Эзе, wt: 412}
+      - {en: Ogunleye, ru: Огунлейе, wt: 408}
+      - {en: Nwosu, ru: Нвосу, wt: 405}
+      - {en: Adebayo, ru: Адебайо, wt: 401}
+      - {en: Chukwu, ru: Чукву, wt: 398}
+      - {en: Lawal, ru: Лаваль, wt: 395}
+  west_african_francophone:
+    first:
+      - {en: Mamadou, ru: Мамаду, w: [960, 940, 900, 880]}
+      - {en: Fatou, ru: Фату, w: [960, 940, 900, 880]}
+      - {en: Amadou, ru: Амаду, w: [940, 900, 860, 820]}
+      - {en: Aminata, ru: Амината, w: [940, 920, 880, 860]}
+      - {en: Ousmane, ru: Усман, w: [920, 900, 880, 860]}
+      - {en: Awa, ru: Ава, w: [920, 880, 840, 800]}
+      - {en: Ibrahima, ru: Ибрагима, w: [900, 900, 880, 860]}
+      - {en: Aissatou, ru: Аиссату, w: [920, 900, 880, 860]}
+      - {en: Moussa, ru: Мусса, w: [920, 900, 860, 840]}
+      - {en: Mariama, ru: Мариама, w: [900, 880, 860, 840]}
+      - {en: Cheikh, ru: Шейх, w: [880, 880, 860, 840]}
+      - {en: Khadija, ru: Хадиджа, w: [820, 860, 900, 940]}
+      - {en: Abdoulaye, ru: Абдулай, w: [920, 880, 840, 820]}
+      - {en: Ndeye, ru: Ндейе, w: [900, 880, 840, 800]}
+      - {en: Modou, ru: Моду, w: [860, 840, 800, 760]}
+      - {en: Astou, ru: Асту, w: [860, 840, 780, 720]}
+      - {en: Pape, ru: Пап, w: [840, 860, 820, 780]}
+      - {en: Binta, ru: Бинта, w: [880, 860, 820, 780]}
+      - {en: Sadio, ru: Садио, w: [640, 760, 860, 920]}
+      - {en: Maimouna, ru: Маймуна, w: [860, 840, 820, 800]}
+      - {en: Ismael, ru: Исмаэль, w: [620, 780, 880, 920]}
+      - {en: Ramatoulaye, ru: Раматулай, w: [840, 820, 780, 740]}
+      - {en: Mohamed, ru: Мохамед, w: [840, 880, 940, 980]}
+      - {en: Adama, ru: Адама, w: [860, 840, 820, 800]}
+      - {en: Jean-Luc, ru: Жан-Люк, w: [840, 780, 620, 480]}
+      - {en: Marie, ru: Мари, w: [880, 820, 740, 660]}
+      - {en: Koffi, ru: Коффи, w: [900, 860, 800, 740]}
+      - {en: Chantal, ru: Шанталь, w: [840, 820, 680, 520]}
+      - {en: Souleymane, ru: Сулейман, w: [880, 860, 840, 820]}
+      - {en: Ines, ru: Инес, w: [340, 620, 860, 920]}
+      - {en: Babacar, ru: Бабакар, w: [860, 840, 800, 760]}
+      - {en: Yasmine, ru: Ясмин, w: [360, 640, 880, 920]}
+      - {en: Sekou, ru: Секу, w: [120, 150, 180, 160]}
+      - {en: Fatoumata, ru: Фатумата, w: [120, 150, 180, 160]}
+      - {en: Kouame, ru: Куаме, w: [120, 150, 180, 160]}
+      - {en: Kadiatou, ru: Кадиату, w: [120, 150, 180, 160]}
+      - {en: Modibo, ru: Модибо, w: [120, 150, 180, 160]}
+      - {en: Bintou, ru: Бинту, w: [120, 150, 180, 160]}
+    last:
+      - {en: Diop, ru: Диоп, wt: 10000}
+      - {en: Ndiaye, ru: Ндиайе, wt: 6071}
+      - {en: Fall, ru: Фалл, wt: 4534}
+      - {en: Diallo, ru: Диалло, wt: 3686}
+      - {en: Ba, ru: Ба, wt: 3139}
+      - {en: Sow, ru: Сов, wt: 2753}
+      - {en: Faye, ru: Файе, wt: 2463}
+      - {en: Gueye, ru: Гуейе, wt: 2238}
+      - {en: Seck, ru: Сек, wt: 2056}
+      - {en: Sy, ru: Сй, wt: 1905}
+      - {en: Traore, ru: Траоре, wt: 1779}
+      - {en: Coulibaly, ru: Кулибалй, wt: 1671}
+      - {en: Kone, ru: Коне, wt: 1577}
+      - {en: Diarra, ru: Диарра, wt: 1496}
+      - {en: Keita, ru: Кейта, wt: 1423}
+      - {en: Camara, ru: Камара, wt: 1358}
+      - {en: Cisse, ru: Киссе, wt: 1300}
+      - {en: Toure, ru: Туре, wt: 1248}
+      - {en: Sidibe, ru: Сидибе, wt: 1200}
+      - {en: Sangare, ru: Сангаре, wt: 1157}
+      - {en: Diakite, ru: Диаките, wt: 1117}
+      - {en: Fofana, ru: Фофана, wt: 1080}
+      - {en: Bamba, ru: Бамба, wt: 1046}
+      - {en: Ouattara, ru: Уаттара, wt: 1014}
+      - {en: Kouassi, ru: Куасси, wt: 985}
+      - {en: Kouame, ru: Куаме, wt: 958}
+      - {en: "N'Guessan", ru: "Н'Гуессан", wt: 932}
+      - {en: Kouakou, ru: Куаку, wt: 908}
+      - {en: Yao, ru: Яо, wt: 885}
+      - {en: Koffi, ru: Коффи, wt: 864}
+      - {en: Barry, ru: Баррй, wt: 844}
+      - {en: Bah, ru: Бах, wt: 825}
+      - {en: Sylla, ru: Сйлла, wt: 807}
+      - {en: Sarr, ru: Сарр, wt: 789}
+      - {en: Diouf, ru: Диуф, wt: 773}
+      - {en: Mbaye, ru: Мбайе, wt: 758}
+      - {en: Ciss, ru: Кисс, wt: 743}
+      - {en: Thiam, ru: Тиам, wt: 729}
+      - {en: Niang, ru: Нианг, wt: 715}
+      - {en: Kane, ru: Кане, wt: 702}
+      - {en: Sall, ru: Салл, wt: 690}
+      - {en: Wade, ru: Уэйд, wt: 678}
+      - {en: Senghor, ru: Сенгхор, wt: 667}
+      - {en: Mbow, ru: Мбов, wt: 656}
+      - {en: Dia, ru: Диа, wt: 645}
+      - {en: Tine, ru: Тине, wt: 635}
+      - {en: Ndour, ru: Ндур, wt: 625}
+      - {en: Mane, ru: Мане, wt: 616}
+      - {en: Mendy, ru: Мендй, wt: 607}
+      - {en: Gomis, ru: Гомис, wt: 598}
+      - {en: Sagna, ru: Сагна, wt: 590}
+      - {en: Diatta, ru: Диатта, wt: 581}
+      - {en: Badji, ru: Баджи, wt: 573}
+      - {en: Coly, ru: Колй, wt: 566}
+      - {en: Diedhiou, ru: Диедхиу, wt: 558}
+      - {en: Sane, ru: Сане, wt: 551}
+      - {en: Sankara, ru: Санкара, wt: 544}
+      - {en: Compaore, ru: Компаоре, wt: 537}
+      - {en: Ouedraogo, ru: Уедраого, wt: 531}
+      - {en: Kabore, ru: Каборе, wt: 524}
+      - {en: Sawadogo, ru: Савадого, wt: 518}
+      - {en: Zongo, ru: Зонго, wt: 512}
+      - {en: Ilboudo, ru: Илбудо, wt: 506}
+      - {en: Tapsoba, ru: Тапсоба, wt: 501}
+      - {en: Bazié, ru: Базие, wt: 495}
+      - {en: Bationo, ru: Батионо, wt: 490}
+      - {en: Bayala, ru: Байала, wt: 484}
+      - {en: Belem, ru: Белем, wt: 479}
+      - {en: Bikienga, ru: Бикиенга, wt: 474}
+      - {en: Bonkoungou, ru: Бонкунгу, wt: 469}
+      - {en: Congo, ru: Конго, wt: 465}
+      - {en: Dabire, ru: Дабире, wt: 460}
+      - {en: Daboné, ru: Дабоне, wt: 455}
+      - {en: Dao, ru: Дао, wt: 451}
+      - {en: Dembélé, ru: Дембеле, wt: 447}
+      - {en: Diabagate, ru: Диабагате, wt: 442}
+      - {en: Diabate, ru: Диабате, wt: 438}
+      - {en: Diaby, ru: Диабй, wt: 434}
+      - {en: Diomande, ru: Диоманде, wt: 430}
+      - {en: Konate, ru: Конате, wt: 426}

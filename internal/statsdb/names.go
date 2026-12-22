@@ -3,6 +3,7 @@ package statsdb
 import (
 	"strings"
 
+	"birthseed/internal/i18n/rumorph"
 	"birthseed/internal/kernel"
 )
 
@@ -14,25 +15,53 @@ type GeneratedIdentity struct {
 	FirstNameRU   string
 	LastNameRU    string
 	FullNameRU    string
+	PatronymicEN  string
+	PatronymicRU  string
+	Surname1EN    string
+	Surname1RU    string
+	Surname2EN    string
+	Surname2RU    string
+	HonorificEN   string
+	HonorificRU   string
+	NameOrder     string
+	MorphSystem   string
+	WifeRetains   bool
 	NationalityEN string
 	NationalityRU string
 	Culture       string
+	PyCSV         string
+	Hz            string
+	SylCSV        string
 }
 
 type biName struct {
-	en string
-	ru string
+	en  string
+	ru  string
+	w   [4]uint64
+	wt  uint64
+	py  []string
+	hz  string
+	syl []string
 }
 
 type culturePool struct {
-	first []biName
-	last  []biName
+	order       string
+	morph       string
+	dualSurname string
+	patronymic  string
+	honorific   string
+	wifeRetains bool
+	first       []biName
+	last        []biName
+	maleAlias   [4]*AliasTable
+	femaleAlias [4]*AliasTable
+	lastAlias   *AliasTable
 }
 
 var fallbackMinimalPool = map[string]culturePool{
 	"anglo": {
-		first: []biName{{"Alex", "Алекс"}, {"Claire", "Клэр"}},
-		last:  []biName{{"Brooks", "Брукс"}},
+		first: []biName{{en: "Alex", ru: "Алекс"}, {en: "Claire", ru: "Клэр"}},
+		last:  []biName{{en: "Brooks", ru: "Брукс"}},
 	},
 }
 
@@ -63,9 +92,9 @@ func resolveNationality(code string) biName {
 		return nat
 	}
 	if code == "" {
-		return biName{"Citizen", "Гражданин"}
+		return biName{en: "Citizen", ru: "Гражданин"}
 	}
-	return biName{"Global Citizen", "Гражданин мира"}
+	return biName{en: "Global Citizen", ru: "Гражданин мира"}
 }
 
 // GenerateIdentity deterministically creates a culturally authentic bilingual full name and nationality for iso3.
@@ -269,82 +298,23 @@ func ResolveNationalityForGender(iso3, genderIdentity string) (string, string) {
 }
 
 // PatronymicFromFather derives the authentic Russian patronymic from an East Slavic father's nominative given name.
+// Consolidates irregular YAML overrides with internal/i18n/rumorph (preserving i18n zero-import DAG).
 func PatronymicFromFather(fatherFirstRU string, female bool) string {
 	name := strings.TrimSpace(fatherFirstRU)
 	if name == "" {
 		return ""
 	}
-	low := strings.ToLower(name)
-	type patPair struct{ m, f string }
-	irregular := map[string]patPair{
-		"илья": {"Ильич", "Ильинична"}, "никита": {"Никитич", "Никитична"},
-		"фома": {"Фомич", "Фоминична"}, "лука": {"Лукич", "Лукинична"},
-		"кузьма": {"Кузьмич", "Кузьминична"}, "яков": {"Яковлевич", "Яковлевна"},
-		"павел": {"Павлович", "Павловна"}, "пётр": {"Петрович", "Петровна"},
-		"петр": {"Петрович", "Петровна"}, "лев": {"Львович", "Львовна"},
-		"данила": {"Данилович", "Даниловна"}, "михаил": {"Михайлович", "Михайловна"},
-	}
-	if p, ok := irregular[low]; ok {
-		if female {
-			return p.f
-		}
-		return p.m
-	}
-	rs := []rune(low)
-	if len(rs) < 2 {
-		return ""
-	}
-	// Reject non-Cyrillic father names cleanly.
-	for _, r := range rs {
-		if r < 'а' || r > 'я' {
-			if r != 'ё' {
-				return ""
+	if snap := namesRegistry.Load(); snap != nil {
+		if p, ok := snap.irregPat["russian|"+strings.ToLower(name)]; ok {
+			if female && p.FemaleRU != "" {
+				return p.FemaleRU
+			}
+			if !female && p.MaleRU != "" {
+				return p.MaleRU
 			}
 		}
 	}
-	last := rs[len(rs)-1]
-	title := func(s string) string {
-		r := []rune(s)
-		if len(r) == 0 {
-			return s
-		}
-		// Uppercase first Cyrillic rune matching А..Я / Ё.
-		if r[0] >= 'а' && r[0] <= 'я' {
-			r[0] -= 'а' - 'А'
-		} else if r[0] == 'ё' {
-			r[0] = 'Ё'
-		}
-		return string(r)
-	}
-	var mForm, fForm string
-	switch {
-	case strings.HasSuffix(low, "ий"):
-		stem := string(rs[:len(rs)-2])
-		if low == "георгий" || low == "дмитрий" || low == "аркадий" || low == "геннадий" {
-			mForm, fForm = stem+"иевич", stem+"иевна"
-		} else {
-			mForm, fForm = stem+"ьевич", stem+"ьевна"
-		}
-	case last == 'й' || last == 'ь':
-		stem := string(rs[:len(rs)-1])
-		mForm, fForm = stem+"евич", stem+"евна"
-	case last == 'а' || last == 'я':
-		stem := string(rs[:len(rs)-1])
-		sLast := rs[len(rs)-2]
-		if sLast == 'ж' || sLast == 'ч' || sLast == 'ш' || sLast == 'щ' || sLast == 'ц' {
-			mForm, fForm = stem+"евич", stem+"евна"
-		} else {
-			mForm, fForm = stem+"ович", stem+"овна"
-		}
-	case last == 'ж' || last == 'ч' || last == 'ш' || last == 'щ':
-		mForm, fForm = low+"евич", low+"евна"
-	default:
-		mForm, fForm = low+"ович", low+"овна"
-	}
-	if female {
-		return title(fForm)
-	}
-	return title(mForm)
+	return rumorph.PatronymicFromFather(name, female)
 }
 
 func inferSlavicDeclensionClass(lastEN, lastRU, culture string) string {

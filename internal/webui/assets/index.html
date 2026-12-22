@@ -428,6 +428,28 @@
           </div>
 
           <div id="launch-pane-custom_birth">
+            <div class="studio-preview-bar">
+              <div id="studio-portrait-preview" class="studio-portrait-box" aria-label="Character Portrait Preview"></div>
+              <div class="studio-preview-meta">
+                <div class="studio-preview-head">
+                  <strong id="studio-name-preview-en">Random Local Name</strong>
+                  <span id="studio-pool-badge" class="pill">anglo · given_first</span>
+                </div>
+                <div id="studio-name-preview-ru" class="muted small-note"></div>
+                <div id="studio-wildcard-note" class="muted small-note"></div>
+                <div class="form-row studio-action-row">
+                  <button id="btn-studio-wildcard" class="cmd-btn cmd-primary" type="button">Wildcard Roll</button>
+                  <button id="btn-roll-fullname" class="cmd-btn" type="button">Roll Full Name</button>
+                  <select id="studio-preset-select" class="text-input studio-preset-select" aria-label="Saved Character Presets">
+                    <option value="">Saved Presets…</option>
+                  </select>
+                  <input id="studio-preset-name" class="text-input studio-preset-input" type="text" maxlength="48" placeholder="Preset name…">
+                  <button id="btn-studio-preset-save" class="cmd-btn" type="button">Save</button>
+                  <button id="btn-studio-preset-delete" class="cmd-btn" type="button">Del</button>
+                </div>
+              </div>
+            </div>
+
             <div class="form-row">
               <input id="launch-city-search" class="text-input" type="search" placeholder="Filter 186 countries / 1,116 cities (EN/RU)…">
               <span id="launch-city-count" class="pill">186 countries · 1,116 cities</span>
@@ -438,6 +460,30 @@
                 <tbody id="launch-cities-body"></tbody>
               </table>
             </div>
+
+            <div class="studio-name-grid">
+              <label class="field-label">Given Name
+                <div class="studio-input-dice">
+                  <input id="launch-given-en" class="text-input" type="text" list="dl-studio-given" maxlength="48" placeholder="Auto (era-weighted)">
+                  <button id="btn-roll-given" class="cmd-btn" type="button" title="Roll Given Name">Roll</button>
+                </div>
+              </label>
+              <label class="field-label">Patronymic
+                <input id="launch-patronym-en" class="text-input" type="text" maxlength="48" placeholder="Auto (cultural)">
+              </label>
+              <label class="field-label">Primary Surname
+                <div class="studio-input-dice">
+                  <input id="launch-surname1-en" class="text-input" type="text" list="dl-studio-surname" maxlength="48" placeholder="Auto (Zipf)">
+                  <button id="btn-roll-surname" class="cmd-btn" type="button" title="Roll Surname">Roll</button>
+                </div>
+              </label>
+              <label class="field-label">Second Surname (ES/PT)
+                <input id="launch-surname2-en" class="text-input" type="text" list="dl-studio-surname" maxlength="48" placeholder="Auto (dual-surname)">
+              </label>
+              <datalist id="dl-studio-given"></datalist>
+              <datalist id="dl-studio-surname"></datalist>
+            </div>
+
             <div class="launch-controls-grid">
               <label class="field-label">Family Class <select id="launch-family-class" class="text-input"></select></label>
               <label class="field-label">Biological Sex <select id="launch-bio-sex" class="text-input"></select></label>
@@ -450,8 +496,42 @@
                 <option value="1980">1980 · Disinflation &amp; Computing Boom</option>
                 <option value="1960">1960 · Post-War Expansion</option>
               </select></label>
+              <label class="field-label">Birth Month <select id="launch-birth-month" class="text-input"></select></label>
+              <label class="field-label">Primary Ethnicity <select id="launch-ethnicity" class="text-input"></select></label>
+              <label class="field-label">Secondary Parent Ethnicity <select id="launch-secondary-ethnicity" class="text-input"></select></label>
+              <label class="field-label">Religion <select id="launch-religion" class="text-input"></select></label>
+              <label class="field-label">Religiosity <select id="launch-religiosity" class="text-input"></select></label>
+              <label class="field-label">Family Structure <select id="launch-family-structure" class="text-input"></select></label>
+              <label class="field-label">Multiple Birth <select id="launch-multiple-birth" class="text-input"></select></label>
+              <label class="field-label">Social Stratum <select id="launch-social-stratum" class="text-input"></select></label>
+              <label class="field-label">Traditional Livelihood <select id="launch-livelihood" class="text-input"></select></label>
+              <label class="field-label">Birth Registration <select id="launch-birth-reg" class="text-input"></select></label>
               <label class="field-label">Start Age <input id="launch-age-input" class="text-input" type="number" min="0" max="80" value="0"></label>
               <label class="field-label">Start Cash (USD) <input id="launch-cash-input" class="text-input" type="number" min="0" step="1000" placeholder="Default"></label>
+            </div>
+
+            <div class="studio-attrs-box">
+              <div class="section-header-row">
+                <div class="footer-btn-group">
+                  <strong class="small-note">Innate Attributes</strong>
+                  <select id="launch-studio-mode" class="text-input studio-mode-select" aria-label="Attribute Allocation Mode">
+                    <option value="">Sampled Automatically</option>
+                    <option value="custom">[Custom] Balanced Point-Buy (55)</option>
+                    <option value="sandbox">[Sandbox] Free Sliders (1-20)</option>
+                  </select>
+                </div>
+                <div class="footer-btn-group">
+                  <span id="studio-pointbuy-pill" class="pill">50 / 55 pts</span>
+                  <button id="btn-studio-attrs-reset" class="cmd-btn" type="button">Reset</button>
+                </div>
+              </div>
+              <div class="studio-sliders-grid">
+                <label class="field-label">Intellect <span id="val-attr-int" class="muted">10</span><input id="launch-attr-int" type="range" min="1" max="20" value="10"></label>
+                <label class="field-label">Physique <span id="val-attr-phy" class="muted">10</span><input id="launch-attr-phy" type="range" min="1" max="20" value="10"></label>
+                <label class="field-label">Charisma <span id="val-attr-cha" class="muted">10</span><input id="launch-attr-cha" type="range" min="1" max="20" value="10"></label>
+                <label class="field-label">Willpower <span id="val-attr-wil" class="muted">10</span><input id="launch-attr-wil" type="range" min="1" max="20" value="10"></label>
+                <label class="field-label">Luck <span id="val-attr-luk" class="muted">10</span><input id="launch-attr-luk" type="range" min="1" max="20" value="10"></label>
+              </div>
             </div>
           </div>
 

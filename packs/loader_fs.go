@@ -23,12 +23,27 @@ import (
 	"birthseed/internal/kernel"
 )
 
+var namesYAMLShards = []string{
+	"names_meta.yaml",
+	"names_anglo_west_eu.yaml",
+	"names_slavic_baltic.yaml",
+	"names_east_asia.yaml",
+	"names_south_se_asia.yaml",
+	"names_mena_central_asia.yaml",
+	"names_latam_africa.yaml",
+	"names.yaml",
+}
+
 var gameplayYAMLFiles = []string{
 	"stats.yaml", "resources.yaml", "items.yaml", "geography.yaml",
 	"sectors.yaml", "faculties.yaml", "careers.yaml", "storylets.yaml",
+	"storylets_v2160.yaml",
 	"mncs.yaml", "scenarios.yaml", "ruleset.yaml",
 	"world_earth.yaml", "religions.yaml", "tuition_tiers.yaml",
 	"heritage.yaml", "names.yaml",
+	"names_meta.yaml", "names_anglo_west_eu.yaml", "names_slavic_baltic.yaml",
+	"names_east_asia.yaml", "names_south_se_asia.yaml", "names_mena_central_asia.yaml",
+	"names_latam_africa.yaml",
 }
 
 // LoadLayered resolves embedded base packs plus optional jailed disk pack directories (--pack-dir),
@@ -568,7 +583,7 @@ func mergePackGameplayYAMLs(
 	}); err != nil {
 		return fmt.Errorf("pack %s careers: %w", id, err)
 	}
-	for _, stFile := range []string{"storylets.yaml", "storylets_v240.yaml", "storylets_v290.yaml", "storylets_v2100.yaml", "storylets_v2120.yaml", "storylets_v2130.yaml", "storylets_v2150.yaml"} {
+	for _, stFile := range []string{"storylets.yaml", "storylets_v240.yaml", "storylets_v290.yaml", "storylets_v2100.yaml", "storylets_v2120.yaml", "storylets_v2130.yaml", "storylets_v2150.yaml", "storylets_v2160.yaml"} {
 		if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, stFile), limits.MaxSingleFileBytes, totalBytes, func(stf *storyletsFile) error {
 			seen := make(map[string]bool, len(stf.Storylets))
 			for _, st := range stf.Storylets {
@@ -642,11 +657,13 @@ func mergePackGameplayYAMLs(
 	}); err != nil {
 		return fmt.Errorf("pack %s heritage: %w", id, err)
 	}
-	if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, "names.yaml"), limits.MaxSingleFileBytes, totalBytes, func(nd *NamesPackData) error {
-		mergeNamesPackData(&bundle.Names, nd)
-		return nil
-	}); err != nil {
-		return fmt.Errorf("pack %s names: %w", id, err)
+	for _, nameFile := range namesYAMLShards {
+		if err := mergeOptionalYAMLLimited(fsys, joinPackPath(dir, nameFile), limits.MaxSingleFileBytes, totalBytes, func(nd *NamesPackData) error {
+			mergeNamesPackData(&bundle.Names, nd)
+			return nil
+		}); err != nil {
+			return fmt.Errorf("pack %s %s: %w", id, nameFile, err)
+		}
 	}
 	return nil
 }
@@ -677,6 +694,7 @@ func mergePackLocales(
 			base = strings.TrimPrefix(base, "chronicle_")
 			base = strings.TrimPrefix(base, "narrative_")
 			base = strings.TrimPrefix(base, "v2150_")
+			base = strings.TrimPrefix(base, "v2160_")
 			base = strings.ToLower(base)
 			if bcp47Pattern.MatchString(base) {
 				langSet[base] = true
@@ -690,7 +708,7 @@ func mergePackLocales(
 	slices.Sort(langs)
 
 	for _, lang := range langs {
-		for _, fname := range []string{lang + ".yaml", "chronicle_" + lang + ".yaml", "narrative_" + lang + ".yaml", "v2150_" + lang + ".yaml"} {
+		for _, fname := range []string{lang + ".yaml", "chronicle_" + lang + ".yaml", "narrative_" + lang + ".yaml", "v2150_" + lang + ".yaml", "v2160_" + lang + ".yaml"} {
 			if err := mergeOptionalYAMLLimited(fsys, joinPackPath(locDir, fname), limits.MaxSingleFileBytes, totalBytes, func(lf *localeFile) error {
 				entries := make(map[string]i18n.Entry, len(lf.Strings))
 				for k, v := range lf.Strings {

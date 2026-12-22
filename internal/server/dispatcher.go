@@ -32,6 +32,8 @@ type Config struct {
 	DefaultLang    string
 	LaunchOptions  *sim.LaunchOptions
 	LicensesText   string
+	LoadPresets    func() []wire.CharacterPresetDTO
+	SavePresets    func([]wire.CharacterPresetDTO) error
 }
 
 // Server hosts a deterministic Birthseed simulation over JSON-RPC 2.0 (Stdio, HTTP, WebSocket).
@@ -44,6 +46,7 @@ type Server struct {
 	activeLaunchOpts sim.LaunchOptions
 	headSeq          uint64
 	prefs            wire.SessionPrefsDTO
+	memPresets       []wire.CharacterPresetDTO
 
 	subMu  sync.Mutex
 	nextID int64
@@ -298,6 +301,16 @@ func (s *Server) dispatchLocked(ctx context.Context, method string, params json.
 		return s.handleChallengeStartLocked(ctx, params)
 	case "query.launch_catalog":
 		return s.handleLaunchCatalogLocked(params)
+	case "query.name_pool":
+		return s.handleNamePoolLocked(params)
+	case "query.wildcard_roll":
+		return s.handleWildcardRollLocked(params)
+	case "presets.list":
+		return s.handlePresetsListLocked()
+	case "presets.save":
+		return s.handlePresetsSaveLocked(params)
+	case "presets.delete":
+		return s.handlePresetsDeleteLocked(params)
 	case "packs.list":
 		return s.handlePacksListLocked(params)
 	case "packs.validate":

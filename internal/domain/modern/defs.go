@@ -302,6 +302,7 @@ type StoryletDef struct {
 	SuppressInClassroom          bool                `yaml:"suppress_in_classroom,omitempty" json:"suppress_in_classroom,omitempty"`
 	RequireTraditionalLivelihood bool                `yaml:"require_traditional_livelihood,omitempty" json:"require_traditional_livelihood,omitempty"`
 	RequireBilateralFriction     bool                `yaml:"require_bilateral_friction,omitempty" json:"require_bilateral_friction,omitempty"`
+	RequireMultipleBirth         bool                `yaml:"require_multiple_birth,omitempty" json:"require_multiple_birth,omitempty"`
 	Weight                       float64             `yaml:"weight" json:"weight"`
 	Choices                      []StoryletChoiceDef `yaml:"choices" json:"choices"`
 }

@@ -1,0 +1,1958 @@
+# Onomastics shard 3/7: East/West/South Slavic, Baltic, Albanian, Romanian, Hungarian & Volga/Caucasus.
+culture_pools:
+  albanian:
+    first:
+      - {en: Agim, ru: Агим, w: [920, 640, 280, 140]}
+      - {en: Lindita, ru: Линдита, w: [920, 740, 240, 90]}
+      - {en: Arben, ru: Арбен, w: [860, 820, 380, 180]}
+      - {en: Valbona, ru: Вальбона, w: [860, 780, 280, 110]}
+      - {en: Ilir, ru: Илир, w: [780, 860, 520, 260]}
+      - {en: Mirela, ru: Мирела, w: [780, 880, 420, 160]}
+      - {en: Besnik, ru: Бесник, w: [740, 820, 440, 220]}
+      - {en: Blerta, ru: Блерта, w: [680, 860, 520, 220]}
+      - {en: Dritan, ru: Дритан, w: [620, 880, 480, 220]}
+      - {en: Elira, ru: Элира, w: [440, 720, 760, 620]}
+      - {en: Altin, ru: Алтин, w: [440, 860, 560, 260]}
+      - {en: Teuta, ru: Теута, w: [760, 740, 540, 380]}
+      - {en: Erion, ru: Эрион, w: [220, 740, 880, 560]}
+      - {en: Arta, ru: Арта, w: [620, 820, 680, 460]}
+      - {en: Kreshnik, ru: Крешник, w: [380, 720, 640, 380]}
+      - {en: Gentiana, ru: Гентиана, w: [460, 840, 580, 280]}
+      - {en: Noel, ru: Ноэль, w: [20, 120, 640, 960]}
+      - {en: Amelia, ru: Амелия, w: [40, 140, 680, 980]}
+      - {en: Joel, ru: Джоэль, w: [20, 110, 620, 940]}
+      - {en: Ajla, ru: Айла, w: [40, 180, 740, 960]}
+      - {en: Aron, ru: Арон, w: [40, 180, 720, 920]}
+      - {en: Aria, ru: Ария, w: [20, 90, 580, 940]}
+      - {en: Mateo, ru: Матео, w: [40, 160, 680, 900]}
+      - {en: Amara, ru: Амара, w: [20, 80, 540, 920]}
+      - {en: Luan, ru: Луан, w: [640, 680, 580, 480]}
+      - {en: Eriona, ru: Эриона, w: [180, 640, 840, 580]}
+      - {en: Endrit, ru: Эндрит, w: [240, 620, 820, 680]}
+      - {en: Era, ru: Эра, w: [120, 440, 820, 860]}
+      - {en: Enis, ru: Энис, w: [180, 540, 840, 740]}
+      - {en: Klea, ru: Клеа, w: [40, 260, 860, 820]}
+      - {en: Roan, ru: Роан, w: [20, 90, 540, 860]}
+      - {en: Dea, ru: Деа, w: [40, 240, 840, 840]}
+    last:
+      - {en: Hoxha, ru: Хоксха, wt: 10000}
+      - {en: Shehu, ru: Шеху, wt: 5987}
+      - {en: Krasniqi, ru: Красники, wt: 4435}
+      - {en: Berisha, ru: Бериша, wt: 3585}
+      - {en: Gashi, ru: Гаши, wt: 3039}
+      - {en: Dervishi, ru: Дервиши, wt: 2656}
+      - {en: Basha, ru: Баша, wt: 2369}
+      - {en: Leka, ru: Лека, wt: 2146}
+      - {en: Kola, ru: Кола, wt: 1967}
+      - {en: Prifti, ru: Прифти, wt: 1820}
+      - {en: Shala, ru: Шала, wt: 1696}
+      - {en: Morina, ru: Морина, wt: 1590}
+      - {en: Bytyqi, ru: Бйтйки, wt: 1499}
+      - {en: Kelmendi, ru: Келменди, wt: 1419}
+      - {en: Rama, ru: Рама, wt: 1348}
+      - {en: Meta, ru: Мета, wt: 1285}
+      - {en: Koci, ru: Коки, wt: 1229}
+      - {en: Doci, ru: Доки, wt: 1178}
+      - {en: Pasha, ru: Паша, wt: 1132}
+      - {en: Gjoka, ru: Гйока, wt: 1090}
+      - {en: Marku, ru: Марку, wt: 1051}
+      - {en: Ndreu, ru: Ндреу, wt: 1015}
+      - {en: Begu, ru: Бегу, wt: 982}
+      - {en: Brahimi, ru: Брахими, wt: 952}
+      - {en: Caka, ru: Кака, wt: 924}
+      - {en: Cela, ru: Кела, wt: 897}
+      - {en: Duka, ru: Дука, wt: 873}
+      - {en: Gjoni, ru: Гйони, wt: 849}
+      - {en: Halili, ru: Халили, wt: 828}
+      - {en: Hasani, ru: Хасани, wt: 807}
+      - {en: Hysa, ru: Хйса, wt: 788}
+      - {en: Ismaili, ru: Исмайли, wt: 769}
+      - {en: Jashari, ru: Яшари, wt: 752}
+      - {en: Kastrati, ru: Кастрати, wt: 736}
+      - {en: Kuka, ru: Кука, wt: 720}
+      - {en: Kurti, ru: Курти, wt: 705}
+      - {en: Lleshi, ru: Ллеши, wt: 691}
+      - {en: Maloku, ru: Малоку, wt: 678}
+      - {en: Mema, ru: Мема, wt: 665}
+      - {en: Murati, ru: Мурати, wt: 652}
+      - {en: Mustafa, ru: Мустафа, wt: 641}
+      - {en: Osmani, ru: Османи, wt: 629}
+      - {en: Pllana, ru: Пллана, wt: 618}
+      - {en: Qosja, ru: Кося, wt: 608}
+      - {en: Rexhepi, ru: Рексхепи, wt: 598}
+      - {en: Rugova, ru: Ругова, wt: 588}
+      - {en: Saliu, ru: Салиу, wt: 579}
+      - {en: Selimi, ru: Селими, wt: 570}
+      - {en: Syla, ru: Сйла, wt: 561}
+      - {en: Tahiri, ru: Тахири, wt: 553}
+      - {en: Toska, ru: Тоска, wt: 545}
+      - {en: Uka, ru: Ука, wt: 537}
+      - {en: Vata, ru: Вата, wt: 530}
+      - {en: Xhaferi, ru: Ксхафери, wt: 522}
+      - {en: Xhaka, ru: Ксхака, wt: 515}
+      - {en: Ymeri, ru: Ймери, wt: 509}
+      - {en: Zeqiri, ru: Зекири, wt: 502}
+      - {en: Zogu, ru: Зогу, wt: 496}
+      - {en: Abazi, ru: Абази, wt: 489}
+      - {en: Ahmeti, ru: Ахмети, wt: 483}
+      - {en: Aliaj, ru: Алиадж, wt: 477}
+      - {en: Bajrami, ru: Баджрами, wt: 472}
+      - {en: Balliu, ru: Баллиу, wt: 466}
+      - {en: Beqiri, ru: Бекири, wt: 461}
+      - {en: Biba, ru: Биба, wt: 455}
+      - {en: Bregu, ru: Брегу, wt: 450}
+      - {en: Bushi, ru: Буши, wt: 445}
+      - {en: Cani, ru: Кани, wt: 440}
+      - {en: Daci, ru: Даки, wt: 436}
+      - {en: Deda, ru: Деда, wt: 431}
+      - {en: Demiri, ru: Демири, wt: 427}
+      - {en: Doda, ru: Дода, wt: 422}
+      - {en: Elezi, ru: Елези, wt: 418}
+      - {en: Fetahu, ru: Фетаху, wt: 414}
+      - {en: Frasheri, ru: Фрашери, wt: 410}
+      - {en: Gjini, ru: Гджини, wt: 406}
+      - {en: Goxhaj, ru: Гоксхадж, wt: 402}
+      - {en: Hoti, ru: Хоти, wt: 398}
+      - {en: Ibrahimi, ru: Ибрахими, wt: 394}
+      - {en: Kadare, ru: Кадаре, wt: 391}
+  balkan_slavic:
+    first:
+      - {en: Dragan, ru: Драган, w: [940, 720, 320, 180]}
+      - {en: Gordana, ru: Гордана, w: [940, 620, 180, 80]}
+      - {en: Milan, ru: Милан, w: [900, 760, 560, 480]}
+      - {en: Vesna, ru: Весна, w: [920, 640, 220, 90]}
+      - {en: Zoran, ru: Зоран, w: [920, 680, 260, 140]}
+      - {en: Jelena, ru: Елена, w: [680, 960, 740, 420]}
+      - {en: Goran, ru: Горан, w: [860, 780, 340, 180]}
+      - {en: Milica, ru: Милица, w: [540, 880, 940, 780]}
+      - {en: Marko, ru: Марко, w: [640, 920, 880, 760]}
+      - {en: Ivana, ru: Ивана, w: [520, 920, 760, 440]}
+      - {en: Nikola, ru: Никола, w: [620, 940, 920, 780]}
+      - {en: Jovana, ru: Йована, w: [260, 780, 920, 680]}
+      - {en: Stefan, ru: Стефан, w: [440, 860, 940, 760]}
+      - {en: Ana, ru: Ана, w: [680, 840, 860, 780]}
+      - {en: Luka, ru: Лука, w: [180, 480, 980, 990]}
+      - {en: Maja, ru: Майя, w: [460, 880, 780, 560]}
+      - {en: Filip, ru: Филип, w: [160, 560, 920, 880]}
+      - {en: Sofija, ru: София, w: [140, 260, 840, 990]}
+      - {en: Aleksa, ru: Алекса, w: [140, 420, 860, 820]}
+      - {en: Dunja, ru: Дуня, w: [80, 220, 760, 940]}
+      - {en: Vuk, ru: Вук, w: [120, 280, 740, 920]}
+      - {en: Mia, ru: Миа, w: [60, 180, 720, 960]}
+      - {en: Lazar, ru: Лазар, w: [260, 460, 840, 890]}
+      - {en: Sara, ru: Сара, w: [120, 460, 880, 860]}
+      - {en: Emir, ru: Эмир, w: [460, 680, 740, 680]}
+      - {en: Amina, ru: Амина, w: [280, 540, 820, 880]}
+      - {en: Tarik, ru: Тарик, w: [180, 420, 760, 840]}
+      - {en: Lejla, ru: Лейла, w: [240, 580, 840, 820]}
+      - {en: Ivan, ru: Иван, w: [880, 820, 740, 680]}
+      - {en: Tijana, ru: Тияна, w: [220, 680, 820, 580]}
+      - {en: Amar, ru: Амар, w: [140, 380, 740, 820]}
+      - {en: Elena, ru: Елена, w: [380, 560, 740, 780]}
+      - {en: Tomasz, ru: Томаш, w: [120, 150, 180, 160]}
+      - {en: Klara, ru: Клара, w: [120, 150, 180, 160]}
+    last:
+      - {en: Jovanovic, ru: Йовановиц, wt: 10000}
+      - {en: Petrovic, ru: Петровиц, wt: 6071}
+      - {en: Nikolic, ru: Николиц, wt: 4534}
+      - {en: Markovic, ru: Марковиц, wt: 3686}
+      - {en: Djordjevic, ru: Дйордйевиц, wt: 3139}
+      - {en: Stojanovic, ru: Стойановиц, wt: 2753}
+      - {en: Ilic, ru: Илиц, wt: 2463}
+      - {en: Stankovic, ru: Станковиц, wt: 2238}
+      - {en: Pavlovic, ru: Павловиц, wt: 2056}
+      - {en: Milosevic, ru: Милосевиц, wt: 1905}
+      - {en: Horvat, ru: Хорват, wt: 1779}
+      - {en: Kovacevic, ru: Ковацевиц, wt: 1671}
+      - {en: Babic, ru: Бабиц, wt: 1577}
+      - {en: Maric, ru: Мариц, wt: 1496}
+      - {en: Juric, ru: Йуриц, wt: 1423}
+      - {en: Novak, ru: Новак, wt: 1358}
+      - {en: Kovacic, ru: Ковациц, wt: 1300}
+      - {en: Knezevic, ru: Кнезевиц, wt: 1248}
+      - {en: Vukovic, ru: Вуковиц, wt: 1200}
+      - {en: Matic, ru: Матиц, wt: 1157}
+      - {en: Hodzic, ru: Ходзиц, wt: 1117}
+      - {en: Hadzic, ru: Хадзиц, wt: 1080}
+      - {en: Cengic, ru: Ценгиц, wt: 1046}
+      - {en: Delic, ru: Делиц, wt: 1014}
+      - {en: Demic, ru: Демиц, wt: 985}
+      - {en: Popovic, ru: Поповиц, wt: 958}
+      - {en: Radovic, ru: Радовиц, wt: 932}
+      - {en: Todorovic, ru: Тодоровиц, wt: 908}
+      - {en: Savic, ru: Савиц, wt: 885}
+      - {en: Kostic, ru: Костиц, wt: 864}
+      - {en: Mitic, ru: Митиц, wt: 844}
+      - {en: Simic, ru: Симиц, wt: 825}
+      - {en: Zivkovic, ru: Зивковиц, wt: 807}
+      - {en: Ristic, ru: Ристиц, wt: 789}
+      - {en: Lazarovic, ru: Лазаровиц, wt: 773}
+      - {en: Stefanovic, ru: Стефановиц, wt: 758}
+      - {en: Aleksic, ru: Алексиц, wt: 743}
+      - {en: Bogdanovic, ru: Богдановиц, wt: 729}
+      - {en: Cvetkovic, ru: Цветковиц, wt: 715}
+      - {en: Dimitrijevic, ru: Димитрийевиц, wt: 702}
+      - {en: Filipovic, ru: Филиповиц, wt: 690}
+      - {en: Gavrilovic, ru: Гавриловиц, wt: 678}
+      - {en: Ivkovic, ru: Ивковиц, wt: 667}
+      - {en: Jankovic, ru: Йанковиц, wt: 656}
+      - {en: Krstic, ru: Крстиц, wt: 645}
+      - {en: Lazic, ru: Лазиц, wt: 635}
+      - {en: Lukic, ru: Лукиц, wt: 625}
+      - {en: Mladenovic, ru: Младеновиц, wt: 616}
+      - {en: Nedeljkovic, ru: Неделйковиц, wt: 607}
+      - {en: Obradovic, ru: Обрадовиц, wt: 598}
+      - {en: Pantic, ru: Пантиц, wt: 590}
+      - {en: Radojevic, ru: Радойевиц, wt: 581}
+      - {en: Sekulic, ru: Секулиц, wt: 573}
+      - {en: Tadic, ru: Тадиц, wt: 566}
+      - {en: Urosevic, ru: Уросевиц, wt: 558}
+      - {en: Vasic, ru: Васиц, wt: 551}
+      - {en: Vasiljevic, ru: Василйевиц, wt: 544}
+      - {en: Zivanovic, ru: Зивановиц, wt: 537}
+      - {en: Bozic, ru: Бозиц, wt: 531}
+      - {en: Blazevic, ru: Блазевиц, wt: 524}
+      - {en: Grgic, ru: Гргиц, wt: 518}
+      - {en: Peric, ru: Периц, wt: 512}
+      - {en: Tomic, ru: Томиц, wt: 506}
+      - {en: Vidovic, ru: Видовиц, wt: 501}
+      - {en: Kralj, ru: Кралй, wt: 495}
+      - {en: Kolar, ru: Колар, wt: 490}
+      - {en: Mlakar, ru: Млакар, wt: 484}
+      - {en: Krajnc, ru: Крайнц, wt: 479}
+      - {en: Zupan, ru: Зупан, wt: 474}
+      - {en: Potocnik, ru: Потоцник, wt: 469}
+      - {en: Rozman, ru: Розман, wt: 465}
+      - {en: Kos, ru: Кос, wt: 460}
+      - {en: Golob, ru: Голоб, wt: 455}
+      - {en: Turk, ru: Турк, wt: 451}
+      - {en: Koren, ru: Корен, wt: 447}
+      - {en: Begic, ru: Бегиц, wt: 442}
+      - {en: Halilovic, ru: Халиловиц, wt: 438}
+      - {en: Imamovic, ru: Имамовиц, wt: 434}
+      - {en: Selimovic, ru: Селимовиц, wt: 430}
+      - {en: Kowalski, ru: Ковальский, wt: 426}
+      - {en: Dvorak, ru: Дворжак, wt: 423}
+  baltic:
+    first:
+      - {en: Rein, ru: Рейн, w: [920, 560, 180, 90]}
+      - {en: Sirje, ru: Сирье, w: [940, 480, 90, 30]}
+      - {en: Andres, ru: Андрес, w: [940, 840, 380, 160]}
+      - {en: Tiina, ru: Тийна, w: [920, 620, 140, 50]}
+      - {en: Toomas, ru: Тоомас, w: [900, 820, 420, 180]}
+      - {en: Kadri, ru: Кадри, w: [540, 920, 520, 180]}
+      - {en: Margus, ru: Маргус, w: [780, 880, 360, 140]}
+      - {en: Katrin, ru: Катрин, w: [680, 900, 440, 160]}
+      - {en: Martin, ru: Мартин, w: [420, 920, 860, 580]}
+      - {en: Laura, ru: Лаура, w: [180, 780, 960, 640]}
+      - {en: Kristjan, ru: Кристьян, w: [260, 880, 820, 480]}
+      - {en: Liisa, ru: Лийза, w: [220, 720, 860, 560]}
+      - {en: Rasmus, ru: Расмус, w: [80, 340, 940, 880]}
+      - {en: Mia, ru: Миа, w: [40, 160, 760, 990]}
+      - {en: Robin, ru: Робин, w: [60, 260, 920, 960]}
+      - {en: Sofia, ru: София, w: [80, 180, 780, 960]}
+      - {en: Oliver, ru: Оливер, w: [80, 240, 880, 940]}
+      - {en: Emily, ru: Эмили, w: [40, 140, 720, 940]}
+      - {en: Sebastian, ru: Себастьян, w: [40, 160, 740, 920]}
+      - {en: Hanna, ru: Ханна, w: [140, 380, 880, 860]}
+      - {en: Mark, ru: Марк, w: [140, 320, 760, 890]}
+      - {en: Emma, ru: Эмма, w: [90, 220, 820, 920]}
+      - {en: Hugo, ru: Хуго, w: [120, 180, 620, 880]}
+      - {en: Nora, ru: Нора, w: [80, 180, 680, 890]}
+      - {en: Lukas, ru: Лукас, w: [60, 220, 820, 900]}
+      - {en: Maria, ru: Мария, w: [520, 680, 820, 780]}
+      - {en: Jānis, ru: Янис, w: [680, 620, 540, 460]}
+      - {en: Marta, ru: Марта, w: [180, 260, 740, 880]}
+      - {en: Kaspar, ru: Каспар, w: [220, 680, 780, 540]}
+      - {en: Kertu, ru: Керту, w: [120, 460, 840, 680]}
+      - {en: Karl, ru: Карл, w: [340, 520, 840, 760]}
+      - {en: Eva, ru: Ева, w: [240, 420, 720, 820]}
+      - {en: Janis, ru: Янис, w: [120, 150, 180, 160]}
+      - {en: Austeja, ru: Аустея, w: [120, 150, 180, 160]}
+      - {en: Matas, ru: Матас, w: [120, 150, 180, 160]}
+      - {en: Ieva, ru: Иева, w: [120, 150, 180, 160]}
+      - {en: Kristaps, ru: Кристапс, w: [120, 150, 180, 160]}
+      - {en: Emilija, ru: Эмилия, w: [120, 150, 180, 160]}
+      - {en: Marek, ru: Марек, w: [120, 150, 180, 160]}
+      - {en: Anna, ru: Анна, w: [120, 150, 180, 160]}
+      - {en: Tomas, ru: Томас, w: [120, 150, 180, 160]}
+      - {en: Gabija, ru: Габия, w: [120, 150, 180, 160]}
+      - {en: Rihards, ru: Рихардс, w: [120, 150, 180, 160]}
+      - {en: Katrina, ru: Катрина, w: [120, 150, 180, 160]}
+    last:
+      - {en: Tamm, ru: Тамм, wt: 10000}
+      - {en: Saar, ru: Саар, wt: 6156}
+      - {en: Sepp, ru: Сепп, wt: 4635}
+      - {en: Mägi, ru: Маги, wt: 3789}
+      - {en: Kask, ru: Каск, wt: 3241}
+      - {en: Kukk, ru: Кукк, wt: 2853}
+      - {en: Rebane, ru: Ребане, wt: 2561}
+      - {en: Ilves, ru: Илвес, wt: 2333}
+      - {en: Pärn, ru: Парн, wt: 2148}
+      - {en: Koppel, ru: Коппел, wt: 1995}
+      - {en: Kaasik, ru: Каасик, wt: 1866}
+      - {en: Kuusk, ru: Кууск, wt: 1756}
+      - {en: Lepp, ru: Лепп, wt: 1661}
+      - {en: Oja, ru: Оя, wt: 1577}
+      - {en: Luik, ru: Луик, wt: 1502}
+      - {en: Raudsepp, ru: Раудсепп, wt: 1436}
+      - {en: Karu, ru: Кару, wt: 1376}
+      - {en: Lõhmus, ru: Лохмус, wt: 1322}
+      - {en: Kallas, ru: Каллас, wt: 1273}
+      - {en: Vaher, ru: Вахер, wt: 1228}
+      - {en: Kull, ru: Кулл, wt: 1187}
+      - {en: Põder, ru: Подер, wt: 1149}
+      - {en: Kütt, ru: Кутт, wt: 1114}
+      - {en: Kivimägi, ru: Кивимаги, wt: 1081}
+      - {en: Lepik, ru: Лепик, wt: 1051}
+      - {en: Aavik, ru: Аавик, wt: 1022}
+      - {en: Jõgi, ru: Йоги, wt: 996}
+      - {en: Kivi, ru: Киви, wt: 970}
+      - {en: Mets, ru: Мец, wt: 947}
+      - {en: Nurk, ru: Нурк, wt: 925}
+      - {en: Orav, ru: Орав, wt: 904}
+      - {en: Paju, ru: Паю, wt: 884}
+      - {en: Põld, ru: Полд, wt: 865}
+      - {en: Raud, ru: Рауд, wt: 847}
+      - {en: Roos, ru: Рус, wt: 830}
+      - {en: Saks, ru: Сакс, wt: 814}
+      - {en: Sild, ru: Силд, wt: 798}
+      - {en: Soo, ru: Су, wt: 784}
+      - {en: Toom, ru: Тум, wt: 770}
+      - {en: Välja, ru: Валя, wt: 756}
+      - {en: Aas, ru: Аас, wt: 743}
+      - {en: Allik, ru: Аллик, wt: 731}
+      - {en: Eelmäe, ru: Илмае, wt: 719}
+      - {en: Härm, ru: Харм, wt: 707}
+      - {en: Järv, ru: Ярв, wt: 696}
+      - {en: Kalm, ru: Калм, wt: 686}
+      - {en: Kangur, ru: Кангур, wt: 675}
+      - {en: Kase, ru: Касе, wt: 665}
+      - {en: Kesküla, ru: Кескула, wt: 656}
+      - {en: Kirsipuu, ru: Кирсипуу, wt: 647}
+      - {en: Kivistik, ru: Кивистик, wt: 638}
+      - {en: Kokk, ru: Кокк, wt: 629}
+      - {en: Kõiv, ru: Койв, wt: 621}
+      - {en: Kruus, ru: Круус, wt: 613}
+      - {en: Kuningas, ru: Кунингас, wt: 605}
+      - {en: Laas, ru: Лаас, wt: 597}
+      - {en: Laur, ru: Лаур, wt: 590}
+      - {en: Liiv, ru: Лиив, wt: 583}
+      - {en: Lille, ru: Лилле, wt: 576}
+      - {en: Linde, ru: Линде, wt: 569}
+      - {en: Lipp, ru: Липп, wt: 563}
+      - {en: Loomets, ru: Лумец, wt: 556}
+      - {en: Lukas, ru: Лукас, wt: 550}
+      - {en: Maasik, ru: Маасик, wt: 544}
+      - {en: Mänd, ru: Манд, wt: 538}
+      - {en: Merila, ru: Мерила, wt: 532}
+      - {en: Mõttus, ru: Моттус, wt: 527}
+      - {en: Niit, ru: Ниит, wt: 521}
+      - {en: Nõmm, ru: Номм, wt: 516}
+      - {en: Ots, ru: Оц, wt: 511}
+      - {en: Paas, ru: Паас, wt: 506}
+      - {en: Palu, ru: Палу, wt: 501}
+      - {en: Peetri, ru: Питри, wt: 496}
+      - {en: Peterson, ru: Питерсон, wt: 492}
+      - {en: Piir, ru: Пиир, wt: 487}
+      - {en: Ploom, ru: Плум, wt: 482}
+      - {en: Puhk, ru: Пухк, wt: 478}
+      - {en: Rand, ru: Ранд, wt: 474}
+      - {en: Rätsep, ru: Рацеп, wt: 470}
+      - {en: Kazlauskas, ru: Казлаускас, wt: 465}
+      - {en: Jankauskas, ru: Янкаускас, wt: 461}
+      - {en: Berzins, ru: Берзиньш, wt: 457}
+      - {en: Kalnins, ru: Калниньш, wt: 454}
+      - {en: Ozolins, ru: Озолиньш, wt: 450}
+      - {en: Petrauskas, ru: Петраускас, wt: 446}
+  bulgarian:
+    morph: bulgarian_macedonian
+    first:
+      - {en: Georgi, ru: Георгий, w: [960, 920, 880, 840]}
+      - {en: Maria, ru: Мария, w: [960, 920, 880, 860]}
+      - {en: Ivan, ru: Иван, w: [940, 880, 820, 760]}
+      - {en: Ivanka, ru: Иванка, w: [920, 620, 240, 120]}
+      - {en: Dimitar, ru: Димитар, w: [920, 860, 800, 740]}
+      - {en: Elena, ru: Елена, w: [880, 860, 760, 680]}
+      - {en: Nikolay, ru: Николай, w: [840, 880, 820, 720]}
+      - {en: Yordanka, ru: Йорданка, w: [860, 580, 220, 110]}
+      - {en: Petar, ru: Петар, w: [880, 800, 720, 640]}
+      - {en: Desislava, ru: Десислава, w: [360, 880, 760, 520]}
+      - {en: Hristo, ru: Христо, w: [840, 740, 620, 540]}
+      - {en: Gergana, ru: Гергана, w: [420, 860, 720, 460]}
+      - {en: Stefan, ru: Стефан, w: [800, 760, 680, 620]}
+      - {en: Petya, ru: Петя, w: [680, 820, 580, 340]}
+      - {en: Todor, ru: Тодор, w: [780, 680, 560, 480]}
+      - {en: Viktoria, ru: Виктория, w: [180, 560, 960, 990]}
+      - {en: Aleksandar, ru: Александр, w: [440, 760, 940, 980]}
+      - {en: Nikol, ru: Николь, w: [40, 240, 880, 960]}
+      - {en: Martin, ru: Мартин, w: [240, 680, 920, 940]}
+      - {en: Raya, ru: Рая, w: [60, 220, 780, 940]}
+      - {en: Viktor, ru: Виктор, w: [220, 560, 880, 920]}
+      - {en: Sofia, ru: София, w: [140, 280, 760, 920]}
+      - {en: Kaloyan, ru: Калоян, w: [180, 480, 820, 890]}
+      - {en: Daria, ru: Дария, w: [120, 320, 740, 890]}
+      - {en: Boris, ru: Борис, w: [420, 480, 740, 860]}
+      - {en: Aleksandra, ru: Александра, w: [240, 640, 860, 840]}
+      - {en: Daniel, ru: Даниел, w: [160, 520, 840, 820]}
+      - {en: Gabriela, ru: Габриела, w: [120, 480, 840, 780]}
+      - {en: Teodor, ru: Теодор, w: [140, 380, 760, 880]}
+      - {en: Teodora, ru: Теодора, w: [240, 580, 780, 760]}
+      - {en: Radoslav, ru: Радослав, w: [380, 620, 640, 520]}
+      - {en: Yoana, ru: Йоана, w: [140, 460, 820, 820]}
+    last:
+      - {en: Ivanov, ru: Иванов, wt: 10000}
+      - {en: Georgiev, ru: Георгиев, wt: 5987}
+      - {en: Dimitrov, ru: Димитров, wt: 4435}
+      - {en: Petrov, ru: Петров, wt: 3585}
+      - {en: Nikolov, ru: Николов, wt: 3039}
+      - {en: Hristov, ru: Христов, wt: 2656}
+      - {en: Stoyanov, ru: Стоянов, wt: 2369}
+      - {en: Todorov, ru: Тодоров, wt: 2146}
+      - {en: Iliev, ru: Илиев, wt: 1967}
+      - {en: Angelov, ru: Ангелов, wt: 1820}
+      - {en: Vasilev, ru: Василев, wt: 1696}
+      - {en: Atanasov, ru: Атанасов, wt: 1590}
+      - {en: Marinov, ru: Маринов, wt: 1499}
+      - {en: Stefanov, ru: Стефанов, wt: 1419}
+      - {en: Yordanov, ru: Йорданов, wt: 1348}
+      - {en: Kolev, ru: Колев, wt: 1285}
+      - {en: Popov, ru: Попов, wt: 1229}
+      - {en: Aleksandrov, ru: Александров, wt: 1178}
+      - {en: Kostov, ru: Костов, wt: 1132}
+      - {en: Mihaylov, ru: Михайлов, wt: 1090}
+      - {en: Krastev, ru: Крыстев, wt: 1051}
+      - {en: Rusev, ru: Русев, wt: 1015}
+      - {en: Simeonov, ru: Симеонов, wt: 982}
+      - {en: Penev, ru: Пенев, wt: 952}
+      - {en: Kirilov, ru: Кирилов, wt: 924}
+      - {en: Borisov, ru: Борисов, wt: 897}
+      - {en: Velikov, ru: Великов, wt: 873}
+      - {en: Stanchev, ru: Станчев, wt: 849}
+      - {en: Slavov, ru: Славов, wt: 828}
+      - {en: Pavlov, ru: Павлов, wt: 807}
+      - {en: Naydenov, ru: Найденов, wt: 788}
+      - {en: Ganchev, ru: Ганчев, wt: 769}
+      - {en: Kirov, ru: Киров, wt: 752}
+      - {en: Dobreva, ru: Добрев, wt: 736}
+      - {en: Valchev, ru: Вылчев, wt: 720}
+      - {en: Yankov, ru: Янков, wt: 705}
+      - {en: Bozhilov, ru: Божилов, wt: 691}
+      - {en: Radev, ru: Радев, wt: 678}
+      - {en: Zlatev, ru: Златев, wt: 665}
+      - {en: Valkov, ru: Вылков, wt: 652}
+      - {en: Mitev, ru: Митев, wt: 641}
+      - {en: Tsvetkov, ru: Цветков, wt: 629}
+      - {en: Spasov, ru: Спасов, wt: 618}
+      - {en: Filipov, ru: Филипов, wt: 608}
+      - {en: Stoev, ru: Стоев, wt: 598}
+      - {en: Donev, ru: Донев, wt: 588}
+      - {en: Botev, ru: Ботев, wt: 579}
+      - {en: Kovachev, ru: Ковачев, wt: 570}
+      - {en: Mladenov, ru: Младенов, wt: 561}
+      - {en: Tsanev, ru: Цанев, wt: 553}
+      - {en: Dakov, ru: Даков, wt: 545}
+      - {en: Lazarov, ru: Лазаров, wt: 537}
+      - {en: Markov, ru: Марков, wt: 530}
+      - {en: Nedev, ru: Недев, wt: 522}
+      - {en: Paskalev, ru: Паскалев, wt: 515}
+      - {en: Rangelov, ru: Рангелов, wt: 509}
+      - {en: Savov, ru: Савов, wt: 502}
+      - {en: Shopov, ru: Шопов, wt: 496}
+      - {en: Stanev, ru: Станев, wt: 489}
+      - {en: Tanev, ru: Танев, wt: 483}
+      - {en: Vangelov, ru: Вангелов, wt: 477}
+      - {en: Yanev, ru: Янев, wt: 472}
+      - {en: Zahariev, ru: Захариев, wt: 466}
+      - {en: Arnaudov, ru: Арнаудов, wt: 461}
+      - {en: Balev, ru: Балев, wt: 455}
+      - {en: Chervenkov, ru: Червенков, wt: 450}
+      - {en: Damyanov, ru: Дамянов, wt: 445}
+      - {en: Evtimov, ru: Евтимов, wt: 440}
+      - {en: Goranov, ru: Горанов, wt: 436}
+      - {en: Hadjiev, ru: Хаджиев, wt: 431}
+      - {en: Kamenov, ru: Каменов, wt: 427}
+      - {en: Kostadinov, ru: Костадинов, wt: 422}
+      - {en: Metodiev, ru: Методиев, wt: 418}
+      - {en: Minchev, ru: Минчев, wt: 414}
+      - {en: Nedyalkov, ru: Недялков, wt: 410}
+      - {en: Panayotov, ru: Панайотов, wt: 406}
+      - {en: Petkov, ru: Петков, wt: 402}
+      - {en: Stavrev, ru: Ставрев, wt: 398}
+      - {en: Tashev, ru: Ташев, wt: 394}
+      - {en: Vidinov, ru: Видинов, wt: 391}
+  czech_slovak:
+    morph: czech_slovak
+    first:
+      - {en: Jiří, ru: Иржи, w: [960, 780, 480, 340]}
+      - {en: Jana, ru: Яна, w: [980, 860, 320, 160]}
+      - {en: Jan, ru: Ян, w: [920, 940, 920, 860]}
+      - {en: Eva, ru: Ева, w: [940, 680, 340, 240]}
+      - {en: Petr, ru: Петр, w: [940, 920, 580, 360]}
+      - {en: Hana, ru: Хана, w: [920, 640, 290, 180]}
+      - {en: Pavel, ru: Павел, w: [900, 780, 420, 240]}
+      - {en: Petra, ru: Петра, w: [560, 960, 480, 180]}
+      - {en: Martin, ru: Мартин, w: [680, 960, 840, 580]}
+      - {en: Lucie, ru: Луция, w: [280, 940, 860, 460]}
+      - {en: Tomáš, ru: Томаш, w: [620, 940, 880, 640]}
+      - {en: Kateřina, ru: Катержина, w: [340, 920, 840, 480]}
+      - {en: Jakub, ru: Якуб, w: [180, 680, 990, 960]}
+      - {en: Tereza, ru: Тереза, w: [180, 760, 980, 780]}
+      - {en: Lukáš, ru: Лукаш, w: [160, 780, 940, 720]}
+      - {en: Eliška, ru: Элишка, w: [110, 260, 880, 990]}
+      - {en: David, ru: Давид, w: [240, 720, 880, 780]}
+      - {en: Anna, ru: Анна, w: [440, 580, 890, 940]}
+      - {en: Ondřej, ru: Ондржей, w: [220, 640, 860, 760]}
+      - {en: Adéla, ru: Адела, w: [80, 360, 920, 860]}
+      - {en: Matyáš, ru: Матьяш, w: [40, 140, 740, 960]}
+      - {en: Viktorie, ru: Виктория, w: [80, 180, 720, 960]}
+      - {en: Adam, ru: Адам, w: [180, 540, 890, 920]}
+      - {en: Sofie, ru: София, w: [40, 120, 680, 940]}
+      - {en: Vojtěch, ru: Войтех, w: [180, 380, 840, 900]}
+      - {en: Natálie, ru: Наталия, w: [80, 280, 880, 840]}
+      - {en: Filip, ru: Филип, w: [110, 420, 860, 880]}
+      - {en: Karolína, ru: Каролина, w: [120, 420, 860, 780]}
+      - {en: Matěj, ru: Матей, w: [120, 320, 820, 920]}
+      - {en: Ema, ru: Эма, w: [90, 160, 640, 920]}
+      - {en: Šimon, ru: Шимон, w: [80, 240, 680, 840]}
+      - {en: Amálie, ru: Амалия, w: [60, 110, 480, 840]}
+    last:
+      - {en: Novák, ru: Новак, wt: 10000}
+      - {en: Svoboda, ru: Свобода, wt: 6071}
+      - {en: Novotný, ru: Новотны, wt: 4534}
+      - {en: Dvořák, ru: Дворжак, wt: 3686}
+      - {en: Černý, ru: Черны, wt: 3139}
+      - {en: Procházka, ru: Прохазка, wt: 2753}
+      - {en: Kučera, ru: Кучера, wt: 2463}
+      - {en: Veselý, ru: Веселы, wt: 2238}
+      - {en: Horák, ru: Горак, wt: 2056}
+      - {en: Němec, ru: Немец, wt: 1905}
+      - {en: Marek, ru: Марек, wt: 1779}
+      - {en: Pokorný, ru: Покорны, wt: 1671}
+      - {en: Pospíšil, ru: Поспишил, wt: 1577}
+      - {en: Hájek, ru: Гаек, wt: 1496}
+      - {en: Král, ru: Крал, wt: 1423}
+      - {en: Jelínek, ru: Йелинек, wt: 1358}
+      - {en: Růžička, ru: Ружицхка, wt: 1300}
+      - {en: Beneš, ru: Бенеш, wt: 1248}
+      - {en: Fiala, ru: Фиала, wt: 1200}
+      - {en: Sedláček, ru: Седлацхек, wt: 1157}
+      - {en: Doležal, ru: Долежал, wt: 1117}
+      - {en: Zeman, ru: Земан, wt: 1080}
+      - {en: Kolář, ru: Коларж, wt: 1046}
+      - {en: Navrátil, ru: Навратил, wt: 1014}
+      - {en: Čermák, ru: Цхермак, wt: 985}
+      - {en: Vaněk, ru: Ванек, wt: 958}
+      - {en: Urban, ru: Урбан, wt: 932}
+      - {en: Blažek, ru: Блажек, wt: 908}
+      - {en: Kříž, ru: Кржиж, wt: 885}
+      - {en: Kovář, ru: Коварж, wt: 864}
+      - {en: Kratochvíl, ru: Кратоцхвил, wt: 844}
+      - {en: Bartoš, ru: Бартош, wt: 825}
+      - {en: Vlček, ru: Влцхек, wt: 807}
+      - {en: Polák, ru: Полак, wt: 789}
+      - {en: Musil, ru: Мусил, wt: 773}
+      - {en: Kopecký, ru: Копецкй, wt: 758}
+      - {en: Šimek, ru: Шимек, wt: 743}
+      - {en: Konečný, ru: Конецхнй, wt: 729}
+      - {en: Malý, ru: Малй, wt: 715}
+      - {en: Holub, ru: Холуб, wt: 702}
+      - {en: Čech, ru: Цхецх, wt: 690}
+      - {en: Štěpánek, ru: Штепанек, wt: 678}
+      - {en: Staněk, ru: Станек, wt: 667}
+      - {en: Kadlec, ru: Кадлец, wt: 656}
+      - {en: Dostál, ru: Достал, wt: 645}
+      - {en: Soukup, ru: Сукуп, wt: 635}
+      - {en: Šťastný, ru: Штастнй, wt: 625}
+      - {en: Mareš, ru: Мареш, wt: 616}
+      - {en: Moravec, ru: Моравец, wt: 607}
+      - {en: Sýkora, ru: Сйкора, wt: 598}
+      - {en: Tichý, ru: Тицхй, wt: 590}
+      - {en: Valenta, ru: Валента, wt: 581}
+      - {en: Vávra, ru: Вавра, wt: 573}
+      - {en: Matoušek, ru: Матушек, wt: 566}
+      - {en: Říha, ru: Ржиха, wt: 558}
+      - {en: Bláha, ru: Блаха, wt: 551}
+      - {en: Bureš, ru: Буреш, wt: 544}
+      - {en: Ševčík, ru: Шевцхик, wt: 537}
+      - {en: Hruška, ru: Хрушка, wt: 531}
+      - {en: Mašek, ru: Машек, wt: 524}
+      - {en: Dušek, ru: Душек, wt: 518}
+      - {en: Pavlík, ru: Павлик, wt: 512}
+      - {en: Havlíček, ru: Хавлицхек, wt: 506}
+      - {en: Janda, ru: Йанда, wt: 501}
+      - {en: Hrubý, ru: Хрубй, wt: 495}
+      - {en: Mach, ru: Мацх, wt: 490}
+      - {en: Liška, ru: Лишка, wt: 484}
+      - {en: Bednář, ru: Беднарж, wt: 479}
+      - {en: Beran, ru: Беран, wt: 474}
+      - {en: Vítek, ru: Витек, wt: 469}
+      - {en: Macháček, ru: Мацхацхек, wt: 465}
+      - {en: Müller, ru: Мюллер, wt: 460}
+      - {en: Toman, ru: Томан, wt: 455}
+      - {en: Vacek, ru: Вацек, wt: 451}
+      - {en: Bárta, ru: Барта, wt: 447}
+      - {en: Tůma, ru: Тума, wt: 442}
+      - {en: Žák, ru: Жак, wt: 438}
+      - {en: Šmíd, ru: Шмид, wt: 434}
+      - {en: Kadeřábek, ru: Кадержабек, wt: 430}
+      - {en: Varga, ru: Варга, wt: 426}
+  east_slavic:
+    morph: russian_belarusian
+    patronymic: russian
+    first:
+      - {en: Sergey, ru: Сергей, w: [980, 940, 520, 240]}
+      - {en: Elena, ru: Елена, w: [980, 880, 320, 140]}
+      - {en: Alexander, ru: Александр, w: [960, 980, 920, 840]}
+      - {en: Tatiana, ru: Татьяна, w: [960, 780, 280, 120]}
+      - {en: Vladimir, ru: Владимир, w: [940, 640, 360, 280]}
+      - {en: Natalia, ru: Наталья, w: [940, 860, 290, 110]}
+      - {en: Andrey, ru: Андрей, w: [880, 960, 680, 420]}
+      - {en: Irina, ru: Ирина, w: [920, 840, 310, 130]}
+      - {en: Alexey, ru: Алексей, w: [740, 940, 720, 440]}
+      - {en: Svetlana, ru: Светлана, w: [900, 720, 190, 80]}
+      - {en: Dmitry, ru: Дмитрий, w: [520, 960, 860, 620]}
+      - {en: Olga, ru: Ольга, w: [880, 860, 360, 180]}
+      - {en: Igor, ru: Игорь, w: [820, 640, 310, 180]}
+      - {en: Ekaterina, ru: Екатерина, w: [360, 960, 880, 520]}
+      - {en: Oleg, ru: Олег, w: [840, 620, 280, 160]}
+      - {en: Anastasia, ru: Анастасия, w: [140, 840, 990, 640]}
+      - {en: Nikolay, ru: Николай, w: [860, 580, 340, 260]}
+      - {en: Maria, ru: Мария, w: [480, 820, 940, 920]}
+      - {en: Mikhail, ru: Михаил, w: [620, 740, 820, 960]}
+      - {en: Anna, ru: Анна, w: [520, 880, 920, 940]}
+      - {en: Ivan, ru: Иван, w: [460, 680, 880, 860]}
+      - {en: Daria, ru: Дарья, w: [120, 620, 960, 720]}
+      - {en: Maxim, ru: Максим, w: [180, 760, 960, 840]}
+      - {en: Polina, ru: Полина, w: [90, 420, 920, 840]}
+      - {en: Artem, ru: Артём, w: [80, 520, 980, 940]}
+      - {en: Sofia, ru: София, w: [80, 220, 860, 990]}
+      - {en: Nikita, ru: Никита, w: [60, 440, 920, 620]}
+      - {en: Eva, ru: Ева, w: [40, 110, 540, 960]}
+      - {en: Daniil, ru: Даниил, w: [40, 220, 940, 760]}
+      - {en: Viktoria, ru: Виктория, w: [240, 640, 880, 860]}
+      - {en: Matvey, ru: Матвей, w: [30, 120, 680, 920]}
+      - {en: Alisa, ru: Алиса, w: [60, 240, 720, 940]}
+      - {en: Timofey, ru: Тимофей, w: [40, 140, 620, 880]}
+      - {en: Varvara, ru: Варвара, w: [60, 160, 640, 890]}
+      - {en: Mark, ru: Марк, w: [60, 160, 540, 860]}
+      - {en: Vasilisa, ru: Василиса, w: [40, 110, 520, 860]}
+      - {en: Lev, ru: Лев, w: [110, 140, 420, 840]}
+      - {en: Ksenia, ru: Ксения, w: [120, 580, 860, 720]}
+      - {en: Roman, ru: Роман, w: [320, 680, 780, 760]}
+      - {en: Yulia, ru: Юлия, w: [320, 920, 740, 340]}
+      - {en: Pavel, ru: Павел, w: [580, 760, 680, 540]}
+      - {en: Alexandra, ru: Александра, w: [240, 620, 820, 780]}
+      - {en: Ilya, ru: Илья, w: [180, 580, 860, 740]}
+      - {en: Milana, ru: Милана, w: [20, 80, 580, 840]}
+      - {en: Kirill, ru: Кирилл, w: [120, 150, 180, 160]}
+      - {en: Alina, ru: Алина, w: [120, 150, 180, 160]}
+    last:
+      - {en: Smirnov, ru: Смирнов, wt: 10000}
+      - {en: Ivanov, ru: Иванов, wt: 5824}
+      - {en: Kuznetsov, ru: Кузнецов, wt: 4245}
+      - {en: Sokolov, ru: Соколов, wt: 3392}
+      - {en: Popov, ru: Попов, wt: 2850}
+      - {en: Lebedev, ru: Лебедев, wt: 2472}
+      - {en: Kozlov, ru: Козлов, wt: 2192}
+      - {en: Novikov, ru: Новиков, wt: 1975}
+      - {en: Morozov, ru: Морозов, wt: 1802}
+      - {en: Petrov, ru: Петров, wt: 1660}
+      - {en: Volkov, ru: Волков, wt: 1541}
+      - {en: Solovyov, ru: Соловьёв, wt: 1440}
+      - {en: Vasilyev, ru: Васильев, wt: 1352}
+      - {en: Zaytsev, ru: Зайцев, wt: 1276}
+      - {en: Pavlov, ru: Павлов, wt: 1210}
+      - {en: Semyonov, ru: Семёнов, wt: 1150}
+      - {en: Golubev, ru: Голубев, wt: 1097}
+      - {en: Vinogradov, ru: Виноградов, wt: 1049}
+      - {en: Bogdanov, ru: Богданов, wt: 1006}
+      - {en: Vorobyov, ru: Воробьёв, wt: 966}
+      - {en: Fyodorov, ru: Фёдоров, wt: 930}
+      - {en: Mikhaylov, ru: Михайлов, wt: 897}
+      - {en: Belyaev, ru: Беляев, wt: 867}
+      - {en: Tarasov, ru: Тарасов, wt: 838}
+      - {en: Belov, ru: Белов, wt: 812}
+      - {en: Komarov, ru: Комаров, wt: 788}
+      - {en: Orlov, ru: Орлов, wt: 765}
+      - {en: Kiselyov, ru: Киселёв, wt: 743}
+      - {en: Makarov, ru: Макаров, wt: 723}
+      - {en: Andreyev, ru: Андреев, wt: 704}
+      - {en: Kovalyov, ru: Ковалёв, wt: 687}
+      - {en: Ilyin, ru: Ильин, wt: 670}
+      - {en: Gusev, ru: Гусев, wt: 654}
+      - {en: Titov, ru: Титов, wt: 639}
+      - {en: Kuzmin, ru: Кузьмин, wt: 625}
+      - {en: Kudryavtsev, ru: Кудрявцев, wt: 611}
+      - {en: Baranov, ru: Баранов, wt: 598}
+      - {en: Kulikov, ru: Куликов, wt: 586}
+      - {en: Alekseyev, ru: Алексеев, wt: 574}
+      - {en: Stepanov, ru: Степанов, wt: 563}
+      - {en: Yakovlev, ru: Яковлев, wt: 552}
+      - {en: Sorokin, ru: Сорокин, wt: 542}
+      - {en: Sergeyev, ru: Сергеев, wt: 532}
+      - {en: Romanov, ru: Романов, wt: 523}
+      - {en: Zakharov, ru: Захаров, wt: 513}
+      - {en: Borisov, ru: Борисов, wt: 505}
+      - {en: Korolyov, ru: Королёв, wt: 496}
+      - {en: Gerasimov, ru: Герасимов, wt: 488}
+      - {en: Ponomaryov, ru: Пономарёв, wt: 480}
+      - {en: Grigoryev, ru: Григорьев, wt: 473}
+      - {en: Lazarev, ru: Лазарев, wt: 466}
+      - {en: Medvedev, ru: Медведев, wt: 459}
+      - {en: Yershov, ru: Ершов, wt: 452}
+      - {en: Nikitin, ru: Никитин, wt: 445}
+      - {en: Sobolev, ru: Соболев, wt: 439}
+      - {en: Ryabov, ru: Рябов, wt: 433}
+      - {en: Polyakov, ru: Поляков, wt: 427}
+      - {en: Tsvetkov, ru: Цветков, wt: 421}
+      - {en: Danilov, ru: Данилов, wt: 416}
+      - {en: Zhukov, ru: Жуков, wt: 410}
+      - {en: Frolov, ru: Фролов, wt: 405}
+      - {en: Zhuravlyov, ru: Журавлёв, wt: 400}
+      - {en: Nikolayev, ru: Николаев, wt: 395}
+      - {en: Krylov, ru: Крылов, wt: 390}
+      - {en: Maksimov, ru: Максимов, wt: 385}
+      - {en: Sidorov, ru: Сидоров, wt: 381}
+      - {en: Osipov, ru: Осипов, wt: 376}
+      - {en: Belousov, ru: Белоусов, wt: 372}
+      - {en: Fedotov, ru: Федотов, wt: 368}
+      - {en: Dorofeyev, ru: Дорофеев, wt: 364}
+      - {en: Yegorov, ru: Егоров, wt: 360}
+      - {en: Matveyev, ru: Матвеев, wt: 356}
+      - {en: Bobrov, ru: Бобров, wt: 352}
+      - {en: Dmitriyev, ru: Дмитриев, wt: 348}
+      - {en: Kalinin, ru: Калинин, wt: 345}
+      - {en: Anisimov, ru: Анисимов, wt: 341}
+      - {en: Petukhov, ru: Петухов, wt: 338}
+      - {en: Antonov, ru: Антонов, wt: 334}
+      - {en: Timofeyev, ru: Тимофеев, wt: 331}
+      - {en: Nikiforov, ru: Никифоров, wt: 328}
+      - {en: Veselov, ru: Веселов, wt: 325}
+      - {en: Filippov, ru: Филиппов, wt: 322}
+      - {en: Markov, ru: Марков, wt: 319}
+      - {en: Bolshakov, ru: Большаков, wt: 316}
+      - {en: Sukhanov, ru: Суханов, wt: 313}
+      - {en: Mironov, ru: Миронов, wt: 310}
+      - {en: Shiryayev, ru: Ширяев, wt: 307}
+      - {en: Aleksandrov, ru: Александров, wt: 304}
+      - {en: Konovalov, ru: Коновалов, wt: 302}
+      - {en: Shestakov, ru: Шестаков, wt: 299}
+      - {en: Kazakov, ru: Казаков, wt: 296}
+      - {en: Yefimov, ru: Ефимов, wt: 294}
+      - {en: Denisov, ru: Денисов, wt: 291}
+      - {en: Gromov, ru: Громов, wt: 289}
+      - {en: Fomin, ru: Фомин, wt: 287}
+      - {en: Davydov, ru: Давыдов, wt: 284}
+      - {en: Melnikov, ru: Мельников, wt: 282}
+      - {en: Shcherbakov, ru: Щербаков, wt: 280}
+      - {en: Blinov, ru: Блинов, wt: 278}
+      - {en: Kolesnikov, ru: Колесников, wt: 275}
+      - {en: Karpov, ru: Карпов, wt: 273}
+      - {en: Afanasyev, ru: Афанасьев, wt: 271}
+      - {en: Vlasov, ru: Власов, wt: 269}
+      - {en: Maslov, ru: Маслов, wt: 267}
+      - {en: Isakov, ru: Исаков, wt: 265}
+      - {en: Tikhonov, ru: Тихонов, wt: 263}
+      - {en: Aksyonov, ru: Аксёнов, wt: 261}
+      - {en: Gavrilov, ru: Гаврилов, wt: 259}
+      - {en: Rodionov, ru: Родионов, wt: 258}
+      - {en: Kotov, ru: Котов, wt: 256}
+      - {en: Gorbunov, ru: Горбунов, wt: 254}
+      - {en: Kudryashov, ru: Кудряшов, wt: 252}
+      - {en: Bykov, ru: Быков, wt: 250}
+      - {en: Zuyev, ru: Зуев, wt: 249}
+      - {en: Tretyakov, ru: Третьяков, wt: 247}
+      - {en: Savelyev, ru: Савельев, wt: 245}
+      - {en: Panov, ru: Панов, wt: 244}
+      - {en: Rybakov, ru: Рыбаков, wt: 242}
+      - {en: Suvorov, ru: Суворов, wt: 240}
+      - {en: Abramov, ru: Абрамов, wt: 239}
+      - {en: Voronov, ru: Воронов, wt: 237}
+      - {en: Mukhin, ru: Мухин, wt: 236}
+      - {en: Arkhipov, ru: Архипов, wt: 234}
+      - {en: Trofimov, ru: Трофимов, wt: 233}
+      - {en: Martynov, ru: Мартынов, wt: 231}
+      - {en: Yemelyanov, ru: Емельянов, wt: 230}
+      - {en: Gorshkov, ru: Горшков, wt: 229}
+      - {en: Chernov, ru: Чернов, wt: 227}
+      - {en: Ovchinnikov, ru: Овчинников, wt: 226}
+      - {en: Seleznyov, ru: Селезнёв, wt: 224}
+      - {en: Panfilov, ru: Панфилов, wt: 223}
+      - {en: Kopylov, ru: Копылов, wt: 222}
+      - {en: Mikheyev, ru: Михеев, wt: 220}
+      - {en: Galkin, ru: Галкин, wt: 219}
+      - {en: Nazarov, ru: Назаров, wt: 218}
+      - {en: Lobanov, ru: Лобанов, wt: 217}
+      - {en: Lukin, ru: Лукин, wt: 215}
+      - {en: Belyakov, ru: Беляков, wt: 214}
+      - {en: Potapov, ru: Потапов, wt: 213}
+      - {en: Nekrasov, ru: Некрасов, wt: 212}
+      - {en: Khokhlov, ru: Хохлов, wt: 211}
+      - {en: Zhdanov, ru: Жданов, wt: 210}
+      - {en: Naumov, ru: Наумов, wt: 208}
+      - {en: Shilov, ru: Шилов, wt: 207}
+      - {en: Vorontsov, ru: Воронцов, wt: 206}
+      - {en: Yermakov, ru: Ермаков, wt: 205}
+      - {en: Drozdov, ru: Дроздов, wt: 204}
+      - {en: Ignatyev, ru: Игнатьев, wt: 203}
+      - {en: Savin, ru: Савин, wt: 202}
+      - {en: Loginov, ru: Логинов, wt: 201}
+      - {en: Safonov, ru: Сафонов, wt: 200}
+      - {en: Kapustin, ru: Капустин, wt: 199}
+      - {en: Kirillov, ru: Кириллов, wt: 198}
+      - {en: Moiseyev, ru: Моисеев, wt: 197}
+      - {en: Yeliseyev, ru: Елисеев, wt: 196}
+      - {en: Koshelev, ru: Кошелев, wt: 195}
+      - {en: Kostin, ru: Костин, wt: 194}
+      - {en: Gorbachev, ru: Горбачёв, wt: 193}
+      - {en: Orekhov, ru: Орехов, wt: 192}
+      - {en: Yefremov, ru: Ефремов, wt: 191}
+      - {en: Isayev, ru: Исаев, wt: 190}
+      - {en: Yevdokimov, ru: Евдокимов, wt: 189}
+      - {en: Kalashnikov, ru: Калашников, wt: 188}
+      - {en: Kabanov, ru: Кабанов, wt: 187}
+      - {en: Noskov, ru: Носков, wt: 186}
+      - {en: Yudin, ru: Юдин, wt: 185}
+      - {en: Kulagin, ru: Кулагин, wt: 185}
+      - {en: Lapin, ru: Лапин, wt: 184}
+      - {en: Prokhorov, ru: Прохоров, wt: 183}
+      - {en: Nesterov, ru: Нестеров, wt: 182}
+      - {en: Kharitonov, ru: Харитонов, wt: 181}
+      - {en: Agafonov, ru: Агафонов, wt: 180}
+      - {en: Muravyov, ru: Муравьёв, wt: 180}
+      - {en: Larionov, ru: Ларионов, wt: 179}
+      - {en: Fedoseyev, ru: Федосеев, wt: 178}
+      - {en: Zimin, ru: Зимин, wt: 177}
+      - {en: Pakhomov, ru: Пахомов, wt: 176}
+      - {en: Shubin, ru: Шубин, wt: 176}
+      - {en: Ignatov, ru: Игнатов, wt: 175}
+      - {en: Filatov, ru: Филатов, wt: 174}
+      - {en: Kryukov, ru: Крюков, wt: 173}
+      - {en: Rogov, ru: Рогов, wt: 173}
+      - {en: Kulakov, ru: Кулаков, wt: 172}
+      - {en: Terentyev, ru: Терентьев, wt: 171}
+      - {en: Molchanov, ru: Молчанов, wt: 170}
+      - {en: Vladimirov, ru: Владимиров, wt: 170}
+      - {en: Artemyev, ru: Артемьев, wt: 169}
+      - {en: Guryev, ru: Гурьев, wt: 168}
+      - {en: Zinoviev, ru: Зиновьев, wt: 168}
+      - {en: Grishin, ru: Гришин, wt: 167}
+      - {en: Kononov, ru: Кононов, wt: 166}
+      - {en: Demidov, ru: Демидов, wt: 166}
+      - {en: Sazonov, ru: Сазонов, wt: 165}
+      - {en: Sokolovsky, ru: Соколовский, wt: 164}
+      - {en: Kovalevsky, ru: Ковалевский, wt: 164}
+      - {en: Berezovsky, ru: Березовский, wt: 163}
+      - {en: Ostrovsky, ru: Островский, wt: 162}
+      - {en: Chaykovsky, ru: Чайковский, wt: 162}
+      - {en: Dostoyevsky, ru: Достоевский, wt: 161}
+      - {en: Mayakovsky, ru: Маяковский, wt: 160}
+      - {en: Fedorov, ru: Фёдоров, wt: 160}
+      - {en: Vasiliev, ru: Васильев, wt: 159}
+  hungarian:
+    order: surname_first
+    first:
+      - {en: László, ru: Ласло, w: [980, 840, 520, 320]}
+      - {en: Mária, ru: Мария, w: [960, 620, 260, 160]}
+      - {en: István, ru: Иштван, w: [960, 780, 440, 260]}
+      - {en: Erzsébet, ru: Эржебет, w: [940, 540, 180, 90]}
+      - {en: József, ru: Йожеф, w: [940, 720, 360, 220]}
+      - {en: Katalin, ru: Каталин, w: [920, 780, 340, 140]}
+      - {en: Zoltán, ru: Золтан, w: [860, 920, 540, 280]}
+      - {en: Andrea, ru: Андреа, w: [680, 940, 420, 140]}
+      - {en: Gábor, ru: Габор, w: [760, 960, 660, 340]}
+      - {en: Eszter, ru: Эстер, w: [440, 860, 880, 740]}
+      - {en: Péter, ru: Петер, w: [720, 940, 780, 460]}
+      - {en: Anna, ru: Анна, w: [560, 740, 960, 940]}
+      - {en: Tamás, ru: Тамаш, w: [680, 920, 740, 420]}
+      - {en: Réka, ru: Река, w: [180, 680, 920, 680]}
+      - {en: Bence, ru: Бенце, w: [120, 480, 990, 920]}
+      - {en: Boglárka, ru: Богларка, w: [120, 520, 940, 780]}
+      - {en: Máté, ru: Мате, w: [140, 440, 960, 940]}
+      - {en: Hanna, ru: Ханна, w: [140, 280, 920, 990]}
+      - {en: Levente, ru: Левенте, w: [160, 380, 880, 960]}
+      - {en: Zoé, ru: Зои, w: [20, 90, 640, 960]}
+      - {en: Dominik, ru: Доминик, w: [40, 180, 860, 980]}
+      - {en: Léna, ru: Лена, w: [40, 140, 680, 940]}
+      - {en: Olivér, ru: Оливер, w: [60, 220, 780, 960]}
+      - {en: Luca, ru: Луца, w: [120, 340, 860, 920]}
+      - {en: Noel, ru: Ноэль, w: [20, 110, 680, 940]}
+      - {en: Emma, ru: Эмма, w: [160, 220, 760, 940]}
+      - {en: Marcell, ru: Марцелл, w: [80, 260, 760, 890]}
+      - {en: Zsófia, ru: Жофия, w: [220, 540, 890, 880]}
+      - {en: Ádám, ru: Адам, w: [260, 740, 920, 840]}
+      - {en: Lili, ru: Лили, w: [80, 260, 840, 860]}
+      - {en: Dániel, ru: Даниель, w: [240, 780, 890, 760]}
+      - {en: Dóra, ru: Дора, w: [240, 760, 860, 620]}
+      - {en: Mate, ru: Мате, w: [120, 150, 180, 160]}
+      - {en: Zsofia, ru: Жофия, w: [120, 150, 180, 160]}
+      - {en: Adam, ru: Адам, w: [120, 150, 180, 160]}
+      - {en: Boglarka, ru: Богларка, w: [120, 150, 180, 160]}
+      - {en: Balazs, ru: Балаж, w: [120, 150, 180, 160]}
+      - {en: Nora, ru: Нора, w: [120, 150, 180, 160]}
+      - {en: Gergo, ru: Гергё, w: [120, 150, 180, 160]}
+      - {en: Reka, ru: Река, w: [120, 150, 180, 160]}
+    last:
+      - {en: Nagy, ru: Нагй, wt: 10000}
+      - {en: Kovács, ru: Ковакс, wt: 6071}
+      - {en: Tóth, ru: Тот, wt: 4534}
+      - {en: Szabó, ru: Сзабо, wt: 3686}
+      - {en: Horváth, ru: Хорват, wt: 3139}
+      - {en: Varga, ru: Варга, wt: 2753}
+      - {en: Kiss, ru: Кисс, wt: 2463}
+      - {en: Molnár, ru: Молнар, wt: 2238}
+      - {en: Németh, ru: Немет, wt: 2056}
+      - {en: Farkas, ru: Фаркас, wt: 1905}
+      - {en: Balogh, ru: Балог, wt: 1779}
+      - {en: Papp, ru: Папп, wt: 1671}
+      - {en: Lakatos, ru: Лакатос, wt: 1577}
+      - {en: Takács, ru: Такакс, wt: 1496}
+      - {en: Juhász, ru: Юхасз, wt: 1423}
+      - {en: Oláh, ru: Олах, wt: 1358}
+      - {en: Mészáros, ru: Месзарос, wt: 1300}
+      - {en: Simon, ru: Симон, wt: 1248}
+      - {en: Rácz, ru: Ракз, wt: 1200}
+      - {en: Fekete, ru: Фекете, wt: 1157}
+      - {en: Szilágyi, ru: Сзилагйи, wt: 1117}
+      - {en: Török, ru: Торок, wt: 1080}
+      - {en: Fehér, ru: Фехер, wt: 1046}
+      - {en: Balázs, ru: Балазс, wt: 1014}
+      - {en: Gál, ru: Гал, wt: 985}
+      - {en: Kis, ru: Кис, wt: 958}
+      - {en: Szűcs, ru: Сзукс, wt: 932}
+      - {en: Kocsis, ru: Коксис, wt: 908}
+      - {en: Orsós, ru: Орсос, wt: 885}
+      - {en: Pintér, ru: Пинтер, wt: 864}
+      - {en: Fodor, ru: Фодор, wt: 844}
+      - {en: Szalai, ru: Сзалай, wt: 825}
+      - {en: Sipos, ru: Сипос, wt: 807}
+      - {en: Magyar, ru: Магяр, wt: 789}
+      - {en: Lukács, ru: Лукакс, wt: 773}
+      - {en: Gulyás, ru: Гуляс, wt: 758}
+      - {en: Biró, ru: Биро, wt: 743}
+      - {en: Király, ru: Киралй, wt: 729}
+      - {en: Balog, ru: Балог, wt: 715}
+      - {en: László, ru: Ласзло, wt: 702}
+      - {en: Bogdán, ru: Богдан, wt: 690}
+      - {en: Jakab, ru: Якаб, wt: 678}
+      - {en: Katona, ru: Катона, wt: 667}
+      - {en: Sándor, ru: Сандор, wt: 656}
+      - {en: Váradi, ru: Варади, wt: 645}
+      - {en: Boros, ru: Борос, wt: 635}
+      - {en: Fazekas, ru: Фазекас, wt: 625}
+      - {en: Kelemen, ru: Келемен, wt: 616}
+      - {en: Antal, ru: Антал, wt: 607}
+      - {en: Orosz, ru: Оросз, wt: 598}
+      - {en: Somogyi, ru: Сомогйи, wt: 590}
+      - {en: Fülöp, ru: Фулоп, wt: 581}
+      - {en: Veres, ru: Верес, wt: 573}
+      - {en: Vincze, ru: Винкзе, wt: 566}
+      - {en: Hegedűs, ru: Хегедус, wt: 558}
+      - {en: Budai, ru: Будай, wt: 551}
+      - {en: Deák, ru: Деак, wt: 544}
+      - {en: Pap, ru: Пап, wt: 537}
+      - {en: Bálint, ru: Балинт, wt: 531}
+      - {en: Illés, ru: Иллес, wt: 524}
+      - {en: Pál, ru: Пал, wt: 518}
+      - {en: Vass, ru: Васс, wt: 512}
+      - {en: Szőke, ru: Сзоке, wt: 506}
+      - {en: Vörös, ru: Ворос, wt: 501}
+      - {en: Bognár, ru: Богнар, wt: 495}
+      - {en: Fábián, ru: Фабиан, wt: 490}
+      - {en: Lengyel, ru: Ленгел, wt: 484}
+      - {en: Bodnár, ru: Боднар, wt: 479}
+      - {en: Szücs, ru: Сзукс, wt: 474}
+      - {en: Hajdu, ru: Хаджду, wt: 469}
+      - {en: Halász, ru: Халасз, wt: 465}
+      - {en: Jónás, ru: Йонас, wt: 460}
+      - {en: Máté, ru: Мате, wt: 455}
+      - {en: Székely, ru: Сзекелй, wt: 451}
+      - {en: Kozma, ru: Козма, wt: 447}
+      - {en: Gáspár, ru: Гаспар, wt: 442}
+      - {en: Pásztor, ru: Пасзтор, wt: 438}
+      - {en: Bakos, ru: Бакос, wt: 434}
+      - {en: Dudás, ru: Дудас, wt: 430}
+      - {en: Major, ru: Майор, wt: 426}
+      - {en: Kovacs, ru: Ковач, wt: 423}
+      - {en: Toth, ru: Тот, wt: 419}
+      - {en: Szabo, ru: Сабо, wt: 415}
+      - {en: Horvath, ru: Хорват, wt: 412}
+      - {en: Molnar, ru: Мольнар, wt: 408}
+  latvian:
+    morph: latvian
+    first:
+      - {en: Jānis, ru: Янис, w: [980, 920, 820, 680]}
+      - {en: Ilze, ru: Илзе, w: [940, 860, 420, 180]}
+      - {en: Andris, ru: Андрис, w: [940, 840, 460, 240]}
+      - {en: Inese, ru: Инесе, w: [920, 880, 380, 140]}
+      - {en: Juris, ru: Юрис, w: [920, 740, 320, 160]}
+      - {en: Dace, ru: Даце, w: [880, 840, 360, 140]}
+      - {en: Māris, ru: Марис, w: [840, 880, 480, 220]}
+      - {en: Līga, ru: Лига, w: [760, 920, 540, 240]}
+      - {en: Edgars, ru: Эдгарс, w: [480, 920, 760, 420]}
+      - {en: Kristīne, ru: Кристине, w: [440, 960, 680, 280]}
+      - {en: Kristaps, ru: Кристапс, w: [220, 860, 880, 560]}
+      - {en: Laura, ru: Лаура, w: [220, 840, 940, 580]}
+      - {en: Roberts, ru: Робертс, w: [280, 480, 940, 960]}
+      - {en: Anna, ru: Анна, w: [560, 680, 880, 920]}
+      - {en: Olivers, ru: Оливерс, w: [60, 160, 740, 980]}
+      - {en: Sofija, ru: София, w: [140, 240, 780, 990]}
+      - {en: Markuss, ru: Маркусс, w: [40, 180, 860, 940]}
+      - {en: Emīlija, ru: Эмилия, w: [120, 220, 820, 960]}
+      - {en: Gustavs, ru: Густавс, w: [140, 240, 780, 920]}
+      - {en: Alise, ru: Алисе, w: [140, 340, 860, 940]}
+      - {en: Emīls, ru: Эмилс, w: [120, 320, 840, 890]}
+      - {en: Marta, ru: Марта, w: [240, 360, 840, 920]}
+      - {en: Kārlis, ru: Карлис, w: [520, 540, 780, 860]}
+      - {en: Amēlija, ru: Амелия, w: [40, 120, 620, 940]}
+      - {en: Ralfs, ru: Ралфс, w: [80, 340, 820, 780]}
+      - {en: Paula, ru: Паула, w: [140, 380, 860, 860]}
+      - {en: Artūrs, ru: Артурс, w: [380, 780, 840, 640]}
+      - {en: Elza, ru: Эльза, w: [180, 220, 680, 880]}
+      - {en: Toms, ru: Томс, w: [180, 620, 860, 680]}
+      - {en: Dārta, ru: Дарта, w: [80, 260, 740, 820]}
+      - {en: Dāvis, ru: Давис, w: [120, 480, 840, 720]}
+      - {en: Estere, ru: Эстере, w: [60, 180, 640, 840]}
+    last:
+      - {en: Bērziņš, ru: Берзинш, wt: 10000}
+      - {en: Kalniņš, ru: Калнинш, wt: 6156}
+      - {en: Ozoliņš, ru: Озолинш, wt: 4635}
+      - {en: Jansons, ru: Янсонс, wt: 3789}
+      - {en: Ozols, ru: Озолс, wt: 3241}
+      - {en: Liepiņš, ru: Лиепинш, wt: 2853}
+      - {en: Krūmiņš, ru: Круминш, wt: 2561}
+      - {en: Balodis, ru: Балодис, wt: 2333}
+      - {en: Eglītis, ru: Еглитис, wt: 2148}
+      - {en: Pētersons, ru: Петерсонс, wt: 1995}
+      - {en: Vītols, ru: Витолс, wt: 1866}
+      - {en: Kļaviņš, ru: Клавинш, wt: 1756}
+      - {en: Kārkliņš, ru: Карклинш, wt: 1661}
+      - {en: Vanags, ru: Ванагс, wt: 1577}
+      - {en: Zariņš, ru: Заринш, wt: 1502}
+      - {en: Priede, ru: Приеде, wt: 1436}
+      - {en: Siliņš, ru: Силинш, wt: 1376}
+      - {en: Auziņš, ru: Аузинш, wt: 1322}
+      - {en: Lācis, ru: Лакис, wt: 1273}
+      - {en: Krumiņš, ru: Круминш, wt: 1228}
+      - {en: Liepa, ru: Лиепа, wt: 1187}
+      - {en: Vīksna, ru: Виксна, wt: 1149}
+      - {en: Briedis, ru: Бриедис, wt: 1114}
+      - {en: Dombrovskis, ru: Домбровскис, wt: 1081}
+      - {en: Gailis, ru: Гайлис, wt: 1051}
+      - {en: Grīnbergs, ru: Гринбергс, wt: 1022}
+      - {en: Gulbis, ru: Гулбис, wt: 996}
+      - {en: Jaunzems, ru: Яунземс, wt: 970}
+      - {en: Kāpostiņš, ru: Капостинш, wt: 947}
+      - {en: Krauklis, ru: Крауклис, wt: 925}
+      - {en: Krievs, ru: Криевс, wt: 904}
+      - {en: Kronbergs, ru: Кронбергс, wt: 884}
+      - {en: Līcis, ru: Ликис, wt: 865}
+      - {en: Lūsēns, ru: Лусенс, wt: 847}
+      - {en: Mednis, ru: Меднис, wt: 830}
+      - {en: Mežals, ru: Межалс, wt: 814}
+      - {en: Mūrnieks, ru: Мурниекс, wt: 798}
+      - {en: Niedra, ru: Ниедра, wt: 784}
+      - {en: Osis, ru: Осис, wt: 770}
+      - {en: Paeglis, ru: Паеглис, wt: 756}
+      - {en: Pļaviņš, ru: Плавинш, wt: 743}
+      - {en: Purviņš, ru: Пурвинш, wt: 731}
+      - {en: Putniņš, ru: Путнинш, wt: 719}
+      - {en: Riekstiņš, ru: Риекстинш, wt: 707}
+      - {en: Roze, ru: Розе, wt: 696}
+      - {en: Rozītis, ru: Розитис, wt: 686}
+      - {en: Rubenis, ru: Рубенис, wt: 675}
+      - {en: Rudzītis, ru: Рудзитис, wt: 665}
+      - {en: Salmiņš, ru: Салминш, wt: 656}
+      - {en: Sirmais, ru: Сирмайс, wt: 647}
+      - {en: Skudra, ru: Скудра, wt: 638}
+      - {en: Sprogis, ru: Спрогис, wt: 629}
+      - {en: Strazdiņš, ru: Страздинш, wt: 621}
+      - {en: Šmits, ru: Шмиц, wt: 613}
+      - {en: Tīrums, ru: Тирумс, wt: 605}
+      - {en: Upītis, ru: Упитис, wt: 597}
+      - {en: Vācietis, ru: Вакиетис, wt: 590}
+      - {en: Valters, ru: Валтерс, wt: 583}
+      - {en: Veinbergs, ru: Вейнбергс, wt: 576}
+      - {en: Vilks, ru: Вилкс, wt: 569}
+      - {en: Vītoliņš, ru: Витолинш, wt: 563}
+      - {en: Zālītis, ru: Залитис, wt: 556}
+      - {en: Zemītis, ru: Земитис, wt: 550}
+      - {en: Ziediņš, ru: Зиединш, wt: 544}
+      - {en: Zīle, ru: Зиле, wt: 538}
+      - {en: Zvaigzne, ru: Звайгзне, wt: 532}
+      - {en: Ābele, ru: Абеле, wt: 527}
+      - {en: Āboliņš, ru: Аболинш, wt: 521}
+      - {en: Alksnis, ru: Алкснис, wt: 516}
+      - {en: Andersons, ru: Андерсонс, wt: 511}
+      - {en: Apinis, ru: Апинис, wt: 506}
+      - {en: Arājs, ru: Араджс, wt: 501}
+      - {en: Bārzdiņš, ru: Барздинш, wt: 496}
+      - {en: Bērzkalns, ru: Берзкалнс, wt: 492}
+      - {en: Birkavs, ru: Биркавс, wt: 487}
+      - {en: Blūms, ru: Блумс, wt: 482}
+      - {en: Brūveris, ru: Бруверис, wt: 478}
+      - {en: Cīrulis, ru: Кирулис, wt: 474}
+      - {en: Dābols, ru: Даболс, wt: 470}
+      - {en: Dūmiņš, ru: Думинш, wt: 465}
+  lithuanian:
+    morph: lithuanian
+    first:
+      - {en: Vytautas, ru: Витаутас, w: [940, 680, 320, 220]}
+      - {en: Ona, ru: Она, w: [920, 440, 160, 120]}
+      - {en: Antanas, ru: Антанас, w: [920, 560, 240, 180]}
+      - {en: Irena, ru: Ирена, w: [940, 520, 140, 70]}
+      - {en: Jonas, ru: Йонас, w: [900, 640, 580, 740]}
+      - {en: Rasa, ru: Раса, w: [760, 880, 360, 140]}
+      - {en: Mindaugas, ru: Миндаугас, w: [520, 940, 620, 320]}
+      - {en: Jurgita, ru: Юргита, w: [380, 940, 380, 110]}
+      - {en: Tomas, ru: Томас, w: [420, 960, 840, 540]}
+      - {en: Ieva, ru: Ева, w: [280, 820, 940, 740]}
+      - {en: Mantas, ru: Мантас, w: [180, 880, 920, 520]}
+      - {en: Agnė, ru: Агне, w: [220, 880, 780, 360]}
+      - {en: Lukas, ru: Лукас, w: [80, 360, 980, 940]}
+      - {en: Gabija, ru: Габия, w: [60, 260, 960, 880]}
+      - {en: Matas, ru: Матас, w: [60, 240, 940, 920]}
+      - {en: Emilija, ru: Эмилия, w: [80, 220, 920, 980]}
+      - {en: Markas, ru: Маркас, w: [40, 140, 680, 960]}
+      - {en: Sofija, ru: София, w: [90, 180, 740, 990]}
+      - {en: Benas, ru: Бенас, w: [40, 160, 720, 920]}
+      - {en: Amelija, ru: Амелия, w: [40, 120, 620, 960]}
+      - {en: Nojus, ru: Ноюс, w: [20, 90, 780, 880]}
+      - {en: Liepa, ru: Лиепа, w: [40, 140, 680, 940]}
+      - {en: Jokūbas, ru: Йокубас, w: [80, 180, 680, 890]}
+      - {en: Lėja, ru: Лея, w: [20, 90, 640, 920]}
+      - {en: Dominykas, ru: Доминикас, w: [60, 260, 820, 840]}
+      - {en: Kamilė, ru: Камиле, w: [60, 280, 920, 820]}
+      - {en: Rokas, ru: Рокас, w: [90, 420, 880, 720]}
+      - {en: Ugnė, ru: Угне, w: [60, 320, 880, 760]}
+      - {en: Darius, ru: Дарюс, w: [480, 860, 440, 180]}
+      - {en: Austėja, ru: Аустея, w: [40, 240, 840, 780]}
+      - {en: Andrius, ru: Андрюс, w: [440, 880, 540, 260]}
+      - {en: Greta, ru: Грета, w: [120, 480, 820, 680]}
+    last:
+      - {en: Kazlauskas, ru: Казлаускас, wt: 10000}
+      - {en: Jankauskas, ru: Янкаускас, wt: 6156}
+      - {en: Petrauskas, ru: Петраускас, wt: 4635}
+      - {en: Stankevičius, ru: Станкевичиус, wt: 3789}
+      - {en: Vasiliauskas, ru: Василиаускас, wt: 3241}
+      - {en: Butkus, ru: Буткус, wt: 2853}
+      - {en: Žukauskas, ru: Жукаускас, wt: 2561}
+      - {en: Paulauskas, ru: Паулаускас, wt: 2333}
+      - {en: Urbonas, ru: Урбонас, wt: 2148}
+      - {en: Kavaliauskas, ru: Кавалиаускас, wt: 1995}
+      - {en: Navickas, ru: Навикас, wt: 1866}
+      - {en: Ramanauskas, ru: Раманаускас, wt: 1756}
+      - {en: Savickas, ru: Савикас, wt: 1661}
+      - {en: Šimkus, ru: Шимкус, wt: 1577}
+      - {en: Balčiūnas, ru: Балчиунас, wt: 1502}
+      - {en: Kairys, ru: Кайрйс, wt: 1436}
+      - {en: Mikalauskas, ru: Микалаускас, wt: 1376}
+      - {en: Dambrauskas, ru: Дамбраускас, wt: 1322}
+      - {en: Baranauskas, ru: Баранаускас, wt: 1273}
+      - {en: Ivanauskas, ru: Иванаускас, wt: 1228}
+      - {en: Pocius, ru: Покиус, wt: 1187}
+      - {en: Rimkus, ru: Римкус, wt: 1149}
+      - {en: Mačiulis, ru: Мачиулис, wt: 1114}
+      - {en: Vaitkus, ru: Вайткус, wt: 1081}
+      - {en: Norkus, ru: Норкус, wt: 1051}
+      - {en: Sabonis, ru: Сабонис, wt: 1022}
+      - {en: Valančiūnas, ru: Валанчиунас, wt: 996}
+      - {en: Šalkauskas, ru: Шалкаускас, wt: 970}
+      - {en: Grigonis, ru: Григонис, wt: 947}
+      - {en: Kalnietis, ru: Калниетис, wt: 925}
+      - {en: Kuzminskas, ru: Кузминскас, wt: 904}
+      - {en: Jasikevičius, ru: Ясикевичиус, wt: 884}
+      - {en: Adomaitis, ru: Адомайтис, wt: 865}
+      - {en: Brazdžionis, ru: Браздзхионис, wt: 847}
+      - {en: Černiauskas, ru: Черниаускас, wt: 830}
+      - {en: Daukantas, ru: Даукантас, wt: 814}
+      - {en: Giedraitis, ru: Гиедрайтис, wt: 798}
+      - {en: Jakštas, ru: Якштас, wt: 784}
+      - {en: Jonaitis, ru: Йонайтис, wt: 770}
+      - {en: Jurgaitis, ru: Юргайтис, wt: 756}
+      - {en: Kudirka, ru: Кудирка, wt: 743}
+      - {en: Landsbergis, ru: Ландсбергис, wt: 731}
+      - {en: Lukšys, ru: Лукшйс, wt: 719}
+      - {en: Maironis, ru: Майронис, wt: 707}
+      - {en: Marcinkevičius, ru: Маркинкевичиус, wt: 696}
+      - {en: Mickevičius, ru: Микевичиус, wt: 686}
+      - {en: Mockus, ru: Мокус, wt: 675}
+      - {en: Nausėda, ru: Науседа, wt: 665}
+      - {en: Paksas, ru: Паксас, wt: 656}
+      - {en: Pauliukonis, ru: Паулиуконис, wt: 647}
+      - {en: Petraitis, ru: Петрайтис, wt: 638}
+      - {en: Radvila, ru: Радвила, wt: 629}
+      - {en: Rastauskas, ru: Растаускас, wt: 621}
+      - {en: Razma, ru: Разма, wt: 613}
+      - {en: Sakalauskas, ru: Сакалаускас, wt: 605}
+      - {en: Smetona, ru: Сметона, wt: 597}
+      - {en: Šimonis, ru: Шимонис, wt: 590}
+      - {en: Šleževičius, ru: Шлежевичиус, wt: 583}
+      - {en: Tamošiūnas, ru: Тамошиунас, wt: 576}
+      - {en: Uspaskich, ru: Успаскич, wt: 569}
+      - {en: Vagnorius, ru: Вагнориус, wt: 563}
+      - {en: Valatka, ru: Валатка, wt: 556}
+      - {en: Venclova, ru: Венклова, wt: 550}
+      - {en: Žemaitis, ru: Жемайтис, wt: 544}
+      - {en: Alšėnas, ru: Алшенас, wt: 538}
+      - {en: Baniulis, ru: Баниулис, wt: 532}
+      - {en: Bieliauskas, ru: Биелиаускас, wt: 527}
+      - {en: Budrys, ru: Будрйс, wt: 521}
+      - {en: Čepulis, ru: Чепулис, wt: 516}
+      - {en: Degutis, ru: Дегутис, wt: 511}
+      - {en: Gaidys, ru: Гайдйс, wt: 506}
+      - {en: Gedminas, ru: Гедминас, wt: 501}
+      - {en: Gintalas, ru: Гинталас, wt: 496}
+      - {en: Gudaitis, ru: Гудайтис, wt: 492}
+      - {en: Jasiūnas, ru: Ясиунас, wt: 487}
+      - {en: Karalius, ru: Каралиус, wt: 482}
+      - {en: Keturakis, ru: Кетуракис, wt: 478}
+      - {en: Kučinskas, ru: Кучинскас, wt: 474}
+      - {en: Laurinavičius, ru: Лауринавичиус, wt: 470}
+      - {en: Matulis, ru: Матулис, wt: 465}
+  north_caucasus:
+    morph: russian_belarusian
+    patronymic: russian
+    first:
+      - {en: Magomed, ru: Магомед, w: [960, 940, 920, 900]}
+      - {en: Patimat, ru: Патимат, w: [960, 900, 760, 620]}
+      - {en: Ruslan, ru: Руслан, w: [860, 920, 820, 740]}
+      - {en: Madina, ru: Мадина, w: [820, 920, 880, 820]}
+      - {en: Timur, ru: Тимур, w: [740, 860, 880, 860]}
+      - {en: Amina, ru: Амина, w: [640, 820, 940, 980]}
+      - {en: Aslan, ru: Аслан, w: [820, 840, 780, 740]}
+      - {en: Fatima, ru: Фатима, w: [880, 860, 840, 820]}
+      - {en: Akhmed, ru: Ахмед, w: [840, 820, 800, 780]}
+      - {en: Khadizha, ru: Хадижа, w: [580, 740, 880, 940]}
+      - {en: Murad, ru: Мурад, w: [780, 840, 820, 780]}
+      - {en: Zalina, ru: Залина, w: [780, 880, 760, 640]}
+      - {en: Islam, ru: Ислам, w: [580, 780, 900, 920]}
+      - {en: Zarema, ru: Зарема, w: [840, 820, 620, 440]}
+      - {en: Adam, ru: Адам, w: [460, 680, 860, 940]}
+      - {en: Aisha, ru: Аиша, w: [440, 680, 880, 960]}
+      - {en: Umar, ru: Умар, w: [420, 620, 840, 960]}
+      - {en: Maryam, ru: Марьям, w: [480, 660, 860, 940]}
+      - {en: Yusuf, ru: Юсуф, w: [360, 560, 820, 940]}
+      - {en: Safiya, ru: Сафия, w: [320, 520, 820, 920]}
+      - {en: Khamzat, ru: Хамзат, w: [540, 720, 820, 860]}
+      - {en: Malika, ru: Малика, w: [560, 760, 840, 860]}
+      - {en: Shamil, ru: Шамиль, w: [820, 840, 780, 740]}
+      - {en: Milana, ru: Милана, w: [220, 480, 820, 880]}
+      - {en: Zaur, ru: Заур, w: [740, 820, 740, 660]}
+      - {en: Luiza, ru: Луиза, w: [720, 780, 680, 560]}
+      - {en: Alan, ru: Алан, w: [780, 840, 820, 800]}
+      - {en: Asiyat, ru: Асият, w: [780, 740, 640, 540]}
+      - {en: Ibragim, ru: Ибрагим, w: [760, 780, 820, 840]}
+      - {en: Diana, ru: Диана, w: [440, 720, 820, 760]}
+      - {en: Ramzan, ru: Рамзан, w: [520, 680, 780, 760]}
+      - {en: Zarina, ru: Зарина, w: [660, 800, 780, 700]}
+      - {en: Khasan, ru: Хасан, w: [120, 150, 180, 160]}
+      - {en: Aishat, ru: Айшат, w: [120, 150, 180, 160]}
+    last:
+      - {en: Magomedov, ru: Магомедов, wt: 10000}
+      - {en: Aliev, ru: Алиев, wt: 6071}
+      - {en: Gadzhiev, ru: Гаджиев, wt: 4534}
+      - {en: Akhmedov, ru: Ахмедов, wt: 3686}
+      - {en: Ibragimov, ru: Ибрагимов, wt: 3139}
+      - {en: Omarov, ru: Омаров, wt: 2753}
+      - {en: Ismailov, ru: Исмаилов, wt: 2463}
+      - {en: Musaev, ru: Мусаев, wt: 2238}
+      - {en: Ramazanov, ru: Рамазанов, wt: 2056}
+      - {en: Kurbanov, ru: Курбанов, wt: 1905}
+      - {en: Abubakarov, ru: Абубакаров, wt: 1779}
+      - {en: Dadaev, ru: Дадаев, wt: 1671}
+      - {en: Kadyrov, ru: Кадыров, wt: 1577}
+      - {en: Tsarnaev, ru: Царнаев, wt: 1496}
+      - {en: Totoev, ru: Тотоев, wt: 1423}
+      - {en: Dzhioev, ru: Джиоев, wt: 1358}
+      - {en: Gagloev, ru: Гаглоев, wt: 1300}
+      - {en: Pliev, ru: Плиев, wt: 1248}
+      - {en: Aushev, ru: Аушев, wt: 1200}
+      - {en: Evloev, ru: Евлоев, wt: 1157}
+      - {en: Batyrov, ru: Батыров, wt: 1117}
+      - {en: Cherkesov, ru: Черкесов, wt: 1080}
+      - {en: Dzhabrailov, ru: Джабраилов, wt: 1046}
+      - {en: Eldarov, ru: Эльдаров, wt: 1014}
+      - {en: Gasanov, ru: Гасанов, wt: 985}
+      - {en: Guseynov, ru: Гусейнов, wt: 958}
+      - {en: Idrisov, ru: Идрисов, wt: 932}
+      - {en: Isaev, ru: Исаев, wt: 908}
+      - {en: Kamilov, ru: Камилов, wt: 885}
+      - {en: Khasanov, ru: Хасанов, wt: 864}
+      - {en: Makhachev, ru: Махачев, wt: 844}
+      - {en: Malsagov, ru: Мальсагов, wt: 825}
+      - {en: Murtazaev, ru: Муртазаев, wt: 807}
+      - {en: Nurmagomedov, ru: Нурмагомедов, wt: 789}
+      - {en: Osmanov, ru: Османов, wt: 773}
+      - {en: Rasulov, ru: Расулов, wt: 758}
+      - {en: Saidov, ru: Саидов, wt: 743}
+      - {en: Salmanov, ru: Салманов, wt: 729}
+      - {en: Shakhbanov, ru: Шахбанов, wt: 715}
+      - {en: Suleymanov, ru: Сулейманов, wt: 702}
+      - {en: Tagirov, ru: Тагиров, wt: 690}
+      - {en: Umarov, ru: Умаров, wt: 678}
+      - {en: Usmanov, ru: Усманов, wt: 667}
+      - {en: Yusupov, ru: Юсупов, wt: 656}
+      - {en: Zakariev, ru: Закариев, wt: 645}
+      - {en: Zelimkhanov, ru: Зелимханов, wt: 635}
+      - {en: Albogachiev, ru: Албогачиев, wt: 625}
+      - {en: Arsanov, ru: Арсанов, wt: 616}
+      - {en: Bagaev, ru: Багаев, wt: 607}
+      - {en: Baysangurov, ru: Байсангуров, wt: 598}
+      - {en: Bekov, ru: Беков, wt: 590}
+      - {en: Boziev, ru: Бозиев, wt: 581}
+      - {en: Chopanov, ru: Чопанов, wt: 573}
+      - {en: Dakaev, ru: Дакаев, wt: 566}
+      - {en: Dudarov, ru: Дударов, wt: 558}
+      - {en: Eskerkhanov, ru: Эскерханов, wt: 551}
+      - {en: Gakaev, ru: Гакаев, wt: 544}
+      - {en: Gelaev, ru: Гелаев, wt: 537}
+      - {en: Khashiev, ru: Хашиев, wt: 531}
+      - {en: Khataev, ru: Хатаев, wt: 524}
+      - {en: Khodov, ru: Ходов, wt: 518}
+      - {en: Kokaev, ru: Кокаев, wt: 512}
+      - {en: Kotiev, ru: Котиев, wt: 506}
+      - {en: Madaev, ru: Мадаев, wt: 501}
+      - {en: Makaev, ru: Макаев, wt: 495}
+      - {en: Mammaev, ru: Маммаев, wt: 490}
+      - {en: Mazaev, ru: Мазаев, wt: 484}
+      - {en: Mekhtiev, ru: Мехтиев, wt: 479}
+      - {en: Merzhoev, ru: Мержоев, wt: 474}
+      - {en: Mirzoev, ru: Мирзоев, wt: 469}
+      - {en: Mutaev, ru: Мутаев, wt: 465}
+      - {en: Nalgiev, ru: Нальгиев, wt: 460}
+      - {en: Ozdoyev, ru: Оздоев, wt: 455}
+      - {en: Patiev, ru: Патиев, wt: 451}
+      - {en: Sadaev, ru: Садаев, wt: 447}
+      - {en: Sugaipov, ru: Сугаипов, wt: 442}
+      - {en: Tazbiev, ru: Тазбиев, wt: 438}
+      - {en: Tsoroev, ru: Цороев, wt: 434}
+      - {en: Utsiev, ru: Уциев, wt: 430}
+      - {en: Yandarbiev, ru: Яндарбиев, wt: 426}
+      - {en: Akhmatov, ru: Ахматов, wt: 423}
+      - {en: Dudaev, ru: Дудаев, wt: 419}
+      - {en: Gadzhiyev, ru: Гаджиев, wt: 415}
+  polish:
+    morph: polish
+    first:
+      - {en: Andrzej, ru: Анджей, w: [960, 720, 260, 120]}
+      - {en: Anna, ru: Анна, w: [980, 960, 780, 520]}
+      - {en: Marek, ru: Марек, w: [940, 760, 280, 110]}
+      - {en: Małgorzata, ru: Малгожата, w: [960, 820, 220, 70]}
+      - {en: Krzysztof, ru: Кшиштоф, w: [920, 880, 380, 160]}
+      - {en: Katarzyna, ru: Катажина, w: [780, 980, 540, 180]}
+      - {en: Piotr, ru: Пётр, w: [880, 960, 620, 280]}
+      - {en: Agnieszka, ru: Агнешка, w: [640, 960, 340, 90]}
+      - {en: Tomasz, ru: Томаш, w: [740, 940, 580, 240]}
+      - {en: Magdalena, ru: Магдалена, w: [420, 920, 680, 240]}
+      - {en: Marcin, ru: Марцин, w: [420, 960, 480, 140]}
+      - {en: Karolina, ru: Каролина, w: [180, 840, 880, 420]}
+      - {en: Michał, ru: Михал, w: [360, 920, 880, 560]}
+      - {en: Natalia, ru: Наталия, w: [140, 680, 960, 620]}
+      - {en: Jakub, ru: Якуб, w: [140, 460, 980, 860]}
+      - {en: Wiktoria, ru: Виктория, w: [110, 320, 980, 720]}
+      - {en: Kacper, ru: Кацпер, w: [40, 180, 940, 740]}
+      - {en: Julia, ru: Юлия, w: [140, 380, 990, 880]}
+      - {en: Mateusz, ru: Матеуш, w: [120, 540, 960, 620]}
+      - {en: Zuzanna, ru: Зузанна, w: [120, 260, 880, 960]}
+      - {en: Antoni, ru: Антони, w: [240, 140, 620, 990]}
+      - {en: Zofia, ru: Зофия, w: [380, 180, 680, 990]}
+      - {en: Jan, ru: Ян, w: [760, 440, 740, 960]}
+      - {en: Hanna, ru: Ханна, w: [280, 220, 640, 960]}
+      - {en: Aleksander, ru: Александр, w: [180, 260, 680, 940]}
+      - {en: Maja, ru: Майя, w: [40, 180, 860, 940]}
+      - {en: Franciszek, ru: Францишек, w: [280, 140, 520, 920]}
+      - {en: Laura, ru: Лаура, w: [40, 140, 620, 920]}
+      - {en: Nikodem, ru: Никодем, w: [20, 80, 420, 940]}
+      - {en: Oliwia, ru: Оливия, w: [20, 120, 840, 890]}
+      - {en: Filip, ru: Филип, w: [80, 320, 860, 880]}
+      - {en: Alicja, ru: Алиция, w: [260, 340, 760, 880]}
+      - {en: Szymon, ru: Шимон, w: [120, 360, 890, 840]}
+      - {en: Pola, ru: Пола, w: [30, 80, 460, 860]}
+      - {en: Mikołaj, ru: Миколай, w: [110, 280, 780, 860]}
+      - {en: Maria, ru: Мария, w: [740, 480, 620, 840]}
+    last:
+      - {en: Nowak, ru: Новак, wt: 10000}
+      - {en: Kowalski, ru: Ковальский, wt: 6071}
+      - {en: Wiśniewski, ru: Вишневский, wt: 4534}
+      - {en: Wójcik, ru: Вуйчик, wt: 3686}
+      - {en: Kowalczyk, ru: Ковальчик, wt: 3139}
+      - {en: Kamiński, ru: Каминьский, wt: 2753}
+      - {en: Lewandowski, ru: Левандовский, wt: 2463}
+      - {en: Zieliński, ru: Зелиньский, wt: 2238}
+      - {en: Szymański, ru: Шиманьский, wt: 2056}
+      - {en: Woźniak, ru: Возняк, wt: 1905}
+      - {en: Dąbrowski, ru: Домбровский, wt: 1779}
+      - {en: Kozłowski, ru: Козловский, wt: 1671}
+      - {en: Jankowski, ru: Янковский, wt: 1577}
+      - {en: Mazur, ru: Мазур, wt: 1496}
+      - {en: Kwiatkowski, ru: Квятковский, wt: 1423}
+      - {en: Wojciechowski, ru: Войциеховски, wt: 1358}
+      - {en: Krawczyk, ru: Кравчик, wt: 1300}
+      - {en: Kaczmarek, ru: Качмарек, wt: 1248}
+      - {en: Piotrowski, ru: Пиотровски, wt: 1200}
+      - {en: Grabowski, ru: Грабовски, wt: 1157}
+      - {en: Zając, ru: Зайац, wt: 1117}
+      - {en: Pawłowski, ru: Павловски, wt: 1080}
+      - {en: Michalski, ru: Михалски, wt: 1046}
+      - {en: Król, ru: Крол, wt: 1014}
+      - {en: Wieczorek, ru: Виечорек, wt: 985}
+      - {en: Jabłoński, ru: Йаблонски, wt: 958}
+      - {en: Wróbel, ru: Вробел, wt: 932}
+      - {en: Nowakowski, ru: Новаковски, wt: 908}
+      - {en: Majewski, ru: Майевски, wt: 885}
+      - {en: Olszewski, ru: Олшевски, wt: 864}
+      - {en: Stępień, ru: Степиен, wt: 844}
+      - {en: Malinowski, ru: Малиновски, wt: 825}
+      - {en: Jaworski, ru: Йаворски, wt: 807}
+      - {en: Adamczyk, ru: Адамчйк, wt: 789}
+      - {en: Dudek, ru: Дудек, wt: 773}
+      - {en: Nowicki, ru: Новицки, wt: 758}
+      - {en: Pawlak, ru: Павлак, wt: 743}
+      - {en: Górski, ru: Горски, wt: 729}
+      - {en: Witkowski, ru: Витковски, wt: 715}
+      - {en: Walczak, ru: Валчак, wt: 702}
+      - {en: Sikora, ru: Сикора, wt: 690}
+      - {en: Baran, ru: Баран, wt: 678}
+      - {en: Rutkowski, ru: Рутковски, wt: 667}
+      - {en: Michalak, ru: Михалак, wt: 656}
+      - {en: Szewczyk, ru: Шевчйк, wt: 645}
+      - {en: Ostrowski, ru: Островски, wt: 635}
+      - {en: Tomaszewski, ru: Томашевски, wt: 625}
+      - {en: Pietrzak, ru: Пиетжак, wt: 616}
+      - {en: Zalewski, ru: Залевски, wt: 607}
+      - {en: Wróblewski, ru: Вроблевски, wt: 598}
+      - {en: Marciniak, ru: Марциниак, wt: 590}
+      - {en: Jasiński, ru: Йасински, wt: 581}
+      - {en: Zawadzki, ru: Завадзки, wt: 573}
+      - {en: Bąk, ru: Бак, wt: 566}
+      - {en: Jakubowski, ru: Йакубовски, wt: 558}
+      - {en: Sadowski, ru: Садовски, wt: 551}
+      - {en: Duda, ru: Дуда, wt: 544}
+      - {en: Włodarczyk, ru: Влодарчйк, wt: 537}
+      - {en: Wilk, ru: Вилк, wt: 531}
+      - {en: Chmielewski, ru: Хмиелевски, wt: 524}
+      - {en: Borkowski, ru: Борковски, wt: 518}
+      - {en: Sokołowski, ru: Соколовски, wt: 512}
+      - {en: Szczepański, ru: Шчепански, wt: 506}
+      - {en: Sawicki, ru: Савицки, wt: 501}
+      - {en: Kucharski, ru: Кухарски, wt: 495}
+      - {en: Lis, ru: Лис, wt: 490}
+      - {en: Maciejewski, ru: Мациейевски, wt: 484}
+      - {en: Kubiak, ru: Кубиак, wt: 479}
+      - {en: Kalinowski, ru: Калиновски, wt: 474}
+      - {en: Mazurek, ru: Мазурек, wt: 469}
+      - {en: Wysocki, ru: Вйсоцки, wt: 465}
+      - {en: Kołodziej, ru: Колодзией, wt: 460}
+      - {en: Kaźmierczak, ru: Казмиерчак, wt: 455}
+      - {en: Czarnecki, ru: Чарнецки, wt: 451}
+      - {en: Sobczak, ru: Собчак, wt: 447}
+      - {en: Konieczny, ru: Кониечнй, wt: 442}
+      - {en: Urbański, ru: Урбански, wt: 438}
+      - {en: Głowacki, ru: Гловацки, wt: 434}
+      - {en: Wasilewski, ru: Василевски, wt: 430}
+      - {en: Sikorski, ru: Сикорски, wt: 426}
+      - {en: Zakrzewski, ru: Закжевски, wt: 423}
+      - {en: Krajewski, ru: Крайевски, wt: 419}
+      - {en: Krupa, ru: Крупа, wt: 415}
+      - {en: Laskowski, ru: Ласковски, wt: 412}
+      - {en: Ziółkowski, ru: Зиолковски, wt: 408}
+      - {en: Gajewski, ru: Гайевски, wt: 405}
+      - {en: Mróz, ru: Мроз, wt: 401}
+      - {en: Brzeziński, ru: Бжезински, wt: 398}
+      - {en: Szulc, ru: Шулц, wt: 395}
+      - {en: Szymczak, ru: Шймчак, wt: 392}
+  romanian:
+    first:
+      - {en: Gheorghe, ru: Георге, w: [960, 680, 260, 140]}
+      - {en: Elena, ru: Елена, w: [960, 860, 680, 620]}
+      - {en: Ion, ru: Ион, w: [940, 720, 320, 180]}
+      - {en: Maria, ru: Мария, w: [980, 920, 940, 990]}
+      - {en: Vasile, ru: Василе, w: [920, 660, 280, 140]}
+      - {en: Ioana, ru: Иоана, w: [720, 860, 920, 840]}
+      - {en: Constantin, ru: Константин, w: [880, 740, 420, 260]}
+      - {en: Mihaela, ru: Михаэла, w: [680, 940, 540, 220]}
+      - {en: Marian, ru: Мариан, w: [740, 880, 480, 220]}
+      - {en: Cristina, ru: Кристина, w: [540, 920, 660, 280]}
+      - {en: Florin, ru: Флорин, w: [640, 920, 560, 260]}
+      - {en: Andreea, ru: Андрея, w: [260, 880, 980, 680]}
+      - {en: Mihai, ru: Михай, w: [680, 860, 840, 740]}
+      - {en: Alexandra, ru: Александра, w: [240, 780, 960, 720]}
+      - {en: Alexandru, ru: Александру, w: [540, 880, 980, 920]}
+      - {en: Sofia, ru: София, w: [110, 220, 760, 980]}
+      - {en: Andrei, ru: Андрей, w: [420, 840, 990, 960]}
+      - {en: Anastasia, ru: Анастасия, w: [120, 240, 720, 960]}
+      - {en: David, ru: Давид, w: [120, 320, 880, 990]}
+      - {en: Eva, ru: Ева, w: [90, 180, 680, 940]}
+      - {en: Matei, ru: Матей, w: [110, 240, 820, 960]}
+      - {en: Daria, ru: Дария, w: [80, 260, 880, 920]}
+      - {en: Stefan, ru: Штефан, w: [460, 640, 860, 920]}
+      - {en: Antonia, ru: Антония, w: [110, 240, 780, 890]}
+      - {en: Gabriel, ru: Габриэль, w: [380, 760, 920, 860]}
+      - {en: Teodora, ru: Теодора, w: [180, 420, 840, 860]}
+      - {en: Luca, ru: Лука, w: [80, 220, 760, 940]}
+      - {en: Ana, ru: Ана, w: [640, 720, 820, 840]}
+      - {en: Darius, ru: Дариус, w: [40, 180, 820, 880]}
+      - {en: Bianca, ru: Бьянка, w: [140, 640, 860, 680]}
+      - {en: Radu, ru: Раду, w: [580, 720, 680, 580]}
+      - {en: Ilinca, ru: Илинка, w: [160, 320, 640, 780]}
+      - {en: Ionut, ru: Ионуц, w: [120, 150, 180, 160]}
+      - {en: Raluca, ru: Ралука, w: [120, 150, 180, 160]}
+      - {en: Vlad, ru: Влад, w: [120, 150, 180, 160]}
+      - {en: Simona, ru: Симона, w: [120, 150, 180, 160]}
+      - {en: Bogdan, ru: Богдан, w: [120, 150, 180, 160]}
+      - {en: Diana, ru: Диана, w: [120, 150, 180, 160]}
+    last:
+      - {en: Popa, ru: Попа, wt: 10000}
+      - {en: Popescu, ru: Попеску, wt: 6071}
+      - {en: Pop, ru: Поп, wt: 4534}
+      - {en: Radu, ru: Раду, wt: 3686}
+      - {en: Dumitru, ru: Думитру, wt: 3139}
+      - {en: Stan, ru: Стан, wt: 2753}
+      - {en: Stoica, ru: Стойка, wt: 2463}
+      - {en: Gheorghe, ru: Георге, wt: 2238}
+      - {en: Matei, ru: Матей, wt: 2056}
+      - {en: Ciobanu, ru: Киобану, wt: 1905}
+      - {en: Ionescu, ru: Ионеску, wt: 1779}
+      - {en: Rusu, ru: Русу, wt: 1671}
+      - {en: Mihai, ru: Михай, wt: 1577}
+      - {en: Tudor, ru: Тудор, wt: 1496}
+      - {en: Dobre, ru: Добре, wt: 1423}
+      - {en: Barbu, ru: Барбу, wt: 1358}
+      - {en: Nistor, ru: Нистор, wt: 1300}
+      - {en: Florea, ru: Флореа, wt: 1248}
+      - {en: Ene, ru: Ене, wt: 1200}
+      - {en: Dinu, ru: Дину, wt: 1157}
+      - {en: Georgescu, ru: Георгеску, wt: 1117}
+      - {en: Stoian, ru: Стойан, wt: 1080}
+      - {en: Diaconu, ru: Диакону, wt: 1046}
+      - {en: Mocanu, ru: Мокану, wt: 1014}
+      - {en: Oprea, ru: Опреа, wt: 985}
+      - {en: Marin, ru: Марин, wt: 958}
+      - {en: Tudorache, ru: Тудораче, wt: 932}
+      - {en: Munteanu, ru: Мунтеану, wt: 908}
+      - {en: Constantin, ru: Константин, wt: 885}
+      - {en: Vasile, ru: Василе, wt: 864}
+      - {en: Moldovan, ru: Молдован, wt: 844}
+      - {en: Ilie, ru: Илие, wt: 825}
+      - {en: Serban, ru: Сербан, wt: 807}
+      - {en: Cristea, ru: Кристеа, wt: 789}
+      - {en: Lazar, ru: Лазар, wt: 773}
+      - {en: Dragomir, ru: Драгомир, wt: 758}
+      - {en: Niculae, ru: Никулае, wt: 743}
+      - {en: Cojocaru, ru: Койокару, wt: 729}
+      - {en: Voicu, ru: Войку, wt: 715}
+      - {en: Badea, ru: Бадеа, wt: 702}
+      - {en: Roman, ru: Роман, wt: 690}
+      - {en: Marcu, ru: Марку, wt: 678}
+      - {en: Luca, ru: Лука, wt: 667}
+      - {en: Nicolae, ru: Николае, wt: 656}
+      - {en: Stanciu, ru: Станкиу, wt: 645}
+      - {en: Petre, ru: Петре, wt: 635}
+      - {en: Ungureanu, ru: Унгуреану, wt: 625}
+      - {en: Sava, ru: Сава, wt: 616}
+      - {en: Neagu, ru: Неагу, wt: 607}
+      - {en: Preda, ru: Преда, wt: 598}
+      - {en: Albu, ru: Албу, wt: 590}
+      - {en: Anghel, ru: Ангхел, wt: 581}
+      - {en: Avram, ru: Аврам, wt: 573}
+      - {en: Balan, ru: Балан, wt: 566}
+      - {en: Calin, ru: Калин, wt: 558}
+      - {en: Chiriac, ru: Чириак, wt: 551}
+      - {en: Coman, ru: Коман, wt: 544}
+      - {en: Costache, ru: Костаче, wt: 537}
+      - {en: Craciun, ru: Кракиун, wt: 531}
+      - {en: Dan, ru: Дан, wt: 524}
+      - {en: David, ru: Давид, wt: 518}
+      - {en: Draghici, ru: Драгики, wt: 512}
+      - {en: Filip, ru: Филип, wt: 506}
+      - {en: Ganea, ru: Ганеа, wt: 501}
+      - {en: Grigore, ru: Григоре, wt: 495}
+      - {en: Iancu, ru: Ианку, wt: 490}
+      - {en: Ignat, ru: Игнат, wt: 484}
+      - {en: Ion, ru: Ион, wt: 479}
+      - {en: Ionita, ru: Ионита, wt: 474}
+      - {en: Iordache, ru: Иордаче, wt: 469}
+      - {en: Lupu, ru: Лупу, wt: 465}
+      - {en: Manea, ru: Манеа, wt: 460}
+      - {en: Mihalache, ru: Михалаче, wt: 455}
+      - {en: Muresan, ru: Муресан, wt: 451}
+      - {en: Nedelea, ru: Неделеа, wt: 447}
+      - {en: Nita, ru: Нита, wt: 442}
+      - {en: Olteanu, ru: Олтеану, wt: 438}
+      - {en: Pascu, ru: Паску, wt: 434}
+      - {en: Pavel, ru: Павел, wt: 430}
+      - {en: Rotaru, ru: Ротару, wt: 426}
+      - {en: Dumitrescu, ru: Думитреску, wt: 423}
+  ukrainian:
+    morph: ukrainian
+    patronymic: ukrainian
+    first:
+      - {en: Oleksandr, ru: Александр, w: [920, 960, 940, 860]}
+      - {en: Olena, ru: Елена, w: [960, 880, 420, 220]}
+      - {en: Serhiy, ru: Сергей, w: [960, 920, 560, 260]}
+      - {en: Tetiana, ru: Татьяна, w: [940, 820, 340, 160]}
+      - {en: Volodymyr, ru: Владимир, w: [940, 720, 440, 380]}
+      - {en: Natalia, ru: Наталья, w: [920, 860, 360, 180]}
+      - {en: Andriy, ru: Андрей, w: [860, 940, 780, 540]}
+      - {en: Oksana, ru: Оксана, w: [780, 940, 540, 240]}
+      - {en: Dmytro, ru: Дмитрий, w: [520, 880, 920, 720]}
+      - {en: Iryna, ru: Ирина, w: [880, 860, 480, 260]}
+      - {en: Taras, ru: Тарас, w: [680, 740, 620, 540]}
+      - {en: Kateryna, ru: Екатерина, w: [440, 880, 920, 680]}
+      - {en: Bohdan, ru: Богдан, w: [420, 680, 880, 860]}
+      - {en: Anastasia, ru: Анастасия, w: [180, 760, 980, 720]}
+      - {en: Maksym, ru: Максим, w: [220, 680, 960, 880]}
+      - {en: Sofia, ru: София, w: [140, 320, 880, 990]}
+      - {en: Artem, ru: Артём, w: [110, 460, 940, 920]}
+      - {en: Solomiya, ru: Соломия, w: [80, 180, 620, 940]}
+      - {en: Nazar, ru: Назар, w: [140, 380, 820, 840]}
+      - {en: Daryna, ru: Дарина, w: [120, 440, 840, 820]}
+      - {en: Mykola, ru: Николай, w: [880, 620, 380, 280]}
+      - {en: Maria, ru: Мария, w: [560, 760, 890, 920]}
+      - {en: Ihor, ru: Игорь, w: [820, 680, 360, 220]}
+      - {en: Anna, ru: Анна, w: [540, 820, 910, 940]}
+      - {en: Vladyslav, ru: Владислав, w: [160, 580, 890, 680]}
+      - {en: Viktoria, ru: Виктория, w: [280, 680, 880, 840]}
+      - {en: Matviy, ru: Матвей, w: [60, 180, 620, 940]}
+      - {en: Yulia, ru: Юлия, w: [360, 890, 760, 380]}
+      - {en: Marko, ru: Марко, w: [90, 160, 480, 860]}
+      - {en: Zoryana, ru: Зоряна, w: [140, 320, 580, 680]}
+      - {en: Danylo, ru: Данила, w: [120, 340, 780, 840]}
+      - {en: Milana, ru: Милана, w: [20, 90, 560, 880]}
+    last:
+      - {en: Melnyk, ru: Мельник, wt: 10000}
+      - {en: Shevchenko, ru: Шевченко, wt: 6071}
+      - {en: Kovalenko, ru: Коваленко, wt: 4534}
+      - {en: Bondarenko, ru: Бондаренко, wt: 3686}
+      - {en: Boyko, ru: Бойко, wt: 3139}
+      - {en: Tkachenko, ru: Ткаченко, wt: 2753}
+      - {en: Kravchenko, ru: Кравченко, wt: 2463}
+      - {en: Kovalchuk, ru: Ковальчук, wt: 2238}
+      - {en: Koval, ru: Коваль, wt: 2056}
+      - {en: Oliynyk, ru: Олейник, wt: 1905}
+      - {en: Shevchuk, ru: Шевчук, wt: 1779}
+      - {en: Polishchuk, ru: Полищук, wt: 1671}
+      - {en: Bondar, ru: Бондарь, wt: 1577}
+      - {en: Tkachuk, ru: Ткачук, wt: 1496}
+      - {en: Moroz, ru: Мороз, wt: 1423}
+      - {en: Marchenko, ru: Марченко, wt: 1358}
+      - {en: Lysenko, ru: Лысенко, wt: 1300}
+      - {en: Rudenko, ru: Руденко, wt: 1248}
+      - {en: Savchenko, ru: Савченко, wt: 1200}
+      - {en: Petrenko, ru: Петренко, wt: 1157}
+      - {en: Klymenko, ru: Клименко, wt: 1117}
+      - {en: Pavlenko, ru: Павленко, wt: 1080}
+      - {en: Kravchuk, ru: Кравчук, wt: 1046}
+      - {en: Kuzmenko, ru: Кузьменко, wt: 1014}
+      - {en: Shvets, ru: Швец, wt: 985}
+      - {en: Havryliuk, ru: Гаврилюк, wt: 958}
+      - {en: Ponomarenko, ru: Пономаренко, wt: 932}
+      - {en: Vasylenko, ru: Василенко, wt: 908}
+      - {en: Kharchenko, ru: Харченко, wt: 885}
+      - {en: Sydorenko, ru: Сидоренко, wt: 864}
+      - {en: Hrytsenko, ru: Гриценко, wt: 844}
+      - {en: Karpenko, ru: Карпенко, wt: 825}
+      - {en: Levchenko, ru: Левченко, wt: 807}
+      - {en: Lytvynenko, ru: Литвиненко, wt: 789}
+      - {en: Mazur, ru: Мазур, wt: 773}
+      - {en: Yurchenko, ru: Юрченко, wt: 758}
+      - {en: Panchenko, ru: Панченко, wt: 743}
+      - {en: Honcharenko, ru: Гончаренко, wt: 729}
+      - {en: Melnichuk, ru: Мельничук, wt: 715}
+      - {en: Danyliuk, ru: Данилюк, wt: 702}
+      - {en: Honcharuk, ru: Гончарук, wt: 690}
+      - {en: Romanenko, ru: Романенко, wt: 678}
+      - {en: Babich, ru: Бабич, wt: 667}
+      - {en: Chernyak, ru: Черняк, wt: 656}
+      - {en: Kostenko, ru: Костенко, wt: 645}
+      - {en: Tymoshenko, ru: Тимошенко, wt: 635}
+      - {en: Taran, ru: Таран, wt: 625}
+      - {en: Tymchuk, ru: Тимчук, wt: 616}
+      - {en: Kucher, ru: Кучер, wt: 607}
+      - {en: Makaruk, ru: Макарук, wt: 598}
+      - {en: Nazaruk, ru: Назарук, wt: 590}
+      - {en: Dmytrenko, ru: Дмитренко, wt: 581}
+      - {en: Bilous, ru: Белоус, wt: 573}
+      - {en: Tarasenko, ru: Тарасенко, wt: 566}
+      - {en: Zinchenko, ru: Зинченко, wt: 558}
+      - {en: Holub, ru: Голуб, wt: 551}
+      - {en: Kravets, ru: Кравец, wt: 544}
+      - {en: Prykhodko, ru: Приходько, wt: 537}
+      - {en: Savchuk, ru: Савчук, wt: 531}
+      - {en: Mykhaylenko, ru: Михайленко, wt: 524}
+      - {en: Kyrylenko, ru: Кириленко, wt: 518}
+      - {en: Stepanyuk, ru: Степанюк, wt: 512}
+      - {en: Ivanchuk, ru: Иванчук, wt: 506}
+      - {en: Osadchuk, ru: Осадчук, wt: 501}
+      - {en: Zaytsev, ru: Зайцев, wt: 495}
+      - {en: Vovk, ru: Вовк, wt: 490}
+      - {en: Lytvyn, ru: Литвин, wt: 484}
+      - {en: Bilyk, ru: Билык, wt: 479}
+      - {en: Kozak, ru: Козак, wt: 474}
+      - {en: Didenko, ru: Диденко, wt: 469}
+      - {en: Babenko, ru: Бабенко, wt: 465}
+      - {en: Yakovenko, ru: Яковенко, wt: 460}
+      - {en: Fedorchuk, ru: Федорчук, wt: 455}
+      - {en: Antonenko, ru: Антоненко, wt: 451}
+      - {en: Maksymenko, ru: Максименко, wt: 447}
+      - {en: Vlasenko, ru: Власенко, wt: 442}
+      - {en: Doroshenko, ru: Дорошенко, wt: 438}
+      - {en: Kornienko, ru: Корниенко, wt: 434}
+      - {en: Hnatyuk, ru: Гнатюк, wt: 430}
+      - {en: Semenyuk, ru: Семенюк, wt: 426}
+      - {en: Tereshchenko, ru: Терещенко, wt: 423}
+      - {en: Martynyuk, ru: Мартынюк, wt: 419}
+      - {en: Konovalenko, ru: Коноваленко, wt: 415}
+      - {en: Kryvytsky, ru: Кривицкий, wt: 412}
+      - {en: Sokolovsky, ru: Соколовский, wt: 408}
+      - {en: Kaminsky, ru: Каминский, wt: 405}
+      - {en: Zelenko, ru: Зеленко, wt: 401}
+  volga_tatar:
+    morph: russian_belarusian
+    patronymic: russian
+    first:
+      - {en: Rustam, ru: Рустам, w: [880, 920, 780, 640]}
+      - {en: Gulnara, ru: Гульнара, w: [940, 860, 420, 180]}
+      - {en: Marat, ru: Марат, w: [860, 880, 720, 580]}
+      - {en: Alsu, ru: Алсу, w: [780, 920, 680, 440]}
+      - {en: Ildar, ru: Ильдар, w: [840, 860, 680, 520]}
+      - {en: Liliya, ru: Лилия, w: [840, 880, 620, 380]}
+      - {en: Rinat, ru: Ринат, w: [820, 840, 660, 500]}
+      - {en: Alina, ru: Алина, w: [440, 860, 960, 840]}
+      - {en: Timur, ru: Тимур, w: [440, 780, 940, 960]}
+      - {en: Dinara, ru: Динара, w: [580, 880, 780, 560]}
+      - {en: Karim, ru: Карим, w: [260, 480, 820, 940]}
+      - {en: Amina, ru: Амина, w: [240, 460, 840, 980]}
+      - {en: Amir, ru: Амир, w: [180, 380, 840, 980]}
+      - {en: Yasmina, ru: Ясмина, w: [80, 220, 760, 960]}
+      - {en: Damir, ru: Дамир, w: [340, 580, 860, 920]}
+      - {en: Safiya, ru: Сафия, w: [140, 280, 780, 940]}
+      - {en: Azat, ru: Азат, w: [720, 780, 720, 620]}
+      - {en: Kamila, ru: Камила, w: [220, 540, 880, 920]}
+      - {en: Airat, ru: Айрат, w: [680, 820, 680, 540]}
+      - {en: Leysan, ru: Лейсан, w: [560, 840, 720, 480]}
+      - {en: Bulat, ru: Булат, w: [540, 720, 780, 740]}
+      - {en: Zarina, ru: Зарина, w: [420, 740, 820, 720]}
+      - {en: Ramil, ru: Рамиль, w: [660, 780, 660, 520]}
+      - {en: Elvira, ru: Эльвира, w: [720, 840, 580, 340]}
+      - {en: Artur, ru: Артур, w: [420, 760, 840, 780]}
+      - {en: Regina, ru: Регина, w: [480, 820, 760, 540]}
+      - {en: Samir, ru: Самир, w: [160, 380, 780, 880]}
+      - {en: Samira, ru: Самира, w: [140, 360, 780, 900]}
+      - {en: Emil, ru: Эмиль, w: [240, 540, 820, 860]}
+      - {en: Malika, ru: Малика, w: [180, 380, 760, 880]}
+      - {en: Kamil, ru: Камиль, w: [360, 580, 780, 820]}
+      - {en: Dina, ru: Дина, w: [560, 740, 720, 620]}
+      - {en: Aidar, ru: Айдар, w: [120, 150, 180, 160]}
+      - {en: Gulnaz, ru: Гульназ, w: [120, 150, 180, 160]}
+    last:
+      - {en: Galimov, ru: Галимов, wt: 10000}
+      - {en: Kharisov, ru: Харисов, wt: 6071}
+      - {en: Shaykhutdinov, ru: Шайхутдинов, wt: 4534}
+      - {en: Safin, ru: Сафин, wt: 3686}
+      - {en: Zakirov, ru: Закиров, wt: 3139}
+      - {en: Nabiullin, ru: Набиуллин, wt: 2753}
+      - {en: Galiullin, ru: Галиуллин, wt: 2463}
+      - {en: Valiullin, ru: Валиуллин, wt: 2238}
+      - {en: Khabibullin, ru: Хабибуллин, wt: 2056}
+      - {en: Mukhamedzyanov, ru: Мухамедзянов, wt: 1905}
+      - {en: Sharipov, ru: Шарипов, wt: 1779}
+      - {en: Akhmetov, ru: Ахметов, wt: 1671}
+      - {en: Karimov, ru: Каримов, wt: 1577}
+      - {en: Rakhimov, ru: Рахимов, wt: 1496}
+      - {en: Salimov, ru: Салимов, wt: 1423}
+      - {en: Fattakhov, ru: Фаттахов, wt: 1358}
+      - {en: Gizzatullin, ru: Гиззатуллин, wt: 1300}
+      - {en: Sadykov, ru: Садыков, wt: 1248}
+      - {en: Minnullin, ru: Миннуллин, wt: 1200}
+      - {en: Shigapov, ru: Шигапов, wt: 1157}
+      - {en: Vafin, ru: Вафин, wt: 1117}
+      - {en: Latypov, ru: Латыпов, wt: 1080}
+      - {en: Khasanov, ru: Хасанов, wt: 1046}
+      - {en: Khusainov, ru: Хусаинов, wt: 1014}
+      - {en: Garifullin, ru: Гарифуллин, wt: 985}
+      - {en: Nasibullin, ru: Насибуллин, wt: 958}
+      - {en: Gilmanov, ru: Гильманов, wt: 932}
+      - {en: Sabirov, ru: Сабиров, wt: 908}
+      - {en: Shamsutdinov, ru: Шамсутдинов, wt: 885}
+      - {en: Gumerov, ru: Гумеров, wt: 864}
+      - {en: Ibragimov, ru: Ибрагимов, wt: 844}
+      - {en: Yusupov, ru: Юсупов, wt: 825}
+      - {en: Mustafin, ru: Мустафин, wt: 807}
+      - {en: Sultanov, ru: Султанов, wt: 789}
+      - {en: Gainullin, ru: Гайнуллин, wt: 773}
+      - {en: Zainullin, ru: Зайнуллин, wt: 758}
+      - {en: Kamalov, ru: Камалов, wt: 743}
+      - {en: Murtazin, ru: Муртазин, wt: 729}
+      - {en: Nizamov, ru: Низамов, wt: 715}
+      - {en: Tukhvatullin, ru: Тухватуллин, wt: 702}
+      - {en: Bikmukhametov, ru: Бикмухаметов, wt: 690}
+      - {en: Dautov, ru: Даутов, wt: 678}
+      - {en: Fakhretdinov, ru: Фахретдинов, wt: 667}
+      - {en: Ganiev, ru: Ганиев, wt: 656}
+      - {en: Khakimzyanov, ru: Хакимзянов, wt: 645}
+      - {en: Khairullin, ru: Хайруллин, wt: 635}
+      - {en: Khamitov, ru: Хамитов, wt: 625}
+      - {en: Magomedov, ru: Магомедов, wt: 616}
+      - {en: Miftakhov, ru: Мифтахов, wt: 607}
+      - {en: Mingazov, ru: Мингазов, wt: 598}
+      - {en: Mukhametshin, ru: Мухаметшин, wt: 590}
+      - {en: Nasyrov, ru: Насыров, wt: 581}
+      - {en: Nigmatullin, ru: Нигматуллин, wt: 573}
+      - {en: Nuriev, ru: Нуриев, wt: 566}
+      - {en: Rakhmatullin, ru: Рахматуллин, wt: 558}
+      - {en: Saitov, ru: Саитов, wt: 551}
+      - {en: Shakirov, ru: Шакиров, wt: 544}
+      - {en: Sharafutdinov, ru: Шарафутдинов, wt: 537}
+      - {en: Suleymanov, ru: Сулейманов, wt: 531}
+      - {en: Timerbaev, ru: Тимербаев, wt: 524}
+      - {en: Urazov, ru: Уразов, wt: 518}
+      - {en: Valeev, ru: Валеев, wt: 512}
+      - {en: Yagudin, ru: Ягудин, wt: 506}
+      - {en: Yakhin, ru: Яхин, wt: 501}
+      - {en: Zagitov, ru: Загитов, wt: 495}
+      - {en: Zamanov, ru: Заманов, wt: 490}
+      - {en: Zaripov, ru: Зарипов, wt: 484}
+      - {en: Ziyatdinov, ru: Зиятдинов, wt: 479}
+      - {en: Abdrakhmanov, ru: Абдрахманов, wt: 474}
+      - {en: Akhmadullin, ru: Ахмадуллин, wt: 469}
+      - {en: Alimov, ru: Алимов, wt: 465}
+      - {en: Askarov, ru: Аскаров, wt: 460}
+      - {en: Basyrov, ru: Басыров, wt: 455}
+      - {en: Bikbov, ru: Бикбов, wt: 451}
+      - {en: Bulatov, ru: Булатов, wt: 447}
+      - {en: Davletshin, ru: Давлетшин, wt: 442}
+      - {en: Fazylov, ru: Фазылов, wt: 438}
+      - {en: Gafarov, ru: Гафаров, wt: 434}
+      - {en: Gataullin, ru: Гатауллин, wt: 430}
+      - {en: Idrisov, ru: Идрисов, wt: 426}
+      - {en: Safiullin, ru: Сафиуллин, wt: 423}
+      - {en: Nurgaliyev, ru: Нургалиев, wt: 419}
+      - {en: Zaynullin, ru: Зайнуллин, wt: 415}
+  west_slavic:
+    morph: polish
+    first:
+      - {en: Piotr, ru: Пётр, w: [880, 940, 580, 260]}
+      - {en: Anna, ru: Анна, w: [960, 920, 820, 680]}
+      - {en: Jan, ru: Ян, w: [860, 680, 740, 880]}
+      - {en: Katarzyna, ru: Катажина, w: [760, 960, 520, 180]}
+      - {en: Tomasz, ru: Томаш, w: [740, 920, 560, 240]}
+      - {en: Petra, ru: Петра, w: [580, 920, 480, 180]}
+      - {en: Jakub, ru: Якуб, w: [180, 540, 980, 920]}
+      - {en: Tereza, ru: Тереза, w: [220, 780, 960, 760]}
+      - {en: Marek, ru: Марек, w: [840, 820, 440, 220]}
+      - {en: Julia, ru: Юлия, w: [140, 380, 980, 880]}
+      - {en: Michał, ru: Михал, w: [380, 880, 840, 560]}
+      - {en: Zuzana, ru: Зузана, w: [640, 860, 680, 460]}
+      - {en: Lukáš, ru: Лукаш, w: [160, 740, 920, 680]}
+      - {en: Karolina, ru: Каролина, w: [220, 760, 920, 620]}
+      - {en: Martin, ru: Мартин, w: [580, 940, 780, 460]}
+      - {en: Eliška, ru: Элишка, w: [120, 240, 860, 980]}
+      - {en: Filip, ru: Филип, w: [110, 360, 860, 890]}
+      - {en: Natalia, ru: Наталия, w: [140, 640, 940, 660]}
+      - {en: Mateusz, ru: Матеуш, w: [140, 560, 940, 620]}
+      - {en: Maja, ru: Майя, w: [60, 180, 840, 940]}
+      - {en: Adam, ru: Адам, w: [260, 580, 880, 840]}
+      - {en: Zofia, ru: Зофия, w: [360, 180, 680, 960]}
+      - {en: David, ru: Давид, w: [240, 680, 860, 760]}
+      - {en: Hana, ru: Хана, w: [820, 640, 480, 380]}
+      - {en: Ondřej, ru: Ондржей, w: [220, 640, 840, 720]}
+      - {en: Lucie, ru: Луция, w: [260, 880, 820, 460]}
+      - {en: Wojciech, ru: Войцех, w: [480, 620, 740, 780]}
+      - {en: Agnieszka, ru: Агнешка, w: [620, 940, 320, 90]}
+      - {en: Kamil, ru: Камиль, w: [240, 720, 780, 440]}
+      - {en: Adéla, ru: Адела, w: [90, 340, 880, 840]}
+      - {en: Antoni, ru: Антони, w: [260, 160, 580, 960]}
+      - {en: Alicja, ru: Алиция, w: [240, 340, 740, 860]}
+      - {en: Tomas, ru: Томаш, w: [120, 150, 180, 160]}
+      - {en: Eva, ru: Ева, w: [120, 150, 180, 160]}
+      - {en: Kacper, ru: Кацпер, w: [120, 150, 180, 160]}
+      - {en: Katarina, ru: Катарина, w: [120, 150, 180, 160]}
+    last:
+      - {en: Nowak, ru: Новак, wt: 10000}
+      - {en: Kowalski, ru: Ковальский, wt: 6071}
+      - {en: Wiśniewski, ru: Вишневский, wt: 4534}
+      - {en: Wójcik, ru: Вуйчик, wt: 3686}
+      - {en: Kowalczyk, ru: Ковальчик, wt: 3139}
+      - {en: Kamiński, ru: Каминьский, wt: 2753}
+      - {en: Lewandowski, ru: Левандовский, wt: 2463}
+      - {en: Zieliński, ru: Зелиньский, wt: 2238}
+      - {en: Szymański, ru: Шиманьский, wt: 2056}
+      - {en: Woźniak, ru: Возняк, wt: 1905}
+      - {en: Dąbrowski, ru: Домбровский, wt: 1779}
+      - {en: Kozłowski, ru: Козловский, wt: 1671}
+      - {en: Jankowski, ru: Янковский, wt: 1577}
+      - {en: Mazur, ru: Мазур, wt: 1496}
+      - {en: Kwiatkowski, ru: Квятковский, wt: 1423}
+      - {en: Krawczyk, ru: Кравчик, wt: 1358}
+      - {en: Novák, ru: Новак, wt: 1300}
+      - {en: Svoboda, ru: Свобода, wt: 1248}
+      - {en: Novotný, ru: Новотны, wt: 1200}
+      - {en: Dvořák, ru: Дворжак, wt: 1157}
+      - {en: Černý, ru: Черны, wt: 1117}
+      - {en: Procházka, ru: Прохазка, wt: 1080}
+      - {en: Kučera, ru: Кучера, wt: 1046}
+      - {en: Veselý, ru: Веселы, wt: 1014}
+      - {en: Horák, ru: Горак, wt: 985}
+      - {en: Němec, ru: Немец, wt: 958}
+      - {en: Marek, ru: Марек, wt: 932}
+      - {en: Pokorný, ru: Покорны, wt: 908}
+      - {en: Pospíšil, ru: Поспишил, wt: 885}
+      - {en: Hájek, ru: Гаек, wt: 864}
+      - {en: Král, ru: Крал, wt: 844}
+      - {en: Jelínek, ru: Йелинек, wt: 825}
+      - {en: Růžička, ru: Ружихка, wt: 807}
+      - {en: Beneš, ru: Бенеш, wt: 789}
+      - {en: Fiala, ru: Фиала, wt: 773}
+      - {en: Sedláček, ru: Седлахек, wt: 758}
+      - {en: Doležal, ru: Долежал, wt: 743}
+      - {en: Zeman, ru: Земан, wt: 729}
+      - {en: Kolář, ru: Колажх, wt: 715}
+      - {en: Navrátil, ru: Навратил, wt: 702}
+      - {en: Čermák, ru: Хермак, wt: 690}
+      - {en: Vaněk, ru: Ванек, wt: 678}
+      - {en: Urban, ru: Урбан, wt: 667}
+      - {en: Blažek, ru: Блажек, wt: 656}
+      - {en: Kříž, ru: Кжхиж, wt: 645}
+      - {en: Kovář, ru: Коважх, wt: 635}
+      - {en: Kratochvíl, ru: Кратохвил, wt: 625}
+      - {en: Bartoš, ru: Бартош, wt: 616}
+      - {en: Vlček, ru: Влхек, wt: 607}
+      - {en: Polák, ru: Полак, wt: 598}
+      - {en: Musil, ru: Мусил, wt: 590}
+      - {en: Kopecký, ru: Копецкй, wt: 581}
+      - {en: Šimek, ru: Шимек, wt: 573}
+      - {en: Konečný, ru: Конехнй, wt: 566}
+      - {en: Malý, ru: Малй, wt: 558}
+      - {en: Holub, ru: Холуб, wt: 551}
+      - {en: Čech, ru: Хех, wt: 544}
+      - {en: Štěpánek, ru: Штепанек, wt: 537}
+      - {en: Staněk, ru: Станек, wt: 531}
+      - {en: Kadlec, ru: Кадлец, wt: 524}
+      - {en: Dostál, ru: Достал, wt: 518}
+      - {en: Soukup, ru: Сукуп, wt: 512}
+      - {en: Šťastný, ru: Штастнй, wt: 506}
+      - {en: Mareš, ru: Мареш, wt: 501}
+      - {en: Moravec, ru: Моравец, wt: 495}
+      - {en: Sýkora, ru: Сйкора, wt: 490}
+      - {en: Tichý, ru: Тихй, wt: 484}
+      - {en: Valenta, ru: Валента, wt: 479}
+      - {en: Vávra, ru: Вавра, wt: 474}
+      - {en: Matoušek, ru: Матушек, wt: 469}
+      - {en: Říha, ru: Жхиха, wt: 465}
+      - {en: Bláha, ru: Блаха, wt: 460}
+      - {en: Bureš, ru: Буреш, wt: 455}
+      - {en: Ševčík, ru: Шевхик, wt: 451}
+      - {en: Hruška, ru: Хрушка, wt: 447}
+      - {en: Mašek, ru: Машек, wt: 442}
+      - {en: Dušek, ru: Душек, wt: 438}
+      - {en: Pavlík, ru: Павлик, wt: 434}
+      - {en: Havlíček, ru: Хавлихек, wt: 430}
+      - {en: Janda, ru: Йанда, wt: 426}
+      - {en: Wisniewski, ru: Вишневский, wt: 423}
+      - {en: Dvorak, ru: Дворжак, wt: 419}
+      - {en: Novotny, ru: Новотны, wt: 415}
+      - {en: Kral, ru: Краль, wt: 412}
+      - {en: Horak, ru: Горак, wt: 408}

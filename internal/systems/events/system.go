@@ -161,6 +161,7 @@ type storyletEvalCtx struct {
 	contentFilter            string
 	hasTraditionalLivelihood bool
 	hasBilateralFriction     bool
+	isMultipleBirth          bool
 }
 
 func (s *System) Tick(ctx *kernel.TickContext) error {
@@ -709,6 +710,7 @@ func buildEvalCtx(ctx *kernel.TickContext, actor *kernel.Entity, pc modern.Perso
 		contentFilter:            "",
 		hasTraditionalLivelihood: pc.TraditionalLivelihoodID != "",
 		hasBilateralFriction:     pc.CitizenshipCountryID != 0 && pc.ResidenceCountryID != 0 && modern.LookupRuntimeHistoricalScar(ws, pc.CitizenshipCountryID, pc.ResidenceCountryID) <= -0.30,
+		isMultipleBirth:          pc.MultipleBirthGroupID != 0,
 	}
 }
 
@@ -1193,6 +1195,9 @@ func matchesStorylet(st modern.StoryletDef, c storyletEvalCtx) bool {
 		return false
 	}
 	if st.RequireBilateralFriction && !c.hasBilateralFriction {
+		return false
+	}
+	if st.RequireMultipleBirth && !c.isMultipleBirth {
 		return false
 	}
 	return true

@@ -583,10 +583,24 @@ func checkTuitionTiersYAML(td *modern.TuitionTableData, byISO map[string]WorldCo
 	return errs
 }
 
+const maxNamesShardBytes = 300 * 1024
+
 func checkNamesYAML(nd *NamesPackData, byISO map[string]WorldCountryYAML) []string {
 	var errs []string
 	if len(nd.CulturePools) < 55 {
-		errs = append(errs, fmt.Sprintf("names.yaml: expected >= 55 culture_pools, got %d", len(nd.CulturePools)))
+		errs = append(errs, fmt.Sprintf("names shards: expected >= 55 culture_pools, got %d", len(nd.CulturePools)))
+	}
+	// Enforce <= 300 KiB size gate on all embedded names_*.yaml shards.
+	for _, shard := range namesYAMLShards {
+		if shard == "names.yaml" {
+			continue
+		}
+		if st, err := EmbeddedFS.Open("modern-2026/" + shard); err == nil {
+			if info, iErr := st.Stat(); iErr == nil && info.Size() > maxNamesShardBytes {
+				errs = append(errs, fmt.Sprintf("names shard %s size=%d exceeds 300 KiB (%d bytes)", shard, info.Size(), maxNamesShardBytes))
+			}
+			_ = st.Close()
+		}
 	}
 	poolKeys := make([]string, 0, len(nd.CulturePools))
 	for k := range nd.CulturePools {
@@ -596,33 +610,58 @@ func checkNamesYAML(nd *NamesPackData, byISO map[string]WorldCountryYAML) []stri
 	for _, k := range poolKeys {
 		p := nd.CulturePools[k]
 		if len(p.First) < 16 || len(p.First)%2 != 0 {
-			errs = append(errs, fmt.Sprintf("names.yaml: pool %q first count=%d must be even and >= 16", k, len(p.First)))
+			errs = append(errs, fmt.Sprintf("names shards: pool %q first count=%d must be even and >= 16", k, len(p.First)))
 		}
 		if len(p.Last) < 8 {
-			errs = append(errs, fmt.Sprintf("names.yaml: pool %q last count=%d must be >= 8", k, len(p.Last)))
+			errs = append(errs, fmt.Sprintf("names shards: pool %q last count=%d must be >= 8", k, len(p.Last)))
+		}
+		for i, f := range p.First {
+			if strings.TrimSpace(f.EN) == "" || strings.TrimSpace(f.RU) == "" {
+				errs = append(errs, fmt.Sprintf("names shards: pool %q first[%d] missing EN/RU pair", k, i))
+			}
+			if len(f.W) > 0 {
+				if len(f.W) != 4 {
+					errs = append(errs, fmt.Sprintf("names shards: pool %q first[%d] era weights len=%d (want 4)", k, i, len(f.W)))
+				}
+				for ei, wv := range f.W {
+					if wv == 0 {
+						errs = append(errs, fmt.Sprintf("names shards: pool %q first[%d] era weight[%d] is zero", k, i, ei))
+					}
+				}
+			}
+		}
+		for i, l := range p.Last {
+			if strings.TrimSpace(l.EN) == "" || strings.TrimSpace(l.RU) == "" {
+				errs = append(errs, fmt.Sprintf("names shards: pool %q last[%d] missing EN/RU pair", k, i))
+			}
+		}
+	}
+	for _, r := range nd.SubcommunityRoutes {
+		if _, ok := nd.CulturePools[r.Pool]; !ok {
+			errs = append(errs, fmt.Sprintf("names_meta.yaml: subcommunity route %q references unknown pool %q", r.ID, r.Pool))
 		}
 	}
 	if len(nd.ISOCultureMap) < ExpectedWorldDataCountries {
-		errs = append(errs, fmt.Sprintf("names.yaml: iso_culture_map count=%d < %d", len(nd.ISOCultureMap), ExpectedWorldDataCountries))
+		errs = append(errs, fmt.Sprintf("names_meta.yaml: iso_culture_map count=%d < %d", len(nd.ISOCultureMap), ExpectedWorldDataCountries))
 	}
 	if len(nd.Nationalities) < ExpectedWorldDataCountries {
-		errs = append(errs, fmt.Sprintf("names.yaml: nationalities count=%d < %d", len(nd.Nationalities), ExpectedWorldDataCountries))
+		errs = append(errs, fmt.Sprintf("names_meta.yaml: nationalities count=%d < %d", len(nd.Nationalities), ExpectedWorldDataCountries))
 	}
 	if len(nd.NeutralOriginRU) < ExpectedWorldDataCountries {
-		errs = append(errs, fmt.Sprintf("names.yaml: neutral_origin_ru count=%d < %d", len(nd.NeutralOriginRU), ExpectedWorldDataCountries))
+		errs = append(errs, fmt.Sprintf("names_meta.yaml: neutral_origin_ru count=%d < %d", len(nd.NeutralOriginRU), ExpectedWorldDataCountries))
 	}
 	for iso := range byISO {
 		pool, ok := nd.ISOCultureMap[iso]
 		if !ok {
-			errs = append(errs, fmt.Sprintf("names.yaml: missing iso_culture_map for %s", iso))
+			errs = append(errs, fmt.Sprintf("names_meta.yaml: missing iso_culture_map for %s", iso))
 		} else if _, okP := nd.CulturePools[pool]; !okP {
-			errs = append(errs, fmt.Sprintf("names.yaml: iso %s references unknown pool %q", iso, pool))
+			errs = append(errs, fmt.Sprintf("names_meta.yaml: iso %s references unknown pool %q", iso, pool))
 		}
-		if _, okN := nd.Nationalities[iso]; !okN {
-			errs = append(errs, fmt.Sprintf("names.yaml: missing nationality for %s", iso))
+		if nat, okN := nd.Nationalities[iso]; !okN || strings.TrimSpace(nat.EN) == "" || strings.TrimSpace(nat.RU) == "" {
+			errs = append(errs, fmt.Sprintf("names_meta.yaml: missing EN/RU nationality for %s", iso))
 		}
 		if _, okR := nd.NeutralOriginRU[iso]; !okR {
-			errs = append(errs, fmt.Sprintf("names.yaml: missing neutral_origin_ru for %s", iso))
+			errs = append(errs, fmt.Sprintf("names_meta.yaml: missing neutral_origin_ru for %s", iso))
 		}
 	}
 	return errs
