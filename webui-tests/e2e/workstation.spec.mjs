@@ -109,8 +109,10 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.23.1)', () => {
     await page.locator('[data-world-sub="remit"]').click();
     await expect(page.locator('#world-content table').first()).toBeVisible({ timeout: 10_000 });
 
-    // Group 5: People & Power -> Family Tree, Secrets, Underground, Civic, Inventory, Legacy & Estate
+    // Group 5: People & Power -> Relationships & Dating (default), Family Tree, Secrets, Underground, Civic, Inventory, Legacy & Estate
     await page.locator('#tab-people').click();
+    await expect(page.locator('#social-hub-panel')).toBeVisible({ timeout: 10_000 });
+    await page.locator('[data-people-sub="kinship"]').click();
     await expect(page.locator('#people-content')).toContainText(/Family Tree/i, { timeout: 10_000 });
     await page.locator('[data-people-sub="secrets"]').click();
     await expect(page.locator('#people-content')).toContainText(/Secrets|Vulnerabilities/i, { timeout: 10_000 });

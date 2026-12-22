@@ -87,7 +87,14 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
     await expect(page.locator('#btn-autopilot')).toHaveClass(/cmd-primary/, { timeout: 5_000 });
     await expect(page.locator('#lbl-play')).toHaveText(/Pause|Пауза/, { timeout: 5_000 });
 
-    await expect.poll(() => getCurrentMonth(page), { timeout: 15_000 }).toBeGreaterThanOrEqual(monthBeforeAuto + 3);
+    await expect.poll(async () => {
+      // If Autopilot cleanly paused on a milestone guardrail, resuming Play acknowledges & continues cleanly.
+      if ((await page.locator('#lbl-play').textContent()) === 'Play') {
+        await dismissInterruptIfOpen(page);
+        await page.locator('#btn-play').click();
+      }
+      return getCurrentMonth(page);
+    }, { timeout: 15_000 }).toBeGreaterThanOrEqual(monthBeforeAuto + 3);
     await assertNoRawErrorsOrCodes(page, 'During Autopilot');
 
     // Stop Play FIRST so turning Autopilot off at 16x cannot race with an incoming Decision Interrupt!

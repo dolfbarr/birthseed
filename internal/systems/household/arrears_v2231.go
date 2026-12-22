@@ -14,9 +14,6 @@ const HouseholdArrearsContractKind = "household_arrears"
 // householdArrearsCreditHit is the monthly credit score penalty applied while upkeep goes unpaid.
 const householdArrearsCreditHit = 15.0
 
-// householdArrearsStress is the additional monthly financial-strain stress while upkeep goes unpaid.
-const householdArrearsStress = 2.5
-
 // findHouseholdArrearsContract returns the payer's active household arrears contract, if any.
 func findHouseholdArrearsContract(ws *kernel.WorldState, payer kernel.EntityID) *kernel.Contract {
 	if ws == nil || ws.Contracts == nil {
@@ -77,7 +74,6 @@ func settleHouseholdUpkeepShortfall(
 		})
 	}
 	ent.BaseStats[statCreditScore] = kernel.Clamp(ent.BaseStats[statCreditScore]-householdArrearsCreditHit, 300, 850)
-	ent.BaseStats[statStress] = kernel.Clamp(ent.BaseStats[statStress]+householdArrearsStress, 0, 100)
 	if ent.ID == ws.ActiveActorID {
 		var total kernel.Amount
 		var streak int
