@@ -7,7 +7,7 @@ Usage: scripts/tag_release.sh <vX.Y.Z> [--dry-run] [--push] [--repo owner/repo]
 
 CI-first release tagging guard for Birthseed:
   1. Verifies SemVer tag format, clean main checkout, and HEAD == origin/main
-  2. Verifies internal/sim/engine.go SimVersion and CHANGELOG.md section match <X.Y.Z>
+  2. Verifies internal/sim/engine.go SimVersion, site/app.js DEFAULT_TAG, site/index.html version, desktop/electron/package.json version, and CHANGELOG.md section match <X.Y.Z>
   3. Verifies GitHub Actions CI (ci.yml) completed with conclusion=success on exact HEAD SHA
   4. Creates signed annotated tag (and pushes only if --push is set)
 EOF
@@ -93,6 +93,30 @@ fi
 SIM_VERSION="$(sed -n 's/^const SimVersion = "\([^"]*\)"/\1/p' internal/sim/engine.go)"
 if [ "$SIM_VERSION" != "$VERSION" ]; then
   echo "ERROR: internal/sim/engine.go SimVersion='$SIM_VERSION' does not match tag version '$VERSION'" >&2
+  exit 1
+fi
+
+SITE_TAG="$(sed -n "s/.*DEFAULT_TAG = '\([^']*\)'.*/\1/p" site/app.js | head -n 1)"
+if [ "$SITE_TAG" != "$TAG" ]; then
+  echo "ERROR: site/app.js DEFAULT_TAG='$SITE_TAG' does not match tag '$TAG'" >&2
+  exit 1
+fi
+
+SITE_HTML_VERSION="$(sed -n 's/.*"softwareVersion":[[:space:]]*"\([^"]*\)".*/\1/p' site/index.html | head -n 1)"
+if [ "$SITE_HTML_VERSION" != "$VERSION" ]; then
+  echo "ERROR: site/index.html softwareVersion='$SITE_HTML_VERSION' does not match tag version '$VERSION'" >&2
+  exit 1
+fi
+
+SITE_NAV_TAG="$(sed -n 's/.*id="nav-version-pill">\([^<]*\)<.*/\1/p' site/index.html | head -n 1)"
+if [ "$SITE_NAV_TAG" != "$TAG" ]; then
+  echo "ERROR: site/index.html nav-version-pill='$SITE_NAV_TAG' does not match tag '$TAG'" >&2
+  exit 1
+fi
+
+ELECTRON_VERSION="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' desktop/electron/package.json | head -n 1)"
+if [ "$ELECTRON_VERSION" != "$VERSION" ]; then
+  echo "ERROR: desktop/electron/package.json version='$ELECTRON_VERSION' does not match tag version '$VERSION'" >&2
   exit 1
 fi
 
