@@ -2404,7 +2404,7 @@ func (*System) checkBankruptcy(ctx *kernel.TickContext, ent *kernel.Entity, pc *
 	if cashInsufficient {
 		if ins.MonthlyDebtServiceLocal > 0 && (ins.MonthlyIncomeLocal <= 0 || ins.MonthlyDebtServiceLocal > (ins.MonthlyIncomeLocal*85)/100) {
 			overloaded = true
-		} else if ins.TotalArrearsLocal >= scaledWage && (ins.MonthlyIncomeLocal <= 0 || ins.TotalArrearsLocal >= ins.MonthlyIncomeLocal*2) {
+		} else if ins.TotalArrearsLocal >= scaledWage*3 && (ins.MonthlyIncomeLocal <= 0 || ins.TotalArrearsLocal >= ins.MonthlyIncomeLocal*3) {
 			overloaded = true
 		}
 	}
