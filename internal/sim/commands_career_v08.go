@@ -92,6 +92,24 @@ func (e *Engine) evaluateItemEligibility(
 		res.RawErr = fmt.Sprintf("basic_health_plan not offered in universal healthcare regime %q", cc.ISO3)
 		return res
 	}
+	if def.ID == "motor_yacht" || def.ID == "superyacht" {
+		var cityDefID, cityNameEN string
+		var tsunamiRisk bool
+		if cityEnt := state.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+			cityDefID = cityEnt.DefID
+			cityNameEN = e.RenderTextRef("en", cityEnt.NameRef)
+			if ci, hasCI, _ := kernel.GetComponent[modern.CityComponent](cityEnt, e.Components, modern.CompCity); hasCI {
+				tsunamiRisk = ci.CoastalTsunamiRisk
+			}
+		}
+		if !modern.IsCoastalCity(cityDefID, cityNameEN, cc.ISO3, tsunamiRisk) {
+			res.Eligible = false
+			res.ReasonEN = e.RenderTextRef("en", kernel.NewTextRef("modern.v2230.prereq.coastal_city", nil))
+			res.ReasonRU = e.RenderTextRef("ru", kernel.NewTextRef("modern.v2230.prereq.coastal_city", nil))
+			res.RawErr = "requires_coastal_city"
+			return res
+		}
+	}
 
 	// 1. Retake cooldown check for stochastic exams.
 	if pc.LicenseRetakeCooldown != nil {

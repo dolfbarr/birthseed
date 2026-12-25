@@ -1651,6 +1651,21 @@ func (h *switchAlternativeDwellingHandler) Plan(state *kernel.WorldState, raw js
 	if pc.LegalStatus == modern.LegalStatusIncarcerated {
 		return ActionPlan{}, &ActionBlockedError{Status: wire.ActionStatusBlocked, Detail: "cannot switch dwelling while incarcerated"}
 	}
+	if spec.RequiresCoastal {
+		var cityDefID, cityNameEN string
+		if cityEnt := state.Entities.Get(pc.ResidenceCityID); cityEnt != nil {
+			cityDefID = cityEnt.DefID
+			cityNameEN = h.eng.RenderTextRef("en", cityEnt.NameRef)
+		}
+		if !modern.IsCoastalCity(cityDefID, cityNameEN, cc.ISO3, city.CoastalTsunamiRisk) {
+			return ActionPlan{}, &ActionBlockedError{
+				Status:    wire.ActionStatusPrereq,
+				Code:      "modern.err.requires_coastal_city",
+				PrereqKey: "modern.v2230.prereq.coastal_city",
+				Detail:    "requires_coastal_city",
+			}
+		}
+	}
 	costLocal := h.eng.ScaleUSD2026ToLocal(spec.PurchaseCostUSD, cc.Currency)
 	var oldLeaseID kernel.ContractID
 	if pc.PrimaryLeaseContractID != 0 {

@@ -127,8 +127,8 @@ func (m *Model) RenderElderCareModal(width, height int) string {
 	if m.ElderCareTab == 0 {
 		if len(ov.Parents) == 0 {
 			lines = append(lines, m.Theme.Muted.Render(pickLang(ru,
-				"No living parents on record.",
-				"Живых родителей в семейном списке нет.",
+				"No aging parents currently need elder care.",
+				"Пожилых родителей, нуждающихся в уходе, сейчас нет.",
 			)))
 		} else {
 			m.ElderCareParentCursor = clampInt(m.ElderCareParentCursor, 0, len(ov.Parents)-1)

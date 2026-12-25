@@ -810,6 +810,22 @@ func (s *System) liquidatePlayerBusiness(
 				BWExpiresTick: ws.Clock.Tick + 2,
 			}, ws.Clock.Tick)
 			ownerPC.CrisisAdaptation = math.Min(0.60, ownerPC.CrisisAdaptation+0.25)
+			// P0-4: Losing the last owned business restores job-market eligibility for working-age non-retired founders.
+			if ownerPC.NotSeekingJob && !ownerPC.Retired && ownerPC.AgeYears >= 18 && ownerPC.AgeYears < 65 {
+				hasOtherBiz := false
+				for _, edge := range ws.Graph.Outgoing(ownerID, kernel.RelOwns) {
+					if edge.To == bid {
+						continue
+					}
+					if bEnt := ws.Entities.Get(edge.To); bEnt != nil && bEnt.Alive && bEnt.Kind == kernel.KindBusiness {
+						hasOtherBiz = true
+						break
+					}
+				}
+				if !hasOtherBiz {
+					ownerPC.NotSeekingJob = false
+				}
+			}
 			_ = kernel.SetComponent(ownerEnt, ctx.Components, modern.CompPerson, *ownerPC)
 		} else {
 			ownerEnt.BaseStats["core:stat:stress"] = kernel.Clamp(ownerEnt.BaseStats["core:stat:stress"]+rawShock, 0, 100)

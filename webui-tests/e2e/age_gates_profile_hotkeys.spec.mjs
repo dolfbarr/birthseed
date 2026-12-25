@@ -129,7 +129,8 @@ test.describe('Age Gates, Actions Hub Live Refresh, Launch Isolation & 5-Tab Set
     expect(dlgWidth, 'Settings modal width should be ~760px').toBeGreaterThanOrEqual(700);
     expect(dlgWidth, 'Settings modal width should be <= 780px').toBeLessThanOrEqual(780);
 
-    for (const tab of ['appearance', 'money', 'gameplay', 'audio', 'tools']) {
+    await expect(page.locator('[data-settings-tab="audio"]')).toBeHidden();
+    for (const tab of ['appearance', 'money', 'gameplay', 'tools']) {
       await page.locator(`[data-settings-tab="${tab}"]`).click();
       await assertNoDoubleScrollbars(page, `Settings tab ${tab}`);
     }

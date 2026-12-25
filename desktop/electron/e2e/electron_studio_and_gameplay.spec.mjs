@@ -94,12 +94,8 @@ test.describe('Electron Custom Birth Studio, 5-Tab Settings Matrix & Interrupts/
       await page.locator('#set-break-reminder').selectOption('60');
       await page.locator('#set-frightening').check();
 
-      // Tab 4: Audio
-      await page.locator('[data-settings-tab="audio"]').click();
-      await page.locator('#set-audio-enabled').check();
-      await page.locator('#set-audio-master').fill('70');
-      await page.locator('#set-audio-music').fill('40');
-      await page.locator('#set-audio-sfx').fill('50');
+      // Tab 4: Audio is hidden pending dedicated standalone Soundscape update (UP-02)
+      await expect(page.locator('[data-settings-tab="audio"]')).toBeHidden();
 
       // Tab 5: Tools & Branches (verify buttons present)
       await page.locator('[data-settings-tab="tools"]').click();

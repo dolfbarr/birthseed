@@ -263,12 +263,13 @@ export function renderHealthLifestyleView(wrap, idData, lifeOpts, subsData, onAp
       <div class="card-grid-3">
         ${opts.map((o) => {
           const locked = Boolean(o.age_locked) || age < 18;
-          const disabled = o.current || o.unaffordable || locked;
+          const unaffordable = Boolean(o.unaffordable) && o.tier !== 'frugal';
+          const disabled = o.current || unaffordable || locked;
           const btnLbl = o.current
             ? (ru ? 'Активен' : 'Active')
             : locked
               ? (ru ? 'С 18 лет' : 'Age 18+')
-              : o.unaffordable
+              : unaffordable
                 ? (ru ? 'Недостаточно средств' : 'Insufficient Cash')
                 : (ru ? 'Выбрать' : 'Select');
           return `
@@ -827,11 +828,18 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
     ? relCities.filter((c) => c.country_iso3 === targetISO || !c.is_current).slice(0, 14)
     : relCities.filter((c) => !c.is_current).slice(0, 14);
 
+  const isCitizen = Boolean(mm.is_citizen) || (targetISO && Array.isArray(mm.passports) && mm.passports.includes(targetISO));
+  const visiblePathways = isCitizen
+    ? pathways.filter((p) => p.kind !== 'permanent_res' && p.command_type !== 'apply_naturalization')
+    : pathways;
+
   wrap.innerHTML = `
     <div class="kpi-strip kpi-strip-4">
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Паспорта' : 'Passports')}</div><div class="kpi-val accent">${esc((mm.passports || []).join(', ') || '—')}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Налоговое резид.' : 'Tax Residency')}</div><div class="kpi-val">${esc(mm.tax_residency_iso3 || '—')}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Путь к ПМЖ' : 'PR Progress')}</div><div class="kpi-val">${mm.stay_months || 0}/${mm.pr_req_months || 60} ${esc(ru ? 'мес.' : 'm')}</div></div>
+      ${isCitizen
+        ? `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Статус в стране' : 'Country Status')}</div><div class="kpi-val pos">${esc(ru ? 'Гражданин' : 'Citizen')}</div></div>`
+        : `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Путь к ПМЖ' : 'PR Progress')}</div><div class="kpi-val">${mm.stay_months || 0}/${mm.pr_req_months || 60} ${esc(ru ? 'мес.' : 'm')}</div></div>`}
       <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Активные визы' : 'Active Visas')}</div><div class="kpi-val">${visas.length}</div></div>
     </div>
     <div class="card">
@@ -839,7 +847,7 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
       <div class="data-table-wrap">
         <table class="data-table">
           <thead><tr><th>${esc(ru ? 'Программа' : 'Pathway')}</th><th>${esc(ru ? 'Сбор' : 'Fee')}</th><th>${esc(ru ? 'Капитал' : 'Capital Req.')}</th><th class="num">${esc(ru ? 'Шанс' : 'Odds')}</th><th>${esc(ru ? 'Действие / Статус' : 'Action / Status')}</th></tr></thead>
-          <tbody>${pathways.map((p) => `
+          <tbody>${visiblePathways.map((p) => `
             <tr>
               <td class="bold">${esc(p.name)}</td>
               <td>${esc(p.fee_text || '—')}</td>
@@ -850,7 +858,9 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
                 : p.eligible && p.command_type
                   ? `<button class="cmd-btn cmd-primary" data-mob-cmd="${esc(p.command_type)}" data-mob-kind="${esc(p.kind || '')}" data-mob-iso="${esc(targetISO)}" type="button">${esc(p.command_type === 'apply_naturalization' ? (ru ? 'Подать на гражданство' : 'Naturalize') : (ru ? 'Подать на визу' : 'Apply Visa'))}</button>`
                   : `<span class="pill">${esc(p.blocked || (ru ? 'Недоступна' : 'Locked'))}</span>`}</td>
-            </tr>`).join('') || `<tr><td colspan="5" class="muted">${esc(ru ? 'Выберите страну на карте мира, чтобы изучить визовые программы.' : 'Select a country on the World Map to inspect visa pathways.')}</td></tr>`}</tbody>
+            </tr>`).join('') || `<tr><td colspan="5" class="muted">${esc(isCitizen
+              ? (ru ? 'Вы уже являетесь гражданином этой страны — визы и ПМЖ не требуются.' : 'You already hold citizenship here — no visa or residency pathway is required.')
+              : (ru ? 'Выберите страну на карте мира, чтобы изучить визовые программы.' : 'Select a country on the World Map to inspect visa pathways.'))}</td></tr>`}</tbody>
         </table>
       </div>
     </div>

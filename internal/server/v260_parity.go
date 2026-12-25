@@ -103,9 +103,7 @@ func (s *Server) handlePacksApplyLocked(ctx context.Context, params json.RawMess
 	if err != nil {
 		return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: err.Error()}, nil
 	}
-	eng.SetDisplayCurrency(s.prefs.DisplayCurrency)
-	eng.SetMeasurementUnits(s.prefs.Units)
-	eng.SetContentFilter(s.prefs.ContentFilter)
+	s.applyPrefsToEngineLocked(eng)
 
 	s.cfg.PackConfig = nextCfg
 	s.engine = eng

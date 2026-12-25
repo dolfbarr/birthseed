@@ -452,11 +452,11 @@ func (e *Engine) StepUntilBoundary(maxTicks int64) (AdvanceResult, error) {
 		res.NewChronicle = append(res.NewChronicle, tr.NewChronicle...)
 		postAlive, postAge := e.activeActorSnapshot()
 		if preAlive && !postAlive {
-			res.PausedByInterrupt = tr.TriggeredInterrupt
+			res.PausedByInterrupt = tr.TriggeredInterrupt && len(e.State.PendingInterrupts) > 0
 			res.PausedReason = "death"
 			break
 		}
-		if tr.TriggeredInterrupt {
+		if tr.TriggeredInterrupt && len(e.State.PendingInterrupts) > 0 {
 			res.PausedByInterrupt = true
 			res.PausedReason = "interrupt"
 			break
@@ -475,6 +475,9 @@ func (e *Engine) StepUntilBoundary(maxTicks int64) (AdvanceResult, error) {
 				break
 			}
 		}
+	}
+	if !res.PausedByInterrupt && !res.PausedByMilestone && res.PausedReason == "" && res.TicksExecuted >= maxTicks {
+		res.PausedReason = "cap_reached"
 	}
 	return res, nil
 }

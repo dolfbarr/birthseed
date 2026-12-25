@@ -151,11 +151,21 @@ export async function stepUntilBoundary() {
     markTabsDirty();
     await refreshBundle();
     if (delta.paused_by_milestone && delta.paused_reason) {
-      showToast(`${state.lang === 'ru' ? 'Веха' : 'Milestone'}: ${delta.paused_reason}`, false, 'milestone');
+      showToast(delta.paused_reason, false, 'milestone');
     } else if (delta.paused_by_interrupt) {
-      showToast(t('intr.required'));
+      // #dlg-interrupt is opened directly by refreshBundle(); avoid redundant background toast
+    } else if (delta.alive !== false && delta.ticks_executed > 0) {
+      const capMsg = delta.paused_reason || (state.lang === 'ru'
+        ? `За следующие ${delta.ticks_executed} мес. важных событий не произошло`
+        : `No major events over the next ${delta.ticks_executed} months`);
+      showToast(capMsg, false);
     }
   } catch (e) {
+    if (e && e.code === -32004) {
+      await refreshBundle();
+      reopenInterrupt();
+      return;
+    }
     stopAutoPlay(false);
     showToast(formatRPCError(e, state.lang), true);
   } finally {
@@ -532,7 +542,10 @@ export function renderAll() {
   }
 
   applyLocalizedChromeLabels();
-  renderDynamicSettingsOptions();
+  const settingsDlg = $('dlg-settings');
+  if (!settingsDlg || !settingsDlg.open) {
+    renderDynamicSettingsOptions();
+  }
 
   renderHUDAndDossier(ov, pf);
   audioEngine.updateSimState({ ageYears: ov.age_years, alive: ov.alive, stress: ov.stress, iso3: ov.country_iso3 });
@@ -1420,6 +1433,9 @@ export async function savePrefs(next) {
     const prevLang = state.lang;
     const prefs = await rpc('session.set_prefs', next);
     state.lang = prefs.lang || state.lang;
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.lang = state.lang;
+    }
     state.displayCurrency = prefs.display_currency || state.displayCurrency;
     const validBases = ['nominal', 'real_2026', 'ppp_2026'];
     if (prefs.display_price_basis && validBases.includes(prefs.display_price_basis)) {

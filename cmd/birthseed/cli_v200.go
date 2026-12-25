@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"syscall"
@@ -224,10 +225,13 @@ func runServeCLI(
 	authToken string,
 	allowedOrigins []string,
 	dataDir string,
+	configPath string,
+	configReadOnly bool,
 	packCfg sim.PackLoadConfig,
 	seed uint64,
 	cadence kernel.TurnCadence,
 	lang string,
+	explicitLang bool,
 	out io.Writer,
 ) int {
 	normMode := strings.ToLower(strings.TrimSpace(mode))
@@ -246,7 +250,63 @@ func runServeCLI(
 	} else if normMode == "web" && !listenExplicit {
 		listenAddr = "127.0.0.1:0"
 	}
-	cfgPath := config.DefaultPath()
+	cfgPath := strings.TrimSpace(configPath)
+	var loadPrefs func() (wire.SessionPrefsDTO, bool, error)
+	var savePrefs func(wire.SessionPrefsDTO) error
+	var loadPresets func() []wire.CharacterPresetDTO
+	var savePresets func([]wire.CharacterPresetDTO) error
+	if cfgPath != "" {
+		useLegacy := filepath.Clean(cfgPath) == filepath.Clean(config.DefaultPath())
+		loadCfg := func() (config.Config, config.LoadStatus, error) {
+			if useLegacy {
+				uCfg, status, _, err := config.LoadWithLegacyFallback(cfgPath, config.LegacyDefaultPath())
+				return uCfg, status, err
+			}
+			return config.Load(cfgPath)
+		}
+		loadPrefs = func() (wire.SessionPrefsDTO, bool, error) {
+			uCfg, status, err := loadCfg()
+			if status == config.LoadMissing {
+				return wire.SessionPrefsDTO{}, false, nil
+			}
+			if status == config.LoadCorrupt {
+				return wire.SessionPrefsDTO{}, false, err
+			}
+			return configToWirePrefs(uCfg), true, nil
+		}
+		if !configReadOnly {
+			savePrefs = func(p wire.SessionPrefsDTO) error {
+				uCfg, status, _ := loadCfg()
+				if status == config.LoadNewerSchema {
+					return fmt.Errorf("config schema newer than supported; refusing to overwrite")
+				}
+				applyWirePrefsToConfig(&uCfg, p)
+				return config.Save(cfgPath, uCfg)
+			}
+		}
+		loadPresets = func() []wire.CharacterPresetDTO {
+			uCfg, _, _ := config.Load(cfgPath)
+			out := make([]wire.CharacterPresetDTO, 0, len(uCfg.CharacterPresets))
+			for _, p := range uCfg.CharacterPresets {
+				out = append(out, presetConfigToWire(p))
+			}
+			return out
+		}
+		if !configReadOnly {
+			savePresets = func(list []wire.CharacterPresetDTO) error {
+				uCfg, status, _ := config.Load(cfgPath)
+				if status == config.LoadNewerSchema {
+					return fmt.Errorf("config schema newer than supported; refusing to overwrite")
+				}
+				next := make([]config.CharacterBuildPreset, 0, len(list))
+				for _, p := range list {
+					next = append(next, presetWireToConfig(p))
+				}
+				uCfg.CharacterPresets = next
+				return config.Save(cfgPath, uCfg)
+			}
+		}
+	}
 	cfg := server.Config{
 		DataDir:        dataDir,
 		PackConfig:     packCfg,
@@ -257,27 +317,12 @@ func runServeCLI(
 		AllowRemote:    allowRemote,
 		ListenAddr:     listenAddr,
 		DefaultLang:    lang,
+		ExplicitLang:   explicitLang,
 		LicensesText:   birthseed.FormatLicensesOutput(),
-		LoadPresets: func() []wire.CharacterPresetDTO {
-			uCfg, _, _ := config.Load(cfgPath)
-			out := make([]wire.CharacterPresetDTO, 0, len(uCfg.CharacterPresets))
-			for _, p := range uCfg.CharacterPresets {
-				out = append(out, presetConfigToWire(p))
-			}
-			return out
-		},
-		SavePresets: func(list []wire.CharacterPresetDTO) error {
-			uCfg, status, _ := config.Load(cfgPath)
-			if status == config.LoadNewerSchema {
-				return fmt.Errorf("config schema newer than supported; refusing to overwrite")
-			}
-			next := make([]config.CharacterBuildPreset, 0, len(list))
-			for _, p := range list {
-				next = append(next, presetWireToConfig(p))
-			}
-			uCfg.CharacterPresets = next
-			return config.Save(cfgPath, uCfg)
-		},
+		LoadPrefs:      loadPrefs,
+		SavePrefs:      savePrefs,
+		LoadPresets:    loadPresets,
+		SavePresets:    savePresets,
 	}
 	if normMode == "ws" || normMode == "http" || normMode == "web" {
 		if err := server.ValidateBindConfig(cfg); err != nil {
@@ -430,5 +475,215 @@ func presetWireToConfig(p wire.CharacterPresetDTO) config.CharacterBuildPreset {
 		StartingCashMinor:             p.Launch.StartingCashMinor,
 		StartingEducation:             p.Launch.StartingEducation,
 		Ironman:                       p.Launch.Ironman,
+	}
+}
+
+func configThemeToWire(colorMode, colorPolarity string) string {
+	switch strings.ToLower(strings.TrimSpace(colorMode)) {
+	case "colorblind_okabe_ito":
+		if strings.EqualFold(colorPolarity, "light") {
+			return "okabe-ito-light"
+		}
+		return "okabe-ito"
+	case "high_contrast":
+		if strings.EqualFold(colorPolarity, "light") {
+			return "high_contrast_light"
+		}
+		return "high_contrast"
+	default:
+		switch strings.ToLower(strings.TrimSpace(colorPolarity)) {
+		case "dark":
+			return "obsidian"
+		case "light":
+			return "light"
+		default:
+			return "auto"
+		}
+	}
+}
+
+func wireThemeToConfig(theme string) (colorMode, colorPolarity string) {
+	switch strings.ToLower(strings.TrimSpace(theme)) {
+	case "obsidian", "dark":
+		return "default", "dark"
+	case "light":
+		return "default", "light"
+	case "okabe-ito", "okabe_ito":
+		return "colorblind_okabe_ito", "dark"
+	case "okabe-ito-light", "okabe_ito_light":
+		return "colorblind_okabe_ito", "light"
+	case "high_contrast", "high-contrast":
+		return "high_contrast", "dark"
+	case "high_contrast_light", "high-contrast-light":
+		return "high_contrast", "light"
+	default:
+		return "default", "auto"
+	}
+}
+
+func configToWirePrefs(c config.Config) wire.SessionPrefsDTO {
+	n := c.Normalized()
+	leaveFright := n.LeaveOutFrighteningScenes
+	pauseRef := n.PauseAndReflect
+	hideAuto := n.HideDecisionCardsAuto
+	tutComp := n.TutorialCompleted
+	tutHints := n.TutorialHintsEnabled
+	audioEn := n.AudioEnabled
+	masterVol := n.MasterVolume
+	musicVol := n.MusicVolume
+	sfxVol := n.SFXVolume
+	proMkt := n.ProMarketsMode
+	apDef := n.AutopilotDefault
+	ms := wire.AutopilotMilestonesDTO{
+		MarriageOrProposal:      n.AutopilotMilestones.MarriageOrProposal,
+		ChildBirthOrAdoption:    n.AutopilotMilestones.ChildBirthOrAdoption,
+		UniversityGraduation:    n.AutopilotMilestones.UniversityGraduation,
+		LayoffOrTermination:     n.AutopilotMilestones.LayoffOrTermination,
+		ArrestIndictmentAudit:   n.AutopilotMilestones.ArrestIndictmentAudit,
+		InternationalRelocation: n.AutopilotMilestones.InternationalRelocation,
+		ChronicIllnessOrCrisis:  n.AutopilotMilestones.ChronicIllnessOrCrisis,
+		DeathOrHeirSelection:    n.AutopilotMilestones.DeathOrHeirSelection,
+	}
+	return wire.SessionPrefsDTO{
+		Lang:                      n.Language,
+		DisplayCurrency:           n.DisplayCurrency,
+		DisplayPriceBasis:         n.DisplayPriceBasis,
+		Units:                     n.MeasurementUnits,
+		Theme:                     configThemeToWire(n.ColorMode, n.ColorPolarity),
+		ContentFilter:             n.ContentFilter,
+		LeaveOutFrighteningScenes: &leaveFright,
+		PauseAndReflect:           &pauseRef,
+		HideDecisionCardsAuto:     &hideAuto,
+		DefaultPlaySpeed:          n.DefaultPlaySpeed,
+		BreakReminderMinutes:      n.BreakReminderMinutes,
+		FontScale:                 n.FontScale,
+		TutorialCompleted:         &tutComp,
+		TutorialHintsEnabled:      &tutHints,
+		AudioEnabled:              &audioEn,
+		MasterVolume:              &masterVol,
+		MusicVolume:               &musicVol,
+		SFXVolume:                 &sfxVol,
+		AutoInvestMode:            n.AutoInvestMode,
+		AutoInvestBasis:           n.AutoInvestBasis,
+		AutoInvestPct:             n.AutoInvestPct,
+		AutoInvestReserveMonths:   n.AutoInvestReserveMonths,
+		DefaultCadence:            n.DefaultCadence,
+		StorytellerPreset:         n.StorytellerPreset,
+		DefaultBirthRegion:        n.DefaultBirthRegion,
+		ProMarketsMode:            &proMkt,
+		AutopilotDefault:          &apDef,
+		AutopilotPreset:           n.AutopilotPreset,
+		AutopilotMilestoneMode:    n.AutopilotMilestoneMode,
+		AutopilotMilestones:       &ms,
+		PronounPolicy:             n.PronounPolicy,
+	}
+}
+
+func applyWirePrefsToConfig(c *config.Config, p wire.SessionPrefsDTO) {
+	if c == nil {
+		return
+	}
+	if strings.TrimSpace(p.Lang) != "" {
+		c.Language = p.Lang
+	}
+	if strings.TrimSpace(p.DisplayCurrency) != "" {
+		c.DisplayCurrency = p.DisplayCurrency
+	}
+	if strings.TrimSpace(p.DisplayPriceBasis) != "" {
+		c.DisplayPriceBasis = p.DisplayPriceBasis
+	}
+	if strings.TrimSpace(p.Units) != "" {
+		c.MeasurementUnits = p.Units
+	}
+	if strings.TrimSpace(p.Theme) != "" {
+		c.ColorMode, c.ColorPolarity = wireThemeToConfig(p.Theme)
+	}
+	if strings.TrimSpace(p.ContentFilter) != "" {
+		c.ContentFilter = p.ContentFilter
+	}
+	if p.LeaveOutFrighteningScenes != nil {
+		c.LeaveOutFrighteningScenes = *p.LeaveOutFrighteningScenes
+	}
+	if p.PauseAndReflect != nil {
+		c.PauseAndReflect = *p.PauseAndReflect
+	}
+	if p.HideDecisionCardsAuto != nil {
+		c.HideDecisionCardsAuto = *p.HideDecisionCardsAuto
+	}
+	if p.DefaultPlaySpeed > 0 {
+		c.DefaultPlaySpeed = p.DefaultPlaySpeed
+	}
+	if p.BreakReminderMinutes >= 0 {
+		c.BreakReminderMinutes = p.BreakReminderMinutes
+	}
+	if p.FontScale >= 90 && p.FontScale <= 130 {
+		c.FontScale = p.FontScale
+	}
+	if p.TutorialCompleted != nil {
+		c.TutorialCompleted = *p.TutorialCompleted
+	}
+	if p.TutorialHintsEnabled != nil {
+		c.TutorialHintsEnabled = *p.TutorialHintsEnabled
+	}
+	if p.AudioEnabled != nil {
+		c.AudioEnabled = *p.AudioEnabled
+	}
+	if p.MasterVolume != nil {
+		c.MasterVolume = *p.MasterVolume
+	}
+	if p.MusicVolume != nil {
+		c.MusicVolume = *p.MusicVolume
+	}
+	if p.SFXVolume != nil {
+		c.SFXVolume = *p.SFXVolume
+	}
+	if strings.TrimSpace(p.AutoInvestMode) != "" {
+		c.AutoInvestMode = p.AutoInvestMode
+	}
+	if strings.TrimSpace(p.AutoInvestBasis) != "" {
+		c.AutoInvestBasis = p.AutoInvestBasis
+	}
+	if p.AutoInvestPct > 0 {
+		c.AutoInvestPct = p.AutoInvestPct
+	}
+	if p.AutoInvestReserveMonths > 0 {
+		c.AutoInvestReserveMonths = p.AutoInvestReserveMonths
+	}
+	if strings.TrimSpace(p.DefaultCadence) != "" {
+		c.DefaultCadence = p.DefaultCadence
+	}
+	if strings.TrimSpace(p.StorytellerPreset) != "" {
+		c.StorytellerPreset = p.StorytellerPreset
+	}
+	if strings.TrimSpace(p.DefaultBirthRegion) != "" {
+		c.DefaultBirthRegion = p.DefaultBirthRegion
+	}
+	if p.ProMarketsMode != nil {
+		c.ProMarketsMode = *p.ProMarketsMode
+	}
+	if p.AutopilotDefault != nil {
+		c.AutopilotDefault = *p.AutopilotDefault
+	}
+	if strings.TrimSpace(p.AutopilotPreset) != "" {
+		c.AutopilotPreset = p.AutopilotPreset
+	}
+	if strings.TrimSpace(p.AutopilotMilestoneMode) != "" {
+		c.AutopilotMilestoneMode = p.AutopilotMilestoneMode
+	}
+	if p.AutopilotMilestones != nil {
+		c.AutopilotMilestoneMode = "custom"
+		c.AutopilotMilestones = config.AutopilotMilestones{
+			MarriageOrProposal:      p.AutopilotMilestones.MarriageOrProposal,
+			ChildBirthOrAdoption:    p.AutopilotMilestones.ChildBirthOrAdoption,
+			UniversityGraduation:    p.AutopilotMilestones.UniversityGraduation,
+			LayoffOrTermination:     p.AutopilotMilestones.LayoffOrTermination,
+			ArrestIndictmentAudit:   p.AutopilotMilestones.ArrestIndictmentAudit,
+			InternationalRelocation: p.AutopilotMilestones.InternationalRelocation,
+			ChronicIllnessOrCrisis:  p.AutopilotMilestones.ChronicIllnessOrCrisis,
+			DeathOrHeirSelection:    p.AutopilotMilestones.DeathOrHeirSelection,
+		}
+	}
+	if strings.TrimSpace(p.PronounPolicy) != "" {
+		c.PronounPolicy = p.PronounPolicy
 	}
 }

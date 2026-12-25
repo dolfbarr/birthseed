@@ -518,12 +518,19 @@ func (e *Engine) buildContactActionHints(lang string, rel *kernel.Relation, acto
 		}
 		return hints
 	}
-	if rel.Kind == kernel.RelParent {
-		nextMode := modern.ParentCareInHomeAide
-		if modern.GetParentCareMode(actorPC, row.PersonID) == modern.ParentCareInHomeAide {
-			nextMode = modern.ParentCareFacility
+	if rel.Kind == kernel.RelParent && !modern.IsEstrangedEdge(rel) {
+		if pEnt := e.State.Entities.Get(row.PersonID); pEnt != nil && pEnt.Alive {
+			ppc, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, e.Components, modern.CompPerson)
+			phc, _, _ := kernel.GetComponent[modern.HealthComponent](pEnt, e.Components, modern.CompHealth)
+			curMode := modern.GetParentCareMode(actorPC, row.PersonID)
+			if okP && modern.IsParentElderCareEligible(ppc, phc, curMode) {
+				nextMode := modern.ParentCareInHomeAide
+				if curMode == modern.ParentCareInHomeAide {
+					nextMode = modern.ParentCareFacility
+				}
+				addHint("parent_care", CmdSetParentCare, e.RenderTextRef(lang, kernel.NewTextRef("modern.parent_care."+nextMode, nil)), SetParentCarePayload{ParentID: row.PersonID, Mode: nextMode})
+			}
 		}
-		addHint("parent_care", CmdSetParentCare, e.RenderTextRef(lang, kernel.NewTextRef("modern.parent_care."+nextMode, nil)), SetParentCarePayload{ParentID: row.PersonID, Mode: nextMode})
 	}
 
 	switch rel.Kind {

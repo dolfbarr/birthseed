@@ -618,3 +618,13 @@ strings:
     text: "Стиль"
   ui.v2230.housing.homestead:
     text: "Подворье"
+  modern.err.requires_coastal_city:
+    text: "Доступно только в приморском городе с выходом к морю или марине."
+  modern.err.parent_not_elder_eligible:
+    text: "Уход за пожилыми родителями доступен для родителей от 65 лет или при наличии потребности в уходе."
+  modern.v2230.prereq.coastal_city:
+    text: "Приморский город"
+  modern.v2230.prereq.aging_parent:
+    text: "Пожилой родитель (65+)"
+  ui.mob.citizen_status_line:
+    text: "Паспорта: {{.Passports}} · Налог: {{.Tax}} · 12м в стране: {{.Stay}}/6м · Статус: Гражданин"

@@ -66,7 +66,7 @@
         <!-- Card 1: Character Dossier -->
         <section class="side-card" id="dossier-card">
           <div class="dossier-head-row">
-            <div id="dossier-portrait" class="dossier-portrait" aria-hidden="false"></div>
+            <div id="dossier-portrait" class="dossier-portrait hidden" aria-hidden="true"></div>
             <div class="dossier-head-text">
               <div class="dossier-name-row">
                 <div id="dossier-name" class="entity-name">--</div>
@@ -515,7 +515,7 @@
 
           <div id="launch-pane-custom_birth">
             <div class="studio-preview-bar">
-              <div id="studio-portrait-preview" class="studio-portrait-box" aria-label="Character Portrait Preview"></div>
+              <div id="studio-portrait-preview" class="studio-portrait-box hidden" aria-hidden="true"></div>
               <div class="studio-preview-meta">
                 <div class="studio-preview-head">
                   <strong id="studio-name-preview-en">Random Local Name</strong>
@@ -715,7 +715,7 @@
         <button class="settings-tab active" data-settings-tab="appearance" role="tab" aria-selected="true" type="button"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-palette"></use></svg> <span id="lbl-set-tab-appearance">Appearance &amp; Language</span></button>
         <button class="settings-tab" data-settings-tab="money" role="tab" aria-selected="false" type="button"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-coins"></use></svg> <span id="lbl-set-tab-money">Money &amp; Units</span></button>
         <button class="settings-tab" data-settings-tab="gameplay" role="tab" aria-selected="false" type="button"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-sliders"></use></svg> <span id="lbl-set-tab-gameplay">Gameplay &amp; Pacing</span></button>
-        <button class="settings-tab" data-settings-tab="audio" role="tab" aria-selected="false" type="button"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-volume"></use></svg> <span id="lbl-set-tab-audio">Audio</span></button>
+        <button class="settings-tab hidden" data-settings-tab="audio" role="tab" aria-selected="false" aria-hidden="true" type="button"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-volume"></use></svg> <span id="lbl-set-tab-audio">Audio</span></button>
         <button class="settings-tab" data-settings-tab="tools" role="tab" aria-selected="false" type="button"><svg class="ico-xs" aria-hidden="true"><use href="icons.svg#i-wrench"></use></svg> <span id="lbl-set-tab-tools">Tools &amp; Branches</span></button>
       </div>
       <div class="modal-body settings-scroll-body">
@@ -820,12 +820,11 @@
             </label>
             <label class="field-label" for="set-autopilot-preset"><span id="lbl-set-autopilot-preset">Autopilot Preset</span>
               <select id="set-autopilot-preset" class="text-input">
+                <option value="personality_driven">Personality-Driven</option>
                 <option value="balanced">Balanced</option>
                 <option value="ambitious">Ambitious</option>
                 <option value="cautious">Cautious</option>
-                <option value="family_first">Family First</option>
-                <option value="hedonist">Hedonist</option>
-                <option value="personality">Personality-Driven</option>
+                <option value="underworld">Underworld</option>
               </select>
             </label>
           </div>

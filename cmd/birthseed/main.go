@@ -226,11 +226,12 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		effectiveServe = "web"
 	}
 	isHeadless := *simBatch > 0 || *headlessTicks > 0 || effectiveServe != ""
+	isBatchOrHeadlessSim := *simBatch > 0 || *headlessTicks > 0
 	cfg := config.Default()
 	resolvedConfigPath := ""
 	configWarning := ""
 	configReadOnly := false
-	shouldLoadDisk := (!*noConfig) && (!isHeadless || explicit["config"])
+	shouldLoadDisk := (!*noConfig) && (!isBatchOrHeadlessSim || explicit["config"])
 	if shouldLoadDisk {
 		var (
 			loaded config.Config
@@ -364,9 +365,13 @@ func run(args []string, out io.Writer, launcher tuiLauncher) int {
 		} else if serveDataDir == "" && strings.TrimSpace(*dataDirFlag) == "" {
 			serveDataDir = sim.DefaultDataDir()
 		}
+		serveConfigPath := ""
+		if !*noConfig {
+			serveConfigPath = resolvedConfigPath
+		}
 		return runServeCLI(
 			effectiveServe, *listenFlag, explicit["listen"], *noBrowserFlag, *readyJSONFlag, *allowRemoteFlag, effectiveAuthToken, allowedOriginsFlag,
-			serveDataDir, packCfg, *seed, cadence, cfg.Language, out,
+			serveDataDir, serveConfigPath, configReadOnly, packCfg, *seed, cadence, cfg.Language, explicit["lang"], out,
 		)
 	}
 

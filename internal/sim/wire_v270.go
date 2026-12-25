@@ -366,6 +366,7 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["stay_months"] = mob.StayMonthsInTarget
 		out.Meta["pr_req_months"] = mob.PRReqMonths
 		out.Meta["nat_req_months"] = mob.NatReqMonths
+		out.Meta["is_citizen"] = mob.IsCitizen
 		out.Meta["dual_allowed"] = mob.DualAllowed
 		out.Meta["mnc_group"] = mob.MNCGroupName
 		out.Meta["active_course_lang"] = mob.ActiveCourseLangName
@@ -561,7 +562,7 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 		out.Meta["actor_age"] = ev.ActorAge
 		out.Meta["self_care_mode"] = ev.SelfCareModeText
 		out.Meta["self_care_cost"] = ev.SelfCareCostText
-		out.Meta["self_care_quality"] = ev.SelfCareQuality
+		out.Meta["self_care_quality"] = math.Round(ev.SelfCareQuality * 100)
 		out.Meta["physio_active"] = ev.PhysioActive
 		for _, p := range ev.Parents {
 			out.Items = append(out.Items, map[string]any{
@@ -572,7 +573,7 @@ func (e *Engine) wireQueryV270(lang, viewName string, params json.RawMessage, ou
 				"care_need":    p.CareNeedText,
 				"care_mode":    p.CareMode,
 				"care_mode_tx": p.CareModeText,
-				"care_quality": math.Round(p.CareQuality),
+				"care_quality": math.Round(p.CareQuality * 100),
 				"monthly_cost": p.MonthlyCostText,
 			})
 		}

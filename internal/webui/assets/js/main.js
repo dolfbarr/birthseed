@@ -78,24 +78,44 @@ async function bootstrap() {
   state.displayCurrencies = (Array.isArray(hello.display_currencies) && hello.display_currencies.length)
     ? hello.display_currencies
     : ['local', 'usd', 'eur', 'gbp', 'rub', 'jpy', 'chf', 'cny'];
-  state.lang = (hello.prefs && hello.prefs.lang) || state.languages[0] || 'en';
-  state.displayCurrency = (hello.prefs && hello.prefs.display_currency) || 'local';
+  const hp = hello.prefs || {};
+  state.lang = hp.lang || state.languages[0] || 'en';
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.lang = state.lang;
+  }
+  state.displayCurrency = hp.display_currency || 'local';
   const basisOrder = ['nominal', 'real_2026', 'ppp_2026'];
-  const prefBasis = hello.prefs && hello.prefs.display_price_basis;
+  const prefBasis = hp.display_price_basis;
   state.displayPriceBasis = basisOrder.includes(prefBasis) ? prefBasis : 'nominal';
-  state.playSpeed = (hello.prefs && hello.prefs.default_play_speed) || 1;
-  state.units = (hello.prefs && hello.prefs.units) || 'metric';
-  state.contentFilter = (hello.prefs && hello.prefs.content_filter) || 'standard';
-  if (hello.prefs && typeof hello.prefs.tutorial_hints_enabled === 'boolean') {
-    state.tutorialHintsEnabled = hello.prefs.tutorial_hints_enabled;
+  state.playSpeed = hp.default_play_speed || 1;
+  state.units = hp.units || 'metric';
+  state.contentFilter = hp.content_filter || 'standard';
+  if (typeof hp.leave_out_frightening_scenes === 'boolean') state.leaveOutFrightening = hp.leave_out_frightening_scenes;
+  if (typeof hp.pause_and_reflect === 'boolean') state.pauseAndReflect = hp.pause_and_reflect;
+  if (typeof hp.hide_decision_cards_auto === 'boolean') state.hideDecisionCardsAuto = hp.hide_decision_cards_auto;
+  if (typeof hp.break_reminder_minutes === 'number') state.breakReminderMinutes = hp.break_reminder_minutes;
+  if (typeof hp.tutorial_completed === 'boolean') state.tutorialCompleted = hp.tutorial_completed;
+  if (typeof hp.tutorial_hints_enabled === 'boolean') {
+    state.tutorialHintsEnabled = hp.tutorial_hints_enabled;
   } else {
     state.tutorialHintsEnabled = false;
   }
-  if (hello.prefs && hello.prefs.font_scale) applyFontScale(hello.prefs.font_scale);
-  if (hello.prefs && typeof hello.prefs.audio_enabled === 'boolean') {
-    state.audioEnabled = hello.prefs.audio_enabled;
-    audioEngine.setConfig({ enabled: state.audioEnabled, playSpeed: state.playSpeed });
+  if (hp.auto_invest_mode) state.autoInvestMode = hp.auto_invest_mode;
+  if (hp.auto_invest_basis) state.autoInvestBasis = hp.auto_invest_basis;
+  if (hp.auto_invest_pct) state.autoInvestPct = hp.auto_invest_pct;
+  if (hp.auto_invest_reserve_months) state.autoInvestReserveMonths = hp.auto_invest_reserve_months;
+  if (hp.default_cadence) state.defaultCadence = hp.default_cadence;
+  if (hp.storyteller_preset) state.storytellerPreset = hp.storyteller_preset;
+  if (hp.pronoun_policy) state.pronounPolicy = hp.pronoun_policy;
+  if (hp.autopilot_preset) state.autopilotPreset = hp.autopilot_preset;
+  if (hp.autopilot_milestones && typeof hp.autopilot_milestones === 'object') {
+    state.autopilotMilestones = { ...state.autopilotMilestones, ...hp.autopilot_milestones };
   }
+  if (hp.font_scale) applyFontScale(hp.font_scale);
+  // UP-02: Legacy procedural WebAudio disabled until dedicated Soundscape update ships.
+  state.audioEnabled = false;
+  audioEngine.setConfig({ enabled: false, playSpeed: state.playSpeed });
+  if ($('btn-speed')) $('btn-speed').textContent = `${state.playSpeed}x`;
   applyContentFilterUI();
   renderDynamicSettingsOptions();
 
@@ -107,7 +127,7 @@ async function bootstrap() {
   const reqTab = qp.get('tab');
   const reqSub = qp.get('sub') || '';
   const reqTutorial = qp.get('tutorial') === '1';
-  setTheme(reqTheme || savedTheme || (hello.prefs && hello.prefs.theme) || 'auto');
+  setTheme(reqTheme || hp.theme || savedTheme || 'auto');
   if (typeof window !== 'undefined' && window.matchMedia) {
     const mq = window.matchMedia('(prefers-color-scheme: light)');
     const onSysChange = () => { if (state.theme === 'auto') setTheme('auto'); };
@@ -153,7 +173,8 @@ function wireRovingTablist(containerId, onSelect) {
 }
 
 function switchSettingsTab(tabKey) {
-  state.settingsTab = tabKey || 'appearance';
+  // UP-02: Audio tab hidden pending dedicated Soundscape update.
+  state.settingsTab = (tabKey && tabKey !== 'audio') ? tabKey : 'appearance';
   document.querySelectorAll('[data-settings-tab]').forEach((b) => {
     const on = b.dataset.settingsTab === state.settingsTab;
     b.classList.toggle('active', on);

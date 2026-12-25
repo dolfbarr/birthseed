@@ -44,18 +44,11 @@ export function renderStudioPreview(poolInfo) {
     fillSelectOptions('launch-secondary-ethnicity', [{ id: '', label: ru ? 'Как основной' : 'Same / None' }].concat(opts.slice(1)));
   }
 
+  // UP-20: Simplistic SVG avatar hidden pending dedicated Avatar System update.
   if (portraitEl) {
-    const ageVal = Number(($('launch-age-input') && $('launch-age-input').value) || 0);
-    const genderVal = ($('launch-gender') && $('launch-gender').value)
-      || (($('launch-bio-sex') && $('launch-bio-sex').value) === 'female' ? 'woman' : 'man');
-    portraitEl.innerHTML = buildAgingPortraitSVG({
-      full_name: fullNameEN,
-      age_years: ageVal,
-      health: 95,
-      stress: 10,
-      alive: true,
-      gender_identity: genderVal,
-    }, state.lang);
+    portraitEl.innerHTML = '';
+    portraitEl.classList.add('hidden');
+    portraitEl.setAttribute('aria-hidden', 'true');
   }
 }
 

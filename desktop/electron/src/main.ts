@@ -207,9 +207,17 @@ async function boot(): Promise<void> {
   const devRoot = app.isPackaged ? undefined : resolve(__dirname, '..', '..', '..');
   const binaryPath = resolveSidecarBinaryPath(process.resourcesPath, devRoot);
 
+  const extraArgs: string[] = [];
+  if (process.env.BIRTHSEED_CONFIG_PATH) {
+    extraArgs.push('--config', process.env.BIRTHSEED_CONFIG_PATH);
+  } else if (process.env.BIRTHSEED_DATA_DIR) {
+    extraArgs.push('--config', join(saveDir, 'config.yaml'));
+  }
+
   sidecar = new SidecarSupervisor({
     binaryPath,
     dataDir: saveDir,
+    extraArgs,
   });
 
   registerIPC();

@@ -2168,13 +2168,24 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 	}
 	specs = append(specs, careSpec)
 
-	hasLivingParent := false
+	hasEligibleParent := false
 	hasLivingSibling := false
 	if e.State != nil && e.State.ActiveActorID != 0 {
+		var actorPC modern.PersonComponent
+		if actorEnt := e.State.Entities.Get(e.State.ActiveActorID); actorEnt != nil {
+			actorPC, _, _ = kernel.GetComponent[modern.PersonComponent](actorEnt, e.Components, modern.CompPerson)
+		}
 		for _, edge := range e.State.Graph.Outgoing(e.State.ActiveActorID, kernel.RelParent) {
+			if modern.IsEstrangedEdge(edge) {
+				continue
+			}
 			if pEnt := e.State.Entities.Get(edge.OtherEnd(e.State.ActiveActorID)); pEnt != nil && pEnt.Alive {
-				hasLivingParent = true
-				break
+				ppc, okP, _ := kernel.GetComponent[modern.PersonComponent](pEnt, e.Components, modern.CompPerson)
+				phc, _, _ := kernel.GetComponent[modern.HealthComponent](pEnt, e.Components, modern.CompHealth)
+				if okP && modern.IsParentElderCareEligible(ppc, phc, modern.GetParentCareMode(actorPC, pEnt.ID)) {
+					hasEligibleParent = true
+					break
+				}
 			}
 		}
 		for _, edge := range e.State.Graph.Outgoing(e.State.ActiveActorID, kernel.RelSibling) {
@@ -2211,11 +2222,14 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Command:  hubCmd(CmdSetParentCare, SetParentCarePayload{Mode: nextParentCare}),
 		MinAge:   18,
 	}
-	if !hasLivingParent {
-		parentCareSpec.Subtitle = pick("Requires at least one living parent", "Требуется хотя бы один живой родитель")
+	if !hasEligibleParent {
+		parentCareSpec.Subtitle = pick("Requires an aging parent (65+ or care need)", "Требуется пожилой родитель (65+ или потребность в уходе)")
 		parentCareSpec.OverrideBlocked = &ActionBlockedError{
-			Status: wire.ActionStatusPrereq, PrereqTextEN: "Living parent", PrereqTextRU: "Живой родитель",
-			Detail: "parent_care_requires_living_parent",
+			Status:       wire.ActionStatusPrereq,
+			Code:         "modern.err.parent_not_elder_eligible",
+			PrereqTextEN: "Aging parent (65+)",
+			PrereqTextRU: "Пожилой родитель (65+)",
+			Detail:       "parent_not_elder_eligible",
 		}
 	}
 	specs = append(specs, parentCareSpec)
@@ -2232,10 +2246,13 @@ func providePeopleActions(e *Engine, lang string, ctx ActionHubContext) []Action
 		Keywords: "elder care parents senior autonomy aide assisted living уход пожилые родители сиделка пансионат",
 		MinAge:   18,
 	}
-	if !hasLivingParent && chCare.AgeYears < 65 {
+	if !hasEligibleParent && chCare.AgeYears < 65 {
 		elderSpec.OverrideBlocked = &ActionBlockedError{
-			Status: wire.ActionStatusPrereq, PrereqTextEN: "Living parent or Age 65+", PrereqTextRU: "Родитель или возраст 65+",
-			Detail: "requires a living parent or age 65+",
+			Status:       wire.ActionStatusPrereq,
+			Code:         "modern.err.parent_not_elder_eligible",
+			PrereqTextEN: "Aging parent (65+) or Age 65+",
+			PrereqTextRU: "Пожилой родитель (65+) или возраст 65+",
+			Detail:       "parent_not_elder_eligible",
 		}
 	}
 	specs = append(specs, elderSpec)

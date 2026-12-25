@@ -28,7 +28,8 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.23.1)', () => {
     await assertNoRawErrorsOrCodes(page, 'Initial EN load');
     await assertNoTofuGlyphs(page, 'Initial EN load');
 
-    await expect(page.locator('#dossier-portrait svg')).toBeVisible({ timeout: 5_000 });
+    // UP-20: simplistic SVG avatar hidden pending dedicated Avatar System update
+    await expect(page.locator('#dossier-portrait')).toBeHidden();
     const kinshipText = (await page.locator('#kinship-list').textContent()) || '';
     expect(kinshipText).not.toContain('Grandparent');
     expect(kinshipText).not.toContain('Бабушка / Дедушка');
@@ -137,7 +138,7 @@ test.describe('Birthseed Next-Gen Workstation WebUI (v2.23.1)', () => {
     // Launch Modal -> Custom Birth Studio (age 28 adult unlock)
     await page.locator('#btn-launch').click();
     await expect(page.locator('#dlg-launch')).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('#studio-portrait-preview svg')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('#studio-portrait-preview')).toBeHidden();
     await expect(page.locator('#launch-orientation')).toBeVisible();
     await expect(page.locator('#launch-birth-era option')).toHaveCount(4);
     await page.locator('#btn-roll-fullname').click();

@@ -22,9 +22,13 @@ export function renderHUDAndDossier(ov, pf) {
   const dateChip = $('hud-date-chip');
   if (dateChip) dateChip.textContent = cleanDate;
 
-  // Left Sidebar Character Dossier
+  // Left Sidebar Character Dossier (UP-20: simplistic SVG avatar hidden pending dedicated Avatar System update)
   const portEl = $('dossier-portrait');
-  if (portEl) portEl.innerHTML = buildAgingPortraitSVG(ov, state.lang);
+  if (portEl) {
+    portEl.innerHTML = '';
+    portEl.classList.add('hidden');
+    portEl.setAttribute('aria-hidden', 'true');
+  }
   if ($('dossier-name')) $('dossier-name').textContent = nameStr;
 
   const stageLbl = ov.life_stage ? humanizeEnum(ov.life_stage) : '';

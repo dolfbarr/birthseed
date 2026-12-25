@@ -30,8 +30,11 @@ type Config struct {
 	AllowRemote    bool
 	ListenAddr     string
 	DefaultLang    string
+	ExplicitLang   bool
 	LaunchOptions  *sim.LaunchOptions
 	LicensesText   string
+	LoadPrefs      func() (wire.SessionPrefsDTO, bool, error)
+	SavePrefs      func(wire.SessionPrefsDTO) error
 	LoadPresets    func() []wire.CharacterPresetDTO
 	SavePresets    func([]wire.CharacterPresetDTO) error
 }
@@ -111,6 +114,9 @@ func New(ctx context.Context, cfg Config) (*Server, error) {
 		},
 		subs: make(map[int64]chan wire.RPCNotification),
 	}
+
+	s.loadPersistedPrefsLocked()
+	s.applyPrefsToEngineLocked(eng)
 
 	if archive != nil {
 		existing, listErr := archive.ListTimelines(ctx)
@@ -203,9 +209,7 @@ func (s *Server) loadTimelineLocked(ctx context.Context, timelineID string) erro
 	if err != nil {
 		return err
 	}
-	fresh.SetDisplayCurrency(s.prefs.DisplayCurrency)
-	fresh.SetMeasurementUnits(s.prefs.Units)
-	fresh.SetContentFilter(s.prefs.ContentFilter)
+	s.applyPrefsToEngineLocked(fresh)
 	s.engine = fresh
 	s.activeTimelineID = timelineID
 	s.headSeq = meta.HeadSeq
@@ -670,16 +674,20 @@ func (s *Server) handleSetPrefsLocked(params json.RawMessage) (any, *wire.RPCErr
 		v := *req.AutopilotDefault
 		s.prefs.AutopilotDefault = &v
 	}
-	if preset := strings.ToLower(strings.TrimSpace(req.AutopilotPreset)); preset != "" {
-		switch preset {
-		case "personality_driven", "cautious", "ambitious", "balanced", "underworld":
-			s.prefs.AutopilotPreset = preset
-		}
+	if preset := normalizeServerAutopilotPreset(req.AutopilotPreset); preset != "" {
+		s.prefs.AutopilotPreset = preset
 	}
 	if mm := strings.ToLower(strings.TrimSpace(req.AutopilotMilestoneMode)); mm != "" {
 		switch mm {
 		case "all", "standard", "minimal", "off", "custom":
 			s.prefs.AutopilotMilestoneMode = mm
+		}
+	}
+	if req.AutopilotMilestones != nil {
+		v := *req.AutopilotMilestones
+		s.prefs.AutopilotMilestones = &v
+		if strings.TrimSpace(req.AutopilotMilestoneMode) == "" {
+			s.prefs.AutopilotMilestoneMode = "custom"
 		}
 	}
 	if pp := strings.ToLower(strings.TrimSpace(req.PronounPolicy)); pp != "" {
@@ -689,6 +697,7 @@ func (s *Server) handleSetPrefsLocked(params json.RawMessage) (any, *wire.RPCErr
 			s.prefs.PronounPolicy = pp
 		}
 	}
+	_ = s.persistPrefsLocked()
 	return s.prefs, nil, nil
 }
 
@@ -771,9 +780,7 @@ func (s *Server) handleTimelineCreateLocked(ctx context.Context, params json.Raw
 	if err != nil {
 		return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: err.Error()}, nil
 	}
-	eng.SetDisplayCurrency(s.prefs.DisplayCurrency)
-	eng.SetMeasurementUnits(s.prefs.Units)
-	eng.SetContentFilter(s.prefs.ContentFilter)
+	s.applyPrefsToEngineLocked(eng)
 
 	tlID := strings.TrimSpace(req.ID)
 	if tlID == "" {
@@ -851,9 +858,7 @@ func (s *Server) handleTimelineEvolvedWorldLocked(ctx context.Context, params js
 	if s.prefs.PronounPolicy != "" {
 		s.engine.SetPronounPolicy(s.prefs.PronounPolicy)
 	}
-	s.engine.SetDisplayCurrency(s.prefs.DisplayCurrency)
-	s.engine.SetMeasurementUnits(s.prefs.Units)
-	s.engine.SetContentFilter(s.prefs.ContentFilter)
+	s.applyPrefsToEngineLocked(s.engine)
 
 	tlID := strings.TrimSpace(req.ID)
 	if tlID == "" {
@@ -898,9 +903,7 @@ func (s *Server) handleChallengeStartLocked(ctx context.Context, params json.Raw
 	if err != nil {
 		return nil, &wire.RPCError{Code: wire.CodeInternalError, Message: err.Error()}, nil
 	}
-	eng.SetDisplayCurrency(s.prefs.DisplayCurrency)
-	eng.SetMeasurementUnits(s.prefs.Units)
-	eng.SetContentFilter(s.prefs.ContentFilter)
+	s.applyPrefsToEngineLocked(eng)
 
 	sum := sim.SummarizeChallenge(spec)
 	tlID := fmt.Sprintf("ch-%d", time.Now().UTC().UnixNano())
@@ -1385,6 +1388,7 @@ func (s *Server) handleSimStepUntilBoundaryLocked(ctx context.Context, params js
 		})
 	}
 	cashLocal := s.engine.WireMoney(hud.CashLocal, hud.CashCurrency)
+	pausedReason := formatBoundaryPausedReason(lang, adv.PausedReason, adv.TicksExecuted)
 	delta := wire.TickDeltaDTO{
 		WireVersion:        wire.WireVersion,
 		TimelineID:         tlID,
@@ -1396,7 +1400,7 @@ func (s *Server) handleSimStepUntilBoundaryLocked(ctx context.Context, params js
 		TicksExecuted:      adv.TicksExecuted,
 		PausedByInterrupt:  adv.PausedByInterrupt,
 		PausedByMilestone:  adv.PausedByMilestone,
-		PausedReason:       adv.PausedReason,
+		PausedReason:       pausedReason,
 		PendingInterrupts:  len(s.engine.State.PendingInterrupts),
 		OpportunitiesCount: len(s.engine.State.Opportunities),
 		NewChronicle:       chronTexts,
@@ -1441,6 +1445,41 @@ func (s *Server) handleSimStepUntilBoundaryLocked(ctx context.Context, params js
 		Params:  delta,
 	}
 	return delta, nil, notif
+}
+
+func formatBoundaryPausedReason(lang, raw string, ticksExecuted int64) string {
+	ru := strings.EqualFold(strings.TrimSpace(lang), "ru")
+	if strings.HasPrefix(raw, "milestone_age_") {
+		ageStr := strings.TrimPrefix(raw, "milestone_age_")
+		if ru {
+			return fmt.Sprintf("Веха: исполнилось %s лет", ageStr)
+		}
+		return fmt.Sprintf("Milestone: turned age %s", ageStr)
+	}
+	switch raw {
+	case "vital_guardrail":
+		if ru {
+			return "Критическое состояние здоровья или стресса"
+		}
+		return "Critical health or stress alert"
+	case "death":
+		if ru {
+			return "Конец главы жизни"
+		}
+		return "End of life chapter"
+	case "cap_reached":
+		if ru {
+			return fmt.Sprintf("За следующие %d мес. важных событий не произошло", ticksExecuted)
+		}
+		return fmt.Sprintf("No major events over the next %d months", ticksExecuted)
+	case "interrupt":
+		if ru {
+			return "Требуется решение"
+		}
+		return "Decision required"
+	default:
+		return raw
+	}
 }
 
 func (s *Server) handleSimResyncLocked(ctx context.Context, params json.RawMessage) (any, *wire.RPCError, *wire.RPCNotification) {

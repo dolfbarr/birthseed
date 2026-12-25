@@ -72,6 +72,8 @@ var exactErrorCodes = map[string]ErrorCode{
 	"civil_opt_out_restricted":     "modern.err.civil_opt_out_restricted",
 	"item_is_protected_heirloom":   "modern.err.item_is_protected_heirloom",
 	"item_not_heirloom_eligible":   "modern.err.item_not_heirloom_eligible",
+	"requires_coastal_city":        "modern.err.requires_coastal_city",
+	"parent_not_elder_eligible":    "modern.err.parent_not_elder_eligible",
 
 	// Cash / insufficient funds exact forms.
 	"insufficient_funds":                                  "modern.err.no_cash.generic",

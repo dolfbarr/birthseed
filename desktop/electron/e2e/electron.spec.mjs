@@ -182,4 +182,82 @@ test.describe('Electron Desktop Shell, Security, IPC & Cold-Restart Persistence'
       await ctx.close('hotkeys_and_settings');
     }
   });
+
+  test('4. UP-60: User settings (language, theme, currency, gameplay prefs) persist across full Electron cold restart on new sidecar port', async () => {
+    const sharedDir = mkdtempSync(join(tmpdir(), 'birthseed-electron-prefs-persist-'));
+    try {
+      // Session 1: Change language (ru), theme (obsidian), currency (eur), cadence (12m), storyteller (intense), play speed (4x)
+      const s1 = await launchBirthseedElectron({ dataDir: sharedDir });
+      let port1 = '';
+      try {
+        await dismissInterruptIfOpen(s1.page);
+        port1 = new URL(s1.page.url()).port;
+
+        await s1.page.keyboard.press('F2');
+        await expect(s1.page.locator('#dlg-settings')).toBeVisible({ timeout: 8_000 });
+        await s1.page.locator('[data-settings-tab="appearance"]').click();
+        await s1.page.locator('#set-lang').selectOption('ru');
+        await s1.page.locator('#set-theme').selectOption('obsidian');
+        await s1.page.locator('#set-font-scale').selectOption('115');
+
+        await s1.page.locator('[data-settings-tab="money"]').click();
+        await s1.page.locator('#set-currency').selectOption('eur');
+        await s1.page.locator('#set-units').selectOption('imperial');
+
+        await s1.page.locator('[data-settings-tab="gameplay"]').click();
+        await s1.page.locator('#set-play-speed').selectOption('4');
+        await s1.page.locator('#set-default-cadence').selectOption('12m');
+        await s1.page.locator('#set-storyteller-preset').selectOption('intense');
+        await s1.page.locator('#set-pronoun-policy').selectOption('historical');
+
+        await s1.page.locator('#btn-save-settings').click();
+        await expect(s1.page.locator('#dlg-settings')).toBeHidden({ timeout: 8_000 });
+        await expect(s1.page.locator('html')).toHaveAttribute('data-theme', 'obsidian');
+        await expect(s1.page.locator('html')).toHaveAttribute('lang', 'ru');
+        await expect(s1.page.locator('#lbl-focus')).toHaveText('Фокус месяца', { timeout: 10_000 });
+        expect(s1.pageErrors).toEqual([]);
+      } finally {
+        await s1.close('prefs_persist_session1');
+      }
+
+      // Session 2: Completely restart Electron (fresh Go sidecar process & new random localhost port)
+      const s2 = await launchBirthseedElectron({ dataDir: sharedDir });
+      try {
+        await dismissInterruptIfOpen(s2.page);
+        const port2 = new URL(s2.page.url()).port;
+        expect(port2).toBeTruthy();
+        expect(port2).not.toEqual(port1);
+
+        // Assert language & theme persisted BEFORE opening settings (zero reset on boot)
+        await expect(s2.page.locator('html')).toHaveAttribute('data-theme', 'obsidian', { timeout: 10_000 });
+        await expect(s2.page.locator('html')).toHaveAttribute('lang', 'ru', { timeout: 10_000 });
+        await expect(s2.page.locator('#lbl-focus')).toHaveText('Фокус месяца', { timeout: 10_000 });
+        await expect(s2.page.locator('#btn-speed')).toHaveText('4x', { timeout: 10_000 });
+
+        // Open Settings and verify every single persisted control value matches Session 1
+        await s2.page.keyboard.press('F2');
+        await expect(s2.page.locator('#dlg-settings')).toBeVisible({ timeout: 8_000 });
+        await s2.page.locator('[data-settings-tab="appearance"]').click();
+        await expect(s2.page.locator('#set-lang')).toHaveValue('ru');
+        await expect(s2.page.locator('#set-theme')).toHaveValue('obsidian');
+        await expect(s2.page.locator('#set-font-scale')).toHaveValue('115');
+
+        await s2.page.locator('[data-settings-tab="money"]').click();
+        await expect(s2.page.locator('#set-currency')).toHaveValue('eur');
+        await expect(s2.page.locator('#set-units')).toHaveValue('imperial');
+
+        await s2.page.locator('[data-settings-tab="gameplay"]').click();
+        await expect(s2.page.locator('#set-play-speed')).toHaveValue('4');
+        await expect(s2.page.locator('#set-default-cadence')).toHaveValue('12m');
+        await expect(s2.page.locator('#set-storyteller-preset')).toHaveValue('intense');
+        await expect(s2.page.locator('#set-pronoun-policy')).toHaveValue('historical');
+
+        expect(s2.pageErrors).toEqual([]);
+      } finally {
+        await s2.close('prefs_persist_session2');
+      }
+    } finally {
+      rmSync(sharedDir, { recursive: true, force: true });
+    }
+  });
 });
