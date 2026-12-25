@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#216F47"/>
+      <stop offset="52%" stop-color="#1B5E3C"/>
+      <stop offset="100%" stop-color="#113C26"/>
+    </linearGradient>
+    <linearGradient id="leafLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EFECE4"/>
+    </linearGradient>
+    <linearGradient id="leafSoft" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F7F5F0"/>
+      <stop offset="100%" stop-color="#DFD9CB"/>
+    </linearGradient>
+    <radialGradient id="seedGlow" cx="42%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#F6C945"/>
+      <stop offset="65%" stop-color="#E3A008"/>
+      <stop offset="100%" stop-color="#B46D06"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Editorial Forest Green Rounded Tile -->
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#bgGrad)"/>
+  <rect x="36" y="36" width="440" height="440" rx="96" fill="none" stroke="#F7F5F0" stroke-opacity="0.18" stroke-width="4"/>
+
+  <!-- Subtle Worldline Horizon Ring -->
+  <circle cx="256" cy="264" r="154" fill="none" stroke="#F7F5F0" stroke-opacity="0.22" stroke-width="6" stroke-dasharray="14 14"/>
+  <path d="M 118 336 Q 256 392 394 336" fill="none" stroke="#F7F5F0" stroke-opacity="0.28" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Botanical Twin Leaves -->
+  <path d="M 256 292 C 186 286 126 232 132 154 C 204 156 250 208 256 292 Z" fill="url(#leafLight)"/>
+  <path d="M 256 292 C 326 286 386 232 380 154 C 308 156 262 208 256 292 Z" fill="url(#leafSoft)"/>
+
+  <!-- Central Bud & Stem -->
+  <path d="M 256 106 C 282 146 284 196 256 236 C 228 196 230 146 256 106 Z" fill="#F7F5F0"/>
+  <path d="M 256 218 L 256 344" stroke="#F7F5F0" stroke-width="14" stroke-linecap="round"/>
+
+  <!-- Leaf Midrib Accents -->
+  <path d="M 252 284 C 218 256 184 220 158 180" fill="none" stroke="#1B5E3C" stroke-opacity="0.45" stroke-width="6" stroke-linecap="round"/>
+  <path d="M 260 284 C 294 256 328 220 354 180" fill="none" stroke="#1B5E3C" stroke-opacity="0.45" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Germinating Seed Origin Node -->
+  <ellipse cx="256" cy="364" rx="46" ry="30" fill="url(#seedGlow)"/>
+  <ellipse cx="244" cy="356" rx="14" ry="7" fill="#FFF9E6" fill-opacity="0.55" transform="rotate(-12 244 356)"/>
+</svg>
