@@ -3,6 +3,7 @@ package sim
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"birthseed/internal/domain/modern"
 	"birthseed/internal/kernel"
@@ -541,7 +542,7 @@ func joinMemoirPhrases(items []string, lang string) string {
 		if conj == "" {
 			conj = " and "
 		}
-		return items[0] + conj + items[1]
+		return strings.Join(items, conj)
 	default:
 		sep := ", "
 		conj := LookupPackLocaleText(lang, "modern.v2230.memoir.conj_oxford_and")

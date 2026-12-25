@@ -205,8 +205,9 @@ export class SidecarSupervisor {
         resolve();
       };
       this.cancelRestartWait = finish;
+      // Keep restartTimer ref'd during active crash recovery so Node's event loop
+      // cannot drain mid-backoff; stop() clears it via cancelRestartWait().
       this.restartTimer = setTimeout(finish, ms);
-      this.restartTimer.unref();
     });
   }
 

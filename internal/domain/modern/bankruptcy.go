@@ -20,6 +20,7 @@ type InsolvencyMetrics struct {
 	TotalArrearsLocal       kernel.Amount
 	MonthlyDebtServiceLocal kernel.Amount
 	ArrearsContractCount    int
+	BalanceSheetInsolvent   bool
 	CanFileVoluntary        bool
 	MeetsInvoluntary        bool
 }
@@ -65,6 +66,22 @@ func IsBankruptcyExemptItem(def *kernel.ItemDef, resaleLocal, scaledMedianWage k
 		return scaledMedianWage > 0 && resaleLocal <= scaledMedianWage*3/2
 	}
 	return true
+}
+
+// InsolvencyCashThreshold returns the liquid-cash floor below which an indebted household
+// is cash-insolvent (closes E-P0-5 $0.01 immunity without penalizing paycheck-to-paycheck solvency).
+func InsolvencyCashThreshold(m InsolvencyMetrics, scaledMedianWage kernel.Amount) kernel.Amount {
+	tokenFloor := max(scaledMedianWage/20, 100)
+	if m.TotalArrearsLocal > 0 {
+		if m.MonthlyDebtServiceLocal > tokenFloor {
+			return m.MonthlyDebtServiceLocal
+		}
+		return tokenFloor
+	}
+	if m.MonthlyDebtServiceLocal > 0 {
+		return min(m.MonthlyDebtServiceLocal, tokenFloor)
+	}
+	return tokenFloor
 }
 
 // ComputeInsolvencyMetrics aggregates FX-normalized debt principal, arrears, and debt service for actorID.
@@ -156,13 +173,16 @@ func ComputeInsolvencyMetrics(
 	if hasPC {
 		distressStreak = pc.DebtDistressStreak
 	}
-	cashCoverage := m.MonthlyDebtServiceLocal + m.MonthlyUpkeepLocal
-	if cashCoverage <= 0 {
-		cashCoverage = max(scaledMedianWage/4, 1)
-	}
-	if (m.TotalDebtPrincipalLocal > 0 || m.TotalArrearsLocal > 0) && m.LiquidLocal < cashCoverage &&
-		(m.TotalArrearsLocal >= scaledMedianWage*3 || (m.ArrearsContractCount >= 2 && m.TotalArrearsLocal >= scaledMedianWage) || (distressStreak >= 3 && (m.TotalArrearsLocal > 0 || m.MonthlyDebtServiceLocal > 0))) {
-		m.MeetsInvoluntary = true
+	cashThreshold := InsolvencyCashThreshold(m, scaledMedianWage)
+	if (m.TotalDebtPrincipalLocal > 0 || m.TotalArrearsLocal > 0) && m.LiquidLocal < cashThreshold {
+		netWorthLocal := ConvertCurrencyFX(ws, EstimateNetWorthUSD(ws, comps, actorID), kernel.ReserveCurrency, localCcy) - m.TotalArrearsLocal
+		m.BalanceSheetInsolvent = netWorthLocal <= 0
+		if (m.TotalArrearsLocal >= scaledMedianWage*3 && (m.BalanceSheetInsolvent || m.TotalArrearsLocal >= scaledMedianWage*6)) ||
+			(m.ArrearsContractCount >= 2 && m.TotalArrearsLocal >= scaledMedianWage && (m.BalanceSheetInsolvent || distressStreak >= 3)) ||
+			(distressStreak >= 3 && m.BalanceSheetInsolvent && (m.TotalArrearsLocal > 0 || m.MonthlyDebtServiceLocal > 0)) ||
+			(distressStreak >= 6 && m.TotalArrearsLocal >= scaledMedianWage) {
+			m.MeetsInvoluntary = true
+		}
 	}
 	return m
 }

@@ -2398,14 +2398,13 @@ func (*System) checkBankruptcy(ctx *kernel.TickContext, ent *kernel.Entity, pc *
 	}
 	scaledWage := modern.ScaledNominalAmount(city.MedianFormalWage, cc.CPIIndex, ws.RedenomFactor[cc.Currency])
 	ins := modern.ComputeInsolvencyMetrics(ws, ctx.Components, ent.ID, scaledWage, cc.Currency)
-	cashCoverage := ins.MonthlyDebtServiceLocal + ins.MonthlyUpkeepLocal
-	if cashCoverage <= 0 {
-		cashCoverage = max(scaledWage/4, 1)
-	}
-	cashInsufficient := ins.LiquidLocal < cashCoverage
+	cashThreshold := modern.InsolvencyCashThreshold(ins, scaledWage)
+	cashInsufficient := ins.LiquidLocal < cashThreshold
 	overloaded := false
-	if cashInsufficient && (ins.TotalArrearsLocal > 0 || ins.MonthlyDebtServiceLocal > 0) {
-		if ins.TotalArrearsLocal > 0 || ins.MonthlyIncomeLocal <= 0 || ins.MonthlyDebtServiceLocal > (ins.MonthlyIncomeLocal*85)/100 {
+	if cashInsufficient {
+		if ins.MonthlyDebtServiceLocal > 0 && (ins.MonthlyIncomeLocal <= 0 || ins.MonthlyDebtServiceLocal > (ins.MonthlyIncomeLocal*85)/100) {
+			overloaded = true
+		} else if ins.TotalArrearsLocal >= scaledWage && (ins.MonthlyIncomeLocal <= 0 || ins.TotalArrearsLocal >= ins.MonthlyIncomeLocal*2) {
 			overloaded = true
 		}
 	}
@@ -2417,8 +2416,12 @@ func (*System) checkBankruptcy(ctx *kernel.TickContext, ent *kernel.Entity, pc *
 	if ws.Clock.Tick < pc.BankruptUntilTick || !cashInsufficient {
 		return
 	}
-	if !ins.MeetsInvoluntary && (pc.DebtDistressStreak < 3 || (ins.TotalArrearsLocal <= 0 && ins.MonthlyDebtServiceLocal <= 0)) {
-		return
+	if !ins.MeetsInvoluntary {
+		sustainedInsolvent := (pc.DebtDistressStreak >= 3 && ins.BalanceSheetInsolvent && (ins.TotalArrearsLocal > 0 || ins.MonthlyDebtServiceLocal > 0)) ||
+			(pc.DebtDistressStreak >= 6 && ins.TotalArrearsLocal >= scaledWage)
+		if !sustainedInsolvent {
+			return
+		}
 	}
 	if err := kernel.SetComponent(ent, ctx.Components, modern.CompPerson, *pc); err != nil {
 		return
