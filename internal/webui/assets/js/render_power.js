@@ -425,7 +425,14 @@ export function renderPowerPanel(sub, data, onApply, extra = {}) {
         const target = contacts.find((c) => c.alive !== false && Number(c.entity_id) > 0);
         onApply(cmd, { target_id: Number((target && target.entity_id) || 0), tier: Number(btn.dataset.powTier || 1) });
       } else if (cmd === 'corporate_espionage') {
-        onApply(cmd, { mode: btn.dataset.powMode || 'insider_tip' });
+        const mkts = (state.fullMarkets && state.fullMarkets.length ? state.fullMarkets : (state.bundle && state.bundle.markets)) || [];
+        const firstMkt = mkts.find((mk) => Number(mk.entity_id) > 0);
+        const targetId = Number(btn.dataset.powTargetId || (firstMkt && firstMkt.entity_id) || 0);
+        onApply(cmd, {
+          mode: btn.dataset.powMode || 'insider_tip',
+          market_id: targetId,
+          target_firm_id: targetId,
+        });
       } else if (cmd === 'leak_to_press') {
         onApply(cmd, { secret_id: btn.dataset.powId, anonymous: true });
       } else if (cmd === 'demand_blackmail') {

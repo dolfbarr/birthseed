@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/coverage_fixture.mjs';
 import {
+  openLaunchStudio,
   waitForWorkstationReady,
   dismissInterruptIfOpen,
   assertNoRawErrorsOrCodes,
@@ -21,8 +22,7 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
     await dismissInterruptIfOpen(page);
 
     // Start a fresh adult life at age 22 so decision interrupts fire frequently and cleanly.
-    await page.locator('#btn-launch').click();
-    await expect(page.locator('#dlg-launch')).toBeVisible();
+    await openLaunchStudio(page, 'custom_birth', true);
     await page.locator('#launch-age-input').fill('22');
     await page.locator('#launch-seed-input').fill('2231042');
     await page.locator('#btn-launch-begin').click();
@@ -113,9 +113,9 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
     await waitForWorkstationReady(page);
     await dismissInterruptIfOpen(page);
 
-    // 1. Clicking Save (#btn-save) succeeds via timeline.save and shows clean confirmation toast.
+    // 1. Clicking Save (#btn-save) succeeds via timeline.save and shows inline checkmark confirmation (UP-67).
     await page.locator('#btn-save').click();
-    await expect(page.locator('#toast-bar .toast-ok').last()).toContainText(/Saved|Сохранено/, { timeout: 8_000 });
+    await expect(page.locator('#lbl-save')).toHaveText(/Saved|Сохранено/, { timeout: 8_000 });
     await assertNoRawErrorsOrCodes(page, 'After Save');
 
     // Advance a few months so Chronicle has multiple entries.
@@ -172,23 +172,27 @@ test.describe('Gameplay Auto-Play, Interrupt Auto-Resume, Autopilot, Save, Chron
     await page.mouse.click(5, 5);
     await expect(page.locator('#dlg-shortcuts')).toBeHidden({ timeout: 5_000 });
 
-    await page.locator('#foot-btn-launch').click();
-    await expect(page.locator('#dlg-launch')).toBeVisible();
-    // Backdrop click closes #dlg-launch
+    await page.locator('#foot-btn-actions').click();
+    await expect(page.locator('#dlg-actions')).toBeVisible();
     await page.mouse.click(5, 5);
-    await expect(page.locator('#dlg-launch')).toBeHidden({ timeout: 5_000 });
+    await expect(page.locator('#dlg-actions')).toBeHidden({ timeout: 5_000 });
 
-    await page.locator('#foot-btn-settings').click();
+    await page.locator('#foot-btn-load').click();
+    await expect(page.locator('#dlg-save-load')).toBeVisible();
+    await page.mouse.click(5, 5);
+    await expect(page.locator('#dlg-save-load')).toBeHidden({ timeout: 5_000 });
+
+    await page.locator('#btn-settings').click();
     await expect(page.locator('#dlg-settings')).toBeVisible();
     // Backdrop click closes #dlg-settings
     await page.mouse.click(5, 5);
     await expect(page.locator('#dlg-settings')).toBeHidden({ timeout: 5_000 });
 
-    await page.locator('#foot-btn-log').click();
+    await page.keyboard.press('KeyB');
     await expect(page.locator('#story-sub-book')).toBeVisible();
 
     // Backdrop click on #dlg-note
-    await page.locator('#foot-btn-log').click();
+    await page.keyboard.press('KeyB');
     await expect(page.locator('#story-sub-chronicle')).toBeVisible();
     await page.locator('#btn-add-note').click();
     await expect(page.locator('#dlg-note')).toBeVisible();

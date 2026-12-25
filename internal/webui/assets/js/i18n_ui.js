@@ -76,13 +76,39 @@ export const UI_DICT = {
     'top.reconnecting': 'Reconnecting…',
 
     // Footer shortcuts
+    'foot.play': 'Play / Pause',
+    'foot.speed': 'Speed',
     'foot.step1': '+1m',
     'foot.actions': 'Actions',
+    'foot.save': 'Save',
+    'foot.load': 'Load',
     'foot.help': 'Shortcuts',
     'foot.new_life': 'New Life',
     'foot.book_log': 'Book / Log',
     'foot.settings': 'Settings',
+    'foot.in_progress': 'In Progress',
+    'foot.notifications': 'Notifications',
     'help.title': 'Keyboard Shortcuts',
+    'menu.subtitle': 'Global Life Simulation Workstation',
+    'menu.continue': 'Continue Latest Life',
+    'menu.new_life': 'New Life',
+    'menu.load_life': 'Load Saved Life',
+    'menu.settings': 'Settings',
+    'menu.close': 'Return to Workstation',
+    'save_load.title': 'Saved Lives & Branches',
+    'save_load.empty': 'No saved lives found on disk yet.',
+    'save_load.quick_save': 'Quick Save Now',
+    'save_load.new_life': 'Start New Life',
+    'vitals.inspect': 'Inspect',
+    'vitals.title': 'Vitals & Wellbeing Inspector',
+    'vitals.tab.overview': 'Overview',
+    'vitals.tab.health': 'Health & Bio-Age',
+    'vitals.tab.stress': 'Stress',
+    'vitals.tab.load': 'Mental Load',
+    'vitals.tab.resilience': 'Resilience & Care',
+    'identity.title': 'Identity & Transition',
+    'biz.launch_title': 'Found New Business',
+    'biz.levers_title': 'Business Operations & Capital',
 
     // Left & Right Pane Headers
     'pane.dossier': 'Character',
@@ -418,13 +444,39 @@ export const UI_DICT = {
     'top.demo': 'Браузерное демо · 10 лет',
     'top.reconnecting': 'Переподключение…',
 
+    'foot.play': 'Старт / Пауза',
+    'foot.speed': 'Скорость',
     'foot.step1': '+1 мес.',
     'foot.actions': 'Действия',
+    'foot.save': 'Сохранить',
+    'foot.load': 'Загрузить',
     'foot.help': 'Клавиши',
     'foot.new_life': 'Новая жизнь',
     'foot.book_log': 'Книга / Хроника',
     'foot.settings': 'Настройки',
+    'foot.in_progress': 'В процессе',
+    'foot.notifications': 'Уведомления',
     'help.title': 'Горячие клавиши',
+    'menu.subtitle': 'Рабочая станция симуляции жизни',
+    'menu.continue': 'Продолжить последнюю жизнь',
+    'menu.new_life': 'Новая жизнь',
+    'menu.load_life': 'Загрузить сохранённую жизнь',
+    'menu.settings': 'Настройки',
+    'menu.close': 'Вернуться к рабочей станции',
+    'save_load.title': 'Сохранённые жизни и ветки',
+    'save_load.empty': 'Сохранённых жизней на диске пока нет.',
+    'save_load.quick_save': 'Быстрое сохранение',
+    'save_load.new_life': 'Начать новую жизнь',
+    'vitals.inspect': 'Разбор',
+    'vitals.title': 'Инспектор здоровья и состояния',
+    'vitals.tab.overview': 'Обзор',
+    'vitals.tab.health': 'Здоровье и биовозраст',
+    'vitals.tab.stress': 'Стресс',
+    'vitals.tab.load': 'Нагрузка',
+    'vitals.tab.resilience': 'Устойчивость и забота',
+    'identity.title': 'Идентичность и переход',
+    'biz.launch_title': 'Основать новый бизнес',
+    'biz.levers_title': 'Управление бизнесом и капитал',
 
     'pane.dossier': 'Персонаж',
     'pane.focus': 'Фокус месяца',
@@ -851,7 +903,15 @@ export function formatCompactMoney(m) {
 
 export function infoTip(tipKey) {
   const text = t(tipKey);
-  return `<button class="tip-btn" type="button" aria-label="${text.replace(/"/g, '&quot;')}" title="${text.replace(/"/g, '&quot;')}">${icon('info', 'ico-xs')}</button>`;
+  const safe = text.replace(/"/g, '&quot;');
+  const titleMap = {
+    'tip.bw': state.lang === 'ru' ? 'Месячная нагрузка' : 'Monthly Load',
+    'tip.fi': state.lang === 'ru' ? 'Пассивное покрытие (FI)' : 'Passive FI Coverage',
+    'tip.dti': state.lang === 'ru' ? 'Долг к доходу (DTI)' : 'Debt-to-Income (DTI)',
+    'tip.sfc': state.lang === 'ru' ? 'Двойная запись баланса' : 'Stock-Flow Ledger',
+  };
+  const title = (titleMap[tipKey] || '').replace(/"/g, '&quot;');
+  return `<button class="tip-btn" type="button" data-info-key="${tipKey}" data-info-title="${title}" data-info-what="${safe}" aria-label="${safe}" aria-expanded="false" title="${safe}">${icon('info', 'ico-xs')}</button>`;
 }
 
 // Interactive 4-Letter Typology Code Explainer (R/G · S/B · K/A · M/C)

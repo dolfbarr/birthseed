@@ -44,13 +44,14 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
   const birthRegistered = m.birth_registered !== false;
 
   const statBar = (lbl, val, cap) => {
-    const v = Math.round(Number(val || 0));
-    const pct = Math.max(0, Math.min(100, v));
-    const capPct = cap ? Math.max(0, Math.min(100, Math.round(Number(cap)))) : 0;
+    const v = Math.max(0, Math.round(Number(val || 0)));
+    const scaleMax = v > 20 ? 100 : 20;
+    const pct = Math.max(0, Math.min(100, (v / scaleMax) * 100));
+    const capNum = cap ? Math.max(0, Math.min(100, Math.round(Number(cap)))) : 0;
     return `
       <div class="stat-bar-row">
-        <div class="kv-row"><span>${esc(lbl)}</span><span class="num bold">${v}/100${cap ? `<span class="meta-inline">${esc(t('prof.cap'))} ${capPct}</span>` : ''}</span></div>
-        <div class="bar-track bar-track-cap"><div class="bar-fill accent" style="width:${pct}%"></div>${capPct ? `<span class="cap-tick" style="left:${capPct}%" title="${esc(t('prof.cap'))} ${capPct}"></span>` : ''}</div>
+        <div class="kv-row"><span>${esc(lbl)}</span><span class="num bold">${v}/${scaleMax}${capNum ? `<span class="meta-inline">${esc(t('prof.cap'))} ${capNum}</span>` : ''}</span></div>
+        <div class="bar-track bar-track-cap"><div class="bar-fill accent" style="width:${pct.toFixed(1)}%"></div></div>
       </div>`;
   };
 
@@ -127,7 +128,7 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
         <div class="typology-layout">
           <div class="emblem-box">
             ${buildTypologyEmblemSVG(typ.axes, typ.aspiration ? typ.aspiration.axes : null, darkMode)}
-            <div class="muted small-note" style="text-align:center;">${esc(typ.aspiration ? (ru ? 'Сплошной: прожитое · Пунктир: желаемое' : 'Solid: Lived · Dashed: Aspired') : (typ.archetype_code || ''))}</div>
+            <div class="muted small-note u-center">${esc(typ.aspiration ? (ru ? 'Сплошной: прожитое · Пунктир: желаемое' : 'Solid: Lived · Dashed: Aspired') : (typ.archetype_code || ''))}</div>
           </div>
           <div class="typology-axes-col">
             <div class="small-note">${esc(typ.archetype_desc || '')}</div>
@@ -151,7 +152,7 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
         </div>
         ${aspPairs.length ? (age >= 13 ? `
           <details class="divider-top" id="bt-reflection-details">
-            <summary class="bold" style="cursor:pointer;">${esc(ru ? 'Пройти парную рефлексию «Жизнь, которой я хочу» · 10 пар' : 'Take "The Life I Wish For" Pairwise Reflection · 10 Pairs')}</summary>
+            <summary class="bold u-pointer">${esc(ru ? 'Пройти парную рефлексию «Жизнь, которой я хочу» · 10 пар' : 'Take "The Life I Wish For" Pairwise Reflection · 10 Pairs')}</summary>
             <div class="bt-pairs-list" id="bt-pairs-form">
               ${aspPairs.map((p, idx) => {
                 const prev = (typ.aspiration && Array.isArray(typ.aspiration.choices) && typ.aspiration.choices[idx]) || 0;
@@ -194,7 +195,13 @@ export function renderProfileIdentityView(wrap, idData, onApply, onOpenActions, 
       </div>` : ''}`;
 
   wrap.querySelectorAll('[data-prof-open]').forEach((btn) => {
-    btn.addEventListener('click', () => onOpenActions && onOpenActions(btn.dataset.profOpen));
+    btn.addEventListener('click', () => {
+      if (btn.dataset.profOpen === 'transition_step' && typeof extra.onOpenIdentity === 'function') {
+        extra.onOpenIdentity();
+        return;
+      }
+      if (onOpenActions) onOpenActions(btn.dataset.profOpen);
+    });
   });
   wrap.querySelectorAll('[data-prof-act]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -284,7 +291,7 @@ export function renderHealthLifestyleView(wrap, idData, lifeOpts, subsData, onAp
     </div>`;
 
   // 2. Elevated Weekly Life Rhythm (40 Blocks) — Stitch 40-Block Visual Grid + Sliders
-  const slotCols = ['var(--accent)', 'var(--secondary, #486178)', 'var(--warning)', 'var(--positive)', 'var(--chart-4, #6d28d9)', 'var(--chart-6, #0f766e)'];
+  const slotCols = ['var(--accent)', 'var(--secondary)', 'var(--warning)', 'var(--positive)', 'var(--chart-4)', 'var(--chart-6)'];
   const visualBlocks = [];
   blocks.forEach((cnt, idx) => {
     for (let k = 0; k < Math.max(0, Math.min(40, cnt)); k++) {
@@ -307,7 +314,7 @@ export function renderHealthLifestyleView(wrap, idData, lifeOpts, subsData, onAp
       <div class="rhythm-grid">
         ${blocks.map((val, idx) => `
           <label class="rhythm-row">
-            <span class="small-note"><i class="leg-dot" style="background:${slotCols[idx % slotCols.length]};margin-right:5px;"></i>${esc(slotLabels[idx])}</span>
+            <span class="small-note"><i class="leg-dot u-dot-mr" style="background:${slotCols[idx % slotCols.length]}"></i>${esc(slotLabels[idx])}</span>
             <input type="range" min="0" max="28" value="${val}" data-rhythm-slot="${idx}">
             <span class="num bold" data-rhythm-val="${idx}">${val}</span>
           </label>`).join('')}
@@ -947,7 +954,7 @@ export function renderMobilityAndTravelView(wrap, mobData, travelData, onApply, 
   wrap.querySelectorAll('[data-lang-course]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!onApply) return;
-      if (btn.dataset.langStop === '1') onApply('take_language_course', { language_id: '', stop: true });
+      if (btn.dataset.langStop === '1') onApply('take_language_course', { language_id: '' });
       else onApply('take_language_course', { language_id: btn.dataset.langCourse });
     });
   });
@@ -1110,8 +1117,8 @@ export function renderRelationshipsDatingView(wrap, socialData, contacts, onAppl
             </select>
           </div>
           <div class="form-row divider-top">
-            <label class="field-label-inline" for="dating-min-age"><span>${esc(ru ? 'Мин. возраст' : 'Min Age')}</span><input id="dating-min-age" class="text-input" type="number" min="18" max="99" value="${curMinAge}" style="width:68px;"></label>
-            <label class="field-label-inline" for="dating-max-age"><span>${esc(ru ? 'Макс. возраст' : 'Max Age')}</span><input id="dating-max-age" class="text-input" type="number" min="18" max="99" value="${curMaxAge}" style="width:68px;"></label>
+            <label class="field-label-inline" for="dating-min-age"><span>${esc(ru ? 'Мин. возраст' : 'Min Age')}</span><input id="dating-min-age" class="text-input u-w-68" type="number" min="18" max="99" value="${curMinAge}"></label>
+            <label class="field-label-inline" for="dating-max-age"><span>${esc(ru ? 'Макс. возраст' : 'Max Age')}</span><input id="dating-max-age" class="text-input u-w-68" type="number" min="18" max="99" value="${curMaxAge}"></label>
             <select id="dating-radius-sel" class="select-input" aria-label="${esc(ru ? 'Радиус поиска' : 'Search Radius')}">
               <option value="local" ${curRadius === 'local' ? 'selected' : ''}>${esc(ru ? 'Город' : 'Local City')}</option>
               <option value="metro" ${curRadius === 'metro' ? 'selected' : ''}>${esc(ru ? 'Агломерация' : 'Metro Area')}</option>

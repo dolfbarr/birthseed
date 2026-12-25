@@ -13,36 +13,35 @@ const iconsSVG = fs.readFileSync(path.join(assetsDir, 'icons.svg'), 'utf8');
 const desktopChromeJS = fs.readFileSync(path.join(assetsDir, 'js/desktop_chrome.js'), 'utf8');
 const renderHudJS = fs.readFileSync(path.join(assetsDir, 'js/render_hud.js'), 'utf8');
 
-test('single version indicator (#footer-version only; zero version in Electron titlebar or Left Sidebar)', () => {
+test('single version indicator (#footer-version only; zero duplicate wordmark or version in Electron chrome or Left Sidebar)', () => {
   assert.match(indexHTML, /id="footer-version"/, 'index.html must expose #footer-version');
   const leftAsideMatch = indexHTML.match(/<aside class="pane pane-left"[\s\S]*?<\/aside>/);
   assert.ok(leftAsideMatch, 'left sidebar aside must exist');
   assert.doesNotMatch(leftAsideMatch[0], /version|v2\.\d+/i, 'Left Sidebar must not render a version badge');
 
-  // Electron titlebar must show only "Birthseed" and never concatenate api.version
-  assert.match(desktopChromeJS, /title\.textContent\s*=\s*'Birthseed'/);
-  assert.doesNotMatch(desktopChromeJS, /api\.version/, 'Electron titlebar must not render a duplicate version string');
+  // UP-03/UP-10: Electron window controls integrate into unified 48px .topbar (#topbar-win-controls), zero 32px #desktop-titlebar or duplicate Birthseed wordmark
+  assert.match(desktopChromeJS, /getElementById\('topbar-win-controls'\)/);
+  assert.doesNotMatch(desktopChromeJS, /desktop-titlebar/, 'Electron chrome must not prepend a separate 32px #desktop-titlebar');
+  assert.doesNotMatch(desktopChromeJS, /api\.version/, 'Electron chrome must not render a duplicate version string');
 });
 
-test('Topbar decluttering: ZERO duplicate stat pills, required CTAs, quiet New Life, zero #ws-status or #btn-price-basis', () => {
+test('Unified 48px Topbar & Clean Footer: ZERO duplicate stat pills, required CTAs, Command Palette restored, New Life relocated, zero #btn-resync', () => {
   const headerMatch = indexHTML.match(/<header class="topbar"[\s\S]*?<\/header>/);
   assert.ok(headerMatch, 'header.topbar must exist');
   const topbar = headerMatch[0];
 
-  for (const forbidden of ['id="btn-hud-hp"', 'id="btn-hud-st"', 'id="btn-hud-bw"', 'id="hud-nw-val"', 'id="ws-status"', 'id="btn-price-basis"', 'id="btn-actions"']) {
+  for (const forbidden of ['id="btn-hud-hp"', 'id="btn-hud-st"', 'id="btn-hud-bw"', 'id="hud-nw-val"', 'id="ws-status"', 'id="btn-price-basis"', 'id="btn-launch"']) {
     assert.ok(!topbar.includes(forbidden), `Topbar must NOT contain ${forbidden}`);
   }
 
-  for (const required of ['id="btn-play"', 'id="btn-save"', 'id="btn-launch"', 'id="btn-settings"']) {
+  for (const required of ['id="btn-main-menu"', 'id="btn-play"', 'id="btn-actions"', 'id="btn-save"', 'id="btn-settings"', 'id="topbar-win-controls"']) {
     assert.ok(topbar.includes(required), `Topbar must contain ${required}`);
   }
-  assert.ok(!indexHTML.includes('id="foot-btn-actions"'), 'Footer must NOT contain retired #foot-btn-actions');
+  assert.ok(!indexHTML.includes('id="btn-resync"'), 'Footer must NOT contain unexplained #btn-resync (UP-07)');
+  assert.ok(indexHTML.includes('id="btn-in-progress"'), 'Footer must contain #btn-in-progress popover trigger (UP-68)');
+  assert.ok(indexHTML.includes('id="btn-notifications"'), 'Footer must contain #btn-notifications bell trigger (UP-44)');
   assert.ok(indexHTML.includes('id="foot-btn-help"'), 'Footer must contain #foot-btn-help');
   assert.ok(indexHTML.includes('id="dlg-shortcuts"'), 'index.html must contain #dlg-shortcuts');
-
-  const launchBtnMatch = topbar.match(/<button[^>]*id="btn-launch"[^>]*>/);
-  assert.ok(launchBtnMatch, '#btn-launch button tag must exist');
-  assert.doesNotMatch(launchBtnMatch[0], /cmd-primary/, '#btn-launch must be quiet (NOT .cmd-primary)');
 });
 
 test('Sidebars & Chronicle structural contracts: #focus-card, NO #branches-mini, #btn-add-note + #dlg-note + #chron-scroll-sentinel', () => {

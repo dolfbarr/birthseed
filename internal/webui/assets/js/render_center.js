@@ -29,6 +29,7 @@ import {
 } from './render_profile.js';
 import { renderCapitalPanel } from './render_capital.js';
 import { renderPowerPanel } from './render_power.js';
+import { confirmDialog } from './ui_kit.js';
 
 // Focused Decision Interrupt Modal (#dlg-interrupt) with 1–9 keyboard shortcuts, Minimize/Park & Disabled Choices
 export function renderInterrupts(intrs, onResolve, onForkHere) {
@@ -64,10 +65,13 @@ export function renderInterrupts(intrs, onResolve, onForkHere) {
   const autoPill = $('intr-autoresume-pill');
   if (autoPill) {
     if (state.resumePlayAfterInterrupt) {
-      autoPill.classList.remove('hidden');
+      autoPill.classList.add('is-visible');
+      autoPill.removeAttribute('aria-hidden');
       autoPill.innerHTML = `${icon('play', 'ico-xs')} ${esc(t('intr.auto_resume'))}`;
     } else {
-      autoPill.classList.add('hidden');
+      autoPill.classList.remove('is-visible');
+      autoPill.setAttribute('aria-hidden', 'true');
+      autoPill.textContent = '';
     }
   }
 
@@ -240,7 +244,6 @@ export function renderChronicle(entries) {
   const sentinel = $('chron-scroll-sentinel');
   if (sentinel) {
     if (state.chronLoadingMore) sentinel.innerHTML = renderSkeleton('cards');
-    else if (state.chronExhausted) sentinel.textContent = t('story.end_of_chronicle');
     else sentinel.textContent = '';
   }
 }
@@ -296,7 +299,7 @@ export function renderTradeTicket(onApply) {
     </div>
     <div class="form-row">
       <label class="field-label" for="trade-buy-qty">${esc(ru ? 'Акций' : 'Shares')}</label>
-      <input id="trade-buy-qty" class="text-input" style="max-width:110px" type="number" min="1" step="1" value="1">
+      <input id="trade-buy-qty" class="text-input u-mw-110" type="number" min="1" step="1" value="1">
       <button id="btn-trade-buy" class="cmd-btn cmd-primary" type="button">${esc(ru ? 'Купить акции' : 'Buy Shares')}</button>
     </div>
     <div class="form-row">${sellBtns}</div>`;
@@ -355,7 +358,7 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
       </tr>`;
     }).join('');
     tbl.innerHTML = `
-      <div class="form-row" style="margin-bottom:8px;">
+      <div class="form-row u-mb-sm">
         <select id="markets-sector-filter" class="compact-select" aria-label="${esc(ru ? 'Фильтр по сектору' : 'Sector Filter')}">
           <option value="all" ${curSector === 'all' ? 'selected' : ''}>${esc(ru ? 'Все секторы' : 'All Sectors')}</option>
           ${sectors.map((s) => `<option value="${esc(s)}" ${curSector === s ? 'selected' : ''}>${esc(humanizeEnum(s))}</option>`).join('')}
@@ -365,7 +368,7 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
           <option value="change_desc" ${curSort === 'change_desc' ? 'selected' : ''}>${esc(ru ? 'По росту 1M %' : 'Sort: 1M %')}</option>
           <option value="held_desc" ${curSort === 'held_desc' ? 'selected' : ''}>${esc(ru ? 'По доле в портфеле' : 'Sort: Held')}</option>
         </select>
-        ${age >= 18 ? `<button id="btn-sell-all-assets" class="cmd-btn" type="button">${esc(ru ? 'Продать все акции' : 'Sell All Assets')}</button>` : ''}
+        ${age >= 18 ? `<button id="btn-sell-all-assets" class="cmd-btn cmd-danger" type="button">${esc(ru ? 'Продать все акции' : 'Sell All Assets')}</button>` : ''}
       </div>
       <table class="data-table"><thead><tr><th>${esc(ru ? 'Тикер' : 'Ticker')}</th><th>${esc(ru ? 'Инструмент' : 'Instrument')}</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th class="num">${esc(ru ? 'Цена' : 'Price')}</th><th class="num">1M %</th><th class="num">${esc(ru ? 'В портфеле' : 'Held')}</th><th>${esc(ru ? 'Действие' : 'Action')}</th></tr></thead><tbody>${rows}</tbody></table>`;
     const secSel = tbl.querySelector('#markets-sector-filter');
@@ -384,9 +387,17 @@ export function renderFullMarkets(pf, markets, extData, onSelectTrade, onApply) 
     }
     const sellAllBtn = tbl.querySelector('#btn-sell-all-assets');
     if (sellAllBtn && onApply) {
-      sellAllBtn.addEventListener('click', () => {
+      sellAllBtn.addEventListener('click', async () => {
+        const ok = await confirmDialog({
+          title: ru ? 'Продать все акции?' : 'Sell All Market Assets?',
+          body: ru ? 'Все открытые позиции на фондовом рынке будут ликвидированы по текущей цене.' : 'All held market positions will be liquidated at current market prices.',
+          confirmLabel: ru ? 'Продать всё' : 'Sell All',
+          cancelLabel: ru ? 'Отмена' : 'Cancel',
+          danger: true,
+        });
+        if (!ok) return;
         const sector_id = state.marketsSectorFilter && state.marketsSectorFilter !== 'all' ? state.marketsSectorFilter : '';
-        onApply('sell_all_assets', sector_id ? { sector_id } : {});
+        onApply('modern:sell_all_assets', sector_id ? { sector_id } : {});
       });
     }
     if (onSelectTrade) {
@@ -471,6 +482,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       darkMode,
       onSaveAspiration: extraHandlers.onSaveAspiration,
       onExportAlbum: extraHandlers.onExportAlbum,
+      onOpenIdentity: extraHandlers.onOpenIdentity,
     });
     return;
   }
@@ -600,7 +612,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
       const sportsEngaged = Boolean(spMeta.active || spMeta.retired || medalsTotal > 0 || fc);
       sportsHTML = `
       <details class="card divider-top" id="sports-career-panel" ${sportsEngaged ? 'open' : ''}>
-        <summary class="kv-row" style="cursor:pointer;">
+        <summary class="kv-row u-pointer">
           <div class="section-title">${esc(ru ? 'Профессиональный спорт, Олимпиада, Го/Шахматы и клуб' : 'Pro Sports, Olympics, Go/Chess & Fandom')}</div>
           <span class="pill">${spMeta.active ? `#${spMeta.division_rank || 65} · ${spMeta.wins || 0}-${spMeta.losses || 0} · ${spMeta.championship_titles || 0}` : spMeta.retired ? esc(spMeta.post_career_role_label || (ru ? 'В отставке' : 'Retired')) : esc(ru ? 'Открыть спортивную карьеру' : 'Explore Athletics & Clubs')}</span>
         </summary>
@@ -658,7 +670,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         </div>
         <div class="action-row">
           <button class="cmd-btn ${jsActive ? '' : 'cmd-primary'}" id="btn-toggle-job-search" data-next-active="${jsActive ? '0' : '1'}" type="button">${jsActive ? esc(ru ? 'Остановить поиск работы' : 'Pause Job Search') : esc(ru ? 'Включить поиск работы' : 'Start Active Job Search')}</button>
-          ${meta.employed ? `<button class="cmd-btn" data-career-act="negotiate_cola_raise" type="button">${esc(ru ? 'Попросить повышение' : 'Negotiate Raise')}</button><button class="cmd-btn" data-career-act="manage_union" type="button">${esc(ru ? 'Профсоюз' : 'Trade Union')}</button><button class="cmd-btn" data-career-act="resign_job" type="button">${esc(ru ? 'Уволиться' : 'Resign')}</button>` : ''}
+          ${meta.employed ? `<button class="cmd-btn" data-career-act="negotiate_cola_raise" type="button">${esc(ru ? 'Попросить повышение' : 'Negotiate Raise')}</button><button class="cmd-btn" data-career-act="manage_union" data-union-member="${meta.in_union || meta.union_member ? '1' : '0'}" type="button">${esc(meta.in_union || meta.union_member ? (ru ? 'Выйти из профсоюза' : 'Leave Union') : (ru ? 'Вступить в профсоюз' : 'Join Union'))}</button><button class="cmd-btn cmd-danger" data-career-act="resign_job" type="button">${esc(ru ? 'Уволиться' : 'Resign')}</button>` : ''}
           ${age >= 55 ? `<button class="cmd-btn" data-career-act="retire" type="button">${esc(ru ? 'Выйти на пенсию' : 'Retire')}</button>` : ''}
         </div>
       </div>` : `<div class="discover-card"><div class="discover-card-copy"><strong>${icon('briefcase', 'ico')} ${esc(ru ? 'Карьера и рынок труда' : 'Career & Labor Market')}</strong><div class="muted small-note">${esc(ru ? 'Официальное трудоустройство и карьера открываются в старшем подростковом возрасте. Пока сосредоточьтесь на учёбе и развитии талантов.' : 'Formal employment unlocks in late adolescence. Focus on schooling and developing innate talents first.')}</div></div><span class="pill">16+</span></div>`}
@@ -672,7 +684,24 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         jsBtn.addEventListener('click', () => onApply('toggle_job_search', { active: jsBtn.dataset.nextActive === '1' }));
       }
       el.querySelectorAll('[data-apply-job]').forEach((btn) => btn.addEventListener('click', () => onApply('apply_job', { career_def_id: btn.dataset.applyJob })));
-      el.querySelectorAll('[data-career-act]').forEach((btn) => btn.addEventListener('click', () => onApply(btn.dataset.careerAct, {})));
+      el.querySelectorAll('[data-career-act]').forEach((btn) => btn.addEventListener('click', async () => {
+        const act = btn.dataset.careerAct;
+        if (act === 'manage_union') {
+          const isMember = btn.dataset.unionMember === '1';
+          onApply('manage_union', { join: !isMember });
+        } else if (act === 'resign_job') {
+          const ok = await confirmDialog({
+            title: ru ? 'Уволиться с текущей работы?' : 'Resign from Current Job?',
+            body: ru ? 'Вы потеряете ежемесячную зарплату и рабочий стаж на текущей позиции.' : 'You will leave your current role and forfeit its monthly salary.',
+            confirmLabel: ru ? 'Уволиться' : 'Resign',
+            cancelLabel: ru ? 'Отмена' : 'Cancel',
+            danger: true,
+          });
+          if (ok) onApply('resign_job', {});
+        } else {
+          onApply(act, {});
+        }
+      }));
       el.querySelectorAll('[data-creator-policy]').forEach((btn) => btn.addEventListener('click', () => {
         const nicheEl = $('creator-niche-select');
         onApply('set_creator_channel_policy', { policy: btn.dataset.creatorPolicy, niche: (nicheEl && nicheEl.value) || '' });
@@ -949,10 +978,10 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         <td class="num">${esc(i.loan_text || '—')}</td>
         <td>
           <div class="action-row">
-            ${!i.is_primary ? `<button class="cmd-btn" data-prop-act="toggle_property_rental" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Аренда' : 'Rental')}</button>` : ''}
+            <button class="cmd-btn" data-prop-act="toggle_property_rental" data-prop-id="${esc(i.entity_id)}" data-prop-primary="${i.is_primary ? '1' : '0'}" data-prop-agency="${i.managed_by_agency ? '1' : '0'}" type="button">${esc(i.is_primary ? (ru ? 'Сдать в аренду' : 'List as Rental') : (ru ? 'Сделать основным' : 'Set Primary'))}</button>
             <button class="cmd-btn" data-prop-act="repair_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Ремонт' : 'Repair')}</button>
             <button class="cmd-btn" data-prop-act="renovate_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Реновация' : 'Renovate')}</button>
-            <button class="cmd-btn" data-prop-act="sell_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Sell')}</button>
+            <button class="cmd-btn cmd-danger" data-prop-act="sell_property" data-prop-id="${esc(i.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Sell')}</button>
           </div>
         </td>
       </tr>`),
@@ -1158,11 +1187,31 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
         use_mode: pqMeta.use_mode || 'primary',
       });
     }));
-    el.querySelectorAll('[data-prop-act]').forEach((btn) => btn.addEventListener('click', () => {
+    el.querySelectorAll('[data-prop-act]').forEach((btn) => btn.addEventListener('click', async () => {
       const act = btn.dataset.propAct;
       const pid = Number(btn.dataset.propId);
       if (act === 'renovate_property') onApply(act, { property_id: pid, target_level: 1 });
-      else onApply(act, { property_id: pid });
+      else if (act === 'toggle_property_rental') {
+        const isPrimary = btn.dataset.propPrimary === '1';
+        const managed = btn.dataset.propAgency === '1';
+        onApply(act, {
+          property_id: pid,
+          is_primary: !isPrimary,
+          use_mode: isPrimary ? 'rental' : 'primary',
+          managed_by_agency: managed,
+        });
+      } else if (act === 'sell_property') {
+        const ok = await confirmDialog({
+          title: ru ? 'Продать недвижимость?' : 'Sell Property?',
+          body: ru ? 'Объект будет продан по рыночной цене за вычетом остатка ипотеки и комиссии.' : 'This property will be sold at market value, settling any attached mortgage balance.',
+          confirmLabel: ru ? 'Продать' : 'Sell Property',
+          cancelLabel: ru ? 'Отмена' : 'Cancel',
+          danger: true,
+        });
+        if (ok) onApply(act, { property_id: pid });
+      } else {
+        onApply(act, { property_id: pid });
+      }
     }));
     el.querySelectorAll('[data-alt-dwelling]').forEach((btn) => btn.addEventListener('click', () => onApply('switch_alternative_dwelling', { mode: btn.dataset.altDwelling })));
     el.querySelectorAll('[data-reno-prop]').forEach((btn) => btn.addEventListener('click', () => onApply('renovate_property_room', { property_id: Number(btn.dataset.renoProp), room_kind: btn.dataset.renoRoom })));
@@ -1172,7 +1221,7 @@ export function renderLifeGroup(sub, views, onApply, onOpenActions, extraHandler
   }
 }
 
-export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply, onOpenActions) {
+export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply, onOpenActions, extraHandlers = {}) {
   const ru = state.lang === 'ru';
   const age = Number((state.bundle && state.bundle.overview && state.bundle.overview.age_years) || 0);
   document.querySelectorAll('[data-money-sub]').forEach((b) => {
@@ -1214,7 +1263,12 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
             : `<span class="pill">${icon('lock', 'ico-xs')} 18+</span>`}
         </div>`;
       el.querySelectorAll('[data-biz-start]').forEach((btn) => btn.addEventListener('click', () => {
-        if (onApply) onApply('start_business', { name: ru ? 'Новое предприятие' : 'New Venture', sector_id: 'services', initial_capital: 2500000 });
+        if (extraHandlers && typeof extraHandlers.onOpenBusinessLaunch === 'function') {
+          extraHandlers.onOpenBusinessLaunch();
+          return;
+        }
+        const cityId = Number((state.bundle && state.bundle.overview && state.bundle.overview.city_id) || 1);
+        if (onApply) onApply('start_business', { name: ru ? 'Новое предприятие' : 'New Venture', city_id: cityId, sector_id: 'tech', seed_capital: 2500000 });
       }));
       return;
     }
@@ -1254,29 +1308,44 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
           <td class="num pos">${esc(formatMoney(b.owner_equity))}</td>
           <td>
             <div class="action-row">
-              <button class="cmd-btn" data-biz-cmd="set_business_levers" data-biz-id="${esc(b.entity_id)}" data-biz-hc="${esc(String((b.headcount || 1) + 1))}" type="button">${esc(ru ? 'Рычаги' : 'Levers')}</button>
+              <button class="cmd-btn" data-biz-cmd="set_business_levers" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Рычаги и штат' : 'Levers & Staff')}</button>
+              <button class="cmd-btn" data-biz-cmd="inject_business_capital" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Капитал' : 'Inject Capital')}</button>
               <button class="cmd-btn" data-biz-cmd="take_business_debt" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Кредит' : 'Debt')}</button>
               <button class="cmd-btn" data-biz-cmd="raise_funding_round" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Раунд' : 'Raise Round')}</button>
               <button class="cmd-btn" data-biz-cmd="take_company_public" data-biz-id="${esc(b.entity_id)}" type="button">IPO</button>
-              <button class="cmd-btn" data-biz-cmd="exit_business" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Exit')}</button>
+              <button class="cmd-btn cmd-danger" data-biz-cmd="exit_business" data-biz-id="${esc(b.entity_id)}" type="button">${esc(ru ? 'Продать' : 'Exit')}</button>
             </div>
           </td>
         </tr>`).join('')}</tbody></table></div>${hospCards}`;
     el.querySelectorAll('[data-biz-start]').forEach((btn) => btn.addEventListener('click', () => {
-      if (onApply) onApply('start_business', { name: ru ? 'Новое предприятие' : 'New Venture', sector_id: 'services', initial_capital: 2500000 });
+      if (extraHandlers && typeof extraHandlers.onOpenBusinessLaunch === 'function') {
+        extraHandlers.onOpenBusinessLaunch();
+        return;
+      }
+      const cityId = Number((state.bundle && state.bundle.overview && state.bundle.overview.city_id) || 1);
+      if (onApply) onApply('start_business', { name: ru ? 'Новое предприятие' : 'New Venture', city_id: cityId, sector_id: 'tech', seed_capital: 2500000 });
     }));
     if (onApply) {
-      el.querySelectorAll('[data-biz-cmd]').forEach((btn) => btn.addEventListener('click', () => {
+      el.querySelectorAll('[data-biz-cmd]').forEach((btn) => btn.addEventListener('click', async () => {
         const cmd = btn.dataset.bizCmd;
         const bid = Number(btn.dataset.bizId);
-        if (cmd === 'set_business_levers') {
-          onApply(cmd, {
+        const biz = items.find((x) => Number(x.entity_id) === bid) || null;
+        if (cmd === 'set_business_levers' || cmd === 'inject_business_capital') {
+          if (extraHandlers && typeof extraHandlers.onOpenBusinessLevers === 'function' && biz) {
+            extraHandlers.onOpenBusinessLevers(biz, cmd === 'inject_business_capital');
+            return;
+          }
+          if (cmd === 'inject_business_capital') {
+            onApply('inject_business_capital', { business_id: bid, amount: 1000000 });
+            return;
+          }
+          onApply('set_business_levers', {
             business_id: bid,
-            headcount: Number(btn.dataset.bizHc || 2),
-            pricing_lever: 0.05,
-            marketing_lever: 0.1,
-            reinvest_lever: 0.2,
-            has_gm: false,
+            headcount: Number((biz && biz.headcount) || 1) + 1,
+            pricing_lever: Number((biz && biz.pricing_lever) ?? 0),
+            marketing_lever: Number((biz && biz.marketing_lever) ?? 0.1),
+            reinvest_lever: Number((biz && biz.reinvest_lever) ?? 0.2),
+            has_gm: Boolean(biz && biz.has_gm),
           });
         } else if (cmd === 'take_business_debt') {
           onApply(cmd, { business_id: bid, amount: 5000000 });
@@ -1285,7 +1354,14 @@ export function renderMoneyGroup(sub, pf, markets, views, onSelectTrade, onApply
         } else if (cmd === 'take_company_public') {
           onApply(cmd, { business_id: bid, secondary_sell_pct: 10 });
         } else if (cmd === 'exit_business') {
-          onApply(cmd, { business_id: bid });
+          const ok = await confirmDialog({
+            title: ru ? 'Продать или закрыть бизнес?' : 'Exit Business?',
+            body: ru ? 'Компания будет продана или ликвидирована, а ваша доля переведена в ликвидные средства.' : 'This venture will be exited and your owner equity settled to cash.',
+            confirmLabel: ru ? 'Продать бизнес' : 'Exit Business',
+            cancelLabel: ru ? 'Отмена' : 'Cancel',
+            danger: true,
+          });
+          if (ok) onApply(cmd, { business_id: bid });
         }
       }));
       el.querySelectorAll('[data-hosp-biz]').forEach((btn) => btn.addEventListener('click', () => {
@@ -1409,7 +1485,7 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
     const q = (state.macroSearch || '').trim().toLowerCase();
     const list = (countries || []).filter((c) => !q || String(c.name || '').toLowerCase().includes(q) || String(c.iso3 || '').toLowerCase().includes(q) || String(c.region || '').toLowerCase().includes(q));
     const rows = list.map((c) => `
-      <tr data-pick-country="${esc(c.iso3)}" style="cursor:pointer;">
+      <tr data-pick-country="${esc(c.iso3)}" class="u-pointer">
         <td class="bold">${esc(c.iso3)}</td>
         <td>${esc(c.name)} ${c.active ? `<span class="badge pos">${esc(ru ? 'Живая' : 'Live')}</span>` : ''}</td>
         <td>${esc(String(c.currency || '').toUpperCase())}</td>
@@ -1420,8 +1496,8 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
         <td class="num">${Math.round(c.stability || 0)}</td>
       </tr>`).join('');
     el.innerHTML = `
-      <div class="sub-nav-inline" style="justify-content:space-between;align-items:center;">
-        <input id="macro-country-search" class="text-input" type="search" value="${esc(state.macroSearch || '')}" placeholder="${esc(ru ? 'Поиск среди 186 стран по названию, ISO3 или региону…' : 'Search 186 countries by name, ISO3, or region…')}" style="max-width:340px;" />
+      <div class="sub-nav-inline u-flex-between">
+        <input id="macro-country-search" class="text-input u-mw-340" type="search" value="${esc(state.macroSearch || '')}" placeholder="${esc(ru ? 'Поиск среди 186 стран по названию, ISO3 или региону…' : 'Search 186 countries by name, ISO3, or region…')}" />
         <span class="muted small-note">${list.length} / ${(countries || []).length} ${esc(ru ? 'стран' : 'countries')}</span>
       </div>
       <div class="data-table-wrap"><table class="data-table"><thead><tr><th>ISO3</th><th>${esc(ru ? 'Страна' : 'Country')}</th><th>${esc(ru ? 'Вал.' : 'Ccy')}</th><th class="num">${esc(ru ? 'ВВП' : 'GDP')}</th><th class="num">${esc(ru ? 'ИПЦ' : 'CPI')}</th><th class="num">${esc(ru ? 'Ставка' : 'Rate')}</th><th class="num">${esc(ru ? 'Безраб.' : 'Unemp')}</th><th class="num">${esc(ru ? 'Стаб.' : 'Stability')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -1437,6 +1513,7 @@ export function renderWorldGroup(sub, countries, views, onApply, onSelectMapISO,
     el.querySelectorAll('[data-pick-country]').forEach((tr) => {
       tr.addEventListener('click', () => {
         state.mapSelectedIso = tr.dataset.pickCountry;
+        state.worldSub = 'map';
         renderWorldGroup('map', countries, views, onApply, onSelectMapISO, onOpenActions);
       });
     });
@@ -1589,7 +1666,7 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
           <div class="typology-layout">
             <div class="emblem-box">
               ${buildTypologyEmblemSVG(grain.centroid_axes, null, darkMode)}
-              <div class="small-note bold typo-code-badge" title="${esc(explainTypologyCode(grain.centroid_archetype, state.lang))}" style="text-align:center;">${esc(grain.centroid_archetype)} · ${esc(grain.centroid_name)}</div>
+              <div class="small-note bold typo-code-badge u-center" title="${esc(explainTypologyCode(grain.centroid_archetype, state.lang))}">${esc(grain.centroid_archetype)} · ${esc(grain.centroid_name)}</div>
             </div>
             <div class="typology-axes-col">
               <div class="small-note">${esc(grain.centroid_desc || '')}</div>
@@ -1632,7 +1709,7 @@ export function renderPeopleGroup(sub, contacts, views, onApply) {
           const hl = Array.isArray(p.highlights) ? p.highlights : [];
           vInsp.innerHTML = `
             <div class="typology-layout">
-              <div class="emblem-box" style="max-width:96px;">${buildTypologyEmblemSVG(pAxes, null, darkMode)}</div>
+              <div class="emblem-box u-mw-96">${buildTypologyEmblemSVG(pAxes, null, darkMode)}</div>
               <div class="typology-axes-col">
                 <div class="kv-row"><strong>${esc(p.full_name || p.full_name_en)}</strong><span class="pill pill-accent typo-code-badge" title="${esc(explainTypologyCode(p.archetype_code || p.archetype_id, state.lang))}">${esc(p.archetype_code || p.archetype_id || '')} ${esc(p.archetype_name || '')}</span></div>
                 <div class="muted small-note">${esc(p.birth_country_iso3)} → ${esc(p.final_country_iso3)} · ${p.birth_year || ''}–${p.end_year || ''} · ${esc(formatAge(p.age_years || 0, state.lang))} · ${esc(typeof p.peak_net_worth === 'string' ? p.peak_net_worth : formatMoney(p.peak_net_worth))}</div>

@@ -107,7 +107,7 @@ function fillSelectOptions(id, opts) {
 
 export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handlers) {
   const ru = state.lang === 'ru';
-  const mode = state.launchMode || 'custom_birth';
+  const mode = state.launchMode || 'random_birth';
   document.querySelectorAll('[data-launch-tab]').forEach((b) => {
     const active = b.dataset.launchTab === mode;
     b.classList.toggle('active', active);
@@ -122,10 +122,11 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
     if (el) el.classList.toggle('hidden', m !== mode);
   });
 
-  // 1. Random Birth Regions
+  // 1. Random Birth Regions (UP-76: exclude legacy core_6 region completely)
   const regWrap = $('launch-regions-list');
   if (regWrap && catalog && Array.isArray(catalog.regions)) {
-    regWrap.innerHTML = catalog.regions.map((r) => `
+    const cleanRegions = catalog.regions.filter((r) => r && r.key !== 'core_6');
+    regWrap.innerHTML = cleanRegions.map((r) => `
       <button type="button" class="launch-region-card ${state.launchRegion === r.key ? 'selected' : ''}" data-region-key="${esc(r.key)}">
         <div class="bold">${esc(r.label)}</div>
         <div class="muted small-note">${esc(String(r.country_count))} ${esc(ru ? 'стран' : 'countries')} · ${esc(String(r.city_count))} ${esc(ru ? 'городов' : 'cities')}</div>
@@ -217,10 +218,13 @@ export function renderLaunchModal(catalog, packsInfo, weekly, timelines, handler
     });
   }
 
-  // 4. Right Column: Weekly Challenge Card
+  // 4. Right Column: Weekly Challenge Card (clean short summary + Copy Code button instead of 160-char raw dump)
   const wkSum = $('launch-weekly-summary');
   if (wkSum && weekly) {
-    wkSum.textContent = `${weekly.title || (ru ? 'Испытание недели' : 'Weekly Challenge')} · ${weekly.code || ''} · ${ru ? 'Сид' : 'Seed'} #${weekly.seed || ''}${weekly.ironman ? (ru ? ' · Железная воля' : ' · Ironman') : ''}`;
+    const wkTag = weekly.week_id ? `${weekly.week_id} · ` : '';
+    const shortCode = weekly.code && weekly.code.length > 22 ? `${weekly.code.slice(0, 18)}…` : (weekly.code || '');
+    wkSum.textContent = `${wkTag}${weekly.title || (ru ? 'Испытание недели' : 'Weekly Challenge')}${shortCode ? ` · ${shortCode}` : ''}${weekly.ironman ? (ru ? ' · Железная воля' : ' · Ironman') : ''}`;
+    wkSum.title = weekly.code || '';
   }
 
   // 5. Right Column: Continue Saved Life

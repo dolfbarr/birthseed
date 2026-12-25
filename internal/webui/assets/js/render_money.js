@@ -3,6 +3,7 @@
 import { state } from './state.js';
 import { esc, formatMoney, formatMonths, renderSkeleton } from './format.js';
 import { t, icon, humanizeEnum, infoTip } from './i18n_ui.js';
+import { confirmDialog } from './ui_kit.js';
 import {
   buildCashflowWaterfallSVG,
   buildBalanceSheetDonutSVG,
@@ -33,6 +34,11 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply) {
   };
 
   let taxHTML = '';
+  const allMarkets = Array.isArray(state.fullMarkets) && state.fullMarkets.length
+    ? state.fullMarkets
+    : ((state.bundle && state.bundle.markets) || []);
+  const heldMarkets = allMarkets.filter((mk) => Number(mk.held_shares || 0) > 0 && Number(mk.entity_id || 0) > 0);
+  const harvestTarget = heldMarkets.slice().sort((a, b) => Number(a.change_1m_pct || 0) - Number(b.change_1m_pct || 0))[0] || null;
   if (taxData) {
     const tm = taxData.meta || {};
     const brackets = taxData.items || [];
@@ -63,7 +69,7 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply) {
           </table>
         </div>
         <div class="action-row">
-          <button class="cmd-btn" data-money-act="harvest_tax_loss" type="button">${esc(t('money.tax_harvest'))}</button>
+          <button class="cmd-btn" data-money-act="harvest_tax_loss" data-market-id="${esc(harvestTarget ? String(harvestTarget.entity_id) : '')}" ${harvestTarget ? '' : 'disabled'} title="${esc(harvestTarget ? `${harvestTarget.ticker || harvestTarget.name}` : (ru ? 'Нет позиций с убытком для зачёта' : 'No held market position eligible for tax-loss harvesting'))}" type="button">${esc(t('money.tax_harvest'))}</button>
         </div>
       </div>`;
   }
@@ -129,7 +135,8 @@ export function renderCashflowAndTaxView(wrap, cfData, taxData, onApply) {
   wrap.querySelectorAll('[data-money-act]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (btn.dataset.moneyAct === 'harvest_tax_loss' && onApply) {
-        onApply('modern:cmd:harvest_tax_loss', {});
+        const mid = Number(btn.dataset.marketId || 0);
+        if (mid > 0) onApply('modern:cmd:harvest_tax_loss', { market_id: mid });
       }
     });
   });
@@ -148,6 +155,16 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
   const range = state.trajRange || 60;
   const age = Number((state.bundle && state.bundle.overview && state.bundle.overview.age_years) || 0);
   const isAdult = age >= 18;
+  const vis = (state.bundle && state.bundle.ui_visibility) || {};
+  const debtMinor = Math.abs(Number((bm.total_debt && bm.total_debt.minor_units) || 0));
+  const showTotalDebt = vis.show_total_debt !== undefined ? Boolean(vis.show_total_debt) : (debtMinor > 0 || loans.length > 0);
+  const ownedProps = ((state.domainViews && state.domainViews.housing && state.domainViews.housing.items) || [])
+    .filter((i) => i.kind === 'property' && Number(i.entity_id || 0) > 0);
+  const helocPropId = Number(
+    (ownedProps[0] && ownedProps[0].entity_id)
+    || ((loans.find((l) => Number(l.property_id || 0) > 0) || {}).property_id)
+    || 0,
+  );
 
   const loanRows = loans.map((ln) => `
     <tr>
@@ -171,7 +188,7 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
     <div class="kpi-strip">
       <div class="kpi-box"><div class="kpi-lbl">${esc(t('top.networth'))}</div><div class="kpi-val pos">${esc(formatMoney(bm.net_worth))}</div></div>
       <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.total_assets'))}</div><div class="kpi-val accent">${esc(formatMoney(bm.total_assets))}</div></div>
-      <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.debt'))}</div><div class="kpi-val warn">${esc(formatMoney(bm.total_debt))}</div></div>
+      ${showTotalDebt ? `<div class="kpi-box"><div class="kpi-lbl">${esc(t('money.debt'))}</div><div class="kpi-val warn">${esc(formatMoney(bm.total_debt))}</div></div>` : ''}
       <div class="kpi-box"><div class="kpi-lbl">${esc(t('money.loans_title'))}</div><div class="kpi-val">${loans.length}</div></div>
     </div>
     <div class="card">
@@ -200,9 +217,9 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
             <button class="cmd-btn" data-credit-act="repay_credit_line" type="button">${esc(ru ? 'Погасить линию $5K' : 'Repay Credit Line $5K')}</button>
             <button class="cmd-btn" data-credit-act="sbloc" type="button">${esc(t('money.draw_sbloc'))}</button>
             <button class="cmd-btn" data-credit-act="repay_sbloc" type="button">${esc(ru ? 'Погасить SBLOC' : 'Repay SBLOC')}</button>
-            <button class="cmd-btn" data-credit-act="heloc" type="button">${esc(t('money.draw_heloc'))}</button>
+            <button class="cmd-btn" data-credit-act="heloc" data-heloc-prop="${esc(String(helocPropId))}" ${helocPropId > 0 ? '' : 'disabled'} title="${esc(helocPropId > 0 ? '' : (ru ? 'Требуется собственная недвижимость' : 'Requires an owned property'))}" type="button">${esc(t('money.draw_heloc'))}</button>
             ${age >= 65 ? `<button class="cmd-btn" data-credit-act="reverse_mortgage" type="button">${esc(t('money.reverse_mortgage'))}</button>` : ''}
-            <button class="cmd-btn" data-credit-act="file_bankruptcy" type="button">${esc(ru ? 'Банкротство' : 'File Bankruptcy')}</button>
+            <button class="cmd-btn cmd-danger" data-credit-act="file_bankruptcy" type="button">${esc(ru ? 'Банкротство' : 'File Bankruptcy')}</button>
           </div>` : `<span class="pill">${icon('lock', 'ico-xs')} ${esc(ru ? 'Кредитование с 18 лет' : 'Credit unlocks at 18+')}</span>`}
       </div>
       <div class="data-table-wrap">
@@ -230,16 +247,27 @@ export function renderBalanceAndLoansView(wrap, balData, loansData, onApply, onO
     });
   });
   wrap.querySelectorAll('[data-credit-act]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       if (!onApply) return;
       const act = btn.dataset.creditAct;
       if (act === 'sbloc') onApply('draw_sbloc', { amount: 5000000 });
       else if (act === 'repay_sbloc') onApply('repay_sbloc', { amount: 5000000 });
       else if (act === 'draw_credit_line') onApply('draw_credit_line', { amount: 500000 });
       else if (act === 'repay_credit_line') onApply('repay_credit_line', { amount: 500000 });
-      else if (act === 'heloc') onApply('modern:cmd:draw_heloc', { amount: 5000000 });
-      else if (act === 'reverse_mortgage') onApply('open_reverse_mortgage', {});
-      else if (act === 'file_bankruptcy') onApply('file_bankruptcy', {});
+      else if (act === 'heloc') {
+        const pid = Number(btn.dataset.helocProp || 0);
+        if (pid > 0) onApply('modern:cmd:draw_heloc', { property_id: pid, amount: 5000000 });
+      } else if (act === 'reverse_mortgage') onApply('open_reverse_mortgage', {});
+      else if (act === 'file_bankruptcy') {
+        const ok = await confirmDialog({
+          title: ru ? 'Подать на банкротство?' : 'File for Bankruptcy?',
+          body: ru ? 'Банкротство спишет часть долгов, но серьёзно снизит кредитный рейтинг и затронет активы.' : 'Filing for bankruptcy restructures debts but severely impacts your credit score and eligible assets.',
+          confirmLabel: ru ? 'Подать на банкротство' : 'File Bankruptcy',
+          cancelLabel: ru ? 'Отмена' : 'Cancel',
+          danger: true,
+        });
+        if (ok) onApply('file_bankruptcy', {});
+      }
     });
   });
 }

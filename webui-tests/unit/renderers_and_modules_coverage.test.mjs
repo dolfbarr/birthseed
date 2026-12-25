@@ -220,12 +220,12 @@ test('format.js skeletons, button loading, months, RPC error & state helpers', (
   recordTrajectoryPoint(2, '2026-02', 120000n, 86, 14, { age: 25 });
 });
 
-test('desktop_chrome.js mounts frameless titlebar, invokes Electron IPC & switches lang', () => {
+test('desktop_chrome.js integrates window controls into topbar, invokes Electron IPC & switches lang', () => {
   const folderBtn = ensureEl('desktop-folder-btn', 'button');
   updateDesktopChromeLang('ru');
-  assert.equal(folderBtn.textContent, 'Сохранения');
+  assert.match(folderBtn.title, /сохранен/i);
   updateDesktopChromeLang('en');
-  assert.equal(folderBtn.textContent, 'Saves');
+  assert.match(folderBtn.title, /save directory/i);
   if (themeCb) {
     state.theme = 'auto';
     themeCb('dark');

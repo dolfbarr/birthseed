@@ -5,6 +5,9 @@ import {
   UI_COPY,
   $,
   showToast,
+  pushNotification,
+  markAllNotificationsRead,
+  updateNotificationBadge,
   setTheme,
   markTabsDirty,
   recordTrajectoryPoint,
@@ -26,7 +29,14 @@ import { updateDesktopChromeLang } from './desktop_chrome.js';
 import { rpc } from './rpc.js';
 import { t, humanizeEnum } from './i18n_ui.js';
 import { buildPrintableLifeAlbumHTML } from './render_viz.js';
-import { renderHUDAndDossier, renderTrajectorySVG, renderMiniMarkets, renderVitals } from './render_hud.js';
+import {
+  renderHUDAndDossier,
+  renderTrajectorySVG,
+  renderMiniMarkets,
+  renderVitals,
+  renderVitalsModal,
+  renderRegimeBanner,
+} from './render_hud.js';
 import {
   renderInterrupts,
   renderChronicle,
@@ -46,6 +56,10 @@ import {
   renderDynamicSettingsOptions,
   renderCommandCatalog,
   renderStructuredPreview,
+  renderMainMenu,
+  renderSaveLoadModal,
+  renderActiveProcesses,
+  renderNotificationsDrawer,
 } from './render_panels.js';
 import {
   renderLaunchModal,
@@ -55,6 +69,192 @@ import {
   renderStudioPresetsSelect,
 } from './render_launch.js';
 import { renderReplayVerifyReport, renderLicensesModalText } from './render_tools.js';
+
+const VISIBILITY_SUBTAB_MAP = [
+  { key: 'life.career', tab: 'life', sub: 'career', sel: '[data-life-sub="career"]' },
+  { key: 'life.housing', tab: 'life', sub: 'housing', sel: '[data-life-sub="housing"]' },
+  { key: 'money.cashflow', tab: 'money', sub: 'cashflow', sel: '[data-money-sub="cashflow"]' },
+  { key: 'money.balance', tab: 'money', sub: 'balance', sel: '[data-money-sub="balance"]' },
+  { key: 'money.markets', tab: 'money', sub: 'markets', sel: '[data-money-sub="markets"]' },
+  { key: 'money.businesses', tab: 'money', sub: 'businesses', sel: '[data-money-sub="businesses"]' },
+  { key: 'money.fo', tab: 'money', sub: 'fo', sel: '[data-money-sub="fo"]' },
+  { key: 'money.planners', tab: 'money', sub: 'planners', sel: '[data-money-sub="planners"]' },
+  { key: 'money.ledger', tab: 'money', sub: 'ledger', sel: '[data-money-sub="ledger"]' },
+  { key: 'world.mobility', tab: 'world', sub: 'mobility', sel: '[data-world-sub="mobility"]' },
+  { key: 'world.geo', tab: 'world', sub: 'geo', sel: '[data-world-sub="geo"]' },
+  { key: 'world.remit', tab: 'world', sub: 'remit', sel: '[data-world-sub="remit"]' },
+  { key: 'people.secrets', tab: 'people', sub: 'secrets', sel: '[data-people-sub="secrets"]' },
+  { key: 'people.crime', tab: 'people', sub: 'crime', sel: '[data-people-sub="crime"]' },
+  { key: 'people.civic', tab: 'people', sub: 'civic', sel: '[data-people-sub="civic"]' },
+  { key: 'people.items', tab: 'people', sub: 'items', sel: '[data-people-sub="items"]' },
+  { key: 'people.legacy.estate', tab: 'people', sub: 'legacy', legacySub: 'estate', sel: '[data-legacy-sub="estate"]' },
+  { key: 'people.legacy.retirement', tab: 'people', sub: 'legacy', legacySub: 'retirement', sel: '[data-legacy-sub="retirement"]' },
+];
+
+export function isPanelUnlocked(panelKey) {
+  const vis = state.bundle && state.bundle.ui_visibility;
+  if (!vis || !Array.isArray(vis.unlocked_panels)) return true;
+  if (panelKey === 'people.crime' && state.contentFilter === 'classroom') return false;
+  return vis.unlocked_panels.includes(panelKey);
+}
+
+function setUnlockDot(el, show) {
+  if (!el) return;
+  let dot = el.querySelector('.unlock-dot');
+  if (show) {
+    if (!dot) {
+      dot = document.createElement('span');
+      dot.className = 'unlock-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      el.appendChild(dot);
+    }
+  } else if (dot) {
+    dot.remove();
+  }
+}
+
+export function markPanelsSeen(panelKeys) {
+  const keys = (Array.isArray(panelKeys) ? panelKeys : [panelKeys]).filter((k) => {
+    if (!k || state.seenPanelsInFlight.has(k)) return false;
+    const vis = state.bundle && state.bundle.ui_visibility;
+    return Boolean(vis && Array.isArray(vis.new_unlocks) && vis.new_unlocks.includes(k));
+  });
+  if (!keys.length) return;
+  const vis = state.bundle && state.bundle.ui_visibility;
+  if (vis && Array.isArray(vis.new_unlocks)) {
+    vis.new_unlocks = vis.new_unlocks.filter((k) => !keys.includes(k));
+  }
+  keys.forEach((k) => state.seenPanelsInFlight.add(k));
+  rpc('ui.mark_panels_seen', { panels: keys })
+    .catch(() => {})
+    .finally(() => {
+      keys.forEach((k) => state.seenPanelsInFlight.delete(k));
+    });
+}
+
+export function applyUIVisibility(vis) {
+  if (!vis || !Array.isArray(vis.unlocked_panels)) return;
+  const unlocked = new Set(vis.unlocked_panels);
+  const newUnlocks = new Set(Array.isArray(vis.new_unlocks) ? vis.new_unlocks : []);
+
+  // Track newly unlocked panels across ticks to log high-signal notifications (UP-46 / UP-67)
+  if (state.prevUnlockedSet.size > 0) {
+    for (const key of unlocked) {
+      if (!state.prevUnlockedSet.has(key)) {
+        const subKey = `sub.${key.split('.').pop()}`;
+        const lbl = t(subKey, humanizeEnum(key.split('.').pop()));
+        pushNotification(
+          state.lang === 'ru' ? `Открыт новый раздел: ${lbl}` : `New section unlocked: ${lbl}`,
+          'milestone',
+          'unlock',
+        );
+      }
+    }
+  }
+  state.prevUnlockedSet = new Set(unlocked);
+
+  // Sidebar finance card (UP-15: hidden for minors with $0 cash/assets/debt)
+  const finCard = $('sidebar-finance-block');
+  if (finCard && vis.show_finance_sidebar !== undefined) {
+    finCard.classList.toggle('hidden', !vis.show_finance_sidebar);
+  }
+
+  // Primary Money tab visibility
+  const moneyTab = $('tab-money');
+  if (moneyTab) {
+    moneyTab.classList.toggle('hidden', !unlocked.has('money'));
+  }
+
+  // Subtabs visibility & unlock dots + parent tab rollup
+  const parentHasNew = { story: false, life: false, money: false, world: false, people: false };
+  for (const entry of VISIBILITY_SUBTAB_MAP) {
+    const isClassroomBlocked = entry.key === 'people.crime' && state.contentFilter === 'classroom';
+    const ok = unlocked.has(entry.key) && !isClassroomBlocked;
+    const btn = document.querySelector(entry.sel);
+    if (btn) {
+      btn.classList.toggle('hidden', !ok);
+      const isNew = ok && newUnlocks.has(entry.key);
+      setUnlockDot(btn, isNew);
+      if (isNew) parentHasNew[entry.tab] = true;
+    }
+  }
+  if (newUnlocks.has('money') && unlocked.has('money')) parentHasNew.money = true;
+  if (newUnlocks.has('life.education.university')) {
+    setUnlockDot(document.querySelector('[data-life-sub="education"]'), true);
+    parentHasNew.life = true;
+  }
+  if (newUnlocks.has('people.social.dating') || newUnlocks.has('people.social.joint_budget')) {
+    setUnlockDot(document.querySelector('[data-people-sub="social"]'), true);
+    parentHasNew.people = true;
+  }
+  if (newUnlocks.has('people.kinship.parenting') || newUnlocks.has('people.kinship.elder_care')) {
+    setUnlockDot(document.querySelector('[data-people-sub="kinship"]'), true);
+    parentHasNew.people = true;
+  }
+
+  ['story', 'life', 'money', 'world', 'people'].forEach((tabId) => {
+    setUnlockDot($(`tab-${tabId}`), Boolean(parentHasNew[tabId]));
+  });
+
+  // Auto-fallback if currently active tab or subtab became hidden
+  if (state.activeTab === 'money' && !unlocked.has('money')) {
+    state.activeTab = 'story';
+    document.querySelectorAll('#primary-tablist .center-tab').forEach((b) => {
+      const on = b.dataset.tab === 'story';
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.setAttribute('tabindex', on ? '0' : '-1');
+    });
+    ['story', 'life', 'money', 'world', 'people'].forEach((k) => {
+      const p = $(`panel-${k}`);
+      if (p) p.classList.toggle('hidden', k !== 'story');
+    });
+  }
+  if (state.activeTab === 'life' && ((state.lifeSub === 'career' && !unlocked.has('life.career')) || (state.lifeSub === 'housing' && !unlocked.has('life.housing')))) {
+    state.lifeSub = 'profile';
+  }
+  if (state.activeTab === 'money') {
+    const curKey = `money.${state.moneySub}`;
+    if (!unlocked.has(curKey)) {
+      const firstOpen = ['cashflow', 'balance', 'markets', 'businesses', 'fo', 'planners', 'ledger'].find((s) => unlocked.has(`money.${s}`));
+      if (firstOpen) state.moneySub = firstOpen;
+    }
+  }
+  if (state.activeTab === 'world') {
+    const curKey = `world.${state.worldSub}`;
+    if (['mobility', 'geo', 'remit'].includes(state.worldSub) && !unlocked.has(curKey)) {
+      state.worldSub = 'map';
+    }
+  }
+  if (state.activeTab === 'people') {
+    const curKey = `people.${state.peopleSub}`;
+    if (['secrets', 'crime', 'civic', 'items'].includes(state.peopleSub) && (!unlocked.has(curKey) || (state.peopleSub === 'crime' && state.contentFilter === 'classroom'))) {
+      state.peopleSub = 'social';
+    }
+    if (state.peopleSub === 'legacy') {
+      if (state.legacySub === 'estate' && !unlocked.has('people.legacy.estate')) state.legacySub = 'hof';
+      if (state.legacySub === 'retirement' && !unlocked.has('people.legacy.retirement')) state.legacySub = 'hof';
+    }
+  }
+}
+
+function trackCompletedActiveProcesses(bundle) {
+  const procs = (bundle && Array.isArray(bundle.active_processes)) ? bundle.active_processes : [];
+  const nextMap = new Map();
+  procs.forEach((p) => { if (p && p.id) nextMap.set(p.id, p); });
+  if (state.prevProcessMap.size > 0) {
+    for (const [id, prev] of state.prevProcessMap.entries()) {
+      if (!nextMap.has(id) && prev && Number(prev.months_remaining || 0) <= 2) {
+        const msg = state.lang === 'ru'
+          ? `Завершено: ${prev.title || humanizeEnum(prev.kind)}`
+          : `Completed: ${prev.title || humanizeEnum(prev.kind)}`;
+        pushNotification(msg, 'milestone', 'process');
+        showToast(msg, false, 'milestone');
+      }
+    }
+  }
+  state.prevProcessMap = nextMap;
+}
 
 function isSeqError(err) {
   return Boolean(err && (err.code === -32002 || err.code === -32004));
@@ -70,6 +270,7 @@ function updatePlayButtonUI() {
 }
 
 export function stopAutoPlay(preserveResume = false) {
+  const wasPlaying = state.playing;
   state.playing = false;
   if (!preserveResume) {
     state.resumePlayAfterInterrupt = false;
@@ -79,6 +280,9 @@ export function stopAutoPlay(preserveResume = false) {
     state.playTimer = null;
   }
   updatePlayButtonUI();
+  if (wasPlaying && state.bundle) {
+    renderAll({ forceCenter: true });
+  }
 }
 
 export function startAutoPlay() {
@@ -118,14 +322,20 @@ export function toggleAutoPlay() {
   startAutoPlay();
 }
 
-export function cyclePlaySpeed() {
+export function setPlaySpeed(speed) {
   const opts = [1, 2, 4, 8, 16];
-  const idx = opts.indexOf(Number(state.playSpeed || 1));
-  state.playSpeed = opts[(idx + 1) % opts.length];
+  const val = opts.includes(Number(speed)) ? Number(speed) : 1;
+  state.playSpeed = val;
   audioEngine.setConfig({ playSpeed: state.playSpeed });
   if ($('btn-speed')) $('btn-speed').textContent = `${state.playSpeed}x`;
   if ($('set-play-speed')) $('set-play-speed').value = String(state.playSpeed);
   savePrefs({ default_play_speed: state.playSpeed });
+}
+
+export function cyclePlaySpeed() {
+  const opts = [1, 2, 4, 8, 16];
+  const idx = opts.indexOf(Number(state.playSpeed || 1));
+  setPlaySpeed(opts[(idx + 1) % opts.length]);
 }
 
 export async function stepUntilBoundary() {
@@ -185,8 +395,12 @@ export async function refreshAutopilotStatus() {
     }
     const btn = $('btn-autopilot');
     const lbl = $('lbl-autopilot');
-    if (lbl) lbl.textContent = state.autopilotEnabled ? t('top.auto_on') : t('top.auto_off');
-    if (btn) btn.classList.toggle('cmd-primary', state.autopilotEnabled);
+    // UP-10: Keep label text constant ('Autopilot' / 'Автопилот') so toggling causes 0px topbar shift!
+    if (lbl) lbl.textContent = t('top.auto_off');
+    if (btn) {
+      btn.classList.toggle('cmd-primary', state.autopilotEnabled);
+      btn.setAttribute('aria-pressed', state.autopilotEnabled ? 'true' : 'false');
+    }
   } catch { /* ignore */ }
 }
 
@@ -201,24 +415,31 @@ export async function toggleAutopilot() {
   }, { silentToast: true });
   if (!ok) return;
   await refreshAutopilotStatus();
-  showToast(
-    state.autopilotEnabled
-      ? (state.lang === 'ru' ? 'Автопилот включён' : 'Autopilot enabled')
-      : (state.lang === 'ru' ? 'Автопилот выключен' : 'Autopilot paused'),
-  );
   // Auto-start Play cleanly when toggling Autopilot ON
   if (state.autopilotEnabled && !state.playing) {
     startAutoPlay();
   }
 }
 
+let saveCheckTimer = null;
 export async function saveActiveTimeline() {
   const btn = $('btn-save');
+  const lbl = $('lbl-save');
+  const ico = $('ico-save-use');
   setButtonLoading(btn, true);
   try {
     const res = await rpc('timeline.save', {});
     if (res && res.head_seq !== undefined) state.headSeq = res.head_seq;
-    showToast(t('top.saved'));
+    // UP-67: Replace synchronous "Saved" toast with inline #btn-save checkmark confirmation (1.5s)
+    if (lbl) lbl.textContent = t('top.saved');
+    if (ico) ico.setAttribute('href', 'icons.svg#i-check');
+    if (btn) btn.classList.add('is-saved');
+    clearTimeout(saveCheckTimer);
+    saveCheckTimer = setTimeout(() => {
+      if (lbl) lbl.textContent = t('top.save');
+      if (ico) ico.setAttribute('href', 'icons.svg#i-save');
+      if (btn) btn.classList.remove('is-saved');
+    }, 1500);
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   } finally {
@@ -329,10 +550,33 @@ function applyLocalizedChromeLabels() {
 
   updatePlayButtonUI();
   setText('lbl-next-event', t('top.next_event'));
-  setText('lbl-autopilot', state.autopilotEnabled ? t('top.auto_on') : t('top.auto_off'));
+  setText('lbl-autopilot', t('top.auto_off'));
   setText('lbl-actions', t('top.actions'));
-  setText('lbl-save', t('top.save'));
-  setText('lbl-launch', t('top.launch'));
+  if (!$('btn-save') || !$('btn-save').classList.contains('is-saved')) {
+    setText('lbl-save', t('top.save'));
+  }
+  setText('lbl-vitals-inspect', t('vitals.inspect'));
+  setText('dlg-vitals-title', t('vitals.title'));
+  setText('lbl-vit-tab-overview', t('vitals.tab.overview'));
+  setText('lbl-vit-tab-health', t('vitals.tab.health'));
+  setText('lbl-vit-tab-stress', t('vitals.tab.stress'));
+  setText('lbl-vit-tab-load', t('vitals.tab.load'));
+  setText('lbl-vit-tab-resilience', t('vitals.tab.resilience'));
+  setText('dlg-identity-title', t('identity.title'));
+  setText('dlg-biz-launch-title', t('biz.launch_title'));
+  setText('dlg-biz-levers-title', t('biz.levers_title'));
+  setText('main-menu-subtitle', t('menu.subtitle'));
+  setText('btn-menu-continue', t('menu.continue'));
+  setText('btn-menu-new-life', t('menu.new_life'));
+  setText('btn-menu-load', t('menu.load_life'));
+  setText('btn-menu-settings', t('menu.settings'));
+  setText('dlg-save-load-title', t('save_load.title'));
+  setText('btn-sl-quick-save', t('save_load.quick_save'));
+  setText('btn-sl-new-life', t('save_load.new_life'));
+  setText('lbl-in-progress', t('foot.in_progress'));
+  setText('lbl-in-progress-head', t('foot.in_progress'));
+  setText('lbl-notif-head', t('foot.notifications'));
+  setText('lbl-copy-weekly', ru ? 'Копировать код' : 'Copy Code');
 
   setText('lbl-tab-story', t('nav.story'));
   setText('lbl-tab-life', t('nav.life'));
@@ -388,14 +632,14 @@ function applyLocalizedChromeLabels() {
     if (opts[1]) opts[1].text = t('story.scope_dynasty');
   }
 
-  // Footer shortcuts & Refresh
+  // Footer shortcuts (UP-08 PC Strategy Keymap)
+  setText('lbl-foot-play', t('foot.play'));
   setText('lbl-foot-step', t('foot.step1'));
+  setText('lbl-foot-actions', t('foot.actions'));
+  setText('lbl-foot-save', t('foot.save'));
+  setText('lbl-foot-load', t('foot.load'));
   setText('lbl-foot-help', t('foot.help'));
-  setText('lbl-foot-launch', t('foot.new_life'));
-  setText('lbl-foot-log', t('foot.book_log'));
-  setText('lbl-foot-settings', t('foot.settings'));
   setText('dlg-shortcuts-title', t('help.title'));
-  setText('lbl-refresh', t('top.refresh'));
   setText('footer-seq', ru ? `Месяц ${(state.bundle && state.bundle.overview && state.bundle.overview.tick) || 0}` : `Month ${(state.bundle && state.bundle.overview && state.bundle.overview.tick) || 0}`);
 
   // Modals
@@ -529,7 +773,9 @@ function applyLocalizedChromeLabels() {
   updateDesktopChromeLang(state.lang);
 }
 
-export function renderAll() {
+let lastCenterRenderAt = 0;
+
+export function renderAll(opts = {}) {
   if (!state.bundle) return;
   const b = state.bundle;
   const ov = b.overview || {};
@@ -542,19 +788,41 @@ export function renderAll() {
   }
 
   applyLocalizedChromeLabels();
+  applyUIVisibility(b.ui_visibility);
+  trackCompletedActiveProcesses(b);
+  updateNotificationBadge();
+
   const settingsDlg = $('dlg-settings');
   if (!settingsDlg || !settingsDlg.open) {
     renderDynamicSettingsOptions();
   }
 
   renderHUDAndDossier(ov, pf);
+  renderRegimeBanner(b, navigateRouteTab);
+  renderActiveProcesses(b.active_processes || [], {
+    onJump: (route) => {
+      if ($('in-progress-popover')) $('in-progress-popover').classList.add('hidden');
+      navigateRouteTab(route);
+    },
+    onCancel: async (proc) => {
+      if (proc && proc.cancel_cmd) {
+        await applyCommand(proc.cancel_cmd, proc.cancel_payload || {});
+      }
+    },
+  });
+  if ($('notif-drawer') && !$('notif-drawer').classList.contains('hidden')) {
+    renderNotificationsDrawer(state.notifications, state.notifFilter);
+  }
   audioEngine.updateSimState({ ageYears: ov.age_years, alive: ov.alive, stress: ov.stress, iso3: ov.country_iso3 });
   if ($('btn-speed')) $('btn-speed').textContent = `${state.playSpeed || 1}x`;
 
   renderTrajectorySVG();
   renderMiniMarkets(b.markets || []);
   renderInterrupts(b.interrupts || [], resolveInterrupt, (name) => forkActive(name));
-  renderVitals(b.vital_status || {}, applyCommand);
+  renderVitals(b.vital_status || {}, applyCommand, (tab) => openVitalsModal(tab));
+  if ($('dlg-vitals') && $('dlg-vitals').open) {
+    renderVitalsModal(b.vital_status || {}, ov, applyCommand);
+  }
   renderKinship(b.contacts || [], copy);
   renderTimelines(b.timelines || [], loadTimeline);
   renderOpportunities(b.opportunities || [], copy, handleOpportunityAction);
@@ -574,6 +842,25 @@ export function renderAll() {
   } else if (tipBar) {
     tipBar.classList.add('hidden');
   }
+
+  // AUD-18 #4: Throttle heavy center-pane DOM rebuilds at 8x/16x autoplay while preserving scroll position & open inputs!
+  const now = Date.now();
+  const isFastAutoplay = Boolean(state.playing && Number(state.playSpeed || 1) >= 8 && !opts.forceCenter);
+  const centerEl = document.querySelector('.center-scroll');
+  const activeInputInCenter = Boolean(
+    centerEl && document.activeElement && centerEl.contains(document.activeElement)
+    && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName),
+  );
+  if (isFastAutoplay && (activeInputInCenter || now - lastCenterRenderAt < 140)) {
+    if (ov.alive === false && state.deathShownTick !== ov.tick) {
+      state.deathShownTick = ov.tick;
+      stopAutoPlay(false);
+      openDeathDialog();
+    }
+    return;
+  }
+  lastCenterRenderAt = now;
+  const savedScrollTop = centerEl ? centerEl.scrollTop : 0;
 
   if (state.activeTab === 'story') {
     renderStoryGroup(b.timelines || [], state.domainViews.world_news);
@@ -601,6 +888,7 @@ export function renderAll() {
       onExportAlbum: exportPrintableLifeAlbum,
       onRefreshEducation: refreshEducationOptions,
       onRefreshPropertyQuote: refreshPropertyQuote,
+      onOpenIdentity: openIdentityModal,
     });
   } else if (state.activeTab === 'money') {
     renderMoneyGroup(state.moneySub, pf, state.fullMarkets || b.markets || [], {
@@ -615,7 +903,10 @@ export function renderAll() {
       planner_visa: state.domainViews.planner_visa,
       planner_city: state.domainViews.planner_city,
       planner_fire: state.domainViews.planner_fire,
-    }, selectTradeMarket, applyCommand, openActionInHub);
+    }, selectTradeMarket, applyCommand, openActionInHub, {
+      onOpenBusinessLaunch: openBusinessLaunchModal,
+      onOpenBusinessLevers: openBusinessLeversModal,
+    });
   } else if (state.activeTab === 'world') {
     renderWorldGroup(state.worldSub, state.worldCountries || b.countries || [], {
       migration_arcs: state.domainViews.migration_arcs,
@@ -628,7 +919,7 @@ export function renderAll() {
       state.mapSelectedIso = iso;
       state.worldSub = 'mobility';
       await hydrateWorldSub('mobility', iso);
-      renderAll();
+      renderAll({ forceCenter: true });
     }, openActionInHub);
   } else if (state.activeTab === 'people') {
     renderPeopleGroup(state.peopleSub, b.contacts || [], {
@@ -658,7 +949,7 @@ export function renderAll() {
       vPrev.addEventListener('click', async () => {
         state.villagePage = Math.max(0, Number(state.villagePage || 0) - 1);
         await hydratePeopleSub('legacy');
-        renderAll();
+        renderAll({ forceCenter: true });
       });
     }
     const vNext = $('btn-village-next');
@@ -666,7 +957,7 @@ export function renderAll() {
       vNext.addEventListener('click', async () => {
         state.villagePage = Number(state.villagePage || 0) + 1;
         await hydratePeopleSub('legacy');
-        renderAll();
+        renderAll({ forceCenter: true });
       });
     }
     const cmpBtn = $('btn-hof-compare');
@@ -676,9 +967,13 @@ export function renderAll() {
         const bId = $('hof-cmp-b') && $('hof-cmp-b').value;
         if (!a || !bId) return;
         state.domainViews.hof_compare = await safeRPC('query.compare_lives', { id_a: a, id_b: bId });
-        renderAll();
+        renderAll({ forceCenter: true });
       });
     }
+  }
+
+  if (centerEl && savedScrollTop > 0 && state.playing) {
+    centerEl.scrollTop = savedScrollTop;
   }
 
   if (ov.alive === false && state.deathShownTick !== ov.tick) {
@@ -805,8 +1100,7 @@ export async function saveAspirationProfile(choices) {
     } else {
       state.domainViews.typology = await safeRPC('query.typology', { lang: state.lang });
     }
-    showToast(state.lang === 'ru' ? 'Цветок желаний сохранён' : 'Aspired flower saved');
-    renderAll();
+    renderAll({ forceCenter: true });
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   }
@@ -845,8 +1139,15 @@ export async function exportPrintableLifeAlbum() {
 }
 
 export async function hydrateLifeSub(sub = state.lifeSub) {
+  if ((sub === 'career' && !isPanelUnlocked('life.career')) || (sub === 'housing' && !isPanelUnlocked('life.housing'))) {
+    sub = 'profile';
+  }
   state.lifeSub = sub;
   const p = { lang: state.lang };
+  if (sub === 'career') markPanelsSeen(['life.career']);
+  else if (sub === 'education') markPanelsSeen(['life.education.university']);
+  else if (sub === 'health') markPanelsSeen(['life.health.adult']);
+  else if (sub === 'housing') markPanelsSeen(['life.housing', 'life.housing.homestead']);
   if (sub === 'profile') {
     const [id, typ, pairs] = await Promise.all([
       safeRPC('query.identity', p),
@@ -920,20 +1221,30 @@ export async function hydrateLifeSub(sub = state.lifeSub) {
 }
 
 export async function hydrateMoneySub(sub = state.moneySub) {
+  if (!isPanelUnlocked('money')) return;
+  if (!isPanelUnlocked(`money.${sub}`)) {
+    const fallback = ['cashflow', 'balance', 'markets', 'businesses', 'fo', 'planners', 'ledger'].find((s) => isPanelUnlocked(`money.${s}`));
+    if (!fallback) return;
+    sub = fallback;
+  }
   state.moneySub = sub;
+  markPanelsSeen(['money', `money.${sub}`]);
   const p = { lang: state.lang };
   if (sub === 'cashflow') {
     const [cf, tx] = await Promise.all([safeRPC('query.cashflow', p), safeRPC('query.tax_breakdown', p)]);
     state.domainViews.cashflow = cf;
     state.domainViews.tax = tx;
   } else if (sub === 'balance') {
-    const [bal, ln, traj] = await Promise.all([
+    const reqs = [
       safeRPC('query.balance_sheet', p),
       safeRPC('query.loans', p),
       safeRPC('query.journal_trajectory', p),
-    ]);
+      state.domainViews.housing ? Promise.resolve(state.domainViews.housing) : safeRPC('query.housing', p),
+    ];
+    const [bal, ln, traj, hs] = await Promise.all(reqs);
     state.domainViews.balance = bal;
     state.domainViews.loans = ln;
+    if (hs) state.domainViews.housing = hs;
     if (traj && Array.isArray(traj.items) && traj.items.length) {
       state.historyPts = traj.items.slice(-240).map((pt) => ({
         tick: pt.tick,
@@ -964,7 +1275,11 @@ export async function hydrateMoneySub(sub = state.moneySub) {
 }
 
 export async function hydrateWorldSub(sub = state.worldSub, isoOverride = '') {
+  if (['mobility', 'geo', 'remit'].includes(sub) && !isPanelUnlocked(`world.${sub}`)) {
+    sub = 'map';
+  }
   state.worldSub = sub;
+  if (['mobility', 'geo', 'remit'].includes(sub)) markPanelsSeen([`world.${sub}`]);
   const p = { lang: state.lang };
   if (sub === 'map' || sub === 'macro') {
     if (!state.worldCountries || state.dirty.world) {
@@ -985,7 +1300,19 @@ export async function hydrateWorldSub(sub = state.worldSub, isoOverride = '') {
 }
 
 export async function hydratePeopleSub(sub = state.peopleSub) {
+  if (['secrets', 'crime', 'civic', 'items'].includes(sub) && !isPanelUnlocked(`people.${sub}`)) {
+    sub = 'social';
+  }
   state.peopleSub = sub;
+  if (sub === 'social') markPanelsSeen(['people.social.dating', 'people.social.joint_budget']);
+  else if (sub === 'kinship') markPanelsSeen(['people.kinship.parenting', 'people.kinship.elder_care']);
+  else if (['secrets', 'crime', 'civic', 'items'].includes(sub)) markPanelsSeen([`people.${sub}`]);
+  else if (sub === 'legacy') {
+    if (state.legacySub === 'estate' && !isPanelUnlocked('people.legacy.estate')) state.legacySub = 'hof';
+    if (state.legacySub === 'retirement' && !isPanelUnlocked('people.legacy.retirement')) state.legacySub = 'hof';
+    if (state.legacySub === 'estate') markPanelsSeen(['people.legacy.estate']);
+    if (state.legacySub === 'retirement') markPanelsSeen(['people.legacy.retirement']);
+  }
   const p = { lang: state.lang };
   if (sub === 'social') {
     state.domainViews.social_hub = await safeRPC('query.social_hub', p);
@@ -1105,13 +1432,9 @@ export function handleTickDeltaPush(delta) {
 
 export async function previewSelectedCommand() {
   if (!state.selectedCmd) return;
-  let payload = {};
-  try {
-    payload = JSON.parse($('cmd-payload').value || '{}');
-  } catch (e) {
-    renderStructuredPreview({ valid: false, error_text: `${state.lang === 'ru' ? 'Неверный формат параметров' : 'Invalid parameters'}: ${e.message}` });
-    return;
-  }
+  const payload = (state.selectedCmdPayload && typeof state.selectedCmdPayload === 'object')
+    ? state.selectedCmdPayload
+    : {};
   try {
     const prev = await rpc('sim.preview', { lang: state.lang, type: state.selectedCmd, payload });
     renderStructuredPreview(prev);
@@ -1120,11 +1443,12 @@ export async function previewSelectedCommand() {
   }
 }
 
+// UP-67: High-Signal Notifications — applyCommand() is SILENT by default!
+// Surfaces toast + Notification History entry only on server res.notice, explicit opts.notify, or errors.
 export async function applyCommand(type, payload, opts = {}) {
   if (type === '__save_prefs__') {
     await savePrefs(payload || {});
-    showToast(state.lang === 'ru' ? 'Настройки автоинвеста сохранены' : 'Auto-Invest settings saved');
-    renderAll();
+    renderAll({ forceCenter: true });
     return true;
   }
   const sendOnce = () => rpc('sim.apply', {
@@ -1151,11 +1475,13 @@ export async function applyCommand(type, payload, opts = {}) {
     if (!opts.skipRefresh) {
       await refreshBundle();
     }
-    if (!opts.silentToast) {
-      const noticeTxt = res && res.notice && res.notice.text;
+    const noticeTxt = res && res.notice && res.notice.text;
+    if (noticeTxt && !opts.silentToast) {
+      showToast(noticeTxt, false, 'info');
+    } else if (opts.notify && !opts.silentToast) {
       const cmdObj = (state.commands || []).find((c) => c.type === type);
       const label = (cmdObj && cmdObj.title) || type.replace(/^modern:cmd:/, '').replace(/_/g, ' ');
-      showToast(noticeTxt || `${state.lang === 'ru' ? 'Выполнено' : 'Done'}: ${label}`);
+      showToast(`${state.lang === 'ru' ? 'Выполнено' : 'Done'}: ${label}`, false, 'info');
     }
     return true;
   } catch (e) {
@@ -1301,12 +1627,11 @@ export async function loadTimeline(id) {
     markTabsDirty();
     const dlg = $('dlg-timelines');
     if (dlg && dlg.open) dlg.close();
-    const tls = (state.bundle && state.bundle.timelines) || [];
-    const found = tls.find((tl) => tl.id === state.timelineId);
-    const name = (found && found.name) || state.timelineId;
-    showToast(`${state.lang === 'ru' ? 'Переключено на ветку' : 'Switched to branch'}: ${name}`);
+    const slDlg = $('dlg-save-load');
+    if (slDlg && slDlg.open) slDlg.close();
+    closeMainMenu();
     await hydrateActiveTab();
-    renderAll();
+    renderAll({ forceCenter: true });
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   }
@@ -1331,7 +1656,6 @@ export async function forkActive(name) {
       state.timelineId = res.id;
       if (res.head_seq !== undefined) state.headSeq = res.head_seq;
     }
-    showToast(`${state.lang === 'ru' ? 'Создана ветка' : 'Forked branch'}: ${(res && res.name) || state.timelineId}`);
     await refreshBundle();
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
@@ -1353,9 +1677,9 @@ export async function createTimeline() {
     markTabsDirty();
     const dlg = $('dlg-timelines');
     if (dlg && dlg.open) dlg.close();
-    showToast(`${state.lang === 'ru' ? 'Начата новая жизнь' : 'Started new life'}${name ? `: ${name}` : ''}`);
+    closeMainMenu();
     await hydrateActiveTab();
-    renderAll();
+    renderAll({ forceCenter: true });
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   }
@@ -1381,9 +1705,9 @@ export async function startDemoPreset(presetSlug) {
     state.timelineId = res.timeline_id;
     state.bundle = res.workstation;
     markTabsDirty();
-    showToast(`${state.lang === 'ru' ? 'Запущено' : 'Started'}: ${cfg.label}`);
+    closeMainMenu();
     await hydrateActiveTab();
-    renderAll();
+    renderAll({ forceCenter: true });
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   }
@@ -1409,11 +1733,9 @@ export async function startChallenge(code = '') {
     markTabsDirty();
     const dlg = $('dlg-timelines');
     if (dlg && dlg.open) dlg.close();
-    showToast(code
-      ? `${state.lang === 'ru' ? 'Запущено испытание' : 'Started challenge'} ${code}`
-      : (state.lang === 'ru' ? 'Запущено еженедельное испытание' : 'Started weekly challenge'));
+    closeMainMenu();
     await hydrateActiveTab();
-    renderAll();
+    renderAll({ forceCenter: true });
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   }
@@ -1715,7 +2037,6 @@ export async function triggerWildcardRoll() {
     }
     await refreshStudioNamePool(res.seed);
     renderLaunchModal(state.launchCatalog, state.packsInfo, state.weeklySummary, (state.bundle && state.bundle.timelines) || [], launchModalHandlers());
-    showToast(state.lang === 'ru' ? `Случайный сюжет: ${res.full_name_ru || res.full_name_en}` : `Wildcard: ${res.full_name_en}`);
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   }
@@ -1735,7 +2056,6 @@ export async function saveStudioPreset() {
     state.studioPresets = (res && res.presets) || [];
     renderStudioPresetsSelect(state.studioPresets);
     if (nameInp) nameInp.value = '';
-    showToast(state.lang === 'ru' ? `Пресет сохранён: ${name}` : `Saved preset: ${name}`);
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   }
@@ -1748,7 +2068,6 @@ export async function selectStudioPreset(presetId) {
   applyLaunchDTOToStudioForm(found.launch);
   await refreshStudioNamePool();
   renderLaunchModal(state.launchCatalog, state.packsInfo, state.weeklySummary, (state.bundle && state.bundle.timelines) || [], launchModalHandlers());
-  showToast(state.lang === 'ru' ? `Загружен пресет: ${found.name}` : `Loaded preset: ${found.name}`);
 }
 
 export async function deleteStudioPreset() {
@@ -1762,7 +2081,6 @@ export async function deleteStudioPreset() {
     const res = await rpc('presets.delete', { id });
     state.studioPresets = (res && res.presets) || [];
     renderStudioPresetsSelect(state.studioPresets);
-    showToast(state.lang === 'ru' ? 'Пресет удалён.' : 'Preset deleted.');
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   }
@@ -1815,7 +2133,7 @@ export async function submitLaunchNewWorld() {
     stopAutoPlay(false);
     state.historyPts = [];
     state.deathShownTick = -1;
-    const mode = state.launchMode || 'custom_birth';
+    const mode = state.launchMode || 'random_birth';
     const seed = (($('launch-seed-input') && $('launch-seed-input').value) || '').trim();
     const launch = collectStudioLaunchPayload();
     let name = state.lang === 'ru' ? 'Новая жизнь' : 'New Life';
@@ -1843,9 +2161,9 @@ export async function submitLaunchNewWorld() {
     markTabsDirty();
     const dlg = $('dlg-launch');
     if (dlg && dlg.open) dlg.close();
-    showToast(`${state.lang === 'ru' ? 'Начато' : 'Started'}: ${name}`);
+    closeMainMenu();
     await hydrateActiveTab();
-    renderAll();
+    renderAll({ forceCenter: true });
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
   } finally {
@@ -1927,5 +2245,275 @@ export async function loadBundledLicenses() {
     renderLicensesModalText(res);
   } catch (e) {
     showToast(formatRPCError(e, state.lang), true);
+  }
+}
+
+// Editorial Main Menu Overlay (UP-05)
+export async function openMainMenu() {
+  stopAutoPlay(false);
+  const el = $('main-menu-overlay');
+  if (!el) return;
+  state.mainMenuOpen = true;
+  el.classList.remove('hidden');
+  try {
+    const res = await safeRPC('timeline.list', {});
+    const tls = (res && Array.isArray(res.timelines)) ? res.timelines : ((state.bundle && state.bundle.timelines) || []);
+    renderMainMenu(tls, state.bundle);
+  } catch {
+    renderMainMenu((state.bundle && state.bundle.timelines) || [], state.bundle);
+  }
+}
+
+export function closeMainMenu() {
+  const el = $('main-menu-overlay');
+  state.mainMenuOpen = false;
+  state.mainMenuDismissed = true;
+  if (el) el.classList.add('hidden');
+}
+
+// Save / Load Manager Modal [F9] (UP-59)
+export async function openSaveLoadModal() {
+  stopAutoPlay(false);
+  const dlg = $('dlg-save-load');
+  if (dlg && !dlg.open) dlg.showModal();
+  const res = await safeRPC('timeline.list', {});
+  const tls = (res && Array.isArray(res.timelines)) ? res.timelines : ((state.bundle && state.bundle.timelines) || []);
+  const activeId = (res && res.active_timeline_id) || state.timelineId;
+  renderSaveLoadModal(tls, activeId, {
+    onLoad: async (id) => {
+      if (dlg && dlg.open) dlg.close();
+      await loadTimeline(id);
+    },
+    onFork: async () => {
+      if (dlg && dlg.open) dlg.close();
+      await forkActive('');
+    },
+  });
+}
+
+// 5-Tab Vitals & Wellbeing Inspector Modal [W] (UP-06 / UP-31)
+export function openVitalsModal(tabKey = 'overview') {
+  state.vitalsTab = tabKey || 'overview';
+  const b = state.bundle || {};
+  renderVitalsModal(b.vital_status || {}, b.overview || {}, applyCommand);
+  const dlg = $('dlg-vitals');
+  if (dlg && !dlg.open) dlg.showModal();
+}
+
+// Dedicated Identity & Transition Modal (UP-71)
+export function openIdentityModal() {
+  stopAutoPlay(false);
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const nickInp = $('id-nickname-input');
+  if (nickInp) nickInp.value = ov.custom_nickname || '';
+  const dlg = $('dlg-identity');
+  if (dlg && !dlg.open) dlg.showModal();
+}
+
+// Business Launch Modal (P0-1)
+export function openBusinessLaunchModal() {
+  stopAutoPlay(false);
+  const nameInp = $('biz-launch-name');
+  if (nameInp) nameInp.value = '';
+  const dlg = $('dlg-business-launch');
+  if (dlg && !dlg.open) dlg.showModal();
+}
+
+export async function submitBusinessLaunchForm() {
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const cityId = Number(ov.city_id || 1);
+  const name = (($('biz-launch-name') && $('biz-launch-name').value) || '').trim() || (state.lang === 'ru' ? 'Новое предприятие' : 'New Venture');
+  const sector = ($('biz-launch-sector') && $('biz-launch-sector').value) || 'tech';
+  const capUSD = Math.max(5000, Number(($('biz-launch-capital') && $('biz-launch-capital').value) || 25000));
+  const hireGM = Boolean($('biz-launch-gm') && $('biz-launch-gm').checked);
+  const ok = await applyCommand('start_business', {
+    name,
+    city_id: cityId,
+    sector_id: sector,
+    seed_capital: Math.round(capUSD * 100),
+    hire_manager: hireGM,
+  });
+  if (ok && $('dlg-business-launch') && $('dlg-business-launch').open) {
+    $('dlg-business-launch').close();
+  }
+}
+
+// Business Levers, Staffing & Capital Injection Modal (P0-2)
+let activeLeversBusiness = null;
+export function openBusinessLeversModal(biz, focusCapital = false) {
+  if (!biz) return;
+  stopAutoPlay(false);
+  activeLeversBusiness = biz;
+  const ru = state.lang === 'ru';
+  if ($('biz-levers-summary')) {
+    $('biz-levers-summary').textContent = `${biz.name} · ${ru ? 'Штат' : 'Staff'}: ${biz.headcount || 0}${biz.max_headcount ? `/${biz.max_headcount}` : ''}`;
+  }
+  if ($('biz-lev-hc')) $('biz-lev-hc').value = String(Number(biz.headcount || 1));
+  if ($('biz-lev-pricing')) $('biz-lev-pricing').value = String(Number(biz.pricing_lever ?? 0));
+  if ($('biz-lev-marketing')) $('biz-lev-marketing').value = String(Number(biz.marketing_lever ?? 0.1));
+  if ($('biz-lev-reinvest')) $('biz-lev-reinvest').value = String(Number(biz.reinvest_lever ?? 0.2));
+  if ($('biz-lev-gm')) $('biz-lev-gm').checked = Boolean(biz.has_gm);
+  const dlg = $('dlg-business-levers');
+  if (dlg && !dlg.open) dlg.showModal();
+  if (focusCapital && $('biz-inject-amount')) $('biz-inject-amount').focus();
+}
+
+export async function submitBusinessLeversForm() {
+  if (!activeLeversBusiness) return;
+  const payload = {
+    business_id: Number(activeLeversBusiness.entity_id),
+    headcount: Math.max(0, Number(($('biz-lev-hc') && $('biz-lev-hc').value) || activeLeversBusiness.headcount || 0)),
+    pricing_lever: Number(($('biz-lev-pricing') && $('biz-lev-pricing').value) ?? activeLeversBusiness.pricing_lever ?? 0),
+    marketing_lever: Number(($('biz-lev-marketing') && $('biz-lev-marketing').value) ?? activeLeversBusiness.marketing_lever ?? 0.1),
+    reinvest_lever: Number(($('biz-lev-reinvest') && $('biz-lev-reinvest').value) ?? activeLeversBusiness.reinvest_lever ?? 0.2),
+    has_gm: Boolean($('biz-lev-gm') && $('biz-lev-gm').checked),
+  };
+  const ok = await applyCommand('set_business_levers', payload);
+  if (ok && $('dlg-business-levers') && $('dlg-business-levers').open) {
+    $('dlg-business-levers').close();
+  }
+}
+
+export async function submitBusinessCapitalForm() {
+  if (!activeLeversBusiness) return;
+  const usd = Math.max(1000, Number(($('biz-inject-amount') && $('biz-inject-amount').value) || 10000));
+  const ok = await applyCommand('inject_business_capital', {
+    business_id: Number(activeLeversBusiness.entity_id),
+    amount: Math.round(usd * 100),
+  });
+  if (ok && $('dlg-business-levers') && $('dlg-business-levers').open) {
+    $('dlg-business-levers').close();
+  }
+}
+
+export function navigateRouteTab(routeStr) {
+  const raw = String(routeStr || '').trim();
+  if (!raw) return;
+  const parts = raw.split(/[:./]/).filter(Boolean);
+  const tab = parts[0] || 'story';
+  const sub = parts[1] || '';
+  const tertiary = parts[2] || '';
+  if (tab === 'money' && sub === 'planners' && tertiary) state.plannerSub = tertiary;
+  if (tab === 'people' && sub === 'legacy' && tertiary) state.legacySub = tertiary;
+  switchCenterTab(tab, sub);
+}
+
+// Complete 47-Intent Command Palette Router (UP-52): zero dead or disabled ActionKindIntent rows!
+const INTENT_ROUTES = {
+  open_job_search: 'life:career',
+  open_education_modal: 'life:education',
+  open_credentials_modal: 'life:education',
+  open_lifestyle_modal: 'life:health',
+  open_plans_modal: 'life:health',
+  open_travel_modal: 'world:mobility',
+  dating_profile: 'people:social',
+  household_finance: 'money:cashflow',
+  resolve_dispute: 'people:social',
+  contraception: 'people:kinship',
+  social_circles: 'people:social',
+  family_planning: 'people:kinship',
+  open_wedding_modal: 'people:social',
+  parenting: 'people:kinship',
+  elder_care: 'people:kinship',
+  open_family_tree: 'people:kinship',
+  estate_wills: 'people:legacy:estate',
+  open_remittance: 'world:remit',
+  open_family_office: 'money:fo',
+  open_housing_modal: 'life:housing',
+  open_credit_modal: 'money:balance',
+  open_mortgage_modal: 'life:housing',
+  open_items_shop: 'people:items',
+  retirement: 'people:legacy:retirement',
+  open_tax_fire_sim: 'money:planners:fire',
+  open_global_search: 'world:macro',
+  open_mobility_modal: 'world:mobility',
+  open_visa_matrix: 'money:planners:visa',
+  open_city_compare: 'money:planners:city',
+  open_crime_modal: 'people:crime',
+  open_civil_modal: 'people:civic',
+  open_civic_modal: 'people:civic',
+  open_secrets_modal: 'people:secrets',
+  open_journal_graph: 'story:chronicle',
+  open_life_review: 'life:benchmarks',
+  open_memoir_reader: 'story:book',
+  open_hall_of_fame: 'people:legacy:hof',
+};
+
+export async function handleIntentAction(intentId) {
+  const id = String(intentId || '').trim();
+  if (!id) return false;
+  const actDlg = $('dlg-actions');
+  if (actDlg && actDlg.open) actDlg.close();
+
+  if (INTENT_ROUTES[id]) {
+    navigateRouteTab(INTENT_ROUTES[id]);
+    return true;
+  }
+  if (id === 'identity_beliefs' || id === 'change_name') {
+    openIdentityModal();
+    return true;
+  }
+  if (id === 'toggle_play') {
+    toggleAutoPlay();
+    return true;
+  }
+  if (id === 'step_month') {
+    await advanceTicks(1);
+    return true;
+  }
+  if (id === 'cycle_focus') {
+    const order = ['grind_career', 'upskill', 'network', 'scout_deals', 'recover'];
+    const cur = (state.bundle && state.bundle.overview && state.bundle.overview.focus) || 'grind_career';
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    await applyCommand('set_focus', { focus: next });
+    return true;
+  }
+  if (id === 'toggle_inspector') {
+    openVitalsModal('overview');
+    return true;
+  }
+  if (id === 'open_settings' || id === 'open_autopilot_modal') {
+    state.settingsTab = id === 'open_autopilot_modal' ? 'gameplay' : 'appearance';
+    renderDynamicSettingsOptions();
+    const dlg = $('dlg-settings');
+    if (dlg && !dlg.open) dlg.showModal();
+    return true;
+  }
+  if (id === 'open_help') {
+    const dlg = $('dlg-shortcuts');
+    if (dlg && !dlg.open) dlg.showModal();
+    return true;
+  }
+  if (id === 'fork_timeline' || id === 'compare_timelines') {
+    const dlg = $('dlg-timelines');
+    if (dlg && !dlg.open) dlg.showModal();
+    refreshWeeklyChallenge();
+    return true;
+  }
+  if (id === 'toggle_lang') {
+    const nextLang = state.lang === 'ru' ? 'en' : 'ru';
+    await savePrefs({ lang: nextLang });
+    return true;
+  }
+  if (id === 'cycle_icon_mode') {
+    const nextTheme = state.theme === 'light' ? 'obsidian' : 'light';
+    setTheme(nextTheme);
+    await savePrefs({ theme: nextTheme });
+    return true;
+  }
+  return false;
+}
+
+export function openNotificationsDrawer() {
+  const drawer = $('notif-drawer');
+  const btn = $('btn-notifications');
+  if (!drawer) return;
+  const opening = drawer.classList.contains('hidden');
+  if ($('in-progress-popover')) $('in-progress-popover').classList.add('hidden');
+  drawer.classList.toggle('hidden', !opening);
+  if (btn) btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+  if (opening) {
+    markAllNotificationsRead();
+    renderNotificationsDrawer(state.notifications, state.notifFilter);
   }
 }

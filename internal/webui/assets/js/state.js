@@ -2,8 +2,10 @@
 
 export const THEMES = [
   'auto',
-  'obsidian',
   'light',
+  'obsidian',
+  'warm-sepia',
+  'midnight-slate',
   'okabe-ito',
   'okabe-ito-light',
   'high_contrast',
@@ -13,8 +15,10 @@ export const THEMES = [
 export const THEME_LABELS = {
   en: {
     auto: 'Auto · System',
+    light: 'Editorial Paper Light',
     obsidian: 'Obsidian Dark',
-    light: 'Editorial Light',
+    'warm-sepia': 'Warm Sepia',
+    'midnight-slate': 'Midnight Slate',
     'okabe-ito': 'Okabe-Ito Dark',
     'okabe-ito-light': 'Okabe-Ito Light',
     high_contrast: 'High Contrast Dark',
@@ -22,8 +26,10 @@ export const THEME_LABELS = {
   },
   ru: {
     auto: 'Авто · Система',
+    light: 'Редакционная бумага · светлая',
     obsidian: 'Обсидиан · тёмная',
-    light: 'Редакционная · светлая',
+    'warm-sepia': 'Тёплая сепия · светлая',
+    'midnight-slate': 'Полуночный сланец · тёмная',
     'okabe-ito': 'Okabe-Ito · тёмная',
     'okabe-ito-light': 'Okabe-Ito · светлая',
     high_contrast: 'Высокий контраст · тёмная',
@@ -150,7 +156,7 @@ export const state = {
   mapSelectedIso: '',
   trajRange: 60,
   chronFilter: 'all',
-  launchMode: 'custom_birth',
+  launchMode: 'random_birth',
   launchRegion: 'whole_world',
   launchCityId: '',
   launchCountryIso3: '',
@@ -207,6 +213,15 @@ export const state = {
   historyPts: [],
   advanceInFlight: false,
   refreshPromise: null,
+  notifications: [],
+  unreadNotifications: 0,
+  notifFilter: 'all',
+  mainMenuOpen: false,
+  mainMenuDismissed: false,
+  vitalsTab: 'overview',
+  prevProcessMap: new Map(),
+  prevUnlockedSet: new Set(),
+  seenPanelsInFlight: new Set(),
   dirty: {
     book: true,
     markets: true,
@@ -219,7 +234,60 @@ export const state = {
 
 export const $ = (id) => document.getElementById(id);
 
+let _notifSeq = 1;
+
+export function updateNotificationBadge() {
+  if (typeof document === 'undefined') return;
+  const badge = $('notif-unread-badge');
+  if (!badge) return;
+  const n = Math.max(0, Number(state.unreadNotifications || 0));
+  badge.textContent = n > 99 ? '99+' : String(n);
+  badge.classList.toggle('hidden', n === 0);
+}
+
+export function pushNotification({
+  message = '',
+  severity = 'info',
+  category = 'milestone',
+  date = '',
+  tick = 0,
+  toast = false,
+} = {}) {
+  const txt = String(message || '').trim();
+  if (!txt) return;
+  const ov = (state.bundle && state.bundle.overview) || {};
+  const entry = {
+    id: `n-${_notifSeq++}`,
+    tick: tick || Number(ov.tick || 0),
+    date: date || String(ov.date || '').replace(/\s*\([^)]*\)/g, '').trim(),
+    category: category || (severity === 'error' ? 'warning' : 'milestone'),
+    severity: severity || 'info',
+    message: txt,
+    read: false,
+  };
+  if (!Array.isArray(state.notifications)) state.notifications = [];
+  state.notifications.unshift(entry);
+  if (state.notifications.length > 120) state.notifications.length = 120;
+  state.unreadNotifications = (state.unreadNotifications || 0) + 1;
+  updateNotificationBadge();
+  if (toast) {
+    showToast(txt, severity === 'error', severity === 'milestone' || category === 'milestone' || category === 'unlock' ? 'milestone' : '');
+  }
+}
+
+export function markAllNotificationsRead() {
+  if (Array.isArray(state.notifications)) {
+    state.notifications.forEach((n) => { n.read = true; });
+  }
+  state.unreadNotifications = 0;
+  updateNotificationBadge();
+}
+
 export function showToast(msg, isError = false, kind = '') {
+  // UP-67: Never flash background non-error toast while #dlg-interrupt is open.
+  const intrDlg = typeof document !== 'undefined' ? document.getElementById('dlg-interrupt') : null;
+  if (!isError && intrDlg && intrDlg.open) return;
+
   // Top-Layer Modal Toast Host: when any native <dialog> is open, mount the toast INSIDE the open dialog
   // so it renders strictly ABOVE the blurred modal backdrop instead of trapped behind it!
   const openDialogs = typeof document !== 'undefined' ? Array.from(document.querySelectorAll('dialog[open]')) : [];
@@ -276,7 +344,7 @@ export function resolveEffectiveTheme(pref = state.theme) {
 
 export function isLightTheme(pref = state.theme) {
   const eff = resolveEffectiveTheme(pref);
-  return eff === 'light' || eff === 'okabe-ito-light' || eff === 'high_contrast_light';
+  return eff === 'light' || eff === 'warm-sepia' || eff === 'okabe-ito-light' || eff === 'high_contrast_light';
 }
 
 export function getThemeLabel(id, lang = state.lang) {

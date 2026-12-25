@@ -163,22 +163,22 @@ export function renderCapitalPanel(sub, data, onApply) {
 
   wrap.querySelectorAll('[data-remit-send]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (onApply) onApply('send_remittance_one_off', { recipient_id: Number(btn.dataset.remitSend), amount: 50000 });
+      if (onApply) onApply('modern:cmd:send_remittance_one_off', { recipient_id: Number(btn.dataset.remitSend), amount: 50000 });
     });
   });
   wrap.querySelectorAll('[data-remit-monthly]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (onApply) onApply('set_remittance', { recipient_id: Number(btn.dataset.remitMonthly), monthly_amount: 30000 });
+      if (onApply) onApply('modern:cmd:set_remittance', { recipient_id: Number(btn.dataset.remitMonthly), monthly_amount: 30000 });
     });
   });
   wrap.querySelectorAll('[data-remit-cancel]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (onApply) onApply('set_remittance', { recipient_id: Number(btn.dataset.remitCancel), monthly_amount: 0, cancel: true });
+      if (onApply) onApply('modern:cmd:set_remittance', { recipient_id: Number(btn.dataset.remitCancel), monthly_amount: 0, cancel: true });
     });
   });
   wrap.querySelectorAll('[data-remit-sponsor]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (onApply) onApply('sponsor_relative_visa', { relative_id: Number(btn.dataset.remitSponsor) });
+      if (onApply) onApply('modern:cmd:sponsor_relative_visa', { relative_id: Number(btn.dataset.remitSponsor) });
     });
   });
   wrap.querySelectorAll('[data-cap-act]').forEach((btn) => {
