@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "id": "14809272388822417453",
+    "resourceName": "projects/14809272388822417453",
+    "title": "Birthseed Editorial-Analytics"
+  },
+  "designSystems": {
+    "light": {
+      "displayName": "Birthseed Editorial Light (Locked)",
+      "assetId": "assets/2546299769070478067",
+      "colorMode": "LIGHT",
+      "status": "locked",
+      "tokensKey": "light"
+    },
+    "obsidian": {
+      "displayName": "Birthseed Obsidian Dark (Locked)",
+      "assetId": "assets/16308837595582255673",
+      "colorMode": "DARK",
+      "status": "locked",
+      "tokensKey": "obsidian"
+    },
+    "deprecated": [
+      {
+        "displayName": "Birthseed Editorial-Analytics",
+        "assetId": "assets/14065964392971690118",
+        "status": "deprecated",
+        "reason": "Legacy v2.23.1 cerulean palette with Light-hex-in-Dark contamination and stale shell rules"
+      }
+    ]
+  },
+  "canonicalScreens": {
+    "workstation_story_light": "7a82e79f2a734dfbb0b22d3d5ac9c045",
+    "workstation_story_obsidian": "1d1a9fbc05614d72b09f9168922d063a",
+    "story_book_and_news": "aed3140ab5bd4eb1b68b560d31bcdfd2",
+    "life_profile_health_lifestyle": "ea1887e4c22b4691b88d8612338f2759",
+    "life_career_education_housing": "850a1e36ac9444f1ba2fd08b135504f1",
+    "life_education_studio_licenses": "af7bc856b6ec4c9c9c01f71815927506",
+    "money_cashflow_taxes_portfolio": "4402f45977b14c6891a94f50d62a8871",
+    "money_markets_banking_business": "1015d31bc5194048b94d6c6aebb75c1f",
+    "world_atlas_visas_remittances": "a11c02e6aa5140d588c5cae6fa319130",
+    "people_family_tree_politics": "27fdd36988fa4594bd386dcb74d89cdb",
+    "modals_core_gameplay": "2f17e451ee4e4a8399179c6e514254ed",
+    "modal_decision_interrupt": "028894872fc6453f850f5eb364f41ff1",
+    "modal_command_palette": "61d3810c436940a8b762d6dc03f135bd",
+    "modals_system_settings_launch_memorial": "4f9a89b011674ec2b6119a0bc7046463",
+    "legacy_hof_village_timelines": "335acffe09aa44058d0fc925dafe3c6c",
+    "loading_and_dark_parity": "98c48c76b22f4ea380bb63e0c70316eb",
+    "tui_parity_panels": "440f87fbd0f343498cb4b7e72d4e5ba8",
+    "promo_site_light": "a2f551547dc44f038049649252ce417d",
+    "promo_site_obsidian": "19f813ed12da499fad3579f263e63cd3"
+  },
+  "supersededScreens": [
+    "afdccca688c44df78e5ad9ef456290fd",
+    "27eb9190f3814860b6d58b7ef3984d7d",
+    "d5eae417c0b240a592c0eab2552b8f6d",
+    "e52a584a9e63469fb4fd6b39b7e229c5",
+    "c7ae9780fefd4212b9edd2aa57734f55",
+    "f41d744e4074419985e4be47fa253e6a",
+    "3e2fa79b434746fea843f4e54116e6c7"
+  ]
+}
