@@ -68,6 +68,11 @@ import {
   renderStudioAttributeSummary,
   renderStudioPresetsSelect,
 } from './render_launch.js';
+import {
+  renderProfileIdentityView,
+  renderPersonDossierModal,
+} from './render_profile.js';
+import { renderCapitalPanel } from './render_capital.js';
 import { renderReplayVerifyReport, renderLicensesModalText } from './render_tools.js';
 
 const VISIBILITY_SUBTAB_MAP = [
@@ -78,10 +83,6 @@ const VISIBILITY_SUBTAB_MAP = [
   { key: 'money.markets', tab: 'money', sub: 'markets', sel: '[data-money-sub="markets"]' },
   { key: 'money.businesses', tab: 'money', sub: 'businesses', sel: '[data-money-sub="businesses"]' },
   { key: 'money.fo', tab: 'money', sub: 'fo', sel: '[data-money-sub="fo"]' },
-  { key: 'money.planners', tab: 'money', sub: 'planners', sel: '[data-money-sub="planners"]' },
-  { key: 'money.ledger', tab: 'money', sub: 'ledger', sel: '[data-money-sub="ledger"]' },
-  { key: 'world.mobility', tab: 'world', sub: 'mobility', sel: '[data-world-sub="mobility"]' },
-  { key: 'world.geo', tab: 'world', sub: 'geo', sel: '[data-world-sub="geo"]' },
   { key: 'world.remit', tab: 'world', sub: 'remit', sel: '[data-world-sub="remit"]' },
   { key: 'people.secrets', tab: 'people', sub: 'secrets', sel: '[data-people-sub="secrets"]' },
   { key: 'people.crime', tab: 'people', sub: 'crime', sel: '[data-people-sub="crime"]' },
@@ -196,6 +197,23 @@ export function applyUIVisibility(vis) {
     setUnlockDot($(`tab-${tabId}`), Boolean(parentHasNew[tabId]));
   });
 
+  // UP-43: Secrets Count Badge on People -> Secrets subtab when secrets_count > 0
+  const secBtn = document.querySelector('[data-people-sub="secrets"]');
+  if (secBtn) {
+    const sc = Number(vis.secrets_count || 0);
+    let badge = secBtn.querySelector('.secrets-count-badge');
+    if (sc > 0) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'secrets-count-badge';
+        secBtn.appendChild(badge);
+      }
+      badge.textContent = String(sc);
+    } else if (badge) {
+      badge.remove();
+    }
+  }
+
   // Auto-fallback if currently active tab or subtab became hidden
   if (state.activeTab === 'money' && !unlocked.has('money')) {
     state.activeTab = 'story';
@@ -216,13 +234,13 @@ export function applyUIVisibility(vis) {
   if (state.activeTab === 'money') {
     const curKey = `money.${state.moneySub}`;
     if (!unlocked.has(curKey)) {
-      const firstOpen = ['cashflow', 'balance', 'markets', 'businesses', 'fo', 'planners', 'ledger'].find((s) => unlocked.has(`money.${s}`));
+      const firstOpen = ['cashflow', 'balance', 'markets', 'businesses', 'fo'].find((s) => unlocked.has(`money.${s}`));
       if (firstOpen) state.moneySub = firstOpen;
     }
   }
   if (state.activeTab === 'world') {
     const curKey = `world.${state.worldSub}`;
-    if (['mobility', 'geo', 'remit'].includes(state.worldSub) && !unlocked.has(curKey)) {
+    if (state.worldSub === 'remit' && !unlocked.has(curKey)) {
       state.worldSub = 'map';
     }
   }
@@ -690,6 +708,7 @@ function applyLocalizedChromeLabels() {
   setText('lbl-set-open-timelines', t('set.open_timelines'));
   setText('lbl-set-open-tools', t('set.open_tools'));
   setText('lbl-set-open-packs', t('set.open_packs'));
+  setText('lbl-set-open-ledger', t('set.open_ledger'));
   setText('lbl-set-replay-tut', t('set.replay_tutorial'));
   setText('btn-save-settings', t('set.apply'));
   setText('btn-settings-cancel', t('set.cancel'));
@@ -727,15 +746,20 @@ function applyLocalizedChromeLabels() {
     '[data-story-sub="news"]': 'sub.news',
     '[data-story-sub="dag"]': 'sub.dag',
     '[data-chron-cat="all"]': 'story.filter_all',
+    '[data-chron-cat="life"]': 'story.filter_life',
     '[data-chron-cat="career"]': 'story.filter_career',
     '[data-chron-cat="finance"]': 'story.filter_finance',
-    '[data-chron-cat="social"]': 'story.filter_social',
     '[data-chron-cat="health"]': 'story.filter_health',
-    '[data-chron-cat="event"]': 'story.filter_event',
+    '[data-chron-cat="social"]': 'story.filter_social',
+    '[data-chron-cat="civic"]': 'story.filter_civic',
+    '[data-chron-cat="world"]': 'story.filter_world',
+    '[data-chron-cat="legal"]': 'story.filter_legal',
+    '[data-chron-cat="education"]': 'story.filter_education',
     '[data-life-sub="profile"]': 'sub.profile',
     '[data-life-sub="career"]': 'sub.career',
     '[data-life-sub="education"]': 'sub.education',
     '[data-life-sub="health"]': 'sub.health',
+    '[data-life-sub="lifestyle"]': 'sub.lifestyle',
     '[data-life-sub="housing"]': 'sub.housing',
     '[data-life-sub="benchmarks"]': 'sub.benchmarks',
     '[data-money-sub="cashflow"]': 'sub.cashflow',
@@ -743,15 +767,12 @@ function applyLocalizedChromeLabels() {
     '[data-money-sub="markets"]': 'sub.markets',
     '[data-money-sub="businesses"]': 'sub.businesses',
     '[data-money-sub="fo"]': 'sub.fo',
-    '[data-money-sub="planners"]': 'sub.planners',
-    '[data-money-sub="ledger"]': 'sub.ledger',
     '[data-planner-sub="visa"]': 'sub.planner_visa',
     '[data-planner-sub="city"]': 'sub.planner_city',
     '[data-planner-sub="fire"]': 'sub.planner_fire',
     '[data-world-sub="map"]': 'sub.map',
-    '[data-world-sub="macro"]': 'sub.macro',
-    '[data-world-sub="mobility"]': 'sub.mobility',
-    '[data-world-sub="geo"]': 'sub.geo',
+    '[data-world-sub="planners"]': 'sub.planners',
+    '[data-world-sub="news"]': 'sub.world_news',
     '[data-world-sub="remit"]': 'sub.remit',
     '[data-people-sub="social"]': 'sub.social',
     '[data-people-sub="kinship"]': 'sub.kinship',
@@ -823,7 +844,7 @@ export function renderAll(opts = {}) {
   if ($('dlg-vitals') && $('dlg-vitals').open) {
     renderVitalsModal(b.vital_status || {}, ov, applyCommand);
   }
-  renderKinship(b.contacts || [], copy);
+  renderKinship(b.contacts || [], copy, openPersonDossier);
   renderTimelines(b.timelines || [], loadTimeline);
   renderOpportunities(b.opportunities || [], copy, handleOpportunityAction);
   renderScenarioOptions(b.scenarios || []);
@@ -889,6 +910,7 @@ export function renderAll(opts = {}) {
       onRefreshEducation: refreshEducationOptions,
       onRefreshPropertyQuote: refreshPropertyQuote,
       onOpenIdentity: openIdentityModal,
+      onOpenLifestyle: () => switchCenterTab('life', 'lifestyle'),
     });
   } else if (state.activeTab === 'money') {
     renderMoneyGroup(state.moneySub, pf, state.fullMarkets || b.markets || [], {
@@ -914,7 +936,17 @@ export function renderAll(opts = {}) {
       travel: state.domainViews.travel,
       geo: state.domainViews.geo,
       remit: state.domainViews.remit,
+      world_news: state.domainViews.world_news,
+      planner_visa: state.domainViews.planner_visa,
+      planner_city: state.domainViews.planner_city,
+      planner_fire: state.domainViews.planner_fire,
       onSearchGlobalCities: searchGlobalCities,
+      onOpenWorldPlanner: async (pSub) => {
+        state.plannerSub = pSub || 'visa';
+        state.worldSub = 'planners';
+        await hydrateWorldSub('planners');
+        renderAll({ forceCenter: true });
+      },
     }, applyCommand, async (iso) => {
       state.mapSelectedIso = iso;
       state.worldSub = 'mobility';
@@ -931,6 +963,7 @@ export function renderAll(opts = {}) {
       secrets: state.domainViews.secrets,
       crime: state.domainViews.crime,
       civic: state.domainViews.civic,
+      civil_legal: state.domainViews.civil_legal,
       items: state.domainViews.items,
       garage: state.domainViews.garage,
       gambling: state.domainViews.gambling,
@@ -943,7 +976,9 @@ export function renderAll(opts = {}) {
       legacy_bucket: state.domainViews.legacy_bucket,
       legacy_retirement: state.domainViews.legacy_retirement,
       multi_country_pensions: state.domainViews.multi_country_pensions,
-    }, applyCommand);
+    }, applyCommand, {
+      onOpenPersonDossier: openPersonDossier,
+    });
     const vPrev = $('btn-village-prev');
     if (vPrev) {
       vPrev.addEventListener('click', async () => {
@@ -1178,7 +1213,7 @@ export async function hydrateLifeSub(sub = state.lifeSub) {
     const [edu, cred] = await Promise.all([safeRPC('query.education', eduParams), safeRPC('query.credentials', p)]);
     state.domainViews.education = edu;
     state.domainViews.credentials = cred;
-  } else if (sub === 'health') {
+  } else if (sub === 'health' || sub === 'lifestyle') {
     const [id, life, subs, ar, sanc] = await Promise.all([
       safeRPC('query.identity', p),
       safeRPC('query.lifestyle', p),
@@ -1244,6 +1279,7 @@ export async function hydrateMoneySub(sub = state.moneySub) {
     const [bal, ln, traj, hs] = await Promise.all(reqs);
     state.domainViews.balance = bal;
     state.domainViews.loans = ln;
+    state.domainViews.trajectory_meta = (traj && traj.meta) || {};
     if (hs) state.domainViews.housing = hs;
     if (traj && Array.isArray(traj.items) && traj.items.length) {
       state.historyPts = traj.items.slice(-240).map((pt) => ({
@@ -1275,21 +1311,35 @@ export async function hydrateMoneySub(sub = state.moneySub) {
 }
 
 export async function hydrateWorldSub(sub = state.worldSub, isoOverride = '') {
-  if (['mobility', 'geo', 'remit'].includes(sub) && !isPanelUnlocked(`world.${sub}`)) {
+  if (sub === 'remit' && !isPanelUnlocked('world.remit')) {
     sub = 'map';
   }
   state.worldSub = sub;
-  if (['mobility', 'geo', 'remit'].includes(sub)) markPanelsSeen([`world.${sub}`]);
+  if (sub === 'remit') markPanelsSeen(['world.remit']);
   const p = { lang: state.lang };
   if (sub === 'map' || sub === 'macro') {
+    const reqs = [];
     if (!state.worldCountries || state.dirty.world) {
-      const [wm, ma] = await Promise.all([safeRPC('query.world_map', p), safeRPC('query.migration_arcs', p)]);
-      state.worldCountries = wm;
-      state.domainViews.migration_arcs = ma;
-      state.dirty.world = false;
-    } else if (sub === 'map' && !state.domainViews.migration_arcs) {
-      state.domainViews.migration_arcs = await safeRPC('query.migration_arcs', p);
+      reqs.push(safeRPC('query.world_map', p).then((wm) => { state.worldCountries = wm; state.dirty.world = false; }));
     }
+    if (!state.domainViews.migration_arcs || state.dirty.world) {
+      reqs.push(safeRPC('query.migration_arcs', p).then((ma) => { state.domainViews.migration_arcs = ma; }));
+    }
+    if (!state.domainViews.geo) {
+      reqs.push(safeRPC('query.geopolitics', p).then((g) => { state.domainViews.geo = g; }));
+    }
+    if (!state.domainViews.mobility) {
+      reqs.push(safeRPC('query.mobility', { lang: state.lang, target_iso3: isoOverride || state.mapSelectedIso || '' }).then((mb) => { state.domainViews.mobility = mb; }));
+    }
+    if (reqs.length) await Promise.all(reqs);
+  } else if (sub === 'planners') {
+    const pSub = state.plannerSub || 'visa';
+    const map = { visa: 'query.planner_visa', city: 'query.planner_city_compare', fire: 'query.planner_tax_fire' };
+    state.domainViews[`planner_${pSub}`] = await safeRPC(map[pSub] || map.visa, p);
+  } else if (sub === 'news') {
+    const [wn, geo] = await Promise.all([safeRPC('query.world_news', p), safeRPC('query.geopolitics', p)]);
+    state.domainViews.world_news = wn;
+    state.domainViews.geo = geo;
   } else if (sub === 'mobility') {
     const target = isoOverride || state.mapSelectedIso || '';
     const [mob, tr] = await Promise.all([safeRPC('query.mobility', { lang: state.lang, target_iso3: target }), safeRPC('query.travel', p)]);
@@ -1337,7 +1387,11 @@ export async function hydratePeopleSub(sub = state.peopleSub) {
     state.domainViews.crime = cr;
     state.domainViews.garage = gar;
     state.domainViews.gambling = gam;
-  } else if (sub === 'civic') state.domainViews.civic = await safeRPC('query.civic', p);
+  } else if (sub === 'civic') {
+    const [cv, cl] = await Promise.all([safeRPC('query.civic', p), safeRPC('query.civil_legal', p)]);
+    state.domainViews.civic = cv;
+    state.domainViews.civil_legal = cl;
+  }
   else if (sub === 'items') {
     const [it, gar] = await Promise.all([
       safeRPC('query.items', p),
@@ -1816,7 +1870,7 @@ const LEGACY_TAB_MAP = {
   life: ['life', 'profile'],
   capital: ['money', 'fo'],
   power: ['people', 'secrets'],
-  planners: ['money', 'planners'],
+  planners: ['world', 'planners'],
   legacy: ['people', 'legacy'],
 };
 
@@ -2393,9 +2447,41 @@ export function navigateRouteTab(routeStr) {
   const tab = parts[0] || 'story';
   const sub = parts[1] || '';
   const tertiary = parts[2] || '';
-  if (tab === 'money' && sub === 'planners' && tertiary) state.plannerSub = tertiary;
+  if ((tab === 'money' || tab === 'world') && sub === 'planners' && tertiary) state.plannerSub = tertiary;
   if (tab === 'people' && sub === 'legacy' && tertiary) state.legacySub = tertiary;
   switchCenterTab(tab, sub);
+}
+
+// Person Dossier Modal (#dlg-person-detail, UP-39)
+export async function openPersonDossier(personId) {
+  const pid = Number(personId || 0);
+  if (!pid) return;
+  stopAutoPlay(false);
+  state.activeDossierId = pid;
+  const data = await safeRPC('query.social_person_detail', { lang: state.lang, person_id: pid });
+  state.activeDossierData = data;
+  if (data) {
+    renderPersonDossierModal(data, applyCommand);
+  }
+}
+
+// Relocated Audit Ledger Modal (#dlg-audit-ledger, UP-29 — moved from Money subtab to Settings -> Tools)
+export async function openAuditLedgerModal() {
+  stopAutoPlay(false);
+  const dlg = $('dlg-audit-ledger');
+  const body = $('audit-ledger-modal-body');
+  if (!dlg || !body) return;
+  if ($('dlg-audit-ledger-title')) {
+    $('dlg-audit-ledger-title').textContent = t('set.open_ledger');
+  }
+  const data = await safeRPC('query.sfc_ledger', { lang: state.lang });
+  state.domainViews.ledger = data;
+  body.id = 'capital-content';
+  renderCapitalPanel('ledger', data, applyCommand);
+  body.id = 'audit-ledger-modal-body';
+  if (!dlg.open) {
+    try { dlg.showModal(); } catch { /* ignore */ }
+  }
 }
 
 // Complete 47-Intent Command Palette Router (UP-52): zero dead or disabled ActionKindIntent rows!
@@ -2403,9 +2489,9 @@ const INTENT_ROUTES = {
   open_job_search: 'life:career',
   open_education_modal: 'life:education',
   open_credentials_modal: 'life:education',
-  open_lifestyle_modal: 'life:health',
+  open_lifestyle_modal: 'life:lifestyle',
   open_plans_modal: 'life:health',
-  open_travel_modal: 'world:mobility',
+  open_travel_modal: 'world:map',
   dating_profile: 'people:social',
   household_finance: 'money:cashflow',
   resolve_dispute: 'people:social',
@@ -2424,11 +2510,11 @@ const INTENT_ROUTES = {
   open_mortgage_modal: 'life:housing',
   open_items_shop: 'people:items',
   retirement: 'people:legacy:retirement',
-  open_tax_fire_sim: 'money:planners:fire',
-  open_global_search: 'world:macro',
-  open_mobility_modal: 'world:mobility',
-  open_visa_matrix: 'money:planners:visa',
-  open_city_compare: 'money:planners:city',
+  open_tax_fire_sim: 'world:planners:fire',
+  open_global_search: 'world:map',
+  open_mobility_modal: 'world:map',
+  open_visa_matrix: 'world:planners:visa',
+  open_city_compare: 'world:planners:city',
   open_crime_modal: 'people:crime',
   open_civil_modal: 'people:civic',
   open_civic_modal: 'people:civic',

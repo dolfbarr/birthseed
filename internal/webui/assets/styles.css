@@ -2658,3 +2658,186 @@ dialog.modal-dialog::backdrop { background: var(--backdrop); backdrop-filter: bl
   .main-menu-shell { grid-template-columns: 1fr; }
   .main-menu-left { border-right: none; border-bottom: 1px solid var(--border); }
 }
+
+/* --- Phase 5 Domain Panels, 12-Cell Chronicle Matrix, Sankey, Donut, SVG Family Tree & Display-First Cards --- */
+
+/* 5A Book of Life: Header Stat Strip & Semantic Prose (UP-54) */
+.book-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 8px;
+  margin: 12px 0 18px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.book-stat-chip { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.book-stat-lbl { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.book-stat-val { font-size: 0.96rem; font-weight: 600; color: var(--text); }
+.book-prose-good { border-left: 2px solid var(--positive); padding-left: 12px; }
+.book-prose-bad { border-left: 2px solid var(--negative); padding-left: 12px; }
+.book-prose-note { color: var(--muted); font-style: italic; }
+.book-prose-bridge { color: var(--muted); font-size: 0.96rem; }
+.book-milestones-wrap { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+
+/* 5A 12-Cell Graded Chronicle Matrix: Sentiment x Importance (UP-55 / UP-56 / UP-58) */
+.chron-row.chron-imp-routine { border-left-width: 2px; padding: 8px 12px; }
+.chron-row.chron-imp-notable { border-left-width: 3px; padding: 10px 13px; }
+.chron-row.chron-imp-milestone { border-left-width: 4px; padding: 12px 14px; font-weight: 500; }
+
+.chron-row.chron-sent-positive { border-left-color: var(--positive); }
+.chron-row.chron-sent-positive.chron-imp-notable { background: var(--positive-bg); border-color: var(--positive-border); border-left-color: var(--positive); }
+.chron-row.chron-sent-positive.chron-imp-milestone { background: var(--positive-bg); border-color: var(--positive-border); border-left-color: var(--positive); }
+
+.chron-row.chron-sent-negative { border-left-color: var(--negative); }
+.chron-row.chron-sent-negative.chron-imp-notable { background: var(--negative-bg); border-color: var(--negative-border); border-left-color: var(--negative); }
+.chron-row.chron-sent-negative.chron-imp-milestone { background: var(--negative-bg); border-color: var(--negative-border); border-left-color: var(--negative); }
+
+.chron-row.chron-sent-warning { border-left-color: var(--warning); }
+.chron-row.chron-sent-warning.chron-imp-notable { background: var(--warning-bg); border-color: var(--warning-border); border-left-color: var(--warning); }
+.chron-row.chron-sent-warning.chron-imp-milestone { background: var(--warning-bg); border-color: var(--warning-border); border-left-color: var(--warning); }
+
+.chron-row.chron-sent-neutral { border-left-color: var(--border-control); }
+.chron-row.chron-sent-neutral.chron-imp-notable { background: var(--surface-2); border-left-color: var(--accent); }
+.chron-row.chron-sent-neutral.chron-imp-milestone { background: var(--selected-bg); border-color: var(--accent); border-left-color: var(--accent); }
+
+.chron-year-ms-badge { margin-left: 6px; font-size: 0.74rem; }
+
+/* 5A / 5B Shared Structural Grids, Info Tips & Studios */
+.card-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.studio-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.studio-tile { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.acq-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.acq-card { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.kv-lbl-with-tip { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.trait-tip-chip { display: inline-flex; align-items: center; gap: 4px; }
+.conscription-card { border-color: var(--warning-border); background: var(--warning-bg); }
+.detention-card { border-color: var(--negative-border); background: var(--negative-bg); }
+.auto-invest-hero { border-color: var(--accent); background: var(--surface); }
+.mkt-mini-spark { display: block; }
+
+/* 5B Cashflow Sankey, Tax Drawer & Balance Donut (UP-18 / UP-24 / UP-80 / UP-81) */
+.sankey-wrap { width: 100%; overflow-x: auto; padding: 6px 0; }
+.sankey-svg { display: block; width: 100%; height: auto; min-width: 520px; }
+.sankey-node-lbl { font-size: 11px; font-weight: 600; fill: var(--text); }
+.sankey-node-val { font-size: 10px; font-family: var(--font-mono); fill: var(--muted); }
+.sankey-col-hdr { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; fill: var(--muted-2); }
+.tax-drawer-well {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.donut-leg-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.88rem;
+}
+.donut-leg-row:last-child { border-bottom: none; }
+.donut-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.donut-zero-footnote { margin-top: 8px; font-size: 0.80rem; color: var(--muted); }
+
+/* 5C World Atlas Exposure, SVG Family Tree, Social Priority, Coalition & Heir Bars */
+.world-exposure-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.selected-row { background: var(--selected-bg); }
+.ftree-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.ftree-viewport {
+  width: 100%;
+  overflow: auto;
+  max-height: 460px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+}
+.ftree-svg { display: block; margin: 0 auto; transform-origin: top center; }
+.ftree-svg-node { cursor: pointer; }
+.ftree-svg-node:hover rect { stroke: var(--accent); stroke-width: 2; }
+.ftree-node-name { font-size: 11px; font-weight: 600; fill: var(--text); }
+.ftree-node-sub { font-size: 9.5px; fill: var(--muted); }
+.priority-select-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  font: inherit;
+}
+.priority-select-card.active {
+  border-color: var(--accent);
+  background: var(--selected-bg);
+  color: var(--selected-fg);
+}
+.coalition-bar, .heir-split-bar {
+  display: flex;
+  width: 100%;
+  height: 26px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  margin: 10px 0;
+}
+.coalition-seg, .heir-split-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--brand-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  padding: 0 6px;
+}
+.seg-chart-1 { background: var(--chart-1); }
+.seg-chart-2 { background: var(--chart-2); }
+.seg-chart-3 { background: var(--chart-3); }
+.seg-chart-4 { background: var(--chart-4); }
+.seg-chart-5 { background: var(--chart-5); }
+.seg-chart-6 { background: var(--chart-6); }
+
+.ach-ring-card { display: flex; align-items: flex-start; gap: 10px; }
+.ach-ring-svg { flex: 0 0 40px; }
+.ach-ring-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.secrets-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  margin-left: 5px;
+  border-radius: var(--radius-full);
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  color: var(--warning);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+@media (max-width: 960px) {
+  .card-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .card-grid-4 { grid-template-columns: 1fr; }
+}

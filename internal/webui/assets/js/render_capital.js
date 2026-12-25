@@ -61,6 +61,7 @@ export function renderCapitalPanel(sub, data, onApply) {
   } else if (sub === 'geo') {
     const edges = items.filter((r) => r.kind !== 'frozen_escrow');
     const escrows = items.filter((r) => r.kind === 'frozen_escrow');
+    const hasFrozen = Boolean(m.has_frozen_assets) || escrows.length > 0;
     const edgeRows = edges.map((r) => `
       <tr>
         <td class="bold">${esc(r.from_iso3)} ↔ ${esc(r.to_iso3)}</td>
@@ -74,10 +75,10 @@ export function renderCapitalPanel(sub, data, onApply) {
       </tr>`).join('');
     wrap.innerHTML = `
       <div class="kpi-strip">
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Активные коридоры' : 'Active Corridors')}</div><div class="kpi-val">${esc(String(m.edges_count ?? 0))}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Замороженные активы' : 'Frozen Assets')}</div><div class="kpi-val ${m.has_frozen_assets ? 'neg' : 'pos'}">${esc(m.has_frozen_assets ? (ru ? 'Заморожены' : 'Frozen') : (ru ? 'Свободны' : 'Clear'))}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Офшорный блок' : 'Frozen Offshore')}</div><div class="kpi-val warn">${esc(formatMoney(m.frozen_offshore))}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Эскроу всего' : 'Escrow Total')}</div><div class="kpi-val accent">${esc(formatMoney(m.escrow_total))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Активные коридоры' : 'Active Corridors')}</div><div class="kpi-val">${esc(String(m.edges_count ?? edges.length))}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Личная уязвимость' : 'Personal Exposure')}</div><div class="kpi-val-text ${hasFrozen ? 'neg' : 'pos'}">${esc(hasFrozen ? (ru ? 'Активы затронуты' : 'Assets Affected') : (ru ? 'Без ограничений' : 'Unaffected'))}</div></div>
+        ${hasFrozen ? `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Офшорный блок' : 'Frozen Offshore')}</div><div class="kpi-val warn">${esc(formatMoney(m.frozen_offshore))}</div></div>` : ''}
+        ${hasFrozen ? `<div class="kpi-box"><div class="kpi-lbl">${esc(ru ? 'Эскроу всего' : 'Escrow Total')}</div><div class="kpi-val accent">${esc(formatMoney(m.escrow_total))}</div></div>` : ''}
       </div>
       <div class="data-table-wrap">
         <table class="data-table">

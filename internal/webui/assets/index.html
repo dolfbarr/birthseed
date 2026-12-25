@@ -245,11 +245,15 @@
             </div>
             <div class="sub-nav-inline chron-cat-pills" id="chron-filters">
               <button class="filter-pill active" data-chron-cat="all" type="button">All</button>
+              <button class="filter-pill" data-chron-cat="life" type="button">Life</button>
               <button class="filter-pill" data-chron-cat="career" type="button">Career</button>
               <button class="filter-pill" data-chron-cat="finance" type="button">Finance</button>
-              <button class="filter-pill" data-chron-cat="social" type="button">Family</button>
               <button class="filter-pill" data-chron-cat="health" type="button">Health</button>
-              <button class="filter-pill" data-chron-cat="event" type="button">Choices</button>
+              <button class="filter-pill" data-chron-cat="social" type="button">Family &amp; Social</button>
+              <button class="filter-pill" data-chron-cat="civic" type="button">Civic</button>
+              <button class="filter-pill" data-chron-cat="world" type="button">World</button>
+              <button class="filter-pill" data-chron-cat="legal" type="button">Legal</button>
+              <button class="filter-pill" data-chron-cat="education" type="button">Education</button>
             </div>
             <div id="on-this-day-strip" class="card otd-card hidden"></div>
             <div id="chronicle-list" class="chronicle-list"></div>
@@ -266,28 +270,22 @@
             <button class="sub-pill active" data-life-sub="profile" type="button">Profile &amp; Identity</button>
             <button class="sub-pill" data-life-sub="career" type="button">Career</button>
             <button class="sub-pill" data-life-sub="education" type="button">Education &amp; Credentials</button>
-            <button class="sub-pill" data-life-sub="health" type="button">Health &amp; Lifestyle</button>
+            <button class="sub-pill" data-life-sub="health" type="button">Health</button>
+            <button class="sub-pill" data-life-sub="lifestyle" type="button">Lifestyle</button>
             <button class="sub-pill" data-life-sub="housing" type="button">Housing</button>
             <button class="sub-pill" data-life-sub="benchmarks" type="button">Benchmarks</button>
           </div>
           <div id="life-content" class="panel-body-stack"></div>
         </div>
 
-        <!-- Group 3: Money -->
+        <!-- Group 3: Money (Laser-Focused: Planners relocated to World UP-28, Audit Ledger to Settings->Tools UP-29) -->
         <div id="panel-money" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-money">
           <div class="sub-nav" role="group" aria-label="Money Views">
             <button class="sub-pill active" data-money-sub="cashflow" type="button">Cashflow &amp; Taxes</button>
-            <button class="sub-pill" data-money-sub="balance" type="button">Balance Sheet &amp; Loans</button>
+            <button class="sub-pill" data-money-sub="balance" type="button">Balance &amp; Credit</button>
             <button class="sub-pill" data-money-sub="markets" type="button">Markets</button>
             <button class="sub-pill" data-money-sub="businesses" type="button">Businesses</button>
             <button class="sub-pill" data-money-sub="fo" type="button">Family Office</button>
-            <button class="sub-pill" data-money-sub="planners" type="button">Planners</button>
-            <button class="sub-pill" data-money-sub="ledger" type="button">Audit Ledger</button>
-          </div>
-          <div id="money-planners-sub" class="sub-nav-inline hidden">
-            <button class="filter-pill active" data-planner-sub="visa" type="button">Visa Matrix</button>
-            <button class="filter-pill" data-planner-sub="city" type="button">City Compare</button>
-            <button class="filter-pill" data-planner-sub="fire" type="button">Tax &amp; FIRE</button>
           </div>
           <div id="money-markets-wrap" class="hidden">
             <div id="portfolio-summary" class="kpi-strip"></div>
@@ -298,14 +296,18 @@
           <div id="money-content" class="panel-body-stack"></div>
         </div>
 
-        <!-- Group 4: World -->
+        <!-- Group 4: World (Unified Interactive World Atlas + Relocated Planners + World News & Exposure + Remittances) -->
         <div id="panel-world" class="center-panel hidden" role="tabpanel" aria-labelledby="tab-world">
           <div class="sub-nav" role="group" aria-label="World Views">
-            <button class="sub-pill active" data-world-sub="map" type="button">World Map</button>
-            <button class="sub-pill" data-world-sub="macro" type="button">186 Countries</button>
-            <button class="sub-pill" data-world-sub="mobility" type="button">Visas &amp; Travel</button>
-            <button class="sub-pill" data-world-sub="geo" type="button">Geopolitics</button>
+            <button class="sub-pill active" data-world-sub="map" type="button">World Atlas</button>
+            <button class="sub-pill" data-world-sub="planners" type="button">Planners</button>
+            <button class="sub-pill" data-world-sub="news" type="button">World News &amp; Affairs</button>
             <button class="sub-pill" data-world-sub="remit" type="button">Remittances</button>
+          </div>
+          <div id="world-planners-sub" class="sub-nav-inline hidden">
+            <button class="filter-pill active" data-planner-sub="visa" type="button">Visa Matrix</button>
+            <button class="filter-pill" data-planner-sub="city" type="button">City Compare</button>
+            <button class="filter-pill" data-planner-sub="fire" type="button">Tax &amp; FIRE</button>
           </div>
           <div id="world-content" class="panel-body-stack"></div>
         </div>
@@ -930,6 +932,7 @@
           <div class="tools-grid">
             <button id="btn-settings-timelines" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-git-branch"></use></svg> <span id="lbl-set-open-timelines">Timeline Branches &amp; Challenges</span></button>
             <button id="btn-settings-tools" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-wrench"></use></svg> <span id="lbl-set-open-tools">Replays &amp; Offline Verification</span></button>
+            <button id="btn-settings-ledger" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-receipt"></use></svg> <span id="lbl-set-open-ledger">SFC Audit Ledger</span></button>
             <button id="btn-settings-packs" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-rocket"></use></svg> <span id="lbl-set-open-packs">Mod &amp; Locale Packs</span></button>
             <button id="btn-settings-tutorial" class="cmd-btn" type="button"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-compass"></use></svg> <span id="lbl-set-replay-tut">Replay Tutorial Tour</span></button>
           </div>
@@ -1157,6 +1160,85 @@
           <button id="btn-confirm-ok" class="cmd-btn cmd-primary" type="button">Confirm</button>
         </div>
       </div>
+    </div>
+  </dialog>
+
+  <!-- Phase 5 Display-First Modals (UP-13, UP-29, UP-39, UP-69, UP-72, UP-77, UP-78) -->
+
+  <!-- Stepped University Enrollment Modal (#dlg-education-enroll · UP-13 / UP-72) -->
+  <dialog id="dlg-education-enroll" class="modal-dialog" aria-labelledby="dlg-edu-enroll-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-edu-enroll-title" class="modal-title-text">University Enrollment</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-education-enroll" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="edu-enroll-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Display-First Custom Goal Builder Modal (#dlg-custom-goal · UP-50 / UP-72) -->
+  <dialog id="dlg-custom-goal" class="modal-dialog modal-narrow" aria-labelledby="dlg-custom-goal-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-custom-goal-title" class="modal-title-text">Add Custom Goal</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-custom-goal" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="custom-goal-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Display-First Property Purchase & Mortgage Calculator Modal (#dlg-property-buy · UP-72) -->
+  <dialog id="dlg-property-buy" class="modal-dialog" aria-labelledby="dlg-property-buy-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-property-buy-title" class="modal-title-text">Buy Property &amp; Mortgage Calculator</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-property-buy" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="property-buy-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Display-First Credit Borrow / Repay Amount Picker Modal (#dlg-credit-action · UP-78 / UP-72) -->
+  <dialog id="dlg-credit-action" class="modal-dialog modal-narrow" aria-labelledby="dlg-credit-action-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-credit-action-title" class="modal-title-text">Credit &amp; Borrowing</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-credit-action" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="credit-action-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Detailed Person / NPC Dossier Modal (#dlg-person-detail · UP-39 / UP-37) -->
+  <dialog id="dlg-person-detail" class="modal-dialog" aria-labelledby="dlg-person-detail-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-person-detail-title" class="modal-title-text">Person Dossier</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-person-detail" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="person-detail-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Display-First Social Action Modals: Dating / Joint Budget / Wedding / Dispute (#dlg-social-modal · UP-77 / UP-69) -->
+  <dialog id="dlg-social-modal" class="modal-dialog modal-narrow" aria-labelledby="dlg-social-modal-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-social-modal-title" class="modal-title-text">Relationships</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-social-modal" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="social-modal-body" class="modal-body form-stack"></div>
+    </div>
+  </dialog>
+
+  <!-- Relocated SFC Audit Ledger Diagnostics Modal (#dlg-audit-ledger · UP-29) -->
+  <dialog id="dlg-audit-ledger" class="modal-dialog" aria-labelledby="dlg-audit-ledger-title">
+    <div class="modal-frame">
+      <div class="modal-head">
+        <strong id="dlg-audit-ledger-title" class="modal-title-text">SFC Double-Entry Audit Ledger</strong>
+        <button class="cmd-btn icon-only" data-close="dlg-audit-ledger" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="audit-ledger-modal-body" class="modal-body form-stack"></div>
     </div>
   </dialog>
 

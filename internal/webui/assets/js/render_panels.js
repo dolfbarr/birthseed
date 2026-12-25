@@ -5,7 +5,7 @@ import { esc, formatMonths } from './format.js';
 import { t, icon, humanizeEnum } from './i18n_ui.js';
 import { buildTypologyEmblemSVG } from './render_viz.js';
 
-export function renderKinship(contacts, copy) {
+export function renderKinship(contacts, copy, onOpenPersonDossier) {
   const el = $('kinship-list');
   if (!el) return;
   const ru = state.lang === 'ru';
@@ -23,8 +23,9 @@ export function renderKinship(contacts, copy) {
     const emb = showEmb ? `<span class="emblem-24" title="${esc(c.typology_archetype_name || c.typology_archetype || '')}">${buildTypologyEmblemSVG(c.typology_axes, null, darkMode)}</span>` : '';
     const statusTxt = c.alive ? `${aff}%` : (ru ? 'Память' : 'Passed');
     const scoreCls = !c.alive ? 'muted small-note' : aff >= 75 ? 'pos bold' : 'muted bold';
+    const pid = c.entity_id || c.person_id || '';
     return `
-    <div class="bond-row">
+    <div class="bond-row ${pid ? 'u-pointer' : ''}" ${pid ? `data-open-dossier="${esc(String(pid))}" role="button" tabindex="0"` : ''}>
       <div class="bond-left">
         ${emb}
         <div class="bond-copy">
@@ -35,6 +36,13 @@ export function renderKinship(contacts, copy) {
       <span class="num bond-score ${scoreCls}">${esc(statusTxt)}</span>
     </div>`;
   }).join('');
+  if (onOpenPersonDossier) {
+    el.querySelectorAll('[data-open-dossier]').forEach((row) => {
+      const openFn = () => onOpenPersonDossier(Number(row.dataset.openDossier || 0));
+      row.addEventListener('click', openFn);
+      row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFn(); } });
+    });
+  }
 }
 
 // Compute root timeline ID via parent_id chain so brand-new lives NEVER appear as branches of another life.

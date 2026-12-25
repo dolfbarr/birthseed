@@ -270,8 +270,12 @@ test('v2.23.2 Parenting, Elder Care, Self-Care 65+, Family Planning, Social Circ
     onApply,
     { lang: 'en', ageYears: 30 },
   );
-  wrap.querySelector('#btn-dating-save').click();
-  wrap.querySelector('[data-circle-prio-btn="friends"]').click();
+  doc._makeNode('dialog', 'dlg-social-modal');
+  const socModalBody = doc._makeNode('div', 'social-modal-body');
+  doc._makeNode('h3', 'dlg-social-modal-title');
+  wrap.querySelector('[data-open-soc-modal="dating"]').click();
+  socModalBody.querySelector('#btn-dating-save').click();
+  wrap.querySelector('[data-circle-prio="friends"]').click();
   const datingCall = calls.find((c) => c.cmd === 'manage_dating_profile');
   assert.ok(datingCall, 'manage_dating_profile must fire');
   assert.equal(datingCall.payload.min_age, 24);
@@ -358,9 +362,12 @@ test('v2.23.2 Markets, Balance/Loans, Businesses, Estate, Secrets, Remittances, 
   await Promise.resolve();
   assert.ok(calls.some((x) => x.cmd === 'modern:sell_all_assets'));
 
-  // 3. Balance & Loans: prepay_loan, draw_credit_line, repay_credit_line, repay_sbloc, file_bankruptcy
+  // 3. Balance & Loans: prepay_loan, Display-First Credit & Borrowing modal (#dlg-credit-action), file_bankruptcy
   calls.length = 0;
   const bWrap = doc._makeNode('div', 'money-content');
+  doc._makeNode('dialog', 'dlg-credit-action');
+  const credBody = doc._makeNode('div', 'credit-action-modal-body');
+  doc._makeNode('h3', 'dlg-credit-action-title');
   renderBalanceAndLoansView(
     bWrap,
     { meta: {}, items: [] },
@@ -368,12 +375,14 @@ test('v2.23.2 Markets, Balance/Loans, Businesses, Estate, Secrets, Remittances, 
     onApply,
   );
   bWrap.querySelector('[data-loan-prepay="88"]').click();
-  bWrap.querySelector('[data-credit-act="draw_credit_line"]').click();
-  bWrap.querySelector('[data-credit-act="repay_credit_line"]').click();
-  bWrap.querySelector('[data-credit-act="repay_sbloc"]').click();
+  credBody.querySelector('#btn-credit-modal-submit').click();
+  bWrap.querySelector('[data-open-credit="borrow"]').click();
+  credBody.querySelector('#btn-credit-modal-submit').click();
+  bWrap.querySelector('[data-open-credit="repay"]').click();
+  credBody.querySelector('#btn-credit-modal-submit').click();
   bWrap.querySelector('[data-credit-act="file_bankruptcy"]').click();
   await Promise.resolve();
-  for (const c of ['prepay_loan', 'draw_credit_line', 'repay_credit_line', 'repay_sbloc', 'file_bankruptcy']) {
+  for (const c of ['prepay_loan', 'draw_credit_line', 'repay_credit_line', 'file_bankruptcy']) {
     assert.ok(calls.some((x) => x.cmd === c), `Loans must fire ${c}`);
   }
 

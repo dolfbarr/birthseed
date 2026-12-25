@@ -72,6 +72,7 @@ import {
   submitBusinessCapitalForm,
   handleIntentAction,
   openNotificationsDrawer,
+  openAuditLedgerModal,
   renderAll,
 } from './actions.js';
 import { renderLaunchModal, renderStudioAttributeSummary } from './render_launch.js';
@@ -211,7 +212,7 @@ function wireBackdropClose() {
   // CRITICAL: Use mousedown + strict bounding-rect check instead of click === dlg!
   // In Chromium/Electron, clicking an <option> inside a native <select> inside a <dialog>
   // fires a synthetic click event with e.target === dlg, which previously slammed Settings shut!
-  ['dlg-actions', 'dlg-timelines', 'dlg-launch', 'dlg-tools', 'dlg-settings', 'dlg-note', 'dlg-shortcuts', 'dlg-save-load', 'dlg-vitals', 'dlg-identity', 'dlg-business-launch', 'dlg-business-levers'].forEach((id) => {
+  ['dlg-actions', 'dlg-timelines', 'dlg-launch', 'dlg-tools', 'dlg-settings', 'dlg-note', 'dlg-shortcuts', 'dlg-save-load', 'dlg-vitals', 'dlg-identity', 'dlg-business-launch', 'dlg-business-levers', 'dlg-education-enroll', 'dlg-custom-goal', 'dlg-property-buy', 'dlg-credit-action', 'dlg-person-detail', 'dlg-social-modal', 'dlg-audit-ledger'].forEach((id) => {
     const dlg = $(id);
     if (!dlg) return;
     dlg.addEventListener('mousedown', (e) => {
@@ -556,6 +557,12 @@ function wireEvents() {
       openLaunchModal();
     });
   }
+  if ($('btn-settings-ledger')) {
+    $('btn-settings-ledger').addEventListener('click', () => {
+      $('dlg-settings').close();
+      openAuditLedgerModal();
+    });
+  }
   if ($('btn-settings-tutorial')) {
     $('btn-settings-tutorial').addEventListener('click', () => {
       $('dlg-settings').close();
@@ -707,7 +714,7 @@ function wireEvents() {
     btn.addEventListener('click', async () => { await hydrateMoneySub(btn.dataset.moneySub); renderAll(); });
   });
   document.querySelectorAll('[data-planner-sub]').forEach((btn) => {
-    btn.addEventListener('click', async () => { state.plannerSub = btn.dataset.plannerSub; await hydrateMoneySub('planners'); renderAll(); });
+    btn.addEventListener('click', async () => { state.plannerSub = btn.dataset.plannerSub; await hydrateWorldSub('planners'); renderAll(); });
   });
   document.querySelectorAll('[data-world-sub]').forEach((btn) => {
     btn.addEventListener('click', async () => { await hydrateWorldSub(btn.dataset.worldSub); renderAll(); });

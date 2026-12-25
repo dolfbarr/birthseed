@@ -68,9 +68,29 @@ export function buildCompactSparklineSVG(pts, opts = {}) {
     ${(startLbl || endLbl) ? `<div class="spark-axis-row"><span class="num">${esc(startLbl)}</span><span class="num">${esc(endLbl)}</span></div>` : ''}`;
 }
 
-// 2. Full Interactive Multi-Series Trajectory Chart (for Money -> Balance Sheet & History)
-export function buildFullTrajectorySVG(pts, rangeMonths = 60) {
-  const sliced = (pts || []).slice(-Math.max(12, rangeMonths));
+// 2. Full Interactive Multi-Series Trajectory Chart (UP-23: Tick-filtered standardized horizons 1Y/2Y/5Y/Birth/Inheritance)
+export function buildFullTrajectorySVG(pts, rangeOrHorizon = '5y', meta = {}) {
+  const allPts = Array.isArray(pts) ? pts : [];
+  let sliced = allPts;
+  if (typeof rangeOrHorizon === 'number') {
+    const lastTick = allPts.length ? Number(allPts[allPts.length - 1].tick || 0) : 0;
+    const minTick = Math.max(0, lastTick - Math.max(12, rangeOrHorizon));
+    const byTick = allPts.filter((p) => Number(p.tick || 0) >= minTick);
+    sliced = byTick.length >= 2 ? byTick : allPts.slice(-Math.max(12, rangeOrHorizon));
+  } else {
+    const hKey = String(rangeOrHorizon || '5y').toLowerCase();
+    const curTick = Number((meta && meta.current_tick) || (allPts.length ? allPts[allPts.length - 1].tick : 0) || 0);
+    const birthTick = Number((meta && meta.birth_tick) || 0);
+    const inhTick = Number((meta && meta.inherited_tick) || 0);
+    let cutoff = 0;
+    if (hKey === '1y' || hKey === 'year') cutoff = Math.max(0, curTick - 12);
+    else if (hKey === '2y') cutoff = Math.max(0, curTick - 24);
+    else if (hKey === '5y') cutoff = Math.max(0, curTick - 60);
+    else if (hKey === 'inheritance') cutoff = Math.max(0, inhTick);
+    else if (hKey === 'birth' || hKey === 'all') cutoff = Math.max(0, birthTick);
+    const filtered = allPts.filter((p) => Number(p.tick || 0) >= cutoff);
+    sliced = filtered.length >= 2 ? filtered : allPts;
+  }
   if (sliced.length < 2) {
     return `<div class="muted small-note">${esc(t('story.no_chapters'))}</div>`;
   }
@@ -182,45 +202,235 @@ export function buildCashflowWaterfallSVG(cfMeta, cfItems) {
     </div>`;
 }
 
-// 4. Multi-Asset Allocation Donut SVG + HTML Legend Grid (UP-24: deterministic bucket color index parity)
+// 3B. Offline Editorial SVG Sankey Diagram (UP-18 / UP-22 / UP-80 / UP-81 — 100% theme-token driven, zero hexes)
+export function buildCashflowSankeySVG(cfMeta, cfItems, horizonKey = 'month') {
+  const ru = state.lang === 'ru';
+  const m = cfMeta || {};
+  const horizons = (m.horizons && typeof m.horizons === 'object') ? m.horizons : null;
+  const hData = (horizons && horizons[horizonKey]) || null;
+
+  const minorOf = (moneyObj) => Math.max(0, Math.abs(Number((moneyObj && ((moneyObj.display && moneyObj.display.minor_units) ?? moneyObj.minor_units)) || 0)));
+  const sumLines = (lines) => (Array.isArray(lines) ? lines : []).reduce((acc, ln) => acc + minorOf(ln.amount), 0);
+  const sumGroup = (g) => (cfItems || []).filter((i) => i.group === g).reduce((acc, i) => acc + minorOf(i.amount), 0);
+
+  const sym = (m.total_income && ((m.total_income.display && m.total_income.display.symbol) || m.total_income.symbol)) || '$';
+  const fmtVal = (minor) => formatCompactMoney({ minor_units: String(Math.round(minor)), symbol: sym });
+
+  const activeLines = hData ? (hData.active_income || []) : (cfItems || []).filter((i) => i.group === 'active_income');
+  const passiveLines = hData ? (hData.passive_income || []) : (cfItems || []).filter((i) => i.group === 'passive_income');
+
+  const activeIn = hData ? sumLines(activeLines) : sumGroup('active_income');
+  const passiveIn = hData ? sumLines(passiveLines) : sumGroup('passive_income');
+  const totalIn = hData ? Math.max(minorOf(hData.total_income), activeIn + passiveIn) : Math.max(minorOf(m.total_income), activeIn + passiveIn);
+
+  const taxOut = hData ? minorOf(hData.total_tax) : (minorOf(m.total_tax) || sumGroup('tax_and_statutory'));
+  let housingOut = hData ? minorOf(hData.total_housing) : minorOf(m.total_housing);
+  let livingOut = hData ? minorOf(hData.total_living) : minorOf(m.total_living);
+  if (housingOut === 0 && livingOut === 0) {
+    const combined = hData ? sumLines(hData.housing_and_living) : sumGroup('housing_and_living');
+    livingOut = combined;
+  }
+  const hasDebt = m.has_debt !== undefined ? Boolean(m.has_debt) : (sumGroup('debt_service') > 0);
+  const debtOut = hasDebt ? (hData ? minorOf(hData.total_debt_service) : (minorOf(m.total_debt_service) || sumGroup('debt_service'))) : 0;
+  const totalOut = taxOut + housingOut + livingOut + debtOut;
+  const netSavings = Math.max(0, totalIn - totalOut);
+  const deficit = Math.max(0, totalOut - totalIn);
+
+  if (totalIn <= 0 && totalOut <= 0) {
+    return `<div class="muted small-note">${esc(ru ? 'Нет денежных потоков за выбранный период.' : 'No cashflow recorded for this horizon.')}</div>`;
+  }
+
+  // Left income sources (top up to 4 non-zero streams, or grouped Active + Passive)
+  const leftRaw = [];
+  if (activeIn > 0) leftRaw.push({ label: ru ? 'Активный доход' : 'Active Income', value: activeIn, color: 'var(--chart-1)' });
+  if (passiveIn > 0) leftRaw.push({ label: ru ? 'Пассивный доход' : 'Passive Income', value: passiveIn, color: 'var(--chart-5)' });
+  if (deficit > 0) leftRaw.push({ label: ru ? 'Из сбережений' : 'Savings Draw', value: deficit, color: 'var(--warning)' });
+  if (!leftRaw.length) leftRaw.push({ label: ru ? 'Доходы' : 'Income', value: Math.max(1, totalOut), color: 'var(--chart-1)' });
+
+  const rightRaw = [];
+  if (taxOut > 0) rightRaw.push({ label: ru ? 'Налоги и сборы' : 'Taxes & Statutory', value: taxOut, color: 'var(--chart-2)' });
+  if (housingOut > 0) rightRaw.push({ label: ru ? 'Аренда / Ипотека' : 'Rent & Mortgage', value: housingOut, color: 'var(--chart-7)' });
+  if (livingOut > 0) rightRaw.push({ label: ru ? 'Питание и быт' : 'Food & Daily Living', value: livingOut, color: 'var(--chart-8)' });
+  if (hasDebt && debtOut > 0) rightRaw.push({ label: ru ? 'Обслуживание долга' : 'Debt Service', value: debtOut, color: 'var(--warning)' });
+  if (netSavings > 0) rightRaw.push({ label: ru ? 'Чистые сбережения' : 'Net Savings', value: netSavings, color: 'var(--positive)', isSavings: true });
+  if (!rightRaw.length) rightRaw.push({ label: ru ? 'Баланс' : 'Balance', value: Math.max(1, totalIn), color: 'var(--positive)', isSavings: true });
+
+  const W = 820;
+  const H = 236;
+  const topY = 24;
+  const usableH = 192;
+  const gap = 8;
+  const xL = 152;
+  const nodeW = 12;
+  const xC = 368;
+  const hubW = 14;
+  const xR = 600;
+
+  const layoutColumn = (nodes, totalVal) => {
+    const totalGaps = Math.max(0, nodes.length - 1) * gap;
+    const avail = Math.max(60, usableH - totalGaps);
+    const denom = Math.max(1, totalVal);
+    let y = topY;
+    const placed = nodes.map((n) => {
+      const h = Math.max(14, (n.value / denom) * avail);
+      const out = { ...n, y, h };
+      y += h + gap;
+      return out;
+    });
+    const used = y - gap - topY;
+    if (used > usableH) {
+      const scale = usableH / used;
+      let sy = topY;
+      return placed.map((p) => {
+        const sh = Math.max(10, p.h * scale);
+        const out = { ...p, y: sy, h: sh };
+        sy += sh + gap * scale;
+        return out;
+      });
+    }
+    return placed;
+  };
+
+  const flowPool = Math.max(totalIn, totalOut, 1);
+  const leftNodes = layoutColumn(leftRaw, leftRaw.reduce((a, b) => a + b.value, 0));
+  const rightNodes = layoutColumn(rightRaw, rightRaw.reduce((a, b) => a + b.value, 0));
+  const hubH = Math.max(60, Math.min(usableH, Math.max(
+    leftNodes.reduce((a, b) => a + b.h, 0),
+    rightNodes.reduce((a, b) => a + b.h, 0),
+  )));
+  const hubY = topY + (usableH - hubH) / 2;
+
+  const ribbon = (x1, y1a, y1b, x2, y2a, y2b, col, op = '0.20') => {
+    const mx = ((x1 + x2) / 2).toFixed(1);
+    return `<path d="M ${x1} ${y1a.toFixed(1)} C ${mx} ${y1a.toFixed(1)}, ${mx} ${y2a.toFixed(1)}, ${x2} ${y2a.toFixed(1)} L ${x2} ${y2b.toFixed(1)} C ${mx} ${y2b.toFixed(1)}, ${mx} ${y1b.toFixed(1)}, ${x1} ${y1b.toFixed(1)} Z" fill="${col}" fill-opacity="${op}" />`;
+  };
+
+  let curHubL = hubY;
+  const leftSum = Math.max(1, leftNodes.reduce((a, b) => a + b.value, 0));
+  const leftRibbons = leftNodes.map((n) => {
+    const slice = (n.value / leftSum) * hubH;
+    const path = ribbon(xL + nodeW, n.y, n.y + n.h, xC, curHubL, curHubL + slice, n.color, '0.18');
+    curHubL += slice;
+    return path;
+  }).join('');
+
+  let curHubR = hubY;
+  const rightSum = Math.max(1, rightNodes.reduce((a, b) => a + b.value, 0));
+  const rightRibbons = rightNodes.map((n) => {
+    const slice = (n.value / rightSum) * hubH;
+    const path = ribbon(xC + hubW, curHubR, curHubR + slice, xR, n.y, n.y + n.h, n.color, n.isSavings ? '0.24' : '0.18');
+    curHubR += slice;
+    return path;
+  }).join('');
+
+  const leftRects = leftNodes.map((n) => {
+    const midY = n.y + n.h / 2;
+    return `
+      <rect x="${xL}" y="${n.y.toFixed(1)}" width="${nodeW}" height="${n.h.toFixed(1)}" rx="2" fill="${n.color}" />
+      <text x="${xL - 10}" y="${(midY - 3).toFixed(1)}" text-anchor="end" fill="var(--text)" font-size="11.5" font-weight="600">${esc(n.label)}</text>
+      <text x="${xL - 10}" y="${(midY + 11).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="10.5" class="sankey-num">${esc(fmtVal(n.value))}</text>`;
+  }).join('');
+
+  const rightRects = rightNodes.map((n) => {
+    const midY = n.y + n.h / 2;
+    const pct = flowPool > 0 ? Math.round((n.value / flowPool) * 100) : 0;
+    const txtFill = n.isSavings ? 'var(--positive)' : 'var(--text)';
+    return `
+      <rect x="${xR}" y="${n.y.toFixed(1)}" width="${nodeW}" height="${n.h.toFixed(1)}" rx="2" fill="${n.color}" />
+      <text x="${xR + nodeW + 10}" y="${(midY - 3).toFixed(1)}" text-anchor="start" fill="${txtFill}" font-size="11.5" font-weight="600">${esc(n.label)}</text>
+      <text x="${xR + nodeW + 10}" y="${(midY + 11).toFixed(1)}" text-anchor="start" fill="${n.isSavings ? 'var(--positive)' : 'var(--muted)'}" font-size="10.5" class="sankey-num">${esc(fmtVal(n.value))} (${pct}%)</text>`;
+  }).join('');
+
+  const hubTitle = `${ru ? 'Поток' : 'Earned'} ${fmtVal(totalIn)}`;
+
+  return `
+    <div class="sankey-wrap">
+      <svg viewBox="0 0 ${W} ${H}" class="sankey-svg" role="img" aria-label="${esc(t('money.sankey_title'))}">
+        ${leftRibbons}
+        ${rightRibbons}
+        ${leftRects}
+        <rect x="${xC}" y="${hubY.toFixed(1)}" width="${hubW}" height="${hubH.toFixed(1)}" rx="3" fill="var(--text)" />
+        <text x="${xC + hubW / 2}" y="${Math.max(14, hubY - 7).toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600" class="sankey-num">${esc(hubTitle)}</text>
+        ${rightRects}
+      </svg>
+    </div>`;
+}
+
+// 4. Multi-Asset Allocation Donut SVG + Tabular 3-Col Legend (UP-24: explicit bucket-key color binding, collapsed 0% footnote, overflow-safe center total)
+const DONUT_BUCKET_COLORS = {
+  equities: 'var(--chart-1)',
+  stocks: 'var(--chart-1)',
+  real_estate: 'var(--chart-2)',
+  property: 'var(--chart-2)',
+  bonds: 'var(--chart-3)',
+  fixed_income: 'var(--chart-3)',
+  business: 'var(--chart-4)',
+  businesses: 'var(--chart-4)',
+  private: 'var(--chart-4)',
+  cash: 'var(--chart-5)',
+  liquid: 'var(--chart-5)',
+  savings: 'var(--chart-5)',
+  retirement: 'var(--chart-6)',
+  pension: 'var(--chart-6)',
+  crypto: 'var(--chart-7)',
+  collectibles: 'var(--chart-8)',
+  items: 'var(--chart-8)',
+  other: 'var(--chart-7)',
+};
+
+function resolveDonutBucketColor(bucket, fallbackIdx) {
+  const rawKey = String((bucket && (bucket.key || bucket.id || bucket.kind || bucket.label)) || '').toLowerCase();
+  for (const [k, token] of Object.entries(DONUT_BUCKET_COLORS)) {
+    if (rawKey.includes(k)) return token;
+  }
+  return CHART_COLORS[fallbackIdx % CHART_COLORS.length];
+}
+
 export function buildBalanceSheetDonutSVG(buckets, totalAssetsMoney) {
-  const indexed = (buckets || []).map((b, idx) => ({ b, idx }));
+  const ru = state.lang === 'ru';
+  const indexed = (buckets || []).map((b, idx) => ({ b, idx, col: resolveDonutBucketColor(b, idx) }));
   const nonZero = indexed.filter(({ b }) => Number(b.pct || 0) > 0);
-  const r = 58;
+  const zeroBuckets = indexed.filter(({ b }) => Number(b.pct || 0) <= 0);
+  const r = 56;
   const c = 2 * Math.PI * r;
   let offset = 0;
 
   const segs = nonZero.length
-    ? nonZero.map(({ b, idx }) => {
+    ? nonZero.map(({ b, col }) => {
         const frac = Math.max(0, Math.min(1, Number(b.pct || 0) / 100));
         const dash = frac * c;
-        const col = CHART_COLORS[idx % CHART_COLORS.length];
-        const seg = `<circle cx="80" cy="80" r="${r}" fill="none" stroke="${col}" stroke-width="20" stroke-dasharray="${dash.toFixed(2)} ${(c - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 80 80)" />`;
+        const seg = `<circle cx="80" cy="80" r="${r}" fill="none" stroke="${col}" stroke-width="18" stroke-dasharray="${dash.toFixed(2)} ${(c - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 80 80)" />`;
         offset += dash;
         return seg;
       }).join('')
-    : `<circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--border)" stroke-width="20" />`;
+    : `<circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--surface-3)" stroke-width="18" />`;
 
-  const legend = (buckets || []).map((b, idx) => {
-    const col = CHART_COLORS[idx % CHART_COLORS.length];
-    return `
-      <div class="donut-leg-item">
-        <span class="leg-item"><i class="leg-dot" style="background:${col}"></i>${esc(b.label)}</span>
-        <span class="num bold">${esc(formatCompactMoney(b.amount))}<span class="meta-inline">${Number(b.pct || 0).toFixed(1)}%</span></span>
-      </div>`;
-  }).join('');
+  const legend = (nonZero.length ? nonZero : indexed).map(({ b, col }) => `
+    <div class="donut-leg-row">
+      <span class="leg-item"><i class="leg-dot" style="background:${col}"></i><span class="donut-leg-lbl">${esc(b.label)}</span></span>
+      <span class="num muted">${Number(b.pct || 0).toFixed(1)}%</span>
+      <span class="num bold">${esc(formatCompactMoney(b.amount))}</span>
+    </div>`).join('');
+
+  const centerText = formatCompactMoney(totalAssetsMoney);
+  const centerSize = centerText.length > 9 ? '11.5' : centerText.length > 7 ? '13' : '14.5';
+  const zeroFootnote = zeroBuckets.length && nonZero.length
+    ? `<div class="donut-zero-footnote">${esc(ru ? 'Нулевые классы (0%): ' : '0% buckets: ')}${esc(zeroBuckets.map(({ b }) => b.label).join(', '))}</div>`
+    : '';
 
   return `
     <div class="donut-layout">
       <div class="donut-svg-box">
         <svg viewBox="0 0 160 160" class="donut-svg" role="img" aria-label="${esc(t('money.balance_title'))}">
+          <circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="18" />
           ${segs}
-          <text x="80" y="75" text-anchor="middle" fill="var(--muted)" font-size="10">${esc(t('money.total_assets'))}</text>
-          <text x="80" y="94" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="700">${esc(formatCompactMoney(totalAssetsMoney))}</text>
+          <text x="80" y="73" text-anchor="middle" fill="var(--muted)" font-size="9.5">${esc(t('money.total_assets'))}</text>
+          <text x="80" y="92" text-anchor="middle" fill="var(--text)" font-size="${centerSize}" font-weight="700" class="sankey-num">${esc(centerText)}</text>
         </svg>
       </div>
       <div class="donut-legend">${legend}</div>
-    </div>`;
+    </div>
+    ${zeroFootnote}`;
 }
 
 // 5. Offline 186-Country Natural Earth 110m Vector Choropleth World Map SVG
@@ -554,14 +764,16 @@ export function bindWorldMapInteractions(container, countries, overlay, onSelect
   });
 }
 
-// 6. 5-Tier Generational Family Tree (Fluid HTML Tier Grid + Connector Lines — zero text overlap!)
+// 6. Real Multi-Generation Interactive SVG Family Tree (UP-40) with Couple Brackets, Dashed Ex-Partner Links & Clickable Nodes -> Person Dossier (UP-39)
 export function buildFamilyTreeHTML(treeData) {
   const ru = state.lang === 'ru';
-  const darkMode = !isLightTheme(state.theme);
   const nodes = (treeData && treeData.items) || [];
+  const meta = (treeData && treeData.meta) || {};
+  const edges = Array.isArray(meta.edges) ? meta.edges : [];
   if (!nodes.length) {
     return `<p class="muted small-note">${esc(ru ? 'Узлы семейного древа пока не записаны.' : 'No family lineage nodes recorded yet.')}</p>`;
   }
+
   const byTier = new Map();
   nodes.forEach((n) => {
     const k = Number(n.tier || 0);
@@ -569,28 +781,131 @@ export function buildFamilyTreeHTML(treeData) {
     byTier.get(k).list.push(n);
   });
   const sortedTiers = Array.from(byTier.keys()).sort((a, b) => a - b);
+
+  const nodeW = 164;
+  const nodeH = 60;
+  const gapX = 24;
+  const tierH = 104;
+  const padL = 132;
+  const padR = 24;
+  const padT = 18;
+  const maxCols = Math.max(1, ...sortedTiers.map((k) => byTier.get(k).list.length));
+  const svgW = Math.max(680, padL + maxCols * (nodeW + gapX) + padR);
+  const svgH = Math.max(160, padT + sortedTiers.length * tierH + 16);
+
+  const posById = new Map();
+  const tierLabelsSVG = [];
+  const nodesSVG = [];
+
+  sortedTiers.forEach((tierKey, tIdx) => {
+    const g = byTier.get(tierKey);
+    const y = padT + tIdx * tierH;
+    tierLabelsSVG.push(
+      `<text x="14" y="${y + nodeH / 2 + 4}" fill="var(--muted-2)" font-size="9.5" font-weight="600" class="ftree-gen-lbl">${esc(String(g.label).toUpperCase())}</text>`,
+    );
+    const rowW = g.list.length * nodeW + Math.max(0, g.list.length - 1) * gapX;
+    const startX = padL + Math.max(0, (svgW - padL - padR - rowW) / 2);
+    g.list.forEach((n, idx) => {
+      const x = startX + idx * (nodeW + gapX);
+      const idStr = String(n.entity_id || n.person_id || `${tierKey}-${idx}`);
+      posById.set(idStr, { x, y, cx: x + nodeW / 2, cy: y + nodeH / 2, node: n });
+
+      const isSelf = Boolean(n.is_active);
+      const isDeceased = n.alive === false;
+      const stroke = isSelf ? 'var(--accent)' : isDeceased ? 'var(--border)' : 'var(--border-control)';
+      const strokeW = isSelf ? '1.8' : '1.15';
+      const fill = isSelf ? 'var(--positive-bg)' : isDeceased ? 'var(--surface-2)' : 'var(--surface)';
+      const dash = isDeceased ? ' stroke-dasharray="4 2"' : '';
+      const lifeLine = isDeceased
+        ? `${n.birth_year || '?'}–${n.death_year || '?'}`
+        : formatAge(n.age_years || 0, state.lang);
+      const subTxt = `${n.relation_text || n.relation || ''} · ${lifeLine}`;
+      const occOrTrait = (Array.isArray(n.traits) && n.traits[0]) || n.occupation || n.city || '';
+      const trunc = (s, max) => (s && s.length > max ? `${s.slice(0, max - 1)}…` : (s || ''));
+      const pidVal = n.entity_id || n.person_id;
+      const pidAttr = pidVal ? ` data-person-id="${esc(String(pidVal))}"` : '';
+
+      nodesSVG.push(`
+        <g class="ftree-svg-node ${isSelf ? 'is-self' : ''} ${isDeceased ? 'is-deceased' : ''}"${pidAttr} role="button" tabindex="0" aria-label="${esc(n.name || '')}">
+          <rect class="ftree-node-rect" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${nodeW}" height="${nodeH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"${dash} />
+          <text x="${(x + 10).toFixed(1)}" y="${(y + 20).toFixed(1)}" fill="var(--text)" font-size="12" font-weight="${isSelf ? '700' : '600'}" class="ftree-node-title">${esc(trunc(n.name, 20))}</text>
+          <text x="${(x + 10).toFixed(1)}" y="${(y + 36).toFixed(1)}" fill="${isSelf ? 'var(--positive)' : 'var(--muted)'}" font-size="9.5" class="sankey-num">${esc(trunc(subTxt, 24))}</text>
+          ${occOrTrait ? `<text x="${(x + 10).toFixed(1)}" y="${(y + 51).toFixed(1)}" fill="var(--muted-2)" font-size="9">${esc(trunc(occOrTrait, 24))}</text>` : ''}
+        </g>`);
+    });
+  });
+
+  // Render genealogical connector edges (couple brackets, dashed ex-partners, parent-child branches)
+  const edgesSVG = [];
+  const drawnPairs = new Set();
+
+  const drawCouple = (a, b, kind) => {
+    if (!a || !b) return;
+    const key = [a.cx, b.cx, a.cy, b.cy].sort().join(':');
+    if (drawnPairs.has(`c:${key}`)) return;
+    drawnPairs.add(`c:${key}`);
+    const isEx = kind === 'ex_partner' || kind === 'ex_spouse';
+    const col = isEx ? 'var(--secondary)' : (a.node.is_active || b.node.is_active ? 'var(--accent)' : 'var(--border-control)');
+    const dash = isEx ? ' stroke-dasharray="4 3"' : '';
+    if (Math.abs(a.y - b.y) < 10) {
+      const yB = a.y + nodeH + 12;
+      edgesSVG.push(`<path d="M ${a.cx.toFixed(1)} ${(a.y + nodeH).toFixed(1)} L ${a.cx.toFixed(1)} ${yB.toFixed(1)} L ${b.cx.toFixed(1)} ${yB.toFixed(1)} L ${b.cx.toFixed(1)} ${(b.y + nodeH).toFixed(1)}" fill="none" stroke="${col}" stroke-width="1.6"${dash} />`);
+    } else {
+      edgesSVG.push(`<line x1="${a.cx.toFixed(1)}" y1="${a.cy.toFixed(1)}" x2="${b.cx.toFixed(1)}" y2="${b.cy.toFixed(1)}" stroke="${col}" stroke-width="1.4"${dash} />`);
+    }
+  };
+
+  const drawParentChild = (p, c) => {
+    if (!p || !c) return;
+    const key = `pc:${p.cx}:${p.y}->${c.cx}:${c.y}`;
+    if (drawnPairs.has(key)) return;
+    drawnPairs.add(key);
+    const y1 = p.y + nodeH;
+    const y2 = c.y;
+    const midY = y1 + (y2 - y1) * 0.52;
+    edgesSVG.push(`<path d="M ${p.cx.toFixed(1)} ${y1.toFixed(1)} L ${p.cx.toFixed(1)} ${midY.toFixed(1)} L ${c.cx.toFixed(1)} ${midY.toFixed(1)} L ${c.cx.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="var(--border-control)" stroke-width="1.35" />`);
+  };
+
+  edges.forEach((ed) => {
+    const a = posById.get(String(ed.from_id || ''));
+    const b = posById.get(String(ed.to_id || ''));
+    if (!a || !b) return;
+    const k = String(ed.kind || '');
+    if (k === 'spouse' || k === 'partner' || k === 'ex_partner' || k === 'ex_spouse') {
+      drawCouple(a, b, k);
+    } else if (k === 'parent_child') {
+      if (a.y <= b.y) drawParentChild(a, b);
+      else drawParentChild(b, a);
+    }
+  });
+
+  // Also synthesize parent-child connectors from node.parent_ids when explicit edges are sparse
+  nodes.forEach((n) => {
+    const childPos = posById.get(String(n.entity_id || ''));
+    const pids = Array.isArray(n.parent_ids) ? n.parent_ids : [];
+    pids.forEach((pid) => {
+      const parentPos = posById.get(String(pid));
+      if (parentPos && childPos) drawParentChild(parentPos, childPos);
+    });
+  });
+
   return `
-    <div class="ftree-wrap">
-      ${sortedTiers.map((k) => {
-        const g = byTier.get(k);
-        return `
-          <div class="ftree-tier">
-            <div class="ftree-tier-lbl">${esc(g.label)}</div>
-            <div class="ftree-nodes">
-              ${g.list.map((n) => {
-                const showEmb = Number(n.typology_fog_tier || 0) >= 2 && Array.isArray(n.typology_axes) && n.typology_axes.length === 4;
-                const emb = showEmb ? `<span class="emblem-28" title="${esc(n.typology_archetype_name || n.typology_archetype || '')}">${buildTypologyEmblemSVG(n.typology_axes, null, darkMode)}</span>` : '';
-                return `
-                <div class="ftree-node ${n.is_active ? 'active' : ''} ${n.alive ? '' : 'deceased'}">
-                  <div class="ftree-node-head">${emb}<div><div class="ftree-name">${esc(n.name)}</div>
-                  <div class="muted small-note">${esc(n.relation_text || n.relation)} · ${esc(formatAge(n.age_years || 0, state.lang))}${n.alive ? '' : (ru ? ' · память' : ' · passed')}</div></div></div>
-                  ${n.typology_archetype_name ? `<div class="small-note accent">${esc(n.typology_archetype)} · ${esc(n.typology_archetype_name)}</div>` : ''}
-                  ${n.occupation ? `<div class="small-note">${esc(n.occupation)}</div>` : ''}
-                </div>`;
-              }).join('')}
-            </div>
-          </div>`;
-      }).join('')}
+    <div class="ftree-wrap" data-ftree-canvas="1">
+      <div class="ftree-toolbar">
+        <span class="muted small-note">${esc(ru ? 'Нажмите на любого родственника, чтобы открыть подробное досье.' : 'Click any family member to open their full Person Dossier.')}</span>
+        <div class="btn-seg">
+          <button class="seg-btn" data-ftree-zoom="in" type="button" aria-label="${esc(ru ? 'Приблизить' : 'Zoom In')}">+</button>
+          <button class="seg-btn" data-ftree-zoom="out" type="button" aria-label="${esc(ru ? 'Отдалить' : 'Zoom Out')}">−</button>
+          <button class="seg-btn" data-ftree-zoom="reset" type="button">${esc(ru ? 'Сброс' : 'Reset')}</button>
+        </div>
+      </div>
+      <div class="ftree-viewport">
+        <svg viewBox="0 0 ${svgW} ${svgH}" class="ftree-svg" id="family-tree-svg" role="img" aria-label="${esc(ru ? 'Интерактивное семейное древо' : 'Interactive Family Tree')}">
+          <g class="ftree-edges">${edgesSVG.join('')}</g>
+          <g class="ftree-labels">${tierLabelsSVG.join('')}</g>
+          <g class="ftree-nodes-layer">${nodesSVG.join('')}</g>
+        </svg>
+      </div>
     </div>`;
 }
 
